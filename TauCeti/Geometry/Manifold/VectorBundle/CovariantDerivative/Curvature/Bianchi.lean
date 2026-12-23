@@ -111,7 +111,8 @@ theorem IsMetricCompatible.inner_curvatureTensor_swap_pairs
     (fun a b c d ↦ ?_) (fun a b c d ↦ ?_) (fun a b c d ↦ ?_) u v w z
   · rw [cov.curvatureTensor_antisymm x a b, LinearMap.neg_apply, inner_neg_left]
   · rw [hcov.inner_curvatureTensor_eq_neg, real_inner_comm]
-  · rw [← inner_add_left, ← inner_add_left, cov.curvatureTensor_cyclic_eq_zero ht, inner_zero_left]
+  · simpa only [inner_add_left, inner_zero_left] using
+      congrArg (fun q ↦ inner ℝ q d) (cov.curvatureTensor_cyclic_eq_zero ht x a b c)
 
 /-- Contracting curvature with a symmetric bilinear form leaves a symmetric two-tensor. -/
 theorem IsMetricCompatible.sum_mul_inner_curvatureTensor_comm

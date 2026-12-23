@@ -31,18 +31,18 @@ namespace LinearMap.BilinForm
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
   (B : LinearMap.BilinForm K V)
 
-/-- The **metric trace** `tr_B C` of a bilinear form `C` with respect to a nondegenerate form `B`:
+/-- The **trace** `tr_B C` of a bilinear form `C` with respect to a nondegenerate form `B`:
 the trace of the endomorphism `S` with `B (S v) w = C v w`, which is Mathlib's
 `LinearMap.BilinForm.symmCompOfNondegenerate`. It is linear in `C`. -/
 noncomputable def traceOf (hB : B.Nondegenerate) : LinearMap.BilinForm K V →ₗ[K] K :=
   LinearMap.trace K V ∘ₗ LinearMap.llcomp K V (Dual K V) V (B.toDual hB).symm.toLinearMap
 
-/-- The defining formula of the metric trace. -/
+/-- The defining formula of the trace with respect to `B`. -/
 theorem traceOf_apply (hB : B.Nondegenerate) (C : LinearMap.BilinForm K V) :
     B.traceOf hB C = LinearMap.trace K V (C.symmCompOfNondegenerate B hB) :=
   (rfl)
 
-/-- If `B (S v) w = C v w`, then the metric trace of `C` is the trace of `S`. -/
+/-- If `B (S v) w = C v w`, then the trace of `C` with respect to `B` is the trace of `S`. -/
 theorem traceOf_eq_trace (hB : B.Nondegenerate) {C : LinearMap.BilinForm K V} {S : V →ₗ[K] V}
     (h : ∀ v w, B (S v) w = C v w) : B.traceOf hB C = LinearMap.trace K V S := by
   rw [traceOf_apply]
@@ -50,7 +50,7 @@ theorem traceOf_eq_trace (hB : B.Nondegenerate) {C : LinearMap.BilinForm K V} {S
   refine LinearMap.ext fun v ↦ sub_eq_zero.1 (hB.1 _ fun w ↦ ?_)
   rw [map_sub, LinearMap.sub_apply, symmCompOfNondegenerate_left_apply, h, sub_self]
 
-/-- The metric trace of the form itself is the dimension. -/
+/-- The trace of `B` with respect to itself is the dimension. -/
 @[simp]
 theorem traceOf_self (hB : B.Nondegenerate) : B.traceOf hB B = finrank K V := by
   rw [B.traceOf_eq_trace hB (S := LinearMap.id) (by simp), LinearMap.trace_id]

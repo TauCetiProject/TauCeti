@@ -121,7 +121,7 @@ theorem einsteinTensor_isSymm {x : M} (h : (cov.ricciTensor x).IsSymm) :
     have hR : cov.ricciTensor x u v = cov.ricciTensor x v u := h.eq u v
     simp only [einsteinTensor_apply, g.apply_comm x u v, hR]⟩
 
-/-- The metric trace of the Einstein tensor is `(1 - d / 2) S`. -/
+/-- The trace `tr_g G` of the Einstein tensor is `(1 - d / 2) S`. -/
 @[simp]
 theorem traceOf_einsteinTensor (x : M) :
     (g x).toBilinForm.traceOf (g.nondegenerate x) (g.einsteinTensor cov x) =

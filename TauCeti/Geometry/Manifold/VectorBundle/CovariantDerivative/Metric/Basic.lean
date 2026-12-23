@@ -167,6 +167,22 @@ theorem IsMetricCompatible.inner_eq_of_isPreconnected_of_cov_eq_zero
       exact continuous_subtypeVal.continuousAt.eventually hev
   exact hloc.apply_eq_of_preconnectedSpace ⟨x, hx⟩ ⟨y, hy⟩
 
+omit [FiniteDimensional ℝ F] [ContMDiffVectorBundle 1 F V I] [IsManifold I 1 M] in
+/-- The inner product of two sections, written with the bilinear form `innerₗ`, is differentiable
+where the sections are. This is the form of `MDifferentiableAt.inner_bundle` used with
+`CovariantDerivative.mvfderiv_mvfderiv_pairing`. -/
+theorem mdifferentiableAt_innerₗ_apply ⦃x : M⦄ ⦃σ τ : Π x : M, V x⦄ (hσ : MDiffAt (T% σ) x)
+    (hτ : MDiffAt (T% τ) x) : MDiffAt (fun y ↦ innerₗ (V y) (σ y) (τ y)) x := by
+  simpa only [innerₗ_apply_apply] using hσ.inner_bundle hτ
+
+omit [IsManifold I 1 M] in
+/-- The metric product rule along a tangent vector, written with the bilinear form `innerₗ`. -/
+theorem IsMetricCompatible.mvfderiv_innerₗ_eq (hcov : cov.IsMetricCompatible) ⦃x : M⦄
+    ⦃σ τ : Π x : M, V x⦄ (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x) (v : TangentSpace I x) :
+    mvfderiv I (fun y ↦ innerₗ (V y) (σ y) (τ y)) x v =
+      innerₗ (V x) (cov σ x v) (τ x) + innerₗ (V x) (σ x) (cov τ x v) := by
+  simpa only [innerₗ_apply_apply] using hcov.mvfderiv_inner_eq (fun _ ↦ v) hσ hτ
+
 variable {n : ℕ∞ω} [ContMDiffCovariantDerivative cov n]
 
 /-- The twice-differentiated metric product rule for a `C^n` metric-compatible connection. -/
@@ -183,9 +199,7 @@ theorem IsMetricCompatible.mvfderiv_mvfderiv_inner
       inner ℝ (σ x) (cov (fun y ↦ cov τ y (Y y)) x (X x))) := by
   have hn0 : n ≠ 0 := ne_of_gt (lt_of_lt_of_le (by simp) hn)
   simpa only [innerₗ_apply_apply] using mvfderiv_mvfderiv_pairing (b := fun y ↦ innerₗ (V y))
-    (fun _ _ _ hs ht ↦ by simpa only [innerₗ_apply_apply] using hs.inner_bundle ht)
-    (fun _ _ _ hs ht v ↦ by
-      simpa only [innerₗ_apply_apply] using hcov.mvfderiv_inner_eq (fun _ ↦ v) hs ht)
+    mdifferentiableAt_innerₗ_apply hcov.mvfderiv_innerₗ_eq
     (.of_forall (hσ.mdifferentiable (by simp))) (.of_forall (hτ.mdifferentiable (by simp)))
     ((cov.contMDiff_apply hY hσ).mdifferentiable hn0 x)
     ((cov.contMDiff_apply hY hτ).mdifferentiable hn0 x) (X x)

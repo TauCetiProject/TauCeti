@@ -53,6 +53,20 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {g : ContMDiffNondegenerateMetric (I := I) (M := M) k}
   {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
 
+/-- `g(σ, τ)`, written with the bilinear form of `g`, is differentiable where `σ` and `τ` are. -/
+private theorem mdifferentiableAt_toBilinForm_apply (hk : k ≠ 0) ⦃x : M⦄
+    ⦃σ τ : Π x : M, TangentSpace I x⦄ (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x) :
+    MDiffAt (fun y ↦ (g y).toBilinForm (σ y) (τ y)) x := by
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using g.mdifferentiableAt_apply hk hσ hτ
+
+/-- The product rule for a compatible connection, written with the bilinear form of `g`. -/
+private theorem IsMetricCompatible.mvfderiv_toBilinForm_eq (hcov : g.IsMetricCompatible cov) ⦃x : M⦄
+    ⦃σ τ : Π x : M, TangentSpace I x⦄ (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x)
+    (v : TangentSpace I x) :
+    mvfderiv I (fun y ↦ (g y).toBilinForm (σ y) (τ y)) x v =
+      (g x).toBilinForm (cov σ x v) (τ x) + (g x).toBilinForm (σ x) (cov τ x v) := by
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using hcov.mvfderiv_eq hσ hτ v
+
 section Operator
 
 variable {X Y σ τ : Π x : M, TangentSpace I x} {x : M}
@@ -78,11 +92,7 @@ theorem IsMetricCompatible.apply_curvatureOperator_eq_neg [CompleteSpace E]
       h.mdifferentiableAt two_ne_zero
   simpa only [ContinuousLinearMap.toBilinForm_apply] using
     CovariantDerivative.pairing_curvatureOperator_eq_neg (b := fun y ↦ (g y).toBilinForm)
-      (fun _ _ _ hs ht ↦ by
-        simpa only [ContinuousLinearMap.toBilinForm_apply] using
-          g.mdifferentiableAt_apply hk0 hs ht)
-      (fun _ _ _ hs ht v ↦ by
-        simpa only [ContinuousLinearMap.toBilinForm_apply] using hcov.mvfderiv_eq hs ht v)
+      (mdifferentiableAt_toBilinForm_apply hk0) hcov.mvfderiv_toBilinForm_eq
       hX hY (hev hσ) (hev hτ) hXσ hYσ hXτ hYτ
       (by simpa only [ContinuousLinearMap.toBilinForm_apply] using g.contMDiffAt_apply hk hσ hτ)
 
@@ -100,11 +110,7 @@ theorem IsMetricCompatible.apply_curvatureTensor_eq_neg (hcov : g.IsMetricCompat
   have hk0 : k ≠ 0 := (zero_lt_two.trans_le hk).ne'
   simpa only [ContinuousLinearMap.toBilinForm_apply] using
     CovariantDerivative.pairing_curvatureTensor_eq_neg (b := fun y ↦ (g y).toBilinForm)
-      (fun _ _ _ hs ht ↦ by
-        simpa only [ContinuousLinearMap.toBilinForm_apply] using
-          g.mdifferentiableAt_apply hk0 hs ht)
-      (fun _ _ _ hs ht v ↦ by
-        simpa only [ContinuousLinearMap.toBilinForm_apply] using hcov.mvfderiv_eq hs ht v)
+      (mdifferentiableAt_toBilinForm_apply hk0) hcov.mvfderiv_toBilinForm_eq
       (fun σ τ hσ hτ y ↦ by
         simpa only [ContinuousLinearMap.toBilinForm_apply] using
           g.contMDiffAt_apply hk ((hσ y).of_le (by simp)) ((hτ y).of_le (by simp)))
@@ -127,8 +133,7 @@ theorem IsMetricCompatible.apply_curvatureTensor_swap_pairs (hcov : g.IsMetricCo
     (fun a b c d ↦ ?_) (fun a b c d ↦ ?_) (fun a b c d ↦ ?_) u v w z
   · rw [cov.curvatureTensor_antisymm x a b, LinearMap.neg_apply, map_neg, _root_.neg_apply]
   · rw [hcov.apply_curvatureTensor_eq_neg hk, g.apply_comm]
-  · rw [← _root_.add_apply, ← _root_.add_apply, ← map_add, ← map_add,
-      cov.curvatureTensor_cyclic_eq_zero ht, map_zero, _root_.zero_apply]
+  · simpa using congrArg (fun q ↦ g x q d) (cov.curvatureTensor_cyclic_eq_zero ht x a b c)
 
 /-- The Ricci tensor of a torsion-free connection compatible with a nondegenerate metric is
 symmetric, at every signature. -/
