@@ -205,4 +205,15 @@ theorem addHaar_image_mulVec_smul_adeleRing (μ : Measure (ι → 𝔸[K])) [μ.
     exact congrArg (· '' s) (funext hh)
   rw [← himage, addHaar_smul_adeleRing, hd]
 
+/-- Pulling a set back along `v ↦ g⁻¹ v`, for an invertible adelic matrix `g`, multiplies its
+measure by the idele norm of `det g`. -/
+theorem addHaar_preimage_inv_mulVec_adeleRing (μ : Measure (ι → 𝔸[K])) [μ.IsAddHaarMeasure]
+    (g : GL ι 𝔸[K]) (s : Set (ι → 𝔸[K])) :
+    μ ((fun v ↦ ((g⁻¹ : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]) *ᵥ v) ⁻¹' s) =
+      (TauCeti.GlobalNumberFields.ideleNorm (GeneralLinearGroup.det g) : ℝ≥0) * μ s := by
+  have h : (fun v ↦ ((g⁻¹ : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]) *ᵥ v) ⁻¹' s = g • s := by
+    rw [← Set.preimage_smul_inv]
+    simp only [Units.smul_def, Matrix.smul_eq_mulVec]
+  rw [h, addHaar_smul_adeleRing]
+
 end MeasureTheory.Measure
