@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.MongeAmpere.Basic
 import TauCeti.Analysis.Convex.MongeAmpere.Convergence
 import TauCeti.Analysis.Convex.MongeAmpere.Section
 import TauCeti.Analysis.Convex.Radial.Projection
+import TauCeti.Analysis.Convex.Separation
 import TauCeti.Analysis.Convex.StrictConvexSpace
 import TauCeti.MeasureTheory.Measure.Regular
 
@@ -32,9 +33,11 @@ in positive dimension and let `g` be bounded above on the frontier.
   from convexity along the rays from an interior point
   (`TauCeti.eventually_forall_convexOn_lt`).
 * If `ν` is inner regular, the class is nonempty and the envelope is continuous on the closure,
-  then the envelope is itself a subsolution (`TauCeti.dirichletSubsolutionEnvelope_mem`): by
-  compactness it is a uniform limit of subsolutions, and the bound `ν ≤ MA` passes to the limit on
-  compact sets.
+  then the envelope is itself a subsolution
+  (`TauCeti.dirichletSubsolutionEnvelope_mem_dirichletSubsolutions`): by compactness it is a
+  uniform limit of subsolutions, and the bound `ν ≤ MA` passes to the limit on compact sets.
+* For strictly convex closure, the envelope for zero measure extends arbitrary continuous
+  boundary data (`TauCeti.exists_convexOn_continuousOn_eqOn_frontier`).
 * A solution of the Dirichlet problem, if there is one, is the envelope
   (`TauCeti.eqOn_closure_dirichletSubsolutionEnvelope_of_mongeAmpereMeasure_eq`). Existence is
   proved in `TauCeti.Analysis.Convex.MongeAmpere.Dirichlet.Existence`.
@@ -296,8 +299,8 @@ theorem continuousOn_closure_dirichletSubsolutionEnvelope (hΩ : IsOpen Ω) (hΩ
 /-- **The envelope is a subsolution.** If the datum `ν` is inner regular, for instance finite, the
 class is nonempty and the envelope is continuous on the closure, then the envelope belongs to the
 subsolution class. -/
-theorem dirichletSubsolutionEnvelope_mem [ν.InnerRegular] (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
-    (hb : Bornology.IsBounded Ω) (hg : BddAbove (g '' frontier Ω))
+theorem dirichletSubsolutionEnvelope_mem_dirichletSubsolutions [ν.InnerRegular] (hΩ : IsOpen Ω)
+    (hΩc : Convex ℝ Ω) (hb : Bornology.IsBounded Ω) (hg : BddAbove (g '' frontier Ω))
     (hne : (dirichletSubsolutions μ ν g Ω).Nonempty)
     (hc : ContinuousOn (dirichletSubsolutionEnvelope μ ν g Ω) (closure Ω)) :
     dirichletSubsolutionEnvelope μ ν g Ω ∈ dirichletSubsolutions μ ν g Ω := by
@@ -345,5 +348,32 @@ theorem eqOn_closure_dirichletSubsolutionEnvelope_of_mongeAmpereMeasure_eq (hΩ 
   · exact le_of_mongeAmpereMeasure_le_of_le_frontier μ hΩ hb hu
       (hw.1.subset subset_closure hu.1) huc hw.2.1 (hν.trans_le hw.2.2.2) hfr hxΩ
   · exact hfr x (hΩ.frontier_eq.symm ▸ ⟨hx, hxΩ⟩)
+
+omit [MeasurableSpace E] [BorelSpace E] [DecidablePred (· ∈ Ω)] [Nontrivial E] in
+/-- **Convex extension of boundary data.** On a bounded open convex set with strictly convex
+closure, every function continuous on the frontier extends to a function convex and continuous on
+the closure: the envelope of the convex functions with boundary values at most `g`. -/
+theorem exists_convexOn_continuousOn_eqOn_frontier (hΩ : IsOpen Ω)
+    (hb : Bornology.IsBounded Ω) (hΩc : Convex ℝ Ω) (hΩs : StrictConvex ℝ (closure Ω))
+    (hg : ContinuousOn g (frontier Ω)) :
+    ∃ G : E → ℝ, ConvexOn ℝ (closure Ω) G ∧ ContinuousOn G (closure Ω) ∧
+      EqOn G g (frontier Ω) := by
+  classical
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · exact ⟨fun _ => g 0, convexOn_const _ hΩc.closure, continuousOn_const,
+      fun z _ => congrArg g (Subsingleton.elim 0 z)⟩
+  let : MeasurableSpace E := borel E
+  let : BorelSpace E := ⟨rfl⟩
+  have hgb : BddAbove (g '' frontier Ω) := (hb.isCompact_closure.of_isClosed_subset
+    isClosed_frontier frontier_subset_closure).bddAbove_image hg
+  have h (z : E) (hz : z ∈ frontier Ω) (c : ℝ) (hc : c < g z) :
+      ∃ w ∈ dirichletSubsolutions Measure.addHaar 0 g Ω, c < w z := by
+    obtain ⟨f, b, hf, hcf⟩ := exists_affine_le_of_strictConvex_closure hΩ hb hΩc hΩs hg hz hc
+    exact ⟨fun y => f y + b, (mem_dirichletSubsolutions _ _ _).2
+      ⟨(f.toLinearMap.convexOn hΩc.closure).add_const b, by fun_prop, hf, Measure.zero_le _⟩, hcf⟩
+  exact ⟨dirichletSubsolutionEnvelope Measure.addHaar 0 g Ω,
+    convexOn_dirichletSubsolutionEnvelope Measure.addHaar 0 hΩ hΩc hb hgb,
+    continuousOn_closure_dirichletSubsolutionEnvelope Measure.addHaar 0 hΩ hΩc hb hg h,
+    eqOn_frontier_dirichletSubsolutionEnvelope Measure.addHaar 0 hΩ hΩc hb hgb h⟩
 
 end TauCeti

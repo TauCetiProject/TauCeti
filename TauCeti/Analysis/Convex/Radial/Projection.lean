@@ -45,8 +45,8 @@ integrable in the centre `p`, and the average over the centre is controlled by
 
 Along the ray from `p` through `x`, a function convex on the closure of `K` lies below the chord
 between its values at `p` and at `ψ x`. Hence, near a frontier point `z` where the frontier bound
-`g` is continuous along the frontier, the convex functions with a given upper bound at `p` and the
-upper bound `g` on the frontier are uniformly bounded above by any constant greater than `g z`
+`b` is continuous along the frontier, the convex functions with a given upper bound at `p` and the
+upper bound `b` on the frontier are uniformly bounded above by any constant greater than `b z`
 (`TauCeti.eventually_forall_convexOn_lt`).
 
 ## Main declarations

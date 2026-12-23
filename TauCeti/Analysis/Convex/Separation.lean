@@ -70,6 +70,9 @@ relative-frontier points reduce the dimension in the Minkowski–Carathéodory t
 * `Convex.exists_strongDual_ne_zero_forall_le_of_notMem_interior`: at every point `x` outside the
   interior of a nonempty convex set `C` in a finite-dimensional real Hausdorff topological vector
   space, some nonzero continuous linear functional `l` has `l c ≤ l x` for all `c ∈ C`.
+* `TauCeti.exists_affine_le_of_strictConvex_closure`: continuous data on the frontier of a
+  bounded open convex set with strictly convex closure are approached from below at each
+  frontier point by continuous affine functions.
 * `TauCeti.exists_finset_subset_forall_exists_mul_norm_le_inner_sub`: finitely many points of a
   set `A` in a finite-dimensional real inner product space surround an interior point `t` of the
   convex hull of `A` uniformly: in every direction `η` one of them lies at height at least
@@ -125,6 +128,48 @@ theorem Convex.subset_of_forall_exists_inner_le {E : Type*} [NormedAddCommGroup 
   rw [real_inner_smul_left, real_inner_smul_left,
     mul_le_mul_iff_of_pos_left (by simpa using hw), ← hfw, ← hfw] at hax
   exact (hf a ha).not_ge hax
+
+/-- At a frontier point `z` of a bounded open convex set with strictly convex closure, continuous
+boundary data are approached from below by affine functions: for `c < g z` some affine function is
+at most `g` on the frontier and larger than `c` at `z`. -/
+theorem TauCeti.exists_affine_le_of_strictConvex_closure {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [ProperSpace E] {Ω : Set E} {g : E → ℝ} (hΩ : IsOpen Ω)
+    (hb : Bornology.IsBounded Ω) (hΩc : Convex ℝ Ω) (hΩs : StrictConvex ℝ (closure Ω))
+    (hg : ContinuousOn g (frontier Ω)) {z : E} (hz : z ∈ frontier Ω) {c : ℝ} (hc : c < g z) :
+    ∃ (f : StrongDual ℝ E) (b : ℝ), (∀ y ∈ frontier Ω, f y + b ≤ g y) ∧ c < f z + b := by
+  have hzΩ : z ∉ Ω := fun h => hz.2 (hΩ.interior_eq.symm ▸ h)
+  obtain ⟨f, hf⟩ := geometric_hahn_banach_open_point hΩc hΩ hzΩ
+  have hle (y : E) (hy : y ∈ closure Ω) : f y ≤ f z :=
+    closure_minimal (fun x hx => (hf x hx).le) (isClosed_le f.continuous continuous_const) hy
+  -- By strict convexity the functional `f` attains its maximum on the closure only at `z`.
+  have hlt (y : E) (hy : y ∈ frontier Ω) (hyz : y ≠ z) : f y < f z := by
+    refine (hle y hy.1).lt_of_ne fun heq => ?_
+    have hmid : (2⁻¹ : ℝ) • y + (2⁻¹ : ℝ) • z ∈ Ω := by
+      have h := hΩs hy.1 hz.1 hyz (a := 2⁻¹) (b := 2⁻¹) (by norm_num) (by norm_num) (by norm_num)
+      rwa [hΩc.interior_closure_eq_interior_of_nonempty_interior
+        (by rw [hΩ.interior_eq]; exact closure_nonempty_iff.1 ⟨z, hz.1⟩), hΩ.interior_eq] at h
+    have h := hf _ hmid
+    rw [map_add, map_smul, map_smul, heq, ← add_smul] at h
+    norm_num at h
+  obtain ⟨c', hcc', hc'⟩ := exists_between hc
+  -- Off a neighbourhood of `z` where `g > c'`, a large multiple of `f - f z` lies below `g`.
+  obtain ⟨N, hN, hNg⟩ := mem_nhdsWithin.1 ((hg z hz).eventually_const_lt hc')
+  have hK : IsCompact (frontier Ω \ N) := (hb.isCompact_closure.of_isClosed_subset
+    isClosed_frontier frontier_subset_closure).diff hN
+  obtain ⟨η, hη, hηK⟩ := hK.exists_forall_le' (f := fun y => f z - f y) (by fun_prop)
+    fun y hy => sub_pos.2 (hlt y hy.1 fun h => hy.2 (h ▸ hNg.1))
+  obtain ⟨m, hm⟩ := (hb.isCompact_closure.of_isClosed_subset isClosed_frontier
+    frontier_subset_closure).bddBelow_image hg
+  have hC : 0 ≤ |c' - m| / η := by positivity
+  refine ⟨(|c' - m| / η) • f, c' - |c' - m| / η * f z, fun y hy => ?_, by simpa using hcc'⟩
+  simp only [smul_apply, smul_eq_mul]
+  by_cases hyN : y ∈ N
+  · have h1 : c' < g y := hNg.2 ⟨hyN, hy⟩
+    nlinarith [hle y hy.1]
+  · have h1 : m ≤ g y := hm (mem_image_of_mem g hy)
+    have h2 := mul_le_mul_of_nonneg_left (hηK y ⟨hy, hyN⟩) hC
+    rw [div_mul_cancel₀ _ hη.ne'] at h2
+    linarith [le_abs_self (c' - m)]
 
 /-- **A hyperplane through a point outside the interior with `C` on one side** (a supporting
 hyperplane at frontier points: Rockafellar, *Convex Analysis*, Theorem 11.6). Let `C` be a
