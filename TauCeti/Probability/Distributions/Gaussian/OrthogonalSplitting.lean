@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Gaussian.Projection
 public import Mathlib.Probability.CDF
 import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.InnerProductSpace.Reflection
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
@@ -194,6 +195,25 @@ theorem map_cdf_inner_stdGaussian_of_norm_eq_one {ν : E} (hν : ‖ν‖ = 1) :
     (by fun_prop : Measurable fun x : E ↦ ⟪x, ν⟫)
   rw [map_inner_stdGaussian_of_norm_eq_one hν, Measure.cdf_map_eq_volume_restrict] at hmap
   exact hmap.symm
+
+/-- The Gaussian measure of a closed sublevel of the distribution-function coordinate is
+its level, including the endpoint levels zero and one. -/
+theorem measureReal_stdGaussian_setOf_cdf_inner_le {ν : E} (hν : ‖ν‖ = 1)
+    {v : ℝ} (hv₀ : 0 ≤ v) (hv₁ : v ≤ 1) :
+    (stdGaussian E).real {x | cdf (gaussianReal 0 1) ⟪x, ν⟫ ≤ v} = v := by
+  have hm : Measurable (fun x : E ↦ cdf (gaussianReal 0 1) ⟪x, ν⟫) :=
+    (cdf (gaussianReal 0 1)).mono.measurable.comp (by fun_prop)
+  rw [← preimage_ofPred_eq (p := (· ≤ v)), Iic_def,
+    ← map_measureReal_apply hm measurableSet_Iic,
+    map_cdf_inner_stdGaussian_of_norm_eq_one hν,
+    measureReal_restrict_apply measurableSet_Iic]
+  have hinterval : Iic v ∩ Icc (0 : ℝ) 1 = Icc 0 v := by
+    ext t
+    simp only [mem_inter_iff, mem_Iic, mem_Icc]
+    constructor <;> intro ht
+    · exact ⟨ht.2.1, ht.1⟩
+    · exact ⟨ht.2, ht.1, ht.2.trans hv₁⟩
+  rw [hinterval, Real.volume_real_Icc_of_le hv₀, sub_zero]
 
 /-- Under the standard Gaussian, an affine hyperplane `{x | ⟪x, ν⟫ = a}` orthogonal to a nonzero
 vector `ν` is a null set. -/
