@@ -24,7 +24,8 @@ types in the morphism universe. The canonical map from the direct sum of the Hom
 Hom group into the coproduct is then an additive equivalence. Compactness is invariant under
 isomorphism and additive equivalences in the same morphism universe, and more generally an
 additive left adjoint whose right adjoint preserves coproducts carries compact objects to compact
-objects. It is closed under finite coproducts, retracts and additive shifts.
+objects. An additive faithful functor that preserves coproducts reflects compactness. The compact
+objects are closed under finite coproducts, retracts and additive shifts.
 
 The objects right orthogonal to a class of compact objects are closed under small coproducts.
 
@@ -454,6 +455,41 @@ theorem map_sigmaComparisonAddHom {J : Type w} (X : C) (Y : J → C) [HasCoprodu
   | of j f => simp
   | add a b ha hb =>
     rw [_root_.map_add, G.map_add, ha, hb, _root_.map_add, _root_.map_add, Preadditive.add_comp]
+
+/-- **Faithful functors that preserve coproducts reflect compactness.** If `G.obj X` is compact for
+an additive faithful functor `G` that preserves coproducts, then `X` is compact. The morphisms of
+the two categories can be in different universes, if the index types for the source are equivalent
+to index types for the target. -/
+theorem isCompactForCoproducts_of_obj [UnivLE.{v, v'}] [G.Faithful]
+    [∀ J : Type v, PreservesColimitsOfShape (Discrete J) G] {X : C}
+    (hX : IsCompactForCoproducts (G.obj X)) : IsCompactForCoproducts X := by
+  classical
+  rw [isCompactForCoproducts_iff_surjective]
+  intro J Y _ u
+  have : HasCoproduct fun j ↦ G.obj (Y j) :=
+    ⟨⟨_, isColimitCofanMkObjOfIsColimit G Y _ (coproductIsCoproduct Y)⟩⟩
+  obtain ⟨a, ha⟩ := hX.sigmaComparisonAddHom_surjective (fun j ↦ G.obj (Y j))
+    (G.map u ≫ CategoryTheory.inv (sigmaComparison G Y))
+  -- The components of `u` in the finite support of `a` form the required finite sum.
+  let b : ⨁ j, (X ⟶ Y j) := DirectSum.mk _ a.support fun j ↦ u ≫ Sigma.π Y j
+  refine ⟨b, G.map_injective ?_⟩
+  have hπ (j : J) : CategoryTheory.inv (sigmaComparison G Y) ≫ Sigma.π (fun j ↦ G.obj (Y j)) j =
+      G.map (Sigma.π Y j) := by
+    rw [IsIso.inv_comp_eq]
+    refine Sigma.hom_ext _ _ fun i ↦ ?_
+    by_cases h : i = j
+    · subst h
+      simp [← G.map_comp]
+    · simp [← G.map_comp, Sigma.ι_π_of_ne _ h]
+  have hb : DirectSum.map (fun j ↦ (G.mapAddHom : (X ⟶ Y j) →+ _)) b = a := by
+    refine DFinsupp.ext fun j ↦ ?_
+    have haj : a j = G.map (u ≫ Sigma.π Y j) := by
+      rw [← sigmaComparisonAddHom_comp_π, ha, Category.assoc, hπ, G.map_comp]
+    rw [DirectSum.map_apply]
+    by_cases hj : j ∈ a.support
+    · rw [DirectSum.mk_apply_of_mem hj, haj, coe_mapAddHom]
+    · rw [DirectSum.mk_apply_of_notMem hj, _root_.map_zero, DFinsupp.notMem_support_iff.1 hj]
+  rw [map_sigmaComparisonAddHom, hb, ha, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
 
 end Comparison
 
