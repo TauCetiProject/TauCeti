@@ -47,6 +47,8 @@ change of variables, again over any commutative ring in which the relevant param
 * `WeierstrassCurve.Ψ₂Sq_quadraticTwistOf_comp_C_mul_X` and
   `WeierstrassCurve.eval_Ψ₂Sq_quadraticTwistOf`: the `2`-division cubic of the twist at `Dx` is
   `D³` times that of `E` at `x`, with `D = t² - 4n`.
+* `WeierstrassCurve.equation_quadraticTwistOf`: a point `(x, y)` of `E` and a root `θ` of
+  `X² - tX + n` give the point `(Dx, D((t - 2θ)y - θ(a₁x + a₃)))` of the twist.
 * `WeierstrassCurve.isElliptic_quadraticTwistOf_iff` and its field specialisation
   `WeierstrassCurve.isElliptic_quadraticTwistOf`, and `WeierstrassCurve.j_quadraticTwistOf`: the
   twist of an elliptic curve is elliptic exactly when `t² - 4n` is a unit — over a field, when
@@ -208,6 +210,20 @@ variable (t n : A)
     (E.quadraticTwistOf t n).a₆
       = (t ^ 2 - 4 * n) ^ 3 * E.a₆ - (t ^ 2 - 4 * n) ^ 2 * n * E.a₃ ^ 2 := by
   simp only [quadraticTwistOf]
+
+variable {E t n} in
+/-- **A solution of the equation of `E` gives one of the equation of the twist.** If `(x, y)` lies
+on `E` and `θ` is a root of `X² - tX + n`, then `(Dx, D((t - 2θ)y - θ(a₁x + a₃)))` lies on the
+quadratic twist, where `D = t² - 4n`. -/
+theorem equation_quadraticTwistOf {x y θ : A} (h : E.toAffine.Equation x y)
+    (hθ : θ ^ 2 - t * θ + n = 0) :
+    (E.quadraticTwistOf t n).toAffine.Equation ((t ^ 2 - 4 * n) * x)
+      ((t ^ 2 - 4 * n) * ((t - 2 * θ) * y - θ * (E.a₁ * x + E.a₃))) := by
+  rw [Affine.equation_iff] at h ⊢
+  simp only [a₁_quadraticTwistOf, a₂_quadraticTwistOf, a₃_quadraticTwistOf, a₄_quadraticTwistOf,
+    a₆_quadraticTwistOf]
+  linear_combination (t ^ 2 - 4 * n) ^ 3 * h +
+    (t ^ 2 - 4 * n) ^ 2 * (2 * y + E.a₁ * x + E.a₃) ^ 2 * hθ
 
 /-- Twisting by `(t, n) = (1, 0)` — the split quadratic `x² - x`, with `D = 1` — returns the
 curve itself. -/
