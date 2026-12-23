@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Order.Monoid.Defs
 import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
 import Mathlib.Algebra.MonoidAlgebra.Support
 import Mathlib.Algebra.Order.Pi
+import Mathlib.Algebra.Order.Monoid.Submonoid
+import TauCeti.Algebra.MonoidAlgebra.Supported
 
 /-!
 # Products of differences of variables and their leading monomials
@@ -181,24 +183,19 @@ theorem differenceProd_mem_leadingMonomials {B : Type*} [AddCommMonoid B] [Parti
 /-- The exponents of `∏ (X_a - X_b)` are nonnegative: it is a polynomial. -/
 theorem nonneg_of_coeff_differenceProd_ne_zero {γ : ι → ℤ}
     (hγ : (differenceProd R r).coeff γ ≠ 0) : 0 ≤ γ := by
-  -- The Laurent polynomials with nonnegative exponents form a monoid.
-  let S : Submonoid (AddMonoidAlgebra R (ι → ℤ)) :=
-    { carrier := {P | ∀ γ, P.coeff γ ≠ 0 → 0 ≤ γ}
-      mul_mem' {P Q} hP hQ γ hγ := by
-        obtain ⟨y, hy, z, hz, rfl⟩ : ∃ y ∈ P.coeff.support, ∃ z ∈ Q.coeff.support, y + z = γ := by
-          simpa [mem_add] using P.support_coeff_mul_subset Q (Finsupp.mem_support_iff.2 hγ)
-        exact fun i ↦ add_nonneg (hP y (Finsupp.mem_support_iff.1 hy) i)
-          (hQ z (Finsupp.mem_support_iff.1 hz) i)
-      one_mem' γ hγ := by
-        by_contra h
-        have h0 : γ ≠ 0 := fun h0 ↦ h (h0 ▸ le_rfl)
-        exact hγ (by simp [AddMonoidAlgebra.one_def, h0]) }
-  have h_mem : differenceProd R r ∈ S := by
+  -- The Laurent polynomials with nonnegative exponents are the image of the monoid algebra of
+  -- the nonnegative exponents, a subring.
+  let P := AddSubmonoid.nonneg (ι → ℤ)
+  have h_single (a : ι) :
+      AddMonoidAlgebra.single (Pi.single a 1 : ι → ℤ) (1 : R) ∈
+        (AddMonoidAlgebra.mapDomainRingHom R P.subtype).range :=
+    P.mem_range_mapDomainRingHom_subtype.2
+      (AddMonoidAlgebra.single_mem_supported 1 (Pi.single_nonneg.2 zero_le_one))
+  have h_mem : differenceProd R r ∈ (AddMonoidAlgebra.mapDomainRingHom R P.subtype).range := by
     rw [differenceProd_def]
-    refine prod_mem fun a _ ↦ prod_mem fun b _ γ hγ ↦ ?_
-    obtain rfl | rfl := eq_or_eq_of_coeff_single_sub_single_ne_zero hγ <;>
-      exact Pi.single_nonneg.2 zero_le_one
-  exact h_mem γ hγ
+    exact prod_mem fun a _ ↦ prod_mem fun b _ ↦ sub_mem (h_single a) (h_single b)
+  exact AddMonoidAlgebra.mem_supported.1 (P.mem_range_mapDomainRingHom_subtype.1 h_mem)
+    (Finsupp.mem_support_iff.2 hγ)
 
 /-- Let `r` and `s` be asymmetric relations that relate the same unordered pairs. The products of
 differences for `r` and `s` differ by the sign `-1` for each pair that they order differently. -/
