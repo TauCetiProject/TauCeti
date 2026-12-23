@@ -12,8 +12,8 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 # Zero tensor products and duals
 
 Let `A` be an object with a dual in a braided monoidal category with zero morphisms, and let `Z` be
-an object with `A ⊗ Z = 0`. If tensoring preserves zero morphisms, the dual of `A` also has zero
-tensor product with `Z`, and all morphisms `X ⊗ A ⟶ Z` and `A ⟶ Z` are zero.
+an object with `A ⊗ Z = 0`. Then the dual of `A` also has zero tensor product with `Z`, and all
+morphisms `X ⊗ A ⟶ Z` and `A ⟶ Z` are zero.
 
 The braiding is needed: it moves `A` past its dual. For the category of additive endofunctors of
 `Ab × Ab`, with composition as tensor product, the functors `(X, Y) ↦ (Y, 0)` and
@@ -24,9 +24,9 @@ second one does not.
 
 * `CategoryTheory.Limits.IsZero.tensorObj_of_exactPairing`: if `A ⊗ Z = 0` and `B` is dual to `A`,
   then `B ⊗ Z = 0`.
-* `CategoryTheory.Limits.IsZero.eq_zero_of_tensorObj`: if `A ⊗ Z = 0` and `A` has a dual, then all
-  morphisms `X ⊗ A ⟶ Z` are zero.
-* `CategoryTheory.Limits.IsZero.eq_zero_of_tensorObj_of_hom`: the case `A ⟶ Z`.
+* `CategoryTheory.Limits.IsZero.eq_zero_of_tensorObj_of_tensor_src`: if `A ⊗ Z = 0` and `A` has a
+  dual, then all morphisms `X ⊗ A ⟶ Z` are zero.
+* `CategoryTheory.Limits.IsZero.eq_zero_of_tensorObj`: the case `A ⟶ Z`.
 
 ## References
 
@@ -41,10 +41,11 @@ namespace CategoryTheory.Limits.IsZero
 
 variable {C : Type*} [Category* C] [HasZeroMorphisms C] [MonoidalCategory C] [BraidedCategory C]
 
-/-- If `(A, B)` is an exact pairing in a braided category, tensoring with `B` preserves zero
-morphisms and `A ⊗ Z` is zero, then `B ⊗ Z` is zero. -/
-theorem tensorObj_of_exactPairing {A B Z : C} [ExactPairing A B]
-    [(tensorLeft B).PreservesZeroMorphisms] (h : IsZero (A ⊗ Z)) : IsZero (B ⊗ Z) := by
+/-- If `(A, B)` is an exact pairing in a braided category and `A ⊗ Z` is zero, then `B ⊗ Z` is
+zero. -/
+theorem tensorObj_of_exactPairing {A B Z : C} [ExactPairing A B] (h : IsZero (A ⊗ Z)) :
+    IsZero (B ⊗ Z) := by
+  have : (tensorLeft B).IsLeftAdjoint := (tensorLeftAdjunction A B).isLeftAdjoint
   -- `B` is a retract of `B ⊗ A ⊗ B`, and the braiding brings `A` next to `Z`.
   have h₁ : IsZero ((B ⊗ A ⊗ B) ⊗ Z) :=
     ((tensorLeft B).map_isZero ((tensorLeft B).map_isZero h)).of_iso
@@ -56,19 +57,19 @@ theorem tensorObj_of_exactPairing {A B Z : C} [ExactPairing A B]
   have : Mono r.i := mono_of_mono_fac r.retract
   exact IsZero.of_mono r.i h₁
 
-/-- If `(A, B)` is an exact pairing in a braided category, tensoring with `B` preserves zero
-morphisms and `A ⊗ Z` is zero, then every morphism `X ⊗ A ⟶ Z` is zero. The dual object `B` is an
-explicit argument, because neither the hypothesis `h` nor the conclusion determines it. -/
-theorem eq_zero_of_tensorObj {A X Z : C} (B : C) [ExactPairing A B]
-    [(tensorLeft B).PreservesZeroMorphisms] (h : IsZero (A ⊗ Z)) (f : X ⊗ A ⟶ Z) : f = 0 :=
+/-- If `(A, B)` is an exact pairing in a braided category and `A ⊗ Z` is zero, then every morphism
+`X ⊗ A ⟶ Z` is zero. The dual object `B` is an explicit argument, because neither the hypothesis `h`
+nor the conclusion determines it. -/
+theorem eq_zero_of_tensorObj_of_tensor_src {A X Z : C} (B : C) [ExactPairing A B]
+    (h : IsZero (A ⊗ Z)) (f : X ⊗ A ⟶ Z) : f = 0 :=
   (tensorRightHomEquiv X A B Z).injective
     ((h.tensorObj_of_exactPairing.of_iso (β_ Z B)).eq_of_tgt _ _)
 
-/-- If `(A, B)` is an exact pairing in a braided category, tensoring with `B` preserves zero
-morphisms and `A ⊗ Z` is zero, then every morphism `A ⟶ Z` is zero. -/
-theorem eq_zero_of_tensorObj_of_hom {A Z : C} (B : C) [ExactPairing A B]
-    [(tensorLeft B).PreservesZeroMorphisms] (h : IsZero (A ⊗ Z)) (f : A ⟶ Z) : f = 0 := by
+/-- If `(A, B)` is an exact pairing in a braided category and `A ⊗ Z` is zero, then every morphism
+`A ⟶ Z` is zero. -/
+theorem eq_zero_of_tensorObj {A Z : C} (B : C) [ExactPairing A B] (h : IsZero (A ⊗ Z))
+    (f : A ⟶ Z) : f = 0 := by
   rw [← cancel_epi (λ_ A).hom, comp_zero]
-  exact h.eq_zero_of_tensorObj B _
+  exact h.eq_zero_of_tensorObj_of_tensor_src B _
 
 end CategoryTheory.Limits.IsZero
