@@ -106,7 +106,7 @@ private theorem exists_projective_representableBy_zero :
   have e₂ : ((Over.map (Spec.algebraMap k F)).op ⋙ P.obj).RepresentableBy J₁ :=
     e₁.ofIso (relativePicardDegreeZeroFppfSheafTypeBaseChangeIso f (Spec.algebraMap k F))
   obtain ⟨J₀, hJ₀, ⟨e₀⟩⟩ :=
-    Scheme.exists_isProjectiveOver_representableBy_of_finite (R := k) (R' := F) P hJ₁ e₂
+    exists_isProjectiveOver_representableBy_of_finite (R := k) (R' := F) P hJ₁ e₂
   exact ⟨J₀, hJ₀, ⟨e₀.ofIso (relativePicardDegreeZeroFppfSheafIso f)⟩⟩
 
 /-- Over any field, `Picᵈ` of a curve is represented by a projective scheme: it becomes isomorphic
@@ -144,7 +144,7 @@ private theorem exists_projective_representableBy (d : ℤ) :
     exact ((Over.mapPullbackAdj p).representableByComp e).ofIso
       (relativePicardDegreeTranslateOverMapIso f 0 d (zero_add d) (T := Over.mk p) t)
   simpa only [relativePicardDegreeFppfSheaf_obj] using
-    Scheme.exists_isProjectiveOver_representableBy_of_finite (R := k) (R' := K)
+    exists_isProjectiveOver_representableBy_of_finite (R := k) (R' := K)
       (relativePicardDegreeFppfSheaf f d) hJK e'
 
 /-- **The Picard components of a curve over a field exist.** For a smooth proper geometrically

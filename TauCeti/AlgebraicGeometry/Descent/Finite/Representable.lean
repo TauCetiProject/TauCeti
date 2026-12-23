@@ -19,7 +19,7 @@ affine. If the restriction to schemes over `S'` of an fppf sheaf `F` on schemes 
 represented by a scheme in which finite sets of points lie in affine opens, then `F` is
 representable (`AlgebraicGeometry.Scheme.Hom.isRepresentable_of_isFinite`). If it is represented by
 a scheme projective over `S'`, then `F` is represented by a scheme projective over `S`
-(`AlgebraicGeometry.Scheme.exists_isProjectiveOver_representableBy_of_finite`). This applies to a
+(`TauCeti.AlgebraicGeometry.exists_isProjectiveOver_representableBy_of_finite`). This applies to a
 finite extension of fields, separable or not, and is how a Picard scheme constructed over a finite
 extension descends to the ground field.
 
@@ -33,7 +33,7 @@ affine opens, and the datum is effective
 
 * `AlgebraicGeometry.Scheme.Hom.isRepresentable_of_isFinite`: representability of fppf sheaves
   descends along finite locally free covers, when finite sets of points lie in affine opens.
-* `AlgebraicGeometry.Scheme.exists_isProjectiveOver_representableBy_of_finite`: an fppf sheaf
+* `TauCeti.AlgebraicGeometry.exists_isProjectiveOver_representableBy_of_finite`: an fppf sheaf
   represented by a projective scheme after a finite faithfully flat extension of rings is
   represented by a projective scheme.
 
@@ -63,6 +63,12 @@ theorem Hom.isRepresentable_of_isFinite {S S' : Scheme.{u}} (p : S' ⟶ S) [IsAf
   obtain ⟨X₀, f, hf⟩ := e.descentDatum.exists_baseChange_hom_isIso_of_isFinite fun x ↦
     h _ ((Scheme.Hom.finite_preimage_singleton _ x).image _)
   exact (e.descend (p.isSheafFor_singleton_counit F) f).isRepresentable
+
+end AlgebraicGeometry.Scheme
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme
 
 /-- **Representability by a projective scheme descends along finite faithfully flat extensions.**
 Let `R'` be a finite, faithfully flat and finitely presented `R`-algebra, for instance a finite
@@ -98,4 +104,4 @@ theorem exists_isProjectiveOver_representableBy_of_finite {R R' : Type u} [CommR
   exact ⟨X₀, isProjectiveOver_of_isPullback_of_finite_faithfullyFlat
     (R := R) (R' := R') (X := X₀.left) (Y := X.left) h, ⟨F.obj.representableBy⟩⟩
 
-end AlgebraicGeometry.Scheme
+end TauCeti.AlgebraicGeometry
