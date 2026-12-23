@@ -44,6 +44,11 @@ integer `e` with `-e ≤ v_p(a_j)` for every nonzero `a_j`, the pair `(Σ_j a_j 
 `TauCeti.PadicEnclosure` of `σ_a α`. Hence `σ_a α` has enclosures of every absolute precision whose
 centres are computed from the coordinates of `α` and one integer `b`.
 
+These enclosures decide whether `α` vanishes. If the ball of an enclosure `(c, N)` of `σ_a α`
+excludes `0`, that is `c ≠ 0` and `v_p(c) < N`, then `α ≠ 0`; conversely, for `α ≠ 0` every
+enclosure of precision above `v_p(σ_a α)` excludes `0`, and the computed enclosures reach such
+precisions.
+
 ## Main definitions
 
 * `TauCeti.PadicEmbeddingDatum pb p`: an integer `a` passing the Hensel check for the integral
@@ -72,10 +77,14 @@ centres are computed from the coordinates of `α` and one integer `b`.
   `‖σ_a α - Σ_j a_j b^j‖ ≤ p ^ (-(N - e))`.
 * `TauCeti.PadicEmbeddingDatum.exists_enclosure_prec_eq`: `σ_a α` has enclosures of every
   absolute precision with centres `Σ_j a_j b^j` for integers `b`.
+* `TauCeti.PadicEmbeddingDatum.ne_zero_of_zero_notMem_closedBall`: an enclosure of `σ_a α`
+  whose ball excludes `0` certifies `α ≠ 0`.
+* `TauCeti.PadicEmbeddingDatum.ne_zero_iff_exists_zero_notMem_closedBall`: this test is complete:
+  `α ≠ 0` exactly when some enclosure of `σ_a α` with centre `Σ_j a_j b^j` excludes `0`.
 
 The examples at the end check the data `a = 3` and `a = 4` of the two embeddings of `ℚ(√2)` into
-`ℚ_[7]`, the congruences `σ_3 θ ≡ 10 (mod 49)` and `σ_3 θ ≡ 108 (mod 343)`, and that no datum
-exists at `p = 5`.
+`ℚ_[7]`, the congruences `σ_3 θ ≡ 10 (mod 49)` and `σ_3 θ ≡ 108 (mod 343)`, the zero test on
+`θ - 3`, and that no datum exists at `p = 5`.
 
 ## References
 
@@ -427,13 +436,38 @@ theorem exists_enclosure_prec_eq (α : K) (n : ℤ) :
   obtain ⟨b, hb, hN⟩ := c.exists_intCast_approx (n + e)
   exact ⟨b, c.enclosure α (c.norm_root_sub_intCast_le hb hN) he, rfl, by simp⟩
 
+/-! ### The exact zero test -/
+
+/-- **The `p`-adic exclusion test.** If the ball of an enclosure `(c, N)` of `σ_a α` excludes `0`,
+that is `c ≠ 0` and `v_p(c) < N` (`TauCeti.PadicEnclosure.zero_notMem_closedBall_iff`,
+`TauCeti.PadicEnclosure.normalizedVal_lt_prec_iff`), then `α ≠ 0`. -/
+theorem ne_zero_of_zero_notMem_closedBall {α : K} (E : PadicEnclosure p (c.embedding α))
+    (h : (0 : ℚ_[p]) ∉ Metric.closedBall (E.center : ℚ_[p]) ((p : ℝ) ^ (-E.prec))) : α ≠ 0 :=
+  (_root_.map_ne_zero c.embedding).mp (E.ne_zero_of_zero_notMem_closedBall h)
+
+/-- **The `p`-adic zero test is complete.** An element `α` is nonzero exactly when the ball of some
+enclosure of `σ_a α` with centre `Σ_j a_j b^j`, for an integer `b`, excludes `0`. For `α ≠ 0`,
+every enclosure of `σ_a α` of precision above `v_p(σ_a α)` excludes `0`
+(`TauCeti.PadicEnclosure.normalizedVal_lt_prec_iff_valuation_lt`), and such enclosures with these
+centres exist. -/
+theorem ne_zero_iff_exists_zero_notMem_closedBall (α : K) :
+    α ≠ 0 ↔ ∃ (b : ℤ) (E : PadicEnclosure p (c.embedding α)),
+      E.center = ∑ j : Fin pb.dim, pb.basis.repr α j * (b : ℚ) ^ (j : ℕ) ∧
+        (0 : ℚ_[p]) ∉ Metric.closedBall (E.center : ℚ_[p]) ((p : ℝ) ^ (-E.prec)) := by
+  refine ⟨fun hα => ?_, fun ⟨_, E, _, h⟩ => c.ne_zero_of_zero_notMem_closedBall E h⟩
+  obtain ⟨b, E, hc, hN⟩ := c.exists_enclosure_prec_eq α ((c.embedding α).valuation + 1)
+  refine ⟨b, E, hc, E.zero_notMem_closedBall_iff.mpr ?_⟩
+  exact E.normalizedVal_lt_prec_iff_valuation_lt.mpr ⟨(_root_.map_ne_zero _).mpr hα, by omega⟩
+
 /-! ### Examples
 
 In `ℚ(√2) = ℚ[X]/(X² - 2)`, with the power basis `1, θ` of `AdjoinRoot`, the integral minimal
 polynomial of `θ` is `f = X² - 2`. At `p = 7` the integers `3` and `4` are simple roots of `f`
 modulo `7`, so they are data; they pin the two embeddings of `ℚ(√2)` into `ℚ_[7]`. Since
 `10 ≡ 3 (mod 7)` and `f(10) = 98 = 2 · 7²`, the root pinned by `3` is `≡ 10 (mod 49)`, and likewise
-`≡ 108 (mod 343)`. At `p = 5` no integer is a datum, since `2` is not a square modulo `5`. -/
+`≡ 108 (mod 343)`. The enclosure `(7, 2)` of `σ_3 (θ - 3)` then excludes `0`, certifying
+`θ - 3 ≠ 0` and `v_7(σ_3 (θ - 3)) = 1`. At `p = 5` no integer is a datum, since `2` is not a
+square modulo `5`. -/
 
 section Examples
 
@@ -509,6 +543,27 @@ example : ‖datumThree.embedding pbSqrtTwo.gen - 10‖ ≤ (7 : ℝ) ^ (-2 : �
 example : ‖datumThree.embedding pbSqrtTwo.gen - 108‖ ≤ (7 : ℝ) ^ (-3 : ℤ) := by
   exact_mod_cast norm_datumThree_embedding_gen_sub_le (b := 108) (N := 3) (by norm_num)
     (by norm_num)
+
+/-- **The `p`-adic zero test.** The enclosure `(7, 2)` of `σ_3 (θ - 3)`, valid since
+`σ_3 θ ≡ 10 (mod 49)`, excludes `0`: it certifies `θ - 3 ≠ 0` and `v_7(σ_3 (θ - 3)) = 1`. -/
+example : pbSqrtTwo.gen - 3 ≠ 0 ∧ (datumThree.embedding (pbSqrtTwo.gen - 3)).valuation = 1 := by
+  let E : PadicEnclosure 7 (datumThree.embedding (pbSqrtTwo.gen - 3)) :=
+    { center := 7
+      prec := 2
+      norm_sub_le := by
+        rw [map_sub, map_ofNat datumThree.embedding 3, Rat.cast_ofNat, sub_sub,
+          show (3 : ℚ_[7]) + 7 = ((10 : ℤ) : ℚ_[7]) by norm_num]
+        exact_mod_cast norm_datumThree_embedding_gen_sub_le (b := 10) (N := 2) (by norm_num)
+          (by norm_num) }
+  -- The centre `7` has valuation `1 < 2`.
+  have hv : E.normalizedVal = 1 := by
+    -- `padicValRat.self` is stated for the cast of the natural number `7`.
+    rw [E.normalizedVal_of_center_ne_zero (by norm_num), show E.center = ((7 : ℕ) : ℚ) by simp [E],
+      padicValRat.self (by norm_num)]
+    simp [E]
+  have hlt : E.normalizedVal < E.prec := by rw [hv]; simp [E]
+  exact ⟨datumThree.ne_zero_of_zero_notMem_closedBall E (E.zero_notMem_closedBall_iff.mpr hlt),
+    by rw [E.valuation_eq_normalizedVal hlt, hv]⟩
 
 /-- The embedding pinned by a datum restricts to the canonical map `ℚ → ℚ_[7]`. -/
 example (q : ℚ) : datumThree.embedding (algebraMap ℚ _ q) = q := by

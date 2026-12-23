@@ -15,7 +15,7 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
 import TauCeti.FieldTheory.Finite.Card
-import TauCeti.GroupTheory.SpecificGroups.Cyclic.Quotient
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Quotient.Basic
 import TauCeti.RingTheory.Ideal.FiniteQuotient
 
 /-!

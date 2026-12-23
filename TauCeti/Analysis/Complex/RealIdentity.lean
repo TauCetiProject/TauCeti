@@ -38,7 +38,9 @@ At a real point, restricting a holomorphic function to the real line yields a re
 function (`AnalyticAt.comp_ofReal`), and the order of vanishing of a holomorphic function equals
 the order of vanishing of its restriction to the real line
 (`AnalyticAt.analyticOrderAt_comp_ofReal`). This lets the order of a real analytic function be
-read off any holomorphic extension of it.
+read off any holomorphic extension of it. A function analytic at every point of a set of reals is
+continuous on that set as a function of the real variable
+(`TauCeti.continuousOn_comp_ofReal_of_analyticAt`).
 -/
 
 public section
@@ -190,3 +192,13 @@ theorem AnalyticAt.analyticOrderAt_comp_ofReal {f : ℂ → E} {t : ℝ} (hf : A
   refine ⟨fun s : ℝ => g s, hg.comp_ofReal, hg0, ?_⟩
   filter_upwards [hT.eventually hfg] with s hs
   rw [hs, ← Complex.ofReal_sub, ← Complex.ofReal_pow, Complex.coe_smul]
+
+namespace TauCeti
+
+/-- A function analytic at every point of a set `s` of reals is continuous on `s` as a function of
+the real variable. -/
+theorem continuousOn_comp_ofReal_of_analyticAt {f : ℂ → E} {s : Set ℝ}
+    (hf : ∀ x ∈ s, AnalyticAt ℂ f x) : ContinuousOn (fun x : ℝ ↦ f x) s := fun x hx ↦
+  ((hf x hx).continuousAt.comp Complex.continuous_ofReal.continuousAt).continuousWithinAt
+
+end TauCeti

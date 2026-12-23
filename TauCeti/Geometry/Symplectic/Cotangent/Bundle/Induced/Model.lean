@@ -51,6 +51,9 @@ coadjoint-equivariant moment map `[g, a, v] ↦ Ad*_g (ν + a ∘ P + μ_V(v) �
 of `G` (`TauCeti.CotangentBundle.balancedProductInducedForm`,
 `TauCeti.CotangentBundle.isEquivariantMomentMap_balancedProductInducedForm`), equal to `Ad*_g ν` on
 the zero orbit (`TauCeti.CotangentBundle.balancedProductInducedMomentMap_localModelMap_mk_zero`).
+The inclusion `v ↦ [1, 0, v]` of the slice into `Y` is smooth
+(`TauCeti.CotangentBundle.contMDiff_mk_one_zero`) and `K`-equivariant
+(`TauCeti.BalancedProduct.mk_toRightTranslation_one_zero_smul`).
 
 **The level of the fibre map.** Conversely, any `f` whose restriction to `𝔨` is a moment map of
 `(𝔪* × V, pr_V^* ω)` agrees with `ν|_𝔨 + μ_V` on `𝔨`, since moment maps on the connected space
@@ -121,6 +124,11 @@ All declarations are in the namespace `TauCeti.CotangentBundle`.
   hypotheses of symplectic induction.
 * `mpullback_smul_localModelForm_eq_iff`: an element of `K` preserves the fibre form exactly when
   it acts on `V` by a linear symplectomorphism.
+* `mpullback_prodMap_localModelForm`: a linear symplectic map `L : V → V'` pulls the fibre form of
+  `𝔪* × V'` back along `id × L` to that of `𝔪* × V`.
+* `exists_diffeomorph_localModelMap_eq_mpullback_localModelForm_eq`: an equivariant linear
+  symplectic isomorphism `L : V ≃ V'` of slices gives the equivariant diffeomorphism
+  `(a, v) ↦ (a, L v)` of fibres carrying the fibre map and fibre form of `V'` to those of `V`.
 * `isMomentMap_localModelForm_linearActionMomentMap`: `μ_V ∘ pr_V` is a moment map of the fibre.
 * `mvfderiv_linearActionMomentMap_snd_apply`, `mvfderiv_localModelMap_apply`: the derivatives of
   `μ_V ∘ pr_V` and of the fibre map at any point.
@@ -128,6 +136,8 @@ All declarations are in the namespace `TauCeti.CotangentBundle`.
   is `ν|_𝔨 + μ_V`, and its level through the base point is `{0} × μ_V⁻¹(0)`.
 * `range_localModelMap`: when `𝔤 = 𝔨 ⊕ j(𝔪)`, the values of the fibre map are the covectors whose
   restriction to `𝔨` is `ν|_𝔨 + μ_V(v)` for some `v ∈ V`.
+* `contMDiff_mk_one_zero`: the inclusion `v ↦ [1, 0, v]` of the slice into `G ×_K (𝔪* × V)` is
+  smooth.
 * `eval₂_balancedProductInducedForm_localModelForm_mfderiv_one_zero`: the model tensor at the base
   point.
 * `eval₂_balancedProductInducedForm_localModelTangentEquiv`: read through
@@ -256,6 +266,18 @@ theorem isClosed_localModelForm : (localModelForm 𝔪 ωV).IsClosed :=
   ωV.isClosed_constSmooth.mpullback Prod.snd
     (contDiff_snd (𝕜 := ℝ) (E := StrongDual ℝ 𝔪) (F := V)).contMDiff
 
+/-- **The fibre form of the local model is natural in the slice.** A continuous linear map
+`L : V → V'` with `ω'(L u, L w) = ω(u, w)` pulls the fibre form `pr_{V'}^* ω'` of `𝔪* × V'` back
+along `id × L` to the fibre form `pr_V^* ω` of `𝔪* × V`. -/
+theorem mpullback_prodMap_localModelForm {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℝ V']
+    [FiniteDimensional ℝ V'] {ωV' : SymplecticForm V'} (L : V →L[ℝ] V')
+    (hL : ∀ u w, ωV' (L u) (L w) = ωV u w) :
+    SmoothForm.mpullback (Prod.map id L) (contDiff_id.prodMap L.contDiff).contMDiff
+      (localModelForm 𝔪 ωV') = localModelForm 𝔪 ωV := by
+  rw [localModelForm, localModelForm, SmoothForm.mpullback_mpullback_of_comp_eq _
+      contDiff_snd.contMDiff contDiff_snd.contMDiff L.contMDiff rfl,
+    ωV'.mpullback_constSmooth_eq_smul L (c := 1) fun u w ↦ by rw [one_mul, hL], one_smul]
+
 variable [DistribMulAction K (StrongDual ℝ 𝔪)]
   [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, StrongDual ℝ 𝔪 × V) ∞ K (StrongDual ℝ 𝔪 × V)]
 
@@ -303,6 +325,39 @@ theorem mpullback_smul_localModelForm_eq_iff (k : K) :
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     ContinuousLinearEquiv.apply_symm_apply] at this
   simpa only [NormedSpace.fromTangentSpace_symm_apply, hsnd] using this
+
+omit [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, StrongDual ℝ 𝔪 × V) ∞ K (StrongDual ℝ 𝔪 × V)] in
+variable {ωV} in
+/-- **The fibre data of the local model are natural in the slice.** Let `L : V ≃ V'` be a
+`K`-equivariant linear isomorphism carrying the form `ω'` of `V'` to the form `ω` of `V`. Then
+the diffeomorphism `e (a, v) = (a, L v)` of fibres `𝔪* × V ≃ 𝔪* × V'` is `K`-equivariant, carries
+the fibre map `ν + a ∘ P + μ_V'(v') ∘ R` of `V'` to that of `V`, and pulls the fibre form of `V'`
+back to that of `V`: it carries the data of the local model `G ×_K (𝔪* × V)` to those of
+`G ×_K (𝔪* × V')`. -/
+theorem exists_diffeomorph_localModelMap_eq_mpullback_localModelForm_eq
+    {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℝ V'] [FiniteDimensional ℝ V']
+    [DistribMulAction K V'] [SMulCommClass K ℝ V'] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V') ∞ K V']
+    (ωV' : SymplecticForm V') (L : V ≃L[ℝ] V') (hL : ∀ u w, ωV' (L u) (L w) = ωV u w)
+    (hLK : ∀ (k : K) v, L (k • v) = k • L v) :
+    ∃ e : (StrongDual ℝ 𝔪 × V) ≃ₘ⟮𝓘(ℝ, StrongDual ℝ 𝔪 × V), 𝓘(ℝ, StrongDual ℝ 𝔪 × V')⟯
+        (StrongDual ℝ 𝔪 × V'),
+      (∀ y, e y = (y.1, L y.2)) ∧ (∀ (k : K) y, e (k • y) = k • e y) ∧
+      (∀ y, localModelMap ωV' ν P R (e y) = localModelMap ωV ν P R y) ∧
+      SmoothForm.mpullback e e.contMDiff (localModelForm 𝔪 ωV') = localModelForm 𝔪 ωV := by
+  let e := ((ContinuousLinearEquiv.refl ℝ (StrongDual ℝ 𝔪)).prodCongr L).toDiffeomorph
+  have he (y : StrongDual ℝ 𝔪 × V) : e y = (y.1, L y.2) := by
+    rw [ContinuousLinearEquiv.coe_toDiffeomorph, ContinuousLinearEquiv.prodCongr_apply,
+      ContinuousLinearEquiv.refl_apply]
+  -- `L` intertwines the quadratic moment maps of the slices.
+  have hμ (v : V) : SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV' (L v) =
+      SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v :=
+    ωV.linearActionMomentMap_map ωV' (L : V →L[ℝ] V') hL hLK v
+  refine ⟨e, he, fun k y ↦ by rw [he, he, Prod.smul_fst, Prod.smul_snd, hLK, Prod.smul_mk],
+    fun y ↦ ?_, ?_⟩
+  · ext ξ
+    rw [he, localModelMap_apply, localModelMap_apply, hμ]
+  · rw [SmoothForm.mpullback_congr _ (contDiff_id.prodMap L.contDiff).contMDiff (funext he)]
+    exact mpullback_prodMap_localModelForm ωV (ωV' := ωV') (L : V →L[ℝ] V') hL
 
 variable [FiniteDimensional ℝ F] [LieGroup 𝓘(ℝ, F) ∞ K]
 
@@ -565,6 +620,19 @@ variable [FiniteDimensional ℝ 𝔪] [ContMDiffSMul 𝓘(ℝ, F) I ∞ K G] [I.
     (InfinitesimalAction.fundamental 𝓘(ℝ, F) K 𝓘(ℝ, StrongDual ℝ 𝔪 × V) (StrongDual ℝ 𝔪 × V))
     fun p ↦ (localModelMap ωV ν P R p : E →ₗ[ℝ] ℝ) ∘ₗ
       (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap}
+
+omit [SMulCommClass K ℝ V] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V] in
+/-- The inclusion `v ↦ [1, 0, v]` of the slice `V` into the local model `G ×_K (𝔪* × V)` is
+smooth. -/
+theorem contMDiff_mk_one_zero :
+    letI := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+      𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+    ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) ∞
+      fun v : V ↦ BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) := by
+  let _ := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+    𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+  exact (BalancedProduct.contMDiff_mk_rightTranslation (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
+    (F := F) (1 : G)).comp (contDiff_const.prodMk contDiff_id).contMDiff
 
 /-- **The form of the local model at its base point.** On images of tangent vectors
 `(ξ, a, u)` and `(ζ, b, w)` at `(1, 0, 0)`, the induced form of `G ×_K (𝔪* × V)` is

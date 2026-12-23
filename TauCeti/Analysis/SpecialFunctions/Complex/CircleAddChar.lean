@@ -10,6 +10,7 @@ public import Mathlib.Data.ZMod.ValMinAbs
 public import Mathlib.NumberTheory.Harmonic.Defs
 public import Mathlib.RingTheory.RootsOfUnity.Complex
 public import TauCeti.Algebra.Group.AddChar.Prod
+public import TauCeti.Data.ZMod.MulCastHom
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Algebra.BigOperators.Ring.Finset
@@ -50,6 +51,12 @@ logarithmic estimate, after summing over nonzero frequencies.
   a unit `d` of `ZMod N`.
 * `ZMod.stdAddChar_intCast_natCast_mul`: for `N = m n`, the standard character modulo `N` at
   `n x` is the standard character modulo `m` at `x`.
+* `ZMod.stdAddChar_mulCastHom`: for `n = m k`, the standard character modulo `n` at the
+  multiple `k t` (`ZMod.mulCastHom`) of `t` modulo `m` is the standard character modulo `m` at
+  `t`; and `ZMod.stdAddChar_castHom_mul`: the standard character modulo `m` at `(u mod m) s` is
+  the standard character modulo `n` at `u (k s)`.
+* `ZMod.map_stdAddChar_one_of_dvd`: for `M ∣ N`, a multiplicative map of `ℂ` sending `ζ_N` to
+  `ζ_N^d` sends `ζ_M` to `ζ_M^d`, with `d` reduced modulo `M`.
 * `ZMod.stdAddChar_intCast_eq_mul_of_add_eq_one`: if `u n + v m = 1`, then
   `e(k / (m n)) = e(u k / m) e(v k / n)` for every integer `k`.
 * `ZMod.stdAddChar_eq_mul_of_coprime`: for coprime `c₁, c₂`, the standard character modulo
@@ -229,6 +236,40 @@ theorem stdAddChar_intCast_natCast_mul {N m n : ℕ} [NeZero N] [NeZero m] (hN :
   congr 1
   push_cast
   field_simp
+
+/-- **The standard character at a multiple, through `ZMod.mulCastHom`.** For `n = m k`, the
+standard character modulo `n` at the multiple `k t` of `t` modulo `m` is the standard character
+modulo `m` at `t`. -/
+@[simp]
+theorem stdAddChar_mulCastHom {m n : ℕ} [NeZero m] [NeZero n] (k : ℕ) (h : m * k = n)
+    (t : ZMod m) : stdAddChar (mulCastHom k h t) = stdAddChar t := by
+  obtain ⟨t, rfl⟩ := intCast_surjective t
+  rw [mulCastHom_intCast, ← Int.cast_natCast k, ← Int.cast_mul, mul_comm t]
+  exact stdAddChar_intCast_natCast_mul h.symm t
+
+/-- **The standard character under reduction.** For `n = m k`, `u` modulo `n` and `s` modulo `m`,
+the standard character modulo `m` at `(u mod m) s` is the standard character modulo `n` at
+`u (k s)`. -/
+theorem stdAddChar_castHom_mul {m n : ℕ} [NeZero m] [NeZero n] (k : ℕ) (h : m * k = n)
+    (u : ZMod n) (s : ZMod m) :
+    stdAddChar (castHom (Dvd.intro k h) (ZMod m) u * s) = stdAddChar (u * mulCastHom k h s) := by
+  rw [← mulCastHom_castHom_mul, stdAddChar_mulCastHom]
+
+/-- **Divisor levels.** For `M ∣ N`, a multiplicative map of `ℂ` sending `ζ_N = stdAddChar 1` to
+`ζ_N^d = stdAddChar d` sends `ζ_M = ζ_N^(N/M)` to `ζ_M^d = stdAddChar d`, with `d` reduced
+modulo `M`. -/
+theorem map_stdAddChar_one_of_dvd {F : Type*} [FunLike F ℂ ℂ] [MonoidHomClass F ℂ ℂ] {σ : F}
+    {M : ℕ} [NeZero M] (h : M ∣ N) {d : ZMod N}
+    (hσ : σ (stdAddChar (1 : ZMod N)) = stdAddChar d) :
+    σ (stdAddChar (1 : ZMod M)) = stdAddChar (castHom h (ZMod M) d) := by
+  obtain ⟨k, hk⟩ := id h
+  obtain ⟨x, rfl⟩ := intCast_surjective d
+  have h₁ := stdAddChar_intCast_natCast_mul hk 1
+  rw [Int.cast_one] at h₁
+  rw [← h₁, map_stdAddChar_of_map_stdAddChar_one hσ, map_intCast,
+    ← stdAddChar_intCast_natCast_mul hk x]
+  push_cast
+  ring_nf
 
 /-- **The standard character at an integer, for coprime moduli.** If `u n + v m = 1`, then
 `e(k / (m n)) = e(u k / m) e(v k / n)`, where `e(t) = exp (2πi t)`. In the Gauss sum of an

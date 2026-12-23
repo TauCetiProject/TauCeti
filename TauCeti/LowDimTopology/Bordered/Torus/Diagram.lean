@@ -359,11 +359,9 @@ corners. -/
 theorem eulerMeasure_solidTorus_single_one :
     solidTorus.eulerMeasure (fun _ ↦ 1) (Pi.single 1 1) = -1 / 2 := by
   have hcorner : solidTorus.cornerCount 1 = 6 := by
-    rw [cornerCount_eq_card, card_filter, card_filter, Fintype.sum_prod_type,
-      Fintype.sum_prod_type]
-    simp only [Fintype.univ_unit, sum_singleton, Fin.sum_univ_four, Fin.sum_univ_two,
-      cornerRegion_eq, borderCornerRegion_zero, borderCornerRegion_one, solidTorus_alphaNext,
-      solidTorus_alphaLeft, solidTorus_alphaRight, solidTorus_borderRegion]
+    rw [cornerCount_eq_sum_sum_add_sum]
+    simp only [Fintype.univ_unit, sum_singleton, Fin.sum_univ_four, cornerRegion_eq,
+      solidTorus_alphaNext, solidTorus_alphaLeft, solidTorus_alphaRight, solidTorus_borderRegion]
     decide
   rw [eulerMeasure_single, hcorner]
   norm_num
@@ -1074,6 +1072,14 @@ theorem not_admissible_mirrorSolidTorus : ¬mirrorSolidTorus.Admissible :=
   not_admissible_of_mem_periodicDomains (P := Pi.single 1 1)
     (mem_periodicDomains_mirrorSolidTorus_iff.2 (by simp)) (Pi.single_nonneg.2 zero_le_one)
     (Pi.single_ne_zero_iff.2 one_ne_zero)
+
+/-- Both regions of the mirror solid-torus diagram are hexagons. -/
+theorem cornerCount_mirrorSolidTorus (r : Fin 2) : mirrorSolidTorus.cornerCount r = 6 := by
+  rw [cornerCount_eq_sum_sum_add_sum]
+  simp only [Fintype.univ_unit, sum_singleton, Fin.sum_univ_four, cornerRegion_eq,
+    mirrorSolidTorus_alphaNext, mirrorSolidTorus_alphaLeft, mirrorSolidTorus_alphaRight,
+    mirrorSolidTorus_borderRegion]
+  fin_cases r <;> decide
 
 end BorderedHeegaardRegionSystem
 

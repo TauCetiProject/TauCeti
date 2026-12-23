@@ -62,6 +62,9 @@ assembly of the levels and the trees into one stable limit, are not treated here
 * `exists_pos_forall_exists_isBubbleTree_pantsContinuation_longNeck`, in the namespace
   `TauCeti.SmoothTwoForm.Compatible`: the conclusions of the energy theorem at the long-neck end,
   and a bubble tree at every bubbling point of the pair of pants and of the three necks.
+* `exists_strictMono_forall_isBubbleTree_pantsContinuation_pants`, in the same namespace: the trees
+  on the pair of pants alone, for any solutions of the family with every neck beyond a truncation
+  `S_T` and any masses at finitely many points of an open part of `S_T`.
 
 ## References
 
@@ -166,7 +169,7 @@ continuation family for neck positions `Lₖ` with `T ≤ Lₖ q` on every end, 
 densities. If the points of a finite set `Z` in an open `Ω ⊆ D₀` carry masses `m z > 0` for the
 pair-of-pants energy densities, then a subsequence carries at every `z ∈ Z` a bubble tree of mass
 `m z` for the pair-of-pants structure of `J₁` frozen at `z`. -/
-private theorem exists_strictMono_forall_isBubbleTree_pants (h₀ : σ.Compatible J₀)
+theorem exists_strictMono_forall_isBubbleTree_pantsContinuation_pants (h₀ : σ.Compatible J₀)
     (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
     (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t))
     (hJ₁p : ∀ q, Periodic (J₁ q) 1) (hJ₂p : ∀ q, Periodic (J₂ q) 1)
@@ -562,10 +565,11 @@ theorem exists_pos_forall_exists_isBubbleTree_pantsContinuation_longNeck :
     hJ₁ hJ₂ hG hH (fun r ↦ (hGs r).of_le (by norm_num)) (fun r ↦ (hHs r).of_le (by norm_num)) hHB
     ((hu k).of_le (by norm_cast)) (hx k) (harea k) (hfl k)
   -- The trees on the pair of pants, along a further subsequence `χ`.
-  obtain ⟨χ, hχ, htree⟩ := exists_strictMono_forall_isBubbleTree_pants h₀ J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p
-    hJ₁s hJ₂s hG hGs T hD₀T he he_inj hκ hJcT hLsT hLtT hΩ hΩD (fun k ↦ hLT (φ k))
-    (fun k ↦ hu (φ k)) (fun k ↦ hfl (φ k)) (fun k ↦ hint (φ k)) hZ hvint hm
-    fun z hz ↦ hδ.trans_le (hδm z hz)
+  obtain ⟨χ, hχ, htree⟩ :=
+    exists_strictMono_forall_isBubbleTree_pantsContinuation_pants h₀ J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p
+      hJ₁s hJ₂s hG hGs T hD₀T he he_inj hκ hJcT hLsT hLtT hΩ hΩD (fun k ↦ hLT (φ k))
+      (fun k ↦ hu (φ k)) (fun k ↦ hfl (φ k)) (fun k ↦ hint (φ k)) hZ hvint hm
+      fun z hz ↦ hδ.trans_le (hδm z hz)
   -- The trees on the three necks, along a further subsequence `χ'` common to the three ends.
   obtain ⟨χ', hχ', htree'⟩ := extraction_forall_of_finite
     (P := fun q ψ ↦ ∀ z (hz : z ∈ thricePuncturedSphereReal), z ∈ Z' q → ∃ η > 0,

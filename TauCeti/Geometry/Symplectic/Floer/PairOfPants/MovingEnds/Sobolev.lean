@@ -72,7 +72,10 @@ property: finite-dimensional kernel and closed range.
   in the namespace `TauCeti.SymplecticForm`), and Peetre's argument gives finite-dimensional kernel
   (`TauCeti.SymplecticForm.finiteDimensional_ker_floerConformalSobolevOperator_of_movingEnds`) and
   closed range
-  (`TauCeti.SymplecticForm.isClosed_range_floerConformalSobolevOperator_of_movingEnds`).
+  (`TauCeti.SymplecticForm.isClosed_range_floerConformalSobolevOperator_of_movingEnds`). Its end
+  structures `J_e` are compatible with `ω` whenever `J` is compatible with `ω` off the centers
+  and equals the end structures far out on the ends
+  (`TauCeti.SymplecticForm.compatible_of_movingEnds_eq`).
 
 These results hold for all Floer data `(J, K_s, K_t)` that are `C²` along `u` off the centers and
 equal to `K` beyond some height `s = R₁` in every end chart, along maps that solve the Floer
@@ -230,18 +233,20 @@ theorem inv_sqrt_movingEndsWeight_le (c : ι → ℂ) (z : ℝ × ℝ) :
     _ = 1 + d := Real.sqrt_sq (by positivity)
 
 /-- **The weight on an input end, from above.** If the discs `‖w - c j‖ < ‖a j‖ / 2` are pairwise
-disjoint, then at a point `w ≠ c i` of the disc `‖w - c i‖ ≤ ‖a i‖ / 2`, which contains the part
-`s ≥ 0` of the input end `i`, the weight times `|w - c i|²` is at most
+disjoint, then at a point `w` of the disc `‖w - c i‖ ≤ ‖a i‖ / 2`, which contains the part `s ≥ 0`
+of the input end `i`, the weight times `|w - c i|²` is at most
 `∑ j (‖a i‖ / ‖a j‖)² + ‖a i‖² / 4`. -/
 theorem movingEndsWeight_mul_norm_sub_sq_le (ha : ∀ i, a i ≠ 0)
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖) {i : ι} {z : ℝ × ℝ}
-    (hz : Complex.equivRealProdCLM.symm z ≠ c i)
     (hzi : ‖Complex.equivRealProdCLM.symm z - c i‖ ≤ ‖a i‖ / 2) :
     movingEndsWeight c z * ‖Complex.equivRealProdCLM.symm z - c i‖ ^ 2 ≤
       (∑ j, (‖a i‖ / ‖a j‖) ^ 2) + ‖a i‖ ^ 2 / 4 := by
   set w := Complex.equivRealProdCLM.symm z
   set d := ‖w - c i‖
-  have hd : 0 < d := norm_pos_iff.2 (sub_ne_zero.2 hz)
+  rcases (norm_nonneg (w - c i)).eq_or_lt' with hd | hd
+  · -- At the center the left-hand side vanishes.
+    rw [show d = 0 from hd, zero_pow two_ne_zero, mul_zero]
+    positivity
   rw [movingEndsWeight_apply, add_mul, Finset.sum_mul]
   gcongr ?_ + ?_
   · refine Finset.sum_le_sum fun j _ ↦ ?_
@@ -302,14 +307,19 @@ theorem movingEndsWeight_mul_norm_sq_le {z : ℝ × ℝ}
   norm_num at h
   exact h
 
-/-- **The weight near the output end.** At a point `w ≠ 0` with `2 |c i| ≤ |w|` for every center,
-the cylindrical weight of the sphere with moving input ends is at most `4 |ι| + 1` times the
+/-- **The weight near the output end.** At a point `w` with `2 |c i| ≤ |w|` for every center, the
+cylindrical weight of the sphere with moving input ends is at most `4 |ι| + 1` times the
 cylindrical weight `TauCeti.Floer.cylindricalWeight` of the pair of pants. -/
 theorem movingEndsWeight_le_mul_cylindricalWeight {z : ℝ × ℝ}
-    (hz0 : Complex.equivRealProdCLM.symm z ≠ 0)
     (hz : ∀ i, 2 * ‖c i‖ ≤ ‖Complex.equivRealProdCLM.symm z‖) :
     movingEndsWeight c z ≤ (4 * Fintype.card ι + 1) * cylindricalWeight z := by
   set w := Complex.equivRealProdCLM.symm z
+  rcases eq_or_ne w 0 with hz0 | hz0
+  · -- At `w = 0` every center is `0`, and both weights are `1`.
+    have hc (i : ι) : c i = 0 := norm_le_zero_iff.1 <| by
+      linarith [hz i, norm_nonneg (c i), hz0 ▸ norm_zero (E := ℂ)]
+    have hw : Complex.equivRealProdCLM.symm z = 0 := hz0
+    simp [movingEndsWeight_apply, cylindricalWeight_apply, hc, hw]
   have : 0 < ‖w‖ ^ 2 := pow_pos (norm_pos_iff.2 hz0) 2
   have hcyl := inv_norm_sub_endCenter_sq_le_cylindricalWeight inf z
   rw [endCenter_inf, sub_zero] at hcyl
@@ -391,7 +401,7 @@ theorem norm_sub_sq_le_mul_inv_movingEndsWeight_of_pos_movingEndCoord_some (ha :
   rw [movingEndCoord_some_le_iff (ha i) hzc, mul_zero, neg_zero, Real.exp_zero, mul_one,
     not_le] at hpos
   rw [← div_eq_mul_inv, le_div_iff₀ (movingEndsWeight_pos c z), mul_comm]
-  exact movingEndsWeight_mul_norm_sub_sq_le ha hsep hzc hpos.le
+  exact movingEndsWeight_mul_norm_sub_sq_le ha hsep hpos.le
 
 section Energy
 
@@ -432,10 +442,7 @@ theorem lintegral_image_realChart_add_mul_cylindricalEndLift_le (ha : ∀ i, a i
   have hapos := norm_pos_iff.2 (ha i)
   have hexp : Real.exp (-(2 * π * ζ.1)) ≤ 1 :=
     Real.exp_le_one_iff.2 (by nlinarith [pi_pos, hP0 ζ.1 hζ.1])
-  have hne : Complex.equivRealProdCLM.symm (ψ ζ) ≠ c i := by
-    rw [← sub_ne_zero, ← norm_pos_iff, hd]
-    positivity
-  have hρ := movingEndsWeight_mul_norm_sub_sq_le ha hsep hne (by rw [hd]; nlinarith)
+  have hρ := movingEndsWeight_mul_norm_sub_sq_le ha hsep (i := i) (z := ψ ζ) (by rw [hd]; nlinarith)
   have hr : movingEndsWeight c (ψ ζ) * (fderiv ℝ ψ ζ).det ≤
       4 * π ^ 2 * ((∑ j, (‖a i‖ / ‖a j‖) ^ 2) + ‖a i‖ ^ 2 / 4) + 2 := by
     rw [det_fderiv_realChart_add_mul_cylindricalEndLift]
@@ -482,9 +489,7 @@ theorem lintegral_image_positiveEndChart_inf_le
             exact Real.exp_le_exp.2 (by nlinarith [pi_pos, hP2 ζ.1 hζ.1])
           nlinarith [Real.exp_pos (2 * π)]
         have hρ : movingEndsWeight c w ≤ K * cylindricalWeight w :=
-          movingEndsWeight_le_mul_cylindricalWeight
-            (by rw [← norm_pos_iff, hnorm]; positivity)
-            fun i ↦ by rw [hnorm]; linarith [hc i]
+          movingEndsWeight_le_mul_cylindricalWeight fun i ↦ by rw [hnorm]; linarith [hc i]
         nlinarith [mul_le_mul_of_nonneg_right hρ (sq_nonneg ‖ξ w‖),
           sq_nonneg ‖fderiv ℝ ξ w (1, 0)‖, sq_nonneg ‖fderiv ℝ ξ w (0, 1)‖]
     _ ≤ ENNReal.ofReal K * (ENNReal.ofReal (20 * π ^ 2) * ∫⁻ ζ in P ×ˢ Ico 0 1,
@@ -1177,6 +1182,33 @@ theorem finiteDimensional_ker_floerConformalSobolevOperator_of_movingEnds
       hx hnd hJe hJex hXout hxout hndout hJout hJoutx hJeq hJoutq hK hKout hJ hKs hKt hu hc hF hFout
       hux hδ huxout hδout
   exact finiteDimensional_ker_of_estimate (isWeight_movingEndsWeight c) hS hSU _ hest
+
+omit [FiniteDimensional ℝ V] [Fintype ι] in
+/-- **The end structures inherit compatibility.** On a sphere with moving input ends whose end
+discs `‖w - c i‖ < ‖a i‖ / 2` are pairwise disjoint and lie in the disc `‖w‖ ≤ 2 exp (2π)`, let the
+structures `J` be compatible with `ω` off the centers, and be the structures `Je i (t)` and
+`Jout (t)` beyond some height `R₁` of the input ends and the output end. Then these end structures
+are compatible with `ω`. -/
+theorem compatible_of_movingEnds_eq (ω : SymplecticForm V) (ha : ∀ i, a i ≠ 0)
+    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ι → ℝ → V → AlmostComplexStructure V}
+    {Jout : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
+    (hJc : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) → ∀ y, ω.Compatible (J z y))
+    (hJeq : ∀ i (ζ : ℝ × ℝ), R₁ < ζ.1 →
+      J (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = Je i ζ.2)
+    (hJout : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → J (positiveEndChart inf ζ) = Jout ζ.2) :
+    (∀ i t y, ω.Compatible (Je i t y)) ∧ ∀ t y, ω.Compatible (Jout t y) := by
+  -- Beyond the height `max R₁ 1`, every end chart misses the centers.
+  have hR₁ (t : ℝ) : R₁ < (max R₁ 1 + 1, t).1 := by dsimp only; linarith [le_max_left R₁ 1]
+  have hmem (e : Option ι) (t : ℝ) :=
+    movingEndChart_mem_of_one_lt (e := e) (fun i _ ↦ ha i) hsep hout
+      (ζ := (max R₁ 1 + 1, t)) (by dsimp only; linarith [le_max_right R₁ 1])
+  refine ⟨fun i t y ↦ ?_, fun t y ↦ ?_⟩
+  · rw [← hJeq i _ (hR₁ t)]
+    exact hJc _ (by simpa only [movingEndChart_some, mem_ofPred_eq] using hmem (some i) t) y
+  · rw [← hJout _ (hR₁ t)]
+    exact hJc _ (by simpa only [movingEndChart_none, mem_ofPred_eq] using hmem none t) y
 
 /-- **The linearized operator on a sphere with moving input ends has closed range on `W^{1,2}`.**
 Under the hypotheses of `finiteDimensional_ker_floerConformalSobolevOperator_of_movingEnds`, the
