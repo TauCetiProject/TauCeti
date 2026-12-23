@@ -34,6 +34,8 @@ and `ρ₂`.
   of such an `f` is `ρ₁` or `ρ₂`.
 * `Module.End.hasEigenvalue_iff_of_sub_smul_one_mul_eq_zero`: if moreover `f` is neither `ρ₁ • 1`
   nor `ρ₂ • 1`, its eigenvalues are exactly `ρ₁` and `ρ₂`.
+* `Module.End.isCompl_eigenspace_of_sub_smul_one_mul_eq_zero`: if moreover `ρ₁ - ρ₂` is a unit,
+  the `ρ₁`- and `ρ₂`-eigenspaces of `f` are complementary.
 * `Module.End.exists_eigenvector_of_apply_apply_eq_sq_smul`: if `f (f v) = c ^ 2 • v` for a
   nonzero `v`, then any submodule containing `v` and `f v` contains a nonzero eigenvector of `f`
   for `c` or `-c`.
@@ -115,5 +117,31 @@ theorem exists_eigenvector_of_apply_apply_eq_sq_smul {W : Submodule R M} {c : R}
       fun h0 ↦ h (eq_neg_of_add_eq_zero_left h0), .inl ?_⟩
     rw [map_add, hf, map_smul]
     module
+
+/-- **The two eigenspaces of a split quadratic are complementary**: if
+`(f - ρ₁ • 1) * (f - ρ₂ • 1) = 0` and `ρ₁ - ρ₂` is a unit, the module is the direct sum of the
+`ρ₁`- and `ρ₂`-eigenspaces of `f`, through `(ρ₁ - ρ₂) x = (f - ρ₂ • 1) x - (f - ρ₁ • 1) x`. -/
+theorem isCompl_eigenspace_of_sub_smul_one_mul_eq_zero (h : (f - ρ₁ • 1) * (f - ρ₂ • 1) = 0)
+    (hρ : IsUnit (ρ₁ - ρ₂)) : IsCompl (f.eigenspace ρ₁) (f.eigenspace ρ₂) := by
+  have h' : (f - ρ₂ • 1) * (f - ρ₁ • 1) = 0 := by
+    rw [TauCeti.sub_smul_one_mul_sub_smul_one, add_comm ρ₂, mul_comm ρ₂,
+      ← TauCeti.sub_smul_one_mul_sub_smul_one, h]
+  -- `(f - ρ • 1) y` lies in the `ρ'`-eigenspace when `(f - ρ' • 1) * (f - ρ • 1) = 0`
+  have hmem {ρ ρ' : R} (hρρ' : (f - ρ' • 1) * (f - ρ • 1) = 0) (y : M) :
+      (f - ρ • 1) y ∈ f.eigenspace ρ' := by
+    rw [mem_eigenspace_iff, ← sub_eq_zero]
+    simpa using congr($hρρ' y)
+  refine ⟨Submodule.disjoint_def.mpr fun x hx₁ hx₂ ↦ hρ.smul_left_cancel.mp ?_,
+    codisjoint_iff.mpr (eq_top_iff.mpr fun x _ ↦ ?_)⟩
+  · rw [mem_eigenspace_iff] at hx₁ hx₂
+    rw [sub_smul, ← hx₁, ← hx₂, sub_self, smul_zero]
+  · obtain ⟨u, hu⟩ := hρ
+    have hx : x = (↑u⁻¹ : R) • (f - ρ₂ • 1) x - (↑u⁻¹ : R) • (f - ρ₁ • 1) x := by
+      rw [← smul_sub]
+      simp only [LinearMap.sub_apply, LinearMap.smul_apply, sub_sub_sub_cancel_left,
+        ← sub_smul, ← hu, smul_smul, Units.inv_mul, one_smul, one_apply_eq_self]
+    rw [hx]
+    exact Submodule.sub_mem_sup (Submodule.smul_mem _ _ (hmem h x))
+      (Submodule.smul_mem _ _ (hmem h' x))
 
 end Module.End

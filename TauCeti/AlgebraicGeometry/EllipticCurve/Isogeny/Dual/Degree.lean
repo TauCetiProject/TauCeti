@@ -49,6 +49,7 @@ form on `Hom W₁ W₂`, positive definite since only the zero map has degree ze
 * `TauCeti.Isogeny.Hom.dual_two_nsmul_sub_polar_smul_one`: `2f - t` is anti-self-dual.
 * `TauCeti.Isogeny.Hom.mul_self_eq_neg_degree_of_dual_eq_neg`: an anti-self-dual endomorphism
   squares to minus its degree.
+* `TauCeti.Isogeny.Hom.dual_eq_self_iff`: the self-dual endomorphisms are the integers.
 
 ## References
 
@@ -183,6 +184,19 @@ theorem mul_self_eq_neg_degree_of_dual_eq_neg {x : Hom W W} (hx : x.dual = -x) :
   have h := x.comp_dual_self
   rw [hx, comp_neg, ← mul_def, ← one_def, ← natCast_zsmul] at h
   rw [← h, neg_neg]
+
+/-- **The self-dual endomorphisms are the integers**: `f̂ = f` exactly when `f = [n]` for an integer
+`n`. Indeed `f̂ = t - f` for the trace `t`, so a self-dual `f` has `2f = t`, and the integers are
+saturated in the endomorphism ring. -/
+theorem dual_eq_self_iff {f : Hom W W} :
+    f.dual = f ↔ f ∈ Set.range ((↑) : ℤ → Hom W W) := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · refine mem_range_of_zsmul_mem_range (ι := Int.castRingHom (Hom W W)) Int.cast_injective
+      two_ne_zero ⟨QuadraticMap.polar (fun h : Hom W W ↦ (h.degree : ℤ)) f 1, ?_⟩
+    rw [two_smul, eq_sub_iff_add_eq.mp (h.symm.trans (dual_eq_polar_smul_one_sub f)), eq_intCast,
+      zsmul_one]
+  · rintro ⟨n, rfl⟩
+    rw [← zsmul_one, dual_zsmul, one_def, dual_id]
 
 end Endomorphism
 

@@ -31,6 +31,8 @@ spaces.
   `H`-stable subspace `W` span `V`, then `dim V ≤ [G : H] · dim W`.
 * `Subrepresentation.nonempty_equiv_ind_of_iSup_map_eq_top`: if moreover
   `[G : H] · dim W ≤ dim V`, then `ρ` is induced from the representation of `H` on `W`.
+* `Subrepresentation.nonempty_equiv_ind_of_isCompl_map`: for `H` of index two, `ρ` is induced
+  from `W` as soon as `W` is complementary to one of its translates.
 * `Representation.Equiv.exists_iSup_map_eq_top`: conversely, a representation induced from `H`
   has an `H`-stable subspace with spanning translates and `dim V = [G : H] · dim W`.
 
@@ -95,6 +97,23 @@ theorem nonempty_equiv_ind_of_iSup_map_eq_top [H.FiniteIndex] [FiniteDimensional
     exact le_antisymm hdim (finrank_le_index_mul_finrank_of_iSup_map_eq_top W hW)
   exact ⟨((indLift W).ofBijective
     ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfin).2 hsurj, hsurj⟩).symm⟩
+
+/-- **Induction from a subgroup of index two.** If `H` has index two and an `H`-stable subspace
+`W` is complementary to one of its translates `ρ g W`, then `ρ` is induced from the representation
+of `H` on `W`: the two translates span `V`, and `dim V = 2 · dim W`. -/
+theorem nonempty_equiv_ind_of_isCompl_map [FiniteDimensional k V] (hH : H.index = 2)
+    (W : Subrepresentation (ρ.comp H.subtype)) {g : G}
+    (hW : IsCompl W.toSubmodule (W.toSubmodule.map (ρ g))) :
+    Nonempty (ρ.Equiv (ind H.subtype W.toRepresentation)) := by
+  have : H.FiniteIndex := ⟨by rw [hH]; exact two_ne_zero⟩
+  have hinj : Function.Injective (ρ g) := fun x y hxy ↦ by
+    simpa only [inv_self_apply] using congrArg (ρ g⁻¹) hxy
+  refine nonempty_equiv_ind_of_iSup_map_eq_top W (eq_top_iff.mpr ?_) ?_
+  · rw [← hW.sup_eq_top]
+    refine sup_le ?_ (le_iSup (fun g ↦ W.toSubmodule.map (ρ g)) g)
+    simpa [Module.End.one_eq_id] using le_iSup (fun g ↦ W.toSubmodule.map (ρ g)) 1
+  · rw [hH, ← Submodule.finrank_add_eq_of_isCompl hW, two_mul,
+      (Submodule.equivMapOfInjective _ hinj W.toSubmodule).finrank_eq]
 
 end Subrepresentation
 
