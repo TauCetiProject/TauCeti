@@ -12,11 +12,14 @@ public import TauCeti.Geometry.Euclidean.Voronoi.Tessellation
 # The Voronoi cells of the integer points of a line in the plane
 
 The points `(n, 0)`, `n ∈ ℤ`, form a closed discrete subset of the Euclidean plane, but their
-convex hull is the line `y = 0` rather than the plane. Their Voronoi cells are the unbounded strips
-`[n - 1/2, n + 1/2] × ℝ`: the cell of `(n, 0)` contains the whole vertical line through it. So no
-cell is compact, `TauCeti.voronoiTess` of these points is empty, and they do not form a
-tessellation. This shows that the hypothesis on the convex hull in
-`TauCeti.isTessellation_voronoiTess` cannot be dropped, while the other hypotheses hold.
+convex hull lies in the line `y = 0`, so it is not the plane. The Voronoi cell of `(n, 0)`
+contains the whole vertical line through it, so it is unbounded. So no cell is compact,
+`TauCeti.voronoiTess` of these points is empty, and they do not form a tessellation. This shows
+that the hypothesis on the convex hull in `TauCeti.isTessellation_voronoiTess` cannot be dropped,
+while the other hypotheses hold.
+
+Informally, the convex hull is exactly the line `y = 0` and the cells are the strips
+`[n - 1/2, n + 1/2] × ℝ`; only the containments and the unboundedness above are proved here.
 
 ## References
 
@@ -33,15 +36,18 @@ namespace TauCeti.Examples.VoronoiStrips
 noncomputable def axisPoint (n : ℤ) : EuclideanSpace ℝ (Fin 2) :=
   !₂[(n : ℝ), 0]
 
+/-- The defining equation of `axisPoint`. -/
+theorem axisPoint_def (n : ℤ) : axisPoint n = !₂[(n : ℝ), 0] := (rfl)
+
 /-- The distance from the point `(a, b)` to the point `(n, 0)`. -/
 theorem dist_axisPoint (a b : ℝ) (n : ℤ) :
     dist !₂[a, b] (axisPoint n) = √((a - n) ^ 2 + b ^ 2) := by
-  simp [axisPoint, EuclideanSpace.dist_eq, Fin.sum_univ_two, Real.dist_eq, sq_abs]
+  simp [axisPoint_def, EuclideanSpace.dist_eq, Fin.sum_univ_two, Real.dist_eq, sq_abs]
 
 /-- The map `n ↦ (n, 0)` is an isometry from `ℤ` into the plane. -/
 theorem isometry_axisPoint : Isometry axisPoint := by
   refine Isometry.of_dist_eq fun m n ↦ ?_
-  rw [axisPoint, dist_axisPoint, ← Int.dist_cast_real, Real.dist_eq, zero_pow two_ne_zero,
+  rw [axisPoint_def, dist_axisPoint, ← Int.dist_cast_real, Real.dist_eq, zero_pow two_ne_zero,
     add_zero, Real.sqrt_sq_eq_abs]
 
 /-- The points `(n, 0)` form a closed subset of the plane. -/
@@ -57,7 +63,7 @@ theorem convexHull_range_axisPoint_ne_univ : convexHull ℝ (range axisPoint) �
   -- the line `y = 0` is the kernel of the second coordinate, a convex set
   let L := LinearMap.ker (EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2)).toLinearMap
   have hsub : convexHull ℝ (range axisPoint) ⊆ L :=
-    convexHull_min (range_subset_iff.2 fun n ↦ by simp [L, axisPoint]) L.convex
+    convexHull_min (range_subset_iff.2 fun n ↦ by simp [L, axisPoint_def]) L.convex
   intro h
   have h01 : (!₂[0, 1] : EuclideanSpace ℝ (Fin 2)) ∈ L := hsub (h ▸ mem_univ _)
   simp [L] at h01

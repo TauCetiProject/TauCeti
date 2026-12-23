@@ -53,9 +53,8 @@ cells cover the space.
   `TauCeti.interior_nonempty_of_mem_voronoiTess`: the cell of `x` is a neighbourhood of `x` when
   `x` is not an accumulation point of `A`, and in a metric space exactly then; the cells of a
   discrete set have nonempty interiors.
-* `TauCeti.voronoiCellSet_inter_eq`, `TauCeti.isExposed_voronoiCellSet_inter`,
-  `TauCeti.isExposed_inter_of_mem_voronoiTess`: two cells meet in an exposed face of the first
-  cell (swap the cells and use `Set.inter_comm` for the second).
+* `TauCeti.voronoiCellSet_inter_eq`, `TauCeti.isExposed_voronoiCellSet_inter`: two cells meet in
+  an exposed face of the first cell (swap the cells and use `Set.inter_comm` for the second).
 * `TauCeti.convex_of_mem_voronoiTess`, `TauCeti.disjoint_interior_of_mem_voronoiTess`: the compact
   cells are convex, and distinct ones have disjoint interiors in a strictly convex space.
 * `TauCeti.iUnion_voronoiTess_eq_univ`: for a closed `A` in a proper real inner product space
@@ -225,16 +224,6 @@ theorem isExposed_voronoiCellSet_inter (hx : x ∈ A) (hx' : x' ∈ A) :
   simp only [mem_ofPred_eq, ContinuousLinearMap.coe_toContinuousAffineMap, innerSL_apply_apply]
   exact and_congr_right heq
 
-/-- Two compact Voronoi cells of points of `A` meet in an exposed face of the first cell `K`.
-Swapping `K` and `L` and using `Set.inter_comm` gives exposure in `L`, so the Voronoi cells are
-face-to-face. -/
-theorem isExposed_inter_of_mem_voronoiTess {K L : NonemptyCompacts E} (hK : K ∈ voronoiTess A)
-    (hL : L ∈ voronoiTess A) : IsExposed ℝ (K : Set E) (K ∩ L) := by
-  obtain ⟨x, hx, hKx⟩ := mem_voronoiTess.1 hK
-  obtain ⟨x', hx', hLx'⟩ := mem_voronoiTess.1 hL
-  rw [hKx, hLx']
-  exact isExposed_voronoiCellSet_inter hx hx'
-
 /-- The compact Voronoi cells of the points of `A` are convex. -/
 theorem convex_of_mem_voronoiTess {K : NonemptyCompacts E} (hK : K ∈ voronoiTess A) :
     Convex ℝ (K : Set E) := by
@@ -255,9 +244,14 @@ theorem iUnion_voronoiTess_eq_univ [ProperSpace E] (hAc : IsClosed A)
   exact mem_iUnion₂.2 ⟨_, voronoiCellNC_mem_voronoiTess hx hc, (coe_voronoiCellNC hc).symm ▸ hy⟩
 
 /-- The compact Voronoi cells of the points of any set `A` of a real inner product space are
-face-to-face: two of them meet, if at all, in an exposed face of each. -/
-theorem isFaceToFace_voronoiTess (A : Set E) : IsFaceToFace (voronoiTess A) :=
-  isFaceToFace_iff.2 fun _ hK _ hL ↦ isExposed_inter_of_mem_voronoiTess hK hL
+face-to-face: two of them meet, if at all, in an exposed face of each. Use
+`TauCeti.IsFaceToFace.isExposed_inter` for the exposure of an individual intersection. -/
+theorem isFaceToFace_voronoiTess (A : Set E) : IsFaceToFace (voronoiTess A) := by
+  refine isFaceToFace_iff.2 fun K hK L hL ↦ ?_
+  obtain ⟨x, hx, hKx⟩ := mem_voronoiTess.1 hK
+  obtain ⟨x', hx', hLx'⟩ := mem_voronoiTess.1 hL
+  rw [hKx, hLx']
+  exact isExposed_voronoiCellSet_inter hx hx'
 
 end InnerProduct
 

@@ -20,12 +20,12 @@ import Mathlib.Topology.MetricSpace.HausdorffDistance
 The Voronoi cell of a point `x` with respect to a set `A` of a pseudometric space consists of the
 points that are at least as close to `x` as to every point of `A`. This file develops the closed
 cells of an arbitrary set of nuclei: they are closed, they cover the space when `A` is a nonempty
-closed subset of a proper space, and distinct nuclei have distinct cells. In a strictly convex
-real normed space the interior of the cell of `x` consists of points strictly closer to `x` than
-to every other nucleus, so the cells of distinct nuclei overlap only in their boundaries. In a
-real inner product space the cells are intersections of closed half-spaces, hence convex; in a
-complete space the cell of a point in the interior of the convex hull of `A` is bounded, by the
-uniform boundedness principle, and in a proper space it is compact.
+closed subset of a proper space, and in a metric space distinct nuclei have distinct cells. In a
+strictly convex real normed space the interior of the cell of `x` consists of points strictly
+closer to `x` than to every other nucleus, so the cells of distinct nuclei overlap only in their
+boundaries. In a real inner product space the cells are intersections of closed half-spaces,
+hence convex; in a complete space the cell of a point in the interior of the convex hull of `A` is
+bounded, by the uniform boundedness principle, and in a proper space it is compact.
 
 ## Main definitions
 
@@ -41,9 +41,9 @@ uniform boundedness principle, and in a proper space it is compact.
   `TauCeti.voronoiCellSet_anti`: the cell is closed, contains its nucleus and decreases in `A`.
 * `TauCeti.iUnion_voronoiCellSet_eq_univ`: the cells of the points of a nonempty closed subset of
   a proper space cover the space.
-* `TauCeti.voronoiCellSet_injOn`, `TauCeti.bijOn_voronoiCellNC`: distinct points of `A` have
-  distinct cells, so when every cell is compact the points of `A` correspond one to one to the
-  sets in `TauCeti.voronoiTess A`.
+* `TauCeti.voronoiCellSet_injOn`, `TauCeti.bijOn_voronoiCellNC`: in a metric space, distinct
+  points of `A` have distinct cells, so when every cell is compact the points of `A` correspond
+  one to one to the sets in `TauCeti.voronoiTess A`.
 * `TauCeti.dist_lt_dist_of_mem_interior_voronoiCellSet`,
   `TauCeti.disjoint_interior_voronoiCellSet`: in a strictly convex space, an interior point of the
   cell of `x` is strictly closer to `x` than to every other point of `A`, and the interior of the
