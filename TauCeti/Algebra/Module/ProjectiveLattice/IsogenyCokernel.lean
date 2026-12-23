@@ -18,9 +18,9 @@ to a `K`-module, for instance `Bⁿ → Kⁿ`. The finite projective lattices `�
 `N ⊆ M` whose quotient `M ⧸ N` is `S`-torsion and `1`-fpd, that is, has a resolution by finitely
 generated projective `B`-modules of length at most one (`TauCeti.Module.IsFPD`).
 
-By `TauCeti.Module.isFPD_one_iff_finite_and_hasProjectiveDimensionLE`, the condition on a torsion
-quotient `M ⧸ N` is that its projective dimension is at most one. In this form it can be checked on
-a filtration of `M ⧸ N`, with no reference to the lattice.
+Suppose that `S` consists of nonzerodivisors and that `B` is small for the universe of `M`. Then, by
+`TauCeti.Module.isFPD_one_iff_finite_and_hasProjectiveDimensionLE`, an `S`-torsion quotient `M ⧸ N`
+is `1`-fpd exactly when its projective dimension is at most one.
 
 ## Main definitions
 
@@ -114,12 +114,16 @@ noncomputable def standardOrderIsoSubmodule :
     {Λ : ProjectiveLattice B K (ι → K) // Λ ≤ standard B K ι} ≃o
       {N : Submodule B (ι → B) //
         Module.IsFPD B ((ι → B) ⧸ N) 1 ∧ Module.IsTorsion' ((ι → B) ⧸ N) S} :=
-  haveI : IsLocalizedModule S ((Algebra.linearMap B K).compLeft ι) :=
-    IsLocalizedModule.pi S fun _ ↦ Algebra.linearMap B K
+  -- `IsLocalizedModule.pi` is about `LinearMap.pi`, which is `compLeft` only after unfolding.
+  haveI : IsLocalizedModule S ((Algebra.linearMap B K).compLeft ι) := by
+    convert IsLocalizedModule.pi S fun _ : ι ↦ Algebra.linearMap B K
+    ext
+    simp
+  have hker : ker ((Algebra.linearMap B K).compLeft ι) = ⊥ := by
+    rw [ker_compLeft, ker_eq_bot.mpr (FaithfulSMul.algebraMap_injective B K), Submodule.pi_univ_bot]
   (Subtype.orderIso fun Λ ↦ by
     rw [← toSubmodule_le_toSubmodule, toSubmodule_standard]).trans
-    (orderIsoSubmodule S ((Algebra.linearMap B K).compLeft ι)
-      (FaithfulSMul.algebraMap_injective B K).comp_left)
+    (orderIsoSubmodule S ((Algebra.linearMap B K).compLeft ι) (ker_eq_bot.mp hker))
 
 variable {K ι}
 
@@ -127,8 +131,10 @@ variable {K ι}
 theorem mem_standardOrderIsoSubmodule_apply
     {Λ : {Λ : ProjectiveLattice B K (ι → K) // Λ ≤ standard B K ι}} {x : ι → B} :
     x ∈ (standardOrderIsoSubmodule K S ι Λ : Submodule B (ι → B)) ↔
-      (fun i ↦ algebraMap B K (x i)) ∈ Λ.val :=
-  Iff.rfl
+      (fun i ↦ algebraMap B K (x i)) ∈ Λ.val := by
+  have hx : (Algebra.linearMap B K).compLeft ι x = fun i ↦ algebraMap B K (x i) := by ext; simp
+  rw [standardOrderIsoSubmodule, OrderIso.trans_apply, coe_orderIsoSubmodule_apply,
+    Submodule.mem_comap, Subtype.orderIso_apply_coe, mem_toSubmodule, hx]
 
 /-- The lattice of a submodule `N` of `B^ι` consists of the images in `K^ι` of the vectors of
 `N`. -/
@@ -137,8 +143,11 @@ theorem mem_standardOrderIsoSubmodule_symm_apply
     {N : {N : Submodule B (ι → B) //
       Module.IsFPD B ((ι → B) ⧸ N) 1 ∧ Module.IsTorsion' ((ι → B) ⧸ N) S}} {y : ι → K} :
     y ∈ ((standardOrderIsoSubmodule K S ι).symm N).val ↔
-      ∃ x ∈ N.val, (fun i ↦ algebraMap B K (x i)) = y :=
-  Iff.rfl
+      ∃ x ∈ N.val, (fun i ↦ algebraMap B K (x i)) = y := by
+  rw [standardOrderIsoSubmodule, OrderIso.symm_trans_apply, ← OrderIso.coe_symm_toEquiv,
+    Subtype.orderIso_toEquiv, Equiv.subtypeEquivRight_symm_apply_coe,
+    mem_orderIsoSubmodule_symm_apply]
+  simp [funext_iff]
 
 end Standard
 
