@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Dunkl.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
-import TauCeti.Algebra.MvPolynomial.AevalOfCommute
 
 /-!
 # The polynomial Dunkl pairing
@@ -19,8 +18,7 @@ differentiation are adjoint in both directions. In particular the form is symmet
 over any commutative ring, without restrictions on the multiplicity.
 
 For the pairing see M. Rösler, *Dunkl operators: theory and applications*,
-arXiv:math/0210366v1, §2.3. We use `MvPolynomial.aevalOfCommute` to evaluate in
-the noncommutative endomorphism algebra.
+arXiv:math/0210366v1, §2.3.
 -/
 
 public section
@@ -33,22 +31,6 @@ open MvPolynomial
 
 variable {R σ τ : Type*} [CommRing R] [Fintype σ] [DecidableEq σ]
   [Fintype τ] [DecidableEq τ]
-
-/-- Polynomial functional calculus `p ↦ p(D)` for the type-A Dunkl operators. -/
-def dunklEval (k : R) : MvPolynomial σ R →ₐ[R] Module.End R (MvPolynomial σ R) :=
-  aevalOfCommute (dunkl k) (commute_dunkl k)
-
-@[simp]
-theorem dunklEval_X (k : R) (i : σ) : dunklEval k (X i) = dunkl k i := by
-  simp [dunklEval]
-
-/-- Renaming intertwines the polynomial calculi for equivalent variable types. -/
-theorem rename_dunklEval (k : R) (e : σ ≃ τ) (p q : MvPolynomial σ R) :
-    rename e (dunklEval k p q) = dunklEval k (rename e p) (rename e q) := by
-  induction p using MvPolynomial.induction_on generalizing q with
-  | C r => simp [Module.algebraMap_end_apply]
-  | add p r hp hr => simp [hp, hr]
-  | mul_X p i hp => simp [hp, rename_dunkl]
 
 /-- The Dunkl pairing `[p,q]ₖ = (p(D)q)(0)`. -/
 def dunklPairing (k : R) : LinearMap.BilinForm R (MvPolynomial σ R) :=
@@ -75,6 +57,16 @@ theorem dunklPairing_C_right (k r : R) (p : MvPolynomial σ R) :
   | C a => simp
   | add p q hp hq => simp [hp, hq, add_mul]
   | mul_X p i _ => simp [dunklPairing_mul_left]
+
+@[simp]
+theorem dunklPairing_one_left (k : R) (q : MvPolynomial σ R) :
+    dunklPairing k 1 q = constantCoeff q := by
+  simpa using dunklPairing_C_left k 1 q
+
+@[simp]
+theorem dunklPairing_one_right (k : R) (p : MvPolynomial σ R) :
+    dunklPairing k p 1 = constantCoeff p := by
+  simpa using dunklPairing_C_right k 1 p
 
 /-- The pairing is invariant under simultaneous reindexing. -/
 @[simp]

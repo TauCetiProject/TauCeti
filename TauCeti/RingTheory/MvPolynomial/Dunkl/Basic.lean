@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Basic
 public import TauCeti.RingTheory.MvPolynomial.End
 public import Mathlib.Algebra.MvPolynomial.PDeriv
+import TauCeti.Algebra.MvPolynomial.AevalOfCommute
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -23,6 +24,7 @@ differences `TauCeti.demazure`, so `dunkl k i` is an `R`-linear endomorphism of
 ## Main definitions
 
 * `TauCeti.dunkl k i`: the Dunkl operator, as a linear endomorphism.
+* `TauCeti.dunklEval k`: the algebra map sending a polynomial `p` to `p(D)`.
 * `TauCeti.dunklFraction K k i f`: the Dunkl expression evaluated in a division ring `K`
   receiving the polynomials (for instance their fraction field), with division by `Xᵢ - Xⱼ`.
 * `TauCeti.DunklCondition K k D`: a family of linear endomorphisms whose values map to the Dunkl
@@ -36,6 +38,8 @@ differences `TauCeti.demazure`, so `dunkl k i` is an `R`-linear endomorphism of
 * `TauCeti.rename_dunkl`: renaming the variables along an equivalence `e : σ ≃ τ`, for instance
   a permutation of `σ`, intertwines `dunkl k i` with `dunkl k (e i)`.
 * `TauCeti.commute_dunkl`: any two Dunkl operators commute, for every multiplicity.
+* `TauCeti.dunklEval_X`: the calculus sends each variable to its Dunkl operator.
+* `TauCeti.rename_dunklEval`: renaming along an equivalence intertwines the polynomial calculi.
 * `TauCeti.algebraMap_dunkl`: when the image of `Xᵢ` in `K` differs from the images of the other
   variables, the value of the Dunkl operator at `i` maps to the Dunkl expression.
 * `TauCeti.dunklCondition_dunkl`: when the variables have pairwise distinct images in `K`, the
@@ -226,6 +230,23 @@ theorem commute_dunkl (k : R) (i j : σ) : Commute (dunkl k i) (dunkl k j) := by
   have h := (LinearMap.commute_mulLeft_X_iff T).mp hX
   rw [h1, LinearMap.mulLeft_zero_eq_zero] at h
   exact sub_eq_zero.mp h
+
+/-- Polynomial functional calculus `p ↦ p(D)` for the type-A Dunkl operators. -/
+noncomputable def dunklEval (k : R) : MvPolynomial σ R →ₐ[R] Module.End R (MvPolynomial σ R) :=
+  aevalOfCommute (dunkl k) (commute_dunkl k)
+
+@[simp]
+theorem dunklEval_X (k : R) (i : σ) : dunklEval k (X i) = dunkl k i := by
+  simp [dunklEval]
+
+/-- Renaming intertwines the polynomial calculi for equivalent variable types. -/
+theorem rename_dunklEval {τ : Type*} [Fintype τ] [DecidableEq τ] (k : R) (e : σ ≃ τ)
+    (p q : MvPolynomial σ R) :
+    rename e (dunklEval k p q) = dunklEval k (rename e p) (rename e q) := by
+  induction p using MvPolynomial.induction_on generalizing q with
+  | C r => simp [Module.algebraMap_end_apply]
+  | add p r hp hr => simp [hp, hr]
+  | mul_X p i hp => simp [hp, rename_dunkl]
 
 variable (K : Type*) [DivisionRing K] [Algebra (MvPolynomial σ R) K]
 
