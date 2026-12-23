@@ -133,13 +133,10 @@ the integral form with `φ(e_y) = 1` for all `y` extends to the quotient. -/
 noncomputable def lift (φ : integralToralSubalgebra K Y →ₐ[ℤ[T;T⁻¹]] B)
     (h : ∀ y, φ ⟨_, single_mem_integralToralSubalgebra y⟩ = 1) : ToralAtOne K Y R →ₐ[R] B :=
   Ideal.Quotient.liftₐ _ (AlgHom.liftEquiv ℤ[T;T⁻¹] R _ _ φ) fun a ha => by
-    induction ha using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨y, rfl⟩ := hx
-      simp only [map_sub, map_one, AlgHom.liftEquiv_tmul, one_smul, h, sub_self]
-    | zero => exact map_zero _
-    | add x y _ _ hx hy => rw [map_add, hx, hy, add_zero]
-    | smul c x _ hx => rw [smul_eq_mul, map_mul, hx, mul_zero]
+    refine RingHom.mem_ker.mp (Ideal.span_le.mpr ?_ ha)
+    rintro _ ⟨y, rfl⟩
+    rw [SetLike.mem_coe, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+    simp only [map_sub, map_one, AlgHom.liftEquiv_tmul, one_smul, h, sub_self]
 
 @[simp] theorem lift_ofToral (φ : integralToralSubalgebra K Y →ₐ[ℤ[T;T⁻¹]] B)
     (h : ∀ y, φ ⟨_, single_mem_integralToralSubalgebra y⟩ = 1) (t : integralToralSubalgebra K Y) :
@@ -324,44 +321,6 @@ theorem ext_character [Module.Free ℤ Y] {x y : ToralAtOne K Y R}
 
 /-! ### The Vandermonde identity -/
 
-omit [FaithfulSMul ℤ[T;T⁻¹] K] in
-/-- The quantum Vandermonde identity in the toral part of the integral form. -/
-private theorem toralBinomial_add {m : ℕ}
-    (hm : ∀ s < m, laurentParameter K ^ ((s : ℤ) + 1) - laurentParameter K ^ (-((s : ℤ) + 1)) ≠ 0)
-    (y z : Y) (c d : ℤ) :
-    (⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra (y + z) (c + d) m⟩ :
-      integralToralSubalgebra K Y) = ∑ p ∈ antidiagonal m, (T (c * p.2 - d * p.1) : ℤ[T;T⁻¹]) •
-        (⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y c p.1⟩ *
-          ⟨_, single_mem_integralToralSubalgebra y⟩ ^ p.2 *
-          ⟨_, single_mem_integralToralSubalgebra (-z)⟩ ^ p.1 *
-          ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra z d p.2⟩) := by
-  set w := Units.map (algebraMap K (AddMonoidAlgebra K Y) : K →* AddMonoidAlgebra K Y)
-    (laurentParameterUnit K ^ d) with hw
-  have hshift (x : (AddMonoidAlgebra K Y)ˣ) (c : ℤ) (m : ℕ) :
-      laurentEval (w * x) (toralBinomialPolynomial (laurentParameter K) c m) =
-        laurentEval x (toralBinomialPolynomial (laurentParameter K) (c + d) m) := by
-    simpa only [val_laurentParameterUnit] using
-      laurentEval_zpow_mul_toralBinomialPolynomial (laurentParameterUnit K) d c m x
-  have hval : (((w * groupAlgebraUnit K z)⁻¹ : (AddMonoidAlgebra K Y)ˣ) : AddMonoidAlgebra K Y) =
-      laurentParameter K ^ (-d) • AddMonoidAlgebra.single (-z) (1 : K) := by
-    rw [mul_inv, ← groupAlgebraUnit_neg, hw, ← map_inv, ← zpow_neg, Algebra.smul_def]
-    simp only [Units.val_mul, val_groupAlgebraUnit, Units.coe_map, MonoidHom.coe_ofClass,
-      Units.val_zpow_eq_zpow_val, val_laurentParameterUnit]
-  have hinv (a : ℕ) : (((w * groupAlgebraUnit K z)⁻¹ : (AddMonoidAlgebra K Y)ˣ) :
-      AddMonoidAlgebra K Y) ^ a =
-        laurentParameter K ^ (-(d * a)) • AddMonoidAlgebra.single (-z) (1 : K) ^ a := by
-    rw [hval, smul_pow, ← zpow_natCast, ← zpow_mul, neg_mul]
-  have hV := laurentEval_mul_toralBinomialPolynomial hm c (groupAlgebraUnit K y)
-    (w * groupAlgebraUnit K z)
-  rw [mul_left_comm, hshift, ← groupAlgebraUnit_add] at hV
-  refine Subtype.ext (hV.trans ?_)
-  rw [AddSubmonoidClass.coe_finsetSum]
-  refine sum_congr rfl fun p _ => ?_
-  rw [hshift, zero_add, hinv, val_groupAlgebraUnit, Subalgebra.coe_smul,
-    ← algebraMap_smul K (T _ : ℤ[T;T⁻¹]), algebraMap_T_eq_laurentParameter_zpow, sub_eq_add_neg,
-    zpow_add₀ (laurentParameter_ne_zero K), mul_smul]
-  simp only [Subalgebra.coe_mul, Subalgebra.coe_pow, mul_smul_comm, smul_mul_assoc]
-
 private theorem mul_one_pow_mul_one_pow_mul {M : Type*} [Monoid M] (a b : M) (m n : ℕ) :
     a * 1 ^ m * 1 ^ n * b = a * b := by simp
 
@@ -374,7 +333,7 @@ theorem binomial_add {m : ℕ}
     (hm : ∀ s < m, laurentParameter K ^ ((s : ℤ) + 1) - laurentParameter K ^ (-((s : ℤ) + 1)) ≠ 0)
     (y z : Y) (c d : ℤ) : binomial K R (y + z) (c + d) m =
       ∑ p ∈ antidiagonal m, binomial K R y c p.1 * binomial K R z d p.2 := by
-  rw [binomial_def, toralBinomial_add hm, map_sum]
+  rw [binomial_def, integralToralSubalgebra_toralBinomial_add hm, map_sum]
   refine sum_congr rfl fun p _ => ?_
   rw [map_smul, ← algebraMap_smul R (T _ : ℤ[T;T⁻¹]), algebraMap_T_eq_one hR, one_smul]
   simp only [map_mul, map_pow, ofToral_single, ← binomial_def]
