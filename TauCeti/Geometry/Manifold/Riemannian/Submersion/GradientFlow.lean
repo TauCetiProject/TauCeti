@@ -183,15 +183,16 @@ theorem comp_maximalIntegralCurve_of_isMIntegralCurve (hg : ContMDiff J 𝓘(ℝ
     (hd.apply_flowOf (contMDiff_neg_mgradient_one hg) hc.2
       ((isCompleteVectorField_const (1 : ℝ)).mem_flowDomain t 0)).symm
 
-/-- **Limits of lifted trajectories project to limits on the base.** If `-grad (g ∘ f)` is
-complete and its maximal trajectory through `z` tends to `z'` along a filter `l`, then the maximal
-trajectory of `-grad g` through `f z` tends to `f z'` along `l`. -/
+/-- **Limits of lifted trajectories project to limits on the base.** If the trajectory
+through `z` exists eventually along `l` and tends to `z'`, then the maximal trajectory on the
+base through `f z` tends to `f z'` along `l`. -/
 theorem tendsto_maximalIntegralCurve_of_tendsto (hg : ContMDiff J 𝓘(ℝ) 2 g)
-    (hV : IsCompleteVectorField (-mgradient I (g ∘ f))) {l : Filter ℝ} {z z' : M}
+    {l : Filter ℝ} {z z' : M}
+    (hdom : ∀ᶠ t in l, t ∈ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z)
     (hγ : Tendsto (maximalIntegralCurve (-mgradient I (g ∘ f)) z) l (𝓝 z')) :
-    Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) l (𝓝 (f z')) := by
-  rw [← h.comp_maximalIntegralCurve hg hV]
-  exact (h.isSubmersion.contMDiff.continuous.tendsto z').comp hγ
+    Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) l (𝓝 (f z')) :=
+  ((h.isSubmersion.contMDiff.continuous.tendsto z').comp hγ).congr'
+    (hdom.mono fun _ ht ↦ h.apply_maximalIntegralCurve hg ht)
 
 end
 
@@ -358,11 +359,9 @@ theorem exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_m
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
   have hγz' : Tendsto γ atTop (𝓝 z') :=
     Manifold.tendsto_of_mapClusterPt_of_forall_pathELength_le hγC hz' htail
-  have hfz' : f z' = x := by
-    refine tendsto_nhds_unique ((h.isSubmersion.contMDiff.continuous.tendsto z').comp hγz') ?_
-    refine hconv.congr' ?_
-    filter_upwards [eventually_ge_atTop 0] with t ht
-    exact (h.apply_maximalIntegralCurve hg (hIci ht)).symm
+  have hfz' : f z' = x :=
+    tendsto_nhds_unique (h.tendsto_maximalIntegralCurve_of_tendsto hg
+      ((eventually_ge_atTop 0).mono fun _ ht ↦ hIci ht) hγz') hconv
   refine ⟨z', hz'K, hfz', hγz', ?_⟩
   -- The rate: the distance to `z'` is at most the tail length, and the energy decays.
   obtain ⟨μ, hμ, C, hC, hdecay⟩ :=
@@ -435,7 +434,8 @@ theorem setOf_exists_tendsto_maximalIntegralCurve_neg_mgradient_comp [CompactSpa
     isCompleteVectorField_of_compactSpace (contMDiff_neg_mgradient_one (h.contMDiff_comp hg))
   ext z
   refine ⟨fun ⟨z', hz', hγ⟩ ↦ ?_, fun hconv ↦ ?_⟩
-  · exact mem_singleton_iff.1 hz' ▸ h.tendsto_maximalIntegralCurve_of_tendsto hg hV hγ
+  · exact mem_singleton_iff.1 hz' ▸ h.tendsto_maximalIntegralCurve_of_tendsto hg
+      (Eventually.of_forall (hV.mem_maximalIntegralCurveInterval z)) hγ
   · obtain ⟨z', -, hz', hγ, -⟩ :=
       h.exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp hg
         hx hconv isCompact_univ (mapsTo_univ _ _)
@@ -455,7 +455,8 @@ theorem setOf_exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp [Comp
     isCompleteVectorField_of_compactSpace (contMDiff_neg_mgradient_one (h.contMDiff_comp hg))
   ext z
   refine ⟨fun ⟨z', hz', hγ⟩ ↦ ?_, fun hconv ↦ ?_⟩
-  · exact mem_singleton_iff.1 hz' ▸ h.tendsto_maximalIntegralCurve_of_tendsto hg hV hγ
+  · exact mem_singleton_iff.1 hz' ▸ h.tendsto_maximalIntegralCurve_of_tendsto hg
+      (Eventually.of_forall (hV.mem_maximalIntegralCurveInterval z)) hγ
   · obtain ⟨z', hz', hγ, -⟩ :=
       h.exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp
         hg hx hconv
