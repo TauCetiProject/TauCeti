@@ -83,16 +83,15 @@ theorem smul_derivative_logDeriv_mem_substSubring (h : L.IsCMLattice d t a₁) (
       ((√(d : ℝ) : ℂ) * I * (℘[L] t + L.sigmaCorrection) / 2)) := by
     linear_combination (℘[L] t + L.sigmaCorrection) * hs
   -- `√-d` is integral, as its square `-d` is.
-  have hs' : ‖ι ((√(d : ℝ) : ℂ) * I)‖ ≤ 1 := by
-    refine (pow_le_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 ?_
+  have hs' : ι ((√(d : ℝ) : ℂ) * I) ∈ Subring.unitClosedBall K := by
+    refine Subring.mem_unitClosedBall.2
+      ((pow_le_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 ?_)
     rw [← norm_pow, ← map_pow, hs, map_neg, norm_neg, map_natCast]
     exact IsUltrametricDist.norm_natCast_le_one K d
-  rw [← map_natCast ι, ← map_mul, e', map_neg, norm_neg, map_mul, map_mul, norm_mul, norm_mul,
+  rw [← Subring.mem_unitClosedBall, ← map_natCast ι, ← map_mul, e', map_neg, map_mul, map_mul,
     map_natCast]
-  have h₁ := (mul_le_mul (IsUltrametricDist.norm_natCast_le_one K 2) hs' (norm_nonneg _)
-    zero_le_one).trans_eq (one_mul 1)
-  exact (mul_le_mul h₁ (h.norm_map_sqrt_mul_weierstrassP_add_sigmaCorrection_le_one hd hsq ι)
-    (norm_nonneg _) zero_le_one).trans_eq (one_mul 1)
+  exact neg_mem (mul_mem (mul_mem (natCast_mem _ 2) hs') (Subring.mem_unitClosedBall.2
+    (h.norm_map_sqrt_mul_weierstrassP_add_sigmaCorrection_le_one hd hsq ι)))
 
 /-- **Integrality of the jets of products of `θ` along scaled integral forms.** Let `L` be a CM
 lattice (squarefree `d ≡ 7 mod 8`), `ν j i` elements of `𝒪` and `μ j = d ∑ᵢ ν j i zᵢ` the scaled
@@ -124,10 +123,9 @@ theorem norm_jetPairing_prod_pow_mul_subst_le_one (h : L.IsCMLattice d t a₁) (
   have hΘ₀ : constantCoeff Θ = 1 :=
     L.constantCoeff_map_taylorSeries_translatedTheta h.isNormalizedPointed.notMem ι
   have hg₀ : constantCoeff (logDeriv Θ) = 0 := by
-    rw [← coeff_zero_eq_constantCoeff_apply, coeff_logDeriv, zero_add, coeff_one_logOf,
+    rw [← coeff_zero_eq_constantCoeff_apply, coeff_logDeriv, zero_add, coeff_one_logOf hΘ₀,
       coeff_map, L.coeff_one_taylorSeries_translatedTheta_of_two_mul_mem
         h.isNormalizedPointed.two_mul_mem, map_zero, zero_mul]
-    exact hΘ₀
   have hc (i : τ) (j : σ) : MvPowerSeries.pderiv i (b j) =
       algebraMap (Subring.unitClosedBall K) (MvPowerSeries τ K)
         ((d : Subring.unitClosedBall K) * ν j i) := by
