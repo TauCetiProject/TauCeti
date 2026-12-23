@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.Integral
-import Mathlib.RingTheory.Algebraic.Integral
 
 /-!
 # Integral closures and base change of the fraction field

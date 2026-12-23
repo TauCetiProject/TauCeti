@@ -5,15 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.AdicCompletion.Basic
-public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Henselian
-public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.Algebra.Quaternion.Integral
 public import TauCeti.RingTheory.IntegralOrder.Maximal
 import Mathlib.Algebra.Ring.Action.ConjAct
-import Mathlib.RingTheory.Algebraic.Integral
-import Mathlib.RingTheory.Filtration
 import TauCeti.LinearAlgebra.Matrix.Charpoly.IsIntegral
 import TauCeti.RingTheory.AdicCompletion.TopologicalBasis
 import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Basic
