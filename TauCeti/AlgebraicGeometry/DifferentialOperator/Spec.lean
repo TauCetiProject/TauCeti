@@ -147,11 +147,7 @@ theorem _root_.Derivation.coe_differentialOperatorsEquiv_toStructureEnd_apply (r
       ⟨δ.toStructureEnd, Scheme.mem_differentialOperatorsSubmodule.mpr
         δ.toStructureEnd_mem_differentialOperators_one⟩).val ((Scheme.ΓSpecIso R).inv r) =
     (Scheme.ΓSpecIso R).inv (δ r) := by
-  rw [Scheme.Opens.coe_differentialOperatorsEquiv_apply]
-  have hd := δ.endApp_toStructureEnd_algebraMap r
-  simp only [IsAffineOpen.algebraMap_Spec_obj (R := R) (U := ⊤), homOfLE_refl, op_id] at hd
-  rw [(Spec R).presheaf.map_id (op (⊤ : (Spec R).Opens)), Category.comp_id] at hd
-  exact hd
+  simpa [IsAffineOpen.algebraMap_Spec_obj] using δ.endApp_toStructureEnd_algebraMap r
 
 /-- An endomorphism of the structure sheaf of `Spec R` of order at most `m`, acting on global
 sections as `P`, makes `P` an operator of order at most `m` on `R`. -/

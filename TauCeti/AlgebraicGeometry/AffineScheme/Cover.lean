@@ -14,9 +14,7 @@ public import Mathlib.CategoryTheory.Sites.Over
 
 Basic opens of a quasi-affine open form a basis for its topology. Restrictions to those contained
 in a given subopen detect equality of sections of the structure sheaf on that subopen. They are
-also cover-dense in the site of opens contained in the quasi-affine open. The whole space of an
-affine scheme is an affine, hence quasi-affine, open (`Scheme.Opens.isAffine_top`), so all of this
-applies to its global functions.
+also cover-dense in the site of opens contained in the quasi-affine open.
 -/
 
 public section
@@ -28,10 +26,6 @@ universe u
 namespace AlgebraicGeometry.Scheme.Opens
 
 variable {X : Scheme.{u}}
-
-/-- The whole space of an affine scheme, as an open subscheme, is affine. -/
-instance isAffine_top (X : Scheme.{u}) [IsAffine X] : IsAffine (⊤ : X.Opens).toScheme :=
-  isAffineOpen_top X
 
 /-- Every open contained in a quasi-affine open is covered by the basic opens of the latter
 that it contains. -/
