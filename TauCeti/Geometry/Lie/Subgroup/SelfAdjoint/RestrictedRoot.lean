@@ -39,6 +39,9 @@ For `G = GL₂(ℝ)` and diagonal `𝔞`, the restricted roots are `±(H₁₁ -
   into restricted root spaces; `Subgroup.iSupIndep_restrictedRootSpace`: these are independent.
 * `Subgroup.commutator_mem_restrictedRootSpace_add`: `[𝔤_μ, 𝔤_ν] ⊆ 𝔤_{μ + ν}`;
   `Subgroup.mem_restrictedRootSpace_zero`: `𝔤_0` is the centralizer of `𝔞` in `𝔤`.
+* `Subgroup.apply_eq_zero_iff_commute_of_mem_restrictedRootSpace`,
+  `Subgroup.eq_zero_of_forall_commute_of_mem_restrictedRootSpace`: for a nonzero `Z ∈ 𝔤_μ`,
+  `μ H = 0` if and only if `H` commutes with `Z`; and `μ = 0` if `Z` commutes with `𝔞`.
 * `Subgroup.commutator_sub_transpose_eq_smul_add_transpose`,
   `Subgroup.add_transpose_ne_zero_of_mem_restrictedRootSpace`: for `X ∈ 𝔤_μ` and symmetric
   `H ∈ 𝔞`, `[H, X - Xᵀ] = μ H • (X + Xᵀ)`; and `X + Xᵀ ≠ 0` if `X ≠ 0` and `μ ≠ 0`.
@@ -134,6 +137,20 @@ theorem mem_restrictedRoots_iff_exists :
 theorem mem_restrictedRootSpace_zero :
     Z ∈ G.restrictedRootSpace 𝔞 0 ↔ Z ∈ G.linearLieAlgebra ∧ ∀ H ∈ 𝔞, Commute H Z := by
   simp [commute_iff_eq, sub_eq_zero]
+
+/-- For a nonzero `Z ∈ 𝔤_μ`, the functional `μ` vanishes at `H ∈ 𝔞` if and only if `H` commutes
+with `Z`. -/
+theorem apply_eq_zero_iff_commute_of_mem_restrictedRootSpace (hZ : Z ∈ G.restrictedRootSpace 𝔞 μ)
+    (hZ0 : Z ≠ 0) (H : 𝔞) : μ H = 0 ↔ Commute (H : Matrix m m ℝ) Z := by
+  rw [commute_iff_eq, ← sub_eq_zero (a := _ * _), (mem_restrictedRootSpace.1 hZ).2 H, smul_eq_zero,
+    or_iff_left hZ0]
+
+/-- If a nonzero `Z ∈ 𝔤_μ` commutes with `𝔞`, then `μ = 0`. -/
+theorem eq_zero_of_forall_commute_of_mem_restrictedRootSpace
+    (hZ : Z ∈ G.restrictedRootSpace 𝔞 μ) (hZ0 : Z ≠ 0)
+    (hc : ∀ H ∈ 𝔞, Commute H Z) : μ = 0 :=
+  LinearMap.ext fun H ↦
+    (apply_eq_zero_iff_commute_of_mem_restrictedRootSpace hZ hZ0 H).2 (hc H H.property)
 
 /-- **The bracket of restricted root spaces**: `[𝔤_μ, 𝔤_ν] ⊆ 𝔤_{μ + ν}`. -/
 theorem commutator_mem_restrictedRootSpace_add {ν : Dual ℝ 𝔞} {X Y : Matrix m m ℝ}
@@ -243,9 +260,7 @@ private theorem isRegularElement_of_forall_restrictedRoots (hs : ∀ H ∈ 𝔞,
       · exact zero_mem _
       rcases eq_or_ne μ 0 with rfl | hμ0
       · exact hYr
-      have h1 := (mem_restrictedRootSpace.1 hYr).2 H₀
-      rw [hYc.eq, sub_self, eq_comm, smul_eq_zero] at h1
-      exact absurd (h1.resolve_right hY0)
+      exact absurd ((apply_eq_zero_iff_commute_of_mem_restrictedRootSpace hYr hY0 H₀).2 hYc)
         (h μ (mem_restrictedRoots_iff_exists.2 ⟨hμ0, Y, hYr, hY0⟩))
     · obtain ⟨hYG, hYc⟩ := hC.1 hY
       have hHc := hc H₀ H₀.property H hH
@@ -260,15 +275,9 @@ theorem isRegularElement_iff_forall_restrictedRoots (hs : ∀ H ∈ 𝔞, H.IsSy
     (H₀ : 𝔞) : G.IsRegularElement 𝔞 H₀ ↔ ∀ μ ∈ G.restrictedRoots 𝔞, μ H₀ ≠ 0 := by
   refine ⟨fun h μ hμ h0 ↦ ?_, isRegularElement_of_forall_restrictedRoots hs hc hle H₀⟩
   obtain ⟨hμ0, Z, hZ, hZ0⟩ := mem_restrictedRoots_iff_exists.1 hμ
-  obtain ⟨hZG, hZμ⟩ := mem_restrictedRootSpace.1 hZ
-  have hZc : Commute Z H₀ := by
-    have := hZμ H₀
-    rw [h0, zero_smul, sub_eq_zero] at this
-    exact this.symm
-  refine hμ0 (LinearMap.ext fun H ↦ ?_)
-  have := hZμ H
-  rw [(h.commute_of_commute Z hZG hZc H H.property).eq, sub_self, eq_comm, smul_eq_zero] at this
-  exact this.resolve_right hZ0
+  have hZc := (apply_eq_zero_iff_commute_of_mem_restrictedRootSpace hZ hZ0 H₀).1 h0
+  exact hμ0 (eq_zero_of_forall_commute_of_mem_restrictedRootSpace hZ hZ0 fun H hH ↦
+    (h.commute_of_commute Z (mem_restrictedRootSpace.1 hZ).1 hZc.symm H hH).symm)
 
 /-- **Regular elements exist** in every maximal abelian subspace of the symmetric part of the Lie
 algebra of `G`. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Card
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MinimalParabolic
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.RestrictedRoot
 import TauCeti.Geometry.Lie.Exponential.OneParameter
@@ -22,6 +23,11 @@ closed `G` the group `N` is the exponential of its Lie algebra. So for closed `G
 Weyl chamber. Conversely, `P` determines this set. The statements about `N` do not need `𝔞` to be
 maximal.
 
+This file also determines the minimal parabolic subgroups containing a given `exp 𝔞`: they are those
+of the regular elements of `𝔞` itself. When `𝔞` is a line they are `P` and `θ P`, for
+`θ g = (g⁻¹)ᵀ`, and these are different if `G` has a restricted root. If it has none, as for the
+group of the matrices `((cosh t, sinh t), (sinh t, cosh t))`, then `P = θ P`.
+
 ## Main results
 
 * `Subgroup.linearLieSubalgebra_dynamicUnipotent`: the Lie algebra of `N` is the sum of the `𝔤_μ`
@@ -34,6 +40,10 @@ maximal.
   implication that holds for every `G`.
 * `Subgroup.IsMaximalAbelianSymmetric.minimalParabolic_neg_ne`: if `G` has a restricted root and
   `H₀` is regular, the groups `P` of `H₀` and `-H₀` differ.
+* `Subgroup.IsMaximalAbelianSymmetric.setOf_minimalParabolic_eq_pair`,
+  `Subgroup.IsMaximalAbelianSymmetric.ncard_setOf_minimalParabolic`: for `𝔞` of dimension one, the
+  minimal parabolic subgroups containing `exp 𝔞` are those of `H₀` and `-H₀`, and there are exactly
+  two if `G` has a restricted root.
 
 ## References
 
@@ -174,17 +184,14 @@ theorem pos_of_minimalParabolic_le {H₀ H₁ : 𝔞}
         ⟨mem_linearLieAlgebra_iff.1 hZG t, ?_⟩)
       rw [TauCeti.expUnit_coe]
       exact (((commute_iff_eq _ _).2 h2.symm).smul_left t).exp_left
-  refine hμ0 (LinearMap.ext fun H ↦ ?_)
-  have hc : Commute (H : Matrix m m ℝ) Z := TauCeti.forall_commute_exp_smul_iff.1 fun t ↦ by
-    obtain ⟨k, hk, A, hA, hkA⟩ := h𝔞.exists_mul_expUnit_eq_of_mem_dynamicParabolic_neg
-      H₁.property (hle (dynamicUnipotent_le_minimalParabolic G 𝔞 H₀
-        (expUnit_smul_mem_dynamicUnipotent hZG h0 (hZμ H₀) t))) (hneg t)
-    have h := (mem_dynamicLevi.1 (h𝔞.mul_expUnit_mem_dynamicLevi H.property hk hA)).2
-    rw [hkA, TauCeti.expUnit_coe] at h
-    exact h.symm
-  have h := hZμ H
-  rw [hc.eq, sub_self] at h
-  exact (smul_eq_zero.1 h.symm).resolve_right hZ0
+  refine hμ0 (eq_zero_of_forall_commute_of_mem_restrictedRootSpace hZ hZ0 fun H hH ↦
+    TauCeti.forall_commute_exp_smul_iff.1 fun t ↦ ?_)
+  obtain ⟨k, hk, A, hA, hkA⟩ := h𝔞.exists_mul_expUnit_eq_of_mem_dynamicParabolic_neg
+    H₁.property (hle (dynamicUnipotent_le_minimalParabolic G 𝔞 H₀
+      (expUnit_smul_mem_dynamicUnipotent hZG h0 (hZμ H₀) t))) (hneg t)
+  have h := (mem_dynamicLevi.1 (h𝔞.mul_expUnit_mem_dynamicLevi hH hk hA)).2
+  rw [hkA, TauCeti.expUnit_coe] at h
+  exact h.symm
 
 /-- **Comparison of the minimal parabolic subgroups of two elements of `𝔞`**: for a closed `G`, the
 group `P` of `H₀ ∈ 𝔞` lies in that of `H₁ ∈ 𝔞` if and only if every restricted root that is positive
@@ -225,6 +232,61 @@ theorem minimalParabolic_neg_ne {H₀ : Matrix m m ℝ} (hH₀ : G.IsRegularElem
       (H₁ := -⟨H₀, hH₀.mem⟩) h.ge hμ h1
     rw [map_neg, neg_pos] at h2
     exact h1.not_gt h2
+
+/-! ### The minimal parabolic subgroups containing `exp 𝔞` -/
+
+/-- **Rank one**: if `𝔞` has dimension one, the minimal parabolic subgroups of `G` containing
+`exp 𝔞` are those of `H₀` and `-H₀`, for `H₀ ∈ 𝔞` regular. Both also contain
+`M = G.orthogonalCentralizer 𝔞`, by `Subgroup.orthogonalCentralizer_le_minimalParabolic`, so they
+are the minimal parabolic subgroups containing `M * exp 𝔞`. For transpose-stable `G` the second is
+the image of the first under the inverse transpose, by
+`Subgroup.map_inverseTranspose_minimalParabolic`. -/
+theorem setOf_minimalParabolic_eq_pair {H₀ : Matrix m m ℝ}
+    (hG : IsClosed (G : Set (GL m ℝ))) (hH₀ : G.IsRegularElement 𝔞 H₀) (hdim : finrank ℝ 𝔞 = 1) :
+    {P : Subgroup (GL m ℝ) | (∃ 𝔞' H₀', G.IsMaximalAbelianSymmetric 𝔞' ∧
+        G.IsRegularElement 𝔞' H₀' ∧ P = G.minimalParabolic 𝔞' H₀') ∧
+      ∀ H ∈ 𝔞, TauCeti.expUnit H ∈ P} =
+      {G.minimalParabolic 𝔞 H₀, G.minimalParabolic 𝔞 (-H₀)} := by
+  ext P
+  constructor
+  · rintro ⟨⟨𝔞', H₁, h𝔞', hH₁, rfl⟩, hexp⟩
+    obtain rfl := h𝔞.eq_of_forall_expUnit_mem_minimalParabolic h𝔞' hH₁.mem hexp
+    have heq {H₂ : Matrix m m ℝ} (hH₂ : G.IsRegularElement 𝔞 H₂) :=
+      h𝔞.minimalParabolic_eq_iff hG ⟨H₁, hH₁.mem⟩ ⟨H₂, hH₂.mem⟩
+    rcases (G.restrictedRoots 𝔞).eq_empty_or_nonempty with h0 | ⟨μ, hμ⟩
+    · exact Or.inl ((heq hH₀).2 (by simp [h0]))
+    · -- `H₁ = c • H₀` with `c ≠ 0`.
+      have hiff := isRegularElement_iff_forall_restrictedRoots h𝔞.isSymm h𝔞.commute
+        h𝔞.mem_linearLieAlgebra
+      have hne := (hiff ⟨H₀, hH₀.mem⟩).1 hH₀ μ hμ
+      have hne₁ := (hiff ⟨H₁, hH₁.mem⟩).1 hH₁ μ hμ
+      obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' (⟨H₀, hH₀.mem⟩ : 𝔞)
+        fun h ↦ hne (by rw [h, map_zero])).1 hdim ⟨H₁, hH₁.mem⟩
+      have hc0 : c ≠ 0 := by
+        rintro rfl
+        exact hne₁ (by rw [← hc, zero_smul, map_zero])
+      rcases hc0.lt_or_gt with hneg | hpos
+      · refine Or.inr ((heq hH₀.neg).2 fun ν _ ↦ ?_)
+        have h1 : (⟨-H₀, hH₀.neg.mem⟩ : 𝔞) = -⟨H₀, hH₀.mem⟩ := by ext1; simp
+        rw [← hc, h1, map_smul, map_neg, smul_pos_iff_of_neg_left hneg, neg_pos]
+      · refine Or.inl ((heq hH₀).2 fun ν _ ↦ ?_)
+        rw [← hc, map_smul, smul_eq_mul, mul_pos_iff_of_pos_left hpos]
+  · rintro (rfl | rfl)
+    · exact ⟨⟨𝔞, H₀, h𝔞, hH₀, rfl⟩, fun H hH ↦ expUnit_mem_minimalParabolic hH⟩
+    · exact ⟨⟨𝔞, -H₀, h𝔞, hH₀.neg, rfl⟩, fun H hH ↦ expUnit_mem_minimalParabolic hH⟩
+
+/-- **Rank one**: if `𝔞` has dimension one and `G` has a restricted root, exactly two minimal
+parabolic subgroups of `G` contain `exp 𝔞`. Both also contain `M = G.orthogonalCentralizer 𝔞`, by
+`Subgroup.orthogonalCentralizer_le_minimalParabolic`. -/
+theorem ncard_setOf_minimalParabolic
+    (hG : IsClosed (G : Set (GL m ℝ))) (hdim : finrank ℝ 𝔞 = 1)
+    (hroots : (G.restrictedRoots 𝔞).Nonempty) :
+    {P : Subgroup (GL m ℝ) | (∃ 𝔞' H₀', G.IsMaximalAbelianSymmetric 𝔞' ∧
+        G.IsRegularElement 𝔞' H₀' ∧ P = G.minimalParabolic 𝔞' H₀') ∧
+      ∀ H ∈ 𝔞, TauCeti.expUnit H ∈ P}.ncard = 2 := by
+  obtain ⟨H₀, hH₀⟩ := h𝔞.exists_isRegularElement
+  rw [h𝔞.setOf_minimalParabolic_eq_pair hG hH₀ hdim]
+  exact Set.ncard_pair (h𝔞.minimalParabolic_neg_ne hH₀ hroots).symm
 
 end IsMaximalAbelianSymmetric
 
