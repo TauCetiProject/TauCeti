@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Analysis.Sobolev.Local.Compactness
 public import TauCeti.Analysis.Sobolev.Local.Morrey
+import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Analysis.Sobolev.Local.FirstOrder.Morrey
 import TauCeti.Analysis.Sobolev.Wkp.Chain
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.Topology.Algebra.IsUniformGroup.Basic
 
 /-!
@@ -149,10 +150,10 @@ theorem tendstoLocallyUniformlyOn_preciseRepresentative_of_tendsto_wkp (hp : 2 <
     (D := fun m z => innerSL ℝ (G m 0 z)) (fun m => (hum m).memLpLoc) hG0
     (fun K hK hKΩ => ?_) (fun K hK hKΩ => ?_)
   · obtain ⟨M, hM⟩ := exists_memLp_and_eLpNorm_le_of_chain hu hG0 hG hK hKΩ
+    -- `innerSL ℝ` is the linear isometry `InnerProductSpace.toDualMap ℝ ℂ`.
     refine ⟨M, fun m => ?_⟩
-    have hmeas := (hM m 0 (Nat.zero_le _)).1.aestronglyMeasurable
-    exact (eLpNorm_congr_norm_ae ((innerSL ℝ).continuous.comp_aestronglyMeasurable hmeas) hmeas
-      (Eventually.of_forall fun z => innerSL_apply_norm _ _)).trans_le
+    simpa only [← InnerProductSpace.toContinuousLinearMap_toDualMap,
+      LinearIsometry.coe_toContinuousLinearMap, LinearIsometry.eLpNorm_comp] using
         (hM m 0 (Nat.zero_le _)).2
   · obtain ⟨W, hKW, -, y, w, hy, hw, hyw⟩ := exists_wkp_tendsto_of_isCompact hu hv hlim hK hKΩ
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds

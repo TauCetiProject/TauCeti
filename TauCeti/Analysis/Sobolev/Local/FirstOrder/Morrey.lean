@@ -17,6 +17,7 @@ import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Cauchy
 import TauCeti.MeasureTheory.Function.LpSeminorm.Const
+import TauCeti.MeasureTheory.Function.LpSeminorm.MomentTransfer
 import TauCeti.MeasureTheory.Function.PreciseRepresentative.Oscillation
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Topology.MetricSpace.Holder
@@ -330,8 +331,8 @@ private theorem dist_le_of_enorm_sub_le_two_mul_dist {X G : Type*} [PseudoMetric
     (h : ‖a - b‖ₑ ≤ C * ENNReal.ofReal ((2 * dist x y) ^ α) * N) :
     dist a b ≤ C * 2 ^ α * N.toReal * dist x y ^ α := by
   have h1 := ENNReal.toReal_mono (by finiteness) h
-  rw [toReal_eNorm, ← dist_eq_norm, ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.coe_toReal,
-    ENNReal.toReal_ofReal (by positivity), Real.mul_rpow two_pos.le dist_nonneg] at h1
+  simp (disch := positivity) only [toReal_eNorm, ← dist_eq_norm, ENNReal.toReal_mul,
+    ENNReal.coe_toReal, ENNReal.toReal_ofReal, Real.mul_rpow] at h1
   exact h1.trans_eq (by ring)
 
 /-- **The local Morrey estimate between two points.** Let `n < p ≤ ∞`, where `n` is the dimension
@@ -415,9 +416,8 @@ theorem HasWeakFDerivOn.exists_enorm_preciseRepresentative_le
     (Measure.restrict_eq_zero.not.2 (measure_ball_pos μ x hr).ne') hU hdist
   have hMaU : (M * (a * U)).toReal =
       (ω ^ (1 / p.toReal))⁻¹ * ((r ^ (finrank ℝ E / p.toReal))⁻¹ * U.toReal) := by
-    rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
-      ENNReal.coe_toReal, Real.coe_toNNReal _ (by positivity), Real.rpow_neg hω.le,
-      Real.rpow_neg hr.le]
+    simp (disch := positivity) only [M, a, ENNReal.toReal_mul, ENNReal.toReal_ofReal,
+      ENNReal.coe_toReal, Real.coe_toNNReal, Real.rpow_neg]
   have hscale : (eLpNorm u p (μ.restrict (ball x r))).toReal /
       ((μ.restrict (ball x r)) univ).toReal ^ (1 / p.toReal) = (M * (a * U)).toReal := by
     rw [hMaU, Measure.restrict_apply_univ, ← measureReal_def, μ.addHaar_real_ball_rpow x hr,
@@ -583,19 +583,6 @@ private theorem memW1pLoc_of_forall_eLpNorm_le (hp : p ≠ 0) {f : ℕ → E →
     (memLp_iff_eLpNorm_of_ne_zero hp).2
       (((hDbdd K hK hKΩ).choose_spec m).trans_lt ENNReal.coe_lt_top)⟩
 
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
-/-- A map that is the limit in `Lᵖ(K)`, for every compact `K ⊆ Ω`, of locally `Lᵖ` maps along a
-nontrivial filter is locally `Lᵖ` on `Ω`. -/
-private theorem memLpLoc_of_tendsto_eLpNorm {ι G : Type*} [NormedAddCommGroup G] {l : Filter ι}
-    [l.NeBot] (hp : p ≠ 0) {v : ι → E → G} {w : E → G} (hv : ∀ i, MemLpLoc p Ω (v i) μ)
-    (hlim : ∀ K ⊆ (Ω : Set E), IsCompact K →
-      Tendsto (fun i => eLpNorm (v i - w) p (μ.restrict K)) l (𝓝 0)) :
-    MemLpLoc p Ω w μ :=
-  memLpLoc_iff.2 fun K hKΩ hK => by
-    obtain ⟨i, hi⟩ := ((hlim K hKΩ hK).eventually (Iio_mem_nhds ENNReal.zero_lt_top)).exists
-    simpa only [sub_sub_cancel] using
-      (memLpLoc_iff.1 (hv i) K hKΩ hK).sub ((memLp_iff_eLpNorm_of_ne_zero hp).2 hi)
-
 /-- **Uniform Cauchy property from the `Lᵖ` Cauchy property and `W^{1,p}` bounds.** Let `p` exceed
 the dimension of `E`. Let `f m` be locally `Lᵖ` on `Ω` with weak derivatives `D m` on `Ω` which are
 bounded in `Lᵖ(K)` uniformly in `m` for every compact `K ⊆ Ω`, and suppose that
@@ -617,7 +604,6 @@ theorem uniformCauchySeqOn_preciseRepresentative_of_tendsto_eLpNorm_sub
   set α : ℝ := (((1 : ℝ≥0∞) - finrank ℝ E / p).toNNReal : ℝ)
   have hα : 0 < α := NNReal.coe_pos.2 (ENNReal.toNNReal_one_sub_div_pos hp)
   obtain ⟨C, hC, hsup⟩ := HasWeakFDerivOn.exists_enorm_preciseRepresentative_le (μ := μ) hp
-  have hC' : (0 : ℝ) < C := hC
   obtain ⟨R, hR, hRK⟩ := hK.exists_cthickening_subset_open Ω.isOpen hKΩ
   obtain ⟨M, hM⟩ := hDbdd _ hK.cthickening hRK
   -- The bound for the derivatives of the differences `f m - f n`.
@@ -658,9 +644,8 @@ theorem uniformCauchySeqOn_preciseRepresentative_of_tendsto_eLpNorm_sub
   refine lt_of_le_of_lt ?_ hlt
   rw [dist_eq_norm, ← ENNReal.ofReal_le_ofReal_iff (by positivity), ofReal_norm]
   refine hb.trans ?_
-  rw [ENNReal.ofReal_mul hC'.le, ENNReal.ofReal_coe_nnreal,
-    ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_mul hT.le,
-    ENNReal.ofReal_mul (by positivity)]
+  simp (disch := positivity) only [ENNReal.ofReal_mul, ENNReal.ofReal_add,
+    ENNReal.ofReal_coe_nnreal]
   gcongr
 
 /-- **Locally uniform convergence from `Lᵖ` convergence and `W^{1,p}` bounds.** Let `p` exceed the
@@ -741,9 +726,12 @@ theorem MemW1pLoc.tendstoLocallyUniformlyOn_preciseRepresentative
   rcases l.eq_or_neBot with rfl | hl
   · exact fun _ _ _ _ => ⟨univ, univ_mem, eventually_bot⟩
   have hp0 : p ≠ 0 := (bot_le.trans_lt hp).ne'
+  -- The limits are in `Lᵖ` on every compact subset of `Ω`.
   have hu : MemW1pLoc p Ω u μ := memW1pLoc_iff.2
-    ⟨memLpLoc_of_tendsto_eLpNorm hp0 (fun i => (hv i).memLpLoc) hlim, Du, hDu,
-      memLpLoc_of_tendsto_eLpNorm hp0 (fun i => (hv i).memLpLoc_of_hasWeakFDerivOn (hDv i)) hDlim⟩
+    ⟨memLpLoc_iff.2 fun K hKΩ hK => memLp_of_tendsto_eLpNorm_sub hp0
+        (.of_forall fun i => memLpLoc_iff.1 (hv i).memLpLoc K hKΩ hK) (hlim K hKΩ hK), Du, hDu,
+      memLpLoc_iff.2 fun K hKΩ hK => memLp_of_tendsto_eLpNorm_sub hp0 (.of_forall fun i =>
+        memLpLoc_iff.1 ((hv i).memLpLoc_of_hasWeakFDerivOn (hDv i)) K hKΩ hK) (hDlim K hKΩ hK)⟩
   refine (tendstoLocallyUniformlyOn_iff_forall_isCompact Ω.isOpen).2 fun K hKΩ hK => ?_
   obtain ⟨C, K', hK', -, hK'Ω, hC⟩ :=
     HasWeakFDerivOn.exists_enorm_preciseRepresentative_le_of_isCompact (μ := μ) hp hK hKΩ

@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Local.Basic
-public import TauCeti.Analysis.Sobolev.W1p.InteriorMorrey
+public import TauCeti.Analysis.Sobolev.Local.FirstOrder.Morrey
 public import TauCeti.MeasureTheory.Function.PreciseRepresentative
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Analysis.Sobolev.Local.FirstOrder.Morrey
 import TauCeti.Analysis.Sobolev.WeakDeriv.Classical
 
 /-!
@@ -31,8 +30,7 @@ map in `W^{2,p}_loc` is `C¹`.
 
 These are the planar cases, through `TauCeti.memWkpLoc_one_iff_memW1pLoc`, of the estimates for
 domains of any finite dimension and Banach targets in
-`TauCeti.Analysis.Sobolev.Local.FirstOrder.Morrey`. Only the results on `W^{2,p}_loc` assume
-that `F` is finite-dimensional.
+`TauCeti.Analysis.Sobolev.Local.FirstOrder.Morrey`.
 
 ## Main declarations
 
@@ -138,10 +136,9 @@ theorem MemWkpLoc.exists_norm_preciseRepresentative_le (hp : 2 < p) :
   have hU := hfin hu.memLpLoc
   have hD' := hfin (hu.memLpLoc_of_hasWeakFDerivOn hD)
   have h := ENNReal.toReal_mono (by finiteness) (hsup hD hr (ball_subset_closedBall.trans hxr))
-  rw [toReal_eNorm, ENNReal.toReal_mul, ENNReal.toReal_add (by finiteness) (by finiteness),
-    ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
-    ENNReal.toReal_ofReal (by positivity), ENNReal.coe_toReal] at h
-  simpa only [Complex.finrank_real_complex, Nat.cast_ofNat] using h
+  simpa (disch := first | positivity | finiteness) only [toReal_eNorm, ENNReal.toReal_mul,
+    ENNReal.toReal_add, ENNReal.toReal_ofReal, ENNReal.coe_toReal, Complex.finrank_real_complex,
+    Nat.cast_ofNat] using h
 
 /-- **Morrey's embedding for `W^{1,p}_loc` maps on compact sets.** If `2 < p ≤ ∞`, the precise
 representative of `u ∈ MemWkpLoc p Ω 1` is Hölder continuous with exponent `1 - 2 / p` on every
@@ -163,8 +160,6 @@ theorem MemWkpLoc.exists_lipschitzOnWith_preciseRepresentative_of_isCompact
   (memWkpLoc_one_iff_memW1pLoc.1 hu).exists_lipschitzOnWith_preciseRepresentative_of_isCompact
     hK hKΩ
 
-variable [FiniteDimensional ℝ F]
-
 /-- **Unbounded second derivatives rule out `W^{2,∞}_loc`.** A map that is `C¹` on an open set
 `Ω` and whose classical second derivative is unbounded near a point `z₀ ∈ Ω` is not in
 `W^{2,∞}_loc` on `Ω`: its derivative would be in `W^{1,∞}_loc`, hence Lipschitz near `z₀`. -/
@@ -176,6 +171,7 @@ theorem not_memWkpLoc_two_top_of_not_isBoundedUnder {z₀ : ℂ} (hu : ContDiffO
   have hloc : LocallyIntegrableOn (fderiv ℝ u) Ω volume :=
     (hu.continuousOn_fderiv_of_isOpen Ω.isOpen le_rfl).locallyIntegrableOn
       Ω.isOpen.measurableSet
+  have := h.completeSpace
   obtain ⟨D, hD, hDk⟩ := h.exists_weakFDeriv_of_isOpen
   have hdu : MemWkpLoc ∞ Ω 1 (fderiv ℝ u) := hDk.congr_ae (hD.ae_eq_fderiv hloc
     fun z hz ↦ (hu.differentiableOn one_ne_zero).differentiableAt (Ω.isOpen.mem_nhds hz))
@@ -202,7 +198,7 @@ precise representative, which is then a continuous weak derivative of `u`. If `u
 continuous on `Ω`, it is therefore `C¹` there. -/
 theorem MemWkpLoc.contDiffOn_one_of_continuousOn (hp : 2 < p) (hv : MemWkpLoc p Ω 2 u)
     (hc : ContinuousOn u Ω) : ContDiffOn ℝ 1 u Ω := by
-  have : CompleteSpace F := FiniteDimensional.completeSpace ℝ F
+  have := hv.completeSpace
   obtain ⟨D, hD, hD1⟩ := hv.exists_weakFDeriv_of_isOpen
   have hD' := hD.congr_ae_deriv (hD1.memLpLoc.ae_eq_preciseRepresentative (one_le_two.trans hp.le))
   simpa using hD'.contDiffOn_succ hc (n := 0)
