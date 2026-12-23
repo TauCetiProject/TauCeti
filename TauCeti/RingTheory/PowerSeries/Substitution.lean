@@ -15,6 +15,8 @@ public import Mathlib.RingTheory.PowerSeries.Trunc
 public import TauCeti.RingTheory.PowerSeries.Jet
 -- Proof-only: lowest homogeneous components of powers.
 import TauCeti.RingTheory.MvPowerSeries.Order
+-- Proof-only: coefficients of `H(a) - H(b)`.
+import TauCeti.RingTheory.MvPowerSeries.Substitution
 -- Proof-only: algebra maps out of `R⟦X⟧` agree with `aeval` on polynomials.
 import TauCeti.RingTheory.PowerSeries.Evaluation
 import TauCeti.RingTheory.PowerSeries.Order
@@ -108,8 +110,9 @@ of a completed group algebra attached to two topological generators.
 * `PowerSeries.jetSubstAlgHom`: substitution of a zero-constant series descends to finite jets.
 * `PowerSeries.jetSubstAlgHom_comp`: composition of these maps is substitution by the composite
   series.
-* `PowerSeries.X_pow_dvd_subst_sub_subst`: substitution respects congruence modulo `X ^ n` of
-  the substituted series.
+* `PowerSeries.X_pow_dvd_subst_sub_subst_of_forall_dvd`: substitution of families into a
+  multivariate series respects congruence modulo `X ^ n` of the substituted families.
+* `PowerSeries.X_pow_dvd_subst_sub_subst`: its one-variable case.
 * `PowerSeries.homogeneousComponent_subst_of_le_order`: if `f` has order at least `n`, the
   degree-`n` homogeneous component of `f (φ)` is `c φ₁ ^ n`, for `c` the coefficient of `Xⁿ` in
   `f` and `φ₁` the linear part of `φ`.
@@ -560,9 +563,29 @@ theorem jetSubstAlgHom_comp {R : Type*} [CommRing R] (N : ℕ) (a b : R⟦X⟧)
         (by simp [constantCoeff_subst_of_constantCoeff_zero' hb, ha]) :=
   AdjoinRoot.algHom_ext (by simp)
 
+/-- Substitution into a multivariate series respects congruence modulo `X ^ n` of the substituted
+families: if `a s ≡ b s` modulo `X ^ n` for every `s`, then `G (a) ≡ G (b)` modulo `X ^ n`. -/
+theorem X_pow_dvd_subst_sub_subst_of_forall_dvd {σ : Type*} (G : MvPowerSeries σ R)
+    {a b : σ → S⟦X⟧} (ha : MvPowerSeries.HasSubst a) (hb : MvPowerSeries.HasSubst b) {n : ℕ}
+    (hab : ∀ s, X ^ n ∣ a s - b s) :
+    X ^ n ∣ G.subst a - G.subst b := by
+  -- Modulo `X ^ n` the two families agree, hence so do the monomials `aᵈ` and `bᵈ`.
+  have hq (s : σ) : Ideal.Quotient.mk (Ideal.span {X ^ n}) (a s) =
+      Ideal.Quotient.mk (Ideal.span {X ^ n}) (b s) :=
+    Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr (hab s))
+  have hd (d : σ →₀ ℕ) :
+      X ^ n ∣ (d.prod fun s k ↦ a s ^ k) - d.prod fun s k ↦ b s ^ k := by
+    rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq, map_finsuppProd, map_finsuppProd]
+    simp only [map_pow, hq]
+  refine X_pow_dvd_iff.mpr fun m hm ↦ ?_
+  rw [coeff_def Finsupp.single_eq_same, MvPowerSeries.coeff_subst_sub_subst ha hb]
+  exact finsum_eq_zero_of_forall_eq_zero fun d ↦ by
+    rw [← coeff_def Finsupp.single_eq_same, X_pow_dvd_iff.mp (hd d) m hm, smul_zero]
+
 /-- Substitution respects congruence modulo `X ^ n` of the substituted series: if `a ≡ b` modulo
 `X ^ n`, then `f (a) ≡ f (b)` modulo `X ^ n`. For `n ≠ 0` the congruence forces `b` to have
-zero constant coefficient as well, so only `a` needs it. -/
+zero constant coefficient as well, so only `a` needs it. This is the one-variable case of
+`PowerSeries.X_pow_dvd_subst_sub_subst_of_forall_dvd`. -/
 theorem X_pow_dvd_subst_sub_subst {a b : S⟦X⟧} (ha : constantCoeff a = 0)
     {n : ℕ} (hab : X ^ n ∣ a - b) (f : R⟦X⟧) :
     X ^ n ∣ f.subst a - f.subst b := by
@@ -573,14 +596,8 @@ theorem X_pow_dvd_subst_sub_subst {a b : S⟦X⟧} (ha : constantCoeff a = 0)
     rwa [map_sub, ha, zero_sub, neg_eq_zero] at this
   have ha' : HasSubst a := .of_constantCoeff_zero' ha
   have hb' : HasSubst b := .of_constantCoeff_zero' hb
-  -- On the polynomial truncation this is `a - b ∣ p (a) - p (b)`; the remaining multiple of
-  -- `X ^ n` stays one after either substitution.
-  rw [eq_X_pow_mul_shift_add_trunc n f, subst_add ha', subst_add hb', add_sub_add_comm]
-  refine dvd_add (dvd_sub (X_pow_dvd_subst ha (dvd_mul_right _ _))
-    (X_pow_dvd_subst hb (dvd_mul_right _ _))) (hab.trans ?_)
-  rw [subst_coe ha', subst_coe hb', ← Polynomial.eval_map_algebraMap,
-    ← Polynomial.eval_map_algebraMap]
-  exact Polynomial.sub_dvd_eval_sub _ _ _
+  simpa only [subst_def] using
+    X_pow_dvd_subst_sub_subst_of_forall_dvd f ha'.const hb'.const fun _ ↦ hab
 
 /-- **The lowest homogeneous component of a substitution.** If `φ` is a multivariate power
 series of zero constant coefficient and `f` has order at least `n`, then the degree-`n` homogeneous
