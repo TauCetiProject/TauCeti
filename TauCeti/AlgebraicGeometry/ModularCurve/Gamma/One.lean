@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Scheme
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem
-import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # The moduli problem `[Γ₁(N)]`
@@ -354,22 +353,14 @@ instance isFinite_gammaOneRelRepData_rep_hom (X : EllObj B) :
     IsFinite ((gammaOneRelRepData B N).rep X).hom :=
   (RelRepData.hasProperty_iff _).mp (hasProperty_isFinite_gammaOneRelRepData B N) X
 
-/-- Every base change of an object of `Ell/B` has exactly one `[Γ₁(1)]`-structure. -/
-noncomputable instance (X : EllObj B) (T : (Over X.base)ᵒᵖ) :
-    Unique (((gammaOne B 1).fibre X).obj T) :=
-  inferInstanceAs (Unique ((gammaOne B 1).obj (op (X.baseChangeFunctor.obj T.unop))))
-
 /-- **A level-one generator adds no parameter**: the scheme representing `[Γ₁(1)]`-structures on
 base changes of an object `X` of `Ell/B` is the base of `X`. -/
 instance isIso_gammaOneRelRepData_one_rep_hom (X : EllObj B) :
-    IsIso ((gammaOneRelRepData B 1).rep X).hom := by
-  -- every fibre of `[Γ₁(1)]` is a singleton, so it is also represented by the terminal object
-  let e := ((gammaOneRelRepData B 1).representableBy X).uniqueUpToIso
-    (Functor.RepresentableBy.ofIsTerminal _ Over.mkIdTerminal)
-  -- the comparison of the two representing objects lies over the base of `X`, whose structure
-  -- morphism as the terminal object `Over.mk (𝟙 X.base)` is the identity
-  rw [← Over.w e.hom]
-  exact inferInstanceAs (IsIso (e.hom.left ≫ 𝟙 _))
+    IsIso ((gammaOneRelRepData B 1).rep X).hom :=
+  -- `[Γ₁(1)]` is the trivial moduli problem, represented over each object by the base itself
+  (RelRepData.hasProperty_iff _).mp
+    (((gammaOneRelRepData B 1).hasProperty_iff_of_iso (RelRepData.tensorUnit B) (gammaOneOneIso B)
+      (.isomorphisms Scheme.{u})).mpr (RelRepData.hasProperty_tensorUnit _)) X
 
 end RelRep
 
