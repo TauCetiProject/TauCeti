@@ -34,11 +34,21 @@ a commutative star ring, is `LinearMap.traceSesqForm`; see
 ## Main results
 
 * `TauCeti.TLAlg.tracePairing_isSymm`: the trace pairing is symmetric.
-* `TauCeti.TLAlg.tracePairing_mul_left`, `TauCeti.TLAlg.tracePairing_mul_right`: invariance,
-  `⟨a * x, y⟩ = ⟨x, star a * y⟩` and `⟨x * a, y⟩ = ⟨x, y * star a⟩`.
+* `TauCeti.TLAlg.tracePairing_mul_eq_tracePairing_star_mul`: invariance,
+  `⟨a * x, y⟩ = ⟨x, star a * y⟩`.
+* `TauCeti.TLAlg.tracePairing_mul_eq_tracePairing_mul_star`: invariance for right multiplication,
+  `⟨x * a, y⟩ = ⟨x, y * star a⟩`.
 * `TauCeti.TLAlg.tracePairing_star_star`: reflection is an isometry.
 * `TauCeti.TLAlg.tracePairing_incl_left`: the tower inclusion is adjoint to the conditional
   expectation.
+
+## References
+
+* V. F. R. Jones, *Index for subfactors*, Invent. Math. 72 (1983), 1–25, §§3–4.
+* F. M. Goodman, P. de la Harpe and V. F. R. Jones, *Coxeter graphs and towers of algebras*,
+  MSRI Publications 14, Springer, 1989, §2.8.
+* J. Chen, *The Temperley–Lieb categories and skein modules*, arXiv:1502.06845, Definition 2.1.7
+  and Lemma 5.1.5.
 -/
 
 public section
@@ -83,13 +93,13 @@ theorem tracePairing_one_right (x : TLAlg R δ n) : tracePairing R δ n x 1 = tr
 
 /-- **Invariance of the trace pairing**: left multiplication by `a` is adjoint to left
 multiplication by `star a`, that is `⟨a * x, y⟩ = ⟨x, star a * y⟩`. -/
-theorem tracePairing_mul_left (a x y : TLAlg R δ n) :
+theorem tracePairing_mul_eq_tracePairing_star_mul (a x y : TLAlg R δ n) :
     tracePairing R δ n (a * x) y = tracePairing R δ n x (star a * y) := by
   rw [tracePairing_apply, star_mul, mul_assoc, tracePairing_apply]
 
 /-- Right multiplication by `a` is adjoint to right multiplication by `star a`, that is
 `⟨x * a, y⟩ = ⟨x, y * star a⟩`. -/
-theorem tracePairing_mul_right (a x y : TLAlg R δ n) :
+theorem tracePairing_mul_eq_tracePairing_mul_star (a x y : TLAlg R δ n) :
     tracePairing R δ n (x * a) y = tracePairing R δ n x (y * star a) := by
   rw [tracePairing_apply, star_mul, mul_assoc, trace_mul_comm, mul_assoc, tracePairing_apply]
 
