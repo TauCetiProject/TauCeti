@@ -50,8 +50,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   Morse–Smale.
 * `exists_flow_eq_of_mfderiv_ne_zero_of_finrank_eq_one`: every point where `df` does not vanish
   lies on a trajectory from a critical point of index `1` to one of index `0`.
-* `eq_or_eq_of_mem_unstableSet_inter_stableSet`: if two different trajectories leaving a critical
-  point `p` of index `1` both end at `q`, then `p` and `q` are the only critical points.
+* `eq_or_eq_of_mem_unstableSet_inter_stableSet`: if two different trajectories run from `p` to `q`,
+  then `p` and `q` are the only critical points.
 * `exists_ne_morseTrajectorySlice_eq_singleton_of_finrank_eq_one`: otherwise there is exactly one
   trajectory from `p` to each of two distinct critical points of index `0`, and none to any other
   point.
@@ -208,19 +208,44 @@ private theorem eq_insert_orbit_union_orbit {W : Set M} {x y₁ y₂ : M}
   rw [hX.flow.orbit_union_orbit_eq ((mem_insert_iff.1 hy₁.1).resolve_left hy₁.2)
     ((mem_insert_iff.1 hy₂.1).resolve_left hy₂.2) hne]
 
+/-- In dimension one, a point whose unstable manifold contains two different orbits is a critical
+point of index `1`: the unstable manifold of a critical point of index `0` is that point alone. -/
+private theorem mfderiv_eq_zero_and_manifoldMorseIndex_eq_one (hf : IsMorse 𝓘(ℝ, E) f)
+    (hE : finrank ℝ E = 1) {p y₁ y₂ : M} (hy₁ : y₁ ∈ hX.flow.unstableSet p)
+    (hy₂ : y₂ ∈ hX.flow.unstableSet p) (hne : y₂ ∉ hX.flow.orbit y₁) :
+    mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0 ∧ manifoldMorseIndex 𝓘(ℝ, E) f p = 1 := by
+  have hp := hX.mfderiv_eq_zero_of_mem_unstableSet hy₁
+  refine ⟨hp, ((manifoldMorseIndex_eq_zero_or_eq_finrank_of_finrank_eq_one hE f p).resolve_left
+    fun h ↦ hne ?_).trans hE⟩
+  rw [hX.unstableSet_eq_singleton_of_manifoldMorseIndex_eq_zero hf hp h] at hy₁ hy₂
+  rw [mem_singleton_iff.1 hy₁, mem_singleton_iff.1 hy₂]
+  exact hX.flow.mem_orbit_self p
+
+/-- In dimension one, a point whose stable manifold contains two different orbits is a critical
+point of index `0`: the stable manifold of a critical point of index `1` is that point alone. -/
+private theorem mfderiv_eq_zero_and_manifoldMorseIndex_eq_zero (hE : finrank ℝ E = 1)
+    {q y₁ y₂ : M} (hy₁ : y₁ ∈ hX.flow.stableSet q) (hy₂ : y₂ ∈ hX.flow.stableSet q)
+    (hne : y₂ ∉ hX.flow.orbit y₁) :
+    mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0 ∧ manifoldMorseIndex 𝓘(ℝ, E) f q = 0 := by
+  have hq := hX.mfderiv_eq_zero_of_mem_stableSet hy₁
+  refine ⟨hq, by_contra fun h ↦ hne ?_⟩
+  rw [hX.eq_of_mem_stableSet_of_finrank_eq_one hE hq h hy₁,
+    hX.eq_of_mem_stableSet_of_finrank_eq_one hE hq h hy₂]
+  exact hX.flow.mem_orbit_self q
+
 variable [ConnectedSpace M]
 
 /-- **A pair of trajectories with common ends fills a connected one-dimensional manifold.** Let `p`
-be a critical point of index `1` and `q` one of index `0` on a compact connected manifold of
-dimension `1`. If two points `y₁` and `y₂` on different orbits both lie on trajectories from `p`
-to `q`, then `p` and `q` are the only critical points of `f`. -/
+and `q` be points of a compact connected manifold of dimension `1`. If two points `y₁` and `y₂` on
+different orbits both lie on trajectories from `p` to `q`, then `p` and `q` are the only critical
+points of `f`. -/
 theorem eq_or_eq_of_mem_unstableSet_inter_stableSet (hf : IsMorse 𝓘(ℝ, E) f)
-    (hE : finrank ℝ E = 1) {p q y₁ y₂ : M} (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0)
-    (hpi : manifoldMorseIndex 𝓘(ℝ, E) f p = 1) (hq : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0)
-    (hqi : manifoldMorseIndex 𝓘(ℝ, E) f q = 0)
+    (hE : finrank ℝ E = 1) {p q y₁ y₂ : M}
     (hy₁ : y₁ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q)
     (hy₂ : y₂ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) (hne : y₂ ∉ hX.flow.orbit y₁)
     {c : M} (hc : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f c = 0) : c = p ∨ c = q := by
+  obtain ⟨hp, hpi⟩ := hX.mfderiv_eq_zero_and_manifoldMorseIndex_eq_one hf hE hy₁.1 hy₂.1 hne
+  obtain ⟨hq, hqi⟩ := hX.mfderiv_eq_zero_and_manifoldMorseIndex_eq_zero hE hy₁.2 hy₂.2 hne
   have hpq : p ≠ q := fun h ↦ by rw [h, hqi] at hpi; exact zero_ne_one hpi
   -- The points of `W^u(p) ∩ W^s(q)` are neither `p` nor `q`.
   have hmem {y : M} (hy : y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) :
@@ -301,9 +326,8 @@ theorem exists_ne_morseTrajectorySlice_eq_singleton_of_finrank_eq_one (hf : IsMo
   -- The two ends differ: otherwise `p` and `b 0` would be the only critical points.
   have hb01 : b 0 ≠ b 1 := by
     intro he
-    rcases hX.eq_or_eq_of_mem_unstableSet_inter_stableSet hf hE hp hpi (hb 0).1 (hb 0).2
-      (hwmem 0) (he ▸ hwmem 1) hw1 (mem_criticalPoints_iff_mfderiv_eq_zero.1 c.property)
-      with h' | h'
+    rcases hX.eq_or_eq_of_mem_unstableSet_inter_stableSet hf hE (hwmem 0) (he ▸ hwmem 1) hw1
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 c.property) with h' | h'
     · exact hcp (Subtype.ext h')
     · exact hci (h' ▸ (hb 0).2)
   obtain ⟨hslice_eq, hempty⟩ :=
