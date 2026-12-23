@@ -189,11 +189,11 @@ theorem exists_eventually_div_two_mul_integral_norm_le_mul_integral_inner_normal
   obtain ⟨K₀, hK₀⟩ := exists_forall_mul_norm_sq_le_inner_normalCouplingForm (A := A) hB hJc hdJ
     hω hA hm hωm hJI hφ hJ_N
   refine ⟨K₀, fun K hK ↦ ?_⟩
-  obtain ⟨c₀, M, hc₀, hM, hΩ⟩ := hK₀ K hK
+  obtain ⟨c₀, M, hc₀, -, hΩ⟩ := hK₀ K hK
   obtain ⟨K₁, C, hK₁, h⟩ :=
     exists_eventually_div_two_mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist
       (μ := μ) hU hJ hJ₀ (hB.prod (isCompact_closedBall (0 : ℂ) R)) (fun p hp ↦ hBU p.1 hp.1) hφ
-      hJₐ hJ_N hc₀ hM (fun x ↦ (hΩ x).1) fun x ↦ (hΩ x).2
+      hJₐ hJ_N hc₀ (fun x ↦ (hΩ x).1) fun x ↦ (hΩ x).2
   exact ⟨c₀, K₁, C, hc₀, hK₁, h⟩
 
 end TauCeti
