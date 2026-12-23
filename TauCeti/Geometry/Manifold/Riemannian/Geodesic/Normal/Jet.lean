@@ -251,7 +251,6 @@ private theorem alongCurveWithin_smul_radialField_zero (h : IsNormalDomain I M p
     h.alongCurveWithin_id_smul v _ (h.contMDiffOn_radialField v w) (t := 0)
       (by simpa using h.zero_mem)
 
-omit [I.Boundaryless] in
 /-- A radial geodesic starts at `p` at parameter `0`. -/
 private theorem riemannianExp_zero_smul (p : M) (v : TangentSpace I p) :
     riemannianExp I M p ((0 : ℝ) • v) = p :=
@@ -276,7 +275,6 @@ private theorem curveVelocityWithin_riemannianExp_smul_zero (h : IsNormalDomain 
   rw [curveVelocityWithin_of_mem_nhds (hs.mem_nhds h0)]
   exact curveVelocity_riemannianExp_smul_zero p v
 
-omit [I.Boundaryless] in
 /-- Transports the Riemannian inner product of two vectors at `exp_p (0 • v)` to `T_pM` once they
 are identified with vectors `a', b' ∈ T_pM` in the shared model carrier `E`. -/
 private theorem inner_riemannianExp_zero_smul_eq {p : M} {v : TangentSpace I p}

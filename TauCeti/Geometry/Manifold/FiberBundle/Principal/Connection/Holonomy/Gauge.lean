@@ -426,7 +426,7 @@ theorem flatModuliHolonomy_op_smul (hβ : ∀ a b : GroupLieAlgebra IG G, β a b
 
 section Injective
 
-variable [CompleteSpace EG]
+variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G]
 
 /-- **The holonomy representation of a flat connection at the loop class of a `C²` curve.** For a
 `C²` curve `γ` with `γ s = b` and `γ t = b`, the holonomy representation of a flat connection form
@@ -509,7 +509,7 @@ end Moduli
 
 namespace IsConnectionForm
 
-variable [CompleteSpace EG] [PreconnectedSpace B]
+variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [PreconnectedSpace B]
   [FiniteDimensional ℝ EB] [IB.Boundaryless]
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 

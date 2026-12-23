@@ -9,11 +9,13 @@ public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import TauCeti.Geometry.Manifold.Flow.Basic
 public import TauCeti.Geometry.Manifold.VectorField.Transverse
+import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+import Mathlib.Geometry.Manifold.Algebra.Structures
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
-import TauCeti.Geometry.Manifold.Flow.Integral
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Section
-import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # The transport equation near a transverse hypersurface
@@ -71,11 +73,31 @@ variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [IsManifold I ∞ N] [T2Space N] [BoundarylessManifold I N]
   {Z : (x : N) → TangentSpace I x} {g : N → ℝ}
 
+/-- The vector field `(y, x) ↦ (g x, Z x)` on `ℝ × N`. Its trajectories follow those of `Z` in the
+second component, while the first component integrates `g` along them. -/
+private def integralField (Z : (x : N) → TangentSpace I x) (g : N → ℝ) :
+    (p : ℝ × N) → TangentSpace (𝓘(ℝ).prod I) p :=
+  fun p ↦ (g p.2, Z p.2)
+
 variable (hZ : ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, Z x⟩ : TangentBundle I N)))
   (hg : ContMDiff I 𝓘(ℝ) ∞ g)
 include hZ hg
 
-omit [FiniteDimensional ℝ E] [BoundarylessManifold I N] in
+omit [FiniteDimensional ℝ E] [T2Space N] [BoundarylessManifold I N] in
+private theorem contMDiff_integralField :
+    ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I).tangent ∞
+      (fun p : ℝ × N ↦ (⟨p, integralField Z g p⟩ : TangentBundle (𝓘(ℝ).prod I) (ℝ × N))) := by
+  have hpair : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ).tangent ∞ (fun p : ℝ × N ↦ (p.1, g p.2)) :=
+    contMDiff_fst.prodMk (hg.comp contMDiff_snd)
+  -- `𝓘(ℝ).tangent` is the model of `ℝ × ℝ`, charted over itself.
+  rw [chartedSpaceSelf_prod] at hpair
+  have h1 : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ).tangent ∞
+      (fun p : ℝ × N ↦ (tangentBundleModelSpaceHomeomorph 𝓘(ℝ)).symm (p.1, g p.2)) :=
+    contMDiff_tangentBundleModelSpaceHomeomorph_symm.comp hpair
+  exact (contMDiff_equivTangentBundleProd_symm (I := 𝓘(ℝ)) (M := ℝ) (I' := I) (M' := N)).comp
+    (h1.prodMk (hZ.comp contMDiff_snd))
+
+omit [FiniteDimensional ℝ E] in
 /-- If `h` read along the trajectory of `(g, Z)` through `p` agrees, near the time `t`, with the
 first component of that trajectory, then `Z h = g` at the trajectory's point at time `t`. -/
 private theorem mvfderiv_apply_eq_of_eventuallyEq_flowOf {p : ℝ × N} {t : ℝ}
@@ -86,11 +108,18 @@ private theorem mvfderiv_apply_eq_of_eventuallyEq_flowOf {p : ℝ × N} {t : ℝ
     mvfderiv I h (flowOf (integralField Z g) t p).2 (Z (flowOf (integralField Z g) t p).2) =
       g (flowOf (integralField Z g) t p).2 := by
   have hZg := (contMDiff_integralField hZ hg).of_le (show (1 : WithTop ℕ∞) ≤ ∞ by simp)
-  obtain ⟨hbase, hfst⟩ := isMIntegralCurveOn_integralField_iff.mp
-    (isMIntegralCurveOn_flowOf hZg p)
-  have hdom := (isOpen_setOf_mem_flowDomain_left (integralField Z g) p).mem_nhds ht
-  have hcomp := (Manifold.hasDerivWithinAt_comp_curve hh (hbase t ht)).hasDerivAt hdom
-  exact (hcomp.congr_of_eventuallyEq heq.symm).unique ((hfst t ht).hasDerivAt hdom)
+  -- Both functions of `u` have a derivative at `t`, computed along the field `(g, Z)`.
+  have H1 := hasDerivAt_comp_flowOf hZg ht (g := Prod.fst) mdifferentiableAt_fst
+  have H2 := (hasDerivAt_comp_flowOf hZg ht (g := h ∘ Prod.snd)
+    (hh.comp _ mdifferentiableAt_snd)).congr_of_eventuallyEq heq.symm
+  have H := H2.unique H1
+  rw [mvfderiv_comp_snd_apply, show (Prod.fst : ℝ × N → ℝ) = id ∘ Prod.fst from rfl,
+    mvfderiv_comp_fst_apply] at H
+  have hid (y : ℝ) (v : TangentSpace 𝓘(ℝ) y) : mvfderiv 𝓘(ℝ) id y v = v := by
+    rw [mvfderiv_eq_fderiv_apply, fderiv_id]
+    rfl
+  -- The components of `integralField Z g` at a point `(y, x)` are `g x` and `Z x` by definition.
+  exact H.trans (hid _ _)
 
 variable {E' H' S : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S] [ChartedSpace H' S] {ι : S → N}
@@ -136,7 +165,7 @@ private theorem mfderiv_snd_flowOf_integralField_zero_apply (s : S)
   have hcomp := mfderiv_comp_apply ((0 : ℝ), s) mdifferentiableAt_snd hF v
   rw [mfderiv_snd] at hcomp
   refine hcomp.trans ((congrArg Prod.snd h).trans ?_)
-  simp only [integralField_apply, id]
+  simp only [integralField, id]
   -- The second components of `v.1 • (g (ι s), Z (ι s))` and of `(0, dι v.2)` are `v.1 • Z (ι s)`
   -- and `dι v.2`, by the definitions of the operations on `ℝ × E`.
   rfl

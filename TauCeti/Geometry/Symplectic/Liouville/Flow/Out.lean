@@ -84,17 +84,18 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 /-! ### Injectivity and image of the flow-out -/
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- **The Liouville trajectories through an injectively parametrized boundary are disjoint.**
-If `ι` maps injectively into the boundary, then `(t, s) ↦ ψₜ (ι s)` is injective on `ℝ × S`
-as soon as the trajectories through the image of `ι` are defined for all time. -/
+omit [FiniteDimensional ℝ E] in
+/-- **The Liouville trajectories through an injectively parametrized boundary are disjoint.** If
+the Liouville field of a Liouville domain is complete and `ι : S → M` is an injective map into
+the boundary, then `(t, s) ↦ ψₜ (ι s)` is injective on `ℝ × S`. -/
 theorem IsLiouvilleDomain.injective_flowOf_comp (h : IsLiouvilleDomain ω α W)
-    (hZ : RoughForm.interior Z ω.val = α.val) (hdom : ∀ t s, (t, ι s) ∈ flowDomain Z)
-    (hιinj : Injective ι) (hιW : ∀ s, ι s ∈ frontier W) :
+    (hZ : RoughForm.interior Z ω.val = α.val) (hc : IsCompleteVectorField Z) (hιinj : Injective ι)
+    (hιW : ∀ s, ι s ∈ frontier W) :
     Injective (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)) := fun p q hpq ↦ by
-  have he := h.injOn_flowOf hZ (x₁ := (ι p.2, p.1)) (x₂ := (ι q.2, q.1))
-    ⟨hιW _, hdom _ _⟩ ⟨hιW _, hdom _ _⟩ hpq
-  exact Prod.ext (congrArg Prod.snd he) (hιinj (congrArg Prod.fst he))
+  have := h.injOn_flowOf hZ hc (x₁ := (ι p.2, p.1)) (x₂ := (ι q.2, q.1)) ⟨hιW _, mem_univ _⟩
+    ⟨hιW _, mem_univ _⟩ hpq
+  simp only [Prod.mk.injEq] at this
+  exact Prod.ext this.2 (hιinj this.1)
 
 /-- **The cylindrical end of a completion in boundary coordinates.** Let `M` be a completion of
 the Liouville domain `W`, with Liouville flow `ψ`, and let `ι : S → M` be an injective map onto
@@ -189,8 +190,7 @@ theorem isOpenEmbedding_flowOf_comp (h : IsLiouvilleDomain ω α W)
     (hιinj : Injective ι) (hιW : ∀ s, ι s ∈ frontier W) (hdim : finrank ℝ E = finrank ℝ E' + 1) :
     Topology.IsOpenEmbedding (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)) :=
   (h.isLocalDiffeomorph_flowOf_comp hZ hc hι himm hιW hdim).isLocalHomeomorph
-    |>.isOpenEmbedding_of_injective
-      (h.injective_flowOf_comp hZ (fun _ _ ↦ hc.mem_flowDomain _ _) hιinj hιW)
+    |>.isOpenEmbedding_of_injective (h.injective_flowOf_comp hZ hc hιinj hιW)
 
 omit [FiniteDimensional ℝ E] in
 /-- A boundaryless manifold of codimension one parametrizing the whole boundary of a Liouville

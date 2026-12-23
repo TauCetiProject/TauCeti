@@ -388,7 +388,7 @@ theorem isCompl_range_mfderiv_flowOf_one_comp_zeroSection_iff (hg : ContMDiff I 
           (flowOf ((symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj)) 1 ∘
             zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ)) x).toLinearMap) ↔
       IsManifoldNondegenerateCriticalPoint I g x := by
-  rw [flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection (hg.mdifferentiable (by simp)),
+  rw [flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection hg,
     isCompl_range_mfderiv_zeroSection_iff_isManifoldNondegenerateCriticalPoint (g := -g) (hg x).neg
       (by rwa [criticalPoints_neg]),
     isManifoldNondegenerateCriticalPoint_neg_iff]
@@ -407,8 +407,8 @@ theorem isMorse_iff_forall_mem_criticalPoints_isCompl_range_mfderiv_flowOf
         (LinearMap.range (mfderiv I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
           (flowOf ((symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj)) 1 ∘
             zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ)) x).toLinearMap) := by
-  rw [flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection (hg.mdifferentiable (by simp)),
-    ← isMorse_neg_iff,
+  have hg2 : ContMDiff I 𝓘(ℝ) 2 g := hg.of_le (by norm_num)
+  rw [flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection hg2, ← isMorse_neg_iff,
     isMorse_iff_forall_mem_criticalPoints_isCompl_range_mfderiv_zeroSection (g := -g) hg.neg,
     criticalPoints_neg]
 

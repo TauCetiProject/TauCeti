@@ -240,10 +240,23 @@ theorem hasDerivAt_mfderiv_extChartAt_comp_flowOf (h : (t, x) ∈ flowDomain v)
       ((fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I z).symm v (range I))
           (extChartAt I z (flowOf v t x))).comp
         (mfderiv I 𝓘(ℝ, E) (extChartAt I z ∘ flowOf v t) x)) t := by
-  have ht : ((0, t), x) ∈ timeDependentFlowDomain (fun _ ↦ v) :=
-    mem_timeDependentFlowDomain_const_iff.mpr (by simpa using h)
-  rw [← timeDependentFlowOf_const_zero_eq_flowOf hv] at hz ⊢
-  exact hasDerivAt_mfderiv_extChartAt_comp_timeDependentFlowOf (hv.comp contMDiff_snd) ht hz
+  let F : ℝ → E →L[ℝ] E := fun u ↦
+    mfderiv I 𝓘(ℝ, E) (extChartAt I z ∘ timeDependentFlowOf (fun _ ↦ v) 0 u) x
+  have hmf : (fun u ↦ (mfderiv I 𝓘(ℝ, E) (extChartAt I z ∘ flowOf v u) x : E →L[ℝ] E))
+      =ᶠ[𝓝 t] F := by
+    filter_upwards [eventually_flowOf_eventuallyEq_timeDependentFlowOf_of_mem hv h] with u hu
+    -- The cast between the tangent spaces of the model space at the two equal points is the
+    -- identity.
+    rw [(hu.fun_comp (extChartAt I z)).mfderiv_eq]
+    rfl
+  obtain ⟨h', heq⟩ := timeDependentFlowOf_const_eq_flowOf_of_mem hv (s := 0) (t := t) (x := x)
+    (by simpa using h)
+  rw [sub_zero] at heq
+  have hmain := hasDerivAt_mfderiv_extChartAt_comp_timeDependentFlowOf
+    (hv.comp contMDiff_snd) h' (heq ▸ hz)
+  refine (hmain.congr_deriv ?_).congr_of_eventuallyEq hmf
+  exact congrArg₂ (fun q (L : E →L[ℝ] E) ↦ (fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I
+    (extChartAt I z).symm v (range I)) q).comp L) (by rw [heq]) hmf.self_of_nhds.symm
 
 /-- **The variational equation of an autonomous flow, applied to a tangent vector.** In the setting
 of `TauCeti.hasDerivAt_mfderiv_extChartAt_comp_flowOf`, the chart coordinates `J(u) = de(dφ_u w)`
@@ -256,10 +269,27 @@ theorem hasDerivAt_mfderiv_extChartAt_flowOf_apply (h : (t, x) ∈ flowDomain v)
       (fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I z).symm v (range I))
           (extChartAt I z (flowOf v t x))
         (mfderiv I 𝓘(ℝ, E) (extChartAt I z) (flowOf v t x) (mfderiv I I (flowOf v t) x w))) t := by
-  have ht : ((0, t), x) ∈ timeDependentFlowDomain (fun _ ↦ v) :=
-    mem_timeDependentFlowDomain_const_iff.mpr (by simpa using h)
-  rw [← timeDependentFlowOf_const_zero_eq_flowOf hv] at hz ⊢
-  exact hasDerivAt_mfderiv_extChartAt_timeDependentFlowOf_apply (hv.comp contMDiff_snd) ht hz w
+  have hev := eventually_flowOf_eventuallyEq_timeDependentFlowOf_of_mem hv h
+  have hJ : (fun u ↦ (mfderiv I 𝓘(ℝ, E) (extChartAt I z) (flowOf v u x)
+      (mfderiv I I (flowOf v u) x w) : E)) =ᶠ[𝓝 t]
+      fun u ↦ (mfderiv I 𝓘(ℝ, E) (extChartAt I z) (timeDependentFlowOf (fun _ ↦ v) 0 u x)
+        (mfderiv I I (timeDependentFlowOf (fun _ ↦ v) 0 u) x w) : E) := by
+    filter_upwards [hev] with u hu
+    -- The cast between the tangent spaces at the two equal points is the identity.
+    have hmf : (mfderiv I I (flowOf v u) x : E →L[ℝ] E) =
+        mfderiv I I (timeDependentFlowOf (fun _ ↦ v) 0 u) x := by
+      rw [hu.mfderiv_eq]
+      rfl
+    exact congrArg₂ (fun (q : M) (J : E) ↦ (mfderiv I 𝓘(ℝ, E) (extChartAt I z) q J : E))
+      hu.self_of_nhds (congrArg (fun L : E →L[ℝ] E ↦ L w) hmf)
+  obtain ⟨h', heq⟩ := timeDependentFlowOf_const_eq_flowOf_of_mem hv (s := 0) (t := t) (x := x)
+    (by simpa using h)
+  rw [sub_zero] at heq
+  have hmain := hasDerivAt_mfderiv_extChartAt_timeDependentFlowOf_apply
+    (hv.comp contMDiff_snd) h' (heq ▸ hz) w
+  refine (hmain.congr_deriv ?_).congr_of_eventuallyEq hJ
+  exact congrArg₂ (fun q (J : E) ↦ fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I
+    (extChartAt I z).symm v (range I)) q J) (by rw [heq]) hJ.self_of_nhds.symm
 
 end Autonomous
 

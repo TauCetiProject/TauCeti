@@ -13,7 +13,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Coincidence
 /-!
 # Chords of a time-dependent vector field between two maps
 
-Let `X` be a jointly `C¹` time-dependent vector field on a Hausdorff manifold `M`, with
+Let `X` be a jointly `C¹` time-dependent vector field on a boundaryless manifold `M`, with
 time-dependent flow `φ_{s,t} = TauCeti.timeDependentFlowOf X s t`. A **chord** of `X` from a set
 `A₀` to a set `A₁` is a solution `γ` of `γ' t = X t (γ t)`, defined for all time, which starts in
 `A₀` at time `0` and lies in `A₁` at time `1` (`TauCeti.chords`). For a time-dependent Hamiltonian
@@ -115,7 +115,7 @@ theorem mem_chords {A₀ A₁ : Set M} {γ : ℝ → M} :
 
 section Complete
 
-variable [T2Space M] [IsManifold I 1 M]
+variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
   (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
     (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
   (hcomplete : IsCompleteVectorField (timeDependentSuspensionField X))

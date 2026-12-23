@@ -25,7 +25,7 @@ the ordered flows of complete smooth fields are diffeomorphisms
 (`TauCeti.orderedFlowDiffeomorph`) depending smoothly on the times, with inverses depending
 smoothly on the times as well. An ordered flow of `C¹` fields fixes every
 point at which all the fields vanish (`TauCeti.orderedFlowOf_eq_self_of_forall_eq_zero`), so
-ordered flows of such fields vanishing outside a set `L` are the identity outside `L`.
+ordered flows of fields vanishing outside a set `L` are the identity outside `L`.
 
 At the times zero, the derivative of `s ↦ orderedFlowOf v s x` sends `τ` to `∑ i, τ i • v i x`
 (`TauCeti.mfderiv_orderedFlowOf_zero_apply`): each flow moves `x` along its own field, and the
@@ -46,7 +46,7 @@ direction when the values `v i x` span the tangent space at `x`
 * `TauCeti.orderedFlowOf_rev_neg_orderedFlowOf`, `TauCeti.orderedFlowOf_orderedFlowOf_rev_neg`:
   the reversed ordered flow for the negated times is the inverse of the ordered flow.
 * `TauCeti.orderedFlowOf_eq_self_of_forall_eq_zero`: ordered flows fix the common zeros of the
-  fields provided each field is `C¹` at the common zero.
+  fields.
 * `TauCeti.mfderiv_orderedFlowOf_zero_apply`: the derivative in the times at the times zero.
 * `TauCeti.surjective_mfderiv_orderedFlowOf_zero`: it is onto where the fields span.
 
@@ -143,7 +143,7 @@ theorem contMDiff_orderedFlowOf_uncurry [CompleteSpace E] [T2Space M] [Boundaryl
 
 section Inverse
 
-variable [T2Space M] [IsManifold I 1 M] {k : ℕ}
+variable [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M] {k : ℕ}
   {v : Fin k → (x : M) → TangentSpace I x}
 
 /-- **The reversed ordered flow undoes the ordered flow.** For complete `C¹` vector fields, running
@@ -177,19 +177,17 @@ theorem orderedFlowOf_orderedFlowOf_rev_neg
     rw [ih (fun i ↦ hv i.succ) (fun i ↦ hc i.succ) (fun i ↦ s i.succ)]
     exact flowOf_flowOf_neg (hv 0) (hc 0) (s 0) _
 
-omit [T2Space M] in
-/-- **Ordered flows fix common zeros.** If the fields vanish and are `C¹` at `x`, the ordered flow
-`ψ^(v 0)_(s 0) ∘ ⋯ ∘ ψ^(v (k-1))_(s (k-1))` fixes `x`. -/
+/-- **Ordered flows fix common zeros.** For `C¹` vector fields, the ordered flow
+`ψ^(v 0)_(s 0) ∘ ⋯ ∘ ψ^(v (k-1))_(s (k-1))` fixes every point at which all the fields vanish. -/
 theorem orderedFlowOf_eq_self_of_forall_eq_zero
-    {x : M}
-    (hv : ∀ i, CMDiffAt 1 (fun y ↦ (⟨y, v i y⟩ : TangentBundle I M)) x)
+    (hv : ∀ i, CMDiff 1 (fun y ↦ (⟨y, v i y⟩ : TangentBundle I M))) {x : M}
     (hx : ∀ i, v i x = 0) (s : Fin k → ℝ) : orderedFlowOf v s x = x := by
   induction k with
   | zero => rfl
   | succ k ih =>
     rw [orderedFlowOf_succ, Function.comp_apply,
       ih (fun i ↦ hv i.succ) (fun i ↦ hx i.succ) (fun i ↦ s i.succ)]
-    exact (hv 0).flowOf_eq_self_of_eq_zero (hx 0) (s 0)
+    exact flowOf_eq_of_isMIntegralCurve (hv 0) (isMIntegralCurve_const (hx 0)) (s 0)
 
 end Inverse
 

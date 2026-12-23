@@ -91,16 +91,17 @@ namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [T2Space M] [IsManifold I ∞ M]
+  [T2Space M] [I.Boundaryless] [IsManifold I ∞ M]
 
 /-- **Flow-box shifts on a manifold.** Let a smooth partial diffeomorphism `φ` onto an open subset
-of the model space carry a vector field `v` to the constant field `u`, let `ℓ u = 1` and
+of the model space carry a `C¹` vector field `v` to the constant field `u`, let `ℓ u = 1` and
 `σ > 0`, let `U ⊆ φ.target` be an open set containing the axis segment `[0, σ] • u`, and `V` an
 open set containing the open segment `(0, σ) • u`. There is a family `W x : E →L[ℝ] T_x M` such that
 every `x ↦ W x w` is a smooth vector field, `W` vanishes outside a compact subset of
 `φ⁻¹ (U ∩ V)`, and for all small `w` and `z` the time-`σ` map of `v + W · w` carries `φ⁻¹ z` to
 `φ⁻¹ (z + σ • u + (w - ℓ w • u))`. -/
 theorem exists_linearMap_flowOf_add_symm_eq_symm_add {v : (x : M) → TangentSpace I x}
+    (hv : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
     (φ : PartialDiffeomorph I 𝓘(ℝ, E) M E ∞) {u : E}
     (hφv : ∀ y ∈ φ.source, mfderiv I 𝓘(ℝ, E) φ y (v y) = u) {ℓ : StrongDual ℝ E} (hℓ : ℓ u = 1)
     {σ : ℝ} (hσ : 0 < σ) {U V : Set E} (hU : IsOpen U) (hUφ : U ⊆ φ.target)
@@ -111,6 +112,7 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add {v : (x : M) → TangentSpa
       ∃ δ > 0, ∀ w z : E, ‖w‖ < δ → ‖z‖ < δ →
         (σ, φ.symm z) ∈ flowDomain (fun x ↦ v x + W x w) ∧
           flowOf (fun x ↦ v x + W x w) σ (φ.symm z) = φ.symm (z + σ • u + (w - ℓ w • u)) := by
+  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   -- The cut-off shift family `Z` in the flow box lives in `U'`, which away from the two ends of the
   -- axis segment, where `Z` vanishes anyway, lies in `V`.
   set U' : Set E := U ∩ ({z | ℓ z < σ / 4} ∪ {z | 3 * σ / 4 < ℓ z} ∪ V)
@@ -119,11 +121,14 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add {v : (x : M) → TangentSpa
   have hσU' (τ : ℝ) (hτ : τ ∈ Icc 0 σ) : τ • u ∈ U' := by
     refine ⟨hσU τ hτ, ?_⟩
     simp only [mem_union, mem_ofPred_eq, map_smul, hℓ, smul_eq_mul, mul_one]
-    refine or_iff_not_imp_left.mpr fun h ↦ hσV τ ?_
-    obtain ⟨h₁, h₂⟩ := not_or.mp h
-    constructor <;> linarith
+    by_cases h₁ : τ < σ / 4
+    · exact Or.inl (Or.inl h₁)
+    by_cases h₂ : 3 * σ / 4 < τ
+    · exact Or.inl (Or.inr h₂)
+    exact Or.inr (hσV τ ⟨by linarith, by linarith⟩)
   obtain ⟨Z, hZ, hZc, hZU, hZout, δ, hδ, hflowE⟩ := exists_contDiff_flowOf_add_apply_eq hℓ
-    (v := fun _ : E ↦ u) hU' (fun _ _ ↦ rfl) hσ hσU'
+    (v := fun _ : E ↦ u) (contMDiff_vectorSpace_iff_contDiff.2 contDiff_const) hU'
+    (fun _ _ ↦ rfl) hσ hσU'
   -- The support of `Z` lies in the slab `σ / 3 ≤ ℓ z ≤ 2 σ / 3`, hence in `U ∩ V`.
   have hZslab : tsupport Z ⊆ ℓ ⁻¹' Icc (σ / 3) (2 * σ / 3) :=
     closure_minimal (fun z hz ↦ Ioo_subset_Icc_self (by_contra fun h ↦ hz (hZout z h)))
@@ -146,18 +151,20 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add {v : (x : M) → TangentSpa
   -- On the source of `φ`, the field `v + W · w` is carried to `x ↦ u + Z x w`, whose trajectory of
   -- `z` stays in `U'` up to time `σ`.
   obtain ⟨hE_dom, hE_traj, hE_eq⟩ := hflowE w z hw hz
-  have hzt := hUt (flowOf_zero (I := 𝓘(ℝ, E)) _ z ▸ hE_traj 0 ⟨le_rfl, hσ.le⟩)
+  have hzt : z ∈ φ.target :=
+    hUt (flowOf_zero (I := 𝓘(ℝ, E)) _ z ▸ hE_traj 0 ⟨le_rfl, hσ.le⟩)
   have hF : CMDiff 1 (fun x : E ↦ (⟨x, u + Z x w⟩ : TangentBundle 𝓘(ℝ, E) E)) :=
     contMDiff_vectorSpace_iff_contDiff.2
       ((contDiff_const.add (hZ.clm_apply contDiff_const)).of_le (by simp))
   obtain ⟨hdom, heq⟩ := φ.flowOf_eq_symm_flowOf (by simp) (X := fun x ↦ v x + W x w)
-    hF (fun x hx ↦ by
+    (hv.add_section ((hW w).of_le (by simp))) hF (fun x hx ↦ by
       rw [map_add, hφv x hx, hWφ x hx w]
       -- The tangent spaces of `E` are definitionally `E`, so the sums agree by `rfl`.
       rfl) (φ.map_target hzt) (by rw [φ.right_inv hzt]; exact hE_dom)
     fun s hs ↦ by
       rw [φ.right_inv hzt]
-      exact hUt (hE_traj s (by rwa [uIcc_of_le hσ.le] at hs))
+      rw [uIcc_of_le hσ.le] at hs
+      exact hUt (hE_traj s hs)
   rw [φ.right_inv hzt, hE_eq] at heq
   exact ⟨hdom, heq⟩
 
@@ -185,8 +192,6 @@ private theorem exists_isOpen_forall_flowOf_ne_symm {v : (x : M) → TangentSpac
   rintro ⟨t, ht, hts⟩
   rw [← haxis τ hτ] at hts
   exact flowOf_ne_flowOf_of_lt hv hmin hτ.1 (hτ.2.trans_le ht.1) ht.2 hts.symm
-
-variable [I.Boundaryless]
 
 /-- **Leaving the flow box away from a closed set.** In a chart `φ` in which the trajectory of `p`
 passes `φ⁻¹ (σ • u)` at time `σ`, let the rest of the trajectory, up to time `T₀`, avoid a closed
@@ -273,7 +278,7 @@ theorem exists_linearMap_flowOf_add_eq_flowOf_add_sub {v : (x : M) → TangentSp
     (fun τ hτ ↦ (hrO (hball τ (Ioo_subset_Icc_self hτ))).1)
     fun τ hτ ↦ (hv_axis τ (Ioo_subset_Icc_self hτ)).2
   obtain ⟨W, hW, ⟨K, hKUV, hK, hWK⟩, δ₁, hδ₁, hshift⟩ :=
-    exists_linearMap_flowOf_add_symm_eq_symm_add φ hφv hℓ hσ isOpen_ball
+    exists_linearMap_flowOf_add_symm_eq_symm_add hv1 φ hφv hℓ hσ isOpen_ball
       (fun z hz ↦ (hrO hz).1) hball hV hσV
   obtain ⟨ε, hε, hεy⟩ := exists_pos_forall_flowOf_symm_add_smul_mem_compl hv1 φ hK.isClosed
     hσ.le hσT.le hP (fun z hz ↦ (hrO hz).1) hball (hv_axis σ ⟨hσ.le, le_rfl⟩).2
@@ -298,8 +303,7 @@ theorem exists_linearMap_flowOf_add_eq_flowOf_add_sub {v : (x : M) → TangentSp
   obtain ⟨hy_box, hy_dom, hy_K⟩ := hεy y hy
   -- Both fields carry their initial points through the box to `φ⁻¹ (y + σ • u)`, and from there
   -- the perturbed field agrees with `v` along the trajectory.
-  obtain ⟨hv_dom, hv_eq⟩ := φ.flowOf_symm_eq_symm_add_smul (by simp) hφv
-    (t := σ) (z := y) (by simpa only [uIcc_of_le hσ.le] using hy_box)
+  obtain ⟨hv_dom, hv_eq⟩ := φ.flowOf_symm_eq_symm_add_smul (by simp) hv1 hφv hσ.le hy_box
   obtain ⟨hv_dom', hv_eq'⟩ := flowOf_add hv1 hv_dom (hv_eq ▸ hy_dom)
   obtain ⟨hw_dom, hw_eq⟩ := hshift w z (hw.trans_le (min_le_left _ _))
     (hz.trans_le (min_le_left _ _))

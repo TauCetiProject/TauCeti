@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 import TauCeti.Geometry.Manifold.Flow.ShortPeriod
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Regularity
+import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 
 /-!
@@ -65,8 +66,6 @@ homology.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.timeDependentFlowOf_hamiltonianVectorField_smul`: multiplying an
-  autonomous Hamiltonian by `ε` scales time by `ε` for a C¹ field on a Hausdorff manifold.
 * `TauCeti.SmoothTwoForm.comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff`: reversing
   time turns the 1-periodic orbits of the reversed Hamiltonian `-H(-t)` into those of `H`, so
   isolated orbits of `H` give isolated orbits of `-H(-t)`
@@ -122,20 +121,6 @@ open scoped ContDiff Manifold Topology
 namespace TauCeti
 
 namespace SmoothTwoForm
-
-/-- **Scaling an autonomous Hamiltonian rescales time.** If the Hamiltonian vector field
-of `F` is C¹ on a Hausdorff manifold, flowing `ε F` from time `s` to time `t` gives the
-time-`(t - s) * ε` map of that field. Neither compactness nor completeness is required. -/
-theorem timeDependentFlowOf_hamiltonianVectorField_smul {E H M : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] (σ : SmoothTwoForm I M)
-    {F : M → ℝ} (hv : CMDiff 1 (fun y ↦ (⟨y, σ.hamiltonianVectorField F y⟩ : TangentBundle I M)))
-    (ε s t : ℝ) :
-    timeDependentFlowOf (fun _ ↦ σ.hamiltonianVectorField (ε • F)) s t =
-      flowOf (σ.hamiltonianVectorField F) ((t - s) * ε) := by
-  rw [show σ.hamiltonianVectorField (ε • F) = ε • σ.hamiltonianVectorField F from
-    funext (hamiltonianVectorField_const_smul ε)]
-  exact timeDependentFlowOf_const_smul hv ε s t
 
 /-- **Reversing time in a Hamiltonian orbit.** For a time-dependent Hamiltonian `H`, the curve
 `t ↦ γ (-t)` is a `T`-periodic orbit of `H` exactly when `γ` is a `T`-periodic orbit of the
@@ -202,12 +187,8 @@ theorem contMDiff_of_forall_hasMFDerivAt_hamiltonianVectorField (h : σ.IsNondeg
     (h.contMDiff_hamiltonianVectorField_uncurry (n := n) (by exact_mod_cast le_top)
       (by exact_mod_cast hH)) hγ
 
-section Isolation
-
-omit [BoundarylessManifold I M]
-
 /-- **Nondegenerate 1-periodic orbits are isolated.** Let `σ` be a nondegenerate two-form on a
-Hausdorff manifold modelled on a finite-dimensional space, and `H` a time-dependent
+Hausdorff boundaryless manifold modelled on a finite-dimensional space, and `H` a time-dependent
 Hamiltonian, jointly `C²`. If `γ` is a `1`-periodic orbit of `H` and `γ 0`
 is a nondegenerate fixed point of the time-one map `timeDependentFlowOf X_H 0 1`, then for `y` close
 enough to `γ 0` the only `1`-periodic orbit of `H` starting at `y` is `γ` itself. -/
@@ -223,7 +204,7 @@ theorem eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
     hγ (by simpa only [zero_add] using hnd)
 
 /-- **Nondegenerate 1-periodic orbits in a set are isolated among orbits in that set.** Let `σ` be
-a nondegenerate two-form on a Hausdorff manifold modelled on a finite-dimensional
+a nondegenerate two-form on a Hausdorff boundaryless manifold modelled on a finite-dimensional
 space, `H` a time-dependent Hamiltonian, jointly `C²`, and `K ⊆ M`. If
 every `1`-periodic orbit `γ` of `H` in `K` is nondegenerate — `γ 0` is a nondegenerate fixed point
 of the time-one map `timeDependentFlowOf X_H 0 1` — then every `1`-periodic orbit `γ` of `H` in `K`
@@ -239,8 +220,6 @@ theorem forall_mem_periodicSolutions_hamiltonianVectorField_eventually_eq
   fun γ hγ hγK ↦
     (h.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq hH hγ
       (hnd γ hγ hγK)).mono fun _ hy γ' hγ' _ ↦ hy γ' hγ'
-
-end Isolation
 
 /-- **Finiteness of nondegenerate 1-periodic orbits.** Let `σ` be a nondegenerate two-form on a
 compact boundaryless manifold modelled on a finite-dimensional space, and `H` a jointly `C²`

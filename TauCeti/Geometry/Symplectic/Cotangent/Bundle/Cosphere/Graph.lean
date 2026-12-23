@@ -14,12 +14,11 @@ public import TauCeti.Geometry.Symplectic.Liouville.Graph.Region
 /-!
 # Liouville graphs over the unit cosphere bundle
 
-Let `M` be a Riemannian manifold with cotangent bundle `T*M`, canonical symplectic
+Let `M` be a Riemannian manifold without boundary, with cotangent bundle `T*M`, canonical symplectic
 form `ω = -dλ` and unit codisc and cosphere bundles `D*M = {‖p‖ ≤ 1}` and `S*M = {‖p‖ = 1}`. The
 radial field `Z = p ∂_p` is the Liouville field of the primitive `-λ`, its flow is the fibre
-dilation `ψ_t(p) = eᵗ p`. For compact `M` without boundary, the cotangent bundle is the completion
-of the Liouville domain `D*M`
-(`TauCeti.CotangentBundle.isLiouvilleCompletion_codiscBundle`), with radial
+dilation `ψ_t(p) = eᵗ p`, and for compact `M` the cotangent bundle is the completion of the
+Liouville domain `D*M` (`TauCeti.CotangentBundle.isLiouvilleCompletion_codiscBundle`), with radial
 coordinate `r = ‖p‖` on its cylindrical end
 (`TauCeti.CotangentBundle.liouvilleRadialCoordinate_codiscBundle`). This file makes the graph
 construction behind Corollary E of Barraud–Damian–Humilière–Oancea explicit on `S*M`.
@@ -164,7 +163,7 @@ theorem cosphereGraphFunction_mk_smul {c : ℝ} (hc : 0 ≤ c) (z : CotangentBun
 
 section Graph
 
-variable [IsManifold I ∞ M] [T2Space M]
+variable [I.Boundaryless] [IsManifold I ∞ M] [T2Space M]
 
 /-- **The Liouville graph over the unit cosphere bundle moves each unit covector along its ray.**
 For the radial field `p ∂_p`, whose flow is `ψ_t(z) = eᵗ z`, the Liouville graph of `f` sends a
@@ -363,8 +362,7 @@ theorem contMDiff_liouvilleGraph_vectorBundleEulerField_cosphereBundle [T2Space 
     ContMDiff 𝓘(ℝ, Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞
       (liouvilleGraph (vectorBundleEulerField I) (Subtype.val : cosphereBundle I M → _) f) :=
   contMDiff_liouvilleGraph le_top contMDiff_vectorBundleEulerField
-    (fun _ ↦ isCompleteVectorField_vectorBundleEulerField.mem_flowDomain _ _)
-    isSmoothEmbedding_coe_cosphereBundle.contMDiff hf
+    isCompleteVectorField_vectorBundleEulerField isSmoothEmbedding_coe_cosphereBundle.contMDiff hf
     hf₀
 
 end Smooth

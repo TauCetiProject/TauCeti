@@ -269,8 +269,7 @@ theorem setOf_smoothLogLiouvilleGraphFunction_lt_zero (hf1 : ∀ s, 1 < f s) (ha
   rintro ⟨t, s', hts', heq⟩
   -- The flow-out map is injective, so `(t, s') = (t₀, s)`.
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj
-    (h.injective_flowOf_comp hZ
-      (fun _ _ ↦ (h.isCompleteVectorField hZ).mem_flowDomain _ _) hinj hιW' heq)
+    (h.injective_flowOf_comp hZ (h.isCompleteVectorField hZ) hinj hιW' heq)
   exact (Real.lt_log_iff_exp_lt (hf₀ _)).1 hts'
 
 end Domain
@@ -383,8 +382,7 @@ theorem exists_isMIntegralCurve_reebVectorField_of_hasContractibleAlmostExistenc
       ∃ (T : ℝ) (ψ : ℝ ≃ₜ ℝ), 0 < T ∧
         ∃ g : C(AddCircle T, M), g.Nullhomotopic ∧ ∀ t : ℝ, g t = ι (γ (ψ t)) :=
   IsLiouvilleDomain.exists_isMIntegralCurve_reebVectorField_of_hasContractibleClosedCharacteristic
-    h.toIsLiouvilleDomain hZ (fun _ ↦ (h.isCompleteVectorField hZ).mem_flowDomain _ _) hι hinj hιs
-    (range_subset_iff.1 hιW.le) hf
+    h.toIsLiouvilleDomain hZ (h.isCompleteVectorField hZ) hι hinj hιs (range_subset_iff.1 hιW.le) hf
     (pos_of_exp_neg_lt ha) hdim
     ((h.contMDiff_smoothLogLiouvilleGraphFunction hZ hι hιs hinj hιW hdim hf ha hab.le).of_le
       (by simp))

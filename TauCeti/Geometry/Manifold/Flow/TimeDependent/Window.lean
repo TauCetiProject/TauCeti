@@ -11,8 +11,8 @@ public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 /-!
 # Time-dependent flows across windows of rescaled autonomous fields
 
-Let `Y` be a `C¹` time-dependent vector field on a Hausdorff manifold `M`, possibly with boundary.
-Suppose that on an open interval `(a, b)` it is a multiple of an autonomous field `G`,
+Let `Y` be a `C¹` time-dependent vector field on a manifold `M`. Suppose that on an open interval
+of times `(a, b)` it is a time-dependent multiple of an autonomous field `G`,
 `Y u = ρ u • G` for `u ∈ (a, b)`, and let `A` be an antiderivative of `ρ` there. Then between two
 times `s` and `t` of the interval, the time-dependent flow of `Y` is the flow of `G` for the time
 `A t - A s` (`TauCeti.timeDependentFlowOf_eq_of_eq_smul`): the curve `u ↦ φ (A u - A s) x` of the
@@ -45,7 +45,7 @@ namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [T2Space M] [IsManifold I 1 M]
+  [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
   {Y : ℝ → (x : M) → TangentSpace I x}
   (hY : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
     fun p : ℝ × M ↦ (⟨p.2, Y p.1 p.2⟩ : TangentBundle I M))

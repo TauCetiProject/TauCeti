@@ -28,16 +28,13 @@ Let `X` be a time-dependent vector field on a manifold `M` which is periodic in 
 Hamiltonian vector field of a time-dependent Hamiltonian these are the 1-periodic orbits whose
 count is the subject of the Arnold conjecture, and which generate the Hamiltonian Floer complex.
 
-On a Hausdorff manifold, solutions of a jointly `C¹` field are determined by a single value
-(`TauCeti.eq_of_mem_periodicSolutions_of_apply_eq`). Translating both times by a period of the
-field preserves the flow domain and the flow (`TauCeti.timeDependentFlowOf_add_period_of_mem`).
-A return in the domain repeats at all natural multiples of the period
-(`TauCeti.timeDependentFlowOf_nat_mul_of_isFixedPt`), without a completeness assumption.
-For `T ≠ 0`, a point `x` in the domain of the return map that
+The time-dependent flow `TauCeti.timeDependentFlowOf X s t` of a jointly `C¹` field is only defined
+on the open set `TauCeti.timeDependentFlowDomain X`, and this file works on that domain, with no
+completeness assumption. Translating both times by a period of the field preserves the domain and
+the flow (`TauCeti.timeDependentFlowOf_add_period_of_mem`). So for `T ≠ 0` a point `x` which
 returns to itself after one period, `timeDependentFlowOf X s (s + T) x = x`, can be flowed on period
-after period in both directions. This existence statement
-(`TauCeti.mem_timeDependentFlowDomain_of_isFixedPt`) needs no uniqueness. Under the regularity and
-separation hypotheses above the trajectory is a `T`-periodic solution. Evaluation at
+after period in both directions: its trajectory is defined for all time
+(`TauCeti.mem_timeDependentFlowDomain_of_isFixedPt`) and is a `T`-periodic solution. Evaluation at
 the initial time `s` is therefore an equivalence between `T`-periodic solutions and the fixed points
 of the **return map** `timeDependentFlowOf X s (s + T)` in its domain
 (`TauCeti.periodicSolutionsEquivFixedPoints`). In particular a periodic solution whose initial
@@ -492,7 +489,7 @@ theorem mem_contractiblePeriodicSolutions_of_tendstoUniformly_Ioi {ι F : Type*}
 
 section Flow
 
-variable [T2Space M] [IsManifold I 1 M]
+variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
   (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
     (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
   {s t : ℝ} {x : M}
@@ -517,10 +514,30 @@ theorem timeDependentFlowOf_add_period_of_mem (hT : Periodic X T)
       timeDependentFlowOf X (s + T) (t + T) x = timeDependentFlowOf X s t x := by
   -- Shifting a `T`-periodic field by `T` does not change it.
   have h' : ((s, t), x) ∈ timeDependentFlowDomain (fun u ↦ X (u + T)) := by rwa [funext hT]
-  exact ⟨(mem_timeDependentFlowDomain_comp_add_right_iff T).1 h',
+  exact ⟨(mem_timeDependentFlowDomain_comp_add_right_iff hX T).1 h',
     congrFun (timeDependentFlowOf_add_period_add_period hX hT s t) x⟩
 
-omit hX [T2Space M] [IsManifold I 1 M] in
+/-- If the return map of a time-periodic field fixes `x`, so does its `k`-th iterate: the flow
+from `s` to `s + k T` is defined at `x` and fixes it. -/
+private theorem timeDependentFlowOf_nat_mul_of_isFixedPt (hT : Periodic X T)
+    (h : ((s, s + T), x) ∈ timeDependentFlowDomain X)
+    (hfix : IsFixedPt (timeDependentFlowOf X s (s + T)) x) (k : ℕ) :
+    ((s, s + k * T), x) ∈ timeDependentFlowDomain X ∧
+      timeDependentFlowOf X s (s + k * T) x = x := by
+  induction k with
+  | zero =>
+    simpa using mem_timeDependentFlowDomain_self_of_mem h
+  | succ k ih =>
+    -- The `(k + 1)`-st period is the first one translated by `k T`.
+    obtain ⟨hmem, heq⟩ := timeDependentFlowOf_add_period_of_mem hX (hT.nat_mul k) h
+    rw [← ih.2] at hmem
+    rw [hfix.eq] at heq
+    obtain ⟨hmem', heq'⟩ := timeDependentFlowOf_trans_of_mem hX ih.1 hmem
+    rw [ih.2, heq] at heq'
+    have hk : s + T + k * T = s + (k + 1 : ℕ) * T := by push_cast; ring
+    rw [hk] at hmem' heq'
+    exact ⟨hmem', heq'.symm⟩
+
 /-- **A trajectory that returns to its start after a period exists for all time.** If `X` is
 `T`-periodic with `T ≠ 0`, and the flow from `s` to `s + T` is defined at `x` and fixes it, then
 the flow from `s` is defined at `x` at every time. -/
@@ -528,15 +545,23 @@ theorem mem_timeDependentFlowDomain_of_isFixedPt (hT : Periodic X T) (hT0 : T �
     (h : ((s, s + T), x) ∈ timeDependentFlowDomain X)
     (hfix : IsFixedPt (timeDependentFlowOf X s (s + T)) x) (t : ℝ) :
     ((s, t), x) ∈ timeDependentFlowDomain X := by
-  have hstep := mem_timeDependentFlowDomain.mp h
-  refine mem_timeDependentFlowDomain.mpr
-    (mem_flowDomain_of_mem_iff_flowOf hstep (by rwa [add_sub_cancel_left]) ?_ _)
-  intro r
-  rw [flowOf_timeDependentSuspensionField h, hfix.eq]
-  have hshift := mem_timeDependentFlowDomain_comp_add_right_iff (X := X) (s := s)
-    (t := s + r) (x := x) T
-  rwa [funext hT, mem_timeDependentFlowDomain, mem_timeDependentFlowDomain,
-    add_sub_add_right_eq_sub, add_sub_cancel_left] at hshift
+  -- The flow is defined at the times `s + k T` and `s - k T` for every `k : ℕ`.
+  have hpos (k : ℕ) := timeDependentFlowOf_nat_mul_of_isFixedPt hX hT h hfix k
+  have hneg (k : ℕ) : ((s, s - k * T), x) ∈ timeDependentFlowDomain X := by
+    obtain ⟨hmem, heq⟩ := timeDependentFlowOf_add_period_of_mem hX (hT.nat_mul k).neg (hpos k).1
+    rw [add_neg_cancel_right, ← sub_eq_add_neg, (hpos k).2] at heq
+    rw [add_neg_cancel_right, ← sub_eq_add_neg] at hmem
+    simpa only [heq] using (timeDependentFlowOf_symm_of_mem hX hmem).1
+  -- Choose `k` with `|t - s| ≤ k |T|`; then `t` lies between `s - k T` and `s + k T`.
+  obtain ⟨k, hk⟩ := exists_nat_ge (|t - s| / |T|)
+  have hk' : |t - s| ≤ k * |T| := (div_le_iff₀ (abs_pos.2 hT0)).1 hk
+  have hts := abs_le.1 hk'
+  have hcon := ordConnected_setOf_mem_timeDependentFlowDomain (X := X) s x
+  rcases le_or_gt 0 T with hT' | hT'
+  · rw [abs_of_nonneg hT'] at hts
+    exact hcon.out (hneg k) (hpos k).1 ⟨by linarith [hts.1], by linarith [hts.2]⟩
+  · rw [abs_of_neg hT'] at hts
+    exact hcon.out (hpos k).1 (hneg k) ⟨by linarith [hts.1], by linarith [hts.2]⟩
 
 /-- **Periodic solutions are fixed points of the return map.** For a `T`-periodic field `X`, with
 `T ≠ 0`, evaluation at the initial time `s` identifies the `T`-periodic solutions of `X` with the
@@ -549,9 +574,9 @@ def periodicSolutionsEquivFixedPoints (hT : Periodic X T) (hT0 : T ≠ 0) (s : �
     (timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX γ.property.1 s (s + T)).trans
       (γ.property.2 s)⟩
   invFun x := ⟨fun t ↦ timeDependentFlowOf X s t x, fun t ↦ hasMFDerivAt_timeDependentFlowOf hX
-      (mem_timeDependentFlowDomain_of_isFixedPt hT hT0 x.property.1 x.property.2 t), fun t ↦ by
+      (mem_timeDependentFlowDomain_of_isFixedPt hX hT hT0 x.property.1 x.property.2 t), fun t ↦ by
     -- Flow for one period, which fixes `x`, then translate the remaining time back by `T`.
-    have hall := mem_timeDependentFlowDomain_of_isFixedPt hT hT0 x.property.1 x.property.2
+    have hall := mem_timeDependentFlowDomain_of_isFixedPt hX hT hT0 x.property.1 x.property.2
     obtain ⟨hmem, heq⟩ := timeDependentFlowOf_add_period_of_mem hX hT (hall t)
     have htr := (timeDependentFlowOf_trans_of_mem hX x.property.1
       (by rwa [x.property.2.eq])).2
@@ -577,27 +602,13 @@ theorem periodicSolutionsEquivFixedPoints_symm_apply (hT : Periodic X T) (hT0 : 
       timeDependentFlowOf X s t x :=
   (rfl)
 
-/-- If `x` lies in the domain of the return map of a jointly `C¹`, `T`-periodic field on a
-Hausdorff manifold and is fixed by the map, the flow from `s` to `s + k T` is defined at `x`
-and fixes it for every natural number `k`. -/
-theorem timeDependentFlowOf_nat_mul_of_isFixedPt (hT : Periodic X T)
-    (h : ((s, s + T), x) ∈ timeDependentFlowDomain X)
-    (hfix : IsFixedPt (timeDependentFlowOf X s (s + T)) x) (k : ℕ) :
-    ((s, s + k * T), x) ∈ timeDependentFlowDomain X ∧
-      timeDependentFlowOf X s (s + k * T) x = x := by
-  rcases eq_or_ne T 0 with rfl | hT₀
-  · simpa only [mul_zero] using And.intro h hfix.eq
-  refine ⟨mem_timeDependentFlowDomain_of_isFixedPt hT hT₀ h hfix _, ?_⟩
-  have hper := periodic_of_mem_periodicSolutions
-    ((periodicSolutionsEquivFixedPoints hX hT hT₀ s).symm ⟨x, h, hfix⟩).property
-  exact (hper.nat_mul k s).trans (timeDependentFlowOf_self X s x)
-
-/-- On a Hausdorff manifold, two periodic solutions of a jointly `C¹` field that agree at one
-time agree everywhere. Their periods may differ, and the field need not be periodic. -/
-theorem eq_of_mem_periodicSolutions_of_apply_eq {γ₁ γ₂ : ℝ → M} {T' : ℝ}
-    (hγ₁ : γ₁ ∈ periodicSolutions X T) (hγ₂ : γ₂ ∈ periodicSolutions X T') (hs : γ₁ s = γ₂ s) :
-    γ₁ = γ₂ :=
-  eq_of_forall_hasMFDerivAt_timeDependent_of_apply_eq hX hγ₁.1 hγ₂.1 hs
+/-- Two `T`-periodic solutions of a jointly `C¹` field that agree at a single time are equal. -/
+private theorem eq_of_mem_periodicSolutions_of_apply_eq {γ₁ γ₂ : ℝ → M}
+    (hγ₁ : γ₁ ∈ periodicSolutions X T) (hγ₂ : γ₂ ∈ periodicSolutions X T) (hs : γ₁ s = γ₂ s) :
+    γ₁ = γ₂ := by
+  funext t
+  rw [← timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hγ₁.1 s t,
+    ← timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hγ₂.1 s t, hs]
 
 /-- **Periodic solutions through isolated fixed points are isolated.** Let `γ` be a `T`-periodic
 solution of `X` whose value `γ s` is isolated among the fixed points of the return map
@@ -629,7 +640,7 @@ theorem IsNondegenerateFixedPt.eventually_forall_mem_periodicSolutions_eq [Finit
 
 section CompleteSpace
 
-variable [BoundarylessManifold I M] [CompleteSpace E]
+variable [CompleteSpace E]
 
 /-- **The derivative of the flow over one more period.** Let `X` be a `T`-periodic jointly `C¹`
 field, let the flow from `(s, x)` be defined at time `s + T`, and the flow from `s` at time `t` at
@@ -669,7 +680,7 @@ theorem mfderiv_timeDependentFlowOf_add_period_apply_of_isFixedPt (hT : Periodic
     -- `TangentSpace I x`. Both unfold to `E`, so `rfl` closes it, whereas rewriting with
     -- `id_apply` fails on the mismatched codomain.
     rfl
-  have hall := mem_timeDependentFlowDomain_of_isFixedPt hT hT0 h hfix t
+  have hall := mem_timeDependentFlowDomain_of_isFixedPt hX hT hT0 h hfix t
   have hRt : ((s, t), timeDependentFlowOf X s (s + T) x) ∈ timeDependentFlowDomain X := by
     rw [hfix.eq]
     exact hall
@@ -813,8 +824,8 @@ theorem semiconj_timeDependentFlowOf_add_period (hT : Periodic X T) (s s' : ℝ)
 suspension is complete on a manifold modelled on a complete normed space,
 `timeDependentFlowOf X s s' x` is a nondegenerate fixed point of the return map at time `s'`
 exactly when `x` is a nondegenerate fixed point of the return map at time `s`. -/
-theorem isNondegenerateFixedPt_timeDependentFlowOf_iff [CompleteSpace E] [BoundarylessManifold I M]
-    (hT : Periodic X T) (s s' : ℝ) (x : M) :
+theorem isNondegenerateFixedPt_timeDependentFlowOf_iff [CompleteSpace E] (hT : Periodic X T)
+    (s s' : ℝ) (x : M) :
     IsNondegenerateFixedPt I (timeDependentFlowOf X s' (s' + T)) (timeDependentFlowOf X s s' x) ↔
       IsNondegenerateFixedPt I (timeDependentFlowOf X s (s + T)) x := by
   -- The flow from `s` to `s'` is a diffeomorphism conjugating the two return maps.
@@ -832,8 +843,6 @@ private theorem timeDependentFlowOf_mem_periodicSolutions_of_periodic
     (fun t ↦ timeDependentFlowOf X s t x) ∈ periodicSolutions X T :=
   ⟨fun t ↦ hasMFDerivAt_timeDependentFlowOf hX
     (by rw [timeDependentFlowDomain_eq_univ hc]; exact mem_univ _), hx⟩
-
-variable [BoundarylessManifold I M]
 
 /-- For a complete suspension on a complete model space, the initial points whose trajectory from
 time `s` is `T`-periodic form a closed set. -/
@@ -895,7 +904,7 @@ end Complete
 
 section Compact
 
-variable [BoundarylessManifold I M] [CompactSpace M]
+variable [CompactSpace M]
 
 /-- **Finiteness of nondegenerate periodic solutions.** Let `X` be a jointly `C¹` time-dependent
 vector field on a compact boundaryless manifold (whose model space is then automatically

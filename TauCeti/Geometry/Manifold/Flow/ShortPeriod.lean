@@ -120,8 +120,7 @@ theorem exists_mem_nhds_forall_isMIntegralCurve_eq_const_of_periodic
       rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_nonneg hs.1]
       linarith [hs.2, min_le_left (ε / 2) (c / (K + 1))])
     have h := hWU (mk_mem_prod hγ0 hsU)
-    rwa [mem_preimage, ← flowOf_apply, flowOf_eq_of_isMIntegralCurve
-      (fun _ ↦ hv.contMDiffAt) hγ, hst] at h
+    rwa [mem_preimage, ← flowOf_apply, flowOf_eq_of_isMIntegralCurve hv hγ, hst] at h
   -- Read in the chart, `γ` is a `T`-periodic solution of `x' = g(x)`, with `g` `K`-Lipschitz along
   -- it, so it is constant by Yorke's theorem; and the chart is injective on `N`.
   have hx (t : ℝ) : HasDerivAt (fun t ↦ φ (γ t)) (g (φ (γ t))) t := by
@@ -201,7 +200,7 @@ theorem exists_pos_forall_flowOf_eq_self_iff_of_isCompact
   have hγ : IsMIntegralCurve (fun s ↦ flowOf v s x) v := by
     have hγ := isMIntegralCurveOn_flowOf hv x
     rwa [show {s | (s, x) ∈ flowDomain v} = univ from
-        eq_univ_of_forall (mem_flowDomain_of_flowOf_eq_of_ne_zero hdom hfix ht),
+        eq_univ_of_forall (mem_flowDomain_of_flowOf_eq_of_ne_zero hv hdom hfix ht),
       ← isMIntegralCurve_iff_isMIntegralCurveOn] at hγ
   -- A periodic flow line of period at most `T₀` is constant, so `x` is a rest point.
   have hconst := h _ hγ (by rwa [flowOf_zero]) |t| (abs_pos.2 ht) htT₀ hper'

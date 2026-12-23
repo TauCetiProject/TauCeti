@@ -302,7 +302,7 @@ private theorem contMDiffAt_extend_glueInr_and_mvfderiv
   -- unfolding, and `prodVectorField_fst` computes `v.1`.
   exact (prodVectorField_fst _ _ y).trans (congrFun (constVectorField_eq (1 : ℝ)) y.1)
 
-variable [T2Space Φ.toOpenPartialHomeomorph.glueData.toGlueData.glued]
+variable [T2Space Φ.toOpenPartialHomeomorph.glueData.toGlueData.glued] [J.Boundaryless]
 
 /-- **The Liouville flow on the end translates the collar coordinate**:
 `φ_τ (t, s) = (t + τ, s)` on the cylinder `ℝ × S`, read in the glued manifold. -/
@@ -315,13 +315,10 @@ theorem flowOf_glueInr
     (hZs : ContMDiff (𝓘(ℝ).prod J) (𝓘(ℝ).prod J).tangent 1 (T% Z)) (y : ℝ × S) (τ : ℝ) :
     flowOf Z τ (Φ.toOpenPartialHomeomorph.glueInr y) =
       Φ.toOpenPartialHomeomorph.glueInr (y.1 + τ, y.2) := by
-  have h := flowOf_eq_of_isMIntegralCurve
-    (fun _ ↦ hZs.contMDiffAt) (isMIntegralCurve_glueInr hω hZ y) τ
+  have h := flowOf_eq_of_isMIntegralCurve hZs (isMIntegralCurve_glueInr hω hZ y) τ
   simpa only [add_zero] using h
 
 /-! ### Completeness of the Liouville field -/
-
-variable [J.Boundaryless]
 
 /-- **The Liouville field of the glued primitive is complete**, when the part of `X` outside the
 image of the collar is compact. On the end its trajectories are the lines `τ ↦ (t + τ, s)`. A

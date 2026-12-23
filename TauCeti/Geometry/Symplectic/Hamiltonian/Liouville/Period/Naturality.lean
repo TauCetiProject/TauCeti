@@ -115,13 +115,11 @@ theorem apply_fiberAction_comp_mfderiv (h₂ : hσ₂.IsLagrangianTorusFibration
     -- The two sides differ only in reading the tangent spaces of `B` and `B₂` as their models.
     rfl
   have hcomp : (k ∘ g) ∘ π = (k ∘ π₂) ∘ Ψ := by rw [comp_assoc, ← hπ, comp_assoc]
-  rw [h.coe_fiberAction_eq_flowOf hσc b (.of_forall (hkg.mdifferentiable (by simp))) hkgα,
-    h₂.coe_fiberAction_eq_flowOf hσ₂c (g b) (.of_forall (hk2.mdifferentiable (by simp))) hkα,
+  rw [h.coe_fiberAction_eq_flowOf hσc b hkg hkgα, h₂.coe_fiberAction_eq_flowOf hσ₂c (g b) hk2 hkα,
     ← hxy]
   -- `Ψ` carries the Hamiltonian vector field of `(k ∘ g) ∘ π = (k ∘ π₂) ∘ Ψ` to that of `k ∘ π₂`,
   -- so it conjugates their flows; the first field is complete since `π` is proper.
-  have hX := h.isCompleteVectorField_hamiltonianVectorField_comp
-    (fun _ ↦ h.isCompact_preimage_singleton _) hkg
+  have hX := h.isCompleteVectorField_hamiltonianVectorField_comp h.isProperMap hkg
   rw [hcomp] at hX ⊢
   exact (hΨ.mdifferentiable (by simp)).apply_flowOf
     (h₂.contMDiff_hamiltonianVectorField_comp hk2)

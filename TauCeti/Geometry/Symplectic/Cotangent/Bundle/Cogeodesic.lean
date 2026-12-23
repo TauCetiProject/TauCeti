@@ -160,7 +160,7 @@ end Differential
 omit [FiniteDimensional ℝ E] in
 /-- **The radial flow rescales the kinetic energy.** The flow `z ↦ e^t z` of the radial field
 `p ∂_p` multiplies the kinetic energy by `e^(2t)`. -/
-theorem kineticEnergy_flowOf_vectorBundleEulerField [IsManifold I ∞ M]
+theorem kineticEnergy_flowOf_vectorBundleEulerField [IsManifold I ∞ M] [I.Boundaryless]
     [T2Space M] (t : ℝ) (z : CotangentBundle I M) :
     kineticEnergy I M (flowOf (vectorBundleEulerField I) t z) =
       Real.exp (2 * t) * kineticEnergy I M z := by

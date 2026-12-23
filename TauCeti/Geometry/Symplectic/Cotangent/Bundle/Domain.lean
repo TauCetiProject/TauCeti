@@ -184,7 +184,7 @@ theorem isLiouvilleCompletion_codiscBundle [CompactSpace M] [T2Space M] :
       Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_neg, inv_mul_le_one₀ (Real.exp_pos _)]
     linarith [Real.add_one_le_exp ‖z.snd‖]
 
-omit [I.Boundaryless] [FiniteDimensional ℝ E]
+omit [FiniteDimensional ℝ E]
   [IsContMDiffRiemannianBundle I (⊤ : ℕ∞) E (fun x : M ↦ TangentSpace I x)] in
 /-- **The radial flow scales the norm of covectors**: the flow `p ↦ e^t p` of the radial field
 `p ∂_p` multiplies the norm of covectors by `e^t`. -/
@@ -228,7 +228,6 @@ theorem liouvilleRadialCoordinate_codiscBundle [CompactSpace M] [T2Space M]
   rw [flowOf_vectorBundleEulerField, Real.exp_log hzpos, mk_norm_smul_normalize] at hr
   rw [hr, max_eq_right hz.le]
 
-omit [I.Boundaryless] in
 /-- **The skeleton of a cotangent bundle is its zero section.** The flow `p ↦ e^t p` of the radial
 field `p ∂_p` fixes the zero covectors, and multiplies the norm of every other covector by `e^t`,
 so that its forward trajectory leaves every compact set. No compactness of `M` is needed. -/
@@ -290,7 +289,7 @@ theorem not_isLiouvilleDomain_liouvilleForm [Nonempty M] [Nontrivial E]
     mextDeriv_neg_liouvilleForm W
   rwa [neg_neg] at this
 
-variable [T2Space M]
+variable [I.Boundaryless] [T2Space M]
 
 /-- **A Liouville domain for `-λ` is star-shaped in the fibres.** If `W ⊆ T*M` is a Liouville domain
 for the canonical form `ω = -dλ` with the primitive `-λ`, then with every covector `z` it contains
@@ -301,10 +300,12 @@ theorem mk_smul_mem_of_isLiouvilleDomain {W : Set (CotangentBundle I M)}
     (h : IsLiouvilleDomain (symplecticForm I M) (-liouvilleForm I M) W)
     {z : CotangentBundle I M} (hz : z ∈ W) {s : ℝ} (hs₀ : 0 ≤ s) (hs₁ : s ≤ 1) :
     (⟨z.proj, s • z.snd⟩ : CotangentBundle I M) ∈ W := by
+  have hc := isCompleteVectorField_vectorBundleEulerField (I := I)
+    (V := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (F := E →L[ℝ] ℝ)
   -- For `s > 0`, the covector `s • z` is `z` flowed backwards for the time `-log s ≥ 0`.
   have hpos : ∀ s : ℝ, 0 < s → s ≤ 1 → (⟨z.proj, s • z.snd⟩ : CotangentBundle I M) ∈ W :=
     fun s hs hs₁ ↦ by
-      have := h.flowOf_neg_mem symplecticForm_interior_vectorBundleEulerField_eq_coe_neg hz
+      have := h.flowOf_neg_mem symplecticForm_interior_vectorBundleEulerField_eq_coe_neg hc hz
         (t := -Real.log s) (neg_nonneg.2 (Real.log_nonpos hs.le hs₁))
       rwa [neg_neg, flowOf_vectorBundleEulerField, Real.exp_log hs] at this
   rcases hs₀.lt_or_eq with hs | rfl

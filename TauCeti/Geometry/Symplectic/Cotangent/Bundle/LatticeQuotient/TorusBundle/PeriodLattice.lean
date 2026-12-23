@@ -67,7 +67,7 @@ public section
 noncomputable section
 
 open Bundle Set
-open scoped Manifold ContDiff Topology
+open scoped Manifold ContDiff
 
 namespace TauCeti
 
@@ -81,46 +81,37 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {Λ : ∀ x : B, AddSubgroup (TangentSpace I x →L[ℝ] ℝ)}
   (hΛ : IsSmoothLatticeFamily ι Λ) (hc : IsClosedLatticeFamily ι Λ)
 
-omit [I.Boundaryless] in
-/-- **Hamiltonian flows of functions on the base of `T*B/Λ`.** If `g` is differentiable
-near `x`, the Hamiltonian flow of `g ∘ proj` for the descended symplectic form moves the class
-of a covector `p` over `x` to the class of `p - t dg_x` at time `t`. -/
-theorem flowOf_hamiltonianVectorField_comp_proj_mk {g : B → ℝ} (z : CotangentBundle I B)
-    (hg : ∀ᶠ y in 𝓝 z.proj, MDifferentiableAt I 𝓘(ℝ) g y) (t : ℝ) :
+/-- **Hamiltonian flows of functions on the base of `T*B/Λ`.** For a `C²` function `g` on `B`, the
+Hamiltonian flow of `g ∘ proj` for the descended symplectic form moves the class of a covector `p`
+over `x` to the class of `p - t dg_x` at time `t`. -/
+theorem flowOf_hamiltonianVectorField_comp_proj_mk {g : B → ℝ} (hg : ContMDiff I 𝓘(ℝ) 2 g)
+    (t : ℝ) (z : CotangentBundle I B) :
     flowOf ((symplecticForm hΛ hc).hamiltonianVectorField (g ∘ proj hΛ)) t (mk hΛ z) =
       mk hΛ ⟨z.proj, z.snd - t • mvfderiv I g z.proj⟩ := by
   have hσ := (isSymplectic_symplecticForm hΛ hc).isNondegenerate
-  obtain ⟨f, -, hf⟩ := exists_contMDiffMap_mvfderiv_eq (I := I) z.proj (0 : ℝ)
-    (mvfderiv I g z.proj)
-  have hd := f.contMDiff.mdifferentiable (by simp)
-  rw [(isLagrangianTorusFibration_proj hΛ hc).flowOf_hamiltonianVectorField_comp_eq
-    (g := g) (by rwa [proj_mk]) (.of_forall hd) (by rw [proj_mk]; exact hf.symm), ← hf]
-  have hgπ (s : ℝ) : ContMDiffAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) 2 (f ∘ proj hΛ)
-      (mk hΛ ⟨z.proj, z.snd - s • mvfderiv I f z.proj⟩) :=
-    (f.contMDiff.of_le (by simp) _).comp_of_eq
-      ((contMDiff_proj hΛ).of_le (by simp)).contMDiffAt (proj_mk hΛ _)
+  have hgπ : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) 2 (g ∘ proj hΛ) :=
+    hg.comp ((contMDiff_proj hΛ).of_le (by simp))
   -- The vertical line through `z` is a trajectory upstairs, and the quotient map carries it to a
   -- trajectory of the descended Hamiltonian vector field.
   have hγ := isMIntegralCurve_hamiltonianVectorField_comp_proj (M := B)
-    (hd _) z.snd
-  rw [← congrArg (f ∘ ·) (proj_comp_mk hΛ)] at hγ
+    ((hg z.proj).mdifferentiableAt (by simp)) z.snd
+  rw [← congrArg (g ∘ ·) (proj_comp_mk hΛ)] at hγ
   have hγ' := (CotangentBundle.isSymplectic_symplecticForm (I := I) (M := B)).isNondegenerate
     |>.isMIntegralCurve_comp_hamiltonianVectorField hσ (contMDiff_mk hΛ)
       (mpullback_mk_symplecticForm hΛ hc)
     (fun s ↦ by
       obtain ⟨e, he⟩ := (isLocalDiffeomorph_mk hΛ).isInvertible_mfderiv (by simp)
-        (⟨z.proj, z.snd - s • mvfderiv I f z.proj⟩ : CotangentBundle I B)
+        (⟨z.proj, z.snd - s • mvfderiv I g z.proj⟩ : CotangentBundle I B)
       rw [← he]
       exact e.surjective)
-    (fun s ↦ (hgπ s).mdifferentiableAt (by simp)) hγ
-  have h := flowOf_eq_of_isMIntegralCurve (fun s ↦
-    SmoothTwoForm.contMDiffAt_hamiltonianVectorField_of_isInvertible (by simp)
-      (hσ.isInvertible_flat _) (by rw [one_add_one_eq_two]; exact hgπ s)) hγ' t
+    (fun s ↦ ((hgπ _).mdifferentiableAt (by simp))) hγ
+  have h := flowOf_eq_of_isMIntegralCurve
+    ((isLagrangianTorusFibration_proj hΛ hc).contMDiff_hamiltonianVectorField_comp hg) hγ' t
   simpa using h
 
 /-- **The action of `T*_b B` on a fibre of `T*B/Λ`.** A covector `β` at `b` acts on the fibre of
 `T*B/Λ → B` over `b` by `[b, p] ↦ [b, p - β]`: this is the time-one map of the Hamiltonian flow of
-`g ∘ proj` for any `g` differentiable near `b` with `dg_b = β`. -/
+`g ∘ proj` for any `C²` function `g` with `dg_b = β`. -/
 @[simp]
 theorem coe_fiberAction_mk {b : B} (β p : E →L[ℝ] ℝ) (hp : mk hΛ ⟨b, p⟩ ∈ proj hΛ ⁻¹' {b}) :
     ((isLagrangianTorusFibration_proj hΛ hc).fiberAction
@@ -129,10 +120,8 @@ theorem coe_fiberAction_mk {b : B} (β p : E →L[ℝ] ℝ) (hp : mk hΛ ⟨b, p
       mk hΛ ⟨b, p - β⟩ := by
   obtain ⟨g, -, hgβ⟩ := exists_contMDiffMap_mvfderiv_eq (I := I) b (0 : ℝ) β
   rw [(isLagrangianTorusFibration_proj hΛ hc).coe_fiberAction_eq_flowOf _ b
-      (.of_forall (g.contMDiff.mdifferentiable (by simp))) hgβ,
-    flowOf_hamiltonianVectorField_comp_proj_mk hΛ hc _
-      (.of_forall (g.contMDiff.mdifferentiable (by simp))),
-    one_smul]
+      (g.contMDiff.of_le (by simp)) hgβ,
+    flowOf_hamiltonianVectorField_comp_proj_mk hΛ hc (g.contMDiff.of_le (by simp)), one_smul]
   exact congrArg (fun q : E →L[ℝ] ℝ ↦ mk hΛ ⟨b, p - q⟩) hgβ
 
 /-- **The period lattice of `T*B/Λ` is `Λ`.** A covector at `b` lies in the period lattice of the

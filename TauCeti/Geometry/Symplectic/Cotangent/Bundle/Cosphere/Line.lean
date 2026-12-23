@@ -187,8 +187,7 @@ theorem lineDiffeomorph_flowOf_kineticEnergy_real (t : ℝ) (z : CotangentBundle
       (contDiff_snd.prodMk contDiff_const).contMDiff
   rw [(lineDiffeomorph ℝ).apply_flowOf (by simp) hY
     mfderiv_lineDiffeomorph_hamiltonianVectorField_kineticEnergy_real_eq_snd t z]
-  simpa using flowOf_eq_of_isMIntegralCurve
-    (fun _ ↦ hY.contMDiffAt) (isMIntegralCurve_add_mul_prodMk z.proj
+  simpa using flowOf_eq_of_isMIntegralCurve hY (isMIntegralCurve_add_mul_prodMk z.proj
     (z.snd (1 : ℝ))) t
 
 /-! ### The contact forms and Reeb flows of the cosphere bundle -/

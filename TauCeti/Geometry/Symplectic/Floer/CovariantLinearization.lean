@@ -520,7 +520,7 @@ theorem floerLinearization_eq_deriv_sectionCoord_of_floerOperator_eq_zero
 
 section StationaryCylinder
 
-variable [T2Space M]
+variable [T2Space M] [BoundarylessManifold I M]
 
 /-- **The linearization at a stationary cylinder.** Let `G` be a time-dependent Hamiltonian whose
 vector field `X_{G_t}` is jointly `C¹`, with time-dependent flow `φ`, and let
@@ -553,8 +553,6 @@ theorem floerLinearization_timeDependentFlowOf (ω : SmoothTwoForm I M)
   rw [curveVelocity_timeDependentFlowOf hX h, hamiltonianVectorField_const]
   simp only [CovariantDerivative.zero, sub_self, map_zero, zero_apply, sub_zero, add_zero,
     Pi.zero_apply]
-
-variable [BoundarylessManifold I M]
 
 /-- **The linearized flow lies in the kernel of the linearization at a stationary cylinder.** Let
 `G` be a time-dependent Hamiltonian whose vector field `X_{G_t}` is jointly `C²`, with
@@ -677,7 +675,7 @@ theorem exists_ne_zero_floerLinearization_eq_zero_of_not_isNondegenerateFixedPt
             (fun w ↦ timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ w.2 x)
             ξ z = 0 := by
   have hX₁ := hX.of_le (by norm_num : (1 : WithTop ℕ∞) ≤ 2)
-  have hall (t : ℝ) := mem_timeDependentFlowDomain_of_isFixedPt hper one_ne_zero h hfix t
+  have hall (t : ℝ) := mem_timeDependentFlowDomain_of_isFixedPt hX₁ hper one_ne_zero h hfix t
   have hdiff : MDifferentiableAt I I
       (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ (s₀ + 1)) x :=
     mdifferentiableAt_timeDependentFlowOf hX₁ h
@@ -810,7 +808,7 @@ theorem eq_zero_of_floerLinearization_eq_zero_of_isNondegenerateFixedPt (ω : Sm
     (hker : ∀ z, ω.floerLinearization cov J (fun _ _ ↦ 0) (fun w ↦ G w.2)
       (fun w ↦ timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ w.2 x) ξ z = 0)
     (z : ℝ × ℝ) : ξ z = 0 := by
-  have hall := mem_timeDependentFlowDomain_of_isFixedPt hper one_ne_zero
+  have hall := mem_timeDependentFlowDomain_of_isFixedPt (hX.of_le (by norm_num)) hper one_ne_zero
     h hfix
   obtain ⟨v, hv⟩ := exists_eq_mfderiv_timeDependentFlowOf_of_floerLinearization_eq_zero ω hX hall
     cov htor J hJ hξ hs hker

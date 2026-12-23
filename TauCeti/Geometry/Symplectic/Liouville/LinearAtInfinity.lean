@@ -176,7 +176,7 @@ private theorem sInf_le_iff (h : IsLiouvilleCompletion ω α W)
   -- The set is closed upwards, since the backward flow preserves `W`.
   have hup : ∀ ⦃s t⦄, s ∈ S → s ≤ t → t ∈ S := fun s t hs hst ↦ by
     refine ⟨hs.1.trans hst, ?_⟩
-    have := h.flowOf_neg_mem hZ hs.2 (sub_nonneg.2 hst)
+    have := h.flowOf_neg_mem hZ (h.isCompleteVectorField hZ) hs.2 (sub_nonneg.2 hst)
     rwa [h.flowOf_flowOf hZ, show -(t - s) + -s = -t by ring] at this
   -- It is nonempty: if the flow carries `x` into `W` at a positive time, then `x` already lies
   -- in the interior of `W`.

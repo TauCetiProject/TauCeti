@@ -132,12 +132,12 @@ theorem mem_holonomyInvariants {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace 
 
 namespace IsConnectionForm
 
-variable [FiniteDimensional ℝ EG] [IG.Boundaryless]
+variable [FiniteDimensional ℝ EG] [IG.Boundaryless] [T2Space G]
   [PreconnectedSpace B] [IB.Boundaryless] [FiniteDimensional ℝ EB]
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
-omit [PreconnectedSpace B] [IB.Boundaryless] [FiniteDimensional ℝ EB] in
+omit [T2Space G] [PreconnectedSpace B] [IB.Boundaryless] [FiniteDimensional ℝ EB] in
 /-- Evaluating a parallel section of the adjoint bundle at `x₀` as a section of the adjoint bundle
 (`TauCeti.PrincipalBundle.evalAdTensorialForms`) gives its value as a parallel section
 (`TauCeti.PrincipalBundle.evalKerAdCovariantDeriv`). -/

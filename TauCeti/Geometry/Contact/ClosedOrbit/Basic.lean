@@ -104,8 +104,7 @@ theorem reebFlow_timeForm (hc : IsCompleteVectorField (timeForm p).reebVectorFie
       rw [reebVectorField_timeForm]
       exact isMIntegralCurve_translationFlow p x
     simpa using flowOf_eq_of_isMIntegralCurve
-      (fun _ ↦ ((isContactForm_timeForm p).contMDiff_reebVectorField.of_le (by simp)).contMDiffAt)
-      hγ t
+      ((isContactForm_timeForm p).contMDiff_reebVectorField.of_le (by simp)) hγ t
 
 /-- The characteristic flow of the contact form `dt` on `AddCircle p`, with `ω = d(dt)`, is the
 translation flow. -/

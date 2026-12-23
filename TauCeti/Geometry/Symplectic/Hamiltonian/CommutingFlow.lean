@@ -835,7 +835,7 @@ theorem flowOf_hamiltonianVectorField_dotProduct (v : ι → ℝ) (t : ℝ) (x :
       (fun y ↦ (⟨y, σ.hamiltonianVectorField (fun y ↦ v ⬝ᵥ F y) y⟩ : TangentBundle I M)) :=
     hσ.isNondegenerate.contMDiff_hamiltonianVectorField (n := 1) (by simp)
       (contMDiff_const.dotProduct (hF.of_le (by simp)))
-  have h := flowOf_eq_of_isMIntegralCurve (fun _ ↦ hv.contMDiffAt)
+  have h := flowOf_eq_of_isMIntegralCurve hv
     (hσ.isMIntegralCurve_hamiltonianFlowAction_smul hF hcomm hc v x) t
   rwa [zero_smul, hσ.hamiltonianFlowAction_zero_apply] at h
 
@@ -908,7 +908,7 @@ theorem flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val
       (fun z ↦ (⟨z, σ.hamiltonianVectorField (fun z ↦ v ⬝ᵥ F z) z⟩ : TangentBundle I M)) :=
     hσ.isNondegenerate.contMDiff_hamiltonianVectorField (n := 1) (by simp)
       (contMDiff_const.dotProduct (hF.of_le (by simp)))
-  have h := flowOf_eq_of_isMIntegralCurve (fun _ ↦ hX.contMDiffAt) hγ t
+  have h := flowOf_eq_of_isMIntegralCurve hX hγ t
   rwa [zero_smul, hamiltonianFlowAction_zero_apply] at h
 
 /-- **The Hamiltonian flow action restricts to open subsets.** Let `V` be an open subset of `M`

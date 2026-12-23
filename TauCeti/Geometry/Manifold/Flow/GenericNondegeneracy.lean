@@ -304,7 +304,7 @@ private theorem forall_mem_flowDomain_and_isNondegenerateReturn
       ∀ t ∈ Ioc 0 T, flowOf X t x = x → IsNondegenerateReturn X t x := by
   obtain ⟨τ, hτ, hτper, hτmaps, hxL⟩ := hx
   have hτD := mem_flowDomain_of_mapsTo hX hK hτ.1.le hτmaps
-  exact ⟨mem_flowDomain_of_flowOf_eq_of_ne_zero hτD hτper hτ.1.ne',
+  exact ⟨mem_flowDomain_of_flowOf_eq_of_ne_zero hX hτD hτper hτ.1.ne',
     fun t ht hper ↦ hXT x t ht hper
       ((mapsTo_flowOf_univ hX hτ.1 hτD hτper hτmaps).mono_left (subset_univ _)) hxL⟩
 
@@ -337,8 +337,8 @@ private theorem eventually_exists_flowOf_eq_of_isNondegenerateWindow [FiniteDime
     (fun h ↦ hgv (by rw [h, map_zero])) hnd] with ⟨a, s, z⟩ hz hret
   -- `x` is still a closed orbit of `v a`, since `v a` agrees with `v 0` along it.
   have hpera : flowOf (v a) t x = x :=
-    (flowOf_eq_of_forall_mem_Icc_eq (hv.apply_param 0) (fun _ _ ↦ hv.apply_param a _)
-      ht.1 hD hper (fun r _ ↦ hagree x t ht hper hmaps hxL a r) t).2.trans hper
+    ((flowOf_eq_of_forall_mem_Icc_eq (hv.apply_param 0) (hv.apply_param a) ht.1 hD hper
+      (fun r _ ↦ hagree x t ht hper hmaps hxL a r) t).2).trans hper
   obtain ⟨-, r, -, hr⟩ := hz hpera hret
   exact ⟨x, ⟨t, ht, hper, hmaps, hxL⟩, r, hr⟩
 
@@ -358,13 +358,13 @@ private theorem isNondegenerateReturn_flowOf_of_eq {Y : (x : M) → TangentSpace
     IsNondegenerateReturn Y t (flowOf Y r x) := by
   -- The trajectory of `x` under `Y` is its closed trajectory under `X`, defined at all times.
   have hτD := mem_flowDomain_of_mapsTo hX hK hτ.le hτmaps
-  have htraj := flowOf_eq_of_forall_mem_Icc_eq hX (fun _ _ ↦ hY _) hτ hτD hτper
-    (fun s _ ↦ hagree s)
-  have hYx (u : ℝ) : (u, x) ∈ flowDomain Y := (htraj u).1
-  obtain ⟨ht, hyper⟩ := flowOf_eq_self_of_flowOf_flowOf_eq hY
-    ((mem_flowDomain_flowOf_iff hY (hYx r)).mpr (hYx _)) hper
+  have hYx (u : ℝ) : (u, x) ∈ flowDomain Y :=
+    (flowOf_eq_of_forall_mem_Icc_eq hX hY hτ hτD hτper (fun s _ ↦ hagree s) u).1
+  have hYτ : flowOf Y τ x = x :=
+    (flowOf_eq_of_forall_mem_Icc_eq hX hY hτ hτD hτper (fun s _ ↦ hagree s) τ).2.trans hτper
+  have hyper := flowOf_eq_self_of_flowOf_flowOf_eq hY (hYx τ) hYτ hτ.ne' hper
   obtain ⟨g, hg, hgv⟩ := exists_contMDiffAt_mvfderiv_ne_zero (I := I) hvx 1
-  exact exists_not_hasEigenvalue_returnDerivative_flowOf hY ht hyper
+  exact exists_not_hasEigenvalue_returnDerivative_flowOf hY (hYx t) hyper
     ⟨g, hg, hgv, hnd hyper g hg hgv⟩
 
 /-- **Persistence away from the degenerate closed orbits.** Let `v` be a `C¹` family of vector

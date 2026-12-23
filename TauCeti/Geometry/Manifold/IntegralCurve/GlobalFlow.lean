@@ -234,7 +234,7 @@ theorem eventually_apply_globalFlow_eq_sub {f : M → ℝ} {W : Set M}
 theorem globalFlow_eq_of_isMIntegralCurve {γ : ℝ → M} (hγ : IsMIntegralCurve γ v) (t : ℝ) :
     globalFlow v hv hcomplete t (γ 0) = γ t := by
   rw [← flowOf_eq_globalFlow hv hcomplete]
-  exact flowOf_eq_of_isMIntegralCurve (fun _ ↦ hv.contMDiffAt) hγ t
+  exact flowOf_eq_of_isMIntegralCurve hv hγ t
 
 /-- An integral curve of the field on a preconnected set `s` of times containing `0` agrees on `s`
 with the orbit of the flow through its value at `0`. -/

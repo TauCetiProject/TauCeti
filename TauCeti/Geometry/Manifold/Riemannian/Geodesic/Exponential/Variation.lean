@@ -153,7 +153,6 @@ theorem setOfPred_smul_mem_expDomain_eq_preimage_swap (S : Set ℝ) :
   ext z
   exact and_congr Iff.rfl (mem_riemannianExpAlongDomain (p := z.swap)).symm
 
-omit [I.Boundaryless] in
 /-- The central curve of the exponential variation is the original curve. -/
 @[simp]
 theorem exponentialVariation_zero : exponentialVariation I γ V 0 = γ := by

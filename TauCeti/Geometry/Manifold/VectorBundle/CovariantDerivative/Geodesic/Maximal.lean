@@ -19,8 +19,8 @@ initial point `p` and initial velocity `v` is the projection to `M` of the maxim
 of the geodesic spray `CovariantDerivative.geodesicSpray` through `(p, v)`, and its interval of
 definition is the maximal interval of that integral curve. Both definitions make sense for every
 connection. For a `C¹` connection on a smooth Hausdorff manifold without boundary the curve is a
-geodesic on its interval. Every geodesic with the same initial data on an open interval around
-`0` is a restriction of it, even on a manifold with boundary.
+geodesic on its interval, and every geodesic with the same initial data on an open interval around
+`0` is a restriction of it.
 Local existence of geodesics needs only a `C¹` spray on a manifold of class `C³` without boundary,
 and uniqueness only a `C¹` spray on a Hausdorff manifold of class `C³`.
 
@@ -269,6 +269,8 @@ theorem IsGeodesicOn.eqOn_of_curveVelocityLiftWithin_eq
   hγ.eqOn_of_curveVelocityLiftWithin_eq_of_contMDiff_geodesicSpray cov.contMDiff_geodesicSpray hδ hs
     ha h
 
+variable [I.Boundaryless]
+
 /-- **The maximal geodesic extends every geodesic with the same initial data** defined on an open
 interval containing `0`. -/
 theorem IsGeodesicOn.eqOn_maximalGeodesic (hγ : cov.IsGeodesicOn γ (Ioo a b))
@@ -306,7 +308,6 @@ theorem geodesicInterval_mem_nhds (p : M) (v : TangentSpace I p) :
     cov.geodesicInterval p v ∈ 𝓝 (0 : ℝ) :=
   (cov.isOpen_geodesicInterval p v).mem_nhds (cov.zero_mem_geodesicInterval p v)
 
-omit [I.Boundaryless] in
 /-- The maximal integral curve of the spray, on the maximal interval of the geodesic. -/
 private theorem isMIntegralCurveOn_geodesicInterval (p : M) (v : TangentSpace I p) :
     IsMIntegralCurveOn (maximalIntegralCurve cov.geodesicSpray (TotalSpace.mk' E p v))
@@ -319,7 +320,6 @@ theorem isGeodesicOn_maximalGeodesic (p : M) (v : TangentSpace I p) :
   isGeodesicOn_proj_of_isMIntegralCurveOn cov (cov.isOpen_geodesicInterval p v).uniqueDiffOn
     (cov.isMIntegralCurveOn_geodesicInterval p v)
 
-omit [I.Boundaryless] in
 /-- **The geodesic flow is the velocity of the maximal geodesics**: on the interval of definition,
 the maximal integral curve of the spray through `(p, v)` is the velocity lift of the maximal
 geodesic. -/
@@ -372,7 +372,6 @@ theorem exists_isGeodesicOn_Ioo (p : M) (v : TangentSpace I p) :
 
 /-! ### Constant geodesics -/
 
-omit [I.Boundaryless] in
 /-- The geodesic with zero initial velocity is constant. -/
 @[simp]
 protected theorem maximalGeodesic_zero_velocity (p : M) :
@@ -442,7 +441,6 @@ protected theorem maximalGeodesic_smul (p : M) (v : TangentSpace I p) (c t : ℝ
 
 /-! ### The flow law -/
 
-omit [I.Boundaryless] in
 /-- **The maximal interval after restarting a geodesic**: starting from the position and velocity
 which the geodesic has at time `t` translates the maximal interval by `-t`. -/
 @[simp]
@@ -452,7 +450,6 @@ protected theorem mem_geodesicInterval_maximalGeodesic_iff (ht : t ∈ cov.geode
   rw [geodesicInterval_def, ← curveVelocityLift_apply, ← cov.maximalIntegralCurve_geodesicSpray ht]
   exact mem_maximalIntegralCurveInterval_maximalIntegralCurve_iff cov.contMDiff_geodesicSpray ht
 
-omit [I.Boundaryless] in
 /-- **The flow law for geodesics**: following the geodesic for time `t`, and then the geodesic
 starting from the position and velocity reached there for time `u`, is following the first geodesic
 for time `t + u`. -/

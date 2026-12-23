@@ -40,7 +40,7 @@ to define the Riemannian exponential map by evaluation at time one.
 * `TauCeti.Manifold.curveVelocity_maximalGeodesic_zero` gives the prescribed initial velocity
   at zero.
 * `TauCeti.Manifold.IsGeodesicCurveOnFrom.eqOn_maximalGeodesic` is the corresponding uniqueness
-  theorem for any open-interval geodesic witness, including on manifolds with boundary.
+  theorem for any open-interval geodesic witness.
 * `TauCeti.Manifold.IsGeodesicCurveOnFrom.eq_maximalGeodesic_of_univ` specializes uniqueness to
   geodesics defined for all time.
 * `TauCeti.Manifold.IsGeodesicCurveOn.maximalGeodesic_sub_eq`: a geodesic `γ` on an open
@@ -199,10 +199,6 @@ theorem curveVelocity_maximalGeodesic_zero (p : M) (v : TangentSpace I p) :
   rw [maximalGeodesic_eq_maximalGeodesic_leviCivitaConnection]
   exact (leviCivitaConnection I M).curveVelocity_maximalGeodesic_zero p v
 
-section Comparison
-
-omit [I.Boundaryless]
-
 /-- Every geodesic with initial data `(p, v)` on an open interval around zero agrees there with
 the maximal geodesic. -/
 theorem IsGeodesicCurveOnFrom.eqOn_maximalGeodesic
@@ -240,8 +236,6 @@ theorem IsGeodesicCurveOn.maximalGeodesic_sub_eq {γ : ℝ → M} {a b τ t : �
     maximalGeodesic I M p (0 : TangentSpace I p) = fun _ ↦ p := by
   rw [maximalGeodesic_eq_maximalGeodesic_leviCivitaConnection]
   exact (leviCivitaConnection I M).maximalGeodesic_zero_velocity p
-
-end Comparison
 
 /-- Rescaling the initial velocity rescales time along the maximal geodesic:
 `γ_{a v}(t) = γ_v (a t)` for all real `a` and `t`. Where one side is outside its maximal interval

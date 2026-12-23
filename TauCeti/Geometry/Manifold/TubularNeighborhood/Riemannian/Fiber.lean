@@ -75,7 +75,6 @@ theorem contMDiffOn_normalExp_fiber
     ((f.isImmersion.tangentRange x hn)ᗮ.subtypeL.contDiff.contMDiff.contMDiffOn)
     (fun _ hv ↦ hv)
 
-omit [J.Boundaryless] in
 /-- The normal exponential sends the zero orthogonal normal vector at `x` to `f x`. -/
 theorem normalExp_fiber_zero (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) (x : M) :
     f.normalExp (P := P) hn

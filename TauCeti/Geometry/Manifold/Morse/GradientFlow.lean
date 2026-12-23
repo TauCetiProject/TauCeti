@@ -138,10 +138,6 @@ theorem contMDiffOn_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(�
     (isMIntegralCurveOn_maximalIntegralCurve (contMDiff_neg_mgradient_one hf))
     fun _ _ ↦ (contMDiff_neg_mgradient_one hf).contMDiffAt).of_le one_le_two
 
-section Trajectories
-
-omit [BoundarylessManifold I M]
-
 /-- **Reversing time in a global negative gradient trajectory.** If the maximal integral curve of
 `-grad f` through `x` is defined for all time, then run backwards it is the maximal integral curve
 of `-grad (-f)` through `x`. -/
@@ -156,8 +152,7 @@ theorem maximalIntegralCurve_neg_mgradient_neg (hf : ContMDiff I 𝓘(ℝ) 2 f)
     simp [mgradient_neg]
   funext t
   simpa only [Function.comp_apply, zero_mul, maximalIntegralCurve_zero] using
-    hrev.maximalIntegralCurve_eq
-      (fun _ ↦ (contMDiff_neg_mgradient_one (f := -f) hf.neg).contMDiffAt) t
+    hrev.maximalIntegralCurve_eq (contMDiff_neg_mgradient_one (f := -f) hf.neg) t
 
 /-- **Reversing time in a forward negative gradient trajectory.** If the maximal integral curve of
 `-grad f` through `x` is defined for all positive time, then for `t ≤ 0` the maximal integral curve
@@ -216,8 +211,10 @@ maximal integral curve of `-grad f` through `x` lies in the sublevel `{y | f y �
 theorem mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic (hf : ContMDiff I 𝓘(ℝ) 2 f) :
     MapsTo (maximalIntegralCurve (-mgradient I f) x)
       (maximalIntegralCurveInterval (-mgradient I f) x ∩ Ici 0) (f ⁻¹' Iic (f x)) := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   rintro s ⟨hs, hs0⟩
-  have h0 := zero_mem_maximalIntegralCurveInterval_of_mem hs
+  have h0 := zero_mem_maximalIntegralCurveInterval (x := x)
+    (contMDiff_neg_mgradient_one hf).contMDiffAt
   have h : f (maximalIntegralCurve (-mgradient I f) x s) ≤
       f (maximalIntegralCurve (-mgradient I f) x 0) :=
     antitoneOn_comp_maximalIntegralCurve_neg_mgradient hf h0 hs hs0
@@ -233,8 +230,8 @@ curves of `-grad f`. -/
 theorem apply_eq_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(ℝ) 2 f)
     (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) (-mgradient I f)) (t : ℝ) (x : M) :
     φ t x = maximalIntegralCurve (-mgradient I f) x t :=
-  Flow.apply_eq_maximalIntegralCurve x (fun _ ↦ (contMDiff_neg_mgradient_one hf).contMDiffAt)
-    (hφ x) t
+  Flow.apply_eq_maximalIntegralCurve (contMDiff_neg_mgradient_one hf) hφ t x
+
 omit [T2Space M] [BoundarylessManifold I M] in
 /-- A critical point where `f` is `C²` is fixed by a flow if its orbit is an integral curve of
 the negative gradient for a `C¹` metric. -/
@@ -433,8 +430,6 @@ theorem tendsto_comp_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(�
   have hne : NeBot (𝓝 (f z) ⊓ 𝓝 (⨅ s : Ici (0 : ℝ), f (γ s))) :=
     NeBot.mono (hz.continuousAt_comp hf.continuous.continuousAt) (inf_le_inf_left _ hg)
   rwa [eq_of_nhds_neBot hne]
-
-end Trajectories
 
 /-! ### Trapped trajectories -/
 

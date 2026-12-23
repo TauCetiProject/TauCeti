@@ -93,8 +93,8 @@ taken by the completed modules `TauCeti.NovikovModule` and the product of class-
   based at the same point only up to the periodicity `x 1 = x 0`, so the reflected cap class
   (`TauCeti.Floer.SphericalCapClass.reflect`) is carried to it by
   `TauCeti.Floer.SphericalCapClass.congrLoop`. Reflection negates the capped action,
-  `A_{H∨}(reflected x) = -A_H(x)` (`TauCeti.Floer.CappedOrbit.action_reflect`), and
-  the Conley–Zehnder index,
+  `A_{H∨}(reflected x) = -A_H(x)` (`TauCeti.Floer.CappedOrbit.action_reflect`), and, when the
+  suspension of `X` is complete, as on a compact manifold, the Conley–Zehnder index,
   `CZ(H∨, reflected cap) = -CZ(H, cap)` (`TauCeti.Floer.CappedOrbit.conleyZehnderIndex_reflect`),
   hence the grading at a nondegenerate orbit (`TauCeti.Floer.CappedOrbit.grading_reflect`). The
   linearized flow along the reflected orbit is `Φ'(t) = Φ(1 - t) ∘ Φ(1)⁻¹`
@@ -576,27 +576,29 @@ variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ((⊤ : ℕ∞
   (hHam' : ∀ t, ContMDiff I 𝓘(ℝ) 2 (Ham' t))
   (hc : ∀ y a, c (hurewiczIntHom M y 1 a) = hσ.isNondegenerate.firstChernHom y a)
 
-/-- **The Conley–Zehnder index of the reflected capped orbit.** For the reflected field
-`X' t = -X (1 - t)`, the Conley–Zehnder index of the reflected capped orbit is minus the index
-of the original capped orbit:
+/-- **The Conley–Zehnder index of the reflected capped orbit.** If the suspension of `X` is
+complete, as on a compact manifold, the Conley–Zehnder index of the reflected capped orbit, for the
+reflected field `X' t = -X (1 - t)`, is minus the index of the capped orbit:
 `CZ(H∨, reflected cap) = -CZ(H, cap)`. The linearized flow along the reflected orbit is
 `Φ'(t) = Φ(1 - t) ∘ Φ(1)⁻¹` (`TauCeti.orbitLinearizedFlow_reflectOrbit_apply`). -/
-theorem conleyZehnderIndex_reflect (p : CappedOrbit ω c X) :
+theorem conleyZehnderIndex_reflect
+    (hcomplete : IsCompleteVectorField (timeDependentSuspensionField X)) (p : CappedOrbit ω c X) :
     conleyZehnderIndex hX' hσ hXH' hHam' hc (reflect hX'X p) =
       -conleyZehnderIndex hX hσ hXH hHam hc p := by
   rw [reflect_def, conleyZehnderIndex_def, conleyZehnderIndex_def, Equiv.apply_symm_apply]
   exact SphericalCapClass.conleyZehnderIndex_congrLoop_reflect _ _ _ _ _ _ _ (hc _) _
     (orbitLinearizedFlow_zero _ p.1) _ _
-    (orbitLinearizedFlow_reflectOrbit_apply (hX.of_le (by simp)) (hX'.of_le (by simp))
+    (orbitLinearizedFlow_reflectOrbit_apply (hX.of_le (by simp)) hcomplete (hX'.of_le (by simp))
       hX'X p.1) _
 
-/-- **The grading of the reflected capped orbit.** At a nondegenerate orbit, the grading of
-the reflected capped orbit is minus the grading of the original capped orbit:
-`μ_{H∨}(reflected cap) = -μ_H(cap)`. -/
-theorem grading_reflect (p : CappedOrbit ω c X)
+/-- **The grading of the reflected capped orbit.** At a nondegenerate orbit, if the suspension of
+`X` is complete, the grading of the reflected capped orbit is minus the grading of the capped
+orbit: `μ_{H∨}(reflected cap) = -μ_H(cap)`. -/
+theorem grading_reflect
+    (hcomplete : IsCompleteVectorField (timeDependentSuspensionField X)) (p : CappedOrbit ω c X)
     (hp : IsNondegenerateFixedPt I (timeDependentFlowOf X 0 1) (p.1.val 0)) :
     grading hX' hσ hXH' hHam' hc (reflect hX'X p) = -grading hX hσ hXH hHam hc p := by
-  rw [grading_eq_round, conleyZehnderIndex_reflect hX'X hX hX' hσ hXH hHam hXH' hHam' hc,
+  rw [grading_eq_round, conleyZehnderIndex_reflect hX'X hX hX' hσ hXH hHam hXH' hHam' hc hcomplete,
     ← grading_eq_conleyZehnderIndex hX hσ hXH hHam hc p hp, ← Int.cast_neg, round_intCast]
 
 end ConleyZehnder

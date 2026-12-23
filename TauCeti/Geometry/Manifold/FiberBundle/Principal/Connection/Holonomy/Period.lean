@@ -79,7 +79,7 @@ variable {B G : Type*}
   [TopologicalSpace B] [ChartedSpace HB B]
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [CompleteSpace EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G] [BoundarylessManifold IG G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
@@ -92,14 +92,14 @@ def horizontalPeriod (A b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 
     (s t : ℝ) (p : ManifoldTotalSpace G P) : EG :=
   pathIntegral b.val (horizontalLift A γ s p) s t
 
-omit [CompleteSpace EG] [∀ b, MulAction Gᵐᵒᵖ (P b)]
+omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [PrincipalBundle G P] in
 theorem horizontalPeriod_def (A b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
     (γ : ℝ → B) (s t : ℝ) (p : ManifoldTotalSpace G P) :
     horizontalPeriod A b γ s t p = pathIntegral b.val (horizontalLift A γ s p) s t :=
   (rfl)
 
-omit [CompleteSpace EG] [∀ b, MulAction Gᵐᵒᵖ (P b)]
+omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [PrincipalBundle G P] in
 /-- The horizontal period over a degenerate interval vanishes. -/
 @[simp]
@@ -107,7 +107,7 @@ theorem horizontalPeriod_same (A b : SmoothForm (IB.prod IG) (ManifoldTotalSpace
     (γ : ℝ → B) (s : ℝ) (p : ManifoldTotalSpace G P) : horizontalPeriod A b γ s s p = 0 :=
   pathIntegral_same _ _ _
 
-omit [CompleteSpace EG] [∀ b, MulAction Gᵐᵒᵖ (P b)]
+omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [PrincipalBundle G P] in
 /-- The horizontal period commutes with scalar multiplication of the form. -/
 @[simp]
@@ -116,7 +116,7 @@ theorem horizontalPeriod_smul (A b : SmoothForm (IB.prod IG) (ManifoldTotalSpace
     horizontalPeriod A (c • b) γ s t p = c • horizontalPeriod A b γ s t p :=
   pathIntegral_smul c b.val _ s t
 
-omit [CompleteSpace EG] [∀ b, MulAction Gᵐᵒᵖ (P b)]
+omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [PrincipalBundle G P] in
 /-- The horizontal period of the zero form vanishes. -/
 @[simp]
@@ -124,7 +124,7 @@ theorem horizontalPeriod_zero (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G
     (γ : ℝ → B) (s t : ℝ) (p : ManifoldTotalSpace G P) : horizontalPeriod A 0 γ s t p = 0 :=
   pathIntegral_zero _ s t
 
-omit [CompleteSpace EG] [∀ b, MulAction Gᵐᵒᵖ (P b)]
+omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [PrincipalBundle G P] in
 /-- The horizontal period commutes with negation of the form. -/
 @[simp]

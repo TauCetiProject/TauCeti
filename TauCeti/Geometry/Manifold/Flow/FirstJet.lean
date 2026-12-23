@@ -17,10 +17,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Connection
 # Time-dependent flows of fields with zero first jet
 
 A jointly `C¹` time-dependent vector field whose first jet vanishes at a point
-between two times fixes that point on a Hausdorff manifold, including manifolds with boundary.
-On a boundaryless manifold with complete model space, the differential of the time map is the
-identity on the full ambient tangent space. The primary statements use the intrinsic first jet.
-Corollaries for finite-dimensional models use a covariant derivative.
+between two times has a flow fixing that point with identity differential on its full
+ambient tangent space. The primary statements use the intrinsic first jet, without choosing a
+connection, on manifolds modelled on a complete normed space. Corollaries for finite-dimensional
+models express its vanishing using a covariant derivative.
 Both `HasMFDerivAt` and its differential and
 pointwise consequences are provided. Only vanishing between the specified times is required,
 even when the vector field is not complete. A local connection suffices for the covariant
@@ -143,7 +143,7 @@ private theorem eventually_timeDependentFlowOf_in_chart_ball
   filter_upwards [hc.preimage_mem_nhds (hU.mem_nhds hcxU)] with z hz τ hτ
   exact hTU (mk_mem_prod (hIT hτ) hz)
 
-omit [CompleteSpace E] [BoundarylessManifold I M] in
+omit [CompleteSpace E] in
 private theorem hasDerivAt_timeDependentFlowOf_coordinates
     (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
       (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
@@ -327,7 +327,6 @@ private theorem hasFDerivAt_timeDependentFlowOf_chart_of_jet_eq_zero
   simpa only [hφ₀, sub_self, sub_zero, φ, one_mul, add_sub_cancel] using hres
 
 
-omit [CompleteSpace E] [BoundarylessManifold I M] in
 /-- A time-dependent field with zero first jet at `x` between two times fixes `x`
 under the corresponding time map. No vanishing assumption is needed outside that interval. -/
 theorem timeDependentFlowOf_eq_self_of_jet_eq_zero

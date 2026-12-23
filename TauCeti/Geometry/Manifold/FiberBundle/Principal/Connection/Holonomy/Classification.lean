@@ -81,8 +81,8 @@ variable {X G : Type*} [TopologicalSpace X] [Group G] [TopologicalSpace G] [Cont
   [LocallyPathConnectedSpace X] [TauCeti.SemilocallySimplyConnectedSpace X]
   [PathConnectedSpace X] {x₀ : X} (ρ : FundamentalGroup X x₀ →* G)
   [IsManifold IB ∞ X] [LieGroup IG ∞ G] [FiniteDimensional ℝ EB] [T2Space X] [SigmaCompactSpace X]
-  [IB.Boundaryless] [FiniteDimensional ℝ EG] [IG.Boundaryless]
-  {β : EG →L[ℝ] EG →L[ℝ] EG}
+  [IB.Boundaryless] [FiniteDimensional ℝ EG] [IG.Boundaryless] [T2Space G]
+  [BoundarylessManifold IG G] {β : EG →L[ℝ] EG →L[ℝ] EG}
   {P : X → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [ContMDiffFiberBundle ∞ G P IB IG]

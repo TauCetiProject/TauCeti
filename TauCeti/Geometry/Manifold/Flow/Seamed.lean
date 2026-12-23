@@ -28,8 +28,7 @@ identity seam and a `1`-periodic field the seamed solutions are the `1`-periodic
 seamed solution of the reversed field `(t, x) ↦ -X (1 - t) x` with seam `f`
 (`TauCeti.comp_one_sub_mem_seamedSolutions_iff`).
 
-Suppose `M` is Hausdorff and `X` is jointly `C¹` with complete suspension, as on a compact
-boundaryless manifold. Every solution is a
+When the suspension of `X` is complete, for instance on a compact manifold, every solution is a
 trajectory of the time-dependent flow `φ_t = timeDependentFlowOf X 0 t`. So evaluation at time `0`
 identifies the seamed solutions with the points at which the time-one map agrees with the seam,
 `φ_1 x = f x` (`TauCeti.seamedSolutionsEquiv`). When `f` is a homeomorphism these are the fixed
@@ -59,9 +58,8 @@ This is the seamed counterpart of `TauCeti.finite_contractiblePeriodicSolutions`
 
 ## Main results
 
-* `TauCeti.seamedSolutions_id_eq_periodicSolutions`: for the identity seam and a jointly `C¹`,
-  `1`-periodic field on a Hausdorff manifold, the seamed solutions are the
-  `1`-periodic solutions.
+* `TauCeti.seamedSolutions_id_eq_periodicSolutions`: for the identity seam and a `1`-periodic
+  field, the seamed solutions are the `1`-periodic solutions.
 * `TauCeti.comp_one_sub_mem_seamedSolutions`, `TauCeti.comp_one_sub_mem_seamedSolutions_iff`:
   reversing time turns the seamed solutions of `X` with seam `f` into those of the reversed field
   with seam an inverse of `f`.
@@ -150,7 +148,7 @@ theorem comp_one_sub_mem_seamedSolutions_iff {g : M → M} {γ : ℝ → M} (hgf
 
 section Flow
 
-variable [T2Space M] [IsManifold I 1 M]
+variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
   (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
     (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
 include hX
@@ -168,8 +166,10 @@ theorem seamedSolutions_id_eq_periodicSolutions (hT : Periodic X 1) :
   have hshift (u : ℝ) : HasMFDerivAt 𝓘(ℝ, ℝ) I (fun u ↦ γ (u + 1)) u
       ((1 : ℝ →L[ℝ] ℝ).smulRight (X u (γ (u + 1)))) := by
     simpa only [hT u] using HasMFDerivAt.comp_add_right (hγ.1 (u + 1))
-  exact congrFun (eq_of_forall_hasMFDerivAt_timeDependent_of_apply_eq hX hshift hγ.1
-    (s := 0) (by simpa using hγ.2)) t
+  have h₁ := timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hγ.1 0 t
+  have h₂ := timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hshift 0 t
+  simp only [zero_add, hγ.2, id] at h₂
+  exact h₂.symm.trans h₁
 
 variable (hc : IsCompleteVectorField (timeDependentSuspensionField X))
 include hc
@@ -206,7 +206,7 @@ theorem seamedSolutionsEquiv_symm_apply (f : M → M)
     ((seamedSolutionsEquiv hX hc f).symm x).val t = timeDependentFlowOf X 0 t x :=
   (rfl)
 
-variable [BoundarylessManifold I M] [CompleteSpace E]
+variable [FiniteDimensional ℝ E]
 
 /-- **The seamed path of a trajectory depends continuously on its start.** -/
 theorem continuous_seamedSolutionPath_seamedSolutionsEquiv_symm (f : M → M) :
@@ -219,7 +219,7 @@ theorem continuous_seamedSolutionPath_seamedSolutionsEquiv_symm (f : M → M) :
       (((0 : ℝ), (p.2 : ℝ)), (p.1 : M)))
 
 /-- **The seamed solutions in a path component start in a clopen set.** For a jointly `C¹`
-time-dependent field with complete suspension on a boundaryless Hausdorff Banach manifold,
+time-dependent field with complete suspension on a manifold modelled on a finite-dimensional space,
 and a continuous seam `f`, the starts of the seamed solutions whose seamed path lies in the path
 component of a given `f`-seamed path `δ` form a clopen subset of the set where the time-one map
 agrees with `f`. -/
