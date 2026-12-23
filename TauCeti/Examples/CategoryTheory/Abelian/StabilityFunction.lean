@@ -117,15 +117,6 @@ section A2
 
 variable {k : Type u} [Field k]
 
-/-- The simple representation at the source. -/
-local notation "S₁" => simpleFinDimRep k (Quiver.Kronecker Unit) src
-
-/-- The simple representation at the target. -/
-local notation "S₂" => simpleFinDimRep k (Quiver.Kronecker Unit) tgt
-
-/-- The projective representation at the source. -/
-local notation "P₁" => indecProjFinDimRep k (Quiver.Kronecker Unit) src
-
 variable (k) in
 /-- The stability function with `Z(S₁) = -1 + i` and `Z(S₂) = 1 + i`. -/
 def stableCharge : StabilityFunction.{u}
@@ -169,22 +160,23 @@ theorem exchangedCharge_centralCharge_of
 
 /-- **`Z(S₁) = -1 + i`, `Z(S₂) = 1 + i`: `φ(S₂) = 1/4`, `φ(P₁) = 1/2`, `φ(S₁) = 3/4`.** -/
 theorem phase_stableCharge :
-    (stableCharge k).phase S₂ = 1 / 4 ∧
-      (stableCharge k).phase P₁ = 1 / 2 ∧
-      (stableCharge k).phase S₁ = 3 / 4 := by
+    (stableCharge k).phase (simpleFinDimRep k _ tgt) = 1 / 4 ∧
+      (stableCharge k).phase (indecProjFinDimRep k _ src) = 1 / 2 ∧
+      (stableCharge k).phase (simpleFinDimRep k _ src) = 3 / 4 := by
   -- the charges are `1 + i`, `2i` and `-1 + i`; `div_right_comm` cancels `π`
   simp [add_add_add_comm _ Complex.I, ← two_mul, div_right_comm _ _ Real.pi]
 
 /-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: `φ(S₁) = 1/4`, `φ(P₁) = 1/2`, `φ(S₂) = 3/4`.** -/
 theorem phase_exchangedCharge :
-    (exchangedCharge k).phase S₁ = 1 / 4 ∧
-      (exchangedCharge k).phase P₁ = 1 / 2 ∧
-      (exchangedCharge k).phase S₂ = 3 / 4 := by
+    (exchangedCharge k).phase (simpleFinDimRep k _ src) = 1 / 4 ∧
+      (exchangedCharge k).phase (indecProjFinDimRep k _ src) = 1 / 2 ∧
+      (exchangedCharge k).phase (simpleFinDimRep k _ tgt) = 3 / 4 := by
   -- the charges are `1 + i`, `2i` and `-1 + i`; `div_right_comm` cancels `π`
   simp [add_add_add_comm _ Complex.I, ← two_mul, div_right_comm _ _ Real.pi]
 
 /-- **`Z(S₁) = -1 + i`, `Z(S₂) = 1 + i`: `P₁` is semistable.** -/
-theorem isSemistable_stableCharge_projSrc : (stableCharge k).IsSemistable P₁ := by
+theorem isSemistable_stableCharge_projSrc :
+    (stableCharge k).IsSemistable (indecProjFinDimRep k _ src) := by
   refine ⟨not_isZero_indecProjFinDimRep, fun Y i _ hY ↦ ?_⟩
   rw [StabilityFunction.phase_le_iff_determinant _ hY not_isZero_indecProjFinDimRep]
   -- `Z(P₁) = 2i`, so the determinant is `2 (d₂ - d₁)` for `Y` of dimension vector `(d₁, d₂)`
@@ -193,15 +185,16 @@ theorem isSemistable_stableCharge_projSrc : (stableCharge k).IsSemistable P₁ :
 /-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: `P₁` is not semistable**, destabilized by `S₂ ⊂ P₁`, of
 phase `3/4 > 1/2`. -/
 theorem not_isSemistable_exchangedCharge_projSrc :
-    ¬ (exchangedCharge k).IsSemistable P₁ := fun h ↦ by
-  have := h.phase_le_of_mono (simpleTgtToProjSrc k Unit) (Simple.not_isZero S₂)
+    ¬ (exchangedCharge k).IsSemistable (indecProjFinDimRep k _ src) := fun h ↦ by
+  have := h.phase_le_of_mono (simpleTgtToProjSrc k Unit) (Simple.not_isZero _)
   rw [phase_exchangedCharge.2.1, phase_exchangedCharge.2.2] at this
   norm_num at this
 
 /-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: the phases of `S₁` and `S₂` in filtrations.** Every factor
 of a Harder–Narasimhan filtration of `S₁` has smaller phase than every factor of one of `S₂`. -/
 theorem phase_factor_simpleSrc_lt_phase_factor_simpleTgt
-    (F : (exchangedCharge k).HNFiltration S₂) (G : (exchangedCharge k).HNFiltration S₁) :
+    (F : (exchangedCharge k).HNFiltration (simpleFinDimRep k _ tgt))
+    (G : (exchangedCharge k).HNFiltration (simpleFinDimRep k _ src)) :
     ∀ i < F.n, ∀ j < G.n,
       (exchangedCharge k).phase (G.factor j) < (exchangedCharge k).phase (F.factor i) :=
   fun _ hi _ hj ↦ by
@@ -213,7 +206,7 @@ theorem phase_factor_simpleSrc_lt_phase_factor_simpleTgt
 variable (k) in
 /-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: the Harder–Narasimhan filtration `0 ⊂ S₂ ⊂ P₁`**, made of
 the simple representations `S₂` and `S₁` along the short exact sequence `0 → S₂ → P₁ → S₁ → 0`. -/
-def hnFiltrationProjSrc : (exchangedCharge k).HNFiltration P₁ :=
+def hnFiltrationProjSrc : (exchangedCharge k).HNFiltration (indecProjFinDimRep k _ src) :=
   .ofShortExact (shortExact_simpleTgtToProjSrc_indecProjFinDimRepToSimple k Unit)
     (.single ((exchangedCharge k).isSemistable_of_simple _))
     (.single ((exchangedCharge k).isSemistable_of_simple _))
@@ -233,9 +226,11 @@ theorem hnFiltrationProjSrc_def :
 /-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: every Harder–Narasimhan filtration of `P₁` is
 `0 ⊂ S₂ ⊂ P₁`**: it has two factors, its first step is the image of the inclusion `S₂ → P₁`, and
 its factors are isomorphic to `S₂` and `S₁`. -/
-theorem hnFiltration_projSrc_n_chain_factors (F : (exchangedCharge k).HNFiltration P₁) :
+theorem hnFiltration_projSrc_n_chain_factors
+    (F : (exchangedCharge k).HNFiltration (indecProjFinDimRep k _ src)) :
     F.n = 2 ∧ F.chain 1 = Subobject.mk (simpleTgtToProjSrc k Unit) ∧
-      Nonempty (F.factor 0 ≅ S₂) ∧ Nonempty (F.factor 1 ≅ S₁) := by
+      Nonempty (F.factor 0 ≅ simpleFinDimRep k _ tgt) ∧
+      Nonempty (F.factor 1 ≅ simpleFinDimRep k _ src) := by
   -- Harder–Narasimhan filtrations are unique, by
   -- `CategoryTheory.Abelian.HNFiltration.instSubsingleton`.
   obtain rfl := (Subsingleton.elim F _).trans hnFiltrationProjSrc_def

@@ -86,8 +86,8 @@ theorem isLocalRing_end_of_indecomposable {X : FGModuleCat.{w} A} [IsNoetherian 
 /-- A finitely generated module is indecomposable in the category of all modules exactly when it
 is an indecomposable object of `mod A`, over any ring. -/
 theorem indecomposable_obj_iff (P : FGModuleCat.{w} A) :
-    Indecomposable P.obj ↔ Indecomposable P :=
-  (ObjectProperty.ι (ModuleCat.isFG.{w} A)).indecomposable_obj_iff
+    Indecomposable P.obj ↔ Indecomposable P := by
+  rw [← ObjectProperty.ι_obj, Functor.indecomposable_obj_iff]
 
 variable (A) in
 /-- The regular module of a local ring is indecomposable in `mod A`. -/
