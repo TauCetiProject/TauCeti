@@ -126,7 +126,9 @@ fixed by all scalar conjugations. -/
 noncomputable def galoisDescendIso (e : baseChange (K := K) H ≅ baseChange (K := K) G)
     (he : ∀ σ : K ≃ₐ[k] K, e.hom.hom.scalarConj σ = e.hom.hom) : H ≅ G :=
   _root_.CommHopfAlgCat.isoMk <| (_root_.CommHopfAlgCat.ofIso e).galoisDescend
-    fun σ x ↦ (BialgHom.scalarConj_eq_self_iff σ e.hom.hom).mp (he σ) x
+    fun σ x ↦ by
+      rw [coe_ofIso, ScalarAut.tensorProductMap_eq_smul, ScalarAut.tensorProductMap_eq_smul,
+        (BialgHom.scalarConj_eq_self_iff σ e.hom.hom).mp (he σ)]
 
 /-- The scalar extension of a descended isomorphism is the original isomorphism. -/
 @[simp]
@@ -134,7 +136,8 @@ theorem baseChangeMap_galoisDescendIso_hom (e : baseChange (K := K) H ≅ baseCh
     (he : ∀ σ : K ≃ₐ[k] K, e.hom.hom.scalarConj σ = e.hom.hom) :
     baseChangeMap (K := K) (galoisDescendIso e he).hom = e.hom := by
   apply _root_.CommHopfAlgCat.hom_ext
-  exact (_root_.CommHopfAlgCat.ofIso e).map_galoisDescend _
+  rw [hom_baseChangeMap, galoisDescendIso, _root_.CommHopfAlgCat.isoMk_hom,
+    _root_.CommHopfAlgCat.hom_ofHom, BialgEquiv.map_galoisDescend, coe_ofIso]
 
 /-- The scalar extension of the inverse of a descended isomorphism is the original inverse. -/
 @[simp]

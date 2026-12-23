@@ -190,8 +190,10 @@ private theorem scalarConj_eq_self (g : GaloisPoints k H L)
   have h : _root_.CommHopfAlgCat.ofHom (F.hom.scalarConj σ) ≫ P.iso.hom ≫
       (conjIso (P.cocycle σ)).hom = F ≫ P.iso.hom ≫ (conjIso (P.cocycle σ)).hom := by
     rw [reassoc_of% hF, ← hz]
-    exact _root_.CommHopfAlgCat.hom_ext hσ
-  exact congrArg _root_.CommHopfAlgCat.Hom.hom ((cancel_mono _).mp h)
+    apply _root_.CommHopfAlgCat.hom_ext
+    simpa only [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
+      BialgHom.comp_assoc] using hσ
+  rw [← _root_.CommHopfAlgCat.hom_ofHom (F.hom.scalarConj σ), (cancel_mono _).mp h]
 
 /-- The isomorphism `ψ₂ ∘ Ad(g) ∘ ψ₁⁻¹` over `L`, in coordinates. -/
 private noncomputable def isoOfPoint (P Q : PureInnerTwist H L) (g : GaloisPoints k H L) :
@@ -237,29 +239,28 @@ noncomputable instance : Groupoid (PureInnerTwist H L) where
       cocycle_eq := fun σ ↦ by
         rw [Hom.cocycle_eq a σ, smul_inv']
         group }
-  inv_comp a := hom_ext (mul_inv_cancel (Hom.point a))
-  comp_inv a := hom_ext (inv_mul_cancel (Hom.point a))
+  inv_comp a := hom_ext (by rw [comp_point, id_point, mul_inv_cancel])
+  comp_inv a := hom_ext (by rw [comp_point, id_point, inv_mul_cancel])
 
 /-- The point of the inverse is the inverse of the point. -/
 @[simp]
-theorem inv_point (a : P ⟶ Q) : Hom.point (inv a) = (Hom.point a)⁻¹ := by
-  rw [← Groupoid.inv_eq_inv]
-  rfl
+theorem inv_point (a : P ⟶ Q) : Hom.point (inv a) = (Hom.point a)⁻¹ :=
+  eq_inv_of_mul_eq_one_left (by rw [← comp_point, IsIso.hom_inv_id, id_point])
 
 /-- The isomorphism over `k` of the inverse is the inverse. -/
 @[simp]
 theorem inv_iso (a : P ⟶ Q) : Hom.iso (inv a) = (Hom.iso a).symm := by
-  rw [← Groupoid.inv_eq_inv]
-  rfl
+  apply Iso.ext
+  rw [Iso.symm_hom, ← Iso.comp_hom_eq_id, ← Iso.trans_hom, ← comp_iso, IsIso.hom_inv_id, id_iso,
+    Iso.refl_hom]
 
 /-- The relation defining a pure inner twist, for the identity of `G_L` and a point acting
 trivially. -/
-theorem scalarConj_refl_hom {σ : L ≃ₐ[k] L} {g : GaloisPoints k H L}
+private theorem scalarConj_refl_hom {σ : L ≃ₐ[k] L} {g : GaloisPoints k H L}
     (hg : conjIso g = Iso.refl _) :
     (Iso.refl (baseChange (K := L) H)).hom.hom.scalarConj σ =
       ((Iso.refl (baseChange (K := L) H)).hom ≫ (conjIso g).hom).hom := by
-  rw [hg, Iso.refl_hom, Category.comp_id]
-  exact BialgHom.scalarConj_id σ
+  rw [hg, Iso.refl_hom, Category.comp_id, hom_id_eq_bialgHom_id, BialgHom.scalarConj_id]
 
 /-- The trivial pure inner twist `(G, id, 1)`. -/
 -- Exposed because the types of the other components depend on the component `form`.
@@ -269,7 +270,8 @@ noncomputable def trivial (H : _root_.CommHopfAlgCat.{u} k) (L : Type u) [Field 
   form := H
   iso := Iso.refl _
   cocycle := 1
-  scalarConj_iso σ := scalarConj_refl_hom (by rw [NonabelianH1.Cocycle.one_apply, conjIso_one])
+  scalarConj_iso σ := by
+    exact scalarConj_refl_hom (by rw [NonabelianH1.Cocycle.one_apply, conjIso_one])
 
 noncomputable instance : Inhabited (PureInnerTwist H L) := ⟨trivial H L⟩
 
@@ -282,7 +284,7 @@ noncomputable def ofIsCocomm [Coalgebra.IsCocomm k H]
   form := H
   iso := Iso.refl _
   cocycle := z
-  scalarConj_iso _ := scalarConj_refl_hom (conjIso_of_isCocomm _)
+  scalarConj_iso _ := by exact scalarConj_refl_hom (conjIso_of_isCocomm _)
 
 end PureInnerTwist
 

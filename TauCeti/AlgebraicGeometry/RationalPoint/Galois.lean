@@ -121,7 +121,7 @@ theorem isLocallyConstant_pointGaloisAction [LocallyOfFiniteType X.hom]
   have hle : MulAction.stabilizer (L ≃ₐ[K] L) φ ≤ MulAction.stabilizer (L ≃ₐ[K] L) x := by
     intro τ hτ
     have hring : (τ : L →+* L).comp φ.toRingHom = φ.toRingHom :=
-      congrArg AlgHom.toRingHom (MulAction.mem_stabilizer_iff.mp hτ)
+      RingHom.ext <| AlgEquiv.smul_algHom_eq_self_iff.mp (MulAction.mem_stabilizer_iff.mp hτ)
     refine MulAction.mem_stabilizer_iff.mpr (Over.OverMorphism.ext ?_)
     rw [pointGaloisAction_smul_left, ← hfactor, ← Category.assoc, ← Spec.map_comp,
       ← CommRingCat.ofHom_comp, hring]

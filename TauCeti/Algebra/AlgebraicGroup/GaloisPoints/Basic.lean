@@ -137,19 +137,25 @@ theorem map_equiv (φ : A →ₐc[k] B) (x : WithConv (B →ₐ[k] L)) :
     map L φ (equiv k B L x) = equiv k A L (BialgHom.mapDomain φ x) :=
   (rfl)
 
+/-- The values of the image of a point under a homomorphism of affine groups. -/
+@[simp]
+theorem equiv_symm_map_apply (φ : A →ₐc[k] B) (x : GaloisPoints k B L) (a : A) :
+    ((equiv k A L).symm (map L φ x)).ofConv a = ((equiv k B L).symm x).ofConv (φ a) := by
+  obtain ⟨x, rfl⟩ := (equiv k B L).surjective x
+  rw [map_equiv, MulEquiv.symm_apply_apply, MulEquiv.symm_apply_apply,
+    BialgHom.mapDomain_apply_apply]
+
 variable (k A L) in
 /-- The identity of an affine group is the identity on points. -/
 @[simp]
 theorem map_id : map L (BialgHom.id k A) = ContinuousMonoidHom.id (GaloisPoints k A L) := by
   ext x a
-  obtain ⟨x, rfl⟩ := (equiv k A L).surjective x
   simp
 
 /-- The map on points of a composite of homomorphisms of affine groups. -/
 theorem map_comp {C : Type*} [Semiring C] [_root_.HopfAlgebra k C] (ψ : B →ₐc[k] C)
     (φ : A →ₐc[k] B) : map L (ψ.comp φ) = (map L φ).comp (map L ψ) := by
   ext x a
-  obtain ⟨x, rfl⟩ := (equiv k C L).surjective x
   simp
 
 /-- Homomorphisms of affine groups over `k` commute with the Galois action on points. -/

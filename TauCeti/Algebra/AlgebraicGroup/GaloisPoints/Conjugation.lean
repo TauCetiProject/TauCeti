@@ -79,6 +79,12 @@ noncomputable def conjIso (g : GaloisPoints k H L) :
     baseChange (K := L) H ≅ baseChange (K := L) H :=
   (baseChange (K := L) H).innerConjugationIso (baseChangeEquiv k L H g)
 
+/-- The automorphism `Ad(g)` of `G_L` is the inner automorphism of the point of `G_L` that `g`
+defines. -/
+theorem conjIso_def (g : GaloisPoints k H L) :
+    conjIso g = (baseChange (K := L) H).innerConjugationIso (baseChangeEquiv k L H g) :=
+  (rfl)
+
 /-- Conjugation by the identity is the identity. -/
 @[simp]
 theorem conjIso_one : conjIso (1 : GaloisPoints k H L) = Iso.refl _ := by
@@ -119,7 +125,8 @@ theorem scalarConjGroundPoint_baseChangeEquiv (σ : L ≃ₐ[k] L) (g : GaloisPo
 theorem scalarConj_conjIso (σ : L ≃ₐ[k] L) (g : GaloisPoints k H L) :
     (conjIso g).hom.hom.scalarConj σ = (conjIso (σ • g)).hom.hom := by
   have hid : (_root_.CommHopfAlgCat.Hom.hom (𝟙 (baseChange (K := L) H))).scalarConj σ =
-      _root_.CommHopfAlgCat.Hom.hom (𝟙 (baseChange (K := L) H)) := BialgHom.scalarConj_id σ
+      _root_.CommHopfAlgCat.Hom.hom (𝟙 (baseChange (K := L) H)) := by
+    rw [hom_id_eq_bialgHom_id, BialgHom.scalarConj_id]
   have h := scalarConj_innerConjugation σ (baseChangeEquiv k L H g) (𝟙 (baseChange (K := L) H))
   rw [Category.comp_id, scalarConjGroundPoint_baseChangeEquiv, hid,
     _root_.CommHopfAlgCat.ofHom_hom, Category.comp_id] at h
@@ -146,10 +153,12 @@ of `f`. -/
 @[simp]
 theorem baseChangeEquiv_mapOver (f : baseChange (K := L) H' ⟶ baseChange (K := L) H)
     (g : GaloisPoints k H L) :
-    baseChangeEquiv k L H' (mapOver f g) = BialgHom.mapDomain f.hom (baseChangeEquiv k L H g) :=
-  (baseChangeEquiv k L H').apply_symm_apply _
+    baseChangeEquiv k L H' (mapOver f g) = BialgHom.mapDomain f.hom (baseChangeEquiv k L H g) := by
+  simp only [mapOver, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    MulEquiv.apply_symm_apply]
 
 /-- The values of the image of a point under a homomorphism over `L`. -/
+@[simp]
 theorem equiv_symm_mapOver_apply (f : baseChange (K := L) H' ⟶ baseChange (K := L) H)
     (g : GaloisPoints k H L) (a : H') :
     ((equiv k H' L).symm (mapOver f g)).ofConv a =
@@ -161,7 +170,6 @@ theorem equiv_symm_mapOver_apply (f : baseChange (K := L) H' ⟶ baseChange (K :
 @[simp]
 theorem mapOver_id : mapOver (𝟙 (baseChange (K := L) H)) = MonoidHom.id (GaloisPoints k H L) := by
   ext g a
-  rw [equiv_symm_mapOver_apply]
   simp
 
 /-- The map on points of a composite of homomorphisms over `L`. -/
@@ -189,9 +197,7 @@ theorem mapOver_inv_mapOver_hom (e : baseChange (K := L) H' ≅ baseChange (K :=
 @[simp]
 theorem mapOver_baseChangeMap (f : H' ⟶ H) (g : GaloisPoints k H L) :
     mapOver (baseChangeMap (K := L) f) g = map L f.hom g := by
-  obtain ⟨g, rfl⟩ := (equiv k H L).surjective g
   ext a
-  rw [equiv_symm_mapOver_apply]
   simp
 
 /-- The inner automorphism `Ad(h)` acts on points by conjugation. -/
@@ -200,9 +206,8 @@ theorem mapOver_conjIso_hom (h g : GaloisPoints k H L) :
     mapOver (conjIso h).hom g = h * g * h⁻¹ := by
   apply (baseChangeEquiv k L H).injective
   rw [conjIso, baseChangeEquiv_mapOver, map_mul, map_mul, map_inv, BialgHom.mapDomain_apply,
-    ← HopfAlgebra.comp_pointConjugationAlgHom_self]
-  exact congrArg (fun φ ↦ toConv ((baseChangeEquiv k L H g).ofConv.comp φ))
-    (_root_.CommHopfAlgCat.innerConjugationIso_hom_toAlgHom _ _)
+    ← HopfAlgebra.comp_pointConjugationAlgHom_self,
+    _root_.CommHopfAlgCat.innerConjugationIso_hom_toAlgHom]
 
 /-- The inverse of the inner automorphism `Ad(h)` acts on points by conjugation by `h⁻¹`. -/
 @[simp]
@@ -226,8 +231,7 @@ theorem conjIso_mapOver_hom_comp (f : baseChange (K := L) H' ⟶ baseChange (K :
     (conjIso (mapOver f g)).hom ≫ f = f ≫ (conjIso g).hom := by
   have h := _root_.CommHopfAlgCat.Hom.innerConjugationIso_hom_comp f (baseChangeEquiv k L H g)
   rw [_root_.CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
-  rw [conjIso, conjIso, baseChangeEquiv_mapOver, BialgHom.mapDomain_apply]
-  exact h
+  rwa [conjIso, conjIso, baseChangeEquiv_mapOver, BialgHom.mapDomain_apply]
 
 /-- Conjugation by a rational point is the extension of scalars of conjugation over `k`. -/
 theorem conjIso_ofRational (g : WithConv (H →ₐ[k] k)) :

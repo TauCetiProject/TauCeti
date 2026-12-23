@@ -149,7 +149,7 @@ theorem AlgHom.stabilizer_isOpen_of_finiteType {A : Type*} [Semiring A] [Algebra
     refine IsLocallyConstant.of_mul_eq_of_fixes (s.image φ)
       (Finset.forall_mem_image.2 fun a _ ↦ hφ a) fun σ τ hτ ↦ ?_
     rw [mul_smul, AlgHom.ext_of_adjoin_eq_top hs (φ₁ := τ • φ) (φ₂ := φ) fun a ha ↦
-      hτ _ (Finset.mem_image_of_mem _ ha)]
+      (AlgEquiv.smul_algHom_apply τ φ a).trans (hτ _ (Finset.mem_image_of_mem _ ha))]
   exact h.isOpen_fiber φ
 
 /-- **The stabilizer of a point of a finite algebra is open.** For a finite-dimensional algebra
