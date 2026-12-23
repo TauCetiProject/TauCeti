@@ -76,8 +76,7 @@ variable {H : Type v} [CommRing H] [HopfAlgebra k H]
 /-- **Unipotence is a local property.** If every finite subset of a commutative Hopf algebra `H`
 over a field lies in the image of an injective coalgebra morphism `f : A → H` with `f 1 = 1` from a
 unipotent commutative Hopf algebra `A`, for instance an injective morphism of Hopf algebras, then
-`H` is unipotent. A finite-dimensional `H`-comodule descends to such an `A` containing the entries
-of its coefficient matrix, and a vector fixed by `A` is fixed by `H`. -/
+`H` is unipotent. -/
 theorem unipotentCommHopfAlgProperty_of_forall_finset
     (h : ∀ s : Finset H, ∃ (A : _root_.CommHopfAlgCat.{w} k) (f : A →ₗc[k] H),
       Function.Injective f ∧ f 1 = 1 ∧ unipotentCommHopfAlgProperty k A ∧
