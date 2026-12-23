@@ -137,14 +137,15 @@ theorem surjective_tateModuleδ [∀ n, Finite (TateModuleLevel p M₃ n)]
 
 /-- **The cokernel of a Tate map.** If multiplication by `p` is surjective on `M₂` and the levels
 of `M₂` and `M₃` are finite, the cokernel of `T_p M₂ → T_p M₃` is the `p`-adic completion of
-`M₁`. -/
+`M₁`. This is `Function.Exact.linearEquivOfSurjective` applied to `TauCeti.exact_map_tateModuleδ`
+and `TauCeti.surjective_tateModuleδ`. -/
 def tateModuleCokernelEquiv [∀ n, Finite (TateModuleLevel p M₂ n)]
     [∀ n, Finite (TateModuleLevel p M₃ n)] (hp : Surjective fun x : M₂ ↦ (p : ℤ) • x) :
-    TateModule p M₃ ⧸ (TateModule.map (p := p) g.toAddMonoidHom).range ≃+
+    (TateModule p M₃ ⧸ (TateModule.map (p := p) g.toAddMonoidHom).range.toIntSubmodule) ≃ₗ[ℤ]
       AdicCompletion (Ideal.span {(p : ℤ)}) M₁ :=
-  (QuotientAddGroup.quotientAddEquivOfEq (AddSubgroup.ext fun y ↦
-      (AddMonoidHom.mem_ker.trans (exact_map_tateModuleδ p hfg hf hg y)).symm)).trans
-    (QuotientAddGroup.quotientKerEquivOfSurjective _ (surjective_tateModuleδ p hfg hf hg hp))
+  (exact_map_tateModuleδ p hfg hf hg).linearEquivOfSurjective
+    (f := (TateModule.map (p := p) g.toAddMonoidHom).toIntLinearMap)
+    (g := (tateModuleδ p hfg hf hg).toIntLinearMap) (surjective_tateModuleδ p hfg hf hg hp)
 
 /-- The cokernel equivalence sends the class of a Tate-module point to its image in the
 completion. -/
@@ -152,9 +153,9 @@ completion. -/
 theorem tateModuleCokernelEquiv_mk [∀ n, Finite (TateModuleLevel p M₂ n)]
     [∀ n, Finite (TateModuleLevel p M₃ n)] (hp : Surjective fun x : M₂ ↦ (p : ℤ) • x)
     (y : TateModule p M₃) :
-    tateModuleCokernelEquiv p hfg hf hg hp y = tateModuleδ p hfg hf hg y := by
-  rw [tateModuleCokernelEquiv, AddEquiv.trans_apply, QuotientAddGroup.quotientAddEquivOfEq_mk]
-  exact QuotientAddGroup.kerLift_mk (tateModuleδ p hfg hf hg) y
+    tateModuleCokernelEquiv p hfg hf hg hp (Submodule.Quotient.mk y) =
+      tateModuleδ p hfg hf hg y := by
+  rfl
 
 end Level
 
@@ -169,7 +170,7 @@ include hfg hf hg in
 elements. -/
 theorem natCard_tateModule_quotient_range_map [Finite M₁] [∀ n, Finite (TateModuleLevel p M₂ n)]
     (hp' : p.Prime) (hp : Surjective fun x : M₂ ↦ (p : ℤ) • x) :
-    Nat.card (TateModule p M₃ ⧸ (TateModule.map (p := p) g.toAddMonoidHom).range) =
+    Nat.card (TateModule p M₃ ⧸ (TateModule.map (p := p) g.toAddMonoidHom).range.toIntSubmodule) =
       p ^ (Nat.card M₁).factorization p := by
   have (n : ℕ) : Finite (TateModuleLevel p M₃ n) := by
     have : Finite (M₁ ⧸ (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ M₁)) :=
