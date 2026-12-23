@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Affine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 
 /-!
 # Van der Kallen's subgroups: general linear groups fixing standard columns and rows
@@ -62,6 +63,8 @@ the coordinates outside `T`. This file proves:
 * `TauCeti.stabilizer_submatrix_one`: the stabiliser in `GL ι R` of a standard frame.
 * `TauCeti.columnRowFixingSubgroup_union_range`: `G^(P ∪ range f, Q)` is the intersection of
   `G^(P,Q)` with the stabiliser in `GL ι R` of the standard frame `(e_(f a))_a`.
+* `TauCeti.index_columnRowFixingSubgroup_empty_singleton`: over a field with `q` elements, the
+  group fixing one standard row has index `q ^ n - 1`.
 * `TauCeti.map_inverseTranspose_columnRowFixingSubgroup`: the inverse transpose maps `G^(P,Q)`
   onto `G^(Q,P)`.
 * `TauCeti.comap_stabilizeGL_columnRowFixingSubgroup`: the preimage of `G_k^(P,Q)` under the
@@ -81,6 +84,9 @@ The conjugation lemma `TauCeti.inv_mul_mul_mem_columnRowFixingSubgroup` is adapt
 of leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
+`TauCeti.index_columnRowFixingSubgroup_empty_singleton` follows the index of
+`New.Data.reducedRowStabilizer` in `New.Data.relIndex_latticeStabilizer`, in
+`grh/src/New/Spanning/Unfolding/FillingAdmissible.lean` of https://github.com/lsernau/grh-lean.
 -/
 
 public section
@@ -540,5 +546,27 @@ theorem map_inverseTranspose_columnRowFixingSubgroup (P Q : Set ι) :
     ← inverseTranspose_mem_columnRowFixingSubgroup_iff, inverseTranspose_inverseTranspose]
 
 end CommSemiring
+
+section Field
+
+open GeneralLinearGroup in
+/-- Over a field `K`, the group `G^(∅,{k₀})` of invertible matrices whose row `k₀` is that of the
+identity has index `Nat.card K ^ Fintype.card ι - 1` in `GL ι K`: the inverse transpose carries it
+to the stabilizer of the basis vector `e_{k₀}`, whose index counts the nonzero vectors. -/
+theorem index_columnRowFixingSubgroup_empty_singleton {K : Type*} [Field K] (k₀ : ι) :
+    (columnRowFixingSubgroup K ∅ {k₀}).index = Nat.card K ^ Fintype.card ι - 1 := by
+  have hst : columnRowFixingSubgroup K {k₀} (∅ : Set ι) =
+      MulAction.stabilizer (GL ι K) (Pi.single k₀ 1 : ι → K) := by
+    ext g
+    simp [mem_columnRowFixingSubgroup_iff_mulVec, MulAction.mem_stabilizer_iff, Units.smul_def]
+  have hc : columnRowFixingSubgroup K (∅ : Set ι) {k₀} =
+      (columnRowFixingSubgroup K {k₀} ∅).comap
+        ((inverseTranspose : GL ι K ≃* GL ι K) : GL ι K →* GL ι K) := by
+    ext g
+    simp
+  rw [hc, hst, Subgroup.index_comap_of_surjective _ (MulEquiv.surjective _),
+    index_stabilizer_vector_eq_card_pow_sub_one (Pi.single_ne_zero_iff.mpr one_ne_zero)]
+
+end Field
 
 end TauCeti
