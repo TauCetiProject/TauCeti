@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Nat.Cast.Basic
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Module.NatInt
 
 /-!
@@ -36,6 +38,9 @@ are `(1 + x) ^ n = 1 + n • x`.
 * `TauCeti.one_sub_mul_one_add_of_mul_self_eq_zero`,
   `TauCeti.one_add_mul_one_sub_of_mul_self_eq_zero`: `(1 ∓ x) (1 ± x) = 1` when `x * x = 0`, so
   `1 + x` is a unit with inverse `1 - x`.
+* `TauCeti.add_pow_eq_pow_add_sum_of_mul_pow_mul_eq_zero`: if `y * x ^ s * y = 0` for all
+  `s + 1 < n`, then only the terms of degree at most one in `y` survive in `(x + y) ^ n`; `x` and
+  `y` need not commute.
 * `TauCeti.val_zpow_of_val_eq_one_add_of_sq_eq_zero`: a unit `u = 1 + x` with `x ^ 2 = 0` has
   integer powers `u ^ n = 1 + n • x`.
 -/
@@ -66,6 +71,25 @@ theorem add_pow_succ_of_mul_self_eq_zero (h : Commute x y) (hx : x * x = 0) (n :
 end Commute
 
 namespace TauCeti
+
+/-- If `y * x ^ s * y = 0` for all `s + 1 < n`, then the words with two or more factors `y` do not
+contribute to `(x + y) ^ n`. The elements `x` and `y` need not commute. -/
+theorem add_pow_eq_pow_add_sum_of_mul_pow_mul_eq_zero [Semiring A] {x y : A} {n : ℕ}
+    (h : ∀ s, s + 1 < n → y * x ^ s * y = 0) :
+    (x + y) ^ n = x ^ n + ∑ s ∈ Finset.range n, x ^ (n - 1 - s) * y * x ^ s := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h0 : (∑ s ∈ Finset.range n, x ^ (n - 1 - s) * y * x ^ s) * y = 0 := by
+      rw [Finset.sum_mul]
+      refine Finset.sum_eq_zero fun s hs ↦ ?_
+      rw [mul_assoc (x ^ _), mul_assoc, h s (by grind), mul_zero]
+    rw [pow_succ, ih fun s hs ↦ h s (by lia), mul_add, add_mul, add_mul, h0, add_zero,
+      Finset.sum_range_succ', Finset.sum_mul, ← pow_succ, add_assoc]
+    simp only [Nat.sub_zero, pow_zero, mul_one]
+    congr 2
+    refine Finset.sum_congr rfl fun s _ ↦ ?_
+    rw [mul_assoc _ _ x, ← pow_succ, Nat.sub_sub, add_comm 1 s, Nat.add_sub_cancel]
 
 /-- If `x ^ 2 = 0`, then `(1 + x) ^ n = 1 + n • x`. -/
 theorem one_add_pow_of_sq_eq_zero [Semiring A] {x : A} (hx : x ^ 2 = 0) (n : ℕ) :

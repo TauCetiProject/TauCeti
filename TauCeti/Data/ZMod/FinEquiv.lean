@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.Logic.Equiv.Fin.Rotate
 
 /-!
 # Applying `ZMod.finEquiv`
@@ -22,6 +23,8 @@ function of the least nonnegative representative is a sum or product over `range
 * `ZMod.finEquiv_apply`: `ZMod.finEquiv n j` is the natural cast of `j.val`.
 * `ZMod.finEquiv_symm_apply_val`: the canonical `Fin n` representative
   `(ZMod.finEquiv n).symm z` of `z : ZMod n` has natural value `z.val`.
+* `ZMod.natCast_fin_val_injective`: distinct elements of `Fin n` have distinct residues.
+* `ZMod.natCast_finRotate`: the cyclic permutation `finRotate n` adds one to the residue.
 * `ZMod.prod_val_eq_prod_range`, `ZMod.sum_val_eq_sum_range`: multiplying or summing a function
   of the representatives over `range n`.
 * `ZMod.prod_val_sub_eq_prod_range`, `ZMod.sum_val_sub_eq_sum_range`: the same for the
@@ -61,6 +64,21 @@ lemma finEquiv_symm_apply_val {n : ℕ} [NeZero n] (z : ZMod n) :
   -- identifies with `finEquiv` applied to it, that is with `z`.
   rw [← ZMod.val_natCast_of_lt ((ZMod.finEquiv n).symm z).isLt, ← finEquiv_apply,
     RingEquiv.apply_symm_apply]
+
+/-- Distinct elements of `Fin n` have distinct residues modulo `n`. -/
+theorem natCast_fin_val_injective {n : ℕ} : Function.Injective fun i : Fin n ↦ ((i : ℕ) : ZMod n) :=
+  fun i j hij ↦ Fin.ext (CharP.natCast_injOn_Iio (ZMod n) n i.isLt j.isLt hij)
+
+/-- The residue of the cyclic successor of `i : Fin n` is the residue of `i` plus one. -/
+theorem natCast_finRotate {n : ℕ} (i : Fin n) :
+    ((finRotate n i : ℕ) : ZMod n) = ((i : ℕ) : ZMod n) + 1 := by
+  cases n with
+  | zero => exact i.elim0
+  | succ n =>
+    rcases eq_or_ne i (Fin.last n) with rfl | hi
+    · rw [finRotate_last, Fin.val_zero, Nat.cast_zero, Fin.val_last, ← Nat.cast_add_one,
+        ZMod.natCast_self]
+    · rw [coe_finRotate_of_ne_last hi, Nat.cast_add_one]
 
 /-- **Multiplying over the representatives.** For `n > 0`, a function of the least nonnegative
 representative multiplied over the residues modulo `n` is its product over `range n`. -/

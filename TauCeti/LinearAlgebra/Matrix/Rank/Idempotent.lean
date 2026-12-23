@@ -19,6 +19,10 @@ indices in `s` (`Matrix.rank_diagonal_indicator_one`), and every `k` with `0 < k
 rank of the coordinate projector of a non-empty proper set of indices
 (`Matrix.exists_rank_diagonal_indicator_eq`).
 
+Over a field, an idempotent `p` factors through a selection of its columns: `p = U Φ` and `Φ U = 1`,
+where the columns of `U` are some of the columns of `p`
+(`Matrix.exists_submatrix_mul_eq_of_isIdempotentElem`).
+
 ## References
 
 * `Matrix.rank_eq_of_mul_eq_of_mul_eq` follows the rank comparison in
@@ -29,6 +33,8 @@ rank of the coordinate projector of a non-empty proper set of indices
 -/
 
 public section
+
+universe v
 
 namespace Matrix
 
@@ -64,5 +70,30 @@ theorem exists_rank_diagonal_indicator_eq (K : Type*) {ι : Type*} [Field K] [Fi
     exact hk'.ne' hT
   · rw [rank_diagonal_indicator_one, ← hT]
     exact Fintype.card_coe T
+
+/-- An idempotent matrix `p` over a field factors through a selection `a` of its columns: the
+matrix `U` of these columns has a left inverse `Φ` with `U * Φ = p`. -/
+theorem exists_submatrix_mul_eq_of_isIdempotentElem {K : Type*} {n : Type v} [Field K] [Fintype n]
+    {p : Matrix n n K} (hp : IsIdempotentElem p) :
+    ∃ (κ : Type v) (_ : Fintype κ) (_ : DecidableEq κ) (a : κ → n) (Φ : Matrix κ n K),
+      p.submatrix id a * Φ = p ∧ Φ * p.submatrix id a = 1 := by
+  classical
+  obtain ⟨κ, a, ha, hspan, hli⟩ := exists_linearIndependent' K p.col
+  have : Finite κ := .of_injective a ha
+  have := Fintype.ofFinite κ
+  have h (z : n) : ∃ c : κ → K, ∑ i, c i • p.col (a i) = p.col z :=
+    (Submodule.mem_span_range_iff_exists_fun K).1 (hspan ▸ Submodule.subset_span ⟨z, rfl⟩ :
+      p.col z ∈ Submodule.span K (Set.range (p.col ∘ a)))
+  choose c hc using h
+  have h1 : p.submatrix id a * of (fun i z ↦ c z i) = p := by
+    ext x z
+    simpa [Matrix.mul_apply, mul_comm (p _ _)] using congr_fun (hc z) x
+  refine ⟨κ, inferInstance, inferInstance, a, of fun i z ↦ c z i, h1, ?_⟩
+  -- `U (Φ U) = p U = U`, and the columns of `U` are linearly independent
+  have hinj : Function.Injective (p.submatrix id a).mulVec := mulVec_injective_iff.2 hli
+  refine ext_of_mulVec_single fun i ↦ hinj ?_
+  rw [mulVec_mulVec, ← Matrix.mul_assoc, h1, one_mulVec]
+  exact congrArg (· *ᵥ _)
+    ((submatrix_mul p p id id a Function.bijective_id).symm.trans (by rw [hp.eq]))
 
 end Matrix

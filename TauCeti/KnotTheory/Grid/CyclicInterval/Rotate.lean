@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Rev
+public import Mathlib.Data.ZMod.Defs
 public import Mathlib.GroupTheory.Perm.Basic
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.KnotTheory.Grid.CyclicInterval.Basic
 import Mathlib.Algebra.Ring.Int.Defs
+import Mathlib.Data.ZMod.Basic
 import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
@@ -62,6 +64,8 @@ the clockwise position `TauCeti.Grid.cyclicPosition` measured from a basepoint.
 * `TauCeti.Grid.cIco_eq_insert_cIco_finRotate`, `TauCeti.Grid.cIco_finRotate_self`: moving the
   initial endpoint of a half-open arc to its cyclic successor removes that endpoint, and the arc
   from the successor of a point around to the point misses only the point.
+* `TauCeti.Grid.natCast_add_card_cIco`: modulo `n`, the number of squares of the half-open arc from
+  `a` to `b` is the difference `b - a`.
 * `TauCeti.Grid.self_mem_cIco_finRotate`: a point always lies in a nondegenerate half-open arc
   ending at its own cyclic successor.
 * `TauCeti.Grid.notMem_cIco_of_mem_cIoo_finRotate`: a point and its cyclic successor both miss
@@ -485,6 +489,17 @@ theorem cIco_finRotate_self (a : Fin n) : cIco (finRotate n a) a = Finset.univ.e
     have ha := val_finRotate_cases a
     simp only [Finset.mem_erase, Finset.mem_univ, and_true, mem_cIco, ne_eq, Fin.ext_iff]
     split_ifs <;> omega
+
+/-- The number of points of the half-open arc from `a` to `b` is the difference `b - a`
+modulo `n`. -/
+theorem natCast_add_card_cIco (a b : Fin n) :
+    ((a : ℕ) : ZMod n) + ((cIco a b).card : ℕ) = ((b : ℕ) : ZMod n) := by
+  rw [card_cIco]
+  split_ifs with h1 h2
+  · simp [h1]
+  · rw [Nat.cast_sub h2.le, add_sub_cancel]
+  · rw [Nat.cast_add, Nat.cast_sub a.isLt.le, ZMod.natCast_self, zero_sub,
+      add_neg_cancel_left]
 
 /-- A point lies in every nondegenerate half-open cyclic interval ending at its own cyclic
 successor: going clockwise, `a` is the last point reached before `finRotate n a`, so any arc

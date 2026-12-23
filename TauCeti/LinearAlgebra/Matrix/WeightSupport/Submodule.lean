@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.Algebra.Module.Submodule.Defs
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.LinearAlgebra.Matrix.WeightSupport
 
 /-!
@@ -30,6 +31,11 @@ submodules form a graded monoid.
   entries `q^(p (μ a))` scales a matrix of weight `β` by `q^(p β)`.
 * `Matrix.eq_zero_of_mem_weightSubmodule`: a matrix of weight `β` is zero if no two weights differ
   by `β`.
+* `Matrix.inv_mem_weightSubmodule_zero`: the inverse of a matrix of weight `0` has weight `0`.
+* `Matrix.mulVec_indicator_of_mem_weightSubmodule`,
+  `Matrix.indicator_vecMul_of_mem_weightSubmodule`: a matrix of weight `β` carries the part of
+  weight `i` of a vector to the part of weight `β + i`, and the part of weight `i` of a row vector
+  to the part of weight `-β + i`.
 -/
 
 public section
@@ -66,6 +72,64 @@ theorem eq_zero_of_mem_weightSubmodule [Sub X] {μ : n → X} {β : X} {M : Matr
   ext a b
   exact mem_weightSubmodule.mp hM a b (hβ a b)
 
+/-- Applying a zero-preserving map to the entries preserves the weight. -/
+theorem map_mem_weightSubmodule {S F : Type*} [Semiring S] [FunLike F R S] [ZeroHomClass F R S]
+    [Sub X] {μ : n → X} {β : X} {M : Matrix n n R} (hM : M ∈ weightSubmodule R μ β) (f : F) :
+    M.map f ∈ weightSubmodule S μ β :=
+  mem_weightSubmodule.2 fun a b h ↦ by rw [map_apply, mem_weightSubmodule.1 hM a b h, map_zero]
+
+/-- For a matrix `M` of weight `β`, the entry of `M *ᵥ v` at `a` only depends on the entries of `v`
+at the indices `b` with `μ a - μ b = β`. -/
+theorem mulVec_congr_of_mem_weightSubmodule [Sub X] [Fintype n] {μ : n → X} {β : X}
+    {M : Matrix n n R} (hM : M ∈ weightSubmodule R μ β) {a : n} {v w : n → R}
+    (h : ∀ b, μ a - μ b = β → v b = w b) : (M *ᵥ v) a = (M *ᵥ w) a :=
+  Finset.sum_congr rfl fun b _ ↦ by
+    beta_reduce
+    by_cases hb : μ a - μ b = β
+    · rw [h b hb]
+    · rw [mem_weightSubmodule.1 hM a b hb, zero_mul, zero_mul]
+
+/-- For a matrix `M` of weight `β`, the entry of `v ᵥ* M` at `b` only depends on the entries of `v`
+at the indices `a` with `μ a - μ b = β`. -/
+theorem vecMul_congr_of_mem_weightSubmodule [Sub X] [Fintype n] {μ : n → X} {β : X}
+    {M : Matrix n n R} (hM : M ∈ weightSubmodule R μ β) {b : n} {v w : n → R}
+    (h : ∀ a, μ a - μ b = β → v a = w a) : (v ᵥ* M) b = (w ᵥ* M) b :=
+  Finset.sum_congr rfl fun a _ ↦ by
+    beta_reduce
+    by_cases ha : μ a - μ b = β
+    · rw [h a ha]
+    · rw [mem_weightSubmodule.1 hM a b ha, mul_zero, mul_zero]
+
+/-- A matrix of weight `β` carries the part of weight `i` of a vector to the part of weight
+`β + i`. -/
+theorem mulVec_indicator_of_mem_weightSubmodule [AddGroup X] [Fintype n] {μ : n → X} {β : X}
+    {M : Matrix n n R} (hM : M ∈ weightSubmodule R μ β) (i : X) (v : n → R) :
+    M *ᵥ (μ ⁻¹' {i}).indicator v = (μ ⁻¹' {β + i}).indicator (M *ᵥ v) := by
+  ext a
+  by_cases ha : μ a = β + i
+  · rw [Set.indicator_of_mem (by exact ha)]
+    refine mulVec_congr_of_mem_weightSubmodule hM fun b hb ↦ Set.indicator_of_mem ?_ v
+    exact (add_right_inj β).1 ((sub_eq_iff_eq_add.1 hb).symm.trans ha)
+  · rw [Set.indicator_of_notMem (by exact ha)]
+    refine (mulVec_congr_of_mem_weightSubmodule hM (w := 0) fun b hb ↦
+      Set.indicator_of_notMem (fun hi ↦ ha ?_) v).trans (congr_fun (mulVec_zero M) a)
+    rw [← hb, ← show μ b = i from hi, sub_add_cancel]
+
+/-- A matrix of weight `β`, acting on row vectors, carries the part of weight `i` to the part of
+weight `-β + i`. -/
+theorem indicator_vecMul_of_mem_weightSubmodule [AddGroup X] [Fintype n] {μ : n → X} {β : X}
+    {M : Matrix n n R} (hM : M ∈ weightSubmodule R μ β) (i : X) (v : n → R) :
+    (μ ⁻¹' {i}).indicator v ᵥ* M = (μ ⁻¹' {-β + i}).indicator (v ᵥ* M) := by
+  ext b
+  by_cases hb : μ b = -β + i
+  · rw [Set.indicator_of_mem (by exact hb)]
+    refine vecMul_congr_of_mem_weightSubmodule hM fun a ha ↦ Set.indicator_of_mem ?_ v
+    rw [Set.mem_preimage, Set.mem_singleton_iff, sub_eq_iff_eq_add.1 ha, hb, add_neg_cancel_left]
+  · rw [Set.indicator_of_notMem (by exact hb)]
+    refine (vecMul_congr_of_mem_weightSubmodule hM (w := 0) fun a ha ↦
+      Set.indicator_of_notMem (fun hi ↦ hb ?_) v).trans (congr_fun (zero_vecMul M) b)
+    rw [← show μ a = i from hi, sub_eq_iff_eq_add.1 ha, neg_add_cancel_left]
+
 /-- A diagonal matrix has weight `0`. -/
 theorem diagonal_mem_weightSubmodule_zero [AddGroup X] [DecidableEq n] (μ : n → X) (d : n → R) :
     diagonal d ∈ weightSubmodule R μ 0 :=
@@ -81,6 +145,29 @@ instance weightSubmodule.gradedMonoid [AddGroup X] [Fintype n] [DecidableEq n] (
   mul_mem β γ M N hM hN := mem_weightSubmodule.mpr <|
     mul_apply_eq_zero_of_sub_ne_add μ β γ M N (mem_weightSubmodule.mp hM)
       (mem_weightSubmodule.mp hN)
+
+/-- The inverse of a matrix of weight `0` has weight `0`. -/
+theorem inv_mem_weightSubmodule_zero {S : Type*} [CommRing S] [AddGroup X] [Fintype n]
+    [DecidableEq n] {μ : n → X} {M : Matrix n n S} (hM : M ∈ weightSubmodule S μ 0) :
+    M⁻¹ ∈ weightSubmodule S μ 0 := by
+  classical
+  refine mem_weightSubmodule.2 fun a b hab ↦ ?_
+  by_cases hu : IsUnit M.det
+  swap
+  · simp [nonsing_inv_apply_not_isUnit _ hu]
+  -- `M` commutes with the projection `D` to the part of weight `μ a`, hence so does `M⁻¹`
+  let D : Matrix n n S := diagonal fun x ↦ if μ x = μ a then 1 else 0
+  have hD : M * D = D * M := by
+    ext x y
+    rw [mul_diagonal, diagonal_mul]
+    by_cases h : M x y = 0
+    · simp [h]
+    · rw [sub_eq_zero.1 (not_imp_comm.1 (mem_weightSubmodule.1 hM x y) h), mul_comm]
+  have h : D * M⁻¹ = M⁻¹ * D := calc
+    D * M⁻¹ = M⁻¹ * (M * D) * M⁻¹ := by rw [nonsing_inv_mul_cancel_left _ _ hu]
+    _ = M⁻¹ * D := by rw [hD, ← Matrix.mul_assoc, mul_nonsing_inv_cancel_right _ _ hu]
+  have hb : μ b ≠ μ a := fun h ↦ hab (sub_eq_zero.2 h.symm)
+  simpa [D, diagonal_mul, mul_diagonal, hb] using congr_fun₂ h a b
 
 /-- Let `p` be an additive map from the weights to `ℤ`. For `q ≠ 0`, conjugation by the diagonal
 matrix with entries `q^(p (μ a))` scales a matrix of weight `β` by `q^(p β)`. -/

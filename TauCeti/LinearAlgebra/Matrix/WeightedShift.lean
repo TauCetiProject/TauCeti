@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.ZMod.Basic
+public import TauCeti.LinearAlgebra.Matrix.WeightSupport.Submodule
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 
@@ -14,7 +16,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 The forward shift with wrap entry `v` has `s`-th power equal to the scalar matrix of `v`,
 including over a noncommutative semiring. For positive `s` over a nontrivial commutative ring,
 the forward shift itself represents multiplication by the root of `X ^ s - C v` in its
-power basis.
+power basis. For the weights of the coordinates in `ℤ/s`, the forward shift has weight `1`.
 -/
 
 public section
@@ -59,6 +61,15 @@ theorem weightedShift_eq_toMatrix {R : Type*} [CommRing R] [Nontrivial R]
     rcases eq_or_ne i 0 with rfl | hi
     · simp [weightedShift, h, (NeZero.ne s).symm]
     · simp [weightedShift, h, hi, i.isLt.ne]
+
+/-- If the coordinate `i` has weight `j + i` in `ℤ/s`, the weighted shift has weight `1`. -/
+theorem weightedShift_mem_weightSubmodule {A : Type*} [Semiring A] {s : ℕ} (v : A) (j : ZMod s) :
+    weightedShift s v ∈ weightSubmodule A (fun i : Fin s ↦ j + (i : ℕ)) 1 := by
+  refine mem_weightSubmodule.2 fun a b h ↦ ?_
+  rw [weightedShift_apply, ite_eq_right fun h' ↦ h ?_, ite_eq_right fun h' ↦ h ?_]
+  · have : ((b + 1 : ℕ) : ZMod s) = 0 := by rw [h'.2, ZMod.natCast_self]
+    rw [h'.1, Nat.cast_zero, add_sub_add_left_eq_sub, sub_eq_iff_eq_add', ← Nat.cast_add_one, this]
+  · rw [h', Nat.cast_add_one, add_sub_add_left_eq_sub, add_sub_cancel_left]
 
 /-- The weighted shift advances a supported column before wrapping. -/
 theorem weightedShift_mul_single {A : Type*} [Semiring A] (s : ℕ)

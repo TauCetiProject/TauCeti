@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import Mathlib.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.RingTheory.RingHom.Pure
 
 /-!
-# Flatness and reducedness from lifts of the local schemes
+# Flatness, reducedness and generalizations from lifts of the local schemes
 
 Let `x` be a point of a scheme `X`. If the canonical morphism `Spec 𝒪_{X, x} ⟶ X` lifts along a
 morphism `p : T ⟶ X`, then the lift sends the closed point to a point `t` over `x`, and the map
@@ -22,6 +23,11 @@ open cover: it is enough that every such point factors through one of a family o
 `p : T ⟶ X` from schemes that are flat, or reduced. The morphisms `p` need not be open immersions
 or flat, and they need not be of finite presentation.
 
+Similarly, a morphism `f : X ⟶ Y` is generalizing if the points of `X` with values in fields lift to
+domains: for every point `x`, every prime `𝔮` of `𝒪_{Y, f x}` should be the kernel of a map to a
+domain `R` over which `Spec κ(x) ⟶ X` lifts to a morphism `Spec R ⟶ X`. The image of the generic
+point of `Spec R` is then a generalization of `x` over the point of `Y` given by `𝔮`.
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.exists_stalkMap_comp_eq_id`: a lift of `Spec 𝒪_{X, x} ⟶ X` along `p`
@@ -30,6 +36,8 @@ or flat, and they need not be of finite presentation.
   each `Spec 𝒪_{X, x} ⟶ X` lifts along some `p` with `p ≫ f` flat.
 * `AlgebraicGeometry.isReduced_of_forall_exists_fromSpecStalk_lift`: a scheme `X` is reduced if
   each `Spec 𝒪_{X, x} ⟶ X` lifts along some `p : T ⟶ X` with `T` reduced.
+* `AlgebraicGeometry.Scheme.Hom.generalizingMap_of_forall_exists_lift`: a morphism `f : X ⟶ Y` is
+  generalizing if each `Spec κ(x) ⟶ X` lifts to domains over `𝒪_{Y, f x}` with arbitrary kernel.
 -/
 
 public section
@@ -86,5 +94,30 @@ theorem isReduced_of_forall_exists_fromSpecStalk_lift
       (Function.LeftInverse.injective (g := ρ.hom) fun a ↦ ?_)
     rw [← CommRingCat.comp_apply, hρ, CommRingCat.id_apply]
   exact isReduced_of_isReduced_stalk X
+
+/-- **Generalizing morphisms from lifts to domains.** A morphism `f : X ⟶ Y` is generalizing if for
+every point `x` of `X` and every prime `𝔮` of `𝒪_{Y, f x}` there are a domain `R` over `𝒪_{Y, f x}`,
+in which the kernel of `𝒪_{Y, f x} → R` is `𝔮`, a map `R → κ(x)`, and a morphism `Spec R ⟶ X` over
+`Y` that restricts to `Spec κ(x) ⟶ X`. -/
+theorem Scheme.Hom.generalizingMap_of_forall_exists_lift (f : X ⟶ Y)
+    (H : ∀ (x : X) (𝔮 : Ideal (Y.presheaf.stalk (f x))) [𝔮.IsPrime],
+      ∃ (R : CommRingCat.{u}) (_ : IsDomain R) (φ : Y.presheaf.stalk (f x) ⟶ R)
+        (ψ : R ⟶ X.residueField x) (p : Spec R ⟶ X), RingHom.ker φ.hom = 𝔮 ∧
+        Spec.map ψ ≫ p = X.fromSpecResidueField x ∧
+        p ≫ f = Spec.map φ ≫ Y.fromSpecStalk (f x)) : GeneralizingMap f := by
+  intro x y hy
+  obtain ⟨𝔮, rfl⟩ : y ∈ Set.range (Y.fromSpecStalk (f x)) := by
+    rw [Scheme.range_fromSpecStalk]
+    exact hy
+  have := 𝔮.isPrime
+  obtain ⟨R, _, φ, ψ, p, hφ, hψ, hp⟩ := H x 𝔮.asIdeal
+  let s : Spec (X.residueField x) := default
+  have hx : p (Spec.map ψ s) = x := by
+    rw [← Scheme.Hom.comp_apply, hψ, Scheme.fromSpecResidueField_apply]
+  let η : Spec R := (⊥ : PrimeSpectrum R)
+  have h : η ⤳ Spec.map ψ s := (PrimeSpectrum.le_iff_specializes _ _).1 bot_le
+  have hη : Spec.map φ η = 𝔮 := PrimeSpectrum.ext hφ
+  refine ⟨p η, (h.map p.continuous).trans (specializes_of_eq hx), ?_⟩
+  rw [← Scheme.Hom.comp_apply, hp, Scheme.Hom.comp_apply, hη]
 
 end AlgebraicGeometry
