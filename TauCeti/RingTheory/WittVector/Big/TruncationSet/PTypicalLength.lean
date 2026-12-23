@@ -128,20 +128,20 @@ theorem pTypicalLength_eq_zero_of_notMem (h : d ∉ S) : S.pTypicalLength p d = 
   pTypicalLength_eq_of_forall fun j ↦
     iff_of_false (fun hj ↦ h (S.mem_of_dvd hj (dvd_mul_right d _))) j.not_lt_zero
 
-/-- For finite `S` and `p ≠ 1`, the `p`-typical length is positive exactly at the elements of
-`S`. -/
-theorem pTypicalLength_pos_iff (hp : p ≠ 1) (hS : (S : Set ℕ).Finite) :
+/-- If `d * p ^ j ∈ S` for only finitely many `j`, the `p`-typical length of `S` at `d` is positive
+exactly when `d ∈ S`. -/
+theorem pTypicalLength_pos_iff (h : {j | d * p ^ j ∈ S}.Finite) :
     0 < S.pTypicalLength p d ↔ d ∈ S := by
-  rw [← mul_pow_mem_iff hp hS, pow_zero, mul_one]
+  rw [← mul_pow_mem_iff_of_finite h, pow_zero, mul_one]
 
 /-! ### Operations on truncation sets -/
 
-/-- A larger finite truncation set has larger `p`-typical lengths. -/
-theorem pTypicalLength_mono (hT : (T : Set ℕ).Finite) (h : S ≤ T) (p d : ℕ) :
+/-- If `S ≤ T` and `d * p ^ j ∈ T` for only finitely many `j`, the `p`-typical length of `S` at `d`
+is at most that of `T`. -/
+theorem pTypicalLength_mono (hT : {j | d * p ^ j ∈ T}.Finite) (h : S ≤ T) :
     S.pTypicalLength p d ≤ T.pTypicalLength p d := by
-  rcases eq_or_ne p 1 with rfl | hp
-  · by_cases hd : d ∈ S <;> simp [pTypicalLength_def, hd, Set.infinite_univ.ncard]
-  · exact Set.ncard_le_ncard (fun _ hj ↦ h hj) (finite_setOf_mul_pow_mem hp hT d)
+  rw [pTypicalLength_def, pTypicalLength_def]
+  exact Set.ncard_le_ncard (fun _ hj ↦ h hj) hT
 
 /-- The `p`-typical lengths of `S / n` are those of `S` at the multiples of `n`. For `n = p`, a
 positive length of `S` at `d` drops by one, by `pTypicalLength_mul_self`. Accordingly the Frobenius
