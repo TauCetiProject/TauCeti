@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Local.GeometricArtinMap
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.ArtinMap
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.FinitePadicExtension
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.ConjugateSubgroups
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Topology
 import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.IntegersExtension
@@ -36,7 +37,7 @@ private def separableClosureToAlgebraicClosure (K : Type) [Field K] [CharZero K]
   (IntermediateField.equivOfEq ((separableClosure.eq_top_iff K (AlgebraicClosure K)).2
     inferInstance)).trans IntermediateField.topEquiv
 
-variable (K L : Type) [Field K] [Field L] [CharZero K] [CharZero L] [Algebra K L]
+variable (K L : Type) [Field K] [Field L] [CharZero K] [Algebra K L]
   [FiniteDimensional K L] [ValuativeRel K] [ValuativeRel L]
   [TopologicalSpace K] [TopologicalSpace L] [IsNonarchimedeanLocalField K]
   [IsNonarchimedeanLocalField L] [ValuativeExtension K L]
@@ -55,55 +56,17 @@ theorem geometricArtinMap_norm_of_intertwines
     (σ : Field.absoluteGaloisGroupAbelianization K) =
       geometricArtinMap K (Algebra.normUnits K y) := by
   let aK := separableClosureToAlgebraicClosure K
-  let aL := separableClosureToAlgebraicClosure L
-  let i : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
-  let f := (aL.toRingEquiv.symm.trans (separableClosureRingEquiv K L i)).trans aK.toRingEquiv
-  have hf (x : K) :
-      f (algebraMap L (AlgebraicClosure L) (algebraMap K L x)) =
-        algebraMap K (AlgebraicClosure K) x := by
-    change aK (separableClosureRingEquiv K L i
-      (aL.symm (algebraMap L (AlgebraicClosure L) (algebraMap K L x)))) = _
-    rw [aL.symm.commutes, separableClosureRingEquiv_algebraMap, i.commutes, aK.commutes]
-  let g : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K :=
-    AlgEquiv.ofCommutes (f.symm.trans e) fun x ↦ by
-      have hx : f.symm (algebraMap K (AlgebraicClosure K) x) =
-          algebraMap L (AlgebraicClosure L) (algebraMap K L x) :=
-        f.symm_apply_eq.mpr (hf x).symm
-      exact (congrArg e hx).trans (he x)
-  have haK (z : SeparableClosure K) : aK z = (z : AlgebraicClosure K) := rfl
-  have haL (z : SeparableClosure L) : aL z = (z : AlgebraicClosure L) := rfl
-  let τK : Field.absoluteGaloisGroup K := absoluteGaloisGroupExtend K L i τ
-  let τK' : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K := τK
-  let τ' : AlgebraicClosure L ≃ₐ[L] AlgebraicClosure L := τ
-  let σ' : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K := σ
-  have hact (z : AlgebraicClosure L) :
-      τK' (f z) = f (τ' z) := by
-    obtain ⟨w, rfl⟩ := aL.surjective z
-    have hfw (w : SeparableClosure L) :
-        f (aL w) = aK (separableClosureRingEquiv K L i w) := by
-      change aK (separableClosureRingEquiv K L i (aL.symm (aL w))) = _
-      rw [aL.symm_apply_apply]
-    calc
-      τK' (f (aL w)) = τK' (aK (separableClosureRingEquiv K L i w)) := congrArg τK' (hfw w)
-      _ = aK (separableClosureRingEquiv K L i (absoluteGaloisGroupRestrictEquiv L τ w)) := by
-        rw [haK, haK, ← coe_absoluteGaloisGroupRestrictEquiv_apply K]
-        exact congrArg Subtype.val
-          (absoluteGaloisGroupExtend_apply_separableClosureRingEquiv K L i τ w)
-      _ = _ := by
-        rw [← hfw, haL, haL]
-        exact congrArg f (coe_absoluteGaloisGroupRestrictEquiv_apply L τ' w)
-  have hcomm : σ' * g = g * τK' := by
-    apply AlgEquiv.ext
-    intro z
-    obtain ⟨x, rfl⟩ := f.surjective z
-    change σ' (e (f.symm (f x))) = e (f.symm (τK' (f x)))
-    rw [hact, f.symm_apply_apply, f.symm_apply_apply, hτσ]
-  let q : Field.absoluteGaloisGroup K →* Field.absoluteGaloisGroupAbelianization K :=
-    QuotientGroup.mk' _
-  let gG : Field.absoluteGaloisGroup K := g
-  have hb : q (σ * gG) = q (gG * τK) := congrArg q hcomm
-  rw [map_mul, map_mul, mul_comm (q gG)] at hb
-  exact (mul_right_cancel hb).trans (geometricArtinMap_norm L i y τ hy)
+  let i : L →ₐ[K] SeparableClosure K :=
+    aK.symm.toAlgHom.comp
+      { toRingHom := e.toRingHom.comp (algebraMap L (AlgebraicClosure L))
+        commutes' := he }
+  have hi (x : L) : e (algebraMap L (AlgebraicClosure L) x) = (i x : AlgebraicClosure K) := by
+    change e (algebraMap L (AlgebraicClosure L) x) = aK (aK.symm _)
+    rw [aK.apply_symm_apply]
+    rfl
+  obtain ⟨γ, -, hγ⟩ := exists_absoluteGaloisGroupExtend_eq_conj K L i e hi
+  rw [← geometricArtinMap_norm L i y τ hy, hγ τ σ (fun x ↦ (hτσ x).symm),
+    QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv, mul_inv_cancel_comm]
 
 end TauCeti.ClassFieldTheory
 
@@ -127,13 +90,11 @@ omit [Normal E Ω] [Normal F Ω] [IsAlgClosed Ω] in
 lie over one another. -/
 theorem induced_padicPrime_liesOver :
     Ideal.LiesOver (HeightOneSpectrum.asIdeal w) (HeightOneSpectrum.asIdeal v) := by
-  have hv : ValuationSubring.LiesOver A v :=
-    ValuationSubring.liesOver_comap_integerValuationSubring p e rfl
-  have hw : ValuationSubring.LiesOver A w :=
-    ValuationSubring.liesOver_comap_integerValuationSubring p e rfl
-  have huv : (w).under (𝓞 E) = v :=
-    ValuationSubring.LiesOver.unique A (hw.under (K := E)) hv
-  exact ⟨(congrArg HeightOneSpectrum.asIdeal huv).symm⟩
+  have hcomp : (e.comp (algebraMap F Ω)).comp (algebraMap E F) = e.comp (algebraMap E Ω) :=
+    RingHom.ext fun x ↦ congrArg e (IsScalarTower.algebraMap_apply E F Ω x).symm
+  refine ⟨?_⟩
+  rw [← hcomp, RingHom.asIdeal_padicPrime_comp]
+  rfl
 
 /-- The local Artin symbol of a norm from the completion upstairs is the restriction of
 the upstairs symbol, in the abelianization of the decomposition group downstairs. -/

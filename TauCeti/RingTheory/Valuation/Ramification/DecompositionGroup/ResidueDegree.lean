@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Roots
-public import Mathlib.Algebra.Ring.Action.Basic
 
 /-!
 # Comparing Frobenius degrees on residue fields
@@ -23,19 +22,7 @@ open Polynomial
 
 namespace TauCeti
 
-variable {G A k : Type*} [Group G] [CommRing A] [Field k] [MulSemiringAction G A]
-    (res : A →+* k)
-
-/-- If `s⁻¹` acts on reductions by the `a`-power map and `t⁻¹` by the `b`-power map, then
-`(s * t ^ n)⁻¹` acts by the `a * b ^ n`-power map. -/
-theorem residue_inv_mul_pow_eq {s t : G} {a b : ℕ}
-    (hs : ∀ x, res (s⁻¹ • x) = res x ^ a) (ht : ∀ x, res (t⁻¹ • x) = res x ^ b)
-    (n : ℕ) (x : A) : res ((s * t ^ n)⁻¹ • x) = res x ^ (a * b ^ n) := by
-  have hp (m : ℕ) (y : A) : res (t⁻¹ ^ m • y) = res y ^ (b ^ m) := by
-    induction m generalizing y with
-    | zero => simp
-    | succ m ih => rw [pow_succ, mul_smul, ih, ht, ← pow_mul, pow_succ, mul_comm b]
-  rw [mul_inv_rev, ← inv_pow, mul_smul, hp, hs, ← pow_mul]
+variable {A k : Type*} [CommRing A] [Field k] (res : A →+* k)
 
 /-- Two power maps on the image of a surjection to an infinite field agree only if their
 exponents agree. -/

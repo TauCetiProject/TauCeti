@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Smooth.Exponent
+public import TauCeti.RepresentationTheory.Smooth.Exponent.UOperator
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 public import TauCeti.Algebra.Module.NatInt
 import TauCeti.GroupTheory.GroupAction.ConjAct
@@ -38,9 +38,7 @@ theorem IsExponent.apply_doubleCosetOperator_eq_nsmul (hℓ : ρ.IsExponent C hC
     ℓ (ρ.doubleCosetOperator C t y) = (ConjAct.toConjAct (t : G) • C).relIndex C •
       (ξ t • ℓ y) := by
   rw [doubleCosetOperator_apply_eq_relIndex_smul_uOperator ρ C hC ht hy,
-    map_nsmul, uOperator_apply, hℓ.map_smoothAverage]
-  simpa only [smoothAverage_apply_of_mem_invariants _ hC hy] using
-    congrArg ((ConjAct.toConjAct (t : G) • C).relIndex C • ·) (hℓ.apply t y)
+    map_nsmul, hℓ.map_uOperator_apply t hy]
 
 /-- The modulus factor cancels an index equal to a power of the residue cardinality. -/
 theorem IsExponent.apply_doubleCosetOperator_eq_smul_of_relIndex (hℓ : ρ.IsExponent C hC T ξ ℓ)

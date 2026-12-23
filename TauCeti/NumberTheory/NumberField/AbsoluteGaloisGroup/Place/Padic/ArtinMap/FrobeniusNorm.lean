@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.ArtinMap.Norm
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.ArtinMap.Valuation
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
+import TauCeti.RingTheory.Valuation.Ramification.Group
 
 /-!
 # Choosing a Frobenius Artin preimage with the required norm
@@ -58,10 +59,8 @@ theorem exists_geometricArtinMapAt_eq_and_norm_eq
   obtain ⟨y, hy, hyArt⟩ := exists_normalizedValuation_eq_and_geometricArtinMapAt_eq F e
       (g := t) (n := n) (fun z ↦ by
         rw [hq]
-        rw [← map_pow, ← sub_eq_zero, ← map_sub, IsLocalRing.residue_eq_zero_iff]
-        rw [IsLocalRing.mem_maximalIdeal]
-        apply ValuationSubring.coe_mem_nonunits_iff.1
-        exact (ValuationSubring.isFrob_iff _ A).1 hF |>.2 z z.property)
+        exact (ValuationSubring.residue_smul_eq_pow_iff A t⁻¹ z _).2
+          (ValuationSubring.IsFrob.sub_pow_mem_nonunits (Ω ≃ₐ[F] Ω) A hF z.property))
   refine ⟨y, hy, hyArt, injective_geometricArtinMapAt E e ?_⟩
   have hrest : (⟨t.val.restrictScalars E,
       (ValuationSubring.restrictScalars_mem_decompositionSubgroup_iff A t.val).2 t.property⟩ :
