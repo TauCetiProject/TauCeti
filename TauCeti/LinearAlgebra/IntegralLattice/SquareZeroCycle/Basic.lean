@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Data.ZMod.Basic
+import TauCeti.Data.ZMod.IntCast
 public import TauCeti.Algebra.Module.Primitive.Basic
 public import TauCeti.Algebra.Module.Submodule.Saturation
 public import TauCeti.LinearAlgebra.IntegralLattice.RadicalQuotient
@@ -320,10 +321,13 @@ theorem sum_mul_integralForm_carrierEquiv_of_rotation (g : Isometry L L) {k : ZM
     ∑ i : ZMod n, i * (L.integralForm (C.comp i) (g.carrierEquiv x) : ZMod n) =
       (∑ i : ZMod n, i * (L.integralForm (C.comp i) x : ZMod n)) +
         k * (L.integralForm C.nullClass x : ZMod n) := by
-  rw [← Equiv.sum_comp (Equiv.addRight k)]
-  simp only [Equiv.coe_addRight, ← hg, g.carrierEquiv_map_integralForm, add_mul,
-    Finset.sum_add_distrib, ← Finset.mul_sum, C.nullClass_def, map_sum, LinearMap.sum_apply,
-    Int.cast_sum]
+  have h (i : ZMod n) : L.integralForm (C.comp i) (g.carrierEquiv x) =
+      L.integralForm (C.comp (i - k)) x := by
+    simpa only [hg, sub_add_cancel] using g.carrierEquiv_map_integralForm (C.comp (i - k)) x
+  rw [add_comm, ← sub_eq_iff_eq_add]
+  simpa only [h, mul_sub, Finset.sum_sub_distrib, C.nullClass_def, map_sum,
+    LinearMap.sum_apply, Int.cast_sum, mul_comm] using
+    ZMod.sum_intCast_sub_mul k (fun i ↦ L.integralForm (C.comp i) x)
 
 /-- A vector lies in `K = M^⊥` iff it pairs to zero with every cycle component `D_i`. -/
 @[simp]

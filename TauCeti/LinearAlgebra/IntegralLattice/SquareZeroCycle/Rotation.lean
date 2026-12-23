@@ -42,12 +42,16 @@ the isotropic quotient vanishes. -/
 theorem carrierEquiv_nullClass_of_translation (g : Isometry L L)
     (f : Module.Dual ℤ C.isotropicQuotientOrthogonal)
     (hf : ∀ x : L, ∀ hx : x ∈ C.cycleOrthogonal,
-      g.carrierEquiv x = x + f ⟨_, C.isotropicQuotientMap_mem_isotropicQuotientOrthogonal hx⟩ •
-        C.nullClass) :
+      g.carrierEquiv x = x + f (L.restrictIsotropicQuotientMap
+        (C.nullOrthogonal_def ▸ C.cycleOrthogonal_le_nullOrthogonal)
+        C.isotropicQuotientOrthogonal_eq_map ⟨x, hx⟩) • C.nullClass) :
     g.carrierEquiv C.nullClass = C.nullClass := by
-  have hz : (⟨_, C.isotropicQuotientMap_mem_isotropicQuotientOrthogonal
-      C.nullClass_mem_cycleOrthogonal⟩ : C.isotropicQuotientOrthogonal) = 0 :=
-    Subtype.ext (L.isotropicQuotientMap_self C.integralForm_nullClass_self)
+  have hz : L.restrictIsotropicQuotientMap
+      (C.nullOrthogonal_def ▸ C.cycleOrthogonal_le_nullOrthogonal)
+      C.isotropicQuotientOrthogonal_eq_map ⟨_, C.nullClass_mem_cycleOrthogonal⟩ = 0 := by
+    apply Subtype.ext
+    rw [restrictIsotropicQuotientMap_apply]
+    exact L.isotropicQuotientMap_self C.integralForm_nullClass_self
   rw [hf C.nullClass C.nullClass_mem_cycleOrthogonal, hz, map_zero, zero_smul, add_zero]
 
 /-- The translation law on the cycle orthogonal determines the functional coordinate
@@ -55,8 +59,9 @@ of the displacement without any condition on the action on components. -/
 theorem negPairingOnOrthogonal_isotropicQuotientMap_carrierEquiv_sub (g : Isometry L L)
     (f : Module.Dual ℤ C.isotropicQuotientOrthogonal)
     (hf : ∀ x : L, ∀ hx : x ∈ C.cycleOrthogonal,
-      g.carrierEquiv x = x + f ⟨_, C.isotropicQuotientMap_mem_isotropicQuotientOrthogonal hx⟩ •
-        C.nullClass)
+      g.carrierEquiv x = x + f (L.restrictIsotropicQuotientMap
+        (C.nullOrthogonal_def ▸ C.cycleOrthogonal_le_nullOrthogonal)
+        C.isotropicQuotientOrthogonal_eq_map ⟨x, hx⟩) • C.nullClass)
     (e : L) :
     C.negPairingOnOrthogonal (L.isotropicQuotientMap C.nullClass ⟨g.carrierEquiv e - e,
       g.carrierEquiv_sub_mem_orthogonal_of_fixed
@@ -64,16 +69,18 @@ theorem negPairingOnOrthogonal_isotropicQuotientMap_carrierEquiv_sub (g : Isomet
           L.integralForm e C.nullClass • f := by
   have hu := C.carrierEquiv_nullClass_of_translation g f hf
   apply LinearMap.ext
-  rintro ⟨y, hy⟩
-  rw [C.isotropicQuotientOrthogonal_eq_map] at hy
-  obtain ⟨x, hx, rfl⟩ := hy
+  intro y
+  obtain ⟨⟨x, hx⟩, rfl⟩ := L.restrictIsotropicQuotientMap_surjective
+    (C.nullOrthogonal_def ▸ C.cycleOrthogonal_le_nullOrthogonal)
+    C.isotropicQuotientOrthogonal_eq_map y
   have h := g.carrierEquiv_map_integralForm e x
   have hδ : L.integralForm (g.carrierEquiv e) C.nullClass =
       L.integralForm e C.nullClass := by
     simpa only [hu] using
       g.carrierEquiv_map_integralForm e C.nullClass
   rw [hf x hx, map_add, map_zsmul, hδ, zsmul_eq_mul, mul_comm _ (L.integralForm e C.nullClass)] at h
-  rw [negPairingOnOrthogonal_apply, LinearMap.smul_apply, smul_eq_mul]
+  rw [negPairingOnOrthogonal_apply, restrictIsotropicQuotientMap_apply,
+    LinearMap.smul_apply, smul_eq_mul]
   simp only [isotropicQuotientMap, integralForm_restrictRadicalQuotientMap,
     map_sub, LinearMap.sub_apply, neg_sub]
   exact sub_eq_of_eq_add' h.symm
@@ -85,8 +92,9 @@ theorem negPairingOnOrthogonalProdWeightedPairing_isotropicQuotientMap_carrierEq
     {k : ZMod n} (hg : ∀ i, g.carrierEquiv (C.comp i) = C.comp (i + k))
     (f : Module.Dual ℤ C.isotropicQuotientOrthogonal)
     (hf : ∀ x : L, ∀ hx : x ∈ C.cycleOrthogonal,
-      g.carrierEquiv x = x + f ⟨_, C.isotropicQuotientMap_mem_isotropicQuotientOrthogonal hx⟩ •
-        C.nullClass)
+      g.carrierEquiv x = x + f (L.restrictIsotropicQuotientMap
+        (C.nullOrthogonal_def ▸ C.cycleOrthogonal_le_nullOrthogonal)
+        C.isotropicQuotientOrthogonal_eq_map ⟨x, hx⟩) • C.nullClass)
     (e : L) :
     C.negPairingOnOrthogonalProdWeightedPairing
       (L.isotropicQuotientMap C.nullClass ⟨g.carrierEquiv e - e,
@@ -105,8 +113,9 @@ theorem negPairingOnOrthogonalProdWeightedPairing_isotropicQuotientMap_carrierEq
     {k : ZMod n} (hg : ∀ i, g.carrierEquiv (C.comp i) = C.comp (i + k))
     (f : Module.Dual ℤ C.isotropicQuotientOrthogonal)
     (hf : ∀ x : L, ∀ hx : x ∈ C.cycleOrthogonal,
-      g.carrierEquiv x = x + f ⟨_, C.isotropicQuotientMap_mem_isotropicQuotientOrthogonal hx⟩ •
-        C.nullClass)
+      g.carrierEquiv x = x + f (L.restrictIsotropicQuotientMap
+        (C.nullOrthogonal_def ▸ C.cycleOrthogonal_le_nullOrthogonal)
+        C.isotropicQuotientOrthogonal_eq_map ⟨x, hx⟩) • C.nullClass)
     (e : L) (he : L.integralForm e C.nullClass = 1) :
     C.negPairingOnOrthogonalProdWeightedPairing
       (L.isotropicQuotientMap C.nullClass ⟨g.carrierEquiv e - e,
