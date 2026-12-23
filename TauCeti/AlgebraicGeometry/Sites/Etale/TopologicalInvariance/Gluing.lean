@@ -40,20 +40,6 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 
-/-- An étale `X`-scheme `V` is a base change along `f` of an étale `Y`-scheme iff there is a
-cartesian square over `f` with left side `V ⟶ X` and right side étale. -/
-theorem mem_essImage_smallEtaleBaseChange_iff (V : X.Etale) :
-    f.smallEtaleBaseChange.essImage V ↔
-      ∃ (U : Scheme.{u}) (u : U ⟶ Y) (g : V.left ⟶ U),
-        AlgebraicGeometry.Etale u ∧ IsPullback g V.hom u f := by
-  refine ⟨fun ⟨U, ⟨e⟩⟩ ↦ ?_, fun ⟨U, u, g, hu, h⟩ ↦
-    ⟨Etale.mk u, ⟨MorphismProperty.Over.isoMk h.isoPullback.symm h.isoPullback_inv_snd⟩⟩⟩
-  let i : V.left ≅ pullback U.hom f :=
-    (Etale.forget X ⋙ CategoryTheory.Over.forget X).mapIso e.symm
-  have hi : i.hom ≫ pullback.snd U.hom f = V.hom := MorphismProperty.Over.w e.inv
-  exact ⟨U.left, U.hom, i.hom ≫ pullback.fst U.hom f, U.prop, .of_iso_pullback
-    ⟨by rw [Category.assoc, pullback.condition, reassoc_of% hi]⟩ i rfl hi⟩
-
 /-- Two maps `i : W ⟶ U ×_Y X` and `i' : W' ⟶ U' ×_Y X` compatible with the base change `m` of
 `k : U ⟶ U'` have compatible projections to `U` and `U'`. -/
 private theorem comp_fst_comp_eq_of_comp_eq {f : X ⟶ Y} {W W' U U' : Scheme.{u}} {u : U ⟶ Y}

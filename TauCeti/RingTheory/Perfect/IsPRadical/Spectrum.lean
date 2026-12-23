@@ -41,7 +41,7 @@ By Zorn's lemma every ideal is good, in particular the zero ideal.
 
 * `IsPRadical.of_isIntegral_of_bijective_comap_of_residueField`: the criterion in terms of residue
   fields.
-* `IsPRadical.of_bijective_comap_of_injective_comp`: the criterion in terms of homomorphisms to
+* `IsPRadical.of_surjective_comap_of_injective_comp`: the criterion in terms of homomorphisms to
   fields.
 
 ## References
@@ -368,16 +368,17 @@ private theorem exists_mul_pow_sub_mem {A : Type*} {B : Type u} [CommRing A] [Co
   simp [Ideal.algebraMap_quotient_residueField_mk, hi, mul_div_cancel₀ _ ht₀]
 
 /-- **Universal homeomorphisms in characteristic `p` are `p`-radical.** Let `φ : A →+* B` be a ring
-map with `p = 0` in `A`. If `φ` is integral, `Spec B → Spec A` is bijective and restriction along
+map with `p = 0` in `A`. If `φ` is integral, `Spec B → Spec A` is surjective and restriction along
 `φ` is injective on homomorphisms to every field, then `φ` is `p`-radical. These hypotheses hold
 when `Spec B → Spec A` is a universal homeomorphism, see
 `TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism.isPRadical`. -/
-theorem _root_.IsPRadical.of_bijective_comap_of_injective_comp {A : Type*} {B : Type u} [CommRing A]
-    [CommRing B] (φ : A →+* B) (p : ℕ) [Fact p.Prime] (hA : (p : A) = 0)
-    (hint : φ.IsIntegral) (hbij : Function.Bijective (PrimeSpectrum.comap φ))
+theorem _root_.IsPRadical.of_surjective_comap_of_injective_comp {A : Type*} {B : Type u}
+    [CommRing A] [CommRing B] (φ : A →+* B) (p : ℕ) [Fact p.Prime] (hA : (p : A) = 0)
+    (hint : φ.IsIntegral) (hsurj : Function.Surjective (PrimeSpectrum.comap φ))
     (hφ : ∀ (K : Type u) [Field K], Function.Injective fun g : B →+* K ↦ g.comp φ) :
     IsPRadical φ p :=
-  .of_isIntegral_of_bijective_comap_of_residueField φ p hA hint hbij fun Q b ↦
-    exists_mul_pow_sub_mem φ p hA hφ Q.asIdeal b
+  .of_isIntegral_of_bijective_comap_of_residueField φ p hA hint
+    ⟨PrimeSpectrum.comap_injective_of_injective_comp φ hφ, hsurj⟩ fun Q b ↦
+      exists_mul_pow_sub_mem φ p hA hφ Q.asIdeal b
 
 end TauCeti

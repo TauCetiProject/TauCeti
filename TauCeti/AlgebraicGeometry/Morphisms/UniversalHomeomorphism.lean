@@ -216,9 +216,8 @@ some `p ^ n`-th power in the image of `R`, and the kernel of `R ⟶ S` is nil. -
 theorem IsUniversalHomeomorphism.isPRadical (p : ℕ) [Fact p.Prime] {R S : CommRingCat.{u}}
     (φ : R ⟶ S) [IsUniversalHomeomorphism (Spec.map φ)] (hR : (p : R) = 0) :
     IsPRadical φ.hom p := by
-  obtain ⟨hint, hφ, -⟩ := (IsUniversalHomeomorphism.SpecMap_iff φ).mp ‹_›
-  exact .of_bijective_comap_of_injective_comp φ.hom p hR hint
-    (IsUniversalHomeomorphism.isHomeomorph (Spec.map φ)).bijective hφ
+  obtain ⟨hint, hφ, hsurj⟩ := (IsUniversalHomeomorphism.SpecMap_iff φ).mp ‹_›
+  exact .of_surjective_comap_of_injective_comp φ.hom p hR hint hsurj hφ
 
 section Field
 

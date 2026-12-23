@@ -58,6 +58,9 @@ commutative-square comparisons, and `smallEtalePseudofunctor` are proved in
   `AlgebraicGeometry.Scheme.Hom.range_smallEtaleBaseChange_map_left`: base change of a `Y.Etale`
   morphism is a scheme pullback square, so its set-theoretic range is the preimage of the original
   range; in particular jointly surjective étale families remain jointly surjective.
+* `AlgebraicGeometry.Scheme.Hom.mem_essImage_smallEtaleBaseChange_iff`: an étale `X`-scheme is in
+  the essential image of `f.smallEtaleBaseChange` iff it is the left side of a cartesian square over
+  `f` whose right side is étale.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleBaseChange_functorPushforward_mem_iff`:
   base change preserves and reflects covering sieves on `V` when `V ×_Y X ⟶ V` is surjective.
 * `AlgebraicGeometry.Scheme.Hom.faithful_smallEtaleBaseChange`: `f.smallEtaleBaseChange` is
@@ -139,6 +142,20 @@ square over `Y`. -/
 theorem isPullback_smallEtaleBaseChange_obj (V : Y.Etale) :
     IsPullback (pullback.fst V.hom f) (f.smallEtaleBaseChange.obj V).hom V.hom f :=
   IsPullback.of_hasPullback V.hom f
+
+/-- An étale `X`-scheme `V` is a base change along `f` of an étale `Y`-scheme iff there is a
+cartesian square over `f` with left side `V ⟶ X` and right side étale. -/
+theorem mem_essImage_smallEtaleBaseChange_iff (V : X.Etale) :
+    f.smallEtaleBaseChange.essImage V ↔
+      ∃ (U : Scheme.{u}) (u : U ⟶ Y) (g : V.left ⟶ U),
+        AlgebraicGeometry.Etale u ∧ IsPullback g V.hom u f := by
+  refine ⟨fun ⟨U, ⟨e⟩⟩ ↦ ?_, fun ⟨U, u, g, hu, h⟩ ↦
+    ⟨Etale.mk u, ⟨MorphismProperty.Over.isoMk h.isoPullback.symm h.isoPullback_inv_snd⟩⟩⟩
+  let i : V.left ≅ pullback U.hom f :=
+    (Etale.forget X ⋙ CategoryTheory.Over.forget X).mapIso e.symm
+  have hi : i.hom ≫ pullback.snd U.hom f = V.hom := MorphismProperty.Over.w e.inv
+  exact ⟨U.left, U.hom, i.hom ≫ pullback.fst U.hom f, U.prop, .of_iso_pullback
+    ⟨by rw [Category.assoc, pullback.condition, reassoc_of% hi]⟩ i rfl hi⟩
 
 /-- Base change identifies the identity neighbourhood at the target with the
 identity neighbourhood at the source. -/
