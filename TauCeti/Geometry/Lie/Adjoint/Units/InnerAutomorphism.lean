@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
 public import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 import TauCeti.Algebra.Lie.GeneralLinear.InnerAutomorphism
 import TauCeti.Geometry.Lie.Adjoint.Units.Basic
+import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
@@ -73,10 +74,7 @@ theorem exists_mem_intLieAlgebra_complexAd_units_eq_smul
   rw [← E.map_intLieAlgebra] at hφ
   obtain ⟨ψ, hψ, rfl⟩ := hφ
   refine ⟨ψ, hψ, fun x ↦ E.toLinearEquiv.injective ?_⟩
-  rw [LieEquiv.coe_toLinearEquiv, hE, ← hφu, MulEquiv.coe_toMonoidHom,
-    LinearMap.GeneralLinearGroup.congrLinearEquiv_apply,
-    LinearMap.GeneralLinearGroup.ofLinearEquiv_smul, LinearEquiv.trans_apply,
-    LinearEquiv.trans_apply, ← LieEquiv.coe_toLinearEquiv E, LinearEquiv.symm_apply_apply,
-    LinearMap.GeneralLinearGroup.coe_toLinearEquiv, Units.smul_def, Module.End.smul_def]
+  rw [← LinearMap.GeneralLinearGroup.congrLinearEquiv_smul_apply, LieEquiv.coe_toLinearEquiv, hE,
+    ← hφu, MulEquiv.coe_toMonoidHom]
 
 end TauCeti.Lie

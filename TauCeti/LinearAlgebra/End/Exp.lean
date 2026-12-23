@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.LinearAlgebra.End.Basic
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import Mathlib.Algebra.Module.BigOperators
+import TauCeti.LinearAlgebra.End.TensorProduct
 import TauCeti.RingTheory.Nilpotent.Exp.Basic
 public import Mathlib.Algebra.Algebra.Tower
 
@@ -345,18 +346,6 @@ section BiadditivePairings
 
 open TensorProduct
 
-/-- An endomorphism of a tensor product is locally nilpotent if it is so at the pure tensors. -/
-private theorem exists_pow_apply_eq_zero_of_tmul {M N : Type*} [AddCommGroup M] [AddCommGroup N]
-    {D : Module.End ℤ (M ⊗[ℤ] N)} (hD : ∀ x y, ∃ n, (D ^ n) (x ⊗ₜ y) = 0) (t : M ⊗[ℤ] N) :
-    ∃ n, (D ^ n) t = 0 := by
-  induction t with
-  | tmul x y => exact hD x y
-  | add a b ha hb =>
-    obtain ⟨n, hn⟩ := ha
-    obtain ⟨m, hm⟩ := hb
-    exact ⟨max n m, by rw [map_add, Module.End.pow_map_zero_of_le (le_max_left n m) hn,
-      Module.End.pow_map_zero_of_le (le_max_right n m) hm, add_zero]⟩
-
 /-- **A Leibniz-compatible biadditive pairing intertwines locally nilpotent exponentials.** If
 `D₃ (B x y) = B x (D₂ y) + B (D₁ x) y` for locally nilpotent `D₁`, `D₂` and `D₃`, then
 `exp D₃ (B x y) = B (exp D₁ x) (exp D₂ y)`. The three endomorphisms may be linear over different
@@ -378,15 +367,15 @@ theorem AddMonoidHom.locallyNilpotentExp_biadditive_of_leibniz {R₁ R₂ R₃ M
   have hL (x : M) : Function.Semiconj (TensorProduct.mk ℤ M N x) D₂ DL := fun y ↦ by simp [DL]
   have hR (y : N) : Function.Semiconj ((TensorProduct.mk ℤ M N).flip y) D₁ DR := fun x ↦ by
     simp [DR]
-  have hDL : ∀ t, ∃ n, (DL ^ n) t = 0 := exists_pow_apply_eq_zero_of_tmul fun x y ↦
+  have hDL : ∀ t, ∃ n, (DL ^ n) t = 0 := Module.End.exists_pow_apply_eq_zero_of_tmul fun x y ↦
     (h₂ y).imp fun n hn ↦ by
       rw [pow_apply_eq_iterate] at hn ⊢
       simpa [hn] using ((hL x).iterate_right n y).symm
-  have hDR : ∀ t, ∃ n, (DR ^ n) t = 0 := exists_pow_apply_eq_zero_of_tmul fun x y ↦
+  have hDR : ∀ t, ∃ n, (DR ^ n) t = 0 := Module.End.exists_pow_apply_eq_zero_of_tmul fun x y ↦
     (h₁ x).imp fun n hn ↦ by
       rw [pow_apply_eq_iterate] at hn ⊢
       simpa [hn] using ((hR y).iterate_right n x).symm
-  have hc : Commute DL DR := by ext; simp [DL, DR]
+  have hc : Commute DL DR := (Module.End.commute_rTensor_lTensor _ _).symm
   let m : M ⊗[ℤ] N →+ P := TensorProduct.liftAddHom B fun r x y ↦ by simp
   have hm (t) : m ((DL + DR) t) = D₃ (m t) := by
     induction t with

@@ -81,10 +81,7 @@ theorem map_expAd_eq_self_of_mem_center {x : L}
     (hx : ∀ y, ∃ n, ((LieAlgebra.ad K L x) ^ n) y = 0) {u : U}
     (hu : u ∈ Subalgebra.center K U) : map K (expAd x hx).toLieHom u = u := by
   let _ : Module ℚ U := Module.compHom U (algebraMap ℚ K)
-  have hx' : ∀ y, ∃ n, (LieDerivation.ad K L x)^[n] y = 0 := by
-    have hc : ⇑(LieDerivation.ad K L x) = ⇑(LieAlgebra.ad K L x) := funext fun y ↦ by simp
-    simpa only [hc, ← pow_apply_eq_iterate] using hx
-  rw [expAd_eq_taylorExp x hx hx', map_taylorExp,
+  rw [expAd_eq_taylorExp x hx, map_taylorExp,
     Module.End.locallyNilpotentExp_apply_eq_sum _ _ (k := 1)
     (by rw [envelopingDerivation_ad, pow_one, coe_innerDerivation, LieAlgebra.ad_apply, ← lie_skew,
       (mem_center_iff_forall_lie_ι K L).1 hu, neg_zero])]

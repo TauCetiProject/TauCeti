@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.InnerAutomorphism
 public import TauCeti.Algebra.Lie.Sl2.Basic
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Basic
+import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
 # The group of inner automorphisms of a Lie algebra
@@ -241,10 +242,9 @@ theorem congrLinearEquiv_ofLinearEquiv_expAd (e : L ≃ₗ⁅K⁆ L') {x : L}
       ofLinearEquiv (expAd (e x) ((e : L →ₗ⁅K⁆ L').isNilpotent_ad_of_surjective e.surjective
         hx).exists_pow_apply_eq_zero).toLinearEquiv := by
   have hx' := (e : L →ₗ⁅K⁆ L').isNilpotent_ad_of_surjective e.surjective hx
-  ext y
+  refine eq_of_smul_eq_smul (α := L') fun y ↦ ?_
   obtain ⟨y, rfl⟩ := e.toLinearEquiv.surjective y
-  rw [congrLinearEquiv_apply, coe_ofLinearEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    LinearEquiv.symm_apply_apply]
+  rw [congrLinearEquiv_smul_apply]
   simpa using
     (e : L →ₗ⁅K⁆ L').map_expAd hx.exists_pow_apply_eq_zero hx'.exists_pow_apply_eq_zero y
 
