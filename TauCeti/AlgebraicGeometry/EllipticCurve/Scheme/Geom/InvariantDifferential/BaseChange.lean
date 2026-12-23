@@ -43,8 +43,8 @@ change.
 * `EllipticCurveGeom.baseChangeHom_invariantDifferentialLineBaseChangeIso_hom_app`:
   its value on the invariant differentials of charts.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.hom_ext_pullback_invariantDifferentialLine`:
-  morphisms out of `f^* ω_{E/S}` are determined by their values on the invariant differentials of
-  a covering set of charts.
+  morphisms out of `f^* ω_{E/S}` are determined, locally on `S'`, by their values on the pullbacks
+  of the invariant differentials of charts of `E`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.eq_invariantDifferentialLineBaseChangeIso`:
   uniqueness.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.invariantDifferentialLineBaseChangeIso_id` and
@@ -114,13 +114,11 @@ private theorem bigSectionsRestrictLE_pulledDifferential (i j : BaseChangeChart 
 -- The charts of `E'` which are base changes of charts of `E` form an fpqc covering family.
 private theorem ofArrows_chart_mem_fpqcTopology (h0 : E'.zero ≫ g = f ≫ E.zero) :
     Sieve.ofArrows _ (fun i : BaseChangeChart hg ↦ i.chart.baseMap) ∈ Scheme.fpqcTopology S' :=
-  Scheme.zariskiTopology_le_fpqcTopology _
-    (Scheme.Cover.mem_grothendieckTopology (P := @IsOpenImmersion)
-      (.mkOfCovers (BaseChangeChart hg) (fun i ↦ i.chart.base) (fun i ↦ i.chart.baseMap) fun s ↦ by
-        obtain ⟨A⟩ := E.localModel
-        obtain ⟨i, hi⟩ := A.covers (f s)
-        obtain ⟨k, h, H, hs⟩ := (A.chart i).exists_isBaseChange hg h0 E'.zero_comp hi
-        exact ⟨⟨k, _, h, H⟩, hs⟩))
+  PointedWeierstrassChart.ofArrows_baseMap_mem_fpqcTopology _ fun s ↦ by
+    obtain ⟨A⟩ := E.localModel
+    obtain ⟨i, hi⟩ := A.covers (f s)
+    obtain ⟨k, h, H, hs⟩ := (A.chart i).exists_isBaseChange hg h0 E'.zero_comp hi
+    exact ⟨⟨k, _, h, H⟩, hs⟩
 
 -- The isomorphism, characterised on all the charts of `E'` which are base changes.
 private theorem existsUnique_iso (h0 : E'.zero ≫ g = f ≫ E.zero) :
@@ -169,28 +167,27 @@ theorem baseChangeHom_invariantDifferentialLineBaseChangeIso_hom_app
       E'.chartDifferential k :=
   (existsUnique_iso (hg := hg) h0).choose_spec.1 ⟨k, c, h, H⟩
 
-variable {hg} in
-/-- Two morphisms out of `f^* ω_{E/S}` are equal if around every point of `S'` there is a chart of
-`E'`, the base change of a chart `c` of `E`, over which they agree on the pullback of the invariant
-differential `ω_c`. -/
+/-- Two morphisms out of `f^* ω_{E/S}` are equal if around every point of `S'` there is an open
+immersion `j : V ⟶ S'` with a morphism `h` over `f` to the base of a chart `c` of `E`, over which
+they agree on the pullback of the invariant differential `ω_c`. -/
 theorem hom_ext_pullback_invariantDifferentialLine {N : S'.Modules}
     {φ ψ : (Scheme.Modules.pullback f).obj E.invariantDifferentialLine.obj ⟶ N}
-    (H : ∀ s : S', ∃ (k : PointedWeierstrassChart E'.structureMap E'.zero)
-      (c : PointedWeierstrassChart E.structureMap E.zero) (h : k.base ⟶ c.base)
-      (H : IsBaseChange hg k c h), s ∈ Set.range k.baseMap ∧
-        (baseChangeHom φ k.baseMap).app ⊤ (bigSectionsRestrictLE E.invariantDifferentialLine.obj h
-          H.comp_baseMap ⊤ ⊤ h.preimage_top.ge (E.chartDifferential c)) =
-        (baseChangeHom ψ k.baseMap).app ⊤ (bigSectionsRestrictLE E.invariantDifferentialLine.obj h
-          H.comp_baseMap ⊤ ⊤ h.preimage_top.ge (E.chartDifferential c))) :
+    (H : ∀ s : S', ∃ (V : Scheme.{u}) (j : V ⟶ S') (_ : IsOpenImmersion j)
+      (c : PointedWeierstrassChart E.structureMap E.zero) (h : V ⟶ c.base)
+      (w : h ≫ c.baseMap = j ≫ f), s ∈ Set.range j ∧
+        (baseChangeHom φ j).app ⊤ (bigSectionsRestrictLE E.invariantDifferentialLine.obj h
+          w ⊤ ⊤ h.preimage_top.ge (E.chartDifferential c)) =
+        (baseChangeHom ψ j).app ⊤ (bigSectionsRestrictLE E.invariantDifferentialLine.obj h
+          w ⊤ ⊤ h.preimage_top.ge (E.chartDifferential c))) :
     φ = ψ := by
-  choose k c h H hs hφ using H
-  have hcov : TopologicalSpace.IsOpenCover fun s ↦ (k s).baseMap.opensRange :=
+  choose V j hj c h w hs hφ using H
+  have hcov : TopologicalSpace.IsOpenCover fun s ↦ (j s).opensRange :=
     .mk (top_unique fun s _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨s, hs s⟩)
-  refine (jointlyFaithful_pullback_of_isOpenCover_opensRange (fun s ↦ (k s).baseMap)
-    hcov).map_injective fun s ↦ ?_
-  have := isIso_unitHomEquivTop_symm_pulledDifferential ⟨k s, c s, h s, H s⟩
-  have h := hom_ext_of_epi_unitHomEquivTop_symm (pulledDifferential ⟨k s, c s, h s, H s⟩)
-    (IsIso.epi_of_iso (C := (k s).base.Modules) _) (hφ s)
+  refine (jointlyFaithful_pullback_of_isOpenCover_opensRange j hcov).map_injective fun s ↦ ?_
+  have := isIso_unitHomEquivTop_symm_bigSectionsRestrictLE (h s) (w s) _
+    (E.isIso_unitHomEquivTop_symm_chartDifferential (c s))
+  have h := hom_ext_of_epi_unitHomEquivTop_symm _
+    (IsIso.epi_of_iso (C := (V s).Modules) _) (hφ s)
   rwa [baseChangeHom_def, baseChangeHom_def, cancel_epi] at h
 
 /-- **Uniqueness of the base change isomorphism.** A morphism `f^* ω_{E/S} ⟶ ω_{E'/S'}` which,
@@ -207,7 +204,7 @@ theorem eq_invariantDifferentialLineBaseChangeIso (h0 : E'.zero ≫ g = f ≫ E.
     θ = (invariantDifferentialLineBaseChangeIso hg h0).hom :=
   hom_ext_pullback_invariantDifferentialLine fun s ↦ by
     obtain ⟨k, c, h, H, hs, hk⟩ := hθ s
-    exact ⟨k, c, h, H, hs, hk.trans
+    exact ⟨k.base, k.baseMap, k.baseMap_open, c, h, H.comp_baseMap, hs, hk.trans
       (baseChangeHom_invariantDifferentialLineBaseChangeIso_hom_app hg h0 H).symm⟩
 
 variable (E) in

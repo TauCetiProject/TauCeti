@@ -47,6 +47,8 @@ restriction of `ω_{E/S}` to the base of `c` (`EllipticCurveGeom.chartDifferenti
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.ofArrows_baseMap_mem_fpqcTopology`: the bases
+  of a covering family of charts form an fpqc covering family.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.nonempty_toDescentData_invariantDifferentialLine_iso`
   (on the chart bases, the descent datum of `ω_{E/S}` is the twist of that of `𝒪_S`).
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.bigSectionsRestrictLE_chartDifferential`: the
@@ -102,6 +104,15 @@ theorem differentialCocycle_val {Y : Scheme.{u}} {i₁ i₂ : ι} (f₁ : Y ⟶ 
 
 end Cocycle
 
+/-- The bases of a family of pointed Weierstrass charts whose images cover `S` form an fpqc covering
+family, since they are open immersions. -/
+theorem ofArrows_baseMap_mem_fpqcTopology {ι : Type*} (c : ι → PointedWeierstrassChart π zero)
+    (hc : ∀ s : S, ∃ i, s ∈ Set.range (c i).baseMap) :
+    Sieve.ofArrows _ (fun i ↦ (c i).baseMap) ∈ Scheme.fpqcTopology S :=
+  Scheme.zariskiTopology_le_fpqcTopology _
+    (Scheme.Cover.mem_grothendieckTopology (P := @IsOpenImmersion)
+      (.mkOfCovers ι (fun i ↦ (c i).base) (fun i ↦ (c i).baseMap) hc))
+
 end PointedWeierstrassChart
 
 /-! ### The invariant differential line -/
@@ -117,13 +128,10 @@ they are open immersions whose images cover the base. -/
 theorem ofArrows_baseMap_mem_fpqcTopology :
     Sieve.ofArrows _ (fun c : PointedWeierstrassChart E.structureMap E.zero ↦ c.baseMap) ∈
       Scheme.fpqcTopology S :=
-  Scheme.zariskiTopology_le_fpqcTopology _
-    (Scheme.Cover.mem_grothendieckTopology (P := @IsOpenImmersion)
-      (.mkOfCovers (PointedWeierstrassChart E.structureMap E.zero) (fun c ↦ c.base)
-        (fun c ↦ c.baseMap) fun s ↦ by
-          obtain ⟨A⟩ := E.localModel
-          obtain ⟨i, b, hb⟩ := A.covers s
-          exact ⟨A.chart i, b, hb⟩))
+  PointedWeierstrassChart.ofArrows_baseMap_mem_fpqcTopology _ fun s ↦ by
+    obtain ⟨A⟩ := E.localModel
+    obtain ⟨i, hi⟩ := A.covers s
+    exact ⟨A.chart i, hi⟩
 
 /-- The cocycle of invariant differentials of `E` on the bases of all of its pointed Weierstrass
 charts. -/
@@ -175,8 +183,9 @@ theorem isIso_unitHomEquivTop_symm_chartDifferential
     (c : PointedWeierstrassChart E.structureMap E.zero) :
     IsIso (C := c.base.Modules)
       (((Scheme.Modules.pullback c.baseMap).obj
-        E.invariantDifferentialLine.obj).unitHomEquivTop.symm (E.chartDifferential c)) :=
-  UnitCocycle.isIso_unitHomEquivTop_symm_generator _ c
+        E.invariantDifferentialLine.obj).unitHomEquivTop.symm (E.chartDifferential c)) := by
+  rw [chartDifferential_def]
+  exact UnitCocycle.isIso_unitHomEquivTop_symm_generator _ c
 
 /-- **The invariant differentials of two charts.** Over a scheme `Y` with maps `f₁` and `f₂` to the
 bases of `c₁` and `c₂` agreeing over `S`, the restrictions of the invariant differentials satisfy
@@ -188,8 +197,10 @@ theorem bigSectionsRestrictLE_chartDifferential
         f₁.preimage_top.ge (E.chartDifferential c₁) =
       ((PointedWeierstrassChart.variableChange c₁ c₂ (h₁.trans h₂.symm)).u : Γ(Y, ⊤)) •
         Scheme.Modules.bigSectionsRestrictLE E.invariantDifferentialLine.obj f₂ h₂ ⊤ ⊤
-          f₂.preimage_top.ge (E.chartDifferential c₂) :=
-  UnitCocycle.bigSectionsRestrictLE_generator _ f₁ f₂ h₁ h₂
+          f₂.preimage_top.ge (E.chartDifferential c₂) := by
+  rw [chartDifferential_def, chartDifferential_def]
+  exact (UnitCocycle.bigSectionsRestrictLE_generator _ f₁ f₂ h₁ h₂).trans
+    (congrArg (· • _) (PointedWeierstrassChart.differentialCocycle_val id f₁ f₂ _))
 
 end EllipticCurveGeom
 

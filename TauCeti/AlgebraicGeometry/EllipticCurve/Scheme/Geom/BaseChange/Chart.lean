@@ -134,6 +134,8 @@ noncomputable def baseChangeBaseIso (hsec : j ≫ zero' ≫ π' = j) :
 theorem baseChangeBaseIso_hom_comp (hsec : j ≫ zero' ≫ π' = j) :
     (c.baseChangeBaseIso hg h0 j h hh hsec).hom ≫ j =
       (c.baseChange hg h0 j h hh hsec).baseMap :=
+  -- By definition `c.baseChangeBaseIso` is the identity of `V`, and the morphism from the base of
+  -- `c.baseChange` to `S'` is `j`.
   Category.id_comp _
 
 /-- The chart `c.baseChange hg h0 j h hh hsec` is the base change of `c` along `h`. -/
