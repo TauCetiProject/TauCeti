@@ -25,6 +25,10 @@ resulting algebra homomorphism from `MvPolynomial J 𝕋` to the families `S →
 * `TauCeti.mvPolynomialEval_apply`: its value at `x` is `MvPolynomial.map` for the evaluation at
   `x`.
 * `TauCeti.mvPolynomialEval_C`, `TauCeti.mvPolynomialEval_X`: its values on constants and variables.
+* `TauCeti.coeff_mvPolynomialEval`: the coefficients of its value at `x` are those of the
+  polynomial, evaluated at `x`.
+* `TauCeti.mvPolynomialEval_injective`: a polynomial over `𝕋` is determined by its family of
+  polynomials over `K`.
 -/
 
 public section
@@ -62,5 +66,16 @@ theorem mvPolynomialEval_X (j : J) :
     mvPolynomialEval J 𝕋 (MvPolynomial.X j) = fun _ ↦ MvPolynomial.X j := by
   funext x
   simp [mvPolynomialEval_apply]
+
+/-- The coefficients of `mvPolynomialEval J 𝕋 F x` are those of `F`, evaluated at `x`. -/
+@[simp]
+theorem coeff_mvPolynomialEval (F : MvPolynomial J 𝕋) (x : S) (d : J →₀ ℕ) :
+    (mvPolynomialEval J 𝕋 F x).coeff d = (F.coeff d).val x := by
+  simp [mvPolynomialEval_apply, MvPolynomial.coeff_map]
+
+/-- A polynomial over `𝕋` is determined by its family of polynomials over `K`. -/
+theorem mvPolynomialEval_injective : Function.Injective (mvPolynomialEval J 𝕋) :=
+  fun F F' h ↦ MvPolynomial.ext _ _ fun d ↦ Subtype.ext <| funext fun x ↦ by
+    simpa only [coeff_mvPolynomialEval] using congr((($h) x).coeff d)
 
 end TauCeti
