@@ -129,9 +129,7 @@ theorem isForestCode_one_rotate_vervaatIndex {w : List ℕ} (hsum : w.sum + 1 = 
       omega
     · have h := hlt (k - (w.length - w.vervaatIndex)) (by omega) (by omega)
       omega
-  · have h := lukasiewiczPath_length (w.rotate w.vervaatIndex)
-    rw [length_rotate, (rotate_perm w w.vervaatIndex).sum_eq] at h
-    omega
+  · simpa using lukasiewiczPath_length_eq_neg_one (w := w.rotate w.vervaatIndex) (by simpa)
 
 /-- **The discrete Vervaat transform.** Under the sum condition, exactly one rotation with index
 below `w.length` codes a tree: the rotation by the Vervaat index, normalized modulo the length. -/
