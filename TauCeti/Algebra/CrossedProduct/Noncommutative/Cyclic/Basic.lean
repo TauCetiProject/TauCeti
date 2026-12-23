@@ -8,6 +8,9 @@ module
 public import TauCeti.Algebra.CrossedProduct.Noncommutative.Basic
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.LinearAlgebra.Complex.Module
+import TauCeti.Algebra.Group.Pow
+import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Data.Nat.Carry
 
 /-!
 # Cyclic crossed systems
@@ -26,6 +29,14 @@ fields, for example `L ⊗ K`.
 * `TauCeti.CrossedSystem.cyclicGen`: the generator `U`.
 * `TauCeti.CrossedSystem.cyclicPowBasis`: the basis of powers of `U`.
 * `TauCeti.CrossedSystem.cyclicLift`: the universal property.
+
+## References
+
+* P. Gille and T. Szamuely, *Central Simple Algebras and Galois Cohomology* (2006), §2.5 and §4.7,
+  for cyclic algebras over a field and their factor system with carry. The counterpart in this
+  library is `TauCeti.TwoCocycle.cyclic` in `TauCeti/Algebra/CrossedProduct/Cyclic.lean`.
+* G. Karpilovsky, *Projective Representations of Finite Groups* (1985), for crossed systems over
+  noncommutative coefficients.
 -/
 
 public section
@@ -36,45 +47,15 @@ universe u v w
 
 variable {k : Type u} {S : Type v} [CommSemiring k] [Semiring S] [_root_.Algebra k S]
 
-/-- If `u f(s) = f(σ s) u` for all `s`, then `u^i f(s) = f(σ^i s) u^i`. -/
-theorem pow_mul_map_eq_map_pow_mul {R : Type w} [Semiring R] [_root_.Algebra k R]
-    {σ : S ≃ₐ[k] S} (f : S →ₐ[k] R) (u : R) (hu : ∀ s, u * f s = f (σ s) * u) (i : ℕ) (s : S) :
-    u ^ i * f s = f ((σ ^ i) s) * u ^ i := by
-  induction i generalizing s with
-  | zero => simp
-  | succ i ih =>
-    rw [pow_succ, mul_assoc, hu, ← mul_assoc, ih]
-    rw [mul_assoc, pow_succ σ, AlgEquiv.mul_apply]
-
-/-- Carrying of quotients: the quotients of `x` and of `x % n + y` add up to that of `x + y`. -/
-private theorem div_add_mod_add_div (n x y : ℕ) [NeZero n] :
-    x / n + (x % n + y) / n = (x + y) / n := by
-  have h : x + y = x % n + y + n * (x / n) := by
-    have := Nat.mod_add_div x n
-    omega
-  rw [h, Nat.add_mul_div_left _ _ (NeZero.pos n), add_comm]
-
-/-- Powers of an automorphism fix the powers of a fixed element. -/
-private theorem pow_apply_pow {σ : S ≃ₐ[k] S} {b : S} (hb : σ b = b) (i q : ℕ) :
-    (σ ^ i) (b ^ q) = b ^ q := by
-  induction i with
-  | zero => simp
-  | succ i ih => rw [pow_succ, AlgEquiv.mul_apply, map_pow σ, hb, ih]
-
 /-- Moving `σ^i` past `b^(i / n)` leaves `σ^(i % n)`. -/
 private theorem pow_apply_mul_pow_div {σ : S ≃ₐ[k] S} {n : ℕ} {b : S}
     (hσ : ∀ s, (σ ^ n) s * b = b * s) (i : ℕ) (s : S) :
     (σ ^ i) s * b ^ (i / n) = b ^ (i / n) * (σ ^ (i % n)) s := by
-  have h : ∀ q x, (σ ^ (n * q)) x * b ^ q = b ^ q * x := by
-    intro q
-    induction q with
-    | zero => simp
-    | succ q ih =>
-      intro x
-      rw [Nat.mul_succ, Nat.add_comm, pow_add, AlgEquiv.mul_apply, pow_succ' b]
-      rw [← mul_assoc, hσ, mul_assoc, ih, mul_assoc]
-  conv_lhs => arg 1; rw [← Nat.div_add_mod i n, pow_add, AlgEquiv.mul_apply]
-  exact h _ _
+  -- `b` semiconjugates `s` to `σ^n(s)`, so `b^(i / n)` semiconjugates `s` to `σ^(n (i / n))(s)`.
+  have h := SemiconjBy.pow_left_iterate (f := id) (σ := ⇑(σ ^ n)) (fun x ↦ (hσ x).symm) (i / n)
+    ((σ ^ (i % n)) s)
+  rw [← AlgEquiv.coe_pow, ← pow_mul] at h
+  simpa only [id_eq, ← AlgEquiv.mul_apply, ← pow_add, Nat.div_add_mod] using h.eq.symm
 
 variable (σ : S ≃ₐ[k] S) (n : ℕ) [NeZero n] (b : Sˣ) (hb : σ b = b)
   (hσ : ∀ s, (σ ^ n) s * b = b * s)
@@ -92,10 +73,9 @@ def cyclic : CrossedSystem k S (Multiplicative (ZMod n)) where
     exact pow_apply_mul_pow_div hσ _ d
   factor_assoc g h j := by
     simp only [toAdd_mul, ZMod.val_add, Units.val_pow_eq_pow_val]
-    rw [pow_apply_pow hb, ← pow_add, ← pow_add]
-    rw [div_add_mod_add_div, add_comm g.toAdd.val ((_ + _) % n), div_add_mod_add_div]
-    congr 2
-    omega
+    rw [map_pow, AlgEquiv.coe_pow, Function.iterate_fixed hb, ← pow_add, ← pow_add]
+    rw [Nat.div_add_mod_add_div, add_comm g.toAdd.val ((_ + _) % n), Nat.div_add_mod_add_div]
+    rw [add_rotate]
 
 /-- The class of `i` acts by `σ^i`, where `0 ≤ i < n`. -/
 @[simp]
@@ -112,6 +92,12 @@ and `n ≠ 0`. It is the basis element of the class of `1` if `n ≥ 2`, and it 
 noncomputable def cyclicGen : Algebra (cyclic σ n b hb hσ) :=
   Algebra.inc _ ((b : S) ^ (1 / n)) * Algebra.basis _ (Multiplicative.ofAdd 1)
 
+/-- The generator is `b^(1 / n) [1]`, for `σ b = b`, `σ^n(s) b = b s` and `n ≠ 0`. This is the
+case `i = 1` of `cyclicGen_pow`. -/
+theorem cyclicGen_def :
+    cyclicGen σ n b hb hσ =
+      Algebra.inc _ ((b : S) ^ (1 / n)) * Algebra.basis _ (Multiplicative.ofAdd 1) := (rfl)
+
 /-- The powers of `U`: `U^i = b^(i / n) [i mod n]` for every `i`, when `σ b = b`,
 `σ^n(s) b = b s` and `n ≠ 0`. -/
 theorem cyclicGen_pow (i : ℕ) :
@@ -120,17 +106,15 @@ theorem cyclicGen_pow (i : ℕ) :
   induction i with
   | zero => simp
   | succ i ih =>
-    have h : i / n + 1 / n + (i % n + 1 % n) / n = (i + 1) / n := by
-      rw [add_right_comm, div_add_mod_add_div, add_comm]
-      rw [add_comm i, div_add_mod_add_div, add_comm]
     have hc : (b : S) ^ (i / n) *
         (cyclic σ n b hb hσ).action (Multiplicative.ofAdd (i : ZMod n)) ((b : S) ^ (1 / n)) *
         (cyclic σ n b hb hσ).factor (Multiplicative.ofAdd (i : ZMod n))
           (Multiplicative.ofAdd 1) = (b : S) ^ ((i + 1) / n) := by
       simp only [cyclic_action, cyclic_factor, toAdd_ofAdd, ZMod.val_natCast,
         ZMod.val_one_eq_one_mod, Units.val_pow_eq_pow_val]
-      rw [pow_apply_pow hb, ← pow_add, ← pow_add, h]
-    rw [pow_succ, ih, cyclicGen, ← Algebra.smul_def, ← Algebra.smul_def, ← Algebra.smul_def]
+      rw [map_pow, AlgEquiv.coe_pow, Function.iterate_fixed hb, ← pow_add, ← pow_add,
+        ← Nat.add_div_eq_div_add_div_add_mod_add_mod_div]
+    rw [pow_succ, ih, cyclicGen_def, ← Algebra.smul_def, ← Algebra.smul_def, ← Algebra.smul_def]
     rw [Algebra.smul_basis_mul_smul_basis, hc, ← ofAdd_add, Nat.cast_succ]
 
 /-- `U^n = b`, when `σ b = b`, `σ^n(s) b = b s` and `n ≠ 0`. -/
@@ -145,7 +129,7 @@ theorem cyclicGen_mul_inc (s : S) :
     cyclicGen σ n b hb hσ * Algebra.inc _ s = Algebra.inc _ (σ s) * cyclicGen σ n b hb hσ := by
   have h : (b : S) ^ (1 / n) * (σ ^ (1 % n)) s = σ s * (b : S) ^ (1 / n) := by
     rw [← pow_apply_mul_pow_div hσ, pow_one]
-  rw [cyclicGen, mul_assoc, Algebra.basis_mul_inc, cyclic_action, toAdd_ofAdd]
+  rw [cyclicGen_def, mul_assoc, Algebra.basis_mul_inc, cyclic_action, toAdd_ofAdd]
   rw [ZMod.val_one_eq_one_mod, ← mul_assoc, ← map_mul, h, map_mul, mul_assoc]
 
 /-- `U` is a unit, when `σ b = b`, `σ^n(s) b = b s` and `n ≠ 0`. -/
@@ -188,18 +172,14 @@ theorem algHom_ext_cyclicGen {F H : Algebra (cyclic σ n b hb hσ) →ₐ[k] R}
   Algebra.algHom_ext hinc fun g ↦ by
     rw [basis_cyclic_eq_cyclicGen_pow, map_pow, map_pow, hgen]
 
-/-- If `u^n = f b`, then `u^m = f(b^(m / n)) u^(m % n)`. -/
-private theorem pow_eq_map_pow_div_mul {f : S →ₐ[k] R} {u : R} {b : S} {n : ℕ}
-    (hn : u ^ n = f b) (m : ℕ) : u ^ m = f (b ^ (m / n)) * u ^ (m % n) := by
-  conv_lhs => rw [← Nat.div_add_mod m n, pow_add, pow_mul, hn, ← map_pow]
-
 /-- The crossed-product lift of `f` and the powers of `u` sends `U` to `u`. -/
 private theorem lift_apply_cyclicGen {f : S →ₐ[k] R} {u : R} (hn : u ^ n = f b) (h) :
     Algebra.lift (c := cyclic σ n b hb hσ) (R := R)
       ⟨(f, fun g ↦ u ^ g.toAdd.val), h⟩ (cyclicGen σ n b hb hσ) = u := by
-  rw [cyclicGen, map_mul, Algebra.lift_inc, Algebra.lift_basis]
+  rw [cyclicGen_def, map_mul, Algebra.lift_inc, Algebra.lift_basis]
   dsimp only
-  rw [toAdd_ofAdd, ZMod.val_one_eq_one_mod, ← pow_eq_map_pow_div_mul hn, pow_one]
+  rw [toAdd_ofAdd, ZMod.val_one_eq_one_mod, map_pow, ← pow_eq_pow_div_mul_pow_mod_of_pow_eq hn,
+    pow_one]
 
 /-- The **universal property of the cyclic algebra**, for `σ b = b`, `σ^n(s) b = b s` and
 `n ≠ 0`: algebra maps out of it correspond to pairs of an algebra map `f` out of `S` and an
@@ -208,12 +188,14 @@ noncomputable def cyclicLift :
     {fu : (S →ₐ[k] R) × R // (∀ s, fu.2 * fu.1 s = fu.1 (σ s) * fu.2) ∧ fu.2 ^ n = fu.1 b} ≃
       (Algebra (cyclic σ n b hb hσ) →ₐ[k] R) where
   toFun fu := Algebra.lift ⟨(fu.val.1, fun g ↦ fu.val.2 ^ g.toAdd.val),
-    fun g s ↦ pow_mul_map_eq_map_pow_mul _ _ fu.property.1 _ s,
+    fun g s ↦ by
+      rw [cyclic_action, AlgEquiv.coe_pow]
+      exact (SemiconjBy.pow_left_iterate (f := fu.val.1) (σ := σ) fu.property.1 _ s).eq,
     fun g h ↦ by
       rw [← pow_add]
       dsimp only
-      rw [cyclic_factor, toAdd_mul, ZMod.val_add, Units.val_pow_eq_pow_val]
-      exact pow_eq_map_pow_div_mul fu.property.2 _,
+      rw [cyclic_factor, toAdd_mul, ZMod.val_add, Units.val_pow_eq_pow_val, map_pow]
+      exact pow_eq_pow_div_mul_pow_mod_of_pow_eq fu.property.2 _,
     by simp⟩
   invFun F := ⟨(F.comp (Algebra.inc _), F (cyclicGen σ n b hb hσ)),
     fun s ↦ by simp only [AlgHom.comp_apply, ← map_mul, cyclicGen_mul_inc],
