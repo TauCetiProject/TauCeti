@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.WittVector.Frobenius.Basic
 public import TauCeti.RingTheory.Perfectoid.Padic
 public import TauCeti.RingTheory.Perfectoid.Tilt
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
+public import TauCeti.RingTheory.Perfectoid.ACris.Basic
 
 /-!
 # Frobenius and Galois actions on `W(C♭)`
@@ -25,12 +26,13 @@ records how the Galois action on `B_dR` interacts with `A_inf` and with the maps
 followed by `A_inf → B_dR` (`TauCeti.shiftedToBDeRham`).
 
 The algebra structures over `ℤ_[p]` and `A_inf` are scoped instances in
-`TauCeti.PadicComplexInt`, as the `ℤ_[p]`-algebra structure of `A_inf` is scoped in `ACris`.
+`TauCeti.PadicComplexInt`, built on the `ℤ_[p]`-algebra structure of `A_inf`, which is scoped in
+`TauCeti.Perfectoid.ACris`; files using them open both scopes. The Frobenius of `A_inf` is
+`WittVector.frobeniusEquiv p (PreTilt 𝓞_ℂ_[p] p)`.
 
 ## Main definitions
 
 * `TauCeti.PadicComplexInt.CFlat`: the field `C♭`.
-* `TauCeti.PadicComplexInt.frobAinf`: the Frobenius of `A_inf`, a ring automorphism.
 * `TauCeti.PadicComplexInt.frobWittCFlat`: the Frobenius of `W(C♭)`, a `ℤ_[p]`-linear
   automorphism.
 * `TauCeti.PadicComplexInt.galWittCFlat`: the action of `σ` on `W(C♭)`, a `ℤ_[p]`-linear
@@ -49,6 +51,8 @@ noncomputable section
 
 namespace TauCeti.PadicComplexInt
 
+open scoped TauCeti.Perfectoid.ACris
+
 variable {p : ℕ} [Fact p.Prime]
 
 variable (p) in
@@ -62,10 +66,6 @@ instance : PerfectRing (CFlat p) p := IsFractionRing.perfectRing (PreTilt 𝓞_�
 /-- `W(C♭)` is a `ℤ_[p]`-algebra. -/
 scoped instance wittCFlatAlgebraPadicInt : Algebra ℤ_[p] (WittVector p (CFlat p)) :=
   (TauCeti.WittVector.padicIntHom p (CFlat p)).toAlgebra
-
-/-- `A_inf` is a `ℤ_[p]`-algebra (as in `ACris`). -/
-scoped instance ainfAlgebraPadicInt : Algebra ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p)) :=
-  (TauCeti.WittVector.padicIntHom p (PreTilt 𝓞_ℂ_[p] p)).toAlgebra
 
 /-- `W(C♭)` is an `A_inf`-algebra. -/
 scoped instance wittCFlatAlgebraAinf :
@@ -96,10 +96,6 @@ scoped instance : IsScalarTower ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p))
     (BDeRham 𝓞_ℂ_[p] p) :=
   IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
 
-/-- The Frobenius of `A_inf`, a ring automorphism. -/
-def frobAinf : RingAut (WittVector p (PreTilt 𝓞_ℂ_[p] p)) :=
-  WittVector.frobeniusEquiv p (PreTilt 𝓞_ℂ_[p] p)
-
 /-- The Frobenius of `W(C♭)`, a `ℤ_[p]`-linear automorphism. -/
 def frobWittCFlat : WittVector p (CFlat p) ≃ₗ[ℤ_[p]] WittVector p (CFlat p) where
   __ := WittVector.frobeniusEquiv p (CFlat p)
@@ -114,9 +110,10 @@ theorem frobWittCFlat_apply (x : WittVector p (CFlat p)) :
 
 /-- The Frobenius of `W(C♭)` is semilinear over the Frobenius of `A_inf`. -/
 theorem frobWittCFlat_smul (r : WittVector p (PreTilt 𝓞_ℂ_[p] p)) (x : WittVector p (CFlat p)) :
-    frobWittCFlat (r • x) = frobAinf r • frobWittCFlat x := by
+    frobWittCFlat (r • x) =
+      WittVector.frobeniusEquiv p (PreTilt 𝓞_ℂ_[p] p) r • frobWittCFlat x := by
   simp only [frobWittCFlat_apply, Algebra.smul_def, map_mul, RingHom.algebraMap_toAlgebra,
-    frobAinf, WittVector.map_frobeniusEquiv]
+    WittVector.map_frobeniusEquiv]
 
 theorem frobWittCFlat_one : frobWittCFlat (1 : WittVector p (CFlat p)) = 1 := by
   simp [frobWittCFlat_apply]
@@ -154,13 +151,18 @@ theorem algebraMap_bDeRham_apply (r : WittVector p (PreTilt 𝓞_ℂ_[p] p)) :
         (TauCeti.toBDeRhamPlus 𝓞_ℂ_[p] p r) := by
   rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply]
 
+theorem galQp_smul_algebraMap_bDeRham (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)
+    (r : WittVector p (PreTilt 𝓞_ℂ_[p] p)) :
+    σ • algebraMap (WittVector p (PreTilt 𝓞_ℂ_[p] p)) (BDeRham 𝓞_ℂ_[p] p) r =
+      algebraMap (WittVector p (PreTilt 𝓞_ℂ_[p] p)) (BDeRham 𝓞_ℂ_[p] p) (σ • r) := by
+  rw [algebraMap_bDeRham_apply, algebraMap_bDeRham_apply,
+    BDeRham.smul_algebraMap_eq_algebraMap_smul, BDeRhamPlus.smul_toBDeRhamPlus]
+
 /-- `σ (a b) = σ(a) σ(b)` for `a ∈ A_inf` and `b ∈ B_dR`. -/
 theorem galQp_smul_ainf_smul (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)
     (a : WittVector p (PreTilt 𝓞_ℂ_[p] p)) (b : BDeRham 𝓞_ℂ_[p] p) :
     σ • (a • b) = (σ • a) • (σ • b) := by
-  rw [Algebra.smul_def, Algebra.smul_def, smul_mul', algebraMap_bDeRham_apply,
-    algebraMap_bDeRham_apply, BDeRham.smul_algebraMap_eq_algebraMap_smul,
-    BDeRhamPlus.smul_toBDeRhamPlus]
+  rw [Algebra.smul_def, Algebra.smul_def, smul_mul', galQp_smul_algebraMap_bDeRham]
 
 /-- The Galois action on `B_dR` is `ℤ_[p]`-linear. -/
 theorem galQp_smul_padicInt_smul (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (z : ℤ_[p])
@@ -175,40 +177,39 @@ theorem ainf_smul_mem_bDeRham {W : Submodule (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRh
   rw [Algebra.smul_def, algebraMap_bDeRham_apply, ← Algebra.smul_def]
   exact W.smul_mem _ hb
 
-theorem galQp_smul_algebraMap_bDeRham (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)
+/-- The powers of the Frobenius of `A_inf` commute with the Galois action. -/
+theorem frobeniusEquiv_pow_smul (a : ℕ) (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)
     (r : WittVector p (PreTilt 𝓞_ℂ_[p] p)) :
-    σ • algebraMap (WittVector p (PreTilt 𝓞_ℂ_[p] p)) (BDeRham 𝓞_ℂ_[p] p) r =
-      algebraMap (WittVector p (PreTilt 𝓞_ℂ_[p] p)) (BDeRham 𝓞_ℂ_[p] p) (σ • r) := by
-  rw [algebraMap_bDeRham_apply, algebraMap_bDeRham_apply,
-    BDeRham.smul_algebraMap_eq_algebraMap_smul, BDeRhamPlus.smul_toBDeRhamPlus]
-
-theorem frobAinf_pow_smul (a : ℕ) (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)
-    (r : WittVector p (PreTilt 𝓞_ℂ_[p] p)) : (frobAinf ^ a) (σ • r) = σ • (frobAinf ^ a) r := by
+    (WittVector.frobeniusEquiv p (PreTilt 𝓞_ℂ_[p] p) ^ a) (σ • r) =
+      σ • (WittVector.frobeniusEquiv p (PreTilt 𝓞_ℂ_[p] p) ^ a) r := by
   induction a with
   | zero => simp
   | succ a ih =>
-    rw [pow_succ', RingAut.mul_apply, RingAut.mul_apply, ih, frobAinf,
-      WittVector.frobeniusEquiv_apply, WittVector.frobenius_smul]
+    rw [pow_succ', RingAut.mul_apply, RingAut.mul_apply, ih, WittVector.frobeniusEquiv_apply,
+      WittVector.frobenius_smul]
 
-theorem frobAinf_pow_inv_smul (a : ℕ) (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)
+/-- The inverse powers of the Frobenius of `A_inf` commute with the Galois action. -/
+theorem frobeniusEquiv_pow_inv_smul (a : ℕ) (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)
     (r : WittVector p (PreTilt 𝓞_ℂ_[p] p)) :
-    (frobAinf ^ a)⁻¹ (σ • r) = σ • (frobAinf ^ a)⁻¹ r := by
-  apply (frobAinf ^ a).injective
-  rw [frobAinf_pow_smul, ← RingAut.mul_apply, ← RingAut.mul_apply, mul_inv_cancel,
+    (WittVector.frobeniusEquiv p (PreTilt 𝓞_ℂ_[p] p) ^ a)⁻¹ (σ • r) =
+      σ • (WittVector.frobeniusEquiv p (PreTilt 𝓞_ℂ_[p] p) ^ a)⁻¹ r := by
+  apply (WittVector.frobeniusEquiv p (PreTilt 𝓞_ℂ_[p] p) ^ a).injective
+  rw [frobeniusEquiv_pow_smul, ← RingAut.mul_apply, ← RingAut.mul_apply, mul_inv_cancel,
     RingAut.one_apply, RingAut.one_apply]
 
 /-- `φ ^ {-a}` followed by `A_inf → B_dR` is `TauCeti.shiftedToBDeRham`. -/
 theorem shiftedToBDeRham_eq_algebraMap (a : ℕ) (r : WittVector p (PreTilt 𝓞_ℂ_[p] p)) :
     TauCeti.shiftedToBDeRham 𝓞_ℂ_[p] p a r =
-      algebraMap (WittVector p (PreTilt 𝓞_ℂ_[p] p)) (BDeRham 𝓞_ℂ_[p] p) ((frobAinf ^ a)⁻¹ r) := by
+      algebraMap (WittVector p (PreTilt 𝓞_ℂ_[p] p)) (BDeRham 𝓞_ℂ_[p] p)
+        ((WittVector.frobeniusEquiv p (PreTilt 𝓞_ℂ_[p] p) ^ a)⁻¹ r) := by
   rw [TauCeti.shiftedToBDeRham_apply, TauCeti.shiftedToBDeRhamPlus_apply,
-    algebraMap_bDeRham_apply, RingAut.inv_apply, frobAinf]
+    algebraMap_bDeRham_apply, RingAut.inv_apply]
 
 /-- `φ ^ {-a}` followed by `A_inf → B_dR` is Galois equivariant. -/
 theorem smul_shiftedToBDeRham (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (a : ℕ)
     (r : WittVector p (PreTilt 𝓞_ℂ_[p] p)) :
     σ • TauCeti.shiftedToBDeRham 𝓞_ℂ_[p] p a r = TauCeti.shiftedToBDeRham 𝓞_ℂ_[p] p a (σ • r) := by
   rw [shiftedToBDeRham_eq_algebraMap, shiftedToBDeRham_eq_algebraMap,
-    galQp_smul_algebraMap_bDeRham, frobAinf_pow_inv_smul]
+    galQp_smul_algebraMap_bDeRham, frobeniusEquiv_pow_inv_smul]
 
 end TauCeti.PadicComplexInt

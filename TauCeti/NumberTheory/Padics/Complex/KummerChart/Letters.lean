@@ -10,7 +10,9 @@ public import TauCeti.RingTheory.Perfectoid.Padic
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Action
 public import TauCeti.RingTheory.WittVector.Frobenius.Basic
-public import Mathlib.RingTheory.IntegralDomain
+
+import TauCeti.RingTheory.WittVector.Teichmuller.Basic
+import TauCeti.RingTheory.WittVector.Teichmuller.Orthogonality
 
 /-!
 # The letters of a Kummer chart
@@ -64,9 +66,7 @@ theorem natCard_constField : Nat.card (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[
   TauCeti.IsAbsolutelyIntegrallyClosed.natCard_frobeniusFixedSubring p k.chart.f_ne_zero
 
 instance : Finite (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p k.f) :=
-  Nat.finite_of_card_ne_zero (by
-    rw [natCard_constField]
-    exact (pow_pos (Fact.out : p.Prime).pos _).ne')
+  finite_frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p k.f k.chart.f_ne_zero
 
 instance : Finite k.Letter := inferInstanceAs (Finite (_ˣ))
 
@@ -125,29 +125,26 @@ theorem coe_letterTeich (i : k.Letter) :
 theorem coe_letterTeich_injective :
     Function.Injective fun i : k.Letter ↦ (k.letterTeich i : WittVector p (PreTilt 𝓞_ℂ_[p] p)) := by
   intro a b h
-  have h0 := congrArg (WittVector.coeff · 0) h
-  simp only [coe_letterTeich, WittVector.teichmuller_coeff_zero] at h0
-  exact Units.ext (Subtype.ext h0)
+  simp only [coe_letterTeich] at h
+  exact Units.ext (Subtype.ext (WittVector.teichmuller_injective p h))
 
 /-- Character orthogonality for the Teichmüller lifts: `Σ_i [i]⁻ⁿ` is `q` for `n = 0` and `0` for
 `0 < n < q`, where `q` is the number of letters. -/
 theorem sum_letterTeich_inv_pow {n : ℕ} (hn : n < Fintype.card k.Letter) :
     ∑ i : k.Letter, (k.letterTeich i⁻¹ : WittVector p (PreTilt 𝓞_ℂ_[p] p)) ^ n =
       if n = 0 then (Fintype.card k.Letter : WittVector p (PreTilt 𝓞_ℂ_[p] p)) else 0 := by
-  split_ifs with h0
-  · simp [h0]
-  let f : k.Letter →* WittVector p (PreTilt 𝓞_ℂ_[p] p) :=
-    (powMonoidHom n).comp (k.chart.S.subtype.toMonoidHom.comp k.letterTeich)
-  have hf : f ≠ 1 := by
-    obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := k.Letter)
-    have hord : orderOf g = Fintype.card k.Letter := by
-      rw [orderOf_eq_card_of_forall_mem_zpowers hg, Nat.card_eq_fintype_card]
-    intro h1
-    have hg1 := DFunLike.congr_fun h1 g
-    refine pow_ne_one_of_lt_orderOf h0 (by rw [hord]; exact hn) (k.coe_letterTeich_injective ?_)
-    simpa [f] using hg1
-  refine (Fintype.sum_equiv (Equiv.inv k.Letter) _ (fun i ↦ f i) fun i ↦ by simp [f]).trans ?_
-  exact sum_hom_units_eq_zero f hf
+  let := (isField_frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p k.chart.f_ne_zero).toField
+  let _ : Fintype (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p k.f)ˣ :=
+    inferInstanceAs (Fintype k.Letter)
+  have h := congrArg (WittVector.map (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p k.f).subtype)
+    (WittVector.sum_teichmuller_units_inv_pow (p := p) n)
+  have hdvd : Fintype.card k.Letter ∣ n ↔ n = 0 :=
+    ⟨fun hd ↦ Nat.eq_zero_of_dvd_of_lt hd hn, fun h0 ↦ h0 ▸ dvd_zero _⟩
+  simp only [map_sum, map_pow, WittVector.map_teichmuller, Subring.subtype_apply] at h
+  rw [apply_ite (WittVector.map _), map_natCast, map_zero] at h
+  simp only [coe_letterTeich]
+  -- the letters are the units of the constant field, with the same inverse and cardinality
+  exact h.trans (if_congr hdvd rfl rfl)
 
 /-- The Witt vector Frobenius sends the lift of `i` to the lift of `i ^ p`. -/
 theorem frobenius_letterTeich (i : k.Letter) :
