@@ -72,14 +72,20 @@ theorem polarFactor_comp_cfc_rightSingularBasis (i : Fin (finrank 𝕜 E)) :
   rw [comp_apply, X.isSymmetric_operatorAbs.cfc_apply_of_apply_eq_smul f
     (X.operatorAbs_rightSingularBasis i), map_smul, polarFactor_rightSingularBasis]
 
+/-- Subtracting the polar factor from `U f(|X|)` subtracts one from the scalar function. -/
+theorem polarFactor_comp_cfc_sub_polarFactor :
+    X.polarFactor ∘ₗ X.isSymmetric_operatorAbs.cfc f - X.polarFactor =
+      X.polarFactor ∘ₗ X.isSymmetric_operatorAbs.cfc (fun t ↦ f t - 1) := by
+  have h := X.isSymmetric_operatorAbs.cfc_add (f - 1) 1
+  rw [sub_add_cancel, IsSymmetric.cfc_one, Pi.sub_def, Pi.one_def] at h
+  rw [sub_eq_iff_eq_add, h, comp_add, Module.End.one_eq_id, comp_id]
+
 /-- The error relative to the polar factor is `U (|X| - 1)`. Its Frobenius and operator
 norms thus depend only on the deviations of the nonzero singular values from one. -/
 theorem sub_polarFactor_eq_polarFactor_comp_cfc :
     X - X.polarFactor = X.polarFactor ∘ₗ X.isSymmetric_operatorAbs.cfc (· - 1) := by
-  have h : X.operatorAbs - 1 = X.isSymmetric_operatorAbs.cfc (· - 1) := by
-    refine (X.isSymmetric_operatorAbs.eq_cfc_iff _).mpr fun μ x hx ↦ ?_
-    simp [hx, sub_smul]
-  rw [← h, comp_sub, polarFactor_comp_operatorAbs, Module.End.one_eq_id, comp_id]
+  simpa only [IsSymmetric.cfc_id', polarFactor_comp_operatorAbs] using
+    X.polarFactor_comp_cfc_sub_polarFactor (fun t ↦ t)
 
 /-- The map `U f(|X|)` only depends on the values of `f` at the nonzero singular values of `X`:
 the polar factor vanishes on `ker X`, where `|X|` vanishes. -/
