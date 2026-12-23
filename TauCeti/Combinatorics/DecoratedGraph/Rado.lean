@@ -49,8 +49,8 @@ additional condition on the decorated graph associated with such a group.
   a correspondingly rescaled unit, in the original graph.
 * `TauCeti.DecoratedGraph.IsRadoUpToScaling.isWeaklyRado`: a graph that is Rado up to scaling is
   weakly Rado.
-* `TauCeti.DecoratedGraph.not_isWeaklyRado_of_label_eq_zero`: a graph all of whose labels between
-  distinct finite vertices vanish is not weakly Rado.
+* `TauCeti.DecoratedGraph.not_isWeaklyRado_of_label_eq_zero`: a graph with a finite vertex into
+  which every other finite vertex of level `1` has label `0` is not weakly Rado.
 
 ## References
 
@@ -220,11 +220,19 @@ theorem Request.isRealizedBy_scale_iff {Φ : DecoratedGraph ℓ L V level} {S : 
           ZMod (ℓ ^ min r.n (level s))) * r.out s := by
     have hmin : ℓ ^ min r.n (level s) ∣ ℓ ^ min (level v) (level s) := by rw [hl]
     have hn' : ℓ ^ min r.n (level s) ∣ ℓ ^ r.n := pow_dvd_pow ℓ (min_le_left _ _)
-    rw [scale_label, ZMod.cast_mul hmin,
-      ZMod.cast_cast_of_dvd hmin (pow_dvd_pow ℓ (min_le_left _ _)), ← ZMod.unitsMap_val hn',
-      ← ZMod.unitsMap_val hn', ← ZMod.unitsMap_val (hn'.trans hn), map_mul, map_inv, map_inv,
-      ← MonoidHom.comp_apply, ZMod.unitsMap_comp, Units.val_mul, mul_assoc,
-      Units.eq_inv_mul_iff_mul_eq]
+    -- Write the reductions modulo `ℓ ^ min n (level s)` of `γ_v` and of the unit `γ_v⁻¹ γ'` of
+    -- `ℤ/ℓ^n` in terms of `unitsMap`, so that `γ_v` cancels against its inverse.
+    have hγv : (((γ v : ZMod (ℓ ^ level v)).cast : ZMod (ℓ ^ min (level v) (level s))).cast :
+        ZMod (ℓ ^ min r.n (level s))) = ZMod.unitsMap hn' (ZMod.unitsMap hn (γ v)) := by
+      rw [ZMod.unitsMap_val, ZMod.unitsMap_val,
+        ZMod.cast_cast_of_dvd hmin (pow_dvd_pow ℓ (min_le_left _ _)), ZMod.cast_cast_of_dvd hn' hn]
+    have hγ : (((ZMod.unitsMap hn (γ v)⁻¹ * γ' : (ZMod (ℓ ^ r.n))ˣ) : ZMod (ℓ ^ r.n)).cast :
+        ZMod (ℓ ^ min r.n (level s))) =
+          ((ZMod.unitsMap hn' (ZMod.unitsMap hn (γ v)))⁻¹ * ZMod.unitsMap hn' γ' :
+            (ZMod (ℓ ^ min r.n (level s)))ˣ) := by
+      rw [← ZMod.unitsMap_val hn', map_mul, map_inv, map_inv]
+    rw [scale_label, ZMod.cast_mul hmin, hγv, hγ, ← ZMod.unitsMap_val hn' γ', Units.val_mul,
+      mul_assoc, Units.eq_inv_mul_iff_mul_eq]
   -- The labels into `v`: cancel the unit `γ_s` on both sides.
   have hinc (s : S) : (((Φ.scale γ).label s v).cast : ZMod (ℓ ^ min (level s) r.n)) =
         ((γ s : ZMod (ℓ ^ level s)).cast : ZMod (ℓ ^ min (level s) r.n)) * r.inc s ↔
@@ -253,11 +261,13 @@ theorem IsRadoUpToScaling.isWeaklyRado {Φ : DecoratedGraph ℓ L V level}
   obtain ⟨v, hv⟩ := hR.2 S ((r.scaleInc γ).ofLabelTwoEq (Φ.scale_labelTwo γ))
   exact ⟨v, _, (r.isRealizedBy_scale_iff γ hv.level_eq 1).1 hv⟩
 
-/-- A graph all of whose labels between distinct finite vertices vanish is not weakly Rado: the
-request for a vertex of level `1` with label `1` into a vertex `s` cannot be met even up to a
-unit. -/
-theorem not_isWeaklyRado_of_label_eq_zero (Φ : DecoratedGraph ℓ L V level)
-    (h : ∀ v w, v ≠ w → Φ.label v w = 0) : ¬ Φ.IsWeaklyRado := by
+/-- A graph with a finite vertex `s` into which every other finite vertex of level `1` has label
+`0` is not weakly Rado: the request for a vertex of level `1` with label `1` into `s` cannot be met
+even up to a unit. In particular a graph all of whose labels between distinct finite vertices
+vanish is not weakly Rado, since a weakly Rado graph has a vertex `s` realizing a request over
+`∅`. -/
+theorem not_isWeaklyRado_of_label_eq_zero (Φ : DecoratedGraph ℓ L V level) (s : V)
+    (h : ∀ v, v ≠ s → level v = 1 → Φ.label v s = 0) : ¬ Φ.IsWeaklyRado := by
   intro hΦ
   have h2dvd : ℓ = 2 → ∀ m, 1 ≤ m → 2 ∣ ℓ ^ m := fun h2 m hm ↦ by
     subst h2
@@ -280,12 +290,10 @@ theorem not_isWeaklyRado_of_label_eq_zero (Φ : DecoratedGraph ℓ L V level)
           ZMod.cast_cast_of_dvd ht (pow_dvd_pow ℓ (min_le_left _ _)),
           ZMod.cast_one (h2dvd h2 1 le_rfl)]
         ring }
-  -- A weakly Rado graph has a vertex `s`, realizing the request over `∅`.
-  obtain ⟨s, -, -⟩ := hΦ.2 ∅ (r ∅)
   obtain ⟨v, γ, hv⟩ := hΦ.2 {s} (r {s})
   have hvs : v ≠ s := fun hvs ↦ hv.notMem (hvs ▸ Finset.mem_singleton_self v)
   have hout := hv.cast_label_out_eq ⟨s, Finset.mem_singleton_self s⟩
-  simp only [h v s hvs, ZMod.cast_zero, mul_one, r] at hout
+  simp only [h v hvs hv.level_eq, ZMod.cast_zero, mul_one, r] at hout
   have hmin : min 1 (level s) ≠ 0 := by
     have := Φ.level_pos s
     omega

@@ -345,8 +345,9 @@ theorem scale_one (Φ : DecoratedGraph ℓ L V level) : Φ.scale 1 = Φ := by
     (scale_labelTwo _ _)
   simp [ZMod.cast_one (pow_dvd_pow ℓ (min_le_left (level v) (level w)))]
 
-theorem scale_mul (Φ : DecoratedGraph ℓ L V level) (γ δ : (v : V) → (ZMod (ℓ ^ level v))ˣ) :
-    Φ.scale (γ * δ) = (Φ.scale δ).scale γ := by
+@[simp]
+theorem scale_scale (Φ : DecoratedGraph ℓ L V level) (γ δ : (v : V) → (ZMod (ℓ ^ level v))ˣ) :
+    (Φ.scale δ).scale γ = Φ.scale (γ * δ) := by
   refine DecoratedGraph.ext rfl (funext₂ fun v w ↦ ?_) rfl rfl
   simp [ZMod.cast_mul (pow_dvd_pow ℓ (min_le_left (level v) (level w))), mul_assoc]
 
@@ -354,7 +355,7 @@ theorem scale_mul (Φ : DecoratedGraph ℓ L V level) (γ δ : (v : V) → (ZMod
 instance : MulAction ((v : V) → (ZMod (ℓ ^ level v))ˣ) (DecoratedGraph ℓ L V level) where
   smul γ Φ := Φ.scale γ
   one_smul := scale_one
-  mul_smul γ δ Φ := scale_mul Φ γ δ
+  mul_smul γ δ Φ := (scale_scale Φ γ δ).symm
 
 @[simp]
 theorem smul_eq_scale (γ : (v : V) → (ZMod (ℓ ^ level v))ˣ) (Φ : DecoratedGraph ℓ L V level) :
@@ -384,7 +385,7 @@ theorem IsReciprocity.scale (h2 : ℓ = 2) {Φ : DecoratedGraph ℓ L V level} (
 theorem isReciprocity_scale_iff (h2 : ℓ = 2) {Φ : DecoratedGraph ℓ L V level}
     (γ : (v : V) → (ZMod (ℓ ^ level v))ˣ) : (Φ.scale γ).IsReciprocity ↔ Φ.IsReciprocity := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.scale h2 γ⟩
-  simpa [← scale_mul] using h.scale h2 γ⁻¹
+  simpa using h.scale h2 γ⁻¹
 
 end DecoratedGraph
 
