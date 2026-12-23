@@ -19,14 +19,20 @@ Let `E` be a `C^n` vector bundle with continuous fibre norms over a σ-compact H
 `M` of finite dimension, `n ≤ ∞`. A `C^n` section of compact support, an element of
 `ContMDiffSection.compactlySupported I F n E`, is a compactly supported continuous section
 (`ContMDiffSection.coe_mem_compactlySupportedSections`): its closed support is that of its fibre
-norm (`ContMDiffSection.tsupport_eq_tsupport_norm`). These sections are dense in the continuous ones
-in a form that respects supports and bounds (`ModelWithCorners.exists_contMDiff_norm_sub_le`).
+norm (`ContMDiffSection.tsupport_eq_tsupport_norm`). The inclusion is the linear map
+`ContMDiffSection.toCompactlySupportedSectionsₗ`. Its image is dense in a form that respects
+supports and bounds (`ModelWithCorners.exists_contMDiffSection_norm_sub_le`).
 
 Consequently a linear functional `T` on the compactly supported `C^n` sections that is bounded on
 each compact set, `sup {T X | ‖X‖ ≤ 1, supp X ⊆ K} < ∞`, extends to the compactly supported
 continuous sections. The extension is again bounded on each compact set and has the same supremum
 over the sections supported in any given set (`TauCeti.exists_extend_contMDiffSection`). It is the
 only extension that is bounded on compact sets (`TauCeti.eq_of_forall_apply_contMDiffSection_eq`).
+
+## References
+
+* L. Simon, *Lectures on Geometric Measure Theory*, §39 (varifolds of locally bounded first
+  variation, whose first variation, a functional on `C¹` fields, is represented by a measure).
 -/
 
 public section
@@ -52,6 +58,33 @@ theorem _root_.ContMDiffSection.coe_mem_compactlySupportedSections [∀ x, Norme
     rw [HasCompactSupport, ← s.tsupport_eq_tsupport_norm]
     exact ContMDiffSection.mem_compactlySupported.1 hs⟩
 
+/-- The inclusion of the compactly supported `C^n` sections in the compactly supported continuous
+sections, as a linear map. -/
+def _root_.ContMDiffSection.toCompactlySupportedSectionsₗ [∀ x, NormedSpace ℝ (E x)]
+    [FiberBundle F E] [VectorBundle ℝ F E] {n : WithTop ℕ∞} :
+    ContMDiffSection.compactlySupported I F n E →ₗ[ℝ] compactlySupportedSections F E where
+  toFun X := ⟨X, ContMDiffSection.coe_mem_compactlySupportedSections X.property⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+@[simp]
+theorem _root_.ContMDiffSection.coe_toCompactlySupportedSectionsₗ [∀ x, NormedSpace ℝ (E x)]
+    [FiberBundle F E] [VectorBundle ℝ F E] {n : WithTop ℕ∞}
+    (X : ContMDiffSection.compactlySupported I F n E) :
+    (ContMDiffSection.toCompactlySupportedSectionsₗ X : ∀ x, E x) = X :=
+  (rfl)
+
+/-- A linear functional that is at most `C` at `c • v` for `c = ±r⁻¹` is at most `C * r` in
+absolute value at `v`. -/
+private theorem abs_apply_le_mul_of_forall_smul_le {V : Type*} [AddCommGroup V] [Module ℝ V]
+    (f : V →ₗ[ℝ] ℝ) {v : V} {C r : ℝ} (hr : 0 < r) (h : ∀ c : ℝ, |c| = r⁻¹ → f (c • v) ≤ C) :
+    |f v| ≤ C * r := by
+  have h1 := h r⁻¹ (abs_of_pos (inv_pos.2 hr))
+  have h2 := h (-r⁻¹) (by rw [abs_neg, abs_of_pos (inv_pos.2 hr)])
+  rw [map_smul, smul_eq_mul, inv_mul_le_iff₀ hr] at h1
+  rw [map_smul, smul_eq_mul, neg_mul, ← mul_neg, inv_mul_le_iff₀ hr] at h2
+  exact abs_le.2 ⟨by linarith, by linarith⟩
+
 variable [∀ x, NormedSpace ℝ (E x)] [FiberBundle F E] [VectorBundle ℝ F E]
   {n : ℕ∞} [ContMDiffVectorBundle n F E I] [FiniteDimensional ℝ EM] [IsManifold I ∞ M]
   [T2Space M] [SigmaCompactSpace M] [ContinuousFiberNorm F E]
@@ -65,8 +98,8 @@ theorem eq_of_forall_apply_contMDiffSection_eq {L₁ L₂ : compactlySupportedSe
     (h₂ : ∀ K : Set M, IsCompact K → ∃ C : ℝ, ∀ X : compactlySupportedSections F E,
       tsupport (fun x ↦ ‖(X : ∀ x, E x) x‖) ⊆ K → (∀ x, ‖(X : ∀ x, E x) x‖ ≤ 1) → L₂ X ≤ C)
     (h : ∀ Y : ContMDiffSection.compactlySupported I F n E,
-      L₁ ⟨Y, ContMDiffSection.coe_mem_compactlySupportedSections Y.property⟩ =
-        L₂ ⟨Y, ContMDiffSection.coe_mem_compactlySupportedSections Y.property⟩) :
+      L₁ (ContMDiffSection.toCompactlySupportedSectionsₗ Y) =
+        L₂ (ContMDiffSection.toCompactlySupportedSectionsₗ Y)) :
     L₁ = L₂ := by
   -- It suffices that `L₁ X ≤ L₂ X`, as `X` may be replaced by `-X`.
   suffices hle : ∀ X, L₁ X ≤ L₂ X from LinearMap.ext fun X ↦
@@ -78,14 +111,14 @@ theorem eq_of_forall_apply_contMDiffSection_eq {L₁ L₂ : compactlySupportedSe
   obtain ⟨C₂, hC₂⟩ := h₂ K hK
   -- For a `C^n` section `Y` within `ε` of `X`, both functionals are bounded at `ε⁻¹ (X - Y)`.
   have key (ε : ℝ) (hε : 0 < ε) : L₁ X - L₂ X ≤ 0 + ε • (C₁ + C₂) := by
-    obtain ⟨Y, hY0, hYX⟩ := I.exists_contMDiff_norm_sub_lt n
+    obtain ⟨Y, hY0, hYX⟩ := I.exists_contMDiffSection_norm_sub_lt n
       (continuous_of_mem_compactlySupportedSections X.property) hε
     have hYK : Y.tsupport ⊆ K := (ContMDiffSection.tsupport_subset_iff hK.isClosed).2
       fun x hx ↦ hY0 x (eq_zero_of_notMem_tsupport_norm hx)
     have hYc := ContMDiffSection.supportedIn_le_compactlySupported hK
       (ContMDiffSection.mem_supportedIn.2 hYK)
     let Y' : compactlySupportedSections F E :=
-      ⟨Y, ContMDiffSection.coe_mem_compactlySupportedSections hYc⟩
+      ContMDiffSection.toCompactlySupportedSectionsₗ ⟨Y, hYc⟩
     have hYY : L₁ Y' = L₂ Y' := h ⟨Y, hYc⟩
     have hsupp (c : ℝ) :
         tsupport (fun x ↦ ‖(c • (X - Y') : compactlySupportedSections F E).val x‖) ⊆ K := by
@@ -95,15 +128,19 @@ theorem eq_of_forall_apply_contMDiffSection_eq {L₁ L₂ : compactlySupportedSe
     have hnorm (c : ℝ) (hc : |c| = ε⁻¹) (x : M) :
         ‖(c • (X - Y') : compactlySupportedSections F E).val x‖ ≤ 1 := by
       simp only [Submodule.coe_smul, Submodule.coe_sub, Pi.smul_apply, Pi.sub_apply, norm_smul,
-        Real.norm_eq_abs, hc, Y', norm_sub_rev _ (Y x)]
+        Real.norm_eq_abs, hc, Y', ContMDiffSection.coe_toCompactlySupportedSectionsₗ,
+        norm_sub_rev _ (Y x)]
       exact (inv_mul_le_one₀ hε).2 (hYX x).le
-    have h1 := hC₁ (ε⁻¹ • (X - Y')) (hsupp _) (hnorm _ (abs_of_pos (inv_pos.2 hε)))
-    have h2 := hC₂ (-ε⁻¹ • (X - Y')) (hsupp _)
-      (hnorm _ (by rw [abs_neg, abs_of_pos (inv_pos.2 hε)]))
-    rw [map_smul, smul_eq_mul, inv_mul_le_iff₀ hε, map_sub] at h1
-    rw [map_smul, smul_eq_mul, neg_mul, ← mul_neg, inv_mul_le_iff₀ hε, map_sub] at h2
-    rw [zero_add, smul_eq_mul]
-    linarith
+    have hle := abs_apply_le_mul_of_forall_smul_le (L₁ - L₂) (v := X - Y') (C := C₁ + C₂) hε
+      fun c hc ↦ by
+        have h1 := hC₁ (c • (X - Y')) (hsupp c) (hnorm c hc)
+        have h2 := hC₂ (-c • (X - Y')) (hsupp (-c)) (hnorm (-c) (by rw [abs_neg, hc]))
+        rw [map_smul, smul_eq_mul] at h1 h2 ⊢
+        rw [LinearMap.sub_apply]
+        linarith
+    rw [LinearMap.sub_apply, map_sub, map_sub, hYY, sub_sub_sub_cancel_right] at hle
+    rw [zero_add, smul_eq_mul, mul_comm]
+    exact (le_abs_self _).trans hle
   exact sub_nonpos.1 (le_of_forall_pos_le_add_smul key)
 
 variable {T : ContMDiffSection.compactlySupported I F n E →ₗ[ℝ] ℝ}
@@ -118,21 +155,14 @@ private theorem exists_abs_apply_le {K : Set M} (hK : IsCompact K)
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (Y : ContMDiffSection.compactlySupported I F n E) (r : ℝ), 0 < r →
       (∀ x ∉ K, (Y : ∀ x, E x) x = 0) → (∀ x, ‖(Y : ∀ x, E x) x‖ ≤ r) → |T Y| ≤ C * r := by
   obtain ⟨C, hC⟩ := hT
-  refine ⟨max C 0, le_max_right _ _, fun Y r hr hYK hY ↦ ?_⟩
-  have key (c : ℝ) (hc : |c| = r⁻¹) : c * T Y ≤ max C 0 := by
-    rw [← smul_eq_mul, ← map_smul]
-    refine (hC (c • Y) ((ContMDiffSection.tsupport_subset_iff hK.isClosed).2 fun x hx ↦ ?_)
-      fun x ↦ ?_).trans (le_max_left _ _)
-    · simp [hYK x hx]
-    · simp only [Submodule.coe_smul, ContMDiffSection.coe_smul, Pi.smul_apply, norm_smul,
-        Real.norm_eq_abs, hc]
-      exact (mul_le_mul_of_nonneg_left (hY x) (inv_nonneg.2 hr.le)).trans_eq
-        (inv_mul_cancel₀ hr.ne')
-  have h1 := key r⁻¹ (abs_of_pos (inv_pos.2 hr))
-  have h2 := key (-r⁻¹) (by rw [abs_neg, abs_of_pos (inv_pos.2 hr)])
-  rw [inv_mul_le_iff₀ hr] at h1
-  rw [neg_mul, ← mul_neg, inv_mul_le_iff₀ hr] at h2
-  exact abs_le.2 ⟨by linarith, by linarith⟩
+  refine ⟨max C 0, le_max_right _ _, fun Y r hr hYK hY ↦
+    abs_apply_le_mul_of_forall_smul_le T hr fun c hc ↦ ?_⟩
+  refine (hC (c • Y) ((ContMDiffSection.tsupport_subset_iff hK.isClosed).2 fun x hx ↦ ?_)
+    fun x ↦ ?_).trans (le_max_left _ _)
+  · simp [hYK x hx]
+  · simp only [Submodule.coe_smul, ContMDiffSection.coe_smul, Pi.smul_apply, norm_smul,
+      Real.norm_eq_abs, hc]
+    exact (inv_mul_le_one₀ hr).2 (hY x)
 
 /-- `ℓ` is the limit of `T Y` along `C^n` sections `Y` that converge uniformly to `X` with supports
 in one compact set. -/
@@ -224,7 +254,7 @@ private theorem exists_isLimitValue {X : ∀ x, E x} (hX : X ∈ compactlySuppor
   have hK := hasCompactSupport_of_mem_compactlySupportedSections hX
   set K := tsupport fun x ↦ ‖X x‖
   obtain ⟨C, -, hC⟩ := exists_abs_apply_le hK (hT K hK)
-  choose Y hYX0 hYX hYr using fun i : ℕ ↦ I.exists_contMDiff_norm_sub_le n
+  choose Y hYX0 hYX hYr using fun i : ℕ ↦ I.exists_contMDiffSection_norm_sub_le n
     (continuous_of_mem_compactlySupportedSections hX) hr (Nat.one_div_pos_of_nat (n := i) (α := ℝ))
   have hY0 (i : ℕ) (x : M) (hx : x ∉ K) : Y i x = 0 :=
     hYX0 i x (eq_zero_of_notMem_tsupport_norm hx)
@@ -282,7 +312,7 @@ on compact sets. -/
 theorem exists_extend_contMDiffSection :
     ∃ L : compactlySupportedSections F E →ₗ[ℝ] ℝ,
       (∀ X : ContMDiffSection.compactlySupported I F n E,
-        L ⟨X, ContMDiffSection.coe_mem_compactlySupportedSections X.property⟩ = T X) ∧
+        L (ContMDiffSection.toCompactlySupportedSectionsₗ X) = T X) ∧
       (∀ K : Set M, IsCompact K → ∃ C : ℝ, ∀ X : compactlySupportedSections F E,
         tsupport (fun x ↦ ‖(X : ∀ x, E x) x‖) ⊆ K → (∀ x, ‖(X : ∀ x, E x) x‖ ≤ 1) → L X ≤ C) ∧
       ∀ U : Set M,
@@ -293,7 +323,7 @@ theorem exists_extend_contMDiffSection :
           (_ : ∀ x, ‖(Y : ∀ x, E x) x‖ ≤ 1), ENNReal.ofReal (T Y) := by
   obtain ⟨L, hL⟩ := exists_forall_isLimitValue hT
   have hLT (X : ContMDiffSection.compactlySupported I F n E) :
-      L ⟨X, ContMDiffSection.coe_mem_compactlySupportedSections X.property⟩ = T X :=
+      L (ContMDiffSection.toCompactlySupportedSectionsₗ X) = T X :=
     (hL _).unique hT (isLimitValue_apply X)
   have hsup (U : Set M) :
       ⨆ (X : compactlySupportedSections F E) (_ : tsupport (fun x ↦ ‖(X : ∀ x, E x) x‖) ⊆ U)

@@ -17,8 +17,9 @@ fibres, and hence the sections, are the same. This file shows that the a.e.-stro
 sections are the same for the two structures
 (`ContinuousLinearEquiv.aestronglyMeasurableSection_modelFiber_iff`), so that a statement about
 sections of a bundle of finite rank may be proved with a Euclidean model fibre. The compactly
-supported continuous sections are the same as well
-(`Topology.IsInducing.mem_compactlySupportedSections_modelFiber_iff`).
+supported continuous sections are the same as well, by
+`Topology.IsInducing.mem_compactlySupportedSections_modelFiber_iff` in
+`TauCeti.Topology.VectorBundle.CompactlySupportedSection`.
 -/
 
 public section

@@ -17,14 +17,21 @@ import TauCeti.Topology.VectorBundle.Section
 
 Let `E` be a `C^n` vector bundle with continuous fibre norms over a σ-compact Hausdorff manifold
 `M` of finite dimension, `n ≤ ∞`. Every continuous section `X` of `E` is a uniform limit of `C^n`
-sections that vanish wherever `X` does (`ModelWithCorners.exists_contMDiff_norm_sub_lt`), so that
-their supports lie in the support of `X`. When `‖X‖ ≤ r`, the approximating sections may be taken
-to satisfy the same bound (`ModelWithCorners.exists_contMDiff_norm_sub_le`).
+sections that vanish wherever `X` does (`ModelWithCorners.exists_contMDiffSection_norm_sub_lt`), so
+that their supports lie in the support of `X`. When `‖X‖ ≤ r`, the approximating sections may be
+taken to satisfy the same bound (`ModelWithCorners.exists_contMDiffSection_norm_sub_le`).
 
 The conditions on the value at `x`, to be within `ε` of `X x` and to vanish if `X x` does, are
 convex, so by a partition of unity it suffices to satisfy them locally. Near a zero of `X` the zero
 section does; near any other point, an extension of the value of `X` there does. The bound is
 restored by rescaling, which preserves zeros.
+
+## References
+
+* A. Dedecker and P. Massot, `Mathlib.Geometry.Manifold.SmoothApprox`. The first theorem extends
+  `Continuous.exists_contMDiff_approx` from vector-valued maps to sections, with a constant
+  precision `ε`, and its proof follows the one there, with `FiberBundle.extend` in place of a
+  constant map.
 -/
 
 public section
@@ -43,8 +50,8 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*} 
   [SigmaCompactSpace M] [ContinuousFiberNorm F E] {X : ∀ x, E x}
 
 /-- A continuous section is a uniform limit of `C^n` sections that vanish wherever it does. -/
-theorem exists_contMDiff_norm_sub_lt (hX : Continuous fun x ↦ TotalSpace.mk' F x (X x)) {ε : ℝ}
-    (hε : 0 < ε) :
+theorem exists_contMDiffSection_norm_sub_lt (hX : Continuous fun x ↦ TotalSpace.mk' F x (X x))
+    {ε : ℝ} (hε : 0 < ε) :
     ∃ Y : Cₛ^n⟮I; F, E⟯, (∀ x, X x = 0 → Y x = 0) ∧ ∀ x, ‖Y x - X x‖ < ε := by
   suffices hloc : ∀ x₀ : M, ∃ U ∈ 𝓝 x₀, ∃ s : ∀ x, E x,
       ContMDiffOn I (I.prod 𝓘(ℝ, F)) n (fun x ↦ TotalSpace.mk' F x (s x)) U ∧
@@ -77,11 +84,11 @@ theorem exists_contMDiff_norm_sub_lt (hX : Continuous fun x ↦ TotalSpace.mk' F
 
 /-- **Approximation with bounds and supports.** A continuous section `X` with `‖X‖ ≤ r` is a
 uniform limit of `C^n` sections `Y` with `‖Y‖ ≤ r` that vanish wherever `X` does. -/
-theorem exists_contMDiff_norm_sub_le (hX : Continuous fun x ↦ TotalSpace.mk' F x (X x)) {r : ℝ}
-    (hr : ∀ x, ‖X x‖ ≤ r) {ε : ℝ} (hε : 0 < ε) :
+theorem exists_contMDiffSection_norm_sub_le (hX : Continuous fun x ↦ TotalSpace.mk' F x (X x))
+    {r : ℝ} (hr : ∀ x, ‖X x‖ ≤ r) {ε : ℝ} (hε : 0 < ε) :
     ∃ Y : Cₛ^n⟮I; F, E⟯, (∀ x, X x = 0 → Y x = 0) ∧ (∀ x, ‖Y x - X x‖ ≤ ε) ∧
       ∀ x, ‖Y x‖ ≤ r := by
-  obtain ⟨Z, hZ0, hZX⟩ := I.exists_contMDiff_norm_sub_lt n hX (half_pos hε)
+  obtain ⟨Z, hZ0, hZX⟩ := I.exists_contMDiffSection_norm_sub_lt n hX (half_pos hε)
   have h (x : M) := norm_smul_sub_le_and_norm_smul_le (half_pos hε) (hr x) (hZX x).le
   exact ⟨(r / (r + ε / 2)) • Z, fun x hx ↦ by simp [hZ0 x hx],
     fun x ↦ (h x).1.trans_eq (add_halves ε), fun x ↦ (h x).2⟩
