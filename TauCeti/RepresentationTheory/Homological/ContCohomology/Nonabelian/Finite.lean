@@ -28,10 +28,11 @@ This file gives three finiteness statements for the continuous nonabelian first 
 * `TauCeti.IsTopologicallyFinitelyGenerated.finite_nonabelianH1Cocycle` and
   `TauCeti.IsTopologicallyFinitelyGenerated.finite_nonabelianH1`: finitely many cocycles and
   classes for finite coefficients.
-* `TauCeti.NonabelianH1.IsGroupExtension.finite_of_forall_finite_ker`: finiteness through a short
-  exact sequence.
-* `TauCeti.NonabelianH1.finite_setOf_forall_map_eq_of_twist`: finite fibres from finite kernels
-  of all twists.
+* `TauCeti.NonabelianH1.IsGroupExtension.finite_of_forall_finite_nonabelianH1_twistKer`:
+  finiteness through a short exact sequence.
+* `TauCeti.NonabelianH1.finite_setOf_forall_map_eq_of_twist`: a fibre is finite when the kernel of
+  the twist by one of its cocycles is finite; `finite_setOf_forall_map_eq_of_forall_twist` is the
+  form for all fibres.
 
 ## References
 
@@ -80,7 +81,7 @@ include hE
 /-- **Finiteness through a short exact sequence.** Let `1 → A' → A → A'' → 1` be a short exact
 sequence of topological `G`-groups. If `H¹(G, A'')` is finite and, for every cocycle `c` of `A`,
 `H¹(G, ₍c₎A')` is finite for the twist `₍c₎A'` of `A'` by `c`, then `H¹(G, A)` is finite. -/
-theorem finite_of_forall_finite_ker [Finite (NonabelianH1 G A'')]
+theorem finite_of_forall_finite_nonabelianH1_twistKer [Finite (NonabelianH1 G A'')]
     (h : ∀ c : Cocycle G A, Finite (NonabelianH1 G (Twist.ker c p hE.compatible_right))) :
     Finite (NonabelianH1 G A) := by
   have (b : NonabelianH1 G A'') :
@@ -104,23 +105,31 @@ variable {G A : Type*} [Group G] [TopologicalSpace G] [Group A] [TopologicalSpac
   [∀ i, MulDistribMulAction (H i) (B i)]
 
 /-- **Finite fibres by twisting.** Let `(ψ i, φ i)` be a family of compatible pairs, with maps
-`H¹(G, A) → H¹(H i, B i)`. Suppose that for every cocycle `c` of `A`, the classes of
+`H¹(G, A) → H¹(H i, B i)`, and let `c` be a cocycle of `A`. Suppose that the classes of
 `H¹(G, ₍c₎A)` whose images in all `H¹(H i, ₍φ i ∘ c ∘ ψ i₎(B i))` are the base point form a finite
-set. Then for every class `x`, the classes with the same images as `x` for all `i` form a finite
-set. -/
+set. Then the classes with the same images as the class of `c` for all `i` form a finite set. -/
 theorem finite_setOf_forall_map_eq_of_twist (ψ : ∀ i, H i →ₜ* G) (φ : ∀ i, A →ₜ* B i)
+    (hφ : ∀ i (g : H i) (a : A), φ i (ψ i g • a) = g • φ i a) (c : Cocycle G A)
+    (hc : {y : NonabelianH1 G (Twist c) | ∀ i,
+      map (ψ i) (Twist.map c (ψ i) (φ i) (hφ i)) (Twist.map_smul (ψ i) (φ i) (hφ i)) y = 1}.Finite) :
+    {x' | ∀ i, map (ψ i) (φ i) (hφ i) x' = map (ψ i) (φ i) (hφ i) (mk c)}.Finite := by
+  refine (hc.image (ofTwistEquiv c)).subset fun x' hx' ↦
+    ⟨(ofTwistEquiv c).symm x', fun i ↦ ?_, (ofTwistEquiv c).apply_symm_apply x'⟩
+  have hx := hx' i
+  rw [map_mk, ← ofTwistEquiv_one] at hx
+  rw [← (ofTwistEquiv c).apply_symm_apply x', map_ofTwistEquiv] at hx
+  exact (ofTwistEquiv _).injective hx
+
+/-- **Finite fibres by twisting**, for all fibres: if the twisted kernels are finite for every
+cocycle of `A`, then every fibre of `x ↦ (map (ψ i) (φ i) _ x)ᵢ` is finite. -/
+theorem finite_setOf_forall_map_eq_of_forall_twist (ψ : ∀ i, H i →ₜ* G) (φ : ∀ i, A →ₜ* B i)
     (hφ : ∀ i (g : H i) (a : A), φ i (ψ i g • a) = g • φ i a)
     (hc : ∀ c : Cocycle G A, {y : NonabelianH1 G (Twist c) | ∀ i,
       map (ψ i) (Twist.map c (ψ i) (φ i) (hφ i)) (Twist.map_smul (ψ i) (φ i) (hφ i)) y = 1}.Finite)
     (x : NonabelianH1 G A) :
     {x' | ∀ i, map (ψ i) (φ i) (hφ i) x' = map (ψ i) (φ i) (hφ i) x}.Finite := by
   obtain ⟨c, rfl⟩ := mk_surjective x
-  refine ((hc c).image (ofTwistEquiv c)).subset fun x' hx' ↦
-    ⟨(ofTwistEquiv c).symm x', fun i ↦ ?_, (ofTwistEquiv c).apply_symm_apply x'⟩
-  have hx := hx' i
-  rw [map_mk, ← ofTwistEquiv_one] at hx
-  rw [← (ofTwistEquiv c).apply_symm_apply x', map_ofTwistEquiv] at hx
-  exact (ofTwistEquiv _).injective hx
+  exact finite_setOf_forall_map_eq_of_twist ψ φ hφ c (hc c)
 
 end NonabelianH1
 
