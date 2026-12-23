@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Matrix.Accretive
+import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
@@ -161,8 +162,9 @@ theorem IsPositivelyStable.add_smul_one (hA : A.IsPositivelyStable) {c : ℝ} (h
     (A + c • 1).IsPositivelyStable := by
   have hmap : (A + c • 1).map (algebraMap ℝ ℂ) =
       A.map (algebraMap ℝ ℂ) + algebraMap ℂ (Matrix n n ℂ) (c : ℂ) := by
-    ext i j
-    rcases eq_or_ne i j with rfl | hij <;> simp [algebraMap_matrix_apply, *]
+    rw [Algebra.algebraMap_eq_smul_one]
+    simpa only [map_neg, neg_smul, sub_neg_eq_add, Complex.coe_algebraMap] using
+      map_sub_smul_one A (-c) (algebraMap ℝ ℂ)
   intro μ hμ
   rw [hmap, ← spectrum.add_singleton_eq] at hμ
   obtain ⟨ν, hν, _, rfl, rfl⟩ := hμ
