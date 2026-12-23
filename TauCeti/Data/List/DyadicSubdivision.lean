@@ -80,7 +80,8 @@ theorem isDyadicInterval (h : L.IsDyadicSubdivision a b) (hI : I ∈ L) :
   exact (isDyadicSubdivision_cons.mp hQ).2.1
 
 /-- Each cell lies between the endpoints of the subdivision. -/
-theorem bounds (h : L.IsDyadicSubdivision a b) (hI : I ∈ L) : a ≤ I.1 ∧ I.2 ≤ b := by
+theorem le_fst_and_snd_le (h : L.IsDyadicSubdivision a b) (hI : I ∈ L) :
+    a ≤ I.1 ∧ I.2 ≤ b := by
   obtain ⟨P, Q, rfl⟩ := append_of_mem hI
   obtain ⟨c, hP, hQ⟩ := isDyadicSubdivision_append.mp h
   obtain ⟨rfl, -, hQ⟩ := isDyadicSubdivision_cons.mp hQ
@@ -146,7 +147,7 @@ theorem sub_lt_of_mem (h : L.IsDyadicSubdivision a b) (hlen : 1 < L.length) (hI 
     rcases mem_cons.mp hI with rfl | hI
     · have hne : L ≠ [] := by rintro rfl; simp at hlen
       linarith [hL.lt_iff_ne_nil.mpr hne]
-    · obtain ⟨hl, hr⟩ := hL.bounds hI
+    · obtain ⟨hl, hr⟩ := hL.le_fst_and_snd_le hI
       linarith [hJ.lt]
 
 /-- Every nontrivial subdivision of a standard dyadic interval splits at its midpoint. -/

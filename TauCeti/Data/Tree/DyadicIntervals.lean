@@ -165,7 +165,7 @@ theorem BinaryTree.dyadicIntervals_injective :
 
 /-- Any finite set of dyadic points in the unit interval occurs among the endpoints of
 one binary tree, including either boundary point if requested. -/
-theorem Set.Finite.exists_dyadicIntervals {s : Set ℝ} (hs : s.Finite)
+theorem Set.Finite.exists_forall_mem_exists_mem_dyadicIntervals {s : Set ℝ} (hs : s.Finite)
     (hsub : s ⊆ Icc 0 1) (hd : ∀ x ∈ s, x.IsDyadic) :
     ∃ T : BinaryTree Unit, ∀ x ∈ s, ∃ I ∈ T.dyadicIntervals, x = I.1 ∨ x = I.2 := by
   have := hs.to_subtype
