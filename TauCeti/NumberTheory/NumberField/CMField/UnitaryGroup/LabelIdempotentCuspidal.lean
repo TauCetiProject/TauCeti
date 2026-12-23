@@ -12,15 +12,17 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.InflatedTest
 # Inflated idempotents of irreducible labels are cuspidal
 
 Let `E` be a CM field, `w` a finite family of finite places of `E` and `x` an index with `w j ≠ w x`
-for `j ≠ x` and `conj (w x) ≠ w j` for all `j`. For a tuple `c` of polynomials over the residue
-fields whose member `c x` is irreducible, the tuple idempotent
-`⊗_j e_{c_j}` lifted to the integral points by a section of the reduction, multiplied on the left
-by any `b ∈ ℂ[G_f]` and convolved with the indicator of the reduction kernel, is a test function
-cuspidal at the split place `w x` (`TauCeti.IsCuspidalAt`).
+for `j ≠ x` and `conj (w x) ≠ w j` for all `j`. Take multiplicative characters `T j` of field
+extensions `K j` of the residue fields, with `K x` algebraically closed, and a tuple `c` of
+polynomials over the residue fields, with `c x` irreducible and `T x` injective on the relevant
+roots of unity. Then the tuple idempotent `⊗_j e_{c_j}` lifted to the integral points by a section
+of the reduction, multiplied on the left by any `b ∈ ℂ[G_f]` and convolved with the indicator of
+the reduction kernel, is a test function cuspidal at the split place `w x`
+(`TauCeti.IsCuspidalAt`).
 
 ## Main results
 
-* `TauCeti.isCuspidalAt_convIndicator_tupleIdempotent`: the test functions
+* `TauCeti.isCuspidalAt_convIndicator_tupleIdempotent`: under these hypotheses, the test functions
   `(b · s_*(e_c)) ⋆ 1_{K(⊥)}`, with `s_*(e_c)` the lift of `e_c` by a section `s` of the
   reduction, are cuspidal at `w x`.
 
@@ -44,14 +46,14 @@ open integralAdelicUnitaryGroup
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι] {σ : Type*} [Fintype σ] {w : σ → HeightOneSpectrum (𝓞 E)}
   {K : σ → Type*} [∀ j, Field (K j)]
-  [∀ j, Algebra (ResidueField ((w j).adicCompletionIntegers E)) (K j)] [∀ j, IsAlgClosed (K j)]
+  [∀ j, Algebra (ResidueField ((w j).adicCompletionIntegers E)) (K j)]
 
 /-- **The inflated tuple idempotent is cuspidal.** If the member `c x` of a tuple of polynomials
 over the residue fields is irreducible and `T x` is injective on the relevant roots of unity, then
 the tuple idempotent `tupleIdempotent T ι c`, lifted by a section `s` of the reduction, multiplied
 on the left by `b` and convolved with the indicator of the reduction kernel `U`, is cuspidal at the
 split place `w x`. -/
-theorem isCuspidalAt_convIndicator_tupleIdempotent {x : σ}
+theorem isCuspidalAt_convIndicator_tupleIdempotent {x : σ} [IsAlgClosed (K x)]
     (hw : ∀ j ≠ x, w j ≠ w x) (hc : ∀ j, (w x).conjPlace ≠ w j)
     {U : OpenSubgroup (finiteAdelicUnitaryGroup E ι)}
     (hU : IsCompact (U : Set (finiteAdelicUnitaryGroup E ι)))
