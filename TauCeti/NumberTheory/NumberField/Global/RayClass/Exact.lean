@@ -557,6 +557,6 @@ theorem classMap_eq_one_iff_of_finitePart_eq {𝔪 𝔫 : Modulus K} (h : 𝔪 �
     refine Units.ext ((Ideal.quotEquivOfEq hfin.symm).injective ?_)
     rw [Ideal.quotEquivOfEq_eq_factor, ← coe_finiteUnitsMap (Modulus.dvd_iff.mp h).1, ha₁,
       Units.val_one, Units.val_one, map_one]
-  rw [← hac, ← ha]
+  rw [← hac]; exact congrArg _ (Prod.ext ha.symm rfl)
 
 end TauCeti.GlobalNumberFields
