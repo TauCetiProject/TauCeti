@@ -24,7 +24,7 @@ semiring `k`, and let `f : G → k`. The function `f` **has central character `�
 points of the centre, is in `TauCeti.NumberTheory.NumberField.Global.AdelicPoints.CentralCharacter`.
 
 The zero function has every character. Over a commutative ring, the functions with central character
-`χ` are the joint eigenvectors of the right translations by `z ∈ Z` with eigenvalues `χ z`. Over a
+`χ` form the joint eigenspace of the right translations by `z ∈ Z` for the eigenvalues `χ z`. Over a
 commutative ring without zero divisors, a nonzero function determines its character, and the spaces
 of functions with distinct characters are independent. If moreover `Z` is central and `f` is nonzero
 and invariant under left translation by a subgroup `Γ`, then `χ` is trivial on `Γ ∩ Z`. When `k` is
@@ -275,7 +275,7 @@ theorem not_hasCentralCharacter_of_map_mul_eq_add [CommRing k] {Z : Subgroup G} 
   have h1 : ℓ 1 = 0 := by simpa using hℓ 1 1
   exact hz <| by rw [h.apply_coe z, h1, mul_zero]
 
-/-- **Functions with a central character are joint eigenvectors.** The functions with central
+/-- **Functions with a central character form a joint eigenspace.** The functions with central
 character `χ` form the intersection, over `z ∈ Z`, of the eigenspaces of right translation by `z`
 for the eigenvalue `χ z`. -/
 theorem centralCharacterSubmodule_eq_iInf_eigenspace [CommRing k] (Z : Subgroup G) (χ : Z →* kˣ) :
