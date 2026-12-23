@@ -50,6 +50,9 @@ increasing list the determinant is the product of the resultants `Res(F b, F a)`
   `remainderMatrix` is the matrix of `remainderMap` in the monomial bases.
 * `Polynomial.det_remainderMatrix` — for monic `f` and `g`, the determinant of the remainder
   matrix is `g.resultant f`.
+* `Polynomial.nodup_listRemainderLabels`, `Polynomial.prod_map_listRemainderLabels` — the row
+  labels are distinct along a list without duplicates, and a product over them of a function of the
+  index `a` alone is `∏_{a ∈ L} f(a) ^ d a`.
 * `Polynomial.listRemainderMatrix_apply` — the row labelled `(a, j)` holds the coefficients of
   `X ^ j` in the remainders modulo `F a`.
 * `Polynomial.det_listRemainderMatrix_cons` — adjoining a monic `F a` in front multiplies the
@@ -115,6 +118,31 @@ theorem length_listRemainderLabels (d : ι → ℕ) (L : List ι) :
 theorem mem_listRemainderLabels {d : ι → ℕ} {L : List ι} {a : ι} {j : ℕ} :
     (a, j) ∈ listRemainderLabels d L ↔ a ∈ L ∧ j < d a := by
   simp [listRemainderLabels]
+
+/-- The labels of the rows of `Polynomial.listRemainderMatrix F d L` are distinct when the indices
+of `L` are. -/
+theorem nodup_listRemainderLabels (d : ι → ℕ) {L : List ι} (hL : L.Nodup) :
+    (listRemainderLabels d L).Nodup := by
+  induction L with
+  | nil => simp
+  | cons a L ih =>
+    rw [List.nodup_cons] at hL
+    rw [listRemainderLabels_cons, List.nodup_append]
+    refine ⟨List.nodup_range.map (Prod.mk_right_injective a), ih hL.2, ?_⟩
+    rintro _ h ⟨b, j⟩ hb rfl
+    obtain ⟨j, -, h⟩ := List.mem_map.1 h
+    obtain rfl : a = b := congrArg Prod.fst h
+    exact hL.1 (mem_listRemainderLabels.1 hb).1
+
+/-- A product over the labels `(a, j)` of the rows of `Polynomial.listRemainderMatrix F d L` of a
+function of `a` alone is the product over the indices `a` of `L` of its `d a`th powers. -/
+theorem prod_map_listRemainderLabels {M : Type*} [Monoid M] (f : ι → M) (d : ι → ℕ)
+    (L : List ι) :
+    ((listRemainderLabels d L).map fun p ↦ f p.1).prod = (L.map fun a ↦ f a ^ d a).prod := by
+  induction L with
+  | nil => simp
+  | cons a L ih =>
+    simp [ih, Function.comp_def, List.map_const', List.prod_replicate]
 
 /-- The coefficient matrix of the simultaneous remainders modulo the polynomials `F a`, for the
 indices `a` of a list `L`, at the degree bounds `d a`, over any ring. Its rows and columns are
