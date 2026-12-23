@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Find
-public import TauCeti.Data.Option.Iterate.Basic
+public import TauCeti.Data.Option.Iterate
 
 /-!
 # The length of the trajectories of a partial self-map
