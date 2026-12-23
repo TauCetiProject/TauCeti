@@ -123,6 +123,14 @@ theorem isPerfectMatching_α : IsPerfectMatching M.α :=
 @[simp]
 theorem α_α (d : D) : M.α (M.α d) = d := M.α_involutive d
 
+/-- The edge involution is its own inverse. -/
+@[simp]
+theorem α_symm : M.α.symm = M.α := M.α_involutive.symm_eq_self_of_involutive
+
+/-- The edge involution is its own inverse in the group of permutations of the darts. -/
+@[simp]
+theorem α_inv : M.α⁻¹ = M.α := by rw [Perm.inv_def, α_symm]
+
 /-! ### Faces and cells -/
 
 /-- The face permutation `φ = σ * α`: from `d`, cross the edge of `d`, then turn around the
@@ -190,6 +198,15 @@ def edgeOf (d : D) : M.Edge := Quotient.mk _ d
 
 /-- The face in which a dart lies. -/
 def faceOf (d : D) : M.Face := Quotient.mk _ d
+
+/-- The vertex of a dart is its class in the quotient by the cycles of the rotation. -/
+theorem vertexOf_def (d : D) : M.vertexOf d = Quotient.mk _ d := (rfl)
+
+/-- The edge of a dart is its class in the quotient by the cycles of the edge involution. -/
+theorem edgeOf_def (d : D) : M.edgeOf d = Quotient.mk _ d := (rfl)
+
+/-- The face of a dart is its class in the quotient by the cycles of the face permutation. -/
+theorem faceOf_def (d : D) : M.faceOf d = Quotient.mk _ d := (rfl)
 
 /-- Two darts start at the same vertex iff they lie in one cycle of the rotation. -/
 theorem vertexOf_eq_vertexOf_iff {d d' : D} :
