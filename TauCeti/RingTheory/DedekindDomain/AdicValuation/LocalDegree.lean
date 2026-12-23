@@ -28,6 +28,10 @@ of Dedekind domains evaluates as the global degree `[L : K]`.
 
 * `IsDedekindDomain.HeightOneSpectrum.finrank_adicCompletion`: the degree of `L_w` over `K_v` is
   `w.asIdeal.ramificationIdx R * w.asIdeal.inertiaDeg R`.
+* `IsDedekindDomain.HeightOneSpectrum.natCard_quotient_eq_of_finrank_eq_one`,
+  `IsDedekindDomain.HeightOneSpectrum.valued_adicCompletionExtension_of_finrank_eq_one`: when
+  `[L_w : K_v] = 1`, the residue fields of `w` and `v` have the same order and `K_v → L_w`
+  preserves the valuation.
 
 ## References
 
@@ -64,5 +68,35 @@ theorem finrank_adicCompletion :
   rw [← TauCeti.ramificationIndex_mul_inertiaDegree (v.adicCompletion K) (w.adicCompletion L),
     ramificationIndex_adicCompletion, TauCeti.inertiaDegree_def,
     finrank_residueField_adicCompletion]
+
+/-! ### Completions of local degree one -/
+
+/-- With local degree `[L_w : K_v] = 1`, the prime `w` is unramified over `v`. -/
+theorem ramificationIdx_eq_one_of_finrank_eq_one
+    (h1 : Module.finrank (v.adicCompletion K) (w.adicCompletion L) = 1) :
+    w.asIdeal.ramificationIdx R = 1 :=
+  (mul_eq_one.1 ((finrank_adicCompletion v w).symm.trans h1)).1
+
+/-- With local degree `[L_w : K_v] = 1`, the inertia degree of `w` over `v` is one. -/
+theorem inertiaDeg_eq_one_of_finrank_eq_one
+    (h1 : Module.finrank (v.adicCompletion K) (w.adicCompletion L) = 1) :
+    w.asIdeal.inertiaDeg R = 1 :=
+  (mul_eq_one.1 ((finrank_adicCompletion v w).symm.trans h1)).2
+
+/-- With local degree `[L_w : K_v] = 1`, the residue fields of `w` and `v` have the same order. -/
+theorem natCard_quotient_eq_of_finrank_eq_one
+    (h1 : Module.finrank (v.adicCompletion K) (w.adicCompletion L) = 1) :
+    Nat.card (B ⧸ w.asIdeal) = Nat.card (R ⧸ v.asIdeal) := by
+  have := natCard_residueField_adicCompletion_eq_pow_inertiaDeg (K := K) (L := L) v w
+  rwa [inertiaDeg_eq_one_of_finrank_eq_one v w h1, pow_one,
+    ← Nat.card_congr (v.residueFieldEquivAdicCompletion (K := K)).toEquiv,
+    ← Nat.card_congr (w.residueFieldEquivAdicCompletion (K := L)).toEquiv] at this
+
+/-- With local degree `[L_w : K_v] = 1`, the canonical map `K_v → L_w` preserves the
+valuation. -/
+theorem valued_adicCompletionExtension_of_finrank_eq_one
+    (h1 : Module.finrank (v.adicCompletion K) (w.adicCompletion L) = 1) (x : v.adicCompletion K) :
+    Valued.v (v.adicCompletionExtension K L w x) = Valued.v x := by
+  rw [valued_adicCompletionExtension, ramificationIdx_eq_one_of_finrank_eq_one v w h1, pow_one]
 
 end IsDedekindDomain.HeightOneSpectrum
