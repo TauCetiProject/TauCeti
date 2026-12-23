@@ -178,8 +178,9 @@ private theorem one_sub_ringHom_deformedNahmSolution (f : MvPowerSeries ι R →
 /-! ### The coefficients -/
 
 /-- **The recursion for the coefficients.** The coefficient of `X i * X ^ n` in the `i`-th
-coordinate of the deformed Nahm solution is, up to the sign `-(-1) ^ A i i`, the coefficient of `X ^ n` in
-`∏ j, z j ^ A i j`, which involves only coefficients of `z` of total degree at most that of `n`. -/
+coordinate of the deformed Nahm solution is, up to the sign `-(-1) ^ A i i`, the coefficient of
+`X ^ n` in `∏ j, z j ^ A i j`, which involves only coefficients of `z` of total degree at most that
+of `n`. -/
 theorem coeff_single_add_deformedNahmSolution (A : Matrix ι ι ℤ) (i : ι) (n : ι →₀ ℕ) :
     coeff (Finsupp.single i 1 + n) (deformedNahmSolution R A i : MvPowerSeries ι R) =
       -((nahmSign A i : ℤ) : R) * coeff n
