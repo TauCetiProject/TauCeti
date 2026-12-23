@@ -46,9 +46,10 @@ value.
 
 ## Main results
 
-* `TauCeti.CurrentAlgebra.discreteCentralCharacterModules_functor_obj_iff`,
-  `TauCeti.CurrentAlgebra.smoothCentralCharacterModules_inverse_obj_iff`: the two functors of
-  `TauCeti.CurrentAlgebra.smoothModulesEquivalence` preserve and detect the character.
+* `TauCeti.CurrentAlgebra.discreteCentralCharacterModules_smoothModulesEquivalence_functor_obj_iff`,
+  `TauCeti.CurrentAlgebra.smoothCentralCharacterModules_smoothModulesEquivalence_inverse_obj_iff`:
+  the two functors of `TauCeti.CurrentAlgebra.smoothModulesEquivalence` preserve and detect the
+  character.
 * `TauCeti.CurrentAlgebra.smoothCentralCharacterModulesEquivalence_functor_comp_ιOfLE`,
   `TauCeti.CurrentAlgebra.smoothCentralCharacterModulesEquivalence_inverse_comp_ιOfLE`: the
   equivalence of character fibers restricts `TauCeti.CurrentAlgebra.smoothModulesEquivalence`.
@@ -99,21 +100,21 @@ example : Abelian (smoothCentralCharacterModules.{v} χ).FullSubcategory :=
 /-- **Extension to the completion preserves and detects the central character**: the discrete
 `Û`-module of a smooth `U`-module `M` has the strict central character `χ` exactly when `M` has. -/
 @[simp]
-theorem discreteCentralCharacterModules_functor_obj_iff
+theorem discreteCentralCharacterModules_smoothModulesEquivalence_functor_obj_iff
     (M : (smoothModules.{v} (orderLeftIdeal Φ hΦ hΦs a)).FullSubcategory) :
     discreteCentralCharacterModules χ ((smoothModulesEquivalence Φ hΦ hΦs a).functor.obj M).obj ↔
       smoothCentralCharacterModules χ M.obj :=
-  ModuleTower.discreteCentralCharacterModules_functor_obj_iff _ χ
+  ModuleTower.discreteCentralCharacterModules_smoothModulesToDiscrete_obj_iff _ χ
     ⟨M.obj, (smoothModules_orderLeftIdeal_natCast Φ hΦ hΦs a).ge _ M.property⟩
 
 /-- **Restriction to `U` preserves and detects the central character**: the smooth `U`-module of a
 discrete `Û`-module `M` has central character `χ` exactly when `M` has. -/
 @[simp]
-theorem smoothCentralCharacterModules_inverse_obj_iff
+theorem smoothCentralCharacterModules_smoothModulesEquivalence_inverse_obj_iff
     (M : (discreteModules.{v} Û).FullSubcategory) :
     smoothCentralCharacterModules χ ((smoothModulesEquivalence Φ hΦ hΦs a).inverse.obj M).obj ↔
       discreteCentralCharacterModules χ M.obj :=
-  ModuleTower.smoothCentralCharacterModules_inverse_obj_iff _ χ M
+  ModuleTower.smoothCentralCharacterModules_discreteModulesToSmooth_obj_iff _ χ M
 
 /-- **Smooth `U`-modules with a central character of `Û` are the discrete `Û`-modules with that
 strict central character.** The functor extends the action of `U` to `Û` on the same underlying

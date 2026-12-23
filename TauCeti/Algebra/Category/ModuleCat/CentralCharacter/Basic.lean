@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.Basic
+public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
 /-!
@@ -250,22 +251,14 @@ theorem discreteCentralCharacterTwist_comp_ι (e : A ≃ₐ[R] B) (he : Continuo
 instance preservesFiniteLimits_discreteCentralCharacterTwist (e : A ≃ₐ[R] B)
     (he : Continuous e.symm) :
     PreservesFiniteLimits (discreteCentralCharacterTwist.{v} χ e he) :=
-  have : PreservesFiniteLimits
-      (discreteCentralCharacterTwist.{v} χ e he ⋙ (discreteCentralCharacterModules _).ι) := by
-    rw [discreteCentralCharacterTwist_comp_ι]
-    infer_instance
-  preservesFiniteLimits_of_reflects_of_preserves _ (discreteCentralCharacterModules _).ι
+  inferInstanceAs (PreservesFiniteLimits (ObjectProperty.lift _ _ _))
 
 /-- Twisting strict discrete character fibers preserves the colimits of every shape which exist
 for abelian groups, in particular direct sums. -/
 instance preservesColimitsOfShape_discreteCentralCharacterTwist (e : A ≃ₐ[R] B)
     (he : Continuous e.symm) (J : Type*) [Category* J] [HasColimitsOfShape J AddCommGrpCat.{v}] :
     PreservesColimitsOfShape J (discreteCentralCharacterTwist.{v} χ e he) :=
-  have : PreservesColimitsOfShape J
-      (discreteCentralCharacterTwist.{v} χ e he ⋙ (discreteCentralCharacterModules _).ι) := by
-    rw [discreteCentralCharacterTwist_comp_ι]
-    infer_instance
-  preservesColimitsOfShape_of_reflects_of_preserves _ (discreteCentralCharacterModules _).ι
+  inferInstanceAs (PreservesColimitsOfShape J (ObjectProperty.lift _ _ _))
 
 /-- Twisting strict discrete character fibers preserves finite colimits, in particular
 cokernels. -/

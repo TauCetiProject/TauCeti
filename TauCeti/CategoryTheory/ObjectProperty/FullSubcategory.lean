@@ -30,6 +30,11 @@ The objects in the range of the inclusion are exactly those satisfying the prope
   morphisms as `F`, up to the identifications of the underlying objects.
 * `CategoryTheory.ObjectProperty.essSurj_lift_iff`: a lift of `F` through a full subcategory is
   essentially surjective exactly when the property is contained in the essential image of `F`.
+* `CategoryTheory.ObjectProperty.preservesLimitsOfShape_lift`,
+  `CategoryTheory.ObjectProperty.preservesColimitsOfShape_lift`: a lift of `F` through a full
+  subcategory preserves the limits and colimits of every shape which `F` preserves. The instances
+  `CategoryTheory.ObjectProperty.preservesFiniteLimits_lift` and
+  `CategoryTheory.ObjectProperty.preservesFiniteColimits_lift` are the finite cases.
 
 ## Morphisms and instances
 
@@ -225,6 +230,36 @@ lemma iteratedFullSubcategoryEquivalence_counitIso_inv_app_hom
 section Exactness
 
 open Limits
+
+section Lift
+
+variable {E : Type*} [Category* E] (F : E ⥤ C) (hF : ∀ A, P (F.obj A))
+
+/-- A lift of `F` through a full subcategory preserves the limits of shape `J` which `F`
+preserves, since the inclusion reflects them. -/
+instance preservesLimitsOfShape_lift (J : Type*) [Category* J] [PreservesLimitsOfShape J F] :
+    PreservesLimitsOfShape J (P.lift F hF) :=
+  have := preservesLimitsOfShape_of_natIso (J := J) (P.liftCompιIso F hF).symm
+  preservesLimitsOfShape_of_reflects_of_preserves _ P.ι
+
+/-- A lift of `F` through a full subcategory preserves the colimits of shape `J` which `F`
+preserves, since the inclusion reflects them. -/
+instance preservesColimitsOfShape_lift (J : Type*) [Category* J] [PreservesColimitsOfShape J F] :
+    PreservesColimitsOfShape J (P.lift F hF) :=
+  have := preservesColimitsOfShape_of_natIso (J := J) (P.liftCompιIso F hF).symm
+  preservesColimitsOfShape_of_reflects_of_preserves _ P.ι
+
+/-- A lift through a full subcategory of a functor preserving finite limits preserves them. -/
+instance preservesFiniteLimits_lift [PreservesFiniteLimits F] :
+    PreservesFiniteLimits (P.lift F hF) where
+  preservesFiniteLimits _ _ _ := inferInstance
+
+/-- A lift through a full subcategory of a functor preserving finite colimits preserves them. -/
+instance preservesFiniteColimits_lift [PreservesFiniteColimits F] :
+    PreservesFiniteColimits (P.lift F hF) where
+  preservesFiniteColimits _ _ _ := inferInstance
+
+end Lift
 
 variable {P Q}
 

@@ -39,9 +39,9 @@ categories, preserves them.
 
 ## Main results
 
-* `TauCeti.ModuleTower.discreteCentralCharacterModules_functor_obj_iff`,
-  `TauCeti.ModuleTower.smoothCentralCharacterModules_inverse_obj_iff`: the two functors of
-  `TauCeti.ModuleTower.smoothModulesEquivalence` preserve and detect the character.
+* `TauCeti.ModuleTower.discreteCentralCharacterModules_smoothModulesToDiscrete_obj_iff`,
+  `TauCeti.ModuleTower.smoothCentralCharacterModules_discreteModulesToSmooth_obj_iff`: the two
+  functors of `TauCeti.ModuleTower.smoothModulesEquivalence` preserve and detect the character.
 
 ## References
 
@@ -94,7 +94,7 @@ theorem smoothCentralCharacterModules_le_smoothModules :
 module over the completion of a smooth `A`-module `M` has the strict central character `χ` exactly
 when `M` has. -/
 @[simp]
-theorem discreteCentralCharacterModules_functor_obj_iff
+theorem discreteCentralCharacterModules_smoothModulesToDiscrete_obj_iff
     (M : (smoothModules.{w} J).FullSubcategory) :
     letI := limRing (hJ := hJ) hJr
     letI := limAlgebra (hJ := hJ) hJr R
@@ -112,7 +112,7 @@ theorem discreteCentralCharacterModules_functor_obj_iff
 /-- **Restriction to `A` preserves and detects the central character**: the smooth `A`-module of a
 discrete module `M` over the completion has central character `χ` exactly when `M` has. -/
 @[simp]
-theorem smoothCentralCharacterModules_inverse_obj_iff :
+theorem smoothCentralCharacterModules_discreteModulesToSmooth_obj_iff :
     letI := limRing (hJ := hJ) hJr
     letI := limAlgebra (hJ := hJ) hJr R
     ∀ M : (discreteModules.{w} (quotients J hJ).lim).FullSubcategory,
@@ -121,7 +121,7 @@ theorem smoothCentralCharacterModules_inverse_obj_iff :
   let := limRing (hJ := hJ) hJr
   let := limAlgebra (hJ := hJ) hJr R
   intro M
-  rw [← discreteCentralCharacterModules_functor_obj_iff]
+  rw [← discreteCentralCharacterModules_smoothModulesToDiscrete_obj_iff]
   exact (discreteCentralCharacterModules χ).prop_iff_of_iso
     ((discreteModules _).ι.mapIso ((smoothModulesEquivalence hJr).counitIso.app M))
 
@@ -136,7 +136,7 @@ theorem smoothCentralCharacterModules_iff_ker_limSmul_eq_zero {M : ModuleCat.{w}
   let := limRing (hJ := hJ) hJr
   let := limAlgebra (hJ := hJ) hJr R
   let N : (smoothModules.{w} J).FullSubcategory := ⟨M, hM⟩
-  rw [← discreteCentralCharacterModules_functor_obj_iff hJr χ N,
+  rw [← discreteCentralCharacterModules_smoothModulesToDiscrete_obj_iff hJr χ N,
     discreteCentralCharacterModules_iff,
     and_iff_right ((smoothModulesToDiscrete (hJ := hJ) hJr).obj N).property,
     centralCharacterModules_iff_ker_smul_eq_zero]
@@ -233,7 +233,9 @@ def smoothCentralCharacterModulesEquivalence :
   ((smoothModulesEquivalence hJr).congrFullSubcategory
     (P := (smoothCentralCharacterModules hJr χ).inverseImage (smoothModules J).ι)
     (Q := (discreteCentralCharacterModules χ).inverseImage (discreteModules _).ι)
-    (by ext M; exact discreteCentralCharacterModules_functor_obj_iff hJr χ M)).trans <|
+    (by
+      ext M
+      exact discreteCentralCharacterModules_smoothModulesToDiscrete_obj_iff hJr χ M)).trans <|
   ((discreteModules _).iteratedFullSubcategoryEquivalence _).trans <|
   ObjectProperty.fullSubcategoryCongr
     (inf_eq_right.2 (discreteCentralCharacterModules_le_discreteModules χ))
