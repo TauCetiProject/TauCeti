@@ -62,17 +62,18 @@ homogeneous normal forms `ψ_w y ^ a e(i)`, whose degrees have the generating fu
 `∑_(w, i) q ^ deg(ψ_w e(i)) * ∏_j [ν j]_(q ^ (2 d_j))!`: the sum over permutations `w` and
 sequences `i` of content `ν` of `q` raised to the degree of the crossing `ψ_w e(i)`, times the
 q-factorials of the colour multiplicities in `q ^ (2 d_j)`. It holds for all parameters, over
-every commutative ring. -/
-theorem exists_basis_contentPolynomialInvariants_mem_contentGradedPiece :
+every commutative ring, for any choice `ω` of reduced expressions. -/
+theorem exists_basis_contentPolynomialInvariants_mem_contentGradedPiece
+    (ω : Equiv.Perm (Fin ν.degree) → List (Fin (ν.degree - 1)))
+    (hω : ∀ w, (permCoxeterSystem ν.degree).IsReduced (ω w))
+    (hprod : ∀ w, (permCoxeterSystem ν.degree).wordProd (ω w) = w) :
     ∃ (κ : Type u) (_ : Fintype κ)
       (b : Module.Basis κ (contentPolynomialInvariants ν k)
         (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner)
       (d : κ → ℤ),
       (∀ x, ∃ (w : Equiv.Perm (Fin ν.degree)) (a : Fin ν.degree →₀ ℕ) (i : Seq ν),
         b x = contentBasisOfReducedWords P ν.degree ν
-          (permCoxeterSystem ν.degree).reducedWord
-          (permCoxeterSystem ν.degree).isReduced_reducedWord
-          (permCoxeterSystem ν.degree).wordProd_reducedWord
+          ω hω hprod
           (w, a, Seq.equivSubtypeContent i)) ∧
       (∀ x, b x ∈ contentGradedPiece P ν (d x)) ∧
       ∑ x, (T (d x) : ℤ[T;T⁻¹]) =
@@ -80,21 +81,19 @@ theorem exists_basis_contentPolynomialInvariants_mem_contentGradedPiece :
           ν.prod fun j m => qFactorial (T (2 * A.symmetrizer j : ℤ)) m := by
   obtain ⟨κ, _, bP, e, hbP, hgen⟩ :=
     exists_basis_contentPolynomialInvariants_eq_single_prod_X_pow.{0} k ν
-  let cs := permCoxeterSystem ν.degree
   let a (x : Seq ν × κ) : Fin ν.degree →₀ ℕ := Finsupp.equivFunOnFinite.symm (e x)
   -- The basis vectors are fixed-content normal forms.
   have hb (x : Σ _ : Equiv.Perm (Fin ν.degree), Seq ν × κ) :
-      (Pi.basis fun _ => bP).map (contentCrossingPolynomialFamilyEquiv P cs.reducedWord
-          cs.isReduced_reducedWord cs.wordProd_reducedWord) x =
-        contentBasisOfReducedWords P ν.degree ν cs.reducedWord cs.isReduced_reducedWord
-          cs.wordProd_reducedWord (x.1, a x.2, Seq.equivSubtypeContent x.2.1) := by
+      (Pi.basis fun _ => bP).map (contentCrossingPolynomialFamilyEquiv P ω hω hprod) x =
+        contentBasisOfReducedWords P ν.degree ν ω hω hprod
+          (x.1, a x.2, Seq.equivSubtypeContent x.2.1) := by
     have hm : Finsupp.indicator Finset.univ (fun r _ => e x.2 r) = a x.2 := by
       ext r
       simp [a]
     rw [Module.Basis.map_apply, Pi.basis_apply, hbP, MvPolynomial.prod_X_pow, hm,
       contentCrossingPolynomialFamilyEquiv_single_single_monomial]
   refine ⟨_, inferInstance, (Pi.basis fun _ => bP).map (contentCrossingPolynomialFamilyEquiv P
-      cs.reducedWord cs.isReduced_reducedWord cs.wordProd_reducedWord),
+      ω hω hprod),
     fun x => A.permutationDegree x.1 x.2.1 +
       Finsupp.weight (fun r => 2 * A.symmetrizer (x.2.1 r)) (a x.2),
     fun x => ⟨x.1, a x.2, x.2.1, hb x⟩, fun x => ?_, ?_⟩

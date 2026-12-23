@@ -273,10 +273,9 @@ theorem exists_basis_contentPolynomialInvariants_eq_single_prod_X_pow [Decidable
   · obtain ⟨j₀, c⟩ := x
     simp only [b, Basis.reindex_apply, Basis.mapₛₗ_apply, Pi.basis_apply,
       Equiv.sigmaEquivProd_symm_apply]
-    change (fun j => rename (R := k) (toSequence i j)
-      ((Pi.single j₀ (b₁ c) : Seq ν → MvPolynomial (Fin ν.degree) k) j)) = _
     funext j
-    rw [Pi.apply_single (fun j => rename (R := k) (toSequence i j)) (fun _ => map_zero _)]
+    rw [contentPolynomialEquiv_symm_apply,
+      Pi.apply_single (fun j => rename (R := k) (toSequence i j)) (fun _ => map_zero _)]
     congr 1
     rw [show b₁ c = b₀ c from b₀.mapCoeffs_apply _ _ c, hb₀, map_prod]
     conv_rhs => rw [← Equiv.prod_comp (toSequence i j₀)]
