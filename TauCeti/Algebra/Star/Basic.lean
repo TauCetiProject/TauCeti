@@ -302,7 +302,7 @@ theorem star_eq_div_of_star_mul_self_eq {K : Type*} [DivisionRing K] [StarRing K
 /-- If the injective `algebraMap R A` of a star module carries `τ` to `σ`, and `σ` commutes with
 `star`, then `τ` commutes with `star`. -/
 theorem map_star_comm_of_algebraMap_injective {R A : Type*} [CommSemiring R] [StarRing R]
-    [Semiring A] [StarMul A] [Algebra R A] [StarModule R A] {τ : R →+* R} {σ : A →+* A}
+    [Semiring A] [StarMul A] [Algebra R A] [StarModule R A] {τ : R → R} {σ : A → A}
     (h_inj : Function.Injective (algebraMap R A)) (hσ : ∀ x, σ (star x) = star (σ x))
     (hιτ : ∀ x, algebraMap R A (τ x) = σ (algebraMap R A x)) (x : R) :
     τ (star x) = star (τ x) :=
