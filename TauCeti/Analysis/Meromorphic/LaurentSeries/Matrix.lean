@@ -25,7 +25,7 @@ to the matrix and Kronecker products of Laurent sums.
 
 public noncomputable section
 
-open scoped Kronecker
+open scoped Kronecker LaurentSeries
 open TauCeti meromorphicGerms
 
 namespace Matrix
@@ -270,5 +270,18 @@ theorem mem_range_blockLaurentPolyToGerm_iff {m n : ℤ} (Y : Matrix α β (mero
     exact meromorphicLaurentCoeff_blockLaurentPolyToGerm_eq_zero u hℓ
   · intro hY
     exact ⟨_, Y.blockLaurentPolyToGerm_meromorphicLaurentCoeff hY⟩
+
+open Matrix in
+/-- A formal matrix supported in finitely many degrees is the Laurent expansion of a germ
+matrix. -/
+theorem exists_map_laurentSeries_of_finite_support {X : Matrix α β K⸨X⸩}
+    (h : (Function.support (fun k : ℤ ↦ X.map fun f ↦ f.coeff k)).Finite) :
+    ∃ Y : Matrix α β (meromorphicGerms K 0), Y.map (laurentSeries 0) = X := by
+  let F := Finsupp.ofSupportFinite _ h
+  refine ⟨matrixOfLaurentCoeffs F, ?_⟩
+  ext i j k
+  rw [Matrix.map_apply, ← meromorphicLaurentCoeff_apply,
+    meromorphicLaurentCoeff_matrixOfLaurentCoeffs]
+  simp only [F, Finsupp.ofSupportFinite_coe, Matrix.map_apply]
 
 end TauCeti.meromorphicGerms

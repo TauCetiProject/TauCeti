@@ -89,12 +89,14 @@ theorem repr_frobenius (x : M.carrier) :
 /-- The inverse system matrix is the matrix of the images of the basis under Frobenius. -/
 theorem coe_systemMatrix_inv_eq_toMatrix :
     ((M.systemMatrix b)⁻¹).val = b.toMatrix (M.frobenius ∘ b) := by
-  ext j i
-  have hσ : σ ∘ (b.repr (b i) : ι → R) = Pi.single i 1 := by
-    funext j
-    by_cases h : j = i <;> simp [b.repr_self, h]
-  rw [Basis.toMatrix_apply, Function.comp_apply, repr_frobenius, hσ, Matrix.mulVec_single_one]
-  rfl
+  let := σ.toAlgebra
+  rw [coe_systemMatrix_inv]
+  let bσ : Basis ι R ((ModuleCat.extendScalars σ).obj M.carrier) := b.baseChange R
+  refine (LinearMap.toMatrix_eq_basisToMatrix bσ b M.linearization.hom.hom).trans ?_
+  apply congrArg b.toMatrix
+  funext i
+  rw [Function.comp_apply, Function.comp_apply, frobenius_apply]
+  exact congrArg M.linearization.hom.hom (b.baseChange_apply R i)
 
 /-- The Frobenius of a basis vector is the corresponding column of the inverse system matrix. -/
 theorem frobenius_basis (i : ι) :

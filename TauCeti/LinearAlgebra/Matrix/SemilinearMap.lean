@@ -20,7 +20,7 @@ applying `σ` to them, so the matrix of `Φ ^ n` is the `n`-fold Frobenius norm
 
 ## Main results
 
-* `Matrix.twistedNorm_mul_map_iterate`: a semilinear intertwining relation persists
+* `RingHom.twistedNorm_mul_map_iterate`: a semilinear intertwining relation persists
   under iteration.
 * `LinearMap.repr_apply_eq_sum_toMatrix`: the coordinates of `Φ y` are `A` applied to `σ` of the
   coordinates of `y`.
@@ -79,7 +79,7 @@ variable {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq
 open MonoidHom in
 /-- A rectangular intertwiner of semilinear systems intertwines their iterates, with
 the coefficients replaced by twisted norms and the endomorphism iterated. -/
-theorem Matrix.twistedNorm_mul_map_iterate {R : Type*} [Semiring R] (σ : R →+* R)
+theorem RingHom.twistedNorm_mul_map_iterate {R : Type*} [Semiring R] (σ : R →+* R)
     {A : Matrix α α R} {B : Matrix β β R} {X : Matrix α β R}
     (h : A * X.map σ = X * B) (d : ℕ) :
     twistedNorm σ.mapMatrix.toMonoidHom d A * X.map σ^[d] =
@@ -89,6 +89,5 @@ theorem Matrix.twistedNorm_mul_map_iterate {R : Type*} [Semiring R] (σ : R →+
   | succ d ih =>
     rw [twistedNorm_succ, twistedNorm_succ, Matrix.mul_assoc,
       Function.iterate_succ', ← Matrix.map_map]
-    change A * ((twistedNorm σ.mapMatrix.toMonoidHom d A).map σ * _) =
-      X * (B * (twistedNorm σ.mapMatrix.toMonoidHom d B).map σ)
+    simp only [RingHom.coe_toMonoidHom, RingHom.mapMatrix_apply]
     rw [← Matrix.map_mul, ih, Matrix.map_mul, ← Matrix.mul_assoc, h, Matrix.mul_assoc]

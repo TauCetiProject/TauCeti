@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.BlockGauge
+public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Block.Gauge
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
-import Mathlib.LinearAlgebra.Matrix.Bilinear
 
 /-!
 # Formal horizontal matrices between integral-slope blocks
@@ -93,10 +92,12 @@ theorem finite_support_of_blockDiffOp_self_eq_zero [DecidableEq β] {q : Kˣ}
   refine (T.finite_hasEigenvalue.preimage hinj.injOn).subset ?_
   intro k hk
   apply Module.End.hasEigenvalue_of_hasEigenvector
-  refine ⟨Module.End.mem_eigenspace_iff.mpr ?_, show (X.map fun f ↦ f.coeff k) ≠ 0 from hk⟩
-  change A * (X.map fun f ↦ f.coeff k) * (↑hB.unit⁻¹ : Matrix β β K) = _
+  refine ⟨Module.End.mem_eigenspace_iff.mpr ?_, Function.mem_support.mp hk⟩
+  have hi := hB.unit.mul_inv
+  rw [hB.unit_spec] at hi
+  simp only [T, LinearMap.comp_apply, mulLeftLinearMap_apply, mulRightLinearMap_apply]
   rw [← (blockDiffOp_self_eq_zero_iff q m A B X).mp h k, Matrix.smul_mul, Matrix.mul_assoc,
-    show B * (↑hB.unit⁻¹ : Matrix β β K) = 1 from hB.unit.val_inv, Matrix.mul_one]
+    hi, Matrix.mul_one]
 
 /-- A formal horizontal matrix has finite Laurent support when the larger-slope block is
 invertible, or at equal slopes when either block is invertible and the dilation has infinite
