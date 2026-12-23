@@ -60,6 +60,11 @@ the image of the parameter, for maps of parameter spaces differentiable at the p
   folder `grh` of https://github.com/lsernau/grh-lean, commit
   72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), cited for
   holomorphic immersions of families of complex points.
+* `TauCeti.SchemePointTopology.IsAnalyticImmersionAt.eq_of_isJet` is adapted from
+  `New.IsHolomorphicImmersionAt.eq_of_isJet_applyₗ_eq` in
+  `src/Lib/Shimura/IntegralModel/TowerExistence.lean` of the Riemann Hypothesis project of the Lean
+  community (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, at commit
+  `bc0e48a9c6`), which descends from grh-lean (https://github.com/lsernau/grh-lean).
 -/
 
 public section
