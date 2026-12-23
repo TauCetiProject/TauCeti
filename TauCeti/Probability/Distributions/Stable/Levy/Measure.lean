@@ -326,13 +326,17 @@ theorem map_const_mul_stableLevyMeasure_eq_withDensity (hα : α ∈ Ioo 0 2) (h
   congr 1 with x
   rw [Pi.smul_apply, smul_eq_mul, ← ENNReal.ofReal_mul (by positivity)]
   rcases lt_trichotomy x 0 with hx | rfl | hx
-  · rw [powerLevyDensity_of_neg _ _ _ hx, ← ENNReal.ofReal, ← ENNReal.ofReal_mul (by positivity),
-      stableLevyDensity_of_ne_zero hα hβ hx.ne, ite_eq_right hx.not_gt, abs_of_neg hx, neg_add']
-    ring_nf
+  · rw [powerLevyDensity_of_neg _ _ _ hx, ENNReal.ofNNReal_toNNReal,
+      ← ENNReal.ofReal_mul (by positivity), stableLevyDensity_of_ne_zero hα hβ hx.ne,
+      ite_eq_right hx.not_gt, abs_of_neg hx, neg_add']
+    congr 1
+    ring
   · simp
-  · rw [powerLevyDensity_of_pos _ _ _ hx, ← ENNReal.ofReal, ← ENNReal.ofReal_mul (by positivity),
-      stableLevyDensity_of_ne_zero hα hβ hx.ne', ite_eq_left hx, abs_of_pos hx, neg_add']
-    ring_nf
+  · rw [powerLevyDensity_of_pos _ _ _ hx, ENNReal.ofNNReal_toNNReal,
+      ← ENNReal.ofReal_mul (by positivity), stableLevyDensity_of_ne_zero hα hβ hx.ne',
+      ite_eq_left hx, abs_of_pos hx, neg_add']
+    congr 1
+    ring
 
 /-- Two weights `c₁, c₂ ≥ 0`, not both `0`, have the form `s ^ α K (1 + β)` and `s ^ α K (1 - β)`
 for some skewness `|β| ≤ 1` and scale `s > 0`, when `K > 0` and `α ≠ 0`. -/
