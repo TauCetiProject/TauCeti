@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Filter.Cofinite
 public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # Split-place Hecke polynomials and eigenforms for the finite adelic unitary group
@@ -75,6 +76,8 @@ is fixed by the elements of `K₀` trivial on `S`, and `v` has Hecke polynomial 
   `Representation.IsSphericalOff.map`, `Representation.IsSphericalOff.of_map`: characteristic API,
   monotonicity in `S` and stability under injective intertwiners, in both directions, for
   `IsSphericalOff`.
+* `Subrepresentation.isSphericalOff_toRepresentation_iff`: a vector of a subrepresentation is
+  spherical off `S` there exactly when it is in the ambient representation.
 * `Representation.IsSphericalOff.isSplitHeckeEigenform`: a vector spherical off a finite set is a
   split Hecke eigenform.
 
@@ -368,6 +371,13 @@ theorem IsSphericalOff.of_map {W' : Type*} [AddCommMonoid W'] [Module A W']
   isSphericalOff_iff.2 ⟨fun h ↦ hP.ne_zero (by rw [h, map_zero]),
     fun g hg ↦ hL_inj (by rw [hL, hP.apply_eq hg]),
     fun _ hw hwS hwcS ↦ (hP.hasSplitHeckePolynomialAt hw hwS hwcS).of_map L hL_inj fun _ ↦ hL _⟩
+
+/-- A vector of a subrepresentation `U` of `ρ` is spherical off `S` with Hecke polynomials `P` in
+`U` exactly when it is in `ρ`. -/
+theorem _root_.Subrepresentation.isSphericalOff_toRepresentation_iff (U : Subrepresentation ρ)
+    {u : U.toSubmodule} : U.toRepresentation.IsSphericalOff S u P ↔ ρ.IsSphericalOff S u.val P :=
+  ⟨.map U.toSubmodule.subtype Subtype.val_injective U.coe_toRepresentation_apply,
+    .of_map U.toSubmodule.subtype Subtype.val_injective U.coe_toRepresentation_apply⟩
 
 /-- A vector spherical off a finite set `S` with Hecke polynomials `P` is a split Hecke eigenform
 for `P`. -/

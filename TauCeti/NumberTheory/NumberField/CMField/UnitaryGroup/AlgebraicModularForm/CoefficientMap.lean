@@ -111,20 +111,19 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : ℕ} {s : Fin 
   {ρ' : Representation A (infiniteAdelicUnitaryGroup E s) W'}
 
 /-- **Spherical forms along an injective map of coefficients.** If an algebraic modular form `ψ` of
-coefficients `ρ` is spherical off `S` with Hecke polynomials `Q` in the coinduced representation,
-then, for an injective intertwining map `f : ρ → ρ'`, the form `f ∘ ψ` of coefficients `ρ'` is
-spherical off `S` with Hecke polynomials `Q`. By `algebraicModularFormsMap_apply_val` and
-`coindMap_mem_algebraicModularFormsOfLevel`, it has the levels of `ψ`. -/
+coefficients `ρ` is spherical off `S` with Hecke polynomials `Q`, then, for an injective
+intertwining map `f : ρ → ρ'`, so is the form `f ∘ ψ` of coefficients `ρ'`. Both are stated in the
+coinduced representations; `Subrepresentation.isSphericalOff_toRepresentation_iff` translates to
+the representations on algebraic modular forms. By `algebraicModularFormsMap_apply_val` and
+`coindMap_mem_algebraicModularFormsOfLevel`, `f ∘ ψ` has the levels of `ψ`. -/
 theorem isSphericalOff_algebraicModularFormsMap {f : ρ.IntertwiningMap ρ'}
     (hf : Function.Injective f) {ψ : (V.algebraicModularForms ρ).toSubmodule}
     {S : Set (HeightOneSpectrum (𝓞 E))} {Q : HeightOneSpectrum (𝓞 E) → Polynomial A}
     (hQ : (coind V.finiteRationalEmbedding (V.coefficientRep ρ)).IsSphericalOff S ψ.val Q) :
-    (V.algebraicModularForms ρ').toRepresentation.IsSphericalOff S
-      (V.algebraicModularFormsMap f ψ) Q :=
-  (IsSphericalOff.of_map (ρ := (V.algebraicModularForms ρ).toRepresentation)
-    (V.algebraicModularForms ρ).toSubmodule.subtype Subtype.val_injective
-    (fun g y ↦ (V.algebraicModularForms ρ).coe_toRepresentation_apply g y) hQ).map
-    (V.algebraicModularFormsMap f).toLinearMap (V.algebraicModularFormsMap_injective hf)
+    (coind V.finiteRationalEmbedding (V.coefficientRep ρ')).IsSphericalOff S
+      (V.algebraicModularFormsMap f ψ).val Q := by
+  rw [← Subrepresentation.isSphericalOff_toRepresentation_iff] at hQ ⊢
+  exact hQ.map (V.algebraicModularFormsMap f).toLinearMap (V.algebraicModularFormsMap_injective hf)
     fun g y ↦ IntertwiningMap.isIntertwining _ _ (V.algebraicModularFormsMap f) g y
 
 end TauCeti.FramedHermitianSpace
