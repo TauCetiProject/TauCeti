@@ -41,7 +41,7 @@ theorem under_map_sInfPrimeCompl {p : Ideal R} (hp : p ∈ P) :
 
 end
 
-variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+variable {R A : Type*} [CommRing R] [CommSemiring A] [Algebra R A]
     (P : Set (Ideal R)) (hP : ∀ p ∈ P, p.IsPrime)
     [loc : IsLocalization (Ideal.sInfPrimeCompl P hP) A]
 
