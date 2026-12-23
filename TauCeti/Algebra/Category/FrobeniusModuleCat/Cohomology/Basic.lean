@@ -212,20 +212,6 @@ theorem mem_ker_frobeniusSubOne {m : M.carrier} :
     m ∈ LinearMap.ker M.frobeniusSubOne ↔ M.frobenius m = m :=
   M.mem_ker_frobeniusSubOneOfAlgebra (k := σ.eqLocus (RingHom.id S)) (fun t ↦ t.prop)
 
-section Constants
-
-variable {k : Type*} [CommSemiring k] [Algebra k S]
-  [Module k M.carrier] [IsScalarTower k S M.carrier]
-  (hσ : ∀ t, σ (algebraMap k S t) = algebraMap k S t)
-
-/-- Restricting scalars leaves the underlying function of the differential unchanged. -/
-theorem coe_frobeniusSubOneOfAlgebra :
-    ⇑(M.frobeniusSubOneOfAlgebra hσ) = ⇑M.frobeniusSubOne := by
-  funext x
-  rw [frobeniusSubOneOfAlgebra_apply, frobeniusSubOne_apply]
-
-end Constants
-
 end frobeniusSubOne
 
 section Complex
