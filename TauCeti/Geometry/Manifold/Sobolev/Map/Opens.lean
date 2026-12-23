@@ -91,6 +91,7 @@ theorem isSobolevMap_subtypeVal_comp_iff {g : M → V} :
 
 /-- **Open targets.** A map `f : M → N` with values in an open subset `V` of `N` is in
 `W^{1,p}_loc(M, V)` exactly when it is in `W^{1,p}_loc(M, N)`. -/
+@[simp]
 theorem isSobolevMap_mk_iff (hV : ∀ x, f x ∈ V) :
     IsSobolevMap I J p (fun x ↦ (⟨f x, hV x⟩ : V)) ↔ IsSobolevMap I J p f :=
   isSobolevMap_subtypeVal_comp_iff.symm

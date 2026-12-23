@@ -66,8 +66,8 @@ theorem circleCurve_mem_puncturedPlane (t : ℝ) : circleCurve t ∈ puncturedPl
 /-- The curve `t ↦ (cos t, sin t)` is in `W^{1,p}_loc(ℝ, ℝ² ∖ {0})` for every `p`. -/
 theorem isSobolevMap_circleCurve_punctured :
     IsSobolevMap 𝓘(ℝ) 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) p
-      fun t ↦ (⟨circleCurve t, circleCurve_mem_puncturedPlane t⟩ : puncturedPlane) :=
-  (isSobolevMap_mk_iff circleCurve_mem_puncturedPlane).2 isSobolevMap_circleCurve
+      fun t ↦ (⟨circleCurve t, circleCurve_mem_puncturedPlane t⟩ : puncturedPlane) := by
+  simpa using isSobolevMap_circleCurve
 
 /-- The interval `(k - 1, k + 1)`. -/
 def interval (k : ℤ) : Opens ℝ :=
