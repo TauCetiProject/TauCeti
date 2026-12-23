@@ -175,8 +175,8 @@ variable (H) in
 /-- The restriction `MulActionSheaf.restrict` along a continuous functor `u`, as a functor from
 sheaves with an action of `H` to sheaves with an action of `u_* H`.
 
-The body is exposed so that the sections of the restriction are, by definition, those of `X`, as the
-statement of `restrictFunctor_map_hom_hom_app` needs. -/
+The body is exposed because the sheaf of the restriction is, by definition, the restriction of the
+sheaf of `X`; the statement of `restrictFunctor_map_hom` type-checks only through it. -/
 @[expose] def restrictFunctor :
     MulActionSheaf H ⥤ MulActionSheaf ((u.sheafPushforwardContinuous GrpCat.{w} J K).obj H) where
   obj X := X.restrict J u
@@ -195,13 +195,6 @@ lemma restrictFunctor_obj (X : MulActionSheaf H) :
 lemma restrictFunctor_map_hom {X Y : MulActionSheaf H} (f : X ⟶ Y) :
     ((restrictFunctor J u H).map f).hom =
       (u.sheafPushforwardContinuous (Type w) J K).map f.hom :=
-  (rfl)
-
-/-- On sections over `U`, the restriction of an equivariant morphism `f` along `u` is `f` over
-`u(U)`. -/
-lemma restrictFunctor_map_hom_hom_app {X Y : MulActionSheaf H} (f : X ⟶ Y) (U : Cᵒᵖ)
-    (x : X.sheaf.obj.obj (u.op.obj U)) :
-    ((restrictFunctor J u H).map f).hom.hom.app U x = f.hom.hom.app (u.op.obj U) x :=
   (rfl)
 
 end Restrict
@@ -234,8 +227,8 @@ lemma over_smul {U : C} {T : (Over U)ᵒᵖ} (g : (G.over U).obj.obj T)
 /-- The restriction to the slice site `J.over U`, as a functor: an equivariant morphism restricts to
 an equivariant morphism.
 
-The body is exposed so that the sections of the restriction are, by definition, those of `X`, as the
-statement of `overFunctor_map_hom_hom_app` needs. -/
+The body is exposed because the sheaf of the restriction is, by definition, the restriction of the
+sheaf of `X`; the statement of `overFunctor_map_hom` type-checks only through it. -/
 @[expose] def overFunctor (U : C) : MulActionSheaf G ⥤ MulActionSheaf (G.over U) :=
   restrictFunctor (J.over U) (Over.forget U) G
 
@@ -248,13 +241,6 @@ restriction of that of `f`. -/
 @[simp]
 lemma overFunctor_map_hom {U : C} (f : X ⟶ Y) :
     ((overFunctor U).map f).hom = (J.overPullback (Type w) U).map f.hom :=
-  (rfl)
-
-/-- On sections over `T`, the restriction of an equivariant morphism `f` to the slice at `U` is `f`
-over `T.left`. -/
-lemma overFunctor_map_hom_hom_app {U : C} (f : X ⟶ Y) (T : (Over U)ᵒᵖ)
-    (x : X.sheaf.obj.obj (op T.unop.left)) :
-    ((overFunctor U).map f).hom.hom.app T x = f.hom.hom.app (op T.unop.left) x :=
   (rfl)
 
 /-- Every sheaf with an action of the restriction of `G` to the slice at `U` has a unique
@@ -300,14 +286,6 @@ that of `f`. -/
 lemma overMapPullback_map_hom {U V : C} (a : V ⟶ U) {Y Z : MulActionSheaf (G.over U)}
     (f : Y ⟶ Z) :
     ((overMapPullback a).map f).hom = (J.overMapPullback (Type w) a).map f.hom :=
-  (rfl)
-
-/-- On sections over `T`, the restriction of an equivariant morphism `f` along `a` is `f` over
-`(Over.map a).obj T`. -/
-lemma overMapPullback_map_hom_hom_app {U V : C} (a : V ⟶ U) {Y Z : MulActionSheaf (G.over U)}
-    (f : Y ⟶ Z) (T : (Over V)ᵒᵖ) (x : Y.sheaf.obj.obj (op ((Over.map a).obj T.unop))) :
-    ((overMapPullback a).map f).hom.hom.app T x =
-      f.hom.hom.app (op ((Over.map a).obj T.unop)) x :=
   (rfl)
 
 /-- **Equivariance is local**: for a family `f i : V i ⟶ S` generating a covering sieve, a morphism

@@ -49,7 +49,8 @@ relative to a fixed family of objects; here no covering is chosen.
   an action of `G`, which is fully faithful
   (`CategoryTheory.Sheaf.Torsor.fullyFaithfulToMulActionSheaf`).
 * `CategoryTheory.Sheaf.Torsor.trivialHomEquiv`: morphisms from the trivial torsor to `P` are
-  the global sections of `P`.
+  the global sections of `P`, and `CategoryTheory.Sheaf.Torsor.trivialHomEquivOfIsTerminal`: they
+  are the sections of `P` over a terminal object, if there is one.
 * `CategoryTheory.Sheaf.Torsor.trivialEndEquiv`: the endomorphisms of the trivial torsor are the
   compatible families of sections of `G`, as monoids.
 * `CategoryTheory.Sheaf.Torsor.sdiv`: the difference of two sections of a torsor, the unique
@@ -414,6 +415,32 @@ lemma trivialHomEquiv_symm_apply_hom_app (P : Torsor G) (s : P.sheaf.obj.section
     (g : G.obj.obj U) :
     ((trivialHomEquiv P).symm s).hom.hom.app U g = g • s.val U := by
   rfl
+
+/-- Morphisms from the trivial torsor to `P` correspond to the sections of `P` over a terminal
+object `T`: this is `trivialHomEquiv`, since a section over `T` is a global section. -/
+noncomputable def trivialHomEquivOfIsTerminal (P : Torsor G) {T : C} (hT : IsTerminal T) :
+    (trivial G ⟶ P) ≃ P.sheaf.obj.obj (op T) :=
+  (trivialHomEquiv P).trans (Types.isLimitEquivSections
+    (limitOfDiagramInitial (initialOpOfTerminal hT) P.sheaf.obj)).symm
+
+/-- The section over a terminal object `T` given by a morphism `f` out of the trivial torsor is the
+image under `f` of the unit section. -/
+@[simp]
+lemma trivialHomEquivOfIsTerminal_apply (P : Torsor G) {T : C} (hT : IsTerminal T)
+    (f : trivial G ⟶ P) :
+    trivialHomEquivOfIsTerminal P hT f = f.hom.hom.app (op T) (1 : G.obj.obj (op T)) :=
+  (Equiv.symm_apply_eq (Types.isLimitEquivSections
+    (limitOfDiagramInitial (initialOpOfTerminal hT) P.sheaf.obj))).2 (Subtype.ext
+      (funext fun U : Cᵒᵖ ↦ ((trivialHomEquiv P f).property (hT.from U.unop).op).symm))
+
+/-- The morphism out of the trivial torsor given by a section `s` over a terminal object `T` sends a
+section `g` over `U` to `g • s|_U`. -/
+@[simp]
+lemma trivialHomEquivOfIsTerminal_symm_apply_hom_hom_app (P : Torsor G) {T : C} (hT : IsTerminal T)
+    (s : P.sheaf.obj.obj (op T)) (U : Cᵒᵖ) (g : G.obj.obj U) :
+    ((trivialHomEquivOfIsTerminal P hT).symm s).hom.hom.app U g =
+      g • P.sheaf.obj.map (hT.from U.unop).op s :=
+  (rfl)
 
 variable (G) in
 /-- The endomorphisms of the trivial torsor, with the multiplication `φ * ψ = ψ ≫ φ`, are the

@@ -286,10 +286,20 @@ variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C) [HasPullback
   {G : Sheaf J GrpCat.{max u v w}} (X : MulActionSheaf G)
 
 /-- The comparison of the quotient stack `[X/G]` of the action groupoid with the stack of torsors
-with a map to `X`, induced by `MulActionSheaf.toTorsorWithMap`. -/
-def toTorsorWithMap : quotient J X.actionGroupoid ⟶ torsorWithMapPseudofunctor X :=
+with a map to `X`, induced by `MulActionSheaf.toTorsorWithMap`.
+
+The body is exposed because the statement of `unitCompToTorsorWithMapIso_def` type-checks only
+through it; use `toTorsorWithMap_def` rather than unfolding it. -/
+@[expose] def toTorsorWithMap : quotient J X.actionGroupoid ⟶ torsorWithMapPseudofunctor X :=
   have := isStack_torsorWithMapPseudofunctor X
   desc J (MulActionSheaf.toTorsorWithMap X)
+
+/-- The comparison `toTorsorWithMap` is the morphism out of the quotient stack that
+`MulActionSheaf.toTorsorWithMap` induces by the universal property `quotient.desc`. -/
+lemma toTorsorWithMap_def :
+    haveI := isStack_torsorWithMapPseudofunctor X
+    toTorsorWithMap J X = desc J (MulActionSheaf.toTorsorWithMap X) :=
+  (rfl)
 
 /-- The comparison of `[X/G]` with torsors restricts to `MulActionSheaf.toTorsorWithMap` on the
 prestack of the action groupoid. -/
@@ -297,6 +307,13 @@ def unitCompToTorsorWithMapIso :
     unit J X.actionGroupoid ≫ toTorsorWithMap J X ≅ MulActionSheaf.toTorsorWithMap X :=
   have := isStack_torsorWithMapPseudofunctor X
   unitCompDescIso J (MulActionSheaf.toTorsorWithMap X)
+
+/-- The isomorphism `unitCompToTorsorWithMapIso` is that of the universal property,
+`quotient.unitCompDescIso`. -/
+lemma unitCompToTorsorWithMapIso_def :
+    haveI := isStack_torsorWithMapPseudofunctor X
+    unitCompToTorsorWithMapIso J X = unitCompDescIso J (MulActionSheaf.toTorsorWithMap X) :=
+  (rfl)
 
 /-- The comparison of `[X/G]` with torsors is an equivalence on fibres, for sheaves with values in
 `Type (max u v w)`. For these, `[X/G]` is a stack for every topology `J`. -/
