@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Mod
 public import Mathlib.CategoryTheory.Monoidal.Opposite.Mon
+import TauCeti.CategoryTheory.Monoidal.Action.Coherence
 import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 
 /-!
@@ -44,6 +45,9 @@ braiding, additivity or existence of limits is assumed.
 * [A. Kirillov Jr., V. Ostrik, *On a q-analogue of the McKay correspondence and the ADE
   classification of sl₂ conformal field theories*](https://arxiv.org/abs/math/0101219),
   Theorem 3.3
+* Adapted from Kim Morrison's `FusionImpliesPivotal` formalization (where the averaging and
+  splitting results are stated for right modules) and generalized to arbitrary monoidal left
+  actions.
 -/
 
 public section
@@ -113,22 +117,20 @@ theorem coact_def :
 /-- `coact` is a section of the action. -/
 @[reassoc (attr := simp)]
 theorem coact_smul : s.coact M ≫ γ[A, M] = 𝟙 M := by
-  rw [coact_def, Category.assoc, Category.assoc, Category.assoc, ← ModObj.mul_smul,
-    ← MonoidalLeftAction.comp_actionHomLeft_assoc, Category.assoc, split_mul, Category.comp_id,
-    ModObj.one_smul, Iso.inv_hom_id]
+  simp only [coact_def, Category.assoc]
+  rw [← ModObj.mul_smul, ← MonoidalLeftAction.comp_actionHomLeft_assoc]
+  simp
 
 /-- Acting and then applying `coact` is applying the section to `A` and then acting with its second
 factor. -/
 @[reassoc]
 theorem smul_coact : γ[A, M] ≫ s.coact M =
     s.split ⊵ₗ M ≫ (αₗ A A M).hom ≫ A ⊴ₗ γ[A, M] := by
-  have hl : (λ_ A).inv ⊵ₗ M = (λₗ (A ⊙ₗ M)).inv ≫ (αₗ (𝟙_ C) A M).inv := by
-    rw [← cancel_epi ((λ_ A).hom ⊵ₗ M), MonoidalLeftAction.hom_inv_actionHomLeft]
-    simp
   conv_rhs => rw [← s.one_split_whiskerRight]
   rw [coact_def, ← MonoidalLeftAction.actionUnitIso_inv_naturality_assoc,
     MonoidalLeftAction.action_exchange_assoc]
-  simp only [MonoidalLeftAction.comp_actionHomLeft, Category.assoc, hl,
+  simp only [MonoidalLeftAction.comp_actionHomLeft, Category.assoc,
+    MonoidalLeftAction.leftUnitor_inv_actionHom,
     MonoidalLeftAction.whiskerRight_actionHomLeft, MonoidalLeftAction.whiskerLeft_actionHomLeft,
     MonoidalLeftAction.tensor_actionHomRight, Iso.inv_hom_id_assoc,
     ← MonoidalLeftAction.actionHomRight_comp, ModObj.mul_smul]
@@ -139,20 +141,18 @@ theorem smul_coact : γ[A, M] ≫ s.coact M =
 @[reassoc]
 theorem smul_coact_eq_actionHomRight_coact : γ[A, M] ≫ s.coact M =
     A ⊴ₗ s.coact M ≫ (αₗ A A M).inv ≫ μ[A] ⊵ₗ M := by
-  have hr : (ρ_ A).inv ⊵ₗ M = A ⊴ₗ (λₗ M).inv ≫ (αₗ A (𝟙_ C) M).inv := by
-    rw [← cancel_epi ((ρ_ A).hom ⊵ₗ M), MonoidalLeftAction.hom_inv_actionHomLeft]
-    simp
   have ha : (αₗ A (A ⊗ A) M).inv ≫ (α_ A A A).inv ⊵ₗ M =
       A ⊴ₗ (αₗ A A M).hom ≫ (αₗ A A (A ⊙ₗ M)).inv ≫ (αₗ (A ⊗ A) A M).inv := by
-    rw [Iso.inv_comp_eq, ← cancel_epi ((α_ A A A).hom ⊵ₗ M),
-      MonoidalLeftAction.hom_inv_actionHomLeft, MonoidalLeftAction.associator_actionHom_assoc]
-    simp
+    simpa only [Category.assoc, Iso.hom_inv_id, Category.comp_id] using
+      congrArg (· ≫ (αₗ (A ⊗ A) A M).inv)
+        (MonoidalLeftAction.associator_actionHom_inv_hom A A A M)
   have hx : μ[A] ⊵ₗ (A ⊙ₗ M) ≫ A ⊴ₗ γ[A, M] = (A ⊗ A) ⊴ₗ γ[A, M] ≫ μ[A] ⊵ₗ M :=
     (MonoidalLeftAction.action_exchange _ _).symm
   rw [smul_coact, coact_def]
   conv_lhs => rw [← s.whiskerLeft_one_split]
   simp only [MonoidalLeftAction.comp_actionHomLeft, MonoidalLeftAction.actionHomRight_comp,
-    Category.assoc, hr, MonoidalLeftAction.whiskerLeft_actionHomLeft,
+    Category.assoc, MonoidalLeftAction.rightUnitor_inv_actionHom,
+    MonoidalLeftAction.whiskerLeft_actionHomLeft,
     MonoidalLeftAction.whiskerRight_actionHomLeft, Iso.inv_hom_id_assoc, reassoc_of% ha, hx,
     MonoidalLeftAction.tensor_actionHomRight]
 
@@ -183,9 +183,16 @@ theorem average_hom (f : M.X ⟶ N.X) :
     (s.average f).hom = s.coact M.X ≫ A ⊴ₗ f ≫ γ[A, N.X] := (rfl)
 
 /-- Averaging fixes morphisms of modules. -/
+-- Fire before underlying-map projections expand.
+@[simp↓]
 theorem average_hom_eq_self (g : M ⟶ N) : s.average g.hom = g := by
   ext
   rw [average_hom, ← IsModHom.smul_hom, coact_smul_assoc]
+
+/-- Averaging the identity morphism on the underlying object gives the identity module morphism. -/
+@[simp]
+theorem average_id : s.average (𝟙 M.X) = 𝟙 M :=
+  s.average_hom_eq_self (𝟙 M)
 
 /-- Averaging commutes with composing with a morphism of modules on the left. -/
 @[reassoc]
@@ -208,16 +215,14 @@ underlying morphism is. -/
 theorem isSplitMono_iff (g : M ⟶ N) : IsSplitMono g ↔ IsSplitMono g.hom := by
   refine ⟨fun _ ↦ inferInstanceAs (IsSplitMono ((Mod.forget A).map g)), fun _ ↦ ?_⟩
   refine IsSplitMono.mk' ⟨s.average (retraction g.hom), ?_⟩
-  rw [comp_average, IsSplitMono.id]
-  exact s.average_hom_eq_self (𝟙 M)
+  rw [comp_average, IsSplitMono.id, average_id]
 
 /-- Over a separable algebra, a morphism of modules is a split epimorphism if and only if its
 underlying morphism is. -/
 theorem isSplitEpi_iff (g : M ⟶ N) : IsSplitEpi g ↔ IsSplitEpi g.hom := by
   refine ⟨fun _ ↦ inferInstanceAs (IsSplitEpi ((Mod.forget A).map g)), fun _ ↦ ?_⟩
   refine IsSplitEpi.mk' ⟨s.average (section_ g.hom), ?_⟩
-  rw [average_comp, IsSplitEpi.id]
-  exact s.average_hom_eq_self (𝟙 N)
+  rw [average_comp, IsSplitEpi.id, average_id]
 
 /-- If every monomorphism of `D` splits, so does every monomorphism of modules in `D` over a
 separable algebra. -/

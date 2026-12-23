@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Functor.EpiMono
 public import Mathlib.CategoryTheory.Monoidal.Mod
+import TauCeti.CategoryTheory.Monoidal.Action.Coherence
 
 /-!
 # Basic constructions for internal module objects
@@ -122,36 +122,36 @@ instance forget_preservesMonomorphisms : (forget (D := D) A).PreservesMonomorphi
     refine ⟨fun {X} (u v : X ⟶ M.X) (h : u ≫ g.hom = v ≫ g.hom) ↦ ?_⟩
     have ha : (αₗ (A ⊗ A) A X).inv ≫ (α_ A A A).hom ⊵ₗ X =
         (αₗ A A (A ⊙ₗ X)).hom ≫ A ⊴ₗ (αₗ A A X).inv ≫ (αₗ A (A ⊗ A) X).inv := by
-      rw [Iso.inv_comp_eq, ← associator_actionHom_assoc]
-      simp
+      simpa only [Category.assoc, Iso.hom_inv_id, Category.comp_id] using
+        congrArg (· ≫ (αₗ A (A ⊗ A) X).inv) (associator_actionHom_hom_inv A A A X)
     -- The free module on `X`.
     let F : Mod D A :=
       { X := A ⊙ₗ X
         mod :=
           { smul := (αₗ A A X).inv ≫ μ[A] ⊵ₗ X
             one_smul := by
-              rw [actionHomLeft_action, Category.assoc, Category.assoc, Iso.hom_inv_id_assoc,
-                ← comp_actionHomLeft, MonObj.one_mul, leftUnitor_actionHom, Iso.inv_hom_id_assoc]
+              simp only [actionHomLeft_action, Category.assoc, Iso.hom_inv_id_assoc]
+              rw [← comp_actionHomLeft, MonObj.one_mul]
+              simp
             mul_smul := by
-              rw [actionHomLeft_action, Category.assoc, Category.assoc, Iso.hom_inv_id_assoc,
-                ← comp_actionHomLeft, MonObj.mul_assoc]
+              simp only [actionHomLeft_action, Category.assoc, Iso.hom_inv_id_assoc]
+              rw [← comp_actionHomLeft, MonObj.mul_assoc]
               simp only [comp_actionHomLeft, reassoc_of% ha, whiskerLeft_actionHomLeft,
                 Category.assoc, Iso.inv_hom_id_assoc, actionHomRight_comp] } }
     -- The module morphism from `F` extending a morphism from `X`.
     let desc (w : X ⟶ M.X) : F ⟶ M := Hom.mk' (A ⊴ₗ w ≫ γ[A, M.X]) (by
-      change ((αₗ A A X).inv ≫ μ[A] ⊵ₗ X) ≫ A ⊴ₗ w ≫ γ[A, M.X] = _
+      dsimp only [ModObj.smul, F]
       rw [Category.assoc, ← action_exchange_assoc, ModObj.mul_smul]
       simp)
     have hdesc (w : X ⟶ M.X) : (λₗ X).inv ≫ η[A] ⊵ₗ X ≫ (desc w).hom = w := by
-      change (λₗ X).inv ≫ η[A] ⊵ₗ X ≫ A ⊴ₗ w ≫ γ[A, M.X] = w
+      simp only [desc, Hom.mk'_hom]
       rw [← action_exchange_assoc, ModObj.one_smul]
       simp
     have huv : desc u = desc v := by
       rw [← cancel_mono g]
       apply hom_ext
-      change (A ⊴ₗ u ≫ γ[A, M.X]) ≫ g.hom = (A ⊴ₗ v ≫ γ[A, M.X]) ≫ g.hom
-      rw [Category.assoc, Category.assoc, IsModHom.smul_hom, ← actionHomRight_comp_assoc, h,
-        actionHomRight_comp_assoc]
+      simp only [comp_hom', desc, Hom.mk'_hom, Category.assoc, IsModHom.smul_hom]
+      rw [← actionHomRight_comp_assoc, h, actionHomRight_comp_assoc]
     rw [← hdesc u, huv, hdesc v]
 
 /-- Two `A`-module structures on the same object `X` with equal action maps give isomorphic objects
