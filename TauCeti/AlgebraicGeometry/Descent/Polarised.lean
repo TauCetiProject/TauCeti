@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.Fpqc
-public import TauCeti.AlgebraicGeometry.Descent.ModuleDatum.Effective
+public import TauCeti.AlgebraicGeometry.Descent.ModuleDatum.PullFunctor
 public import TauCeti.AlgebraicGeometry.Descent.RelativelyAmple
 public import TauCeti.AlgebraicGeometry.Sites.Fpqc
 
@@ -27,6 +27,12 @@ ampleness can be tested after the base change `p`
 (`TauCeti.AlgebraicGeometry.LineBundleClass.isRelativelyAmple_pullback_iff_of_isPullback`), the
 sheaf `L'` is relatively ample over `S`.
 
+The descended polarisation commutes with base change. For `t : T ⟶ S`, the descent datum
+`D.pullbackAlong t` is effective with descended scheme `Y ×_S T`
+(`TauCeti.DescentDatum.Hom.baseChangePullbackAlong`), and the pullback of `L'` to `Y ×_S T` is
+relatively ample over `T` and is the invertible sheaf descended from the base-changed datum
+`φ.pullbackAlong t` (`TauCeti.DescentDatum.ModuleDatum.baseChangeDescentDataIso`).
+
 ## Main declarations
 
 * `TauCeti.DescentDatum.ModuleDatum.pullback_mk_eq_mk_of_iso_descentData`: an invertible sheaf on
@@ -36,6 +42,9 @@ sheaf `L'` is relatively ample over `S`.
   `TauCeti.DescentDatum`: **polarised descent, with the polarisation**. The scheme descends, and
   its relatively ample invertible sheaf descends to a relatively ample invertible sheaf on the
   descended scheme.
+* `isRelativelyAmple_pullback_and_nonempty_iso_descentData_pullbackAlong`, in
+  `TauCeti.DescentDatum`: **base change of the descended polarisation**. Base change along any
+  `T ⟶ S` of the descended scheme and polarisation is the descent of the base-changed data.
 
 ## References
 
@@ -102,5 +111,41 @@ theorem exists_baseChange_hom_isIso_and_isRelativelyAmple_invertibleSheaf_of_isR
   rw [← LineBundleClass.isRelativelyAmple_pullback_iff_of_isPullback g.isPullback_hom,
     φ.pullback_mk_eq_mk_of_iso_descentData _ e]
   exact hL
+
+/-- **Base change of the descended polarisation.** Let `g : Y ×_S S' ≅ X` make the descent datum
+`D` effective, and let `L'` be a relatively ample invertible sheaf on `Y` descended from a module
+datum `φ` compatible with `D`: the canonical descent datum of `L'` along the quotient map
+`X ≅ Y ×_S S' ⟶ Y` is isomorphic to `φ.descentData`. This is the output of
+`exists_baseChange_hom_isIso_and_isRelativelyAmple_invertibleSheaf_of_isRelativelyAmple`. Then for
+every `t : T ⟶ S`, the base change `(Y ×_S T, L'_T)`, where `L'_T` is the pullback of `L'`, is the
+same output for the base-changed data: `g.baseChangePullbackAlong t` makes `D.pullbackAlong t`
+effective with descended scheme `Y ×_S T`, the sheaf `L'_T` is relatively ample over `T`, and it is
+the invertible sheaf descended from the base-changed module datum `φ.pullbackAlong t`. -/
+theorem isRelativelyAmple_pullback_and_nonempty_iso_descentData_pullbackAlong
+    {D : DescentDatum p X} {Y : Over S} (g : Hom (baseChange p Y) D) [IsIso g.hom]
+    {M : X.left.Modules} [M.IsQuasicoherent] (φ : D.ModuleDatum M) {L' : InvertibleSheaf Y.left}
+    (hL' : (LineBundleClass.mk L').IsRelativelyAmple Y.hom)
+    (e : (qcohPseudofunctor.toDescentData
+      (fun _ : Unit ↦ CategoryTheory.inv g.hom.left ≫ pullback.fst Y.hom p)).obj
+        ((InvertibleSheaf.toQuasicoherent Y.left).obj L') ≅ φ.descentData g.isPullback_act_snd)
+    (t : T ⟶ S) :
+    LineBundleClass.IsRelativelyAmple ((Over.pullback t).obj Y).hom
+        (LineBundleClass.mk ((InvertibleSheaf.pullback (pullback.fst Y.hom t)).obj L')) ∧
+      Nonempty ((qcohPseudofunctor.toDescentData (fun _ : Unit ↦
+        CategoryTheory.inv (g.baseChangePullbackAlong t).hom.left ≫
+          pullback.fst ((Over.pullback t).obj Y).hom (pullback.fst t p))).obj
+            ((InvertibleSheaf.toQuasicoherent _).obj
+              ((InvertibleSheaf.pullback (pullback.fst Y.hom t)).obj L')) ≅
+        (φ.pullbackAlong t).descentData (g.baseChangePullbackAlong t).isPullback_act_snd) := by
+  -- The quasi-coherent form of the pulled-back invertible sheaf and the quasi-coherent pullback
+  -- of `L'` have the same underlying sheaf of modules, by `InvertibleSheaf.pullback_obj_obj` and
+  -- `qcohPseudofunctor_map_toFunctor_obj_obj`.
+  refine ⟨?_, ⟨(qcohPseudofunctor.toDescentData _).mapIso
+    (ObjectProperty.isoMk _ (eqToIso (InvertibleSheaf.pullback_obj_obj (pullback.fst Y.hom t) L') ≪≫
+      eqToIso (qcohPseudofunctor_map_toFunctor_obj_obj (pullback.fst Y.hom t).op.toLoc
+        ((InvertibleSheaf.toQuasicoherent Y.left).obj L')).symm)) ≪≫
+    ModuleDatum.baseChangeDescentDataIso g t φ e⟩⟩
+  rw [← LineBundleClass.pullback_mk]
+  exact hL'.of_isPullback (IsPullback.of_hasPullback Y.hom t)
 
 end TauCeti.DescentDatum

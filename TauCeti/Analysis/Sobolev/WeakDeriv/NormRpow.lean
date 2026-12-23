@@ -301,7 +301,7 @@ theorem HasWeakFDerivOn.neg_finrank_lt_sub_one_mul_of_integrableOn [Nontrivial E
     refine hint.congr ?_
     filter_upwards [ae_restrict_of_ae hae', ae_restrict_mem measurableSet_ball,
       ae_restrict_of_ae (Measure.ae_ne μ (0 : E))] with x hx hxb hx0
-    rw [hx ⟨hxb, hx0⟩, norm_fderiv_norm_rpow_of_ne s hx0,
+    rw [hx ⟨hxb, hx0⟩, norm_fderiv_norm_rpow s (.inl hx0),
       Real.mul_rpow (abs_nonneg s) (Real.rpow_nonneg (norm_nonneg x) _),
       ← Real.rpow_mul (norm_nonneg x)]
   have hpos : (0 : ℝ) < |s| ^ p := Real.rpow_pos_of_pos (abs_pos.2 hs0) _
@@ -367,21 +367,16 @@ theorem abs_norm_rpow_mul_inner_le (s : ℝ) (v x : E) :
 theorem norm_norm_rpow_smul_innerSL_add_le (s : ℝ) (v x : E) :
     ‖‖x‖ ^ s • innerSL ℝ v + (s * ‖x‖ ^ (s - 2) * ⟪x, v⟫) • innerSL ℝ x‖ ≤
       (1 + |s|) * ‖v‖ * ‖x‖ ^ s := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp only [inner_zero_left, mul_zero, zero_smul, add_zero, norm_smul, innerSL_apply_norm,
-      Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg (0 : E)) s)]
-    have : 0 ≤ ‖(0 : E)‖ ^ s * ‖v‖ := by positivity
-    nlinarith [abs_nonneg s]
-  have h2 : ‖x‖ ^ (s - 2) * ‖x‖ ^ 2 = ‖x‖ ^ s := by
-    rw [← Real.rpow_natCast, ← Real.rpow_add (norm_pos_iff.2 hx)]
-    norm_num
+  have h := congrArg abs (Real.mul_rpow_sub_two_mul_sq s ‖x‖)
+  rw [abs_mul, abs_mul, abs_mul s, abs_of_nonneg (Real.rpow_nonneg (norm_nonneg x) (s - 2)),
+    abs_of_nonneg (sq_nonneg ‖x‖), abs_of_nonneg (Real.rpow_nonneg (norm_nonneg x) s)] at h
   refine (norm_add_le _ _).trans ?_
   rw [norm_smul, norm_smul, innerSL_apply_norm, innerSL_apply_norm,
     Real.norm_of_nonneg (by positivity), Real.norm_eq_abs, abs_mul, abs_mul,
     abs_of_nonneg (by positivity : (0 : ℝ) ≤ ‖x‖ ^ (s - 2))]
   calc _ ≤ ‖x‖ ^ s * ‖v‖ + |s| * ‖x‖ ^ (s - 2) * (‖x‖ * ‖v‖) * ‖x‖ := by
         gcongr; exact abs_real_inner_le_norm x v
-    _ = (1 + |s|) * ‖v‖ * ‖x‖ ^ s := by rw [← h2]; ring
+    _ = (1 + |s|) * ‖v‖ * ‖x‖ ^ s := by linear_combination ‖v‖ * h
 
 /-- For `s ≤ 0`, the derivatives of the regularizations are dominated by
 `(1 + |s|) ‖v‖ ‖x‖ ^ s` away from the origin. -/
