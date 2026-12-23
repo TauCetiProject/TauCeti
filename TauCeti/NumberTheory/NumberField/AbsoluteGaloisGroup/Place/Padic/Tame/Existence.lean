@@ -27,7 +27,8 @@ and it is a primitive `n`-th root of unity because the character generates. This
 of
 `exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top_of_isTameGeneratorAt`.
 
-The place of every prime `Q` of the integral closure of `𝓞 K` in `Kᵃˡᵍ` is of this form
+The place of every prime `Q` of the integral closure of `𝓞 K` in `Kᵃˡᵍ` lying over a finite place
+`v` of `K` (that is, every nonzero prime) is of this form
 (`ValuationSubring.exists_padicEmbedding_of_liesOver`), so tame generators exist at every such
 `Q`.
 

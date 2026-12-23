@@ -62,7 +62,7 @@ variable {E : Type} [Field E] [NumberField E]
 unit. Every element of the normal closure of the inertia above `R'` fixes every `q`-th root of
 every `T`-unit: the elements with this property form a normal subgroup, which contains the inertia
 groups above `R'` by `ValuationSubring.smul_eq_of_mem_inertiaGroup_of_smul_pow_eq`. -/
-theorem apply_eq_self_of_mem_normalClosure_inertiaAbove {q : ℕ} (hq : q ≠ 0)
+theorem apply_eq_self_of_mem_normalClosure_inertiaAbove {q : ℕ}
     {T R' : Set (HeightOneSpectrum (𝓞 E))} (hR'T : ∀ w ∈ R', w ∉ T)
     (hR'q : ∀ w ∈ R', (q : 𝓞 E) ∉ w.asIdeal) {z : AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E}
     (hz : z ∈ Subgroup.normalClosure (inertiaAbove E (AlgebraicClosure E) R')) {x : Eˣ}
@@ -89,6 +89,8 @@ theorem apply_eq_self_of_mem_normalClosure_inertiaAbove {q : ℕ} (hq : q ≠ 0)
       (hA.valuation_natCast_eq_one_iff q).mpr (hR'q w hw)
     have hxA :=
       (ValuationSubring.LiesOver.valuation_algebraMap_eq_one_iff A hA _).mpr (hx w (hR'T w hw))
+    -- `q` is a unit at `w ∈ R'`, so `q ≠ 0`
+    have hq : q ≠ 0 := fun h ↦ hR'q w hw (by simp [h])
     have htA : A.valuation t = 1 := (pow_eq_one_iff_left hq).mp (by rw [← map_pow, ht, hxA])
     exact ValuationSubring.smul_eq_of_mem_inertiaGroup_of_smul_pow_eq _ A
       ((ValuationSubring.inertiaGroup_algEquiv_eq_map_inertiaSubgroup A).ge hgA) hqA htA

@@ -67,9 +67,9 @@ conjugate, in the anticyclotomic setting. The construction is the following.
 
 * `TauCeti.GaloisRep.exists_isAuxPrimeData`: auxiliary prime data with a Frobenius element in a
   prescribed neighbourhood.
-* `TauCeti.GaloisRep.exists_isFromU1_apply_eq_ofAdd_one`: a character from `U(1)` ramified at a
-  split prime `P`, with value `1` at a tame generator, when a Frobenius element at `P` fixes a
-  `q`-th root of every `T`-unit.
+* `TauCeti.GaloisRep.exists_isFromU1_apply_eq_ofAdd_one`: a character from `U(1)` for `{P}`, at a
+  split prime `P`, with value `1 ∈ ℤ/q` at a tame generator (so ramified at `P` when `q > 1`),
+  when a Frobenius element at `P` fixes a `q`-th root of every `T`-unit.
 * `TauCeti.GaloisRep.exists_isAuxPrimeData_of_isArithFrobAtIntegralPrime`: auxiliary prime data
   at a given Frobenius prime.
 
@@ -167,10 +167,12 @@ theorem exists_isFromU1_apply_eq_ofAdd_one [IsCMField E] {q k : ℕ}
     unitsOfAdicCompletion_mem_integralUnits_iff.mpr hu1
   refine ⟨χ, ?_, fun T' hT' ↦ ⟨?_, θ, hθK, fun a ha haP ↦ ?_, fun x g hg ↦ ?_⟩⟩
   · -- `χ` is `μ` composed with the projection to `G_E^ab`
+    -- the conjugate of the unit at `P` is `1` at `P`, as `conj P ≠ P`
+    have hstar : unitsProj E P (star (unitsOfAdicCompletion E P u)) = 1 :=
+      unitsProj_star_eq_one_iff.mpr (unitsProj_unitsOfAdicCompletion_of_ne hP u)
     change μ (γ : Field.absoluteGaloisGroupAbelianization E) = _
-    rw [← hArt, hμArt, map_div, hθT _ (hT0 ha), hθT _ (hT0 (star_mem_integralUnits_iff.mpr ha)),
-      unitsProj_unitsOfAdicCompletion, unitsProj_star_eq_one_iff.mpr
-        (unitsProj_unitsOfAdicCompletion_of_ne hP u), map_one lg, div_one, hlg_u]
+    rw [← hArt, hμArt, map_div, hθT _ (hT0 ha), hθT _ (hT0 (star_mem_integralUnits_iff.mpr ha))]
+    simp [unitsProj_unitsOfAdicCompletion, hstar, hlg_u]
   · exact (IsLocallyConstant.iff_continuous χ).2 (hμc.comp continuous_quot_mk)
   · rw [hθT a (sIntegralUnits_mono _ _ hT' ha)]
     exact hlg_pow _ (pow_mem (haP P ⟨Set.mem_singleton P, fun h ↦ hPT (hT' h)⟩) k)
@@ -262,7 +264,7 @@ theorem exists_isAuxPrimeData [IsCMField E] {q : ℕ} (hq : q ≠ 0)
     hR
   -- `z` fixes the `q`-th roots of the `T`-units, which is an open condition
   obtain ⟨ζ, hζ, O₀, hO₀, hzO₀, hO₀fix⟩ := exists_isOpen_forall_apply_eq_self hq hTfin
-    fun x hx t ht ↦ apply_eq_self_of_mem_normalClosure_inertiaAbove hq
+    fun x hx t ht ↦ apply_eq_self_of_mem_normalClosure_inertiaAbove
       (fun w (hw : w ∈ R \ _) hwT ↦ hw.2 (hTR ⟨hwT, hw.1⟩))
       (fun w (hw : w ∈ R \ _) h ↦ hw.2 (Or.inr h)) hz hx ht
   -- Chebotarev: a split place `w` of prime norm off `T ∪ R ∪ conj R`
