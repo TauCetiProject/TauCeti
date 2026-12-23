@@ -26,8 +26,8 @@ non-degenerate regime is `1 ≤ q`, required for `eAtomicNorm_const_smul` (when 
   strict-upper-bound characterizations.
 * `TauCeti.IsHardyAtom.eAtomicNorm_le_one`: every `(1, q)`-atom has norm at most `1`.
 * `TauCeti.eAtomicNorm_eq_top_of_lt_one`: `eAtomicNorm f q μ = ∞` for `q < 1`.
-* `TauCeti.eAtomicNorm_zero` (`1 ≤ q`), `eAtomicNorm_zero_iff`: the zero function has norm `0`
-  (iff `1 ≤ q`).
+* `TauCeti.eAtomicNorm_zero` (`1 ≤ q`), `eAtomicNorm_zero_eq_zero_iff`: the zero function has
+  norm `0` (iff `1 ≤ q`).
 * `TauCeti.eAtomicNorm_congr_ae`, `eAtomicNorm_const_smul_of_ne_zero`, `eAtomicNorm_neg`,
   `eAtomicNorm_const_smul` (`1 ≤ q`), `eAtomicNorm_add_le`, `eAtomicNorm_mono_exponent`
   (`1 ≤ q₂ ≤ q₁`), `eLpNorm_one_le_eAtomicNorm`: seminorm, monotonicity, and `L¹`-domination API.
@@ -128,7 +128,7 @@ theorem eAtomicNorm_zero (hq : 1 ≤ q) : eAtomicNorm (0 : X → 𝕜) q μ = 0 
     zero_le
 
 /-- The zero function has atomic `(1, q)`-norm `0` if and only if `1 ≤ q`. -/
-theorem eAtomicNorm_zero_iff : eAtomicNorm (0 : X → 𝕜) q μ = 0 ↔ 1 ≤ q :=
+theorem eAtomicNorm_zero_eq_zero_iff : eAtomicNorm (0 : X → 𝕜) q μ = 0 ↔ 1 ≤ q :=
   ⟨fun h0 ↦ not_lt.1 fun hlt ↦
     ENNReal.top_ne_zero (eAtomicNorm_eq_top_of_lt_one (f := (0 : X → 𝕜)) hlt ▸ h0),
     eAtomicNorm_zero⟩
