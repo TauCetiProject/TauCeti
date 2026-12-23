@@ -14,8 +14,9 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 
 Over `ℤ` every cyclotomic polynomial is irreducible over `ℚ`, and the order one is adjacent to every
 prime. So an element of the Habiro ring `ℤ[q]^{n > 0}` is determined by its values at the primitive
-roots `exp (2 π i / p)` in `ℂ`, `p` prime. Over a subring `R` of an algebraic closure of `ℚ`,
-Habiro's Theorem 6.2 applies with the fraction field of `R`, which embeds in the algebraic closure.
+roots `exp (2 π i / p)` in `ℂ`, `p` prime. For a subring `R` of an algebraic closure of `ℚ`,
+irreducibility over the fraction field of `R` is enough for Habiro's Theorem 6.2. The roots are
+taken in the algebraic closure, which is a faithful `R`-algebra.
 
 The empty family of roots detects no element of the Habiro ring. Selected-root evaluation sends `q`,
 `q ^ 2` and `1 - q` to `ζ`, `ζ ^ 2` and `1 - ζ`.
