@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Derivation.Gauge.Slice
 public import TauCeti.Algebra.Lie.Filtration.Eigenvalue
 public import TauCeti.Algebra.Lie.Sl2.Principal
 import TauCeti.Algebra.Lie.BaseChange.Hom
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Sl2.EigenspaceMap
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 
@@ -99,10 +100,9 @@ variable {K 𝔤 : Type*} [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebra K �
 lies in the sum of the eigenspaces of `ad h` at the nonnegative integers. -/
 theorem ker_ad_e_le_layer_zero (t : IsSl2Triple h e f) :
     (ad K 𝔤 e).ker ≤ (LieFiltration.ofEigenspaceAd K h).layer 0 := by
-  -- `ad` is by definition the action of `𝔤` on itself.
   refine (t.ker_toEnd_e_eq_iSup_inf_eigenspace (K := K) (M := 𝔤)).le.trans
     (iSup_le fun n ↦ inf_le_right.trans ?_)
-  simpa [ad] using LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer (R := K) h
+  simpa [ad_eq_toEnd] using LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer (R := K) h
     (Int.natCast_nonneg n)
 
 omit [CharZero K] [FiniteDimensional K 𝔤] in
@@ -145,7 +145,7 @@ theorem eq_zero_of_mem_layer_two_of_lie_mem_ker_ad_e (t : IsSl2Triple h e f) {y 
   have hle : ⨆ n : ℕ, (LieModule.toEnd K 𝔤 𝔤 f).ker ⊓
       (LieModule.toEnd K 𝔤 𝔤 h).eigenspace (-(n : K)) ≤
         ⨆ j ∈ {j : ℤ | j ≤ 0}, (ad K 𝔤 h).eigenspace (j : K) :=
-    iSup_le fun n ↦ inf_le_right.trans (le_iSup₂_of_le (-n : ℤ) (by simp) (by simp [ad]))
+    iSup_le fun n ↦ inf_le_right.trans (le_iSup₂_of_le (-n : ℤ) (by simp) (by simp [ad_eq_toEnd]))
   have hind := (ad K 𝔤 h).eigenspaces_iSupIndep.comp (f := fun z : ℤ ↦ (z : K))
     Int.cast_injective
   have hdisj := hind.disjoint_biSup_biSup (s := {j | 2 ≤ j}) (t := {j | j ≤ 0})

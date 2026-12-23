@@ -105,6 +105,7 @@ end TauCeti.LieAlgebra
 
 /-- The linear map underlying the extension of a homomorphism `f` along a map `g` of coefficient
 algebras is `g ⊗ f`. -/
+@[simp]
 theorem LieAlgebra.ExtendScalars.coe_map {R A B L L' : Type*} [CommRing R] [CommRing A]
     [Algebra R A] [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] [LieRing L']
     [LieAlgebra R L'] (g : A →ₐ[R] B) (f : L →ₗ⁅R⁆ L') :
