@@ -67,12 +67,17 @@ section Scalar
 
 variable (ι) [Nonempty ι] (p c : 𝕜ˣ) (h : ¬ IsOfFinOrder p)
 
+omit [Nonempty ι] in
+private theorem scalar_val_eq_algebraMap :
+    (Matrix.GeneralLinearGroup.scalar ι c).val = algebraMap 𝕜 (Matrix ι ι 𝕜) (c : 𝕜) := by
+  rw [Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply,
+    Algebra.algebraMap_eq_smul_one, Matrix.smul_one_eq_diagonal]
+
 /-- A scalar matrix on a nonzero space resonates exactly at powers equal to the scalar. -/
 theorem mem_zeroSlopeResonantFinset_scalar_iff (m : ℤ) :
     m ∈ zeroSlopeResonantFinset p h (Matrix.GeneralLinearGroup.scalar ι c).val ↔
       p ^ m = c := by
-  rw [mem_zeroSlopeResonantFinset, Matrix.GeneralLinearGroup.coe_scalar,
-    Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal, ← Algebra.algebraMap_eq_smul_one,
+  rw [mem_zeroSlopeResonantFinset, scalar_val_eq_algebraMap,
     spectrum.scalar_eq, Set.mem_singleton_iff, ← Units.val_inj, Units.val_zpow_eq_zpow_val]
 
 /-- Reindex scalar resonant degrees by the corresponding equality of units. -/
@@ -100,7 +105,7 @@ theorem mulVecLin_sub_scalar_eq_zero_of_mem_zeroSlopeResonantFinset
   · exact Subsingleton.elim _ _
   rw [← Units.val_zpow_eq_zpow_val,
     (mem_zeroSlopeResonantFinset_scalar_iff ι p c h _).mp m.prop,
-    Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, Matrix.smul_one_eq_diagonal,
+    scalar_val_eq_algebraMap, Algebra.algebraMap_eq_smul_one,
     sub_self, Matrix.mulVecLin_zero]
 
 end Scalar

@@ -29,8 +29,9 @@ Thus the integral-slope recurrences apply at the chosen root `p` of `q`.
   gives vanishing of both groups at positive slope. At negative slope `-d/r`,
   `pureNormalFormNegCokerEquiv` identifies the cokernel with `d` scalar coefficients.
 * `finrank_ker_eq_finrank_quotient_range_rescaleFrobeniusSubOne_pureNormalForm_zero`
-  gives equality of the two finite dimensions at slope zero. Both groups have one
-  scalar coordinate per solution of `p ^ m = c`, so they vanish off resonance.
+  gives equality of the two finite dimensions at slope zero over a complete field with
+  `‖p‖ < 1`. Each group has one scalar coordinate per solution of `p ^ m = c`. The kernel
+  description alone only requires `p` to have infinite order.
 
 ## References
 
@@ -313,10 +314,8 @@ theorem pureNormalFormZeroCokerEquiv_symm_apply [CompleteSpace 𝕜] (h : ‖(p 
   funext m
   rw [LinearEquiv.apply_symm_apply, pureNormalFormZeroCokerEquiv_mk,
     LinearEquiv.apply_symm_apply, finsum_eq_single _ m (fun j hj ↦
-      (hj (Subsingleton.elim j m)).elim), coeff_laurentSeries_smul,
-    coeff_laurentSeries_smul, map_zpow₀, laurentSeries_coordinate,
-    ← RatFunc.single_zpow, HahnSeries.coeff_single]
-  simp
+      (hj (Subsingleton.elim j m)).elim)]
+  simp [coeff_laurentSeries_smul]
 
 open Classical in
 /-- The kernel in slope zero has dimension one on resonance and zero otherwise. -/
