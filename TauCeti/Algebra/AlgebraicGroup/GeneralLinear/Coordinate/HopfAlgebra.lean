@@ -656,6 +656,13 @@ theorem coordinateHopfAlgebra_algHom_ext {T : Type*} [Semiring T] [Algebra R T]
     simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] using h i j
   exact (AlgHom.cancel_right (coordinateHopfAlgebraAlgEquiv R n).surjective).mp hcomp
 
+/-- Algebra maps out of `O(GLₙ)` with the same value on the generic matrix are equal. -/
+theorem coordinateHopfAlgebra_algHom_ext_of_map_genericMatrix {T : Type*} [Semiring T]
+    [Algebra R T] {f g : coordinateHopfAlgebra R n →ₐ[R] T}
+    (h : (genericMatrix R n).map f = (genericMatrix R n).map g) : f = g :=
+  coordinateHopfAlgebra_algHom_ext R n fun i j ↦ by
+    simpa only [Matrix.map_apply, genericMatrix_apply] using congrFun₂ h i j
+
 /-- Two bialgebra homomorphisms out of the bundled coordinate Hopf algebra of `GLₙ` are equal
 if they agree on the localized generic entries. -/
 theorem coordinateHopfAlgebra_bialgHom_ext {T : Type*} [Semiring T] [Algebra R T]

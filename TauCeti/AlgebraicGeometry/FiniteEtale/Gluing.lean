@@ -47,8 +47,8 @@ universe u
 namespace TauCeti.FiniteEtaleScheme
 
 variable {S W₁ W₂ W₁₂ : Scheme.{u}} {i₁ : W₁₂ ⟶ W₁} {i₂ : W₁₂ ⟶ W₂} {j₁ : W₁ ⟶ S}
-  {j₂ : W₂ ⟶ S} [IsOpenImmersion i₁] [IsOpenImmersion i₂] [IsOpenImmersion j₁]
-  [IsOpenImmersion j₂] {Y₁ : FiniteEtaleScheme W₁} {Y₂ : FiniteEtaleScheme W₂}
+  {j₂ : W₂ ⟶ S} [IsOpenImmersion j₁] [IsOpenImmersion j₂]
+  {Y₁ : FiniteEtaleScheme W₁} {Y₂ : FiniteEtaleScheme W₂}
 
 /-- **Gluing finite étale covers along two opens.** Let `j₁ : W₁ ⟶ S` and `j₂ : W₂ ⟶ S` be open
 immersions covering `S`, with overlap `W₁₂` given by a cartesian square `i₁ ≫ j₁ = i₂ ≫ j₂`. Let
@@ -64,6 +64,11 @@ theorem exists_pullback_iso_of_isPullback (h : IsPullback i₁ i₂ j₁ j₂)
       Limits.pullback.fst Y₁.obj.hom i₁ ≫ e₁.inv.hom.left ≫ Limits.pullback.fst Y.obj.hom j₁ =
         e.hom.hom.left ≫ Limits.pullback.fst Y₂.obj.hom i₂ ≫ e₂.inv.hom.left ≫
           Limits.pullback.fst Y.obj.hom j₂ := by
+  -- `i₁` and `i₂` are base changes of `j₂` and `j₁`.
+  have : IsOpenImmersion i₁ :=
+    MorphismProperty.of_isPullback (P := @IsOpenImmersion) h.flip inferInstance
+  have : IsOpenImmersion i₂ :=
+    MorphismProperty.of_isPullback (P := @IsOpenImmersion) h inferInstance
   have h₁ := IsPullback.of_hasPullback Y₁.obj.hom i₁
   -- The underlying morphism of `e`, with source and target written as the pullbacks they are by
   -- definition, so that instances for pushouts along it are found.

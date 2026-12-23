@@ -78,6 +78,4 @@ theorem Submodule.fourierLp_mem_of_translateLp_mem (V : Submodule ℂ
     (hn : AddCircle.fourierCoeff f n ≠ 0) : AddCircle.fourierLp p n ∈ V := by
   rw [← V.smul_mem_iff hn, ← TauCeti.fourierModeLp_eq_smul_fourierLp,
     ← TauCeti.fourierCoeff_translateLp hp, AddCircle.fourierCoeff]
-  refine integral_mem_of_isClosed hV ?_ (.of_forall fun θ ↦ V.smul_mem _ (hf θ))
-  exact ((Measure.continuous_translateLp hp f).integrable_of_hasCompactSupport
-    (μ := haarAddCircle) (HasCompactSupport.of_compactSpace _)).fourier_smul _
+  exact integral_mem_of_isClosed hV (.of_forall fun θ ↦ V.smul_mem _ (hf θ))
