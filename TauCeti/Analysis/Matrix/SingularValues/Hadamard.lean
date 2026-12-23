@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.InnerProductSpace.SingularValues
 public import Mathlib.LinearAlgebra.Matrix.Hadamard
 import TauCeti.Analysis.InnerProductSpace.KyFan
+import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.Matrix.SingularValues
 
 /-!
 # Singular values of Hadamard products
@@ -26,9 +28,10 @@ For rectangular matrices `A` and `B` of the same shape over `ℝ` or `ℂ`, with
 
 Horn and Johnson derive the inequality from a stronger one, which involves the ordered diagonal
 entries of `(A Aᴴ)^(1/2)` and `(Aᴴ A)^(1/2)`. Here it is proved directly. By Ky Fan's maximum
-principle the left side is bounded by the sums `∑ₗ ⟪uₗ, (A ⊙ B) vₗ⟫` over orthonormal families of
-at most `k` vectors. Inserting the singular expansions of `A` and `B` writes such a sum as a
-combination of the products `sᵢ(A) sⱼ(B)`, and Bessel's inequality shows that the moduli of the
+principle the left side is the supremum of the norms `‖∑ₗ ⟪uₗ, (A ⊙ B) vₗ⟫‖` over orthonormal
+families `u`, `v` of at most `k` vectors, so it suffices to bound each of these norms. Inserting the
+singular expansions of `A` and `B` (`Matrix.apply_eq_sum_singularValues_mul`) writes such a sum as
+a combination of the products `sᵢ(A) sⱼ(B)`, and Bessel's inequality shows that the moduli of the
 coefficients are bounded by weights with row and column sums at most `1` and total mass at most `k`.
 The estimate `LinearMap.sum_singularValues_mul_singularValues_mul_le` for such weights finishes.
 
@@ -64,22 +67,6 @@ private lemma hadamardWeight_swap (u : ι → EuclideanSpace 𝕜 m) (x : κ →
     hadamardWeight u x z i j = hadamardWeight u z x j i := by
   simp only [hadamardWeight, mul_comm (x i _)]
 
-/-- Bessel's inequality for a family `z`, at the vector with the coordinates `u r * conj (x r)`. -/
-private lemma sum_sq_norm_sum_mul_le [Fintype κ'] {z : κ' → EuclideanSpace 𝕜 m}
-    (hz : ∀ w, ∑ j, ‖⟪z j, w⟫_𝕜‖ ^ 2 ≤ ‖w‖ ^ 2) (u x : EuclideanSpace 𝕜 m) :
-    ∑ j, ‖∑ r, conj (u r) * (x r * z j r)‖ ^ 2 ≤ ∑ r, ‖u r‖ ^ 2 * ‖x r‖ ^ 2 := by
-  have h := hz (WithLp.toLp 2 fun r ↦ u r * conj (x r))
-  simp only [EuclideanSpace.norm_sq_eq, norm_mul, RCLike.norm_conj, mul_pow] at h
-  refine le_of_eq_of_le (sum_congr rfl fun j _ ↦ ?_) h
-  rw [← RCLike.norm_conj, map_sum, PiLp.inner_apply]
-  simp only [map_mul, RCLike.conj_conj, RCLike.inner_apply, mul_assoc]
-
-/-- Bessel's inequality for a family `x`, at a vector of the standard basis. -/
-private lemma sum_sq_norm_apply_le {x : ι → EuclideanSpace 𝕜 m}
-    (hx : ∀ w, ∑ i, ‖⟪x i, w⟫_𝕜‖ ^ 2 ≤ ‖w‖ ^ 2) (r : m) : ∑ i, ‖x i r‖ ^ 2 ≤ 1 := by
-  classical
-  simpa [EuclideanSpace.inner_single_right] using hx (EuclideanSpace.single r 1)
-
 /-- If `z` satisfies Bessel's inequality, the rows of `hadamardWeight u x z` have sum at most
 `∑ l, ∑ r, ‖u l r‖ ^ 2 * ‖x i r‖ ^ 2`. -/
 private lemma sum_hadamardWeight_le_sum_sum [Fintype κ'] {z : κ' → EuclideanSpace 𝕜 m}
@@ -88,7 +75,7 @@ private lemma sum_hadamardWeight_le_sum_sum [Fintype κ'] {z : κ' → Euclidean
     ∑ j, hadamardWeight u x z i j ≤ ∑ l, ∑ r, ‖u l r‖ ^ 2 * ‖x i r‖ ^ 2 := by
   simp only [hadamardWeight]
   rw [sum_comm]
-  exact sum_le_sum fun l _ ↦ sum_sq_norm_sum_mul_le hz (u l) (x i)
+  exact sum_le_sum fun l _ ↦ EuclideanSpace.sum_sq_norm_sum_conj_mul_mul_le hz (u l) (x i)
 
 /-- If `u` and `z` satisfy Bessel's inequality, the rows of `hadamardWeight u x z` have sum at most
 `‖x i‖ ^ 2`. -/
@@ -100,7 +87,8 @@ private lemma sum_hadamardWeight_le [Fintype κ'] {u : ι → EuclideanSpace �
       ≤ ∑ l, ∑ r, ‖u l r‖ ^ 2 * ‖x i r‖ ^ 2 := sum_hadamardWeight_le_sum_sum hz u x i
     _ = ∑ r, (∑ l, ‖u l r‖ ^ 2) * ‖x i r‖ ^ 2 := by rw [sum_comm]; simp only [sum_mul]
     _ ≤ ∑ r, ‖x i r‖ ^ 2 :=
-        sum_le_sum fun r _ ↦ mul_le_of_le_one_left (sq_nonneg _) (sum_sq_norm_apply_le hu r)
+        sum_le_sum fun r _ ↦
+          mul_le_of_le_one_left (sq_nonneg _) (EuclideanSpace.sum_sq_norm_apply_le_one hu r)
     _ = ‖x i‖ ^ 2 := (EuclideanSpace.norm_sq_eq _).symm
 
 /-- If `x` and `z` satisfy Bessel's inequality, the total mass of `hadamardWeight u x z` is at most
@@ -121,21 +109,11 @@ private lemma sum_sum_hadamardWeight_le [Fintype κ] [Fintype κ'] {x : κ → E
         refine sum_le_sum fun l _ ↦ ?_
         rw [EuclideanSpace.norm_sq_eq]
         exact sum_le_sum fun r _ ↦
-          mul_le_of_le_one_right (sq_nonneg _) (sum_sq_norm_apply_le hx r)
+          mul_le_of_le_one_right (sq_nonneg _) (EuclideanSpace.sum_sq_norm_apply_le_one hx r)
 
 end Weight
 
 variable [DecidableEq n]
-
-/-- The singular expansion of the entries of a matrix. -/
-private lemma apply_eq_sum_singularValues_mul (A : Matrix m n 𝕜) (r : m) (c : n) :
-    A r c = ∑ i : Fin (finrank 𝕜 (EuclideanSpace 𝕜 n)), (A.toEuclideanLin.singularValues i : 𝕜) *
-      (A.toEuclideanLin.leftSingularVector i r *
-        conj (A.toEuclideanLin.rightSingularBasis i c)) := by
-  have h := congr($(A.toEuclideanLin.apply_eq_sum_singularValues_smul
-    (EuclideanSpace.single c 1)) r)
-  simpa [EuclideanSpace.inner_single_right, RCLike.real_smul_eq_coe_mul,
-    mul_comm (conj ((A.toEuclideanLin.rightSingularBasis _) c))] using h
 
 /-- The singular expansion of the form `⟪u, (A ⊙ B) v⟫`. -/
 private lemma inner_toEuclideanLin_hadamard (A B : Matrix m n 𝕜) (u : EuclideanSpace 𝕜 m)
@@ -169,7 +147,7 @@ private lemma inner_toEuclideanLin_hadamard (A B : Matrix m n 𝕜) (u : Euclide
         simp only [RCLike.ofReal_mul, map_sum, sum_mul_sum]
         simp only [mul_sum, map_mul, RCLike.conj_conj]
 
-/-- The expansion step of `Matrix.sum_singularValues_hadamard_le`: a sum of forms
+/-- The expansion step of `Matrix.sum_singularValues_hadamard_le`: the norm of a sum of forms
 `⟪uₗ, (A ⊙ B) vₗ⟫` is at most the sum of the products of singular values weighted by the averages
 of the weights that the families `u` and `v` place on the pairs of left and of right singular
 vectors. -/
