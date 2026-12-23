@@ -62,6 +62,9 @@ every nonzero root has norm `b ^ m`.
   `Polynomial.card_filter_roots_addValuation_eq`: the left endpoint, the right endpoint and
   the width of the finite face of slope `σ` count the roots `α` with `-σ < v α`, with
   `-σ ≤ v α` and with `v α = -σ`.
+* `Polynomial.isGreatest_card_filter_roots_le_addValuation`: if the line `c + σ n` supports the
+  coefficient heights, the number of roots `α` with `-σ ≤ v α` is the largest index at which the
+  line meets them.
 * `Polynomial.norm_le_rpow_of_forall_mem_newtonSlopes_eq` and
   `Polynomial.norm_eq_rpow_of_forall_mem_newtonSlopes_eq`: over a normed field with norm
   `b ^ (-v x)`, every root of a nonzero pure polynomial of slope `m` in any normed field extension
@@ -236,6 +239,35 @@ theorem card_filter_roots_addValuation_eq (hv : ∀ x, v x = ⊤ → x = 0) {f :
     rw [h, WithTop.untop₀_coe, neg_neg]
   · rintro ⟨hα, h⟩
     rw [← WithTop.coe_untop₀_of_ne_top (mt (hv α) hα), h, neg_neg]
+
+/-- **Counting roots at a supporting line of the coefficient heights.** Suppose only zero has
+infinite valuation and `f = ∑ aₙ Xⁿ` splits. If `c + σ n ≤ v aₙ` for every `n`, with equality for
+at least one `n`, then the largest `n` with equality is the number of roots `α` with `-σ ≤ v α`,
+counted with multiplicity and including the root zero. This is
+`Polynomial.card_filter_roots_le_addValuation` with the right endpoint of the face read off the
+coefficients of `f` instead of its Newton polygon. -/
+theorem isGreatest_card_filter_roots_le_addValuation (hv : ∀ x, v x = ⊤ → x = 0) {f : R[X]}
+    (hf : f.Splits) {σ c : ℝ} (hc : IsSupportingLine (fun n => v (f.coeff n)) σ c)
+    (hne : (supportingFace (fun n => v (f.coeff n)) σ c).Nonempty) :
+    IsGreatest (supportingFace (fun n => v (f.coeff n)) σ c)
+      (f.roots.filter fun α => ((-σ : ℝ) : WithTop ℝ) ≤ v α).card := by
+  have he := f.isLowerConvexEnvelope_newtonPolygon v
+  obtain ⟨n, hn⟩ := hne
+  have hn' := he.supportingFace_subset hc hn
+  have htop : f.newtonPolygon v ≠ ⊤ := fun h => by
+    rw [mem_supportingFace, h] at hn'
+    exact WithTop.top_ne_coe hn'
+  obtain ⟨l, u, hface⟩ := exists_isFiniteFace_newtonPolygon htop σ
+  rw [card_filter_roots_le_addValuation hv hf hface]
+  -- The line `c + σ n` is the one cutting out the finite face `[l, u]` of the polygon.
+  obtain ⟨d, hd, hdf⟩ := hface.exists_intercept
+  have hcval := supportingValue_eq_coe_of_mem_supportingFace (he.isSupportingLine_iff.mpr hc) hn'
+  have hdval := supportingValue_eq_coe_of_mem_supportingFace hd
+    (hdf.symm.subset ⟨le_rfl, hface.left_le_right⟩)
+  obtain rfl : c = d := EReal.coe_injective (hcval.symm.trans hdval)
+  refine ⟨?_, fun m hm => (hdf.subset (he.supportingFace_subset hc hm)).2⟩
+  rw [mem_supportingFace, ← he.eq_right_of_isFiniteFace hface]
+  exact mem_supportingFace.mp (hdf.symm.subset ⟨hface.left_le_right, le_rfl⟩)
 
 end AddValuation
 
