@@ -8,6 +8,8 @@ module
 public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.Topology.Algebra.RestrictedProduct.Away.Decomposition
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+import TauCeti.Topology.Algebra.RestrictedProduct.Away.Glue
 
 /-!
 # The finite adele ring split along a finite set of places
@@ -30,8 +32,13 @@ coordinate, and whose inverse is continuous because the local integers are open.
 * `IsDedekindDomain.FiniteAdeleRing.Away R K S`: the finite adele ring away from `S`.
 * `IsDedekindDomain.FiniteAdeleRing.restrictAway K S`: the continuous `K`-algebra map
   `𝔸_{K,f} → 𝔸_{K,f}^S` forgetting the coordinates at `S`.
+* `IsDedekindDomain.FiniteAdeleRing.glueAway a b`: for any set `S`, the finite adele with the
+  coordinates of `a` at the places of `S` and those of `b : 𝔸_{K,f}^S` at the other places. For
+  fixed `a` it is a continuous section of `restrictAway K S`.
 * `IsDedekindDomain.FiniteAdeleRing.Away.integers`: the open subring integral at every place
   outside `S`.
+* `IsDedekindDomain.FiniteAdeleRing.Away.integersSubalgebra`: the same subring, as a subalgebra
+  over the `S'`-integers for `S' ⊆ S`.
 * `IsDedekindDomain.FiniteAdeleRing.awayEquiv R K hS`: the isomorphism of topological
   `K`-algebras `𝔸_{K,f} ≃ (∏_{v ∈ S} K_v) × 𝔸_{K,f}^S` for a finite set `S`.
 * `IsDedekindDomain.FiniteAdeleRing.extendByZero hS`: extension by zero `𝔸_{K,f}^S → 𝔸_{K,f}`,
@@ -46,6 +53,9 @@ coordinate, and whose inverse is continuous because the local integers are open.
 
 ## Main results
 
+* `IsDedekindDomain.FiniteAdeleRing.Away.isOpen_integers`,
+  `IsDedekindDomain.FiniteAdeleRing.Away.isCompact_integers`: the integers of `𝔸_{K,f}^S` are open,
+  and compact when the local integers are.
 * `IsDedekindDomain.FiniteAdeleRing.extendByOneUnits_mem_integralUnits`: if the components of `t`
   are units of the local integers, `extendByOneUnits hS t` is an everywhere-integral finite idele.
 
@@ -157,6 +167,26 @@ theorem isOpen_integers :
     IsOpen (↑(integers : Subring (Away R K S)) : Set (Away R K S)) :=
   RestrictedProduct.isOpen_forall_mem (fun _ ↦ Valued.isOpen_valuationSubring _)
 
+instance instT2Space : T2Space (Away R K S) := inferInstanceAs <| T2Space <|
+  Πʳ v : {v : HeightOneSpectrum R // v ∉ S},
+    [v.val.adicCompletion K, v.val.adicCompletionIntegers K]
+
+/-- The integers in the away ring are compact when every local integer ring is compact, for
+instance for the ring of integers of a number field. -/
+theorem isCompact_integers
+    [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)] :
+    IsCompact (↑(integers : Subring (Away R K S)) : Set (Away R K S)) := by
+  have hrange : (↑(integers : Subring (Away R K S)) : Set (Away R K S)) =
+      Set.range (RestrictedProduct.structureMap
+        (fun v : {v : HeightOneSpectrum R // v ∉ S} ↦ v.val.adicCompletion K)
+        (fun v ↦ (v.val.adicCompletionIntegers K : Set (v.val.adicCompletion K)))
+        Filter.cofinite) := by
+    ext x
+    rw [RestrictedProduct.range_structureMap, SetLike.mem_coe, Away.mem_integers]
+    exact ⟨fun h v ↦ h ⟨v.val, v.property⟩, fun h v ↦ h ⟨v.val, v.property⟩⟩
+  rw [hrange]
+  exact isCompact_range RestrictedProduct.isEmbedding_structureMap.continuous
+
 end Away
 
 /-- Forgetting the coordinates at `S`, as a ring homomorphism. It is upgraded to the continuous
@@ -182,6 +212,33 @@ theorem Away.algebraMap_apply (x : K) (v : {v : HeightOneSpectrum R // v ∉ S})
     algebraMap K (Away R K S) x v = (x : v.val.adicCompletion K) :=
   (rfl)
 
+variable {R K S} in
+/-- For `S' ⊆ S`, the integers of the finite adele ring away from `S` as a subalgebra over the
+`S'`-integers: an `S'`-integer is integral at every place outside `S`. This is the away analogue of
+`IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegersSubalgebra`. -/
+def Away.integersSubalgebra {S' : Set (HeightOneSpectrum R)} (h : S' ⊆ S) :
+    Subalgebra (S'.integer K) (Away R K S) where
+  toSubsemiring := Away.integers.toSubsemiring
+  algebraMap_mem' x := Away.mem_integers.2 fun v ↦ by
+    rw [IsScalarTower.algebraMap_apply (S'.integer K) K (Away R K S), Away.algebraMap_apply]
+    exact (algebraMap_mem_adicCompletionIntegers_iff _ _).2
+      (x.property v.val fun hv ↦ v.property (h hv))
+
+variable {R K S} in
+/-- Membership in `Away.integersSubalgebra` is membership in the integers of the away ring. -/
+@[simp]
+theorem Away.mem_integersSubalgebra {S' : Set (HeightOneSpectrum R)} (h : S' ⊆ S)
+    {x : Away R K S} : x ∈ Away.integersSubalgebra h ↔ x ∈ Away.integers :=
+  Iff.rfl
+
+variable {R K S} in
+/-- The underlying set of `Away.integersSubalgebra` is that of the integers of the away ring. -/
+@[simp]
+theorem Away.coe_integersSubalgebra {S' : Set (HeightOneSpectrum R)} (h : S' ⊆ S) :
+    (Away.integersSubalgebra (K := K) h : Set (Away R K S)) =
+      ↑(Away.integers : Subring (Away R K S)) :=
+  (rfl)
+
 variable {R} in
 /-- Forgetting the coordinates at `S`: the continuous `K`-algebra map `𝔸_{K,f} → 𝔸_{K,f}^S`. -/
 def restrictAway : FiniteAdeleRing R K →A[K] Away R K S where
@@ -205,6 +262,48 @@ theorem restrictAway_mem_integers_iff {x : FiniteAdeleRing R K} :
     restrictAway K S x ∈ Away.integers ↔ x ∈ sIntegralAdeles R K S := by
   simp only [Away.mem_integers, restrictAway_apply, mem_sIntegralAdeles, Subtype.forall,
     Set.mem_compl_iff]
+
+/-! ### Replacing the coordinates away from a set of places -/
+
+section Glue
+
+variable {R K S}
+
+/-- The finite adele with the coordinates of `a` at the places of `S` and the coordinates of `b` at
+the other places. No finiteness of `S` is needed. -/
+def glueAway (a : FiniteAdeleRing R K) (b : Away R K S) : FiniteAdeleRing R K :=
+  TauCeti.glueAway S a b
+
+/-- At the places of `S`, the coordinates of `glueAway a b` are those of `a`. -/
+@[simp]
+theorem glueAway_apply_of_mem (a : FiniteAdeleRing R K) (b : Away R K S)
+    {v : HeightOneSpectrum R} (hv : v ∈ S) : glueAway a b v = a v :=
+  TauCeti.glueAway_apply_of_mem _ _ hv
+
+/-- At the places outside `S`, the coordinates of `glueAway a b` are those of `b`. -/
+@[simp]
+theorem glueAway_apply_of_notMem (a : FiniteAdeleRing R K) (b : Away R K S)
+    {v : HeightOneSpectrum R} (hv : v ∉ S) : glueAway a b v = b ⟨v, hv⟩ :=
+  TauCeti.glueAway_apply_of_notMem _ _ hv
+
+/-- The finite adele `glueAway a b` depends continuously on `b`. -/
+@[fun_prop]
+theorem continuous_glueAway (a : FiniteAdeleRing R K) : Continuous (glueAway (S := S) a) :=
+  TauCeti.continuous_glueAway a
+
+/-- Gluing is a section of the restriction to the places outside `S`. -/
+@[simp]
+theorem restrictAway_glueAway (a : FiniteAdeleRing R K) (b : Away R K S) :
+    restrictAway K S (glueAway a b) = b :=
+  Away.ext fun v ↦ by rw [restrictAway_apply, glueAway_apply_of_notMem _ _ v.property]
+
+/-- Gluing a finite adele to its own restriction gives it back. -/
+@[simp]
+theorem glueAway_restrictAway (a : FiniteAdeleRing R K) :
+    glueAway a (restrictAway K S a) = a :=
+  FiniteAdeleRing.ext K fun v ↦ by by_cases hv : v ∈ S <;> simp [hv]
+
+end Glue
 
 /-! ### The splitting along a finite set of places -/
 
@@ -352,6 +451,12 @@ integral. -/
 theorem mem_piIntegers {y : ∀ v : S, v.val.adicCompletion K} :
     y ∈ piIntegers K S ↔ ∀ v, y v ∈ v.val.adicCompletionIntegers K :=
   Iff.rfl
+
+/-- `∏_{v ∈ S} 𝒪_v` is the product of the sets `𝒪_v`. -/
+theorem coe_piIntegers_eq_pi : (piIntegers K S : Set (∀ v : S, v.val.adicCompletion K)) =
+    Set.univ.pi fun v : S ↦ (v.val.adicCompletionIntegers K : Set (v.val.adicCompletion K)) := by
+  ext x
+  simp
 
 /-- The restriction `𝔸_f → ∏_{v ∈ S} K_v` to the components at a set `S` of places. -/
 def restrictAt : FiniteAdeleRing R K →+* ∀ v : S, v.val.adicCompletion K :=
