@@ -266,6 +266,16 @@ theorem weightVector_mem_negativeDiscreteSeries {k : ℕ} {ℓ : ℤ}
     weightVector (k : ℂ) μ ℓ ∈ negativeDiscreteSeries k μ :=
   weightVector_mem_weightLieSubmodule hℓ
 
+/-- `D_k(μ)` is infinite-dimensional, since it has infinitely many weights. -/
+theorem not_finiteDimensional_discreteSeries (k : ℕ) (μ : ℂ) :
+    ¬FiniteDimensional ℂ (discreteSeries k μ) := fun _ ↦
+  Set.infinite_of_injective_forall_mem (f := fun n : ℕ ↦ (k : ℤ) + 2 * n)
+    (fun _ _ h ↦ by simpa using h)
+    (fun n ↦ weightVector_mem_discreteSeries (by
+      rw [mem_discreteSeriesWeights, abs_of_nonneg (by omega)]
+      omega))
+    (CompactWeightModule.finite_setOf_weightVector_mem (discreteSeries k μ))
+
 /-- **The Casimir operator of `D_k(μ)` is `k (k - 2) / 4`.** -/
 theorem gl2Casimir_discreteSeries (k : ℕ) (v : discreteSeries k μ) :
     gl2Casimir (discreteSeries k μ) v = ((k : ℂ) * (k - 2) / 4) • v :=

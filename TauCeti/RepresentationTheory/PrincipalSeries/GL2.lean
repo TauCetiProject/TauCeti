@@ -167,6 +167,15 @@ theorem one_lie_principalSeries (v : principalSeries ε k μ) :
     ⁅(1 : Matrix (Fin 2) (Fin 2) ℂ), v⁆ = μ • v :=
   one_lie_lieSubmodule _ v
 
+/-- The principal series is infinite-dimensional, since it has infinitely many weights. -/
+theorem not_finiteDimensional_principalSeries (ε : ZMod 2) (k μ : ℂ) :
+    ¬FiniteDimensional ℂ (principalSeries ε k μ) := fun _ ↦
+  Set.infinite_of_injective_forall_mem (f := fun n : ℕ ↦ (ε.val : ℤ) + 2 * n)
+    (fun _ _ h ↦ by simpa using h)
+    (fun n ↦ weightVector_mem_principalSeries
+      (mem_principalSeriesWeights_of_two_dvd_sub (ℓ := ε.val) (by simp) ⟨n, by ring⟩))
+    (finite_setOf_weightVector_mem (principalSeries ε k μ))
+
 /-- **The Casimir operator of the principal series is `k (k - 2) / 4`**, that is `(ν² - 1) / 4`
 with `ν = k - 1`. -/
 theorem gl2Casimir_principalSeries (v : principalSeries ε k μ) :

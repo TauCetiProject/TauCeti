@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.GKModule.Twist
 public import TauCeti.RepresentationTheory.GL2.CompactWeight.Admissible
 public import TauCeti.RepresentationTheory.PrincipalSeries.GL2
+import TauCeti.RepresentationTheory.GL2.FiniteDimensional.Basic
 
 /-!
 # The principal series of `GL₂(ℝ)` as a `(𝔤𝔩₂(ℂ), O(2))`-module
@@ -28,10 +29,10 @@ that is, when `ν = k - 1` is not a nonzero integer with `ν ≡ ε + 1 mod 2`
 (`TauCeti.isIrreducible_principalSeriesGKModule_iff`). At such an integer `k = m` the coefficient
 of `X_c` vanishes at `v_{-m}` and that of `Y_c` at `v_m`: for `m ≥ 2` the vectors supported on
 `|ℓ| ≥ m` form the discrete series `D_m(μ)`, a proper submodule, and for `m ≤ 0` those supported
-on `|ℓ| ≤ -m` form a proper finite-dimensional submodule. At `m = 1` the two rays `ℓ ≥ 1` and
-`ℓ ≤ -1` are submodules for `𝔤𝔩₂(ℂ)` but the reflection interchanges them, so the principal series
-`D₁(μ)` is irreducible for `GL₂(ℝ)`. Every principal series is admissible, so an irreducible one is
-a Harish-Chandra module.
+on `|ℓ| ≤ -m` form the proper finite-dimensional submodule `TauCeti.gl2FiniteModule (-m) μ`. At
+`m = 1` the two rays `ℓ ≥ 1` and `ℓ ≤ -1` are submodules for `𝔤𝔩₂(ℂ)` but the reflection
+interchanges them, so the principal series `D₁(μ)` is irreducible for `GL₂(ℝ)`. Every principal
+series is admissible, so an irreducible one is a Harish-Chandra module.
 
 ## Main definitions
 
@@ -187,30 +188,16 @@ private theorem not_isIrreducible_untwisted (S : Set ℤ)
     exact weightVector_ne_zero a (congrArg Subtype.val this)
   · exact hb ((hmem hbε).1 (h ▸ GKSubmodule.mem_top _))
 
-/-- For an integer `m ≤ 0`, the untwisted principal series of parity `m` at `k = m` is reducible:
-the vectors supported on the weights `m ≤ ℓ ≤ -m` form a proper finite-dimensional submodule, since
-`Y_c v_m = 0` and `X_c v_{-m} = 0`. -/
-private theorem not_isIrreducible_untwisted_of_nonpos {m : ℤ} (hm0 : m ≤ 0) :
-    ¬(untwisted (m : ZMod 2) (m : ℂ) μ).IsIrreducible := by
-  have hmw : m ∈ principalSeriesWeights (m : ZMod 2) := mem_principalSeriesWeights.2 rfl
-  let S := {ℓ | ℓ ∈ principalSeriesWeights (m : ZMod 2) ∧ m ≤ ℓ ∧ ℓ ≤ -m}
-  have hX : ∀ ℓ ∈ S, ℓ + 2 ∉ S → (m : ℂ) + ℓ = 0 := fun ℓ hℓ h ↦ by
-    have := two_dvd_sub_of_mem_principalSeriesWeights hmw hℓ.1
-    have := hℓ.2
-    have : ¬(m ≤ ℓ + 2 ∧ ℓ + 2 ≤ -m) := fun h' ↦
-      h ⟨mem_principalSeriesWeights_of_two_dvd_sub hℓ.1 ⟨1, by ring⟩, h'⟩
-    exact_mod_cast (show m + ℓ = 0 by omega)
-  have hY : ∀ ℓ ∈ S, ℓ - 2 ∉ S → (m : ℂ) - ℓ = 0 := fun ℓ hℓ h ↦ by
-    have := two_dvd_sub_of_mem_principalSeriesWeights hmw hℓ.1
-    have := hℓ.2
-    have : ¬(m ≤ ℓ - 2 ∧ ℓ - 2 ≤ -m) := fun h' ↦
-      h ⟨mem_principalSeriesWeights_of_two_dvd_sub hℓ.1 ⟨-1, by ring⟩, h'⟩
-    exact_mod_cast (show m - ℓ = 0 by omega)
-  exact not_isIrreducible_untwisted S (L := weightLieSubmodule (m : ℂ) μ S hX hY)
-    (fun _ ↦ mem_weightLieSubmodule)
-    (fun ℓ ↦ and_congr neg_mem_principalSeriesWeights_iff (by omega)) (a := m) (b := -m + 2)
-    ⟨hmw, le_rfl, by omega⟩ hmw (fun h ↦ by have := h.2; omega)
-    (mem_principalSeriesWeights_of_two_dvd_sub hmw ⟨-m + 1, by ring⟩)
+/-- For `n : ℕ`, the untwisted principal series of parity `n` at `k = -n` is reducible: the vectors
+supported on the weights `|ℓ| ≤ n` form the proper finite-dimensional submodule
+`TauCeti.gl2FiniteModule n μ`. -/
+private theorem not_isIrreducible_untwisted_neg_natCast (n : ℕ) :
+    ¬(untwisted (n : ZMod 2) (-(n : ℂ)) μ).IsIrreducible := by
+  have hn : (n : ℤ) ∈ principalSeriesWeights (n : ZMod 2) := by simp
+  exact not_isIrreducible_untwisted (gl2FiniteWeights n) (L := gl2FiniteModule n μ)
+    (fun _ ↦ mem_gl2FiniteModule_iff) (fun _ ↦ neg_mem_gl2FiniteWeights_iff) (a := n) (b := n + 2)
+    (by simp) hn (fun h ↦ by have := (abs_le.1 (mem_gl2FiniteWeights.1 h).1).2; omega)
+    (mem_principalSeriesWeights_of_two_dvd_sub hn ⟨1, by ring⟩)
 
 /-- For an integer `m ≥ 2`, the untwisted principal series of parity `m` at `k = m` is reducible:
 the discrete series `D_m(μ)`, supported on the weights `|ℓ| ≥ m`, is a proper submodule. -/
@@ -228,8 +215,10 @@ private theorem not_isIrreducible_untwisted_of_two_le {m : ℕ} (hm2 : 2 ≤ m) 
 private theorem not_isIrreducible_untwisted_of_eq {m : ℤ} (hm : (m : ZMod 2) = ε) (hkm : k = m)
     (hm1 : m ≠ 1) : ¬(untwisted ε k μ).IsIrreducible := by
   rcases le_or_gt m 0 with hm0 | hm0
-  · subst hm hkm
-    exact not_isIrreducible_untwisted_of_nonpos hm0
+  · obtain ⟨n, rfl⟩ : ∃ n : ℕ, m = -n := ⟨(-m).toNat, by omega⟩
+    obtain rfl : ε = (n : ZMod 2) := by simpa [ZMod.neg_eq_self_mod_two] using hm.symm
+    obtain rfl : k = -(n : ℂ) := by simpa using hkm
+    exact not_isIrreducible_untwisted_neg_natCast n
   · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hm0.le
     obtain rfl : ε = (n : ZMod 2) := by simpa using hm.symm
     obtain rfl : k = (n : ℂ) := by simpa using hkm

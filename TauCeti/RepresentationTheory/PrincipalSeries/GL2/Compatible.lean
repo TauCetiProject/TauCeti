@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GL2.CompactWeight.Compatible
+public import TauCeti.RepresentationTheory.GL2.CompactWeight.WeightSpace.Compatible
 public import TauCeti.RepresentationTheory.PrincipalSeries.GL2.GKModule
 public import TauCeti.Topology.Algebra.Matrix.OrthogonalGroup.FinTwo
 
@@ -21,6 +22,8 @@ character is locally constant, so the action of `O(2)` is smooth, with different
 
 * `TauCeti.isCompatible_principalSeriesGKModule`: the principal series is a compatible
   `(𝔤𝔩₂(ℂ), O(2))`-module.
+* `TauCeti.hasCompactWeights_principalSeriesGKModule`: it is spanned by its compact weight
+  spaces, on which `H_c` acts by the weight.
 
 ## References
 
@@ -49,5 +52,11 @@ theorem isCompatible_principalSeriesGKModule (ε δ : ZMod 2) (k μ : ℂ) :
         Representation.charTwist_apply_apply, coe_orthogonalSignChar_apply]
       exact principalSeriesGKModule_ρ_apply_coe g v⟩
     Subtype.val_injective
+
+/-- **The principal series has compact weights**: it is spanned by its compact
+weight spaces, and `H_c` acts on that of weight `ℓ` by `ℓ`. -/
+theorem hasCompactWeights_principalSeriesGKModule (ε δ : ZMod 2) (k μ : ℂ) :
+    (principalSeriesGKModule ε δ k μ).HasCompactWeights :=
+  (isCompatible_principalSeriesGKModule ε δ k μ).hasCompactWeights
 
 end TauCeti

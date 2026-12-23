@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.DiscreteSeries.GL2.GKModule
 public import TauCeti.RepresentationTheory.GL2.CompactWeight.Compatible
+public import TauCeti.RepresentationTheory.GL2.CompactWeight.WeightSpace.Compatible
 
 /-!
 # Compatibility of the discrete series of `GL₂(ℝ)`
@@ -18,6 +19,8 @@ action of `O(2)` is smooth, with differential the action of `Lie O(2) ⊆ 𝔤�
 ## Main results
 
 * `TauCeti.isCompatible_discreteSeriesGKModule`: `D_k(μ)` is a compatible `(𝔤𝔩₂(ℂ), O(2))`-module.
+* `TauCeti.hasCompactWeights_discreteSeriesGKModule`: it is spanned by its compact weight spaces, on
+  which `H_c` acts by the weight.
 
 ## References
 
@@ -45,5 +48,11 @@ theorem isCompatible_discreteSeriesGKModule (k : ℕ) (μ : ℂ) :
       rw [CompactWeightModule.gkModule_ρ]
       exact discreteSeriesGKModule_ρ_apply_coe k μ g v⟩
     Subtype.val_injective
+
+/-- **The discrete series `D_k(μ)` has compact weights**: it is spanned by its compact
+weight spaces, and `H_c` acts on that of weight `ℓ` by `ℓ`. -/
+theorem hasCompactWeights_discreteSeriesGKModule (k : ℕ) (μ : ℂ) :
+    (discreteSeriesGKModule k μ).HasCompactWeights :=
+  (isCompatible_discreteSeriesGKModule k μ).hasCompactWeights
 
 end TauCeti

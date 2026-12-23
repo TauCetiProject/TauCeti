@@ -51,6 +51,8 @@ give explicit `𝔤𝔩₂(ℂ)`-modules, such as the discrete series of `GL₂(
 * `TauCeti.CompactWeightModule.eq_bot_or_eq_of_forall_weightVector_mem`: a Lie submodule of a Lie
   submodule of the vectors supported on `S` is `⊥` or everything as soon as one weight vector of
   `S` in it brings every weight vector of `S` into it.
+* `TauCeti.CompactWeightModule.finite_setOf_weightVector_mem`: a finite-dimensional Lie submodule
+  contains finitely many weight vectors.
 * `TauCeti.CompactWeightModule.one_lie_lieSubmodule`: the central scalar of every Lie submodule of
   `TauCeti.CompactWeightModule k μ` is `μ`.
 * `TauCeti.CompactWeightModule.gl2Casimir_lieSubmodule`: the Casimir operator of every Lie
@@ -404,6 +406,32 @@ theorem weightVector_mem_of_mem
     {v : CompactWeightModule k μ} (hv : v ∈ N) {ℓ : ℤ} (hℓ : equivFinsupp k μ v ℓ ≠ 0) :
     weightVector k μ ℓ ∈ N :=
   (N.toSubmodule.smul_mem_iff hℓ).mp (smul_weightVector_mem hv ℓ)
+
+/-- An eigenvector of `H_c` for the eigenvalue `ℓ` is a multiple of `v_ℓ`. -/
+theorem eq_smul_weightVector_of_lie_compactCartanH {v : CompactWeightModule k μ} {ℓ : ℤ}
+    (hv : ⁅compactCartanH, v⁆ = (ℓ : ℂ) • v) :
+    v = equivFinsupp k μ v ℓ • weightVector k μ ℓ := by
+  apply (equivFinsupp k μ).injective
+  ext j
+  rcases eq_or_ne j ℓ with rfl | hj
+  · simp
+  · have h := equivFinsupp_lie_compactCartanH_apply v j
+    rw [hv, map_smul, smul_apply, smul_eq_mul, mul_eq_mul_right_iff] at h
+    simp [hj.symm, h.resolve_left (by exact_mod_cast hj.symm)]
+
+/-- A finite-dimensional Lie submodule of `TauCeti.CompactWeightModule k μ` contains finitely many
+weight vectors. -/
+theorem finite_setOf_weightVector_mem
+    (N : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) (CompactWeightModule k μ))
+    [FiniteDimensional ℂ N] : {ℓ | weightVector k μ ℓ ∈ N}.Finite := by
+  have h : LinearIndependent ℂ fun ℓ : {ℓ | weightVector k μ ℓ ∈ N} ↦
+      (⟨weightVector k μ ℓ, ℓ.property⟩ : N) := by
+    have h := (weightBasis k μ).linearIndependent.comp
+      (Subtype.val : {ℓ | weightVector k μ ℓ ∈ N} → ℤ) Subtype.val_injective
+    simp only [Function.comp_def, weightBasis_apply] at h
+    exact .of_comp N.toSubmodule.subtype h
+  have := h.finite_of_isNoetherian
+  exact Set.toFinite _
 
 /-! ### Raising and lowering inside a Lie submodule -/
 
