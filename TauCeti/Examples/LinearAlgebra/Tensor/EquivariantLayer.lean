@@ -33,6 +33,9 @@ claimed by Maron, Ben-Hamu, Shamir and Lipman (`n < k + l`).
   `(n, k, l)`, among them `14 ≠ B(4)` for `(3, 2, 2)` and `5 = B(3)` for `(3, 1, 2)` and
   `(4, 1, 2)`. The dimension is the same over every commutative semiring with the strong rank
   condition, in particular over `ℚ`, `𝔽₂` and `𝔽₃`.
+* **Total order at most two.** For `k + l ≤ 2` the only partitions of `Fin (k + l)` are the
+  one-block partition and the partition into singletons, so every equivariant map is a
+  combination of their two pattern maps.
 * **Bias tensors.** The equivariant maps from scalars to order-`2` tensors are the combinations of
   the diagonal and the off-diagonal pattern maps, whose sum is the constant tensor; over three
   labels they form a space of dimension `2`.
@@ -210,25 +213,29 @@ example : finrank K (equivariantMaps K 3 1 2) = Nat.bell (1 + 2) ∧
 
 end Table
 
+/-! ### Total order at most two -/
+
+/-- **Equivariant maps of total order at most two.** For `k + l ≤ 2` a linear map from order-`k`
+to order-`l` tensors over `Fin n` is equivariant exactly when it is a combination of the pattern
+maps of the one-block partition and of the partition into singletons: the pattern maps span the
+equivariant maps, and these are the only partitions of `Fin (k + l)`. -/
+theorem mem_equivariantMaps_iff_of_add_le_two {K : Type*} [CommSemiring K] {n k l : ℕ}
+    (hkl : k + l ≤ 2) (T : ((Fin k → Fin n) → K) →ₗ[K] ((Fin l → Fin n) → K)) :
+    T ∈ equivariantMaps K n k l ↔
+      ∃ c d : K, T = c • patternMap K n k l ⊤ + d • patternMap K n k l ⊥ := by
+  have : Set.range (patternMap K n k l) = {patternMap K n k l ⊤, patternMap K n k l ⊥} := by
+    refine Set.ext fun S ↦ ⟨?_, ?_⟩
+    · rintro ⟨γ, rfl⟩
+      rcases Setoid.eq_top_or_eq_bot_of_le_two hkl γ with rfl | rfl <;> simp
+    · rintro (rfl | rfl) <;> exact ⟨_, rfl⟩
+  rw [← span_range_patternMap, this, Submodule.mem_span_pair]
+  simp only [eq_comm]
+
 /-! ### Equivariant bias tensors of order two -/
 
 section Bias
 
 variable {K : Type*} [CommSemiring K] {n : ℕ}
-
-/-- The one-block partition is the equality pattern of the empty input tuple and an output tuple
-`b` of length two exactly when the two entries of `b` agree. -/
-private theorem ker_elim0_append_eq_top_iff (b : Fin 2 → Fin n) :
-    Setoid.ker (Fin.append (Fin.elim0 : Fin 0 → Fin n) b) = ⊤ ↔ b 0 = b 1 := by
-  rw [Setoid.ker_fin_two_eq_top_iff]
-  simp
-
-/-- The partition into singletons is the equality pattern of the empty input tuple and an output
-tuple `b` of length two exactly when the two entries of `b` differ. -/
-private theorem ker_elim0_append_eq_bot_iff (b : Fin 2 → Fin n) :
-    Setoid.ker (Fin.append (Fin.elim0 : Fin 0 → Fin n) b) = ⊥ ↔ b 0 ≠ b 1 := by
-  rw [Setoid.ker_fin_two_eq_bot_iff]
-  simp
 
 /-- The pattern map of the one-block partition sends a scalar to the diagonal tensor of order
 two: the order-`0` tensor `x` is the scalar `x Fin.elim0`. -/
@@ -236,7 +243,8 @@ theorem patternMap_zero_two_top_apply (x : (Fin 0 → Fin n) → K) (b : Fin 2 �
     patternMap K n 0 2 ⊤ x b = if b 0 = b 1 then x Fin.elim0 else 0 := by
   classical
   rw [Setoid.patternMap_apply, Finset.sum_filter, Fintype.sum_subsingleton _ Fin.elim0]
-  simp only [ker_elim0_append_eq_top_iff]
+  simp only [Nat.reduceAdd, Fin.elim0_append, Fin.cast_refl, Function.comp_id,
+    Setoid.ker_fin_two_eq_top_iff]
 
 /-- The pattern map of the partition into singletons sends a scalar to the off-diagonal tensor of
 order two. -/
@@ -244,7 +252,8 @@ theorem patternMap_zero_two_bot_apply (x : (Fin 0 → Fin n) → K) (b : Fin 2 �
     patternMap K n 0 2 ⊥ x b = if b 0 = b 1 then 0 else x Fin.elim0 := by
   classical
   rw [Setoid.patternMap_apply, Finset.sum_filter, Fintype.sum_subsingleton _ Fin.elim0]
-  simp only [ker_elim0_append_eq_bot_iff, ne_eq, ite_not]
+  simp only [Nat.reduceAdd, Fin.elim0_append, Fin.cast_refl, Function.comp_id,
+    Setoid.ker_fin_two_eq_bot_iff, ne_eq, ite_not]
 
 /-- The sum of the two pattern maps sends a scalar to the constant tensor of order two. -/
 theorem patternMap_zero_two_top_add_bot_apply (x : (Fin 0 → Fin n) → K) :
@@ -256,19 +265,11 @@ theorem patternMap_zero_two_top_add_bot_apply (x : (Fin 0 → Fin n) → K) :
 
 /-- **Equivariant bias tensors of order two.** A linear map from scalars to order-`2` tensors over
 `Fin n` is equivariant exactly when it is a combination of the diagonal and the off-diagonal
-pattern maps: the pattern maps span the equivariant maps, and `⊤` and `⊥` are the only
-partitions of `Fin 2`. -/
-theorem mem_equivariantMaps_zero_two_iff
-    (T : ((Fin 0 → Fin n) → K) →ₗ[K] ((Fin 2 → Fin n) → K)) :
+pattern maps. -/
+example (T : ((Fin 0 → Fin n) → K) →ₗ[K] ((Fin 2 → Fin n) → K)) :
     T ∈ equivariantMaps K n 0 2 ↔
-      ∃ c d : K, T = c • patternMap K n 0 2 ⊤ + d • patternMap K n 0 2 ⊥ := by
-  have : Set.range (patternMap K n 0 2) = {patternMap K n 0 2 ⊤, patternMap K n 0 2 ⊥} := by
-    refine Set.ext fun S ↦ ⟨?_, ?_⟩
-    · rintro ⟨γ, rfl⟩
-      rcases Setoid.eq_top_or_eq_bot_fin_two γ with rfl | rfl <;> simp
-    · rintro (rfl | rfl) <;> exact ⟨_, rfl⟩
-  rw [← span_range_patternMap, this, Submodule.mem_span_pair]
-  simp only [eq_comm]
+      ∃ c d : K, T = c • patternMap K n 0 2 ⊤ + d • patternMap K n 0 2 ⊥ :=
+  mem_equivariantMaps_iff_of_add_le_two le_rfl T
 
 /-- With three labels the equivariant bias tensors of order two form a space of dimension `2`. -/
 example [StrongRankCondition K] : finrank K (equivariantMaps K 3 0 2) = 2 := by
@@ -283,33 +284,19 @@ section DeepSets
 
 variable {K : Type*} {n : ℕ}
 
-/-- The one-block partition is the equality pattern of a pair of tuples of length one exactly when
-they are equal. -/
-private theorem ker_append_eq_top_iff_eq (a b : Fin 1 → Fin n) :
-    Setoid.ker (Fin.append a b) = ⊤ ↔ a = b := by
-  rw [Setoid.ker_fin_two_eq_top_iff, Fin.append_left_eq_cons]
-  simp [funext_iff, Fin.forall_fin_one]
-
-/-- The partition into singletons is the equality pattern of a pair of tuples of length one
-exactly when they differ. -/
-private theorem ker_append_eq_bot_iff_ne (a b : Fin 1 → Fin n) :
-    Setoid.ker (Fin.append a b) = ⊥ ↔ a ≠ b := by
-  rw [Setoid.ker_fin_two_eq_bot_iff, Fin.append_left_eq_cons]
-  simp [funext_iff, Fin.forall_fin_one]
-
 /-- For order-one tensors the pattern map of the one-block partition is the identity. -/
 theorem patternMap_one_one_top [CommSemiring K] : patternMap K n 1 1 ⊤ = LinearMap.id := by
   classical
   refine LinearMap.toMatrix'.injective (Matrix.ext fun b a ↦ ?_)
   rw [Setoid.toMatrix'_patternMap, LinearMap.toMatrix'_id, Matrix.one_apply]
-  simp only [ker_append_eq_top_iff_eq, eq_comm]
+  simp only [Setoid.ker_append_fin_one_eq_top_iff, eq_comm]
 
 /-- For order-one tensors the pattern map of the partition into singletons sums the input over
 the labels different from the output label: `x ↦ (b ↦ ∑_a x a - x b)`. -/
 theorem patternMap_one_one_bot_apply [CommRing K] (x : (Fin 1 → Fin n) → K)
     (b : Fin 1 → Fin n) : patternMap K n 1 1 ⊥ x b = ∑ a, x a - x b := by
   classical
-  simp only [Setoid.patternMap_apply, ker_append_eq_bot_iff_ne, Finset.filter_ne',
+  simp only [Setoid.patternMap_apply, Setoid.ker_append_fin_one_eq_bot_iff, Finset.filter_ne',
     Finset.sum_erase_eq_sub (Finset.mem_univ b)]
 
 /-- **The Deep Sets layers** (Zaheer et al., Lemma 3). A linear map between order-one tensors over
@@ -318,16 +305,7 @@ partition into singletons. -/
 theorem mem_equivariantMaps_one_one_iff_exists_patternMap [CommSemiring K]
     (T : ((Fin 1 → Fin n) → K) →ₗ[K] ((Fin 1 → Fin n) → K)) :
     T ∈ equivariantMaps K n 1 1 ↔ ∃ c d : K, T = c • LinearMap.id + d • patternMap K n 1 1 ⊥ := by
-  classical
-  rw [LinearMap.mem_equivariantMaps_one_one_iff]
-  refine exists₂_congr fun c d ↦ ?_
-  rw [← LinearMap.toMatrix'.injective.eq_iff, map_add, map_smul, map_smul, LinearMap.toMatrix'_id]
-  refine Eq.congr_right (Matrix.ext fun b a ↦ ?_)
-  simp only [Matrix.of_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply,
-    Setoid.toMatrix'_patternMap, ker_append_eq_bot_iff_ne, smul_eq_mul]
-  by_cases h : b = a
-  · simp [h]
-  · simp [h, Ne.symm h]
+  rw [mem_equivariantMaps_iff_of_add_le_two le_rfl, patternMap_one_one_top]
 
 /-- With at least two labels the equivariant layers on vectors form a space of dimension `2`. -/
 theorem finrank_equivariantMaps_one_one [CommSemiring K] [StrongRankCondition K] (hn : 2 ≤ n) :

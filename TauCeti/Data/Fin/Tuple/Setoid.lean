@@ -29,8 +29,9 @@ keeps their pattern.
   change their equality pattern.
 * `Setoid.ker_fin_two_eq_top_iff`, `Setoid.ker_fin_two_eq_bot_iff`: the equality pattern of a
   tuple of length two is the one-block partition when its entries agree and the partition into
-  singletons when they differ; these are the only two partitions of `Fin 2`
-  (`Setoid.eq_top_or_eq_bot_fin_two`).
+  singletons when they differ; these are the only partitions of `Fin m` for `m ≤ 2`
+  (`Setoid.eq_top_or_eq_bot_of_le_two`). For two tuples of length one this reads
+  `Setoid.ker_append_fin_one_eq_top_iff` and `Setoid.ker_append_fin_one_eq_bot_iff`.
 -/
 
 public section
@@ -92,10 +93,28 @@ theorem ker_fin_two_eq_bot_iff {α : Type*} (c : Fin 2 → α) : ker c = ⊥ ↔
   rw [ker_eq_bot_iff, Function.Injective]
   simp [Fin.forall_fin_two, eq_comm]
 
-/-- The only partitions of `Fin 2` are the one-block partition and the partition into
-singletons. -/
-theorem eq_top_or_eq_bot_fin_two (r : Setoid (Fin 2)) : r = ⊤ ∨ r = ⊥ := by
-  rw [← ker_mk_eq r, ker_fin_two_eq_top_iff, ker_fin_two_eq_bot_iff]
-  exact em _
+/-- The equality pattern of two tuples of length one is the one-block partition exactly when the
+tuples are equal. -/
+theorem ker_append_fin_one_eq_top_iff {α : Type*} (a b : Fin 1 → α) :
+    ker (Fin.append a b) = ⊤ ↔ a = b := by
+  rw [ker_fin_two_eq_top_iff, Fin.append_left_eq_cons]
+  simp [funext_iff, Fin.forall_fin_one]
+
+/-- The equality pattern of two tuples of length one is the partition into singletons exactly
+when the tuples differ. -/
+theorem ker_append_fin_one_eq_bot_iff {α : Type*} (a b : Fin 1 → α) :
+    ker (Fin.append a b) = ⊥ ↔ a ≠ b := by
+  rw [ker_fin_two_eq_bot_iff, Fin.append_left_eq_cons]
+  simp [funext_iff, Fin.forall_fin_one]
+
+/-- The only partitions of `Fin m` for `m ≤ 2` are the one-block partition and the partition into
+singletons (which coincide for `m ≤ 1`). -/
+theorem eq_top_or_eq_bot_of_le_two {m : ℕ} (hm : m ≤ 2) (r : Setoid (Fin m)) :
+    r = ⊤ ∨ r = ⊥ := by
+  rcases hm.lt_or_eq with hm | rfl
+  · have : Subsingleton (Fin m) := Fin.subsingleton_iff_le_one.mpr (by omega)
+    exact .inr (eq_bot_iff.mpr fun a b _ ↦ Subsingleton.elim a b)
+  · rw [← ker_mk_eq r, ker_fin_two_eq_top_iff, ker_fin_two_eq_bot_iff]
+    exact em _
 
 end Setoid
