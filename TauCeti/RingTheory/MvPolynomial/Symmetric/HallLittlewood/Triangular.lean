@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.HallLittlewood
 import Mathlib.Data.Finsupp.MonomialOrder
 import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 import TauCeti.Algebra.BigOperators.Finset.Pairs.Meeting
+import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.Order.WellFounded.Injective
 import TauCeti.RingTheory.MvPolynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.MonomialOrder
@@ -112,8 +113,8 @@ private theorem sum_eq_of_mem_support_numerator {d : Fin N →₀ ℕ}
     rw [Fin.sum_univ_eq_sum_range fun i ↦ N - 1 - i, sum_range_reflect (fun i ↦ i), sum_range_id,
       Nat.choose_two_right]
   rw [sum_add_distrib, hstair, add_comm,
-    (isHomogeneous_hallLittlewoodNumerator t lam).degree_eq_sum_deg_support hd]
-  exact (sum_subset (subset_univ _) fun i _ hi ↦ Finsupp.notMem_support_iff.mp hi).symm
+    (isHomogeneous_hallLittlewoodNumerator t lam).degree_eq_sum_deg_support hd,
+    ← Finsupp.degree_apply, Finsupp.degree_eq_sum]
 
 /-- The monomial `x^{λ + δ}`, for `δ = (N - 1, …, 1, 0)`, occurs in
 `x^λ ∏_{i < j} (xᵢ or xᵢ - t xⱼ)` with coefficient `1`: it is the leading monomial for the
@@ -142,14 +143,9 @@ private theorem coeff_numerator :
   have hQ : m.Monic (∏ i, ∏ j ∈ Ioi i,
       if lam i = lam j then X i else X i - C t * X j : MvPolynomial (Fin N) R) :=
     MonomialOrder.Monic.prod fun i _ ↦ hinner i
-  -- The factor `x^λ` is the monomial of exponent `λ`.
-  have hX : (∏ i, X i ^ lam i : MvPolynomial (Fin N) R) =
-      monomial (Finsupp.equivFunOnFinite.symm lam) 1 := by
-    rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
-    simp
   have hdeg : m.degree (hallLittlewoodNumerator t lam) =
       Finsupp.equivFunOnFinite.symm fun j ↦ lam j + (N - 1 - j) := by
-    rw [hallLittlewoodNumerator_def, hX,
+    rw [hallLittlewoodNumerator_def, prod_univ_X_pow_eq_monomial,
       m.degree_mul_of_isRegular_left (by simpa using isRegular_one) hQ.ne_zero,
       m.degree_monomial, m.degree_prod_of_regular fun i _ ↦ by
         simpa [(hinner i).leadingCoeff_eq_one] using isRegular_one]
@@ -160,7 +156,7 @@ private theorem coeff_numerator :
     simp only [one_ne_zero, ↓reduceIte, sum_const, Fin.card_Ioi, Finsupp.smul_single, smul_eq_mul,
       mul_one, add_apply, Finsupp.equivFunOnFinite_symm_apply_apply, sum_apply,
       Finsupp.single_apply, sum_ite_eq, mem_univ]
-  rw [← hdeg, hallLittlewoodNumerator_def, hX]
+  rw [← hdeg, hallLittlewoodNumerator_def, prod_univ_X_pow_eq_monomial]
   exact (m.monic_monomial_one.mul hQ).coeff_degree
 
 end Numerator
@@ -260,13 +256,14 @@ private theorem exists_symmetrizer_monomial_eq_sum_zsmul_msymm (t : R) {lam : n.
     exists_alternant_eq_sum_zsmul_msymm_mul_of_majorizes (R := R) hlam hmaj
   refine ⟨c, hc, ?_, ?_⟩
   · split_ifs with hdρ
-    · exact (hcw 1 (by rw [hρ, hdρ]; rfl)).trans (by simp)
+    · exact (hcw 1 (by rw [hρ, hdρ, Equiv.Perm.coe_one, Function.comp_id])).trans (by simp)
     · -- A rearrangement of `d` onto `λ + δ` is trivial, so `c_λ ≠ 0` would force `d = λ + δ`.
       by_contra hne
       obtain ⟨w, hw⟩ := hcne hne
       rw [hρ] at hw
       obtain rfl := eq_one_of_mem_support_numerator t hanti hd
         (hw.trans (Finsupp.coe_equivFunOnFinite_symm _))
+      rw [Equiv.Perm.coe_one, Function.comp_id] at hw
       exact hdρ (DFunLike.coe_injective hw)
   · rw [symmetrizer_eq_iff, antisymmetrization_monomial, C_1, one_mul, halt, mul_comm]
     congr 2
@@ -305,7 +302,7 @@ theorem exists_hallLittlewood_eq_sum_smul_msymm (t : R) {lam : n.Partition}
         rw [(hc d hd).2.1, ← hρ]; simp [hdρ],
       (hc ρ hρp).2.1, hp, hρ, coeff_numerator]
     simp
-  · rw [hallLittlewood_def, ← hallLittlewoodNumerator_def, ← hp,
+  · rw [hallLittlewood_eq_symmetrizer, ← hp,
       p.linearMap_apply_eq_sum_coeff_smul (symmetrizer N R)]
     simp_rw [sum_smul, mul_smul]
     rw [sum_comm]

@@ -132,20 +132,11 @@ theorem exists_alternant_eq_sum_zsmul_msymm_mul {lam : n.Partition} (hlam : lam.
     fun i j hij ↦ rowLen_anti _ _ _ hij
   -- The shifted exponents `d + δ` are majorized by the beta-numbers `λ + δ`.
   have hmaj : Majorizes (d + δ) fun j : Fin N ↦ (ofPartition lam).betaNumber N j := by
-    refine ⟨?_, fun i ↦ ?_⟩
-    · simp only [Pi.add_apply, sum_add_distrib, betaNumber_def, ← hd, Function.comp_apply,
-        Equiv.sum_comp e d, hδ]
-    · have hρ : (fun j : Fin N ↦ (ofPartition lam).betaNumber N j) =
-          (fun j : Fin N ↦ (ofPartition lam).rowLen j) + δ := by
-        funext j
-        simp [betaNumber_def, hδ]
-      calc maxSubsetSum i (d + δ) ≤ maxSubsetSum i d + maxSubsetSum i δ :=
-            maxSubsetSum_add_le i d δ
-        _ = prefixSum i (fun j : Fin N ↦ (ofPartition lam).rowLen j) + prefixSum i δ := by
-            rw [← maxSubsetSum_comp_perm e i d, hd, hlamanti.maxSubsetSum_eq_prefixSum,
-              hδanti.maxSubsetSum_eq_prefixSum]
-        _ = _ := by
-            rw [(strictAnti_betaNumber _ N).antitone.maxSubsetSum_eq_prefixSum, hρ, prefixSum_add]
+    have hρ : (fun j : Fin N ↦ (ofPartition lam).betaNumber N j) =
+        (fun j : Fin N ↦ (ofPartition lam).rowLen j) + δ :=
+      funext fun j ↦ betaNumber_def _ _ _
+    rw [hρ]
+    exact ((majorizes_comp_perm_left_iff e).1 (hd ▸ Majorizes.refl _)).add (.refl δ) hlamanti hδanti
   obtain ⟨c, hc, hcne, hcw, halt⟩ := exists_alternant_eq_sum_zsmul_msymm_mul_of_majorizes
     (R := R) hlam hmaj
   refine ⟨c, hc, ?_, halt⟩

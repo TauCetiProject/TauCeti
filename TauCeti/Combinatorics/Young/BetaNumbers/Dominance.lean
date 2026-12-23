@@ -19,21 +19,22 @@ some order. If the shifted exponents `dᵢ + (N - 1 - i)` are distinct, sorting 
 order gives the beta-numbers `μᵢ + (N - 1 - i)` of a partition `μ` of `n` (this is how an
 alternant `a_{d + δ}` becomes `± s_μ a_δ`). Then `λ` dominates `μ`, and `μ = λ` only when `d`
 already lists the parts of `λ` in decreasing order. This is the triangularity behind the action
-of Macdonald's difference operators on the monomial symmetric polynomials.
+of Macdonald's difference operators on the monomial symmetric polynomials. The dominance holds more
+generally for sorting any distinct exponents majorized (`TauCeti.Majorizes`) by the beta-numbers
+of `λ`.
 
 Dominance of partitions is read off their row lengths as vectors on `Fin N`
-(`Nat.Partition.dominates_iff_dominates_rowLen`). There it follows from the inequality for sums of
-largest coordinates `TauCeti.dominates_of_add_comp_eq_add`, and the equality case from
+(`Nat.Partition.dominates_iff_dominates_rowLen`). There it follows from the sorted form of
+majorization `TauCeti.majorizes_iff_dominates`, and the equality case from
 `TauCeti.comp_eq_of_add_comp_eq_add`.
 
 ## Main results
 
 * `Nat.Partition.exists_betaNumber_eq_of_injective`: sorting distinct exponents of total
   `n + ∑ⱼ (N - 1 - j)` gives the beta-numbers of a partition of `n`.
-* `Nat.Partition.dominates_of_betaNumber_eq`: if the beta-numbers of `μ` rearrange
-  `dᵢ + (N - 1 - i)` for a rearrangement `d` of the parts of `λ`, then `λ` dominates `μ`.
-* `Nat.Partition.eq_rowLen_of_betaNumber_eq`: if moreover `μ = λ`, then `d` is the decreasing
-  list of the parts of `λ`.
+* `Nat.Partition.eq_rowLen_of_betaNumber_eq`: if the beta-numbers of `λ` rearrange
+  `dᵢ + (N - 1 - i)` for a rearrangement `d` of the parts of `λ`, then `d` is the decreasing list
+  of the parts of `λ`.
 * `Nat.Partition.exists_betaNumber_eq_of_majorizes`: sorting distinct exponents majorized by the
   beta-numbers of `λ` gives the beta-numbers of a partition dominated by `λ`.
 
@@ -68,23 +69,9 @@ theorem exists_betaNumber_eq_of_injective {β : Fin N → ℕ} (hinj : Function.
   · rwa [← colLen_zero_ofPartition, ofPartition_toPartition]
   · rw [ofPartition_toPartition, hνβ, Function.comp_apply]
 
-/-- **Sorting a shifted rearrangement of a partition only lowers it in the dominance order.** Let
-`d : Fin N → ℕ` list the parts of `λ` in some order, `d ∘ e` being the decreasing one. If the
-beta-numbers `μᵢ + (N - 1 - i)` of `μ` are the shifted exponents `d (w i) + (N - 1 - w i)`, then
-`λ` dominates `μ`. -/
-theorem dominates_of_betaNumber_eq {lam μ : n.Partition} (hlam : lam.parts.card ≤ N)
-    (hμ : μ.parts.card ≤ N) {d : Fin N → ℕ} {e w : Equiv.Perm (Fin N)}
-    (hd : d ∘ e = fun i : Fin N ↦ (ofPartition lam).rowLen i)
-    (hβ : ∀ i : Fin N, (ofPartition μ).betaNumber N i = d (w i) + (N - 1 - w i)) :
-    lam.Dominates μ := by
-  rw [dominates_iff_dominates_rowLen hlam hμ, ← hd]
-  refine TauCeti.dominates_of_add_comp_eq_add (y := fun i : Fin N ↦ N - 1 - (i : ℕ)) (w := w)
-    (hd ▸ fun i j hij ↦ rowLen_anti _ _ _ hij) (fun i j hij ↦ Nat.sub_le_sub_left hij _)
-    (funext fun i ↦ ?_)
-  simpa [betaNumber_def] using (hβ i).symm
-
-/-- **Equality in the sorting.** If, in `Nat.Partition.dominates_of_betaNumber_eq`, the sorted
-partition is `λ` itself, then `d` lists the parts of `λ` in decreasing order. -/
+/-- **Equality in the sorting.** Let `d : Fin N → ℕ` list the parts of `λ` in some order, `d ∘ e`
+being the decreasing one. If the beta-numbers `λᵢ + (N - 1 - i)` of `λ` are the shifted exponents
+`d (w i) + (N - 1 - w i)`, then `d` lists the parts of `λ` in decreasing order. -/
 theorem eq_rowLen_of_betaNumber_eq {lam : n.Partition} {d : Fin N → ℕ}
     {e w : Equiv.Perm (Fin N)} (hd : d ∘ e = fun i : Fin N ↦ (ofPartition lam).rowLen i)
     (hβ : ∀ i : Fin N, (ofPartition lam).betaNumber N i = d (w i) + (N - 1 - w i)) :
@@ -111,10 +98,12 @@ theorem exists_betaNumber_eq_of_majorizes {lam : n.Partition} (hlam : lam.parts.
   -- The sorted vector `β ∘ sortDesc β` lies below the beta-numbers of `λ` in the dominance order.
   have hdom : TauCeti.Dominates (β ∘ Tuple.sortDesc β)
       fun j : Fin N ↦ (ofPartition lam).betaNumber N j := by
-    rw [← TauCeti.majorizes_comp_perm_left_iff (Tuple.sortDesc β),
-      TauCeti.majorizes_iff_prefixSum_of_antitone (Tuple.antitone_sortDesc β)
-        (strictAnti_betaNumber _ N).antitone] at hβ
-    exact TauCeti.dominates_iff_forall_prefixSum_le.2 ⟨hβ.2.symm, hβ.1⟩
+    -- The beta-numbers are already sorted.
+    have hsort := Tuple.unique_antitone (τ := 1)
+      (Tuple.antitone_sortDesc fun j : Fin N ↦ (ofPartition lam).betaNumber N j)
+      (strictAnti_betaNumber _ N).antitone
+    rw [Equiv.Perm.coe_one, Function.comp_id] at hsort
+    exact hsort ▸ (TauCeti.majorizes_iff_dominates _ _).1 hβ
   -- Cancelling the staircase from the beta-numbers compares the row lengths.
   rw [dominates_iff_dominates_rowLen hlam hνN]
   refine TauCeti.Dominates.of_add_right (f := fun j : Fin N ↦ N - 1 - (j : ℕ)) ?_
