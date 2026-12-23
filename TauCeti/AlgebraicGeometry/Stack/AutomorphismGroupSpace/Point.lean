@@ -116,9 +116,7 @@ theorem isInvariant_isTrivial : isTrivial.{u}.IsInvariant where
     let T' : Over (Spec (.of L)) := Over.mk (pullback.snd T.hom q)
     let p : (Over.map q).obj T' ⟶ T := Over.homMk (pullback.fst T.hom q) pullback.condition
     have hp : p.left = pullback.fst T.hom q := Over.homMk_left _ _
-    have : Surjective p.left := hp ▸ inferInstance
-    have : Flat p.left := hp ▸ inferInstance
-    have : QuasiCompact p.left := hp ▸ inferInstance
+    have : IsFpqcCover p.left := hp ▸ inferInstance
     have hF := (Spaces.isAlgebraicSpaceOver_iff_isAlgebraicSpace_sigmaPresheaf _).1 hG
     have : Subsingleton (G.obj (op ((Over.map q).obj T'))) := h (op T')
     exact hF.representableDiagonal.over_map_injective_of_fpqc p
@@ -216,9 +214,7 @@ theorem automorphismGroupHas_iff_forall (hP : P.IsInvariant)
     AutomorphismGroupHas P p ↔ ∀ x : X.toSchPseudofunctor.FieldValuedObject, x.toPoint = p →
       P x.K (X.toSchPseudofunctor.automorphismPresheaf x.obj) := by
   obtain ⟨x, rfl⟩ := FieldValuedObject.toPoint_surjective _ p
-  exact ⟨fun ⟨_, h, hy⟩ _ hz ↦
-    (automorphismPresheaf_iff_of_related hP hX
-      (FieldValuedObject.toPoint_eq_iff.1 (h.trans hz.symm))).1 hy,
+  exact ⟨fun h y hy ↦ (automorphismGroupHas_toPoint_iff hP hX y).1 (hy.symm ▸ h),
     fun h ↦ ⟨x, rfl, h x rfl⟩⟩
 
 /-- **Morphisms inducing isomorphisms of automorphism groups.** If `f : X ⟶ Y` induces an

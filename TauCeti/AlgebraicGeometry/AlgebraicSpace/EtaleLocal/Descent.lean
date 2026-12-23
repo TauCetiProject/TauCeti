@@ -50,8 +50,7 @@ theorem of_isPullback_yoneda_of_fpqc {S S' : Scheme.{u}} (q : S' ⟶ S) [Surject
   rw [hr] at hU
   let b : yoneda.obj (pullback r q) ⟶ F' := sq.lift (yoneda.map (pullback.fst r q) ≫ a)
     (yoneda.map (pullback.snd r q)) (by simpa using hU.w)
-  have hb : IsPullback (yoneda.map (pullback.fst r q)) b a fst :=
-    .of_bot (by simpa [b] using hU) (by simp [b]) sq
+  have hb : IsPullback (yoneda.map (pullback.fst r q)) b a fst := hU.of_bot' sq
   have hP : P (pullback.snd r q) := h.prop (b := 𝟙 _)
     ((relative_isStableUnderBaseChange _).of_isPullback hb ha.etale)
     (EtaleAtlas.of_isIso (𝟙 _)).etale (by simp [b])
