@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.Coalgebra.MonoidAlgebra
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 
-import Mathlib.Algebra.MonoidAlgebra.Module
 import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
@@ -27,19 +26,21 @@ makes the representations of `G` on finite projective modules large enough to re
 
 ## Main definitions
 
-* `Coalgebra.HasResolutionProperty`: every finitely generated submodule of `C` lies in a
+* `TauCeti.Coalgebra.HasResolutionProperty`: every finitely generated submodule of `C` lies in a
   subcomodule whose underlying module is finitely generated and projective.
 
 ## Main results
 
-* `Coalgebra.hasResolutionProperty_iff_directedOn`: the property says that the finite projective
-  subcomodules form a directed family that covers `C`.
-* `Coalgebra.HasResolutionProperty.flat`: such a coalgebra over a commutative ring is flat.
-* `Coalgebra.HasResolutionProperty.of_isSemisimpleRing`: every coalgebra over a semisimple
+* `TauCeti.Coalgebra.hasResolutionProperty_iff_directedOn`: the property says that the finite
+  projective subcomodules form a directed family that covers `C`.
+* `TauCeti.Coalgebra.HasResolutionProperty.flat`: such a coalgebra over a commutative ring is
+  flat.
+* `TauCeti.Coalgebra.HasResolutionProperty.of_isSemisimpleRing`: every coalgebra over a semisimple
   commutative ring, for example a field, has the resolution property.
-* `Coalgebra.HasResolutionProperty.of_basis`: a coalgebra with a basis of group-like elements has
-  the resolution property. `MonoidAlgebra.hasResolutionProperty` is the case of monoid algebras,
-  which contains the coordinate rings of split tori over any base.
+* `Module.Basis.hasResolutionProperty_of_isGroupLikeElem`: a coalgebra with a basis of group-like
+  elements has the resolution property.
+* `TauCeti.Coalgebra.hasResolutionProperty_monoidAlgebra`: the case of monoid algebras, which
+  contains the coordinate rings of split tori over any base.
 
 ## References
 
@@ -51,9 +52,7 @@ public section
 
 universe u v w
 
-namespace Coalgebra
-
-open TauCeti
+namespace TauCeti.Coalgebra
 
 section Semiring
 
@@ -97,8 +96,8 @@ theorem hasResolutionProperty_iff_directedOn :
 
 /-- A coalgebra with a basis of group-like elements has the resolution property: finitely many basis
 vectors span a finite free subcomodule. -/
-theorem HasResolutionProperty.of_basis {κ : Type w} (b : Module.Basis κ R C)
-    (hb : ∀ i, IsGroupLikeElem R (b i)) : HasResolutionProperty R C := by
+theorem _root_.Module.Basis.hasResolutionProperty_of_isGroupLikeElem {κ : Type w}
+    (b : Module.Basis κ R C) (hb : ∀ i, IsGroupLikeElem R (b i)) : HasResolutionProperty R C := by
   classical
   rintro _ ⟨t, rfl⟩
   let s : Finset κ := t.biUnion fun x ↦ (b.repr x).support
@@ -145,10 +144,10 @@ theorem HasResolutionProperty.of_isSemisimpleRing [IsSemisimpleRing R] :
 
 end Ring
 
-end Coalgebra
-
 /-- The monoid algebra `R[G]` of a type `G`, with every element of `G` group-like, has the
 resolution property over every commutative semiring `R`. -/
-theorem MonoidAlgebra.hasResolutionProperty (R : Type u) [CommSemiring R] (G : Type v) :
-    Coalgebra.HasResolutionProperty R (MonoidAlgebra R G) :=
-  .of_basis (MonoidAlgebra.basis G R) fun g ↦ by simp
+theorem hasResolutionProperty_monoidAlgebra (R : Type u) [CommSemiring R] (G : Type v) :
+    HasResolutionProperty R (MonoidAlgebra R G) :=
+  (MonoidAlgebra.basis G R).hasResolutionProperty_of_isGroupLikeElem fun g ↦ by simp
+
+end TauCeti.Coalgebra

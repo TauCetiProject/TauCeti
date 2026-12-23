@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.FiberFunctor
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.FiberFunctor
 public import TauCeti.Algebra.Coalgebra.Subcomodule.ResolutionProperty
 
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
@@ -39,7 +39,6 @@ compatibility gives `aₙ = a₁ⁿ`. So the group is `Aˣ`, which is the group 
 
 ## Main definitions
 
-* `TauCeti.FGComoduleCat.projectiveFiberFunctor`: the fibre functor of finite projective comodules.
 * `TauCeti.Tannaka.projectiveComponent`: the components of a tensor automorphism, as
   endomorphisms of `A ⊗[R] M`.
 * `TauCeti.Tannaka.projectivePointTensorIsoHom`: the action of the points by tensor automorphisms.
@@ -48,6 +47,8 @@ compatibility gives `aₙ = a₁ⁿ`. So the group is `Aˣ`, which is the group 
 
 ## Main results
 
+* `TauCeti.Tannaka.exists_algHom_projectiveComponent_eq_endOfPoint`: over a bialgebra, each tensor
+  automorphism is the action of an algebra homomorphism.
 * `TauCeti.Tannaka.projectivePointTensorIsoHom_bijective`: the action of the points is bijective
   onto the tensor automorphisms.
 * `TauCeti.Tannaka.projectivePointTensorIsoHom_mapValue`: it is natural in the value algebra.
@@ -68,25 +69,16 @@ universe u v
 
 namespace TauCeti
 
-/-- The fibre functor of the finitely generated comodules whose underlying modules are projective,
-with values in `ModuleCat R`. Over a bialgebra it is monoidal, as a composite of monoidal
-functors. -/
--- Reducible, as `moduleFiberFunctor` is, so that instance search finds the monoidal structure of
--- the composite, for example in `Tannaka.projectiveComponent`.
-noncomputable abbrev FGComoduleCat.projectiveFiberFunctor (R : Type u) [CommRing R] (C : Type v)
-    [AddCommMonoid C] [Module R C] [Coalgebra R C] :
-    (isProjective.{u, v, u} R C).FullSubcategory ⥤ ModuleCat.{u} R :=
-  (isProjective R C).ι ⋙ moduleFiberFunctor R C
-
 namespace Tannaka
 
 section Points
 
 open FGComoduleCat
 
--- The finite comodules form a monoidal category only in the universe of `R`, and the finite
--- subcomodules of `H` are objects of it. So `R`, `H` and `A` share one universe.
-variable {R H A : Type u} [CommRing R] [Semiring H] [CommRing A] [Algebra R A]
+-- The finite comodules form a monoidal category only in the universe of `R`, and the scalar
+-- extension of a functor to `ModuleCat R` needs `A` in the same universe.
+variable {R : Type u} {H : Type v} {A : Type u} [CommRing R] [Semiring H] [CommRing A]
+  [Algebra R A]
 
 section Bialgebra
 
@@ -96,22 +88,22 @@ variable [Bialgebra R H]
 of `A ⊗[R] M`. -/
 noncomputable def projectiveComponent
     (θ : Aut (LaxMonoidalFunctor.of ((projectiveFiberFunctor R H).scalarExtension A)))
-    (M : (FGComoduleCat.isProjective.{u, u, u} R H).FullSubcategory) :
+    (M : (FGComoduleCat.isProjective.{u, v, u} R H).FullSubcategory) :
     Module.End A (A ⊗[R] M.obj) :=
-  (scalarExtensionForgetEquiv R H A M.obj).toLinearMap ∘ₗ (θ.asIso.hom.hom.app M).hom ∘ₗ
-    (scalarExtensionForgetEquiv R H A M.obj).symm.toLinearMap
+  (scalarExtensionForgetEquiv R H A M.obj).conj (θ.asIso.hom.hom.app M).hom
 
 /-- `projectiveComponent` is the component of the natural transformation, read through the
 identification of the scalar extension with `A ⊗[R] M`. -/
 -- Not `simp`: `Functor.comp_obj` rewrites the carrier in the type of the left-hand side.
 theorem projectiveComponent_forgetEquiv
     (θ : Aut (LaxMonoidalFunctor.of ((projectiveFiberFunctor R H).scalarExtension A)))
-    (M : (FGComoduleCat.isProjective.{u, u, u} R H).FullSubcategory)
+    (M : (FGComoduleCat.isProjective.{u, v, u} R H).FullSubcategory)
     (x : ((moduleFiberFunctor R H).scalarExtension A).obj M.obj) :
     projectiveComponent θ M (scalarExtensionForgetEquiv R H A M.obj x) =
       scalarExtensionForgetEquiv R H A M.obj ((θ.asIso.hom.hom.app M).hom x) :=
-  congrArg (fun y ↦ scalarExtensionForgetEquiv R H A M.obj ((θ.asIso.hom.hom.app M).hom y))
-    ((scalarExtensionForgetEquiv R H A M.obj).symm_apply_apply x)
+  (LinearEquiv.conj_apply_apply _ _ _).trans
+    (congrArg (fun y ↦ scalarExtensionForgetEquiv R H A M.obj ((θ.asIso.hom.hom.app M).hom y))
+      ((scalarExtensionForgetEquiv R H A M.obj).symm_apply_apply x))
 
 variable (R H A) in
 /-- A tensor automorphism is determined by its components. -/
@@ -119,16 +111,29 @@ theorem projectiveComponent_injective :
     Function.Injective (projectiveComponent (R := R) (H := H) (A := A)) := by
   intro θ θ' h
   ext M : 5
-  refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
-  apply (scalarExtensionForgetEquiv R H A M.obj).injective
-  exact (projectiveComponent_forgetEquiv θ M x).symm.trans
-    ((LinearMap.congr_fun (congrFun h M) _).trans (projectiveComponent_forgetEquiv θ' M x))
+  exact ModuleCat.hom_ext ((scalarExtensionForgetEquiv R H A M.obj).conj.injective (congrFun h M))
+
+/-- The component of the identity tensor automorphism is the identity. -/
+@[simp]
+theorem projectiveComponent_one (M : (FGComoduleCat.isProjective.{u, v, u} R H).FullSubcategory) :
+    projectiveComponent
+      (1 : Aut (LaxMonoidalFunctor.of ((projectiveFiberFunctor R H).scalarExtension A))) M =
+        LinearMap.id :=
+  LinearEquiv.conj_id (scalarExtensionForgetEquiv R H A M.obj)
+
+/-- The component of a product of tensor automorphisms is the composition of the components. -/
+@[simp]
+theorem projectiveComponent_mul
+    (θ θ' : Aut (LaxMonoidalFunctor.of ((projectiveFiberFunctor R H).scalarExtension A)))
+    (M : (FGComoduleCat.isProjective.{u, v, u} R H).FullSubcategory) :
+    projectiveComponent (θ * θ') M = projectiveComponent θ M ∘ₗ projectiveComponent θ' M :=
+  LinearEquiv.conj_comp (scalarExtensionForgetEquiv R H A M.obj) _ _
 
 /-- The components of a tensor automorphism commute with the scalar extensions of comodule
 morphisms. -/
 theorem projectiveComponent_natural
     (θ : Aut (LaxMonoidalFunctor.of ((projectiveFiberFunctor R H).scalarExtension A)))
-    {M N : (FGComoduleCat.isProjective.{u, u, u} R H).FullSubcategory}
+    {M N : (FGComoduleCat.isProjective.{u, v, u} R H).FullSubcategory}
     (q : Comodule.Hom R H M.obj N.obj) (x : A ⊗[R] M.obj) :
     q.toLinearMap.baseChange A (projectiveComponent θ M x) =
       projectiveComponent θ N (q.toLinearMap.baseChange A x) := by
@@ -146,7 +151,7 @@ theorem projectiveComponent_natural
 /-- The component at a tensor product is the tensor product of the components. -/
 theorem projectiveComponent_tensor
     (θ : Aut (LaxMonoidalFunctor.of ((projectiveFiberFunctor R H).scalarExtension A)))
-    (M N : (FGComoduleCat.isProjective.{u, u, u} R H).FullSubcategory) (x : A ⊗[R] M.obj)
+    (M N : (FGComoduleCat.isProjective.{u, v, u} R H).FullSubcategory) (x : A ⊗[R] M.obj)
     (y : A ⊗[R] N.obj) :
     projectiveComponent θ (M ⊗ N)
         ((TensorProduct.AlgebraTensorModule.distribBaseChange R A M.obj N.obj).symm (x ⊗ₜ y)) =
@@ -175,14 +180,14 @@ theorem projectiveComponent_tensorUnit
   have hθ : θ.asIso.hom.hom.app (𝟙_ _) = 𝟙 _ :=
     (cancel_epi (Functor.LaxMonoidal.ε ((projectiveFiberFunctor R H).scalarExtension A))).mp
       ((NatTrans.IsMonoidal.unit (τ := θ.asIso.hom.hom)).trans (Category.comp_id _).symm)
-  refine LinearMap.ext fun x ↦ ?_
-  obtain ⟨x, rfl⟩ := (scalarExtensionForgetEquiv R H A (𝟙_ _)).surjective x
-  exact (projectiveComponent_forgetEquiv θ (𝟙_ _) x).trans
-    (congrArg _ (ConcreteCategory.congr_hom hθ x))
+  exact (congrArg (fun f ↦ (scalarExtensionForgetEquiv R H A (𝟙_ _)).conj f.hom) hθ).trans
+    (LinearEquiv.conj_id _)
 
 section Functional
 
-variable [Module.Flat R H]
+-- The finite subcomodules of `H` are objects of the monoidal category of finite comodules, which
+-- lies in the universe of `R`. So `H` lies in this universe too.
+variable {H : Type u} [Semiring H] [Bialgebra R H] [Module.Flat R H]
 
 /-- A finite projective subcomodule of the regular comodule, as an object of the category of finite
 projective comodules. -/
@@ -226,17 +231,17 @@ private theorem componentFunctional_eq_of_le {N Q : Subcomodule R H H}
     [Module.Finite R N.toSubmodule] [Module.Projective R N.toSubmodule]
     [Module.Finite R Q.toSubmodule] [Module.Projective R Q.toSubmodule] (h : N ≤ Q) {x : H}
     (hx : x ∈ N) : componentFunctional θ Q ⟨x, h hx⟩ = componentFunctional θ N ⟨x, hx⟩ := by
-  have hi (n : N) : ((Subcomodule.inclusion h n : Q) : H) = n := by simp
   have hc : (Coalgebra.counit ∘ₗ SMulMemClass.subtype Q ∘ₗ
       (Subcomodule.inclusion h).toLinearMap : N →ₗ[R] R) =
-        Coalgebra.counit ∘ₗ SMulMemClass.subtype N ∘ₗ (Comodule.Hom.id R H N).toLinearMap :=
-    LinearMap.ext fun n ↦ congrArg Coalgebra.counit (hi n)
+        Coalgebra.counit ∘ₗ SMulMemClass.subtype N ∘ₗ (Comodule.Hom.id R H N).toLinearMap := by
+    rw [Subcomodule.subtype_comp_inclusion_toLinearMap, Comodule.Hom.id_toLinearMap,
+      LinearMap.comp_id]
   have hQ := componentFunctional_hom θ (M := projectiveRegularObject N) Q
     (Subcomodule.inclusion h) ⟨x, hx⟩
   have hN := componentFunctional_hom θ (M := projectiveRegularObject N) N
     (Comodule.Hom.id R H N) ⟨x, hx⟩
   rw [hc, ← hN] at hQ
-  exact (congrArg _ (Subtype.ext (hi ⟨x, hx⟩).symm)).trans hQ
+  exact (congrArg _ (Subtype.ext (Subcomodule.coe_inclusion h ⟨x, hx⟩).symm)).trans hQ
 
 /-- The functionals send `1` to `1`. -/
 private theorem componentFunctional_one (N : Subcomodule R H H) [Module.Finite R N.toSubmodule]
@@ -282,46 +287,48 @@ private theorem exists_algHom_eq_componentFunctional
     (hres : Coalgebra.HasResolutionProperty R H) :
     ∃ g : H →ₐ[R] A, ∀ (Q : Subcomodule R H H) [Module.Finite R Q.toSubmodule]
       [Module.Projective R Q.toSubmodule] (x : Q), g x = componentFunctional θ Q x := by
-  rw [Coalgebra.hasResolutionProperty_iff] at hres
-  choose N hN hN' hxN using fun x : H ↦ hres (R ∙ x) (Submodule.fg_span_singleton x)
-  have hmem (x : H) : x ∈ N x := hxN x (Submodule.mem_span_singleton_self x)
-  let g (x : H) : A := componentFunctional θ (N x) ⟨x, hmem x⟩
-  -- The value does not depend on the subcomodule, since two of them lie in a third one.
-  have hg (Q : Subcomodule R H H) [hQ : Module.Finite R Q.toSubmodule]
-      [Module.Projective R Q.toSubmodule] {x : H} (hx : x ∈ Q) :
-      g x = componentFunctional θ Q ⟨x, hx⟩ := by
-    obtain ⟨K, hK, hK', hle⟩ := hres ((N x).toSubmodule ⊔ Q.toSubmodule)
-      ((Module.Finite.iff_fg.mp (hN x)).sup (Module.Finite.iff_fg.mp hQ))
-    exact (componentFunctional_eq_of_le θ (Q := K) (le_sup_left.trans hle) (hmem x)).symm.trans
-      (componentFunctional_eq_of_le θ (Q := K) (le_sup_right.trans hle) hx)
-  have hmul (x y : H) : g (x * y) = g x * g y := by
-    obtain ⟨K, hK, hK', hle⟩ := hres ((N x).toSubmodule * (N y).toSubmodule)
-      ((Module.Finite.iff_fg.mp (hN x)).mul (Module.Finite.iff_fg.mp (hN y)))
-    exact (hg K (hle (Submodule.mul_mem_mul (hmem x) (hmem y)))).trans
-      (componentFunctional_mul θ (N x) (N y) K
-        (fun n p ↦ hle (Submodule.mul_mem_mul n.property p.property)) ⟨x, hmem x⟩ ⟨y, hmem y⟩)
-  let l : H →ₗ[R] A :=
-    { toFun := g
-      map_add' x y := by
-        obtain ⟨K, hK, hK', hle⟩ := hres (Submodule.span R {x, y})
-          (Submodule.fg_span (Set.toFinite _))
-        have hx : x ∈ K := hle (Submodule.subset_span (by simp))
-        have hy : y ∈ K := hle (Submodule.subset_span (by simp))
-        rw [hg K hx, hg K hy, hg K (add_mem hx hy), ← map_add, AddMemClass.mk_add_mk]
-      map_smul' r x := by
-        rw [RingHom.id_apply, hg (N x) (SMulMemClass.smul_mem r (hmem x)), ← map_smul,
-          SetLike.mk_smul_mk] }
-  exact ⟨AlgHom.ofLinearMap l (componentFunctional_one θ (N 1) (hmem 1)) hmul,
-    fun Q _ _ x ↦ hg Q x.property⟩
+  obtain ⟨hdir, hmem⟩ := Coalgebra.hasResolutionProperty_iff_directedOn.mp hres
+  -- Glue the functionals along the directed family of finite projective subcomodules.
+  let S := {N : Subcomodule R H H |
+    Module.Finite R N.toSubmodule ∧ Module.Projective R N.toSubmodule}
+  have hfin (N : S) : Module.Finite R N.val.toSubmodule := N.property.1
+  have hproj (N : S) : Module.Projective R N.val.toSubmodule := N.property.2
+  have htop : ⊤ ≤ ⨆ N : S, N.val.toSubmodule := fun x _ ↦
+    let ⟨N, hN, hx⟩ := hmem x
+    Submodule.mem_iSup_of_mem (⟨N, hN⟩ : S) hx
+  let l : H →ₗ[R] A := Submodule.iSupLift (fun N : S ↦ N.val.toSubmodule) hdir.directed_val
+    (fun N ↦ componentFunctional θ N.val)
+    (fun _ _ h ↦ LinearMap.ext fun n ↦ (componentFunctional_eq_of_le θ h n.property).symm)
+    ⊤ htop ∘ₗ Submodule.topEquiv.symm.toLinearMap
+  have hl (Q : Subcomodule R H H) [hQ : Module.Finite R Q.toSubmodule]
+      [hQ' : Module.Projective R Q.toSubmodule] (x : Q) : l x = componentFunctional θ Q x :=
+    Submodule.iSupLift_of_mem (i := (⟨Q, hQ, hQ'⟩ : S)) _ x.property
+  refine ⟨AlgHom.ofLinearMap l ?_ fun x y ↦ ?_, hl⟩
+  · obtain ⟨N, ⟨hN, hN'⟩, h1⟩ := hmem 1
+    exact (hl N ⟨1, h1⟩).trans (componentFunctional_one θ N h1)
+  · obtain ⟨N, ⟨hN, hN'⟩, hx⟩ := hmem x
+    obtain ⟨P, ⟨hP, hP'⟩, hy⟩ := hmem y
+    obtain ⟨K, hK, hK', hle⟩ := Coalgebra.hasResolutionProperty_iff.mp hres
+      (N.toSubmodule * P.toSubmodule)
+      ((Module.Finite.iff_fg.mp hN).mul (Module.Finite.iff_fg.mp hP))
+    have h (n : N) (p : P) : (n : H) * (p : H) ∈ K :=
+      hle (Submodule.mul_mem_mul n.property p.property)
+    rw [hl N ⟨x, hx⟩, hl P ⟨y, hy⟩, ← componentFunctional_mul θ N P K h]
+    exact hl K ⟨x * y, h ⟨x, hx⟩ ⟨y, hy⟩⟩
 
-/-- Under the resolution property, a tensor automorphism is the action of an algebra homomorphism
-`H → A`. Here `H` is a bialgebra: no antipode is needed. -/
-private theorem exists_eq_endOfPoint (hres : Coalgebra.HasResolutionProperty R H) :
+end Functional
+
+/-- **Reconstruction for bialgebras.** Let `H` be a bialgebra with the resolution property. Each
+tensor automorphism of scalar extension to `A` on finite projective `H`-comodules is the action of
+an algebra homomorphism `H → A`. No antipode is needed. -/
+theorem exists_algHom_projectiveComponent_eq_endOfPoint {H : Type u} [Semiring H] [Bialgebra R H]
+    (hres : Coalgebra.HasResolutionProperty R H)
+    (θ : Aut (LaxMonoidalFunctor.of ((projectiveFiberFunctor R H).scalarExtension A))) :
     ∃ g : H →ₐ[R] A, ∀ M, projectiveComponent θ M = Comodule.endOfPoint M.obj g := by
+  have := hres.flat
   obtain ⟨g, hg⟩ := exists_algHom_eq_componentFunctional θ hres
-  refine ⟨g, fun M ↦ (LinearMap.liftBaseChangeEquiv A).symm.injective (LinearMap.ext fun m ↦ ?_)⟩
-  rw [LinearMap.liftBaseChangeEquiv_symm_apply, LinearMap.liftBaseChangeEquiv_symm_apply]
-  refine TauCeti.Module.Dual.eq_of_baseChange_eq (A := A) fun φ ↦ ?_
+  refine ⟨g, fun M ↦ LinearMap.ext_one_tmul fun m ↦
+    TauCeti.Module.Dual.eq_of_baseChange_eq (A := A) fun φ ↦ ?_⟩
   -- The coefficients of `φ` lie in one finite projective subcomodule.
   obtain ⟨K, hK, hK', hle⟩ := Coalgebra.hasResolutionProperty_iff.mp hres
     (Comodule.matrixCoefficientHom (C := H) φ).toLinearMap.range (Submodule.fg_range _)
@@ -333,13 +340,9 @@ private theorem exists_eq_endOfPoint (hres : Coalgebra.HasResolutionProperty R H
     rw [← Module.Dual.counit_comp_matrixCoefficientHom (C := H) φ]
     ext m
     simp [hq]
-  have h := Comodule.baseChangeEvaluation_endOfPoint_tmul g (1 : A) 1 φ m
-  rw [TauCeti.Module.Dual.baseChangeEvaluation_one_tmul, one_mul, one_mul] at h
   have hF := componentFunctional_hom θ K q m
   rw [hφ] at hF
-  rw [h, ← hF, ← hg K (q m), hq]
-
-end Functional
+  rw [Comodule.baseChange_endOfPoint_one_tmul, ← hF, ← hg K (q m), hq]
 
 end Bialgebra
 
@@ -363,7 +366,7 @@ noncomputable def projectivePointTensorIsoHom : WithConv (H →ₐ[R] A) →*
 `A ⊗[R] M`. -/
 @[simp]
 theorem projectiveComponent_projectivePointTensorIsoHom (g : WithConv (H →ₐ[R] A))
-    (M : (FGComoduleCat.isProjective.{u, u, u} R H).FullSubcategory) :
+    (M : (FGComoduleCat.isProjective.{u, v, u} R H).FullSubcategory) :
     projectiveComponent (projectivePointTensorIsoHom R H A g) M =
       Comodule.endOfPoint M.obj g.ofConv := by
   refine LinearMap.ext fun x ↦ ?_
@@ -391,6 +394,10 @@ theorem projectivePointTensorIsoHom_mapValue {B : Type u} [CommRing B] [Algebra 
   simp only [projectivePointTensorIsoHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     fgPointTensorIsoHom_apply, h, Functor.tensorAutMapOfIso_tensorAutMapValue]
 
+section Reconstruction
+
+variable {H : Type u} [Semiring H] [HopfAlgebra R H]
+
 variable (A) in
 /-- **Tannakian reconstruction from finite projective comodules.** Let `H` be a Hopf algebra with
 the resolution property over a commutative ring `R`. Sending an `A`-valued point of `H` to its
@@ -413,7 +420,7 @@ theorem projectivePointTensorIsoHom_bijective (hH : Coalgebra.HasResolutionPrope
     calc g.ofConv x = _ := (hg g ⟨x, hx⟩).symm
       _ = _ := by rw [h]
       _ = g'.ofConv x := hg g' ⟨x, hx⟩
-  · obtain ⟨g, hg⟩ := exists_eq_endOfPoint θ hH
+  · obtain ⟨g, hg⟩ := exists_algHom_projectiveComponent_eq_endOfPoint hH θ
     refine ⟨toConv g, projectiveComponent_injective R H A (funext fun M ↦ ?_)⟩
     rw [projectiveComponent_projectivePointTensorIsoHom, hg M, ofConv_toConv]
 
@@ -441,6 +448,8 @@ theorem endOfPoint_projectivePointTensorIsoEquiv_symm (hH : Coalgebra.HasResolut
       projectiveComponent θ M := by
   rw [← projectiveComponent_projectivePointTensorIsoHom, ← projectivePointTensorIsoEquiv_apply hH,
     MulEquiv.apply_symm_apply]
+
+end Reconstruction
 
 end Hopf
 

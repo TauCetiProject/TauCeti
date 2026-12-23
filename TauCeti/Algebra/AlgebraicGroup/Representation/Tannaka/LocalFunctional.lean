@@ -26,13 +26,15 @@ g_{η,N} : N → A.
 
 Naturality of `η` under inclusions of finite subcomodules makes these functionals compatible.
 They therefore form exactly the local data needed to reconstruct one linear map `H → A` from
-the directed union of the finite subcomodules. The separate directed-union construction can then
-glue them; tensor and unit compatibility will supply the algebra-map laws.
+the directed union of the finite subcomodules. `TauCeti.Tannaka.globalFunctional` glues them, and
+the compatibility of `η` with tensor products and the unit gives the algebra-map laws.
 
 ## Main declarations
 
 * `TauCeti.Tannaka.counitEvaluation`: counit evaluation after scalar extension on a regular
   subcomodule.
+* `TauCeti.Tannaka.counitEvaluation_baseChange`: counit evaluation after the scalar extension of a
+  linear map.
 * `TauCeti.Tannaka.localFunctional`: the functional extracted from one finite subcomodule.
 * `TauCeti.Tannaka.localFunctional_eq_comp_inclusion`: compatibility under inclusion.
 * `TauCeti.Tannaka.localFunctional_fgPointTensorIso`: a point recovers its restriction to every
@@ -104,9 +106,8 @@ theorem counitEvaluation_baseChange {M : Type*} [AddCommMonoid M] [Module k M]
     (N : Subcomodule k H H) (q : M →ₗ[k] N) (z : A ⊗[k] M) :
     counitEvaluation k H A N (q.baseChange A z) =
       Module.Dual.baseChange A (Coalgebra.counit ∘ₗ SMulMemClass.subtype N ∘ₗ q) z := by
-  induction z using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a m => simp [Algebra.smul_def, mul_comm]
+  rw [counitEvaluation, Module.Dual.baseChangeEvaluation_one_tmul_baseChange,
+    TauCeti.Module.Dual.baseChangeEvaluation_one_tmul, LinearMap.comp_assoc]
 
 end CounitEvaluation
 
@@ -161,13 +162,10 @@ theorem localFunctional_eq_comp_inclusion
   have hcounit (x : A ⊗[k] N.val) :
       counitEvaluation k H A Q.val ((Submodule.inclusion hNQ).baseChange A x) =
         counitEvaluation k H A N.val x := by
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp [hx, hy]
-    | tmul a m =>
-        rw [LinearMap.baseChange_tmul,
-          counitEvaluation_tmul k H A Q.val a (Submodule.inclusion hNQ m),
-          counitEvaluation_tmul k H A N.val a m]
-        rfl
+    rw [counitEvaluation_baseChange, counitEvaluation,
+      TauCeti.Module.Dual.baseChangeEvaluation_one_tmul]
+    exact congrArg (fun f ↦ Module.Dual.baseChange A (Coalgebra.counit ∘ₗ f) x)
+      (Submodule.subtype_comp_inclusion N.val.toSubmodule Q.val.toSubmodule hNQ)
   exact (hcounit _).symm
 
 end LocalFunctional
