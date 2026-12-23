@@ -90,23 +90,6 @@ noncomputable def yTwoLocalComponent {V : Type*} [AddCommGroup V] [Module ℂ V]
     (τ₀ : ℍ) (ell : Module.Dual ℂ V) (F : ℍ → V) : YTwo → ℂ :=
   fun y ↦ ell (F (yTwoIsQuotientCoveringMap.isLocalHomeomorph.localInverseAt τ₀ y))
 
-/-- Pulling the quotient-chart branch selected by `τ₀` back to `ℍ` recovers the original
-scalar component near `τ₀`. -/
-theorem yTwoLocalComponent_comp_projection_eventuallyEq
-    {V : Type*} [AddCommGroup V] [Module ℂ V]
-    (τ₀ : ℍ) (ell : Module.Dual ℂ V) (F : ℍ → V) :
-    yTwoLocalComponent τ₀ ell F ∘ Quotient.mk (orbitRel GammaTwoPSL ℍ) =ᶠ[𝓝 τ₀]
-      fun τ ↦ ell (F τ) := by
-  have hinv := yTwoIsQuotientCoveringMap.isLocalHomeomorph.localInverseAt_comp_eventuallyEq
-    (e := τ₀) (z := τ₀) (Continuous.continuousAt continuous_id)
-    yTwoIsQuotientCoveringMap.isLocalHomeomorph.self_mem_localInverseAt_target
-    (Filter.EventuallyEq.rfl :
-      (Quotient.mk (orbitRel GammaTwoPSL ℍ)) ∘ id =ᶠ[𝓝 τ₀]
-        Quotient.mk (orbitRel GammaTwoPSL ℍ))
-  filter_upwards [hinv] with τ hτ
-  simp only [Function.comp_apply, id_eq] at hτ ⊢
-  rw [yTwoLocalComponent, hτ]
-
 /-- The fixed chart selected by `τ₀` recovers the scalar component near every point of its
 upstairs domain, rather than selecting a new chart at that point. -/
 theorem yTwoLocalComponent_comp_projection_eventuallyEq_of_mem_target
@@ -123,6 +106,16 @@ theorem yTwoLocalComponent_comp_projection_eventuallyEq_of_mem_target
   filter_upwards [hinv] with z hz
   simp only [Function.comp_apply, id_eq] at hz ⊢
   rw [yTwoLocalComponent, hz]
+
+/-- Pulling the quotient-chart branch selected by `τ₀` back to `ℍ` recovers the original
+scalar component near `τ₀`. -/
+theorem yTwoLocalComponent_comp_projection_eventuallyEq
+    {V : Type*} [AddCommGroup V] [Module ℂ V]
+    (τ₀ : ℍ) (ell : Module.Dual ℂ V) (F : ℍ → V) :
+    yTwoLocalComponent τ₀ ell F ∘ Quotient.mk (orbitRel GammaTwoPSL ℍ) =ᶠ[𝓝 τ₀]
+      fun τ ↦ ell (F τ) :=
+  yTwoLocalComponent_comp_projection_eventuallyEq_of_mem_target τ₀ ell F
+    yTwoIsQuotientCoveringMap.isLocalHomeomorph.self_mem_localInverseAt_target
 
 /-- Neighborhood holomorphy upstairs descends to neighborhood holomorphy of the one fixed
 quotient-chart representative selected by `τ₀`. -/
@@ -192,7 +185,7 @@ theorem yTwoLocalComponent_eq_of_localSection
 
 /-! ### Analytic continuation along paths -/
 
-/-- The endpoint lift selected by analytic continuation along a homotopy class of paths in
+/-- The endpoint lift selected by a homotopy class of paths in
 `Y₂`.  This uses the native monodromy of the actual quotient covering, so it is intrinsically
 homotopy invariant. -/
 noncomputable def yTwoPathEndpointLift {x y : YTwo}
@@ -201,8 +194,9 @@ noncomputable def yTwoPathEndpointLift {x y : YTwo}
     (Quotient.mk (orbitRel GammaTwoPSL ℍ)) ⁻¹' {y} :=
   yTwoIsQuotientCoveringMap.isCoveringMap.monodromy γ τ
 
-/-- The actual scalar germ obtained by analytically continuing the component selected at `τ`
-along `γ`.  Its quotient chart is the chart selected by the endpoint of the uniquely lifted
+/-- The endpoint chart representative selected by lifting `γ` from `τ`.
+For arbitrary `F` this is a representative identity; neighborhood holomorphy and the
+local gluing theorem below supply the analytic-continuation interpretation.  Its quotient chart is the chart selected by the endpoint of the uniquely lifted
 path, rather than an independently postulated transport. -/
 noncomputable def yTwoAnalyticContinuation {V : Type*} [AddCommGroup V] [Module ℂ V]
     {x y : YTwo} (γ : Path.Homotopic.Quotient x y)
@@ -246,7 +240,8 @@ theorem yTwoAnalyticContinuation_mdifferentiableAt_eventually
     yTwoLocalComponent_mdifferentiableAt_eventually (yTwoPathEndpointLift γ τ) ell F
       hF
 
-/-- The continuation assigned to a representative path. -/
+/-- The endpoint representative assigned to a representative path; analytic continuation
+requires neighborhood holomorphy along its lift. -/
 noncomputable def yTwoAnalyticContinuationAlongPath
     {V : Type*} [AddCommGroup V] [Module ℂ V]
     {x y : YTwo} (γ : Path x y)
@@ -254,7 +249,8 @@ noncomputable def yTwoAnalyticContinuationAlongPath
     (ell : Module.Dual ℂ V) (F : ℍ → V) : YTwo → ℂ :=
   yTwoAnalyticContinuation (.mk γ) τ ell F
 
-/-- Homotopic paths relative to their endpoints give exactly the same continued germ. -/
+/-- Homotopic paths relative to their endpoints give exactly the same endpoint
+representative. Under neighborhood holomorphy along the lift this represents a continued germ. -/
 theorem yTwoAnalyticContinuationAlongPath_eq_of_homotopicRel
     {V : Type*} [AddCommGroup V] [Module ℂ V]
     {x y : YTwo} {γ δ : Path x y} (h : γ.Homotopic δ)
@@ -267,8 +263,8 @@ theorem yTwoAnalyticContinuationAlongPath_eq_of_homotopicRel
 
 /-- The native lift of a representative path, starting at the chosen point of the fibre.  This
 is the path whose endpoint is used in `yTwoAnalyticContinuationAlongPath`; exposing it makes the
-local analytic continuation data along the whole path available, rather than retaining only its
-endpoint. -/
+whole lifted path available. The holomorphic gluing theorem below supplies the analytic
+continuation data under neighborhood holomorphy. -/
 noncomputable def yTwoLiftedPathAlongPath {x y : YTwo} (γ : Path x y)
     (τ : (Quotient.mk (orbitRel GammaTwoPSL ℍ)) ⁻¹' {x}) : C(I, ℍ) :=
   yTwoIsQuotientCoveringMap.isCoveringMap.liftPath γ.toContinuousMap τ (by
@@ -295,7 +291,7 @@ theorem yTwoLiftedPathAlongPath_one {x y : YTwo} (γ : Path x y)
     (τ : (Quotient.mk (orbitRel GammaTwoPSL ℍ)) ⁻¹' {x}) :
     yTwoLiftedPathAlongPath γ τ 1 = yTwoPathEndpointLift (.mk γ) τ := rfl
 
-/-- The path-indexed family of actual scalar quotient germs obtained from the native lifted
+/-- The path-indexed family of scalar quotient representatives obtained from the native lifted
 path.  At parameter `t`, its quotient chart is centred at the actual lift of `γ t`. -/
 noncomputable def yTwoPathLocalGerm
     {V : Type*} [AddCommGroup V] [Module ℂ V]
@@ -377,8 +373,8 @@ theorem yTwoPathLocalGerm_sections_eventuallyEq
     (yTwoPathLocalGerm_eq_of_localSection γ τ t s₂ hs₂ hs₂t hsection₂ ell F).symm
 
 /-- At every parameter, one fixed native quotient chart represents the lifted path on a whole
-parameter neighbourhood.  Thus the family above is genuine analytic continuation by locally
-compatible branches, rather than an unrelated collection of pointwise germs. -/
+parameter neighbourhood.  Together with `yTwoPathLocalGerm_germ_gluing` and neighborhood holomorphy, this yields locally
+compatible analytic branches. The present statement alone is an inverse-chart identity. -/
 theorem yTwoPathLocalInverse_comp_eventuallyEq_lift
     {x y : YTwo} (γ : Path x y)
     (τ : (Quotient.mk (orbitRel GammaTwoPSL ℍ)) ⁻¹' {x}) (t : I) :
@@ -402,6 +398,49 @@ theorem yTwoPathLocalInverse_comp_eventuallyEq_lift
   rw [← congrFun (yTwoLiftedPathAlongPath_lifts γ τ) u]
   exact hu
 
+/-- Near any fixed parameter, its fixed representative and the representative selected
+at a nearby parameter agree as germs at that nearby base-path point. This is a germ
+comparison, rather than only an equality of inverse-chart values along the lift. -/
+theorem yTwoPathLocalGerm_germ_gluing
+    {V : Type*} [AddCommGroup V] [Module ℂ V]
+    {x y : YTwo} (γ : Path x y)
+    (τ : (Quotient.mk (orbitRel GammaTwoPSL ℍ)) ⁻¹' {x})
+    (ell : Module.Dual ℂ V) (F : ℍ → V) (t : I) :
+    ∀ᶠ u in 𝓝 t,
+      (yTwoPathLocalGerm γ τ ell F t : Filter.Germ (𝓝 (γ u)) ℂ) =
+        (yTwoPathLocalGerm γ τ ell F u : Filter.Germ (𝓝 (γ u)) ℂ) := by
+  let e := yTwoIsQuotientCoveringMap.isLocalHomeomorph.localInverseAt
+    (yTwoLiftedPathAlongPath γ τ t)
+  have ht : γ t ∈ e.source := by
+    rw [← congrFun (yTwoLiftedPathAlongPath_lifts γ τ) t]
+    exact yTwoIsQuotientCoveringMap.isLocalHomeomorph.apply_self_mem_localInverseAt_source
+  have hsource : ∀ᶠ u in 𝓝 t, γ u ∈ e.source :=
+    γ.continuous.continuousAt.eventually (e.open_source.mem_nhds ht)
+  filter_upwards [hsource, yTwoPathLocalInverse_comp_eventuallyEq_lift γ τ t] with u hu hvalue
+  apply Filter.Germ.coe_eq.mpr
+  change (fun z ↦ ell (F (e z))) =ᶠ[𝓝 (γ u)] yTwoPathLocalGerm γ τ ell F u
+  apply yTwoPathLocalGerm_eq_of_localSection γ τ u e (e.continuousAt hu) hvalue
+  filter_upwards [e.open_source.mem_nhds hu] with z hz
+  exact yTwoIsQuotientCoveringMap.isLocalHomeomorph.apply_localInverseAt_of_mem hz
+
+/-- Neighborhood holomorphy at every lifted point makes the locally compatible
+representative family an analytic continuation family. The gluing component compares the
+fixed representative at `t` with the representative at nearby `u`, as germs at `γ u`. -/
+theorem yTwoPathLocalGerm_holomorphic_gluing
+    {V : Type*} [AddCommGroup V] [Module ℂ V]
+    {x y : YTwo} (γ : Path x y)
+    (τ : (Quotient.mk (orbitRel GammaTwoPSL ℍ)) ⁻¹' {x})
+    (ell : Module.Dual ℂ V) (F : ℍ → V)
+    (hhol : ∀ t : I, ∀ᶠ z in 𝓝 (yTwoLiftedPathAlongPath γ τ t),
+      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun w ↦ ell (F w)) z) :
+    (∀ t : I, ∀ᶠ z in 𝓝 (γ t),
+      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (yTwoPathLocalGerm γ τ ell F t) z) ∧
+    (∀ t : I, ∀ᶠ u in 𝓝 t,
+      (yTwoPathLocalGerm γ τ ell F t : Filter.Germ (𝓝 (γ u)) ℂ) =
+        (yTwoPathLocalGerm γ τ ell F u : Filter.Germ (𝓝 (γ u)) ℂ)) :=
+  ⟨fun t ↦ yTwoPathLocalGerm_mdifferentiableAt_eventually γ τ ell F t (hhol t),
+    fun t ↦ yTwoPathLocalGerm_germ_gluing γ τ ell F t⟩
+
 /-- The terminal member of the overlap-compatible lifted-path germ family is the continuation
 assigned to the original representative path. -/
 theorem yTwoPathLocalGerm_one
@@ -414,9 +453,9 @@ theorem yTwoPathLocalGerm_one
   simp only [yTwoPathLocalGerm, yTwoAnalyticContinuationAlongPath,
     yTwoAnalyticContinuation, yTwoLiftedPathAlongPath_one]
 
-/-- Changing the chosen lift by `g` changes the actual quotient-chart component germ by the
-contragredient action of `g⁻¹`.  This is the explicit lift-independence transport for scalar
-analytic germs. -/
+/-- Changing the chosen lift by `g` changes the quotient-chart scalar germ by the
+contragredient action of `g⁻¹`. This is an equivariant representative identity; neighborhood
+holomorphy supplies its analytic interpretation. -/
 theorem yTwoLocalComponent_change_lift_eventuallyEq
     {V : Type*} [AddCommGroup V] [Module ℂ V]
     (rho : Representation ℂ GammaTwoPSL V) (F : ℍ → V)
@@ -478,17 +517,18 @@ theorem yTwoAnalyticContinuation_change_lift_eventuallyEq
   simpa only [hbase] using
     yTwoLocalComponent_change_lift_eventuallyEq rho F hF e ell g
 
-/-- The continuation local system of an actual observable component.  Its standard model fibre
-has exactly the finrank of `C_ell / (C_ell ∩ N_F)`, rather than the ambient rank. -/
+/-- The algebraic local system of the observable quotient. Its standard model fibre
+has exactly the finrank of `C_ell / (C_ell ∩ N_F)`. Covering-action equivariance and scalar
+holomorphy identify its transport with continuation of component germs. -/
 noncomputable def yTwoObservableLocalSystem
     {V : Type*} [AddCommGroup V] [Module ℂ V]
     (rho : Representation ℂ GammaTwoPSL V) (ell : Module.Dual ℂ V)
     (F : ℍ → V)
-    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)]
+    [FiniteDimensional ℂ (((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F)]
     (hF : ∀ g z, F (g • z) = rho g (F z)) :
     VectorBundleCore ℂ YTwo
       (Fin (Module.finrank ℂ
-        ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ) ℍ :=
+        (((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ) ℍ :=
   yTwoIsQuotientCoveringMap.associatedCore
     (continuousObservableQuotientRepresentation rho ell F hF).toHomUnits
 
@@ -545,11 +585,11 @@ theorem yTwoObservableLocalSystem_coordChange_apply
     {V : Type*} [AddCommGroup V] [Module ℂ V]
     (rho : Representation ℂ GammaTwoPSL V) (ell : Module.Dual ℂ V)
     (F : ℍ → V)
-    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)]
+    [FiniteDimensional ℂ (((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F)]
     (hF : ∀ g z, F (g • z) = rho g (F z))
     (e e' : ℍ) (x : YTwo)
     (v : Fin (Module.finrank ℂ
-      ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ) :
+      (((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ) :
     (yTwoObservableLocalSystem rho ell F hF).coordChange e e' x v =
       observableQuotientCoordinateRepresentation rho ell F hF
         (yTwoIsQuotientCoveringMap.deckChange e e' x) v := by
@@ -558,22 +598,6 @@ theorem yTwoObservableLocalSystem_coordChange_apply
     continuousObservableQuotientRepresentation,
     finiteDimensionalContinuousRepresentation_toHomUnits_apply]
 
-/-- At an ordinary point of the upper half-plane, the standard fibre used by the observable
-local system is linearly equivalent to the space of actual analytic continuation germs.  Thus
-the bundle fibre is not merely an abstract quotient of the cyclic dual: it has exactly the
-germs detected by the observable component. -/
-noncomputable def yTwoObservableFiberEquivContinuationGerms
-    {V : Type*} [AddCommGroup V] [Module ℂ V]
-    (rho : Representation ℂ GammaTwoPSL V) (ell : Module.Dual ℂ V)
-    (F : ℍ → V)
-    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)]
-    (τ₀ : ℍ)
-    (hFhol : ∀ a : (cyclicDual rho ell).toSubmodule, MDiff fun τ ↦ (a : Module.Dual ℂ V) (F τ)) :
-    (Fin (Module.finrank ℂ
-      ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ) ≃ₗ[ℂ]
-      upperHalfPlaneContinuationGermSpace rho ell τ₀ F :=
-  upperHalfPlaneObservableFiberEquivContinuationGerms rho ell F τ₀ hFhol
-
 /-- Under the intrinsic quotient-to-germs equivalence, observable monodromy sends a quotient
 class to the concrete scalar germ indexed by the dual orbit.  This is the analytic transport
 law, not an identification inferred only from equality of dimensions. -/
@@ -581,42 +605,17 @@ theorem upperHalfPlaneObservableMonodromy_apply_mk
     {V : Type*} [AddCommGroup V] [Module ℂ V]
     (rho : Representation ℂ GammaTwoPSL V) (ell : Module.Dual ℂ V)
     (F : ℍ → V) (hF : ∀ g z, F (g • z) = rho g (F z))
-    (τ₀ : ℍ) (hFhol : ∀ a : (cyclicDual rho ell).toSubmodule, MDiff fun τ ↦ (a : Module.Dual ℂ V) (F τ))
-    (g : GammaTwoPSL) (a : (cyclicDual rho ell).toSubmodule) :
+    (τ₀ : ℍ) (hFhol : ∀ a : ((rho.dual.cyclicSubrepresentation ell)).toSubmodule, MDiff fun τ ↦ (a : Module.Dual ℂ V) (F τ))
+    (g : GammaTwoPSL) (a : ((rho.dual.cyclicSubrepresentation ell)).toSubmodule) :
     upperHalfPlaneCyclicVanishingQuotientEquivContinuationGerms rho ell τ₀ F hFhol
         (observableQuotientRepresentation rho ell F hF g ⟦a⟧) =
-      ⟨upperHalfPlaneCyclicGermMap rho ell τ₀ F
-          ((cyclicDual rho ell).toRepresentation g a),
-        ⟨(cyclicDual rho ell).toRepresentation g a, rfl⟩⟩ := by
+      ⟨cyclicGermMap rho ell τ₀ F
+          (((rho.dual.cyclicSubrepresentation ell)).toRepresentation g a),
+        ⟨((rho.dual.cyclicSubrepresentation ell)).toRepresentation g a, rfl⟩⟩ := by
   rw [observableQuotientRepresentation_apply_mk,
     upperHalfPlaneCyclicVanishingQuotientEquivContinuationGerms_apply_mk]
 
-variable {E X G : Type*} [TopologicalSpace E] [TopologicalSpace X]
-  [Group G] [MulAction G E] {p : E → X}
-
-/-- The deck element detected by a loop, with the opposite-group convention forced by a left
-action on the covering space. -/
-noncomputable def deckElement (hp : IsQuotientCoveringMap p G) {x : X}
-    (e : p ⁻¹' {x}) (γ : FundamentalGroup X x) : G :=
-  (hp.fundamentalGroupToMulOpposite e γ).unop
-
-/-- Every deck transformation is detected by a loop when the covering space is path-connected.
-The target of Mathlib's native map is the opposite group, so the equality is stated after
-`unop`, in the convention used by `deckElement`. -/
-theorem exists_deckElement_eq (hp : IsQuotientCoveringMap p G) [PathConnectedSpace E]
-    {x : X} (e : p ⁻¹' {x}) (g : G) :
-    ∃ γ : FundamentalGroup X x, deckElement hp e γ = g := by
-  obtain ⟨γ, hγ⟩ := hp.fundamentalGroupToMulOpposite_surjective e (MulOpposite.op g)
-  exact ⟨γ, congrArg MulOpposite.unop hγ⟩
-
-/-- On the intrinsic upper-half-plane covering of `Y₂`, every effective `Γ(2)` deck element is
-the endpoint element of an actual based loop. -/
-theorem exists_yTwo_deckElement_eq {y : YTwo}
-    (τ : (Quotient.mk (orbitRel GammaTwoPSL ℍ)) ⁻¹' {y}) (g : GammaTwoPSL) :
-    ∃ γ : FundamentalGroup YTwo y, deckElement yTwoIsQuotientCoveringMap τ γ = g :=
-  exists_deckElement_eq yTwoIsQuotientCoveringMap τ g
-
-/-- Every transition of the actual observable continuation local system is realized by the
+/-- Every transition of the observable quotient local system is realized by the
 continuation action of one based loop on the entire fibre. The loop detects the inverse
 deck change; its inverse deck element acts on observable coordinates, consistently with
 `yTwoAnalyticContinuation_loop_eventuallyEq`. -/
@@ -624,47 +623,23 @@ theorem exists_yTwoObservableLocalSystem_coordChange_eq_loopAction
     {V : Type*} [AddCommGroup V] [Module ℂ V]
     (rho : Representation ℂ GammaTwoPSL V) (ell : Module.Dual ℂ V)
     (F : ℍ → V)
-    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)]
+    [FiniteDimensional ℂ (((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F)]
     (hF : ∀ g z, F (g • z) = rho g (F z))
     (e e' : ℍ) (x : YTwo)
     (τ : (Quotient.mk (orbitRel GammaTwoPSL ℍ)) ⁻¹' {x}) :
     ∃ γ : FundamentalGroup YTwo x,
       ∀ v : Fin (Module.finrank ℂ
-        ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ,
+        (((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ,
       (yTwoObservableLocalSystem rho ell F hF).coordChange e e' x v =
         observableQuotientCoordinateRepresentation rho ell F hF
-          (deckElement yTwoIsQuotientCoveringMap τ γ)⁻¹ v := by
-  obtain ⟨γ, hγ⟩ := exists_yTwo_deckElement_eq τ
-    (yTwoIsQuotientCoveringMap.deckChange e e' x)⁻¹
+          ((yTwoIsQuotientCoveringMap.fundamentalGroupToMulOpposite τ γ).unop)⁻¹ v := by
+  obtain ⟨γ, hγ⟩ := yTwoIsQuotientCoveringMap.fundamentalGroupToMulOpposite_surjective
+    τ (MulOpposite.op (yTwoIsQuotientCoveringMap.deckChange e e' x)⁻¹)
+  have hγ' := congrArg MulOpposite.unop hγ
   refine ⟨γ, fun v ↦ ?_⟩
-  rw [yTwoObservableLocalSystem_coordChange_apply, hγ, inv_inv]
+  rw [yTwoObservableLocalSystem_coordChange_apply, hγ', MulOpposite.unop_op, inv_inv]
 
-@[simp]
-theorem deckElement_one (hp : IsQuotientCoveringMap p G) {x : X}
-    (e : p ⁻¹' {x}) : deckElement hp e 1 = 1 := by
-  simp [deckElement]
-
-/-- For the left deck action, loop multiplication is read in the opposite order in `G`. -/
-theorem deckElement_mul (hp : IsQuotientCoveringMap p G) {x : X}
-    (e : p ⁻¹' {x}) (γ δ : FundamentalGroup X x) :
-    deckElement hp e (γ * δ) = deckElement hp e δ * deckElement hp e γ := by
-  simp [deckElement]
-
-/-- Replacing the chosen lift by `g • e` conjugates every detected deck element by `g`.
-This is the explicit transport identifying the two based monodromy representations. -/
-theorem deckElement_change_lift (hp : IsQuotientCoveringMap p G) {x : X}
-    (e : p ⁻¹' {x}) (γ : FundamentalGroup X x) (g : G) :
-    deckElement hp (hp.toPermFiber x g e) γ = g * deckElement hp e γ * g⁻¹ := by
-  simpa [deckElement] using congrArg MulOpposite.unop
-    (hp.fundamentalGroupToMulOpposite_toPermFiber (e := e) (γ := γ) (g := g))
-
-/-- The endpoint of monodromy at the chosen lift is obtained by the detected deck element. -/
-theorem deckElement_smul (hp : IsQuotientCoveringMap p G) {x : X}
-    (e : p ⁻¹' {x}) (γ : FundamentalGroup X x) :
-    deckElement hp e γ • (e : E) = hp.isCoveringMap.monodromy γ.asHom e := by
-  exact hp.unop_fundamentalGroupToMulOpposite_smul
-
-/-- Analytic continuation of the actual scalar quotient germ around a loop is the germ indexed
+/-- The endpoint representative around a loop is the germ indexed
 by the contragredient action of the inverse detected deck element.  This fixes both the
 left-action convention upstairs and the opposite multiplication convention on loops. -/
 theorem yTwoAnalyticContinuation_loop_eventuallyEq
@@ -676,26 +651,26 @@ theorem yTwoAnalyticContinuation_loop_eventuallyEq
     (ell : Module.Dual ℂ V) (γ : FundamentalGroup YTwo y) :
     yTwoAnalyticContinuation γ.asHom τ ell F =ᶠ[𝓝 y]
       yTwoLocalComponent τ (rho.dual
-        (deckElement yTwoIsQuotientCoveringMap τ γ)⁻¹ ell) F := by
+        ((yTwoIsQuotientCoveringMap.fundamentalGroupToMulOpposite τ γ).unop)⁻¹ ell) F := by
   have hend : (yTwoPathEndpointLift γ.asHom τ : ℍ) =
-      deckElement yTwoIsQuotientCoveringMap τ γ • (τ : ℍ) := by
-    exact (deckElement_smul yTwoIsQuotientCoveringMap τ γ).symm
+      (yTwoIsQuotientCoveringMap.fundamentalGroupToMulOpposite τ γ).unop • (τ : ℍ) := by
+    exact (yTwoIsQuotientCoveringMap.unop_fundamentalGroupToMulOpposite_smul (e := τ) (γ := γ)).symm
   unfold yTwoAnalyticContinuation
   rw [hend]
   let e : ℍ := τ
-  change yTwoLocalComponent (deckElement yTwoIsQuotientCoveringMap τ γ • e) ell F =ᶠ[𝓝 y]
+  change yTwoLocalComponent ((yTwoIsQuotientCoveringMap.fundamentalGroupToMulOpposite τ γ).unop • e) ell F =ᶠ[𝓝 y]
     yTwoLocalComponent e
-      (rho.dual (deckElement yTwoIsQuotientCoveringMap τ γ)⁻¹ ell) F
+      (rho.dual ((yTwoIsQuotientCoveringMap.fundamentalGroupToMulOpposite τ γ).unop)⁻¹ ell) F
   have hbase : Quotient.mk (orbitRel GammaTwoPSL ℍ) e = y := by
     have h := τ.property
     change Quotient.mk (orbitRel GammaTwoPSL ℍ) (τ : ℍ) = y at h
     simpa only [e] using h
   simpa only [hbase] using yTwoLocalComponent_change_lift_eventuallyEq rho F hF
-    e ell (deckElement yTwoIsQuotientCoveringMap τ γ)
+    e ell ((yTwoIsQuotientCoveringMap.fundamentalGroupToMulOpposite τ γ).unop)
 
-/-- Pulling the analytically continued loop germ back through the original quotient chart gives
-exactly the upstairs scalar germ indexed by the corresponding dual-orbit element.  Thus the
-cyclic-dual action genuinely intertwines the analytic continuation transport. -/
+/-- Pulling the loop endpoint representative back through the original quotient chart gives
+exactly the upstairs scalar germ indexed by the corresponding dual-orbit element.  This is an algebraic representative identity. Under neighborhood holomorphy along the
+lift, the holomorphic gluing theorem gives its analytic-continuation interpretation. -/
 theorem yTwoAnalyticContinuation_loop_comp_projection_eventuallyEq
     {V : Type*} [AddCommGroup V] [Module ℂ V]
     (rho : Representation ℂ GammaTwoPSL V) (F : ℍ → V)
@@ -706,7 +681,7 @@ theorem yTwoAnalyticContinuation_loop_comp_projection_eventuallyEq
     yTwoAnalyticContinuation γ.asHom τ ell F ∘
         Quotient.mk (orbitRel GammaTwoPSL ℍ) =ᶠ[𝓝 (τ : ℍ)]
       fun z ↦ (rho.dual
-        (deckElement yTwoIsQuotientCoveringMap τ γ)⁻¹ ell) (F z) := by
+        ((yTwoIsQuotientCoveringMap.fundamentalGroupToMulOpposite τ γ).unop)⁻¹ ell) (F z) := by
   have hp : Filter.Tendsto (Quotient.mk (orbitRel GammaTwoPSL ℍ))
       (𝓝 (τ : ℍ)) (𝓝 y) := by
     let e : ℍ := τ
@@ -722,32 +697,6 @@ theorem yTwoAnalyticContinuation_loop_comp_projection_eventuallyEq
     exact hc
   exact ((yTwoAnalyticContinuation_loop_eventuallyEq rho F hF τ ell γ).comp_tendsto hp).trans
     (yTwoLocalComponent_comp_projection_eventuallyEq (τ : ℍ)
-      (rho.dual (deckElement yTwoIsQuotientCoveringMap τ γ)⁻¹ ell) F)
-
-/-- Characterization of the detected deck element by its action on the chosen lift. -/
-theorem deckElement_eq_iff (hp : IsQuotientCoveringMap p G) {x : X}
-    (e : p ⁻¹' {x}) (γ : FundamentalGroup X x) (g : G) :
-    deckElement hp e γ = g ↔
-      g • (e : E) = hp.isCoveringMap.monodromy γ.asHom e := by
-  change (hp.fundamentalGroupToMulOpposite e γ).unop = g ↔ _
-  rw [← MulOpposite.op_inj, MulOpposite.op_unop]
-  exact hp.fundamentalGroupToMulOpposite_apply_eq_iff
-
-/-- A concrete lift ending at `g • e` detects exactly `g`. This is the path-level form used for
-analytic continuation along a representative loop. -/
-theorem deckElement_of_lift (hp : IsQuotientCoveringMap p G) {x : X}
-    (e : p ⁻¹' {x}) (γ : Path x x) (g : G) (Γ : C(I, E))
-    (hpΓ : p ∘ Γ = γ) (hΓzero : Γ 0 = e) (hΓone : Γ 1 = g • e) :
-    deckElement hp e (.of (.mk γ)) = g := by
-  change (hp.fundamentalGroupToMulOpposite e (.of (.mk γ))).unop = g
-  rw [hp.fundamentalGroupToMulOpposite_apply_mk_eq hpΓ hΓzero hΓone]
-  rfl
-
-/-- The quotient-covering monodromy commutes with every deck transformation. -/
-theorem monodromy_deck_smul (hp : IsQuotientCoveringMap p G)
-    {x y : X} (γ : Path.Homotopic.Quotient x y) (g : G) (e : p ⁻¹' {x}) :
-    hp.isCoveringMap.monodromy γ (hp.toPermFiber x g e) =
-      hp.toPermFiber y g (hp.isCoveringMap.monodromy γ e) := by
-  exact hp.monodromy_toPermFiber
+      (rho.dual ((yTwoIsQuotientCoveringMap.fundamentalGroupToMulOpposite τ γ).unop)⁻¹ ell) F)
 
 end TauCeti.ObservableComponentContinuation

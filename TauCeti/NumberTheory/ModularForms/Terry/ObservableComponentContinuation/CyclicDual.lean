@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Subrepresentation
+public import TauCeti.RepresentationTheory.Subrepresentation
+public import TauCeti.RepresentationTheory.Intertwining.Transport
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
@@ -72,43 +73,11 @@ section Product
 
 variable {W : Type*} [AddCommGroup W] [Module k W]
 
-/-- The functional on a product obtained by adding one functional from each factor. -/
-def dualProd (a : Module.Dual k V) (b : Module.Dual k W) : Module.Dual k (V × W) :=
-  a.comp (LinearMap.fst k V W) + b.comp (LinearMap.snd k V W)
-
-/-- Restrict a functional on a product to its first coordinate. -/
-def dualFst (a : Module.Dual k (V × W)) : Module.Dual k V :=
-  a.comp (LinearMap.inl k V W)
-
-/-- Restrict a functional on a product to its second coordinate. -/
-def dualSnd (a : Module.Dual k (V × W)) : Module.Dual k W :=
-  a.comp (LinearMap.inr k V W)
-
-@[simp]
-theorem dualProd_apply (a : Module.Dual k V) (b : Module.Dual k W) (v : V) (w : W) :
-    dualProd a b (v, w) = a v + b w := by
-  simp [dualProd]
-
-@[simp]
-theorem dualFst_apply (a : Module.Dual k (V × W)) (v : V) : dualFst a v = a (v, 0) := by
-  simp [dualFst]
-
-@[simp]
-theorem dualSnd_apply (a : Module.Dual k (V × W)) (w : W) : dualSnd a w = a (0, w) := by
-  simp [dualSnd]
-
-/-- Every functional on a product is the sum of its two coordinate restrictions. -/
-theorem dualProd_dualFst_dualSnd (a : Module.Dual k (V × W)) :
-    dualProd (dualFst a) (dualSnd a) = a := by
-  apply LinearMap.ext
-  rintro ⟨v, w⟩
-  simp [← map_add]
-
 /-- Taking an observable component commutes with a product of vector-valued functions.  The
 result is a sum, so the detected branch spaces need not have additive dimensions. -/
 theorem componentMap_prod (F : X → V) (H : X → W)
     (a : Module.Dual k V) (b : Module.Dual k W) :
-    componentMap (fun x ↦ (F x, H x)) (dualProd a b) = componentMap F a + componentMap H b := by
+    componentMap (fun x ↦ (F x, H x)) ((a.coprod b)) = componentMap F a + componentMap H b := by
   ext x
   simp [componentMap_apply]
 
@@ -117,13 +86,13 @@ components.  This identity does not imply that the dimensions of their cyclic sp
 theorem componentMap_prod_decompose (F : X → V) (H : X → W)
     (a : Module.Dual k (V × W)) :
     componentMap (fun x ↦ (F x, H x)) a =
-      componentMap F (dualFst a) + componentMap H (dualSnd a) := by
+      componentMap F ((a ∘ₗ LinearMap.inl _ _ _)) + componentMap H ((a ∘ₗ LinearMap.inr _ _ _)) := by
   calc
     componentMap (fun x ↦ (F x, H x)) a =
-        componentMap (fun x ↦ (F x, H x)) (dualProd (dualFst a) (dualSnd a)) := by
-      rw [dualProd_dualFst_dualSnd]
-    _ = componentMap F (dualFst a) + componentMap H (dualSnd a) :=
-      componentMap_prod F H (dualFst a) (dualSnd a)
+        componentMap (fun x ↦ (F x, H x)) ((((a ∘ₗ LinearMap.inl _ _ _)).coprod ((a ∘ₗ LinearMap.inr _ _ _)))) := by
+      rw [LinearMap.coprod_comp_inl_inr]
+    _ = componentMap F ((a ∘ₗ LinearMap.inl _ _ _)) + componentMap H ((a ∘ₗ LinearMap.inr _ _ _)) :=
+      componentMap_prod F H ((a ∘ₗ LinearMap.inl _ _ _)) ((a ∘ₗ LinearMap.inr _ _ _))
 
 /-- A product of equivariant functions is equivariant for the product representation. -/
 theorem prod_equivariant (rho : Representation k G V) (sigma : Representation k G W)
@@ -139,8 +108,8 @@ the sum of the two contragredient coordinate orbits. -/
 theorem dualProd_prod_dual_apply (rho : Representation k G V)
     (sigma : Representation k G W) (g : G)
     (a : Module.Dual k V) (b : Module.Dual k W) :
-    (rho.prod sigma).dual g (dualProd a b) =
-      dualProd (rho.dual g a) (sigma.dual g b) := by
+    (rho.prod sigma).dual g ((a.coprod b)) =
+      ((rho.dual g a).coprod (sigma.dual g b)) := by
   apply LinearMap.ext
   rintro ⟨v, w⟩
   change a (rho g⁻¹ v) + b (sigma g⁻¹ w) =
@@ -153,7 +122,7 @@ coordinate observables.  The same group element acts in both terms. -/
 theorem componentMap_prod_dual_orbit (rho : Representation k G V)
     (sigma : Representation k G W) (F : X → V) (H : X → W)
     (a : Module.Dual k V) (b : Module.Dual k W) (g : G) :
-    componentMap (fun x ↦ (F x, H x)) ((rho.prod sigma).dual g (dualProd a b)) =
+    componentMap (fun x ↦ (F x, H x)) ((rho.prod sigma).dual g ((a.coprod b))) =
       componentMap F (rho.dual g a) + componentMap H (sigma.dual g b) := by
   rw [dualProd_prod_dual_apply, componentMap_prod]
 
@@ -163,32 +132,14 @@ section BasisChange
 
 variable {W : Type*} [AddCommGroup W] [Module k W]
 
-/-- Transport a representation through a constant change of basis. -/
-def transportRepresentation (e : V ≃ₗ[k] W) (rho : Representation k G V) :
-    Representation k G W where
-  toFun g := e.toLinearMap.comp ((rho g).comp e.symm.toLinearMap)
-  map_one' := by
-    ext w
-    simp
-  map_mul' g h := by
-    ext w
-    simp [mul_apply_eq_comp]
-
-@[simp]
-theorem transportRepresentation_apply (e : V ≃ₗ[k] W) (rho : Representation k G V)
-    (g : G) (w : W) :
-    transportRepresentation e rho g w = e (rho g (e.symm w)) :=
-  rfl
-
 /-- The contragredient orbit commutes with a constant change of basis.  The dual transport from
 `V*` to `W*` is the dual of `e.symm`. -/
-theorem dualMap_transportRepresentation_apply (e : V ≃ₗ[k] W)
+theorem dualMap_transport_apply (e : V ≃ₗ[k] W)
     (rho : Representation k G V) (g : G) (a : Module.Dual k V) :
     e.symm.dualMap (rho.dual g a) =
-      (transportRepresentation e rho).dual g (e.symm.dualMap a) := by
+      ((rho.transport e)).dual g (e.symm.dualMap a) := by
   ext w
-  change a (rho g⁻¹ (e.symm w)) = a (e.symm (e (rho g⁻¹ (e.symm w))))
-  rw [e.symm_apply_apply]
+  simp [Representation.dual_apply, Module.Dual.transpose_apply, Representation.transport_apply]
 
 /-- Scalar observable components are unchanged by simultaneously transporting the vector-valued
 function and its dual functional through a constant basis equivalence. -/
@@ -200,26 +151,24 @@ theorem componentMap_transport (e : V ≃ₗ[k] W) (F : X → V) (a : Module.Dua
 /-- Equivariance of a vector-valued function is preserved by a constant basis transport. -/
 theorem transportFunction_equivariant (e : V ≃ₗ[k] W) (rho : Representation k G V)
     (F : X → V) (hF : ∀ g x, F (g • x) = rho g (F x)) :
-    ∀ g x, e (F (g • x)) = transportRepresentation e rho g (e (F x)) := by
+    ∀ g x, e (F (g • x)) = (rho.transport e) g (e (F x)) := by
   intro g x
   rw [hF]
-  simp
+  simpa only [Representation.Equiv.coe_toIntertwiningMap, Representation.transportEquiv_apply]
+    using Representation.IntertwiningMap.isIntertwining rho (rho.transport e)
+      (rho.transportEquiv e).toIntertwiningMap g (F x)
 
 end BasisChange
 
 /-- Dual vectors which vanish on the entire image of `F`. -/
 def vanishingSubmodule (F : X → V) : Submodule k (Module.Dual k V) :=
-  LinearMap.ker (componentMap F)
+  (Submodule.span k (Set.range F)).dualAnnihilator
 
 theorem mem_vanishingSubmodule_iff {F : X → V} {a : Module.Dual k V} :
     a ∈ vanishingSubmodule F ↔ ∀ x, a (F x) = 0 := by
-  rw [vanishingSubmodule, LinearMap.mem_ker]
-  constructor
-  · intro h x
-    exact congrFun h x
-  · intro h
-    funext x
-    exact h x
+  change a ∈ ((Submodule.span k (Set.range F)).dualAnnihilator : Set _) ↔ _
+  rw [Submodule.coe_dualAnnihilator_span]
+  simp only [Set.mem_ofPred_eq, Set.range_subset_iff, SetLike.mem_coe, LinearMap.mem_ker]
 
 section BasisChangeVanishing
 
@@ -230,56 +179,40 @@ the global annihilator of the transported function. -/
 theorem map_vanishingSubmodule_transport (e : V ≃ₗ[k] W) (F : X → V) :
     Submodule.map e.symm.dualMap.toLinearMap (vanishingSubmodule F) =
       vanishingSubmodule (fun x ↦ e (F x)) := by
-  ext b
-  constructor
-  · rintro ⟨a, ha, rfl⟩
-    change a ∈ vanishingSubmodule F at ha
-    change e.symm.dualMap a ∈ vanishingSubmodule (fun x ↦ e (F x))
-    rw [mem_vanishingSubmodule_iff] at ha ⊢
-    intro x
-    change a (e.symm (e (F x))) = 0
-    simpa using ha x
-  · intro hb
-    rw [mem_vanishingSubmodule_iff] at hb
-    refine ⟨e.dualMap b, ?_, ?_⟩
-    · change e.dualMap b ∈ vanishingSubmodule F
-      rw [mem_vanishingSubmodule_iff]
-      intro x
-      exact hb x
-    · ext w
-      simp
+  have hspan : (Submodule.span k (Set.range F)).comap e.symm.toLinearMap =
+      Submodule.span k (Set.range fun x ↦ e (F x)) := by
+    rw [← Submodule.map_equiv_eq_comap_symm e, Submodule.map_span, ← Set.range_comp]
+    rfl
+  have hdual : e.symm.dualMap.toLinearMap = e.symm.toLinearMap.dualMap := by
+    ext a x
+    simp
+  have hdual' : e.dualMap.toLinearMap = e.toLinearMap.dualMap := by
+    ext a x
+    simp
+  apply le_antisymm
+  · simpa only [vanishingSubmodule, hspan, hdual] using
+      Submodule.dualAnnihilator_map_dualMap_le (Submodule.span k (Set.range F))
+        e.symm.toLinearMap
+  · intro b hb
+    refine ⟨e.dualMap b, ?_, by ext w; simp⟩
+    have hspan' : (Submodule.span k (Set.range fun x ↦ e (F x))).comap e.toLinearMap =
+        Submodule.span k (Set.range F) := by
+      have h := Submodule.map_equiv_eq_comap_symm e.symm
+        (Submodule.span k (Set.range fun x ↦ e (F x)))
+      rw [LinearEquiv.symm_symm] at h
+      rw [← h, Submodule.map_span, ← Set.range_comp]
+      change Submodule.span k (Set.range fun x ↦ e.symm (e (F x))) = _
+      simp only [LinearEquiv.symm_apply_apply]
+    have hmem := Submodule.dualAnnihilator_map_dualMap_le
+      (Submodule.span k (Set.range fun x ↦ e (F x))) e.toLinearMap
+      (Submodule.mem_map_of_mem hb)
+    change e.dualMap.toLinearMap b ∈ _
+    rw [hdual']
+    change e.toLinearMap.dualMap b ∈ (Submodule.span k (Set.range F)).dualAnnihilator
+    rw [hspan'] at hmem
+    exact hmem
 
 end BasisChangeVanishing
-
-/-- The cyclic dual subrepresentation generated by `ℓ`. -/
-def cyclicDual (rho : Representation k G V) (ell : Module.Dual k V) :
-    Subrepresentation rho.dual where
-  toSubmodule := Submodule.span k (Set.range fun g ↦ rho.dual g ell)
-  apply_mem_toSubmodule g a ha := by
-    refine Submodule.span_induction ?_ ?_ ?_ ?_ ha
-    · rintro a ⟨h, rfl⟩
-      have hmem : rho.dual (g * h) ell ∈ Submodule.span k
-          (Set.range fun h ↦ rho.dual h ell) :=
-        Submodule.subset_span ⟨g * h, rfl⟩
-      simpa only [map_mul, mul_apply_eq_comp] using hmem
-    · simp
-    · intro a b _ _ ha hb
-      rw [map_add]
-      exact Submodule.add_mem (Submodule.span k
-        (Set.range fun h ↦ rho.dual h ell)) ha hb
-    · intro c a _ ha
-      rw [map_smul]
-      exact Submodule.smul_mem (Submodule.span k
-        (Set.range fun h ↦ rho.dual h ell)) c ha
-
-theorem dual_smul_mem_cyclicDual (rho : Representation k G V)
-    (ell : Module.Dual k V) (g : G) : rho.dual g ell ∈ cyclicDual rho ell :=
-  Submodule.subset_span ⟨g, rfl⟩
-
-theorem ell_mem_cyclicDual (rho : Representation k G V) (ell : Module.Dual k V) :
-    ell ∈ cyclicDual rho ell := by
-  simpa only [map_one, one_apply_eq_self] using
-    dual_smul_mem_cyclicDual rho ell (1 : G)
 
 section BasisChangeCyclic
 
@@ -289,38 +222,38 @@ variable {W : Type*} [AddCommGroup W] [Module k W]
 the conjugated representation. -/
 theorem map_cyclicDual_transport (e : V ≃ₗ[k] W) (rho : Representation k G V)
     (ell : Module.Dual k V) :
-    Submodule.map e.symm.dualMap.toLinearMap (cyclicDual rho ell).toSubmodule =
-      (cyclicDual (transportRepresentation e rho) (e.symm.dualMap ell)).toSubmodule := by
+    Submodule.map e.symm.dualMap.toLinearMap ((rho.dual.cyclicSubrepresentation ell)).toSubmodule =
+      ((((rho.transport e)).dual.cyclicSubrepresentation (e.symm.dualMap ell))).toSubmodule := by
   apply le_antisymm
   · rintro _ ⟨a, ha, rfl⟩
-    exact Submodule.span_induction
-      (p := fun (b : Module.Dual k V) _ ↦ e.symm.dualMap b ∈
-        (cyclicDual (transportRepresentation e rho) (e.symm.dualMap ell)).toSubmodule)
-      (fun _ hb ↦ by
-        rcases hb with ⟨g, rfl⟩
-        rw [dualMap_transportRepresentation_apply]
-        exact dual_smul_mem_cyclicDual _ _ g)
-      (by simp)
-      (fun a b _ _ ha hb ↦ by simpa using Submodule.add_mem _ ha hb)
-      (fun c a _ ha ↦ by simpa using Submodule.smul_mem _ c ha)
-      ha
-  · rw [cyclicDual]
+    exact rho.dual.mem_of_mem_cyclicSubrepresentation
+      (p := ((rho.transport e).dual.cyclicSubrepresentation
+        (e.symm.dualMap ell)).toSubmodule.comap e.symm.dualMap.toLinearMap)
+      (fun g ↦ by
+        change e.symm.dualMap (rho.dual g ell) ∈
+          ((rho.transport e).dual.cyclicSubrepresentation (e.symm.dualMap ell)).toSubmodule
+        rw [dualMap_transport_apply]
+        exact ((rho.transport e).dual.cyclicSubrepresentation
+          (e.symm.dualMap ell)).apply_mem_toSubmodule g
+          ((rho.transport e).dual.mem_cyclicSubrepresentation_self _)) ha
+  · rw [Representation.toSubmodule_cyclicSubrepresentation]
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨g, rfl⟩
-    change (transportRepresentation e rho).dual g (e.symm.dualMap ell) ∈
-      Submodule.map e.symm.dualMap.toLinearMap (cyclicDual rho ell).toSubmodule
-    rw [← dualMap_transportRepresentation_apply]
-    exact ⟨rho.dual g ell, dual_smul_mem_cyclicDual rho ell g, rfl⟩
+    change ((rho.transport e)).dual g (e.symm.dualMap ell) ∈
+      Submodule.map e.symm.dualMap.toLinearMap ((rho.dual.cyclicSubrepresentation ell)).toSubmodule
+    rw [← dualMap_transport_apply]
+    exact ⟨rho.dual g ell, (rho.dual.cyclicSubrepresentation ell).apply_mem_toSubmodule g
+      (rho.dual.mem_cyclicSubrepresentation_self ell), rfl⟩
 
 /-- Membership in the cyclic dual is unchanged by simultaneous constant basis transport. -/
 theorem dualMap_mem_cyclicDual_transport_iff (e : V ≃ₗ[k] W)
     (rho : Representation k G V) (ell : Module.Dual k V) (a : Module.Dual k V) :
-    e.symm.dualMap a ∈ cyclicDual (transportRepresentation e rho) (e.symm.dualMap ell) ↔
-      a ∈ cyclicDual rho ell := by
+    e.symm.dualMap a ∈ (((rho.transport e)).dual.cyclicSubrepresentation (e.symm.dualMap ell)) ↔
+      a ∈ (rho.dual.cyclicSubrepresentation ell) := by
   constructor
   · intro ha
     have hm : e.symm.dualMap a ∈
-        Submodule.map e.symm.dualMap.toLinearMap (cyclicDual rho ell).toSubmodule := by
+        Submodule.map e.symm.dualMap.toLinearMap ((rho.dual.cyclicSubrepresentation ell)).toSubmodule := by
       rw [map_cyclicDual_transport]
       exact ha
     rcases hm with ⟨b, hb, hba⟩
@@ -329,11 +262,11 @@ theorem dualMap_mem_cyclicDual_transport_iff (e : V ≃ₗ[k] W)
       intro v
       have hv := congrArg (fun q : Module.Dual k W ↦ q (e v)) hba
       simpa using hv
-    change a ∈ (cyclicDual rho ell).toSubmodule
+    change a ∈ ((rho.dual.cyclicSubrepresentation ell)).toSubmodule
     exact hba' ▸ hb
   · intro ha
     have hm : e.symm.dualMap a ∈
-        Submodule.map e.symm.dualMap.toLinearMap (cyclicDual rho ell).toSubmodule :=
+        Submodule.map e.symm.dualMap.toLinearMap ((rho.dual.cyclicSubrepresentation ell)).toSubmodule :=
       ⟨a, ha, rfl⟩
     rw [map_cyclicDual_transport] at hm
     exact hm
@@ -344,9 +277,9 @@ simultaneously invariant under a constant basis change. -/
 theorem dualMap_mem_cyclic_and_vanishing_transport_iff (e : V ≃ₗ[k] W)
     (rho : Representation k G V) (ell : Module.Dual k V) (F : X → V)
     (a : Module.Dual k V) :
-    (e.symm.dualMap a ∈ cyclicDual (transportRepresentation e rho) (e.symm.dualMap ell) ∧
+    (e.symm.dualMap a ∈ (((rho.transport e)).dual.cyclicSubrepresentation (e.symm.dualMap ell)) ∧
       e.symm.dualMap a ∈ vanishingSubmodule (fun x ↦ e (F x))) ↔
-      (a ∈ cyclicDual rho ell ∧ a ∈ vanishingSubmodule F) := by
+      (a ∈ (rho.dual.cyclicSubrepresentation ell) ∧ a ∈ vanishingSubmodule F) := by
   rw [dualMap_mem_cyclicDual_transport_iff]
   constructor
   · rintro ⟨ha, hvan⟩
@@ -365,12 +298,12 @@ theorem dualMap_mem_cyclic_and_vanishing_transport_iff (e : V ≃ₗ[k] W)
 change. -/
 noncomputable def cyclicDualTransportEquiv (e : V ≃ₗ[k] W)
     (rho : Representation k G V) (ell : Module.Dual k V) :
-    (cyclicDual rho ell).toSubmodule ≃ₗ[k]
-      (cyclicDual (transportRepresentation e rho) (e.symm.dualMap ell)).toSubmodule := by
-  let f : (cyclicDual rho ell).toSubmodule →ₗ[k]
-      (cyclicDual (transportRepresentation e rho) (e.symm.dualMap ell)).toSubmodule :=
-    (e.symm.dualMap.toLinearMap.domRestrict (cyclicDual rho ell).toSubmodule).codRestrict
-      (cyclicDual (transportRepresentation e rho) (e.symm.dualMap ell)).toSubmodule
+    ((rho.dual.cyclicSubrepresentation ell)).toSubmodule ≃ₗ[k]
+      ((((rho.transport e)).dual.cyclicSubrepresentation (e.symm.dualMap ell))).toSubmodule := by
+  let f : ((rho.dual.cyclicSubrepresentation ell)).toSubmodule →ₗ[k]
+      ((((rho.transport e)).dual.cyclicSubrepresentation (e.symm.dualMap ell))).toSubmodule :=
+    (e.symm.dualMap.toLinearMap.domRestrict ((rho.dual.cyclicSubrepresentation ell)).toSubmodule).codRestrict
+      ((((rho.transport e)).dual.cyclicSubrepresentation (e.symm.dualMap ell))).toSubmodule
       (fun a ↦ (dualMap_mem_cyclicDual_transport_iff e rho ell a).2 a.property)
   refine LinearEquiv.ofBijective f ⟨?_, ?_⟩
   · intro a b hab
@@ -384,7 +317,7 @@ noncomputable def cyclicDualTransportEquiv (e : V ≃ₗ[k] W)
     have hback : e.symm.dualMap a = (b : Module.Dual k W) := by
       ext w
       simp [a]
-    have ha : a ∈ cyclicDual rho ell :=
+    have ha : a ∈ (rho.dual.cyclicSubrepresentation ell) :=
       (dualMap_mem_cyclicDual_transport_iff e rho ell a).1 (hback ▸ b.property)
     refine ⟨⟨a, ha⟩, ?_⟩
     apply Subtype.ext
@@ -393,9 +326,9 @@ noncomputable def cyclicDualTransportEquiv (e : V ≃ₗ[k] W)
 @[simp]
 theorem cyclicDualTransportEquiv_apply (e : V ≃ₗ[k] W)
     (rho : Representation k G V) (ell : Module.Dual k V)
-    (a : (cyclicDual rho ell).toSubmodule) :
+    (a : ((rho.dual.cyclicSubrepresentation ell)).toSubmodule) :
     ((cyclicDualTransportEquiv e rho ell a :
-      (cyclicDual (transportRepresentation e rho) (e.symm.dualMap ell)).toSubmodule) :
+      ((((rho.transport e)).dual.cyclicSubrepresentation (e.symm.dualMap ell))).toSubmodule) :
         Module.Dual k W) = e.symm.dualMap (a : Module.Dual k V) := by
   rfl
 
@@ -404,14 +337,14 @@ representations. -/
 @[simp]
 theorem cyclicDualTransportEquiv_toRepresentation (e : V ≃ₗ[k] W)
     (rho : Representation k G V) (ell : Module.Dual k V) (g : G)
-    (a : (cyclicDual rho ell).toSubmodule) :
-    cyclicDualTransportEquiv e rho ell ((cyclicDual rho ell).toRepresentation g a) =
-      (cyclicDual (transportRepresentation e rho) (e.symm.dualMap ell)).toRepresentation g
+    (a : ((rho.dual.cyclicSubrepresentation ell)).toSubmodule) :
+    cyclicDualTransportEquiv e rho ell (((rho.dual.cyclicSubrepresentation ell)).toRepresentation g a) =
+      ((((rho.transport e)).dual.cyclicSubrepresentation (e.symm.dualMap ell))).toRepresentation g
         (cyclicDualTransportEquiv e rho ell a) := by
   apply Subtype.ext
   change e.symm.dualMap (rho.dual g (a : Module.Dual k V)) =
-    (transportRepresentation e rho).dual g (e.symm.dualMap (a : Module.Dual k V))
-  exact dualMap_transportRepresentation_apply e rho g a
+    ((rho.transport e)).dual g (e.symm.dualMap (a : Module.Dual k V))
+  exact dualMap_transport_apply e rho g a
 
 end BasisChangeCyclic
 
@@ -433,14 +366,14 @@ def vanishingSubrepresentation (rho : Representation k G V) (F : X → V)
   apply_mem_toSubmodule g _ ha := dual_smul_mem_vanishingSubmodule rho F hF ha g
 
 /-- Evaluation restricted to the cyclic dual space generated by `ell`. -/
-def cyclicComponentMap (rho : Representation k G V) (ell : Module.Dual k V)
-    (F : X → V) : (cyclicDual rho ell).toSubmodule →ₗ[k] X → k :=
-  (componentMap F).domRestrict (cyclicDual rho ell).toSubmodule
+noncomputable def cyclicComponentMap (rho : Representation k G V) (ell : Module.Dual k V)
+    (F : X → V) : ((rho.dual.cyclicSubrepresentation ell)).toSubmodule →ₗ[k] X → k :=
+  (componentMap F).domRestrict ((rho.dual.cyclicSubrepresentation ell)).toSubmodule
 
 /-- The relations in the cyclic space are precisely its vectors which annihilate `F`. -/
-def cyclicVanishing (rho : Representation k G V) (ell : Module.Dual k V)
-    (F : X → V) : Submodule k (cyclicDual rho ell).toSubmodule :=
-  (vanishingSubmodule F).comap (cyclicDual rho ell).toSubmodule.subtype
+noncomputable def cyclicVanishing (rho : Representation k G V) (ell : Module.Dual k V)
+    (F : X → V) : Submodule k ((rho.dual.cyclicSubrepresentation ell)).toSubmodule :=
+  (vanishingSubmodule F).comap ((rho.dual.cyclicSubrepresentation ell)).toSubmodule.subtype
 
 section BasisChangeQuotient
 
@@ -453,7 +386,7 @@ theorem map_cyclicVanishing_transport (e : V ≃ₗ[k] W)
     (rho : Representation k G V) (ell : Module.Dual k V) (F : X → V) :
     Submodule.map (cyclicDualTransportEquiv e rho ell).toLinearMap
       (cyclicVanishing rho ell F) =
-      cyclicVanishing (transportRepresentation e rho) (e.symm.dualMap ell)
+      cyclicVanishing ((rho.transport e)) (e.symm.dualMap ell)
         (fun x ↦ e (F x)) := by
   ext b
   constructor
@@ -476,9 +409,9 @@ end BasisChangeQuotient
 
 /-- For an equivariant vector-valued function, the relations inside the cyclic dual form a
 subrepresentation.  This is the monodromy-stable denominator in the actual branch quotient. -/
-def cyclicVanishingSubrepresentation (rho : Representation k G V) (ell : Module.Dual k V)
+noncomputable def cyclicVanishingSubrepresentation (rho : Representation k G V) (ell : Module.Dual k V)
     (F : X → V) (hF : ∀ g x, F (g • x) = rho g (F x)) :
-    Subrepresentation (cyclicDual rho ell).toRepresentation where
+    Subrepresentation ((rho.dual.cyclicSubrepresentation ell)).toRepresentation where
   toSubmodule := cyclicVanishing rho ell F
   apply_mem_toSubmodule g a ha := by
     change rho.dual g (a : Module.Dual k V) ∈ vanishingSubmodule F
@@ -489,10 +422,11 @@ theorem ker_cyclicComponentMap (rho : Representation k G V)
     (ell : Module.Dual k V) (F : X → V) :
     LinearMap.ker (cyclicComponentMap rho ell F) = cyclicVanishing rho ell F := by
   ext a
-  simp [cyclicComponentMap, cyclicVanishing, vanishingSubmodule, LinearMap.mem_ker]
+  simp [cyclicComponentMap, cyclicVanishing, mem_vanishingSubmodule_iff,
+    LinearMap.mem_ker, funext_iff]
 
 /-- The concrete space of scalar component functions detected by the cyclic dual. -/
-def cyclicComponentRange (rho : Representation k G V) (ell : Module.Dual k V)
+noncomputable def cyclicComponentRange (rho : Representation k G V) (ell : Module.Dual k V)
     (F : X → V) : Submodule k (X → k) :=
   LinearMap.range (cyclicComponentMap rho ell F)
 
@@ -513,29 +447,27 @@ particular, this theorem makes no claim that the two coordinate branch ranks add
 theorem cyclicComponentRange_prod_eq_span_synchronized
     (rho : Representation k G V) (sigma : Representation k G W)
     (F : X → V) (H : X → W) (a : Module.Dual k V) (b : Module.Dual k W) :
-    cyclicComponentRange (rho.prod sigma) (dualProd a b) (fun x ↦ (F x, H x)) =
+    cyclicComponentRange (rho.prod sigma) ((a.coprod b)) (fun x ↦ (F x, H x)) =
       Submodule.span k (productComponentOrbit rho sigma F H a b) := by
   apply le_antisymm
   · rintro _ ⟨c, rfl⟩
-    exact Submodule.span_induction
-      (p := fun (d : Module.Dual k (V × W)) _ ↦
-        componentMap (fun x ↦ (F x, H x)) d ∈
-          Submodule.span k (productComponentOrbit rho sigma F H a b))
-      (fun _ hc ↦ by
-        rcases hc with ⟨g, rfl⟩
+    exact (rho.prod sigma).dual.mem_of_mem_cyclicSubrepresentation
+      (p := (Submodule.span k (productComponentOrbit rho sigma F H a b)).comap
+        (componentMap (fun x ↦ (F x, H x))))
+      (fun g ↦ by
+        change componentMap (fun x ↦ (F x, H x))
+          ((rho.prod sigma).dual g (a.coprod b)) ∈
+          Submodule.span k (productComponentOrbit rho sigma F H a b)
         rw [componentMap_prod_dual_orbit]
-        exact Submodule.subset_span ⟨g, rfl⟩)
-      (by simp)
-      (fun c d _ _ hc hd ↦ by simpa using Submodule.add_mem _ hc hd)
-      (fun r c _ hc ↦ by simpa using Submodule.smul_mem _ r hc)
-      c.property
+        exact Submodule.subset_span ⟨g, rfl⟩) c.property
   · refine Submodule.span_le.mpr ?_
     rintro _ ⟨g, rfl⟩
     change componentMap F (rho.dual g a) + componentMap H (sigma.dual g b) ∈
-      cyclicComponentRange (rho.prod sigma) (dualProd a b) (fun x ↦ (F x, H x))
+      cyclicComponentRange (rho.prod sigma) ((a.coprod b)) (fun x ↦ (F x, H x))
     rw [← componentMap_prod_dual_orbit]
-    exact ⟨⟨(rho.prod sigma).dual g (dualProd a b),
-      dual_smul_mem_cyclicDual (rho.prod sigma) (dualProd a b) g⟩, rfl⟩
+    exact ⟨⟨(rho.prod sigma).dual g ((a.coprod b)),
+      ((rho.prod sigma).dual.cyclicSubrepresentation ((a.coprod b))).apply_mem_toSubmodule g
+      ((rho.prod sigma).dual.mem_cyclicSubrepresentation_self ((a.coprod b)))⟩, rfl⟩
 
 end ProductComponentRange
 
@@ -548,7 +480,7 @@ theorem cyclicComponentRange_eq_bot_iff (rho : Representation k G V)
   constructor
   · intro hrange
     have hmem : cyclicComponentMap rho ell F
-        ⟨ell, ell_mem_cyclicDual rho ell⟩ ∈ cyclicComponentRange rho ell F :=
+        ⟨ell, (rho.dual.mem_cyclicSubrepresentation_self ell)⟩ ∈ cyclicComponentRange rho ell F :=
       ⟨_, rfl⟩
     rw [hrange, Submodule.mem_bot] at hmem
     exact hmem
@@ -557,15 +489,11 @@ theorem cyclicComponentRange_eq_bot_iff (rho : Representation k G V)
     ext a x
     change (a : Module.Dual k V) (F x) = 0
     have hellmem : ell ∈ vanishingSubmodule F := by
-      rw [vanishingSubmodule, LinearMap.mem_ker]
-      exact hell
+      rw [mem_vanishingSubmodule_iff]
+      exact fun x ↦ congrFun hell x
     have ha : (a : Module.Dual k V) ∈ vanishingSubmodule F := by
-      refine Submodule.span_induction ?_ ?_ ?_ ?_ a.property
-      · rintro b ⟨g, rfl⟩
-        exact dual_smul_mem_vanishingSubmodule rho F hF hellmem g
-      · exact Submodule.zero_mem _
-      · exact fun _ _ _ _ ha hb ↦ Submodule.add_mem _ ha hb
-      · exact fun c _ _ ha ↦ Submodule.smul_mem _ c ha
+      exact rho.dual.mem_of_mem_cyclicSubrepresentation
+        (fun g ↦ dual_smul_mem_vanishingSubmodule rho F hF hellmem g) a.property
     rw [mem_vanishingSubmodule_iff] at ha
     exact ha x
 
@@ -584,9 +512,9 @@ variable {W : Type*} [AddCommGroup W] [Module ℂ W]
 quotients, with both numerator and global-relation denominator transported. -/
 noncomputable def cyclicQuotientTransportEquiv (e : V ≃ₗ[ℂ] W)
     (rho : Representation ℂ G V) (ell : Module.Dual ℂ V) (F : X → V) :
-    ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F) ≃ₗ[ℂ]
-      ((cyclicDual (transportRepresentation e rho) (e.symm.dualMap ell)).toSubmodule ⧸
-        cyclicVanishing (transportRepresentation e rho) (e.symm.dualMap ell)
+    (((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F) ≃ₗ[ℂ]
+      (((((rho.transport e)).dual.cyclicSubrepresentation (e.symm.dualMap ell))).toSubmodule ⧸
+        cyclicVanishing ((rho.transport e)) (e.symm.dualMap ell)
           (fun x ↦ e (F x))) :=
   Submodule.Quotient.equiv _ _ (cyclicDualTransportEquiv e rho ell)
     (map_cyclicVanishing_transport e rho ell F)
@@ -594,7 +522,7 @@ noncomputable def cyclicQuotientTransportEquiv (e : V ≃ₗ[ℂ] W)
 @[simp]
 theorem cyclicQuotientTransportEquiv_mk (e : V ≃ₗ[ℂ] W)
     (rho : Representation ℂ G V) (ell : Module.Dual ℂ V) (F : X → V)
-    (a : (cyclicDual rho ell).toSubmodule) :
+    (a : ((rho.dual.cyclicSubrepresentation ell)).toSubmodule) :
     cyclicQuotientTransportEquiv e rho ell F ⟦a⟧ =
       ⟦cyclicDualTransportEquiv e rho ell a⟧ := by
   rfl
@@ -604,20 +532,20 @@ end BasisChangeQuotient
 /-- The representation carried by the actual observable branches: the cyclic dual generated by
 `ell`, modulo precisely those cyclic functionals which vanish on `F`.  Its dimension can be
 strictly smaller than the dimension of the ambient representation. -/
-def observableQuotientRepresentation [MulAction G X]
+noncomputable def observableQuotientRepresentation [MulAction G X]
     (rho : Representation ℂ G V) (ell : Module.Dual ℂ V)
     (F : X → V) (hF : ∀ g x, F (g • x) = rho g (F x)) :
     Representation ℂ G
-      ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F) :=
+      (((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F) :=
   (cyclicVanishingSubrepresentation rho ell F hF).quotient
 
 @[simp]
 theorem observableQuotientRepresentation_apply_mk [MulAction G X]
     (rho : Representation ℂ G V) (ell : Module.Dual ℂ V)
     (F : X → V) (hF : ∀ g x, F (g • x) = rho g (F x))
-    (g : G) (a : (cyclicDual rho ell).toSubmodule) :
+    (g : G) (a : ((rho.dual.cyclicSubrepresentation ell)).toSubmodule) :
     observableQuotientRepresentation rho ell F hF g ⟦a⟧ =
-      ⟦(cyclicDual rho ell).toRepresentation g a⟧ := by
+      ⟦((rho.dual.cyclicSubrepresentation ell)).toRepresentation g a⟧ := by
   rfl
 
 section ContinuousObservableQuotient
@@ -629,26 +557,26 @@ variable {H Y W : Type*} [Group H] [MulAction H Y]
 the detected branch rank, including rank zero. -/
 noncomputable def observableQuotientFinBasis
     (rho : Representation ℂ H W) (ell : Module.Dual ℂ W) (F : Y → W)
-    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)] :=
+    [FiniteDimensional ℂ (((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F)] :=
   Module.finBasis ℂ
-    ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)
+    (((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F)
 
 /-- The actual observable quotient representation in the standard coordinate fibre of its own
 detected rank.  This is a basis transport of the quotient action, not the ambient action. -/
 noncomputable def observableQuotientCoordinateRepresentation
     (rho : Representation ℂ H W) (ell : Module.Dual ℂ W)
     (F : Y → W)
-    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)]
+    [FiniteDimensional ℂ (((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F)]
     (hF : ∀ g y, F (g • y) = rho g (F y)) :=
-  transportRepresentation (observableQuotientFinBasis rho ell F).equivFun
-    (observableQuotientRepresentation rho ell F hF)
+  (observableQuotientRepresentation rho ell F hF).transport
+    (observableQuotientFinBasis rho ell F).equivFun
 
 /-- The coordinate observable quotient action as continuous linear maps.  Its unit-valued form
 supplies the transition functions of the continuation bundle. -/
 noncomputable def continuousObservableQuotientRepresentation
     (rho : Representation ℂ H W) (ell : Module.Dual ℂ W)
     (F : Y → W)
-    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)]
+    [FiniteDimensional ℂ (((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F)]
     (hF : ∀ g y, F (g • y) = rho g (F y)) :=
   finiteDimensionalContinuousRepresentation
     (observableQuotientCoordinateRepresentation rho ell F hF)
@@ -656,10 +584,10 @@ noncomputable def continuousObservableQuotientRepresentation
 theorem observableQuotientCoordinateRepresentation_apply
     (rho : Representation ℂ H W) (ell : Module.Dual ℂ W)
     (F : Y → W)
-    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)]
+    [FiniteDimensional ℂ (((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F)]
     (hF : ∀ g y, F (g • y) = rho g (F y))
     (g : H)
-    (q : (cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F) :
+    (q : ((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F) :
     observableQuotientCoordinateRepresentation rho ell F hF g
         ((observableQuotientFinBasis rho ell F).equivFun q) =
       (observableQuotientFinBasis rho ell F).equivFun
@@ -671,10 +599,10 @@ detected local system.  It is the quotient by the global relations, followed by 
 finite coordinate basis; it is not a dimension-only identification. -/
 noncomputable def cyclicDualToObservableCoordinates
     (rho : Representation ℂ H W) (ell : Module.Dual ℂ W) (F : Y → W)
-    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)] :
-    (cyclicDual rho ell).toSubmodule →ₗ[ℂ]
+    [FiniteDimensional ℂ (((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F)] :
+    ((rho.dual.cyclicSubrepresentation ell)).toSubmodule →ₗ[ℂ]
       (Fin (Module.finrank ℂ
-        ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ) :=
+        (((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ) :=
   (observableQuotientFinBasis rho ell F).equivFun.toLinearMap.comp
     (Submodule.mkQ (cyclicVanishing rho ell F))
 
@@ -684,8 +612,8 @@ class. -/
 @[simp]
 theorem cyclicDualToObservableCoordinates_apply
     (rho : Representation ℂ H W) (ell : Module.Dual ℂ W) (F : Y → W)
-    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)]
-    (a : (cyclicDual rho ell).toSubmodule) :
+    [FiniteDimensional ℂ (((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F)]
+    (a : ((rho.dual.cyclicSubrepresentation ell)).toSubmodule) :
     cyclicDualToObservableCoordinates rho ell F a =
       (observableQuotientFinBasis rho ell F).equivFun ⟦a⟧ :=
   rfl
@@ -695,7 +623,7 @@ omit [MulAction H Y] in
 relations inside the cyclic ambient dual. -/
 theorem ker_cyclicDualToObservableCoordinates
     (rho : Representation ℂ H W) (ell : Module.Dual ℂ W) (F : Y → W)
-    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)] :
+    [FiniteDimensional ℂ (((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F)] :
     LinearMap.ker (cyclicDualToObservableCoordinates rho ell F) =
       cyclicVanishing rho ell F := by
   ext a
@@ -706,11 +634,11 @@ detected local-system fibre. -/
 theorem cyclicDualToObservableCoordinates_intertwines
     (rho : Representation ℂ H W) (ell : Module.Dual ℂ W)
     (F : Y → W)
-    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)]
+    [FiniteDimensional ℂ (((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F)]
     (hF : ∀ g y, F (g • y) = rho g (F y))
-    (g : H) (a : (cyclicDual rho ell).toSubmodule) :
+    (g : H) (a : ((rho.dual.cyclicSubrepresentation ell)).toSubmodule) :
     cyclicDualToObservableCoordinates rho ell F
-        ((cyclicDual rho ell).toRepresentation g a) =
+        (((rho.dual.cyclicSubrepresentation ell)).toRepresentation g a) =
       observableQuotientCoordinateRepresentation rho ell F hF g
         (cyclicDualToObservableCoordinates rho ell F a) := by
   simp only [cyclicDualToObservableCoordinates_apply,
@@ -726,10 +654,10 @@ theorem cyclicQuotientTransportEquiv_observable_apply_mk [MulAction G X]
     (e : V ≃ₗ[ℂ] W) (rho : Representation ℂ G V)
     (ell : Module.Dual ℂ V) (F : X → V)
     (hF : ∀ g x, F (g • x) = rho g (F x))
-    (g : G) (a : (cyclicDual rho ell).toSubmodule) :
+    (g : G) (a : ((rho.dual.cyclicSubrepresentation ell)).toSubmodule) :
     cyclicQuotientTransportEquiv e rho ell F
         (observableQuotientRepresentation rho ell F hF g ⟦a⟧) =
-      observableQuotientRepresentation (transportRepresentation e rho)
+      observableQuotientRepresentation ((rho.transport e))
         (e.symm.dualMap ell) (fun x ↦ e (F x))
         (transportFunction_equivariant e rho F hF) g
         (cyclicQuotientTransportEquiv e rho ell F ⟦a⟧) := by
@@ -743,10 +671,10 @@ theorem cyclicQuotientTransportEquiv_observable [MulAction G X]
     (e : V ≃ₗ[ℂ] W) (rho : Representation ℂ G V)
     (ell : Module.Dual ℂ V) (F : X → V)
     (hF : ∀ g x, F (g • x) = rho g (F x))
-    (g : G) (q : ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)) :
+    (g : G) (q : (((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F)) :
     cyclicQuotientTransportEquiv e rho ell F
         (observableQuotientRepresentation rho ell F hF g q) =
-      observableQuotientRepresentation (transportRepresentation e rho)
+      observableQuotientRepresentation ((rho.transport e))
         (e.symm.dualMap ell) (fun x ↦ e (F x))
         (transportFunction_equivariant e rho F hF) g
         (cyclicQuotientTransportEquiv e rho ell F q) := by
@@ -762,7 +690,7 @@ theorem cyclicQuotientTransportEquiv_intertwines [MulAction G X]
     (hF : ∀ g x, F (g • x) = rho g (F x)) (g : G) :
     (cyclicQuotientTransportEquiv e rho ell F).toLinearMap.comp
         (observableQuotientRepresentation rho ell F hF g) =
-      (observableQuotientRepresentation (transportRepresentation e rho)
+      (observableQuotientRepresentation ((rho.transport e))
           (e.symm.dualMap ell) (fun x ↦ e (F x))
           (transportFunction_equivariant e rho F hF) g).comp
         (cyclicQuotientTransportEquiv e rho ell F).toLinearMap := by
@@ -778,10 +706,10 @@ variable {W : Type*} [AddCommGroup W] [Module ℂ W]
 local instance finiteDimensional_transportObservableQuotient
     (e : V ≃ₗ[ℂ] W) (rho : Representation ℂ G V)
     (ell : Module.Dual ℂ V) (F : X → V)
-    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)] :
+    [FiniteDimensional ℂ (((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F)] :
     FiniteDimensional ℂ
-      ((cyclicDual (transportRepresentation e rho) (e.symm.dualMap ell)).toSubmodule ⧸
-        cyclicVanishing (transportRepresentation e rho) (e.symm.dualMap ell)
+      (((((rho.transport e)).dual.cyclicSubrepresentation (e.symm.dualMap ell))).toSubmodule ⧸
+        cyclicVanishing ((rho.transport e)) (e.symm.dualMap ell)
           (fun x ↦ e (F x))) :=
   FiniteDimensional.of_injective
     (cyclicQuotientTransportEquiv e rho ell F).symm.toLinearMap
@@ -792,34 +720,34 @@ same detected local system.  The middle map is the intrinsic cyclic-quotient tra
 noncomputable def observableCoordinateTransportEquiv
     (e : V ≃ₗ[ℂ] W) (rho : Representation ℂ G V)
     (ell : Module.Dual ℂ V) (F : X → V)
-    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)] :
+    [FiniteDimensional ℂ (((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F)] :
     (Fin (Module.finrank ℂ
-      ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ) ≃ₗ[ℂ]
+      (((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ) ≃ₗ[ℂ]
     (Fin (Module.finrank ℂ
-      ((cyclicDual (transportRepresentation e rho) (e.symm.dualMap ell)).toSubmodule ⧸
-        cyclicVanishing (transportRepresentation e rho) (e.symm.dualMap ell)
+      (((((rho.transport e)).dual.cyclicSubrepresentation (e.symm.dualMap ell))).toSubmodule ⧸
+        cyclicVanishing ((rho.transport e)) (e.symm.dualMap ell)
           (fun x ↦ e (F x)))) → ℂ) :=
   (observableQuotientFinBasis rho ell F).equivFun.symm |>.trans
     ((cyclicQuotientTransportEquiv e rho ell F).trans
-      (observableQuotientFinBasis (transportRepresentation e rho)
+      (observableQuotientFinBasis ((rho.transport e))
         (e.symm.dualMap ell) (fun x ↦ e (F x))).equivFun)
 
 /-- Constant basis change conjugates the detected coordinate monodromy on every vector. -/
 theorem observableCoordinateTransportEquiv_intertwines [MulAction G X]
     (e : V ≃ₗ[ℂ] W) (rho : Representation ℂ G V)
     (ell : Module.Dual ℂ V) (F : X → V)
-    [FiniteDimensional ℂ ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)]
+    [FiniteDimensional ℂ (((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F)]
     (hF : ∀ g x, F (g • x) = rho g (F x)) (g : G) (v :
       Fin (Module.finrank ℂ
-        ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ) :
+        (((rho.dual.cyclicSubrepresentation ell)).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ) :
     observableCoordinateTransportEquiv e rho ell F
         (observableQuotientCoordinateRepresentation rho ell F hF g v) =
-      observableQuotientCoordinateRepresentation (transportRepresentation e rho)
+      observableQuotientCoordinateRepresentation ((rho.transport e))
         (e.symm.dualMap ell) (fun x ↦ e (F x))
         (transportFunction_equivariant e rho F hF) g
         (observableCoordinateTransportEquiv e rho ell F v) := by
   let b := (observableQuotientFinBasis rho ell F).equivFun
-  let b' := (observableQuotientFinBasis (transportRepresentation e rho)
+  let b' := (observableQuotientFinBasis ((rho.transport e))
     (e.symm.dualMap ell) (fun x ↦ e (F x))).equivFun
   let q := b.symm v
   have hv : v = b q := by
@@ -831,14 +759,6 @@ theorem observableCoordinateTransportEquiv_intertwines [MulAction G X]
 
 end ObservableCoordinateBasisChange
 
-/-- First isomorphism theorem for complex observable components: the cyclic dual modulo its
-global relations is exactly the concrete range of scalar component functions. -/
-noncomputable def cyclicQuotientEquivComponentRange (rho : Representation ℂ G V)
-    (ell : Module.Dual ℂ V) (F : X → V) :
-    (↥(cyclicDual rho ell).toSubmodule ⧸ LinearMap.ker (cyclicComponentMap rho ell F)) ≃ₗ[ℂ]
-      cyclicComponentRange rho ell F :=
-  (cyclicComponentMap rho ell F).quotKerEquivRange
-
 section ProductQuotient
 
 variable {W : Type*} [AddCommGroup W] [Module ℂ W]
@@ -849,12 +769,13 @@ coordinate branch ranks. -/
 noncomputable def cyclicProductQuotientEquivSynchronizedRange
     (rho : Representation ℂ G V) (sigma : Representation ℂ G W)
     (F : X → V) (H : X → W) (a : Module.Dual ℂ V) (b : Module.Dual ℂ W) :
-    ((cyclicDual (rho.prod sigma) (dualProd a b)).toSubmodule ⧸
-      cyclicVanishing (rho.prod sigma) (dualProd a b) (fun x ↦ (F x, H x))) ≃ₗ[ℂ]
+    ((((rho.prod sigma).dual.cyclicSubrepresentation ((a.coprod b)))).toSubmodule ⧸
+      cyclicVanishing (rho.prod sigma) ((a.coprod b)) (fun x ↦ (F x, H x))) ≃ₗ[ℂ]
       Submodule.span ℂ (productComponentOrbit rho sigma F H a b) := by
   rw [← cyclicComponentRange_prod_eq_span_synchronized rho sigma F H a b]
-  exact cyclicQuotientEquivComponentRange (rho.prod sigma) (dualProd a b)
-    (fun x ↦ (F x, H x))
+  rw [← ker_cyclicComponentMap]
+  exact (cyclicComponentMap (rho.prod sigma) ((a.coprod b))
+    (fun x ↦ (F x, H x))).quotKerEquivRange
 
 end ProductQuotient
 
@@ -865,9 +786,9 @@ theorem finrank_cyclicComponentRange_le [FiniteDimensional ℂ V]
     Module.finrank ℂ (cyclicComponentRange rho ell F) ≤ Module.finrank ℂ V := by
   calc
     Module.finrank ℂ (cyclicComponentRange rho ell F) ≤
-        Module.finrank ℂ (cyclicDual rho ell).toSubmodule :=
+        Module.finrank ℂ ((rho.dual.cyclicSubrepresentation ell)).toSubmodule :=
       LinearMap.finrank_range_le (cyclicComponentMap rho ell F)
-    _ ≤ Module.finrank ℂ (Module.Dual ℂ V) := (cyclicDual rho ell).toSubmodule.finrank_le
+    _ ≤ Module.finrank ℂ (Module.Dual ℂ V) := ((rho.dual.cyclicSubrepresentation ell)).toSubmodule.finrank_le
     _ = Module.finrank ℂ V := Subspace.dual_finrank_eq
 
 end TauCeti.ObservableComponentContinuation
