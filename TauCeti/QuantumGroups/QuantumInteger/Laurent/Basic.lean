@@ -12,6 +12,7 @@ public import TauCeti.QuantumGroups.QuantumInteger.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Chebyshev
 
 import Mathlib.Tactic
+import TauCeti.RingTheory.Polynomial.Chebyshev.Divisibility
 
 /-!
 # Quantum integers as Laurent polynomials
@@ -44,7 +45,10 @@ classical specialization at `v = 1` at the same time.
 * `TauCeti.laurentEval_laurentQuantumInteger`: the value at a unit `q` of a field with
   `q - q⁻¹ ≠ 0` is the quantum integer `[r]_q`.
 * `TauCeti.laurentEval_one_laurentQuantumInteger`: the value at `v = 1` is `r`.
+* `TauCeti.laurentQuantumInteger_ne_zero`: `[n]_v` is nonzero for `n ≠ 0`.
 * `TauCeti.laurentQuantumInteger_add`: the addition formula `[a + b]_v = v^a [b]_v + v^(-b) [a]_v`.
+* `Units.laurentEval_laurentQuantumInteger_mul`: the product formula
+  `[m n]_u = [m]_u [n]_{u^m}` at a unit `u` of a ring.
 * `TauCeti.qInt_add_inv_eq_laurentEval`: the value of `[n]_v` at a unit `u` of a commutative ring
   is the quantum integer `TauCeti.qInt` at the loop parameter `u + u⁻¹`.
 * `TauCeti.laurentQuantumInteger_natCast_eq_sum`: the expansion of `[n]_v` in monomials
@@ -119,6 +123,11 @@ theorem laurentEval_one_laurentQuantumInteger {A : Type*} [Ring A] (r : ℤ) :
   rw [← AlgHom.coe_toRingHom, laurentQuantumInteger, Polynomial.hom_eval₂]
   simp [one_add_one_eq_two, S_eval_two]
 
+/-- The Laurent quantum integer `[n]_v` is nonzero for `n ≠ 0`, since its value at `v = 1` is
+`n`. -/
+theorem laurentQuantumInteger_ne_zero {n : ℤ} (hn : n ≠ 0) : laurentQuantumInteger n ≠ 0 :=
+  fun h => hn (by simpa using congrArg (laurentEval (1 : ℤˣ)) h)
+
 /-- The value of `[r]_v` at a unit `q` of a ring satisfies
 `(q - q⁻¹) [r]_q = q^r - q^(-r)`. -/
 theorem sub_inv_mul_laurentEval_laurentQuantumInteger {S : Type*} [Ring S] [Algebra ℤ S]
@@ -181,6 +190,26 @@ theorem laurentQuantumInteger_add (a b : ℤ) :
   simp only [map_add, map_mul, laurentEval_T, laurentEval_laurentQuantumInteger hu,
     Units.val_zpow_eq_zpow_val, quantumInteger_add]
 
+/-- **The product formula for quantum integers**: `[m n]_u = [m]_u [n]_{u^m}` at a unit `u` of a
+ring. -/
+theorem _root_.Units.laurentEval_laurentQuantumInteger_mul {A : Type*} [Ring A] (u : Aˣ)
+    (m n : ℤ) :
+    laurentEval (R := ℤ) u (laurentQuantumInteger (m * n)) =
+      laurentEval (R := ℤ) u (laurentQuantumInteger m) *
+        laurentEval (R := ℤ) (u ^ m) (laurentQuantumInteger n) := by
+  -- In `ℤ[v, v⁻¹]` this is `S_(mn-1) = S_(m-1) · (S_(n-1) ∘ C_m)`, since
+  -- `C_m(v + v⁻¹) = v^m + v^(-m)`.
+  have h : laurentQuantumInteger (m * n) = laurentQuantumInteger m *
+      Polynomial.eval₂ LaurentPolynomial.C (T m + T (-m)) (S ℤ (n - 1)) := by
+    rw [laurentQuantumInteger, laurentQuantumInteger, S_mul_sub_one, Polynomial.eval₂_mul,
+      Polynomial.eval₂_comp, eval₂_C_add_T_neg]
+  rw [h, map_mul]
+  congr 1
+  simp only [laurentQuantumInteger, ← AlgHom.coe_toRingHom, Polynomial.hom_eval₂]
+  congr 1
+  · exact RingHom.ext_int _ _
+  · simp
+
 /-! ### The image of `v` in a field -/
 
 section Parameter
@@ -210,15 +239,20 @@ theorem isGenericQuantumParameter_laurentParameter [FaithfulSMul ℤ[T;T⁻¹] K
   exact T_sub_T_ne_zero (R := ℤ) (by omega)
     (sub_eq_zero.mpr (FaithfulSMul.algebraMap_injective _ _ h))
 
+/-- The image `v = laurentParameter K` of the variable, as a unit of `K`. -/
+noncomputable def laurentParameterUnit : Kˣ :=
+  Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K)
+
+@[simp] theorem val_laurentParameterUnit : (laurentParameterUnit K : K) = laurentParameter K :=
+  (rfl)
+
 variable {K}
 
 /-- The map `ℤ[v, v⁻¹] → K` is evaluation at the unit `v = laurentParameter K`. -/
 theorem algebraMap_eq_laurentEval_laurentParameter (p : ℤ[T;T⁻¹]) :
-    algebraMap ℤ[T;T⁻¹] K p =
-      laurentEval (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K)) p :=
-  DFunLike.congr_fun (laurentEval_unique (Units.mk0 (laurentParameter K)
-    (laurentParameter_ne_zero K)) (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom
-    (laurentParameter_def K).symm) p
+    algebraMap ℤ[T;T⁻¹] K p = laurentEval (laurentParameterUnit K) p :=
+  DFunLike.congr_fun (laurentEval_unique (laurentParameterUnit K)
+    (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom (laurentParameter_def K).symm) p
 
 /-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `v^n`. -/
 theorem laurentParameter_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]

@@ -150,7 +150,7 @@ theorem unitsMap_cyclotomicSymbol_primePow (m : ℕ) [NeZero m] (p : ℕ) [Fact 
     simpa using (ZMod.unitsMap_comp hjprimary hprimary.dvd).symm
   rw [hmap, MonoidHom.comp_apply, ← hprimary.unitsEquivProd_apply_fst]
   simp only [cyclotomicSymbol, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    cyclotomicSymbolComponents, MonoidHom.prod_apply, MonoidHom.inv_apply]
+    cyclotomicSymbolComponents, MonoidHom.prod_apply, inv_apply]
   rw [hprimary.unitsEquivProd.apply_symm_apply]
   rw [hsplit]
   simp only [MonoidHom.coe_snd]
@@ -185,7 +185,7 @@ theorem unitsMap_cyclotomicSymbol_of_coprime (m : ℕ) [NeZero m] (p : ℕ) [Fac
       (ZMod.unitsMap_comp hdcomp (Nat.div_dvd_of_dvd hprimary.dvd)).symm
   rw [hmap, MonoidHom.comp_apply, ← hprimary.unitsEquivProd_apply_snd]
   simp only [cyclotomicSymbol, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    cyclotomicSymbolComponents, MonoidHom.prod_apply, MonoidHom.inv_apply]
+    cyclotomicSymbolComponents, MonoidHom.prod_apply, inv_apply]
   rw [hprimary.unitsEquivProd.apply_symm_apply, hsplit]
   simp only [MonoidHom.coe_fst, zpowersHom_apply, toAdd_ofAdd]
   rw [map_zpow]

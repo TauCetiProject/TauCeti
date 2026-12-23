@@ -142,6 +142,17 @@ theorem finrank_algebraicModularFormsOfLevel_eq_natCard_mul
     have hrank := (hi.comp (fun q : Q ↦ ⟨q, i⟩) (fun _ _ he ↦ congrArg Sigma.fst he)).aleph0_le_rank
     exact Cardinal.toNat_apply_of_aleph0_le hrank
 
+/-- At an open level with trivial class stabilizers and finitely many classes, the forms of trivial
+character with coefficients in a nonzero finite free module have positive rank. -/
+theorem finrank_algebraicModularFormsOfLevel_pos [Module.Finite k W] [Nontrivial W]
+    [Finite (DoubleCoset.Quotient (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι)) K)]
+    (hK : IsOpen (K : Set (finiteAdelicUnitaryGroup E ι)))
+    (hfree : ∀ g, mackeySubgroup g K V.finiteRationalPoints = ⊥) :
+    0 < Module.finrank k (V.algebraicModularFormsOfLevel ρ K 1) := by
+  rw [V.finrank_algebraicModularFormsOfLevel_eq_natCard_mul ρ hK hfree,
+    Module.finrank_eq_card_chooseBasisIndex]
+  exact Nat.mul_pos Nat.card_pos Fintype.card_pos
+
 /-- At a free open level `K` with trivial character, compute the natural-valued rank of the
 forms using the mass of a containing level `J` of finite relative index, not necessarily free.
 The mass is the sum of reciprocal stabilizer orders, with no class finiteness assumed. -/
@@ -171,21 +182,21 @@ theorem map_fixedSubmodule_algebraicModularFormsOfLevelCentralizerAction
     refine ⟨hV.1, fun u g ↦ ?_⟩
     have hstab : K ⊔ Subgroup.zpowers z.val ≤ rightTranslationStabilizer v.val.val := by
       refine sup_le (fun a ha ↦ mem_rightTranslationStabilizer.mpr fun g ↦ ?_) ?_
-      · simpa only [MonoidHom.one_apply, one_smul] using hV.2 ⟨a, ha⟩ g
+      · simpa only [one_apply, one_smul] using hV.2 ⟨a, ha⟩ g
       · refine Subgroup.zpowers_le.mpr (mem_rightTranslationStabilizer.mpr fun g ↦ ?_)
         have h := LinearMap.mem_fixedSubmodule_iff.mp hv
         rw [← algebraicModularFormsOfLevelCentralizerAction_apply]
         exact congrArg (fun w : V.algebraicModularFormsOfLevel ρ K 1 ↦ w.val.val g) h
-    simpa only [Submodule.subtype_apply, MonoidHom.one_apply, one_smul] using
+    simpa only [Submodule.subtype_apply, one_apply, one_smul] using
       mem_rightTranslationStabilizer.mp (hstab u.property) g
   · rintro ⟨hf, hu⟩
     refine ⟨⟨f, (V.mem_algebraicModularFormsOfLevel_iff ρ).mpr ⟨hf, fun u g ↦ ?_⟩⟩, ?_, rfl⟩
     · have hle : K ≤ K ⊔ Subgroup.zpowers z.val := le_sup_left
-      simpa only [MonoidHom.one_apply, one_smul] using hu ⟨u, hle u.property⟩ g
+      simpa only [one_apply, one_smul] using hu ⟨u, hle u.property⟩ g
     · refine LinearMap.mem_fixedSubmodule_iff.mpr (Subtype.ext (Subtype.ext (funext fun g ↦ ?_)))
       rw [algebraicModularFormsOfLevelCentralizerAction_apply]
       have hle : Subgroup.zpowers z.val ≤ K ⊔ Subgroup.zpowers z.val := le_sup_right
-      simpa only [MonoidHom.one_apply, one_smul] using
+      simpa only [one_apply, one_smul] using
         hu ⟨z.val, hle (Subgroup.mem_zpowers z.val)⟩ g
 
 /-- At a free cyclic enlargement `J` of an open level `K`, the fixed-space dimension of its

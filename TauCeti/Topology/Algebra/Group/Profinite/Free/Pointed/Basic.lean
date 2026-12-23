@@ -163,17 +163,17 @@ namespace freeProCPointed
 /-- The canonical continuous quotient map from the free pro-`C` group on the type `X` to the free
 pro-`C` group on the pointed space `(X, x₀)`. -/
 noncomputable def mk : freeProC C X →ₜ* freeProCPointed C x₀ :=
-  Subgroup.quotientMkContinuousMonoidHom (kernel C x₀)
+  QuotientTopGroup.mk (kernel C x₀)
 
 /-- The canonical quotient map sends an element to its class. -/
 theorem mk_apply (y : freeProC C X) : mk C x₀ y = (y : freeProCPointed C x₀) :=
-  Subgroup.quotientMkContinuousMonoidHom_apply (kernel C x₀) y
+  QuotientTopGroup.mk_apply (kernel C x₀) y
 
 /-- The canonical quotient map, as a monoid homomorphism, is the quotient projection. -/
 @[simp]
 theorem coe_mk :
     (mk C x₀ : freeProC C X →* freeProCPointed C x₀) = QuotientGroup.mk' (kernel C x₀) :=
-  Subgroup.coe_quotientMkContinuousMonoidHom (kernel C x₀)
+  QuotientTopGroup.coe_mk (kernel C x₀)
 
 /-- The canonical quotient map is surjective. -/
 theorem mk_surjective : Function.Surjective (mk C x₀) := by

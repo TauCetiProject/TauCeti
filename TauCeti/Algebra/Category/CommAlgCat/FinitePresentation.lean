@@ -27,6 +27,9 @@ the descent of morphisms of finitely presented schemes along limits of affine sc
 
 ## Main results
 
+* `CommAlgCat.isFinitelyPresentable_of_finitePresentation`: a finitely presented `R`-algebra is a
+  finitely presentable object of `CommAlgCat R`, that is `Hom_R(S, -)` commutes with filtered
+  colimits.
 * `CategoryTheory.Limits.IsColimit.exists_algHom_comp_eq`: an `R`-algebra map from a finitely
   presented `R`-algebra into `H ⊗[R] T` factors through a stage `D j ⊗[R] T`.
 * `CategoryTheory.Limits.IsColimit.exists_algHom_comp_eq_comp`: two `R`-algebra maps from an
@@ -276,3 +279,14 @@ theorem _root_.CategoryTheory.Limits.IsColimit.exists_algEquiv_tensorProduct (hc
   simpa [φ, ← Algebra.TensorProduct.one_def] using hs
 
 end TauCeti.CommAlgCat
+
+/-- A finitely presented commutative `R`-algebra is a finitely presentable object of
+`CommAlgCat R`: the functor `Hom_R(B, -)` commutes with filtered colimits. This transports
+`CommRingCat.isFinitelyPresentable_under` along the equivalence `commAlgCatEquivUnder` between
+commutative `R`-algebras and commutative rings under `R`. -/
+instance CommAlgCat.isFinitelyPresentable_of_finitePresentation {R : Type u} [CommRing R]
+    (B : CommAlgCat.{u} R) [Algebra.FinitePresentation R B] : IsFinitelyPresentable.{u} B :=
+  (isCardinalPresentable_iff_of_isEquivalence B _
+    (commAlgCatEquivUnder (CommRingCat.of R)).functor).1
+    (CommRingCat.isFinitelyPresentable_under _ _
+      ((RingHom.finitePresentation_algebraMap (A := R) (B := B)).2 ‹_›))
