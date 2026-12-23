@@ -73,13 +73,7 @@ theorem trace_adjoint_comp_eq_sq_frobenius_adjoint_comp_comp
   set Y : S →ₗ[𝕜] T := ρ t ∘ₗ B
   have h_factor : B.adjoint ∘ₗ ρ (s⁻¹ * t) ∘ₗ B = X.adjoint ∘ₗ Y := by
     simp [X, Y, adjoint_comp, ρ.adjoint_eq_inv hρ, Module.End.mul_eq_comp, comp_assoc]
-  rw [h_factor, sq_frobenius_eq_trace]
-  calc trace 𝕜 T ((X ∘ₗ X.adjoint).adjoint ∘ₗ Y ∘ₗ Y.adjoint)
-      = trace 𝕜 T (((X ∘ₗ X.adjoint) ∘ₗ Y) ∘ₗ Y.adjoint) := by
-        rw [adjoint_comp, adjoint_adjoint, comp_assoc _ Y]
-    _ = trace 𝕜 S (Y.adjoint ∘ₗ (X ∘ₗ X.adjoint) ∘ₗ Y) := trace_comp_comm' _ _
-    _ = trace 𝕜 S ((X.adjoint ∘ₗ Y).adjoint ∘ₗ X.adjoint ∘ₗ Y) := by
-        simp only [adjoint_comp, adjoint_adjoint, comp_assoc]
+  rw [h_factor, adjoint_comp, adjoint_adjoint, trace_comp_adjoint_comp_comp_adjoint]
 
 /-- **The Gram identity.** Summed over all pairs, the Hilbert–Schmidt inner products of the
 translates `ρ(s) B B† ρ(s)⁻¹` give `#Γ` times the second moment `∑_s ‖B† ρ(s) B‖²`. -/

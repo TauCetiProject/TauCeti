@@ -23,6 +23,11 @@ linear maps.
 ## Main results
 
 * `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_eq_trace`: `‖A‖_F² = tr (A† A)`.
+* `TauCeti.UnitarilyInvariantSeminorm.trace_comp_adjoint_comp_comp_adjoint`:
+  `tr (A A† B B†) = ‖A† B‖_F²`.
+* `TauCeti.UnitarilyInvariantSeminorm.re_trace_sum_comp_adjoint_eq_sum_sq_frobenius` and
+  `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_sum_comp_adjoint`: for `Q = ∑ A_i A_i†`,
+  `re (tr Q) = ∑ ‖A_i‖_F²` and `‖Q‖_F² = ∑_i ∑_j ‖A_i† A_j‖_F²`.
 * `TauCeti.UnitarilyInvariantSeminorm.norm_trace_adjoint_comp_le`: Cauchy–Schwarz,
   `‖tr (A† B)‖ ≤ ‖A‖_F ‖B‖_F`.
 * `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_starProjection`: the orthogonal projection onto
@@ -67,6 +72,39 @@ theorem sq_frobenius_eq_trace (A : E →ₗ[𝕜] F) :
 theorem sq_frobenius_eq_re_trace (A : E →ₗ[𝕜] F) :
     frobenius 𝕜 E F A ^ 2 = RCLike.re (trace 𝕜 E (A.adjoint ∘ₗ A)) := by
   rw [← sq_frobenius_eq_trace, RCLike.ofReal_re]
+
+/-- **Gram entries of frame operators.** For linear maps `A` and `B` into the same space, the trace
+of `A A† B B†` is `‖A† B‖_F²`. -/
+theorem trace_comp_adjoint_comp_comp_adjoint {G : Type*} [NormedAddCommGroup G]
+    [InnerProductSpace 𝕜 G] [FiniteDimensional 𝕜 G] (A : E →ₗ[𝕜] F) (B : G →ₗ[𝕜] F) :
+    trace 𝕜 F ((A ∘ₗ A.adjoint) ∘ₗ (B ∘ₗ B.adjoint)) =
+      ((frobenius 𝕜 G E (A.adjoint ∘ₗ B) ^ 2 : ℝ) : 𝕜) := by
+  rw [sq_frobenius_eq_trace, adjoint_comp, adjoint_adjoint, ← comp_assoc, trace_comp_comm']
+  simp only [comp_assoc]
+
+section Family
+
+variable {ι : Type*} {V : ι → Type*} [∀ i, NormedAddCommGroup (V i)]
+  [∀ i, InnerProductSpace 𝕜 (V i)] [∀ i, FiniteDimensional 𝕜 (V i)]
+
+/-- For `Q = ∑ i ∈ s, A i ∘ₗ (A i)†`, the real part of the trace of `Q` is `∑ i ∈ s, ‖A i‖_F²`. -/
+theorem re_trace_sum_comp_adjoint_eq_sum_sq_frobenius (A : ∀ i, V i →ₗ[𝕜] F) (s : Finset ι) :
+    RCLike.re (trace 𝕜 F (∑ i ∈ s, A i ∘ₗ (A i).adjoint)) =
+      ∑ i ∈ s, frobenius 𝕜 (V i) F (A i) ^ 2 := by
+  simp only [map_sum, sq_frobenius_eq_re_trace, trace_comp_comm' (A _) (adjoint (A _))]
+
+/-- For `Q = ∑ i ∈ s, A i ∘ₗ (A i)†`, the squared Frobenius seminorm of `Q` is the sum of the
+squared Frobenius seminorms of all `(A i)† ∘ₗ A j` with `i, j ∈ s`. -/
+theorem sq_frobenius_sum_comp_adjoint (A : ∀ i, V i →ₗ[𝕜] F) (s : Finset ι) :
+    frobenius 𝕜 F F (∑ i ∈ s, A i ∘ₗ (A i).adjoint) ^ 2 =
+      ∑ i ∈ s, ∑ j ∈ s, frobenius 𝕜 (V j) (V i) ((A i).adjoint ∘ₗ A j) ^ 2 := by
+  have hQ : (∑ i ∈ s, A i ∘ₗ (A i).adjoint).adjoint = ∑ i ∈ s, A i ∘ₗ (A i).adjoint := by
+    simp only [map_sum, adjoint_comp, adjoint_adjoint]
+  rw [sq_frobenius_eq_re_trace, hQ, ← Module.End.mul_eq_comp, Finset.sum_mul_sum]
+  simp only [map_sum, Module.End.mul_eq_comp, trace_comp_adjoint_comp_comp_adjoint,
+    RCLike.ofReal_re]
+
+end Family
 
 /-- **Cauchy–Schwarz for the Hilbert–Schmidt inner product**: `‖tr (A† B)‖ ≤ ‖A‖_F ‖B‖_F`. -/
 theorem norm_trace_adjoint_comp_le (A B : E →ₗ[𝕜] F) :
