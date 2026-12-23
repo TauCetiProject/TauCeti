@@ -32,6 +32,8 @@ isomorphisms, defined one ring at a time, are natural in the ring.
 * `Ideal.Filtration.detSubquotientEquiv_baseChange`, `Ideal.Filtration.detLineSuccEquiv_baseChange`,
   `Ideal.Filtration.detLineExtend_baseChange`: base change commutes with multiplicativity of
   determinants and with extending the line.
+* `Ideal.Filtration.projectiveDeterminantCongr_detSubquotientBaseChangeEquiv`: base change of the
+  determinants of subquotients is natural for isomorphisms of modules.
 * `Ideal.Filtration.detLineEquivDetSubquotient_baseChange`,
   `Ideal.Filtration.detLineEquivOfLe_baseChange`: base change commutes with the identification of
   the line with the determinant of `N 0 / N h`, and with adding constant steps.
@@ -235,7 +237,7 @@ theorem detLineExtend_baseChange (hab : a ≤ b) (hF : I • F.N a ≤ F.N b) (h
     obtain ⟨r, rfl⟩ := (projectiveDeterminantEquivOfSubsingleton (A ⧸ I)
       (F.ReducedSubquotient a a)).symm.surjective v
     rw [detSubquotientBaseChangeEquiv_apply,
-      projectiveDeterminantBaseChangeEquiv_projectiveDeterminantEquivOfSubsingleton_symm]
+      projectiveDeterminantCongr_projectiveDeterminantBaseChangeEquiv_of_subsingleton]
     simp only [detLineExtend_self_tmul, LinearEquiv.apply_symm_apply, tmul_smul,
       ← algebraMap_smul (A' ⧸ J) r, map_smul]
   | succ b hab ih =>
@@ -278,7 +280,7 @@ theorem detLineEquivOfLe_baseChange (hab : a ≤ b) (hF : F.N a ≤ F.N b) (hG :
   rw [detLineEquivOfLe_apply, detLineEquivOfLe_apply,
     ← detLineExtend_baseChange e hab (Submodule.smul_le_right.trans hF)
       (Submodule.smul_le_right.trans hG) (hinj a hlt) hinj hN, detSubquotientBaseChangeEquiv_apply,
-    projectiveDeterminantBaseChangeEquiv_projectiveDeterminantEquivOfSubsingleton_symm,
+    projectiveDeterminantCongr_projectiveDeterminantBaseChangeEquiv_of_subsingleton,
     map_one (algebraMap (A ⧸ I) (A' ⧸ J))]
 
 section Congr
@@ -287,8 +289,9 @@ variable {M₁ M₁' : Type*} [AddCommGroup M₁] [Module A M₁] [AddCommGroup 
   {F₁ : I.Filtration M₁} [F₁.HasFiniteProjectiveGradedPieces] {G₁ : J.Filtration M₁'}
   [G₁.HasFiniteProjectiveGradedPieces]
 
-/-- Transport of the determinant of a subquotient along isomorphisms commutes with base change. -/
-private theorem projectiveDeterminantCongr_reducedSubquotientCongr_baseChange {i j k l : ℕ}
+/-- **Transport of the determinant of a subquotient along isomorphisms commutes with base change.**
+-/
+theorem projectiveDeterminantCongr_detSubquotientBaseChangeEquiv {i j k l : ℕ}
     (e₁ : A' ⊗[A] M₁ ≃ₗ[A'] M₁') (f : M ≃ₗ[A] M₁) (f' : M' ≃ₗ[A'] M₁')
     (hf : ∀ x, f' (e (1 ⊗ₜ x)) = e₁ (1 ⊗ₜ f x))
     (hinj : Function.Injective ((F.N i).subtype.lTensor A'))
@@ -337,7 +340,7 @@ theorem detLineCongr_baseChange (e₁ : A' ⊗[A] M₁ ≃ₗ[A'] M₁') (f : M 
     simp only [tmul_smul, ← algebraMap_smul (A' ⧸ J) r, map_smul, detLineCongr_tprod,
       detLineBaseChangeEquiv_tmul_tprod, one_smul]
     exact congrArg (algebraMap (A ⧸ I) (A' ⧸ J) r • PiTensorProduct.tprod (A' ⧸ J) ·) <|
-      funext fun i ↦ projectiveDeterminantCongr_reducedSubquotientCongr_baseChange e e₁ f f' hf
+      funext fun i ↦ projectiveDeterminantCongr_detSubquotientBaseChangeEquiv e e₁ f f' hf
         _ _ _ _ _ _ _ _ _ _ _ _ _ _ (x i)
 
 end Congr
@@ -387,7 +390,7 @@ theorem detLineRefine_baseChange {s : ℕ → ℕ} (hs : ∀ i < h, s i ≤ s (i
         (fun i hi ↦ hF i (hi.trans h.le_succ)) (fun i hi ↦ hG i (hi.trans h.le_succ))
         (fun i hi ↦ hinj i (hi.trans h.lt_succ_self)) (fun i hi ↦ hN i (hi.trans h.le_succ))
         (fun i hi ↦ hinj₁ i (hi.trans_le hh)) (fun i hi ↦ hN₁ i (hi.trans hh)) y
-      have hu := projectiveDeterminantCongr_reducedSubquotientCongr_baseChange e e (.refl A M)
+      have hu := projectiveDeterminantCongr_detSubquotientBaseChangeEquiv e e (.refl A M)
         (.refl A' M') (fun _ ↦ rfl) (hinj h h.lt_succ_self) (hN h h.le_succ) (hN (h + 1) le_rfl)
         hinjh (hN₁ _ hh) (hN₁ _ le_rfl) (F.smul_le h) (G.smul_le h)
         (smul_N_le_of_refinement (hF h h.le_succ) (hF (h + 1) le_rfl)) hG'
@@ -418,13 +421,24 @@ of that of `F` and `F₁`. -/
 theorem detLineEquivOfSmulLe_baseChange (hF₀ : F.N 0 = F₁.N 0) (hF : F.N h = F₁.N k)
     (hFI : I • F.N 0 ≤ F.N h) (hG₀ : G.N 0 = G₁.N 0) (hG : G.N h = G₁.N k)
     (hGJ : J • G.N 0 ≤ G.N h)
-    (hinj₀ : Function.Injective ((F.N 0).subtype.lTensor A'))
     (hinj : ∀ i < h, Function.Injective ((F.N i).subtype.lTensor A'))
     (hN : ∀ i ≤ h, ((F.N i).baseChange A').map e.toLinearMap = G.N i)
     (hinj₁ : ∀ i < k, Function.Injective ((F₁.N i).subtype.lTensor A'))
     (hN₁ : ∀ i ≤ k, ((F₁.N i).baseChange A').map e.toLinearMap = G₁.N i) (x : F.detLine h) :
     detLineEquivOfSmulLe hG₀ hG hGJ (detLineBaseChangeEquiv e hN hinj (1 ⊗ₜ x)) =
       detLineBaseChangeEquiv e hN₁ hinj₁ (1 ⊗ₜ detLineEquivOfSmulLe hF₀ hF hFI x) := by
+  obtain ⟨rfl, rfl⟩ | hinj₀ :
+      (h = 0 ∧ k = 0) ∨ Function.Injective ((F.N 0).subtype.lTensor A') := by
+    obtain rfl | hh := h.eq_zero_or_pos
+    · obtain rfl | hk := k.eq_zero_or_pos
+      · exact .inl ⟨rfl, rfl⟩
+      · exact .inr (hF₀ ▸ hinj₁ 0 hk)
+    · exact .inr (hinj 0 hh)
+  · -- For no steps, `F₁` refines `F`, and the comparison is invariance under refinement.
+    have := detLineRefineOfEqZero_baseChange e (s := fun i ↦ i) (h := 0) (F₁ := F₁) (G₁ := G₁)
+      (by simp) (by simpa using hF₀) (by simpa using hG₀) rfl hinj hN hinj₁ hN₁ x
+    rwa [detLineRefineOfEqZero_eq_detLineEquivOfSmulLe _ _ _ hFI,
+      detLineRefineOfEqZero_eq_detLineEquivOfSmulLe _ _ _ hGJ] at this
   have hFI₁ : I • F₁.N 0 ≤ F₁.N k := by rwa [← hF₀, ← hF]
   have hGJ₁ : J • G₁.N 0 ≤ G₁.N k := by rwa [← hG₀, ← hG]
   -- Compare the two sides in the determinant of `N 0 / N k` of `G₁`.
@@ -435,7 +449,7 @@ theorem detLineEquivOfSmulLe_baseChange (hF₀ : F.N 0 = F₁.N 0) (hF : F.N h =
     detLineEquivDetSubquotient_detLineExtend_tmul, PiTensorProduct.isEmptyEquiv_apply_tprod,
     PiTensorProduct.isEmptyEquiv_apply_tprod, one_smul, one_smul,
     detLineEquivDetSubquotient_baseChange e hFI hGJ hinj₀ hinj hN]
-  exact projectiveDeterminantCongr_reducedSubquotientCongr_baseChange e e (.refl A M) (.refl A' M')
+  exact projectiveDeterminantCongr_detSubquotientBaseChangeEquiv e e (.refl A M) (.refl A' M')
     (fun _ ↦ rfl) _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 end Comparison

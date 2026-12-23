@@ -469,6 +469,18 @@ theorem coe_projectiveDeterminantEquivOfSubsingleton_symm_apply [Subsingleton P]
     Module.Basis.coe_topVector_eq_ιMulti _ finrank_zero_of_subsingleton,
     ExteriorAlgebra.ιMulti_zero_apply, Algebra.algebraMap_eq_smul_one]
 
+/-- Isomorphisms of zero modules induce the identity of `R` on the trivialised determinants. -/
+@[simp]
+theorem projectiveDeterminantEquivOfSubsingleton_projectiveDeterminantCongr {Q : Type*}
+    [AddCommGroup Q] [Module R Q] [Subsingleton P] [Subsingleton Q] (f : P ≃ₗ[R] Q)
+    (x : projectiveDeterminant R P) :
+    projectiveDeterminantEquivOfSubsingleton R Q (f.projectiveDeterminantCongr x) =
+      projectiveDeterminantEquivOfSubsingleton R P x := by
+  obtain ⟨r, rfl⟩ := (projectiveDeterminantEquivOfSubsingleton R P).symm.surjective x
+  rw [← LinearEquiv.eq_symm_apply, LinearEquiv.apply_symm_apply]
+  refine Subtype.ext ?_
+  simp
+
 end Subsingleton
 
 /-! ### Direct sums -/

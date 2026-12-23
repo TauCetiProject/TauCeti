@@ -77,6 +77,7 @@ theorem map_baseChange_baseChangeEquiv {N : Type*} [AddCommGroup N] [Module R N]
   rw [← AlgEquiv.symm_apply_eq, baseChangeEquiv_symm_map, AlgEquiv.symm_apply_apply]
 
 /-- The base-change comparison sends `1 ⊗ r`, for a scalar `r`, to the scalar `r`. -/
+@[simp]
 theorem baseChangeEquiv_one_tmul_algebraMap (r : R) :
     baseChangeEquiv R M A (1 ⊗ₜ algebraMap R _ r) = algebraMap A _ (algebraMap R A r) := by
   rw [← Algebra.TensorProduct.algebraMap_apply', IsScalarTower.algebraMap_apply R A,

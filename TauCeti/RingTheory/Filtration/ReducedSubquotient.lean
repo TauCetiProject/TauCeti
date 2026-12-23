@@ -55,6 +55,10 @@ the module `ℤ/8 × ℤ/2` is an extension of `ℤ/4` by `ℤ/4`, and its reduc
   `Ideal.Filtration.reducedSubquotientProjection_baseChange`,
   `Ideal.Filtration.reducedSubquotientCongr_baseChange`: base change commutes with the inclusions,
   the projections and `reducedSubquotientCongr`.
+* `Ideal.Filtration.reducedSubquotientInclusion_comp`,
+  `Ideal.Filtration.reducedSubquotientProjection_comp`,
+  `Ideal.Filtration.reducedSubquotientProjection_comp_inclusion`: composites of the inclusions and
+  the projections.
 * `Ideal.Filtration.reducedSubquotientCongr_refl`, `Ideal.Filtration.reducedSubquotientCongr_symm`,
   `Ideal.Filtration.reducedSubquotientCongr_trans`: `reducedSubquotientCongr` is functorial.
 * `Ideal.Filtration.exact_reducedSubquotientInclusion_projection`,
@@ -77,7 +81,7 @@ namespace Ideal.Filtration
 
 variable {A : Type*} [CommRing A] {I : Ideal A} {M : Type*} [AddCommGroup M] [Module A M]
   {M' : Type*} [AddCommGroup M'] [Module A M'] (F : I.Filtration M) (G : I.Filtration M')
-  {a b c i j k l : ℕ}
+  {a b c d i j k l : ℕ}
 
 /-! ### Reduced subquotients -/
 
@@ -135,6 +139,27 @@ theorem reducedSubquotientProjection_tmul (a : ℕ) (hbc : b ≤ c) (r : A ⧸ I
 theorem reducedSubquotientProjection_self (a b : ℕ) :
     F.reducedSubquotientProjection a (le_refl b) = LinearMap.id := by
   simp [reducedSubquotientProjection]
+
+/-- The inclusions `N c / N d → N b / N d → N a / N d` compose to the inclusion. -/
+theorem reducedSubquotientInclusion_comp (hab : a ≤ b) (hbc : b ≤ c) (d : ℕ) :
+    F.reducedSubquotientInclusion hab d ∘ₗ F.reducedSubquotientInclusion hbc d =
+      F.reducedSubquotientInclusion (hab.trans hbc) d := by
+  ext x
+  simp
+
+/-- The projections `N a / N d → N a / N c → N a / N b` compose to the projection. -/
+theorem reducedSubquotientProjection_comp (a : ℕ) (hbc : b ≤ c) (hcd : c ≤ d) :
+    F.reducedSubquotientProjection a hbc ∘ₗ F.reducedSubquotientProjection a hcd =
+      F.reducedSubquotientProjection a (hbc.trans hcd) := by
+  ext x
+  simp
+
+/-- The two maps `N b / N d → N a / N c`, through `N a / N d` and through `N b / N c`, agree. -/
+theorem reducedSubquotientProjection_comp_inclusion (hab : a ≤ b) (hcd : c ≤ d) :
+    F.reducedSubquotientProjection a hcd ∘ₗ F.reducedSubquotientInclusion hab d =
+      F.reducedSubquotientInclusion hab c ∘ₗ F.reducedSubquotientProjection b hcd := by
+  ext x
+  simp
 
 /-- The isomorphism of reduced subquotients induced by `e` sends `r ⊗ [x]` to `r ⊗ [e x]`. -/
 @[simp]

@@ -159,23 +159,25 @@ theorem detLineEquivOfSmulTopEqBot_apply (hI : I • (⊤ : Submodule A M) = ⊥
 /-- The comparison of the determinant line of a Demazure filtration with itself is the identity. -/
 @[simp]
 theorem detLineEquivOfSmulTopEqBot_refl (hI : I • (⊤ : Submodule A M) = ⊥) :
-    F.detLineEquivOfSmulTopEqBot F hI = .refl (A ⧸ I) F.detLine :=
-  Filtration.detLineEquivOfSmulLe_refl _
+    F.detLineEquivOfSmulTopEqBot F hI = .refl (A ⧸ I) F.detLine := by
+  ext x
+  rw [detLineEquivOfSmulTopEqBot_apply, Filtration.detLineEquivOfSmulLe_refl]
 
 /-- The inverse of the comparison of the determinant lines of `F` and `G` is the comparison of those
 of `G` and `F`. -/
 @[simp]
 theorem detLineEquivOfSmulTopEqBot_symm (hI : I • (⊤ : Submodule A M) = ⊥) :
-    (F.detLineEquivOfSmulTopEqBot G hI).symm = G.detLineEquivOfSmulTopEqBot F hI :=
-  Filtration.detLineEquivOfSmulLe_symm _ _ _
+    (F.detLineEquivOfSmulTopEqBot G hI).symm = G.detLineEquivOfSmulTopEqBot F hI := by
+  rw [detLineEquivOfSmulTopEqBot, Filtration.detLineEquivOfSmulLe_symm, detLineEquivOfSmulTopEqBot]
 
 /-- **The cocycle condition**: the comparisons of the determinant lines of three Demazure
 filtrations of a module killed by `I` compose. -/
 theorem detLineEquivOfSmulTopEqBot_trans {ξ : Type*} [Fintype ξ] {ρ : ξ → ℕ}
     (H : I.DemazureFiltration ρ M) (hI : I • (⊤ : Submodule A M) = ⊥) :
     F.detLineEquivOfSmulTopEqBot G hI ≪≫ₗ G.detLineEquivOfSmulTopEqBot H hI =
-      F.detLineEquivOfSmulTopEqBot H hI :=
-  Filtration.detLineEquivOfSmulLe_trans _ _ _ _ _
+      F.detLineEquivOfSmulTopEqBot H hI := by
+  rw [detLineEquivOfSmulTopEqBot, detLineEquivOfSmulTopEqBot,
+    Filtration.detLineEquivOfSmulLe_trans, detLineEquivOfSmulTopEqBot]
 
 /-- An isomorphism `e : M ≃ M'` identifies the determinant line of `F` with that of its transport
 `Ideal.DemazureFiltration.congr rfl e F` to `M'`. -/
@@ -236,7 +238,7 @@ theorem detLineEquivOfSmulTopEqBot_baseChange (h : I • (⊤ : Submodule A M) =
   rw [detLineEquivOfSmulTopEqBot_apply, detLineEquivOfSmulTopEqBot_apply,
     detLineBaseChangeEquiv_apply, detLineBaseChangeEquiv_apply]
   exact Filtration.detLineEquivOfSmulLe_baseChange _ _ _ _ _ _ _
-    (F.lTensor_subtype_N_injective hI 0) (fun i _ ↦ F.lTensor_subtype_N_injective hI i)
+    (fun i _ ↦ F.lTensor_subtype_N_injective hI i)
     (fun i _ ↦ by simp)
     (fun i _ ↦ G.lTensor_subtype_N_injective hI i) (fun i _ ↦ by simp) x
 
@@ -284,9 +286,8 @@ theorem detLineMapEquiv_self (hA' : Injective (I.subtype.lTensor A'))
       (r ⊗ₜ x) = r • x := by
   have he (x : A' ⊗[A] M) : AlgebraTensorModule.cancelBaseChange A A' A' A' M (1 ⊗ₜ x) =
       LinearEquiv.refl A' _ x := by
-    induction x using TensorProduct.inductionOn with
-    | tmul a m => simp
-    | add x y hx hy => simp only [tmul_add, map_add, hx, hy]
+    rw [AlgebraTensorModule.cancelBaseChange_self_eq_lid, TensorProduct.lid_tmul, one_smul,
+      LinearEquiv.refl_apply]
   rw [detLineMapEquiv_apply, Filtration.detLineBaseChangeEquiv_self _ (.refl A' _) he
     (fun i _ ↦ by simp), Filtration.detLineCongr_refl, LinearEquiv.refl_apply]
 
@@ -336,7 +337,7 @@ theorem detLineEquivOfSmulTopEqBot_detLineMapEquiv
   rw [detLineEquivOfSmulTopEqBot_apply, detLineEquivOfSmulTopEqBot_apply, detLineMapEquiv_apply,
     detLineMapEquiv_apply]
   exact Filtration.detLineEquivOfSmulLe_baseChange _ _ _ _ _ _ _
-    (G.lTensor_subtype_N_injective hinj 0) (fun i _ ↦ G.lTensor_subtype_N_injective hinj i)
+    (fun i _ ↦ G.lTensor_subtype_N_injective hinj i)
     (fun i _ ↦ by rw [map_cancelBaseChange_baseChange_N hB G i, hH])
     (fun i _ ↦ G₁.lTensor_subtype_N_injective hinj i)
     (fun i _ ↦ by rw [map_cancelBaseChange_baseChange_N hB G₁ i, hH₁]) x

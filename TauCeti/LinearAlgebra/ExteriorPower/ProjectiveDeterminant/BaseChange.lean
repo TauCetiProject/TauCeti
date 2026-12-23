@@ -144,14 +144,14 @@ theorem projectiveDeterminantCongr_projectiveDeterminantBaseChangeEquiv_congr {A
 /-- Base change of the determinant of a zero module carries the constant `r` to the constant `r`,
 under the trivialisations `TauCeti.projectiveDeterminantEquivOfSubsingleton`. -/
 @[simp]
-theorem projectiveDeterminantBaseChangeEquiv_projectiveDeterminantEquivOfSubsingleton_symm
+theorem projectiveDeterminantCongr_projectiveDeterminantBaseChangeEquiv_of_subsingleton
     {A N : Type*} [CommRing A] [Algebra R A] [AddCommGroup N] [Module A N] [Subsingleton M]
     [Subsingleton N] (e : A ⊗[R] M ≃ₗ[A] N) (r : R) :
     e.projectiveDeterminantCongr (projectiveDeterminantBaseChangeEquiv R M A
         (1 ⊗ₜ (projectiveDeterminantEquivOfSubsingleton R M).symm r)) =
       (projectiveDeterminantEquivOfSubsingleton A N).symm (algebraMap R A r) := by
   refine Subtype.ext ?_
-  simp [ExteriorAlgebra.baseChangeEquiv_one_tmul_algebraMap]
+  simp
 
 /-- **Base change of determinant lines along the identity**: if `f : R ⊗[R] M ≃ N` sends `1 ⊗ m` to
 `g m`, the same holds for the isomorphisms of determinants they induce. -/
