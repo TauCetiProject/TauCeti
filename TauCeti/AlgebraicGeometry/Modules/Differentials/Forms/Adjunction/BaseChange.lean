@@ -129,7 +129,7 @@ theorem adjunctionLineBundleBaseChangeIso_def [Algebra R S] (hi : i.IsRegularImm
   (rfl)
 
 /-- The class of the adjunction line of a regular immersion commutes with base change. -/
-theorem pullback_mk_adjunctionLineBundle_of_isPullback [Algebra R S] (hi : i.IsRegularImmersion c)
+theorem pullback_mk_adjunctionLineBundle_baseChange [Algebra R S] (hi : i.IsRegularImmersion c)
     (hi' : i'.IsRegularImmersion c) (h : IsPullback i' g f i)
     (H : IsPullback f (P' ↘ Spec (.of S)) (P ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R S)))) :
