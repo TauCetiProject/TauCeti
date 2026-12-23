@@ -127,9 +127,8 @@ theorem IsUnramified.localEulerFactor_eq (h : ρ.IsUnramified) :
 /-- **Isomorphic representations have the same local Euler factor.** -/
 theorem Iso.localEulerFactor_eq (e : Iso ρ ρ') : ρ.localEulerFactor = ρ'.localEulerFactor := by
   rw [localEulerFactor_def, localEulerFactor_def, frobCharpolyGeom_def, frobCharpolyGeom_def,
-    LinearEquiv.charpoly_eq_of_semiconj e.inertiaInvariantsEquiv fun x ↦ Subtype.ext ?_]
-  rw [e.coe_inertiaInvariantsEquiv_apply, coe_inertiaInvariantsRep_apply,
-    coe_inertiaInvariantsRep_apply, e.coe_inertiaInvariantsEquiv_apply, e.isIntertwining]
+    LinearEquiv.charpoly_eq_of_semiconj e.inertiaInvariantsEquiv
+      (e.inertiaInvariantsEquiv_inertiaInvariantsRep _)]
 
 /-- **Multiplicativity in exact sequences.** For an exact sequence `0 → V' → V → V'' → 0` of
 representations such that every inertia invariant of `V''` lifts to one of `V`,
@@ -140,13 +139,10 @@ theorem localEulerFactor_eq_mul_of_exact (f : Hom ρ' ρ) (g : Hom ρ ρ'')
     ρ.localEulerFactor = ρ'.localEulerFactor * ρ''.localEulerFactor := by
   simp only [localEulerFactor_def, frobCharpolyGeom_def, ← reverse_mul_of_domain]
   congr 1
-  refine LinearMap.charpoly_eq_mul_of_exact (f.inertiaInvariantsMap_injective hf) hg
-    (Hom.inertiaInvariantsMap_exact f g hf hfg) (LinearMap.ext fun x ↦ Subtype.ext ?_)
-    (LinearMap.ext fun x ↦ Subtype.ext ?_)
-  · simp only [LinearMap.comp_apply, coe_inertiaInvariantsRep_apply,
-      Hom.coe_inertiaInvariantsMap_apply, f.isIntertwining]
-  · simp only [LinearMap.comp_apply, coe_inertiaInvariantsRep_apply,
-      Hom.coe_inertiaInvariantsMap_apply, g.isIntertwining]
+  exact LinearMap.charpoly_eq_mul_of_exact (f.inertiaInvariantsMap_injective hf) hg
+    (Hom.inertiaInvariantsMap_exact f g hf hfg)
+    (LinearMap.ext fun x ↦ (f.inertiaInvariantsMap_inertiaInvariantsRep _ x).symm)
+    (LinearMap.ext (g.inertiaInvariantsMap_inertiaInvariantsRep _))
 
 /-- **Multiplicativity when inertia has finite image of invertible order.** If inertia acts on `V`
 through a finite set of operators whose cardinality is nonzero in `k`, for instance through a

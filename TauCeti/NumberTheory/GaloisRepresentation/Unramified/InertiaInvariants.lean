@@ -37,6 +37,8 @@ representation.
 * `TauCeti.ContinuousRep.isUnramified_inertiaInvariantsRep`: the inertia invariants are unramified.
 * `TauCeti.ContinuousRep.inertiaInvariants_eq_top_iff`: a representation is unramified if and only
   if inertia fixes every vector.
+* `TauCeti.ContinuousRep.Hom.inertiaInvariantsMap_inertiaInvariantsRep`: the map of inertia
+  invariants induced by a morphism commutes with the action of `G_K`.
 * `TauCeti.ContinuousRep.Hom.inertiaInvariantsMap_exact`: taking inertia invariants is left exact.
 * `TauCeti.ContinuousRep.Hom.inertiaInvariantsMap_surjective_of_isUnit_ncard`: a surjective morphism
   is surjective on inertia invariants when inertia acts on the source through a finite set of
@@ -122,6 +124,29 @@ theorem Hom.coe_inertiaInvariantsMap_apply (f : Hom ρ σ) (x : ρ.inertiaInvari
     (f.toIntertwiningMap.res (inertiaSubgroup K).subtype) x).trans <| by
       rw [Representation.IntertwiningMap.coe_res, coe_toIntertwiningMap]
 
+/-- The identity induces the identity on inertia invariants. -/
+@[simp]
+theorem Hom.inertiaInvariantsMap_id : (id ρ).inertiaInvariantsMap = .id :=
+  LinearMap.ext fun x ↦ Subtype.ext <| by
+    rw [coe_inertiaInvariantsMap_apply, id_apply, LinearMap.id_apply]
+
+/-- The map of inertia invariants of a composite is the composite of the maps. -/
+@[simp]
+theorem Hom.inertiaInvariantsMap_comp {P : Type*} [AddCommGroup P] [Module A P]
+    [TopologicalSpace P] {τ : ContinuousRep (Field.absoluteGaloisGroup K) A P}
+    (g : Hom σ τ) (f : Hom ρ σ) :
+    (g.comp f).inertiaInvariantsMap = g.inertiaInvariantsMap ∘ₗ f.inertiaInvariantsMap :=
+  LinearMap.ext fun x ↦ Subtype.ext <| by
+    simp only [LinearMap.comp_apply, coe_inertiaInvariantsMap_apply, comp_apply]
+
+/-- **The map of inertia invariants is equivariant** for the action of `G_K`. -/
+theorem Hom.inertiaInvariantsMap_inertiaInvariantsRep (f : Hom ρ σ)
+    (g : Field.absoluteGaloisGroup K) (x : ρ.inertiaInvariants) :
+    f.inertiaInvariantsMap (ρ.inertiaInvariantsRep g x) =
+      σ.inertiaInvariantsRep g (f.inertiaInvariantsMap x) :=
+  Subtype.ext <| by
+    simp only [coe_inertiaInvariantsMap_apply, coe_inertiaInvariantsRep_apply, f.isIntertwining]
+
 /-- An injective morphism is injective on inertia invariants. -/
 theorem Hom.inertiaInvariantsMap_injective (f : Hom ρ σ) (hf : Function.Injective f) :
     Function.Injective f.inertiaInvariantsMap :=
@@ -162,6 +187,50 @@ theorem Iso.coe_inertiaInvariantsEquiv_apply (e : Iso ρ σ) (x : ρ.inertiaInva
   (Representation.Equiv.coe_invariantsLinearEquiv_apply
     (e.toRepresentationEquiv.res (inertiaSubgroup K).subtype) x).trans <| by
       rw [Representation.Equiv.res_apply, coe_toRepresentationEquiv]
+
+/-- The equivalence of inertia invariants given by an isomorphism is the map induced by its
+underlying morphism. -/
+@[simp]
+theorem Iso.toLinearMap_inertiaInvariantsEquiv (e : Iso ρ σ) :
+    e.inertiaInvariantsEquiv.toLinearMap = e.toHom.inertiaInvariantsMap :=
+  LinearMap.ext fun x ↦ Subtype.ext <| by
+    rw [LinearEquiv.coe_toLinearMap, e.coe_inertiaInvariantsEquiv_apply,
+      Hom.coe_inertiaInvariantsMap_apply, e.toHom_apply]
+
+/-- **The equivalence of inertia invariants is equivariant** for the action of `G_K`. -/
+theorem Iso.inertiaInvariantsEquiv_inertiaInvariantsRep (e : Iso ρ σ)
+    (g : Field.absoluteGaloisGroup K) (x : ρ.inertiaInvariants) :
+    e.inertiaInvariantsEquiv (ρ.inertiaInvariantsRep g x) =
+      σ.inertiaInvariantsRep g (e.inertiaInvariantsEquiv x) := by
+  simpa only [← e.toLinearMap_inertiaInvariantsEquiv, LinearEquiv.coe_toLinearMap] using
+    e.toHom.inertiaInvariantsMap_inertiaInvariantsRep g x
+
+/-- The identity isomorphism induces the identity on inertia invariants. -/
+@[simp]
+theorem Iso.inertiaInvariantsEquiv_refl : (refl ρ).inertiaInvariantsEquiv = .refl A _ :=
+  LinearEquiv.toLinearMap_injective <| by
+    rw [toLinearMap_inertiaInvariantsEquiv, toHom_refl, Hom.inertiaInvariantsMap_id,
+      LinearEquiv.refl_toLinearMap]
+
+/-- The equivalence of inertia invariants of a composite is the composite of the equivalences. -/
+@[simp]
+theorem Iso.inertiaInvariantsEquiv_trans {P : Type*} [AddCommGroup P] [Module A P]
+    [TopologicalSpace P] {τ : ContinuousRep (Field.absoluteGaloisGroup K) A P}
+    (e : Iso ρ σ) (e' : Iso σ τ) :
+    (e.trans e').inertiaInvariantsEquiv =
+      e.inertiaInvariantsEquiv.trans e'.inertiaInvariantsEquiv :=
+  LinearEquiv.toLinearMap_injective <| by
+    rw [LinearEquiv.coe_trans, toLinearMap_inertiaInvariantsEquiv,
+      toLinearMap_inertiaInvariantsEquiv, toLinearMap_inertiaInvariantsEquiv, toHom_trans,
+      Hom.inertiaInvariantsMap_comp]
+
+/-- The inverse isomorphism induces the inverse equivalence of inertia invariants. -/
+@[simp]
+theorem Iso.inertiaInvariantsEquiv_symm (e : Iso ρ σ) :
+    e.symm.inertiaInvariantsEquiv = e.inertiaInvariantsEquiv.symm :=
+  LinearEquiv.ext fun x ↦ e.inertiaInvariantsEquiv.injective <| Subtype.ext <| by
+    rw [LinearEquiv.apply_symm_apply, coe_inertiaInvariantsEquiv_apply,
+      coe_inertiaInvariantsEquiv_apply, apply_symm_apply]
 
 /-- An unramified twist does not change the inertia invariants. -/
 theorem inertiaInvariants_twist [TopologicalSpace A] [ContinuousSMul A M]
