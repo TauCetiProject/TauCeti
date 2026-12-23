@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Sheaves.Cech.CrossProduct
 public import TauCeti.Topology.Sets.OpenCover
 public import TauCeti.Topology.Sets.Opens
+public import TauCeti.Topology.Sets.Opens.Prod
 
 /-!
 # Čech cohomology of products on rectangular covers
@@ -17,8 +18,8 @@ For families of opens `U : ι → Opens X₁` and `V : κ → Opens X₂`, the *
 (`TauCeti.Topology.rectangleOpens U V`), an open cover when `U` and `V` are
 (`TauCeti.Topology.isOpenCover_rectangleOpens`). This file computes the Čech cross product
 `a × b = pr₁^* a ⌣ pr₂^* b` with constant coefficients (`TauCeti.Topology.cechCohomologyCross`) on
-such covers, and shows that on a product of compact spaces they suffice to compute the Čech
-cohomology of the product.
+such covers, and shows that on a product of compact spaces every Čech cohomology class of the
+product comes from such covers.
 
 **Pullbacks along the projections are reindexings.** The pullback of Čech cochains along the
 first projection, from `U` to the inverse-image family `pr₁⁻¹ U`, followed by the refinement of
@@ -73,59 +74,6 @@ open TauCeti.CategoryTheory
 
 universe u
 
-namespace TopCat.Hom
-
-/-- **Restrictions of pulled-back cochains with constant coefficients.** Let `f : X ⟶ Y` be
-continuous, `U` a family of opens of `Y`, and `φ` a refinement of the inverse-image family
-`f⁻¹ U` by a family `W` of opens of `X`. Pull a Čech cochain `a` with coefficients in the locally
-constant functions back along `f` and refine it along `φ`. Its restriction along `σ` at a tuple
-`k` is the factor of `a` at the tuple `φ.f ∘ k ∘ σ`, composed with any continuous map `g` that
-agrees with `f` on the intersection of the `W (k j)`. -/
-theorem cechFace_cechComplexPullbackAlong_comp_cechComplexMap {X Y : TopCat.{u}} (f : X ⟶ Y)
-    (R : Type u) [CommRing R] {ι ν : Type u} {U : ι → Opens Y} {W : ν → Opens X}
-    (φ : FormalCoproduct.mk ν W ⟶ FormalCoproduct.mk ι fun i ↦ (Opens.map f).obj (U i))
-    {m l : ℕ} (k : Fin (l + 1) → ν) (σ : Fin (m + 1) → Fin (l + 1))
-    (a : (cechAlgebraComplex U (locallyConstantAlgCatPresheaf Y R)).X m)
-    (g : C(↥(∏ᶜ fun j ↦ W (k j) : Opens X), ↥(∏ᶜ fun j ↦ U (φ.f (k (σ j))) : Opens Y)))
-    (hg : ∀ z, (g z : Y) = f z) :
-    cechFace k σ (((Functor.cechComplexPullbackAlong (Opens.map f) U
-      (locallyConstantAlgCatPresheaf X R ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))
-      (isIso_piComparison_opens_map f U) (Functor.whiskerRight (f.locallyConstantAlgCatComap R)
-        (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))) ≫ cechComplexMap _ φ).f m).hom a) =
-      (cechComponent (fun j ↦ φ.f (k (σ j))) a).comap g := by
-  -- the pulled-back cochain on `f⁻¹ U`, and its image under the product comparison
-  set c := ((Functor.cechComplexPullbackAlong (Opens.map f) U
-    (locallyConstantAlgCatPresheaf X R ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))
-    (isIso_piComparison_opens_map f U) (Functor.whiskerRight (f.locallyConstantAlgCatComap R)
-      (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))).f m).hom a with hc_def
-  have hc : ((Functor.cechComplexCompIso (Opens.map f) U
-      (locallyConstantAlgCatPresheaf X R ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))
-      (isIso_piComparison_opens_map f U)).hom.f m).hom c =
-      (((cechComplexFunctor U).map (Functor.whiskerRight (f.locallyConstantAlgCatComap R)
-        (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))).f m).hom a := by
-    rw [hc_def, Functor.cechComplexPullbackAlong_def, HomologicalComplex.comp_f,
-      ModuleCat.hom_comp, LinearMap.comp_apply]
-    exact (HomologicalComplex.Hom.isoApp _ m).inv_hom_id_apply _
-  have e := cechFace_cechComplexCompIso_hom (Opens.map f) (isIso_piComparison_opens_map f U)
-    (φ.f ∘ k) σ c
-  rw [hc, cechFace_cechComplexFunctor_map] at e
-  rw [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
-    cechFace_cechComplexMap]
-  refine LocallyConstant.ext fun z ↦ ?_
-  have h2 : (z : X) ∈ (Opens.map f).obj (∏ᶜ fun j ↦ U (φ.f (k j))) :=
-    leOfHom (inv (piComparison (Opens.map f) fun j ↦ U (φ.f (k j))))
-      (leOfHom (Limits.Pi.map fun j ↦ φ.φ (k j)) z.property)
-  refine (Eq.trans ?_ (LocallyConstant.congr_fun e ⟨z, h2⟩).symm).trans ?_
-  · rfl
-  · refine (LocallyConstant.congr_fun (Hom.locallyConstantAlgCatComap_app_apply (f := f) (R := R)
-      _ (cechFace (φ.f ∘ k) σ a)) ⟨z, h2⟩).trans ?_
-    rw [cechFace_apply]
-    refine congrArg (LocallyConstant.toFun (cechComponent (fun j ↦ φ.f (k (σ j))) a))
-      (Subtype.ext ?_)
-    exact (hg z).symm
-
-end TopCat.Hom
-
 namespace TauCeti.Topology
 
 variable {X₁ X₂ : TopCat.{u}} {ι κ : Type u}
@@ -136,26 +84,18 @@ section Rectangles
 of opens of `X₁ × X₂` indexed by `ι × κ`. -/
 def rectangleOpens (U : ι → Opens X₁) (V : κ → Opens X₂) (ij : ι × κ) :
     Opens (TopCat.of (X₁ × X₂)) :=
-  (Opens.map TopCat.prodFst).obj (U ij.1) ⊓ (Opens.map TopCat.prodSnd).obj (V ij.2)
+  U ij.1 ×ˢ V ij.2
 
 variable {U : ι → Opens X₁} {V : κ → Opens X₂}
 
 @[simp]
-theorem mem_rectangleOpens {ij : ι × κ} {z : X₁ × X₂} :
-    z ∈ rectangleOpens U V ij ↔ z.1 ∈ U ij.1 ∧ z.2 ∈ V ij.2 :=
-  Iff.rfl
-
-theorem coe_rectangleOpens (ij : ι × κ) :
-    (rectangleOpens U V ij : Set (X₁ × X₂)) = (U ij.1 : Set X₁) ×ˢ (V ij.2 : Set X₂) :=
+theorem rectangleOpens_apply (ij : ι × κ) : rectangleOpens U V ij = U ij.1 ×ˢ V ij.2 :=
   (rfl)
 
 /-- The rectangles of two open covers form an open cover of the product. -/
 theorem isOpenCover_rectangleOpens (hU : IsOpenCover U) (hV : IsOpenCover V) :
     IsOpenCover (rectangleOpens U V) :=
-  IsOpenCover.of_forall_exists_mem fun z ↦
-    have ⟨i, hi⟩ := hU.exists_mem z.1
-    have ⟨j, hj⟩ := hV.exists_mem z.2
-    ⟨(i, j), hi, hj⟩
+  (hU.comap TopCat.prodFst.hom).inf (hV.comap TopCat.prodSnd.hom)
 
 variable {n m : ℕ}
 
@@ -207,13 +147,13 @@ variable (U V)
 the reindexing `(i, j) ↦ i`. -/
 def rectangleOpensFst : FormalCoproduct.mk (ι × κ) (rectangleOpens U V) ⟶
     FormalCoproduct.mk ι fun i ↦ (Opens.map TopCat.prodFst).obj (U i) :=
-  ⟨Prod.fst, fun _ ↦ homOfLE inf_le_left⟩
+  ⟨Prod.fst, fun _ ↦ homOfLE fun _ h ↦ h.1⟩
 
 /-- The rectangles refine the inverse image `pr₂⁻¹ V` of `V` along the second projection, through
 the reindexing `(i, j) ↦ j`. -/
 def rectangleOpensSnd : FormalCoproduct.mk (ι × κ) (rectangleOpens U V) ⟶
     FormalCoproduct.mk κ fun j ↦ (Opens.map TopCat.prodSnd).obj (V j) :=
-  ⟨Prod.snd, fun _ ↦ homOfLE inf_le_right⟩
+  ⟨Prod.snd, fun _ ↦ homOfLE fun _ h ↦ h.2⟩
 
 @[simp]
 theorem rectangleOpensFst_f : (rectangleOpensFst U V).f = Prod.fst :=
@@ -290,6 +230,7 @@ theorem cechComponent_cechRectangleFst (k : Fin (m + 1) → ι × κ)
     cechComponent k (((cechRectangleFst U V R).f m).hom a) =
       (cechComponent (fun j ↦ (k j).1) a).comap (rectangleFstMap k id) := by
   rw [← cechFace_id, cechFace_cechRectangleFst]
+  -- the tuples `k ∘ id` and `k` are equal by definition
   rfl
 
 /-- **Pullback along the second projection is reindexing.** The factor at a tuple `k` of index
@@ -301,6 +242,7 @@ theorem cechComponent_cechRectangleSnd (k : Fin (m + 1) → ι × κ)
     cechComponent k (((cechRectangleSnd U V R).f m).hom b) =
       (cechComponent (fun j ↦ (k j).2) b).comap (rectangleSndMap k id) := by
   rw [← cechFace_id, cechFace_cechRectangleSnd]
+  -- the tuples `k ∘ id` and `k` are equal by definition
   rfl
 
 variable (U V) (p q : ℕ) (h : p + q = n)
@@ -394,22 +336,9 @@ theorem constCechPullback_prodFst_toCechCohomology (hU : IsOpenCover U) (hV : Is
           (isOpenCover_rectangleOpens hU hV)).app
           (TopCat.locallyConstantAlgCatPresheaf (TopCat.of (X₁ × X₂)) R ⋙
             forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))).hom
-        ((HomologicalComplex.homologyMap (cechRectangleFst U V R) p).hom a) := by
-  have key : (toCechCohomology (ModuleCat.{u} R) p U hU).app
-        (TopCat.locallyConstantAlgCatPresheaf X₁ R ⋙
-          forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) ≫
-          TopCat.prodFst.constCechPullback R p =
-        HomologicalComplex.homologyMap (cechRectangleFst U V R) p ≫
-          (toCechCohomology (ModuleCat.{u} R) p (rectangleOpens U V)
-            (isOpenCover_rectangleOpens hU hV)).app
-            (TopCat.locallyConstantAlgCatPresheaf (TopCat.of (X₁ × X₂)) R ⋙
-              forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) := by
-    rw [TopCat.Hom.constCechPullback_eq,
-      TopCat.Hom.toCechCohomology_app_comp_cechCohomologyPullback, cechRectangleFst,
-      HomologicalComplex.homologyMap_comp, Category.assoc,
-      homologyMap_cechComplexMap_comp_toCechCohomology_app]
-    exact hU.comap TopCat.prodFst.hom
-  exact ConcreteCategory.congr_hom key a
+        ((HomologicalComplex.homologyMap (cechRectangleFst U V R) p).hom a) :=
+  TopCat.prodFst.constCechPullback_toCechCohomology R hU (isOpenCover_rectangleOpens hU hV)
+    (rectangleOpensFst U V) a
 
 /-- **Pullback along the second projection on Čech cohomology, on rectangles.** The pullback along
 `pr₂` of the class on `X₂` of a class `b` of the open cover `V` is the class on `X₁ × X₂` of the
@@ -424,22 +353,9 @@ theorem constCechPullback_prodSnd_toCechCohomology (hU : IsOpenCover U) (hV : Is
           (isOpenCover_rectangleOpens hU hV)).app
           (TopCat.locallyConstantAlgCatPresheaf (TopCat.of (X₁ × X₂)) R ⋙
             forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))).hom
-        ((HomologicalComplex.homologyMap (cechRectangleSnd U V R) q).hom b) := by
-  have key : (toCechCohomology (ModuleCat.{u} R) q V hV).app
-        (TopCat.locallyConstantAlgCatPresheaf X₂ R ⋙
-          forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) ≫
-          TopCat.prodSnd.constCechPullback R q =
-        HomologicalComplex.homologyMap (cechRectangleSnd U V R) q ≫
-          (toCechCohomology (ModuleCat.{u} R) q (rectangleOpens U V)
-            (isOpenCover_rectangleOpens hU hV)).app
-            (TopCat.locallyConstantAlgCatPresheaf (TopCat.of (X₁ × X₂)) R ⋙
-              forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) := by
-    rw [TopCat.Hom.constCechPullback_eq,
-      TopCat.Hom.toCechCohomology_app_comp_cechCohomologyPullback, cechRectangleSnd,
-      HomologicalComplex.homologyMap_comp, Category.assoc,
-      homologyMap_cechComplexMap_comp_toCechCohomology_app]
-    exact hV.comap TopCat.prodSnd.hom
-  exact ConcreteCategory.congr_hom key b
+        ((HomologicalComplex.homologyMap (cechRectangleSnd U V R) q).hom b) :=
+  TopCat.prodSnd.constCechPullback_toCechCohomology R hV (isOpenCover_rectangleOpens hU hV)
+    (rectangleOpensSnd U V) b
 
 /-- **The cross product on the cohomology of covers.** For classes `a` of the open cover `U` of
 `X₁` and `b` of the open cover `V` of `X₂`, the cross product of their classes on `X₁` and `X₂` is
@@ -537,7 +453,7 @@ theorem exists_rectangleOpens_refinement [CompactSpace X₁] [CompactSpace X₂]
   · rw [← FiniteOpenCover.opens_eq_of_iso e₂]
     exact hz.2
 
-/-- **Čech cohomology of a product of compact spaces is computed on rectangles.** For compact
+/-- **Every Čech class of a product of compact spaces comes from rectangles.** For compact
 `X₁` and `X₂`, every Čech cohomology class of a presheaf of modules `P` on `X₁ × X₂` is the image
 of a class of the Čech complex of `P` for the rectangles of a finite open cover of `X₁` and a
 finite open cover of `X₂`. -/
@@ -551,10 +467,9 @@ theorem exists_toCechCohomology_rectangleOpens_eq [CompactSpace X₁] [CompactSp
   obtain ⟨W, a, rfl⟩ := exists_cechCohomologyι_app_eq_pointOpenCover n P x
   obtain ⟨U, V, ⟨φ⟩⟩ := exists_rectangleOpens_refinement W.isOpenCover
   refine ⟨U, V, (HomologicalComplex.homologyMap (cechComplexMap P φ) n).hom a, ?_⟩
-  rw [← ConcreteCategory.comp_apply,
-    homologyMap_cechComplexMap_comp_toCechCohomology_app _ _ φ W.isOpenCover,
-    toCechCohomology_opens]
-  rfl
+  rw [← toCechCohomology_opens]
+  exact ConcreteCategory.congr_hom (homologyMap_cechComplexMap_comp_toCechCohomology_app _ _ φ
+    W.isOpenCover (isOpenCover_rectangleOpens U.isOpenCover V.isOpenCover) P) a
 
 end Cofinal
 
