@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.MeasureTheory.VectorMeasure.Basic
 
@@ -50,11 +50,21 @@ soon as the open sets are measurable (`TauCeti.measurable_abs_of_measurableNeg`)
   their masses on those intervals, without a finite-total-mass assumption.
 * `MeasureTheory.VectorMeasure.ext_of_Iic`: vector measures are determined by their values on the
   initial intervals and on the whole space.
+* `MeasureTheory.VectorMeasure.ext_of_Ioc`: vector measures are determined by their values on the
+  intervals `(a, b]` and on the bottom element, if any.
+
+## Provenance
+
+`MeasureTheory.VectorMeasure.ext_of_Ioc` is adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/FiniteVariation/VectorMeasure.lean` by Rémy Degenne, declaration `ext_of_Ioc`. The
+proof here is different.
 -/
 
 public section
 
-open Set Topology
+open Filter Set Topology
 open scoped ENNReal
 
 namespace TauCeti
@@ -156,5 +166,40 @@ theorem ext_of_Iic {α M : Type*} [TopologicalSpace α] [MeasurableSpace α]
     (h : ∀ a, μ (Iic a) = ν (Iic a)) (huniv : μ univ = ν univ) : μ = ν :=
   ext_of_generateFrom (range Iic) (forall_mem_range.2 h)
     (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Iic α)) isPiSystem_Iic huniv
+
+/-- Two vector measures on a second-countable linear order which agree on all intervals `(a, b]`
+and on the bottom element, if any, are equal. -/
+theorem ext_of_Ioc {α M : Type*} [TopologicalSpace α] [MeasurableSpace α]
+    [SecondCountableTopology α] [LinearOrder α] [OrderTopology α] [BorelSpace α]
+    [AddCommGroup M] [TopologicalSpace M] [T2Space M] {μ ν : VectorMeasure α M}
+    (h : ∀ a b, a ≤ b → μ (Ioc a b) = ν (Ioc a b)) (hbot : μ botSet = ν botSet) : μ = ν := by
+  refine ext_of_generateFrom _ ?_ (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Ioc α))
+    (isPiSystem_Ioc id id) ?_
+  · rintro _ ⟨a, b, hab, rfl⟩
+    exact h a b hab.le
+  rcases isEmpty_or_nonempty α with hα | hα
+  · simp [univ_eq_empty_iff.2 hα]
+  -- the complement of the bottom element is the increasing union of intervals `(v n, u n]`
+  obtain ⟨u, u_mono, hu⟩ := exists_seq_monotone_tendsto_atTop_atTop α
+  obtain ⟨v, v_anti, hv⟩ := exists_seq_antitone_tendsto_atTop_atBot α
+  have hU : ⋃ n, Ioc (v n) (u n) = univ \ botSet := by
+    ext x
+    simp only [mem_iUnion, mem_Ioc, Set.mem_sdiff, mem_univ, true_and]
+    refine ⟨fun ⟨n, hn⟩ ↦ notMem_botSet_of_lt hn.1, fun hx ↦ ?_⟩
+    obtain ⟨y, hy⟩ : ∃ y, y < x := by simpa [botSet, IsBot] using hx
+    exact ((hv.eventually_le_atBot y).and (hu.eventually_ge_atTop x)).exists.imp
+      fun n hn ↦ ⟨hn.1.trans_lt hy, hn.2⟩
+  have hm : Monotone fun n ↦ Ioc (v n) (u n) := v_anti.Ioc u_mono
+  have hIoc (n : ℕ) : μ (Ioc (v n) (u n)) = ν (Ioc (v n) (u n)) := by
+    rcases le_total (v n) (u n) with hn | hn
+    · exact h _ _ hn
+    · simp [Ioc_eq_empty_of_le hn]
+  rw [← of_add_of_sdiff measurableSet_botSet .univ (subset_univ _),
+    ← of_add_of_sdiff measurableSet_botSet .univ (subset_univ _), hbot, ← hU]
+  congr 1
+  refine tendsto_nhds_unique
+    (tendsto_vectorMeasure_iUnion_atTop_nat hm fun n ↦ measurableSet_Ioc) ?_
+  simp_rw [hIoc]
+  exact tendsto_vectorMeasure_iUnion_atTop_nat hm fun n ↦ measurableSet_Ioc
 
 end MeasureTheory.VectorMeasure
