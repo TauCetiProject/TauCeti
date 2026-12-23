@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.Analysis.Distribution.SchwartzSpace.RadialWavelet
-import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -18,7 +17,13 @@ with `n = Module.finrank ℝ V`, we build the smooth compactly supported even me
 `TauCeti.dyadicWavelet` `ψ = φ₁ - 2⁻ⁿ φ₁(2⁻¹ • ·)`, supported in `closedBall 0 1`, using
 `SchwartzMap.dilate`. Unlike `TauCeti.calderonWavelet`, which is compactly supported in
 frequency, `dyadicWavelet` is compactly supported in space.
-Reference: David–Journé, Ann. of Math. **120** (1984), 371–397.
+
+## References
+
+* G. David and J.-L. Journé, *A boundedness criterion for generalized Calderón-Zygmund
+  operators*, Ann. of Math. (2) 120 (1984), 371–397.
+* E. M. Stein, *Harmonic Analysis: Real-Variable Methods, Orthogonality, and Oscillatory
+  Integrals*, Princeton Univ. Press (1993), Ch. VII §3.
 -/
 
 public section
@@ -44,10 +49,23 @@ theorem dyadicWavelet_apply (x : V) :
         normalizedRadialBump V ((2 : ℝ)⁻¹ • x) := by
   simp only [dyadicWavelet, sub_apply, smul_apply, dilate_apply, smul_eq_mul]
 
+/-- `dyadicWavelet V` is radial. -/
+theorem isRadial_dyadicWavelet : (dyadicWavelet V : V → ℂ).IsRadial := by
+  intro x y hxy
+  have h2 : ‖(2 : ℝ)⁻¹ • x‖ = ‖(2 : ℝ)⁻¹ • y‖ := by simp only [norm_smul, hxy]
+  rw [dyadicWavelet_apply, dyadicWavelet_apply, isRadial_normalizedRadialBump hxy,
+    isRadial_normalizedRadialBump h2]
+
 /-- `dyadicWavelet V` is even. -/
 @[simp]
-theorem dyadicWavelet_neg (x : V) : dyadicWavelet V (-x) = dyadicWavelet V x := by
-  simp only [dyadicWavelet_apply, normalizedRadialBump_neg, smul_neg]
+theorem dyadicWavelet_neg (x : V) : dyadicWavelet V (-x) = dyadicWavelet V x :=
+  isRadial_dyadicWavelet.even x
+
+/-- `dyadicWavelet V` is real-valued. -/
+@[simp]
+theorem im_dyadicWavelet (x : V) : (dyadicWavelet V x).im = 0 := by
+  simp only [dyadicWavelet_apply, Complex.sub_im, Complex.im_ofReal_mul, im_normalizedRadialBump,
+    mul_zero, sub_self]
 
 /-- `dyadicWavelet V` has topological support contained in `closedBall 0 1`. -/
 theorem tsupport_dyadicWavelet_subset_closedBall :
