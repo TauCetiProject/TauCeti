@@ -10,17 +10,16 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Trivialize
 /-!
 # Lifting trivialised cocycles from a subgroup of index prime to `ℓ`
 
-Let `P` be an open subgroup of finite index prime to `ℓ` containing a conjugation-stable set `I`,
-and let `v : M → W` be a continuous surjective equivariant map onto a module killed by `ℓ`, with
-`I` fixing `M`. If every trivialised cocycle of `W` for `P` lifts along `v`, then so does every
-trivialised cocycle of `W` for `G`: corestrict a lift of the restriction to `P`, remove a constant
-and divide by the index modulo `ℓ`. This is the step from a subgroup of index prime to `ℓ` in the
-Greenberg–Wiles count of Selmer groups.
+Let `X` be a nonempty `G`-set and `P` an open subgroup of index prime to `ℓ` containing a
+conjugation-stable set `I`, and let `v : M → W` be a continuous surjective equivariant map onto a
+module killed by `ℓ`, with `I` fixing `M`. Infinite index is allowed: then `Subgroup.index` is `0`,
+so `ℓ = 1` and `W = 0`. If every trivialised cocycle of `W` for `P` lifts along
+`v`, then so does every trivialised cocycle of `W` for `G`: corestrict a lift of the restriction to
+`P`, remove a constant and divide by the index modulo `ℓ`. This is the step from a subgroup of index
+prime to `ℓ` in the Greenberg–Wiles count of Selmer groups.
 
 ## Main results
 
-* `TauCeti.ContCohomology.TrivializedCocycles.ext_of_fst_eq`: over a nonempty `G`-set, a
-  trivialised cocycle is determined by its trivialisation.
 * `TauCeti.ContCohomology.TrivializedCocycles.map_surjective_of_map_surjective_subgroup`: lifting
   by corestriction.
 
@@ -42,34 +41,33 @@ namespace TauCeti.ContCohomology.TrivializedCocycles
 
 variable {G : Type*} [Group G] [TopologicalSpace G] {X M : Type*} [MulAction G X]
   [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M] [DistribMulAction G M]
-  {I : Set G}
-
-/-- For `X` nonempty, a trivialised cocycle is determined by its trivialisation. -/
-theorem ext_of_fst_eq [Nonempty X] {p q : trivializedCocycles X I M}
-    (h : p.val.1 = q.val.1) : p = q := by
-  obtain ⟨y⟩ := ‹Nonempty X›
-  refine ext h (funext fun g ↦ add_left_cancel (a := p.val.1 (g • y)) ?_)
-  rw [← smul_fst, h, smul_fst]
-
-variable [SeparatelyContinuousMul G] [ContinuousSMul G M]
+  {I : Set G} [SeparatelyContinuousMul G] [ContinuousSMul G M]
   {W : Type*} [AddCommGroup W] [TopologicalSpace W] [IsTopologicalAddGroup W]
   [DistribMulAction G W]
 
 attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
 
-/-- **Lifting by corestriction.** Let `P` be an open subgroup of finite index prime to `ℓ`
-containing the conjugation-stable set `I`, and let `v : M → W` be a continuous surjective
-equivariant map onto a module killed by `ℓ`, with `I` fixing `M`; let `vP` be `v` as a map of
-`P`-modules. If every trivialised cocycle of `W` for `P` lifts along `vP`, then every trivialised
-cocycle of `W` for `G` lifts along `v`. -/
-theorem map_surjective_of_map_surjective_subgroup [Nonempty X] (P : Subgroup G) [P.FiniteIndex]
+/-- **Lifting by corestriction.** Let `X` be a nonempty `G`-set and `P` an open subgroup of index
+prime to `ℓ` containing the conjugation-stable set `I`, and let `v : M → W` be a continuous
+surjective equivariant map onto a module killed by `ℓ`, with `I` fixing `M`; let `vP` be `v` as a
+map of `P`-modules. If every trivialised cocycle of `W` for `P` lifts along `vP`, then every
+trivialised cocycle of `W` for `G` lifts along `v`. -/
+theorem map_surjective_of_map_surjective_subgroup [Nonempty X] (P : Subgroup G)
     (hP : IsOpen (P : Set G)) (hIP : I ⊆ P) (hI : ∀ g ∈ I, ∀ s : G, s⁻¹ * g * s ∈ I) {ℓ : ℕ}
     (hcop : ℓ.Coprime P.index) (v : M →+[G] W) (hv : Continuous v)
     (hsurj : Function.Surjective v) (hfix : ∀ g ∈ I, ∀ m : M, g • m = m)
-    (hℓ : ∀ w : W, ℓ • w = 0) (vP : M →+[P] W) (hvP : ∀ m, vP m = v m) (hvPc : Continuous vP)
-    (hlift : Function.Surjective
-      (map (X := X) (I := (Subtype.val ⁻¹' I : Set P)) vP hvPc)) :
+    (hℓ : ∀ w : W, ℓ • w = 0) (vP : M →+[P] W) (hvP : ∀ m, vP m = v m)
+    (hlift : Function.Surjective (map (X := X) (I := (Subtype.val ⁻¹' I : Set P)) vP
+      (hv.congr fun m ↦ (hvP m).symm))) :
     Function.Surjective (map (X := X) (I := I) v hv) := by
+  by_cases hfin : P.FiniteIndex
+  swap
+  · -- for infinite index `hcop` reads `ℓ.Coprime 0`, so `ℓ = 1` and `W = 0`
+    have h1 : ℓ = 1 := (Nat.coprime_zero_right ℓ).1 (by
+      rwa [show P.index = 0 from by_contra fun h ↦ hfin ⟨h⟩] at hcop)
+    have hW (w w' : W) : w = w' := by
+      rw [← one_smul ℕ w, ← one_smul ℕ w', ← h1, hℓ, hℓ]
+    exact fun q ↦ ⟨0, ext (funext fun _ ↦ hW _ _) (funext fun _ ↦ hW _ _)⟩
   rintro ⟨⟨f, x⟩, hQ⟩
   obtain ⟨hc, hxI, hlaw⟩ := mem_trivializedCocycles_iff.1 hQ
   -- restrict `(f, x)` to `P` and lift it

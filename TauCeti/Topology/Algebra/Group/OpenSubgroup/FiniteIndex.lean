@@ -67,9 +67,11 @@ This needs no compactness.
   finite index contains an open normal subgroup of the ambient group.
 * `Subgroup.exists_isOpen_isCoatom_le_of_isOpen`: if multiplication is separately continuous, a
   proper open subgroup of finite index lies in a maximal subgroup, which is open.
+* `Subgroup.mem_normalizer_of_forall_commutator_mem`: an element whose commutators lie in `H`
+  normalises `H`.
 * `OpenSubgroup.exists_le_normal_mem_coprime_index`: an open subgroup `P` of index prime to `ℓ`
-  containing the commutators of `z` is normal, of index prime to `ℓ`, in an open subgroup of index
-  prime to `ℓ` containing `z`, its normalizer.
+  normalised by `z` is normal, of index prime to `ℓ`, in an open subgroup of index prime to `ℓ`
+  containing `z`, its normaliser.
 
 ## Provenance
 
@@ -248,21 +250,25 @@ end NormalCore
 
 section Normalizer
 
-/-- **A normaliser of index prime to `ℓ`**: if `P` is an open subgroup of index prime to `ℓ`
-containing every commutator `z g z⁻¹ g⁻¹`, then its normaliser `B` is an open subgroup
-containing `z`, in which `P` is normal of index prime to `ℓ`, and whose index is prime to `ℓ`. -/
+/-- An element `z` whose commutators `z g z⁻¹ g⁻¹` all lie in `H` normalises `H`. -/
+theorem Subgroup.mem_normalizer_of_forall_commutator_mem {G : Type*} [Group G] {H : Subgroup G}
+    {z : G} (hz : ∀ g : G, z * g * z⁻¹ * g⁻¹ ∈ H) : z ∈ Subgroup.normalizer (H : Set G) :=
+  Subgroup.mem_normalizer_iff.2 fun g ↦ by
+    rw [show z * g * z⁻¹ = z * g * z⁻¹ * g⁻¹ * g by group, H.mul_mem_cancel_left (hz g)]
+
+/-- **An overgroup of index prime to `ℓ`**: if `P` is an open subgroup of index prime to `ℓ` and
+`z` normalises `P`, there is an open subgroup `B` containing `P` and `z`, in which `P` is normal of
+index prime to `ℓ`, and whose index is prime to `ℓ`. -/
 theorem OpenSubgroup.exists_le_normal_mem_coprime_index {G : Type*} [Group G] [TopologicalSpace G]
     [SeparatelyContinuousMul G] (P : OpenSubgroup G) {ℓ : ℕ} (hcop : ℓ.Coprime P.toSubgroup.index)
-    {z : G} (hz : ∀ g : G, z * g * z⁻¹ * g⁻¹ ∈ P) :
+    {z : G} (hz : z ∈ Subgroup.normalizer (P : Set G)) :
     ∃ B : OpenSubgroup G, P ≤ B ∧ (P.toSubgroup.subgroupOf B).Normal ∧ z ∈ B ∧
       ℓ.Coprime (P.toSubgroup.subgroupOf B).index ∧ ℓ.Coprime B.toSubgroup.index := by
+  -- `B` is the normaliser of `P`
   let B : OpenSubgroup G := ⟨_, Subgroup.isOpen_mono P.toSubgroup.le_normalizer P.isOpen⟩
-  have hzB : z ∈ B := Subgroup.mem_normalizer_iff.2 fun g ↦ by
-    rw [show z * g * z⁻¹ = z * g * z⁻¹ * g⁻¹ * g by group,
-      Subgroup.mul_mem_cancel_left (P : Subgroup G) (hz g)]
   have hcop' : ℓ.Coprime (P.toSubgroup.relIndex B * B.toSubgroup.index) := by
     rwa [Subgroup.relIndex_mul_index Subgroup.le_normalizer]
-  exact ⟨B, Subgroup.le_normalizer, Subgroup.normal_in_normalizer, hzB,
+  exact ⟨B, Subgroup.le_normalizer, Subgroup.normal_in_normalizer, hz,
     Nat.coprime_mul_iff_right.mp hcop'⟩
 
 end Normalizer

@@ -51,7 +51,7 @@ its `p`-free factor.
 * `TauCeti.pFreePart_conj`, `TauCeti.pPart_conj`: conjugation transports both factors.
 * `TauCeti.map_pFreePart`, `TauCeti.map_pPart`: group homomorphisms transport both factors of an
   element of finite order.
-* `TauCeti.exists_normal_pow_mem_not_dvd_natCard`: in a finite group, a central element `z` has a
+* `TauCeti.exists_normal_pow_mem_not_dvd_natCard`: a central element `z` of finite order has a
   power `z ^ ℓ ^ j` generating a normal subgroup of order prime to `ℓ`.
 
 ## Provenance
@@ -325,18 +325,18 @@ theorem map_pFreePart {H : Type*} [Group H] (f : G →* H) (hx : IsOfFinOrder x)
 
 end Order
 
-/-- In a finite group, a central element `z` has a power `z ^ ℓ ^ j` whose cyclic subgroup is
-normal of order prime to the prime `ℓ`. -/
-theorem exists_normal_pow_mem_not_dvd_natCard {Q : Type*} [Group Q] [Finite Q] {ℓ : ℕ}
-    (hℓ : ℓ.Prime) {z : Q} (hz : ∀ g : Q, Commute z g) :
+/-- A central element `z` of finite order has a power `z ^ ℓ ^ j` lying in a normal subgroup
+whose order is prime to the prime `ℓ`. -/
+theorem exists_normal_pow_mem_not_dvd_natCard {Q : Type*} [Group Q] {ℓ : ℕ} (hℓ : ℓ.Prime)
+    {z : Q} (hfin : IsOfFinOrder z) (hz : ∀ g : Q, Commute z g) :
     ∃ (S : Subgroup Q) (j : ℕ), S.Normal ∧ z ^ ℓ ^ j ∈ S ∧ ¬ℓ ∣ Nat.card S := by
   -- `z` has order `ℓ ^ j * n` with `n` prime to `ℓ`; its power `z ^ ℓ ^ j` has order `n`
   obtain ⟨j, n, hn, h_order⟩ : ∃ j n : ℕ, ¬ℓ ∣ n ∧ orderOf z = ℓ ^ j * n :=
-    Nat.exists_eq_pow_mul_and_not_dvd (orderOf_pos z).ne' ℓ hℓ.one_lt.ne'
-  refine ⟨Subgroup.zpowers (z ^ ℓ ^ j), j, ⟨?_⟩, Subgroup.mem_zpowers _, ?_⟩
-  · rintro _ ⟨i, rfl⟩ g
-    exact ⟨i, by rw [← (((hz g).pow_left _).zpow_left i).eq, mul_inv_cancel_right]⟩
-  · rwa [Nat.card_zpowers, orderOf_pow' z (pow_ne_zero j hℓ.ne_zero), h_order,
-      Nat.gcd_eq_right (Nat.dvd_mul_right _ _), Nat.mul_div_cancel_left _ (pow_pos hℓ.pos j)]
+    Nat.exists_eq_pow_mul_and_not_dvd hfin.orderOf_pos.ne' ℓ hℓ.one_lt.ne'
+  refine ⟨Subgroup.zpowers (z ^ ℓ ^ j), j, Subgroup.normal_of_le_center (Subgroup.zpowers_le.2
+    (pow_mem (Subgroup.mem_center_iff.2 fun g ↦ (hz g).symm.eq) _)), Subgroup.mem_zpowers _, ?_⟩
+  rwa [Nat.card_zpowers, orderOf_pow_of_dvd (pow_ne_zero j hℓ.ne_zero)
+    (by rw [h_order]; exact Nat.dvd_mul_right _ _), h_order,
+    Nat.mul_div_cancel_left _ (pow_pos hℓ.pos j)]
 
 end TauCeti

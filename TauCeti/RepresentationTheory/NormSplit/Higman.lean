@@ -75,8 +75,10 @@ module the trace condition is the witness of `TauCeti.IsHigmanProjective`.
 `src/Lib/General/Algebra/CartanMap.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0),
 which descends from https://github.com/lsernau/grh-lean (Apache 2.0, Copyright 2026 Anthropic,
-PBC). There `Y` is a quotient of a profinite group and `a` the indicator of a
-set of representatives, divided by its size.
+PBC). There `Δ` is a quotient of a profinite group and `a` is any function with
+`∑ g, a (g⁻¹ • y) = 1` for every `y`. For instance, `a` can be the indicator of a set of
+representatives of the `Δ`-orbits on `Y`, with the value at each representative `y` the inverse
+in `ℤ/ℓ` of the order of the stabiliser of `y`, when these orders are prime to `ℓ`.
 
 ## References
 
