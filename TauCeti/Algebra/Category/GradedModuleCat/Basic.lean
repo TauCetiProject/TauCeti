@@ -47,7 +47,7 @@ graded algebras are formed in this category with this shift.
 * `TauCeti.GradedModuleCat.algebraModule_smul_eq_baseModule_smul`: the algebra and base
   scalar actions agree when the algebra is the base ring itself.
 * `TauCeti.GradedModuleCat.shift_functor_obj`: the shift autoequivalence sends `M` to `M{1}`.
-* `TauCeti.GradedModuleCat.eq_zero_of_iso_shiftObj_of_forall_lt_piece_eq_bot`: a nonzero
+* `TauCeti.GradedModuleCat.eq_zero_of_forall_lt_piece_eq_bot_of_iso_shiftObj`: a nonzero
   bounded-below graded module has no nontrivial self-shift.
 * `TauCeti.GradedModuleCat.mem_shiftObj_piece_iff` and
   `TauCeti.GradedModuleCat.mem_shift_inverse_obj_piece_iff`: `(M{n})ₚ = M_{p-n}` and
@@ -378,9 +378,9 @@ theorem mem_shiftObj_piece_iff (n p : ℤ) (x : M) :
   simp [sub_eq_add_neg]
 
 /-- **A nonzero graded module vanishing below some degree is not isomorphic to a nontrivial shift
-of itself.** The lower bound is necessary: multiplication by `t` identifies the graded Laurent
+of itself.** The lower bound is necessary: multiplication by `t⁻¹` identifies the graded Laurent
 polynomial ring `k[t,t⁻¹]` with its shift by one. -/
-theorem eq_zero_of_iso_shiftObj_of_forall_lt_piece_eq_bot (M : GradedModuleCat.{v} 𝒜)
+theorem eq_zero_of_forall_lt_piece_eq_bot_of_iso_shiftObj (M : GradedModuleCat.{v} 𝒜)
     [Nontrivial M] {b : ℤ} (hM : ∀ p < b, M.grading.piece p = ⊥) {n : ℤ}
     (i : M ≅ M.shiftObj n) : n = 0 := by
   obtain ⟨e, he, hlow⟩ := exists_least_piece_ne_bot M hM

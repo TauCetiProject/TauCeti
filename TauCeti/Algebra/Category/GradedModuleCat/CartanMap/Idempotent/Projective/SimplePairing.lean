@@ -311,8 +311,7 @@ theorem laurentEval_one_gradedProjectiveSimplePairing
   -- Forgetting the grading carries the specialized graded coordinates to the ordinary ones.
   have hx := Module.Basis.repr_map_eq_of_map_basis _ _ _
     (gradedFiniteProjectiveModulesForgetK0_basis_gradedIdempotentProjectiveBasisOfPrimitive
-      hneg he he₀
-      hprim hnoniso)
+      he he₀ hprim hnoniso hneg)
     (LaurentSpecialization.mk 1 x)
   have hy (i : I) := DFunLike.congr_fun (Module.Basis.repr_map_eq_of_map_basis _ _ _
     (gradedFiniteModulesForgetK0_basis_gradedIdempotentHeadBasisOfPrimitive hneg he he₀ hprim

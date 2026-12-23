@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Ideal
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.ProjectiveBasis
-import TauCeti.Algebra.Category.GradedModuleCat.Free
 import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Head
 import TauCeti.CategoryTheory.Preadditive.Indecomposable
 import TauCeti.CategoryTheory.ObjectProperty.Retract
@@ -18,7 +17,7 @@ import Mathlib.RingTheory.LocalRing.Basic
 /-!
 # Exhausting graded projectives with homogeneous idempotents
 
-For a graded algebra with finite-dimensional homogeneous pieces, a complete
+For a graded algebra with homogeneous pieces finite over an Artinian coefficient ring, a complete
 family of homogeneous degree-zero idempotents whose associated graded ideals are indecomposable
 meets every finite graded indecomposable projective up to shift. Consequently their classes span
 the actual Laurent Grothendieck group of graded projectives.
@@ -29,8 +28,9 @@ maps through shifted idempotent ideals. Its local endomorphism ring makes one su
 invertible, and indecomposability of that ideal turns the resulting retract into an isomorphism.
 This argument needs no positivity assumption on the grading.
 
-If the `eᵢ` are moreover primitive idempotents of `A` whose ungraded left ideals `A eᵢ` are
-pairwise nonisomorphic, then the classes `[A eᵢ]` form a basis of `K₀^gr(proj A)` over
+If the coefficient ring is a field, the grading is bounded below, and the `eᵢ` are moreover
+primitive idempotents of `A` whose ungraded left ideals `A eᵢ` are pairwise nonisomorphic, then
+the classes `[A eᵢ]` form a basis of `K₀^gr(proj A)` over
 `ℤ[q,q⁻¹]`. A graded endomorphism or isomorphism is in particular an `A`-linear one, so
 indecomposability of the ungraded module `A eᵢ` makes the graded module `A eᵢ` indecomposable,
 and nonisomorphic ungraded modules `A eᵢ`, `A eⱼ` are not isomorphic up to any internal shift.
@@ -48,7 +48,7 @@ vanishes. This is the projective counterpart of the basis of graded heads.
 ## Main definitions
 
 * `TauCeti.gradedIdempotentProjectiveBasisOfPrimitive`: the basis `[A eᵢ]` of `K₀^gr(proj A)` for
-  primitive idempotents with pairwise nonisomorphic left ideals.
+  primitive idempotents with pairwise nonisomorphic left ideals, over a bounded-below grading.
 * `TauCeti.gradedIdempotentProjectiveBasis`: the same basis when the degree-zero piece of a
   nonnegatively graded algebra is spanned by the `eᵢ`.
 
@@ -108,7 +108,9 @@ theorem coe_decompose_mem_cornerSubmodule {a b x : A} (ha₀ : a ∈ 𝒜 0) (hb
 
 end CornerComponents
 
-variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A]
+section FreeCoordinatesSetup
+
+variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
   {𝒜 : ℤ → Submodule k A} [GradedAlgebra 𝒜]
   {I : Type uI} [Fintype I] {e : I → A}
   (he : CompleteOrthogonalIdempotents e) (he₀ : ∀ i, e i ∈ 𝒜 0)
@@ -181,9 +183,18 @@ private theorem sum_freeIdempotentProjection_inclusion :
 
 end FreeCoordinates
 
+end FreeCoordinatesSetup
+
 /-! ### Degree-zero corners -/
 
 section Corner
+
+variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A]
+  {𝒜 : ℤ → Submodule k A} [GradedAlgebra 𝒜]
+  {I : Type uI} [Fintype I] {e : I → A}
+  (he : CompleteOrthogonalIdempotents e) (he₀ : ∀ i, e i ∈ 𝒜 0)
+  (hI : ∀ i, (Ideal.span {e i} : Ideal A).IsHomogeneous 𝒜)
+
 
 variable (ho : OrthogonalIdempotents e) (hneg : ∀ p < 0, 𝒜 p = ⊥)
   (hspan : 𝒜 0 ≤ Submodule.span k (Set.range e))
@@ -295,11 +306,19 @@ theorem isEmpty_linearEquiv_span_singleton_of_gradeZero_le_span {i j : I} (hij :
 
 end Corner
 
+section Exhaustive
+
+variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
+  {𝒜 : ℤ → Submodule k A} [GradedAlgebra 𝒜]
+  {I : Type uI} [Fintype I] {e : I → A}
+  (he : CompleteOrthogonalIdempotents e) (he₀ : ∀ i, e i ∈ 𝒜 0)
+  (hI : ∀ i, (Ideal.span {e i} : Ideal A).IsHomogeneous 𝒜)
+
 /-- A complete family of orthogonal idempotents whose left ideals are homogeneous and
 indecomposable exhausts all finite graded indecomposable projectives up to internal shift. The
-homogeneous pieces of the algebra are assumed finite-dimensional. -/
+homogeneous pieces of the algebra are finitely generated over an Artinian coefficient ring. -/
 theorem isExhaustiveGradedIndecomposableProjectiveFamily_of_completeOrthogonalIdempotents
-    [∀ p, Module.Finite k (𝒜 p)]
+    [IsArtinianRing k] [∀ p, Module.Finite k (𝒜 p)]
     (hind : ∀ i, Indecomposable
       (⟨GradedModuleCat.ofIdeal 𝒜 (Ideal.span {e i}) (hI i),
         gradedFiniteProjectiveModules_ofIdeal_span_singleton (he.idem i) (hI i)⟩ :
@@ -328,6 +347,8 @@ theorem isExhaustiveGradedIndecomposableProjectiveFamily_of_completeOrthogonalId
   -- Completeness resolves the identity through the finitely many shifted idempotent ideals.
   have hsum : ∑ r : J, ∑ i : I, α r i ≫ β r i = 𝟙 M := by
     apply ObjectProperty.hom_ext
+    -- The full-subcategory morphism wrapper and its linear equivalence have the same
+    -- underlying map; this definitional identification exposes linearity on the sums.
     change InducedCategory.homLinearEquiv (R := k) (∑ r : J, ∑ i : I, _) = 𝟙 M.obj
     simp only [map_sum]
     -- Expand only the two lifted morphisms, retaining their categorical compositions.
@@ -357,9 +378,18 @@ theorem isExhaustiveGradedIndecomposableProjectiveFamily_of_completeOrthogonalId
     (fun f hf => idempotent_eq_zero_or_id_of_indecomposable hP hf) (α r i) (β r i) hcomp
   exact ⟨i, d r, ⟨asIso (α r i)⟩⟩
 
+end Exhaustive
+
 /-! ### The idempotent projective basis -/
 
 section Basis
+
+variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A]
+  {𝒜 : ℤ → Submodule k A} [GradedAlgebra 𝒜]
+  {I : Type uI} [Fintype I] {e : I → A}
+  (he : CompleteOrthogonalIdempotents e) (he₀ : ∀ i, e i ∈ 𝒜 0)
+  (hI : ∀ i, (Ideal.span {e i} : Ideal A).IsHomogeneous 𝒜)
+
 
 /-- **The graded projective `A f` of a primitive idempotent `f` is indecomposable.** A graded
 endomorphism of `A f` is in particular an `A`-linear endomorphism, and `A f` is an indecomposable

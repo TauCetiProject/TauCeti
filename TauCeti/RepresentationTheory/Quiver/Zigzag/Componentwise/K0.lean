@@ -118,9 +118,7 @@ def zigzagAlgebraGradedProjectiveClassBasis :
       (LaurentK0.{max u w} (gradedFiniteProjectiveModulesExactStructure A)) := by
   let _ := zigzagAlgebraIntegerGradedAlgebra k G
   exact gradedIndecomposableProjectiveClassBasis
-    -- The finite-dimensional algebra vanishes in sufficiently negative degree.
-    (InternalGrading.exists_piece_eq_bot_of_lt_of_finite
-      (⟨A, DirectSum.Decomposition.isInternal A⟩ : InternalGrading k _ ℤ)).choose_spec
+    (b := 0) (fun _ ↦ zigzagAlgebraIntegerGrade_eq_bot_of_neg k G)
     (fun i ↦ ⟨P i, gradedFiniteProjectiveModules_zigzagAlgebraGradedProjective k G i⟩)
     (indecomposable_zigzagAlgebraGradedProjective k G)
     (fun i j hij d ↦ ⟨fun f ↦

@@ -11,8 +11,8 @@ public import TauCeti.RepresentationTheory.KLR.Content.Graded.Finite
 /-!
 # Graded indecomposable projectives of fixed-content quiver Hecke algebras
 
-Over a field and for homogeneous parameters, the fixed-content quiver Hecke algebra `R(ν)` is
-infinite-dimensional, but its homogeneous pieces are finite-dimensional and vanish in sufficiently
+Over a field and for homogeneous parameters, the fixed-content quiver Hecke algebra `R(ν)` can be
+infinite-dimensional, while its homogeneous pieces are finite-dimensional and vanish in sufficiently
 negative degree. So the category of finitely generated graded projective `R(ν)`-modules is
 Hom-finite, and graded Krull–Schmidt applies to it: every finitely generated graded projective is
 a finite direct sum of indecomposables, and every indecomposable one is a shift `R(ν) f⟨d⟩` of the
@@ -24,7 +24,7 @@ rank.
 ## Main results
 
 *
-  `exists_isPrimitiveIdempotent_nonempty_iso_shiftObj_gradedIdempotentProjective_content`:
+  `TauCeti.exists_isPrimitiveIdempotent_nonempty_iso_shiftObj_gradedIdempotentProjective`:
   every finite graded indecomposable projective `R(ν)`-module is a shift of `R(ν) f` for an
   idempotent `f` of degree zero, primitive in `R(ν)₀`.
 * `TauCeti.KLR.QuiverHeckeAlgebra.exists_basis_laurentK0_gradedIdempotentProjective_content`:
@@ -51,18 +51,6 @@ universe u v
 
 variable {I : Type u} {k : Type v} [Fintype I] [DecidableEq I] [Field k]
   {A : SymmetrizableDatum I} (P : Parameters A k) {n : ℕ} [Fact P.IsHomogeneous] (ν : I →₀ ℕ)
-
-/-- **Every finite graded indecomposable projective `R(ν)`-module is a shift of `R(ν) f`** for an
-idempotent `f` of degree zero that is primitive in the finite-dimensional degree-zero part
-`R(ν)₀`. -/
-theorem exists_isPrimitiveIdempotent_nonempty_iso_shiftObj_gradedIdempotentProjective_content
-    (M : (gradedFiniteProjectiveModules (contentGradedPiece P (n := n) ν)).FullSubcategory)
-    (hM : Indecomposable M) :
-    ∃ (f : contentGradedPiece P ν 0) (hf : IsPrimitiveIdempotent f) (d : ℤ),
-      Nonempty (M ≅ ⟨(gradedIdempotentProjective
-          (SetLike.GradeZero.isIdempotentElem_coe.2 hf.isIdempotentElem) f.property).obj.shiftObj d,
-        gradedFiniteProjectiveModules_shiftObj (gradedIdempotentProjective _ _).property d⟩) :=
-  exists_isPrimitiveIdempotent_nonempty_iso_shiftObj_gradedIdempotentProjective M hM
 
 /-- **The projectives `R(ν) f` of primitive degree-zero idempotents give a basis of
 `K₀^gr(proj R(ν))`**: there are

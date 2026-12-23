@@ -82,9 +82,9 @@ noncomputable def gradedIdempotentProjectiveForgetK0Equiv :
     Ideal.isHomogeneous_span_singleton 𝒜 ⟨0, he₀ i⟩
   (LaurentSpecialization.basis 1
       (gradedIdempotentProjectiveBasisOfPrimitive he hI hprim hnoniso
-        (InternalGrading.exists_piece_eq_bot_of_lt_of_finite
-          (⟨𝒜, DirectSum.Decomposition.isInternal 𝒜⟩ :
-            InternalGrading k A ℤ)).choose_spec)).repr.trans
+        (by simpa only [InternalGrading.ofDecomposition_piece] using
+          (InternalGrading.exists_piece_eq_bot_of_lt_of_finite
+            (InternalGrading.ofDecomposition 𝒜)).choose_spec))).repr.trans
     (idempotentProjectiveBasis he hprim hnoniso).repr.symm
 
 /-- The equivalence `TauCeti.gradedIdempotentProjectiveForgetK0Equiv` is the map induced by
@@ -99,8 +99,9 @@ theorem gradedIdempotentProjectiveForgetK0Equiv_toLinearMap :
   let b :=
     LaurentSpecialization.basis 1
       (gradedIdempotentProjectiveBasisOfPrimitive he hI hprim hnoniso
-        (InternalGrading.exists_piece_eq_bot_of_lt_of_finite
-          (⟨𝒜, DirectSum.Decomposition.isInternal 𝒜⟩ : InternalGrading k A ℤ)).choose_spec)
+        (by simpa only [InternalGrading.ofDecomposition_piece] using
+          (InternalGrading.exists_piece_eq_bot_of_lt_of_finite
+            (InternalGrading.ofDecomposition 𝒜)).choose_spec))
   refine b.ext fun i => ?_
   calc
     gradedIdempotentProjectiveForgetK0Equiv he he₀ hprim hnoniso (b i) =
