@@ -16,6 +16,7 @@ import TauCeti.RingTheory.Ideal.MinimalPrime.Localization
 import TauCeti.RingTheory.Intersection.PrincipalDivisor
 import TauCeti.RingTheory.OrderOfVanishing
 import TauCeti.RingTheory.Valuation.Discrete.SteinbergPairing
+import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.SymbolGroup
 
 /-!
 # Tame reciprocity on a two-dimensional domain
@@ -158,30 +159,22 @@ variable [∀ q : {q : PrimeSpectrum A // q.asIdeal.height = 1},
   {v : {q : PrimeSpectrum A // q.asIdeal.height = 1} → Valuation K ℤᵐ⁰}
   (hv : ∀ q, (v q).valuationSubring.IsCenteredAt q.val.asIdeal)
 
-/-- The order of vanishing of a unit of the residue field of `v q` in the domain `A ⧸ q`. -/
-private noncomputable def residueOrd (q : {q : PrimeSpectrum A // q.asIdeal.height = 1})
-    (u : (ResidueField (v q).valuationSubring)ˣ) : ℤ :=
-  WithZero.log (Ring.ordFrac (A ⧸ q.val.asIdeal)
-    ((hv q).residueFieldEquiv.symm (u : ResidueField (v q).valuationSubring)))
+/-- The order of vanishing in the domain `A ⧸ q` of a unit of the residue field of `v q`, as a
+homomorphism from the units of the residue field, written additively. -/
+private noncomputable def residueOrd (q : {q : PrimeSpectrum A // q.asIdeal.height = 1}) :
+    Additive (ResidueField (v q).valuationSubring)ˣ →+ ℤ :=
+  AddMonoidHom.mk' (fun u ↦ WithZero.log (Ring.ordFrac (A ⧸ q.val.asIdeal)
+    ((hv q).residueFieldEquiv.symm (u.toMul : ResidueField (v q).valuationSubring)))) fun u w ↦ by
+      rw [toMul_add, Units.val_mul, map_mul, map_mul, WithZero.log_mul] <;> simp
 
-private lemma residueOrd_def (q) (u : (ResidueField (v q).valuationSubring)ˣ) :
-    residueOrd hv q u = WithZero.log (Ring.ordFrac (A ⧸ q.val.asIdeal)
+private lemma residueOrd_ofMul (q) (u : (ResidueField (v q).valuationSubring)ˣ) :
+    residueOrd hv q (.ofMul u) = WithZero.log (Ring.ordFrac (A ⧸ q.val.asIdeal)
       ((hv q).residueFieldEquiv.symm (u : ResidueField (v q).valuationSubring))) := rfl
-
-private lemma residueOrd_one (q) : residueOrd hv q 1 = 0 := by simp [residueOrd]
-
-private lemma residueOrd_mul (q) (u w : (ResidueField (v q).valuationSubring)ˣ) :
-    residueOrd hv q (u * w) = residueOrd hv q u + residueOrd hv q w := by
-  rw [residueOrd, Units.val_mul, map_mul, map_mul, WithZero.log_mul] <;> simp [residueOrd]
-
-private lemma residueOrd_zpow (q) (u : (ResidueField (v q).valuationSubring)ˣ) (n : ℤ) :
-    residueOrd hv q (u ^ n) = n * residueOrd hv q u := by
-  simp [residueOrd, map_zpow₀, WithZero.log_zpow]
 
 /-- The order of vanishing in `A ⧸ q` of the residue of an element of `A` outside `q`. -/
 private lemma residueOrd_unitGroupToResidueFieldUnits (q) {a : A} (ha : a ∉ q.val.asIdeal)
     (u : (v q).valuationSubring.unitGroup) (hu : ((u : Kˣ) : K) = algebraMap A K a) :
-    residueOrd hv q ((v q).valuationSubring.unitGroupToResidueFieldUnits u) =
+    residueOrd hv q (.ofMul ((v q).valuationSubring.unitGroupToResidueFieldUnits u)) =
       ((Ring.ord (A ⧸ q.val.asIdeal) (Ideal.Quotient.mk q.val.asIdeal a)).toNat : ℤ) := by
   have h : (hv q).residueFieldEquiv.symm
       ((v q).valuationSubring.unitGroupToResidueFieldUnits u :
@@ -193,7 +186,7 @@ private lemma residueOrd_unitGroupToResidueFieldUnits (q) {a : A} (ha : a ∉ q.
     rw [ValuationSubring.coe_unitGroupToResidueFieldUnits_apply, ← residue_def, hu',
       (hv q).residueFieldEquiv_symm_residue_algebraMap,
       IsScalarTower.algebraMap_apply A (A ⧸ q.val.asIdeal), Ideal.Quotient.algebraMap_eq]
-  rw [residueOrd, h, Ring.log_ordFrac_algebraMap (mt Ideal.Quotient.eq_zero_iff_mem.1 ha)]
+  rw [residueOrd_ofMul, h, Ring.log_ordFrac_algebraMap (mt Ideal.Quotient.eq_zero_iff_mem.1 ha)]
 
 variable (K) in
 /-- A nonzero element of `A` as a unit of `K`. -/
@@ -216,14 +209,14 @@ private lemma eq_fracUnit_div {x : Kˣ} {a b : A} (ha : a ≠ 0) (hb : b ≠ 0)
 /-- The order of the tame symbol of `a` and `b` at `q`, when `b` is a unit at `q`. -/
 private lemma residueOrd_tameSymbol_of_notMem (hsurj : ∀ q, Function.Surjective (v q)) (q)
     {a b : A} (ha : a ≠ 0) (hb : b ≠ 0) (hbq : b ∉ q.val.asIdeal) :
-    residueOrd hv q ((v q).tameSymbol (fracUnit K ha) (fracUnit K hb)) =
+    residueOrd hv q (.ofMul ((v q).tameSymbol (fracUnit K ha) (fracUnit K hb))) =
       -((divisorTerm a b q.val).toNat : ℤ) := by
   have hmem : fracUnit K hb ∈ (v q).valuationSubring.unitGroup :=
     ((v q).mem_unitGroup_iff_ord_eq_zero _).2 <| by
       rw [coe_fracUnit, (hv q).ord_algebraMap_eq_zero hbq]
   have ho := (v q).ord_algebraMap_eq_toNat_ringOrd (hsurj q) (hv q) ha
   rw [← coe_fracUnit (K := K) ha] at ho
-  rw [(v q).tameSymbol_coe_right _ ⟨_, hmem⟩, residueOrd_zpow,
+  rw [(v q).tameSymbol_coe_right _ ⟨_, hmem⟩, ofMul_zpow, map_zsmul, smul_eq_mul,
     residueOrd_unitGroupToResidueFieldUnits hv q hbq _ (coe_fracUnit hb), ho, divisorTerm,
     ENat.toNat_mul]
   push_cast
@@ -233,12 +226,12 @@ private lemma residueOrd_tameSymbol_of_notMem (hsurj : ∀ q, Function.Surjectiv
 private lemma finsum_residueOrd_tameSymbol_of_disjoint (hsurj : ∀ q, Function.Surjective (v q))
     {a b : A} (ha : a ≠ 0) (hb : b ≠ 0) (hab : ∀ q : {q : PrimeSpectrum A // q.asIdeal.height = 1},
       a ∉ q.val.asIdeal ∨ b ∉ q.val.asIdeal) :
-    ∑ᶠ q, residueOrd hv q ((v q).tameSymbol (fracUnit K ha) (fracUnit K hb)) = 0 := by
-  have hterm (q) : residueOrd hv q ((v q).tameSymbol (fracUnit K ha) (fracUnit K hb)) =
+    ∑ᶠ q, residueOrd hv q (.ofMul ((v q).tameSymbol (fracUnit K ha) (fracUnit K hb))) = 0 := by
+  have hterm (q) : residueOrd hv q (.ofMul ((v q).tameSymbol (fracUnit K ha) (fracUnit K hb))) =
       ((divisorTerm b a q.val).toNat : ℤ) - ((divisorTerm a b q.val).toNat : ℤ) := by
     by_cases hbq : b ∈ q.val.asIdeal
     · have haq := (hab q).resolve_right (not_not.2 hbq)
-      rw [Valuation.tameSymbol_swap, ← zpow_neg_one, residueOrd_zpow,
+      rw [Valuation.tameSymbol_swap, ofMul_inv, map_neg,
         residueOrd_tameSymbol_of_notMem hv hsurj q hb ha haq, divisorTerm_eq_zero b haq]
       simp
     · rw [residueOrd_tameSymbol_of_notMem hv hsurj q ha hb hbq, divisorTerm_eq_zero a hbq]
@@ -260,7 +253,7 @@ theorem finite_support_log_ordFrac_tameSymbol (x y : Kˣ) :
       ((hv q).residueFieldEquiv.symm
         ((v q).tameSymbol x y : ResidueField (v q).valuationSubring)))).Finite :=
   (finite_setOf_tameSymbol_ne_one (finite_setOf_ord_ne_zero_of_isCenteredAt hv) x y).subset
-    fun q hq h ↦ hq (by simp only [← residueOrd_def, h, residueOrd_one])
+    fun q hq h ↦ hq (by simp only [← residueOrd_ofMul, h, ofMul_one, map_zero])
 
 /-- **Tame reciprocity on a two-dimensional domain.** Let `A` be a Noetherian domain of dimension
 at most two whose localization `A_q` at every prime `q` of height one is a discrete valuation ring,
@@ -272,23 +265,23 @@ theorem finsum_log_ordFrac_tameSymbol_eq_zero (hsurj : ∀ q, Function.Surjectiv
     (x y : Kˣ) :
     ∑ᶠ q, WithZero.log (Ring.ordFrac (A ⧸ q.val.asIdeal) ((hv q).residueFieldEquiv.symm
       ((v q).tameSymbol x y : ResidueField (v q).valuationSubring))) = 0 := by
-  let c (x y : Kˣ) : ℤ := ∑ᶠ q, residueOrd hv q ((v q).tameSymbol x y)
+  let c (x y : Kˣ) : ℤ := ∑ᶠ q, residueOrd hv q (.ofMul ((v q).tameSymbol x y))
   have hfin (x y : Kˣ) :
-      (Function.support fun q ↦ residueOrd hv q ((v q).tameSymbol x y)).Finite := by
-    simpa only [residueOrd_def] using finite_support_log_ordFrac_tameSymbol hv x y
+      (Function.support fun q ↦ residueOrd hv q (.ofMul ((v q).tameSymbol x y))).Finite := by
+    simpa only [residueOrd_ofMul] using finite_support_log_ordFrac_tameSymbol hv x y
+  -- The order of vanishing of the tame symbol is a Steinberg pairing at each `q`; sum over `q`.
+  have hS (q) := (v q).isSteinbergPairing_tameSymbol.comp_addMonoidHom (residueOrd hv q)
   have hc : IsSteinbergPairing c :=
-    { map_mul_left x x' y := by
-        simp only [c, Valuation.tameSymbol_mul_left, residueOrd_mul]
-        exact finsum_add_distrib (hfin x y) (hfin x' y)
-      map_mul_right x y y' := by
-        simp only [c, Valuation.tameSymbol_mul_right, residueOrd_mul]
-        exact finsum_add_distrib (hfin x y) (hfin x y')
-      map_one_left y := by simp [c, residueOrd_one]
-      map_one_right x := by simp [c, residueOrd_one]
-      map_add_eq_one x y h := by
-        simp [c, Valuation.tameSymbol_of_add_eq_one _ h, residueOrd_one] }
+    { map_mul_left x x' y := (finsum_congr fun q ↦ (hS q).map_mul_left x x' y).trans
+        (finsum_add_distrib (hfin x y) (hfin x' y))
+      map_mul_right x y y' := (finsum_congr fun q ↦ (hS q).map_mul_right x y y').trans
+        (finsum_add_distrib (hfin x y) (hfin x y'))
+      map_one_left y := (finsum_congr fun q ↦ (hS q).map_one_left y).trans finsum_zero
+      map_one_right x := (finsum_congr fun q ↦ (hS q).map_one_right x).trans finsum_zero
+      map_add_eq_one x y h :=
+        (finsum_congr fun q ↦ (hS q).map_add_eq_one x y h).trans finsum_zero }
   have hord := finite_setOf_ord_ne_zero_of_isCenteredAt hv
-  simp_rw [← residueOrd_def]
+  simp_rw [← residueOrd_ofMul]
   refine hc.eq_zero_of_forall_ord_eq_zero_or_ord_eq_zero (v := v) hord
     (fun T q hT ↦ ?_) (fun x y hxy ↦ ?_) x y
   · exact exists_ord_eq_one_of_isCenteredAt hv (hsurj q) hT
