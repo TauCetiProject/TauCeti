@@ -15,6 +15,7 @@ import TauCeti.LinearAlgebra.RootSystem.BaseChange.Base
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Base.Basic
 import TauCeti.LinearAlgebra.RootSystem.Component.Base
 import TauCeti.LinearAlgebra.RootSystem.Component.BaseChange.Rationalization
+import TauCeti.LinearAlgebra.RootSystem.Component.RootString
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Classification
 import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Pairing
 import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
@@ -48,6 +49,8 @@ root system to which the Cartan-Killing classification applies.
 * `RootPairing.Base.componentIndexEquiv_mem_support_iff`: it matches the simple roots.
 * `RootPairing.Base.cartanMatrix_componentSupportEquiv`: the bijection on simple roots matches the
   Cartan matrices.
+* `RootPairing.Base.coroot_eq_sum_componentIndexEquiv`: it matches the coordinates of the coroots in
+  the simple coroots.
 * `RootPairing.Base.componentDynkinType_eq_of_equiv`: the integer pairings of the component
   determine its type.
 * `RootPairing.Base.componentDynkinType_eq_componentDynkinType`: the type does not depend on the
@@ -192,6 +195,35 @@ theorem cartanMatrix_componentSupportEquiv (b : P.Base) (C : P.Component)
   rw [← DynkinType.pairing_simpleIndex _ (b.valid_componentDynkinType C),
     ← componentIndexEquiv_eq_simpleIndex, ← componentIndexEquiv_eq_simpleIndex,
     pairing_componentIndexEquiv, cartanMatrix, cartanMatrixIn_def, pairingIn_eq_pairing]
+
+/-- **The coordinates of a coroot in the simple coroots are those of its Dynkin type**: a coroot of
+an irreducible component is the combination of the simple coroots of the component whose
+coefficients are the coordinates of the corresponding coroot in the pinned simply connected root
+datum. -/
+theorem coroot_eq_sum_componentIndexEquiv (b : P.Base) (C : P.Component) (j : C.supp) :
+    P.coroot j = ∑ k, ((b.componentDynkinType C).simplyConnectedRootDatum
+        (b.valid_componentDynkinType C)).coroot (b.componentIndexEquiv C j) k •
+      P.coroot ((b.componentIndexEquiv C).symm
+        ((b.componentDynkinType C).simpleIndex (b.valid_componentDynkinType C) k)) := by
+  set t := b.componentDynkinType C
+  set ht := b.valid_componentDynkinType C
+  set e := b.componentIndexEquiv C with he
+  set Q := t.simplyConnectedRootDatum ht
+  have hQ : Q.coroot (e j) = ∑ k, Q.coroot (e j) k • Q.coroot (t.simpleIndex ht k) := by
+    simp only [Q, DynkinType.coroot_simpleIndex]
+    exact pi_eq_sum_univ' _
+  -- The relation between coroots `-β^∨ + ∑ cₖ αₖ^∨ = 0` holds in `Q`, so it holds in `P`.
+  have h := (sum_zsmul_root_eq_zero_iff_of_pairingIn (P := (P.ambientComponentPairing C).flip)
+    (P₂ := Q.flip) e (fun i k ↦ by
+      rw [pairingIn_eq_pairing, pairingIn_eq_pairing, pairing_flip, pairing_flip,
+        ambientComponentPairing_pairing, he, b.pairing_componentIndexEquiv])
+    (fun a : Option (Fin t.rank) ↦ a.elim (-1) (Q.coroot (e j)))
+    (fun a ↦ a.elim j fun k ↦ e.symm (t.simpleIndex ht k))).mp (by
+      simp only [Fintype.sum_option, Option.elim_none, Option.elim_some, flip_root,
+        Equiv.apply_symm_apply, ← hQ, neg_one_zsmul, neg_add_cancel])
+  simp only [Fintype.sum_option, Option.elim_none, Option.elim_some, flip_root,
+    ambientComponentPairing_coroot, neg_one_zsmul] at h
+  exact neg_add_eq_zero.mp h
 
 /-- **Uniqueness of the Dynkin type of a component.** A valid type whose pinned simply connected
 root datum matches the roots of the component with their integer pairings is the Dynkin type of the

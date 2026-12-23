@@ -8,6 +8,7 @@ module
 import Mathlib.CategoryTheory.Abelian.Refinements
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomologySequenceLemmas
+public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
@@ -74,6 +75,9 @@ variable, such as for the cup product in Tate cohomology.
   an isomorphism.
 * `CategoryTheory.ShortComplex.ShortExact.exists_cycles_lift_δ`: the connecting map of a short
   exact sequence of complexes, computed on all cycles at once through a pullback lift.
+* `CategoryTheory.ShortComplex.ShortExact.δ_eq_homologyMap_comp_shiftIso_hom_app`: the connecting
+  map of a short exact sequence of cochain complexes is induced by a cochain map
+  `ψ : S.X₃ ⟶ S.X₁⟦1⟧` once a section of `S.X₂ ⟶ S.X₃` in one degree has differential `σ' d + f ψ`.
 * `CategoryTheory.ShortComplex.ShortExact.liftδIso`,
   `CategoryTheory.ShortComplex.ShortExact.liftδIso_hom_comp_homologyMap`: the connecting map of a
   short exact sequence `A ⟶ X ⟶ Q` lifts to an isomorphism `Hᵢ(Q) ≅ Hⱼ(K)` along the kernel
@@ -350,6 +354,43 @@ lemma exists_cycles_lift_δ {i j : ι} (hij : c.Rel i j) :
     simp [← cancel_mono (S.X₃.iCycles i)]
   have := hS.δ_eq i j hij (a₃ ≫ S.X₃.iCycles i) (by simp) a₂ h₂ a₁ h₁ _ rfl
   rwa [e₃] at this
+
+end CategoryTheory.ShortComplex.ShortExact
+
+/-! ### The connecting map from a section up to a cochain map -/
+
+namespace CategoryTheory.ShortComplex.ShortExact
+
+variable {S : ShortComplex (CochainComplex C ℤ)} (hS : S.ShortExact)
+
+/-- **The connecting map from a section up to a cochain map.** Let `S` be a short exact sequence
+of cochain complexes and `ψ : S.X₃ ⟶ S.X₁⟦1⟧` a cochain map. If, in degree `n₀`, some section
+`σ` of `S.X₂ ⟶ S.X₃` has differential `d σ = σ' d + f ψ` for a map `σ'` in degree `n₁ = n₀ + 1`,
+then the connecting map `H^{n₀}(S.X₃) ⟶ H^{n₁}(S.X₁)` is the map induced by `ψ`, followed by the
+identification `H^{n₀}(S.X₁⟦1⟧) ≅ H^{n₁}(S.X₁)`. Only a section in the degree `n₀` is needed:
+`σ'` is any map. -/
+lemma δ_eq_homologyMap_comp_shiftIso_hom_app (ψ : S.X₃ ⟶ S.X₁⟦(1 : ℤ)⟧) (n₀ n₁ : ℤ)
+    (h : n₀ + 1 = n₁) (σ : S.X₃.X n₀ ⟶ S.X₂.X n₀) (σ' : S.X₃.X n₁ ⟶ S.X₂.X n₁)
+    (hσ : σ ≫ S.g.f n₀ = 𝟙 _)
+    (hψ : σ ≫ S.X₂.d n₀ n₁ = S.X₃.d n₀ n₁ ≫ σ' +
+      ψ.f n₀ ≫ (S.X₁.shiftFunctorObjXIso 1 n₀ n₁ (by lia)).hom ≫ S.f.f n₁) :
+    hS.δ n₀ n₁ (by simpa using h) = HomologicalComplex.homologyMap ψ n₀ ≫
+      ((HomologicalComplex.homologyFunctor C (ComplexShape.up ℤ) 0).shiftIso 1 n₀ n₁
+        (by lia)).hom.app S.X₁ := by
+  rw [← cancel_epi (S.X₃.homologyπ n₀)]
+  have key := hS.δ_eq n₀ n₁ (by simpa using h) (S.X₃.iCycles n₀) (by simp)
+    (S.X₃.iCycles n₀ ≫ σ) (by simp [hσ])
+    (S.X₃.iCycles n₀ ≫ ψ.f n₀ ≫ (S.X₁.shiftFunctorObjXIso 1 n₀ n₁ (by lia)).hom)
+    (by simp [hψ]) (n₁ + 1) (by simp)
+  have e : S.X₃.liftCycles (S.X₃.iCycles n₀) n₁ (by simp; lia) (by simp) = 𝟙 _ := by
+    rw [← cancel_mono (S.X₃.iCycles n₀)]
+    simp
+  rw [e, Category.id_comp] at key
+  rw [key, HomologicalComplex.homologyπ_naturality_assoc,
+    CochainComplex.homologyπ_homologyFunctor_shiftIso_hom_app]
+  refine (congrArg (· ≫ S.X₁.homologyπ n₁) ?_).trans (Category.assoc _ _ _)
+  rw [← cancel_mono (S.X₁.iCycles n₁)]
+  simp
 
 end CategoryTheory.ShortComplex.ShortExact
 

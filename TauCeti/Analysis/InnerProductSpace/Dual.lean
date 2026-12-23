@@ -60,6 +60,8 @@ No inner product instance on the algebraic dual is installed.
   of the form.
 * `InnerProductSpace.continuousLinearMapOfBilin_neg`: the Riesz operator of `-B` is the negative
   of that of `B`.
+* `InnerProductSpace.continuousLinearMapOfBilin_smul`: the Riesz operator of `w • B` is
+  `conj w` times that of `B`.
 * `InnerProductSpace.adjoint_continuousLinearMapOfBilin`: over `ℝ`, the adjoint of the Riesz
   operator represents the transposed form.
 * `InnerProductSpace.isSelfAdjoint_continuousLinearMapOfBilin` and
@@ -177,6 +179,13 @@ theorem ker_continuousLinearMapOfBilin (B : E →L⋆[𝕜] E →L[𝕜] 𝕜) :
 theorem continuousLinearMapOfBilin_neg (B : E →L⋆[𝕜] E →L[𝕜] 𝕜) :
     continuousLinearMapOfBilin (-B) = -continuousLinearMapOfBilin B :=
   ContinuousLinearMap.comp_neg _ _
+
+/-- The Fréchet–Riesz operator of a scalar multiple `w • B` is `conj w` times the Riesz operator
+of `B`: both sides pair with `v` to `w * B u v`. -/
+@[simp]
+theorem continuousLinearMapOfBilin_smul (w : 𝕜) (B : E →L⋆[𝕜] E →L[𝕜] 𝕜) :
+    continuousLinearMapOfBilin (w • B) = starRingEnd 𝕜 w • continuousLinearMapOfBilin B :=
+  ContinuousLinearMap.comp_smulₛₗ _ _ _
 
 /-- Evaluating functionals at each other's Riesz representatives is conjugate-symmetric:
 `β(α♯) = conj (α(β♯))`. Over `ℝ` this says `β(α♯) = α(β♯)`. -/
