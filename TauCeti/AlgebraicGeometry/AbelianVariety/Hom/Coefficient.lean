@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
 public import Mathlib.CategoryTheory.Linear.Basic
+public import Mathlib.CategoryTheory.Retract
 public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Localization.FractionRing
@@ -27,7 +28,9 @@ for the use of the units of the rational endomorphism algebra.
 The `R`-linear category `WithCoefficients R K` uses these Hom spaces, so invertible
 coefficient homomorphisms are isomorphisms in the usual categorical sense. Over a localization
 of `ℤ`, an integral homomorphism becomes invertible exactly when it has a two-sided integral
-inverse up to multiplication by a common denominator.
+inverse up to multiplication by a common denominator. Likewise `B` is a retract of `A` in
+that category exactly when there are integral homomorphisms `f : B ⟶ A` and `r : A ⟶ B` with
+`f ≫ r` multiplication by a denominator.
 -/
 
 public section
@@ -680,5 +683,52 @@ theorem isIso_rat_coefficientFunctor_map_iff (f : A ⟶ B) :
   rw [isIso_coefficientFunctor_map_iff_of_isLocalization ℚ ℤ⁰]
   exact ⟨fun ⟨n, g, hA, hB⟩ ↦ ⟨n, g, nonZeroDivisors.ne_zero n.property, hA, hB⟩,
     fun ⟨n, g, hn, hA, hB⟩ ↦ ⟨⟨n, mem_nonZeroDivisors_of_ne_zero hn⟩, g, hA, hB⟩⟩
+
+/-- Over a localization `R` of `ℤ` at `S`, `B` is a retract of `A` with coefficients in `R`
+exactly when there are integral homomorphisms `f : B ⟶ A` and `r : A ⟶ B` whose composite
+`f ≫ r` is multiplication by an element of `S`. -/
+theorem nonempty_retract_coefficientFunctor_iff_of_isLocalization (R : Type v) [CommRing R]
+    [Algebra ℤ R] (S : Submonoid ℤ) [IsLocalization S R] (A B : AbelianVariety K) :
+    Nonempty (Retract ((coefficientFunctor R).obj B) ((coefficientFunctor R).obj A)) ↔
+      ∃ (n : S) (f : B ⟶ A) (r : A ⟶ B), f ≫ r = mulBy B (n : ℤ) := by
+  let F : AbelianVariety K ⥤ WithCoefficients R K := coefficientFunctor R
+  constructor
+  · rintro ⟨ρ⟩
+    -- Clear the denominators of the two coefficient homomorphisms separately.
+    obtain ⟨m, f, hf₀⟩ := CoefficientHom.exists_zsmul_eq_ofHom_of_isLocalization S
+      (coefficientFunctorHomLinearEquiv R B A ρ.i)
+    obtain ⟨k, r, hr₀⟩ := CoefficientHom.exists_zsmul_eq_ofHom_of_isLocalization S
+      (coefficientFunctorHomLinearEquiv R A B ρ.r)
+    have hf : (m : ℤ) • ρ.i = F.map f := (coefficientFunctorHomLinearEquiv R B A).injective (by
+      rw [map_zsmul, hf₀, coefficientFunctorHomLinearEquiv_map])
+    have hr : (k : ℤ) • ρ.r = F.map r := (coefficientFunctorHomLinearEquiv R A B).injective (by
+      rw [map_zsmul, hr₀, coefficientFunctorHomLinearEquiv_map])
+    have hB : F.map (f ≫ r) = F.map (mulBy B ((m * k : S) : ℤ)) := by
+      rw [F.map_comp, ← hf, ← hr, Preadditive.zsmul_comp, Preadditive.comp_zsmul, ρ.retract,
+        smul_smul, coefficientFunctor_map_mulBy, Submonoid.coe_mul, mul_comm]
+    -- The two integral composites agree up to torsion, which a further power removes.
+    obtain ⟨d, hd⟩ := (CoefficientHom.ofHom_eq_iff_exists_zpow_eq (R := R) S).mp
+      (by simpa only [F, coefficientFunctorHomLinearEquiv_map] using
+        congrArg (coefficientFunctorHomLinearEquiv R B B) hB)
+    refine ⟨m * k * d, f, r ^ (d : ℤ), ?_⟩
+    rw [Hom.comp_zpow, hd]
+    simp only [Submonoid.coe_mul, mulBy_eq_zpow, ← zpow_mul]
+  · rintro ⟨n, f, r, h⟩
+    obtain ⟨u, hu⟩ : IsUnit ((n : ℤ) : R) := by
+      simpa only [eq_intCast] using IsLocalization.map_units R n
+    refine ⟨⟨F.map f, u⁻¹ • F.map r, ?_⟩⟩
+    rw [Linear.comp_units_smul, ← F.map_comp, h, coefficientFunctor_map_mulBy]
+    simpa only [Units.smul_def, hu, Int.cast_smul_eq_zsmul R] using
+      inv_smul_smul u (𝟙 (F.obj B))
+
+/-- With rational coefficients, `B` is a retract of `A` exactly when there are integral
+homomorphisms `f : B ⟶ A` and `r : A ⟶ B` whose composite `f ≫ r` is multiplication by a
+nonzero integer. -/
+theorem nonempty_retract_rat_coefficientFunctor_iff (A B : AbelianVariety K) :
+    Nonempty (Retract ((coefficientFunctor ℚ).obj B) ((coefficientFunctor ℚ).obj A)) ↔
+      ∃ (n : ℤ) (f : B ⟶ A) (r : A ⟶ B), n ≠ 0 ∧ f ≫ r = mulBy B n := by
+  rw [nonempty_retract_coefficientFunctor_iff_of_isLocalization ℚ ℤ⁰]
+  exact ⟨fun ⟨n, f, r, h⟩ ↦ ⟨n, f, r, nonZeroDivisors.ne_zero n.property, h⟩,
+    fun ⟨n, f, r, hn, h⟩ ↦ ⟨⟨n, mem_nonZeroDivisors_of_ne_zero hn⟩, f, r, h⟩⟩
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
