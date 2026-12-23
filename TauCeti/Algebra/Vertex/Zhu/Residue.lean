@@ -33,8 +33,11 @@ and `k = 2` of `Y(a,z) b` are Zhu's products `a * b` and `a ∘ b`, which define
 
 ## Main results
 
-* `VertexOperator.zhuResidue_derivative`: integration by parts against `(1 + z)^{w+1} / z`,
-  `Res((1+z)^{w+1} ∂Y(z) v / z) + w Res((1+z)^w Y(z) v / z) = Res((1+z)^w Y(z) v / z²)`.
+* `VertexOperator.zhuResidue_derivative`: integration by parts against `(1 + z)^{w+1} / z^k`,
+  `Res((1+z)^{w+1} ∂Y(z) v / z^k) + (w + 1 - k) Res((1+z)^w Y(z) v / z^k) =
+  k Res((1+z)^w Y(z) v / z^{k+1})`.
+* `VertexOperator.zhuResidue_add_one_succ`: Pascal's rule
+  `Res((1+z)^{w+1} Y(z) v / z^{k+1}) = Res((1+z)^w Y(z) v / z^{k+1}) + Res((1+z)^w Y(z) v / z^k)`.
 * `VertexOperator.zhuResidue_idField_succ`: the residues of the identity field.
 * `TauCeti.FormalVertexAxioms.zhuResidue_one_field_apply_vacuum` and
   `TauCeti.FormalVertexAxioms.zhuResidue_two_field_apply_vacuum`: on the vacuum, creation gives
@@ -118,33 +121,72 @@ theorem zhuResidue_idField_succ (w : ℤ) (k : ℕ) (v : V) :
     have : (i : ℤ) - (k + 1) ≠ -1 := by omega
     simp [ncoeff_idField, this]
 
-/-- Integration by parts for Zhu's residues:
-`Res((1+z)^{w+1} ∂Y(z) v / z) + w Res((1+z)^w Y(z) v / z) = Res((1+z)^w Y(z) v / z²)`. -/
-theorem zhuResidue_derivative (w : ℤ) (Y : VertexOperator R V) (v : V) :
-    zhuResidue (w + 1) 1 (derivative Y) v + w • zhuResidue w 1 Y v = zhuResidue w 2 Y v := by
+/-- Integration by parts for Zhu's residues against `(1 + z)^{w+1} / z^k`:
+`Res((1+z)^{w+1} ∂Y(z) v / z^k) + (w + 1 - k) Res((1+z)^w Y(z) v / z^k) =
+k Res((1+z)^w Y(z) v / z^{k+1})`. -/
+theorem zhuResidue_derivative (w : ℤ) (k : ℕ) (Y : VertexOperator R V) (v : V) :
+    zhuResidue (w + 1) k (derivative Y) v + (w + 1 - k) • zhuResidue w k Y v =
+      (k : ℤ) • zhuResidue w (k + 1) Y v := by
   obtain ⟨N, hN⟩ := Y.exists_forall_ncoeff_apply_eq_zero v
   have hd : ∀ n : ℤ, ((N + 1 : ℕ) : ℤ) ≤ n → ((derivative Y)[[n]]) v = 0 := fun n hn ↦ by
     rw [ncoeff_derivative, LinearMap.smul_apply, hN _ (by omega), smul_zero]
-  -- Split off the `i = 0` terms; the remaining terms are indexed by `i + 1` for `i ≤ N`.
-  have h₁ : zhuResidue (w + 1) 1 (derivative Y) v =
-      ∑ i ∈ Finset.range (N + 1),
-        (Ring.choose (w + 1) (i + 1) * -(i : ℤ)) • (Y[[(i : ℤ) - 1]]) v + (Y[[-2]]) v := by
-    rw [zhuResidue_eq_sum_range hd (M := N + 2) (by omega), Finset.sum_range_succ']
-    simp [ncoeff_derivative, mul_smul]
-  have h₂ : zhuResidue w 1 Y v =
-      ∑ i ∈ Finset.range (N + 1), Ring.choose w i • (Y[[(i : ℤ) - 1]]) v :=
-    zhuResidue_eq_sum_range hN (by omega)
-  have h₃ : zhuResidue w 2 Y v =
-      ∑ i ∈ Finset.range (N + 1), Ring.choose w (i + 1) • (Y[[(i : ℤ) - 1]]) v + (Y[[-2]]) v := by
-    rw [zhuResidue_eq_sum_range hN (M := N + 2) (by omega), Finset.sum_range_succ']
+  -- Split off the `i = 0` terms; the remaining terms are indexed by `i + 1` for `i < N + k`.
+  have h₁ : zhuResidue (w + 1) k (derivative Y) v =
+      ∑ i ∈ Finset.range (N + k),
+        (Ring.choose (w + 1) (i + 1) * ((k : ℤ) - 1 - i)) • (Y[[(i : ℤ) - k]]) v +
+        (k : ℤ) • (Y[[-(k : ℤ) - 1]]) v := by
+    rw [zhuResidue_eq_sum_range hd (M := N + k + 1) (by omega), Finset.sum_range_succ']
     congr 1
     · refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [show ((i + 1 : ℕ) : ℤ) - (2 : ℕ) = (i : ℤ) - 1 by omega]
-    · simp
-  rw [h₁, h₂, h₃, add_right_comm, Finset.smul_sum, ← Finset.sum_add_distrib]
-  -- Compare coefficients using `(w + 1 choose i + 1) (-i) + w (w choose i) = (w choose i + 1)`.
+      rw [ncoeff_derivative, LinearMap.smul_apply, smul_smul,
+        show ((i + 1 : ℕ) : ℤ) - k - 1 = i - k by omega,
+        show -(((i + 1 : ℕ) : ℤ) - k) = k - 1 - i by omega]
+    · rw [ncoeff_derivative, LinearMap.smul_apply, Ring.choose_zero_right, one_smul,
+        show ((0 : ℕ) : ℤ) - k - 1 = -k - 1 by simp, show -(((0 : ℕ) : ℤ) - k) = k by simp]
+  have h₂ : zhuResidue w k Y v =
+      ∑ i ∈ Finset.range (N + k), Ring.choose w i • (Y[[(i : ℤ) - k]]) v :=
+    zhuResidue_eq_sum_range hN le_rfl
+  have h₃ : zhuResidue w (k + 1) Y v =
+      ∑ i ∈ Finset.range (N + k), Ring.choose w (i + 1) • (Y[[(i : ℤ) - k]]) v +
+        (Y[[-(k : ℤ) - 1]]) v := by
+    rw [zhuResidue_eq_sum_range hN (M := N + k + 1) (by omega), Finset.sum_range_succ']
+    congr 1
+    · refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [show ((i + 1 : ℕ) : ℤ) - ((k + 1 : ℕ) : ℤ) = i - k by omega]
+    · rw [Ring.choose_zero_right, one_smul,
+        show ((0 : ℕ) : ℤ) - ((k + 1 : ℕ) : ℤ) = -k - 1 by omega]
+  rw [h₁, h₂, h₃, smul_add, Finset.smul_sum, Finset.smul_sum, add_right_comm,
+    ← Finset.sum_add_distrib]
+  -- Compare coefficients using Pascal's rule and
+  -- `(i + 1) (w + 1 choose i + 1) = (w + 1) (w choose i)`.
   refine congrArg (· + _) (Finset.sum_congr rfl fun i _ ↦ ?_)
-  rw [smul_smul, ← add_smul, TauCeti.Ring.choose_succ_mul_neg_add_mul_choose]
+  rw [smul_smul, smul_smul, ← add_smul]
+  congr 1
+  have hP := Ring.choose_succ_succ w i
+  have hH := TauCeti.Ring.add_one_mul_choose_add_one (w + 1) i
+  rw [add_sub_cancel_right] at hH
+  linear_combination (k : ℤ) * hP - hH
+
+/-- Pascal's rule for Zhu's residues, from `(1 + z)^{w+1} / z^{k+1} = (1 + z)^w / z^{k+1} +
+(1 + z)^w / z^k`: `Res((1+z)^{w+1} Y(z) v / z^{k+1}) = Res((1+z)^w Y(z) v / z^{k+1}) +
+Res((1+z)^w Y(z) v / z^k)`. -/
+theorem zhuResidue_add_one_succ (w : ℤ) (k : ℕ) (Y : VertexOperator R V) (v : V) :
+    zhuResidue (w + 1) (k + 1) Y v = zhuResidue w (k + 1) Y v + zhuResidue w k Y v := by
+  obtain ⟨N, hN⟩ := Y.exists_forall_ncoeff_apply_eq_zero v
+  have h (w' : ℤ) : zhuResidue w' (k + 1) Y v =
+      ∑ i ∈ Finset.range (N + k), Ring.choose w' (i + 1) • (Y[[(i : ℤ) - k]]) v +
+        (Y[[-(k : ℤ) - 1]]) v := by
+    rw [zhuResidue_eq_sum_range hN (M := N + k + 1) (by omega), Finset.sum_range_succ']
+    congr 1
+    · refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [show ((i + 1 : ℕ) : ℤ) - ((k + 1 : ℕ) : ℤ) = i - k by omega]
+    · rw [Ring.choose_zero_right, one_smul,
+        show ((0 : ℕ) : ℤ) - ((k + 1 : ℕ) : ℤ) = -k - 1 by omega]
+  rw [h, h, zhuResidue_eq_sum_range hN (M := N + k) le_rfl, add_assoc, add_comm ((Y[[_]]) v),
+    ← add_assoc, ← Finset.sum_add_distrib]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Ring.choose_succ_succ, add_smul, add_comm]
 
 /-- Zhu's residues are natural in linear maps intertwining every mode on the given vector. -/
 theorem map_zhuResidue (f : V →ₗ[R] W) {Y : VertexOperator R V} {Y' : VertexOperator R W}
