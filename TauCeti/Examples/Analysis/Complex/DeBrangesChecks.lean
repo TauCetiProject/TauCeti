@@ -70,11 +70,9 @@ theorem memDeBranges_one : MemDeBranges (fun z ↦ z + I) 1 := by
 /-- `‖1‖² = ∫ dx / (1 + x²) = π` in `B(z + i)`. -/
 theorem norm_sq_one : ‖DeBrangesSpace.of 1 memDeBranges_one‖ ^ 2 = π := by
   rw [DeBrangesSpace.norm_sq_eq_integral, DeBrangesSpace.toFun_of, ← integral_univ_inv_one_add_sq]
-  congr 1 with x
-  rw [Pi.one_apply, norm_div, norm_one, div_pow, one_pow, one_div, ← normSq_eq_norm_sq,
-    normSq_apply]
-  simp
-  ring
+  have h (x : ℝ) : ‖(x : ℂ) + I‖ ^ 2 = 1 + x ^ 2 := by
+    simpa [normSq_eq_norm_sq, add_comm] using normSq_add_mul_I x 1
+  simp [h]
 
 /-- `‖K_w‖² = 1 / π = K_w(w)` in `B(z + i)`. -/
 theorem norm_kerFun_sq (w : ℂ) :

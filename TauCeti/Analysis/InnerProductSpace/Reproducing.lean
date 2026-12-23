@@ -80,11 +80,12 @@ theorem isGreatest_norm_apply_sq (x : X) :
   · refine ⟨((‖k‖⁻¹ : ℝ) : 𝕜) • k, ?_, ?_⟩
     · rw [norm_smul, RCLike.norm_ofReal, abs_of_nonneg (by positivity)]
       exact inv_mul_le_one
-    · rw [inner_smul_right, inner_self_eq_norm_sq_to_K, norm_mul, norm_pow, RCLike.norm_ofReal,
-        RCLike.norm_ofReal, abs_of_nonneg (by positivity), abs_of_nonneg (norm_nonneg k)]
-      rcases eq_or_ne ‖k‖ 0 with h0 | h0
-      · simp [h0]
-      · field_simp
+    · rcases eq_or_ne ‖k‖ 0 with h0 | h0
+      · simp [norm_eq_zero.1 h0]
+      · have h1 : ‖⟪k, ((‖k‖⁻¹ : ℝ) : 𝕜) • k⟫_𝕜‖ = ‖k‖⁻¹ * ‖k‖ ^ 2 := by
+          simp [inner_smul_right, inner_self_eq_norm_sq_to_K]
+        rw [h1]
+        field_simp
   · rintro _ ⟨h, hh, rfl⟩
     gcongr
     exact (norm_inner_le_norm k h).trans (mul_le_of_le_one_right (norm_nonneg k) hh)

@@ -136,9 +136,9 @@ theorem exists_forall_norm_apply_le_mul_deBrangesNorm (hE : Differentiable ℂ E
       hg.diffContOnCl (fun w hw ↦ ?_) ?_
     · rw [frontier_ball _ hr0.ne', mem_sphere_zero_iff_norm] at hw
       have hw2 : ‖w ^ 2 - (r : ℂ) ^ 2‖ = 2 * r * |w.im| := by
-        have h1 : (r : ℂ) ^ 2 = w * conj w := by rw [mul_conj, normSq_eq_norm_sq, hw]; simp
-        rw [h1, pow_two, ← mul_sub, norm_mul, hw, sub_conj]
-        simp
+        have h1 : (r : ℂ) ^ 2 = w * conj w := by rw [mul_conj', hw]
+        have h2 : ‖w - conj w‖ = 2 * |w.im| := by simp [sub_conj]
+        rw [h1, pow_two, ← mul_sub, norm_mul, hw, h2]
         ring
       refine abs_le_of_sq_le_sq' ?_ (by positivity) |>.2
       rw [norm_mul, hw2]

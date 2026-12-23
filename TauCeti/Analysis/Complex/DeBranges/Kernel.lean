@@ -256,10 +256,13 @@ private theorem inner_of_deBrangesKernel {w : ℂ} (hw : 0 < w.im) (F : DeBrange
         simp only [map_div₀, map_sub, map_mul, conj_conj, conj_I, conj_ofReal, map_ofNat]
         rw [← neg_sub (x : ℂ) w]
         field_simp
-    _ = toFun F w := by
-        rw [integral_const_mul, integral_sub (hi1.const_mul _) (hi2.const_mul _),
-          integral_const_mul, integral_const_mul, h3, mul_zero, sub_zero, mul_left_comm, ← h1,
-          mul_div_cancel₀ _ (hE.out.ne_zero hw)]
+    _ = (2 * π * I)⁻¹ * (E w * (∫ x : ℝ, toFun F x / E x / ((x : ℂ) - w)) -
+          conj (E (conj w)) * ∫ x : ℝ, conj (conj (toFun F x) / E x) / ((x : ℂ) - w)) := by
+        simp only [integral_const_mul, integral_sub (hi1.const_mul _) (hi2.const_mul _)]
+    _ = E w * ((2 * π * I)⁻¹ * ∫ x : ℝ, toFun F x / E x / ((x : ℂ) - w)) := by
+        rw [h3]
+        ring
+    _ = toFun F w := by rw [← h1, mul_div_cancel₀ _ (hE.out.ne_zero hw)]
 
 /-- **The reproducing kernel of a de Branges space**: for every `w : ℂ`, the kernel vector at `w` is
 the function `K_w(z) = (E(z) conj (E(w)) - E#(z) conj (E#(w))) / (2πi (conj w - z))`. -/

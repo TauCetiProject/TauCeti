@@ -195,11 +195,11 @@ theorem diracWeylDisc_zero_potential_eq_closedBall (ht : 0 < t) (hz : 0 < z.im) 
     inv_two_mul_im_mul_integral_norm_sq_diracFundamentalMatrix_zero_potential z hz.ne' t]
   congr 1
   simp only [diracHermiteBiehler_zero_potential, diracHermiteBiehlerDirichlet_zero_potential]
-  set a := exp (-I * (t * z))
-  set b := exp (-I * (t * conj z))
-  have ha : ‖a‖ = Real.exp (t * z.im) := by rw [← norm_cexp_neg_I_mul, mul_assoc]
+  set a := exp (-I * (t * z)) with ha_def
+  set b := exp (-I * (t * conj z)) with hb_def
+  have ha : ‖a‖ = Real.exp (t * z.im) := by rw [ha_def, ← mul_assoc, norm_cexp_neg_I_mul]
   have hb : ‖b‖ = Real.exp (-(t * z.im)) := by
-    rw [← mul_neg, ← conj_im, ← norm_cexp_neg_I_mul, mul_assoc]
+    rw [hb_def, ← mul_assoc, norm_cexp_neg_I_mul, conj_im, mul_neg]
   -- `|a|² = e^{2t Im z}` and `|b|² = e^{-2t Im z}`.
   have hab : ‖a‖ ^ 2 = Real.exp (2 * t * z.im) ∧ ‖b‖ ^ 2 = Real.exp (-(2 * t * z.im)) := by
     rw [ha, hb, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul]
