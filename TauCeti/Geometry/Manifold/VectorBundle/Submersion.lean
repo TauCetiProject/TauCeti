@@ -9,8 +9,8 @@ public import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Basic
 public import TauCeti.Geometry.Manifold.Submersion.Basic
-import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
+import TauCeti.Geometry.Manifold.FiberBundle.Basic
 
 /-!
 # The projection of a fibre bundle is a submersion
@@ -163,25 +163,18 @@ end ZeroSection
 variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
   {I : ModelWithCorners 𝕜 E H} [TopologicalSpace N] [ChartedSpace H N] in
 /-- Pulling a map back by the bundle projection preserves and reflects differentiability at a
-point. This holds even at the boundary, since fixing the fibre coordinate in the preferred
-trivialization gives a differentiable local section through any point. -/
-theorem mdifferentiableAt_comp_proj_iff {g : B → N} {z : TotalSpace F V} :
+point. Even at the boundary, fixing the fibre coordinate in the preferred trivialization
+gives a local section through `z` that is differentiable at `z.proj`. -/
+@[simp] theorem mdifferentiableAt_comp_proj_iff {g : B → N} {z : TotalSpace F V} :
     MDifferentiableAt (IB.prod 𝓘(𝕜, F)) I (g ∘ TotalSpace.proj) z ↔
       MDifferentiableAt IB I g z.proj := by
   refine ⟨fun hg ↦ ?_, fun hg ↦ hg.comp _ (mdifferentiableAt_proj V)⟩
   let e := FiberBundle.trivializationAt F V z.proj
   have hz : z.proj ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt _ _ _
-  let s := fun x ↦ e.toOpenPartialHomeomorph.symm (x, (e z).2)
-  have he : s z.proj = z := e.symm_apply_mk_proj (e.mem_source.mpr hz)
-  have hπ : TotalSpace.proj ∘ s =ᶠ[𝓝 z.proj] id := by
-    filter_upwards [e.open_baseSet.mem_nhds hz] with x hx using e.proj_symm_apply' hx
-  have hs : MDifferentiableAt IB (IB.prod 𝓘(𝕜, F)) s z.proj := by
-    rw [mdifferentiableAt_totalSpace_iff, he]
-    refine ⟨mdifferentiableAt_id.congr_of_eventuallyEq hπ,
-      (mdifferentiableAt_const (c := (e z).2)).congr_of_eventuallyEq ?_⟩
-    filter_upwards [e.open_baseSet.mem_nhds hz] with x hx
-    simpa only using congrArg Prod.snd (e.apply_symm_apply' (x := (e z).2) hx)
-  exact (hg.comp_of_eq z.proj hs he).congr_of_eventuallyEq (hπ.symm.fun_comp g)
+  have : ∀ b, Nonempty (V b) := fun b ↦ (FiberBundle.homeomorphAt F V b).toEquiv.nonempty
+  have hs := (TauCeti.contMDiffAt_totalSpaceMk_trivializationAt_symm
+    (IB := IB) (E := V) (n := 1) z.proj (e z).2).mdifferentiableAt one_ne_zero
+  exact hg.comp_of_eq z.proj hs (congrArg (TotalSpace.mk' F z.proj) (e.symm_proj_apply z hz))
 
 variable [IsManifold IB n B] [IsManifold (IB.prod 𝓘(𝕜, F)) n (TotalSpace F V)]
 
