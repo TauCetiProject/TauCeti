@@ -89,45 +89,50 @@ def homSubmodule (M N : Mod D A) : Submodule R (M.X ⟶ N.X) :=
 @[simp] theorem mem_homSubmodule {M N : Mod D A} (f : M.X ⟶ N.X) :
     f ∈ homSubmodule A R M N ↔ γ[A, M.X] ≫ f = (A ⊴ₗ f) ≫ γ[A, N.X] := Iff.rfl
 
+/-- The carrier of a module morphism belongs to the equivariant scalar submodule. -/
+theorem Hom.hom_mem_homSubmodule {M N : Mod D A} (f : M ⟶ N) :
+    f.hom ∈ homSubmodule A R M N :=
+  (mem_homSubmodule A R f.hom).mpr IsModHom.smul_hom
+
 /-- Module morphisms are exactly the equivariant carrier maps. -/
-def homEquiv (M N : Mod D A) : (M ⟶ N) ≃ homSubmodule A R M N where
-  toFun f := ⟨f.hom, (mem_homSubmodule A R f.hom).mpr IsModHom.smul_hom⟩
+def homSubmoduleEquiv (M N : Mod D A) : (M ⟶ N) ≃ homSubmodule A R M N where
+  toFun f := ⟨f.hom, Hom.hom_mem_homSubmodule A R f⟩
   invFun f := Mod.Hom.mk' f.val ((mem_homSubmodule A R f.val).mp f.property)
   left_inv _f := Mod.hom_ext _ _ rfl
   right_inv _f := Subtype.ext rfl
 
 /-- The hom bijection keeps the carrier map. -/
-@[simp] theorem homEquiv_apply {M N : Mod D A} (f : M ⟶ N) :
-    (homEquiv A R M N f).val = f.hom := (rfl)
+@[simp] theorem homSubmoduleEquiv_apply {M N : Mod D A} (f : M ⟶ N) :
+    (homSubmoduleEquiv A R M N f).val = f.hom := (rfl)
 
 /-- The inverse hom bijection keeps the carrier map. -/
-@[simp] theorem homEquiv_symm_apply_hom {M N : Mod D A} (f : homSubmodule A R M N) :
-    ((homEquiv A R M N).symm f).hom = f.val := (rfl)
+@[simp] theorem homSubmoduleEquiv_symm_apply_hom {M N : Mod D A}
+    (f : homSubmodule A R M N) : ((homSubmoduleEquiv A R M N).symm f).hom = f.val := (rfl)
 
 /-- The hom bijection preserves the inherited additive structure. -/
-def homAddEquiv (M N : Mod D A) : (M ⟶ N) ≃+ homSubmodule A R M N where
-  toEquiv := homEquiv A R M N
+def homSubmoduleAddEquiv (M N : Mod D A) : (M ⟶ N) ≃+ homSubmodule A R M N where
+  toEquiv := homSubmoduleEquiv A R M N
   map_add' f g := Subtype.ext (by
-    simp only [Equiv.toFun_as_coe, homEquiv_apply, Submodule.coe_add, add_hom])
+    simp only [Equiv.toFun_as_coe, homSubmoduleEquiv_apply, Submodule.coe_add, add_hom])
 
 /-- The additive hom equivalence keeps the carrier map. -/
-@[simp] theorem homAddEquiv_apply {M N : Mod D A} (f : M ⟶ N) :
-    (homAddEquiv A R M N f).val = f.hom := (rfl)
+@[simp] theorem homSubmoduleAddEquiv_apply {M N : Mod D A} (f : M ⟶ N) :
+    (homSubmoduleAddEquiv A R M N f).val = f.hom := (rfl)
 
 /-- The inverse additive hom equivalence keeps the carrier map. -/
-@[simp] theorem homAddEquiv_symm_apply_hom {M N : Mod D A} (f : homSubmodule A R M N) :
-    ((homAddEquiv A R M N).symm f).hom = f.val := (rfl)
+@[simp] theorem homSubmoduleAddEquiv_symm_apply_hom {M N : Mod D A}
+    (f : homSubmodule A R M N) : ((homSubmoduleAddEquiv A R M N).symm f).hom = f.val := (rfl)
 
 private theorem transported_smul_hom {M N : Mod D A} (r : R) (f : M ⟶ N) :
-    letI := (homAddEquiv A R M N).module R
+    letI := (homSubmoduleAddEquiv A R M N).module R
     (r • f).hom = r • f.hom := by
-  let _ := (homAddEquiv A R M N).module R
-  simpa only [AddEquiv.linearEquiv_apply, homAddEquiv_apply, Submodule.coe_smul] using
-    congrArg Subtype.val ((homAddEquiv A R M N).linearEquiv R |>.map_smul r f)
+  let _ := (homSubmoduleAddEquiv A R M N).module R
+  simpa only [AddEquiv.linearEquiv_apply, homSubmoduleAddEquiv_apply, Submodule.coe_smul] using
+    congrArg Subtype.val ((homSubmoduleAddEquiv A R M N).linearEquiv R |>.map_smul r f)
 
 /-- Modules over A inherit scalar-linear hom spaces from the action category. -/
 instance linear : Linear R (Mod D A) where
-  homModule M N := (homAddEquiv A R M N).module R
+  homModule M N := (homSubmoduleAddEquiv A R M N).module R
   smul_comp _ _ _ r f g := by
     apply Mod.hom_ext
     simp only [transported_smul_hom, Mod.comp_hom', Linear.smul_comp]
