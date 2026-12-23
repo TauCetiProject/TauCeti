@@ -32,11 +32,11 @@ countable metrizable space without isolated points. This file applies it to reco
 * A subset of a metrizable space is homeomorphic to `ℚ` if and only if it is nonempty, countable
   and preperfect (`TauCeti.nonempty_homeomorph_rat_iff_of_metrizableSpace`). This covers
   `ℚ ∩ [0, 1]`, which is the closure in `ℚ` of an open interval.
-* A countable dense subset of a densely ordered linear order without endpoints, for instance a
-  countable dense subset of `ℝ` such as `ℚ ∪ {√2}`, is homeomorphic to `ℚ` through a strictly
-  monotone homeomorphism (`Dense.exists_strictMono_homeomorph_rat`). The subset carries its order
-  topology, and Cantor's back-and-forth theorem `Order.iso_of_countable_dense` provides the order
-  isomorphism.
+* A countable dense subset of a nonempty densely ordered linear order without endpoints, for
+  instance a countable dense subset of `ℝ` such as `ℚ ∪ {√2}`, is homeomorphic to `ℚ` through a
+  strictly monotone homeomorphism (`Dense.exists_strictMono_homeomorph_rat`). The subset carries
+  its order topology, and Cantor's back-and-forth theorem `Order.iso_of_countable_dense` provides
+  the order isomorphism.
 * The endpoints of the middle-thirds Cantor set, that is the endpoints of the closed intervals of
   its construction, form the countable union `⋃ n, frontier (preCantorSet n)` of finite sets
   (`TauCeti.finite_frontier_preCantorSet`, by the recursion
@@ -106,9 +106,9 @@ section Order
 variable {X : Type*} [TopologicalSpace X] [LinearOrder X] [OrderTopology X] [DenselyOrdered X]
   [NoMinOrder X] [NoMaxOrder X] [Nonempty X]
 
-/-- **Countable dense sets as ordered copies of `ℚ`.** A countable dense subset of a densely ordered
-linear order without endpoints, with its order topology, is homeomorphic to `ℚ` through a strictly
-monotone homeomorphism. For instance, every countable dense subset of `ℝ` is. -/
+/-- **Countable dense sets as ordered copies of `ℚ`.** A countable dense subset of a nonempty
+densely ordered linear order without endpoints, with its order topology, is homeomorphic to `ℚ`
+through a strictly monotone homeomorphism. For instance, every countable dense subset of `ℝ` is. -/
 theorem Dense.exists_strictMono_homeomorph_rat {s : Set X} (hs : Dense s) (hc : s.Countable) :
     ∃ e : s ≃ₜ ℚ, StrictMono e := by
   have : Countable s := hc.to_subtype
