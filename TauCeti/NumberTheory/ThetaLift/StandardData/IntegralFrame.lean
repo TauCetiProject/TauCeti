@@ -16,7 +16,7 @@ Let `O` be a subring of a commutative ring `A` and `χ` a multiplicative charact
 `Q_A = (K_A^∨; I_A^∨; L_A^∨)`, and `P_X = (K | I | L)` an integral frame of `m′` with core `m`, both
 of rank `p`. This file first evaluates the standard row datum of `y I_A^∨`, for an integral `b × n`
 matrix `y`, at a matrix `P_X T Q_A` for any `T`: it is a constant `χ⁻¹(u)`, independent of
-`T`, times the standard row datum of `(y_b, 0, y_m, 0)` at `T`, where `(y_b, y_m)` is `y`
+`y` and `T`, times the standard row datum of `(y_b, 0, y_m, 0)` at `T`, where `(y_b, y_m)` is `y`
 read in coordinates `b ⊕ m ≃ n`. It then specialises to frames along a line (`p = Unit`) and `T`
 block upper triangular in the blocks of lines and cores: the datum is `χ⁻¹(u)` times `χ⁻¹` of the
 two corner entries of `T` times the standard row datum of `y` at the core block of `T`, provided
@@ -97,15 +97,14 @@ variable {A C : Type*} [CommRing A] [CommGroupWithZero C] (O : Subring A) (χ : 
 
 /-- **The standard row datum through two integral frames.** Let `P_A` be an integral frame of `n′`
 with core `n` and rank `p`, and `P_X` one of `m′` with core `m` and rank `p`, with
-`σ′ : b ⊕ m′ ≃ n′` and `σ : b ⊕ m ≃ n`, and let `y` be an integral `b × n` matrix. There is a unit
-`u` of `O` such that for every `T`, the datum of `y I_A^∨` (read in the coordinates `σ′`) at
+`σ′ : b ⊕ m′ ≃ n′` and `σ : b ⊕ m ≃ n`. There is a unit `u` of `O` such that for every integral
+`b × n` matrix `y` and every `T`, the datum of `y I_A^∨` (read in the coordinates `σ′`) at
 `P_X T Q_A` is `χ⁻¹(u)` times the datum of `(y_b, 0, y_m, 0)` at `T` with its columns in the
 order `σ.frameCore`, where `(y_b, y_m)` is `y` read in the coordinates `σ`. Here
 `P_X = (K | I | L)`, and `Q_A = (K_A^∨; I_A^∨; L_A^∨)` is the dual frame of `P_A`. -/
 theorem exists_standardRowDatum_integralFrame_mul_eq (PA : TauCeti.IntegralFrame O n' n p)
-    (PX : TauCeti.IntegralFrame O m' m p) (σ' : b ⊕ m' ≃ n') (σ : b ⊕ m ≃ n)
-    (y : Matrix b n O) :
-    ∃ u : Oˣ, ∀ T : Matrix (p ⊕ (m ⊕ p)) (p ⊕ (n ⊕ p)) A,
+    (PX : TauCeti.IntegralFrame O m' m p) (σ' : b ⊕ m' ≃ n') (σ : b ⊕ m ≃ n) :
+    ∃ u : Oˣ, ∀ (y : Matrix b n O) (T : Matrix (p ⊕ (m ⊕ p)) (p ⊕ (n ⊕ p)) A),
       O.standardRowDatum χ
           (of fun i j ↦ ⟨(y.map Subtype.val * PA.dualI) i (σ' j),
             Matrix.mul_apply_mem (fun i k ↦ (y i k).property) PA.mem_dualI i (σ' j)⟩)
@@ -144,7 +143,7 @@ theorem exists_standardRowDatum_integralFrame_mul_eq (PA : TauCeti.IntegralFrame
     refine Matrix.isUnit_det_of_right_inverse (B := fromBlocks 1 0 0 G' * R') ?_
     rw [Matrix.mul_assoc, ← Matrix.mul_assoc (fromBlocks 1 0 0 G), fromBlocks_multiply]
     simp [hGG', hRR']
-  refine ⟨h_unit.unit, fun T ↦ ?_⟩
+  refine ⟨h_unit.unit, fun y T ↦ ?_⟩
   have h_row : (of fun i j ↦ ⟨(y.map Subtype.val * PA.dualI) i (σ' j),
       Matrix.mul_apply_mem (fun i k ↦ (y i k).property) PA.mem_dualI i (σ' j)⟩ :
         Matrix b (b ⊕ m') O) = fromCols (of fun i j ↦ y i (σ j)).toCols₁
@@ -167,17 +166,16 @@ theorem exists_standardRowDatum_integralFrame_mul_eq (PA : TauCeti.IntegralFrame
 open scoped Classical in
 /-- **The standard row datum in two integral frames.** Let `P_A` be an integral frame of `n′`
 with core `n` along a line, and `P_X` one of `m′` with core `m` along a line, with
-`σ′ : b ⊕ m′ ≃ n′` and `σ : b ⊕ m ≃ n`. Let `y` be an integral `b × n` matrix. There is a unit
-`u` of `O` such that the datum of `y I_A^∨` (read in the coordinates `σ′`) at `P_X T Q_A` is
+`σ′ : b ⊕ m′ ≃ n′` and `σ : b ⊕ m ≃ n`. There is a unit `u` of `O` such that for every integral
+`b × n` matrix `y`, the datum of `y I_A^∨` (read in the coordinates `σ′`) at `P_X T Q_A` is
 `χ⁻¹(u) χ⁻¹(α) χ⁻¹(c₃)` times the datum of `y` at `Y` (both read in the coordinates `σ`) if `r`,
 `c₂` and `v` are integral, and `0` otherwise. Here `P_X = (K | I | L)`,
 `Q_A = (K_A^∨; I_A^∨; L_A^∨)` is the dual frame of `P_A`, and `T` is the block triangular matrix
 with rows `(α, r, c₂)`, `(0, Y, v)` and `(0, 0, c₃)` in the blocks of lines and cores; `χ⁻¹` is
 extended by zero off `O`. -/
 theorem exists_standardRowDatum_integralFrame_triangular_eq (PA : TauCeti.IntegralFrame O n' n Unit)
-    (PX : TauCeti.IntegralFrame O m' m Unit) (σ' : b ⊕ m' ≃ n') (σ : b ⊕ m ≃ n)
-    (y : Matrix b n O) :
-    ∃ u : Oˣ, ∀ (α c₂ c₃ : A) (r : n → A) (Y : Matrix m n A) (v : m → A),
+    (PX : TauCeti.IntegralFrame O m' m Unit) (σ' : b ⊕ m' ≃ n') (σ : b ⊕ m ≃ n) :
+    ∃ u : Oˣ, ∀ (y : Matrix b n O) (α c₂ c₃ : A) (r : n → A) (Y : Matrix m n A) (v : m → A),
       O.standardRowDatum χ
           (of fun i j ↦ ⟨(y.map Subtype.val * PA.dualI) i (σ' j),
             Matrix.mul_apply_mem (fun i k ↦ (y i k).property) PA.mem_dualI i (σ' j)⟩)
@@ -188,8 +186,8 @@ theorem exists_standardRowDatum_integralFrame_triangular_eq (PA : TauCeti.Integr
         (χ u)⁻¹ * ((if (∀ j, r j ∈ O) ∧ c₂ ∈ O ∧ ∀ i, v i ∈ O then 1 else 0) *
           O.invExtend χ α * O.invExtend χ c₃ *
             O.standardRowDatum χ (of fun i j ↦ y i (σ j)) (of fun i j ↦ Y i (σ j))) := by
-  obtain ⟨u, hu⟩ := O.exists_standardRowDatum_integralFrame_mul_eq χ PA PX σ' σ y
-  refine ⟨u, fun α c₂ c₃ r Y v ↦ ?_⟩
+  obtain ⟨u, hu⟩ := O.exists_standardRowDatum_integralFrame_mul_eq χ PA PX σ' σ
+  refine ⟨u, fun y α c₂ c₃ r Y v ↦ ?_⟩
   -- The point is `P_X T Q_A` for the block triangular `T`, multiplying out the blocks.
   set T : Matrix (Unit ⊕ (m ⊕ Unit)) (Unit ⊕ (n ⊕ Unit)) A :=
     fromRows (fromCols (of fun _ _ ↦ α) (fromCols (of fun _ j ↦ r j) (of fun _ _ ↦ c₂)))
