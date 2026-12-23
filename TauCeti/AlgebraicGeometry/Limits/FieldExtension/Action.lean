@@ -148,6 +148,8 @@ theorem exists_finiteSubextension_action_invariant
           (Spec.algebraMap_comp_algebraMap K F.val L) h) ≫ D.act ≫ a = x ≫ a := by
   let I := (FiniteSubextension K L)ᵒᵖ
   let diagram : I ⥤ Scheme.{u} := tensorSquareSpecDiagram K L
+  have (i : I) : CompactSpace (diagram.obj i) :=
+    inferInstanceAs (CompactSpace ((tensorSquareSpecDiagram K L).obj i))
   let A : Over (diagram.obj (op E)) :=
     Over.mk (pullback.fst (tensorSquareSpecSnd E) X.hom)
   let B : Over (diagram.obj (op E)) :=
@@ -160,8 +162,8 @@ theorem exists_finiteSubextension_action_invariant
   let v : A ⟶ B := Over.homMk (pullback.lift (pullback.fst _ _)
     (pullback.snd _ _ ≫ a) (by rw [Category.assoc, ha, ← pullback.condition_assoc]))
     (pullback.lift_fst _ _ _)
-  have : CompactSpace A.left :=
-    inferInstanceAs (CompactSpace ↥(pullback (tensorSquareSpecSnd E) X.hom))
+  have : QuasiCompact A.hom :=
+    inferInstanceAs (QuasiCompact (pullback.fst (tensorSquareSpecSnd E) X.hom))
   have : LocallyOfFiniteType B.hom := inferInstanceAs
     (LocallyOfFiniteType (pullback.fst (tensorSquareSpecSnd E ≫ Spec.algebraMap E.val L) g))
   let δ : Spec (.of L) ⟶ Spec (.of (L ⊗[E.val] L)) :=

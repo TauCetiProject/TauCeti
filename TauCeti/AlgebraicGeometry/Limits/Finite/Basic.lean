@@ -16,22 +16,17 @@ public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
 
 import Mathlib.CategoryTheory.Presentable.Directed
-import TauCeti.AlgebraicGeometry.Limits.BaseChange
-import TauCeti.AlgebraicGeometry.Morphisms.Finite.TargetLocal
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
 # Finite morphisms at a finite stage
 
-Let `f₀` be a quasi-compact quasi-separated morphism locally of finite type with quasi-compact
-target. If it becomes finite over a cofiltered limit of schemes with affine transitions
-into its starting stage, it becomes finite at a later stage (Stacks Project, Tag 01ZO).
-
-`IsLimit.exists_isFinite_pullback_snd` treats a morphism to a member of the diagram.
-On a finite affine cover of that member the source is quasi-compact and quasi-separated.
-Cofinal restriction to a directed system allows us to descend affineness and then finitely
-many integral generators. For a morphism between two schemes over a member,
-`IsLimit.exists_isFinite_baseChange` applies this result to the diagram over the target.
+A finite type morphism of quasi-compact quasi-separated stage schemes that
+becomes finite over an affine-transition inverse limit becomes finite at
+a finite stage. The proof descends affineness, then finitely many integral
+generators on an affine cover of the target. This formalizes the finite-morphism
+inheritance clause of the Stacks Project, Tag 01ZO. Cofinal restriction gives the
+corresponding theorem for arbitrary small cofiltered diagrams.
 -/
 
 
@@ -217,7 +212,7 @@ namespace CategoryTheory.Limits.IsLimit
 
 /-- A locally finite type stage morphism between quasi-compact quasi-separated schemes that
 becomes finite over a cofiltered limit with affine transition maps is finite at a later stage. -/
-private theorem exists_isFinite_baseChange_of_quasiSeparatedSpace
+theorem exists_isFinite_baseChange
     {I : Type u} [SmallCategory I] [IsCofiltered I]
     {D : I ⥤ Scheme.{u}} [∀ {i j : I} (a : i ⟶ j), IsAffineHom (D.map a)]
     {c : Cone D} (hc : IsLimit c) {i₀ : I}
@@ -257,65 +252,6 @@ private theorem exists_isFinite_baseChange_of_quasiSeparatedSpace
   refine ⟨F.obj (Opposite.op j), b ≫ a, ?_⟩
   rw [D.map_comp]
   exact (MorphismProperty.overPullbackMap_comp_iff @IsFinite (D.map b) (D.map a) f₀).mp hstage
-
-variable {I : Type u} [SmallCategory I] [IsCofilteredOrEmpty I]
-  {D : I ⥤ Scheme.{u}} {c : Cone D} (hc : IsLimit c) {i₀ : I}
-  [∀ {j : I} (a : j ⟶ i₀), IsAffineHom (D.map a)]
-
-include hc in
-/-- Let `p` be a quasi-compact quasi-separated morphism locally of finite type to a
-quasi-compact member of a cofiltered diagram with affine transitions into that member.
-If its pullback to the limit is finite, its pullback to a later stage is finite. -/
-theorem exists_isFinite_pullback_snd [CompactSpace (D.obj i₀)] {X : Scheme.{u}}
-    (p : X ⟶ D.obj i₀) [QuasiCompact p] [QuasiSeparated p] [LocallyOfFiniteType p]
-    (hp : IsFinite (pullback.snd p (c.π.app i₀))) :
-    ∃ (j : I) (a : j ⟶ i₀), IsFinite (pullback.snd p (D.map a)) := by
-  let R : MorphismProperty Scheme.{u} := @QuasiCompact ⊓ @QuasiSeparated ⊓ @LocallyOfFiniteType
-  have : (@QuasiCompact ⊓ @QuasiSeparated : MorphismProperty Scheme.{u}).IsStableUnderBaseChange :=
-    MorphismProperty.IsStableUnderBaseChange.inf
-  have : R.IsStableUnderBaseChange := MorphismProperty.IsStableUnderBaseChange.inf
-  -- Over i₀ every transition is affine, the leg at the identity is the original leg
-  -- and a transition a acts by D.map a.left.
-  have hc' := (Functor.Initial.isLimitWhiskerEquiv (Over.forget i₀) c).symm hc
-  have : CompactSpace ((Over.forget i₀ ⋙ D).obj (Over.mk (𝟙 i₀))) :=
-    inferInstanceAs (CompactSpace (D.obj i₀))
-  refine (hc'.exists_pullback_snd_of_forall_isAffine @IsFinite R
-    (fun E _ _ _ hd l _ q hq h ↦ ?_) (i₀ := Over.mk (𝟙 i₀)) p
-    ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩ hp).elim fun j ⟨a, ha⟩ ↦ ⟨j.left, a.left, ha⟩
-  have : QuasiCompact q := hq.1.1
-  have : QuasiSeparated q := hq.1.2
-  have : LocallyOfFiniteType q := hq.2
-  -- On an affine chart, view q as a map to the identity model.
-  let v : Over.mk q ⟶ Over.mk (𝟙 (E.obj l)) := Over.homMk q
-  have : CompactSpace (Over.mk q).left := QuasiCompact.compactSpace_of_compactSpace q
-  have : QuasiSeparatedSpace (Over.mk q).left := quasiSeparatedSpace_of_quasiSeparated q
-  have : IsAffine (Over.mk (𝟙 (E.obj l))).left := inferInstanceAs (IsAffine (E.obj l))
-  have : LocallyOfFiniteType v.left := inferInstanceAs (LocallyOfFiniteType q)
-  have : MorphismProperty.RespectsIso (C := Scheme.{u}) @IsFinite :=
-    MorphismProperty.IsStableUnderBaseChange.respectsIso
-  -- The projection from the pullback of the identity is an isomorphism.
-  have hfin {T : Scheme.{u}} (u : T ⟶ E.obj l) :
-      IsFinite ((Over.pullback u).map v).left ↔ IsFinite (pullback.snd q u) := by
-    rw [← MorphismProperty.cancel_right_of_respectsIso (P := @IsFinite) _
-      (pullback.snd (𝟙 _) u)]
-    simp only [Over.pullback_map_left, Over.mk_hom, pullback.lift_snd]
-  obtain ⟨m, r, hr⟩ := hd.exists_isFinite_baseChange_of_quasiSeparatedSpace v ((hfin _).mpr h)
-  exact ⟨m, r, (hfin _).mp hr⟩
-
-include hc in
-/-- A quasi-compact quasi-separated morphism locally of finite type with quasi-compact target
-that becomes finite over a cofiltered limit becomes finite at a later stage, provided the
-transitions into its starting stage are affine. -/
-theorem exists_isFinite_baseChange {X₀ Y₀ : Over (D.obj i₀)} (f₀ : X₀ ⟶ Y₀)
-    [CompactSpace Y₀.left] [QuasiCompact f₀.left] [QuasiSeparated f₀.left]
-    [LocallyOfFiniteType f₀.left]
-    (hf : IsFinite ((Over.pullback (c.π.app i₀)).map f₀).left) :
-    ∃ (i : I) (a : i ⟶ i₀), IsFinite ((Over.pullback (D.map a)).map f₀).left := by
-  let P : MorphismProperty Scheme.{u} := @IsFinite
-  have h := (P.pullbackMap_iff_overPullbackMap (c.π.app i₀) f₀).mpr hf
-  obtain ⟨j, a, ha⟩ := P.exists_pullbackMap_of_pullbackOver c f₀.left (Over.w f₀)
-    (fun b hb ↦ (hc.pullbackOver Y₀.hom).exists_isFinite_pullback_snd (f₀.left ≫ b.inv) hb) h
-  exact ⟨j, a, (P.pullbackMap_iff_overPullbackMap (D.map a) f₀).mp ha⟩
 
 end CategoryTheory.Limits.IsLimit
 end

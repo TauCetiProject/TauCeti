@@ -263,6 +263,10 @@ private lemma HasFiniteStageModel.of_isAffineOpen {i₀ : I} {X : Scheme.{u}}
   refine HasFiniteStageModel.of_isAffine hc _ hV ((f ≫ c.π.app i₀).resLE V U hle) ?_
   rw [Scheme.Hom.resLE_comp_ι, Category.assoc]
 
+section AllStages
+
+variable [∀ i, CompactSpace (D.obj i)] [∀ i, QuasiSeparatedSpace (D.obj i)]
+
 /-- Descend the isomorphism between the two canonical pullback presentations of an overlap. -/
 private lemma ModelWithOpenAt.exists_overlap_pullback_iso {T U V : Scheme.{u}}
     {u : U ⟶ c.pt} {v : V ⟶ c.pt} {r : T ⟶ U} {s : T ⟶ V}
@@ -387,10 +391,6 @@ private lemma hasFiniteStageModel_finsetSup {X : Scheme.{u}} [QuasiSeparatedSpac
     · exact HasFiniteStageModel.of_isAffineOpen hc f hU hV hUV
     · exact ih hs'
 
-section AllStages
-
-variable [∀ i, CompactSpace (D.obj i)] [∀ i, QuasiSeparatedSpace (D.obj i)]
-
 /-- A finitely presented scheme over a cofiltered limit of quasi-compact quasi-separated schemes
 with affine transition maps is the base change of a finitely presented scheme over some stage. -/
 private theorem exists_isPullback_of_finitePresentation_allStages {X : Scheme.{u}}
@@ -455,6 +455,8 @@ theorem exists_isPullback_of_finitePresentation (i₀ : I)
       (_ : QuasiSeparated p) (a : X ⟶ Y),
       IsPullback a f p (c.π.app i) := by
   let D' := Over.forget i₀ ⋙ D
+  have {i j : Over i₀} (t : i ⟶ j) : IsAffineHom (D'.map t) :=
+    inferInstanceAs (IsAffineHom (D.map t.left))
   have (i : Over i₀) : CompactSpace (D'.obj i) :=
     QuasiCompact.compactSpace_of_compactSpace (D.map i.hom)
   have (i : Over i₀) : QuasiSeparatedSpace (D'.obj i) :=

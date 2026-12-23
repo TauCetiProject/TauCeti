@@ -90,16 +90,22 @@ private theorem exists_stageHom_lift
   let c₀ := schemeCone D c
   have hc₀ : IsLimit c₀ := isLimitOfPreserves AffineScheme.forgetToScheme hc
   have (j : I) : IsAffine (D₀.obj j) := inferInstanceAs (IsAffine (D.obj j).obj)
-  have {j : I} (g : j ⟶ i) : IsAffineHom (D₀.map g) := isAffineHom_of_isAffine _
+  have (j : I) : CompactSpace (D₀.obj j) := inferInstance
+  have (j : I) : QuasiSeparatedSpace (D₀.obj j) := inferInstance
+  have {j k : I} (g : j ⟶ k) : IsAffineHom (D₀.map g) := isAffineHom_of_isAffine _
   let OvU := stageOverObj D U
-  let OvV : Over (D₀.obj i) := stageOverObj D V
+  let OvV := stageOverObj D V
   have : IsAffine OvU.left := U.property
-  have : LocallyOfFinitePresentation OvV.hom := by
+  have : IsAffineHom OvU.hom := isAffineHom_of_isAffine _
+  have hqc : QuasiCompact OvU.hom := inferInstance
+  have hqs : QuasiSeparated OvU.hom := inferInstance
+  have hfin : LocallyOfFinitePresentation OvV.hom := by
     have : Etale OvV.hom := V.obj.prop
     infer_instance
   let n : (Over.pullback (c₀.π.app i)).obj OvU ⟶
       (Over.pullback (c₀.π.app i)).obj OvV := (affineEtaleForgetOver c.pt).map m
-  obtain ⟨j, g, hg⟩ := hc₀.exists_overPullback_map_comp_eq (A := OvU) (B := OvV) n
+  obtain ⟨j, g, hg⟩ := @IsLimit.exists_overPullback_map_comp_eq I _ _ D₀ _ c₀ hc₀ _ _
+    i OvU OvV hqc hqs hfin n
   obtain ⟨r, hr⟩ := (Cone.liftsAlong_iff n g).1 hg
   let a : (Over i)ᵒᵖ := op (Over.mk g)
   let s : ((affineEtalePseudofunctor.stageHomDiagram D U).obj a).obj V :=
@@ -130,8 +136,9 @@ private theorem exists_stageHom_map_eq (a : (Over i)ᵒᵖ)
   let c₀ := schemeCone D c
   have hc₀ : IsLimit c₀ := isLimitOfPreserves AffineScheme.forgetToScheme hc
   have (j : I) : IsAffine (D₀.obj j) := inferInstanceAs (IsAffine (D.obj j).obj)
+  have (j : I) : CompactSpace (D₀.obj j) := inferInstance
+  have {j k : I} (g : j ⟶ k) : IsAffineHom (D₀.map g) := isAffineHom_of_isAffine _
   let j := a.unop.left
-  have {k : I} (g : k ⟶ j) : IsAffineHom (D₀.map g) := isAffineHom_of_isAffine _
   let q := a.unop.hom
   let A := stageOverObj D U
   let B := stageOverObj D V
@@ -147,11 +154,17 @@ private theorem exists_stageHom_map_eq (a : (Over i)ᵒᵖ)
     have : IsIso (e.hom.app B) := (e.app B).isIso_hom
     have : IsIso (e.inv.app A) := (e.app A).isIso_inv
     exact (cancel_mono (e.hom.app B)).mp ((cancel_epi (e.inv.app A)).mp he)
-  have : IsAffine OvU.left :=
-    ((affineEtalePseudofunctor.map (D.map q).op.toLoc).toFunctor.obj U).property
-  have : Etale OvV.hom :=
-    ((affineEtalePseudofunctor.map (D.map q).op.toLoc).toFunctor.obj V).obj.prop
-  obtain ⟨k, g, hg⟩ := hc₀.exists_overPullback_map_eq_map (A := OvU) (B := OvV) r₀ s₀ heq
+  have hqc : QuasiCompact OvU.hom := by
+    have : IsAffine OvU.left :=
+      ((affineEtalePseudofunctor.map (D.map q).op.toLoc).toFunctor.obj U).property
+    have : IsAffineHom OvU.hom := isAffineHom_of_isAffine _
+    infer_instance
+  have hft : LocallyOfFiniteType OvV.hom := by
+    have : Etale OvV.hom := ((affineEtalePseudofunctor.map (D.map q).op.toLoc).toFunctor.obj
+      V).obj.prop
+    infer_instance
+  obtain ⟨k, g, hg⟩ := @IsLimit.exists_overPullback_map_eq_map I _ _ D₀ _ c₀ hc₀ _
+    j OvU OvV hqc hft r₀ s₀ heq
   let p : Over.mk (g ≫ q) ⟶ a.unop := Over.homMk g rfl
   refine ⟨op (Over.mk (g ≫ q)), p.op, ?_⟩
   apply (affineEtaleForgetOver (D.obj k)).map_injective

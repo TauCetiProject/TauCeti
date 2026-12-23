@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.AlgebraicGeometry.AffineTransitionLimit
+public import TauCeti.CategoryTheory.Comma.Over
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Cofiltered
 
-import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
@@ -19,12 +19,6 @@ Let `D : I ⥤ Scheme` be a diagram, `i : I`, and `r : Z ⟶ Dᵢ`. The base cha
 cofiltered with limit `S` (Stacks, Section 32.10 (01ZL)). This file records that affine
 transition maps, quasi-compactness and quasi-separation of the members pass to the base change, so
 that the descent results for such limits apply to it.
-
-For `t : k ⟶ j` and `f : j ⟶ i`, the transition `D.map t` is affine if `D.map (t ≫ f)` is
-affine and `D.map f` has affine diagonal
-(`CategoryTheory.Functor.isAffineHom_map_of_map_comp_of_affine_diagonal`).
-Thus every transition in the diagram restricted to `Over i` is affine if all transitions
-into `Dᵢ` are affine.
 
 Two quasi-compact opens of a scheme `Z` over `Dᵢ` whose inverse images in `Z ×_{Dᵢ} S` agree
 already have equal inverse images in `Z ×_{Dᵢ} Dⱼ` for some `Dⱼ` over `Dᵢ`
@@ -47,40 +41,18 @@ universe u
 
 open CategoryTheory Limits AlgebraicGeometry
 
-/-- If the composite transition is affine and the second transition has affine diagonal,
-then the first transition is affine. -/
-lemma CategoryTheory.Functor.isAffineHom_map_of_map_comp_of_affine_diagonal
-    {I : Type*} [Category* I] (D : I ⥤ Scheme.{u}) {i j k : I} (t : k ⟶ j) (f : j ⟶ i)
-    [IsAffineHom (D.map (t ≫ f))] [IsAffineHom (pullback.diagonal (D.map f))] :
-    IsAffineHom (D.map t) := by
-  have : IsAffineHom (D.map t ≫ D.map f) := by rw [← D.map_comp]; infer_instance
-  exact IsAffineHom.of_comp_of_affine_diagonal _ (D.map f)
-
-/-- A transition over `i` is affine if its source is affine over `Dᵢ` and its target has
-affine diagonal over `Dᵢ`. -/
-instance CategoryTheory.Functor.isAffineHom_over_forget_comp_map {I : Type*} [Category* I]
-    (D : I ⥤ Scheme.{u}) {i : I} {j k : Over i} (f : j ⟶ k)
-    [IsAffineHom (D.map j.hom)] [IsAffineHom (pullback.diagonal (D.map k.hom))] :
-    IsAffineHom ((Over.forget i ⋙ D).map f) := by
-  rw [Functor.comp_map, Over.forget_map]
-  have : IsAffineHom (D.map (f.left ≫ k.hom)) := by rw [Over.w]; infer_instance
-  exact D.isAffineHom_map_of_map_comp_of_affine_diagonal f.left k.hom
-
 namespace TauCeti.AlgebraicGeometry.Scheme
 
 variable {I : Type*} [Category* I] (D : I ⥤ Scheme.{u}) {i : I} {Z : Scheme.{u}}
   (r : Z ⟶ D.obj i)
 
-/-- Base change along `r` preserves affineness of each transition over `i`. -/
-instance {j k : Over i} (f : j ⟶ k) [hf : IsAffineHom ((Over.forget i ⋙ D).map f)] :
+instance [∀ {j k : I} (f : j ⟶ k), IsAffineHom (D.map f)] {j k : Over i} (f : j ⟶ k) :
     IsAffineHom ((D.pullbackOver r).map f) := by
-  rw [Functor.comp_map, Over.forget_map] at hf
-  -- Instance search finds IsMultiplicative for @IsAffineHom but misses its composition parent.
-  have : MorphismProperty.IsStableUnderComposition @IsAffineHom.{u} :=
-    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
-  -- The transition in D.pullbackOver r is by definition the pullback map of D.map f.left and 𝟙 Z.
-  exact MorphismProperty.pullbackMap (P := @IsAffineHom) hf inferInstance
-    (by simp [← D.map_comp]) (by simp)
+  have sq := Over.isPullback_pullback_map_left r ((Over.post D).map f)
+  -- Identify the over-category and diagram transition maps by their pullback projections.
+  rw [show ((Over.pullback r).map ((Over.post D).map f)).left = (D.pullbackOver r).map f by
+    apply pullback.hom_ext <;> simp] at sq
+  exact MorphismProperty.of_isPullback sq.flip (inferInstance : IsAffineHom (D.map f.left))
 
 instance [∀ j, CompactSpace (D.obj j)] [QuasiCompact r] (j : Over i) :
     CompactSpace ((D.pullbackOver r).obj j) := by

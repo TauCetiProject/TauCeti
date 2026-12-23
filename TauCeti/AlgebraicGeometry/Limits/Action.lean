@@ -59,7 +59,6 @@ private theorem exists_action_of_lifts {i : I} (Y : Over (D.obj i))
     ∃ (j : I) (f : j ⟶ i) (B : Action (Over (D.obj j)) G),
       B.V = (Over.pullback (D.map f)).obj Y ∧
         Nonempty (((Over.pullback (c.π.app j)).mapAction G).obj B ≅ A) := by
-  have := QuasiCompact.compactSpace_of_compactSpace Y.hom
   let F := Over.pullback (c.π.app i)
   have hone : F.map (r 1) = F.map (𝟙 Y) := by
     apply (cancel_mono e.hom).mp
@@ -120,8 +119,6 @@ theorem exists_action_pullback_iso (A : Action (Over c.pt) G)
     simpa only [X, Over.mk_hom] using ‹QuasiSeparated p›
   let e : (Over.pullback (c.π.app i)).obj X ≅ A.V :=
     Over.isoMk hs.isoPullback.symm (by simp [X])
-  have := QuasiCompact.compactSpace_of_compactSpace X.hom
-  have := quasiSeparatedSpace_of_quasiSeparated X.hom
   let r := e.symm.conj.toMonoidHom.comp A.ρ
   obtain ⟨j, f, hf⟩ := IsCofiltered.exists_forall_of_stable
     (R := fun g {j} f ↦ c.LiftsAlong (r g).asHom f)

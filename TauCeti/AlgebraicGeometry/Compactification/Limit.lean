@@ -111,8 +111,6 @@ private theorem exists_iso_precomp_baseChange_of_isPullback (hc : IsLimit c)
   obtain ⟨ρ, hρ₁, hρ₂⟩ : ∃ ρ : C.Xbar ≅ pullback (c.π.app k) q,
       ρ.hom ≫ pullback.fst _ _ = C.p ∧ ρ.hom ≫ pullback.snd _ _ = a :=
     ⟨ha.flip.isoPullback, ha.flip.isoPullback_hom_fst, ha.flip.isoPullback_hom_snd⟩
-  have := quasiSeparatedSpace_of_quasiSeparated (pullback.snd f₀ (D.map t₁))
-  have := quasiSeparatedSpace_of_quasiSeparated q
   obtain ⟨l, hlk, b, hb, hb₁, hb₂⟩ :=
     hc.exists_isOpenImmersion_pullbackMap_comp_eq (ψ.hom ≫ C.j ≫ ρ.hom) (by simp [ψ, hρ₁])
   have key : ψ.hom ≫ C.j ≫ a = pullback.map (c.π.app k) _ (D.map hlk) _ (c.π.app l)
@@ -163,6 +161,8 @@ theorem exists_iso_precomp_baseChange_of_isLimit (hc : IsLimit c)
         Nonempty (C ≅ (C₀.baseChange (c.π.app i)).precomp (c.pullbackSndOverIso t f₀).inv
           (c.pullbackSndOverIso_inv_snd t f₀)) := by
   -- The ambient scheme descends to a member over `D₀`.
+  have {i j : Over i₀} (t : i ⟶ j) : IsAffineHom ((Over.forget i₀ ⋙ D).map t) :=
+    inferInstanceAs (IsAffineHom (D.map t.left))
   have (i : Over i₀) : CompactSpace ((Over.forget i₀ ⋙ D).obj i) :=
     inferInstanceAs (CompactSpace (D.obj i.left))
   have (i : Over i₀) : QuasiSeparatedSpace ((Over.forget i₀ ⋙ D).obj i) :=
@@ -183,7 +183,7 @@ theorem baseChangeMap_π_app_eq_iff (hc : IsLimit c) {C C' : Compactification f�
       ∃ (i : I) (t : i ⟶ i₀), baseChangeMap h₁ (D.map t) = baseChangeMap h₂ (D.map t) := by
   simp only [baseChangeMap_eq_baseChangeMap_iff]
   refine ⟨fun h ↦ ?_, fun ⟨i, t, h⟩ ↦ ?_⟩
-  · have : CompactSpace (Over.mk C.p).left := QuasiCompact.compactSpace_of_compactSpace C.p
+  · have : QuasiCompact (Over.mk C.p).hom := inferInstanceAs (QuasiCompact C.p)
     have : LocallyOfFiniteType (Over.mk C'.p).hom := inferInstanceAs (LocallyOfFiniteType C'.p)
     obtain ⟨i, t, e⟩ := hc.exists_overPullback_map_eq_map (A := Over.mk C.p)
       (B := Over.mk C'.p) (Over.homMk h₁.hom.h h₁.hom.h_π) (Over.homMk h₂.hom.h h₂.hom.h_π)

@@ -22,9 +22,7 @@ descend to a stage, and étaleness and finiteness hold at a later stage. If the 
 scheme `X`, a morphism from `A` to a scheme `Y` locally of finite presentation over `X` descends
 together with `A` (`TauCeti.FiniteEtaleScheme.exists_isPullback_hom_of_isLimit`). Finite étale
 covers of some `Dᵢ` that become isomorphic over `S` are already isomorphic over some `Dⱼ`
-(`TauCeti.FiniteEtaleScheme.exists_nonempty_iso_pullback_of_isLimit`). For this last assertion
-only `Dᵢ` needs to be quasi-compact and quasi-separated, and only transitions into `Dᵢ` need
-to be affine.
+(`TauCeti.FiniteEtaleScheme.exists_nonempty_iso_pullback_of_isLimit`).
 
 ## Main results
 
@@ -75,10 +73,23 @@ theorem exists_isPullback_of_isLimit {A : Scheme.{u}} (α : A ⟶ c.pt) [IsFinit
     ⟨pullback.lift b (α ≫ c.π.app j₂) (by simp [sq.w]),
       .of_right (by simpa using sq) (by simp [r₂]) (IsPullback.of_hasPullback r (D.map a₂))⟩
   -- It is finite over a still later stage.
-  obtain ⟨j₃, a₃, hfin⟩ := hc.exists_isFinite_pullback_snd r₂ (by
-    rw [← sq₂.isoPullback_inv_snd]
+  let f₀ : Over.mk r₂ ⟶ Over.mk (𝟙 (D.obj j₂)) := Over.homMk r₂
+  have hf₀ {T : Scheme.{u}} (t : T ⟶ D.obj j₂) :
+      ((Over.pullback t).map f₀).left ≫ pullback.snd (𝟙 _) t = pullback.snd r₂ t := by
+    simp [f₀]
+  have : CompactSpace (Over.mk r₂).left := QuasiCompact.compactSpace_of_compactSpace r₂
+  have : QuasiSeparatedSpace (Over.mk r₂).left := quasiSeparatedSpace_of_quasiSeparated r₂
+  have : CompactSpace (Over.mk (𝟙 (D.obj j₂))).left := inferInstanceAs (CompactSpace (D.obj j₂))
+  have : QuasiSeparatedSpace (Over.mk (𝟙 (D.obj j₂))).left :=
+    inferInstanceAs (QuasiSeparatedSpace (D.obj j₂))
+  have : LocallyOfFiniteType f₀.left := inferInstanceAs (LocallyOfFiniteType r₂)
+  obtain ⟨j₃, a₃, hfin⟩ := hc.exists_isFinite_baseChange f₀ (by
+    rw [(IsIso.eq_comp_inv _).2 (hf₀ _), ← sq₂.isoPullback_inv_snd]
     infer_instance)
-  refine ⟨j₃, _, pullback.snd r₂ (D.map a₃), hfin, inferInstance,
+  have hfin' : IsFinite (pullback.snd r₂ (D.map a₃)) := by
+    rw [← hf₀]
+    infer_instance
+  refine ⟨j₃, _, pullback.snd r₂ (D.map a₃), hfin', inferInstance,
     pullback.lift b₂ (α ≫ c.π.app j₃) (by simp [sq₂.w]), ?_⟩
   exact .of_right (by simpa using sq₂) (by simp) (IsPullback.of_hasPullback r₂ (D.map a₃))
 
@@ -113,15 +124,11 @@ theorem exists_isPullback_hom_of_isLimit {X Y : Scheme.{u}} (t : D ⟶ (Functor.
   · rw [Category.assoc, hv, Iso.hom_inv_id_assoc]
   · rw [hv', ← ht, pullback.condition_assoc]
 
-omit [IsCofiltered I] [∀ {i j : I} (f : i ⟶ j), IsAffineHom (D.map f)]
-    [∀ i, CompactSpace (D.obj i)] [∀ i, QuasiSeparatedSpace (D.obj i)] in
 /-- **Isomorphisms of finite étale covers descend along cofiltered limits.** Let `S = lim Dⱼ` be
-a cofiltered limit with affine transition maps into a quasi-compact quasi-separated member `Dᵢ`.
-If two finite étale covers `E` and `F` of `Dᵢ` become isomorphic after base change to `S`, they
+a cofiltered limit of quasi-compact quasi-separated schemes with affine transition maps. If two
+finite étale covers `E` and `F` of a member `Dᵢ` become isomorphic after base change to `S`, they
 are already isomorphic after base change to `Dⱼ` for some `j ⟶ i`. -/
-theorem exists_nonempty_iso_pullback_of_isLimit [IsCofilteredOrEmpty I] {i : I}
-    [∀ {j : I} (f : j ⟶ i), IsAffineHom (D.map f)]
-    [CompactSpace (D.obj i)] [QuasiSeparatedSpace (D.obj i)] {E F : FiniteEtaleScheme (D.obj i)}
+theorem exists_nonempty_iso_pullback_of_isLimit {i : I} {E F : FiniteEtaleScheme (D.obj i)}
     (e : (pullback (c.π.app i)).obj E ≅ (pullback (c.π.app i)).obj F) :
     ∃ (j : I) (a : j ⟶ i), Nonempty ((pullback (D.map a)).obj E ≅ (pullback (D.map a)).obj F) := by
   -- The isomorphism `e` over the limit, as a morphism `S ×_{Dᵢ} E ⟶ S ×_{Dᵢ} F` over `S`.
@@ -134,10 +141,6 @@ theorem exists_nonempty_iso_pullback_of_isLimit [IsCofilteredOrEmpty I] {i : I}
     simp only [e', Iso.trans_hom, Category.assoc, pullbackSymmetry_hom_comp_fst]
     rw [heL, pullbackSymmetry_hom_comp_snd]
   -- It is the base change of an isomorphism over some `Dⱼ`.
-  have := QuasiCompact.compactSpace_of_compactSpace E.obj.hom
-  have := quasiSeparatedSpace_of_quasiSeparated E.obj.hom
-  have := QuasiCompact.compactSpace_of_compactSpace F.obj.hom
-  have := quasiSeparatedSpace_of_quasiSeparated F.obj.hom
   obtain ⟨j, a, e₀, he₀, -⟩ := hc.exists_iso_pullback_of_iso e' he'
   let Φ : Limits.pullback E.obj.hom (D.map a) ≅ Limits.pullback F.obj.hom (D.map a) :=
     pullbackSymmetry _ _ ≪≫ e₀ ≪≫ pullbackSymmetry _ _

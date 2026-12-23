@@ -146,9 +146,9 @@ private lemma exists_glue {X Z P : Scheme.{u}} {W : X.Opens} (G : Z ⟶ X) [IsOp
   obtain ⟨V', e₁, e₂, -⟩ := exists_pullback_iso_of_isPullback hsq hcover e
   exact ⟨V', ⟨e₁⟩, ⟨e₂⟩⟩
 
-/-- Let `S = lim Dⱼ` be a cofiltered limit of quasi-compact quasi-separated schemes with
-affine transition maps, with a morphism `g : Dᵢ ⟶ X`. If a finite étale cover `V` of a retrocompact
-open `W` of `X` and a finite étale cover `Y₀` of `Dᵢ` agree over `W ×_X S`, they already agree over
+/-- Let `S = lim Dⱼ` be a cofiltered limit as in `exists_nonempty_iso_pullback_of_isLimit`, with
+a morphism `g : Dᵢ ⟶ X`. If a finite étale cover `V` of a retrocompact open `W` of `X` and a
+finite étale cover `Y₀` of `Dᵢ` agree over `W ×_X S`, they already agree over
 `Dₖ ×_{Dᵢ} (W ×_X Dᵢ)` for some `k ⟶ i`. -/
 private lemma exists_iso_stage {I : Type u} [Category.{u} I] [IsCofiltered I]
     {D : I ⥤ Scheme.{u}} [∀ {i j : I} (f : i ⟶ j), IsAffineHom (D.map f)]

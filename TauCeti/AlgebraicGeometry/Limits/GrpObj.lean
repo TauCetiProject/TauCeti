@@ -102,10 +102,6 @@ private theorem exists_lifts {i : I} (X : Over (D.obj i)) [LocallyOfFinitePresen
           (Over.pullbackCompIsoOfEq (c.w g)).hom.app X ≫
             ι[(Over.pullback (c.π.app i)).obj X] := by
   -- Lift the three structure morphisms, each along some morphism to `i`, then along a common one.
-  have (Y : Over (D.obj i)) [QuasiCompact Y.hom] : CompactSpace Y.left :=
-    QuasiCompact.compactSpace_of_compactSpace Y.hom
-  have (Y : Over (D.obj i)) [QuasiSeparated Y.hom] : QuasiSeparatedSpace Y.left :=
-    quasiSeparatedSpace_of_quasiSeparated Y.hom
   let R : Fin 3 → ∀ {k : I}, (k ⟶ i) → Prop := ![
     c.LiftsAlong (Functor.OplaxMonoidal.η (Over.pullback (c.π.app i)) ≫
       η[(Over.pullback (c.π.app i)).obj X]),
@@ -163,8 +159,6 @@ private theorem exists_map_axioms {j : I} (Y : Over (D.obj j)) [QuasiCompact Y.h
       (e : (Over.pullback (D.map g)).map u = (Over.pullback (D.map g)).map v) :
       (Over.pullback (D.map (h ≫ g))).map u = (Over.pullback (D.map (h ≫ g))).map v :=
     Over.pullback_map_eq_map_of_comp_eq (D.map_comp h g).symm e
-  have (Z : Over (D.obj j)) [QuasiCompact Z.hom] : CompactSpace Z.left :=
-    QuasiCompact.compactSpace_of_compactSpace Z.hom
   -- Each axiom holds along some morphism to `j`; combine them along a common one.
   let R : Fin 5 → ∀ {k : I}, (k ⟶ j) → Prop := ![
     fun h ↦ (Over.pullback (D.map h)).map (one ▷ Y ≫ mul) =
@@ -382,8 +376,6 @@ theorem exists_isMonHom_overPullback_map {i : I} {X Y : Over (D.obj i)} [MonObj 
     [IsMonHom ((Over.pullback (c.π.app i)).map f)] :
     ∃ (j : I) (g : j ⟶ i), IsMonHom ((Over.pullback (D.map g)).map f) := by
   obtain ⟨h_one, h_mul⟩ := ((Over.pullback (c.π.app i)).isMonHom_map_iff_map_eq f).mp inferInstance
-  have (Z : Over (D.obj i)) [QuasiCompact Z.hom] : CompactSpace Z.left :=
-    QuasiCompact.compactSpace_of_compactSpace Z.hom
   -- Each homomorphism equation holds after base change to some member; combine them.
   obtain ⟨j, g, e_one, e_mul⟩ := IsCofiltered.exists_and_of_stable
     (R₁ := fun g ↦ (Over.pullback (D.map g)).map (η[X] ≫ f) = (Over.pullback (D.map g)).map η[Y])

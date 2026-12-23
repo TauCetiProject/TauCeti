@@ -8,34 +8,29 @@ module
 public import TauCeti.AlgebraicGeometry.Limits.BaseChange
 public import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
 # Descent of morphisms and their properties along cofiltered limits
 
-Let `D` be a cofiltered diagram of schemes with affine transition maps into a member `Dᵢ`.
-A morphism over the limit between the pullbacks of two models over `Dᵢ` descends to a finite
-stage if the source scheme is quasi-compact and quasi-separated and the target is locally of
-finite presentation over `Dᵢ`.
+For a cofiltered diagram of quasi-compact quasi-separated schemes with affine transition
+maps, morphisms of finitely presented stage models descend from the limit to a finite stage.
 
-Isomorphism and monomorphism inheritance need no finiteness assumptions on the stages.
-A quasi-compact locally finitely presented morphism to a quasi-compact target that is an
-isomorphism over the limit is eventually an isomorphism. This can be checked on a finite
-affine cover of the target. A quasi-compact locally finite type morphism from a quasi-compact
-source that is monic over the limit is eventually monic. This follows by descending equality
-of the two projections from the self-product.
+Isomorphism and monomorphism inheritance require no finiteness assumptions on the members
+of the base diagram. A locally finitely presented morphism from a quasi-compact source to a
+quasi-compact quasi-separated target that is an isomorphism over the limit is eventually an
+isomorphism. A quasi-compact locally finite type morphism from a quasi-compact quasi-separated
+source that is monic over the limit is eventually monic. Base change along the target reduces
+isomorphism inheritance to a diagram of quasi-compact quasi-separated schemes. Monomorphism
+inheritance follows by applying isomorphism inheritance to the diagonal.
 
 The descent of morphisms and of equalities of morphisms is also stated for the base change
 functors `Over.pullback` between the over categories of the members and of the limit, through which
 structures such as group laws are transported: a morphism between base changes to the limit is,
 up to the identification `Over.pullbackCompIsoOfEq`, the base change of a morphism over some
 member, and two morphisms over a member which agree over the limit agree over some later member.
-If all stages are quasi-compact and quasi-separated and all transition maps are affine, the two
-results combine to descend the existence of a factorization. For maps `A ⟶ X` and `B ⟶ X` over
-`Dᵢ`, assume that over `Dᵢ` the scheme `A` is quasi-compact and quasi-separated, `B` is locally of
-finite presentation and `X` is locally of finite type. If the first map factors through the
-second over the limit, it does so over some later stage.
+Combining the two, a factorization of one base change to the limit through another is the base
+change of a factorization over some member.
 
 Under the hypotheses for morphism descent, a prescribed morphism can be descended with an
 isomorphism-invariant property if stage morphisms between the two models that acquire the
@@ -44,33 +39,30 @@ property hold for the same lift.
 
 ## Main declarations
 
-* `CategoryTheory.Limits.IsLimit.exists_pullbackMap_comp_eq`: morphism descent from a
-  quasi-compact quasi-separated source to a locally finitely presented target over a member.
+* `CategoryTheory.Limits.IsLimit.exists_pullbackMap_comp_eq`: morphism descent for finitely
+  presented stage models over a quasi-compact quasi-separated affine-transition diagram.
 * `CategoryTheory.Limits.IsLimit.exists_pullbackMap_comp_eq_with_property`: descent with an
   isomorphism-invariant property inherited at a later stage, with the base as the first factor.
 * `CategoryTheory.Limits.IsLimit.exists_π_app_comp_eq_of_locallyOfFinitePresentation`: a morphism
-  over a member from the limit to a scheme locally of finite presentation over that member
-  factors through a later member if all stages are quasi-compact and quasi-separated and all
-  transition maps are affine.
+  from the limit to a scheme locally of finite presentation over a member factors through a later
+  member.
 * `CategoryTheory.Limits.IsLimit.exists_isIso_pullbackMap`: isomorphism inheritance for a
-  quasi-compact locally finitely presented morphism to a quasi-compact target.
-* `CategoryTheory.Limits.IsLimit.exists_iso_pullback_of_iso`: isomorphism descent for quasi-compact
-  quasi-separated schemes locally of finite presentation over a member.
+  locally finitely presented morphism between suitable quasi-compact stage models.
+* `CategoryTheory.Limits.IsLimit.exists_iso_pullback_of_iso`: isomorphism descent for finitely
+  presented quasi-compact quasi-separated stage models.
 * `CategoryTheory.Limits.IsLimit.exists_pullback_snd_of_isPullback`: a property stable under base
-  change holds at a stage for a finitely presented `p` over a quasi-compact quasi-separated
-  member once its base change to the limit is the base change of a finitely presented morphism
-  with the property at some stage.
+  change holds at a stage for a finitely presented `p` once the base change of `p` to the limit is
+  the base change of a finitely presented morphism with the property at some stage.
 * `CategoryTheory.Limits.IsLimit.exists_mono_pullbackMap`: monomorphism inheritance for a
-  quasi-compact locally finite type morphism from a quasi-compact source.
+  quasi-compact locally finite type morphism from a quasi-compact quasi-separated stage source.
 * `CategoryTheory.Limits.IsLimit.exists_overPullback_map_comp_eq`: morphism descent for the base
   change functors of over categories, stated through `CategoryTheory.Limits.Cone.LiftsAlong`.
 * `CategoryTheory.Limits.IsLimit.exists_overPullback_map_comp_eq_with_property`: descent of
   a prescribed morphism together with an isomorphism-invariant property inherited at a later stage.
 * `CategoryTheory.Limits.IsLimit.exists_overPullback_map_eq_map`: descent of equalities of
-  morphisms from a quasi-compact source to a locally finite type target over a member.
-  Only transitions into that member need to be affine.
-* `CategoryTheory.Limits.IsLimit.exists_comp_overPullback_map_eq`: existence of a factorization
-  descends for diagrams of quasi-compact quasi-separated schemes with affine transition maps.
+  morphisms for the base change functors of over categories;
+* `CategoryTheory.Limits.IsLimit.exists_comp_overPullback_map_eq`: descent of factorizations for
+  the base change functors of over categories.
 
 ## References
 
@@ -91,17 +83,15 @@ namespace CategoryTheory.Limits.IsLimit
 variable {I : Type u} [Category.{u} I] [IsCofiltered I] {D : I ⥤ Scheme.{u}}
   [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] {c : Cone D} (hc : IsLimit c)
 
-omit [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] in
 include hc in
-/-- Let `S = lim Dⱼ` be a cofiltered limit of schemes with affine transition maps into `Dᵢ`.
-Let `X` and `Y` be schemes over `Dᵢ`, with `X` quasi-compact and quasi-separated as a scheme
-and `Y` locally of finite presentation over `Dᵢ`. Every morphism
-`S ×_{Dᵢ} X ⟶ S ×_{Dᵢ} Y` over `S` is the base change of a morphism `Dⱼ ×_{Dᵢ} X ⟶ Dⱼ ×_{Dᵢ} Y`
+/-- Let `S = lim Dⱼ` be a cofiltered limit of quasi-compact quasi-separated schemes with affine
+transition maps, and let `X` and `Y` be schemes over a member `Dᵢ`, with `X` quasi-compact and
+quasi-separated over `Dᵢ` and `Y` locally of finite presentation over `Dᵢ`. Every morphism
+`X ×_{Dᵢ} S ⟶ Y ×_{Dᵢ} S` over `S` is the base change of a morphism `X ×_{Dᵢ} Dⱼ ⟶ Y ×_{Dᵢ} Dⱼ`
 over some `Dⱼ`. Stacks, Lemma 32.10.1 (01ZM), descent of morphisms. -/
-theorem exists_pullbackMap_comp_eq [IsCofilteredOrEmpty I]
-    {i : I} [∀ {j : I} (f : j ⟶ i), IsAffineHom (D.map f)]
-    {X Y : Scheme.{u}} {p : X ⟶ D.obj i} {q : Y ⟶ D.obj i}
-    [CompactSpace X] [QuasiSeparatedSpace X] [LocallyOfFinitePresentation q]
+theorem exists_pullbackMap_comp_eq [∀ i, CompactSpace (D.obj i)]
+    [∀ i, QuasiSeparatedSpace (D.obj i)] {i : I} {X Y : Scheme.{u}} {p : X ⟶ D.obj i}
+    {q : Y ⟶ D.obj i} [QuasiCompact p] [QuasiSeparated p] [LocallyOfFinitePresentation q]
     (a : pullback (c.π.app i) p ⟶ pullback (c.π.app i) q)
     (ha : a ≫ pullback.fst _ _ = pullback.fst _ _) :
     ∃ (j : I) (hji : j ⟶ i) (b : pullback (D.map hji) p ⟶ pullback (D.map hji) q),
@@ -109,11 +99,6 @@ theorem exists_pullbackMap_comp_eq [IsCofilteredOrEmpty I]
         pullback.map (c.π.app i) p (D.map hji) p (c.π.app j) (𝟙 X) (𝟙 _) (by simp) (by simp) ≫ b =
           a ≫ pullback.map (c.π.app i) q (D.map hji) q (c.π.app j) (𝟙 Y) (𝟙 _) (by simp)
             (by simp) := by
-  -- The second projections are affine over the source model.
-  have (j : Over i) : CompactSpace ((D.pullbackOver p).obj j) :=
-    QuasiCompact.compactSpace_of_compactSpace (pullback.snd (D.map j.hom) p)
-  have (j : Over i) : QuasiSeparatedSpace ((D.pullbackOver p).obj j) :=
-    quasiSeparatedSpace_of_quasiSeparated (pullback.snd (D.map j.hom) p)
   let t : D.pullbackOver p ⟶ (Functor.const (Over i)).obj (D.obj i) :=
     { app j := pullback.snd _ _ ≫ p
       naturality j k f := by simp [D.pullbackOver_map_snd_assoc p f] }
@@ -271,125 +256,43 @@ private theorem exists_isIso_pullback_snd [∀ i, CompactSpace (D.obj i)]
   rw [← h]
   infer_instance
 
-omit [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] in
 include hc in
-/-- A quasi-compact locally finitely presented morphism to a quasi-compact scheme becomes
-an isomorphism at a finite stage if it is one over the limit.
-Only transitions into the chosen member of the cofiltered diagram need to be affine.
+/-- A locally finitely presented morphism from a quasi-compact scheme to a quasi-compact
+quasi-separated scheme becomes an isomorphism at a finite stage if it is one over the limit.
+The members of the affine-transition base diagram need not be quasi-compact or quasi-separated.
 Stacks, Lemma 32.8.11 (081E). -/
-theorem exists_isIso_pullbackMap [IsCofilteredOrEmpty I]
-    {i : I} [∀ {j : I} (f : j ⟶ i), IsAffineHom (D.map f)]
-    {X Y : Scheme.{u}} {p : X ⟶ D.obj i} {q : Y ⟶ D.obj i}
-    [CompactSpace Y] (g : X ⟶ Y) (hg : g ≫ q = p) [QuasiCompact g]
-    [LocallyOfFinitePresentation g]
+theorem exists_isIso_pullbackMap
+    {i : I} {X Y : Scheme.{u}} {p : X ⟶ D.obj i} {q : Y ⟶ D.obj i}
+    [CompactSpace X] [CompactSpace Y] [QuasiSeparatedSpace Y]
+    (g : X ⟶ Y) (hg : g ≫ q = p) [LocallyOfFinitePresentation g]
     [IsIso (pullback.map (c.π.app i) p (c.π.app i) q (𝟙 _) g (𝟙 _)
       (by simp) (by simp [hg]))] :
     ∃ (j : I) (a : j ⟶ i),
       IsIso (pullback.map (D.map a) p (D.map a) q (𝟙 _) g (𝟙 _)
         (by simp) (by simp [hg])) := by
-  let P := MorphismProperty.isomorphisms Scheme.{u}
-  refine P.exists_pullbackMap_of_pullbackOver c g hg ?_ ‹_›
-  intro b hb
-  -- Use a finite affine cover of the target at the identity stage.
-  have : CompactSpace ((D.pullbackOver q).obj (Over.mk (𝟙 i))) :=
-    QuasiCompact.compactSpace_of_compactSpace (pullback.snd (D.map (𝟙 i)) q)
-  let R : MorphismProperty Scheme.{u} := @QuasiCompact ⊓ @LocallyOfFinitePresentation
-  have : R.IsStableUnderBaseChange := MorphismProperty.IsStableUnderBaseChange.inf
-  refine (hc.pullbackOver q).exists_pullback_snd_of_forall_isAffine P R
-    (fun _ _ _ _ hd _ _ f hf h ↦ ?_) (g ≫ b.inv) ⟨inferInstance, inferInstance⟩ hb
-  have : QuasiCompact f := hf.1
-  have : LocallyOfFinitePresentation f := hf.2
-  simp only [P, MorphismProperty.isomorphisms.iff] at h ⊢
-  exact hd.exists_isIso_pullback_snd f
-
-omit [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] in
-include hc in
-/-- Let `D` be a cofiltered diagram of schemes with affine transition maps into `Dⱼ`.
-Let `u v : A ⟶ B` be morphisms over `Dⱼ`, with `A` quasi-compact as a scheme and `B`
-locally of finite type over `Dⱼ`. If their base changes to the limit agree, then so do their
-base changes to some `Dₖ`. This is Mathlib's
-`AlgebraicGeometry.Scheme.exists_hom_comp_eq_comp_of_locallyOfFiniteType` (Stacks, Tag 01ZC) for
-the base change functors of over categories. -/
-theorem exists_overPullback_map_eq_map [IsCofilteredOrEmpty I]
-    {j : I} [∀ {k : I} (f : k ⟶ j), IsAffineHom (D.map f)]
-    {A B : Over (D.obj j)} [CompactSpace A.left] [LocallyOfFiniteType B.hom] (u v : A ⟶ B)
-    (huv : (Over.pullback (c.π.app j)).map u = (Over.pullback (c.π.app j)).map v) :
-    ∃ (k : I) (g : k ⟶ j),
-      (Over.pullback (D.map g)).map u = (Over.pullback (D.map g)).map v := by
-  have (k : Over j) : CompactSpace ((D.pullbackOver A.hom).obj k) :=
-    QuasiCompact.compactSpace_of_compactSpace (pullback.snd (D.map k.hom) A.hom)
-  let t : D.pullbackOver A.hom ⟶ (Functor.const (Over j)).obj (D.obj j) :=
-    { app k := pullback.snd _ _ ≫ A.hom
-      naturality k l f := by simp [D.pullbackOver_map_snd_assoc A.hom f] }
-  have hlim := (Over.pullback_map_eq_map_iff _ u v).mp huv
-  obtain ⟨k, _, e⟩ := AlgebraicGeometry.Scheme.exists_hom_comp_eq_comp_of_locallyOfFiniteType
-    (D.pullbackOver A.hom) t B.hom _ (hc.pullbackOver A.hom) (i := Over.mk (𝟙 j))
-    (pullback.snd _ _ ≫ u.left) (pullback.snd _ _ ≫ v.left) (by simp [t]) (by simp [t])
-    (by simpa [Cone.pullbackOver_π_app_snd_assoc] using
-      congrArg ((pullbackSymmetry (c.π.app j) A.hom).hom ≫ ·) hlim)
-  refine ⟨k.left, k.hom, (Over.pullback_map_eq_map_iff _ u v).mpr ?_⟩
-  simpa [D.pullbackOver_map_snd_assoc] using
-    congrArg ((pullbackSymmetry A.hom (D.map k.hom)).hom ≫ ·) e
-
-include hc in
-private theorem exists_mono_pullback_snd {i : I}
-    {X : Scheme.{u}} [CompactSpace X] (p : X ⟶ D.obj i)
-    [LocallyOfFiniteType p] [QuasiCompact p]
-    [Mono (pullback.snd p (c.π.app i))] :
-    ∃ (j : I) (a : j ⟶ i), Mono (pullback.snd p (D.map a)) := by
-  -- The self-product is quasi-compact even when the diagonal is not.
-  let r := pullback.snd p p ≫ p
-  have : CompactSpace (Over.mk r).left :=
-    QuasiCompact.compactSpace_of_compactSpace (pullback.snd p p)
-  have : LocallyOfFiniteType (Over.mk p).hom := inferInstanceAs (LocallyOfFiniteType p)
-  let u : Over.mk r ⟶ Over.mk p := Over.homMk (pullback.fst p p) pullback.condition
-  let v : Over.mk r ⟶ Over.mk p := Over.homMk (pullback.snd p p) rfl
-  -- Both projections are maps over the limit into the same monomorphism.
-  obtain ⟨j, a, hj⟩ := hc.exists_overPullback_map_eq_map u v (by
-    ext1
-    apply (cancel_mono (pullback.snd p (c.π.app i))).mp
-    simp [u, v])
-  -- The underlying maps of the two base-changed projections form a kernel pair.
-  have hk := IsKernelPair.of_isPullback (IsKernelPair.of_hasPullback p)
-    (IsPullback.of_hasPullback p (D.map a))
-    (Over.isPullback_pullback_map_left (D.map a) u).flip
-    (Over.isPullback_pullback_map_left (D.map a) v).w (by simp [u, v])
-  exact ⟨j, a, hk.mono_of_eq_fst_snd (congrArg (fun t ↦ t.left) hj)⟩
-
-omit [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] in
-include hc in
-/-- Let `D` be a cofiltered diagram with affine transition maps into `Dᵢ`. A quasi-compact locally
-finite type morphism over `Dᵢ` with quasi-compact source becomes a monomorphism
-at a finite stage if it is one over the limit. Stacks, Tag 01ZP. -/
-theorem exists_mono_pullbackMap [IsCofilteredOrEmpty I]
-    {i : I} [∀ {j : I} (f : j ⟶ i), IsAffineHom (D.map f)]
-    {X Y : Scheme.{u}} {p : X ⟶ D.obj i} {q : Y ⟶ D.obj i}
-    [CompactSpace X] (g : X ⟶ Y) (hg : g ≫ q = p) [QuasiCompact g] [LocallyOfFiniteType g]
-    [Mono (pullback.map (c.π.app i) p (c.π.app i) q (𝟙 _) g (𝟙 _)
-      (by simp) (by simp [hg]))] :
-    ∃ (j : I) (a : j ⟶ i),
-      Mono (pullback.map (D.map a) p (D.map a) q (𝟙 _) g (𝟙 _)
-        (by simp) (by simp [hg])) := by
-  refine (MorphismProperty.monomorphisms Scheme.{u}).exists_pullbackMap_of_pullbackOver
+  have : QuasiCompact g := inferInstance
+  refine (MorphismProperty.isomorphisms Scheme.{u}).exists_pullbackMap_of_pullbackOver
     c g hg ?_ ‹_›
   intro b hb
-  have : Mono (pullback.snd (g ≫ b.inv)
+  have : ∀ j, CompactSpace ((D.pullbackOver q).obj j) := fun j ↦
+    QuasiCompact.compactSpace_of_compactSpace (pullback.snd (D.map j.hom) q)
+  have : ∀ j, QuasiSeparatedSpace ((D.pullbackOver q).obj j) := fun j ↦
+    quasiSeparatedSpace_of_quasiSeparated (pullback.snd (D.map j.hom) q)
+  have : IsIso (pullback.snd (g ≫ b.inv)
       ((c.pullbackOver q).π.app (Over.mk (𝟙 i)))) := hb
-  exact exists_mono_pullback_snd (hc.pullbackOver q) (g ≫ b.inv)
+  exact (hc.pullbackOver q).exists_isIso_pullback_snd (g ≫ b.inv)
 
-omit [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] in
 include hc in
-/-- Let `S = lim Dⱼ` be a cofiltered limit of schemes with affine transition maps into `Dᵢ`.
-Let `A` and `B` be schemes over `Dᵢ`, with `A` quasi-compact and quasi-separated as a scheme
-and `B` locally of finite presentation over `Dᵢ`. Every morphism
+/-- Let `S = lim Dⱼ` be a cofiltered limit of quasi-compact quasi-separated schemes with affine
+transition maps, and let `A` and `B` be schemes over a member `Dᵢ`, with `A` quasi-compact and
+quasi-separated over `Dᵢ` and `B` locally of finite presentation over `Dᵢ`. Every morphism
 `u : A ×_{Dᵢ} S ⟶ B ×_{Dᵢ} S` over `S` is the base change of a morphism
 `v : A ×_{Dᵢ} Dⱼ ⟶ B ×_{Dᵢ} Dⱼ` over some `Dⱼ`, up to the identifications of
 `(A ×_{Dᵢ} Dⱼ) ×_{Dⱼ} S` with `A ×_{Dᵢ} S` given by `Over.pullbackCompIsoOfEq`. Stacks,
 Lemma 32.10.1 (01ZM), descent of morphisms. -/
-theorem exists_overPullback_map_comp_eq [IsCofilteredOrEmpty I]
-    {i : I} [∀ {j : I} (f : j ⟶ i), IsAffineHom (D.map f)]
-    {A B : Over (D.obj i)} [CompactSpace A.left] [QuasiSeparatedSpace A.left]
-    [LocallyOfFinitePresentation B.hom]
+theorem exists_overPullback_map_comp_eq [∀ i, CompactSpace (D.obj i)]
+    [∀ i, QuasiSeparatedSpace (D.obj i)] {i : I} {A B : Over (D.obj i)} [QuasiCompact A.hom]
+    [QuasiSeparated A.hom] [LocallyOfFinitePresentation B.hom]
     (u : (Over.pullback (c.π.app i)).obj A ⟶ (Over.pullback (c.π.app i)).obj B) :
     ∃ (j : I) (f : j ⟶ i), c.LiftsAlong u f := by
   have hu : u.left ≫ pullback.snd B.hom (c.π.app i) = pullback.snd A.hom (c.π.app i) := Over.w u
@@ -416,21 +319,20 @@ theorem exists_overPullback_map_comp_eq [IsCofilteredOrEmpty I]
     simp [reassoc_of% key, hb]
   · simp [hu]
 
-omit [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] in
 include hc in
-/-- Let `D` be a cofiltered diagram of schemes with affine transition maps into `Dᵢ`.
-Let `A` and `B` be schemes over `Dᵢ`, with `A` quasi-compact and quasi-separated as a scheme
-and `B` locally of finite presentation over `Dᵢ`. Let `P` be a
-property of scheme morphisms that respects isomorphisms. Suppose that for every `j ⟶ i`, a
-morphism between the base changes of `A` and `B` to `Dⱼ` that acquires `P` over the limit
+/-- Let `D` be a cofiltered diagram of quasi-compact quasi-separated schemes with affine
+transition maps. Let `A` and `B` be schemes over `Dᵢ`. Over this member, assume that `A` is
+quasi-compact and quasi-separated and `B` is locally of finite presentation. Let `P` be a
+property of scheme morphisms that respects isomorphisms. Suppose that for every `j ⟶ i`,
+a morphism between the base changes of `A` and `B` to `Dⱼ` that acquires `P` over the limit
 acquires `P` over some `Dₖ` with `k ⟶ j`.
 
 Then every morphism `u` between the base changes to the limit whose underlying scheme morphism
 has `P` descends to a stage morphism with `P`. Its pullback recovers `u` under the canonical
 isomorphisms `Over.pullbackCompIsoOfEq`. -/
-theorem exists_overPullback_map_comp_eq_with_property [IsCofilteredOrEmpty I]
-    {i : I} [∀ {j : I} (f : j ⟶ i), IsAffineHom (D.map f)]
-    {A B : Over (D.obj i)} [CompactSpace A.left] [QuasiSeparatedSpace A.left]
+theorem exists_overPullback_map_comp_eq_with_property [∀ i, CompactSpace (D.obj i)]
+    [∀ i, QuasiSeparatedSpace (D.obj i)] {i : I}
+    {A B : Over (D.obj i)} [QuasiCompact A.hom] [QuasiSeparated A.hom]
     [LocallyOfFinitePresentation B.hom] (P : MorphismProperty Scheme.{u}) [P.RespectsIso]
     (hP : ∀ {j : I} (f : j ⟶ i)
       (v : (Over.pullback (D.map f)).obj A ⟶ (Over.pullback (D.map f)).obj B),
@@ -451,17 +353,16 @@ theorem exists_overPullback_map_comp_eq_with_property [IsCofilteredOrEmpty I]
   refine ⟨k, g ≫ f, _, ?_, c.overPullback_map_comp_eq_precomp g hv⟩
   simp only [Over.comp_left, P.cancel_left_of_respectsIso, P.cancel_right_of_respectsIso, hg]
 
-omit [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] in
 include hc in
 /-- Under the hypotheses of `exists_overPullback_map_comp_eq_with_property`, a morphism
 `a : S ×_{Dᵢ} X ⟶ S ×_{Dᵢ} Y` over the limit `S` with property `P` descends to a morphism
 `b : Dⱼ ×_{Dᵢ} X ⟶ Dⱼ ×_{Dᵢ} Y` over some `Dⱼ` with `P`. The natural projections from the
 pullbacks over `S` to those over `Dⱼ` intertwine `a` and `b`. In the inheritance hypothesis
 `hP`, the base is also the first factor of each pullback. -/
-theorem exists_pullbackMap_comp_eq_with_property [IsCofilteredOrEmpty I]
-    {i : I} [∀ {j : I} (f : j ⟶ i), IsAffineHom (D.map f)]
+theorem exists_pullbackMap_comp_eq_with_property [∀ i, CompactSpace (D.obj i)]
+    [∀ i, QuasiSeparatedSpace (D.obj i)] {i : I}
     {X Y : Scheme.{u}} {p : X ⟶ D.obj i} {q : Y ⟶ D.obj i}
-    [CompactSpace X] [QuasiSeparatedSpace X] [LocallyOfFinitePresentation q]
+    [QuasiCompact p] [QuasiSeparated p] [LocallyOfFinitePresentation q]
     (P : MorphismProperty Scheme.{u}) [P.RespectsIso]
     (hP : ∀ {j : I} (f : j ⟶ i)
       (g : pullback (D.map f) p ⟶ pullback (D.map f) q)
@@ -482,9 +383,10 @@ theorem exists_pullbackMap_comp_eq_with_property [IsCofilteredOrEmpty I]
       (Over.pullback t).obj (Over.mk r) ≅ Over.mk (pullback.fst t r) :=
     Over.isoMk (pullbackSymmetry t r).symm (by simp)
   let u := ((e (c.π.app i) p).homCongr (e (c.π.app i) q)).symm (Over.homMk a ha)
-  have : CompactSpace (Over.mk p).left := by simpa only [Over.mk_left] using ‹CompactSpace X›
-  have : QuasiSeparatedSpace (Over.mk p).left := by
-    simpa only [Over.mk_left] using ‹QuasiSeparatedSpace X›
+  have : QuasiCompact (Over.mk p).hom := by
+    simpa only [Over.mk_hom] using ‹QuasiCompact p›
+  have : QuasiSeparated (Over.mk p).hom := by
+    simpa only [Over.mk_hom] using ‹QuasiSeparated p›
   have : LocallyOfFinitePresentation (Over.mk q).hom := by
     simpa only [Over.mk_hom] using ‹LocallyOfFinitePresentation q›
   obtain ⟨j, f, v, hv, he⟩ := hc.exists_overPullback_map_comp_eq_with_property
@@ -513,17 +415,16 @@ theorem exists_pullbackMap_comp_eq_with_property [IsCofilteredOrEmpty I]
       reassoc_of% hl] at hh
     simpa [b, u, e, l, Over.pullback_map_left] using hh
 
-omit [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] in
 include hc in
-/-- Let `S = lim Dⱼ` be a cofiltered limit with affine transition maps into `Dᵢ`. Let `X` and
-`Y` be quasi-compact quasi-separated schemes locally of finite presentation over `Dᵢ`.
-Every isomorphism `S ×_{Dᵢ} X ≅ S ×_{Dᵢ} Y` over `S` is the base change of an isomorphism
-`Dⱼ ×_{Dᵢ} X ≅ Dⱼ ×_{Dᵢ} Y` over some `Dⱼ`. Stacks, Lemmas 32.10.1 (01ZM) and 32.8.11 (081E). -/
-theorem exists_iso_pullback_of_iso [IsCofilteredOrEmpty I]
-    {i : I} [∀ {j : I} (f : j ⟶ i), IsAffineHom (D.map f)]
-    {X Y : Scheme.{u}} {p : X ⟶ D.obj i} {q : Y ⟶ D.obj i}
-    [CompactSpace X] [QuasiSeparatedSpace X] [CompactSpace Y] [QuasiSeparatedSpace Y]
-    [LocallyOfFinitePresentation p] [LocallyOfFinitePresentation q]
+/-- Let `S = lim Dⱼ` be a cofiltered limit of quasi-compact quasi-separated schemes with affine
+transition maps, and let `X` and `Y` be quasi-compact, quasi-separated and locally of finite
+presentation over a member `Dᵢ`. Every isomorphism `S ×_{Dᵢ} X ≅ S ×_{Dᵢ} Y` over `S` is the base
+change of an isomorphism `Dⱼ ×_{Dᵢ} X ≅ Dⱼ ×_{Dᵢ} Y` over some `Dⱼ`. Stacks, Lemmas 32.10.1
+(01ZM) and 32.8.11 (081E). -/
+theorem exists_iso_pullback_of_iso [∀ i, CompactSpace (D.obj i)]
+    [∀ i, QuasiSeparatedSpace (D.obj i)] {i : I} {X Y : Scheme.{u}} {p : X ⟶ D.obj i}
+    {q : Y ⟶ D.obj i} [QuasiCompact p] [QuasiSeparated p] [LocallyOfFinitePresentation p]
+    [QuasiCompact q] [QuasiSeparated q] [LocallyOfFinitePresentation q]
     (a : pullback (c.π.app i) p ≅ pullback (c.π.app i) q)
     (ha : a.hom ≫ pullback.fst _ _ = pullback.fst _ _) :
     ∃ (j : I) (t : j ⟶ i) (e : pullback (D.map t) p ≅ pullback (D.map t) q),
@@ -534,12 +435,9 @@ theorem exists_iso_pullback_of_iso [IsCofilteredOrEmpty I]
   obtain ⟨j, f, b, hb, hw, he⟩ := hc.exists_pullbackMap_comp_eq_with_property
     (.isomorphisms Scheme) (by
       intro j f g hg h
-      have {k : I} (t : k ⟶ j) := D.isAffineHom_map_of_map_comp_of_affine_diagonal t f
-      have := QuasiCompact.compactSpace_of_compactSpace (pullback.snd (D.map f) p)
-      have := quasiSeparatedSpace_of_quasiSeparated (pullback.snd (D.map f) q)
+      have := quasiSeparatedSpace_of_quasiSeparated (pullback.fst (D.map f) q)
       have := locallyOfFinitePresentation_of_comp g (pullback.fst (D.map f) q)
         (hfg := by rw [hg]; infer_instance)
-      have := QuasiCompact.compactSpace_of_compactSpace (pullback.snd (D.map f) q)
       simp only [MorphismProperty.isomorphisms.iff] at h ⊢
       exact hc.exists_isIso_pullbackMap g hg)
     a.hom ha ((MorphismProperty.isomorphisms.iff _).mpr inferInstance)
@@ -547,16 +445,15 @@ theorem exists_iso_pullback_of_iso [IsCofilteredOrEmpty I]
   refine ⟨j, f, asIso b, ?_⟩
   simpa only [asIso_hom] using And.intro hw he
 
-omit [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] in
 include hc in
-/-- Let `S = lim Dᵢ` be a cofiltered limit with affine transition maps into a quasi-compact
-quasi-separated member `D_{i₀}`. Let `p : X ⟶ D_{i₀}` be quasi-compact, quasi-separated and
-locally of finite presentation. If the base change of `p` to `S` is the base change of a morphism
-`q : Y ⟶ Dⱼ` with the same finiteness properties and a property `P` stable under base change,
-then the base change of `p` to some `Dₖ` has `P`. -/
-theorem exists_pullback_snd_of_isPullback [IsCofilteredOrEmpty I] (P : MorphismProperty Scheme.{u})
-    [P.IsStableUnderBaseChange] {i₀ : I} [∀ {j : I} (f : j ⟶ i₀), IsAffineHom (D.map f)]
-    [CompactSpace (D.obj i₀)] [QuasiSeparatedSpace (D.obj i₀)] {X : Scheme.{u}}
+/-- Let `S = lim Dᵢ` be a cofiltered limit of quasi-compact quasi-separated schemes with affine
+transition maps, and let `p : X ⟶ D_{i₀}` be quasi-compact, quasi-separated and locally of finite
+presentation. If the base change of `p` to `S` is the base change of a morphism `q : Y ⟶ Dⱼ` with
+the same finiteness properties and a property `P` stable under base change, then the base change
+of `p` to some `Dₖ` has `P`. -/
+theorem exists_pullback_snd_of_isPullback (P : MorphismProperty Scheme.{u})
+    [P.IsStableUnderBaseChange] [∀ i, CompactSpace (D.obj i)]
+    [∀ i, QuasiSeparatedSpace (D.obj i)] {i₀ : I} {X : Scheme.{u}}
     (p : X ⟶ D.obj i₀) [QuasiCompact p] [QuasiSeparated p] [LocallyOfFinitePresentation p]
     {j : I} {Y : Scheme.{u}} (q : Y ⟶ D.obj j) [QuasiCompact q] [QuasiSeparated q]
     [LocallyOfFinitePresentation q] (hq : P q) {g : pullback p (c.π.app i₀) ⟶ Y}
@@ -577,13 +474,6 @@ theorem exists_pullback_snd_of_isPullback [IsCofilteredOrEmpty I] (P : MorphismP
   have he : e.hom ≫ pullback.fst (c.π.app k) q₁ = pullback.fst (c.π.app k) p₁ := by
     simp [e]
   -- The isomorphism descends to a later stage `Dₗ`, where the base change of `q` has `P`.
-  have {l : I} (t : l ⟶ k) := D.isAffineHom_map_of_map_comp_of_affine_diagonal t ki
-  have := QuasiCompact.compactSpace_of_compactSpace (D.map ki)
-  have := quasiSeparatedSpace_of_quasiSeparated (D.map ki)
-  have := QuasiCompact.compactSpace_of_compactSpace p₁
-  have := quasiSeparatedSpace_of_quasiSeparated p₁
-  have := QuasiCompact.compactSpace_of_compactSpace q₁
-  have := quasiSeparatedSpace_of_quasiSeparated q₁
   obtain ⟨l, t, e', he', -⟩ := hc.exists_iso_pullback_of_iso e he
   have hl : P (pullback.fst (D.map t) p₁) := by
     rw [← he']
@@ -594,6 +484,90 @@ theorem exists_pullback_snd_of_isPullback [IsCofilteredOrEmpty I] (P : MorphismP
   refine ⟨l, t ≫ ki, ?_⟩
   rw [D.map_comp]
   exact MorphismProperty.pullback_snd_comp_of_iterated_pullback _ _ _ hl'
+
+include hc in
+private theorem exists_isIso_overPullback
+    {i : I} {X Y : Over (D.obj i)}
+    [CompactSpace X.left] [CompactSpace Y.left] [QuasiSeparatedSpace Y.left]
+    (g : X ⟶ Y) [LocallyOfFinitePresentation g.left]
+    [IsIso ((Over.pullback (c.π.app i)).map g).left] :
+    ∃ (j : I) (a : j ⟶ i), IsIso ((Over.pullback (D.map a)).map g).left := by
+  let P := MorphismProperty.isomorphisms Scheme.{u}
+  have hg : IsIso ((Over.pullback (c.π.app i)).map g).left := inferInstance
+  have h := (P.pullbackMap_iff_overPullbackMap (c.π.app i) g).mpr hg
+  let := (MorphismProperty.isomorphisms.iff _).mp h
+  obtain ⟨j, a, ha⟩ := hc.exists_isIso_pullbackMap g.left (Over.w g)
+  exact ⟨j, a, (P.pullbackMap_iff_overPullbackMap (D.map a) g).mp ha⟩
+
+include hc in
+private theorem exists_mono_pullback_snd {i : I}
+    {X : Scheme.{u}} [CompactSpace X] [QuasiSeparatedSpace X] (p : X ⟶ D.obj i)
+    [LocallyOfFiniteType p] [QuasiCompact p]
+    [Mono (pullback.snd p (c.π.app i))] :
+    ∃ (j : I) (a : j ⟶ i), Mono (pullback.snd p (D.map a)) := by
+  have hlim : (MorphismProperty.isomorphisms Scheme.{u}).diagonal
+      (pullback.snd p (c.π.app i)) := by
+    rw [MorphismProperty.diagonal_isomorphisms]
+    exact ‹Mono (pullback.snd p (c.π.app i))›
+  let P := MorphismProperty.isomorphisms Scheme.{u}
+  let g : Over.mk p ⟶ Over.mk (pullback.snd p p ≫ p) := Over.homMk (pullback.diagonal p)
+  have : CompactSpace (Over.mk p : Over (D.obj i)).left := ‹CompactSpace X›
+  have : CompactSpace (Over.mk (pullback.snd p p ≫ p) : Over (D.obj i)).left :=
+    QuasiCompact.compactSpace_of_compactSpace (pullback.snd p p)
+  have : QuasiSeparatedSpace (Over.mk (pullback.snd p p ≫ p) : Over (D.obj i)).left :=
+    quasiSeparatedSpace_of_quasiSeparated (pullback.snd p p)
+  have : LocallyOfFinitePresentation g.left := locallyOfFinitePresentation_diagonal p
+  have : IsIso ((Over.pullback (c.π.app i)).map g).left :=
+    (P.diagonal_pullback_snd_iff_overPullback (c.π.app i) p).mp hlim
+  obtain ⟨j, a, ha⟩ := exists_isIso_overPullback hc g
+  refine ⟨j, a, ?_⟩
+  simpa only [P, MorphismProperty.diagonal_isomorphisms] using
+    (P.diagonal_pullback_snd_iff_overPullback (D.map a) p).mpr ha
+
+include hc in
+/-- For a cofiltered diagram with affine transition maps, a quasi-compact locally finite type
+stage morphism with quasi-compact quasi-separated source becomes a monomorphism at a finite stage
+if it is one over the limit. Stacks, Tag 01ZP. -/
+theorem exists_mono_pullbackMap
+    {i : I} {X Y : Scheme.{u}} {p : X ⟶ D.obj i} {q : Y ⟶ D.obj i}
+    [CompactSpace X] [QuasiSeparatedSpace X]
+    (g : X ⟶ Y) (hg : g ≫ q = p) [QuasiCompact g] [LocallyOfFiniteType g]
+    [Mono (pullback.map (c.π.app i) p (c.π.app i) q (𝟙 _) g (𝟙 _)
+      (by simp) (by simp [hg]))] :
+    ∃ (j : I) (a : j ⟶ i),
+      Mono (pullback.map (D.map a) p (D.map a) q (𝟙 _) g (𝟙 _)
+        (by simp) (by simp [hg])) := by
+  refine (MorphismProperty.monomorphisms Scheme.{u}).exists_pullbackMap_of_pullbackOver
+    c g hg ?_ ‹_›
+  intro b hb
+  have : Mono (pullback.snd (g ≫ b.inv)
+      ((c.pullbackOver q).π.app (Over.mk (𝟙 i)))) := hb
+  exact exists_mono_pullback_snd (hc.pullbackOver q) (g ≫ b.inv)
+
+include hc in
+/-- Let `S = lim Dⱼ` be a cofiltered limit of quasi-compact schemes with affine transition maps,
+and let `u v : A ⟶ B` be morphisms of schemes over a member `Dⱼ`, with `A` quasi-compact and `B`
+locally of finite type over `Dⱼ`. If the base changes of `u` and `v` to `S` agree, then so do their
+base changes to some `Dₖ`. This is Mathlib's
+`AlgebraicGeometry.Scheme.exists_hom_comp_eq_comp_of_locallyOfFiniteType` (Stacks, Tag 01ZC) for
+the base change functors of over categories. -/
+theorem exists_overPullback_map_eq_map [∀ i, CompactSpace (D.obj i)] {j : I}
+    {A B : Over (D.obj j)} [QuasiCompact A.hom] [LocallyOfFiniteType B.hom] (u v : A ⟶ B)
+    (huv : (Over.pullback (c.π.app j)).map u = (Over.pullback (c.π.app j)).map v) :
+    ∃ (k : I) (g : k ⟶ j),
+      (Over.pullback (D.map g)).map u = (Over.pullback (D.map g)).map v := by
+  let t : D.pullbackOver A.hom ⟶ (Functor.const (Over j)).obj (D.obj j) :=
+    { app k := pullback.snd _ _ ≫ A.hom
+      naturality k l f := by simp [D.pullbackOver_map_snd_assoc A.hom f] }
+  have hlim := (Over.pullback_map_eq_map_iff _ u v).mp huv
+  obtain ⟨k, _, e⟩ := AlgebraicGeometry.Scheme.exists_hom_comp_eq_comp_of_locallyOfFiniteType
+    (D.pullbackOver A.hom) t B.hom _ (hc.pullbackOver A.hom) (i := Over.mk (𝟙 j))
+    (pullback.snd _ _ ≫ u.left) (pullback.snd _ _ ≫ v.left) (by simp [t]) (by simp [t])
+    (by simpa [Cone.pullbackOver_π_app_snd_assoc] using
+      congrArg ((pullbackSymmetry (c.π.app j) A.hom).hom ≫ ·) hlim)
+  refine ⟨k.left, k.hom, (Over.pullback_map_eq_map_iff _ u v).mpr ?_⟩
+  simpa [D.pullbackOver_map_snd_assoc] using
+    congrArg ((pullbackSymmetry A.hom (D.map k.hom)).hom ≫ ·) e
 
 include hc in
 /-- **Factorizations spread out.** Let `S = lim Dⱼ` be a cofiltered limit of quasi-compact
@@ -609,8 +583,6 @@ theorem exists_comp_overPullback_map_eq [∀ i, CompactSpace (D.obj i)]
     (hu : u ≫ (Over.pullback (c.π.app i)).map b = (Over.pullback (c.π.app i)).map a) :
     ∃ (j : I) (f : j ⟶ i) (v : (Over.pullback (D.map f)).obj A ⟶ (Over.pullback (D.map f)).obj B),
       v ≫ (Over.pullback (D.map f)).map b = (Over.pullback (D.map f)).map a := by
-  have := QuasiCompact.compactSpace_of_compactSpace A.hom
-  have := quasiSeparatedSpace_of_quasiSeparated A.hom
   obtain ⟨j, f, hjf⟩ := hc.exists_overPullback_map_comp_eq u
   obtain ⟨v, hv⟩ := (Cone.liftsAlong_iff u f).mp hjf
   let C := Over.pullbackCompIsoOfEq (c.w f)
@@ -626,7 +598,6 @@ theorem exists_comp_overPullback_map_eq [∀ i, CompactSpace (D.obj i)]
   have : LocallyOfFiniteType ((Over.pullback (D.map f)).obj X).hom := by
     simpa only [Over.pullback_obj_hom] using
       (inferInstanceAs (LocallyOfFiniteType (pullback.snd X.hom (D.map f))))
-  have := QuasiCompact.compactSpace_of_compactSpace ((Over.pullback (D.map f)).obj A).hom
   obtain ⟨k, h, e'⟩ := hc.exists_overPullback_map_eq_map _ _ e
   -- Transport the factorization over `Dₖ` along `(A ×_{Dᵢ} Dⱼ) ×_{Dⱼ} Dₖ ≅ A ×_{Dᵢ} Dₖ`.
   let C' := Over.pullbackCompIsoOfEq (D.map_comp h f).symm

@@ -614,6 +614,10 @@ theorem exists_isAmple_pullback (hc : IsLimit c) [∀ i, CompactSpace (F.obj i)]
 
 section QcqsRestriction
 
+local instance {i : I} {j k : Over i} (f : j ⟶ k) :
+    IsAffineHom ((Over.forget i ⋙ F).map f) :=
+  inferInstanceAs (IsAffineHom (F.map f.left))
+
 local instance {i : I} [CompactSpace (F.obj i)] (j : Over i) :
     CompactSpace ((Over.forget i ⋙ F).obj j) :=
   QuasiCompact.compactSpace_of_compactSpace (F.map j.hom)
