@@ -244,12 +244,14 @@ private theorem length_quotient_superlevel (hσ : ∀ c, v (σ c) = v c) (hϖ : 
 namespace HasHodgeType
 
 /-- The leading indices of a lattice with a Hodge type are bounded below. -/
-theorem bddBelow_leadingIndices {K ι : Type*} [Ring K] [Finite ι] {v : AddValuation K (WithTop ℤ)}
+theorem bddBelow_leadingIndices {K ι : Type*} [Ring K] {v : AddValuation K (WithTop ℤ)}
     {h : ℕ} {σ : K →+* K} {Φ : (Fin h → K) →ₛₗ[σ] Fin h → K} {ϖ : K} {μ : ι → ℕ}
     {M : Submodule (AddValuation.toValuation v).integer (Fin h → K)}
     (hM : HasHodgeType v Φ ϖ μ M) :
     BddBelow (leadingIndices v (M : Set (Fin h → K))) := by
   obtain ⟨u, -, rfl, -⟩ := hasHodgeType_iff.mp hM
+  have : Nontrivial K := ⟨0, 1, fun h01 => by simpa using congrArg v h01⟩
+  have := Module.Finite.finite_basis u
   exact bddBelow_leadingIndices_span u
 
 /-- **Heights and the Hodge type.** For a lattice `M` of Hodge type `μ`, the number of leading

@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CoefficientLattice
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.ExtendedSemiModule
-import TauCeti.RingTheory.Valuation.AddValuation
 
 /-!
 # Points of the superbasic affine Deligne–Lusztig locus and extended semi-modules
@@ -58,8 +57,9 @@ variable {K : Type*} [Field K] {h : ℕ}
 /-- The *superbasic element* `b` of `GL_h(K)` of slope `m / h` ([Vie06, §2]): `b e_i = e_{i+m}`,
 where `e_{i+h} = ϖ e_i`. -/
 noncomputable def superbasicElement [NeZero h] (m : ℕ) (ϖ : Kˣ) : GL (Fin h) K :=
-  (Pi.basisFun K (Fin h)).toGL (LinearEquiv.ofBijective (superbasicFrobenius m (RingHom.id K) (ϖ : K))
-    (superbasicFrobenius_bijective Function.surjective_id ϖ.ne_zero))
+  (Pi.basisFun K (Fin h)).toGL
+    (LinearEquiv.ofBijective (superbasicFrobenius m (RingHom.id K) (ϖ : K))
+      (superbasicFrobenius_bijective Function.surjective_id ϖ.ne_zero))
 
 /-- `b σ(x)` is the superbasic Frobenius of `x`. -/
 theorem superbasicElement_mulVec [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ : Kˣ) (x : Fin h → K) :

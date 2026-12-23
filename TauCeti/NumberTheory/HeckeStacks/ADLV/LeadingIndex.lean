@@ -1064,10 +1064,12 @@ private theorem eventually_forall_le_valuation_apply (f : (Fin h → K) →ₗ[K
   exact v.map_le_sum fun j _ => hc j z hz
 
 /-- The `O`-span of a basis of `K^h` contains every vector of large enough leading index. -/
-theorem exists_forall_le_leadingIndex_mem_span {ι : Type*} [Finite ι]
+theorem exists_forall_le_leadingIndex_mem_span {ι : Type*}
     (e : Module.Basis ι K (Fin h → K)) :
     ∃ N : ℤ, ∀ y : Fin h → K, (N : WithTop ℤ) ≤ leadingIndex v y →
       y ∈ Submodule.span (AddValuation.toValuation v).integer (Set.range e) := by
+  have : Nontrivial K := ⟨0, 1, fun h01 => by simpa using congrArg v h01⟩
+  have := Module.Finite.finite_basis e
   -- The coordinate functions of `e` are continuous for the leading index.
   obtain ⟨N, hN⟩ := (Filter.eventually_all.mpr fun i =>
     eventually_forall_le_valuation_apply (v := v) (e.coord i) 0).exists
