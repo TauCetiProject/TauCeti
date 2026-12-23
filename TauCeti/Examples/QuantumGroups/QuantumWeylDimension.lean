@@ -90,20 +90,23 @@ theorem qWeylDimension_four_neg_two :
     laurentQuantumInteger_neg, laurentQuantumInteger_one]
   ring
 
-/-- For `SL₃` at a unit `q` of a commutative ring with `q² = -1`, `d_0(q) = 1` and
-`d_(4,-2)(q) = 2`. -/
-theorem laurentEval_qWeylDimension {A : Type*} [CommRing A] {q : Aˣ} (hq : (q : A) ^ 2 = -1) :
+/-- For `SL₃` at any unit `q` of a commutative ring, `d_0(q) = 1`. -/
+theorem laurentEval_qWeylDimension_zero {A : Type*} [CommRing A] (q : Aˣ) :
     laurentEval (R := ℤ) q ((typeASimplyConnectedRootDatum 2).qWeylDimension
-        (typeASimplyConnectedBase 2) (fun _ ↦ 1) 0) = 1 ∧
-      laurentEval (R := ℤ) q ((typeASimplyConnectedRootDatum 2).qWeylDimension
-        (typeASimplyConnectedBase 2) (fun _ ↦ 1) ![4, -2]) = 2 := by
+      (typeASimplyConnectedBase 2) (fun _ ↦ 1) 0) = 1 := by
+  rw [qWeylDimension_zero, map_one]
+
+/-- For `SL₃` at a unit `q` of a commutative ring with `q² = -1`, `d_(4,-2)(q) = 2`. -/
+theorem laurentEval_qWeylDimension_four_neg_two_of_sq_eq_neg_one {A : Type*} [CommRing A] {q : Aˣ}
+    (hq : (q : A) ^ 2 = -1) :
+    laurentEval (R := ℤ) q ((typeASimplyConnectedRootDatum 2).qWeylDimension
+      (typeASimplyConnectedBase 2) (fun _ ↦ 1) ![4, -2]) = 2 := by
   have h2 : q ^ 2 = -1 := Units.ext (by simpa using hq)
   have hz (n : ℤ) : q ^ (2 * n) = (-1) ^ n := by rw [zpow_mul, zpow_ofNat, h2]
   have h5 : laurentQuantumInteger 5 =
       T (2 * -2) + T (2 * -1) + T (2 * 0) + T (2 * 1) + T (2 * 2) := by
     rw [show (5 : ℤ) = (5 : ℕ) by norm_num, laurentQuantumInteger_natCast_eq_sum]
     simp [Finset.sum_range_succ]
-  refine ⟨by simp, ?_⟩
   rw [qWeylDimension_four_neg_two, h5, show (T 2 : ℤ[T;T⁻¹]) = T (2 * 1) by norm_num,
     show (T (-2) : ℤ[T;T⁻¹]) = T (2 * -1) by norm_num]
   simp only [map_neg, map_mul, map_add, laurentEval_T, hz]
@@ -116,7 +119,7 @@ example {q : ℂˣ} (hq : (q : ℂ) ^ 2 = -1) :
         (typeASimplyConnectedBase 2) (fun _ ↦ 1) ![4, -2]) ≠
       laurentEval (R := ℤ) q ((typeASimplyConnectedRootDatum 2).qWeylDimension
         (typeASimplyConnectedBase 2) (fun _ ↦ 1) 0) := by
-  rw [(laurentEval_qWeylDimension hq).1, (laurentEval_qWeylDimension hq).2]
+  rw [laurentEval_qWeylDimension_zero, laurentEval_qWeylDimension_four_neg_two_of_sq_eq_neg_one hq]
   norm_num
 
 end TauCeti.QuantumWeylDimensionChecks
