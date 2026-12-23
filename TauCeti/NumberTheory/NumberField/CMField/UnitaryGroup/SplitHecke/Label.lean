@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
 public import TauCeti.RepresentationTheory.Coset
+public import TauCeti.RepresentationTheory.HeckeOperator.Label
 
 /-!
 # Vectors with a label at a split place
@@ -42,6 +43,8 @@ the definition asks for one lift, and `Representation.hasSplitLabelAt_iff` and
 * `Representation.hasSplitLabelAt_iff`, `Representation.hasSplitLabelAt_iff_forall`: `v` has the
   label `Ξ` exactly when it is fixed by the kernel of reduction and the sum built with a given
   lift, respectively with every lift, is nonzero.
+* `Representation.hasSplitLabelAt_iff_hasLabel`: a label at `w` is a label
+  (`Representation.HasLabel`) of `ρ ∘ ι_w` along the reduction, for `x ↦ conj(Ξ(x⁻¹))`.
 * `Representation.hasSplitLabelAt_iff_of_mem_splitSphericalVectors`: a vector spherical at `w` has
   the label `Ξ` exactly when `(∑_x conj(Ξ(x))) · v ≠ 0`.
 * `Representation.HasSplitLabelAt.ne_zero`, `Representation.HasSplitLabelAt.smul`,
@@ -144,6 +147,18 @@ theorem hasSplitLabelAt_iff_forall :
     (residue (w.adicCompletionIntegers E)) residue_surjective
   exact ⟨fun h ↦ ⟨h.left, fun ℓ hℓ ↦ ((hasSplitLabelAt_iff hℓ).mp h).right⟩,
     fun ⟨hinv, h⟩ ↦ ⟨hinv, _, hℓ, h _ hℓ⟩⟩
+
+/-- `v` has the label `Ξ` at `w` exactly when it has the label `x ↦ conj(Ξ(x⁻¹))`
+(`Representation.HasLabel`) for `ρ ∘ ι_w` on `GL_n(𝒪_w)` along the reduction
+`GL_n(𝒪_w) → GL_n(k_w)`. -/
+theorem hasSplitLabelAt_iff_hasLabel :
+    ρ.HasSplitLabelAt w hw v Ξ ↔ HasLabel (ρ.comp ((ofSplitPlace E ι w hw).comp
+      (GeneralLinearGroup.map (algebraMap (w.adicCompletionIntegers E) (w.adicCompletion E)))))
+      (GeneralLinearGroup.map (residue (w.adicCompletionIntegers E))) (fun x ↦ star (Ξ x⁻¹)) v := by
+  have hℓ := Function.rightInverse_surjInv <| GeneralLinearGroup.map_surjective (n := ι)
+    (residue (w.adicCompletionIntegers E)) residue_surjective
+  rw [hasSplitLabelAt_iff hℓ, hasLabel_iff hℓ, splitLabelSum_def, labelSum_def]
+  simp only [inv_inv, MonoidHom.coe_comp, Function.comp_apply]
 
 /-- A vector with a label at `w` is fixed by `ρ ∘ ι_w` on the kernel of reduction. -/
 theorem HasSplitLabelAt.apply_ofSplitPlace_eq (hv : ρ.HasSplitLabelAt w hw v Ξ)

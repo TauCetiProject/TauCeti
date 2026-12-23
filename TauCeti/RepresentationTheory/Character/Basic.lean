@@ -74,8 +74,7 @@ when the characters are orthogonal (`Representation.sum_character_inv_smul_eq_ze
 `src/Lib/General/Groups/CharacterTheory.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC), which proves
-it with a tensor product. Hence a character sum that does not kill some vector of `ρ` gives
-`∑ g, χ_τ(g⁻¹) χ_ρ(g) ≠ 0` (`Representation.sum_character_inv_mul_character_ne_zero`).
+it with a tensor product.
 -/
 
 public section
@@ -86,7 +85,7 @@ namespace Representation
 
 /-- The trace of the action of a monoid-algebra element `a` after `ρ x` is the sum of the
 character values at `x * g` weighted by the coefficients of `a` at `g`. -/
-theorem trace_mul_asAlgebraHom_eq_sum {k G V : Type*} [Field k] [Monoid G] [Fintype G]
+theorem trace_mul_asAlgebraHom_eq_sum {k G V : Type*} [CommRing k] [Monoid G] [Fintype G]
     [AddCommGroup V] [Module k V] (ρ : Representation k G V) (a : MonoidAlgebra k G) (x : G) :
     LinearMap.trace k V (ρ x * ρ.asAlgebraHom a) =
       ∑ g : G, a.coeff g • ρ.character (x * g) := by
@@ -358,14 +357,6 @@ theorem sum_character_inv_smul_eq_zero_iff [FiniteDimensional k V] (ρ : Represe
         refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun g _ ↦ ?_
         simp [σ, linHom_apply]
     _ = 0 := by simp [hnorm]
-
-/-- **A non-zero character sum at a vector pairs non-trivially.** Over a field of characteristic
-zero, if the character sum `∑ g, χ_τ(g⁻¹) • ρ g` of `τ` does not kill some vector `v` of a
-finite-dimensional representation `ρ` of a finite group, then `∑ g, χ_τ(g⁻¹) χ_ρ(g) ≠ 0`. -/
-theorem sum_character_inv_mul_character_ne_zero [FiniteDimensional k V]
-    (ρ : Representation k G V) (τ : Representation k G W) {v : V}
-    (hv : ∑ g, τ.character g⁻¹ • ρ g v ≠ 0) : ∑ g, τ.character g⁻¹ * ρ.character g ≠ 0 :=
-  fun h ↦ hv <| by simpa using LinearMap.congr_fun ((sum_character_inv_smul_eq_zero_iff ρ τ).2 h) v
 
 end CharZero
 

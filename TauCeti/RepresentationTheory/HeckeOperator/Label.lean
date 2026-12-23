@@ -6,28 +6,30 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Finprod
-public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.Character.Basic
 public import TauCeti.RepresentationTheory.HeckeOperator.Inflate
 public import TauCeti.RepresentationTheory.Subrepresentation.NonzeroTrace
 public import TauCeti.RepresentationTheory.WeightSpace
+import TauCeti.RepresentationTheory.Coset
 
 /-!
 # Labels of vectors and Hecke operators of inflated characters
 
-For a representation `ρ` of `G`, a subgroup `H` with a homomorphism `red : H →* Q` and a function
-`χ` on `Q`, a vector `v` has label `χ` (`Representation.HasLabel`) if the kernel of `red` fixes
-`v` and the character sum `∑_x χ(x⁻¹) ρ(h_x) v` over the image of `red` is non-zero, where `h_x`
-lifts `x`. By `Representation.apply_eq_apply_of_map_eq`, the sum does not depend on the lifts.
+For a representation `ρ` of `G`, a homomorphism `red : G →* Γ` and a function `χ` on `Γ`, a vector
+`v` has label `χ` (`Representation.HasLabel`) if the kernel of `red` fixes `v` and, for some lift
+`ℓ : Γ → G` of `red`, the label sum `∑ᶠ x, χ(x⁻¹) • ρ(ℓ x) v` (`Representation.labelSum`) is
+non-zero. The label sum does not depend on the lift (`Representation.labelSum_congr_lift`), so
+any lift may be used (`Representation.hasLabel_iff`, `Representation.hasLabel_iff_forall`). For a
+subgroup `H ≤ G` and `red : H →* Q`, labels are taken for the restriction `ρ.comp H.subtype`.
 
-If `red` is surjective onto a finite group and `χ = χ_τ` is the character of a representation `τ`
-of `Q`, the Hecke operator of the inflation of `q ↦ χ_τ(q⁻¹)` to `G` has non-zero trace around a
-vector with label `χ_τ`, on the fixed vectors of the kernel
+If `red : H →* Q` is surjective onto a finite group and `χ = χ_τ` is the character of a
+representation `τ` of `Q`, the Hecke operator of the inflation of `q ↦ χ_τ(q⁻¹)` to `G` has
+non-zero trace around a vector with label `χ_τ`, on the fixed vectors of the kernel
 (`Representation.HasLabel.hasNonzeroTraceAround`). On the kernel-fixed vectors in a
-subrepresentation `W`, a subrepresentation of main's `quotientToKerInvariants`
-(`Representation.kerInvariantsInf`), the operator acts as `∑_q χ_τ(q⁻¹) σ(q)` for the action `σ`
-of `Q`; its trace is `∑_q χ_τ(q⁻¹) χ_σ(q)`, which is non-zero by
-`Representation.sum_character_inv_mul_character_ne_zero`
+subrepresentation `W` (`Representation.kerInvariantsInf`), the operator acts as
+`∑_q χ_τ(q⁻¹) σ(q)` for the action `σ` of `Q` (`Representation.quotientToKerInvariants`); its
+trace is `∑_q χ_τ(q⁻¹) χ_σ(q)`, which is non-zero by
+`Representation.sum_character_inv_smul_eq_zero_iff`
 (`Representation.hasNonzeroTraceAround_heckeOperator_extend`).
 
 In the application, `H` is `GL_n(𝒪_w)` at a split place `w`, `red` is reduction to `GL_n` of the
@@ -38,7 +40,7 @@ adapted from `New.exists_representation_heckeFun_inflateConj` and the trace step
 `New.exists_baseChange_hasLabel` in `src/Lib/GaloisRep/BaseChange/ShintaniLift.lean`, of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). The source
-works with complex functions on `GL_n` of the residue field and uses `star (χ x)`; here `Q`, `H`
+works with complex functions on `GL_n` of the residue field and uses `star (χ x)`; here the groups
 and the field are general and the convention is `χ(x⁻¹)`, that of
 `Representation.sum_character_inv_smul_eq_zero_iff`. For characters over `ℂ` the two agree.
 -/
@@ -51,33 +53,72 @@ open Function Module
 
 section Label
 
-variable {k G Γ V : Type*} [CommRing k] [Group G] [Group Γ] [AddCommGroup V] [Module k V]
+variable {k G Γ V : Type*} [CommSemiring k] [Group Γ] [AddCommMonoid V] [Module k V]
 
-/-- **A label of a vector.** For a representation `ρ` of `G`, a subgroup `K` with a homomorphism
-`red : K →* Γ` (in the application, reduction of the integral matrices `GL_n(𝒪_w)` to
-`GL_n` of the residue field) and a function `χ` on `Γ`, the vector `v` has label `χ` if the kernel
-of `red` fixes `v` and the character sum `∑_x χ(x⁻¹) ρ(g_x) v` over the image of `red` is non-zero,
-where `g_x ∈ K` is a chosen lift of `x`. As `v` is fixed by the kernel, the sum does not depend on
-the lifts. The convention `χ(x⁻¹)` (instead of the complex conjugate `χ(x)` of the source) is that
-of `Representation.sum_character_inv_smul_eq_zero_iff`; for a character over `ℂ` they agree. -/
-def HasLabel (ρ : Representation k G V) (K : Subgroup G) (red : K →* Γ) (χ : Γ → k) (v : V) :
-    Prop :=
-  (∀ g : K, red g = 1 → ρ g v = v) ∧
-    ∑ᶠ x : red.range, χ (x : Γ)⁻¹ • ρ (x.property.choose : K) v ≠ 0
+section Monoid
 
-theorem hasLabel_iff {ρ : Representation k G V} {K : Subgroup G} {red : K →* Γ} {χ : Γ → k}
-    {v : V} : ρ.HasLabel K red χ v ↔ (∀ g : K, red g = 1 → ρ g v = v) ∧
-      ∑ᶠ x : red.range, χ (x : Γ)⁻¹ • ρ (x.property.choose : K) v ≠ 0 :=
-  Iff.rfl
+variable [Monoid G]
 
-/-- The sum in a label does not depend on the lifts: for `v` fixed by the kernel of `red`, any
-two lifts `g`, `g'` of the same element act in the same way on `v`. -/
-theorem apply_eq_apply_of_map_eq {ρ : Representation k G V} {K : Subgroup G} {red : K →* Γ} {v : V}
-    (hv : ∀ g : K, red g = 1 → ρ g v = v) {g g' : K} (h : red g = red g') :
-    ρ g v = ρ g' v := by
-  have h1 : red (g'⁻¹ * g) = 1 := by rw [map_mul, map_inv, h, inv_mul_cancel]
-  conv_rhs => rw [← hv _ h1, ← mul_apply_eq_comp, ← map_mul]
-  simp
+/-- The **label sum** `∑ᶠ x, χ(x⁻¹) • ρ(ℓ x) v` of a vector `v` for a function `χ` on `Γ` and a map
+`ℓ : Γ → G`, in the application a lift of a reduction `G →* Γ`. -/
+noncomputable def labelSum (ρ : Representation k G V) (χ : Γ → k) (ℓ : Γ → G) (v : V) : V :=
+  ∑ᶠ x, χ x⁻¹ • ρ (ℓ x) v
+
+/-- **A label of a vector.** For a representation `ρ` of `G`, a homomorphism `red : G →* Γ` (in the
+application, reduction of `GL_n(𝒪_w)` to `GL_n` of the residue field) and a function `χ` on `Γ`,
+the vector `v` has label `χ` if the kernel of `red` fixes `v` and, for some lift `ℓ` of `red`, the
+label sum `∑ᶠ x, χ(x⁻¹) • ρ(ℓ x) v` is non-zero. By `Representation.hasLabel_iff`, any lift may
+then be used. The convention `χ(x⁻¹)` (instead of the complex conjugate `χ(x)` of the source) is
+that of `Representation.sum_character_inv_smul_eq_zero_iff`; for a character over `ℂ` they agree. -/
+def HasLabel (ρ : Representation k G V) (red : G →* Γ) (χ : Γ → k) (v : V) : Prop :=
+  (∀ g, red g = 1 → ρ g v = v) ∧ ∃ ℓ : Γ → G, (∀ x, red (ℓ x) = x) ∧ ρ.labelSum χ ℓ v ≠ 0
+
+variable {ρ : Representation k G V} {red : G →* Γ} {χ : Γ → k} {v : V}
+
+/-- The defining formula of `Representation.labelSum`. -/
+theorem labelSum_def (ℓ : Γ → G) : ρ.labelSum χ ℓ v = ∑ᶠ x, χ x⁻¹ • ρ (ℓ x) v :=
+  (rfl)
+
+/-- Over a finite group, the label sum is a sum over `Finset.univ`. -/
+theorem labelSum_eq_sum [Fintype Γ] (ℓ : Γ → G) :
+    ρ.labelSum χ ℓ v = ∑ x, χ x⁻¹ • ρ (ℓ x) v :=
+  finsum_eq_sum_of_fintype _
+
+/-- A homomorphism along which some vector has a label is surjective. -/
+theorem HasLabel.surjective (h : ρ.HasLabel red χ v) : Surjective red :=
+  fun x ↦ let ⟨_, ℓ, hℓ, _⟩ := h; ⟨ℓ x, hℓ x⟩
+
+/-- A vector with a label is fixed by the kernel of `red`. -/
+theorem HasLabel.apply_eq (h : ρ.HasLabel red χ v) {g : G} (hg : red g = 1) : ρ g v = v :=
+  h.1 g hg
+
+end Monoid
+
+variable [Group G] {ρ : Representation k G V} {red : G →* Γ} {χ : Γ → k} {v : V}
+
+/-- For `v` fixed by the kernel of `red`, the label sum does not depend on the lift of `red`. -/
+theorem labelSum_congr_lift (hv : ∀ g, red g = 1 → ρ g v = v) {ℓ ℓ' : Γ → G}
+    (hℓ : ∀ x, red (ℓ x) = x) (hℓ' : ∀ x, red (ℓ' x) = x) :
+    ρ.labelSum χ ℓ v = ρ.labelSum χ ℓ' v := by
+  refine finsum_congr fun x ↦ congrArg _ ?_
+  refine apply_eq_apply_of_quotientGroup_mk_eq ρ (H := red.ker)
+    (fun g ↦ hv g (MonoidHom.mem_ker.mp g.property)) ?_
+  rw [QuotientGroup.eq, MonoidHom.mem_ker, map_mul, map_inv, hℓ, hℓ', inv_mul_cancel]
+
+/-- `v` has label `χ` exactly when the kernel of `red` fixes `v` and the label sum built with a
+given lift `ℓ` of `red` is non-zero. -/
+theorem hasLabel_iff {ℓ : Γ → G} (hℓ : ∀ x, red (ℓ x) = x) :
+    ρ.HasLabel red χ v ↔ (∀ g, red g = 1 → ρ g v = v) ∧ ρ.labelSum χ ℓ v ≠ 0 := by
+  refine ⟨fun ⟨hv, ℓ', hℓ', h⟩ ↦ ⟨hv, ?_⟩, fun ⟨hv, h⟩ ↦ ⟨hv, ℓ, hℓ, h⟩⟩
+  rwa [labelSum_congr_lift hv hℓ hℓ']
+
+/-- For surjective `red`, `v` has label `χ` exactly when the kernel of `red` fixes `v` and the label
+sum built with every lift of `red` is non-zero. -/
+theorem hasLabel_iff_forall (hred : Surjective red) :
+    ρ.HasLabel red χ v ↔
+      (∀ g, red g = 1 → ρ g v = v) ∧ ∀ ℓ : Γ → G, (∀ x, red (ℓ x) = x) → ρ.labelSum χ ℓ v ≠ 0 :=
+  ⟨fun h ↦ ⟨h.1, fun _ hℓ ↦ ((hasLabel_iff hℓ).1 h).2⟩,
+    fun ⟨hv, h⟩ ↦ ⟨hv, _, rightInverse_surjInv hred, h _ (rightInverse_surjInv hred)⟩⟩
 
 end Label
 
@@ -86,83 +127,67 @@ section Trace
 variable {k G Q V U : Type*} [Field k] [CharZero k] [Group G] [Group Q]
   [AddCommGroup V] [Module k V] [AddCommGroup U] [Module k U]
 
-/-- The fixed vectors of the kernel of `red : H →* Q` that lie in a subrepresentation `W`, as a
-subrepresentation of the action of `Q` on all fixed vectors of the kernel. -/
-noncomputable def kerInvariantsInf (ρ : Representation k G V) {H : Subgroup G} (red : H →* Q)
-    (hred : Surjective red) (W : Subrepresentation ρ) :
-    Subrepresentation (ρ.quotientToKerInvariants red hred) where
-  toSubmodule := (weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1 ⊓ W.toSubmodule).comap
-    (Submodule.subtype _)
-  apply_mem_toSubmodule q x hx := by
-    obtain ⟨h, rfl⟩ := hred q
-    refine ⟨(ρ.quotientToKerInvariants red hred (red h) x).property, ?_⟩
-    simp only [Submodule.coe_subtype, quotientToKerInvariants_apply_red]
-    exact W.apply_mem_toSubmodule _ hx.2
-
-/-- **A character sum gives a non-zero trace.** Let `red : H →* Q` be surjective onto a finite
-group, let `τ` be a representation of `Q`, and let `v` be fixed by the kernel of
-`red` with non-zero character sum `∑_q χ_τ(q⁻¹) ρ(h_q) v`, where `h_q` lifts `q`. Then the Hecke
-operator of the inflation of `q ↦ χ_τ(q⁻¹)` has non-zero trace around `v` on the kernel-fixed
-vectors: on such a subspace it acts as `∑_q χ_τ(q⁻¹) σ(q)` for a representation `σ` of `Q`
-containing `v`, whose trace `∑_q χ_τ(q⁻¹) χ_σ(q)` is non-zero by orthogonality. -/
+/-- **A character sum gives a non-zero trace.** Let `red : H →* Q` with lifts `r q` of every
+`q` in a finite group `Q`, let `τ` be a representation of `Q`, and let `v` be fixed by the kernel
+of `red` with non-zero character sum `∑_q χ_τ(q⁻¹) ρ(r q) v`. Then the Hecke operator of the
+inflation of `q ↦ χ_τ(q⁻¹)` has non-zero trace around `v` on the kernel-fixed vectors. -/
 theorem hasNonzeroTraceAround_heckeOperator_extend [Fintype Q] (ρ : Representation k G V)
-    {H : Subgroup G} (red : H →* Q) (hred : Surjective red) (τ : Representation k Q U)
-    {v : V} (hv : v ∈ weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1)
-    (hsum : ∑ q, τ.character q⁻¹ • ρ ((hred q).choose : G) v ≠ 0) :
+    {H : Subgroup G} (red : H →* Q) (τ : Representation k Q U) {r : Q → H}
+    (hr : ∀ q, red (r q) = q) {v : V}
+    (hv : v ∈ weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1)
+    (hsum : ∑ q, τ.character q⁻¹ • ρ (r q) v ≠ 0) :
     ρ.HasNonzeroTraceAround (ρ.heckeOperator (red.ker.map H.subtype)
       (extend H.subtype ((fun q ↦ τ.character q⁻¹) ∘ red) 0))
       (weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) v := by
+  have hred : Surjective red := fun q ↦ ⟨r q, hr q⟩
   set Y := weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1
   refine hasNonzeroTraceAround_iff.2 fun W hvW hfin h_maps ↦ ?_
   set W' := ρ.kerInvariantsInf red hred W
   set σ := W'.toRepresentation
-  let e : W'.toSubmodule ≃ₗ[k] ↥(Y ⊓ W.toSubmodule) := Submodule.comapSubtypeEquivOfLe inf_le_left
+  let e : W'.toSubmodule ≃ₗ[k] ↥(Y ⊓ W.toSubmodule) :=
+    (LinearEquiv.ofEq _ _ (ρ.kerInvariantsInf_toSubmodule red hred W)).trans
+      (Submodule.comapSubtypeEquivOfLe inf_le_left)
   have hT (x : V) (hx : x ∈ Y) : ρ.heckeOperator (red.ker.map H.subtype)
       (extend H.subtype ((fun q ↦ τ.character q⁻¹) ∘ red) 0) x =
-        ∑ q, τ.character q⁻¹ • ρ ((hred q).choose : G) x :=
-    ρ.heckeOperator_extend_apply_eq_sum red _ hx (fun q _ ↦ (hred q).choose_spec)
-      (fun _ _ ↦ Finset.mem_univ _)
-  have hσ (q : Q) (x : W'.toSubmodule) : ((σ q x : Y) : V) = ρ ((hred q).choose : G) x :=
-    ρ.quotientToKerInvariants_apply red hred q _ (hred q).choose_spec
+        ∑ q, τ.character q⁻¹ • ρ (r q) x :=
+    ρ.heckeOperator_extend_apply_eq_sum red _ hx (fun q _ ↦ hr q) (fun _ _ ↦ Finset.mem_univ _)
+  have hσ (q : Q) (x : W'.toSubmodule) : ((σ q x : Y) : V) = ρ (r q) x :=
+    ρ.quotientToKerInvariants_apply red hred q _ (hr q)
+  have he (y : W'.toSubmodule) : ((e y : ↥(Y ⊓ W.toSubmodule)) : V) = ((y : Y) : V) := by
+    simp only [e, LinearEquiv.trans_apply, Submodule.comapSubtypeEquivOfLe_apply_coe,
+      LinearEquiv.coe_ofEq_apply]
+  have he' (z : ↥(Y ⊓ W.toSubmodule)) : (((e.symm z : W'.toSubmodule) : Y) : V) = z := by
+    rw [← he, LinearEquiv.apply_symm_apply]
   have hrestr : LinearMap.restrict _ h_maps = e.conj (∑ q, τ.character q⁻¹ • σ q) := by
     ext x
-    simp only [LinearMap.restrict_apply, hT x x.property.1]
-    rw [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.sum_apply,
-      map_sum, Submodule.coe_sum]
-    refine Finset.sum_congr rfl fun q _ ↦ ?_
-    -- `e` and `e.symm` do not change the underlying vector.
-    change _ = τ.character q⁻¹ • ((σ q (e.symm x) : Y) : V)
-    rw [hσ]
-    rfl
+    simp only [LinearMap.restrict_apply, LinearEquiv.conj_apply, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap, he, LinearMap.sum_apply, LinearMap.smul_apply,
+      Submodule.coe_sum, Submodule.coe_smul, hσ, he']
+    exact hT x x.property.1
   have : FiniteDimensional k W'.toSubmodule := Module.Finite.equiv e.symm
   rw [hrestr, LinearMap.trace_conj', map_sum]
   simp_rw [map_smul, smul_eq_mul]
-  refine sum_character_inv_mul_character_ne_zero σ τ (v := ⟨⟨v, hv⟩, hv, hvW⟩) fun h ↦ hsum ?_
-  have := congrArg (fun x : W'.toSubmodule ↦ ((x : Y) : V)) h
-  simpa [hσ] using this
+  refine fun h ↦ hsum ?_
+  have h' := LinearMap.congr_fun ((sum_character_inv_smul_eq_zero_iff σ τ).2 h)
+    ⟨⟨v, hv⟩, mem_kerInvariantsInf_iff.2 hvW⟩
+  simpa [hσ] using congrArg (fun x : W'.toSubmodule ↦ ((x : Y) : V)) h'
 
-/-- **A label gives a non-zero trace.** If `red : H →* Q` is surjective onto a finite group and `v`
-has label `χ_τ` for a representation `τ` of `Q`, then the Hecke operator of the
-inflation of `q ↦ χ_τ(q⁻¹)` has non-zero trace around `v` on the fixed vectors of the kernel. -/
+/-- **A label gives a non-zero trace.** If `v` has label `χ_τ` along `red : H →* Q`, for a
+representation `τ` of a finite group `Q`, then the Hecke operator of the inflation of
+`q ↦ χ_τ(q⁻¹)` has non-zero trace around `v` on the fixed vectors of the kernel. -/
 theorem HasLabel.hasNonzeroTraceAround [Finite Q] {ρ : Representation k G V} {H : Subgroup G}
-    {red : H →* Q} (hred : Surjective red) {τ : Representation k Q U}
-    {v : V} (h : ρ.HasLabel H red τ.character v) :
+    {red : H →* Q} {τ : Representation k Q U} {v : V}
+    (h : HasLabel (ρ.comp H.subtype) red τ.character v) :
     ρ.HasNonzeroTraceAround (ρ.heckeOperator (red.ker.map H.subtype)
       (extend H.subtype ((fun q ↦ τ.character q⁻¹) ∘ red) 0))
       (weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) v := by
-  classical
   have := Fintype.ofFinite Q
-  obtain ⟨hfix, hne⟩ := hasLabel_iff.1 h
-  refine hasNonzeroTraceAround_heckeOperator_extend ρ red hred τ ?_ fun h0 ↦ hne ?_
+  obtain ⟨hfix, ℓ, hℓ, hne⟩ := h
+  refine hasNonzeroTraceAround_heckeOperator_extend ρ red τ hℓ ?_ ?_
   · refine mem_weightSpace_comp_subgroup_subtype_one_iff.2 ?_
     rintro _ ⟨g, hg, rfl⟩
     exact hfix g hg
-  · rw [finsum_eq_sum_of_fintype, ← h0]
-    refine Fintype.sum_equiv (Equiv.subtypeUnivEquiv fun q ↦ MonoidHom.mem_range.2 (hred q)) _ _
-      fun x ↦ ?_
-    rw [apply_eq_apply_of_map_eq hfix (x.property.choose_spec.trans (hred x).choose_spec.symm)]
-    -- `Equiv.subtypeUnivEquiv` sends `x` to its underlying element.
-    rfl
+  · simpa [labelSum_eq_sum] using hne
 
 end Trace
 
