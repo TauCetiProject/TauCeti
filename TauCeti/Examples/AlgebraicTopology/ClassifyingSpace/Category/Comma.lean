@@ -154,17 +154,27 @@ theorem fundamentalGroupLift_mapOfEq_inclusion_mem
   let φ := (fundamentalGroupLift (𝟭 (SingleObj G)) (SingleObj.star G)).comp
     (FundamentalGroup.mapOfEq (inclusion H).classifyingSpaceMap.hom
         ((inclusion H).classifyingSpaceMap_vertex (SingleObj.star H)))
+  have hφ (γ) : φ γ = fundamentalGroupLift (𝟭 (SingleObj G)) (SingleObj.star G)
+      (FundamentalGroup.mapOfEq (inclusion H).classifyingSpaceMap.hom
+        ((inclusion H).classifyingSpaceMap_vertex (SingleObj.star H)) γ) :=
+    MonoidHom.comp_apply _ _ γ
+  -- An arrow of `SingleObj H` is by definition an element of `H`, and `inclusion H` sends it to its
+  -- value in `G`.
+  have hmem (a : SingleObj.star H ⟶ SingleObj.star H) : (show G from (inclusion H).map a) ∈ H :=
+    (show H from a).property
+  -- The loop along `a` and back along `b` goes to the loop along their images, whose value is
+  -- `b⁻¹ * a`.
+  have hloop (a b : SingleObj.star H ⟶ SingleObj.star H) :
+      φ (.of ((toFundamentalGroupoid _).map a ≫ Groupoid.inv ((toFundamentalGroupoid _).map b))) ∈
+        H := by
+    rw [hφ, mapOfEq_map_comp_inv, fundamentalGroupLift_map_comp_inv]
+    exact H.mul_mem (H.inv_mem (hmem b)) (hmem a)
   have h : H.comap φ = ⊤ := subgroup_eq_top_of_map_mem (X₀ := SingleObj.star H)
     (fun _ ↦ (toFundamentalGroupoid _).map (𝟙 (SingleObj.star H))) _ fun X Y f ↦ by
       rw [← Category.assoc, ← Functor.map_comp]
-      -- The loop along `f` goes to the loop along the image of `f`, whose value is `f`.
-      have hf : φ (.of ((toFundamentalGroupoid (SingleObj H)).map (𝟙 (SingleObj.star H) ≫ f) ≫
-          Groupoid.inv ((toFundamentalGroupoid _).map (𝟙 (SingleObj.star H))))) =
-            (1 : G)⁻¹ * ((show H from f) * 1 : H) :=
-        (congrArg _ (mapOfEq_map_comp_inv _ _ _)).trans (fundamentalGroupLift_map_comp_inv _ _ _)
-      refine Subgroup.mem_comap.2 (hf ▸ ?_)
-      simp
-  exact (h ▸ Subgroup.mem_top p : p ∈ H.comap φ)
+      exact Subgroup.mem_comap.2 (hloop _ _)
+  have hp : p ∈ H.comap φ := h ▸ Subgroup.mem_top p
+  rwa [Subgroup.mem_comap, hφ] at hp
 
 /-- The comparison sends `v` and `w` to the same path component of the homotopy fibre exactly when
 `v⁻¹ H = w⁻¹ H`. -/
@@ -175,12 +185,14 @@ theorem joined_structuredArrowToHomotopyFiber_iff (v w : G) :
       (QuotientGroup.mk v⁻¹ : G ⧸ H) = QuotientGroup.mk w⁻¹ := by
   refine ⟨fun h ↦ ?_,
     fun h ↦ ((joined_vertex_arrow_iff H v w).2 h).map (ContinuousMap.continuous _)⟩
-  rw [Functor.joined_structuredArrowToHomotopyFiber_vertex_iff,
-    Functor.structuredArrowToHomotopyFiber_vertex] at h
-  obtain ⟨ρ, hρ⟩ := h
+  obtain ⟨ρ', hρ⟩ := Functor.joined_structuredArrowToHomotopyFiber_vertex_iff.1 h
+  let q := (inclusion H).structuredArrowToHomotopyFiber (SingleObj.star G) (vertex (arrow H w))
+  have hq : q.val.1 = vertex (SingleObj.star H) := by simp [q]
+  let ρ : Path (vertex (SingleObj.star H)) (vertex (SingleObj.star H)) := ρ'.cast rfl hq.symm
   have hs := (inclusion H).classifyingSpaceMap_vertex (SingleObj.star H)
   let L := groupoidLift (𝟭 (SingleObj G))
   let T := toFundamentalGroupoid (SingleObj G)
+  -- Elements of `G` are by definition arrows of `SingleObj G`.
   let A : SingleObj.star G ⟶ SingleObj.star G := v
   let B : SingleObj.star G ⟶ SingleObj.star G := w
   let r := (ρ.map (inclusion H).classifyingSpaceMap.hom.continuous).cast hs.symm hs.symm
@@ -188,8 +200,8 @@ theorem joined_structuredArrowToHomotopyFiber_iff (v w : G) :
     FundamentalGroupoid.fromPath (.mk r)
   have hr : (edge A).symm.Homotopic (r.trans (edge B).symm) := by
     refine hρ.trans (Path.Homotopic.Quotient.eq.1 (congrArg _ (Path.ext (funext fun t ↦ ?_))))
-    simp only [r, B, Path.cast_coe, Path.trans_apply, Path.map_coe, Function.comp_apply]
-    exact dite_congr rfl (fun _ ↦ rfl) fun _ ↦ congrFun (MappingPathFiber.coe_toPath _ _ _) _
+    rw [Path.cast_coe, Path.trans_apply, Path.trans_apply]
+    split_ifs <;> simp [r, ρ, B, q]
   -- Composition and inversion in the fundamental groupoid are concatenation and reversal of paths.
   have hR : Groupoid.inv (T.map A) = R ≫ Groupoid.inv (T.map B) := Path.Homotopic.Quotient.eq.2 hr
   have hm : (show G from L.map R) ∈ H := by
@@ -220,6 +232,7 @@ theorem exists_joined_structuredArrowToHomotopyFiber
   obtain ⟨g, hg⟩ := (toFundamentalGroupoid _).map_surjective
     (X := SingleObj.star G) (Y := SingleObj.star G) (FundamentalGroupoid.fromPath (.mk δ.symm))
   refine ⟨g, Functor.joined_structuredArrowToHomotopyFiber_vertex_iff.2 ⟨σ, ?_⟩⟩
+  -- `toFundamentalGroupoid` sends `g` by definition to the class of its edge path.
   have h : (edge g).Homotopic δ.symm := Path.Homotopic.Quotient.exact hg
   have h' := h.symm₂
   rw [Path.symm_symm] at h'

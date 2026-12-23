@@ -159,7 +159,7 @@ end CategoryTheory.Functor
 
 namespace CategoryTheory.NatTrans
 
-variable (C : Type u) {D : Type u} [Category.{v} C] [Category.{v} D]
+variable {C D : Type u} [Category.{v} C] [Category.{v} D]
 
 /-- The transformation of constant functors given by an arrow `f` moves every point along the edge
 path of `f`. -/
