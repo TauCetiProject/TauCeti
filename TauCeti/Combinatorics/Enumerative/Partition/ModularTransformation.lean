@@ -21,7 +21,8 @@ eta function at `i z / 2π`, up to the factor `e^{-z/24}`, and the transformatio
 
 `P(e^{-z}) = √(z / 2π) exp (π² / (6z) - z / 24) P(e^{-4π²/z})`.
 
-For `z` near `0` the last factor is close to `1`. This gives the behaviour of `P` at `q = 1`, and
+As `Re (1 / z) → ∞`, for instance as `z → 0` in a closed cone in `Re z > 0`, the last factor tends
+to `1`. This gives the behaviour of `P` at `q = 1`, and
 on the real axis an estimate of `log P(e^{-t})` with an exponentially small error.
 
 ## Main results
@@ -61,9 +62,8 @@ private theorem partitionGenFun_exp_neg_of_re_nonpos {z : ℂ} (hz : z.re ≤ 0)
 /-- `Re (4π² / z) = 4π² Re (1 / z)`. -/
 private theorem re_four_mul_pi_sq_div (z : ℂ) :
     (4 * (π : ℂ) ^ 2 / z).re = 4 * π ^ 2 * (z⁻¹).re := by
-  rw [div_eq_mul_inv, ← re_ofReal_mul]
-  push_cast
-  rfl
+  have h : 4 * (π : ℂ) ^ 2 = ((4 * π ^ 2 : ℝ) : ℂ) := by push_cast; ring
+  rw [div_eq_mul_inv, h, re_ofReal_mul]
 
 /-- **The partition generating function and the Dedekind eta function**:
 `η(i z / 2π) P(e^{-z}) = e^{-z/24}` for `Re z > 0`. -/
@@ -179,8 +179,8 @@ theorem log_norm_partitionGenFun_exp_neg {t : ℝ} (ht : 0 ≤ t) :
       neg_lt_zero]
   have h := congrArg norm (partitionGenFun_modular (t : ℂ))
   have hsqrt : ‖Complex.sqrt (t / (2 * π))‖ = √(t / (2 * π)) := by
-    rw [← ofReal_ofNat, ← ofReal_mul, ← ofReal_div,
-      Complex.sqrt_of_nonneg (zero_le_real.2 (by positivity)), ofReal_re, norm_real,
+    have hc : ((t / (2 * π) : ℝ) : ℂ) = t / (2 * π) := by push_cast; ring
+    rw [← hc, Complex.sqrt_ofReal_of_nonneg (by positivity), norm_real,
       Real.norm_of_nonneg (Real.sqrt_nonneg _)]
   have hexp : ‖cexp (π ^ 2 / (6 * t) - t / 24)‖ = Real.exp (π ^ 2 / (6 * t) - t / 24) := by
     rw [Complex.norm_exp]
