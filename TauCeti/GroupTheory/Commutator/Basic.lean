@@ -14,7 +14,6 @@ public import Mathlib.GroupTheory.IsPerfect
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.Tactic.Group
 import Mathlib.Data.Nat.Dist
-import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.Algebra.Group.Submonoid.Pointwise
 
 /-!
@@ -373,14 +372,14 @@ theorem closure_le_normalizer_closure
     closure X ≤ normalizer (closure Y : Set G) := by
   rw [closure_le]
   intro x hx
-  have hle := map_conj_closure_le (h x hx)
-  have hle' : (closure Y).map (MulAut.conj x⁻¹) ≤ closure Y :=
-    map_conj_closure_le fun y hy => by simpa using hinv x hx y hy
   rw [SetLike.mem_coe, mem_normalizer_iff_map_conj_eq]
-  refine le_antisymm hle fun y hy => ⟨x⁻¹ * y * x, ?_, ?_⟩
-  · simpa using hle' ⟨y, hy, rfl⟩
-  · rw [MonoidHom.coe_ofClass, MulAut.conj_apply]
-    simp [mul_assoc]
+  refine le_antisymm ?_ ?_
+  · rw [map_le_iff_le_comap, closure_le]
+    intro y hy
+    simpa using h x hx y hy
+  · rw [map_equiv_eq_comap_symm (MulAut.conj x), closure_le]
+    intro y hy
+    simpa using hinv x hx y hy
 
 /-- Commutators of generators control the commutator subgroup, provided the target subgroup is
 normalized by both factors.
