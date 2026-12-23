@@ -166,12 +166,6 @@ theorem span_vermaVector :
 
 namespace VermaModule
 
-/-- A `U`-submodule of `M(λ)` containing the highest vector is everything. -/
-theorem eq_top_of_vermaVector_mem
-    {N : Submodule (QuantizedEnvelopingAlgebra D q) (VermaModule D q lam)}
-    (h : vermaVector D q lam ∈ N) : N = ⊤ :=
-  top_le_iff.mp <| span_vermaVector.ge.trans <| (Submodule.span_singleton_le_iff_mem _ _).mpr h
-
 section Lift
 
 variable {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]

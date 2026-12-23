@@ -164,8 +164,7 @@ theorem not_isCompl_range_singularHom (hq : IsGenericQuantumParameter q)
     (hn : D.coweight lam i = n)
     (P : Submodule (QuantizedEnvelopingAlgebra D q) (VermaModule D q lam)) :
     ¬ IsCompl (LinearMap.range (singularHom (q := q) hn)) P := fun h => by
-  rcases (isIndecomposableModule_iff_nontrivial_and_forall_isCompl.mp
-    (isIndecomposableModule hq lam)).2 _ _ h with h0 | rfl
+  rcases (isIndecomposableModule hq lam).eq_bot_or_eq_bot h with h0 | rfl
   · exact singularHom_ne_zero (hq.pow (D.symmetrizer_pos i)) hn (LinearMap.range_eq_bot.mp h0)
   · exact range_singularHom_ne_top hq.ne_zero hn (eq_top_of_isCompl_bot h)
 
