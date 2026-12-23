@@ -38,7 +38,9 @@ For `n : ℕ`, the powers `eⁿ` and `fⁿ` are bijections between `M_(-n)` and 
 Lefschetz property of `TauCeti/Algebra/Lie/Sl2/Lefschetz.lean`), and `M_n` is spanned by its
 primitive vectors, those killed by `e`, together with `f M_(n+2)`. These results feed the
 nondegeneracy of the form on primitive vectors in
-`TauCeti/Algebra/Lie/Sl2/TripleOrZero/InvariantForm.lean`.
+`TauCeti/Algebra/Lie/Sl2/TripleOrZero/InvariantForm.lean`. The two bijections also hold on a
+module of any dimension on which `e` and `f` act locally nilpotently, such as an integrable module
+over a Kac–Moody algebra, where they identify the weight spaces exchanged by a simple reflection.
 
 ## Main results
 
@@ -63,6 +65,9 @@ nondegeneracy of the form on primitive vectors in
 * `TauCeti.IsSl2TripleOrZero.bijOn_toEnd_e_pow_eigenspace_neg` and
   `TauCeti.IsSl2TripleOrZero.bijOn_toEnd_f_pow_eigenspace`: `eⁿ` maps `M_(-n)` bijectively onto
   `M_n`, and `fⁿ` maps `M_n` bijectively onto `M_(-n)`.
+* `TauCeti.IsSl2TripleOrZero.bijOn_toEnd_e_pow_eigenspace_neg_of_locallyNilpotent` and
+  `TauCeti.IsSl2TripleOrZero.bijOn_toEnd_f_pow_eigenspace_of_locallyNilpotent`: the same
+  bijections on a module of any dimension on which `e` and `f` act locally nilpotently.
 * `TauCeti.IsSl2TripleOrZero.finrank_ker_toEnd_e_inf_eigenspace_add_finrank_eigenspace_add_two`,
   `TauCeti.IsSl2TripleOrZero.toEnd_f_pow_succ_apply_eq_zero` and
   `TauCeti.IsSl2TripleOrZero.eigenspace_eq_ker_toEnd_e_inf_eigenspace_sup_map_toEnd_f`: the
@@ -285,35 +290,23 @@ theorem toEnd_f_pow_succ_apply_eq_zero (t : IsSl2TripleOrZero h e f) {n : ℕ} {
   exact (⟨hu0, hun, hue⟩ : (t.isSl2Triple hh).HasPrimitiveVectorWith u (n : K))
     |>.pow_toEnd_f_eq_zero_of_eq_nat rfl
 
-omit [CharZero K] [FiniteDimensional K M] in
 attribute [local instance 100] LieRing.ofAssociativeRing in
-/-- The operators of a zero-inclusive triple on a module satisfy the `sl₂` relations for the ring
-commutator. -/
-private theorem toEnd_sl2_relations (t : IsSl2TripleOrZero h e f) :
-    toEnd K L M h * toEnd K L M e - toEnd K L M e * toEnd K L M h = 2 • toEnd K L M e ∧
-      toEnd K L M h * toEnd K L M f - toEnd K L M f * toEnd K L M h =
-        -(2 • toEnd K L M f) ∧
-      toEnd K L M e * toEnd K L M f - toEnd K L M f * toEnd K L M e = toEnd K L M h := by
-  refine ⟨?_, ?_, ?_⟩
-  · rw [← Ring.lie_def, ← LieHom.map_lie, t.lie_h_e_nsmul, map_nsmul]
-  · rw [← Ring.lie_def, ← LieHom.map_lie, t.lie_h_f_nsmul, map_neg, map_nsmul]
-  · rw [← Ring.lie_def, ← LieHom.map_lie, t.lie_e_f]
-
 /-- **`eⁿ` maps `M_(-n)` bijectively onto `M_n`** for a zero-inclusive triple acting on a
 finite-dimensional module (`TauCeti.Sl2.bijOn_e_pow_eigenspace_neg`). -/
 theorem bijOn_toEnd_e_pow_eigenspace_neg (t : IsSl2TripleOrZero h e f) (n : ℕ) :
     Set.BijOn (toEnd K L M e ^ n) ((toEnd K L M h).eigenspace (-(n : K)))
       ((toEnd K L M h).eigenspace (n : K)) :=
-  have hr := t.toEnd_sl2_relations (K := K) (M := M)
-  Sl2.bijOn_e_pow_eigenspace_neg hr.1 hr.2.1 hr.2.2 n
+  have hr := t.map (toEnd K L M)
+  Sl2.bijOn_e_pow_eigenspace_neg hr.lie_h_e_nsmul hr.lie_h_f_nsmul hr.lie_e_f n
 
+attribute [local instance 100] LieRing.ofAssociativeRing in
 /-- **`fⁿ` maps `M_n` bijectively onto `M_(-n)`** for a zero-inclusive triple acting on a
 finite-dimensional module (`TauCeti.Sl2.bijOn_f_pow_eigenspace`). -/
 theorem bijOn_toEnd_f_pow_eigenspace (t : IsSl2TripleOrZero h e f) (n : ℕ) :
     Set.BijOn (toEnd K L M f ^ n) ((toEnd K L M h).eigenspace (n : K))
       ((toEnd K L M h).eigenspace (-(n : K))) :=
-  have hr := t.toEnd_sl2_relations (K := K) (M := M)
-  Sl2.bijOn_f_pow_eigenspace hr.1 hr.2.1 hr.2.2 n
+  have hr := t.map (toEnd K L M)
+  Sl2.bijOn_f_pow_eigenspace hr.lie_h_e_nsmul hr.lie_h_f_nsmul hr.lie_e_f n
 
 /-- **`M_n` is spanned by the primitive vectors of weight `n` and `f M_(n + 2)`.** For a
 zero-inclusive triple acting on a finite-dimensional module and `n : ℕ`, the eigenspace of `h` at
@@ -362,6 +355,41 @@ theorem map_ad_e_eigenspace_zero (t : IsSl2TripleOrZero h e f) :
   simpa using t.map_toEnd_e_eigenspace_intCast (K := K) (M := L) (j := 0) (by norm_num)
 
 end Field
+
+/-! ### Locally nilpotent modules -/
+
+section LocallyNilpotent
+
+variable {K L M : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
+  [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M] {h e f : L}
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- **`eⁿ` maps `M_(-n)` bijectively onto `M_n` on a locally nilpotent module.** For a
+zero-inclusive triple acting on a module, of any dimension, on which `e` and `f` act locally
+nilpotently (`TauCeti.Sl2.bijOn_e_pow_eigenspace_neg_of_locallyNilpotent`). -/
+theorem bijOn_toEnd_e_pow_eigenspace_neg_of_locallyNilpotent (t : IsSl2TripleOrZero h e f)
+    (he : ∀ m : M, ∃ a : ℕ, (toEnd K L M e ^ a) m = 0)
+    (hf : ∀ m : M, ∃ b : ℕ, (toEnd K L M f ^ b) m = 0) (n : ℕ) :
+    Set.BijOn (toEnd K L M e ^ n) ((toEnd K L M h).eigenspace (-(n : K)))
+      ((toEnd K L M h).eigenspace (n : K)) :=
+  have hr := t.map (toEnd K L M)
+  Sl2.bijOn_e_pow_eigenspace_neg_of_locallyNilpotent hr.lie_h_e_nsmul hr.lie_h_f_nsmul hr.lie_e_f
+    he hf n
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- **`fⁿ` maps `M_n` bijectively onto `M_(-n)` on a locally nilpotent module.** For a
+zero-inclusive triple acting on a module, of any dimension, on which `e` and `f` act locally
+nilpotently (`TauCeti.Sl2.bijOn_f_pow_eigenspace_of_locallyNilpotent`). -/
+theorem bijOn_toEnd_f_pow_eigenspace_of_locallyNilpotent (t : IsSl2TripleOrZero h e f)
+    (he : ∀ m : M, ∃ a : ℕ, (toEnd K L M e ^ a) m = 0)
+    (hf : ∀ m : M, ∃ b : ℕ, (toEnd K L M f ^ b) m = 0) (n : ℕ) :
+    Set.BijOn (toEnd K L M f ^ n) ((toEnd K L M h).eigenspace (n : K))
+      ((toEnd K L M h).eigenspace (-(n : K))) :=
+  have hr := t.map (toEnd K L M)
+  Sl2.bijOn_f_pow_eigenspace_of_locallyNilpotent hr.lie_h_e_nsmul hr.lie_h_f_nsmul hr.lie_e_f
+    he hf n
+
+end LocallyNilpotent
 
 end IsSl2TripleOrZero
 

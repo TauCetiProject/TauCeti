@@ -1127,7 +1127,8 @@ private theorem exists_norm_mixedDeriv_resolventDeriv_le {c : ℝ} (hc : c < 1) 
       ContinuousLinearMap.id ℂ V
   rcases eq_or_ne α [] with rfl | hα
   · rw [mixedDeriv_nil_comp_snd F]
-    refine (norm_coordinateDeriv_le β ((hs.smul contDiff_const).of_le (mod_cast le_top)) ξ).trans ?_
+    refine (norm_coordinateDeriv_le β
+      ((hs.smul contDiff_const).of_le (mod_cast le_top)).contDiffAt).trans ?_
     refine ((hs.of_le (mod_cast le_top)).contDiffAt.norm_iteratedFDeriv_smul_const_le _).trans ?_
     refine (mul_le_of_le_one_right (norm_nonneg _) ContinuousLinearMap.norm_id_le).trans ?_
     exact hC ⟨r, hr⟩ ξ

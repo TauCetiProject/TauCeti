@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Algebra.Module.GradedModule.Coarsen
 public import TauCeti.Algebra.Module.GradedModule.Internal
+public import TauCeti.Algebra.Module.GradedModule.Shift
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
-public import Mathlib.LinearAlgebra.Finsupp.Supported
+public import TauCeti.LinearAlgebra.Finsupp.Supported
 
 /-!
 # Grading finitely supported functions by assigned degrees
@@ -48,20 +49,8 @@ noncomputable def finsupp : InternalGrading A (I →₀ A) ι where
   piece p := Finsupp.supported A A {i | g i = p}
   isInternal := by
     classical
-    apply DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
-    · intro p
-      dsimp only
-      refine (Finsupp.disjoint_supported_supported (M := A) (R := A)
-        (s := {i | g i = p}) (t := {i | g i ≠ p})
-        (Set.disjoint_left.mpr fun _ hi hni => hni hi)).mono_right ?_
-      refine iSup_le fun q => iSup_le fun hqp => Finsupp.supported_mono ?_
-      intro i hi
-      exact fun hip => hqp (hi.symm.trans hip)
-    · rw [← Finsupp.supported_iUnion]
-      have hcover : (⋃ p : ι, {i | g i = p}) = Set.univ := by
-        ext i
-        simp
-      rw [hcover, Finsupp.supported_univ]
+    exact DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
+      (Finsupp.iSupIndep_supported_setOf_eq A g) (Finsupp.iSup_supported_setOf_eq A g)
 
 /-- The homogeneous piece is the supported submodule on the corresponding degree fibre. -/
 theorem finsupp_piece (p : ι) :
@@ -99,6 +88,12 @@ theorem single_mem_finsupp_piece_iff (i : I) (a : A) (p : ι) :
     · by_cases hji : j = i
       · simpa [hji] using hp
       · simp [hji] at hj
+
+/-- Shifting the grading of the free module by `c` lowers the degree of each basis vector by `c`. -/
+theorem shift_finsupp {ι : Type*} [DecidableEq ι] [AddGroup ι] {g : I → ι} (c : ι) :
+    (finsupp A g).shift c = finsupp A fun i ↦ g i - c := by
+  refine InternalGrading.ext fun p ↦ SetLike.ext fun x ↦ ?_
+  simp only [shift_piece, mem_finsupp_piece_iff, sub_eq_iff_eq_add]
 
 variable (A g) in
 /-- The basis of the degree-`p` piece of `InternalGrading.finsupp A g` formed by the basis vectors

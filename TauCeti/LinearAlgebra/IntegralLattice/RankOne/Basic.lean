@@ -83,6 +83,16 @@ theorem integralNorm_rankOne_eq {a : ℤ} (w : rankOne a) {k : ℤ}
     (hw : (w : ℚ) = k) : (rankOne a).integralNorm w = a * k ^ 2 := by
   rw [integralNorm_apply, integralForm_rankOne_eq w w hw hw, pow_two, mul_assoc]
 
+/-- The rank-one lattice `⟨a⟩` has no vectors of integer norm `n` if no integer
+`k` satisfies `a * k ^ 2 = n`. -/
+theorem vectorsOfNorm_rankOne_intCast_eq_empty {a n : ℤ} (h : ∀ k : ℤ, a * k ^ 2 ≠ n) :
+    (rankOne a).vectorsOfNorm (n : ℚ) = ∅ := by
+  apply Set.eq_empty_iff_forall_notMem.mpr
+  intro x hx
+  obtain ⟨k, hk⟩ := (mem_rankOne_carrier_iff a x).mp x.property
+  exact h k ((integralNorm_rankOne_eq x hk.symm).symm.trans
+    ((rankOne a).mem_vectorsOfNorm_intCast.mp hx))
+
 /-- The identification of `ℤ` with the carrier of the rank-one lattice `⟨a⟩`. -/
 noncomputable def rankOneCarrierEquiv (a : ℤ) : ℤ ≃ₗ[ℤ] rankOne a :=
   (LinearEquiv.funUnique (Fin 1) ℤ ℤ).symm.trans
