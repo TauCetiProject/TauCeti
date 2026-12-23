@@ -14,15 +14,17 @@ import TauCeti.FieldTheory.PowerDescent
 import TauCeti.NumberTheory.Chebotarev.Density.ResidueDegree
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
+import TauCeti.RingTheory.RootsOfUnity.Adjoin
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # Local and global `n`-th powers via Chebotarev density
 
-Let `K` be a number field, `T` a finite set of finite places of `K`, and `n ≥ 1`. This file proves
-the local-global principle for `n`-th powers outside the special case of the Grunwald–Wang theorem:
-if `x ∈ K` is an `n`-th power in `K_w` for every finite place `w ∉ T`, and `8 ∤ n` or `K` is not
-exceptional, then `x` is an `n`-th power in `K`. So the kernel of
+Let `K` be a number field, `T` a finite set of finite places of `K`, and `n ≥ 1`. This file gives a
+sufficient condition for the local-global principle for `n`-th powers: if `x ∈ K` is an `n`-th power
+in `K_w` for every finite place `w ∉ T`, and `8 ∤ n` or `K` is not exceptional, then `x` is an
+`n`-th power in `K`. The Grunwald–Wang theorem gives the principle in more cases; the cases with
+`8 ∣ n` and `K` exceptional are not treated here. Under the condition, the kernel of
 `Kˣ / (Kˣ)ⁿ → ∏_{w ∉ T} K_wˣ / (K_wˣ)ⁿ` is trivial. Only the places `w ∉ T` of prime absolute norm
 (residue degree one) are used.
 
@@ -99,16 +101,14 @@ theorem exists_aeval_eq_zero_apply_eq_of_forall_adicCompletion
   have : Q.asIdeal.LiesOver w.asIdeal := hQ_over
   obtain ⟨c, hc⟩ := h w hwT hw_prime
   -- The root `c` of `f` in `K_w` comes from a root `y` in `M`, since `f` splits in `M`.
-  have hroot : ((f.map (algebraMap K M)).map (algebraMap M (Q.adicCompletion M))).IsRoot
-      (algebraMap (w.adicCompletion K) (Q.adicCompletion M) c) := by
-    rw [Polynomial.map_map, ← IsScalarTower.algebraMap_eq, IsRoot.def, eval_map_algebraMap,
-      Polynomial.aeval_algebraMap_apply, hc, map_zero]
-  obtain ⟨y, hy⟩ := hf.mem_range_of_isRoot (Polynomial.map_ne_zero hf0) hroot
-  refine ⟨y, (algebraMap M (Q.adicCompletion M)).injective ?_,
+  have hroot : algebraMap (w.adicCompletion K) (Q.adicCompletion M) c ∈
+      f.rootSet (Q.adicCompletion M) := by
+    rw [mem_rootSet_of_ne hf0, Polynomial.aeval_algebraMap_apply, hc, map_zero]
+  rw [← hf.image_rootSet_algebraMap] at hroot
+  obtain ⟨y, hy, hyc⟩ := hroot
+  exact ⟨y, (mem_rootSet_of_ne hf0).1 hy,
     HeightOneSpectrum.apply_eq_self_of_algebraMap_mem_range (v := w) (w := Q)
-      ⟨τ, IsArithFrobAt.mem_stabilizer hτ_frob⟩ ⟨c, hy.symm⟩⟩
-  rw [← Polynomial.aeval_algebraMap_apply, hy, Polynomial.aeval_algebraMap_apply, hc, map_zero,
-    map_zero]
+      ⟨τ, IsArithFrobAt.mem_stabilizer hτ_frob⟩ ⟨c, hyc.symm⟩⟩
 
 /-- **Local-global principle for `n`-th powers, cyclic case.** Let `K` be a number field such that
 `K(μ_n) / K` is cyclic, and let `T` be a finite set of finite places of `K`. If `x ∈ K` is an `n`-th
@@ -134,13 +134,12 @@ theorem exists_pow_eq_of_isCyclic_of_forall_adicCompletion {n : ℕ} [NeZero n]
   have : Normal K L := (IsCyclotomicExtension.isGalois {n} K L).to_normal
   have : IsCyclic Gal(L/K) := (AlgEquiv.autCongr
     (IsCyclotomicExtension.algEquiv {n} K (CyclotomicField n K) L)).isCyclic.1 inferInstance
-  refine L.exists_pow_eq_of_forall_exists_apply_eq (fun η hη ↦ ?_) fun τ ↦ ?_
-  · obtain ⟨i, -, rfl⟩ := hζ.eq_pow_of_pow_eq_one hη
-    exact pow_mem (IntermediateField.mem_adjoin_simple_self K ζ) i
-  · obtain ⟨y, hy, hτy⟩ := exists_aeval_eq_zero_apply_eq_of_forall_adicCompletion hT
-      (f := X ^ n - C x) (SplittingField.splits f)
-      (fun w hw hw' ↦ (hx w hw hw').imp fun c hc ↦ by simp [hc]) τ
-    exact ⟨y, by simpa [sub_eq_zero] using hy, hτy⟩
+  refine L.exists_pow_eq_of_forall_exists_apply_eq
+    (fun η hη ↦ hζ.mem_adjoin_of_pow_eq_one (F := K) hη) fun τ ↦ ?_
+  obtain ⟨y, hy, hτy⟩ := exists_aeval_eq_zero_apply_eq_of_forall_adicCompletion hT
+    (f := X ^ n - C x) (SplittingField.splits f)
+    (fun w hw hw' ↦ (hx w hw hw').imp fun c hc ↦ by simp [hc]) τ
+  exact ⟨y, by simpa [sub_eq_zero] using hy, hτy⟩
 
 /-- **Local-global principle for `n`-th powers.** Let `K` be a number field, `T` a finite set of
 finite places of `K`, and `n ≥ 1` such that `8 ∤ n` or `K` is not exceptional. If `x ∈ K` is an
@@ -178,6 +177,13 @@ theorem exists_pow_eq_of_forall_adicCompletion {n : ℕ} (hn : n ≠ 0)
     obtain ⟨t, rfl, -⟩ := (pow_eq_pow_iff_of_coprime hab).1 (hy.trans hz.symm)
     exact ⟨t, by rw [mul_comm a b, pow_mul, hy]⟩
 
+/-- A unit is an `n`-th power of a unit exactly when it is an `n`-th power. -/
+private theorem mem_range_powMonoidHom_iff {F : Type*} [Field F] {n : ℕ} {u : Fˣ} :
+    u ∈ (powMonoidHom n : Fˣ →* Fˣ).range ↔ ∃ c : F, c ^ n = u := by
+  simp only [MonoidHom.mem_range, powMonoidHom_apply]
+  exact (exists_congr fun _ ↦ eq_comm).trans
+    (exists_unit_eq_pow_iff.trans (exists_congr fun _ ↦ eq_comm))
+
 /-- **A non-`p`-th power in `Kˣ` fails to be a local `p`-th power at a degree-one prime outside
 any finite set.** Let `p` be prime, `T` a finite set of finite places of a number field `K`, and
 `x ∈ Kˣ` not a `p`-th power in `Kˣ`. Then there is a finite place `w ∉ T` of prime absolute norm
@@ -189,13 +195,12 @@ theorem exists_notMem_range_powMonoidHom_adicCompletion_of_notMem_range_powMonoi
     ∃ w : HeightOneSpectrum (𝓞 K), w ∉ T ∧ (Ideal.absNorm w.asIdeal).Prime ∧
       Units.map (algebraMap K (w.adicCompletion K)).toMonoidHom x ∉
         (powMonoidHom p : (w.adicCompletion K)ˣ →* (w.adicCompletion K)ˣ).range := by
+  rw [mem_range_powMonoidHom_iff] at hx
   by_contra! h
   have h8 : ¬ 8 ∣ p := fun h8 ↦ by
     have : 2 = p := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hp).1 (by lia)
     lia
-  obtain ⟨z, hz⟩ := exists_pow_eq_of_forall_adicCompletion hp.ne_zero (.inl h8) hT (x := (x : K))
-    fun w hw hw' ↦ (h w hw hw').elim fun c hc ↦ ⟨c, by simpa using congrArg Units.val hc⟩
-  exact hx ⟨Units.mk0 z (by rintro rfl; rw [zero_pow hp.ne_zero] at hz; exact x.ne_zero hz.symm),
-    Units.ext hz⟩
+  exact hx <| exists_pow_eq_of_forall_adicCompletion hp.ne_zero (.inl h8) hT
+    fun w hw hw' ↦ mem_range_powMonoidHom_iff.1 (h w hw hw')
 
 end NumberField.Chebotarev

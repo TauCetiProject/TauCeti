@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 
 import TauCeti.FieldTheory.Kummer.Character
 import TauCeti.RingTheory.RootsOfUnity.PPower
+import TauCeti.RingTheory.RootsOfUnity.PowFiber
 
 /-!
 # Descending roots along a field extension
@@ -126,27 +127,21 @@ theorem _root_.IntermediateField.exists_pow_eq_of_forall_exists_apply_eq {M : Ty
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := Gal(L/K))
   obtain ⟨τ, rfl⟩ := AlgEquiv.restrictNormalHom_surjective (F := K) (K₁ := L) M g
   obtain ⟨r, hr, hτr⟩ := h τ
-  -- The root `r` fixed by `τ` lies in `L`: `ρ ∈ Gal(M / L)` fixes a root `s`, and `r / s ∈ L`.
+  -- The root `r` fixed by `τ` lies in `L`: `ρ ∈ Gal(M / L)` fixes a root `s = ζ⁻¹ r`, `ζ ∈ L`.
   have hrL : r ∈ Set.range (algebraMap L M) := by
     refine (InfiniteGalois.mem_range_algebraMap_iff_fixed r).2 fun ρ ↦ ?_
     obtain ⟨s, hs, hρs⟩ := h (ρ.restrictScalars K)
     rw [AlgEquiv.restrictScalars_apply] at hρs
-    rcases eq_or_ne r 0 with rfl | hr0
-    · exact map_zero ρ
-    have hsn : s ^ n ≠ 0 := by rw [hs, ← hr]; exact pow_ne_zero n hr0
-    have hq : ρ (r / s) = r / s :=
-      ρ.commutes ⟨r / s, hL _ (by rw [div_pow, hr, ← hs, div_self hsn])⟩
-    rw [map_div₀, hρs] at hq
-    exact (div_left_inj₀ ((pow_ne_zero_iff hn).1 hsn)).1 hq
+    obtain ⟨ζ, rfl⟩ := (pow_eq_pow_iff_exists_rootsOfUnity_smul hn).1 (hs.trans hr.symm)
+    have hζ : ρ (ζ : Mˣ) = (ζ : Mˣ) :=
+      ρ.commutes ⟨_, hL _ ((mem_rootsOfUnity' n _).1 ζ.property)⟩
+    rw [rootsOfUnity.smul_eq_mul, map_mul, hζ, hρs]
   obtain ⟨r, rfl⟩ := hrL
   -- As `τ` restricts to a generator of `Gal(L / K)`, all of `Gal(L / K)` fixes `r`.
   have hfix : r ∈ Set.range (algebraMap K L) := by
     refine (InfiniteGalois.mem_range_algebraMap_iff_fixed r).2 fun σ ↦ ?_
-    have hle : Subgroup.zpowers (AlgEquiv.restrictNormalHom L τ) ≤
-        MulAction.stabilizer Gal(L/K) r := by
-      rw [Subgroup.zpowers_le, MulAction.mem_stabilizer_iff, AlgEquiv.smul_def]
-      exact Subtype.ext ((AlgEquiv.restrictNormalHom_apply L τ r).trans hτr)
-    exact MulAction.mem_stabilizer_iff.1 (hle (hg σ))
+    exact smul_eq_self_of_mem_zpowers (a := r) (hg σ)
+      (Subtype.ext ((AlgEquiv.restrictNormalHom_apply L τ r).trans hτr))
   obtain ⟨z, rfl⟩ := hfix
   refine ⟨z, (algebraMap K M).injective ?_⟩
   rw [map_pow, IsScalarTower.algebraMap_apply K L M z, hr]
