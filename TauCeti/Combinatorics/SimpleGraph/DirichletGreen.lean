@@ -215,16 +215,13 @@ theorem posDef_dirichletMatrix_of_pos (hm : 0 < m) (S : Finset V) :
 theorem posSemidef_dirichletMatrix (hm : 0 ≤ m) (S : Finset V) :
     (G.dirichletMatrix S m).PosSemidef := by
   -- Let an added mass tend to zero.
-  refine PosSemidef.of_dotProduct_mulVec_nonneg (isHermitian_dirichletMatrix S m) fun v ↦ ?_
-  have hlim : Tendsto (fun r : ℝ ↦ star v ⬝ᵥ G.dirichletMatrix S (m + r) *ᵥ v) (𝓝[>] 0)
-      (𝓝 (star v ⬝ᵥ G.dirichletMatrix S m *ᵥ v)) := by
-    simp only [dirichletMatrix_add, add_mulVec, smul_mulVec, one_mulVec, dotProduct_add,
-      dotProduct_smul]
-    refine tendsto_nhdsWithin_of_tendsto_nhds (Continuous.tendsto' (by fun_prop) _ _ (by simp))
-  refine ge_of_tendsto hlim ?_
+  have hlim : Tendsto (fun r : ℝ ↦ G.dirichletMatrix S m + r • 1) (𝓝[>] 0)
+      (𝓝 (G.dirichletMatrix S m)) :=
+    tendsto_nhdsWithin_of_tendsto_nhds (Continuous.tendsto' (by fun_prop) _ _ (by simp))
+  refine isClosed_setOfPred_posSemidef.mem_of_tendsto hlim ?_
   filter_upwards [self_mem_nhdsWithin] with r hr
-  exact (posDef_dirichletMatrix_of_pos (add_pos_of_nonneg_of_pos hm hr)
-    S).posSemidef.dotProduct_mulVec_nonneg v
+  rw [← dirichletMatrix_add]
+  exact (posDef_dirichletMatrix_of_pos (add_pos_of_nonneg_of_pos hm hr) S).posSemidef
 
 /-- On an infinite connected locally finite graph the matrix `m - Δ_S`, `m ≥ 0`, has trivial kernel:
 a vector in the kernel, extended by zero, is a decaying solution of `(m - Δ) u = 0` on `S`. -/

@@ -8,13 +8,13 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import Mathlib.Data.Pi.Interval
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import Mathlib.Topology.DiscreteSubset
-import TauCeti.Analysis.Distribution.SchwartzSpace.SingularWeight
+import TauCeti.Analysis.Fourier.RiemannLebesgue
 import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Cube
+import TauCeti.MeasureTheory.Integral.NormRpow
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # The Green function of the lattice Laplacian
@@ -122,29 +122,22 @@ theorem integrableOn_inv_latticeLaplacianSymbol_add {m : ℝ} (hm : 0 ≤ m) (h 
   · refine ContinuousOn.integrableOn_compact isCompact_Icc (ContinuousOn.inv₀ (by fun_prop) ?_)
     exact fun p _ ↦ (add_pos_of_nonneg_of_pos (latticeLaplacianSymbol_nonneg p) hm).ne'
   have hd : 3 ≤ d := h.resolve_left (lt_irrefl _)
-  have : NeZero d := ⟨by omega⟩
-  -- Compare with `‖p‖^{-2}`, which is integrable near the origin since `d > 2`.
-  have hint := (integrable_norm_rpow_mul_one_add_norm_rpow_neg (volume : Measure (Fin d → ℝ))
-    (t := -2) (r := d) (by simpa using Nat.lt_of_succ_le hd) (by simp)).integrableOn
-      (s := Set.Icc (fun _ ↦ -π) fun _ ↦ π)
-  refine (hint.const_mul (π ^ 2 / 4 * (1 + π) ^ (d : ℝ))).mono'
-    (by fun_prop : Measurable _).aestronglyMeasurable ?_
+  -- Compare with `‖p‖^{-2}`, which is integrable on balls around the origin since `d > 2`.
+  have hnorm {p : Fin d → ℝ} (hp : p ∈ Set.Icc (fun _ ↦ -π) fun _ ↦ π) : ‖p‖ ≤ π :=
+    (pi_norm_le_iff_of_nonneg pi_pos.le).2 fun j ↦ abs_le.2 ⟨hp.1 j, hp.2 j⟩
+  have hint : IntegrableOn (fun p : Fin d → ℝ ↦ ‖p‖ ^ (-2 : ℝ))
+      (Set.Icc (fun _ ↦ -π) fun _ ↦ π) :=
+    (integrableOn_norm_rpow_ball (R := π + 1) (by simpa using Nat.lt_of_succ_le hd)).mono_set
+      fun p hp ↦ mem_ball_zero_iff.2 ((hnorm hp).trans_lt (lt_add_one π))
+  refine (hint.const_mul (π ^ 2 / 4)).mono' (by fun_prop : Measurable _).aestronglyMeasurable ?_
   filter_upwards [ae_restrict_mem measurableSet_Icc] with p hp
   rw [add_zero, norm_inv, norm_of_nonneg (latticeLaplacianSymbol_nonneg p)]
   rcases eq_or_ne p 0 with rfl | h0
   · simp
   have hp0 : 0 < ‖p‖ := norm_pos_iff.2 h0
-  have hpπ : ‖p‖ ≤ π :=
-    (pi_norm_le_iff_of_nonneg pi_pos.le).2 fun j ↦ abs_le.2 ⟨hp.1 j, hp.2 j⟩
   calc (latticeLaplacianSymbol p)⁻¹ ≤ (4 / π ^ 2 * ‖p‖ ^ 2)⁻¹ :=
         inv_anti₀ (by positivity) (mul_norm_sq_le_latticeLaplacianSymbol hp)
-    _ = π ^ 2 / 4 * (‖p‖ ^ (-2 : ℝ) * 1) := by
-        rw [rpow_neg hp0.le, rpow_two, mul_inv, inv_div, mul_one]
-    _ ≤ π ^ 2 / 4 * (‖p‖ ^ (-2 : ℝ) * ((1 + π) ^ (d : ℝ) * (1 + ‖p‖) ^ (-(d : ℝ)))) := by
-        gcongr
-        rw [rpow_neg (by positivity), ← div_eq_mul_inv, one_le_div (by positivity)]
-        gcongr
-    _ = _ := by ring
+    _ = π ^ 2 / 4 * ‖p‖ ^ (-2 : ℝ) := by rw [rpow_neg hp0.le, rpow_two, mul_inv, inv_div]
 
 /-- The **Green function of the lattice Laplacian** on `ℤ^d` with mass term `m`,
 `G_m x = (2π)^{-d} ∫_{[-π,π]^d} cos (p·x) / (E p + m) dp`. For `m > 0`, and for `m = 0` when
@@ -203,52 +196,11 @@ private theorem mul_cos_sub_sum_cos_eq (m : ℝ) (p : Fin d → ℝ) (x : Fin d 
   linear_combination (-cos (∑ j, p j * x j) * (latticeLaplacianSymbol p + m)⁻¹) *
     latticeLaplacianSymbol_eq_sub p
 
-/-- An odd function has integral zero over the cube `[-π, π]^d`. -/
-private theorem setIntegral_Icc_eq_zero_of_odd {f : (Fin d → ℝ) → ℝ} (hf : ∀ p, f (-p) = -f p) :
-    ∫ p in Set.Icc (fun _ : Fin d ↦ -π) fun _ ↦ π, f p = 0 := by
-  have hset : Neg.neg ⁻¹' Set.Icc (fun _ : Fin d ↦ -π) (fun _ ↦ π) =
-      Set.Icc (fun _ ↦ -π) fun _ ↦ π := by
-    rw [Set.neg_preimage, Set.neg_Icc]
-    simp [Pi.neg_def]
-  have hneg := (Measure.measurePreserving_neg
-    (volume : Measure (Fin d → ℝ))).setIntegral_preimage_emb
-    (MeasurableEquiv.neg _).measurableEmbedding f (Set.Icc (fun _ ↦ -π) fun _ ↦ π)
-  rw [hset] at hneg
-  simp only [hf, integral_neg] at hneg
-  linarith
-
 /-- The integral of the odd part `sin (p·x) / (E p + m)` of the plane wave vanishes. -/
 private theorem integral_sin_mul_inv_latticeLaplacianSymbol_add (m : ℝ) (x : Fin d → ℤ) :
     ∫ p in Set.Icc (fun _ : Fin d ↦ -π) fun _ ↦ π,
       sin (∑ j, p j * x j) * (latticeLaplacianSymbol p + m)⁻¹ = 0 :=
-  setIntegral_Icc_eq_zero_of_odd fun p ↦ by simp
-
-/-- The linear form `p ↦ -(2π)⁻¹ p·x` on `ℝ^d` of an integer vector `x`. -/
-private def waveForm (x : Fin d → ℤ) : StrongDual ℝ (Fin d → ℝ) :=
-  ∑ j, (-(2 * π)⁻¹ * (x j : ℝ)) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin d ↦ ℝ) j
-
-private theorem waveForm_apply (x : Fin d → ℤ) (p : Fin d → ℝ) :
-    waveForm x p = -(2 * π)⁻¹ * ∑ j, p j * x j := by
-  simp only [waveForm, sum_apply, smul_apply, ContinuousLinearMap.proj_apply, smul_eq_mul,
-    mul_sum]
-  exact sum_congr rfl fun j _ ↦ by ring
-
-/-- The linear forms `p ↦ -(2π)⁻¹ p·x`, `x ∈ ℤ^d`, leave every compact set as `x → ∞`. -/
-private theorem tendsto_waveForm_cofinite_cocompact :
-    Tendsto (waveForm : (Fin d → ℤ) → StrongDual ℝ (Fin d → ℝ)) cofinite (cocompact _) := by
-  refine tendsto_cofinite_cocompact_iff.2 fun K hK ↦ ?_
-  obtain ⟨C, hC⟩ := hK.isBounded.exists_norm_le
-  refine (Set.finite_Icc (fun _ : Fin d ↦ -⌈2 * π * C⌉) fun _ ↦ ⌈2 * π * C⌉).subset fun x hx ↦ ?_
-  have hbound (j : Fin d) : |x j| ≤ ⌈2 * π * C⌉ := by
-    have h₁ : |(2 * π)⁻¹ * (x j : ℝ)| ≤ C := by
-      have h₂ := (waveForm x).le_opNorm (Pi.single j 1)
-      rw [waveForm_apply, sum_eq_single j (fun i _ hi ↦ by simp [hi]) (by simp), Pi.norm_single,
-        norm_one, mul_one] at h₂
-      simpa using h₂.trans (hC _ hx)
-    rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < (2 * π)⁻¹),
-      inv_mul_le_iff₀ (by positivity)] at h₁
-    exact_mod_cast h₁.trans (Int.le_ceil _)
-  exact ⟨fun j ↦ (abs_le.1 (hbound j)).1, fun j ↦ (abs_le.1 (hbound j)).2⟩
+  setIntegral_eq_zero_of_odd (by rw [Set.neg_Icc]; simp [Pi.neg_def]) (.of_forall fun p ↦ by simp)
 
 section
 
@@ -342,25 +294,15 @@ theorem ofReal_latticeGreen (x : Fin d → ℤ) :
 `G_m x` tends to `0` as `x → ∞` in `ℤ^d`, by the Riemann–Lebesgue lemma. -/
 theorem tendsto_latticeGreen_cofinite :
     Tendsto (latticeGreen m : (Fin d → ℤ) → ℝ) cofinite (𝓝 0) := by
-  have hRL := ((tendsto_integral_exp_smul_cocompact
+  have hRL := (tendsto_integral_exp_sum_int_mul_I_smul_cofinite
     ((Set.Icc (fun _ : Fin d ↦ -π) fun _ ↦ π).indicator
-      fun p ↦ (((latticeLaplacianSymbol p + m : ℝ) : ℂ)⁻¹)) volume).comp
-        tendsto_waveForm_cofinite_cocompact).const_mul
-        ((2 * π : ℂ) ^ d)⁻¹
+      fun p ↦ ((latticeLaplacianSymbol p + m : ℝ) : ℂ)⁻¹)).const_mul ((2 * π : ℂ) ^ d)⁻¹
   rw [mul_zero] at hRL
   refine (tendsto_ofReal_iff (x := 0)).1 ?_
   rw [Complex.ofReal_zero]
   refine hRL.congr fun x ↦ ?_
-  rw [ofReal_latticeGreen hm h, Function.comp_apply, ← integral_indicator measurableSet_Icc]
-  congr 2
-  funext p
-  by_cases hp : p ∈ Set.Icc (fun _ : Fin d ↦ -π) fun _ ↦ π
-  · rw [Set.indicator_of_mem hp, Set.indicator_of_mem hp, Circle.smul_def, fourierChar_apply,
-      waveForm_apply, smul_eq_mul, div_eq_mul_inv]
-    congr 3
-    push_cast
-    field_simp
-  · rw [Set.indicator_of_notMem hp, Set.indicator_of_notMem hp, smul_zero]
+  rw [ofReal_latticeGreen hm h, ← integral_indicator measurableSet_Icc]
+  simp only [div_eq_mul_inv, Set.indicator_mul_right, smul_eq_mul, mul_comm (x _ : ℝ)]
 
 end
 
