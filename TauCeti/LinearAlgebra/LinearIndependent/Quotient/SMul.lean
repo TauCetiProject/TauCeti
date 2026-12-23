@@ -14,11 +14,11 @@ import TauCeti.LinearAlgebra.Submodule.Quotient
 /-!
 # Families whose classes modulo `I L` are independent or spanning
 
-Let `L` be a submodule of an `R`-module `M`, let `I` be an ideal of `R`, and let `v` be a family of
-members of `L`. The classes of the `v i` in `L / I L` are linearly independent over `R / I` if and
-only if a linear combination of the `v i` lies in `I L` only when its coefficients lie in `I`. They
-span `L / I L` if and only if `L` is contained in the sum of `I L` and the span of the `v i`. Both
-conditions on the right are about `M` and do not mention the quotient.
+Let `L` be a submodule of an `R`-module `M`, let `I` be a two-sided ideal of `R`, and let `v` be a
+family of members of `L`. The classes of the `v i` in `L / I L` are linearly independent over
+`R / I` if and only if a linear combination of the `v i` lies in `I L` only when its coefficients
+lie in `I`. They span `L / I L` if and only if `L` is contained in the sum of `I L` and the span of
+the `v i`. Both conditions on the right are about `M` and do not mention the quotient.
 
 ## Main results
 
@@ -35,7 +35,7 @@ namespace Submodule
 
 section Quotient
 
-variable {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M] {I : Ideal R}
+variable {R M ι : Type*} [Ring R] [AddCommGroup M] [Module R M] {I : Ideal R} [I.IsTwoSided]
   {L : Submodule R M} {v : ι → M}
 
 /-- The classes of a family in `L / I L` are linearly independent over `R / I` if and only if a
@@ -69,25 +69,11 @@ theorem top_le_span_mk_smul_top_iff (hv : ∀ i, v i ∈ L) :
     ⊤ ≤ span (R ⧸ I)
         (Set.range fun i => (Quotient.mk ⟨v i, hv i⟩ : L ⧸ (I • ⊤ : Submodule R L))) ↔
       L ≤ span R (Set.range v) ⊔ I • L := by
-  have hrange : (Set.range fun i => (Quotient.mk ⟨v i, hv i⟩ : L ⧸ (I • ⊤ : Submodule R L))) =
-      (I • ⊤ : Submodule R L).mkQ '' Set.range fun i => (⟨v i, hv i⟩ : L) := by
-    rw [← Set.range_comp]
-    simp only [Function.comp_def, mkQ_apply]
-  have hle : span R (Set.range v) ⊔ I • L ≤ L :=
-    sup_le (span_le.mpr (Set.range_subset_iff.mpr hv)) smul_le_right
-  -- Over `R`, the classes span the quotient if and only if the family spans `L` modulo `I L`.
-  have hquot (S : Set L) : ⊤ ≤ span (R ⧸ I) ((I • ⊤ : Submodule R L).mkQ '' S) ↔
-      span R S ⊔ I • ⊤ = ⊤ := by
-    rw [top_le_iff, ← restrictScalars_eq_top_iff R, ← map_mkQ_span_eq_restrictScalars_span,
-      map_mkQ_eq_top, sup_comm]
-  -- The same submodule of `L`, seen in `M`.
-  have hmap : (span R (Set.range fun i => (⟨v i, hv i⟩ : L)) ⊔ I • ⊤).map L.subtype =
-      span R (Set.range v) ⊔ I • L := by
-    simp only [map_sup, map_smul'', map_top, range_subtype, map_span, ← Set.range_comp,
-      Function.comp_def, subtype_apply]
-  rw [hrange, hquot, ← (map_injective_of_injective L.injective_subtype).eq_iff, hmap, map_top,
-    range_subtype]
-  exact ⟨fun h => h.ge, fun h => le_antisymm hle h⟩
+  rw [top_le_iff, ← surjective_mkQ_comp_linearCombination_iff (v := fun i => (⟨v i, hv i⟩ : L)),
+    ← LinearMap.range_eq_top, LinearMap.range_comp, Finsupp.range_linearCombination, map_mkQ_eq_top,
+    ← top_le_iff, ← map_le_map_iff_of_injective L.injective_subtype]
+  simp only [map_sup, map_smul'', map_top, range_subtype, map_span, ← Set.range_comp,
+    Function.comp_def, subtype_apply, sup_comm]
 
 end Quotient
 

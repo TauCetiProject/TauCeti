@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.LinearAlgebra.Basis.Submodule
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
-import TauCeti.LinearAlgebra.Basis.SpanMaximalIdeal
+import TauCeti.LinearAlgebra.Basis.Span.MaximalIdeal
 import TauCeti.LinearAlgebra.LinearIndependent.Quotient.SMul
 import TauCeti.LinearAlgebra.Submodule.Independent
 
@@ -45,7 +45,7 @@ integrable module, has crystal bases for the operators defined by its own string
 * `TauCeti.IsCrystalBasis.of_congr`: the set `B` can be replaced by other representatives in the
   `P_μ` of the same classes modulo `𝔪 L`.
 * `TauCeti.IsCrystalBasis.map`: transport along a linear equivalence that intertwines the operators.
-* `TauCeti.IsCrystalBasis.of_basis`: a criterion for a `K`-basis and its `O`-span.
+* `Module.Basis.isCrystalBasis`: a criterion for a `K`-basis and its `O`-span.
 
 ## References
 
@@ -225,10 +225,14 @@ private theorem mem_maximalIdeal_of_image {W : Type*} [AddCommGroup W] [Module K
   let g : e '' B ≃ B := (Equiv.Set.image e B e.injective).symm
   have hg (x : e '' B) : e (g x) = x :=
     congrArg Subtype.val ((Equiv.Set.image e B e.injective).apply_symm_apply x)
-  have hsmul (a : O) (x : V) : e (a • x) = a • e x := e.toLinearMap.map_smul_of_tower a x
+  have hsum : e (Finsupp.linearCombination O (fun b : B => (b : V)) (c.mapDomain g)) =
+      Finsupp.linearCombination O (fun b : e '' B => (b : W)) c := by
+    rw [Finsupp.linearCombination_mapDomain]
+    simpa only [LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply, Function.comp_def,
+      hg] using Finsupp.apply_linearCombination O (e.restrictScalars O).toLinearMap
+        ((fun b : B => (b : V)) ∘ g) c
   have key := h.mem_maximalIdeal_of_sum_mem (c.mapDomain g) ((hN _).mp <| by
-    rw [Finsupp.sum_mapDomain_index (by simp) fun _ _ _ => add_smul _ _ _, map_finsuppSum]
-    simpa only [hsmul, hg] using hc) (g b)
+    rwa [← Finsupp.linearCombination_apply, hsum, Finsupp.linearCombination_apply]) (g b)
   rwa [Finsupp.mapDomain_apply_of_injective g.injective] at key
 
 /-- **Change of representatives.** Let `(L, B)` be a crystal basis. Let `B'` be a set of members of
@@ -244,10 +248,8 @@ theorem of_congr (h : IsCrystalBasis F E P L B) {B' : Set V}
       {x y x' y' : V} (hx : x' - x ∈ maximalIdeal O • L) (hy : y' - y ∈ maximalIdeal O • L) :
       g x' - y' ∈ maximalIdeal O • L ↔ g x - y ∈ maximalIdeal O • L := by
     have hgx : g x' - g x ∈ maximalIdeal O • L := by simpa only [map_sub] using hg _ hx
-    have hd : (g x' - y') - (g x - y) ∈ maximalIdeal O • L := by
-      convert sub_mem hgx hy using 1
-      abel
-    exact ⟨fun h => by simpa using sub_mem h hd, fun h => by simpa using add_mem hd h⟩
+    rw [← Submodule.Quotient.eq, ← Submodule.Quotient.eq, (Submodule.Quotient.eq _).mpr hgx,
+      (Submodule.Quotient.eq _).mpr hy]
   have hmaps {g : V →ₗ[K] V} (hg : ∀ x ∈ maximalIdeal O • L, g x ∈ maximalIdeal O • L)
       (hgB : ∀ b ∈ B, g b ∈ maximalIdeal O • L ∨ ∃ c ∈ B, g b - c ∈ maximalIdeal O • L) :
       ∀ b' ∈ B', g b' ∈ maximalIdeal O • L ∨ ∃ c' ∈ B', g b' - c' ∈ maximalIdeal O • L := by
@@ -374,7 +376,8 @@ variable {F E : κ → End K V} {P : X → Submodule K V}
 `K`-basis of `V` with members in the `P_μ`, and let `L` be its `O`-span. If every `Fₖ` and `Eₖ` maps
 each `b n` modulo `𝔪 L` to `0` or to a member of `b`, and `Fₖ (b n) ≡ b n'` if and only if
 `Eₖ (b n') ≡ b n`, then `L` and the members of `b` form a crystal basis. -/
-theorem IsCrystalBasis.of_basis [IsFractionRing O K] (b : Basis ν K V) (hP : ∀ n, ∃ μ, b n ∈ P μ)
+theorem _root_.Module.Basis.isCrystalBasis [IsFractionRing O K] (b : Basis ν K V)
+    (hP : ∀ n, ∃ μ, b n ∈ P μ)
     (hF : ∀ k n, F k (b n) ∈ maximalIdeal O • Submodule.span O (Set.range b) ∨
       ∃ n', F k (b n) - b n' ∈ maximalIdeal O • Submodule.span O (Set.range b))
     (hE : ∀ k n, E k (b n) ∈ maximalIdeal O • Submodule.span O (Set.range b) ∨
@@ -416,7 +419,7 @@ theorem IsCrystalBasis.of_basis [IsFractionRing O K] (b : Basis ν K V) (hP : �
     exists_mem := by rintro _ ⟨n, rfl⟩; exact hP n
     le_span_sup := le_sup_left
     mem_maximalIdeal_of_sum_mem c hc :=
-      b.reindexRange.mem_maximalIdeal_of_sum_mem_smul_span_range c
+      b.reindexRange.linearIndependent.mem_maximalIdeal_of_sum_mem_smul_span_range c
         (by simpa only [hrange, Basis.reindexRange_apply] using hc)
     F_mem_or_exists := by simpa using hF
     E_mem_or_exists := by simpa using hE
