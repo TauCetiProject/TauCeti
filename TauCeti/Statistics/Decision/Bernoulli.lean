@@ -5,16 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.Distributions.Beta
 public import Mathlib.Probability.Distributions.Binomial
 public import TauCeti.Statistics.Decision.Criteria
-import TauCeti.Probability.Distributions.Bernoulli.Basic
-import TauCeti.Probability.Distributions.Beta.Basic
+public import TauCeti.Statistics.LinearModel.OneWay
+import TauCeti.Algebra.BigOperators.Finset.SquaredDeviation
+import TauCeti.Data.Fintype.BoolFun
 import TauCeti.Probability.Distributions.BetaBinomial.Posterior
-import TauCeti.Probability.Distributions.Binomial.Basic
 import TauCeti.Probability.Distributions.PoissonBinomial.Count
 import TauCeti.Probability.Moments.Variance
+import TauCeti.Statistics.Samples.Bernoulli
 
 /-!
 # Bayes, admissible, and minimax estimation of a Bernoulli proportion
@@ -33,11 +33,16 @@ Bayes estimator on `{0, …, n}`, and is therefore admissible
 
 For `n > 0`, choosing the symmetric prior `Beta(√n / 2, √n / 2)` yields the rule
 `k ↦ (k + √n / 2) / (n + √n)`, whose squared-error risk is constant in `p` and equal to
-`1 / (4 * (1 + √n)²)`. By `TauCeti.IsMinimaxRule.of_isBayesRule_of_risk_le`, this rule is minimax
-and `Beta(√n / 2, √n / 2)` is a least favorable prior (`TauCeti.isMinimaxRule_binomial_sqrt`).
+`1 / (4 * (1 + √n)²)`. By `TauCeti.IsMinimaxRule.of_isBayesRule_of_const`, this rule is minimax
+and every Bayes rule for any probability prior on `[0, 1]` has Bayes risk at most
+`1 / (4 * (1 + √n)²)` (`TauCeti.isMinimaxRule_binomial_sqrt`); combined with Bayes optimality
+(`TauCeti.isBayesRule_binomial_betaMeasure`) and constant risk
+(`TauCeti.integral_sqrt_div_sub_sq_binomial`), this identifies `1 / (4 * (1 + √n)²)` as the
+minimax risk and `Beta(√n / 2, √n / 2)` as a least favorable prior.
 
-The exact variance decomposition for randomized rules
-(`TauCeti.risk_binomial_eq_add_integral_variance`)
+The exact variance decompositions for randomized rules
+(`TauCeti.risk_binomial_eq_add_integral_variance` and
+`TauCeti.risk_binomial_unitInterval_eq_add_integral_variance`)
 and the exact Pythagorean fiberwise decomposition over the success count for independent Bernoulli
 samples (`TauCeti.integral_pi_bernoulliMeasure_sub_sq_eq_add`) transfer all three conclusions—Bayes
 optimality, admissibility, and minimaxity—to randomized rules with actions in `[0, 1]` and to
@@ -53,18 +58,23 @@ arbitrary estimators of `n` independent Bernoulli trials.
   constant squared-error risk `1 / (4 * (1 + √n)²)`.
 * `TauCeti.integral_binomial_sub_sq_betaMeasure`: exact excess Bayes risk identity under a
   `Beta(a, b)` prior.
-* `TauCeti.isBayesRule_binomial_beta`, `TauCeti.eq_add_div_of_isBayesRule_binomial_beta`,
+* `TauCeti.isBayesRule_binomial_betaMeasure`,
+  `TauCeti.eq_add_div_of_isBayesRule_binomial_betaMeasure`,
   `TauCeti.isAdmissibleRisk_binomial_add_div`, and `TauCeti.isMinimaxRule_binomial_sqrt`:
   Bayes optimality, uniqueness, admissibility, and minimaxity for deterministic estimators of a
   binomial count.
-* `TauCeti.risk_binomial_eq_add_integral_variance`, `TauCeti.isBayesRule_risk_binomial_beta`,
+* `TauCeti.risk_binomial_eq_add_integral_variance`,
+  `TauCeti.risk_binomial_unitInterval_eq_add_integral_variance`,
+  `TauCeti.isBayesRule_risk_binomial_betaMeasure`,
   `TauCeti.isAdmissibleRisk_risk_binomial_add_div`, and `TauCeti.isMinimaxRule_risk_binomial_sqrt`:
-  the same for randomized rules with actions in `[0, 1]`.
+  conditional-variance decompositions, Bayes optimality, admissibility, and minimaxity for
+  randomized rules with actions in `[0, 1]`.
 * `TauCeti.integral_pi_bernoulliMeasure_sub_sq_eq_add`,
-  `TauCeti.isBayesRule_pi_bernoulliMeasure_beta`,
-  `TauCeti.eq_add_div_of_isBayesRule_pi_bernoulliMeasure_beta`,
+  `TauCeti.isBayesRule_pi_bernoulliMeasure_betaMeasure`,
+  `TauCeti.eq_add_div_of_isBayesRule_pi_bernoulliMeasure_betaMeasure`,
   `TauCeti.isAdmissibleRisk_pi_bernoulliMeasure_add_div`, and
-  `TauCeti.isMinimaxRule_pi_bernoulliMeasure_sqrt`: the same for `n` independent Bernoulli trials.
+  `TauCeti.isMinimaxRule_pi_bernoulliMeasure_sqrt`: Pythagorean fiberwise decomposition, Bayes
+  optimality, uniqueness, admissibility, and minimaxity for `n` independent Bernoulli trials.
 
 ## References
 
@@ -86,53 +96,6 @@ open scoped unitInterval ENNReal ProbabilityTheory
 namespace TauCeti
 
 open TauCeti.Probability
-
-/-! ### Private helpers -/
-
-private theorem ae_mem_Ioo_map_projIcc_betaMeasure {a b : ℝ} :
-    ∀ᵐ p ∂((betaMeasure a b).map (Set.projIcc (0 : ℝ) 1 zero_le_one)), p.val ∈ Ioo (0 : ℝ) 1 := by
-  rw [ae_map_iff continuous_projIcc.measurable.aemeasurable
-    (continuous_subtypeVal.measurable measurableSet_Ioo)]
-  filter_upwards [ae_mem_Ioo_betaMeasure a b] with x hx
-  simpa [Set.projIcc_of_mem zero_le_one ⟨hx.1.le, hx.2.le⟩] using hx
-
-private theorem betaBinomialWeight_pos {a b : ℝ} (ha : 0 < a) (hb : 0 < b) {n k : ℕ}
-    (hk : k ≤ n) : 0 < (n.choose k : ℝ) * beta (a + k) (b + (n - k : ℕ)) / beta a b := by
-  have : (0 : ℝ) < n.choose k := Nat.cast_pos.2 (Nat.choose_pos hk)
-  have := beta_pos ha hb
-  have := beta_pos (show 0 < a + k by positivity) (show 0 < b + (n - k : ℕ) by positivity)
-  positivity
-
-/-- Splitting a Bayes-risk comparison `∫ (R_base r + rem) ≤ ∫ R_base δ₀` when `δ₀` is Bayes for
-`R_base` and `rem ≥ 0` shows that `r` is Bayes for `R_base` and `∫ rem = 0`. -/
-private theorem isBayesRule_and_rem_eq_zero {D₀ : Type*} {R_base : D₀ → I → ℝ} {π : Measure I}
-    {δ₀ r : D₀} {rem : I → ℝ} (hδ₀ : IsBayesRule R_base π δ₀)
-    (hr : Integrable (R_base r) π) (hrem : Integrable rem π) (hrem_nonneg : ∀ p, 0 ≤ rem p)
-    (hle : ∫ p, (R_base r p + rem p) ∂π ≤ ∫ p, R_base δ₀ p ∂π) :
-    IsBayesRule R_base π r ∧ ∫ p, rem p ∂π = 0 := by
-  rw [integral_add hr hrem] at hle
-  have hge := hδ₀.integral_le r hr
-  have hrem_int_nonneg : 0 ≤ ∫ p, rem p ∂π := integral_nonneg hrem_nonneg
-  refine ⟨⟨hr, fun δ hδ ↦ ?_⟩, le_antisymm (by linarith) hrem_int_nonneg⟩
-  exact (show ∫ p, R_base r p ∂π ≤ ∫ p, R_base δ₀ p ∂π by linarith).trans (hδ₀.integral_le δ hδ)
-
-/-- A Bayes rule for a probability prior `π` on `I` whose risk is identically `c` is minimax, and
-`π` is least favorable with Bayes risk `c`. -/
-private theorem isMinimaxRule_of_isBayesRule_const {D : Type*} {R : D → I → ℝ} {π : Measure I}
-    [IsProbabilityMeasure π] {δ₀ : D} {c : ℝ} (hbayes : IsBayesRule R π δ₀)
-    (hint : ∀ δ, Integrable (R δ) π) (hconst : ∀ p : I, R δ₀ p = c) :
-    IsMinimaxRule R δ₀ ∧
-      ∀ (π' : Measure I) [IsProbabilityMeasure π'],
-        ∀ δ', IsBayesRule R π' δ' → ∫ p, R δ' p ∂π' ≤ c := by
-  have hint_eq : ∫ p, R δ₀ p ∂π = c := by simp [hconst]
-  obtain ⟨hmin, hlf⟩ := IsMinimaxRule.of_isBayesRule_of_risk_le hbayes
-    (fun δ _ ↦ hint δ) (fun p ↦ by rw [hconst p, hint_eq])
-  refine ⟨hmin, fun π' _ δ' hδ' ↦ ?_⟩
-  have hδ₀' : Integrable (R δ₀) π' := by
-    have heq : R δ₀ = fun _ ↦ c := funext hconst
-    rw [heq]
-    exact integrable_const c
-  simpa only [hint_eq] using hlf π' hδ₀' δ' hδ'
 
 /-! ### Squared-error risk of affine and shrinkage estimators -/
 
@@ -220,13 +183,8 @@ private theorem integral_binomial_term_betaMeasure {a b : ℝ} (ha : 0 < a) (hb 
   have hak : 0 < a + k := by positivity
   have hbk : 0 < b + (n - k : ℕ) := by positivity
   have := isProbabilityMeasureBeta hak hbk
-  have hmeas : Measurable fun p : ℝ ↦ Bin(n, Set.projIcc 0 1 zero_le_one p) {k} := by
-    have heq : (fun p : ℝ ↦ Bin(n, Set.projIcc 0 1 zero_le_one p) {k}) =
-        fun p : ℝ ↦ ENNReal.ofReal (n.choose k * (Set.projIcc 0 1 zero_le_one p : ℝ) ^ k *
-          (1 - (Set.projIcc 0 1 zero_le_one p : ℝ)) ^ (n - k)) :=
-      funext fun p ↦ binomial_singleton n k _
-    rw [heq]
-    fun_prop
+  have hmeas : Measurable fun p : ℝ ↦ Bin(n, Set.projIcc 0 1 zero_le_one p) {k} :=
+    (Measure.measurable_coe (measurableSet_singleton k)).comp (by fun_prop)
   have hint : ∫ p : ℝ, (n.choose k * p ^ k * (1 - p) ^ (n - k)) * (d - p) ^ 2 ∂betaMeasure a b =
       ∫ p : ℝ, (d - p) ^ 2
         ∂(betaMeasure a b).withDensity (fun p ↦ Bin(n, Set.projIcc 0 1 zero_le_one p) {k}) := by
@@ -235,8 +193,11 @@ private theorem integral_binomial_term_betaMeasure {a b : ℝ} (ha : 0 < a) (hb 
     filter_upwards [ae_mem_Icc_betaMeasure a b] with p hp
     rw [smul_eq_mul, ← measureReal_def, binomial_real_singleton,
       Set.projIcc_of_mem zero_le_one hp]
+  have hpos : 0 < (n.choose k : ℝ) * beta (a + k) (b + (n - k : ℕ)) / beta a b := by
+    simpa only [betaBinomialMeasure_real_singleton ha hb, ← Nat.cast_sub hk] using
+      (betaBinomialMeasure_real_singleton_pos_iff ha hb n k).2 hk
   rw [hint, withDensity_binomial_betaMeasure ha hb n k, integral_smul_measure,
-    ENNReal.toReal_ofReal (betaBinomialWeight_pos ha hb hk).le, smul_eq_mul]
+    ENNReal.toReal_ofReal hpos.le, smul_eq_mul]
   congr 1
   have hmem : MemLp id 2 (betaMeasure (a + k) (b + (n - k : ℕ))) :=
     memLp_of_bounded (ae_mem_Icc_betaMeasure _ _) measurable_id.aestronglyMeasurable 2
@@ -296,19 +257,20 @@ theorem integral_binomial_sub_sq_betaMeasure (n : ℕ) {a b : ℝ} (ha : 0 < a) 
 /-- For positive shape parameters `a, b > 0`, the posterior mean `k ↦ (k + a) / (n + a + b)` is a
 Bayes estimator of the binomial proportion under squared-error loss and the `Beta(a, b)` prior on
 `[0, 1]`. -/
-theorem isBayesRule_binomial_beta (n : ℕ) {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+theorem isBayesRule_binomial_betaMeasure (n : ℕ) {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     IsBayesRule (fun (δ : ℕ → ℝ) (p : I) ↦ ∫ k, (δ k - (p : ℝ)) ^ 2 ∂Bin(n, p))
       ((betaMeasure a b).map (Set.projIcc (0 : ℝ) 1 zero_le_one))
       (fun k ↦ ((k : ℝ) + a) / (n + a + b)) := by
   have := isProbabilityMeasureBeta ha hb
   refine ⟨integrable_integral_sub_sq_binomial n _ _, fun δ _ ↦ ?_⟩
   rw [integral_binomial_sub_sq_betaMeasure n ha hb δ]
-  exact le_add_of_nonneg_right (Finset.sum_nonneg fun k hk ↦
-    mul_nonneg (betaBinomialWeight_pos ha hb (Finset.mem_Iic.1 hk)).le (sq_nonneg _))
+  refine le_add_of_nonneg_right (Finset.sum_nonneg fun k hk ↦ mul_nonneg ?_ (sq_nonneg _))
+  simpa only [betaBinomialMeasure_real_singleton ha hb, ← Nat.cast_sub (Finset.mem_Iic.1 hk)] using
+    ((betaBinomialMeasure_real_singleton_pos_iff ha hb n k).2 (Finset.mem_Iic.1 hk)).le
 
 /-- Every Bayes estimator of a binomial proportion under squared-error loss and a `Beta(a, b)`
 prior (`a, b > 0`) agrees with `k ↦ (k + a) / (n + a + b)` on `{0, …, n}`. -/
-theorem eq_add_div_of_isBayesRule_binomial_beta (n : ℕ) {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
+theorem eq_add_div_of_isBayesRule_binomial_betaMeasure (n : ℕ) {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
     {δ : ℕ → ℝ}
     (hδ : IsBayesRule (fun (δ : ℕ → ℝ) (p : I) ↦ ∫ k, (δ k - (p : ℝ)) ^ 2 ∂Bin(n, p))
       ((betaMeasure a b).map (Set.projIcc (0 : ℝ) 1 zero_le_one)) δ) :
@@ -317,17 +279,21 @@ theorem eq_add_div_of_isBayesRule_binomial_beta (n : ℕ) {a b : ℝ} (ha : 0 < 
   have hle := hδ.integral_le (fun k ↦ ((k : ℝ) + a) / (n + a + b))
     (integrable_integral_sub_sq_binomial n _ _)
   rw [integral_binomial_sub_sq_betaMeasure n ha hb δ] at hle
+  have hpos (k : ℕ) (hk : k ≤ n) :
+      0 < (n.choose k : ℝ) * beta (a + k) (b + (n - k : ℕ)) / beta a b := by
+    simpa only [betaBinomialMeasure_real_singleton ha hb, ← Nat.cast_sub hk] using
+      (betaBinomialMeasure_real_singleton_pos_iff ha hb n k).2 hk
   have hnonneg : ∀ k ∈ Finset.Iic n,
       0 ≤ (n.choose k * beta (a + k) (b + (n - k : ℕ)) / beta a b) *
         (δ k - ((k : ℝ) + a) / (n + a + b)) ^ 2 := fun k hk ↦
-    mul_nonneg (betaBinomialWeight_pos ha hb (Finset.mem_Iic.1 hk)).le (sq_nonneg _)
+    mul_nonneg (hpos k (Finset.mem_Iic.1 hk)).le (sq_nonneg _)
   have hsum_zero : ∑ k ∈ Finset.Iic n,
       (n.choose k * beta (a + k) (b + (n - k : ℕ)) / beta a b) *
         (δ k - ((k : ℝ) + a) / (n + a + b)) ^ 2 = 0 :=
     le_antisymm (by linarith) (Finset.sum_nonneg hnonneg)
   intro k hk
   have hk0 := (Finset.sum_eq_zero_iff_of_nonneg hnonneg).1 hsum_zero k (Finset.mem_Iic.2 hk)
-  have hsq0 := (mul_eq_zero.1 hk0).resolve_left (betaBinomialWeight_pos ha hb hk).ne'
+  have hsq0 := (mul_eq_zero.1 hk0).resolve_left (hpos k hk).ne'
   exact sub_eq_zero.1 (sq_eq_zero_iff.1 hsq0)
 
 /-- For positive shape parameters `a, b > 0`, the Bayes estimator `k ↦ (k + a) / (n + a + b)` is
@@ -336,32 +302,34 @@ theorem isAdmissibleRisk_binomial_add_div (n : ℕ) {a b : ℝ} (ha : 0 < a) (hb
     IsAdmissibleRisk (fun (δ : ℕ → ℝ) (p : I) ↦ ∫ k, (δ k - (p : ℝ)) ^ 2 ∂Bin(n, p))
       (fun k ↦ ((k : ℝ) + a) / (n + a + b)) := by
   have := isProbabilityMeasureBeta ha hb
-  refine (isBayesRule_binomial_beta n ha hb).isAdmissibleRisk_of_unique
+  refine (isBayesRule_binomial_betaMeasure n ha hb).isAdmissibleRisk_of_unique
     (fun δ _ ↦ integrable_integral_sub_sq_binomial n δ _) fun δ hδ ↦ funext fun p ↦ ?_
-  have heq := eq_add_div_of_isBayesRule_binomial_beta n ha hb hδ
+  have heq := eq_add_div_of_isBayesRule_binomial_betaMeasure n ha hb hδ
   refine integral_congr_ae ?_
   filter_upwards [ae_le_of_hasLaw_binomial (HasLaw.id (μ := Bin(n, p)))] with k hk
   rw [heq k hk]
 
 /-- **Minimax estimation of a binomial proportion.** For `n ≠ 0`, the constant-risk estimator
-`k ↦ (k + √n / 2) / (n + √n)` is minimax under squared-error loss, with minimax risk
-`1 / (4 * (1 + √n) ^ 2)`. Moreover, `Beta(√n / 2, √n / 2)` is least favorable: every Bayes rule
-for any probability prior on `[0, 1]` has Bayes risk at most `1 / (4 * (1 + √n) ^ 2)`. -/
+`k ↦ (k + √n / 2) / (n + √n)` is minimax under squared-error loss, and every Bayes rule for any
+probability prior on `[0, 1]` has Bayes risk at most `1 / (4 * (1 + √n) ^ 2)`. Combined with
+`TauCeti.isBayesRule_binomial_betaMeasure` and `TauCeti.integral_sqrt_div_sub_sq_binomial`, this
+shows that `1 / (4 * (1 + √n) ^ 2)` is the minimax risk and `Beta(√n / 2, √n / 2)` is a least
+favorable prior. -/
 theorem isMinimaxRule_binomial_sqrt {n : ℕ} (hn : n ≠ 0) :
     let R : (ℕ → ℝ) → I → ℝ := fun δ p ↦ ∫ k, (δ k - (p : ℝ)) ^ 2 ∂Bin(n, p)
     let δ₀ : ℕ → ℝ := fun k ↦ ((k : ℝ) + √n / 2) / (n + √n)
     IsMinimaxRule R δ₀ ∧
       ∀ (π' : Measure I) [IsProbabilityMeasure π'],
         ∀ δ', IsBayesRule R π' δ' → ∫ p, R δ' p ∂π' ≤ 1 / (4 * (1 + √n) ^ 2) := by
-  intro R δ₀
+  intro _ δ₀
   have hpos : 0 < √n / 2 := by
     have : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)
     positivity
   have := isProbabilityMeasureBeta hpos hpos
   have halg : (fun k : ℕ ↦ ((k : ℝ) + √n / 2) / (n + √n / 2 + √n / 2)) = δ₀ :=
     funext fun k ↦ by simp only [δ₀]; ring
-  exact isMinimaxRule_of_isBayesRule_const (halg ▸ isBayesRule_binomial_beta n hpos hpos)
-    (fun δ ↦ integrable_integral_sub_sq_binomial n δ _) (integral_sqrt_div_sub_sq_binomial hn)
+  exact IsMinimaxRule.of_isBayesRule_of_const (halg ▸ isBayesRule_binomial_betaMeasure n hpos hpos)
+    (fun δ _ ↦ integrable_integral_sub_sq_binomial n δ _) (integral_sqrt_div_sub_sq_binomial hn)
 
 /-! ### Randomized rules with actions in `[0, 1]` -/
 
@@ -369,33 +337,22 @@ theorem isMinimaxRule_binomial_sqrt {n : ℕ} (hn : n ≠ 0) :
 its risk equals the risk of its deterministic conditional mean `k ↦ ∫ x, x ∂κ k` plus the
 expected conditional variance. -/
 theorem risk_binomial_eq_add_integral_variance (n : ℕ) (κ : Kernel ℕ ℝ) [IsMarkovKernel κ]
-    (hκ : ∀ k ≤ n, MemLp id 2 (κ k)) (p : I) :
+    (p : I) (hκ : ∀ᵐ k ∂Bin(n, p), MemLp id 2 (κ k)) :
     risk (binomial n) (fun (p : I) (x : ℝ) ↦ (x - p) ^ 2) κ p =
       (∫ k, ((∫ x, x ∂κ k) - (p : ℝ)) ^ 2 ∂Bin(n, p)) + ∫ k, Var[id; κ k] ∂Bin(n, p) := by
-  have hint_sq (k : ℕ) (hk : k ≤ n) : Integrable (fun x : ℝ ↦ (x - (p : ℝ)) ^ 2) (κ k) :=
-    (memLp_two_iff_integrable_sq (by fun_prop)).1 ((hκ k hk).sub (memLp_const (p : ℝ)))
   have hbind : Integrable (fun x : ℝ ↦ (x - (p : ℝ)) ^ 2) (κ ∘ₘ Bin(n, p)) := by
-    have hcomp_sum : ∀ s : Finset ℕ, (∀ k ∈ s, k ≤ n) →
-        Integrable (fun x : ℝ ↦ (x - (p : ℝ)) ^ 2)
-          (κ ∘ₘ ∑ k ∈ s, ENNReal.ofReal ((n.choose k) * (p : ℝ) ^ k * (1 - p) ^ (n - k)) •
-            Measure.dirac k) := by
-      classical
-      intro s
-      refine Finset.induction_on s (by simp) fun k s hks ih hs ↦ ?_
-      rw [Finset.sum_insert hks, Measure.comp_add, Measure.comp_smul,
-        Measure.dirac_bind κ.measurable]
-      exact ((hint_sq k (hs k (Finset.mem_insert_self _ _))).smul_measure
-        ENNReal.ofReal_ne_top).add_measure
-        (ih fun j hj ↦ hs j (Finset.mem_insert_of_mem hj))
-    rw [binomial_eq_sum_dirac]
-    exact hcomp_sum (Finset.Iic n) fun k hk ↦ Finset.mem_Iic.1 hk
+    refine (Measure.integrable_comp_iff (by fun_prop)).2 ⟨?_, integrable_binomial _⟩
+    filter_upwards [hκ] with k hk
+    exact (memLp_two_iff_integrable_sq (by fun_prop)).1 (hk.sub (memLp_const (p : ℝ)))
   rw [risk_eq_integral_integral hbind,
     ← integral_add (integrable_binomial _) (integrable_binomial _)]
   refine integral_congr_ae ?_
-  filter_upwards [ae_le_of_hasLaw_binomial (HasLaw.id (μ := Bin(n, p)))] with k hk
-  simpa only [id_eq, add_comm] using integral_sub_sq_eq_variance_add (hκ k hk) (p : ℝ)
+  filter_upwards [hκ] with k hk
+  simpa only [id_eq, add_comm] using integral_sub_sq_eq_variance_add hk (p : ℝ)
 
-private theorem risk_binomial_unitInterval_eq_add_variance (n : ℕ) (κ : Kernel ℕ I)
+/-- Exact variance decomposition of the squared-error risk of a `[0, 1]`-valued randomized rule on
+`Bin(n, p)`. Since the actions are bounded in `[0, 1]`, finite second moments hold automatically. -/
+theorem risk_binomial_unitInterval_eq_add_integral_variance (n : ℕ) (κ : Kernel ℕ I)
     [IsMarkovKernel κ] (p : I) :
     risk (binomial n) (fun p a : I ↦ ((a : ℝ) - p) ^ 2) κ p =
       (∫ k, ((∫ a : I, (a : ℝ) ∂κ k) - (p : ℝ)) ^ 2 ∂Bin(n, p)) +
@@ -412,7 +369,7 @@ private theorem risk_binomial_unitInterval_eq_add_variance (n : ℕ) (κ : Kerne
         (κ.map (Subtype.val : I → ℝ)) p := by
     rw [risk_def, risk_def, ← Measure.map_comp _ _ continuous_subtypeVal.measurable,
       integral_map continuous_subtypeVal.measurable.aemeasurable (by fun_prop)]
-  rw [hr, risk_binomial_eq_add_integral_variance n _ (fun k _ ↦ hmem k) p]
+  rw [hr, risk_binomial_eq_add_integral_variance n _ p (ae_of_all _ hmem)]
   congr 1
   refine integral_congr_ae (ae_of_all _ fun k ↦ ?_)
   dsimp only
@@ -441,7 +398,7 @@ private theorem integrable_risk_binomial_unitInterval (n : ℕ) (κ : Kernel ℕ
   have heq : risk (binomial n) (fun p d : I ↦ ((d : ℝ) - p) ^ 2) κ =
       (fun p : I ↦ ∫ k, ((∫ d : I, (d : ℝ) ∂κ k) - (p : ℝ)) ^ 2 ∂Bin(n, p)) +
         fun p : I ↦ ∫ k, Var[id; (κ.map (Subtype.val : I → ℝ)) k] ∂Bin(n, p) :=
-    funext (risk_binomial_unitInterval_eq_add_variance n κ)
+    funext (risk_binomial_unitInterval_eq_add_integral_variance n κ)
   rw [heq]
   exact (integrable_integral_sub_sq_binomial n _ π).add
     (integrable_integral_variance_binomial n κ π)
@@ -465,7 +422,7 @@ private theorem risk_binomial_projIcc_add_div (n : ℕ) {a b : ℝ} (ha : 0 < a)
 
 /-- For a `Beta(a, b)` prior (`a, b > 0`), the deterministic posterior-mean rule
 `k ↦ (k + a) / (n + a + b)` is a Bayes rule among all randomized rules with actions in `[0, 1]`. -/
-theorem isBayesRule_risk_binomial_beta (n : ℕ) {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+theorem isBayesRule_risk_binomial_betaMeasure (n : ℕ) {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     let δ₀ : {κ : Kernel ℕ I // IsMarkovKernel κ} :=
       ⟨Kernel.deterministic
         (fun k ↦ Set.projIcc (0 : ℝ) 1 zero_le_one (((k : ℝ) + a) / (n + a + b))) .of_discrete,
@@ -477,10 +434,10 @@ theorem isBayesRule_risk_binomial_beta (n : ℕ) {a b : ℝ} (ha : 0 < a) (hb : 
   have := isProbabilityMeasureBeta ha hb
   refine ⟨integrable_risk_binomial_unitInterval n δ₀.val _, fun ⟨κ, hκ⟩ hκi ↦ ?_⟩
   simp_rw [δ₀, risk_binomial_projIcc_add_div n ha hb]
-  refine ((isBayesRule_binomial_beta n ha hb).integral_le
+  refine ((isBayesRule_binomial_betaMeasure n ha hb).integral_le
     (fun k ↦ ∫ d : I, (d : ℝ) ∂κ k) (integrable_integral_sub_sq_binomial n _ _)).trans ?_
   refine integral_mono (integrable_integral_sub_sq_binomial n _ _) hκi fun p ↦ ?_
-  rw [risk_binomial_unitInterval_eq_add_variance n κ p]
+  rw [risk_binomial_unitInterval_eq_add_integral_variance n κ p]
   exact le_add_of_nonneg_right (integral_nonneg fun _ ↦ variance_nonneg _ _)
 
 private theorem variance_eq_zero_of_integral_variance_eq_zero {n : ℕ} {a b : ℝ}
@@ -489,21 +446,12 @@ private theorem variance_eq_zero_of_integral_variance_eq_zero {n : ℕ} {a b : �
       ∂((betaMeasure a b).map (Set.projIcc (0 : ℝ) 1 zero_le_one)) = 0)
     {k : ℕ} (hk : k ≤ n) : Var[id; (κ.map (Subtype.val : I → ℝ)) k] = 0 := by
   have := isProbabilityMeasureBeta ha hb
-  have hvar_ae := (integral_eq_zero_iff_of_nonneg
-    (fun _ ↦ integral_nonneg fun _ ↦ variance_nonneg _ _)
-    (integrable_integral_variance_binomial n κ _)).1 hzero
-  obtain ⟨q, hq_var, hq_ioo⟩ := (hvar_ae.and ae_mem_Ioo_map_projIcc_betaMeasure).exists
-  dsimp only [Pi.zero_apply] at hq_var
-  rw [integral_binomial] at hq_var
-  have hsum0 := (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦
-    mul_nonneg binomial_nonneg (variance_nonneg _ _)).1
-    (by simpa only [smul_eq_mul] using hq_var) k (Finset.mem_Iic.2 hk)
-  have hcoeff : 0 < (n.choose k : ℝ) * (q : ℝ) ^ k * (1 - q) ^ (n - k) := by
-    have : (0 : ℝ) < n.choose k := Nat.cast_pos.2 (Nat.choose_pos hk)
-    have hq0 : (0 : ℝ) < q := hq_ioo.1
-    have hq1 : (0 : ℝ) < 1 - q := sub_pos.2 hq_ioo.2
-    positivity
-  exact (mul_eq_zero.1 hsum0).resolve_left hcoeff.ne'
+  rw [integral_map continuous_projIcc.measurable.aemeasurable
+      (integrable_integral_variance_binomial n κ _).aestronglyMeasurable,
+    ← integral_betaBinomialMeasure_eq_integral ha hb] at hzero
+  have hae := (integral_eq_zero_iff_of_nonneg (fun _ ↦ variance_nonneg _ _)
+    (integrable_betaBinomialMeasure _ n a b)).1 hzero
+  exact ae_iff_of_countable.1 hae k ((betaBinomialMeasure_singleton_ne_zero_iff ha hb n k).2 hk)
 
 /-- For `a, b > 0`, the deterministic posterior-mean rule `k ↦ (k + a) / (n + a + b)` is
 admissible among all randomized rules with actions in `[0, 1]`. -/
@@ -517,22 +465,23 @@ theorem isAdmissibleRisk_risk_binomial_add_div (n : ℕ) {a b : ℝ} (ha : 0 < a
   intro δ₀
   set π := (betaMeasure a b).map (Set.projIcc (0 : ℝ) 1 zero_le_one)
   have := isProbabilityMeasureBeta ha hb
-  refine (isBayesRule_risk_binomial_beta n ha hb).isAdmissibleRisk_of_unique
+  refine (isBayesRule_risk_binomial_betaMeasure n ha hb).isAdmissibleRisk_of_unique
     (fun κ _ ↦ let _ := κ.property; integrable_risk_binomial_unitInterval n κ.val π)
     fun ⟨κ, hκ⟩ hBayes ↦ funext fun p ↦ ?_
   have hle : ∫ q, ((∫ k, ((∫ d : I, (d : ℝ) ∂κ k) - (q : ℝ)) ^ 2 ∂Bin(n, q)) +
       ∫ k, Var[id; (κ.map (Subtype.val : I → ℝ)) k] ∂Bin(n, q)) ∂π ≤
       ∫ q, ∫ k, (((k : ℝ) + a) / (n + a + b) - q) ^ 2 ∂Bin(n, q) ∂π := by
     simpa only [δ₀, risk_binomial_projIcc_add_div n ha hb,
-      risk_binomial_unitInterval_eq_add_variance n κ] using
+      risk_binomial_unitInterval_eq_add_integral_variance n κ] using
       hBayes.integral_le δ₀ (integrable_risk_binomial_unitInterval n δ₀.val π)
-  obtain ⟨hmean_bayes, hvar_zero⟩ := isBayesRule_and_rem_eq_zero
-    (isBayesRule_binomial_beta n ha hb)
-    (integrable_integral_sub_sq_binomial n _ π)
-    (integrable_integral_variance_binomial n κ π)
-    (fun _ ↦ integral_nonneg fun _ ↦ variance_nonneg _ _) hle
-  have hmean_eq := eq_add_div_of_isBayesRule_binomial_beta n ha hb hmean_bayes
-  rw [risk_binomial_unitInterval_eq_add_variance n κ p, risk_binomial_projIcc_add_div n ha hb p]
+  obtain ⟨hmean_bayes, hvar_zero⟩ :=
+    (isBayesRule_binomial_betaMeasure n ha hb).isBayesRule_and_integral_eq_zero
+      (integrable_integral_sub_sq_binomial n _ π)
+      (integrable_integral_variance_binomial n κ π)
+      (ae_of_all _ fun _ ↦ integral_nonneg fun _ ↦ variance_nonneg _ _) hle
+  have hmean_eq := eq_add_div_of_isBayesRule_binomial_betaMeasure n ha hb hmean_bayes
+  rw [risk_binomial_unitInterval_eq_add_integral_variance n κ p,
+    risk_binomial_projIcc_add_div n ha hb p]
   have hv0 : ∫ k, Var[id; (κ.map (Subtype.val : I → ℝ)) k] ∂Bin(n, p) = 0 :=
     integral_eq_zero_of_ae <|
       (ae_le_of_hasLaw_binomial (HasLaw.id (μ := Bin(n, p)))).mono fun k hk ↦
@@ -544,7 +493,10 @@ theorem isAdmissibleRisk_risk_binomial_add_div (n : ℕ) {a b : ℝ} (ha : 0 < a
 
 /-- **Minimax estimation among randomized rules.** For `n ≠ 0`, the deterministic shrinkage rule
 `k ↦ (k + √n / 2) / (n + √n)` is minimax among all Markov kernels `κ : Kernel ℕ I` under
-squared-error loss, and `Beta(√n / 2, √n / 2)` is least favorable. -/
+squared-error loss, and every Bayes rule for any probability prior on `[0, 1]` has Bayes risk at
+most `1 / (4 * (1 + √n) ^ 2)`. Combined with `TauCeti.isBayesRule_risk_binomial_betaMeasure` and
+`TauCeti.integral_sqrt_div_sub_sq_binomial`, this shows that `1 / (4 * (1 + √n) ^ 2)` is the
+minimax risk and `Beta(√n / 2, √n / 2)` is a least favorable prior. -/
 theorem isMinimaxRule_risk_binomial_sqrt {n : ℕ} (hn : n ≠ 0) :
     let R : {κ : Kernel ℕ I // IsMarkovKernel κ} → I → ℝ :=
       fun κ ↦ risk (binomial n) (fun p d : I ↦ ((d : ℝ) - p) ^ 2) κ.val
@@ -555,7 +507,7 @@ theorem isMinimaxRule_risk_binomial_sqrt {n : ℕ} (hn : n ≠ 0) :
     IsMinimaxRule R δ₀ ∧
       ∀ (π' : Measure I) [IsProbabilityMeasure π'],
         ∀ δ', IsBayesRule R π' δ' → ∫ p, R δ' p ∂π' ≤ 1 / (4 * (1 + √n) ^ 2) := by
-  intro R δ₀
+  intro _ δ₀
   have hpos : 0 < √n / 2 := by
     have : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)
     positivity
@@ -564,80 +516,38 @@ theorem isMinimaxRule_risk_binomial_sqrt {n : ℕ} (hn : n ≠ 0) :
       (((k : ℝ) + √n / 2) / (n + √n / 2 + √n / 2))) =
       fun k : ℕ ↦ Set.projIcc (0 : ℝ) 1 zero_le_one (((k : ℝ) + √n / 2) / (n + √n)) :=
     funext fun k ↦ by congr 1; ring
-  refine isMinimaxRule_of_isBayesRule_const
-    (by simpa only [δ₀, halg] using isBayesRule_risk_binomial_beta n hpos hpos)
-    (fun κ ↦ let _ := κ.property; integrable_risk_binomial_unitInterval n κ.val _) fun p ↦ ?_
+  refine IsMinimaxRule.of_isBayesRule_of_const
+    (by simpa only [δ₀, halg] using isBayesRule_risk_binomial_betaMeasure n hpos hpos)
+    (fun ⟨κ, hκ⟩ _ ↦ integrable_risk_binomial_unitInterval n κ _) fun p ↦ ?_
   have hr := risk_binomial_projIcc_add_div n hpos hpos p
   simp only [show (n : ℝ) + √n / 2 + √n / 2 = n + √n by ring] at hr
   exact hr.trans (integral_sqrt_div_sub_sq_binomial hn p)
 
 /-! ### Independent Bernoulli trials -/
 
-private theorem map_card_filter_pi_bernoulliMeasure {ι : Type*} [Fintype ι] (p : I) :
-    (Measure.pi fun _ : ι ↦ Ber(true, false, p)).map (fun x ↦ #{i | x i = true}) =
-      Bin(Fintype.card ι, p) := by
-  have h := Probability.hasLaw_card_filter_mem_pi (fun _ : ι ↦ Ber(true, false, p))
-    (s := fun _ ↦ ({true} : Set Bool)) (fun _ ↦ (measurableSet_singleton _).nullMeasurableSet)
-  have hp : Ber(true, false, p).real {true} = p := by simp
-  simpa only [hp, Subtype.coe_eta, Probability.poissonBinomialMeasure_const,
-    Set.mem_singleton_iff] using h.map_eq
-
-private theorem measureReal_pi_bernoulliMeasure_singleton_eq_pow {ι : Type*} [Fintype ι]
-    (p : I) (x : ι → Bool) :
-    (Measure.pi fun _ : ι ↦ Ber(true, false, p)).real {x} =
-      (p : ℝ) ^ #{i | x i = true} * (1 - p) ^ (Fintype.card ι - #{i | x i = true}) := by
-  rw [measureReal_pi_bernoulliMeasure_singleton, Finset.prod_ite, Finset.prod_const,
-    Finset.prod_const]
-  have hsum := Finset.card_filter_add_card_filter_not (s := (univ : Finset ι)) (fun i ↦ x i = true)
-  rw [Finset.card_univ] at hsum
-  have hsub : #{i | ¬x i = true} = Fintype.card ι - #{i | x i = true} := by omega
-  rw [hsub]
-
-/-- On the fiber `F_k = {x : ι → Bool | #{i | x i = true} = k}` (`k ≤ card ι`), the weighted
-squared-error sum splits into the binomial weight times `(r k - p)²` plus the weighted within-fiber
-squared deviation from the fiber average `r k`. -/
+/-- On the fiber `F_k = {x : ι → Bool | #{i | x i = true} = k}`, the weighted squared-error sum
+splits into the binomial weight times `(groupMean S δ k - p)²` plus the weighted within-fiber
+squared deviation from `groupMean S δ k`. -/
 private theorem fiber_pi_bernoulliMeasure_sub_sq_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (δ : (ι → Bool) → ℝ) (p : I) {k : ℕ} (hk : k ≤ Fintype.card ι) :
+    (δ : (ι → Bool) → ℝ) (p : I) (k : ℕ) :
     let S (x : ι → Bool) : ℕ := #{i | x i = true}
     let F : Finset (ι → Bool) := univ.filter fun x ↦ S x = k
-    let r : ℝ := (((Fintype.card ι).choose k : ℝ))⁻¹ * ∑ x ∈ F, δ x
     ∑ x ∈ F, (p : ℝ) ^ S x * (1 - p) ^ (Fintype.card ι - S x) * (δ x - p) ^ 2 =
-      ((Fintype.card ι).choose k * (p : ℝ) ^ k * (1 - p) ^ (Fintype.card ι - k)) * (r - p) ^ 2 +
-        ∑ x ∈ F, (p : ℝ) ^ S x * (1 - p) ^ (Fintype.card ι - S x) * (δ x - r) ^ 2 := by
-  intro S F r
+      ((Fintype.card ι).choose k * (p : ℝ) ^ k * (1 - p) ^ (Fintype.card ι - k)) *
+          (groupMean S δ k - p) ^ 2 +
+        ∑ x ∈ F, (p : ℝ) ^ S x * (1 - p) ^ (Fintype.card ι - S x) *
+          (δ x - groupMean S δ k) ^ 2 := by
+  intro S F
   set n := Fintype.card ι
-  -- Evaluating the law of `S` at `p = 1/2` gives `#F = n.choose k`.
   have hF_card : (#F : ℝ) = n.choose k := by
-    let half : I := ⟨1 / 2, by norm_num, by norm_num⟩
-    have hbin := congrArg (fun μ : Measure ℕ ↦ μ.real {k})
-      (map_card_filter_pi_bernoulliMeasure (ι := ι) half)
-    rw [map_measureReal_apply Measurable.of_discrete (measurableSet_singleton k),
-      binomial_real_singleton,
-      show (fun x : ι → Bool ↦ S x) ⁻¹' {k} = (F : Set (ι → Bool)) by ext x; simp [F, S],
-      ← sum_measureReal_singleton F] at hbin
-    have hpow (m : ℕ) (hm : m ≤ n) :
-        (1 / 2 : ℝ) ^ m * (1 - 1 / 2) ^ (n - m) = (1 / 2 : ℝ) ^ n := by
-      rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ← pow_add, Nat.add_sub_of_le hm]
-    have hhalf (x : ι → Bool) (_ : x ∈ F) :
-        (Measure.pi fun _ : ι ↦ Ber(true, false, half)).real {x} = (1 / 2 : ℝ) ^ n := by
-      rw [measureReal_pi_bernoulliMeasure_singleton_eq_pow]
-      exact hpow _ (Finset.card_filter_le _ _)
-    rw [Finset.sum_congr rfl hhalf, Finset.sum_const, nsmul_eq_mul] at hbin
-    simp only [half, mul_assoc] at hbin
-    rw [show (1 / 2 : ℝ) ^ k * (1 - 1 / 2) ^ (Fintype.card ι - k) = (1 / 2 : ℝ) ^ n from
-      hpow k hk] at hbin
-    exact mul_right_cancel₀ (by positivity : (1 / 2 : ℝ) ^ n ≠ 0) hbin
-  have hck : (n.choose k : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.choose_pos hk).ne'
-  have hsum_dev : ∑ x ∈ F, (δ x - r) = 0 := by
-    rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, hF_card]
-    simp only [r]
-    rw [← mul_assoc, mul_inv_cancel₀ hck, one_mul, sub_self]
+    have hcard := Fintype.card_filter_card_eq_true_and_forall_mem (∅ : Finset ι) (Nat.zero_le k)
+    simp only [Finset.card_empty, Nat.sub_zero, Finset.notMem_empty, IsEmpty.forall_iff,
+      implies_true, and_true] at hcard
+    exact_mod_cast hcard
   have hsplit : ∑ x ∈ F, (δ x - (p : ℝ)) ^ 2 =
-      (n.choose k : ℝ) * (r - p) ^ 2 + ∑ x ∈ F, (δ x - r) ^ 2 := by
-    have hterm (x : ι → Bool) :
-        (δ x - (p : ℝ)) ^ 2 = (r - p) ^ 2 + 2 * (r - p) * (δ x - r) + (δ x - r) ^ 2 := by ring
-    simp_rw [hterm, Finset.sum_add_distrib, ← Finset.mul_sum, hsum_dev, mul_zero, add_zero,
-      Finset.sum_const, nsmul_eq_mul, hF_card]
+      (n.choose k : ℝ) * (groupMean S δ k - p) ^ 2 + ∑ x ∈ F, (δ x - groupMean S δ k) ^ 2 := by
+    rw [Finset.sum_sq_sub_mean F δ (p : ℝ), ← groupMean_def, hF_card, sub_sq_comm (p : ℝ),
+      add_comm]
   have hpull (f : (ι → Bool) → ℝ) :
       ∑ x ∈ F, (p : ℝ) ^ S x * (1 - p) ^ (n - S x) * f x =
         (p : ℝ) ^ k * (1 - p) ^ (n - k) * ∑ x ∈ F, f x := by
@@ -648,27 +558,25 @@ private theorem fiber_pi_bernoulliMeasure_sub_sq_eq {ι : Type*} [Fintype ι] [D
 
 /-- Exact Pythagorean fiberwise decomposition of the squared-error risk of an estimator
 `δ : (ι → Bool) → ℝ` over the sufficient success count `S(x) = #{i | x i = true}`: the risk
-equals the binomial risk of the fiberwise average `r` plus the expected within-fiber squared
-deviation from `r ∘ S`. -/
+equals the binomial risk of the fiberwise average `groupMean S δ` plus the expected within-fiber
+squared deviation from `groupMean S δ ∘ S`. -/
 theorem integral_pi_bernoulliMeasure_sub_sq_eq_add {ι : Type*} [Fintype ι] [DecidableEq ι]
     (δ : (ι → Bool) → ℝ) (p : I) :
     let S (x : ι → Bool) : ℕ := #{i | x i = true}
-    let r (k : ℕ) : ℝ :=
-      (((Fintype.card ι).choose k : ℝ))⁻¹ * ∑ x ∈ univ.filter (fun x ↦ S x = k), δ x
     ∫ x, (δ x - (p : ℝ)) ^ 2 ∂(Measure.pi fun _ : ι ↦ Ber(true, false, p)) =
-      (∫ k, (r k - (p : ℝ)) ^ 2 ∂Bin(Fintype.card ι, p)) +
-        ∫ x, (δ x - r (S x)) ^ 2 ∂(Measure.pi fun _ : ι ↦ Ber(true, false, p)) := by
-  intro S r
-  rw [integral_binomial, integral_fintype Integrable.of_finite,
-    integral_fintype Integrable.of_finite]
-  simp_rw [smul_eq_mul, measureReal_pi_bernoulliMeasure_singleton_eq_pow]
+      (∫ k, (groupMean S δ k - (p : ℝ)) ^ 2 ∂Bin(Fintype.card ι, p)) +
+        ∫ x, (δ x - groupMean S δ (S x)) ^ 2 ∂(Measure.pi fun _ : ι ↦ Ber(true, false, p)) := by
+  intro S
+  rw [integral_binomial, (hasDensity_pi_bernoulliMeasure p).integral_eq,
+    (hasDensity_pi_bernoulliMeasure p).integral_eq, integral_count, integral_count]
+  simp_rw [smul_eq_mul]
   have hmaps : ∀ x ∈ (univ : Finset (ι → Bool)), S x ∈ Finset.Iic (Fintype.card ι) := fun x _ ↦
     Finset.mem_Iic.2 (Finset.card_filter_le _ _)
   rw [← Finset.sum_fiberwise_of_maps_to hmaps,
     ← Finset.sum_fiberwise_of_maps_to (g := S) (t := Finset.Iic (Fintype.card ι)) hmaps,
     ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  rw [fiber_pi_bernoulliMeasure_sub_sq_eq δ p (Finset.mem_Iic.1 hk)]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [fiber_pi_bernoulliMeasure_sub_sq_eq δ p k]
   congr 1
   exact Finset.sum_congr rfl fun x hx ↦ by rw [(Finset.mem_filter.1 hx).2]
 
@@ -685,8 +593,8 @@ theorem continuous_integral_pi_bernoulliMeasure_sub_sq {ι : Type*} [Fintype ι]
         ((p : ℝ) ^ #{i | x i = true} * (1 - p) ^ (Fintype.card ι - #{i | x i = true})) *
           (δ x - p) ^ 2 := by
     funext p
-    rw [integral_fintype Integrable.of_finite]
-    simp_rw [smul_eq_mul, measureReal_pi_bernoulliMeasure_singleton_eq_pow]
+    rw [(hasDensity_pi_bernoulliMeasure p).integral_eq, integral_count]
+    simp_rw [smul_eq_mul]
   rw [heq]
   fun_prop
 
@@ -700,7 +608,7 @@ private theorem integrable_integral_pi_bernoulliMeasure_sub_sq {ι : Type*} [Fin
 /-- For positive shape parameters `a, b > 0`, the posterior-mean shrinkage estimator
 `x ↦ (#{i | x i = true} + a) / (card ι + a + b)` is a Bayes estimator of the Bernoulli proportion
 from independent trials under squared-error loss and the `Beta(a, b)` prior on `[0, 1]`. -/
-theorem isBayesRule_pi_bernoulliMeasure_beta {ι : Type*} [Fintype ι] {a b : ℝ} (ha : 0 < a)
+theorem isBayesRule_pi_bernoulliMeasure_betaMeasure {ι : Type*} [Fintype ι] {a b : ℝ} (ha : 0 < a)
     (hb : 0 < b) :
     IsBayesRule (fun (δ : (ι → Bool) → ℝ) (p : I) ↦
         ∫ x, (δ x - (p : ℝ)) ^ 2 ∂(Measure.pi fun _ : ι ↦ Ber(true, false, p)))
@@ -713,14 +621,14 @@ theorem isBayesRule_pi_bernoulliMeasure_beta {ι : Type*} [Fintype ι] {a b : �
       ∫ x, (((#{i | x i = true} : ℝ) + a) / (Fintype.card ι + a + b) - p) ^ 2
         ∂(Measure.pi fun _ : ι ↦ Ber(true, false, p)) =
       ∫ k, (((k : ℝ) + a) / (Fintype.card ι + a + b) - p) ^ 2 ∂Bin(Fintype.card ι, p) := by
-    rw [← map_card_filter_pi_bernoulliMeasure p, integral_map Measurable.of_discrete.aemeasurable
-      Measurable.of_discrete.aestronglyMeasurable]
+    rw [← (hasLaw_card_filter_pi_bernoulliMeasure (by decide : true ≠ false)
+        (measurableSet_singleton _) p).map_eq,
+      integral_map Measurable.of_discrete.aemeasurable
+        Measurable.of_discrete.aestronglyMeasurable]
   refine ⟨integrable_integral_pi_bernoulliMeasure_sub_sq _ π, fun δ _ ↦ ?_⟩
   simp_rw [hrisk_eq]
-  set r : ℕ → ℝ := fun k ↦
-    (((Fintype.card ι).choose k : ℝ))⁻¹ *
-      ∑ x ∈ univ.filter (fun x : ι → Bool ↦ #{i | x i = true} = k), δ x
-  refine ((isBayesRule_binomial_beta (Fintype.card ι) ha hb).integral_le r
+  set r : ℕ → ℝ := groupMean (fun x : ι → Bool ↦ #{i | x i = true}) δ
+  refine ((isBayesRule_binomial_betaMeasure (Fintype.card ι) ha hb).integral_le r
     (integrable_integral_sub_sq_binomial _ r π)).trans ?_
   refine integral_mono (integrable_integral_sub_sq_binomial _ r π)
     (integrable_integral_pi_bernoulliMeasure_sub_sq δ π) fun p ↦ ?_
@@ -740,27 +648,21 @@ private theorem eq_comp_of_integral_pi_bernoulliMeasure_sub_sq_eq_zero {ι : Typ
   have := isProbabilityMeasureBeta ha hb
   have hrem_ae := (integral_eq_zero_iff_of_nonneg
     (fun _ ↦ integral_nonneg fun _ ↦ sq_nonneg _) hint).1 hzero
-  obtain ⟨p, hp_zero, hp_ioo⟩ := (hrem_ae.and ae_mem_Ioo_map_projIcc_betaMeasure).exists
+  obtain ⟨p, hp_zero, hp_ioo⟩ := (hrem_ae.and (ae_mem_Ioo_map_projIcc_betaMeasure a b)).exists
   dsimp only [Pi.zero_apply] at hp_zero
-  rw [integral_fintype Integrable.of_finite] at hp_zero
-  have hterm0 := (Finset.sum_eq_zero_iff_of_nonneg fun x _ ↦
-    mul_nonneg measureReal_nonneg (sq_nonneg _)).1
-    (by simpa only [smul_eq_mul] using hp_zero)
+  have hpos : ∀ᵐ x ∂(Measure.count : Measure (ι → Bool)),
+      0 < (p : ℝ) ^ #{i | x i = true} * (1 - p) ^ (Fintype.card ι - #{i | x i = true}) :=
+    ae_of_all _ fun x ↦ mul_pos (pow_pos hp_ioo.1 _) (pow_pos (sub_pos.2 hp_ioo.2) _)
+  have hae := (hasDensity_pi_bernoulliMeasure p).ae_eq_zero_of_integral_eq_zero hpos
+    (ae_of_all _ fun _ ↦ sq_nonneg _) Integrable.of_finite hp_zero
   intro x
-  have hpos : 0 < (Measure.pi fun _ : ι ↦ Ber(true, false, p)).real {x} := by
-    rw [measureReal_pi_bernoulliMeasure_singleton]
-    refine Finset.prod_pos fun i _ ↦ ?_
-    cases x i
-    · exact sub_pos.2 hp_ioo.2
-    · exact hp_ioo.1
-  have hsq0 := (mul_eq_zero.1 (hterm0 x (Finset.mem_univ x))).resolve_left hpos.ne'
-  exact sub_eq_zero.1 (sq_eq_zero_iff.1 hsq0)
+  exact sub_eq_zero.1 (sq_eq_zero_iff.1 (Measure.ae_count_iff.1 hae x))
 
 /-- Every Bayes estimator of a Bernoulli proportion from `n` independent trials under
 squared-error loss and a `Beta(a, b)` prior (`a, b > 0`) equals
 `x ↦ (#{i | x i = true} + a) / (card ι + a + b)` at every sample outcome. -/
-theorem eq_add_div_of_isBayesRule_pi_bernoulliMeasure_beta {ι : Type*} [Fintype ι] {a b : ℝ}
-    (ha : 0 < a) (hb : 0 < b) {δ : (ι → Bool) → ℝ}
+theorem eq_add_div_of_isBayesRule_pi_bernoulliMeasure_betaMeasure {ι : Type*} [Fintype ι]
+    {a b : ℝ} (ha : 0 < a) (hb : 0 < b) {δ : (ι → Bool) → ℝ}
     (hδ : IsBayesRule (fun (δ : (ι → Bool) → ℝ) (p : I) ↦
         ∫ x, (δ x - (p : ℝ)) ^ 2 ∂(Measure.pi fun _ : ι ↦ Ber(true, false, p)))
       ((betaMeasure a b).map (Set.projIcc (0 : ℝ) 1 zero_le_one)) δ) :
@@ -769,8 +671,7 @@ theorem eq_add_div_of_isBayesRule_pi_bernoulliMeasure_beta {ι : Type*} [Fintype
   set n := Fintype.card ι
   set π := (betaMeasure a b).map (Set.projIcc (0 : ℝ) 1 zero_le_one)
   have := isProbabilityMeasureBeta ha hb
-  set r : ℕ → ℝ := fun k ↦
-    ((n.choose k : ℝ))⁻¹ * ∑ x ∈ univ.filter (fun x : ι → Bool ↦ #{i | x i = true} = k), δ x
+  set r : ℕ → ℝ := groupMean (fun x : ι → Bool ↦ #{i | x i = true}) δ
   have hrem_int : Integrable (fun p : I ↦
       ∫ x, (δ x - r #{i | x i = true}) ^ 2 ∂(Measure.pi fun _ : ι ↦ Ber(true, false, p))) π := by
     have heq : (fun p : I ↦
@@ -791,12 +692,15 @@ theorem eq_add_div_of_isBayesRule_pi_bernoulliMeasure_beta {ι : Type*} [Fintype
     simp_rw [integral_pi_bernoulliMeasure_sub_sq_eq_add δ] at h0
     refine h0.trans_eq (integral_congr_ae (ae_of_all _ fun p ↦ ?_))
     dsimp only [n]
-    rw [← map_card_filter_pi_bernoulliMeasure p, integral_map Measurable.of_discrete.aemeasurable
-      Measurable.of_discrete.aestronglyMeasurable]
-  obtain ⟨hr_bayes, hrem_zero⟩ := isBayesRule_and_rem_eq_zero
-    (isBayesRule_binomial_beta n ha hb) (integrable_integral_sub_sq_binomial n r π) hrem_int
-    (fun _ ↦ integral_nonneg fun _ ↦ sq_nonneg _) hle
-  have hr_eq := eq_add_div_of_isBayesRule_binomial_beta n ha hb hr_bayes
+    rw [← (hasLaw_card_filter_pi_bernoulliMeasure (by decide : true ≠ false)
+        (measurableSet_singleton _) p).map_eq,
+      integral_map Measurable.of_discrete.aemeasurable
+        Measurable.of_discrete.aestronglyMeasurable]
+  obtain ⟨hr_bayes, hrem_zero⟩ :=
+    (isBayesRule_binomial_betaMeasure n ha hb).isBayesRule_and_integral_eq_zero
+      (integrable_integral_sub_sq_binomial n r π) hrem_int
+      (ae_of_all _ fun _ ↦ integral_nonneg fun _ ↦ sq_nonneg _) hle
+  have hr_eq := eq_add_div_of_isBayesRule_binomial_betaMeasure n ha hb hr_bayes
   have hfiber := eq_comp_of_integral_pi_bernoulliMeasure_sub_sq_eq_zero ha hb hrem_zero hrem_int
   funext x
   rw [hfiber x, hr_eq _ (Finset.card_filter_le _ _)]
@@ -810,14 +714,17 @@ theorem isAdmissibleRisk_pi_bernoulliMeasure_add_div {ι : Type*} [Fintype ι] {
         ∫ x, (δ x - (p : ℝ)) ^ 2 ∂(Measure.pi fun _ : ι ↦ Ber(true, false, p)))
       (fun x ↦ ((#{i | x i = true} : ℝ) + a) / (Fintype.card ι + a + b)) := by
   have := isProbabilityMeasureBeta ha hb
-  refine (isBayesRule_pi_bernoulliMeasure_beta (ι := ι) ha hb).isAdmissibleRisk_of_unique
+  refine (isBayesRule_pi_bernoulliMeasure_betaMeasure (ι := ι) ha hb).isAdmissibleRisk_of_unique
     (fun δ _ ↦ integrable_integral_pi_bernoulliMeasure_sub_sq δ _) fun δ hδ ↦ ?_
-  rw [eq_add_div_of_isBayesRule_pi_bernoulliMeasure_beta ha hb hδ]
+  rw [eq_add_div_of_isBayesRule_pi_bernoulliMeasure_betaMeasure ha hb hδ]
 
 /-- **Minimax estimation of a Bernoulli proportion from `n` independent trials.** For a nonempty
 finite sample indexed by `ι` of cardinality `n`, the constant-risk estimator
-`x ↦ (#{i | x i = true} + √n / 2) / (n + √n)` is minimax under squared-error loss with minimax
-risk `1 / (4 * (1 + √n) ^ 2)`, and `Beta(√n / 2, √n / 2)` is a least favorable prior. -/
+`x ↦ (#{i | x i = true} + √n / 2) / (n + √n)` is minimax under squared-error loss, and every Bayes
+rule for any probability prior on `[0, 1]` has Bayes risk at most
+`1 / (4 * (1 + √n) ^ 2)`. Combined with `TauCeti.isBayesRule_pi_bernoulliMeasure_betaMeasure` and
+`TauCeti.integral_sqrt_div_sub_sq_binomial`, this shows that `1 / (4 * (1 + √n) ^ 2)` is the
+minimax risk and `Beta(√n / 2, √n / 2)` is a least favorable prior. -/
 theorem isMinimaxRule_pi_bernoulliMeasure_sqrt {ι : Type*} [Fintype ι] [Nonempty ι] :
     let R : ((ι → Bool) → ℝ) → I → ℝ := fun δ p ↦
       ∫ x, (δ x - (p : ℝ)) ^ 2 ∂(Measure.pi fun _ : ι ↦ Ber(true, false, p))
@@ -826,7 +733,7 @@ theorem isMinimaxRule_pi_bernoulliMeasure_sqrt {ι : Type*} [Fintype ι] [Nonemp
     IsMinimaxRule R δ₀ ∧
       ∀ (π' : Measure I) [IsProbabilityMeasure π'],
         ∀ δ', IsBayesRule R π' δ' → ∫ p, R δ' p ∂π' ≤ 1 / (4 * (1 + √(Fintype.card ι)) ^ 2) := by
-  intro R δ₀
+  intro _ δ₀
   set n := Fintype.card ι
   have hn : n ≠ 0 := Fintype.card_ne_zero
   have hpos : 0 < √n / 2 := by
@@ -836,10 +743,12 @@ theorem isMinimaxRule_pi_bernoulliMeasure_sqrt {ι : Type*} [Fintype ι] [Nonemp
   have halg : (fun x : ι → Bool ↦
       ((#{i | x i = true} : ℝ) + √n / 2) / (n + √n / 2 + √n / 2)) = δ₀ :=
     funext fun x ↦ by simp only [δ₀, n]; ring
-  refine isMinimaxRule_of_isBayesRule_const
-    (halg ▸ isBayesRule_pi_bernoulliMeasure_beta (ι := ι) hpos hpos)
-    (fun δ ↦ integrable_integral_pi_bernoulliMeasure_sub_sq δ _) fun p ↦ ?_
-  rw [← integral_sqrt_div_sub_sq_binomial hn p, ← map_card_filter_pi_bernoulliMeasure p,
+  refine IsMinimaxRule.of_isBayesRule_of_const
+    (halg ▸ isBayesRule_pi_bernoulliMeasure_betaMeasure (ι := ι) hpos hpos)
+    (fun δ _ ↦ integrable_integral_pi_bernoulliMeasure_sub_sq δ _) fun p ↦ ?_
+  rw [← integral_sqrt_div_sub_sq_binomial hn p,
+    ← (hasLaw_card_filter_pi_bernoulliMeasure (by decide : true ≠ false)
+      (measurableSet_singleton _) p).map_eq,
     integral_map Measurable.of_discrete.aemeasurable
       Measurable.of_discrete.aestronglyMeasurable]
 

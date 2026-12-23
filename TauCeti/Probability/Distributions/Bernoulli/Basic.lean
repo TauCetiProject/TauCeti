@@ -40,6 +40,7 @@ This file computes the elementary moments and transforms of the real-valued Bern
 * `measureReal_bernoulliMeasure_sigmoid_singleton`: the Boolean Bernoulli law with success
   probability `sigmoid x` gives `b` the mass `sigmoid (±x)`, with sign `+` when `b` is true;
 * `measureReal_pi_bernoulliMeasure_eval_eq_true`, `measureReal_pi_bernoulliMeasure_singleton`,
+  `measureReal_pi_bernoulliMeasure_singleton_eq_pow`,
   `map_pi_bernoulliMeasure` and `iIndepFun_pi_bernoulliMeasure_indicator_eval` give the coordinate
   marginals, the point masses, coordinatewise pushforwards and the independence of the coordinate
   indicators under a product of Bernoulli laws;
@@ -176,6 +177,20 @@ theorem measureReal_pi_bernoulliMeasure_singleton {α : Type*} [Fintype α]
   refine Finset.prod_congr rfl fun a _ ↦ ?_
   rw [← measureReal_def]
   cases x a <;> simp
+
+/-- Under independent identically distributed Boolean Bernoulli trials with success probability
+`p`, the outcome `x` has probability `p ^ k * (1 - p) ^ (card α - k)`, where `k` is the number
+of `true` coordinates. -/
+theorem measureReal_pi_bernoulliMeasure_singleton_eq_pow {α : Type*} [Fintype α]
+    (p : unitInterval) (x : α → Bool) :
+    (Measure.pi fun _ : α ↦ bernoulliMeasure true false p).real {x} =
+      (p : ℝ) ^ Finset.card (Finset.univ.filter fun a ↦ x a = true) *
+        (1 - p) ^ (Fintype.card α - Finset.card (Finset.univ.filter fun a ↦ x a = true)) := by
+  rw [measureReal_pi_bernoulliMeasure_singleton, Finset.prod_ite, Finset.prod_const,
+    Finset.prod_const]
+  have h := Finset.card_filter_add_card_filter_not (s := Finset.univ) (fun a ↦ x a = true)
+  rw [Finset.card_univ] at h
+  rw [← h, Nat.add_sub_cancel_left]
 
 /-- Pushing a product of Bernoulli laws forward coordinatewise by measurable maps `f i`
 gives the product of the mapped Bernoulli laws. -/

@@ -35,6 +35,8 @@ that the beta law is carried by `[0, 1]`, so every exponential moment exists.
 * `TauCeti.Probability.betaMeasure_eq_withDensity_restrict_Ioo` — the law is its density against
   Lebesgue
   measure on the open unit interval;
+* `TauCeti.Probability.ae_mem_Ioo_map_projIcc_betaMeasure` — pushing a beta law onto `[0, 1]` via
+  `Set.projIcc` gives a measure concentrated on `(0, 1)`;
 * `TauCeti.Probability.support_betaMeasure` — the exact topological support at positive shapes;
 * `TauCeti.Probability.integrable_pow_betaMeasure` and
   `TauCeti.Probability.integrable_pow_abs_betaMeasure` — integrability of natural powers;
@@ -222,6 +224,16 @@ theorem ae_mem_Icc_betaMeasure (α β : ℝ) :
     ∀ᵐ x ∂betaMeasure α β, x ∈ Set.Icc (0 : ℝ) 1 := by
   filter_upwards [ae_mem_Ioo_betaMeasure α β] with x hx
   exact ⟨hx.1.le, hx.2.le⟩
+
+/-- Pushing a beta measure onto the closed unit interval via `Set.projIcc` yields a measure
+concentrated on the open unit interval, for all parameter values. -/
+theorem ae_mem_Ioo_map_projIcc_betaMeasure (α β : ℝ) :
+    ∀ᵐ p ∂((betaMeasure α β).map (Set.projIcc (0 : ℝ) 1 zero_le_one)),
+      p.val ∈ Set.Ioo (0 : ℝ) 1 := by
+  rw [ae_map_iff continuous_projIcc.measurable.aemeasurable
+    (continuous_subtypeVal.measurable measurableSet_Ioo)]
+  filter_upwards [ae_mem_Ioo_betaMeasure α β] with x hx
+  simpa [Set.projIcc_of_mem zero_le_one ⟨hx.1.le, hx.2.le⟩] using hx
 
 /-- At positive shape parameters, the topological support of a beta law is the closed unit
 interval. -/
