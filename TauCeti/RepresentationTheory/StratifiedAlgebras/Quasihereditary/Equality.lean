@@ -41,7 +41,7 @@ theorem globalDimension_eq_iff_exists_chains [HasExt.{t} (ModuleCat.{v} R)]
   constructor
   · rintro ⟨i, j, x, hx⟩
     obtain ⟨p, q, he, rfl, rfl, hn⟩ :=
-      h.exists_chains_of_simple_ext_ne_zero_of_isSemiprimaryRing hx
+      h.exists_chains_of_simple_ext_ne_zero hx
     have := hd p
     have := hd q
     exact ⟨p, q, he, by omega, by omega, x, hx⟩

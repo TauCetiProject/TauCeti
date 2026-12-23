@@ -29,8 +29,7 @@ universe t u v w
 
 variable {R : Type u} [Ring R] {I : Type w} [PartialOrder I]
   {D : LabelledCovers.{u, v} R I} {i j : I} {M N : ModuleCat.{v} R}
-  [∀ i, IsNoetherian R (standardQuotient D.P i)]
-  [∀ i, IsArtinian R (standardQuotient D.P i)]
+  [IsSemiprimaryRing R] [EnoughInjectives (ModuleCat.{v} R)]
 
 section Extensions
 
@@ -52,22 +51,23 @@ theorem ext_eq_zero_of_no_common_lower_bound (h : IsQuasihereditary D)
   obtain ⟨p, q, he, rfl, rfl, -⟩ := h.exists_chains_of_simple_ext_ne_zero hx
   exact hij ⟨p.head, p.head_le_last, he.trans_le q.head_le_last⟩
 
-/-- A nonzero extension from a finite-length module forces chains of total
+/-- A nonzero extension from an arbitrary module forces chains of total
 length equal to its degree, ending inside the respective supports. -/
-theorem exists_chains_of_supportedOn [IsNoetherian R M] [IsArtinian R M]
+theorem exists_chains_of_supportedOn
     (h : IsQuasihereditary D)
     (hM : D.supportedOn s M) (hN : D.supportedOn r N)
     {x : Ext.{t} M N n} (hx : x ≠ 0) :
     ∃ p q : LTSeries I, p.head = q.head ∧ p.last ∈ s ∧ q.last ∈ r ∧ p.length + q.length = n := by
-  obtain ⟨i, hi, y, hy⟩ := D.exists_simple_ext_ne_zero_of_supportedOn hM hx
+  obtain ⟨i, hi, y, hy⟩ :=
+    D.exists_simple_ext_ne_zero_of_supportedOn_of_isSemiprimaryRing hM hx
   obtain ⟨p, q, he, rfl, rfl, f, hf⟩ := h.exists_chains_of_ext_ne_zero hy
   have hj := D.mem_of_supportedOn_of_ne_zero hN (standardQuotientπ D.P q.last ≫ f)
     (fun he ↦ hf ((comp_eq_zero_iff_of_epi _).mp he))
   exact ⟨p, q, he, hi, hj, rfl⟩
 
 /-- A height bound on each support bounds the degrees of nonzero extensions
-by their sum. Only the source has to have finite length. -/
-theorem ext_eq_zero_of_height_lt [IsNoetherian R M] [IsArtinian R M]
+by their sum. -/
+theorem ext_eq_zero_of_height_lt
     (h : IsQuasihereditary D) (hM : D.supportedOn s M) (hN : D.supportedOn r N)
     {a b : ℕ∞} (hs : ∀ i ∈ s, Order.height i ≤ a) (hr : ∀ j ∈ r, Order.height j ≤ b)
     (hn : a + b < n) (x : Ext.{t} M N n) : x = 0 := by
@@ -96,8 +96,8 @@ theorem projectiveDimension_simple_le (h : IsQuasihereditary D) (i : I) :
     (Order.LTSeries.length_le_krullDim q)
 
 /-- Uniform height bounds on a support give projective dimension bounds
-for all finite-length modules with that support. -/
-theorem projectiveDimension_le_of_supportedOn [IsNoetherian R M] [IsArtinian R M]
+for all modules with that support. -/
+theorem projectiveDimension_le_of_supportedOn
     (h : IsQuasihereditary D) {s : Set I} (hM : D.supportedOn s M)
     {a : ℕ∞} (hs : ∀ i ∈ s, Order.height i ≤ a) :
     projectiveDimension M ≤ (a : WithBot ℕ∞) + Order.krullDim I := by

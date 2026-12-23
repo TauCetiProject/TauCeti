@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.Algebra.Module.ProjectiveCover.Support
 public import Mathlib.RingTheory.HopkinsLevitzki
-import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
+public import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
 import Mathlib.Algebra.Category.ModuleCat.Products
 import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Homology.Ext.Coproduct
@@ -40,7 +40,8 @@ variable {R : Type u} [Ring R] {I : Type w} (D : LabelledCovers.{u, v} R I)
 
 section Semiprimary
 
-variable [Small.{v} R] [HasExt.{t} (ModuleCat.{v} R)] {N : ModuleCat.{v} R} {n : ℕ}
+variable [EnoughInjectives (ModuleCat.{v} R)]
+  [HasExt.{t} (ModuleCat.{v} R)] {N : ModuleCat.{v} R} {n : ℕ}
 
 /-- Vanishing on the permitted simple labels passes to arbitrary semisimple modules
 supported on them, including infinite direct sums. -/
@@ -87,9 +88,9 @@ theorem exists_simple_ext_ne_zero_of_supportedOn_of_isSemiprimaryRing [IsSemipri
 
 end Semiprimary
 
-variable [IsNoetherian R M] [IsArtinian R M]
-
 section
+
+variable [IsNoetherian R M] [IsArtinian R M]
 
 variable [HasExt.{t} (ModuleCat.{v} R)] {N : ModuleCat.{v} R} {n : ℕ}
 
@@ -108,14 +109,16 @@ theorem exists_simple_ext_ne_zero_of_supportedOn (hM : D.supportedOn s M)
 end
 
 /-- A common projective dimension bound on the allowed simples bounds every
-finite-length module supported on those labels. -/
-theorem hasProjectiveDimensionLT_of_supportedOn (hM : D.supportedOn s M) {d : ℕ}
+module supported on those labels over a semiprimary ring. -/
+theorem hasProjectiveDimensionLT_of_supportedOn [IsSemiprimaryRing R]
+    [EnoughInjectives (ModuleCat.{v} R)] (hM : D.supportedOn s M) {d : ℕ}
     (hb : ∀ i ∈ s, HasProjectiveDimensionLT (D.L i) d) : HasProjectiveDimensionLT M d := by
   let := HasExt.standard (ModuleCat.{v} R)
   rw [hasProjectiveDimensionLT_iff]
   intro n hn N x
   by_contra hx
-  obtain ⟨i, hi, y, hy⟩ := D.exists_simple_ext_ne_zero_of_supportedOn hM hx
+  obtain ⟨i, hi, y, hy⟩ :=
+    D.exists_simple_ext_ne_zero_of_supportedOn_of_isSemiprimaryRing hM hx
   have := hb i hi
   exact hy (y.eq_zero_of_hasProjectiveDimensionLT d hn)
 

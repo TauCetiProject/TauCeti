@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.RelSeries
+public import Mathlib.RingTheory.FiniteLength
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.End
 public import TauCeti.Algebra.Module.ProjectiveCover.Ext
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperStandard.Comparison
@@ -34,12 +35,11 @@ variable {R : Type u} [Ring R] {I : Type w} [PartialOrder I]
 variable [HasExt.{t} (ModuleCat.{v} R)]
 
 /-- A nonzero extension from a simple that vanishes on the standard implies
-a nonzero extension one degree lower from a strictly lower simple, provided the
-kernel of the standard head admits detection on its support. -/
+a nonzero extension one degree lower from a strictly lower simple, if the standard
+has finite length or radical layers detect extensions over a semiprimary ring. -/
 theorem exists_lt_ext_ne_zero
-    (hd : ∀ {y : Ext.{t} (ModuleCat.of R (LinearMap.ker (standardHead D i le_rfl).hom)) N n},
-      D.supportedOn {j | j < i} (ModuleCat.of R (LinearMap.ker (standardHead D i le_rfl).hom)) →
-      y ≠ 0 → ∃ j, j < i ∧ ∃ z : Ext.{t} (D.L j) N n, z ≠ 0)
+    (hd : IsFiniteLength R (standardQuotient D.P i) ∨
+      (IsSemiprimaryRing R ∧ EnoughInjectives (ModuleCat.{v} R)))
     (h : ∀ f : standardQuotient D.P i ⟶ standardQuotient D.P i, f ≠ 0 → IsIso f)
     {x : Ext.{t} (D.L i) N (n + 1)} (hx : x ≠ 0)
     (he : (Ext.mk₀ (standardHead D i le_rfl)).comp x (zero_add _) = 0) :
@@ -47,10 +47,15 @@ theorem exists_lt_ext_ne_zero
   have hS := LinearMap.shortExact_shortComplexKer
     ((ModuleCat.epi_iff_surjective (standardHead D i le_rfl)).mp inferInstance)
   obtain ⟨y, hy⟩ := Ext.contravariant_sequence_exact₃ hS N x he (add_comm 1 n)
-  apply hd (y := y) (supportedOn_ker_standardHead D i h)
-  intro hzero
-  rw [hzero, Ext.comp_zero] at hy
-  exact hx hy.symm
+  have hy' : y ≠ 0 := by
+    intro hzero
+    rw [hzero, Ext.comp_zero] at hy
+    exact hx hy.symm
+  have hs := supportedOn_ker_standardHead D i h
+  rcases hd with hfin | ⟨_, _⟩
+  · obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp hfin
+    exact D.exists_simple_ext_ne_zero_of_supportedOn hs hy'
+  · exact D.exists_simple_ext_ne_zero_of_supportedOn_of_isSemiprimaryRing hs hy'
 
 namespace HasDivisionStandardEnds
 
@@ -58,10 +63,8 @@ namespace HasDivisionStandardEnds
 descending a strict chain from the original label. Each descent costs one degree
 and uses detection on the kernel of the corresponding standard head. -/
 theorem exists_series_of_ext_ne_zero (h : HasDivisionStandardEnds D)
-    (hd : ∀ (i : I) {n : ℕ}
-      {y : Ext.{t} (ModuleCat.of R (LinearMap.ker (standardHead D i le_rfl).hom)) N n},
-      D.supportedOn {j | j < i} (ModuleCat.of R (LinearMap.ker (standardHead D i le_rfl).hom)) →
-      y ≠ 0 → ∃ j, j < i ∧ ∃ z : Ext.{t} (D.L j) N n, z ≠ 0)
+    (hd : ∀ i, IsFiniteLength R (standardQuotient D.P i) ∨
+      (IsSemiprimaryRing R ∧ EnoughInjectives (ModuleCat.{v} R)))
     {x : Ext.{t} (D.L i) N n} (hx : x ≠ 0) :
     ∃ (p : LTSeries I) (b : ℕ), p.last = i ∧ p.length + b = n ∧
       ∃ y : Ext.{t} (standardQuotient D.P p.head) N b, y ≠ 0 := by

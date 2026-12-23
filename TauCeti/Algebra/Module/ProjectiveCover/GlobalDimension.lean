@@ -7,16 +7,15 @@ module
 
 public import TauCeti.Algebra.Module.ProjectiveCover.Detection
 public import TauCeti.Algebra.Module.ProjectiveCover.Ext
-public import TauCeti.RingTheory.GlobalDimension.Semiprimary
+public import TauCeti.RingTheory.GlobalDimension
 import TauCeti.CategoryTheory.Preadditive.LeftPerfect
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 
 /-!
 # Global dimension from labelled simple modules
 
-Over a semiprimary ring, Auslander reduces the global dimension to the projective dimension
-of the radical quotient. This quotient has finite length even if the regular module does not.
-Applying the support bound to it reduces the computation to the labelled simple modules.
+A projective dimension bound on the simples passes to all modules by detection
+on radical layers. The converse follows by taking the simple modules themselves.
 -/
 
 public section
@@ -28,7 +27,11 @@ namespace TauCeti.LabelledCovers
 universe t u v w
 
 variable {R : Type u} [Ring R] {I : Type w} (D : LabelledCovers.{u, v} R I)
-  [Small.{v} R] [IsSemiprimaryRing R]
+  [IsSemiprimaryRing R]
+
+section
+
+variable [EnoughInjectives (ModuleCat.{v} R)]
 
 /-- Over a semiprimary ring, the global dimension is the supremum of the projective
 dimensions of the labelled simples. This includes infinite global dimension and the
@@ -36,15 +39,7 @@ empty labelling of the zero ring. -/
 theorem globalDimension_eq_iSup_simple :
     globalDimension.{v} R = ⨆ i, projectiveDimension (D.L i) := by
   refine le_antisymm ?_ (iSup_le fun i ↦ Abelian.projectiveDimension_le_globalDimension (D.L i))
-  rw [globalDimension_eq_projectiveDimension_quotient_jacobson]
-  let J := Ring.jacobson R
-  let e : R ⧸ J →ₛₗ[Ideal.Quotient.mk J] R ⧸ J := ⟨.id _, fun _ _ ↦ rfl⟩
-  have : IsArtinian R (Shrink.{v} (R ⧸ J)) := by
-    rw [(Shrink.linearEquiv R (R ⧸ J)).isArtinian_iff,
-      e.isArtinian_iff_of_bijective Function.bijective_id]
-    infer_instance
-  have : IsNoetherian R (Shrink.{v} (R ⧸ J)) :=
-    IsSemiprimaryRing.isNoetherian_iff_isArtinian.mpr ‹_›
+  refine (Abelian.globalDimension_le_iff (ModuleCat.{v} R) _).mpr fun M ↦ ?_
   refine projectiveDimension_le_of_forall_lt fun n hn ↦ ?_
   apply D.hasProjectiveDimensionLT_of_supportedOn (s := Set.univ) (by simp)
   exact fun i _ ↦ projectiveDimension_lt_iff.mp ((le_iSup (fun j ↦
@@ -56,6 +51,10 @@ theorem globalDimension_le_iff (d : ℕ) :
       ∀ i, HasProjectiveDimensionLT (D.L i) (d + 1) := by
   rw [D.globalDimension_eq_iSup_simple, iSup_le_iff]
   exact forall_congr' fun i ↦ projectiveDimension_le_iff (D.L i) d
+
+end
+
+variable [Small.{v} R]
 
 /-- A single degree of Ext between the labelled simples detects whether
 the global dimension reaches that degree. This includes degree zero. -/

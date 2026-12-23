@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.Module.ProjectiveCover.GlobalDimension
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Quasihereditary.Dimension
-import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
-import TauCeti.CategoryTheory.Preadditive.LeftPerfect
 
 /-!
 # Global dimension of a quasihereditary ring
@@ -19,7 +17,7 @@ classes has global dimension at most `2n - 2`. Both statements concern all left
 modules. The bound by the label order also applies over every semiprimary ring,
 even for standards of infinite length.
 
-The argument combines Auslander's reduction to the radical quotient with
+The argument combines detection on the simple factors of radical layers with
 the two chains detected by a nonzero extension from a simple module.
 
 ## References
@@ -42,24 +40,7 @@ variable {R : Type u} [Ring R] {I : Type w} [PartialOrder I]
 
 section Semiprimary
 
-variable [Small.{v} R] [IsSemiprimaryRing R]
-
-/-- The projective dimension of a simple over a semiprimary quasihereditary ring
-is at most its label height plus the maximal chain length. -/
-theorem IsQuasihereditary.projectiveDimension_simple_le_of_isSemiprimaryRing
-    (h : IsQuasihereditary D) (i : I) :
-    projectiveDimension (D.L i) ≤ (Order.height i : WithBot ℕ∞) + Order.krullDim I := by
-  let := HasExt.standard (ModuleCat.{v} R)
-  refine projectiveDimension_le_of_forall_lt fun n hn ↦ ?_
-  rw [D.hasProjectiveDimensionLT_iff_forall_ext_simple_eq_zero]
-  intro j x
-  by_contra hx
-  obtain ⟨p, q, -, rfl, -, rfl⟩ :=
-    h.exists_chains_of_simple_ext_ne_zero_of_isSemiprimaryRing hx
-  apply hn.not_ge
-  rw [Nat.cast_add]
-  exact add_le_add (by exact_mod_cast Order.length_le_height_last (p := p))
-    (Order.LTSeries.length_le_krullDim q)
+variable [IsSemiprimaryRing R] [EnoughInjectives (ModuleCat.{v} R)]
 
 /-- The order-sensitive bound for the global dimension. Both sides are bottom
 for the empty labelling of the zero ring. -/
@@ -67,7 +48,7 @@ theorem IsQuasihereditary.globalDimension_le_krullDim_add_krullDim
     (h : IsQuasihereditary D) :
     globalDimension.{v} R ≤ Order.krullDim I + Order.krullDim I := by
   rw [D.globalDimension_eq_iSup_simple]
-  exact iSup_le fun i ↦ (h.projectiveDimension_simple_le_of_isSemiprimaryRing i).trans
+  exact iSup_le fun i ↦ (h.projectiveDimension_simple_le i).trans
     (add_le_add (Order.height_le_krullDim i) le_rfl)
 
 /-- A bound on the number of strict steps in chains gives a numerical
