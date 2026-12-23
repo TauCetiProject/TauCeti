@@ -31,6 +31,8 @@ how the polarisation descends in polarised descent (`TauCeti.AlgebraicGeometry.D
   sheaf, as a descent datum along a quotient map `q` of `D`.
 * `TauCeti.DescentDatum.ModuleDatum.descentData_hom_act_snd`: on the action space, viewed as
   `X ×_T X`, its gluing morphism is `φ`.
+* `TauCeti.DescentDatum.ModuleDatum.descentData_hom_eq_pullHom`: every gluing morphism of
+  `φ.descentData hq` is a restriction of `φ`.
 
 ## References
 
@@ -166,6 +168,19 @@ lemma descentData_hom_act_snd (φ : D.ModuleDatum M) (hq : IsPullback D.act pr�
     (φ.descentData hq).hom (D.act ≫ q) (i₁ := ()) (i₂ := ()) D.act pr₂ rfl hq.w.symm =
       qcohHom φ :=
   Pseudofunctor.DescentData'.pullHom'_eq_hom (descentData' φ hq) () ()
+
+/-- **The gluing morphisms of `φ.descentData hq` are restrictions of `φ`.** For `f₁ f₂ : Y ⟶ X`
+with `f₁ ≫ q = f₂ ≫ q`, the gluing morphism `f₁^* M ⟶ f₂^* M` of `φ.descentData hq` is the
+restriction of `φ : D.act^* M ≅ pr₂^* M` along any `k : Y ⟶ S' ×_S X` with `k ≫ D.act = f₁` and
+`k ≫ pr₂ = f₂`, which exists because the action space is the kernel pair of `q`. -/
+lemma descentData_hom_eq_pullHom (φ : D.ModuleDatum M) (hq : IsPullback D.act pr₂ q q)
+    {Y : Scheme.{u}} (r : Y ⟶ T) (f₁ f₂ : Y ⟶ X.left) (hf₁ : f₁ ≫ q = r) (hf₂ : f₂ ≫ q = r)
+    (k : Y ⟶ pullback p (X.hom ≫ p)) (hk₁ : k ≫ D.act = f₁) (hk₂ : k ≫ pr₂ = f₂) :
+    (φ.descentData hq).hom r (i₁ := ()) (i₂ := ()) f₁ f₂ hf₁ hf₂ =
+      pullHom (qcohHom φ) k f₁ f₂ hk₁ hk₂ := by
+  rw [← φ.descentData_hom_act_snd hq]
+  exact ((φ.descentData hq).pullHom_hom k (D.act ≫ q) r (by rw [reassoc_of% hk₁, hf₁]) D.act pr₂
+    rfl hq.w.symm f₁ f₂ hk₁ hk₂).symm
 
 end ModuleDatum
 

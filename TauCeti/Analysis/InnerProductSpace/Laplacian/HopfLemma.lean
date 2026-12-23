@@ -98,7 +98,7 @@ private theorem hopfBarrier_eq_zero_of_mem_sphere {y : E} {R p : ℝ} {x : E}
   simp only [hopfBarrier, mem_sphere_iff_norm.mp hx, sub_self]
 
 /-- The Laplacian of the barrier away from its pole: the radial formula
-`TauCeti.laplacian_norm_rpow_of_ne`, transported to the translated pole `y` by the translation
+`TauCeti.laplacian_norm_rpow`, transported to the translated pole `y` by the translation
 invariance `TauCeti.laplacian_comp_add_right`. -/
 private theorem laplacian_hopfBarrier (y : E) (R p : ℝ) {x : E} (hx : x ≠ y) :
     Δ (hopfBarrier y R p) x =
@@ -113,7 +113,7 @@ private theorem laplacian_hopfBarrier (y : E) (R p : ℝ) {x : E} (hx : x ≠ y)
   have hBarrier : hopfBarrier y R p = (fun z : E ↦ ‖z - y‖ ^ p) - fun _ : E ↦ R ^ p := rfl
   rw [hBarrier]
   rw [hpow.laplacian_sub contDiffAt_const, laplacian_const, Pi.zero_apply, sub_zero, htrans,
-    laplacian_norm_rpow_of_ne p hne]
+    laplacian_norm_rpow]
 
 omit [FiniteDimensional ℝ E] in
 /-- The barrier is twice continuously differentiable away from its pole. -/
