@@ -117,14 +117,16 @@ private theorem relfinrank_closure_j_lambdaField (N : ℕ+) :
 private theorem relfinrank_closure_j_congruenceField (N : ℕ+) :
     (Subfield.closure {TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) j}).relfinrank
       (congruenceField N).toSubfield = (Gamma (2 * N)).projectiveIndex := by
-  have hj : ((⊥ : Subfield ℂ)⟮modularFunctionJ (2 * N) ⊥⟯).toSubfield.map (expansionHom N) =
-      Subfield.closure {TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) j} := by
+  have hj : ((⊥ : Subfield ℂ)⟮modularFunctionJ (2 * N) ⊥⟯).toSubfield.map
+      (congruenceLaurentQExpansionRingHom N) =
+        Subfield.closure {TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) j} := by
     rw [IntermediateField.adjoin_toSubfield_of_subsingleton, RingHom.map_field_closure,
-      Set.image_singleton, expansionHom_apply, laurentQExpansion_cuspDatumInftyGamma,
-      coe_modularFunctionJ]
+      Set.image_singleton, congruenceLaurentQExpansionRingHom_apply,
+      laurentQExpansion_cuspDatumInftyGamma, coe_modularFunctionJ]
     simp
-  have hB : (⊤ : Subfield _).map (expansionHom N) = (congruenceField N).toSubfield := by
-    rw [← RingHom.fieldRange_eq_map, fieldRange_expansionHom, toSubfield_congruenceField]
+  have hB : (⊤ : Subfield _).map (congruenceLaurentQExpansionRingHom N) =
+      (congruenceField N).toSubfield := by
+    rw [← RingHom.fieldRange_eq_map, fieldRange_congruenceLaurentQExpansionRingHom]
   rw [← hj, ← hB, Subfield.relfinrank_map_map, Subfield.relfinrank_top_right,
     IntermediateField.finrank_toSubfield, finrank_adjoin_modularFunctionJ (2 * N) ⊥]
 
@@ -179,25 +181,10 @@ theorem finrank_congruenceField_eq_mul_prod {N : ℕ+} (hN : 1 < N) :
     (Module.finrank (lambdaField N) (congruenceField N) : ℝ) =
       (2 * N) ^ 3 / 12 * ∏ p ∈ (2 * (N : ℕ)).primeFactors, (1 - 1 / (p : ℝ) ^ 2) := by
   have hN' : 1 < (N : ℕ) := hN
-  have h := TauCeti.CongruenceSubgroup.two_mul_GammaProjective_index_mul_prod_primeFactors_sq
-    (N := 2 * N) (by lia)
-  rw [← CongruenceSubgroup.projectiveIndex_Gamma, ← six_mul_finrank_congruenceField] at h
-  have hpos {p : ℕ} (hp : p ∈ (2 * (N : ℕ)).primeFactors) : 0 < p := Nat.pos_of_mem_primeFactors hp
-  have hprod : ((∏ p ∈ (2 * (N : ℕ)).primeFactors, (p ^ 2 - 1) : ℕ) : ℝ) =
-      (∏ p ∈ (2 * (N : ℕ)).primeFactors, (1 - 1 / (p : ℝ) ^ 2)) *
-        ∏ p ∈ (2 * (N : ℕ)).primeFactors, (p : ℝ) ^ 2 := by
-    rw [Nat.cast_prod, ← Finset.prod_mul_distrib]
-    refine Finset.prod_congr rfl fun p hp ↦ ?_
-    have hp₀ : (p : ℝ) ≠ 0 := by exact_mod_cast (hpos hp).ne'
-    rw [Nat.cast_pred (pow_pos (hpos hp) 2), Nat.cast_pow]
-    field_simp
-  have hne : ∏ p ∈ (2 * (N : ℕ)).primeFactors, (p : ℝ) ^ 2 ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun p hp ↦ pow_ne_zero 2 (by exact_mod_cast (hpos hp).ne')
-  have hreal := congrArg (Nat.cast : ℕ → ℝ) h
-  rw [Nat.cast_mul, Nat.cast_mul _ (∏ p ∈ (2 * (N : ℕ)).primeFactors, (p ^ 2 - 1)), hprod] at hreal
-  refine mul_right_cancel₀ hne ?_
-  push_cast at hreal
-  linear_combination hreal / 12
+  have h := CongruenceSubgroup.projectiveIndex_Gamma_eq_mul_prod (N := 2 * N) (by lia)
+  rw [← six_mul_finrank_congruenceField] at h
+  push_cast at h
+  linear_combination h / 6
 
 /-- **The cubic lower bound for the degree of `M₂N`**: `4 N³ / π² < [M₂N : ℚ(λ)]` for every
 `N ≥ 1`. -/

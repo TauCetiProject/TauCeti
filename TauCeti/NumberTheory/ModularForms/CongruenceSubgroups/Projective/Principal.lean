@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Real.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.SignedQuotient
 public import TauCeti.NumberTheory.ModularForms.ArithmeticSubgroups
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Projective.Basic
+import Mathlib.Tactic.FieldSimp
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.GroupTheory.QuotientGroup.Map
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Card
@@ -25,8 +27,9 @@ indices are `24` and `12`), whereas at `N = 0` we have `GammaProjective 0 = ⊥`
 so both sides are infinite (`PSL₂(ℤ)`) and `Nat.card` / `Subgroup.index` return `0` by convention.
 The projective index of `Γ(N)` is the index of `GammaProjective N`
 (`TauCeti.CongruenceSubgroup.projectiveIndex_Gamma`), so it is `12` at `N = 3`
-(`TauCeti.CongruenceSubgroup.projectiveIndex_Gamma_three`); and `[±Γ(N) : Γ(N)] = 2` whenever
-`N ∤ 2` (`TauCeti.CongruenceSubgroup.relIndex_adjoinNegOne_Gamma_eq_two`), in particular at
+(`TauCeti.CongruenceSubgroup.projectiveIndex_Gamma_three`) and `(N³/2) ∏_{p ∣ N} (1 - 1/p²)` for
+`N ≥ 3` (`TauCeti.CongruenceSubgroup.projectiveIndex_Gamma_eq_mul_prod`); and `[±Γ(N) : Γ(N)] = 2`
+whenever `N ∤ 2` (`TauCeti.CongruenceSubgroup.relIndex_adjoinNegOne_Gamma_eq_two`), in particular at
 `N = 3` (`TauCeti.CongruenceSubgroup.relIndex_adjoinNegOne_Gamma_three`).
 
 This module also records the order obstruction on the monodromy / normal-core quotient in `PSL₂(ℤ)`:
@@ -147,6 +150,28 @@ theorem two_mul_GammaProjective_index_mul_prod_primeFactors_sq {N : ℕ} (hN : 3
       N ^ 3 * ∏ p ∈ N.primeFactors, (p ^ 2 - 1) := by
   rw [two_mul_GammaProjective_index hN]
   exact natCard_SL_fin_two_zmod_mul_prod_primeFactors N
+
+/-- **The degree of `X(N) → X(1)`** for `N ≥ 3`:
+`[SL₂(ℤ) : ±Γ(N)] = (N³/2) ∏_{p ∣ N} (1 - 1/p²)`. -/
+theorem projectiveIndex_Gamma_eq_mul_prod {N : ℕ} (hN : 3 ≤ N) :
+    ((CongruenceSubgroup.Gamma N).projectiveIndex : ℝ) =
+      N ^ 3 / 2 * ∏ p ∈ N.primeFactors, (1 - 1 / (p : ℝ) ^ 2) := by
+  have hpos {p : ℕ} (hp : p ∈ N.primeFactors) : 0 < p := Nat.pos_of_mem_primeFactors hp
+  have hprod : ((∏ p ∈ N.primeFactors, (p ^ 2 - 1) : ℕ) : ℝ) =
+      (∏ p ∈ N.primeFactors, (1 - 1 / (p : ℝ) ^ 2)) * ∏ p ∈ N.primeFactors, (p : ℝ) ^ 2 := by
+    rw [Nat.cast_prod, ← Finset.prod_mul_distrib]
+    refine Finset.prod_congr rfl fun p hp ↦ ?_
+    have hp₀ : (p : ℝ) ≠ 0 := by exact_mod_cast (hpos hp).ne'
+    rw [Nat.cast_pred (pow_pos (hpos hp) 2), Nat.cast_pow]
+    field_simp
+  have hne : ∏ p ∈ N.primeFactors, (p : ℝ) ^ 2 ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun p hp ↦ pow_ne_zero 2 (by exact_mod_cast (hpos hp).ne')
+  have h := congrArg (Nat.cast : ℕ → ℝ) (two_mul_GammaProjective_index_mul_prod_primeFactors_sq hN)
+  rw [← projectiveIndex_Gamma, Nat.cast_mul, Nat.cast_mul _ (∏ p ∈ N.primeFactors, (p ^ 2 - 1)),
+    hprod] at h
+  refine mul_right_cancel₀ hne ?_
+  push_cast at h
+  linear_combination h / 2
 
 /-- `GammaProjective 1` is all of `PSL₂(ℤ)`, of index `1`. -/
 theorem GammaProjective_index_one : (GammaProjective 1).index = 1 := by

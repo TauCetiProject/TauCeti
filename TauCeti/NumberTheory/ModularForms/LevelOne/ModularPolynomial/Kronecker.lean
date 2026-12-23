@@ -64,8 +64,7 @@ private theorem qExpansion_zero_of_modular_relation (n : ℕ+) (P : ℂ[X][Y])
   have h3 := aevalAeval_laurentQExpansion_eq_zero_of_forall meromorphicAt_cuspFunction_j h1 P
     (fun τ ↦ by simpa only [hc] using h τ)
   rw [h2] at h3
-  simpa only [← laurentQExpansion_pnat_mul periodic_j_comp_ofComplex
-    meromorphicAt_cuspFunction_j, mul_one] using h3
+  simpa only [← laurentQExpansion_pnat_j] using h3
 
 /-- Reducing the integral Laurent identity at a prime turns rescaling of the parameter
 into Frobenius. Its simple pole makes the reduced series transcendental. -/
