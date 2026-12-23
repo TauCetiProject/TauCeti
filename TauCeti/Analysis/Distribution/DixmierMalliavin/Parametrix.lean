@@ -135,7 +135,7 @@ theorem contDiff_stage (b : ℕ → ℝ) {F : ℝ → E} (hF : ContDiff ℝ ∞ 
   | succ n ih => exact ih.sub (contDiff_const.smul (contDiff_infty_iff_deriv.1 ih).2)
 
 /-- The stages of a translate are the translates of the stages. -/
-theorem stage_comp_add (b : ℕ → ℝ) (F : ℝ → E) (s : ℝ) (n : ℕ) :
+theorem stage_comp_add_const (b : ℕ → ℝ) (F : ℝ → E) (s : ℝ) (n : ℕ) :
     stage b (fun t ↦ F (t + s)) n = fun t ↦ stage b F n (t + s) := by
   have hd (f : ℝ → E) : deriv (fun t ↦ f (t + s)) = fun t ↦ deriv f (t + s) :=
     funext fun t ↦ deriv_comp_add_const f s t
@@ -454,7 +454,7 @@ theorem exists_parametrix {ε : ℝ} (hε : 0 < ε) {τ : ℕ → ℝ} (hτ : �
         (s n).property.contDiff_snd.continuous (s n).property.snd_eq_zero hF.continuous
         ((contDiff_stage β hF n).of_le (by exact_mod_cast le_top)) fun t ↦ by
           have := ih (F := fun x ↦ F (x + t)) (hF.comp (contDiff_id.add contDiff_const))
-          simpa only [stage_comp_add, zero_add] using this
+          simpa only [stage_comp_add_const, zero_add] using this
       rw [hs, hG n (s n), hH n (s n)]
       exact hstep
   -- Pass to the limit under both integrals.
