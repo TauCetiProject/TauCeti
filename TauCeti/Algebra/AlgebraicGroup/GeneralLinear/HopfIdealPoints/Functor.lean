@@ -53,21 +53,8 @@ def hopfIdealPointsSubgroupMulEquiv (A : CommAlgCat.{w} R) :
     HopfAlgebra.points
         (R := R) (H := CommHopfAlgCat.quotient (coordinateHopfAlgebra R n) I) A ≃*
       hopfIdealPointsSubgroup n I A :=
-  (CommHopfAlgCat.quotientPointsSubgroupIso
-      (coordinateHopfAlgebra R n) I A).groupIsoToMulEquiv.trans
-    (Subgroup.congrOfMapEq (pointsMulEquiv n)
-      (map_pointsMulEquiv_quotientPointsSubgroup n I A))
-
-/-- Internally, the matrix-subgroup equivalence first forms the cut-out ambient subgroup point and
-then restricts the general-linear point equivalence to it. -/
-private theorem hopfIdealPointsSubgroupMulEquiv_apply_eq (A : CommAlgCat.{w} R)
-    (f : HopfAlgebra.points
-      (R := R) (H := CommHopfAlgCat.quotient (coordinateHopfAlgebra R n) I) A) :
-    hopfIdealPointsSubgroupMulEquiv n I A f =
-      Subgroup.congrOfMapEq (pointsMulEquiv n)
-        (map_pointsMulEquiv_quotientPointsSubgroup n I A)
-        ((CommHopfAlgCat.quotientPointsSubgroupIso (coordinateHopfAlgebra R n) I A).hom f) :=
-  (rfl)
+  CommHopfAlgCat.quotientPointsMulEquivOfMapEq (coordinateHopfAlgebra R n) I A (pointsMulEquiv n)
+    (map_pointsMulEquiv_quotientPointsSubgroup n I A)
 
 /-- A quotient point, viewed through `hopfIdealPointsSubgroupMulEquiv`, is its included ambient
 point read as an invertible matrix. -/
@@ -77,9 +64,8 @@ theorem coe_hopfIdealPointsSubgroupMulEquiv_apply (A : CommAlgCat.{w} R)
       (R := R) (H := CommHopfAlgCat.quotient (coordinateHopfAlgebra R n) I) A) :
     (hopfIdealPointsSubgroupMulEquiv n I A f : Matrix.GeneralLinearGroup (Fin n) A) =
       pointsMulEquiv n
-        (CommHopfAlgCat.quotientPointsHom (coordinateHopfAlgebra R n) I A f) := by
-  rw [hopfIdealPointsSubgroupMulEquiv_apply_eq, Subgroup.coe_congrOfMapEq_apply,
-    CommHopfAlgCat.quotientPointsSubgroupIso_hom_apply]
+        (CommHopfAlgCat.quotientPointsHom (coordinateHopfAlgebra R n) I A f) :=
+  CommHopfAlgCat.coe_quotientPointsMulEquivOfMapEq_apply ..
 
 /-- A surjection from quotient points onto a matrix subgroup identifies membership in the
 quotient-point subgroup whenever it preserves the ambient invertible matrix. -/

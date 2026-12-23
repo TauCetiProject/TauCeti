@@ -151,7 +151,7 @@ theorem exists_faithfullyFlat_eq_scalarMulPoints :
       pointsMulEquiv R n q (A := B) (AlgHom.mapValue (H := coordinateHopfAlgebra R n q)
           (IsScalarTower.toAlgHom R A B) p) =
         scalarMulPoints R n q B (s, QuadraticOrthogonal.pointsMulEquiv R n q B h) := by
-  obtain ⟨B, _, _, _, s, hs⟩ := exists_faithfullyFlat_units_map_eq_pow
+  obtain ⟨B, _, _, _, _, s, hs⟩ := exists_faithfullyFlat_units_map_eq_pow
     (pointsMulEquiv R n q (A := A) p : GL (Fin n) A × Aˣ).2 two_ne_zero
   let _ : Algebra R B := .compHom B (algebraMap R A)
   have : IsScalarTower R A B := .of_algebraMap_eq fun _ ↦ rfl

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.Algebra.AlgebraicGroup.FaithfullyFlatDescent
 
@@ -28,15 +28,12 @@ describes `r` everywhere, and multiplicativity can be checked after faithfully f
 ## Main results
 
 * `TauCeti.CommHopfAlgCat.exists_forall_mapDomain_eq_of_local`: existence of the homomorphism.
-* `TauCeti.CommHopfAlgCat.eq_of_forall_mapDomain_eq_of_local`: uniqueness.
+* `TauCeti.CommHopfAlgCat.eq_of_mapDomain_toAlgHom_eq`: uniqueness, since a homomorphism is
+  determined by its value at the generic point after an injective extension.
 
 ## References
 
 * W. C. Waterhouse, *Introduction to Affine Group Schemes*, for faithfully flat descent.
-
-The argument generalizes the descent of the Dickson invariant of a flat-locally split quadratic form
-in `TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.Descent`, which treats one point at a
-time.
 -/
 
 public section
@@ -185,21 +182,16 @@ theorem exists_forall_mapDomain_eq_of_local
   rw [BialgHom.mapDomain_apply]
   exact AlgHom.mapValue_injective (H := K) hψ (unique hC (map ψ hpk))
 
-/-- **Uniqueness of a homomorphism given locally**: two homomorphisms `Spec H → Spec K` which agree
-on every point at which `r` is defined are equal, if `r` is defined at the generic point of `Spec H`
-over an `H`-algebra into which `H` injects, for instance a faithfully flat one. -/
-theorem eq_of_forall_mapDomain_eq_of_local
-    (generic : ∃ (B : Type u) (_ : CommRing B) (_ : Algebra R B) (_ : Algebra H B)
-      (_ : IsScalarTower R H B) (_ : FaithfulSMul H B) (k : WithConv (K →ₐ[R] B)),
-      r B (toConv (IsScalarTower.toAlgHom R H B)) k)
-    {f f' : K ⟶ H}
-    (h : ∀ (A : Type u) [CommRing A] [Algebra R A] (p : WithConv (H →ₐ[R] A))
-      (k : WithConv (K →ₐ[R] A)), r A p k →
-        BialgHom.mapDomain (A := A) f.hom p = BialgHom.mapDomain (A := A) f'.hom p) :
+/-- **A homomorphism of affine groups is determined at the generic point**: two homomorphisms
+`Spec H → Spec K` which agree at the generic point of `Spec H` over an `H`-algebra into which `H`
+injects, for instance a faithfully flat one, are equal. -/
+theorem eq_of_mapDomain_toAlgHom_eq {B : Type*} [CommRing B] [Algebra R B] [Algebra H B]
+    [IsScalarTower R H B] [FaithfulSMul H B] {f f' : K ⟶ H}
+    (h : BialgHom.mapDomain (A := B) f.hom (toConv (IsScalarTower.toAlgHom R H B)) =
+      BialgHom.mapDomain (A := B) f'.hom (toConv (IsScalarTower.toAlgHom R H B))) :
     f = f' := by
-  obtain ⟨B, _, _, _, _, _, k, hk⟩ := generic
   ext x
-  have hx := DFunLike.congr_fun (congrArg ofConv (h B _ k hk)) x
+  have hx := DFunLike.congr_fun (congrArg ofConv h) x
   rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply] at hx
   exact FaithfulSMul.algebraMap_injective H B hx
 

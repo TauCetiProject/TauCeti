@@ -274,22 +274,14 @@ theorem splitEvenDickson_of_splitEvenSpaceBaseChange {S : Type*} [CommRing S] [A
     (hgh : ∀ v, splitEvenSpaceBaseChange R S n ((g : V ≃ₗ[R] V) v) =
       (h : SplitEvenSpace S n ≃ₗ[S] SplitEvenSpace S n) (splitEvenSpaceBaseChange R S n v)) :
     splitEvenDickson h = algebraMap R S (splitEvenDickson g) := by
-  -- Base change intertwines the two automorphisms of the even Clifford algebras.
-  have hcomm : (splitEvenEvenBaseChange R S n).comp
-        (evenEquivOfIsometry (QuadraticMap.orthogonalGroupEquivIsometryEquiv _ g) :
-          even q →ₐ[R] even q) =
-      ((evenEquivOfIsometry (QuadraticMap.orthogonalGroupEquivIsometryEquiv _ h) :
-          even (splitEvenForm S n) →ₐ[S] even (splitEvenForm S n)).restrictScalars R).comp
-        (splitEvenEvenBaseChange R S n) := by
-    refine even.algHom_ext q (EvenHom.ext (LinearMap.ext₂ fun m₁ m₂ ↦ ?_))
-    simp only [EvenHom.compr₂_bilin, LinearMap.compr₂_apply, AlgHom.toLinearMap_apply,
-      AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgHom.coe_restrictScalars',
-      evenEquivOfIsometry_ι, splitEvenEvenBaseChange_ι,
-      QuadraticMap.coe_orthogonalGroupEquivIsometryEquiv, hgh]
   apply splitEvenDickson_eq_of_evenEquivOfIsometry (b := 1 - algebraMap R S (splitEvenDickson g))
-  have hz := congrArg (fun f ↦ f (splitEvenCentralIdempotent R n)) hcomm
-  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgHom.coe_restrictScalars',
-    splitEvenEvenBaseChange_splitEvenCentralIdempotent] at hz
+  -- Base change intertwines the two automorphisms of the even Clifford algebras.
+  have hz := splitEvenEvenBaseChange_evenEquivOfSimilitude (S := S)
+    (QuadraticMap.orthogonalGroupEquivIsometryEquiv _ g).toLinearEquiv 1
+    (fun v ↦ by rw [Units.val_one, one_mul]; exact QuadraticMap.IsometryEquiv.map_app _ v)
+    (QuadraticMap.orthogonalGroupEquivIsometryEquiv _ h) (s := 1) (by simp)
+    (fun v ↦ by simpa using hgh v) (splitEvenCentralIdempotent R n)
+  rw [evenEquivOfSimilitude_one, splitEvenEvenBaseChange_splitEvenCentralIdempotent] at hz
   rw [← hz, evenEquivOfIsometry_splitEvenCentralIdempotent]
   simp [sub_smul, splitEvenEvenBaseChange_splitEvenCentralIdempotent]
 

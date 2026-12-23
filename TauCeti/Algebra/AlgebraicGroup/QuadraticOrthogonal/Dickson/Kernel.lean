@@ -158,10 +158,9 @@ noncomputable def splitDicksonKernelPointsMulEquiv :
     HopfAlgebra.points (R := R) (H := splitDicksonKernelCoordinateHopfAlgebra R n)
         (CommAlgCat.of R A) ≃*
       splitEvenDicksonKernel A n :=
-  (CommHopfAlgCat.quotientPointsSubgroupIso _ (splitDicksonKernelHopfIdeal R n)
-      (CommAlgCat.of R A)).groupIsoToMulEquiv.trans
-    (Subgroup.congrOfMapEq (splitPointsMulEquiv R n A)
-      (map_splitPointsMulEquiv_quotientPointsSubgroup R n A))
+  CommHopfAlgCat.quotientPointsMulEquivOfMapEq _ (splitDicksonKernelHopfIdeal R n)
+    (CommAlgCat.of R A) (splitPointsMulEquiv R n A)
+    (map_splitPointsMulEquiv_quotientPointsSubgroup R n A)
 
 /-- Under the points identifications, the inclusion of `SO(q_{2n})` into `O(q_{2n})` is the
 inclusion of the kernel of the Dickson invariant into the orthogonal group. -/
@@ -173,12 +172,8 @@ theorem coe_splitDicksonKernelPointsMulEquiv
         QuadraticMap.orthogonalGroup (splitEvenForm A n)) =
       splitPointsMulEquiv R n A
         (CommHopfAlgCat.quotientPointsHom _ (splitDicksonKernelHopfIdeal R n)
-          (CommAlgCat.of R A) p) := by
-  simp only [splitDicksonKernelPointsMulEquiv, MulEquiv.trans_apply,
-    Subgroup.coe_congrOfMapEq_apply]
-  -- The component isomorphism sends a quotient point to its image among the points of `O(q_{2n})`.
-  exact congrArg _
-    (congrArg Subtype.val (CommHopfAlgCat.quotientPointsSubgroupIso_hom_apply _ _ _ p))
+          (CommAlgCat.of R A) p) :=
+  CommHopfAlgCat.coe_quotientPointsMulEquivOfMapEq_apply ..
 
 end Points
 

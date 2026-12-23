@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
+import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # Naturality of Hopf-ideal quotient points
@@ -285,6 +286,30 @@ lemma quotientPointsSubgroupIso_inv_apply (H : _root_.CommHopfAlgCat.{v} R)
     (quotientPointsSubgroupIso H I A).inv g =
       liftQuotientPoint H I A g ((mem_quotientPointsSubgroup_iff H I A g).mp g.property) := by
   exact liftQuotientPointHom_apply H I A g
+
+/-- **The points of a closed subgroup inside a model of the ambient points**: if `e` identifies the
+`A`-points of `H` with a group `G`, and carries the points killing `I` onto the subgroup `S`, then
+the `A`-points of `H ⧸ I` are identified with `S`. -/
+noncomputable def quotientPointsMulEquivOfMapEq (H : _root_.CommHopfAlgCat.{v} R)
+    (I : HopfIdeal R H) (A : CommAlgCat.{w} R) {G : Type*} [Group G]
+    (e : HopfAlgebra.points (R := R) (H := H) A ≃* G) {S : Subgroup G}
+    (h : (quotientPointsSubgroup H I A).map (e : _ →* G) = S) :
+    HopfAlgebra.points (R := R) (H := quotient H I) A ≃* S :=
+  (quotientPointsSubgroupIso H I A).groupIsoToMulEquiv.trans (Subgroup.congrOfMapEq e h)
+
+/-- Under `quotientPointsMulEquivOfMapEq`, the inclusion of quotient points among the ambient
+points is the inclusion of the subgroup `S`. -/
+@[simp]
+lemma coe_quotientPointsMulEquivOfMapEq_apply (H : _root_.CommHopfAlgCat.{v} R)
+    (I : HopfIdeal R H) (A : CommAlgCat.{w} R) {G : Type*} [Group G]
+    (e : HopfAlgebra.points (R := R) (H := H) A ≃* G) {S : Subgroup G}
+    (h : (quotientPointsSubgroup H I A).map (e : _ →* G) = S)
+    (f : HopfAlgebra.points (R := R) (H := quotient H I) A) :
+    (quotientPointsMulEquivOfMapEq H I A e h f : G) = e (quotientPointsHom H I A f) := by
+  rw [quotientPointsMulEquivOfMapEq, MulEquiv.trans_apply]
+  refine (Subgroup.coe_congrOfMapEq_apply _ _ _).trans ?_
+  -- `groupIsoToMulEquiv` applies the forward component of the isomorphism.
+  exact congrArg e (congrArg Subtype.val (quotientPointsSubgroupIso_hom_apply H I A f))
 
 private lemma quotientPointsSubgroupFunctor_map_quotientPointsHom_aux
     (H : _root_.CommHopfAlgCat.{v} R) (I : HopfIdeal R H) {A B : CommAlgCat.{w} R}

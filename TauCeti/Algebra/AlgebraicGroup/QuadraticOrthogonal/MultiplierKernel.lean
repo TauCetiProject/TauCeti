@@ -254,9 +254,9 @@ theorem coe_pointsMulEquiv_mapDomain_orthogonalCoordinateMap {A : Type w} [CommR
   have hg : AlgHom.mapValue (H := H) g.ofConv g₀ = g := by
     rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
   have hinv : BialgHom.mapDomain (A := H) (multiplierKernelCoordinateIso R n q).inv.hom g₀ =
-      (multiplierKernelPointsIso R n q).inv.app (CommAlgCat.of R H) g₀ :=
-    congrArg (fun α ↦ α.app (CommAlgCat.of R H) g₀)
-      (mapPointsFunctor_multiplierKernelCoordinateIso_inv R n q)
+      (multiplierKernelPointsIso R n q).inv.app (CommAlgCat.of R H) g₀ := by
+    rw [BialgHom.mapDomain_apply, ← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
+      mapPointsFunctor_multiplierKernelCoordinateIso_inv]
   have h₀ : BialgHom.mapDomain (A := H) (orthogonalCoordinateMap R n q).hom g₀ =
       CommHopfAlgCat.quotientPointsHom _ (multiplierKernelHopfIdeal R n q) (CommAlgCat.of R H)
         ((multiplierKernelPointsIso R n q).inv.app (CommAlgCat.of R H) g₀) := by

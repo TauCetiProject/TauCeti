@@ -104,6 +104,23 @@ variable {R : Type u} [CommRing R] {n : ℕ} [NeZero n] {q : QuadraticForm R (Fi
 /-- The coordinate Hopf algebra of the constant group `ℤ/2ℤ`. -/
 local notation3 "ℤ₂" => ConstantGroup.coordinateRing R (Multiplicative (ZMod 2))
 
+omit [NeZero n] in
+variable (q) in
+/-- The generic similitude is `(s h, s²)` over a faithfully flat extension of its value algebra. -/
+private theorem exists_generic_eq_scalarMulPoints :
+    ∃ (B : Type u) (_ : CommRing B) (_ : Algebra R B)
+      (_ : Algebra (coordinateHopfAlgebra R (2 * n) q) B)
+      (_ : IsScalarTower R (coordinateHopfAlgebra R (2 * n) q) B)
+      (_ : Module.FaithfullyFlat (coordinateHopfAlgebra R (2 * n) q) B) (s : Bˣ)
+      (h : WithConv (QuadraticOrthogonal.coordinateHopfAlgebra R (2 * n) q →ₐ[R] B)),
+      pointsMulEquiv R (2 * n) q (A := B)
+          (toConv (IsScalarTower.toAlgHom R (coordinateHopfAlgebra R (2 * n) q) B)) =
+        scalarMulPoints R (2 * n) q B (s, QuadraticOrthogonal.pointsMulEquiv R (2 * n) q B h) := by
+  obtain ⟨B, _, _, _, _, _, s, h, hh⟩ := exists_faithfullyFlat_eq_scalarMulPoints
+    (R := R) (q := q) (toConv (AlgHom.id R (coordinateHopfAlgebra R (2 * n) q)))
+  rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id] at hh
+  exact ⟨B, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, s, h, hh⟩
+
 /-- The Dickson invariant of similitudes exists: it sends `(s h, s²)` to `D_q(h)`. -/
 private theorem exists_dicksonMap :
     ∃ f : _root_.CommHopfAlgCat.of R ℤ₂ ⟶ coordinateHopfAlgebra R (2 * n) q,
@@ -123,12 +140,9 @@ private theorem exists_dicksonMap :
   · rintro A _ _ p p' k k' ⟨s, h, hp, rfl⟩ ⟨s', h', hp', rfl⟩
     refine ⟨s * s', h * h', ?_, map_mul _ _ _⟩
     rw [map_mul, hp, hp', ← map_mul, Prod.mk_mul_mk, ← map_mul]
-  · obtain ⟨B, _, _, _, _, _, s, h, hh⟩ := exists_faithfullyFlat_eq_scalarMulPoints
-      (R := R) (q := q) (toConv (AlgHom.id R (coordinateHopfAlgebra R (2 * n) q)))
-    refine ⟨B, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, _, s, h,
-      ?_, rfl⟩
-    rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id] at hh
-    exact hh
+  · obtain ⟨B, _, _, _, _, _, s, h, hh⟩ := exists_generic_eq_scalarMulPoints q
+    exact ⟨B, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, _, s, h,
+      hh, rfl⟩
 
 /-- **The Dickson invariant of similitudes** of a flat-locally split form `q` of rank `2n ≥ 2`: the
 coordinate morphism `O(ℤ/2ℤ) ⟶ O(GO(q))` of a homomorphism of group schemes `GO(q) → ℤ/2ℤ` which
@@ -298,32 +312,23 @@ theorem eq_dicksonMap_of_comp_orthogonalCoordinateMap {n : ℕ} [NeZero n]
         (GeneralLinearGroup.scalar (Fin (2 * n)) s, s ^ 2) →
       BialgHom.mapDomain (A := A) f.hom p = 1) :
     f = dicksonMap hq := by
-  refine CommHopfAlgCat.eq_of_forall_mapDomain_eq_of_local
-    (r := fun A _ _ p _ ↦ ∃ (s : Aˣ) (h : HopfAlgebra.points (R := R)
-      (H := QuadraticOrthogonal.coordinateHopfAlgebra R (2 * n) q) (CommAlgCat.of R A)),
-        pointsMulEquiv R (2 * n) q (A := A) p =
-          scalarMulPoints R (2 * n) q A (s, QuadraticOrthogonal.pointsMulEquiv R (2 * n) q A h))
-    ?_ ?_
-  · obtain ⟨B, _, _, _, _, _, s, h, hh⟩ := exists_faithfullyFlat_eq_scalarMulPoints
-      (R := R) (q := q) (toConv (AlgHom.id R (coordinateHopfAlgebra R (2 * n) q)))
-    refine ⟨B, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, 1, s, h,
-      ?_⟩
-    rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id] at hh
-    exact hh
-  · rintro A _ _ p _ ⟨s, h, hp⟩
-    let p₁ := (pointsMulEquiv R (2 * n) q (A := A)).symm (scalarMulPoints R (2 * n) q A (s, 1))
-    let p₂ := BialgHom.mapDomain (A := A) (orthogonalCoordinateMap R (2 * n) q).hom h
-    have hp₁ : (pointsMulEquiv R (2 * n) q (A := A) p₁ : GL (Fin (2 * n)) A × Aˣ) =
-        (GeneralLinearGroup.scalar (Fin (2 * n)) s, s ^ 2) := by
-      rw [MulEquiv.apply_symm_apply, coe_scalarMulPoints, Subgroup.coe_one, mul_one]
-    have hpp : p = p₁ * p₂ := by
-      apply (pointsMulEquiv R (2 * n) q (A := A)).injective
-      apply Subtype.ext
-      rw [hp, map_mul, Subgroup.coe_mul, hp₁,
-        coe_pointsMulEquiv_mapDomain_orthogonalCoordinateMap, coe_scalarMulPoints, Prod.mk_mul_mk,
-        mul_one]
-    rw [mapDomain_dicksonMap_of_eq_scalarMulPoints hq hp, hpp, map_mul, hs A p₁ s hp₁, one_mul,
-      ← hf, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+  -- compare the two morphisms at the generic point, after the faithfully flat extension
+  obtain ⟨B, _, _, _, _, _, s, h, hp⟩ := exists_generic_eq_scalarMulPoints q
+  apply CommHopfAlgCat.eq_of_mapDomain_toAlgHom_eq (B := B)
+  let p₁ := (pointsMulEquiv R (2 * n) q (A := B)).symm (scalarMulPoints R (2 * n) q B (s, 1))
+  let p₂ := BialgHom.mapDomain (A := B) (orthogonalCoordinateMap R (2 * n) q).hom h
+  have hp₁ : (pointsMulEquiv R (2 * n) q (A := B) p₁ : GL (Fin (2 * n)) B × Bˣ) =
+      (GeneralLinearGroup.scalar (Fin (2 * n)) s, s ^ 2) := by
+    rw [MulEquiv.apply_symm_apply, coe_scalarMulPoints, Subgroup.coe_one, mul_one]
+  have hpp : toConv (IsScalarTower.toAlgHom R (coordinateHopfAlgebra R (2 * n) q) B) =
+      p₁ * p₂ := by
+    apply (pointsMulEquiv R (2 * n) q (A := B)).injective
+    apply Subtype.ext
+    rw [hp, map_mul, Subgroup.coe_mul, hp₁,
+      coe_pointsMulEquiv_mapDomain_orthogonalCoordinateMap, coe_scalarMulPoints, Prod.mk_mul_mk,
+      mul_one]
+  rw [mapDomain_dicksonMap_of_eq_scalarMulPoints hq hp, hpp, map_mul, hs B p₁ s hp₁, one_mul,
+    ← hf, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
 
 end Orthogonal
 

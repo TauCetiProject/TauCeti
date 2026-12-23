@@ -177,8 +177,8 @@ theorem mem_dicksonKernelPointsSubgroup_iff (g : pointsSubgroup R (2 * n) q A) :
     g ∈ dicksonKernelPointsSubgroup hq A ↔
       ((pointsMulEquiv R (2 * n) q (A := A)).symm g).ofConv
         ((dicksonMap hq).hom (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ)) = 0 := by
-  rw [dicksonKernelPointsSubgroup, Subgroup.mem_comap]
-  exact mem_quotientPointsSubgroup_dicksonKernelHopfIdeal_iff hq _
+  rw [dicksonKernelPointsSubgroup, Subgroup.mem_comap, MonoidHom.coe_ofClass,
+    mem_quotientPointsSubgroup_dicksonKernelHopfIdeal_iff]
 
 variable (A) in
 /-- **The points of `GSO(q)`** with values in `A` are the similitudes of `q_A` with Dickson
@@ -186,10 +186,8 @@ invariant `0`. -/
 noncomputable def dicksonKernelPointsMulEquiv :
     HopfAlgebra.points (R := R) (H := dicksonKernelCoordinateHopfAlgebra hq) (CommAlgCat.of R A) ≃*
       dicksonKernelPointsSubgroup hq A :=
-  (CommHopfAlgCat.quotientPointsSubgroupIso _ (dicksonKernelHopfIdeal hq)
-      (CommAlgCat.of R A)).groupIsoToMulEquiv.trans
-    (Subgroup.congrOfMapEq (pointsMulEquiv R (2 * n) q (A := A))
-      (Subgroup.map_equiv_eq_comap_symm _ _))
+  CommHopfAlgCat.quotientPointsMulEquivOfMapEq _ (dicksonKernelHopfIdeal hq) (CommAlgCat.of R A)
+    (pointsMulEquiv R (2 * n) q (A := A)) (Subgroup.map_equiv_eq_comap_symm _ _)
 
 /-- Under the points identifications, the inclusion of `GSO(q)` into `GO(q)` is the inclusion of the
 similitudes with Dickson invariant `0`. -/
@@ -199,11 +197,7 @@ theorem coe_dicksonKernelPointsMulEquiv
       (CommAlgCat.of R A)) :
     (dicksonKernelPointsMulEquiv hq A p : pointsSubgroup R (2 * n) q A) =
       pointsMulEquiv R (2 * n) q (A := A)
-        (CommHopfAlgCat.quotientPointsHom _ (dicksonKernelHopfIdeal hq) (CommAlgCat.of R A) p) := by
-  rw [dicksonKernelPointsMulEquiv, MulEquiv.trans_apply]
-  refine (Subgroup.coe_congrOfMapEq_apply _ _ _).trans ?_
-  -- The component isomorphism sends a quotient point to its image among the points of `GO(q)`.
-  exact congrArg _
-    (congrArg Subtype.val (CommHopfAlgCat.quotientPointsSubgroupIso_hom_apply _ _ _ p))
+        (CommHopfAlgCat.quotientPointsHom _ (dicksonKernelHopfIdeal hq) (CommAlgCat.of R A) p) :=
+  CommHopfAlgCat.coe_quotientPointsMulEquivOfMapEq_apply ..
 
 end TauCeti.QuadraticSimilitude
