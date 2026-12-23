@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.RamificationGroup
 import TauCeti.RingTheory.Valuation.Ramification.Group
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Transport of decomposition and inertia groups along ring isomorphisms
@@ -26,6 +27,11 @@ decomposition groups, and preserves the `q`-power Frobenius condition on residue
 * `ValuationSubring.decompositionSubgroupComap` (`ValuationSubring.coe_decompositionSubgroupComap`,
   `ValuationSubring.decompositionSubgroupComap_injective`): the induced injective homomorphism
   `(A.comap (c : L' →+* L)).decompositionSubgroup K' →* A.decompositionSubgroup K`.
+* `ValuationSubring.decompositionSubgroupRestrictScalars`
+  (`ValuationSubring.coe_decompositionSubgroupRestrictScalars`,
+  `ValuationSubring.decompositionSubgroupRestrictScalars_injective`): for a tower `K ⊆ L ⊆ Ω`
+  and a valuation subring `A` of `Ω`, the inclusion of the decomposition group of `A` over `L` in
+  that over `K`, the case `c = RingEquiv.refl Ω` of `decompositionSubgroupComap`.
 * `ValuationSubring.restrict_smul`, `ValuationSubring.residueField_mapEquiv_restrict_smul`:
   equivariance of the restricted ring isomorphism `A' ≃+* A` and its induced residue-field
   isomorphism.
@@ -156,5 +162,34 @@ theorem comap_map_inertiaSubgroup :
       A.coe_decompositionSubgroupComap c φ hφ ⟨g', hg⟩⟩
 
 end Decomposition
+
+section RestrictScalars
+
+variable {K L Ω : Type*} [Field K] [Field L] [Field Ω] [Algebra K L] [Algebra L Ω] [Algebra K Ω]
+  [IsScalarTower K L Ω] (A : ValuationSubring Ω)
+
+/-- **Decomposition groups in a tower.** For fields `K ⊆ L ⊆ Ω` and a valuation subring `A` of `Ω`,
+the inclusion of the decomposition group of `A` over `L` in that over `K`, by restriction of
+scalars. -/
+def decompositionSubgroupRestrictScalars :
+    A.decompositionSubgroup L →* A.decompositionSubgroup K :=
+  (A.decompositionSubgroupComap (RingEquiv.refl Ω) (AlgEquiv.restrictScalarsHom K)
+      fun _ _ ↦ rfl).comp
+    (MulEquiv.subgroupCongr (by rw [RingEquiv.toRingHom_refl, comap_id])).toMonoidHom
+
+/-- The image of `g` under `decompositionSubgroupRestrictScalars` is `g` read over `K`. -/
+@[simp]
+theorem coe_decompositionSubgroupRestrictScalars (g : A.decompositionSubgroup L) :
+    (A.decompositionSubgroupRestrictScalars (K := K) g : Ω ≃ₐ[K] Ω) =
+      (g : Ω ≃ₐ[L] Ω).restrictScalars K :=
+  (rfl)
+
+/-- The inclusion of decomposition groups in a tower is injective. -/
+theorem decompositionSubgroupRestrictScalars_injective :
+    Function.Injective (A.decompositionSubgroupRestrictScalars (K := K) (L := L)) :=
+  fun g₁ g₂ h ↦ Subtype.ext <| AlgEquiv.restrictScalars_injective K <| by
+    rw [← coe_decompositionSubgroupRestrictScalars, ← coe_decompositionSubgroupRestrictScalars, h]
+
+end RestrictScalars
 
 end ValuationSubring

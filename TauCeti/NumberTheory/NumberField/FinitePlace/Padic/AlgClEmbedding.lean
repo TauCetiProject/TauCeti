@@ -35,6 +35,9 @@ to the completion `K_v`, matching the integers of `K_v` with
   an embedding into `PadicAlgCl p`.
 * `RingHom.exists_continuous_ringHom_adicCompletion_padicAlgCl`: such an embedding extends
   continuously to the completion, compatibly with the rings of integers.
+* `RingHom.adicCompletionAlgHom_algebraMap_adicCompletion`: for number fields `K ⊆ L` inside `Ω`
+  and an embedding `e` of `Ω`, the extension of `e` to the completion `L_u` restricts to the
+  extension of `e` to `K_v`.
 
 ## Provenance
 
@@ -149,3 +152,43 @@ theorem exists_continuous_ringHom_adicCompletion_padicAlgCl (σ : K →+* PadicA
 end RingHom
 
 end Embedding
+
+section Tower
+
+open HeightOneSpectrum
+open scoped AdicCompletionExtension
+
+variable (p : ℕ) [Fact p.Prime] (K L : Type*) [Field K] [NumberField K] [Field L] [NumberField L]
+  [Algebra K L] {Ω : Type*} [Field Ω] [Algebra K Ω] [Algebra L Ω] [IsScalarTower K L Ω]
+  {F : Type*} [NormedDivisionRing F] [NormedAlgebra ℚ_[p] F] (e : Ω →+* F)
+
+attribute [local instance] finitePadicExtensionOfLiesOver
+
+local notation "Kᵥ" => adicCompletion K (RingHom.padicPrime (RingHom.comp e (algebraMap K Ω)) p)
+
+local notation "Lᵤ" => adicCompletion L (RingHom.padicPrime (RingHom.comp e (algebraMap L Ω)) p)
+
+namespace RingHom
+
+-- Not `@[simp]`: `algebraMap_adicCompletionExtensionAlgebra` already simplifies the left-hand side
+/-- **Extensions to completions in a tower.** For number fields `K ⊆ L` inside `Ω` and an
+embedding `e` of `Ω`, the extension of `e` to `L_u` restricts to the extension of `e` to `K_v`. -/
+theorem adicCompletionAlgHom_algebraMap_adicCompletion (x : Kᵥ) :
+    (e.comp (algebraMap L Ω)).adicCompletionAlgHom p (algebraMap Kᵥ Lᵤ x) =
+      (e.comp (algebraMap K Ω)).adicCompletionAlgHom p x := by
+  -- the two embeddings of `K` into `L_u` agree
+  have hK (y : K) : algebraMap Kᵥ Lᵤ (y : Kᵥ) = algebraMap L Lᵤ (algebraMap K L y) := by
+    have hy : (y : Kᵥ) = algebraMap K Kᵥ y := by
+      rw [algebraMap_adicCompletion, Function.comp_apply, Algebra.algebraMap_self_apply]
+    rw [hy, ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
+  have h := (e.comp (algebraMap K Ω)).eq_adicCompletionExtension_of_continuous p
+    (f := ((e.comp (algebraMap L Ω)).adicCompletionAlgHom p).toRingHom.comp (algebraMap Kᵥ Lᵤ))
+    (((e.comp (algebraMap L Ω)).continuous_adicCompletionAlgHom p).comp
+      (continuous_algebraMap Kᵥ Lᵤ)) fun y ↦ by
+      simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hK,
+        adicCompletionAlgHom_algebraMap, IsScalarTower.algebraMap_apply K L Ω]
+  exact (DFunLike.congr_fun h x).trans (congrFun (coe_adicCompletionAlgHom _ p) x).symm
+
+end RingHom
+
+end Tower
