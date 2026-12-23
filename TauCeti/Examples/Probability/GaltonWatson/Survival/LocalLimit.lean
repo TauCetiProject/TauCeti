@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
 public import TauCeti.Probability.GaltonWatson.Survival.LocalLimit
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
+import TauCeti.Probability.GaltonWatson.GenerationSize
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # Examples: the BGW tree conditioned to survive
@@ -49,18 +50,13 @@ example :
   rw [kestenLaw_truncate (by simp [hm]) (by simp [hm]), bgwLaw_truncate _ (by simp), hm]
   norm_num [ENNReal.mul_inv_cancel]
 
-/-- The supercritical offspring law `½ δ₁ + ½ δ₂`. -/
-noncomputable abbrev supercritical : Measure ℕ := (2 : ℝ≥0∞)⁻¹ • dirac 1 + (2 : ℝ≥0∞)⁻¹ • dirac 2
-
-instance : IsProbabilityMeasure supercritical :=
-  TauCeti.MeasureTheory.isProbabilityMeasure_smul_add_smul ENNReal.inv_two_add_inv_two _ _
-
--- Given that generation `n` is not empty, the root of the supercritical BGW tree still has one
--- child with probability `1/2`, whereas the root of Kesten's tree has one child with probability
--- `1/3`: the conditioned trees do not converge to Kesten's tree.
+-- For the supercritical law `½ δ₁ + ½ δ₂`, the Bernoulli law on `{1, 2}`, given that generation
+-- `n` is not empty, the root of the BGW tree still has one child with probability `1/2`, whereas
+-- the root of Kesten's tree has one child with probability `1/3`: the conditioned trees do not
+-- converge to Kesten's tree.
 example (n : ℕ) :
-    ((bgwLaw supercritical)[|{T : LocallyFiniteTree | T.generationSize n ≠ 0}]).map rootDegree
-      {1} = 2⁻¹ := by
+    ((bgwLaw (bernoulliMeasure 1 2 unitInterval.half))[|
+      {T : LocallyFiniteTree | T.generationSize n ≠ 0}]).map rootDegree {1} = 2⁻¹ := by
   rw [cond_generationSize_ne_zero_bgwLaw_eq_self (by simp), map_rootDegree_bgwLaw]
   simp
 
