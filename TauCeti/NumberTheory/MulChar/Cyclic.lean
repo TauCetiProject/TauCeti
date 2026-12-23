@@ -38,6 +38,10 @@ complex characters of order `d` exactly for `d ∣ #F - 1`.
 * `MulChar.orderOf_apply_eq_orderOf`: if `g` generates `Mˣ`, then `χ g` has the order of `χ`.
 * `MulChar.orderOf_eq_card_of_injective_toUnitHom`: for `Mˣ` cyclic, a character that is
   injective on units has order `#Mˣ`.
+* `MulChar.exists_apply_eq_of_nsmul_eq_zero`,
+  `MulChar.exists_apply_eq_and_pow_eq_one_of_nsmul_eq_zero`: for a character `ω` of order `#Mˣ`,
+  an injective homomorphism `S` from the characters to `ℚ/ℤ` reaches every point killed by `#Mˣ`,
+  and the points killed by `n ∣ #Mˣ` are the `S χ` with `χ ^ n = 1`.
 * `MulChar.isCyclic`: with values in a domain, the characters of a monoid with a finite cyclic unit
   group form a cyclic group.
 * `TauCeti.orderOf_ofRootOfUnity`: the character `ofRootOfUnity hζ hg` has the order of `ζ`.
@@ -108,6 +112,35 @@ converse of `MulChar.injective_toUnitHom_of_orderOf_eq_card`. -/
 theorem orderOf_eq_card_of_injective_toUnitHom [IsCyclic Mˣ] {ω : MulChar M R}
     (hω : Function.Injective ω.toUnitHom) : orderOf ω = Nat.card Mˣ :=
   (orderOf_eq_exponent_of_injective_toUnitHom hω).trans IsCyclic.exponent_eq_card
+
+/-- Let `ω` be a character of order `#Mˣ` and `S` an injective homomorphism from the characters
+to `ℚ/ℤ`. Every point of `ℚ/ℤ` killed by `#Mˣ` is `S χ` for some character `χ`: the multiples of
+`S ω` form a subgroup with `#Mˣ` elements, so they are the `#Mˣ`-torsion
+(`AddCircle.eq_torsionBy_of_natCard_eq`). -/
+theorem exists_apply_eq_of_nsmul_eq_zero [Finite Mˣ] {ω : MulChar M R}
+    (hω : orderOf ω = Nat.card Mˣ) {S : Additive (MulChar M R) →+ AddCircle (1 : ℚ)}
+    (hS : Function.Injective S) {x : AddCircle (1 : ℚ)} (hx : Nat.card Mˣ • x = 0) :
+    ∃ χ : MulChar M R, S (Additive.ofMul χ) = x := by
+  have h := AddCircle.eq_torsionBy_of_natCard_eq (1 : ℚ) (n := Nat.card Mˣ)
+    (Nat.cast_ne_zero.2 Nat.card_pos.ne') (H := AddSubgroup.zmultiples (S (Additive.ofMul ω)))
+    (by rw [Nat.card_zmultiples, addOrderOf_injective S hS, addOrderOf_ofMul_eq_orderOf, hω])
+  obtain ⟨k, rfl⟩ :=
+    AddSubgroup.mem_zmultiples_iff.mp (h ▸ AddSubgroup.torsionBy.nsmul_iff.mpr hx)
+  exact ⟨ω ^ k, by rw [ofMul_zpow, map_zsmul]⟩
+
+/-- Let `ω` be a character of order `#Mˣ`, `S` an injective homomorphism from the characters to
+`ℚ/ℤ` and `n ∣ #Mˣ`. The points of `ℚ/ℤ` killed by `n` are the `S χ` with `χ ^ n = 1`. -/
+theorem exists_apply_eq_and_pow_eq_one_of_nsmul_eq_zero [Finite Mˣ] {ω : MulChar M R}
+    (hω : orderOf ω = Nat.card Mˣ) {S : Additive (MulChar M R) →+ AddCircle (1 : ℚ)}
+    (hS : Function.Injective S) {n : ℕ} (hn : n ∣ Nat.card Mˣ) {x : AddCircle (1 : ℚ)}
+    (hx : n • x = 0) : ∃ χ : MulChar M R, S (Additive.ofMul χ) = x ∧ χ ^ n = 1 := by
+  have hx' : Nat.card Mˣ • x = 0 := by
+    obtain ⟨d, hd⟩ := hn
+    rw [hd, mul_nsmul, hx, nsmul_zero]
+  obtain ⟨χ, rfl⟩ := exists_apply_eq_of_nsmul_eq_zero hω hS hx'
+  refine ⟨χ, rfl, Additive.ofMul.injective ?_⟩
+  rw [ofMul_pow, ofMul_one]
+  exact hS (by rw [map_nsmul, hx, map_zero])
 
 end CommMonoidWithZero
 

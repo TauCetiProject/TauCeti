@@ -14,6 +14,7 @@ public import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Distribution
 public import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Valuation
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
 
+import TauCeti.NumberTheory.MulChar.Cyclic
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.NumberTheory.MulChar.Basic
@@ -55,9 +56,11 @@ Selmer group.
 ## Provenance
 
 The structure and the existence statement follow `New.OddPart.IsJacobiFamily` and
-`New.OddPart.exists_isJacobiFamily` in `src/Lib/Cyclotomic/Stickelberger.lean` of grh-lean
-(https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
-Apache 2.0, Copyright 2026 Anthropic, PBC). **Adapted, not copied**: there `J` takes values in the
+`New.OddPart.exists_isJacobiFamily` in `src/Lib/Cyclotomic/Stickelberger.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), which descends from grh-lean (https://github.com/lsernau/grh-lean,
+same file, commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026
+Anthropic, PBC). **Adapted, not copied**: there `J` takes values in the
 additive group of units of a fixed algebraic closure of `ℚ`, the places are the places of that
 closure, the order is the rational order at `B`, the Galois action is through the cyclotomic
 character modulo `M`, and the congruence is membership in the principal units. Here `Ω` is any
@@ -107,30 +110,12 @@ structure IsJacobiFamily (p : ℕ) (B : ValuationSubring Ω) (c M : ℕ) (J : Ad
 
 variable {p : ℕ} [hp : Fact p.Prime]
 
-/-- An injective homomorphism `S` from the characters of `𝔽_p` to `ℚ/ℤ` reaches every point killed
-by `p - 1`, if the values contain a primitive `(p - 1)`-th root of unity. -/
-private theorem exists_apply_eq_of_nsmul_eq_zero {K : Type*} [Field K] {ζ : K}
-    (hζ : IsPrimitiveRoot ζ (p - 1)) {S : Additive (MulChar (ZMod p) K) →+ AddCircle (1 : ℚ)}
-    (hS : Function.Injective S) {x : AddCircle (1 : ℚ)} (hx : (p - 1) • x = 0) :
-    ∃ χ : MulChar (ZMod p) K, S (Additive.ofMul χ) = x := by
-  have : NeZero (p - 1) := ⟨by have := hp.out.two_le; omega⟩
-  -- A character `χ₀` of order `p - 1` generates the `(p - 1)`-torsion through `S`.
-  obtain ⟨χ₀, hχ₀⟩ := exists_mulChar_orderOf (ZMod p) (n := p - 1) (by rw [ZMod.card]) hζ
-  set T := (ZMod.toRatAddCircle (p - 1)).range
-  have h_le : AddSubgroup.zmultiples (S (Additive.ofMul χ₀)) ≤ T := by
-    rw [AddSubgroup.zmultiples_le, AddMonoidHom.mem_range]
-    refine ZMod.exists_toRatAddCircle_eq_of_nsmul_eq_zero _ ?_
-    rw [← map_nsmul, ← ofMul_pow, ← hχ₀, pow_orderOf_eq_one, ofMul_one, map_zero]
-  have h_card : Nat.card T ≤ Nat.card (AddSubgroup.zmultiples (S (Additive.ofMul χ₀))) := by
-    rw [Nat.card_zmultiples, addOrderOf_injective S hS, addOrderOf_ofMul_eq_orderOf, hχ₀,
-      ← Nat.card_congr (AddMonoidHom.ofInjective (ZMod.toRatAddCircle_injective _)).toEquiv,
-      Nat.card_zmod]
-  have hxT : x ∈ T := ZMod.exists_toRatAddCircle_eq_of_nsmul_eq_zero _ hx
-  rw [← AddSubgroup.eq_of_le_of_card_ge h_le h_card] at hxT
-  obtain ⟨k, rfl⟩ := AddSubgroup.mem_zmultiples_iff.mp hxT
-  exact ⟨χ₀ ^ k, by rw [ofMul_zpow, map_zsmul]⟩
-
 section Construction
+
+/-- The divisors of `p - 1` divide the number of units of `𝔽_p`. -/
+private theorem dvd_natCard_units {M : ℕ} (hM : M ∣ p - 1) : M ∣ Nat.card (ZMod p)ˣ := by
+  rwa [Nat.card_eq_fintype_card, ZMod.card_units]
+
 
 variable {K : Type*} [Field K] (ι : K →+* Ω) {ψ : AddChar (ZMod p) Ω} (hψ : ψ.IsPrimitive) (c : ℕ)
   (S : Additive (MulChar (ZMod p) K) →+ AddCircle (1 : ℚ))
@@ -147,28 +132,18 @@ private theorem val_jacobiFamily (hS : Function.Injective S) (χ : MulChar (ZMod
       jacobiTypeQuotient c (χ.ringHomComp ι) ψ := by
   rw [jacobiFamily, hS.extend_apply, Units.val_mk0, toMul_ofMul]
 
-/-- If the values contain a primitive `(p - 1)`-th root of unity, the points killed by `M ∣ p - 1`
-are the `S χ` with `χ ^ M = 1`. -/
-private theorem exists_apply_eq_and_pow_eq_one (hS : Function.Injective S) {ζ : K}
-    (hζ : IsPrimitiveRoot ζ (p - 1)) {M : ℕ} (hM : M ∣ p - 1) {x : AddCircle (1 : ℚ)}
-    (hx : M • x = 0) : ∃ χ : MulChar (ZMod p) K, S (Additive.ofMul χ) = x ∧ χ ^ M = 1 := by
-  have hx' : (p - 1) • x = 0 := by
-    obtain ⟨d, hd⟩ := hM
-    rw [hd, mul_nsmul, hx, nsmul_zero]
-  obtain ⟨χ, rfl⟩ := exists_apply_eq_of_nsmul_eq_zero hζ hS hx'
-  refine ⟨χ, rfl, ?_⟩
-  have h0 : M • Additive.ofMul χ = 0 := hS (by rw [map_nsmul, hx, map_zero])
-  exact Additive.ofMul.injective (by rw [ofMul_pow, h0, ofMul_one])
-
 /-- The distribution relation of `jacobiFamily`, along a character `η` with `S η = 1 / r`. -/
 private theorem isOfFinOrder_prod_div_jacobiFamily [CharZero Ω] (hS : Function.Injective S)
-    {ζ : K} (hζ : IsPrimitiveRoot ζ (p - 1)) {M : ℕ} (hM : M ∣ p - 1) {x : AddCircle (1 : ℚ)}
-    (hx : M • x = 0) (r : ℕ) [NeZero r] (hr : r ∣ M) (hc : c.Coprime r) :
+    {ω : MulChar (ZMod p) K} (hω : orderOf ω = Nat.card (ZMod p)ˣ) {M : ℕ} (hM : M ∣ p - 1)
+    {x : AddCircle (1 : ℚ)} (hx : M • x = 0) (r : ℕ) [NeZero r] (hr : r ∣ M) (hc : c.Coprime r) :
     IsOfFinOrder ((∏ b : ZMod r, jacobiFamily ι hψ c S (x + ZMod.toRatAddCircle r b)) /
       jacobiFamily ι hψ c S (r • x)) := by
-  obtain ⟨χ, rfl, -⟩ := exists_apply_eq_and_pow_eq_one hS hζ hM hx
-  obtain ⟨η, hη, -⟩ := exists_apply_eq_and_pow_eq_one hS hζ (dvd_trans hr hM)
-    (x := ZMod.toRatAddCircle r 1) (by rw [← map_nsmul, nsmul_one, ZMod.natCast_self, map_zero])
+  obtain ⟨χ, rfl, -⟩ :=
+    MulChar.exists_apply_eq_and_pow_eq_one_of_nsmul_eq_zero hω hS (dvd_natCard_units hM) hx
+  obtain ⟨η, hη, -⟩ :=
+    MulChar.exists_apply_eq_and_pow_eq_one_of_nsmul_eq_zero hω hS
+      (dvd_natCard_units (dvd_trans hr hM)) (x := ZMod.toRatAddCircle r 1)
+      (by rw [← map_nsmul, nsmul_one, ZMod.natCast_self, map_zero])
   have hη_ord : orderOf (η.ringHomComp ι) = r := by
     rw [MulChar.orderOf_ringHomComp ι.injective, ← addOrderOf_ofMul_eq_orderOf,
       ← addOrderOf_injective S hS, hη,
@@ -189,38 +164,46 @@ private theorem isOfFinOrder_prod_div_jacobiFamily [CharZero Ω] (hS : Function.
 
 /-- `jacobiFamily` is a Jacobi family at every level `M ∣ p - 1`, if it has the right orders at
 `B`. -/
-private theorem isJacobiFamily_jacobiFamily [CharZero Ω] (hS : Function.Injective S) {ζ : K}
-    (hζ : IsPrimitiveRoot ζ (p - 1)) {B : ValuationSubring Ω}
+private theorem isJacobiFamily_jacobiFamily [CharZero Ω] (hS : Function.Injective S)
+    {ω : MulChar (ZMod p) K}
+    (hω : orderOf ω = Nat.card (ZMod p)ˣ) {B : ValuationSubring Ω}
     (hB : ∀ χ : MulChar (ZMod p) K, B.valuation (jacobiTypeQuotient c (χ.ringHomComp ι) ψ) =
       B.valuation (p : Ω) ^ AddCircle.floorDiff c (S (Additive.ofMul χ)))
-    {M : ℕ} [NeZero M] (hM : M ∣ p - 1) : IsJacobiFamily p B c M (jacobiFamily ι hψ c S) := by
-  refine ⟨isOfFinOrder_prod_div_jacobiFamily hS hζ hM, ?_, ?_, ?_, ?_, ?_⟩
+    {M : ℕ} (hM : M ∣ p - 1) : IsJacobiFamily p B c M (jacobiFamily ι hψ c S) := by
+  refine ⟨isOfFinOrder_prod_div_jacobiFamily hS hω hM, ?_, ?_, ?_, ?_, ?_⟩
   · -- The Galois action, from that on the values of `χ`.
     intro x hx σ μ hμ a hσ
-    obtain ⟨χ, rfl, hχ⟩ := exists_apply_eq_and_pow_eq_one hS hζ hM hx
+    have : NeZero M := ⟨fun h ↦ by have := hp.out.two_le; rw [h, zero_dvd_iff] at hM; omega⟩
+    obtain ⟨χ, rfl, hχ⟩ :=
+      MulChar.exists_apply_eq_and_pow_eq_one_of_nsmul_eq_zero hω hS (dvd_natCard_units hM) hx
     rw [val_jacobiFamily hS, ← map_nsmul, ← ofMul_pow, val_jacobiFamily hS,
       ← MulChar.ringHomComp_pow]
     exact map_jacobiTypeQuotient_of_apply_eq_pow
       (by rw [MulChar.ringHomComp_pow, hχ, MulChar.ringHomComp_one]) hμ hσ c ψ
   · -- Away from `p`, Gauss sums are units.
     intro x hx A hA
-    obtain ⟨χ, rfl, -⟩ := exists_apply_eq_and_pow_eq_one hS hζ hM hx
+    obtain ⟨χ, rfl, -⟩ :=
+      MulChar.exists_apply_eq_and_pow_eq_one_of_nsmul_eq_zero hω hS (dvd_natCard_units hM) hx
     rw [val_jacobiFamily hS]
     exact A.valuation.map_jacobiTypeQuotient_eq_one (by rwa [ZMod.ringChar_zmod_n]) c _ hψ
   · -- Under `τ`, `J_c` has absolute value `1`, as it is nonzero.
     intro x hx τ
-    obtain ⟨χ, rfl, -⟩ := exists_apply_eq_and_pow_eq_one hS hζ hM hx
+    obtain ⟨χ, rfl, -⟩ :=
+      MulChar.exists_apply_eq_and_pow_eq_one_of_nsmul_eq_zero hω hS (dvd_natCard_units hM) hx
     rw [val_jacobiFamily hS, map_jacobiTypeQuotient]
     refine norm_jacobiTypeQuotient_of_ne_zero ?_
     rw [← map_jacobiTypeQuotient]
     exact (map_ne_zero τ).2 (jacobiTypeQuotient_ne_zero c _ hψ)
   · intro x hx
-    obtain ⟨χ, rfl, -⟩ := exists_apply_eq_and_pow_eq_one hS hζ hM hx
+    obtain ⟨χ, rfl, -⟩ :=
+      MulChar.exists_apply_eq_and_pow_eq_one_of_nsmul_eq_zero hω hS (dvd_natCard_units hM) hx
     rw [val_jacobiFamily hS, hB]
   · -- Along the `q`-torsion, the characters are `≡ 1` above `q`.
     intro x hx q hq hqp b hb A hA
-    obtain ⟨χ, rfl, -⟩ := exists_apply_eq_and_pow_eq_one hS hζ hM hx
-    obtain ⟨η, rfl, hη⟩ := exists_apply_eq_and_pow_eq_one hS hζ hqp hb
+    obtain ⟨χ, rfl, -⟩ :=
+      MulChar.exists_apply_eq_and_pow_eq_one_of_nsmul_eq_zero hω hS (dvd_natCard_units hM) hx
+    obtain ⟨η, rfl, hη⟩ :=
+      MulChar.exists_apply_eq_and_pow_eq_one_of_nsmul_eq_zero hω hS (dvd_natCard_units hqp) hb
     rw [← map_add, ← ofMul_mul, val_jacobiFamily hS, val_jacobiFamily hS,
       MulChar.ringHomComp_mul]
     exact A.valuation.map_jacobiTypeQuotient_mul_div_sub_one_lt_one_of_pow_eq_one hq hA c _
@@ -236,7 +219,7 @@ indexed by `ℚ/ℤ` through Stickelberger's theorem at `B`. When `B` is not abo
 clause only says that `J x` is a unit at `B`. -/
 theorem exists_isJacobiFamily [CharZero Ω] [HasEnoughRootsOfUnity Ω (p * (p - 1))]
     (B : ValuationSubring Ω) (c : ℕ) :
-    ∃ J : AddCircle (1 : ℚ) → Ωˣ, ∀ (M : ℕ) [NeZero M], M ∣ p - 1 → IsJacobiFamily p B c M J := by
+    ∃ J : AddCircle (1 : ℚ) → Ωˣ, ∀ M : ℕ, M ∣ p - 1 → IsJacobiFamily p B c M J := by
   have hp2 := hp.out.two_le
   have : NeZero (p * (p - 1)) := ⟨Nat.mul_ne_zero hp.out.ne_zero (by omega)⟩
   have hpk : ¬ p ∣ p - 1 := fun h ↦ absurd (Nat.le_of_dvd (by omega) h) (by omega)
@@ -281,7 +264,11 @@ theorem exists_isJacobiFamily [CharZero Ω] [HasEnoughRootsOfUnity Ω (p * (p - 
     · rw [hB, one_zpow]
       exact B.valuation.map_jacobiTypeQuotient_eq_one (by rwa [ZMod.ringChar_zmod_n]) c _
         (zmodChar_primitive_of_primitive_root p hζp')
-  exact ⟨_, fun M _ hM ↦ isJacobiFamily_jacobiFamily
-    (hψ := zmodChar_primitive_of_primitive_root p hζp') hS (hζ.pow (NeZero.pos _) rfl) hB' hM⟩
+  -- A character `ω` of `𝔽_p` of order `p - 1`, with values in `K`.
+  obtain ⟨ω, hω⟩ := exists_mulChar_orderOf (ZMod p) (n := p - 1) (by rw [ZMod.card])
+    (hζ.pow (NeZero.pos _) rfl)
+  exact ⟨_, fun M hM ↦ isJacobiFamily_jacobiFamily
+    (hψ := zmodChar_primitive_of_primitive_root p hζp') hS
+    (by rw [hω, Nat.card_eq_fintype_card, ZMod.card_units]) hB' hM⟩
 
 end TauCeti
