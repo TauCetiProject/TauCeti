@@ -64,10 +64,10 @@ instance isEquivalence_toTorsor_app (a : LocallyDiscrete Cᵒᵖ) :
     inferInstanceAs (TorsorWithMap.toTorsor (point G) a.as.unop).IsEquivalence
   StrongTrans.isEquivalence_comp_app _ _ a
 
-/-- **The classifying stack is the stack of torsors** (Stacks, Lemma 95.15.4 (0CQJ)): for a sheaf of
-groups `G` with values in `Type (max u v w)`, the classifying stack `BG = [pt/G]` is
-equivalent to the stack of `G`-torsors
-`CategoryTheory.Sheaf.torsorPseudofunctor G`. -/
+/-- **The classifying stack is the stack of torsors**: for a sheaf of groups `G` with values in
+`Type (max u v w)`, the classifying stack `BG = [pt/G]` is equivalent to the stack of `G`-torsors
+`CategoryTheory.Sheaf.torsorPseudofunctor G`. This is the site-theoretic analogue of Stacks, Lemma
+95.15.4 (0CQJ), which is for group algebraic spaces. -/
 def torsorEquivalence : Bicategory.Equivalence (classifying J G) (torsorPseudofunctor G) :=
   (toTorsor J G).equivalenceOfIsEquivalence
 

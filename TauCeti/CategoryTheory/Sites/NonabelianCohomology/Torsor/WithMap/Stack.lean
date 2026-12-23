@@ -17,9 +17,11 @@ that the pseudofunctor `MulActionSheaf.torsorWithMapPseudofunctor X` of torsors 
 map to `X` (`TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.WithMap.Basic`) is
 a stack for `J` (`CategoryTheory.Sheaf.MulActionSheaf.isStack_torsorWithMapPseudofunctor`).
 
-For sheaves on the big fppf site of a scheme represented by algebraic spaces, this is Lemma 95.15.2
-(0370) of the Stacks Project, whose proof of effective descent also glues first the torsor and then
-the map.
+This is the site-theoretic analogue of Lemma 95.15.2 (0370) of the Stacks Project, which concerns a
+group algebraic space acting on an algebraic space, for the fppf topology; its proof of effective
+descent also glues first the torsor and then the map. The theorem here does not contain that lemma:
+on the big fppf site of a scheme `S : Scheme.{u}` it applies to sheaves with values in
+`Type (u + 1)`, and the sheaves represented by algebraic spaces have values in `Type u`.
 
 The proof writes no new gluing. Let `f i : Y i ⟶ S` be a family generating a covering sieve and `D`
 a descent datum of torsors with a map to `X` along `f`. Forgetting the maps gives a descent datum of

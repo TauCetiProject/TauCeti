@@ -25,11 +25,14 @@ torsors `CategoryTheory.Sheaf.torsorPseudofunctor G` by the strong transformatio
 `MulActionSheaf.torsorWithMapForget X` that forgets the map. Its pullback functors, unit and
 composition isomorphisms are those of the pseudofunctor of torsors on the underlying torsors.
 
-This is the construction of the stack `[[X/G]]` of the Stacks Project, Section 95.15 (04UV), there
-for a group algebraic space acting on an algebraic space, for the fppf topology. If `C : Type u` has
-pullbacks and morphisms in `Type v`, and the sheaves have values in `Type (max u v w)`, it is
-equivalent to the quotient stack `TauCeti.Stack.quotient` of the action groupoid of `X`
-(Proposition 95.15.3 (04WM));
+This is the site-theoretic analogue of the stack `[[X/G]]` of the Stacks Project, Section 95.15
+(04UV), there for a group algebraic space over `B` acting on an algebraic space over `B`, for the
+fppf topology. An object of `[[X/G]]` over `U` also includes a morphism `b : U ⟶ B`, and
+`TorsorWithMap X U` is the analogue of the part of the fibre over a fixed `b`.
+
+If `C : Type u` has pullbacks and morphisms in `Type v`, and the sheaves have values in
+`Type (max u v w)`, the pseudofunctor is equivalent to the quotient stack `TauCeti.Stack.quotient`
+of the action groupoid of `X`, the analogue of Proposition 95.15.3 (04WM);
 this is proved in `TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Torsor`.
 
 The comparison of restricting with forgetting the map

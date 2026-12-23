@@ -312,10 +312,11 @@ instance isEquivalence_toTorsorWithMap_app (a : LocallyDiscrete Cᵒᵖ) :
   isEquivalence_desc_app J (MulActionSheaf.toTorsorWithMap X)
     (fun U ↦ fullyFaithfulToTorsorWithMapFunctor X (.mk (op U))) a.as.unop
 
-/-- **The objects of a quotient stack are torsors** (Stacks, Proposition 95.15.3 (04WM)): for a
-sheaf of groups `G` acting on a sheaf of sets `X`, both with values in `Type (max u v w)`, the
-quotient stack `[X/G]` of the action groupoid is equivalent to the stack whose fibre over `T` is the
-groupoid of `G`-torsors on the slice at `T` with a `G`-equivariant map to `X`. -/
+/-- **The objects of a quotient stack are torsors**: for a sheaf of groups `G` acting on a sheaf of
+sets `X`, both with values in `Type (max u v w)`, the quotient stack `[X/G]` of the action groupoid
+is equivalent to the stack whose fibre over `T` is the groupoid of `G`-torsors on the slice at `T`
+with a `G`-equivariant map to `X`. This is the site-theoretic analogue of Stacks, Proposition
+95.15.3 (04WM), which is for algebraic spaces. -/
 @[stacks 04WM]
 def torsorWithMapEquivalence :
     Bicategory.Equivalence (quotient J X.actionGroupoid) (torsorWithMapPseudofunctor X) :=
