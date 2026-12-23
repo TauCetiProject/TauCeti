@@ -89,7 +89,7 @@ private lemma map_swap_iterate_tensor_e {m : ℕ} {p : B × B'} :
     (Option.iterate ((c.tensor d).e i) m p).map Prod.swap =
       Option.iterate ((d.dual.tensor c.dual).f i) m p.swap := by
   have hswap : ⇑(StrictIso.dualTensor c d) = Prod.swap := funext (StrictIso.dualTensor_apply c d)
-  have h := (StrictIso.dualTensor c d).iterate_f_apply (i := i) (n := m) (x := p)
+  have h := (StrictIso.dualTensor c d).iterate_f_apply i p m
   rw [hswap, dual_f] at h
   exact h.symm
 

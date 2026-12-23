@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Option.Iterate
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Hom
-import TauCeti.Algebra.Order.WithBot.Int
 
 /-!
 # Seminormal Kashiwara crystals
@@ -37,8 +37,6 @@ seminormal crystals inducing a bijection `B₁ ⊔ {0} → B₂ ⊔ {0}` is a st
 ## Main results
 
 * `TauCeti.KashiwaraCrystal.isSeminormal_iff`: the local characterization of seminormality.
-* `TauCeti.KashiwaraCrystal.IsSeminormal.exists_natCast`: the string functions of a seminormal
-  crystal are natural numbers.
 * `TauCeti.KashiwaraCrystal.not_isSeminormal_ofWeight`,
   `TauCeti.KashiwaraCrystal.not_isSeminormal_elementary`: `T_λ` and `Bᵢ` are not seminormal.
 * `TauCeti.KashiwaraCrystal.tensor_e_eq_none_iff`, `TauCeti.KashiwaraCrystal.tensor_f_eq_none_iff`:
@@ -102,12 +100,6 @@ theorem e_eq_none_iff : c.e i x = none ↔ c.ε i x = 0 := (isSeminormal_iff.1 h
 
 /-- In a seminormal crystal `fᵢ b = 0` exactly when `φᵢ b = 0`. -/
 theorem f_eq_none_iff : c.f i x = none ↔ c.φ i x = 0 := (isSeminormal_iff.1 hc i x).2.2.2
-
-/-- The string functions of a seminormal crystal are natural numbers. -/
-theorem exists_natCast : ∃ e p : ℕ, c.ε i x = e ∧ c.φ i x = p := by
-  obtain ⟨e, he⟩ := WithBot.exists_eq_natCast_of_nonneg (hc.zero_le_ε i x)
-  obtain ⟨p, hp⟩ := WithBot.exists_eq_natCast_of_nonneg (hc.zero_le_φ i x)
-  exact ⟨e, p, he, hp⟩
 
 end IsSeminormal
 
