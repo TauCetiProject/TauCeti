@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import TauCeti.Algebra.Homology.Disk
 public import TauCeti.Algebra.Homology.FiniteDomination
-import TauCeti.Algebra.Homology.Homotopy
 
 /-!
 # A finite domination whose endomorphism is not idempotent
@@ -36,29 +35,10 @@ namespace TauCeti.FiniteDominationChecks
 noncomputable abbrev intDisk : CochainComplex (ModuleCat ℤ) ℤ :=
   CochainComplex.disk (ModuleCat.of ℤ ℤ)
 
-/-- The complex `ℤ --𝟙--> ℤ` is contractible, by the inverse of its nonzero differential. -/
-noncomputable def intDiskContraction : Homotopy (𝟙 intDisk) 0 :=
-  open Classical in
-  Homotopy.mkCochainComplexInt _
-    (fun n ↦ if _ : IsIso (intDisk.d n (n + 1)) then inv (intDisk.d n (n + 1)) else 0)
-    (fun n ↦ by
-      by_cases h₀ : n + 1 = -1
-      · obtain rfl : n = -2 := by lia
-        have : IsIso (intDisk.d (-2 + 1) (-2 + 1 + 1)) := CochainComplex.isIso_disk_d _
-        rw [dite_eq_left this, IsIso.hom_inv_id,
-          (CochainComplex.isZero_disk_X _ (-2) (by lia) (by lia)).eq_of_src (intDisk.d _ _) 0]
-        simp
-      by_cases h₁ : n + 1 = 0
-      · obtain rfl : n = -1 := by lia
-        have : IsIso (intDisk.d (-1) (-1 + 1)) := CochainComplex.isIso_disk_d _
-        rw [dite_eq_left this, IsIso.inv_hom_id,
-          CochainComplex.disk_d_eq_zero _ (-1 + 1) _ (by lia)]
-        simp
-      exact (CochainComplex.isZero_disk_X _ (n + 1) h₀ h₁).eq_of_src _ _)
-
 /-- The complex `ℤ --𝟙--> ℤ` dominates itself through multiplication by `2` and the identity: both
-their composite and the identity are null-homotopic. -/
-noncomputable def intDiskDomination :
+their composite and the identity are null-homotopic. It is an abbreviation so that `simp` sees its
+dominating complex and its chain maps. -/
+noncomputable abbrev intDiskDomination :
     FiniteChainDomination (𝟭 (ModuleCat ℤ))
       (((𝟭 (ModuleCat ℤ)).mapHomologicalComplex (.up ℤ)).obj intDisk) where
   model := intDisk
@@ -69,7 +49,7 @@ noncomputable def intDiskDomination :
   toModel := (2 : ℤ) • 𝟙 _
   fromModel := 𝟙 _
   homotopy :=
-    let h := (𝟭 (ModuleCat ℤ)).mapHomotopy intDiskContraction
+    let h := (𝟭 (ModuleCat ℤ)).mapHomotopy (CochainComplex.diskContraction _)
     (Homotopy.ofEq (by simp)).trans (((h.compLeft ((2 : ℤ) • 𝟙 _)).trans
       (Homotopy.ofEq (by simp))).trans (h.symm.trans (Homotopy.ofEq (by simp))))
 
@@ -80,14 +60,11 @@ theorem homotopyIdempotent_comp_self_ne :
   intro h
   have h₂ : intDiskDomination.homotopyIdempotent =
       (2 : ℤ) • 𝟙 (((𝟭 (ModuleCat ℤ)).mapHomologicalComplex (.up ℤ)).obj intDisk) := by
-    rw [FiniteChainDomination.homotopyIdempotent_def]
-    exact Category.id_comp _
+    simp [FiniteChainDomination.homotopyIdempotent_def]
   -- In degree zero, multiplication by `4` would agree with multiplication by `2`.
   have h₀ : (4 : ℤ) • 𝟙 (intDisk.X 0) = (2 : ℤ) • 𝟙 (intDisk.X 0) := by
-    rw [h₂] at h
-    have h₃ : ((2 : ℤ) • 𝟙 (intDisk.X 0)) ≫ ((2 : ℤ) • 𝟙 (intDisk.X 0)) =
-        (2 : ℤ) • 𝟙 (intDisk.X 0) := HomologicalComplex.congr_hom h 0
-    simpa [smul_smul] using h₃
+    rw [h₂, Preadditive.zsmul_comp, Category.id_comp, smul_smul] at h
+    simpa using HomologicalComplex.congr_hom h 0
   have h₁ : (4 : ℤ) • 𝟙 (ModuleCat.of ℤ ℤ) = (2 : ℤ) • 𝟙 (ModuleCat.of ℤ ℤ) := by
     simpa using congr((CochainComplex.diskXIso₁ (ModuleCat.of ℤ ℤ)).inv ≫ $h₀ ≫
       (CochainComplex.diskXIso₁ (ModuleCat.of ℤ ℤ)).hom)

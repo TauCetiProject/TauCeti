@@ -96,18 +96,18 @@ theorem shiftExtensionProductIter_le {S : ObjectProperty C} [S.IsTriangulated]
 theorem shift_le_leftOrthogonal_shiftExtensionProductIter
     (hP : ∀ (i : ℤ) (X Y : C) (f : X ⟶ Y⟦i⟧), 0 < i → P X → P Y → f = 0) (n : ℕ) (m : ℤ)
     (hnm : n < m) : P.shift m ≤ (P.shiftExtensionProductIter n).leftOrthogonal := by
-  intro X hX Y f hY
-  induction n generalizing Y with
-  | zero => exact (shiftFunctor C m).map_injective (by simpa using hP m _ _ _ hnm hX hY)
+  rw [le_leftOrthogonal_iff_le_rightOrthogonal]
+  induction n with
+  | zero =>
+    exact fun Y hY X f hX ↦
+      (shiftFunctor C m).map_injective (by simpa using hP m _ _ _ hnm hX hY)
   | succ n ih =>
-    obtain ⟨A, B, i, p, δ, hT, hA, hB⟩ := hY
-    obtain ⟨g, rfl⟩ := Triangle.coyoneda_exact₂ _ hT f (ih (by lia) _ hB)
-    -- After shifting by `m`, the morphism `g : X ⟶ A` is one from `P` to `P⟦m - (n + 1)⟧`.
+    refine extensionProduct_le_of_isTriangulatedClosed₂ (fun A hA X f hX ↦ ?_) (ih (by lia))
+    -- After shifting by `m`, the morphism `f : X ⟶ A` is one from `P` to `P⟦m - (n + 1)⟧`.
     let e := (shiftFunctorAdd' C ((n + 1 : ℕ) : ℤ) (m - (n + 1 : ℕ)) m (by lia)).app A
-    have hg : g = 0 := (shiftFunctor C m).map_injective <| by
-      rw [Functor.map_zero, ← cancel_mono e.hom, zero_comp]
-      exact hP _ _ _ _ (by lia) hX hA
-    simp [hg]
+    apply (shiftFunctor C m).map_injective
+    rw [Functor.map_zero, ← cancel_mono e.hom, zero_comp]
+    exact hP _ _ _ _ (by lia) hX hA
 
 /-- Adding a summand from `P⟦-n⟧` to an extension of `P, P⟦-1⟧, …, P⟦-n⟧` gives another one: the
 summand can be absorbed in the last layer. -/

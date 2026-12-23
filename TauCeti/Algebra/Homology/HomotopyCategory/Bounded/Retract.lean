@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Functor
 import Mathlib.CategoryTheory.Preadditive.Mat
 import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Generation
+import TauCeti.Algebra.Homology.HomotopyCategory.SingleFunctors
 import TauCeti.CategoryTheory.Triangulated.ShiftExtension
 
 /-!
