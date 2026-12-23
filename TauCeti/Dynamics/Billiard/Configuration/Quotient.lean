@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Billiard.Configuration.Basic
+public import TauCeti.Topology.Algebra.ConstMulAction
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Homotopy.Equiv
@@ -345,9 +346,21 @@ abbrev ConfigurationQuotient (ℓ : ℝ) (p q : ℕ) : Type :=
 def ConfigurationQuotient.mk (s : birkhoffConfigurations ℓ p q) : ConfigurationQuotient ℓ p q :=
   Quotient.mk _ s
 
+theorem ConfigurationQuotient.mk_def (s : birkhoffConfigurations ℓ p q) :
+    mk s = Quotient.mk _ s :=
+  (rfl)
+
+/-- To prove a statement about every class of configurations, it suffices to prove it for the class
+of each configuration. -/
+@[elab_as_elim]
+theorem ConfigurationQuotient.induction_on {motive : ConfigurationQuotient ℓ p q → Prop}
+    (x : ConfigurationQuotient ℓ p q) (mk : ∀ s : birkhoffConfigurations ℓ p q, motive (mk s)) :
+    motive x :=
+  Quotient.inductionOn x mk
+
 theorem ConfigurationQuotient.mk_eq_mk_iff {s s' : birkhoffConfigurations ℓ p q} :
     mk s = mk s' ↔ ∃ m n : ℤ, (s : ℤ → ℝ) = configurationShift ℓ m n s' := by
-  rw [mk, mk, Quotient.eq, MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
+  rw [mk_def, mk_def, Quotient.eq, MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
   constructor
   · rintro ⟨⟨γ, hγ⟩, rfl⟩
     obtain ⟨m, n, rfl⟩ := mem_configurationGroup_iff.1 hγ
@@ -359,8 +372,6 @@ theorem ConfigurationQuotient.mk_eq_mk_iff {s s' : birkhoffConfigurations ℓ p 
 
 theorem ConfigurationQuotient.isOpenQuotientMap_mk :
     IsOpenQuotientMap (mk : birkhoffConfigurations ℓ p q → ConfigurationQuotient ℓ p q) :=
-  haveI : ContinuousConstSMul (configurationGroup ℓ p q) (birkhoffConfigurations ℓ p q) :=
-    ⟨fun γ => by simpa only [configurationGroup_smul_def] using γ.val.continuous⟩
   MulAction.isOpenQuotientMap_quotientMk
 
 namespace ConfigurationQuotient
@@ -471,10 +482,10 @@ private theorem ofMean_comp_mean_homotopic_id (hℓ : 0 < ℓ) (hp : 0 < p) (hpq
     map_zero_left := fun x => ?_
     map_one_left := fun x => ?_ }⟩
   -- On a class `mk s`, `Quotient.lift` computes to the class of the straightened configuration.
-  · obtain ⟨s, rfl⟩ := isOpenQuotientMap_mk.surjective x
+  · induction x using ConfigurationQuotient.induction_on with | mk s => ?_
     refine congrArg mk (Subtype.ext ?_)
     rw [coe_straighten, Set.Icc.coe_zero, AffineMap.lineMap_apply_zero]
-  · obtain ⟨s, rfl⟩ := isOpenQuotientMap_mk.surjective x
+  · induction x using ConfigurationQuotient.induction_on with | mk s => ?_
     rw [ContinuousMap.comp_apply, mean_mk, ofMean_coe]
     refine congrArg mk (Subtype.ext ?_)
     rw [coe_straighten, Set.Icc.coe_one, AffineMap.lineMap_apply_one]
