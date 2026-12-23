@@ -9,42 +9,46 @@ public import Mathlib.Analysis.InnerProductSpace.Orthonormal
 public import Mathlib.Probability.Process.Adapted
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import Mathlib.Topology.Order.Cadlag
+import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import TauCeti.Analysis.InnerProductSpace.Parseval
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
 import TauCeti.Topology.EMetricSpace.BoundedVariation.Domination
+import TauCeti.Topology.Order.Cadlag
 
 /-!
 # Finite variation processes in a Hilbert space from their coordinates
 
 Let `b` be a countable orthonormal family in an inner product space `H` and `c i` scalar processes,
-the candidate coordinates of an `H`-valued process `A = ∑ i, c i • b i`. This file builds `A` when
-the increments of the `c i` are dominated by those of one increasing process `B`.
+the candidate coordinates of an `H`-valued process `A = ∑ i, c i • b i`. When `H` is complete, this
+file builds `A` from adapted `c i` vanishing at `⊥` whose increments are dominated by those of one
+increasing process `B`.
 
-The domination can be checked on scalar processes. Suppose that for every fixed finite combination
-`∑ i ∈ J, a i * c i` with `∑ i ∈ J, ‖a i‖ ^ 2 ≤ 1`, almost surely, all increments are
-bounded by those of `B`. Then almost surely, for all finite `J` and all `s ≤ t` at once,
-`‖∑ i ∈ J, (c i t - c i s) • b i‖ ≤ B t - B s`: the null set no longer depends on the combination.
-There may be uncountably many times, since only the tests have to be reduced to countably many.
+The domination can be checked on scalar processes, and `H` need not be complete for this. Suppose
+that for every fixed finite combination `∑ i ∈ J, a i * c i` with `∑ i ∈ J, ‖a i‖ ^ 2 ≤ 1`, almost
+surely, all increments are bounded by those of `B`. Then almost surely, for all finite `J` and all
+`s ≤ t` at once, `‖∑ i ∈ J, (c i t - c i s) • b i‖ ≤ B t - B s`: the null set no longer depends on
+the combination. There may be uncountably many times, since only the tests have to be reduced to
+countably many.
 
-Under this domination the expansion converges almost surely at all times. If the filtration is
-complete and `B` is right-continuous, the limit is an adapted process with right-continuous paths of
-locally bounded variation. This is how the finite variation part of an `H`-valued process is
-assembled from the finite variation parts of its coordinates.
+If `H` is complete and the `c i` vanish at `⊥`, then under this domination the expansion converges
+almost surely at all times. If moreover the `c i` are strongly adapted, the filtration is complete
+and `B` is right-continuous, the limit has an adapted version with right-continuous paths of locally
+bounded variation. This is how the finite variation part of an `H`-valued process is assembled from
+the finite variation parts of its coordinates.
 
 ## Main statements
 
-* `Orthonormal.ae_forall_norm_sum_smul_le`: from bounds on fixed combinations of the coordinates to
-  an almost sure bound on the norms of all the partial sums.
-* `TauCeti.ae_norm_sum_le_of_dominated`: the case of the increments of processes.
-* `TauCeti.exists_of_ae_norm_sum_le`: construction of the process from its coordinates.
+* `Orthonormal.ae_norm_sum_le_of_dominated`: from bounds on the increments of fixed combinations of
+  the coordinates to an almost sure bound on the increments of all the partial sums.
+* `Orthonormal.exists_of_ae_norm_sum_le`: construction of the process from its coordinates.
 
 ## Provenance
 
-`TauCeti.ae_norm_sum_le_of_dominated` and `TauCeti.exists_of_ae_norm_sum_le` are adapted from
-`BrownianMotion/HilbertSemimartingale/Decomposition.lean` of the brownian-motion project
-(<https://github.com/RemyDegenne/brownian-motion>, Rémy Degenne, Apache 2.0). There the former is
-stated for the compensators of the coordinates of a stopped process, and the latter for a Hilbert
-basis.
+Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/HilbertSemimartingale/Decomposition.lean` by Rémy Degenne, declarations
+`ae_norm_sum_le_of_dominated` and `exists_of_ae_norm_sum_le`. There the former is stated for the
+compensators of the coordinates of a stopped process, and the latter for a Hilbert basis.
 
 ## References
 
@@ -62,33 +66,13 @@ section Domination
 
 variable [SeminormedAddCommGroup H] [InnerProductSpace 𝕜 H] {b : κ → H}
 
-/-- **From combinations of coordinates to the norm.** Let `b` be a countable orthonormal family and
-`x i t`, for `t` in an arbitrary index type, random coefficients. If every fixed finite combination
-`∑ i ∈ J, a i * x i t` with `∑ i ∈ J, ‖a i‖ ^ 2 ≤ 1` is almost surely bounded by `R t` for all `t`,
-then almost surely all the partial sums `∑ i ∈ J, x i t • b i` have norm at most `R t`. -/
-theorem Orthonormal.ae_forall_norm_sum_smul_le (hb : Orthonormal 𝕜 b) {T : Type*}
-    {x : κ → T → Ω → 𝕜} {R : T → Ω → ℝ}
-    (h : ∀ (J : Finset κ) (a : κ → 𝕜), ∑ i ∈ J, ‖a i‖ ^ 2 ≤ 1 →
-      ∀ᵐ ω ∂P, ∀ t, ‖∑ i ∈ J, a i * x i t ω‖ ≤ R t ω) :
-    ∀ᵐ ω ∂P, ∀ (J : Finset κ) (t : T), ‖∑ i ∈ J, x i t ω • b i‖ ≤ R t ω := by
-  refine ae_all_iff.2 fun J ↦ ?_
-  -- the partial sums over `J` lie in the span of the countable family `b`
-  refine TauCeti.ae_forall_norm_le_of_forall_ae_abs_re_le (𝕜 := 𝕜)
-    (countable_range b).isSeparable.span (.of_forall fun ω t ↦ Submodule.sum_mem _ fun i _ ↦
-      Submodule.smul_mem _ _ (Submodule.subset_span (mem_range_self i))) fun l hl ↦ ?_
-  have ha : ∑ i ∈ J, ‖l (b i)‖ ^ 2 ≤ 1 :=
-    (hb.sum_norm_apply_sq_le l J).trans (pow_le_one₀ (norm_nonneg l) hl)
-  filter_upwards [h J (fun i ↦ l (b i)) ha] with ω hω t
-  refine (RCLike.abs_re_le_norm _).trans (le_of_eq_of_le ?_ (hω t))
-  simp [map_sum, mul_comm]
-
 /-- **The increments of the coordinates are dominated in `ℓ²`.** Let `b` be a countable orthonormal
 family and `c i` scalar processes. If, for every fixed finite combination of the `c i` whose
 coefficients have square sum at most `1`, almost surely all the increments are bounded by those
 of `B`, then almost surely `‖∑ i ∈ J, (c i t - c i s) • b i‖ ≤ B t - B s` for all finite `J` and all
 `s ≤ t`. -/
-theorem TauCeti.ae_norm_sum_le_of_dominated [Preorder ι] (hb : Orthonormal 𝕜 b) {c : κ → ι → Ω → 𝕜}
-    {B : ι → Ω → ℝ}
+theorem Orthonormal.ae_norm_sum_le_of_dominated [Preorder ι] (hb : Orthonormal 𝕜 b)
+    {c : κ → ι → Ω → 𝕜} {B : ι → Ω → ℝ}
     (h : ∀ (J : Finset κ) (a : κ → 𝕜), ∑ i ∈ J, ‖a i‖ ^ 2 ≤ 1 →
       ∀ᵐ ω ∂P, ∀ s t, s ≤ t → ‖∑ i ∈ J, a i * (c i t ω - c i s ω)‖ ≤ B t ω - B s ω) :
     ∀ᵐ ω ∂P, ∀ (J : Finset κ) (s t : ι), s ≤ t →
@@ -100,8 +84,6 @@ theorem TauCeti.ae_norm_sum_le_of_dominated [Preorder ι] (hb : Orthonormal 𝕜
 
 end Domination
 
-namespace TauCeti
-
 /-- **A finite variation process from coordinates dominated in `ℓ²`.** Let the filtration be
 complete, `b` a countable orthonormal family of a Hilbert space `H`, and `c i` adapted scalar
 processes vanishing at `⊥`. Suppose that almost surely
@@ -111,7 +93,7 @@ increasing right-continuous process. Then there is an adapted `H`-valued process
 of `B` and whose coordinates `⟪b i, A⟫` are almost surely the `c i` at all times.
 
 Taking `s = ⊥` in the bound on the increments gives `‖A t‖ ≤ B t - B ⊥`. -/
-theorem exists_of_ae_norm_sum_le [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
+theorem Orthonormal.exists_of_ae_norm_sum_le [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
     [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H] {𝓕 : Filtration ι mΩ}
     [𝓕.IsComplete P] {b : κ → H} (hb : Orthonormal 𝕜 b)
     {c : κ → ι → Ω → 𝕜} {B : ι → Ω → ℝ} (hc : ∀ i, StronglyAdapted 𝓕 (c i))
@@ -148,13 +130,9 @@ theorem exists_of_ae_norm_sum_le [LinearOrder ι] [OrderBot ι] [TopologicalSpac
   · -- the event `Ω₀` belongs to every `𝓕 t` by completeness
     have hΩ₀ : MeasurableSet[𝓕 t] Ω₀ :=
       .of_compl (Filtration.IsComplete.measurableSet_of_null (μ := P) h t)
-    exact stronglyMeasurable_of_tendsto atTop
-      (fun J ↦ Finset.stronglyMeasurable_fun_sum J fun i _ ↦
-        ((hc i t).indicator hΩ₀).smul_const (b i))
-      (tendsto_pi_nhds.2 fun ω ↦ hsum t ω)
+    let : MeasurableSpace Ω := 𝓕 t
+    exact StronglyMeasurable.hasSum (fun i ↦ ((hc i t).indicator hΩ₀).smul_const (b i)) (hsum t)
   · ext ω
     simp [A, hc_bot]
   · filter_upwards [h] with ω hω t i
     rw [hb.inner_eq_of_hasSum (hsum t ω) i, indicator_of_mem hω]
-
-end TauCeti

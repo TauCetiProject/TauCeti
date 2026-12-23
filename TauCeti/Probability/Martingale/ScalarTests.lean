@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Probability.Martingale.Basic
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
 
 /-!
@@ -30,10 +31,11 @@ The converse is `ContinuousLinearMap.martingale_comp`.
 
 ## Provenance
 
-The criterion in a Hilbert basis is adapted from `martingale_of_forall_inner` in
-`BrownianMotion/HilbertSemimartingale/Decomposition.lean` of the brownian-motion project
-(<https://github.com/RemyDegenne/brownian-motion>, Rémy Degenne, Apache 2.0), where the basis is
-countable.
+The criterion in a Hilbert basis is adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/HilbertSemimartingale/Decomposition.lean` by Rémy Degenne, declaration
+`martingale_of_forall_inner`, where the basis is countable.
 
 ## References
 
@@ -66,17 +68,20 @@ theorem martingale_of_separating_tests {E : Type*} [NormedAddCommGroup E] [Norme
   refine TauCeti.ae_eq_of_separating_tests (E := S) (fun x _ ↦ hY x)
     (.of_forall fun ω ↦ Submodule.subset_span (.inl ⟨ω, rfl⟩))
     (.of_forall fun ω ↦ Submodule.subset_span (.inr ⟨ω, rfl⟩)) fun φ hφ ↦ ?_
-  exact ((φ.restrictScalars ℝ).comp_condExp_comm (hM_int t)).trans ((h φ hφ).condExp_ae_eq hst)
+  have hφ_comm := (φ.restrictScalars ℝ).comp_condExp_comm (m := ℱ s) (hM_int t)
+  simp only [ContinuousLinearMap.coe_restrictScalars', Function.comp_def] at hφ_comm
+  exact hφ_comm.trans ((h φ hφ).condExp_ae_eq hst)
 
 /-- An integrable adapted process with values in a Hilbert space is a martingale if its coordinates
 in a Hilbert basis are martingales. The basis need not be countable. -/
 theorem martingale_of_forall_inner {κ H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
-    [NormedSpace ℝ H] [IsScalarTower ℝ 𝕜 H] [CompleteSpace H] {M : ι → Ω → H}
+    [NormedSpace ℝ H] [IsScalarTower ℝ 𝕜 H] {M : ι → Ω → H}
     (hM : StronglyAdapted ℱ M) (hM_int : ∀ t, Integrable (M t) μ) (b : HilbertBasis κ 𝕜 H)
     (h : ∀ i, Martingale (fun t ω ↦ inner 𝕜 (b i) (M t ω)) ℱ μ) : Martingale M ℱ μ := by
-  refine hM.martingale_of_separating_tests hM_int
-    (Y := Set.range fun i ↦ innerSL 𝕜 (b i)) (fun x hx ↦ ?_) (Set.forall_mem_range.2 h)
-  refine b.repr.map_eq_zero_iff.1 (lp.ext (funext fun i ↦ ?_))
-  simpa [b.repr_apply_apply] using hx _ ⟨i, rfl⟩
+  have := b.completeSpace
+  refine hM.martingale_of_separating_tests hM_int (Y := Set.range fun i ↦ innerSL 𝕜 (b i))
+    (fun x hx ↦ b.eq_zero_of_forall_inner_eq_zero fun i ↦ inner_eq_zero_symm.1 ?_)
+    (Set.forall_mem_range.2 fun i ↦ by simpa only [innerSL_apply_apply] using h i)
+  simpa only [innerSL_apply_apply] using hx _ ⟨i, rfl⟩
 
 end MeasureTheory.StronglyAdapted

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
-public import Mathlib.Topology.Order.Cadlag
 
 /-!
 # Functions whose increments are dominated by those of another function
@@ -14,8 +13,9 @@ public import Mathlib.Topology.Order.Cadlag
 If the increments of `f` are bounded by those of `g`, then the variation of `f` is at most the
 variation of `g`, so bounded variation and locally bounded variation pass from `g` to `f`. The most
 useful case is that of a real function `g` with `dist (f x) (f y) ≤ g y - g x` for `x ≤ y`: such a
-`g` is automatically monotone, so `f` has locally bounded variation, and `f` is right-continuous as
-soon as `g` is.
+`g` is automatically monotone, so `f` has locally bounded variation. In that case `f` is also
+right-continuous as soon as `g` is, see `IsRightContinuous.of_dist_le_sub` in
+`TauCeti.Topology.Order.Cadlag`.
 
 ## Main statements
 
@@ -24,13 +24,11 @@ soon as `g` is.
   bounded variation are inherited from a function with larger increments.
 * `LocallyBoundedVariationOn.of_dist_le_sub`: a function whose increments are bounded by those of a
   real function has locally bounded variation.
-* `IsRightContinuous.of_dist_le_sub`: it is right-continuous if the real function is.
 -/
 
 public section
 
-open Filter Set
-open scoped Topology
+open Set
 
 section EDist
 
@@ -76,18 +74,5 @@ theorem LocallyBoundedVariationOn.of_dist_le_sub [LinearOrder α] {s : Set α}
   refine hg.locallyBoundedVariationOn.of_edist_le fun x hx y hy hxy ↦ ?_
   rw [edist_dist, edist_dist, dist_comm (g x), Real.dist_eq]
   exact ENNReal.ofReal_le_ofReal ((h x hx y hy hxy).trans (le_abs_self _))
-
-/-- A function whose increments are bounded by those of a right-continuous real function `g`, in the
-sense that `dist (f x) (f y) ≤ g y - g x` for `x ≤ y`, is right-continuous. -/
-theorem IsRightContinuous.of_dist_le_sub [Preorder α] [TopologicalSpace α]
-    (hg : IsRightContinuous g) (h : ∀ x y, x ≤ y → dist (f x) (f y) ≤ g y - g x) :
-    IsRightContinuous f := by
-  intro a
-  refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero' (g := fun x ↦ g x - g a)
-    (.of_forall fun x ↦ dist_nonneg) ?_ ?_)
-  · filter_upwards [self_mem_nhdsWithin] with x hx
-    rw [dist_comm]
-    exact h a x (le_of_lt hx)
-  · simpa using (hg a).tendsto.sub_const (g a)
 
 end RealDomination

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Topology.Instances.Nat
+import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.Topology.Order.LeftRightLim
 
 /-!
@@ -19,7 +21,9 @@ increasing map (`IsCadlag.comp_strictMono`). Two càdlàg functions on a canonic
 domain with continuous truncated subtraction, such as the half-line `ℝ≥0`, can be concatenated at
 a time `s`, following the first one before `s` and the second one restarted at `s`
 (`IsCadlag.ite_lt_tsub`). Precomposition with a right-continuous monotone map
-also preserves right continuity (`IsRightContinuous.comp_monotone`). Every monotone right-continuous
+also preserves right continuity (`IsRightContinuous.comp_monotone`), and a function whose increments
+are bounded by those of a right-continuous real function is right-continuous
+(`IsRightContinuous.of_dist_le_sub`). Every monotone right-continuous
 function into a conditionally complete linear order with the order topology is càdlàg
 (`Monotone.isCadlag`), right-continuity at a bottom element of a partial order is full continuity
 there (`ContinuousWithinAt.continuousAt_of_isBot`), and at any discontinuity where a natural-valued
@@ -126,6 +130,19 @@ theorem IsRightContinuous.comp_monotone {α β Y : Type*} [Preorder α] [Topolog
   intro a
   exact (continuousWithinAt_Ioi_iff_Ici.mp (hf (g a))).comp (hgc a)
     (fun _ h ↦ hg h.le)
+
+/-- A function whose increments are bounded by those of a right-continuous real function `g`, in the
+sense that `dist (f x) (f y) ≤ g y - g x` for `x ≤ y`, is right-continuous. -/
+theorem IsRightContinuous.of_dist_le_sub {α E : Type*} [Preorder α] [TopologicalSpace α]
+    [PseudoMetricSpace E] {f : α → E} {g : α → ℝ} (hg : IsRightContinuous g)
+    (h : ∀ x y, x ≤ y → dist (f x) (f y) ≤ g y - g x) : IsRightContinuous f := by
+  intro a
+  refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero' (g := fun x ↦ g x - g a)
+    (.of_forall fun x ↦ dist_nonneg) ?_ ?_)
+  · filter_upwards [self_mem_nhdsWithin] with x hx
+    rw [dist_comm]
+    exact h a x (le_of_lt hx)
+  · simpa using (hg a).tendsto.sub_const (g a)
 
 namespace IsCadlag
 
