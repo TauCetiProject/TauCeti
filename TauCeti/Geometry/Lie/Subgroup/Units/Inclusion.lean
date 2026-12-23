@@ -76,11 +76,6 @@ theorem coe_lieExp (X : LeftInvariantDerivation I G) :
     (((lieExp X : G) : Rˣ) : R) = NormedSpace.exp (G.lieInclusion I X) :=
   (ContinuousMonoidHom.exp_unitsLieMap (ContinuousMonoidHom.subgroupSubtype G) X).symm
 
-/-- `exp (t dι X) = exp (t X)`. -/
-theorem exp_smul_lieInclusion (t : ℝ) (X : LeftInvariantDerivation I G) :
-    NormedSpace.exp (t • G.lieInclusion I X) = ((lieExp (t • X) : G) : Rˣ) :=
-  ContinuousMonoidHom.exp_smul_unitsLieMap _ t X
-
 /-- The differential of the inclusion of `G` in `Rˣ` is injective. -/
 theorem lieInclusion_injective : Function.Injective (G.lieInclusion I) := by
   have : DiscreteTopology (ContinuousMonoidHom.subgroupSubtype G).ker := by
