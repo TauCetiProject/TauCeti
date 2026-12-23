@@ -13,7 +13,6 @@ import TauCeti.Analysis.Normed.Module.GaussianSum.CentralLimit
 import TauCeti.Analysis.Normed.Module.RademacherSum.Hypercontractive
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 import TauCeti.Probability.HasLaw
-import TauCeti.Probability.RandomSums.MomentBound.Basic
 
 /-!
 # Exponential square integrability of Rademacher and Gaussian sums
@@ -104,11 +103,9 @@ theorem eLpNorm_sum_smul_properComplexGaussianScalar_le_sqrt_mul [SeminormedAddC
     (x : ι → E) :
     eLpNorm (fun ω ↦ ∑ i, γ i ω • x i) (.ofReal q) μ ≤
       ENNReal.ofReal √((q - 1) / (p - 1)) * eLpNorm (fun ω ↦ ∑ i, γ i ω • x i) (.ofReal p) μ := by
-  rw [hi.eLpNorm_sum_smul_eq_lawNorm hγ, hi.eLpNorm_sum_smul_eq_lawNorm hγ,
-    Measure.lawNorm_def, Measure.lawNorm_def]
   -- Prove the comparison on the separation quotient, a complex normed space, and transfer it.
-  refine (TauCeti.MomentBound.of_separationQuotient
-    (TauCeti.momentBound_iff.2 fun n y ↦ ?_)).eLpNorm_sum_smul_le x
+  refine hi.eLpNorm_finsetSum_smul_le_of_momentBound hγ (TauCeti.MomentBound.of_separationQuotient
+    (TauCeti.momentBound_iff.2 fun n y ↦ ?_)) x Finset.univ
   exact TauCeti.eLpNorm_complexGaussianSum_le_mul_of_rademacherMoment_le (by linarith)
     (fun _ y ↦ by classical exact TauCeti.rademacherMoment_le_sqrt_mul hp hpq y) y
 
