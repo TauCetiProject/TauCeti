@@ -25,9 +25,10 @@ the rational maps of `Hom(S, T)` into those of `Hom(S₁, T₁)`, so the kernels
 functionals of the two spaces of maps differ by the pair character of `(k, k′)`, a translation by
 `(k, k′)` and one phase, uniform in the characters and the datum. Since conjugation by `k′`
 carries the rational points of `T` onto those of `T₁`, the theta integrals over `[T₁]` are those
-over `[T]` translated by `k`, and so are the theta integrals with finite data `I_large` and
-`I_small`. Moving the frames by `p`, `S₁ = op p.1 • S` and `T₁ = op p.2 • T`, is the special case
-`(k, k′) = p⁻¹`, where the rational vectors with the same coordinates correspond.
+over `[T]` translated by `k`, up to the pair character of `(k, k′)` and one phase, uniform in the
+characters and the datum; in particular this holds for the theta integrals with finite data
+`I_large` and `I_small`. Moving the frames by `p`, `S₁ = op p.1 • S` and `T₁ = op p.2 • T`, is
+the special case `(k, k′) = p⁻¹`, where the rational vectors with the same coordinates correspond.
 
 As everywhere in the pair Weil representation, the statements assume primitive 4th and 7th roots
 of unity `h₄`, `h₇` in the field.

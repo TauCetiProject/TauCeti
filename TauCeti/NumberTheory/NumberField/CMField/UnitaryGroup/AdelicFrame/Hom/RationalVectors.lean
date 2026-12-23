@@ -104,22 +104,6 @@ theorem frameCoords_onHom_smul_rationalVectors (g : adelicUnitaryGroup E s)
   simp only [rationalCoords_fst, rationalCoords_snd, Matrix.mul_assoc, Subgroup.coe_inv,
     Prod.fst_inv, Prod.snd_inv]
 
-omit [NumberField E] [IsCMField E] in
-/-- If the frames of `S` and `T` are conjugated by rational matrices `a` and `a′` in one component,
-the frame of `Hom(S, T)` is conjugated there by `a′ ⊗ (a⁻¹)ᵀ`. -/
-private theorem kroneckerHom_mul_kroneckerHom_mul_inv_eq_map {R : Type*} [CommRing R]
-    (f : E →+* R) {x x₁ κ : GL n R} {y y₁ κ' : GL n' R} {a : GL n E} {a' : GL n' E}
-    (h : x₁ * κ * x⁻¹ = GeneralLinearGroup.map f a)
-    (h' : y₁ * κ' * y⁻¹ = GeneralLinearGroup.map f a') :
-    GeneralLinearGroup.kroneckerHom (y₁, GeneralLinearGroup.inverseTranspose x₁) *
-        GeneralLinearGroup.kroneckerHom (κ', GeneralLinearGroup.inverseTranspose κ) *
-        (GeneralLinearGroup.kroneckerHom (y, GeneralLinearGroup.inverseTranspose x))⁻¹ =
-      GeneralLinearGroup.map f
-        (GeneralLinearGroup.kroneckerHom (a', GeneralLinearGroup.inverseTranspose a)) := by
-  rw [← map_inv, ← map_mul, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk, Prod.mk_mul_mk, ← map_inv,
-    ← map_mul, ← map_mul, h, h', GeneralLinearGroup.map_kroneckerHom,
-    GeneralLinearGroup.map_inverseTranspose]
-
 /-- **Transport of rational maps**: if `k ∈ G(s)` carries `Λ_S` into `Λ_{S₁}` and `k′ ∈ G(s′)`
 carries `Λ_T` into `Λ_{T₁}`, then `(k, k′)`, acting by `X ↦ k′ X k⁻¹`, carries `Λ_{Hom(S, T)}`
 into `Λ_{Hom(S₁, T₁)}`. -/
@@ -143,9 +127,9 @@ theorem mapsTo_onHom_smul_rationalVectors_hom {S₁ : FramedHermitianSpace E s}
     (a := GeneralLinearGroup.kroneckerHom (a', GeneralLinearGroup.inverseTranspose a)) ?_ ?_
       γ).symm⟩
   · rw [frame_hom, frame_hom, adelicUnitaryGroup.coe_onHom]
-    exact kroneckerHom_mul_kroneckerHom_mul_inv_eq_map _ ha₁ ha'₁
+    exact GeneralLinearGroup.kroneckerHom_mul_kroneckerHom_mul_inv_eq_map _ ha₁ ha'₁
   · rw [frame_hom, frame_hom, adelicUnitaryGroup.coe_onHom]
-    exact kroneckerHom_mul_kroneckerHom_mul_inv_eq_map _ ha₂ ha'₂
+    exact GeneralLinearGroup.kroneckerHom_mul_kroneckerHom_mul_inv_eq_map _ ha₂ ha'₂
 
 variable (t : E) (ht : t ∈ skewAdjoint E)
 
