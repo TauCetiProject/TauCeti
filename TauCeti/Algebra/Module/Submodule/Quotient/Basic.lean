@@ -182,8 +182,7 @@ end Submodule
 
 namespace LinearEquiv
 
-variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
-  [Module R N]
+variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
 
 /-- A linear equivalence `e : M ≃ N` induces `M ⧸ J M ≃ N ⧸ J N` for every ideal `J`, since `e`
 carries `J • ⊤` onto `J • ⊤`. -/
