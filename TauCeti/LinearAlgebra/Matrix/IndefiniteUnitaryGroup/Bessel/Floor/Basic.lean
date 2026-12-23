@@ -95,6 +95,8 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
 * `TauCeti.mem_partialUnitriangularSubgroup_of_coe_eq_map`,
   `TauCeti.besselSimpleRootSum_eq_of_coe_eq_map`: `Q_l` (in particular `S`) and `σ` are compatible
   with entrywise ring maps.
+* `Matrix.frameMinor_eq_zero_of_apply_besselFrame_zero`: if `γ` maps `e_0` into its own line,
+  then `δ_j(γ) = 0` for `j > 0`.
 
 ## References
 
@@ -126,6 +128,9 @@ That an element of `𝒩_a` fixes `e_a` is adapted from `New.Floors.apply_of_mem
 `src/New/Spanning/Frames/RealPlaceGauge.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from grh-lean).
+`Matrix.frameMinor_eq_zero_of_apply_besselFrame_zero` is adapted from
+`New.leadingMinor_frameGram_eq_zero` in `src/New/Spanning/Unfolding/SquareExpansion.lean` of the
+same repository and commit.
 For the Bruhat decomposition and the Bessel data of a pair of unitary groups compare
 * V. Platonov and A. Rapinchuk, *Algebraic groups and number theory* (1994), §7.1;
 * W. T. Gan, B. H. Gross and D. Prasad, *Symplectic local root numbers, central critical
@@ -564,6 +569,28 @@ theorem frameMinor_zero : frameMinor T γ 0 = 1 := by
   rw [frameMinor_def]
   have : IsEmpty (Fin ((0 : Fin (ϱ + 2)) : ℕ)) := by simp only [Fin.val_zero]; infer_instance
   exact det_isEmpty
+
+variable {γ} in
+/-- **Frames whose first vector spans a fixed line.** Let `ϱ > 0`. If `γ` maps the first frame
+vector `f_0 = e_0` to a multiple of itself, then the leading minors `δ_j(γ)` of positive order
+vanish: the frame is isotropic and orthogonal to `e_0`, so the first column of the frame Gram
+matrix is zero. -/
+theorem frameMinor_eq_zero_of_apply_besselFrame_zero (hϱ : 0 < ϱ)
+    (hγ : ∀ i, i ≠ besselFrame 0 → γ i (besselFrame 0) = 0) {j : Fin (ϱ + 2)} (hj : 0 < j.val) :
+    frameMinor T γ j = 0 := by
+  have h_zero : besselFrame (κ := κ) (0 : Fin (ϱ + 1)) = .inl ⟨0, hϱ⟩ :=
+    besselFrame_castSucc ⟨0, hϱ⟩
+  -- The first column of the frame Gram matrix vanishes.
+  have h_col (a : Fin (ϱ + 1)) : frameGram T γ a 0 = 0 := by
+    induction a using Fin.lastCases with
+    | last =>
+      rw [frameGram_apply_last]
+      exact Finset.sum_eq_zero fun i _ ↦ by rw [hγ _ (by simp [h_zero]), mul_zero]
+    | cast b =>
+      rw [frameGram_apply_castSucc]
+      exact hγ _ (by simp [h_zero])
+  rw [frameMinor_def]
+  exact det_eq_zero_of_column_eq_zero ⟨0, hj⟩ fun a ↦ h_col _
 
 end FrameMinor
 
