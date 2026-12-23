@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
-public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
 public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Basic
 
-import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 import TauCeti.RingTheory.Flat.Amitsur.Basic
 import TauCeti.RingTheory.Flat.Amitsur.Unit
 import TauCeti.RingTheory.TensorProduct.Maps

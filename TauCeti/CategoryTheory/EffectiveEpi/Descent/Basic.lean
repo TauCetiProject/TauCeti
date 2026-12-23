@@ -409,11 +409,8 @@ theorem Hom.comp_descendIso_hom_left {x : S ⟶ X.left} {y : S ⟶ Y.left} (hx :
       pullbackSection Y.hom p (p ≫ y) (by simp [hy]) ≫ g.hom.left) :
     x ≫ (f.descendIso g).hom.left = y := by
   -- `p` is an epimorphism, as its base change to `X` is one and `X` has a section
-  have : Epi p := ⟨fun u v huv ↦ by
-    have h' : X.hom ≫ u = X.hom ≫ v := by
-      rw [← cancel_epi (pullback.fst X.hom p), pullback.condition_assoc, pullback.condition_assoc,
-        huv]
-    simpa [reassoc_of% hx] using x ≫= h'⟩
+  have : Epi X.hom := epi_of_epi_fac hx
+  have : Epi p := epi_of_epi_fac (pullback.condition (f := X.hom) (g := p)).symm
   have hg : pullbackSection X.hom p (p ≫ x) (by simp [hx]) ≫ (g.inv.comp f).hom.left =
       pullbackSection Y.hom p (p ≫ y) (by simp [hy]) := by
     rw [Hom.comp_hom, Hom.inv_hom, Over.comp_left, reassoc_of% h, ← Over.comp_left,

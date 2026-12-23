@@ -5,28 +5,37 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.EffectiveEpi.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum.Points
 
+import TauCeti.CategoryTheory.EffectiveEpi.Descent.Basic
+import TauCeti.CategoryTheory.EffectiveEpi.IsPullback
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.ReflectsIsomorphisms
 
 /-!
 # Descent of equivariant morphisms along a cover of the source
 
 Let `D` be a descent datum relative to `p : S' ⟶ S` on `X` over `S'`, and let `P` be an object
-over `T`, with `T` over `S`. A morphism of descent data from the canonical descent datum of
-`P ×_S S'` to `D` may be constructed after a cover: let `T' ⟶ T ×_S S'` be a morphism every base
-change of which is an effective epimorphism, and let `P' = P ×_T T'`, which covers `P ×_S S'`. A
-morphism `k : P' ⟶ X` over `S'` descends to a morphism of descent data if it is equivariant, that
-is, if `s₂ · k a₁ = k a₂` for any two points `a₁`, `a₂` of `P'` with the same image in `P`, where
-`s₂` is the point of `S'` under `a₂` (`TauCeti.DescentDatum.exists_hom_of_cover`).
+over `S`. A morphism of descent data from the canonical descent datum of `P ×_S S'` to `D` may be
+constructed after a cover of `P`: let `b : P' ⟶ P` be a morphism every base change of which is an
+effective epimorphism, and let `k : P' ⟶ X` be a morphism over `S`. Then `k` descends to a morphism
+of descent data if it is equivariant, that is, if `s₂ · k a₁ = k a₂` for any two points `a₁`, `a₂`
+of `P'` with the same image in `P`, where `s₂` is the point of `S'` under `k a₂`
+(`TauCeti.DescentDatum.exists_hom_of_cover`). The descended morphism is `(b a, s) ↦ s · k a`.
 
-For schemes, the condition on `T' ⟶ T ×_S S'` holds if it is flat, surjective, and quasi-compact or
-locally of finite presentation.
+Suppose moreover that `P` lies over `T`, with `T` over `S`, and that `P'` is its base change to a
+cover `T'` of `T`. If `k` exhibits `P'` as the base change of `X` to `T'`, then the descended
+morphism exhibits `P ×_S S'` as the base change of `X` to `T ×_S S'`
+(`TauCeti.DescentDatum.Hom.isPullback_of_cover`).
+
+The cover `P'` need not cover `P ×_S S'`. For schemes, the condition on `b` holds for every fpqc
+cover, for instance if `b` is flat, surjective, and quasi-compact or locally of finite presentation.
 
 ## Main results
 
 * `TauCeti.DescentDatum.exists_hom_of_cover`: descent of equivariant morphisms along a cover.
+* `TauCeti.DescentDatum.Hom.isPullback_of_cover`: the descended morphism is a base change if the
+  given one is.
 
 ## References
 
@@ -37,122 +46,141 @@ public section
 
 open CategoryTheory Limits
 
-namespace TauCeti.DescentDatum
-
 universe v u
 
-variable {C : Type u} [Category.{v} C] [HasPullbacks C] {S S' T T' P P' : C} {p : S' ⟶ S}
-  {X : Over S'} (D : DescentDatum p X) {g : T ⟶ S} {i : T' ⟶ T} {t : T' ⟶ S'}
-  (ht : t ≫ p = i ≫ g) {π : P ⟶ T} {b : P' ⟶ P} {π' : P' ⟶ T'} (hb : IsPullback b π' π i)
-  {k : P' ⟶ X.left} (hk : k ≫ X.hom = π' ≫ t)
+variable {C : Type u} [Category.{v} C]
 
--- A base change of a morphism whose chosen base changes are effective epimorphisms is an
--- epimorphism.
-private theorem epi_of_isPullback {A B Y Z : C} {q : Y ⟶ Z}
-    [∀ {W : C} (f : W ⟶ Z), EffectiveEpi (pullback.fst f q)] {a : A ⟶ B} {c : A ⟶ Y} {f : B ⟶ Z}
-    (h : IsPullback a c f q) : Epi a := by
-  rw [← h.isoPullback_hom_fst]
-  infer_instance
+namespace TauCeti.DescentDatum
 
-omit [HasPullbacks C] in
-include ht hb hk in
-private theorem comp_comp_eq_of_comp_eq {Z : C} {a₁ a₂ : Z ⟶ P'} (h : a₁ ≫ b = a₂ ≫ b) :
-    (a₂ ≫ π' ≫ t) ≫ p = (a₁ ≫ k) ≫ X.hom ≫ p := by
-  simp only [Category.assoc, reassoc_of% hk, ht, ← reassoc_of% hb.w, reassoc_of% h]
+variable [HasPullbacks C] {S S' : C} {p : S' ⟶ S} {X : Over S'}
 
-include hk in
--- A morphism `l` over `S'` from the base change of `P` along `p` to `X` is a morphism of descent
--- data if it is so after covering the base change of `P` by `P'`.
-private theorem exists_hom_hom_eq
-    (hε : ∀ {W : C} (f : W ⟶ pullback (π ≫ g) p), Epi (pullback.fst f
-      (pullback.lift b (π' ≫ t) (by simp [ht, hb.w_assoc]) : P' ⟶ pullback (π ≫ g) p)))
-    (H : ∀ {Z : C} {a₁ a₂ : Z ⟶ P'} (_ : a₁ ≫ b = a₂ ≫ b)
-      (h : (a₂ ≫ π' ≫ t) ≫ p = (a₁ ≫ k) ≫ X.hom ≫ p),
-      D.smul (a₂ ≫ π' ≫ t) (a₁ ≫ k) h = a₂ ≫ k)
-    (l : (Over.pullback p).obj (Over.mk (π ≫ g)) ⟶ X)
-    (hl : pullback.lift b (π' ≫ t) (by simp [ht, hb.w_assoc]) ≫ l.left = k) :
-    ∃ f : Hom (baseChange p (Over.mk (π ≫ g))) D, f.hom = l := by
-  let ε : P' ⟶ pullback (π ≫ g) p := pullback.lift b (π' ≫ t) (by simp [ht, hb.w_assoc])
-  have hl : ε ≫ l.left = k := hl
-  -- the point `r` of the base change of `P` and its translate `r'`, covered by points of `P'`
-  let r : pullback p (((Over.pullback p).obj (Over.mk (π ≫ g))).hom ≫ p) ⟶ pullback (π ≫ g) p :=
-    pullback.snd _ _
-  let r' : pullback p (((Over.pullback p).obj (Over.mk (π ≫ g))).hom ≫ p) ⟶ pullback (π ≫ g) p :=
-    (baseChange p (Over.mk (π ≫ g))).act
-  let c := pullback.fst r ε
-  let c' := pullback.fst (c ≫ r') ε
-  have : Epi c := hε r
-  have : Epi c' := hε (c ≫ r')
-  have h₁ : c' ≫ c ≫ r = (c' ≫ pullback.snd r ε) ≫ ε := by
-    rw [Category.assoc, pullback.condition]
-  have h₂ : c' ≫ c ≫ r' = pullback.snd (c ≫ r') ε ≫ ε :=
-    pullback.condition
-  have hr : r ≫ pullback.fst _ _ = r' ≫ pullback.fst _ _ :=
-    (baseChange_act_fst p (Over.mk (π ≫ g))).symm
-  have hr' : r' ≫ pullback.snd _ _ = pullback.fst _ _ :=
-    baseChange_act_snd p (Over.mk (π ≫ g))
-  have h : (c' ≫ pullback.snd r ε) ≫ b = pullback.snd (c ≫ r') ε ≫ b := by
-    have h := (c' ≫ c) ≫= hr
-    simp only [Category.assoc] at h
-    rw [reassoc_of% h₁, reassoc_of% h₂] at h
-    simpa [ε] using h
-  have hmap : pullback.map p (((Over.pullback p).obj (Over.mk (π ≫ g))).hom ≫ p) p (X.hom ≫ p)
-      (𝟙 S') l.left (𝟙 S) (by simp) (by simp) ≫ D.act =
-        D.smul (pullback.fst _ _) (r ≫ l.left) (by
-          rw [Category.assoc, Over.w_assoc l]
-          exact pullback.condition) := by
-    rw [smul_def]
-    congr 1
-    apply pullback.hom_ext <;> simp [r]
-  refine ⟨⟨l, ?_⟩, rfl⟩
-  rw [← cancel_epi c, ← cancel_epi c']
-  calc
-    _ = D.smul (pullback.snd (c ≫ r') ε ≫ π' ≫ t) ((c' ≫ pullback.snd r ε) ≫ k)
-        (comp_comp_eq_of_comp_eq ht hb hk h) := by
-      refine (congrArg (c' ≫ c ≫ ·) hmap).trans ?_
-      rw [D.comp_smul, D.comp_smul]
-      refine D.smul_congr ?_ (by rw [reassoc_of% h₁, hl, Category.assoc]) _
-      rw [← hr', reassoc_of% h₂]
-      simp [ε]
-    _ = _ := by
-      rw [H h, ← hl, ← reassoc_of% h₂]
+section Hom
 
-include hk in
+variable (D : DescentDatum p X) {P : Over S} {P' : C} {b : P' ⟶ P.left}
+  [∀ {W : C} (f : W ⟶ P.left), EffectiveEpi (pullback.fst f b)] {k : P' ⟶ X.left}
+
+-- `(a, s) ↦ s · k a`, on the base change of `P'`, descends to the base change of `P`.
+private theorem exists_lift_comp_eq_smul (hk : k ≫ X.hom ≫ p = b ≫ P.hom)
+    (H : ∀ {Z : C} {a₁ a₂ : Z ⟶ P'} (h : a₁ ≫ b = a₂ ≫ b),
+      D.smul (a₂ ≫ k ≫ X.hom) (a₁ ≫ k) (by simp only [Category.assoc, hk, reassoc_of% h]) =
+        a₂ ≫ k) :
+    ∃ l : pullback P.hom p ⟶ X.left, l ≫ X.hom = pullback.snd _ _ ∧
+      ∀ {Z : C} (a : Z ⟶ P') (s : Z ⟶ S') (h : (a ≫ b) ≫ P.hom = s ≫ p),
+        pullback.lift (a ≫ b) s h ≫ l =
+          D.smul s (a ≫ k) (by rw [← h, Category.assoc, Category.assoc, hk]) := by
+  let k' : pullback (b ≫ P.hom) p ⟶ X.left :=
+    D.smul (pullback.snd _ _) (pullback.fst _ _ ≫ k) (by
+      rw [Category.assoc, hk, pullback.condition])
+  -- the base change of `b`
+  let ε : pullback (b ≫ P.hom) p ⟶ pullback P.hom p :=
+    pullback.lift (pullback.fst _ _ ≫ b) (pullback.snd _ _) (by
+      rw [Category.assoc, pullback.condition])
+  have hε : IsPullback ε (pullback.fst _ _) (pullback.fst P.hom p) b :=
+    .of_right (by simpa [ε] using (IsPullback.of_hasPullback (b ≫ P.hom) p).flip) (by simp [ε])
+      (IsPullback.of_hasPullback P.hom p).flip
+  have : EffectiveEpi ε := hε.effectiveEpi_fst
+  have hεk {Z : C} (z₁ z₂ : Z ⟶ pullback (b ≫ P.hom) p) (h : z₁ ≫ ε = z₂ ≫ ε) :
+      z₁ ≫ k' = z₂ ≫ k' := by
+    have h₁ : (z₁ ≫ pullback.fst _ _) ≫ b = (z₂ ≫ pullback.fst _ _) ≫ b := by
+      simpa [ε] using h =≫ pullback.fst _ _
+    have h₂ : z₁ ≫ pullback.snd _ _ = z₂ ≫ pullback.snd _ _ := by
+      simpa [ε] using h =≫ pullback.snd _ _
+    rw [D.comp_smul, D.comp_smul]
+    refine Eq.trans ?_ (D.smul_congr rfl ((H h₁).trans (Category.assoc _ _ _)) (by
+      simp only [smul_hom_assoc, Category.assoc, hk, pullback.condition]))
+    rw [D.smul_smul]
+    exact D.smul_congr h₂ (Category.assoc _ _ _).symm _
+  refine ⟨EffectiveEpi.desc ε k' hεk, ?_, fun a s h ↦ ?_⟩
+  · rw [← cancel_epi ε, EffectiveEpi.fac_assoc, D.smul_hom, pullback.lift_snd]
+  · have hε' : pullback.lift (a ≫ b) s h =
+        pullback.lift a s (by rw [← h, Category.assoc]) ≫ ε := by
+      apply pullback.hom_ext <;> simp [ε]
+    rw [hε', Category.assoc, EffectiveEpi.fac, D.comp_smul]
+    exact D.smul_congr (by simp) (by simp) _
+
 /-- **Descent of equivariant morphisms along a cover.** Let `D` be a descent datum relative to
-`p : S' ⟶ S` on `X`, let `P` be an object over `T`, with `g : T ⟶ S`, and let `P'` be the base
-change of `P` along `i : T' ⟶ T`. Suppose that `T'` maps to `S'` over `S`, and that every base
-change of the induced morphism `T' ⟶ T ×_S S'` is an effective epimorphism. Then a morphism
-`k : P' ⟶ X` over `S'`, which is equivariant for pairs of points of `P'` over the same point of `P`,
-descends to a morphism to `D` from the canonical descent datum of `P` over `S`. -/
-theorem exists_hom_of_cover
-    [∀ {W : C} (f : W ⟶ pullback g p), EffectiveEpi (pullback.fst f (pullback.lift i t ht.symm))]
-    (H : ∀ {Z : C} {a₁ a₂ : Z ⟶ P'} (_ : a₁ ≫ b = a₂ ≫ b)
-      (h : (a₂ ≫ π' ≫ t) ≫ p = (a₁ ≫ k) ≫ X.hom ≫ p),
-      D.smul (a₂ ≫ π' ≫ t) (a₁ ≫ k) h = a₂ ≫ k) :
-    ∃ f : Hom (baseChange p (Over.mk (π ≫ g))) D,
-      pullback.lift b (π' ≫ t) (by simp [ht, hb.w_assoc]) ≫ f.hom.left = k := by
-  let ε : P' ⟶ pullback (π ≫ g) p := pullback.lift b (π' ≫ t) (by simp [ht, hb.w_assoc])
-  -- `ε` is the base change of the cover `T' ⟶ T ×_S S'`
-  have hε := (hb.flip.pullbackLift_pullbackLift ht).flip
-  have hε' {W : C} (f : W ⟶ pullback (π ≫ g) p) : Epi (pullback.fst f ε) :=
-    epi_of_isPullback ((IsPullback.of_hasPullback f ε).paste_vert hε)
-  have : Epi ε := epi_of_isPullback hε
-  -- points of `P'` with the same image under `ε` have the same image in `X`
-  have hεk {Z : C} (a₁ a₂ : Z ⟶ P') (h : a₁ ≫ ε = a₂ ≫ ε) : a₁ ≫ k = a₂ ≫ k := by
-    have h₁ : a₁ ≫ b = a₂ ≫ b := by simpa [ε] using h =≫ pullback.fst _ _
-    have h₂ : a₁ ≫ π' ≫ t = a₂ ≫ π' ≫ t := by simpa [ε] using h =≫ pullback.snd _ _
-    rw [← H h₁ (comp_comp_eq_of_comp_eq ht hb hk h₁)]
-    exact (D.smul_eq_self (by rw [← h₂, Category.assoc, hk])).symm
-  let l : pullback (π ≫ g) p ⟶ X.left :=
-    EffectiveEpi.desc (pullback.fst _ _) (hε.isoPullback.inv ≫ k) fun a₁ a₂ h ↦ by
-      simpa using hεk (a₁ ≫ hε.isoPullback.inv) (a₂ ≫ hε.isoPullback.inv) (by simpa [ε] using h)
-  have hl : ε ≫ l = k := by
-    refine (congrArg (· ≫ l) hε.isoPullback_hom_fst.symm).trans ?_
-    rw [Category.assoc, EffectiveEpi.fac, Iso.hom_inv_id_assoc]
-  have hlX : l ≫ X.hom = pullback.snd _ _ := by
-    rw [← cancel_epi ε, reassoc_of% hl, hk]
-    exact (pullback.lift_snd _ _ _).symm
-  obtain ⟨f, hf⟩ := exists_hom_hom_eq D ht hb hk hε' H (Over.homMk l hlX) hl
-  exact ⟨f, by rw [hf]; exact hl⟩
+`p : S' ⟶ S` on `X`, let `P` be an object over `S`, and let `b : P' ⟶ P` be a morphism every base
+change of which is an effective epimorphism. Then a morphism `k : P' ⟶ X` over `S`, which is
+equivariant for pairs of points of `P'` over the same point of `P`, descends to a morphism to `D`
+from the canonical descent datum of `P`. -/
+theorem exists_hom_of_cover (hk : k ≫ X.hom ≫ p = b ≫ P.hom)
+    (H : ∀ {Z : C} {a₁ a₂ : Z ⟶ P'} (h : a₁ ≫ b = a₂ ≫ b),
+      D.smul (a₂ ≫ k ≫ X.hom) (a₁ ≫ k) (by simp only [Category.assoc, hk, reassoc_of% h]) =
+        a₂ ≫ k) :
+    ∃ f : Hom (baseChange p P) D,
+      pullback.lift b (k ≫ X.hom) (by rw [Category.assoc, hk]) ≫ f.hom.left = k := by
+  obtain ⟨l, hlX, hl⟩ := exists_lift_comp_eq_smul D hk H
+  refine ⟨⟨Over.homMk l hlX, ?_⟩, ?_⟩
+  · have hmap : pullback.map p (((Over.pullback p).obj P).hom ≫ p) p (X.hom ≫ p) (𝟙 S') l (𝟙 S)
+        (by simp) (by simp [reassoc_of% hlX]) ≫ D.act =
+          D.smul (pullback.fst _ _) (pullback.snd _ _ ≫ l) (by
+            rw [Category.assoc, reassoc_of% hlX]
+            exact pullback.condition) := by
+      rw [smul_def]
+      congr 1
+      apply pullback.hom_ext <;> simp
+    -- a point `(s, (x, s₀))` of the action space, after a cover on which `x = b a`
+    let c := pullback.fst (pullback.snd p (((Over.pullback p).obj P).hom ≫ p) ≫
+      pullback.fst P.hom p) b
+    let a : _ ⟶ P' := pullback.snd (pullback.snd p (((Over.pullback p).obj P).hom ≫ p) ≫
+      pullback.fst P.hom p) b
+    have hc : a ≫ b = c ≫ pullback.snd _ _ ≫ pullback.fst P.hom p := pullback.condition.symm
+    have hs₀ : (a ≫ b) ≫ P.hom = (c ≫ pullback.snd _ _ ≫ pullback.snd P.hom p) ≫ p := by
+      simp only [hc, Category.assoc, pullback.condition]
+    have hs : (a ≫ b) ≫ P.hom = (c ≫ pullback.fst p _) ≫ p := by
+      simpa [pullback.condition] using hs₀
+    -- the point `(x, s₀)` and its translate `(x, s)`
+    have h₀ : c ≫ pullback.snd _ _ = pullback.lift (a ≫ b) _ hs₀ := by
+      apply pullback.hom_ext <;> simp [hc]
+    have h₁ : c ≫ (baseChange p P).act = pullback.lift (a ≫ b) _ hs := by
+      apply pullback.hom_ext <;> simp [hc]
+    rw [← cancel_epi c]
+    refine (congrArg (c ≫ ·) hmap).trans ((D.comp_smul _ _).trans ?_)
+    refine (D.smul_congr rfl (((Category.assoc _ _ _).symm.trans
+      (congrArg (· ≫ l) h₀)).trans (hl a _ hs₀)) _).trans ?_
+    rw [D.smul_smul, ← hl a _ hs, ← h₁, Category.assoc]
+    simp
+  · refine Eq.trans ?_ ((hl (𝟙 P') (k ≫ X.hom) (by simp [hk])).trans ?_)
+    · exact congrArg (· ≫ l) (by apply pullback.hom_ext <;> simp)
+    · exact (D.smul_congr rfl (Category.id_comp k) _).trans (D.smul_comp_hom_self k)
+
+end Hom
+
+/-- **Descent of base changes.** Let `P` be an object over `T`, with `g : T ⟶ S`, and let `P'` be
+its base change along a morphism `i : T' ⟶ T` every base change of which is an effective
+epimorphism, where `T'` maps to `S'` over `S`. Let `f` be a morphism to `D` from the canonical
+descent datum of `P` over `S`. If the induced morphism `P' ⟶ X` is a base change of `T' ⟶ S'`, then
+`f : P ×_S S' ⟶ X` is a base change of `T ×_S S' ⟶ S'`. -/
+theorem Hom.isPullback_of_cover {D : DescentDatum p X} {T T' P P' : C} {g : T ⟶ S} {i : T' ⟶ T}
+    {t : T' ⟶ S'} (ht : t ≫ p = i ≫ g) {π : P ⟶ T} {b : P' ⟶ P} {π' : P' ⟶ T'}
+    (hb : IsPullback b π' π i) [∀ {W : C} (f : W ⟶ T), EffectiveEpi (pullback.fst f i)]
+    (f : Hom (baseChange p (Over.mk (π ≫ g))) D)
+    (hf : IsPullback (pullback.lift b (π' ≫ t) (by simp [ht, hb.w_assoc]) ≫ f.hom.left) π'
+      X.hom t) :
+    IsPullback f.hom.left (pullback.lift (pullback.fst (π ≫ g) p ≫ π) (pullback.snd _ _)
+      (by simp [pullback.condition])) X.hom (pullback.snd g p) := by
+  -- the cover `T' ×_S S'` of `T ×_S S'`, and the base change `P''` of `P'` to it
+  let q : pullback (i ≫ g) p ⟶ pullback g p :=
+    pullback.lift (pullback.fst _ _ ≫ i) (pullback.snd _ _) (by
+      rw [Category.assoc, pullback.condition])
+  have hq : IsPullback q (pullback.fst _ _) (pullback.fst g p) i :=
+    .of_right (by simpa [q] using (IsPullback.of_hasPullback (i ≫ g) p).flip) (by simp [q])
+      (IsPullback.of_hasPullback g p).flip
+  have {W : C} (u : W ⟶ pullback g p) : EffectiveEpi (pullback.fst u q) :=
+    hq.effectiveEpi_pullback_fst u
+  have hP := IsPullback.of_hasPullback π' (pullback.fst (i ≫ g) p)
+  have hl := (hP.flip.paste_vert hb.flip).pullbackLift_pullbackLift
+    (t := pullback.snd (i ≫ g) p) (g := g) (by rw [Category.assoc, pullback.condition])
+  have hs : pullback.snd (i ≫ g) p ≫ p = (pullback.fst _ _ ≫ t) ≫ p := by
+    rw [Category.assoc, ht, pullback.condition]
+  -- the pullback of `X` along `T' ×_S S' ⟶ S'` is the translate of its pullback along `t`
+  have hr := D.isPullback_smul (hP.paste_horiz hf) hs
+  refine .of_left_of_reflectsIsomorphisms (h₂₁ := q) ?_ hl.flip ?_
+  · rw [pullback.lift_snd]
+    refine hr.of_iso (.refl _) (.refl _) (.refl _) (.refl _) ?_ (by simp) (by simp) (by simp)
+    rw [Iso.refl_hom, Iso.refl_hom, Category.comp_id, Category.id_comp]
+    exact (f.lift_comp_hom_left _ (by simp) (Category.assoc _ _ _)).symm
+  · rw [pullback.lift_snd]
+    exact Over.w f.hom
 
 end TauCeti.DescentDatum

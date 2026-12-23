@@ -357,8 +357,8 @@ variable {R S A B C : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
 theorem lift_comp_includeLeft_comp_includeRight [Algebra S A] [IsScalarTower R S A] [Algebra S C]
     [IsScalarTower R S C] (φ : A ⊗[R] B →ₐ[S] C)
     (h : ∀ a b, Commute (φ.comp includeLeft a) ((φ.restrictScalars R).comp includeRight b)) :
-    lift (φ.comp includeLeft) ((φ.restrictScalars R).comp includeRight) h = φ := by
-  ext <;> simp
+    lift (φ.comp includeLeft) ((φ.restrictScalars R).comp includeRight) h = φ :=
+  liftEquiv.apply_symm_apply φ
 
 /-- Variant of `lift_comp_includeLeft_comp_includeRight` with the same base that doesn't need
 `restrictScalars`. -/

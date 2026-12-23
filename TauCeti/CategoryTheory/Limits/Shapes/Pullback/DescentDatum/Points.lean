@@ -27,10 +27,12 @@ The action of a point is invertible, so it transports fibres of `X` to fibres of
 
 ## Main results
 
-* `TauCeti.DescentDatum.smul_eq_self`, `TauCeti.DescentDatum.smul_smul`: the normalisation and the
-  cocycle condition on points.
+* `TauCeti.DescentDatum.smul_comp_hom_self`, `TauCeti.DescentDatum.smul_smul`: the normalisation and
+  the cocycle condition on points.
 * `TauCeti.DescentDatum.isPullback_smul`: the action transports fibres to fibres.
 * `TauCeti.DescentDatum.Hom.smul_comp`: morphisms of descent data are equivariant on points.
+* `TauCeti.DescentDatum.Hom.lift_comp_hom_left`: a morphism from a canonical descent datum is
+  determined by its value at one point of each fibre of `X₀ ×_S S' ⟶ X₀`.
 * `TauCeti.DescentDatum.baseChange_smul_fst`: the action of a canonical descent datum on points.
 
 ## References
@@ -81,24 +83,23 @@ theorem comp_smul (f : Z' ⟶ Z) (h : s ≫ p = e ≫ X.hom ≫ p) :
   apply pullback.hom_ext <;> simp
 
 /-- **Normalisation on points.** The point of `S'` under `e` fixes `e`. -/
+@[simp]
+theorem smul_comp_hom_self (e : Z ⟶ X.left) :
+    D.smul (e ≫ X.hom) e (Category.assoc _ _ _) = e := by
+  rw [smul_def, D.lift_comp_hom_act]
+
+/-- Normalisation on points, for a point `s` of `S'` equal to the point under `e`. -/
 theorem smul_eq_self (h : s = e ≫ X.hom) :
     D.smul s e (by rw [h, Category.assoc]) = e := by
   subst h
-  have : pullback.lift (e ≫ X.hom) e (by simp) =
-      e ≫ pullback.lift (f := p) (g := X.hom ≫ p) X.hom (𝟙 _) (by simp) := by
-    apply pullback.hom_ext <;> simp
-  rw [smul_def, this, Category.assoc, D.lift_act, Category.comp_id]
+  exact D.smul_comp_hom_self e
 
 /-- **The cocycle condition on points**: `s' · (s · e) = s' · e`. -/
 @[simp]
 theorem smul_smul (h : s ≫ p = e ≫ X.hom ≫ p) (h' : s' ≫ p = D.smul s e h ≫ X.hom ≫ p) :
     D.smul s' (D.smul s e h) h' = D.smul s' e (by rw [h', D.smul_hom_assoc, h]) := by
-  rw [D.smul_hom_assoc] at h'
-  have key := pullback.lift (f := p) (g := pullback.fst p (X.hom ≫ p) ≫ p) s'
-    (pullback.lift s e h) (by simp [h']) ≫= D.act_assoc
-  simp only [← Category.assoc] at key
-  simp only [smul_def]
-  convert key using 2 <;> apply pullback.hom_ext <;> simp
+  simp only [smul_def] at h' ⊢
+  exact D.lift_lift_act_comp_act s' s e h h'
 
 /-- **The action transports fibres to fibres.** If `k : P ⟶ X` is the base change of `X` along a
 point `s : Q ⟶ S'`, and `s'` is a point of `S'` with the same image in `S`, then `s' · k` is the
@@ -137,5 +138,17 @@ theorem baseChange_smul_fst {X₀ : Over S} {e : Z ⟶ pullback X₀.hom p}
     (h : s ≫ p = e ≫ ((Over.pullback p).obj X₀).hom ≫ p) :
     (baseChange p X₀).smul s e h ≫ pullback.fst X₀.hom p = e ≫ pullback.fst X₀.hom p := by
   rw [smul_def, Category.assoc, baseChange_act_fst, pullback.lift_snd_assoc]
+
+variable {D} in
+/-- **Values of a morphism from a canonical descent datum.** A morphism `f` of descent data from the
+canonical descent datum on `X₀ ×_S S'` to `D` is determined by its values at one point `y` over each
+point `x` of `X₀`: if `f y = e`, then `f (x, s) = s · e`. -/
+theorem Hom.lift_comp_hom_left {X₀ : Over S} (f : Hom (baseChange p X₀) D) {x : Z ⟶ X₀.left}
+    (h : x ≫ X₀.hom = s ≫ p) {y : Z ⟶ pullback X₀.hom p} (hy : y ≫ pullback.fst X₀.hom p = x)
+    (he : y ≫ f.hom.left = e) :
+    pullback.lift x s h ≫ f.hom.left = D.smul s e (by
+      simp [← h, ← hy, ← he, pullback.condition]) := by
+  subst hy he
+  exact (f.lift_comp_act s y _).symm.trans (D.smul_def _).symm
 
 end TauCeti.DescentDatum

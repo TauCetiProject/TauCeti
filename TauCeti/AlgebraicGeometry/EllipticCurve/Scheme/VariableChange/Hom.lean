@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Shapes.KernelPair
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.BaseChange
+public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Basic
 
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Basic
-import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Basic
 
 /-!
 # Morphisms of projective Weierstrass models over a ring homomorphism
@@ -76,6 +75,7 @@ theorem projModelHom_congr {φ φ' : R →+* R'} {C C' : VariableChange R'} (hφ
   rfl
 
 /-- The base change morphism is the morphism given by the trivial change of variables. -/
+@[simp]
 theorem projModelHom_one (φ : R →+* R') :
     projModelHom φ 1 (one_smul _ (W.map φ)) = W.projModelBaseChange φ := by
   rw [projModelHom_def, projModelVariableChangeIso_one, eqToIso.hom, eqToHom_trans_assoc,
@@ -165,12 +165,6 @@ theorem projModelHom_id_comp {V' : WeierstrassCurve R'} {φ : R →+* R'} {C C' 
       projModelHom (V := V') φ (C' * C) (by rw [mul_smul, h, h']) := by
   rw [projModelHom_comp]
   exact projModelHom_congr (RingHom.id_comp φ) (by rw [VariableChange.map_id]) _
-
-/-- The iterated coefficient extension of `W` along `φ` and `ψ` is the extension along `χ = ψ ∘ φ`,
-through the trivial change of variables. -/
-theorem one_smul_map_map {φ : R →+* R'} {ψ : R' →+* R''} {χ : R →+* R''} (h : ψ.comp φ = χ) :
-    (1 : VariableChange R'') • (W.map φ).map ψ = W.map χ := by
-  rw [one_smul, WeierstrassCurve.map_map, h]
 
 /-- Base change along `χ = ψ ∘ φ` is base change along `ψ` followed by base change along `φ`. -/
 @[reassoc]

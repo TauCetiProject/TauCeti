@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
-public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Hom
-import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 
 /-!
 # Weierstrass equations of elliptic curves over an affine cover
@@ -20,7 +18,7 @@ equation over the product of the coefficient rings. So there is a surjective ét
 `q : T ⟶ S` from an affine scheme such that the base change of `E` to `T` is the projective model of
 an elliptic Weierstrass curve over the ring of `T`, with zero section the point at infinity
 (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_isPullback_projModel`). This is the refinement
-used to descend elliptic curves along quasi-compact covers.
+used to descend elliptic curves along fpqc covers.
 
 The scheme `T` is the disjoint union of the bases of the charts. Finite coproducts of schemes are
 universal, so the projective model over `T`, and the base change of `E` to `T`, are both the
