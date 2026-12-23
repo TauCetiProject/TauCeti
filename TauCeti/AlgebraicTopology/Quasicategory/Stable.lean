@@ -32,7 +32,10 @@ vertex `0` of the cospan is the edge of the square from `(0, 0)` to `(1, 0)`
 (`SSet.square.edge_cone_horn_const_zero`). Every limit cone over a cospan
 `Λ[2, 2] ⟶ X` is a pullback square with that cospan (`SSet.exists_isPullbackSquare_of_isLimit`),
 and every colimit cocone under a span `Λ[2, 0] ⟶ X` a pushout square with that span
-(`SSet.exists_isPushoutSquare_of_isColimit`). A square with corners `p : ∂Δ[1] ⟶ X` is a cocone
+(`SSet.exists_isPushoutSquare_of_isColimit`). In particular, if all spans have colimits, two edges
+with a common source are the edges out of `(0, 0)` of a pushout square
+(`SSet.Edge.exists_isPushoutSquare`), and dually for cospans and pullback squares
+(`SSet.Edge.exists_isPullbackSquare`). A square with corners `p : ∂Δ[1] ⟶ X` is a cocone
 under its span read as a cone over `p` (`SSet.square.toUnder`).
 
 A square is a pushout square exactly when restricting cocones from the square to its span is a
@@ -313,6 +316,42 @@ lemma exists_isPushoutSquare_of_isColimit {q : (Λ[2, 0] : SSet.{u}) ⟶ X} {c :
   have hc' : coslice.objEquiv.symm ⟨_, (square.span_def _).symm.trans h⟩ = c :=
     (Equiv.symm_apply_eq _).2 (Subtype.ext (Iso.hom_inv_id_assoc _ _))
   exact ⟨_, h, (isPushoutSquare_iff_isColimit h).2 (by rw [hc']; exact hc)⟩
+
+/-- If every span in `X` has a colimit, two edges with the same source are the edges out of `(0, 0)`
+of a pushout square. -/
+lemma Edge.exists_isPushoutSquare {x y z : X _⦋0⦌} (f : X.Edge x y) (g : X.Edge x z)
+    (h : ∀ q : (Λ[2, 0] : SSet.{u}) ⟶ X, ∃ c, coslice.IsColimit q c) :
+    ∃ τ : Δ[1] ⊗ Δ[1] ⟶ X, (square.edgeFst τ 0).edge = f.edge ∧
+      (square.edgeSnd τ 0).edge = g.edge ∧ IsPushoutSquare τ := by
+  have w : stdSimplex.δ 1 ≫ yonedaEquiv.symm f.edge = stdSimplex.δ 1 ≫ yonedaEquiv.symm g.edge := by
+    refine yonedaEquiv.injective ?_
+    rw [stdSimplex.yonedaEquiv_δ_comp, stdSimplex.yonedaEquiv_δ_comp, Equiv.apply_symm_apply,
+      Equiv.apply_symm_apply, f.src_eq, g.src_eq]
+  obtain ⟨c, hc⟩ := h (horn₂₀.isPushout.desc _ _ w)
+  obtain ⟨τ, hτ, hp⟩ := exists_isPushoutSquare_of_isColimit hc
+  refine ⟨τ, ?_, ?_, hp⟩
+  · rw [square.edgeFst_edge, ← square.ι_two_comp_span, hτ, horn₂₀.isPushout.inl_desc,
+      Equiv.apply_symm_apply]
+  · rw [square.edgeSnd_edge, ← square.ι_one_comp_span, hτ, horn₂₀.isPushout.inr_desc,
+      Equiv.apply_symm_apply]
+
+/-- If every cospan in `X` has a limit, two edges with the same target are the edges into `(1, 1)`
+of a pullback square. -/
+lemma Edge.exists_isPullbackSquare {x y z : X _⦋0⦌} (g : X.Edge y z) (f : X.Edge x z)
+    (h : ∀ q : (Λ[2, 2] : SSet.{u}) ⟶ X, ∃ c, slice.IsLimit q c) :
+    ∃ τ : Δ[1] ⊗ Δ[1] ⟶ X, (square.edgeSnd τ 1).edge = g.edge ∧
+      (square.edgeFst τ 1).edge = f.edge ∧ IsPullbackSquare τ := by
+  have w : stdSimplex.δ 0 ≫ yonedaEquiv.symm g.edge = stdSimplex.δ 0 ≫ yonedaEquiv.symm f.edge := by
+    refine yonedaEquiv.injective ?_
+    rw [stdSimplex.yonedaEquiv_δ_comp, stdSimplex.yonedaEquiv_δ_comp, Equiv.apply_symm_apply,
+      Equiv.apply_symm_apply, f.tgt_eq, g.tgt_eq]
+  obtain ⟨c, hc⟩ := h (horn₂₂.isPushout.desc _ _ w)
+  obtain ⟨τ, hτ, hp⟩ := exists_isPullbackSquare_of_isLimit hc
+  refine ⟨τ, ?_, ?_, hp⟩
+  · rw [square.edgeSnd_edge, ← square.ι_one_comp_cospan, hτ, horn₂₂.isPushout.inl_desc,
+      Equiv.apply_symm_apply]
+  · rw [square.edgeFst_edge, ← square.ι_zero_comp_cospan, hτ, horn₂₂.isPushout.inr_desc,
+      Equiv.apply_symm_apply]
 
 /-- In a terminal simplicial set, such as `Δ[0]`, every square is a pullback square. -/
 lemma isPullbackSquare_of_isTerminal (hX : IsTerminal X) (σ : Δ[1] ⊗ Δ[1] ⟶ X) :
