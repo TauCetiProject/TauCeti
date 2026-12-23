@@ -17,7 +17,6 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 import TauCeti.AlgebraicGeometry.Cover.Open
 

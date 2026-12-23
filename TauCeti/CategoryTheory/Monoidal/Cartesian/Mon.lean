@@ -34,9 +34,10 @@ representing objects with their monoid structures transported by `MonObj.ofRepre
 * `CategoryTheory.isMonHom_iff_mul_hom`: a morphism into a group object is a monoid homomorphism
   exactly when it is compatible with the multiplications.
 * `CategoryTheory.Adjunction.homMulEquiv`: transposition along an adjunction with a monoidal right
-  adjoint, as an isomorphism of point monoids. It preserves units and products
-  (`CategoryTheory.Adjunction.homEquiv_one`, `homEquiv_mul`, `homEquiv_symm_one`,
-  `homEquiv_symm_mul`).
+  adjoint, as an isomorphism of point monoids. Both directions of `adj.homEquiv` preserve units,
+  products and natural powers (`CategoryTheory.Adjunction.homMulEquiv_one`, `homMulEquiv_mul`,
+  `homMulEquiv_pow` and their `_symm_` forms), and for group objects inverses and integer powers
+  (`homMulEquiv_inv`, `homMulEquiv_zpow`).
 * `CategoryTheory.homMulEquivToProd`: the points of a product `M ⊗ N` of monoid objects are the
   pairs of points of `M` and `N`, as monoids.
 * `CategoryTheory.Functor.RepresentableBy.isMonHom_homOfNatTrans`: the morphism of representing
@@ -113,7 +114,7 @@ variable {D : Type u₁} [Category.{v₁} D] [CartesianMonoidalCategory D] {L : 
 /-- **Transposition preserves the multiplication of points.** For `L ⊣ F` with `F` monoidal and a
 monoid object `M`, the bijection `adj.homEquiv T M` between the points of `M` over `L T` and the
 points of `F M` over `T` is an isomorphism of monoids. -/
-@[expose] def homMulEquiv (adj : L ⊣ F) (T : D) (M : C) [MonObj M] :
+def homMulEquiv (adj : L ⊣ F) (T : D) (M : C) [MonObj M] :
     (L.obj T ⟶ M) ≃* (T ⟶ F.obj M) where
   toEquiv := adj.homEquiv T M
   map_mul' x y := by simp [Adjunction.homEquiv_unit, Functor.map_mul, MonObj.comp_mul]
@@ -132,27 +133,63 @@ theorem homMulEquiv_symm_apply (adj : L ⊣ F) {T : D} {M : C} [MonObj M] (x : T
 
 /-- Transposition along the adjunction sends the unit point to the unit point. -/
 @[simp]
-theorem homEquiv_one (adj : L ⊣ F) {T : D} {M : C} [MonObj M] : adj.homEquiv T M 1 = 1 :=
+theorem homMulEquiv_one (adj : L ⊣ F) {T : D} {M : C} [MonObj M] : adj.homEquiv T M 1 = 1 :=
   map_one (adj.homMulEquiv T M)
 
 /-- Transposition along the adjunction preserves products of points. -/
 @[simp]
-theorem homEquiv_mul (adj : L ⊣ F) {T : D} {M : C} [MonObj M] (x y : L.obj T ⟶ M) :
+theorem homMulEquiv_mul (adj : L ⊣ F) {T : D} {M : C} [MonObj M] (x y : L.obj T ⟶ M) :
     adj.homEquiv T M (x * y) = adj.homEquiv T M x * adj.homEquiv T M y :=
   map_mul (adj.homMulEquiv T M) x y
 
+/-- Transposition along the adjunction preserves natural powers of points. -/
+@[simp]
+theorem homMulEquiv_pow (adj : L ⊣ F) {T : D} {M : C} [MonObj M] (x : L.obj T ⟶ M) (n : ℕ) :
+    adj.homEquiv T M (x ^ n) = adj.homEquiv T M x ^ n :=
+  map_pow (adj.homMulEquiv T M) x n
+
+/-- Transposition along the adjunction preserves inverses of points. -/
+@[simp]
+theorem homMulEquiv_inv (adj : L ⊣ F) {T : D} {M : C} [GrpObj M] (x : L.obj T ⟶ M) :
+    adj.homEquiv T M x⁻¹ = (adj.homEquiv T M x)⁻¹ :=
+  map_inv (adj.homMulEquiv T M) x
+
+/-- Transposition along the adjunction preserves integer powers of points. -/
+@[simp]
+theorem homMulEquiv_zpow (adj : L ⊣ F) {T : D} {M : C} [GrpObj M] (x : L.obj T ⟶ M) (n : ℤ) :
+    adj.homEquiv T M (x ^ n) = adj.homEquiv T M x ^ n :=
+  map_zpow (adj.homMulEquiv T M) x n
+
 /-- Inverse transposition along the adjunction sends the unit point to the unit point. -/
 @[simp]
-theorem homEquiv_symm_one (adj : L ⊣ F) {T : D} {M : C} [MonObj M] :
+theorem homMulEquiv_symm_one (adj : L ⊣ F) {T : D} {M : C} [MonObj M] :
     (adj.homEquiv T M).symm 1 = 1 :=
   map_one (adj.homMulEquiv T M).symm
 
 /-- Inverse transposition along the adjunction preserves products of points. -/
 @[simp]
-theorem homEquiv_symm_mul (adj : L ⊣ F) {T : D} {M : C} [MonObj M] (x y : T ⟶ F.obj M) :
+theorem homMulEquiv_symm_mul (adj : L ⊣ F) {T : D} {M : C} [MonObj M] (x y : T ⟶ F.obj M) :
     (adj.homEquiv T M).symm (x * y) =
       (adj.homEquiv T M).symm x * (adj.homEquiv T M).symm y :=
   map_mul (adj.homMulEquiv T M).symm x y
+
+/-- Inverse transposition along the adjunction preserves natural powers of points. -/
+@[simp]
+theorem homMulEquiv_symm_pow (adj : L ⊣ F) {T : D} {M : C} [MonObj M] (x : T ⟶ F.obj M) (n : ℕ) :
+    (adj.homEquiv T M).symm (x ^ n) = (adj.homEquiv T M).symm x ^ n :=
+  map_pow (adj.homMulEquiv T M).symm x n
+
+/-- Inverse transposition along the adjunction preserves inverses of points. -/
+@[simp]
+theorem homMulEquiv_symm_inv (adj : L ⊣ F) {T : D} {M : C} [GrpObj M] (x : T ⟶ F.obj M) :
+    (adj.homEquiv T M).symm x⁻¹ = ((adj.homEquiv T M).symm x)⁻¹ :=
+  map_inv (adj.homMulEquiv T M).symm x
+
+/-- Inverse transposition along the adjunction preserves integer powers of points. -/
+@[simp]
+theorem homMulEquiv_symm_zpow (adj : L ⊣ F) {T : D} {M : C} [GrpObj M] (x : T ⟶ F.obj M)
+    (n : ℤ) : (adj.homEquiv T M).symm (x ^ n) = (adj.homEquiv T M).symm x ^ n :=
+  map_zpow (adj.homMulEquiv T M).symm x n
 
 end Adjunction
 

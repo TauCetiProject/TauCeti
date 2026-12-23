@@ -269,7 +269,7 @@ lemma cubeClass_pullback_fst (c : LineBundleClass G.left) :
       Over.mapPullbackAdj_homEquiv_symm_lift_comp_μ]
   dsimp only
   rw [← Over.mapPullbackAdj_homEquiv_symm_left, hp, pullback_cubeClass,
-    ← Adjunction.homEquiv_symm_mul]
+    ← Adjunction.homMulEquiv_symm_mul]
   have hbase := pullback_cubeClass (pullback (Limits.pullback.fst G.hom s) c) x y z
   rw [hl, Over.id_left, pullback_id] at hbase
   simpa only [pairing_pullback_fst] using hbase

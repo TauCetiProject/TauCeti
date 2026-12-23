@@ -11,7 +11,6 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 import TauCeti.CategoryTheory.Comma.Over
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # Products and base-change factorizations in a slice category
@@ -42,10 +41,7 @@ pair of their transposes. Consequently
 `μ ≫ (Over.pullback p).map e` of a pairing `e : A ⊗ B ⟶ M`, evaluated on transposed points, into
 `e` evaluated on the original points, and
 `CategoryTheory.Over.mapPullbackAdj_homEquiv_symm_smul` identifies the transpose of an action
-on base-changed points with the action on their transposes. For monoid objects the transpose
-preserves natural powers of points; for group objects it also preserves inverses and integer
-powers. Its preservation of products and units is the general
-`CategoryTheory.Adjunction.homEquiv_symm_mul` and `CategoryTheory.Adjunction.homEquiv_symm_one`.
+on base-changed points with the action on their transposes.
 
 `CategoryTheory.Over.Hom.left_comp_one_left`: the unit point of a monoid object of `Over S`
 restricts to the unit point along every morphism `q : X ⟶ Y` over `S`.
@@ -156,46 +152,6 @@ lemma mapPullbackAdj_homEquiv_symm_smul
   let := (Over.pullback p).modObjObj M Y
   rw [Hom.smul_def, Hom.smul_def, Functor.modObjObj_smul, ← Category.assoc,
     Adjunction.homEquiv_naturality_right_symm, mapPullbackAdj_homEquiv_symm_lift_comp_μ]
-
-section
-
-open scoped MonObj
-
-variable {S' : C} (s : S' ⟶ S) {G : Over S} [MonObj G] {T : Over S'}
-
-/-- The transpose along `Over.map s ⊣ Over.pullback s` preserves natural powers of points. -/
-@[simp]
-lemma mapPullbackAdj_homEquiv_symm_pow (p : T ⟶ (Over.pullback s).obj G) (n : ℕ) :
-    ((Over.mapPullbackAdj s).homEquiv T G).symm (p ^ n) =
-      ((Over.mapPullbackAdj s).homEquiv T G).symm p ^ n := by
-  simpa only [Adjunction.homMulEquiv_symm_apply] using
-    map_pow ((Over.mapPullbackAdj s).homMulEquiv T G).symm p n
-
-end
-
-section
-
-open scoped MonObj
-
-variable {S' : C} (s : S' ⟶ S) {G : Over S} [GrpObj G] {T : Over S'}
-
-/-- The transpose along `Over.map s ⊣ Over.pullback s` preserves inverses of points. -/
-@[simp]
-lemma mapPullbackAdj_homEquiv_symm_inv (p : T ⟶ (Over.pullback s).obj G) :
-    ((Over.mapPullbackAdj s).homEquiv T G).symm p⁻¹ =
-      (((Over.mapPullbackAdj s).homEquiv T G).symm p)⁻¹ := by
-  simpa only [Adjunction.homMulEquiv_symm_apply] using
-    map_inv ((Over.mapPullbackAdj s).homMulEquiv T G).symm p
-
-/-- The transpose along `Over.map s ⊣ Over.pullback s` preserves integer powers of points. -/
-@[simp]
-lemma mapPullbackAdj_homEquiv_symm_zpow (p : T ⟶ (Over.pullback s).obj G) (n : ℤ) :
-    ((Over.mapPullbackAdj s).homEquiv T G).symm (p ^ n) =
-      ((Over.mapPullbackAdj s).homEquiv T G).symm p ^ n := by
-  simpa only [Adjunction.homMulEquiv_symm_apply] using
-    map_zpow ((Over.mapPullbackAdj s).homMulEquiv T G).symm p n
-
-end
 
 /-! ### Multiplicative morphisms between slices over different bases -/
 
