@@ -55,10 +55,13 @@ inverse different idele; here `S` is any set stable under conjugation and the in
 
 public section
 
-open Matrix NumberField NumberField.IsCMField
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing IsDedekindDomain.HeightOneSpectrum Matrix
+  NumberField NumberField.IsCMField
 open scoped NumberField.AdeleRing
 
 namespace TauCeti.IsotropicSplitting
+
+section General
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {n n₀ p : Type*} [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p]
@@ -104,6 +107,21 @@ theorem centerCoeff_smul_eq_zero_of_orthonormal {ζ₄ ζ₇ : E} (h₄ : IsPrim
   rw [← hq, ← hT]
   simp [Matrix.map_mul, Matrix.mul_assoc, star_eq_conjTranspose, conjTranspose_mul,
     conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
+
+end General
+
+/-! The Levi decomposition `exists_eq_adelicUnipotent_mul_adelicLevi_of_mul_k` needs `E : Type`. -/
+
+section Weil
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E]
+  {n n₀ p : Type*} [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p]
+  [DecidableEq p] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s}
+  {V₀ : FramedHermitianSpace E s₀} (D : IsotropicSplitting V.gram V₀.gram p)
+  {j : Eˣ} (hj : star (j : E) = -j) {f : adelicUnitaryGroup E s → ℂ}
+  (hΓ : ∀ γ ∈ V.rationalPoints, ∀ g, f (γ * g) = f g) (hf : Continuous f)
+
+include hΓ hf
 
 /-- **Vanishing at unimodular lattices.** Let `E` contain primitive fourth and seventh roots of
 unity, `W` Weil data with `t = j α (conj α)`, and `J'` the Gram matrix of a hermitian space with an
@@ -179,5 +197,7 @@ theorem centerCoeff_j_smul_eq_zero_of_agreesOnCut {Φ : CMType E} (W : WeilData 
     simpa [Units.val_mul, Matrix.mul_assoc, star_eq_conjTranspose] using hq
   · rw [W.siegelBracket_j_smul, ← ha, ← hQ] at hκT
     simpa [Units.val_mul, Matrix.mul_assoc, star_eq_conjTranspose] using hκT
+
+end Weil
 
 end TauCeti.IsotropicSplitting
