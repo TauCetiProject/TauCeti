@@ -18,8 +18,8 @@ import TauCeti.Topology.Circle.AddCircle
 /-!
 # Weight spaces of a circle subgroup
 
-Let `U` be a continuous representation of a monoid `G` on a complex inner product space `H`, and
-let `κ : Circle →* G` be a circle subgroup. The **weight space** of weight `j : ℤ` is
+Let `U` be a continuous representation of a monoid `G` on a complex normed space `E`, and let
+`κ : Circle →* G` be a circle subgroup. The **weight space** of weight `j : ℤ` is
 
 `weightSpace U κ j = {v | U (κ u) v = u ^ j • v for every u : Circle}`,
 
@@ -27,7 +27,8 @@ the eigenspace of the character `u ↦ u ^ j` of the restriction of `U` along `�
 (`Representation.charEigenspace`), hence a closed subspace
 (`ContRepresentation.isClosed_weightSpace`).
 
-For a unitary representation the weight spaces of distinct weights are orthogonal. If moreover
+On an inner product space `H` on which the circle subgroup acts unitarily (`U.restrict κ` is
+unitary), the weight spaces of distinct weights are orthogonal. If moreover
 `H` is complete and the orbits `u ↦ U (κ u) v` are continuous, the weight spaces span a dense
 subspace, so `H` is the Hilbert sum of the weight spaces (`isHilbertSum_weightSpace`). Density
 comes from Fourier analysis on the circle: for `t` in `AddCircle T`, the `n`-th Fourier
@@ -48,14 +49,14 @@ elements in Euler angles.
 ## Main results
 
 * `ContRepresentation.mem_weightSpace`: the defining property of a weight vector.
-* `ContRepresentation.IsUnitary.inner_apply_of_mem_weightSpace`: for a unitary representation,
-  `⟪v, U (κ u) x⟫ = u ^ j * ⟪v, x⟫` for a weight vector `v` of weight `j`.
+* `ContRepresentation.IsUnitary.inner_apply_of_mem_weightSpace`: if the circle subgroup acts
+  unitarily, `⟪v, U (κ u) x⟫ = u ^ j * ⟪v, x⟫` for a weight vector `v` of weight `j`.
 * `ContRepresentation.IsUnitary.orthogonalFamily_weightSpace`: weight spaces of distinct weights
   are orthogonal.
 * `ContRepresentation.fourierCoeff_orbit_mem_weightSpace`: the Fourier coefficients of an orbit of
   the circle subgroup are weight vectors.
-* `ContRepresentation.isHilbertSum_weightSpace`: **weight decomposition**, a unitary
-  representation with continuous orbits on the circle subgroup is the Hilbert sum of its weight
+* `ContRepresentation.isHilbertSum_weightSpace`: **weight decomposition**, a representation on
+  which the circle subgroup acts unitarily with continuous orbits is the Hilbert sum of its weight
   spaces.
 * `ContRepresentation.matrixElement_weightSpace`: **weight law of matrix elements**.
 
@@ -78,12 +79,14 @@ open scoped InnerProductSpace
 
 namespace ContRepresentation
 
-variable {G H : Type*} [Monoid G] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-  (U : ContRepresentation ℂ G H) (κ : Circle →* G)
+section Normed
+
+variable {G E : Type*} [Monoid G] [NormedAddCommGroup E] [NormedSpace ℂ E]
+  (U : ContRepresentation ℂ G E) (κ : Circle →* G)
 
 /-- The **weight space** `{v | U (κ u) v = u ^ j • v for every u}` of weight `j` of the circle
 subgroup `κ`: the eigenspace of the character `u ↦ u ^ j` of the restriction of `U` along `κ`. -/
-def weightSpace (j : ℤ) : Submodule ℂ H :=
+def weightSpace (j : ℤ) : Submodule ℂ E :=
   Representation.charEigenspace (U.toRepresentation.comp κ) (Circle.toUnits.comp (zpowGroupHom j))
 
 /-- Unfold a weight space to the eigenspace of the character `u ↦ u ^ j`. -/
@@ -94,46 +97,23 @@ theorem weightSpace_def (j : ℤ) :
   (rfl)
 
 /-- Each weight space of the circle subgroup is closed. -/
-theorem isClosed_weightSpace (j : ℤ) : IsClosed (U.weightSpace κ j : Set H) :=
+theorem isClosed_weightSpace (j : ℤ) : IsClosed (U.weightSpace κ j : Set E) :=
   U.isClosed_charEigenspace κ _
 
 variable {U κ}
 
 /-- A vector has weight `j` exactly when `U (κ u)` acts on it by `u ^ j` for every `u`. -/
 @[simp]
-theorem mem_weightSpace {j : ℤ} {v : H} :
+theorem mem_weightSpace {j : ℤ} {v : E} :
     v ∈ U.weightSpace κ j ↔ ∀ u : Circle, U (κ u) v = (u : ℂ) ^ j • v := by
   simp [weightSpace_def, toMonoidHom_apply]
-
-/-- For a unitary representation, a weight vector `v` of weight `j` satisfies
-`⟪v, U (κ u) x⟫ = u ^ j * ⟪v, x⟫`: the adjoint of `U (κ u)` acts on `v` by `conj (u ^ j)`. -/
-theorem IsUnitary.inner_apply_of_mem_weightSpace (hU : U.IsUnitary) {j : ℤ} {v : H}
-    (hv : v ∈ U.weightSpace κ j) (u : Circle) (x : H) :
-    ⟪v, U (κ u) x⟫_ℂ = (u : ℂ) ^ j * ⟪v, x⟫_ℂ := by
-  rw [← restrict_apply U κ u, (hU.restrict κ).inner_map_right, restrict_apply,
-    mem_weightSpace.mp hv u⁻¹, inner_smul_left, map_zpow₀ (starRingEnd ℂ), Circle.coe_inv_eq_conj,
-    Complex.conj_conj]
-
-/-- For a unitary representation, weight spaces of distinct weights are orthogonal. -/
-theorem IsUnitary.orthogonalFamily_weightSpace (hU : U.IsUnitary) :
-    OrthogonalFamily ℂ (fun j : ℤ ↦ U.weightSpace κ j) fun j ↦ (U.weightSpace κ j).subtypeₗᵢ := by
-  refine orthogonalFamily_iff_pairwise.mpr fun i j hij ↦ ?_
-  -- At `u = exp i` the two weights differ, since the integer powers of `exp i` are distinct.
-  set u := Circle.exp 1
-  have hu : (u : ℂ) ^ i ≠ (u : ℂ) ^ j :=
-    fun h ↦ hij (Complex.exp_I_zpow_injective (by simpa [u, Circle.coe_exp] using h))
-  -- The weight spaces lie in eigenspaces of the isometry `U (κ u)` for distinct eigenvalues.
-  set T : H →ₗᵢ[ℂ] H := (U (κ u) : H →ₗ[ℂ] H).isometryOfInner (hU.inner_map_map _)
-  have hle (k : ℤ) : U.weightSpace κ k ≤ Module.End.eigenspace T.toLinearMap ((u : ℂ) ^ k) :=
-    fun v hv ↦ Module.End.mem_eigenspace_iff.mpr (mem_weightSpace.mp hv u)
-  exact (T.orthogonalFamily_eigenspaces.isOrtho hu).mono (hle i) (hle j)
 
 /-- The `n`-th Fourier coefficient `∫ e_{-n}(t) • U (κ (toCircle t)) v dt` of an orbit of the
 circle subgroup, read on `AddCircle T`, is a weight vector of weight `n`.
 The Bochner integral is zero if `H` is incomplete or the integrand is not integrable. -/
-theorem fourierCoeff_orbit_mem_weightSpace {T : ℝ} [hT : Fact (0 < T)] (v : H) (n : ℤ) :
+theorem fourierCoeff_orbit_mem_weightSpace {T : ℝ} [hT : Fact (0 < T)] (v : E) (n : ℤ) :
     AddCircle.fourierCoeff (fun t : AddCircle T ↦ U (κ (toCircle t)) v) n ∈ U.weightSpace κ n := by
-  set F : AddCircle T → H := fun t ↦ U (κ (toCircle t)) v
+  set F : AddCircle T → E := fun t ↦ U (κ (toCircle t)) v
   refine mem_weightSpace.mpr fun u ↦ ?_
   obtain ⟨s, rfl⟩ := surjective_toCircle hT.out.ne' u
   -- Acting by `κ (toCircle s)` translates the orbit by `s`.
@@ -149,9 +129,39 @@ theorem fourierCoeff_orbit_mem_weightSpace {T : ℝ} [hT : Fact (0 < T)] (v : H)
     _ = (toCircle s : ℂ) ^ n • AddCircle.fourierCoeff F n := by
         rw [TauCeti.fourierCoeff_comp_add_right, TauCeti.fourier_apply_eq_coe_toCircle_zpow]
 
-/-- **Weight decomposition.** A unitary representation on a Hilbert space whose orbits
-`u ↦ U (κ u) v` on the circle subgroup are continuous is the Hilbert sum of its weight spaces. -/
-theorem isHilbertSum_weightSpace [CompleteSpace H] (hU : U.IsUnitary)
+end Normed
+
+section InnerProduct
+
+variable {G H : Type*} [Monoid G] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+  {U : ContRepresentation ℂ G H} {κ : Circle →* G}
+
+/-- If the circle subgroup acts unitarily, a weight vector `v` of weight `j` satisfies
+`⟪v, U (κ u) x⟫ = u ^ j * ⟪v, x⟫`: the adjoint of `U (κ u)` acts on `v` by `conj (u ^ j)`. -/
+theorem IsUnitary.inner_apply_of_mem_weightSpace (hU : (U.restrict κ).IsUnitary) {j : ℤ} {v : H}
+    (hv : v ∈ U.weightSpace κ j) (u : Circle) (x : H) :
+    ⟪v, U (κ u) x⟫_ℂ = (u : ℂ) ^ j * ⟪v, x⟫_ℂ := by
+  rw [← restrict_apply U κ u, hU.inner_map_right, restrict_apply,
+    mem_weightSpace.mp hv u⁻¹, inner_smul_left, map_zpow₀ (starRingEnd ℂ), Circle.coe_inv_eq_conj,
+    Complex.conj_conj]
+
+/-- If the circle subgroup acts unitarily, weight spaces of distinct weights are orthogonal. -/
+theorem IsUnitary.orthogonalFamily_weightSpace (hU : (U.restrict κ).IsUnitary) :
+    OrthogonalFamily ℂ (fun j : ℤ ↦ U.weightSpace κ j) fun j ↦ (U.weightSpace κ j).subtypeₗᵢ := by
+  refine orthogonalFamily_iff_pairwise.mpr fun i j hij ↦ ?_
+  -- At `u = exp i` the two weights differ, since the integer powers of `exp i` are distinct.
+  set u := Circle.exp 1
+  have hu : (u : ℂ) ^ i ≠ (u : ℂ) ^ j :=
+    fun h ↦ hij (Complex.exp_I_zpow_injective (by simpa [u, Circle.coe_exp] using h))
+  -- The weight spaces lie in eigenspaces of the isometry `U (κ u)` for distinct eigenvalues.
+  set T : H →ₗᵢ[ℂ] H := (U (κ u) : H →ₗ[ℂ] H).isometryOfInner (hU.inner_map_map u)
+  have hle (k : ℤ) : U.weightSpace κ k ≤ Module.End.eigenspace T.toLinearMap ((u : ℂ) ^ k) :=
+    fun v hv ↦ Module.End.mem_eigenspace_iff.mpr (mem_weightSpace.mp hv u)
+  exact (T.orthogonalFamily_eigenspaces.isOrtho hu).mono (hle i) (hle j)
+
+/-- **Weight decomposition.** A representation on a Hilbert space on which the circle subgroup
+acts unitarily with continuous orbits `u ↦ U (κ u) v` is the Hilbert sum of its weight spaces. -/
+theorem isHilbertSum_weightSpace [CompleteSpace H] (hU : (U.restrict κ).IsUnitary)
     (hκ : ∀ v, Continuous fun u ↦ U (κ u) v) :
     IsHilbertSum ℂ (fun j : ℤ ↦ U.weightSpace κ j) fun j ↦ (U.weightSpace κ j).subtypeₗᵢ := by
   have (j : ℤ) : CompleteSpace (U.weightSpace κ j) :=
@@ -177,9 +187,10 @@ theorem isHilbertSum_weightSpace [CompleteSpace H] (hU : U.IsUnitary)
   exact inner_self_eq_zero.mp h00
 
 /-- **Weight law of matrix elements.** If the basis vectors `e m` and `e n` are weight vectors of
-weights `jm` and `jn` of a unitary representation, then
+weights `jm` and `jn` of a representation on which the circle subgroup acts unitarily, then
 `D_{mn}(κ u₁ * g * κ u₂) = u₁ ^ jm * u₂ ^ jn * D_{mn}(g)`. -/
-theorem matrixElement_weightSpace {ι : Type*} (hU : U.IsUnitary) (e : HilbertBasis ι ℂ H)
+theorem matrixElement_weightSpace {ι : Type*} (hU : (U.restrict κ).IsUnitary)
+    (e : HilbertBasis ι ℂ H)
     (m n : ι) (jm jn : ℤ) (hm : e m ∈ U.weightSpace κ jm) (hn : e n ∈ U.weightSpace κ jn)
     (u₁ u₂ : Circle) (g : G) :
     matrixElement U e m n (κ u₁ * g * κ u₂) =
@@ -187,5 +198,7 @@ theorem matrixElement_weightSpace {ι : Type*} (hU : U.IsUnitary) (e : HilbertBa
   simp only [matrixElement_def, map_mul, mul_apply_eq_comp]
   rw [hU.inner_apply_of_mem_weightSpace hm, mem_weightSpace.mp hn, map_smul, inner_smul_right,
     mul_assoc]
+
+end InnerProduct
 
 end ContRepresentation
