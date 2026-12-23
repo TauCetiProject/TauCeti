@@ -49,7 +49,7 @@ A compact set meets only finitely many left cosets of an open subgroup
   can be tested on any open subgroup.
 * `Subgroup.continuous_iff_forall_continuous_mul_of_isOpen`: continuity of a map can be tested on
   the right cosets of an open subgroup.
-* `Subgroup.continuous_of_map_mul_of_isOpen`: a choice of representatives of the right cosets of an
+* `Subgroup.continuous_of_isOpen_of_map_smul`: a choice of representatives of the right cosets of an
   open subgroup is continuous.
 * `MonoidHom.openSubgroupComapOrderIsoOfSurjective`: the correspondence theorem for a surjective
   homomorphism with open kernel, between the subgroups of its target and the open subgroups of its
@@ -219,7 +219,7 @@ theorem Subgroup.continuous_iff_forall_continuous_mul_of_isOpen {G X : Type*} [G
 /-- When right translations are continuous, a map `r` from a group to an open subgroup `H` with
 `r (h * x) = h * r x` is continuous. Such a map is a choice of the representative `(r x)⁻¹ * x` in
 each right coset `H * x`. -/
-theorem Subgroup.continuous_of_map_mul_of_isOpen {G : Type*} [Group G] [TopologicalSpace G]
+theorem Subgroup.continuous_of_isOpen_of_map_smul {G : Type*} [Group G] [TopologicalSpace G]
     [ContinuousConstSMul Gᵐᵒᵖ G] (H : Subgroup G) (hH : IsOpen (H : Set G)) {r : G → H}
     (hr : ∀ (h : H) (x : G), r (h * x) = h * r x) : Continuous r := by
   rw [H.continuous_iff_forall_continuous_mul_of_isOpen hH]

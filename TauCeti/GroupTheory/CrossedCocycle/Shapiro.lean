@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Map
 public import TauCeti.GroupTheory.CrossedCocycle.Coinduced
 public import TauCeti.GroupTheory.CrossedCocycle.Continuous
 public import TauCeti.GroupTheory.GroupAction.Coinduced.Topology
+public import TauCeti.Topology.Algebra.Group.Basic
 import TauCeti.CategoryTheory.IsomorphismClasses
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
@@ -31,7 +32,7 @@ choices are canonically isomorphic, and these isomorphisms compose. When both ch
 normalized by `r 1 = 1`, the isomorphism is the only one
 whose gauges have the value `1` at `1`. A normalized map `r` always exists, by
 `Subgroup.exists_isComplement_right`. Since `H` is open, each such map is continuous, by
-`Subgroup.continuous_of_map_mul_of_isOpen`. The index of `H` need not be finite.
+`Subgroup.continuous_of_isOpen_of_map_smul`. The index of `H` need not be finite.
 
 The groupoid of continuous crossed cocycles of a Weil group with values in the points of a dual
 group is the groupoid of Langlands parameters, and the dual group of a Weil restriction is a
@@ -117,7 +118,7 @@ the subgroup need not have continuous orbit maps. -/
 theorem continuous_coinducedExtend [ContinuousConstSMul A A] (r : W → H)
     (hr : ∀ (h : H) (x : W), r (h * x) = h * r x)
     {c : CrossedCocycle α} (hc : Continuous c) : Continuous (c.coinducedExtend r hr) := by
-  have hr' : Continuous r := H.continuous_of_map_mul_of_isOpen hH hr
+  have hr' : Continuous r := H.continuous_of_isOpen_of_map_smul hH hr
   refine continuous_induced_rng.2 (continuous_pi fun x ↦ ?_)
   simpa [Function.comp_def] using
     (continuous_const_smul (c (r x))⁻¹).comp (hc.comp (hr'.comp (continuous_const_mul x)))
@@ -468,10 +469,9 @@ theorem shapiroEquivalence_counitIso_inv_app_hom (hr₁ : r 1 = 1)
 end Equivalence
 
 /-- The Shapiro functor is an equivalence, without a choice of representatives. -/
-instance isEquivalence_shapiroFunctor : (shapiroFunctor hH hα).IsEquivalence := by
-  obtain ⟨T, hT, -⟩ := H.exists_isComplement_right 1
-  exact (shapiroEquivalence hH hα (fun x ↦ (hT.equiv x).1)
-    (fun h x ↦ by rw [hT.equiv_mul_left])).isEquivalence_functor
+instance isEquivalence_shapiroFunctor : (shapiroFunctor hH hα).IsEquivalence :=
+  (shapiroEquivalence hH hα (normalizedRepresentative H)
+    (normalizedRepresentative_mul H)).isEquivalence_functor
 
 /-- **Shapiro's lemma for gauge classes.** Restriction to an open subgroup followed by evaluation
 at `1` is a bijection from the gauge classes of continuous crossed cocycles in the coinduced group

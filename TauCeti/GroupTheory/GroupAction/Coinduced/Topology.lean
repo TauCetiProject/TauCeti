@@ -23,7 +23,6 @@ multiplication. The index of `H` need not be finite.
 
 ## Main results
 
-* `MonoidHom.continuousMul_coinducedSubgroup`: multiplication on the coinduced group is continuous.
 * `MonoidHom.continuous_coinducedEval`: evaluation at `1` is continuous.
 * `MonoidHom.continuous_coe_coinducedSubgroup`: the elements of the coinduced group are continuous.
 * `MonoidHom.continuous_coinducedAction_apply`: the action of `W` has continuous orbit maps.
@@ -34,11 +33,6 @@ public section
 namespace MonoidHom
 
 variable {W A : Type*} [Group W] [Group A] [TopologicalSpace A] {H : Subgroup W}
-
-/-- Multiplication on the coinduced group is continuous. -/
-instance continuousMul_coinducedSubgroup [ContinuousMul A] (α : H →* MulAut A) :
-    ContinuousMul α.coinducedSubgroup :=
-  α.coinducedSubgroup.toSubmonoid.continuousMul
 
 /-- Evaluation at `1` is continuous on the coinduced group. -/
 theorem continuous_coinducedEval (α : H →* MulAut A) : Continuous α.coinducedEval :=
