@@ -75,15 +75,23 @@ section Uniqueness
 
 variable {R : Type*} [CommSemiring R] {δ : R} {n : ℕ}
 
-/-- An element killed on the right by every generator multiplies every element on the left as
-the scalar given by the augmentation. -/
-theorem mul_eq_aug_smul_of_mul_e_eq_zero {f : TemperleyLieb R δ n}
-    (hf : ∀ i, f * e δ i = 0) (x : TemperleyLieb R δ n) : f * x = aug x • f := by
+/-- In a representation `ρ` of the Temperley–Lieb algebra, an element killed on the right by the
+image of every generator multiplies the image of every element on the left as the scalar given by
+the augmentation. -/
+theorem mul_map_eq_aug_smul_of_mul_map_e_eq_zero {A : Type*} [Semiring A] [Algebra R A]
+    (ρ : TemperleyLieb R δ n →ₐ[R] A) {f : A} (hf : ∀ i, f * ρ (e δ i) = 0)
+    (x : TemperleyLieb R δ n) : f * ρ x = aug x • f := by
   induction x using TemperleyLieb.induction with
   | e i => simp [hf]
   | algebraMap r => simp [Algebra.smul_def, Algebra.commutes]
-  | add x y hx hy => rw [mul_add, hx, hy, map_add, add_smul]
-  | mul x y hx hy => rw [← mul_assoc, hx, smul_mul_assoc, hy, smul_smul, map_mul]
+  | add x y hx hy => rw [map_add, mul_add, hx, hy, map_add, add_smul]
+  | mul x y hx hy => rw [map_mul, ← mul_assoc, hx, smul_mul_assoc, hy, smul_smul, map_mul]
+
+/-- An element killed on the right by every generator multiplies every element on the left as
+the scalar given by the augmentation. -/
+theorem mul_eq_aug_smul_of_mul_e_eq_zero {f : TemperleyLieb R δ n}
+    (hf : ∀ i, f * e δ i = 0) (x : TemperleyLieb R δ n) : f * x = aug x • f :=
+  mul_map_eq_aug_smul_of_mul_map_e_eq_zero (AlgHom.id R _) hf x
 
 /-- In a representation `ρ` of the Temperley–Lieb algebra, the elements act on an element killed on
 the left by the image of every generator as the scalars given by the augmentation. -/
