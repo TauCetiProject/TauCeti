@@ -9,13 +9,15 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Nat.PrimeFin
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Data.Fintype.Order
 import TauCeti.Data.ZMod.ValMinAbs
 
 /-!
 # Integers read in `ZMod p`
 
-Five facts about the cast of integers into `ZMod p`. The least nonnegative residue of an integer
+Facts about the cast of integers into `ZMod p`. The least nonnegative residue of an integer
 modulo `p` reduces to that integer in `ZMod p` (`ZMod.natCast_toNat_emod`). Bézout's identity
 `c q + d p = 1`, read in `ZMod p`, says that `c` is an inverse of `q`
 (`ZMod.intCast_mul_intCast_eq_one`). Weighting each
@@ -65,5 +67,24 @@ theorem mem_primeFactors_natAbs_of_intCast_eq_zero (hp : p.Prime) {n : ℤ} (hn 
     (h : (n : ZMod p) = 0) : p ∈ n.natAbs.primeFactors :=
   Nat.mem_primeFactors.mpr ⟨hp, Int.natCast_dvd.mp ((intCast_zmod_eq_zero_iff_dvd n p).mp h),
     Int.natAbs_ne_zero.mpr hn⟩
+
+end ZMod
+
+namespace ZMod
+
+variable {m : ℕ} [NeZero m]
+
+/-- The whole and fractional parts of a translated cyclic index recover its signed weight. -/
+theorem ediv_add_zmod_val_div (a : ℤ) (i : ZMod m) :
+    (((a + i.val) / m : ℤ) : ℚ) + ((i + a).val : ℚ) / m = (i.val : ℚ) / m + (a : ℚ) / m := by
+  have he : ((i + a).val : ℤ) + m * ((a + i.val) / (m : ℤ)) = a + i.val := by
+    have h := ZMod.val_intCast (n := m) (a + i.val)
+    rw [Int.cast_add, Int.cast_natCast, ZMod.natCast_zmod_val, add_comm (a : ZMod m)] at h
+    rw [h, Int.emod_add_mul_ediv]
+  have hq := congrArg (Int.cast : ℤ → ℚ) he
+  push_cast at hq
+  have hm : (m : ℚ) ≠ 0 := by exact_mod_cast NeZero.ne m
+  field_simp
+  linarith
 
 end ZMod
