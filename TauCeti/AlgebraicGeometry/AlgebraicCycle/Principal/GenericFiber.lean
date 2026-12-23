@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.Degree
 public import TauCeti.AlgebraicGeometry.Fibers.Stalk
 public import TauCeti.AlgebraicGeometry.Fibers.Composition
+import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.Norm
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.ResidueDegree
@@ -35,12 +36,16 @@ the local rings of `X` (`AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_fiberι`), 
 coefficient is the degree of the principal cycle of `r` on `X_η`, a proper integral curve over
 `κ(η)`, which vanishes by `TauCeti.AlgebraicGeometry.AlgebraicCycle.degree_div`.
 
-This is the identity that makes proper pushforward of cycles compatible with rational equivalence
-along morphisms that contract the supporting subvarieties.
+The two cases together give the pushforward of the principal cycle of a function pulled back from
+`Y`: `f_* div(f^* r) = deg(f) • div r`, with `deg(f) = 0` when the fibres have positive dimension
+(`AlgebraicGeometry.Scheme.Hom.map_height_div_functionFieldMap_of_isProper`).
+
+The vanishing is the identity that makes proper pushforward of cycles compatible with rational
+equivalence along morphisms that contract the supporting subvarieties.
 
 ## References
 
-* W. Fulton, *Intersection Theory*, 2nd ed. (1998), Proposition 1.4(a).
+* W. Fulton, *Intersection Theory*, 2nd ed. (1998), Proposition 1.4.
 * The Stacks Project, Section 42.20, [Tag 02S0](https://stacks.math.columbia.edu/tag/02S0).
 -/
 
@@ -154,5 +159,48 @@ theorem map_height_div_eq_zero (f : X ⟶ Y) [IsProper f] [IsDominant f]
     rw [map_height_div_apply_genericPoint k f r]
     exact _root_.TauCeti.AlgebraicGeometry.AlgebraicCycle.degree_div K _
   · exact map_height_div_apply_eq_zero k f hdim r hy
+
+/-- **Pushforward of the principal cycle of a pulled-back function.** Let `f : X ⟶ Y` be a proper
+dominant morphism of integral schemes, with `Y` locally of finite type over a field. For a nonzero
+rational function `r` on `Y`, `f_* div(f^* r) = deg(f) • div r`, where `deg(f)` is
+`[K(X) : K(Y)]` if this is finite and zero otherwise, that is, if `f` has positive-dimensional
+fibres. The case of a finite morphism, `map_height_div_functionFieldMap`, enters the proof through
+`AlgebraicCycle.degree_div`. -/
+theorem map_height_div_functionFieldMap_of_isProper (f : X ⟶ Y) [IsProper f] [IsDominant f]
+    (r : Y.functionFieldˣ) :
+    haveI := LocallyOfFiniteType.isLocallyNoetherian (f ≫ Y ↘ Spec (.of k))
+    haveI := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
+    _root_.AlgebraicGeometry.AlgebraicCycle.map f height height
+      (div (Units.map f.functionFieldMap.hom.toMonoidHom r)) =
+        f.toRationalMap.topologicalDegree • div r := by
+  have := LocallyOfFiniteType.isLocallyNoetherian (f ≫ Y ↘ Spec (.of k))
+  have := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
+  by_cases hdim : topologicalKrullDim X = topologicalKrullDim Y
+  · let _ := f.functionFieldMap.hom.toAlgebra
+    -- The norm of a function pulled back from `K(Y)` is its power to the degree `[K(X) : K(Y)]`.
+    have hnorm : Units.map (Algebra.norm Y.functionField)
+        (Units.map f.functionFieldMap.hom.toMonoidHom r) =
+          r ^ f.toRationalMap.topologicalDegree := by
+      ext
+      rw [Units.coe_map, Units.coe_map, RingHom.coe_toMonoidHom,
+        Units.val_pow_eq_pow_val, f.toRationalMap.topologicalDegree_eq_finrank
+          (by rw [Hom.functionFieldMap_toRationalMap, RingHom.algebraMap_toAlgebra]),
+        ← Algebra.norm_algebraMap (r : Y.functionField), RingHom.algebraMap_toAlgebra]
+    rw [map_height_div_eq_div_norm k f hdim, hnorm, AlgebraicCycle.div_pow]
+  · refine induced_over (Spec (.of k)) f fun {_ _ _} ↦ ?_
+    have hX := (genericPoint_spec X).height_eq_topologicalKrullDim
+    have hY := (genericPoint_spec Y).height_eq_topologicalKrullDim
+    have hη := f.genericPoint_eq_of_isDominant
+    have hlt : topologicalKrullDim Y < topologicalKrullDim X := by
+      refine lt_of_le_of_ne ?_ (Ne.symm hdim)
+      rw [← hX, ← hY, ← hη]
+      exact_mod_cast f.isClosedMap.specializingMap.height_apply_le_height _
+    have hdeg : f.toRationalMap.topologicalDegree = 0 := by
+      rw [topologicalDegree_toRationalMap, finrank_fieldRange_functionFieldMap_eq_residueDegree]
+      by_contra h
+      have hh := height_apply_eq_height_of_residueDegree_ne_zero k f h
+      rw [hη] at hh
+      exact hdim (by rw [← hX, ← hY, hh])
+    rw [map_height_div_eq_zero k f hlt, hdeg, zero_nsmul]
 
 end AlgebraicGeometry.Scheme.Hom
