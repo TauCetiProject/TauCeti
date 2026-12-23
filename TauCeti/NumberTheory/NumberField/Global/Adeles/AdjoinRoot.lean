@@ -9,9 +9,7 @@ public import TauCeti.NumberTheory.NumberField.AdjoinRoot
 public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteBaseChange
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Norm.Basic
 public import TauCeti.RingTheory.Polynomial.Factors
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Norm.BaseChange
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
@@ -44,8 +42,6 @@ and only if `P` divides `q`.
 * `AdjoinRoot.aeval_finiteAdele_map_finiteAdeleEquiv`: for `σ ∈ Aut(E/F)` and `Q` associated to
   `σ(P)`, the value of `σ(b)` at the root of `Q` is the transport of `b(root)` along the
   isomorphism `E[X]/(P) ≃ E[X]/(Q)` induced by `σ`.
-* `AdjoinRoot.finiteAdeleNorm_aeval_finiteAdele`: the finite adele norm of `q(root)` is the norm of
-  the class of `q` in `𝔸_f(E)[X]/(P)`.
 * `AdjoinRoot.exists_forall_aeval_finiteAdele_eq`: the Chinese remainder theorem at adelic roots:
   values at the adelic roots of the prime factors of a polynomial come from one polynomial over
   `𝔸_f(E)`.
@@ -147,15 +143,6 @@ theorem finiteAdeleEquiv_aeval_finiteAdele {Q : E[X]} [Fact (Irreducible Q)] {σ
   rw [TauCeti.GlobalNumberFields.finiteAdeleEquiv_aeval E (AdjoinRoot P) (L' := AdjoinRoot Q)
     (fun x ↦ by rw [algebraMap_eq, algebraMap_eq]; exact hg x),
     TauCeti.GlobalNumberFields.finiteAdeleEquiv_algebraMap]
-
-/-- The finite adele norm of the value of `q` at the diagonal root is the norm of the class of
-`q` in the quotient of the polynomial ring over the finite adeles of `E` by `P`. -/
-theorem finiteAdeleNorm_aeval_finiteAdele (q : 𝔸ᶠ[E][X]) :
-    TauCeti.GlobalNumberFields.finiteAdeleNorm E (AdjoinRoot P)
-        (aeval (algebraMap (AdjoinRoot P) 𝔸ᶠ[AdjoinRoot P] (root P)) q) =
-      Algebra.norm 𝔸ᶠ[E] (mk (P.map (algebraMap E 𝔸ᶠ[E])) q) := by
-  rw [← finiteAdeleAlgEquiv_mk, TauCeti.GlobalNumberFields.finiteAdeleNorm_eq_algebraNorm,
-    Algebra.norm_eq_of_algEquiv]
 
 /-- Let `σ` be an automorphism of `E` over `F` and `Q` associated to `σ(P)`. At the diagonal root
 of `Q`, the value of `σ(b)` is the transport of the value of `b` at the diagonal root of `P` along
