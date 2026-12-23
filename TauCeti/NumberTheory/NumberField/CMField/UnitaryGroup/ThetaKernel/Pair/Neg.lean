@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.DoubleCoset.ClassSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NegSourceTheta
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Modulus.NegSource
@@ -34,6 +35,8 @@ datum `f` the theta kernels (`TauCeti.WeilData.pairTheta`) satisfy
 `conj θ_{a,b}(f; g, h) = c · θ⁻_{a⁻¹ υ₁^{|n|}, b⁻¹ υ₁^{|n′|}}(D f; g⁻, h)`. The transport carries
 the datum of `Ψ` and `v_P` to that of `Ψ′` and `v_{conj P}`
 (`TauCeti.WeilData.negSource_map_modDatum`, `TauCeti.WeilData.negSource_realMap_polyVector`).
+Conjugation commutes with the weighted class sums over the finite points of `G(s′)`, so the same
+`c` relates their class sums.
 
 ## Main results
 
@@ -42,6 +45,8 @@ the datum of `Ψ` and `v_P` to that of `Ψ′` and `v_{conj P}`
 * `TauCeti.WeilData.exists_norm_eq_one_conj_modKernel_eq_mul_modKernel_neg`:
   `conj θ_{a,b}[Ψ, P](g, h) = c · θ⁻_{a⁻¹ υ₁^{|n|}, b⁻¹ υ₁^{|n′|}}[Ψ′, conj P](g⁻, h)`, with
   `‖c‖ = 1`.
+* `TauCeti.WeilData.exists_norm_eq_one_conj_doubleCosetClassSum_modKernel_eq_mul`: the same for
+  the class sums `S_{Γ,K}(k ↦ θ_{a,b}[Ψ, P](g, k))` over the finite points `k` of `G(s′)`.
 
 ## Attribution
 
@@ -49,7 +54,14 @@ Adapted from `New.exists_conj_modKernel_eq_mul_modKernel_neg` in
 `grh/src/Lib/Weil/DualPair/KernelLaws.lean` of grh-lean (https://github.com/lsernau/grh-lean at
 commit 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC). There
 `θ` and `θ⁻` are the theta functionals fixed by the spaces and `u` is a chosen element; here they
-are parameters.
+are parameters. The class sum version adapts
+`New.Rows.exists_stdClassSum_modKernelStdSpace_neg_eq_one` in
+`src/New/OneLift/ComparisonOperator/ThreeExchanges.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean). There `V`, `T` are the standard definite
+space of rank `m`, `Ψ = χ⁻¹ ∘ det`, `P = 1`, the class sum is at the level of the standard lattice,
+and the identity is stated for class sums equal to `1`; here the spaces, `Ψ`, `P` and the
+subgroups are arbitrary.
 -/
 
 public section
@@ -133,5 +145,46 @@ theorem exists_norm_eq_one_conj_modKernel_eq_mul_modKernel_neg
     W.exists_norm_eq_one_conj_pairTheta_eq_mul_pairTheta_neg hu V T h₄ h₇ hθ hθ'
   refine ⟨c, hc, fun a b 𝔪 h𝔪 Ψ P g h ↦ ?_⟩
   rw [modKernel_apply, modKernel_apply, hθc, negSource_map_modDatum, negSource_realMap_polyVector]
+
+/-- **Negating the source conjugates class sums of kernels modulo an ideal**: let `E` contain a
+primitive fourth and a primitive seventh root of unity. For theta functionals `θ` of `Hom(V, T)`
+and `θ⁻` of `Hom(V⁻, T)` as in `exists_norm_eq_one_conj_modKernel_eq_mul_modKernel_neg`, there is
+`c` of modulus one with
+`conj S_{Γ,K}(k ↦ θ_{a,b}[Ψ, P](g, k))` equal to
+`c · S_{Γ,K}(k ↦ θ⁻_{a⁻¹ υ₁^{|n|}, b⁻¹ υ₁^{|n′|}}[Ψ′, conj P](g⁻, k))`
+for all `a`, `b`, conjugation-free moduli `𝔪`, all `Ψ`, `P`, `g` and all subgroups `Γ`, `K` of
+the finite points of `G(s′)`, where `S_{Γ,K}` is the weighted class sum over `Γ \ G_f / K`. -/
+theorem exists_norm_eq_one_conj_doubleCosetClassSum_modKernel_eq_mul
+    {ν : Measure (((n' × n → InfiniteAdeleRing E) × (n' × n → 𝔸ᶠ[E])) ⧸
+      (V.hom T).rationalVectors.range)} [IsProbabilityMeasure ν] [ν.IsAddRightInvariant]
+    {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
+    (hθ : IsThetaFunctional (V.hom T).rationalVectors ν θ)
+    {ν' : Measure (((n' × n → InfiniteAdeleRing E) × (n' × n → 𝔸ᶠ[E])) ⧸
+      ((V.neg (coe_star_mul_self_eq_neg_one hu)).hom T).rationalVectors.range)}
+    [IsProbabilityMeasure ν'] [ν'.IsAddRightInvariant]
+    {θ' : W.spaceOfData (pairSigns s' (-s)) →L[ℂ] ℂ}
+    (hθ' : IsThetaFunctional ((V.neg (coe_star_mul_self_eq_neg_one hu)).hom T).rationalVectors
+      ν' θ') :
+    ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ (a b : normOneAutomorphicCharacters E) (𝔪 : Modulus E)
+      (h𝔪 : 𝔪.IsConjFree)
+      (Ψ : (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
+      (P : MvPolynomial (InfinitePlace E × n' × n) ℂ)
+      (Γ K : Subgroup (finiteAdelicUnitaryGroup E n')) (g : adelicUnitaryGroup E s),
+        conj (doubleCosetClassSum Γ K fun k ↦
+          W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, adelicUnitaryGroup.ofFinite E s' k)) =
+          c * doubleCosetClassSum Γ K fun k ↦
+            W.modKernel (a⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card n)
+              (b⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card n') h₄ h₇ θ' h𝔪
+              (fun r ↦ conj (Ψ (Ideal.Quotient.mk (completedIdeal E 𝔪.finitePart) ↑u⁻¹ • r)))
+              (MvPolynomial.map (starRingEnd ℂ) P)
+              (adelicUnitaryGroup.negEquiv E s g, adelicUnitaryGroup.ofFinite E s' k) := by
+  obtain ⟨c, hc, h_conj⟩ :=
+    W.exists_norm_eq_one_conj_modKernel_eq_mul_modKernel_neg hu V T h₄ h₇ hθ hθ'
+  refine ⟨c, hc, fun a b 𝔪 h𝔪 Ψ P Γ K g ↦ ?_⟩
+  -- Conjugation is additive and commutes with the rational weights, also for infinite sums.
+  rw [← smul_eq_mul, ← doubleCosetClassSum_smul, doubleCosetClassSum_def, doubleCosetClassSum_def]
+  refine ((starAddEquiv : ℂ ≃+ ℂ).map_finsum _).trans (finsum_congr fun q ↦ ?_)
+  rw [starAddEquiv_apply, star_smul, star_trivial, ← starRingEnd_apply, h_conj, Pi.smul_apply,
+    smul_eq_mul]
 
 end TauCeti.WeilData
