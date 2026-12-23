@@ -94,17 +94,12 @@ theorem exists_shortExact_of_support_subset_union [IsLocallyNoetherian X] (M : X
     let t := M.presheaf.map (homOfLE (inf_le_left : W ≤ V)).op s
     -- A section of `M` over `W ⊆ T₁ᶜ` vanishes on `W ∩ T₂ᶜ`, which misses the support of `M`.
     have ht : π.app W t = 0 := by
-      rw [supportedQuotientπ_app_eq_zero_iff, mem_range_supportedKernelι_app_iff]
-      refine TopCat.Presheaf.section_ext (⟨M.presheaf, M.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat X)
-        _ _ _ fun y hy ↦ ?_
-      have hyW : y ∈ W := j.image_preimage_le W hy
-      have hyT₂ : y ∉ T₂ := by
-        have := ((Scheme.Hom.image_preimage_eq_opensRange_inf j W).le hy).1
-        rw [Scheme.Opens.opensRange_ι] at this
-        exact this
+      rw [supportedQuotientπ_app_eq_zero_iff_forall_germ_eq_zero]
+      rintro y hyW hyU
+      rw [Scheme.Opens.opensRange_ι] at hyU
       have : Subsingleton (M.presheaf.stalk y) := by
         by_contra h
-        exact (hM (not_subsingleton_iff_nontrivial.mp h)).elim hyW.2 hyT₂
+        exact (hM (not_subsingleton_iff_nontrivial.mp h)).elim hyW.2 hyU
       exact Subsingleton.elim (α := M.presheaf.stalk y) _ _
     have hgerm : M.presheaf.germ V x hxV s = M.presheaf.germ W x hxW t :=
       (M.presheaf.germ_res_apply (homOfLE inf_le_left) x hxW s).symm

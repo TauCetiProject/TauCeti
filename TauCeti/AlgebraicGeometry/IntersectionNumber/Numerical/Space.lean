@@ -9,7 +9,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Flat.TorsionFree
-public import TauCeti.AlgebraicGeometry.IntersectionNumber.NumericalClassGroup
+public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.ClassGroup
 import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.LinearAlgebra.Dual.BaseChange
 
