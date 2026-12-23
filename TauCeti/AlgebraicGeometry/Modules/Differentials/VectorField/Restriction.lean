@@ -120,6 +120,17 @@ def restrictLieHom : Y.VectorField k →ₗ⁅k⁆ X.VectorField k where
 theorem restrictLieHom_apply (D : Y.VectorField k) : restrictLieHom f D = D.restrict f :=
   (rfl)
 
+/-- Restriction commutes with negation. -/
+@[simp]
+theorem restrict_neg (D : Y.VectorField k) : (-D).restrict f = -D.restrict f :=
+  map_neg (restrictLieHom f) D
+
+/-- Restriction commutes with subtraction. -/
+@[simp]
+theorem restrict_sub (D E : Y.VectorField k) :
+    (D - E).restrict f = D.restrict f - E.restrict f :=
+  map_sub (restrictLieHom f) D E
+
 /-- An isomorphism over the base ring induces a Lie algebra equivalence on vector fields,
 with inverse restriction along its inverse. -/
 def restrictLieEquiv (e : X ≅ Y) [e.hom.IsOver (Spec (.of k))] :

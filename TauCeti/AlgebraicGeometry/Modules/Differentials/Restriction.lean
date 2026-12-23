@@ -91,10 +91,10 @@ def restrictDerivation [IsOpenImmersion f] {M : Y.Modules} (d : M.Derivation R) 
       apply_fun (f.appIso U.unop).hom using
         (f.appIso U.unop).commRingCatIsoToRingEquiv.injective
       rw [Iso.inv_hom_id_apply]
-      rw [Scheme.Hom.appIso_hom, ConcreteCategory.comp_apply,
-        Scheme.Modules.app_baseRingToStructurePresheaf]
-      exact (X.baseRingToStructurePresheaf R).naturality_apply
-        (eqToHom (f.preimage_image_eq U.unop).symm).op r
+      -- The scalar map of the algebra structure on sections is `baseRingToStructurePresheaf`.
+      let := X.algebraOfOver (k := R)
+      let := Y.algebraOfOver (k := R)
+      exact (Scheme.Hom.appIso_hom_algebraMap (k := R) f U.unop r).symm
     rw [h]
     exact d.d_app r
 
