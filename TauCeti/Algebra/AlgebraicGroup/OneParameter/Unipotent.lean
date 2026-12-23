@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Basic
 public import TauCeti.RingTheory.Nilpotent.BinomialPow
-import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.OneParameter
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Unipotent
+import TauCeti.Algebra.AlgebraicGroup.OneParameter.Exponential
 import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Translation
 import TauCeti.Algebra.Group.ForwardDiff
 import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
@@ -64,7 +64,8 @@ theorem IsUnipotentPoint.existsUnique_mapDomain_gaPointsMulEquiv_symm_one_eq
     ∃! φ : H →ₐc[k] SymmetricAlgebra k k,
       BialgHom.mapDomain φ ((gaPointsMulEquiv (R := k)).symm (.ofAdd (1 : k))) = u := by
   let : Algebra ℚ H := ((algebraMap k H).comp (algebraMap ℚ k)).toAlgebra
-  have h := isUnipotentPoint_iff_forall_exists_pow_rightTranslationAlgHom_sub_one.1 hu
+  have h : ∀ x, ∃ n : ℕ, (((rightTranslationAlgHom u).toLinearMap - 1) ^ n) x = 0 :=
+    isUnipotentPoint_iff_forall_exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero.1 hu
   refine ⟨Bialgebra.expPointBialgHom (logPoint u h)
     (exists_iterate_leftInvariantDerivation_logPoint_eq_zero u h), ?_,
     fun φ hφ ↦ φ.eq_expPointBialgHom_logPoint hφ h⟩
@@ -85,6 +86,7 @@ noncomputable def oneParameterEquiv :
         u.property.existsUnique_mapDomain_gaPointsMulEquiv_symm_one_eq)
 
 /-- The unipotent point of a homomorphism from the additive group is its value at `1`. -/
+@[simp]
 theorem coe_oneParameterEquiv_apply (φ : H →ₐc[k] SymmetricAlgebra k k) :
     (oneParameterEquiv φ : WithConv (H →ₐ[k] k)) =
       BialgHom.mapDomain φ ((gaPointsMulEquiv (R := k)).symm (.ofAdd (1 : k))) :=
@@ -104,8 +106,8 @@ theorem oneParameterEquiv_symm_comp {H' : Type w} [CommRing H'] [_root_.HopfAlge
     (f : H' →ₐc[k] H) (u : {u : WithConv (H →ₐ[k] k) // IsUnipotentPoint u}) :
     (oneParameterEquiv.symm u).comp f =
       oneParameterEquiv.symm ⟨BialgHom.mapDomain f u, u.property.mapDomain f⟩ := by
-  rw [Equiv.eq_symm_apply, Subtype.ext_iff, coe_oneParameterEquiv_apply, BialgHom.mapDomain_comp,
-    MonoidHom.comp_apply, mapDomain_oneParameterEquiv_symm]
+  simp only [Equiv.eq_symm_apply, Subtype.ext_iff, coe_oneParameterEquiv_apply,
+    BialgHom.mapDomain_comp, MonoidHom.comp_apply, mapDomain_oneParameterEquiv_symm]
 
 end HopfAlgebra
 
@@ -132,16 +134,18 @@ theorem Comodule.basePointsRepresentation_mapDomain_gaPointsMulEquiv_symm
   let f : Module.End k M →ₗ[k] k := l ∘ₗ LinearMap.applyₗ m
   let P := equivPolynomial (φ (matrixCoefficient (C := H) l m))
   have hP (s : k) : P.eval s = f (ρ (c s)) := by
-    have h := eval_equivPolynomial ((gaPointsMulEquiv (R := k)).symm (.ofAdd s)).ofConv
-      (φ (matrixCoefficient (C := H) l m))
-    rw [gaPointsMulEquiv_symm_apply_ι, toAdd_ofAdd] at h
+    have h : P.eval s = ((gaPointsMulEquiv (R := k)).symm (.ofAdd s)).ofConv
+        (φ (matrixCoefficient (C := H) l m)) := by
+      simpa only [gaPointsMulEquiv_symm_apply_ι, toAdd_ofAdd] using
+        eval_equivPolynomial ((gaPointsMulEquiv (R := k)).symm (.ofAdd s)).ofConv
+          (φ (matrixCoefficient (C := H) l m))
     exact h.trans ((BialgHom.mapDomain_apply_apply φ _ _).symm.trans
       (apply_matrixCoefficient (c s) l m))
   -- They agree at the natural numbers, where both are `l (U ^ n m)`.
   have h : P = newtonPolyPow d (ρ (c 1)) f.toAddMonoidHom := by
     refine sub_eq_zero.1 (eq_zero_of_eval_natCast_eq_zero _ fun n _ ↦ ?_)
-    rw [eval_sub, hP, eval_newtonPolyPow_natCast hd, hc, map_pow, LinearMap.toAddMonoidHom_coe,
-      sub_self]
+    simp only [eval_sub, hP, eval_newtonPolyPow_natCast hd, hc, map_pow,
+      LinearMap.toAddMonoidHom_coe, sub_self]
   exact (hP t).symm.trans ((congrArg (eval t) h).trans (eval_newtonPolyPow hd f t))
 
 end TauCeti

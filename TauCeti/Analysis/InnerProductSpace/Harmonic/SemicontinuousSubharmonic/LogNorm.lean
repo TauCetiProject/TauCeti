@@ -18,7 +18,7 @@ import TauCeti.Topology.Instances.EReal.Affine
 # The logarithm of the norm is subharmonic
 
 Let `E` be a finite-dimensional real inner product space of dimension `n ≥ 2`. Away from the
-origin the Laplacian of `x ↦ log ‖x‖` is `(n - 2) / ‖x‖²` (`TauCeti.laplacian_log_norm_of_ne`),
+origin the Laplacian of `x ↦ log ‖x‖` is `(n - 2) / ‖x‖²` (`TauCeti.laplacian_log_norm`),
 which is nonnegative, so `x ↦ log ‖x - a‖` is a continuous subharmonic function on the complement
 of `a`; in the plane it is harmonic there. With the value `-∞` at the pole, that is, as the
 extended-real function `x ↦ log ‖x - a‖ₑ` (`ENNReal.log`), it is subharmonic on the whole space in
@@ -75,10 +75,10 @@ theorem subharmonicOn_log_norm_sub (hE : 2 ≤ Module.finrank ℝ E) (a : E) :
     (Real.contDiffAt_log.2 (norm_ne_zero_iff.2 (sub_ne_zero.2 hx))).comp x
       ((contDiffAt_norm ℝ (sub_ne_zero.2 hx)).comp x (contDiffAt_id.sub contDiffAt_const))
   refine ContDiffOn.subharmonicOn_of_laplacian_nonneg (fun x hx ↦ (hcont x hx).contDiffWithinAt)
-    isOpen_compl_singleton fun x hx ↦ ?_
+    isOpen_compl_singleton fun x _ ↦ ?_
   have hshift := congrFun (laplacian_comp_add_right (fun y : E ↦ Real.log ‖y‖) (-a)) x
   simp only [← sub_eq_add_neg] at hshift
-  rw [hshift, laplacian_log_norm_of_ne (sub_ne_zero.2 hx)]
+  rw [hshift, laplacian_log_norm]
   have : (2 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast hE
   exact div_nonneg (by linarith) (sq_nonneg _)
 

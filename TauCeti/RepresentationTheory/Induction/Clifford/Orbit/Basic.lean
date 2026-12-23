@@ -48,7 +48,8 @@ That the constituents share one multiplicity is proved in
 `TauCeti/RepresentationTheory/Induction/Clifford/Multiplicity.lean` from the single-orbit
 statements below.  The decomposition of the restriction into equally many copies of each conjugate
 of one constituent, indexed by the cosets of its inertia group, is not proved here; it is
-`FDRep.clifford_restrict_iso` in `TauCeti/RepresentationTheory/Induction/Clifford/Equivalence.lean`.
+`FDRep.exists_resFDRep_iso_cliffordSum` in
+`TauCeti/RepresentationTheory/Induction/Clifford/Equivalence.lean`.
 
 ## Main statements
 

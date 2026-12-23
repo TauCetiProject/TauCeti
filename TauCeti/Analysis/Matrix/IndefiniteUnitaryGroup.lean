@@ -18,6 +18,7 @@ import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DotProduct
@@ -315,14 +316,22 @@ theorem eq_zero_of_re_indefiniteDiagonal_nonpos_of_forall_inr_eq_zero {p q 𝕜 
     (hneg : ∀ j : q, x (.inr j) = 0) : x = 0 := by
   rw [star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_re] at hx
   simp only [hneg, norm_zero, zero_pow two_ne_zero, Finset.sum_const_zero, sub_zero] at hx
-  funext i
-  cases i with
-  | inr j => exact hneg j
-  | inl i =>
-    have hi : ‖x (.inl i)‖ ^ 2 ≤ 0 :=
-      (Finset.single_le_sum (f := fun j : p ↦ ‖x (.inl j)‖ ^ 2)
-        (fun j _ ↦ sq_nonneg _) (Finset.mem_univ i)).trans hx
-    exact norm_eq_zero.mp (by nlinarith [norm_nonneg (x (.inl i))])
+  have hpos : (fun i : p ↦ x (.inl i)) = 0 :=
+    by_contra fun h ↦ (TauCeti.sum_norm_sq_pos h).not_ge hx
+  exact funext (Sum.forall.2 ⟨congrFun hpos, hneg⟩)
+
+/-- For the form of signature `(p, q)`, a nonnegative vector with zero positive coordinates
+vanishes. -/
+theorem eq_zero_of_re_indefiniteDiagonal_nonneg_of_forall_inl_eq_zero {p q 𝕜 : Type*}
+    [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [RCLike 𝕜] {x : p ⊕ q → 𝕜}
+    (hx : 0 ≤ RCLike.re (star x ⬝ᵥ indefiniteDiagonal p q 𝕜 *ᵥ x))
+    (hpos : ∀ i : p, x (.inl i) = 0) : x = 0 := by
+  rw [star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_re] at hx
+  simp only [hpos, norm_zero, zero_pow two_ne_zero, Finset.sum_const_zero, zero_sub,
+    Left.nonneg_neg_iff] at hx
+  have hneg : (fun j : q ↦ x (.inr j)) = 0 :=
+    by_contra fun h ↦ (TauCeti.sum_norm_sq_pos h).not_ge hx
+  exact funext (Sum.forall.2 ⟨hpos, congrFun hneg⟩)
 
 end LieAlgebra.Orthogonal
 
