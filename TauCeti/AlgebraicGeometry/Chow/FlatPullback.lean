@@ -413,8 +413,8 @@ lemma flatPullback_eq_restrict (j : X ⟶ Y) [IsOpenImmersion j] [j.IsOver (Spec
     flatPullback k j 0 (m := m) =
       (AddEquiv.cast (M := ChowGroup X) (by simp)).toAddMonoidHom.comp (restrict k j) := by
   ext α
-  simp only [AddMonoidHom.comp_apply, flatPullback_cycleClass, AddEquiv.coe_toAddMonoidHom,
-    restrict_cycleClass, addEquivCast_cycleClass]
+  simp (disch := omega) only [AddMonoidHom.comp_apply, flatPullback_cycleClass,
+    AddEquiv.coe_toAddMonoidHom, restrict_cycleClass, AddEquiv.cast_apply, cast_cycleClass]
   exact congrArg cycleClass (Subtype.ext (coe_cyclesPullback_eq_coe_cyclesRestrict j α))
 
 /-- Flat pullback along the identity, of pure relative dimension zero, is the identification
@@ -424,8 +424,8 @@ lemma flatPullback_id {m : ℤ} :
     flatPullback k (𝟙 X) 0 (m := m) =
       (AddEquiv.cast (M := ChowGroup X) (by simp)).toAddMonoidHom := by
   ext α
-  simp only [AddMonoidHom.comp_apply, flatPullback_cycleClass, AddEquiv.coe_toAddMonoidHom,
-    addEquivCast_cycleClass]
+  simp (disch := omega) only [AddMonoidHom.comp_apply, flatPullback_cycleClass,
+    AddEquiv.coe_toAddMonoidHom, AddEquiv.cast_apply, cast_cycleClass]
   exact congrArg cycleClass (Subtype.ext (coe_cyclesPullback_id α))
 
 /-- **Functoriality of flat pullback** `(g ∘ f)^* = f^* g^*` on Chow groups (Fulton, *Intersection
@@ -440,8 +440,8 @@ lemma flatPullback_comp (f : X ⟶ Y) [Flat f] [f.IsOver (Spec (.of k))] (g : Y 
       (AddEquiv.cast (M := ChowGroup X) (by rw [hd]; push_cast; ring)).toAddMonoidHom.comp
         ((flatPullback k f n).comp (flatPullback k g n')) := by
   ext α
-  simp only [AddMonoidHom.comp_apply, flatPullback_cycleClass, AddEquiv.coe_toAddMonoidHom,
-    addEquivCast_cycleClass]
+  simp (disch := omega) only [AddMonoidHom.comp_apply, flatPullback_cycleClass,
+    AddEquiv.coe_toAddMonoidHom, AddEquiv.cast_apply, cast_cycleClass]
   exact congrArg cycleClass (Subtype.ext (coe_cyclesPullback_comp f g n n' d α))
 
 end ChowGroup

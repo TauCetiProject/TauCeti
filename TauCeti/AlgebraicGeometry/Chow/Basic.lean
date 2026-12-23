@@ -53,8 +53,8 @@ Theory*, §1.3.
   `Chow.cycleClass` and its universal property `Chow.ChowGroup.lift`. For `k = l` the groups
   `CH_k(X)` and `CH_l(X)` are identified by Mathlib's `AddEquiv.cast`, which compares maps whose
   dimension shifts agree only propositionally; it sends cycle classes to cycle classes
-  (`Chow.ChowGroup.addEquivCast_cycleClass`, with simp normal form
-  `Chow.ChowGroup.cast_cycleClass`).
+  (`Chow.ChowGroup.cast_cycleClass`, the simp normal form reached through Mathlib's
+  `AddEquiv.cast_apply`).
 
 No quasi-compactness or separation is imposed. For `X` locally of finite type over a field the
 dimension formula shows that every sum `Σ_j (i_j)_* div(r_j)` as above is itself a `k`-cycle, so
@@ -486,23 +486,15 @@ lemma hom_ext {k : ℤ} {A : Type*} [AddMonoid A] {f g : ChowGroup X k →+ A}
   QuotientAddGroup.addMonoidHom_ext _ h
 
 /-- Transport along an equality `h : k = l` of dimensions sends the class of a cycle in
-`CH_k(X)` to the class of the same cycle in `CH_l(X)`. This is the simp normal form of
-`Chow.ChowGroup.addEquivCast_cycleClass`, since Mathlib's `AddEquiv.cast_apply` unfolds
-`AddEquiv.cast h` to `cast (congrArg (ChowGroup X) h)`. -/
+`CH_k(X)` to the class of the same cycle in `CH_l(X)`. Together with Mathlib's
+`AddEquiv.cast_apply`, which unfolds `AddEquiv.cast h` to `cast (congrArg (ChowGroup X) h)`, this
+computes the identification `AddEquiv.cast h : CH_k(X) ≃+ CH_l(X)` on cycle classes. Since `h`
+occurs only inside a proof, `simp` leaves `k = l` to its discharger. -/
 @[simp]
 lemma cast_cycleClass {k l : ℤ} (h : k = l) (α : cyclesOfDimension X k) :
     cast (congrArg (ChowGroup X) h) (cycleClass α) = cycleClass ⟨α, h ▸ α.property⟩ := by
   subst h
   rfl
-
-/-- Mathlib's identification `AddEquiv.cast h : CH_k(X) ≃+ CH_l(X)` along `h : k = l` sends the
-class of a cycle to the class of the same cycle. This identification compares maps of Chow groups
-whose dimension shifts agree only up to an equality of integers that does not hold by definition,
-such as the shifts `m + d` and `m + n' + n` of a flat pullback `(g ∘ f)^*` and of the composite
-`f^* g^*`. -/
-lemma addEquivCast_cycleClass {k l : ℤ} (h : k = l) (α : cyclesOfDimension X k) :
-    AddEquiv.cast (M := ChowGroup X) h (cycleClass α) = cycleClass ⟨α, h ▸ α.property⟩ :=
-  cast_cycleClass h α
 
 variable (X)
 
