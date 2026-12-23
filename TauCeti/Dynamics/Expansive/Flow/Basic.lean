@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.Dynamics.Flow
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
+public import TauCeti.Dynamics.Flow.Basic
 public import TauCeti.Dynamics.Flow.Conjugacy
 import Mathlib.Topology.Separation.Connected
 import Mathlib.Topology.UniformSpace.HeineCantor
@@ -18,7 +19,10 @@ import TauCeti.Algebra.AddCircle
 
 Two orbits that stay uniformly close under a continuous reparametrization fixing time zero
 must differ by a small time shift. This condition is invariant under topological conjugacy
-on compact metric spaces.
+on compact metric spaces, and under time reversal and constant nonzero time changes
+(`TauCeti.isExpansiveFlow_reverse_iff`, `TauCeti.isExpansiveFlow_timeChange_iff`). A fixed point of
+an expansive flow is an isolated point of the space
+(`TauCeti.IsExpansiveFlow.isOpen_singleton_of_forall_apply_eq`).
 
 Translation at unit speed on a circle is expansive (`AddCircle.isExpansiveFlow`), while the
 identity flow is not expansive on any space with a non-isolated point
@@ -33,7 +37,7 @@ identity flow is not expansive on any space with a non-isolated point
 
 public section
 
-open Filter Topology
+open Filter Set Topology
 
 namespace TauCeti
 
@@ -83,17 +87,48 @@ theorem isExpansiveFlow_iff_of_conjugacy [CompactSpace X] (e : X ≃ₜ Y)
     fun hg ↦ hg.of_semiconj e.injective
       (CompactSpace.uniformContinuous_of_continuous e.continuous) he.semiconj⟩
 
-/-- The identity flow is not expansive on a space with a non-isolated point: points arbitrarily
-close to it stay close forever without lying on its orbit. -/
-theorem not_isExpansiveFlow_id (x : X) [(𝓝[≠] x).NeBot] :
-    ¬ IsExpansiveFlow (Flow.id ℝ X) := by
-  intro h
-  obtain ⟨δ, hδ, hsep⟩ := h 1 one_pos
-  obtain ⟨y, hyx, hy⟩ :=
-    Filter.nonempty_of_mem (inter_mem_nhdsWithin _ (Metric.ball_mem_nhds x hδ) : _ ∈ 𝓝[≠] x)
-  obtain ⟨u, -, rfl⟩ := hsep x y id continuous_id rfl fun t ↦ by
-    simpa [dist_comm] using Metric.mem_ball.1 hy
-  exact hyx rfl
+/-- Expansiveness passes to a constant nonzero time change. -/
+theorem IsExpansiveFlow.timeChange (h : IsExpansiveFlow f) {a : ℝ} (ha : a ≠ 0) :
+    IsExpansiveFlow (f.timeChange a) := by
+  refine isExpansiveFlow_iff.2 fun ε hε ↦ ?_
+  obtain ⟨δ, hδ, hsep⟩ := isExpansiveFlow_iff.1 h (|a| * ε) (mul_pos (abs_pos.2 ha) hε)
+  refine ⟨δ, hδ, fun x y s hs hs₀ hxy ↦ ?_⟩
+  obtain ⟨u, hu, rfl⟩ := hsep x y (fun t ↦ a * s (t / a))
+    (continuous_const.mul (hs.comp (continuous_id.div_const a))) (by simp [hs₀]) fun t ↦ by
+      simpa [mul_div_cancel₀ _ ha] using hxy (t / a)
+  refine ⟨u / a, ?_, by simp [mul_div_cancel₀ _ ha]⟩
+  rwa [abs_div, div_lt_iff₀' (abs_pos.2 ha)]
+
+/-- A flow is expansive iff its time change by a nonzero constant is. -/
+@[simp]
+theorem isExpansiveFlow_timeChange_iff {a : ℝ} (ha : a ≠ 0) :
+    IsExpansiveFlow (f.timeChange a) ↔ IsExpansiveFlow f := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.timeChange ha⟩
+  have h' := h.timeChange (inv_ne_zero ha)
+  rwa [f.timeChange_timeChange, mul_inv_cancel₀ ha, f.timeChange_one] at h'
+
+/-- A flow is expansive iff its time reversal is. -/
+@[simp]
+theorem isExpansiveFlow_reverse_iff : IsExpansiveFlow f.reverse ↔ IsExpansiveFlow f := by
+  rw [f.reverse_eq_timeChange_neg_one, isExpansiveFlow_timeChange_iff (by simp)]
+
+/-- **Fixed points of an expansive flow are isolated** in the ambient space (Bowen–Walters). -/
+theorem IsExpansiveFlow.isOpen_singleton_of_forall_apply_eq (h : IsExpansiveFlow f) {x : X}
+    (hx : ∀ t, f t x = x) : IsOpen {x} := by
+  obtain ⟨δ, hδ, hsep⟩ := isExpansiveFlow_iff.1 h 1 one_pos
+  refine Metric.isOpen_iff.2 fun z hz ↦ ⟨δ, hδ, fun y hy ↦ ?_⟩
+  obtain rfl := mem_singleton_iff.1 hz
+  -- Compare the orbit of `y`, stopped at time zero, with the constant orbit of the fixed point.
+  obtain ⟨u, -, rfl⟩ := hsep z y (fun _ ↦ 0) continuous_const rfl fun t ↦ by
+    simpa [hx, dist_comm] using hy
+  exact hx u
+
+/-- The identity flow is not expansive on a space with a non-isolated point, since all its points
+are fixed. -/
+theorem not_isExpansiveFlow_id (x : X) [hx : (𝓝[≠] x).NeBot] :
+    ¬ IsExpansiveFlow (Flow.id ℝ X) := fun h ↦
+  hx.ne <| (isOpen_singleton_iff_punctured_nhds x).1 <|
+    h.isOpen_singleton_of_forall_apply_eq fun _ ↦ rfl
 
 end TauCeti
 
