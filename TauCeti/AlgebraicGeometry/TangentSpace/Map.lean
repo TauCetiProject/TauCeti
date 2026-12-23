@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.TangentSpace.Basic
 public import TauCeti.RingTheory.Ideal.Cotangent.LocalRing
-import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # The tangent map of a morphism over a field
@@ -20,8 +19,8 @@ Let `f : X ⟶ Y` be a morphism of schemes over `Spec k` and `f x = y`. Pullback
 The tangent map is defined here on the `k`-dual `Module.Dual k (ZariskiCotangentSpace X x)` of the
 cotangent space. At a point with residue field `k` this is the Zariski tangent space
 `ZariskiTangentSpace X x`, the dual over the residue field; the identification is
-`zariskiTangentSpaceEquivDual`. Working with the `k`-dual keeps the tangent map free of any
-comparison between the residue fields of `x` and `y`.
+`TauCeti.AlgebraicGeometry.zariskiTangentSpaceEquivDual`. Working with the `k`-dual keeps the
+tangent map free of any comparison between the residue fields of `x` and `y`.
 
 ## Main declarations
 
@@ -33,8 +32,6 @@ comparison between the residue fields of `x` and `y`.
   stalk map is surjective, for instance for a closed immersion.
 * `AlgebraicGeometry.Scheme.Hom.tangentMap_bijective`: the tangent map is bijective where the
   stalk map is an isomorphism, for instance for an open immersion.
-* `TauCeti.AlgebraicGeometry.zariskiTangentSpaceEquivDual`: at a point with residue field `k`, the
-  Zariski tangent space is the `k`-dual of the cotangent space.
 -/
 
 public section
@@ -108,41 +105,3 @@ theorem tangentMap_bijective (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y 
     (AlgHom.cotangentSpaceMap_bijective (f.stalkAlgHom_bijective k h))).dualMap.bijective
 
 end AlgebraicGeometry.Scheme.Hom
-
-namespace TauCeti.AlgebraicGeometry
-
-variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] {x : X}
-
-/-- At a point with residue field `k`, the Zariski tangent space, which is the dual of
-`𝔪_x ⧸ 𝔪_x ^ 2` over the residue field, is its dual over `k`. -/
-def zariskiTangentSpaceEquivDual
-    (hx : Function.Surjective (algebraMap k (ResidueField (X.presheaf.stalk x)))) :
-    ZariskiTangentSpace X x ≃ₗ[k] Module.Dual k (ZariskiCotangentSpace X x) :=
-  (LinearMap.extendScalarsOfSurjectiveEquiv hx).symm ≪≫ₗ
-    (LinearEquiv.ofBijective (Algebra.linearMap k (ResidueField (X.presheaf.stalk x)))
-      ⟨(algebraMap k _).injective, hx⟩).symm.congrRight
-
-/-- Under `zariskiTangentSpaceEquivDual`, the values of a tangent vector in the residue field
-`κ(x)` are the images of its values in `k`. -/
-@[simp]
-theorem algebraMap_zariskiTangentSpaceEquivDual_apply
-    (hx : Function.Surjective (algebraMap k (ResidueField (X.presheaf.stalk x))))
-    (v : ZariskiTangentSpace X x) (w : ZariskiCotangentSpace X x) :
-    algebraMap k (ResidueField (X.presheaf.stalk x)) (zariskiTangentSpaceEquivDual hx v w) =
-      v w := by
-  rw [zariskiTangentSpaceEquivDual, LinearEquiv.trans_apply,
-    LinearMap.extendScalarsOfSurjectiveEquiv_symm_apply, LinearEquiv.congrRight_apply_apply,
-    LinearMap.restrictScalars_apply]
-  exact (LinearEquiv.ofBijective (Algebra.linearMap k (ResidueField (X.presheaf.stalk x)))
-    ⟨(algebraMap k _).injective, hx⟩).apply_symm_apply (v w)
-
-/-- The inverse of `zariskiTangentSpaceEquivDual` composes a functional with `k → κ(x)`. -/
-@[simp]
-theorem zariskiTangentSpaceEquivDual_symm_apply
-    (hx : Function.Surjective (algebraMap k (ResidueField (X.presheaf.stalk x))))
-    (v : Module.Dual k (ZariskiCotangentSpace X x)) (w : ZariskiCotangentSpace X x) :
-    (zariskiTangentSpaceEquivDual hx).symm v w =
-      algebraMap k (ResidueField (X.presheaf.stalk x)) (v w) := by
-  rw [← algebraMap_zariskiTangentSpaceEquivDual_apply hx, LinearEquiv.apply_symm_apply]
-
-end TauCeti.AlgebraicGeometry

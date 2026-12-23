@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 public import TauCeti.AlgebraicGeometry.TangentSpace.Map
-import TauCeti.AlgebraicGeometry.Scheme.FixedStalkMap
+import TauCeti.AlgebraicGeometry.RationalPoint.ResidueField
 
 /-!
 # The tangent space of an abelian variety at the identity
@@ -72,19 +72,24 @@ noncomputable section
 lemma algebraMap_zeroResidueField (A : AbelianVariety K) (k : K) :
     algebraMap K (IsLocalRing.ResidueField (A.toScheme.presheaf.stalk A.zeroPoint)) k =
       A.zeroResidueFieldRingEquiv.symm k := by
-  rw [RingEquiv.eq_symm_apply, IsScalarTower.algebraMap_apply K
-    (A.toScheme.presheaf.stalk A.zeroPoint), IsLocalRing.ResidueField.algebraMap_eq,
-    zeroResidueFieldRingEquiv_residue, CommRingCat.comp_apply, TopCat.Presheaf.stalkCongr_hom]
-  -- The specialization map and evaluation along the zero section are maps of `K`-algebras.
-  refine (congrArg _ (Scheme.stalkSpecializes_algebraMap K _ k)).trans ?_
-  rw [← A.zeroSection.sectionStalkAlgHom_apply A.toOver.hom A.zeroSection_comp_toOver_hom]
-  exact (AlgHom.commutes _ k).trans (Algebra.algebraMap_self_apply k)
+  have h (y : A.toScheme) (e : A.zeroPoint = y) :
+      (e ▸ algebraMap K (IsLocalRing.ResidueField (A.toScheme.presheaf.stalk A.zeroPoint)) k :
+        IsLocalRing.ResidueField (A.toScheme.presheaf.stalk y)) = algebraMap K _ k := by
+    subst e
+    rfl
+  rw [RingEquiv.eq_symm_apply, zeroResidueFieldRingEquiv_apply]
+  refine (congrArg _ (h _ A.zeroPoint_def)).trans ?_
+  rw [← residueFieldRingEquivOfSection_apply A.zeroSection_comp_toOver_hom]
+  exact (RingEquiv.eq_symm_apply _).mp
+    (Scheme.algebraMap_residueField_eq_residueFieldRingEquivOfSection_symm
+      A.zeroSection_comp_toOver_hom k)
 
 /-- The structure map `K → κ(0)` is bijective: the residue field at the identity is `K`. -/
 lemma algebraMap_zeroResidueField_bijective (A : AbelianVariety K) : Function.Bijective
-    (algebraMap K (IsLocalRing.ResidueField (A.toScheme.presheaf.stalk A.zeroPoint))) := by
-  rw [funext A.algebraMap_zeroResidueField]
-  exact A.zeroResidueFieldRingEquiv.symm.bijective
+    (algebraMap K (IsLocalRing.ResidueField (A.toScheme.presheaf.stalk A.zeroPoint))) :=
+  ⟨(algebraMap K _).injective, (Scheme.algebraMap_residueField_surjective_iff K _ _).mp
+    (Scheme.algebraMap_residueField_bijective_of_section A.zeroSection_comp_toOver_hom
+      A.zeroPoint_def.symm).surjective⟩
 
 /-- The residue field at the identity has dimension one over the ground field, since the
 structure map of the `K`-algebra `κ(0)` is bijective. -/

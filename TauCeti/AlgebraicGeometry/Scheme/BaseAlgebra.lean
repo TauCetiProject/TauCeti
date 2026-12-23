@@ -66,8 +66,8 @@ the base, stalk, and function-field algebra structures form a scalar tower.
   local rings as `k`-algebras.
 * `Scheme.baseStalkResidueFieldIsScalarTower`: compatibility of the base, stalk, and residue-field
   algebra structures.
-* `Scheme.algebraMap_residueField_surjective_iff`: the residue field at a point is `k` exactly when
-  that of the local ring is.
+* `Scheme.algebraMap_residueField_surjective_iff`: `k → κ(x)` is surjective exactly when `k` maps
+  onto the residue field of the local ring `𝒪_{X,x}`.
 * `Scheme.baseStalkFunctionFieldIsScalarTower`: compatibility of the base, stalk, and
   function-field algebra structures.
 * `Scheme.residueFieldBaseAlgebra_eq_compHom`: the base-ring algebra structure on a residue field
@@ -272,8 +272,8 @@ instance baseStalkResidueFieldIsScalarTower (x : X) :
     Scheme.algebraMap_stalk_residueField_eq_residue,
     Scheme.algebraMap_stalk_eq_baseRingToStalk]
 
-/-- The point `x` has residue field `k` as a point of the scheme `X`, that is, `k → κ(x)` is
-surjective, exactly when `k` maps onto the residue field of the local ring `𝒪_{X,x}`. -/
+/-- The map `k → κ(x)` is surjective exactly when `k` maps onto the residue field of the local ring
+`𝒪_{X,x}`. When `k` is a field, this says that the residue field at `x` is `k`. -/
 lemma algebraMap_residueField_surjective_iff (x : X) :
     Function.Surjective (algebraMap k (X.residueField x)) ↔
       Function.Surjective (algebraMap k (IsLocalRing.ResidueField (X.presheaf.stalk x))) := by

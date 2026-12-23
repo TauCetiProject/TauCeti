@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.TangentSpace.Basic
 public import TauCeti.RingTheory.Ideal.Cotangent.LocalRing
 public import TauCeti.RingTheory.Ideal.Cotangent.Localization
+import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 
 /-!
 # The Zariski cotangent space at an augmentation point
@@ -35,6 +36,8 @@ scheme over `Spec k`, and `Algebra.restrictScalars k H _` can be used.
 
 * `AlgHom.isLocalization_atPrime_kernelStalk`: the stalk at the augmentation point is the
   localization of `H` at `ker f`.
+* `AlgHom.toStalkAlgHom_kernelPoint_mem_maximalIdeal_iff`: a germ at the augmentation point lies in
+  the maximal ideal exactly when the augmentation kills the function.
 * `AlgHom.kernelResidueFieldAlgEquiv`: the canonical identification of the residue field at the
   augmentation point with `k`.
 * `AlgHom.kernelCotangentLinearEquivZariski`: the kernel cotangent space is the Zariski cotangent
@@ -64,6 +67,16 @@ instance isLocalization_atPrime_kernelStalk {k : Type u} [CommRing k] [IsDomain 
       (RingHom.ker (f : H →+* k)) := by
   simpa only [IsLocalization.AtPrime, kernelPoint_asIdeal] using
     StructureSheaf.isLocalization_atPrime_stalk_Spec (.of H) (kernelPoint f)
+
+/-- The germ of `a` at the rational point `ρ` lies in the maximal ideal exactly when `ρ a = 0`. -/
+theorem toStalkAlgHom_kernelPoint_mem_maximalIdeal_iff {k A : Type u} [CommRing k] [IsDomain k]
+    [CommRing A] [Algebra k A] (ρ : A →ₐ[k] k) (a : A) :
+    StructureSheaf.toStalkAlgHom k (.of A) ρ.kernelPoint a ∈
+      maximalIdeal ((Spec (.of A)).presheaf.stalk ρ.kernelPoint) ↔ ρ a = 0 := by
+  rw [StructureSheaf.coe_toStalkAlgHom]
+  refine (StructureSheaf.toStalk_mem_maximalIdeal_iff (R := .of A) ρ.kernelPoint a).trans ?_
+  rw [kernelPoint_asIdeal]
+  exact RingHom.mem_ker
 
 variable {k : Type u} [Field k]
 variable {H : Type v} [CommRing H] [Algebra k H]

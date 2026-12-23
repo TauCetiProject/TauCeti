@@ -59,14 +59,12 @@ noncomputable abbrev fatPoint : DualNumber k →ₐ[k] k :=
 /-- The curve span of `Spec k[ε]` at its point is zero. -/
 theorem formalCurveSpan_fatPoint :
     formalCurveSpan k (Spec (.of (DualNumber k))) (fatPoint k).kernelPoint = ⊥ := by
-  rw [formalCurveSpan_def, Submodule.span_eq_bot]
-  intro v hv
-  obtain ⟨φ, -, hφ⟩ := mem_formalCurveDerivatives_kernelPoint_iff.mp hv
-  refine (fatPoint k).dual_ext_kernelPointDifferential (DualNumber.adjoin_eps k) ?_
+  refine (Submodule.eq_bot_iff _).mpr fun v hv ↦
+    (fatPoint k).dual_ext_kernelPointDifferential (DualNumber.adjoin_eps k) ?_
   rintro _ rfl
-  have h : φ DualNumber.eps * φ DualNumber.eps = 0 := by
-    rw [← map_mul, DualNumber.eps_mul_eps, map_zero]
-  rw [hφ, mul_self_eq_zero.mp h, map_zero, LinearMap.zero_apply]
+  rw [AlgHom.kernelPointDifferential_apply, LinearMap.zero_apply]
+  refine apply_toCotangent_eq_zero_of_mem_formalCurveSpan_of_isNilpotent hv (.map ?_ _)
+  simpa using DualNumber.isNilpotent_eps
 
 /-- The differential of `ε` is not zero, so the tangent space of `Spec k[ε]` is not zero. -/
 theorem kernelPointDifferential_eps_ne_zero :
