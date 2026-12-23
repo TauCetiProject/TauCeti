@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Induced
 public import Mathlib.GroupTheory.GroupAction.ConjAct
+import TauCeti.Analysis.InnerProductSpace.Projection.Scalar
 import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.Basic
 
@@ -117,13 +118,7 @@ theorem isTopologicallyIrreducible_induced (hπ : π.IsUnitary) (hirr : π.IsTop
   -- the orthogonal projection onto `W` commutes with `G`, so it is a scalar
   obtain ⟨c, hc⟩ := exists_eq_smul_one_of_commute_induced hπ hirr hdisj (T := W.starProjection)
     fun g f ↦ (isUnitary_induced hπ).starProjection_apply_comm hinv g f
-  have hP (f) : W.starProjection f = c • f := DFunLike.congr_fun hc f
-  rcases eq_or_ne c 0 with rfl | hc0
-  · refine Or.inl ((Submodule.eq_bot_iff W).2 fun f hf ↦ ?_)
-    rw [← W.starProjection_eq_self_iff.2 hf, hP, zero_smul]
-  · refine Or.inr (Submodule.eq_top_iff'.2 fun f ↦ ?_)
-    have h := W.smul_mem c⁻¹ (W.starProjection_apply_mem f)
-    rwa [hP, smul_smul, inv_mul_cancel₀ hc0, one_smul] at h
+  exact Submodule.eq_bot_or_eq_top_of_starProjection_eq_smul (DFunLike.congr_fun hc)
 
 end Mackey
 

@@ -30,6 +30,7 @@ projectivization `Matrix.GLPos.toPSL` to `PSL(n, ℝ)` lifts the projection of `
 * `Matrix.GLPos.toSL_coe_matrix`: the matrix of `toSL g` is `((det g) ^ (1 / n))⁻¹ • g`.
 * `Matrix.SpecialLinearGroup.coe_toGLPos`: the embeddings of `SL(n, R)` in `GL(n, R)` through
   `GLPos n R` and by `mapGL` agree.
+* `Matrix.GLPos.scalar_mem`: in even size, invertible scalar matrices have positive determinant.
 * `Matrix.SpecialLinearGroup.toSL_toGLPos`: a matrix of determinant one is its own rescaling, so
   `toSL` and `toPSL` are onto (`Matrix.GLPos.toSL_surjective`, `Matrix.GLPos.toPSL_surjective`).
 * `Matrix.GLPos.toPGL_toPSL`: the class of `toPSL g` in `PGL(n, ℝ)` is the class of `g`.
@@ -84,6 +85,12 @@ theorem SpecialLinearGroup.coe_toGLPos {R : Type*} [CommRing R] [LinearOrder R]
     ((SpecialLinearGroup.toGLPos s : GLPos n R) : GL n R) = SpecialLinearGroup.mapGL R s := by
   ext i j
   simp
+
+/-- In even size, invertible scalar matrices have positive determinant. -/
+theorem GLPos.scalar_mem {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    (hn : Even (Fintype.card n)) (a : Rˣ) : GeneralLinearGroup.scalar n a ∈ GLPos n R := by
+  rw [mem_glpos, GeneralLinearGroup.det_scalar, Units.val_pow_eq_pow_val]
+  exact hn.pow_pos a.ne_zero
 
 /-- A matrix of determinant one is its own determinant-one rescaling. -/
 @[simp]

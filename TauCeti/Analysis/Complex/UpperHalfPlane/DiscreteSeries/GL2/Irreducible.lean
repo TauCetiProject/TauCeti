@@ -24,9 +24,9 @@ The twist by `|det| ^ (μ / 2)` does not change the invariant subspaces, so it i
 `GL(2, ℝ)⁺`. By Mackey's criterion (`ContRepresentation.isTopologicallyIrreducible_induced`) it is
 irreducible if `π⁺` has no nonzero bounded intertwining map `S` to its conjugates by the matrices
 of negative determinant. Up to an element of `GL(2, ℝ)⁺` such a matrix is `J = diag(-1, 1)`, and
-`J⁻¹ r_θ J = r_{-θ}` for the rotations `r_θ`. So `S` maps the lowest weight vector of `A²_n`, of
+`J⁻¹ r_θ J = r_{-θ}` for the rotations `r_θ`. So `S` maps the highest weight vector of `A²_n`, of
 weight `-n`, to a vector of weight `n`. But all weights of `A²_n` are negative, so `S` kills the
-lowest weight vector, and then `S = 0` because `π⁺` is irreducible.
+highest weight vector, and then `S = 0` because `π⁺` is irreducible.
 -/
 
 public section

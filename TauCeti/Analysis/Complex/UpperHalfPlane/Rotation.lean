@@ -38,9 +38,9 @@ In coordinates, `rotation θ` has automorphy factor `j(k_θ, i) = e^{-iθ}` at `
 (`denom_rotation_I`), its inverse acts by `k_θ⁻¹ • z = (cos θ z - sin θ) / (sin θ z + cos θ)`
 (`coe_rotation_inv_smul`), and `k_θ⁻¹ • z + i = e^{iθ} (z + i) / j(k_θ⁻¹, z)`
 (`coe_rotation_inv_smul_add_I`). In the Cayley coordinate `(z - i) / (z + i)` it is multiplication
-by `e^{-2iθ}` (`sub_I_div_add_I_rotation_inv_smul`), and conjugation by `J = diag(-1, 1)` inverts
-the rotations (`inv_J_mul_rotation_mul_J`). The infinitesimal rotation is `z ↦ -(1 + z ^ 2)`
-(`hasDerivAt_rotation_inv_smul_zero`).
+by `e^{-2iθ}` (`UpperHalfPlane.sub_I_div_add_I_rotation_inv_smul`), and conjugation by
+`J = diag(-1, 1)` inverts the rotations (`inv_J_mul_rotation_mul_J`). The infinitesimal
+rotation is `z ↦ -(1 + z ^ 2)` (`hasDerivAt_rotation_inv_smul_zero`).
 
 ## Main declarations
 
@@ -54,8 +54,8 @@ the rotations (`inv_J_mul_rotation_mul_J`). The infinitesimal rotation is `z ↦
   `TauCeti.UpperHalfPlane.sin_mul_add_cos_ne_zero`,
   `TauCeti.UpperHalfPlane.coe_rotation_inv_smul`,
   `TauCeti.UpperHalfPlane.coe_rotation_inv_smul_add_I`,
-  `TauCeti.UpperHalfPlane.coe_rotation_inv_smul_sub_I`,
-  `TauCeti.UpperHalfPlane.sub_I_div_add_I_rotation_inv_smul` and
+  `UpperHalfPlane.coe_rotation_inv_smul_sub_I`,
+  `UpperHalfPlane.sub_I_div_add_I_rotation_inv_smul` and
   `TauCeti.UpperHalfPlane.hasDerivAt_rotation_inv_smul_zero` — the action of the rotations in
   coordinates.
 * `TauCeti.UpperHalfPlane.inv_J_mul_rotation_mul_J` — `J⁻¹ k_θ J = k_{-θ}`.
@@ -161,7 +161,7 @@ theorem coe_rotation_inv_smul_add_I (θ : ℝ) (τ : ℍ) :
   linear_combination (-(Real.sin θ : ℂ)) * I_sq
 
 /-- `k_θ⁻¹ • z - i = e^{-iθ} (z - i) / j(k_θ⁻¹, z)`. -/
-theorem coe_rotation_inv_smul_sub_I (θ : ℝ) (τ : ℍ) :
+theorem _root_.UpperHalfPlane.coe_rotation_inv_smul_sub_I (θ : ℝ) (τ : ℍ) :
     (((rotation θ)⁻¹ • τ : ℍ) : ℂ) - Complex.I =
       exp (-(θ * Complex.I)) * (τ - Complex.I) / (Real.sin θ * τ + Real.cos θ) := by
   rw [coe_rotation_inv_smul, div_sub' (sin_mul_add_cos_ne_zero θ τ), ← neg_mul, exp_mul_I,
@@ -171,7 +171,7 @@ theorem coe_rotation_inv_smul_sub_I (θ : ℝ) (τ : ℍ) :
 
 /-- In the Cayley coordinate `ζ = (z - i) / (z + i)` the inverse rotation `k_θ⁻¹` is
 multiplication by `e^{-2iθ}`. -/
-theorem sub_I_div_add_I_rotation_inv_smul (θ : ℝ) (τ : ℍ) :
+theorem _root_.UpperHalfPlane.sub_I_div_add_I_rotation_inv_smul (θ : ℝ) (τ : ℍ) :
     ((((rotation θ)⁻¹ • τ : ℍ) : ℂ) - Complex.I) /
         ((((rotation θ)⁻¹ • τ : ℍ) : ℂ) + Complex.I) =
       exp (-2 * θ * Complex.I) * ((τ - Complex.I) / (τ + Complex.I)) := by

@@ -25,9 +25,10 @@ defines the representation
 `D_n(μ) = Ind_{GL(2, ℝ)⁺}^{GL(2, ℝ)} (π_n) ⊗ |det| ^ (μ / 2)`
 
 of `GL(2, ℝ)` (`TauCeti.gl2DiscreteSeries`). Since `GL(2, ℝ)⁺` has index two, the space is the sum
-of two copies of `A²_n`. On the second copy `GL(2, ℝ)⁺` acts through the conjugate of `π_n` by
-`diag(-1, 1)`, which is the antiholomorphic discrete series, and `diag(-1, 1)` exchanges the two
-copies.
+of two copies of `A²_n`. On the first copy `g ∈ GL(2, ℝ)⁺` acts by `(det g) ^ (μ / 2)` times the
+extension of `π_n`, and on the second by `(det g) ^ (μ / 2)` times the conjugate of this extension
+by `diag(-1, 1)`, which on `SL(2, ℝ)` is the antiholomorphic discrete series. The matrix
+`diag(-1, 1)` exchanges the two copies.
 
 The normalization is such that `D_n(0)` is unitary, `D_n(μ) = D_n(0) ⊗ |det| ^ (μ / 2)`,
 and a scalar matrix `a` acts by `sign(a) ^ n |a| ^ μ`, so that the Lie algebra of the centre acts
@@ -91,10 +92,11 @@ theorem continuous_gl2PosDiscreteSeries_apply (u : discreteSeriesSpace n) :
   exact (continuous_holomorphicDiscreteSeries_apply u).comp GLPos.continuous_toSL
 
 /-- A nonzero scalar matrix `a` acts on `A²_n` by `sign(a) ^ n`. -/
-theorem gl2PosDiscreteSeries_scalar (a : ℝˣ)
-    (ha : GeneralLinearGroup.scalar (Fin 2) a ∈ GL(2, ℝ)⁺) (u : discreteSeriesSpace n) :
-    gl2PosDiscreteSeries n ⟨GeneralLinearGroup.scalar (Fin 2) a, ha⟩ u =
+theorem gl2PosDiscreteSeries_scalar (a : ℝˣ) (u : discreteSeriesSpace n) :
+    gl2PosDiscreteSeries n
+        ⟨GeneralLinearGroup.scalar (Fin 2) a, GLPos.scalar_mem (by simp) a⟩ u =
       (SignType.sign (a : ℝ) : ℂ) ^ n • u := by
+  have ha : GeneralLinearGroup.scalar (Fin 2) a ∈ GL(2, ℝ)⁺ := GLPos.scalar_mem (by simp) a
   have hroot : (((GeneralLinearGroup.scalar (Fin 2) a).det : ℝ) ^ (Fintype.card (Fin 2) : ℝ)⁻¹) =
       |(a : ℝ)| := by
     rw [GeneralLinearGroup.det_scalar, Units.val_pow_eq_pow_val, Fintype.card_fin, ← sq_abs,
@@ -179,17 +181,15 @@ theorem gl2DiscreteSeries_scalar (a : ℝˣ) (f : gl2DiscreteSeriesSpace n) :
       ((SignType.sign (a : ℝ) : ℂ) ^ n * ((|(a : ℝ)| : ℝ) : ℂ) ^ μ) • f := by
   have hdet : ((GeneralLinearGroup.scalar (Fin 2) a).det.val : ℝ) = a * a := by
     rw [GeneralLinearGroup.det_scalar, Units.val_pow_eq_pow_val, Fintype.card_fin, sq]
-  have ha : GeneralLinearGroup.scalar (Fin 2) a ∈ GL(2, ℝ)⁺ := by
-    rw [mem_glpos, hdet]
-    exact mul_self_pos.2 a.ne_zero
   have hcenter : GeneralLinearGroup.scalar (Fin 2) a ∈ Subgroup.center (GL (Fin 2) ℝ) :=
     Subgroup.mem_center_iff.2 fun g ↦ (GeneralLinearGroup.scalar_commute a g).symm
   have hpow : ((|(a : ℝ) * a| : ℝ) : ℂ) ^ (μ / 2) = ((|(a : ℝ)| : ℝ) : ℂ) ^ μ := by
     rw [abs_mul, Complex.ofReal_mul, Complex.ofReal_mul_cpow (abs_nonneg _),
       ← Complex.cpow_add _ _ (by simp), add_halves]
   rw [gl2DiscreteSeries_apply, hdet, hpow,
-    induced_apply_eq_smul_of_mem_center (gl2PosDiscreteSeries n) (k := ⟨_, ha⟩) hcenter
-      (gl2PosDiscreteSeries_scalar a ha), smul_smul, mul_comm]
+    induced_apply_eq_smul_of_mem_center (gl2PosDiscreteSeries n)
+      (k := ⟨_, GLPos.scalar_mem (by simp) a⟩) hcenter (gl2PosDiscreteSeries_scalar a),
+    smul_smul, mul_comm]
 
 /-- **Strong continuity of `D_n(μ)`.** -/
 theorem continuous_gl2DiscreteSeries_apply (f : gl2DiscreteSeriesSpace n) :

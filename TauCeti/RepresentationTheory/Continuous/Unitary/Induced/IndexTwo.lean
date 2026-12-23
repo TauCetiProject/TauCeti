@@ -38,10 +38,10 @@ open QuotientGroup
 
 namespace ContRepresentation
 
-section Normed
+section Ring
 
-variable {𝕜 G V : Type*} [NormedField 𝕜] [Group G] {K : Subgroup G}
-  [NormedAddCommGroup V] [NormedSpace 𝕜 V] (π : ContRepresentation 𝕜 K V)
+variable {𝕜 G V : Type*} [Ring 𝕜] [Group G] {K : Subgroup G}
+  [NormedAddCommGroup V] [Module 𝕜 V] (π : ContRepresentation 𝕜 K V)
 
 /-- A vector of a representation induced from a subgroup of index two is determined by its values
 at `1` and at one element outside the subgroup. -/
@@ -88,7 +88,7 @@ theorem inducedEval_inducedEquivProd_symm (hK : K.index = 2) {s : G} (hs : s ∉
     inducedEval π s ((inducedEquivProd π hK hs).symm v) = v.2 :=
   congrArg Prod.snd ((inducedEquivProd π hK hs).apply_symm_apply v)
 
-end Normed
+end Ring
 
 /-- For a unitary representation of a subgroup of index two, the square of the norm of a vector
 of the induced representation is the sum of the squares of the norms of its two components. -/

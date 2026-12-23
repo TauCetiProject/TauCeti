@@ -28,7 +28,7 @@ of `-(n + 2 j)` is spanned by the function
 
 The proof is the comparison of Taylor coefficients on the unit disc. In the Cayley coordinate
 `ζ = (z - i) / (z + i)` the inverse rotation `k_θ⁻¹` is multiplication by `e^{-2iθ}`
-(`TauCeti.UpperHalfPlane.sub_I_div_add_I_rotation_inv_smul`), so for a vector `u` of weight `m` the
+(`UpperHalfPlane.sub_I_div_add_I_rotation_inv_smul`), so for a vector `u` of weight `m` the
 function `u(z) (z + i) ^ n`, read in the coordinate `ζ`, is homogeneous of degree `-(m + n) / 2`
 under rotations of the disc. By `DifferentiableOn.eq_pow_smul_of_forall_exp_mul` it is a multiple of
 `ζ ^ j` with `m = -(n + 2 j)`, or zero.
@@ -37,6 +37,8 @@ under rotations of the disc. By `DifferentiableOn.eq_pow_smul_of_forall_exp_mul`
 
 * `TauCeti.holomorphicDiscreteSeries_rotation_discreteSeriesWeightVector`:
   `π_n(k_θ) e_j = e^{-i(n + 2j)θ} e_j`.
+* `TauCeti.rotationWeightSpace_holomorphicDiscreteSeries_le_span_singleton`: every nonzero vector
+  of weight `-(n + 2 j)` spans the weight space.
 * `TauCeti.rotationWeightSpace_holomorphicDiscreteSeries_eq_span`: the weight space of
   `-(n + 2 j)` is the line spanned by `e_j`.
 * `TauCeti.rotationWeightSpace_holomorphicDiscreteSeries_eq_bot`: the other weight spaces vanish.
@@ -48,9 +50,10 @@ under rotations of the disc. By `DifferentiableOn.eq_pow_smul_of_forall_exp_mul`
 public noncomputable section
 
 open Complex Metric MeasureTheory Matrix.SpecialLinearGroup
-open UpperHalfPlane (denom upperHalfPlaneSet)
+open UpperHalfPlane (denom upperHalfPlaneSet coe_rotation_inv_smul_sub_I
+  sub_I_div_add_I_rotation_inv_smul)
 open TauCeti.UpperHalfPlane (sin_mul_add_cos_ne_zero denom_rotation_inv coe_rotation_inv_smul
-  coe_rotation_inv_smul_add_I coe_rotation_inv_smul_sub_I sub_I_div_add_I_rotation_inv_smul)
+  coe_rotation_inv_smul_add_I)
 open ContRepresentation (mem_rotationWeightSpace)
 open scoped MatrixGroups
 
@@ -238,8 +241,9 @@ theorem holomorphicDiscreteSeries_rotation_discreteSeriesWeightVector (hn : 2 �
   field_simp
   ring
 
-/-- A nonzero vector of weight `-(n + 2 j)` spans the weight space. -/
-private theorem rotationWeightSpace_le_span_singleton {j : ℕ} {u : discreteSeriesSpace n}
+/-- A nonzero vector of weight `-(n + 2 j)` in `A²_n` spans the weight space. -/
+theorem rotationWeightSpace_holomorphicDiscreteSeries_le_span_singleton {j : ℕ}
+    {u : discreteSeriesSpace n}
     (hu : u ∈ (holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace (-(n + 2 * j)))
     (hu0 : u ≠ 0) :
     (holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace (-(n + 2 * j)) ≤ ℂ ∙ u := by
@@ -272,7 +276,8 @@ theorem rotationWeightSpace_holomorphicDiscreteSeries_eq_span (hn : 2 ≤ n) (j 
     push_cast
     ring
   exact le_antisymm
-    (rotationWeightSpace_le_span_singleton he (discreteSeriesWeightVector_ne_zero hn j))
+    (rotationWeightSpace_holomorphicDiscreteSeries_le_span_singleton he
+      (discreteSeriesWeightVector_ne_zero hn j))
     ((Submodule.span_singleton_le_iff_mem _ _).2 he)
 
 /-- The weight spaces of `A²_n` are finite-dimensional. -/
@@ -286,7 +291,8 @@ theorem finite_rotationWeightSpace_holomorphicDiscreteSeries (m : ℤ) :
       by_contra! h
       exact hbot (rotationWeightSpace_holomorphicDiscreteSeries_eq_bot h)
     obtain ⟨u, hu, hu0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hbot
-    exact Submodule.finiteDimensional_of_le (rotationWeightSpace_le_span_singleton hu hu0)
+    exact Submodule.finiteDimensional_of_le
+      (rotationWeightSpace_holomorphicDiscreteSeries_le_span_singleton hu hu0)
 
 open scoped Classical in
 /-- **The `SO(2)`-types of the holomorphic discrete series** of weight `n ≥ 2`: the weight space of
