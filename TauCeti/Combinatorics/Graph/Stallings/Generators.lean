@@ -31,7 +31,7 @@ the intermediate connecting words. The resulting list can contain redundant gene
 
 ## References
 
-* I. Kapovich and A. Myasnikov, *Stallings foldings and the subgroup structure of free groups*,
+* I. Kapovich and A. Myasnikov, *Stallings foldings and subgroups of free groups*,
   J. Algebra 248 (2002), 608–668, Sections 6 and 9 (loop generators and product graphs).
 -/
 
@@ -287,7 +287,9 @@ theorem IsFolded.closure_generatorWords (hS : S.IsFolded) (hn : Function.Injecti
   · apply (Subgroup.closure_le _).mpr
     rintro _ ⟨w, hw, rfl⟩
     exact hS.mk_mem_subgroup_of_mem_generatorWords hn hs hw
-  · have ht := ((S.withBase a).isDartTable_iff n s).mpr ((S.isDartTable_iff n s).mp hs)
+  · -- `withBase` preserves the graph and labels definitionally, so `hn` still applies and
+    -- `isDartTable_iff` gives the same condition on darts for both base vertices.
+    have ht := ((S.withBase a).isDartTable_iff n s).mpr ((S.isDartTable_iff n s).mp hs)
     rw [← S.subgroup_withBase a a]
     exact ((S.isFolded_withBase a).mpr hS).subgroup_le_closure_generatorWords hn ht
 
