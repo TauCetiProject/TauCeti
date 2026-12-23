@@ -168,10 +168,9 @@ theorem isSpacelike_dualForm_acousticalForm_of_apply_eq_zero (hc : c ≠ 0) {ζ 
     ((acousticalForm (innerₗ E) c v).dualForm
       (nondegenerate_acousticalForm TauCeti.nondegenerate_inner hc)).IsSpacelike ζ := by
   refine isSpacelike_iff.2 (or_iff_not_imp_right.2 fun hζ₀ ↦ ?_)
-  rw [dualForm_acousticalForm_apply_self hc, hζ, zero_pow two_ne_zero, zero_div, neg_zero, zero_add]
-  refine pow_pos (norm_pos_iff.2 fun h ↦ hζ₀ (LinearMap.ext fun p ↦ ?_)) 2
-  rw [ContinuousLinearMap.coe_coe, LinearMap.map_eq_fst_smul_add ζ v, hζ, smul_zero, zero_add]
-  simpa using congrArg (· (p.2 - p.1 • v)) h
+  rw [dualForm_apply]
+  exact ((isLorentzian_acousticalForm_innerₗ hc v).exists_isTimelike_ker_iff hζ₀).1
+    ⟨(1, v), hζ, isTimelike_acousticalForm_mk_one_velocity_iff.2 hc⟩
 
 /-- **Future timelike covectors.** A covector is timelike for the inverse acoustical form and
 positive on the material direction `(1, v)` exactly when `c |ζ'| < ζ (1, v)`. -/

@@ -22,20 +22,20 @@ So the characteristic variety consists of two sheets: the null cone of `g⁻¹` 
 the hyperplane `ζ (1, v) = 0` of the covectors that annihilate the material direction (the material
 sheet), on which `g⁻¹` is positive away from `0`. The symbol is positive definite exactly at the
 future timelike covectors, and positive semidefinite exactly at the future causal ones.
-Equivalently, the symbol is definite of one sign exactly when the hyperplane `ker ζ` is spacelike.
+The symbol is definite of one sign exactly when `ker ζ`, a hyperplane for `ζ ≠ 0`, is spacelike.
 
 ## Main declarations
 
 * `TauCeti.CompressibleEuler.EquationOfState.acousticalForm`: the acoustical form of a state.
 * `TauCeti.CompressibleEuler.EquationOfState.det_quasilinearSystem_symbol`: the determinant of the
   symbol.
-* `TauCeti.CompressibleEuler.EquationOfState.det_quasilinearSystem_symbol_eq_zero_iff_isNull`: the
+* `det_quasilinearSystem_symbol_eq_zero_iff_isNull_or_apply_eq_zero`, in the same namespace: the
   characteristic covectors.
-* `posDef_quasilinearSystem_symbol_iff_isTimelike` and
+* `posDef_quasilinearSystem_symbol_iff_isTimelike_and_pos` and
   `posSemidef_quasilinearSystem_symbol_iff_forall_isCausal`, in the same namespace: the covectors
   with positive definite and positive semidefinite symbol.
-* `posDef_or_posDef_neg_symbol_iff_isSpacelike_ker`, in the same namespace: the hyperplanes with
-  definite symbol.
+* `posDef_or_posDef_neg_symbol_iff_isSpacelike_ker`, in the same namespace: the covectors with
+  definite symbol, in terms of their kernels.
 
 ## References
 
@@ -82,8 +82,8 @@ theorem det_quasilinearSystem_symbol (hU : (U.1, U.2.2) ∈ e.domain)
 /-- **Characteristic covectors.** At an admissible state the symbol of the Euler system at `ζ` is
 singular exactly when `ζ` is null for the inverse acoustical form (the sound sheet) or annihilates
 the material direction `(1, v)` (the material sheet). -/
-theorem det_quasilinearSystem_symbol_eq_zero_iff_isNull (hU : (U.1, U.2.2) ∈ e.domain)
-    (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
+theorem det_quasilinearSystem_symbol_eq_zero_iff_isNull_or_apply_eq_zero
+    (hU : (U.1, U.2.2) ∈ e.domain) (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
     ((e.quasilinearSystem n).symbol (stateEquiv n U) ζ).det = 0 ↔
       ((e.acousticalForm U).dualForm (nondegenerate_acousticalForm hU)).IsNull ζ ∨
         ζ (1, U.2.1) = 0 := by
@@ -92,9 +92,9 @@ theorem det_quasilinearSystem_symbol_eq_zero_iff_isNull (hU : (U.1, U.2.2) ∈ e
   · simp [hζ]
   · rw [LinearMap.BilinForm.isNull_dualForm_acousticalForm_iff (e.soundSpeed_pos hU) hζ]
 
-/-- **Characteristic hyperplanes.** At an admissible state the symbol of the Euler system at
-`ζ` is singular exactly when the acoustical form is degenerate on the hyperplane `ker ζ` or
-`ker ζ` contains the material direction `(1, v)`. -/
+/-- **Kernels of characteristic covectors.** At an admissible state the symbol of the Euler system
+at `ζ` is singular exactly when the acoustical form is degenerate on the kernel of `ζ` or this
+kernel contains the material direction `(1, v)`. For `ζ ≠ 0` the kernel is a hyperplane. -/
 theorem det_quasilinearSystem_symbol_eq_zero_iff_ker (hU : (U.1, U.2.2) ∈ e.domain)
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
     ((e.quasilinearSystem n).symbol (stateEquiv n U) ζ).det = 0 ↔
@@ -110,7 +110,7 @@ theorem det_quasilinearSystem_symbol_eq_zero_iff_ker (hU : (U.1, U.2.2) ∈ e.do
 /-- **The covectors with positive definite symbol.** At an admissible state the symbol of the Euler
 system at `ζ` is positive definite exactly when `ζ` is future timelike: timelike for the inverse
 acoustical form and positive on the material direction `(1, v)`. -/
-theorem posDef_quasilinearSystem_symbol_iff_isTimelike (hU : (U.1, U.2.2) ∈ e.domain)
+theorem posDef_quasilinearSystem_symbol_iff_isTimelike_and_pos (hU : (U.1, U.2.2) ∈ e.domain)
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
     ((e.quasilinearSystem n).symbol (stateEquiv n U) ζ).PosDef ↔
       ((e.acousticalForm U).dualForm (nondegenerate_acousticalForm hU)).IsTimelike ζ ∧
@@ -128,9 +128,9 @@ theorem posSemidef_quasilinearSystem_symbol_iff_forall_isCausal (hU : (U.1, U.2.
   rw [posSemidef_quasilinearSystem_symbol_iff hU,
     LinearMap.BilinForm.forall_isCausal_acousticalForm_nonneg_iff (e.soundSpeed_pos hU).le]
 
-/-- **Spacelike hyperplanes.** At an admissible state the symbol of the Euler system at `ζ` is
-positive or negative definite exactly when the hyperplane `ker ζ` is spacelike for the acoustical
-form. -/
+/-- **Spacelike kernels.** At an admissible state the symbol of the Euler system at `ζ` is positive
+or negative definite exactly when every vector of the kernel of `ζ` is spacelike for the acoustical
+form. For `ζ ≠ 0` the kernel is a hyperplane. -/
 theorem posDef_or_posDef_neg_symbol_iff_isSpacelike_ker (hU : (U.1, U.2.2) ∈ e.domain)
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
     ((e.quasilinearSystem n).symbol (stateEquiv n U) ζ).PosDef ∨
