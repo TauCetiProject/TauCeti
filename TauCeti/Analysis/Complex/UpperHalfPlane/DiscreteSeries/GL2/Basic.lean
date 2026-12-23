@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Index
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Induced
 import TauCeti.Analysis.Complex.UpperHalfPlane.Bergman.Nonzero
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Basic
 
 /-!
@@ -181,14 +182,13 @@ theorem gl2DiscreteSeries_scalar (a : ℝˣ) (f : gl2DiscreteSeriesSpace n) :
       ((SignType.sign (a : ℝ) : ℂ) ^ n * ((|(a : ℝ)| : ℝ) : ℂ) ^ μ) • f := by
   have hdet : ((GeneralLinearGroup.scalar (Fin 2) a).det.val : ℝ) = a * a := by
     rw [GeneralLinearGroup.det_scalar, Units.val_pow_eq_pow_val, Fintype.card_fin, sq]
-  have hcenter : GeneralLinearGroup.scalar (Fin 2) a ∈ Subgroup.center (GL (Fin 2) ℝ) :=
-    Subgroup.mem_center_iff.2 fun g ↦ (GeneralLinearGroup.scalar_commute a g).symm
   have hpow : ((|(a : ℝ) * a| : ℝ) : ℂ) ^ (μ / 2) = ((|(a : ℝ)| : ℝ) : ℂ) ^ μ := by
     rw [abs_mul, Complex.ofReal_mul, Complex.ofReal_mul_cpow (abs_nonneg _),
       ← Complex.cpow_add _ _ (by simp), add_halves]
   rw [gl2DiscreteSeries_apply, hdet, hpow,
     induced_apply_eq_smul_of_mem_center (gl2PosDiscreteSeries n)
-      (k := ⟨_, GLPos.scalar_mem (by simp) a⟩) hcenter (gl2PosDiscreteSeries_scalar a),
+      (k := ⟨_, GLPos.scalar_mem (by simp) a⟩) (scalar_mem_center a)
+      (gl2PosDiscreteSeries_scalar a),
     smul_smul, mul_comm]
 
 /-- **Strong continuity of `D_n(μ)`.** -/

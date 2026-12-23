@@ -42,6 +42,7 @@ noncomputable def rotationWeightSpace (π : ContRepresentation ℂ SL(2, ℝ) V)
   (π.restrict rotationHom).toRepresentation.weightSpace
     ((Units.coeHom ℂ).comp (TauCeti.expUnitHom (m * I : ℂ)).toMonoidHom)
 
+@[simp]
 theorem mem_rotationWeightSpace {π : ContRepresentation ℂ SL(2, ℝ) V} {m : ℤ} {v : V} :
     v ∈ π.rotationWeightSpace m ↔ ∀ θ : ℝ, π (rotation θ) v = exp (m * θ * I) • v := by
   have hexp (θ : ℝ) : (TauCeti.expUnitHom (m * I : ℂ) (.ofAdd θ) : ℂ) = exp (m * θ * I) := by

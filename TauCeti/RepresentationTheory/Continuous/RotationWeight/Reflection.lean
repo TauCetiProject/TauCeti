@@ -32,8 +32,7 @@ theorem apply_J_mem_rotationWeightSpace_iff (π : ContRepresentation ℂ (GL (Fi
     {v : V} :
     π J v ∈ (π.restrict (mapGL ℝ)).rotationWeightSpace ℓ ↔
       v ∈ (π.restrict (mapGL ℝ)).rotationWeightSpace (-ℓ) := by
-  have hinj : Function.Injective (π J) :=
-    Function.LeftInverse.injective (g := π J⁻¹) fun w ↦ by simp [← mul_apply_eq_comp, ← map_mul]
+  have hinj : Function.Injective (π J) := (π.toRepresentation.apply_bijective J).injective
   have hJ (θ : ℝ) : π (mapGL ℝ (rotation θ)) (π J v) = π J (π (mapGL ℝ (rotation (-θ))) v) := by
     rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul,
       ← TauCeti.UpperHalfPlane.inv_J_mul_rotation_mul_J]

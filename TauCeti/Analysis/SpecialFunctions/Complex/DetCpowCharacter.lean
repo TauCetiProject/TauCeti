@@ -58,6 +58,7 @@ theorem normDetCpowCharacter_zero : normDetCpowCharacter n 𝕜 0 = 1 :=
   ContinuousMonoidHom.ext fun g ↦ Units.ext <| by simp
 
 /-- Adding exponents multiplies the characters. -/
+@[simp]
 theorem normDetCpowCharacter_add (s t : ℂ) :
     normDetCpowCharacter n 𝕜 (s + t) = normDetCpowCharacter n 𝕜 s * normDetCpowCharacter n 𝕜 t :=
   ContinuousMonoidHom.ext fun g ↦ by

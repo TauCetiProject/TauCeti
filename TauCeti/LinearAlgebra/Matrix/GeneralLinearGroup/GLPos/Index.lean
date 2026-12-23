@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-import Mathlib.Algebra.Order.Ring.Units
+import TauCeti.Algebra.Order.Ring.Units
 
 /-!
 # The index of the matrices of positive determinant
@@ -43,7 +43,6 @@ instance instNormal : (GLPos n R).Normal :=
 
 /-- The matrices of positive determinant form a subgroup of finite index. -/
 instance instFiniteIndex : (GLPos n R).FiniteIndex :=
-  have : (Units.posSubgroup R).FiniteIndex := ⟨by simp [Units.index_posSubgroup]⟩
   inferInstanceAs ((Units.posSubgroup R).comap (GeneralLinearGroup.det (n := n))).FiniteIndex
 
 /-- The quotient of `GL n R` by the matrices of positive determinant is a finite type. -/
