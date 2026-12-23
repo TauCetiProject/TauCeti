@@ -97,7 +97,7 @@ variable (F' f A) in
 /-- The **push-forward** `f_# V` of a measure `V` on `G_k(E)`, for instance a `k`-varifold, along a
 map `f : B → B'` covered by continuous linear maps `A_x : E_x →L[ℝ] E'_{f x}`: the image of
 `J_S A_x dV(x, S)` under `(x, S) ↦ (f x, A_x S)`, where `J_S A_x` is the Jacobian of `A_x`
-along `S`. The planes with `J_S A_x = 0`, for which `A_x S` is not a `k`-plane, do not contribute. -/
+along `S`. Planes with `J_S A_x = 0`, for which `A_x S` is not a `k`-plane, do not contribute. -/
 def pushforward (V : Measure (grassmannBundle F E k)) : Measure (grassmannBundle F' E' k) :=
   ((V.withDensity fun p ↦ ENNReal.ofReal (jacobian f A p)).comap
     (Subtype.val : {p : grassmannBundle F E k // jacobian f A p ≠ 0} → grassmannBundle F E k)).map
@@ -329,8 +329,10 @@ theorem pushforward_restrict {s : Set B'} (hs : MeasurableSet s) :
       (pushforward F' f A V).restrict (proj ⁻¹' s) := by
   refine Measure.ext fun t ht ↦ ?_
   have hs' := measurable_proj (F := F') (E := E') (k := k) hs
+  have hfs : MeasurableSet (proj ⁻¹' (f ⁻¹' s) : Set (grassmannBundle F E k)) :=
+    (hf.comp continuous_proj).measurable hs
   rw [Measure.restrict_apply ht, pushforward_apply hf hA ht, pushforward_apply hf hA (ht.inter hs'),
-    Measure.restrict_restrict' ((hf.comp continuous_proj).measurable hs)]
+    Measure.restrict_restrict' hfs]
   congr 2
   ext p
   simp
@@ -344,9 +346,9 @@ theorem support_weight_pushforward_subset [HereditarilyLindelofSpace B] [T2Space
     (hprop : ∀ K : Set B', IsCompact K → IsCompact (f ⁻¹' K ∩ (weight V).support)) :
     (weight (pushforward F' f A V)).support ⊆ f '' (weight V).support := by
   have hcl : IsClosed (f '' (weight V).support) :=
-    (CompactlyGeneratedSpace.isClosed_iff_of_t2 _).2 fun K hK ↦ by
-      rw [← image_inter_preimage, inter_comm]
-      exact ((hprop K hK).image hf).isClosed
+    (CompactlyCoherentSpace.isClosed_iff _).2 fun K hK ↦ by
+      rw [← Subtype.preimage_coe_self_inter, inter_comm, ← image_inter_preimage, inter_comm]
+      exact ((hprop K hK).image hf).isClosed.preimage continuous_subtypeVal
   have hac : weight (pushforward F' f A V) ≪ (weight V).map f := by
     rw [weight_pushforward hf hA, weight_def, Measure.map_map hf.measurable measurable_proj]
     exact (withDensity_absolutelyContinuous _ _).map (hf.comp continuous_proj).measurable
@@ -359,6 +361,7 @@ theorem image_support_subset_support_weight_pushforward
     (hinj : ∀ᵐ p ∂V, InjOn (A p.val.proj) (p.val.snd.range : Set (E p.val.proj))) :
     f '' (weight V).support ⊆ (weight (pushforward F' f A V)).support := by
   have hac : weight V ≪ (V.withDensity fun p ↦ ENNReal.ofReal (jacobian f A p)).map proj := by
+    rw [weight_def]
     refine (withDensity_absolutelyContinuous'
       (measurable_ofReal_jacobian hf hA).aemeasurable ?_).map measurable_proj
     filter_upwards [hinj] with p hp
@@ -429,7 +432,7 @@ private theorem continuous_jacobian_mul_comp_imagePlane {φ : grassmannBundle F'
   · refine ContinuousOn.continuousAt (s := {p | jacobian f A p ≠ 0}) ?_ (hU.mem_nhds hp)
     refine continuousOn_iff_continuous_domRestrict.2 (((hJ.comp continuous_subtypeVal).smul
       (hφ.comp (continuous_imagePlane hf hA))).congr fun p ↦ ?_)
-    rw [Set.domRestrict_apply, dite_eq_left p.property, Function.comp_apply, Function.comp_apply]
+    simp only [Set.domRestrict_apply, dite_eq_left p.property, Pi.smul_apply', Function.comp_apply]
 
 /-- **Continuity of the push-forward under varifold convergence.** Let `V_n → V` be varifolds whose
 supports all lie in a set `C` on which `f` is proper: the points of `C` that `f` sends into a

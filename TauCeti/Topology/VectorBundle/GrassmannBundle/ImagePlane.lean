@@ -236,8 +236,10 @@ omit [∀ b, FiniteDimensional ℝ (E' b)] in
 /-- On the fibre over `x`, the Jacobian along a plane is that of `A_x`. -/
 @[simp]
 theorem jacobian_fiberIncl (x : B) (P : Euclidean.grassmannian ℝ (E x) k) :
-    jacobian f A (fiberIncl F E k x P) = Euclidean.grassmannian.jacobian (A x) P :=
-  (rfl)
+    jacobian f A (fiberIncl F E k x P) = Euclidean.grassmannian.jacobian (A x) P := by
+  have hP : fiberIncl F E k x P = ⟨⟨x, P⟩, mem_grassmannBundle.2 P.property⟩ :=
+    Subtype.ext (coe_fiberIncl_apply x P)
+  rw [hP, jacobian_def]
 
 /-- On the fibre over `x`, the image plane is the image plane under `A_x` in the fibre over
 `f x`. -/
@@ -248,8 +250,11 @@ theorem imagePlane_fiberIncl [TopologicalSpace B'] [TopologicalSpace (TotalSpace
     imagePlane F' f A ⟨fiberIncl F E k x P, h⟩ =
       fiberIncl F' E' k (f x) (Euclidean.grassmannian.imagePlane (E x) (E' (f x)) k
         ⟨(A x, P), Euclidean.grassmannian.jacobian_ne_zero_iff.1
-          (jacobian_fiberIncl f A x P ▸ h)⟩) :=
-  (rfl)
+          (jacobian_fiberIncl (F := F) f A x P ▸ h)⟩) := by
+  refine Subtype.ext ?_
+  rw [coe_imagePlane_apply, coe_fiberIncl_apply (f x)]
+  dsimp only
+  rw [coe_fiberIncl_apply, Euclidean.grassmannian.coe_imagePlane_apply]
 
 end Fiber
 
@@ -293,7 +298,7 @@ private theorem jacobian_eq_jacobian_inOrthonormalFrames (p : grassmannBundle F 
       (φ'.orthonormalFrameAt c' b' (f p.val.proj)).symm.isometry,
     Euclidean.grassmannian.jacobian_comp (A p.val.proj) _
       (Q := ⟨p.val.snd, mem_grassmannBundle.1 p.property⟩)
-      (φ.range_orthonormalFrameAt_comp_grassmannBundle c b p).symm,
+      (φ.range_orthonormalFrameAt_comp_grassmannBundle c b k p).symm,
     Euclidean.grassmannian.jacobian_eq_one_of_isometry (L := ((φ.orthonormalFrameAt c b
       p.val.proj).toContinuousLinearEquiv : V →L[ℝ] E p.val.proj))
       (φ.orthonormalFrameAt c b p.val.proj).isometry, mul_one, jacobian_def]
@@ -317,12 +322,13 @@ private theorem grassmannBundle_imagePlane
       (σ'.toLinearEquiv : V' →ₗ[ℝ] E' (f p.val.val.proj)) =
         (A p.val.val.proj ∘L p.val.val.snd).range :=
     (LinearMap.range_comp _ _).symm.trans
-      ((φ'.range_orthonormalFrameAt_comp_grassmannBundle c' b' (imagePlane F' f A p)).trans
+      ((φ'.range_orthonormalFrameAt_comp_grassmannBundle c' b' k
+        (imagePlane F' f A p)).trans
         (range_snd_imagePlane f A p))
   have h₂ : ((φ.grassmannBundle c b k p.val).2 : V →L[ℝ] V).range.map
       (σ.toLinearEquiv : V →ₗ[ℝ] E p.val.val.proj) = p.val.val.snd.range :=
     (LinearMap.range_comp _ _).symm.trans
-      (φ.range_orthonormalFrameAt_comp_grassmannBundle c b p.val)
+      (φ.range_orthonormalFrameAt_comp_grassmannBundle c b k p.val)
   -- Apply the isometry `σ'_{f x}` to both planes: each becomes `A_x (range P)`.
   refine Submodule.map_injective_of_injective
     (f := (σ'.toLinearEquiv : V' →ₗ[ℝ] E' (f p.val.val.proj))) σ'.toLinearEquiv.injective
