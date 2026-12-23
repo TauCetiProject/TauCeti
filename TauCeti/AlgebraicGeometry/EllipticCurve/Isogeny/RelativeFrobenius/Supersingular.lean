@@ -50,10 +50,10 @@ separable degree, which connects the two.
 The same comparison bounds the `p`-torsion of `W` over `K` itself: the kernel of `[p]` has at most
 as many points as its separable degree, which is at most `deg V = p`. So `E[p]` is either zero or
 cyclic of order `p`, and it is the latter over an algebraically closed field exactly when `W` is
-ordinary. More generally, when `p` divides `n ≠ 0`, the `n`-torsion of `W` over `K` has fewer than
-`n²` points, although `[n]` has degree `n²`. Over a separably closed field a finite étale
-`n`-torsion scheme of rank `n²` would have `n²` points, so this bound shows that the `n`-torsion
-is not étale where the characteristic divides `n`.
+ordinary. More generally, when a nonzero integer `n` vanishes in `K`, that is, when `p > 1` divides
+`n`, the `n`-torsion of `W` over `K` has fewer than `n²` points, although `[n]` has degree `n²`.
+Over a separably closed field a finite étale `n`-torsion scheme of rank `n²` would have `n²` points,
+so this bound shows that the `n`-torsion is not étale where the characteristic divides `n`.
 
 ## Main results
 
