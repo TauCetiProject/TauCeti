@@ -48,6 +48,7 @@ endomorphism of the special λ-ring.
   `(λⁿ f)[g] = λⁿ(f[g])`.
 * `TauCeti.SymmetricFunction.plethysm_plethysm`, `TauCeti.SymmetricFunction.plethysm_plethysm_int`:
   `(f[g])[h] = f[g[h]]`.
+* `TauCeti.SymmetricFunction.plethysm_symmetricFunction_of_stableEsymm_one`: `f[e₁] = f`.
 * `TauCeti.PreLambdaStructure.IsSpecial.adams_lambda`: `ψⁿ (λᵐ x) = λᵐ (ψⁿ x)` for `n ≥ 1`.
 
 ## References
@@ -113,6 +114,16 @@ theorem plethysm_plethysm (hA : Λ.IsSpecial) (hB : Λ'.IsSpecial)
 
 end Algebra
 
+/-- **`e₁` is a right unit for plethysm**: `f[e₁] = f` for `f` over a ring `A` with a pre-λ
+structure in which `1` is a line element. The other unit law, `e₁[g] = g`, is the case `n = 1` of
+`TauCeti.SymmetricFunction.plethysm_of_stableEsymm`. -/
+@[simp]
+theorem plethysm_symmetricFunction_of_stableEsymm_one (hA : Λ.IsLine 1) (f : SymmetricFunction A) :
+    plethysm A (symmetricFunction Λ) (DirectSum.of _ 1 (stableEsymm A 1)) f = f := by
+  have h : plethysm A (symmetricFunction Λ) (DirectSum.of _ 1 (stableEsymm A 1)) =
+      AlgHom.id A _ := algHom_ext fun n => by simp [hA]
+  exact DFunLike.congr_fun h f
+
 end SymmetricFunction
 
 open SymmetricFunction
@@ -134,6 +145,13 @@ theorem symmetricFunctionHomEquiv_apply (h : Λ'.IsSpecial)
     (φ : PreLambdaHom (symmetricFunction (binomial ℤ)) Λ') :
     h.symmetricFunctionHomEquiv φ = φ (DirectSum.of _ 1 (stableEsymm ℤ 1)) :=
   (rfl)
+
+/-- The morphism `Λ_ℤ → B` corresponding to `g` has the value `g` at `e₁`. -/
+@[simp]
+theorem symmetricFunctionHomEquiv_symm_apply_of_stableEsymm_one (h : Λ'.IsSpecial) (g : B) :
+    h.symmetricFunctionHomEquiv.symm g (DirectSum.of _ 1 (stableEsymm ℤ 1)) = g := by
+  simpa only [symmetricFunctionHomEquiv_apply] using
+    h.symmetricFunctionHomEquiv.apply_symm_apply g
 
 @[simp]
 theorem coe_symmetricFunctionHomEquiv_symm_apply [Algebra ℤ B] (h : Λ'.IsSpecial) (g : B) :
@@ -159,9 +177,8 @@ theorem adams_lambda (h : Λ'.IsSpecial) {n : ℕ} (hn : n ≠ 0) (m : ℕ) (x :
   -- transfer the identity in `Λ_ℤ`, where `ψⁿ` is a morphism, along the morphism `φ` with value
   -- `x` at `e₁`
   set φ := h.symmetricFunctionHomEquiv.symm x
-  have hx : φ (DirectSum.of _ 1 (stableEsymm ℤ 1)) = x := by
-    simpa only [symmetricFunctionHomEquiv_apply] using
-      h.symmetricFunctionHomEquiv.apply_symm_apply x
+  have hx : φ (DirectSum.of _ 1 (stableEsymm ℤ 1)) = x :=
+    h.symmetricFunctionHomEquiv_symm_apply_of_stableEsymm_one x
   calc Λ'.adams n (Λ'.lambda m x)
       = φ ((symmetricFunction (binomial ℤ)).adams n
           ((symmetricFunction (binomial ℤ)).lambda m (DirectSum.of _ 1 (stableEsymm ℤ 1)))) := by
