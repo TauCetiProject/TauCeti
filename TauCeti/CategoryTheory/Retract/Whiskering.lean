@@ -43,7 +43,7 @@ theorem faithful_whiskeringLeft_obj_of_retractClosure_eq_top
     (hP : P.essImage.retractClosure = ⊤) : ((whiskeringLeft C D E).obj P).Faithful where
   map_injective {F G τ τ'} h := by
     ext Y
-    obtain ⟨X, ⟨r⟩⟩ := P.retractClosure_essImage_iff.1 (hP.ge Y trivial)
+    obtain ⟨X, ⟨r⟩⟩ := P.prop_retractClosure_essImage_iff.1 (hP.ge Y trivial)
     have e : τ.app (P.obj X) = τ'.app (P.obj X) := congr_app h X
     rw [← cancel_epi (F.map r.r), τ.naturality, τ'.naturality, e]
 
@@ -52,7 +52,7 @@ transformation between restrictions along `P` is the restriction of a natural tr
 theorem full_whiskeringLeft_obj_of_retractClosure_eq_top [P.Full]
     (hP : P.essImage.retractClosure = ⊤) : ((whiskeringLeft C D E).obj P).Full where
   map_surjective {F G} (σ : P ⋙ F ⟶ P ⋙ G) := by
-    choose X hX using fun Y ↦ P.retractClosure_essImage_iff.1 (hP.ge Y trivial)
+    choose X hX using fun Y ↦ P.prop_retractClosure_essImage_iff.1 (hP.ge Y trivial)
     let r (Y : D) : Retract Y (P.obj (X Y)) := (hX Y).some
     -- By fullness, `σ` is natural for all morphisms of `D` between objects of the image of `P`.
     have hσ {A B : C} (f : P.obj A ⟶ P.obj B) : F.map f ≫ σ.app B = σ.app A ≫ G.map f := by

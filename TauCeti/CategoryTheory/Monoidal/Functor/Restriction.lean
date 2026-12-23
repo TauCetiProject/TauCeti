@@ -56,14 +56,14 @@ theorem CategoryTheory.NatTrans.isMonoidal_whiskerLeft_iff_of_retractClosure_eq_
     [G.LaxMonoidal] [∀ A B, Mono (G.map (μ P A B))] (τ : F ⟶ G) :
     NatTrans.IsMonoidal (whiskerLeft P τ) ↔ NatTrans.IsMonoidal τ := by
   refine ⟨fun _ ↦ ⟨?_, fun Y Z ↦ ?_⟩, fun _ ↦ inferInstance⟩
-  · obtain ⟨X, ⟨r⟩⟩ := P.retractClosure_essImage_iff.1 (hP.ge (𝟙_ D) trivial)
+  · obtain ⟨X, ⟨r⟩⟩ := P.prop_retractClosure_essImage_iff.1 (hP.ge (𝟙_ D) trivial)
     have := isSplitMono_ε_of_retract P r
     have h := NatTrans.IsMonoidal.unit (τ := whiskerLeft P τ)
     simp only [comp_ε, whiskerLeft_app, Category.assoc] at h
     rw [τ.naturality, ← Category.assoc] at h
     exact (cancel_mono _).mp h
-  · obtain ⟨A, ⟨r⟩⟩ := P.retractClosure_essImage_iff.1 (hP.ge Y trivial)
-    obtain ⟨B, ⟨s⟩⟩ := P.retractClosure_essImage_iff.1 (hP.ge Z trivial)
+  · obtain ⟨A, ⟨r⟩⟩ := P.prop_retractClosure_essImage_iff.1 (hP.ge Y trivial)
+    obtain ⟨B, ⟨s⟩⟩ := P.prop_retractClosure_essImage_iff.1 (hP.ge Z trivial)
     have h' := NatTrans.IsMonoidal.tensor (τ := whiskerLeft P τ) A B
     simp only [comp_μ, whiskerLeft_app, Category.assoc] at h'
     rw [τ.naturality, ← Category.assoc, ← Category.assoc] at h'

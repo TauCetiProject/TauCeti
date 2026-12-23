@@ -41,8 +41,8 @@ retracts of the objects `P.obj X`.
   property stable under retracts in an idempotent-complete category is idempotent complete.
 * `CategoryTheory.Functor.essImage_isStableUnderRetracts`: the essential image of a fully faithful
   functor out of an idempotent-complete category is stable under retracts.
-* `CategoryTheory.Functor.retractClosure_essImage_iff`: an object is in the retract closure of the
-  essential image of `P` exactly when it is a retract of an object `P.obj X`.
+* `CategoryTheory.Functor.prop_retractClosure_essImage_iff`: an object is in the retract closure of
+  the essential image of `P` exactly when it is a retract of an object `P.obj X`.
 -/
 
 public section
@@ -124,7 +124,8 @@ instance essImage_isStableUnderRetracts {C D : Type*} [Category* C] [Category* D
 
 /-- An object is in the retract closure of the essential image of a functor `P` exactly when it is a
 retract of an object `P.obj X`. -/
-theorem retractClosure_essImage_iff {C D : Type*} [Category* C] [Category* D] (P : C ⥤ D) {Y : D} :
+theorem prop_retractClosure_essImage_iff {C D : Type*} [Category* C] [Category* D] (P : C ⥤ D)
+    {Y : D} :
     P.essImage.retractClosure Y ↔ ∃ X, Nonempty (Retract Y (P.obj X)) := by
   refine ⟨?_, fun ⟨X, ⟨r⟩⟩ ↦ ObjectProperty.prop_retractClosure (P.obj_mem_essImage X) r⟩
   rintro ⟨_, ⟨X, ⟨i⟩⟩, ⟨r⟩⟩
