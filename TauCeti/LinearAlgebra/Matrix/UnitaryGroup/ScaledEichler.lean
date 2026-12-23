@@ -23,7 +23,8 @@ It carries `e` to `z` when `h(e, e) = h(z, z)`. So `e ↦ (scaled Eichler map of
 over the vectors `e` with `h(u, e)` a unit, of the orbit map of `z` onto the quadric through `z`. No
 division by `2` is needed, and the only denominator is `c`; so the section is integral wherever its
 data are and `c` is an integral unit. The transvection `Matrix.unitaryGroupOf.orbitSection` moves
-`e` to `z` over a field with the denominator `h(e, z) - (h(e, e) + h(z, z)) / 2` instead.
+`e` to `z` over a field with `2 ≠ 0`, with the denominator `h(z, e) - (h(e, e) + h(z, z)) / 2`
+instead.
 
 If `c` is not a unit, the scaled Eichler map is the identity.
 

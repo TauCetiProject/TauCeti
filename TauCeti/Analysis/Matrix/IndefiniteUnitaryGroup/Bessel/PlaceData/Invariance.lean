@@ -191,7 +191,7 @@ theorem partialGroupMeasure_mconv_dirac {i : ℕ} (h : ϱ + 2 ≤ l + i)
     have h_inv : ∀ t ∈ partialUnitriangularSubgroup ϱ T (l + 1), t ∈ floorFixingSubgroup ϱ T l →
         ∀ g, avg (t * g) = avg g := fun t htQ htG g ↦ by
       have h1 := Measure.lintegral_mconv_dirac (μ := ρ) (hf.comp (measurable_mul_const g)) t
-      rw [mconv_floorHeisenbergMeasureAt_mconv_dirac hT F.isUnit_gram (fun γ hγ ↦ ih (by omega) hγ)
+      rw [mconv_floorHeisenbergMeasureAt_mconv_dirac hT F.isUnit (fun γ hγ ↦ ih (by omega) hγ)
         htQ htG] at h1
       simpa only [avg, ← mul_assoc, Function.comp_apply] using h1.symm
     calc ∫⁻ x, f x ∂(F.partialGroupMeasure l (i + 1) ∗ₘ .dirac s)
