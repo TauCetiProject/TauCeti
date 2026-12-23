@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Composition
-public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 public import TauCeti.CategoryTheory.Monoidal.Mono
+public import TauCeti.CategoryTheory.Subfunctor.Image
 import TauCeti.CategoryTheory.Monoidal.Epi
 import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 
@@ -121,13 +121,13 @@ lemma ι_comp_pre (i : A ⟶ X) (a : A ⟶ K) :
 restriction along `i` is constant at `a`. -/
 noncomputable def homEquiv (i : A ⟶ X) (a : A ⟶ K) {P : SSet.{u}} :
     (P ⟶ fixedRestriction i a) ≃ {φ : X ⊗ P ⟶ K // i ▷ P ≫ φ = fst A P ≫ a} :=
-  (Subcomplex.homEquiv P _).trans <|
+  (Subfunctor.homEquiv P _).trans <|
     ((ihom.adjunction X).homEquiv P K).symm.subtypeEquiv (range_le_fixedRestriction_iff i a)
 
 /-- The family classified by a map is its underlying uncurried map. -/
 lemma homEquiv_apply_coe (i : A ⟶ X) (a : A ⟶ K) {P : SSet.{u}} (v : P ⟶ fixedRestriction i a) :
     (homEquiv i a v).val = uncurry (v ≫ (fixedRestriction i a).ι) :=
-  congrArg uncurry (Subcomplex.homEquiv_apply_coe v)
+  congrArg uncurry (Subfunctor.homEquiv_apply_coe v)
 
 /-- Forgetting the prescribed restriction of the map classifying a family gives the curried
 family. -/
@@ -356,7 +356,7 @@ family at `a`. -/
 noncomputable def homEquiv :
     (Z ⟶ fixedRestriction i a) ≃
       {g : X ⊗ Z ⟶ Y // g ≫ q = fst X Z ≫ p ∧ i ▷ Z ≫ g = fst A Z ≫ a.val} :=
-  (Subcomplex.homEquiv Z _).trans <|
+  (Subfunctor.homEquiv Z _).trans <|
     (ihomOver.homEquiv.subtypeEquiv (range_le_fixedRestriction_iff i a)).trans <|
       Equiv.subtypeSubtypeEquivSubtypeInter _ fun g ↦ i ▷ Z ≫ g = fst A Z ≫ a.val
 
@@ -364,7 +364,7 @@ noncomputable def homEquiv :
 lemma homEquiv_apply_coe (φ : Z ⟶ fixedRestriction i a) :
     (homEquiv i a φ).val =
       (ihomOver.homEquiv (φ ≫ (fixedRestriction i a).ι)).val :=
-  congrArg (fun ψ ↦ (ihomOver.homEquiv ψ).val) (Subcomplex.homEquiv_apply_coe φ)
+  congrArg (fun ψ ↦ (ihomOver.homEquiv ψ).val) (Subfunctor.homEquiv_apply_coe φ)
 
 /-- Forgetting fixed restriction in a classified family recovers the relative family. -/
 @[reassoc (attr := simp)]
