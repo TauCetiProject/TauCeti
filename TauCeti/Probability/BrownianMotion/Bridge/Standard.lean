@@ -6,16 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
+public import Mathlib.Probability.Distributions.Gaussian.Basic
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Moments.Covariance
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.Probability.BrownianMotion.Bridge.Basic
 public import TauCeti.Probability.BrownianMotion.WienerMeasure
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import TauCeti.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 import TauCeti.MeasureTheory.Measure.ContinuousMap
+import TauCeti.Probability.Distributions.Gaussian.ContinuousMap
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 
 /-!
@@ -53,6 +57,9 @@ The coordinate process of `standardBrownianBridgeMeasure` is a Brownian bridge.
   `standardBrownianBridgePath` has law `standardBrownianBridgeMeasure`.
 * `TauCeti.isGaussianProcess_eval_standardBrownianBridgeMeasure`: the coordinate process is a
   Gaussian process.
+* `TauCeti.isGaussian_standardBrownianBridgeMeasure`,
+  `TauCeti.integral_id_standardBrownianBridgeMeasure`: the law is a Gaussian measure on the Banach
+  space `C(unitInterval, ℝ)`, with mean zero.
 * `TauCeti.integral_eval_standardBrownianBridgeMeasure`,
   `TauCeti.covariance_eval_standardBrownianBridgeMeasure`,
   `TauCeti.hasLaw_eval_standardBrownianBridgeMeasure`: it is centred, with covariance
@@ -143,6 +150,22 @@ theorem integral_eval_standardBrownianBridgeMeasure (t : I) :
       (ContinuousMap.measurable_eval t).aestronglyMeasurable]
   simp only [standardBrownianBridgePath_apply]
   exact isPreBrownianReal_eval_wienerMeasure.integral_brownianBridge 1 (toNNReal t)
+
+/-- The standard Brownian bridge law is a Gaussian measure on the Banach space of continuous
+paths. -/
+instance isGaussian_standardBrownianBridgeMeasure : IsGaussian standardBrownianBridgeMeasure := by
+  have h := (isGaussianProcess_eval_standardBrownianBridgeMeasure.hasGaussianLaw_continuousMap
+    (X := fun x : C(I, ℝ) ↦ x)).isGaussian_map
+  rwa [Measure.map_id'] at h
+
+/-- The standard Brownian bridge law has mean zero, as a measure on the Banach space of continuous
+paths. -/
+@[simp]
+theorem integral_id_standardBrownianBridgeMeasure :
+    ∫ x, x ∂standardBrownianBridgeMeasure = 0 := by
+  ext t
+  rw [ContinuousMap.integral_apply IsGaussian.integrable_fun_id]
+  simp
 
 /-- The covariance of the standard Brownian bridge: `cov[x s, x t] = min s t - s t`. -/
 @[simp]

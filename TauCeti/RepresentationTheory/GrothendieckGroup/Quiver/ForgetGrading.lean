@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.ForgetGrading
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.Multiplicity
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.GradedSimple
+import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # Forgetting the grading on the Grothendieck group of a path algebra
@@ -62,10 +63,7 @@ private theorem finrank_vertexComponent_congr [Finite Q] {M : Type*} [AddCommGro
     (t₂ : letI := m₂; IsScalarTower k (pathAlgebra k Q) M) (i : Q) :
     (letI := m₁; haveI := t₁; Module.finrank k (vertexComponent k M i)) =
       (letI := m₂; haveI := t₂; Module.finrank k (vertexComponent k M i)) := by
-  obtain rfl : m₁ = m₂ := Module.ext' _ _ fun c x => by
-    have e₁ := (letI := m₁; haveI := t₁; algebraMap_smul (pathAlgebra k Q) c x)
-    have e₂ := (letI := m₂; haveI := t₂; algebraMap_smul (pathAlgebra k Q) c x)
-    exact e₁.symm.trans e₂
+  obtain rfl : m₁ = m₂ := Module.ext_of_isScalarTower (S := pathAlgebra k Q) m₁ m₂ t₁ t₂
   rfl
 
 /-- **At `q = 1` the graded dimension at a vertex is the dimension vector** of the underlying

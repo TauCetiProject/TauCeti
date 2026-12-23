@@ -64,7 +64,7 @@ private theorem barycenter_mem_openCell (d : RealizationCell K n) :
   rw [openCell_realizationCellEquiv_symm]
   exact d.support_barycenter
 
-private theorem barycenter_not_mem_cellFrontier_of_not_subset
+private theorem barycenter_notMem_cellFrontier_of_not_subset
     (c : RealizationCell K (n + 1)) (d : RealizationCell K n) (h : ¬ d.val.val ⊆ c.val.val) :
     letI := realizationCWComplex K
     d.barycenter ∉ cellFrontier (n + 1) ((realizationCellEquiv K (n + 1)).symm c) := by
@@ -82,11 +82,9 @@ theorem cellularIncidence_realization_eq_zero_of_not_subset
     cellularIncidence (Set.univ : Set (Realization K)) R n
       ((realizationCellEquiv K n).symm d) ((realizationCellEquiv K (n + 1)).symm c) = 0 := by
   let := realizationCWComplex K
-  let x : skeletonObj (Set.univ : Set (Realization K)) (n + 1) :=
-    ⟨d.barycenter, openCell_subset_skeletonLT n _ (barycenter_mem_openCell d)⟩
-  exact cellularIncidence_eq_zero_of_not_mem_cellFrontier
-    (Set.univ : Set (Realization K)) R x (barycenter_mem_openCell d) _
-      (barycenter_not_mem_cellFrontier_of_not_subset c d h)
+  exact cellularIncidence_eq_zero_of_notMem_cellFrontier
+    (Set.univ : Set (Realization K)) R (barycenter_mem_openCell d) _
+      (barycenter_notMem_cellFrontier_of_not_subset c d h)
 
 open scoped Classical in
 /-- The support of a cellular boundary column is contained in the codimension-one faces of the
