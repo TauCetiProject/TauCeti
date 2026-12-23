@@ -36,7 +36,8 @@ pairs not both even. These are the counts behind the indices of the congruence l
 
 For an infinite residue field there is nothing to count, but a weaker statement holds for every
 local ring: if the residue field has more than `#bad + 1` elements for a finite set `bad` of
-residues, some unit has its residue outside `bad`.
+residues (counted in `ℕ∞`, so that this holds for every infinite residue field), some unit has its
+residue outside `bad`.
 
 ## Main results
 
@@ -50,7 +51,7 @@ residues, some unit has its residue outside `bad`.
 * `TauCeti.IsLocalRing.card_residueField_pow_mul_card_isUnimodular`:
   `qⁿ · #{v : ι → R | v unimodular} = #Rⁿ · (qⁿ - 1)` for `n = #ι`.
 * `TauCeti.IsLocalRing.exists_unit_residue_notMem`: a unit avoids a set of `b` residues when the
-  residue field has more than `b + 1` elements.
+  residue field has more than `b + 1` elements, finitely or infinitely many.
 
 ## Provenance
 
@@ -147,19 +148,22 @@ theorem card_residueField_pow_mul_card_isUnimodular :
   mul_eq_of_add_eq (by rw [card_eq_card_maximalIdeal_mul_card_residueField R, mul_pow])
     (card_isUnimodular_add R ι)
 
-/-- In a local ring whose residue field has more than `#bad + 1` elements, some unit has its
-residue outside `bad`. -/
+/-- In a local ring whose residue field has more than `#bad + 1` elements (counted in `ℕ∞`, so
+that every infinite residue field qualifies), some unit has its residue outside `bad`. -/
 theorem exists_unit_residue_notMem {O : Type*} [CommRing O] [IsLocalRing O]
-    {bad : Finset (ResidueField O)} (h : bad.card + 1 < Nat.card (ResidueField O)) :
+    {bad : Finset (ResidueField O)} (h : (bad.card + 1 : ℕ∞) < ENat.card (ResidueField O)) :
     ∃ u : Oˣ, residue O u ∉ bad := by
   classical
-  have : Finite (ResidueField O) := Nat.finite_of_card_ne_zero (by lia)
-  let := Fintype.ofFinite (ResidueField O)
-  obtain ⟨r, -, hr⟩ := Finset.exists_mem_notMem_of_card_lt_card
-    (t := (Finset.univ : Finset (ResidueField O)))
-    ((Finset.card_insert_le 0 bad).trans_lt (by simpa using h))
+  -- some residue lies outside `insert 0 bad`, a set of at most `#bad + 1` elements
+  obtain ⟨r, hr⟩ : ∃ r : ResidueField O, r ∉ insert 0 bad := by
+    by_contra! hall
+    have hcard : ENat.card (ResidueField O) = ((insert 0 bad).card : ℕ∞) := by
+      rw [ENat.card_congr (Equiv.subtypeUnivEquiv hall).symm, ENat.card_eq_coe_fintype_card,
+        Fintype.card_coe]
+    rw [hcard] at h
+    exact h.not_ge (by exact_mod_cast Finset.card_insert_le 0 bad)
   obtain ⟨s, rfl⟩ := residue_surjective r
-  obtain ⟨hs, hsbad⟩ : IsUnit s ∧ residue O s ∉ bad := by simpa using hr
-  exact ⟨hs.unit, hsbad⟩
+  rw [Finset.mem_insert, not_or, residue_eq_zero_iff, notMem_maximalIdeal] at hr
+  exact ⟨hr.1.unit, hr.2⟩
 
 end TauCeti.IsLocalRing
