@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.LieGroup.Geodesic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Distance
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Completeness
 import TauCeti.Geometry.Manifold.Riemannian.LieGroup.LeftInvariant
 
@@ -33,7 +33,7 @@ these results apply whenever the invariant metric is available.
 * A. Kirillov Jr., *An Introduction to Lie Groups and Lie Algebras*, Cambridge Studies in
   Advanced Mathematics 113 (2008), Remark 3.8, for the compact-group application.
 * The minimizing-geodesic argument is reused from
-  `TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing`.
+  `TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.Basic`.
 -/
 
 public section

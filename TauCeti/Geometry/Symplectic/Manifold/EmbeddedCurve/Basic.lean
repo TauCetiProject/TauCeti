@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 public import TauCeti.Geometry.Symplectic.JHolomorphic.ConfigurationCount
 import TauCeti.Geometry.Manifold.Complex.Analytic
-import TauCeti.Geometry.Manifold.Connected
+import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 
 /-!
@@ -349,7 +349,7 @@ theorem nonempty (hS : IsEmbeddedPseudoholomorphicImage J S) : S.Nonempty :=
 Riemann surface, which has infinitely many points. -/
 theorem infinite (hS : IsEmbeddedPseudoholomorphicImage J S) : S.Infinite := by
   obtain ⟨C, rfl⟩ := hS
-  have := infinite_of_nontrivial_model (E := ℂ) (X := C.carrier)
+  have := 𝓘(ℝ, ℂ).infinite_of_nontrivial (M := C.carrier)
   exact Set.infinite_range_of_injective C.injective
 
 /-- An embedded pseudoholomorphic image in a Hausdorff manifold is closed. -/
