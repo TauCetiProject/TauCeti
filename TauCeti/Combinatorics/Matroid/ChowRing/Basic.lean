@@ -389,13 +389,14 @@ theorem alpha_pow_eq_zero {n : ℕ} (hn : n ≠ 0) (h : M.eRank ≤ n) :
       _ ≤ M.eRk G + n := by gcongr
   · rw [alpha_eq_zero (not_exists.1 hM), zero_pow hn]
 
-/-- If `G` covers `F` and is the closure of `F ∪ {i}` for some `i ∈ M.E`, then for every flat
-`H > F` containing `i` other than `G`, the product `x_H α ^ n` vanishes once the rank of `M` is at
-most `rk G + n + 1`. Only `G` itself survives in the sum. -/
-private theorem finsum_x_mul_alpha_pow {F G : M.Flat} (hFG : F ⋖ G) {i : α} (hi : i ∈ M.E)
+/-- If `G` is the closure of `F ∪ {i}` for some `i ∈ M.E \ F`, so that `G` covers `F`, then for
+every flat `H > F` containing `i` other than `G`, the product `x_H α ^ n` vanishes once the rank of
+`M` is at most `rk G + n + 1`. Only `G` itself survives in the sum. -/
+private theorem finsum_x_mul_alpha_pow {F G : M.Flat} {i : α} (hi : i ∈ M.E \ F)
     (hcl : Flat.closure M (insert i F) = G) {n : ℕ} (h : M.eRank ≤ M.eRk G + (n + 1)) :
     ∑ᶠ H ∈ {H : M.Flat | F < H ∧ i ∈ H}, (x H * alpha ^ n : M.ChowRing R) = x G * alpha ^ n := by
-  have hiG : i ∈ G := hcl ▸ M.mem_closure_of_mem' (mem_insert _ _) hi
+  have hFG : F ⋖ G := Flat.covBy_iff.2 ⟨i, hi, hcl⟩
+  have hiG : i ∈ G := hcl ▸ M.mem_closure_of_mem' (mem_insert _ _) hi.1
   rw [← finsum_mem_singleton (f := fun H ↦ (x H * alpha ^ n : M.ChowRing R)) (a := G)]
   refine finsum_mem_inter_support_eq _ _ _ ?_
   ext H
@@ -413,25 +414,25 @@ private theorem finsum_x_mul_alpha_pow {F G : M.Flat} (hFG : F ⋖ G) {i : α} (
 theorem x_mul_alpha_pow_succ {F G : M.Flat} (hFG : F ⋖ G) {n : ℕ}
     (h : M.eRank ≤ M.eRk G + (n + 1)) :
     (x F * alpha ^ (n + 1) : M.ChowRing R) = x F * x G * alpha ^ n := by
-  obtain ⟨i, ⟨hi, hiF⟩, hcl⟩ := Flat.covBy_iff.1 hFG
-  rw [pow_succ', ← mul_assoc, x_mul_alpha hi hiF, finsum_mem_mul' _ _ (toFinite _)]
+  obtain ⟨i, hi, hcl⟩ := Flat.covBy_iff.1 hFG
+  rw [pow_succ', ← mul_assoc, x_mul_alpha hi.1 hi.2, finsum_mem_mul' _ _ (toFinite _)]
   simp_rw [mul_assoc]
-  rw [← mul_finsum_mem' _ _ (toFinite _), finsum_x_mul_alpha_pow hFG hi hcl h]
+  rw [← mul_finsum_mem' _ _ (toFinite _), finsum_x_mul_alpha_pow hi hcl h]
 
 /-- If `G` is an atom of the lattice of flats and the rank of `M` is at most `rk G + n + 1`,
 then `α ^ (n + 1) = x_G α ^ n`. -/
 theorem alpha_pow_succ {G : M.Flat} (hG : ⊥ ⋖ G) {n : ℕ} (h : M.eRank ≤ M.eRk G + (n + 1)) :
     (alpha ^ (n + 1) : M.ChowRing R) = x G * alpha ^ n := by
-  obtain ⟨i, ⟨hiE, hiF⟩, hcl⟩ := Flat.covBy_iff.1 hG
-  have hi : M.IsNonloop i := isNonloop_of_not_isLoop hiE fun h ↦ hiF (Flat.mem_bot.2 h)
+  obtain ⟨i, hi, hcl⟩ := Flat.covBy_iff.1 hG
+  have hi' : M.IsNonloop i := isNonloop_of_not_isLoop hi.1 fun h ↦ hi.2 (Flat.mem_bot.2 h)
   rw [pow_succ']
-  nth_rw 1 [alpha_eq_finsum hi]
-  rw [finsum_mem_mul' _ _ (toFinite _), ← finsum_x_mul_alpha_pow hG hiE hcl h]
+  nth_rw 1 [alpha_eq_finsum hi']
+  rw [finsum_mem_mul' _ _ (toFinite _), ← finsum_x_mul_alpha_pow hi hcl h]
   refine finsum_mem_congr ?_ fun _ _ ↦ rfl
   ext H
   simp only [mem_ofPred_eq, iff_and_self, bot_lt_iff_ne_bot]
   rintro hiH rfl
-  exact hiF hiH
+  exact hi.2 hiH
 
 /-- **Flag monomials and `α`** (AHK, Proposition 5.8). In a matroid of rank at most `r + 1`, let
 `F₀ ≤ ⋯ ≤ F_{k-1}` be flats with `rk F_m = m + 1` for every `m` and `k ≤ r`. Then
