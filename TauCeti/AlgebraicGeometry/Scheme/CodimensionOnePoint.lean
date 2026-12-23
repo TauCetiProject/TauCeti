@@ -35,6 +35,8 @@ field. The common definition and facts in this file are independent of either th
   generization of a codimension-one point is equal to it.
 * `TauCeti.AlgebraicGeometry.CodimensionOnePoint.coe_ne_of_ringKrullDim_stalk_ne_one`: a
   codimension-one point differs from every point whose local ring does not have dimension one.
+* `TauCeti.AlgebraicGeometry.CodimensionOnePoint.two_le_coheight_of_specializes`: a proper
+  specialization of a codimension-one point has codimension at least two.
 * `TauCeti.AlgebraicGeometry.CodimensionOnePoint.two_le_coheight_of_mem_closure_inter_closure`,
   `CodimensionOnePoint.ringKrullDim_stalk_eq_two_of_mem_closure_inter_closure` and
   `CodimensionOnePoint.isClosed_singleton_of_mem_closure_inter_closure`:
@@ -96,6 +98,13 @@ theorem coe_ne_of_ringKrullDim_stalk_ne_one {X : Scheme.{u}} (x : CodimensionOne
   rintro rfl
   exact hp (by rw [ringKrullDim_stalk_eq_coheight, x.property, WithBot.coe_one])
 
+/-- **Proper specializations of a codimension-one point have codimension at least two.** -/
+theorem two_le_coheight_of_specializes {X : Scheme.{u}} (i : CodimensionOnePoint X) {x : X}
+    (h : (i : X) ⤳ x) (hne : ¬x ⤳ (i : X)) : 2 ≤ coheight x := by
+  have h2 := coheight_add_one_le (lt_of_le_not_ge (Scheme.le_iff_specializes.mpr h)
+    (mt Scheme.le_iff_specializes.mp hne))
+  rwa [i.property, one_add_one_eq_two] at h2
+
 /-- **Common points of two prime divisors have codimension at least two.** A point lying on the
 closures of two distinct codimension-one points is a proper specialization of each of them. -/
 theorem two_le_coheight_of_mem_closure_inter_closure {X : Scheme.{u}}
@@ -103,10 +112,8 @@ theorem two_le_coheight_of_mem_closure_inter_closure {X : Scheme.{u}}
     (hx : x ∈ closure {(i : X)} ∩ closure {(j : X)}) : 2 ≤ coheight x := by
   have hix : (i : X) ⤳ x := specializes_iff_mem_closure.mpr hx.1
   have hjx : (j : X) ⤳ x := specializes_iff_mem_closure.mpr hx.2
-  have hxi : ¬x ⤳ (i : X) := fun h ↦ hij (eq_of_specializes ((h.antisymm hix).eq ▸ hjx)).symm
-  have h2 := coheight_add_one_le (lt_of_le_not_ge (Scheme.le_iff_specializes.mpr hix)
-    (mt Scheme.le_iff_specializes.mp hxi))
-  rwa [i.property, one_add_one_eq_two] at h2
+  exact i.two_le_coheight_of_specializes hix
+    fun h ↦ hij (eq_of_specializes ((h.antisymm hix).eq ▸ hjx)).symm
 
 /-- **Common points of two prime divisors of codimension at most two.** A point of codimension
 at most two lying on the closures of two distinct codimension-one points, such as a common point of

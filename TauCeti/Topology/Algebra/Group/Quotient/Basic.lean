@@ -58,6 +58,8 @@ The preimage of a discrete subgroup of `G ⧸ N`, for a discrete normal subgroup
   normalizer of `K` is continuous on `G ⧸ K`.
 * `QuotientGroup.continuous_map`, `QuotientAddGroup.continuous_map`: the homomorphism of quotients
   induced by a continuous homomorphism is continuous.
+* `QuotientGroup.indiscreteTopology_of_dense`, `QuotientAddGroup.indiscreteTopology_of_dense`: the
+  coset space by a dense subgroup is indiscrete.
 * `Subgroup.continuous_smul_const`: translation of a fixed coset is continuous.
 * `Subgroup.continuous_inv_smul_const`: inverse translation of a fixed coset is
   continuous when the quotient is discrete.
@@ -173,6 +175,25 @@ theorem continuous_map {G H : Type*} [Group G] [TopologicalSpace G] [Group H]
     (hf : Continuous f) (h : N ≤ M.comap f) : Continuous (map N M f h) :=
   (isQuotientMap_mk N).continuous_iff.2 <| by
     simpa only [Function.comp_def, map_mk] using continuous_mk.comp hf
+
+/-- The coset space of a group with separately continuous multiplication by a dense subgroup,
+normal or not, is indiscrete. -/
+@[to_additive /-- The coset space of an additive group with separately continuous addition by a
+dense subgroup, normal or not, is indiscrete. -/]
+theorem indiscreteTopology_of_dense {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] {N : Subgroup G} (hN : Dense (N : Set G)) :
+    IndiscreteTopology (G ⧸ N) := by
+  refine ⟨top_unique fun U hU ↦ (TopologicalSpace.isOpen_top_iff U).2 ?_⟩
+  rcases U.eq_empty_or_nonempty with rfl | ⟨u, hu⟩
+  · exact .inl rfl
+  refine .inr (Set.eq_univ_of_forall fun y ↦ ?_)
+  induction y using QuotientGroup.induction_on with | _ y
+  induction u using QuotientGroup.induction_on with | _ u
+  -- The left translates `y * n` lying over `U` form an open set, which meets the dense `N`.
+  have hV : IsOpen (((↑) ∘ (y * ·) : G → G ⧸ N) ⁻¹' U) :=
+    hU.preimage (continuous_mk.comp SeparatelyContinuousMul.continuous_const_mul)
+  obtain ⟨n, hnV, hnN⟩ := hN.inter_open_nonempty _ hV ⟨y⁻¹ * u, by simpa using hu⟩
+  rwa [Set.mem_preimage, Function.comp_apply, QuotientGroup.mk_mul_of_mem _ hnN] at hnV
 
 end QuotientGroup
 

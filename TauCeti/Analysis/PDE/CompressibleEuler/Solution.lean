@@ -41,6 +41,9 @@ The main results are:
 * `TauCeti.CompressibleEuler.EquationOfState.IsSolution.inner_fderivWithin_velocity_polytropic`:
   for the polytropic law `P = k ρ ^ γ`, the momentum equation in enthalpy form `Bv = −∇h`,
   `h = c² / (γ − 1)`;
+* `TauCeti.CompressibleEuler.EquationOfState.fderivWithin_pressure_apply`: the derivative of the
+  pressure along a fluid field is the variation `∂_ρP r + ∂_sP σ` (`pressureVariation`) along the
+  derivative `(r, y, σ)` of the field;
 * congruence with fields agreeing on `D`, restriction to smaller sets, spacetime translates (in
   particular the translates by a period lattice), constant states, and the expanding flow
   `ρ = ρ₀ (1 + t)⁻ⁿ`, `v = x / (1 + t)`, which is a solution for every equation of state.
@@ -126,6 +129,16 @@ namespace EquationOfState
 
 variable (e : EquationOfState)
 
+/-- The derivative of the pressure at a state `U = (ρ, v, s)` along a variation `Y = (r, y, σ)`,
+`∂_ρP r + ∂_sP σ`. -/
+noncomputable def pressureVariation (U Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) : ℝ :=
+  e.densityDerivative (U.1, U.2.2) * Y.1 + e.entropyDerivative (U.1, U.2.2) * Y.2.2
+
+/-- The variation of the pressure is `∂_ρP r + ∂_sP σ`. -/
+theorem pressureVariation_def (U Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    e.pressureVariation U Y =
+      e.densityDerivative (U.1, U.2.2) * Y.1 + e.entropyDerivative (U.1, U.2.2) * Y.2.2 := (rfl)
+
 /-- A classical solution of the full compressible Euler system on a spacetime set `D` for the
 equation of state `e`. The fluid field `U = (ρ, v, s)` is `C¹` on `D` with admissible
 density–entropy pairs, and with `B = ∂ₜ + v · ∇` the material derivative,
@@ -165,6 +178,21 @@ theorem IsSolution.contDiffOn_pressure (h : e.IsSolution D U) :
   (e.contDiffOn_pressure.of_le (by simp)).comp
     ((contDiff_fst.comp_contDiffOn h.contDiffOn).prodMk (contDiff_snd.comp_contDiffOn
       (contDiff_snd.comp_contDiffOn h.contDiffOn))) h.mem_domain
+
+/-- The derivative of the pressure along a fluid field is the variation of the pressure along the
+derivative of the field. -/
+theorem fderivWithin_pressure_apply {q : ℝ × EuclideanSpace ℝ (Fin n)}
+    (hq : UniqueDiffWithinAt ℝ D q) (hU : DifferentiableWithinAt ℝ U D q)
+    (hmem : ((U q).1, (U q).2.2) ∈ e.domain) (y : ℝ × EuclideanSpace ℝ (Fin n)) :
+    fderivWithin ℝ (fun r ↦ e.pressure ((U r).1, (U r).2.2)) D q y =
+      e.pressureVariation (U q) (fderivWithin ℝ U D q y) := by
+  have hP := ((e.contDiffOn_pressure.contDiffAt (e.isOpen_domain.mem_nhds hmem)).differentiableAt
+    (by simp)).hasFDerivAt
+  have hd := hU.hasFDerivWithinAt
+  have h := hP.comp_hasFDerivWithinAt q (hd.fst.prodMk hd.snd.snd)
+  rw [Function.comp_def] at h
+  rw [h.fderivWithin hq]
+  exact e.fderiv_pressure_apply hmem _
 
 /-- A classical solution restricts to a classical solution on every subset of unique
 differentiability. -/

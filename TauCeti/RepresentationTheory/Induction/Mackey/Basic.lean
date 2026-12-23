@@ -290,29 +290,32 @@ theorem sum_mackeyQuotientEquiv {A : Type*} [AddCommMonoid A] (H K : Subgroup G)
   rw [← (mackeyQuotientEquiv H K r hr).sum_comp F, Fintype.sum_sigma]
 
 /-- **The double-coset index formula** `[G : H] = ∑_{KsH ∈ K \ G / H} [K : K ⊓ sHs⁻¹]`, obtained by
-counting `TauCeti.mackeyQuotientEquiv`.  It is the dimension shadow of the Mackey decomposition:
-applying `TauCeti.character_resFDRep_indFDRep_mackey` at the identity recovers it, multiplied by
+counting `TauCeti.mackeyQuotientEquiv`, for any choice `r D ∈ D` of representatives of the double
+cosets.  It is the dimension shadow of the Mackey decomposition: applying
+`TauCeti.character_resFDRep_indFDRep_mackey` at the identity recovers it, multiplied by
 `finrank k A`. -/
-theorem index_eq_sum_relIndex_mackeySubgroup (H K : Subgroup G) [H.FiniteIndex] :
+theorem index_eq_sum_relIndex_mackeySubgroup (H K : Subgroup G) [H.FiniteIndex]
+    (r : DoubleCoset.Quotient (K : Set G) (H : Set G) → G)
+    (hr : ∀ D, DoubleCoset.mk K H (r D) = D) :
     H.index =
       letI := Fintype.ofFinite (DoubleCoset.Quotient (K : Set G) (H : Set G))
       ∑ D : DoubleCoset.Quotient (K : Set G) (H : Set G),
-        (mackeySubgroup D.out H K).relIndex K := by
+        (mackeySubgroup (r D) H K).relIndex K := by
   classical
   let := Fintype.ofFinite (DoubleCoset.Quotient (K : Set G) (H : Set G))
   let (D : DoubleCoset.Quotient (K : Set G) (H : Set G)) :
-      Fintype (K ⧸ (mackeySubgroup D.out H K).subgroupOf K) := Fintype.ofFinite _
+      Fintype (K ⧸ (mackeySubgroup (r D) H K).subgroupOf K) := Fintype.ofFinite _
   calc H.index
       = Nat.card (G ⧸ H) := H.index_eq_card
     _ = Nat.card (Σ D : DoubleCoset.Quotient (K : Set G) (H : Set G),
-          K ⧸ (mackeySubgroup D.out H K).subgroupOf K) :=
-        (Nat.card_congr (mackeyQuotientEquiv H K Quotient.out DoubleCoset.out_eq')).symm
+          K ⧸ (mackeySubgroup (r D) H K).subgroupOf K) :=
+        (Nat.card_congr (mackeyQuotientEquiv H K r hr)).symm
     _ = Fintype.card (Σ D : DoubleCoset.Quotient (K : Set G) (H : Set G),
-          K ⧸ (mackeySubgroup D.out H K).subgroupOf K) := Nat.card_eq_fintype_card
+          K ⧸ (mackeySubgroup (r D) H K).subgroupOf K) := Nat.card_eq_fintype_card
     _ = ∑ D : DoubleCoset.Quotient (K : Set G) (H : Set G),
-          Fintype.card (K ⧸ (mackeySubgroup D.out H K).subgroupOf K) := Fintype.card_sigma
+          Fintype.card (K ⧸ (mackeySubgroup (r D) H K).subgroupOf K) := Fintype.card_sigma
     _ = ∑ D : DoubleCoset.Quotient (K : Set G) (H : Set G),
-          (mackeySubgroup D.out H K).relIndex K :=
+          (mackeySubgroup (r D) H K).relIndex K :=
         Finset.sum_congr rfl fun D _ => by
           rw [Subgroup.relIndex, Subgroup.index_eq_card, Nat.card_eq_fintype_card]
 

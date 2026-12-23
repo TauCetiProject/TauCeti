@@ -60,6 +60,8 @@ idempotent, while that of `(X - C r) ^ 2` has coordinate `0` in order `1`.
 * `Polynomial.taylor_mul_X_sub_C`, `Polynomial.taylor_mul_X_sub_C_pow`,
   `Polynomial.taylor_X_sub_C_pow`: the Taylor expansion at `r` of `p * (X - C r) ^ m` is
   `taylor r p * X ^ m`, and that of `(X - C r) ^ m` is `X ^ m`, over any ring.
+* `Polynomial.taylor_taylor_of_commute`: for commuting `r` and `s`, the Taylor expansion at `r` of
+  that at `s` is the one at `r + s`, over any semiring.
 * `Polynomial.taylor_neg_taylor`: the Taylor expansion at `-r` undoes that at `r`, over any ring.
 * `Polynomial.taylor_neg_natCast_mul_taylor_one_prod`: for `P = ∏_{j < m} u(X - j - 1)`, the
   telescoping identity `u(X - m) P(X + 1) = u(X) P(X)`, over a commutative ring.
@@ -100,6 +102,9 @@ idempotent, while that of `(X - C r) ^ 2` has coordinate `0` in order `1`.
   is `p.nextCoeff + p.natDegree * p.leadingCoeff * r`, over any semiring.
 * `Polynomial.comp_X_add_C_add_self_injective`: over a ring without `2`-torsion, the map
   `q ↦ q(X + c) + q(X)` is injective.
+* `Polynomial.sum_range_neg_one_pow_mul_comp_X_add_C_mul_comp_X_add_C_add`: over any ring, the
+  alternating sum `S(X) = ∑_{k<m} (-1)^k p(X + kc)` satisfies
+  `S(X + c) + S(X) = p(X) - (-1)^m p(X + mc)`.
 * `TauCeti.taylorJet_sum_smul_X_sub_C_pow`, `TauCeti.taylorJet_surjective`: the coordinates `c`
   are attained by `∑ k, c k • (X - C r) ^ k`, over any ring.
 * `TauCeti.taylorJet_eq_zero_iff`, `TauCeti.ker_taylorJet`: the Taylor coordinates of order below
@@ -169,17 +174,31 @@ theorem taylor_X_sub_C_pow {R : Type*} [Ring R] (r : R) (m : ℕ) :
     taylor r ((X - C r) ^ m) = X ^ m := by
   simpa using taylor_mul_X_sub_C_pow r 1 m
 
+/-- Translating by `s` and then by `r` is translating by `r + s`, provided that `r` and `s`
+commute: `Polynomial.taylor_taylor` over any semiring. -/
+theorem taylor_taylor_of_commute {R : Type*} [Semiring R] {r s : R} (h : Commute r s)
+    (f : R[X]) : taylor r (taylor s f) = taylor (r + s) f := by
+  simp only [taylor_apply]
+  -- `C s` commutes with `X + C s` and with `X + C (r + s)`, so the powers of `X + C s` translate.
+  have hs : Commute (X + C s) (C s) := (commute_X (C s)).add_left (Commute.refl _)
+  have hrs : Commute (C s) (X + C (r + s)) :=
+    (commute_X (C s)).symm.add_right ((h.symm.add_right (Commute.refl s)).map C)
+  have hpow (j : ℕ) : ((X + C s) ^ j).comp (X + C r) = (X + C (r + s)) ^ j := by
+    induction j with
+    | zero => simp
+    | succ j ih =>
+      rw [pow_succ, mul_add, (hs.pow_left j).eq, add_comp, mul_X_comp, C_mul_comp, ih,
+        (hrs.pow_right j).eq, ← mul_add, add_assoc, ← C_add, pow_succ]
+  induction f using Polynomial.induction_on' with
+  | add p q hp hq => rw [add_comp, add_comp, hp, hq, add_comp]
+  | monomial j a => rw [monomial_comp, monomial_comp, C_mul_comp, hpow]
+
 /-- Translating back by `-r` undoes the translation by `r`. Unlike `Polynomial.taylor_taylor`, this
 does not need commutativity. -/
 @[simp]
 theorem taylor_neg_taylor {R : Type*} [Ring R] (r : R) (p : R[X]) :
     taylor (-r) (taylor r p) = p := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => simp only [map_add, hp, hq]
-  | monomial n a =>
-    have h : X + C r = X - C (-r) := by rw [map_neg, sub_neg_eq_add]
-    rw [taylor_monomial, ← smul_eq_C_mul, map_smul, h, taylor_X_sub_C_pow, smul_eq_C_mul,
-      C_mul_X_pow_eq_monomial]
+  rw [taylor_taylor_of_commute (Commute.refl r).neg_left, neg_add_cancel, taylor_zero]
 
 /-- A telescoping product of translates: for `P = ∏_{j < m} u(X - j - 1)`,
 `u(X - m) P(X + 1) = u(X) P(X)`.
@@ -266,6 +285,25 @@ theorem comp_X_add_C_add_self_injective {S : Type*} [Ring S] (h2 : IsSMulRegular
   refine sub_eq_zero.1 (hzero _ ?_)
   rw [sub_comp, sub_add_sub_comm]
   exact sub_eq_zero.2 hpq
+
+/-- **Telescoping of an alternating sum of shifts**: over any ring, the sum
+`S(X) = ∑_{k<m} (-1)^k p(X + kc)` satisfies `S(X + c) + S(X) = p(X) - (-1)^m p(X + mc)`.
+With `c = 1/m` this is the step shared by the multiplication theorems for the Euler polynomials. -/
+theorem sum_range_neg_one_pow_mul_comp_X_add_C_mul_comp_X_add_C_add {R : Type*} [Ring R]
+    (m : ℕ) (c : R) (p : R[X]) :
+    (∑ k ∈ Finset.range m, (-1) ^ k * p.comp (X + C ((k : R) * c))).comp (X + C c) +
+        ∑ k ∈ Finset.range m, (-1) ^ k * p.comp (X + C ((k : R) * c)) =
+      p - (-1) ^ m * p.comp (X + C ((m : R) * c)) := by
+  have h := Finset.sum_range_sub' (fun k => (-1) ^ k * p.comp (X + C ((k : R) * c))) m
+  simp only [pow_zero, one_mul, Nat.cast_zero, zero_mul, C_0, add_zero, comp_X] at h
+  rw [← h, sum_comp, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  have hneg (j : ℕ) : ((-1) ^ j : R[X]) = C ((-1) ^ j) := by simp
+  have hk : (p.comp (X + C ((k : R) * c))).comp (X + C c) =
+      p.comp (X + C (((k + 1 : ℕ) : R) * c)) := by
+    simpa only [taylor_apply, Nat.cast_succ, add_one_mul, add_comm c] using
+      taylor_taylor_of_commute ((Nat.cast_commute k c).mul_left (Commute.refl c)).symm p
+  rw [hneg, C_mul_comp, hk, ← hneg, pow_succ, mul_neg_one, neg_mul, sub_neg_eq_add, add_comm]
 
 /-- The Hasse derivative of order `i` of `(X - r) ^ m` is `1` at `r` if `i = m`, and `0`
 otherwise: the Taylor expansion of `(X - r) ^ m` at `r` is `X ^ m`. -/

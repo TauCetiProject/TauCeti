@@ -131,6 +131,27 @@ theorem X_pow (i : K) (n : ℕ) :
     (X i : LaurentRing R K) ^ n = single (Finsupp.single i (n : ℤ)) 1 := by
   simpa using val_unitX_zpow (R := R) i n
 
+/-- A monoid map from the Laurent ring to a division monoid sends `xᵢ ^ n` to the `n`-th power of
+the image of `xᵢ`, for every integer `n`. -/
+theorem apply_single_single_one {F M : Type*} [DivisionMonoid M] [FunLike F (LaurentRing R K) M]
+    [MonoidHomClass F (LaurentRing R K) M] (f : F) (i : K) (n : ℤ) :
+    f (single (Finsupp.single i n) 1) = f (X i) ^ n := by
+  simpa using (Units.coe_map (f : LaurentRing R K →* M) (unitX i ^ n)).symm
+
+/-- A monoid map from the Laurent ring to a commutative division monoid sends the monomial `x^α`
+to the product of the integer powers `f xᵢ ^ αᵢ`. -/
+theorem apply_single_one_eq_prod {F M : Type*} [DivisionCommMonoid M]
+    [FunLike F (LaurentRing R K) M] [MonoidHomClass F (LaurentRing R K) M] (f : F) (α : K →₀ ℤ) :
+    f (single α 1) = α.prod fun i n ↦ f (X i) ^ n := by
+  induction α using Finsupp.induction_linear with
+  | zero => simp [← one_def]
+  | add α β hα hβ =>
+    rw [← mul_one (1 : R), ← single_mul_single, map_mul, hα, hβ,
+      Finsupp.prod_add_index' (fun _ ↦ zpow_zero _) fun i a b ↦ by
+        simp only [← apply_single_single_one, Finsupp.single_add, ← map_mul, single_mul_single,
+          mul_one]]
+  | single i n => rw [apply_single_single_one, Finsupp.prod_single_index (zpow_zero _)]
+
 /-- Coefficient maps fix the variables. -/
 @[simp]
 theorem mapRingHom_X {S : Type*} [Semiring S] (φ : R →+* S) (i : K) :

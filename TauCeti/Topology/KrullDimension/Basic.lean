@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.KrullDimension
 import Mathlib.Topology.LocalAtTarget
+import TauCeti.Data.ENat.Monoid
 import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
@@ -49,6 +50,9 @@ closed, since a proper specialization of such a point would have codimension at 
   dimension of the space.
 * `TauCeti.topologicalKrullDim_eq_bot_iff` and `TauCeti.topologicalKrullDim_nonneg_iff`: the
   Krull dimension is `⊥` exactly on the empty space, and nonnegative exactly on nonempty spaces.
+* `TauCeti.topologicalKrullDim_lt_of_add_one_le`: if
+  `topologicalKrullDim X + 1 ≤ topologicalKrullDim Y`, `Y` is nonempty and
+  `topologicalKrullDim X` is finite, then `topologicalKrullDim X < topologicalKrullDim Y`.
 * `TauCeti.topologicalKrullDim_eq_zero_of_subsingleton`: a one-point space has Krull dimension
   zero.
 * `TauCeti.topologicalKrullDim_fiber_eq`: the fibre `f ⁻¹' {y}` of a map has the Krull dimension
@@ -224,6 +228,17 @@ theorem topologicalKrullDim_nonneg_iff {α : Type*} [TopologicalSpace α] :
   rw [topologicalKrullDim, krullDim_nonneg_iff]
   exact ⟨fun ⟨Z⟩ ↦ Z.isIrreducible.nonempty.to_subtype.map Subtype.val,
     fun ⟨x⟩ ↦ ⟨⟨closure {x}, isIrreducible_singleton.closure, isClosed_closure⟩⟩⟩
+
+/-- If `topologicalKrullDim X + 1 ≤ topologicalKrullDim Y`, the space `Y` is nonempty and
+`topologicalKrullDim X` is finite, then `topologicalKrullDim X < topologicalKrullDim Y`. The
+hypotheses `Nonempty Y` and `topologicalKrullDim X ≠ ⊤` are needed: for empty `X` and `Y`, and
+for `X = Y` of infinite Krull dimension, the additive bound holds and the strict one fails. -/
+theorem topologicalKrullDim_lt_of_add_one_le {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [Nonempty Y] (hX : topologicalKrullDim X ≠ ⊤)
+    (h : topologicalKrullDim X + 1 ≤ topologicalKrullDim Y) :
+    topologicalKrullDim X < topologicalKrullDim Y :=
+  (ENat.WithBot.add_one_le_iff_of_ne_top hX
+    (topologicalKrullDim_eq_bot_iff.not.mpr (not_isEmpty_of_nonempty Y))).mp h
 
 /-- A one-point topological space has Krull dimension zero. -/
 @[simp]

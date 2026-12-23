@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.RationalP
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.LeftTranslation
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Map
 import Mathlib.CategoryTheory.Comma.Over.Pullback
-import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Torsor
 
 /-!
 # Universal property and functoriality of represented homogeneous quotients
@@ -151,7 +150,7 @@ theorem mapMulEquiv_comp_representedQuotientProjection_eq_iff
     inferInstanceAs (IsIso ((((sheafToPresheaf _ _).mapIso e).app (op (op A))).hom))
   exact (ULift.ext_iff.symm.trans
     (ConcreteCategory.bijective_of_isIso (e.hom.hom.app (op (op A)))).injective.eq_iff).trans
-    (fppfHomogeneousQuotientProjection_eq_iff H I (op (op A)) g g')
+    (fppfHomogeneousQuotientProjection_app_eq_iff H I (op (op A)) g g')
 
 /-- **Universal property of a represented homogeneous quotient (Milne, Proposition 5.22).**
 Morphisms `X ⟶ Y` over `Spec R` correspond bijectively, via precomposition with
