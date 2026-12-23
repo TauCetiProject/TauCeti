@@ -17,7 +17,6 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
-import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
 # Composition of symbols with uniform estimates
@@ -129,22 +128,11 @@ private theorem IsBallFamily.exists_norm_integral_sharpIntegrand_le {p : Symbol 
   obtain ⟨Cp, hCp0, hCp⟩ := hp.exists_bound_coefficient
   obtain ⟨D, hD⟩ := hc.exists_norm_fourier_le_rpow ((n : ℝ) + 1 + |m'|)
   set I := ∫ η : CoordinateSpace n, (1 + ‖η‖ ^ 2) ^ (-((n : ℝ) + 1) / 2)
-  have hI : 0 ≤ I := integral_nonneg fun η ↦ by positivity
-  set K := Cp * 2 ^ (|m'| / 2) * max 1 R ^ |m'| * max D 0
-  have hK : 0 ≤ K := by positivity
-  refine ⟨K * I, mul_nonneg hK hI, fun i s hs x ξ ↦ ?_⟩
-  have hbound (η : CoordinateSpace n) : ‖sharpIntegrand p (c i) s (x, ξ) η‖ ≤
-      K * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) * (1 + ‖η‖ ^ 2) ^ (-((n : ℝ) + 1) / 2) := by
-    rw [sharpIntegrand_apply, norm_smul, Circle.norm_coe, one_mul]
-    refine norm_comp_fourier_slice_le (le_max_left 1 R) ?_ (hCp x _)
-      ((hD i η ξ).trans (by gcongr; exact le_max_left _ _))
-    rw [norm_smul, Real.norm_eq_abs]
-    gcongr
-    exact hs.trans (le_max_right 1 R)
-  refine (norm_integral_le_of_norm_le (integrable_one_add_norm_sq_rpow_neg_succ_div_two.const_mul
-    (K * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2))) (.of_forall hbound)).trans_eq ?_
-  rw [integral_const_mul]
-  ring
+  have : 0 ≤ I := integral_nonneg fun η ↦ by positivity
+  refine ⟨Cp * 2 ^ (|m'| / 2) * (1 + R ^ 2) ^ (|m'| / 2) * max D 0 * I, by positivity,
+    fun i s hs x ξ ↦ ?_⟩
+  exact norm_integral_sharpIntegrand_le_of_le hs (hCp x)
+    fun η ↦ (hD i η ξ).trans (by gcongr; exact le_max_left _ _)
 
 /-- **The composition symbol is bounded uniformly in the family.** If `p` is a symbol of order `m'`
 with estimates uniform in the position and `c` is a ball family of order `m`, then

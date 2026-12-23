@@ -161,16 +161,9 @@ theorem HasProperInputSupport.exists_norm_leftIntegrand_le {a : Amplitude n V W 
     ∃ C, 0 ≤ C ∧ ∀ s : ℝ, |s| ≤ R → ∀ x ∈ K, ∀ ξ θ, ‖leftIntegrand a s (x, ξ) θ‖ ≤
       C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) * (1 + ‖θ‖ ^ 2) ^ (-((n : ℝ) + 1) / 2) := by
   obtain ⟨C, hC0, hC⟩ := ha.exists_norm_fourier_slice_le hK (|m| + (n + 1))
-  refine ⟨C * 2 ^ (|m| / 2) * max 1 R ^ |m|, by positivity, fun s hs x hx ξ θ ↦ ?_⟩
-  have hpeetre := one_add_norm_add_sq_rpow_le_mul m ξ (s • θ)
-  have hscale := one_add_norm_smul_sq_rpow_le (le_max_left 1 R) |m| θ
-  rw [abs_abs] at hscale
-  have hsθ : (1 + ‖s • θ‖ ^ 2) ^ (|m| / 2) ≤ (1 + ‖max 1 R • θ‖ ^ 2) ^ (|m| / 2) := by
-    have h : ‖s • θ‖ ≤ ‖max 1 R • θ‖ := by
-      rw [norm_smul, norm_smul, Real.norm_eq_abs,
-        Real.norm_of_nonneg (zero_le_one.trans (le_max_left 1 R))]
-      gcongr
-      exact hs.trans (le_max_right 1 R)
+  refine ⟨C * 2 ^ (|m| / 2) * (1 + R ^ 2) ^ (|m| / 2), by positivity, fun s hs x hx ξ θ ↦ ?_⟩
+  have hsθ : ‖s • θ‖ ≤ R * ‖θ‖ := by
+    rw [norm_smul, Real.norm_eq_abs]
     gcongr
   have hθ : (1 + ‖θ‖ ^ 2) ^ (|m| / 2) * (1 + ‖θ‖ ^ 2) ^ (-(|m| + (n + 1)) / 2) =
       (1 + ‖θ‖ ^ 2) ^ (-((n : ℝ) + 1) / 2) := by
@@ -181,11 +174,13 @@ theorem HasProperInputSupport.exists_norm_leftIntegrand_le {a : Amplitude n V W 
       ≤ C * (1 + ‖ξ + s • θ‖ ^ 2) ^ (m / 2) * (1 + ‖θ‖ ^ 2) ^ (-(|m| + (n + 1)) / 2) :=
         hC x hx θ _
     _ ≤ C * (2 ^ (|m| / 2) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) *
-          (max 1 R ^ |m| * (1 + ‖θ‖ ^ 2) ^ (|m| / 2))) *
+          ((1 + R ^ 2) ^ (|m| / 2) * (1 + ‖θ‖ ^ 2) ^ (|m| / 2))) *
           (1 + ‖θ‖ ^ 2) ^ (-(|m| + (n + 1)) / 2) := by
         gcongr
-        exact hpeetre.trans (by gcongr; exact hsθ.trans hscale)
-    _ = C * 2 ^ (|m| / 2) * max 1 R ^ |m| * (1 + ‖ξ‖ ^ 2) ^ (m / 2) *
+        exact (one_add_norm_add_sq_rpow_le_mul m ξ (s • θ)).trans (by
+          gcongr
+          exact one_add_norm_sq_rpow_le_mul_of_norm_le_mul (abs_nonneg m) hsθ)
+    _ = C * 2 ^ (|m| / 2) * (1 + R ^ 2) ^ (|m| / 2) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) *
           ((1 + ‖θ‖ ^ 2) ^ (|m| / 2) * (1 + ‖θ‖ ^ 2) ^ (-(|m| + (n + 1)) / 2)) := by ring
     _ = _ := by rw [hθ]
 

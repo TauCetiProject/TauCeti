@@ -598,7 +598,8 @@ theorem exists_sum_coefficient_sharpTerm_expansionRightParametrix_cutoffExpansio
     Finset.sum_subset (Finset.range_mono (le_max_right N 3)) fun j _ hj =>
       coefficient_sharpTerm_eq_zero_of_coordinateDeriv_eq_zero (d := 3)
         (fun y z _ w hw => coordinateDeriv_ofDifferentialSymbol_sub_spectralParameter_eq_zero s v
-          b hb hk y z (by omega)) B (by simpa using hj) x ξ hz
+          b hb hk y z (List.ne_nil_of_length_pos (by omega))
+        (fun i hi => (hk i hi).trans_lt (by omega))) B (by simpa using hj) x ξ hz
   rw [hsum, Finset.sum_congr rfl fun j _ => hPterm j, Finset.sum_sub_distrib, Finset.sum_comm,
     hr₀ x ξ hz]
   simp [coefficient_sum, Finset.sum_apply, add_sub_assoc]

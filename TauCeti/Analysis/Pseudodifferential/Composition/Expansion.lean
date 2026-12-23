@@ -245,7 +245,7 @@ private theorem hasDerivAt_scaledSharp (hb : b.HasCompactSpatialSupport) {t₀ :
     HasDerivAt (fun t ↦ scaledSharp a b t x ξ)
       (∑ j, (-Complex.I) • scaledSharp (frequencyDeriv j a) (spatialDeriv j b) t₀ x ξ) t₀ := by
   choose C _ hC using fun j ↦ (hb.spatialDeriv j).exists_norm_sharpIntegrand_le
-    ((frequencyDeriv j a).exists_bound_coefficient {x} isCompact_singleton) ((n : ℝ) + 1)
+    ((frequencyDeriv j a).exists_norm_coefficient_le {x} isCompact_singleton) ((n : ℝ) + 1)
     (4 * π)
   have hball : ∀ t ∈ Metric.ball t₀ 1, |t * (2 * π)| ≤ 4 * π := fun t ht ↦ by
     rw [Metric.mem_ball, Real.dist_eq] at ht
@@ -531,7 +531,7 @@ private theorem exists_norm_integral_sharpIntegrand_le_unit {K : Set (Coordinate
     {c : Unit → Symbol n V W m} (hc : (c ()).HasCompactSpatialSupport) :
     ∃ C, 0 ≤ C ∧ ∀ i, ∀ s : ℝ, |s| ≤ 4 * π → ∀ x ∈ K, ∀ ξ,
       ‖∫ η, sharpIntegrand a (c i) s (x, ξ) η‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) :=
-  (hc.exists_norm_integral_sharpIntegrand_le ha (4 * π)).imp
+  (hc.exists_norm_integral_sharpIntegrand_le (ha.imp fun _ ↦ And.right) (4 * π)).imp
     fun _ hC ↦ ⟨hC.1, fun _ ↦ hC.2⟩
 
 variable [CompleteSpace W] [CompleteSpace U]
