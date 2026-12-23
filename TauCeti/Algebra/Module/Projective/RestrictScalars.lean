@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.LinearAlgebra.TensorProduct.Basic
-import TauCeti.RingTheory.Finiteness.Basic
 
 /-!
 # Changing scalars on projective modules
@@ -104,4 +103,4 @@ end Module.Projective
 theorem RingHom.projective_toModule_algebraMap (R S : Type*) [CommSemiring R] [Semiring S]
     [Algebra R S] [Module.Projective R S] :
     letI := (algebraMap R S).toModule; Module.Projective R S := by
-  rwa [RingHom.toModule_algebraMap]
+  rwa [Module.ext' (algebraMap R S).toModule Algebra.toModule fun r s ↦ (Algebra.smul_def r s).symm]

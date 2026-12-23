@@ -518,8 +518,12 @@ theorem finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv_apply
     (m : (((algebraMap R S).finiteProjectiveModulesRestrictScalars hfin hproj).obj M).obj) :
     finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv hfin hproj M m =
       (eqToHom ((algebraMap R S).finiteProjectiveModulesRestrictScalars_obj_obj hfin hproj M)).hom
-        m :=
-  ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := R) (S := S) M.obj _
+        m := by
+  simp only [finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv, Functor.comp_obj,
+    ObjectProperty.ι_obj, Iso.toLinearEquiv_apply, Iso.trans_hom, Iso.app_hom,
+    finiteProjectiveModulesRestrictScalarsCompιIso_hom_app, ModuleCat.hom_comp,
+    LinearMap.coe_comp, Function.comp_apply]
+  exact ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := R) (S := S) M.obj _
 
 /-- The inverse of `RingHom.finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv` is the identity
 on elements, up to the identification `RingHom.finiteProjectiveModulesRestrictScalars_obj_obj`. -/
@@ -527,10 +531,13 @@ on elements, up to the identification `RingHom.finiteProjectiveModulesRestrictSc
 theorem finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv_symm_apply (m : M.obj) :
     (finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv hfin hproj M).symm m =
       (eqToHom ((algebraMap R S).finiteProjectiveModulesRestrictScalars_obj_obj
-        hfin hproj M).symm).hom m :=
-  congrArg (eqToHom ((algebraMap R S).finiteProjectiveModulesRestrictScalars_obj_obj
-    hfin hproj M).symm).hom
-      (ModuleCat.restrictScalarsAlgebraMapIso_inv_apply (R := R) (S := S) M.obj m)
+        hfin hproj M).symm).hom m := by
+  simp only [finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv, Functor.comp_obj,
+    ObjectProperty.ι_obj, Iso.toLinearEquiv_symm, Iso.trans_symm, Iso.toLinearEquiv_apply,
+    Iso.trans_hom, Iso.symm_hom, Iso.app_inv,
+    finiteProjectiveModulesRestrictScalarsCompιIso_inv_app, ModuleCat.hom_comp,
+    LinearMap.coe_comp, Function.comp_apply]
+  exact congrArg _ (ModuleCat.restrictScalarsAlgebraMapIso_inv_apply (R := R) (S := S) M.obj m)
 
 end Algebra
 
