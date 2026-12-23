@@ -11,8 +11,9 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSpl
 /-!
 # The constant term of the theta kernel in Iwasawa coordinates
 
-Let `A` split a framed hermitian space `S′` over `S` and `X` split `T′` over `T`, both along one
-isotropic line. The constant term along `A` of the theta kernel of the pair `(S′, T′)` is the sum of
+Let `E` be a CM field containing a primitive fourth and a primitive seventh root of unity. Let `A`
+split a framed hermitian space `S′` over `S` and `X` split `T′` over `T`, both along one isotropic
+line. The constant term along `A` of the theta kernel of the pair `(S′, T′)` is the sum of
 the terms `CT_ξ(ω_{a,b}(g, h) f)` over the rational vectors `ξ` of `T′`. When the term of the zero
 vector vanishes, its integral over `Γ_{T′} \ G(t′)` unfolds along the isotropic lines to an integral
 over `P_X(E) \ G(t′)`, for `P_X(E)` the rational stabilizer of the line of `X`. This file writes
@@ -76,8 +77,9 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n' m m' : Type*} 
   (hθ₀ : IsThetaFunctional (S.hom T).rationalVectors ν₀ θ₀)
 
 include hθ hθ₁ hθ₀ in
-/-- **Unfolding the constant term of the theta kernel in Iwasawa coordinates.** Let `A` and `X`
-split off one isotropic line, and let `ρ`, `μ₀`, `ν` and `κ` be Haar measures on `G(t′)`, `G(t)`,
+/-- **Unfolding the constant term of the theta kernel in Iwasawa coordinates.** Let `E` be a CM
+field containing a primitive fourth and a primitive seventh root of unity, let `A` and `X` split off
+one isotropic line, and let `ρ`, `μ₀`, `ν` and `κ` be Haar measures on `G(t′)`, `G(t)`,
 the ideles and the maximal compact subgroup of `G(t′)`. There is `c ≠ 0` such that for all `a`, `b`,
 `g` and `f` for which the term `CT_0(ω_{a,b}(g, h) f)` of the zero vector vanishes for every `h`,
 and for which `Θ((u, h), k) = |u| ^ (|m| + 1) ∑_{c ∈ E^×} θ₀(λ₊(c)(ω_{a,b}(g, m(u⁻¹, h) k) f))` is
