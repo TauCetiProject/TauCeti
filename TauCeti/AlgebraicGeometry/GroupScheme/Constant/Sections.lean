@@ -167,7 +167,7 @@ theorem constant_hom_ext {Y : Over S} {f₁ f₂ : (constant S G).X ⟶ Y}
     hR).isSeparatedFor.ext fun V k hkR ↦ ?_
   obtain ⟨g, hg⟩ := hk k hkR
   rw [Category.comp_id] at hg
-  change k ≫ f₁ = k ≫ f₂
+  simp only [yoneda_obj_map, Quiver.Hom.unop_op, ConcreteCategory.hom_ofHom, TypeCat.Fun.coe_mk]
   rw [hg, Category.assoc, Category.assoc, h]
 
 /-- The section `g_S` corresponds, under the identification `baseChangeSectionMulEquiv` of sections
@@ -182,7 +182,11 @@ theorem baseChangeSectionMulEquiv_constantSection (g : G) :
         groupSchemePointMulEquiv (ULift.{u} ℤ) G (ULift.{u} ℤ) (toPoints (ULift.{u} ℤ) G g) := by
   ext1
   rw [baseChangeSectionMulEquiv_apply_left, constantSection_left_fst, Over.comp_left]
-  rfl
+  -- This is `Over.homMk_left`. The left side types the point's `left` with source `Spec ℤ`
+  -- only up to unfolding `asOver`, so `rw` cannot build the motive; `congrArg` applies it.
+  exact congrArg (· ≫ _) (Over.homMk_left (U := Over.mk (specULiftZIsTerminal.from S))
+    (V := (Spec (CommRingCat.of (ULift.{u} ℤ))).asOver (Spec (CommRingCat.of (ULift.{u} ℤ))))
+    _ (specULiftZIsTerminal.hom_ext _ _)).symm
 
 variable {H : Type u} [Group H] [Finite H]
 
