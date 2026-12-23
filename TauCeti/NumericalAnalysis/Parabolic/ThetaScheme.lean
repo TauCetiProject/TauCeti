@@ -329,6 +329,26 @@ theorem IsThetaSchemeSolution.eNorm_map_sub_le_add_sum {ω : ℕ → H}
   gcongr
   exact mul_le_of_le_one_left hs mul_inv_le_one
 
+open scoped ENNReal in
+/-- Comparison with a θ-scheme solution whose forcing includes a scaled defect.
+If the increase of `d` covers each defect, the error at any target `v` is bounded by the
+initial discrepancy, the comparison error at `v` and the accumulated bound `d n`. -/
+theorem IsThetaSchemeSolution.eNorm_sub_le_of_defect {ω : ℕ → H}
+    (h : IsThetaSchemeSolution ι a S θ k F U)
+    (h' : IsThetaSchemeSolution ι a S θ k (fun i ↦ F i + k⁻¹ • ω i) U')
+    (hθ : 1 / 2 ≤ θ) (hnn : ∀ χ ∈ S, 0 ≤ a χ χ) (hk : 0 ≤ k)
+    (d : ℕ → ℝ≥0∞) (hd : ∀ i, d i + ‖ω i‖ₑ ≤ d (i + 1)) (n : ℕ) (v : V) :
+    ‖ι (U n - v)‖ₑ ≤ ‖ι (U 0 - U' 0)‖ₑ + ‖ι (U' n - v)‖ₑ + d n := by
+  have hsum : ∑ j ∈ Finset.range n, ‖ω j‖ₑ ≤ d n := by
+    induction n with
+    | zero => simp
+    | succ i ih =>
+      rw [Finset.sum_range_succ]
+      exact (add_le_add_left ih _).trans (hd i)
+  have hbound := (h.eNorm_map_sub_le_add_sum h' hθ hnn hk n).trans (add_le_add_right hsum _)
+  rw [← sub_add_sub_cancel (U n) (U' n) v, map_add, add_right_comm]
+  exact (eNorm_add_le _ _).trans (add_le_add_left hbound _)
+
 /-- One step of the θ-scheme is uniquely solvable on a finite-dimensional trial space on which
 the form `⟪ι r, ι χ⟫ + k θ a(r, χ)` is nondegenerate. -/
 private theorem existsUnique_mem_and_step [FiniteDimensional ℝ S]
