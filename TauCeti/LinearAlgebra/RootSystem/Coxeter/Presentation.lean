@@ -313,12 +313,15 @@ theorem _root_.RootPairing.Base.leftDescents_one : b.leftDescents 1 = ∅ :=
 theorem _root_.RootPairing.Base.leftDescents_ofIdx (i : b.support) :
     b.leftDescents (RootPairing.weylGroup.ofIdx P (i : ι)) = {i} := by
   ext j
-  rw [RootPairing.Base.mem_leftDescents, Finset.mem_singleton, CoxeterSystem.IsLeftDescent,
-    length_weylCoxeterSystem_ofIdx P b i.property, Nat.lt_one_iff,
-    CoxeterSystem.length_eq_zero_iff, weylCoxeterSystem_simple, mul_eq_one_iff_eq_inv,
-    inv_eq_of_mul_eq_one_left (RootPairing.weylGroup.ofIdx_mul_self P _),
-    RootPairing.ofIdx_eq_ofIdx_iff_of_mem_posRoots P b (support_subset_posRoots P b j.property)
-      (support_subset_posRoots P b i.property), Subtype.ext_iff]
+  -- `sⱼ sᵢ` is shorter than `sᵢ` exactly when it is the identity, that is, when `sⱼ = sᵢ`.
+  have hdesc : (weylCoxeterSystem P b).IsLeftDescent (RootPairing.weylGroup.ofIdx P (i : ι)) j ↔
+      RootPairing.weylGroup.ofIdx P (j : ι) = RootPairing.weylGroup.ofIdx P (i : ι) := by
+    simp only [← weylCoxeterSystem_simple P b]
+    rw [CoxeterSystem.IsLeftDescent, CoxeterSystem.length_simple, Nat.lt_one_iff,
+      CoxeterSystem.length_eq_zero_iff, mul_eq_one_iff_eq_inv, CoxeterSystem.inv_simple]
+  rw [RootPairing.Base.mem_leftDescents, Finset.mem_singleton, Subtype.ext_iff]
+  exact hdesc.trans <| RootPairing.ofIdx_eq_ofIdx_iff_of_mem_posRoots P b
+    (support_subset_posRoots P b j.property) (support_subset_posRoots P b i.property)
 
 end LeftDescents
 

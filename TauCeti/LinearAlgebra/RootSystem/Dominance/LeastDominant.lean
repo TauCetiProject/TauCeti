@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 public import TauCeti.LinearAlgebra.RootSystem.IntegralDominance
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
+import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism
 import TauCeti.LinearAlgebra.RootSystem.Reduced
+import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 
 /-!
 # The least dominant weight above a weight, and dominant subtraction
@@ -17,10 +20,10 @@ compare weights by integral root dominance: `x ≤ y` when `y - x` is a natural 
 roots (`RootPairing.rootLE`).
 
 A nonempty set of dominant weights that is bounded below has a greatest lower bound, and this bound
-is again dominant (`RootPairing.exists_mem_dominantChamber_forall_rootLE_iff`). Its coordinates in
-the simple roots, relative to any lower bound, are the minima of those of the members. At a simple
-root `αₖ` choose a member with the least `αₖ`-coordinate: the greatest lower bound differs from it
-by a natural combination of the *other* simple roots, which pair nonpositively with `αₖ^∨`.
+is again dominant (`RootPairing.exists_glb_mem_dominantChamber`). Its coordinates in the simple
+roots, relative to any lower bound, are the minima of those of the members. At a simple root `αₖ`
+choose a member with the least `αₖ`-coordinate: the greatest lower bound differs from it by a
+natural combination of the *other* simple roots, which pair nonpositively with `αₖ^∨`.
 
 Over an Archimedean ring every weight `x` lies below a dominant one. So there is a **least dominant
 weight above `x`**, `RootPairing.leastDominant P b x`, with the universal property
@@ -45,13 +48,15 @@ retained. For coweights use `P.flip` and `b.flip`.
 
 ## Main results
 
-* `RootPairing.exists_mem_dominantChamber_forall_rootLE_iff`: **greatest lower bounds of dominant
-  weights are dominant.**
+* `RootPairing.exists_glb_mem_dominantChamber`: **greatest lower bounds of dominant weights are
+  dominant.**
 * `RootPairing.leastDominant_rootLE_iff`: the universal property of the least dominant weight.
 * `RootPairing.leastDominant_leastDominant_sub`: iterated subtraction.
 * `RootPairing.leastDominant_sub_rootLE_dominantRepresentative`: the bound by Weyl translates.
 * `RootPairing.mem_posRootCone_of_mem_dominantChamber`: a dominant weight in the root lattice is a
   natural combination of simple roots.
+* `RootPairing.rootLE_dominantRepresentative`: an integral weight lies below its dominant
+  representative.
 
 ## References
 
@@ -74,7 +79,7 @@ variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
 /-- **Greatest lower bounds of dominant weights are dominant.** A nonempty set `T` of dominant
 weights with a lower bound `x` in integral root dominance has a greatest lower bound `z`, and `z`
 is dominant. The bound `x` need not be dominant. -/
-theorem exists_mem_dominantChamber_forall_rootLE_iff {T : Set M} (hT : T.Nonempty)
+theorem exists_glb_mem_dominantChamber {T : Set M} (hT : T.Nonempty)
     (hdom : T ⊆ dominantChamber P b) {x : M} (hx : ∀ y ∈ T, P.rootLE b x y) :
     ∃ z ∈ dominantChamber P b, ∀ u, P.rootLE b u z ↔ ∀ y ∈ T, P.rootLE b u y := by
   classical
@@ -130,7 +135,7 @@ theorem mem_posRootCone_of_mem_dominantChamber [P.IsReduced] {x : M}
   -- `-y` is a common lower bound of `0` and `x`.
   rw [← P.rootLE_neg_iff, neg_zero] at h0
   rw [← P.rootLE_neg_iff, neg_neg] at hxy
-  obtain ⟨z, hz, hglb⟩ := P.exists_mem_dominantChamber_forall_rootLE_iff b (T := {0, x})
+  obtain ⟨z, hz, hglb⟩ := P.exists_glb_mem_dominantChamber b (T := {0, x})
     (Set.insert_nonempty _ _) (Set.pair_subset (zero_mem_dominantChamber P b) hx) (x := -y)
     (by simp [h0, hxy])
   have hle := (hglb z).mp (P.rootLE_refl b z)
@@ -138,6 +143,33 @@ theorem mem_posRootCone_of_mem_dominantChamber [P.IsReduced] {x : M}
     simpa [rootLE_iff_sub_mem_posRootCone] using hle 0 (by simp)
   rw [← P.rootLE_zero_left_iff, ← hz0]
   exact hle x (by simp)
+
+/-! ### Integral weights and their dominant representatives -/
+
+section DominantRepresentative
+
+variable {P} [P.IsReduced]
+
+/-- **An integral weight lies below its dominant representative** in integral root dominance: the
+difference is a natural combination of simple roots. -/
+theorem rootLE_dominantRepresentative {x : M} (hint : x ∈ P.flip.coweightLattice) :
+    P.rootLE b x (P.dominantRepresentative b x) := by
+  obtain ⟨w, hw : w • x = P.dominantRepresentative b x⟩ := P.dominantRepresentative_mem_orbit b x
+  have hwx : w • x ∈ P.flip.coweightLattice := by
+    rw [Subgroup.smul_def]
+    exact Equiv.smul_mem_coweightLattice_flip _ hint
+  have hdom := P.dominantRepresentative_mem_dominantChamber b x
+  rw [← hw] at hdom ⊢
+  simpa only [inv_smul_smul] using rootLE_weylGroup_smul_of_mem_dominantChamber b hdom hwx w⁻¹
+
+/-- An integral weight differs from its dominant representative by an element of the root
+lattice. -/
+theorem dominantRepresentative_sub_self_mem_rootSpan {x : M} (hint : x ∈ P.flip.coweightLattice) :
+    P.dominantRepresentative b x - x ∈ P.rootSpan ℤ :=
+  (P.exists_rootLE_and_rootLE_iff b).mp
+    ⟨_, P.rootLE_refl b _, rootLE_dominantRepresentative b hint⟩
+
+end DominantRepresentative
 
 /-! ### The least dominant weight above a weight -/
 
@@ -148,7 +180,7 @@ variable [Archimedean R] [P.IsReduced]
 private theorem exists_leastDominant (x : M) :
     ∃ z ∈ dominantChamber P b, ∀ y ∈ dominantChamber P b, P.rootLE b z y ↔ P.rootLE b x y := by
   obtain ⟨y₀, hy₀, hxy₀⟩ := P.exists_mem_dominantChamber_rootLE b x
-  obtain ⟨z, hz, hglb⟩ := P.exists_mem_dominantChamber_forall_rootLE_iff b
+  obtain ⟨z, hz, hglb⟩ := P.exists_glb_mem_dominantChamber b
     (T := {y ∈ dominantChamber P b | P.rootLE b x y}) ⟨y₀, hy₀, hxy₀⟩ (Set.sep_subset _ _)
     (x := x) fun _ hy ↦ hy.2
   exact ⟨z, hz, fun y hy ↦ ⟨P.rootLE_trans b ((hglb x).mpr fun _ h ↦ h.2),
@@ -238,14 +270,12 @@ theorem leastDominant_smul_of_mem_basedAut {g : P.Aut} (hg : g ∈ b.basedAut) (
     Equiv.rootLE_weightMap_iff g b (fun i ↦ by
       rw [← Finset.mem_coe, ← Base.mem_basedAut_iff.mp hg]
       exact g.indexEquiv.injective.mem_set_image) y z
-  have hdom {g : P.Aut} (hg : g ∈ b.basedAut) {y : M} (hy : y ∈ dominantChamber P b) :
-      g • y ∈ dominantChamber P b := by
-    rw [← Base.map_eq_of_mem_basedAut hg, ← smul_dominantChamber]
-    exact Set.smul_mem_smul_set hy
-  refine (eq_leastDominant_iff.mpr ⟨hdom hg (P.leastDominant_mem_dominantChamber b x),
+  refine (eq_leastDominant_iff.mpr ⟨(Base.smul_mem_dominantChamber_iff_of_mem_basedAut hg).mpr
+      (P.leastDominant_mem_dominantChamber b x),
     (hle hg _ _).mpr (P.rootLE_leastDominant b x), fun y hy hxy ↦ ?_⟩).symm
   rw [← smul_inv_smul g y, hle hg] at hxy ⊢
-  exact (leastDominant_rootLE_iff (hdom (inv_mem hg) hy)).mpr hxy
+  exact (leastDominant_rootLE_iff
+    ((Base.smul_mem_dominantChamber_iff_of_mem_basedAut (inv_mem hg)).mpr hy)).mpr hxy
 
 /-! ### Dominant subtraction -/
 
@@ -269,13 +299,18 @@ theorem leastDominant_leastDominant_sub {z : M} (hz : z ∈ dominantChamber P b)
       leastDominant_rootLE_iff (add_mem_dominantChamber P b hy hz)]
     simpa using (P.rootLE_add_right_iff b _ _ z).mpr h
 
+/-- **Subtracting `y` from a dominant weight `x` gives a weight below `x` exactly when `0 ≤ y`**,
+that is, when `y` is a natural combination of simple roots. -/
+theorem leastDominant_sub_rootLE_self_iff {x y : M} (hx : x ∈ dominantChamber P b) :
+    P.rootLE b (P.leastDominant b (x - y)) x ↔ y ∈ posRootCone P b := by
+  rw [leastDominant_sub_rootLE_iff hx, rootLE_iff_sub_mem_posRootCone, add_sub_cancel_left]
+
 /-- Subtracting a dominant element `y` of the root lattice from a dominant weight `x` gives a weight
 below `x`. -/
 theorem leastDominant_sub_rootLE_self {x y : M} (hx : x ∈ dominantChamber P b)
     (hy : y ∈ dominantChamber P b) (hQ : y ∈ P.rootSpan ℤ) :
-    P.rootLE b (P.leastDominant b (x - y)) x := by
-  rw [leastDominant_sub_rootLE_iff hx, rootLE_iff_sub_mem_posRootCone, add_sub_cancel_left]
-  exact P.mem_posRootCone_of_mem_dominantChamber b hy hQ
+    P.rootLE b (P.leastDominant b (x - y)) x :=
+  (leastDominant_sub_rootLE_self_iff hx).mpr (P.mem_posRootCone_of_mem_dominantChamber b hy hQ)
 
 /-- **Dominant subtraction is bounded by Weyl translates**: if `y'` is dominant and `y' ≤ y`, then
 `leastDominant (x - y)` lies below the dominant representative of `x - w y'` for every `w` in the

@@ -158,6 +158,11 @@ theorem mem_basedAut_iff_image_posRoots [CharZero R] [Finite ι] [IsDomain R]
 
 section Chamber
 
+/-- A based automorphism preserves dominance: `g • x` is dominant exactly when `x` is. -/
+theorem smul_mem_dominantChamber_iff_of_mem_basedAut [Preorder R] (h : g ∈ b.basedAut) {x : M} :
+    g • x ∈ dominantChamber P b ↔ x ∈ dominantChamber P b := by
+  conv_lhs => rw [← map_eq_of_mem_basedAut h, ← smul_dominantChamber, smul_mem_smul_set_iff]
+
 /-- A based automorphism preserves the open dominant chamber. -/
 theorem smul_openDominantChamber_of_mem_basedAut [Preorder R] (h : g ∈ b.basedAut) :
     g • openDominantChamber P b = openDominantChamber P b := by

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism
 public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Basis
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 public import TauCeti.LinearAlgebra.RootSystem.Dominance.LeastDominant
@@ -61,10 +62,12 @@ dominance of coweights are those of the flipped pairing `P.flip` and base `b.fli
 * `RootPairing.Base.doubleFlat_rootLE_dominantRepresentative`: `λ^♭♭` lies below the dominant
   representative of `λ - r + u σ⁻¹ r` for every `u` in the Weyl group.
 * `RootPairing.Base.doubleFlat_sub_mem_corootSpan`: `λ^♭♭` is `λ + σ⁻¹ r - r` modulo `Q^∨`.
-* `RootPairing.Base.coweightQuotient_mk_doubleFlat` and
+* `RootPairing.Base.coweightCoinvariants_mk_doubleFlat` and
   `RootPairing.Base.hodgeSharp_doubleFlat`: `λ^♭♭` and `λ` have the same class in the
   coinvariants.
-* `RootPairing.Base.doubleFlat_rootLE_self`: `λ^♭♭ ≤ λ` when `r + η` lies in `Q^∨`.
+* `RootPairing.Base.doubleFlat_rootLE_self_iff`: `λ^♭♭ ≤ λ` exactly when `r + η` is a natural
+  combination of simple coroots, for `λ` dominant; `RootPairing.Base.doubleFlat_rootLE_self` is the
+  case of `r` dominant and `r + η` in `Q^∨`.
 
 ## References
 
@@ -111,9 +114,10 @@ theorem root'_twistedDual (hσ : σ ∈ b.basedAut) {r : N}
     (hr : r ∈ dominantChamber P.flip b.flip) (i : ι) :
     P.root' i (b.twistedDual σ r) = P.root' (σ.indexEquiv (opposition P.flip b.flip i)) r := by
   have hσr : σ.coweightEquiv r ∈ dominantChamber P.flip b.flip := by
-    refine (mem_dominantChamber _ _ _).mpr fun j hj ↦ ?_
-    rw [flip_coroot', σ.root'_coweightEquiv_apply, ← flip_coroot']
-    exact (mem_dominantChamber _ _ _).mp hr _ (mem_basedAut_iff_forall_mem_support.mp hσ j hj)
+    -- The based automorphism of `P.flip` given by `σ` carries `σ⁻¹ r` to `r`.
+    refine (smul_mem_dominantChamber_iff_of_mem_basedAut
+      (autFlip_mem_basedAut_flip_iff.mpr hσ)).mp ?_
+    rwa [Equiv.autFlip_smul_coweight, LinearEquiv.symm_apply_apply]
   rw [twistedDual_def, dominantRepresentative_neg, dominantRepresentative_eq_self_iff.mpr hσr,
     ← flip_coroot', coroot'_oppositionAut_smul, flip_coroot', σ.root'_coweightEquiv_apply]
 
@@ -224,34 +228,34 @@ theorem doubleFlat_sub_mem_corootSpan (lam : N) {r : N} (hr : r ∈ P.coweightLa
       (b.twistedDual σ r + σ.coweightEquiv r) by abel]
 
 /-- **The double-flat coweight and `λ` have the same image in the `σ`-coinvariants of
-`P^∨ / Q^∨`**, the quotient of `P^∨ / Q^∨` by the range of `σ - 1`. -/
-theorem coweightQuotient_mk_doubleFlat {lam r : N} (hlam : lam ∈ P.coweightLattice)
+`P^∨ / Q^∨`.** -/
+theorem coweightCoinvariants_mk_doubleFlat {lam r : N} (hlam : lam ∈ P.coweightLattice)
     (hr : r ∈ P.coweightLattice) :
-    (Submodule.Quotient.mk (Submodule.Quotient.mk
-        ⟨b.doubleFlat σ lam r, b.doubleFlat_mem_coweightLattice σ hlam hr⟩) :
-      (P.coweightLattice ⧸ (P.corootSpan ℤ).comap P.coweightLattice.subtype) ⧸
-        LinearMap.range ((P.coweightQuotientHom σ).toLinearMap - LinearMap.id)) =
-      Submodule.Quotient.mk (Submodule.Quotient.mk ⟨lam, hlam⟩) := by
-  rw [Submodule.Quotient.eq]
-  -- The difference is `σ⁻¹ r - r = (σ - 1) (-σ⁻¹ r)`.
-  refine ⟨Submodule.Quotient.mk (-⟨_, σ.coweightEquiv_apply_mem_coweightLattice hr⟩), ?_⟩
-  rw [LinearMap.sub_apply, LinearEquiv.coe_toLinearMap, coweightQuotientHom_mk, LinearMap.id_apply,
-    ← Submodule.Quotient.mk_sub, ← Submodule.Quotient.mk_sub, eq_comm, Submodule.Quotient.eq,
-    Submodule.mem_comap]
-  have h := b.doubleFlat_sub_mem_corootSpan σ lam hr
-  rw [← sub_sub] at h
-  simpa only [Submodule.subtype_apply, Submodule.coe_sub, Submodule.coe_add, Submodule.coe_neg,
-    map_neg, LinearEquiv.symm_apply_apply, neg_sub_neg, sub_neg_eq_add, neg_add_eq_sub] using h
+    CoweightCoinvariants.mk P σ
+        ⟨b.doubleFlat σ lam r, b.doubleFlat_mem_coweightLattice σ hlam hr⟩ =
+      CoweightCoinvariants.mk P σ ⟨lam, hlam⟩ := by
+  -- The difference is `σ⁻¹ r - r = (σ - 1) (-σ⁻¹ r)` modulo `Q^∨`.
+  refine CoweightCoinvariants.mk_eq_mk_iff.mpr
+    ⟨-⟨_, σ.coweightEquiv_apply_mem_coweightLattice hr⟩, ?_⟩
+  rw [NegMemClass.coe_neg, map_neg, LinearEquiv.symm_apply_apply, neg_sub_neg, sub_sub]
+  exact b.doubleFlat_sub_mem_corootSpan σ lam hr
+
+variable {b σ} in
+/-- **The double-flat coweight lies below a dominant `λ` exactly when the correction `r + η` is a
+natural combination of simple coroots.** -/
+theorem doubleFlat_rootLE_self_iff {lam r : N} (hlam : lam ∈ dominantChamber P.flip b.flip) :
+    P.flip.rootLE b.flip (b.doubleFlat σ lam r) lam ↔
+      r + b.twistedDual σ r ∈ posRootCone P.flip b.flip := by
+  rw [doubleFlat_eq_leastDominant_sub_add, leastDominant_sub_rootLE_self_iff hlam]
 
 /-- **The double-flat coweight lies below `λ` if the correction `r + η` lies in the coroot
 lattice**, for `λ` and `r` dominant. -/
 theorem doubleFlat_rootLE_self {lam r : N}
     (hlam : lam ∈ dominantChamber P.flip b.flip) (hr : r ∈ dominantChamber P.flip b.flip)
     (h : r + b.twistedDual σ r ∈ P.corootSpan ℤ) :
-    P.flip.rootLE b.flip (b.doubleFlat σ lam r) lam := by
-  rw [doubleFlat_eq_leastDominant_sub_add]
-  exact leastDominant_sub_rootLE_self hlam
-    (add_mem_dominantChamber _ _ hr (b.twistedDual_mem_dominantChamber σ r)) h
+    P.flip.rootLE b.flip (b.doubleFlat σ lam r) lam :=
+  (doubleFlat_rootLE_self_iff hlam).mpr (mem_posRootCone_of_mem_dominantChamber _ _
+    (add_mem_dominantChamber _ _ hr (b.twistedDual_mem_dominantChamber σ r)) h)
 
 /-- **For trivial `σ` the double-flat coweight lies below `λ`**, for `λ` dominant and `r` in the
 coweight lattice. Here `r` need not be dominant, because `-r ≤ η`. -/
@@ -260,7 +264,7 @@ theorem doubleFlat_one_rootLE_self {lam r : N} (hlam : lam ∈ dominantChamber P
   have h := rootLE_dominantRepresentative b.flip
     (neg_mem ((1 : P.Aut).coweightEquiv_apply_mem_coweightLattice hr))
   rw [← twistedDual_def, rootLE_iff_sub_mem_posRootCone] at h
-  rw [doubleFlat_rootLE_iff hlam, rootLE_iff_sub_mem_posRootCone, add_sub_cancel_left, add_comm]
+  rw [doubleFlat_rootLE_self_iff hlam, add_comm]
   simpa using h
 
 /-- **The double-flat coweight is bounded by Weyl translates**: `λ^♭♭` lies below the dominant
@@ -296,7 +300,7 @@ theorem doubleFlatOfWeyl_def (lam : N) :
   (rfl)
 
 /-- For `y = 1` and `λ` dominant, `λ_w^♭♭ = λ`. -/
-theorem doubleFlatOfWeyl_one {lam : N} (hlam : lam ∈ dominantChamber P.flip b.flip) :
+theorem doubleFlatOfWeyl_weylGroup_one {lam : N} (hlam : lam ∈ dominantChamber P.flip b.flip) :
     b.doubleFlatOfWeyl σ 1 lam = lam := by
   rw [doubleFlatOfWeyl_def, leftDescents_one, fundamentalCoweightSum_empty, doubleFlat_zero,
     leastDominant_eq_self_iff]
@@ -313,13 +317,11 @@ theorem doubleFlatOfWeyl_mem_coweightLattice {lam : N} (hlam : lam ∈ P.coweigh
   b.doubleFlat_mem_coweightLattice σ hlam (b.fundamentalCoweightSum_mem_coweightLattice _)
 
 /-- **`λ_w^♭♭` and `λ` have the same image in the `σ`-coinvariants of `P^∨ / Q^∨`.** -/
-theorem coweightQuotient_mk_doubleFlatOfWeyl {lam : N} (hlam : lam ∈ P.coweightLattice) :
-    (Submodule.Quotient.mk (Submodule.Quotient.mk
-        ⟨b.doubleFlatOfWeyl σ y lam, b.doubleFlatOfWeyl_mem_coweightLattice σ y hlam⟩) :
-      (P.coweightLattice ⧸ (P.corootSpan ℤ).comap P.coweightLattice.subtype) ⧸
-        LinearMap.range ((P.coweightQuotientHom σ).toLinearMap - LinearMap.id)) =
-      Submodule.Quotient.mk (Submodule.Quotient.mk ⟨lam, hlam⟩) :=
-  b.coweightQuotient_mk_doubleFlat σ hlam (b.fundamentalCoweightSum_mem_coweightLattice _)
+theorem coweightCoinvariants_mk_doubleFlatOfWeyl {lam : N} (hlam : lam ∈ P.coweightLattice) :
+    CoweightCoinvariants.mk P σ
+        ⟨b.doubleFlatOfWeyl σ y lam, b.doubleFlatOfWeyl_mem_coweightLattice σ y hlam⟩ =
+      CoweightCoinvariants.mk P σ ⟨lam, hlam⟩ :=
+  b.coweightCoinvariants_mk_doubleFlat σ hlam (b.fundamentalCoweightSum_mem_coweightLattice _)
 
 /-- **`λ_w^♭♭ ≤ λ` if `ρ_J^∨ + η_J^∨` lies in the coroot lattice.** -/
 theorem doubleFlatOfWeyl_rootLE_self {lam : N} (hlam : lam ∈ dominantChamber P.flip b.flip)
