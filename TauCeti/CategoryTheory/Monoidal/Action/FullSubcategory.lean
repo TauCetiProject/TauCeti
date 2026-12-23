@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Action.LinearFunctor
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
+public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
@@ -34,6 +35,10 @@ The comparison functors of full subcategories are then equivariant, in the sense
   corestriction `F.toEssImage` of a left-linear functor to its essential image is left-linear,
   again with the lineators of `F`.
 
+One can also restrict the acting category: a full monoidal subcategory `Q.FullSubcategory` of `C`
+acts on `D` through the inclusion. Combining the two restrictions, `Q.FullSubcategory` acts on
+`P.FullSubcategory` as soon as `P (c ⊙ₗ d)` holds whenever `Q c` and `P d` do.
+
 This follows Mathlib's construction of the monoidal structure on a full subcategory
 (`CategoryTheory.ObjectProperty.fullMonoidalSubcategory`).
 
@@ -42,7 +47,9 @@ This follows Mathlib's construction of the monoidal structure on a full subcateg
 * `CategoryTheory.ObjectProperty.IsStableUnderLeftAction`: the property `P` is stable under
   the left action of `C`;
 * `CategoryTheory.ObjectProperty.fullSubcategoryMonoidalLeftAction`: the restricted action of
-  `C` on `P.FullSubcategory`.
+  `C` on `P.FullSubcategory`;
+* `CategoryTheory.ObjectProperty.monoidalLeftActionRestrict`: the action on `D` of a full monoidal
+  subcategory of `C`.
 -/
 
 public section
@@ -186,6 +193,25 @@ instance leftLinearLift [F.LeftLinear C] : (P.lift F hF).LeftLinear C where
   δₗ_comp_μₗ c X := by ext; exact Functor.LeftLinear.δₗ_comp_μₗ F c X
 
 end lift
+
+section Restrict
+
+variable (D) in
+/-- The left action of `C` on `D`, restricted to a full monoidal subcategory of `C`. This is not an
+instance: a full monoidal subcategory `Q.FullSubcategory` already acts on itself by the tensor
+product. -/
+abbrev monoidalLeftActionRestrict (Q : ObjectProperty C) [Q.IsMonoidal] :
+    MonoidalLeftAction Q.FullSubcategory D where
+  actionObj c d := c.obj ⊙ₗ d
+  actionHomLeft f d := f.hom ⊵ₗ d
+  actionHomRight c _ _ g := c.obj ⊴ₗ g
+  actionHom f g := f.hom ⊙ₗₘ g
+  actionAssocIso c c' d := αₗ c.obj c'.obj d
+  actionUnitIso d := λₗ d
+  actionHom_def f g := actionHom_def f.hom g
+  actionAssocIso_hom_naturality f g h := actionAssocIso_hom_naturality f.hom g.hom h
+
+end Restrict
 
 end CategoryTheory.ObjectProperty
 
