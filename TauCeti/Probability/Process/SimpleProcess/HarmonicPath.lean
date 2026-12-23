@@ -9,9 +9,10 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.InnerProductSpace.OrthogonalIncrements
 public import TauCeti.Probability.Process.SimpleProcess.Basic
 
-import Mathlib.Analysis.PSeries
-import Mathlib.NumberTheory.ZetaValues
+import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.Analysis.PSeries
 import TauCeti.MeasureTheory.Measure.Interval
+import TauCeti.Order.Interval.Set.Piecewise
 import TauCeti.Probability.Process.SimpleProcess.ElementaryPredictableSet
 import TauCeti.Probability.Process.SimpleProcess.OrthogonalIncrements
 import TauCeti.Topology.Order.Cadlag.MonotoneBound
@@ -63,15 +64,10 @@ open scoped ENNReal InnerProductSpace NNReal Real TauCeti.SimpleProcess
 
 namespace TauCeti
 
-/-- The squares of the inverses of the positive integers have sum `π² / 6`. -/
-private theorem hasSum_inv_add_one_sq : HasSum (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ ^ 2) (π ^ 2 / 6) := by
-  have h := (hasSum_nat_add_iff' 1).2 hasSum_zeta_two
-  simpa [inv_pow] using h
-
 /-- The path `t ↦ ∑_{n : 1 / (n + 1) ≤ t} (n + 1)⁻¹ e_n` in `ℓ²`. -/
 def harmonicPath (t : ℝ≥0) : lp (fun _ : ℕ ↦ ℝ) 2 :=
   ⟨fun n ↦ if ((n : ℝ≥0) + 1)⁻¹ ≤ t then ((n : ℝ) + 1)⁻¹ else 0, memℓp_gen <| by
-    refine hasSum_inv_add_one_sq.summable.of_nonneg_of_le (fun _ ↦ by positivity) fun n ↦ ?_
+    refine hasSum_one_div_add_one_sq.summable.of_nonneg_of_le (fun _ ↦ by positivity) fun n ↦ ?_
     split_ifs
     · simp
     · simpa using by positivity⟩
@@ -93,14 +89,7 @@ theorem harmonicPath_sub_apply {a b : ℝ≥0} (hab : a ≤ b) (n : ℕ) :
     (harmonicPath b - harmonicPath a) n =
       (Ioc a b).indicator (fun _ ↦ ((n : ℝ) + 1)⁻¹) ((n : ℝ≥0) + 1)⁻¹ := by
   rw [FunLike.coe_sub, Pi.sub_apply, harmonicPath_apply, harmonicPath_apply]
-  by_cases ha : ((n : ℝ≥0) + 1)⁻¹ ≤ a
-  · rw [indicator_of_notMem fun h ↦ (mem_Ioc.1 h).1.not_ge ha]
-    simp [ha, ha.trans hab]
-  · by_cases hb : ((n : ℝ≥0) + 1)⁻¹ ≤ b
-    · rw [indicator_of_mem (mem_Ioc.2 ⟨not_le.1 ha, hb⟩)]
-      simp [ha, hb]
-    · rw [indicator_of_notMem fun h ↦ hb (mem_Ioc.1 h).2]
-      simp [ha, hb]
+  simp only [indicator_apply, mem_Ioc, ite_Ioc_eq_sub_ite_le hab]
 
 /-- The measure `∑ n, (n + 1)⁻² δ_{1 / (n + 1)}` on `ℝ≥0`. -/
 def harmonicMeasure : Measure ℝ≥0 :=
@@ -116,8 +105,8 @@ theorem harmonicMeasure_apply {s : Set ℝ≥0} (hs : MeasurableSet s) :
 
 /-- The total mass of the measure is `π² / 6`. -/
 theorem harmonicMeasure_univ : harmonicMeasure univ = ENNReal.ofReal (π ^ 2 / 6) := by
-  rw [harmonicMeasure_apply .univ, ← hasSum_inv_add_one_sq.tsum_eq,
-    ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hasSum_inv_add_one_sq.summable]
+  rw [harmonicMeasure_apply .univ, ← hasSum_one_div_add_one_sq.tsum_eq,
+    ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hasSum_one_div_add_one_sq.summable]
   simp
 
 instance : IsFiniteMeasure harmonicMeasure :=
@@ -126,13 +115,11 @@ instance : IsFiniteMeasure harmonicMeasure :=
 /-- The squared norms of the increments of the path are given by a measure. -/
 theorem enorm_harmonicPath_sub_sq (a b : ℝ≥0) (hab : a ≤ b) :
     ‖harmonicPath b - harmonicPath a‖ₑ ^ 2 = harmonicMeasure (Ioc a b) := by
-  have h := lp.hasSum_norm (p := 2) (by simp) (harmonicPath b - harmonicPath a)
-  simp only [ENNReal.toReal_ofNat, Real.rpow_ofNat] at h
-  rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), ← h.tsum_eq,
-    ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) h.summable,
-    harmonicMeasure_apply measurableSet_Ioc]
+  have h := lp.enorm_rpow_eq_tsum (p := 2) (by simp) (harmonicPath b - harmonicPath a)
+  simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two] at h
+  rw [h, harmonicMeasure_apply measurableSet_Ioc]
   refine tsum_congr fun n ↦ ?_
-  rw [harmonicPath_sub_apply hab]
+  rw [harmonicPath_sub_apply hab, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
   by_cases hn : ((n : ℝ≥0) + 1)⁻¹ ∈ Ioc a b <;> simp [hn, -mem_Ioc]
 
 /-- The path has orthogonal increments. -/

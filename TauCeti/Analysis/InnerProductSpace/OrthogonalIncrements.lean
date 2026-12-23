@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 
+import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
+
 /-!
 # Paths with orthogonal increments
 
@@ -207,17 +209,15 @@ theorem norm_sum_bilin_sub_sq_eq_integral (h : ∀ a b, a ≤ b → ‖x b - x a
   have hstep (s : ι) : ‖∑ i ∈ S, (Ioc (l i) (u i)).indicator (fun _ ↦ v i) s‖ ^ 2 =
       ∑ i ∈ S, ∑ j ∈ S,
         (Ioc (l i) (u i) ∩ Ioc (l j) (u j)).indicator (fun _ ↦ ⟪v i, v j⟫_ℝ) s := by
-    rw [← real_inner_self_eq_norm_sq, sum_inner]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [inner_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [norm_sum_sq_eq_re_sum_inner (𝕜 := ℝ), RCLike.re_to_real]
+    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
     by_cases hi : s ∈ Ioc (l i) (u i) <;> by_cases hj : s ∈ Ioc (l j) (u j) <;>
       simp [hi, hj, -mem_Ioc]
   simp_rw [hstep]
   rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hint i j,
-    ← real_inner_self_eq_norm_sq, sum_inner]
+    norm_sum_sq_eq_re_sum_inner (𝕜 := ℝ), RCLike.re_to_real]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [integral_finsetSum _ fun j _ ↦ hint i j, inner_sum]
+  rw [integral_finsetSum _ fun j _ ↦ hint i j]
   refine Finset.sum_congr rfl fun j hj ↦ ?_
   rw [hB, inner_sub_sub_eq_measureReal h (hlu i hi) (hlu j hj),
     integral_indicator_const _ (measurableSet_Ioc.inter measurableSet_Ioc), smul_eq_mul, mul_comm]
