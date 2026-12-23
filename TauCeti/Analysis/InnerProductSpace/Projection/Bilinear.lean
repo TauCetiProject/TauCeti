@@ -7,15 +7,17 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Normed.Operator.BilinFormSpace
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Analysis.InnerProductSpace.Projection.Nested
 
 /-!
 # Bilinear maps and orthogonal projections
 
 Let `B` be a bilinear map on `E × F`, for inner product spaces `E` and `F`, with values in a vector
-space. In orthonormal bases, `B v w = ∑ i, ∑ j, (⟪b i, v⟫ * ⟪c j, w⟫) • B (b i) (c j)`. If `b` and
-`c` are orthonormal bases of finite-dimensional subspaces `U` and `V` only, the right-hand side is
-the *compression* `B (P_U v) (P_V w)` of `B` to `U` and `V`.
+space. In orthonormal bases, `B v w = ∑ i, ∑ j, (⟪b i, v⟫ * ⟪c j, w⟫) • B (b i) (c j)`
+(`OrthonormalBasis.apply_apply_eq_sum`). If `b` and `c` are orthonormal bases of finite-dimensional
+subspaces `U` and `V` only, the right-hand side is the *compression* `B (P_U v) (P_V w)` of `B` to
+`U` and `V`.
 
 For a bounded bilinear map, compressions to nested subspaces are close: if `‖B x y‖ ≤ C ‖x‖ ‖y‖`,
 `U ≤ U'` and `V ≤ V'`, then
@@ -28,14 +30,13 @@ partition, the two sums are the quadratic variations of the path and of its comp
 
 ## Main results
 
-* `OrthonormalBasis.apply_apply_eq_sum`: a bilinear map in orthonormal bases.
 * `OrthonormalBasis.apply_starProjection_starProjection_eq_sum`: the compression of a bilinear map
   in orthonormal bases of the subspaces.
 * `Submodule.norm_apply_starProjection_sub_le`: comparison of two compressions of a bounded bilinear
   map.
 * `Submodule.norm_sum_apply_starProjection_sub_le`: comparison of two compressions of a sum of
   squares.
-* `TauCeti.BilinFormSpace₂.sum_smul_evalL_eq_sum_evalL_starProjection`,
+* `OrthonormalBasis.sum_smul_evalL_eq_sum_evalL_starProjection`,
   `TauCeti.BilinFormSpace₂.norm_sum_evalL_starProjection_sub_le`: the same two facts for the
   evaluations of bilinear forms, in the dual of the space of bilinear forms.
 
@@ -62,18 +63,7 @@ variable {𝕜 E F G ι κ : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerP
 
 namespace OrthonormalBasis
 
-variable [AddCommGroup G] [Module 𝕜 G] [Fintype ι] [Fintype κ]
-
-/-- **A bilinear map in orthonormal bases**: `B v w` is the sum over `i` and `j` of the products
-`⟪b i, v⟫ ⟪c j, w⟫` times the values `B (b i) (c j)`. -/
-theorem apply_apply_eq_sum (b : OrthonormalBasis ι 𝕜 E) (c : OrthonormalBasis κ 𝕜 F)
-    (B : E →ₗ[𝕜] F →ₗ[𝕜] G) (v : E) (w : F) :
-    B v w = ∑ i, ∑ j, (⟪b i, v⟫_𝕜 * ⟪c j, w⟫_𝕜) • B (b i) (c j) := by
-  conv_lhs => rw [← b.sum_repr' v, ← c.sum_repr' w]
-  simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, Finset.smul_sum,
-    smul_smul]
-  rw [Finset.sum_comm]
-  simp only [mul_comm]
+variable [AddCommMonoid G] [Module 𝕜 G] [Fintype ι] [Fintype κ]
 
 /-- **The compression of a bilinear map in orthonormal bases**: for orthonormal bases `b` and `c` of
 subspaces `U` and `V`, the sum over `i` and `j` of `⟪b i, v⟫ ⟪c j, w⟫` times `B (b i) (c j)` is the
@@ -102,7 +92,7 @@ theorem norm_apply_starProjection_sub_le {U U' : Submodule 𝕜 E} {V V' : Submo
     ‖B (U'.starProjection x) (V'.starProjection y) - B (U.starProjection x) (V.starProjection y)‖ ≤
       C * (‖x‖ * ‖Vᗮ.starProjection y‖ + ‖Uᗮ.starProjection x‖ * ‖y‖) := by
   rcases le_total C 0 with hC | hC
-  · -- If `C ≤ 0`, then `B` vanishes and the right-hand side is nonnegative.
+  · -- If `C ≤ 0`, then `‖B x y‖ = 0` for all `x` and `y`, and the right-hand side is nonnegative.
     have hB0 (x : E) (y : F) : ‖B x y‖ ≤ 0 := (hB x y).trans <|
       mul_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonpos_of_nonneg hC (norm_nonneg x))
         (norm_nonneg y)
@@ -156,7 +146,9 @@ theorem norm_sum_apply_starProjection_sub_le {V W : Submodule 𝕜 E} [V.HasOrth
 
 end Submodule
 
-namespace TauCeti.BilinFormSpace₂
+section Evaluation
+
+open TauCeti.BilinFormSpace₂
 
 variable {F F' : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [NormedAddCommGroup F']
   [InnerProductSpace ℝ F']
@@ -164,8 +156,8 @@ variable {F F' : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [Normed
 /-- For orthonormal bases `b` of `U` and `c` of `V`, the combination of the evaluations at the pairs
 `(b i, c j)` with coefficients `∑ d ∈ D, ⟪b i, x d⟫ ⟪c j, y d⟫` is the sum over `d ∈ D` of the
 evaluations at the projections of `(x d, y d)` onto `U × V`. -/
-theorem sum_smul_evalL_eq_sum_evalL_starProjection [Fintype ι] [Fintype κ] {U : Submodule ℝ F}
-    {V : Submodule ℝ F'} [U.HasOrthogonalProjection] [V.HasOrthogonalProjection]
+theorem OrthonormalBasis.sum_smul_evalL_eq_sum_evalL_starProjection [Fintype ι] [Fintype κ]
+    {U : Submodule ℝ F} {V : Submodule ℝ F'} [U.HasOrthogonalProjection] [V.HasOrthogonalProjection]
     (b : OrthonormalBasis ι ℝ U) (c : OrthonormalBasis κ ℝ V) {δ : Type*} (D : Finset δ)
     (x : δ → F) (y : δ → F') :
     ∑ i, ∑ j, (∑ d ∈ D, ⟪(b i : F), x d⟫_ℝ * ⟪(c j : F'), y d⟫_ℝ) • evalL F F' (b i) (c j) =
@@ -180,12 +172,13 @@ theorem sum_smul_evalL_eq_sum_evalL_starProjection [Fintype ι] [Fintype κ] {U 
 /-- For subspaces `V ≤ W`, the sums over `d ∈ D` of the evaluations of bilinear forms at the
 projections of `(z d, z d)` onto `W` and onto `V` differ, in the norm of the dual of the space of
 bilinear forms, by at most `2 √(∑ ‖z d‖²) √(∑ ‖P_{Vᗮ} (z d)‖²)`. -/
-theorem norm_sum_evalL_starProjection_sub_le {V W : Submodule ℝ F} [V.HasOrthogonalProjection]
-    [W.HasOrthogonalProjection] (hVW : V ≤ W) (D : Finset κ) (z : κ → F) :
+theorem TauCeti.BilinFormSpace₂.norm_sum_evalL_starProjection_sub_le {V W : Submodule ℝ F}
+    [V.HasOrthogonalProjection] [W.HasOrthogonalProjection] (hVW : V ≤ W) (D : Finset κ)
+    (z : κ → F) :
     ‖∑ d ∈ D, (evalL F F (W.starProjection (z d)) (W.starProjection (z d)) -
         evalL F F (V.starProjection (z d)) (V.starProjection (z d)))‖ ≤
       2 * (√(∑ d ∈ D, ‖z d‖ ^ 2) * √(∑ d ∈ D, ‖Vᗮ.starProjection (z d)‖ ^ 2)) := by
   simpa using Submodule.norm_sum_apply_starProjection_sub_le hVW D
     (B := fun _ ↦ (evalL F F).toLinearMap₁₂) (C := 1) (fun _ _ x y ↦ by simp) z
 
-end TauCeti.BilinFormSpace₂
+end Evaluation

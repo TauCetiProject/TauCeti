@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Lp.ProdLp
-public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
+public import TauCeti.Analysis.Normed.Operator.Basic
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Normed.Operator.Bilinear
@@ -33,10 +33,10 @@ has to be completed and which is paired with bilinear forms by construction.
 * `TauCeti.BilinFormSpace₂.of F F'`: the identity, as a linear isometry equivalence from
   `F →L[ℝ] F' →L[ℝ] ℝ`.
 * `TauCeti.BilinFormSpace₂.evalL F F'`: the evaluations, as a continuous bilinear map to the dual.
-* `TauCeti.BilinFormSpace₂.comapL f g`: the pullback `β ↦ β (f ·) (g ·)` of bilinear forms along
-  continuous linear maps, of norm at most `‖f‖ * ‖g‖`.
+* `ContinuousLinearMap.bilinFormComapL f g`: the pullback `β ↦ β (f ·) (g ·)` of bilinear forms
+  along continuous linear maps, of norm at most `‖f‖ * ‖g‖`.
 * `TauCeti.crossBilinFormL F F'`: the map sending a bilinear form `β` on `F × F'` to the bilinear
-  form `(z, z') ↦ β z.fst z'.snd` on the Hilbert product `WithLp 2 (F × F')`.
+  form `(z, z') ↦ β z.fst z'.snd` on the ℓ² product `WithLp 2 (F × F')`.
 
 ## Implementation notes
 
@@ -64,7 +64,7 @@ noncomputable section
 
 namespace TauCeti
 
-variable (F F' : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup F']
+variable (F F' : Type*) [SeminormedAddCommGroup F] [NormedSpace ℝ F] [SeminormedAddCommGroup F']
   [NormedSpace ℝ F']
 
 /-- The Banach space of continuous bilinear forms on `F × F'`. It is a type synonym for
@@ -73,6 +73,8 @@ dual. -/
 def BilinFormSpace₂ : Type _ := F →L[ℝ] F' →L[ℝ] ℝ
 
 instance : NormedAddCommGroup (BilinFormSpace₂ F F') :=
+  letI : NormedAddCommGroup (F' →L[ℝ] ℝ) := ContinuousLinearMap.normedAddCommGroup
+  letI : NormedAddCommGroup (F →L[ℝ] F' →L[ℝ] ℝ) := ContinuousLinearMap.normedAddCommGroup
   inferInstanceAs (NormedAddCommGroup (F →L[ℝ] F' →L[ℝ] ℝ))
 
 instance : NormedSpace ℝ (BilinFormSpace₂ F F') :=
@@ -94,16 +96,8 @@ def of : (F →L[ℝ] F' →L[ℝ] ℝ) ≃ₗᵢ[ℝ] BilinFormSpace₂ F F' :=
 /-- The evaluation `β ↦ β u v` of continuous bilinear forms at a pair of vectors, as a continuous
 bilinear map in `(u, v)` with values in the dual of the space of bilinear forms. -/
 def evalL : F →L[ℝ] F' →L[ℝ] BilinFormSpace₂ F F' →L[ℝ] ℝ :=
-  LinearMap.mkContinuous₂
-    (LinearMap.mk₂ ℝ
-      (fun u v ↦ ((ContinuousLinearMap.apply ℝ ℝ v).comp
-        (ContinuousLinearMap.apply ℝ (F' →L[ℝ] ℝ) u)).comp
-          (of F F').symm.toLinearIsometry.toContinuousLinearMap)
-      (fun u u' v ↦ by ext; simp) (fun c u v ↦ by ext; simp)
-      (fun u v v' ↦ by ext; simp) (fun c u v ↦ by ext; simp))
-    1 fun u v ↦ ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun β ↦ by
-      rw [one_mul, ← (of F F').symm.norm_map β, mul_comm, ← mul_assoc]
-      exact ((of F F').symm β).le_opNorm₂ u v
+  (ContinuousLinearMap.flipₗᵢ ℝ (BilinFormSpace₂ F F') F' ℝ).toLinearIsometry
+    |>.toContinuousLinearMap.comp (of F F').symm.toLinearIsometry.toContinuousLinearMap.flip
 
 variable {F F'}
 
@@ -118,18 +112,20 @@ theorem evalL_of (u : F) (v : F') (B : F →L[ℝ] F' →L[ℝ] ℝ) :
   simp [evalL_apply]
 
 /-- A continuous bilinear form is determined by its evaluations at pairs of vectors. -/
+@[ext]
 theorem ext_evalL {β γ : BilinFormSpace₂ F F'} (h : ∀ u v, evalL F F' u v β = evalL F F' u v γ) :
     β = γ :=
   (of F F').symm.injective <| by ext u v; simpa only [evalL_apply] using h u v
 
-/-- The evaluation at `(u, v)` has norm `‖u‖ * ‖v‖`: it is attained at a product of two linear
-forms of norm at most one that are norming for `u` and `v`. -/
+/-- The evaluation at `(u, v)` has norm `‖u‖ * ‖v‖`. -/
 @[simp]
 theorem norm_evalL_apply_apply (u : F) (v : F') : ‖evalL F F' u v‖ = ‖u‖ * ‖v‖ := by
   refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun β ↦ ?_) ?_
   · rw [evalL_apply, ← (of F F').symm.norm_map β, mul_comm, ← mul_assoc]
     exact ((of F F').symm β).le_opNorm₂ u v
-  · obtain ⟨f, hf, hfu⟩ := exists_dual_vector'' ℝ u
+  · -- The product of two linear forms norming for `u` and `v` has norm at most one, and its
+    -- evaluation at `(u, v)` is `‖u‖ * ‖v‖`.
+    obtain ⟨f, hf, hfu⟩ := exists_dual_vector'' ℝ u
     obtain ⟨g, hg, hgv⟩ := exists_dual_vector'' ℝ v
     set B : F →L[ℝ] F' →L[ℝ] ℝ := f.smulRight g
     have hB : ‖of F F' B‖ ≤ 1 := by
@@ -139,60 +135,73 @@ theorem norm_evalL_apply_apply (u : F) (v : F') : ‖evalL F F' u v‖ = ‖u‖
       _ ≤ ‖evalL F F' u v‖ * ‖of F F' B‖ := (evalL F F' u v).le_opNorm _
       _ ≤ ‖evalL F F' u v‖ := mul_le_of_le_one_right (norm_nonneg _) hB
 
-section Comap
+end BilinFormSpace₂
 
-variable {E E' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup E']
-  [NormedSpace ℝ E']
+end TauCeti
+
+namespace ContinuousLinearMap
+
+open TauCeti TauCeti.BilinFormSpace₂
+
+variable {F F' E E' : Type*} [SeminormedAddCommGroup F] [NormedSpace ℝ F]
+  [SeminormedAddCommGroup F'] [NormedSpace ℝ F'] [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+  [SeminormedAddCommGroup E'] [NormedSpace ℝ E']
 
 /-- The pullback `β ↦ β (f ·) (g ·)` of continuous bilinear forms along continuous linear maps, as
 a continuous linear map. -/
-def comapL (f : E →L[ℝ] F) (g : E' →L[ℝ] F') : BilinFormSpace₂ F F' →L[ℝ] BilinFormSpace₂ E E' :=
+def bilinFormComapL (f : E →L[ℝ] F) (g : E' →L[ℝ] F') :
+    BilinFormSpace₂ F F' →L[ℝ] BilinFormSpace₂ E E' :=
   ((of E E').toLinearIsometry.toContinuousLinearMap.comp
-    (ContinuousLinearMap.bilinearCompL f g)).comp
+    (bilinearCompL f g)).comp
       (of F F').symm.toLinearIsometry.toContinuousLinearMap
 
 @[simp]
-theorem comapL_of (f : E →L[ℝ] F) (g : E' →L[ℝ] F') (B : F →L[ℝ] F' →L[ℝ] ℝ) :
-    comapL f g (of F F' B) = of E E' (B.bilinearComp f g) := by
-  simp [comapL, ContinuousLinearMap.bilinearCompL_apply]
+theorem bilinFormComapL_of (f : E →L[ℝ] F) (g : E' →L[ℝ] F') (B : F →L[ℝ] F' →L[ℝ] ℝ) :
+    bilinFormComapL f g (of F F' B) = of E E' (B.bilinearComp f g) := by
+  simp [bilinFormComapL, bilinearCompL_apply]
 
 /-- Evaluating a pullback amounts to evaluating at the images of the vectors. -/
 @[simp]
-theorem evalL_comapL (f : E →L[ℝ] F) (g : E' →L[ℝ] F') (u : E) (v : E')
+theorem evalL_bilinFormComapL (f : E →L[ℝ] F) (g : E' →L[ℝ] F') (u : E) (v : E')
     (β : BilinFormSpace₂ F F') :
-    evalL E E' u v (comapL f g β) = evalL F F' (f u) (g v) β := by
+    evalL E E' u v (bilinFormComapL f g β) = evalL F F' (f u) (g v) β := by
   obtain ⟨B, rfl⟩ := (of F F').surjective β
   simp
 
 /-- The pullback along `f` and `g` has norm at most `‖f‖ * ‖g‖`. -/
-theorem norm_comapL_le (f : E →L[ℝ] F) (g : E' →L[ℝ] F') : ‖comapL f g‖ ≤ ‖f‖ * ‖g‖ := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun β ↦ ?_
+theorem norm_bilinFormComapL_le (f : E →L[ℝ] F) (g : E' →L[ℝ] F') :
+    ‖bilinFormComapL f g‖ ≤ ‖f‖ * ‖g‖ := by
+  refine opNorm_le_bound _ (by positivity) fun β ↦ ?_
   obtain ⟨B, rfl⟩ := (of F F').surjective β
-  rw [comapL_of, LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map, mul_comm, ← mul_assoc]
-  exact ContinuousLinearMap.norm_bilinearComp_le B f g
+  rw [bilinFormComapL_of, LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map, mul_comm,
+    ← mul_assoc]
+  exact norm_bilinearComp_le B f g
 
-end Comap
+end ContinuousLinearMap
 
-end BilinFormSpace₂
+namespace TauCeti
+
+variable (F F' : Type*) [SeminormedAddCommGroup F] [NormedSpace ℝ F] [SeminormedAddCommGroup F']
+  [NormedSpace ℝ F']
 
 open BilinFormSpace₂
 
 /-- The continuous linear map sending a continuous bilinear form `β` on `F × F'` to the bilinear
-form `(z, z') ↦ β z.fst z'.snd` on the Hilbert product `WithLp 2 (F × F')`. -/
+form `(z, z') ↦ β z.fst z'.snd` on the ℓ² product `WithLp 2 (F × F')`. -/
 def crossBilinFormL : BilinFormSpace₂ F F' →L[ℝ] BilinFormSpace (WithLp 2 (F × F')) :=
-  comapL (WithLp.fstL 2 ℝ F F') (WithLp.sndL 2 ℝ F F')
+  (WithLp.fstL 2 ℝ F F').bilinFormComapL (WithLp.sndL 2 ℝ F F')
 
 variable {F F'}
 
 /-- The evaluation of `crossBilinFormL F F' β` at `(z, z')` is `β z.fst z'.snd`. -/
 @[simp]
-theorem evalL_crossBilinFormL (z z' : WithLp 2 (F × F')) (β : BilinFormSpace₂ F F') :
+theorem _root_.WithLp.evalL_crossBilinFormL (z z' : WithLp 2 (F × F')) (β : BilinFormSpace₂ F F') :
     evalL _ _ z z' (crossBilinFormL F F' β) = evalL F F' z.fst z'.snd β := by
   simp [crossBilinFormL]
 
 /-- The map `crossBilinFormL F F'` has norm at most one. -/
 theorem norm_crossBilinFormL_le : ‖crossBilinFormL F F'‖ ≤ 1 :=
-  (norm_comapL_le _ _).trans <|
+  (ContinuousLinearMap.norm_bilinFormComapL_le _ _).trans <|
     (mul_le_of_le_one_left (norm_nonneg _) (WithLp.norm_fstL_le_one ..)).trans
       (WithLp.norm_sndL_le_one ..)
 

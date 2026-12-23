@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 import Mathlib.Analysis.Normed.Group.Continuity
 import Mathlib.Topology.Order.Compact
+import TauCeti.Topology.Sets.OuterInnerLimit
 
 /-!
 # Distances to sets
@@ -179,10 +180,9 @@ theorem _root_.Monotone.tendsto_infDist_of_mem_closure_iUnion {X ι : Type*} [Ps
     [Preorder ι] {s : ι → Set X} (hs : Monotone s) {x : X} (hx : x ∈ closure (⋃ i, s i)) :
     Tendsto (fun i ↦ infDist x (s i)) atTop (𝓝 0) := by
   refine tendsto_order.2 ⟨fun a ha ↦ .of_forall fun i ↦ ha.trans_le infDist_nonneg, fun ε hε ↦ ?_⟩
-  obtain ⟨y, hy, hxy⟩ := mem_closure_iff.1 hx ε hε
-  obtain ⟨i, hi⟩ := mem_iUnion.1 hy
-  filter_upwards [eventually_ge_atTop i] with j hij
-  exact (infDist_le_dist_of_mem (hs hij hi)).trans_lt hxy
+  filter_upwards [hs.isKuratowskiLimit_closure_iUnion.eventually_inter_nonempty x hx (ball x ε)
+    (ball_mem_nhds x hε)] with i ⟨y, hy, hyx⟩
+  exact (infDist_le_dist_of_mem hy).trans_lt (mem_ball'.1 hyx)
 
 /-- On a bounded set the distance to the complement is bounded. If the complement is empty the
 distance is `0`; otherwise it is at most the distance to any point of the complement. -/

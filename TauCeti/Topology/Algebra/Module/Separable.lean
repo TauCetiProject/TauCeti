@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
+import Mathlib.Data.Set.FiniteExhaustion
 import Mathlib.RingTheory.Finiteness.Basic
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
@@ -15,9 +16,10 @@ import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 A separable subset `S` of a topological module lies in the closure of the union of an increasing
 sequence of finitely generated submodules
-(`TopologicalSpace.IsSeparable.exists_monotone_fg_subset_closure_iUnion`): the spans of the initial
-segments of a sequence whose closure contains `S`. No compatibility between the topology and the
-module structure is needed. Over a division ring the submodules are finite-dimensional.
+(`TopologicalSpace.IsSeparable.exists_monotone_fg_subset_closure_iUnion`): the spans of an
+increasing sequence of finite sets whose union is a countable set with closure containing `S`. No
+compatibility between the topology and the module structure is needed. Over a division ring the
+submodules are finite-dimensional.
 
 When the topology comes from a distance, the distances from every point of the closure of `S` to
 these submodules tend to `0` (`TopologicalSpace.IsSeparable.exists_monotone_fg_tendsto_infDist`).
@@ -48,13 +50,10 @@ theorem exists_monotone_fg_subset_closure_iUnion [TopologicalSpace M] {S : Set M
     ∃ V : ℕ → Submodule R M, Monotone V ∧ (∀ n, (V n).FG) ∧
       S ⊆ closure (⋃ n, (V n : Set M)) := by
   obtain ⟨c, hc, hSc⟩ := hS
-  -- Adding `0` to `c` makes it the range of a sequence.
-  obtain ⟨x, hx⟩ := (hc.insert 0).exists_eq_range (insert_nonempty 0 c)
-  refine ⟨fun n ↦ .span R (x '' Iic n), fun m n h ↦ Submodule.span_mono
-    (image_mono (Iic_subset_Iic.2 h)), fun n ↦ Submodule.fg_span ((finite_Iic n).image x),
-    hSc.trans (closure_mono fun y hy ↦ ?_)⟩
-  obtain ⟨n, rfl⟩ : y ∈ range x := hx ▸ mem_insert_of_mem 0 hy
-  exact mem_iUnion.2 ⟨n, Submodule.subset_span ⟨n, self_mem_Iic, rfl⟩⟩
+  set K := hc.finiteExhaustion
+  refine ⟨fun n ↦ .span R (K n), fun m n h ↦ Submodule.span_mono (K.mono h),
+    fun n ↦ Submodule.fg_span (K.finite n), hSc.trans (closure_mono ?_)⟩
+  exact K.iUnion_eq.symm.subset.trans (iUnion_mono fun n ↦ Submodule.subset_span)
 
 /-- For a separable subset `S` of a module with a distance, there is an increasing sequence of
 finitely generated submodules whose distance to every point of the closure of `S` tends to `0`. -/
