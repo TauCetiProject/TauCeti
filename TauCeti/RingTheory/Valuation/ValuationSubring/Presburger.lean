@@ -61,23 +61,18 @@ theorem isPresburgerGroup_valueGroup_units_iff (hϖ0 : ϖ ≠ 0) (hϖ1 : A.valua
       ∃ k < n, ∃ t : K, A.valuation (r * ϖ ^ k) = A.valuation (t ^ n) := by
   have hϖ0' : A.valuation ϖ ≠ 0 := (Valuation.ne_zero_iff _).mpr hϖ0
   rw [TauCeti.isPresburgerGroup_iff_of_isLeast (isLeast_mk0_valuation_inv hϖ0 hϖ1 hgap)]
-  refine forall₂_congr fun n _ ↦ ⟨fun h r hr ↦ ?_, fun h γ ↦ ?_⟩
+  refine forall₂_congr fun n hn ↦ ⟨fun h r hr ↦ ?_, fun h γ ↦ ?_⟩
   · obtain ⟨k, hk, δ, hδ⟩ := h (Units.mk0 (A.valuation r) (by simpa using hr))
     obtain ⟨t, ht0, rfl⟩ := exists_mk0_valuation_eq δ
     refine ⟨k, hk, t, ?_⟩
     have hv := congrArg Units.val hδ
     simp only [Units.val_mk0, Units.val_mul, Units.val_pow_eq_pow_val, map_inv₀] at hv
-    rw [map_mul, map_pow, map_pow, hv, inv_pow, mul_comm _ (A.valuation t ^ n), mul_assoc,
-      inv_mul_cancel₀ (pow_ne_zero _ hϖ0'), mul_one]
+    simp [hv, hϖ0', mul_comm]
   · obtain ⟨r, hr, rfl⟩ := exists_mk0_valuation_eq γ
     obtain ⟨k, hk, t, ht⟩ := h r hr
-    have ht0 : A.valuation t ≠ 0 := fun h0 ↦ by
-      rw [map_pow, h0, zero_pow (Nat.pos_iff_ne_zero.mp ‹0 < n›), map_mul,
-        mul_eq_zero, map_pow] at ht
-      exact ht.elim ((Valuation.ne_zero_iff _).mpr hr) (pow_ne_zero _ hϖ0')
+    have ht0 : A.valuation t ≠ 0 := fun h0 ↦ by simp [h0, hr, hϖ0, hn.ne'] at ht
     refine ⟨k, hk, Units.mk0 (A.valuation t) ht0, Units.ext ?_⟩
-    simp only [Units.val_mk0, Units.val_mul, Units.val_pow_eq_pow_val, map_inv₀]
-    rw [← map_pow, ← ht, map_mul, map_pow, inv_pow, mul_comm, mul_assoc,
-      mul_inv_cancel₀ (pow_ne_zero _ hϖ0'), mul_one]
+    simp only [map_mul, map_pow] at ht
+    simp [← ht, hϖ0', mul_comm]
 
 end ValuationSubring

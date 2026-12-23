@@ -98,7 +98,7 @@ theorem comap_of_algebraicClosure_eq_bot (hW : IsPValuation p d W) [HenselianLoc
     fun y hy ↦ ?_)) ▸ hV
   -- The `π`-adic expansion of `y` to `e` digits from `K`.
   obtain ⟨a, ha, z, hz, hyz⟩ := W.exists_eq_sum_add_pow_mul
-    (fun _ ↦ exists_valuation_sub_algebraMap_lt_one_of_algebraicClosure_eq_bot halg) hπ0
+    (fun _ ↦ W.exists_valuation_sub_algebraMap_lt_one_of_algebraicClosure_eq_bot halg) hπ0
     (fun _ ↦ W.valuation_le_of_span_eq_maximalIdeal hπ) e ((W.valuation_le_one_iff y).mpr hy)
   have hx : algebraMap K L (∑ i ∈ Finset.range e, a i * c ^ i) =
       ∑ i ∈ Finset.range e, algebraMap K L (a i) * (π : L) ^ i := by

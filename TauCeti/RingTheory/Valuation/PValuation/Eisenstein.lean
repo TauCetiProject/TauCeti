@@ -8,7 +8,6 @@ module
 public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.RingTheory.Henselian
 public import TauCeti.RingTheory.Valuation.PValuation.Basic
-import TauCeti.RingTheory.Henselian.Teichmuller.Basic
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Henselian
 import TauCeti.RingTheory.Valuation.Orthogonality
@@ -42,9 +41,6 @@ root `π` of `E` with `|π - ϖ| < |ϖ|`, so `π` is again a prime element.
 
 ## Main results
 
-* `TauCeti.exists_valuation_sub_algebraMap_lt_one_of_algebraicClosure_eq_bot`: if `W` is
-  henselian with finite residue field and `K` is algebraically closed in `L`, every element of `W`
-  is congruent modulo the maximal ideal to an element of `K`.
 * `TauCeti.IsPValuation.valuation_natCast_eq_pow_ncard`: `|p| = |π| ^ e` for a generator `π` of
   the maximal ideal of a p-valuation with ramification index `e`.
 * `TauCeti.IsPValuation.exists_span_eq_maximalIdeal_aeval_eq_zero`: if `W` is a henselian
@@ -66,26 +62,6 @@ namespace TauCeti
 open IsLocalRing Polynomial
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] {p d : ℕ} {W : ValuationSubring L}
-
-/-- **An algebraically closed subfield meets every residue class.** Let `W` be a henselian
-valuation subring of `L` with finite residue field, and `K` algebraically closed in `L`. Then every
-element of `W` is congruent modulo the maximal ideal to an element of `K`: its Teichmüller
-representative, a root of `X ^ q - X`, is algebraic over `K`. -/
-theorem exists_valuation_sub_algebraMap_lt_one_of_algebraicClosure_eq_bot [HenselianLocalRing W]
-    [Finite (ResidueField W)] (halg : algebraicClosure K L = ⊥) {y : L} (hy : W.valuation y ≤ 1) :
-    ∃ x : K, W.valuation (y - algebraMap K L x) < 1 := by
-  obtain ⟨t, ht, hty⟩ := (bijOn_residue_setOf_pow_card_residueField_eq_self W).surjOn
-    (Set.mem_univ (residue W ⟨y, (W.valuation_le_one_iff _).mp hy⟩))
-  have htK : (t : L) ∈ algebraicClosure K L := mem_algebraicClosure_iff.mpr
-    ⟨X ^ Nat.card (ResidueField W) - X, X_pow_sub_X_ne_zero Finite.one_lt_card,
-      by simpa [sub_eq_zero] using congrArg Subtype.val ht⟩
-  rw [halg, IntermediateField.mem_bot] at htK
-  obtain ⟨x, hx⟩ := htK
-  refine ⟨x, ?_⟩
-  have hyt : (⟨y, (W.valuation_le_one_iff _).mp hy⟩ - t : W) ∈ maximalIdeal W := by
-    rw [← residue_eq_zero_iff, map_sub, hty, sub_self]
-  rw [hx]
-  exact (W.valuation_lt_one_iff _).mp hyt
 
 namespace IsPValuation
 
@@ -377,7 +353,7 @@ theorem exists_span_eq_maximalIdeal_mem_range_algebraMap [HenselianLocalRing W]
     ∃ π : W, Ideal.span {π} = maximalIdeal W ∧ (π : L) ∈ Set.range (algebraMap K L) := by
   have := hW.finite_residueField
   obtain ⟨π, hπ, E, hE, -, hπE, -⟩ := exists_span_eq_maximalIdeal_aeval_eq_zero hW
-    fun _ ↦ exists_valuation_sub_algebraMap_lt_one_of_algebraicClosure_eq_bot halg
+    fun _ ↦ W.exists_valuation_sub_algebraMap_lt_one_of_algebraicClosure_eq_bot halg
   refine ⟨π, hπ, ?_⟩
   rw [← IntermediateField.mem_bot, ← halg]
   exact mem_algebraicClosure_iff.mpr ⟨E, hE.ne_zero, hπE⟩
