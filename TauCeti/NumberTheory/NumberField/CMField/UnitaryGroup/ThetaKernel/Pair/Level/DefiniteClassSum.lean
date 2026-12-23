@@ -58,10 +58,11 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
   (h𝔪 : 𝔪.IsConjFree) {e e' : InfinitePlace E → ℤ} {S : FramedHermitianSpace E s}
   {V : FramedHermitianSpace E (1 : n' → ℤˣ)} {θ : W.spaceOfData (pairSigns (1 : n' → ℤˣ) s) →L[ℂ] ℂ}
 
-/-- **The integral over a definite quotient of a kernel modulo `𝔪` is a class sum.** Let `a`, `b`
-have weights `e`, `e′`, let the real points of `G(V)` fix the Fock vector of `P`, and let `Ψ` be
-fixed by the integral points: `a(det k) Ψ([k]⁻¹ ·) = Ψ` for `k ∈ K₀(n′)`. Then for a Haar measure
-`ν` on `G_∞(V)` and `g ∈ G(S)`,
+/-- **The integral over a definite quotient of a kernel modulo `𝔪` is a class sum.** Let `θ` be
+invariant under the rational vectors of `Hom(S, V)`, let `a`, `b` have weights `e`, `e′`, let the
+real points of `G(V)` fix the Fock vector of `P`, and let `Ψ` be fixed by the integral points:
+`a(det k) Ψ([k]⁻¹ ·) = Ψ` for `k ∈ K₀(n′)`. Then for a Haar measure `ν` on `G_∞(V)` and
+`g ∈ G(S)`,
 `∫_{Γ_V \ G(V)} θ^{a,b}[Ψ, P](g, h) dh = ν(G_∞(V)) · S_{Γ_{V,f}, K₀}(k ↦ θ^{a,b}[Ψ, P](g, k))`. -/
 theorem integral_cutoffMeasure_modKernel_eq_doubleCosetClassSum
     (hθ : IsLatticeInvariant (S.hom V).rationalVectors θ)
