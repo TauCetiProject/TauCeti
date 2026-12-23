@@ -76,14 +76,6 @@ end
 theorem X_sub_C_ne_zero (a : K) : (X - C a : RatFunc K) ≠ 0 := by
   simpa [algebraMap_X, algebraMap_C] using algebraMap_ne_zero (Polynomial.X_sub_C_ne_zero a)
 
-/-- The linear factor at a rational point as a unit in the function field. -/
-noncomputable def XSubCUnit (a : K) : (RatFunc K)ˣ :=
-  Units.mk0 (X - C a) (X_sub_C_ne_zero a)
-
-@[simp] theorem val_XSubCUnit (a : K) :
-    (XSubCUnit a : RatFunc K) = X - C a :=
-  Units.val_mk0 _
-
 /-- For `1 < n`, the rational function `X ^ n - X` is nonzero. -/
 theorem X_pow_sub_X_ne_zero {n : ℕ} (hn : 1 < n) : (X ^ n - X : RatFunc K) ≠ 0 := by
   simpa only [map_sub, map_pow, algebraMap_X] using
@@ -129,6 +121,12 @@ noncomputable def polyUnit (p : Polynomial K) (hp : p ≠ 0) : (RatFunc K)ˣ :=
 theorem coe_polyUnit (p : Polynomial K) (hp : p ≠ 0) :
     (polyUnit p hp : RatFunc K) = algebraMap (Polynomial K) (RatFunc K) p :=
   Units.val_mk0 _
+
+/-- The linear polynomial `X - a`, viewed as a unit in the function field. -/
+theorem val_polyUnit_X_sub_C (a : K) :
+    (polyUnit (Polynomial.X - Polynomial.C a) (Polynomial.X_sub_C_ne_zero a) : RatFunc K) =
+      X - C a := by
+  rw [coe_polyUnit, map_sub, algebraMap_X, algebraMap_C]
 
 /-- The function `X - u` is the constant `-u` times `1 - X/u`. -/
 theorem X_sub_C_eq_C_neg_mul_one_sub_X_div_C (u : Kˣ) :

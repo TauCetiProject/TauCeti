@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Category
 public import TauCeti.FieldTheory.FunctionField.Place.Cartan
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.RescaleLinearFactor
 
@@ -38,30 +39,28 @@ variable {K : Type*} [Field K] {n : ℕ} (i : Fin n) (q : Kˣ) (a : K) (m : ℤ)
 local notation "D" => Matrix.GeneralLinearGroup.diagonal
 local notation "pt(" b ")" => adicOfIrreducible (irreducible_X_sub_C b)
 
+local notation "U" => polyUnit (_root_.Polynomial.X - _root_.Polynomial.C a)
+  (_root_.Polynomial.X_sub_C_ne_zero a)
+
 /-- The gauge transform `G(qX) A G(X)⁻¹` of `A`, where `G` is diagonal with `(X - a)^m`
 in coordinate `i` and ones elsewhere. -/
 def elementaryGaugeTransform : GL (Fin n) (RatFunc K) :=
-  D (Pi.mulSingle i (rescaleUnits q (XSubCUnit a ^ m))) * A *
-    (D (Pi.mulSingle i (XSubCUnit a ^ m)))⁻¹
+  (MatrixDifferenceSystem.gauge
+    (σ := (rescale q).toRingHom) ⟨n, A⟩ (D (Pi.mulSingle i (U ^ m)))).matrix
 
 /-- The two diagonal factors of the elementary gauge in the chosen coordinate. -/
 theorem elementaryGaugeTransform_def :
     elementaryGaugeTransform i q a m A =
-      D (Pi.mulSingle i (rescaleUnits q (XSubCUnit a ^ m))) * A *
-        (D (Pi.mulSingle i (XSubCUnit a ^ m)))⁻¹ := (rfl)
-
-/-- The elementary transformation has the form `G(qX) A G(X)⁻¹`. -/
-theorem elementaryGaugeTransform_eq_map_mul_mul_inv :
-    let G := D (Pi.mulSingle i (XSubCUnit a ^ m))
-    elementaryGaugeTransform i q a m A =
-      GeneralLinearGroup.map (AlgEquiv.toRingEquiv (rescale q)).toRingHom G * A * G⁻¹ := by
-  dsimp only
-  rw [elementaryGaugeTransform_def, map_diagGL]
+      D (Pi.mulSingle i (Units.map (rescale q : RatFunc K →* RatFunc K) (U ^ m))) * A *
+        (D (Pi.mulSingle i (U ^ m)))⁻¹ := by
+  let G := D (Pi.mulSingle i (U ^ m))
+  change GeneralLinearGroup.map (rescale q).toRingHom G * A * G⁻¹ = _
+  unfold G
+  rw [map_diagGL]
   congr 3
   let f := Units.map ((AlgEquiv.toRingEquiv (rescale q)).toRingHom : RatFunc K →* RatFunc K)
   rw [← Pi.mulSingle_op (fun _ : Fin n ↦ f) (fun _ ↦ map_one f)]
   congr 1
-  exact Units.ext (by simp [f, Units.coe_map])
 
 @[simp] theorem elementaryGaugeTransform_zero : elementaryGaugeTransform i q a 0 A = A := by
   simp [elementaryGaugeTransform_def]
@@ -91,7 +90,7 @@ theorem det_elementaryGaugeTransform :
   rw [elementaryGaugeTransform_def, ← val_det_apply, det_diagGL_mulSingle_mul_mul_inv,
     map_zpow, div_zpow, div_eq_mul_inv, div_eq_mul_inv]
   simp only [Units.val_mul, Units.val_inv_eq_inv_val, Units.val_zpow_eq_zpow_val,
-    val_rescaleUnits_XSubCUnit, val_XSubCUnit, val_det_apply,
+    val_rescale_polyUnit_X_sub_C, val_polyUnit_X_sub_C, val_det_apply,
     mul_right_comm]
 
 /-- The Smith type is unchanged at every finite place away from the two affected points. -/
@@ -99,15 +98,16 @@ theorem cartanExponents_elementaryGaugeTransform_of_ne (P : Place K (RatFunc K))
     (ha : P ≠ pt(a)) (hb : P ≠ pt(a / q)) (hi : P ≠ infty K) :
     (elementaryGaugeTransform i q a m A).cartanExponents P.integers =
       A.cartanExponents P.integers := by
+  rw [elementaryGaugeTransform_def]
   apply P.cartanExponents_diagGL_mulSingle_mul_mul_inv_of_ord_eq_zero
-  · rw [ord_XSubCUnit_zpow, ord_X_sub_C_eq_zero_of_ne a ha hi, mul_zero]
-  · rw [ord_rescaleUnits_XSubCUnit_zpow, ord_X_sub_C_eq_zero_of_ne _ hb hi, mul_zero]
+  · rw [ord_polyUnit_X_sub_C_zpow, ord_X_sub_C_eq_zero_of_ne a ha hi, mul_zero]
+  · rw [ord_rescale_polyUnit_X_sub_C_zpow, ord_X_sub_C_eq_zero_of_ne _ hb hi, mul_zero]
 
 /-- The elementary transformation moves the Smith type from `a` to `a/q` provided
 `A G(X)⁻¹` at `a` and `A` at `a/q` are integral isomorphisms.
 If the points coincide these conditions force the exponent to vanish. -/
 theorem cartanExponents_elementaryGaugeTransform
-    (hA : (A * (D (Pi.mulSingle i (XSubCUnit a ^ m)))⁻¹).cartanExponents
+    (hA : (A * (D (Pi.mulSingle i (U ^ m)))⁻¹).cartanExponents
       pt(a).integers = 0)
     (hB : A.cartanExponents pt(a / q).integers = 0) :
     (elementaryGaugeTransform i q a m A).cartanExponents pt(a).integers = 0 ∧
@@ -118,20 +118,21 @@ theorem cartanExponents_elementaryGaugeTransform
     have hm : m = 0 := by
       have hd := pt(a).sum_cartanExponents_eq_ord_det A
       have he := pt(a).sum_cartanExponents_eq_ord_det
-        (A * (D (Pi.mulSingle i (XSubCUnit a ^ m)))⁻¹)
+        (A * (D (Pi.mulSingle i (U ^ m)))⁻¹)
       simp only [hB, Pi.zero_apply, Finset.sum_const_zero] at hd
       simp only [hA, Pi.zero_apply, Finset.sum_const_zero] at he
-      rw [ord_det_mul_diagGL_mulSingle_inv, ← hd, ord_XSubCUnit_zpow,
+      rw [ord_det_mul_diagGL_mulSingle_inv, ← hd, ord_polyUnit_X_sub_C_zpow,
         ord_adicOfIrreducible_X_sub_C_self] at he
       omega
     rw [← h]
     simp [hm, hB]
+  rw [elementaryGaugeTransform_def]
   refine cartanExponents_diagGL_mulSingle_mul_mul_inv_eq_zero_and_eq _ _ _ _ _ _ _ ?_ ?_ ?_ hA hB
-  · rw [ord_XSubCUnit_zpow, ord_X_sub_C_eq_zero_of_ne _
+  · rw [ord_polyUnit_X_sub_C_zpow, ord_X_sub_C_eq_zero_of_ne _
       (Ne.symm h) (adicOfIrreducible_ne_infty _), mul_zero]
-  · rw [ord_rescaleUnits_XSubCUnit_zpow, ord_X_sub_C_eq_zero_of_ne _ h
+  · rw [ord_rescale_polyUnit_X_sub_C_zpow, ord_X_sub_C_eq_zero_of_ne _ h
       (adicOfIrreducible_ne_infty _), mul_zero]
-  · rw [ord_rescaleUnits_XSubCUnit_zpow, ord_XSubCUnit_zpow,
+  · rw [ord_rescale_polyUnit_X_sub_C_zpow, ord_polyUnit_X_sub_C_zpow,
       ord_adicOfIrreducible_X_sub_C_self, ord_adicOfIrreducible_X_sub_C_self]
 
 end TauCeti.RatFunc

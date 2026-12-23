@@ -18,13 +18,16 @@ namespace TauCeti.RatFunc
 
 variable {K : Type*} [Field K] (q : Kˣ) (a : K) (m : ℤ)
 
+local notation "U" => polyUnit (_root_.Polynomial.X - _root_.Polynomial.C a)
+  (_root_.Polynomial.X_sub_C_ne_zero a)
+
 /-- Dilation moves the divisor of the integer power of a linear factor. -/
-theorem ord_rescaleUnits_XSubCUnit_zpow (P : Place K (RatFunc K)) :
-    P.ord (rescaleUnits q (XSubCUnit a ^ m) : RatFunc K) =
+theorem ord_rescale_polyUnit_X_sub_C_zpow (P : Place K (RatFunc K)) :
+    P.ord (Units.map (rescale q : RatFunc K →* RatFunc K) (U ^ m) : RatFunc K) =
       m * P.ord (_root_.RatFunc.X - _root_.RatFunc.C (a / q)) := by
-  have he : (rescaleUnits q (XSubCUnit a) : RatFunc K) =
+  have he : (Units.map (rescale q : RatFunc K →* RatFunc K) (U) : RatFunc K) =
       algebraMap K (RatFunc K) q * (_root_.RatFunc.X - _root_.RatFunc.C (a / q)) := by
-    rw [val_rescaleUnits_XSubCUnit, mul_sub, _root_.RatFunc.algebraMap_eq_C,
+    rw [val_rescale_polyUnit_X_sub_C, mul_sub, _root_.RatFunc.algebraMap_eq_C,
       ← map_mul, mul_div_cancel₀ _ q.ne_zero]
   rw [map_zpow, Units.val_zpow_eq_zpow_val, P.ord_zpow, he, P.ord_mul
     ((_root_.map_ne_zero (algebraMap K (RatFunc K))).mpr q.ne_zero)
