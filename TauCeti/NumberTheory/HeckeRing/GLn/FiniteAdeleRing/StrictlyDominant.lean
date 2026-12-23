@@ -19,9 +19,11 @@ Let `K` be the fraction field of a Dedekind domain `R`, let `w` be a finite plac
 `(H, Δ)` be a Hecke pair in `GL_n(𝔸_f)`. An element `g` of `GL_n(𝔸_f)` is strictly dominant at `w`
 if the inverse transpose of its component at `w` lies in `I₁ diag(s) I₁`, where `I₁` is the
 pro-`p` Iwahori subgroup and the valuations of `s` are strictly increasing. The elements of the
-Hecke ring that vanish outside the strictly dominant double cosets are closed under products, and
-they are regular: at `w` a strictly dominant matrix is conjugate to a diagonal matrix with entries
-of distinct valuations. So all positive powers of such an element are regular.
+Hecke ring that vanish outside the strictly dominant double cosets are closed under products; this
+subalgebra is defined for any Dedekind domain. When the ring of integers `𝒪_w` of the completion at
+`w` is compact (for example for number fields), they are regular: at `w` a strictly dominant matrix
+is conjugate to a diagonal matrix with entries of distinct valuations. So all positive powers of
+such an element are then regular.
 
 ## Main definitions
 
@@ -30,8 +32,10 @@ of distinct valuations. So all positive powers of such an element are regular.
 
 ## Main results
 
-* `HeckeRing.isRegularHecke_of_mem_strictlyDominantAt`: strictly dominant elements are regular.
-* `HeckeRing.isRegularHecke_pow_of_mem_strictlyDominantAt`: so are their positive powers.
+* `HeckeRing.isRegularHecke_of_mem_strictlyDominantAt`: strictly dominant elements are regular if
+  `𝒪_w` is compact.
+* `HeckeRing.isRegularHecke_pow_of_mem_strictlyDominantAt`: so are their positive powers, if `𝒪_w`
+  is compact.
 
 ## Provenance
 
@@ -116,7 +120,7 @@ theorem mem_strictlyDominantAt_of_forall_exists
   simp only [mul_assoc]
 
 /-- **Strictly dominant Hecke elements are regular.** If `f` is nonzero only at double cosets that
-are strictly dominant at `w`, then `f` is regular. -/
+are strictly dominant at `w`, then `f` is regular, if `𝒪_w` is compact. -/
 theorem isRegularHecke_of_mem_strictlyDominantAt [CompactSpace (w.adicCompletionIntegers K)]
     {f : HeckeRing Δ H S} (hf : f ∈ strictlyDominantAt Δ H S w) : IsRegularHecke f := by
   refine isRegularHecke_iff.2 fun D x y hD hy ↦ ?_
@@ -148,7 +152,7 @@ theorem isRegularHecke_of_mem_strictlyDominantAt [CompactSpace (w.adicCompletion
   rw [h_charpoly] at h
   exact (Polynomial.separable_map _).1 h
 
-/-- **Positive powers of strictly dominant Hecke elements are regular.** -/
+/-- **Positive powers of strictly dominant Hecke elements are regular** if `𝒪_w` is compact. -/
 theorem isRegularHecke_pow_of_mem_strictlyDominantAt [CompactSpace (w.adicCompletionIntegers K)]
     {f : HeckeRing Δ H S} (hf : f ∈ strictlyDominantAt Δ H S w) {m : ℕ} (hm : m ≠ 0) :
     IsRegularHecke (f ^ m) := by
