@@ -51,6 +51,8 @@ unitors are the `eqToHom`s along `Quiver.Path.comp_assoc`, `Quiver.Path.nil_comp
   (`Quiver.Path.comp_whiskerLeftEval`, `Quiver.Path.whiskerRightEval_comp`,
   `Quiver.Path.whiskerRightEval_whiskerLeftEval`, …) and naturality of `Quiver.Path.evalComp`
   (`Quiver.Path.evalComp_hom_naturality_left`, `Quiver.Path.evalComp_hom_naturality_right`).
+* `Quiver.Path.eval_comp`, `Quiver.Path.evalComp_eq_eqToIso`: in a strict bicategory the
+  comparison is an equality.
 * `Quiver.Path.evalCompHomCongr`: boundary transport equivalence splitting concatenated path
   evaluations and identifying the vertical boundaries along equalities.
 
@@ -147,6 +149,56 @@ lemma evalComp_nil (p : Path a b) : evalComp p nil = (ρ_ p.eval).symm := (rfl)
 lemma evalComp_cons (p : Path a b) (q : Path b c) (f : c ⟶ d) :
     evalComp p (q.cons f) = evalCons (p.comp q) f ≪≫ whiskerRightIso (evalComp p q) f ≪≫
       α_ _ _ _ ≪≫ whiskerLeftIso p.eval (evalCons q f).symm := (rfl)
+
+section Strict
+
+private theorem trans_eq_eqToIso {f g h : a ⟶ b} {e : f ≅ g} {e' : g ≅ h} {hfg : f = g}
+    {hgh : g = h} (he : e = eqToIso hfg) (he' : e' = eqToIso hgh) :
+    e ≪≫ e' = eqToIso (hfg.trans hgh) := by
+  rw [he, he', eqToIso_trans]
+
+private theorem symm_eq_eqToIso {f g : a ⟶ b} {e : f ≅ g} {h : f = g} (he : e = eqToIso h) :
+    e.symm = eqToIso h.symm := by
+  subst h he
+  rfl
+
+private theorem whiskerLeftIso_eq_eqToIso (f : a ⟶ b) {g h : b ⟶ c} {e : g ≅ h} {hgh : g = h}
+    (he : e = eqToIso hgh) : whiskerLeftIso f e = eqToIso (congrArg (f ≫ ·) hgh) := by
+  subst hgh he
+  ext
+  simp
+
+variable [Bicategory.Strict B]
+
+/-- In a strict bicategory, the evaluation of a concatenation is the composite of the
+evaluations. -/
+theorem eval_comp (p : Path a b) (q : Path b c) : (p.comp q).eval = p.eval ≫ q.eval := by
+  let := StrictBicategory.category B
+  rw [← composePath_eq_eval, ← composePath_eq_eval, ← composePath_eq_eval]
+  exact composePath_comp p q
+
+private theorem evalCons_eq_eqToIso (p : Path a b) (f : b ⟶ c) :
+    evalCons p f = eqToIso ((eval_comp p f.toPath).trans rfl) := by
+  cases p with
+  | nil => exact symm_eq_eqToIso (Strict.leftUnitor_eqToIso f)
+  | cons p g => rfl
+
+/-- In a strict bicategory, the comparison between the evaluation of a concatenation and the
+composite of the evaluations is given by their equality. -/
+theorem evalComp_eq_eqToIso (p : Path a b) (q : Path b c) :
+    evalComp p q = eqToIso (eval_comp p q) := by
+  induction q with
+  | nil => exact symm_eq_eqToIso (Strict.rightUnitor_eqToIso _)
+  | cons q f ih =>
+    rw [evalComp_cons]
+    refine trans_eq_eqToIso (evalCons_eq_eqToIso _ f) (trans_eq_eqToIso
+      (hfg := congrArg (· ≫ f) (eval_comp p q)) ?_ (trans_eq_eqToIso
+      (Strict.associator_eqToIso _ _ _)
+      (whiskerLeftIso_eq_eqToIso _ (symm_eq_eqToIso (evalCons_eq_eqToIso q f)))))
+    ext
+    simp [ih]
+
+end Strict
 
 /-- With a right factor of length one, the comparison is `Quiver.Path.evalCons`. -/
 @[simp]
