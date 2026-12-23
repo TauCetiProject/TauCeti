@@ -237,20 +237,19 @@ private theorem hinge_clamp_le {c t b T B : ℝ} (ht : |t| ≤ T) (hB : |c|⁻¹
     rw [max_eq_left hBb]
     rcases lt_or_ge c 0 with hc | hc
     · -- for `c < 0` the hinge value at `-B` is `0`
-      have hci : |c|⁻¹ = -c⁻¹ := by rw [abs_of_neg hc, inv_neg]
-      have h1 : c * c⁻¹ = 1 := mul_inv_cancel₀ hc.ne
-      have h2 : 0 ≤ c * (t + -B - c⁻¹) :=
-        mul_nonneg_of_nonpos_of_nonpos hc.le (by linarith)
-      exact (max_eq_left (by nlinarith)).trans_le (le_max_left _ _)
+      have h := (inv_le_iff_one_le_mul₀' (abs_pos.2 hc.ne)).1
+        (show |c|⁻¹ ≤ -(t + -B) by linarith)
+      rw [abs_of_neg hc, neg_mul_neg] at h
+      exact (max_eq_left (by linarith)).trans_le (le_max_left _ _)
     · exact max_le_max le_rfl (by nlinarith)
   · rw [min_eq_left hbB, max_eq_right (a := -B) (b := B) (by linarith)]
     rcases le_or_gt c 0 with hc | hc
     · exact max_le_max le_rfl (by nlinarith)
     · -- for `c > 0` the hinge value at `B` is `0`
-      have hci : |c|⁻¹ = c⁻¹ := by rw [abs_of_pos hc]
-      have h1 : c * c⁻¹ = 1 := mul_inv_cancel₀ hc.ne'
-      have h2 : 0 ≤ c * (t + B - c⁻¹) := mul_nonneg hc.le (by linarith)
-      exact (max_eq_left (by nlinarith)).trans_le (le_max_left _ _)
+      have h := (inv_le_iff_one_le_mul₀' (abs_pos.2 hc.ne')).1
+        (show |c|⁻¹ ≤ t + B by linarith)
+      rw [abs_of_pos hc] at h
+      exact (max_eq_left (by linarith)).trans_le (le_max_left _ _)
 
 /-- For `‖w‖ ≤ R`, clamping the offset to `[-B, B]`, for `B ≥ |y i|⁻¹ + R * ‖x i‖` for every `i`,
 does not increase the soft-margin objective. -/
