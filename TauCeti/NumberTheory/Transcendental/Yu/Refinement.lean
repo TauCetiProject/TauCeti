@@ -8,9 +8,8 @@ module
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import TauCeti.NumberTheory.Padics.Exp.Disc
 public import TauCeti.NumberTheory.Transcendental.Baker.Delta
-import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Analysis.Normed.Algebra.Ultra
-import Mathlib.Analysis.Normed.Ring.Ultra
+import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.FieldTheory.Kummer.Monomial
 import TauCeti.NumberTheory.Padics.Basic
 
@@ -75,51 +74,6 @@ namespace TauCeti.Yu
 variable {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K]
   {ι κ : Type*} [Fintype ι]
 
-/-- A `p`-adic integer multiple of an integer combination of logarithms of the `α_j` lies in the
-exponential disc. -/
-private theorem norm_mul_sum_intCast_mul_log_lt [CompleteSpace K] {x : K} (hx : ‖x‖ ≤ 1)
-    {α : Option ι → K} (hα : ∀ j, ‖α j - 1‖ < amiceRadius p 0) (n : Option ι → ℤ) :
-    ‖x * ∑ j, (n j : K) * log (α j)‖ < amiceRadius p 0 := by
-  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := K)
-  exact (norm_mul_le _ _).trans_lt ((mul_le_of_le_one_left (norm_nonneg _) hx).trans_lt
-    (norm_sum_intCast_mul_log_lt (amiceRadius_pos 0) le_rfl (fun j _ ↦ hα j) n))
-
-/-- At `y = s / q` with `p ∤ q`, the exponential factor of the exponents `l` is the
-factor of the residues `l % q` at `s / q` times the factor of the quotients `l / q` at `s`. -/
-private theorem exp_div_mul_sum_eq_mul [CompleteSpace K] {q : ℕ} (hq : ¬ p ∣ q)
-    {α : Option ι → K} (hα : ∀ j, ‖α j - 1‖ < amiceRadius p 0) (s : ℕ) (l : Option ι → ℤ) :
-    exp ((s / q : K) * ∑ j, (l j : K) * log (α j)) =
-      exp ((s / q : K) * ∑ j, ((l j % q : ℤ) : K) * log (α j)) *
-        exp ((s : K) * ∑ j, ((l j / q : ℤ) : K) * log (α j)) := by
-  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := K)
-  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
-  have hq0 : (q : K) ≠ 0 := Nat.cast_ne_zero.2 fun h ↦ hq (h ▸ dvd_zero p)
-  rw [← exp_add_of_norm_lt (norm_mul_sum_intCast_mul_log_lt
-    (norm_natCast_div_natCast_le_one_of_not_dvd hq s) hα _)
-    (norm_mul_sum_intCast_mul_log_lt (IsUltrametricDist.norm_natCast_le_one K s) hα _)]
-  congr 1
-  rw [mul_sum, mul_sum, mul_sum, ← sum_add_distrib]
-  refine sum_congr rfl fun j _ ↦ ?_
-  have hl : (l j : K) = q * ((l j / q : ℤ) : K) + ((l j % q : ℤ) : K) := by
-    simpa using congrArg (Int.cast : ℤ → K) (Int.mul_ediv_add_emod (l j) q).symm
-  rw [hl]
-  field_simp
-  ring
-
-/-- The values `∏ j, Δ(z_j; τ_j)` at integers are rational, so they lie in every coefficient field
-`F` of `K`. -/
-private theorem algebraMap_prod_aeval_intCast_eq {F : Type*} [Field F] [Algebra F K]
-    (z : ι → ℤ) (τ : ι → ℕ) :
-    algebraMap ℚ_[p] K (∏ j, aeval ((z j : ℤ) : ℚ_[p]) (Ring.multichoose (X + 1 : ℚ[X]) (τ j))) =
-      algebraMap F K (∏ j, (((Ring.multichoose (X + 1 : ℚ[X]) (τ j)).eval (z j : ℚ) : ℚ) : F)) := by
-  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
-  have : CharZero F := (algebraMap F K).charZero
-  simp only [map_prod, map_ratCast]
-  refine prod_congr rfl fun j _ ↦ ?_
-  rw [show ((z j : ℤ) : ℚ_[p]) = algebraMap ℚ ℚ_[p] (z j : ℚ) by simp, aeval_algebraMap_apply,
-    aeval_def, eval₂_at_intCast]
-  simp
-
 omit [Fintype ι] in
 /-- On a residue class `l ≡ r (mod q)`, the arguments `b_n l_j - b_j l_n` of Baker's polynomials
 are `q (b_n l'_j - b_j l'_n) + (b_n r_j - b_j r_n)` for the quotients `l' = l / q`. -/
@@ -182,7 +136,8 @@ theorem sum_filter_mul_prod_aeval_multichoose_mul_exp_ediv_eq_zero [CompleteSpac
   have hM : M ≠ 0 := by
     refine norm_ne_zero_iff.1 ?_
     rw [norm_exp_of_norm_lt (norm_mul_sum_intCast_mul_log_lt
-      (norm_natCast_div_natCast_le_one_of_not_dvd hq' s) hα r)]
+      (norm_natCast_div_natCast_le_one_of_not_dvd hq' s) (amiceRadius_pos 0) le_rfl
+      (fun j _ ↦ hα j) r)]
     exact one_ne_zero
   -- the vanishing of each class of the function at `s / q`, after the factor `M` is removed
   have hclass (τ : ι → ℕ) (hτ : ∑ j, τ j ≤ N) :
@@ -197,50 +152,20 @@ theorem sum_filter_mul_prod_aeval_multichoose_mul_exp_ediv_eq_zero [CompleteSpac
       (by
         rw [← hzero τ hτ]
         refine sum_congr rfl fun i _ ↦ ?_
-        rw [map_mul, ← algebraMap_prod_aeval_intCast_eq (p := p)]) r
+        rw [map_mul,
+          ← algebraMap_prod_aeval_intCast_eq_algebraMap_prod_ratCast_eval (A := ℚ_[p])]) r
     refine (mul_eq_zero.1 ?_).resolve_left hM
     rw [← h, mul_sum]
     refine sum_congr rfl fun i hi ↦ ?_
     have hl := (mem_filter.1 hi).2
-    rw [map_mul, ← algebraMap_prod_aeval_intCast_eq (p := p), exp_div_mul_sum_eq_mul hq' hα s (l i)]
+    rw [map_mul, ← algebraMap_prod_aeval_intCast_eq_algebraMap_prod_ratCast_eval (A := ℚ_[p]),
+      exp_div_mul_sum_intCast_mul_log_eq_mul hq' (fun j _ ↦ hα j) s (l i)]
     simp only [hl, intCast_sub_eq_mul_add hl b]
     ring
   have h := sum_algebraMap_prod_aeval_multichoose_mul_eq_zero_of_mul_add
     (Nat.cast_ne_zero.2 hq0.ne' : (q : ℚ_[p]) ≠ 0) _ hclass hτ
   rw [← h]
   exact sum_congr rfl fun i _ ↦ by ring
-
-/-- When the `α_j = β_j` lie in the coefficient field `F`, the exponential factor of the
-exponents `l` at `s / q` is the element `∏ j, (β_j ^ s) ^ (l_j / q)` of `F` times the reduced
-monomial in the `s`-th powers of the `q`-th roots `exp (log β_j / q)`. -/
-private theorem exp_div_mul_sum_eq_algebraMap_mul_prod [CompleteSpace K] {F : Type*} [Field F]
-    [Algebra F K] {q : ℕ} (hq : ¬ p ∣ q) {β : Option ι → F}
-    (hβ : ∀ j, ‖algebraMap F K (β j) - 1‖ < amiceRadius p 0) (s : ℕ) (l : Option ι → ℤ) :
-    exp ((s / q : K) * ∑ j, (l j : K) * log (algebraMap F K (β j))) =
-      1 * algebraMap F K (∏ j, (β j ^ s) ^ (l j / q)) *
-        ∏ j, (exp (log (algebraMap F K (β j)) / q) ^ s) ^ (l j % q).toNat := by
-  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := K)
-  have hx (j : Option ι) := norm_log_div_natCast_lt hq (hβ j)
-  have hsum : (s / q : K) * ∑ j, (l j : K) * log (algebraMap F K (β j)) =
-      ∑ j, ((s : ℤ) * l j) • (log (algebraMap F K (β j)) / q) := by
-    rw [mul_sum]
-    refine sum_congr rfl fun j _ ↦ ?_
-    rw [zsmul_eq_mul]
-    push_cast
-    ring
-  rw [hsum, exp_sum_of_norm_lt univ fun j _ ↦
-    (IsUltrametricDist.norm_zsmul_le _ _).trans_lt (hx j), one_mul, map_prod, ← prod_mul_distrib]
-  refine prod_congr rfl fun j _ ↦ ?_
-  obtain ⟨γ, hγ, hγq, hγ0⟩ : ∃ γ, exp (log (algebraMap F K (β j)) / q) = γ ∧
-      γ ^ q = algebraMap F K (β j) ∧ γ ^ s ≠ 0 :=
-    ⟨_, rfl, exp_log_div_natCast_pow hq (hβ j), pow_ne_zero _ <|
-      norm_ne_zero_iff.1 (by rw [norm_exp_of_norm_lt (hx j)]; exact one_ne_zero)⟩
-  have hr : 0 ≤ l j % q := Int.emod_nonneg _ (Nat.cast_ne_zero.2 fun h ↦ hq (h ▸ dvd_zero p))
-  rw [exp_zsmul_of_norm_lt _ (hx j), hγ, map_zpow₀, map_pow, ← hγq, ← pow_mul, mul_comm q s,
-    pow_mul, zpow_mul, zpow_natCast]
-  conv_lhs => rw [← Int.mul_ediv_add_emod (l j) q]
-  rw [zpow_add₀ hγ0, zpow_mul, zpow_natCast, ← zpow_natCast _ (l j % q).toNat,
-    Int.toNat_of_nonneg hr]
 
 /-- **Yu's refinement of the support classes** when the `α_j = β_j` lie in the coefficient field
 `F`. Let `q` and `s` be prime to `p` and to `q` respectively, and suppose that the reduced
@@ -273,6 +198,9 @@ theorem sum_filter_mul_prod_aeval_multichoose_mul_exp_ediv_eq_zero_of_algebraMap
   exact sum_filter_mul_prod_aeval_multichoose_mul_exp_ediv_eq_zero hq hβ
     (linearIndependent_prod_pow_pow_of_coprime
       (fun j ↦ ⟨β j, (exp_log_div_natCast_pow hq' (hβ j)).symm⟩) hli hs)
-    (fun i _ ↦ exp_div_mul_sum_eq_algebraMap_mul_prod hq' hβ s (l i)) b c hzero r hτ
+    (θ := 1) (f := fun i ↦ ∏ j, (β j ^ s) ^ (l i j / q)) (fun i _ ↦ by
+      rw [exp_div_mul_sum_intCast_mul_log_eq_prod_mul_prod hq' (fun j _ ↦ hβ j) s (l i), one_mul,
+        map_prod]
+      simp only [map_zpow₀, map_pow]) b c hzero r hτ
 
 end TauCeti.Yu
