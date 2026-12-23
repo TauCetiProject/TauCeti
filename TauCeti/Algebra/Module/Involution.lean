@@ -37,6 +37,11 @@ and that the second action is a bijection `R → End_R(M)`
 * `TauCeti.ModuleWithInvolution R M`: a module with involution over `R` on the `R`-module `M`.
 * `TauCeti.ModuleWithInvolution.secondAction`: the second action, as a ring homomorphism
   `R →+* Module.End R M`.
+* `TauCeti.ModuleWithInvolution.diagonalAction`: the action `r ↦ (r ⊗ r) • -` of the
+  multiplicative monoid of `R`.
+* `TauCeti.ModuleWithInvolution.norm`: the norm `m ↦ m + J m`.
+* `TauCeti.ModuleWithInvolution.invariants`, `TauCeti.ModuleWithInvolution.Coinvariants`: the
+  elements fixed by `J`, and the quotient of `M` by the elements `m - J m`.
 * `TauCeti.ModuleWithInvolution.IsInvertible`: invertibility.
 * The sign twist `-J`, with the same actions and the negated involution; `-(-J) = J`.
 * `TauCeti.ModuleWithInvolution.Equiv`: `R`-linear equivalences commuting with the involutions.
@@ -179,6 +184,58 @@ theorem apply_secondAction (r : R) (m : M) : J (J.secondAction r m) = r • J m 
 theorem apply_smul_secondAction (r s : R) (m : M) :
     J (r • J.secondAction s m) = s • J.secondAction r (J m) := by
   rw [apply_smul, apply_secondAction, map_smul]
+
+/-! ### The diagonal action and the norm -/
+
+/-- The diagonal action `r ↦ (r ⊗ r) • -` of the multiplicative monoid of `R` on a module with
+involution. It is not additive in `r`: see
+`TauCeti.ModuleWithInvolution.diagonalAction_add_apply`. -/
+def diagonalAction : R →*₀ AddMonoid.End M where
+  toFun r := (DistribSMul.toAddMonoidHom M r).comp (J.secondAction r).toAddMonoidHom
+  map_zero' := AddMonoidHom.ext fun _ ↦ zero_smul R _
+  map_one' := AddMonoidHom.ext fun m ↦ (by simp : (1 : R) • J.secondAction 1 m = m)
+  map_mul' r s := AddMonoidHom.ext fun m ↦
+    (by simp [mul_smul] : (r * s) • J.secondAction (r * s) m =
+      r • J.secondAction r (s • J.secondAction s m))
+
+theorem diagonalAction_apply (r : R) (m : M) :
+    J.diagonalAction r m = r • J.secondAction r m :=
+  (rfl)
+
+/-- The involution commutes with the diagonal action. -/
+@[simp]
+theorem apply_diagonalAction (r : R) (m : M) :
+    J (J.diagonalAction r m) = J.diagonalAction r (J m) :=
+  J.apply_smul_secondAction r r m
+
+/-- The norm `m ↦ m + J m` of a module with involution. -/
+def norm : M →+ M :=
+  AddMonoidHom.id M + J.toAddMonoidHom
+
+theorem norm_apply (m : M) : J.norm m = m + J m :=
+  (rfl)
+
+@[simp]
+theorem norm_involution (m : M) : J.norm (J m) = J.norm m := by
+  simp [norm_apply, add_comm]
+
+@[simp]
+theorem apply_norm (m : M) : J (J.norm m) = J.norm m := by
+  simp [norm_apply, add_comm]
+
+@[simp]
+theorem norm_diagonalAction (r : R) (m : M) :
+    J.norm (J.diagonalAction r m) = J.diagonalAction r (J.norm m) := by
+  simp [norm_apply]
+
+/-- The diagonal action is quadratic in the scalar, with cross-effect the sum of the actions of
+`r ⊗ s` and `s ⊗ r`. -/
+theorem diagonalAction_add_apply (r s : R) (m : M) :
+    J.diagonalAction (r + s) m =
+      J.diagonalAction r m + J.diagonalAction s m +
+        (r • J.secondAction s m + s • J.secondAction r m) := by
+  simp only [diagonalAction_apply, map_add, LinearMap.add_apply, smul_add, add_smul]
+  abel
 
 /-- A module with involution over `R` is *invertible* if it is finitely generated projective and
 the second action is a bijection from `R` onto the `R`-linear endomorphisms of `M`. Composing
@@ -377,6 +434,60 @@ theorem Equiv.neg_trans {J : ModuleWithInvolution R M} {K : ModuleWithInvolution
     (e : J.Equiv K) (e' : K.Equiv L) : (e.trans e').neg = e.neg.trans e'.neg := by
   ext m
   simp only [Equiv.neg_apply, Equiv.trans_apply]
+
+/-! ### Invariants and coinvariants -/
+
+/-- The subgroup of elements fixed by the involution. -/
+def invariants : AddSubgroup M :=
+  J.toAddMonoidHom.eqLocus (AddMonoidHom.id M)
+
+@[simp]
+theorem mem_invariants {m : M} : m ∈ J.invariants ↔ J m = m :=
+  Iff.rfl
+
+theorem range_norm_le_invariants : J.norm.range ≤ J.invariants := by
+  rintro _ ⟨m, rfl⟩
+  simp
+
+/-- The coinvariants of the involution: the quotient of `M` by the elements `m - J m`. -/
+abbrev Coinvariants : Type _ :=
+  M ⧸ (AddMonoidHom.id M - J.toAddMonoidHom).range
+
+/-- The projection onto the coinvariants. -/
+def coinvariantsMk : M →+ J.Coinvariants :=
+  QuotientAddGroup.mk' _
+
+theorem coinvariantsMk_surjective : Function.Surjective J.coinvariantsMk :=
+  QuotientAddGroup.mk'_surjective _
+
+theorem coinvariantsMk_eq_zero_iff {m : M} : J.coinvariantsMk m = 0 ↔ ∃ n, n - J n = m :=
+  QuotientAddGroup.eq_zero_iff m
+
+@[simp]
+theorem coinvariantsMk_involution (m : M) : J.coinvariantsMk (J m) = J.coinvariantsMk m := by
+  rw [eq_comm, ← sub_eq_zero, ← map_sub, coinvariantsMk_eq_zero_iff]
+  exact ⟨m, rfl⟩
+
+variable {J} in
+/-- Additive maps out of the coinvariants agree when they agree on classes of elements. -/
+theorem coinvariants_hom_ext {A : Type*} [AddMonoid A] {f g : J.Coinvariants →+ A}
+    (h : f.comp J.coinvariantsMk = g.comp J.coinvariantsMk) : f = g :=
+  QuotientAddGroup.addMonoidHom_ext _ h
+
+/-- The map out of the coinvariants induced by an additive map which is constant on orbits of the
+involution. -/
+def coinvariantsLift {A : Type*} [AddMonoid A] (f : M →+ A) (hf : ∀ m, f (J m) = f m) :
+    J.Coinvariants →+ A :=
+  QuotientAddGroup.lift _ f <| by
+    rintro _ ⟨m, rfl⟩
+    have h : f (m - J m) = f (J m - J m) := by
+      rw [sub_eq_add_neg, map_add, ← hf m, ← map_add, ← sub_eq_add_neg]
+    simpa using h
+
+@[simp]
+theorem coinvariantsLift_mk {A : Type*} [AddMonoid A] (f : M →+ A)
+    (hf : ∀ m, f (J m) = f m) (m : M) : J.coinvariantsLift f hf (J.coinvariantsMk m) = f m :=
+  (rfl)
 
 /-- Over a ring in which `2 = 0`, such as an `𝔽₂`-algebra, the sign twist of a module with
 involution is itself. -/
