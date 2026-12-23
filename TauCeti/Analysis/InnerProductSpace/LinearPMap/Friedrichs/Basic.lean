@@ -9,6 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.Completion
 public import Mathlib.Topology.Algebra.LinearMapCompletion
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
+import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
 # The Friedrichs extension by form completion
@@ -42,9 +44,10 @@ The construction works uniformly over `[RCLike 𝕜]`, so the real case needs no
   `LinearPMap.friedrichsForm_toFriedrichsSpace_left` and `_right` (it extends `⟪S x, y⟫_𝕜`).
 * `LinearPMap.friedrichsExtension`: the Friedrichs extension, with
   `LinearPMap.mem_graph_friedrichsExtension_iff`, `LinearPMap.isSelfAdjoint_friedrichsExtension`,
-  `LinearPMap.le_friedrichsExtension`,
+  `LinearPMap.le_friedrichsExtension`, `LinearPMap.friedrichsExtension_le_adjoint`,
   `LinearPMap.mul_norm_sq_le_re_inner_friedrichsExtension` and the uniqueness statement
-  `LinearPMap.eq_friedrichsExtension_of_isSelfAdjoint`.
+  `LinearPMap.eq_friedrichsExtension_of_isSelfAdjoint`; it is the closure of `S` when that closure
+  is self-adjoint (`LinearPMap.friedrichsExtension_eq_closure`).
 * `LinearPMap.exists_seq_tendsto_inner_friedrichsExtension`: vectors of its domain are limits of
   vectors of the domain of `S`, together with the values of the quadratic forms.
 * `LinearPMap.exists_isSelfAdjoint_extension_of_isSymmetricBoundedBelow`: every densely defined
@@ -488,6 +491,21 @@ theorem le_friedrichsExtension (hdense : Dense (S.domain : Set E)) :
   exact (mem_graph_friedrichsExtension_iff hS hdense).mpr
     ⟨toFriedrichsSpace hS x, friedrichsInclusion_toFriedrichsSpace hS x,
       friedrichsForm_toFriedrichsSpace_left hS x⟩
+
+/-- The Friedrichs extension is contained in the adjoint of `S`. -/
+theorem friedrichsExtension_le_adjoint (hdense : Dense (S.domain : Set E)) :
+    friedrichsExtension hS hdense ≤ S.adjoint :=
+  (isSelfAdjoint_def.1 (isSelfAdjoint_friedrichsExtension hS hdense)).ge.trans
+    (adjoint_anti (le_friedrichsExtension hS hdense) hdense)
+
+/-- If the closure of `S` is self-adjoint, that is, if `S` is essentially self-adjoint, then it is
+the Friedrichs extension of `S`. -/
+theorem friedrichsExtension_eq_closure (hdense : Dense (S.domain : Set E))
+    (h : IsSelfAdjoint S.closure) : friedrichsExtension hS hdense = S.closure := by
+  have hF := isSelfAdjoint_friedrichsExtension hS hdense
+  have hle := hF.isClosed.isClosable.closure_mono (le_friedrichsExtension hS hdense)
+  rw [hF.isClosed.closure_eq] at hle
+  exact (eq_of_le_of_isSelfAdjoint h hF hle).symm
 
 /-- **Uniqueness of the Friedrichs extension** (Kato, Chapter VI, Theorem 2.11). A self-adjoint
 extension of `S` whose domain lies in the image of the form completion is the Friedrichs
