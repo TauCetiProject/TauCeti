@@ -106,14 +106,10 @@ theorem exists_flow_val_eq_pairCutCapacity_mem [Fintype V]
   obtain ⟨f, hfacyc, hfA, T, hsT, htT, hval⟩ :=
     (Graph.ofSimpleGraph G).exists_flow_val_eq_edgeCutCapacity_mem hst'
       (G.ofSimpleGraphCapacity_nonneg hc) A hcapA
-  let S : Finset V := T.map ⟨Subtype.val, Subtype.val_injective⟩
+  let S : Finset V := T.map (Function.Embedding.subtype _)
   refine ⟨f, hfacyc, hfA, S, ?_, ?_, ?_⟩
-  · simpa [S] using
-      (Finset.mem_map' (⟨Subtype.val, Subtype.val_injective⟩ :
-        (Graph.ofSimpleGraph G).vertexSet ↪ V)).mpr hsT
-  · simpa [S] using
-      mt (Finset.mem_map' (⟨Subtype.val, Subtype.val_injective⟩ :
-        (Graph.ofSimpleGraph G).vertexSet ↪ V)).mp htT
+  · simpa [S] using (Finset.mem_map' (Function.Embedding.subtype _)).mpr hsT
+  · simpa [S] using mt (Finset.mem_map' (Function.Embedding.subtype _)).mp htT
   · have hcut := G.edgeCutCapacity_eq_pairCutCapacity c hsupport S
     rw [toOfSimpleGraphFinset_map_val] at hcut
     exact hval.trans hcut
