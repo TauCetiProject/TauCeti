@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.FieldTheory.Galois.AlgebraDescent
+import TauCeti.Algebra.MvPolynomial.Map
 import TauCeti.Algebra.Ring.Semireal
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 
@@ -44,23 +45,13 @@ abbrev CoordinateRing (L : Type*) [CommRing L] : Type _ :=
 
 variable (k L : Type*) [CommSemiring k] [CommRing L] [Algebra k L]
 
-private theorem coefficientAut_apply (σ : L ≃ₐ[k] L) (p : MvPolynomial (Fin 2) L) :
-    (MulSemiringAction.toRingAut (MvPolynomial (Fin 2) L ≃ₐ[k] MvPolynomial (Fin 2) L) _).comp
-      (AddMonoidAlgebra.mapAlgAut k (Fin 2 →₀ ℕ)) σ p = map (σ.toRingEquiv : L →+* L) p := by
-  rw [MonoidHom.comp_apply, MulSemiringAction.toRingAut_apply,
-    MulSemiringAction.toRingEquiv_apply_apply, AddMonoidAlgebra.mapAlgAut_apply, AlgEquiv.smul_def]
-  -- This step unfolds a definition: `MvPolynomial.mapAlgEquiv σ e` is defined as
-  -- `AddMonoidAlgebra.mapAlgEquiv _ _ e`, so the goal is `mapAlgEquiv_apply` after `change`.
-  change MvPolynomial.mapAlgEquiv (Fin 2) σ p = _
-  exact mapAlgEquiv_apply (Fin 2) σ p
-
 private theorem map_conicIdeal (σ : L ≃ₐ[k] L) :
     (conicIdeal L).map
       (((MulSemiringAction.toRingAut (MvPolynomial (Fin 2) L ≃ₐ[k] MvPolynomial (Fin 2) L) _).comp
         (AddMonoidAlgebra.mapAlgAut k (Fin 2 →₀ ℕ)) σ : RingAut (MvPolynomial (Fin 2) L)) :
           MvPolynomial (Fin 2) L →+* MvPolynomial (Fin 2) L) = conicIdeal L := by
   simp only [conicIdeal_def, Ideal.map_span, Set.image_singleton, RingHom.coe_coe,
-    coefficientAut_apply]
+    toRingAut_mapAlgAut_apply]
   simp
 
 /-- The action of the automorphisms of `L / k` on the coefficients of the coordinate ring. -/
@@ -75,7 +66,7 @@ noncomputable def coefficientAction : (L ≃ₐ[k] L) →* RingAut (CoordinateRi
 theorem coefficientAction_mk (σ : L ≃ₐ[k] L) (p : MvPolynomial (Fin 2) L) :
     coefficientAction k L σ (Ideal.Quotient.mk _ p) =
       Ideal.Quotient.mk _ (map (σ.toRingEquiv : L →+* L) p) := by
-  rw [coefficientAction, MonoidHom.quotientRingAut_apply_mk, coefficientAut_apply]
+  rw [coefficientAction, MonoidHom.quotientRingAut_apply_mk, toRingAut_mapAlgAut_apply]
 
 /-- The coefficient action is semilinear. -/
 theorem coefficientAction_smul (σ : L ≃ₐ[k] L) (c : L) (a : CoordinateRing L) :

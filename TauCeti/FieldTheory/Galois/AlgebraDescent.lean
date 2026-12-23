@@ -12,6 +12,7 @@ import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.Algebra.TensorProduct.Galois
 import TauCeti.RepresentationTheory.GaloisDescent.Discrete
 import TauCeti.RingTheory.Invariant.Basic
+import TauCeti.RingTheory.TensorProduct.AlgEquiv
 
 /-!
 # Galois descent of an algebra along a continuous semilinear action
@@ -43,6 +44,8 @@ since `A` can carry several actions. The invariants are its fixed points
 
 ## Main results
 
+* `TauCeti.ContinuousSemilinearAction.isBaseChange_invariants_val`: the inclusion of the
+  invariants exhibits `A` as their base change from `k` to `L`.
 * `TauCeti.ContinuousSemilinearAction.ρ_baseChangeEquiv`: the isomorphism is equivariant.
 * `TauCeti.ContinuousSemilinearAction.comp_baseChangeEquiv` and
   `TauCeti.ContinuousSemilinearAction.map_baseChangeEquiv`: the isomorphism is natural in
@@ -249,30 +252,31 @@ theorem mem_invariants_standard {B : Type*} [Semiring B] [Algebra k B] (x : L �
 variable [Semiring A] [Algebra L A] (act : ContinuousSemilinearAction k L A) [Algebra k A]
   [IsScalarTower k L A]
 
-private theorem liftEquiv_invariants_bijective :
-    Function.Bijective (AlgHom.liftEquiv k L act.invariants A act.invariants.val) := by
+/-- **Galois descent of an algebra, as a base change.** The inclusion of the invariants of a
+continuous semilinear action exhibits `A` as the base change of the invariants from `k` to `L`. -/
+theorem isBaseChange_invariants_val : IsBaseChange L act.invariants.val.toLinearMap := by
   let : Ring A := Algebra.semiringToRing k
   have h := GaloisDescent.liftBaseChange_invariants_bijective (ρ := act.toRepresentation)
     fun σ c a ↦ by simpa only [toRepresentation_apply] using act.semilinear σ c a
   rw [invariants_toRepresentation act, Subalgebra.toSubmodule_subtype] at h
-  rwa [← AlgHom.coe_toLinearMap, AlgHom.liftEquiv_toLinearMap]
+  exact IsBaseChange.iff_liftBaseChange_bijective.mpr h
 
 /-- **Galois descent of an algebra.** Extending the invariants of a continuous semilinear action
 from `k` to `L` recovers the algebra, by `c ⊗ b ↦ c • b`. -/
 noncomputable def baseChangeEquiv : L ⊗[k] act.invariants ≃ₐ[L] A :=
-  AlgEquiv.ofBijective _ act.liftEquiv_invariants_bijective
+  act.isBaseChange_invariants_val.algEquiv
 
 /-- The descent isomorphism sends `c ⊗ b` to `c • b`. -/
 @[simp]
 theorem baseChangeEquiv_tmul (c : L) (b : act.invariants) :
-    act.baseChangeEquiv (c ⊗ₜ b) = c • (b : A) := by
-  simp [baseChangeEquiv, Algebra.smul_def]
+    act.baseChangeEquiv (c ⊗ₜ b) = c • (b : A) :=
+  act.isBaseChange_invariants_val.algEquiv_tmul c b
 
 /-- The inverse of the descent isomorphism sends an invariant element `b` to `1 ⊗ b`. -/
 @[simp]
 theorem baseChangeEquiv_symm_apply_coe (b : act.invariants) :
     act.baseChangeEquiv.symm (b : A) = 1 ⊗ₜ b :=
-  (AlgEquiv.symm_apply_eq _).mpr (by simp)
+  act.isBaseChange_invariants_val.algEquiv_symm_apply b
 
 /-- The descent isomorphism carries the standard action on `L ⊗[k] A₀` to the given action. -/
 theorem ρ_baseChangeEquiv (σ : L ≃ₐ[k] L) (x : L ⊗[k] act.invariants) :
@@ -324,8 +328,8 @@ theorem galois_descent_affine (k : Type u) (L : Type v) (A : Type w) [Field k] [
     ∃ (B : Type w) (_ : CommRing B) (_ : Algebra k B) (e : L ⊗[k] B ≃ₐ[L] A),
       ∀ (σ : L ≃ₐ[k] L) (c : L) (b : B), act.ρ σ (e (c ⊗ₜ[k] b)) = e (σ c ⊗ₜ[k] b) := by
   let : CommRing A := (algebraMap L A).commSemiringToCommRing
-  let : Algebra k A := ((algebraMap L A).comp (algebraMap k L)).toAlgebra
-  have : IsScalarTower k L A := IsScalarTower.of_algebraMap_eq' rfl
+  let : Algebra k A := Algebra.restrictScalars k L A
+  have : IsScalarTower k L A := IsScalarTower.restrictScalars k L A
   exact ⟨act.invariants, inferInstance, inferInstance, act.baseChangeEquiv,
     fun σ c b ↦ by rw [act.ρ_baseChangeEquiv, ScalarAut.smul_tmul]⟩
 
