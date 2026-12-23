@@ -54,7 +54,7 @@ open Matrix Finset Function
 
 namespace TauCeti.ThetaLift
 
-variable {R C V : Type*} [CommRing R] [CommRing C] {r : V → ℕ}
+variable {R C V : Type*} [CommRing R] [CommSemiring C] {r : V → ℕ}
 
 /-- The product over the edges `e = (p, q)` of `w` of the characters `χ e` at
 `det (g q) / det (g p)`, for a family `g` of invertible matrices at the nodes: the edge

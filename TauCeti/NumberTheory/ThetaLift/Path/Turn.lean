@@ -250,21 +250,13 @@ private theorem finite_T (c : Corner r B T) : Finite T :=
 
 /-- The matrix of `k ⊕ 1` at `U'`. -/
 theorem coe_lowGL [DecidableEq T] (k : GL (Fin (r c.low)) R) :
-    (c.lowGL k).val = (fromBlocks k.val 0 0 1).submatrix c.lowEquiv.symm c.lowEquiv.symm := by
-  have := c.finite_T
-  have := Fintype.ofFinite T
-  rw [lowGL, Embedding.extendGL_trans, MonoidHom.comp_apply, Embedding.extendGL_inl_apply,
-    Embedding.extendGL_toEmbedding]
-  simp
+    (c.lowGL k).val = (fromBlocks k.val 0 0 1).submatrix c.lowEquiv.symm c.lowEquiv.symm :=
+  Embedding.coe_extendGL_inl_trans_toEmbedding c.lowEquiv k
 
 /-- The matrix of `k ⊕ 1` at `U`. -/
 theorem coe_highGL [DecidableEq T] (k : GL (Fin (r c.high)) R) :
-    (c.highGL k).val = (fromBlocks k.val 0 0 1).submatrix c.highEquiv.symm c.highEquiv.symm := by
-  have := c.finite_T
-  have := Fintype.ofFinite T
-  rw [highGL, Embedding.extendGL_trans, MonoidHom.comp_apply, Embedding.extendGL_inl_apply,
-    Embedding.extendGL_toEmbedding]
-  simp
+    (c.highGL k).val = (fromBlocks k.val 0 0 1).submatrix c.highEquiv.symm c.highEquiv.symm :=
+  Embedding.coe_extendGL_inl_trans_toEmbedding c.highEquiv k
 
 /-- The conditions under which the corner is a turn of a path whose other edges are `w`, for the
 admissible families `G`, the edge characters `χ` and the vertical edges `vertical`. -/
