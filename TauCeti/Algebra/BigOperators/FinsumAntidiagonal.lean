@@ -32,7 +32,7 @@ quantum group pass from its components to their sum.
 * `Function.HasFiniteSupport.finsum_mul_finsum_eq_finsum_sum_antidiagonal`: the product of the sums
   of `F` and `G` is the sum of their Cauchy products.
 * `TauCeti.finsum_ite_le_tsub`: the sum of `F (ν - κ)` over the `ν ≥ κ` is the sum of `F`.
-* `TauCeti.finsum_mul_sum_eq_sum_mul_finsum`: the intertwining relation for the sum.
+* `Finset.finsum_mul_sum_eq_sum_mul_finsum`: the intertwining relation for the sum.
 -/
 
 public section
@@ -78,15 +78,13 @@ theorem finsum_mul_finsum_eq_finsum_sum_antidiagonal (hF : F.HasFiniteSupport)
 
 end Function.HasFiniteSupport
 
-namespace TauCeti
-
 section Shift
 
 variable [AddCommMonoid A] [PartialOrder A] [IsOrderedCancelAddMonoid A] [CanonicallyOrderedAdd A]
   [Sub A] [OrderedSub A] [DecidableLE A]
 
 /-- Shifting the index by `κ` does not change the sum of a family. -/
-theorem finsum_ite_le_tsub [AddCommMonoid E] (F : A → E) (κ : A) :
+theorem TauCeti.finsum_ite_le_tsub [AddCommMonoid E] (F : A → E) (κ : A) :
     ∑ᶠ ν, (if κ ≤ ν then F (ν - κ) else 0) = ∑ᶠ ν, F ν := by
   rw [← finsum_comp_eq_of_injective (add_left_injective κ) (fun ν => if κ ≤ ν then F (ν - κ) else 0)
     fun ν hν => ite_eq_right fun h => hν ⟨ν - κ, tsub_add_cancel_of_le h⟩]
@@ -95,8 +93,8 @@ theorem finsum_ite_le_tsub [AddCommMonoid E] (F : A → E) (κ : A) :
 /-- If `F ν` satisfies `∑ⱼ F (ν - κ j) x j = ∑ⱼ y j F (ν - κ j)` for every `ν`, where `j` runs over
 the indices with `κ j ≤ ν`, then the sum of `F` intertwines `∑ⱼ x j` and `∑ⱼ y j`. No condition on
 the support of `F` is needed, since `∑ᶠ ν, F ν = 0` when it is infinite. -/
-theorem finsum_mul_sum_eq_sum_mul_finsum {σ : Type*} [NonUnitalNonAssocSemiring E] {F : A → E}
-    (s : Finset σ) (κ : σ → A) (x y : σ → E)
+theorem Finset.finsum_mul_sum_eq_sum_mul_finsum {σ : Type*} [NonUnitalNonAssocSemiring E]
+    {F : A → E} (s : Finset σ) (κ : σ → A) (x y : σ → E)
     (h : ∀ ν, ∑ j ∈ s, (if κ j ≤ ν then F (ν - κ j) * x j else 0) =
       ∑ j ∈ s, (if κ j ≤ ν then y j * F (ν - κ j) else 0)) :
     (∑ᶠ ν, F ν) * ∑ j ∈ s, x j = (∑ j ∈ s, y j) * ∑ᶠ ν, F ν := by
@@ -117,9 +115,7 @@ theorem finsum_mul_sum_eq_sum_mul_finsum {σ : Type*} [NonUnitalNonAssocSemiring
       (fun ν hν => right_ne_zero_of_mul hν) j] at h'
   rw [mul_sum, sum_mul]
   refine (sum_congr rfl fun j _ => ?_).trans (h'.trans (sum_congr rfl fun j _ => ?_))
-  · rw [finsum_ite_le_tsub (fun ν => F ν * x j), finsum_mul' _ _ hF]
-  · rw [finsum_ite_le_tsub (fun ν => y j * F ν), mul_finsum' _ _ hF]
+  · rw [TauCeti.finsum_ite_le_tsub (fun ν => F ν * x j), finsum_mul' _ _ hF]
+  · rw [TauCeti.finsum_ite_le_tsub (fun ν => y j * F ν), mul_finsum' _ _ hF]
 
 end Shift
-
-end TauCeti
