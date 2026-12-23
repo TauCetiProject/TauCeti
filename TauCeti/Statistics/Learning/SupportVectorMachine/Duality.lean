@@ -261,13 +261,6 @@ theorem IsMarginMultiplier.dualObjective_eq (h : IsMarginMultiplier x y p α) :
     · rw [h0, zero_mul]
     · rw [mem_marginSet.1 (hm i h0), sub_self, mul_zero]
 
-/-- The entries of a multiplier vector of a pair `(w, b)` sum to `‖w‖²`. -/
-theorem IsMarginMultiplier.sum_eq_norm_sq (h : IsMarginMultiplier x y p α) :
-    ∑ i, α i = ‖p.1‖ ^ 2 := by
-  have hd := h.dualObjective_eq
-  rw [dualObjective_def, ← (isMarginMultiplier_iff.1 h).2.2.2] at hd
-  linarith
-
 /-- **Zero duality gap.** A feasible pair `(w, b)` and a dual feasible vector `α` have equal values
 `‖w‖² / 2` and `dualObjective x y α` exactly when `α` is a multiplier vector of `(w, b)`. In
 particular the dual maximizers are the multiplier vectors of a solution. -/
