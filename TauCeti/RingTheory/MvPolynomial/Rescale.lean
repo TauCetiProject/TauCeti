@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.RingTheory.Ideal.Maps
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 
 /-!
 # Rescaling the variables of a multivariate polynomial
@@ -28,6 +29,8 @@ presentation by rescaled generators.
 * `MvPolynomial.coeff_rescale`: the coefficient of `X^n` is multiplied by `∏ i, a i ^ n i`.
 * `MvPolynomial.aeval_rescale`: evaluating a rescaled polynomial at `x` is evaluating it at
   `a i • x i`.
+* `MvPolynomial.IsHomogeneous.rescale_const`: rescaling every variable by the same `a` multiplies a
+  homogeneous polynomial of degree `n` by `a ^ n`.
 * `MvPolynomial.rescale_mul`: rescalings compose multiplicatively.
 * `MvPolynomial.rescale_rename`: rescaling commutes with renaming the variables.
 * `MvPolynomial.map_rescale`: rescaling commutes with a change of coefficients, which is applied to
@@ -93,6 +96,13 @@ theorem support_rescale_subset (a : σ → R) (p : MvPolynomial σ R) :
   intro n hn
   rw [mem_support_iff, coeff_rescale] at hn
   exact mem_support_iff.2 (right_ne_zero_of_mul hn)
+
+/-- Rescaling every variable by `a` multiplies a homogeneous polynomial of degree `n` by `a ^ n`. -/
+theorem IsHomogeneous.rescale_const {p : MvPolynomial σ R} {n : ℕ} (hp : p.IsHomogeneous n)
+    (a : R) : rescale (fun _ ↦ a) p = a ^ n • p := by
+  have h : (fun i ↦ C a * X i : σ → MvPolynomial σ R) = a • X :=
+    _root_.funext fun i ↦ (smul_eq_C_mul (X i) a).symm
+  rw [rescale_eq_aeval, h, hp.aeval_smul, aeval_X_left_apply]
 
 @[simp]
 theorem rescale_one : rescale (1 : σ → R) = AlgHom.id R (MvPolynomial σ R) :=

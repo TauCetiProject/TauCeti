@@ -35,9 +35,17 @@ ball the square root and the division give junk values: for instance `ballDist w
   least `1`.
 * `TauCeti.ballDist_nonneg`: `0 ≤ ballDist w w'` for `‖w‖ ≤ 1`.
 * `TauCeti.ballDist_eq_zero_of_mul_nonpos`: the junk value `0` when
-  `(1 - ‖w‖²)(1 - ‖w'‖²) ≤ 0`.
+  `(1 - ‖w‖²)(1 - ‖w'‖²) ≤ 0`, in particular (`TauCeti.ballDist_eq_zero_of_not_lt`) when `w` lies
+  in the closed ball and `w`, `w'` do not both lie in the open ball.
 * `TauCeti.ballDist_zero_left`: the distance from the origin, `ballDist 0 w = √2 * artanh ‖w‖`.
   This holds for every `w`: for `‖w‖ ≥ 1` both sides are `0`.
+* `TauCeti.cosh_ballDist_div_sq`:
+  `cosh² (d(w, w') / √2) = ‖1 - ⟪w, w'⟫‖² / ((1 - ‖w‖²) (1 - ‖w'‖²))` on the open ball.
+* `TauCeti.ballDist_triangle_zero`: the triangle inequality with the origin as middle point, from
+  `‖1 - ⟪x, z⟫‖ ≤ 1 + ‖x‖ ‖z‖` and the addition formula for `cosh`.
+* `TauCeti.setOf_ballDist_zero_le`: the metric balls about the origin are Euclidean balls.
+* `TauCeti.ballDist_tanh_smul`: for a unit vector `v` the curve `s ↦ tanh (s / √2) • v` is a
+  geodesic line through the origin: the points of parameters `s` and `t` have distance `|s - t|`.
 
 ## References
 
@@ -72,6 +80,15 @@ theorem ballDist_eq_zero_of_mul_nonpos {w w' : EuclideanSpace 𝕜 q}
   rw [ballDist_def, sqrt_eq_zero_of_nonpos h, div_zero]
   -- The argument of `arcosh` is `0`, and `arcosh 0 = log (0 + √(0 ^ 2 - 1)) = log 0 = 0`.
   norm_num [arcosh, sqrt_eq_zero_of_nonpos]
+
+/-- **The junk value off the open ball**: `ballDist w w' = 0` when `w` lies in the closed unit
+ball and `w` and `w'` do not both lie in the open unit ball. -/
+theorem ballDist_eq_zero_of_not_lt {w w' : EuclideanSpace 𝕜 q} (hw : ‖w‖ ≤ 1)
+    (h : ¬(‖w‖ < 1 ∧ ‖w'‖ < 1)) : ballDist w w' = 0 := by
+  refine ballDist_eq_zero_of_mul_nonpos ?_
+  rcases not_and_or.1 h with h | h <;> rw [not_lt] at h
+  · simp [le_antisymm hw h]
+  · exact mul_nonpos_of_nonneg_of_nonpos (by nlinarith [norm_nonneg w]) (by nlinarith)
 
 /-- **Symmetry**: `ballDist w w' = ballDist w' w`, since `1 - ⟪w', w⟫` is the conjugate of
 `1 - ⟪w, w'⟫`. This holds for all `w` and `w'`, also off the ball. -/
@@ -134,5 +151,101 @@ theorem ballDist_zero_left (w : EuclideanSpace 𝕜 q) : ballDist 0 w = √2 * a
       arcosh_cosh (artanh_nonneg (norm_nonneg w))]
   · rw [ballDist_eq_zero_of_mul_nonpos (by rw [norm_zero]; nlinarith),
       artanh_eq_zero_iff.mpr (Or.inr (Or.inr hw)), mul_zero]
+
+variable {x z w w' : EuclideanSpace 𝕜 q}
+
+/-- **The distance on the ball in terms of the Hermitian form**:
+`cosh² (d(w, w') / √2) = ‖1 - ⟪w, w'⟫‖² / ((1 - ‖w‖²) (1 - ‖w'‖²))` for `w` and `w'` in the open
+unit ball. -/
+theorem cosh_ballDist_div_sq (hw : ‖w‖ < 1) (hw' : ‖w'‖ < 1) :
+    cosh (ballDist w w' / √2) ^ 2 =
+      ‖1 - inner 𝕜 w w'‖ ^ 2 / ((1 - ‖w‖ ^ 2) * (1 - ‖w'‖ ^ 2)) := by
+  have h : 0 ≤ (1 - ‖w‖ ^ 2) * (1 - ‖w'‖ ^ 2) :=
+    mul_nonneg (by nlinarith [norm_nonneg w]) (by nlinarith [norm_nonneg w'])
+  rw [ballDist_def, mul_div_cancel_left₀ _ (by positivity),
+    cosh_arcosh (one_le_norm_one_sub_inner_div_sqrt hw hw'), div_pow, sq_sqrt h]
+
+/-- **The triangle inequality with the origin as middle point**:
+`ballDist x z ≤ ballDist x 0 + ballDist 0 z` for `x` in the closed unit ball. If `x` lies on the
+unit sphere or `z` outside the open ball, then `ballDist x z` is the junk value `0`. -/
+theorem ballDist_triangle_zero (hx : ‖x‖ ≤ 1) (z : EuclideanSpace 𝕜 q) :
+    ballDist x z ≤ ballDist x 0 + ballDist 0 z := by
+  by_cases hxz : ‖x‖ < 1 ∧ ‖z‖ < 1
+  swap
+  · rw [ballDist_eq_zero_of_not_lt hx hxz]
+    exact add_nonneg (ballDist_nonneg hx 0) (ballDist_nonneg (by simp) z)
+  obtain ⟨hx, hz⟩ := hxz
+  have hx' : ‖x‖ ∈ Set.Ioo (-1) 1 := ⟨by linarith [norm_nonneg x], hx⟩
+  have hz' : ‖z‖ ∈ Set.Ioo (-1) 1 := ⟨by linarith [norm_nonneg z], hz⟩
+  have h1 := one_le_norm_one_sub_inner_div_sqrt hx hz
+  have hxp : 0 < 1 - ‖x‖ ^ 2 := by nlinarith [norm_nonneg x]
+  have hzp : 0 < 1 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z]
+  have hs : 0 ≤ artanh ‖x‖ + artanh ‖z‖ :=
+    add_nonneg (artanh_nonneg (norm_nonneg x)) (artanh_nonneg (norm_nonneg z))
+  have hc : cosh (artanh ‖x‖ + artanh ‖z‖) =
+      (1 + ‖x‖ * ‖z‖) / √((1 - ‖x‖ ^ 2) * (1 - ‖z‖ ^ 2)) := by
+    rw [cosh_add, cosh_artanh hx', cosh_artanh hz', sinh_artanh hx', sinh_artanh hz',
+      sqrt_mul hxp.le]
+    have := sqrt_pos.2 hxp
+    have := sqrt_pos.2 hzp
+    field_simp
+  rw [ballDist_comm x 0, ballDist_zero_left, ballDist_zero_left, ← mul_add, ballDist_def]
+  refine mul_le_mul_of_nonneg_left ?_ (sqrt_nonneg 2)
+  rw [← arcosh_cosh hs]
+  refine (arcosh_le_arcosh (zero_lt_one.trans_le h1) (cosh_pos _)).2 ?_
+  rw [hc]
+  gcongr
+  calc ‖1 - inner 𝕜 x z‖ ≤ ‖(1 : 𝕜)‖ + ‖inner 𝕜 x z‖ := norm_sub_le _ _
+    _ ≤ 1 + ‖x‖ * ‖z‖ := by rw [norm_one]; gcongr; exact norm_inner_le_norm x z
+
+/-- **The metric balls about the origin** are Euclidean balls: the points of the open unit ball at
+distance at most `r` from the origin form the closed ball of radius `tanh (r / √2)`. In particular
+they form a compact set. -/
+theorem setOf_ballDist_zero_le (r : ℝ) :
+    {w : EuclideanSpace 𝕜 q | ‖w‖ < 1 ∧ ballDist 0 w ≤ r} =
+      Metric.closedBall 0 (tanh (r / √2)) := by
+  have h2 : 0 < √2 := by positivity
+  have ht := tanh_bijOn.mapsTo (Set.mem_univ (r / √2))
+  ext w
+  have h : ‖w‖ < 1 → (ballDist 0 w ≤ r ↔ ‖w‖ ≤ tanh (r / √2)) := fun hw ↦ by
+    rw [ballDist_zero_left, mul_comm, ← le_div_iff₀ h2]
+    -- Compare `artanh ‖w‖` with `r / √2 = artanh (tanh (r / √2))`.
+    simpa only [artanh_tanh] using
+      artanh_le_artanh_iff ⟨by linarith [norm_nonneg w], hw⟩ ht
+  rw [Set.mem_ofPred_eq, mem_closedBall_zero_iff]
+  exact ⟨fun ⟨hw, hr⟩ ↦ (h hw).1 hr, fun hr ↦ ⟨hr.trans_lt ht.2, (h (hr.trans_lt ht.2)).2 hr⟩⟩
+
+/-- **Geodesic lines through the origin**: for a unit vector `v` the curve `s ↦ tanh (s / √2) • v`
+is an isometric embedding of the line, `d(tanh (s / √2) • v, tanh (t / √2) • v) = |s - t|`. -/
+theorem ballDist_tanh_smul {v : EuclideanSpace 𝕜 q} (hv : ‖v‖ = 1) (s t : ℝ) :
+    ballDist ((tanh (s / √2) : 𝕜) • v) ((tanh (t / √2) : 𝕜) • v) = |s - t| := by
+  have h2 : 0 < √2 := by positivity
+  have h (a b : ℝ) : ‖1 - inner 𝕜 ((tanh a : 𝕜) • v) ((tanh b : 𝕜) • v)‖ /
+      √((1 - ‖(tanh a : 𝕜) • v‖ ^ 2) * (1 - ‖(tanh b : 𝕜) • v‖ ^ 2)) = cosh (a - b) := by
+    have hn (c : ℝ) : 1 - ‖(tanh c : 𝕜) • v‖ ^ 2 = (cosh c ^ 2)⁻¹ := by
+      rw [norm_smul, hv, mul_one, RCLike.norm_ofReal, sq_abs, tanh_eq_sinh_div_cosh, div_pow]
+      have := cosh_sq c
+      have := cosh_pos c
+      field_simp
+      linarith
+    have hi : 1 - inner 𝕜 ((tanh a : 𝕜) • v) ((tanh b : 𝕜) • v) =
+        ((cosh (a - b) / (cosh a * cosh b) : ℝ) : 𝕜) := by
+      have hr : 1 - tanh a * tanh b = cosh (a - b) / (cosh a * cosh b) := by
+        have := cosh_pos a
+        have := cosh_pos b
+        rw [cosh_sub, tanh_eq_sinh_div_cosh, tanh_eq_sinh_div_cosh]
+        field_simp
+      rw [← hr, inner_smul_left, inner_smul_right, inner_self_eq_norm_sq_to_K, hv]
+      simp
+    have := cosh_pos a
+    have := cosh_pos b
+    have := cosh_pos (a - b)
+    have hs : √((cosh a ^ 2)⁻¹ * (cosh b ^ 2)⁻¹) = (cosh a * cosh b)⁻¹ := by
+      rw [sqrt_eq_iff_mul_self_eq_of_pos (by positivity)]
+      field_simp
+    rw [hn, hn, hi, RCLike.norm_ofReal, abs_of_pos (by positivity), hs]
+    field_simp
+  rw [ballDist_def, h, ← cosh_abs, arcosh_cosh (abs_nonneg _), ← sub_div, abs_div,
+    abs_of_pos h2, mul_div_cancel₀ _ h2.ne']
 
 end TauCeti

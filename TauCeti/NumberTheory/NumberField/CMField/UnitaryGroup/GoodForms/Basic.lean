@@ -37,6 +37,8 @@ and the *good forms* `e₀ · 𝒜(V)` cut out by the good idempotent
   is good exactly when `e₀` fixes it.
 * `TauCeti.FramedHermitianSpace.principalRep_apply_mem_goodForms`: the good forms are stable under
   `G`, since `e₀` is central.
+* `TauCeti.FramedHermitianSpace.range_tupleIdempotent_le_goodForms`: the image of the tuple
+  element of a good tuple consists of good forms.
 
 Specializing the good forms to the space `Y₀` gives the target space for chains of theta lifts.
 
@@ -49,6 +51,11 @@ Apache 2.0, Copyright 2026 Anthropic, PBC). There `𝒜(V)` is built for the spe
 admissible data; here `V`, the kernel `e` and the places `w` are arbitrary, and the action is
 `Representation.residueLevelRepresentation`. The target forms `New.Data.targetForms` and their
 dimension `New.Data.targetDim` are the good forms of the specific space `Y_0`, not defined here.
+
+`range_tupleIdempotent_le_goodForms` is adapted from `New.Data.range_tupleIdem_le` in
+`src/New/Determinant/Chain/NormOfChain.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0),
+which descends from grh-lean.
 -/
 
 public section
@@ -204,5 +211,20 @@ theorem principalRep_apply_mem_goodForms (T : ∀ i, MulChar (K i) ℂ) (π : σ
     principalRep V μ e hsurj x F ∈ V.goodForms μ e hsurj T π M :=
   (IntertwiningMap.centralAlgebraMul (principalRep V μ e hsurj)
     (SecondMoment.goodIdempotent_mem_center T ι π M)).range.apply_mem_toSubmodule x hF
+
+/-- Let each `K i` be algebraically closed and each `T i` injective on the relevant roots of unity
+(as in `TauCeti.SecondMoment.isIdempotentElem_goodIdempotent`). The forms of principal level in
+the range of the tuple idempotent `e_c` of a good tuple `c` are good forms. -/
+theorem range_tupleIdempotent_le_goodForms [∀ i, IsAlgClosed (K i)] (T : ∀ i, MulChar (K i) ℂ)
+    (hT : ∀ i (P : (ResidueField ((w i).adicCompletionIntegers E))[X]), Irreducible P →
+      P.natDegree ≤ Fintype.card ι →
+      Set.InjOn (T i) {x | x ^ (Nat.card (ResidueField ((w i).adicCompletionIntegers E)) ^
+        P.natDegree - 1) = 1})
+    {π : σ → J} {M : ℕ} {c : ∀ i, (ResidueField ((w i).adicCompletionIntegers E))[X]}
+    (hc : ∀ i, SecondMoment.IsGoodTuple M fun v : {v // π v = π i} ↦ c v) :
+    LinearMap.range ((principalRep V μ e hsurj).asAlgebraHom (HallAlgebra.tupleIdempotent T ι c)) ≤
+      V.goodForms μ e hsurj T π M := by
+  rw [goodForms_def]
+  exact SecondMoment.range_tupleIdempotent_le_range_goodIdempotent T hT hc _
 
 end TauCeti.FramedHermitianSpace
