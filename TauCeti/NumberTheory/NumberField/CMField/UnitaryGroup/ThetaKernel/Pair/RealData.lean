@@ -27,7 +27,7 @@ theta kernel `θ_{α,γ}(φ ⊗ F; p)` (`TauCeti.WeilData.pairTheta`) of the dat
 
 The functional isolates the dependence of a translated theta kernel on the archimedean part of its
 datum, with the finite part `F`, the translation `x` and the point `p` fixed. Real points of
-`G(t)` act on it through the real Weil action on `φ`, and it is linear in `F`.
+`G(s) × G(t)` act on it through the real Weil action on `φ`, and it is linear in `F`.
 
 For maps into a direct sum `U₁ ⊕ U₂`, split along `e : b₁ ⊕ b₂ ≃ b`, it factors: if
 `θ(f₁ ⊠ f₂) = c θ₁(f₁) θ₂(f₂)`, as for theta functionals
@@ -49,8 +49,8 @@ is a theta kernel of `(V, U₂)`.
   `TauCeti.WeilData.thetaOnRealData_zero`: it is linear in the datum `F`.
 * `TauCeti.WeilData.thetaOnRealData_zero_translate_apply`: at the translation `0` it is the theta
   kernel `pairTheta` of `φ ⊗ F`.
-* `TauCeti.WeilData.thetaOnRealData_mul_ofInfinite`: a real point of `G(t)` acts through the real
-  Weil action on the real datum.
+* `TauCeti.WeilData.thetaOnRealData_mul_ofInfinite`: a real point of `G(s) × G(t)` acts through
+  the real Weil action on the real datum.
 * `TauCeti.WeilData.thetaOnRealData_boxProd_eq_mul`: the product formula for maps into a direct
   sum, and `TauCeti.WeilData.thetaOnRealData_boxProd_eq_mul_pairTheta` its case `x₂ = 0`.
 
@@ -141,8 +141,8 @@ theorem thetaOnRealData_zero_translate_apply (θ : W.spaceOfData (pairSigns t s)
   rw [thetaOnRealData_apply, pairTheta_apply, map_zero, HeisenbergDatum.Representation.zero_apply]
 
 /-- **Real points act through the real datum.** If `α` and `γ` have the weights `γα`, `γγ` at the
-real points, then moving the second point by a real point `w` moves the real datum `φ` by the real
-Weil action of `(1, w)`. -/
+real points, then moving the point `p` by a real point `(v, w)` of `G(s) × G(t)` moves the real
+datum `φ` by the real Weil action of `(v, w)`. -/
 theorem thetaOnRealData_mul_ofInfinite (θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ)
     {α γ : normOneAutomorphicCharacters E} {γα γγ : InfinitePlace E → ℤ}
     (hα : ∀ u : normOneIdeles (maximalRealSubfield E) E,
@@ -150,16 +150,13 @@ theorem thetaOnRealData_mul_ofInfinite (θ : W.spaceOfData (pairSigns t s) →L[
     (hγ : ∀ u : normOneIdeles (maximalRealSubfield E) E,
       IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 → (γ.val u : ℂ) = Φ.normOneWeightCharacter γγ u)
     (F : W.spaceOfData (pairSigns t s)) (x : Matrix b n (InfiniteAdeleRing E) × Matrix b n 𝔸ᶠ[E])
-    (g : adelicUnitaryGroup E s) (k : adelicUnitaryGroup E t) (w : infiniteAdelicUnitaryGroup E t)
+    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E t) (v : infiniteAdelicUnitaryGroup E s)
+    (w : infiniteAdelicUnitaryGroup E t)
     (φ : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s))) :
-    W.thetaOnRealData h₄ h₇ θ α γ F x (g, k * adelicUnitaryGroup.ofInfinite E t w) φ =
-      W.thetaOnRealData h₄ h₇ θ α γ F x (g, k) (realPairWeil Φ s t γα γγ (1, w) φ) := by
-  -- `(g, k w)` is `(g, k)` times the real point `(1, w)`.
-  have h_split : ((g, k * adelicUnitaryGroup.ofInfinite E t w) :
-      adelicUnitaryGroup E s × adelicUnitaryGroup E t) =
-        (g, k) * (adelicUnitaryGroup.ofInfinite E s 1, adelicUnitaryGroup.ofInfinite E t w) := by
-    simp only [map_one, Prod.mk_mul_mk, mul_one]
-  rw [thetaOnRealData_apply, thetaOnRealData_apply, h_split, map_mul, mul_apply_eq_comp,
+    W.thetaOnRealData h₄ h₇ θ α γ F x
+        (p * (adelicUnitaryGroup.ofInfinite E s v, adelicUnitaryGroup.ofInfinite E t w)) φ =
+      W.thetaOnRealData h₄ h₇ θ α γ F x p (realPairWeil Φ s t γα γγ (v, w) φ) := by
+  rw [thetaOnRealData_apply, thetaOnRealData_apply, map_mul, mul_apply_eq_comp,
     W.pairWeilRep_ofInfinite_realIntegrated α γ h₄ h₇ hα hγ]
 
 /-- **The theta functional on real data of a product.** Let `U` split as `U₁ ⊕ U₂` along
