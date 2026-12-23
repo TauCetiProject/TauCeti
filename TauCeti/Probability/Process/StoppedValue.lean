@@ -67,6 +67,10 @@ indexed by these pieces (`MeasureTheory.setLIntegral_stoppedValue_eq_tsum_add`).
 For an `ℕ∞`-valued random time `τ`, a sequence `g` stopped at `min τ n` is `g 0` plus the sum of
 the increments `g (m + 1) - g m` over the times `m < n` with `m < τ`
 (`MeasureTheory.apply_toNat_min_eq_add_sum_indicator`).
+
+The value of a progressive process with almost surely nondecreasing paths at a stopping time bounded
+by `T` lies between its values at `⊥` and at `T`, so it is integrable as soon as these two are
+(`MeasureTheory.IsStronglyProgressive.integrable_stoppedValue_of_ae_monotone`).
 -/
 
 public section
@@ -485,5 +489,20 @@ theorem apply_toNat_min_eq_add_sum_indicator {G : Type*} [AddCommGroup G] (τ : 
   abel
 
 end NatTime
+
+/-- A progressive process with almost surely nondecreasing paths is integrable at every stopping
+time bounded by `T`, as soon as its values at `⊥` and at `T` are integrable. -/
+theorem IsStronglyProgressive.integrable_stoppedValue_of_ae_monotone {ι Ω : Type*} [LinearOrder ι]
+    [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+    [MeasurableSpace ι] [BorelSpace ι] {m : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ι m}
+    {X : ι → Ω → ℝ} (hX : IsStronglyProgressive ℱ X) (hmono : ∀ᵐ ω ∂P, Monotone (X · ω))
+    {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) {T : ι} (hτT : ∀ ω, τ ω ≤ T)
+    (hbot : Integrable (X ⊥) P) (hT : Integrable (X T) P) :
+    Integrable (stoppedValue X τ) P := by
+  refine integrable_of_le_of_le
+    ((stronglyMeasurable_stoppedValue_of_le hX hτ hτT).mono (ℱ.le T)).aestronglyMeasurable
+    (g₁ := X ⊥) (g₂ := X T) ?_ ?_ hbot hT
+  · filter_upwards [hmono] with ω hω using hω bot_le
+  · filter_upwards [hmono] with ω hω using hω (WithTop.untopA_le (hτT ω))
 
 end MeasureTheory

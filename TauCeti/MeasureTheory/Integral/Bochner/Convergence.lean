@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # Convergence estimates for Bochner integrals
@@ -417,41 +418,6 @@ end BoundedSupport
 
 section LimsupEquality
 
-/-- If `v` converges to `y` and `u` is eventually below each number above `x`, then `(y - x)⁺`
-bounds from below the lower limit of `(v - u)⁺`. -/
-private theorem ofReal_sub_le_liminf {u v : ℕ → ℝ} {x y : ℝ} (hv : Tendsto v atTop (𝓝 y))
-    (hu : ∀ c > x, ∀ᶠ n in atTop, u n < c) :
-    ENNReal.ofReal (y - x) ≤ liminf (fun n ↦ ENNReal.ofReal (v n - u n)) atTop := by
-  refine le_of_forall_lt_imp_le_of_dense fun c hc ↦ ?_
-  lift c to NNReal using hc.ne_top
-  rw [ENNReal.lt_ofReal_iff_toReal_lt ENNReal.coe_ne_top, ENNReal.coe_toReal] at hc
-  refine le_liminf_of_le (by isBoundedDefault) ?_
-  filter_upwards [hu (x + (y - x - c) / 2) (by linarith),
-    hv.eventually_const_lt (show y - (y - x - c) / 2 < y by linarith)] with n h1 h2
-  rw [← ENNReal.ofReal_coe_nnreal]
-  exact ENNReal.ofReal_le_ofReal (by linarith)
-
-/-- If `v` converges to `y ≥ x`, if `u` is eventually below each number above `x`, and if the
-lower limit of `(v - u)⁺` is `y - x`, then the upper limit of `u` is `x`. -/
-private theorem limsup_eq_of_liminf_ofReal_sub_eq {u v : ℕ → ℝ} {x y : ℝ} (hxy : x ≤ y)
-    (hv : Tendsto v atTop (𝓝 y)) (hu : ∀ c > x, ∀ᶠ n in atTop, u n < c)
-    (h : liminf (fun n ↦ ENNReal.ofReal (v n - u n)) atTop = ENNReal.ofReal (y - x)) :
-    limsup u atTop = x := by
-  have hfreq (c : ℝ) (hc : c < x) : ∃ᶠ n in atTop, c ≤ u n := by
-    have hlt := frequently_lt_of_liminf_lt (by isBoundedDefault) (h.trans_lt
-      ((ENNReal.ofReal_lt_ofReal_iff (by linarith)).2
-        (show y - x < y - x + (x - c) / 2 by linarith)))
-    refine (hlt.and_eventually (hv.eventually_const_lt
-      (show y - (x - c) / 2 < y by linarith))).mono fun n hn ↦ ?_
-    have := (ENNReal.ofReal_lt_ofReal_iff (by linarith)).1 hn.1
-    linarith [hn.2]
-  have hbdd : IsBoundedUnder (· ≤ ·) atTop u := ⟨x + 1, (hu _ (lt_add_one _)).mono fun _ ↦ le_of_lt⟩
-  have hcob : IsCoboundedUnder (· ≤ ·) atTop u := .of_frequently_ge (hfreq _ (sub_one_lt _))
-  exact le_antisymm
-    (le_of_forall_gt_imp_ge_of_dense fun c hc ↦ limsup_le_of_le hcob
-      ((hu c hc).mono fun _ ↦ le_of_lt))
-    (le_of_forall_lt_imp_le_of_dense fun c hc ↦ le_limsup_of_frequently_le (hfreq c hc) hbdd)
-
 /-- **The equality case of the reverse Fatou lemma.** Let `u n ≤ v n` be integrable, let `v n`
 converge almost everywhere to `g`, and suppose that `limsup u n ≤ f` almost everywhere, in the
 sense that `u n` is eventually below each number above `f`. If `∫ u n → ∫ f` and `∫ v n → ∫ g`, with
@@ -478,7 +444,7 @@ theorem ae_limsup_eq_of_tendsto_integral {α : Type*} {m : MeasurableSpace α} {
     exact (ENNReal.tendsto_ofReal (hiv.sub hiu)).liminf_eq
   have hle : ∀ᵐ a ∂μ, ENNReal.ofReal (g a - f a)
       ≤ liminf (fun n ↦ ENNReal.ofReal (v n a - u n a)) atTop := by
-    filter_upwards [hvg, huf] with a hva hua using ofReal_sub_le_liminf hva hua
+    filter_upwards [hvg, huf] with a hva hua using hva.ofReal_sub_le_liminf hua
   -- The positive part of `g - f` has at most the integral of `g - f`, so `f ≤ g`.
   have hpos : ∫⁻ a, ENNReal.ofReal (g a - f a) ∂μ = ENNReal.ofReal (∫ a, max (g a - f a) 0 ∂μ) := by
     rw [ofReal_integral_eq_lintegral_ofReal hgf.pos_part (.of_forall fun _ ↦ le_max_right _ _)]
@@ -496,7 +462,7 @@ theorem ae_limsup_eq_of_tendsto_integral {α : Type*} {m : MeasurableSpace α} {
     (AEMeasurable.liminf fun n ↦ (hvu n).aemeasurable.ennreal_ofReal)
     (hfatou.trans_eq (by rw [hpos, hmax]))
   filter_upwards [hvg, huf, hfg, heq] with a hva hua ha hla
-  exact limsup_eq_of_liminf_ofReal_sub_eq (sub_nonneg.1 (ha ▸ le_max_right _ _)) hva hua hla.symm
+  exact hva.limsup_eq_of_liminf_ofReal_sub_le (sub_nonneg.1 (ha ▸ le_max_right _ _)) hua hla.ge
 
 end LimsupEquality
 

@@ -7,10 +7,14 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.Probability.Process.Indistinguishable
+public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.Bases
+import TauCeti.Algebra.Order.Archimedean.Basic
+import TauCeti.Probability.Process.Debut
+import TauCeti.Probability.Process.StoppedValue
 
 /-!
-# Indistinguishability of continuous stochastic processes
+# Indistinguishability of stochastic processes
 
 Two stochastic processes on a separable topological index space taking values in a Hausdorff space
 that are modifications of each other and have almost surely continuous sample paths are
@@ -18,12 +22,30 @@ indistinguishable. Neither finiteness of the measure nor measurability of the pr
 Indistinguishable processes agree almost everywhere as functions of time and outcome, for any
 measure on the time axis.
 
+Without continuity, two progressive processes that agree almost surely at every bounded stopping
+time are shown to be indistinguishable when one is trapped between values of the other: almost
+surely `A s ≤ L t ≤ A t` for `s < t`. Along such a path, the times at which `A` exceeds `L` by more
+than `ε > 0` have a least element if there are any, so the début of `{A - L > ε}` is attained. It is
+a stopping time by the début theorem.
+
 ## Main results
 
 * `TauCeti.indist_of_ae_continuous`: almost surely continuous modifications on a separable index
   space into a `T₂` space are indistinguishable.
 * `ProbabilityTheory.Indistinguishable.uncurry_ae_eq_prod`: indistinguishable processes agree
   `(μ × P)`-almost everywhere.
+* `MeasureTheory.IsStronglyProgressive.indist_of_stoppedValue_ae_eq_of_mem_Icc`: progressive
+  processes with `A s ≤ L t ≤ A t` for `s < t` which agree at bounded stopping times are
+  indistinguishable.
+
+## Provenance
+
+The strategy of the last result is adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2025 Rémy Degenne: file
+`BrownianMotion/StochasticIntegral/DoobMeyer.lean` by Rémy Degenne, with code by Yongxi Lin,
+Francesco Chotuck and Raphael Coelho, declaration
+`limsup_predictableConvexStep_eq_predictablePartLim`.
 -/
 
 public section
@@ -54,3 +76,50 @@ theorem ProbabilityTheory.Indistinguishable.uncurry_ae_eq_prod {ι Ω E : Type*}
     (h : X ≡ᵐ[P] Y) (μ : Measure ι) :
     Function.uncurry X =ᵐ[μ.prod P] Function.uncurry Y :=
   (Measure.quasiMeasurePreserving_snd.ae h).mono fun p hp ↦ hp p.1
+
+open Filter Set TauCeti in
+/-- For a right-continuous filtration with complete trims, let `L` and `A` be progressive processes
+such that almost surely `A s ≤ L t ≤ A t` whenever `s < t`. If `L` and `A` agree almost surely at
+every bounded stopping time, then they are indistinguishable. In particular, `ℱ.IsComplete P`
+supplies the required trim completeness. -/
+theorem MeasureTheory.IsStronglyProgressive.indist_of_stoppedValue_ae_eq_of_mem_Icc {ι Ω : Type*}
+    [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι] [PolishSpace ι]
+    [MeasurableSpace ι] [BorelSpace ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω} [SFinite P]
+    {ℱ : Filtration ι mΩ} [ℱ.IsRightContinuous] [∀ t, (P.trim (ℱ.le t)).IsComplete]
+    {L A : ι → Ω → ℝ} (hL : IsStronglyProgressive ℱ L) (hA : IsStronglyProgressive ℱ A)
+    (hLA : ∀ᵐ ω ∂P, ∀ s t, s < t → L t ω ∈ Icc (A s ω) (A t ω))
+    (heq : ∀ (T : ι) (τ : Ω → WithTop ι), IsStoppingTime ℱ τ → (∀ ω, τ ω ≤ T) →
+      stoppedValue L τ =ᵐ[P] stoppedValue A τ) : L ≡ᵐ[P] A := by
+  -- The sets where `A` exceeds `L` by a fixed amount have débuts which are stopping times.
+  let J (k : ℕ) : Set (ι × Ω) := {p | L p.1 p.2 + 1 / ((k : ℝ) + 1) < A p.1 p.2}
+  have hJ (k : ℕ) : IsStoppingTime ℱ (debut (J k)) := by
+    have hmeas {X : ι → Ω → ℝ} (hX : IsStronglyProgressive ℱ X) :
+        Measurable[ℱ.progressive] (Function.uncurry X) :=
+      ℱ.measurable_progressive_iff.2 hX.isProgressive
+    exact (measurableSet_lt ((hmeas hL).add_const _) (hmeas hA)).isStoppingTime_debut P
+  obtain ⟨T, -, hT⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
+  filter_upwards [hLA, heq ⊥ _ (isStoppingTime_const ℱ ⊥) fun _ ↦ le_rfl,
+    ae_all_iff.2 fun k ↦ ae_all_iff.2 fun m ↦
+      heq (T m) _ ((hJ k).min_const (T m)) fun _ ↦ min_le_right _ _] with ω hω hbot hstop t
+  rcases eq_bot_or_bot_lt t with rfl | ht
+  · simpa only [stoppedValue_const] using hbot
+  refine le_antisymm (hω ⊥ t ht).2 (le_of_not_gt fun hlt ↦ ?_)
+  -- Otherwise the section of some `J k` is nonempty. Its least element is the début, where `L = A`.
+  obtain ⟨k, hk⟩ := exists_nat_one_div_lt (sub_pos.2 hlt)
+  have hbdd : BddBelow ((A · ω) '' {s | (s, ω) ∈ J k}) := ⟨A ⊥ ω, by
+    rintro _ ⟨s, -, rfl⟩
+    rcases eq_bot_or_bot_lt s with rfl | hs
+    · exact le_rfl
+    · exact (hω ⊥ s hs).1.trans (hω ⊥ s hs).2⟩
+  have hne : {s | (s, ω) ∈ J k}.Nonempty := ⟨t, (lt_sub_iff_add_lt'.1 hk :)⟩
+  obtain ⟨a, ha, hmin⟩ := hne.exists_isLeast_of_add_le hbdd Nat.one_div_pos_of_nat
+    fun s _ t ht hst ↦ (add_le_add_left (hω s t hst).1 _).trans (le_of_lt ht)
+  have hdebut : debut (J k) ω = a :=
+    le_antisymm (debut_le_of_mem ha) (le_debut_iff.2 fun s hs ↦ WithTop.coe_le_coe.2 (hmin hs))
+  obtain ⟨m, hm⟩ := (hT.eventually_ge_atTop a).exists
+  have hmin' : min (debut (J k) ω) (T m) = a := by
+    rw [hdebut, min_eq_left (WithTop.coe_le_coe.2 hm)]
+  have hLa : L a ω = A a ω := by
+    simpa only [stoppedValue_of_eq (τ := fun ω ↦ min (debut (J k) ω) (T m)) hmin'] using hstop k m
+  have hJa : L a ω + 1 / ((k : ℝ) + 1) < A a ω := ha
+  exact (lt_add_of_pos_right (A a ω) Nat.one_div_pos_of_nat).not_gt (hLa ▸ hJa)
