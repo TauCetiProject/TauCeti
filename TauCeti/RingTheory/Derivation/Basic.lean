@@ -130,6 +130,17 @@ theorem apply_prod_pow_eq_zero {ι : Type*} {s : Finset ι} {f : ι → A} {e : 
   rw [leibniz_prod]
   exact Finset.sum_eq_zero fun j hj ↦ by simp [leibniz_pow, h j hj]
 
+/-- The correction from differentiating the coefficient is divisible by the omitted
+coordinate in the multiplier of the complementary product. -/
+theorem apply_mul_prod_of_apply_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (D : Derivation R A A) {x : ι → A} (i : ι)
+    (h : ∀ j, D (x j) = if j = i then 1 else 0) (u : A) :
+    D (u * ∏ j, x j) = (u + x i * D u) * ∏ j ∈ Finset.univ.erase i, x j := by
+  rw [leibniz, leibniz_prod]
+  simp only [h, smul_eq_mul, mul_ite_zero, Fintype.sum_ite_eq', mul_one]
+  rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i), add_mul]
+  ac_rfl
+
 /-- A derivation dual to the `i`-th coordinate differentiates a monomial `∏ⱼ tⱼ ^ βⱼ` in the
 coordinates to `βᵢ ∏ⱼ tⱼ ^ (β - eᵢ)ⱼ`. -/
 theorem apply_prod_pow_of_apply_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
