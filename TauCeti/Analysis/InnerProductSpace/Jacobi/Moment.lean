@@ -98,10 +98,13 @@ private lemma momentVec_succ (i : ℕ) :
 private lemma jacobiMoment_eq_re_momentVec (n : ℕ) :
     jacobiMoment a b n = (momentVec a b n 0).re := (rfl)
 
-private lemma im_momentVec (i n : ℕ) : (momentVec a b i n).im = 0 := by
+/-- Each entry of `τⁱ e₀` is real. -/
+@[simp]
+theorem im_jacobiExpr_iterate_single_apply (i n : ℕ) :
+    ((jacobiExpr a b)^[i] (Pi.single 0 1) n).im = 0 := by
   induction i generalizing n with
-  | zero => rcases n with _ | n <;> simp [momentVec_zero]
-  | succ i ih => rcases n with _ | n <;> simp [momentVec_succ, ih]
+  | zero => rcases n with _ | n <;> simp
+  | succ i ih => rcases n with _ | n <;> simp [Function.iterate_succ_apply', ih]
 
 private lemma re_momentVec_succ_zero (i : ℕ) :
     (momentVec a b (i + 1) 0).re =
@@ -113,28 +116,34 @@ private lemma re_momentVec_succ_succ (i n : ℕ) :
       b (n + 1) * (momentVec a b i (n + 1)).re + a n * (momentVec a b i n).re := by
   simp [momentVec_succ]
 
-private lemma momentVec_eq_zero {i n : ℕ} (h : i < n) : momentVec a b i n = 0 := by
+/-- The support of `τⁱ e₀` lies in `{0, …, i}`. -/
+theorem jacobiExpr_iterate_single_apply_of_lt {i n : ℕ} (h : i < n) :
+    (jacobiExpr a b)^[i] (Pi.single 0 1) n = 0 := by
   induction i generalizing n with
-  | zero => simp [momentVec_zero, h.ne']
+  | zero => simp [h.ne']
   | succ i ih =>
     obtain ⟨n, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-    rw [momentVec_succ, jacobiExpr_apply, jacobiSeq_succ, ih (by omega), ih (by omega),
-      ih (by omega)]
+    rw [Function.iterate_succ_apply', jacobiExpr_apply, jacobiSeq_succ, ih (by omega),
+      ih (by omega), ih (by omega)]
     simp
 
-private lemma momentVec_self (n : ℕ) : momentVec a b n n = ∏ k ∈ range n, (a k : ℂ) := by
+/-- The entry at index `n` of `τⁿ e₀` is the product of the first `n` off-diagonal entries. -/
+@[simp]
+theorem jacobiExpr_iterate_single_apply_self (n : ℕ) :
+    (jacobiExpr a b)^[n] (Pi.single 0 1) n = ∏ k ∈ range n, (a k : ℂ) := by
   induction n with
-  | zero => simp [momentVec_zero]
+  | zero => simp
   | succ n ih =>
-    rw [momentVec_succ, jacobiExpr_apply, jacobiSeq_succ, momentVec_eq_zero a b (by omega),
-      momentVec_eq_zero a b (by omega), ih, prod_range_succ]
+    rw [Function.iterate_succ_apply', jacobiExpr_apply, jacobiSeq_succ,
+      jacobiExpr_iterate_single_apply_of_lt a b (by omega),
+      jacobiExpr_iterate_single_apply_of_lt a b (by omega), ih, prod_range_succ]
     ring
 
 /-- The two entries at the Green sum boundary lie beyond the support of `τⁱ e₀`. -/
 private lemma wronskian_momentVec_eq_zero (i : ℕ) (v : ℕ → ℂ) :
     wronskian a (momentVec a b i) v (i + 1) = 0 := by
-  simp [wronskian_def, momentVec_eq_zero a b (Nat.lt_succ_self i),
-    momentVec_eq_zero a b (Nat.lt_succ_of_lt (Nat.lt_succ_self i))]
+  simp [wronskian_def, momentVec, jacobiExpr_iterate_single_apply_of_lt a b (Nat.lt_succ_self i),
+    jacobiExpr_iterate_single_apply_of_lt a b (Nat.lt_succ_of_lt (Nat.lt_succ_self i))]
 
 /-- `s_{i+j} = ∑ₖ (τⁱ e₀)ₖ (τʲ e₀)ₖ`, by the symmetry of `τ` (the Green sum). -/
 private lemma momentVec_add (i j : ℕ) :
@@ -146,21 +155,26 @@ private lemma momentVec_add (i j : ℕ) :
     rw [wronskian_momentVec_eq_zero, sum_sub_distrib, sub_eq_zero] at hW
     rw [show i + 1 + j = i + (j + 1) by omega, ih, momentVec_succ a b j, momentVec_succ a b i,
       hW, sum_range_succ _ (i + 1)]
-    simp [momentVec_eq_zero a b (Nat.lt_succ_self i)]
+    simp [momentVec, jacobiExpr_iterate_single_apply_of_lt a b (Nat.lt_succ_self i)]
+
+/-- The moment of order `i + j` is the dot product of `τⁱ e₀` and `τʲ e₀`. -/
+theorem jacobiMoment_add (i j : ℕ) :
+    jacobiMoment a b (i + j) = ∑ k ∈ range (i + 1),
+      ((jacobiExpr a b)^[i] (Pi.single 0 1) k).re *
+        ((jacobiExpr a b)^[j] (Pi.single 0 1) k).re := by
+  rw [jacobiMoment_eq_re_momentVec, momentVec_add, Complex.re_sum]
+  simp [momentVec, Complex.mul_re]
 
 /-- **The moment bound** `s₂ₙ ≥ (a₀ ⋯ aₙ₋₁)²`, for all real sequences `a` and `b` (Schmüdgen 2017,
-(6.11)): `s₂ₙ = ‖τⁿ e₀‖²`, and the `n`-th entry of `τⁿ e₀` is `a₀ ⋯ aₙ₋₁`. -/
+(6.11)). -/
 theorem sq_prod_le_jacobiMoment_two_mul (n : ℕ) :
     (∏ k ∈ range n, a k) ^ 2 ≤ jacobiMoment a b (2 * n) := by
-  have hsq (k : ℕ) : (momentVec a b n k * momentVec a b n k).re = (momentVec a b n k).re ^ 2 := by
-    simp [Complex.mul_re, im_momentVec, sq]
-  rw [jacobiMoment_eq_re_momentVec, two_mul, momentVec_add, Complex.re_sum]
-  simp only [hsq]
-  calc (∏ k ∈ range n, a k) ^ 2 = (momentVec a b n n).re ^ 2 := by
-        rw [momentVec_self, ← Complex.ofReal_prod, Complex.ofReal_re]
-    _ ≤ ∑ k ∈ range (n + 1), (momentVec a b n k).re ^ 2 :=
-        single_le_sum (f := fun k ↦ (momentVec a b n k).re ^ 2) (fun k _ ↦ sq_nonneg _)
-          (self_mem_range_succ n)
+  rw [two_mul, jacobiMoment_add]
+  simp only [← sq]
+  calc (∏ k ∈ range n, a k) ^ 2 = ((jacobiExpr a b)^[n] (Pi.single 0 1) n).re ^ 2 := by
+        rw [jacobiExpr_iterate_single_apply_self, ← Complex.ofReal_prod, Complex.ofReal_re]
+    _ ≤ _ := single_le_sum (f := fun k ↦ ((jacobiExpr a b)^[n] (Pi.single 0 1) k).re ^ 2)
+      (fun k _ ↦ sq_nonneg _) (self_mem_range_succ n)
 
 end Vectors
 
@@ -225,13 +239,15 @@ private lemma pairing_firstKind_of_le (ha : ∀ n, a n ≠ 0)
     (hmn : m ≤ n) : pairing μ (firstKind a b m) (firstKind a b n) = if m = n then 1 else 0 := by
   rw [as_sum_range_C_mul_X_pow' _ (Nat.lt_succ_of_le (natDegree_firstKind_le a b m)),
     pairing_sum_left hint]
-  simp only [pairing_C_mul_left, h]
+  simp only [pairing_C_mul_left, h, momentVec]
   rw [sum_range_succ, sum_eq_zero (fun i hi ↦ by
-    rw [momentVec_eq_zero a b ((mem_range.mp hi).trans_le hmn), Complex.zero_re, mul_zero]),
+    rw [jacobiExpr_iterate_single_apply_of_lt a b ((mem_range.mp hi).trans_le hmn),
+      Complex.zero_re, mul_zero]),
     zero_add]
   rcases hmn.lt_or_eq with hlt | rfl
-  · simp [hlt.ne, momentVec_eq_zero a b hlt]
-  · rw [ite_eq_left rfl, momentVec_self, ← Complex.ofReal_prod, Complex.ofReal_re,
+  · simp [hlt.ne, jacobiExpr_iterate_single_apply_of_lt a b hlt]
+  · rw [ite_eq_left rfl, jacobiExpr_iterate_single_apply_self, ← Complex.ofReal_prod,
+      Complex.ofReal_re,
       coeff_firstKind_self, inv_mul_cancel₀ (prod_ne_zero_iff.2 fun k _ ↦ ha k)]
 
 /-- Orthonormality of the polynomials of the first kind forces finite moments: `pₙ ∈ L²(μ)`
@@ -299,7 +315,8 @@ theorem mem_jacobiMeasures_iff {a : ℕ → ℝ} (ha : ∀ n, a n ≠ 0) (b : �
       exact horth m n
     refine ⟨⟨?_⟩, fun n ↦ ⟨hint n, ?_⟩⟩
     · have h00 := horth 0 0
-      simp only [firstKind_zero, eval_one, mul_one, integral_const, smul_eq_mul, ↓reduceIte] at h00
+      simp only [firstKind_zero, eval_one, mul_one, integral_const, measureReal_def,
+        smul_eq_mul, ↓reduceIte] at h00
       exact (ENNReal.toReal_eq_one_iff _).1 h00
     · simpa [pairing_def, jacobiMoment_eq_re_momentVec] using h n 0
 

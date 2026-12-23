@@ -240,6 +240,7 @@ theorem natDegree_firstKind_le (a b : ℕ → ℝ) (n : ℕ) : (firstKind a b n)
   exact (natDegree_C_mul_le _ _).trans (natDegree_monicThreeTerm _ _ n).le
 
 /-- The coefficient of `xⁿ` in `pₙ` is `(a₀ ⋯ aₙ₋₁)⁻¹`. -/
+@[simp]
 theorem coeff_firstKind_self (a b : ℕ → ℝ) (n : ℕ) :
     (firstKind a b n).coeff n = (∏ k ∈ range n, a k)⁻¹ := by
   have h := (monic_monicThreeTerm b (fun k ↦ a (k - 1) ^ 2) n).coeff_natDegree
