@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Support
+public import Mathlib.MeasureTheory.Measure.WithDensity
 
 /-!
 # Essential closure
 
-The essential closure of a set relative to a measure consists of the points whose every open
-neighbourhood meets the set in positive measure. It is the support of the restriction of the
-measure to the set. In particular it depends only on the set up to almost-everywhere equality.
+The essential closure of a set relative to a measure is the support of the restriction of the
+measure to the set. When open sets are measurable, it consists of the points whose every open
+neighbourhood meets the set in positive measure. Essential closure depends only on the set up to
+almost-everywhere equality.
 For Lebesgue measure on the real line this is the essential closure used to describe the
 absolutely continuous spectrum.
 
@@ -25,6 +27,7 @@ absolutely continuous spectrum.
 public section
 
 open Set Topology Filter
+open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
@@ -66,5 +69,21 @@ theorem essentialClosure_congr {μ : Measure X} {s t : Set X} (h : s =ᵐ[μ] t)
     μ.essentialClosure s = μ.essentialClosure t := by
   rw [essentialClosure_eq_support_restrict, essentialClosure_eq_support_restrict,
     restrict_congr_set h]
+
+/-- The support of a weighted measure is the essential closure of the positive set of its
+almost-everywhere measurable density. -/
+theorem support_withDensity_eq_essentialClosure {μ : Measure X} {h : X → ℝ≥0∞}
+    (hh : AEMeasurable h μ) :
+    (μ.withDensity h).support = μ.essentialClosure {x | 0 < h x} := by
+  rw [essentialClosure_eq_support_restrict]
+  have heq : {x | 0 < h x} = {x | h x ≠ 0} := by
+    ext x
+    simp only [mem_ofPred_eq, pos_iff_ne_zero]
+  rw [heq]
+  have hae : MeasureTheory.ae (μ.withDensity h) = MeasureTheory.ae (μ.restrict {x | h x ≠ 0}) := by
+    ext s
+    exact ae_withDensity_iff_ae_restrict' hh
+  exact subset_antisymm hae.le.absolutelyContinuous_of_ae.support_mono
+    hae.ge.absolutelyContinuous_of_ae.support_mono
 
 end MeasureTheory.Measure

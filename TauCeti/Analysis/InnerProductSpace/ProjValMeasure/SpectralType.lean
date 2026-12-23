@@ -9,9 +9,11 @@ public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Null
 public import TauCeti.MeasureTheory.Measure.Decomposition.SingularContinuous
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
-import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.MeasureTheory.MeasurableSpace.Disjointed
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # Spectral types and the Lebesgue decomposition of diagonal measures
@@ -54,7 +56,8 @@ countably carried, which hold under weaker hypotheses.
   vectors.
 * `TauCeti.ProjValMeasure.exists_ae_diag_eq_ae_sum_restrict`: the sum of countably many diagonal
   measures restricted to pairwise disjoint sets has the same null sets as a single diagonal
-  measure.
+  measure. `TauCeti.ProjValMeasure.exists_ae_diag_eq_ae_sum` removes the disjointness requirement
+  by partitioning the spectrum using Radon–Nikodym derivatives.
 * `TauCeti.ProjValMeasure.exists_diag_absolutelyContinuous_sum_restrict_forall_diag_ne_zero`:
   vectors charging countably many pairwise disjoint sets glue to a single vector charging all of
   them, whose diagonal measure is dominated by the pieces of the glued diagonal measures.
@@ -199,7 +202,6 @@ theorem exists_ae_diag_eq_ae_sum_restrict
     ∃ f : H, MeasureTheory.ae (P.diag f) =
       MeasureTheory.ae (Measure.sum (fun i ↦ (P.diag (g i)).restrict (A i))) := by
   classical
-  let _ : Encodable ι := Encodable.ofCountable ι
   set w : ι → H := fun i ↦ P.proj (A i) (hA i) (g i)
   have hPw : ∀ j i, P.proj (A j) (hA j) (w i) = if i = j then w j else 0 := by
     intro j i
@@ -209,16 +211,14 @@ theorem exists_ae_diag_eq_ae_sum_restrict
     · simp only [w, ← mul_apply_eq_comp,
         P.proj_mul_eq_zero_of_disjoint (hA j) (hA i) (hd (Ne.symm hij)), zero_apply]
   -- Positive weights make the series absolutely summable, including zero vectors.
-  set c : ι → ℂ := fun i ↦ (((2⁻¹ : ℝ) ^ Encodable.encode i / (1 + ‖w i‖)) : ℝ)
-  have hc : ∀ i, c i ≠ 0 := by
-    intro i
-    have h : 0 < (2⁻¹ : ℝ) ^ Encodable.encode i / (1 + ‖w i‖) := by positivity
-    simpa only [c, Complex.ofReal_ne_zero] using h.ne'
+  obtain ⟨a, ha, hsum⟩ := exists_pos_forall_summable_mul
+    (F := fun i (_ : Unit) ↦ ‖w i‖) fun _ ↦ continuous_const
+  let c : ι → ℂ := fun i ↦ a i
+  have hc (i : ι) : c i ≠ 0 := Complex.ofReal_ne_zero.mpr (ha i).ne'
   have hsum : Summable fun i ↦ c i • w i := by
-    refine .of_norm_bounded summable_geometric_two_encode fun i ↦ ?_
-    simp only [norm_smul, c, Complex.norm_real, Real.norm_eq_abs]
-    rw [abs_of_nonneg (by positivity), div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
-    nlinarith [show 0 ≤ (2⁻¹ : ℝ) ^ Encodable.encode i by positivity]
+    apply Summable.of_norm
+    simpa only [norm_smul, c, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (ha _)]
+      using hsum ()
   set f : H := ∑' i, c i • w i
   have hproj (j : ι) : P.proj (A j) (hA j) f = c j • w j := by
     simp only [f, ContinuousLinearMap.map_tsum _ hsum]
@@ -242,6 +242,39 @@ theorem exists_ae_diag_eq_ae_sum_restrict
       simp only [w, P.diag_proj]
     exact ((absolutelyContinuous_smul (by simp [hc i])).trans
       (heq.symm ▸ absolutelyContinuous_restrict))
+
+/-- The diagonal measure of a single vector realises the null sets of the sum of any countable
+family of diagonal measures. -/
+theorem exists_ae_diag_eq_ae_sum (P : ProjValMeasure X H) {ι : Type*} [Countable ι] (g : ι → H) :
+    ∃ f : H, MeasureTheory.ae (P.diag f) =
+      MeasureTheory.ae (Measure.sum (fun i ↦ P.diag (g i))) := by
+  let μ : Measure X := Measure.sum (fun i ↦ P.diag (g i))
+  let ν := μ.toFinite
+  have hac (i : ι) : P.diag (g i) ≪ ν :=
+    (absolutelyContinuous_sum_right i (AbsolutelyContinuous.rfl : P.diag (g i) ≪ _)).trans
+      (absolutelyContinuous_toFinite μ)
+  let S (i : ι) : Set X := {x | (P.diag (g i)).rnDeriv ν x ≠ 0}
+  have hS (i : ι) : MeasurableSet (S i) :=
+    ((measurable_rnDeriv _ _) (measurableSet_singleton 0)).compl
+  have hSae (i : ι) : MeasureTheory.ae (P.diag (g i)) = MeasureTheory.ae (ν.restrict (S i)) := by
+    rw [← withDensity_rnDeriv_eq _ _ (hac i)]
+    ext s
+    exact ae_withDensity_iff_ae_restrict (measurable_rnDeriv _ _)
+  obtain ⟨A, hAS, hA, hd, hcover, _⟩ :=
+    Set.countable_univ.exists_measurableSet_pairwiseDisjoint_biUnion_eq (S := S) fun i _ ↦ hS i
+  simp only [Set.PairwiseDisjoint, Set.pairwise_univ] at hd
+  simp only [Set.biUnion_univ] at hcover
+  have hAae (i : ι) : MeasureTheory.ae ((P.diag (g i)).restrict (A i)) =
+      MeasureTheory.ae (ν.restrict (A i)) := by
+    refine le_antisymm ((hac i).restrict (A i)).ae_le ?_
+    have h := (hSae i).ge.absolutelyContinuous_of_ae.restrict (A i)
+    rw [restrict_restrict_of_subset (hAS i)] at h
+    exact h.ae_le
+  obtain ⟨f, hf⟩ := P.exists_ae_diag_eq_ae_sum_restrict hA hd g
+  refine ⟨f, hf.trans ?_⟩
+  rw [Measure.ae_sum_eq, Measure.ae_sum_eq]
+  simp_rw [hAae, hSae]
+  rw [← ae_restrict_iUnion_eq, ← ae_restrict_iUnion_eq, hcover]
 
 open Function in
 /-- Spectrally disjoint vectors glue: if `A i`, for `i` in a countable type, are pairwise disjoint
