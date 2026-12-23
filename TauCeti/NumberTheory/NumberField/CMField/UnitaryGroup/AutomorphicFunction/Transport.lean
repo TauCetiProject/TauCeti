@@ -24,7 +24,8 @@ reindexing a space along a bijection of its index type.
 
 ## Main definitions
 
-* `TauCeti.FramedHermitianSpace.BoundedAutomorphicFunction.transport`: `F ↦ F ∘ φ⁻¹`.
+* `TauCeti.FramedHermitianSpace.BoundedAutomorphicFunction.transport`: the linear isometry
+  `F ↦ F ∘ φ⁻¹`.
 * `TauCeti.FramedHermitianSpace.formsOfTypeTransport`: its restriction to the forms of a type.
 
 ## Main results
@@ -34,6 +35,13 @@ reindexing a space along a bijection of its index type.
 * `FramedHermitianSpace.BoundedAutomorphicFunction.transport_boundedAutomorphicRepresentation`,
   `TauCeti.FramedHermitianSpace.formsOfTypeTransport_toRepresentation`: the transport commutes
   with right translation.
+
+## Attribution
+
+The construction follows `TauCeti.FramedHermitianSpace.formsOfTypeNegEquiv`, which is adapted from
+`New.formNegEquiv` and `New.formNegEquiv_formRep` in `src/New/Determinant/Chain/TriangleLifts.lean`
+of https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean). The statements for a general `φ` are new.
 -/
 
 public section
@@ -55,9 +63,8 @@ namespace adelicUnitaryGroup
 theorem symm_ofFinite_of_forall
     (hf : ∀ k, φ (adelicUnitaryGroup.ofFinite E s k) = adelicUnitaryGroup.ofFinite E t (φf k))
     (k : finiteAdelicUnitaryGroup E κ) :
-    φ.symm (adelicUnitaryGroup.ofFinite E t k) = adelicUnitaryGroup.ofFinite E s (φf.symm k) := by
-  apply φ.injective
-  rw [ContinuousMulEquiv.apply_symm_apply, hf, ContinuousMulEquiv.apply_symm_apply]
+    φ.symm (adelicUnitaryGroup.ofFinite E t k) = adelicUnitaryGroup.ofFinite E s (φf.symm k) :=
+  φ.symm_apply_eq.2 (by rw [hf, ContinuousMulEquiv.apply_symm_apply])
 
 /-- **Right convolution over the real points along `φ`**: `R(k ∘ φ_∞⁻¹)(F ∘ φ⁻¹) = R(k)F ∘ φ⁻¹`,
 for the measure carried over along `φ_∞`, if `φ` carries the real points through `φ_∞`. -/
@@ -74,11 +81,7 @@ theorem infiniteConv_comp_symm [MeasurableSpace (infiniteAdelicUnitaryGroup E s)
   rw [infiniteConv_apply, infiniteConv_apply, hemb.integral_map]
   congr 1
   ext z
-  have hz : φ.symm (adelicUnitaryGroup.ofInfinite E t (φi z)) =
-      adelicUnitaryGroup.ofInfinite E s z := by
-    apply φ.injective
-    rw [ContinuousMulEquiv.apply_symm_apply, hi]
-  simp [hz]
+  simp [φ.symm_apply_eq.2 (hi z).symm]
 
 end adelicUnitaryGroup
 
@@ -91,10 +94,10 @@ variable {V : FramedHermitianSpace E s} {W : FramedHermitianSpace E t}
 variable (hf : ∀ k, φ (adelicUnitaryGroup.ofFinite E s k) = adelicUnitaryGroup.ofFinite E t (φf k))
   (hW : ∀ g, φ g ∈ W.rationalPoints ↔ g ∈ V.rationalPoints)
 
-/-- **Automorphic functions along `φ : G(s) ≃ G(t)`**: the linear isomorphism `F ↦ F ∘ φ⁻¹` from the
+/-- **Automorphic functions along `φ : G(s) ≃ G(t)`**: the linear isometry `F ↦ F ∘ φ⁻¹` from the
 bounded automorphic functions on `V` to those on `W`. -/
 def BoundedAutomorphicFunction.transport :
-    V.BoundedAutomorphicFunction ≃ₗ[ℂ] W.BoundedAutomorphicFunction where
+    V.BoundedAutomorphicFunction ≃ₗᵢ[ℂ] W.BoundedAutomorphicFunction where
   toFun F := ⟨F.val.compContinuous ⟨_, φ.symm.continuous⟩, by
     obtain ⟨K, hK⟩ := F.exists_openSubgroup
     refine (W.mem_boundedAutomorphicFunctions_iff _).2
@@ -112,6 +115,10 @@ def BoundedAutomorphicFunction.transport :
   map_smul' c F := by ext; simp
   left_inv F := by ext; simp
   right_inv F := by ext; simp
+  norm_map' F := by
+    refine le_antisymm (BoundedContinuousFunction.norm_compContinuous_le _ _)
+      ((BoundedContinuousFunction.norm_le (norm_nonneg _)).2 fun g ↦ ?_)
+    simpa using (F.val.compContinuous ⟨_, φ.symm.continuous⟩).norm_coe_le_norm (φ g)
 
 /-- The function of the transport of `F` is `F ∘ φ⁻¹`. -/
 @[simp]
@@ -124,15 +131,6 @@ theorem BoundedAutomorphicFunction.coe_transport (F : V.BoundedAutomorphicFuncti
 theorem BoundedAutomorphicFunction.coe_transport_symm (F : W.BoundedAutomorphicFunction) :
     ⇑((BoundedAutomorphicFunction.transport hf hW).symm F) = F ∘ φ :=
   (rfl)
-
-/-- The transport keeps the supremum norm. -/
-theorem BoundedAutomorphicFunction.norm_transport (F : V.BoundedAutomorphicFunction) :
-    ‖BoundedAutomorphicFunction.transport hf hW F‖ = ‖F‖ := by
-  refine le_antisymm (BoundedContinuousFunction.norm_compContinuous_le _ _)
-    ((BoundedContinuousFunction.norm_le (norm_nonneg _)).2 fun g ↦ ?_)
-  have h := (BoundedAutomorphicFunction.transport hf hW F).val.norm_coe_le_norm (φ g)
-  have he : (BoundedAutomorphicFunction.transport hf hW F).val (φ g) = F.val g := by simp
-  rwa [he] at h
 
 /-- The transport commutes with right translation: by `k` on `V` and by `φ_f k` on `W`. -/
 theorem BoundedAutomorphicFunction.transport_boundedAutomorphicRepresentation
@@ -174,7 +172,7 @@ variable (μ e) in
 on `V` to the forms of type `e ∘ φ_∞⁻¹` on `W`. -/
 def formsOfTypeTransport :
     (V.formsOfType μ e).toSubmodule ≃ₗ[ℂ] (W.formsOfType (μ.map φi) (e ∘ φi.symm)).toSubmodule :=
-  (BoundedAutomorphicFunction.transport hf hW).ofSubmodules _ _ <| by
+  (BoundedAutomorphicFunction.transport hf hW).toLinearEquiv.ofSubmodules _ _ <| by
     ext F
     obtain ⟨F, rfl⟩ := (BoundedAutomorphicFunction.transport hf hW).surjective F
     simp [-mem_formsOfType_iff, BoundedAutomorphicFunction.transport_mem_formsOfType_iff hf hW hi]
