@@ -42,8 +42,9 @@ individual members.
   independent finite family combine into an independent family indexed by the sigma type.
 * `CompleteSublattice.iSupIndep_coe_iff`: a family in a complete sublattice is independent exactly
   when it is independent in the ambient lattice.
-* `iSupIndep_of_disjoint_biSup_rank_le`: in a modular lattice, a finite family is independent if
-  each member is disjoint from the supremum of the other members of at least its rank.
+* `TauCeti.iSupIndep_of_disjoint_biSup_rank_le`: in a modular lattice, a finite family is
+  independent if, for a rank function into a linear order, each member is disjoint from the
+  supremum of the other members of at least its rank.
 -/
 
 public section
@@ -172,11 +173,13 @@ theorem CompleteSublattice.iSupIndep_coe_iff {ι α : Type*} [CompleteLattice α
     {L : CompleteSublattice α} {f : ι → L} : iSupIndep (fun i ↦ (f i : α)) ↔ iSupIndep f := by
   simp only [iSupIndep_def, CompleteSublattice.disjoint_iff, CompleteSublattice.coe_iSup]
 
+namespace TauCeti
+
 /-- A finite family in a complete modular lattice is independent if, for some rank function
-`r : ι → ℕ`, each member is disjoint from the supremum of the other members of at least its
-rank. -/
-theorem iSupIndep_of_disjoint_biSup_rank_le {ι L : Type*} [CompleteLattice L] [IsModularLattice L]
-    [Finite ι] {f : ι → L} (r : ι → ℕ)
+`r : ι → β` into a linear order, each member is disjoint from the supremum of the other members of
+at least its rank. -/
+theorem iSupIndep_of_disjoint_biSup_rank_le {ι L β : Type*} [CompleteLattice L]
+    [IsModularLattice L] [LinearOrder β] [Finite ι] {f : ι → L} (r : ι → β)
     (h : ∀ i, Disjoint (f i) (⨆ (j) (_ : j ≠ i ∧ r i ≤ r j), f j)) : iSupIndep f := by
   classical
   have := Fintype.ofFinite ι
@@ -194,3 +197,5 @@ theorem iSupIndep_of_disjoint_biSup_rank_le {ι L : Type*} [CompleteLattice L] [
     intro j hj
     obtain ⟨hji, hjs⟩ := Finset.mem_erase.1 hj
     exact le_iSup₂_of_le (f := fun j (_ : j ≠ i ∧ r i ≤ r j) ↦ f j) j ⟨hji, hmin j hjs⟩ le_rfl
+
+end TauCeti

@@ -17,8 +17,8 @@ import Mathlib.Algebra.DirectSum.Module
 A family of submodules is compatible (`TauCeti.IsCompatible`) when the sublattice it generates is
 distributive. This file identifies compatibility of subspaces of a vector space with the existence
 of a common adapted basis, the form in which compatibility of the Hodge, weight and
-Kashiwara–Malgrange filtrations is used in linear algebra: one basis splits all the filtrations at
-once.
+Kashiwara–Malgrange filtrations is used in linear algebra: one basis splits finitely many subspaces
+at once, hence all of finitely many filtrations with finitely many distinct steps.
 
 * `LinearIndependent.isCompatible_span_image`: over any semiring, the spans of the subfamilies
   `v '' s i` of one linearly independent family `v` are compatible, since spans of subfamilies meet
@@ -134,21 +134,15 @@ theorem not_isCompatible_three_lines (R : Type*) [Ring R] [Nontrivial R] :
     have h₁ : e₁ ∈ (R ∙ e₁) ⊔ R ∙ (e₀ + e₁) := mem_sup_left (mem_span_singleton_self e₁)
     have h₂ : e₀ + e₁ ∈ (R ∙ e₁) ⊔ R ∙ (e₀ + e₁) := mem_sup_right (mem_span_singleton_self _)
     simpa using add_mem (neg_mem h₁) h₂
-  -- The first line meets each of the others in zero: compare coordinates.
-  have hdisj₁ : (R ∙ e₀) ⊓ R ∙ e₁ = ⊥ := by
+  -- The first line meets each of the others in zero: compare coordinate `1`, where `e₀` vanishes.
+  have hdisj (v : Fin 2 → R) (hv : v 1 = 1) : (R ∙ e₀) ⊓ R ∙ v = ⊥ := by
     refine eq_bot_iff.2 fun x hx ↦ ?_
-    obtain ⟨⟨a, rfl⟩, ⟨c, hc⟩⟩ := And.imp mem_span_singleton.1 mem_span_singleton.1 hx
-    have h0 := congrFun hc 0
-    simp [e₀, e₁] at h0
-    simp [← h0, e₀]
-  have hdisj₂ : (R ∙ e₀) ⊓ R ∙ (e₀ + e₁) = ⊥ := by
-    refine eq_bot_iff.2 fun x hx ↦ ?_
-    obtain ⟨⟨a, rfl⟩, ⟨c, hc⟩⟩ := And.imp mem_span_singleton.1 mem_span_singleton.1 hx
+    obtain ⟨⟨a, rfl⟩, ⟨c, hc⟩⟩ := And.imp mem_span_singleton.1 mem_span_singleton.1 (mem_inf.1 hx)
     have h1 := congrFun hc 1
-    have h0 := congrFun hc 0
-    simp [e₀, e₁] at h0 h1
-    simp [← h0, h1, e₀]
-  rw [inf_eq_left.2 hle, hdisj₁, hdisj₂, sup_bot_eq, span_singleton_eq_bot] at hdist
+    simp [e₀, hv] at h1
+    simp [← hc, h1]
+  rw [inf_eq_left.2 hle, hdisj e₁ (by simp [e₁]), hdisj (e₀ + e₁) (by simp [e₀, e₁]), sup_bot_eq,
+    span_singleton_eq_bot] at hdist
   simpa [e₀] using congrFun hdist 0
 
 end TauCeti
