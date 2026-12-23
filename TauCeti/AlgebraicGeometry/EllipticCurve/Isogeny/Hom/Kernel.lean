@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Ring
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Kernel
 import TauCeti.Algebra.Group.Subgroup.Map
@@ -22,7 +23,8 @@ translation by the rational point adds its base-changed image to the tautologica
 (`TauCeti.Isogeny.Hom.map_translation_tautologicalPoint`).
 
 The translation kernel is therefore the kernel on rational points transported to the
-trivial base change (`TauCeti.Isogeny.ker_eq_map_ker_pointMapHom`).
+trivial base change (`TauCeti.Isogeny.ker_eq_map_ker_pointMapHom`). In particular one is cyclic
+exactly when the other is (`TauCeti.Isogeny.isAddCyclic_ker_iff`).
 
 For a separable isogeny over a separably closed field, the action on rational points
 agrees with the class-group map `Isogeny.toPointHom`. Under these hypotheses the two
@@ -77,6 +79,13 @@ theorem ker_eq_map_ker_pointMapHom (φ : Isogeny W₁ W₂) :
       (Point.equivBaseChangeSelf W₁ : W₁.Point →+ _) := by
   refine (AddSubgroup.map_equiv_eq_of_forall_mem_iff _ fun P ↦ ?_).symm
   rw [mem_ker_iff_pointMap_eq_zero, Hom.mem_ker_pointMapHom_iff]
+
+/-- The translation kernel of an isogeny is cyclic exactly when the kernel of its point map is. -/
+theorem isAddCyclic_ker_iff (φ : Isogeny W₁ W₂) :
+    IsAddCyclic φ.ker ↔ IsAddCyclic (Hom.ofIsogeny φ).pointMapHom.ker := by
+  rw [ker_eq_map_ker_pointMapHom]
+  exact ((Hom.ofIsogeny φ).pointMapHom.ker.equivMapOfInjective _
+    (Point.equivBaseChangeSelf W₁).injective).isAddCyclic.symm
 
 end TauCeti.Isogeny
 
