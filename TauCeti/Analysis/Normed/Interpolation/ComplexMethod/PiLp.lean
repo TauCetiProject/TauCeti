@@ -379,16 +379,19 @@ private theorem isBoundedStripFunction_sumProj {F : ℂ → (C.piLp ι q₀ q₁
       BoundedContinuousFunction ℝ (PiLp q₁ fun _ : ι => X₁)}
     (hF : (C.piLp ι q₀ q₁).IsBoundedStripFunction F G) (k : ι) :
     C.IsBoundedStripFunction (fun z => C.sumProj q₀ q₁ k (F z))
-      (G.1.comp _ (PiLp.proj q₀ (𝕜 := ℂ) (fun _ : ι => X₀) k).lipschitzWith,
-        G.2.comp _ (PiLp.proj q₁ (𝕜 := ℂ) (fun _ : ι => X₁) k).lipschitzWith) :=
-  ⟨(C.sumProj q₀ q₁ k).differentiable.comp_diffContOnCl hF.diffContOnCl,
-    by simpa only [image_image] using
-      (C.sumProj q₀ q₁ k).lipschitzWith.isBounded_image hF.isBounded,
-    fun t => by
-      rw [hF.apply_mul_I, sumProj_fstToSum, BoundedContinuousFunction.comp_apply, PiLp.proj_apply],
-    fun t => by
-      rw [hF.apply_one_add_mul_I, sumProj_sndToSum, BoundedContinuousFunction.comp_apply,
-        PiLp.proj_apply]⟩
+      ((PiLp.proj q₀ (𝕜 := ℂ) (fun _ : ι => X₀) k).compLeftContinuousBounded ℝ G.1,
+        (PiLp.proj q₁ (𝕜 := ℂ) (fun _ : ι => X₁) k).compLeftContinuousBounded ℝ G.2) := by
+  have h (x : (C.piLp ι q₀ q₁).inter) :
+      C.fstToSum (PiLp.proj q₀ (𝕜 := ℂ) (fun _ : ι => X₀) k ((C.piLp ι q₀ q₁).interFst x)) =
+        C.sndToSum (PiLp.proj q₁ (𝕜 := ℂ) (fun _ : ι => X₁) k ((C.piLp ι q₀ q₁).interSnd x)) :=
+    sumSpace_ext _ <| by simpa using congrFun ((C.piLp ι q₀ q₁).embed₀_interFst x) k
+  -- Identify `sumProj` by its endpoint restrictions, without unfolding its hidden body.
+  have hproj := (C.piLp ι q₀ q₁).sumLift_unique
+    (C.fstToSum.comp (PiLp.proj q₀ (𝕜 := ℂ) (fun _ : ι => X₀) k))
+    (C.sndToSum.comp (PiLp.proj q₁ (𝕜 := ℂ) (fun _ : ι => X₁) k)) h (f := C.sumProj q₀ q₁ k)
+    (by ext; simp) (by ext; simp)
+  rw [hproj]
+  exact hF.map (D := C) (PiLp.proj q₀ (fun _ : ι => X₀) k) (PiLp.proj q₁ (fun _ : ι => X₁) k) h
 
 /-- The normalized reverse inequality: for `0 < θ < 1` and `q < ∞`, if `F` is a bounded-boundary
 strip function for `(ℓ^{q₀}(X₀), ℓ^{q₁}(X₁))` with `F θ = v` and boundary traces of norm at most
@@ -444,7 +447,7 @@ private theorem sum_norm_piLpProj_rpow_le_one (hθ : θ ∈ Ioo 0 1)
   · rw [Fin.forall_fin_two]
     exact ⟨fun h => .of_forall fun t => hsum₀ t h, fun h => .of_forall fun t => hsum₁ t h⟩
   · simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
-    simpa only [BoundedContinuousFunction.comp_apply, PiLp.proj_apply] using
+    simpa only [ContinuousLinearMap.compLeftContinuousBounded_apply, PiLp.proj_apply] using
       norm_le_exp_stripPoisson hθ (isBoundedStripFunction_sumProj hF k)
         (by rw [toSum_piLpProj, hFθ]) hε
 
