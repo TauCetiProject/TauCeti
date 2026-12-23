@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedHallInner
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.JackLaplaceBeltrami.Basic
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
-import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.RepresentationTheory.Symmetric.Stable.PDeriv
@@ -18,8 +17,8 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Homogeneous
 /-!
 # The Laplace–Beltrami operator of the Jack functions on the ring of symmetric functions
 
-Over a `ℚ`-algebra `R`, with `α ∈ R`, this file defines the operator `□(α)` on the ring `Λ_R` of
-symmetric functions given in the power sums by
+Over a commutative ring `R` in which `2` is invertible, with `α ∈ R`, this file defines
+the operator `□(α)` on the ring `Λ_R` of symmetric functions given in the power sums by
 
 `□(α) = ½ (α ∑_{r, s ≥ 1} p_(r + s) p_r^⊥ p_s^⊥ + ∑_{r, s ≥ 1} p_r p_s p_(r + s)^⊥`
 `          + (α - 1) ∑_{r ≥ 1} (r - 1) p_r p_r^⊥)`,
@@ -34,10 +33,11 @@ setting a variable to zero, but on symmetric functions of degree `n` they become
 
 The first two sums are adjoint to each other for the scalar product
 `⟨p_λ, p_μ⟩_α = δ_(λμ) z_λ α^ℓ(λ)`, for which `α p_r^⊥` is the adjoint of multiplication by `p_r`,
-and the third is self-adjoint. So `□(α)` is self-adjoint, and its eigenvectors with different
-eigenvalues are orthogonal: over a field this is
-`LinearMap.IsAdjointPair.apply_eq_zero_of_mem_genEigenspace`. For generic `α`, the Jack functions
-`P_λ^(α)` are its eigenvectors that are triangular in the monomial symmetric functions, and
+and the third is self-adjoint. So over a `ℚ`-algebra, where this scalar product is defined, `□(α)`
+is self-adjoint, and its eigenvectors for two eigenvalues whose difference is a unit are orthogonal
+(`LinearMap.IsAdjointPair.apply_eq_zero_of_mem_genEigenspace`). Over a field this applies to any two
+different eigenvalues. Over a field and for generic `α`, the Jack functions `P_λ^(α)` are the
+eigenvectors of `□(α)` that are triangular in the monomial symmetric functions, and
 self-adjointness is what makes them orthogonal when their eigenvalues differ.
 
 ## Main definitions
@@ -76,13 +76,13 @@ namespace TauCeti.Jack
 
 open MvPolynomial Finset SymmetricFunction
 
-variable {R : Type*} [CommRing R] [Algebra ℚ R]
+variable {R : Type*} [CommRing R] [Invertible (2 : R)]
 
 /-! ### The operator -/
 
 /-- The sum defining `□(α)`, cut off at the power sums `p_r` with `r < N`. -/
 private noncomputable def truncated (α : R) (N : ℕ) : Module.End R (SymmetricFunction R) :=
-  algebraMap ℚ R 2⁻¹ •
+  ⅟(2 : R) •
     (α • ∑ r ∈ range N, ∑ s ∈ range N, LinearMap.mulLeft R (psumOrZero R (r + s)) ∘ₗ
         skew R (psumOrZero R r) ∘ₗ skew R (psumOrZero R s) +
       ∑ r ∈ range N, ∑ s ∈ range N, LinearMap.mulLeft R (psumOrZero R r * psumOrZero R s) ∘ₗ
@@ -91,7 +91,7 @@ private noncomputable def truncated (α : R) (N : ℕ) : Module.End R (Symmetric
         (LinearMap.mulLeft R (psumOrZero R r) ∘ₗ skew R (psumOrZero R r)))
 
 private theorem truncated_apply (α : R) (N : ℕ) (x : SymmetricFunction R) :
-    truncated α N x = algebraMap ℚ R 2⁻¹ •
+    truncated α N x = ⅟(2 : R) •
       (α • ∑ r ∈ range N, ∑ s ∈ range N, psumOrZero R (r + s) *
           skew R (psumOrZero R r) (skew R (psumOrZero R s) x) +
         ∑ r ∈ range N, ∑ s ∈ range N, psumOrZero R r * psumOrZero R s *
@@ -153,7 +153,7 @@ The sums run up to any bound `N` beyond which `p_r^⊥ x` vanishes; such a bound
 degree `n`. The terms with `r = 0` or `s = 0` are zero. -/
 theorem stableLaplaceBeltrami_apply (α : R) {N : ℕ} {x : SymmetricFunction R}
     (hx : ∀ r, N ≤ r → skew R (psumOrZero R r) x = 0) :
-    stableLaplaceBeltrami α x = algebraMap ℚ R 2⁻¹ •
+    stableLaplaceBeltrami α x = ⅟(2 : R) •
       (α • ∑ r ∈ range N, ∑ s ∈ range N, psumOrZero R (r + s) *
           skew R (psumOrZero R r) (skew R (psumOrZero R s) x) +
         ∑ r ∈ range N, ∑ s ∈ range N, psumOrZero R r * psumOrZero R s *
@@ -162,7 +162,7 @@ theorem stableLaplaceBeltrami_apply (α : R) {N : ℕ} {x : SymmetricFunction R}
           (psumOrZero R r * skew R (psumOrZero R r) x)) := by
   rw [stableLaplaceBeltrami_eq_truncated α hx, truncated_apply]
 
-omit [Algebra ℚ R] in
+omit [Invertible (2 : R)] in
 /-- The products `p_r p_s` in the definition of `□(α)`, grouped by `r + s`. -/
 private theorem sum_sum_psumOrZero_mul_skew {N : ℕ} {x : SymmetricFunction R}
     (hx : ∀ r, N ≤ r → skew R (psumOrZero R r) x = 0) :
@@ -234,14 +234,13 @@ theorem stableLaplaceBeltrami_mul (α : R) {N : ℕ} {x y : SymmetricFunction R}
     exact sum_congr rfl fun r _ => by ring
   rw [h₁, h₂, h₃]
   simp only [smul_mul_assoc, mul_smul_comm, add_mul, mul_add, smul_add, smul_smul,
-    mul_right_comm _ α (2 : R), algebraMap_inv_mul_ofNat (K := ℚ) (A := R) two_ne_zero,
-    ← mul_assoc, one_mul]
+    mul_right_comm _ α (2 : R), invOf_mul_self (2 : R), ← mul_assoc, one_mul]
   abel
 
 /-- **The value on a power sum**:
 `□(α) p_n = (n / 2) (∑_{r + s = n} p_r p_s + (α - 1) (n - 1) p_n)`, where `r, s ≥ 1`. -/
 theorem stableLaplaceBeltrami_of_stablePsum (α : R) {n : ℕ} (hn : n ≠ 0) :
-    stableLaplaceBeltrami α (DirectSum.of _ n (stablePsum R hn)) = algebraMap ℚ R (n / 2) •
+    stableLaplaceBeltrami α (DirectSum.of _ n (stablePsum R hn)) = (⅟(2 : R) * n) •
       (∑ p ∈ antidiagonal n, psumOrZero R p.1 * psumOrZero R p.2 +
         ((α - 1) * (n - 1)) • DirectSum.of _ n (stablePsum R hn)) := by
   have hN : ∀ r, n + 1 ≤ r →
@@ -265,13 +264,13 @@ theorem stableLaplaceBeltrami_of_stablePsum (α : R) {n : ℕ} (hn : n ≠ 0) :
   rw [stableLaplaceBeltrami_apply α hN, sum_sum_psumOrZero_mul_skew hN,
     Finset.Nat.sum_antidiagonal_eq_sum_range_succ fun a b => psumOrZero R a * psumOrZero R b]
   simp only [hsecond, mul_zero, sum_const_zero, smul_zero, zero_add, ← smul_mul_assoc, hsingle]
-  rw [psumOrZero_of_ne_zero R hn, div_eq_inv_mul]
+  rw [psumOrZero_of_ne_zero R hn]
   simp only [Algebra.smul_def, map_mul, map_sub, map_natCast, map_one]
   ring
 
 /-! ### Self-adjointness -/
 
-private theorem jackHallInner_truncated (α : R) (N : ℕ) (x y : SymmetricFunction R) :
+private theorem jackHallInner_truncated [Algebra ℚ R] (α : R) (N : ℕ) (x y : SymmetricFunction R) :
     jackHallInner R α (truncated α N x) y = jackHallInner R α x (truncated α N y) := by
   -- the first two sums are adjoint to each other, and each term of the third is self-adjoint
   have h₁ (r s : ℕ) (x y : SymmetricFunction R) :
@@ -296,7 +295,7 @@ private theorem jackHallInner_truncated (α : R) (N : ℕ) (x y : SymmetricFunct
 
 /-- **The stable Laplace–Beltrami operator is self-adjoint** for the `α`-scalar product:
 `⟨□(α) x, y⟩_α = ⟨x, □(α) y⟩_α`. -/
-theorem isSelfAdjoint_stableLaplaceBeltrami (α : R) :
+theorem isSelfAdjoint_stableLaplaceBeltrami [Algebra ℚ R] (α : R) :
     (jackHallInner R α).IsSelfAdjoint (stableLaplaceBeltrami α) := by
   intro x y
   obtain ⟨N, hN⟩ := exists_forall_skew_psumOrZero_eq_zero x
@@ -311,7 +310,7 @@ section Specialization
 
 variable {d N : ℕ} {x : SymmetricFunction R}
 
-omit [Algebra ℚ R] in
+omit [Invertible (2 : R)] in
 /-- The second-order part of the operator in one of the `d` variables, doubled:
 `Xᵢ² ∂ᵢ² F` by two applications of `∂ᵢ F = ∑_r Xᵢ^(r - 1) (p_r^⊥ x)(X)`. -/
 private theorem two_nsmul_X_sq_mul_hasseDeriv
@@ -346,7 +345,7 @@ private theorem two_nsmul_X_sq_mul_hasseDeriv
     · rw [Nat.add_sub_cancel]
       ring
 
-omit [Algebra ℚ R] in
+omit [Invertible (2 : R)] in
 /-- The second-order part of the operator in `d` variables, doubled. -/
 private theorem two_nsmul_sum_X_sq_mul_hasseDeriv
     (hx : ∀ r, N ≤ r → skew R (psumOrZero R r) x = 0) :
@@ -376,7 +375,7 @@ private theorem two_nsmul_sum_X_sq_mul_hasseDeriv
     · rw [← sum_mul, sum_X_pow_eq_specialization_psumOrZero R (r := r + 1 + s) (by omega)]
       simp
 
-omit [Algebra ℚ R] in
+omit [Invertible (2 : R)] in
 /-- `∑_{a + b = r} (∑ᵢ Xᵢ^a) (∑ⱼ Xⱼ^b)` for `r ≥ 1`, with the two terms containing
 `psum _ _ 0 = d` split off. -/
 private theorem sum_range_psum_mul_psum (d : ℕ) {r : ℕ} (hr : r ≠ 0) :
@@ -406,7 +405,7 @@ private theorem sum_range_psum_mul_psum (d : ℕ) {r : ℕ} (hr : r ≠ 0) :
   rw [psum, sum_X_pow_eq_specialization_psumOrZero R hr]
   ring
 
-omit [Algebra ℚ R] in
+omit [Invertible (2 : R)] in
 /-- `2 ∑_{i < j} ∑_{a + b = r} Xᵢ^a Xⱼ^b = ∑_{a + b = r} p_a p_b + (2d - r - 1) p_r` in `d`
 variables, for `r ≥ 1`, where `a, b ≥ 1` on the right. -/
 private theorem two_nsmul_sum_sum_Ioi_sum_pow_mul_pow (d : ℕ) {r : ℕ} (hr : r ≠ 0) :
@@ -431,7 +430,7 @@ private theorem two_nsmul_sum_sum_Ioi_sum_pow_mul_pow (d : ℕ) {r : ℕ} (hr : 
   rw [sum_X_pow_eq_specialization_psumOrZero R hr, sum_range_psum_mul_psum d hr]
   ring
 
-omit [Algebra ℚ R] in
+omit [Invertible (2 : R)] in
 /-- The first-order part of the operator in `d` variables, doubled. -/
 private theorem two_nsmul_sum_sum_Ioi_demazure
     (hx : ∀ r, N ≤ r → skew R (psumOrZero R r) x = 0) :
@@ -505,7 +504,7 @@ theorem specialization_stableLaplaceBeltrami (α : R) (d : ℕ) (x : SymmetricFu
             skew R (psumOrZero R (r + s)) x +
           (α - 1) • ∑ r ∈ range N, ((r : R) - 1) •
             (psumOrZero R r * skew R (psumOrZero R r) x)) by
-    rw [← h, smul_smul, algebraMap_inv_mul_ofNat two_ne_zero, one_smul, sub_self]
+    rw [← h, smul_smul, invOf_mul_self, one_smul, sub_self]
   rw [ofNat_smul_eq_nsmul, smul_sub, laplaceBeltrami_apply, smul_add, smul_comm 2 α,
     two_nsmul_sum_X_sq_mul_hasseDeriv hx, two_nsmul_sum_sum_Ioi_demazure hx, hE, hC]
   simp only [map_add, map_smul]
@@ -514,8 +513,8 @@ theorem specialization_stableLaplaceBeltrami (α : R) (d : ℕ) (x : SymmetricFu
 /-- The stable Laplace–Beltrami operator is compatible with a change of coefficients, which acts
 on the parameter `α` as well. -/
 @[simp]
-theorem stableLaplaceBeltrami_map {S : Type*} [CommRing S] [Algebra ℚ S] (f : R →+* S) (α : R)
-    (x : SymmetricFunction R) :
+theorem stableLaplaceBeltrami_map {S : Type*} [CommRing S] [Invertible (2 : S)] (f : R →+* S)
+    (α : R) (x : SymmetricFunction R) :
     stableLaplaceBeltrami (f α) (SymmetricFunction.map f x) =
       SymmetricFunction.map f (stableLaplaceBeltrami α x) := by
   refine ext_specialization fun d => ?_

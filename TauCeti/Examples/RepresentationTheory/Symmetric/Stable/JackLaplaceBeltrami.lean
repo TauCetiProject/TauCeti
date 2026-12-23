@@ -10,11 +10,11 @@ public import TauCeti.RepresentationTheory.Symmetric.Stable.JackLaplaceBeltrami
 /-!
 # The Jack symmetric functions of degree two as eigenvectors
 
-Checks of `TauCeti.Jack.stableLaplaceBeltrami` in degree two over a commutative `ℚ`-algebra. The
-Jack symmetric functions `J_(2) = p₁² + α p₂` and `J_(1,1) = p₁² - p₂` are eigenvectors of `□(α)`
-with eigenvalues `α` and `-1`. These are the values of `α n(λ') - n(λ)` at `λ = (2)` and
-`λ = (1, 1)`, where `n(λ) = ∑ᵢ i λᵢ` with `i` counted from `0`. They fix the normalization of the
-three terms of the operator.
+Checks of `TauCeti.Jack.stableLaplaceBeltrami` in degree two over a commutative ring in which `2` is
+invertible. The Jack symmetric functions `J_(2) = p₁² + α p₂` and `J_(1,1) = p₁² - p₂` are
+eigenvectors of `□(α)` with eigenvalues `α` and `-1`. These are the values of `α n(λ') - n(λ)` at
+`λ = (2)` and `λ = (1, 1)`, where `n(λ) = ∑ᵢ i λᵢ` with `i` counted from `0`. They fix the
+normalization of the three terms of the operator.
 
 ## References
 
@@ -28,7 +28,7 @@ namespace TauCeti.Examples
 
 open TauCeti.SymmetricFunction TauCeti.Jack
 
-variable {R : Type*} [CommRing R] [Algebra ℚ R]
+variable {R : Type*} [CommRing R] [Invertible (2 : R)]
 
 local notation "p₁" => DirectSum.of (fun k => stableSymmetricSubmodule R k) 1
   (stablePsum R one_ne_zero)
