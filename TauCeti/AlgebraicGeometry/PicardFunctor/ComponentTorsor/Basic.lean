@@ -43,8 +43,9 @@ For a smooth proper geometrically connected family of curves `f`:
   surjective, and the class of the torsor in `Sheaf.NonabelianH1` is trivial exactly when
   `Picᵈ_{X/S}` has a section over `S` (`TauCeti.GroupScheme.mk_toTorsor_eq_one_iff`).
 * `Picᵈ_{X/S}` is proper over `S` when `Pic⁰_{X/S}` is (`isProper_picardComponent`), and
-  smooth when `Pic⁰_{X/S}` is (`smooth_picardComponent`), by fppf descent along the torsor.
-  Neither conclusion needs a section of `f` or of `Picᵈ_{X/S}`.
+  smooth, or smooth of a given relative dimension, when `Pic⁰_{X/S}` is
+  (`smooth_picardComponent`, `smoothOfRelativeDimension_picardComponent`), by fppf descent along
+  the torsor. No conclusion needs a section of `f` or of `Picᵈ_{X/S}`.
 * The addition `picardComponentAdd` is `Pic⁰_{X/S}`-equivariant in each variable. Hence **the
   classes of the torsors add**: under the contracted product of torsors under the commutative
   group `Pic⁰_{X/S}`, the class of `Picᵈ⁺ᵉ_{X/S}` is the product of the classes of `Picᵈ_{X/S}`
@@ -64,8 +65,9 @@ For a smooth proper geometrically connected family of curves `f`:
 * the instance `ModObj (picardComponent f 0) (picardComponent f d)`: the action on `Picᵈ_{X/S}`;
 * `TauCeti.AlgebraicGeometry.isTorsor_picardComponent`: `Picᵈ_{X/S}` is a `Pic⁰_{X/S}`-torsor;
 * `TauCeti.AlgebraicGeometry.isProper_picardComponent`,
-  `TauCeti.AlgebraicGeometry.smooth_picardComponent`: properness and smoothness inherited from
-  `Pic⁰_{X/S}`;
+  `TauCeti.AlgebraicGeometry.smooth_picardComponent`,
+  `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_picardComponent`: properness, smoothness
+  and relative dimension inherited from `Pic⁰_{X/S}`;
 * the instance `TauCeti.AlgebraicGeometry.isIso_leftSMul_picardComponent`: the action is simply
   transitive, so the difference morphism of pseudo-torsors
   `TauCeti.ModObj.diff : Picᵈ_{X/S} ×_S Picᵈ_{X/S} ⟶ Pic⁰_{X/S}` applies; it sends `(L, M)` to
@@ -455,6 +457,13 @@ is. No section of `f` and no section of `Picᵈ_{X/S}` is needed. -/
 theorem smooth_picardComponent [Smooth (picardComponent f 0).hom] :
     Smooth (picardComponent f d).hom :=
   GroupScheme.smooth_of_isTorsor (isTorsor_picardComponent f d)
+
+/-- **`Picᵈ_{X/S}` is smooth of relative dimension `n` when `Pic⁰_{X/S}` is**, as every torsor
+under a group scheme smooth of relative dimension `n` is. -/
+theorem smoothOfRelativeDimension_picardComponent {n : ℕ}
+    [SmoothOfRelativeDimension n (picardComponent f 0).hom] :
+    SmoothOfRelativeDimension n (picardComponent f d).hom :=
+  GroupScheme.smoothOfRelativeDimension_of_isTorsor (isTorsor_picardComponent f d)
 
 /-! ### The difference morphism -/
 
