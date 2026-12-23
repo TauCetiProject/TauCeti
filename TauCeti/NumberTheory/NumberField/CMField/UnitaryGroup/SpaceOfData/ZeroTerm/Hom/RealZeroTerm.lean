@@ -85,9 +85,9 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] [DecidableEq (Infini
 
 /-- The **real zero term** of a base-adapted splitting `D` of `V` over `V₀` on `Hom(V, T)`: the
 value at `0` in the real mixed model of the splitting of `Hom(V, T)` over `Hom(V₀, T)` induced by
-`D`, for the theta functionals `θ` of `Hom(V, T)` and `θ₀` of `Hom(V₀, T)` and the slices taken
-against the right-invariant probability measure `μ`. The form `θ` is invariant under the rational
-vectors and nonzero, so that the zero term at `0` is nonzero. -/
+`D`, for a nonzero form `θ` on `Hom(V, T)` invariant under the rational vectors (so that the zero
+term at `0` is nonzero), the theta functional `θ₀` of `Hom(V₀, T)` and the slices taken against the
+right-invariant probability measure `μ`. -/
 def realZeroTerm :
     Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s)) →L[ℂ]
       Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s₀)) :=
@@ -139,10 +139,8 @@ theorem zeroTerm_homSource_realIntegrated
 @[simp]
 theorem realZeroTerm_vacuum :
     realZeroTerm W h₄ h₇ hD T μ hθ h_ne hθ₀ ReproducingModel.vacuum = ReproducingModel.vacuum := by
-  rw [realZeroTerm_def, IsAdapted.mixedModel_slice, ContinuousLinearMap.comp_apply, mulVec_zero,
-    HeisenbergDatum.Representation.zero_apply]
-  exact ((isAdapted_homSource D T hD).exists_apply_zero_dataWeilRep_realIntegrated_eq W h₄ h₇
-    ((D.homSource T).isMixedLaw_slice W μ hθ hθ₀)).choose_spec.1
+  rw [realZeroTerm_def, Fock.MixedModel.slice_vacuum, dotProduct_zero, neg_zero, Complex.exp_zero,
+    one_smul]
 
 /-- **The real zero term depends only on `ι` and the span of `k`**: if a base-adapted splitting
 `D'` of `V` over `V₀` has the core embedding of `D` and `k'ᴴ J k = 0`, it has the real zero term of
@@ -192,9 +190,9 @@ theorem realZeroTerm_comp {D' : IsotropicSplitting V₀.gram V₁.gram q}
   simp only [realZeroTerm_def]
   exact hD.mixedModel_homSource_slice_zero_eq_comp T W h₄ h₇ hθ hθ₀ hD' hθ₁ _ _ _
 
-/-- **Real zero terms are onto on vectors of finite moments** (Determinants 3.6 (a)): every Fock
-vector of finite moments of `Hom(V₀, T)` is the real zero term along `D` of a Fock vector of finite
-moments of `Hom(V, T)`. -/
+/-- **Real zero terms are onto on vectors of finite moments**: every Fock vector of finite
+moments of `Hom(V₀, T)` is the real zero term along `D` of a Fock vector of finite moments of
+`Hom(V, T)`. -/
 theorem exists_hasFiniteMoments_realZeroTerm_eq
     {v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s₀))}
     (hv : Fock.HasFiniteMoments v) :
