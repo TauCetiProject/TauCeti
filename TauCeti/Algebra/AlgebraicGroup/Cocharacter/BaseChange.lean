@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
+public import TauCeti.Algebra.Bialgebra.ScalarConjugation
 
 /-!
 # Base change of a cocharacter
@@ -22,6 +23,12 @@ the base-changed cocharacter at `1 ⊗ h` are the images in `S` of those of `l` 
 (`BialgHom.coeff_toMultiplicativeBialgEquiv_baseChangeCocharacter_one_tmul`). This is the
 hypothesis under which the weight spaces of a coalgebra morphism to a group algebra commute with
 base change.
+
+An automorphism `σ` of `S` over `R` acts on the cocharacters of `Spec (S ⊗[R] H)` through the
+coefficients of the Laurent polynomials (`BialgHom.scalarConjCocharacter`). This is an action
+(`BialgHom.scalarConjCocharacter_one`, `BialgHom.scalarConjCocharacter_mul`), it is compatible with
+homomorphisms of groups over `S` (`BialgHom.scalarConjCocharacter_comp`), and it fixes the
+cocharacters defined over `R` (`BialgHom.scalarConjCocharacter_baseChangeCocharacter`).
 
 ## References
 
@@ -70,5 +77,65 @@ theorem coeff_toMultiplicativeBialgEquiv_baseChangeCocharacter_one_tmul
   obtain ⟨n, rfl⟩ := Multiplicative.ofAdd.surjective n
   simp [AddMonoidAlgebra.coeff_toMultiplicativeBialgEquiv_apply,
     Finsupp.mapDomain_apply_of_injective Multiplicative.ofAdd.injective]
+
+/-! ### Automorphisms of the scalars -/
+
+section ScalarConj
+
+variable {S} (σ τ : S ≃ₐ[R] S) (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S)
+
+/-- An automorphism `σ` of `S` over `R` acts on the cocharacters `l` of `Spec (S ⊗[R] H)`. The
+cocharacter `σ l` is obtained by applying `σ` to the coefficients of the Laurent polynomials
+`l (1 ⊗ h)`. -/
+noncomputable def scalarConjCocharacter : S ⊗[R] H →ₐc[S] LaurentPolynomial S :=
+  (AddMonoidAlgebra.scalarTensorBialgEquiv R S (G := ℤ)).toBialgHom.comp
+    (((AddMonoidAlgebra.scalarTensorBialgEquiv R S (G := ℤ)).symm.toBialgHom.comp l).scalarConj σ)
+
+/-- On the original coordinate algebra, `σ` acts on the coefficients of a cocharacter. -/
+@[simp]
+theorem scalarConjCocharacter_one_tmul (h : H) :
+    l.scalarConjCocharacter σ (1 ⊗ₜ h) =
+      AddMonoidAlgebra.mapRingEquiv ℤ σ.toRingEquiv (l (1 ⊗ₜ h)) := by
+  simpa [scalarConjCocharacter] using
+    AddMonoidAlgebra.scalarTensorBialgEquiv_smul_symm σ (l (1 ⊗ₜ h))
+
+/-- The identity automorphism fixes every cocharacter. -/
+@[simp]
+theorem scalarConjCocharacter_one : l.scalarConjCocharacter 1 = l := by
+  ext x : 1
+  simp [scalarConjCocharacter]
+
+/-- A product of automorphisms acts on cocharacters by successive transport. -/
+theorem scalarConjCocharacter_mul :
+    l.scalarConjCocharacter (σ * τ) =
+      (l.scalarConjCocharacter τ).scalarConjCocharacter σ := by
+  ext x : 1
+  simp [scalarConjCocharacter, ← BialgHom.comp_assoc, BialgHom.scalarConj_mul]
+
+/-- A cocharacter fixed by `σ` is fixed by every power of `σ`. -/
+theorem scalarConjCocharacter_pow_eq_self {σ : S ≃ₐ[R] S}
+    {l : S ⊗[R] H →ₐc[S] LaurentPolynomial S} (h : l.scalarConjCocharacter σ = l) (n : ℕ) :
+    l.scalarConjCocharacter (σ ^ n) = l := by
+  induction n with
+  | zero => rw [pow_zero, scalarConjCocharacter_one]
+  | succ n ih => rw [pow_succ, scalarConjCocharacter_mul, h, ih]
+
+/-- A cocharacter that is defined over `R` is fixed by the automorphisms of `S` over `R`. -/
+@[simp]
+theorem scalarConjCocharacter_baseChangeCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
+    (l.baseChangeCocharacter S).scalarConjCocharacter σ = l.baseChangeCocharacter S := by
+  refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
+  ext n
+  simp [Algebra.ofId_apply]
+
+/-- The action of `σ` on cocharacters is compatible with a homomorphism of groups over `S`: it
+transports both the cocharacter and the homomorphism. -/
+theorem scalarConjCocharacter_comp {H' : Type*} [Semiring H'] [Bialgebra R H']
+    (f : S ⊗[R] H' →ₐc[S] S ⊗[R] H) :
+    (l.comp f).scalarConjCocharacter σ = (l.scalarConjCocharacter σ).comp (f.scalarConj σ) := by
+  rw [scalarConjCocharacter, scalarConjCocharacter, BialgHom.comp_assoc, ← scalarConj_comp,
+    BialgHom.comp_assoc]
+
+end ScalarConj
 
 end BialgHom

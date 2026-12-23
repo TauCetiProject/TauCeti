@@ -7,8 +7,8 @@ module
 
 public import Mathlib.FieldTheory.AbsoluteGaloisGroup
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocharacterClass.Basic
-public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.AlgEquiv
 public import TauCeti.FieldTheory.Galois.FixedField
 import Mathlib.Topology.Algebra.OpenSubgroup
@@ -43,36 +43,31 @@ variable {k K : Type u} [CommRing k] [CommRing K] [Algebra k K]
   {H G : CommHopfAlgCat.{u} k}
 
 local notation "L" => CommHopfAlgCat.of K (LaurentPolynomial K)
-local notation "laurentBaseChange" => AddMonoidAlgebra.scalarTensorBialgEquiv k K (G := ℤ)
 
 /-- Transport a cocharacter of a base-changed group by a base-ring automorphism of the
 scalar ring. The coordinate of the multiplicative group is fixed under this transport. -/
 noncomputable def scalarConjCocharacter (σ : K ≃ₐ[k] K) (μ : baseChange (K := K) H ⟶ L) :
     baseChange (K := K) H ⟶ L :=
-  CommHopfAlgCat.ofHom ((laurentBaseChange).toBialgHom.comp
-    (((laurentBaseChange).symm.toBialgHom.comp μ.hom).scalarConj σ))
+  CommHopfAlgCat.ofHom (μ.hom.scalarConjCocharacter σ)
 
 /-- On the original coordinate algebra, transport acts on the Laurent-polynomial coefficients. -/
 @[simp]
 theorem scalarConjCocharacter_hom_one_tmul (σ : K ≃ₐ[k] K)
     (μ : baseChange (K := K) H ⟶ L) (h : H) :
     (scalarConjCocharacter σ μ).hom (1 ⊗ₜ h) =
-      AddMonoidAlgebra.mapRingEquiv ℤ σ.toRingEquiv (μ.hom (1 ⊗ₜ h)) := by
-  simpa [scalarConjCocharacter] using
-    AddMonoidAlgebra.scalarTensorBialgEquiv_smul_symm σ (μ.hom (1 ⊗ₜ h))
+      AddMonoidAlgebra.mapRingEquiv ℤ σ.toRingEquiv (μ.hom (1 ⊗ₜ h)) :=
+  μ.hom.scalarConjCocharacter_one_tmul σ h
 
 /-- The identity automorphism fixes a cocharacter. -/
 @[simp]
 theorem scalarConjCocharacter_one (μ : baseChange (K := K) H ⟶ L) :
-    scalarConjCocharacter 1 μ = μ := by
-  apply CommHopfAlgCat.hom_ext
-  simp [scalarConjCocharacter]
+    scalarConjCocharacter 1 μ = μ :=
+  CommHopfAlgCat.hom_ext μ.hom.scalarConjCocharacter_one
 
 /-- Transport by a product of automorphisms is successive transport. -/
 theorem scalarConjCocharacter_mul (σ τ : K ≃ₐ[k] K) (μ : baseChange (K := K) H ⟶ L) :
-    scalarConjCocharacter (σ * τ) μ = scalarConjCocharacter σ (scalarConjCocharacter τ μ) := by
-  apply CommHopfAlgCat.hom_ext
-  simp [scalarConjCocharacter, ← BialgHom.comp_assoc, BialgHom.scalarConj_mul]
+    scalarConjCocharacter (σ * τ) μ = scalarConjCocharacter σ (scalarConjCocharacter τ μ) :=
+  CommHopfAlgCat.hom_ext (μ.hom.scalarConjCocharacter_mul σ τ)
 
 private theorem scalarConjCocharacter_innerConjugation (σ : K ≃ₐ[k] K)
     (g : HopfAlgebra.points (H := baseChange (K := K) H) (CommAlgCat.of K K))
@@ -80,14 +75,13 @@ private theorem scalarConjCocharacter_innerConjugation (σ : K ≃ₐ[k] K)
     scalarConjCocharacter σ (((baseChange (K := K) H).innerConjugationIso g).hom ≫ μ) =
       ((baseChange (K := K) H).innerConjugationIso (scalarConjGroundPoint (H := H) σ g)).hom ≫
         scalarConjCocharacter σ μ := by
-  have h := scalarConj_innerConjugation (H := H)
-    (G := CommHopfAlgCat.of k (LaurentPolynomial k)) σ g
-    (CommHopfAlgCat.ofHom ((laurentBaseChange).symm.toBialgHom.comp μ.hom))
+  have h := scalarConj_innerConjugation (H := H) (G := H) σ g
+    (CommHopfAlgCat.ofHom (BialgHom.id K _))
+  simp only [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom, BialgHom.scalarConj_id,
+    BialgHom.id_comp] at h
   apply CommHopfAlgCat.hom_ext
-  simp only [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom] at h
-  simpa only [scalarConjCocharacter, CommHopfAlgCat.hom_comp,
-    CommHopfAlgCat.hom_ofHom, ← BialgHom.comp_assoc] using
-      congrArg ((laurentBaseChange).toBialgHom.comp) h
+  simp only [scalarConjCocharacter, CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom,
+    BialgHom.scalarConjCocharacter_comp, h]
 
 private noncomputable def scalarConjClass (σ : K ≃ₐ[k] K) :
     CocharacterClass (baseChange (K := K) H) → CocharacterClass (baseChange (K := K) H) :=
@@ -136,7 +130,7 @@ theorem map_baseChangeMap_smul (σ : K ≃ₐ[k] K) (f : G ⟶ H)
   congr 1
   apply CommHopfAlgCat.hom_ext
   simp only [scalarConjCocharacter, CommHopfAlgCat.hom_ofHom, CommHopfAlgCat.hom_comp,
-    ← BialgHom.comp_assoc, BialgHom.scalarConj_comp]
+    BialgHom.scalarConjCocharacter_comp]
   rw [BialgHom.scalarConj_baseChange]
 
 end Scalar
