@@ -61,28 +61,26 @@ theorem ker_evalOne :
     let F : ℤ → Submodule R R := fun p ↦ I ^ (-p).toNat
     have hF : Monotone F := fun _ _ h ↦ Ideal.pow_le_pow_right (by omega)
     let y : Finsupp.submodule F :=
-      ⟨Finsupp.equivMapDomain (Equiv.neg ℤ) (f : R[T;T⁻¹]).coeff, fun p ↦ by
-        simpa only [Finsupp.equivMapDomain_apply, Equiv.neg_symm, Equiv.neg_apply] using
-          mem_extendedReesAlgebra_iff.mp f.property (-p)⟩
+      ⟨(invert (f : R[T;T⁻¹])).coeff, fun p ↦ by
+        simpa only [invert_apply] using mem_extendedReesAlgebra_iff.mp f.property (-p)⟩
     have hy : y ∈ LinearMap.ker (TauCeti.ReesModule.evalOne F) := by
-      rw [LinearMap.mem_ker,
-        TauCeti.ReesModule.evalOne_apply]
-      rw [evalOne_apply, laurentEval_one_eq_sum] at heval
-      simpa only [y, Finsupp.sum_equivMapDomain] using heval
+      rw [LinearMap.mem_ker, TauCeti.ReesModule.evalOne_apply]
+      change (invert (f : R[T;T⁻¹])).coeff.sum (fun _ c ↦ c) = 0
+      rw [← laurentEval_one_eq_sum, TauCeti.laurentEval_invert, inv_one]
+      simpa [evalOne_apply] using heval
     rw [TauCeti.ReesModule.ker_evalOne hF] at hy
     obtain ⟨x, hx⟩ := hy
-    let g : R[T;T⁻¹] := AddMonoidAlgebra.ofCoeff
-      (Finsupp.equivMapDomain (Equiv.neg ℤ) (x : ℤ →₀ R))
+    let g : R[T;T⁻¹] := invert (AddMonoidAlgebra.ofCoeff (x : ℤ →₀ R))
     have hg : g ∈ I.extendedReesAlgebra := by
       refine mem_extendedReesAlgebra_iff.mpr fun n ↦ ?_
-      simpa [g, Finsupp.equivMapDomain_apply, F] using x.property (-n)
+      simpa [g, F] using x.property (-n)
     refine ⟨⟨g, hg⟩, Subtype.ext ?_⟩
     simp only [Subalgebra.coe_mul, Subalgebra.coe_sub, coe_tInv,
       mul_sub, mul_one]
     apply AddMonoidAlgebra.coeff_injective
     ext n
     have hn := congrArg (fun z : Finsupp.submodule F ↦ (z : ℤ →₀ R) (-n)) hx
-    simpa [g, y, coeff_mul_T, Finsupp.equivMapDomain_apply, sub_eq_add_neg, add_comm] using hn
+    simpa [g, y, coeff_mul_T, sub_eq_add_neg, add_comm] using hn
   · rintro ⟨a, rfl⟩
     simp [map_mul, map_sub]
 
