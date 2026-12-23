@@ -36,7 +36,7 @@ def trivSqZeroExtDualCongr (e : A ≃ₐ[k] B) :
     · exact map_mul e x.fst y.fst
     · refine LinearMap.ext fun b => ?_
       change (x * y).snd (e.symm b) = _
-      rw [snd_mul_apply, snd_mul_apply]
+      rw [snd_mul_linearMap_apply, snd_mul_linearMap_apply]
       -- The product equivalence acts by e and by precomposition with its inverse.
       change _ = y.snd (e.symm (b * e x.fst)) + x.snd (e.symm (e y.fst * b))
       simp

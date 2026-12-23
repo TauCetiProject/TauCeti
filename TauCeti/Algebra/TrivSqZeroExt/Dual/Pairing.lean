@@ -49,12 +49,12 @@ theorem flip_dualPairing : LinearMap.flip (dualPairing k A) = dualPairing k A :=
   LinearMap.ext fun x => LinearMap.ext fun y => dualTrace_mul_comm y x
 
 @[simp]
-theorem dualPairing_inl (x : TrivSqZeroExt A (Dual k A)) (a : A) :
+theorem dualPairing_inl_right (x : TrivSqZeroExt A (Dual k A)) (a : A) :
     dualPairing k A x (inl a) = x.snd a := by
   rw [dualPairing_apply, dualTrace_mul_inl]
 
 @[simp]
-theorem dualPairing_inr (x : TrivSqZeroExt A (Dual k A)) (f : Dual k A) :
+theorem dualPairing_inr_right (x : TrivSqZeroExt A (Dual k A)) (f : Dual k A) :
     dualPairing k A x (inr f) = f x.fst := by
   rw [dualPairing_apply, dualTrace_mul_inr]
 
@@ -64,9 +64,9 @@ theorem dualPairing_inl_left (a : A) (x : TrivSqZeroExt A (Dual k A)) :
   rw [dualPairing_apply, dualTrace_inl_mul]
 
 @[simp]
-theorem _root_.Module.Dual.dualPairing_inr_left (f : Dual k A) (x : TrivSqZeroExt A (Dual k A)) :
+theorem dualPairing_inr_left (f : Dual k A) (x : TrivSqZeroExt A (Dual k A)) :
     dualPairing k A (inr f) x = f x.fst := by
-  rw [dualPairing_apply, f.dualTrace_inr_mul]
+  rw [dualPairing_apply, dualTrace_inr_mul]
 
 /-- Restricting a represented functional to the two summands recovers the dual
 coordinate and the image of the algebra coordinate in the double dual. -/
@@ -77,12 +77,12 @@ theorem dualPairing_eq_iff (x : TrivSqZeroExt A (Dual k A))
   · rintro rfl
     simp
   · rintro ⟨hl, hr⟩
-    exact TrivSqZeroExt.linearMap_ext (fun a => (dualPairing_inl x a).trans (hl a))
-      (fun f => (dualPairing_inr x f).trans (hr f))
+    exact TrivSqZeroExt.linearMap_ext (fun a => (dualPairing_inl_right x a).trans (hl a))
+      (fun f => (dualPairing_inr_right x f).trans (hr f))
 
 /-- On the underlying product, the adjoint exchanges the summands and applies
 evaluation to the algebra coordinate. -/
-theorem dualPairing_eq_comp :
+private theorem dualPairing_eq_comp :
     (⇑(dualPairing k A) : A × Dual k A → Dual k (A × Dual k A)) =
       (dualProdDualEquivDual k A (Dual k A)).toEquiv ∘
       Prod.map id (Dual.eval k A) ∘ (Equiv.prodComm A (Dual k A)) := by
@@ -120,35 +120,30 @@ theorem isPerfPair_dualPairing_iff :
 instance [IsReflexive k A] : (dualPairing k A).IsPerfPair :=
   isPerfPair_dualPairing_iff.mpr inferInstance
 
-end TrivSqZeroExt
-
-namespace Module.Dual
-
-open TrivSqZeroExt
-
-variable {k A : Type*} [CommSemiring k] [Semiring A] [Algebra k A] [IsReflexive k A]
+variable [IsReflexive k A]
 
 /-- Restricting to the algebra summand gives the dual coordinate of the inverse. -/
 @[simp]
-theorem snd_dualPairing_symm (φ : Dual k (TrivSqZeroExt A (Dual k A))) (a : A) :
+theorem snd_dualPairing_toPerfPair_symm_apply (φ : Dual k (TrivSqZeroExt A (Dual k A))) (a : A) :
     ((dualPairing k A).toPerfPair.symm φ).snd a = φ (inl a) :=
   ((dualPairing_eq_iff ..).mp ((dualPairing k A).apply_symm_toPerfPair_self φ)).1 a
 
 /-- The algebra coordinate of the inverse represents the restriction to the dual summand. -/
 @[simp]
-theorem apply_fst_dualPairing_symm (φ : Dual k (TrivSqZeroExt A (Dual k A))) (f : Dual k A) :
+theorem apply_fst_dualPairing_toPerfPair_symm (φ : Dual k (TrivSqZeroExt A (Dual k A)))
+    (f : Dual k A) :
     f ((dualPairing k A).toPerfPair.symm φ).fst = φ (inr f) :=
   ((dualPairing_eq_iff ..).mp ((dualPairing k A).apply_symm_toPerfPair_self φ)).2 f
 
 /-- The two restrictions give an explicit inverse to the equivalence with the dual. -/
-theorem dualPairing_symm_apply (φ : Dual k (TrivSqZeroExt A (Dual k A))) :
+theorem dualPairing_toPerfPair_symm_apply (φ : Dual k (TrivSqZeroExt A (Dual k A))) :
     (dualPairing k A).toPerfPair.symm φ =
       inl ((evalEquiv k A).symm (φ.comp ((inrHom A (Dual k A)).restrictScalars k))) +
       inr (φ.comp (inlAlgHom k A (Dual k A)).toLinearMap) := by
   apply TrivSqZeroExt.ext
   · rw [fst_add, fst_inl, fst_inr, add_zero, LinearEquiv.eq_symm_apply, evalEquiv_apply]
-    exact LinearMap.ext fun f => apply_fst_dualPairing_symm φ f
+    exact LinearMap.ext fun f => apply_fst_dualPairing_toPerfPair_symm φ f
   · simp only [snd_add, snd_inl, snd_inr, zero_add]
-    exact LinearMap.ext fun a => snd_dualPairing_symm φ a
+    exact LinearMap.ext fun a => snd_dualPairing_toPerfPair_symm_apply φ a
 
-end Module.Dual
+end TrivSqZeroExt

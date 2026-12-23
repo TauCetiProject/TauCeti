@@ -61,8 +61,10 @@ namespace TrivSqZeroExt
 
 variable {k A : Type*} [CommSemiring k] [Semiring A] [Algebra k A]
 
-/-- The dual component of the product, evaluated on an arbitrary algebra element. -/
-theorem snd_mul_apply (x y : TrivSqZeroExt A (Dual k A)) (a : A) :
+/-- For the dual bimodule with values in any base module, the second component of
+the product evaluates by precomposing with left and right multiplication. -/
+theorem snd_mul_linearMap_apply {N : Type*} [AddCommMonoid N] [Module k N]
+    (x y : TrivSqZeroExt A (A →ₗ[k] N)) (a : A) :
     (x * y).snd a = y.snd (a * x.fst) + x.snd (y.fst * a) := by
   simp [snd_mul]
 
@@ -77,18 +79,18 @@ theorem dualTrace_apply (x : TrivSqZeroExt A (Dual k A)) :
     dualTrace k A x = x.snd 1 := (rfl)
 
 @[simp]
-theorem dualTrace_inl (k : Type*) [CommSemiring k] [Algebra k A] (a : A) :
+theorem dualTrace_inl (a : A) :
     dualTrace k A (inl a) = 0 := by
   simp [dualTrace_apply]
 
 @[simp]
-theorem _root_.Module.Dual.dualTrace_inr (f : Dual k A) : dualTrace k A (inr f) = f 1 := by
+theorem dualTrace_inr (f : Dual k A) : dualTrace k A (inr f) = f 1 := by
   simp [dualTrace_apply]
 
 /-- The product pairing is the sum of the two cross evaluations. -/
 theorem dualTrace_mul (x y : TrivSqZeroExt A (Dual k A)) :
     dualTrace k A (x * y) = x.snd y.fst + y.snd x.fst := by
-  rw [dualTrace_apply, snd_mul_apply, one_mul, mul_one, add_comm]
+  rw [dualTrace_apply, snd_mul_linearMap_apply, one_mul, mul_one, add_comm]
 
 /-- The canonical functional is a trace for every algebra. -/
 theorem dualTrace_mul_comm (x y : TrivSqZeroExt A (Dual k A)) :
@@ -111,12 +113,12 @@ theorem dualTrace_inl_mul (a : A) (x : TrivSqZeroExt A (Dual k A)) :
   rw [dualTrace_mul_comm, dualTrace_mul_inl]
 
 @[simp]
-theorem _root_.Module.Dual.dualTrace_inr_mul (f : Dual k A) (x : TrivSqZeroExt A (Dual k A)) :
+theorem dualTrace_inr_mul (f : Dual k A) (x : TrivSqZeroExt A (Dual k A)) :
     dualTrace k A (inr f * x) = f x.fst := by
   rw [dualTrace_mul_comm, dualTrace_mul_inr]
 
 /-- Description of the radical of the product pairing. -/
-theorem dualTrace_mul_eq_zero_iff (x : TrivSqZeroExt A (Dual k A)) :
+theorem forall_dualTrace_mul_eq_zero_iff (x : TrivSqZeroExt A (Dual k A)) :
     (∀ y, dualTrace k A (x * y) = 0) ↔ x.snd = 0 ∧ Dual.eval k A x.fst = 0 := by
   constructor
   · intro h
@@ -132,12 +134,12 @@ theorem isFrobeniusFunctional_dualTrace_iff :
   rw [LinearMap.isFrobeniusFunctional_iff, LinearMap.ker_eq_bot']
   constructor
   · intro h a ha
-    have e := h.1 (inl a) ((dualTrace_mul_eq_zero_iff _).mpr (by simp [ha]))
+    have e := h.1 (inl a) ((forall_dualTrace_mul_eq_zero_iff _).mpr (by simp [ha]))
     simpa using congrArg fst e
   · intro h
     have sep (x : TrivSqZeroExt A (Dual k A)) (hx : ∀ y, dualTrace k A (x * y) = 0) :
         x = 0 := by
-      obtain ⟨hs, hf⟩ := (dualTrace_mul_eq_zero_iff x).mp hx
+      obtain ⟨hs, hf⟩ := (forall_dualTrace_mul_eq_zero_iff x).mp hx
       exact TrivSqZeroExt.ext (h _ hf) hs
     exact ⟨sep, fun y hy => sep y fun x => (dualTrace_mul_comm y x).trans (hy x)⟩
 
