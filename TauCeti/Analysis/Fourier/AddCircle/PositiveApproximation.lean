@@ -18,7 +18,7 @@ two approximation statements for such real parts.
   limit of real parts of trigonometric polynomials. This is the real form of the Stone–Weierstrass
   density `AddCircle.span_fourier_closure_eq_top`.
 * `MeasureTheory.MemLp.exists_pos_re_sum_fourier_eLpNorm_sub_lt`: for `p < ∞`, every almost
-  everywhere nonnegative function in `Lᵖ` of a probability measure is an `Lᵖ` limit of everywhere
+  everywhere nonnegative function in `Lᵖ` of a finite measure is an `Lᵖ` limit of everywhere
   strictly positive real trigonometric polynomials.
 
 The second statement supplies the approximation needed to extend inequalities from strictly
@@ -63,11 +63,11 @@ end ContinuousMap
 
 namespace MeasureTheory.MemLp
 
-/-- For `p < ∞`, every almost everywhere nonnegative function in `Lᵖ` of a probability measure on
+/-- For `p < ∞`, every almost everywhere nonnegative function in `Lᵖ` of a finite measure on
 `AddCircle T` is approximated in `Lᵖ` by real parts of trigonometric polynomials which are
 strictly positive at every point. -/
 theorem exists_pos_re_sum_fourier_eLpNorm_sub_lt {μ : Measure (AddCircle T)}
-    [IsProbabilityMeasure μ] {f : AddCircle T → ℝ} {p : ℝ≥0∞}
+    [IsFiniteMeasure μ] {f : AddCircle T → ℝ} {p : ℝ≥0∞}
     (hp : p ≠ ∞) (hf : MemLp f p μ)
     (hf0 : 0 ≤ᵐ[μ] f) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     ∃ (s : Finset ℤ) (a : ℤ → ℂ),
@@ -78,6 +78,7 @@ theorem exists_pos_re_sum_fourier_eLpNorm_sub_lt {μ : Measure (AddCircle T)}
   -- A nonnegative continuous approximation `g` of `f`.
   obtain ⟨g₀, hg₀, -⟩ := hf.exists_boundedContinuous_eLpNorm_sub_le hp hη.ne'
   let g : C(AddCircle T, ℝ) := ⟨fun x ↦ max (g₀ x) 0, by fun_prop⟩
+  have hg_apply (x : AddCircle T) : g x = max (g₀ x) 0 := rfl
   have hfg : eLpNorm (f - ⇑g) p μ ≤ η := by
     refine (eLpNorm_mono_ae (hf.aestronglyMeasurable.sub g.continuous.aestronglyMeasurable)
       ?_).trans hg₀
@@ -85,24 +86,29 @@ theorem exists_pos_re_sum_fourier_eLpNorm_sub_lt {μ : Measure (AddCircle T)}
     have h := abs_max_sub_max_le_abs (f x) (g₀ x) 0
     rw [Pi.zero_apply] at hx
     rw [max_eq_left hx] at h
-    simpa [g, Real.norm_eq_abs] using h
-  -- A strictly positive trigonometric polynomial within `δ` of `g` at every point.
-  obtain ⟨δ, -, hδpos, hδη⟩ := ENNReal.lt_iff_exists_real_btwn.mp hη
-  have hδ : 0 < δ := ENNReal.ofReal_pos.mp hδpos
+    simpa [hg_apply, Real.norm_eq_abs] using h
+  -- A strictly positive trigonometric polynomial within `δ` of `g` at every point, where `δ` is
+  -- small enough that `δ * μ univ ^ p.toReal⁻¹ < η`.
+  obtain ⟨δ, hδ, hδη⟩ := ENNReal.exists_nnreal_pos_mul_lt
+    (ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.mpr ENNReal.toReal_nonneg)
+      (measure_ne_top μ Set.univ)) hη.ne'
   obtain ⟨s, a, hsa⟩ :=
-    (g + ContinuousMap.const _ (δ / 2)).exists_abs_re_sum_fourier_sub_lt (half_pos hδ)
+    (g + ContinuousMap.const _ ((δ : ℝ) / 2)).exists_abs_re_sum_fourier_sub_lt
+      (half_pos (NNReal.coe_pos.mpr hδ))
   have hbd (x : AddCircle T) : g x < (∑ n ∈ s, a n * AddCircle.fourier n x).re ∧
       (∑ n ∈ s, a n * AddCircle.fourier n x).re < g x + δ := by
     have := abs_lt.mp (hsa x)
     simp only [add_apply, ContinuousMap.const_apply] at this
     constructor <;> linarith
-  refine ⟨s, a, fun x ↦ (le_max_right (g₀ x) 0).trans_lt (hbd x).1, ?_⟩
+  refine ⟨s, a, fun x ↦ ((le_max_right (g₀ x) 0).trans_eq (hg_apply x).symm).trans_lt (hbd x).1,
+    ?_⟩
   have hgu : eLpNorm (fun x ↦ g x - (∑ n ∈ s, a n * AddCircle.fourier n x).re) p
       μ ≤ η := by
-    refine (eLpNorm_le_of_ae_bound (C := δ) (by fun_prop) (.of_forall fun x ↦ ?_)).trans ?_
+    refine (eLpNorm_le_of_ae_bound (C := (δ : ℝ)) (by fun_prop) (.of_forall fun x ↦ ?_)).trans ?_
     · rw [Real.norm_eq_abs, abs_le]
       constructor <;> linarith [hbd x]
-    · simpa using hδη.le
+    · rw [ENNReal.ofReal_coe_nnreal, mul_comm]
+      exact hδη.le
   have hsum := hηε _ _ hfg hgu
   rwa [show (f - ⇑g) + (fun x ↦ g x - (∑ n ∈ s, a n * AddCircle.fourier n x).re) =
     f - fun x ↦ (∑ n ∈ s, a n * AddCircle.fourier n x).re by ext x; simp] at hsum

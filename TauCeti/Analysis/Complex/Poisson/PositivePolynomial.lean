@@ -79,8 +79,10 @@ private theorem eLpNorm_poissonDilation_le_of_pos_re_sum_fourier_of_memLp {ρ : 
       AddCircle.haarAddCircle) atTop (𝓝 0) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       ENNReal.tendsto_inv_nat_nhds_zero (fun _ ↦ bot_le) fun k ↦ ?_
-    rw [sub_eq_iff_eq_add.mpr
-      (by rw [← poissonDilation_add hρ0 hρ1 ((hu_int k).sub hg_int) hg_int, sub_add_cancel])]
+    have hsub : poissonDilation ρ (u k) - poissonDilation ρ g = poissonDilation ρ (u k - g) := by
+      rw [sub_eq_iff_eq_add, ← poissonDilation_add hρ0 hρ1 ((hu_int k).sub hg_int) hg_int,
+        sub_add_cancel]
+    rw [hsub]
     refine (eLpNorm_poissonDilation_le hρ0 hρ1 ((hu_int k).sub hg_int).aestronglyMeasurable
       le_rfl).trans <| (eLpNorm_le_eLpNorm_of_exponent_le hp).trans ?_
     rw [eLpNorm_sub_comm]
