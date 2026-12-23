@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.FiniteIndex
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Transitivity
 public import TauCeti.Algebra.Group.Subgroup.Map
 
@@ -15,7 +16,10 @@ For `V ≤ U ≤ G`, a `U`-module `A` need not have a `G`-action. Nevertheless t
 `G`-equivariant trace `Coind_V^G A → Coind_U^G A` when `V` has finite index in `U`.
 It uses `DiscreteCoind.transEquiv`, `DiscreteCoind.map`, and `DiscreteCoind.trace`:
 the trace inside `U` is coinduced to `G` through transitivity of coinduction.
-Its value at `g` is `∑ t : U/V, t • f (t⁻¹ g)`.
+Its value at `g` is `∑ t : U/V, t • f (t⁻¹ g)`. For open `V` it carries the coinduced function
+supported on one coset `V * g` to the one supported on `U * g` with the same value at `g`
+(`relativeTrace_single`). On the unit `M → Coind_V^G M` of a discrete `G`-module it is `[U : V]`
+times the unit (`relativeTrace_unit`).
 
 The actions on `A` of `V` and its copy `V.subgroupOf U` are explicit parameters, with
 their compatibility stated by `hsmul`. This preserves the coefficient instances chosen
@@ -37,6 +41,12 @@ the minus sign even though the outer group acts on coinduced functions by transl
 public section
 
 namespace TauCeti.DiscreteCoind
+
+/-- The actions of `V` and of its copy `V.subgroupOf U` obtained from one action of `G` agree: the
+compatibility required by `TauCeti.DiscreteCoind.relativeTrace`. -/
+theorem smul_eq_subgroupOf_smul {G M : Type*} [Group G] [MulAction G M] {U V : Subgroup G}
+    (v : V.subgroupOf U) (w : V) (m : M) (h : ((v : U) : G) = (w : G)) : w • m = v • m := by
+  simp only [Subgroup.smul_def, h]
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   (U V : Subgroup G) (hVU : V ≤ U) (A : Type*) [AddCommGroup A]
@@ -93,5 +103,53 @@ theorem relativeTrace_transEquiv (f : DiscreteCoind G U (DiscreteCoind U (V.subg
     (DiscreteCoind.trace U (V.subgroupOf U) A).toIntLinearMap
     (by intro u a; exact _root_.map_smul (DiscreteCoind.trace U (V.subgroupOf U) A) u a)
     f g).symm
+
+section Single
+
+variable [TopologicalSpace A] [DiscreteTopology A] [ContinuousSMul U A] [ContinuousSMul V A]
+  (hV : IsOpen (V : Set G))
+
+/-- **The relative trace carries singles to singles**: the coinduced function for `V` supported on
+`V * g` with value `a` at `g` goes to the one for `U` supported on `U * g` with value `a` at `g`. -/
+@[simp]
+theorem relativeTrace_single (g : G) (a : A) :
+    relativeTrace U V hVU A hsmul hU (single G V A hV g a) =
+      single G U A (Subgroup.isOpen_mono hVU hV) g a := by
+  ext x
+  rw [relativeTrace_apply]
+  by_cases hx : x * g⁻¹ ∈ U
+  · obtain ⟨u, rfl⟩ : ∃ u : U, x = (u : G) * g := ⟨⟨x * g⁻¹, hx⟩, by simp⟩
+    -- only the coset of `u` contributes to the trace inside `U`
+    rw [trace_eq_inv_smul_apply _ u⁻¹ fun y hy => ?_, transEquiv_symm_apply, single_apply_mul]
+    · simp
+    · rw [transEquiv_symm_apply]
+      refine single_apply_of_notMem hV a fun h => hy ?_
+      simpa [Subgroup.mem_subgroupOf, mul_assoc] using h
+  · rw [single_apply_of_notMem _ a hx, trace_apply]
+    refine Finset.sum_eq_zero fun y _ => ?_
+    rw [transEquiv_symm_apply, single_apply_of_notMem hV a fun h => hx ?_, smul_zero]
+    simpa [mul_assoc] using U.mul_mem y.out.property (hVU h)
+
+end Single
+
+section Unit
+
+variable (M : Type*) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+  [DistribMulAction G M] [ContinuousSMul G M]
+
+/-- **The relative trace of the unit is multiplication by the relative index** `[U : V]`, for the
+restrictions to `U` and `V` of the action on a discrete `G`-module. -/
+theorem relativeTrace_unit (m : M) :
+    relativeTrace U V hVU M smul_eq_subgroupOf_smul hU (unit G V M m) =
+      V.relIndex U • unit G U M m := by
+  ext g
+  have h : (transEquiv (Subgroup.map_subgroupOf_eq_of_le hVU)
+      smul_eq_subgroupOf_smul hU).symm (unit G V M m) g =
+        unit U (V.subgroupOf U) M (g • m) := by
+    ext u
+    simp only [transEquiv_symm_apply, unit_apply, mul_smul, Subgroup.smul_def]
+  rw [relativeTrace_apply, h, trace_unit, IsSMulApply.smul_apply, unit_apply, Subgroup.relIndex]
+
+end Unit
 
 end TauCeti.DiscreteCoind

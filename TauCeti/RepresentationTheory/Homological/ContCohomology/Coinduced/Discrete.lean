@@ -30,7 +30,8 @@ low-degree continuous cohomology, and the one Shapiro's lemma is stated against.
 * `TauCeti.DiscreteCoind.eval` and `TauCeti.DiscreteCoind.evalLinear`: evaluation at `1`, the
   counit of coinduction;
 * `TauCeti.DiscreteCoind.map`: the linear map induced by a `U`-equivariant linear map of
-  coefficients;
+  coefficients, and `TauCeti.DiscreteCoind.mapHom`: the `G`-equivariant homomorphism induced by a
+  `U`-equivariant additive one;
 * `TauCeti.DiscreteCoind.toContinuousMap`: a coinduced function as a continuous map, for any
   topology on the coefficients;
 * `TauCeti.DiscreteCoind.trace` and `TauCeti.DiscreteCoind.traceLinear`: for finite-index `U`, the
@@ -40,8 +41,9 @@ low-degree continuous cohomology, and the one Shapiro's lemma is stated against.
   coinduction, `m ↦ (g ↦ g • m)`, as a `G`-equivariant additive map;
 * `TauCeti.DiscreteCoind.single`: for an open subgroup `U`, the coinduced function `single hU g a`
   supported on the right coset `U * g` with value `a` at `g`, additive in `a`; its values are
-  `single_apply_mul` and `single_apply_of_notMem`, and `single_mul` and `smul_single` move its
-  base point along `U` and under the right-translation action of `G`;
+  `single_apply_mul` and `single_apply_of_notMem`, `single_mul` and `smul_single` move its
+  base point along `U` and under the right-translation action of `G`, and
+  `mapHom_single` computes its image under a map of coefficients;
 * `TauCeti.DiscreteCoind.conj`: for `g : G` and `V ≤ gUg⁻¹`, the `G`-equivariant conjugation map
   `Coind_U^G M → Coind_V^G M`, `f ↦ (x ↦ g • f (g⁻¹ x))`.
 
@@ -343,6 +345,17 @@ theorem map_smul [SeparatelyContinuousMul G] (f : A →ₗ[R] B) (hf)
   ext x
   simp only [map_apply, coe_smul]
 
+/-- Coinduction of a `U`-equivariant additive homomorphism, `TauCeti.DiscreteCoind.map` as a
+`G`-equivariant homomorphism. -/
+def mapHom [SeparatelyContinuousMul G] (φ : A →+ B)
+    (hφ : ∀ (u : U) (a : A), φ (u • a) = u • φ a) : DiscreteCoind G U A →+[G] DiscreteCoind G U B :=
+  { (map φ.toIntLinearMap hφ).toAddMonoidHom with map_smul' := map_smul φ.toIntLinearMap hφ }
+
+@[simp]
+theorem mapHom_apply [SeparatelyContinuousMul G] (φ : A →+ B)
+    (hφ : ∀ (u : U) (a : A), φ (u • a) = u • φ a) (a : DiscreteCoind G U A) (g : G) :
+    mapHom φ hφ a g = φ (a g) := (rfl)
+
 @[simp]
 theorem map_id :
     map (G := G) (U := U) (LinearMap.id (R := R) (M := A)) (fun _ _ => rfl) =
@@ -597,6 +610,19 @@ theorem smul_single (g' g : G) (a : A) :
     rw [hv, hx', single_apply_mul, single_apply_mul]
   · rw [single_apply_of_notMem hU a hx, single_apply_of_notMem hU a]
     simpa [mul_assoc] using hx
+
+/-- Coinduction of a coefficient map carries singles to singles. -/
+@[simp]
+theorem mapHom_single {B : Type*} [AddCommGroup B] [DistribMulAction U B] [TopologicalSpace B]
+    [DiscreteTopology B] [ContinuousSMul U B] (φ : A →+ B)
+    (hφ : ∀ (u : U) (a : A), φ (u • a) = u • φ a) (g : G) (a : A) :
+    mapHom φ hφ (single G U A hU g a) = single G U B hU g (φ a) := by
+  ext x
+  rw [mapHom_apply]
+  by_cases hx : x * g⁻¹ ∈ U
+  · obtain ⟨u, rfl⟩ : ∃ u : U, x = (u : G) * g := ⟨⟨x * g⁻¹, hx⟩, by simp⟩
+    rw [single_apply_mul, single_apply_mul, hφ]
+  · rw [single_apply_of_notMem hU a hx, single_apply_of_notMem hU _ hx, _root_.map_zero]
 
 end Single
 

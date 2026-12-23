@@ -5,7 +5,7 @@ Authors: Claude
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Discrete
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.FiniteIndex
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ShortExact
 
 /-!
@@ -27,12 +27,17 @@ open subgroup `U` it feeds the reduction of finiteness of cohomology to an open 
 ## Main definitions
 
 * `TauCeti.ContCohomology.CoindQuotient`: the discrete `G`-module `Coind_U^G M ⧸ M`, the
-  cokernel of the unit of coinduction for a subgroup `U`.
+  cokernel of the unit of coinduction for a subgroup `U`, with projection
+  `TauCeti.ContCohomology.CoindQuotient.mk`; homomorphisms out of `Coind_U^G M` that vanish on `M`
+  descend by `TauCeti.ContCohomology.CoindQuotient.lift`, equivariant ones by
+  `TauCeti.ContCohomology.CoindQuotient.liftHom`.
 * `TauCeti.ContCohomology.coindShortExact`: the short exact sequence
   `0 → M → Coind_U^G M → Coind_U^G M ⧸ M → 0` of discrete `G`-modules.
 
 ## Main results
 
+* `TauCeti.ContCohomology.CoindQuotient.addMonoidHom_ext_single`: for an open subgroup `U` of finite
+  index, homomorphisms out of `Coind_U^G M ⧸ M` are determined by the classes of singles.
 * `TauCeti.ContCohomology.CoindQuotient.smul_eq_self_of_forall_smul_eq_self`: a normal subgroup
   `U` acting trivially on `M` acts trivially on `Coind_U^G M ⧸ M`.
 * `TauCeti.ContCohomology.precomp_coindShortExact_inclDistribMulActionHom_surjective`: every
@@ -98,6 +103,55 @@ theorem mk_eq_zero_iff {f : DiscreteCoind G U M} :
     mk G U M f = 0 ↔ f ∈ (DiscreteCoind.unit G U M).toAddMonoidHom.range :=
   QuotientAddGroup.eq_zero_iff f
 
+/-- The image of `M` dies in the quotient. -/
+@[simp]
+theorem mk_unit (m : M) : mk G U M (DiscreteCoind.unit G U M m) = 0 :=
+  mk_eq_zero_iff.2 ⟨m, rfl⟩
+
+section Lift
+
+variable {N : Type*} [AddCommMonoid N]
+
+/-- **The universal property of `Coind_U^G M ⧸ M`**: an additive homomorphism out of
+`Coind_U^G M` that vanishes on the image of `M` descends to the quotient. -/
+def lift (f : DiscreteCoind G U M →+ N) (hf : ∀ m : M, f (DiscreteCoind.unit G U M m) = 0) :
+    CoindQuotient G U M →+ N :=
+  QuotientAddGroup.lift _ f <| by
+    rintro _ ⟨m, rfl⟩
+    exact hf m
+
+@[simp]
+theorem lift_mk (f : DiscreteCoind G U M →+ N)
+    (hf : ∀ m : M, f (DiscreteCoind.unit G U M m) = 0) (a : DiscreteCoind G U M) :
+    lift f hf (mk G U M a) = f a := (rfl)
+
+/-- Additive homomorphisms out of `Coind_U^G M ⧸ M` agree when they agree on the classes of all
+coinduced elements. -/
+@[ext]
+theorem addMonoidHom_ext {f f' : CoindQuotient G U M →+ N}
+    (h : f.comp (mk G U M) = f'.comp (mk G U M)) : f = f' :=
+  AddMonoidHom.ext fun q => by
+    induction q using QuotientAddGroup.induction_on with
+    | H a => exact DFunLike.congr_fun h a
+
+/-- **Additive homomorphisms out of `Coind_U^G M ⧸ M` are determined by the classes of singles**,
+for an open subgroup `U` of finite index. -/
+theorem addMonoidHom_ext_single [U.FiniteIndex]
+    (hU : IsOpen (U : Set G)) {f f' : CoindQuotient G U M →+ N}
+    (h : ∀ (g : G) (m : M), f (mk G U M (DiscreteCoind.single G U M hU g m)) =
+      f' (mk G U M (DiscreteCoind.single G U M hU g m))) : f = f' :=
+  addMonoidHom_ext (DiscreteCoind.addMonoidHom_ext_single hU h)
+
+end Lift
+
+/-- `Coind_G^G M ⧸ M` is trivial. -/
+instance : Subsingleton (CoindQuotient G ⊤ M) := by
+  refine subsingleton_of_forall_eq 0 fun q => ?_
+  obtain ⟨f, rfl⟩ := mk_surjective q
+  -- a coinduced function for the whole group is the orbit map of its value at `1`
+  refine mk_eq_zero_iff.2 ⟨f 1, DiscreteCoind.ext fun g => ?_⟩
+  simpa [Subgroup.smul_def] using (DiscreteCoind.apply_coe f (⟨g, trivial⟩ : (⊤ : Subgroup G))).symm
+
 /-- Induction on `Coind_U^G M ⧸ M`: a property of the classes of all coinduced elements holds for
 every element of the quotient. -/
 @[elab_as_elim]
@@ -124,6 +178,25 @@ instance : DistribMulAction G (CoindQuotient G U M) where
 /-- The projection is `G`-equivariant. -/
 @[simp]
 theorem mk_smul (g : G) (f : DiscreteCoind G U M) : mk G U M (g • f) = g • mk G U M f := (rfl)
+
+/-- The projection `Coind_U^G M → Coind_U^G M ⧸ M`, as an equivariant homomorphism. -/
+def mkHom : DiscreteCoind G U M →+[G] CoindQuotient G U M :=
+  { mk G U M with map_smul' := mk_smul }
+
+@[simp]
+theorem mkHom_apply (f : DiscreteCoind G U M) : mkHom f = mk G U M f := (rfl)
+
+/-- **The universal property of `Coind_U^G M ⧸ M`** for equivariant homomorphisms: a homomorphism
+of `G`-modules out of `Coind_U^G M` that vanishes on the image of `M` descends to the quotient. -/
+def liftHom {N : Type*} [AddCommMonoid N] [DistribMulAction G N] (f : DiscreteCoind G U M →+[G] N)
+    (hf : ∀ m : M, f (DiscreteCoind.unit G U M m) = 0) : CoindQuotient G U M →+[G] N :=
+  { lift (f : DiscreteCoind G U M →+ N) hf with
+    map_smul' := fun g q => induction_on q (_root_.map_smul f g) }
+
+@[simp]
+theorem liftHom_mk {N : Type*} [AddCommMonoid N] [DistribMulAction G N]
+    (f : DiscreteCoind G U M →+[G] N) (hf : ∀ m : M, f (DiscreteCoind.unit G U M m) = 0)
+    (a : DiscreteCoind G U M) : liftHom f hf (mk G U M a) = f a := (rfl)
 
 /-- **A normal subgroup acting trivially on `M` acts trivially on `Coind_U^G M ⧸ M`**, as it does on
 `Coind_U^G M` (`TauCeti.DiscreteCoind.smul_eq_self_of_forall_smul_eq_self`). -/

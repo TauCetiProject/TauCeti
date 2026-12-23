@@ -64,7 +64,9 @@ of a short exact sequence of finite `𝔽_p[G]`-modules.
 * `TauCeti.homAction_eq_self_iff`: `g` fixes `φ` exactly when `φ` commutes with the action of `g`
   (`TauCeti.InternalHom.smul_eq_self_iff` on the carrier); so `φ` is fixed by all of `G` exactly
   when it is `G`-equivariant (`TauCeti.forall_homAction_eq_self_iff`, and
-  `TauCeti.InternalHom.mem_fixedPoints_iff` on the carrier).
+  `TauCeti.InternalHom.mem_fixedPoints_iff` on the carrier, and
+  `TauCeti.InternalHom.fixedPointsEquiv` as a bijection onto `M →+[G] N`, with
+  `TauCeti.InternalHom.fixedPointsSubgroupEquiv` for the invariants under a subgroup).
 * `TauCeti.homAction_apply_eq_of_smul_eq_nsmul`: if `g` multiplies `m` and all of `N` by the same
   `n`, then evaluation at `m` is invariant under `g`.
 * `TauCeti.InternalHom.smul_eq_self_iff_eq_zero_of_smul_eq_neg`: if `g` acts by negation on
@@ -549,6 +551,45 @@ theorem evalPairing_flip_equivariant (g : G) (m : M) (φ : InternalHom G M N) :
 
 end Distrib
 
+/-- **The invariants of the internal hom are the equivariant homomorphisms**: `mem_fixedPoints_iff`
+as a bijection onto `M →+[G] N`. -/
+def fixedPointsEquiv {N : Type*} [AddCommGroup N] [DistribMulAction G N] :
+    FixedPoints.addSubgroup G (InternalHom G M N) ≃ (M →+[G] N) where
+  toFun φ := { φ.val.toAddMonoidHom with
+    map_smul' := mem_fixedPoints_iff.1 φ.property }
+  invFun f := ⟨of G (f : M →+ N), mem_fixedPoints_iff.2 (map_smul f)⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem fixedPointsEquiv_apply {N : Type*} [AddCommGroup N] [DistribMulAction G N]
+    (φ : FixedPoints.addSubgroup G (InternalHom G M N)) (m : M) :
+    fixedPointsEquiv φ m = φ.val.toAddMonoidHom m := (rfl)
+
+@[simp]
+theorem coe_fixedPointsEquiv_symm {N : Type*} [AddCommGroup N] [DistribMulAction G N]
+    (f : M →+[G] N) : (fixedPointsEquiv.symm f : InternalHom G M N) = of G (f : M →+ N) := (rfl)
+
+/-- **The invariants of the internal hom under a subgroup `U` are the `U`-equivariant
+homomorphisms.** -/
+def fixedPointsSubgroupEquiv {N : Type*} [AddCommGroup N] [DistribMulAction G N] (U : Subgroup G) :
+    FixedPoints.addSubgroup U (InternalHom G M N) ≃ (M →+[U] N) where
+  toFun φ := { φ.val.toAddMonoidHom with
+    map_smul' := fun u => smul_eq_self_iff.1 (φ.property u) }
+  invFun f := ⟨of G (f : M →+ N), fun u => smul_eq_self_iff.2 (map_smul f u)⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem fixedPointsSubgroupEquiv_apply {N : Type*} [AddCommGroup N] [DistribMulAction G N]
+    (U : Subgroup G) (φ : FixedPoints.addSubgroup U (InternalHom G M N)) (m : M) :
+    fixedPointsSubgroupEquiv U φ m = φ.val.toAddMonoidHom m := (rfl)
+
+@[simp]
+theorem coe_fixedPointsSubgroupEquiv_symm {N : Type*} [AddCommGroup N] [DistribMulAction G N]
+    (U : Subgroup G) (f : M →+[U] N) :
+    ((fixedPointsSubgroupEquiv U).symm f : InternalHom G M N) = of G (f : M →+ N) := (rfl)
+
 end Action
 
 end InternalHom
@@ -854,6 +895,19 @@ theorem zmodEquiv_apply (φ : InternalHom G (ZMod n) A) :
 theorem zmodEquiv_symm_apply (a : A) (x : ZMod n) :
     ((zmodEquiv G).symm a).toAddMonoidHom x = x • a :=
   (rfl)
+
+omit [Module (ZMod n) A] in
+/-- For a cyclic group `M ≃+ ZMod n` and a group `A` killed by `n`, there are as many
+homomorphisms `M → A` as elements of `A`. -/
+theorem natCard_of_addEquiv_zmod_left {M : Type*} [AddCommGroup M] (e : M ≃+ ZMod n)
+    (hA : ∀ a : A, n • a = 0) : Nat.card (InternalHom G M A) = Nat.card A :=
+  let _ : Module (ZMod n) A := AddCommGroup.zmodModule hA
+  let forget : InternalHom G M A ≃ (M →+ A) :=
+    ⟨toAddMonoidHom, of G, fun _ => rfl, fun _ => rfl⟩
+  let forget' : InternalHom G (ZMod n) A ≃ (ZMod n →+ A) :=
+    ⟨toAddMonoidHom, of G, fun _ => rfl, fun _ => rfl⟩
+  Nat.card_congr <| forget.trans <| e.addMonoidHomCongrLeftEquiv.trans <|
+    forget'.symm.trans (zmodEquiv G).toEquiv
 
 section TrivialAction
 

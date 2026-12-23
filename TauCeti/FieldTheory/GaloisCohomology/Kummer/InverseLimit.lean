@@ -8,8 +8,6 @@ module
 public import TauCeti.Data.Nat.Cast.IsUnit
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.InverseLimit.Milnor
-import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist.Quotient
 
 /-!
 # Continuous cohomology of the Kummer coefficient tower
@@ -95,23 +93,9 @@ surjective when `p` is invertible in the field. -/
 theorem kummerCoeffTransition_surjective (hp : IsUnit (p : K)) (m : ℕ) :
     Function.Surjective (kummerCoeffTransition p K m).hom := by
   have : NeZero p := hp.neZero_natCast
-  have : NeZero (p : K) := ⟨hp.ne_zero⟩
-  -- The transition carriers are the discrete Kummer modules. Transport the existing
-  -- Tate-module transition along the finite-level roots-of-unity equivalences.
-  intro (x : KummerCoeff K (p ^ m))
-  obtain ⟨y, hy⟩ := PadicTateTwist.tateModuleTransition_surjective
-    (K := SeparableClosure K) m ((PadicTateTwist.levelAddEquivRootsOfUnity m).symm x)
-  obtain ⟨z, rfl⟩ := (PadicTateTwist.levelAddEquivRootsOfUnity (m + 1)).symm.surjective y
-  refine ⟨z, ?_⟩
-  rw [kummerCoeffTransition_apply]
-  apply Additive.toMul.injective
-  apply Subtype.ext
-  rw [coe_toMul_kummerCoeffPow]
-  simp only [Nat.pow_div m.le_succ (NeZero.pos p), Nat.succ_sub m.le_refl, Nat.sub_self, pow_one]
-  simpa only [tateModuleTransition_apply, PadicTateTwist.coe_levelAddEquivRootsOfUnity_symm,
-    toMul_nsmul, toMul_ofMul] using
-      congrArg (fun z : TateModuleLevel p (Additive (SeparableClosure K)ˣ) m ↦
-        (z : Additive (SeparableClosure K)ˣ).toMul) hy
+  intro x
+  obtain ⟨y, hy⟩ := kummerCoeffPow_surjective (pow_dvd_pow p m.le_succ) x
+  exact ⟨y, (kummerCoeffTransition_apply p K m y).trans hy⟩
 
 omit [NeZero p] in
 /-- Successive maps of the Kummer coefficient tower are surjective when `p` is invertible. -/

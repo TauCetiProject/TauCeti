@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.GroupTheory.GroupAction.Hom
+public import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
 # Trivial actions
@@ -26,6 +27,8 @@ is needed, as in the theory of projective representations and for central extens
 
 * `TauCeti.smul_mul_smul_of_smul_eq_self`: for a trivial action on a multiplicative structure,
   multiplication is equivariant, `g • m * g • n = g • (m * n)`.
+* `TauCeti.smul_eq_self_of_natCard_eq_two`: an action of a group on a module with two elements is
+  trivial.
 * `TauCeti.trivialMulDistribMulAction`: the trivial action of a monoid on a monoid by monoid
   endomorphisms, with `TauCeti.trivialMulDistribMulAction_smul`: under it every element is fixed.
 * `MonoidHom.toTrivialMulDistribMulActionHom`: every monoid hom is equivariant for the trivial
@@ -42,6 +45,14 @@ variable {G : Type*} {R : Type*} [Mul R] [SMul G R]
 theorem smul_mul_smul_of_smul_eq_self (htriv : ∀ (g : G) (m : R), g • m = m) (g : G) (m n : R) :
     g • m * g • n = g • (m * n) := by
   simp only [htriv]
+
+/-- **A group acts trivially on a module with two elements.** -/
+theorem smul_eq_self_of_natCard_eq_two {G M : Type*} [Group G] [AddMonoid M]
+    [DistribMulAction G M] (hM : Nat.card M = 2) (g : G) (m : M) : g • m = m := by
+  obtain ⟨y, -, hy⟩ := (Nat.card_eq_two_iff' (0 : M)).1 hM
+  by_cases hm : m = 0
+  · rw [hm, smul_zero]
+  · rw [hy m hm, hy (g • y) (by rw [← hy m hm]; exact (smul_ne_zero_iff_ne g).2 hm)]
 
 /-- **The trivial action of a monoid `G` on a monoid `M`**, `g • a = a`. Its scalar
 multiplication is literally `fun _ a ↦ a`, so `g • a` unfolds to `a` at instance transparency.

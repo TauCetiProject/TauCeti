@@ -36,7 +36,11 @@ of left cosets. This is the permutation module `A[G ⧸ U]`, of order `|A| ^ [G 
   `U`, since restriction to a right transversal is injective.
 * `TauCeti.DiscreteCoind.sum_single`: for an open finite-index `U`, a coinduced function is the
   sum of its singles `TauCeti.DiscreteCoind.single` over a right transversal, so `Coind_U^G A` is
-  the direct sum of `[G : U]` copies of `A`.
+  the direct sum of `[G : U]` copies of `A`. Consequently additive homomorphisms out of
+  `Coind_U^G A` are determined by the singles (`TauCeti.DiscreteCoind.addMonoidHom_ext_single`).
+* `TauCeti.DiscreteCoind.homEquiv`: for an open finite-index `U`, Frobenius reciprocity
+  `Hom_U(A, N) ≃ Hom_G(Coind_U^G A, N)`, given by
+  `TauCeti.DiscreteCoind.traceHom φ : f ↦ ∑ x, x • φ (f x⁻¹)`.
 * `TauCeti.DiscreteCoind.natCard_of_isOpen`: `|Coind_U^G A| = |A| ^ [G : U]` for an open
   finite-index `U` acting trivially on `A`.
 * `TauCeti.DiscreteCoind.trace_eq_inv_smul_apply`: the trace of a coinduced function supported
@@ -121,6 +125,15 @@ theorem sum_single (f : DiscreteCoind G U A) :
     rw [inv_inv] at hmem
     exact ((mk_inv_eq_iff h x).2 hmem).symm
   · exact fun h => (h (Finset.mem_univ _)).elim
+
+include hU in
+/-- **Additive homomorphisms out of `Coind_U^G A` are determined by the singles**, for an open
+subgroup `U` of finite index. -/
+theorem addMonoidHom_ext_single {B : Type*} [AddCommMonoid B] {φ ψ : DiscreteCoind G U A →+ B}
+    (h : ∀ (g : G) (a : A), φ (single G U A hU g a) = ψ (single G U A hU g a)) : φ = ψ :=
+  AddMonoidHom.ext fun f => by
+    rw [← sum_single hU f, _root_.map_sum, _root_.map_sum]
+    exact Finset.sum_congr rfl fun _ _ => h _ _
 
 end Single
 
@@ -251,6 +264,64 @@ theorem trace_surjective (hU : IsOpen (U : Set G)) : Function.Surjective (trace 
   fun m => ⟨single G U M hU 1 m, by rw [trace_single, inv_one, one_smul]⟩
 
 end Trace
+
+section HomEquiv
+
+variable {G : Type u} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] {U : Subgroup G}
+  [U.FiniteIndex] {A : Type v} [AddCommGroup A] [DistribMulAction U A]
+  {N : Type*} [AddCommGroup N] [DistribMulAction G N]
+
+attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
+
+/-- The `G`-equivariant homomorphism `f ↦ ∑ x, x • φ (f x⁻¹)`, `x : G ⧸ U`, out of `Coind_U^G A`
+attached to a `U`-equivariant homomorphism `φ` from `A` to a `G`-module. -/
+noncomputable def traceHom (φ : A →+[U] N) : DiscreteCoind G U A →+[G] N :=
+  (trace G U N).comp (mapHom (φ : A →+ N) (_root_.map_smul φ))
+
+theorem traceHom_apply (φ : A →+[U] N) (f : DiscreteCoind G U A) :
+    traceHom φ f = ∑ x : G ⧸ U, x.out • φ (f x.out⁻¹) := by
+  simp only [traceHom, DistribMulActionHom.comp_apply, trace_apply, mapHom_apply,
+    DistribMulActionHom.coe_fn_coe]
+
+variable [TopologicalSpace A] [DiscreteTopology A] [ContinuousSMul U A] (hU : IsOpen (U : Set G))
+
+@[simp]
+theorem traceHom_single (φ : A →+[U] N) (g : G) (a : A) :
+    traceHom φ (single G U A hU g a) = g⁻¹ • φ a := by
+  rw [traceHom, DistribMulActionHom.comp_apply, trace_eq_inv_smul_apply _ g fun x hx => by
+      rw [mapHom_apply, single_apply_of_notMem hU a hx, _root_.map_zero],
+    mapHom_apply, single_apply_self, DistribMulActionHom.coe_fn_coe]
+
+/-- **Frobenius reciprocity out of `Coind_U^G A`** for an open subgroup `U` of finite index, where
+coinduction is also induction: the `G`-equivariant homomorphisms `Coind_U^G A → N` are the
+`U`-equivariant homomorphisms `A → N`. The equivalence is `TauCeti.DiscreteCoind.traceHom`, and its
+inverse is composition with `a ↦ single 1 a`. -/
+noncomputable def homEquiv : (A →+[U] N) ≃ (DiscreteCoind G U A →+[G] N) where
+  toFun := traceHom
+  invFun ψ :=
+    { (ψ : DiscreteCoind G U A →+ N).comp (single G U A hU 1) with
+      map_smul' := fun u a => by
+        have h : single G U A hU 1 (u • a) = (u : G) • single G U A hU 1 a := by
+          rw [smul_single, one_mul, ← mul_one (u : G)⁻¹, ← Subgroup.coe_inv, single_mul, inv_inv]
+        exact (congrArg ψ h).trans (_root_.map_smul ψ (u : G) _) }
+  left_inv φ := DistribMulActionHom.ext fun a =>
+    (traceHom_single hU φ 1 a).trans (by rw [inv_one, one_smul])
+  right_inv ψ := DistribMulActionHom.ext fun f => by
+    refine DFunLike.congr_fun (addMonoidHom_ext_single hU
+      (φ := ((traceHom _ : DiscreteCoind G U A →+[G] N) : DiscreteCoind G U A →+ N))
+      (ψ := (ψ : DiscreteCoind G U A →+ N)) fun g a => ?_) f
+    refine (traceHom_single hU _ g a).trans <| (_root_.map_smul ψ g⁻¹ _).symm.trans <|
+      congrArg ψ ?_
+    rw [smul_single, one_mul, inv_inv]
+
+@[simp]
+theorem homEquiv_apply (φ : A →+[U] N) : homEquiv hU φ = traceHom φ := (rfl)
+
+@[simp]
+theorem homEquiv_symm_apply (ψ : DiscreteCoind G U A →+[G] N) (a : A) :
+    (homEquiv hU).symm ψ a = ψ (single G U A hU 1 a) := (rfl)
+
+end HomEquiv
 
 section TraceInvariants
 

@@ -100,6 +100,8 @@ corestriction on the invariant `σ b` of the fixing subgroup is the product of t
 * `TauCeti.nsmul_H1_kummerCoeff_eq_zero`: `n` kills `H¹(G_K, μₙ)`.
 * `TauCeti.finite_H1_of_isPrimitiveRoot_of_natCard_eq`: the same for every cyclic trivial module of
   order `n` over a group isomorphic to `G_K`, when `K` contains the `n`th roots of unity.
+* `TauCeti.kummerCoeffPow_surjective`: the power map `μₙ → μₘ` is surjective when
+  `n ≠ 0`.
 * `TauCeti.explicitCoeff1_kummerCoeffPow_kummerMap`: the power map `μₙ → μₘ` sends the Kummer
   class of `a` at level `n` to its Kummer class at level `m`, and
   `TauCeti.explicitCoeff1_kummerCoeffPow_surjective`: it is surjective on `H¹` when `n` is
@@ -479,6 +481,56 @@ theorem coe_toMul_kummerCoeffPow {m : ℕ} (h : m ∣ n) (x : KummerCoeff K n) :
     ((kummerCoeffPow K h x).toMul : (SeparableClosure K)ˣ) =
       (x.toMul : (SeparableClosure K)ˣ) ^ (n / m) :=
   (rfl)
+
+/-- The power map `μₙ → μₙ` is the identity, when `n ≠ 0`. -/
+@[simp]
+theorem kummerCoeffPow_self [NeZero n] (x : KummerCoeff K n) :
+    kummerCoeffPow K dvd_rfl x = x :=
+  Additive.toMul.injective <| Subtype.ext <| by
+    rw [coe_toMul_kummerCoeffPow, Nat.div_self (NeZero.pos n), pow_one]
+
+/-- The power maps compose: `μₙ → μₘ → μₗ` is the power map `μₙ → μₗ`. -/
+@[simp]
+theorem kummerCoeffPow_kummerCoeffPow {l m : ℕ} (hlm : l ∣ m) (hmn : m ∣ n)
+    (x : KummerCoeff K n) :
+    kummerCoeffPow K hlm (kummerCoeffPow K hmn x) = kummerCoeffPow K (hlm.trans hmn) x :=
+  Additive.toMul.injective <| Subtype.ext <| by
+    rw [coe_toMul_kummerCoeffPow, coe_toMul_kummerCoeffPow, coe_toMul_kummerCoeffPow, ← pow_mul,
+      Nat.div_mul_div hmn hlm]
+
+/-- **The power map `μₙ → μₘ` is surjective** for `m ∣ n` and `n ≠ 0`; it is not necessary that `n`
+is invertible in `K`. -/
+theorem kummerCoeffPow_surjective [NeZero n] {m : ℕ} (h : m ∣ n) :
+    Function.Surjective (kummerCoeffPow K h) := fun x => by
+  have hk : n / m ≠ 0 := (Nat.div_pos (Nat.le_of_dvd (NeZero.pos n) h)
+    (Nat.pos_of_dvd_of_pos h (NeZero.pos n))).ne'
+  have : NeZero m := ⟨fun hm => NeZero.ne n (Nat.eq_zero_of_zero_dvd (hm ▸ h))⟩
+  -- It is enough to find an `n / m`-th root of `x` in the separable closure.
+  suffices ∃ y : (SeparableClosure K)ˣ, y ^ (n / m) = (x.toMul : (SeparableClosure K)ˣ) by
+    obtain ⟨y, hy⟩ := this
+    refine ⟨Additive.ofMul ⟨y, ?_⟩, Additive.toMul.injective <| Subtype.ext hy⟩
+    rw [mem_rootsOfUnity, ← Nat.div_mul_cancel h, pow_mul, hy]
+    exact (mem_rootsOfUnity _ _).1 x.toMul.property
+  obtain ⟨p, hp⟩ := CharP.exists K
+  rcases hp.char_is_prime_or_zero K p with hp' | rfl
+  -- In characteristic `p` split off the power of `p`, which acts bijectively on the finite `μₘ`.
+  · obtain ⟨a, k, hk', hak⟩ := Nat.exists_eq_pow_mul_and_not_dvd hk p hp'.ne_one
+    have : Fact p.Prime := ⟨hp'⟩
+    have : CharP (SeparableClosure K) p := charP_of_injective_algebraMap' K p
+    have hinj : Function.Injective fun z : rootsOfUnity m (SeparableClosure K) => z ^ p ^ a :=
+      fun z w hzw => Subtype.ext <| Units.ext <| iterateFrobenius_inj (SeparableClosure K) p a <| by
+        simpa [iterateFrobenius_def] using congrArg
+          (fun u : rootsOfUnity m (SeparableClosure K) => (u : (SeparableClosure K)ˣ).val) hzw
+    obtain ⟨w, hw⟩ := Finite.surjective_of_injective hinj x.toMul
+    obtain ⟨y, hy⟩ := unitsCoeffPow_surjective K k
+      (isUnit_iff_ne_zero.2 (mt (CharP.cast_eq_zero_iff K p k).1 hk')) (Additive.ofMul w.val)
+    refine ⟨y.toMul, ?_⟩
+    rw [hak, mul_comm, pow_mul, show y.toMul ^ k = w.val by simpa using congrArg Additive.toMul hy]
+    exact congrArg Subtype.val hw
+  · have : CharZero K := CharP.charP_to_charZero K
+    obtain ⟨y, hy⟩ := unitsCoeffPow_surjective K (n / m)
+      (isUnit_iff_ne_zero.2 (Nat.cast_ne_zero.2 hk)) (Additive.ofMul x.toMul.val)
+    exact ⟨y.toMul, by simpa using congrArg Additive.toMul hy⟩
 
 /-- **The power map `μₙ → μₘ` changes the level of Kummer classes**: for `m ∣ n`, it sends the
 Kummer class of `a` in `H¹(G_K, μₙ)` to the Kummer class of `a` in `H¹(G_K, μₘ)`. -/
