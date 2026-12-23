@@ -30,8 +30,9 @@ and `⊤` if there is none; the forward coalescence time is the same for `G_t`.
 Once `F_t` is constant, every `F_s` with `s ≥ t` is constant with the same value, since the
 later maps act first. So if `T < ⊤`, the value `F_T x` is the same for every starting state `x`.
 Once `G_t` is constant, every
-`G_s` with `s ≥ t` is constant, but its value can change. For independent noise with a common law,
-the two coalescence times nevertheless have the same law, because `F_t` and `G_t` do.
+`G_s` with `s ≥ t` is constant, but its value can change. On a countable state space with
+measurable singletons, for a jointly measurable update driven by independent noise with a common
+law, the two coalescence times nevertheless have the same law, because `F_t` and `G_t` do.
 
 The exactness theorem of Propp and Wilson: if `f` is a jointly measurable random mapping
 representation of a kernel `κ`, the noise is independent and identically distributed, and the
@@ -74,7 +75,8 @@ then `T` is almost surely finite exactly when some `F_t` is constant with positi
   `TauCeti.Probability.measurable_forwardCoalescenceTime`: on a countable state space with
   measurable singletons, the coalescence times of a jointly measurable update depend measurably
   on the noise.
-* `TauCeti.Probability.map_backwardCoalescenceTime_eq_map_forwardCoalescenceTime`: for
+* `TauCeti.Probability.map_backwardCoalescenceTime_eq_map_forwardCoalescenceTime`: on a
+  countable state space with measurable singletons, for a jointly measurable update driven by
   independent noise with a common law, the backward and forward coalescence times have the same
   law.
 * `TauCeti.Probability.measurable_backwardMap_toNat_backwardCoalescenceTime`,
