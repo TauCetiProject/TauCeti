@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Analysis.Complex.TaylorSeries
 public import Mathlib.Topology.UniformSpace.UniformConvergence
-import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
-import TauCeti.Analysis.Complex.Taylor.Basic
+import TauCeti.Analysis.Calculus.IteratedDeriv.Polynomial
+import TauCeti.Analysis.Complex.Taylor.JetRemainder
 import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.Analysis.SpecificLimits.Normed
 
@@ -23,7 +23,7 @@ continuous on its closure, and let `M` bound `‖f‖` on the circle `sphere c �
 `aₙ = (n!)⁻¹ • iteratedDeriv n f c` by `M / ρ ^ n`, so on the smaller closed disc `‖z - c‖ ≤ r`,
 `r < ρ`, the Taylor series `∑ (z - c) ^ n • aₙ` of `f` (which converges to `f` by
 `Complex.hasSum_taylorSeries_on_ball`) has the geometric majorant `M t ^ n`, `t = r / ρ`.
-Summing this majorant (`norm_sub_le_of_geometric_bound_of_hasSum`) gives the explicit uniform
+Specializing the all-orders estimate in `Taylor/JetRemainder` gives the explicit uniform
 remainder bound
 
 `‖f z - ∑_{n < N} (z - c) ^ n • aₙ‖ ≤ M t ^ N / (1 - t)`,
@@ -95,15 +95,7 @@ its closure and bounded by `M` on `sphere c ρ`, then its `n`-th Taylor term at 
 theorem norm_taylorSeries_term_le (hf : DiffContOnCl ℂ f (ball c ρ)) (hρ : 0 < ρ)
     (hM : ∀ w ∈ sphere c ρ, ‖f w‖ ≤ M) (n : ℕ) (hz : ‖z - c‖ ≤ r) :
     ‖(n ! : ℂ)⁻¹ • (z - c) ^ n • iteratedDeriv n f c‖ ≤ M * (r / ρ) ^ n := by
-  have hD := Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le n hρ hf hM
-  have hr : 0 ≤ r := (norm_nonneg _).trans hz
-  calc ‖(n ! : ℂ)⁻¹ • (z - c) ^ n • iteratedDeriv n f c‖
-      = (n ! : ℝ)⁻¹ * (‖z - c‖ ^ n * ‖iteratedDeriv n f c‖) := by
-        simp [norm_smul, norm_pow]
-    _ ≤ (n ! : ℝ)⁻¹ * (r ^ n * (n ! * M / ρ ^ n)) := by gcongr
-    _ = M * (r / ρ) ^ n := by
-        rw [div_pow]
-        field_simp
+  simpa using hf.norm_iteratedDeriv_taylorSeries_term_le hρ hM n 0 hz
 
 /-- **Geometric majorant of the differentiated Taylor terms.** Under the hypotheses of
 `DiffContOnCl.norm_taylorSeries_term_le`, the derivative `(n!)⁻¹ • (n (z - c) ^ (n - 1)) • f⁽ⁿ⁾(c)`
@@ -112,22 +104,8 @@ theorem norm_deriv_taylorSeries_term_le (hf : DiffContOnCl ℂ f (ball c ρ)) (h
     (hM : ∀ w ∈ sphere c ρ, ‖f w‖ ≤ M) (n : ℕ) (hz : ‖z - c‖ ≤ r) :
     ‖(n ! : ℂ)⁻¹ • ((n : ℂ) * (z - c) ^ (n - 1)) • iteratedDeriv n f c‖ ≤
       M / ρ * (n * (r / ρ) ^ (n - 1)) := by
-  rcases n with _ | n
-  · simp
-  have hD := Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le (n + 1) hρ hf hM
-  have hr : 0 ≤ r := (norm_nonneg _).trans hz
-  calc ‖((n + 1)! : ℂ)⁻¹ • (((n + 1 : ℕ) : ℂ) * (z - c) ^ (n + 1 - 1)) •
-        iteratedDeriv (n + 1) f c‖
-      = ((n + 1)! : ℝ)⁻¹ * ((n + 1) * ‖z - c‖ ^ n * ‖iteratedDeriv (n + 1) f c‖) := by
-        rw [norm_smul, norm_smul, norm_mul, norm_pow, norm_inv, Nat.add_sub_cancel]
-        simp only [Complex.norm_natCast]
-        push_cast
-        ring
-    _ ≤ ((n + 1)! : ℝ)⁻¹ * ((n + 1) * r ^ n * ((n + 1)! * M / ρ ^ (n + 1))) := by gcongr
-    _ = M / ρ * (((n + 1 : ℕ) : ℝ) * (r / ρ) ^ (n + 1 - 1)) := by
-        rw [Nat.add_sub_cancel, pow_succ, div_pow]
-        push_cast
-        field_simp
+  simpa only [Nat.descFactorial_one, pow_one] using
+    hf.norm_iteratedDeriv_taylorSeries_term_le hρ hM n 1 hz
 
 /-- **Uniform geometric Taylor remainder.** If `f` is holomorphic on `ball c ρ`, continuous on its
 closure and bounded by `M` on `sphere c ρ`, then for `r < ρ`, every `N` (including `N = 0`) and
@@ -137,12 +115,8 @@ theorem norm_sub_taylorSeries_partialSum_le (hf : DiffContOnCl ℂ f (ball c ρ)
     (hM : ∀ w ∈ sphere c ρ, ‖f w‖ ≤ M) (hrρ : r < ρ) (N : ℕ) (hz : ‖z - c‖ ≤ r) :
     ‖f z - ∑ n ∈ range N, (n ! : ℂ)⁻¹ • (z - c) ^ n • iteratedDeriv n f c‖ ≤
       M * (r / ρ) ^ N / (1 - r / ρ) := by
-  have hρ : 0 < ρ := ((norm_nonneg _).trans hz).trans_lt hrρ
-  rw [norm_sub_rev]
-  exact norm_sub_le_of_geometric_bound_of_hasSum ((div_lt_one hρ).2 hrρ)
-    (fun n ↦ hf.norm_taylorSeries_term_le hρ hM n hz)
-    (Complex.hasSum_taylorSeries_on_ball hf.differentiableOn
-      (mem_ball_iff_norm.2 (hz.trans_lt hrρ))) N
+  simpa [smul_comm ((_: ℂ) ^ _) ((_ : ℂ)⁻¹), mul_div_assoc] using
+    Complex.norm_iteratedDeriv_sub_taylorPolynomial_le hf hM hrρ hz 0 N
 
 /-- **Remainder of the differentiated Taylor series.** Under the hypotheses of
 `DiffContOnCl.norm_sub_taylorSeries_partialSum_le`, after differentiating the first `N` Taylor
@@ -156,36 +130,10 @@ theorem norm_deriv_sub_deriv_taylorSeries_partialSum_le (hf : DiffContOnCl ℂ f
     ‖deriv f z -
         ∑ n ∈ range N, (n ! : ℂ)⁻¹ • ((n : ℂ) * (z - c) ^ (n - 1)) • iteratedDeriv n f c‖ ≤
       M / ρ * (N * (r / ρ) ^ (N - 1) / (1 - r / ρ) + (r / ρ) ^ N / (1 - r / ρ) ^ 2) := by
-  have hr : 0 ≤ r := (norm_nonneg _).trans hz
-  have hρ : 0 < ρ := hr.trans_lt hrρ
-  have ht0 : 0 ≤ r / ρ := div_nonneg hr hρ.le
-  have ht : 1 - r / ρ ≠ 0 := (sub_pos.2 ((div_lt_one hρ).2 hrρ)).ne'
-  have hs := Complex.hasSum_deriv_taylorSeries_on_ball hf.differentiableOn
-    (mem_ball_iff_norm.2 (hz.trans_lt hrρ))
-  -- The tail `∑ₖ (k + K + 1) t ^ (k + K)` of the differentiated geometric majorant, in closed form.
-  have hg (K : ℕ) : HasSum
-      (fun k : ℕ ↦ M / ρ * (((k + (K + 1) : ℕ) : ℝ) * (r / ρ) ^ (k + (K + 1) - 1)))
-      (M / ρ * ((K + 1) * (r / ρ) ^ K / (1 - r / ρ) + (r / ρ) ^ (K + 1) / (1 - r / ρ) ^ 2)) := by
-    convert ((TauCeti.hasSum_affine_mul_geometric_of_norm_lt_one
-      (by rwa [Real.norm_of_nonneg ht0, div_lt_one hρ]) 1 (K + 1 : ℝ)).mul_left
-        (M / ρ * (r / ρ) ^ K)) using 1
-    · ext k
-      rw [show k + (K + 1) - 1 = k + K by omega]
-      push_cast
-      ring
-    · generalize r / ρ = t at ht ⊢
-      field_simp
-      ring
-  have key (K : ℕ) := ((hasSum_nat_add_iff' (K + 1)).2 hs).norm_le_of_bounded (hg K)
-    fun k ↦ hf.norm_deriv_taylorSeries_term_le hρ hM (k + (K + 1)) hz
-  rcases N with _ | K
-  · -- The differentiated constant term vanishes, so the case `N = 0` is the case `N = 1`.
-    convert key 0 using 1
-    · simp
-    · generalize r / ρ = t at ht ⊢
-      field_simp
-      ring
-  · simpa using key K
+  have h := Complex.norm_iteratedDeriv_sub_taylorPolynomial_le hf hM hrρ hz 1 N
+  rw [TauCeti.iteratedDeriv_sum_range_pow_sub_smul] at h
+  simpa [Nat.descFactorial_one, iteratedDeriv_one, sum_range_succ, smul_comm _ ((_ : ℂ)⁻¹),
+    add_comm] using h
 
 end DiffContOnCl
 

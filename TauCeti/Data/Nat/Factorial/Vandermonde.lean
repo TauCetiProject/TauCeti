@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-import Mathlib.RingTheory.Binomial
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Vandermonde's identity for descending factorials
@@ -28,11 +28,9 @@ namespace Nat
 theorem descFactorial_add (m n k : ℕ) :
     (m + n).descFactorial k = ∑ ℓ ∈ Finset.range (k + 1),
       k.choose ℓ * m.descFactorial ℓ * n.descFactorial (k - ℓ) := by
-  have h := Ring.descPochhammer_smeval_add (R := ℤ) (r := (m : ℤ)) (s := (n : ℤ)) k
-    (Commute.all _ _)
-  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-  rw [← Nat.cast_add, Polynomial.descPochhammer_smeval_eq_descFactorial] at h
-  simp_rw [Polynomial.descPochhammer_smeval_eq_descFactorial] at h
-  exact_mod_cast h.trans (Finset.sum_congr rfl fun _ _ ↦ mul_assoc _ _ _ |>.symm)
+  have h := TauCeti.sum_choose_mul_descPochhammer_eval (R := ℤ) k
+    (Commute.all (m : ℤ) (n : ℤ))
+  simp_rw [← Nat.cast_add, descPochhammer_eval_eq_descFactorial] at h
+  exact_mod_cast h.symm
 
 end Nat
