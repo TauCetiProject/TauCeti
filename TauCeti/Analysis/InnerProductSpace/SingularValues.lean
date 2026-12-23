@@ -14,6 +14,7 @@ public import TauCeti.Analysis.InnerProductSpace.RangeProjection
 public import TauCeti.Data.Finsupp.Antitone
 public import TauCeti.Data.Finsupp.Card
 public import TauCeti.LinearAlgebra.Eigenspace.Comp
+import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 
 import Mathlib.Analysis.InnerProductSpace.Trace
@@ -412,6 +413,43 @@ theorem IsPositive.eigenvalues_eq_singularValues {P : E →ₗ[𝕜] E} (hP : P.
     (fun i ↦ by
       simp [hP.isSymmetric.adjoint_eq, hP.isSymmetric.apply_eigenvectorBasis, smul_smul, sq]) j
   exact (sq_eq_sq₀ (hP.nonneg_eigenvalues hn j) (P.singularValues_nonneg j)).mp hsq.symm
+
+/-- The squared singular values of the square root of a positive operator `A` are the
+eigenvalues of `A`. -/
+theorem IsPositive.sq_singularValues_sqrt {A : E →ₗ[𝕜] E} (hA : A.IsPositive) {n : ℕ}
+    (hn : finrank 𝕜 E = n)
+    (i : Fin n) : hA.sqrt.singularValues i ^ 2 = hA.isSymmetric.eigenvalues hn i :=
+  (hA.sqrt.sq_singularValues_fin hn i).trans <| congrFun
+    (IsSymmetric.eigenvalues_congr (by rw [hA.sqrt_isSymmetric.adjoint_eq, hA.sqrt_sq])
+      hA.sqrt.isSymmetric_adjoint_comp_self hA.isSymmetric hn) i
+
+/-- If `W` is a right inverse of the square root of a positive operator `B`, its squared singular
+values are the reciprocals of the eigenvalues of `B` taken in increasing order. -/
+theorem IsPositive.sq_singularValues_inv_sqrt {B : E →ₗ[𝕜] E} (hB : B.IsPositive)
+    {W : E →ₗ[𝕜] E} (hSW : hB.sqrt * W = 1) {n : ℕ} (hn : finrank 𝕜 E = n)
+    (i : Fin n) : W.singularValues i ^ 2 = (hB.isSymmetric.eigenvalues hn i.rev)⁻¹ := by
+  set S := hB.sqrt
+  set v := hB.isSymmetric.eigenvectorBasis hn
+  have hBu := hB.sqrt_isUnit_iff.mp (isUnit_iff_exists_inv.mpr ⟨W, hSW⟩)
+  have hpos := hB.eigenvalues_pos hBu hn
+  have hWS : W * S = 1 := mul_eq_one_comm.mp hSW
+  have cancel (x : E) : W (S x) = x := by rw [← mul_apply_eq_comp, hWS, one_apply_eq_self]
+  have hWadj : adjoint W = W := by
+    rw [← LinearMap.star_eq_adjoint]
+    exact (hB.sqrt_isPositive.isSelfAdjoint.of_mul_eq_one hSW).star_eq
+  have hWv (j : Fin n) :
+      W (W (v j)) = (RCLike.ofReal (hB.isSymmetric.eigenvalues hn j) : 𝕜)⁻¹ • v j := by
+    have h1 : v j = (RCLike.ofReal (hB.isSymmetric.eigenvalues hn j) : 𝕜)⁻¹ • S (S (v j)) := by
+      rw [← comp_apply S S, hB.sqrt_sq, hB.isSymmetric.apply_eigenvectorBasis, smul_smul,
+        inv_mul_cancel₀ (RCLike.ofReal_ne_zero.2 (hpos j).ne'), one_smul]
+    conv_lhs => rw [h1]
+    simp only [map_smul, cancel]
+  have h := W.sq_singularValues_eq_of_adjoint_comp_self_eigenbasis (v.reindex Fin.revPerm)
+    (μ := fun j ↦ (hB.isSymmetric.eigenvalues hn j.rev)⁻¹)
+    (fun j k hjk ↦ inv_anti₀ (hpos _) (hB.isSymmetric.eigenvalues_antitone hn
+      (Fin.rev_le_rev.2 hjk)))
+    (fun j ↦ by simp [hWadj, hWv]) i
+  simpa using h
 
 /-- On the span of the right singular vectors `vᵢ` with `n ≤ i`, `A` stretches every vector by at
 most the `n`-th singular value: `‖A x‖ ≤ σₙ ‖x‖`. -/
