@@ -23,6 +23,9 @@ coefficients in `M`. For `M = A` it is the cyclic quotient `A / [A, A]` of
 ## Main results
 
 * `TauCeti.bimoduleCommutator_le_iff`: `[A, M]` lies in a submodule exactly when all commutators do.
+* `TauCeti.bimoduleCommutator_le_ker_iff`: a linear map kills `[A, M]`, and so factors through
+  `M / [A, M]`, exactly when it takes equal values on `m a` and `a m`.
+* `TauCeti.map_mem_bimoduleCommutator`: a map of bimodules `M → N` carries `[A, M]` into `[A, N]`.
 * `TauCeti.bimoduleCommutator_eq_bot`: `[A, M] = 0` for a symmetric bimodule.
 * `TauCeti.bimoduleCommutator_self`: for `M = A`, the submodule `[A, M]` is
   `TauCeti.commutatorSubmodule`.
@@ -64,24 +67,47 @@ theorem mk_op_smul_eq_mk_smul (k : Type*) [Ring k] [Module k M] (a : A) (m : M) 
       Submodule.Quotient.mk (a • m) :=
   (Submodule.Quotient.eq _).2 (op_smul_sub_smul_mem_bimoduleCommutator k a m)
 
-/-- `[A, M]` is contained in a submodule as soon as all commutators are. -/
+variable {k} in
+/-- `[A, M]` lies in a submodule exactly when all commutators `m a - a m` do. -/
 theorem bimoduleCommutator_le_iff {S : Submodule k M} :
     bimoduleCommutator k A M ≤ S ↔ ∀ (a : A) (m : M), op a • m - a • m ∈ S := by
   rw [bimoduleCommutator_def, Submodule.span_le]
   exact ⟨fun h a m ↦ h ⟨a, m, rfl⟩, by rintro h _ ⟨a, m, rfl⟩; exact h a m⟩
 
+variable {k} in
+/-- A linear map out of a bimodule kills `[A, M]` exactly when it takes equal values on `m a` and
+`a m`. -/
+theorem bimoduleCommutator_le_ker_iff {P : Type*} [AddCommMonoid P] [Module k P] (f : M →ₗ[k] P) :
+    bimoduleCommutator k A M ≤ LinearMap.ker f ↔ ∀ (a : A) (m : M), f (op a • m) = f (a • m) := by
+  refine bimoduleCommutator_le_iff.trans (forall₂_congr fun a m ↦ ?_)
+  rw [LinearMap.mem_ker]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [← sub_add_cancel (op a • m) (a • m), map_add, h, zero_add]
+  · rw [sub_eq_add_neg, map_add, h, ← map_add, add_neg_cancel, map_zero]
+
+variable {k} in
+/-- A map of bimodules, that is, a `k`-linear map which commutes with both actions of `A`, carries
+`[A, M]` into `[A, N]`. With `Submodule.mapQ` it induces a map `M / [A, M] → N / [A, N]`. -/
+theorem map_mem_bimoduleCommutator {N : Type*} [AddCommGroup N] [Module k N] [Module A N]
+    [Module Aᵐᵒᵖ N] (f : M →ₗ[k] N) (hl : ∀ (a : A) (m : M), f (a • m) = a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op a • f m) {x : M}
+    (hx : x ∈ bimoduleCommutator k A M) : f x ∈ bimoduleCommutator k A N := by
+  have hle : bimoduleCommutator k A M ≤ (bimoduleCommutator k A N).comap f :=
+    bimoduleCommutator_le_iff.2 fun a m ↦ by simp [hl, hr]
+  exact Submodule.mem_comap.1 (hle hx)
+
 /-- For a symmetric bimodule (`IsCentralScalar A M`), such as a commutative algebra,
 `[A, M] = 0`. -/
 @[simp]
 theorem bimoduleCommutator_eq_bot [IsCentralScalar A M] : bimoduleCommutator k A M = ⊥ :=
-  le_bot_iff.1 <| (bimoduleCommutator_le_iff k).2 fun a m ↦ by simp [op_smul_eq_smul]
+  le_bot_iff.1 <| bimoduleCommutator_le_iff.2 fun a m ↦ by simp [op_smul_eq_smul]
 
 /-- For the regular bimodule, `[A, A]` is the span `TauCeti.commutatorSubmodule` of the additive
 commutators, so `A / [A, A]` is the cyclic quotient `TauCeti.cyclicQuotient`. -/
 @[simp]
 theorem bimoduleCommutator_self (k A : Type*) [Semiring k] [Ring A] [Module k A] :
     bimoduleCommutator k A A = commutatorSubmodule k A :=
-  le_antisymm ((bimoduleCommutator_le_iff k).2 fun a m ↦ by simp)
+  le_antisymm (bimoduleCommutator_le_iff.2 fun a m ↦ by simp)
     (commutatorSubmodule_le_iff.2 fun m a ↦ by
       simpa using op_smul_sub_smul_mem_bimoduleCommutator k a m)
 

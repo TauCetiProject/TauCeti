@@ -183,7 +183,7 @@ def balancedTensorEnvelopingEquiv :
   .ofLinearMap
     (BalancedTensorProduct.lift (mulMk k A M) (mulMk_balanced k A M))
     ((bimoduleCommutator k A M).liftQ ((BalancedTensorProduct.mk k (A ⊗[k] Aᵐᵒᵖ)).flip 1) <|
-      (bimoduleCommutator_le_iff k).2 fun a m ↦ by
+      (bimoduleCommutator_le_ker_iff _).2 fun a m ↦ by
         simp [op_smul_tmul_one, smul_tmul_one])
     (by
       ext m
