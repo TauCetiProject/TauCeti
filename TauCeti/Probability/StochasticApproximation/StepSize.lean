@@ -46,7 +46,9 @@ admissible exactly when it satisfies the constant condition
 (`Matrix.isAdmissibleStepSize_const_iff`), so a constant schedule is admissible only for a
 positively stable `A` (`Matrix.IsAdmissibleStepSize.isPositivelyStable_of_const`), and then every
 small enough positive constant is admissible
-(`Matrix.IsPositivelyStable.eventually_isAdmissibleStepSize_const`).
+(`Matrix.IsPositivelyStable.eventually_isAdmissibleStepSize_const`). For `α ≠ 0` the power schedule
+is not constant, so it is admissible for a matrix exactly when `0 < α < 1`, whatever the matrix
+(`Matrix.isAdmissibleStepSize_mul_rpow_iff`).
 
 ## Main definitions
 
@@ -309,5 +311,29 @@ theorem IsPositivelyStable.eventually_isAdmissibleStepSize_const (hA : A.IsPosit
     ∀ᶠ η : ℝ in 𝓝[>] 0, A.IsAdmissibleStepSize (fun _ ↦ η) := by
   filter_upwards [hA.eventually_norm_one_sub_mul_lt_one, self_mem_nhdsWithin] with η h hη
   exact isAdmissibleStepSize_const_iff.mpr ⟨hη, h⟩
+
+/-- For `c > 0` and `α ≠ 0`, the power schedule `c (t + 1) ^ (-α)` is admissible for a matrix `A`
+exactly when `0 < α < 1`, whatever `A` is: the schedule is not constant, so only the slowly
+decaying regime can apply. In particular the harmonic schedule `c / (t + 1)` is admissible for no
+matrix. -/
+theorem isAdmissibleStepSize_mul_rpow_iff {c α : ℝ} (hc : 0 < c) (hα : α ≠ 0) :
+    A.IsAdmissibleStepSize (fun t : ℕ ↦ c * ((t : ℝ) + 1) ^ (-α)) ↔ 0 < α ∧ α < 1 := by
+  rw [isAdmissibleStepSize_iff, TauCeti.isSlowlyDecayingStepSize_mul_rpow_iff hc,
+    or_iff_right]
+  rintro ⟨η, -, hγη, -⟩
+  have h : c * ((0 : ℕ) + 1 : ℝ) ^ (-α) = c * ((1 : ℕ) + 1 : ℝ) ^ (-α) :=
+    (hγη 0).trans (hγη 1).symm
+  norm_num [hc.ne'] at h
+  -- `2 ^ (-α) = 1` forces `α = 0`
+  rcases hα.lt_or_gt with hα | hα
+  · exact (Real.one_lt_rpow one_lt_two (neg_pos.mpr hα)).ne' h
+  · exact (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_neg_of_pos hα)).ne h
+
+/-- The harmonic schedule `c / (t + 1)` with `c > 0` is admissible for no matrix: it is not
+constant, and its relative decrement `1 / (t + 2)` is of the same order as the step. -/
+theorem not_isAdmissibleStepSize_div_add_one {c : ℝ} (hc : 0 < c) :
+    ¬ A.IsAdmissibleStepSize (fun t : ℕ ↦ c / ((t : ℝ) + 1)) := by
+  have h := (isAdmissibleStepSize_mul_rpow_iff (A := A) hc one_ne_zero).not.mpr (by simp)
+  simpa [Real.rpow_neg_one, div_eq_mul_inv] using h
 
 end Matrix
