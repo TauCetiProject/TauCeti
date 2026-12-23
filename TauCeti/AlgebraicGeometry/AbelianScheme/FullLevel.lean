@@ -170,9 +170,10 @@ noncomputable instance : MulAction (GL (Fin (2 * g)) (ZMod N))ᵐᵒᵖ (FullLev
   one_smul := changeBasis_one
   mul_smul M M' α := (changeBasis_changeBasis α M'.unop M.unop).symm
 
-/-- The action of `op M` is `changeBasis M`. -/
-theorem op_smul_eq_changeBasis (α : FullLevel A N g) (M : GL (Fin (2 * g)) (ZMod N)) :
-    MulOpposite.op M • α = α.changeBasis M :=
+/-- The action of `M` is `changeBasis M.unop`. -/
+@[simp]
+theorem smul_eq_changeBasis (M : (GL (Fin (2 * g)) (ZMod N))ᵐᵒᵖ) (α : FullLevel A N g) :
+    M • α = α.changeBasis M.unop :=
   (rfl)
 
 /-! ### The points of a level structure -/

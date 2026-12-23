@@ -409,6 +409,21 @@ theorem torsionMapIso_inv_hom_hom (e : G ≅ H) (n : ℤ) :
     (torsionMapIso e n).inv.hom.hom = torsionMap e.inv n :=
   (rfl)
 
+/-- The identity of `G` induces the identity of `G[n]`. -/
+@[simp]
+theorem torsionMapIso_refl (n : ℤ) : torsionMapIso (Iso.refl G) n = Iso.refl _ := by
+  ext1
+  ext1
+  exact torsionMap_id n
+
+/-- The isomorphism induced on the `n`-torsion by a composite is the composite of the induced
+isomorphisms. -/
+theorem torsionMapIso_trans (e : G ≅ H) (e' : H ≅ K) (n : ℤ) :
+    torsionMapIso (e ≪≫ e') n = torsionMapIso e n ≪≫ torsionMapIso e' n := by
+  ext1
+  ext1
+  exact torsionMap_comp e.hom e'.hom n
+
 variable (G) in
 /-- Multiplication by `d` on `G` induces multiplication by `d` on `G[n]`. -/
 @[simp]
