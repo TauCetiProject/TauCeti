@@ -23,6 +23,7 @@ restriction (`MeasureTheory.Measure.comap_coe_nnreal_restrict_Ioc`). The product
 with an s-finite measure `Q` gives a rectangle `(s, t] × A` the mass `(t - s) Q(A)`
 (`MeasureTheory.Measure.nnvolume_prod_Ioc`).
 
+Translations preserve the measure of every set (`TauCeti.nnvolume_image_const_add`).
 Translation by `s` maps `TauCeti.nnvolume` to its restriction to `[s, ∞)`
 (`TauCeti.map_const_add_nnvolume`), so `∫ f (u - s) du` over `(s, t]` is `∫ f r dr` over
 `(0, t - s]` (`TauCeti.setLIntegral_Ioc_comp_sub_right_nnvolume`).
@@ -130,6 +131,14 @@ theorem nnvolume_Ioo (s t : ℝ≥0) : nnvolume (Ioo s t) = ((t - s : ℝ≥0) :
 theorem nnvolume_Ico (s t : ℝ≥0) : nnvolume (Ico s t) = ((t - s : ℝ≥0) : ℝ≥0∞) := by
   rw [nnvolume_apply, NNReal.image_coe_Ico, Real.volume_Ico]
   simp [ENNReal.ofReal_sub]
+
+/-- Translation by `s` preserves the half-line Lebesgue measure of every set, measurable or not. -/
+@[simp]
+theorem nnvolume_image_const_add (s : ℝ≥0) (A : Set ℝ≥0) :
+    nnvolume ((s + ·) '' A) = nnvolume A := by
+  have himage : ((↑) : ℝ≥0 → ℝ) '' ((s + ·) '' A) = ((s : ℝ) + ·) '' (((↑) : ℝ≥0 → ℝ) '' A) := by
+    simp only [image_image, NNReal.coe_add]
+  rw [nnvolume_apply, nnvolume_apply, himage, image_add_left, measure_preimage_add]
 
 /-- Translation by `s` carries half-line Lebesgue measure to its restriction to `[s, ∞)`. -/
 theorem map_const_add_nnvolume (s : ℝ≥0) :
