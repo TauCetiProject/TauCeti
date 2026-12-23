@@ -53,7 +53,7 @@ variable {K : ℝ}
 /-- The map `x ↦ x - (K / 2) x |x|` has derivative `1 - K |x|` everywhere. -/
 theorem hasDerivAt_sub_mul_mul_abs (K x : ℝ) :
     HasDerivAt (fun y : ℝ ↦ y - K / 2 * (y * |y|)) (1 - K * |x|) x :=
-  ((hasDerivAt_id' x).sub ((hasDerivAt_mul_abs x).const_mul (K / 2))).congr_deriv (by ring)
+  ((hasDerivAt_id' x).fun_sub ((hasDerivAt_mul_abs x).const_mul (K / 2))).congr_deriv (by ring)
 
 /-- The derivative of `x ↦ x - (K / 2) x |x|` at `x` is `1 - K |x|`. -/
 theorem deriv_sub_mul_mul_abs (K x : ℝ) :
@@ -167,7 +167,8 @@ theorem tendsto_newtonSeq_sub_mul_mul_abs {x₀ : ℝ} (hx₀ : |x₀| < 2 / (3 
     have h3 : 0 < 3 * K := (div_pos_iff_of_pos_left two_pos).1 ((abs_nonneg _).trans_lt hx₀)
     linarith
   refine (newtonSeq_local_quadratic (κ := 2 / (3 * K)) (A := ContinuousLinearEquiv.refl ℝ ℝ)
-    (f' := fun x ↦ toSpanSingleton ℝ (1 - K * |x|)) (fun x _ ↦ hasDerivAt_sub_mul_mul_abs K x)
+    (f' := fun x ↦ toSpanSingleton ℝ (1 - K * |x|))
+    (fun x _ ↦ (hasDerivAt_sub_mul_mul_abs K x).hasFDerivAt)
     ?_ (fun x _ τ hτ ↦ (radialLipschitz_sub_mul_mul_abs hK.le x hτ).le) (by simp) ?_).2.2
   · ext
     simp
