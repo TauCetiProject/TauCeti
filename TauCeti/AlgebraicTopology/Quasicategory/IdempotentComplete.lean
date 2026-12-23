@@ -57,10 +57,9 @@ class IsIdempotentComplete (X : SSet.{u}) : Prop where
 
 /-- The nerve of the inclusion of a category into its Karoubi envelope is a monomorphism. -/
 instance mono_nerveMap_toKaroubi (C : Type u) [Category.{u} C] : Mono (nerveMap (toKaroubi C)) :=
-  TauCeti.mono_nerveMap _ fun _ _ h ↦ congrArg Karoubi.X h
+  (toKaroubi C).mono_nerveMap fun _ _ h ↦ congrArg Karoubi.X h
 
 namespace QCat
-
 
 /-- **Splittings up to equivalence are enough.** A quasicategory is idempotent complete exactly when
 every homotopy-coherent idempotent extends, up to equivalence, to the walking split idempotent. -/
@@ -106,11 +105,15 @@ theorem isIdempotentComplete_nerve_iff {C : Type u} [Category.{u} C] :
   · obtain ⟨G, hG⟩ := h.exists_nerveMap_toKaroubi_comp_eq (nerveMap F)
     obtain ⟨G, rfl⟩ := nerveFunctor.{u, u}.map_surjective
       (X := Cat.of (Karoubi WalkingIdempotent.{u})) (Y := Cat.of C) G
+    rw [nerveFunctor_map, ← Functor.nerveMap_comp] at hG
     exact ⟨G.toFunctor, ⟨eqToIso (TauCeti.nerveMap_injective hG)⟩⟩
   · obtain ⟨F', hF⟩ := nerveFunctor.{u, u}.map_surjective
       (X := Cat.of WalkingIdempotent.{u}) (Y := Cat.of C) F.hom
     obtain ⟨G, ⟨α⟩⟩ := h F'.toFunctor
-    exact ⟨ObjectProperty.homMk (nerveMap G), ⟨α.nerveMap ≪≫ eqToIso (ObjectProperty.hom_ext _ hF)⟩⟩
+    rw [nerveFunctor_map] at hF
+    exact ⟨ObjectProperty.homMk (nerveMap G),
+      ⟨eqToIso (ObjectProperty.hom_ext _ (Functor.nerveMap_comp _ _).symm) ≪≫ α.nerveMap ≪≫
+        eqToIso (ObjectProperty.hom_ext _ hF)⟩⟩
 
 /-- The nerve of an idempotent complete category is idempotent complete. -/
 instance isIdempotentComplete_nerve {C : Type u} [Category.{u} C]

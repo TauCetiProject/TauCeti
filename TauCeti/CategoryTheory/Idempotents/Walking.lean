@@ -75,6 +75,13 @@ def idem : (pt : WalkingIdempotent.{w}) ⟶ pt := Hom.idem
 @[reassoc (attr := simp)]
 lemma idem_comp_idem : idem.{w} ≫ idem = idem := (rfl)
 
+/-- The endomorphism `idem` is not the identity. -/
+@[simp]
+lemma idem_ne_id : idem.{w} ≠ 𝟙 pt := by
+  -- Both sides are constructors of `Hom`, by the definitions of `idem` and of the category.
+  change Hom.idem ≠ Hom.id
+  exact nofun
+
 /-- An endomorphism in the walking idempotent is the identity or `idem`. -/
 lemma eq_id_or_eq_idem (f : (pt : WalkingIdempotent.{w}) ⟶ pt) : f = 𝟙 pt ∨ f = idem :=
   match f with
@@ -104,6 +111,14 @@ lemma lift_obj {X : C} (p : X ⟶ X) (hp : p ≫ p = p) (x : WalkingIdempotent.{
 lemma lift_map_idem {X : C} (p : X ⟶ X) (hp : p ≫ p = p) :
     (lift.{w} p hp).map idem = p := (rfl)
 
+end WalkingIdempotent
+
+namespace Functor
+
+open WalkingIdempotent
+
+variable {C : Type u} [Category.{v} C]
+
 /-- The image of `idem` under a functor is an idempotent. -/
 @[reassoc (attr := simp)]
 lemma map_idem_comp_map_idem (F : WalkingIdempotent.{w} ⥤ C) :
@@ -113,14 +128,14 @@ lemma map_idem_comp_map_idem (F : WalkingIdempotent.{w} ⥤ C) :
 /-- Every functor out of the walking idempotent is the functor of the image of `idem`. -/
 @[simp]
 lemma lift_map_idem_eq_self (F : WalkingIdempotent.{w} ⥤ C) :
-    lift (F.map idem) (map_idem_comp_map_idem F) = F := by
+    lift (F.map idem) F.map_idem_comp_map_idem = F := by
   refine Functor.hext (fun ⟨⟩ ↦ rfl) ?_
   rintro ⟨⟩ ⟨⟩ f
   obtain rfl | rfl := eq_id_or_eq_idem f
   · exact heq_of_eq ((Functor.map_id _ _).trans (F.map_id _).symm)
   · exact heq_of_eq (lift_map_idem _ _)
 
-end WalkingIdempotent
+end Functor
 
 /-- **Idempotent completeness as an extension property.** A category is idempotent complete exactly
 when every functor out of the walking idempotent extends, up to isomorphism, to the Karoubi envelope
@@ -139,9 +154,9 @@ theorem isIdempotentComplete_iff_forall_walkingIdempotent {C : Type u} [Category
   -- The value of `α` at the object of the walking idempotent.
   let β : G.obj ((toKaroubi _).obj .pt) ≅ X := α.app .pt
   have hβ : G.map ((toKaroubi _).map WalkingIdempotent.idem) ≫ β.hom = β.hom ≫ p :=
-    α.hom.naturality WalkingIdempotent.idem
-  refine ⟨G.obj P, G.map i ≫ β.hom, β.inv ≫ G.map r, ?_, ?_⟩
-  · rw [Category.assoc, β.hom_inv_id_assoc, ← G.map_comp, hir, G.map_id]
-  · rw [Category.assoc, ← G.map_comp_assoc, hri, hβ, β.inv_hom_id_assoc]
+    (α.hom.naturality WalkingIdempotent.idem).trans
+      (congrArg (β.hom ≫ ·) (WalkingIdempotent.lift_map_idem.{w} p hp))
+  exact split_imp_of_iso β _ p hβ ⟨G.obj P, G.map i, G.map r,
+    by rw [← G.map_comp, hir, G.map_id], by rw [← G.map_comp, hri]⟩
 
 end CategoryTheory
