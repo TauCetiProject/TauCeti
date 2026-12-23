@@ -75,17 +75,17 @@ theorem functor_map_eq {R : Type r} [CommRing R] {A B : CommAlgCat.{u} R} (f : A
   simp only [functor, Category.id_comp, Category.comp_id]
 
 /-- The algebraic de Rham cochain complex as a functor from commutative `R`-algebras to
-integer-graded cochain complexes of `R`-modules, lifted to universe `max r u w` so it admits
+integer-graded cochain complexes of `R`-modules, lifted to universe `max u w` so it admits
 products indexed by types in universe `w`. -/
 noncomputable def cochainComplexFunctor (R : Type r) [CommRing R] :
-    CommAlgCat.{u} R ⥤ CochainComplex (ModuleCat.{max r u w} R) ℤ :=
+    CommAlgCat.{u} R ⥤ CochainComplex (ModuleCat.{max u w} R) ℤ :=
   functor.{u, r} R ⋙ DGAlgCat.toCochainComplexFunctor.{r, u, w} R
 
 /-- On objects, `cochainComplexFunctor R` returns `(isDGAlgebra R A).toCochainComplex`. -/
 @[simp]
 theorem cochainComplexFunctor_obj (R : Type r) [CommRing R] (A : CommAlgCat.{u} R) :
     (cochainComplexFunctor.{u, r, w} R).obj A =
-      (isDGAlgebra R A).toCochainComplex.{r, u, max r u w} := by
+      (isDGAlgebra R A).toCochainComplex.{r, u, max u w} := by
   simp [cochainComplexFunctor]
 
 /-- On morphisms, `cochainComplexFunctor R` returns `(map f.hom).toCochainMap` transported along
@@ -94,10 +94,15 @@ theorem cochainComplexFunctor_map (R : Type r) [CommRing R] {A B : CommAlgCat.{u
     (f : A ⟶ B) :
     (cochainComplexFunctor.{u, r, w} R).map f =
       eqToHom (cochainComplexFunctor_obj.{u, r, w} R A) ≫
-        (map f.hom).toCochainMap.{r, u, u, max r u w} ≫
+        (map f.hom).toCochainMap.{r, u, u, max u w} ≫
         eqToHom (cochainComplexFunctor_obj.{u, r, w} R B).symm := by
   dsimp only [cochainComplexFunctor]
   rw [Functor.comp_map, DGAlgCat.toCochainComplexFunctor_map]
+  -- Unfolding `functor` and `DGAlgCat.hom_ofHom` replaces `((functor R).map f).hom` by `map f.hom`.
+  dsimp only [functor, DGAlgCat.hom_ofHom]
+  -- The two sides now differ only in implicit arguments: the objects `(functor R).obj A` and
+  -- `DGAlgCat.of R (isDGAlgebra R A)` of `functor_obj`. The equation of maps `functor_map_hom` is
+  -- heterogeneous, so it cannot be used to rewrite.
   rfl
 
 end TauCeti.KaehlerDeRham

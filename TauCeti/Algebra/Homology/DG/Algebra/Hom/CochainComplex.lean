@@ -119,22 +119,22 @@ end DGAlgHom
 namespace DGAlgCat
 
 /-- The forgetful functor sending a bundled differential graded `R`-algebra to its underlying
-integer-graded cochain complex of `R`-modules (lifted to universe `max uR uA uExtra`). -/
+integer-graded cochain complex of `R`-modules (lifted to universe `max uA uExtra`). -/
 noncomputable def toCochainComplexFunctor (R : Type uR) [CommRing R] :
-    DGAlgCat.{uA} R ⥤ CochainComplex (ModuleCat.{max uR uA uExtra} R) ℤ where
-  obj X := X.isDGAlgebra.toCochainComplex.{uR, uA, max uR uA uExtra}
-  map {X Y} f := f.hom.toCochainMap.{uR, uA, uA, max uR uA uExtra}
+    DGAlgCat.{uA} R ⥤ CochainComplex (ModuleCat.{max uA uExtra} R) ℤ where
+  obj X := X.isDGAlgebra.toCochainComplex.{uR, uA, max uA uExtra}
+  map {X Y} f := f.hom.toCochainMap.{uR, uA, uA, max uA uExtra}
   map_id X := by
     simpa only [DGAlgCat.hom_id] using DGAlgHom.toCochainMap_id X.isDGAlgebra
   map_comp {X Y Z} f g := by
     simpa only [DGAlgCat.hom_comp] using
-      DGAlgHom.toCochainMap_comp.{uR, uA, uA, uA, max uR uA uExtra} g.hom f.hom
+      DGAlgHom.toCochainMap_comp.{uR, uA, uA, uA, max uA uExtra} g.hom f.hom
 
 /-- On objects, `toCochainComplexFunctor R` returns `X.isDGAlgebra.toCochainComplex`. -/
 @[simp]
 theorem toCochainComplexFunctor_obj (R : Type uR) [CommRing R] (X : DGAlgCat.{uA} R) :
     (toCochainComplexFunctor.{uR, uA, uExtra} R).obj X =
-      X.isDGAlgebra.toCochainComplex.{uR, uA, max uR uA uExtra} :=
+      X.isDGAlgebra.toCochainComplex.{uR, uA, max uA uExtra} :=
   (rfl)
 
 /-- On morphisms, `toCochainComplexFunctor R` returns `f.hom.toCochainMap` transported along the
@@ -143,7 +143,7 @@ theorem toCochainComplexFunctor_map (R : Type uR) [CommRing R] {X Y : DGAlgCat.{
     (f : X ⟶ Y) :
     (toCochainComplexFunctor.{uR, uA, uExtra} R).map f =
       eqToHom (toCochainComplexFunctor_obj.{uR, uA, uExtra} R X) ≫
-        f.hom.toCochainMap.{uR, uA, uA, max uR uA uExtra} ≫
+        f.hom.toCochainMap.{uR, uA, uA, max uA uExtra} ≫
         eqToHom (toCochainComplexFunctor_obj.{uR, uA, uExtra} R Y).symm := by
   have hX : eqToHom (toCochainComplexFunctor_obj.{uR, uA, uExtra} R X) = 𝟙 _ := eqToHom_refl _ _
   have hY : eqToHom (toCochainComplexFunctor_obj.{uR, uA, uExtra} R Y).symm = 𝟙 _ :=

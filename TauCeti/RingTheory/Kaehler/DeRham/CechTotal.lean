@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 -- `ModuleCat.Abelian` provides `HasLimitsOfSize.{v, v} (ModuleCat.{max v w} R)`, needed for
--- `HasProducts.{w} (ModuleCat.{max r u w} R)`.
+-- `HasProducts.{w} (ModuleCat.{max u w} R)`.
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.Basic
@@ -77,22 +77,22 @@ variable {ι : Type w}
 `𝒪 : Cᵒᵖ ⥤ CommAlgCat.{u} R` with respect to an indexed family `U : ι → C`, with Čech degree
 first and de Rham degree second. -/
 abbrev cechDeRhamBicomplex (U : ι → C) (𝒪 : Cᵒᵖ ⥤ CommAlgCat.{u} R) :
-    HomologicalComplex₂ (ModuleCat.{max r u w} R) (ComplexShape.up ℤ) (ComplexShape.up ℤ) :=
+    HomologicalComplex₂ (ModuleCat.{max u w} R) (ComplexShape.up ℤ) (ComplexShape.up ℤ) :=
   ((cechComplexFunctor U).obj
     (𝒪 ⋙ cochainComplexFunctor.{u, r, w} R)).extend ComplexShape.embeddingUpNat
 
 /-- The **Čech–de Rham total complex functor** sending a presheaf of commutative `R`-algebras
 `𝒪 : Cᵒᵖ ⥤ CommAlgCat.{u} R` to its Čech–de Rham total complex with respect to `U : ι → C`. -/
 abbrev cechDeRhamTotalComplexFunctor (U : ι → C) :
-    (Cᵒᵖ ⥤ CommAlgCat.{u} R) ⥤ CochainComplex (ModuleCat.{max r u w} R) ℤ :=
+    (Cᵒᵖ ⥤ CommAlgCat.{u} R) ⥤ CochainComplex (ModuleCat.{max u w} R) ℤ :=
   (Functor.whiskeringRight Cᵒᵖ (CommAlgCat.{u} R)
-    (CochainComplex (ModuleCat.{max r u w} R) ℤ)).obj (cochainComplexFunctor.{u, r, w} R) ⋙
+    (CochainComplex (ModuleCat.{max u w} R) ℤ)).obj (cochainComplexFunctor.{u, r, w} R) ⋙
     TauCeti.CategoryTheory.cechTotalComplexFunctor U
 
 /-- The **Čech–de Rham total complex** of a presheaf of commutative `R`-algebras
 `𝒪 : Cᵒᵖ ⥤ CommAlgCat.{u} R` with respect to an indexed family `U : ι → C`. -/
 abbrev cechDeRhamTotalComplex (U : ι → C) (𝒪 : Cᵒᵖ ⥤ CommAlgCat.{u} R) :
-    CochainComplex (ModuleCat.{max r u w} R) ℤ :=
+    CochainComplex (ModuleCat.{max u w} R) ℤ :=
   (TauCeti.CategoryTheory.cechTotalComplexFunctor U).obj
     (𝒪 ⋙ cochainComplexFunctor.{u, r, w} R)
 
