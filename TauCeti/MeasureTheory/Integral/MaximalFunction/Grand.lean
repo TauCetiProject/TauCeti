@@ -51,14 +51,6 @@ theorem nontangentialSmoothMaximalFunction_le_grandMaximalFunction {μ : Measure
     nontangentialSmoothMaximalFunction μ 1 φ f x ≤ grandMaximalFunction 𝕜 μ N f x :=
   le_biSup (fun ψ : 𝓢(E, 𝕜) => nontangentialSmoothMaximalFunction μ 1 ψ f x) hφ
 
-/-- For every `φ ∈ schwartzUnitBall E 𝕜 N`, its smooth maximal function is bounded by
-`grandMaximalFunction 𝕜 μ N f x`. -/
-theorem smoothMaximalFunction_le_grandMaximalFunction {μ : Measure E} {N : ℕ}
-    {φ : 𝓢(E, 𝕜)} (hφ : φ ∈ schwartzUnitBall E 𝕜 N) (f : E → F) (x : E) :
-    smoothMaximalFunction μ φ f x ≤ grandMaximalFunction 𝕜 μ N f x :=
-  (smoothMaximalFunction_le_nontangentialSmoothMaximalFunction μ zero_lt_one φ f x).trans
-    (nontangentialSmoothMaximalFunction_le_grandMaximalFunction 𝕜 hφ f x)
-
 /-- Upper-bound characterization of `grandMaximalFunction`. -/
 theorem grandMaximalFunction_le_iff {μ : Measure E} {N : ℕ} {f : E → F} {x : E} {C : ℝ≥0∞} :
     grandMaximalFunction 𝕜 μ N f x ≤ C ↔
