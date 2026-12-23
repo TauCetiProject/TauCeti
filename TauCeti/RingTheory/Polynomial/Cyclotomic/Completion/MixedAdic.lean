@@ -121,7 +121,6 @@ theorem mixedAdicEquiv_symm_of (p : R[X]) :
 
 /-- The isomorphisms for two sets of orders `T ⊆ S` containing `n` are compatible with
 restriction. -/
-@[simp]
 theorem mixedAdicEquiv_restrict (hTS : T ⊆ S) (hnT : n ∈ T) (x : CycloCompletion R S) :
     mixedAdicEquiv hnT (fun m hm ↦ hS m (hTS hm)) (restrict R hTS x) =
       mixedAdicEquiv (hTS hnT) hS x := by
