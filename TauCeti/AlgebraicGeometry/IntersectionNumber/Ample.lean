@@ -12,10 +12,8 @@ import TauCeti.AlgebraicGeometry.Curves.Degree.Ample
 import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Ample
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Finite
-import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.TwistingSheaf
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.ContractedCurve
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Proper
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Ample
 import TauCeti.Topology.KrullDimension.Basic
 
 /-!
@@ -153,12 +151,13 @@ theorem IsGloballyGenerated.isAmple_mk {L : InvertibleSheaf X} (hL : L.IsGloball
   let c : k →+* Γ(X, ⊤) := ((Scheme.ΓSpecIso (.of k)).inv ≫ (X ↘ Spec (.of k)).appTop).hom
   let p := L.projectiveMap s c hcover
   have : IsProper p := L.isProper_projectiveMap_appTop s hcover (X ↘ Spec (.of k))
-  -- Some ample `M` on projective space, the sheaf `𝒪(1)`, pulls back to `L`.
-  obtain ⟨M, -, hpM⟩ := L.exists_isAmple_and_pullback_projectiveMap_eq s hcover c
+  -- `p` pulls `𝒪(1)` back to `L`.
+  have hpM := L.pullback_projectiveMap_mk_twistingSheaf s hcover c
   have : CompactSpace (Proj (MvPolynomial.homogeneousSubmodule T k)) :=
     QuasiCompact.compactSpace_of_compactSpace (Proj.toSpecCoeff _)
   -- Positivity on curves makes `p` finite, hence affine, so `L` is ample.
-  have : IsFinite p := p.isFinite_of_intersectionNumber_pullback_pos (LineBundleClass.mk M)
+  have : IsFinite p := p.isFinite_of_intersectionNumber_pullback_pos
+    (LineBundleClass.mk ⟨Proj.twistingSheaf _ 1, inferInstance⟩)
     fun C _ _ _ i _ hi hC ↦ hpM ▸ hpos C i hi hC
   exact L.isAmple_mk_of_isAffineHom_projectiveMap s hcover c
 
