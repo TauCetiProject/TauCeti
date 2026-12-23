@@ -83,6 +83,21 @@ private theorem isHermitian_neg_smul_localHamiltonian (Φ : Interaction ℂ L S)
     (Λ : Finset L) : (-(β • Φ.localHamiltonian Λ)).IsHermitian :=
   ((Φ.isHermitian_localHamiltonian Λ).smul (IsSelfAdjoint.all β)).neg
 
+/-- The partition function `Tr exp (-β H_Φ(Λ))` is positive. -/
+theorem trace_exp_neg_smul_localHamiltonian_pos [Nonempty S] (Φ : Interaction ℂ L S) (β : ℝ)
+    (Λ : Finset L) : 0 < (exp (-(β • Φ.localHamiltonian Λ))).trace :=
+  (isHermitian_neg_smul_localHamiltonian Φ β Λ).trace_exp_pos
+
+/-- The log partition function recovers the partition function:
+`exp (log Tr exp (-β H_Φ(Λ))) = Tr exp (-β H_Φ(Λ))`. -/
+theorem ofReal_exp_logPartitionFunction [Nonempty S] (Φ : Interaction ℂ L S) (β : ℝ)
+    (Λ : Finset L) :
+    (Real.exp (Φ.logPartitionFunction β Λ) : ℂ) = (exp (-(β • Φ.localHamiltonian Λ))).trace := by
+  obtain ⟨Z, hZ, hZtr⟩ :=
+    RCLike.pos_iff_exists_ofReal.1 (Φ.trace_exp_neg_smul_localHamiltonian_pos β Λ)
+  rw [logPartitionFunction_def, ← hZtr]
+  simp [Real.exp_log hZ]
+
 /-- Two log partition functions of a region `Λ` differ by at most the operator norm of the
 difference `β • H_Φ(Λ) - β' • H_Ψ(Λ)` of their exponents. -/
 private theorem abs_logPartitionFunction_sub_le_norm (Φ Ψ : Interaction ℂ L S) (β β' : ℝ)
@@ -165,14 +180,17 @@ private theorem log_re_trace_exp_inclusion_add_inclusion [Nonempty S] (Φ : Inte
     Real.log (exp (-(β • (inclusion Finset.subset_union_left (Φ.localHamiltonian Λ₁) +
         inclusion Finset.subset_union_right (Φ.localHamiltonian Λ₂))))).trace.re =
       Φ.logPartitionFunction β Λ₁ + Φ.logPartitionFunction β Λ₂ := by
-  have hpos (Λ : Finset L) : 0 < (exp (-(β • Φ.localHamiltonian Λ))).trace :=
-    (isHermitian_neg_smul_localHamiltonian Φ β Λ).trace_exp_pos
-  rw [smul_add, neg_add, ← map_real_smul _ (continuous_inclusion _), ← map_neg,
-    ← map_real_smul _ (continuous_inclusion _), ← map_neg, trace_exp_inclusion_add_inclusion hd,
-    Complex.mul_re, ← Complex.pos_iff.1 (hpos Λ₁) |>.2, ← Complex.pos_iff.1 (hpos Λ₂) |>.2,
-    mul_zero, sub_zero,
-    Real.log_mul (Complex.pos_iff.1 (hpos Λ₁)).1.ne' (Complex.pos_iff.1 (hpos Λ₂)).1.ne',
-    logPartitionFunction_def, logPartitionFunction_def]
+  -- the exponent is the sum of the exponents of the two regions
+  have hexp : -(β • (inclusion Finset.subset_union_left (Φ.localHamiltonian Λ₁) +
+      inclusion Finset.subset_union_right (Φ.localHamiltonian Λ₂))) =
+      inclusion Finset.subset_union_left (-(β • Φ.localHamiltonian Λ₁)) +
+        inclusion Finset.subset_union_right (-(β • Φ.localHamiltonian Λ₂)) := by
+    rw [smul_add, neg_add, map_neg, map_neg, map_real_smul _ (continuous_inclusion _),
+      map_real_smul _ (continuous_inclusion _)]
+  -- so the partition function factors into the two real partition functions
+  rw [hexp, trace_exp_inclusion_add_inclusion hd, ← ofReal_exp_logPartitionFunction,
+    ← ofReal_exp_logPartitionFunction, ← Complex.ofReal_mul, Complex.ofReal_re, ← Real.exp_add,
+    Real.log_exp]
 
 /-- **Almost additivity of the log partition function.** For disjoint regions `Λ₁` and `Λ₂`, the
 log partition function of `Λ₁ ∪ Λ₂` differs from the sum of those of `Λ₁` and `Λ₂` by at most
