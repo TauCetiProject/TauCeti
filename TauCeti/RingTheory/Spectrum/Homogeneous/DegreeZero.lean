@@ -139,9 +139,8 @@ theorem comapZero_comap {τ S : Type*} [Semiring S] [SetLike τ S] [AddSubmonoid
     (p : HomogeneousSpectrum ℬ) :
     comapZero (comap f p) =
       PrimeSpectrum.comap (GradedRingHom.gradedZeroRingHom f) (comapZero p) := by
-  refine PrimeSpectrum.ext (Ideal.ext fun r ↦ ?_)
-  rw [PrimeSpectrum.comap_asIdeal, Ideal.mem_comap, mem_comapZero_asIdeal, mem_comapZero_asIdeal,
-    comap_asHomogeneousIdeal, HomogeneousIdeal.mem_comap, GradedRingHom.gradedZeroRingHom_apply_coe]
+  ext
+  simp
 
 end ComapZero
 
@@ -168,9 +167,10 @@ theorem toIdeal_eq_span_of_forall_unit
     · simpa using SetLike.mul_mem_graded (u.val_inv_mem_graded hu) (decompose 𝒜 x i).property
     · exact p.asHomogeneousIdeal.toIdeal.mul_mem_left _ (p.asHomogeneousIdeal.isHomogeneous i hx)
 
-/-- If every nonzero homogeneous component has a positive multiple of its degree which is the degree
-of a unit, intersecting with the degree-zero part is a homeomorphism from the homogeneous spectrum
-to the prime spectrum of the degree-zero part. -/
+/-- Suppose that the degree-zero part is commutative and that every homogeneous left ideal is
+two-sided, as in an `ε`-commutative ring. If every nonzero homogeneous component has a positive
+multiple of its degree which is the degree of a unit, intersecting with the degree-zero part is a
+homeomorphism from the homogeneous spectrum to the prime spectrum of the degree-zero part. -/
 theorem isHomeomorph_comapZero [IsMulCommutative (𝒜 0)]
     [∀ I : HomogeneousIdeal 𝒜, I.toIdeal.IsTwoSided]
     (h : ∀ i, (∀ x ∈ 𝒜 i, x = 0) ∨ ∃ n : ℕ, n ≠ 0 ∧ n • i ∈ homogeneousUnitDegrees 𝒜) :
@@ -189,9 +189,10 @@ theorem isHomeomorph_comapZero [IsMulCommutative (𝒜 0)]
 
 end Units
 
-/-- For a periodic `ℤ`-graded ring, that is, one with a unit of nonzero degree, intersecting with
-the degree-zero part is a homeomorphism from the homogeneous spectrum to the prime spectrum of the
-degree-zero part. -/
+/-- For a periodic `ℤ`-graded ring, that is, one with a unit of nonzero degree, whose degree-zero
+part is commutative and whose homogeneous left ideals are two-sided, as in an `ε`-commutative ring,
+intersecting with the degree-zero part is a homeomorphism from the homogeneous spectrum to the prime
+spectrum of the degree-zero part. -/
 theorem isHomeomorph_comapZero_of_unit {σ R : Type*} [Semiring R] [SetLike σ R]
     [AddSubmonoidClass σ R] {𝒜 : ℤ → σ} [GradedRing 𝒜] [IsMulCommutative (𝒜 0)]
     [∀ I : HomogeneousIdeal 𝒜, I.toIdeal.IsTwoSided] {d : ℤ} (hd : d ≠ 0) (β : Rˣ)

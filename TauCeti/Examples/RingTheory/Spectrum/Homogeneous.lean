@@ -64,9 +64,8 @@ theorem not_isEpsilonCommutative_laurent {A : Type*} [CommRing A] (h2 : (2 : A) 
   have := IsEpsilonCommutative.mul_self_eq_neg (grade A : ℤ → Submodule A A[ℤ])
     (ε := fun m n ↦ (-1 : (grade A (0 : ℤ))ˣ) ^ (m * n)) (m := 1) (by simp)
     (single_mem_grade (1 : ℤ) (1 : A))
-  have h1 := congrArg (fun x : A[ℤ] ↦ x.coeff 2) this
-  rw [single_mul_single] at h1
-  norm_num at h1
+  rw [single_mul_single] at this
+  have h1 : (1 : A) = -1 := by simpa using congrArg (fun x : A[ℤ] ↦ x.coeff 2) this
   exact h2 (by linear_combination h1)
 
 end Laurent

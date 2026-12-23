@@ -23,6 +23,12 @@ In an `ε`-commutative ring the elements of degree zero are central, so `𝒜 0`
 every homogeneous left ideal is two-sided. These are the two properties on which the theory of
 homogeneous prime ideals rests.
 
+For the Koszul sign, `TauCeti.RingTheory.GradedAlgebra.Supercommutativity.Basic` proves the
+analogous facts from the commutation rule as a hypothesis. There the degrees lie in a commutative
+semiring, and centrality and squares are also treated for nonunital and nonassociative rings. Here
+the sign is arbitrary and takes values in the units of `𝒜 0`, and the ring is an associative graded
+ring with unit.
+
 ## Main declarations
 
 * `TauCeti.IsEpsilonCommutative 𝒜 ε`: the graded ring is commutative up to the sign function `ε`.
@@ -81,7 +87,8 @@ theorem sign_zero_right [IsEpsilonCommutative 𝒜 ε] (m : ι) : ε m 0 = 1 := 
 theorem sign_swap [IsEpsilonCommutative 𝒜 ε] (m n : ι) : ε n m = (ε m n)⁻¹ :=
   eq_inv_of_mul_eq_one_right (sign_mul_sign_swap (𝒜 := 𝒜) m n)
 
-/-- In an `ε`-commutative ring, elements of degree zero are central. -/
+/-- In an `ε`-commutative ring, elements of degree zero are central. The analogue for the Koszul
+sign is `TauCeti.commute_of_mul_eq_uzpow_smul_mul_of_mem_zero`. -/
 theorem commute_of_mem_zero [IsEpsilonCommutative 𝒜 ε] {r : R} (hr : r ∈ 𝒜 0) (s : R) :
     Commute r s := by
   induction s using Decomposition.inductionOn 𝒜 with
@@ -95,7 +102,8 @@ theorem commute_of_mem_zero [IsEpsilonCommutative 𝒜 ε] {r : R} (hr : r ∈ �
 instance isMulCommutative_zero [IsEpsilonCommutative 𝒜 ε] : IsMulCommutative (𝒜 0) :=
   ⟨⟨fun r s ↦ Subtype.ext (commute_of_mem_zero 𝒜 (ε := ε) r.property (s : R))⟩⟩
 
-/-- In an `ε`-commutative ring, every homogeneous left ideal is two-sided. -/
+/-- In an `ε`-commutative ring, every homogeneous left ideal is two-sided. The analogue for the
+Koszul sign is `TauCeti.isTwoSided_span_of_mul_eq_negOnePow_smul_mul`. -/
 instance isTwoSided_toIdeal [IsEpsilonCommutative 𝒜 ε] (I : HomogeneousIdeal 𝒜) :
     I.toIdeal.IsTwoSided where
   mul_mem_of_left {r} s hr := by
@@ -152,7 +160,7 @@ theorem isEpsilonCommutative_neg_one_zpow (𝒜 : ℤ → σ) [GradedRing 𝒜]
 namespace IsEpsilonCommutative
 
 /-- In an `ε`-commutative ring, an element of a degree `m` with `ε m m = -1` squares to its own
-negative. -/
+negative. The analogue for the Koszul sign is `TauCeti.mul_self_eq_neg_of_mul_eq_uzpow_smul_mul`. -/
 theorem mul_self_eq_neg (𝒜 : ι → σ) [GradedRing 𝒜] {ε : ι → ι → (𝒜 0)ˣ}
     [IsEpsilonCommutative 𝒜 ε] {m : ι} (hm : ε m m = -1) {r : R} (hr : r ∈ 𝒜 m) :
     r * r = -(r * r) := by

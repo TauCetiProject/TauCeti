@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Sets.Opens
 public import Mathlib.Topology.Separation.Basic
-public import TauCeti.RingTheory.GradedAlgebra.EpsilonCommutative
+public import TauCeti.RingTheory.GradedAlgebra.Supercommutativity.Epsilon
 import Mathlib.RingTheory.GradedAlgebra.Radical
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Ideal
 
@@ -364,10 +364,9 @@ variable (𝒜) in
 /-- If every homogeneous left ideal is two-sided, the homogeneous spectrum is empty exactly for the
 zero ring. -/
 theorem isEmpty_iff : IsEmpty (HomogeneousSpectrum 𝒜) ↔ Subsingleton R := by
-  have := zeroLocus_eq_empty_iff (𝒜 := 𝒜) (I := ⊥)
-  rw [zeroLocus_bot, univ_eq_empty_iff, ← HomogeneousIdeal.toIdeal_eq_top, Ideal.eq_top_iff_one,
-    HomogeneousIdeal.toIdeal_bot, Ideal.mem_bot, eq_comm] at this
-  rw [this, subsingleton_iff_zero_eq_one]
+  rw [← univ_eq_empty_iff, ← zeroLocus_bot, zeroLocus_eq_empty_iff]
+  simp [← HomogeneousIdeal.toIdeal_eq_top, Ideal.eq_top_iff_one, subsingleton_iff_zero_eq_one,
+    eq_comm]
 
 instance [Nontrivial R] : Nonempty (HomogeneousSpectrum 𝒜) := by
   rw [← not_isEmpty_iff, isEmpty_iff]

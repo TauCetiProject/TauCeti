@@ -41,6 +41,9 @@ In a (possibly nonunital, nonassociative) ring `A` equipped with a family of hom
   fixed by the Koszul sign of an odd degree squares to zero.
 * `TauCeti.isTwoSided_span_of_mul_eq_negOnePow_smul_mul`: in a `ℤ`-graded graded-commutative
   ring, the left ideal spanned by homogeneous elements is two-sided.
+
+For graded rings commutative up to an arbitrary sign function, see `TauCeti.IsEpsilonCommutative`
+in `TauCeti.RingTheory.GradedAlgebra.Supercommutativity.Epsilon`.
 -/
 
 public section
