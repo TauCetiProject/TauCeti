@@ -150,29 +150,33 @@ instance (R : C) (P : SSetPair.{w}) (n : ℕ) : IsSplitMono ((SSet.chainComplexM
   TauCeti.isSplitMono_sigmaMap' (fun _ ↦ R) (P.hom.app (op ⦋n⦌))
     ((mono_iff_injective _).1 inferInstance)
 
-variable {A : Type*} [Category* A] [HasCoproducts.{w} A] [Abelian A]
-
-/-- The degree-`n` part `0 ⟶ Cₙ(X; R) ⟶ Cₙ(Y; R) ⟶ Cₙ(Y, X; R) ⟶ 0` of the short exact sequence
-of chain complexes of a pair `X ⟶ Y` of simplicial sets is split: it is exact since the relative
-chains are the cokernel of the ambient chains, and its first map is a split monomorphism. -/
-noncomputable def chainComplexXSplitting (R : A) (P : SSetPair.{w}) (n : ℕ) :
+/-- The degree-`n` part `0 ⟶ Cₙ(X; R) ⟶ Cₙ(Y; R) ⟶ Cₙ(Y, X; R) ⟶ 0` of the sequence of chain
+complexes of a pair `X ⟶ Y` of simplicial sets is split, for coefficients in any preadditive
+category with coproducts: its first map is a split monomorphism, and the relative chains are the
+cokernel of this map. -/
+noncomputable def chainComplexXSplitting (R : C) (P : SSetPair.{w}) (n : ℕ) :
     (ShortComplex.mk _ _ (P.chainComplex_condition_f R n)).Splitting :=
-  ShortComplex.Splitting.ofExactOfRetraction _
-    (ShortComplex.exact_of_g_is_cokernel _ (P.isColimitCokernelCoforkChainComplexX R n))
-    (retraction ((SSet.chainComplexMap P.hom R).f n)) (IsSplitMono.id _) inferInstance
+  let h := P.isColimitCokernelCoforkChainComplexX R n
+  { r := (binaryBiconeOfIsSplitMonoOfCokernel h).fst
+    s := (binaryBiconeOfIsSplitMonoOfCokernel h).inr
+    f_r := (binaryBiconeOfIsSplitMonoOfCokernel h).inl_fst
+    s_g := (binaryBiconeOfIsSplitMonoOfCokernel h).inr_snd
+    id := IsBilimit.binary_total (isBilimitBinaryBiconeOfIsSplitMonoOfCokernel h) }
 
 /-- The relative chains `Cₙ(Y, X; R)` of a pair `X ⟶ Y` of simplicial sets are a retract of the
 ambient chains `Cₙ(Y; R)`: the degree-`n` sequence `0 ⟶ Cₙ(X) ⟶ Cₙ(Y) ⟶ Cₙ(Y, X) ⟶ 0` is split
 (`SSetPair.chainComplexXSplitting`), so the quotient map to the relative chains has a section. -/
-noncomputable def chainComplexXRetract (R : A) (P : SSetPair.{w}) (n : ℕ) :
+noncomputable def chainComplexXRetract (R : C) (P : SSetPair.{w}) (n : ℕ) :
     Retract ((P.chainComplex R).X n) ((P.right.chainComplex R).X n) :=
   ⟨(chainComplexXSplitting R P n).s, (P.chainComplexπ R).f n, (chainComplexXSplitting R P n).s_g⟩
 
 /-- The relative chains `Cₙ(Y, X; R)` of a pair of simplicial sets are projective whenever the
 ambient chains `Cₙ(Y; R)` are, for instance for chains with coefficients in a projective module. -/
-instance projective_chainComplex_X (R : A) (P : SSetPair.{w}) (n : ℕ)
+instance projective_chainComplex_X (R : C) (P : SSetPair.{w}) (n : ℕ)
     [Projective ((P.right.chainComplex R).X n)] : Projective ((P.chainComplex R).X n) :=
   (chainComplexXRetract R P n).projective
+
+variable {A : Type*} [Category* A] [HasCoproducts.{w} A] [Abelian A]
 
 /-- The connecting morphism of the long exact sequence of a pair of simplicial sets is natural:
 for a morphism of pairs `f : P ⟶ P'`, the square formed by the connecting morphisms
