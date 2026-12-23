@@ -18,8 +18,8 @@ of bounded variation, as used for the convergence of numerical schemes for conse
 measure `μ`, for `k : ℕ` and times `t ∈ [0, T]`, such that
 
 * the slices `w k t` are a.e. strongly measurable;
-* every compact set has an open neighbourhood on which the `L¹` norms and variations
-  of the slices are bounded uniformly in `k` and `t`;
+* at each time `t`, every compact set has an open neighbourhood on which the `L¹` norms
+  and variations of the slices are bounded uniformly in `k`;
 * they are equicontinuous in time in `L¹` up to errors `ρ k → 0`:
   `∫⁻ |w k t - w k s| ≤ ω |t - s| + ρ k`, where `ω 0 = 0` and `ω h → 0` as `h → 0⁺`.
 
@@ -61,8 +61,9 @@ variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ
 in `L¹_loc`. -/
 private theorem exists_subseq_tendsto_slice
     (hmeas : ∀ k, ∀ t ∈ Icc 0 T, AEStronglyMeasurable (w k t) μ)
-    (hbd : ∀ K, IsCompact K → ∃ U : TopologicalSpace.Opens E, K ⊆ (U : Set E) ∧ ∃ M : ℝ≥0,
-      ∀ k, ∀ t ∈ Icc 0 T, ∫⁻ x in U, ‖w k t x‖ₑ ∂μ ≤ M ∧ totalVariationOn μ U (w k t) ≤ M)
+    (hbd : ∀ t ∈ Icc 0 T, ∀ K, IsCompact K → ∃ U : TopologicalSpace.Opens E,
+      K ⊆ (U : Set E) ∧ ∃ M : ℝ≥0, ∀ k,
+        ∫⁻ x in U, ‖w k t x‖ₑ ∂μ ≤ M ∧ totalVariationOn μ U (w k t) ≤ M)
     {t : ℝ} (ht : t ∈ Icc 0 T)
     (ψ : ℕ → ℕ) :
     ∃ v : E → ℝ, AEStronglyMeasurable v μ ∧ ∃ ψ' : ℕ → ℕ, StrictMono ψ' ∧ ∀ K, IsCompact K →
@@ -71,16 +72,16 @@ private theorem exists_subseq_tendsto_slice
     exists_subseq_tendsto_setLIntegral_enorm_sub_of_totalVariationOn_le
       (Ω := ⊤) (μ := μ) (u := fun n => w (ψ n) t)
       (fun n => by simpa using hmeas (ψ n) t ht) fun K hK _ => by
-        obtain ⟨U, hU, M, hM⟩ := hbd K hK
-        exact ⟨U, hU, le_top, M, fun n => hM (ψ n) t ht⟩
+        obtain ⟨U, hU, M, hM⟩ := hbd t ht K hK
+        exact ⟨U, hU, le_top, M, fun n => hM (ψ n)⟩
   have hv' : LocallyIntegrable v μ := by simpa [locallyIntegrableOn_univ] using hv
   exact ⟨v, hv'.aestronglyMeasurable, ψ', hψ', fun K hK =>
     hlim K hK (by simp)⟩
 
 open Metric in
 /-- **Compactness in `C([0, T]; L¹_loc)`.** Let `w k t` be functions on `E`, for `k : ℕ` and
-`t ∈ [0, T]`, that are a.e. strongly measurable. Suppose every compact set has an open
-neighbourhood on which their `L¹` norms and variations are uniformly bounded in `k` and `t`.
+`t ∈ [0, T]`, that are a.e. strongly measurable. Suppose that at each time every compact set has an
+open neighbourhood on which their `L¹` norms and variations are uniformly bounded in `k`.
 Assume `∫⁻ |w k t - w k s| ≤ ω |t - s| + ρ k` with `ρ k → 0`, `ω 0 = 0` and
 `ω h → 0` as `h → 0⁺`. Then a
 subsequence `w (φ j)` converges in `L¹(K)`, uniformly in `t ∈ [0, T]`, for every compact `K`, to a
@@ -88,8 +89,9 @@ limit `w'` with a.e. strongly measurable slices and `∫⁻ |w' t - w' s| ≤ ω
 The slices `w' t` for `t ∉ [0, T]` are junk values. -/
 theorem exists_subseq_tendsto_iSup_setLIntegral_enorm_sub
     (hmeas : ∀ k, ∀ t ∈ Icc 0 T, AEStronglyMeasurable (w k t) μ)
-    (hbd : ∀ K, IsCompact K → ∃ U : TopologicalSpace.Opens E, K ⊆ (U : Set E) ∧ ∃ M : ℝ≥0,
-      ∀ k, ∀ t ∈ Icc 0 T, ∫⁻ x in U, ‖w k t x‖ₑ ∂μ ≤ M ∧ totalVariationOn μ U (w k t) ≤ M)
+    (hbd : ∀ t ∈ Icc 0 T, ∀ K, IsCompact K → ∃ U : TopologicalSpace.Opens E,
+      K ⊆ (U : Set E) ∧ ∃ M : ℝ≥0, ∀ k,
+        ∫⁻ x in U, ‖w k t x‖ₑ ∂μ ≤ M ∧ totalVariationOn μ U (w k t) ≤ M)
     (htime : ∀ k, ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ∫⁻ x, ‖w k t x - w k s x‖ₑ ∂μ ≤ ω |t - s| + ρ k)
     (hω : Tendsto ω (𝓝[≥] 0) (𝓝 0)) (hρ : Tendsto ρ atTop (𝓝 0)) :
     ∃ (φ : ℕ → ℕ) (w' : ℝ → E → ℝ), StrictMono φ ∧ (∀ t, AEStronglyMeasurable (w' t) μ) ∧

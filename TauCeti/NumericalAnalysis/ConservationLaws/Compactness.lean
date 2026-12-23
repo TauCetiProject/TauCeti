@@ -57,13 +57,13 @@ theorem exists_subseq_tendsto_iSup_lintegral {w : ℕ → ℝ → ℝ → ℝ} {
   have hω : Tendsto (fun h : ℝ => ENNReal.ofReal (L * h)) (𝓝[≥] 0) (𝓝 0) := by
     simpa using ENNReal.tendsto_ofReal (((tendsto_id (x := 𝓝 (0 : ℝ))).const_mul L).mono_left
       nhdsWithin_le_nhds)
-  have hbd' (K : Set ℝ) (hK : IsCompact K) :
-      ∃ U : TopologicalSpace.Opens ℝ, K ⊆ (U : Set ℝ) ∧ ∃ M : ℝ≥0, ∀ k, ∀ t ∈ Icc 0 T,
+  have hbd' (t : ℝ) (ht : t ∈ Icc 0 T) (K : Set ℝ) (hK : IsCompact K) :
+      ∃ U : TopologicalSpace.Opens ℝ, K ⊆ (U : Set ℝ) ∧ ∃ M : ℝ≥0, ∀ k,
         ∫⁻ x in U, ‖w k t x‖ₑ ≤ M ∧ totalVariationOn volume U (w k t) ≤ M := by
     obtain ⟨r, hr⟩ := hK.isBounded.subset_ball 0
     let M := ENNReal.ofReal C * volume (ball (0 : ℝ) r)
     have hM : M ≠ ⊤ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne
-    refine ⟨⟨ball 0 r, isOpen_ball⟩, hr, (max M (ENNReal.ofReal V)).toNNReal, fun k t ht => ?_⟩
+    refine ⟨⟨ball 0 r, isOpen_ball⟩, hr, (max M (ENNReal.ofReal V)).toNNReal, fun k => ?_⟩
     rw [ENNReal.coe_toNNReal (max_ne_top hM ENNReal.ofReal_ne_top)]
     refine ⟨?_, (totalVariationOn_mono le_top).trans ((hTV k t ht).trans (le_max_right _ _))⟩
     calc ∫⁻ x in ball (0 : ℝ) r, ‖w k t x‖ₑ

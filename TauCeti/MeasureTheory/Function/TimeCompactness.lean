@@ -11,11 +11,13 @@ import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Order.Interval.Set.RealGrid
 
 /-!
-# Uniform local L¹ convergence from compactness of time slices
+# Uniform convergence in integrated distance from compactness of time slices
 
 `TauCeti.exists_subseq_tendsto_iSup_setLIntegral_enorm_sub_of_slices` extracts a single
 subsequence on countably many time grids. On each compact set, the time estimate makes this
-subsequence uniformly Cauchy. Compactness at each time then supplies the limit.
+subsequence uniformly Cauchy in integrated distance. Compactness at each time then supplies
+the limit. The slices need not be locally integrable. For locally integrable slices on a
+locally compact space, this gives the usual uniform convergence in `L¹_loc`.
 The argument applies in particular to families of functions of bounded variation.
 
 ## References
@@ -31,11 +33,11 @@ namespace TauCeti
 open MeasureTheory Filter Set
 open scoped ENNReal Topology
 
-variable {E F : Type*} [MeasurableSpace E] [NormedAddCommGroup F] {μ : Measure E}
+variable {E F : Type*} [MeasurableSpace E] [SeminormedAddCommGroup F] {μ : Measure E}
   {w : ℕ → ℝ → E → F} {T : ℝ} {ω : ℝ → ℝ≥0∞} {ρ : ℕ → ℝ≥0∞}
 
-/-- Two members at time `t` are close in `L¹(K)` when both are close at a time `s` near `t` to a
-common function `v`. -/
+/-- Two members at time `t` are close in integrated distance on `K` when both are close at `s`
+near `t` to a common function `v`. -/
 private theorem setLIntegral_edist_le_of_mem_of_mem
     (hmeas : ∀ k, ∀ t ∈ Icc 0 T, AEStronglyMeasurable (w k t) μ)
     {K : Set E} (htime : ∀ k, ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T,
@@ -47,21 +49,22 @@ private theorem setLIntegral_edist_le_of_mem_of_mem
         (ω |t - s| + ρ b)) := by
   calc ∫⁻ x in K, edist (w a t x) (w b t x) ∂μ
       ≤ ∫⁻ x in K, edist (w a t x) (w a s x) ∂μ + ∫⁻ x in K, edist (w b t x) (w a s x) ∂μ :=
-        lintegral_edist_triangle (hmeas a t ht).restrict (hmeas a s hs).restrict
+        lintegral_edist_triangle_right (hmeas a t ht).restrict (hmeas a s hs).restrict
     _ ≤ ∫⁻ x in K, edist (w a t x) (w a s x) ∂μ + (∫⁻ x in K, edist (w a s x) (w b s x) ∂μ +
           ∫⁻ x in K, edist (w b t x) (w b s x) ∂μ) := by
         gcongr
         calc ∫⁻ x in K, edist (w b t x) (w a s x) ∂μ
             = ∫⁻ x in K, edist (w a s x) (w b t x) ∂μ := lintegral_congr fun x => edist_comm _ _
-          _ ≤ _ := lintegral_edist_triangle (hmeas a s hs).restrict (hmeas b s hs).restrict
+          _ ≤ _ := lintegral_edist_triangle_right (hmeas a s hs).restrict (hmeas b s hs).restrict
     _ ≤ _ := add_le_add (htime a s hs t ht) (add_le_add
-        (lintegral_edist_triangle (hmeas a s hs).restrict hv.restrict)
+        (lintegral_edist_triangle_right (hmeas a s hs).restrict hv.restrict)
         (htime b s hs t ht))
 
 variable [TopologicalSpace E]
 
-/-- **Uniform Cauchy property.** A subsequence converging in `L¹_loc` at the grid times
-`i (T / (m + 1))` is Cauchy in `L¹(K)` uniformly in `t ∈ [0, T]`. -/
+/-- **Uniform Cauchy property.** Convergence in integrated distance on compact sets at the
+grid times `i (T / (m + 1))` makes the subsequence Cauchy in integrated distance on `K`
+uniformly in `t ∈ [0, T]`. -/
 private theorem eventually_forall_setLIntegral_edist_le
     (hmeas : ∀ k, ∀ t ∈ Icc 0 T, AEStronglyMeasurable (w k t) μ)
     {K : Set E} (htime : ∀ k, ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T,
@@ -126,17 +129,17 @@ private theorem setLIntegral_enorm_sub_le_of_tendsto
       = ∫⁻ x in K, edist (w' t x) (w' s x) ∂μ := by simp only [eDist_eq_eNorm_sub]
     _ ≤ ∫⁻ x in K, edist (w' t x) (w (φ a) t x) ∂μ +
           ∫⁻ x in K, edist (w' s x) (w (φ a) t x) ∂μ :=
-        lintegral_edist_triangle (hw'm t).restrict (hmeas _ t ht).restrict
+        lintegral_edist_triangle_right (hw'm t).restrict (hmeas _ t ht).restrict
     _ ≤ ∫⁻ x in K, edist (w (φ a) t x) (w' t x) ∂μ +
           (ω |t - s| + ρ (φ a) + ∫⁻ x in K, edist (w (φ a) s x) (w' s x) ∂μ) := by
         simp_rw [edist_comm (w' _ _)]
         gcongr
-        exact (lintegral_edist_triangle (hmeas _ t ht).restrict (hmeas _ s hs).restrict).trans
+        exact (lintegral_edist_triangle_right (hmeas _ t ht).restrict (hmeas _ s hs).restrict).trans
           (add_le_add (htime _ s hs t ht)
             (lintegral_mono fun x => (edist_comm _ _).le))
 
-/-- **Diagonal extraction.** One subsequence converges in `L¹_loc` at each of countably many
-times `τ j ∈ [0, T]`. -/
+/-- **Diagonal extraction.** One subsequence converges in integrated distance on each
+compact set at each of countably many times `τ j ∈ [0, T]`. -/
 private theorem exists_strictMono_tendsto_slices
     (hslice : ∀ t ∈ Icc 0 T, ∀ ψ : ℕ → ℕ, StrictMono ψ →
       ∃ v : E → F, AEStronglyMeasurable v μ ∧ ∃ ψ' : ℕ → ℕ, StrictMono ψ' ∧ ∀ K, IsCompact K →
@@ -157,8 +160,8 @@ private theorem exists_strictMono_tendsto_slices
   exact ⟨φ, hφ, fun j hj => (hP j hj).imp fun v hv =>
     ⟨hv.1, fun K hK => tendsto_map'_iff.1 (hv.2 K hK)⟩⟩
 
-/-- A subsequence that is Cauchy in `L¹(K)` uniformly in time converges in `L¹_loc` at every time
-of `[0, T]`. -/
+/-- At each time, slice compactness turns the uniform Cauchy estimate into convergence
+in integrated distance on every compact set. -/
 private theorem exists_tendsto_slice
     (hmeas : ∀ k, ∀ t ∈ Icc 0 T, AEStronglyMeasurable (w k t) μ)
     (hslice : ∀ t ∈ Icc 0 T, ∀ ψ : ℕ → ℕ, StrictMono ψ →
@@ -173,13 +176,15 @@ private theorem exists_tendsto_slice
   refine ⟨v, hv, fun K hK => ENNReal.tendsto_nhds_zero.2 fun ε hε => ?_⟩
   filter_upwards [(hc K hK ε hε).curry] with a ha
   exact lintegral_edist_le_of_tendsto (f := fun n => w (φ n) t) (hmeas _ t ht).restrict
-    (fun n => (hmeas _ t ht).restrict) ((ha.mono fun b hb => hb t ht).filter_mono hψ.tendsto_atTop)
+    (.of_forall fun n => (hmeas _ t ht).restrict)
+    ((ha.mono fun b hb => hb t ht).filter_mono hψ.tendsto_atTop)
     (tendsto_map'_iff.2 (hlim K hK))
 
-/-- If every subsequence admits a further subsequence converging locally in L¹ at each
-fixed time (possibly depending on the time), and the slices are equicontinuous in time on
-each compact set up to vanishing errors, one subsequence converges locally in L¹ uniformly
-in time. The limit inherits each compact set's time modulus. -/
+/-- Suppose that at each fixed time every subsequence has a further subsequence converging
+in integrated distance on every compact set. If the time differences satisfy a modulus bound
+on each compact set up to vanishing errors, a single subsequence converges uniformly in time
+in integrated distance on each compact set. The limit inherits each time modulus.
+Only the differences enter the estimates, so the slices need not be locally integrable. -/
 theorem exists_subseq_tendsto_iSup_setLIntegral_enorm_sub_of_slices
     {ω : Set E → ℝ → ℝ≥0∞} {ρ : Set E → ℕ → ℝ≥0∞}
     (hmeas : ∀ k, ∀ t ∈ Icc 0 T, AEStronglyMeasurable (w k t) μ)
@@ -215,7 +220,8 @@ theorem exists_subseq_tendsto_iSup_setLIntegral_enorm_sub_of_slices
   filter_upwards [(hc K hK ε hε).curry] with a ha
   refine iSup₂_le fun t ht => ?_
   simpa only [eDist_eq_eNorm_sub] using lintegral_edist_le_of_tendsto
-    (f := fun n => w (φ n) t) (hmeas _ t ht).restrict (fun n => (hmeas _ t ht).restrict)
+    (f := fun n => w (φ n) t) (hmeas _ t ht).restrict
+    (.of_forall fun n => (hmeas _ t ht).restrict)
     (ha.mono fun b hb => hb t ht) (hw' t ht K hK)
 
 end TauCeti
