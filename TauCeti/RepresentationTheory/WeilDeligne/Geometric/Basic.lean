@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.WeilNumber.Mixed
-public import TauCeti.RepresentationTheory.WeilDeligne.Basic
+public import Mathlib.RepresentationTheory.Intertwining
 
+import TauCeti.Algebra.Group.Hom.Powers
 import TauCeti.RepresentationTheory.Charpoly
-import TauCeti.RepresentationTheory.WeilDeligne.FiniteInertia
 
 /-!
 # Geometric Weil representations
@@ -29,13 +29,15 @@ subrepresentations and quotients and holds for an extension exactly when it hold
 the weights of a direct sum are the union of the weights, those of a tensor product the sums, and
 those of the contragredient the negatives.
 
-For a raw Weil–Deligne parameter `D` (`TauCeti.WeilDeligneParameter`) with finite inertia image,
-two elements of the same degree have a common nonzero power on `V`
-(`TauCeti.WeilDeligneParameter.exists_pow_r_eq_pow_r_of_deg_eq`). Hence they are mixed together
-and have the same weights, so neither the geometricity of the Weil action nor its weights depend
-on the choice of the Frobenius lift, and geometricity may be tested on a single element whose
-degree generates the degrees, such as one Frobenius lift
-(`TauCeti.WeilDeligneParameter.isGeometric_r_iff_isMixed`).
+If `ρ` has finite image on the kernel of a homomorphism `d`, for instance finite inertia image for
+`d` the degree of a Weil group, then two elements with the same image under `d` have a common
+nonzero power on `V` (`MonoidHom.exists_pow_eq_pow_of_finite_image_ker`). Hence they are mixed
+together and have the same weights, so neither the geometricity of `ρ` nor its weights depend on the
+choice of the Frobenius lift, and geometricity may be tested on a single element whose degree
+generates the degrees, such as one Frobenius lift
+(`Representation.isGeometric_iff_isMixed_apply`). This applies to the Weil action of a raw
+Weil–Deligne parameter `D`, whose inertia image is finite as soon as the inertia group is compact
+(`TauCeti.WeilDeligneParameter.finite_image_ker_of_isCompact`).
 
 ## Main definitions
 
@@ -52,11 +54,12 @@ degree generates the degrees, such as one Frobenius lift
   operations.
 * `Representation.weightMultiset_prod_apply`, `Representation.weightMultiset_tprod_apply`,
   `Representation.weightMultiset_dual_apply`: their weights.
-* `TauCeti.WeilDeligneParameter.isMixed_r_iff_of_deg_eq`,
-  `TauCeti.WeilDeligneParameter.weightMultiset_r_eq_of_deg_eq`: with finite inertia image,
-  elements of the same degree are mixed together and have the same weights.
-* `TauCeti.WeilDeligneParameter.isGeometric_r_iff_isMixed`: with finite inertia image, the Weil
-  action is geometric exactly when one element whose degree generates the degrees is mixed.
+* `Representation.isMixed_apply_iff_of_finite_image_ker`,
+  `Representation.weightMultiset_apply_eq_of_finite_image_ker`: with finite inertia image, elements
+  of the same degree are mixed together and have the same weights.
+* `Representation.isGeometric_iff_isMixed_apply`: with finite inertia image, a representation is
+  geometric exactly when one element whose degree generates the degrees acts by a mixed
+  endomorphism.
 
 ## References
 
@@ -200,49 +203,50 @@ theorem isGeometric_dual_iff : ρ.dual.IsGeometric q ↔ ρ.IsGeometric q := by
 
 end Group
 
-end Representation
-
 /-! ### Independence of the Frobenius lift -/
 
-namespace TauCeti.WeilDeligneParameter
+section Degree
 
-variable {E W V : Type*} [Field E] [Algebra ℚ E] [Group W] [TopologicalSpace W]
-  [AddCommGroup V] [Module E V] [FiniteDimensional E V] {deg : W →* Multiplicative ℤ} {q : ℕ}
-  {q' : ℝ}
+variable {E W V N : Type*} [Field E] [Algebra ℚ E] [Group W]
+  [AddCommGroup V] [Module E V] [FiniteDimensional E V] {ρ : Representation E W V} {q : ℝ}
 
-/-- If the inertia image is finite, two elements of the same degree, such as two Frobenius lifts,
-act by endomorphisms that are mixed together. -/
-theorem isMixed_r_iff_of_deg_eq (D : WeilDeligneParameter E W V deg q)
-    (hI : (D.r '' (deg.ker : Set W)).Finite) {w w' : W} (h : deg w = deg w') :
-    IsMixed q' (D.r w) ↔ IsMixed q' (D.r w') := by
-  obtain ⟨n, hn, hpow⟩ := D.exists_pow_r_eq_pow_r_of_deg_eq hI h
+/-- If the image under `ρ` of the kernel of a homomorphism `d` is finite, two elements with the same
+image under `d`, such as two Frobenius lifts for `d` the degree of a Weil group, act by
+endomorphisms that are mixed together. -/
+theorem isMixed_apply_iff_of_finite_image_ker [MulOneClass N] {d : W →* N}
+    (hd : (ρ '' (d.ker : Set W)).Finite) {w w' : W} (h : d w = d w') :
+    IsMixed q (ρ w) ↔ IsMixed q (ρ w') := by
+  obtain ⟨n, hn, hpow⟩ := ρ.exists_pow_eq_pow_of_finite_image_ker d hd h
   rcases subsingleton_or_nontrivial V with hV | hV
   · simp only [isMixed_of_subsingleton]
-  by_cases hq : 0 ≤ q'
+  by_cases hq : 0 ≤ q
   · rw [← isMixed_pow_iff hn hq, hpow, isMixed_pow_iff hn hq]
   · exact iff_of_false (fun h' ↦ hq (zero_le_one.trans h'.one_lt.le))
       (fun h' ↦ hq (zero_le_one.trans h'.one_lt.le))
 
-/-- If the inertia image is finite, two elements of the same degree, such as two Frobenius lifts,
-have the same weights. -/
-theorem weightMultiset_r_eq_of_deg_eq (D : WeilDeligneParameter E W V deg q)
-    (hI : (D.r '' (deg.ker : Set W)).Finite) {w w' : W} (h : deg w = deg w') :
-    weightMultiset q' (D.r w) = weightMultiset q' (D.r w') := by
-  obtain ⟨n, hn, hpow⟩ := D.exists_pow_r_eq_pow_r_of_deg_eq hI h
-  by_cases hq : 0 ≤ q'
+/-- If the image under `ρ` of the kernel of a homomorphism `d` is finite, two elements with the same
+image under `d`, such as two Frobenius lifts, have the same weights. -/
+theorem weightMultiset_apply_eq_of_finite_image_ker [MulOneClass N] {d : W →* N}
+    (hd : (ρ '' (d.ker : Set W)).Finite) {w w' : W} (h : d w = d w') :
+    weightMultiset q (ρ w) = weightMultiset q (ρ w') := by
+  obtain ⟨n, hn, hpow⟩ := ρ.exists_pow_eq_pow_of_finite_image_ker d hd h
+  by_cases hq : 0 ≤ q
   · rw [← weightMultiset_pow hn hq, hpow, weightMultiset_pow hn hq]
   · rw [weightMultiset_of_le_one (by linarith), weightMultiset_of_le_one (by linarith)]
 
-/-- **Geometricity is tested on one Frobenius lift.** If the inertia image is finite and the
-degree of `Φ` generates the image of the degree, as for a Frobenius lift of a local Weil group,
-then the Weil action is geometric exactly when `r(Φ)` is mixed. -/
-theorem isGeometric_r_iff_isMixed (D : WeilDeligneParameter E W V deg q)
-    (hI : (D.r '' (deg.ker : Set W)).Finite) {Φ : W}
-    (hΦ : deg.range = Subgroup.zpowers (deg Φ)) : D.r.IsGeometric q' ↔ IsMixed q' (D.r Φ) := by
-  refine ⟨fun h ↦ h.isMixed Φ, fun h ↦ Representation.isGeometric_iff.mpr fun w ↦ ?_⟩
-  obtain ⟨k, hk⟩ : ∃ k : ℤ, deg Φ ^ k = deg w :=
+/-- **Geometricity is tested on one Frobenius lift.** Let `d` be a homomorphism whose kernel has
+finite image under `ρ`, and let `Φ` be an element for which `d Φ` generates the image of `d`, as
+for the degree of a local Weil group and a Frobenius lift. Then `ρ` is geometric exactly when
+`ρ(Φ)` is mixed. -/
+theorem isGeometric_iff_isMixed_apply [Group N] {d : W →* N}
+    (hd : (ρ '' (d.ker : Set W)).Finite) {Φ : W} (hΦ : d.range = Subgroup.zpowers (d Φ)) :
+    ρ.IsGeometric q ↔ IsMixed q (ρ Φ) := by
+  refine ⟨fun h ↦ h.isMixed Φ, fun h ↦ isGeometric_iff.mpr fun w ↦ ?_⟩
+  obtain ⟨k, hk⟩ : ∃ k : ℤ, d Φ ^ k = d w :=
     Subgroup.mem_zpowers_iff.mp (hΦ ▸ MonoidHom.mem_range.mpr ⟨w, rfl⟩)
-  rw [D.isMixed_r_iff_of_deg_eq hI (w' := Φ ^ k) (by rw [map_zpow, hk])]
+  rw [isMixed_apply_iff_of_finite_image_ker hd (w' := Φ ^ k) (by rw [map_zpow, hk])]
   exact h.apply_zpow k
 
-end TauCeti.WeilDeligneParameter
+end Degree
+
+end Representation
