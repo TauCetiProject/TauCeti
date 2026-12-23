@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Coulomb.Wave
-import Mathlib.Analysis.Calculus.Deriv.Star
 import TauCeti.Basic.Complex.Basic
 
 /-!
@@ -134,30 +133,6 @@ theorem tendsto_pow_mul_coulombG (ℓ : ℕ) (η : ℝ) :
 
 /-! ### The derivatives -/
 
-/-- The derivative of `H⁺_ℓ` at `ρ > 0` through its Whittaker form: the constant
-`(−i)^ℓ e^{πη/2 + iσ_ℓ(η)}` times `−2i W'_{−iη,ℓ+½}(−2iρ)`. -/
-private theorem hasDerivAt_coulombHPlus (ℓ : ℕ) (η : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
-    HasDerivAt (coulombHPlus ℓ η)
-      ((-I) ^ ℓ * cexp ((π * η / 2 : ℝ) + (coulombPhase ℓ η : ℂ) * I) *
-        (deriv (whittakerW (-(η * I)) ((ℓ : ℂ) + 1 / 2)) (-2 * ρ * I) * (-2 * I))) ρ := by
-  have hz : -2 * (ρ : ℂ) * I ∈ slitPlane := by simp [mem_slitPlane_iff, hρ.ne']
-  have hlin : HasDerivAt (fun z : ℂ => -2 * z * I) (-2 * I) (ρ : ℂ) := by
-    simpa using ((hasDerivAt_id (ρ : ℂ)).const_mul (-2)).mul_const I
-  have hW := (((analyticOnNhd_whittakerW (-(η * I)) ((ℓ : ℂ) + 1 / 2) _
-    hz).differentiableAt.hasDerivAt.comp (ρ : ℂ) hlin).const_mul
-      ((-I) ^ ℓ * cexp ((π * η / 2 : ℝ) + (coulombPhase ℓ η : ℂ) * I))).comp_ofReal
-  refine hW.congr_of_eventuallyEq ?_
-  filter_upwards [Ioi_mem_nhds hρ] with x hx
-  exact coulombHPlus_eq_whittakerW ℓ η hx
-
-/-- `H⁻_ℓ = conj H⁺_ℓ` on the real line, so its derivative is the conjugate one. -/
-private theorem hasDerivAt_coulombHMinus (ℓ : ℕ) (η : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
-    HasDerivAt (coulombHMinus ℓ η) (conj (deriv (coulombHPlus ℓ η) ρ)) ρ := by
-  have h := (hasDerivAt_coulombHPlus ℓ η hρ).star
-  rw [← (hasDerivAt_coulombHPlus ℓ η hρ).deriv] at h
-  simp only [Complex.star_def, conj_coulombHPlus] at h
-  exact h
-
 /-- **The derivative of `H⁺_ℓ` at the origin**:
 `ρ^{ℓ+1} H⁺′_ℓ(η, ρ) → −ℓ/((2ℓ + 1) C_ℓ(η))` as `ρ → 0⁺`. -/
 theorem tendsto_pow_mul_deriv_coulombHPlus (ℓ : ℕ) (η : ℝ) :
@@ -206,12 +181,7 @@ theorem tendsto_pow_mul_deriv_coulombG (ℓ : ℕ) (η : ℝ) :
   rw [add_self_div_two] at h
   refine h.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with ρ hρ
-  have hG : HasDerivAt (coulombG ℓ η)
-      ((deriv (coulombHPlus ℓ η) ρ + deriv (coulombHMinus ℓ η) ρ) / 2) ρ := by
-    rw [funext (coulombG_def ℓ η)]
-    exact (((hasDerivAt_coulombHPlus ℓ η hρ).differentiableAt.hasDerivAt).add
-      (hasDerivAt_coulombHMinus ℓ η hρ).differentiableAt.hasDerivAt).div_const 2
-  rw [hG.deriv]
+  rw [(hasDerivAt_coulombG ℓ η hρ).deriv]
   ring
 
 end TauCeti

@@ -282,10 +282,7 @@ theorem tendsto_cpow_mul_deriv_whittakerW_nhdsWithin_zero (κ : ℂ) {μ : ℂ} 
   have h := (hc.mul (hE.mul hU₁)).sub ((hE.mul hU₂).const_mul (1 / 2 + μ - κ))
   -- the limit: `Γ(2μ + 1) = 2μ Γ(2μ)` and `a / Γ(a + 1) = 1 / Γ(a)`
   have hμ₀ : 2 * μ ≠ 0 := fun h => by simp_all
-  have hΓ : (1 / 2 + μ - κ) * (Gamma (1 / 2 + μ - κ + 1))⁻¹ = (Gamma (1 / 2 + μ - κ))⁻¹ := by
-    rcases eq_or_ne (1 / 2 + μ - κ) 0 with ha | ha
-    · rw [ha, zero_mul, Gamma_zero, inv_zero]
-    rw [Gamma_add_one _ ha, mul_inv, ← mul_assoc, mul_inv_cancel₀ ha, one_mul]
+  have hΓ := (one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (1 / 2 + μ - κ)).symm
   rw [show 1 + 2 * μ - 1 = 2 * μ by ring, show 1 + 2 * μ + 1 - 1 = 2 * μ + 1 by ring,
     Gamma_add_one _ hμ₀] at h
   rw [show (1 / 2 - μ) * Gamma (2 * μ) * (Gamma (1 / 2 + μ - κ))⁻¹ =
