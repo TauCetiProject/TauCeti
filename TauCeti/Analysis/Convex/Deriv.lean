@@ -19,6 +19,8 @@ For real convex functions on a set `I`, inequalities between slopes on adjacent 
 inequalities between their right derivatives at interior points. If the slopes interlace in
 both directions, the difference of the functions is constant on the interior of `I`. These
 results support uniqueness up to an additive constant when derivatives agree only on a dense set.
+A concave function on a half-line has a finite right derivative at its endpoint when a
+right-differentiable majorant touches it there.
 
 A real function whose third derivative is positive on `(a, b)` and whose second derivative is
 continuous on `[a, b]` and nonnegative at `a` is strictly convex on `[a, b]`, since its second
@@ -43,6 +45,8 @@ positive derivative at the second.
   intercept to a nonnegative concave function on `(0, ∞)`.
 * `StrictConvexOn.exists_setOf_eq_zero_eq_pair`: the two zeros of a strictly convex function that
   is positive at the ends of an interval and negative inside.
+* `ConcaveOn.differentiableWithinAt_Ici_of_eventuallyLE`: a touching right-differentiable
+  majorant ensures a finite right derivative at the endpoint of a half-line.
 * `TauCeti.strictConvexOn_Icc_of_deriv3_pos`: strict convexity on `[a, b]` from a positive third
   derivative and a nonnegative second derivative at `a`.
 
@@ -219,3 +223,26 @@ theorem strictConvexOn_Icc_of_deriv3_pos {g : ℝ → ℝ} {a b : ℝ} (hc : Con
   exact h2.trans_lt (hmono (left_mem_Icc.2 (hy.1.trans hy.2).le) (Ioo_subset_Icc_self hy) hy.1)
 
 end TauCeti
+
+/-- A concave function has a finite right derivative at the endpoint of a half-line if it is
+bounded above near that endpoint by a right-differentiable function with the same value. -/
+theorem ConcaveOn.differentiableWithinAt_Ici_of_eventuallyLE {f g : ℝ → ℝ} {a D : ℝ}
+    (hf : ConcaveOn ℝ (Ici a) f) (hg : HasDerivWithinAt g D (Ici a) a)
+    (hval : f a = g a) (hle : f ≤ᶠ[𝓝[>] a] g) : DifferentiableWithinAt ℝ f (Ici a) a := by
+  have hlim := (hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi).1
+    (hasDerivWithinAt_Ioi_iff_Ici.2 hg)
+  have hb : ∀ᶠ x in 𝓝[>] a, slope f a x ≤ D + 1 := by
+    filter_upwards [hle, hlim.eventually (gt_mem_nhds (lt_add_one D)), self_mem_nhdsWithin]
+      with x hx hDx hax
+    have hfg : slope f a x ≤ slope g a x := by
+      simpa only [slope_def_field, hval] using
+        div_le_div_of_nonneg_right (sub_le_sub_right hx (g a)) (sub_pos.2 hax).le
+    exact hfg.trans hDx.le
+  obtain ⟨b, hab, hb⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hb
+  have hm : AntitoneOn (slope f a) (Ioo a b) :=
+    (hf.antitoneOn_slope_gt (by simp)).mono fun x hx ↦ ⟨hx.1.le, hx.1⟩
+  have hd : HasDerivWithinAt f (sSup (slope f a '' Ioo a b)) (Ioi a) a := by
+    rw [hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi]
+    exact hm.tendsto_nhdsWithin_Ioo_right (nonempty_Ioo.2 hab)
+      ⟨D + 1, by rintro _ ⟨x, hx, rfl⟩; exact hb hx⟩
+  exact (hasDerivWithinAt_Ioi_iff_Ici.1 hd).differentiableWithinAt
