@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Monoidal.End
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
-public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 
 /-!
 # Exact pairings of endofunctors are adjunctions
@@ -22,9 +21,10 @@ So let `T : C ⥤ (D ⥤ D)` be a strong monoidal functor, that is, an action of
 pairing `(X, Y)` in `C` gives an adjunction `T.obj X ⊣ T.obj Y`
 (`CategoryTheory.Functor.exactPairingAdjunction`), whose unit and counit are the images of the
 coevaluation and the evaluation. If `C` is braided, then `(Y, X)` is an exact pairing too, so
-`T.obj Y` is both a left and a right adjoint of `T.obj X`. Hence `T.obj X` preserves all limits, all
-colimits and compact objects. If the coevaluation and the evaluation are isomorphisms, then
-`T.obj X` is an equivalence.
+`T.obj Y` is both a left and a right adjoint of `T.obj X`. Hence `T.obj X` preserves all limits and
+all colimits. It also preserves compact objects, as is shown in
+`TauCeti/CategoryTheory/Preadditive/Compact/Dualizable.lean`. If the coevaluation and the evaluation
+are isomorphisms, then `T.obj X` is an equivalence.
 
 This is the argument by which Fargues and Scholze show that the Hecke operators of a
 representation and of its dual are adjoint on both sides.
@@ -44,8 +44,9 @@ functor to `D ⥤ D` is instead a right action.
 * `CategoryTheory.Functor.isLeftAdjoint_obj_of_hasRightDual` and
   `CategoryTheory.Functor.isRightAdjoint_obj_of_hasRightDual`: if `X` has a right dual, then
   `T.obj X` is a left adjoint, and for braided `C` also a right adjoint.
-* `TauCeti.IsCompactForCoproducts.obj_of_hasRightDual`: for braided `C`, if `X` has a right dual,
-  then `T.obj X` preserves compact objects.
+* `CategoryTheory.Functor.isRightAdjoint_obj_of_hasLeftDual` and
+  `CategoryTheory.Functor.isLeftAdjoint_obj_of_hasLeftDual`: if `X` has a left dual, then
+  `T.obj X` is a right adjoint, and for braided `C` also a left adjoint.
 * `CategoryTheory.Functor.isEquivalence_obj_of_exactPairing`: `T.obj X` is an equivalence if the
   coevaluation and the evaluation are isomorphisms.
 
@@ -57,7 +58,7 @@ functor to `D ⥤ D` is instead a right action.
 
 public section
 
-open CategoryTheory MonoidalCategory Limits
+open CategoryTheory MonoidalCategory
 open Functor.LaxMonoidal Functor.OplaxMonoidal
 
 universe v v₁ u u₁
@@ -222,25 +223,14 @@ theorem isRightAdjoint_obj_of_hasRightDual [BraidedCategory C] [HasRightDual X] 
     (T.obj X).IsRightAdjoint :=
   (T.exactPairingSwapAdjunction X Xᘁ).isRightAdjoint
 
+/-- For braided `C`, if `X` has a left dual, then `T.obj X` is also a left adjoint. So it
+preserves all colimits, and all limits by `isRightAdjoint_obj_of_hasLeftDual`. -/
+theorem isLeftAdjoint_obj_of_hasLeftDual [BraidedCategory C] [HasLeftDual X] :
+    (T.obj X).IsLeftAdjoint :=
+  (T.exactPairingSwapAdjunction (ᘁX) X).isLeftAdjoint
+
 end Dual
 
 end Functor
 
 end CategoryTheory
-
-namespace TauCeti.IsCompactForCoproducts
-
-attribute [local instance] endofunctorMonoidalCategory
-
-variable {D : Type u} [Category.{v} D] [Preadditive D]
-  {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [BraidedCategory C]
-
-/-- For a strong monoidal functor `T : C ⥤ (D ⥤ D)` with `C` braided and an object `X` with a right
-dual, the functor `T.obj X` preserves compact objects: its right adjoint `T.obj Xᘁ` is also a left
-adjoint, so it preserves coproducts. -/
-theorem obj_of_hasRightDual {A : D} (hA : IsCompactForCoproducts A) (T : C ⥤ (D ⥤ D)) [T.Monoidal]
-    (X : C) [HasRightDual X] : IsCompactForCoproducts ((T.obj X).obj A) :=
-  have := (T.exactPairingSwapAdjunction X Xᘁ).isLeftAdjoint
-  hA.map_of_adjunction (T.exactPairingAdjunction X Xᘁ)
-
-end TauCeti.IsCompactForCoproducts

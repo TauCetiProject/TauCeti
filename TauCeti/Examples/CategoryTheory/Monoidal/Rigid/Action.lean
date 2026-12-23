@@ -14,8 +14,9 @@ import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Monoidal
 
 The identity functor sends an exact pairing to itself. For vector spaces the coefficient of the
 coevaluation and the braided evaluation is the dimension, which is `2` for `ℚ²`. If `Γ` acts on `X`
-by a character `χ`, then the coefficient at `(γ₁, γ₂)` is multiplication by `χ (γ₁ * γ₂⁻¹)`. So in
-general it is not constant: it is invariant under the diagonal of `Γ × Γ` only.
+by a character `χ`, then the coefficient at `(γ₁, γ₂)` is `χ (γ₁ * γ₂⁻¹) • (a ≫ b)`, the value on
+the diagonal scaled by `χ (γ₁ * γ₂⁻¹)`. So in general it is not constant: it is invariant under the
+diagonal of `Γ × Γ` only.
 -/
 
 open CategoryTheory MonoidalCategory
@@ -62,8 +63,9 @@ variable {V : Type*} [Category* V] [MonoidalCategory V] [Preadditive V] {K : Typ
   [Linear K V] [MonoidalPreadditive V] [MonoidalLinear K V] {Γ : Type*} [Group Γ] (χ : Γ →* Kˣ)
   {X Y : Action V Γ} (a : 𝟙_ (Action V Γ) ⟶ X ⊗ Y) (b : X ⊗ Y ⟶ 𝟙_ (Action V Γ))
 
--- If `Γ` acts on `X` by a character `χ`, then the coefficient at `(γ₁, γ₂)` is multiplication by
--- `χ (γ₁ * γ₂⁻¹)`. No condition on the action on `Y` is needed.
+-- If `Γ` acts on `X` by a character `χ`, then the coefficient at `(γ₁, γ₂)` is
+-- `χ (γ₁ * γ₂⁻¹) • (a ≫ b)`, the value on the diagonal scaled by `χ (γ₁ * γ₂⁻¹)`. No condition on
+-- the action on `Y` is needed.
 example (hX : ∀ γ, (X.ρ γ).asHom = (χ γ : K) • 𝟙 X.V) (γ₁ γ₂ : Γ) :
     (𝟭 (Action V Γ)).twoLegCoefficient a b γ₁ γ₂ = (χ (γ₁ * γ₂⁻¹) : K) • (a ≫ b).hom := by
   rw [Functor.twoLegCoefficient_eq_mul_inv, Functor.twoLegCoefficient_def]

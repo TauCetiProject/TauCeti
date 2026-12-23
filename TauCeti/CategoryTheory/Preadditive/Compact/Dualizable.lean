@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Endofunctor
 public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 
 /-!
@@ -24,6 +24,12 @@ The hypothesis on the unit is necessary, since the unit is dualizable. If the te
 the dual objects preserve coproducts, then all dualizable objects are compact if and only if the
 unit is compact.
 
+The same argument applies to a strong monoidal functor `T : C ⥤ (D ⥤ D)`, that is, to an action of a
+monoidal category `C` on a preadditive category `D`. If `(X, Y)` is an exact pairing in `C` and `Y`
+has a right dual, then `T.obj Y` is a left adjoint and so preserves coproducts, and hence its left
+adjoint `T.obj X` preserves compact objects. If `C` is braided, then it suffices that `X` has a left
+or a right dual.
+
 ## Main results
 
 * `TauCeti.IsCompactForCoproducts.tensorObj_left` and
@@ -35,11 +41,17 @@ unit is compact.
 * `TauCeti.isCompactForCoproducts_unit_iff_forall_hasRightDual` and
   `TauCeti.isCompactForCoproducts_unit_iff_forall_hasLeftDual`: the hypothesis on the unit is
   necessary.
+* `TauCeti.IsCompactForCoproducts.obj_of_exactPairing`: for a strong monoidal functor
+  `T : C ⥤ (D ⥤ D)`, the functor `T.obj X` preserves compact objects if `(X, Y)` is an exact pairing
+  and `Y` has a right dual.
+* `TauCeti.IsCompactForCoproducts.obj_of_hasRightDual` and
+  `TauCeti.IsCompactForCoproducts.obj_of_hasLeftDual`: for braided `C`, the functor `T.obj X`
+  preserves compact objects if `X` has a right or a left dual.
 
 ## References
 
 * [L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*,
-  Proposition VIII.5.8](https://arxiv.org/abs/2102.13459)
+  Proposition VIII.5.8 and Theorem IX.2.2](https://arxiv.org/abs/2102.13459)
 -/
 
 public section
@@ -101,3 +113,38 @@ theorem isCompactForCoproducts_unit_iff_forall_hasLeftDual
   ⟨fun h X _ ↦ h.of_hasLeftDual X, fun h ↦ h (𝟙_ C)⟩
 
 end TauCeti
+
+/-! ### Actions by endofunctors -/
+
+namespace TauCeti.IsCompactForCoproducts
+
+attribute [local instance] endofunctorMonoidalCategory
+
+variable {D : Type u} [Category.{v} D] [Preadditive D] {C : Type*} [Category* C]
+  [MonoidalCategory C] {A : D}
+
+/-- For a strong monoidal functor `T : C ⥤ (D ⥤ D)` and an exact pairing `(X, Y)` such that `Y` has
+a right dual, the functor `T.obj X` preserves compact objects: its right adjoint `T.obj Y` is also a
+left adjoint, so it preserves coproducts. -/
+theorem obj_of_exactPairing (hA : IsCompactForCoproducts A) (T : C ⥤ (D ⥤ D)) [T.Monoidal]
+    (X Y : C) [ExactPairing X Y] [HasRightDual Y] : IsCompactForCoproducts ((T.obj X).obj A) :=
+  have := T.isLeftAdjoint_obj_of_hasRightDual Y
+  hA.map_of_adjunction (T.exactPairingAdjunction X Y)
+
+variable [BraidedCategory C]
+
+/-- For a strong monoidal functor `T : C ⥤ (D ⥤ D)` with `C` braided and an object `X` with a left
+dual, the functor `T.obj X` preserves compact objects. -/
+theorem obj_of_hasLeftDual (hA : IsCompactForCoproducts A) (T : C ⥤ (D ⥤ D)) [T.Monoidal]
+    (X : C) [HasLeftDual X] : IsCompactForCoproducts ((T.obj X).obj A) :=
+  letI := BraidedCategory.exactPairing_swap (ᘁX) X
+  hA.obj_of_exactPairing T X (ᘁX)
+
+/-- For a strong monoidal functor `T : C ⥤ (D ⥤ D)` with `C` braided and an object `X` with a right
+dual, the functor `T.obj X` preserves compact objects. -/
+theorem obj_of_hasRightDual (hA : IsCompactForCoproducts A) (T : C ⥤ (D ⥤ D)) [T.Monoidal]
+    (X : C) [HasRightDual X] : IsCompactForCoproducts ((T.obj X).obj A) :=
+  letI := BraidedCategory.hasLeftDualOfHasRightDual (X := X)
+  hA.obj_of_hasLeftDual T X
+
+end TauCeti.IsCompactForCoproducts
