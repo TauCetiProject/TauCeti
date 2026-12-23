@@ -7,8 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import Mathlib.GroupTheory.DoubleCoset
-import TauCeti.GroupTheory.DoubleCoset.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 
 /-!
@@ -49,6 +47,11 @@ namespace Matrix.GeneralLinearGroup
 variable {R K ι : Type*} [CommRing R] [CommRing K] [Algebra R K] [Fintype ι] [DecidableEq ι]
   {ϖ : R} {π : Kˣ} {i j : ι}
 
+/-- The image in `K` of `ϖ^n c` is `π^n` times the image of `c`. -/
+private theorem algebraMap_pow_mul_eq_zpow_mul (hπ : algebraMap R K ϖ = π) (n : ℕ) (c : R) :
+    algebraMap R K (ϖ ^ n * c) = ((π ^ (n : ℤ) : Kˣ) : K) * algebraMap R K c := by
+  simp [hπ]
+
 /-- If `m ≤ aᵢ - aⱼ`, then `π^a · xᵢⱼ(π^(-m) c)` lies in the double coset of `π^a`, for every `c` in
 the base ring. -/
 theorem diagGL_zpow_mul_transvectionUnit_mem_doubleCoset_self (hπ : algebraMap R K ϖ = π)
@@ -61,14 +64,8 @@ theorem diagGL_zpow_mul_transvectionUnit_mem_doubleCoset_self (hπ : algebraMap 
   refine mem_doubleCoset.mpr
     ⟨transvectionUnit hij (algebraMap R K (ϖ ^ n * c)), ⟨_, map_transvectionUnit _ hij _⟩,
       1, one_mem _, ?_⟩
-  rw [mul_one, transvectionUnit_mul_diagGL]
-  congr 2
-  rw [map_mul, map_pow, hπ, ← Units.val_pow_eq_pow_val, ← zpow_natCast, ← hn, ← mul_assoc,
-    ← Units.val_mul, mul_right_comm, ← Units.val_mul]
-  congr 2
-  rw [← _root_.zpow_neg, ← _root_.zpow_add, ← _root_.zpow_add]
-  congr 1
-  ring
+  rw [mul_one, algebraMap_pow_mul_eq_zpow_mul hπ, transvectionUnit_zpow_mul_diagGL_zpow,
+    show (n : ℤ) + a j - a i = -m by omega]
 
 /-- The torus factor of the factorization behind
 `diagGL_zpow_mul_transvectionUnit_mem_doubleCoset_sub`: for `v = π^(-n) u` with
@@ -117,27 +114,16 @@ theorem diagGL_zpow_mul_transvectionUnit_mem_doubleCoset_sub (hπ : algebraMap R
   have hleft : GeneralLinearGroup.diagonal (fun l ↦ π ^ a l) *
       transvectionUnit hij (((π ^ (-m : ℤ) : Kˣ) : K) * algebraMap R K u) =
         transvectionUnit hij (v : K) * GeneralLinearGroup.diagonal fun l ↦ π ^ a l := by
-    rw [transvectionUnit_mul_diagGL]
-    congr 2
-    simp only [v, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, RingHom.toMonoidHom_eq_coe,
-      ← mul_assoc]
-    rw [mul_right_comm, ← Units.val_mul, ← Units.val_mul]
-    congr 2
-    rw [← _root_.zpow_neg, ← _root_.zpow_add, ← _root_.zpow_add]
-    congr 1
-    omega
+    have hv : (v : K) = ((π ^ (-n : ℤ) : Kˣ) : K) * algebraMap R K u := by simp [v]
+    rw [hv, transvectionUnit_zpow_mul_diagGL_zpow, show -(n : ℤ) + a j - a i = -m by omega]
   have hright : transvectionUnit hij.symm ((v⁻¹ : Kˣ) : K) *
       GeneralLinearGroup.diagonal (fun l ↦ π ^ a l) =
         GeneralLinearGroup.diagonal (fun l ↦ π ^ a l) *
           map (algebraMap R K) (transvectionUnit hij.symm (ϖ ^ m * (u⁻¹ : Rˣ))) := by
-    rw [transvectionUnit_mul_diagGL, map_transvectionUnit]
-    congr 2
-    rw [hinv, map_mul, map_mul, map_pow, map_pow, hπ, ← Units.val_pow_eq_pow_val,
-      ← Units.val_pow_eq_pow_val, ← mul_assoc, mul_right_comm, ← Units.val_mul, ← Units.val_mul,
-      ← zpow_natCast, ← zpow_natCast, ← _root_.zpow_neg, ← _root_.zpow_add, ← _root_.zpow_add]
-    congr 4
-    omega
-  rw [← doubleCoset_diagGL_comp_perm (R := R) _ (Equiv.swap i j)]
+    rw [hinv, map_transvectionUnit, algebraMap_pow_mul_eq_zpow_mul hπ,
+      algebraMap_pow_mul_eq_zpow_mul hπ, transvectionUnit_zpow_mul_diagGL_zpow,
+      show (n : ℤ) + a i - a j = m by omega]
+  rw [← doubleCoset_diagGL_comp_perm (algebraMap R K) _ (Equiv.swap i j)]
   refine mem_doubleCoset.mpr ⟨map (algebraMap R K) ((permutationGL (Equiv.swap i j))⁻¹ *
     transvectionUnit hij (ϖ ^ n * (u⁻¹ : Rˣ)) *
     GeneralLinearGroup.diagonal (Pi.mulSingle i (-u⁻¹) * Pi.mulSingle j u)), ⟨_, rfl⟩,

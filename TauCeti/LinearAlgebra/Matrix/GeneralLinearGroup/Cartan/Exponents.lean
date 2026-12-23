@@ -38,10 +38,8 @@ independent of the choice of uniformizer. It defines `Matrix.GeneralLinearGroup.
 * `Matrix.GeneralLinearGroup.mem_doubleCoset_diagGL_zpow_cartanExponents` and
   `Matrix.GeneralLinearGroup.cartanExponents_eq_iff`: characterization via the `GLₙ(R)` double
   coset of `diag(π^(g.cartanExponents R))` for any uniformizer `ϖ`.
-* `Matrix.GeneralLinearGroup.doubleCoset_diagGL_comp_perm` and
-  `Matrix.GeneralLinearGroup.exists_perm_cartanExponents_eq`: permuting the entries of a diagonal
-  matrix preserves its double coset, so the exponents of an element of the double coset of
-  `diag(π^a)` are a permutation of `a`.
+* `Matrix.GeneralLinearGroup.exists_perm_cartanExponents_eq`: the exponents of an element of the
+  double coset of `diag(π^a)` are a permutation of `a`.
 * `Matrix.GeneralLinearGroup.cartanExponents_mul_map_left`,
   `Matrix.GeneralLinearGroup.cartanExponents_mul_map_right`,
   `Matrix.GeneralLinearGroup.cartanExponents_one`,
@@ -111,29 +109,15 @@ theorem cartanExponents_eq_iff (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ =
     fun ⟨ha, hga⟩ ↦ eq_of_monotone_of_mem_doubleCoset_diagGL_zpow hϖ hπ
       (monotone_cartanExponents g) ha (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g) hga⟩
 
-/-- **Permuting the diagonal entries does not change the double coset of a diagonal matrix**,
-because permutation matrices have entries in the base ring. -/
-theorem doubleCoset_diagGL_comp_perm {R K ι : Type*} [CommRing R] [CommRing K] [Algebra R K]
-    [Fintype ι] [DecidableEq ι] (t : ι → Kˣ) (σ : Equiv.Perm ι) :
-    doubleCoset (GeneralLinearGroup.diagonal fun i ↦ t (σ i))
-        (map (n := ι) (algebraMap R K)).range (map (n := ι) (algebraMap R K)).range =
-      doubleCoset (GeneralLinearGroup.diagonal t)
-        (map (n := ι) (algebraMap R K)).range (map (n := ι) (algebraMap R K)).range := by
-  have hmem (τ : Equiv.Perm ι) : permutationGL (k := K) τ ∈
-      (map (n := ι) (algebraMap R K)).range := ⟨permutationGL τ, map_permutationGL _ _⟩
-  refine doubleCoset_eq_of_mem (mem_doubleCoset.mpr
-    ⟨(permutationGL σ)⁻¹, inv_mem (hmem σ), permutationGL σ, hmem σ, ?_⟩)
-  rw [mul_assoc, diagGL_mul_permutationGL, inv_mul_cancel_left]
-
-/-- The Cartan exponents of an element of the double coset of `diag(π^a)` are the entries of `a` in
-increasing order. -/
+/-- The Cartan exponents of an element of the double coset of `diag(π^a)` are a permutation of the
+entries of `a`. -/
 theorem exists_perm_cartanExponents_eq (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     {g : GL (Fin n) K} {a : Fin n → ℤ}
     (hg : g ∈ doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π ^ a i)
       (map (n := Fin n) (algebraMap R K)).range (map (n := Fin n) (algebraMap R K)).range) :
     ∃ σ : Equiv.Perm (Fin n), g.cartanExponents R = a ∘ σ :=
   ⟨Tuple.sort a, (cartanExponents_eq_iff hϖ hπ g _).mpr
-    ⟨Tuple.monotone_sort a, (doubleCoset_diagGL_comp_perm (R := R) (fun i ↦ π ^ a i)
+    ⟨Tuple.monotone_sort a, (doubleCoset_diagGL_comp_perm (algebraMap R K) (fun i ↦ π ^ a i)
       (Tuple.sort a)).symm ▸ hg⟩⟩
 
 /-- A Cartan factorization using the canonical ordered exponents of `g`. -/
@@ -234,18 +218,11 @@ theorem cartanExponents_nonneg_iff (g : GL (Fin n) K) :
   have hdinv : (GeneralLinearGroup.diagonal fun j ↦ π ^ a j)⁻¹ =
       GeneralLinearGroup.diagonal fun j ↦ π ^ (-a j) := by
     rw [← map_inv]; congr 1; funext j; rw [Pi.inv_apply, _root_.zpow_neg]
-  have hrev := permutationGL_mul_diagGL_mul_inv Fin.revPerm (fun j ↦ π ^ (-a j.rev))
-  have hinv : (Fin.revPerm (n := n))⁻¹ = Fin.revPerm := Fin.revPerm_symm
-  simp only [hinv, Fin.revPerm_apply, Fin.rev_rev] at hrev
-  let P := TauCeti.permutationGL (k := R) (Fin.revPerm (n := n))
-  have hP : map (algebraMap R K) P ∈ H := ⟨P, rfl⟩
-  have hdiag : (GeneralLinearGroup.diagonal fun j ↦ π ^ (-a j)) ∈
-      doubleCoset (GeneralLinearGroup.diagonal fun j ↦ π ^ (-a j.rev)) H H := by
-    rw [← hrev, ← map_permutationGL (algebraMap R K), ← map_inv]
-    exact mul_mul_mem_doubleCoset hP (mem_doubleCoset_self H H _) ⟨P⁻¹, rfl⟩
   have htarget : g⁻¹ ∈
       doubleCoset (GeneralLinearGroup.diagonal fun j ↦ π ^ (-a j.rev)) H H := by
-    rw [← doubleCoset_eq_of_mem hdiag, ← hdinv]
+    have hperm := doubleCoset_diagGL_comp_perm (algebraMap R K) (fun j ↦ π ^ (-a j)) Fin.revPerm
+    simp only [Fin.revPerm_apply] at hperm
+    rw [hperm, ← hdinv]
     exact hmem
   have hvec : g⁻¹.cartanExponents R = fun j ↦ -a j.rev :=
     (cartanExponents_eq_iff hϖ hπ _ _).mpr

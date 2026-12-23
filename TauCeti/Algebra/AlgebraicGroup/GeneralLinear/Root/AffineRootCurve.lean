@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Base
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Datum
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.RootSystem.SaturatedSet.StringLength
@@ -138,14 +138,15 @@ theorem forall_cartanExponents_transvectionUnit_mem_saturatedSet_iff (hϖ : Irre
   obtain ⟨s, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hc hϖ
   have hval : ((π ^ (-m : ℤ) : Kˣ) : K) * algebraMap R K (u * ϖ ^ s) =
       ((π ^ ((s : ℤ) - m) : Kˣ) : K) * algebraMap R K u := by
-    rw [map_mul, map_pow, hπ, ← Units.val_pow_eq_pow_val, mul_left_comm, ← Units.val_mul,
-      ← zpow_natCast, ← _root_.zpow_add, mul_comm, neg_add_eq_sub]
+    simp only [_root_.zpow_sub, _root_.zpow_neg, zpow_natCast, map_mul, map_pow, hπ,
+      Units.val_mul, Units.val_pow_eq_pow_val]
+    ring
   rw [hval]
   obtain hsm | hms := le_total s m
   · rw [← neg_sub, ← Nat.cast_sub hsm]
     exact (cartanExponents_transvectionUnit_mem_saturatedSet_iff hϖ hπ hlam p (m - s) u).mpr
       ((Nat.sub_le m s).trans hm)
   · refine hint (ϖ ^ (s - m) * u) ?_
-    rw [← Nat.cast_sub hms, zpow_natCast, map_mul, map_pow, hπ, Units.val_pow_eq_pow_val]
+    simp [← Nat.cast_sub hms, hπ]
 
 end TauCeti.GeneralLinear

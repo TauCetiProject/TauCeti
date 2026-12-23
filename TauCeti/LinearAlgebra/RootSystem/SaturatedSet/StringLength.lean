@@ -123,8 +123,7 @@ theorem saturatedStringLength_mono (h : P.rootLE b μ ν) :
     P.saturatedStringLength b μ x i ≤ P.saturatedStringLength b ν x i :=
   csSup_le' fun _ hn ↦ le_saturatedStringLength (saturatedSet_mono h hn)
 
-/-- One inequality of `saturatedStringLength_eq_add_reflectionPerm_self`: the reflection in `α_i`
-carries the last weight of the string of `-α_i` into the string of `α_i`. -/
+/-- One inequality of `saturatedStringLength_eq_add_reflectionPerm_self`. -/
 private theorem add_saturatedStringLength_reflectionPerm_self_le (hx : x ∈ P.saturatedSet b μ)
     {m : ℤ} (hm : P.coroot' i x = m) :
     m + P.saturatedStringLength b μ x (P.reflectionPerm i i) ≤
@@ -133,18 +132,19 @@ private theorem add_saturatedStringLength_reflectionPerm_self_le (hx : x ∈ P.s
   obtain hneg | hnonneg := lt_or_ge (m + k) 0
   · omega
   obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le hnonneg
+  -- the reflection in `α_i` carries the last weight of the string of `-α_i` into that of `α_i`
   have hmem := reflection_mem_saturatedSet_iff (i := i).mpr
     ((sub_nsmul_root_mem_saturatedSet_iff hx).mpr hk.le)
   have heq : P.reflection i (x - k • P.root (P.reflectionPerm i i)) = x - n • P.root i := by
-    rw [P.root_reflectionPerm_self, smul_neg, sub_neg_eq_add, map_add, map_nsmul,
-      P.reflection_apply_self, P.reflection_apply, hm, Int.cast_smul_eq_zsmul,
-      ← natCast_zsmul _ n, ← natCast_zsmul _ k, ← hn, add_smul, smul_neg, sub_add_eq_sub_sub]
-    abel
+    rw [← natCast_zsmul _ n, ← hn]
+    simp only [P.root_reflectionPerm_self, smul_neg, sub_neg_eq_add, map_add, map_nsmul,
+      P.reflection_apply_self, P.reflection_apply i x, hm]
+    module
   rw [hn]
   exact_mod_cast le_saturatedStringLength (heq ▸ hmem)
 
 /-- **The string lengths of opposite roots differ by the coroot pairing**:
-`k_α = ⟨x, α^∨⟩ + k_{-α}`, because the reflection in `α` reverses the string through `x`. -/
+`k_α = ⟨x, α^∨⟩ + k_{-α}`. -/
 theorem saturatedStringLength_eq_add_reflectionPerm_self (hx : x ∈ P.saturatedSet b μ) {m : ℤ}
     (hm : P.coroot' i x = m) :
     (P.saturatedStringLength b μ x i : ℤ) =
@@ -155,7 +155,7 @@ theorem saturatedStringLength_eq_add_reflectionPerm_self (hx : x ∈ P.saturated
   rw [reflectionPerm_reflectionPerm_self] at h
   omega
 
-/-- **The string of a negative root has length `0` at `μ` itself**, because it increases. -/
+/-- **The string of a negative root has length `0` at `μ` itself.** -/
 theorem saturatedStringLength_self_of_mem_negRoots (hi : i ∈ negRoots P b) :
     P.saturatedStringLength b μ μ i = 0 := by
   refine Nat.le_zero.mp (csSup_le' fun n hn ↦ ?_)
@@ -187,8 +187,7 @@ theorem dominantRepresentative_sub_nsmul_root_rootLE_iff [LinearOrder R] [IsOrde
   rw [map_sub, map_nsmul, hz, root_coroot'_eq_pairing, ← P.algebraMap_pairingIn ℤ]
   simp
 
-/-- **The string of a positive root `α` has length `⟨μ, α^∨⟩` at a dominant integral `μ`**: it ends
-at the reflection of `μ`. -/
+/-- **The string of a positive root `α` has length `⟨μ, α^∨⟩` at a dominant integral `μ`.** -/
 theorem saturatedStringLength_self_of_mem_posRoots
     (hμ : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i μ = n) (hi : i ∈ posRoots P b) {n : ℕ}
     (hn : P.coroot' i μ = n) : P.saturatedStringLength b μ μ i = n := by

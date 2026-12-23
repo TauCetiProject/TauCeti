@@ -86,13 +86,13 @@ theorem saturatedSet_mono (h : P.rootLE b μ ν) : P.saturatedSet b μ ⊆ P.sat
   fun _ hx w ↦ P.rootLE_trans b (hx w) h
 
 /-- **The saturated set is convex along root strings**: if `x` and `x - n α` are members, so is
-`x - m α` for every `m ≤ n`. Each conjugate `w (x - m α)` lies below `w x` when `w α` is positive
-and below `w (x - n α)` when `w α` is negative. -/
+`x - m α` for every `m ≤ n`. -/
 theorem sub_nsmul_root_mem_saturatedSet_of_le {m n : ℕ} (hmn : m ≤ n)
     (hx : x ∈ P.saturatedSet b μ) (hn : x - n • P.root i ∈ P.saturatedSet b μ) :
     x - m • P.root i ∈ P.saturatedSet b μ := by
   intro w
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hmn
+  -- `w (x - m α)` lies below `w x` if `w α` is positive, and below `w (x - n α)` if it is negative
   obtain hpos | hneg := b.root_mem_or_neg_mem (P.weylGroupToPerm w i)
   · refine P.rootLE_trans b ?_ (hx w)
     rw [rootLE_iff_sub_mem_posRootCone, ← smul_sub, sub_sub_cancel, smul_comm,
@@ -104,11 +104,11 @@ theorem sub_nsmul_root_mem_saturatedSet_of_le {m n : ℕ} (hmn : m ≤ n)
     exact nsmul_mem ((posRootCone_def P b).symm ▸ hneg) k
 
 /-- **The members of a saturated set are integral**: every simple coroot takes an integer value on
-a member `x`, because `⟨x, α^∨⟩ α = x - s_α x` is a difference of two members of the positive root
-cone. -/
+a member. -/
 theorem exists_intCast_eq_coroot'_of_mem_saturatedSet
     (hx : x ∈ P.saturatedSet b μ) (i : ι) : ∃ z : ℤ, P.coroot' i x = z := by
   classical
+  -- `⟨x, α^∨⟩ α = x - s_α x` is a difference of two members of the positive root cone
   refine P.exists_intCast_eq_coroot'_of_forall_mem_support b (fun i hi ↦ ?_) i
   obtain ⟨f, hf⟩ := (P.rootLE_iff_exists_nat b).mp (rootLE_of_mem_saturatedSet hx)
   obtain ⟨g, hg⟩ := (P.rootLE_iff_exists_nat b).mp
@@ -126,7 +126,7 @@ section Dominant
 variable [Finite ι] [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
 
 /-- **A dominant integral weight belongs to the saturated set of `μ` exactly when it lies below
-`μ`**, because its Weyl conjugates lie below it. -/
+`μ`.** -/
 theorem mem_saturatedSet_iff_rootLE [CharZero R]
     (hx : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = n) :
     x ∈ P.saturatedSet b μ ↔ P.rootLE b x μ :=

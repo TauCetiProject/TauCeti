@@ -229,14 +229,14 @@ theorem rootLE_sum_int_iff (a c : b.support → ℤ) :
     intro i _
     rw [← sub_smul, ← natCast_zsmul, Int.toNat_of_nonneg (sub_nonneg.mpr (h i))]
 
-/-- **Only finitely many multiples of a positive root lie below a given weight**: some simple root
-occurs in the positive root, and its coefficient grows without bound along the multiples. -/
+/-- **Only finitely many multiples of a positive root lie below a given weight.** -/
 theorem bddAbove_setOf_nsmul_root_rootLE {i : ι} (hi : i ∈ posRoots P b) (x : M) :
     BddAbove {n : ℕ | P.rootLE b (n • P.root i) x} := by
   obtain hempty | ⟨m, hm⟩ := {n : ℕ | P.rootLE b (n • P.root i) x}.eq_empty_or_nonempty
   · simp [hempty]
   obtain ⟨f, -, hf⟩ := exists_root_eq_sum_nat_of_mem_posRoots P b hi
   obtain ⟨c, hc⟩ := (P.rootLE_iff_exists_nat b).mp hm
+  -- the simple root `α_j` occurs in `α_i`, so its coefficient in `n α_i` is unbounded
   obtain ⟨j, hj, hfj⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hf ▸ P.ne_zero i)
   have hsum (n : ℕ) (d : ι → ℕ) : n • P.root i + ∑ l ∈ b.support, d l • P.root l =
       ∑ l : b.support, ((n * f l + d l : ℕ) : ℤ) • P.root l := by
