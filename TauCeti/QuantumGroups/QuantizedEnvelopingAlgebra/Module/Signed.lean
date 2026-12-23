@@ -139,6 +139,12 @@ theorem f_smul_mem_signedWeightSpace {m : M} (hm : m ∈ signedWeightSpace D q M
   congr 1
   ring
 
+/-- `K_y` preserves the signed weight spaces. -/
+theorem k_smul_mem_signedWeightSpace {m : M} (hm : m ∈ signedWeightSpace D q M σ lam) (y : Y) :
+    k D q y • m ∈ signedWeightSpace D q M σ lam := by
+  rw [mem_signedWeightSpace.mp hm y]
+  exact Submodule.smul_mem _ _ hm
+
 /-- The defining property of a signed module. -/
 theorem isSignedWeightModule_iff :
     IsSignedWeightModule D q M σ ↔ ⨆ lam : X, signedWeightSpace D q M σ lam = ⊤ :=
