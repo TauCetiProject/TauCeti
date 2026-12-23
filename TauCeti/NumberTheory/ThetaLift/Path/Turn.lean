@@ -175,6 +175,18 @@ def newTuple (x : Matrix (Fin (r c.high)) (Fin (r c.fst) ⊕ B) R) (v' : Matrix 
     ((fromRows x.toCols₂ v').submatrix c.highEquiv.symm c.sndEquiv.symm)
 
 omit [CommRing R] in
+/-- The tuple on the old edges updates `S` at the two old edges. -/
+theorem oldTuple_def (y : Matrix (Fin (r c.fst) ⊕ B) (Fin (r c.low)) R) (v : Matrix B T R) :
+    c.oldTuple S y v = update (update S (c.low, c.fst) y.toRows₁) (c.lowExt, c.snd)
+      ((fromCols y.toRows₂ v).submatrix c.sndEquiv.symm c.lowEquiv.symm) := (rfl)
+
+omit [CommRing R] in
+/-- The tuple on the new edges updates `S` at the two new edges. -/
+theorem newTuple_def (x : Matrix (Fin (r c.high)) (Fin (r c.fst) ⊕ B) R) (v' : Matrix T B R) :
+    c.newTuple S x v' = update (update S (c.fst, c.high) x.toCols₁) (c.snd, c.highExt)
+      ((fromRows x.toCols₂ v').submatrix c.highEquiv.symm c.sndEquiv.symm) := (rfl)
+
+omit [CommRing R] in
 /-- Putting back on the old edges the matrix and the column read there gives the tuple back. -/
 @[simp]
 theorem oldTuple_oldMatrix_oldColumn : c.oldTuple S (c.oldMatrix S) (c.oldColumn S) = S := by
@@ -256,7 +268,7 @@ theorem coe_highGL [DecidableEq T] (k : GL (Fin (r c.high)) R) :
 
 /-- The conditions under which the corner is a turn of a path whose other edges are `w`, for the
 admissible families `G`, the edge characters `χ` and the vertical edges `vertical`. -/
-structure IsTurn [DecidableEq V] (G : Subgroup (∀ v, GL (Fin (r v)) R))
+structure IsTurn (G : Subgroup (∀ v, GL (Fin (r v)) R))
     (χ : V × V → MulChar R C) (vertical : Set (V × V)) (w : Finset (V × V)) : Prop where
   /-- The two kept nodes differ. -/
   fst_ne_snd : c.fst ≠ c.snd
@@ -280,7 +292,7 @@ structure IsTurn [DecidableEq V] (G : Subgroup (∀ v, GL (Fin (r v)) R))
 
 section TurnBasic
 
-variable [DecidableEq V] {G : Subgroup (∀ v, GL (Fin (r v)) R)} {χ : V × V → MulChar R C}
+variable {G : Subgroup (∀ v, GL (Fin (r v)) R)} {χ : V × V → MulChar R C}
   {vertical : Set (V × V)} {w : Finset (V × V)} {c}
 
 namespace IsTurn
@@ -312,7 +324,9 @@ theorem low_fst_ne_lowExt_snd : (c.low, c.fst) ≠ (c.lowExt, c.snd) := fun h �
 theorem fst_high_ne_snd_highExt : (c.fst, c.high) ≠ (c.snd, c.highExt) := fun h ↦
   hc.fst_ne_snd (Prod.ext_iff.1 h).1
 
-variable {S : PairTuple R r} (y : Matrix (Fin (r c.fst) ⊕ B) (Fin (r c.low)) R)
+section Tuples
+
+variable [DecidableEq V] {S : PairTuple R r} (y : Matrix (Fin (r c.fst) ⊕ B) (Fin (r c.low)) R)
   (v : Matrix B T R) (x : Matrix (Fin (r c.high)) (Fin (r c.fst) ⊕ B) R) (v' : Matrix T B R)
 
 /-- On a kept edge, the tuple with `y` and `v` on the old edges carries the matrix of `S`. -/
@@ -342,6 +356,8 @@ theorem oldMatrix_oldTuple : c.oldMatrix (c.oldTuple S y v) = y := by
 theorem newMatrix_newTuple : c.newMatrix (c.newTuple S x v') = x := by
   rw [newMatrix, hc.newTuple_fst_high]
   simp [newTuple]
+
+end Tuples
 
 /-- A family that agrees with `g` away from the removed nodes agrees with `g` at `W₁` and `W₂`. -/
 theorem apply_fst_eq_and_apply_snd_eq {g g' : ∀ v, GL (Fin (r v)) R}
@@ -597,6 +613,7 @@ namespace IsTurn
 variable (hc : c.IsTurn G χ vertical w)
 include hc
 
+omit [DecidableEq V] in
 -- The matrix of the new edge at `U` moved by an admissible family `g`, in the bases of the square.
 private theorem submatrix_changeEdgeBases_snd_highExt {g : ∀ v, GL (Fin (r v)) R} (hg : g ∈ G)
     (S : PairTuple R r) :
@@ -609,7 +626,7 @@ private theorem submatrix_changeEdgeBases_snd_highExt {g : ∀ v, GL (Fin (r v))
       c.sndEquiv) _ c.highEquiv c.sndEquiv, ← Matrix.submatrix_mul_mul_submatrix]
   simp [reindex_apply]
 
-omit [Fintype T] [DecidableEq T] in
+omit [DecidableEq V] [Fintype T] [DecidableEq T] in
 /-- An admissible family `g` moves the row `v'` read on the new edges to `v' * h`, where `h` is
 the element of `g` at `W₂`. -/
 theorem newRow_changeEdgeBases {g : ∀ v, GL (Fin (r v)) R} (hg : g ∈ G) (S : PairTuple R r) :
@@ -620,7 +637,7 @@ theorem newRow_changeEdgeBases {g : ∀ v, GL (Fin (r v)) R} (hg : g ∈ G) (S :
   rw [newRow, newRow, hc.submatrix_changeEdgeBases_snd_highExt hg, toRows₂_mul,
     toRows₂_fromBlocks_mul, Matrix.zero_mul, zero_add, Matrix.one_mul]
 
-omit [Fintype T] [DecidableEq T] in
+omit [DecidableEq V] [Fintype T] [DecidableEq T] in
 /-- An admissible family `g` moves the matrix `x` read on the new edges to `k⁻¹ * x * (g ⊕ h)`,
 where `k` is the element of `g` at `V` and `g ⊕ h` its element on `W₁ ⊕ W₂`. -/
 theorem newMatrix_changeEdgeBases {g : ∀ v, GL (Fin (r v)) R} (hg : g ∈ G) (S : PairTuple R r) :
@@ -687,6 +704,7 @@ theorem exists_toCols₁_eq_of_colDatum_ne_zero [Fintype R] {ψ : AddChar R C}
     {v' : Matrix T B R} {y : Matrix (Fin (r c.low) ⊕ Fin (r c.high)) (Fin (r c.low)) R}
     (h : c.colDatum ψ Ψ' ε S v' y ≠ 0) :
     ∃ k : GL (Fin (r c.low) ⊕ Fin (r c.high)) R, k.val.toCols₁ = y := by
+  rw [colDatum_def] at h
   obtain ⟨v, hv⟩ := exists_apply_oldTuple_ne_zero h
   obtain ⟨L, hL⟩ := hc.exists_mul_eq_one hΨ' hv
   refine (Matrix.exists_toCols₁_eq_iff y).2 ⟨L.submatrix id ε, ?_⟩
@@ -724,7 +742,9 @@ theorem exists_toRows₂_inv_eq_and_turned_eq_of_turned_ne_zero [Fintype R] (ψ 
       k⁻¹.val.toRows₂ = (c.newMatrix S).submatrix id ε ∧
         c.turned χ ψ Ψ' ε S = c.char χ ↑k.det * c.colDatum ψ Ψ' ε S (c.newRow S) k.val.toCols₁ := by
   have hP := hc.areMatrixPartners_colDatum ψ hΨ' ε S (c.newRow S)
-  obtain ⟨k, hk⟩ := hP.row_support _ h
+  have h' := h
+  rw [turned] at h'
+  obtain ⟨k, hk⟩ := hP.row_support _ h'
   refine ⟨GeneralLinearGroup.map (⊤ : Subring R).subtype k, ?_, ?_⟩
   · rw [← hk, ← map_inv, GeneralLinearGroup.val_map_apply,
       Subring.coe_subtype, toRows₂_map]
@@ -818,7 +838,7 @@ theorem exists_mul_eq_one_of_turned_ne_zero [Fintype R] (ψ : AddChar R C)
     (h : c.turned χ ψ Ψ' ε S ≠ 0) {e : V × V} (he : e ∈ c.newEdges w) (hv : e ∈ vertical) :
     ∃ L : Matrix (Fin (r e.1)) (Fin (r e.2)) R, L * S e = 1 := by
   obtain ⟨k, hk, h_eq⟩ := hc.exists_toRows₂_inv_eq_and_turned_eq_of_turned_ne_zero ψ hΨ' ε h
-  rw [h_eq] at h
+  rw [h_eq, colDatum_def] at h
   obtain ⟨v, hv'⟩ :=
     exists_apply_oldTuple_ne_zero (y := k.val.toCols₁.submatrix ε.symm id) (right_ne_zero_of_mul h)
   have h_new : k⁻¹.val.toRows₂.submatrix id ε.symm = c.newMatrix S := by

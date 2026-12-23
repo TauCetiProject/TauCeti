@@ -131,6 +131,111 @@ theorem toRows₂_coe_mul_fromBlocksGL_inv (g : GL (b ⊕ a) R) (h : GL b R) (k 
     ← fromRows_toRows g⁻¹.val, fromBlocks_mul_fromRows]
   simp
 
+variable {N n : Type*}
+
+/-- Let `k` be invertible. If the first columns of `k` have a left inverse `s` whose columns
+indexed by an injection `f` vanish, then the columns indexed by `f` of the last rows of `k⁻¹` have a
+left inverse. -/
+theorem exists_mul_submatrix_toRows₂_inv_eq_one (k : GL (b ⊕ a) R) {s : Matrix b (b ⊕ a) R}
+    (hs : s * k.val.toCols₁ = 1) {ι : Type*} [DecidableEq ι] {f : ι → b ⊕ a}
+    (hf : Function.Injective f) (h_zero : s.submatrix id f = 0) :
+    ∃ L : Matrix ι a R, L * k⁻¹.val.toRows₂.submatrix id f = 1 := by
+  -- The square matrix `M` with the rows of `s` and of the last rows of `k⁻¹` is `U * k⁻¹` with `U`
+  -- block upper unitriangular, so `k * V`, with `V` the inverse of `U`, is a left inverse of `M`;
+  -- in this identity read at the columns `f` the rows `s` contribute nothing.
+  let M : Matrix (b ⊕ a) (b ⊕ a) R := fromRows s k⁻¹.val.toRows₂
+  let X : Matrix b a R := s * k.val.toCols₂
+  have h_mul : M * k.val = fromBlocks 1 X 0 1 := by
+    rw [fromRows_mul, ← fromRows_fromCols_eq_fromBlocks, toRows₂_coe_inv_mul_self,
+      ← fromCols_toCols k.val, mul_fromCols, hs]
+    congr 1
+    ext i (j | j) <;> simp [Matrix.one_apply, toRows₂]
+  have h_inv : (k.val * fromBlocks 1 (-X) 0 1) * M = 1 := by
+    have h_M : M = fromBlocks 1 X 0 1 * k⁻¹.val := by
+      rw [← h_mul, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,
+        Matrix.mul_one]
+    rw [h_M, Matrix.mul_assoc, ← Matrix.mul_assoc (fromBlocks 1 (-X) 0 1), fromBlocks_multiply]
+    simp only [Matrix.one_mul, Matrix.mul_one, Matrix.mul_zero, Matrix.zero_mul, add_zero,
+      zero_add]
+    rw [add_neg_cancel, fromBlocks_one, Matrix.one_mul, ← Units.val_mul, mul_inv_cancel,
+      Units.val_one]
+  refine ⟨(k.val * fromBlocks 1 (-X) 0 1).submatrix f Sum.inr, Matrix.ext fun i j ↦ ?_⟩
+  have h_entry (t : b) : s t (f j) = 0 := congrFun (congrFun h_zero t) j
+  simpa [M, Matrix.mul_apply, Fintype.sum_sum_type, h_entry, Matrix.one_apply, hf.eq_iff] using
+    congrFun (congrFun h_inv (f i)) (f j)
+
+/-- Let `k` be invertible and `e : b ⊕ a ≃ N ⊕ n`. If the rows `N` of the first columns of `k`,
+read in the splitting `N ⊕ n`, have a left inverse, so have the columns `n` of the last rows of
+`k⁻¹`. -/
+theorem exists_mul_toCols₂_eq_one_of_exists_mul_toRows₁_eq_one [Fintype N] [Finite n]
+    [DecidableEq n] (k : GL (b ⊕ a) R) (e : b ⊕ a ≃ N ⊕ n)
+    (h : ∃ L : Matrix b N R, L * (k.val.toCols₁.submatrix e.symm id).toRows₁ = 1) :
+    ∃ L : Matrix n a R, L * (k⁻¹.val.toRows₂.submatrix id e.symm).toCols₂ = 1 := by
+  have := Fintype.ofFinite n
+  obtain ⟨L, hL⟩ := h
+  -- Read in the splitting `b ⊕ a`, the matrix `fromCols L 0` is a left inverse of the first columns
+  -- of `k`.
+  have h_cols : k.val.toCols₁ = (k.val.toCols₁.submatrix e.symm id).submatrix e id := by
+    rw [submatrix_submatrix, e.symm_comp_self, Function.id_comp, submatrix_id_id]
+  have hs : (fromCols L (0 : Matrix b n R)).submatrix id e * k.val.toCols₁ =
+      1 := by
+    rw [h_cols, submatrix_mul_equiv, submatrix_id_id,
+      ← fromRows_toRows (k.val.toCols₁.submatrix e.symm id), fromCols_mul_fromRows,
+      Matrix.zero_mul, add_zero, hL]
+  -- The columns `Sum.inr` of a matrix are its columns `toCols₂`.
+  have h_zero : (fromCols L (0 : Matrix b n R)).submatrix id Sum.inr = 0 := by
+    have h : (fromCols L (0 : Matrix b n R)).submatrix id Sum.inr =
+        (fromCols L (0 : Matrix b n R)).toCols₂ :=
+      Matrix.ext fun i j ↦ by rw [toCols₂_apply, submatrix_apply, id]
+    rw [h, toCols₂_fromCols]
+  obtain ⟨L', hL'⟩ := exists_mul_submatrix_toRows₂_inv_eq_one k hs
+    (e.symm.injective.comp Sum.inr_injective) (by
+      rw [submatrix_submatrix, Function.comp_id, ← Function.comp_assoc, e.self_comp_symm,
+        Function.id_comp, h_zero])
+  refine ⟨L', ?_⟩
+  have h_last : (k⁻¹.val.toRows₂.submatrix id e.symm).toCols₂ =
+      k⁻¹.val.toRows₂.submatrix id (e.symm ∘ Sum.inr) :=
+    Matrix.ext fun i j ↦ by
+      rw [toCols₂_apply, submatrix_apply, submatrix_apply, id, Function.comp_apply]
+  rw [h_last]
+  exact hL'
+
+/-- Let `k` be invertible and `e : b ⊕ a ≃ N ⊕ n`. If the rows `n` of the first columns of `k`,
+read in the splitting `N ⊕ n`, have a left inverse, so have the columns `N` of the last rows of
+`k⁻¹`. -/
+theorem exists_mul_toCols₁_eq_one_of_exists_mul_toRows₂_eq_one [Finite N] [Fintype n]
+    [DecidableEq N] (k : GL (b ⊕ a) R) (e : b ⊕ a ≃ N ⊕ n)
+    (h : ∃ L : Matrix b n R, L * (k.val.toCols₁.submatrix e.symm id).toRows₂ = 1) :
+    ∃ L : Matrix N a R, L * (k⁻¹.val.toRows₂.submatrix id e.symm).toCols₁ = 1 := by
+  have := Fintype.ofFinite N
+  obtain ⟨L, hL⟩ := h
+  -- Read in the splitting `b ⊕ a`, the matrix `fromCols 0 L` is a left inverse of the first columns
+  -- of `k`.
+  have h_cols : k.val.toCols₁ = (k.val.toCols₁.submatrix e.symm id).submatrix e id := by
+    rw [submatrix_submatrix, e.symm_comp_self, Function.id_comp, submatrix_id_id]
+  have hs : (fromCols (0 : Matrix b N R) L).submatrix id e * k.val.toCols₁ =
+      1 := by
+    rw [h_cols, submatrix_mul_equiv, submatrix_id_id,
+      ← fromRows_toRows (k.val.toCols₁.submatrix e.symm id), fromCols_mul_fromRows,
+      Matrix.zero_mul, zero_add, hL]
+  -- The columns `Sum.inl` of a matrix are its columns `toCols₁`.
+  have h_zero : (fromCols (0 : Matrix b N R) L).submatrix id Sum.inl = 0 := by
+    have h : (fromCols (0 : Matrix b N R) L).submatrix id Sum.inl =
+        (fromCols (0 : Matrix b N R) L).toCols₁ :=
+      Matrix.ext fun i j ↦ by rw [toCols₁_apply, submatrix_apply, id]
+    rw [h, toCols₁_fromCols]
+  obtain ⟨L', hL'⟩ := exists_mul_submatrix_toRows₂_inv_eq_one k hs
+    (e.symm.injective.comp Sum.inl_injective) (by
+      rw [submatrix_submatrix, Function.comp_id, ← Function.comp_assoc, e.self_comp_symm,
+        Function.id_comp, h_zero])
+  refine ⟨L', ?_⟩
+  have h_last : (k⁻¹.val.toRows₂.submatrix id e.symm).toCols₁ =
+      k⁻¹.val.toRows₂.submatrix id (e.symm ∘ Sum.inl) :=
+    Matrix.ext fun i j ↦ by
+      rw [toCols₁_apply, submatrix_apply, submatrix_apply, id, Function.comp_apply]
+  rw [h_last]
+  exact hL'
+
 end Ring
 
 section StablyFinite
@@ -216,71 +321,6 @@ theorem toCols₁_toRows₂_inv_eq_neg_mul_iff (g : GL (b ⊕ a) R) (X : Matrix 
   have h := toBlocks₂₁_inv_eq_zero_iff (lowerBlockGL (-X) * g)
   rw [← coe_units_inv, _root_.mul_inv_rev, lowerBlockGL_inv, neg_neg] at h
   simpa [toBlocks₂₁_mul, add_eq_zero_iff_eq_neg, neg_add_eq_sub, sub_eq_zero] using h
-
-variable {N n : Type*}
-
-/-- Let `k` be invertible and let `e : b ⊕ a ≃ N ⊕ n` give a second splitting of its index set.
-If the first columns of `k`, read in the splitting `N ⊕ n`, have a left inverse `s` whose columns
-indexed by an injection `f` vanish, then the columns indexed by `f` of the last rows of `k⁻¹`
-have a left inverse. -/
-theorem exists_mul_submatrix_toRows₂_inv_eq_one [Fintype N] [Fintype n] (k : GL (b ⊕ a) R)
-    (e : b ⊕ a ≃ N ⊕ n) {s : Matrix b (N ⊕ n) R} (hs : s * (k.val.toCols₁.submatrix e.symm id) = 1)
-    {ι : Type*} [DecidableEq ι] {f : ι → N ⊕ n} (hf : Function.Injective f)
-    (h_zero : s.submatrix id f = 0) :
-    ∃ L : Matrix ι a R, L * (k⁻¹.val.toRows₂.submatrix id e.symm).submatrix id f = 1 := by
-  -- The square matrix `M` with the rows of `s` and of the last rows of `k⁻¹` times `k` is block
-  -- upper unitriangular, so `M` is invertible; in `M⁻¹ * M = 1` read at the columns `f` the rows
-  -- `s` contribute nothing.
-  let M : Matrix (b ⊕ a) (N ⊕ n) R := fromRows s (k⁻¹.val.toRows₂.submatrix id e.symm)
-  have h_mul : M * k.val.submatrix e.symm id =
-      fromBlocks 1 (s * k.val.toCols₂.submatrix e.symm id) 0 1 := by
-    rw [fromRows_mul, ← fromRows_fromCols_eq_fromBlocks]
-    congr 1
-    · rw [← fromCols_toCols (k.val.submatrix e.symm id), mul_fromCols]
-      exact congrArg₂ _ hs rfl
-    · rw [submatrix_mul_equiv _ _ id e.symm id, submatrix_id_id, toRows₂_coe_inv_mul_self]
-      ext i (j | j) <;> simp [Matrix.one_apply]
-  have h_mul' : M.submatrix id e * k.val =
-      fromBlocks 1 (s * k.val.toCols₂.submatrix e.symm id) 0 1 := by
-    have h := submatrix_mul_equiv M (k.val.submatrix e.symm id) id e id
-    simp only [submatrix_submatrix, Equiv.symm_comp_self, Function.comp_id, submatrix_id_id] at h
-    rw [h, h_mul]
-  have h_det : (M.submatrix id e).det * k.val.det = 1 := by
-    rw [← det_mul, h_mul', det_fromBlocks_zero₂₁, det_one, det_one, mul_one]
-  have h_inv : (M.submatrix id e)⁻¹ * M.submatrix id e = 1 :=
-    nonsing_inv_mul _ (.of_mul_eq_one _ h_det)
-  refine ⟨(M.submatrix id e)⁻¹.submatrix (e.symm ∘ f) Sum.inr, Matrix.ext fun i j ↦ ?_⟩
-  have h_entry (t : b) : s t (f j) = 0 := congrFun (congrFun h_zero t) j
-  simpa [M, Matrix.mul_apply, Fintype.sum_sum_type, h_entry, Matrix.one_apply, hf.eq_iff] using
-    congrFun (congrFun h_inv (e.symm (f i))) (e.symm (f j))
-
-/-- Let `k` be invertible and `e : b ⊕ a ≃ N ⊕ n`. If the rows `N` of the first columns of `k`,
-read in the splitting `N ⊕ n`, have a left inverse, so have the columns `n` of the last rows of
-`k⁻¹`. -/
-theorem exists_mul_toCols₂_eq_one_of_exists_mul_toRows₁_eq_one [Fintype N] [Finite n]
-    [DecidableEq n] (k : GL (b ⊕ a) R) (e : b ⊕ a ≃ N ⊕ n)
-    (h : ∃ L : Matrix b N R, L * (k.val.toCols₁.submatrix e.symm id).toRows₁ = 1) :
-    ∃ L : Matrix n a R, L * (k⁻¹.val.toRows₂.submatrix id e.symm).toCols₂ = 1 := by
-  have := Fintype.ofFinite n
-  obtain ⟨L, hL⟩ := h
-  refine exists_mul_submatrix_toRows₂_inv_eq_one k e (s := fromCols L 0) ?_ Sum.inr_injective
-    (toCols₂_fromCols L 0)
-  rw [← fromRows_toRows (k.val.toCols₁.submatrix e.symm id), fromCols_mul_fromRows,
-    Matrix.zero_mul, add_zero, hL]
-
-/-- Let `k` be invertible and `e : b ⊕ a ≃ N ⊕ n`. If the rows `n` of the first columns of `k`,
-read in the splitting `N ⊕ n`, have a left inverse, so have the columns `N` of the last rows of
-`k⁻¹`. -/
-theorem exists_mul_toCols₁_eq_one_of_exists_mul_toRows₂_eq_one [Finite N] [Fintype n]
-    [DecidableEq N] (k : GL (b ⊕ a) R) (e : b ⊕ a ≃ N ⊕ n)
-    (h : ∃ L : Matrix b n R, L * (k.val.toCols₁.submatrix e.symm id).toRows₂ = 1) :
-    ∃ L : Matrix N a R, L * (k⁻¹.val.toRows₂.submatrix id e.symm).toCols₁ = 1 := by
-  have := Fintype.ofFinite N
-  obtain ⟨L, hL⟩ := h
-  refine exists_mul_submatrix_toRows₂_inv_eq_one k e (s := fromCols 0 L) ?_ Sum.inl_injective
-    (toCols₁_fromCols 0 L)
-  rw [← fromRows_toRows (k.val.toCols₁.submatrix e.symm id), fromCols_mul_fromRows,
-    Matrix.zero_mul, zero_add, hL]
 
 end CommRing
 
