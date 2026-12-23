@@ -93,15 +93,7 @@ theorem completedTensor.isFiniteEtale_inl
     (f : Hom S T) (hf : f.toRingHom = algebraMap A C)
     (g : Hom S U) (hg : g.toRingHom = algebraMap A B) (h : g.IsFiniteEtale) :
     (completedTensor.inl A T U).IsFiniteEtale := by
-  have : Module.Finite A B := RingHom.finite_algebraMap.mp (hg ▸ h.finite)
-  have : Algebra.Etale A B := RingHom.etale_algebraMap.mp (hg ▸ h.etale)
-  have htopB := h.isModuleTopology
-  rw [hg, _root_.toAlgebra_algebraMap] at htopB
-  have : IsModuleTopology A B := htopB
-  have hplus := h.plus_eq
-  rw [hg] at hplus
-  have hU : U = S.finiteAlgebra B := Pair.ext (by simpa only [finiteAlgebra_plus] using hplus)
-  subst U
+  obtain ⟨_, _, _, rfl⟩ := (Hom.isFiniteEtale_iff_exists_eq_finiteAlgebra hg).mp h
   exact isFiniteEtale_inl_finiteAlgebra S T f hf
 
 end TauCeti.Huber.Pair

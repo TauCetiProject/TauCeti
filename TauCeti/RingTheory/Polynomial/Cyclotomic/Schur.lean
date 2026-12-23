@@ -268,7 +268,7 @@ theorem odd_of_mem_primes_schur {s : Finset ℕ} {M : ℕ} (hs : ∀ p ∈ s, p.
   -- A third prime q would have to be consecutive to M, although both are odd.
   obtain ⟨q, hq⟩ : ((s.erase 2).erase M).Nonempty := by
     apply Finset.card_pos.mp
-    apply lt_of_lt_of_le _ Finset.pred_card_le_card_erase
+    apply lt_of_lt_of_le _ Finset.card_sub_one_le_card_erase
     rw [Finset.card_erase_of_mem hp]
     omega
   obtain ⟨hqM, hq2, hq⟩ : q ≠ M ∧ q ≠ 2 ∧ q ∈ s := by simpa only [Finset.mem_erase] using hq

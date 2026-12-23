@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.SymmetricPower.Manifold
+import TauCeti.Analysis.Polynomial.SymmetricPower
 
 /-!
 # The elementary symmetric chart of `Sym ℂ n` is a biholomorphism onto `ℂⁿ`
@@ -40,6 +41,15 @@ as a complex manifold, is affine `n`-space.
   exactly when its elementary symmetric coordinates are.
 * `Sym.differentiableOn_eval_toMonic`: along a holomorphic map into `Sym ℂ n`, the monic
   polynomial of the tuple, evaluated at a fixed point, is holomorphic.
+* `Sym.analyticAt_coeffEquiv_symChartAt_symm`, `Sym.analyticAt_symChartAt_coeffEquiv_symm`: the
+  changes of coordinates between the coefficient chart and each chosen elementary-symmetric chart
+  are analytic.
+* `Sym.contMDiff_coeffEquiv_symm_linearMap_toMonic`: a map between symmetric powers whose
+  coordinates are linear in the monic polynomial of the tuple is holomorphic.
+* `Sym.contMDiff_append_right`: adjoining a fixed tuple `s` to a moving tuple, `r ↦ s.append r`,
+  is holomorphic; in coefficients it multiplies the monic polynomial of `r` by that of `s`.
+* `Sym.exists_contMDiff_leftInverse_append_right`: it has a holomorphic left inverse, which
+  divides the monic polynomial by that of `s`.
 
 ## References
 
@@ -161,5 +171,107 @@ theorem differentiableOn_eval_toMonic {E : Type*} [NormedAddCommGroup E] [Normed
   simp only [toMonic_eq_monicOfCoeff_coeffEquiv, TauCeti.Polynomial.eval_monicOfCoeff]
   exact (differentiableOn_const _).add (DifferentiableOn.fun_sum fun i _ =>
     (differentiableOn_pi.1 hc i).mul_const _)
+
+/-- **The coefficients are analytic in every elementary-symmetric chart.** In the chosen chart `C`
+of `TauCeti.symChartedSpace` at a tuple `s₀`, the coefficient map `Sym.coeffEquiv` read in the
+coordinates of `C` is analytic at the image of every tuple `s` of the chart: both charts belong to
+the analytic atlas of `Sym ℂ n`. -/
+theorem analyticAt_coeffEquiv_symChartAt_symm {s₀ s : Sym ℂ n}
+    (hs : s ∈ (symChartAt (K := ℂ) s₀).source) :
+    AnalyticAt ℂ (fun c => coeffEquiv ℂ n ((symChartAt (K := ℂ) s₀).symm c))
+      (symChartAt (K := ℂ) s₀ s) := by
+  let := symChartedSpace (K := ℂ) (α := ℂ) (n := n)
+  have := isManifold_symChartedSpace (α := ℂ) (n := n)
+  set C := symChartAt (K := ℂ) s₀
+  have hC : chartAt (Fin n → ℂ) s₀ = C := symChartedSpace_chartAt _
+  have h := (coeffDiffeomorph n).contMDiff.comp_contMDiffOn
+    (hC ▸ contMDiffOn_chart_symm (I := 𝓘(ℂ, Fin n → ℂ)) (n := ω) (x := s₀))
+  have h' : ContDiffOn ℂ ω (fun c => coeffEquiv ℂ n (C.symm c)) C.target := by
+    simpa [Function.comp_def] using contMDiffOn_iff_contDiffOn.1 h
+  exact (h'.contDiffAt (C.open_target.mem_nhds (C.map_source hs))).analyticAt
+
+/-- **Every elementary-symmetric chart is analytic in the coefficients.** The chosen chart `C` of
+`TauCeti.symChartedSpace` at a tuple `s₀`, read on the coefficients `Sym.coeffEquiv`, is analytic
+at the coefficients of every tuple `s` of the chart. -/
+theorem analyticAt_symChartAt_coeffEquiv_symm {s₀ s : Sym ℂ n}
+    (hs : s ∈ (symChartAt (K := ℂ) s₀).source) :
+    AnalyticAt ℂ (fun c => symChartAt (K := ℂ) s₀ ((coeffEquiv ℂ n).symm c))
+      (coeffEquiv ℂ n s) := by
+  let := symChartedSpace (K := ℂ) (α := ℂ) (n := n)
+  have := isManifold_symChartedSpace (α := ℂ) (n := n)
+  have hsym : ContMDiffAt 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin n → ℂ) ω (coeffEquiv ℂ n).symm
+      (coeffEquiv ℂ n s) := by
+    have h := (coeffDiffeomorph n).symm.contMDiff (x := coeffEquiv ℂ n s)
+    have hfun : ⇑(coeffDiffeomorph n).symm = (coeffEquiv ℂ n).symm :=
+      funext fun c => coeffDiffeomorph_symm_apply n c
+    rwa [hfun] at h
+  have hC : chartAt (Fin n → ℂ) s₀ = symChartAt (K := ℂ) s₀ := symChartedSpace_chartAt _
+  have hs' : (coeffEquiv ℂ n).symm (coeffEquiv ℂ n s) ∈ (symChartAt (K := ℂ) s₀).source := by
+    rwa [Equiv.symm_apply_apply]
+  have hchart := (hC ▸ contMDiffOn_chart (I := 𝓘(ℂ, Fin n → ℂ)) (n := ω)
+    (x := s₀)).contMDiffAt ((symChartAt (K := ℂ) s₀).open_source.mem_nhds hs')
+  exact (contMDiffAt_iff_contDiffAt.1 (hchart.comp _ hsym)).analyticAt
+
+/-- **Maps linear in the monic polynomial are holomorphic.** A map `Sym ℂ n → Sym ℂ N` whose
+elementary symmetric coordinates are linear functions `Λ k` of the monic polynomial
+`∏_{a ∈ r} (X - a)` of the tuple `r` is holomorphic: in the global coefficient charts it is affine,
+as the monic polynomial is affine in its lower coefficients. -/
+theorem contMDiff_coeffEquiv_symm_linearMap_toMonic {N : ℕ}
+    (Λ : Fin N → Polynomial ℂ →ₗ[ℂ] ℂ) :
+    letI := symChartedSpace (K := ℂ) (α := ℂ) (n := n)
+    letI := symChartedSpace (K := ℂ) (α := ℂ) (n := N)
+    ContMDiff 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin N → ℂ) ω
+      (fun r : Sym ℂ n => (coeffEquiv ℂ N).symm fun k => Λ k (toMonic r : Polynomial ℂ)) := by
+  let := symChartedSpace (K := ℂ) (α := ℂ) (n := n)
+  let := symChartedSpace (K := ℂ) (α := ℂ) (n := N)
+  have := isManifold_symChartedSpace (α := ℂ) (n := n)
+  have := isManifold_symChartedSpace (α := ℂ) (n := N)
+  have hF : ContDiff ℂ ω fun c : Fin n → ℂ => fun k => Λ k (TauCeti.Polynomial.monicOfCoeff c) :=
+    contDiff_pi.2 fun k => contDiff_iff_contDiffAt.2 fun c =>
+      (TauCeti.Polynomial.analyticAt_linearMap_monicOfCoeff (Λ k) c).contDiffAt
+  convert (coeffDiffeomorph N).symm.contMDiff.comp
+    ((contMDiff_iff_contDiff.2 hF).comp (coeffDiffeomorph n).contMDiff) using 1
+  funext r
+  simp only [Function.comp_apply, coeffDiffeomorph_symm_apply, coeffDiffeomorph_apply,
+    ← toMonic_eq_monicOfCoeff_coeffEquiv]
+
+/-- **Adjoining a fixed tuple to a moving one is holomorphic.** For a fixed unordered `m`-tuple
+`s` of points of `ℂ`, the map `r ↦ s.append r : Sym ℂ n → Sym ℂ (m + n)` is holomorphic for the
+elementary-symmetric complex structures, also where points of `r` collide with each other or with
+points of `s`. In the global coefficient charts it multiplies the monic polynomial of `r` by the
+fixed monic polynomial `∏_{a ∈ s} (X - a)`, so it is a polynomial map of the coefficients. It
+turns a holomorphic disc in `Sym ℂ n` into one in `Sym ℂ (m + n)` with the constant coordinates
+`s`. -/
+theorem contMDiff_append_right {m : ℕ} (s : Sym ℂ m) :
+    letI := symChartedSpace (K := ℂ) (α := ℂ) (n := n)
+    letI := symChartedSpace (K := ℂ) (α := ℂ) (n := m + n)
+    ContMDiff 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin (m + n) → ℂ) ω (fun r : Sym ℂ n => s.append r) := by
+  convert contMDiff_coeffEquiv_symm_linearMap_toMonic (n := n) fun k : Fin (m + n) =>
+    (Polynomial.lcoeff ℂ k).comp (LinearMap.mulLeft ℂ (toMonic s : Polynomial ℂ)) using 1
+  funext r
+  rw [Equiv.eq_symm_apply]
+  ext k
+  simp only [coeffEquiv_apply_eq_coeff, toMonic_append, LinearMap.comp_apply,
+    Polynomial.lcoeff_apply, LinearMap.mulLeft_apply]
+
+/-- **Adjoining a fixed tuple has a holomorphic left inverse.** For a fixed unordered `m`-tuple
+`s` of points of `ℂ`, there is a holomorphic map `G : Sym ℂ (m + n) → Sym ℂ n` with
+`G (s.append r) = r` for every `r`. In the global coefficient charts it sends a monic polynomial
+`P` to the quotient of `P` by `∏_{a ∈ s} (X - a)`, whose coefficients are linear in those of `P`.
+So the moving part of a holomorphic disc in `Sym ℂ (m + n)` which keeps `m` of its points at `s`
+is holomorphic. -/
+theorem exists_contMDiff_leftInverse_append_right {m : ℕ} (s : Sym ℂ m) :
+    letI := symChartedSpace (K := ℂ) (α := ℂ) (n := n)
+    letI := symChartedSpace (K := ℂ) (α := ℂ) (n := m + n)
+    ∃ G : Sym ℂ (m + n) → Sym ℂ n, ContMDiff 𝓘(ℂ, Fin (m + n) → ℂ) 𝓘(ℂ, Fin n → ℂ) ω G ∧
+      Function.LeftInverse G fun r => s.append r := by
+  refine ⟨_, contMDiff_coeffEquiv_symm_linearMap_toMonic fun k : Fin n =>
+    (Polynomial.lcoeff ℂ k).comp (Polynomial.divByMonicHom (toMonic s : Polynomial ℂ)),
+    fun r => ?_⟩
+  rw [Equiv.symm_apply_eq]
+  ext k
+  simp only [coeffEquiv_apply_eq_coeff, LinearMap.comp_apply, Polynomial.lcoeff_apply,
+    Polynomial.divByMonicHom_apply, toMonic_append,
+    Polynomial.mul_divByMonic_cancel_left _ (monic_toMonic s)]
 
 end Sym

@@ -487,6 +487,28 @@ theorem hasSum_single (f : C₀(I, β)) : HasSum (fun i ↦ single i (f i)) f :=
     tendsto_indicatorCLM ℕ (s := fun s : Finset I ↦ (s : Set I))
       eventually_finset_mem_atTop f
 
+/-- A family with Cauchy coordinate truncations along any cofinal sequence tends to zero.
+The value space can be incomplete or merely seminormed. -/
+theorem _root_.Filter.Tendsto.tendsto_zero_of_cauchySeq_sum_single
+    {E : Type*} [SeminormedAddCommGroup E]
+    {u : ℕ → E} {ns : ℕ → ℕ} (hns : Tendsto ns atTop atTop)
+    (h : CauchySeq (fun n ↦ ∑ i ∈ Finset.range (ns n), single i (u i))) :
+    Tendsto u atTop (𝓝 0) := by
+  apply NormedAddGroup.tendsto_nhds_zero.2
+  intro ε hε
+  obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 h ε hε
+  filter_upwards [eventually_ge_atTop (ns N)] with j hj
+  obtain ⟨k, hk, hjk⟩ := ((eventually_ge_atTop N).and
+    (hns.eventually (eventually_gt_atTop j))).exists
+  have heval : ((∑ i ∈ Finset.range (ns k), single i (u i)) -
+      ∑ i ∈ Finset.range (ns N), single i (u i)) j = u j := by
+    simp [hjk, not_lt_of_ge hj]
+  have hb := norm_coe_le_norm ((∑ i ∈ Finset.range (ns k), single i (u i)) -
+    ∑ i ∈ Finset.range (ns N), single i (u i)) j
+  rw [heval] at hb
+  exact hb.trans_lt (by simpa only [dist_eq_norm] using hN k hk N le_rfl)
+
+
 /-- Every continuous linear map out of `C₀(I, β)` is given by the series of its coordinate maps
 `φ ∘ singleCLM R i`. -/
 theorem hasSum_comp_singleCLM {R M : Type*} [Semiring R] [Module R β] [ContinuousConstSMul R β]

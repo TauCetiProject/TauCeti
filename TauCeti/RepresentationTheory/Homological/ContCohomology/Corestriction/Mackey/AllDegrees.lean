@@ -140,7 +140,7 @@ followed by the summand of `s` is the coefficient map of `mackeyCoindMap` follow
 map of `V`. -/
 private theorem shapiroMap_comp_mackeyTerm (s : G) (n : ℕ) :
     shapiroMap U M n ≫ mackeyTerm U V M hU hV s n =
-      coeffMap (mackeyCoindMap U V M s) n ≫ shapiroMap V M n := by
+      (continuousCohomologyFunctor _ _ n).map (mackeyCoindMap U V M s) ≫ shapiroMap V M n := by
   let _ : CompactSpace V := isCompact_iff_compactSpace.mp hV.isCompact
   have hWV : mackeySubgroup s U V ≤ V := mackeySubgroup_le_right
   -- The summand's compatible pair factors through the Mackey subgroup read inside `G`.
@@ -179,14 +179,14 @@ private theorem shapiroMap_comp_mackeyTerm (s : G) (n : ℕ) :
   rw [mackeyTerm_def, hpair]
   simp only [← Category.assoc]
   rw [shapiroMap_comp_map_of_conj U (mackeySubgroup s U V) M s κ (fun w => hκ w) f hf n,
-    Category.assoc (coeffMap _ n),
+    Category.assoc ((continuousCohomologyFunctor _ _ n).map _),
     ← shapiroMap_trans V (mackeySubgroup s U V) hWV M n]
   simp only [Category.assoc, shapiroMap_comp_corestriction]
   rw [← shapiroMap_naturality V (DiscreteCoind V ((mackeySubgroup s U V).subgroupOf V) M)
     (DiscreteCoind.trace V ((mackeySubgroup s U V).subgroupOf V) M).toAddMonoidHom
     (fun v φ => _root_.map_smul (DiscreteCoind.trace V ((mackeySubgroup s U V).subgroupOf V) M)
       v φ) n]
-  simp only [mackeyCoindMap, coeffMap_comp, Category.assoc]
+  simp only [mackeyCoindMap, CategoryTheory.Functor.map_comp, Category.assoc]
 
 omit [TotallyDisconnectedSpace G] [TopologicalSpace M] [DiscreteTopology M]
   [ContinuousSMul G M] in

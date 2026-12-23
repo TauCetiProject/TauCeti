@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Asymptotic
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.BandChart
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.UnitaryFrame
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.BandChart
 import TauCeti.Topology.Circle.AddCircle
 import TauCeti.Topology.Circle.Metric
@@ -494,6 +495,64 @@ theorem isInvertible_endModelSobolevOperator_iff (q : Puncture)
   rw [endModelSobolevOperator_eq_comp q hJ hS,
     toLp_eq_toLp_comp_snd hR fun _ ↦ endModelRotation_eq_of_snd_eq q J rfl, ← he,
     ContinuousLinearMap.isInvertible_equiv_comp]
+
+/-! ### Coefficient fields with the same limits along the ends -/
+
+omit [FiniteDimensional ℝ V] in
+/-- **Coefficient fields with the same limits along the ends are close off a compact set.** Let
+`M` and `M'` be fields of operators on conformal jets over the pair of pants `S` which, read along
+the positive end chart `φ'_q` through the jet coefficient of the transfer with the cutoff `1`,
+come uniformly close over `t ∈ [0, 1]` to the same field `E_q` far out on every end `q`, as
+the coefficient fields of linearized operators come close to their end models
+(`TauCeti.SymplecticForm.eventually_forall_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt`).
+Then for every `ε > 0` the fields `M` and `M'` are within `ε` of each other off a compact subset
+of `S`: the complement in `S` of a truncation `S_R` lies beyond `R` on some end, and the transfer
+loses at most a factor `2` there
+(`TauCeti.ConformalBandChart.norm_le_two_mul_norm_comp_transferCoeff_one`). -/
+theorem exists_isCompact_forall_norm_sub_le_of_comp_transferCoeff {W : Type*}
+    [NormedAddCommGroup W] [NormedSpace ℝ W] {M M' : ℝ × ℝ → V × V × V →L[ℝ] W}
+    {E : Puncture → ℝ × ℝ → V × V × V →L[ℝ] W}
+    (hM : ∀ q, ∀ ε > 0, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(M (positiveEndChart q (s, t))).comp
+          ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) (s, t)) -
+        E q (s, t)‖ < ε)
+    (hM' : ∀ q, ∀ ε > 0, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(M' (positiveEndChart q (s, t))).comp
+          ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) (s, t)) -
+        E q (s, t)‖ < ε)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ K, IsCompact K ∧ K ⊆ thricePuncturedSphereReal ∧ ∀ z ∈ thricePuncturedSphereReal, z ∉ K →
+      ‖M z - M' z‖ ≤ ε := by
+  -- Far out on every end both fields, read through the transfer, are within `ε / 4` of `E_q`.
+  obtain ⟨S₀, hS₀⟩ := eventually_atTop.1
+    ((eventually_all.2 fun q ↦ hM q _ (div_pos hε four_pos)).and
+      (eventually_all.2 fun q ↦ hM' q _ (div_pos hε four_pos)))
+  -- The compact set is the truncation at the height `max S₀ 1`.
+  refine ⟨Complex.equivRealProdCLM.symm ⁻¹' truncation (max S₀ 1),
+    isCompact_preimage_truncation _, preimage_truncation_subset_thricePuncturedSphereReal _,
+    fun z hz hzK ↦ ?_⟩
+  obtain ⟨q, hq⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzK
+  -- The point `z` is `φ'_q(ζ)` for its band coordinates `ζ = (s, t)`, with `t ∈ [0, 1)`.
+  have hζ₁ : (endBandCoord q z).1 = (positiveEndCoord q z).1 := by rw [endBandCoord_apply]
+  set ζ := endBandCoord q z
+  have hz' : positiveEndChart q ζ = z := by
+    rw [← apply_positiveEndCoord_eq_apply_endBandCoord (positiveEndChart_add_one q)]
+    exact positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord
+      (zero_lt_one.trans_le ((le_max_right S₀ 1).trans hq.le))
+  have ht : ζ.2 ∈ Icc (0 : ℝ) 1 := Ico_subset_Icc_self (endBandCoord_mem q z).2
+  obtain ⟨hM₁, hM'₁⟩ := hS₀ ζ.1 (hζ₁ ▸ (le_max_left S₀ 1).trans hq.le)
+  have h₁ := hM₁ q ζ.2 ht
+  have h₂ := hM'₁ q ζ.2 ht
+  rw [Prod.mk.eta, hz'] at h₁ h₂
+  -- The transfer loses at most a factor `2`, since `r √ρ ≥ 1` on the end.
+  refine ((positiveEndBandChart q).norm_le_two_mul_norm_comp_transferCoeff_one
+    (one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) _).trans ?_
+  rw [ContinuousLinearMap.sub_comp]
+  -- The triangle inequality through `E_q`.
+  have htri (A B C : V × V × V →L[ℝ] W) (hA : ‖A - C‖ < ε / 4) (hB : ‖B - C‖ < ε / 4) :
+      2 * ‖A - B‖ ≤ ε := by
+    linarith [norm_sub_le_norm_sub_add_norm_sub A C B, norm_sub_rev C B]
+  exact htri _ _ _ h₁ h₂
 
 end TauCeti.Floer
 

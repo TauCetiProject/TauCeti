@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Inserter.Basic
-public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Product
-public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
+public import TauCeti.AlgebraicGeometry.VectorBundle.OpenHom
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import TauCeti.CategoryTheory.Inserter.Limits
-import TauCeti.AlgebraicGeometry.VectorBundle.DenseOpen
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 import TauCeti.CategoryTheory.Functor.Basic
@@ -51,6 +49,7 @@ namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
 open FiniteLocallyFreeSheaf
+open Scheme.Hom (pullbackOpenIso pullbackOpenHom pullbackOpenHom_def)
 open Scheme.IdealSheafData (compl_support_mul)
 
 universe u
@@ -215,36 +214,22 @@ instance : HasBinaryBiproducts (RelativeDifferenceConnection σ I) := by
 
 end Category
 
+open Scheme.Opens (ι)
+
 section Enlargement
 
 variable {X : Scheme.{u}} (σ : X ⟶ X)
 
-private def enlargeLeftIso {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) :
-    FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I'.support.compl) ≅
-      FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl) ⋙
-        FiniteLocallyFreeSheaf.pullback (X.homOfLE h) :=
-  (eqToIso (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k)
-      (X.homOfLE_ι h))).symm ≪≫
-    (FiniteLocallyFreeSheaf.pullbackComp (X.homOfLE h)
-      (Scheme.Opens.ι I.support.compl)).symm
-
 /-- The connection isomorphism restricted to the smaller pole complement. -/
 def enlargeIso {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
     (E : RelativeDifferenceConnection σ I) :=
-  (enlargeLeftIso h).app E.sheaf ≪≫
-    (FiniteLocallyFreeSheaf.pullback (X.homOfLE h)).mapIso E.iso ≪≫
-    (Functor.isoWhiskerLeft (FiniteLocallyFreeSheaf.pullback σ)
-      (enlargeLeftIso h).symm).app E.sheaf
+  asIso (restrictOpenHom h E.iso.hom)
 
-/-- The arrow on the smaller pole complement is obtained by restricting the original arrow. -/
-lemma enlargeIso_hom {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
+/-- The enlarged connection agrees with restriction of its isomorphism to a smaller open. -/
+@[simp] theorem enlargeIso_hom_eq_restrictOpenHom {X : Scheme.{u}} (σ : X ⟶ X)
+    {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
     (E : RelativeDifferenceConnection σ I) :
-    let c := (eqToIso (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k)
-      (X.homOfLE_ι h))).symm ≪≫
-      (FiniteLocallyFreeSheaf.pullbackComp (X.homOfLE h) (Scheme.Opens.ι I.support.compl)).symm
-    (enlargeIso σ h E).hom = c.hom.app E.sheaf ≫
-      (FiniteLocallyFreeSheaf.pullback (X.homOfLE h)).map E.iso.hom ≫
-      c.inv.app ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf) := (rfl)
+    (enlargeIso σ h E).hom = restrictOpenHom h E.iso.hom := (rfl)
 
 /-- The restricted connections intertwine `f` exactly when restriction along `X.homOfLE h`
 identifies the two composites in the original intertwining square. -/
@@ -257,9 +242,11 @@ lemma enlarge_comm_iff {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.sup
     let A := enlargeIso σ h
     (A E).hom ≫ V.map (S.map f) = V.map f ≫ (A F).hom ↔
       R.map (E.iso.hom ≫ U.map (S.map f)) = R.map (U.map f ≫ F.iso.hom) := by
-  simp only [CategoryTheory.Functor.map_comp]
-  exact NatIso.naturality_conj_iff (enlargeLeftIso h)
-    (Functor.isoWhiskerLeft (FiniteLocallyFreeSheaf.pullback σ) (enlargeLeftIso h).symm)
+  let c := restrictOpenIso h
+  simp only [enlargeIso_hom_eq_restrictOpenHom, restrictOpenHom_def,
+    CategoryTheory.Functor.map_comp]
+  exact NatIso.naturality_conj_iff c
+    (Functor.isoWhiskerLeft (FiniteLocallyFreeSheaf.pullback σ) c.symm)
     ((FiniteLocallyFreeSheaf.pullback _).map E.iso.hom)
     ((FiniteLocallyFreeSheaf.pullback _).map F.iso.hom) f
 
@@ -291,6 +278,10 @@ using the pullback composition comparison on the source and target sheaves. -/
 @[simp] lemma enlarge_map_hom {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
     {E F : RelativeDifferenceConnection σ I} (f : E ⟶ F) :
     ((enlarge σ h).map f).hom.hom = f.hom.hom := (rfl)
+
+@[simp]
+lemma enlarge_comp_forget {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) :
+    enlarge σ h ⋙ forget σ I' = forget σ I := (rfl)
 
 instance enlarge_faithful {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) :
     (enlarge σ h).Faithful where
@@ -327,47 +318,32 @@ def fullyFaithfulEnlarge {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.s
 /-- Enlargement to the common divisor `I * J` (representing `D₁ + D₂`) from `I`. -/
 abbrev enlargeMulLeft (I J : X.IdealSheafData) :
     RelativeDifferenceConnection σ I ⥤ RelativeDifferenceConnection σ (I * J) :=
-  enlarge σ ((compl_support_mul I J).le.trans inf_le_left)
+  enlarge σ (Scheme.IdealSheafData.compl_support_mul_le_left I J)
 
 /-- Enlargement to the common divisor `I * J` (representing `D₁ + D₂`) from `J`. -/
 abbrev enlargeMulRight (I J : X.IdealSheafData) :
     RelativeDifferenceConnection σ J ⥤ RelativeDifferenceConnection σ (I * J) :=
-  enlarge σ ((compl_support_mul I J).le.trans inf_le_right)
+  enlarge σ (Scheme.IdealSheafData.compl_support_mul_le_right I J)
 
 end Enlargement
 
 section Pullback
 
-private def pullbackLeftIso {X X' : Scheme.{u}} (h : X' ⟶ X) (I : X.IdealSheafData) :
-    FiniteLocallyFreeSheaf.pullback h ⋙
-        FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (I.comap h).support.compl) ≅
-      FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl) ⋙
-        FiniteLocallyFreeSheaf.pullback
-          (h.resLE I.support.compl (I.comap h).support.compl (I.compl_support_comap h).le) :=
-  (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq
-    ⟨Scheme.Hom.resLE_comp_ι h (I.compl_support_comap h).le⟩).symm
-
 /-- Transport the connection along the square of pole complements and the equivariance square. -/
 def pullbackIso {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (h : X' ⟶ X)
     (hcomm : h ≫ σ = σ' ≫ h) (I : X.IdealSheafData) (E : RelativeDifferenceConnection σ I) :=
-  let hU := h.resLE I.support.compl (I.comap h).support.compl (I.compl_support_comap h).le
-  (pullbackLeftIso h I).app E.sheaf ≪≫
-    (FiniteLocallyFreeSheaf.pullback hU).mapIso E.iso ≪≫
-    (Functor.isoWhiskerLeft (FiniteLocallyFreeSheaf.pullback σ) (pullbackLeftIso h I).symm ≪≫
-      Functor.isoWhiskerRight (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq ⟨hcomm.symm⟩).symm
-        (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (I.comap h).support.compl))).app E.sheaf
+  asIso (pullbackOpenHom h (I.compl_support_comap h).le E.iso.hom ≫
+    (FiniteLocallyFreeSheaf.pullback (ι (I.comap h).support.compl)).map
+      ((pullbackCompIsoOfCommSq ⟨hcomm.symm⟩).inv.app E.sheaf))
 
-/-- The pulled-back arrow is transported along the two commutative squares. -/
-lemma pullbackIso_hom {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (h : X' ⟶ X)
-    (hcomm : h ≫ σ = σ' ≫ h) (I : X.IdealSheafData) (E : RelativeDifferenceConnection σ I) :
-    let hU := h.resLE I.support.compl (I.comap h).support.compl (I.compl_support_comap h).le
-    let c := (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq
-      ⟨Scheme.Hom.resLE_comp_ι h (I.compl_support_comap h).le⟩).symm
-    (pullbackIso h hcomm I E).hom = c.hom.app E.sheaf ≫
-      (FiniteLocallyFreeSheaf.pullback hU).map E.iso.hom ≫
-      c.inv.app ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf) ≫
-      (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (I.comap h).support.compl)).map
-        ((FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq ⟨hcomm.symm⟩).inv.app E.sheaf) := (rfl)
+/-- The pullback connection is obtained by pulling back its isomorphism on the complement
+and transporting along the comparison for the equivariant square. -/
+@[simp] theorem pullbackIso_hom_eq_pullbackOpenHom {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
+    (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h) (I : X.IdealSheafData)
+    (E : RelativeDifferenceConnection σ I) :
+    (pullbackIso h hcomm I E).hom = pullbackOpenHom h (I.compl_support_comap h).le E.iso.hom ≫
+      (FiniteLocallyFreeSheaf.pullback (ι (I.comap h).support.compl)).map
+        ((pullbackCompIsoOfCommSq ⟨hcomm.symm⟩).inv.app E.sheaf) := (rfl)
 
 /-- The pulled-back connections intertwine the pullback of `f` exactly when pullback along
 `h.resLE` identifies the two composites in the original intertwining square. -/
@@ -384,9 +360,11 @@ lemma pullback_comm_iff {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (h 
     let A := pullbackIso h hcomm I
     (A E).hom ≫ V.map (T.map (H.map f)) = V.map (H.map f) ≫ (A F).hom ↔
       R.map (E.iso.hom ≫ U.map (S.map f)) = R.map (U.map f ≫ F.iso.hom) := by
-  simp only [CategoryTheory.Functor.map_comp]
-  exact (NatIso.naturality_conj_iff (pullbackLeftIso h I)
-      ((Functor.isoWhiskerLeft (FiniteLocallyFreeSheaf.pullback σ) (pullbackLeftIso h I).symm) ≪≫
+  let c := pullbackOpenIso h (I.compl_support_comap h).le
+  simp only [pullbackIso_hom_eq_pullbackOpenHom, pullbackOpenHom_def, Category.assoc,
+    CategoryTheory.Functor.map_comp]
+  exact (NatIso.naturality_conj_iff c
+      ((Functor.isoWhiskerLeft (FiniteLocallyFreeSheaf.pullback σ) c.symm) ≪≫
         Functor.isoWhiskerRight (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq ⟨hcomm.symm⟩).symm
           (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (I.comap h).support.compl)))
       ((FiniteLocallyFreeSheaf.pullback _).map E.iso.hom)

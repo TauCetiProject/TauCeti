@@ -224,7 +224,7 @@ private lemma orderAt_mcCallumProjection_nullificationExample
   rw [orderAt_eq_of_associated hqq', orderAt_eq_of_associated hqq']
   have hX₁ {z : Fin 3 → ℝ} (hz : z 1 = 0 ∧ z 2 = 0) :
       (X 1 : MvPolynomial (Fin 3) ℝ).orderAt z = 1 := by
-    simpa [hz.1] using orderAt_X_sub_C (R := ℝ) z 1
+    simp [hz.1]
   have hcoeff {z : Fin 3 → ℝ} (hz : z 1 = 0 ∧ z 2 = 0) :
       (X 1 + X 2 * X 0 : MvPolynomial (Fin 3) ℝ).orderAt z = 1 :=
     orderAt_eq_one_of_eval_pderiv_ne_zero (by simp [hz.1, hz.2]) (i := 1) (by simp [pderiv_X])

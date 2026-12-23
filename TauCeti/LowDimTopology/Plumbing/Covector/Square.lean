@@ -118,17 +118,10 @@ noncomputable def covectorSquare (k : V → ℤ) : ℚ :=
 
 /-- The rational square is `k · Q⁻¹ k`, with `Q⁻¹` the rational inverse of the intersection
 matrix. -/
-private theorem covectorSquare_def_aux (k : V → ℤ) :
-    P.covectorSquare k =
-      (fun v => (k v : ℚ)) ⬝ᵥ ((P.intersectionMatrix.map ((↑) : ℤ → ℚ))⁻¹ *ᵥ fun v => (k v : ℚ)) :=
-  rfl
-
-/-- The rational square is `k · Q⁻¹ k`, with `Q⁻¹` the rational inverse of the intersection
-matrix. -/
 theorem covectorSquare_def (k : V → ℤ) :
     P.covectorSquare k =
       (fun v => (k v : ℚ)) ⬝ᵥ ((P.intersectionMatrix.map ((↑) : ℤ → ℚ))⁻¹ *ᵥ fun v => (k v : ℚ)) :=
-  covectorSquare_def_aux P k
+  (rfl)
 
 /-- The zero covector has square zero. -/
 @[simp]
@@ -306,17 +299,10 @@ noncomputable def latticeCorrectionTerm (k : P.characteristicVectors) : ℚ :=
 
 variable (P) in
 /-- The lattice correction term is `(k² + |V|) / 4 - 2 m_k`. -/
-private theorem latticeCorrectionTerm_def_aux (k : P.characteristicVectors) :
-    P.latticeCorrectionTerm k =
-      (P.covectorSquare k.val + Fintype.card V) / 4 - 2 * P.sInfCharacteristicWeight k :=
-  rfl
-
-variable (P) in
-/-- The lattice correction term is `(k² + |V|) / 4 - 2 m_k`. -/
 theorem latticeCorrectionTerm_def (k : P.characteristicVectors) :
     P.latticeCorrectionTerm k =
       (P.covectorSquare k.val + Fintype.card V) / 4 - 2 * P.sInfCharacteristicWeight k :=
-  latticeCorrectionTerm_def_aux P k
+  (rfl)
 
 /-- **The lattice correction term is the maximal normalized square of the orbit.** On a
 negative-definite plumbing, `max_{k' ∈ [k]} (k'² + |V|) / 4 = (k² + |V|) / 4 - 2 m_k`, the maximum

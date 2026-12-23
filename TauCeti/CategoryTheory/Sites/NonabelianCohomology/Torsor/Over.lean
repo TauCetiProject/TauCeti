@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
+public import TauCeti.CategoryTheory.Bicategory.Functor.Pi
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Restrict
 public import TauCeti.CategoryTheory.Sites.Over.Basic
 public import TauCeti.CategoryTheory.Sites.PseudofunctorSheafOver
+
+import TauCeti.CategoryTheory.Bicategory.Functor.Cat
+import TauCeti.CategoryTheory.Category.Cat
 
 /-!
 # Torsors on slice sites and the pseudofunctor of torsors
@@ -35,6 +39,13 @@ strong transformation `Sheaf.torsorPseudofunctorForget` to `J.pseudofunctorOver 
 identity naturality isomorphisms. That `torsorPseudofunctor G` is a stack, indeed a gerbe, is
 proved in `TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Stack`.
 
+A `G`-torsor `P` on the whole site gives the strong transformation `Torsor.toTorsorPseudofunctor P`
+from the terminal pseudofunctor `TauCeti.Stack.terminal` to `torsorPseudofunctor G`, whose component
+over `U` picks the restriction of `P` to the slice site over `U`. Restricting it further along
+`V ⟶ U` gives the restriction of `P` to the slice over `V` on the nose, and the unit and composition
+isomorphisms are identities on these restrictions (`Torsor.overMapPullbackId_hom_app_restrict` and
+`Torsor.overMapPullbackCompSymm_hom_app_restrict`), so its naturality isomorphisms are identities.
+
 ## Main declarations
 
 * `CategoryTheory.Sheaf.Torsor.overMapPullback`: the restriction of torsors along `V ⟶ U`.
@@ -44,6 +55,8 @@ proved in `TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Stack`.
 * `CategoryTheory.Sheaf.torsorPseudofunctor`: the pseudofunctor `U ↦ Torsor (G.over U)`.
 * `CategoryTheory.Sheaf.torsorPseudofunctorForget`: the strong transformation to the pseudofunctor
   of sheaves on slices that forgets the action.
+* `CategoryTheory.Sheaf.Torsor.toTorsorPseudofunctor`: the section of the pseudofunctor of torsors
+  given by a torsor on the whole site.
 
 The pseudofunctor of sheaves on slices `J.pseudofunctorOver` is Joël Riou's.
 -/
@@ -204,10 +217,10 @@ lemma overMapPullbackCompSymm_inv_app_hom (a : V ⟶ U) (b : W ⟶ V) (ab : W �
 /-- The composition isomorphisms of the restriction of torsors are associative. -/
 lemma overMapPullbackCompSymm_assoc {U₀ U₁ U₂ U₃ : C} (a : U₁ ⟶ U₀) (b : U₂ ⟶ U₁) (c : U₃ ⟶ U₂)
     (ab : U₂ ⟶ U₀) (bc : U₃ ⟶ U₁) (abc : U₃ ⟶ U₀) (hab : b ≫ a = ab) (hbc : c ≫ b = bc)
-    (habc : c ≫ ab = abc) (habc' : bc ≫ a = abc) (P : Torsor (G.over U₀)) :
+    (habc : c ≫ ab = abc) (P : Torsor (G.over U₀)) :
     (overMapPullbackCompSymm G ab c abc habc).hom.app P ≫
         (overMapPullback c).map ((overMapPullbackCompSymm G a b ab hab).hom.app P) =
-      (overMapPullbackCompSymm G a bc abc habc').hom.app P ≫
+      (overMapPullbackCompSymm G a bc abc (by rw [← hbc, Category.assoc, hab, habc])).hom.app P ≫
         (overMapPullbackCompSymm G b c bc hbc).hom.app ((overMapPullback a).obj P) :=
   hom_ext (by
     simp only [comp_hom, overMapPullback_map_hom, overMapPullbackCompSymm_hom_app_hom]
@@ -216,7 +229,6 @@ lemma overMapPullbackCompSymm_assoc {U₀ U₁ U₂ U₃ : C} (a : U₁ ⟶ U₀
       (Quiver.Hom.op_toLoc_comp_op_toLoc hab)
       (Quiver.Hom.op_toLoc_comp_op_toLoc hbc)
       (Quiver.Hom.op_toLoc_comp_op_toLoc habc)
-      (Quiver.Hom.op_toLoc_comp_op_toLoc habc')
       P.sheaf)
 
 /-- The unit law of the composition isomorphisms of the restriction of torsors for a composite
@@ -228,7 +240,7 @@ lemma overMapPullbackCompSymm_comp_id (a : V ⟶ U) (P : Torsor (G.over U)) :
     simp only [comp_hom, overMapPullback_map_hom, overMapPullbackCompSymm_hom_app_hom,
       overMapPullbackId_hom_app_hom, id_hom]
     have := (J.pseudofunctorOver (Type w)).mapComp'_hom_app_comp_map_mapId'_hom_app
-      (𝟙 (⟨op U⟩ : LocallyDiscrete Cᵒᵖ)) rfl a.op.toLoc (by simp) P.sheaf
+      (𝟙 (⟨op U⟩ : LocallyDiscrete Cᵒᵖ)) rfl a.op.toLoc P.sheaf
     rw [Pseudofunctor.mapId'_eq_mapId] at this
     exact this)
 
@@ -241,9 +253,44 @@ lemma overMapPullbackCompSymm_id_comp (a : V ⟶ U) (P : Torsor (G.over U)) :
     simp only [comp_hom, overMapPullbackCompSymm_hom_app_hom,
       overMapPullbackId_hom_app_hom, id_hom]
     have := (J.pseudofunctorOver (Type w)).mapComp'_hom_app_comp_mapId'_hom_app
-      (𝟙 (⟨op V⟩ : LocallyDiscrete Cᵒᵖ)) rfl a.op.toLoc (by simp) P.sheaf
+      (𝟙 (⟨op V⟩ : LocallyDiscrete Cᵒᵖ)) rfl a.op.toLoc P.sheaf
     rw [Pseudofunctor.mapId'_eq_mapId] at this
     exact this)
+
+/-- The restriction along `𝟙 U` of the restriction of `P` to the slice over `U` is the
+restriction of `P` itself, and the unit isomorphism of the stack of torsors is the identity
+on it. -/
+@[simp]
+lemma overMapPullbackId_hom_app_restrict (P : Torsor G) (U : C) :
+    (overMapPullbackId G U).hom.app (P.restrict (J.over U) (Over.forget U)) = 𝟙 _ := by
+  apply hom_ext
+  rw [overMapPullbackId_hom_app_hom]
+  ext X p
+  simp only [restrict_sheaf, Functor.id_obj,
+    GrothendieckTopology.overMapPullbackId_hom_app_hom_app,
+    Functor.sheafPushforwardContinuous_obj_obj_map, Over.forget_obj, Over.map_obj_left,
+    Quiver.Hom.unop_op, Over.forget_map, Over.mapId_inv_app_left, op_id, Functor.map_id, id_hom,
+    ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app]
+  -- Both sides are the identity of the same set of sections, written with two definitionally
+  -- equal descriptions of the slice object.
+  rfl
+
+/-- The composition isomorphisms of the stack of torsors are identities on the restrictions of
+`P` to the slices. -/
+@[simp]
+lemma overMapPullbackCompSymm_hom_app_restrict (P : Torsor G) (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U)
+    (h : b ≫ a = ab) :
+    (overMapPullbackCompSymm G a b ab h).hom.app (P.restrict (J.over U) (Over.forget U)) = 𝟙 _ := by
+  apply hom_ext
+  rw [overMapPullbackCompSymm_hom_app_hom]
+  ext X p
+  rw [GrothendieckTopology.pseudofunctorOver_mapComp'_hom_app b a ab h]
+  simp only [Cat.Hom.comp_toFunctor, restrict_sheaf,
+    Functor.sheafPushforwardContinuous_obj_obj_map, Over.forget_obj, Over.map_obj_left,
+    Quiver.Hom.unop_op, Over.forget_map, Over.homMk_left, op_id, Functor.map_id, Functor.comp_obj,
+    id_hom, ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app]
+  -- As in `overMapPullbackId_hom_app_restrict`.
+  rfl
 
 end Torsor
 
@@ -261,7 +308,7 @@ the pseudofunctor `J.pseudofunctorOver (Type w)` of sheaves on slices
     (fun f g fg h ↦ Torsor.overMapPullbackCompSymm G f.unop g.unop fg.unop (by simp [← h]))
     (fun f g h fg gh fgh hfg hgh hfgh P ↦ Torsor.overMapPullbackCompSymm_assoc f.unop g.unop
       h.unop fg.unop gh.unop fgh.unop (Quiver.Hom.op_inj hfg) (Quiver.Hom.op_inj hgh)
-      (Quiver.Hom.op_inj hfgh) (Quiver.Hom.op_inj (Category.comp_eq_of_comp_eq hfg hgh hfgh)) P)
+      (Quiver.Hom.op_inj hfgh) P)
     (fun f P ↦ Torsor.overMapPullbackCompSymm_comp_id f.unop P)
     (fun f P ↦ Torsor.overMapPullbackCompSymm_id_comp f.unop P)
 
@@ -389,6 +436,73 @@ lemma torsorPseudofunctorForget_naturality_inv_toNatTrans_app {U V : LocallyDisc
     (f : U ⟶ V) (P : Torsor (G.over U.as.unop)) :
     ((torsorPseudofunctorForget G).naturality f).inv.toNatTrans.app P =
       𝟙 ((J.overMapPullback (Type w) f.as.unop).obj P.sheaf) :=
+  (rfl)
+
+variable {G} (P : Torsor G)
+
+/-- **The section of the stack of torsors given by a torsor.** A `G`-torsor `P` is the strong
+transformation from the terminal pseudofunctor to `torsorPseudofunctor G` whose component over `U`
+is the restriction of `P` to the slice site over `U`. The restriction of the restriction of `P` to
+`U` along `V ⟶ U` is the restriction of `P` to `V`, so its naturality isomorphisms are
+identities. -/
+-- The body is exposed so that the component over `U` is, by definition, the restriction of `P`,
+-- which the objects of the 2-fibre products of this transformation use.
+@[expose] noncomputable def Torsor.toTorsorPseudofunctor :
+    Pseudofunctor.StrongTrans (TauCeti.Stack.terminal.{max u v (w + 1), max u v w} (C := C))
+      (torsorPseudofunctor G) where
+  app U := ((Functor.const _).obj (P.restrict (J.over U.as.unop) (Over.forget U.as.unop))).toCatHom
+  naturality {U _} f := Cat.Hom.isoMk (Functor.constComp (TauCeti.Stack.terminal.obj U)
+    (P.restrict (J.over U.as.unop) (Over.forget U.as.unop)) (Torsor.overMapPullback f.as.unop)).symm
+  naturality_naturality η := Pseudofunctor.naturality_naturality_of_locallyDiscrete
+    TauCeti.Stack.terminal (torsorPseudofunctor G)
+    (fun U ↦
+      ((Functor.const _).obj (P.restrict (J.over U.as.unop) (Over.forget U.as.unop))).toCatHom)
+    (fun {U _} f ↦ Cat.Hom.isoMk (Functor.constComp (TauCeti.Stack.terminal.obj U)
+      (P.restrict (J.over U.as.unop) (Over.forget U.as.unop))
+        (Torsor.overMapPullback f.as.unop)).symm) η
+  naturality_id U := Cat.comp_whiskerLeft_eq_whiskerRight_comp_leftUnitor_hom_comp_rightUnitor_inv
+    _ _ _ fun _ ↦ (Category.id_comp _).trans (Torsor.overMapPullbackId_hom_app_restrict P _)
+  naturality_comp {_ V _} f g :=
+    Cat.comp_whiskerLeft_eq_whiskerRight_comp_associators _ _ _ _ _ fun _ ↦ by
+    refine (Category.id_comp _).trans ((Torsor.overMapPullbackCompSymm_hom_app_restrict P f.as.unop
+      g.as.unop (f ≫ g).as.unop rfl).trans ?_)
+    -- The components of the terminal pseudofunctor and of the naturality isomorphisms are
+    -- identities only up to unfolding `Functor.const` and `Functor.constComp`.
+    change 𝟙 _ = 𝟙 _ ≫ 𝟙 _ ≫ (Torsor.overMapPullback g.as.unop).map
+      (𝟙 (P.restrict (J.over V.as.unop) (Over.forget V.as.unop)))
+    rw [Functor.map_id, Category.id_comp, Category.id_comp]
+
+/-- The component over `U` of the section given by `P` is the restriction of `P` to the slice site
+over `U`. -/
+@[simp]
+lemma Torsor.toTorsorPseudofunctor_app_toFunctor_obj (U : LocallyDiscrete Cᵒᵖ)
+    (x : TauCeti.Stack.terminal.{max u v (w + 1), max u v w}.obj U) :
+    (P.toTorsorPseudofunctor.app U).toFunctor.obj x =
+      P.restrict (J.over U.as.unop) (Over.forget U.as.unop) :=
+  (rfl)
+
+/-- The naturality isomorphisms of the section given by `P` are identities. -/
+@[simp]
+lemma Torsor.toTorsorPseudofunctor_naturality_hom_toNatTrans_app {U V : LocallyDiscrete Cᵒᵖ}
+    (f : U ⟶ V) (x : TauCeti.Stack.terminal.{max u v (w + 1), max u v w}.obj U) :
+    (P.toTorsorPseudofunctor.naturality f).hom.toNatTrans.app x =
+      𝟙 (P.restrict (J.over V.as.unop) (Over.forget V.as.unop)) :=
+  (rfl)
+
+/-- The section given by `P` sends every morphism of the terminal pseudofunctor to an identity. -/
+@[simp]
+lemma Torsor.toTorsorPseudofunctor_app_toFunctor_map (U : LocallyDiscrete Cᵒᵖ)
+    {x y : TauCeti.Stack.terminal.{max u v (w + 1), max u v w}.obj U} (g : x ⟶ y) :
+    (P.toTorsorPseudofunctor.app U).toFunctor.map g =
+      𝟙 (P.restrict (J.over U.as.unop) (Over.forget U.as.unop)) :=
+  (rfl)
+
+/-- The inverse naturality isomorphisms of the section given by `P` are identities. -/
+@[simp]
+lemma Torsor.toTorsorPseudofunctor_naturality_inv_toNatTrans_app {U V : LocallyDiscrete Cᵒᵖ}
+    (f : U ⟶ V) (x : TauCeti.Stack.terminal.{max u v (w + 1), max u v w}.obj U) :
+    (P.toTorsorPseudofunctor.naturality f).inv.toNatTrans.app x =
+      𝟙 (P.restrict (J.over V.as.unop) (Over.forget V.as.unop)) :=
   (rfl)
 
 end CategoryTheory.Sheaf

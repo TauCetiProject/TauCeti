@@ -352,7 +352,7 @@ theorem map_eq_of_continuous {φ : unitInterval → A →⋆ₙₐ[ℂ] B}
 theorem map_zero_eq_one : map (0 : A →⋆ₙₐ[ℂ] B) = 1 := by
   ext x
   obtain ⟨n, u, hu⟩ := StableComponentGroup.exists_mk (x : StableComponentGroup (Unitization ℂ A))
-  rw [coe_map, ← hu, StableComponentGroup.map_mk, MonoidHom.one_apply, OneMemClass.coe_one]
+  rw [coe_map, ← hu, StableComponentGroup.map_mk, one_apply, OneMemClass.coe_one]
   have h : Units.map ((Unitization.starMap (0 : A →⋆ₙₐ[ℂ] B) :
       Unitization ℂ A →+* Unitization ℂ B).mapMatrix (m := Fin n)).toMonoidHom u =
         unitizationGLInl ℂ B (Fin n) (unitizationGLFst ℂ A (Fin n) u) := by

@@ -9,9 +9,10 @@ public import TauCeti.RingTheory.BlochGroup.LectureKernel
 import Mathlib.Algebra.Field.ZMod
 import TauCeti.Algebra.FreeAbelianGroup.Basic
 import TauCeti.RingTheory.BlochGroup.InversionSymbol
+import TauCeti.RingTheory.BlochGroup.SmallField
 
 /-!
-# Checks for the full-tensor lecture kernel
+# Checks for the full-tensor lecture kernel and the lecture obstruction
 
 * `B_raw(𝔽₂) = 0`, since `𝔽₂` has no exceptional unit.
 * Over `𝔽₃` the free abelian group `A₀` on the exceptional units is infinite cyclic on `[-1]`, the
@@ -22,6 +23,10 @@ import TauCeti.RingTheory.BlochGroup.InversionSymbol
   lies in the kernel `K_raw` of `B_raw(𝔽₅) → B(𝔽₅)` and has infinite order.
 * Over `ℚ` the lecture cycle `4 • [-1]` lies in the kernel of `B_raw(ℚ) → B(ℚ)` and has infinite
   order.
+* For the lecture obstruction `B(F) → E/L`: over `𝔽₂` the group `E` of symmetrized lecture
+  boundaries is zero, and over `𝔽₃` there is no five-term relation, `E` is zero, and
+  `B_raw(𝔽₃) → B(𝔽₃)` is surjective. Over `𝔽₅` the lecture cycle `4 • [3]` maps to `2 • c`, a
+  generator of `B(𝔽₅)`.
 
 The lecture boundaries are detected by the bilinear forms `(a, b) ↦ s(a) s(b)` on the unit groups,
 for a homomorphism `s` from the unit group to `ℤ/2` (over `𝔽₃`) or `ℤ/4` (over `𝔽₅`). Infinite
@@ -250,5 +255,53 @@ example : ∃ h : 4 • preBlochReducedRawSymbol (-1 : ℚ) ∈ lectureKernel �
     have h := two_nsmul_preBlochInvSymbol (F := ℚ) (by simp) (-1)
     rwa [preBlochInvSymbol_eq_preBlochSymbol_add_preBlochSymbol_inv, inv_neg_one, ← two_nsmul,
       smul_smul] at h
+
+/-! ### The lecture obstruction -/
+
+/-- Over `𝔽₂`, `E = 0`, hence also `L = 0`. -/
+example : lectureObstruction.boundaries (ZMod 2) = ⊥ :=
+  lectureObstruction.boundaries_eq_bot_of_not_four_le_enatCard (by norm_num)
+
+/-- Over `𝔽₃` there is no admissible pair, so `R₅ = 0`; with `E = 0`, every Bloch element is the
+image of a lecture cycle. -/
+example : preBlochReducedRelations (ZMod 3) = ⊥ ∧ lectureObstruction.boundaries (ZMod 3) = ⊥ ∧
+    Function.Surjective (lectureKernel.toBlochGroup (ZMod 3)) := by
+  have hW : ∀ x : ZMod 3, x ≠ 0 ∧ x ≠ 1 → x = -1 := by decide
+  refine ⟨eq_bot_iff.2 (preBlochReducedRelations_le_iff.2 fun x y h => ?_),
+    lectureObstruction.boundaries_eq_bot_of_not_four_le_enatCard (by norm_num),
+    lectureKernel.toBlochGroup_surjective_of_not_four_le_enatCard (by norm_num)⟩
+  have hx := hW x (mem_exceptionalUnits_iff_ne.1 h.left_mem)
+  have hy := hW y (mem_exceptionalUnits_iff_ne.1 h.right_mem)
+  exact absurd h.isUnit_sub (by rw [hx, hy, sub_self]; exact not_isUnit_zero)
+
+local instance fact_prime_five_lectureKernelChecks : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
+
+/-- Over `𝔽₅` the lecture cycle `4 • [3]` maps to `4 • [3] = 2 • c`, a generator of
+`B(𝔽₅) ≅ ℤ/3`; so `μ` is surjective there, while its kernel contains the lecture cycle `2 • [4]`
+of infinite order. -/
+example : ∃ h : 4 • preBlochReducedRawSymbol (3 : ZMod 5) ∈ lectureKernel (ZMod 5),
+    (lectureKernel.toBlochGroup (ZMod 5) ⟨_, h⟩ : preBloch (ZMod 5)) = 2 • blochC (ZMod 5) ∧
+      AddSubgroup.zmultiples (2 • blochC (ZMod 5)) = blochGroup (ZMod 5) := by
+  obtain ⟨u, hu⟩ : ∃ u : (ZMod 5)ˣ, (u : ZMod 5) = 3 := ⟨⟨3, 2, by decide, by decide⟩, rfl⟩
+  have hu4 : u ^ 4 = 1 := Units.ext (by rw [Units.val_pow_eq_pow_val, hu]; decide)
+  have hc : blochC (ZMod 5) = 2 • preBlochSymbol 3 := by
+    rw [blochC_zmod_five, preBlochSymbol_two_zmod_five]
+  refine ⟨?_, ?_, ?_⟩
+  · rw [mem_lectureKernel, map_nsmul, ← hu,
+      lectureBoundary_preBlochReducedRawSymbol_coe (v := u) (by rw [hu]; decide), ← tmul_smul,
+      ← ofMul_pow, hu4, ofMul_one, tmul_zero]
+  · rw [lectureKernel.coe_toBlochGroup, map_nsmul, preBloch.reducedMk_preBlochReducedRawSymbol, hc,
+      smul_smul]
+    norm_num
+  · -- `c` has order three, so `c = 2 • (2 • c)` and `2 • c` generates `zmultiples c = B(𝔽₅)`.
+    have h3 : 3 • blochC (ZMod 5) = 0 := by
+      rw [← addOrderOf_blochC_zmod_five, addOrderOf_nsmul_eq_zero]
+    have hc4 : 2 • 2 • blochC (ZMod 5) = blochC (ZMod 5) := by
+      rw [smul_smul, show 2 * 2 = 3 + 1 from rfl, add_nsmul, h3, zero_add, one_nsmul]
+    have hmem := AddSubgroup.nsmul_mem_zmultiples (2 • blochC (ZMod 5)) 2
+    rw [hc4] at hmem
+    exact blochGroup_zmod_five ▸ le_antisymm
+      (AddSubgroup.zmultiples_le_of_mem (nsmul_mem (AddSubgroup.mem_zmultiples _) 2))
+      (AddSubgroup.zmultiples_le_of_mem hmem)
 
 end TauCeti.LectureKernelChecks

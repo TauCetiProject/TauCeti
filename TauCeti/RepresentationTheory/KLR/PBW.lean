@@ -10,11 +10,13 @@ public import TauCeti.LinearAlgebra.Graded.ExtendByZero
 public import TauCeti.RepresentationTheory.KLR.PolynomialNilCoxeter.Basic
 public import TauCeti.RepresentationTheory.KLR.Scalars
 public import TauCeti.RepresentationTheory.KLR.Spanning
+public import TauCeti.RepresentationTheory.KLR.Basis
+public import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.Basis
 public import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.Rees
 import Mathlib.Tactic.NoncommRing
 
 /-!
-# The polynomial–nilCoxeter algebra maps onto the associated graded of the crossing filtration
+# The PBW theorem: the associated graded of the crossing filtration
 
 The crossing filtration of the quiver Hecke algebra `Rₙ`
 (`TauCeti.KLR.QuiverHeckeAlgebra.crossingFiltration`) counts crossings. Here it is extended by
@@ -38,9 +40,12 @@ These are exactly the relations of the polynomial–nilCoxeter algebra
 `TauCeti.KLR.QuiverHeckeAlgebra.toCrossingAssociatedGraded` to `gr Rₙ`. It sends
 `f e(i) T_w` to the symbol of `f(y) e(i) ψ_ω` in degree `ℓ(w)`, for every reduced word `ω` of `w`.
 It is surjective, by straightening: the crossing filtration is spanned by such normal forms.
-All of this holds over every commutative ring and for all parameters. Injectivity, which makes
-the map an isomorphism, is not proved here: it amounts to the linear independence of the normal
-forms `ψ_ω y^a e(i)`, that is, to the basis theorem.
+It is injective, by the basis theorem: the crossing filtration is spanned by the basis vectors
+`ψ_ω y^a e(i)` with at most that many crossings, so their symbols are linearly independent
+(`TauCeti.laurentCoeffSubalgebra.linearIndependent_totalSymbol`), and the comparison map sends the
+basis term `w(y^a) e(w i) T_w` to the symbol of `ψ_ω y^a e(i)`. Hence it is an isomorphism, the
+PBW property `gr Rₙ ≅ Pol ⊗ NCₙ`. All of this holds over every commutative ring and for all
+parameters.
 
 ## Main definitions
 
@@ -48,6 +53,9 @@ forms `ψ_ω y^a e(i)`, that is, to the basis theorem.
 * `TauCeti.KLR.QuiverHeckeAlgebra.CrossingAssociatedGraded`: its associated graded algebra.
 * `TauCeti.KLR.QuiverHeckeAlgebra.toCrossingAssociatedGraded`: the comparison map from the
   polynomial–nilCoxeter algebra.
+* `TauCeti.KLR.QuiverHeckeAlgebra.crossingAssociatedGradedEquiv`: the PBW isomorphism.
+* `TauCeti.KLR.QuiverHeckeAlgebra.crossingAssociatedGradedBasis`: the basis of the associated
+  graded algebra by the symbols of the quiver Hecke basis vectors.
 
 ## Main results
 
@@ -55,8 +63,9 @@ forms `ψ_ω y^a e(i)`, that is, to the basis theorem.
   on `f e(i) T_w`.
 * `TauCeti.KLR.QuiverHeckeAlgebra.toCrossingAssociatedGraded_polynomialNilCoxeterTerm_mem`: it
   lies in the degree `ℓ(w)` piece of the associated graded algebra.
-* `TauCeti.KLR.QuiverHeckeAlgebra.toCrossingAssociatedGraded_surjective`: the comparison map is
-  surjective.
+* `TauCeti.KLR.QuiverHeckeAlgebra.toCrossingAssociatedGraded_surjective` and
+  `TauCeti.KLR.QuiverHeckeAlgebra.toCrossingAssociatedGraded_injective`: the comparison map is
+  bijective.
 
 ## References
 
@@ -432,5 +441,199 @@ theorem toCrossingAssociatedGraded_surjective :
     exact Subalgebra.smul_mem _ hxr c
 
 end Comparison
+
+section Isomorphism
+
+variable (P n) in
+/-- The quiver Hecke basis along the chosen reduced words of all permutations. -/
+private abbrev reducedWordBasis :=
+  basisOfReducedWords P n (permCoxeterSystem n).reducedWord
+    (permCoxeterSystem n).isReduced_reducedWord (permCoxeterSystem n).wordProd_reducedWord
+
+/-- The integer crossing filtration is spanned by the basis vectors with at most that many
+crossings. -/
+private theorem span_reducedWordBasis_eq_crossingFiltrationInt (p : ℤ) :
+    Submodule.span k (reducedWordBasis P n ''
+        {x | ((permCoxeterSystem n).length x.1 : ℤ) ≤ p}) = crossingFiltrationInt P n p := by
+  rcases lt_or_ge p 0 with hp | hp
+  · rw [crossingFiltrationInt_of_neg hp, Submodule.span_eq_bot]
+    rintro _ ⟨x, hx, -⟩
+    exact absurd hx (by simp only [Set.mem_ofPred_eq, not_le]; omega)
+  lift p to ℕ using hp
+  rw [crossingFiltrationInt_natCast, crossingFiltration_eq_span (P := P)
+    (permCoxeterSystem n).reducedWord (permCoxeterSystem n).isReduced_reducedWord
+    (permCoxeterSystem n).wordProd_reducedWord p]
+  congr 1
+  ext z
+  constructor
+  · rintro ⟨⟨w, a, i⟩, hw, rfl⟩
+    exact ⟨w, by exact_mod_cast hw, a, i, (basisOfReducedWords_apply P n _ _ _ (w, a, i)).symm⟩
+  · rintro ⟨w, hw, a, i, rfl⟩
+    exact ⟨(w, a, i), by exact_mod_cast hw, basisOfReducedWords_apply P n _ _ _ (w, a, i)⟩
+
+/-- Reindex the quiver Hecke basis by the term `f e(i) T_w` of the polynomial–nilCoxeter
+algebra whose symbol it represents: moving `y^a e(i)` to the left of `ψ_w` transforms it by `w`. -/
+private def basisIndexEquiv :
+    Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I) ≃
+      (Σ _ : Fin n → I, Fin n →₀ ℕ) × Equiv.Perm (Fin n) where
+  toFun x := (⟨sequenceLabelAction n I x.1 x.2.2, Finsupp.domCongr x.1 x.2.1⟩, x.1)
+  invFun y := (y.2, (Finsupp.domCongr y.2).symm y.1.2, (sequenceLabelAction n I y.2).symm y.1.1)
+  left_inv x := by simp only [Equiv.symm_apply_apply, AddEquiv.symm_apply_apply]
+  right_inv y := by simp only [Equiv.apply_symm_apply, AddEquiv.apply_symm_apply]
+
+/-- The comparison map sends the polynomial–nilCoxeter term `w(y^a) e(w i) T_w` to the symbol of
+the basis vector `ψ_w y^a e(i)` in degree `ℓ(w)`. -/
+private theorem toCrossingAssociatedGraded_basis_basisIndexEquiv
+    (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
+    (hω : ∀ w, (permCoxeterSystem n).IsReduced (ω w))
+    (hprod : ∀ w, (permCoxeterSystem n).wordProd (ω w) = w)
+    (x : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I)) :
+    toCrossingAssociatedGraded P n (polynomialNilCoxeterBasis k (Fin n → I) n
+        (sequenceLabelAction n I) (basisIndexEquiv x)) =
+      totalSymbol _ one_mem_crossingFiltrationInt_one ((permCoxeterSystem n).length x.1)
+        (basisOfReducedWords P n ω hω hprod x) := by
+  obtain ⟨w, a, i⟩ := x
+  have hlen : (ω w).length = (permCoxeterSystem n).length w := by
+    rw [← (hω w).eq, hprod]
+  have hterm := toCrossingAssociatedGraded_polynomialNilCoxeterTerm (P := P)
+    (sequenceLabelAction n I w i) (hω w) (rename w (monomial a (1 : k)))
+  rw [hprod, hlen] at hterm
+  have hmono : (Finsupp.domCongr w a : Fin n →₀ ℕ) = a.mapDomain w :=
+    Finsupp.equivMapDomain_eq_mapDomain w a
+  rw [basisIndexEquiv, Equiv.coe_fn_mk, polynomialNilCoxeterBasis_apply, hmono, ← rename_monomial,
+    hterm, basisOfReducedWords_apply]
+  refine (totalSymbol_eq_of_sub_mem _ ?_).symm
+  have h := psi_prod_mul_polynomialFamilyMap_sub_mem_crossingFiltrationInt (P := P) (ω w)
+    (Pi.single i (monomial a 1))
+  rwa [hprod, hlen,
+    labelPolynomialAction_single, polynomialFamilyMap_single, polynomialFamilyMap_single,
+    ← mul_assoc] at h
+
+/-- **PBW injectivity.** The comparison map from the polynomial–nilCoxeter algebra to the
+associated graded of the crossing filtration is injective: it sends the basis of the
+polynomial–nilCoxeter algebra to the symbols of the quiver Hecke basis, which are linearly
+independent. -/
+theorem toCrossingAssociatedGraded_injective :
+    Function.Injective (toCrossingAssociatedGraded P n) := by
+  set b := polynomialNilCoxeterBasis k (Fin n → I) n (sequenceLabelAction n I)
+  have hli : LinearIndependent k (toCrossingAssociatedGraded P n ∘ b) := by
+    rw [← linearIndependent_equiv basisIndexEquiv]
+    convert linearIndependent_totalSymbol one_mem_crossingFiltrationInt_one
+      (reducedWordBasis P n).linearIndependent (fun x => ((permCoxeterSystem n).length x.1 : ℤ))
+      span_reducedWordBasis_eq_crossingFiltrationInt using 1
+    funext x
+    exact toCrossingAssociatedGraded_basis_basisIndexEquiv
+      (permCoxeterSystem n).reducedWord (permCoxeterSystem n).isReduced_reducedWord
+      (permCoxeterSystem n).wordProd_reducedWord x
+  have h := b.injective_constr_of_linearIndependent (R₂ := k)
+    (v := fun x => (toCrossingAssociatedGraded P n).toLinearMap (b x)) hli
+  rwa [b.constr_self k (toCrossingAssociatedGraded P n).toLinearMap] at h
+
+variable (P n) in
+/-- **The PBW theorem for quiver Hecke algebras.** The associated graded algebra of the crossing
+filtration is the polynomial–nilCoxeter algebra, over every commutative ring and for all
+parameters. -/
+def crossingAssociatedGradedEquiv :
+    polynomialNilCoxeterAlgebra k I n ≃ₐ[k] CrossingAssociatedGraded P n :=
+  AlgEquiv.ofBijective (toCrossingAssociatedGraded P n)
+    ⟨toCrossingAssociatedGraded_injective, toCrossingAssociatedGraded_surjective⟩
+
+/-- The PBW isomorphism is the comparison map. -/
+@[simp]
+theorem crossingAssociatedGradedEquiv_apply (x : polynomialNilCoxeterAlgebra k I n) :
+    crossingAssociatedGradedEquiv P n x = toCrossingAssociatedGraded P n x :=
+  AlgEquiv.ofBijective_apply _ _ x
+
+/-- The algebra homomorphism underlying the PBW isomorphism is the comparison map. -/
+@[simp]
+theorem crossingAssociatedGradedEquiv_toAlgHom :
+    (crossingAssociatedGradedEquiv P n).toAlgHom = toCrossingAssociatedGraded P n :=
+  (rfl)
+
+/-- The inverse PBW isomorphism cancels the comparison map. -/
+@[simp]
+theorem crossingAssociatedGradedEquiv_symm_toCrossingAssociatedGraded
+    (x : polynomialNilCoxeterAlgebra k I n) :
+    (crossingAssociatedGradedEquiv P n).symm (toCrossingAssociatedGraded P n x) = x := by
+  rw [← crossingAssociatedGradedEquiv_apply, AlgEquiv.symm_apply_apply]
+
+/-- The comparison map cancels the inverse PBW isomorphism. -/
+@[simp]
+theorem toCrossingAssociatedGraded_crossingAssociatedGradedEquiv_symm
+    (x : CrossingAssociatedGraded P n) :
+    toCrossingAssociatedGraded P n ((crossingAssociatedGradedEquiv P n).symm x) = x := by
+  rw [← crossingAssociatedGradedEquiv_apply, AlgEquiv.apply_symm_apply]
+
+variable (P n) in
+/-- **PBW basis of the associated graded algebra.** The symbols of the quiver Hecke basis
+vectors `ψ_w y^a e(i)` in their crossing degrees `ℓ(w)` form a basis of the associated graded
+algebra of the crossing filtration. It is the basis of the polynomial–nilCoxeter algebra carried
+across the PBW isomorphism. -/
+def crossingAssociatedGradedBasis :
+    Module.Basis (Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I)) k
+      (CrossingAssociatedGraded P n) :=
+  -- `(crossingAssociatedGradedEquiv P n).toLinearEquiv` times out synthesizing ring instances on
+  -- the operator model, so the linear equivalence is built from the comparison map directly.
+  ((polynomialNilCoxeterBasis k (Fin n → I) n (sequenceLabelAction n I)).reindex
+    basisIndexEquiv.symm).map
+    (LinearEquiv.ofBijective (toCrossingAssociatedGraded P n).toLinearMap
+      (show Function.Bijective (toCrossingAssociatedGraded P n).toLinearMap from
+        ⟨toCrossingAssociatedGraded_injective, toCrossingAssociatedGraded_surjective⟩))
+
+/-- For any choice of reduced words, the symbols of the corresponding quiver Hecke basis
+vectors are the PBW basis, independently of that choice. -/
+theorem crossingAssociatedGradedBasis_eq_totalSymbol
+    (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
+    (hω : ∀ w, (permCoxeterSystem n).IsReduced (ω w))
+    (hprod : ∀ w, (permCoxeterSystem n).wordProd (ω w) = w)
+    (x : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I)) :
+    crossingAssociatedGradedBasis P n x =
+      totalSymbol _ one_mem_crossingFiltrationInt_one ((permCoxeterSystem n).length x.1)
+        (basisOfReducedWords P n ω hω hprod x) := by
+  rw [crossingAssociatedGradedBasis, Module.Basis.map_apply, Module.Basis.reindex_apply,
+    Equiv.symm_symm, LinearEquiv.ofBijective_apply, AlgHom.toLinearMap_apply]
+  exact toCrossingAssociatedGraded_basis_basisIndexEquiv ω hω hprod x
+
+/-- The PBW basis vector indexed by `(w, a, i)` is the symbol in degree `ℓ(w)` of the quiver
+Hecke basis vector `ψ_w y^a e(i)`. -/
+@[simp]
+theorem crossingAssociatedGradedBasis_apply
+    (x : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I)) :
+    crossingAssociatedGradedBasis P n x =
+      totalSymbol _ one_mem_crossingFiltrationInt_one ((permCoxeterSystem n).length x.1)
+        (basisOfReducedWords P n (permCoxeterSystem n).reducedWord
+          (permCoxeterSystem n).isReduced_reducedWord
+          (permCoxeterSystem n).wordProd_reducedWord x) :=
+  crossingAssociatedGradedBasis_eq_totalSymbol _ _ _ x
+
+/-- The comparison map sends the polynomial–nilCoxeter basis term `w(y^a) e(w i) T_w` to the PBW
+basis vector indexed by `(w, a, i)`. -/
+theorem toCrossingAssociatedGraded_polynomialNilCoxeterBasis (w : Equiv.Perm (Fin n))
+    (a : Fin n →₀ ℕ) (i : Fin n → I) :
+    toCrossingAssociatedGraded P n (polynomialNilCoxeterBasis k (Fin n → I) n
+        (sequenceLabelAction n I) ⟨⟨sequenceLabelAction n I w i, Finsupp.domCongr w a⟩, w⟩) =
+      crossingAssociatedGradedBasis P n (w, a, i) :=
+  (toCrossingAssociatedGraded_basis_basisIndexEquiv _ _ _ (w, a, i)).trans
+    (crossingAssociatedGradedBasis_apply (w, a, i)).symm
+
+/-- The PBW isomorphism sends the polynomial–nilCoxeter basis term `w(y^a) e(w i) T_w` to the
+PBW basis vector indexed by `(w, a, i)`. -/
+theorem crossingAssociatedGradedEquiv_polynomialNilCoxeterBasis (w : Equiv.Perm (Fin n))
+    (a : Fin n →₀ ℕ) (i : Fin n → I) :
+    crossingAssociatedGradedEquiv P n (polynomialNilCoxeterBasis k (Fin n → I) n
+        (sequenceLabelAction n I) ⟨⟨sequenceLabelAction n I w i, Finsupp.domCongr w a⟩, w⟩) =
+      crossingAssociatedGradedBasis P n (w, a, i) := by
+  rw [crossingAssociatedGradedEquiv_apply, toCrossingAssociatedGraded_polynomialNilCoxeterBasis]
+
+/-- The inverse PBW isomorphism sends the PBW basis vector indexed by `(w, a, i)` to the
+polynomial–nilCoxeter basis term `w(y^a) e(w i) T_w`. -/
+theorem crossingAssociatedGradedEquiv_symm_crossingAssociatedGradedBasis
+    (w : Equiv.Perm (Fin n)) (a : Fin n →₀ ℕ) (i : Fin n → I) :
+    (crossingAssociatedGradedEquiv P n).symm (crossingAssociatedGradedBasis P n (w, a, i)) =
+      polynomialNilCoxeterBasis k (Fin n → I) n (sequenceLabelAction n I)
+        ⟨⟨sequenceLabelAction n I w i, Finsupp.domCongr w a⟩, w⟩ := by
+  rw [AlgEquiv.symm_apply_eq, crossingAssociatedGradedEquiv_polynomialNilCoxeterBasis]
+
+end Isomorphism
 
 end TauCeti.KLR.QuiverHeckeAlgebra

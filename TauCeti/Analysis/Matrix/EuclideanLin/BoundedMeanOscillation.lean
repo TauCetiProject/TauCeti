@@ -29,7 +29,8 @@ The field of operators of a multiple `c • a` is `c` times that of `a`
 (`Matrix.locallyIntegrable_toEuclideanCLM_smul`) and its VMO modulus is scaled by `‖c‖`. This is
 how a small-oscillation hypothesis `η_a(r) ≤ λ δ` on elliptic coefficients with ellipticity
 constant `λ` becomes `η_{a/λ}(r) ≤ δ` for the normalized coefficients `a / λ`
-(`Matrix.vmoModulus_toEuclideanCLM_inv_smul_le`).
+(`Matrix.vmoModulus_toEuclideanCLM_inv_smul_le`), and likewise for the BMO seminorm
+(`Matrix.bmoSeminorm_toEuclideanCLM_inv_smul_le`).
 
 ## Main declarations
 
@@ -45,8 +46,9 @@ constant `λ` becomes `η_{a/λ}(r) ≤ δ` for the normalized coefficients `a /
 * `Matrix.aestronglyMeasurable_of_memBMO_toEuclideanCLM`: a matrix field whose field of operators
   has bounded mean oscillation is a.e. strongly measurable.
 * `Matrix.toEuclideanCLM_smul_apply`, `Matrix.locallyIntegrable_toEuclideanCLM_smul`,
-  `Matrix.vmoModulus_toEuclideanCLM_inv_smul_le`: the field of operators of a multiple of a matrix
-  field, its local integrability, and the normalization of a VMO bound by a constant `λ > 0`.
+  `Matrix.vmoModulus_toEuclideanCLM_inv_smul_le`, `Matrix.bmoSeminorm_toEuclideanCLM_inv_smul_le`:
+  the field of operators of a multiple of a matrix field, its local integrability, and the
+  normalization of a VMO or BMO bound by a constant `λ > 0`.
 -/
 
 public section
@@ -157,5 +159,14 @@ theorem vmoModulus_toEuclideanCLM_inv_smul_le {a : X → Matrix ι ι ℝ} {lam 
     vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) ((lam⁻¹ • a) x)) μ r ≤ ENNReal.ofReal δ := by
   rw [toEuclideanCLM_smul_apply]
   exact vmoModulus_inv_smul_le hlam (h.trans_eq (ENNReal.ofReal_mul hlam.le))
+
+/-- If the BMO seminorm of the field of operators of a real matrix field is at most `λ δ`, then
+that of the field divided by `λ > 0` is at most `δ`. -/
+theorem bmoSeminorm_toEuclideanCLM_inv_smul_le {a : X → Matrix ι ι ℝ} {lam δ : ℝ}
+    (hlam : 0 < lam)
+    (h : bmoSeminorm (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) μ ≤ ENNReal.ofReal (lam * δ)) :
+    bmoSeminorm (fun x => toEuclideanCLM (𝕜 := ℝ) ((lam⁻¹ • a) x)) μ ≤ ENNReal.ofReal δ := by
+  rw [toEuclideanCLM_smul_apply]
+  exact bmoSeminorm_inv_smul_le hlam (h.trans_eq (ENNReal.ofReal_mul hlam.le))
 
 end Matrix
