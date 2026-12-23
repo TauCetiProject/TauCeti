@@ -107,64 +107,31 @@ theorem exists_generalLinearGroup_residueKer_eq {K : Type*} [Field K] [Algebra R
 
 end LocalRing
 
-variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-  {K : Type*} [Field K] [Algebra R K] {ϖ : R}
-
-/-- **The single cosets `GL_n(R) g` and the kernel of the reduction.** Let `g, g' ∈ GL_n(K)` have
-integral representatives `A, A'` with `A * B = ϖ • 1` and `A' * B' = ϖ • 1` for integral `B, B'`,
-that is, `g`, `g'`, `π g⁻¹` and `π g'⁻¹` are integral. Then `g g'⁻¹ ∈ GL_n(R)` exactly when the
-reductions of `A` and `A'` have the same kernel. -/
-theorem mul_inv_mem_integralGL_iff_residueKer_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (hϖ : Irreducible ϖ) (hinj : Function.Injective (algebraMap R K)) {g g' : GL ι K}
-    {A B A' B' : Matrix ι ι R} (hA : A.map (algebraMap R K) = g) (h : A * B = ϖ • 1)
-    (hA' : A'.map (algebraMap R K) = g') (h' : A' * B' = ϖ • 1) :
-    g * g'⁻¹ ∈ integralGL R K ι ↔ A.residueKer = A'.residueKer := by
-  rw [eq_comm, ← exists_eq_mul_iff_residueKer_eq hϖ h' h]
-  rw [MonoidHom.mem_range]
-  refine exists_congr fun U ↦ ?_
-  rw [eq_mul_inv_iff_mul_eq, eq_comm]
-  simp only [Units.ext_iff, Units.val_mul, GeneralLinearGroup.val_map_apply, ← hA, ← hA',
-    ← Matrix.map_mul]
-  exact (Matrix.map_injective hinj).eq_iff
-
-variable {π : Kˣ} {n : ℕ}
-
-/-- **Representatives of the single cosets of `K₀ η_j K₀`.** For every subspace `W` of `kⁿ` of
-dimension `j`, the integral representative `diag(ϖ^{(j)}, 1^{(n - j)}) u` of `η_j u` has
-reduction with kernel `W` for some `u ∈ GL_n(R)`. -/
-theorem exists_residueKer_minusculeDiagLift_mul_eq (hϖ : Irreducible ϖ) {j : ℕ}
-    {W : Submodule (ResidueField R) (Fin n → ResidueField R)}
-    (hW : finrank (ResidueField R) W = j) :
-    ∃ U : GL (Fin n) R,
-      (minusculeDiagLift ϖ n j * (U : Matrix (Fin n) (Fin n) R)).residueKer = W := by
-  have hj : j ≤ n := by simpa [hW] using Submodule.finrank_le W
-  refine exists_residueKer_mul_eq (minusculeDiagLift ϖ n j) ?_
-  rw [hW, finrank_residueKer_eq_of_associated_det hϖ
-    (minusculeDiagLift_mul_minusculeDiagLiftCompl ϖ n j) (by rw [det_minusculeDiagLift ϖ hj])]
-
 section FiniteIndex
 
-variable {a ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+  {K : Type*} [CommRing K] [Algebra R K] {ϖ : R} {π : Kˣ} {a ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- If the image in `K` of an integral matrix `A` with zero reduction is invertible, and the index
-type is nonempty, then `R → K` is injective. Otherwise a uniformizer would map to `0`, and so would
-`A`, whose entries it divides. -/
-theorem injective_algebraMap_of_residueKer_eq_top [Nonempty ι] {γ : GL ι K} {A : Matrix ι ι R}
-    (hA : A.map (algebraMap R K) = γ) (hU : A.residueKer = ⊤) :
+/-- If the image in a nontrivial ring `K` of an integral matrix `A` with zero reduction is
+invertible, and the index type is nonempty, then `R → K` is injective. Otherwise a uniformizer would
+map to a nilpotent, and so would `A`, whose entries it divides. -/
+theorem injective_algebraMap_of_residueKer_eq_top [Nontrivial K] [Nonempty ι] {γ : GL ι K}
+    {A : Matrix ι ι R} (hA : A.map (algebraMap R K) = γ) (hU : A.residueKer = ⊤) :
     Function.Injective (algebraMap R K) := by
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
-  have h0 : algebraMap R K ϖ ≠ 0 := fun h0 ↦ by
-    have hA0 : A.map (residue R) = 0 := by
-      ext i j
-      have hj : Pi.single j 1 ∈ A.residueKer := hU ▸ Submodule.mem_top
-      simpa using congrFun (mem_residueKer.1 hj) i
-    obtain ⟨C, rfl⟩ := (map_eq_zero_iff_exists_eq_smul (f := residue R)
-      (ker_residue.trans hϖ.maximalIdeal_eq)).1 hA0
-    refine γ.ne_zero ?_
+  have hA0 : A.map (residue R) = 0 := by
+    ext i j
+    have hj : Pi.single j 1 ∈ A.residueKer := hU ▸ Submodule.mem_top
+    simpa using congrFun (mem_residueKer.1 hj) i
+  obtain ⟨C, rfl⟩ := (map_eq_zero_iff_exists_eq_smul (f := residue R)
+    (ker_residue.trans hϖ.maximalIdeal_eq)).1 hA0
+  have hγ : (γ : Matrix ι ι K) = algebraMap R K ϖ • C.map (algebraMap R K) := by
     rw [← hA]
     ext i j
-    simp [h0]
-  exact IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ (Units.val_mk0 h0).symm
+    simp
+  refine IsDiscreteValuationRing.injective_of_not_isNilpotent_map _ hϖ fun ⟨k, hk⟩ ↦
+    (γ ^ k).ne_zero ?_
+  rw [Units.val_pow_eq_pow_val, hγ, smul_pow, hk, zero_smul]
 
 /-- **Integrality of `y γ⁻¹` and the kernel of the reduction.** Let `γ ∈ GL_ι(K)` be the image of an
 integral matrix `A` with `A B = ϖ 1` for an integral `B`. For a matrix `y` over `K`, the matrix
@@ -207,6 +174,41 @@ theorem map_det_eq_pow_finrank_residueKer {M : Type*} [Monoid M] (hϖ : Irreduci
   rw [hdet, map_mul, hχ, mul_one, map_pow]
 
 end FiniteIndex
+
+variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+  {K : Type*} [Field K] [Algebra R K] {ϖ : R}
+
+/-- **The single cosets `GL_n(R) g` and the kernel of the reduction.** Let `g, g' ∈ GL_n(K)` have
+integral representatives `A, A'` with `A * B = ϖ • 1` and `A' * B' = ϖ • 1` for integral `B, B'`,
+that is, `g`, `g'`, `π g⁻¹` and `π g'⁻¹` are integral. Then `g g'⁻¹ ∈ GL_n(R)` exactly when the
+reductions of `A` and `A'` have the same kernel. -/
+theorem mul_inv_mem_integralGL_iff_residueKer_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (hϖ : Irreducible ϖ) (hinj : Function.Injective (algebraMap R K)) {g g' : GL ι K}
+    {A B A' B' : Matrix ι ι R} (hA : A.map (algebraMap R K) = g) (h : A * B = ϖ • 1)
+    (hA' : A'.map (algebraMap R K) = g') (h' : A' * B' = ϖ • 1) :
+    g * g'⁻¹ ∈ integralGL R K ι ↔ A.residueKer = A'.residueKer := by
+  rw [eq_comm, ← exists_eq_mul_iff_residueKer_eq hϖ h' h]
+  rw [MonoidHom.mem_range]
+  refine exists_congr fun U ↦ ?_
+  rw [eq_mul_inv_iff_mul_eq, eq_comm]
+  simp only [Units.ext_iff, Units.val_mul, GeneralLinearGroup.val_map_apply, ← hA, ← hA',
+    ← Matrix.map_mul]
+  exact (Matrix.map_injective hinj).eq_iff
+
+variable {π : Kˣ} {n : ℕ}
+
+/-- **Representatives of the single cosets of `K₀ η_j K₀`.** For every subspace `W` of `kⁿ` of
+dimension `j`, the integral representative `diag(ϖ^{(j)}, 1^{(n - j)}) u` of `η_j u` has
+reduction with kernel `W` for some `u ∈ GL_n(R)`. -/
+theorem exists_residueKer_minusculeDiagLift_mul_eq (hϖ : Irreducible ϖ) {j : ℕ}
+    {W : Submodule (ResidueField R) (Fin n → ResidueField R)}
+    (hW : finrank (ResidueField R) W = j) :
+    ∃ U : GL (Fin n) R,
+      (minusculeDiagLift ϖ n j * (U : Matrix (Fin n) (Fin n) R)).residueKer = W := by
+  have hj : j ≤ n := by simpa [hW] using Submodule.finrank_le W
+  refine exists_residueKer_mul_eq (minusculeDiagLift ϖ n j) ?_
+  rw [hW, finrank_residueKer_eq_of_associated_det hϖ
+    (minusculeDiagLift_mul_minusculeDiagLiftCompl ϖ n j) (by rw [det_minusculeDiagLift ϖ hj])]
 
 /-- **The double coset `K₀ η_j K₀`.** For `j ≤ n`, an element `g ∈ GL_n(K)` lies in
 `GL_n(R) η_j GL_n(R)` exactly when it is the image of an integral matrix `A` with

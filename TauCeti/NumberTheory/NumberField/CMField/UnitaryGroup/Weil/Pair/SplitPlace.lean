@@ -83,39 +83,43 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
   {w : HeightOneSpectrum (𝓞 E)}
 
 /-- The **character at a finite place `w` of a pair**: for an automorphic character `a` of `U(1)`
-and the rank `m` of the other space, `x ↦ a(x / conj x) · conj χ_𝔸(x) ^ m` on `E_wˣ`, where
-`x` stands for the idele with component `x` at `w` and `1` elsewhere and `χ_𝔸 = υ |·| ^ (-1/2)` is
-the adelic character of the Weil data. At a uniformizer it is the Frobenius value
-(`TauCeti.WeilData.splitPlaceCharacter_eq_frobeniusValue`). -/
+and the rank `m` of the other space, the product of the components at `w` of the Hecke character
+`x ↦ a(x / conj x)` and of the `m`-th power of the conjugate of `χ_𝔸 = υ |·| ^ (-1/2)`, the adelic
+character of the Weil data (`TauCeti.WeilData.splitPlaceCharacter_apply`). At a uniformizer it is
+the Frobenius value (`TauCeti.WeilData.splitPlaceCharacter_eq_frobeniusValue`). -/
 def splitPlaceCharacter (a : normOneAutomorphicCharacters E) (m : ℕ) (w : HeightOneSpectrum (𝓞 E)) :
     (w.adicCompletion E)ˣ →* ℂˣ :=
-  (a.val.toMonoidHom.comp
-      (ideleDivConj.toMonoidHom.comp (IdeleGroup.ofAdicCompletion (𝓞 E) E w))) *
-    ((Units.map (starRingEnd ℂ).toMonoidHom).comp
-      (W.adelicChar.finitePart.toMonoidHom.comp (unitsOfAdicCompletion E w))) ^ m
+  ((ofNormOneHom a).finiteComponent w).toMonoidHom *
+    ((Units.map (starRingEnd ℂ).toMonoidHom).comp (W.adelicChar.finiteComponent w).toMonoidHom) ^ m
 
-/-- The defining formula `x ↦ a(x / conj x) · conj χ_𝔸(x) ^ m`. -/
+/-- The formula `x ↦ a(x / conj x) · conj χ_𝔸(x) ^ m`, where `x` stands for the idele with
+component `x` at `w` and `1` elsewhere. -/
 theorem splitPlaceCharacter_apply (m : ℕ) (x : (w.adicCompletion E)ˣ) :
     (W.splitPlaceCharacter a m w x : ℂ) =
       a.val (ideleDivConj (IdeleGroup.ofAdicCompletion (𝓞 E) E w x)) *
-        conj (W.adelicChar.finitePart (unitsOfAdicCompletion E w x) : ℂ) ^ m :=
-  (rfl)
+        conj (W.adelicChar.finitePart (unitsOfAdicCompletion E w x) : ℂ) ^ m := by
+  simp only [splitPlaceCharacter, _root_.mul_apply, _root_.pow_apply, MonoidHom.comp_apply,
+    ContinuousMonoidHom.coe_toMonoidHom, Units.val_mul, Units.val_pow_eq_pow_val, Units.coe_map,
+    MonoidHom.coe_ofClass, RingHom.toMonoidHom_eq_coe, ofNormOneHom_apply,
+    finiteComponent_ofNormOne_apply, finitePart_unitsOfAdicCompletion]
 
 /-- If `x ↦ a(x / conj x)` is unramified at `w`, so is the character at `w` of the pair, as `χ_𝔸` is
 unramified at every finite place. -/
-theorem splitPlaceCharacter_unitsMap_eq_one (m : ℕ)
-    (ha : ∀ u : (w.adicCompletionIntegers E)ˣ, a.val (ideleDivConj (IdeleGroup.ofAdicCompletion
-      (𝓞 E) E w (Units.map (algebraMap _ (w.adicCompletion E)).toMonoidHom u))) = 1)
+theorem splitPlaceCharacter_unitsMap_eq_one (m : ℕ) (ha : (ofNormOneHom a).conductorExponent w = 0)
     (u : (w.adicCompletionIntegers E)ˣ) :
     W.splitPlaceCharacter a m w (Units.map (algebraMap _ (w.adicCompletion E)).toMonoidHom u) =
       1 := by
+  have hv : Valued.v ((Units.map (algebraMap _ (w.adicCompletion E)).toMonoidHom u :
+      (w.adicCompletion E)ˣ) : w.adicCompletion E) = 1 :=
+    (Valuation.integer.integers (Valued.v : Valuation (w.adicCompletion E) _)).valuation_unit u
   have hu : unitsOfAdicCompletion E w
       (Units.map (algebraMap _ (w.adicCompletion E)).toMonoidHom u) ∈ integralUnits (𝓞 E) E := by
-    rw [unitsOfAdicCompletion_mem_integralUnits_iff]
-    exact (Valuation.integer.integers
-      (Valued.v : Valuation (w.adicCompletion E) _)).valuation_unit u
+    rwa [unitsOfAdicCompletion_mem_integralUnits_iff]
+  have ha' := ((ofNormOneHom a).conductorExponent_eq_zero_iff w).mp ha _
+    ((mem_unitFiltration_zero_adicCompletion_iff w).mpr hv)
+  rw [ofNormOneHom_apply, finiteComponent_ofNormOne_apply] at ha'
   ext
-  rw [splitPlaceCharacter_apply, ha, W.finitePart_adelicChar_eq_one_of_mem_integralUnits hu]
+  rw [splitPlaceCharacter_apply, ha', W.finitePart_adelicChar_eq_one_of_mem_integralUnits hu]
   simp
 
 /-- **The value at a uniformizer is the Frobenius value**: if `a` has the values of the unitary
@@ -284,8 +288,7 @@ the element `ι_w(γᵀ)` of the second group sends a vector `f` with `P^{w} f =
 the vector named by `splitPlaceBoxIndicator w 1 γᵀ`, the indicator of the `x` with `(γᵀ)⁻¹ x_w`
 integral. -/
 private theorem pairWeilRep_ofSplitPlace_transpose (hw : w.conjPlace ≠ w)
-    (ha : ∀ u : (w.adicCompletionIntegers E)ˣ, a.val (ideleDivConj (IdeleGroup.ofAdicCompletion
-      (𝓞 E) E w (Units.map (algebraMap _ (w.adicCompletion E)).toMonoidHom u))) = 1)
+    (ha : (ofNormOneHom a).conductorExponent w = 0)
     {ϖ : w.adicCompletionIntegers E} {π : (w.adicCompletion E)ˣ} (hϖ : Irreducible ϖ)
     (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) {U : Submodule 𝔽_w (n' → 𝔽_w)}
     {γ : GL n' (w.adicCompletion E)}
@@ -312,8 +315,7 @@ matrix `A` with `A B = ϖ 1` for an integral `B`, whose reduction has kernel `U`
 `ι_w(γ⁻¹)` of the first group sends a vector `f` with `P^{w} f = f` to `β ^ dim U` times the vector
 named by `splitPlaceBoxIndicator w γ⁻¹ 1`, the indicator of the `x` with `x_w γ⁻¹` integral. -/
 theorem pairWeilRep_ofSplitPlace_inv (hw : w.conjPlace ≠ w)
-    (hb : ∀ u : (w.adicCompletionIntegers E)ˣ, b.val (ideleDivConj (IdeleGroup.ofAdicCompletion
-      (𝓞 E) E w (Units.map (algebraMap _ (w.adicCompletion E)).toMonoidHom u))) = 1)
+    (hb : (ofNormOneHom b).conductorExponent w = 0)
     {ϖ : w.adicCompletionIntegers E} {π : (w.adicCompletion E)ˣ} (hϖ : Irreducible ϖ)
     (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) {U : Submodule 𝔽_w (n → 𝔽_w)}
     {γ : GL n (w.adicCompletion E)}
@@ -350,10 +352,8 @@ so the two sums are the Hecke polynomials of the two groups, at `X / α` for the
 `X q ^ k / β` for the first, applied to `f`. -/
 theorem sum_submodule_smul_pairWeilRep_ofSplitPlace
     [Fintype (Submodule 𝔽_w (n → 𝔽_w))] [Fintype (Submodule 𝔽_w (n' → 𝔽_w))] (hw : w.conjPlace ≠ w)
-    (ha : ∀ u : (w.adicCompletionIntegers E)ˣ, a.val (ideleDivConj (IdeleGroup.ofAdicCompletion
-      (𝓞 E) E w (Units.map (algebraMap _ (w.adicCompletion E)).toMonoidHom u))) = 1)
-    (hb : ∀ u : (w.adicCompletionIntegers E)ˣ, b.val (ideleDivConj (IdeleGroup.ofAdicCompletion
-      (𝓞 E) E w (Units.map (algebraMap _ (w.adicCompletion E)).toMonoidHom u))) = 1)
+    (ha : (ofNormOneHom a).conductorExponent w = 0)
+    (hb : (ofNormOneHom b).conductorExponent w = 0)
     {ϖ : w.adicCompletionIntegers E} {π : (w.adicCompletion E)ˣ} (hϖ : Irreducible ϖ)
     (hπ : algebraMap _ (w.adicCompletion E) ϖ = π)
     {γ : Submodule 𝔽_w (n → 𝔽_w) → GL n (w.adicCompletion E)}
