@@ -7,7 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.Topology.UrysohnsLemma
+import TauCeti.MeasureTheory.Integral.CompactlySupported
 
 /-!
 # Continuity of integrals with parameters in the measure and in the function
@@ -31,6 +33,19 @@ set, this second integral is finite and continuous in `b`.
   vanishes off a compact set has finite integral.
 * `TauCeti.continuous_lintegral_of_forall_notMem_eq_zero`: the integral of `Φ (b, ·)` against a
   fixed measure is continuous in `b`.
+* `TauCeti.integrable_of_forall_lintegral_lt_top`: a continuous function of compact support is
+  integrable against each `l b`.
+* `TauCeti.continuous_integral_of_continuous_lintegral`: the integral of a continuous complex
+  function of compact support against `l b` is continuous in `b`.
+
+## References
+
+`TauCeti.continuous_integral_of_continuous_lintegral` generalises
+`New.Floors.Place.IsDisintegration.continuous_integral`, in
+`src/New/Spanning/Frames/FiberMeasures.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0), which
+descends from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic,
+PBC), from disintegrations to every family of measures continuous against `C_c(X, ℝ≥0)`.
 -/
 
 public section
@@ -173,5 +188,43 @@ theorem continuous_lintegral_of_forall_notMem_eq_zero {B Y : Type*} [Topological
   exact ENNReal.continuous_ofReal.comp
     (continuous_parametric_integral_of_continuous (f := fun b y ↦ (Φ (b, y)).toReal)
       (ENNReal.continuousOn_toReal.comp_continuous hΦ h_top) hK)
+
+/-- Let the integrals of nonnegative compactly supported continuous functions against `m` be finite.
+Then every continuous function of compact support is integrable against `m`. -/
+theorem integrable_of_forall_lintegral_lt_top {X E : Type*} [TopologicalSpace X] [R1Space X]
+    [LocallyCompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [NormedAddCommGroup E]
+    {m : Measure X} (h_top : ∀ f : C_c(X, ℝ≥0), ∫⁻ x, f x ∂m < ∞) {f : X → E}
+    (hf : Continuous f) (hs : HasCompactSupport f) : Integrable f m :=
+  have := isFiniteMeasureOnCompacts_of_lintegral_lt_top h_top
+  hf.integrable_of_hasCompactSupport hs
+
+/-- Let the integrals of nonnegative compactly supported continuous functions against `l b` be
+finite and continuous in `b`. Then the integral of a continuous complex function of compact
+support against `l b` is continuous in `b`. -/
+theorem continuous_integral_of_continuous_lintegral {X B : Type*} [TopologicalSpace X]
+    [LocallyCompactSpace X] [R1Space X] [MeasurableSpace X] [OpensMeasurableSpace X]
+    [TopologicalSpace B] {l : B → Measure X}
+    (h_top : ∀ (f : C_c(X, ℝ≥0)) (b : B), ∫⁻ x, f x ∂l b < ∞)
+    (h_cont : ∀ f : C_c(X, ℝ≥0), Continuous fun b ↦ ∫⁻ x, f x ∂l b)
+    {f : X → ℂ} (hf : Continuous f) (hs : HasCompactSupport f) :
+    Continuous fun b ↦ ∫ x, f x ∂l b := by
+  have h_toReal (g : C_c(X, ℝ≥0)) : Continuous fun b ↦ (∫⁻ x, g x ∂l b).toReal :=
+    ENNReal.continuousOn_toReal.comp_continuous (h_cont g) fun b ↦ (h_top g b).ne
+  -- Split `f` into real and imaginary parts, and each of these into positive and negative parts.
+  have h_part (φ : ℂ →L[ℝ] ℝ) : Continuous fun b ↦ φ (∫ x, f x ∂l b) := by
+    let u : C_c(X, ℝ) := ⟨⟨φ ∘ f, φ.continuous.comp hf⟩, hs.comp_left φ.map_zero⟩
+    refine ((h_toReal u.nnrealPart).sub (h_toReal (-u).nnrealPart)).congr fun b ↦ ?_
+    rw [← φ.integral_comp_comm (integrable_of_forall_lintegral_lt_top (h_top · b) hf hs)]
+    change _ = ∫ x, u x ∂l b
+    rw [Pi.sub_apply, integral_eq_lintegral_pos_part_sub_lintegral_neg_part
+      (integrable_of_forall_lintegral_lt_top (f := ⇑u) (h_top · b) (map_continuous u)
+        u.hasCompactSupport)]
+    simp only [CompactlySupportedContinuousMap.nnrealPart_apply,
+      CompactlySupportedContinuousMap.coe_neg, Pi.neg_apply, ENNReal.ofNNReal_toNNReal]
+  refine ((Complex.continuous_ofReal.comp (h_part Complex.reCLM)).add
+    ((Complex.continuous_ofReal.comp (h_part Complex.imCLM)).mul
+      (continuous_const : Continuous fun _ : B ↦ Complex.I))).congr fun b ↦ ?_
+  simp only [Complex.reCLM_apply, Complex.imCLM_apply]
+  exact Complex.re_add_im _
 
 end TauCeti
