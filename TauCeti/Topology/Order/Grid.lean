@@ -20,6 +20,9 @@ dyadic grids of the real line.
 The intervals are closed on the left because `t` may be isolated from the right: such a `t` has to
 belong to the grids. There are only countably many of them.
 
+Rounding up to a finite set `D` containing `T`, that is sending `s` to the least point of `D` above
+`min s T`, is a monotone map (`TauCeti.exists_monotone_isLeast`).
+
 ## Provenance
 
 `exists_grids` is adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion),
@@ -33,6 +36,21 @@ open Filter Set
 open scoped Topology
 
 namespace TauCeti
+
+/-- **Rounding up to a finite set** `D`: for `T ∈ D`, there is a monotone map sending every `s` to
+the least point of `D` above `min s T`. -/
+theorem exists_monotone_isLeast {ι : Type*} [LinearOrder ι] {D : Finset ι} {T : ι}
+    (hT : T ∈ D) :
+    ∃ φ : ι → ι, Monotone φ ∧ ∀ s, IsLeast (↑D ∩ Ici (min s T)) (φ s) := by
+  have h (s : ι) : ∃ x, IsLeast (↑D ∩ Ici (min s T)) x := by
+    have hne : (D.filter fun d ↦ min s T ≤ d).Nonempty :=
+      ⟨T, Finset.mem_filter.2 ⟨hT, min_le_right _ _⟩⟩
+    have := Finset.isLeast_min' _ hne
+    rw [Finset.coe_filter] at this
+    exact ⟨_, this⟩
+  choose φ hφ using h
+  exact ⟨φ, fun s t hst ↦ (hφ s).2
+    ⟨(hφ t).1.1, (min_le_min_right T hst).trans (hφ t).1.2⟩, hφ⟩
 
 variable {ι : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
 

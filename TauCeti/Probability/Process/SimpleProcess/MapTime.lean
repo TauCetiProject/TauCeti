@@ -17,7 +17,7 @@ only kept if `s ≤ φ s`. Nothing is lost if `φ` moves every time to the right
 those after which it is constant:
 `∀ s t, φ s < φ t → s ≤ φ s`.
 This allows the maps which first stop the time at some `T`, and then move it to the right in
-`[⊥, T]`.
+`[⊥, T]`: they satisfy the condition by `Monotone.le_apply_of_apply_lt_apply`.
 
 The intervals of `V` may overlap, so the size of the process `V` is not visible on its heights.
 The main result is that moving the endpoints does not increase it: at each time, the process of

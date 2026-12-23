@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Probability.Process.SimpleProcess.MapTime
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Order.Monotone.LeApply
 import TauCeti.Topology.Order.Grid
 
 /-!
@@ -32,7 +33,8 @@ Siorpaes.
   integrals.
 * `TauCeti.SimpleProcess.tendsto_integral_integral_mapTime`: convergence of their expectations.
 * `TauCeti.SimpleProcess.integral_integral_le_of_forall_grid`: a bound on the expectations of the
-  elementary integrals along grids extends to all simple processes.
+  elementary integrals of the simple processes bounded by `1` with endpoints in a grid extends to
+  all simple processes bounded by `1`.
 
 ## References
 
@@ -56,29 +58,6 @@ noncomputable section
 open MeasureTheory Filter Topology
 
 namespace TauCeti
-
-/-- A monotone map with values in `Set.Iic T` which moves the times before `T` to the right only
-fails to move a time to the right if it is constant after that time. -/
-private theorem le_of_apply_lt_apply {ι : Type*} [LinearOrder ι] {φ : ι → ι} {T : ι}
-    (hφ : Monotone φ) (hφT : ∀ s, φ s ≤ T) (hle : ∀ s ≤ T, s ≤ φ s) ⦃s t : ι⦄ (h : φ s < φ t) :
-    s ≤ φ s := by
-  refine hle s (not_lt.1 fun hTs ↦ h.not_ge ?_)
-  exact (hφT t).trans ((hle T le_rfl).trans (hφ hTs.le))
-
-/-- Rounding up to a finite set `D`: the map sending `s` to the least point of `D` above
-`min s T`, for `T ∈ D`. -/
-private theorem exists_monotone_isLeast {ι : Type*} [LinearOrder ι] {D : Finset ι} {T : ι}
-    (hT : T ∈ D) :
-    ∃ φ : ι → ι, Monotone φ ∧ ∀ s, IsLeast (↑D ∩ Set.Ici (min s T)) (φ s) := by
-  have h (s : ι) : ∃ x, IsLeast (↑D ∩ Set.Ici (min s T)) x := by
-    have hne : (D.filter fun d ↦ min s T ≤ d).Nonempty :=
-      ⟨T, Finset.mem_filter.2 ⟨hT, min_le_right _ _⟩⟩
-    have := Finset.isLeast_min' _ hne
-    rw [Finset.coe_filter] at this
-    exact ⟨_, this⟩
-  choose φ hφ using h
-  exact ⟨φ, fun s t hst ↦ (hφ s).2
-    ⟨(hφ t).1.1, (min_le_min_right T hst).trans (hφ t).1.2⟩, hφ⟩
 
 namespace SimpleProcess
 
@@ -106,7 +85,7 @@ theorem tendsto_integral_mapTime_apply (V : SimpleProcess E 𝓕) {X : ι → Ω
         (tendsto_nhdsWithin_iff.2 ⟨hlim s hs, .of_forall fun n ↦ hle n s hs⟩)
     · have h (n : α) : φ n s = T := (hφT n s).antisymm ((hle n T le_rfl).trans (hφ n hs))
       simpa only [h, min_eq_right hs] using tendsto_const_nhds
-  simp only [V.integral_mapTime_apply (hφ _) (le_of_apply_lt_apply (hφ _) (hφT _) (hle _)),
+  simp only [V.integral_mapTime_apply (hφ _) ((hφ _).le_apply_of_apply_lt_apply (hφT _) (hle _)),
     min_eq_left (hφT _ _), integral_apply V X]
   exact tendsto_finsetSum _ fun p _ ↦
     ((B (V.value p ω)).continuous.tendsto _).comp ((key _).sub (key _))
@@ -136,7 +115,7 @@ theorem tendsto_integral_integral_mapTime [l.IsCountablyGenerated] (V : SimplePr
       (ae_ball_iff V.value.support.countable_toSet).2 fun p _ ↦
         (hZ_le _ (hφT n _)).and (hZ_le _ (hφT n _))
     filter_upwards [h_ae] with ω hω
-    rw [V.integral_mapTime_apply (hφ n) (le_of_apply_lt_apply (hφ n) (hφT n) (hle n))]
+    rw [V.integral_mapTime_apply (hφ n) ((hφ n).le_apply_of_apply_lt_apply (hφT n) (hle n))]
     refine norm_sum_le_of_le _ fun p hp ↦ ?_
     rw [min_eq_left (hφT n _), min_eq_left (hφT n _)]
     refine (B.le_opNorm₂ _ _).trans ?_
@@ -178,7 +157,7 @@ theorem integral_integral_le_of_forall_grid [TopologicalSpace ι] [OrderTopology
     fun n ↦ h n _ (fun q hq ↦ ?_) fun t ω ↦ ?_
   · obtain ⟨p, -, rfl⟩ := exists_of_mem_support_value_mapTime hq
     exact ⟨(hφD n _).1.1, (hφD n _).1.1⟩
-  · exact V.norm_mapTime_apply_le (hφ n) (le_of_apply_lt_apply (hφ n) (hφT n) (hle n))
+  · exact V.norm_mapTime_apply_le (hφ n) ((hφ n).le_apply_of_apply_lt_apply (hφT n) (hle n))
       (fun t ↦ hV t ω) t
 
 end SimpleProcess
