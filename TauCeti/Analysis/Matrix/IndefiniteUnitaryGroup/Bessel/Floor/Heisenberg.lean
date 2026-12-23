@@ -440,7 +440,8 @@ instance sigmaFinite_floorHeisenbergMeasureAt [ContinuousStar A] [PolishSpace A]
   unfold floorHeisenbergMeasureAt
   split_ifs <;> infer_instance
 
-/-- Each `TauCeti.HermitianPlace.floorHeisenbergMeasureAt` at a Polish Borel place is nonzero. -/
+/-- Each `TauCeti.HermitianPlace.floorHeisenbergMeasureAt` at a Polish Borel place with continuous
+involution is nonzero. -/
 @[simp]
 theorem floorHeisenbergMeasureAt_ne_zero [ContinuousStar A] [PolishSpace A] [BorelSpace A]
     (ϱ : ℕ) (hT : T.IsHermitian) (l : ℕ) : P.floorHeisenbergMeasureAt ϱ hT l ≠ 0 := by

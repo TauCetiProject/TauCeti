@@ -37,6 +37,7 @@ in ascending and in descending order of the indices.
   indices, for any `σ`.
 * `TauCeti.descConv_succ'`: a descending convolution gains its next term `σ (a + i)` on the left,
   if `σ (a + i)` is s-finite.
+* `TauCeti.descConv_ne_zero`: a descending convolution of nonzero s-finite measures is nonzero.
 * `TauCeti.ae_mem_descConv`: concentration on a measurable submonoid.
 * `TauCeti.ae_mem_descConv_of_antitone`: if each factor `σ l` is carried by `C l`, for sets
   `C l` that decrease in `l` from `l = a` on, and `C a` is a measurable submonoid, then
@@ -162,6 +163,17 @@ s-finite. -/
 theorem descConv_succ' (σ : ℕ → Measure M) (a i : ℕ) [SFinite (σ (a + i))] :
     descConv σ a (i + 1) = σ (a + i) ∗ₘ descConv σ a i := by
   rw [descConv_add, descConv_one]
+
+/-- A descending convolution of nonzero s-finite measures is nonzero: its total mass is the
+product of the total masses of its terms. -/
+theorem descConv_ne_zero {σ : ℕ → Measure M} [∀ k, SFinite (σ k)] (hσ : ∀ k, σ k ≠ 0)
+    (a i : ℕ) : descConv σ a i ≠ 0 := by
+  rw [← measure_univ_ne_zero]
+  induction i generalizing a with
+  | zero => simp
+  | succ i ih =>
+    rw [descConv_succ, mconv_apply_univ]
+    exact mul_ne_zero (ih (a + 1)) (measure_univ_ne_zero.2 (hσ a))
 
 /-- If each factor `σ l` with `a ≤ l < a + i` is a.e. in a measurable set `C` with `1 ∈ C` and
 `C * C ⊆ C`, then `descConv σ a i` is a.e. in `C`. -/

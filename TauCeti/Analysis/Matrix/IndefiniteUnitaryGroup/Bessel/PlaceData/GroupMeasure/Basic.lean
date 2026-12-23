@@ -10,7 +10,6 @@ public import TauCeti.MeasureTheory.Group.Convolution.Ordered
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Orbit
 import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.MeasureTheory.Group.Convolution.Inv
-import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
@@ -40,8 +39,9 @@ defined, and those over floors from `l` on are carried by `G_l`.
 * `TauCeti.PlaceData.inv_partialGroupMeasure_succ`: the recursion for the inverted convolutions.
 * `TauCeti.PlaceData.partialGroupMeasure_of_gt`: above the top floors the convolution is the unit
   mass at `1`.
-* `TauCeti.PlaceData.partialGroupMeasure_ne_zero`, `TauCeti.PlaceData.groupMeasure_ne_zero`: the
-  convolutions over the floors, and the measure of the group, are nonzero.
+* `TauCeti.PlaceData.partialGroupMeasure_ne_zero`, `TauCeti.PlaceData.quotientMeasureFrom_ne_zero`,
+  `TauCeti.PlaceData.groupMeasure_ne_zero`: the convolutions over the floors, and the measure of
+  the group, are nonzero.
 * `TauCeti.PlaceData.quotientMeasureFrom_eq_mconv`, `TauCeti.PlaceData.quotientMeasureFrom_of_gt`:
   `θ_{≥l} = θ_{≥l+1} ∗ θ_l` for `l ≤ ϱ + 1`, and the unit mass at `1` above.
 * `TauCeti.ae_descConv_mem_floorFixingSubgroup`: a descending convolution whose factor of
@@ -143,19 +143,20 @@ instance (l : ℕ) : SFinite (F.quotientMeasureFrom l) := by
 
 variable [ContinuousStar A] [PolishSpace A] [BorelSpace A]
 
-/-- The convolution of the factors `η_a ∗ θ_a` of any floors is nonzero: its total mass is the
-product of the total masses of the factors. -/
+/-- The descending convolution of the factors `η_a ∗ θ_a` over the `i` consecutive floors starting
+at `l` is nonzero, including the empty convolution. -/
 @[simp]
 theorem partialGroupMeasure_ne_zero (l i : ℕ) :
     F.partialGroupMeasure l i ≠ 0 := by
-  rw [← Measure.measure_univ_ne_zero]
-  induction i generalizing l with
-  | zero => simp
-  | succ i ih =>
-    rw [partialGroupMeasure_succ, Measure.mconv_apply_univ, Measure.mconv_apply_univ]
-    exact mul_ne_zero (ih (l + 1)) (mul_ne_zero
-      (Measure.measure_univ_ne_zero.2 (P.floorHeisenbergMeasureAt_ne_zero ϱ hT l))
-      (Measure.measure_univ_ne_zero.2 (F.floorMeasure_ne_zero l)))
+  refine descConv_ne_zero (fun a ↦ ?_) l i
+  rw [← Measure.measure_univ_ne_zero, Measure.mconv_apply_univ]
+  exact mul_ne_zero (Measure.measure_univ_ne_zero.2 (P.floorHeisenbergMeasureAt_ne_zero ϱ hT a))
+    (Measure.measure_univ_ne_zero.2 (F.floorMeasure_ne_zero a))
+
+/-- The convolution `θ_{ϱ+1} ∗ ⋯ ∗ θ_l` of the floor measures from `l` on is nonzero. -/
+@[simp]
+theorem quotientMeasureFrom_ne_zero (l : ℕ) : F.quotientMeasureFrom l ≠ 0 :=
+  descConv_ne_zero F.floorMeasure_ne_zero l _
 
 /-- The measure of the group is nonzero. -/
 @[simp]

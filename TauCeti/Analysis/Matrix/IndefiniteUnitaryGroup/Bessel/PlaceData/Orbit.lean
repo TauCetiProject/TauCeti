@@ -157,9 +157,7 @@ theorem PlaceData.map_frameOrbitPoint_floorMeasure {A : Type*} [CommRing A] [Sta
     rw [P.frameSkew_castSucc, Fin.val_castSucc, F.floorMeasure_of_lt a.isLt]
     exact P.map_frameOrbitPoint_lowerFloorMeasure hT a F.toHyperbolicBasis hu h_mod
 
-/-- **The floor measures are nonzero**: for `l ≤ ϱ` the image of `θ_l` is a nonzero quadric
-measure, `θ_{ϱ+1} = μ_H` is nonzero by a field of the place datum, and above that `θ_l` is the
-unit mass. -/
+/-- The floor measure `θ_l` of a place datum is nonzero for every index `l`. -/
 @[simp]
 theorem PlaceData.floorMeasure_ne_zero {A : Type*} [CommRing A] [StarRing A]
     [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [MeasureSpace A]
