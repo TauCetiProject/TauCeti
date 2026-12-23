@@ -214,51 +214,26 @@ end HasWeakBoundedness
 /-- A bilinear form `B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ` **has off-diagonal kernel** `K` with
 respect to a measure `μ` if `B f g = ∫ x, ∫ y, K x y * f y * g x ∂μ ∂μ` for all compactly
 supported Schwartz functions `f, g` with disjoint supports. -/
-@[expose] def HasOffDiagKernel [MeasurableSpace V]
-    (B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ) (K : V → V → ℂ) (μ : Measure V) : Prop :=
-  ∀ f g : 𝓢(V, ℂ), HasCompactSupport f → HasCompactSupport g →
+structure HasOffDiagKernel [MeasurableSpace V]
+    (B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ) (K : V → V → ℂ) (μ : Measure V) : Prop where
+  /-- The kernel representation on compactly supported test functions with disjoint supports. -/
+  eq_integral : ∀ f g : 𝓢(V, ℂ), HasCompactSupport f → HasCompactSupport g →
     Disjoint (tsupport f) (tsupport g) →
     B f g = ∫ x, ∫ y, K x y * f y * g x ∂μ ∂μ
 
-/-- Unfolding lemma for `HasOffDiagKernel`. -/
+/-- Characterization of `HasOffDiagKernel` by its kernel representation. -/
 theorem hasOffDiagKernel_iff [MeasurableSpace V] {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ}
     {K : V → V → ℂ} {μ : Measure V} :
     HasOffDiagKernel B K μ ↔ ∀ f g : 𝓢(V, ℂ), HasCompactSupport f → HasCompactSupport g →
       Disjoint (tsupport f) (tsupport g) → B f g = ∫ x, ∫ y, K x y * f y * g x ∂μ ∂μ :=
-  Iff.rfl
-
-namespace HasOffDiagKernel
-
-variable [MeasurableSpace V] {B B₁ B₂ : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ}
-  {K K₁ K₂ : V → V → ℂ} {μ : Measure V}
-
-/-- The zero bilinear form has the zero off-diagonal kernel. -/
-theorem zero (μ : Measure V) : HasOffDiagKernel (0 : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ) 0 μ := by
-  intro f g _ _ _; simp
-
-/-- Scaling a bilinear form scales its off-diagonal kernel. -/
-theorem smul (h : HasOffDiagKernel B K μ) (c : ℂ) : HasOffDiagKernel (c • B) (c • K) μ := by
-  intro f g hf hg hdisj
-  simp_rw [LinearMap.smul_apply, smul_eq_mul, Pi.smul_apply, smul_eq_mul, mul_assoc,
-    integral_const_mul]
-  rw [h f g hf hg hdisj]
-  simp_rw [mul_assoc]
-
-/-- Negating a bilinear form negates its off-diagonal kernel. -/
-theorem neg (h : HasOffDiagKernel B K μ) : HasOffDiagKernel (-B) (-K) μ := by
-  have h1 := h.smul (-1 : ℂ)
-  rwa [neg_one_smul ℂ B, neg_one_smul ℂ K] at h1
-
-/-- Negating a bilinear form and its kernel preserves `HasOffDiagKernel`. -/
-@[simp]
-theorem neg_iff : HasOffDiagKernel (-B) (-K) μ ↔ HasOffDiagKernel B K μ :=
-  ⟨fun h ↦ by simpa using h.neg, neg⟩
+  ⟨fun h ↦ h.eq_integral, fun h ↦ ⟨h⟩⟩
 
 /-- For a kernel `K` continuous off the diagonal and compactly supported Schwartz functions
 `f, g` with disjoint supports, the product `(x, y) ↦ K x y * f y * g x` is integrable on
 `V × V` with respect to `μ.prod μ`. -/
-theorem integrable_uncurry [OpensMeasurableSpace V] [SecondCountableTopology V]
-    (μ : Measure V) [IsFiniteMeasureOnCompacts μ] [SFinite μ]
+theorem integrable_kernel_mul_mul_of_continuousOn_of_disjoint [MeasurableSpace V]
+    [OpensMeasurableSpace V] [SecondCountableTopology V]
+    {K : V → V → ℂ} (μ : Measure V) [IsFiniteMeasureOnCompacts μ] [SFinite μ]
     (hK : ContinuousOn (Function.uncurry K) {p : V × V | p.1 ≠ p.2})
     {f g : 𝓢(V, ℂ)} (hf : HasCompactSupport f) (hg : HasCompactSupport g)
     (hdisj : Disjoint (tsupport f) (tsupport g)) :
@@ -278,6 +253,33 @@ theorem integrable_uncurry [OpensMeasurableSpace V] [SecondCountableTopology V]
   exact (integrableOn_iff_integrable_of_support_subset hsupp).1
     (hcont.integrableOn_compact (hg.prod hf))
 
+namespace HasOffDiagKernel
+
+variable [MeasurableSpace V] {B B₁ B₂ : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ}
+  {K K₁ K₂ : V → V → ℂ} {μ : Measure V}
+
+/-- The zero bilinear form has the zero off-diagonal kernel. -/
+theorem zero (μ : Measure V) : HasOffDiagKernel (0 : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ) 0 μ :=
+  ⟨fun f g _ _ _ ↦ by simp⟩
+
+/-- Scaling a bilinear form scales its off-diagonal kernel. -/
+theorem smul (h : HasOffDiagKernel B K μ) (c : ℂ) : HasOffDiagKernel (c • B) (c • K) μ := by
+  refine ⟨fun f g hf hg hdisj ↦ ?_⟩
+  simp_rw [LinearMap.smul_apply, smul_eq_mul, Pi.smul_apply, smul_eq_mul, mul_assoc,
+    integral_const_mul]
+  rw [h.eq_integral f g hf hg hdisj]
+  simp_rw [mul_assoc]
+
+/-- Negating a bilinear form negates its off-diagonal kernel. -/
+theorem neg (h : HasOffDiagKernel B K μ) : HasOffDiagKernel (-B) (-K) μ := by
+  have h1 := h.smul (-1 : ℂ)
+  rwa [neg_one_smul ℂ B, neg_one_smul ℂ K] at h1
+
+/-- Negating a bilinear form and its kernel preserves `HasOffDiagKernel`. -/
+@[simp]
+theorem neg_iff : HasOffDiagKernel (-B) (-K) μ ↔ HasOffDiagKernel B K μ :=
+  ⟨fun h ↦ by simpa using h.neg, neg⟩
+
 /-- The transpose `B.flip` of a bilinear form with an off-diagonal continuous kernel `K` has
 off-diagonal kernel `(x, y) ↦ K y x`. -/
 theorem flip [OpensMeasurableSpace V] [SecondCountableTopology V]
@@ -285,9 +287,9 @@ theorem flip [OpensMeasurableSpace V] [SecondCountableTopology V]
     (h : HasOffDiagKernel B K μ)
     (hK : ContinuousOn (Function.uncurry K) {p : V × V | p.1 ≠ p.2}) :
     HasOffDiagKernel B.flip (fun x y ↦ K y x) μ := by
-  intro f g hf hg hdisj
-  rw [LinearMap.flip_apply, h g f hg hf hdisj.symm]
-  have hint := integrable_uncurry μ hK hg hf hdisj.symm
+  refine ⟨fun f g hf hg hdisj ↦ ?_⟩
+  rw [LinearMap.flip_apply, h.eq_integral g f hg hf hdisj.symm]
+  have hint := integrable_kernel_mul_mul_of_continuousOn_of_disjoint μ hK hg hf hdisj.symm
   rw [integral_integral_swap hint]
   refine integral_congr_ae (ae_of_all _ fun x ↦ integral_congr_ae (ae_of_all _ fun y ↦ ?_))
   ring
@@ -300,10 +302,11 @@ theorem add [OpensMeasurableSpace V] [SecondCountableTopology V]
     (hK₁ : ContinuousOn (Function.uncurry K₁) {p : V × V | p.1 ≠ p.2})
     (hK₂ : ContinuousOn (Function.uncurry K₂) {p : V × V | p.1 ≠ p.2}) :
     HasOffDiagKernel (B₁ + B₂) (K₁ + K₂) μ := by
-  intro f g hf hg hdisj
-  rw [LinearMap.add_apply, LinearMap.add_apply, h₁ f g hf hg hdisj, h₂ f g hf hg hdisj]
-  have hint₁ := integrable_uncurry μ hK₁ hf hg hdisj
-  have hint₂ := integrable_uncurry μ hK₂ hf hg hdisj
+  refine ⟨fun f g hf hg hdisj ↦ ?_⟩
+  rw [LinearMap.add_apply, LinearMap.add_apply, h₁.eq_integral f g hf hg hdisj,
+    h₂.eq_integral f g hf hg hdisj]
+  have hint₁ := integrable_kernel_mul_mul_of_continuousOn_of_disjoint μ hK₁ hf hg hdisj
+  have hint₂ := integrable_kernel_mul_mul_of_continuousOn_of_disjoint μ hK₂ hf hg hdisj
   rw [← integral_add hint₁.integral_prod_left hint₂.integral_prod_left]
   refine integral_congr_ae ?_
   filter_upwards [hint₁.prod_right_ae, hint₂.prod_right_ae] with x hx₁ hx₂
