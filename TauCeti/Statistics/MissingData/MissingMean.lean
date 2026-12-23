@@ -69,21 +69,16 @@ private theorem measurableSet_fst_eq_true :
 
 /-- The observed law conditioned on `R = 1` is the full-data law conditioned on `R = 1`: on that
 event `observe` is the identity. -/
-private theorem cond_map_observe (Q : Measure (Bool × X × ℝ)) :
+theorem cond_map_observe (Q : Measure (Bool × X × ℝ)) :
     (Q.map observe)[|{o | o.1 = true}] = Q[|{w : Bool × X × ℝ | w.1 = true}] := by
   have hS := measurableSet_fst_eq_true (X := X)
   have hpre : observe ⁻¹' {o : Bool × X × ℝ | o.1 = true} = {w | w.1 = true} := by
     ext w
     simp [observe_def]
-  have hres : (Q.restrict {w | w.1 = true}).map observe = Q.restrict {w | w.1 = true} := by
-    conv_rhs => rw [← Measure.map_id (μ := Q.restrict _)]
-    refine Measure.map_congr ?_
-    filter_upwards [ae_restrict_mem hS] with w (hw : w.1 = true)
-    obtain ⟨r, x, y⟩ := w
-    simp only at hw
-    simp [hw, observe_def]
-  rw [ProbabilityTheory.cond, ProbabilityTheory.cond, Measure.map_apply measurable_observe hS, hpre,
-    Measure.restrict_map measurable_observe hS, hpre, hres]
+  rw [← map_cond_preimage measurable_observe.aemeasurable hS.nullMeasurableSet, hpre]
+  refine (Measure.map_congr (ae_cond_of_forall_mem hS ?_)).trans Measure.map_id
+  rintro ⟨r, x, y⟩ (hr : r = true)
+  simp [hr]
 
 /-- **Identification of a missing mean.** If the full-data law `Q` is missing at random with a
 propensity `π₀ ≥ δ > 0` and the response is integrable, the identified mean of the observed law
