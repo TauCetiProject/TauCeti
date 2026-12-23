@@ -71,9 +71,12 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 All are generic conditional-expectation facts (no exchangeability/tail/directing-measure
 hypotheses), each the bridge for a downstream construction.
 
-The first two are adapted from `cameronfreer/exchangeability` (`Probability/CondExp.lean` and
-`Probability/Martingale/Convergence.lean`, pin `e0532e59ceff23edab44dda9ab0655debbc9cc22`); the
-third from `Graphon/LevyDownward.lean` in `cameronfreer/graphon` (Apache 2.0) at commit
+`condExp_comp_ae_eq_of_pair_law_eq` and
+`condExp_ae_eq_of_forall_condExp_ae_eq_of_tendsto_eLpNorm` are adapted from
+`cameronfreer/exchangeability` (`Probability/CondExp.lean` and
+`Probability/Martingale/Convergence.lean`, pin `e0532e59ceff23edab44dda9ab0655debbc9cc22`);
+`condExp_ae_eq_integral_of_forall_zero_or_one` is adapted from
+`Graphon/LevyDownward.lean` in `cameronfreer/graphon` (Apache 2.0) at commit
 `175911f9d2e053f2a33d966658dfce0e4ae2811d`. `lintegral_ofReal_posPart_condExp_sub_le` is adapted
 from `cameronfreer/exchangeability` (`Probability/Martingale/Crossings/Bounds.lean`, same pin).
 `integral_mul_eq_of_forall_setIntegral_eq` and
