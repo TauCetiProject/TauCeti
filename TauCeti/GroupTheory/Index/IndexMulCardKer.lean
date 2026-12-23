@@ -24,8 +24,8 @@ Tate–Shafarevich groups. An infinite cokernel or kernel counts as `0`.
 * `AddMonoidHom.indexMulCardKer_ne_zero_iff`: `Q(f, g) ≠ 0` exactly when the cokernel of `f` and
   the kernel of `g` are finite.
 * `AddMonoidHom.indexMulCardKer_id`: `Q(id, id) = 1`.
-* `AddMonoidHom.indexMulCardKer_comp`: `Q(f' ∘ f, g' ∘ g) = Q(f', g') · Q(f, g)` when `f'` is
-  injective and `g` is surjective.
+* `AddMonoidHom.indexMulCardKer_comp`: `Q(f' ∘ f, g' ∘ g) = Q(f', g') · Q(f, g)` when
+  `ker f' ≤ f(M)` and `ker g' ≤ g(D)`, for instance when `f'` is injective and `g` is surjective.
 * `AddMonoidHom.indexMulCardKer_prodMap`: `Q(f × f', g × g') = Q(f, g) · Q(f', g')`.
 
 ## References
@@ -64,15 +64,14 @@ theorem indexMulCardKer_id : (AddMonoidHom.id M).indexMulCardKer (AddMonoidHom.i
   rw [range_eq_top_of_surjective _ Function.surjective_id, AddSubgroup.index_top, ker_id,
     AddSubgroup.card_bot, mul_one]
 
-/-- **`Q` is multiplicative under composition** when the outer map `f'` is injective and the inner
-map `g` is surjective. -/
+/-- **`Q` is multiplicative under composition** when the kernel of the outer map `f'` lies in the
+range of `f` and the kernel of `g'` lies in the range of the inner map `g`. -/
 theorem indexMulCardKer_comp (f : M →+ N) {f' : N →+ P} (g : D →+ E) (g' : E →+ F)
-    (hf' : Function.Injective f') (hg : Function.Surjective g) :
+    (hf' : f'.ker ≤ f.range) (hg : g'.ker ≤ g.range) :
     (f'.comp f).indexMulCardKer (g'.comp g) = f'.indexMulCardKer g' * f.indexMulCardKer g := by
   unfold indexMulCardKer
-  rw [range_comp, AddSubgroup.index_map_of_injective _ hf', ← comap_ker,
-    AddSubgroup.natCard_comap_of_le_range g'.ker g
-      (by rw [range_eq_top_of_surjective _ hg]; exact le_top)]
+  rw [range_comp, AddSubgroup.index_map, sup_eq_left.2 hf', ← comap_ker,
+    AddSubgroup.natCard_comap_of_le_range g'.ker g hg]
   ac_rfl
 
 /-- **`Q` is multiplicative under products.** -/

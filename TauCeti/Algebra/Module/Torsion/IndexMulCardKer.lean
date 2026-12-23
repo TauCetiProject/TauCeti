@@ -43,7 +43,8 @@ theorem indexMulCardKer_nsmul (M D : Type*) [AddCommGroup M] [Module.Free ℤ M]
       n ^ Module.finrank ℤ M * Nat.card (AddSubgroup.torsionBy D (n : ℤ)) := by
   rw [AddMonoidHom.indexMulCardKer_def, AddSubgroup.index_range_nsmul]
   congr 1
-  exact TauCeti.natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy D n
+  exact (TauCeti.natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy D n).trans
+    (Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ (Submodule.mem_toAddSubgroup _).symm))
 
 /-- **`Q` of multiplication by a prime `p`** on a free finite `ℤ`-module `M` and on
 `(ℚ_p ⧸ ℤ_p) ^ ι` is `p ^ (rank M + #ι)`. -/
