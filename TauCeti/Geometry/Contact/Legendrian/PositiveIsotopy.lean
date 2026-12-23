@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Flow
 public import TauCeti.Geometry.Manifold.SmoothIsotopy.Diffeotopy
 import TauCeti.Geometry.Manifold.Instances.Icc.Curve.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
-import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 
 /-!
@@ -22,7 +21,9 @@ nonnegative, negative or nonpositive when the contact form evaluated on the time
 motion is positive, nonnegative, negative or nonpositive at every time and every point. An isotopy
 need not satisfy any of these conditions. Multiplying the contact form by a positive function
 preserves all four, so they depend only on the contact structure and its coorientation. Reversing
-time exchanges positive with negative and nonnegative with nonpositive isotopies.
+time exchanges positive with negative and nonnegative with nonpositive isotopies. A monotone change
+of time preserves nonnegative and nonpositive isotopies, and a constant isotopy at a Legendrian
+embedding is both.
 
 An ambient diffeotopy whose time slices preserve the contact structure moves Legendrian embeddings
 through Legendrian embeddings. In particular, on a manifold without boundary points, a complete
@@ -71,6 +72,45 @@ theorem contactVelocity_of_eq_smul {β : SmoothForm I M ℝ 1} {a : M → ℝ}
     F.contactVelocity β t x = a (F (t, x)) * F.contactVelocity α t x := by
   rw [contactVelocity, contactVelocity, hβ, _root_.smul_apply, smul_eq_mul]
 
+/-- A constant isotopy has contact velocity zero. -/
+@[simp]
+theorem _root_.ContMDiffMap.contactVelocity_smoothIsotopyRefl (f : C^n⟮J, N; I, M⟯)
+    (hf : Manifold.IsSmoothEmbedding J I n f) (t : unitInterval) (x : N) :
+    (f.smoothIsotopyRefl hf).contactVelocity α t x = 0 := by
+  have hcurve : (fun s : unitInterval ↦ f.smoothIsotopyRefl hf (s, x)) = fun _ ↦ f x :=
+    funext fun s ↦ f.smoothIsotopyRefl_apply hf (s, x)
+  rw [contactVelocity, hcurve, ContMDiffMap.smoothIsotopyRefl_apply, mfderiv_const, zero_apply]
+  exact (α.val _).map_coord_zero 0 rfl
+
+/-- The chain rule for the contact form on the velocity of a curve `γ` in changed time `ρ`. -/
+private theorem apply_mfderiv_comp_one {γ : unitInterval → M} {ρ : unitInterval → unitInterval}
+    {t : unitInterval} (hρ : MDifferentiableAt (𝓡∂ 1) (𝓡∂ 1) ρ t)
+    (hchain : mfderiv (𝓡∂ 1) I (γ ∘ ρ) t =
+      (mfderiv (𝓡∂ 1) I γ (ρ t)).comp (mfderiv (𝓡∂ 1) (𝓡∂ 1) ρ t)) :
+    α.val (γ (ρ t)) ![mfderiv (𝓡∂ 1) I (γ ∘ ρ) t 1] =
+      derivWithin (fun r ↦ (ρ (Set.projIcc 0 1 zero_le_one r) : ℝ)) (Set.Icc 0 1) t *
+        α.val (γ (ρ t)) ![mfderiv (𝓡∂ 1) I γ (ρ t) 1] := by
+  rw [hchain, ContinuousLinearMap.comp_apply, mfderiv_Icc_Icc_apply_one_eq_derivWithin_smul hρ,
+    map_smul, ContinuousAlternatingMap.vecCons_smul, smul_eq_mul]
+
+/-- A change of time `ρ` multiplies the contact velocity by the derivative of `ρ`, one-sided at the
+endpoints, and reads it at the new time. -/
+theorem contactVelocity_reparam (hn : 1 ≤ n)
+    (ρ : C^n⟮𝓡∂ 1, unitInterval; 𝓡∂ 1, unitInterval⟯) (h₀ : ρ 0 = 0) (h₁ : ρ 1 = 1)
+    (t : unitInterval) (x : N) :
+    (F.reparam ρ h₀ h₁).contactVelocity α t x =
+      derivWithin (fun r ↦ (ρ (Set.projIcc 0 1 zero_le_one r) : ℝ)) (Set.Icc 0 1) t *
+        F.contactVelocity α (ρ t) x := by
+  have hn0 : n ≠ 0 := (one_pos.trans_le hn).ne'
+  have hρ : MDifferentiableAt (𝓡∂ 1) (𝓡∂ 1) ρ t := ρ.contMDiff.mdifferentiableAt hn0
+  have hF : MDifferentiableAt (𝓡∂ 1) I (fun s : unitInterval ↦ F (s, x)) (ρ t) :=
+    (F.contMDiff.comp (contMDiff_id.prodMk contMDiff_const)).mdifferentiableAt hn0
+  have hcurve : (fun s : unitInterval ↦ F.reparam ρ h₀ h₁ (s, x)) =
+      (fun s : unitInterval ↦ F (s, x)) ∘ ρ :=
+    funext fun s ↦ F.reparam_apply ρ h₀ h₁ (s, x)
+  rw [contactVelocity, contactVelocity, hcurve, reparam_apply]
+  exact apply_mfderiv_comp_one α hρ (mfderiv_comp t hF hρ)
+
 /-- Reversing time negates the contact velocity, read at the reversed time. -/
 @[simp]
 theorem contactVelocity_symm (t : unitInterval) (x : N) :
@@ -95,9 +135,8 @@ theorem contactVelocity_symm (t : unitInterval) (x : N) :
         (mfderiv (𝓡∂ 1) (𝓡∂ 1) unitInterval.symm t) :=
     (σ.isLocalDiffeomorph t).mfderiv_comp one_ne_zero _
   have hσ : MDifferentiableAt (𝓡∂ 1) (𝓡∂ 1) unitInterval.symm t := σ.mdifferentiable one_ne_zero t
-  rw [contactVelocity, contactVelocity, hcurve, symm_apply, hchain,
-    ContinuousLinearMap.comp_apply, mfderiv_Icc_Icc_apply_one_eq_derivWithin_smul hσ,
-    hderiv, map_smul, ContinuousAlternatingMap.vecCons_smul, neg_one_smul]
+  rw [contactVelocity, contactVelocity, hcurve, symm_apply, ← neg_one_mul, ← hderiv]
+  exact apply_mfderiv_comp_one α hσ hchain
 
 end Velocity
 
@@ -111,6 +150,21 @@ def IsLegendrian (D : (y : M) → Submodule ℝ (TangentSpace I y)) : Prop :=
 theorem isLegendrian_iff (D : (y : M) → Submodule ℝ (TangentSpace I y)) :
     F.IsLegendrian D ↔ ∀ t : unitInterval, IsLegendrianEmbedding J D (fun x ↦ F (t, x)) :=
   Iff.rfl
+
+/-- A constant isotopy is Legendrian exactly when it is constant at a Legendrian embedding. -/
+@[simp]
+theorem _root_.ContMDiffMap.isLegendrian_smoothIsotopyRefl_iff
+    (hf : Manifold.IsSmoothEmbedding J I ∞ f) {D : (y : M) → Submodule ℝ (TangentSpace I y)} :
+    (f.smoothIsotopyRefl hf).IsLegendrian D ↔ IsLegendrianEmbedding J D f := by
+  simp only [isLegendrian_iff, ContMDiffMap.smoothIsotopyRefl_apply, forall_const]
+
+/-- A change of time preserves Legendrian isotopies. -/
+theorem IsLegendrian.reparam {F : SmoothIsotopy f g}
+    {D : (y : M) → Submodule ℝ (TangentSpace I y)} (h : F.IsLegendrian D)
+    (ρ : C^∞⟮𝓡∂ 1, unitInterval; 𝓡∂ 1, unitInterval⟯) (h₀ : ρ 0 = 0) (h₁ : ρ 1 = 1) :
+    (F.reparam ρ h₀ h₁).IsLegendrian D := by
+  simp only [isLegendrian_iff, reparam_apply]
+  exact fun t ↦ (F.isLegendrian_iff D).1 h (ρ t)
 
 /-- Reversing time preserves Legendrian isotopies. -/
 @[simp]
@@ -173,6 +227,49 @@ theorem IsNegativeLegendrian.isNonpositiveLegendrian {F : SmoothIsotopy f g}
   (F.isNonpositiveLegendrian_iff α).2
     ⟨((F.isNegativeLegendrian_iff α).1 h).1,
       fun t x ↦ (((F.isNegativeLegendrian_iff α).1 h).2 t x).le⟩
+
+/-- A constant isotopy is nonnegative exactly when it is constant at a Legendrian embedding. -/
+@[simp]
+theorem _root_.ContMDiffMap.isNonnegativeLegendrian_smoothIsotopyRefl_iff
+    (hf : Manifold.IsSmoothEmbedding J I ∞ f) :
+    (f.smoothIsotopyRefl hf).IsNonnegativeLegendrian α ↔
+      IsLegendrianEmbedding J α.kerDistribution f := by
+  simp [isNonnegativeLegendrian_iff]
+
+/-- A constant isotopy is nonpositive exactly when it is constant at a Legendrian embedding. -/
+@[simp]
+theorem _root_.ContMDiffMap.isNonpositiveLegendrian_smoothIsotopyRefl_iff
+    (hf : Manifold.IsSmoothEmbedding J I ∞ f) :
+    (f.smoothIsotopyRefl hf).IsNonpositiveLegendrian α ↔
+      IsLegendrianEmbedding J α.kerDistribution f := by
+  simp [isNonpositiveLegendrian_iff]
+
+/-- A monotone change of time has nonnegative derivative. -/
+private theorem derivWithin_projIcc_nonneg {ρ : unitInterval → unitInterval} (hρ : Monotone ρ)
+    (t : unitInterval) :
+    0 ≤ derivWithin (fun r ↦ (ρ (Set.projIcc 0 1 zero_le_one r) : ℝ)) (Set.Icc 0 1) t :=
+  (((Subtype.val_monotone _).comp (hρ.comp (Set.monotone_projIcc _))).monotoneOn
+    _).derivWithin_nonneg
+
+/-- A monotone change of time preserves nonnegative Legendrian isotopies. -/
+theorem IsNonnegativeLegendrian.reparam {F : SmoothIsotopy f g} {α : SmoothForm I M ℝ 1}
+    (h : F.IsNonnegativeLegendrian α) (ρ : C^∞⟮𝓡∂ 1, unitInterval; 𝓡∂ 1, unitInterval⟯)
+    (h₀ : ρ 0 = 0) (h₁ : ρ 1 = 1) (hρ : Monotone ρ) :
+    (F.reparam ρ h₀ h₁).IsNonnegativeLegendrian α := by
+  rw [isNonnegativeLegendrian_iff] at h ⊢
+  refine ⟨h.1.reparam ρ h₀ h₁, fun t x ↦ ?_⟩
+  rw [F.contactVelocity_reparam α (by simp)]
+  exact mul_nonneg (derivWithin_projIcc_nonneg hρ t) (h.2 _ _)
+
+/-- A monotone change of time preserves nonpositive Legendrian isotopies. -/
+theorem IsNonpositiveLegendrian.reparam {F : SmoothIsotopy f g} {α : SmoothForm I M ℝ 1}
+    (h : F.IsNonpositiveLegendrian α) (ρ : C^∞⟮𝓡∂ 1, unitInterval; 𝓡∂ 1, unitInterval⟯)
+    (h₀ : ρ 0 = 0) (h₁ : ρ 1 = 1) (hρ : Monotone ρ) :
+    (F.reparam ρ h₀ h₁).IsNonpositiveLegendrian α := by
+  rw [isNonpositiveLegendrian_iff] at h ⊢
+  refine ⟨h.1.reparam ρ h₀ h₁, fun t x ↦ ?_⟩
+  rw [F.contactVelocity_reparam α (by simp)]
+  exact mul_nonpos_of_nonneg_of_nonpos (derivWithin_projIcc_nonneg hρ t) (h.2 _ _)
 
 /-- The time reversal of an isotopy is positive exactly when the isotopy is negative. -/
 @[simp]
@@ -277,20 +374,11 @@ theorem contactVelocity_smoothIsotopy (hn : 1 ≤ n) (Φ : Diffeotopy I n M)
     (t : unitInterval) (x : N) :
     (Φ.smoothIsotopy f hf).contactVelocity α t x =
       α.val (Φ (t, f x)) ![Φ.velocity t (Φ (t, f x))] := by
-  have huncurry : Function.uncurry (fun y : M ↦ fun s : unitInterval ↦ Φ (s, y)) =
-      Φ.cylinderMap := by
-    funext p
-    exact (Φ.cylinderMap_apply p).symm
-  have hd : MDifferentiableAt (I.prod (𝓡∂ 1)) I
-      (Function.uncurry (fun y : M ↦ fun s : unitInterval ↦ Φ (s, y))) (f x, t) := by
-    rw [huncurry]
-    exact Φ.contMDiff_cylinderMap.mdifferentiableAt (one_pos.trans_le hn).ne'
-  have hvel := hd.mfderiv_uncurry_apply_zero_mk (1 : TangentSpace (𝓡∂ 1) t)
-  rw [huncurry, ← Φ.velocity_apply] at hvel
   have hcurve : (fun s : unitInterval ↦ Φ.smoothIsotopy f hf (s, x)) =
       fun s ↦ Φ (s, f x) :=
     funext fun s ↦ Φ.smoothIsotopy_apply f hf (s, x)
-  rw [SmoothIsotopy.contactVelocity_def, smoothIsotopy_apply, hcurve, ← hvel]
+  rw [SmoothIsotopy.contactVelocity_def, smoothIsotopy_apply, hcurve,
+    Φ.velocity_apply_eq_mfderiv hn]
 
 end Diffeotopy
 
