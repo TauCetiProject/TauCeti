@@ -26,8 +26,13 @@ This gives the Dyck-word model of planar matchings,
 planar matchings. In the Temperley–Lieb picture the word records, from left to right along the
 cyclic boundary of a diagram, which points are the left feet of their arcs.
 
+The same information is available with values in `Bool` and for all perfect matchings, planar or
+not: `TauCeti.PerfectMatching.openingWord` is `true` at the points where an arc opens.
+
 ## Main definitions
 
+* `TauCeti.PerfectMatching.openingWord`: the points at which the arcs of a perfect matching open,
+  as a function to `Bool`.
 * `TauCeti.PlanarMatching.dyckStep x a`: the step `U` if the arc of `x` at `a` opens at `a`, and
   `D` if it closes there.
 * `TauCeti.PlanarMatching.toDyckWord x`: the Dyck word `dyckStep x 0, …, dyckStep x (k - 1)`.
@@ -37,7 +42,8 @@ cyclic boundary of a diagram, which points are the left feet of their arcs.
 ## Main results
 
 * `TauCeti.PlanarMatching.dyckStep_injective`: a planar matching is determined by the points at
-  which its arcs open.
+  which its arcs open. `TauCeti.PlanarMatching.openingWord_injective` states this for the function
+  to `Bool`.
 * `TauCeti.PlanarMatching.card_planarMatching`: there are `catalan n` planar matchings of `2 * n`
   points.
 * `TauCeti.PlanarMatching.toList_toDyckWord_nested`: the fully nested matching is the word
@@ -58,6 +64,28 @@ inverse of `dyckWordEquiv` is the computable search `Fintype.bijInv`.
 public section
 
 open DyckStep Finset
+
+namespace TauCeti.PerfectMatching
+
+variable {α : Type*} [LinearOrder α]
+
+/-- The opening word of a perfect matching: `true` at the points where an arc opens and `false` at
+the points where an arc closes. -/
+def openingWord (σ : PerfectMatching α) (a : α) : Bool := decide (a < σ.val a)
+
+/-- The opening word of a perfect matching is `true` exactly where an arc opens. -/
+@[simp]
+theorem openingWord_eq_true_iff {σ : PerfectMatching α} {a : α} :
+    σ.openingWord a = true ↔ a < σ.val a := decide_eq_true_iff
+
+/-- The opening word of a perfect matching is `false` exactly where an arc closes. -/
+@[simp]
+theorem openingWord_eq_false_iff {σ : PerfectMatching α} {a : α} :
+    σ.openingWord a = false ↔ σ.val a < a := by
+  rw [← Bool.not_eq_true, openingWord_eq_true_iff, not_lt]
+  exact ⟨fun h ↦ h.lt_of_ne (σ.apply_ne a), le_of_lt⟩
+
+end TauCeti.PerfectMatching
 
 namespace TauCeti.PlanarMatching
 
@@ -199,6 +227,18 @@ theorem dyckStep_injective : Function.Injective (dyckStep (k := k)) := by
     · rw [x.val.apply_apply] at hb' ⊢
       omega
   exact PlanarMatching.ext fun a => (apply_eq_of_forall_opening fun b _ hb => H _ b hb rfl).symm
+
+/-- A planar matching is determined by its opening word. -/
+theorem openingWord_injective :
+    Function.Injective fun x : PlanarMatching k => x.val.openingWord := fun x y h => by
+  refine dyckStep_injective (funext fun a => ?_)
+  have ha : a < x.val.val a ↔ a < y.val.val a := by
+    rw [← PerfectMatching.openingWord_eq_true_iff, ← PerfectMatching.openingWord_eq_true_iff]
+    exact iff_of_eq (congrArg (· = true) (congrFun h a))
+  by_cases hx : a < x.val.val a
+  · rw [dyckStep_eq_U_iff.2 hx, dyckStep_eq_U_iff.2 (ha.1 hx)]
+  · rw [dyckStep_eq_D_iff.2 ((not_lt.1 hx).lt_of_ne (x.val.apply_ne a)),
+      dyckStep_eq_D_iff.2 ((not_lt.1 (mt ha.2 hx)).lt_of_ne (y.val.apply_ne a))]
 
 /-- **The Dyck word of a planar matching determines it.** -/
 theorem toDyckWord_injective : Function.Injective (toDyckWord (k := k)) := fun _ _ h =>

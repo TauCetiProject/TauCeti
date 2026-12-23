@@ -7,11 +7,10 @@ module
 
 public import TauCeti.Algebra.TemperleyLieb.MarkovTrace
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching.Weight
-public import TauCeti.Combinatorics.PlanarMatching.Basic
+public import TauCeti.Combinatorics.PlanarMatching.DyckWord
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
 public import Mathlib.Order.PiLex
 import TauCeti.Combinatorics.Enumerative.PerfectMatching.ArcProduct
-import TauCeti.Combinatorics.PlanarMatching.DyckWord
 import TauCeti.LinearAlgebra.Basis.OfTriangular
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.RingTheory.FiniteType
@@ -25,9 +24,9 @@ over the arcs of `D` of the cups of the spin model of the Temperley–Lieb algeb
 (`TauCeti.TemperleyLieb.matchingVector`).
 
 * For every unit `q` of a commutative ring, the vectors of the planar matchings are linearly
-  independent (`TauCeti.TemperleyLieb.linearIndependent_matchingVector`). More precisely, they are
-  determined by their values at the words that have `true` where an arc opens and `false` where it
-  closes, and these values are arbitrary
+  independent (`TauCeti.TemperleyLieb.linearIndependent_matchingVector`). More precisely, a
+  linear combination of them is determined by its values at the opening words of the planar
+  matchings (`TauCeti.PerfectMatching.openingWord`), and these values are arbitrary
   (`TauCeti.TemperleyLieb.bijective_sum_mul_matchingVector_openingWord`).
 * At `q = 1` a matrix multiplies the cup by its determinant. So a matrix `g` multiplies the vector
   of every perfect matching, planar or not, by `det g ^ (k / 2)`
@@ -39,7 +38,6 @@ over the arcs of `D` of the cups of the spin model of the Temperley–Lieb algeb
 ## Main definitions
 
 * `TauCeti.TemperleyLieb.matchingVector`: the vector of a perfect matching.
-* `TauCeti.TemperleyLieb.openingWord`: the word of the points at which the arcs open.
 
 ## References
 
@@ -68,79 +66,54 @@ theorem matchingVector_apply (q : Rˣ) (D : PerfectMatching (Fin k)) (s : Fin k 
     matchingVector q D s = ∏ i with i < D.val i, spinCup q (s i) (s (D.val i)) := by
   rw [matchingVector, PerfectMatching.weight_def, prod_filter]
 
-/-- The word of a perfect matching, with `true` at the points where an arc opens. -/
-def openingWord (D : PerfectMatching (Fin k)) (i : Fin k) : Bool := decide (i < D.val i)
-
-/-- The word of a perfect matching is `true` exactly where an arc opens. -/
-@[simp]
-theorem openingWord_eq_true_iff {D : PerfectMatching (Fin k)} {i : Fin k} :
-    openingWord D i = true ↔ i < D.val i := decide_eq_true_iff
-
-/-- The word of a perfect matching is `false` exactly where an arc closes. -/
-@[simp]
-theorem openingWord_eq_false_iff {D : PerfectMatching (Fin k)} {i : Fin k} :
-    openingWord D i = false ↔ D.val i < i := by
-  rw [← Bool.not_eq_true, openingWord_eq_true_iff, not_lt]
-  exact ⟨fun h ↦ h.lt_of_ne (D.apply_ne i), le_of_lt⟩
-
-/-- A planar matching is determined by the points at which its arcs open. -/
-theorem openingWord_injective :
-    Function.Injective fun x : PlanarMatching k ↦ openingWord x.val := fun x y h ↦ by
-  refine PlanarMatching.dyckStep_injective (funext fun i ↦ ?_)
-  have hi : i < x.val.val i ↔ i < y.val.val i := by
-    rw [← openingWord_eq_true_iff, ← openingWord_eq_true_iff]
-    exact iff_of_eq (congrArg (· = true) (congrFun h i))
-  by_cases hx : i < x.val.val i
-  · rw [PlanarMatching.dyckStep_eq_U_iff.2 hx, PlanarMatching.dyckStep_eq_U_iff.2 (hi.1 hx)]
-  · rw [PlanarMatching.dyckStep_eq_D_iff.2 ((not_lt.1 hx).lt_of_ne (x.val.apply_ne i)),
-      PlanarMatching.dyckStep_eq_D_iff.2
-        ((not_lt.1 (mt hi.2 hx)).lt_of_ne (y.val.apply_ne i))]
-
-/-- The value of the vector of a perfect matching at its own word is a unit. -/
+/-- The value of the vector of a perfect matching at its opening word is a unit. -/
 theorem isUnit_matchingVector_openingWord (q : Rˣ) (D : PerfectMatching (Fin k)) :
-    IsUnit (matchingVector q D (openingWord D)) := by
+    IsUnit (matchingVector q D D.openingWord) := by
   rw [matchingVector_apply]
   refine IsUnit.prod_iff.2 fun i hi ↦ ?_
   have hi : i < D.val i := (mem_filter.1 hi).2
-  rw [openingWord_eq_true_iff.2 hi, openingWord_eq_false_iff.2 (by rwa [D.apply_apply]),
-    spinCup_true_false]
+  rw [PerfectMatching.openingWord_eq_true_iff.2 hi,
+    PerfectMatching.openingWord_eq_false_iff.2 (by rwa [D.apply_apply]), spinCup_true_false]
   exact q.isUnit.neg
 
 /-- The vector of a perfect matching vanishes at every word that is lexicographically greater than
-the word of the matching. -/
-theorem toLex_le_toLex_openingWord {q : Rˣ} {D : PerfectMatching (Fin k)} {s : Fin k → Bool}
-    (h : matchingVector q D s ≠ 0) : toLex s ≤ toLex (openingWord D) := by
+the opening word of the matching. -/
+theorem toLex_le_toLex_openingWord_of_matchingVector_ne_zero {q : Rˣ}
+    {D : PerfectMatching (Fin k)} {s : Fin k → Bool} (h : matchingVector q D s ≠ 0) :
+    toLex s ≤ toLex D.openingWord := by
   by_contra! hlt
-  obtain ⟨i, hi, hsi⟩ : ∃ i, (∀ j < i, openingWord D j = s j) ∧ openingWord D i < s i := hlt
+  obtain ⟨i, hi, hsi⟩ : ∃ i, (∀ j < i, D.openingWord j = s j) ∧ D.openingWord i < s i := hlt
   obtain ⟨hf, ht⟩ := Bool.lt_iff.1 hsi
-  have hclose : D.val i < i := openingWord_eq_false_iff.1 hf
+  have hclose : D.val i < i := PerfectMatching.openingWord_eq_false_iff.1 hf
   have hopen : D.val i < D.val (D.val i) := by rwa [D.apply_apply]
   refine h ((matchingVector_apply q D s).trans
     (prod_eq_zero (mem_filter.2 ⟨mem_univ (D.val i), hopen⟩) ?_))
-  rw [D.apply_apply, ht, ← hi _ hclose, openingWord_eq_true_iff.2 hopen, spinCup_self]
+  rw [D.apply_apply, ht, ← hi _ hclose, PerfectMatching.openingWord_eq_true_iff.2 hopen,
+    spinCup_self]
 
-/-- **The vectors of the planar matchings at the words of the planar matchings**: a linear
-combination of the vectors is determined by its values at these words, and the values are arbitrary.
-The proof is that the matrix of values is triangular with units on the diagonal. -/
+/-- **The vectors of the planar matchings at the opening words of the planar matchings**: a linear
+combination of the vectors is determined by its values at these words, and the values are
+arbitrary. -/
 theorem bijective_sum_mul_matchingVector_openingWord (q : Rˣ) :
     Function.Bijective fun (c : PlanarMatching k → R) (y : PlanarMatching k) ↦
-      ∑ x, c x * matchingVector q x.val (openingWord y.val) := by
+      ∑ x, c x * matchingVector q x.val y.val.openingWord := by
   classical
+  -- The matrix of values is triangular with units on the diagonal.
   let E : (PlanarMatching k → R) →ₗ[R] PlanarMatching k → R :=
-    Fintype.linearCombination R fun x y ↦ matchingVector q x.val (openingWord y.val)
+    Fintype.linearCombination R fun x y ↦ matchingVector q x.val y.val.openingWord
   suffices hE : Function.Surjective E by
     have h : (E : (PlanarMatching k → R) → PlanarMatching k → R) = fun c y ↦
-        ∑ x, c x * matchingVector q x.val (openingWord y.val) := by
+        ∑ x, c x * matchingVector q x.val y.val.openingWord := by
       ext c y
       simp [E, Fintype.linearCombination_apply]
     rw [← h]
     exact ⟨OrzechProperty.injective_of_surjective_endomorphism E hE, hE⟩
   rw [← LinearMap.range_eq_top]
-  have hval (x y) : E (Pi.single x 1) y = matchingVector q x.val (openingWord y.val) := by
+  have hval (x y) : E (Pi.single x 1) y = matchingVector q x.val y.val.openingWord := by
     simp [E, Fintype.linearCombination_apply_single]
   let b := Pi.basisFun R (PlanarMatching k)
   refine b.eq_top_of_mem_of_sub_smul_mem_span_image_apply_lt
-    (fun x ↦ toLex (openingWord x.val)) (v := fun x ↦ E (Pi.single x 1))
+    (fun x ↦ toLex x.val.openingWord) (v := fun x ↦ E (Pi.single x 1))
     (u := fun x ↦ E (Pi.single x 1) x)
     (fun x ↦ by rw [hval]; exact isUnit_matchingVector_openingWord q x.val) (fun x ↦ ?_)
     (fun x ↦ ⟨_, rfl⟩)
@@ -151,10 +124,11 @@ theorem bijective_sum_mul_matchingVector_openingWord (q : Rˣ) :
   have hyx : y ≠ x := by
     rintro rfl
     simp [b] at hne
-  have h : matchingVector q x.val (openingWord y.val) ≠ 0 := by
+  have h : matchingVector q x.val y.val.openingWord ≠ 0 := by
     rw [← hval]
     simpa [b, hyx] using hne
-  exact (toLex_le_toLex_openingWord h).lt_of_ne fun h ↦ hyx (openingWord_injective (toLex_inj.1 h))
+  exact (toLex_le_toLex_openingWord_of_matchingVector_ne_zero h).lt_of_ne fun h ↦
+    hyx (PlanarMatching.openingWord_injective (toLex_inj.1 h))
 
 /-- **The vectors of the planar matchings are linearly independent**, for every unit `q` of a
 commutative ring. -/
@@ -162,7 +136,7 @@ theorem linearIndependent_matchingVector (q : Rˣ) :
     LinearIndependent R fun x : PlanarMatching k ↦ matchingVector q x.val := by
   refine Fintype.linearIndependent_iff.2 fun c hc ↦ congrFun ?_
   refine (bijective_sum_mul_matchingVector_openingWord q).injective (funext fun y ↦ ?_)
-  simpa using congrFun hc (openingWord y.val)
+  simpa using congrFun hc y.val.openingWord
 
 /-! ### The action of matrices -/
 
@@ -188,9 +162,7 @@ theorem kroneckerPower_mulVec_matchingVector (g : Matrix Bool Bool R)
   have harc (h : Fin k → R) : ∏ i with i < D.val i, h i = ∏ i : {i // i < D.val i}, h i :=
     prod_subtype _ (fun i ↦ by simp) h
   have hdet : ∏ _i : {i // i < D.val i}, g.det = g.det ^ (k / 2) := by
-    refine (harc fun _ ↦ g.det).symm.trans ((prod_filter _ _).trans ?_)
-    refine (D.weight_def fun _ _ ↦ g.det).symm.trans ?_
-    rw [PerfectMatching.weight_const, Fintype.card_fin]
+    rw [prod_const, card_univ, D.card_arcs, Fintype.card_fin]
   funext s
   simp only [Matrix.mulVec, dotProduct, kroneckerPower_apply, matchingVector_apply, harc,
     Pi.smul_apply, smul_eq_mul, D.prod_eq_prod_arcs fun i ↦ g (s i) _, ← prod_mul_distrib]
