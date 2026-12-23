@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Limit
 
-import TauCeti.Topology.Order.OrderClosed
+import TauCeti.Topology.Order.FiniteFamily
 
 /-!
 # Interpolating time changes on a finite grid

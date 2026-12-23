@@ -15,6 +15,7 @@ import Mathlib.Topology.MetricSpace.ProperSpace
 import Mathlib.Order.Filter.AtTopBot.CountablyGenerated
 import Mathlib.Topology.OpenPartialHomeomorph.Continuity
 import Mathlib.Topology.UniformSpace.UniformApproximation
+import TauCeti.Topology.EMetricSpace.Basic
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
@@ -520,16 +521,12 @@ theorem exists_tendstoLocallyUniformly_of_edist_le_of_tsum_ne_top {X Y : Type*}
   choose y hyC hy using hlim
   refine ⟨y, hyC, tendstoLocallyUniformly_of_forall_exists_nhds fun x ↦ ?_⟩
   obtain ⟨U, hU, hUz⟩ := hz x
-  obtain ⟨N, hN⟩ := eventually_atTop.1 hUz
-  refine ⟨U, hU, EMetric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_⟩
   -- On `U`, the distance from `z k` to the limit is at most the tail `∑' m, d (m + k)`.
-  filter_upwards [(ENNReal.tendsto_sum_nat_add d hd).eventually_lt_const hε, eventually_ge_atTop N]
-    with k hk hNk t ht
-  rw [edist_comm]
-  refine lt_of_le_of_lt ?_ hk
+  refine ⟨U, hU, tendstoUniformlyOn_of_edist_le (ENNReal.tendsto_sum_nat_add d hd) ?_⟩
+  filter_upwards [eventually_forall_ge_atTop.2 hUz] with k hk t ht
   simpa only [Nat.zero_add] using edist_le_tsum_of_edist_le_of_tendsto₀
     (f := fun n ↦ z (n + k) t) (fun m ↦ d (m + k))
-    (hshift fun j hj ↦ hN j (hNk.trans hj) t ht)
+    (hshift fun j hj ↦ hk j hj t ht)
     ((tendsto_add_atTop_iff_nat (f := fun j ↦ z j t) k).2 (hy t))
 
 /-- **Gluing locally uniform limits.** If `F i` converges locally uniformly to `vⱼ` on each of

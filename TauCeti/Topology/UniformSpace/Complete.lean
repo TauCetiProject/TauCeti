@@ -87,8 +87,7 @@ theorem IsComplete.of_isClosed_subset {α : Type*} [UniformSpace α] {s t : Set 
 protected theorem IsComplete.closure {α : Type*} [UniformSpace α] {s : Set α} (hs : IsComplete s) :
     IsComplete (closure s) := by
   have := hs.completeSpace_coe
-  have hincl : IsUniformInducing (Set.inclusion (subset_closure (s := s))) :=
-    (isUniformInducing_val (closure s)).of_comp_iff.1 (isUniformInducing_val s)
+  have hincl := (isUniformEmbedding_set_inclusion (subset_closure (s := s))).isUniformInducing
   refine completeSpace_coe_iff_isComplete.1 <| completeSpace_extension hincl
     ((denseRange_inclusion_iff subset_closure).2 subset_rfl) fun f hf ↦ ?_
   obtain ⟨a, ha⟩ := CompleteSpace.complete hf

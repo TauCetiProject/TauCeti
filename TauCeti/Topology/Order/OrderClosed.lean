@@ -52,8 +52,6 @@ The upper closure of a compact set is closed when the order relation is closed.
 * `TauCeti.eq_of_tendsto_section`, `TauCeti.monotone_of_tendsto_section`: uniqueness and
   monotonicity of an index map matching boundary limits of sections on `C` along a set `B`
   meeting `closure C` to pointwise distinct or strictly monotone boundary sections on `B`.
-* `StrictMonoOn.eventually_of_tendsto`: functions converging pointwise on a finite set to a
-  function strictly increasing there are eventually strictly increasing on it.
 * `TauCeti.exists_mem_Ioo_of_Ioo_subset_closure_range`: a family whose values are dense in a
   nonempty open interval of a densely ordered space takes a value in it.
 * `TauCeti.not_tendsto_nhds_of_forall_exists_le`: an unbounded-above sequence `ℕ → α` converges to
@@ -95,17 +93,6 @@ theorem ContinuousWithinAt.le_of_forall_gt_le {α β : Type*} [TopologicalSpace 
     {g : β → α} (hg : ContinuousWithinAt g (Set.Ioi a) a) (h : ∀ ζ, a < ζ → X ≤ g ζ) :
     X ≤ g a :=
   ge_of_tendsto hg (eventually_nhdsWithin_of_forall h)
-
-/-- If the functions `f i` converge pointwise on a finite set `s` to a function strictly increasing
-on `s`, then eventually `f i` is strictly increasing on `s`. -/
-theorem StrictMonoOn.eventually_of_tendsto {ι α β : Type*} [Preorder α] [LinearOrder β]
-    [TopologicalSpace β] [OrderClosedTopology β] {l : Filter ι} {f : ι → α → β} {g : α → β}
-    {s : Set α} (hg : StrictMonoOn g s) (hs : s.Finite)
-    (hf : ∀ a ∈ s, Tendsto (fun i ↦ f i a) l (𝓝 (g a))) : ∀ᶠ i in l, StrictMonoOn (f i) s := by
-  filter_upwards [(eventually_all_finite hs).2 fun a ha ↦ (eventually_all_finite hs).2 fun b hb ↦
-    eventually_imp_distrib_left.2 fun hab ↦
-      (hf a ha).eventually_lt (hf b hb) (hg ha hb hab)] with i hi
-  exact fun a ha b hb hab ↦ hi a ha b hb hab
 
 /-- A function to a linearly ordered topological space that tends to `b` along `cofinite` and
 is at least `b` somewhere attains its supremum. -/

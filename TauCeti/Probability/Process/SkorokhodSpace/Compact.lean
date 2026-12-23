@@ -31,17 +31,19 @@ The sufficiency compares paths with step paths. The step path `finStepPath r a` 
 continuously on its jump times `r` and its values `a` together, as long as the jump times are
 positive and distinct (`TauCeti.Cadlag.continuousAt_finStepPath`). So, for `δ > 0`, the step paths
 with values in a compact set `Γ`, jump times at most `T`, and all gaps, the one before the first
-jump included, at least `δ` form a compact set. A path `x` whose modulus `w'(x, δ, T)` is small and
-whose values before `T` are close to `Γ` is J1-close to one of them. This makes `A` totally bounded,
-and its closure is complete because its paths take values in compact sets; the space of values need
-not be complete.
+jump included, at least `δ` form a compact set. A path `x` with modulus `w'(x, δ, T) < c` and values
+before `T` within `c'` of `Γ` is within `c + c' + exp (-T)` of one of them for the J1 distance; the
+last term accounts for the times after `T`. Taking `T` large and then `δ` small makes `A` totally
+bounded, and its closure is complete because its paths take values in compact sets; the space of
+values need not be complete.
 
 ## Main declarations
 
 * `TauCeti.Cadlag.isCompact_closure_iff`: the characterization of relatively compact sets of paths.
 * `IsCompact.exists_isCompact_forall_exists_j1EDist_le`: for a compact set `Γ` of values,
-  `δ > 0` and a horizon `T`, there is a single compact set of paths near which lies every path with
-  small modulus `w'(·, δ, T)` and values close to `Γ` before `T`.
+  `δ > 0` and a horizon `T`, there is a single compact set of paths such that every path with
+  modulus `w'(·, δ, T) < c` and values before `T` within `c'` of `Γ` is within
+  `c + c' + exp (-T)` of that set for the J1 distance.
 
 ## References
 
@@ -239,97 +241,5 @@ theorem isCompact_closure_iff :
       apply_mem_closure_iUnion_image_Iic_of_mem_closure hy (ht.trans_lt (lt_add_one T))⟩
 
 end Compactness
-
-section Examples
-
-/-- The partition `0 < 1 < 3` bounds the modulus at gaps `δ < 1` and horizons `1 < T ≤ 3`. -/
-private theorem cadlagModulus_le_of_zero_one_three {f : ℝ≥0 → ℝ} {δ T : ℝ≥0} {c : ℝ≥0∞}
-    (hδ : δ < 1) (hT : 1 < T) (hT3 : T ≤ 3) (h₀ : ∀ s < 1, ∀ t < 1, edist (f s) (f t) ≤ c)
-    (h₁ : ∀ s ≥ 1, ∀ t ≥ 1, edist (f s) (f t) ≤ c) : cadlagModulus f δ T ≤ c := by
-  refine (cadlagModulus_le (n := 2) (p := fun k ↦ if k = 0 then 0 else if k = 1 then 1 else 3)
-    (by simp) (fun i hi ↦ ?_) (by simpa using hT) (by simpa using hT3)).trans
-      (iSup₂_le fun i hi ↦ Metric.ediam_image_le_iff.2 fun s hs t ht ↦ ?_)
-  · interval_cases i
-    · simpa using hδ
-    · calc (1 : ℝ≥0) + δ < 1 + 1 := by gcongr
-        _ < 3 := by norm_num
-  · interval_cases i
-    · exact h₀ s (by simpa using hs.2) t (by simpa using ht.2)
-    · exact h₁ s (by simpa using hs.1) t (by simpa using ht.1)
-
--- The paths `1_{[1 + 1/n, ∞)}` form a relatively compact set.
-example : IsCompact (closure (range fun n : ℕ ↦
-    finStepPath ![1 + 1 / ((n : ℝ≥0) + 1)] ![(0 : ℝ), 1])) := by
-  have hr : Tendsto (fun n : ℕ ↦ ![1 + 1 / ((n : ℝ≥0) + 1)]) atTop (𝓝 ![1]) := by
-    refine tendsto_pi_nhds.2 fun j ↦ ?_
-    simpa using tendsto_const_nhds.add (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ≥0))
-  have h := (continuousAt_finStepPath (r := ![1]) (by simp) (Function.injective_of_subsingleton _)
-    ![(0 : ℝ), 1]).tendsto.comp (hr.prodMk_nhds tendsto_const_nhds)
-  exact h.isCompact_insert_range.closure_of_subset (subset_insert _ _)
-
--- The spikes `1_{[1, 1 + 1/n)}` do not form one: `w'(·, δ, 2) ≥ 1` on the spikes with `1/n ≤ δ`.
-example : ¬IsCompact (closure (range fun n : ℕ ↦
-    finStepPath ![1, 1 + 1 / ((n : ℝ≥0) + 1)] ![(0 : ℝ), 1, 0])) := fun h ↦ by
-  obtain ⟨δ, hδ, hδ0⟩ := ((((isCompact_closure_iff.1 h).2 2 two_pos).eventually_lt_const
-    one_pos).and (self_mem_nhdsWithin : Ioi (0 : ℝ≥0) ∈ 𝓝[>] 0)).exists
-  obtain ⟨n, hn⟩ := exists_nat_one_div_lt (mem_Ioi.1 hδ0)
-  have hn' : 1 / ((n : ℝ≥0) + 1) ≤ δ := by exact_mod_cast hn.le
-  refine hδ.not_ge (le_iSup₂_of_le _ (mem_range_self n) ?_)
-  rw [coe_finStepPath_two le_self_add]
-  refine le_cadlagModulus_of_le_edist (a := 1) (b := 1 + 1 / ((n : ℝ≥0) + 1)) one_lt_two
-    le_self_add (by gcongr) (fun s hs ↦ ⟨s, ⟨le_rfl, hs⟩, ?_⟩) ?_
-  · simp [hs, edist_dist]
-  · simp [edist_dist]
-
--- A single jump close to time `0` is excluded too: the first gap of a partition also exceeds `δ`.
-example : ¬IsCompact (closure (range fun n : ℕ ↦
-    finStepPath ![1 / ((n : ℝ≥0) + 1)] ![(0 : ℝ), 1])) := fun h ↦ by
-  obtain ⟨δ, hδ, hδ0⟩ := ((((isCompact_closure_iff.1 h).2 1 one_pos).eventually_lt_const
-    one_pos).and (self_mem_nhdsWithin : Ioi (0 : ℝ≥0) ∈ 𝓝[>] 0)).exists
-  obtain ⟨n, hn⟩ := exists_nat_one_div_lt (mem_Ioi.1 hδ0)
-  have hn' : 1 / ((n : ℝ≥0) + 1) ≤ δ := by exact_mod_cast hn.le
-  refine hδ.not_ge (le_iSup₂_of_le _ (mem_range_self n) ?_)
-  rw [coe_finStepPath_one]
-  refine le_cadlagModulus_of_le_edist (a := 0) (b := 1 / ((n : ℝ≥0) + 1)) one_pos zero_le
-    (hn'.trans le_add_self) (by simp) ?_
-  simp [edist_dist, show (0 : ℝ≥0) < (n : ℝ≥0) + 1 by positivity]
-
--- Compact containment is needed: the paths `n 1_{[1, ∞)}` start at `0` and have modulus `0` for
--- `δ < 1`, but they are not relatively compact.
-example {δ : ℝ≥0} (hδ : δ < 1) (n : ℕ) :
-    cadlagModulus (finStepPath ![1] ![(0 : ℝ), n]) δ 2 = 0 := by
-  rw [coe_finStepPath_one]
-  exact nonpos_iff_eq_zero.1 (cadlagModulus_le_of_zero_one_three hδ one_lt_two (by norm_num)
-    (fun s hs t ht ↦ by simp [hs, ht]) fun s hs t ht ↦ by simp [not_lt.2 hs, not_lt.2 ht])
-
-example : ¬IsCompact (closure (range fun n : ℕ ↦ finStepPath ![1] ![(0 : ℝ), n])) := fun h ↦ by
-  obtain ⟨C, hC⟩ := ((isCompact_closure_iff.1 h).1 1).isBounded.exists_norm_le
-  obtain ⟨n, hn⟩ := exists_nat_gt C
-  have hmem := hC _ (subset_closure (mem_biUnion (mem_range_self n)
-    (mem_image_of_mem _ (mem_Iic.2 (le_refl (1 : ℝ≥0))))))
-  simp only [coe_finStepPath_one, lt_irrefl, ite_false, Real.norm_natCast] at hmem
-  exact hmem.not_gt hn
-
--- Unit upward jumps at `1` and at a time `s` with `1 < s ≤ 7/4` cannot be separated by gaps larger
--- than `3/4`; when the two jumps coincide, the partition `0 < 1 < 3` has oscillation `0`.
-example {s : ℝ≥0} (hs : 1 < s) (hs' : s ≤ 7 / 4) :
-    cadlagModulus (finStepPath ![1, s] ![(0 : ℝ), 1, 2]) (3 / 4) (3 / 2) = 1 := by
-  rw [coe_finStepPath_two hs.le]
-  refine le_antisymm (cadlagModulus_le_of_zero_one_three (by norm_num) (by norm_num) (by norm_num)
-    (fun t ht t' ht' ↦ by simp [ht, ht']) fun t ht t' ht' ↦ ?_)
-    (le_cadlagModulus_of_le_edist (a := 1) (b := s) (by norm_num) hs.le
-      (hs'.trans_eq (by norm_num)) (fun t ht ↦ ⟨t, ⟨le_rfl, ht⟩, ?_⟩) ?_)
-  · simp only [not_lt.2 ht, not_lt.2 ht', ite_false]
-    split_ifs <;> norm_num [edist_dist, Real.dist_eq]
-  · norm_num [ht, hs, edist_dist, Real.dist_eq]
-  · norm_num [hs, not_lt.2 hs.le, edist_dist, Real.dist_eq]
-
-example : cadlagModulus (finStepPath ![1, 1] ![(0 : ℝ), 1, 2]) (3 / 4) (3 / 2) = 0 := by
-  rw [coe_finStepPath_two le_rfl]
-  exact nonpos_iff_eq_zero.1 (cadlagModulus_le_of_zero_one_three (by norm_num) (by norm_num)
-    (by norm_num) (fun s hs t ht ↦ by simp [hs, ht])
-    fun s hs t ht ↦ by simp [not_lt.2 hs, not_lt.2 ht])
-
-end Examples
 
 end TauCeti.Cadlag
