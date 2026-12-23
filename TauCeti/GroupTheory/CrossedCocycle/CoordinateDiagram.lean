@@ -91,7 +91,8 @@ variable {C : Type u} [Category.{v} C] (P : C ⥤ GrpCat.{u₁}) {Γ : Type w} [
   (φ : ∀ B, Γ →* MulAut (P.obj B))
   (hφ : ∀ ⦃B B' : C⦄ (f : B ⟶ B') (γ : Γ) (n : P.obj B),
     P.map f (φ B γ n) = φ B' γ (P.map f n))
-  {A : C} (e : (P ⋙ forget GrpCat).CorepresentableBy A) [HasFiniteCoproducts C]
+  {A : C} (e : (P ⋙ forget GrpCat).CorepresentableBy A)
+  [∀ n : ℕ, HasCoproduct fun _ : Fin n ↦ A]
 
 /-- The action of the free group of a marked tuple `X` on the points of `P`, through the mark of
 `X`. -/
@@ -267,7 +268,8 @@ theorem coordinateDiagramHomEquiv_map_comp {X Y : MarkedTuple Γ} (f : X ⟶ Y) 
 coordinate `x_i` to `h x_i u(x_i)(h)⁻¹`, where `h` is the point classified by `coprod.inl` and `x_i`
 the point classified by the `i`-th coprojection followed by `coprod.inr`. -/
 @[reassoc (attr := simp)]
-theorem coordinateDiagramι_gaugeCoaction (X : MarkedTuple Γ) (i : Fin X.rank) :
+theorem coordinateDiagramι_gaugeCoaction (X : MarkedTuple Γ)
+    [HasBinaryCoproduct A ((coordinateDiagram P φ hφ e).obj X)] (i : Fin X.rank) :
     coordinateDiagramι P φ hφ e X i ≫
         gaugeCoaction P (markedAction P φ X) _ e (coordinateDiagramCorepresentableBy P φ hφ e X) =
       e.homEquiv.symm (id (α := P.obj (A ⨿ (coordinateDiagram P φ hφ e).obj X))
@@ -283,7 +285,9 @@ theorem coordinateDiagramι_gaugeCoaction (X : MarkedTuple Γ) (i : Fin X.rank) 
 
 /-- **The transition morphisms commute with the gauge coactions.** -/
 @[reassoc]
-theorem coordinateDiagram_map_comp_gaugeCoaction {X Y : MarkedTuple Γ} (f : X ⟶ Y) :
+theorem coordinateDiagram_map_comp_gaugeCoaction {X Y : MarkedTuple Γ}
+    [HasBinaryCoproduct A ((coordinateDiagram P φ hφ e).obj X)]
+    [HasBinaryCoproduct A ((coordinateDiagram P φ hφ e).obj Y)] (f : X ⟶ Y) :
     (coordinateDiagram P φ hφ e).map f ≫
         gaugeCoaction P (markedAction P φ Y) _ e (coordinateDiagramCorepresentableBy P φ hφ e Y) =
       gaugeCoaction P (markedAction P φ X) _ e (coordinateDiagramCorepresentableBy P φ hφ e X) ≫
@@ -412,11 +416,14 @@ theorem corepresentableByCoordinateDiagramColimit_homEquiv (hs : IsColimit s) {B
 /-- **The coprojections to a colimit commute with the gauge coactions**, for the gauge coaction of
 the colimit as the object corepresenting the crossed cocycles of `Γ`. -/
 @[reassoc]
-theorem ι_app_comp_gaugeCoaction (hs : IsColimit s) (X : MarkedTuple Γ) :
+theorem ι_app_comp_gaugeCoaction (hs : IsColimit s) (X : MarkedTuple Γ)
+    [HasBinaryCoproduct A ((coordinateDiagram P φ hφ e).obj X)] [HasBinaryCoproduct A s.pt] :
     s.ι.app X ≫ gaugeCoaction P φ hφ e (corepresentableByCoordinateDiagramColimit hs) =
       gaugeCoaction P (markedAction P φ X) _ e (coordinateDiagramCorepresentableBy P φ hφ e X) ≫
-        coprod.map (𝟙 A) (s.ι.app X) :=
-  comp_gaugeCoaction P _ _ e _ _ _ _ X.mark (fun _ _ ↦ rfl) _
+        coprod.map (X := s.pt) (𝟙 A) (s.ι.app X) :=
+  -- The codomain of `s.ι.app X` is a constant functor applied to `X`; naming it `s.pt` lets the
+  -- instance `HasBinaryCoproduct A s.pt` be found.
+  comp_gaugeCoaction (T' := s.pt) P _ _ e _ _ _ _ X.mark (fun _ _ ↦ rfl) _
     fun g w ↦ (coordinateDiagramColimitHomEquiv_apply_mark hs g X w).symm
 
 end Colimit
