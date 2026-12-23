@@ -111,7 +111,7 @@ theorem singularValues_polarFactor_comp_cfc (hf : f 0 = 0) (i : Fin (finrank �
       Matrix.toLin X.rightSingularBasis.toBasis X.rightSingularBasis.toBasis
         (Matrix.diagonal fun j ↦ (d j : 𝕜)) := by
     refine X.rightSingularBasis.toBasis.ext fun j ↦ ?_
-    rw [(hasEigenvector_toLin_diagonal _ j _).apply_eq_smul]
+    rw [OrthonormalBasis.coe_toBasis, Matrix.toLin_diagonal_apply_self]
     simpa [d] using
       X.isSymmetric_operatorAbs.cfc_apply_of_apply_eq_smul _ (X.operatorAbs_rightSingularBasis j)
   rw [← singularValues_operatorAbs, X.operatorAbs_polarFactor_comp_cfc hf, hD,
