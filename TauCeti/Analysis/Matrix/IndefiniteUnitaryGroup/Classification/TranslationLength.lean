@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.Basi
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.HyperbolicBall
 public import TauCeti.Topology.MetricSpace.TranslationLength
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.BoundaryGeodesic
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.FixedPoints
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.FixedPoints
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Horoball
 
 /-!

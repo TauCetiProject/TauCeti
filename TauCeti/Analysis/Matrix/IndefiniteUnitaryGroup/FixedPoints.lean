@@ -16,7 +16,8 @@ import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Isometry
 Let `g` be an element of `U(1, q)` over `𝕜 = ℝ` or `ℂ`, acting on the closed unit ball of
 `EuclideanSpace 𝕜 q` by the fractional linear map `ballMap g`. A point `w` of the closed ball is
 fixed exactly when `(1, w)` is an eigenvector of `g`, and the eigenvalue is then the denominator
-`ballMapDenom g w`. This file studies the fixed points through these eigenvalues.
+`ballMapDenom g w` (`Matrix.GeneralLinearGroup.ballMap_eq_self_iff_mulVec_eq`). This file studies
+the fixed points through these eigenvalues.
 
 Every `g` has a fixed point in the closed ball. For `0 ≤ r < 1` the map `r • ballMap g` strictly
 decreases the distance `ballDist` on the ball of radius `r`, so it has a fixed point there, and a
@@ -54,19 +55,6 @@ namespace Matrix.GeneralLinearGroup
 
 variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q] [DecidableEq q]
   {g : GL (Fin 1 ⊕ q) 𝕜} {w w' : EuclideanSpace 𝕜 q}
-
-/-- **Fixed points are eigenvectors**: where the denominator does not vanish, `ballMap g` fixes `w`
-exactly when `(1, w)` is an eigenvector of `g`, with eigenvalue `ballMapDenom g w`. -/
-theorem ballMap_eq_self_iff_mulVec_eq (hd : ballMapDenom g w ≠ 0) :
-    ballMap g w = w ↔ (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ Sum.elim 1 w.ofLp =
-      ballMapDenom g w • (Sum.elim 1 w.ofLp : Fin 1 ⊕ q → 𝕜) := by
-  constructor <;> intro h
-  · have h' := sumElim_one_ballMap hd
-    rw [h] at h'
-    exact ((eq_inv_smul_iff₀ hd).1 h').symm
-  · ext i
-    rw [ballMap_apply, h]
-    simp [hd]
 
 /-- **The eigenvalue at a fixed point of the open ball has modulus `1`.** -/
 theorem norm_ballMapDenom_eq_one (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) (hw : ‖w‖ < 1)

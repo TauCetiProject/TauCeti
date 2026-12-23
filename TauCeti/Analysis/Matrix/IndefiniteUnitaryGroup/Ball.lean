@@ -38,6 +38,8 @@ The main results:
 * `Matrix.GeneralLinearGroup.ballMap_mul`: `ballMap (g * h) = ballMap g ∘ ballMap h` wherever the
   denominator of `h` does not vanish, for arbitrary invertible `g` and `h`; scalar matrices act
   trivially (`Matrix.GeneralLinearGroup.ballMap_scalar`).
+* `Matrix.GeneralLinearGroup.ballMap_eq_self_iff_mulVec_eq`: where the denominator does not vanish,
+  `ballMap g` fixes `w` exactly when `(1, w)` is an eigenvector of `g`.
 * `Matrix.GeneralLinearGroup.ballMapDenom_ne_zero` and
   `Matrix.GeneralLinearGroup.one_sub_norm_ballMap_sq`: for `g ∈ U(1, q)`, the denominator does
   not vanish on the closed ball, and the transformation rule above.
@@ -165,6 +167,19 @@ theorem ballMap_eq_of_mulVec_eq {c : 𝕜} (hc : c ≠ 0)
   ext i
   rw [ballMap_apply, h, hd]
   simp [hc]
+
+/-- **Fixed points are eigenvectors**: where the denominator does not vanish, `ballMap g` fixes `w`
+exactly when `(1, w)` is an eigenvector of `g`, with eigenvalue `ballMapDenom g w`. -/
+theorem ballMap_eq_self_iff_mulVec_eq (hd : ballMapDenom g w ≠ 0) :
+    ballMap g w = w ↔ (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ Sum.elim 1 w.ofLp =
+      ballMapDenom g w • (Sum.elim 1 w.ofLp : Fin 1 ⊕ q → 𝕜) := by
+  constructor <;> intro h
+  · have h' := sumElim_one_ballMap hd
+    rw [h] at h'
+    exact ((eq_inv_smul_iff₀ hd).1 h').symm
+  · ext i
+    rw [ballMap_apply, h]
+    simp [hd]
 
 /-- Where the denominator of `h` does not vanish, `g (1, ballMap h w)` is the multiple
 `(ballMapDenom h w)⁻¹ • (g * h) (1, w)` of `(g * h) (1, w)`. -/

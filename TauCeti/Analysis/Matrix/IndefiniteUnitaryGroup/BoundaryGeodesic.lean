@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.HyperbolicBall
 import TauCeti.Analysis.InnerProductSpace.UnitVector
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.FixedPoints
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.FixedPoints
 
 /-!
 # Geodesic lines of the unit ball joining two boundary points

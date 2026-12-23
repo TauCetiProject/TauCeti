@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.HomogeneousSpace
 import Mathlib.Data.ZMod.QuotientGroup
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.FixedPoints
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.FixedPoints
 import TauCeti.GroupTheory.GroupAction.Burnside
 
 /-!
