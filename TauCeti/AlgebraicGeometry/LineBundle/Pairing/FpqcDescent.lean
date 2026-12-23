@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.GroupPairing
+public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidity
 import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Sheaf
@@ -21,10 +21,14 @@ change. Let `f : A ⟶ A₁` be a morphism over `S` which is an fpqc cover.
   pullbacks along `f × 1 : A × A' ⟶ A₁ × A'` and along the unit section `x ↦ (x, 1)`.
 * `LineBundleClass.pullback_whiskerLeft_one_eq_self`: a class `c` on `A₁ × A'` that
   becomes trivial on `A × A'` is the pullback of its restriction to the unit section.
-* `LineBundleClass.pairing_eq_of_isFpqcCover`: an identity between two pairings, evaluated at points
-  of `A₁` and `A'`, holds if it holds at the points of `A₁` that come from `A`.
-* `LineBundleClass.pairing_eq_of_pullback_eq`: two classes on a commutative monoid object with the
-  same pullback along a homomorphism that is an fpqc cover have the same pairing.
+* `LineBundleClass.pairing_eq_of_isFpqcCover`: for morphisms `a`, `a'` from `A₁` and homomorphisms
+  `b`, `b'` from `A'`, the identity `⟨a x, b y⟩_c = ⟨a' x, b' y⟩_{c'}` holds for all points `x` of
+  `A₁` and `y` of `A'` if it holds for the points `x` that come from `A`.
+* `LineBundleClass.pairing_comp_eq_of_pullback_eq`: the case where the identity on `A` holds because
+  `c` and `c'` have the same pullback along homomorphisms from one monoid object.
+* `LineBundleClass.pairing_eq_of_pullback_eq`: two classes on a commutative monoid object `G` with
+  the same pullback along a homomorphism `G₀ ⟶ G` that is an fpqc cover have the same pairing, if
+  rigidified line bundles for both `G₀` and `G` have trivial automorphisms.
 
 ## References
 
@@ -65,46 +69,12 @@ theorem eq_of_pullback_whiskerRight_eq
     (hcover : pullback (f ▷ A').left c = pullback (f ▷ A').left d)
     (hunit : pullback (CartesianMonoidalCategory.lift (𝟙 A₁) 1).left c =
       pullback (CartesianMonoidalCategory.lift (𝟙 A₁) 1).left d) : c = d := by
-  let hη := η[A'].w.trans Over.tensorUnit_hom
-  have hsec (T : Over S) :
-      baseChangeSection A'.hom η[A'].left hη T =
-        (CartesianMonoidalCategory.lift (𝟙 T) (1 : T ⟶ A')).left := by
+  have hmap : ((Over.pullback A'.hom).map f).left = (f ▷ A').left := by
+    apply Limits.pullback.hom_ext <;> simp
+  have hsec : baseChangeSection A'.hom η[A'].left (η[A'].w.trans Over.tensorUnit_hom) A₁ =
+      (CartesianMonoidalCategory.lift (𝟙 A₁) (1 : A₁ ⟶ A')).left := by
     rw [baseChangeSection_eq_lift_left, Hom.one_def]
-  -- It suffices that a class with trivial pullbacks is trivial.
-  suffices key : ∀ e : LineBundleClass (A₁ ⊗ A').left, pullback (f ▷ A').left e = 1 →
-      pullback (CartesianMonoidalCategory.lift (𝟙 A₁) 1).left e = 1 → e = 1 from
-    div_eq_one.1 (key (c / d) (by rw [pullback_div, hcover, div_self'])
-      (by rw [pullback_div, hunit, div_self']))
-  intro e he hes
-  -- `e` is the class of a line bundle rigidified along the unit section.
-  obtain ⟨a, ha⟩ : e ∈ Set.range (RigidifiedLineBundleClass.toLineBundleClass
-      (s := baseChangeSection A'.hom η[A'].left hη A₁)) :=
-    (Set.ext_iff.1 RigidifiedLineBundleClass.range_toLineBundleClass e).2
-      ((congrArg (fun s ↦ pullback s e) (hsec A₁)).trans hes)
-  -- The rigidified class is trivial on the cover, hence trivial.
-  have hsheaf := (isSheaf_iff_isSheaf_of_type _ _).1
-    ((Presheaf.isSheaf_iff_isSheaf_forget _ _ (forget CommGrpCat)).1
-      (isSheaf_rigidifiedPicardFunctor_fpqc_of_hasTrivialRigidifiedAutomorphisms
-        A'.hom η[A'].left hη hA'))
-  have hmem : Sieve.ofArrows (fun _ : Unit ↦ A) (fun _ ↦ f) ∈ Scheme.fpqcTopology.over S A₁ := by
-    rw [GrothendieckTopology.mem_over_iff, Sieve.overEquiv_ofArrows, Sieve.ofArrows,
-      Presieve.ofArrows_pUnit.{0}]
-    exact Precoverage.generate_mem_toGrothendieck
-      ((isFpqcCover_iff_singleton_mem_fpqcPrecoverage f.left).1 ‹_›)
-  have hone : RigidifiedLineBundleClass.toLineBundleClass
-      (1 : RigidifiedLineBundleClass (baseChangeSection A'.hom η[A'].left hη A)) = 1 :=
-    RigidifiedLineBundleClass.toLineBundleClass_one
-  have hf : (rigidifiedPicardFunctor A'.hom η[A'].left hη).map f.op a = 1 := by
-    refine RigidifiedLineBundleClass.toLineBundleClass_injective_of_comp_eq_id
-      (baseChangeSection_fst A'.hom η[A'].left hη A) ?_
-    rw [rigidifiedPicardFunctor_map_apply, RigidifiedLineBundleClass.toLineBundleClass_pullback]
-    exact ((congrArg _ ha).trans he).trans hone.symm
-  have ha₁ : a = 1 := (hsheaf.isSeparated _ hmem).ext fun Y g hg ↦ by
-    obtain ⟨Z, k, l, ⟨⟩, rfl⟩ := hg
-    rw [op_comp, Functor.map_comp]
-    exact congrArg ((rigidifiedPicardFunctor A'.hom η[A'].left hη).map k.op).hom
-      (hf.trans (map_one ((rigidifiedPicardFunctor A'.hom η[A'].left hη).map f.op).hom).symm)
-  rw [← ha, ha₁, RigidifiedLineBundleClass.toLineBundleClass_one]
+  exact eq_of_pullback_map_eq _ _ _ hA' f (by rw [hmap]; exact hcover) (by rw [hsec]; exact hunit)
 
 /-- Let `f : A ⟶ A₁` be an fpqc cover over `S`, and `A'` a monoid object over `S` for which
 rigidified line bundles have trivial automorphisms. A class `c` on `A₁ × A'` whose pullback to
@@ -144,20 +114,22 @@ theorem pairing_eq_of_isFpqcCover {B B' : Over S} [MonObj B] [MonObj B']
       hcover (fst A A') (snd A A')
   · simp only [pullback_pairing, lift_snd_assoc, MonObj.one_comp, pairing_one_right]
 
-/-- Let `g : G₀ ⟶ G` and `g' : G₀ ⟶ G'` be homomorphisms of monoid objects over `S` such that `g` is
-an fpqc cover, and suppose that rigidified line bundles for `G₀` have trivial automorphisms. Let `c`
-and `c'` be classes on `G` and `G'` with the same pullback to `G₀`. If `e : G ⟶ G` and
-`j : G ⟶ G'` satisfy `e (g z) = g (e₀ z)` and `j (g z) = g' (e₀ z)` for a morphism `e₀ : G₀ ⟶ G₀`,
-then `⟨e u, g v⟩_c = ⟨j u, g' v⟩_{c'}` for all points `u` of `G` and `v` of `G₀`. -/
+/-- Let `g : G₀ ⟶ G` and `g' : G₀ ⟶ G'` be homomorphisms of monoid objects over `S`, and suppose
+that rigidified line bundles for `G₀` have trivial automorphisms. Let `c` and `c'` be classes on `G`
+and `G'` with the same pullback to `G₀`. Let `f : A ⟶ A₁` be an fpqc cover over `S`. If
+`e : A₁ ⟶ G` and `j : A₁ ⟶ G'` satisfy `e (f z) = g (e₀ z)` and `j (f z) = g' (e₀ z)` for a morphism
+`e₀ : A ⟶ G₀`, then `⟨e u, g v⟩_c = ⟨j u, g' v⟩_{c'}` for all points `u` of `A₁` and `v` of
+`G₀`. -/
 theorem pairing_comp_eq_of_pullback_eq {G₀ G G' : Over S} [MonObj G₀] [MonObj G] [MonObj G']
     (hG₀ : HasTrivialRigidifiedAutomorphisms G₀.hom η[G₀].left
       (η[G₀].w.trans Over.tensorUnit_hom))
-    (g : G₀ ⟶ G) [IsMonHom g] [IsFpqcCover g.left] (g' : G₀ ⟶ G') [IsMonHom g']
+    (g : G₀ ⟶ G) [IsMonHom g] (g' : G₀ ⟶ G') [IsMonHom g']
     {c : LineBundleClass G.left} {c' : LineBundleClass G'.left}
-    (hc : pullback g.left c = pullback g'.left c') {e₀ : G₀ ⟶ G₀} {e : G ⟶ G} {j : G ⟶ G'}
-    (he : g ≫ e = e₀ ≫ g) (hj : g ≫ j = e₀ ≫ g') ⦃T : Over S⦄ (u : T ⟶ G) (v : T ⟶ G₀) :
+    (hc : pullback g.left c = pullback g'.left c') (f : A ⟶ A₁) [IsFpqcCover f.left]
+    {e₀ : A ⟶ G₀} {e : A₁ ⟶ G} {j : A₁ ⟶ G'} (he : f ≫ e = e₀ ≫ g) (hj : f ≫ j = e₀ ≫ g')
+    ⦃T : Over S⦄ (u : T ⟶ A₁) (v : T ⟶ G₀) :
     pairing c (u ≫ e) (v ≫ g) = pairing c' (u ≫ j) (v ≫ g') :=
-  pairing_eq_of_isFpqcCover hG₀ g e g j g' (fun T x y ↦ by
+  pairing_eq_of_isFpqcCover hG₀ f e g j g' (fun T x y ↦ by
     simpa only [he, hj, pairing_pullback, Category.assoc] using
       congrArg (fun d ↦ pairing d (x ≫ e₀) y) hc) u v
 
@@ -175,7 +147,7 @@ theorem pairing_eq_of_pullback_eq {G₀ G : Over S} [MonObj G₀] [MonObj G] [Is
   have h := pairing_eq_of_isFpqcCover hG g (𝟙 G) (𝟙 G) (𝟙 G) (𝟙 G) (c := c) (c' := d)
     fun T x y ↦ by
       simpa only [Category.comp_id, pairing_comm _ (x ≫ g)] using
-        pairing_comp_eq_of_pullback_eq hG₀ g g hcd (e₀ := 𝟙 G₀) (e := 𝟙 G) (j := 𝟙 G)
+        pairing_comp_eq_of_pullback_eq hG₀ g g hcd g (e₀ := 𝟙 G₀) (e := 𝟙 G) (j := 𝟙 G)
           (by simp) (by simp) y x
   simpa only [Category.comp_id] using h u v
 
