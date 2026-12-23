@@ -14,7 +14,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.LocalRank
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Curves.AffineCover
 import TauCeti.AlgebraicGeometry.LineBundle.Stalk
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Basic
 
 /-!
 # High-degree line bundles in families on a fixed curve
