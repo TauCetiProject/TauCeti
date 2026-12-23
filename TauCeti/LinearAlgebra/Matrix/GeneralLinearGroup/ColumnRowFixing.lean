@@ -63,8 +63,12 @@ the coordinates outside `T`. This file proves:
 * `TauCeti.stabilizer_submatrix_one`: the stabiliser in `GL ι R` of a standard frame.
 * `TauCeti.columnRowFixingSubgroup_union_range`: `G^(P ∪ range f, Q)` is the intersection of
   `G^(P,Q)` with the stabiliser in `GL ι R` of the standard frame `(e_(f a))_a`.
-* `TauCeti.index_columnRowFixingSubgroup_empty_singleton`: over a field with `q` elements, the
-  group fixing one standard row has index `q ^ n - 1`.
+* `TauCeti.stabilizer_single_one`: the stabiliser in `GL ι R` of a standard basis vector `e_k` is
+  `G^({k},∅)`.
+* `TauCeti.index_columnRowFixingSubgroup_singleton_empty`,
+  `TauCeti.index_columnRowFixingSubgroup_empty_singleton`: over a division ring with `q` elements
+  the group fixing one standard column, and over a field the group fixing one standard row, have
+  index `q ^ n - 1`.
 * `TauCeti.map_inverseTranspose_columnRowFixingSubgroup`: the inverse transpose maps `G^(P,Q)`
   onto `G^(Q,P)`.
 * `TauCeti.comap_stabilizeGL_columnRowFixingSubgroup`: the preimage of `G_k^(P,Q)` under the
@@ -144,6 +148,13 @@ theorem mem_columnRowFixingSubgroup_iff_mulVec :
     col_apply, row_apply, Pi.single_apply, Matrix.one_apply]
   exact and_congr Iff.rfl <| forall₂_congr fun i _ ↦ forall_congr' fun j ↦ by
     simp only [@eq_comm _ j i]
+
+/-- The stabilizer in `GL ι R` of the standard basis vector `e_k`, acting by left multiplication,
+is the group `G^({k},∅)` of the invertible matrices whose column `k` is that of the identity. -/
+theorem stabilizer_single_one (k : ι) :
+    MulAction.stabilizer (GL ι R) (Pi.single k 1 : ι → R) = columnRowFixingSubgroup R {k} ∅ := by
+  ext g
+  simp [mem_columnRowFixingSubgroup_iff_mulVec, MulAction.mem_stabilizer_iff, Units.smul_def]
 
 /-- If an invertible matrix fixes the standard columns in `P`, the entries outside
 `P` of any remaining column have no common nonunit divisor. -/
@@ -547,25 +558,32 @@ theorem map_inverseTranspose_columnRowFixingSubgroup (P Q : Set ι) :
 
 end CommSemiring
 
+section DivisionRing
+
+/-- Over a division ring `D`, the group `G^({k₀},∅)` of invertible matrices whose column `k₀` is
+that of the identity has index `Nat.card D ^ Fintype.card ι - 1` in `GL ι D`. -/
+theorem index_columnRowFixingSubgroup_singleton_empty {D : Type*} [DivisionRing D] (k₀ : ι) :
+    (columnRowFixingSubgroup D {k₀} ∅).index = Nat.card D ^ Fintype.card ι - 1 := by
+  rw [← stabilizer_single_one,
+    index_stabilizer_vector_eq_card_pow_sub_one (Pi.single_ne_zero_iff.mpr one_ne_zero)]
+
+end DivisionRing
+
 section Field
 
 open GeneralLinearGroup in
 /-- Over a field `K`, the group `G^(∅,{k₀})` of invertible matrices whose row `k₀` is that of the
-identity has index `Nat.card K ^ Fintype.card ι - 1` in `GL ι K`: the inverse transpose carries it
-to the stabilizer of the basis vector `e_{k₀}`, whose index counts the nonzero vectors. -/
+identity has index `Nat.card K ^ Fintype.card ι - 1` in `GL ι K`. -/
 theorem index_columnRowFixingSubgroup_empty_singleton {K : Type*} [Field K] (k₀ : ι) :
     (columnRowFixingSubgroup K ∅ {k₀}).index = Nat.card K ^ Fintype.card ι - 1 := by
-  have hst : columnRowFixingSubgroup K {k₀} (∅ : Set ι) =
-      MulAction.stabilizer (GL ι K) (Pi.single k₀ 1 : ι → K) := by
-    ext g
-    simp [mem_columnRowFixingSubgroup_iff_mulVec, MulAction.mem_stabilizer_iff, Units.smul_def]
+  -- The inverse transpose carries `G^(∅,{k₀})` onto `G^({k₀},∅)`.
   have hc : columnRowFixingSubgroup K (∅ : Set ι) {k₀} =
       (columnRowFixingSubgroup K {k₀} ∅).comap
         ((inverseTranspose : GL ι K ≃* GL ι K) : GL ι K →* GL ι K) := by
     ext g
     simp
-  rw [hc, hst, Subgroup.index_comap_of_surjective _ (MulEquiv.surjective _),
-    index_stabilizer_vector_eq_card_pow_sub_one (Pi.single_ne_zero_iff.mpr one_ne_zero)]
+  rw [hc, Subgroup.index_comap_of_surjective _ (MulEquiv.surjective _),
+    index_columnRowFixingSubgroup_singleton_empty]
 
 end Field
 
