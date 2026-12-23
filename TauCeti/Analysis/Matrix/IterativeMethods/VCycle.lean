@@ -64,18 +64,23 @@ theorem IsSymmetricSmoother.posSemidef_sub_conjTranspose_smoother_pow_mul [AddLe
     (H.A (ℓ + 1) - (H.smoother (ℓ + 1) ^ m)ᴴ *
       (H.A (ℓ + 1) + (2 * m) • (H.A (ℓ + 1) * (W (ℓ + 1))⁻¹ * H.A (ℓ + 1))) *
         H.smoother (ℓ + 1) ^ m).PosSemidef := by
-  convert hA.sub_mul_pow_mul_one_add_nsmul (hW.posSemidef_mul_smoother hA) (2 * m) using 2
   have hP := hW.conjTranspose_smoother_pow_mul m
-  set P := H.smoother (ℓ + 1) ^ m
-  have hcomm : 1 - H.smoother (ℓ + 1) = (W (ℓ + 1))⁻¹ * H.A (ℓ + 1) := by
-    rw [smoother_def, hW.N_eq, sub_sub_cancel]
-  have hT : P * (1 - H.smoother (ℓ + 1)) = (1 - H.smoother (ℓ + 1)) * P :=
-    ((Commute.one_right P).sub_right (Commute.pow_self _ m)).eq
-  have hsplit : H.A (ℓ + 1) * H.smoother (ℓ + 1) ^ (2 * m) = Pᴴ * H.A (ℓ + 1) * P := by
-    rw [hP, two_mul, pow_add, Matrix.mul_assoc]
-  symm
-  rw [hsplit, Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul, Matrix.mul_assoc _ P, hT, hcomm]
-  simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
+  set S := H.smoother (ℓ + 1) with hS
+  have hAS : H.A (ℓ + 1) * (W (ℓ + 1))⁻¹ * H.A (ℓ + 1) = H.A (ℓ + 1) * (1 - S) := by
+    rw [hS, smoother_def, hW.N_eq, sub_sub_cancel, Matrix.mul_assoc]
+  have hcomm : Commute (1 + (2 * m) • (1 - S)) (S ^ m) :=
+    (Commute.one_left _).add_left
+      (((Commute.one_left _).sub_left (Commute.self_pow S m)).smul_left (2 * m))
+  have h : (S ^ m)ᴴ * (H.A (ℓ + 1) + (2 * m) • (H.A (ℓ + 1) * (1 - S))) * S ^ m =
+      H.A (ℓ + 1) * S ^ (2 * m) * (1 + (2 * m) • (1 - S)) := by
+    calc
+      _ = (S ^ m)ᴴ * H.A (ℓ + 1) * ((1 + (2 * m) • (1 - S)) * S ^ m) := by
+        simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul,
+          Matrix.one_mul, Matrix.mul_assoc]
+      _ = H.A (ℓ + 1) * S ^ m * (S ^ m * (1 + (2 * m) • (1 - S))) := by rw [hP, hcomm.eq]
+      _ = _ := by simp only [two_mul, pow_add, Matrix.mul_assoc]
+  rw [hAS, h]
+  exact hA.sub_mul_pow_mul_one_add_nsmul (hW.posSemidef_mul_smoother hA) (2 * m)
 
 /-- The recursion for the matrix `M_ℓ` of the symmetric multigrid cycle with `γ` coarse cycles, in
 the energy form: `A_{ℓ+1} M_{ℓ+1} = (S ^ m)ᴴ (A_{ℓ+1} K + Yᴴ (A_ℓ M_ℓ ^ γ) Y) S ^ m`, where `K` is
@@ -107,31 +112,11 @@ theorem exists_mul_multigridMatrix_eq_conjTranspose_mul_mul (hG : ∀ ℓ, H.IsG
     obtain ⟨C, hC⟩ :=
       (hG ℓ).posDef_coarse.isHermitian.exists_mul_pow_eq_conjTranspose_mul_mul hB γ
     set Y := (H.A ℓ)⁻¹ * H.restr ℓ * H.A (ℓ + 1) with hY
-    -- The coarse-grid correction `K` is the energy-orthogonal projection along the range of `p`.
-    have hK : (H.coarseCorrection ℓ)ᴴ * H.A (ℓ + 1) = H.A (ℓ + 1) * H.coarseCorrection ℓ := by
-      simpa only [conjTranspose_mul, (hG ℓ).posDef_fine.isHermitian.eq] using
-        (hG ℓ).posSemidef_mul_coarseCorrection.isHermitian.eq
-    have hKp : (H.coarseCorrection ℓ)ᴴ * H.A (ℓ + 1) * H.prol ℓ = 0 := by
-      rw [hK, Matrix.mul_assoc, (hG ℓ).coarseCorrection_mul_prol, Matrix.mul_zero]
-    have hpK : (H.prol ℓ)ᴴ * H.A (ℓ + 1) * H.coarseCorrection ℓ = 0 := by
-      simpa only [conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_zero,
-        (hG ℓ).posDef_fine.isHermitian.eq, Matrix.mul_assoc] using congrArg conjTranspose hKp
-    have hKK : (H.coarseCorrection ℓ)ᴴ * H.A (ℓ + 1) * H.coarseCorrection ℓ =
-        H.A (ℓ + 1) * H.coarseCorrection ℓ := by
-      rw [hK, Matrix.mul_assoc, (hG ℓ).coarseCorrection_mul_self]
-    have hpp : (H.prol ℓ)ᴴ * H.A (ℓ + 1) * H.prol ℓ = H.A ℓ := by
-      rw [← (hG ℓ).restr_eq, ← (hG ℓ).coarse_eq]
-    have hU : (H.coarseCorrection ℓ + H.prol ℓ * (C * Y))ᴴ * H.A (ℓ + 1) *
-        (H.coarseCorrection ℓ + H.prol ℓ * (C * Y)) =
-        H.A (ℓ + 1) * H.coarseCorrection ℓ + (C * Y)ᴴ * H.A ℓ * (C * Y) := by
-      rw [conjTranspose_add, conjTranspose_mul, Matrix.add_mul, Matrix.add_mul, Matrix.mul_add,
-        Matrix.mul_add, hKK, ← Matrix.mul_assoc _ (H.prol ℓ), hKp, Matrix.zero_mul, add_zero,
-        Matrix.mul_assoc (C * Y)ᴴ, Matrix.mul_assoc (C * Y)ᴴ, hpK, Matrix.mul_zero, zero_add,
-        ← Matrix.mul_assoc _ (H.prol ℓ), Matrix.mul_assoc (C * Y)ᴴ, hpp]
     refine ⟨(H.coarseCorrection ℓ + H.prol ℓ * (C * Y)) * H.smoother (ℓ + 1) ^ m, ?_⟩
     have hCY : Yᴴ * (Cᴴ * H.A ℓ * C) * Y = (C * Y)ᴴ * H.A ℓ * (C * Y) := by
       simp only [conjTranspose_mul, Matrix.mul_assoc]
-    rw [(hG ℓ).mul_multigridMatrix_succ (hW ℓ), hC, ← hY, hCY, ← hU]
+    rw [(hG ℓ).mul_multigridMatrix_succ (hW ℓ), hC, ← hY, hCY,
+      ← (hG ℓ).conjTranspose_coarseCorrection_add_mul_mul]
     simp only [conjTranspose_mul, Matrix.mul_assoc]
 
 /-- **Positivity of the symmetric multigrid cycle.** With symmetric smoothers on Galerkin levels,

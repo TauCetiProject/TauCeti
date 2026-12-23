@@ -65,8 +65,8 @@ unique (`Matrix.PosDef.existsUnique_forall_energyNorm_sub_le`).
   `A`, the energy operator norm is submultiplicative and satisfies the triangle inequality.
 * `Matrix.PosDef.isGreatest_energyOpNorm`: if `A` is positive definite and `A M` is Hermitian, then
   `‖M‖_A` is the largest modulus of an eigenvalue of `M`.
-* `Matrix.energyOpNorm_le_of_posSemidef`: if `-c A ≤ A M ≤ c A` in the Loewner order, then
-  `‖M‖_A ≤ c`.
+* `Matrix.energyOpNorm_le_of_posSemidef`: if `0 ≤ c` and `-c A ≤ A M ≤ c A` in the Loewner order,
+  then `‖M‖_A ≤ c`.
 * `Matrix.PosDef.energyNorm_pow_mulVec_le`: `‖M^k v‖_A ≤ ‖M‖_A^k ‖v‖_A` for positive definite `A`.
 -/
 
@@ -395,8 +395,9 @@ theorem PosDef.isGreatest_energyOpNorm [Nonempty ι] {A M : Matrix ι ι 𝕜} (
       _ = (CFC.sqrt A)⁻¹ * (CFC.sqrt A * CFC.sqrt A * M) := by
         simp only [Matrix.mul_assoc, nonsing_inv_mul_cancel_left _ _ hA.isUnit_det_sqrt]
       _ = _ := by rw [CFC.sqrt_mul_sqrt_self A hA.posSemidef.nonneg]
-  have hspec : spectrum 𝕜 M = spectrum 𝕜 (CFC.sqrt A * M * (CFC.sqrt A)⁻¹) :=
-    (spectrum.units_conjugate (u := nonsingInvUnit _ hA.isUnit_det_sqrt)).symm
+  have hu : IsUnit (CFC.sqrt A) := (isUnit_iff_isUnit_det _).2 hA.isUnit_det_sqrt
+  have hspec : spectrum 𝕜 M = spectrum 𝕜 (CFC.sqrt A * M * (CFC.sqrt A)⁻¹) := by
+    rw [← hu.unit_spec, ← coe_units_inv, spectrum.units_conjugate]
   rw [hspec, hA.energyOpNorm_eq_l2_opNorm, hB.l2_opNorm_eq_norm_eigenvalues,
     hB.spectrum_eq_image_range]
   constructor

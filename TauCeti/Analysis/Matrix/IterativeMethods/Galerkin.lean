@@ -34,6 +34,8 @@ This is the positivity needed in the energy-norm analysis of symmetric multigrid
   multiplied on the left by the fine matrix is positive semidefinite.
 * `TauCeti.LevelHierarchy.IsGalerkinLevel.mul_coarseCorrection_eq_sub`: the same product written as
   the fine matrix minus a compression of the coarse matrix.
+* `TauCeti.LevelHierarchy.IsGalerkinLevel.conjTranspose_coarseCorrection_add_mul_mul`: the energy
+  orthogonality of the coarse correction to the range of prolongation, as a Pythagorean identity.
 
 ## References
 
@@ -138,5 +140,35 @@ theorem IsGalerkinLevel.mul_coarseCorrection_eq_sub {ℓ : ℕ} (hG : H.IsGalerk
   simp only [H.coarseCorrection_def, conjTranspose_mul, hG.restr_eq, conjTranspose_conjTranspose,
     hG.posDef_fine.isHermitian.eq, hG.posDef_coarse.isHermitian.inv.eq, Matrix.mul_sub,
     Matrix.mul_one, Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ hdet]
+
+/-- At a Galerkin level, the coarse-grid correction `K` is the energy-orthogonal projection along
+the range of the prolongation `p`, so
+`(K + p X)ᴴ A_{ℓ+1} (K + p X) = A_{ℓ+1} K + Xᴴ A_ℓ X` for every `X`. -/
+theorem IsGalerkinLevel.conjTranspose_coarseCorrection_add_mul_mul {ℓ : ℕ}
+    (hG : H.IsGalerkinLevel ℓ) (X : Matrix (Fin (H.size ℓ)) (Fin (H.size (ℓ + 1))) K) :
+    (H.coarseCorrection ℓ + H.prol ℓ * X)ᴴ * H.A (ℓ + 1) * (H.coarseCorrection ℓ + H.prol ℓ * X) =
+      H.A (ℓ + 1) * H.coarseCorrection ℓ + Xᴴ * H.A ℓ * X := by
+  have hK : (H.coarseCorrection ℓ)ᴴ * H.A (ℓ + 1) = H.A (ℓ + 1) * H.coarseCorrection ℓ := by
+    simpa only [conjTranspose_mul, hG.posDef_fine.isHermitian.eq] using
+      hG.posSemidef_mul_coarseCorrection.isHermitian.eq
+  have hKp : (H.coarseCorrection ℓ)ᴴ * H.A (ℓ + 1) * H.prol ℓ = 0 := by
+    rw [hK, Matrix.mul_assoc, hG.coarseCorrection_mul_prol, Matrix.mul_zero]
+  have hpK : (H.prol ℓ)ᴴ * H.A (ℓ + 1) * H.coarseCorrection ℓ = 0 := by
+    simpa only [conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_zero,
+      hG.posDef_fine.isHermitian.eq, Matrix.mul_assoc] using congrArg conjTranspose hKp
+  have hKK : (H.coarseCorrection ℓ)ᴴ * H.A (ℓ + 1) * H.coarseCorrection ℓ =
+      H.A (ℓ + 1) * H.coarseCorrection ℓ := by
+    rw [hK, Matrix.mul_assoc, hG.coarseCorrection_mul_self]
+  have hpp : (H.prol ℓ)ᴴ * H.A (ℓ + 1) * H.prol ℓ = H.A ℓ := by
+    rw [← hG.restr_eq, ← hG.coarse_eq]
+  calc
+    _ = (H.coarseCorrection ℓ)ᴴ * H.A (ℓ + 1) * H.coarseCorrection ℓ +
+          Xᴴ * ((H.prol ℓ)ᴴ * H.A (ℓ + 1) * H.coarseCorrection ℓ) +
+          (H.coarseCorrection ℓ)ᴴ * H.A (ℓ + 1) * H.prol ℓ * X +
+          Xᴴ * ((H.prol ℓ)ᴴ * H.A (ℓ + 1) * H.prol ℓ) * X := by
+      simp only [conjTranspose_add, conjTranspose_mul, Matrix.add_mul, Matrix.mul_add,
+        Matrix.mul_assoc, add_assoc]
+    _ = _ := by
+      simp only [hKK, hKp, hpK, hpp, Matrix.zero_mul, Matrix.mul_zero, add_zero]
 
 end TauCeti.LevelHierarchy

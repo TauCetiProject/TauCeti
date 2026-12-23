@@ -45,15 +45,29 @@ section Ring
 variable {n R : Type*} [Fintype n] [DecidableEq n] [Ring R] [PartialOrder R] [StarRing R]
   {A S : Matrix n n R}
 
+omit [DecidableEq n] [PartialOrder R] in
+/-- If `A` and `A * S` are Hermitian, then `S` is self-adjoint for the form `A`. -/
+private theorem conjTranspose_mul_eq_mul (hA : A.IsHermitian) (hS : (A * S).IsHermitian) :
+    Sᴴ * A = A * S := by
+  simpa only [conjTranspose_mul, hA.eq] using hS.eq
+
+omit [PartialOrder R] in
+/-- If `T` is self-adjoint for the form `A` and commutes with `S`, then
+`Tᴴ * (A * S ^ k) * T = A * (S ^ k * (T * T))`. -/
+private theorem conjTranspose_mul_mul_pow_mul {T : Matrix n n R} (hT : Tᴴ * A = A * T)
+    (hTS : Commute T S) (k : ℕ) : Tᴴ * (A * S ^ k) * T = A * (S ^ k * (T * T)) := by
+  calc Tᴴ * (A * S ^ k) * T = Tᴴ * A * S ^ k * T := by simp only [Matrix.mul_assoc]
+    _ = A * (T * S ^ k) * T := by rw [hT, Matrix.mul_assoc A]
+    _ = A * (S ^ k * (T * T)) := by rw [(hTS.pow_right k).eq]; simp only [Matrix.mul_assoc]
+
 omit [PartialOrder R] in
 /-- If `A` is Hermitian and `A * S = Bᴴ * A * B` for some `B`, then every `A * S ^ k` has this form
 too. -/
 theorem _root_.Matrix.IsHermitian.exists_mul_pow_eq_conjTranspose_mul_mul (hA : A.IsHermitian)
     {B : Matrix n n R} (hS : A * S = Bᴴ * A * B) (k : ℕ) :
     ∃ C : Matrix n n R, A * S ^ k = Cᴴ * A * C := by
-  have hAS : Sᴴ * A = A * S := by
-    simpa only [conjTranspose_mul, hA.eq, ← hS] using
-      (isHermitian_conjTranspose_mul_mul B hA).eq
+  have hAS : Sᴴ * A = A * S :=
+    conjTranspose_mul_eq_mul hA (hS ▸ isHermitian_conjTranspose_mul_mul B hA)
   induction k using Nat.twoStepInduction with
   | zero => exact ⟨1, by simp⟩
   | one => exact ⟨B, by simpa using hS⟩
@@ -61,8 +75,7 @@ theorem _root_.Matrix.IsHermitian.exists_mul_pow_eq_conjTranspose_mul_mul (hA : 
     obtain ⟨C, hC⟩ := ih
     refine ⟨C * S, ?_⟩
     calc A * S ^ (k + 2) = Sᴴ * (A * S ^ k) * S := by
-          rw [← Matrix.mul_assoc, hAS, pow_succ, pow_succ']
-          simp only [Matrix.mul_assoc]
+          rw [conjTranspose_mul_mul_pow_mul hAS (.refl S), pow_add, sq]
       _ = (C * S)ᴴ * A * (C * S) := by
           rw [hC, conjTranspose_mul]
           simp only [Matrix.mul_assoc]
@@ -70,17 +83,12 @@ theorem _root_.Matrix.IsHermitian.exists_mul_pow_eq_conjTranspose_mul_mul (hA : 
 /-- If `A` and `A * S` are positive semidefinite, then so is `A * S ^ k` for every `k`. -/
 theorem mul_pow_of_mul (hA : A.PosSemidef) (hS : (A * S).PosSemidef) (k : ℕ) :
     (A * S ^ k).PosSemidef := by
-  -- `S` is self-adjoint for the form `A`.
-  have hAS : Sᴴ * A = A * S := by
-    simpa only [conjTranspose_mul, hA.isHermitian.eq] using hS.isHermitian.eq
   induction k using Nat.twoStepInduction with
   | zero => simpa using hA
   | one => simpa using hS
   | more k ih _ =>
-    have h : A * S ^ (k + 2) = Sᴴ * (A * S ^ k) * S := by
-      rw [← Matrix.mul_assoc, hAS, pow_succ, pow_succ']
-      simp only [Matrix.mul_assoc]
-    rw [h]
+    have hAS := conjTranspose_mul_eq_mul hA.isHermitian hS.isHermitian
+    rw [pow_add, sq, ← conjTranspose_mul_mul_pow_mul hAS (.refl S)]
     exact ih.conjTranspose_mul_mul_same S
 
 /-- If `A` and `A * S` are positive semidefinite, then `A * S ^ k * (1 + k • (1 - S)) ≤ A` in the
@@ -92,19 +100,12 @@ theorem sub_mul_pow_mul_one_add_nsmul [AddLeftMono R] (hA : A.PosSemidef)
   | zero => simpa using PosSemidef.zero
   | succ k ih =>
     -- The left side decreases from `k` to `k + 1` by `(k + 1) (1 - S)* A S ^ k (1 - S)`.
-    have hAS : (1 - S)ᴴ * A = A * (1 - S) := by
-      have h : Sᴴ * A = A * S := by
-        simpa only [conjTranspose_mul, hA.isHermitian.eq] using hS.isHermitian.eq
-      rw [conjTranspose_sub, conjTranspose_one, Matrix.sub_mul, h, Matrix.mul_sub, Matrix.one_mul,
-        Matrix.mul_one]
-    have hstep : (1 - S)ᴴ * (A * S ^ k) * (1 - S) = A * (S ^ k * ((1 - S) * (1 - S))) := by
-      rw [← Matrix.mul_assoc, hAS, Matrix.mul_assoc A,
-        ((Commute.one_left (S ^ k)).sub_left (Commute.self_pow S k)).eq]
-      simp only [Matrix.mul_assoc]
+    have hAS : (1 - S)ᴴ * A = A * (1 - S) := conjTranspose_mul_eq_mul hA.isHermitian <| by
+      simpa only [Matrix.mul_sub, Matrix.mul_one] using hA.isHermitian.sub hS.isHermitian
     have h : A - A * S ^ (k + 1) * (1 + (k + 1) • (1 - S)) =
         A - A * S ^ k * (1 + k • (1 - S)) +
           (k + 1) • ((1 - S)ᴴ * (A * S ^ k) * (1 - S)) := by
-      rw [hstep, pow_succ]
+      rw [conjTranspose_mul_mul_pow_mul hAS ((Commute.one_left S).sub_left (.refl S)), pow_succ]
       simp only [Matrix.mul_add, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, Matrix.one_mul,
         Matrix.mul_smul, Matrix.mul_assoc]
       module
