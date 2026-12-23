@@ -34,9 +34,6 @@ the weight.
 
 ## Main results
 
-* `Ideal.isHomogeneous_weightedHomogeneousSubmodule_one_iff`: an ideal is homogeneous for the
-  grading by the weight `1` exactly when it is homogeneous for the grading by total degree, so the
-  results below apply to ideals which are homogeneous in the usual sense.
 * `MonomialOrder.IsGroebnerBasis.image_weightedHomogeneousComponent`: the weighted homogeneous
   components containing the leading monomials of the members of a Gröbner basis of a homogeneous
   ideal form a Gröbner basis of the same ideal.
@@ -64,17 +61,6 @@ the weight.
 -/
 
 public section
-
-attribute [local instance] MvPolynomial.gradedAlgebra MvPolynomial.weightedGradedAlgebra in
-/-- An ideal is homogeneous for the grading by the weight `1` exactly when it is homogeneous for
-the grading by total degree. The two gradings are the same by definition: Mathlib's
-`MvPolynomial.gradedAlgebra` is `weightedGradedAlgebra R 1`, and
-`MvPolynomial.weightedHomogeneousSubmodule_one` identifies their pieces. -/
-theorem Ideal.isHomogeneous_weightedHomogeneousSubmodule_one_iff {σ R : Type*} [CommSemiring R]
-    {I : Ideal (MvPolynomial σ R)} :
-    I.IsHomogeneous (MvPolynomial.weightedHomogeneousSubmodule R (1 : σ → ℕ)) ↔
-      I.IsHomogeneous (MvPolynomial.homogeneousSubmodule σ R) :=
-  Iff.rfl
 
 namespace MonomialOrder
 
