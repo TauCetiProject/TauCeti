@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.Order.Compact
 import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Fin
 
 /-!
 # Last passage along a finite family of lines
@@ -20,7 +21,8 @@ For a traversal from level `k` to level `ℓ = k - n`, line `j : Fin (n + 1)` re
 with `τ` indexed by `Fin (n + 2)`. Equal switching times are allowed so that paths can skip
 lines or switch at the endpoints. The last passage value is the supremum of path weights.
 For `x ≤ y` and lines continuous on `[x, y]`, it is attained; for `y < x` it is zero by
-convention.
+convention. For `x ≤ y` and continuous lines it is at least the increment of every single line, and
+across lines of constant slopes it is the largest slope times `y - x`.
 
 ## References
 
@@ -63,20 +65,23 @@ theorem isCompact_jumpTimes (n : ℕ) (x y : ℝ) : IsCompact (jumpTimes n x y) 
     (fun τ hτ ↦ ⟨fun i ↦ (mem_Icc_of_mem_jumpTimes hτ i).1,
       fun i ↦ (mem_Icc_of_mem_jumpTimes hτ i).2⟩)
 
+/-- For `x ≤ y`, the switching times of the path that runs from `x` to `y` on the single line `i`
+are admissible: the lines up to `i` are entered at time `x` and the later ones at time `y`. -/
+theorem ite_le_castSucc_mem_jumpTimes (hxy : x ≤ y) (i : Fin (n + 1)) :
+    (fun j : Fin (n + 2) ↦ if j ≤ i.castSucc then x else y) ∈ jumpTimes n x y := by
+  refine mem_jumpTimes.mpr ⟨by simp, by simp [(Fin.castSucc_lt_last i).not_ge], ?_⟩
+  intro j k hjk
+  by_cases hk : k ≤ i.castSucc
+  · simp [hk, hjk.trans hk]
+  · by_cases hj : j ≤ i.castSucc <;> simp [hk, hj, hxy]
+
 /-- Switching times exist precisely when the start time does not exceed the end time. -/
 @[simp] theorem jumpTimes_nonempty_iff : (jumpTimes n x y).Nonempty ↔ x ≤ y := by
-  constructor
-  · rintro ⟨τ, hτ⟩
-    have h := mem_Icc_of_mem_jumpTimes hτ 0
-    rw [(mem_jumpTimes.mp hτ).1] at h
-    exact h.2
-  · intro hxy
-    refine ⟨fun i ↦ if i = 0 then x else y, mem_jumpTimes.mpr ⟨by simp, by simp, ?_⟩⟩
-    intro i j hij
-    by_cases hj : j = 0
-    · have hi : i = 0 := le_antisymm (hj ▸ hij) (Fin.zero_le i)
-      simp [hi, hj]
-    · by_cases hi : i = 0 <;> simp [hi, hj, hxy]
+  refine ⟨?_, fun hxy ↦ ⟨_, ite_le_castSucc_mem_jumpTimes hxy 0⟩⟩
+  rintro ⟨τ, hτ⟩
+  have h := mem_Icc_of_mem_jumpTimes hτ 0
+  rw [(mem_jumpTimes.mp hτ).1] at h
+  exact h.2
 
 /-- The set of switching times is empty exactly when the endpoints are reversed. -/
 @[simp] theorem jumpTimes_eq_empty_iff : jumpTimes n x y = ∅ ↔ y < x := by
@@ -198,6 +203,39 @@ theorem value_eq_of_forall_pathWeight_eq {f : Fin (n + 1) → ℝ → ℝ} {a : 
   obtain ⟨hx, hy, _⟩ := mem_jumpTimes.mp hτ
   rw [pathWeight_def, Fin.sum_univ_one]
   simp [← hx, ← hy]
+
+/-- For `x ≤ y` and path weights that are bounded above, the last passage value is at least the
+increment of each line, since a path may use a single line. -/
+theorem sub_le_value {f : Fin (n + 1) → ℝ → ℝ} (hxy : x ≤ y)
+    (hb : BddAbove (pathWeight f '' jumpTimes n x y)) (i : Fin (n + 1)) :
+    f i y - f i x ≤ value f x y := by
+  refine le_of_eq_of_le ?_ (pathWeight_le_value (ite_le_castSucc_mem_jumpTimes hxy i) hb)
+  rw [pathWeight_def, Finset.sum_eq_single i]
+  · simp
+  · intro j _ hj
+    rcases hj.lt_or_gt with h | h
+    · simp [h.le, Fin.succ_le_castSucc_iff.mpr h]
+    · simp [h.not_ge, Fin.succ_le_castSucc_iff, h.not_gt]
+  · simp
+
+/-- For `x ≤ y`, the last passage value across lines of constant slopes is the largest slope times
+`y - x`. -/
+theorem value_linear (c : Fin (n + 1) → ℝ) (hxy : x ≤ y) :
+    value (fun i t ↦ c i * t) x y = (⨆ i, c i) * (y - x) := by
+  refine le_antisymm (value_le hxy fun τ hτ ↦ ?_) ?_
+  · obtain ⟨h0, h1, hm⟩ := mem_jumpTimes.mp hτ
+    calc pathWeight (fun i t ↦ c i * t) τ
+        = ∑ i : Fin (n + 1), c i * (τ i.succ - τ i.castSucc) := by simp [pathWeight_def, mul_sub]
+      _ ≤ ∑ i : Fin (n + 1), (⨆ i, c i) * (τ i.succ - τ i.castSucc) := by
+        gcongr with i
+        · exact sub_nonneg.mpr (hm i.castSucc_le_succ)
+        · exact le_ciSup (finite_range c).bddAbove i
+      _ = (⨆ i, c i) * (y - x) := by
+        rw [← Finset.mul_sum, Fin.sum_univ_succ_sub_castSucc, h0, h1]
+  · obtain ⟨i, hi⟩ := exists_eq_ciSup_of_finite (f := c)
+    rw [← hi, mul_sub]
+    exact sub_le_value (f := fun i t ↦ c i * t) hxy
+      (bddAbove_image_pathWeight fun i ↦ by fun_prop) i
 
 /-- A bound on the change in each line controls the change in every admissible path weight. -/
 theorem pathWeight_le_add_of_abs_sub_le {f g : Fin (n + 1) → ℝ → ℝ}
