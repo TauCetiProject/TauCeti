@@ -56,6 +56,8 @@ With the phase `θ = Real.airyPhase`, for which `Ai = (Ai² + Bi²)^{1/2} sin θ
   collected in `TauCeti.airyEnvModulus_spec`.
 * `TauCeti.airyEnvModulus_of_le`, `TauCeti.airyEnvDerivModulus_of_le`: on `(−∞, c]`, `M` and `N`
   are the unweighted moduli `Real.airyModulus` and `Real.airyDerivModulus`.
+* `TauCeti.hasDerivAt_airyEnvModulus_of_le`, `TauCeti.deriv_airyEnvModulus_of_le`: on `(−∞, c]`,
+  crossing included, `M` has the derivative of `Real.airyModulus`.
 * `TauCeti.envAi_of_le`, `TauCeti.envBi_of_le`, `TauCeti.envAi_of_ge`, `TauCeti.envBi_of_ge`: both
   envelopes are `(Ai² + Bi²)^{1/2}` on `(−∞, c]`, and they are `√2 Ai` and `√2 Bi` on `[c, ∞)`.
 * `Real.abs_airyAi_le_envAi`, `Real.abs_airyBi_le_envBi`, `Real.abs_deriv_airyAi_le`,
@@ -228,12 +230,12 @@ theorem airyWeight_of_ge (hx : airyCrossing ≤ x) :
   rw [airyWeight_def, ite_eq_left hx]
 
 /-- `E(c) = 1`. -/
-@[simp]
 theorem airyWeight_airyCrossing : airyWeight airyCrossing = 1 := by
   rw [airyWeight_of_ge le_rfl, ← airyAi_airyCrossing,
     div_self (airyAi_pos_of_airyCrossing_le le_rfl).ne', Real.sqrt_one]
 
 /-- `E(x) = 1` for `x ≤ c`. -/
+@[simp]
 theorem airyWeight_of_le (hx : x ≤ airyCrossing) : airyWeight x = 1 := by
   rcases hx.eq_or_lt with rfl | hx
   · exact airyWeight_airyCrossing
@@ -379,15 +381,15 @@ theorem airyEnvModulus_of_ge (hx : airyCrossing ≤ x) :
   field_simp
   ring
 
-/-- On the left ray the modulus has the ordinary derivative of the unweighted modulus,
-including at the crossing where the two branch derivatives agree. -/
-theorem deriv_airyEnvModulus_of_le (hx : x ≤ airyCrossing) :
-    deriv airyEnvModulus x = deriv Real.airyModulus x := by
+/-- On the left ray the modulus has the derivative of the unweighted modulus, including at the
+crossing where the two branch derivatives agree. -/
+theorem hasDerivAt_airyEnvModulus_of_le (hx : x ≤ airyCrossing) :
+    HasDerivAt airyEnvModulus (deriv Real.airyModulus x) x := by
   have hl : HasDerivWithinAt airyEnvModulus (deriv Real.airyModulus x) (Iic airyCrossing) x :=
     (Real.hasDerivAt_airyModulus x).differentiableAt.hasDerivAt.hasDerivWithinAt.congr
       (fun _ hy => airyEnvModulus_of_le hy) (airyEnvModulus_of_le hx)
   rcases hx.lt_or_eq with h | rfl
-  · exact (hl.hasDerivAt (Iic_mem_nhds h)).deriv
+  · exact hl.hasDerivAt (Iic_mem_nhds h)
   have ha := airyAi_pos_of_airyCrossing_le (le_refl airyCrossing)
   have hb := ha.trans_eq airyAi_airyCrossing
   have hr := ((((Real.differentiable_airyAi airyCrossing).hasDerivAt.const_mul 2).fun_mul
@@ -400,8 +402,14 @@ theorem deriv_airyEnvModulus_of_le (hx : x ≤ airyCrossing) :
       airyEnvModulus_of_ge le_rfl, airyAi_airyCrossing]
     ring
   have hd := hl.union hr'
-  rw [Iic_union_Ici, hasDerivWithinAt_univ] at hd
-  exact hd.deriv
+  rwa [Iic_union_Ici, hasDerivWithinAt_univ] at hd
+
+/-- On the left ray the modulus has the ordinary derivative of the unweighted modulus,
+including at the crossing where the two branch derivatives agree. -/
+@[simp]
+theorem deriv_airyEnvModulus_of_le (hx : x ≤ airyCrossing) :
+    deriv airyEnvModulus x = deriv Real.airyModulus x :=
+  (hasDerivAt_airyEnvModulus_of_le hx).deriv
 
 /-- The modulus functions `M` and `N` are continuous and positive, and `M = (2 Ai Bi)^{1/2}` on
 `[c, ∞)` (Olver, Chapter 11, §2.2). -/
