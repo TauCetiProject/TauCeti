@@ -40,6 +40,8 @@ neighbours of the class of `L` in the tree of lattice classes.
 ## Main results
 
 * `Submodule.maximalIdeal_smul_le_of_covBy`: if `N ⋖ L`, then `𝔪 L ≤ N`.
+* `Submodule.eq_sup_maximalIdeal_smul_of_covBy_of_covBy`: if `M ⋖ N ⋖ L` and `M` does not contain
+  `𝔪 L`, then `N = M + 𝔪 L`.
 * `Submodule.maximalIdeal_smul_covBy_iff_finrank_eq_one`: a submodule `N` between `𝔪 L` and `L`
   covers `𝔪 L` exactly when its subspace is a line.
 * `Submodule.maximalIdeal_smul_covBy_and_covBy_iff`: if `κ ⊗[R] L` is a plane, then
@@ -65,6 +67,13 @@ theorem maximalIdeal_smul_le_of_covBy {L N : Submodule R V} (h : N ⋖ L) :
   refine smul_le.2 fun r hr x hx ↦ ?_
   exact (Submodule.Quotient.mk_eq_zero (N.comap L.subtype) (x := r • ⟨x, hx⟩)).1
     (Module.mem_annihilator.1 (hann ▸ hr) (Submodule.Quotient.mk ⟨x, hx⟩))
+
+/-- Over a local ring with maximal ideal `𝔪`, if `M ⋖ N ⋖ L` and `M` does not contain `𝔪 L`, then
+`N = M + 𝔪 L`. -/
+theorem eq_sup_maximalIdeal_smul_of_covBy_of_covBy {L M N : Submodule R V} (hMN : M ⋖ N)
+    (hNL : N ⋖ L) (h : ¬ maximalIdeal R • L ≤ M) : N = M ⊔ maximalIdeal R • L :=
+  ((hMN.eq_or_eq le_sup_left (sup_le hMN.le (maximalIdeal_smul_le_of_covBy hNL))).resolve_left
+    fun h₀ ↦ h (h₀ ▸ le_sup_right)).symm
 
 /-- The submodules between `𝔪 L` and `L` are the subspaces of the residue space
 `κ ⊗[R] L ≅ L ⧸ 𝔪 L`. -/

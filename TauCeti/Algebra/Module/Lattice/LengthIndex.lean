@@ -157,16 +157,14 @@ theorem exists_covBy_covBy_iff {A B : Submodule R M} :
 
 /-- **The cyclic fibre.** Over a local ring with maximal ideal `𝔪`, let `B` be a submodule of `A` of
 index `2` that does not contain `𝔪 A`, so that `A / B` is cyclic. Then there is exactly one
-submodule `N` with `B ⋖ N ⋖ A`, namely `B + 𝔪 A`. -/
+submodule `N` with `B ⋖ N ⋖ A`. It is `B + 𝔪 A`, by
+`Submodule.eq_sup_maximalIdeal_smul_of_covBy_of_covBy`. -/
 theorem existsUnique_covBy_covBy {R M : Type*} [CommRing R] [IsLocalRing R] [AddCommGroup M]
     [Module R M] {A B : Submodule R M} (hBA : B ≤ A) (h : lengthIndex A B = 2)
     (h𝔪 : ¬ IsLocalRing.maximalIdeal R • A ≤ B) : ∃! N : Submodule R M, B ⋖ N ∧ N ⋖ A := by
-  refine existsUnique_of_exists_of_unique (exists_covBy_covBy_iff.2 ⟨hBA, h⟩) ?_
-  suffices H : ∀ N : Submodule R M, B ⋖ N ∧ N ⋖ A → B ⊔ IsLocalRing.maximalIdeal R • A = N from
-    fun N₁ N₂ h₁ h₂ ↦ (H N₁ h₁).symm.trans (H N₂ h₂)
-  rintro N ⟨hBN, hNA⟩
-  refine (hBN.eq_or_eq le_sup_left (sup_le hBN.le ?_)).resolve_left fun h₀ ↦ h𝔪 (h₀ ▸ le_sup_right)
-  exact maximalIdeal_smul_le_of_covBy hNA
+  refine existsUnique_of_exists_of_unique (exists_covBy_covBy_iff.2 ⟨hBA, h⟩) fun N₁ N₂ h₁ h₂ ↦ ?_
+  rw [eq_sup_maximalIdeal_smul_of_covBy_of_covBy h₁.1 h₁.2 h𝔪,
+    eq_sup_maximalIdeal_smul_of_covBy_of_covBy h₂.1 h₂.2 h𝔪]
 
 /-- The index of `B` in `A` is at most the length of `A ⧸ (A ⊓ B)`. -/
 theorem lengthIndex_le (A B : Submodule R M) :

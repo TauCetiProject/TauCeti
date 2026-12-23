@@ -25,7 +25,7 @@ these bounds the chains of `Submodule.IsTypeLE.exists_between` are the lattices 
 `M ⋖ N ⋖ L`. They depend on more than `M` and `L`:
 
 * if `𝔪 L` is not contained in `M`, so that `L / M` is cyclic, then `N = M + 𝔪 L` is the only
-  possibility;
+  possibility (`Submodule.eq_sup_maximalIdeal_smul_of_covBy_of_covBy`);
 * if `V` is a plane and `M = 𝔪 L`, then the possible `N` are the lines of the residue plane
   `L / 𝔪 L`, so they form a projective line over the residue field `κ`. This is
   `Submodule.covByCovByEquivProjectivization` in `TauCeti.RingTheory.LocalRing.CovBy`. It applies
@@ -84,13 +84,14 @@ theorem isTypeLE_single_one_iff_covBy {ι : Type*} [Fintype ι] [DecidableEq ι]
   rw [covBy_iff_le_and_lengthIndex_eq_one]
   exact_mod_cast isTypeLE_single_iff hι i 1
 
-/-- If the elementary divisors of `(L, M)` are `0` and `2`, so that `V` is a plane, then there is
-exactly one submodule `N` with `M ⋖ N ⋖ L`. -/
-theorem existsUnique_covBy_covBy_of_latticeElementaryDivisors_eq
-    (h : L.latticeElementaryDivisors K M = {0, 2}) :
+/-- If one elementary divisor of `(L, M)` is `2` and all others are `0`, then there is exactly one
+submodule `N` with `M ⋖ N ⋖ L`. It is `M + 𝔪 L`, by
+`Submodule.eq_sup_maximalIdeal_smul_of_covBy_of_covBy`. -/
+theorem existsUnique_covBy_covBy_of_latticeElementaryDivisors_eq {m : ℕ}
+    (h : L.latticeElementaryDivisors K M = 2 ::ₘ Multiset.replicate m 0) :
     ∃! N : Submodule R V, M ⋖ N ∧ N ⋖ L := by
   refine existsUnique_covBy_covBy ((forall_latticeElementaryDivisors_nonneg_iff K).1 ?_) ?_ ?_
-  · simp [h]
+  · simp +contextual [h, Multiset.mem_replicate]
   · simp [lengthIndex_eq_sum_latticeElementaryDivisors K, h]
   · simp [← forall_latticeElementaryDivisors_le_one_iff K, h]
 

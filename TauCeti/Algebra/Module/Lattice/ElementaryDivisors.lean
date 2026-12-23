@@ -38,9 +38,10 @@ the ramification index.
 
 The elementary divisors of `(L, M)` are nonnegative exactly when `M ≤ L`
 (`Submodule.forall_latticeElementaryDivisors_nonneg_iff`), they are at most `1` exactly when
-`𝔪 L ≤ M` (`Submodule.forall_latticeElementaryDivisors_le_one_iff`), and they are all `1` exactly
-when `M = 𝔪 L` (`Submodule.latticeElementaryDivisors_eq_replicate_one_iff`). Their sum is the index
-`Submodule.lengthIndex L M` (`Submodule.lengthIndex_eq_sum_latticeElementaryDivisors`).
+`𝔪 L ≤ M` (`Submodule.forall_latticeElementaryDivisors_le_one_iff`), and they are all `n` exactly
+when `M = t ^ n L` for a uniformizer `t` (`Submodule.latticeElementaryDivisors_eq_replicate_iff`).
+Their sum is the index `Submodule.lengthIndex L M`
+(`Submodule.lengthIndex_eq_sum_latticeElementaryDivisors`).
 
 The elementary divisors are the uniformizer-independent
 `Matrix.GeneralLinearGroup.cartanExponents` of the change-of-basis matrix between lattice bases.
@@ -260,26 +261,6 @@ theorem latticeElementaryDivisors_self :
   rw [L.latticeElementaryDivisors_eq_of_basis L ht b b (fun _ ↦ 0) (fun i ↦ by simp)]
   simp [IsFullLattice.finrank_eq K L]
 
-/-- All elementary divisors are zero exactly when the two lattices coincide. -/
-@[simp]
-theorem latticeElementaryDivisors_eq_replicate_zero_iff :
-    L.latticeElementaryDivisors K M = Multiset.replicate (finrank K V) 0 ↔ L = M := by
-  refine ⟨fun he ↦ ?_, ?_⟩
-  swap
-  · rintro rfl
-    exact L.latticeElementaryDivisors_self
-  obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible R
-  obtain ⟨a, b, c, _, hD, h⟩ := L.exists_basis_latticeElementaryDivisors M ht (K := K)
-  have ha (i) : a i = 0 := by
-    apply Multiset.eq_of_mem_replicate
-    rw [← he, hD]
-    exact Multiset.mem_map.mpr ⟨i, Finset.mem_univ_val _, rfl⟩
-  have hbc : (c.extendOfIsFullLattice K : _ → V) = b.extendOfIsFullLattice K := by
-    funext i
-    simpa [ha] using h i
-  simpa only [Basis.span_range_extendOfIsFullLattice] using
-    congrArg (fun v ↦ span R (Set.range v)) hbc.symm
-
 /-- Exchanging the lattices negates all elementary divisors. -/
 theorem latticeElementaryDivisors_swap :
     M.latticeElementaryDivisors K L = (L.latticeElementaryDivisors K M).map Neg.neg := by
@@ -345,16 +326,30 @@ theorem forall_latticeElementaryDivisors_le_one_iff :
   obtain ⟨t, π, ht, hπ, h𝔪⟩ := exists_units_maximalIdeal_smul_eq R K V
   simpa [h𝔪] using forall_latticeElementaryDivisors_le_iff (L := L) (M := M) ht hπ (n := 1)
 
+/-- All elementary divisors of `(L, M)` are `n` exactly when `M = t ^ n L`, for a uniformizer `t`
+viewed as a unit `π` of `K`. -/
+theorem latticeElementaryDivisors_eq_replicate_iff {t : R} (ht : Irreducible t) {π : Kˣ}
+    (hπ : (π : K) = algebraMap R K t) {n : ℤ} :
+    L.latticeElementaryDivisors K M = Multiset.replicate (finrank K V) n ↔ M = π ^ n • L := by
+  rw [Multiset.eq_replicate, le_antisymm_iff (a := M),
+    ← forall_le_latticeElementaryDivisors_iff ht hπ,
+    ← forall_latticeElementaryDivisors_le_iff ht hπ, ← forall₂_and]
+  simp [le_antisymm_iff, and_comm]
+
+variable (L M) in
+/-- All elementary divisors are zero exactly when the two lattices coincide. -/
+@[simp]
+theorem latticeElementaryDivisors_eq_replicate_zero_iff :
+    L.latticeElementaryDivisors K M = Multiset.replicate (finrank K V) 0 ↔ L = M := by
+  obtain ⟨t, π, ht, hπ, -⟩ := exists_units_maximalIdeal_smul_eq R K V
+  rw [latticeElementaryDivisors_eq_replicate_iff ht hπ, zpow_zero, one_smul, eq_comm]
+
 /-- All elementary divisors of `(L, M)` are `1` exactly when `M = 𝔪 L`. -/
 theorem latticeElementaryDivisors_eq_replicate_one_iff :
     L.latticeElementaryDivisors K M = Multiset.replicate (finrank K V) 1 ↔
       M = maximalIdeal R • L := by
   obtain ⟨t, π, ht, hπ, h𝔪⟩ := exists_units_maximalIdeal_smul_eq R K V
-  have h₁ := forall_le_latticeElementaryDivisors_iff (L := L) (M := M) ht hπ (n := 1)
-  have h₂ := forall_latticeElementaryDivisors_le_iff (L := L) (M := M) ht hπ (n := 1)
-  rw [zpow_one] at h₁ h₂
-  rw [Multiset.eq_replicate, h𝔪, le_antisymm_iff (a := M), ← h₁, ← h₂, ← forall₂_and]
-  simp [le_antisymm_iff, and_comm]
+  rw [latticeElementaryDivisors_eq_replicate_iff ht hπ, zpow_one, h𝔪]
 
 variable (K L M) in
 /-- The index `idx(L, M)` of two full lattices is the sum of their elementary divisors. -/
