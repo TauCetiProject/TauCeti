@@ -11,6 +11,7 @@ public import TauCeti.Algebra.HopfAlgebra.Integral.Haar
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Schur
 import TauCeti.Algebra.Coalgebra.Subcomodule.Dual
+import TauCeti.Analysis.Matrix.PosDef.UnitaryDiagonal
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
@@ -362,6 +363,29 @@ variable {A M ι : Type*} [Ring A] [StarRing A] [HopfAlgebra ℂ A] [StarModule 
 theorem posDef_unitarizingMatrix (h : AlgebraicHaar A) (b : Basis ι ℂ M) :
     (unitarizingMatrix h.toLinearMap b).PosDef :=
   Comodule.posDef_unitarizingMatrix (fun _ ↦ h.map_star_mul_self_pos) b
+
+/-- For `h : AlgebraicHaar A`, the transpose of the unitarizing matrix of any finite basis is
+`U * D * Uᴴ` with `U` unitary and `D` diagonal with positive real entries. This is
+`Matrix.PosDef.exists_unitary_diagonal` with the coercion `ℝ → ℂ` written as
+`Complex.ofReal`. -/
+theorem exists_transpose_unitarizingMatrix_eq (h : AlgebraicHaar A) (b : Basis ι ℂ M) :
+    ∃ (U : Matrix ι ι ℂ) (d : ι → ℝ), U ∈ unitary (Matrix ι ι ℂ) ∧
+      (∀ i, 0 < d i) ∧
+      (unitarizingMatrix h.toLinearMap b)ᵀ = U * diagonal (fun i ↦ (d i : ℂ)) * Uᴴ := by
+  simpa only [RCLike.ofReal_eq_complex_ofReal] using
+    (h.posDef_unitarizingMatrix b).transpose.exists_unitary_diagonal
+
+/-- For `h : AlgebraicHaar A`, if the transpose of the unitarizing matrix of a finite basis is
+`U * D * Uᴴ` with `D` real diagonal, then the entries of `D` are positive. This is
+`Matrix.PosDef.pos_of_eq_mul_diagonal_mul_conjTranspose` with the coercion `ℝ → ℂ` written as
+`Complex.ofReal`. -/
+theorem pos_of_transpose_unitarizingMatrix_eq (h : AlgebraicHaar A) (b : Basis ι ℂ M)
+    {U : Matrix ι ι ℂ} {d : ι → ℝ}
+    (hF : (unitarizingMatrix h.toLinearMap b)ᵀ = U * diagonal (fun i ↦ (d i : ℂ)) * Uᴴ)
+    (i : ι) :
+    0 < d i :=
+  (h.posDef_unitarizingMatrix b).transpose.pos_of_eq_mul_diagonal_mul_conjTranspose (U := U)
+    (d := d) (by simpa only [RCLike.ofReal_eq_complex_ofReal] using hF) i
 
 /-- For `h : AlgebraicHaar A`, the unitarizing matrix satisfies `Tr Ft = Tr Ft⁻¹`. -/
 theorem trace_unitarizingMatrix_eq_trace_inv (h : AlgebraicHaar A) (b : Basis ι ℂ M) :

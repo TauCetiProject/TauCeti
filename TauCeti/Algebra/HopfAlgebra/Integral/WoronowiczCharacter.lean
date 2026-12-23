@@ -13,7 +13,6 @@ import Mathlib.LinearAlgebra.Eigenspace.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Unitary.Basic
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.HopfAlgebra.Integral.CompactType
-import TauCeti.Analysis.Matrix.PosDef.UnitaryDiagonal
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.End.DiagonalAction
@@ -121,28 +120,6 @@ section CoefficientMatrix
 
 variable {M ι : Type*} [AddCommGroup M] [Module ℂ M] [Comodule ℂ A M]
   [Fintype ι] [DecidableEq ι]
-
-omit [StarCoalgebra ℂ A] in
-/-- The transpose of the normalized unitarizing matrix is `U * D * Uᴴ` with `U` unitary and `D`
-diagonal with positive real entries. This is `Matrix.PosDef.exists_unitary_diagonal` with the
-coercion `ℝ → ℂ` written as `Complex.ofReal`. -/
-private theorem exists_transpose_unitarizingMatrix_eq (b : Basis ι ℂ M) :
-    ∃ (U : Matrix ι ι ℂ) (d : ι → ℝ), U ∈ unitary (Matrix ι ι ℂ) ∧ (∀ i, 0 < d i) ∧
-      (unitarizingMatrix h.toLinearMap b)ᵀ = U * diagonal (fun i ↦ (d i : ℂ)) * Uᴴ := by
-  simpa only [RCLike.ofReal_eq_complex_ofReal] using
-    (h.posDef_unitarizingMatrix b).transpose.exists_unitary_diagonal
-
-omit [StarCoalgebra ℂ A] in
-/-- If the transpose of the normalized unitarizing matrix is `U * D * Uᴴ` with `D` real diagonal,
-then the entries of `D` are positive. This is
-`Matrix.PosDef.pos_of_eq_mul_diagonal_mul_conjTranspose` with the coercion `ℝ → ℂ` written as
-`Complex.ofReal`. -/
-private theorem pos_of_transpose_unitarizingMatrix_eq (b : Basis ι ℂ M) {U : Matrix ι ι ℂ}
-    {d : ι → ℝ}
-    (hF : (unitarizingMatrix h.toLinearMap b)ᵀ = U * diagonal (fun i ↦ (d i : ℂ)) * Uᴴ) (i : ι) :
-    0 < d i :=
-  (h.posDef_unitarizingMatrix b).transpose.pos_of_eq_mul_diagonal_mul_conjTranspose (U := U)
-    (d := d) (by simpa only [RCLike.ofReal_eq_complex_ofReal] using hF) i
 
 variable [IsSimpleOrder (Subcomodule ℂ A M)]
 
