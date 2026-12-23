@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic
-public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
+public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
+public import TauCeti.NumberTheory.ModularForms.WeakForm.PrincipalPart
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Derivative
 public import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
 
@@ -42,6 +42,12 @@ namespace TauCeti.ModularForm
 def weightTwoSeed : ℍ → ℂ :=
   ⇑(_root_.ModularForm.E₄) ^ 2 * ⇑(_root_.ModularForm.E₆) *
     _root_.ModularForm.discriminant⁻¹
+
+/-- The seed evaluated in Eisenstein series and the discriminant. -/
+theorem weightTwoSeed_apply (τ : ℍ) :
+    weightTwoSeed τ = _root_.ModularForm.E₄ τ ^ 2 * _root_.ModularForm.E₆ τ /
+      _root_.ModularForm.discriminant τ := by
+  simp only [weightTwoSeed, Pi.mul_apply, Pi.pow_apply, Pi.inv_apply, div_eq_mul_inv]
 
 /-- The canonical seed is an actual weak modular form of weight two. -/
 theorem isWeakForm_weightTwoSeed : IsWeakForm ⊤ 2 weightTwoSeed := by
@@ -127,7 +133,7 @@ theorem normalizedDerivOfComplex_j_pow (r : ℕ) :
   ring
 
 /-- Every canonical weight-two basis element has zero constant Laurent coefficient. -/
-theorem laurentQExpansion_weightTwoBasis_coeff_zero (r : ℕ) :
+@[simp] theorem laurentQExpansion_weightTwoBasis_coeff_zero (r : ℕ) :
     (TauCeti.UpperHalfPlane.laurentQExpansion 1 (weightTwoBasis r)).coeff 0 = 0 := by
   have hf : MDiff (j ^ (r + 1)) := j_mdifferentiable.pow (r + 1)
   have hper : Periodic ((j ^ (r + 1)) ∘ ofComplex) 1 := fun z ↦
@@ -288,6 +294,12 @@ def weightTwoPrincipalMatrix (N : ℕ) : Matrix (Fin N) (Fin N) ℂ :=
   fun i r ↦ (TauCeti.UpperHalfPlane.laurentQExpansion 1
     (weightTwoBasis r)).coeff (-(i + 1 : ℕ))
 
+/-- Every matrix entry is the corresponding negative Laurent coefficient of the basis. -/
+theorem weightTwoPrincipalMatrix_apply (N : ℕ) (i r : Fin N) :
+    weightTwoPrincipalMatrix N i r =
+      (TauCeti.UpperHalfPlane.laurentQExpansion 1 (weightTwoBasis r)).coeff (-(i + 1 : ℕ)) :=
+  (rfl)
+
 /-- The principal-coefficient matrix is upper triangular. -/
 theorem weightTwoPrincipalMatrix_isUpperTriangular (N : ℕ) :
     (weightTwoPrincipalMatrix N).IsUpperTriangular := by
@@ -332,14 +344,16 @@ noncomputable def weightTwoPrincipalParameters (N : ℕ) (c : Fin N → ℂ) : F
 noncomputable def weightTwoPrincipalForm (N : ℕ) (c : Fin N → ℂ) : ℍ → ℂ :=
   ∑ r, weightTwoPrincipalParameters N c r • weightTwoBasis r
 
+/-- The principal form is the finite combination with its explicit matrix parameters. -/
+theorem weightTwoPrincipalForm_eq_sum (N : ℕ) (c : Fin N → ℂ) :
+    weightTwoPrincipalForm N c =
+      ∑ r, weightTwoPrincipalParameters N c r • weightTwoBasis r := (rfl)
+
 private theorem isWeakForm_sum_weightTwoBasis {ι : Type*} (s : Finset ι)
     (a : ι → ℂ) (r : ι → ℕ) : IsWeakForm ⊤ 2 (∑ i ∈ s, a i • weightTwoBasis (r i)) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using (isWeakForm_zero : IsWeakForm ⊤ 2 (0 : ℍ → ℂ))
-  | @insert i t hit ih =>
-      rw [Finset.sum_insert hit]
-      exact ((isWeakForm_weightTwoBasis (r i)).smul (a i)).add ih
+  exact (mem_weakFormCarrier_iff _ _ _).mp
+    (Submodule.sum_smul_mem (weakFormCarrier ⊤ 2) a fun i _ ↦
+      (mem_weakFormCarrier_iff _ _ _).mpr (isWeakForm_weightTwoBasis (r i)))
 
 /-- The principal-part construction is an actual full-group weak form of weight two. -/
 theorem isWeakForm_weightTwoPrincipalForm (N : ℕ) (c : Fin N → ℂ) :
@@ -354,7 +368,8 @@ private theorem meromorphicAt_cuspFunction_weightTwoPrincipalForm
   have hf := isWeakForm_weightTwoPrincipalForm N c
   simpa using hf.meromorphicAt_cuspFunction_slash (1 : SL(2, ℤ))
 
-private theorem laurentQExpansion_weightTwoPrincipalForm
+/-- The Laurent expansion of the principal form is its parameter-weighted basis expansion. -/
+theorem laurentQExpansion_weightTwoPrincipalForm
     (N : ℕ) (c : Fin N → ℂ) :
     TauCeti.UpperHalfPlane.laurentQExpansion 1 (weightTwoPrincipalForm N c) =
       ∑ r, weightTwoPrincipalParameters N c r •
@@ -665,17 +680,6 @@ noncomputable def weightTwoPrincipalEquiv (N : ℕ) :
   rw [← (weightTwoPrincipalEquiv N).finrank_eq]
   simp
 
-private theorem analyticAt_cuspFunction_qParam_mul_weightTwoSeed :
-    AnalyticAt ℂ (cuspFunction 1 (fun τ : ℍ ↦
-      Function.Periodic.qParam 1 τ * weightTwoSeed τ)) 0 := by
-  have hmero := meromorphicAt_cuspFunction_weightTwoSeed
-  simpa only [pow_one] using
-    (TauCeti.UpperHalfPlane.analyticAt_cuspFunction_qParam_pow_mul (k := 1) hmero (by
-    rw [← TauCeti.UpperHalfPlane.orderTop_laurentQExpansion hmero]
-    rw [← weightTwoBasis_zero,
-      orderTop_laurentQExpansion_weightTwoBasis]
-    norm_num))
-
 private theorem qExpansion_qParam_mul_weightTwoSeed_mul_discriminant :
     qExpansion 1 (fun τ : ℍ ↦ Function.Periodic.qParam 1 τ * weightTwoSeed τ) *
         qExpansion 1 _root_.ModularForm.discriminant =
@@ -706,9 +710,13 @@ private theorem qExpansion_qParam_mul_weightTwoSeed_mem_intRange :
 theorem exists_laurentQExpansion_weightTwoSeed_coeff_eq_intCast (n : ℤ) :
     ∃ m : ℤ,
       (TauCeti.UpperHalfPlane.laurentQExpansion 1 weightTwoSeed).coeff n = m := by
-  have hL := TauCeti.UpperHalfPlane.laurentQExpansion_eq_of_analyticAt_qParam_pow_mul
-    (f := weightTwoSeed) (k := 1) one_pos (by
-      simpa only [pow_one] using analyticAt_cuspFunction_qParam_mul_weightTwoSeed)
+  have hmero := meromorphicAt_cuspFunction_weightTwoSeed
+  have hk : ((-(1 : ℕ) : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt
+      (cuspFunction 1 weightTwoSeed) 0 := by
+    rw [← TauCeti.UpperHalfPlane.orderTop_laurentQExpansion hmero,
+      ← weightTwoBasis_zero, orderTop_laurentQExpansion_weightTwoBasis]
+    norm_num
+  have hL := TauCeti.UpperHalfPlane.laurentQExpansion_eq one_pos hmero (k := 1) hk
   rw [hL,
     HahnSeries.coeff_single_mul, one_mul, PowerSeries.coeff_coe]
   split_ifs with hn

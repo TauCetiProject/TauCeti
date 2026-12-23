@@ -324,41 +324,6 @@ theorem hasSum_qExpansion_qParam_mul_j (τ : ℍ) :
   hasSum_qExpansion one_pos periodic_qParam_mul_j_comp_ofComplex mdifferentiable_qParam_mul_j
     isBoundedAtImInfty_qParam_mul_j τ
 
-/-- Multiplying the expansion of `q G / Δ` by that of `Δ` gives `X` times that of
-the level-one modular form `G`, for every weight. -/
-theorem _root_.ModularForm.qExpansion_qParam_mul_div_discriminant_mul_qExpansion_discriminant
-    {k : ℤ}
-    (G : _root_.ModularForm 𝒮ℒ k) :
-    qExpansion 1 (fun τ : ℍ ↦ 𝕢 1 τ * G τ / discriminant τ) *
-        qExpansion 1 discriminant = PowerSeries.X * qExpansion 1 G := by
-  let F : ℍ → ℂ := fun τ ↦ 𝕢 1 τ * G τ / discriminant τ
-  have hper : Periodic (F ∘ ofComplex) 1 :=
-    (TauCeti.UpperHalfPlane.periodic_qParam_comp_ofComplex.mul
-      (SlashInvariantFormClass.periodic_comp_ofComplex G one_mem_strictPeriods_SL)).div
-      (SlashInvariantFormClass.periodic_comp_ofComplex CuspForm.discriminant
-        one_mem_strictPeriods_SL)
-  have hF : MDiff F :=
-    ((Function.Periodic.differentiable_qParam.mdifferentiable.comp mdifferentiable_coe).mul
-      (ModularFormClass.holo G)).div CuspForm.discriminant.holo' discriminant_ne_zero
-  have ht := (ModularFormClass.tendsto_atImInfty G one_pos one_mem_strictPeriods_SL).div
-    tendsto_discriminant_div_qParam_atImInfty one_ne_zero
-  have hbdd : IsBoundedAtImInfty F := ht.isBigO_one ℝ |>.congr_left fun τ ↦ by
-    dsimp [F]
-    field_simp [Function.Periodic.qParam_ne_zero, discriminant_ne_zero]
-  have hA := analyticAt_cuspFunction_zero one_pos hper hF hbdd
-  have hΔ := ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-    one_mem_strictPeriods_SL
-  have hG := ModularFormClass.analyticAt_cuspFunction_zero G one_pos
-    one_mem_strictPeriods_SL
-  have hq := TauCeti.UpperHalfPlane.analyticAt_cuspFunction_qParam 1
-  have hfun : F * ⇑CuspForm.discriminant = (fun τ : ℍ ↦ 𝕢 1 τ) * ⇑G := by
-    funext τ
-    simp [F, discriminant_ne_zero]
-  calc
-    _ = qExpansion 1 (F * ⇑CuspForm.discriminant) := (qExpansion_mul hA hΔ).symm
-    _ = _ := by
-      rw [hfun, qExpansion_mul hq hG, TauCeti.UpperHalfPlane.qExpansion_qParam one_pos]
-
 /-- The `q`-expansion of `q j` is determined by `q j · Δ = q E₄³`: its product with the
 expansion of `Δ` is `X` times the cube of the expansion of `E₄`. -/
 theorem qExpansion_qParam_mul_j_mul_qExpansion_discriminant :

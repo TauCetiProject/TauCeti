@@ -14,6 +14,7 @@ public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 
 import Mathlib.NumberTheory.ModularForms.QExpansionInjective
+import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Congruence
 import TauCeti.NumberTheory.Bernoulli.Basic
 import TauCeti.NumberTheory.ModularForms.QExpansion.Order
@@ -75,6 +76,9 @@ The Eisenstein coefficients are `240 σ₃(n)` and `-504 σ₅(n)` (Mathlib's
   `Δ` preserves the property that its `q`-expansion is the image of a power series over a ring `R`
   under `R →+* ℂ`.
 * `TauCeti.ModularForm.tendsto_discriminant_div_qParam_atImInfty`: `Δ / q → 1` at `i∞`.
+* `ModularForm.qExpansion_qParam_mul_div_discriminant_mul_qExpansion_discriminant`:
+  multiplying the expansion of `q G / Δ` by that of `Δ` gives `X` times the expansion of
+  every level-one modular form `G`, in every weight.
 * `TauCeti.ModularForm.algebraicIndependent_qExpansion_E₄_E₆`: the `q`-expansions of `E₄` and
   `E₆` are algebraically independent over `ℂ`.
 
@@ -509,6 +513,44 @@ theorem tendsto_discriminant_div_qParam_atImInfty :
         one_mem_strictPeriods_SL).differentiableAt
       discriminant_qExpansion_coeff_zero
 
+open scoped Manifold in
+open Function TauCeti.UpperHalfPlane in
+/-- Multiplying the expansion of `q G / Δ` by that of `Δ` gives `X` times that of
+the level-one modular form `G`, for every weight. -/
+theorem _root_.ModularForm.qExpansion_qParam_mul_div_discriminant_mul_qExpansion_discriminant
+    {k : ℤ}
+    (G : _root_.ModularForm 𝒮ℒ k) :
+    qExpansion 1 (fun τ : ℍ ↦ Function.Periodic.qParam 1 τ * G τ / discriminant τ) *
+        qExpansion 1 discriminant = PowerSeries.X * qExpansion 1 G := by
+  let F : ℍ → ℂ := fun τ ↦ Function.Periodic.qParam 1 τ * G τ / discriminant τ
+  have hper : Periodic (F ∘ ofComplex) 1 :=
+    (TauCeti.UpperHalfPlane.periodic_qParam_comp_ofComplex.mul
+      (SlashInvariantFormClass.periodic_comp_ofComplex G one_mem_strictPeriods_SL)).div
+      (SlashInvariantFormClass.periodic_comp_ofComplex CuspForm.discriminant
+        one_mem_strictPeriods_SL)
+  have hF : MDiff F :=
+    ((Function.Periodic.differentiable_qParam.mdifferentiable.comp mdifferentiable_coe).mul
+      (ModularFormClass.holo G)).div CuspForm.discriminant.holo' discriminant_ne_zero
+  have ht := (ModularFormClass.tendsto_atImInfty G one_pos one_mem_strictPeriods_SL).div
+    tendsto_discriminant_div_qParam_atImInfty one_ne_zero
+  have hbdd : IsBoundedAtImInfty F := ht.isBigO_one ℝ |>.congr_left fun τ ↦ by
+    dsimp [F]
+    field_simp [Function.Periodic.qParam_ne_zero, discriminant_ne_zero]
+  have hA := analyticAt_cuspFunction_zero one_pos hper hF hbdd
+  have hΔ := ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
+    one_mem_strictPeriods_SL
+  have hG := ModularFormClass.analyticAt_cuspFunction_zero G one_pos
+    one_mem_strictPeriods_SL
+  have hq := TauCeti.UpperHalfPlane.analyticAt_cuspFunction_qParam 1
+  have hfun : F * ⇑CuspForm.discriminant = (fun τ : ℍ ↦ Function.Periodic.qParam 1 τ) * ⇑G := by
+    funext τ
+    simp [F, discriminant_ne_zero]
+  calc
+    _ = qExpansion 1 (F * ⇑CuspForm.discriminant) := (qExpansion_mul hA hΔ).symm
+    _ = _ := by
+      rw [hfun, qExpansion_mul hq hG, TauCeti.UpperHalfPlane.qExpansion_qParam one_pos]
+
+
 /-- The level-one `q`-expansions of `E₄` and `E₆` satisfy no nonzero polynomial relation over
 `ℂ` in `ℂ⟦q⟧`. -/
 theorem algebraicIndependent_qExpansion_E₄_E₆ :
@@ -517,5 +559,7 @@ theorem algebraicIndependent_qExpansion_E₄_E₆ :
     (_root_.ModularForm.qExpansionAlgHom_injective one_pos one_mem_strictPeriods_SL) using 1
   ext i
   fin_cases i <;> simp
+
+
 
 end TauCeti.ModularForm

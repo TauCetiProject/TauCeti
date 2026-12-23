@@ -20,6 +20,13 @@ The first-order Serre cusp formulas `TauCeti.serreEuler`, `TauCeti.serreEuler_ap
 `TauCeti.UpperHalfPlane.cuspFunction_serreDerivative`, and
 `TauCeti.serreEuler_eventuallyEq_cuspFunction_serreDerivative` express the native
 Serre step and its analytic germ in this same cusp coordinate.
+
+For a holomorphic one-periodic function whose cusp function is meromorphic at zero,
+`cuspFunction_normalizedDerivOfComplex_eventuallyEq` identifies the normalized derivative
+with `q d/dq` near the puncture, and `meromorphicAt_cuspFunction_normalizedDerivOfComplex`
+preserves cusp meromorphy. The all-integer Laurent coefficient formula
+`laurentQExpansion_normalizedDerivOfComplex_coeff` multiplies coefficient `n` by `n`;
+`laurentQExpansion_normalizedDerivOfComplex_coeff_zero` is its zero-constant-term specialization.
 -/
 
 public noncomputable section
@@ -293,6 +300,38 @@ private theorem qExpansion_qParamPowMul_normalizedDeriv {f : ℍ → ℂ}
     TauCeti.derivative_taylorSeries hA,
     TauCeti.taylorSeries_mul analyticAt_const hA, TauCeti.taylorSeries_const]
 
+/-- The normalized derivative of a periodic holomorphic cusp-meromorphic function multiplies every
+integer Laurent coefficient by its index. -/
+theorem laurentQExpansion_normalizedDerivOfComplex_coeff {f : ℍ → ℂ}
+    (hf : MDiff f) (hper : Periodic (f ∘ ofComplex) 1)
+    (hmero : MeromorphicAt (cuspFunction 1 f) 0) (n : ℤ) :
+    (TauCeti.UpperHalfPlane.laurentQExpansion 1
+      (Derivative.normalizedDerivOfComplex f)).coeff n =
+      n * (TauCeti.UpperHalfPlane.laurentQExpansion 1 f).coeff n := by
+  obtain ⟨k, hk⟩ := TauCeti.UpperHalfPlane.exists_neg_le_meromorphicOrderAt_cuspFunction 1 f
+  obtain ⟨htwD, _⟩ :=
+    analyticAt_cuspFunction_qParamPowMul_normalizedDeriv hf hper hmero k hk
+  have hqeq := qExpansion_qParamPowMul_normalizedDeriv hf hper hmero k hk
+  have htw := TauCeti.UpperHalfPlane.analyticAt_cuspFunction_qParam_pow_mul hmero hk
+  rw [TauCeti.UpperHalfPlane.laurentQExpansion_eq_of_analyticAt_qParam_pow_mul one_pos htwD,
+    TauCeti.UpperHalfPlane.laurentQExpansion_eq_of_analyticAt_qParam_pow_mul one_pos htw,
+    HahnSeries.coeff_single_mul, HahnSeries.coeff_single_mul, one_mul,
+    PowerSeries.coeff_coe, PowerSeries.coeff_coe]
+  split_ifs with hneg
+  · simp
+  have hidx : ((n - -(k : ℤ)).natAbs : ℤ) = n + k := by
+    rw [Int.natCast_natAbs, abs_of_nonneg (by omega)]
+    omega
+  change PowerSeries.coeff (n - -(k : ℤ)).natAbs
+    (qExpansion 1 (qParamPowMul k (Derivative.normalizedDerivOfComplex f))) = _
+  rw [hqeq, map_sub, PowerSeries.coeff_X_mul_derivative, PowerSeries.coeff_C_mul]
+  have hidxC : ((n - -(k : ℤ)).natAbs : ℂ) = (n : ℂ) + k := by
+    simpa only [Int.cast_add, Int.cast_natCast] using
+      congrArg (fun z : ℤ ↦ (z : ℂ)) hidx
+  rw [hidxC]
+  ring_nf
+  rfl
+
 /-- The normalized derivative of a periodic holomorphic cusp-meromorphic function has zero
 constant Laurent coefficient. -/
 theorem laurentQExpansion_normalizedDerivOfComplex_coeff_zero {f : ℍ → ℂ}
@@ -300,20 +339,6 @@ theorem laurentQExpansion_normalizedDerivOfComplex_coeff_zero {f : ℍ → ℂ}
     (hmero : MeromorphicAt (cuspFunction 1 f) 0) :
     (TauCeti.UpperHalfPlane.laurentQExpansion 1
       (Derivative.normalizedDerivOfComplex f)).coeff 0 = 0 := by
-  obtain ⟨k, hk⟩ := TauCeti.UpperHalfPlane.exists_neg_le_meromorphicOrderAt_cuspFunction 1 f
-  obtain ⟨htwD, _⟩ :=
-    analyticAt_cuspFunction_qParamPowMul_normalizedDeriv hf hper hmero k hk
-  have hqeq := qExpansion_qParamPowMul_normalizedDeriv hf hper hmero k hk
-  rw [TauCeti.UpperHalfPlane.laurentQExpansion_eq_of_analyticAt_qParam_pow_mul one_pos htwD,
-    HahnSeries.coeff_single_mul, one_mul, PowerSeries.coeff_coe]
-  split_ifs with hneg
-  · omega
-  have hidx : (0 - -(k : ℤ)).natAbs = k := by simp
-  rw [hidx]
-  -- The shifted Hahn coefficient is the coefficient k of the pole-cleared power series.
-  change PowerSeries.coeff k
-    (qExpansion 1 (qParamPowMul k (Derivative.normalizedDerivOfComplex f))) = 0
-  rw [hqeq, map_sub, PowerSeries.coeff_X_mul_derivative, PowerSeries.coeff_C_mul]
-  simp
+  simpa using laurentQExpansion_normalizedDerivOfComplex_coeff hf hper hmero 0
 
 end TauCeti.UpperHalfPlane
