@@ -31,7 +31,7 @@ of `N`. The relations inside `N`, `T` and `P` need not be known.
 ## Main results
 
 * `Function.Surjective.linearMap_ext_of_triangularMap`: if the multiplication map is surjective,
-  linear maps from `W` are determined by their values on the products `iN n * (iT t * iP p)`.
+  semilinear maps from `W` are determined by their values on the products `iN n * (iT t * iP p)`.
 * `Function.Surjective.algHom_ext_of_triangularMap`: if the multiplication map is surjective,
   homomorphisms from `W` are determined by their composites with `iN`, `iT` and `iP`.
 * `Function.Bijective.existsUnique_algHom_of_triangularMap`: existence and uniqueness of the
@@ -58,14 +58,14 @@ theorem AlgHom.triangularMap_tmul (iN : N →ₐ[R] W) (iT : T →ₐ[R] W) (iP 
 
 variable {iN : N →ₐ[R] W} {iT : T →ₐ[R] W} {iP : P →ₐ[R] W}
 
-/-- If the multiplication map `N ⊗ (T ⊗ P) → W` is surjective, then two linear maps from `W` that
-agree on the products `iN n * (iT t * iP p)` are equal. -/
-theorem Function.Surjective.linearMap_ext_of_triangularMap {M : Type*} [AddCommMonoid M]
-    [Module R M] (hsurj : Function.Surjective (iN.triangularMap iT iP)) {f g : W →ₗ[R] M}
-    (h : ∀ n t p, f (iN n * (iT t * iP p)) = g (iN n * (iT t * iP p))) : f = g := by
-  refine (LinearMap.cancel_right hsurj).1 ?_
-  ext n t p
-  simpa using h n t p
+/-- If the multiplication map `N ⊗ (T ⊗ P) → W` is surjective, then two semilinear maps from `W`
+that agree on the products `iN n * (iT t * iP p)` are equal. -/
+theorem Function.Surjective.linearMap_ext_of_triangularMap {S M : Type*} [CommSemiring S]
+    {σ : R →+* S} [AddCommMonoid M] [Module S M]
+    (hsurj : Function.Surjective (iN.triangularMap iT iP)) {f g : W →ₛₗ[σ] M}
+    (h : ∀ n t p, f (iN n * (iT t * iP p)) = g (iN n * (iT t * iP p))) : f = g :=
+  (LinearMap.cancel_right hsurj).1 <| TensorProduct.ext_threefold' fun n t p => by
+    simpa using h n t p
 
 /-- If the multiplication map `N ⊗ (T ⊗ P) → W` is surjective, then two homomorphisms from `W` that
 have the same composites with `iN`, `iT` and `iP` are equal. -/
