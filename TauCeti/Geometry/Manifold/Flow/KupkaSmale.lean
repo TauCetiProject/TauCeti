@@ -97,7 +97,7 @@ open TransverseSection in
 /-- The section equation at a nonstationary return of the central field has exactly as
 many unknowns as equations. In particular, `C¹` regularity suffices for transversality. -/
 private theorem exists_ae_not_hasEigenvalue_returnDerivative_of_transverse_section
-    [FiniteDimensional ℝ Λ] [CompleteSpace E] {T₀ : ℝ}
+    [FiniteDimensional ℝ Λ] [FiniteDimensional ℝ E] {T₀ : ℝ}
     [MeasurableSpace Λ] [BorelSpace Λ] (μ : Measure Λ) [μ.IsAddHaarMeasure]
     (hV : ContMDiff (𝓘(ℝ, Λ).prod I) I.tangent 1
       (fun z : Λ × M ↦ (⟨z.2, V z.1 z.2⟩ : TangentBundle I M)))
@@ -110,11 +110,6 @@ private theorem exists_ae_not_hasEigenvalue_returnDerivative_of_transverse_secti
       ∀ᵐ w ∂μ, ∀ t x, (w, t, x) ∈ U → flowOf (V w) t x = x →
       ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x → mvfderiv I g x (V w x) ≠ 0 →
         ¬(returnDerivative (V w) g t x).HasEigenvalue 1 := by
-  have : Module.Finite ℝ (TangentSpace I (flowOf (V 0) T₀ p)) := by
-    rw [Module.finite_def, ← hDrange, ← Module.Finite.iff_fg]
-    infer_instance
-  have : FiniteDimensional ℝ E :=
-    (tangentSpaceCastModel I (flowOf (V 0) T₀ p)).toLinearEquiv.finiteDimensional
   -- A linear form `ℓ` with `ℓ (V 0 p) ≠ 0` cuts out a section `{ℓ ∘ φ = ℓ (φ p)}` through `p`.
   obtain ⟨ℓ, hℓ⟩ : ∃ ℓ : StrongDual ℝ E, ℓ (V 0 p) ≠ 0 := SeparatingDual.exists_ne_zero hp0
   set π := ℓ.projKerAlong (V 0 p) hℓ
@@ -165,7 +160,7 @@ variable [FiniteDimensional ℝ Λ] [MeasurableSpace Λ] [BorelSpace Λ]
 /-- Translate the parameter so the transverse section argument applies at a nonstationary
 return of any member of the family. -/
 private theorem exists_ae_not_hasEigenvalue_returnDerivative_of_ne_zero
-    [CompleteSpace E] (hP : (t, p) ∈ flowDomain (V a))
+    [FiniteDimensional ℝ E] (hP : (t, p) ∈ flowDomain (V a))
     (hp : flowOf (V a) t p = p) (hp0 : V a p ≠ 0)
     (hs : Surjective (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I
       (fun q ↦ flowOf (V q.1) q.2 p) (a, t))) :

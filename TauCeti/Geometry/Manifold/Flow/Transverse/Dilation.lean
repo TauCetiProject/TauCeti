@@ -422,7 +422,9 @@ theorem hasFDerivAt_flowOf_add_smul_cutoff (hℓ : ℓ u = 1)
     intro z hz
     simp only [hTDF]
     rcases hz with hz | hz
-    · rw [show χ z = 1 from interior_subset hz, one_smul]
+    · have hχz := interior_subset hz
+      rw [mem_preimage, mem_singleton_iff] at hχz
+      rw [hχz, one_smul]
     · simp only [hZout z fun h ↦ hz (Ioo_subset_Icc_self h), smul_zero]
   have hU₁ : IsOpen U₁ :=
     isOpen_interior.union (isClosed_Icc.preimage ℓ.continuous).isOpen_compl

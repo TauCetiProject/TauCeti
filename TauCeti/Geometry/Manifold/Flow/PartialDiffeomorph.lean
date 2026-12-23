@@ -138,9 +138,8 @@ theorem eventually_flowOf_eq_symm_flowOf
   have hsrc (z : U) : z ∈ ι.source := by simp [ι]
   have htgt : ι.target = U := subtypeVal_target U ⟨q⟩
   have hval : ⇑ι = Subtype.val := coe_subtypeVal U ⟨q⟩
-  have : BoundarylessManifold I' U := ⟨fun y ↦
-    ((ι.isLocalDiffeomorphAt I' I' 1 (hsrc y)).isInteriorPoint_iff
-      one_ne_zero).mpr (by rw [hval]; exact y.property.2)⟩
+  have : BoundarylessManifold I' U :=
+    ⟨fun y ↦ I'.isInteriorPoint_iff_isInteriorPoint_val.mpr y.property.2⟩
   let W := fun y : U ↦ (Manifold.tangentSpaceOpenEquiv (I := I') y).symm (Y y)
   have hW : CMDiff 1 (T% W) := fun y ↦ Manifold.contMDiffAt_restrictOpen_vectorField
     (hY.contMDiffAt (Φ.open_target.mem_nhds y.property.1))

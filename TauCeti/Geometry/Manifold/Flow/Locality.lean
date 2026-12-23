@@ -93,37 +93,41 @@ theorem IsMIntegralCurveOn.mapsTo_of_mapsTo_flowOf [T2Space M] [IsManifold I 1 M
     (hη : IsMIntegralCurveOn η Y (uIcc 0 t)) (hη0 : η 0 = x)
     (hV : IsOpen V) (hY : ContMDiffOn I I.tangent 1 (T% Y) V) (ht : (t, x) ∈ flowDomain Y)
     (htarget : MapsTo (fun s ↦ flowOf Y s x) (uIcc 0 t) V) : MapsTo η (uIcc 0 t) V := by
-  have hx : x ∈ V := by simpa using htarget left_mem_uIcc
-  -- Minimize the absolute time outside `V` to cover either direction of travel.
+  have hη0V : η 0 ∈ V := by simpa [hη0] using htarget left_mem_uIcc
   intro r hr
   by_contra hbad
-  have hC : IsCompact (uIcc 0 t ∩ η ⁻¹' Vᶜ) :=
-    isCompact_uIcc.of_isClosed_subset (hη.continuousOn.preimage_isClosed_of_isClosed
-      isClosed_uIcc hV.isClosed_compl) inter_subset_left
-  obtain ⟨s, ⟨hs, hsV⟩, hmin⟩ := hC.exists_isMinOn ⟨r, hr, hbad⟩ continuous_abs.continuousOn
-  have hs0 : s ≠ 0 := fun h ↦ hsV (by rw [h, hη0]; exact hx)
-  set J := uIcc 0 s \ {s} with hJdef
-  have hJ : IsPreconnected J ∧ closure J = uIcc 0 s := by
-    rcases lt_or_gt_of_ne hs0 with h | h
-    · rw [hJdef, uIcc_of_ge h.le, Icc_sdiff_left, closure_Ioc h.ne]
-      exact ⟨isPreconnected_Ioc, rfl⟩
-    · rw [hJdef, uIcc_of_le h.le, Icc_sdiff_right, closure_Ico h.ne]
-      exact ⟨isPreconnected_Ico, rfl⟩
-  have hηV : MapsTo η J V := by
-    intro w hw
-    by_contra hn
-    have hle : |s| ≤ |w| := hmin ⟨uIcc_subset_uIcc_left hs hw.1, hn⟩
-    simp only [J, Set.mem_sdiff, mem_uIcc, mem_singleton_iff] at hw
-    grind [abs_eq_max_neg]
+  -- Apply the first-exit lemma in the order of travel.
+  have hex : ∃ s ∈ uIcc 0 t, η s ∉ V ∧ ∃ J : Set ℝ, IsPreconnected J ∧
+      0 ∈ J ∧ closure J = uIcc 0 s ∧ MapsTo η J V := by
+    rcases le_total 0 t with h | h
+    · rw [uIcc_of_le h] at hη hr ⊢
+      obtain ⟨s, hs, hs0, hsV, -, hbefore⟩ :=
+        hV.exists_first_exit hη.continuousOn hη0V ⟨r, hr, hbad⟩
+      exact ⟨s, hs, hsV, Ico 0 s, isPreconnected_Ico, left_mem_Ico.mpr hs0,
+        by rw [closure_Ico hs0.ne, uIcc_of_le hs0.le], fun _ hw ↦ hbefore _ hw⟩
+    · rw [uIcc_of_ge h] at hη hr ⊢
+      obtain ⟨s, hs, hs0, hsV, -, hbefore⟩ :=
+        hV.exists_first_exit (γ := η ∘ OrderDual.ofDual) (a := OrderDual.toDual 0)
+          (b := OrderDual.toDual t)
+          (hη.continuousOn.comp continuous_ofDual.continuousOn
+            (fun _ hw ↦ ⟨hw.2.ofDual, hw.1.ofDual⟩))
+          hη0V ⟨OrderDual.toDual r, ⟨hr.2.dual, hr.1.dual⟩, hbad⟩
+      have hs' : OrderDual.ofDual s < 0 := hs0.ofDual
+      exact ⟨OrderDual.ofDual s, ⟨hs.2.ofDual, hs.1.ofDual⟩, hsV, Ioc (OrderDual.ofDual s) 0,
+        isPreconnected_Ioc, right_mem_Ioc.mpr hs',
+        by rw [closure_Ioc hs'.ne, uIcc_of_ge hs'.le],
+        fun w hw ↦ hbefore (OrderDual.toDual w) ⟨hw.2.dual, hw.1.dual⟩⟩
+  obtain ⟨s, hs, hsV, J, hJ, h0, hcl, hηV⟩ := hex
+  have hsub : J ⊆ uIcc 0 s := hcl ▸ subset_closure
   obtain ⟨δ, c, d, hδ, hδ0, hc, hd, hval⟩ :=
     exists_isMIntegralCurveOn_maximalIntegralCurve_eq
       (mem_flowDomain.mp (uIcc_subset_setOf_mem_flowDomain ht hs))
   have hη' := hη.mono (uIcc_subset_uIcc_left hs)
   have hδ' := hδ.mono (ordConnected_Ioo.uIcc_subset hc hd)
-  have heq : EqOn η δ J := (hη'.mono sdiff_subset).eqOn_of_isPreconnected
-    (hδ'.mono sdiff_subset) hJ.1 ⟨left_mem_uIcc, Ne.symm hs0⟩
+  have heq : EqOn η δ J := (hη'.mono hsub).eqOn_of_isPreconnected
+    (hδ'.mono hsub) hJ h0
     (fun _ hw ↦ hY.contMDiffAt (hV.mem_nhds (hηV hw))) (hη0.trans hδ0.symm)
-  have hend := heq.of_subset_closure hη'.continuousOn hδ'.continuousOn sdiff_subset hJ.2.ge
+  have hend := heq.of_subset_closure hη'.continuousOn hδ'.continuousOn hsub hcl.ge
   exact hsV (by rw [hend right_mem_uIcc, ← hval, ← flowOf_apply]; exact htarget hs)
 
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']

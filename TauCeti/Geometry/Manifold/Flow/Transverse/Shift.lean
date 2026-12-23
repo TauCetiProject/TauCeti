@@ -378,7 +378,9 @@ private theorem eqOn_add_apply_transverseShiftField {v : E → E} (hvU : ∀ z �
   rintro x ⟨hxU, hx⟩
   simp only [transverseShiftField_apply, hvU x hxU, add_right_inj]
   rcases hx with hx | hx
-  · simp [show χ x = 1 from interior_subset hx]
+  · have hχx := interior_subset hx
+    rw [mem_preimage, mem_singleton_iff] at hχx
+    simp [hχx]
   · simp [hΨ' _ fun h ↦ hx (Ioo_subset_Icc_self h)]
 
 omit [FiniteDimensional ℝ E] in

@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -212,14 +213,11 @@ theorem exists_partialDiffeomorph_mfderiv_eq_const {m : ℕ∞} {n : ℕ∞ω}
       Diffeomorph.coe_toPartialDiffeomorph, Diffeomorph.smulAdd_apply, one_smul, sub_eq_add_neg]
   have hΦs : Φ.source = ψ.source := by simp [Φ]
   refine ⟨Φ, u, hΦs.symm ▸ hxψ, by rw [hΦ]; simp, hu, fun y hy ↦ ?_⟩
-  rw [hΦs] at hy
-  have hd : MDifferentiableAt I 𝓘(ℝ, E) (I ∘ e) y := hψ ▸ ψ.mdifferentiableAt hm0 hy
-  -- The translation has derivative the identity, so it does not change the image of `v y`.
-  have hsub : HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E) (fun z : E ↦ z - I (e x)) (I (e y))
-      (ContinuousLinearMap.id ℝ E) :=
-    ((hasFDerivAt_id _).sub_const _).hasMFDerivAt
-  rw [hΦ, (hsub.comp y hd.hasMFDerivAt).mfderiv]
-  rw [hsrc] at hy
+  rw [hΦs, hsrc] at hy
+  -- Read both derivatives in the model space to remove the constant translation.
+  rw [hΦ, Function.comp_def, mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+    mvfderiv_sub_const, NormedSpace.fromTangentSpace_symm_apply]
+  simp only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   exact heu y hy.1
 
 end TauCeti
