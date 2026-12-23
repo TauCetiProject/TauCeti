@@ -6,20 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Sheaves.Cech.CrossProduct
-public import TauCeti.Topology.Sets.OpenCover
-public import TauCeti.Topology.Sets.Opens
-public import TauCeti.Topology.Sets.Opens.Prod
 
 /-!
 # Čech cohomology of products on rectangular covers
 
 For families of opens `U : ι → Opens X₁` and `V : κ → Opens X₂`, the *rectangles*
 `U i × V j` form a family of opens of `X₁ × X₂` indexed by `ι × κ`
-(`TauCeti.Topology.rectangleOpens U V`), an open cover when `U` and `V` are
-(`TauCeti.Topology.isOpenCover_rectangleOpens`). This file computes the Čech cross product
-`a × b = pr₁^* a ⌣ pr₂^* b` with constant coefficients (`TauCeti.Topology.cechCohomologyCross`) on
-such covers, and shows that on a product of compact spaces every Čech cohomology class of the
-product comes from such covers.
+(`TauCeti.Topology.rectangleOpens U V`, defined with the other systems of covers), an open cover
+when `U` and `V` are (`TauCeti.Topology.isOpenCover_rectangleOpens`). This file computes the
+Čech cross product `a × b = pr₁^* a ⌣ pr₂^* b` with constant coefficients
+(`TauCeti.Topology.cechCohomologyCross`) on such covers. On a product of compact spaces every
+Čech cohomology class of the product comes from such covers
+(`TauCeti.Topology.exists_toCechCohomology_rectangleOpens_eq`), as the rectangles of finite covers
+are cofinal (`TauCeti.Topology.exists_rectangleOpens_refinement`).
 
 **Pullbacks along the projections are reindexings.** The pullback of Čech cochains along the
 first projection, from `U` to the inverse-image family `pr₁⁻¹ U`, followed by the refinement of
@@ -46,14 +45,6 @@ It satisfies the Leibniz rule `d (a × b) = d a × b + (-1) ^ p a × d b`
 product of classes coming from `U` and `V` comes from the rectangles
 (`TauCeti.Topology.cechCohomologyCross_toCechCohomology`). No hypothesis on the spaces is needed.
 
-**Rectangles are cofinal on compact factors.** If `X₁` and `X₂` are compact, every open cover of
-`X₁ × X₂` is refined by the rectangles of two finite open covers of the factors
-(`TauCeti.Topology.exists_rectangleOpens_refinement`, from the tube-lemma argument
-`TopologicalSpace.IsOpenCover.exists_finset_prod_subset`). Consequently every Čech cohomology
-class of a presheaf of modules on `X₁ × X₂` comes from the rectangles of finite covers
-(`TauCeti.Topology.exists_toCechCohomology_rectangleOpens_eq`). Without compactness this fails:
-the cover of `ℕ × ℕ` by its points is refined by no rectangles of finite covers.
-
 ## References
 
 * The Stacks Project, Cohomology of Sheaves, Section 20.25 (tag 01FP), for the cup product on
@@ -62,7 +53,6 @@ the cover of `ℕ × ℕ` by its points is refined by no rectangles of finite co
   for the front-face/back-face product of a product of simplicial complexes.
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Section 3.2, for the cross
   product `a × b = p₁^* a ⌣ p₂^* b`.
-* J. Munkres, *Topology*, 2nd ed., Prentice Hall, 2000, Lemma 26.8 (the tube lemma).
 -/
 
 public section
@@ -80,87 +70,56 @@ variable {X₁ X₂ : TopCat.{u}} {ι κ : Type u}
 
 section Rectangles
 
-/-- The **rectangles** `U i × V j` of families of opens `U` of `X₁` and `V` of `X₂`, as a family
-of opens of `X₁ × X₂` indexed by `ι × κ`. -/
-def rectangleOpens (U : ι → Opens X₁) (V : κ → Opens X₂) (ij : ι × κ) :
-    Opens (TopCat.of (X₁ × X₂)) :=
-  U ij.1 ×ˢ V ij.2
-
-variable {U : ι → Opens X₁} {V : κ → Opens X₂}
-
-@[simp]
-theorem rectangleOpens_apply (ij : ι × κ) : rectangleOpens U V ij = U ij.1 ×ˢ V ij.2 :=
-  (rfl)
-
-/-- The rectangles of two open covers form an open cover of the product. -/
-theorem isOpenCover_rectangleOpens (hU : IsOpenCover U) (hV : IsOpenCover V) :
-    IsOpenCover (rectangleOpens U V) :=
-  (hU.comap TopCat.prodFst.hom).inf (hV.comap TopCat.prodSnd.hom)
-
-variable {n m : ℕ}
+variable {U : ι → Opens X₁} {V : κ → Opens X₂} {J K : Type*}
 
 /-- A point of the intersection of the rectangles indexed by `k` has its first coordinate in the
-intersection of the first factors, along any map `σ` of vertices. -/
-theorem fst_mem_piObj_rectangleOpens {k : Fin (n + 1) → ι × κ} (σ : Fin (m + 1) → Fin (n + 1))
+intersection of the first factors, along any map `σ` of indices. -/
+theorem fst_mem_piObj_rectangleOpens {k : J → ι × κ} (σ : K → J)
     {z : X₁ × X₂} (hz : z ∈ (∏ᶜ fun j ↦ rectangleOpens U V (k j) : Opens _)) :
     z.1 ∈ (∏ᶜ fun j ↦ U (k (σ j)).1 : Opens X₁) := by
-  rw [← SetLike.mem_coe, Opens.coe_piObj, Set.mem_iInter] at hz ⊢
-  exact fun j ↦ (hz (σ j)).1
+  -- the first projection of the intersection is an open set inside every first factor
+  let P : Opens X₁ := ⟨Prod.fst '' (∏ᶜ fun j ↦ rectangleOpens U V (k j) : Opens _),
+    isOpenMap_fst _ (by exact (∏ᶜ fun j ↦ rectangleOpens U V (k j)).isOpen)⟩
+  refine leOfHom (Pi.lift fun i ↦ homOfLE ?_ : P ⟶ _) ⟨z, hz, rfl⟩
+  rintro _ ⟨w, hw, rfl⟩
+  exact (leOfHom (Pi.π (fun j ↦ rectangleOpens U V (k j)) (σ i)) hw).1
 
 /-- A point of the intersection of the rectangles indexed by `k` has its second coordinate in the
-intersection of the second factors, along any map `σ` of vertices. -/
-theorem snd_mem_piObj_rectangleOpens {k : Fin (n + 1) → ι × κ} (σ : Fin (m + 1) → Fin (n + 1))
+intersection of the second factors, along any map `σ` of indices. -/
+theorem snd_mem_piObj_rectangleOpens {k : J → ι × κ} (σ : K → J)
     {z : X₁ × X₂} (hz : z ∈ (∏ᶜ fun j ↦ rectangleOpens U V (k j) : Opens _)) :
     z.2 ∈ (∏ᶜ fun j ↦ V (k (σ j)).2 : Opens X₂) := by
-  rw [← SetLike.mem_coe, Opens.coe_piObj, Set.mem_iInter] at hz ⊢
-  exact fun j ↦ (hz (σ j)).2
+  -- the second projection of the intersection is an open set inside every second factor
+  let P : Opens X₂ := ⟨Prod.snd '' (∏ᶜ fun j ↦ rectangleOpens U V (k j) : Opens _),
+    isOpenMap_snd _ (by exact (∏ᶜ fun j ↦ rectangleOpens U V (k j)).isOpen)⟩
+  refine leOfHom (Pi.lift fun i ↦ homOfLE ?_ : P ⟶ _) ⟨z, hz, rfl⟩
+  rintro _ ⟨w, hw, rfl⟩
+  exact (leOfHom (Pi.π (fun j ↦ rectangleOpens U V (k j)) (σ i)) hw).2
 
 /-- The first projection `z ↦ z.1` from the intersection of the rectangles indexed by `k` to the
 intersection of the first factors indexed by `k ∘ σ`. -/
-def rectangleFstMap (k : Fin (n + 1) → ι × κ) (σ : Fin (m + 1) → Fin (n + 1)) :
+def rectangleFstMap (k : J → ι × κ) (σ : K → J) :
     C(↥(∏ᶜ fun j ↦ rectangleOpens U V (k j) : Opens (TopCat.of (X₁ × X₂))),
       ↥(∏ᶜ fun j ↦ U (k (σ j)).1 : Opens X₁)) :=
   ⟨fun z ↦ ⟨(z : X₁ × X₂).1, fst_mem_piObj_rectangleOpens σ z.property⟩, by fun_prop⟩
 
 /-- The second projection `z ↦ z.2` from the intersection of the rectangles indexed by `k` to the
 intersection of the second factors indexed by `k ∘ σ`. -/
-def rectangleSndMap (k : Fin (n + 1) → ι × κ) (σ : Fin (m + 1) → Fin (n + 1)) :
+def rectangleSndMap (k : J → ι × κ) (σ : K → J) :
     C(↥(∏ᶜ fun j ↦ rectangleOpens U V (k j) : Opens (TopCat.of (X₁ × X₂))),
       ↥(∏ᶜ fun j ↦ V (k (σ j)).2 : Opens X₂)) :=
   ⟨fun z ↦ ⟨(z : X₁ × X₂).2, snd_mem_piObj_rectangleOpens σ z.property⟩, by fun_prop⟩
 
 @[simp]
-theorem coe_rectangleFstMap_apply (k : Fin (n + 1) → ι × κ) (σ : Fin (m + 1) → Fin (n + 1))
+theorem coe_rectangleFstMap_apply (k : J → ι × κ) (σ : K → J)
     (z : ↥(∏ᶜ fun j ↦ rectangleOpens U V (k j) : Opens (TopCat.of (X₁ × X₂)))) :
     (rectangleFstMap k σ z : X₁) = (z : X₁ × X₂).1 :=
   (rfl)
 
 @[simp]
-theorem coe_rectangleSndMap_apply (k : Fin (n + 1) → ι × κ) (σ : Fin (m + 1) → Fin (n + 1))
+theorem coe_rectangleSndMap_apply (k : J → ι × κ) (σ : K → J)
     (z : ↥(∏ᶜ fun j ↦ rectangleOpens U V (k j) : Opens (TopCat.of (X₁ × X₂)))) :
     (rectangleSndMap k σ z : X₂) = (z : X₁ × X₂).2 :=
-  (rfl)
-
-variable (U V)
-
-/-- The rectangles refine the inverse image `pr₁⁻¹ U` of `U` along the first projection, through
-the reindexing `(i, j) ↦ i`. -/
-def rectangleOpensFst : FormalCoproduct.mk (ι × κ) (rectangleOpens U V) ⟶
-    FormalCoproduct.mk ι fun i ↦ (Opens.map TopCat.prodFst).obj (U i) :=
-  ⟨Prod.fst, fun _ ↦ homOfLE fun _ h ↦ h.1⟩
-
-/-- The rectangles refine the inverse image `pr₂⁻¹ V` of `V` along the second projection, through
-the reindexing `(i, j) ↦ j`. -/
-def rectangleOpensSnd : FormalCoproduct.mk (ι × κ) (rectangleOpens U V) ⟶
-    FormalCoproduct.mk κ fun j ↦ (Opens.map TopCat.prodSnd).obj (V j) :=
-  ⟨Prod.snd, fun _ ↦ homOfLE fun _ h ↦ h.2⟩
-
-@[simp]
-theorem rectangleOpensFst_f : (rectangleOpensFst U V).f = Prod.fst :=
-  (rfl)
-
-@[simp]
-theorem rectangleOpensSnd_f : (rectangleOpensSnd U V).f = Prod.snd :=
   (rfl)
 
 end Rectangles
@@ -429,48 +388,5 @@ theorem cechCohomologyCross_toCechCohomology_homologyπ (hU : IsOpenCover U)
   rfl
 
 end Cohomology
-
-section Cofinal
-
-/-- **Rectangles of finite covers are cofinal on a product of compact spaces.** For compact `X₁`
-and `X₂`, every open cover `W` of `X₁ × X₂` is refined by the rectangles of a finite open cover
-of `X₁` and a finite open cover of `X₂`. -/
-theorem exists_rectangleOpens_refinement [CompactSpace X₁] [CompactSpace X₂] {ν : Type u}
-    {W : ν → Opens (TopCat.of (X₁ × X₂))} (hW : IsOpenCover W) :
-    ∃ (U : FiniteOpenCover X₁) (V : FiniteOpenCover X₂),
-      Nonempty (FormalCoproduct.mk _ (rectangleOpens U.opens V.opens) ⟶
-        FormalCoproduct.mk ν W) := by
-  obtain ⟨U, V, hU, hV, hUV⟩ := hW.exists_finset_prod_subset
-  obtain ⟨T₁, ⟨e₁⟩⟩ := FiniteOpenCover.exists_iso ((↑) : U → Opens X₁) hU
-  obtain ⟨T₂, ⟨e₂⟩⟩ := FiniteOpenCover.exists_iso ((↑) : V → Opens X₂) hV
-  choose k hk using fun (u : U) (v : V) ↦ hUV u u.property v v.property
-  refine ⟨T₁, T₂, ⟨⟨fun ij ↦ k (e₁.hom.f ij.1) (e₂.hom.f ij.2), fun ij ↦ homOfLE ?_⟩⟩⟩
-  -- the members of `T₁` and `T₂` are the members of `U` and `V` named by `e₁` and `e₂`
-  intro z hz
-  refine hk _ _ ⟨?_, ?_⟩
-  · rw [← FiniteOpenCover.opens_eq_of_iso e₁]
-    exact hz.1
-  · rw [← FiniteOpenCover.opens_eq_of_iso e₂]
-    exact hz.2
-
-/-- **Every Čech class of a product of compact spaces comes from rectangles.** For compact
-`X₁` and `X₂`, every Čech cohomology class of a presheaf of modules `P` on `X₁ × X₂` is the image
-of a class of the Čech complex of `P` for the rectangles of a finite open cover of `X₁` and a
-finite open cover of `X₂`. -/
-theorem exists_toCechCohomology_rectangleOpens_eq [CompactSpace X₁] [CompactSpace X₂]
-    {R : Type u} [Ring R] {n : ℕ} (P : (Opens (TopCat.of (X₁ × X₂)))ᵒᵖ ⥤ ModuleCat.{u} R)
-    (x : (cechCohomology (TopCat.of (X₁ × X₂)) (ModuleCat.{u} R) n).obj P) :
-    ∃ (U : FiniteOpenCover X₁) (V : FiniteOpenCover X₂)
-      (c : ((cechComplexFunctor (rectangleOpens U.opens V.opens)).obj P).homology n),
-      ((toCechCohomology (ModuleCat.{u} R) n (rectangleOpens U.opens V.opens)
-        (isOpenCover_rectangleOpens U.isOpenCover V.isOpenCover)).app P).hom c = x := by
-  obtain ⟨W, a, rfl⟩ := exists_cechCohomologyι_app_eq_pointOpenCover n P x
-  obtain ⟨U, V, ⟨φ⟩⟩ := exists_rectangleOpens_refinement W.isOpenCover
-  refine ⟨U, V, (HomologicalComplex.homologyMap (cechComplexMap P φ) n).hom a, ?_⟩
-  rw [← toCechCohomology_opens]
-  exact ConcreteCategory.congr_hom (homologyMap_cechComplexMap_comp_toCechCohomology_app _ _ φ
-    W.isOpenCover (isOpenCover_rectangleOpens U.isOpenCover V.isOpenCover) P) a
-
-end Cofinal
 
 end TauCeti.Topology

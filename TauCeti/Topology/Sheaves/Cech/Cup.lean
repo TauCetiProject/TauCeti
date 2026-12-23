@@ -160,39 +160,29 @@ theorem cechFace_cechComplexPullbackAlong_comp_cechComplexMap (R : Type u) [Comm
       (isIso_piComparison_opens_map f U) (Functor.whiskerRight (f.locallyConstantAlgCatComap R)
         (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))) ≫ cechComplexMap _ φ).f m).hom a) =
       (cechComponent (fun j ↦ φ.f (k (σ j))) a).comap g := by
-  -- the pulled-back cochain on `f⁻¹ U`, and its image under the product comparison
-  set c := ((Functor.cechComplexPullbackAlong (Opens.map f) U
-    (locallyConstantAlgCatPresheaf X R ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))
-    (isIso_piComparison_opens_map f U) (Functor.whiskerRight (f.locallyConstantAlgCatComap R)
-      (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))).f m).hom a with hc_def
-  have hc : ((Functor.cechComplexCompIso (Opens.map f) U
-      (locallyConstantAlgCatPresheaf X R ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))
-      (isIso_piComparison_opens_map f U)).hom.f m).hom c =
-      (((cechComplexFunctor U).map (Functor.whiskerRight (f.locallyConstantAlgCatComap R)
-        (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))).f m).hom a := by
-    rw [hc_def, Functor.cechComplexPullbackAlong_def, HomologicalComplex.comp_f,
-      ModuleCat.hom_comp, LinearMap.comp_apply]
-    exact (HomologicalComplex.Hom.isoApp _ m).inv_hom_id_apply _
-  have e := cechFace_cechComplexCompIso_hom (Opens.map f) (isIso_piComparison_opens_map f U)
-    (φ.f ∘ k) σ c
-  rw [hc, cechFace_cechComplexFunctor_map] at e
-  rw [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
-    cechFace_cechComplexMap]
+  -- the factor at `k ∘ σ` of the pulled-back and refined cochain, by the factor equation
+  have e := ConcreteCategory.congr_hom (cechComplexPullbackAlong_comp_cechComplexMap_f_π f U
+    (P := locallyConstantAlgCatPresheaf Y R ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))
+    (Q := locallyConstantAlgCatPresheaf X R ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))
+    (Functor.whiskerRight (f.locallyConstantAlgCatComap R)
+      (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))) φ m (k ∘ σ)) a
+  rw [cechFace_apply, cechComponent_apply, cechComponent_apply]
   refine LocallyConstant.ext fun z ↦ ?_
-  have h1 := leOfHom (Limits.Pi.map fun j ↦ φ.φ (k j)) z.property
-  have h2 : (z : X) ∈ (Opens.map f).obj (∏ᶜ fun j ↦ U (φ.f (k j))) :=
-    leOfHom (inv (piComparison (Opens.map f) fun j ↦ U (φ.f (k j)))) h1
-  -- both restriction maps evaluate the locally constant function `cechFace (φ.f ∘ k) σ c` at the
-  -- point `z`, the left one along `Pi.map φ.φ` and the right one, in `e`, along `piComparison`
-  refine (LocallyConstant.congr_fun (locallyConstantAlgCatPresheaf_map_apply
-    (Limits.Pi.map fun j ↦ φ.φ (k j)).op (cechFace (φ.f ∘ k) σ c)) z).trans ?_
-  refine (LocallyConstant.congr_fun (e.trans (locallyConstantAlgCatPresheaf_map_apply
-    (piComparison (Opens.map f) fun j ↦ U (φ.f (k j))).op _)) ⟨z, h2⟩).symm.trans ?_
-  refine (LocallyConstant.congr_fun (Hom.locallyConstantAlgCatComap_app_apply (f := f) (R := R)
-    _ (cechFace (φ.f ∘ k) σ a)) ⟨z, h2⟩).trans ?_
-  rw [cechFace_apply]
-  refine congrArg (LocallyConstant.toFun (cechComponent (fun j ↦ φ.f (k (σ j))) a))
-    (Subtype.ext ?_)
+  -- evaluate the restriction along `σ`, then the three maps of the factor equation, at `z`
+  refine (LocallyConstant.congr_fun (locallyConstantAlgCatPresheaf_map_apply _ _) z).trans ?_
+  refine (LocallyConstant.congr_fun e _).trans ?_
+  refine (LocallyConstant.congr_fun (locallyConstantAlgCatPresheaf_map_apply (R := R)
+    (Limits.Pi.map fun j ↦ φ.φ (k (σ j))).op _) _).trans ?_
+  refine (LocallyConstant.coe_comap_apply _ _ _).trans ?_
+  refine (LocallyConstant.congr_fun (locallyConstantAlgCatPresheaf_map_apply (R := R)
+    (inv (piComparison (Opens.map f) fun j ↦ U (φ.f (k (σ j))))).op _) _).trans ?_
+  refine (LocallyConstant.coe_comap_apply _ _ _).trans ?_
+  refine (LocallyConstant.congr_fun
+    (Hom.locallyConstantAlgCatComap_app_apply (f := f) (R := R) _ _) _).trans ?_
+  refine (LocallyConstant.coe_comap_apply _ _ _).trans ?_
+  refine Eq.trans ?_ (LocallyConstant.coe_comap_apply _ _ _).symm
+  -- both points of the intersection of the `U (φ.f (k (σ j)))` lie over `f z`
+  refine congrArg (LocallyConstant.toFun _) (Subtype.ext ?_)
   exact (hg z).symm
 
 /-- **Pullback preserves cup products on the cohomology of a cover.** For a continuous map
