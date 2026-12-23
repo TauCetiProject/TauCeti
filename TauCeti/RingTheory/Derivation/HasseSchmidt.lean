@@ -583,6 +583,7 @@ theorem equivAlgHomAdjoinRoot_restrict_top_apply (D : HasseSchmidtDerivation R A
   simp [coeff_jetPolynomial, PowerSeries.coeff_trunc]
 
 /-- The constant Hasse–Schmidt derivation of order `m` of `f` is the constant jet at `f`. -/
+@[simp↓]
 theorem equivAlgHomAdjoinRoot_toHasseSchmidtDerivation_apply (f : A →ₐ[R] B) (a : A) :
     equivAlgHomAdjoinRoot (f.toHasseSchmidtDerivation m) a =
       algebraMap B (AdjoinRoot (X ^ (m + 1) : B[X])) (f a) := by

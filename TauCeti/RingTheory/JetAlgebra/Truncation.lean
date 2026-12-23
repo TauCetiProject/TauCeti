@@ -236,6 +236,7 @@ theorem homEquiv_comp_truncation_top_apply (g : ArcAlgebra R A →ₐ[R] T) (a :
   exact equivAlgHomAdjoinRoot_restrict_top_apply _ a
 
 /-- **The projection on points** is the evaluation `T[u]/(u^{m+1}) → T` of jets at `u = 0`. -/
+@[simp↓]
 theorem jetConstantCoeff_homEquiv_apply (g : JetAlgebra R A m →ₐ[R] T) (a : A) :
     PowerSeries.jetConstantCoeff T m (homEquiv R A m T g a) = g (projection R A m a) := by
   rw [homEquiv_apply, map_sum, Finset.sum_eq_single 0 (fun k _ hk ↦ by simp [hk]) (by simp)]
@@ -248,6 +249,7 @@ section CommRing
 variable {A : Type*} [CommRing A] [Algebra R A]
 
 /-- **The constant-jet map on points** is the inclusion `T → T[u]/(u^{m+1})` of constants. -/
+@[simp↓]
 theorem homEquiv_comp_constantJet_apply (x : A →ₐ[R] T) (a : A) :
     homEquiv R A m T (x.comp (constantJet R A m)) a =
       algebraMap T (AdjoinRoot (X ^ (m + 1) : T[X])) (x a) := by
