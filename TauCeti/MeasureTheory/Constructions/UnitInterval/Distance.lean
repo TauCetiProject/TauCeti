@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Constructions.UnitInterval
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.PositivePart
 
 /-!
 # The distance between two uniform points of the unit interval
@@ -49,18 +49,10 @@ theorem volume_prod_setOf_lt_dist {t : ℝ} (ht : 0 ≤ t) :
     simp [this, ENNReal.ofReal_of_nonpos (sub_nonpos.2 ht'.le)]
   have hc : Continuous fun u : ℝ ↦ max (u - t) 0 := by fun_prop
   have hc' : Continuous fun u : ℝ ↦ max (1 - u - t) 0 := by fun_prop
-  -- the integrand vanishes on `[0, t]`
   have hint : ∫ u in (0 : ℝ)..1, max (u - t) 0 = (1 - t) ^ 2 / 2 := by
-    have h₁ : ∫ u in (0 : ℝ)..t, max (u - t) 0 = ∫ _ in (0 : ℝ)..t, (0 : ℝ) :=
-      intervalIntegral.integral_congr fun u hu ↦
-        max_eq_right (sub_nonpos.2 (uIcc_of_le ht ▸ hu).2)
-    have h₂ : ∫ u in t..1, max (u - t) 0 = ∫ u in t..1, (u - t) :=
-      intervalIntegral.integral_congr fun u hu ↦
-        max_eq_left (sub_nonneg.2 (uIcc_of_le ht' ▸ hu).1)
-    rw [← intervalIntegral.integral_add_adjacent_intervals (hc.intervalIntegrable 0 t)
-      (hc.intervalIntegrable t 1), h₁, h₂, intervalIntegral.integral_zero,
-      intervalIntegral.integral_comp_sub_right (fun u ↦ u), integral_id]
-    ring
+    rw [intervalIntegral.integral_comp_sub_right (fun u ↦ max u 0)]
+    simpa [ht, ht', one_add_one_eq_two] using
+      TauCeti.intervalIntegral.integral_max_zero_pow one_pos (0 - t) (1 - t)
   calc volume {p : I × I | t < dist p.1 p.2}
       = ∫⁻ u : I, ENNReal.ofReal (max (u - t : ℝ) 0 + max (1 - u - t : ℝ) 0) := by
         rw [Measure.volume_eq_prod,
