@@ -420,11 +420,9 @@ theorem map_componentBase_componentPairingEquiv {ι₂ M₂ N₂ : Type*} [AddCo
     (b.componentBase C).map (e.componentPairingEquiv C hD) = (b.map e).componentBase D := by
   classical
   refine Base.ext (Finset.ext fun i ↦ ?_)
-  simp only [support_map_eq, Finset.mem_image, mem_support_componentBase,
-    Equiv.coe_componentPairingEquiv_indexEquiv_apply, ← Subtype.coe_inj]
-  refine ⟨fun ⟨j, hj, h⟩ ↦ ⟨j, hj, h⟩, fun ⟨j, hj, h⟩ ↦ ⟨⟨j, ?_⟩, hj, h⟩⟩
-  rw [← e.indexEquiv_mem_supp_iff, hD, h]
-  exact i.prop
+  obtain ⟨j, rfl⟩ := (e.componentPairingEquiv C hD).indexEquiv.surjective i
+  simp only [support_map_eq, (Equiv.injective _).mem_finset_image, mem_support_componentBase,
+    Equiv.coe_componentPairingEquiv_indexEquiv_apply]
 
 end ComponentPairing
 

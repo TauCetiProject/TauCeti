@@ -10,6 +10,8 @@ public import TauCeti.LinearAlgebra.RootSystem.Component.Base
 public import TauCeti.LinearAlgebra.RootSystem.InvariantForm.Hom
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Basic
 
+import TauCeti.GroupTheory.Perm.Basic
+
 /-!
 # Component cycles of a root-pairing automorphism and their return maps
 
@@ -115,10 +117,8 @@ theorem componentEquiv_pow_injOn (σ : P.Aut) (C : P.Component) :
 theorem minimalPeriod_componentEquiv_pow_apply (σ : P.Aut) (C : P.Component) (r : ℕ) :
     minimalPeriod σ.componentEquiv ((σ ^ r).componentEquiv C) =
       minimalPeriod σ.componentEquiv C := by
-  rw [componentEquiv_pow, Equiv.Perm.coe_pow, minimalPeriod_eq_minimalPeriod_iff]
-  refine fun n ↦ ⟨fun h ↦ σ.componentEquiv.injective.iterate r ?_, fun h ↦ h.apply_iterate r⟩
-  rw [← iterate_add_apply, add_comm, iterate_add_apply]
-  exact h
+  rw [componentEquiv_pow]
+  exact (Equiv.Perm.sameCycle_pow_left.mpr .rfl).minimalPeriod_eq
 
 end Equiv
 
