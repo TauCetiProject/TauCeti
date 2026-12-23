@@ -31,7 +31,7 @@ products on `𝔭`, without the hypothesis that the Lie algebra is semisimple.
 * `TauCeti.Lie.CartanInvolution.killingMetric_inner_tangentEquiv`,
   `TauCeti.Lie.CartanInvolution.killingMetric_inner_mfderiv_smul` and
   `TauCeti.Lie.CartanInvolution.eq_killingMetric`: the metric is `B` on `𝔭 = T_o(G ⧸ K)`, `G` acts
-  by isometries, and these properties characterise it.
+  by isometries, and these properties characterise it among smooth Riemannian metrics.
 * `TauCeti.Lie.CartanInvolution.completeSpace_killingMetric`: the metric is complete.
 * `TauCeti.Lie.CartanInvolution.isRiemannianSymmetricSpace_killingMetric`: `G ⧸ K` is a Riemannian
   symmetric space.
@@ -97,8 +97,8 @@ theorem killingMetric_inner_mfderiv_smul (g : G) (x : G ⧸ D.fixedSubgroup)
       D.killingMetric.inner x v w :=
   D.isSymmetricPair.invariantMetric_inner_mfderiv_smul g x v w
 
-/-- **Uniqueness of the Killing metric**: it is the only Riemannian metric on `G ⧸ K` for which `G`
-acts by isometries and which is the Killing form on `𝔭` at the base point. -/
+/-- **Uniqueness of the Killing metric**: it is the only smooth Riemannian metric on `G ⧸ K` for
+which `G` acts by isometries and which is the Killing form on `𝔭` at the base point. -/
 theorem eq_killingMetric
     (m : ContMDiffRiemannianMetric 𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup) ∞
       (Subgroup.QuotientModelSpace I D.fixedSubgroup)

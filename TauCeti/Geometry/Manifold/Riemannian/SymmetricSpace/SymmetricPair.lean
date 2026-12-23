@@ -23,10 +23,11 @@ isometry: `s ∘ g = σ g ∘ s` reduces this to the point `o`, where `ds = -1`.
 Riemannian symmetric space
 (`TauCeti.Lie.IsSymmetricPair.isRiemannianSymmetricSpace_of_inner_mfderiv_smul`).
 
-Through `dπ_1 : 𝔭 ≃ T_o(G ⧸ K)`, the `G`-invariant metrics on `G ⧸ K` are those of the
-`Ad(K)`-invariant inner products on `𝔭` (`TauCeti.Lie.IsSymmetricPair.invariantMetric`). As in
-`Subgroup.reductiveHomogeneousMetric`, an inner product on `𝔭` is given as a bilinear form on the
-Lie algebra whose properties are only required on `𝔭`.
+Through `dπ_1 : 𝔭 ≃ T_o(G ⧸ K)`, an `Ad(K)`-invariant inner product on `𝔭` determines a unique
+smooth `G`-invariant metric on `G ⧸ K` (`TauCeti.Lie.IsSymmetricPair.invariantMetric`,
+`TauCeti.Lie.IsSymmetricPair.eq_invariantMetric`). As in `Subgroup.reductiveHomogeneousMetric`, an
+inner product on `𝔭` is given as a bilinear form on the Lie algebra whose properties are only
+required on `𝔭`.
 
 ## Main definitions
 
@@ -43,7 +44,7 @@ Lie algebra whose properties are only required on `𝔭`.
   connected and the metric is smooth, its geodesic symmetry at `o` is `[g] ↦ [σ g]`.
 * `TauCeti.Lie.IsSymmetricPair.invariantMetric_inner_tangentEquiv` and
   `TauCeti.Lie.IsSymmetricPair.eq_invariantMetric`: the metric of an inner product on `𝔭` has that
-  value at `o`, and is the only `G`-invariant metric which does.
+  value at `o`, and is the only smooth `G`-invariant metric which does.
 * `TauCeti.Lie.IsSymmetricPair.isRiemannianSymmetricSpace_invariantMetric` and
   `TauCeti.Lie.IsSymmetricPair.completeSpace_invariantMetric`: with that metric, `G ⧸ K` is a
   Riemannian symmetric space and is complete.
@@ -291,8 +292,8 @@ theorem invariantMetric_inner_mfderiv_smul (g : G) (x : G ⧸ K) :
       (h.invariantMetric β hsymm hpos hAd).inner x v w :=
   Subgroup.reductiveHomogeneousMetric_inner_mfderiv_smul g x
 
-/-- **Uniqueness of the invariant metric**: a Riemannian metric on `G ⧸ K` for which `G` acts by
-isometries, and whose value at the base point is the inner product `β` on `𝔭`, is
+/-- **Uniqueness of the invariant metric**: a smooth Riemannian metric on `G ⧸ K` for which `G`
+acts by isometries, and whose value at the base point is the inner product `β` on `𝔭`, is
 `TauCeti.Lie.IsSymmetricPair.invariantMetric`. -/
 theorem eq_invariantMetric
     (hsymm : ∀ X ∈ (σ.lieEquiv I I).cartanP, ∀ Y ∈ (σ.lieEquiv I I).cartanP, β X Y = β Y X)
