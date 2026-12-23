@@ -184,8 +184,7 @@ private theorem measure_truncate_mem_le_liminf
     (((Set.countable_range _).union (Set.countable_range _)).mono fun A hA ↦ hA.1) ?_ ?_ ?_
   · rintro _ ⟨⟨t, rfl⟩ | ⟨⟨⟨t, x⟩, -⟩, rfl⟩, -⟩
     · exact measurableSet_singleton _
-    · exact (isClopen_graftSet
-        (t.isFinite_toLocallyFinite.finite_setOf_isVertex_not_prefix x)).isOpen.measurableSet
+    · exact measurableSet_graftSet _ x
   · rintro _ ⟨⟨t, rfl⟩ | ⟨⟨⟨t, x⟩, hx, hx0, -⟩, rfl⟩, -⟩
     · exact (le_liminf_iff).2 (tendsto_order.1 (hfin t)).1
     · exact hgraft t x hx hx0
@@ -224,13 +223,13 @@ theorem tendsto_integral_of_le_liminf_graftSet {ι : Type*} {l : Filter ι} [l.I
   exact (LocallyFiniteTree.isClopen_setOf_truncate_eq h t).isOpen.measurableSet
 
 /-- **The grafting characterization of convergence in distribution** (Abraham–Delmas,
-Proposition 3.3): if the probability law `μ₀` is carried by the trees with at most one ray, then
-probability laws `μ i` converge in distribution to `μ₀` exactly when the mass of every finite tree
-`t`, and the mass of the set `𝕋(t, x)` for every finite tree `t` and every leaf `x` of `t`, converge
-to their masses for `μ₀`. -/
-theorem tendsto_integral_iff_graftSet {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+Proposition 3.3): if the law `μ₀` is carried by the trees with at most one ray, then probability
+laws `μ i` converge in distribution to `μ₀` exactly when the mass of every finite tree `t`, and the
+mass of the set `𝕋(t, x)` for every finite tree `t` and every leaf `x` of `t`, converge to their
+masses for `μ₀`. Along a nontrivial filter, either side forces `μ₀` to be a probability measure. -/
+theorem tendsto_integral_iff_graftSet {ι : Type*} {l : Filter ι}
     (μ : ι → Measure LocallyFiniteTree) (μ₀ : Measure LocallyFiniteTree)
-    [∀ i, IsProbabilityMeasure (μ i)] [IsProbabilityMeasure μ₀]
+    [∀ i, IsProbabilityMeasure (μ i)]
     (hray : ∀ᵐ T ∂μ₀, {r | T.IsRay r}.Subsingleton) :
     (∀ g : LocallyFiniteTree →ᵇ ℝ, Tendsto (fun i ↦ ∫ T, g T ∂(μ i)) l (𝓝 (∫ T, g T ∂μ₀))) ↔
       (∀ t : PlaneTree Unit,
@@ -238,6 +237,15 @@ theorem tendsto_integral_iff_graftSet {ι : Type*} {l : Filter ι} [l.IsCountabl
       ∀ t : PlaneTree Unit, ∀ x ∈ t.vertices, t.degreeAt x = 0 →
         Tendsto (fun i ↦ μ i (t.toLocallyFinite.graftSet x)) l
           (𝓝 (μ₀ (t.toLocallyFinite.graftSet x))) := by
+  rcases l.eq_or_neBot with rfl | _
+  · simp
+  by_cases hμ₀ : IsProbabilityMeasure μ₀
+  swap
+  · -- the total masses converge on both sides, which forces `μ₀` to be a probability measure
+    refine iff_of_false (fun h ↦ hμ₀ ⟨?_⟩) fun h ↦ hμ₀ ⟨?_⟩
+    · have h1 : μ₀.real Set.univ = 1 := by simpa [eq_comm] using h (.const _ 1)
+      rwa [measureReal_def, ENNReal.toReal_eq_one_iff] at h1
+    · simpa [eq_comm] using h.2 (.leaf ()) [] (by simp) (by simp)
   constructor
   · intro h
     rw [← Measure.tendsto_toProbabilityMeasure_iff_forall_integral_tendsto] at h
@@ -248,8 +256,19 @@ theorem tendsto_integral_iff_graftSet {ι : Type*} {l : Filter ι} [l.IsCountabl
     exact ⟨fun t ↦ hclopen (LocallyFiniteTree.isClopen_singleton_toLocallyFinite t),
       fun t x _ _ ↦ hclopen (LocallyFiniteTree.isClopen_graftSet
         (t.isFinite_toLocallyFinite.finite_setOf_isVertex_not_prefix x))⟩
-  · rintro ⟨hfin, hgraft⟩
-    exact tendsto_integral_of_le_liminf_graftSet μ μ₀ hray hfin fun t x hx hx0 ↦
-      (le_liminf_iff).2 (tendsto_order.1 (hgraft t x hx hx0)).1
+  · rintro ⟨hfin, hgraft⟩ g
+    -- these countably many limits hold along a countably generated filter `l'` above `l`
+    let l' : Filter ι := (⨅ t : PlaneTree Unit,
+        comap (fun i ↦ μ i {t.toLocallyFinite}) (𝓝 (μ₀ {t.toLocallyFinite}))) ⊓
+      ⨅ p : {p : PlaneTree Unit × List ℕ // p.2 ∈ p.1.vertices ∧ p.1.degreeAt p.2 = 0},
+        comap (fun i ↦ μ i (p.val.1.toLocallyFinite.graftSet p.val.2))
+          (𝓝 (μ₀ (p.val.1.toLocallyFinite.graftSet p.val.2)))
+    have hl : l ≤ l' := le_inf (le_iInf fun t ↦ (hfin t).le_comap)
+      (le_iInf fun p ↦ (hgraft _ _ p.property.1 p.property.2).le_comap)
+    refine (tendsto_integral_of_le_liminf_graftSet (l := l') μ μ₀ hray (fun t ↦ ?_)
+      (fun t x hx hx0 ↦ ?_) g).mono_left hl
+    · exact tendsto_comap.mono_left (inf_le_left.trans (iInf_le _ t))
+    · exact (le_liminf_iff).2 (tendsto_order.1 (tendsto_comap.mono_left
+        (inf_le_right.trans (iInf_le_of_le ⟨(t, x), hx, hx0⟩ le_rfl)))).1
 
 end TauCeti

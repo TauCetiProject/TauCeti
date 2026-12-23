@@ -15,6 +15,8 @@ import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 Worked values for the law `MeasureTheory.Measure.kestenLaw ν` of Kesten's tree.
 
 * One child per vertex, `ν = δ₁`: Kesten's tree is the ray, like the BGW tree.
+* Two children per vertex, `ν = δ₂`: Kesten's tree is the complete binary tree, which has more than
+  one infinite line of descent.
 * Degenerate means: `kestenLaw ν` is zero for `ν = δ₀`, and for every `ν` of infinite mean.
 * Critical binary branching, `ν = ½ δ₀ + ½ δ₂`: the truncation at height `1` is the cherry almost
   surely, twice its probability for the BGW tree, and it is never the one-vertex tree.
@@ -53,6 +55,15 @@ example : kestenLaw (dirac 0) = 0 :=
 -- With infinite mean `kestenLaw` is zero.
 example (ν : Measure ℕ) [IsProbabilityMeasure ν] (h : offspringMean ν = ∞) : kestenLaw ν = 0 :=
   kestenLaw_eq_zero_iff.2 (.inr h)
+
+-- With two children per vertex, of mean `2`, Kesten's tree is the complete binary tree, which has
+-- several rays. So the assumption `m ≤ 1` of `ae_existsUnique_isRay_kestenLaw` cannot be dropped.
+example : ¬∀ᵐ T ∂kestenLaw (dirac 2), ∃! r, T.IsRay r := by
+  rw [kestenLaw_dirac two_ne_zero, ae_dirac_eq, Filter.eventually_pure]
+  intro h
+  have := LocallyFiniteTree.subsingleton_setOf_isRay_iff_forall_isFinite.1
+    (LocallyFiniteTree.subsingleton_setOf_isRay_iff.2 (.inr h)) [1] [2] rfl (by simp)
+  simp at this
 
 /-! ### Binary branching -/
 
