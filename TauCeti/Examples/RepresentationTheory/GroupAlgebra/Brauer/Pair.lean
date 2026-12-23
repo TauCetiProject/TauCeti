@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.Block.Defect.Cyclic
 public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.Block.Defect.Symmetric
+public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.Block.Induction
 public import TauCeti.RepresentationTheory.GroupAlgebra.Brauer.Pair.PGroup
 import TauCeti.RepresentationTheory.GroupAlgebra.Block.PGroup
 
@@ -39,9 +40,8 @@ open _root_.MonoidAlgebra TauCeti.GroupAlgebraBlockExamples TauCeti.PrincipalBlo
 
 /-- The centralizer of `⟨s⟩` in `S₃` is a `2`-group. -/
 theorem isPGroup_centralizer_zpowers_s :
-    IsPGroup 2 (Subgroup.centralizer (Subgroup.zpowers s : Set S₃)) := fun g =>
-  ⟨1, Subtype.ext <| (by decide : ∀ g : S₃, s * g = g * s → g ^ 2 ^ 1 = 1) g
-    (Subgroup.mem_centralizer_iff.1 g.property _ (Subgroup.mem_zpowers s))⟩
+    IsPGroup 2 (Subgroup.centralizer (Subgroup.zpowers s : Set S₃)) :=
+  BlockInductionExamples.isPGroup_D.to_le BlockInductionExamples.centralizer_D.le
 
 /-- **Check.** `(⟨s⟩, 1)` is a maximal Brauer pair for the principal block `1 + ρ + ρ²` of
 `𝔽₂[S₃]`. -/
@@ -70,20 +70,15 @@ theorem not_ofBlock_blockTwoS₃_le_zpowers_s_one (hQ : IsPGroup 2 (Subgroup.zpo
 
 /-! ### `S₃` at `p = 3` -/
 
-/-- The centralizer of `A₃` in `S₃` is a `3`-group. -/
-theorem isPGroup_centralizer_alternatingGroup :
-    IsPGroup 3 (Subgroup.centralizer (alternatingGroup (Fin 3) : Set S₃)) := fun g =>
-  ⟨1, Subtype.ext <| (by decide : ∀ g : S₃, finRotate 3 * g = g * finRotate 3 → g ^ 3 ^ 1 = 1) g
-    (Subgroup.mem_centralizer_iff.1 g.property _ (by
-      rw [SetLike.mem_coe, Equiv.Perm.mem_alternatingGroup]; decide))⟩
-
 /-- **Check.** `(A₃, 1)`, with `A₃ ≅ C₃`, is the only maximal Brauer pair for the block `1` of
 `𝔽₃[S₃]`. -/
 theorem maximal_one_zmod_three_iff {P : BrauerPair (ZMod 3) S₃ 3} :
     Maximal (fun P : BrauerPair (ZMod 3) S₃ 3 =>
       .ofBlock 3 isBlockIdempotent_one_zmod_three ≤ P) P ↔
       P = .ofIsPGroupCentralizer (by rw [CharP.cast_eq_zero]; simp)
-        isPGroup_three_alternatingGroup_fin_three isPGroup_centralizer_alternatingGroup :=
+        isPGroup_three_alternatingGroup_fin_three
+        (isPGroup_three_alternatingGroup_fin_three.to_le
+          centralizer_alternatingGroup_fin_three_le) :=
   BrauerPair.maximal_iff_eq_ofIsPGroupCentralizer _
     (by simpa using isDefectGroup_one_zmod_three_iff.2 rfl) _
 
