@@ -34,24 +34,15 @@ namespace TauCeti.Examples.TorusCorrelationChecks
 
 open TauCeti.Examples.TorusKasteleynChecks TauCeti.Examples.TorusPartitionFunctionChecks
 
-theorem typeWeight_vadd (w₁ w₂ w₃ : ℝ) (v : ℤ × ℤ) (e : TriEdge) :
-    typeWeight w₁ w₂ w₃ (v +ᵥ e) = typeWeight w₁ w₂ w₃ e := by
-  simp [typeWeight_def]
-
-theorem typeWeight_nonneg {w₁ w₂ w₃ : ℝ} (h₁ : 0 ≤ w₁) (h₂ : 0 ≤ w₂) (h₃ : 0 ≤ w₃) (e : TriEdge) :
-    0 ≤ typeWeight w₁ w₂ w₃ e := by
-  obtain ⟨v, k⟩ := e
-  fin_cases k <;> simpa [typeWeight_def]
-
 /-- **One type-3 lozenge.** The probability of the type-3 lozenge at the white face of `(0, 0)` in
 terms of the cofactors of the four Kasteleyn matrices. -/
-theorem torusBoltzmannMeasure_real_apply_zero_two {n₁ n₂ : ℕ} [NeZero n₁] [NeZero n₂]
+theorem torusBoltzmannMeasure_real_setOf_apply_zero_two {n₁ n₂ : ℕ} [NeZero n₁] [NeZero n₂]
     {w₁ w₂ w₃ : ℝ} (h₁ : 0 ≤ w₁) (h₂ : 0 ≤ w₂) (h₃ : 0 ≤ w₃) :
     (torusBoltzmannMeasure n₁ n₂ (typeWeight w₁ w₂ w₃)).real {ω | ω ⟨0, 2⟩ = true} =
       (∑ a, ∑ b, torusDetSign n₁ n₂ a b *
         (w₃ * (twistedKasteleyn n₁ n₂ (typeWeight w₁ w₂ w₃) a b).adjugate 0 0)) /
         (2 * torusPartitionFunction n₁ n₂ (typeWeight w₁ w₂ w₃)) := by
-  have h := torusBoltzmannMeasure_real_forall_eq (n₁ := n₁) (n₂ := n₂)
+  have h := torusBoltzmannMeasure_real_setOf_forall_eq (n₁ := n₁) (n₂ := n₂)
     (fun _ _ => typeWeight_vadd w₁ w₂ w₃ _) (typeWeight_nonneg h₁ h₂ h₃)
     (fun _ : Unit => ⟨0, 2⟩) (Function.injective_of_subsingleton _)
   simpa [restrictedLeibnizSum_of_unique, torusTwist_def, typeWeight_def] using h
@@ -62,7 +53,7 @@ theorem torusBoltzmannMeasure_real_apply_zero_two {n₁ n₂ : ℕ} [NeZero n₁
 example {w₁ w₂ w₃ : ℝ} (h₁ : 0 ≤ w₁) (h₂ : 0 ≤ w₂) (h₃ : 0 ≤ w₃) :
     (torusBoltzmannMeasure 1 1 (typeWeight w₁ w₂ w₃)).real {ω | ω ⟨0, 2⟩ = true} =
       w₃ / (w₁ + w₂ + w₃) := by
-  rw [torusBoltzmannMeasure_real_apply_zero_two h₁ h₂ h₃, torusPartitionFunction_one_one]
+  rw [torusBoltzmannMeasure_real_setOf_apply_zero_two h₁ h₂ h₃, torusPartitionFunction_one_one]
   simp +decide only [adjugate_subsingleton, one_apply_eq, torusDetSign_of_modEq,
     torusDetSign_of_not_modEq, Fin.sum_univ_two]
   rw [← mul_div_mul_left w₃ _ two_ne_zero]
@@ -85,7 +76,7 @@ sums vanish and the two lozenges never occur together. -/
 example {w₁ w₂ w₃ : ℝ} (h₁ : 0 ≤ w₁) (h₂ : 0 ≤ w₂) (h₃ : 0 ≤ w₃) :
     (torusBoltzmannMeasure 1 1 (typeWeight w₁ w₂ w₃)).real
       {ω | ∀ i, ω ((![⟨0, 0⟩, ⟨0, 2⟩] : Fin 2 → TriEdge) i) = true} = 0 := by
-  rw [torusBoltzmannMeasure_real_forall_eq (fun _ _ => typeWeight_vadd w₁ w₂ w₃ _)
+  rw [torusBoltzmannMeasure_real_setOf_forall_eq (fun _ _ => typeWeight_vadd w₁ w₂ w₃ _)
     (typeWeight_nonneg h₁ h₂ h₃) _ fun i j h => by
       fin_cases i <;> fin_cases j <;> simp_all]
   have hinj : ¬Function.Injective fun i =>
@@ -95,20 +86,9 @@ example {w₁ w₂ w₃ : ℝ} (h₁ : 0 ≤ w₁) (h₂ : 0 ≤ w₂) (h₃ : 0
 
 /-! ### The `2 × 2` torus -/
 
-/-- The determinants of the four matrices of the `2 × 2` torus for type weights. -/
-theorem det_twistedKasteleyn_two_two (w₁ w₂ w₃ : ℝ) (a b : Fin 2) :
-    (twistedKasteleyn 2 2 (typeWeight w₁ w₂ w₃) a b).det =
-      (w₃ ^ 2 + (-1) ^ (b : ℕ) * w₁ ^ 2 - (-1) ^ (a : ℕ) * w₂ ^ 2) ^ 2 -
-        4 * (-1) ^ (b : ℕ) * w₁ ^ 2 * w₃ ^ 2 := by
-  rw [← det_reindex_self (finProdFinEquiv.trans (finCongr (by norm_num : 2 * 2 = 4)))]
-  fin_cases a <;> fin_cases b <;>
-    simp +decide [det_succ_row_zero, Fin.sum_univ_succ, twistedKasteleyn_apply, finProdFinEquiv,
-      typeWeight_def] <;>
-    ring
-
 /-- The cofactors at `(0, 0)` of the four matrices of the `2 × 2` torus for type weights, the
 restricted Leibniz sums of the type-3 lozenge there. -/
-theorem adjugate_twistedKasteleyn_two_two (w₁ w₂ w₃ : ℝ) (a b : Fin 2) :
+theorem adjugate_twistedKasteleyn_two_two_apply_zero_zero (w₁ w₂ w₃ : ℝ) (a b : Fin 2) :
     (twistedKasteleyn 2 2 (typeWeight w₁ w₂ w₃) a b).adjugate 0 0 =
       w₃ ^ 3 - (-1) ^ (b : ℕ) * w₁ ^ 2 * w₃ - (-1) ^ (a : ℕ) * w₂ ^ 2 * w₃ := by
   rw [adjugate_apply,
@@ -119,13 +99,13 @@ theorem adjugate_twistedKasteleyn_two_two (w₁ w₂ w₃ : ℝ) (a b : Fin 2) :
     ring
 
 /-- The probability of the type-3 lozenge at the white face of `(0, 0)` of the `2 × 2` torus. -/
-theorem torusBoltzmannMeasure_two_two_real_apply_zero_two {w₁ w₂ w₃ : ℝ} (h₁ : 0 ≤ w₁)
+theorem torusBoltzmannMeasure_two_two_real_setOf_apply_zero_two {w₁ w₂ w₃ : ℝ} (h₁ : 0 ≤ w₁)
     (h₂ : 0 ≤ w₂) (h₃ : 0 ≤ w₃) :
     (torusBoltzmannMeasure 2 2 (typeWeight w₁ w₂ w₃)).real {ω | ω ⟨0, 2⟩ = true} =
       w₃ * (w₃ ^ 3 + w₁ ^ 2 * w₃ + w₂ ^ 2 * w₃) /
         torusPartitionFunction 2 2 (typeWeight w₁ w₂ w₃) := by
-  rw [torusBoltzmannMeasure_real_apply_zero_two h₁ h₂ h₃, ← mul_div_mul_left _ _ two_ne_zero]
-  simp +decide only [adjugate_twistedKasteleyn_two_two, torusDetSign_of_modEq,
+  rw [torusBoltzmannMeasure_real_setOf_apply_zero_two h₁ h₂ h₃, ← mul_div_mul_left _ _ two_ne_zero]
+  simp +decide only [adjugate_twistedKasteleyn_two_two_apply_zero_zero, torusDetSign_of_modEq,
     torusDetSign_of_not_modEq, Fin.sum_univ_two]
   norm_num
   ring
@@ -135,11 +115,11 @@ example : (twistedKasteleyn 2 2 (typeWeight 1 1 1) 0 0).adjugate 0 0 = -1 ∧
     (twistedKasteleyn 2 2 (typeWeight 1 1 1) 0 1).adjugate 0 0 = 1 ∧
     (twistedKasteleyn 2 2 (typeWeight 1 1 1) 1 0).adjugate 0 0 = 1 ∧
     (twistedKasteleyn 2 2 (typeWeight 1 1 1) 1 1).adjugate 0 0 = 3 := by
-  norm_num [adjugate_twistedKasteleyn_two_two]
+  norm_num [adjugate_twistedKasteleyn_two_two_apply_zero_zero]
 
 /-- At unit weights the type-3 lozenge has probability `1/3` on the `2 × 2` torus. -/
 example : (torusBoltzmannMeasure 2 2 (typeWeight 1 1 1)).real {ω | ω ⟨0, 2⟩ = true} = 1 / 3 := by
-  rw [torusBoltzmannMeasure_two_two_real_apply_zero_two zero_le_one zero_le_one zero_le_one,
+  rw [torusBoltzmannMeasure_two_two_real_setOf_apply_zero_two zero_le_one zero_le_one zero_le_one,
     torusPartitionFunction_eq_sum_torusDetSign_mul_det fun _ _ => typeWeight_vadd _ _ _ _]
   simp +decide only [det_twistedKasteleyn_two_two, torusDetSign_of_modEq,
     torusDetSign_of_not_modEq, Fin.sum_univ_two]
@@ -149,7 +129,7 @@ example : (torusBoltzmannMeasure 2 2 (typeWeight 1 1 1)).real {ω | ω ⟨0, 2�
 restricted Leibniz sum is `60`. -/
 example : (twistedKasteleyn 2 2 (typeWeight 2 3 5) 0 0).det = 0 ∧
     (twistedKasteleyn 2 2 (typeWeight 2 3 5) 0 0).adjugate 0 0 = 60 := by
-  norm_num [det_twistedKasteleyn_two_two, adjugate_twistedKasteleyn_two_two]
+  norm_num [det_twistedKasteleyn_two_two, adjugate_twistedKasteleyn_two_two_apply_zero_zero]
 
 /-- At type weights `(2, 3, 5)` the partition function of the `2 × 2` torus is `1444`. -/
 theorem torusPartitionFunction_two_two_two_three_five :
@@ -162,7 +142,8 @@ theorem torusPartitionFunction_two_two_two_three_five :
 /-- At type weights `(2, 3, 5)` the type-3 lozenge has probability `25/38` on the `2 × 2` torus. -/
 example : (torusBoltzmannMeasure 2 2 (typeWeight 2 3 5)).real {ω | ω ⟨0, 2⟩ = true} =
     25 / 38 := by
-  rw [torusBoltzmannMeasure_two_two_real_apply_zero_two (by norm_num) (by norm_num) (by norm_num),
+  rw [torusBoltzmannMeasure_two_two_real_setOf_apply_zero_two (by norm_num) (by norm_num)
+    (by norm_num),
     torusPartitionFunction_two_two_two_three_five]
   norm_num
 

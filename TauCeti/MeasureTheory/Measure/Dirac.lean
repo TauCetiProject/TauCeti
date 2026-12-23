@@ -97,6 +97,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
   for a nonzero constant weight the finite Boltzmann measure is the uniform measure on `S`.
 * `TauCeti.finiteBoltzmannMeasure_const_mul` — scaling the weight by a nonzero constant does not
   change the finite Boltzmann measure.
+* `TauCeti.finiteBoltzmannMeasure_real_apply` — for a nonnegative weight, the probability of a set
+  is its share of the total weight.
 * `TauCeti.map_finiteBoltzmannMeasure_of_bijOn` — a measurable map carrying `S` bijectively onto
   `T` and the weight on `S` to the weight on `T` carries one finite Boltzmann measure to the other.
 * `TauCeti.isProbabilityMeasure_finiteBoltzmannMeasure`,
@@ -567,6 +569,20 @@ theorem finiteBoltzmannMeasure_apply {S : Set α} (hS : S.Finite) (f : α → �
   refine Finset.sum_congr rfl fun ω _ => ?_
   rw [_root_.smul_apply, Measure.dirac_apply, smul_eq_mul]
   by_cases hω : ω ∈ A <;> simp [hω]
+
+/-- **Probabilities under a finite Boltzmann measure**: for a weight `f` nonnegative on `S`, a set
+`A` has the probability `(Σ_{ω ∈ S ∩ A} f ω) / Σ_{ω ∈ S} f ω`. -/
+theorem finiteBoltzmannMeasure_real_apply {S : Set α} (hS : S.Finite) {f : α → ℝ}
+    (hf : ∀ ω ∈ S, 0 ≤ f ω) (A : Set α) [DecidablePred (· ∈ A)] :
+    (finiteBoltzmannMeasure hS f).real A =
+      (∑ ω ∈ hS.toFinset with ω ∈ A, f ω) / ∑ ω ∈ hS.toFinset, f ω := by
+  have hf' : ∀ ω ∈ hS.toFinset, 0 ≤ f ω := fun ω hω => hf ω (hS.mem_toFinset.1 hω)
+  rw [measureReal_def, finiteBoltzmannMeasure_apply, ENNReal.toReal_sum fun ω _ => by
+    by_cases hω : ω ∈ A <;> simp [hω], Finset.sum_div, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun ω hω => ?_
+  by_cases hA : ω ∈ A
+  · simp [hA, ENNReal.toReal_ofReal (div_nonneg (hf' ω hω) (Finset.sum_nonneg hf'))]
+  · simp [hA]
 
 /-- The finite Boltzmann measure gives `ω ∈ S` the mass `ENNReal.ofReal (f ω / Σ_{ω' ∈ S} f ω')`. -/
 theorem finiteBoltzmannMeasure_singleton {S : Set α} (hS : S.Finite) (f : α → ℝ) {ω : α}

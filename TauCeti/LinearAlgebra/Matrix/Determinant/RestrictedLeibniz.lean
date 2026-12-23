@@ -7,8 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # Restricted Leibniz sums and entries that are sums of contributions
@@ -28,6 +28,12 @@ choices that contain prescribed edges contribute the product of the contribution
 times a restricted Leibniz sum. With several edges joining `x` to `y` the entry `A x y` cannot
 replace the contribution of the prescribed edge.
 
+Jacobi's identity, the value of `Λ_A(f; h)` in terms of `A⁻¹`, is the form in which determinantal
+correlations of perfect matchings are read off an inverse Kasteleyn matrix. For distinct rows `f i`,
+`Λ_A(f; h)` is the determinant of `A` with each row `f i` replaced by the standard basis row at
+`h i`, a perturbation of `A` of rank at most the number of these rows, and the generalized matrix
+determinant lemma `Matrix.det_add_mul` evaluates it.
+
 ## Main definitions
 
 * `Matrix.restrictedLeibnizSum A f h`: the restricted Leibniz sum `Λ_A(f; h)`.
@@ -37,8 +43,9 @@ replace the contribution of the prescribed edge.
 * `Matrix.restrictedLeibnizSum_of_isEmpty`: for empty families it is `det A`.
 * `Matrix.restrictedLeibnizSum_of_unique`: for one row `x` and one column `y` it is the entry
   `adjugate A y x`.
-* `Matrix.det_eq_prod_mul_restrictedLeibnizSum`: replacing every row `f i` of `A` by `c i` times
-  the standard basis row at `h i` gives a matrix of determinant `(∏ i, c i) * Λ_A(f; h)`.
+* `Matrix.det_eq_prod_mul_restrictedLeibnizSum`: for distinct rows `f i`, replacing every row `f i`
+  of `A` by `c i` times the standard basis row at `h i` gives a matrix of determinant
+  `(∏ i, c i) * Λ_A(f; h)`.
 * `Matrix.restrictedLeibnizSum_eq_sign_mul_det_submatrix`: it is a signed complementary minor.
 * `Matrix.restrictedLeibnizSum_eq_det_mul_det_submatrix_nonsing_inv`: **Jacobi's identity**, its
   value `det A * det [A⁻¹ (h i) (f j)]` for `det A` a unit.
@@ -46,6 +53,11 @@ replace the contribution of the prescribed edge.
   contributions.
 * `Matrix.prod_mul_restrictedLeibnizSum_of_sum_ite`: the part of that expansion made of the choices
   with prescribed values.
+
+## References
+
+* C. G. J. Jacobi, *De formatione et proprietatibus determinantium*, Journal fuer die reine und
+  angewandte Mathematik 22 (1841), 285-318.
 -/
 
 public section
@@ -92,8 +104,9 @@ theorem restrictedLeibnizSum_of_not_injective_right (A : Matrix n n R) (f : ι �
     exact π.injective.comp hf
   · exact restrictedLeibnizSum_of_not_injective_left A hf h
 
-/-- **Replacing rows by multiples of basis rows.** If `B` is `A` with every row `f i` replaced by
-`c i` times the standard basis row at `h i`, then `det B = (∏ i, c i) * Λ_A(f; h)`. -/
+/-- **Replacing rows by multiples of basis rows.** Let the rows `f i` be distinct. If `B` is `A`
+with every row `f i` replaced by `c i` times the standard basis row at `h i`, then
+`det B = (∏ i, c i) * Λ_A(f; h)`. -/
 theorem det_eq_prod_mul_restrictedLeibnizSum {A B : Matrix n n R} {f h : ι → n}
     (hf : Function.Injective f) (c : ι → R) (hB : ∀ i, B (f i) = Pi.single (h i) (c i))
     (hAB : ∀ x ∉ Set.range f, B x = A x) :
@@ -144,20 +157,12 @@ theorem restrictedLeibnizSum_eq_sign_mul_det_submatrix (A : Matrix n n R) {f : �
     intro i
     rw [Perm.mul_apply, Perm.ofSubtype_apply_of_not_mem _ (by simp), Function.comp_apply]
   · replace hπ : ∀ i, π (f i) = σ (f i) := (Finset.mem_filter.1 hπ).2
-    have hfix : ∀ i, (σ⁻¹ * π) (f i) = f i := fun i => by simp [hπ]
-    have hmem : ∀ x, (σ⁻¹ * π) x ∈ (Finset.univ.image f)ᶜ ↔ x ∈ (Finset.univ.image f)ᶜ := by
-      intro x
-      simp only [Finset.mem_compl, Finset.mem_image, Finset.mem_univ, true_and]
-      exact not_congr (exists_congr fun i =>
-        ⟨fun h => (σ⁻¹ * π).injective ((hfix i).trans h),
-          fun h => (hfix i).symm.trans (congrArg _ h)⟩)
-    refine ⟨(σ⁻¹ * π).subtypePerm hmem, Finset.mem_coe.2 (Finset.mem_univ _), ?_⟩
-    dsimp only
-    rw [Perm.ofSubtype_subtypePerm hmem, mul_inv_cancel_left]
-    intro x hx
-    simp only [Finset.mem_compl, Finset.mem_image, Finset.mem_univ, true_and, not_exists]
-    rintro i rfl
-    exact hx (hfix i)
+    obtain ⟨ρ, hρ⟩ := (Perm.subtypeEquivSubtypePerm (· ∈ (Finset.univ.image f)ᶜ)).surjective
+      ⟨σ⁻¹ * π, fun x hx => by
+        obtain ⟨i, rfl⟩ : ∃ i, f i = x := by simpa using hx
+        simp [hπ]⟩
+    have hρ' : Perm.ofSubtype ρ = σ⁻¹ * π := congrArg Subtype.val hρ
+    exact ⟨ρ, Finset.mem_coe.2 (Finset.mem_univ _), by simp only [hρ', mul_inv_cancel_left]⟩
   · rw [Perm.sign_mul, Perm.sign_ofSubtype, ← Finset.prod_coe_sort (Finset.univ.image f)ᶜ]
     simp [mul_assoc]
 
@@ -168,8 +173,29 @@ theorem restrictedLeibnizSum_eq_det_mul_det_submatrix_nonsing_inv [DecidableEq �
     (A : Matrix n n R) (hA : IsUnit A.det) (f h : ι → n) :
     A.restrictedLeibnizSum f h = A.det * (A⁻¹.submatrix h f).det := by
   by_cases hf : Function.Injective f
-  · rw [restrictedLeibnizSum_of_injective A hf,
-      sum_sign_mul_prod_eq_det_mul_det_submatrix_nonsing_inv A hA f h hf]
+  · -- `A + U * V` is `A` with each row `f i` replaced by the standard basis row at `h i`.
+    set U : Matrix n ι R := (1 : Matrix n n R).submatrix id f with hU
+    set V : Matrix ι n R := (1 : Matrix n n R).submatrix h id - A.submatrix f id with hV
+    have hVU : 1 + V * A⁻¹ * U = A⁻¹.submatrix h f := by
+      have h₁ : (1 : Matrix n n R).submatrix h id * A⁻¹ = A⁻¹.submatrix h id :=
+        one_submatrix_mul h (Equiv.refl n) A⁻¹
+      have h₂ : A.submatrix f id * A⁻¹ = (1 : Matrix n n R).submatrix f id := by
+        rw [← submatrix_id_id A⁻¹, ← submatrix_mul _ _ f id id Function.bijective_id,
+          mul_nonsing_inv _ hA]
+      have h₃ (B : Matrix ι n R) : B * U = B.submatrix id f :=
+        mul_submatrix_one (Equiv.refl n) f B
+      rw [hV, Matrix.sub_mul, h₁, h₂, h₃]
+      ext i j
+      simp [Matrix.one_apply, hf.eq_iff]
+    have hrow (i : ι) : (A + U * V) (f i) = Pi.single (h i) 1 := by
+      ext y
+      simp [hU, hV, Matrix.mul_apply, Matrix.one_apply, hf.eq_iff, Pi.single_apply, eq_comm]
+    have hrow' (x : n) (hx : x ∉ Set.range f) : (A + U * V) x = A x := by
+      have hx' : ∀ i, x ≠ f i := fun i hi => hx ⟨i, hi.symm⟩
+      ext y
+      simp [hU, hV, Matrix.mul_apply, hx']
+    rw [← hVU, ← det_add_mul U V hA, det_eq_prod_mul_restrictedLeibnizSum hf 1 hrow hrow']
+    simp
   · obtain ⟨i, j, hij, hne⟩ : ∃ i j, f i = f j ∧ i ≠ j := by
       simpa [Function.Injective] using hf
     rw [restrictedLeibnizSum_of_not_injective_left A hf,

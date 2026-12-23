@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Kasteleyn
+public import TauCeti.LinearAlgebra.Matrix.Determinant.RestrictedLeibniz
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Algebra.BigOperators.Ring.Finset
-import TauCeti.LinearAlgebra.Matrix.Determinant.RestrictedLeibniz
 import Mathlib.Tactic.Ring
 
 /-!
@@ -61,6 +61,8 @@ the summand of `torusPartitionFunction` (`prod_edge_torusChoice_eq_prod`).
   tiling of height change `(h₁, h₂)`, `n₂ h₁` white faces of the fundamental domain carry a
   lozenge of type 1 and `n₁ h₂` one of type 2.
 * `TauCeti.twistedKasteleyn_eq_of_sum`: the entries of `K_{ab}` as sums of edge contributions.
+* `TauCeti.prod_mul_restrictedLeibnizSum_twistedKasteleyn`: the terms of the torus tilings through
+  prescribed lozenges in the Leibniz expansion of `det K_{ab}`, for any weight.
 * `TauCeti.det_twistedKasteleyn_eq_sum`: **the Leibniz expansion**, `det K_{ab}` as a signed sum
   over torus tilings of their weights.
 * `TauCeti.torusTilingSign_eq_one_or_neg_one`, `TauCeti.IsTorusTiling.abs_torusTilingSign`: the
@@ -538,6 +540,35 @@ theorem torusTilingSign_edgesOfDir_one (a b : Fin 2) :
   push_cast
   exact neg_one_pow_pow_mul_neg_one_pow_pow m a n₂
 
+/-- **The tilings through prescribed lozenges in the Leibniz expansion of `det K_{ab}`.** Prescribe
+pairwise distinct directions `k i` at the white faces of classes `u i`. The terms of the torus
+tilings `M` picking these directions add up to the product of the signed weights of the prescribed
+lozenges times the restricted Leibniz sum of `K_{ab}` at the rows `u i` and the columns
+`torusColumn (u i) (k i)`. The weight need not be periodic; the edges at the white faces of the
+fundamental domain are used. -/
+theorem prod_mul_restrictedLeibnizSum_twistedKasteleyn {ι : Type*} [Fintype ι]
+    (w : TriEdge → ℝ) (a b : Fin 2) (u : ι → Fin n₁ × Fin n₂) (k : ι → Fin 3)
+    (huk : Function.Injective fun i => (u i, k i)) :
+    (∏ i, torusTwist a b (u i) (k i) *
+        w ((⟨torusPoint (u i), true⟩ : TriFace).edge (k i))) *
+        (twistedKasteleyn n₁ n₂ w a b).restrictedLeibnizSum u
+          (fun i => torusColumn (u i) (k i)) =
+      ∑ M ∈ (finite_setOf_isTorusTiling (NeZero.pos n₁) (NeZero.pos n₂)).toFinset with
+          ∀ i, torusChoice n₁ n₂ M (u i) = k i,
+        torusTilingSign n₁ n₂ a b M *
+          ∏ x, w ((⟨torusPoint x, true⟩ : TriFace).edge (torusChoice n₁ n₂ M x)) := by
+  classical
+  rw [twistedKasteleyn_eq_of_sum, Matrix.prod_mul_restrictedLeibnizSum_of_sum_ite torusColumn
+    (fun u k => torusTwist a b u k * w ((⟨torusPoint u, true⟩ : TriFace).edge k)) u k huk,
+    Finset.sum_filter, ← Finset.sum_filter_of_ne (p := fun f =>
+      Function.Bijective (fun u => torusColumn u (f u))) (fun f _ hf => by
+        by_contra h
+        exact hf (by rw [dite_eq_right h, ite_self])), ← sum_torusChoice_eq_sum_choice,
+    Finset.sum_filter]
+  refine Finset.sum_congr rfl fun M hM => ?_
+  have hb := ((Set.Finite.mem_toFinset _).1 hM).bijective_torusColumn_torusChoice
+  rw [dite_eq_left hb, torusTilingSign_of_bijective a b hb, mul_assoc, Finset.prod_mul_distrib]
+
 /-- **The Leibniz expansion of the twisted Kasteleyn determinant.** Expanding every entry of
 `K_{ab}` into its edge contributions, `det K_{ab}` is the sum, over the torus tilings `M`, of the
 sign `torusTilingSign n₁ n₂ a b M = ±1` times the product of `w` over the edges of `M` at the white
@@ -547,15 +578,8 @@ theorem det_twistedKasteleyn_eq_sum (w : TriEdge → ℝ) (a b : Fin 2) :
       ∑ M ∈ (finite_setOf_isTorusTiling (NeZero.pos n₁) (NeZero.pos n₂)).toFinset,
         torusTilingSign n₁ n₂ a b M *
           ∏ u, w ((⟨torusPoint u, true⟩ : TriFace).edge (torusChoice n₁ n₂ M u)) := by
-  classical
-  rw [twistedKasteleyn_eq_of_sum, Matrix.det_of_sum_ite_eq_sum,
-    ← Finset.sum_filter_of_ne (p := fun f =>
-      Function.Bijective (fun u => torusColumn u (f u))) (fun f _ hf => by
-        by_contra h
-        exact hf (dite_eq_right h)), ← sum_torusChoice_eq_sum_choice]
-  refine Finset.sum_congr rfl fun M hM => ?_
-  have hb := ((Set.Finite.mem_toFinset _).1 hM).bijective_torusColumn_torusChoice
-  rw [dite_eq_left hb, torusTilingSign_of_bijective a b hb, mul_assoc, Finset.prod_mul_distrib]
+  simpa using prod_mul_restrictedLeibnizSum_twistedKasteleyn w a b (Empty.elim : Empty → _)
+    Empty.elim (Function.injective_of_subsingleton _)
 
 /-! ### Periodic weights -/
 

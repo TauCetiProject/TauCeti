@@ -238,15 +238,9 @@ theorem torusBoltzmannMeasure_real_apply {w : TriEdge → ℝ} (hw : ∀ e, 0 �
     (torusBoltzmannMeasure n₁ n₂ w).real A =
       (∑ ω ∈ (finite_torusTilingConfigurations (NeZero.pos n₁) (NeZero.pos n₂)).toFinset with ω ∈ A,
         torusTilingWeight n₁ n₂ w ω) / torusPartitionFunction n₁ n₂ w := by
-  have hZ : 0 ≤ torusPartitionFunction n₁ n₂ w := by
-    rw [torusPartitionFunction_eq_sum_torusTilingWeight (NeZero.pos n₁) (NeZero.pos n₂)]
-    exact Finset.sum_nonneg fun ω _ => torusTilingWeight_nonneg hw ω
-  rw [measureReal_def, torusBoltzmannMeasure_apply, ENNReal.toReal_sum fun ω _ => by
-    by_cases hω : ω ∈ A <;> simp [hω], Finset.sum_div, Finset.sum_filter]
-  refine Finset.sum_congr rfl fun ω _ => ?_
-  by_cases hω : ω ∈ A
-  · simp [hω, ENNReal.toReal_ofReal (div_nonneg (torusTilingWeight_nonneg hw ω) hZ)]
-  · simp [hω]
+  rw [torusBoltzmannMeasure_def,
+    finiteBoltzmannMeasure_real_apply _ fun ω _ => torusTilingWeight_nonneg hw ω,
+    torusPartitionFunction_eq_sum_torusTilingWeight (NeZero.pos n₁) (NeZero.pos n₂)]
 
 /-- The torus Boltzmann measure gives a torus tiling configuration `ω` the mass
 `ENNReal.ofReal (torusTilingWeight n₁ n₂ w ω / Z)`. -/
