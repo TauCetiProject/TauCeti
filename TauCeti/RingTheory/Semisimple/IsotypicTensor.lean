@@ -95,8 +95,9 @@ spaces, and for finite-dimensional `M` and `N` the dimension of `M →ₗ[A] N` 
 * `TauCeti.isotypicTensorEquiv_symm_apply_map`: the same read on the inverse — the form that,
   taking `N = M`, transports the commutant of `A` onto the multiplicity space.
 * `TauCeti.range_directSumIsotypicEval`: the range of the summed evaluation is the sum of the
-  isotypic components; `TauCeti.directSumIsotypicEval_surjective` and
-  `TauCeti.directSumIsotypicEval_injective` give the two halves of the decomposition.
+  isotypic components. `TauCeti.directSumIsotypicEval_surjective` and
+  `TauCeti.directSumIsotypicEval_injective_of_surjective_algebraMap` give the two halves of the
+  decomposition.
 * `TauCeti.directSumIsotypicEval_comp`, `TauCeti.directSumIsotypicTensorEquiv_map` and
   `TauCeti.directSumIsotypicTensorEquiv_symm_apply_map`: naturality of the decomposition in the
   target, so that `A`-linear maps act on the multiplicity spaces alone.
@@ -404,15 +405,6 @@ theorem directSumIsotypicEval_injective_of_surjective_algebraMap
   -- `directSumIsotypicEval` and `DirectSum.toModule` are both `DFinsupp.lsum ℕ` by definition.
   exact hind.directSum_toModule_injective fun j ↦
     isotypicEval_injective_of_surjective_algebraMap k (hEnd j)
-
-/-- For pairwise non-isomorphic simple modules `S j`, finite-dimensional over the algebraically
-closed field `k`, evaluation `⨁ⱼ S j ⊗[k] (S j →ₗ[A] M) → M` is injective. No finiteness is asked
-of `M`. -/
-theorem directSumIsotypicEval_injective [IsAlgClosed k] [∀ j, FiniteDimensional k (S j)]
-    (hS : ∀ i j, Nonempty (S i ≃ₗ[A] S j) → i = j) :
-    Function.Injective (directSumIsotypicEval k A S M) :=
-  directSumIsotypicEval_injective_of_surjective_algebraMap k S
-    (fun _ ↦ (IsSimpleModule.algebraMap_end_bijective_of_isAlgClosed k).2) hS
 
 /-- **The isotypic decomposition of a semisimple module.** Let `S j` be pairwise non-isomorphic
 simple modules whose endomorphisms are scalars, such that every simple submodule of the semisimple
