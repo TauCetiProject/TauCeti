@@ -7,9 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PoleRelation
 public import TauCeti.AlgebraicGeometry.Cohomology.Pullback
-public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 import TauCeti.AlgebraicGeometry.LineBundle.Germ
+import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Germ
 
 /-!
 # The pole monomials of a pointed integral curve
@@ -87,9 +87,9 @@ private theorem linearIndependent_sections_of_pole_coefficients [IsIntegral X]
   simpa only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, RingHom.comp_apply, map_sum,
     map_mul, map_zero, map_weierstrassWeightedMonomials] using congrArg γ h'
 
-/-- For a morphism `g` from an integral `k`-scheme and a point `p` where the pullback of `z` is
-nonzero, `z` vanishes and `x`, `y` do not, the pulled-back six monomials are `k`-linearly
-independent. -/
+/-- Let `g` be a morphism from an integral `k`-scheme along which `z` pulls back to a nonzero
+global section, and let `p` be a point such that `z` vanishes at `g p` and `x`, `y` do not. Then
+the pulled-back six monomials are `k`-linearly independent. -/
 theorem linearIndependent_pullback_weierstrassPoleMonomials {Y : Scheme.{u}}
     [Y.Over (Spec (.of k))] [IsIntegral Y] {Z : Scheme.{u}} (g : Y ⟶ Z)
     (L : InvertibleSheaf Z) (p : Y) (z : Γ(L.obj, ⊤)) (x : Γ(tensorPow L.obj 2, ⊤))

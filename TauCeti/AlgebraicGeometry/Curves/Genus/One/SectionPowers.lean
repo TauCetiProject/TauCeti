@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Curves.HighDegree
+public import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.CohomologyAndBaseChange
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section.LineBundle
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import TauCeti.AlgebraicGeometry.Cohomology.Semicontinuity
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 
 /-!
@@ -114,7 +114,7 @@ theorem cohomology_sectionDivisorLineBundle_of_genus_eq_one_fibers (n : ℕ) (hn
       ∀ (R' : Type u) [CommRing R'] [Algebra R R'] (Y : Scheme.{u}) [Y.Over (Spec (.of R'))]
         (g : Y ⟶ X) (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
           (Spec.map (CommRingCat.ofHom (algebraMap R R')))),
-        Function.Bijective (cohomologyBaseChange H (sectionDivisorLineBundle hs n).obj 0) := by
+        Function.Bijective (cohomologyBaseChange H.toCommSq (sectionDivisorLineBundle hs n).obj 0) := by
   set L := sectionDivisorLineBundle hs n
   have hvan (p : PrimeSpectrum R) (hp : p.asIdeal.IsMaximal) :
       Subsingleton (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))

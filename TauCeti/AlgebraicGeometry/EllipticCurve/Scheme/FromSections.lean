@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Points
-import TauCeti.CategoryTheory.Thin
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Morphisms to a Weierstrass cubic defined by sections
@@ -22,8 +22,6 @@ overlap because their ratio vectors differ by a unit.
 
 ## Main results
 
-* `WeierstrassCurve.Projective.equation_of_forall_exists_map_equation`: a projective
-  Weierstrass equation over `Γ(X, U)` holds if it holds locally on `U`.
 * `WeierstrassCurve.SectionEquation`: the Weierstrass equation for the section ratios on every
   chart.
 * `WeierstrassCurve.projModelMapOfSections`: the glued morphism to the projective model.
@@ -31,6 +29,8 @@ overlap because their ratio vectors differ by a unit.
   coefficients of the sections in a local frame gives it for their ratios.
 * `WeierstrassCurve.ι_projModelMapOfSections`: on each chart it is the point given by the
   ratios.
+* `WeierstrassCurve.eq_projModelMapOfSections_iff`: it is the only morphism with these
+  restrictions to the charts.
 * `WeierstrassCurve.projModelMapOfSections_preimage_basicOpen`: the inverse image of the chart
   where a homogeneous coordinate is invertible is the locus where the matching section generates.
 * `WeierstrassCurve.projModelMapOfSections_projModelOver`: it lies over the base given by `c`.
@@ -52,27 +52,6 @@ namespace WeierstrassCurve
 
 variable {R : Type u} [CommRing R] {X : Scheme.{u}} (W : WeierstrassCurve R)
   (L : InvertibleSheaf X) (s : Fin 3 → Γ(L.obj, ⊤)) (c : R →+* Γ(X, ⊤))
-
-/-- **The Weierstrass equation is local.** A projective Weierstrass equation over the sections
-`Γ(X, U)` holds at a point `P` if every point of `U` has an open neighbourhood `V ≤ U` on which
-the restricted equation holds at the restriction of `P`. -/
-theorem Projective.equation_of_forall_exists_map_equation {U : X.Opens}
-    (W' : WeierstrassCurve.Projective Γ(X, U)) (P : Fin 3 → Γ(X, U))
-    (h : ∀ p ∈ U, ∃ (V : X.Opens) (j : V ⟶ U), p ∈ V ∧
-      (W'.map (X.presheaf.map j.op).hom).Equation ((X.presheaf.map j.op).hom ∘ P)) :
-    W'.Equation P := by
-  rw [WeierstrassCurve.Projective.equation_iff]
-  -- Sections of the structure sheaf are determined by their germs.
-  apply TopCat.Presheaf.section_ext
-    (⟨X.presheaf, X.sheaf.property⟩ : TopCat.Sheaf CommRingCat X) U
-  intro p hp
-  obtain ⟨V, j, hpV, hv⟩ := h p hp
-  refine (X.presheaf.germ_res_apply j p hpV _).symm.trans
-    ((congrArg (X.presheaf.germ V p hpV) ?_).trans
-      (X.presheaf.germ_res_apply j p hpV (0 : Γ(X, U))))
-  rw [WeierstrassCurve.Projective.equation_iff] at hv
-  simpa only [Function.comp_apply, map_add, map_mul, map_sub, map_pow, map_zero,
-    WeierstrassCurve.Projective.map, WeierstrassCurve.map] using hv
 
 /-- The homogeneous Weierstrass equation for three sections in their local trivializations. -/
 abbrev SectionEquation : Prop :=
@@ -121,12 +100,12 @@ variable (h : W.SectionEquation L s c)
 /-- The morphism to the cubic on the chart trivialized by the `i`th section. -/
 def localProjModelMap (i : Fin 3) : (L.obj.nonvanishingLocus (s i)).toScheme ⟶ W.projModel :=
   (L.obj.nonvanishingLocus (s i)).toSpecΓ ≫ W.projModelPoint _ (h i)
-    (by simp : IsUnit (L.sectionRatio s i i))
+    (L.isUnit_sectionRatio_self s i)
 
 /-- On its chart, the local morphism is the point of the cubic given by the section ratios. -/
 theorem localProjModelMap_def (i : Fin 3) :
     W.localProjModelMap L s c h i = (L.obj.nonvanishingLocus (s i)).toSpecΓ ≫
-      W.projModelPoint _ (h i) (by simp : IsUnit (L.sectionRatio s i i)) :=
+      W.projModelPoint _ (h i) (L.isUnit_sectionRatio_self s i) :=
   (rfl)
 
 private theorem localProjModelMap_compat (i j : Fin 3) :
@@ -156,9 +135,9 @@ private theorem localProjModelMap_compat (i j : Fin 3) :
   apply WeierstrassCurve.projModelPoint_eq_projModelPoint_iff.mpr
   constructor
   · -- Both sides restrict `c` from `⊤` to `U`, through the two charts.
-    rw [← RingHom.comp_assoc, ← RingHom.comp_assoc, ← CommRingCat.hom_comp,
-      ← CommRingCat.hom_comp, Functor.map_comp_map_eq X.presheaf _ _ U.leTop.op,
-      Functor.map_comp_map_eq X.presheaf _ _ U.leTop.op]
+    rw [← RingHom.comp_assoc, ← RingHom.comp_assoc]
+    exact congrArg (·.comp c) ((X.presheaf_map_homOfLE_comp inf_le_left le_top).trans
+      (X.presheaf_map_homOfLE_comp inf_le_right le_top).symm)
   · refine ⟨hu.unit, funext fun k ↦ ?_⟩
     rw [Function.comp_apply, Pi.smul_apply, Function.comp_apply, Units.smul_def, smul_eq_mul,
       hu.unit_spec]
@@ -186,6 +165,17 @@ theorem ι_projModelMapOfSections (i : Fin 3) :
       W.localProjModelMap L s c h i :=
   Scheme.Cover.ι_glueMorphisms (X.openCoverOfIsOpenCover _ (IsOpenCover.mk hcover)) _ _ i
 
+/-- **Uniqueness of the morphism to the cubic.** A morphism to the projective model is the one
+defined by the three sections exactly when, on each nonvanishing chart, it evaluates at the section
+ratios. -/
+theorem eq_projModelMapOfSections_iff (f : X ⟶ W.projModel) :
+    f = W.projModelMapOfSections L s c h hcover ↔
+      ∀ i, (L.obj.nonvanishingLocus (s i)).ι ≫ f = W.localProjModelMap L s c h i := by
+  refine ⟨fun hf i ↦ hf ▸ W.ι_projModelMapOfSections L s c h hcover i, fun hf ↦ ?_⟩
+  refine Scheme.hom_ext_of_forall _ _ fun x ↦ ?_
+  obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hcover.ge (Opens.mem_top x))
+  exact ⟨_, hi, (hf i).trans (W.ι_projModelMapOfSections L s c h hcover i).symm⟩
+
 /-- A homogeneous coordinate is invertible at the image of a point precisely where its
 corresponding section generates the line bundle. -/
 @[simp] theorem projModelMapOfSections_preimage_basicOpen (j : Fin 3) :
@@ -198,22 +188,16 @@ corresponding section generates the line bundle. -/
       L.obj.nonvanishingLocus (s i) ⊓ L.obj.nonvanishingLocus (s j) := by
     let U := L.obj.nonvanishingLocus (s i)
     let a := (X.presheaf.map U.leTop.op).hom.comp c
-    have hi : IsUnit (L.sectionRatio s i i) := by simp
+    have hi := L.isUnit_sectionRatio_self s i
     have hpt : (W.projModelPoint a (h i) hi) ⁻¹ᵁ Z =
         PrimeSpectrum.basicOpen (L.sectionRatio s i j) := by
       ext x
       exact W.projModelPoint_mem_basicOpen_iff hi x j
-    have hrestr : U.toSpecΓ ⁻¹ᵁ PrimeSpectrum.basicOpen (L.sectionRatio s i j) =
-        U.toScheme.basicOpen (U.topIso.inv (L.sectionRatio s i j)) :=
-      (Scheme.Hom.comp_preimage U.toScheme.toSpecΓ (Spec.map U.topIso.inv) _).trans
-        ((congrArg (fun O ↦ U.toScheme.toSpecΓ ⁻¹ᵁ O)
-          (SpecMap_preimage_basicOpen U.topIso.inv (L.sectionRatio s i j))).trans
-          (U.toScheme.toSpecΓ_preimage_basicOpen _))
     rw [← Scheme.Opens.opensRange_ι (L.obj.nonvanishingLocus (s i)),
       ← Scheme.Hom.image_preimage_eq_opensRange_inf, ← Scheme.Hom.comp_preimage,
       W.ι_projModelMapOfSections, localProjModelMap_def, Scheme.Hom.comp_preimage, hpt,
-      hrestr, Scheme.Opens.ι_image_basicOpen_topIso_inv,
-      L.basicOpen_sectionRatio, Scheme.Opens.opensRange_ι]
+      U.toSpecΓ_preimage_basicOpen, Scheme.Hom.image_preimage_eq_opensRange_inf,
+      L.basicOpen_sectionRatio, Scheme.Opens.opensRange_ι, inf_left_idem]
   ext x
   obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hcover.ge (Opens.mem_top x))
   have hx := congrArg (fun U : X.Opens ↦ x ∈ U) (hlocal i)
@@ -226,10 +210,10 @@ corresponding section generates the line bundle. -/
 theorem projModelMapOfSections_projModelOver :
     W.projModelMapOfSections L s c h hcover ≫ W.projModelOver =
       X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom c) := by
-  refine (X.openCoverOfIsOpenCover _ (IsOpenCover.mk hcover)).hom_ext _ _ fun i ↦ ?_
-  -- The cover is indexed by `Fin 3`, and its member maps are the inclusions of the charts.
-  change Fin 3 at i
-  change (L.obj.nonvanishingLocus (s i)).ι ≫ _ = (L.obj.nonvanishingLocus (s i)).ι ≫ _
+  -- It is enough to compare the two sides on the charts, which cover `X`.
+  refine Scheme.hom_ext_of_forall _ _ fun x ↦ ?_
+  obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hcover.ge (Opens.mem_top x))
+  refine ⟨_, hi, ?_⟩
   rw [W.ι_projModelMapOfSections_assoc L s c h hcover i, localProjModelMap_def, Category.assoc,
     projModelPoint_projModelOver, ← Scheme.Opens.toSpecΓ_SpecMap_presheaf_map_top_assoc,
     ← Spec.map_comp, CommRingCat.ofHom_comp, CommRingCat.ofHom_hom,

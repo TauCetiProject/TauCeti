@@ -7,7 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PoleRelation
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FromSections
-import TauCeti.CategoryTheory.Thin
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Equation
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # The cubic equation on the ratio charts of a weighted linear system
@@ -121,8 +122,10 @@ theorem sectionEquation_weierstrassPoleCoordinates (c : Fin 6 → R) (φ : R →
       (sq_eq_sum_weierstrassWeightedMonomials_of_frame L z x y c φ h e a b d
         (hepow 6 (by decide)) ha hb hd)
   -- Restricting the coefficients to the chart and then to `V` restricts them to `V`.
-  rw [WeierstrassCurve.Projective.map, WeierstrassCurve.map_map, ← RingHom.comp_assoc,
-    ← CommRingCat.hom_comp, Functor.map_comp_map_eq X.presheaf _ _ V.leTop.op]
+  have hφ : (X.presheaf.map (homOfLE hVU).op).hom.comp
+      (X.presheaf.map (TopologicalSpace.Opens.leTop _).op).hom = (X.presheaf.map V.leTop.op).hom :=
+    X.presheaf_map_homOfLE_comp hVU le_top
+  rw [WeierstrassCurve.Projective.map, WeierstrassCurve.map_map, ← RingHom.comp_assoc, hφ]
   exact WeierstrassCurve.Projective.equation_sectionRatio_of_frame (L.objTensorPow 3) _ i hVU _ _
     (map_weierstrassPoleCoordinates_of_frame L.obj (φ (c 5)) z x y e a b d ha hb hd) _ hP
 

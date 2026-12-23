@@ -103,6 +103,10 @@ theorem eq_sectionRatio_iff (i j : I) (a : Γ(X, L.obj.nonvanishingLocus (s i)))
 theorem sectionRatio_self (i : I) : L.sectionRatio s i i = 1 :=
   ((L.eq_sectionRatio_iff s i i 1).2 (one_smul _ _)).symm
 
+/-- The coefficient of a section in its own basis is a unit. -/
+theorem isUnit_sectionRatio_self (i : I) : IsUnit (L.sectionRatio s i i) :=
+  (L.sectionRatio_self s i).symm ▸ isUnit_one
+
 /-- Coordinate ratios satisfy their multiplicative cocycle equation wherever both bases exist. -/
 theorem sectionRatio_mul_sectionRatio {U : X.Opens} (i j k : I)
     (hi : U ≤ L.obj.nonvanishingLocus (s i))

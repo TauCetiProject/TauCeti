@@ -5,15 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.CanonicalSection
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Sum
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
+public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import TauCeti.AlgebraicGeometry.LineBundle.Power
+public import TauCeti.AlgebraicGeometry.LineBundle.Pullback.Dual
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
+import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 
 /-!
 # The line bundle of a multiple of a section of a smooth curve
@@ -25,9 +29,12 @@ ideal sheaf of `n s` (`TauCeti.AlgebraicGeometry.sectionDivisorLineBundle`); for
 of an elliptic curve it is the pole sheaf `𝒪(n[0])`. Its class in the Picard group is the `n`-th
 power of the class of `𝒪(s)` (`TauCeti.AlgebraicGeometry.mk_sectionDivisorLineBundle`).
 
-On every base change `Y = X ×_S T` with `Y` integral, the pullback of `𝒪(s)` has a nonzero
-global section vanishing exactly on the pullback of the image of `s`, the canonical section of
-the divisor
+The line bundle commutes with base change: if `X' = X ×_S S'` and `s'` is the base change of `s`,
+then the pullback of `𝒪(n s)` to `X'` is `𝒪(n s')`
+(`TauCeti.AlgebraicGeometry.pullbackSectionDivisorLineBundleIso`).
+
+On every nonempty base change `Y = X ×_S T`, the pullback of `𝒪(s)` has a nonzero global section
+vanishing exactly on the pullback of the image of `s`, the canonical section of the divisor
 (`TauCeti.AlgebraicGeometry.exists_section_nonvanishingLocus_pullback_sectionDivisorLineBundle`).
 On every proper fibre over a field `k`, the pullback of `𝒪(n s)` has degree `n`
 (`TauCeti.AlgebraicGeometry.eulerDegree_pullback_sectionDivisorLineBundle_of_isPullback`): the
@@ -41,7 +48,7 @@ characteristics. Nothing here assumes that the curve has genus one.
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry Opposite
+open CategoryTheory Limits AlgebraicGeometry Opposite TopologicalSpace
 open AlgebraicGeometry.Scheme.Modules TauCeti.AlgebraicGeometry.Scheme.Modules
 
 universe u
@@ -82,39 +89,88 @@ theorem mk_sectionDivisorLineBundle :
       (LineBundleClass.mk (sectionDivisorLineBundle hs 1)) ^ n := by
   rw [mk_sectionDivisorLineBundle_eq_inv_pow, mk_sectionDivisorLineBundle_eq_inv_pow, pow_one]
 
-/-- On an integral base change `Y` of a separated smooth curve, the pullback of `𝒪(s)` has a
+section BaseChange
+
+variable {S' X' : Scheme.{u}} {π' : X' ⟶ S'} {g : X' ⟶ X} {t : S' ⟶ S} {s' : S' ⟶ X'}
+
+/-- The ideal sheaf of the multiple `n s` of a section of a separated morphism pulls back to the
+ideal sheaf of the multiple `n s'` of the base change `s'` of the section. -/
+theorem comap_ker_pow_of_isPullback {π : X ⟶ S} [IsSeparated π] {s : S ⟶ X} (hs : s ≫ π = 𝟙 _)
+    (n : ℕ) (H : IsPullback g π' π t) (hs' : s' ≫ π' = 𝟙 _) (hg : s' ≫ g = t ≫ s) :
+    (s.ker ^ n).comap g = s'.ker ^ n := by
+  have : IsClosedImmersion (s ≫ π) := hs ▸ inferInstance
+  have : IsClosedImmersion s := .of_comp s π
+  -- `s'` is the base change of `s` along `g`: paste with the square `H`.
+  have hsq : IsPullback s' t g s := IsPullback.of_right
+    (by rw [hs, hs']; exact IsPullback.of_horiz_isIso ⟨by simp⟩) hg H.flip
+  rw [Scheme.IdealSheafData.comap_pow, Scheme.IdealSheafData.ker_eq_comap_of_isPullback s hsq]
+
+variable [IsSeparated π'] [SmoothOfRelativeDimension 1 π']
+
+/-- **The line bundle `𝒪(n s)` commutes with base change.** Let `X' = X ×_S S'` with projection
+`g : X' ⟶ X`, and let `s'` be the base change of the section `s`. Then `g^* 𝒪(n s) ≅ 𝒪(n s')`: it is
+the dual of the identification of the pulled-back ideal sheaf `(ker s)ⁿ` with `(ker s')ⁿ`. -/
+noncomputable def pullbackSectionDivisorLineBundleIso (H : IsPullback g π' π t)
+    (hs' : s' ≫ π' = 𝟙 _) (hg : s' ≫ g = t ≫ s) :
+    (InvertibleSheaf.pullback g).obj (sectionDivisorLineBundle hs n) ≅
+      sectionDivisorLineBundle hs' n :=
+  have hI := comap_ker_pow_of_isPullback hs n H hs' hg
+  have hD := (isRelativeEffectiveCartier_pow
+    (Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension s hs)
+      n).isEffectiveCartier
+  have hD' := (isRelativeEffectiveCartier_pow
+    (Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension s' hs')
+      n).isEffectiveCartier
+  eqToIso (congrArg (InvertibleSheaf.pullback g).obj (sectionDivisorLineBundle_eq_dual hs n hD)) ≪≫
+    InvertibleSheaf.pullbackDualIso g hD.toInvertibleSheaf ≪≫
+    InvertibleSheaf.dualCongr (hD.pullbackToInvertibleSheafIso (hI ▸ hD') ≪≫
+      eqToIso (by simp only [hI])) ≪≫
+    eqToIso (sectionDivisorLineBundle_eq_dual hs' n hD').symm
+
+/-- The base-change isomorphism of `𝒪(n s)` is the comparison of pullback with duals, followed by
+the dual of the comparison `g^* (ker s)ⁿ ≅ (ker s')ⁿ` of invertible ideal sheaves, whichever proofs
+of invertibility are used. -/
+theorem pullbackSectionDivisorLineBundleIso_def (H : IsPullback g π' π t)
+    (hs' : s' ≫ π' = 𝟙 _) (hg : s' ≫ g = t ≫ s) (hD : (s.ker ^ n).IsEffectiveCartier)
+    (hD' : ((s.ker ^ n).comap g).IsEffectiveCartier) (hD'' : (s'.ker ^ n).IsEffectiveCartier) :
+    pullbackSectionDivisorLineBundleIso hs n H hs' hg =
+      eqToIso (congrArg (InvertibleSheaf.pullback g).obj
+        (sectionDivisorLineBundle_eq_dual hs n hD)) ≪≫
+      InvertibleSheaf.pullbackDualIso g hD.toInvertibleSheaf ≪≫
+      InvertibleSheaf.dualCongr (hD.pullbackToInvertibleSheafIso hD' ≪≫
+        eqToIso (by simp only [comap_ker_pow_of_isPullback hs n H hs' hg])) ≪≫
+      eqToIso (sectionDivisorLineBundle_eq_dual hs' n hD'').symm :=
+  (rfl)
+
+end BaseChange
+
+/-- On a nonempty base change `Y` of a separated smooth curve, the pullback of `𝒪(s)` has a
 nonzero global section vanishing exactly on the pullback of the image of `s`. -/
 theorem exists_section_nonvanishingLocus_pullback_sectionDivisorLineBundle
-    {Y T : Scheme.{u}} [IsIntegral Y] {g : Y ⟶ X} {f : Y ⟶ T} {t : T ⟶ S}
+    {Y T : Scheme.{u}} [Nonempty Y] {g : Y ⟶ X} {f : Y ⟶ T} {t : T ⟶ S}
     (H : IsPullback g f π t) :
     ∃ z : Γ(((InvertibleSheaf.pullback g).obj (sectionDivisorLineBundle hs 1)).obj, ⊤), z ≠ 0 ∧
       ((InvertibleSheaf.pullback g).obj (sectionDivisorLineBundle hs 1)).obj.nonvanishingLocus z =
         g ⁻¹ᵁ s.ker.support.compl := by
   have hD := Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension s hs
-  have hD' := hD.comap_of_isPullback H
+  have hD' := (hD.comap_of_isPullback H).isEffectiveCartier
   set L := (InvertibleSheaf.pullback g).obj (sectionDivisorLineBundle hs 1) with hLdef
-  have hL : LineBundleClass.mk L =
-      (LineBundleClass.mk hD'.isEffectiveCartier.toInvertibleSheaf)⁻¹ := by
+  have hL : LineBundleClass.mk hD'.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹ := by
     rw [hLdef, ← LineBundleClass.pullback_mk, mk_sectionDivisorLineBundle_eq_inv_pow, pow_one,
-      LineBundleClass.pullback_inv,
-      hD.isEffectiveCartier.pullback_mk_toInvertibleSheaf hD'.isEffectiveCartier]
-  -- The unit section `1` of the trivial bundle vanishes nowhere.
-  let σ := InvertibleSheaf.trivialObjIsoUnit Y
-  have hσ : (InvertibleSheaf.trivial Y).obj.nonvanishingLocus (σ.inv.app ⊤ (1 : Γ(Y, ⊤))) = ⊤ :=
-    (nonvanishingLocus_hom_app σ.symm _).trans
-      ((nonvanishingLocus_unit (1 : Γ(Y, ⊤))).trans (Y.basicOpen_one (U := ⊤)))
-  obtain ⟨z, hz⟩ := hD'.isEffectiveCartier.exists_nonvanishingLocus_eq_inf_support_compl
-    (L := InvertibleSheaf.trivial Y) (M := L) (n := 1) (by decide)
-    (by rw [LineBundleClass.mk_trivial, one_mul, pow_one]; exact hL) (σ.inv.app ⊤ (1 : Γ(Y, ⊤)))
-  rw [hσ, top_inf_eq] at hz
-  refine ⟨z, fun h ↦ ?_, ?_⟩
-  · rw [h, nonvanishingLocus_zero] at hz
-    obtain ⟨p, hp⟩ := hD'.isEffectiveCartier.dense_support_compl.nonempty
-    rw [← hz] at hp
-    simp at hp
-  · rw [hz, s.ker.support_comap]
+      LineBundleClass.pullback_inv, inv_inv, hD.isEffectiveCartier.pullback_mk_toInvertibleSheaf hD']
+  -- The canonical section: its zero ideal is the pulled-back ideal of the image of `s`.
+  obtain ⟨z, hz⟩ := L.exists_zeroIdealSheaf_eq hD' hL
+  have hlocus : L.obj.nonvanishingLocus z = g ⁻¹ᵁ s.ker.support.compl := by
     ext x
-    simp
+    rw [SetLike.mem_coe, ← L.notMem_support_zeroIdealSheaf_iff, hz, s.ker.support_comap]
+    exact Iff.rfl
+  refine ⟨z, fun h ↦ ?_, hlocus⟩
+  -- The complement of the divisor is dense, so it is not empty.
+  obtain ⟨p, hp⟩ := hD'.dense_support_compl.nonempty
+  rw [← hz] at hp
+  have hp' := (L.notMem_support_zeroIdealSheaf_iff z p).mp hp
+  rw [h, nonvanishingLocus_zero] at hp'
+  exact hp'
 
 /-- **The degree of `𝒪(n s)` on a fibre.** On each proper fibre `Y` of the curve over a field
 `k`, the pullback of `𝒪(n s)` has degree `n`. -/
@@ -138,14 +194,15 @@ theorem eulerDegree_pullback_sectionDivisorLineBundle_of_isPullback (k : Type u)
   have : IsFinite (D.subschemeι ≫ π) := by
     rw [← hprod]
     exact isFinite_prod_ker (x := fun _ : Fin n ↦ s) (fun _ ↦ hs)
+  have hrank : (D.subschemeι ≫ π).finrank (t default) = n := by
+    rw [← hprod]
+    simpa only [Fintype.card_fin] using finrank_prod_ker (x := fun _ : Fin n ↦ s) (fun _ ↦ hs)
+      (t default)
   rw [sectionDivisorLineBundle_eq_dual hs n hD.isEffectiveCartier, ← LineBundleClass.eulerDegree_mk,
     ← LineBundleClass.pullback_mk, ← LineBundleClass.inv_mk, LineBundleClass.pullback_inv,
     hD.isEffectiveCartier.pullback_mk_toInvertibleSheaf hD'.isEffectiveCartier,
     hD'.isEffectiveCartier.eulerDegree_inv_mk_toInvertibleSheaf k _ default,
     D.finrank_comap_of_isPullback π g _ t H]
-  exact_mod_cast (show (D.subschemeι ≫ π).finrank (t default) = n by
-    rw [← hprod]
-    simpa only [Fintype.card_fin] using finrank_prod_ker
-      (x := fun _ : Fin n ↦ s) (fun _ ↦ hs) (t default))
+  exact_mod_cast hrank
 
 end TauCeti.AlgebraicGeometry

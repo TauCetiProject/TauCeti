@@ -76,11 +76,6 @@ lemma identifies `R' ⊗_R H⁰(X, M)` with `H⁰(Y, g^* M)`
 * `TauCeti.AlgebraicGeometry.exists_notMem_flat_cohomology_zero_away`: if `H¹` vanishes on the
   fibre at `p`, then over some basic open neighbourhood `D(f)` of `p` the first cohomology vanishes
   and `H⁰` is flat over `R_f`.
-* `TauCeti.AlgebraicGeometry.surjective_pullbackSections_of_surjective_cohomologyBaseChange`:
-  along a surjective ring map, surjectivity of base change on `H⁰` lets every global section of
-  the pullback lift.
-* `TauCeti.AlgebraicGeometry.bijective_cohomologyBaseChange_of_iso`: bijectivity of base change
-  depends only on the isomorphism class of the coefficient sheaf.
 * `TauCeti.AlgebraicGeometry.exists_basis_of_cohomology_closedFiber` and
   `TauCeti.AlgebraicGeometry.exists_basis_lifting_cohomology_closedFiber`: over a local ring, when
   `H⁰` is finite flat and commutes with base change to the residue field, a basis of `H⁰` of the
@@ -184,46 +179,6 @@ theorem bijective_cohomologyBaseChange_zero_of_subsingleton_cohomology_one (M : 
     (exact_mayerVietorisSectionsRestrictionLinear_comp_cohomologyZeroLinearEquiv _ _ _ hUV')
     (mayerVietorisSectionsRestrictionLinear_comp_cohomologyZeroLinearEquiv_injective _ _ _ hUV')
 
-include H in
-/-- **Sections lift along a surjective base change.** If `R → R'` is surjective and the base
-change map on `H⁰` is surjective, then every global section of `g^* M` is the pullback of a
-global section of `M`. -/
-theorem surjective_pullbackSections_of_surjective_cohomologyBaseChange (M : X.Modules)
-    (hR : Function.Surjective (algebraMap R R'))
-    (h : Function.Surjective (cohomologyBaseChange H M 0)) :
-    Function.Surjective (g.pullbackSections M ⊤) := by
-  intro y
-  obtain ⟨x, hx⟩ := h ((cohomologyZeroEquiv ((Scheme.Modules.pullback g).obj M)).symm y)
-  obtain ⟨w, rfl⟩ := TensorProduct.mk_surjective R (Cohomology M 0) R' hR x
-  refine ⟨cohomologyZeroEquiv M w, ?_⟩
-  apply (cohomologyZeroEquiv ((Scheme.Modules.pullback g).obj M)).symm.injective
-  rw [← g.cohomologyZeroEquiv_cohomologyPullback, AddEquiv.symm_apply_apply]
-  simpa only [TensorProduct.mk_apply, cohomologyBaseChange_tmul, one_smul] using hx
-
-include H in
-/-- Bijectivity of the base change map on `Hⁿ` is unchanged when the coefficient sheaf is
-replaced by an isomorphic one. -/
-theorem bijective_cohomologyBaseChange_of_iso {M N : X.Modules} (e : M ≅ N) (n : ℕ)
-    (h : Function.Bijective (cohomologyBaseChange H M n)) :
-    Function.Bijective (cohomologyBaseChange H N n) := by
-  set f := cohomologyBaseLinearEquivOfIso R e n
-  set f' := cohomologyBaseLinearEquivOfIso R' ((Scheme.Modules.pullback g).mapIso e) n
-  have hw : f'.toLinearMap ∘ₗ cohomologyBaseChange H M n =
-      cohomologyBaseChange H N n ∘ₗ (f.baseChange R R' _ _).toLinearMap := by
-    have h₁ : f.toLinearMap = cohomologyMapBaseLinear R X e.hom n :=
-      LinearMap.ext fun x ↦ cohomologyBaseLinearEquivOfIso_apply R e n x
-    have h₂ : f'.toLinearMap =
-        cohomologyMapBaseLinear R' Y ((Scheme.Modules.pullback g).map e.hom) n :=
-      LinearMap.ext fun x ↦ cohomologyBaseLinearEquivOfIso_apply R' _ n x
-    rw [h₂, LinearEquiv.coe_baseChange, h₁]
-    exact cohomologyMapBaseLinear_comp_cohomologyBaseChange H e.hom n
-  have hb :
-      Function.Bijective (cohomologyBaseChange H N n ∘ₗ (f.baseChange R R' _ _).toLinearMap) := by
-    rw [← hw, LinearMap.coe_comp]
-    exact f'.bijective.comp h
-  rw [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap] at hb
-  exact (Function.Bijective.of_comp_iff _ (f.baseChange R R' _ _).bijective).mp hb
-
 end BaseChange
 
 section Fiber
@@ -254,7 +209,7 @@ variable [IsLocalRing R] {Y : Scheme.{u}} [Y.Over (Spec (.of (IsLocalRing.Residu
     (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))))
   (M : X.Modules) [Module.Finite R (Cohomology M 0)] [Module.Flat R (Cohomology M 0)]
   (h : Function.Bijective (cohomologyBaseChange (R := R) (R' := IsLocalRing.ResidueField R)
-    (g := g) H M 0))
+    (g := g) H.toCommSq M 0))
 
 include h in
 /-- **A basis of the closed fibre lifts to prescribed classes.** Over a local ring `R`, let
@@ -272,7 +227,7 @@ theorem exists_basis_of_cohomology_closedFiber {ι : Type*} (v : ι → Cohomolo
     funext i
     rw [Function.comp_apply, TensorProduct.mk_apply, Module.Basis.map_apply,
       LinearEquiv.eq_symm_apply, he, LinearEquiv.ofBijective_apply, ← hv i]
-    exact (cohomologyBaseChange_tmul H M 0 1 (v i)).trans (one_smul _ _)
+    exact (cohomologyBaseChange_tmul H.toCommSq M 0 1 (v i)).trans (one_smul _ _)
   have hli : LinearIndependent (IsLocalRing.ResidueField R)
       ((TensorProduct.mk R (IsLocalRing.ResidueField R) (Cohomology M 0) 1) ∘ v) := by
     rw [ht]
@@ -300,7 +255,7 @@ theorem exists_basis_lifting_cohomology_closedFiber {ι : Type*}
         b.map e.symm i := congr_fun hv i
     rw [TensorProduct.mk_apply, Module.Basis.map_apply, LinearEquiv.eq_symm_apply, he,
       LinearEquiv.ofBijective_apply] at h'
-    exact ((one_smul _ _).symm.trans (cohomologyBaseChange_tmul H M 0 1 (v i)).symm).trans h'
+    exact ((one_smul _ _).symm.trans (cohomologyBaseChange_tmul H.toCommSq M 0 1 (v i)).symm).trans h'
   obtain ⟨b', hb⟩ := exists_basis_of_cohomology_closedFiber H M h v b hp
   exact ⟨b', fun i ↦ hb i ▸ hp i⟩
 
