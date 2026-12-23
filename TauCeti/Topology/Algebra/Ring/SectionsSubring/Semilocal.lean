@@ -68,7 +68,7 @@ theorem isOpen_asIdeal [∀ j, TopologicalSpace (F.obj j)] [DiscreteTopology (F.
     ext x
     simp [baseMap_apply, eval_apply (F ⋙ forget₂ CommRingCat RingCat)]
   rw [heq]
-  exact (isOpen_discrete (α := F.obj j₀) _).preimage
+  exact (isOpen_discrete ((q.app j₀).hom ⁻¹' (m.asIdeal : Set A₀))).preimage
     (continuous_eval (F ⋙ forget₂ CommRingCat RingCat) j₀)
 
 end MaximalSpectrum
