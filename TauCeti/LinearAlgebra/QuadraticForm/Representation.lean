@@ -26,7 +26,10 @@ and unit-scaling equivariance (`mem_unitValueSet_smul_iff`) together with the in
 and gives the criterion that, for a form with trivial radical,
 representing a unit is equivalent to isotropy after adjoining the one-dimensional form with that
 unit as its negative coefficient. A nondegenerate form has trivial radical by Mathlib's
-`radical_eq_bot` theorem. A form over a field with trivial radical pairs every nonzero isotropic
+`radical_eq_bot` theorem. Over any commutative ring, a form with an isotropic vector whose polar
+pairing with some vector is a unit represents every scalar
+(`QuadraticMap.represents_of_apply_eq_zero_of_isUnit_polar`).
+A form over a field with trivial radical pairs every nonzero isotropic
 vector with an isotropic partner of polar pairing one, so an isotropic form with trivial radical
 contains such a pair, and then every vector outside the kernel of the polar form, isotropic or
 not, has an isotropic partner of polar pairing one
@@ -400,6 +403,15 @@ theorem isRepresentedBy_smul_sq_iff {R V : Type*} [CommRing R] [IsDomain R] [Add
     ⟨LinearMap.toSpanSingleton R V x, fun t ↦ by simp [QuadraticMap.map_smul, hx, mul_comm]⟩
   exact ⟨f, f.injective_of_radical_eq_bot (nondegenerate_smul_sq ha).radical_eq_bot⟩
 
+/-- A quadratic form with an isotropic vector `x` whose polar pairing with some vector `y` is a
+unit represents every scalar: if `b_Q(x, y) = u`, then `Q((c - Q(y)) u⁻¹ x + y) = c`. -/
+theorem represents_of_apply_eq_zero_of_isUnit_polar {R V : Type*} [CommRing R] [AddCommGroup V]
+    [Module R V] (Q : QuadraticForm R V) {x y : V} (hx : Q x = 0) (hxy : IsUnit (polar Q x y))
+    (c : R) : Represents Q c := by
+  obtain ⟨u, hu⟩ := hxy
+  exact ⟨((c - Q y) * ↑u⁻¹) • x + y, by
+    simp [QuadraticMap.map_add, QuadraticMap.map_smul, polar_smul_left, hx, ← hu, mul_assoc]⟩
+
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 
 /-- **A finite-dimensional regular form splits off along an isometry.** Over a field in which `2`
@@ -649,9 +661,8 @@ theorem represents_of_radical_eq_bot_of_not_anisotropic
     (Q : QuadraticForm K V)
     (hQ : Q.radical = ⊥) (hiso : ¬Q.Anisotropic) (a : K) :
     Represents Q a := by
-  obtain ⟨x, y, -, hxQ, hyQ, hxy⟩ := exists_isotropic_pair_of_radical_eq_bot hQ hiso
-  exact ⟨a • x + y, by simp [QuadraticMap.map_add, Q.map_smul, polar_smul_left, hxQ, hyQ,
-    hxy, smul_eq_mul]⟩
+  obtain ⟨x, y, -, hxQ, -, hxy⟩ := exists_isotropic_pair_of_radical_eq_bot hQ hiso
+  exact represents_of_apply_eq_zero_of_isUnit_polar Q hxQ (hxy ▸ isUnit_one) a
 
 /-- A nondegenerate quadratic form with a nonzero isotropic vector represents every scalar. -/
 theorem represents_of_nondegenerate_of_not_anisotropic

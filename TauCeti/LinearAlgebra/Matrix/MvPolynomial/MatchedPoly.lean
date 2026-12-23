@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
+public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.StackedDet
 public import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.FamilySubst
 
@@ -39,13 +40,24 @@ exchange identity between products of determinants.
   `TauCeti.aeval_matchedPoly`: coefficient maps and evaluation.
 * `TauCeti.matchedPoly_smul`: scaling every `η τ k` by `w` multiplies `matchedPoly` by
   `∏ τ, (w ^ card p) ^ card (ι τ)`.
+* `TauCeti.familyMvPolynomialSubst_matchedPoly`: the substitution
+  `X_τ ↦ diag (K τ, 1) * X_τ * diag (H τ, 1)` sends `matchedPoly j f η` to
+  `(∏ τ, det (H τ) ^ card (ι τ)) • matchedPoly j f (η * K)`.
+  `TauCeti.familyMvPolynomialSubst_one_right_matchedPoly` and
+  `TauCeti.familyMvPolynomialSubst_one_left_matchedPoly` are the cases `H = 1` and `K = 1`, where
+  the column map `f`, respectively the row map `j`, may be arbitrary.
+* `TauCeti.stackedDetAt_submatrix_one`: the stacked determinant of the standard frame `(1 0)`, the
+  matrix of some rows of the identity, over `X_τ` is a minor of `X_τ`.
 
 ## Attribution
 
 Adapted from `New.Rows.variableMinor`, `New.Rows.variableMinor_ne_zero` in
 `grh/src/Lib/General/LinearAlgebra/MatrixPolynomials.lean`, `New.pairedDetProd` in
 `grh/src/Lib/GLn/SchurModule/GramMatrix.lean`, and `New.Rows.matchedPoly`,
-`New.Rows.matchedPoly_smul` in `grh/src/New/Determinant/Exchange/ExplicitMatching.lean` of
+`New.Rows.matchedPoly_smul`, `New.Rows.stackedDet_standardFrame` and the
+substitution step of `New.Rows.realPairWeil_matchedPoly` (the source of
+`TauCeti.familyMvPolynomialSubst_matchedPoly`, separated there from the Weil representation) in
+`grh/src/New/Determinant/Exchange/ExplicitMatching.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207)
 at revision `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 The substitution in full minors is the determinant step of `New.Rows.detKernel_stdEmbFin_mul` in
@@ -174,5 +186,99 @@ theorem matchedPoly_smul (w : R) :
   ring
 
 end Matched
+
+/-! ### Block diagonal substitutions and the standard frame -/
+
+section Subst
+
+variable [Fintype N] [Fintype L] [Fintype l] [DecidableEq l] [Fintype m] [Fintype p]
+  [DecidableEq p] [Fintype Φ] {ι : Φ → Type*} [∀ τ, Fintype (ι τ)]
+
+omit [Fintype L] in
+/-- If an endomorphism `S` fixes the variables of the minors `y⁻_τ` and sends each block `y_τ` to
+`K τ * y_τ * H τ`, then it sends `matchedPoly j f η` to `matchedPoly j f (η * K)`, times
+`∏ τ, det (H τ) ^ card (ι τ)`. -/
+private theorem map_matchedPoly_of_map_blocks (j : m ⊕ l → N) (f : p ⊕ l → L)
+    (η : (τ : Φ) → ι τ → Matrix p m R) (K : Φ → Matrix m m R) (H : Φ → Matrix p p R)
+    (S : MvPolynomial (Φ × N × L) R →ₐ[R] MvPolynomial (Φ × N × L) R)
+    (hNeg : ∀ τ, (of fun a b ↦ (X (τ, j (inr a), f (inr b)) : MvPolynomial _ R)).map S =
+      of fun a b ↦ X (τ, j (inr a), f (inr b)))
+    (hPos : ∀ τ, (of fun a b ↦ (X (τ, j (inl a), f (inl b)) : MvPolynomial _ R)).map S =
+      (K τ).map C * (of fun a b ↦ X (τ, j (inl a), f (inl b))) * (H τ).map C) :
+    S (matchedPoly j f η) =
+      (∏ τ : Φ, (H τ).det ^ card (ι τ)) • matchedPoly j f fun τ k ↦ η τ k * K τ := by
+  -- The minor `y⁻_τ` is the determinant of the block of variables in the rows and columns `inr`.
+  have hMinor (τ : Φ) : (variableMinor τ (j ∘ inr) (f ∘ inr) : MvPolynomial (Φ × N × L) R) =
+      (of fun a b ↦ (X (τ, j (inr a), f (inr b)) : MvPolynomial (Φ × N × L) R)).det := by
+    rw [variableMinor_def, mvPolynomialMinor_eq_det_submatrix, AlgHom.map_det]
+    congr 1
+    ext
+    simp [mvPolynomialX_apply]
+  have hC : (fun x ↦ S (C x)) = C := funext fun x ↦ algHom_C S x
+  have hDet (τ : Φ) (k : ι τ) : S ((η τ k).map C * of fun a b ↦ X (τ, j (inl a), f (inl b))).det =
+      C (H τ).det * ((η τ k * K τ).map C * of fun a b ↦ X (τ, j (inl a), f (inl b))).det := by
+    rw [AlgHom.map_det, AlgHom.mapMatrix_apply]
+    simp only [Matrix.map_mul, hPos, Matrix.map_map, Function.comp_def, hC, ← Matrix.mul_assoc,
+      Matrix.det_mul, RingHom.map_det, RingHom.mapMatrix_apply]
+    ring
+  simp only [matchedPoly_def, map_mul, map_prod, map_pow, hMinor, AlgHom.map_det,
+    AlgHom.mapMatrix_apply, hNeg, hDet, prod_mul_distrib, prod_const, card_univ, smul_eq_C_mul]
+  ring
+
+/-- The substitution `X_τ ↦ diag (K τ, 1) * X_τ * diag (H τ, 1)`, block diagonal for the splittings
+`j` of the rows and `f` of the columns, fixes the minor `y⁻_τ` and sends the block `y_τ` to
+`K τ * y_τ * H τ`. So it sends `matchedPoly j f η` to `matchedPoly j f (η * K)`, times
+`∏ τ, det (H τ) ^ card (ι τ)`. -/
+@[simp]
+theorem familyMvPolynomialSubst_matchedPoly (j : m ⊕ l ≃ N) (f : p ⊕ l ≃ L)
+    (η : (τ : Φ) → ι τ → Matrix p m R) (K : Φ → Matrix m m R) (H : Φ → Matrix p p R) :
+    familyMvPolynomialSubst (fun τ ↦ (fromBlocks (K τ) 0 0 1).submatrix j.symm j.symm)
+        (fun τ ↦ (fromBlocks (H τ) 0 0 1).submatrix f.symm f.symm) (matchedPoly j f η) =
+      (∏ τ : Φ, (H τ).det ^ card (ι τ)) • matchedPoly j f fun τ k ↦ η τ k * K τ := by
+  refine map_matchedPoly_of_map_blocks j f η K H _ (fun τ ↦ ?_) fun τ ↦ ?_
+  all_goals
+    ext a b
+    simp only [map_apply, of_apply, familyMvPolynomialSubst_submatrix_X]
+    simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+
+/-- The substitution `X_τ ↦ diag (K τ, 1) * X_τ`, block diagonal for the splitting `j` of the rows,
+sends `matchedPoly j f η` to `matchedPoly j f (η * K)`. The column map `f` is arbitrary. -/
+@[simp]
+theorem familyMvPolynomialSubst_one_right_matchedPoly [DecidableEq L] (j : m ⊕ l ≃ N)
+    (f : p ⊕ l → L) (η : (τ : Φ) → ι τ → Matrix p m R) (K : Φ → Matrix m m R) :
+    familyMvPolynomialSubst (fun τ ↦ (fromBlocks (K τ) 0 0 1).submatrix j.symm j.symm)
+        (fun _ ↦ 1) (matchedPoly j f η) = matchedPoly j f fun τ k ↦ η τ k * K τ := by
+  refine (map_matchedPoly_of_map_blocks j f η K (fun _ ↦ 1) _ (fun τ ↦ ?_) fun τ ↦ ?_).trans
+    (by simp)
+  all_goals
+    ext a b
+    simp [Matrix.mul_apply, ← j.sum_comp, mvPolynomialX_apply, Matrix.one_apply, apply_ite C]
+
+/-- The substitution `X_τ ↦ X_τ * diag (H τ, 1)`, block diagonal for the splitting `f` of the
+columns, multiplies `matchedPoly j f η` by `∏ τ, det (H τ) ^ card (ι τ)`. The row map `j` is
+arbitrary. -/
+@[simp]
+theorem familyMvPolynomialSubst_one_left_matchedPoly [DecidableEq N]
+    (j : m ⊕ l → N) (f : p ⊕ l ≃ L) (η : (τ : Φ) → ι τ → Matrix p m R) (H : Φ → Matrix p p R) :
+    familyMvPolynomialSubst (fun _ ↦ 1)
+        (fun τ ↦ (fromBlocks (H τ) 0 0 1).submatrix f.symm f.symm) (matchedPoly j f η) =
+      (∏ τ : Φ, (H τ).det ^ card (ι τ)) • matchedPoly j f η := by
+  classical
+  refine (map_matchedPoly_of_map_blocks j f η (fun _ ↦ 1) H _ (fun τ ↦ ?_) fun τ ↦ ?_).trans
+    (by simp)
+  all_goals
+    ext a b
+    simp [Matrix.mul_apply, ← f.sum_comp, mvPolynomialX_apply, Matrix.one_apply, apply_ite C]
+
+end Subst
+
+/-- The stacked determinant of the standard frame `(1 0)`, the rows `e ∘ inl` of the identity, over
+`X_τ` is the minor of `X_τ` in all rows and the columns `e ∘ inr`. -/
+@[simp]
+theorem stackedDetAt_submatrix_one [DecidableEq L] [Fintype N] [DecidableEq N] [Fintype p]
+    [DecidableEq p] (e : p ⊕ N ↪ L) (τ : Φ) :
+    stackedDetAt τ ((1 : Matrix L L R).submatrix (e ∘ inl) id) e =
+      variableMinor τ id (e ∘ inr) := by
+  rw [stackedDetAt_def, stackedDet_submatrix_one, variableMinor_def]
 
 end TauCeti
