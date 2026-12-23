@@ -431,6 +431,12 @@ theorem adjointIsometryOfCompAdjointEqId_toLinearMap (hu : u ∘ₗ u.adjoint = 
     (adjointIsometryOfCompAdjointEqId hu).toLinearMap = u.adjoint :=
   isometryOfInner_toLinearMap _ _
 
+/-- As a function, `LinearMap.adjointIsometryOfCompAdjointEqId` is the adjoint. -/
+@[simp]
+theorem coe_adjointIsometryOfCompAdjointEqId (hu : u ∘ₗ u.adjoint = LinearMap.id) :
+    ⇑(adjointIsometryOfCompAdjointEqId hu) = u.adjoint :=
+  coe_isometryOfInner _ _
+
 /-- A finite-dimensional linear map is a partial isometry iff `u† u` is a star projection. -/
 theorem isPartialIsometry_iff_isStarProjection_adjoint_comp_self :
     u.IsPartialIsometry ↔ IsStarProjection (u.adjoint ∘ₗ u) := by
