@@ -762,8 +762,8 @@ theorem coinvariantsWord_def {n : ℕ} (w : Fin (n + 1) ↪ X) :
   (rfl)
 
 variable (G) in
-/-- The identification `configurationComplex_X` of the terms carries the class of `w` to the class of
-the basis chain `single w 1`. -/
+/-- The identification `configurationComplex_X` of the terms carries the class of `w` to the class
+of the basis chain `single w 1`. -/
 theorem coinvariantsFunctor_map_eqToHom_coinvariantsWord {n : ℕ} (w : Fin (n + 1) ↪ X) :
     ((Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X n))).hom
         (coinvariantsWord k G w) =
