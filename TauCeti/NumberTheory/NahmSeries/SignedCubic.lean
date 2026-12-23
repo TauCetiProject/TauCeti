@@ -87,7 +87,7 @@ theorem ringInverse_nahmDiscriminant_unit :
 
 /-- For every multiple of 23 that is invertible in the ambient ring, the model needs
 only the root and the inverse arithmetic denominator as ring generators. -/
-theorem integralModel_eq {Δ : ℕ} (hΔ : IsUnit (Δ : R)) (hd : 23 ∣ Δ) :
+theorem nahmIntegralModel_solution_eq {Δ : ℕ} (hΔ : IsUnit (Δ : R)) (hd : 23 ∣ Δ) :
     nahmIntegralModel (solution hz (by
       simpa using isUnit_of_dvd_unit (Nat.cast_dvd_cast hd) hΔ)) hΔ =
       Subring.closure {z, Ring.inverse (Δ : R)} := by
