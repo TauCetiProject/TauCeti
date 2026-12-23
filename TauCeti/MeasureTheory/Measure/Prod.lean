@@ -289,6 +289,17 @@ theorem map_fst_restrict_prod_apply {α β : Type*} [MeasurableSpace α]
     restrict_apply (hs.prod MeasurableSet.univ)]
   simp only [Set.prod_inter_prod, Set.univ_inter]
 
+/-- Projecting a joint measure restricted to `u ×ˢ A` assigns mass `μ (u ×ˢ (t ∩ A))`
+to each measurable set `t` in the second coordinate. -/
+@[simp]
+theorem map_snd_restrict_prod_apply {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] (μ : Measure (α × β)) (u : Set α) (A : Set β)
+    {t : Set β} (ht : MeasurableSet t) :
+    ((μ.restrict (u ×ˢ A)).map Prod.snd) t = μ (u ×ˢ (t ∩ A)) := by
+  rw [map_apply measurable_snd ht, ← Set.univ_prod,
+    restrict_apply (MeasurableSet.univ.prod ht)]
+  simp only [Set.prod_inter_prod, Set.univ_inter]
+
 /-- The mass of a rectangle under a product measure is bounded by the product of its masses,
 without measurability or s-finiteness assumptions. -/
 theorem prod_prod_le {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]

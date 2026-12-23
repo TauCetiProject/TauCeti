@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 public import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Weights measurable for a sub-σ-algebra
@@ -15,17 +16,21 @@ Let `m ≤ m0` be a sub-σ-algebra. If `μ` is σ-finite on `m`, there is an eve
 `m`-measurable weight with arbitrarily small integral
 (`MeasureTheory.exists_pos_lintegral_lt_of_sigmaFinite_trim`), and weighting `μ` by a finite
 `m`-measurable density keeps it σ-finite on `m`
-(`MeasureTheory.Measure.sigmaFinite_trim_withDensity`). A function with finite Lebesgue integral
-has arbitrarily small integral off some `m`-measurable set of finite measure
+(`MeasureTheory.Measure.sigmaFinite_trim_withDensity`). A function with finite Lebesgue integral has
+arbitrarily small integral off some `m`-measurable set of finite measure
 (`MeasureTheory.exists_setLIntegral_compl_lt_of_sigmaFinite_trim`), the `m`-measurable form of
 Mathlib's `exists_setLIntegral_compl_lt`. Comparing two measures on the sets of `m` compares their
 integrals of every `m`-measurable function
-(`MeasureTheory.lintegral_le_lintegral_of_forall_measure_le`), and comparing two
-densities on the sets of `m` compares their integrals against every `m`-measurable multiplier
-(`MeasureTheory.lintegral_mul_le_lintegral_mul_of_forall_setLIntegral_le`), with no σ-finiteness
-of `μ` on `m`. If `X` is an `m`-measurable density of `μ` with respect to `ν` on `m`, lower
-integrals of `m`-measurable functions against `μ` over `m`-measurable sets are lower integrals
-against `ν` weighted by `X`
+(`MeasureTheory.lintegral_le_lintegral_of_forall_measure_le`), and comparing two densities on the
+sets of `m` compares their integrals against every `m`-measurable multiplier
+(`MeasureTheory.lintegral_mul_le_lintegral_mul_of_forall_setLIntegral_le`), with no σ-finiteness of
+`μ` on `m`. Likewise, if a measure `ν` on a product `T × α` is compared with the masses `∫_A g dμ`
+on the rectangles `S ×ˢ A` with `A` in `m`, for a fixed `S`, then the comparison holds with an
+`m`-measurable weight
+(`MeasureTheory.setLIntegral_mul_le_setLIntegral_prod_of_forall_setLIntegral_le`,
+`MeasureTheory.setLIntegral_mul_eq_setLIntegral_prod_of_forall_setLIntegral_eq`). If `X` is an
+`m`-measurable density of `μ` with respect to `ν` on `m`, lower integrals of `m`-measurable
+functions against `μ` over `m`-measurable sets are lower integrals against `ν` weighted by `X`
 (`MeasureTheory.setLIntegral_eq_setLIntegral_mul_of_forall_setLIntegral_eq`).
 -/
 
@@ -101,6 +106,44 @@ theorem lintegral_mul_le_lintegral_mul_of_forall_setLIntegral_le (hm : m ≤ m0)
   refine lintegral_le_lintegral_of_forall_measure_le hm (fun s hs ↦ ?_) hh
   rw [withDensity_apply _ (hm s hs), withDensity_apply _ (hm s hs)]
   exact hfg s hs
+
+/-- If a measure `ν` on a product dominates the masses `∫_A g dμ` on the rectangles `S ×ˢ A` with
+`A` in a sub-σ-algebra `m`, the same holds with an `m`-measurable weight `f`: the integral of `f g`
+over `A` is at most the integral of `f` against `ν` over `S ×ˢ A`. -/
+theorem setLIntegral_mul_le_setLIntegral_prod_of_forall_setLIntegral_le {T : Type*}
+    [MeasurableSpace T] (hm : m ≤ m0) {μ : Measure α} {ν : Measure (T × α)} {S : Set T}
+    {f g : α → ℝ≥0∞} (hg : AEMeasurable g μ) (hf : Measurable[m] f)
+    (hν : ∀ s, MeasurableSet[m] s → ∫⁻ x in s, g x ∂μ ≤ ν (S ×ˢ s)) {A : Set α}
+    (hA : MeasurableSet[m] A) :
+    ∫⁻ x in A, f x * g x ∂μ ≤ ∫⁻ q in S ×ˢ A, f q.2 ∂ν := by
+  have hf' : Measurable f := hf.mono hm le_rfl
+  simp_rw [mul_comm (f _)]
+  rw [← lintegral_map hf' measurable_snd]
+  refine (lintegral_withDensity_eq_lintegral_mul₀ hg.restrict hf'.aemeasurable).symm.trans_le
+    (lintegral_le_lintegral_of_forall_measure_le hm (fun s hs ↦ ?_) hf)
+  rw [withDensity_apply _ (hm s hs), Measure.restrict_restrict (hm s hs),
+    Measure.map_snd_restrict_prod_apply _ _ _ (hm s hs)]
+  exact hν _ (hs.inter hA)
+
+/-- If a measure `ν` on a product gives the rectangles `S ×ˢ A`, with `A` in a sub-σ-algebra `m`,
+the masses `∫_A g dμ`, the same holds with an `m`-measurable weight `f`: the integral of `f g` over
+`A` is the integral of `f` against `ν` over `S ×ˢ A`. -/
+theorem setLIntegral_mul_eq_setLIntegral_prod_of_forall_setLIntegral_eq {T : Type*}
+    [MeasurableSpace T] (hm : m ≤ m0) {μ : Measure α} {ν : Measure (T × α)} {S : Set T}
+    {f g : α → ℝ≥0∞} (hg : AEMeasurable g μ) (hf : Measurable[m] f)
+    (hν : ∀ s, MeasurableSet[m] s → ν (S ×ˢ s) = ∫⁻ x in s, g x ∂μ) {A : Set α}
+    (hA : MeasurableSet[m] A) :
+    ∫⁻ x in A, f x * g x ∂μ = ∫⁻ q in S ×ˢ A, f q.2 ∂ν := by
+  have hf' : Measurable f := hf.mono hm le_rfl
+  refine (setLIntegral_mul_le_setLIntegral_prod_of_forall_setLIntegral_le hm hg hf
+    (fun s hs ↦ (hν s hs).ge) hA).antisymm ?_
+  simp_rw [mul_comm (f _)]
+  rw [← lintegral_map hf' measurable_snd]
+  refine (lintegral_le_lintegral_of_forall_measure_le hm (fun s hs ↦ ?_) hf).trans_eq
+    (lintegral_withDensity_eq_lintegral_mul₀ hg.restrict hf'.aemeasurable)
+  rw [withDensity_apply _ (hm s hs), Measure.restrict_restrict (hm s hs),
+    Measure.map_snd_restrict_prod_apply _ _ _ (hm s hs)]
+  exact (hν _ (hs.inter hA)).le
 
 /-- If `X` is an `m`-measurable density of `μ` with respect to `ν` on a sub-σ-algebra `m`, then
 the lower integral against `μ` of an `m`-measurable function over an `m`-measurable set is its

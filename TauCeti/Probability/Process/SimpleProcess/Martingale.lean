@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Martingale.SquareIntegrable
 public import TauCeti.Probability.Process.SimpleProcess.ElementaryPredictableSet
 import Mathlib.MeasureTheory.Function.Holder
@@ -65,7 +64,7 @@ independently of those files, by comparing integrals over events known at the ea
 public section
 
 open MeasureTheory TauCeti
-open scoped ENNReal TauCeti.SimpleProcess
+open scoped TauCeti.SimpleProcess
 
 variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableSpace Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -130,29 +129,18 @@ in Banach spaces. -/
 theorem isSquareIntegrable_integral [CompleteSpace G] [TopologicalSpace ι] [OrderClosedTopology ι]
     {B : E →L[ℝ] F →L[ℝ] G} {M : ι → Ω → F} (V : SimpleProcess E 𝓕)
     (hM : IsSquareIntegrable M 𝓕 P) : IsSquareIntegrable (V ●[B] M) 𝓕 P := by
-  obtain ⟨C, hC⟩ := V.exists_norm_value_le
-  set K := ⨆ t, eLpNorm (M t) 2 P
-  have hK (t : ι) : eLpNorm (M t) 2 P ≤ K := le_iSup (fun t ↦ eLpNorm (M t) 2 P) t
-  have hKtop : K ≠ ∞ := hM.iSup_eLpNorm_lt_top.ne
-  refine (V.martingale_integral hM.martingale).isSquareIntegrable_of_eLpNorm_le
-    (C := ∑ _p ∈ V.value.support, ENNReal.ofReal (‖B‖ * C) * (K + K))
-    (fun ω ↦ V.isCadlag_integral (hM.isCadlag ω)) (ENNReal.sum_ne_top.2 fun _ _ ↦ by finiteness)
-    fun t ↦ ?_
-  have hterm (p : ι × ι) : AEStronglyMeasurable
-      (fun ω ↦ B (V.value p ω) (M (min p.2 t) ω - M (min p.1 t) ω)) P :=
-    B.aestronglyMeasurable_comp₂ ((V.stronglyMeasurable_value p).mono (𝓕.le _)).aestronglyMeasurable
-      ((hM.memLp_two _).sub (hM.memLp_two _)).aestronglyMeasurable
-  have hsum : (V ●[B] M) t = ∑ p ∈ V.value.support,
-      fun ω ↦ B (V.value p ω) (M (min p.2 t) ω - M (min p.1 t) ω) := by
-    ext ω
-    simp [integral_apply]
-  rw [hsum]
-  refine (eLpNorm_sum_le one_le_two).trans (Finset.sum_le_sum fun p _ ↦ ?_)
-  have hbound (ω : Ω) : ‖B (V.value p ω) (M (min p.2 t) ω - M (min p.1 t) ω)‖ ≤
-      ‖B‖ * C * ‖(M (min p.2 t) - M (min p.1 t)) ω‖ :=
-    (B.le_opNorm₂ _ _).trans (by rw [Pi.sub_apply]; gcongr; exact hC p ω)
-  grw [eLpNorm_le_mul_eLpNorm_of_ae_le_mul (hterm p) (.of_forall hbound) 2,
-    eLpNorm_sub_le one_le_two, hK, hK]
+  -- The elementary integral is constant after the last end point `T` of the intervals of `V`.
+  set T := V.value.support.sup Prod.snd
+  have hT : (V ●[B] M) = fun t ↦ (V ●[B] M) (min T t) := by
+    ext t ω
+    simp only [integral_apply]
+    refine Finset.sum_congr rfl fun p hp ↦ ?_
+    have hp₂ : p.2 ≤ T := Finset.le_sup (f := Prod.snd) hp
+    rw [← min_assoc, ← min_assoc, min_eq_left hp₂,
+      min_eq_left ((V.le_of_mem_support_value p hp).trans hp₂)]
+  rw [hT]
+  exact (V.martingale_integral hM.martingale).isSquareIntegrable_const_min
+    (fun ω ↦ V.isCadlag_integral (hM.isCadlag ω)) (V.memLp_integral_apply fun u _ ↦ hM.memLp_two u)
 
 /-- **The elementary integral of a nonnegative simple process against a submartingale is a
 submartingale**: if the heights of the real simple process `V` are almost surely nonnegative and

@@ -69,7 +69,8 @@ semimartingales extend.
   elementary integral of a process with càdlàg (resp. continuous) paths has càdlàg
   (resp. continuous) paths.
 * `TauCeti.SimpleProcess.memLp_integral_apply`: if `X s` is in `L^p` for every `s ≤ t`, so is
-  `(V ●[B] X) t`; `TauCeti.SimpleProcess.integrable_integral_apply` is the case `p = 1`.
+  `(V ●[B] X) t`; `TauCeti.SimpleProcess.integrable_integral_apply` is the case `p = 1`, and
+  `TauCeti.SimpleProcess.memLp_integral_apply_sub` is the version for increments.
 * `TauCeti.SimpleProcess.isStronglyPredictable`: simple processes are strongly predictable.
 * `TauCeti.SimpleProcess.integral_ofNat_apply`: on `ℕ`, the elementary integral is the discrete
   martingale transform `∑_{k < min n t} B (W (k + 1)) (X (k + 1) - X k)`.
@@ -630,6 +631,21 @@ theorem memLp_integral_apply (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {t
   have hY := (hX _ (min_le_right q.2 t)).sub (hX _ (min_le_right q.1 t))
   have hv := ((V.stronglyMeasurable_value q).mono (𝓕.le _)).aestronglyMeasurable (μ := P)
   exact B.memLp_of_bilin p (memLp_top_of_bound hv C (Eventually.of_forall (hC q))) hY
+
+/-- If the increments `X u - X s` are in `L^p` for every `u` in `[s, t]`, so is the increment
+`(V ●[B] X) t - (V ●[B] X) s`. The values of `X` need not be in `L^p`. -/
+theorem memLp_integral_apply_sub (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {s t : ι} {p : ℝ≥0∞}
+    {P : Measure Ω} (hst : s ≤ t) (hX : ∀ u, s ≤ u → u ≤ t → MemLp (X u - X s) p P) :
+    MemLp ((V ●[B] X) t - (V ●[B] X) s) p P := by
+  -- The integrator `Y`, frozen before `s` and centered at `X s`, gives the same increment.
+  let Y (u : ι) : Ω → F := X (max s u) - X s
+  have hY (u : ι) (hu : u ≤ t) : MemLp (Y u) p P := hX _ (le_max_left _ _) (max_le hst hu)
+  have h : (V ●[B] X) t - (V ●[B] X) s = (V ●[B] Y) t - (V ●[B] Y) s := by
+    ext ω
+    simp only [Pi.sub_apply, V.integral_apply_sub_integral_apply_eq_sum _ hst, Y,
+      max_eq_right (le_max_left s _), sub_sub_sub_cancel_right]
+  rw [h]
+  exact (V.memLp_integral_apply hY).sub (V.memLp_integral_apply fun u hu ↦ hY u (hu.trans hst))
 
 /-- If `X s` is integrable for every `s ≤ t`, so is `(V ●[B] X) t`. -/
 theorem integrable_integral_apply (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {t : ι}
