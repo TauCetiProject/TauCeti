@@ -14,9 +14,9 @@ public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Order.Int.LeastGreatest
-import Mathlib.Order.SuccPred.Int
 import TauCeti.Algebra.Module.Filtration.Finrank
 import TauCeti.Algebra.BigOperators.Finset.LayerCake
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Module.Submodule.FilteredIntersection
 import TauCeti.Data.Fin.PrefixCount
 import TauCeti.Data.Fintype.Fin
@@ -119,18 +119,9 @@ theorem hodgeNumber_eq_mul_finrank_add_sum (hFil : Antitone Fil) {a b : ℤ} (ha
       rw [le_bot_iff.1 (le_top.trans htop.le : U ≤ ⊥), finrank_bot]
     simp [hzero, ← finrank_top K V]
   rw [finsum_eq_sum_of_support_subset (s := Ico a b)]
-  · -- Summation by parts, by induction on the upper end.
-    have key (c : ℤ) (hc : a ≤ c) :
-        ∑ i ∈ Ico a c, i * ((finrank K (Fil i) : ℤ) - finrank K (Fil (i + 1))) =
-          a * finrank K (Fil a) + ∑ i ∈ Ioc a c, (finrank K (Fil i) : ℤ) -
-            c * finrank K (Fil c) := by
-      induction c, hc using Int.leInduction with
-      | base => simp
-      | succ c hc ih =>
-        rw [← insert_Ico_right_eq_Ico_add_one hc, sum_insert (by simp), ih,
-          ← insert_Ioc_right_eq_Ioc_add_one hc, sum_insert (by simp)]
-        ring
-    rw [key b hab, ha, hb, finrank_top, finrank_bot]
+  · have key := sum_Ico_zsmul_sub_add_one (fun i ↦ (finrank K (Fil i) : ℤ)) hab
+    simp only [smul_eq_mul] at key
+    rw [key, ha, hb, finrank_top, finrank_bot]
     simp
   · intro i hi
     simp only [Function.mem_support] at hi

@@ -182,7 +182,7 @@ theorem HasNewtonSlopes.exists_submodule_restrict {Γ₀ : Type*} [LinearOrdered
     · have hjk : a j ≠ a k := fun hjk ↦ hs j hj k k.property <| by
         have := congrArg (Int.cast (R := ℚ)) hjk
         rwa [ha, ha, mul_right_inj' (by positivity)] at this
-      have h0 := basisToMatrix_comp_eq_zero_of_iterate_eq hv hπ hvπ he hjk
+      have h0 := basis_toMatrix_comp_eq_zero_of_iterate_eq hv hπ hvπ he hjk
       rw [Basis.toMatrix_apply, Function.comp_apply] at h0
       simp [h0]
   refine ⟨_, hW, hasNewtonSlopes_iff.2

@@ -62,7 +62,7 @@ uniformizer of a discrete valuation, whether or not `σ` fixes it:
   `π ≠ 0` and `σ` preserves a valuation `v` with `v π ≠ 1`, a vector with `Φ ^ r x = π ^ c • x` has
   no coordinate at the `e i` with `a i ≠ c`; it suffices that `Φ ^ r x = d • x` with
   `v d = v π ^ c`.
-* `LinearMap.basisToMatrix_comp_eq_zero_of_iterate_eq`: under the same hypotheses on `π` and `σ`,
+* `LinearMap.basis_toMatrix_comp_eq_zero_of_iterate_eq`: under the same hypotheses on `π` and `σ`,
   `Φ (e k)` has no coordinate at the `e j` with `a j ≠ a k`.
 
 The denominator bound works with the matrix `e.toMatrix (Φ ∘ e)` of `Φ`, whose `r`-fold Frobenius
@@ -289,7 +289,7 @@ omit [Fintype ι] in
 /-- Let `σ` preserve a valuation `v` with `v π ≠ 1`, and let `π ≠ 0`. If `Φ ^ r` is diagonal on
 `e` with entries `π ^ a i`, then the matrix of `Φ` has no entry linking basis vectors with
 different exponents. -/
-theorem basisToMatrix_comp_eq_zero_of_iterate_eq [Finite ι] (hv : ∀ x, v (σ x) = v x)
+theorem basis_toMatrix_comp_eq_zero_of_iterate_eq [Finite ι] (hv : ∀ x, v (σ x) = v x)
     (hπ : π ≠ 0) (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {j k : ι}
     (hjk : a j ≠ a k) : e.toMatrix (Φ ∘ e) j k = 0 := by
   have hx : Φ^[r] (Φ (e k)) = σ (π ^ a k) • Φ (e k) := by
@@ -306,7 +306,7 @@ private theorem twistedNorm_det_submatrix [DecidableEq ι] (hv : ∀ x, v (σ x)
       π ^ (c * #{i | a i = c}) := by
   set A := e.toMatrix (Φ ∘ e)
   have hA : ∀ j k, a j ≠ a k → A j k = 0 := fun j k hjk =>
-    basisToMatrix_comp_eq_zero_of_iterate_eq hv hπ hvπ he hjk
+    basis_toMatrix_comp_eq_zero_of_iterate_eq hv hπ hvπ he hjk
   -- Taking the block of the level set `{j | a j = c}` commutes with the norm.
   have hblock (n : ℕ) :
       (MonoidHom.twistedNorm (σ.mapMatrix : Matrix ι ι L →+* Matrix ι ι L).toMonoidHom n
