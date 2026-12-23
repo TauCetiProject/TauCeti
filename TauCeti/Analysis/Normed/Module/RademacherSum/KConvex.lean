@@ -12,7 +12,6 @@ import TauCeti.Analysis.Normed.Module.RademacherSum.Duality
 import TauCeti.Analysis.Normed.Module.RademacherSum.FiniteTest
 import TauCeti.Analysis.Normed.Module.RademacherSum.L1
 import TauCeti.Analysis.Normed.Module.RademacherSum.SimpleRandomWalk
-import TauCeti.Data.ENNReal.Holder
 
 /-!
 # Bounded Rademacher projections exclude `ℓ¹` blocks
@@ -212,13 +211,9 @@ theorem exists_hasCotype_of_rademacherProjection_le {p : ℝ≥0∞} (hp : p ≠
   let p' := p.conjExponent
   have : p.HolderConjugate p' := .conjExponent hp1
   -- The bound passes to the real dual at the conjugate exponent, so the dual has nontrivial type.
-  obtain ⟨s, hs, hs2, T, hT⟩ := exists_nontrivialType_of_rademacherProjection_le
-    (E := StrongDual ℝ E) (p := p') (ENNReal.HolderConjugate.pos p' p).ne'
-    ⟨C, fun n ↦ (rademacherProjection_bound_dual_iff (p := p) (q := p')).mpr (hC n)⟩
-  have hss : s.HolderConjugate s.conjExponent := .conjExponent hs
-  have : (ENNReal.ofReal s).HolderConjugate (.ofReal s.conjExponent) := hss.ennrealOfReal
-  have h2 := ENNReal.HolderConjugate.two_le (p := .ofReal s) (q := .ofReal s.conjExponent)
-    (by simpa using ENNReal.ofReal_le_ofReal hs2)
-  exact ⟨s.conjExponent, by simpa using h2, T, hT.hasCotype_of_dual⟩
+  exact exists_hasCotype_of_exists_nontrivialType_dual
+    (exists_nontrivialType_of_rademacherProjection_le (E := StrongDual ℝ E) (p := p')
+      (ENNReal.HolderConjugate.pos p' p).ne'
+      ⟨C, fun n ↦ (rademacherProjection_bound_dual_iff (p := p) (q := p')).mpr (hC n)⟩)
 
 end TauCeti

@@ -13,7 +13,6 @@ import TauCeti.Analysis.Normed.Module.UMD.Randomized.Comparison
 import TauCeti.Analysis.Normed.Module.RademacherSum.Duality
 import TauCeti.Analysis.Normed.Module.RademacherSum.FiniteTest
 import TauCeti.Analysis.Normed.Module.RademacherSum.L1
-import TauCeti.Data.ENNReal.Holder
 
 /-!
 # Type and cotype of UMD spaces
@@ -77,13 +76,8 @@ theorem exists_hasCotype_of_beta_ne_top [CompleteSpace E] {p : ℝ≥0∞} (hp :
   have hd : beta ℝ (StrongDual ℝ E) p' ≠ ∞ := by
     rw [beta_dual (p := p)]
     exact ne_top_of_le_ne_top h beta_real_le
-  obtain ⟨s, hs, hs2, T, hT⟩ :=
-    exists_nontrivialType_of_beta_ne_top (ENNReal.HolderConjugate.one_le p' p) hd
-  have hss : s.HolderConjugate s.conjExponent := .conjExponent hs
-  have : (ENNReal.ofReal s).HolderConjugate (.ofReal s.conjExponent) := hss.ennrealOfReal
-  have h2 := ENNReal.HolderConjugate.two_le (p := .ofReal s) (q := .ofReal s.conjExponent)
-    (by simpa using ENNReal.ofReal_le_ofReal hs2)
-  exact ⟨s.conjExponent, by simpa using h2, T, hT.hasCotype_of_dual⟩
+  exact exists_hasCotype_of_exists_nontrivialType_dual
+    (exists_nontrivialType_of_beta_ne_top (ENNReal.HolderConjugate.one_le p' p) hd)
 
 /-- A real or complex Banach space with a finite UMD cube constant at an exponent `p ≥ 1` has
 martingale type `s` for some `1 < s ≤ 2`, at every outer moment `r` with `1 < r ≤ 2`. -/
