@@ -272,13 +272,13 @@ theorem abs_evalAt_pow_sub_le (hp : p.IsForward) (hq : q.IsForward) (he : p.endp
 variable (F : Dual 𝕜 V)
 
 /-- The minimal height of a forward path is a lower bound for the height at every time. -/
-theorem IsForward.minHeight_le (hp : p.IsForward) (t : 𝕜) :
+theorem IsForward.minHeight_le_apply_evalAt (hp : p.IsForward) (t : 𝕜) :
     p.minHeight (F ∘ₗ LinearMap.snd 𝕜 𝕜 V) ≤ F (p.evalAt t) := by
   rw [minHeight_def, ← listMinHeight_map, LinearMap.coe_snd, evalAt_def]
   exact listMinHeight_le_apply_evalTimed hp t
 
 /-- The minimal height of a forward path is attained at some time. -/
-theorem IsForward.exists_minHeight_eq (hp : p.IsForward) :
+theorem IsForward.exists_minHeight_eq_apply_evalAt (hp : p.IsForward) :
     ∃ t, 0 ≤ t ∧ p.minHeight (F ∘ₗ LinearMap.snd 𝕜 𝕜 V) = F (p.evalAt t) := by
   obtain ⟨t, ht, he⟩ := exists_apply_evalTimed_eq_listMinHeight (f := F) hp
   refine ⟨t, ht.1, ?_⟩
@@ -296,16 +296,16 @@ private theorem abs_tail_sub_le (hp₁ : p₁.IsForward) (hp₂ : p₂.IsForward
   have key {a b : PLPath 𝕜 (𝕜 × V)} (ha : a.IsForward) {s : 𝕜} (hs : 0 ≤ s) :
       F ((a * b).evalAt (a.endpoint.1 + s)) = F a.endpoint.2 + F (b.evalAt s) := by
     rw [evalAt_mul, ha.evalAt_of_le (by linarith), add_sub_cancel_left, map_add]
-  obtain ⟨s, hs0, hs⟩ := hp₂.exists_minHeight_eq F
-  obtain ⟨t, ht0, ht⟩ := hq₂.exists_minHeight_eq F
+  obtain ⟨s, hs0, hs⟩ := hp₂.exists_minHeight_eq_apply_evalAt F
+  obtain ⟨t, ht0, ht⟩ := hq₂.exists_minHeight_eq_apply_evalAt F
   have h₁ := h (p₁.endpoint.1 + s)
   have h₂ := h (p₁.endpoint.1 + t)
   rw [key hp₁ hs0, he, key hq₁ hs0] at h₁
   rw [key hp₁ ht0, he, key hq₁ ht0] at h₂
   have h₁ := abs_le.1 h₁
   have h₂ := abs_le.1 h₂
-  have h₃ := hp₂.minHeight_le F t
-  have h₄ := hq₂.minHeight_le F s
+  have h₃ := hp₂.minHeight_le_apply_evalAt F t
+  have h₄ := hq₂.minHeight_le_apply_evalAt F s
   exact abs_le.2 ⟨by linarith, by linarith⟩
 
 /-- Forward paths with uniformly close heights have close minimal heights. -/
