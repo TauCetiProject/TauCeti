@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Minimal
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 import TauCeti.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Analysis.InnerProductSpace.ProdL2
@@ -19,7 +18,7 @@ import TauCeti.Analysis.InnerProductSpace.ProdL2
 A smooth function `u : E → ℝ` on a finite-dimensional Euclidean space defines the graph
 `x ↦ (x, u x)` in the orthogonal product `E × ℝ`. We equip `E` with the pullback of the
 Euclidean metric along the graph, `g(v, w) = ⟪v, w⟫ + Du(v) Du(w)`, and call the resulting
-Riemannian manifold `TauCeti.MinimalGraph.GraphSurface`; its inclusion into the product is an
+Riemannian manifold `TauCeti.MinimalGraph.GraphHypersurface`; its inclusion into the product is an
 isometric immersion.
 
 The graph is minimal exactly when the height function `u` is harmonic for the induced metric
@@ -31,8 +30,8 @@ zero.
 ## Main definitions
 
 * `TauCeti.MinimalGraph.graphMetric`: the metric on `E` induced by the graph of `u`.
-* `TauCeti.MinimalGraph.GraphSurface`: `E` with the metric induced by the graph.
-* `TauCeti.MinimalGraph.inclusion`: the inclusion of the graph surface into `E × ℝ`.
+* `TauCeti.MinimalGraph.GraphHypersurface`: `E` with the metric induced by the graph.
+* `TauCeti.MinimalGraph.inclusion`: the inclusion of the graph hypersurface into `E × ℝ`.
 
 ## Main results
 
@@ -65,26 +64,31 @@ local notation "J" => 𝓘(ℝ, P)
 /-- The graph of a scalar function in the orthogonal Euclidean product. -/
 def graph (u : E → ℝ) (x : E) : P := WithLp.toLp 2 (x, u x)
 
+omit [FiniteDimensional ℝ E] [NormedAddCommGroup E] [InnerProductSpace ℝ E] in
+/-- The horizontal and vertical coordinates of the graph point are `x` and `u x`. -/
+@[simp] theorem graph_apply (u : E → ℝ) (x : E) : graph u x = WithLp.toLp 2 (x, u x) := by
+  rw [graph]
+
 omit [FiniteDimensional ℝ E] in
 /-- A smooth function has a smooth Euclidean graph. -/
-theorem contDiff_graph {u : E → ℝ} (hu : ContDiff ℝ ∞ u) :
-    ContDiff ℝ ∞ (graph u) := by
+theorem contDiff_graph {n : ℕ∞ω} {u : E → ℝ} (hu : ContDiff ℝ n u) :
+    ContDiff ℝ n (graph u) := by
   exact (contDiff_id.prodMk hu).continuousLinearMap_comp
     (WithLp.prodContinuousLinearEquiv 2 ℝ E ℝ).symm.toContinuousLinearMap
 
 omit [FiniteDimensional ℝ E] in
 /-- The graph differential keeps the horizontal tangent vector as its first component. -/
-theorem fderiv_graph {u : E → ℝ} (hu : ContDiff ℝ ∞ u) (x v : E) :
+theorem fderiv_graph {u : E → ℝ} {x : E} (hu : DifferentiableAt ℝ u x) (v : E) :
     fderiv ℝ (graph u) x v = WithLp.toLp 2 (v, fderiv ℝ u x v) := by
-  change fderiv ℝ (fun y ↦ WithLp.toLp 2 (y, u y)) x v = _
-  rw [(hu.differentiable (by simp) x).fderiv_graph, ContinuousLinearMap.graphL_apply]
+  unfold graph
+  rw [hu.fderiv_graph, ContinuousLinearMap.graphL_apply]
 
 omit [FiniteDimensional ℝ E] in
 /-- Every smooth Euclidean graph is a regular immersion. -/
-theorem injective_fderiv_graph {u : E → ℝ} (hu : ContDiff ℝ ∞ u) (x : E) :
+theorem injective_fderiv_graph {u : E → ℝ} {x : E} (hu : DifferentiableAt ℝ u x) :
     Function.Injective (fderiv ℝ (graph u) x) := by
-  change Function.Injective (fderiv ℝ (fun y ↦ WithLp.toLp 2 (y, u y)) x)
-  rw [(hu.differentiable (by simp) x).fderiv_graph]
+  unfold graph
+  rw [hu.fderiv_graph]
   exact ContinuousLinearMap.injective_graphL _
 
 /-- The pullback of the Euclidean product metric along a smooth graph. -/
@@ -95,10 +99,11 @@ def graphMetric {u : E → ℝ} (hu : ContDiff ℝ ∞ u) :
     (graph u) ((contDiff_graph hu).contMDiff.of_le (by simp)) fun x ↦ by
       rw [mfderiv_eq_fderiv]
       exact (NormedSpace.fromTangentSpace (graph u x)).symm.injective.comp
-        ((injective_fderiv_graph hu x).comp (NormedSpace.fromTangentSpace x).injective)
+        ((injective_fderiv_graph (hu.differentiable (by simp) x)).comp
+          (NormedSpace.fromTangentSpace x).injective)
 
 /-- The graph metric is exactly the ambient inner product of the graph differentials. -/
-theorem graphMetric_inner_pullback {u : E → ℝ} (hu : ContDiff ℝ ∞ u)
+theorem graphMetric_inner_eq_inner_mfderiv {u : E → ℝ} (hu : ContDiff ℝ ∞ u)
     (x : E) (v w : TangentSpace I x) :
     (graphMetric hu).inner x v w =
       inner ℝ (mfderiv I J (graph u) x v) (mfderiv I J (graph u) x w) := by
@@ -115,47 +120,30 @@ theorem graphMetric_inner {u : E → ℝ} (hu : ContDiff ℝ ∞ u)
       inner ℝ (NormedSpace.fromTangentSpace x v) (NormedSpace.fromTangentSpace x w) +
         fderiv ℝ u x (NormedSpace.fromTangentSpace x v) *
           fderiv ℝ u x (NormedSpace.fromTangentSpace x w) := by
-  rw [graphMetric_inner_pullback]
+  rw [graphMetric_inner_eq_inner_mfderiv]
   refine (TauCeti.Manifold.inner_tangentSpace_vectorSpace (mfderiv I J (graph u) x v)
     (mfderiv I J (graph u) x w)).trans ?_
   rw [mfderiv_eq_fderiv]
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    ContinuousLinearEquiv.apply_symm_apply, fderiv_graph hu]
+    ContinuousLinearEquiv.apply_symm_apply, fderiv_graph (hu.differentiable (by simp) _)]
   rw [WithLp.prod_inner_apply, Real.inner_apply]
 
-/-- The graph surface equipped with its induced Riemannian metric. -/
-abbrev GraphSurface {u : E → ℝ} (hu : ContDiff ℝ ∞ u) := WithMetric (graphMetric hu)
+/-- The graph hypersurface equipped with its induced Riemannian metric. -/
+abbrev GraphHypersurface {u : E → ℝ} (hu : ContDiff ℝ ∞ u) := WithMetric (graphMetric hu)
 
-/-- The inclusion of the graph surface into the Euclidean product. -/
-def inclusion {u : E → ℝ} (hu : ContDiff ℝ ∞ u) (x : GraphSurface hu) : P :=
+/-- The inclusion of the graph hypersurface into the Euclidean product. -/
+def inclusion {u : E → ℝ} (hu : ContDiff ℝ ∞ u) (x : GraphHypersurface hu) : P :=
   graph u x.ofWithMetric
 
-/-- The graph surface sits in the Euclidean product as the graph of `u`. -/
-theorem inclusion_apply {u : E → ℝ} (hu : ContDiff ℝ ∞ u) (x : GraphSurface hu) :
+/-- The graph hypersurface sits in the Euclidean product as the graph of `u`. -/
+theorem inclusion_apply {u : E → ℝ} (hu : ContDiff ℝ ∞ u) (x : GraphHypersurface hu) :
     inclusion hu x = WithLp.toLp 2 (x.ofWithMetric, u x.ofWithMetric) :=
   (rfl)
 
-/-- The graph surface's tangent vectors in their Cartesian parameter coordinates. -/
-def coordinateTangentEquiv {u : E → ℝ} (hu : ContDiff ℝ ∞ u)
-    (x : GraphSurface hu) : TangentSpace I x ≃L[ℝ] E :=
-  ((WithMetric.diffeomorph (graphMetric hu) ∞).mfderivToContinuousLinearEquiv
-    (by simp) x).trans
-      (NormedSpace.fromTangentSpace ((WithMetric.diffeomorph (graphMetric hu) ∞) x))
-
-/-- The Cartesian tangent coordinates come from the actual differential of the parameter
-coordinate map. -/
-theorem coordinateTangentEquiv_apply {u : E → ℝ} (hu : ContDiff ℝ ∞ u)
-    (x : GraphSurface hu) (v : TangentSpace I x) :
-    coordinateTangentEquiv hu x v =
-      NormedSpace.fromTangentSpace x.ofWithMetric
-        (mfderiv I I WithMetric.ofWithMetric x v) := by
-  rw [coordinateTangentEquiv, ContinuousLinearEquiv.trans_apply,
-    Diffeomorph.mfderivToContinuousLinearEquiv_apply, WithMetric.coe_diffeomorph]
-
-/-- The derivative of graph inclusion is the derivative of the Cartesian graph composed with
-the derivative of the parameter coordinate map. -/
+/-- The derivative of graph inclusion is the graph derivative composed with the derivative
+of the underlying-coordinate map. -/
 theorem mfderiv_inclusion {u : E → ℝ} (hu : ContDiff ℝ ∞ u)
-    (x : GraphSurface hu) :
+    (x : GraphHypersurface hu) :
     mfderiv I J (inclusion hu) x =
       (mfderiv I J (graph u) x.ofWithMetric).comp
         (mfderiv I I WithMetric.ofWithMetric x) :=
@@ -164,18 +152,21 @@ theorem mfderiv_inclusion {u : E → ℝ} (hu : ContDiff ℝ ∞ u)
 /-- In Cartesian coordinates the graph inclusion differential has horizontal component `v`
 and vertical component `D u(v)`. -/
 theorem fromTangentSpace_mfderiv_inclusion {u : E → ℝ} (hu : ContDiff ℝ ∞ u)
-    (x : GraphSurface hu) (v : TangentSpace I x) :
+    (x : GraphHypersurface hu) (v : TangentSpace I x) :
     NormedSpace.fromTangentSpace (inclusion hu x) (mfderiv I J (inclusion hu) x v) =
-      WithLp.toLp 2 (coordinateTangentEquiv hu x v,
-        fderiv ℝ u x.ofWithMetric (coordinateTangentEquiv hu x v)) := by
-  unfold inclusion
-  have hcomp : (fun y : GraphSurface hu ↦ graph u y.ofWithMetric) =
-      graph u ∘ WithMetric.ofWithMetric := rfl
-  rw [hcomp]
-  rw [WithMetric.mfderiv_comp_ofWithMetric, coordinateTangentEquiv_apply,
-    mfderiv_eq_fderiv]
+      WithLp.toLp 2 (NormedSpace.fromTangentSpace (𝕜 := ℝ) x.ofWithMetric v,
+        fderiv ℝ u x.ofWithMetric (NormedSpace.fromTangentSpace (𝕜 := ℝ) x.ofWithMetric v)) := by
+  rw [mfderiv_inclusion]
+  erw [ContinuousLinearMap.comp_apply, WithMetric.mfderiv_ofWithMetric_apply]
+  -- The model tangent vector is the same on the two copies of the parameter space.
+  let v' : TangentSpace I x.ofWithMetric := v
+  change NormedSpace.fromTangentSpace (graph u x.ofWithMetric)
+    (mfderiv I J (graph u) x.ofWithMetric v') =
+      WithLp.toLp 2 (NormedSpace.fromTangentSpace (𝕜 := ℝ) x.ofWithMetric v',
+        fderiv ℝ u x.ofWithMetric (NormedSpace.fromTangentSpace (𝕜 := ℝ) x.ofWithMetric v'))
+  rw [mfderiv_eq_fderiv]
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    ContinuousLinearEquiv.apply_symm_apply, fderiv_graph hu]
+    ContinuousLinearEquiv.apply_symm_apply, fderiv_graph (hu.differentiable (by simp) _)]
 
 /-- The inclusion of a smooth graph is smooth. -/
 theorem contMDiff_inclusion {u : E → ℝ} (hu : ContDiff ℝ ∞ u) :
@@ -184,27 +175,31 @@ theorem contMDiff_inclusion {u : E → ℝ} (hu : ContDiff ℝ ∞ u) :
 
 /-- The differential of the inclusion of a smooth graph preserves inner products: the graph
 surface carries the metric induced by its inclusion. -/
-theorem inner_mfderiv_inclusion {u : E → ℝ} (hu : ContDiff ℝ ∞ u) (x : GraphSurface hu)
+theorem inner_mfderiv_inclusion {u : E → ℝ} (hu : ContDiff ℝ ∞ u) (x : GraphHypersurface hu)
     (v w : TangentSpace I x) :
     ⟪mfderiv I J (inclusion hu) x v, mfderiv I J (inclusion hu) x w⟫_ℝ = ⟪v, w⟫_ℝ := by
-  rw [WithMetric.inner_def x v w, graphMetric_inner_pullback, mfderiv_inclusion]
+  rw [WithMetric.inner_def x v w, graphMetric_inner_eq_inner_mfderiv, mfderiv_inclusion]
   rfl
+
+/-- The first coordinate of the graph inclusion is the parameter. -/
+@[simp] theorem fst_inclusion {u : E → ℝ} (hu : ContDiff ℝ ∞ u)
+    (x : GraphHypersurface hu) : (inclusion hu x).fst = x.ofWithMetric := by
+  rw [inclusion_apply, WithLp.toLp_fst]
 
 /-- The second coordinate of the graph inclusion is the defining function. -/
 @[simp] theorem snd_inclusion {u : E → ℝ} (hu : ContDiff ℝ ∞ u)
-    (x : GraphSurface hu) : (inclusion hu x).snd = u x.ofWithMetric := by
+    (x : GraphHypersurface hu) : (inclusion hu x).snd = u x.ofWithMetric := by
   rw [inclusion_apply, WithLp.toLp_snd]
 
 omit [FiniteDimensional ℝ E] in
 /-- A normal vector to a graph is determined by its vertical component. -/
-theorem eq_zero_of_orthogonal_graph_of_height_eq_zero {u : E → ℝ}
-    (hu : ContDiff ℝ ∞ u) (x : E) (a : P)
+theorem eq_zero_of_forall_inner_fderiv_graph_eq_zero_of_snd_eq_zero {u : E → ℝ}
+    {x : E} (hu : DifferentiableAt ℝ u x) (a : P)
     (ha : ∀ v : E, ⟪fderiv ℝ (graph u) x v, a⟫_ℝ = 0)
     (hz : a.snd = 0) : a = 0 := by
   have h := ha a.fst
   rw [fderiv_graph hu, WithLp.prod_inner_apply, Real.inner_apply] at h
-  change ⟪a.fst, a.fst⟫_ℝ + fderiv ℝ u x a.fst * a.snd = 0 at h
-  rw [hz, mul_zero, add_zero] at h
+  rw [show a.ofLp.2 = 0 from hz, mul_zero, add_zero] at h
   have hf : a.fst = 0 := (inner_self_eq_zero (𝕜 := ℝ)).mp h
   apply WithLp.ofLp_injective 2
   exact Prod.ext hf hz
@@ -213,12 +208,14 @@ theorem eq_zero_of_orthogonal_graph_of_height_eq_zero {u : E → ℝ}
 `u` is harmonic for the metric induced by the graph. -/
 theorem isMinimalImmersion_inclusion_iff {u : E → ℝ} (hu : ContDiff ℝ ∞ u) :
     IsMinimalImmersion I (leviCivitaConnection J P) (inclusion hu) ↔
-      ∀ x : GraphSurface hu,
-        laplaceBeltrami I (fun y : GraphSurface hu ↦ u y.ofWithMetric) x = 0 := by
-  have hg (x : GraphSurface hu) (v w : TangentSpace I x) :
-      ⟪v, w⟫_ℝ = ⟪mvfderiv I (inclusion hu) x v, mvfderiv I (inclusion hu) x w⟫_ℝ :=
-    (inner_mfderiv_inclusion hu x v w).symm
-  have hheight : (fun y : GraphSurface hu ↦ u y.ofWithMetric) =
+      ∀ x : GraphHypersurface hu,
+        laplaceBeltrami I (fun y : GraphHypersurface hu ↦ u y.ofWithMetric) x = 0 := by
+  have hg (x : GraphHypersurface hu) (v w : TangentSpace I x) :
+      ⟪v, w⟫_ℝ = ⟪mvfderiv I (inclusion hu) x v, mvfderiv I (inclusion hu) x w⟫_ℝ := by
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, ← inner_tangentSpace_vectorSpace]
+    exact (inner_mfderiv_inclusion hu x v w).symm
+  have hheight : (fun y : GraphHypersurface hu ↦ u y.ofWithMetric) =
       fun y ↦ ⟪inclusion hu y, WithLp.toLp 2 (0, 1)⟫_ℝ := by
     ext y
     rw [WithLp.inner_toLp_zero_one_right, snd_inclusion]
@@ -239,11 +236,13 @@ theorem isMinimalImmersion_inclusion_iff {u : E → ℝ} (hu : ContDiff ℝ ∞ 
         NormedSpace.fromTangentSpace (inclusion hu x) T⟫_ℝ = 0 := by
       have hmem : T ∈ orthogonalNormalSpace I J (inclusion hu) x :=
         immersionMeanCurvatureVector_mem
-      have hw := mem_orthogonalNormalSpace_iff.mp hmem ((coordinateTangentEquiv hu x).symm v)
+      let v' : TangentSpace I x :=
+        (NormedSpace.fromTangentSpace (𝕜 := ℝ) x.ofWithMetric).symm v
+      have hw := mem_orthogonalNormalSpace_iff.mp hmem v'
       rw [TauCeti.Manifold.inner_tangentSpace_vectorSpace,
         fromTangentSpace_mfderiv_inclusion] at hw
-      simp only [ContinuousLinearEquiv.apply_symm_apply] at hw
-      rw [fderiv_graph hu]
+      simp only [v', ContinuousLinearEquiv.apply_symm_apply] at hw
+      rw [fderiv_graph (hu.differentiable (by simp) _)]
       exact hw
     have hv : (NormedSpace.fromTangentSpace (inclusion hu x) T).snd = 0 := by
       have hΔ := laplaceBeltrami_inner_eq_finrank_mul_inner_immersionMeanCurvatureVector
@@ -251,11 +250,12 @@ theorem isMinimalImmersion_inclusion_iff {u : E → ℝ} (hu : ContDiff ℝ ∞ 
         (Filter.Eventually.of_forall (hg ·))
         (WithLp.toLp 2 (0, 1)) (x := x)
       rw [h x, eq_comm, mul_eq_zero] at hΔ
-      have hT : ⟪(show P from T), WithLp.toLp 2 (0, 1)⟫_ℝ = 0 :=
+      have hT : ⟪NormedSpace.fromTangentSpace (inclusion hu x) T, WithLp.toLp 2 (0, 1)⟫_ℝ = 0 :=
         hΔ.resolve_left (by exact_mod_cast h0)
       rw [WithLp.inner_toLp_zero_one_right] at hT
       exact hT
     exact (NormedSpace.fromTangentSpace (inclusion hu x)).injective
-      (eq_zero_of_orthogonal_graph_of_height_eq_zero hu x.ofWithMetric _ horth hv)
+      (eq_zero_of_forall_inner_fderiv_graph_eq_zero_of_snd_eq_zero
+        (hu.differentiable (by simp) x.ofWithMetric) _ horth hv)
 
 end TauCeti.MinimalGraph
