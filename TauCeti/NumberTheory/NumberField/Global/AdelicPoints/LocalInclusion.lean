@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Away.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RestrictedProduct
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
+import Mathlib.GroupTheory.NoncommCoprod
 import TauCeti.Topology.Algebra.PointTopology.Separation
 
 /-!
@@ -42,7 +43,6 @@ by `1`.
 * `TauCeti.AdelicPoints.isClosedEmbedding_finiteLocalInclusion`,
   `TauCeti.AdelicPoints.range_finiteLocalInclusion`: `ι_v` is a closed embedding, with image the
   points trivial away from `v`.
-* `TauCeti.AdelicPoints.finiteAwayKerContinuousMulEquiv`: `G(𝔸_{K,f}^{v}) ≃ₜ* ker p_v`.
 * `TauCeti.AdelicPoints.finiteLocalProdKerContinuousMulEquiv`:
   `G(𝔸_{K,f}) ≃ₜ* G(K_v) × ker p_v`.
 * `TauCeti.IntegralModel.SIntegerModel.restrictedProductContinuousMulEquiv_finiteLocalInclusion`:
@@ -132,6 +132,7 @@ theorem finiteLocalProjection_finiteLocalInclusion [DecidableEq (HeightOneSpectr
   · simp [hw]
 
 /-- The value of `ι_v(g)` at a coordinate function `h` has component `g(h)` at `v`. -/
+@[simp]
 theorem finiteLocalInclusion_apply_apply_self (g : LocalPoints R K H v) (h : H) :
     finiteLocalInclusion R K H v g h v = g h := by
   rw [← finiteLocalProjection_apply_apply, finiteLocalProjection_finiteLocalInclusion_self]
@@ -139,6 +140,7 @@ theorem finiteLocalInclusion_apply_apply_self (g : LocalPoints R K H v) (h : H) 
 /-- The value of `ι_v(g)` at a coordinate function `h` has as component at a place `w ≠ v` the
 counit of `h`, the value of the identity point: `0` at the coordinate of the additive group, and
 `1` at the coordinate of the multiplicative group. -/
+@[simp]
 theorem finiteLocalInclusion_apply_apply_of_ne {w : HeightOneSpectrum R} (hw : w ≠ v)
     (g : LocalPoints R K H v) (h : H) :
     finiteLocalInclusion R K H v g h w =
@@ -263,33 +265,6 @@ theorem range_finiteLocalInclusion_eq_iInf_ker :
   ext x
   simp
 
-variable (R K H) in
-/-- **The points away from `v` as the kernel of the component at `v`**: the identity extension
-`e_v` as an isomorphism of topological groups `G(𝔸_{K,f}^{v}) ≃ₜ* ker p_v`. -/
-def finiteAwayKerContinuousMulEquiv :
-    FiniteAwayPoints R K H {v} ≃ₜ* (finiteLocalProjection R K H v).ker where
-  toFun y := ⟨finiteAwayInclusion R K H (Set.finite_singleton v) y,
-    finiteLocalProjection_finiteAwayInclusion_of_mem _ (Set.mem_singleton v) y⟩
-  invFun x := finiteAwayProjection R K H {v} x
-  left_inv y := finiteAwayProjection_finiteAwayInclusion _ y
-  right_inv x := Subtype.ext <| finiteAwayInclusion_finiteAwayProjection _ <| by
-    rintro w rfl
-    exact x.property
-  map_mul' x y := Subtype.ext <| map_mul _ x y
-  continuous_toFun := (continuous_finiteAwayInclusion _).subtype_mk _
-  continuous_invFun := continuous_finiteAwayProjection.comp continuous_subtypeVal
-
-@[simp]
-theorem coe_finiteAwayKerContinuousMulEquiv_apply (y : FiniteAwayPoints R K H {v}) :
-    (finiteAwayKerContinuousMulEquiv R K H v y : FiniteAdelicPoints R K H) =
-      finiteAwayInclusion R K H (Set.finite_singleton v) y :=
-  (rfl)
-
-@[simp]
-theorem finiteAwayKerContinuousMulEquiv_symm_apply (x : (finiteLocalProjection R K H v).ker) :
-    (finiteAwayKerContinuousMulEquiv R K H v).symm x = finiteAwayProjection R K H {v} x :=
-  (rfl)
-
 /-- The point `ι_v(p_v(x))⁻¹ x` has trivial component at `v`. -/
 private theorem inv_finiteLocalInclusion_mul_mem_ker (x : FiniteAdelicPoints R K H) :
     (finiteLocalInclusion R K H v (finiteLocalProjection R K H v x))⁻¹ * x ∈
@@ -301,25 +276,24 @@ variable (R K H) in
 isomorphism of topological groups `G(𝔸_{K,f}) ≃ₜ* G(K_v) × ker p_v`,
 `x ↦ (p_v(x), ι_v(p_v(x))⁻¹ x)`, with inverse `(g, y) ↦ ι_v(g) y`. -/
 def finiteLocalProdKerContinuousMulEquiv :
-    FiniteAdelicPoints R K H ≃ₜ* LocalPoints R K H v × (finiteLocalProjection R K H v).ker where
-  toFun x := (finiteLocalProjection R K H v x, ⟨_, inv_finiteLocalInclusion_mul_mem_ker v x⟩)
-  invFun p := finiteLocalInclusion R K H v p.1 * p.2
-  left_inv x := mul_inv_cancel_left _ x
-  right_inv p := by
-    have hp : finiteLocalProjection R K H v p.2 = 1 := p.2.property
-    ext1
-    · simp [hp]
-    · exact Subtype.ext <| by simp [hp]
-  map_mul' x y := by
-    refine Prod.ext (map_mul _ x y) <| Subtype.ext ?_
-    -- `ι_v(p_v(y))` commutes with the part of `x` away from `v`.
-    have h := (commute_finiteLocalInclusion (finiteLocalProjection R K H v y)
-      (inv_finiteLocalInclusion_mul_mem_ker v x)).inv_left.eq
-    rw [Prod.snd_mul, Subgroup.coe_mul]
-    dsimp only
-    rw [map_mul, map_mul, mul_inv_rev, mul_assoc, ← mul_assoc _ x y, ← mul_assoc, h, mul_assoc]
-  continuous_toFun := by fun_prop
-  continuous_invFun := by fun_prop
+    FiniteAdelicPoints R K H ≃ₜ* LocalPoints R K H v × (finiteLocalProjection R K H v).ker :=
+  -- The inverse is the product map, a homomorphism as the two factors commute.
+  let f := (finiteLocalInclusion R K H v).noncommCoprod (finiteLocalProjection R K H v).ker.subtype
+    fun g y ↦ commute_finiteLocalInclusion g y.property
+  ContinuousMulEquiv.symm
+    { toFun := f
+      invFun := fun x ↦
+        (finiteLocalProjection R K H v x, ⟨_, inv_finiteLocalInclusion_mul_mem_ker v x⟩)
+      left_inv := fun p ↦ by
+        have hp : finiteLocalProjection R K H v p.2 = 1 := p.2.property
+        ext1
+        · simp [f, hp]
+        · exact Subtype.ext <| by simp [f, hp]
+      right_inv := fun x ↦ mul_inv_cancel_left _ x
+      map_mul' := map_mul f
+      continuous_toFun := ((continuous_finiteLocalInclusion v).comp continuous_fst).mul
+        (continuous_subtypeVal.comp continuous_snd)
+      continuous_invFun := by fun_prop }
 
 @[simp]
 theorem finiteLocalProdKerContinuousMulEquiv_apply_fst (x : FiniteAdelicPoints R K H) :
@@ -345,9 +319,8 @@ followed by the identity extension on the second factor. -/
 theorem finiteLocalProdKerContinuousMulEquiv_apply_snd (x : FiniteAdelicPoints R K H) :
     (finiteLocalProdKerContinuousMulEquiv R K H v x).2 =
       finiteAwayKerContinuousMulEquiv R K H v (finiteAwayProjection R K H {v} x) := by
-  rw [← ContinuousMulEquiv.symm_apply_eq, finiteAwayKerContinuousMulEquiv_symm_apply,
-    coe_finiteLocalProdKerContinuousMulEquiv_apply_snd, map_mul, map_inv,
-    finiteAwayProjection_finiteLocalInclusion, inv_one, one_mul]
+  rw [← ContinuousMulEquiv.symm_apply_eq]
+  simp
 
 end HopfAlgebra
 

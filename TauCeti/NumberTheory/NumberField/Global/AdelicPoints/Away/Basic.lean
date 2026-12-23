@@ -53,6 +53,8 @@ places is `TauCeti.AdelicPoints.prodContinuousMulEquiv`.
   `e_S : G(𝔸_{K,f}^S) → G(𝔸_{K,f})`, a closed embedding
   (`TauCeti.AdelicPoints.isClosedEmbedding_finiteAwayInclusion`) with image the points whose
   components at `S` are trivial (`TauCeti.AdelicPoints.range_finiteAwayInclusion`).
+* `TauCeti.AdelicPoints.finiteAwayKerContinuousMulEquiv`: `G(𝔸_{K,f}^{v}) ≃ₜ* ker p_v`, when `H`
+  is a Hopf algebra.
 * `TauCeti.AdelicPoints.finiteAwayProjection_empty_bijective`,
   `TauCeti.AdelicPoints.awayProjection_empty_bijective`: splitting off no places.
 
@@ -247,6 +249,28 @@ theorem awayContinuousMulEquiv_diagonal (g : WithConv (H →ₐ[K] K)) :
         awayDiagonal R K H S g) := by
   ext v : 2 <;> simp
 
+/-! ### Splitting off no places -/
+
+/-- Splitting off no places retains the finite adelic points: the projection
+`G(𝔸_{K,f}) → G(𝔸_{K,f}^∅)` is bijective. -/
+theorem finiteAwayProjection_empty_bijective :
+    Function.Bijective (finiteAwayProjection R K H ∅) := by
+  let e := finiteAwayContinuousMulEquiv R K H Set.finite_empty
+  refine ⟨fun x y hxy ↦ e.injective (Prod.ext (Subsingleton.elim _ _) ?_), fun z ↦
+    ⟨e.symm (isEmptyElim, z), ?_⟩⟩
+  · simpa [e] using hxy
+  · rw [← finiteAwayContinuousMulEquiv_apply_snd Set.finite_empty,
+      ContinuousMulEquiv.apply_symm_apply]
+
+/-- Splitting off no places retains the adelic points: the projection `G(𝔸_K) → G(𝔸_K^∅)` is
+bijective. -/
+theorem awayProjection_empty_bijective : Function.Bijective (awayProjection R K H ∅) := by
+  let e := awayContinuousMulEquiv R K H Set.finite_empty
+  refine ⟨fun x y hxy ↦ e.injective (Prod.ext (Subsingleton.elim _ _) ?_), fun z ↦
+    ⟨e.symm (isEmptyElim, z), ?_⟩⟩
+  · simpa [e] using hxy
+  · rw [← awayContinuousMulEquiv_apply_snd Set.finite_empty, ContinuousMulEquiv.apply_symm_apply]
+
 /-! ### The identity extension of a point away from finitely many places -/
 
 variable (R K H) in
@@ -263,6 +287,7 @@ theorem finiteAwayInclusion_apply (y : FiniteAwayPoints R K H S) :
   (rfl)
 
 /-- The component of `e_S(y)` at a place of `S` is the identity point. -/
+@[simp]
 theorem finiteLocalProjection_finiteAwayInclusion_of_mem {v : HeightOneSpectrum R} (hv : v ∈ S)
     (y : FiniteAwayPoints R K H S) :
     finiteLocalProjection R K H v (finiteAwayInclusion R K H hS y) = 1 := by
@@ -277,11 +302,23 @@ theorem finiteAwayProjection_finiteAwayInclusion (y : FiniteAwayPoints R K H S) 
   rw [finiteAwayInclusion_apply, ← finiteAwayContinuousMulEquiv_apply_snd hS,
     ContinuousMulEquiv.apply_symm_apply]
 
-/-- The component of `e_S(y)` at a place outside `S` is the component of `y`. -/
-theorem finiteLocalProjection_finiteAwayInclusion_apply_of_notMem {v : HeightOneSpectrum R}
-    (hv : v ∉ S) (y : FiniteAwayPoints R K H S) (h : H) :
-    finiteLocalProjection R K H v (finiteAwayInclusion R K H hS y) h = y h ⟨v, hv⟩ := by
-  rw [finiteLocalProjection_apply_apply, finiteAwayInclusion_apply,
+/-- The value of `e_S(y)` at a coordinate function `h` has as component at a place `v ∈ S` the
+counit of `h`, the value of the identity point. -/
+@[simp]
+theorem finiteAwayInclusion_apply_apply_of_mem {v : HeightOneSpectrum R} (hv : v ∈ S)
+    (y : FiniteAwayPoints R K H S) (h : H) :
+    finiteAwayInclusion R K H hS y h v =
+      algebraMap K (v.adicCompletion K) (Coalgebra.counit h) := by
+  rw [← finiteLocalProjection_apply_apply, finiteLocalProjection_finiteAwayInclusion_of_mem hS hv,
+    AlgHom.convOne_apply]
+
+/-- The value of `e_S(y)` at a coordinate function `h` has as component at a place `v ∉ S` the
+component of `y`. -/
+@[simp]
+theorem finiteAwayInclusion_apply_apply_of_notMem {v : HeightOneSpectrum R} (hv : v ∉ S)
+    (y : FiniteAwayPoints R K H S) (h : H) :
+    finiteAwayInclusion R K H hS y h v = y h ⟨v, hv⟩ := by
+  rw [finiteAwayInclusion_apply,
     finiteAwayContinuousMulEquiv_symm_apply_apply_of_notMem hS _ h v hv]
 
 /-- The identity extension of the projection away from `S` of a point trivial at the places of `S`
@@ -317,26 +354,40 @@ theorem isClosedEmbedding_finiteAwayInclusion :
   Function.LeftInverse.isClosedEmbedding (finiteAwayProjection_finiteAwayInclusion hS)
     continuous_finiteAwayProjection (continuous_finiteAwayInclusion hS)
 
-/-! ### Splitting off no places -/
+end TauCeti.AdelicPoints
 
-/-- Splitting off no places retains the finite adelic points: the projection
-`G(𝔸_{K,f}) → G(𝔸_{K,f}^∅)` is bijective. -/
-theorem finiteAwayProjection_empty_bijective :
-    Function.Bijective (finiteAwayProjection R K H ∅) := by
-  let e := finiteAwayContinuousMulEquiv R K H Set.finite_empty
-  refine ⟨fun x y hxy ↦ e.injective (Prod.ext (Subsingleton.elim _ _) ?_), fun z ↦
-    ⟨e.symm (isEmptyElim, z), ?_⟩⟩
-  · simpa [e] using hxy
-  · rw [← finiteAwayContinuousMulEquiv_apply_snd Set.finite_empty,
-      ContinuousMulEquiv.apply_symm_apply]
+/-! ### The points away from one place as a kernel -/
 
-/-- Splitting off no places retains the adelic points: the projection `G(𝔸_K) → G(𝔸_K^∅)` is
-bijective. -/
-theorem awayProjection_empty_bijective : Function.Bijective (awayProjection R K H ∅) := by
-  let e := awayContinuousMulEquiv R K H Set.finite_empty
-  refine ⟨fun x y hxy ↦ e.injective (Prod.ext (Subsingleton.elim _ _) ?_), fun z ↦
-    ⟨e.symm (isEmptyElim, z), ?_⟩⟩
-  · simpa [e] using hxy
-  · rw [← awayContinuousMulEquiv_apply_snd Set.finite_empty, ContinuousMulEquiv.apply_symm_apply]
+namespace TauCeti.AdelicPoints
+
+variable {R K H : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
+  [IsFractionRing R K] [Semiring H] [HopfAlgebra K H] (v : HeightOneSpectrum R)
+
+variable (R K H) in
+/-- **The points away from `v` as the kernel of the component at `v`**: the identity extension
+`e_v` as an isomorphism of topological groups `G(𝔸_{K,f}^{v}) ≃ₜ* ker p_v`. -/
+def finiteAwayKerContinuousMulEquiv :
+    FiniteAwayPoints R K H {v} ≃ₜ* (finiteLocalProjection R K H v).ker where
+  toFun y := ⟨finiteAwayInclusion R K H (Set.finite_singleton v) y,
+    finiteLocalProjection_finiteAwayInclusion_of_mem _ (Set.mem_singleton v) y⟩
+  invFun x := finiteAwayProjection R K H {v} x
+  left_inv y := finiteAwayProjection_finiteAwayInclusion _ y
+  right_inv x := Subtype.ext <| finiteAwayInclusion_finiteAwayProjection _ <| by
+    rintro w rfl
+    exact x.property
+  map_mul' x y := Subtype.ext <| map_mul _ x y
+  continuous_toFun := (continuous_finiteAwayInclusion _).subtype_mk _
+  continuous_invFun := continuous_finiteAwayProjection.comp continuous_subtypeVal
+
+@[simp]
+theorem coe_finiteAwayKerContinuousMulEquiv_apply (y : FiniteAwayPoints R K H {v}) :
+    (finiteAwayKerContinuousMulEquiv R K H v y : FiniteAdelicPoints R K H) =
+      finiteAwayInclusion R K H (Set.finite_singleton v) y :=
+  (rfl)
+
+@[simp]
+theorem finiteAwayKerContinuousMulEquiv_symm_apply (x : (finiteLocalProjection R K H v).ker) :
+    (finiteAwayKerContinuousMulEquiv R K H v).symm x = finiteAwayProjection R K H {v} x :=
+  (rfl)
 
 end TauCeti.AdelicPoints
