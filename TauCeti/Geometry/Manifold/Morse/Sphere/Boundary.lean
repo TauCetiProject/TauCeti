@@ -175,10 +175,9 @@ theorem signedMorseBoundary_sphereHeight (hf : IsMorse (𝓡 n) (sphereHeight v)
 height function and every choice of orientations, the integral Morse homology, with coefficients in
 any ring, is a free module in each degree, since the integral Morse boundary vanishes. -/
 theorem free_homology_signedMorseComplex_sphereHeight (hf : IsMorse (𝓡 n) (sphereHeight v))
-    {R : Type*} [Ring R]
-    (hsq : hX.signedMorseBoundary 𝔬 hf R ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0) (k : ℕ) :
-    Module.Free R ((hX.signedMorseComplex 𝔬 hf R hsq).homology k) :=
-  free_homology_signedMorseComplex_of_signedMorseBoundary_eq_zero hsq
+    {R : Type*} [Ring R] (k : ℕ) :
+    Module.Free R (((isMorseSmale_sphereHeight hX).signedMorseComplex 𝔬 hf R).homology k) :=
+  (isMorseSmale_sphereHeight hX).free_homology_signedMorseComplex_of_signedMorseBoundary_eq_zero
     (signedMorseBoundary_sphereHeight 𝔬 hf R) k
 
 /-- **The integral Morse homology of the sphere.** For every pseudo-gradient adapted to the height
@@ -187,12 +186,12 @@ homology, with coefficients in any ring with the strong rank condition such as `
 degrees `0` and `n` and vanishes in every other degree; for `n = 0` it has rank two in degree `0`.
 Over `ℤ` it is the integral homology of `Sⁿ`. -/
 theorem finrank_homology_signedMorseComplex_sphereHeight (hf : IsMorse (𝓡 n) (sphereHeight v))
-    {R : Type*} [Ring R] [StrongRankCondition R]
-    (hsq : hX.signedMorseBoundary 𝔬 hf R ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0) (k : ℕ) :
-    finrank R ((hX.signedMorseComplex 𝔬 hf R hsq).homology k) =
+    {R : Type*} [Ring R] [StrongRankCondition R] (k : ℕ) :
+    finrank R (((isMorseSmale_sphereHeight hX).signedMorseComplex 𝔬 hf R).homology k) =
       (if k = n then 1 else 0) + if k = 0 then 1 else 0 := by
-  rw [finrank_homology_signedMorseComplex_of_signedMorseBoundary_eq_zero hsq
-    (signedMorseBoundary_sphereHeight 𝔬 hf R), criticalCount_sphereHeight]
+  rw [IsMorseSmale.finrank_homology_signedMorseComplex_of_signedMorseBoundary_eq_zero _
+      (signedMorseBoundary_sphereHeight 𝔬 hf R),
+    criticalCount_sphereHeight]
   split_ifs <;> norm_num
 
 end IsAdaptedPseudoGradient

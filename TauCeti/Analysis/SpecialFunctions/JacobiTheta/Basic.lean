@@ -40,6 +40,12 @@ the product formula and the modular function `λ`) are reached.
   Fourier series over `ℤ`, such as `θ₃(z|τ) = ∑_{n∈ℤ} q^{n²} e^{2inz}`.
 * `TauCeti.hasSum_jacobiThetaOne`, …, `TauCeti.hasSum_jacobiThetaFour`: the series over `ℕ`
   displayed above (DLMF 20.2.1–20.2.4).
+* `TauCeti.cexp_two_mul_natCast_add_one_mul_I_mul`,
+  `TauCeti.cexp_two_mul_neg_succ_add_one_mul_I_mul`,
+  `TauCeti.cexp_pi_mul_I_mul_neg_succ_add_half_sq` and their even-index counterparts
+  `TauCeti.cexp_two_mul_succ_mul_I_mul`, `TauCeti.cexp_two_mul_neg_succ_mul_I_mul`,
+  `TauCeti.cexp_pi_mul_I_mul_neg_succ_sq`: the exponentials and nome powers of the bilateral terms
+  of index `n` (resp. `n+1`) and `-(n+1)`, through which these series are paired.
 * `TauCeti.differentiableOn_uncurry_jacobiThetaOne`, …: each `θⱼ` is holomorphic in `(z, τ)` on
   `ℂ × {τ | 0 < τ.im}`, and `TauCeti.differentiable_jacobiThetaOne`, …: it is entire in `z`.
 * `TauCeti.jacobiThetaOne_neg`, …: `θ₁` is odd and `θ₂`, `θ₃`, `θ₄` are even in `z`.
@@ -95,6 +101,22 @@ theorem thetaMultiplier_ne_zero (z τ : ℂ) : thetaMultiplier z τ ≠ 0 := by
   rw [thetaMultiplier_def]
   exact exp_ne_zero _
 
+/-- The product of two multipliers: `M(z|τ) M(w|τ) = e^{i(z + w) + iπτ/2}`. -/
+theorem thetaMultiplier_mul_thetaMultiplier (z w τ : ℂ) :
+    thetaMultiplier z τ * thetaMultiplier w τ = cexp (I * (z + w) + π * I * τ / 2) := by
+  rw [thetaMultiplier_def, thetaMultiplier_def, ← exp_add]
+  congr 1
+  ring
+
+/-- The product of two multipliers depends only on the sum of their arguments: if
+`z + w = z′ + w′`, then `M(z|τ) M(w|τ) = M(z′|τ) M(w′|τ)`. -/
+theorem thetaMultiplier_mul_thetaMultiplier_eq_of_add_eq {z w z' w' : ℂ} (h : z + w = z' + w')
+    (τ : ℂ) :
+    thetaMultiplier z τ * thetaMultiplier w τ = thetaMultiplier z' τ * thetaMultiplier w' τ := by
+  simp only [thetaMultiplier_def, ← exp_add]
+  congr 1
+  linear_combination I * h
+
 /-- The defining formula of `θ₃` through `jacobiTheta₂`. -/
 theorem jacobiThetaThree_def (z τ : ℂ) :
     jacobiThetaThree z τ = jacobiTheta₂ (z / π) τ := (rfl)
@@ -131,6 +153,11 @@ theorem jacobiThetaThree_undef (z : ℂ) {τ : ℂ} (hτ : τ.im ≤ 0) : jacobi
 /-- The junk value of `θ₄` off the upper half-plane. -/
 theorem jacobiThetaFour_undef (z : ℂ) {τ : ℂ} (hτ : τ.im ≤ 0) : jacobiThetaFour z τ = 0 :=
   jacobiTheta₂_undef _ hτ
+
+/-- A nonzero value of `θ₄(z|τ)` forces `τ` into the upper half-plane. -/
+theorem im_pos_of_jacobiThetaFour_ne_zero {z τ : ℂ} (h : jacobiThetaFour z τ ≠ 0) :
+    0 < τ.im :=
+  lt_of_not_ge fun hτ ↦ h (jacobiThetaFour_undef z hτ)
 
 /-! ### The bilateral Fourier series -/
 
@@ -195,23 +222,55 @@ theorem hasSum_int_jacobiThetaFour (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
 
 /-! ### The Fourier series over `ℕ` -/
 
-/-- The bilateral terms of `θ₁`, `θ₂` of index `n` and `-(n+1)` pair to
-`q^{(n+½)²} e^{±(2n+1)iz}`. -/
-private lemma cexp_odd_index (n : ℕ) (z τ : ℂ) :
-    cexp ((2 * ((n : ℤ) : ℂ) + 1) * I * z) = cexp ((2 * n + 1) * z * I) ∧
-    cexp ((2 * ((-((n : ℤ) + 1) : ℤ) : ℂ) + 1) * I * z) = cexp (-((2 * n + 1) * z) * I) ∧
+/-- The exponential of index `n` in the bilateral series of `θ₁`, `θ₂`, with the index cast
+through `ℤ`, is `e^{(2n+1)iz}`. -/
+lemma cexp_two_mul_natCast_add_one_mul_I_mul (n : ℕ) (z : ℂ) :
+    cexp ((2 * ((n : ℤ) : ℂ) + 1) * I * z) = cexp ((2 * n + 1) * z * I) := by
+  congr 1
+  push_cast
+  ring
+
+/-- The exponential of index `-(n+1)` in the bilateral series of `θ₁`, `θ₂` is
+`e^{-(2n+1)iz}`. -/
+lemma cexp_two_mul_neg_succ_add_one_mul_I_mul (n : ℕ) (z : ℂ) :
+    cexp ((2 * ((-((n : ℤ) + 1) : ℤ) : ℂ) + 1) * I * z) = cexp (-((2 * n + 1) * z) * I) := by
+  congr 1
+  push_cast
+  ring
+
+/-- The powers of the nome at the indices `n` and `-(n+1)` of the bilateral series of `θ₁`, `θ₂`
+agree: `q^{(-(n+1)+½)²} = q^{(n+½)²}`. -/
+lemma cexp_pi_mul_I_mul_neg_succ_add_half_sq (n : ℕ) (τ : ℂ) :
     cexp (π * I * τ * (((-((n : ℤ) + 1) : ℤ) : ℂ) + 1 / 2) ^ 2) =
       cexp (π * I * τ * ((n : ℂ) + 1 / 2) ^ 2) := by
-  refine ⟨?_, ?_, ?_⟩ <;> congr 1 <;> push_cast <;> ring
+  congr 1
+  push_cast
+  ring
 
-/-- The bilateral terms of `θ₃`, `θ₄` of index `n+1` and `-(n+1)` pair to
-`q^{(n+1)²} e^{±2(n+1)iz}`. -/
-private lemma cexp_even_index (n : ℕ) (z τ : ℂ) :
-    cexp (2 * (((n + 1 : ℕ) : ℤ) : ℂ) * I * z) = cexp (2 * ((n : ℂ) + 1) * z * I) ∧
-    cexp (2 * ((-((n + 1 : ℕ) : ℤ) : ℤ) : ℂ) * I * z) = cexp (-(2 * ((n : ℂ) + 1) * z) * I) ∧
+/-- The exponential of index `n+1` in the bilateral series of `θ₃`, `θ₄`, with the index cast
+through `ℤ`, is `e^{2(n+1)iz}`. -/
+lemma cexp_two_mul_succ_mul_I_mul (n : ℕ) (z : ℂ) :
+    cexp (2 * (((n + 1 : ℕ) : ℤ) : ℂ) * I * z) = cexp (2 * ((n : ℂ) + 1) * z * I) := by
+  congr 1
+  push_cast
+  ring
+
+/-- The exponential of index `-(n+1)` in the bilateral series of `θ₃`, `θ₄` is
+`e^{-2(n+1)iz}`. -/
+lemma cexp_two_mul_neg_succ_mul_I_mul (n : ℕ) (z : ℂ) :
+    cexp (2 * ((-((n + 1 : ℕ) : ℤ) : ℤ) : ℂ) * I * z) = cexp (-(2 * ((n : ℂ) + 1) * z) * I) := by
+  congr 1
+  push_cast
+  ring
+
+/-- The powers of the nome at the indices `n+1` and `-(n+1)` of the bilateral series of `θ₃`,
+`θ₄` agree: `q^{(-(n+1))²} = q^{(n+1)²}`. -/
+lemma cexp_pi_mul_I_mul_neg_succ_sq (n : ℕ) (τ : ℂ) :
     cexp (π * I * τ * ((-((n + 1 : ℕ) : ℤ) : ℤ) : ℂ) ^ 2) =
       cexp (π * I * τ * ((n : ℂ) + 1) ^ 2) := by
-  refine ⟨?_, ?_, ?_⟩ <;> congr 1 <;> push_cast <;> ring
+  congr 1
+  push_cast
+  ring
 
 /-- The Fourier series `θ₁(z|τ) = 2 ∑_{n≥0} (-1)ⁿ q^{(n+½)²} sin((2n + 1)z)` (Whittaker–Watson
 §21.11; DLMF 20.2.1). -/
@@ -221,9 +280,9 @@ theorem hasSum_jacobiThetaOne (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
   have h := ((hasSum_int_jacobiThetaOne z hτ).nat_add_neg_add_one).mul_left (-I)
   rw [← mul_assoc, neg_mul, I_mul_I, neg_neg, one_mul] at h
   refine h.congr_fun fun n ↦ ?_
-  obtain ⟨e₁, e₂, e₃⟩ := cexp_odd_index n z τ
-  rw [e₁, e₂, e₃, ← inv_zpow', inv_neg_one, zpow_add_one₀ (neg_ne_zero.2 one_ne_zero),
-    zpow_natCast, Int.cast_natCast]
+  rw [cexp_two_mul_natCast_add_one_mul_I_mul, cexp_two_mul_neg_succ_add_one_mul_I_mul,
+    cexp_pi_mul_I_mul_neg_succ_add_half_sq, ← inv_zpow', inv_neg_one,
+    zpow_add_one₀ (neg_ne_zero.2 one_ne_zero), zpow_natCast, Int.cast_natCast]
   linear_combination (-1) ^ n * cexp (π * I * τ * ((n : ℂ) + 1 / 2) ^ 2) * two_sin ((2 * n + 1) * z)
 
 /-- The Fourier series `θ₂(z|τ) = 2 ∑_{n≥0} q^{(n+½)²} cos((2n + 1)z)` (Whittaker–Watson §21.11;
@@ -232,8 +291,8 @@ theorem hasSum_jacobiThetaTwo (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
     HasSum (fun n : ℕ ↦ 2 * cexp (π * I * τ * ((n : ℂ) + 1 / 2) ^ 2) *
       Complex.cos ((2 * n + 1) * z)) (jacobiThetaTwo z τ) := by
   refine (hasSum_int_jacobiThetaTwo z hτ).nat_add_neg_add_one.congr_fun fun n ↦ ?_
-  obtain ⟨e₁, e₂, e₃⟩ := cexp_odd_index n z τ
-  rw [e₁, e₂, e₃, Int.cast_natCast]
+  rw [cexp_two_mul_natCast_add_one_mul_I_mul, cexp_two_mul_neg_succ_add_one_mul_I_mul,
+    cexp_pi_mul_I_mul_neg_succ_add_half_sq, Int.cast_natCast]
   linear_combination cexp (π * I * τ * ((n : ℂ) + 1 / 2) ^ 2) * two_cos ((2 * n + 1) * z)
 
 /-- The Fourier series `θ₃(z|τ) = 1 + 2 ∑_{n≥1} q^{n²} cos(2nz)` (Whittaker–Watson §21.11;
@@ -245,8 +304,8 @@ theorem hasSum_jacobiThetaThree (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
   rw [← hasSum_nat_add_iff' 1] at h
   convert h using 1
   · funext n
-    obtain ⟨e₁, e₂, e₃⟩ := cexp_even_index n z τ
-    rw [e₁, e₂, e₃, Int.cast_natCast, Nat.cast_succ]
+    rw [cexp_two_mul_succ_mul_I_mul, cexp_two_mul_neg_succ_mul_I_mul, cexp_pi_mul_I_mul_neg_succ_sq,
+      Int.cast_natCast, Nat.cast_succ]
     linear_combination cexp (π * I * τ * ((n : ℂ) + 1) ^ 2) * two_cos (2 * ((n : ℂ) + 1) * z)
   · simp
 
@@ -259,8 +318,8 @@ theorem hasSum_jacobiThetaFour (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
   rw [← hasSum_nat_add_iff' 1] at h
   convert h using 1
   · funext n
-    obtain ⟨e₁, e₂, e₃⟩ := cexp_even_index n z τ
-    rw [e₁, e₂, e₃, ← inv_zpow', inv_neg_one, zpow_natCast, Int.cast_natCast, Nat.cast_succ]
+    rw [cexp_two_mul_succ_mul_I_mul, cexp_two_mul_neg_succ_mul_I_mul, cexp_pi_mul_I_mul_neg_succ_sq,
+      ← inv_zpow', inv_neg_one, zpow_natCast, Int.cast_natCast, Nat.cast_succ]
     linear_combination (-1) ^ (n + 1) * cexp (π * I * τ * ((n : ℂ) + 1) ^ 2) *
       two_cos (2 * ((n : ℂ) + 1) * z)
   · simp

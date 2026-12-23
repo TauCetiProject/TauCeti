@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Derivation.MapCoeffs
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Expand
@@ -56,6 +57,8 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
   derivative of `∏_{x ∈ s} Q(x t)` is `∑ₘ gₘ pₘ(s) tᵐ`, with `pₘ(s)` the power sums of `s`.
 * `PowerSeries.X_mul_derivative_expand`: the Euler operator `X * d⁄dX` commutes with `X ↦ Xᵖ` up to
   the factor `p`.
+* `PowerSeries.derivative_pow_char`: in characteristic `p` the derivative of a `p`-th power
+  vanishes.
 * `PowerSeries.iterate_derivative_coe`: iterated derivatives of a polynomial are computed as
   polynomials.
 * `PowerSeries.coeff_iterate_derivative_eq_descFactorial`: the `M`-th coefficient of `f⁽ⁱ⁾` is
@@ -67,6 +70,9 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
 * `PowerSeries.derivative_algebraMap_polynomial`, `PowerSeries.derivative_polynomial_smul`: the
   derivative of the image of a polynomial, and the Leibniz rule for the action of `R[X]` on
   `A⟦X⟧`.
+* `PowerSeries.derivative_aeval_polynomial`: the chain rule
+  `(P(X, g))' = Q(X, g) + P_Y(X, g) g'` for a polynomial `P` with coefficients in `R[X]`, where `Q`
+  differentiates the coefficients of `P`.
 * `PowerSeries.polynomial_map_algebraMap_smul`: the actions of `R[X]` and `S[X]` on `A⟦X⟧` agree
   along a scalar tower `R → S → A`.
 * `PowerSeries.polynomial_C_smul`, `PowerSeries.polynomial_X_smul`,
@@ -162,6 +168,12 @@ theorem coeff_X_mul_derivative (f : R⟦X⟧) (n : ℕ) :
     coeff n (X * d⁄dX f) = n * coeff n f := by
   have h := coeff_X_pow_mul_iterate_derivative f 1 n
   rwa [pow_one, Function.iterate_one, Nat.descFactorial_one] at h
+
+/-- In characteristic `p`, the derivative of a `p`-th power vanishes. In particular the Euler
+operator `X * d⁄dX` kills every `p`-th power, although `f ^ p` itself may be nonzero. -/
+theorem derivative_pow_char (p : ℕ) [CharP R p] (f : R⟦X⟧) : d⁄dX (f ^ p) = 0 := by
+  rw [derivative_pow, ← map_natCast (C (R := R)), CharP.cast_eq_zero, map_zero, zero_mul,
+    zero_mul]
 
 /-- Rescaling commutes with the Euler operator `X * d⁄dX`. -/
 theorem rescale_X_mul_derivative (a : R) (φ : R⟦X⟧) :
@@ -648,6 +660,19 @@ theorem X_mul_derivative_multiset_prod_rescale {Q G : R⟦X⟧}
       (s.map fun x => rescale x (Q.map (algebraMap R A))).prod * hx
 
 end AlgebraCommRing
+
+/-- **The chain rule for a polynomial in a power series**: for `P(X, Y)` with coefficients in
+`R[X]` and a series `g`, `(P(X, g))' = Q(X, g) + P_Y(X, g) g'`, where `Q` differentiates every
+coefficient of `P` (Mathlib's `Derivation.mapCoeffs` for `Polynomial.derivative'`, read as a
+polynomial through `PolynomialModule.equivPolynomial`). -/
+theorem derivative_aeval_polynomial {R : Type*} [CommRing R] (g : R⟦X⟧)
+    (P : Polynomial (Polynomial R)) :
+    d⁄dX (Polynomial.aeval g P) =
+      Polynomial.aeval g (PolynomialModule.equivPolynomial (Polynomial.derivative'.mapCoeffs P)) +
+        Polynomial.aeval g (Polynomial.derivative P) * d⁄dX g := by
+  rw [PolynomialModule.aeval_equivPolynomial, ← smul_eq_mul]
+  exact Polynomial.derivative'.apply_aeval_eq' (derivative (R := R)) (Algebra.linearMap _ _)
+    (fun p ↦ (derivative_algebraMap_polynomial (A := R) p).symm) g P
 
 /-- In prime characteristic, a series with zero derivative has no coefficients outside the
 multiples of the characteristic. -/

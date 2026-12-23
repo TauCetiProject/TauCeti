@@ -12,6 +12,9 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.Basic.Real.ConjExponents
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Average
+import Mathlib.Analysis.Convex.Integral
+import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
+import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.IntegrableOn
@@ -61,11 +64,24 @@ expected products without any independence assumption.
 * `TauCeti.lintegral_mul_le_of_inv_add_inv_eq`: the three-exponent Hölder inequality.
 * `TauCeti.lintegral_mul_le_rpow_mul_eLpNorm`: uniform `1 < p ≤ ∞` Hölder bound
   `∫⁻ k g ≤ (∫⁻ k ^ (1 - 1/p)⁻¹) ^ (1 - 1/p) * ‖g‖_p`.
+* `TauCeti.lintegral_rpow_sub_one_mul_le`: Hölder's inequality
+  `∫⁻ h ^ (P - 1) φ ≤ ‖h‖_P ^ (P - 1) ‖φ‖_P` for `P ≥ 1`.
 * `TauCeti.integral_rpow_mul_rpow_le`: Hölder's inequality `∫ f ^ p g ^ q ≤ (∫ f) ^ p (∫ g) ^ q`
   for nonnegative integrable real functions and exponents with `p + q = 1`.
+* `TauCeti.lintegral_rpow_le_rpow_mul_rpow`: log-convexity of moments,
+  `∫⁻ f ^ ((1 - t) r + t s) ≤ (∫⁻ f ^ r) ^ (1 - t) (∫⁻ f ^ s) ^ t` for `r, s ≥ 0` and
+  `0 ≤ t ≤ 1`.
+* `TauCeti.lintegral_ofReal_exp_mul_add_mul_le`: log-convexity of exponential moments,
+  `∫⁻ exp (a f + b g) ≤ (∫⁻ exp f) ^ a (∫⁻ exp g) ^ b` for `a, b ≥ 0` with `a + b = 1`.
+* `TauCeti.lintegral_rpow_mul_rpow_rpow_le`: Hölder's inequality for a geometric mean in `Lʳ`,
+  `‖Ψ ^ (1 / q) Φ ^ (1 - 1 / q)‖ᵣ ≤ ‖Ψ‖ᵣ ^ (1 / q) ‖Φ‖ᵣ ^ (1 - 1 / q)` for `1 ≤ q` and `0 < r`.
 * `TauCeti.lintegral_ofReal_rpow_mul_eNorm_le`: Hölder's inequality for `w ^ (γ - 1) ‖g‖ₑ`.
 * `TauCeti.lintegral_mul_sq_le_weighted`: Cauchy–Schwarz with reciprocal weights.
 * `TauCeti.integral_mul_inner_le`: the weighted Young inequality for a pairing.
+* `TauCeti.integral_norm_sq_le_two_mul_sq_mul_add`: `∫ ‖f‖² ≤ 2 c² (∫ ‖g‖² + ∫ ‖h‖²)` when
+  `‖f‖ ≤ c (‖g‖ + ‖h‖)` almost everywhere.
+* `TauCeti.integral_add_integral_le_of_ae_add_le`: `∫ f + ∫ h ≤ ∫ G` for nonnegative `f`, `h`
+  with `f + h ≤ G` almost everywhere and `G` integrable, without integrability of `f` or `h`.
 * `TauCeti.integral_mul_norm_sq_le_of_mul_le_integral_mul_inner` and
   `TauCeti.integral_mul_norm_sq_le_of_mul_le_integral_mul_inner_of_le`: weighted coercivity
   `δ ∫ w ‖η‖² ≤ ∫ w ⟪G, η⟫` bounds `∫ w ‖η‖²` by `δ⁻² ∫ w ‖G‖²`, also after changing to a
@@ -80,11 +96,17 @@ expected products without any independence assumption.
 * `MeasureTheory.sq_lintegral_le`: lower-integral Cauchy–Schwarz inequality; if `f` and `g` are
   a.e. measurable and `h x ^ 2 ≤ f x * g x` almost everywhere with respect to `μ`, then
   `(∫⁻ x, h x ∂μ) ^ 2 ≤ (∫⁻ x, f x ∂μ) * (∫⁻ x, g x ∂μ)`.
+* `MeasureTheory.MemLp.sq_integral_eq_measureReal_univ_mul_integral_sq_iff`: for a finite measure
+  `μ` and a real function `f` in `L²(μ)`, equality `(∫ f) ^ 2 = μ(univ) ∫ f ^ 2` in the
+  Cauchy–Schwarz inequality against the constant function `1` holds exactly when `f` is a.e. equal
+  to its average.
 
 ## References
 
 * G. B. Folland, *Real Analysis: Modern Techniques and Their Applications*, 2nd ed.,
   proof of Proposition 6.36.
+* G. H. Hardy, J. E. Littlewood and G. Pólya, *Inequalities*, 2nd ed., Cambridge University
+  Press, 1952, Theorem 197, for the log-convexity of moments.
 * `MeasureTheory.sq_lintegral_le` is adapted from `New.sq_lintegral_le` in
   `grh/src/Lib/General/Measure/IdempotentKernel.lean`
   (https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/Measure/IdempotentKernel.lean)
@@ -123,7 +145,7 @@ theorem lintegral_mul_sq_le_weighted {α : Type*} [MeasurableSpace α] {μ : Mea
       exact ENNReal.pow_rpow_inv_natCast two_ne_zero _
   simp only [Pi.mul_apply, Pi.div_apply] at h
   rw [lintegral_congr_ae heq] at h
-  simpa only [mul_pow, ENNReal.rpow_inv_natCast_pow two_ne_zero] using pow_le_pow_left' h 2
+  simpa only [mul_pow, ENNReal.rpow_inv_natCast_pow two_ne_zero] using pow_le_pow_left h 2
 
 variable {β : Type*} [MeasurableSpace β] {ν : Measure β}
 
@@ -196,6 +218,27 @@ theorem lintegral_mul_le_rpow_mul_eLpNorm {k g : β → ℝ≥0∞} (hk : AEMeas
           one_div, inv_inv]
         simp only [eNorm_eq_self]
 
+/-- **Hölder's inequality for a power of an `L^P` function.** For `P ≥ 1`,
+`∫⁻ h ^ (P - 1) φ ≤ ‖h‖_P ^ (P - 1) ‖φ‖_P`; for `P > 1` this is
+`ENNReal.lintegral_mul_rpow_le_lintegral_rpow_mul_lintegral_rpow` in `eLpNorm` form. -/
+theorem lintegral_rpow_sub_one_mul_le {h φ : β → ℝ≥0∞} (hh : AEMeasurable h ν)
+    (hφ : AEMeasurable φ ν) {P : ℝ} (hP : 1 ≤ P) :
+    ∫⁻ y, h y ^ (P - 1) * φ y ∂ν ≤
+      eLpNorm h (ENNReal.ofReal P) ν ^ (P - 1) * eLpNorm φ (ENNReal.ofReal P) ν := by
+  have hP0 : 0 < P := by linarith
+  have hp0 : ENNReal.ofReal P ≠ 0 := (ENNReal.ofReal_pos.2 hP0).ne'
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top hh.aestronglyMeasurable,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top hφ.aestronglyMeasurable]
+  simp only [ENNReal.toReal_ofReal hP0.le, eNorm_eq_self]
+  rcases hP.eq_or_lt with rfl | hP1
+  · simp
+  have hconj : P.HolderConjugate (P / (P - 1)) := Real.HolderConjugate.conjExponent hP1
+  simp_rw [mul_comm (h _ ^ (P - 1))]
+  refine (ENNReal.lintegral_mul_rpow_le_lintegral_rpow_mul_lintegral_rpow hconj hφ hh).trans_eq ?_
+  rw [mul_comm, ← ENNReal.rpow_mul]
+  congr 2
+  field_simp
+
 /-- **Hölder's inequality with weights summing to one.** For nonnegative integrable real functions
 `f` and `g` and exponents `p, q ≥ 0` with `p + q = 1`,
 `∫ f ^ p g ^ q ≤ (∫ f) ^ p (∫ g) ^ q`. This is the real form of
@@ -222,6 +265,57 @@ theorem integral_rpow_mul_rpow_le {f g : β → ℝ} (hf0 : 0 ≤ᵐ[ν] f) (hg0
   filter_upwards [hf0, hg0] with x hfx hgx
   rw [ENNReal.ofReal_mul (Real.rpow_nonneg hfx p), ENNReal.ofReal_rpow_of_nonneg hfx hp,
     ENNReal.ofReal_rpow_of_nonneg hgx hq]
+
+/-- **Log-convexity of moments.** For an a.e.-measurable `f : β → ℝ≥0∞`, nonnegative exponents
+`r` and `s`, and `0 ≤ t ≤ 1`,
+`∫⁻ f ^ ((1 - t) r + t s) ≤ (∫⁻ f ^ r) ^ (1 - t) (∫⁻ f ^ s) ^ t`.
+No finiteness hypothesis is needed in `ℝ≥0∞`. -/
+theorem lintegral_rpow_le_rpow_mul_rpow {f : β → ℝ≥0∞} (hf : AEMeasurable f ν) {r s t : ℝ}
+    (hr : 0 ≤ r) (hs : 0 ≤ s) (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1) :
+    ∫⁻ x, f x ^ ((1 - t) * r + t * s) ∂ν ≤
+      (∫⁻ x, f x ^ r ∂ν) ^ (1 - t) * (∫⁻ x, f x ^ s ∂ν) ^ t := by
+  have ht₁' : 0 ≤ 1 - t := sub_nonneg.2 ht₁
+  calc ∫⁻ x, f x ^ ((1 - t) * r + t * s) ∂ν = ∫⁻ x, (f x ^ r) ^ (1 - t) * (f x ^ s) ^ t ∂ν := by
+        refine lintegral_congr fun x ↦ ?_
+        rw [← ENNReal.rpow_mul, ← ENNReal.rpow_mul, ← ENNReal.rpow_add_of_nonneg _ _
+          (mul_nonneg hr ht₁') (mul_nonneg hs ht₀), mul_comm r, mul_comm s]
+    _ ≤ _ := ENNReal.lintegral_mul_norm_pow_le (hf.pow_const r) (hf.pow_const s) ht₁' ht₀
+          (sub_add_cancel 1 t)
+
+/-- **Log-convexity of exponential moments.** For a.e.-measurable real functions `f` and `g` and
+weights `a, b ≥ 0` with `a + b = 1`,
+`∫⁻ exp (a f + b g) ≤ (∫⁻ exp f) ^ a (∫⁻ exp g) ^ b`. This is Hölder's inequality for `exp f` and
+`exp g`; no finiteness hypothesis is needed in `ℝ≥0∞`. -/
+theorem lintegral_ofReal_exp_mul_add_mul_le {f g : β → ℝ} (hf : AEMeasurable f ν)
+    (hg : AEMeasurable g ν) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
+    ∫⁻ x, ENNReal.ofReal (Real.exp (a * f x + b * g x)) ∂ν ≤
+      (∫⁻ x, ENNReal.ofReal (Real.exp (f x)) ∂ν) ^ a *
+        (∫⁻ x, ENNReal.ofReal (Real.exp (g x)) ∂ν) ^ b := by
+  refine le_of_eq_of_le (lintegral_congr fun x ↦ ?_) (ENNReal.lintegral_mul_norm_pow_le
+    hf.exp.ennreal_ofReal hg.exp.ennreal_ofReal ha hb hab)
+  rw [ENNReal.ofReal_rpow_of_nonneg (Real.exp_pos _).le ha,
+    ENNReal.ofReal_rpow_of_nonneg (Real.exp_pos _).le hb, ← ENNReal.ofReal_mul (by positivity),
+    ← Real.exp_mul, ← Real.exp_mul, ← Real.exp_add, mul_comm a, mul_comm b]
+
+/-- **Hölder's inequality for a geometric mean in `Lʳ`.** For `1 ≤ q` and `0 < r`, the geometric
+mean `Ψ ^ (1 / q) Φ ^ (1 - 1 / q)` of two a.e. measurable functions satisfies
+`‖Ψ ^ (1 / q) Φ ^ (1 - 1 / q)‖ᵣ ≤ ‖Ψ‖ᵣ ^ (1 / q) ‖Φ‖ᵣ ^ (1 - 1 / q)`, written with integrals.
+This is `ENNReal.lintegral_mul_norm_pow_le` for `Ψ ^ r` and `Φ ^ r` with the weights `1 / q` and
+`1 - 1 / q`. -/
+theorem lintegral_rpow_mul_rpow_rpow_le {Ψ Φ : β → ℝ≥0∞} (hΨ : AEMeasurable Ψ ν)
+    (hΦ : AEMeasurable Φ ν) {q r : ℝ} (hq : 1 ≤ q) (hr : 0 < r) :
+    (∫⁻ x, (Ψ x ^ q⁻¹ * Φ x ^ ((q - 1) / q)) ^ r ∂ν) ^ r⁻¹ ≤
+      (∫⁻ x, Ψ x ^ r ∂ν) ^ (q * r)⁻¹ * (∫⁻ x, Φ x ^ r ∂ν) ^ ((q - 1) / (q * r)) := by
+  have hq0 : 0 < q := zero_lt_one.trans_le hq
+  calc _ ≤ ((∫⁻ x, Ψ x ^ r ∂ν) ^ q⁻¹ * (∫⁻ x, Φ x ^ r ∂ν) ^ ((q - 1) / q)) ^ r⁻¹ := by
+        gcongr
+        refine le_of_eq_of_le (lintegral_congr fun x ↦ ?_)
+          (ENNReal.lintegral_mul_norm_pow_le (hΨ.pow_const r) (hΦ.pow_const r)
+            (inv_nonneg.2 hq0.le) (div_nonneg (by linarith) hq0.le) (by field_simp; ring))
+        simp only [ENNReal.mul_rpow_of_nonneg _ _ hr.le, ← ENNReal.rpow_mul, mul_comm r]
+    _ = _ := by
+        simp only [ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hr.le), ← ENNReal.rpow_mul]
+        congr 2 <;> field_simp
 
 /-- **Hölder's inequality for a power times a norm.** If `p'` and `p` are conjugate exponents and
 `(γ - 1) p' = q`, then `∫⁻ w ^ (γ - 1) ‖g‖ₑ ≤ (∫⁻ w ^ q) ^ (1/p') ‖g‖_{Lᵖ}`. -/
@@ -334,7 +428,8 @@ theorem integral_rpow_mul_norm_rpow_le_of_ae_le {E : Type*} [NormedAddCommGroup 
     exact hx.2)
   -- Hölder's inequality with exponents `q'` and `q`.
   have hgγ : MemLp (fun x => ‖g x‖ ^ γ) (ENNReal.ofReal q) ν := by
-    have h := hg.norm_rpow_div (ENNReal.ofReal γ)
+    have h := hg.norm_rpow_div (q := ENNReal.ofReal γ) (Or.inr (by simpa using hγ0))
+      ENNReal.ofReal_ne_top
     rwa [← ENNReal.ofReal_div_of_pos hγ0, ENNReal.toReal_ofReal hγ0.le,
       show γ * q / γ = q by field_simp] at h
   have hθγ : MemLp (fun x => θ x ^ γ) (ENNReal.ofReal q') ν :=
@@ -442,6 +537,43 @@ theorem setAverage_le_of_setIntegral_le_add_sq_mul_norm_sq {E : Type*} [NormedAd
   rw [inv_pow]
   field_simp
   ring
+
+/-- **Squared integral bound from a pointwise bound by a sum.** If `‖f‖ ≤ c (‖g‖ + ‖h‖)` almost
+everywhere, with `‖g‖²` and `‖h‖²` integrable, then `∫ ‖f‖² ≤ 2 c² (∫ ‖g‖² + ∫ ‖h‖²)`. The
+functions are sections of families of seminormed groups, such as the fibres of a vector bundle. -/
+theorem integral_norm_sq_le_two_mul_sq_mul_add {c : ℝ} {E₁ E₂ E₃ : β → Type*}
+    [∀ x, SeminormedAddCommGroup (E₁ x)] [∀ x, SeminormedAddCommGroup (E₂ x)]
+    [∀ x, SeminormedAddCommGroup (E₃ x)] {f : (x : β) → E₁ x} {g : (x : β) → E₂ x}
+    {h : (x : β) → E₃ x} (hg : Integrable (fun x ↦ ‖g x‖ ^ 2) ν)
+    (hh : Integrable (fun x ↦ ‖h x‖ ^ 2) ν) (hf : ∀ᵐ x ∂ν, ‖f x‖ ≤ c * (‖g x‖ + ‖h x‖)) :
+    ∫ x, ‖f x‖ ^ 2 ∂ν ≤ 2 * c ^ 2 * (∫ x, ‖g x‖ ^ 2 ∂ν + ∫ x, ‖h x‖ ^ 2 ∂ν) := by
+  rw [← integral_add hg hh, ← integral_const_mul]
+  refine integral_mono_of_nonneg (.of_forall fun x ↦ by positivity) ((hg.add hh).const_mul _) ?_
+  filter_upwards [hf] with x hx
+  have hsq : ‖f x‖ ^ 2 ≤ (c * (‖g x‖ + ‖h x‖)) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hx 2
+  nlinarith [sq_nonneg (‖g x‖ - ‖h x‖)]
+
+/-- **Integrable majorant of a sum of nonnegative functions.** If `0 ≤ f`, `0 ≤ h` and
+`f + h ≤ G` almost everywhere with `G` integrable, then `∫ f + ∫ h ≤ ∫ G`. No integrability of `f`
+or `h` is needed, since a non-integrable one has integral zero. -/
+theorem integral_add_integral_le_of_ae_add_le {f h G : β → ℝ} (hf : 0 ≤ᵐ[ν] f)
+    (hh : 0 ≤ᵐ[ν] h) (hG : Integrable G ν) (hle : ∀ᵐ x ∂ν, f x + h x ≤ G x) :
+    ∫ x, f x ∂ν + ∫ x, h x ∂ν ≤ ∫ x, G x ∂ν := by
+  by_cases hfi : Integrable f ν
+  · by_cases hhi : Integrable h ν
+    · rw [← integral_add hfi hhi]
+      exact integral_mono_ae (hfi.add hhi) hG hle
+    · rw [integral_undef hhi, add_zero]
+      refine integral_mono_of_nonneg hf hG ?_
+      filter_upwards [hh, hle] with x h₁ h₂
+      simp only [Pi.zero_apply] at h₁
+      linarith
+  · rw [integral_undef hfi, zero_add]
+    refine integral_mono_of_nonneg hh hG ?_
+    filter_upwards [hf, hle] with x h₁ h₂
+    simp only [Pi.zero_apply] at h₁
+    linarith
+
 end TauCeti
 
 namespace MeasureTheory
@@ -490,5 +622,28 @@ theorem sq_lintegral_le {Z : Type*} [MeasurableSpace Z] {μ : Measure Z} {f g h 
         lintegral_mono_ae (h_sq.mono fun _ hx ↦ ENNReal.sq_le_mul_iff.mp hx)
     _ ≤ (∫⁻ x, f x ∂μ) ^ (2 : ℝ)⁻¹ * (∫⁻ x, g x ∂μ) ^ (2 : ℝ)⁻¹ :=
         ENNReal.lintegral_mul_norm_pow_le hf hg (by positivity) (by positivity) (by norm_num)
+
+/-- **The equality case of the Cauchy–Schwarz inequality against a constant.** For a finite
+measure `μ` and a real function `f` in `L²(μ)`, `(∫ f) ^ 2 = μ(univ) ∫ f ^ 2` if and only if `f` is
+almost everywhere equal to its average `⨍ x, f x ∂μ`. -/
+theorem MemLp.sq_integral_eq_measureReal_univ_mul_integral_sq_iff {Z : Type*}
+    [MeasurableSpace Z] {μ : Measure Z} [IsFiniteMeasure μ] {f : Z → ℝ} (hf : MemLp f 2 μ) :
+    (∫ x, f x ∂μ) ^ 2 = μ.real Set.univ * ∫ x, f x ^ 2 ∂μ ↔ f =ᵐ[μ] fun _ ↦ ⨍ x, f x ∂μ := by
+  rcases eq_zero_or_neZero μ with rfl | hμ
+  · simp [Filter.EventuallyEq]
+  have hM : μ.real Set.univ ≠ 0 := measureReal_univ_ne_zero
+  constructor
+  · intro heq
+    -- Equality in Jensen's inequality for the strictly convex function `x ↦ x ^ 2`.
+    refine ((Even.strictConvexOn_pow even_two two_ne_zero).ae_eq_const_or_map_average_lt
+      (continuous_pow 2).continuousOn isClosed_univ (by simp) (hf.integrable one_le_two)
+      hf.integrable_sq).resolve_right (Eq.not_gt ?_)
+    simp only [average_eq, smul_eq_mul, mul_pow, heq]
+    field_simp
+  · intro h
+    have hsq : ∫ x, f x ^ 2 ∂μ = μ.real Set.univ * (⨍ x, f x ∂μ) ^ 2 := by
+      rw [integral_congr_ae (h.mono fun x hx ↦ congrArg (· ^ 2) hx), integral_const, smul_eq_mul]
+    rw [hsq, average_eq, smul_eq_mul]
+    field_simp
 
 end MeasureTheory

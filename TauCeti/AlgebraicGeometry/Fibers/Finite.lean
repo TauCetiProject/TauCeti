@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
+public import TauCeti.AlgebraicGeometry.Fibers.GenericPoint
 
 /-!
 # Finite fibres
@@ -23,10 +24,14 @@ These are pointwise forms of Mathlib's
 once. They are used for morphisms that are only controlled over some points of the target,
 such as alterations over the generic points of their target.
 
+Base change of a quasi-compact, locally quasi-finite morphism to a field is finite.
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.isFinite_fiberToSpecResidueField_of_comp`:
   finiteness of a composite fibre implies finiteness of the first morphism's fibre.
+* `AlgebraicGeometry.Scheme.Hom.isFinite_pullback_snd_of_field`:
+  base change of a quasi-compact, locally quasi-finite morphism to a field is finite.
 * `AlgebraicGeometry.Scheme.Hom.isArtinianScheme_fiber_of_isFinite_fiberToSpecResidueField`:
   a fibre that is finite over the residue field of its point is an Artinian scheme.
 * `AlgebraicGeometry.Scheme.Hom.isDiscrete_preimage_singleton_of_isFinite_fiberToSpecResidueField`
@@ -37,6 +42,8 @@ such as alterations over the generic points of their target.
 * `AlgebraicGeometry.Scheme.Hom.isFinite_fiberToSpecResidueField_iff_finite_preimage_singleton`:
   for morphisms locally of finite type, the fibre morphism is finite exactly when the
   set-theoretic fibre is finite.
+* `AlgebraicGeometry.Scheme.Hom.isFiberGenericPoint_of_locallyQuasiFinite`: every point is a
+  generic point of its fibre under a locally quasi-finite morphism.
 -/
 
 public section
@@ -88,6 +95,12 @@ theorem isFinite_fiberToSpecResidueField_of_comp (f : X ⟶ Y) (g : Y ⟶ Z) (y 
   have : IsFinite (i ≫ p) := inferInstance
   simpa [i, p] using this
 
+/-- The base change of a quasi-compact, locally quasi-finite morphism to a field is finite. -/
+instance isFinite_pullback_snd_of_field (f : X ⟶ Y) [LocallyQuasiFinite f] [QuasiCompact f]
+    {K : Type u} [Field K] (g : Spec (.of K) ⟶ Y) : IsFinite (pullback.snd f g) := by
+  have : IsLocallyArtinian (Spec (.of K)) := Scheme.isLocallyArtinianScheme_Spec.mpr inferInstance
+  exact IsFinite.of_locallyQuasiFinite _
+
 /-- The scheme-theoretic fibre of `f` at `y` is an Artinian scheme when it is finite over
 `Spec κ(y)`. -/
 theorem isArtinianScheme_fiber_of_isFinite_fiberToSpecResidueField (f : X ⟶ Y) (y : Y)
@@ -130,5 +143,13 @@ theorem isFinite_fiberToSpecResidueField_iff_finite_preimage_singleton (f : X �
   have : LocallyQuasiFinite (f.fiberToSpecResidueField y) :=
     .of_finite_preimage_singleton _ fun _ ↦ Set.toFinite _
   exact .of_locallyQuasiFinite _
+
+/-- Every point is a generic point of its fibre under a locally quasi-finite morphism, whose fibres
+are discrete. -/
+@[simp]
+lemma isFiberGenericPoint_of_locallyQuasiFinite (f : X ⟶ Y) [LocallyQuasiFinite f] (x : X) :
+    f.IsFiberGenericPoint x :=
+  (f.isFiberGenericPoint_iff_forall_specializes x).mpr fun _ hz hzx ↦
+    (f.isDiscrete_preimage_singleton (f x)).eq_of_specializes hzx hz rfl
 
 end AlgebraicGeometry.Scheme.Hom

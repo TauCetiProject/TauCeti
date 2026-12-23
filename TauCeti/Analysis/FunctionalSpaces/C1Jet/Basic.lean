@@ -52,6 +52,9 @@ it is determined by the values (`TauCeti.C1Jet.ext_value`) and the jets are exac
   continuous linear maps.
 * `TauCeti.C1Jet.evalCLM`, `TauCeti.C1Jet.derivEvalCLM`: evaluation of the value and of the
   derivative at a point, continuous linear maps of norm at most one.
+* `TauCeti.C1Jet.id`: the identity jet.
+* `TauCeti.C1Jet.ofHasFDerivWithinAt`: a jet from a continuous value and derivative, given an
+  extension with that within-derivative on `K`, without convexity or uniqueness assumptions.
 * `TauCeti.C1Jet.ofContDiffOn`: the jet `(f, fderivWithin ℝ f K)` of a function `C¹` on `K`.
 
 ## Main results
@@ -63,9 +66,12 @@ it is determined by the values (`TauCeti.C1Jet.ext_value`) and the jets are exac
   along segments in `K`, with constant `‖j.deriv‖`.
 * `TauCeti.C1Jet.norm_value_sub_sub_deriv_le`: the first-order Taylor remainder along a segment is
   controlled by the oscillation of the derivative on that segment.
+* `TauCeti.sub_eq_integral_of_hasFDerivWithinAt`: a function with continuous within-derivatives
+  along a segment in `K` satisfies the segment identity there.
 * `TauCeti.C1Jet.hasFDerivWithinAt`, `TauCeti.C1Jet.contDiffOn`, `TauCeti.C1Jet.fderivWithin_eq`:
   on a compact convex set, every extension of the value is `C¹` on `K`, with derivative within `K`
-  given by the derivative component.
+  given by the derivative component. More generally, on any convex subset `S` of `K` the
+  derivative component is a derivative within `S` (`TauCeti.C1Jet.hasFDerivWithinAt_of_subset`).
 * `TauCeti.C1Jet.ext_value`: with unique within-derivatives, a jet is determined by its values.
 
 ## References
@@ -118,10 +124,10 @@ private def segmentIntegralₗ {x y : K} (h : segment ℝ (x : E) y ⊆ K) :
   toFun D :=
     ∫ t : I, D ⟨lineMap (x : E) y (t : ℝ), h (lineMap_mem_segment ℝ _ _ t.property)⟩ ((y : E) - x)
   map_add' D D' := by
-    simp only [ContinuousMap.add_apply, add_apply]
+    simp only [add_apply, add_apply]
     exact integral_add (integrable_segment h D) (integrable_segment h D')
   map_smul' c D := by
-    simp only [ContinuousMap.smul_apply, smul_apply, RingHom.id_apply]
+    simp only [smul_apply, smul_apply, RingHom.id_apply]
     exact integral_smul c _
 
 variable (𝕜 V) in
@@ -168,6 +174,33 @@ theorem isClosed_c1JetSubmodule :
   simp only [c1JetSubmodule, Submodule.coe_iInf]
   exact isClosed_iInter fun x ↦ isClosed_iInter fun y ↦ isClosed_iInter fun h ↦
     ContinuousLinearMap.isClosed_ker _
+
+omit [CompactSpace K] in
+/-- **The fundamental theorem of calculus along a segment in `K`.** If a function `g` has
+derivative `D z` within a segment `[x, y] ⊆ K` at every point `z` of the segment, where `D` is
+continuous on `K`, then `g y - g x = ∫₀¹ D (x + t (y - x)) (y - x) dt`: the pair `(g, D)` satisfies
+the segment identity along `[x, y]`. -/
+theorem sub_eq_integral_of_hasFDerivWithinAt [CompleteSpace V] {D : C(K, E →L[ℝ] V)} {g : E → V}
+    {x y : K} (h : segment ℝ (x : E) y ⊆ K)
+    (hD : ∀ z : K, (z : E) ∈ segment ℝ (x : E) y →
+      HasFDerivWithinAt g (D z) (segment ℝ (x : E) y) z) :
+    g y - g x =
+      ∫ t : I, D ⟨lineMap (x : E) y (t : ℝ), h (lineMap_mem_segment ℝ _ _ t.property)⟩
+        ((y : E) - x) := by
+  classical
+  let D' : E → E →L[ℝ] V := fun z ↦ if hz : z ∈ K then D ⟨z, hz⟩ else 0
+  have hD' (z : K) : D' z = D z := dite_eq_left z.property
+  have hDc : ContinuousOn D' K := by
+    rw [continuousOn_iff_continuous_domRestrict]
+    exact D.continuous.congr fun z ↦ (hD' z).symm
+  have hftc := ((convex_segment (x : E) y).starConvex (left_mem_segment ℝ _ _))
+    |>.sub_eq_intervalIntegral_lineMap_apply (hDc.mono h)
+      (fun z hz ↦ hD' ⟨z, h hz⟩ ▸ hD ⟨z, h hz⟩ hz) (right_mem_segment ℝ _ _)
+  rw [intervalIntegral_eq_integral_unitInterval] at hftc
+  rw [hftc]
+  exact integral_congr_ae (.of_forall fun t ↦
+    congrArg (fun L : E →L[ℝ] V ↦ L ((y : E) - x))
+      (hD' ⟨lineMap (x : E) y (t : ℝ), h (lineMap_mem_segment ℝ _ _ t.property)⟩))
 
 end Submodule
 
@@ -244,6 +277,20 @@ theorem value_mk (f : C(K, V)) (D : C(K, E →L[ℝ] V)) (h) :
 theorem deriv_mk (f : C(K, V)) (D : C(K, E →L[ℝ] V)) (h) :
     (mk f D h : C1Jet 𝕜 K V).deriv = D :=
   (rfl)
+
+variable (K) in
+/-- The identity jet, with value the inclusion of `K` and derivative the identity on `E`. -/
+def id [CompleteSpace E] : C1Jet ℝ K E :=
+  mk ⟨Subtype.val, continuous_subtypeVal⟩ (.const K (ContinuousLinearMap.id ℝ E))
+    fun x y _ => by simp [integral_const, probReal_univ]
+
+@[simp]
+theorem value_id_apply [CompleteSpace E] (x : K) : (id K).value x = (x : E) := by
+  simp [id]
+
+@[simp]
+theorem deriv_id_apply [CompleteSpace E] (x : K) : (id K).deriv x = ContinuousLinearMap.id ℝ E := by
+  simp [id]
 
 @[simp]
 theorem value_zero : (0 : C1Jet 𝕜 K V).value = 0 :=
@@ -419,27 +466,33 @@ theorem norm_value_sub_sub_deriv_le [CompleteSpace V] (j : C1Jet 𝕜 K V) {x y 
   -- The integrand is that of the segment integral of `D - D x`.
   have hD := norm_integral_segment_le h (j.deriv - .const K (j.deriv x)) fun z hz ↦ by
     simpa using hC z hz
-  simp only [ContinuousMap.coe_sub, ContinuousMap.coe_const, Pi.sub_apply, Function.const_apply,
-    sub_apply] at hD
+  simp only [ContinuousMap.coe_const, Function.const_apply, sub_apply] at hD
   exact hD
 
 /-! ### Jets and derivatives within `K` -/
 
-/-- On a convex set, the derivative component of a jet is the derivative within `K` of every
-function on `E` extending its value. -/
-theorem hasFDerivWithinAt [CompleteSpace V] (j : C1Jet 𝕜 K V) (hK : Convex ℝ K) {g : E → V}
-    (hg : ∀ x : K, g x = j.value x) (x : K) : HasFDerivWithinAt g (j.deriv x) K x := by
+/-- On a convex subset `S` of `K`, the derivative component of a jet is the derivative within `S`
+of every function on `E` extending its value. -/
+theorem hasFDerivWithinAt_of_subset [CompleteSpace V] (j : C1Jet 𝕜 K V) {S : Set E}
+    (hS : Convex ℝ S) (hSK : S ⊆ K) {g : E → V} (hg : ∀ x : K, g x = j.value x) (x : K)
+    (hx : (x : E) ∈ S) : HasFDerivWithinAt g (j.deriv x) S x := by
   refine .of_isLittleO <| Asymptotics.isLittleO_iff.2 fun ε hε ↦ ?_
   obtain ⟨δ, hδ, hD⟩ := Metric.continuous_iff.1 j.deriv.continuous x ε hε
-  filter_upwards [inter_mem_nhdsWithin K (Metric.ball_mem_nhds (x : E) hδ),
-    self_mem_nhdsWithin] with y hy hyK
-  lift y to K using hyK
+  filter_upwards [inter_mem_nhdsWithin S (Metric.ball_mem_nhds (x : E) hδ),
+    self_mem_nhdsWithin] with y hy hyS
+  lift y to K using hSK hyS
   rw [hg, hg]
-  refine j.norm_value_sub_sub_deriv_le (hK.segment_subset x.property y.property) fun z hz ↦ ?_
+  refine j.norm_value_sub_sub_deriv_le ((hS.segment_subset hx hyS).trans hSK) fun z hz ↦ ?_
   rw [← dist_eq_norm]
   refine (hD z ?_).le
   rw [Subtype.dist_eq, dist_eq_norm]
   exact (norm_sub_le_of_mem_segment hz).trans_lt (mem_ball_iff_norm.1 hy.2)
+
+/-- On a convex set, the derivative component of a jet is the derivative within `K` of every
+function on `E` extending its value. -/
+theorem hasFDerivWithinAt [CompleteSpace V] (j : C1Jet 𝕜 K V) (hK : Convex ℝ K) {g : E → V}
+    (hg : ∀ x : K, g x = j.value x) (x : K) : HasFDerivWithinAt g (j.deriv x) K x :=
+  j.hasFDerivWithinAt_of_subset hK subset_rfl hg x x.property
 
 /-- On a convex set, every function on `E` extending the value of a jet is `C¹` on `K`. -/
 theorem contDiffOn [CompleteSpace V] (j : C1Jet 𝕜 K V) (hK : Convex ℝ K) {g : E → V}
@@ -473,23 +526,37 @@ theorem ext_value [CompleteSpace V] (hK : Convex ℝ K) (hKu : UniqueDiffOn ℝ 
   refine ext h (ContinuousMap.ext fun x ↦ ?_)
   rw [← j.fderivWithin_eq hK hKu hg, ← j'.fderivWithin_eq hK hKu (fun y ↦ (hg y).trans (by rw [h]))]
 
+/-- A continuous value and derivative form a jet if an extension of the value has that
+within-derivative at every point of `K`. No convexity or uniqueness of derivatives is needed. -/
+def ofHasFDerivWithinAt [CompleteSpace V] (f : C(K, V)) (D : C(K, E →L[ℝ] V))
+    {g : E → V} (hg : ∀ x : K, g x = f x)
+    (hD : ∀ x : K, HasFDerivWithinAt g (D x) K x) : C1Jet 𝕜 K V :=
+  mk f D fun x y h ↦ by
+    rw [← hg y, ← hg x]
+    exact sub_eq_integral_of_hasFDerivWithinAt h fun z _ ↦ (hD z).mono h
+
+@[simp]
+theorem value_ofHasFDerivWithinAt [CompleteSpace V] (f : C(K, V))
+    (D : C(K, E →L[ℝ] V)) {g : E → V} (hg : ∀ x : K, g x = f x)
+    (hD : ∀ x : K, HasFDerivWithinAt g (D x) K x) :
+    (ofHasFDerivWithinAt f D hg hD : C1Jet 𝕜 K V).value = f :=
+  (rfl)
+
+@[simp]
+theorem deriv_ofHasFDerivWithinAt [CompleteSpace V] (f : C(K, V))
+    (D : C(K, E →L[ℝ] V)) {g : E → V} (hg : ∀ x : K, g x = f x)
+    (hD : ∀ x : K, HasFDerivWithinAt g (D x) K x) :
+    (ofHasFDerivWithinAt f D hg hD : C1Jet 𝕜 K V).deriv = D :=
+  (rfl)
+
 variable (𝕜) in
 /-- The jet `(f, fderivWithin ℝ f K)` of a function that is `C¹` on a set `K` with unique
 within-derivatives. -/
 def ofContDiffOn [CompleteSpace V] (hKu : UniqueDiffOn ℝ K) {f : E → V}
     (hf : ContDiffOn ℝ 1 f K) : C1Jet 𝕜 K V :=
-  mk ⟨K.domRestrict f, hf.continuousOn.domRestrict⟩
+  ofHasFDerivWithinAt ⟨K.domRestrict f, hf.continuousOn.domRestrict⟩
     ⟨K.domRestrict (fderivWithin ℝ f K), (hf.continuousOn_fderivWithin hKu le_rfl).domRestrict⟩
-    fun x y h ↦ by
-      -- The fundamental theorem of calculus along the segment `[x, y]`, which is star-convex
-      -- with respect to `x`, with the derivative within `K` restricted to the segment.
-      have hftc := ((convex_segment (x : E) y).starConvex (left_mem_segment ℝ _ _))
-        |>.sub_eq_intervalIntegral_lineMap_apply
-          ((hf.continuousOn_fderivWithin hKu le_rfl).mono h)
-          (fun z hz ↦ ((hf.differentiableOn one_ne_zero z (h hz)).hasFDerivWithinAt).mono h)
-          (right_mem_segment ℝ _ _)
-      rw [intervalIntegral_eq_integral_unitInterval] at hftc
-      exact hftc
+    (fun _ ↦ rfl) fun x ↦ (hf.differentiableOn one_ne_zero x x.property).hasFDerivWithinAt
 
 @[simp]
 theorem value_ofContDiffOn_apply [CompleteSpace V] (hKu : UniqueDiffOn ℝ K) {f : E → V}

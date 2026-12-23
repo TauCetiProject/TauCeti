@@ -30,6 +30,8 @@ perfect summand orthogonally after localization.
 
 * `TauCeti.IntegralLattice.isPerfPair_localIntegralForm_of_isUnit_determinant`: the localized
   integral form is a perfect pairing when the determinant is a unit at `p`.
+* `TauCeti.IntegralLattice.isModular_one_localIntegralForm_of_isUnit_determinant`: equivalently,
+  it is `1`-modular.
 * `TauCeti.IntegralLattice.exists_binary_isPerfPair_isCompl_orthogonal_localIntegralForm`: a
   lattice of rank at least two unimodular at `p` splits off a perfect binary summand after
   localization, at every prime.
@@ -64,6 +66,14 @@ theorem isPerfPair_localIntegralForm_of_isUnit_determinant (L : IntegralLattice 
   rw [← L.det_toMatrix_localIntegralForm p (Module.finBasis ℤ L)] at hdet
   -- `LinearMap.BilinForm.toMatrix b` is defined as `LinearMap.toMatrix₂ b b`.
   exact Module.Basis.isPerfPair_of_isUnit_det _ _ _ hdet
+
+/-- **A lattice whose determinant is a unit at `p` has a `1`-modular localization**: the localized
+integral form is unimodular in the sense of `LinearMap.BilinForm.IsModular`. -/
+theorem isModular_one_localIntegralForm_of_isUnit_determinant (L : IntegralLattice V) (p : ℕ)
+    [Fact p.Prime] (hdet : IsUnit (L.determinant : ℤ_[p])) :
+    (L.localIntegralForm p).IsModular 1 :=
+  LinearMap.BilinForm.isModular_one_iff.mpr <|
+    L.isPerfPair_localIntegralForm_of_isUnit_determinant p hdet
 
 /-- **A lattice unimodular at `p` splits off a perfect binary summand.** If the rank is at least
 two and the determinant is a unit at `p`, the localization at `p` has a rank-two submodule

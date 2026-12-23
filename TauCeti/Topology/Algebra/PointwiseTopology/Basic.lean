@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Basic
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 
@@ -19,7 +20,12 @@ space of representations of `Γ` in `H` on which `H` acts by conjugation, and wh
 action is the starting point of character varieties.
 
 The topology is a scoped instance, `TauCeti.PointwiseTopology.topology`, available after
-`open scoped TauCeti.PointwiseTopology`.
+`open scoped TauCeti.PointwiseTopology`. The same topology on additive homomorphisms `M →+ N` is
+the scoped instance `TauCeti.PointwiseTopology.addTopology`, with the additive forms
+`TauCeti.PointwiseTopology.isEmbedding_coeFn_addMonoidHom`,
+`TauCeti.PointwiseTopology.continuous_eval_addMonoidHom`,
+`TauCeti.PointwiseTopology.continuous_iff_addMonoidHom` and
+`TauCeti.PointwiseTopology.isClosedEmbedding_coeFn_addMonoidHom` of the basic results below.
 
 A generating family `s : S → Γ` of a group identifies `Γ →* H` with a subspace of `H^S` by
 evaluation (`TauCeti.PointwiseTopology.isEmbedding_eval_generators`), a closed subspace when `H` is
@@ -42,9 +48,12 @@ homeomorphisms.
 
 ## Main definitions
 
-* `TauCeti.PointwiseTopology.topology`: the topology of pointwise convergence on `M →* N`.
+* `TauCeti.PointwiseTopology.topology`: the topology of pointwise convergence on `M →* N`, and
+  `TauCeti.PointwiseTopology.addTopology` on `M →+ N`.
 * `MulEquiv.monoidHomCongrLeftHomeomorph`: precomposition with an isomorphism, as a
   homeomorphism.
+* `ContinuousMulEquiv.monoidHomCongrRightHomeomorph`: postcomposition with an isomorphism of
+  topological monoids, as a homeomorphism.
 * `FreeGroupBasis.liftHomeomorph`: for a free group with basis indexed by `ι`, the homeomorphism
   `(ι → H) ≃ₜ (G →* H)`.
 
@@ -77,40 +86,54 @@ variable {M N : Type*} [MulOneClass M] [MulOneClass N] [TopologicalSpace N]
 /-- The topology of pointwise convergence on the monoid homomorphisms `M →* N`: the coarsest
 topology for which every evaluation `ρ ↦ ρ x` is continuous, induced from the product topology on
 `M → N`. It is a scoped instance in the namespace `TauCeti.PointwiseTopology`. -/
-@[expose, implicit_reducible]
+@[expose, implicit_reducible, to_additive addTopology
+/-- The topology of pointwise convergence on the additive homomorphisms `M →+ N`: the coarsest
+topology for which every evaluation `ρ ↦ ρ x` is continuous, induced from the product topology on
+`M → N`. It is a scoped instance in the namespace `TauCeti.PointwiseTopology`. -/]
 def topology : TopologicalSpace (M →* N) :=
   .induced (fun ρ ↦ ⇑ρ) Pi.topologicalSpace
 
-attribute [scoped instance] topology
+attribute [implicit_reducible] addTopology
+attribute [scoped instance] topology addTopology
 
 /-- The topology of pointwise convergence is the topology induced from the product topology. -/
+@[to_additive addTopology_eq_induced]
 theorem topology_eq_induced :
     (topology : TopologicalSpace (M →* N)) = .induced (fun ρ ↦ ⇑ρ) Pi.topologicalSpace :=
   (rfl)
 
 /-- Forgetting that a homomorphism is multiplicative embeds `M →* N` in `M → N`. -/
+@[to_additive isEmbedding_coeFn_addMonoidHom
+/-- Forgetting that a homomorphism is additive embeds `M →+ N` in `M → N`. -/]
 theorem isEmbedding_coeFn : IsEmbedding fun ρ : M →* N ↦ (ρ : M → N) :=
   ⟨⟨topology_eq_induced⟩, DFunLike.coe_injective⟩
 
 /-- Evaluation at an element is continuous. -/
-@[continuity, fun_prop]
+@[to_additive (attr := continuity, fun_prop) continuous_eval_addMonoidHom]
 theorem continuous_eval (x : M) : Continuous fun ρ : M →* N ↦ ρ x :=
   (continuous_apply x).comp isEmbedding_coeFn.continuous
 
 /-- A map into `M →* N` is continuous exactly when its composite with every evaluation is. -/
+@[to_additive continuous_iff_addMonoidHom
+/-- A map into `M →+ N` is continuous exactly when its composite with every evaluation is. -/]
 theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → M →* N} :
     Continuous f ↔ ∀ x, Continuous fun y ↦ f y x :=
   isEmbedding_coeFn.isInducing.continuous_iff.trans continuous_pi_iff
 
+@[to_additive instT2SpaceAddMonoidHom]
 instance instT2Space [T2Space N] : T2Space (M →* N) :=
   isEmbedding_coeFn.t2Space
 
 /-- For a Hausdorff target with continuous multiplication, the homomorphisms form a closed
 subspace of `M → N`. -/
+@[to_additive isClosedEmbedding_coeFn_addMonoidHom
+/-- For a Hausdorff target with continuous addition, the homomorphisms form a closed subspace of
+`M → N`. -/]
 theorem isClosedEmbedding_coeFn [ContinuousMul N] [T2Space N] :
     IsClosedEmbedding fun ρ : M →* N ↦ (ρ : M → N) :=
   ⟨isEmbedding_coeFn, MonoidHom.isClosed_range_coe M N⟩
 
+@[to_additive instCompactSpaceAddMonoidHom]
 instance instCompactSpace [ContinuousMul N] [T2Space N] [CompactSpace N] :
     CompactSpace (M →* N) :=
   isClosedEmbedding_coeFn.compactSpace
@@ -205,6 +228,31 @@ theorem monoidHomCongrLeftHomeomorph_symm_apply (e : M ≃* M') (ρ : M' →* N)
   (rfl)
 
 end MulEquiv
+
+namespace ContinuousMulEquiv
+
+variable {M N P : Type*} [MulOneClass M] [Monoid N] [Monoid P] [TopologicalSpace N]
+  [TopologicalSpace P]
+
+/-- Postcomposition with an isomorphism `e : N ≃ₜ* P` of topological monoids is a homeomorphism
+`(M →* N) ≃ₜ (M →* P)` for the topologies of pointwise convergence. -/
+def monoidHomCongrRightHomeomorph (e : N ≃ₜ* P) : (M →* N) ≃ₜ (M →* P) where
+  toEquiv := e.toMulEquiv.monoidHomCongrRightEquiv
+  continuous_toFun := MonoidHom.continuous_postcomp e.toMulEquiv.toMonoidHom e.continuous
+  continuous_invFun :=
+    MonoidHom.continuous_postcomp e.toMulEquiv.symm.toMonoidHom e.symm.continuous
+
+@[simp]
+theorem monoidHomCongrRightHomeomorph_apply_apply (e : N ≃ₜ* P) (ρ : M →* N) (x : M) :
+    e.monoidHomCongrRightHomeomorph ρ x = e (ρ x) :=
+  (rfl)
+
+@[simp]
+theorem monoidHomCongrRightHomeomorph_symm_apply_apply (e : N ≃ₜ* P) (ρ : M →* P) (x : M) :
+    e.monoidHomCongrRightHomeomorph.symm ρ x = e.symm (ρ x) :=
+  (rfl)
+
+end ContinuousMulEquiv
 
 namespace FreeGroupBasis
 

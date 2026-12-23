@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.Point
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
-import TauCeti.LinearAlgebra.Basis.SpanExtend
 import Mathlib.RingTheory.Etale.Kaehler
 
 /-!
@@ -45,6 +44,8 @@ minimal generating set of `𝔪_A` are `κ`-linearly independent in `κ ⊗[A] �
 
 ## Main results
 
+* `KaehlerDifferential.exists_retraction_kerCotangentToTensor_of_formallySmooth`: the conormal map
+  `I/I² → S ⊗[P] Ω[P⁄R]` admits a `P`-linear retraction when `S` is formally smooth over `R`.
 * `KaehlerDifferential.kerCotangentToTensor_injective_of_formallySmooth`: the conormal map
   `I/I² → S ⊗[P] Ω[P⁄R]` is injective when `S` is formally smooth over `R`.
 * `KaehlerDifferential.kerCotangentToTensor_bijective_of_formallyEtale`: it is bijective when `S`
@@ -55,9 +56,10 @@ minimal generating set of `𝔪_A` are `κ`-linearly independent in `κ ⊗[A] �
   `1 ⊗ d t_j` in `κ ⊗[A] Ω[A⁄k]`; in particular
   (`KaehlerDifferential.linearIndependent_tmul_D`) so do the elements of a minimal generating set
   of `𝔪_A`.
-* `KaehlerDifferential.exists_castLE_eq_and_basis_tmul_D`: for a local localization `L` of `A`,
-  essentially of finite type, such elements of `A` extend by further elements of `A` to a family
-  whose differentials form a basis of `κ ⊗[L] Ω[L⁄k]`.
+* `Ideal.linearIndependent_tmul_D_of_formallySmooth_quotient`: without assuming
+  formal smoothness of `κ`, if elements `t_j` lie in an ideal `J ≤ 𝔪_A` with `A ⧸ J` formally
+  smooth over `k` and have `κ`-linearly independent classes in `𝔪_A/𝔪_A²`, their differentials
+  `1 ⊗ d t_j` are `κ`-linearly independent in `κ ⊗[A] Ω[A⁄k]`.
 * `KaehlerDifferential.span_D_image_sup_eq_top`: if `P ⧸ I` is formally unramified over `R`, the
   `da` for `a ∈ I` generate `Ω[P⁄R]` modulo `I • Ω[P⁄R]`.
 * `KaehlerDifferential.exists_mem_and_mk_D_eq`: if `P ⧸ J` is formally unramified over `R`, every
@@ -69,7 +71,8 @@ minimal generating set of `𝔪_A` are `κ`-linearly independent in `κ ⊗[A] �
 
 * [Stacks Project, Tag 031I](https://stacks.math.columbia.edu/tag/031I): a quotient `P/I` is
   formally smooth exactly when the conormal sequence is split exact on the left, given `P`
-  formally smooth. Only the implication from formal smoothness to injectivity is used here, and it
+  formally smooth. We use the implication from formal smoothness to the existence of
+  a retraction of the conormal map. This
   needs no hypothesis on `P`.
 -/
 
@@ -85,13 +88,14 @@ variable {R P S : Type*} [CommRing R] [CommRing P] [CommRing S] [Algebra R P] [A
   [Algebra R S] [IsScalarTower R P S]
 
 /-- For a surjection `P → S` with kernel `I` onto a formally smooth `R`-algebra, the conormal map
-`I/I² → S ⊗[P] Ω[P⁄R]` is injective. -/
-theorem kerCotangentToTensor_injective_of_formallySmooth [Algebra.FormallySmooth R S]
+`I/I² → S ⊗[P] Ω[P⁄R]` admits a `P`-linear retraction. -/
+theorem exists_retraction_kerCotangentToTensor_of_formallySmooth [Algebra.FormallySmooth R S]
     (hf : Surjective (algebraMap P S)) :
-    Injective (kerCotangentToTensor R P S) := by
+    ∃ l : S ⊗[P] Ω[P⁄R] →ₗ[P] (RingHom.ker (algebraMap P S)).Cotangent,
+      l ∘ₗ kerCotangentToTensor R P S = LinearMap.id := by
   let f := IsScalarTower.toAlgHom R P S
   -- The kernel of `P/I² → S` is `I/I²`, which squares to zero.
-  have hnil : IsNilpotent (RingHom.ker f.kerSquareLift) :=
+  have hnil : IsNilpotent (RingHom.ker f.kerSquareLift.toRingHom) :=
     ⟨2, (congrArg (· ^ 2) f.ker_kerSquareLift).trans (Ideal.cotangentIdeal_square _)⟩
   have hsurj : Surjective f.kerSquareLift := by
     intro s
@@ -102,7 +106,14 @@ theorem kerCotangentToTensor_injective_of_formallySmooth [Algebra.FormallySmooth
   have hg : f.kerSquareLift.comp g = AlgHom.id R S :=
     AlgHom.ext <| Algebra.FormallySmooth.liftOfSurjective_apply _ _ hsurj hnil
   -- A section gives a retraction of the conormal map.
-  obtain ⟨l, hl⟩ := (retractionKerCotangentToTensorEquivSection (R := R) hf).symm ⟨g, hg⟩
+  exact ⟨_, ((retractionKerCotangentToTensorEquivSection (R := R) hf).symm ⟨g, hg⟩).property⟩
+
+/-- For a surjection `P → S` with kernel `I` onto a formally smooth `R`-algebra, the conormal map
+`I/I² → S ⊗[P] Ω[P⁄R]` is injective. -/
+theorem kerCotangentToTensor_injective_of_formallySmooth [Algebra.FormallySmooth R S]
+    (hf : Surjective (algebraMap P S)) :
+    Injective (kerCotangentToTensor R P S) := by
+  obtain ⟨l, hl⟩ := exists_retraction_kerCotangentToTensor_of_formallySmooth (R := R) hf
   exact LeftInverse.injective (g := l) fun x ↦ congr($hl x)
 
 /-- For a surjection `P → S` with kernel `I` onto a formally étale `R`-algebra, the conormal map
@@ -112,6 +123,46 @@ theorem kerCotangentToTensor_bijective_of_formallyEtale [Algebra.FormallyEtale R
     Bijective (kerCotangentToTensor R P S) := by
   refine ⟨kerCotangentToTensor_injective_of_formallySmooth hf, fun x ↦ ?_⟩
   exact (exact_kerCotangentToTensor_mapBaseChange R P S hf x).1 (Subsingleton.elim _ _)
+
+/-- When elements `t i` of an ideal `J ≤ 𝔪_A` in a local `k`-algebra `A` with `A ⧸ J` formally
+smooth over `k` have `κ`-linearly independent classes in `𝔪_A/𝔪_A²`, their differentials
+`1 ⊗ d(t i)` are `κ`-linearly independent in `κ ⊗[A] Ω[A⁄k]`, with no smoothness assumption on
+the residue field `κ`. -/
+theorem _root_.Ideal.linearIndependent_tmul_D_of_formallySmooth_quotient {k A ι : Type*}
+    [CommRing k]
+    [CommRing A] [Algebra k A] [IsLocalRing A] (J : Ideal A) (hJ : J ≤ maximalIdeal A)
+    [Algebra.FormallySmooth k (A ⧸ J)] {t : ι → J}
+    (ht : LinearIndependent (ResidueField A) fun i ↦
+      (maximalIdeal A).toCotangent ⟨t i, hJ (t i).property⟩) :
+    LinearIndependent (ResidueField A)
+      (fun i ↦ (1 : ResidueField A) ⊗ₜ[A] KaehlerDifferential.D k A (t i)) := by
+  let S := A ⧸ J
+  let κ := ResidueField A
+  have hker : RingHom.ker (algebraMap A S) = J := by
+    rw [Ideal.Quotient.algebraMap_eq, Ideal.mk_ker]
+  obtain ⟨l, hl⟩ := exists_retraction_kerCotangentToTensor_of_formallySmooth (R := k) (P := A)
+    (S := S) Ideal.Quotient.mk_surjective
+  let e : (RingHom.ker (algebraMap A S)).Cotangent ≃ₗ[A] J.Cotangent :=
+    Ideal.Cotangent.equivOfEq _ _ hker
+  let m : J.Cotangent →ₗ[A] CotangentSpace A :=
+    J.mapCotangent (maximalIdeal A) (AlgHom.id A A) hJ
+  let ψ : S ⊗[A] Ω[A⁄k] →ₗ[A] CotangentSpace A := m ∘ₗ e.toLinearMap ∘ₗ l
+  let Ψ : κ ⊗[A] Ω[A⁄k] →ₗ[κ] CotangentSpace A :=
+    (ψ ∘ₗ TensorProduct.mk A S _ 1).liftBaseChange κ
+  have hcomp : Ψ ∘ (fun i ↦ (1 : κ) ⊗ₜ[A] D k A (t i)) =
+      fun i ↦ (maximalIdeal A).toCotangent ⟨t i, hJ (t i).property⟩ := by
+    ext i
+    have htker : (t i : A) ∈ RingHom.ker (algebraMap A S) := hker.symm ▸ (t i).property
+    have h1 : l ((1 : S) ⊗ₜ[A] D k A (t i)) =
+        (RingHom.ker (algebraMap A S)).toCotangent ⟨t i, htker⟩ := by
+      have := congr($hl ((RingHom.ker (algebraMap A S)).toCotangent ⟨t i, htker⟩))
+      simpa only [LinearMap.comp_apply, LinearMap.id_apply,
+        kerCotangentToTensor_toCotangent] using this
+    simp only [Function.comp_apply, Ψ, LinearMap.liftBaseChange_tmul, one_smul,
+      ψ, LinearMap.comp_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap, h1, e, m,
+      Ideal.Cotangent.equivOfEq_toCotangent]
+    exact Ideal.mapCotangent_toCotangent J (maximalIdeal A) (AlgHom.id A A) hJ (t i)
+  exact LinearIndependent.of_comp Ψ (hcomp ▸ ht)
 
 /-- When the residue field `κ` of a local `k`-algebra `A` is formally smooth over `k`, elements
 `t i` of the maximal ideal whose classes in `𝔪/𝔪²` are `κ`-linearly independent have
@@ -123,20 +174,11 @@ theorem linearIndependent_tmul_D_of_linearIndependent_toCotangent {k A ι : Type
     (ht : LinearIndependent (ResidueField A) fun i ↦ (maximalIdeal A).toCotangent (t i)) :
     LinearIndependent (ResidueField A)
       (fun i ↦ (1 : ResidueField A) ⊗ₜ[A] KaehlerDifferential.D k A (t i)) := by
-  set κ := ResidueField A
-  have hker : RingHom.ker (algebraMap A κ) = maximalIdeal A := by
-    rw [ResidueField.algebraMap_eq, ker_residue]
-  have hsurj : Function.Surjective (algebraMap A κ) := by
-    rw [ResidueField.algebraMap_eq]
-    exact residue_surjective
-  have hinj := kerCotangentToTensor_injective_of_formallySmooth (R := k) (P := A) (S := κ) hsurj
-  let e := Ideal.Cotangent.equivOfEq (maximalIdeal A) (RingHom.ker (algebraMap A κ)) hker.symm
-  let φ : (maximalIdeal A).Cotangent →ₗ[κ] κ ⊗[A] Ω[A⁄k] :=
-    (kerCotangentToTensor k A κ ∘ₗ e.toLinearMap).extendScalarsOfSurjective hsurj
-  have hli := ht.map' φ (LinearMap.ker_eq_bot.mpr (hinj.comp e.injective))
-  convert hli using 1
-  ext i
-  simp [φ, e]
+  -- ResidueField A is the quotient by maximalIdeal A with its induced algebra structure.
+  have : Algebra.FormallySmooth k (A ⧸ maximalIdeal A) :=
+    ‹Algebra.FormallySmooth k (ResidueField A)›
+  exact Ideal.linearIndependent_tmul_D_of_formallySmooth_quotient
+    (maximalIdeal A) le_rfl (t := t) ht
 
 /-- For a minimal system of generators `t : Fin r → A` of the maximal ideal of a local ring `A`
 whose residue field `κ` is formally smooth over `k`, the tensors `1 ⊗ d(t j)` are `κ`-linearly
@@ -183,44 +225,6 @@ theorem exists_mem_and_mk_D_eq (J : Ideal P) [Algebra.FormallyUnramified R (P �
   rwa [kerCotangentToTensor_toCotangent, LinearEquiv.eq_symm_apply,
     TensorProduct.quotTensorEquivQuotSMul_mk_one_tmul] at hy
 
-/-- **Completing local equations to coordinates.** Let `L` be a localization of an `R`-algebra
-`A` which is a local ring, essentially of finite type over `R`, with residue field `κ` formally
-smooth over `R`. Elements `f₀, …, f_{r-1}` of `A` landing in the maximal ideal of `L`, with
-`κ`-linearly independent classes in `𝔪/𝔪²`, extend to elements `a₀, …, a_{n-1}` of `A`, the first
-`r` being the `fᵢ`, whose differentials `1 ⊗ d aⱼ` form a basis of `κ ⊗[L] Ω[L⁄R]`. -/
-theorem exists_castLE_eq_and_basis_tmul_D {A L : Type*} [CommRing A] [Algebra R A] [CommRing L]
-    [Algebra A L] [Algebra R L] [IsScalarTower R A L] [IsLocalRing L] (M : Submonoid A)
-    [IsLocalization M L] [Algebra.EssFiniteType R L] [Algebra.FormallySmooth R (ResidueField L)]
-    {r : ℕ} (f : Fin r → A) (hf : ∀ i, algebraMap A L (f i) ∈ maximalIdeal L)
-    (hli : LinearIndependent (ResidueField L)
-      fun i ↦ (maximalIdeal L).toCotangent ⟨algebraMap A L (f i), hf i⟩) :
-    ∃ (n : ℕ) (h : r ≤ n) (a : Fin n → A), (∀ i, a (Fin.castLE h i) = f i) ∧
-      LinearIndependent (ResidueField L)
-        (fun j ↦ (1 : ResidueField L) ⊗ₜ[L] D R L (algebraMap A L (a j))) ∧
-      span (ResidueField L)
-        (Set.range fun j ↦ (1 : ResidueField L) ⊗ₜ[L] D R L (algebraMap A L (a j))) = ⊤ := by
-  set κ := ResidueField L
-  let δ : A → κ ⊗[L] Ω[L⁄R] := fun x ↦ (1 : κ) ⊗ₜ[L] D R L (algebraMap A L x)
-  -- The differentials of elements of `A` span the fibre of `Ω[L⁄R]`.
-  have hspan : span κ (Set.range δ) = ⊤ := by
-    have h := congrArg (Submodule.baseChange κ)
-      (span_range_map_derivation_of_isLocalization R A L M)
-    rw [baseChange_span, baseChange_top, ← Set.range_comp] at h
-    convert h using 3
-    ext x
-    simp [δ, map_D]
-  obtain ⟨n', z, hz, hli', hsp', -⟩ :=
-    (linearIndependent_tmul_D_of_linearIndependent_toCotangent (k := R)
-      hli).exists_sumElim_mem_of_span_eq_top hspan
-  -- Choose preimages in `A` of the vectors added to the `fᵢ`.
-  choose g hg using hz
-  have hcomp : (δ ∘ Fin.append f g) ∘ finSumFinEquiv = Sum.elim (δ ∘ f) z := by
-    ext (i | j) <;> simp [hg]
-  refine ⟨r + n', Nat.le_add_right r n', Fin.append f g, Fin.append_left' f g,
-    (linearIndependent_equiv' finSumFinEquiv hcomp).mp hli', ?_⟩
-  refine (congrArg (span κ) ?_).trans hsp'
-  exact (finSumFinEquiv.surjective.range_comp _).symm.trans (congrArg Set.range hcomp)
-
 end KaehlerDifferential
 
 namespace AlgHom
@@ -232,7 +236,7 @@ attribute [local instance] RingHom.ker_isPrime
 /-- The residue field of a `k`-algebra at the kernel of a `k`-point is formally étale over `k`,
 being `k` itself. -/
 instance formallyEtale_residueField_ker :
-    Algebra.FormallyEtale k (RingHom.ker point).ResidueField :=
+    Algebra.FormallyEtale k (RingHom.ker (point : A →+* k)).ResidueField :=
   .of_equiv (AlgEquiv.ofBijective (Algebra.ofId k _) point.algebraMap_residueField_bijective)
 
 /-- **The conormal map at a rational point is bijective.** For the local ring `R` of a
@@ -240,7 +244,8 @@ instance formallyEtale_residueField_ker :
 hypothesis. -/
 theorem kerCotangentToTensor_residueField_bijective :
     Bijective (KaehlerDifferential.kerCotangentToTensor k
-      (Localization.AtPrime (RingHom.ker point)) (RingHom.ker point).ResidueField) :=
+      (Localization.AtPrime (RingHom.ker (point : A →+* k)))
+      (RingHom.ker (point : A →+* k)).ResidueField) :=
   KaehlerDifferential.kerCotangentToTensor_bijective_of_formallyEtale IsLocalRing.residue_surjective
 
 end AlgHom

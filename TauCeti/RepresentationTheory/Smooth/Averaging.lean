@@ -33,6 +33,8 @@ Bernstein's notes onto `V^U`.
 ## Main definitions
 
 * `Representation.smoothAverage σ hK`: the averaging projector `e_K : V →ₗ[A] V`.
+* `Representation.coinvariantsEquivInvariants σ hK`: the equivalence from the coinvariants `V_K` to
+  the invariants `V^K` induced by `e_K`.
 
 ## Main results
 
@@ -43,11 +45,14 @@ Bernstein's notes onto `V^U`.
   projection onto the invariants `V^K`, and it is idempotent
   (`Representation.smoothAverage_smoothAverage`, `Representation.smoothAverage_comp_smoothAverage`).
 * `Representation.smoothAverage_apply_apply`, `Representation.apply_smoothAverage_apply`:
-  `e_K (σ k v) = e_K v` and `σ k (e_K v) = e_K v`.
+  `e_K (σ k v) = e_K v` and `σ k (e_K v) = e_K v`, also as identities of linear maps
+  (`Representation.smoothAverage_comp`, `Representation.comp_smoothAverage`).
 * `Representation.ker_smoothAverage`: the kernel of `e_K` is the span of the vectors `σ k x - x`.
 * `Representation.relNorm_apply_eq_zero_of_mem_coinvariantsKer`: so a vector of that span fixed by
   an open subgroup `H` has zero relative norm over `H`.
-* `Representation.IntertwiningMap.map_smoothAverage`: `e_K` commutes with intertwining maps.
+* `Representation.IntertwiningMap.map_smoothAverage`: `e_K` commutes with intertwining maps, in
+  particular with every linear endomorphism commuting with the action
+  (`Representation.commute_smoothAverage`).
 * `Representation.map_smoothAverage_of_forall_apply_eq`: a linear map constant on the orbit of `v`
   does not see the average of `v`.
 * `Representation.map_apply_smoothAverage_of_factor`: for a `C`-invariant linear map `φ`, `e_C`
@@ -67,6 +72,8 @@ Bernstein's notes onto `V^U`.
 * `Representation.smoothAverage_apply_comm_of_mem_normalizer`,
   `Representation.smoothAverage_apply_comm_of_normal`: `e_C` commutes with `ρ g` whenever `g`
   normalizes `C` (in particular when `C` is normal).
+* `Convex.smoothAverage_mem`: over a linearly ordered field, the average of a vector lies in every
+  convex set containing its orbit.
 
 ## References
 
@@ -229,6 +236,29 @@ theorem ker_smoothAverage : LinearMap.ker (σ.smoothAverage hK) = Coinvariants.k
   · rintro _ ⟨⟨k, x⟩, rfl⟩
     simp
 
+/-- **Averaging identifies coinvariants with invariants**: the averaging projector induces a linear
+equivalence from the coinvariants `V_K` onto the invariants `V^K`. -/
+noncomputable def coinvariantsEquivInvariants : Coinvariants σ ≃ₗ[A] invariants σ :=
+  Submodule.quotientEquivOfIsCompl (Coinvariants.ker σ) (invariants σ) <| by
+    simpa only [ker_smoothAverage] using (σ.isProj_smoothAverage hK).isCompl.symm
+
+/-- The inverse equivalence sends an invariant vector to its class in the coinvariants. -/
+@[simp]
+theorem coinvariantsEquivInvariants_symm_apply (v : invariants σ) :
+    (σ.coinvariantsEquivInvariants hK).symm v = Coinvariants.mk σ v :=
+  -- `Coinvariants.mk σ` is by definition the quotient map by `Coinvariants.ker σ`.
+  Submodule.quotientEquivOfIsCompl_symm_apply _ _ _ v
+
+/-- The equivalence from coinvariants to invariants sends the class of `v` to its average. -/
+@[simp]
+theorem coe_coinvariantsEquivInvariants_mk (v : V) :
+    (σ.coinvariantsEquivInvariants hK (Coinvariants.mk σ v) : V) = σ.smoothAverage hK v := by
+  have h : Coinvariants.mk σ v = (σ.coinvariantsEquivInvariants hK).symm
+      ⟨σ.smoothAverage hK v, σ.smoothAverage_apply_mem_invariants hK v⟩ := by
+    rw [coinvariantsEquivInvariants_symm_apply, eq_comm, Coinvariants.mk_eq_iff]
+    exact σ.smoothAverage_apply_sub_mem_ker hK v
+  rw [h, LinearEquiv.apply_symm_apply]
+
 include hK in
 /-- A vector fixed by an open subgroup `H` and lying in the span of the vectors `σ k x - x` has
 zero relative norm over `H`: the relative norm is `[K : H]` times the average, which vanishes. -/
@@ -248,6 +278,23 @@ theorem IntertwiningMap.map_smoothAverage {ρ : Representation A K W} [IsSmooth 
     ρ.smoothAverage_apply_eq_relNorm hK hH (f.stabilizer_le v), map_smul, relNorm_apply,
     relNorm_apply, map_sum]
   simp only [f.isIntertwining]
+
+/-- The averaging projector absorbs the action on the right, as an identity of linear maps:
+`e_K ∘ σ k = e_K`. -/
+@[simp]
+theorem smoothAverage_comp (k : K) : σ.smoothAverage hK ∘ₗ σ k = σ.smoothAverage hK :=
+  LinearMap.ext (σ.smoothAverage_apply_apply hK k)
+
+/-- The averaging projector absorbs the action on the left, as an identity of linear maps:
+`σ k ∘ e_K = e_K`. -/
+@[simp]
+theorem comp_smoothAverage (k : K) : σ k ∘ₗ σ.smoothAverage hK = σ.smoothAverage hK :=
+  LinearMap.ext (σ.apply_smoothAverage_apply hK k)
+
+/-- The averaging projector commutes with every linear endomorphism commuting with the action. -/
+theorem commute_smoothAverage {f : Module.End A V} (hf : ∀ k, Commute f (σ k)) :
+    Commute f (σ.smoothAverage hK) :=
+  LinearMap.ext (IntertwiningMap.map_smoothAverage σ hK ⟨f, fun k ↦ (hf k).eq⟩)
 
 variable {σ} in
 include hK in
@@ -414,3 +461,21 @@ theorem smoothAverage_eq_averageMap [Fintype K] [TopologicalSpace K] [Separately
   exact σ.apply_eq_apply_of_quotientGroup_mk_eq hbot (QuotientGroup.out_eq' _).symm
 
 end Representation
+
+/-- **The average lies in the convex hull of the orbit.** If a smooth representation of a compact
+group over a linearly ordered field carries `v` into a convex set `s`, then `s` contains the average
+of `v`. For a finite group and an invariant set this is `Convex.averageMap_mem`. -/
+theorem Convex.smoothAverage_mem {𝕜 K V : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [Group K] [TopologicalSpace K] [SeparatelyContinuousMul K] [CompactSpace K] [AddCommGroup V]
+    [Module 𝕜 V] {σ : Representation 𝕜 K V} [Representation.IsSmooth σ]
+    (hK : TauCeti.HasUnitProOrder 𝕜 K) {s : Set V} (hs : Convex 𝕜 s) {v : V}
+    (hv : ∀ k, σ k v ∈ s) : σ.smoothAverage hK v ∈ s := by
+  have hH := Representation.IsSmooth.isOpen_stabilizer (ρ := σ) v
+  have := (σ.stabilizer v).quotient_finite_of_isOpen hH
+  have := Fintype.ofFinite (K ⧸ σ.stabilizer v)
+  rw [σ.smoothAverage_apply_of_le hK hH le_rfl, finsum_eq_sum_of_fintype, Finset.smul_sum,
+    Ring.inverse_eq_inv']
+  refine hs.sum_mem (fun _ _ ↦ inv_nonneg.2 (Nat.cast_nonneg _)) ?_ fun q _ ↦ hv q.out
+  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Nat.card_eq_fintype_card,
+    ← Subgroup.index_eq_card]
+  exact mul_inv_cancel₀ (hK.isUnit_index hH).ne_zero

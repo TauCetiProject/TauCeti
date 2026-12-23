@@ -340,15 +340,17 @@ theorem map_piLpCongrRight_of_forall_eq {e : ι → 𝕜 ≃ₗᵢ[𝕜] 𝕜} (
       simp [he j k, hk (u j), mul_comm]
     simpa [hu'] using U.smul_mem (e k 1) hu
 
-/-- If a diagonal unitary fixes the line spanned by `eᵢ + eⱼ`, with `i ≠ j`, then its `i`-th and
-`j`-th entries agree. -/
-theorem eq_of_map_piLpCongrRight_span_singleton_le {e : ι → 𝕜 ≃ₗᵢ[𝕜] 𝕜} {i j : ι} (hij : i ≠ j)
+/-- If a diagonal unitary fixes the line spanned by `eᵢ + eⱼ`, then its `i`-th and `j`-th entries
+agree. For `i = j` there is nothing to prove. -/
+theorem eq_of_map_piLpCongrRight_span_singleton_le {e : ι → 𝕜 ≃ₗᵢ[𝕜] 𝕜} {i j : ι}
     (h : (span 𝕜 {EuclideanSpace.single i (1 : 𝕜) + EuclideanSpace.single j 1}).map
         ((LinearIsometryEquiv.piLpCongrRight 2 e :
           EuclideanSpace 𝕜 ι ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 ι).toLinearEquiv :
             EuclideanSpace 𝕜 ι →ₗ[𝕜] EuclideanSpace 𝕜 ι) ≤
       span 𝕜 {EuclideanSpace.single i (1 : 𝕜) + EuclideanSpace.single j 1}) :
     e i = e j := by
+  rcases eq_or_ne i j with rfl | hij
+  · rfl
   obtain ⟨c, hc⟩ := mem_span_singleton.1 (h (mem_map_of_mem (mem_span_singleton_self _)))
   have hi : c = e i 1 := by simpa [hij] using congr($hc i)
   have hj : c = e j 1 := by simpa [hij.symm] using congr($hc j)

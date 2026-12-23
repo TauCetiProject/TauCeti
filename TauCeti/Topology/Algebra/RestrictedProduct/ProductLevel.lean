@@ -13,7 +13,7 @@ import TauCeti.Topology.Algebra.RestrictedProduct.TopologicalSpace
 /-!
 # Product levels in restricted products
 
-Every compact open subgroup of a restricted product of Hausdorff topological groups contains,
+Every compact open subgroup of a restricted product of topological groups contains,
 and is contained in, a product of compact open local subgroups equal to the reference subgroups
 outside finitely many indices. The inner factors are the inverse images along single-coordinate
 inclusions; the outer factors are the coordinate images. Thus these choices require neither
@@ -21,8 +21,9 @@ commutativity nor a local basis of compact open subgroups as an extra hypothesis
 
 Compactness makes integrality uniform outside a finite set. Openness supplies the reverse
 inclusion at almost every coordinate. A closed subgroup containing every single-coordinate
-part of a point contains that point, by convergence of finite truncations. These facts give
-both product comparisons and allow compact adelic levels to be compared with local levels.
+part of a point contains that point, by convergence of finite multiplicative indicators.
+These facts give both product comparisons and allow compact adelic levels to be compared with
+local levels.
 
 ## References
 
@@ -59,10 +60,9 @@ theorem exists_subset_levelOpenSubgroup_of_isCompact
 point of that subset. -/
 theorem eventually_forall_mem_of_isCompact
     (hB : ∀ i, IsOpen (B i : Set (G i))) {C : Set (Πʳ i, [G i, B i])} (hC : IsCompact C) :
-    ∀ᶠ i in cofinite, ∀ x ∈ C, x i ∈ B i := by
-  obtain ⟨S, hS⟩ := exists_subset_levelOpenSubgroup_of_isCompact hB hC
-  filter_upwards [S.finite_toSet.compl_mem_cofinite] with i hi x hx
-  exact (mem_levelOpenSubgroup B S _ x).mp (hS hx) i hi
+    ∀ᶠ i in cofinite, ∀ x ∈ C, x i ∈ B i :=
+  (RestrictedProduct.eventually_forall_mem_open_of_isCompact hC).mono
+    fun i h x hx ↦ h x hx _ (hB i) subset_rfl
 
 end TauCeti
 
@@ -78,39 +78,22 @@ single-coordinate parts. -/
 theorem mem_of_forall_mulSingle_mem [DecidableEq ι]
     (U : Subgroup (Πʳ i, [G i, B i])) (hU : IsClosed (U : Set (Πʳ i, [G i, B i])))
     {x : Πʳ i, [G i, B i]} (hx : ∀ i, RestrictedProduct.mulSingle B i (x i) ∈ U) : x ∈ U := by
-  let f (S : Finset ι) : Πʳ i, [G i, B i] :=
-    ⟨fun i ↦ if i ∈ S then x i else 1,
-      Filter.Eventually.mono S.finite_toSet.compl_mem_cofinite fun i hi ↦ by
-        dsimp only
-        split_ifs with hiS
-        · exact (hi hiS).elim
-        · exact (B i).one_mem⟩
-  have hf (S : Finset ι) : f S ∈ U := by
+  have hf (S : Finset ι) : x.mulIndicator S ∈ U := by
     induction S using Finset.induction_on with
-    | empty =>
-      have heq : f ∅ = 1 := by ext i; simp [f]
-      rw [heq]
-      exact U.one_mem
+    | empty => simpa only [RestrictedProduct.mulIndicator_empty] using U.one_mem
     | @insert i S hi ih =>
-      have heq : f (insert i S) = RestrictedProduct.mulSingle B i (x i) * f S := by
-        ext j
-        rw [RestrictedProduct.mul_apply]
-        by_cases hji : j = i
-        · subst j
-          simp [f, hi]
-        · simp [f, hji, RestrictedProduct.mulSingle_eq_of_ne _ _ hji]
-      rw [heq]
+      rw [RestrictedProduct.mulIndicator_insert x hi]
       exact U.mul_mem (hx i) ih
-  have ht : Tendsto f atTop (𝓝 x) := by
+  have ht : Tendsto (fun S : Finset ι ↦ x.mulIndicator S) atTop (𝓝 x) := by
     refine (tendsto_restrictedProduct_iff_of_eventually_mem
       (le_principal_iff.mpr x.eventually) (.of_forall fun S i hi ↦ ?_)).mpr ?_
-    · dsimp [f]
+    · rw [RestrictedProduct.mulIndicator_apply]
       split_ifs
       exacts [hi, (B i).one_mem]
     · intro i
       refine tendsto_const_nhds.congr' ?_
       filter_upwards [eventually_ge_atTop ({i} : Finset ι)] with S hS
-      simp [f, hS (Finset.mem_singleton_self i)]
+      simp [hS (Finset.mem_singleton_self i)]
   exact hU.mem_of_tendsto ht (.of_forall hf)
 
 /-- Openness of a subgroup forces it to contain the reference subgroup supported at one index
@@ -154,29 +137,33 @@ end Subgroup
 namespace TauCeti
 
 variable {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
-  [∀ i, TopologicalSpace (G i)] [∀ i, T2Space (G i)]
-  {B : ∀ i, Subgroup (G i)}
+  [∀ i, TopologicalSpace (G i)] {B : ∀ i, Subgroup (G i)}
 
 /-- Every compact open subgroup contains a compact open product level, with local factors equal
 to the reference subgroups outside a finite set. The factors are its inverse images under the
 single-coordinate inclusions. -/
-theorem exists_compactOpen_product_le (hB : ∀ i, IsOpen (B i : Set (G i)))
+theorem exists_compactOpen_product_le [∀ i, IsTopologicalGroup (G i)]
+    (hB : ∀ i, IsOpen (B i : Set (G i)))
     (U : OpenSubgroup (Πʳ i, [G i, B i])) (hU : IsCompact (U : Set (Πʳ i, [G i, B i]))) :
     ∃ V : ∀ i, Subgroup (G i),
       (∀ i, IsOpen (V i : Set (G i))) ∧ (∀ i, IsCompact (V i : Set (G i))) ∧
       (∀ᶠ i in cofinite, V i = B i) ∧ integralSubgroupOf B V ≤ U.toSubgroup := by
   classical
-  refine ⟨fun i ↦ U.toSubgroup.comap (RestrictedProduct.mulSingleMonoidHom B i),
-    fun i ↦ U.isOpen.preimage (continuous_restrictedProduct_mulSingle B i),
-    fun i ↦ (isClosedEmbedding_restrictedProduct_mulSingle B i).isCompact_preimage hU,
-    ?_, ?_⟩
+  have _ : Fact (∀ i, IsOpen (B i : Set (G i))) := ⟨hB⟩
+  have hopen (i : ι) : IsOpen
+      (U.toSubgroup.comap (RestrictedProduct.mulSingleMonoidHom B i) : Set (G i)) :=
+    U.isOpen.preimage (continuous_restrictedProduct_mulSingle B i)
+  -- The inverse images are closed, being open subgroups, and lie in the compact coordinate images.
+  refine ⟨fun i ↦ U.toSubgroup.comap (RestrictedProduct.mulSingleMonoidHom B i), hopen,
+    fun i ↦ (hU.image (RestrictedProduct.continuous_eval i)).of_isClosed_subset
+      (Subgroup.isClosed_of_isOpen _ (hopen i))
+      fun g hg ↦ ⟨RestrictedProduct.mulSingle B i g, hg, by simp⟩, ?_, ?_⟩
   · exact (U.toSubgroup.eventually_comap_mulSingle_eq_and_map_eval_eq U.isOpen hU hB).mono
       fun _ hi ↦ hi.1
   · intro x hx
-    exact U.toSubgroup.mem_of_forall_mulSingle_mem hU.isClosed
+    exact U.toSubgroup.mem_of_forall_mulSingle_mem U.isClosed
       ((mem_integralSubgroupOf B _ x).mp hx)
 
-omit [∀ i, T2Space (G i)] in
 /-- Every compact open subgroup is contained in a compact open product level, with local factors
 equal to the reference subgroups outside a finite set. The factors are its coordinate images. -/
 theorem exists_compactOpen_product_ge (hB : ∀ i, IsOpen (B i : Set (G i)))

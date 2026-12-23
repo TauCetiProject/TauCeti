@@ -10,7 +10,9 @@ public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.Algebra.Homology.ModuleCat.Exact
 public import Mathlib.RingTheory.Finiteness.Basic
+public import Mathlib.RingTheory.Noetherian.Defs
 
 /-!
 # Perfect complexes of modules
@@ -25,6 +27,11 @@ distinguished triangles. To construct the third finite model, a derived morphism
 bounded projective models is represented by a chain map, whose mapping cone again has finite
 projective terms. This is the elementary finite-model input to lifting and inverse-system
 arguments for perfect complexes.
+
+The cohomology of a perfect object is nonzero in only finitely many degrees
+(`TauCeti.DerivedDeRham.IsPerfect.finite_setOf_not_isZero_homology`), and, over a left
+noetherian ring, finitely generated in each degree
+(`TauCeti.DerivedDeRham.IsPerfect.moduleFinite_homology`).
 
 ## References
 
@@ -150,6 +157,32 @@ theorem shift {K : DerivedCategory (ModuleCat.{v} A)} (hK : IsPerfect A K) (n : 
     exact Module.Projective.of_equiv
       (P.shiftFunctorObjXIso n i (i + n) rfl).toLinearEquiv.symm
 
+/-- The cohomology of a perfect object of the derived category is nonzero in only finitely many
+degrees. -/
+theorem finite_setOf_not_isZero_homology {M : DerivedCategory (ModuleCat.{v} A)}
+    (hM : IsPerfect A M) :
+    {n : ℤ | ¬ IsZero ((homologyFunctor (ModuleCat.{v} A) n).obj M)}.Finite := by
+  obtain ⟨P, a, b, _, _, -, -, ⟨e⟩⟩ := (DerivedCategory.isPerfect_iff M).1 hM
+  refine (Set.finite_Icc a b).subset fun n hn ↦ ?_
+  have hP : ¬ IsZero (P.homology n) := fun h ↦ hn <|
+    h.of_iso (((homologyFunctor _ n).mapIso e).symm ≪≫ (homologyFunctorFactors _ n).app P)
+  by_contra h
+  rcases (not_and_or.1 h) with h | h
+  · exact hP (P.isZero_of_isGE a n (by lia))
+  · exact hP (P.isZero_of_isLE b n (by lia))
+
+/-- Over a left noetherian ring, the cohomology modules of a perfect object of the derived category
+are finitely generated: they are subquotients of the terms of a bounded complex of finitely
+generated modules. -/
+theorem moduleFinite_homology [IsNoetherianRing A] {M : DerivedCategory (ModuleCat.{v} A)}
+    (hM : IsPerfect A M) (n : ℤ) :
+    Module.Finite A ((homologyFunctor (ModuleCat.{v} A) n).obj M) := by
+  obtain ⟨P, -, -, -, -, hfin, -, ⟨e⟩⟩ := (DerivedCategory.isPerfect_iff M).1 hM
+  have := hfin n
+  let e' : P.homology n ≅ (homologyFunctor (ModuleCat.{v} A) n).obj M :=
+    ((homologyFunctorFactors _ n).app P).symm ≪≫ (homologyFunctor _ n).mapIso e
+  exact Module.Finite.equiv e'.toLinearEquiv
+
 end TauCeti.DerivedDeRham.IsPerfect
 
 namespace DerivedCategory
@@ -209,7 +242,8 @@ instance : ObjectProperty.ContainsZero (IsPerfect A) := by
   exact ⟨⟨_, (singleFunctor (ModuleCat A) 0).map_isZero hM, ModuleCat.isPerfect_single M 0⟩⟩
 
 /-- Perfect complexes form a triangulated subcategory, giving two out of three for every
-vertex of a distinguished triangle. This does not assert closure under arbitrary retracts. -/
+vertex of a distinguished triangle. Closure under retracts, which makes it thick, is
+`TauCeti.DerivedDeRham.IsPerfect.of_retract`. -/
 instance : ObjectProperty.IsTriangulated (IsPerfect A) where
   toIsTriangulatedClosed₂ := .of_isTriangulatedClosed₃
 

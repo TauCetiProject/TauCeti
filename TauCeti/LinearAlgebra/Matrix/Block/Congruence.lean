@@ -11,22 +11,45 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 # Congruences of block diagonal matrices
 
 Multiplying a block diagonal matrix by a stack of row blocks multiplies each row block
-separately. Congruence by the stack then sums the congruences of the individual blocks.
+separately. The form of the block diagonal matrix on two stacks, and in particular the congruence
+by one stack, then sums the forms of the individual blocks.
 The results cover both a pair assembled with `Matrix.fromRows` and an indexed family
 assembled with `Matrix.rowStack`.
+
+Congruence by a block diagonal matrix `diag(x, 1)` acts on the first block of a block diagonal
+Gram matrix only: if the columns `F` have the Gram matrix `diag(J, B₀)` and `xᴴ J x = S`, then
+the columns `F diag(x, 1)` have the Gram matrix `diag(S, B₀)`
+(`Matrix.conjTranspose_mul_fromBlocks_mul_mul_fromBlocks`).
 -/
 
 public section
 
 namespace Matrix
 
-/-- Congruence of a two-block diagonal matrix by a stacked pair adds the two congruences. -/
-theorem conjTranspose_fromRows_mul_fromBlocks_mul_fromRows {R m n j : Type*}
+/-- The form of a two-block diagonal matrix on two stacked pairs is the sum of the forms of the
+blocks: `(V; W)ᴴ diag(A, B) (V'; W') = Vᴴ A V' + Wᴴ B W'`. For `V' = V` and `W' = W`, congruence by
+a stacked pair adds the two congruences. -/
+theorem conjTranspose_fromRows_mul_fromBlocks_mul_fromRows {R m n j j' : Type*}
     [NonUnitalNonAssocSemiring R] [Star R] [Fintype m] [Fintype n]
-    (V : Matrix m j R) (W : Matrix n j R) (A : Matrix m m R) (B : Matrix n n R) :
-    (fromRows V W)ᴴ * fromBlocks A 0 0 B * fromRows V W = Vᴴ * A * V + Wᴴ * B * W := by
+    (V : Matrix m j R) (W : Matrix n j R) (A : Matrix m m R) (B : Matrix n n R)
+    (V' : Matrix m j' R) (W' : Matrix n j' R) :
+    (fromRows V W)ᴴ * fromBlocks A 0 0 B * fromRows V' W' = Vᴴ * A * V' + Wᴴ * B * W' := by
   ext i j
   simp [Matrix.mul_apply, Fintype.sum_sum_type]
+
+/-- Columns `F` with the Gram matrix `diag(J, B₀)` for `B`, multiplied on the right by `diag(x, 1)`
+for a matrix `x` with `xᴴ J x = S`, have the Gram matrix `diag(S, B₀)`. -/
+theorem conjTranspose_mul_fromBlocks_mul_mul_fromBlocks {R m q n : Type*} [CommSemiring R]
+    [StarRing R] [Fintype m] [Fintype q] [Fintype n] [DecidableEq n] {B : Matrix m m R}
+    {F : Matrix m (q ⊕ n) R} {J S x : Matrix q q R} {B₀ : Matrix n n R}
+    (hF : Fᴴ * B * F = fromBlocks J 0 0 B₀) (hx : xᴴ * J * x = S) :
+    (F * fromBlocks x 0 0 (1 : Matrix n n R))ᴴ * B * (F * fromBlocks x 0 0 1) =
+      fromBlocks S 0 0 B₀ := by
+  have h : (F * fromBlocks x 0 0 (1 : Matrix n n R))ᴴ * B * (F * fromBlocks x 0 0 1) =
+      (fromBlocks x 0 0 (1 : Matrix n n R))ᴴ * (Fᴴ * B * F) * fromBlocks x 0 0 1 := by
+    simp only [conjTranspose_mul, Matrix.mul_assoc]
+  rw [h, hF, fromBlocks_conjTranspose]
+  simp [fromBlocks_multiply, hx]
 
 variable {R m n k ι : Type*}
 

@@ -130,9 +130,8 @@ theorem locallyRingedSpaceHom_c_app_top_algebraMap (f : X → Y) (hf : ContMDiff
     (locallyRingedSpaceHom f hf).c.app (op ⊤)
         (algebraMap ℂ ((holomorphicStructureSheaf J Y).presheaf.obj (op ⊤)) c) =
       algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)) c :=
-  holomorphicStructureSheaf.ext fun x ↦
-    (locallyRingedSpaceHom_c_app_apply f hf (op ⊤) _ x).trans
-      ((algebraMap_apply _ c _).trans (algebraMap_apply _ c _).symm)
+  (ConcreteCategory.congr_hom (locallyRingedSpaceHom_c_app f hf (op ⊤)) _).trans
+    (precomp_algebraMap I X f hf (op ⊤) c)
 
 /-- On stalks, the morphism attached to an analytic map is pullback of germs. -/
 theorem stalkMap_locallyRingedSpaceHom_apply (f : X → Y) (hf : ContMDiff I J ω f) (x : X)
@@ -145,7 +144,7 @@ theorem stalkMap_locallyRingedSpaceHom_apply (f : X → Y) (hf : ContMDiff I J �
 theorem locallyRingedSpaceHom_id :
     locallyRingedSpaceHom (I := I) (J := I) (id : X → X) contMDiff_id = 𝟙 _ := by
   refine LocallyRingedSpace.Hom.ext' (PresheafedSpace.hext _ _ rfl (heq_of_eq ?_))
-  ext U s
+  ext ⟨U⟩ s
   -- The two sides are typed by pushforwards along different but equal maps, so the evaluation
   -- `locallyRingedSpaceHom_c_app_apply` is applied by unification rather than by rewriting.
   exact holomorphicStructureSheaf.ext (locallyRingedSpaceHom_c_app_apply id contMDiff_id (op U) s)
@@ -208,7 +207,7 @@ theorem locallyRingedSpaceHom_comp (f : X → Y) (hf : ContMDiff I J ω f) (g : 
     locallyRingedSpaceHom (g ∘ f) (hg.comp hf) =
       locallyRingedSpaceHom f hf ≫ locallyRingedSpaceHom g hg := by
   refine LocallyRingedSpace.Hom.ext' (PresheafedSpace.hext _ _ rfl (heq_of_eq ?_))
-  ext U s
+  ext ⟨U⟩ s
   -- As for `locallyRingedSpaceHom_id`, the evaluations are applied by unification; the sections
   -- of the composite are pulled back along `g` and then along `f`.
   exact holomorphicStructureSheaf.ext fun x ↦

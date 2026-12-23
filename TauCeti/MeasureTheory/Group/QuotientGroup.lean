@@ -5,10 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
 public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.MeasureTheory.Function.Gluing
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Quotient
 import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.Topology.Covering.Quotient
 
 /-!
 # Push-forward measures on a quotient group
@@ -29,6 +34,9 @@ strongly measurable when the function is.
 * `QuotientGroup.measurable_liftPeriodic`, `QuotientGroup.stronglyMeasurable_liftPeriodic`: the
   function induced on `G ⧸ s` by a (strongly) measurable function invariant under right
   multiplication by `s` is (strongly) measurable.
+* `QuotientGroup.aestronglyMeasurable_of_comp_mk`: for a countable discrete subgroup `s` of a
+  Lindelöf Borel topological group `G`, a.e.-strong measurability descends from
+  `g ∘ QuotientGroup.mk` to `g` for any pushforward measure `σ.map QuotientGroup.mk`.
 -/
 
 public section
@@ -83,12 +91,62 @@ is strongly measurable. -/]
 theorem stronglyMeasurable_liftPeriodic {F : Type*} [TopologicalSpace F]
     [TopologicalSpace.PseudoMetrizableSpace F]
     (s : Subgroup G) {g : G → F} (hg : ∀ a, ∀ v ∈ s, g (a * v) = g a)
-    (hm : StronglyMeasurable g) : StronglyMeasurable (liftPeriodic s g hg) := by
-  borelize F
-  refine stronglyMeasurable_iff_measurable_separable.2
-    ⟨measurable_liftPeriodic s hg hm.measurable, ?_⟩
-  rw [← mk_surjective.range_comp, liftPeriodic_comp_mk]
-  exact hm.isSeparable_range
+    (hm : StronglyMeasurable g) : StronglyMeasurable (liftPeriodic s g hg) :=
+  stronglyMeasurable_from_quotient.2 <| by rwa [liftPeriodic_comp_mk]
+
+/-- **Descent of a.e.-strong measurability along `QuotientGroup.mk`.** For a countable discrete
+subgroup `s` of a Lindelöf Borel topological group `G`, if `g ∘ QuotientGroup.mk` is
+a.e.-strongly measurable for a measure `σ` on `G`, then `g` is a.e.-strongly measurable for the
+pushforward measure `σ.map QuotientGroup.mk` (with the Borel σ-algebra on `G ⧸ s`). -/
+@[to_additive /-- **Descent of a.e.-strong measurability along `QuotientAddGroup.mk`.** For a
+countable discrete additive subgroup `s` of a Lindelöf Borel topological additive group `G`, if
+`g ∘ QuotientAddGroup.mk` is a.e.-strongly measurable for a measure `σ` on `G`, then `g` is
+a.e.-strongly measurable for the pushforward measure `σ.map QuotientAddGroup.mk` (with the Borel
+σ-algebra on `G ⧸ s`). -/]
+theorem aestronglyMeasurable_of_comp_mk [TopologicalSpace G] [IsTopologicalGroup G]
+    [LindelofSpace G] [BorelSpace G] (s : Subgroup G) [DiscreteTopology s] [Countable s]
+    [MeasurableSpace (G ⧸ s)] [BorelSpace (G ⧸ s)]
+    {E : Type*} [TopologicalSpace E] {σ : Measure G} {g : G ⧸ s → E}
+    (hg : AEStronglyMeasurable (g ∘ (mk : G → G ⧸ s)) σ) :
+    AEStronglyMeasurable g (σ.map (mk : G → G ⧸ s)) := by
+  set π : G → G ⧸ s := mk
+  have hπ_meas : Measurable π := continuous_mk.measurable
+  obtain ⟨sec, hsec_meas, hsec_ri⟩ :=
+    s.isLocalHomeomorph_quotientMk.exists_measurable_rightInverse mk_surjective
+  obtain ⟨h, hh_meas, hh_ae⟩ := hg
+  obtain ⟨S, hSN, hS_meas, hS_null⟩ := exists_measurable_superset_of_null (ae_iff.mp hh_ae)
+  -- Shift the measurable section `sec` by a measurably chosen `γ ∈ s` so the representative avoids
+  -- the null set `S` where `g ∘ mk ≠ h`; this works off the `s`-saturated null set `S₀`, whose
+  -- preimage under `sec` is `σ.map mk`-null.
+  set S₀ : Set G := ⋂ γ : s, (fun x : G ↦ x * (γ : G)) ⁻¹' S
+  have hS₀_meas : MeasurableSet S₀ :=
+    MeasurableSet.iInter fun γ ↦ hS_meas.preimage (measurable_mul_const (γ : G))
+  have hS₀_inv (γ : s) (x : G) : x * (γ : G) ∈ S₀ ↔ x ∈ S₀ := by
+    simp only [S₀, mem_iInter, mem_preimage]
+    exact ⟨fun hx δ ↦ by simpa [mul_assoc] using hx (γ⁻¹ * δ),
+      fun hx δ ↦ by simpa [mul_assoc] using hx (γ * δ)⟩
+  obtain ⟨f, hf_meas, hf⟩ := TauCeti.exists_measurable_eq_of_mem_iUnion (ι := s)
+    (S := fun γ ↦ (fun x : G ↦ x * (γ : G)) ⁻¹' Sᶜ) (f := fun γ x ↦ x * (γ : G))
+    (fun γ ↦ (hS_meas.preimage (measurable_mul_const (γ : G))).compl)
+    (fun γ ↦ measurable_mul_const (γ : G))
+  refine ⟨h ∘ f ∘ sec, hh_meas.comp_measurable (hf_meas.comp hsec_meas), ?_⟩
+  have hpre : π ⁻¹' (sec ⁻¹' S₀) ⊆ S₀ := fun x hx ↦ by
+    have hmem : x⁻¹ * sec (π x) ∈ s := QuotientGroup.eq.mp (hsec_ri (π x)).symm
+    have hmul : x * (⟨x⁻¹ * sec (π x), hmem⟩ : s) = sec (π x) := by simp
+    exact (hS₀_inv ⟨x⁻¹ * sec (π x), hmem⟩ x).mp (by simpa [hmul] using hx)
+  have hnull : (σ.map π) (sec ⁻¹' S₀) = 0 := by
+    rw [Measure.map_apply hπ_meas (hsec_meas hS₀_meas)]
+    exact measure_mono_null hpre
+      (measure_mono_null (iInter_subset_of_subset 1 (by simp)) hS_null)
+  filter_upwards [compl_mem_ae_iff.mpr hnull] with q hq
+  have hmemU : sec q ∈ ⋃ γ : s, (fun x : G ↦ x * (γ : G)) ⁻¹' Sᶜ := by
+    simpa [S₀, mem_iInter, mem_iUnion] using hq
+  obtain ⟨γ, hγS, hfq⟩ := hf (sec q) hmemU
+  have hfg : g (π (f (sec q))) = h (f (sec q)) :=
+    by_contra fun hne ↦ hγS (by simpa [hfq] using hSN hne)
+  have hπf : π (f (sec q)) = q :=
+    (QuotientGroup.eq.mpr (by simp [hfq, mul_assoc])).trans (hsec_ri q)
+  simpa [Function.comp_apply, hπf] using hfg
 
 variable (N : Subgroup G) [N.Normal] (μ : Measure G)
 

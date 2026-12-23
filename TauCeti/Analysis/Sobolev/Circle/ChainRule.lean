@@ -27,7 +27,7 @@ Let `φ` have the lift `F : ℝ → ℝ`, `F (x + T) = F x + T`, with continuous
 monomial `u` this is integration by parts over a period, and it extends to all of `H¹` because
 both sides are continuous in `u`. Hence `u ∘ φ ∈ H¹`, with
 `‖u ∘ φ‖_{H¹} ≤ √(2 (1 + M²) / c) ‖u‖_{H¹}`. The inverse of `φ` has the lift `F⁻¹`, whose
-derivative lies between `M⁻¹` and `c⁻¹` (`AddCircle.exists_lift_inverse`), so precomposition is a
+derivative lies between `M⁻¹` and `c⁻¹` (`AddCircle.exists_inverse_of_lift`), so precomposition is a
 continuous linear automorphism of `H¹`.
 
 ## Main definitions
@@ -162,7 +162,7 @@ private theorem coeff_mulDerivOfLift_precompEquivOfLift_derivative (a : CircleSo
         ((F' y : ℂ) * (2 * π * I * m / T * AddCircle.fourier m (F y : AddCircle T)))) * x := by
     rw [← intervalIntegral.integral_mul_const]
     refine intervalIntegral.integral_congr fun y _ ↦ ?_
-    simp only [toContinuousMap_single, smul_eq_mul, ContinuousMap.mul_apply,
+    simp only [toContinuousMap_single, smul_eq_mul, mul_apply,
       ContinuousMap.const_apply, derivOfLift_coe, hφ]
     ring
   have h₂ : ∫ y in (0 : ℝ)..T, AddCircle.fourier (-n) (y : AddCircle T) •
@@ -172,7 +172,7 @@ private theorem coeff_mulDerivOfLift_precompEquivOfLift_derivative (a : CircleSo
               := by
     rw [← intervalIntegral.integral_mul_const]
     refine intervalIntegral.integral_congr fun y _ ↦ ?_
-    simp only [toContinuousMap_single, smul_eq_mul, ContinuousMap.mul_apply,
+    simp only [toContinuousMap_single, smul_eq_mul, mul_apply,
       ContinuousMap.const_apply, hφ]
     ring
   rw [h₁, h₂, key]
@@ -256,6 +256,10 @@ private theorem inclusion_precompOneCLM (a : CircleSobolev 1 ℂ) :
       precompEquivOfLift hF hper hφ hc hcF hMF (inclusion zero_le_one a) := by
   rw [precompOneCLM_apply, inclusion_precompOne]
 
+section Inverse
+
+omit hT
+
 /-- The inverse map of the circle (`AddCircle.exists_inverse_of_lift`). -/
 private def invMap : AddCircle T → AddCircle T :=
   (exists_inverse_of_lift hF hper hφ hc hcF hMF).choose
@@ -297,6 +301,8 @@ private theorem continuous_inv_deriv_invLift :
   (hF'c.comp (continuous_iff_continuousAt.2 fun y ↦
     (hasDerivAt_invLift hF hper hφ hc hcF hMF y).continuousAt)).inv₀
     fun _ ↦ (hc.trans_le (hcF _)).ne'
+
+end Inverse
 
 /-- Precomposition with the inverse map of the circle on `H¹`. -/
 private def precompOneInvCLM : CircleSobolev 1 ℂ →L[ℂ] CircleSobolev 1 ℂ :=

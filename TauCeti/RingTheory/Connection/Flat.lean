@@ -15,8 +15,9 @@ public import TauCeti.RingTheory.Connection.Evaluation
 A Kähler-valued connection `∇` on an `A`-module `M` is flat in the bracket form when its covariant
 derivative `D ↦ ∇_D` (`TauCeti.ModuleConnection.evalDerivation`) carries the bracket of
 derivations to the commutator of `R`-linear endomorphisms, `∇_⁅D, E⁆ = ⁅∇_D, ∇_E⁆`. This is the
-Lie–Rinehart notion of flatness. Over a smooth base it agrees with the vanishing of the curvature
-`M → M ⊗ Ω²` (Katz, (1.0.5)); that comparison is not made here. The canonical connection `d` on
+Lie–Rinehart notion of flatness. When `Ω[A⁄R]` is projective, for instance over a smooth base, it
+agrees with the vanishing of the curvature `M → M ⊗ Ω²` (Katz, (1.0.5));
+`TauCeti.ModuleConnection.isIntegrable_iff_isFlat` proves this. The canonical connection `d` on
 `A` is flat (`TauCeti.ModuleConnection.isFlat_moduleConnection`), and for a flat connection the
 covariant derivatives along commuting derivations commute.
 

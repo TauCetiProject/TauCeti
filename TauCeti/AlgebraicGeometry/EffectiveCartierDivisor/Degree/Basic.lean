@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Finite
-public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Functor
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Functor.Basic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section
 
 /-!
@@ -26,6 +26,8 @@ a smooth proper curve. This file constructs the functor; it does not prove repre
 
 * `TauCeti.AlgebraicGeometry.relativeEffectiveCartierDegreeSubfunctor`: the subfunctor
   `Div^d_{X/S}` of relative effective Cartier divisors of degree `d`;
+* `TauCeti.AlgebraicGeometry.nonempty_relativeEffectiveCartierDegreeSubfunctor_obj_id_iff`:
+  over a field, rational divisors of degree `d` are effective Cartier divisors on `X` itself;
 * `TauCeti.AlgebraicGeometry.relativeEffectiveCartierDegreeOneSection`: the degree-one divisor
   supplied by a section of a smooth proper relative curve.
 
@@ -77,6 +79,68 @@ lemma mem_relativeEffectiveCartierDegreeSubfunctor_obj_iff
     D ∈ (relativeEffectiveCartierDegreeSubfunctor f d).obj T ↔
       (D.val.subschemeι ≫ pullback.fst T.unop.hom f).finrank = fun _ ↦ d :=
   Iff.rfl
+
+section Field
+
+variable {k : Type u} [Field k] (f₀ : X ⟶ Spec (.of k))
+  [IsProper f₀] [RelativeDimensionLE 1 f₀]
+
+/-- Over a field, a rational point of the degree-`d` divisor functor exists exactly when
+there is an effective Cartier divisor of degree `d` on `X` itself. -/
+theorem nonempty_relativeEffectiveCartierDegreeSubfunctor_obj_id_iff {d : ℕ} :
+    ((relativeEffectiveCartierDegreeSubfunctor f₀ d).obj
+      (Opposite.op (Over.mk (𝟙 _)))).Nonempty ↔
+      ∃ I : X.IdealSheafData, I.IsEffectiveCartier ∧
+        (I.subschemeι ≫ f₀).finrank default = d := by
+  let p := pullback.fst (𝟙 (Spec (.of k))) f₀
+  let q := pullback.snd (𝟙 (Spec (.of k))) f₀
+  have H : IsPullback (inv q) f₀ p (𝟙 _) :=
+    IsPullback.of_horiz_isIso ⟨by
+      simp only [q, p, pullback_inv_snd_fst_of_left_isIso, IsIso.inv_id,
+        Category.comp_id]⟩
+  constructor
+  · rintro ⟨⟨I, hI⟩, hd⟩
+    have hrel := (mem_relativeEffectiveCartierSubfunctor_obj_iff f₀).1 hI
+    have : Flat (I.subschemeι ≫ p) := hrel.flat
+    have : IsFinite (I.subschemeι ≫ p) := hrel.isFinite
+    refine ⟨I.comap (inv q),
+      (Scheme.IdealSheafData.isRelativeEffectiveCartier_iff_isEffectiveCartier _ _).1
+        (hrel.comap_of_isPullback H), ?_⟩
+    exact (I.finrank_comap_of_isPullback p (inv q) f₀ (𝟙 _) H default).trans
+      (congrFun ((mem_relativeEffectiveCartierDegreeSubfunctor_obj_iff f₀).1 hd)
+        (default : Spec (.of k)))
+  · rintro ⟨I, hI, hd⟩
+    have hrel := (Scheme.IdealSheafData.isRelativeEffectiveCartier_iff_isEffectiveCartier
+      I f₀).2 hI
+    have : Flat (I.subschemeι ≫ f₀) := hrel.flat
+    have : IsFinite (I.subschemeι ≫ f₀) := hrel.isFinite
+    refine ⟨⟨I.comap q, (mem_relativeEffectiveCartierSubfunctor_obj_iff f₀).2
+      (hrel.comap_of_isPullback (IsPullback.of_hasPullback _ _).flip)⟩,
+      (mem_relativeEffectiveCartierDegreeSubfunctor_obj_iff f₀).2 ?_⟩
+    exact funext fun s : Spec (.of k) ↦ (I.finrank_comap_of_isPullback f₀ q p (𝟙 _)
+      (IsPullback.of_hasPullback _ _).flip s).trans
+        ((congrArg _ (Subsingleton.elim s default)).trans hd)
+
+end Field
+
+/-- A relative effective Cartier divisor of degree `d` determines an ideal sheaf on the
+base-changed source. -/
+def relativeEffectiveCartierDegreeIdealInclusion (d : ℕ) :
+    (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor ⟶
+      baseChangeIdealSheafFunctor f :=
+  (relativeEffectiveCartierDegreeSubfunctor f d).ι ≫ (relativeEffectiveCartierSubfunctor f).ι
+
+/-- Forgetting a relative effective Cartier divisor to its ideal sheaf is monic. -/
+instance mono_relativeEffectiveCartierDegreeIdealInclusion (d : ℕ) :
+    Mono (relativeEffectiveCartierDegreeIdealInclusion f d) := by
+  unfold relativeEffectiveCartierDegreeIdealInclusion
+  infer_instance
+
+/-- The inclusion of a Cartier divisor is its underlying ideal sheaf. -/
+@[simp↓]
+theorem relativeEffectiveCartierDegreeIdealInclusion_app (d : ℕ) (T : (Over S)ᵒᵖ)
+    (D : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj T) :
+    (relativeEffectiveCartierDegreeIdealInclusion f d).app T D = D.val.val := (rfl)
 
 variable [SmoothOfRelativeDimension 1 f]
 

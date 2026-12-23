@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
 import TauCeti.Topology.Instances.RealVectorSpace
+import TauCeti.Topology.OpenPartialHomeomorph.Support
 
 /-!
 # Basic facts about test functions
@@ -88,6 +89,13 @@ open scoped Distributions BoundedContinuousFunction
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {Ω : Opens E}
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ∞}
+
+/-- Scalar multiplication by a constant `c : R` is continuous on test functions whenever it is
+continuous on `F` and commutes with real scalar multiplication. -/
+instance {R : Type*} [Semiring R] [Module R F] [SMulCommClass ℝ R F]
+    [ContinuousConstSMul R F] : ContinuousConstSMul R 𝓓^{n}(Ω, F) where
+  continuous_const_smul c :=
+    (postcompCLM (𝕜 := ℝ) (c • ContinuousLinearMap.id ℝ F)).continuous
 
 /-- A test function is zero as a bounded continuous function exactly when it is zero. -/
 @[simp]
@@ -450,7 +458,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 compact. -/
 theorem isCompact_symm_image_tsupport (φ : 𝓓^{n}(⟨e.target, e.open_target⟩, F)) :
     IsCompact (e.symm '' tsupport φ) :=
-  φ.hasCompactSupport.isCompact.image_of_continuousOn (e.continuousOn_symm.mono φ.tsupport_subset)
+  e.isCompact_symm_image_tsupport_of_hasCompactSupport φ.hasCompactSupport φ.tsupport_subset
 
 /-- The image of the support of a test function on the target of `e` under the inverse of `e` lies
 in the source of `e`. -/

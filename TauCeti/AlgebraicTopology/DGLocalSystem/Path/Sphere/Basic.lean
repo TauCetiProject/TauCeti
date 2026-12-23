@@ -380,7 +380,6 @@ def sphereAttachingCycle :
 
 /-- The underlying chain of the attaching cycle is the signed sum of the faces of the path cube,
 `TopPair.cubicalBoundaryChainOfCube`. -/
-@[simp]
 theorem iCycles_sphereAttachingCycle :
     (((normalizedCubicalChainComplex k).obj
       (MoorePathFrom.loopPair Sph (spherePolePoint h)).snd).iCycles (m + 1)).hom

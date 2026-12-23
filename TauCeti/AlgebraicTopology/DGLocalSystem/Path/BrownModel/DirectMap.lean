@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.BaseChange
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Homology
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Map
+public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SMul
 -- The coefficient complexes are graded cochain complexes, and the fibration comparison to the
 -- chains on `E` a graded cochain map followed by the cubical identification; the homotopy of this
 -- file is built on that description, which stays hidden from consumers. The map of fibres of a
@@ -344,6 +345,38 @@ theorem coefficientCochainComplexMap_pullback_map_comp_directMap
   (mP.coefficientCochainComplexMap_restrictScalars_comp_restrictScalarsIso_hom_assoc
       (loopChainMap R φ hb) 𝓕.isDGRightModule 𝓖.isDGRightModule g _).trans
     (congrArg (_ ≫ ·) (ν.coefficientCochainComplexMap_comp_continuationHom _ _ g))
+
+/-- **Naturality of the direct map in the coefficients, in homology**: for a morphism `g : 𝓕 ⟶ 𝓖`
+of DG local systems on `(B', b')`, the direct map commutes in homology with the coefficient maps of
+`φ^* g` and of `g`. -/
+@[reassoc]
+theorem homologyMap_coefficientCochainComplexMap_pullback_map_comp_directMap
+    (ν : RowFiniteContinuationCocycle (mP.map (loopChainMap R φ hb)) mQ)
+    {𝓕 𝓖 : DGLocalSystem.{uM} B' b' R} (g : 𝓕 ⟶ 𝓖) (i : ℤ) :
+    homologyMap (mP.coefficientCochainComplexMap _ _ ((DGLocalSystem.pullback R φ hb).map g)) i ≫
+        homologyMap (ν.directMap 𝓖) i =
+      homologyMap (ν.directMap 𝓕) i ≫ homologyMap (mQ.coefficientCochainComplexMap _ _ g) i := by
+  rw [← homologyMap_comp, ← homologyMap_comp,
+    coefficientCochainComplexMap_pullback_map_comp_directMap]
+
+/-- The direct map along `r • ν` is `r` times the direct map along `ν`. -/
+@[simp]
+theorem directMap_smul (r : R)
+    (ν : RowFiniteContinuationCocycle (mP.map (loopChainMap R φ hb)) mQ)
+    (𝓕 : DGLocalSystem.{uM} B' b' R) :
+    (r • ν).directMap 𝓕 = r • ν.directMap 𝓕 := by
+  rw [directMap, directMap, continuationHom_smul]
+  exact Linear.comp_smul (R := R) _ _ _ _ _ _
+
+/-- **Joined continuation cocycles have homotopic direct maps.** A parametrized cocycle from `ν₀`
+to `ν₁` gives a chain homotopy between the direct maps along `ν₀` and `ν₁`, for every DG local
+system `𝓕` on `(B', b')`: the direct maps are the continuation maps of `ν₀` and `ν₁` after a
+common isomorphism. -/
+theorem _root_.TauCeti.RowFiniteParametrizedCocycle.nonempty_homotopy_directMap
+    {ν₀ ν₁ : RowFiniteContinuationCocycle (mP.map (loopChainMap R φ hb)) mQ}
+    (η : RowFiniteParametrizedCocycle ν₀ ν₁) (𝓕 : DGLocalSystem.{uM} B' b' R) :
+    Nonempty (Homotopy (ν₀.directMap 𝓕) (ν₁.directMap 𝓕)) :=
+  ⟨((η.homotopy 𝓕.isDGRightModule).compLeft _).symm⟩
 
 /-- **The direct map of a square through the direct map of its coefficients.** For a commutative
 square `p' ∘ h = φ ∘ p`, pushing coefficients forward along the morphism

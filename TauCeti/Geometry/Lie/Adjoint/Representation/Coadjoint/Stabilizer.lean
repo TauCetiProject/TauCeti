@@ -20,6 +20,7 @@ import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Invariance
 import TauCeti.Geometry.Lie.Subgroup.Differential
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.RepresentationTheory.Stabilizer
 import TauCeti.RepresentationTheory.Subrepresentation
 
@@ -85,6 +86,8 @@ of `T`.
   the Lie algebra of `G_ν` has the dimension of `𝔤_ν`.
 * `TauCeti.Lie.range_groupLieAlgebraMap_subtype_stabilizer_coadjointRepresentation`: the
   differential at `1` of the inclusion `G_ν → G` maps the Lie algebra of `G_ν` onto `𝔤_ν`.
+* `TauCeti.Lie.groupLieAlgebraMap_mem_lieAnnihilator`: the differential at `1` of any group
+  homomorphism into `G_ν` takes values in `𝔤_ν`.
 * `Module.Dual.lieAnnihilator_eq_top_of_mem_invariants`: a label fixed by the coadjoint action has
   `𝔤_ν = 𝔤`.
 * `TauCeti.Lie.apply_lie_eq_zero_of_apply_adjointContinuousLinearMap_eq`: a linear map `L` with
@@ -102,6 +105,9 @@ of `T`.
   commutative subgroup `T` lies in `G_(B (e μ))` for every `μ` in its Lie algebra;
   `TauCeti.Lie.le_stabilizer_coadjointRepresentation_apply` states this for the points of the
   image `t` of that Lie algebra.
+* `TauCeti.Lie.forall_adjointContinuousLinearMap_mem_range_ad`,
+  `TauCeti.Lie.finrank_add_finrank_range_ad`: for an invariant form `B` with trivial left radical,
+  `G_(B p)` preserves the image `⁅p, 𝔤⁆` of `ad p`, and `dim G_(B p) + dim ⁅p, 𝔤⁆ = dim G`.
 
 ## References
 
@@ -300,6 +306,31 @@ theorem range_groupLieAlgebraMap_subtype_stabilizer_coadjointRepresentation {F :
       BoundarylessManifold.isInteriorPoint]
   exact Submodule.map_comap_eq_of_surjective e.surjective _
 
+omit [T2Space G] in
+/-- **A homomorphism into the coadjoint stabilizer has its differential in the infinitesimal
+stabilizer.** If a group homomorphism `φ : K → G` takes values in `G_ν`, then its differential at
+`1` takes values in `𝔤_ν = {ξ | ⁅ξ, ν⁆ = 0}`: each component `g ↦ (Ad*_g ν) η` is constant along
+`φ`, and its derivative at `1` in the direction `ζ` is `ν ⁅η, ζ⁆`. (Where `φ` is not
+differentiable at `1`, its differential is `0` by convention.) -/
+theorem groupLieAlgebraMap_mem_lieAnnihilator {F HK : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [TopologicalSpace HK] {J : ModelWithCorners ℝ F HK} {K : Type*}
+    [TopologicalSpace K] [ChartedSpace HK K] [Group K] {φ : K →* G}
+    (hφν : ∀ k, φ k ∈ (coadjointRepresentation ℝ I G).stabilizer ν) (ξ : GroupLieAlgebra J K) :
+    φ.groupLieAlgebraMap J I ξ ∈ lieAnnihilator ℝ (GroupLieAlgebra I G) ν := by
+  by_cases hφ : MDifferentiableAt J I φ 1
+  swap
+  · rw [MonoidHom.groupLieAlgebraMap_apply, mfderiv_zero_of_not_mdifferentiableAt hφ]
+    exact zero_mem _
+  rw [mem_lieAnnihilator]
+  ext η
+  have hconst : (fun g : G ↦ coadjointRepresentation ℝ I G g ν η) ∘ φ = fun _ ↦ ν η :=
+    funext fun k ↦ by rw [Function.comp_apply, Representation.mem_stabilizer.1 (hφν k)]
+  have h := mvfderiv_comp_apply_of_eq (1 : K)
+    ((contMDiff_coadjointRepresentation_apply ν η).mdifferentiableAt (by simp)) hφ (map_one φ) ξ
+  rw [hconst, mvfderiv_const] at h
+  rw [Module.Dual.lie_apply_eq_apply_lie, LinearMap.zero_apply, MonoidHom.groupLieAlgebraMap_apply]
+  simpa using (h.trans (mvfderiv_coadjointRepresentation_apply_one ν η _)).symm
+
 /-! ### Covectors of an invariant form -/
 
 section InvariantForm
@@ -361,6 +392,53 @@ theorem le_stabilizer_coadjointRepresentation_apply {T : Subgroup G} [IsMulCommu
   obtain ⟨Z, hZ, hZp⟩ := Submodule.mem_map.mp p.property
   rw [← hZp]
   exact le_stabilizer_coadjointRepresentation_of_mem_lieSubalgebraOfSubgroup hB hZ
+
+omit [T2Space G] in
+/-- **The stabilizer of `B p` preserves `⁅p, 𝔤⁆`.** For an `Ad`-invariant form `B` with trivial
+left radical, the coadjoint stabilizer of `B p` is the adjoint stabilizer of `p`
+(`TauCeti.Lie.stabilizer_coadjointRepresentation_eq_stabilizer_adjointRepresentation`), so its
+adjoint action maps the image `⁅p, 𝔤⁆` of `ad p` into itself. -/
+theorem forall_adjointContinuousLinearMap_mem_range_ad
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hsep : B.SeparatingLeft) (p : GroupLieAlgebra I G) :
+    ∀ g ∈ (coadjointRepresentation ℝ I G).stabilizer (B p),
+      ∀ Z ∈ LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p),
+        adjointContinuousLinearMap (I := I) g Z ∈
+          LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p) := by
+  rw [stabilizer_coadjointRepresentation_eq_stabilizer_adjointRepresentation hB hsep]
+  exact fun _ hg _ hZ ↦ adjointContinuousLinearMap_mem_range_ad hg hZ
+
+omit [T2Space G] in
+/-- **The dimension of the stabilizer of `B p`.** For an `Ad`-invariant form `B` with trivial left
+radical and `p ∈ 𝔤`, the Lie algebra of the coadjoint stabilizer `G_p` of `B p` is the centralizer
+`ker (ad p)` of `p`, so for every embedded Lie subgroup structure on `G_p`, with model space `F`,
+`dim F + dim ⁅p, 𝔤⁆ = dim G`. -/
+theorem finrank_add_finrank_range_ad
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hsep : B.SeparatingLeft) (p : GroupLieAlgebra I G) {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F]
+    (d : EmbeddedLieSubgroupData I ((coadjointRepresentation ℝ I G).stabilizer (B p)) F) :
+    Module.finrank ℝ F +
+        Module.finrank ℝ (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)) =
+      Module.finrank ℝ E := by
+  let _ := d.chartedSpace
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have := d.finiteDimensional
+  -- The differential of the inclusion identifies `F` with the annihilator of `B p`.
+  have hF := LinearMap.finrank_range_of_inj d.injective_groupLieAlgebraMap_subtype
+  rw [range_groupLieAlgebraMap_subtype_stabilizer_coadjointRepresentation d] at hF
+  -- That annihilator is the kernel of `ad p`.
+  have hker : (lieAnnihilator ℝ (GroupLieAlgebra I G) (B p)).toSubmodule =
+      LinearMap.ker (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p) := by
+    rw [lieAnnihilator_bilinForm_apply_eq_of_lieInvariant
+      (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep]
+    ext ξ
+    rw [LieSubalgebra.mem_toSubmodule, mem_lieAnnihilator, LinearMap.mem_ker, LieAlgebra.ad_apply,
+      ← lie_skew, neg_eq_zero]
+  rw [finrank_tangentSpace (I := 𝓘(ℝ, F)) (1 : (coadjointRepresentation ℝ I G).stabilizer (B p)),
+    hker] at hF
+  rw [← hF, add_comm, LinearMap.finrank_range_add_finrank_ker]
+  exact finrank_tangentSpace (I := I) (1 : G)
 
 end InvariantForm
 

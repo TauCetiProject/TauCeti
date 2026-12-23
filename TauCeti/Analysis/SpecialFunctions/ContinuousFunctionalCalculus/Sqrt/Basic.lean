@@ -30,10 +30,11 @@ The square root is positively homogeneous, `√(c • a) = √c • √a` for re
 `c • a` is computed by the functional calculus of `a` (`CFC.smul_nonneg`), with no `StarModule`
 hypothesis.
 
-In a non-unital algebra with a continuous functional calculus, the square root also commutes with
-passing to the opposite algebra `Aᵐᵒᵖ`, which has the same order and the same squares, and
-`CFC.sqrt x` commutes with every element commuting with `x` (`Commute.cfcSqrt`). In a unital
-algebra the same holds for `√(1 - x)` and `√(1 - x²)`.
+In a non-unital algebra with a continuous functional calculus, the square root is self-adjoint
+(`CFC.star_sqrt`) and is preserved, on nonnegative elements, by homomorphisms of star rings
+(`CFC.map_sqrt`). It also commutes with passing to the opposite algebra `Aᵐᵒᵖ`, which has the same
+order and the same squares, and `CFC.sqrt x` commutes with every element commuting with `x`
+(`Commute.cfcSqrt`). In a unital algebra the same holds for `√(1 - x)` and `√(1 - x²)`.
 
 For a strictly positive element `c`, conjugation by the square root `CFC.conjSqrt c` is an order
 isomorphism with inverse `CFC.conjSqrt c⁻¹ʳ` (`CFC.conjSqrt_le_conjSqrt_iff`). Consequently,
@@ -48,14 +49,22 @@ bounds on `CFC.conjSqrt c⁻¹ʳ a` are equivalent to `a ≤ r • c` and `r •
   `algebraMap ℝ A √r ≤ CFC.sqrt a`.
 * `CFC.smul_nonneg`: `0 ≤ c • a` for real `c ≥ 0` and `0 ≤ a`.
 * `CFC.sqrt_smul`: `√(c • a) = √c • √a` for real `c ≥ 0`.
+* `CFC.star_sqrt`: the square root is self-adjoint.
+* `CFC.map_sqrt`: homomorphisms of star rings preserve square roots of nonnegative elements.
 * `CFC.unop_sqrt`, `CFC.op_sqrt`: the square root may be computed in `A` or in `Aᵐᵒᵖ`.
 * `Commute.cfcSqrt`: `CFC.sqrt x` commutes with every element commuting with `x`.
+* `CFC.isSelfAdjoint_conjSqrt`: conjugation by a square root preserves self-adjointness.
 * `CFC.conjSqrt_algebraMap`: `CFC.conjSqrt c (algebraMap ℝ A r) = r • c` for `0 ≤ c`.
 * `CFC.conjSqrt_le_conjSqrt_iff`: for strictly positive `c`, `CFC.conjSqrt c` reflects order.
 * `CFC.conjSqrt_le_iff`, `CFC.le_conjSqrt_iff`, `CFC.conjSqrt_ringInverse_le_iff`,
   `CFC.le_conjSqrt_ringInverse_iff`: moving `CFC.conjSqrt c` or `CFC.conjSqrt c⁻¹ʳ` across `≤`.
 * `CFC.conjSqrt_ringInverse_le_algebraMap_iff`, `CFC.algebraMap_le_conjSqrt_ringInverse_iff`:
   scalar bounds on `CFC.conjSqrt c⁻¹ʳ a` are equivalent to `a ≤ r • c` and `r • c ≤ a`.
+* `CFC.isStrictlyPositive_conjSqrt_ringInverse`, `CFC.spectrum_conjSqrt_ringInverse_subset_Ioi`:
+  `√a⁻¹ * b * √a⁻¹` is strictly positive, with spectrum in `(0, ∞)`, for strictly positive `a`
+  and `b`; `CFC.ringInverse_conjSqrt_ringInverse`: its inverse is `√a * b⁻¹ * √a`;
+  `CFC.eq_of_spectrum_conjSqrt_ringInverse_subset_one`: if its spectrum is contained in `{1}`,
+  then `a = b`.
 -/
 
 public section
@@ -88,6 +97,29 @@ theorem Commute.cfcSqrt_one_sub_mul_self {x b : A} (h : Commute x b) :
 end Commute
 
 namespace CFC
+
+section Star
+
+variable {A : Type*} [PartialOrder A] [NonUnitalRing A] [TopologicalSpace A] [StarRing A]
+  [Module ℝ A] [SMulCommClass ℝ A A] [IsScalarTower ℝ A A] [StarOrderedRing A]
+  [NonUnitalContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
+
+/-- The square root is self-adjoint. -/
+@[simp]
+theorem star_sqrt (a : A) : star (sqrt a) = sqrt a :=
+  (sqrt_nonneg a).isSelfAdjoint.star_eq
+
+/-- A homomorphism of star rings preserves square roots of nonnegative elements. -/
+theorem map_sqrt [IsSemitopologicalRing A] [T2Space A] {B F : Type*} [PartialOrder B]
+    [NonUnitalRing B] [TopologicalSpace B] [StarRing B] [Module ℝ B] [SMulCommClass ℝ B B]
+    [IsScalarTower ℝ B B] [StarOrderedRing B]
+    [NonUnitalContinuousFunctionalCalculus ℝ B IsSelfAdjoint] [IsSemitopologicalRing B]
+    [T2Space B] [FunLike F A B] [NonUnitalRingHomClass F A B]
+    [StarHomClass F A B] (φ : F) {a : A} (ha : 0 ≤ a) : φ (sqrt a) = sqrt (φ a) := by
+  refine (sqrt_unique ?_ (map_nonneg φ (sqrt_nonneg a))).symm
+  rw [← map_mul, sqrt_mul_sqrt_self a ha]
+
+end Star
 
 section MulOpposite
 
@@ -181,7 +213,14 @@ open scoped Ring
 
 variable {A : Type*} [PartialOrder A] [Ring A] [StarRing A] [TopologicalSpace A]
   [StarOrderedRing A] [Algebra ℝ A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
-  [NonnegSpectrumClass ℝ A] [IsSemitopologicalRing A] [T2Space A]
+
+/-- Conjugation by a square root preserves self-adjointness. -/
+theorem isSelfAdjoint_conjSqrt [SeparatelyContinuousMul A] {b : A} (c : A)
+    (hb : IsSelfAdjoint b := by cfc_tac) : IsSelfAdjoint (conjSqrt c b) := by
+  rw [conjSqrt_apply]
+  exact hb.conjugate_self (sqrt_nonneg c).isSelfAdjoint
+
+variable [NonnegSpectrumClass ℝ A] [IsSemitopologicalRing A] [T2Space A]
 
 omit [NonnegSpectrumClass ℝ A] in
 /-- For nonnegative `c`, conjugating a real scalar `algebraMap ℝ A r` by `√c` yields `r • c`. -/
@@ -241,6 +280,34 @@ theorem algebraMap_le_conjSqrt_ringInverse_iff {c a : A} {r : ℝ}
     (hc : IsStrictlyPositive c := by cfc_tac) :
     algebraMap ℝ A r ≤ conjSqrt c⁻¹ʳ a ↔ r • c ≤ a := by
   rw [le_conjSqrt_ringInverse_iff hc, conjSqrt_algebraMap hc.nonneg]
+
+omit [NonnegSpectrumClass ℝ A] in
+/-- For strictly positive `a` and `b`, the congruence `√a⁻¹ * b * √a⁻¹` is strictly positive. -/
+theorem isStrictlyPositive_conjSqrt_ringInverse {a b : A}
+    (ha : IsStrictlyPositive a := by cfc_tac) (hb : IsStrictlyPositive b := by cfc_tac) :
+    IsStrictlyPositive (conjSqrt a⁻¹ʳ b) :=
+  (isStrictlyPositive_conjSqrt_iff _ _ ha.ringInverse).2 hb
+
+/-- The spectrum of `√a⁻¹ * b * √a⁻¹` lies in `(0, ∞)` for strictly positive `a` and `b`. -/
+theorem spectrum_conjSqrt_ringInverse_subset_Ioi {a b : A} (ha : IsStrictlyPositive a)
+    (hb : IsStrictlyPositive b) : spectrum ℝ (conjSqrt a⁻¹ʳ b) ⊆ Set.Ioi 0 :=
+  fun _ ↦ (isStrictlyPositive_conjSqrt_ringInverse ha hb).spectrum_pos
+
+omit [NonnegSpectrumClass ℝ A] in
+/-- For strictly positive `a`, the inverse of `√a⁻¹ * b * √a⁻¹` is `√a * b⁻¹ * √a`. -/
+theorem ringInverse_conjSqrt_ringInverse {a : A} (b : A)
+    (ha : IsStrictlyPositive a := by cfc_tac) : (conjSqrt a⁻¹ʳ b)⁻¹ʳ = conjSqrt a b⁻¹ʳ := by
+  rw [ringInverse_conjSqrt _ _ ha.ringInverse, Ring.inverse_inverse ha.isUnit]
+
+omit [NonnegSpectrumClass ℝ A] in
+/-- For strictly positive `a` and self-adjoint `b`, if the spectrum of `√a⁻¹ * b * √a⁻¹` is
+contained in `{1}`, then `a = b`. -/
+theorem eq_of_spectrum_conjSqrt_ringInverse_subset_one {a b : A}
+    (h : spectrum ℝ (conjSqrt a⁻¹ʳ b) ⊆ {1}) (ha : IsStrictlyPositive a := by cfc_tac)
+    (hb : IsSelfAdjoint b := by cfc_tac) : a = b := by
+  rw [← conjSqrt_conjSqrt_ringInverse a b ha,
+    eq_one_of_spectrum_subset_one _ h (isSelfAdjoint_conjSqrt a⁻¹ʳ hb),
+    conjSqrt_one a ha.nonneg]
 
 end ConjSqrt
 

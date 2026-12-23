@@ -47,7 +47,10 @@ multiplier orders, see `TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Homot
 
 ## Main results
 
-* `UpperHalfPlane.mem_zpowers_iff_mem_lattice_periodPair`: for `q = e^(2π i z)`, the map
+* `UpperHalfPlane.weierstrassP_periodPair_div_eq_val`: the division value
+  `℘((b₀ z + b₁) / N; ℤ z + ℤ)` depends only on `b ∈ ℤ²` modulo `N`.
+* `UpperHalfPlane.mem_zpowers_iff_mem_lattice_periodPair`,
+  `UpperHalfPlane.exists_cexp_eq_zpow_iff_mem_lattice_periodPair`: for `q = e^(2π i z)`, the map
   `x ↦ e^(2π i x)` carries exactly the lattice `ℤ z + ℤ` into `q^ℤ`.
 * `UpperHalfPlane.intCast_mul_smul_add_intCast`: the lattice points of `γ z` in terms of those
   of `z`.
@@ -62,6 +65,9 @@ multiplier orders, see `TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Homot
   `PeriodPair.weierstrassP_smul`, `PeriodPair.derivWeierstrassP_smul`,
   `PeriodPair.deriv_derivWeierstrassP_smul`: rescaling the lattice by `c` rescales `G n` by `c⁻ⁿ`,
   `℘` by `c⁻²`, `℘'` by `c⁻³` and `℘''` by `c⁻⁴`.
+* `PeriodPair.exists_smul_g₂_eq_and_g₃_eq`, `PeriodPair.g₂_mul_g₃_div_mul_weierstrassP_smul`: a
+  lattice with `g₂ g₃ ≠ 0` is homothetic to one with `g₂ = g₃`, and the Weber function
+  `g₂ g₃ / (g₂³ - 27 g₃²) · ℘` is homothety invariant.
 * `PeriodPair.weierstrassZeta_smul`, `PeriodPair.quasiPeriod_smul`: rescaling the lattice by `c`
   rescales `ζ` and the quasi-periods by `c⁻¹`.
 * `PeriodPair.G_eq_of_lattice_eq`, `PeriodPair.weierstrassP_eq_of_lattice_eq`,
@@ -111,10 +117,30 @@ lemma periodPair_ω₁ (z : ℍ) : z.periodPair.ω₁ = z := (rfl)
 @[simp]
 lemma periodPair_ω₂ (z : ℍ) : z.periodPair.ω₂ = 1 := (rfl)
 
+/-- The period ratio `1 / τ` of `(τ, 1)` has negative imaginary part. -/
+lemma periodPair_im_div_neg (τ : ℍ) : (τ.periodPair.ω₂ / τ.periodPair.ω₁).im < 0 := by
+  simpa [one_div] using τ.im_inv_neg_coe_pos
+
 /-- The points `m z + n` with `m n : ℤ` lie in the lattice of `z.periodPair`. -/
 lemma intCast_mul_add_intCast_mem_lattice_periodPair (z : ℍ) (m n : ℤ) :
     (m : ℂ) * z + n ∈ z.periodPair.lattice :=
   mem_lattice.mpr ⟨m, n, by simp⟩
+
+/-- **The division values of `℘` depend only on the residue class.** For `b ∈ ℤ²`, the value
+`℘((b₀ z + b₁) / N; ℤ z + ℤ)` is the value at the least nonnegative residues of `b` modulo `N`:
+the two division points differ by a lattice vector. For `N = 0` both sides are `℘(0)`. -/
+theorem weierstrassP_periodPair_div_eq_val {N : ℕ} (b : Fin 2 → ℤ) (z : ℍ) :
+    ℘[z.periodPair] (((b 0 : ℂ) * z + b 1) / N) =
+      ℘[z.periodPair] (((b 0 : ZMod N).val * (z : ℂ) + (b 1 : ZMod N).val) / N) := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp
+  have : NeZero N := ⟨hN⟩
+  have h := z.periodPair.div_mem_lattice_of_intCast_eq_zero (N := N)
+    (m := b 0 - (b 0 : ZMod N).val) (n := b 1 - (b 1 : ZMod N).val) (by simp) (by simp)
+  rw [← z.periodPair.weierstrassP_sub_coe (((b 0 : ℂ) * z + b 1) / N) ⟨_, h⟩]
+  congr 1
+  push_cast [periodPair_ω₁, periodPair_ω₂]
+  ring
 
 /-- **The lattice `ℤ z + ℤ` and the powers of `q`**: with `q = e^(2π i z)` and `t = e^(2π i x)`,
 the unit `t` is an integer power of `q` exactly when `x ∈ ℤ z + ℤ`. -/
@@ -137,6 +163,15 @@ theorem mem_zpowers_iff_mem_lattice_periodPair (z : ℍ) {x : ℂ} {q t : ℂˣ}
       show 2 * π * Complex.I * (m * (z : ℂ) + n * 1) =
         m * (2 * π * Complex.I * z) + n * (2 * π * Complex.I) by ring, Complex.exp_add,
       Complex.exp_int_mul_two_pi_mul_I, mul_one]
+
+/-- `e^(2π i x)` is an integer power of `q = e^(2π i z)` exactly when `x ∈ ℤ z + ℤ`: the form of
+`UpperHalfPlane.mem_zpowers_iff_mem_lattice_periodPair` for complex numbers. -/
+theorem exists_cexp_eq_zpow_iff_mem_lattice_periodPair (z : ℍ) (x : ℂ) :
+    (∃ k : ℤ, cexp (2 * π * I * x) = cexp (2 * π * I * z) ^ k) ↔ x ∈ z.periodPair.lattice := by
+  rw [← mem_zpowers_iff_mem_lattice_periodPair z (q := Units.mk0 _ (exp_ne_zero (2 * π * I * z)))
+    (t := Units.mk0 _ (exp_ne_zero (2 * π * I * x))) rfl rfl, Subgroup.mem_zpowers_iff]
+  exact exists_congr fun k ↦ ⟨fun h ↦ Units.ext (by simp [h]),
+    fun h ↦ by simpa using (congrArg Units.val h).symm⟩
 
 /-- Two logarithmic parameters for the same multiplicative shift give the same normalized
 period lattice. -/
@@ -320,6 +355,15 @@ theorem relIndex_lattice_smul_eq_natAbs {L L' : PeriodPair} (c : ℂˣ) {a b e f
     (by simp only [φ, LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]; simpa using hef)
   rw [h₁, h₂, h₃, h₄, mul_comm e b]
 
+/-- Rescaling both lattices by the same `c` does not change their relative index:
+`[c Λ' : c Λ] = [Λ' : Λ]`. -/
+@[simp]
+theorem relIndex_lattice_smul_lattice_smul (L L' : PeriodPair) (c : ℂˣ) :
+    (c • L).lattice.toAddSubgroup.relIndex (c • L').lattice.toAddSubgroup =
+      L.lattice.toAddSubgroup.relIndex L'.lattice.toAddSubgroup := by
+  rw [lattice_smul, lattice_smul, Submodule.map_toAddSubgroup, Submodule.map_toAddSubgroup]
+  exact AddSubgroup.relIndex_map_map_of_injective _ _ (mul_right_injective₀ c.ne_zero)
+
 /-- **The index is finite.** For `c ≠ 0` with `c Λ ⊆ Λ'`, the index `[Λ' : c Λ]` is finite. -/
 theorem relIndex_lattice_smul_ne_zero {L L' : PeriodPair} (c : ℂˣ)
     (h : ∀ z ∈ L.lattice, (c : ℂ) * z ∈ L'.lattice) :
@@ -381,6 +425,36 @@ lemma weierstrassP_smul (z : ℂ) : ℘[c • L] (c * z) = ℘[L] z / (c : ℂ) 
   congr 1 with l
   simp only [LinearEquiv.coe_toEquiv, coe_latticeSMulEquiv, ← mul_sub, mul_pow, one_div, mul_inv]
   ring
+
+/-- A lattice with `g₂ g₃ ≠ 0` is homothetic to one with `g₂ = g₃ = g₂³ / g₃²`. -/
+theorem exists_smul_g₂_eq_and_g₃_eq (hg₂ : L.g₂ ≠ 0) (hg₃ : L.g₃ ≠ 0) :
+    ∃ c : ℂˣ, (c • L).g₂ = L.g₂ ^ 3 / L.g₃ ^ 2 ∧ (c • L).g₃ = L.g₂ ^ 3 / L.g₃ ^ 2 := by
+  -- rescale by `c` with `c² = g₃ / g₂`
+  set c := (L.g₃ / L.g₂) ^ (2⁻¹ : ℂ)
+  have hc : c ^ 2 = L.g₃ / L.g₂ := Complex.cpow_ofNat_inv_pow _ 2
+  have hc0 : c ≠ 0 := by
+    intro h
+    rw [h, zero_pow two_ne_zero] at hc
+    exact div_ne_zero hg₃ hg₂ hc.symm
+  have hc4 : c ^ 4 = (L.g₃ / L.g₂) ^ 2 := by rw [← hc]; ring
+  have hc6 : c ^ 6 = (L.g₃ / L.g₂) ^ 3 := by rw [← hc]; ring
+  refine ⟨Units.mk0 c hc0, ?_, ?_⟩
+  · rw [g₂_smul, Units.val_mk0, hc4]
+    field_simp
+  · rw [g₃_smul, Units.val_mk0, hc6]
+    field_simp
+
+/-- **Homothety invariance of the Weber function.** The function
+`g₂ g₃ / (g₂³ - 27 g₃²) · ℘` is unchanged when the lattice and the argument are scaled together. -/
+theorem g₂_mul_g₃_div_mul_weierstrassP_smul (z : ℂ) :
+    (c • L).g₂ * (c • L).g₃ / ((c • L).g₂ ^ 3 - 27 * (c • L).g₃ ^ 2) * ℘[c • L] (c * z) =
+      L.g₂ * L.g₃ / (L.g₂ ^ 3 - 27 * L.g₃ ^ 2) * ℘[L] z := by
+  have hc := c.ne_zero
+  have hΔc : (c • L).g₂ ^ 3 - 27 * (c • L).g₃ ^ 2 = (L.g₂ ^ 3 - 27 * L.g₃ ^ 2) / (c : ℂ) ^ 12 := by
+    rw [g₂_smul, g₃_smul]
+    field_simp
+  rw [hΔc, weierstrassP_smul, g₂_smul, g₃_smul, div_div_eq_mul_div]
+  field_simp
 
 /-- `℘'(c z; c Λ) = c⁻³ ℘'(z; Λ)`. -/
 @[simp]

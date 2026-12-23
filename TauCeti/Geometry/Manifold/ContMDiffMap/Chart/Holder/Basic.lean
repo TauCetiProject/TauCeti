@@ -44,6 +44,8 @@ completeness theorem also apply to manifolds with boundary and corners.
 * `ContMDiffMap.finiteAtlasHolderSubmodule`: the maps whose `k`th coordinate derivatives are
   `α`-Hölder on every piece of a finite family.
 * `TauCeti.CompactChartAtlas.CkHolderSpace`: the normed space `C^{k,α}(M, F)` of an atlas.
+* `TauCeti.CompactChartAtlas.CkHolderSpace.congr`: the identification of the spaces of equal orders
+  and equal exponents.
 * `TauCeti.CompactChartAtlas.CkHolderSpace.const`: the constant maps, of norm `‖v‖` on a nonempty
   manifold (`TauCeti.CompactChartAtlas.CkHolderSpace.norm_const`).
 
@@ -506,6 +508,35 @@ theorem norm_apply_le (f : A.CkHolderSpace k α F) (y : M) : ‖f y‖ ≤ ‖f�
   rw [ContMDiffMap.chartIteratedFDeriv_self_target_apply, norm_iteratedFDerivWithin_zero,
     Function.comp_apply, (extChartAt I (A.center i)).left_inv hy, coe_toContMDiffMap]
 
+section Congr
+
+variable {k' : ℕ} {β : ℝ≥0} [IsManifold I k' M]
+
+variable (A F) in
+/-- The Hölder spaces of equal orders and equal exponents are the same normed space: the identity of
+the underlying maps, as a linear isometry equivalence. -/
+def congr (hk : k = k') (hα : α = β) : A.CkHolderSpace k α F ≃ₗᵢ[𝕜] A.CkHolderSpace k' β F := by
+  subst hk hα
+  exact LinearIsometryEquiv.refl 𝕜 _
+
+@[simp]
+theorem coe_congr (hk : k = k') (hα : α = β) (f : A.CkHolderSpace k α F) :
+    ⇑(congr A F hk hα f) = f := by
+  subst hk hα
+  rfl
+
+@[simp]
+theorem congr_refl : congr A F (rfl : k = k) (rfl : α = α) = LinearIsometryEquiv.refl 𝕜 _ :=
+  LinearIsometryEquiv.ext fun _ ↦ ext fun _ ↦ by simp
+
+@[simp]
+theorem congr_symm (hk : k = k') (hα : α = β) :
+    (congr A F hk hα).symm = congr A F hk.symm hα.symm := by
+  subst hk hα
+  rfl
+
+end Congr
+
 variable (A k α) in
 /-- The constant map with value `v`, as an element of `C^{k,α}(M, F)`. -/
 def const (v : F) : A.CkHolderSpace k α F :=
@@ -636,7 +667,7 @@ instance instCompleteSpace : CompleteSpace (A.CkHolderSpace k α F) := by
         le_rfl).restrict (A.piece i)) := by
     refine ContMDiffMap.holderWith_restrict_chartIteratedFDeriv_of_tendsto (l := atTop)
       (u := fun m ↦ v n - v m) (fun z hz ↦ ?_) (.of_forall fun m ↦ ?_) ?_
-    · simp only [ContMDiffMap.chartIteratedFDeriv_sub, ContinuousMap.sub_apply]
+    · simp only [ContMDiffMap.chartIteratedFDeriv_sub, sub_apply]
       exact tendsto_const_nhds.sub (hpt i z hz)
     · rw [← map_sub]
       exact memChartHolder (u n - u m) i

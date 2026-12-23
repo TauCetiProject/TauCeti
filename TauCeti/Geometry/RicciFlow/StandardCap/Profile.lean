@@ -176,6 +176,24 @@ theorem deriv_nonneg {r : ℝ} (hr : 0 ≤ r) : 0 ≤ deriv f r := by
 theorem deriv_le_one {r : ℝ} (hr : 0 ≤ r) : deriv f r ≤ 1 :=
   hf.deriv_zero ▸ hf.antitoneOn_deriv (mem_Ici.2 le_rfl) (mem_Ici.2 hr) hr
 
+/-- The slope of a standard cap profile is strictly less than one at every positive radius. -/
+theorem deriv_lt_one {r : ℝ} (hr : 0 < r) : deriv f r < 1 := by
+  obtain ⟨a, ha, htip⟩ :=
+    hf.exists_eq_two_mul_sin_and_deriv_eq_cos_and_deriv_deriv_eq_neg_sin_div_two
+  let s := min (min (a / 2) r) Real.pi
+  have hs : 0 < s := lt_min (lt_min (by positivity) hr) Real.pi_pos
+  have hsa : s < a := ((min_le_left _ _).trans (min_le_left _ _)).trans_lt (by linarith)
+  have hsr : s ≤ r := (min_le_left _ _).trans (min_le_right _ _)
+  have hspi : s / 2 ≤ Real.pi := by
+    have h₁ : s ≤ Real.pi := min_le_right _ _
+    linarith [Real.pi_pos]
+  have hcos : Real.cos (s / 2) < Real.cos 0 :=
+    Real.strictAntiOn_cos ⟨le_rfl, Real.pi_pos.le⟩ ⟨by positivity, hspi⟩ (by positivity)
+  calc
+    deriv f r ≤ deriv f s := hf.antitoneOn_deriv hs.le hr.le hsr
+    _ = Real.cos (s / 2) := (htip s ⟨hs.le, hsa⟩).2.1
+    _ < 1 := by simpa only [Real.cos_zero] using hcos
+
 /-- The second derivative of a standard cap profile is nonpositive on `[0, ∞)`. -/
 theorem deriv_deriv_nonpos {r : ℝ} (hr : 0 ≤ r) : deriv (deriv f) r ≤ 0 := by
   rw [← (((contDiff_infty_iff_deriv.1 hf.contDiff).2.differentiable (by simp)) r).derivWithin

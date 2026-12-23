@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Fin.Basic
-public import Mathlib.Probability.UniformOn
 public import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+public import TauCeti.Probability.Kernel.Posterior
+public import TauCeti.Probability.MarkovChain.ChainPath
 public import TauCeti.Probability.MarkovChain.Invariant
 public import TauCeti.Probability.MarkovChain.Mixing
 public import TauCeti.Probability.MarkovChain.Occupation
@@ -20,6 +21,7 @@ import TauCeti.Probability.Kernel.Invariance
 `cycleKernel n` moves from `x : Fin n` to `x + 1`, with addition modulo the positive
 integer `n`. Its transition powers are point masses at `x + k`, every state reaches every
 other state, its period is exactly `n`, and the uniform probability is invariant.
+Under this law, the reversed chain steps to the predecessor (`posterior_cycleKernel_apply`).
 The worst-case mixing distances are computed by `cycleKernel_tvToStationary_uniformOn`
 and `cycleKernel_tvBetweenStarts`.
 
@@ -28,7 +30,8 @@ for `n ≤ 2` it holds exactly for the invariant measures, but for `n ≥ 3` it 
 measure, because the flux from `x` to `x + 1` is never returned in one step. So for `n ≥ 3` the
 uniform law is stationary without being reversible.
 
-Started at `x`, the path law is the point mass on the periodic trajectory `k ↦ x + k`.
+Started at `x`, the path law is the point mass on the periodic trajectory `k ↦ x + k`, both
+on infinite paths and up to any finite horizon (`chainPath_dirac_cycleKernel`).
 Consequently the first entrance time to `y` is almost surely `(y - x).val` (in particular `0`
 when `y = x`), while the first positive return time to `x` is almost surely `n` (and the first
 positive passage time to `y ≠ x` is `(y - x).val`). At `n = 1`, the recurrent one-state chain
@@ -161,6 +164,13 @@ theorem cycleKernel_invariant_uniformOn :
     (cycleKernel n).Invariant (uniformOn (Set.univ : Set (Fin n))) :=
   (cycleKernel_invariant_iff n _).2 fun x => by simp [uniformOn_univ]
 
+/-- Under the uniform law the reversed cycle steps from each state to its predecessor. -/
+@[simp] theorem posterior_cycleKernel_apply (x : Fin n) :
+    ((cycleKernel n)†(uniformOn Set.univ)) x = Measure.dirac (x - 1) := by
+  refine Measure.ext_of_singleton fun y ↦ ?_
+  rw [(cycleKernel_invariant_uniformOn n).posterior_uniformOn_apply_singleton]
+  simp [Pi.single_apply, sub_eq_iff_eq_add.trans eq_comm]
+
 /-- **Detailed balance for the finite cycle.** For `n ≤ 2` the step `x ↦ x + 1` is an
 involution and a measure is reversible exactly when every state has the mass of the next one; for
 `n ≥ 3` a measure is reversible exactly when every state has mass zero. -/
@@ -261,6 +271,12 @@ theorem cycleKernel_tendsto_tvDist_uniformOn_iff (x : Fin n) :
   rw [hlaw, markovChainLaw_dirac_deterministic]
   simp [add_right_iterate, nsmul_one]
 
+/-- Starting from `x`, the cycle follows the path `i ↦ x + i` up to any horizon `T`. -/
+@[simp] theorem chainPath_dirac_cycleKernel (x : Fin n) (T : ℕ) :
+    chainPath (Measure.dirac x) (fun _ ↦ cycleKernel n) T =
+      Measure.dirac (fun i ↦ x + (i.val : Fin n)) := by
+  simp [chainPath_const, dirac_eq_dirac_iff, funext_iff, Preorder.frestrictLe_apply]
+
 /-- The path-law kernel of `cycleKernel n` sends each initial state `x` deterministically to its
 periodic trajectory `k ↦ x + k`. -/
 @[simp] theorem markovChainKernel_cycleKernel :
@@ -289,13 +305,13 @@ theorem ae_forall_eq_add_cycleKernel (x : Fin n) :
 `(y - x).val`. In particular, at `y = x` the entrance time is `0`. -/
 theorem ae_hittingAfter_zero_cycleKernel (x y : Fin n) :
     ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) (cycleKernel n),
-      hittingAfter (fun k ω => ω k) {y} 0 ω = ((y - x).val : WithTop ℕ) := by
+      Function.hittingAfter ω {y} 0 = ((y - x).val : WithTop ℕ) := by
   simp
 
 /-- Under `cycleKernel n` started at `x`, the first entrance time to `y` has point-mass law at
 `(y - x).val`. -/
 theorem hasLaw_hittingAfter_zero_cycleKernel (x y : Fin n) :
-    HasLaw (hittingAfter (fun k (ω : ℕ → Fin n) => ω k) {y} 0)
+    HasLaw (fun ω : ℕ → Fin n ↦ Function.hittingAfter ω {y} 0)
       (Measure.dirac ((y - x).val : WithTop ℕ))
       (markovChainLaw (Measure.dirac x) (cycleKernel n)) :=
   hasLaw_dirac_of_ae_eq (ae_hittingAfter_zero_cycleKernel n x y)
@@ -306,14 +322,14 @@ one-state chain enters `{x}` at time `0` (`ae_hittingAfter_zero_cycleKernel`) an
 positive time `1`. -/
 theorem ae_hittingAfter_one_cycleKernel (x y : Fin n) :
     ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) (cycleKernel n),
-      hittingAfter (fun k ω => ω k) {y} 1 ω =
+      Function.hittingAfter ω {y} 1 =
         if y = x then (n : WithTop ℕ) else ((y - x).val : WithTop ℕ) := by
   simp
 
 /-- Under `cycleKernel n` started at `x`, the first positive-time visit to `y` has point-mass law
 at `n` when `y = x` and at `(y - x).val` when `y ≠ x`. -/
 theorem hasLaw_hittingAfter_one_cycleKernel (x y : Fin n) :
-    HasLaw (hittingAfter (fun k (ω : ℕ → Fin n) => ω k) {y} 1)
+    HasLaw (fun ω : ℕ → Fin n ↦ Function.hittingAfter ω {y} 1)
       (Measure.dirac (if y = x then (n : WithTop ℕ) else ((y - x).val : WithTop ℕ)))
       (markovChainLaw (Measure.dirac x) (cycleKernel n)) :=
   hasLaw_dirac_of_ae_eq (ae_hittingAfter_one_cycleKernel n x y)
@@ -377,7 +393,7 @@ theorem ae_excursion_cycleKernel (x y : Fin n) :
 time. -/
 theorem ae_hittingAfter_zero_ne_top_cycleKernel (ν : Measure (Fin n)) (y : Fin n) :
     ∀ᵐ ω ∂markovChainLaw ν (cycleKernel n),
-      hittingAfter (fun k ω => ω k) {y} 0 ω ≠ ⊤ :=
+      Function.hittingAfter ω {y} 0 ≠ ⊤ :=
   (cycleKernel_isRecurrent n y).ae_hittingAfter_ne_top_of_isIrreducible ν y
 
 -- `cycleKernel_pow_apply` already reduces the summand on the left-hand side.
@@ -387,7 +403,7 @@ theorem cycleKernel_tsum_pow_apply_singleton (x y : Fin n) :
   have hdiag : ∑' k : ℕ, (cycleKernel n ^ k) y {y} = ∞ :=
     (cycleKernel_isPositiveRecurrent n y).tsum_pow_apply_singleton_self_eq_top
   have hhit : markovChainLaw (Measure.dirac x) (cycleKernel n)
-      {ω | hittingAfter (fun k ω => ω k) {y} 0 ω ≠ ⊤} = 1 :=
+      {ω | Function.hittingAfter ω {y} 0 ≠ ⊤} = 1 :=
     (mem_ae_iff_prob_eq_one
       (measurableSet_hittingAfter_coord_ne_top (measurableSet_singleton y) 0)).mp
       (ae_hittingAfter_zero_ne_top_cycleKernel n (Measure.dirac x) y)
@@ -435,12 +451,12 @@ theorem tendsto_integral_visitCount_div_cycleKernel (ν : Measure (Fin n))
         ∂markovChainLaw ν (cycleKernel n))
       atTop (𝓝 (n : ℝ)⁻¹) := by
   have h1 : markovChainLaw ν (cycleKernel n)
-      {ω | hittingAfter (fun k ω => ω k) {y} 0 ω ≠ ⊤} = 1 :=
+      {ω | Function.hittingAfter ω {y} 0 ≠ ⊤} = 1 :=
     (mem_ae_iff_prob_eq_one
       (measurableSet_hittingAfter_coord_ne_top (measurableSet_singleton y) 0)).mp
       (ae_hittingAfter_zero_ne_top_cycleKernel n ν y)
   have hprob : (markovChainLaw ν (cycleKernel n)).real
-      {ω | hittingAfter (fun k ω => ω k) {y} 0 ω ≠ ⊤} = 1 := by
+      {ω | Function.hittingAfter ω {y} 0 ≠ ⊤} = 1 := by
     simp [Measure.real, h1]
   simpa [hprob, cycleKernel_meanReturnTime, ENNReal.toReal_inv] using
     Measure.tendsto_integral_visitCount_div_markovChainLaw ν (cycleKernel n) y
@@ -553,16 +569,16 @@ theorem ae_forall_ne_cycleKernel {Y : Ω → ℕ → Fin n} {y : Fin n}
 surely. -/
 theorem ae_hittingAfter_zero_cycleKernel
     (hX : HasLaw X (markovChainLaw (Measure.dirac x) (cycleKernel n)) P) (y : Fin n) :
-    ∀ᵐ ω ∂P, hittingAfter (fun k ω => X ω k) {y} 0 ω = ((y - x).val : WithTop ℕ) := by
+    ∀ᵐ ω ∂P, Function.hittingAfter (X ω) {y} 0 = ((y - x).val : WithTop ℕ) := by
   have h := TauCeti.Probability.ae_hittingAfter_zero_cycleKernel n x y
   rw [← hX.map_eq] at h
-  simpa only [hittingAfter_def] using ae_of_ae_map hX.aemeasurable h
+  simpa only [Function.hittingAfter_def] using ae_of_ae_map hX.aemeasurable h
 
 /-- Transfer the point-mass first-entrance law of `cycleKernel n` to any realization of its path
 law. -/
 theorem hittingAfter_zero_cycleKernel
     (hX : HasLaw X (markovChainLaw (Measure.dirac x) (cycleKernel n)) P) (y : Fin n) :
-    HasLaw (hittingAfter (fun k ω => X ω k) {y} 0)
+    HasLaw (fun ω ↦ Function.hittingAfter (X ω) {y} 0)
       (Measure.dirac ((y - x).val : WithTop ℕ)) P :=
   (hasLaw_hittingAfter_zero_cycleKernel n x y).fun_comp hX
 
@@ -570,7 +586,7 @@ theorem hittingAfter_zero_cycleKernel
 `(y - x).val` to `y`. -/
 theorem lintegral_hittingAfter_zero_cycleKernel
     (hX : HasLaw X (markovChainLaw (Measure.dirac x) (cycleKernel n)) P) (y : Fin n) :
-    (∫⁻ ω, ENat.toENNReal (hittingAfter (fun k ω => X ω k) {y} 0 ω) ∂P) =
+    (∫⁻ ω, ENat.toENNReal (Function.hittingAfter (X ω) {y} 0) ∂P) =
       ((y - x).val : ℝ≥0∞) := by
   rw [(hX.hittingAfter_zero_cycleKernel y).lintegral_comp
     (f := fun t : WithTop ℕ => ENat.toENNReal t) aemeasurable_dirac,
@@ -581,17 +597,17 @@ theorem lintegral_hittingAfter_zero_cycleKernel
 `y = x`, and at positive time `(y - x).val` when `y ≠ x`, almost surely. -/
 theorem ae_hittingAfter_one_cycleKernel
     (hX : HasLaw X (markovChainLaw (Measure.dirac x) (cycleKernel n)) P) (y : Fin n) :
-    ∀ᵐ ω ∂P, hittingAfter (fun k ω => X ω k) {y} 1 ω =
+    ∀ᵐ ω ∂P, Function.hittingAfter (X ω) {y} 1 =
       if y = x then (n : WithTop ℕ) else ((y - x).val : WithTop ℕ) := by
   have h := TauCeti.Probability.ae_hittingAfter_one_cycleKernel n x y
   rw [← hX.map_eq] at h
-  simpa only [hittingAfter_def] using ae_of_ae_map hX.aemeasurable h
+  simpa only [Function.hittingAfter_def] using ae_of_ae_map hX.aemeasurable h
 
 /-- Transfer the point-mass positive hitting-time law of `cycleKernel n` to any realization of its
 path law. -/
 theorem hittingAfter_one_cycleKernel
     (hX : HasLaw X (markovChainLaw (Measure.dirac x) (cycleKernel n)) P) (y : Fin n) :
-    HasLaw (hittingAfter (fun k ω => X ω k) {y} 1)
+    HasLaw (fun ω ↦ Function.hittingAfter (X ω) {y} 1)
       (Measure.dirac (if y = x then (n : WithTop ℕ) else ((y - x).val : WithTop ℕ))) P :=
   (hasLaw_hittingAfter_one_cycleKernel n x y).fun_comp hX
 
@@ -599,7 +615,7 @@ theorem hittingAfter_one_cycleKernel
 visit `n` when `y = x`, and `(y - x).val` when `y ≠ x`. -/
 theorem lintegral_hittingAfter_one_cycleKernel
     (hX : HasLaw X (markovChainLaw (Measure.dirac x) (cycleKernel n)) P) (y : Fin n) :
-    (∫⁻ ω, ENat.toENNReal (hittingAfter (fun k ω => X ω k) {y} 1 ω) ∂P) =
+    (∫⁻ ω, ENat.toENNReal (Function.hittingAfter (X ω) {y} 1) ∂P) =
       if y = x then (n : ℝ≥0∞) else ((y - x).val : ℝ≥0∞) := by
   rw [(hX.hittingAfter_one_cycleKernel y).lintegral_comp
     (f := fun t : WithTop ℕ => ENat.toENNReal t) aemeasurable_dirac,
@@ -614,7 +630,7 @@ theorem ae_successiveVisit_cycleKernel
       (((y - x).val + n * j : ℕ) : WithTop ℕ) := by
   have h := TauCeti.Probability.ae_successiveVisit_cycleKernel n x y
   rw [← hX.map_eq] at h
-  simpa only [successiveVisit_def, hittingAfter_def] using ae_of_ae_map hX.aemeasurable h
+  simpa only [successiveVisit_def, Function.hittingAfter_def] using ae_of_ae_map hX.aemeasurable h
 
 /-- Every realization of the finite cycle started at `x` has all return gaps to `y` equal to `n`
 almost surely. -/

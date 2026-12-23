@@ -23,17 +23,21 @@ distributivity isomorphisms of bundles: `[E] * [F] = [E ⊗ F]`
 
 The rank of a tensor product is the product of the ranks, so the rank homomorphism is a ring
 homomorphism `TauCeti.TopologicalKZero.rankRingHom` onto the locally constant integer-valued
-functions, with no bound on the ranks. Pullback along a continuous map is a monoidal additive
-functor (`FiniteRankAtlas.instMonoidalPullbackFunctor`), so `TauCeti.SplitK0.mapRingHom` makes it a
-unital ring homomorphism `TauCeti.TopologicalKZero.pullbackRingHom`. It is functorial and, over a
-paracompact R₁ base and for real or complex scalars, homotopy invariant; a homotopy equivalence
-therefore induces a ring isomorphism. As for the additive pullback, no hypothesis on the map, such
-as properness, is needed.
+functions, with no bound on the ranks. Since `trivial r ⊗ trivial s ≅ trivial (r * s)`
+(`TauCeti.FiniteRankAtlas.tensorTrivialIso`), its splitting by differences of trivial bundles is a
+ring homomorphism `TauCeti.TopologicalKZero.trivialRingHom` as well. Pullback along a continuous
+map is a monoidal additive functor (`FiniteRankAtlas.instMonoidalPullbackFunctor`), so
+`TauCeti.SplitK0.mapRingHom` makes it a unital ring homomorphism
+`TauCeti.TopologicalKZero.pullbackRingHom`. It is functorial and, over a paracompact R₁ base and
+for real or complex scalars, homotopy invariant; a homotopy equivalence therefore induces a ring
+isomorphism. As for the additive pullback, no hypothesis on the map, such as properness, is needed.
 
 ## Main definitions
 
 * `TauCeti.TopologicalKZero.rankRingHom`: the rank, as a ring homomorphism
   `K⁰(X) →+* LocallyConstant X ℤ`.
+* `TauCeti.TopologicalKZero.trivialRingHom`: its splitting by trivial bundles, as a ring
+  homomorphism `LocallyConstant X ℤ →+* K⁰(X)`.
 * `TauCeti.TopologicalKZero.pullbackRingHom`: the ring homomorphism `f* : K⁰(Y) →+* K⁰(X)`.
 * `TauCeti.TopologicalKZero.pullbackRingEquiv`: the ring isomorphism `K⁰(Y) ≃+* K⁰(X)` induced by a
   homotopy equivalence `X ≃ₕ Y` of paracompact R₁ spaces.
@@ -46,7 +50,11 @@ as properness, is needed.
   functoriality.
 * `TauCeti.TopologicalKZero.pullbackRingHom_eq_of_homotopic`: homotopic maps out of a paracompact
   R₁ space induce the same ring homomorphism.
-* `TauCeti.TopologicalKZero.rankRingHom_comp_pullbackRingHom`: rank commutes with pullback.
+* `TauCeti.TopologicalKZero.rankRingHom_comp_trivialRingHom`: `trivialRingHom` is a section of
+  `rankRingHom`.
+* `TauCeti.TopologicalKZero.rankRingHom_comp_pullbackRingHom` and
+  `TauCeti.TopologicalKZero.pullbackRingHom_comp_trivialRingHom`: rank and trivial bundles commute
+  with pullback.
 
 ## References
 
@@ -90,9 +98,9 @@ noncomputable def rankRingHom : TopologicalKZero 𝕜 X →+* LocallyConstant X 
   SplitK0.liftRingHom (SplitK0.lift.symm (rankHom 𝕜 X))
     (LocallyConstant.ext fun x ↦ by
       simp only [SplitK0.lift_symm_apply_obj, rankHom_of_apply, rank_tensorUnit,
-        LocallyConstant.coe_one, Pi.one_apply, Nat.cast_one])
+        FunLike.coe_one, Pi.one_apply, Nat.cast_one])
     fun A D ↦ LocallyConstant.ext fun x ↦ by
-      simp only [SplitK0.lift_symm_apply_obj, rankHom_of_apply, LocallyConstant.coe_mul,
+      simp only [SplitK0.lift_symm_apply_obj, rankHom_of_apply, FunLike.coe_mul,
         Pi.mul_apply, rank_tensorObj, Nat.cast_mul]
 
 /-- The additive homomorphism underlying `TauCeti.TopologicalKZero.rankRingHom` is
@@ -120,6 +128,89 @@ theorem rankHom_mul (a b : TopologicalKZero 𝕜 X) :
   rw [← rankRingHom_apply, map_mul, rankRingHom_apply, rankRingHom_apply]
 
 end Rank
+
+section Trivial
+
+/-- The product of the classes of the trivial bundles of ranks `r` and `s` is the class of the
+trivial bundle of rank `r * s`. -/
+theorem of_trivial_mul_of_trivial (r s : LocallyConstant X ℕ) :
+    (SplitK0.of (trivial 𝕜 X r) * SplitK0.of (trivial 𝕜 X s) : TopologicalKZero 𝕜 X) =
+      SplitK0.of (trivial 𝕜 X (r * s)) := by
+  rw [← of_tensor]
+  exact SplitK0.of_congr (tensorTrivialIso r s)
+
+/-- The splitting of the rank by trivial bundles sends `1` to the unit, the trivial line. -/
+@[simp]
+theorem trivialHom_one : trivialHom 𝕜 X 1 = 1 := by
+  have h : (1 : LocallyConstant X ℤ) = (1 : LocallyConstant X ℕ).map (↑) :=
+    LocallyConstant.ext fun x ↦ by
+      simp only [FunLike.coe_one, Pi.one_apply, LocallyConstant.map_apply, Function.comp_apply,
+        Nat.cast_one]
+  rw [h, trivialHom_map_natCast, one_def]
+
+/-- The splitting of the rank by trivial bundles is multiplicative: on natural-number ranks this is
+`trivial r ⊗ trivial s ≅ trivial (r * s)`, and integer ranks are differences of natural ones. -/
+@[simp]
+theorem trivialHom_mul (r s : LocallyConstant X ℤ) :
+    trivialHom 𝕜 X (r * s) = trivialHom 𝕜 X r * trivialHom 𝕜 X s := by
+  have hsplit (r : LocallyConstant X ℤ) :
+      ∃ p q : LocallyConstant X ℕ, r = p.map (↑) - q.map (↑) :=
+    ⟨r.map Int.toNat, (-r).map Int.toNat, LocallyConstant.ext fun x ↦ by
+      simp only [LocallyConstant.map_apply, Function.comp_apply, FunLike.coe_sub, Pi.sub_apply,
+        FunLike.coe_neg, Pi.neg_apply]
+      omega⟩
+  have hnat (p q : LocallyConstant X ℕ) :
+      trivialHom 𝕜 X (p.map (↑) * q.map (↑)) =
+        trivialHom 𝕜 X (p.map (↑)) * trivialHom 𝕜 X (q.map (↑)) := by
+    have h : p.map ((↑) : ℕ → ℤ) * q.map (↑) = (p * q).map (↑) := LocallyConstant.ext fun x ↦ by
+      simp only [FunLike.coe_mul, Pi.mul_apply, LocallyConstant.map_apply, Function.comp_apply,
+        Nat.cast_mul]
+    rw [h, trivialHom_map_natCast, trivialHom_map_natCast, trivialHom_map_natCast,
+      of_trivial_mul_of_trivial]
+  obtain ⟨p, q, rfl⟩ := hsplit r
+  obtain ⟨p', q', rfl⟩ := hsplit s
+  simp only [sub_mul, mul_sub, map_sub, hnat]
+
+variable (𝕜 X) in
+/-- The splitting of the rank by trivial bundles as a ring homomorphism
+`LocallyConstant X ℤ →+* K⁰(X)`: a locally constant `r` goes to the difference of the classes of
+the trivial bundles of the positive and negative parts of `r`. It is a section of
+`TauCeti.TopologicalKZero.rankRingHom` (`TauCeti.TopologicalKZero.rankRingHom_comp_trivialRingHom`).
+-/
+noncomputable def trivialRingHom : LocallyConstant X ℤ →+* TopologicalKZero 𝕜 X where
+  __ := trivialHom 𝕜 X
+  map_one' := trivialHom_one
+  map_mul' := trivialHom_mul
+
+/-- The additive homomorphism underlying `TauCeti.TopologicalKZero.trivialRingHom` is
+`TauCeti.TopologicalKZero.trivialHom`. -/
+@[simp]
+theorem trivialRingHom_toAddMonoidHom :
+    (trivialRingHom 𝕜 X : LocallyConstant X ℤ →+ TopologicalKZero 𝕜 X) = trivialHom 𝕜 X :=
+  (rfl)
+
+/-- The trivial-bundle ring homomorphism is the trivial-bundle homomorphism. -/
+@[simp]
+theorem trivialRingHom_apply (r : LocallyConstant X ℤ) :
+    trivialRingHom 𝕜 X r = trivialHom 𝕜 X r :=
+  (rfl)
+
+variable (𝕜 X) in
+/-- `trivialRingHom` is a ring-homomorphism section of the rank. -/
+@[simp]
+theorem rankRingHom_comp_trivialRingHom :
+    (rankRingHom 𝕜 X).comp (trivialRingHom 𝕜 X) = RingHom.id _ :=
+  RingHom.ext fun r ↦ by
+    rw [RingHom.comp_apply, trivialRingHom_apply, rankRingHom_apply, rankHom_trivialHom,
+      RingHom.id_apply]
+
+/-- The splitting of the rank by trivial bundles sends an integer, viewed as a constant function, to
+the corresponding integer multiple of the unit of `K⁰`. -/
+@[simp]
+theorem trivialHom_intCast (n : ℤ) : trivialHom 𝕜 X n = n := by
+  rw [← trivialRingHom_apply, map_intCast]
+
+end Trivial
 
 section Pullback
 
@@ -152,6 +243,18 @@ theorem rankRingHom_comp_pullbackRingHom (f : C(X, Y)) :
     (rankRingHom 𝕜 X).comp (pullbackRingHom 𝕜 f) =
       (LocallyConstant.comapRingHom f).comp (rankRingHom 𝕜 Y) :=
   RingHom.ext fun a ↦ LocallyConstant.ext fun x ↦ by simp [rankHom_pullback]
+
+variable (𝕜) in
+/-- Pullback commutes with the splitting of the rank by trivial bundles. -/
+theorem pullbackRingHom_comp_trivialRingHom (f : C(X, Y)) :
+    (pullbackRingHom 𝕜 f).comp (trivialRingHom 𝕜 Y) =
+      (trivialRingHom 𝕜 X).comp (LocallyConstant.comapRingHom f) :=
+  RingHom.ext fun r ↦ by
+    rw [RingHom.comp_apply, RingHom.comp_apply, pullbackRingHom_apply, trivialRingHom_apply,
+      trivialRingHom_apply, pullback_trivialHom]
+    -- `LocallyConstant.comapRingHom f r` is `r.comap f` by definition, and the pinned Mathlib has
+    -- no `_apply` lemma for `LocallyConstant.comapRingHom` to rewrite with.
+    rfl
 
 /-- Pullback sends the unit to the unit. -/
 @[simp]

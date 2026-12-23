@@ -55,7 +55,7 @@ provide the basic examples of smooth discrete objects used by coefficient constr
   isomorphism of `TopRep R G`.
 * `TauCeti.ofDiscreteModulePair`: a compatible pair `(φ : H →* G, f : M →ₗ[R] N)` as the morphism
   `TopRep.res φ (ofDiscreteModule R G M) ⟶ ofDiscreteModule R H N` that
-  `ContinuousCohomology.map` consumes.
+  `ContinuousCohomology.resMap` consumes.
 * `TauCeti.SmoothDiscreteTopRep`, `TauCeti.smoothDiscreteι`: the smooth discrete objects as a full
   subcategory of `TopRep R G`, and its inclusion functor.
 * `TauCeti.DiscreteRep`: the discrete `G`-modules with continuous `G`-action as a category, the
@@ -73,6 +73,8 @@ provide the basic examples of smooth discrete objects used by coefficient constr
 
 * `TauCeti.isSmoothDiscrete_iff_continuousSMul`: for a topological group, smoothness of a discrete
   object is continuity of the action map `G × X.V → X.V`.
+* `TauCeti.continuous_ofDiscreteModule_ρ`: the action map of `ofDiscreteModule R G M` is jointly
+  continuous when the action of `G` on `M` is.
 * `TauCeti.IsSmoothDiscrete.continuous_conj`: between smooth discrete objects, the conjugates
   `(v, x) ↦ x • φ (x⁻¹ • v)` of every linear map are jointly continuous.
 * `TauCeti.isSmoothDiscrete_iff_discreteTopology_and_isContinuous`: the predicate is Mathlib's
@@ -153,6 +155,12 @@ attribute [local instance] distribMulAction
 /-- The derived `G`-action commutes with the scalars, because every operator is `R`-linear. -/
 lemma smulCommClass (X : TopRep R G) : SMulCommClass G R X.V :=
   ⟨fun g r x ↦ map_smul (X.ρ g) r x⟩
+
+/-- Each operator of an object of `TopRep R G` is continuous, so the derived action
+`TopRep.distribMulAction` has continuous scalars. Like that action it is not a global instance;
+files that use it declare it a `local instance`. -/
+lemma continuousConstSMul (X : TopRep R G) : ContinuousConstSMul G X.V :=
+  ⟨fun g ↦ (X.ρ g).continuous⟩
 
 open CategoryTheory in
 /-- The action that Mathlib's `Action.IsContinuous` reads on `TopRep.toActionTopModFunc.obj X` is
@@ -257,6 +265,14 @@ variable {R G M}
 /-- In `ofDiscreteModule R G M`, the operator of `g` is the given action `m ↦ g • m`. -/
 @[simp] lemma ofDiscreteModule_ρ_apply_apply (g : G) (m : M) :
     (ofDiscreteModule R G M).ρ g m = g • m := (rfl)
+
+variable (G M) in
+/-- The action map `G × M → M` of a discrete module with continuous action is jointly continuous:
+by `TauCeti.ofDiscreteModule_ρ_apply_apply` it is the scalar action `(g, m) ↦ g • m`. This is the
+continuity hypothesis that `TopRep.continuousInhomogeneousCochains` asks of its coefficients. -/
+theorem continuous_ofDiscreteModule_ρ [TopologicalSpace G] [ContinuousSMul G M] :
+    Continuous fun p : G × (ofDiscreteModule R G M).V ↦ (ofDiscreteModule R G M).ρ p.1 p.2 :=
+  (continuous_smul (M := G) (X := M)).congr fun p ↦ (ofDiscreteModule_ρ_apply_apply p.1 p.2).symm
 
 end OfDiscreteModule
 
@@ -603,14 +619,14 @@ variable {R : Type u} [Ring R] [TopologicalSpace R] {G : Type v} [Group G]
 /-- The canonical-side coefficient morphism of a **compatible pair**: a monoid homomorphism
 `φ : H →* G` together with an `f : M →ₗ[R] N` satisfying `f (φ h • m) = h • f m` becomes a
 morphism `TopRep.res φ (ofDiscreteModule R G M) ⟶ ofDiscreteModule R H N`, which is what
-`ContinuousCohomology.map` consumes. Continuity of `f` is automatic, the source being discrete.
+`ContinuousCohomology.resMap` consumes. Continuity of `f` is automatic, the source being discrete.
 `TauCeti.ofDiscreteModuleMap` is the case `φ = MonoidHom.id G`, by
 `TauCeti.ofDiscreteModulePair_id`. -/
 def ofDiscreteModulePair (φ : H →* G) (f : M →ₗ[R] N)
     (hf : ∀ (h : H) (m : M), f (φ h • m) = h • f m) :
     TopRep.res φ (ofDiscreteModule R G M) ⟶ ofDiscreteModule R H N :=
   TopRep.ofHom
-    { toContinuousLinearMap := ⟨f, continuous_of_discreteTopology (α := M) (β := N)⟩
+    { toContinuousLinearMap := ⟨f, continuous_of_discreteTopology (X := M) (Y := N)⟩
       isIntertwining' h := by ext m; exact hf h m }
 
 -- `simp` reduces the carrier and the operators of the `abbrev` `TopRep.res φ` in implicit type
@@ -690,7 +706,7 @@ abbrev SmoothDiscreteTopRep : Type _ :=
   ObjectProperty.FullSubcategory (fun X : TopRep.{w} R G ↦ IsSmoothDiscrete R X)
 
 /-- The inclusion of the smooth discrete objects into `TopRep R G`. This is how such an object
-reaches Mathlib's `continuousCohomology n` and `ContinuousCohomology.map`, which are defined on
+reaches Mathlib's `continuousCohomology n` and `ContinuousCohomology.resMap`, which are defined on
 `TopRep R G`. -/
 abbrev smoothDiscreteι : SmoothDiscreteTopRep.{u, v, w} R G ⥤ TopRep.{w} R G :=
   ObjectProperty.ι (fun X : TopRep.{w} R G ↦ IsSmoothDiscrete R X)

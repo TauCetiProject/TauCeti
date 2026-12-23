@@ -68,7 +68,8 @@ an endomorphism `K_f(x)` of the alternating `k`-forms on the tangent space at ea
 derivatives of `α` (`TauCeti.wittenLaplacian_apply_eq_wittenHessianEnd`). It is multiplication by
 `(Δf)(x)` in degree `0` and by `-(Δf)(x)` in the top degree (`TauCeti.wittenHessianEnd_zero`,
 `TauCeti.wittenHessianEnd_top`). In an orthonormal frame `(eᵢ)` the Hessian term is classically
-`∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_(eⱼ)]`; that frame formula is not proved here.
+`∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_(eⱼ)]`; this frame formula is
+`TauCeti.wittenHessianEnd_apply` (in `WittenLaplacian/Frame.lean`).
 
 This file proves the formal properties of `Δ_t` on smooth forms. Since `Δ_t` is the Laplacian
 `TauCeti.SmoothForm.laplacian` of the pair `(d_t, d_t^*)`, they follow, exactly as for the Hodge
@@ -84,8 +85,12 @@ boundaryless manifold the Witten-harmonic functions are exactly the multiples of
 `f = x²` on the line and `t > 0` this ground state is the Gaussian `e^{-t x²}` of the harmonic
 oscillator.
 
-The Hilbert-space realization of `Δ_t` as a self-adjoint operator and its spectral analysis as
-`t → ∞` are not treated here.
+The realization of `Δ_t` as a self-adjoint operator on square-integrable forms is in
+`TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.Witten.Basic`, for which this file also
+provides `d_t^*` and `Δ_t` on compactly supported forms
+(`TauCeti.compactlySupportedForms.wittenCodifferential`,
+`TauCeti.compactlySupportedForms.wittenLaplacian`); its spectral analysis as `t → ∞` is not
+treated here.
 
 ## Main definitions
 
@@ -94,6 +99,8 @@ The Hilbert-space realization of `Δ_t` as a self-adjoint operator and its spect
 * `TauCeti.wittenHessianTerm`: the Hessian term `K_f`, the coefficient of `t` in `Δ_t`.
 * `TauCeti.wittenHessianEnd`: the Hessian term at a point, an endomorphism of the alternating forms
   on the tangent space there.
+* `TauCeti.compactlySupportedForms.wittenCodifferential`,
+  `TauCeti.compactlySupportedForms.wittenLaplacian`: `d_t^*` and `Δ_t` on compactly supported forms.
 
 ## Main results
 
@@ -104,6 +111,8 @@ The Hilbert-space realization of `Δ_t` as a self-adjoint operator and its spect
 * `TauCeti.wittenCodifferential_eq_add_smul`: `d_t^* β = d^* β + t (-1) ^ (m (k + 2)) ⋆(df ∧ ⋆β)`.
 * `TauCeti.wittenCodifferential_eq_add_smul_gradInteriorₗ`: `d_t^* = d^* + t ι_(grad f)`.
 * `TauCeti.wittenLaplacian_zero`: at `t = 0` the Witten Laplacian is the Hodge Laplacian.
+* `TauCeti.wittenLaplacian_wittenExtDerivₗ`, `TauCeti.wittenLaplacian_wittenCodifferential`: `Δ_t`
+  commutes with `d_t` and with `d_t^*`.
 * `TauCeti.wittenLaplacian_eq_add_smul_add_smul`, `TauCeti.wittenLaplacian_apply`: Witten's
   expansion `Δ_t = Δ + t K_f + t² |df|²`.
 * `TauCeti.wittenHessianTerm_funSMulₗ`: the Hessian term is linear over smooth functions.
@@ -328,6 +337,25 @@ theorem wittenLaplacian_add_one_add_one (o : Manifold.Orientation I M (Fin m))
         wittenExtDerivₗ f t k (wittenCodifferential o f t hkl α) :=
   SmoothForm.laplacian_add_one_add_one _ _ hkl hkl' α
 
+/-- **The Witten Laplacian commutes with the Witten differential**: `Δ_t (d_t α) = d_t (Δ_t α)`,
+both sides being `d_t d_t^* d_t α`. -/
+theorem wittenLaplacian_wittenExtDerivₗ (o : Manifold.Orientation I M (Fin m))
+    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m)
+    (α : SmoothForm I M ℝ k) :
+    wittenLaplacian o f t hkl (wittenExtDerivₗ f t k α) =
+      wittenExtDerivₗ f t k (wittenLaplacian o f t hkl' α) :=
+  SmoothForm.laplacian_D (wittenExtDerivₗ_wittenExtDerivₗ f t) hkl hkl' α
+
+/-- **The Witten Laplacian commutes with the Witten codifferential**:
+`Δ_t (d_t^* β) = d_t^* (Δ_t β)`, both sides being `d_t^* d_t d_t^* β`. -/
+theorem wittenLaplacian_wittenCodifferential (o : Manifold.Orientation I M (Fin m))
+    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m)
+    (β : SmoothForm I M ℝ (k + 1)) :
+    wittenLaplacian o f t hkl' (wittenCodifferential o f t hkl β) =
+      wittenCodifferential o f t hkl (wittenLaplacian o f t hkl β) :=
+  SmoothForm.laplacian_δ
+    (fun hkl hkl' β ↦ wittenCodifferential_wittenCodifferential o f t hkl hkl' β) hkl hkl' β
+
 /-- **At `t = 0` the Witten Laplacian is the Hodge Laplacian.** -/
 @[simp]
 theorem wittenLaplacian_zero (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯)
@@ -357,6 +385,72 @@ theorem wittenLaplacian_mem_compactlySupportedForms (o : Manifold.Orientation I 
     wittenLaplacian o f t hkl α ∈ compactlySupportedForms I M k :=
   SmoothForm.laplacian_mem_compactlySupportedForms (wittenExtDerivₗ_mem_compactlySupportedForms f t)
     (wittenCodifferential_mem_compactlySupportedForms o f t) hkl hα
+
+namespace compactlySupportedForms
+
+/-- The Witten codifferential `d_t^*` of compactly supported smooth forms, which does not enlarge
+supports. -/
+def wittenCodifferential (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (t : ℝ)
+    (hkl : k + 1 + l = m) :
+    compactlySupportedForms I M (k + 1) →ₗ[ℝ] compactlySupportedForms I M k :=
+  (TauCeti.wittenCodifferential o f t hkl).restrict fun _ ↦
+    wittenCodifferential_mem_compactlySupportedForms o f t hkl
+
+/-- The Witten codifferential of a compactly supported form is its Witten codifferential as a
+smooth form. -/
+@[simp]
+theorem coe_wittenCodifferential (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯)
+    (t : ℝ) (hkl : k + 1 + l = m) (β : compactlySupportedForms I M (k + 1)) :
+    (wittenCodifferential o f t hkl β : SmoothForm I M ℝ k) =
+      TauCeti.wittenCodifferential o f t hkl β :=
+  (rfl)
+
+/-- At `t = 0` the Witten codifferential of compactly supported forms is the codifferential. -/
+@[simp]
+theorem wittenCodifferential_zero (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯)
+    (hkl : k + 1 + l = m) : wittenCodifferential o f 0 hkl = codifferential o hkl := by
+  ext β : 2
+  simp
+
+/-- The Witten codifferential of compactly supported forms does not depend on the orientation. -/
+@[simp]
+theorem wittenCodifferential_neg_orientation (o : Manifold.Orientation I M (Fin m))
+    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + l = m) :
+    wittenCodifferential (-o) f t hkl = wittenCodifferential o f t hkl := by
+  ext β : 2
+  simp
+
+/-- The Witten Laplacian `Δ_t` of compactly supported smooth forms, which does not enlarge
+supports. -/
+def wittenLaplacian (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (t : ℝ)
+    (hkl : k + l = m) : compactlySupportedForms I M k →ₗ[ℝ] compactlySupportedForms I M k :=
+  (TauCeti.wittenLaplacian o f t hkl).restrict fun _ ↦
+    wittenLaplacian_mem_compactlySupportedForms o f t hkl
+
+/-- The Witten Laplacian of a compactly supported form is its Witten Laplacian as a smooth
+form. -/
+@[simp]
+theorem coe_wittenLaplacian (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (t : ℝ)
+    (hkl : k + l = m) (α : compactlySupportedForms I M k) :
+    (wittenLaplacian o f t hkl α : SmoothForm I M ℝ k) = TauCeti.wittenLaplacian o f t hkl α :=
+  (rfl)
+
+/-- At `t = 0` the Witten Laplacian of compactly supported forms is the Hodge Laplacian. -/
+@[simp]
+theorem wittenLaplacian_zero (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯)
+    (hkl : k + l = m) : wittenLaplacian o f 0 hkl = hodgeLaplacian o hkl := by
+  ext α : 2
+  simp
+
+/-- The Witten Laplacian of compactly supported forms does not depend on the orientation. -/
+@[simp]
+theorem wittenLaplacian_neg_orientation (o : Manifold.Orientation I M (Fin m))
+    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + l = m) :
+    wittenLaplacian (-o) f t hkl = wittenLaplacian o f t hkl := by
+  ext α : 2
+  simp
+
+end compactlySupportedForms
 
 /-- **`e^{-t f}` is Witten-harmonic**: `Δ_t e^{-t f} = 0`, since `d_t` annihilates `e^{-t f}`.
 For `f = x²` on the line and `t > 0` this is the Gaussian ground state `e^{-t x²}` of the harmonic
@@ -412,7 +506,9 @@ is the coefficient of `t` in `Δ_t = Δ + t K_f + t² |df|²`
 smooth functions (`TauCeti.wittenHessianTerm_funSMulₗ`): the derivatives of `α` in `K_f α` cancel.
 On functions it is multiplication by the Hodge Laplacian `Δf` of `f`
 (`TauCeti.wittenHessianTerm_ofFunction`). Classically, in an orthonormal frame `(eᵢ)`,
-`K_f = ∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_(eⱼ)]`; that frame formula is not proved here. -/
+`K_f = ∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_(eⱼ)]`; this frame formula is
+`TauCeti.wittenHessianEnd_apply`, and `TauCeti.wittenHessianTerm_apply` gives `K_f` in closed form
+(both in `WittenLaplacian/Frame.lean`). -/
 def wittenHessianTerm (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) :
     ∀ {k l : ℕ}, k + l = m → SmoothForm I M ℝ k →ₗ[ℝ] SmoothForm I M ℝ k :=
   fun hkl ↦
@@ -581,7 +677,7 @@ space at `x` by which the Hessian term `K_f` (`TauCeti.wittenHessianTerm`) acts 
 because `K_f` is linear over smooth functions (`TauCeti.wittenHessianTerm_funSMulₗ`), and it is
 the only linear map with this property (`TauCeti.SmoothForm.fiberMap_eq_of_forall`). Classically it
 is `∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_(eⱼ)]` in an orthonormal basis `(eᵢ)` of the tangent space
-at `x`; that formula is not proved here. -/
+at `x`; this formula is `TauCeti.wittenHessianEnd_apply` (in `WittenLaplacian/Frame.lean`). -/
 def wittenHessianEnd (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (hkl : k + l = m)
     (x : M) : (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) →ₗ[ℝ] (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) :=
   SmoothForm.fiberMap x (wittenHessianTerm o f hkl) (wittenHessianTerm_funSMulₗ o f hkl)

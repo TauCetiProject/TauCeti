@@ -99,22 +99,11 @@ theorem lerayHirsch_singularCohomologyPow_bijective_of_trivializations {κ : Typ
   refine lerayHirsch_bijective_of_trivializations _ s t hcover n
     (fun d _ ↦ finite_singularHomology_of_finiteCWType (RealProjectiveSpace N) _ d)
     (fun i _ x hx d _ ↦ ?_) n le_rfl
-  -- On the fibre over `x`, the class `a` restricts to a generator `b` of `H¹(RPᴺ; 𝔽₂)`, since the
-  -- fibre inclusion of `t i` is the inclusion of `p⁻¹(x)` after a homeomorphism.
+  -- On the fibre over `x`, the class `a` restricts to a generator `b` of `H¹(RPᴺ; 𝔽₂)`.
   set b : RealProjectiveSpace.ModTwoCohomology N 1 :=
     TopCat.singularCohomologyMap ((t i).fiberInclusion hx) 1 a with hb_def
-  have hb : Submodule.span (ZMod 2) {b} = ⊤ := by
-    let g := (isoOfHomeo (X := p.fiber x) (Y := TopCat.of (RealProjectiveSpace N))
-      ((t i).preimageSingletonHomeomorph hx)).inv
-    have hg : (t i).fiberInclusion hx = g ≫ p.fiberι x := by
-      ext f
-      rw [Bundle.Trivialization.fiberInclusion_apply, ConcreteCategory.comp_apply,
-        Hom.fiberι_apply]
-      exact (congrArg Subtype.val ((t i).preimageSingletonHomeomorph_symm_apply hx f)).symm
-    rw [hb_def, hg, TopCat.singularCohomologyMap_comp, ConcreteCategory.comp_apply,
-      ← Set.image_singleton, Submodule.span_image, ha x, Submodule.map_top,
-      LinearMap.range_eq_top]
-    exact (ConcreteCategory.bijective_of_isIso _).2
+  have hb : Submodule.span (ZMod 2) {b} = ⊤ :=
+    span_singularCohomologyMap_fiberInclusion_eq_top (t i) hx (ha x)
   simp only [singularCohomologyMap_singularCohomologyPow, ← hb_def]
   by_cases hd : d ≤ N
   · have : Nonempty {_u : Unit // d ≤ N} := ⟨⟨(), hd⟩⟩
@@ -158,21 +147,6 @@ variable {B : Type} [TopologicalSpace B] {F : Type} [NormedAddCommGroup F] [Norm
   {V : Type} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
   [FiniteDimensional ℝ V] [hV : Fact (finrank ℝ V = finrank ℝ F)]
 
-/-- Over a compact base, finitely many trivializations of `P(E)` cover, and for rank `N + 1` their
-model fibre `ℙ ℝ V` is `RPᴺ`, through a linear isomorphism `V ≃ ℝᴺ⁺¹`. -/
-private theorem exists_trivializations [CompactSpace B] {N : ℕ} (hN : finrank ℝ F = N + 1) :
-    ∃ (s : Finset B) (t : B → Bundle.Trivialization (TopCat.of (RealProjectiveSpace N))
-      (projHom ℝ F E V)), ⋃ b ∈ s, (t b).baseSet = Set.univ := by
-  let h : ℙ ℝ V ≃ₜ RealProjectiveSpace N :=
-    (RealProjectiveSpace.homeomorphProjectivizationOfFinrankEq (hV.out.trans hN)).symm
-  obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover
-    (fun b : B ↦ (trivializationAt (ℙ ℝ V) (ProjectiveBundle ℝ F E V) b).baseSet)
-    (fun b ↦ (trivializationAt (ℙ ℝ V) (ProjectiveBundle ℝ F E V) b).open_baseSet)
-    (fun x _ ↦ Set.mem_iUnion.2 ⟨x, mem_baseSet_trivializationAt (ℙ ℝ V) _ x⟩)
-  exact ⟨s,
-    fun b ↦ (trivializationAt (ℙ ℝ V) (ProjectiveBundle ℝ F E V) b).transFiberHomeomorph h,
-    Set.univ_subset_iff.1 hs⟩
-
 /-- **The Leray–Hirsch theorem for the real projectivization of a vector bundle.** Let `E` be a real
 vector bundle of rank `N + 1` with fibre inner products over a compact base `B`, and `P(E)` its
 projectivization, with projection `π`. If `a ∈ H¹(P(E); 𝔽₂)` restricts on every fibre
@@ -188,7 +162,10 @@ theorem lerayHirsch_singularCohomologyPow_bijective [CompactSpace B] {N : ℕ}
     (n : ℕ) :
     Function.Bijective (TopCat.lerayHirsch (projHom ℝ F E V) n
       fun d (_ : {_u : Unit // d ≤ N}) ↦ TopCat.singularCohomologyPow a d (mul_one d)) := by
-  obtain ⟨s, t, hcover⟩ := exists_trivializations (E := E) (V := V) hN
+  -- `ℙ ℝ V ≅ RPᴺ`, through a linear isomorphism `V ≃ ℝᴺ⁺¹`.
+  obtain ⟨s, t, hcover⟩ := FiberBundle.exists_finset_biUnion_baseSet_eq_univ
+    (E := ProjectiveBundle ℝ F E V)
+    (RealProjectiveSpace.homeomorphProjectivizationOfFinrankEq (hV.out.trans hN)).symm
   exact TopCat.lerayHirsch_singularCohomologyPow_bijective_of_trivializations s t hcover a ha n
 
 /-- **Pullback to the real projectivization is injective.** Under the hypotheses of
@@ -202,9 +179,9 @@ theorem injective_singularCohomologyMap_projHom [CompactSpace B] {N : ℕ}
       {TopCat.singularCohomologyMap ((projHom ℝ F E V).fiberι x) 1 a} = ⊤)
     (n : ℕ) :
     Function.Injective (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} (ZMod 2)))
-      (k := ZMod 2) (M := 𝟙_ (ModuleCat.{0} (ZMod 2))) (projHom ℝ F E V) n) := by
-  obtain ⟨s, t, hcover⟩ := exists_trivializations (E := E) (V := V) hN
-  exact TopCat.injective_singularCohomologyMap_of_trivializations_realProjectiveSpace s t hcover a
-    ha n
+      (k := ZMod 2) (M := 𝟙_ (ModuleCat.{0} (ZMod 2))) (projHom ℝ F E V) n) :=
+  TopCat.injective_singularCohomologyMap_of_injective_lerayHirsch _ n _ ⟨(), Nat.zero_le N⟩
+    (TopCat.singularCohomologyPow_zero a)
+    (lerayHirsch_singularCohomologyPow_bijective hN a ha n).1
 
 end TauCeti.ProjectiveBundle

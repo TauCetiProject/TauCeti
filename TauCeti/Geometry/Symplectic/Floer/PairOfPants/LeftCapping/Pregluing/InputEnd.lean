@@ -107,11 +107,12 @@ section NormedSpace
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- The pre-glued pair of pants at the input end is `Cⁿ` on the capped surface, which avoids the
-centre `1` of that end, if `u`, `x` and `v` are `Cⁿ`, `x` and `v` have period one in `t`, and
+/-- **The pre-glued pair of pants at the input end is smooth on the capped surface.** The map
+`TauCeti.Floer.preglueEnd 1 x u v R` is `Cⁿ` on the capped surface `ℂ ∖ {1}`, which avoids the
+centre `1` of that end, if `u` is `Cⁿ` there, `x` and `v` are `Cⁿ` and of period one in `t`, and
 `R ≥ 1`. -/
-private theorem contDiffOn_preglueEnd_one_cappedDomain {n : ℕ∞} {x : ℝ → V} {u v : ℝ × ℝ → V}
-    {R : ℝ} (hx : ContDiff ℝ n x) (hxp : Periodic x 1) (hv : ContDiff ℝ n v)
+theorem _root_.TauCeti.Floer.contDiffOn_preglueEnd_one_cappedDomain {n : ℕ∞} {x : ℝ → V}
+    {u v : ℝ × ℝ → V} {R : ℝ} (hx : ContDiff ℝ n x) (hxp : Periodic x 1) (hv : ContDiff ℝ n v)
     (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR : 1 ≤ R) (hu : ContDiffOn ℝ n u cappedDomain) :
     ContDiffOn ℝ n (preglueEnd one x u v R) cappedDomain := by
   rw [← preglueAffineEnd_zero_one]

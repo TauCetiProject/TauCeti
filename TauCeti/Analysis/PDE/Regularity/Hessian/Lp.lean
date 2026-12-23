@@ -284,7 +284,7 @@ theorem hasStandardKernel_fourierMultiplierCLM_hessianSymbolLp (hn : 3 ≤ n)
     have hvol := volume_real_unitBall_pos n
     have hn' : (1 : ℝ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
     rw [Complex.norm_real, norm_neg, Real.norm_eq_abs, Real.coe_toNNReal _ (by positivity),
-      finrank_euclideanSpace_fin, dist_eq_norm]
+      finrank_euclideanSpace_fin, dist_eq_norm, Real.rpow_natCast]
     refine (abs_iteratedFDeriv_two_newtonianKernel_apply_le v w (x - y)).trans ?_
     gcongr
     · exact (by linarith : (n : ℝ) + 1 ≤ n + 5).trans
@@ -331,8 +331,8 @@ private theorem exists_eLpNorm_lineDerivOp_lineDerivOp_le_of_three_le (hn : 3 �
   refine ⟨C, fun u => ?_⟩
   have h := hC ((Δ u).toLp 2)
   rwa [← SchwartzMap.toLp_lineDerivOp_lineDerivOp_eq_fourierMultiplierCLM,
-    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ 2 volume),
-    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ 2 volume)] at h
+    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ two_ne_zero volume),
+    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ two_ne_zero volume)] at h
 
 /-- **The Calderón–Zygmund estimate for a second directional derivative.** Let `v, w ∈ ℝⁿ` and
 `1 < p < ∞`. There is a constant `C` with

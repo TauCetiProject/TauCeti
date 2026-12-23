@@ -139,7 +139,7 @@ lemma coe_supportedHZeroEquiv_supportedModuleHForgetAddEquiv (S : Closeds X) (W 
         W (F.supportedModuleHForgetAddEquiv S W 0 x)).val : F.obj.obj (op W)) =
       (F.supportedModuleHZeroEquiv S W x).val := by
   rw [coe_supportedHZeroEquiv_apply, coe_supportedModuleHZeroEquiv_apply]
-  exact coe_relativeH'_zeroEquiv_relativeExtToForget _ R (S.complInclusion W) F x
+  exact coe_relativeExtZeroEquiv_relativeExtToForget _ R (S.complInclusion W) F x
 
 /-- The equivalence `supportedModuleHForgetAddEquiv` commutes with restriction to smaller opens. -/
 lemma supportedModuleHForgetAddEquiv_supportedModuleHPresheaf_map (S : Closeds X) {n : ℕ}
@@ -147,8 +147,8 @@ lemma supportedModuleHForgetAddEquiv_supportedModuleHPresheaf_map (S : Closeds X
     F.supportedModuleHForgetAddEquiv S W'.unop n ((F.supportedModuleHPresheaf S n).map h x) =
       ((sheafCompose _ (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).obj F).supportedHRestrict S
         (leOfHom h.unop) n (F.supportedModuleHForgetAddEquiv S W.unop n x) := by
-  rw [supportedHRestrict_apply, relativeH'.map_apply]
-  exact relativeExtToForget_mk₀_relativeFreeModuleYonedaSheafMap_comp _ R
+  rw [supportedHRestrict_apply, TauCeti.RelativeExt.map_apply]
+  exact relativeExtToForget_mk₀_relativeCokernelMap_comp _ R
     (S.complInclusion W'.unop) (S.complInclusion W.unop) _ h.unop rfl F x
 
 /-- The equivalence `supportedModuleHForgetAddEquiv` is natural in the coefficients: it carries the
@@ -188,6 +188,32 @@ lemma supportedModuleHPresheafForgetIso_inv_app_apply (S : Closeds X) (n : ℕ) 
     (F.supportedModuleHPresheafForgetIso S n).inv.app W x =
       (F.supportedModuleHForgetAddEquiv S W.unop n).symm x :=
   (rfl)
+
+/-- The comparison with abelian coefficients commutes with Yoneda postcomposition.
+This includes coefficient morphisms and the connecting classes of short exact sequences. -/
+@[reassoc]
+lemma supportedModuleHPresheafForgetIso_hom_postcomp
+    {G : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)} (S : Closeds X)
+    {m n k : ℕ} (α : Ext F G n) (h : m + n = k) :
+    Functor.whiskerRight (supportedModuleHPresheafPostcomp S α h)
+        (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}) ≫
+        (G.supportedModuleHPresheafForgetIso S k).hom =
+      (F.supportedModuleHPresheafForgetIso S m).hom ≫
+        supportedHPresheafPostcomp S
+          (α.mapExactFunctor (sheafCompose _ (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}))) h := by
+  ext W x
+  -- Unbundle composition and whiskering: forgetting scalars leaves the same section maps.
+  change (G.supportedModuleHPresheafForgetIso S k).hom.app W
+      ((supportedModuleHPresheafPostcomp S α h).app W x) =
+    (supportedHPresheafPostcomp S
+      (α.mapExactFunctor (sheafCompose _ (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}))) h).app W
+      ((F.supportedModuleHPresheafForgetIso S m).hom.app W x)
+  -- The evaluated functor objects are bundled modules, whereas the computation lemmas
+  -- use Ext carriers; `erw` crosses these definitionally equal carrier wrappers.
+  erw [supportedModuleHPresheafForgetIso_hom_app_apply,
+    supportedModuleHPresheafPostcomp_app_apply, supportedHPresheafPostcomp_app_apply,
+    supportedModuleHPresheafForgetIso_hom_app_apply]
+  exact F.supportedModuleHForgetAddEquiv_comp S W.unop x α h
 
 end
 

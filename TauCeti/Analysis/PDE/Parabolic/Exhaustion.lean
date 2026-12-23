@@ -12,6 +12,7 @@ import TauCeti.Analysis.PDE.DirichletProblem.Exhaustion
 import TauCeti.Analysis.PDE.HeatKernel.Generator
 import TauCeti.Analysis.PDE.WeakLaplacian
 import TauCeti.Analysis.Semigroups.TrotterKato
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # The Dirichlet heat flows of an exhaustion of `ℝⁿ`
@@ -114,11 +115,6 @@ private theorem extendL_value (U : Opens (EuclideanSpace ℝ ι)) (w : W1p0 volu
   filter_upwards [coeFn_castLpₗᵢ_extendByZeroLpₗᵢ ℝ U.isOpen.nullMeasurableSet
     (W1p.value (w : W1p volume U 2)), W1p0.value_extendByZeroL_top_ae w] with z h1 h2
   rw [extendL_apply, h1, coeFn_castLpₗᵢ, W1p0.valueL_apply, h2]
-
-/-- Integrals over the whole space, as an open set, are integrals against `volume`. -/
-private theorem setIntegral_top (F : EuclideanSpace ℝ ι → ℝ) :
-    ∫ z in ((⊤ : Opens (EuclideanSpace ℝ ι)) : Set (EuclideanSpace ℝ ι)), F z = ∫ z, F z := by
-  rw [Measure.restrict_coe_opens_top]
 
 /-! ### A semigroup on `L²(U)`, extended by the identity off `U` -/
 
@@ -237,9 +233,9 @@ private theorem exists_value_eq_resolvent_dirichletSemigroup {U : Opens (Euclide
       IsWeakSolutionDirichlet (fun _ => (1 : Matrix ι ι ℝ)) 0 (fun _ => 1) z w := by
   set L := dirichletOperator _ hcoercive
   rw [dirichletSemigroup_generator]
-  have hres : (1 : ℝ) ∈ LinearPMap.resolventSet (-L) := by
+  have hres : (1 : ℝ) ∈ LinearPMap.continuousResolventSet (-L) := by
     simpa only [dirichletSemigroup_generator] using
-      (dirichletSemigroup _ hcoercive).mem_resolventSet_generator one_pos
+      (dirichletSemigroup _ hcoercive).mem_continuousResolventSet_generator one_pos
   set y := LinearPMap.resolvent (-L) 1 z
   have hy : y ∈ L.domain := LinearPMap.resolvent_mem_domain hres z
   -- The generator is `-L`, so `-L y = y - z`, that is `L y = z - y`.
@@ -265,7 +261,7 @@ private theorem resolvent_heatSemigroup_eq (x : Lp ℝ 2 (volume : Measure (Eucl
     LinearPMap.resolvent (heatSemigroup (E := EuclideanSpace ℝ ι) (F := ℝ) (p := 2)
       ENNReal.ofNat_ne_top).toStronglyContinuousSemigroup.generator 1 x = y := by
   have hres := (heatSemigroup (E := EuclideanSpace ℝ ι) (F := ℝ) (p := 2)
-    ENNReal.ofNat_ne_top).mem_resolventSet_generator one_pos
+    ENNReal.ofNat_ne_top).mem_continuousResolventSet_generator one_pos
   rw [generator_heatSemigroup_eq_weakLaplacianLp] at hres ⊢
   -- `u` solves `-Δu = f - u` weakly, hence in the sense of distributions.
   have h0 : IsWeakSolutionDirichlet (fun _ => (1 : Matrix ι ι ℝ)) 0 0
@@ -279,7 +275,7 @@ private theorem resolvent_heatSemigroup_eq (x : Lp ℝ 2 (volume : Measure (Eucl
   have hgraph : (y, y - x) ∈ (weakLaplacianLp (EuclideanSpace ℝ ι) ℝ 2).graph := by
     refine mem_graph_weakLaplacianLp_iff.2 fun φ => ?_
     have h := hdist φ
-    rw [setIntegral_top, setIntegral_top] at h
+    rw [integral_restrict_coe_opens_top, integral_restrict_coe_opens_top] at h
     have hsub := (Lp.coeFn_sub f (W1p.value (u : W1p volume ⊤ 2))).filter_mono
       Measure.ae_le_ae_restrict_coe_opens_top
     calc ∫ z, Δ (φ : EuclideanSpace ℝ ι → ℝ) z • y z

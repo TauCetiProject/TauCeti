@@ -24,6 +24,11 @@ on `W₁`. Then the sum of `‖T (ϱ (κ (φ i)) v)‖` over a homomorphism `φ 
 Wiener's amalgam bound: superposition writes `v` as an integral of translates of `u`, and the
 translates of a compact neighbourhood of `0` by the points of `φ` meet in at most `#φ⁻¹(B)` points.
 
+For `φ : I → W` with finite preimages of compact sets, applied to `T = ⟨u, ·⟩` this makes the
+coefficients `⟨u, ϱ (φ γ) f⟩` absolutely summable, with sum of norms at most `C · ‖f‖`
+(`TauCeti.ReproducingModel.exists_summable_norm_innerSL_and_tsum_le`,
+`TauCeti.ReproducingModel.summable_norm_innerSL`).
+
 ## Provenance
 
 Adapted from `New.Heisenberg.IsVacuum.wiener_bound` in grh-lean
@@ -167,5 +172,43 @@ theorem exists_isCompact_tsum_enorm_le [T2Space W₁] (T : ReproducingModel β �
       · simp
       · push_cast
         exact le_self_add
+
+/-! ### Lattices -/
+
+variable [T2Space W] {I : Type*} [AddCommGroup I] {φ : I →+ W}
+
+/-- **Wiener's bound for a lattice**: for `φ` with finite preimages of compact sets and `u` in the
+model, the coefficients `⟨u, ϱ (φ γ) f⟩` are absolutely summable, with sum of norms at most
+`C · ‖f‖` for a constant `C` that depends only on `u`. -/
+theorem exists_summable_norm_innerSL_and_tsum_le (hφ : ∀ K, IsCompact K → (φ ⁻¹' K).Finite)
+    (u : ReproducingModel β μ e) :
+    ∃ C : ℝ, ∀ f : ReproducingModel β μ e,
+      Summable (fun γ ↦ ‖innerSL u (heisenbergRep (φ γ) f)‖) ∧
+        ∑' γ, ‖innerSL u (heisenbergRep (φ γ) f)‖ ≤ C * ‖f‖ := by
+  obtain ⟨B, hB, M, hM⟩ := exists_isCompact_tsum_enorm_le (μ₁ := μ) (innerSL u)
+    (u := vacuum) (by rw [vacuum_apply_zero]; exact one_ne_zero) (ContinuousAddMonoidHom.id W)
+    u.integrable id fun z x ↦ by
+      simp only [innerSL_heisenbergRep_vacuum_right, RCLike.eNorm_conj,
+        ContinuousAddMonoidHom.id_toFun, id_eq]
+  obtain ⟨N, hN⟩ : ∃ N : ℕ, (φ ⁻¹' B).encard = N :=
+    ⟨_, ((hφ B hB).cast_ncard_eq).symm⟩
+  refine ⟨N * M, fun f ↦ ?_⟩
+  have h := hM φ f
+  simp only [ContinuousAddMonoidHom.id_toFun, hN, eNorm_eq_nnNorm] at h
+  have hs : Summable fun γ ↦ ‖innerSL u (heisenbergRep (φ γ) f)‖₊ :=
+    ENNReal.tsum_coe_ne_top_iff_summable.1 (ne_top_of_le_ne_top
+      (ENNReal.mul_ne_top (ENNReal.mul_ne_top (by simp) (by simp)) (by simp)) h)
+  refine ⟨NNReal.summable_coe.2 hs, ?_⟩
+  rw [← ENNReal.coe_tsum hs] at h
+  have h' := NNReal.coe_le_coe.2 (ENNReal.coe_le_coe.1 (h.trans_eq (by norm_cast)))
+  push_cast [NNReal.coe_tsum] at h'
+  exact h'
+
+/-- For `φ` with finite preimages of compact sets, the coefficients `⟨u, ϱ (φ γ) f⟩` are
+absolutely summable. -/
+theorem summable_norm_innerSL (hφ : ∀ K, IsCompact K → (φ ⁻¹' K).Finite)
+    (u f : ReproducingModel β μ e) :
+    Summable fun γ ↦ ‖innerSL u (heisenbergRep (φ γ) f)‖ :=
+  ((exists_summable_norm_innerSL_and_tsum_le hφ u).choose_spec f).1
 
 end TauCeti.ReproducingModel

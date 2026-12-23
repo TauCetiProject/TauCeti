@@ -13,6 +13,9 @@ public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
 public import Mathlib.Topology.Sheaves.Flasque
+public import Mathlib.AlgebraicGeometry.AffineScheme
+public import TauCeti.AlgebraicGeometry.Scheme.ZeroLocusComponents
+import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # The sheaf of rational functions on an integral scheme
@@ -31,10 +34,6 @@ condition and the `𝒪_X`-module structure automatic.
 * `TauCeti.AlgebraicGeometry.Scheme.germ_smul_functionField`, which says that a function on a
   nonempty open subset of an irreducible scheme acts on the function field through its germ at
   any of its points;
-* `TauCeti.AlgebraicGeometry.Scheme.fromSpecFunctionField`, the canonical morphism
-  `Spec K(X) ⟶ X` from the spectrum of the function field, and
-  `TauCeti.AlgebraicGeometry.Scheme.fromSpecFunctionField_preimage`: it pulls a nonempty open
-  subset back to everything;
 * `TauCeti.AlgebraicGeometry.Scheme.rationalFunctionsRing`, the sheaf `𝒦_X` as a sheaf of
   commutative rings, `TauCeti.AlgebraicGeometry.Scheme.rationalFunctions`, its underlying
   `𝒪_X`-module sheaf, and `TauCeti.AlgebraicGeometry.Scheme.rationalFunctionsSectionsEquiv`,
@@ -97,6 +96,8 @@ public section
 
 open CategoryTheory Limits TopologicalSpace AlgebraicGeometry Opposite
 
+open _root_.AlgebraicGeometry.Scheme (fromSpecFunctionField fromSpecFunctionField_preimage)
+
 namespace TauCeti
 
 namespace AlgebraicGeometry
@@ -108,11 +109,6 @@ noncomputable section
 namespace Scheme
 
 variable (X : Scheme.{u}) [IrreducibleSpace X]
-
-/-- The canonical morphism `Spec K(X) ⟶ X` from the spectrum of the function field of an
-irreducible scheme, that is, the morphism from the spectrum of the stalk at the generic point. -/
-def fromSpecFunctionField : Spec X.functionField ⟶ X :=
-  X.fromSpecStalk (genericPoint X)
 
 variable {X}
 
@@ -155,7 +151,7 @@ def toRationalFunctionsRing (X : Scheme.{u}) [IrreducibleSpace X] :
 
 /-- The sheaf `𝒦_X` of rational functions on an integral scheme `X`: the constant sheaf with
 value the function field, realized as the pushforward of the structure sheaf of `Spec K(X)`
-along `TauCeti.AlgebraicGeometry.Scheme.fromSpecFunctionField`. -/
+along `AlgebraicGeometry.Scheme.fromSpecFunctionField`. -/
 def rationalFunctions (X : Scheme.{u}) [IrreducibleSpace X] : X.Modules :=
   (Scheme.Modules.pushforward (fromSpecFunctionField X)).obj (SheafOfModules.unit _)
 
@@ -178,30 +174,10 @@ theorem rationalFunctionsSectionsEquiv_map {U V : X.Opens} (i : U ⟶ V)
     unfold rationalFunctionsSectionsEquiv rationalFunctions rationalFunctionsRing
     rfl
 
-/-- On a nonempty open subset, the morphism `Spec K(X) ⟶ X` acts on sections by the germ map to
-the function field. -/
-theorem fromSpecFunctionField_app (U : X.Opens) [Nonempty U] :
-    (fromSpecFunctionField X).app U =
-      X.germToFunctionField U ≫ (Scheme.ΓSpecIso X.functionField).inv ≫
-        (Spec X.functionField).presheaf.map (homOfLE le_top).op :=
-  Scheme.fromSpecStalk_app (genericPoint_mem U)
-
-/-- The morphism `Spec K(X) ⟶ X` pulls every nonempty open subset back to the whole of
-`Spec K(X)`, its source having a single point, which maps to the generic point. -/
-@[simp]
-theorem fromSpecFunctionField_preimage (U : X.Opens) [Nonempty U] :
-    (fromSpecFunctionField X) ⁻¹ᵁ U = ⊤ := by
-  apply top_unique
-  intro p _
-  apply TopologicalSpace.Opens.mem_map.mpr
-  rw [Subsingleton.elim p (IsLocalRing.closedPoint X.functionField),
-    fromSpecFunctionField, Scheme.fromSpecStalk_closedPoint]
-  exact genericPoint_mem U
-
 private def functionFieldSectionsIso (U : X.Opens) [Nonempty U] :
     Γ(Spec X.functionField, (fromSpecFunctionField X) ⁻¹ᵁ U) ≅ X.functionField :=
   ((Spec X.functionField).presheaf.mapIso
-    (eqToIso (fromSpecFunctionField_preimage U)).op).symm ≪≫ Scheme.ΓSpecIso X.functionField
+    (eqToIso (fromSpecFunctionField_preimage X U)).op).symm ≪≫ Scheme.ΓSpecIso X.functionField
 
 /-- The sections of the ring sheaf `𝒦_X` over a nonempty open subset are the function field,
 as commutative rings. -/
@@ -212,11 +188,11 @@ def rationalFunctionsRingEquiv (U : X.Opens) [Nonempty U] :
 private theorem app_comp_functionFieldSectionsIso (U : X.Opens) [Nonempty U] :
     (fromSpecFunctionField X).app U ≫ (functionFieldSectionsIso U).hom =
       X.germToFunctionField U := by
-  rw [fromSpecFunctionField_app, functionFieldSectionsIso]
+  rw [_root_.AlgebraicGeometry.Scheme.fromSpecFunctionField_app, functionFieldSectionsIso]
   simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_inv, Category.assoc]
   rw [← Functor.map_comp_assoc,
     Subsingleton.elim ((homOfLE le_top).op ≫
-      (eqToIso (fromSpecFunctionField_preimage U)).op.inv) (𝟙 _)]
+      (eqToIso (fromSpecFunctionField_preimage X U)).op.inv) (𝟙 _)]
   simp
 
 private theorem map_comp_functionFieldSectionsIso {U V : X.Opens} [Nonempty U] [Nonempty V]
@@ -228,8 +204,8 @@ private theorem map_comp_functionFieldSectionsIso {U V : X.Opens} [Nonempty U] [
   simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_inv]
   rw [← Functor.map_comp_assoc,
     Subsingleton.elim (((Opens.map (fromSpecFunctionField X).base).map i).op ≫
-      (eqToIso (fromSpecFunctionField_preimage U)).op.inv)
-      (eqToIso (fromSpecFunctionField_preimage V)).op.inv]
+      (eqToIso (fromSpecFunctionField_preimage X U)).op.inv)
+      (eqToIso (fromSpecFunctionField_preimage X V)).op.inv]
 
 /-- The ring equivalences identifying sections of `𝒦_X` with the function field commute with
 restriction maps. -/
@@ -694,6 +670,28 @@ theorem toRationalFunctions_app_injective (U : X.Opens) :
       exact congrArg _ hab
     exact X.germToFunctionField_injective U key
 
+/-- A function `s` on `V` whose rational function is `g` does not vanish at a point `x` of `V`
+exactly when `g⁻¹` is regular at `x`. -/
+theorem mem_basicOpen_iff_inv_mem_range {X : Scheme.{u}} [IsIntegral X] {V : X.Opens}
+    [Nonempty V] {s : Γ(X, V)} {g : X.functionFieldˣ} (hs : X.germToFunctionField V s = g)
+    {x : X} (hx : x ∈ V) :
+    x ∈ X.basicOpen s ↔ ((g⁻¹ : X.functionFieldˣ) : X.functionField) ∈
+      (algebraMap (X.presheaf.stalk x) X.functionField).range := by
+  have hgx : algebraMap _ X.functionField (X.presheaf.germ V x hx s) = g := by
+    rw [Scheme.algebraMap_germ_eq_germToFunctionField, hs]
+  rw [X.mem_basicOpen s x hx]
+  constructor
+  · rintro ⟨u, hu⟩
+    refine ⟨(u⁻¹ : (X.presheaf.stalk x)ˣ), ?_⟩
+    have h : algebraMap _ X.functionField ((u⁻¹ : (X.presheaf.stalk x)ˣ) : X.presheaf.stalk x) *
+        algebraMap _ X.functionField (u : X.presheaf.stalk x) = 1 := by
+      rw [← map_mul, Units.inv_mul, map_one]
+    rw [hu, hgx, mul_eq_one_iff_eq_inv₀ g.ne_zero] at h
+    rw [h, Units.val_inv_eq_inv_val]
+  · rintro ⟨c, hc⟩
+    refine IsUnit.of_mul_eq_one c (IsFractionRing.injective (X.presheaf.stalk x) X.functionField ?_)
+    rw [map_mul, hgx, hc, map_one, Units.mul_inv]
+
 /-- **A locally regular rational function is regular.** On an integral scheme, a rational function
 lying in the local ring `𝒪_{X,y}` at every point `y` of a nonempty open subset `U` is the germ of a
 section of `𝒪_X` over `U`: inside the function field, `Γ(X, U)` is the intersection of the local
@@ -780,3 +778,154 @@ end
 end AlgebraicGeometry
 
 end TauCeti
+
+namespace AlgebraicGeometry.Scheme
+
+universe u
+
+section Integral
+
+variable (X : Scheme.{u}) [IsIntegral X]
+
+/-- Inside the function field of an integral scheme, the ring of sections over a nonempty open
+subset `W` equals the intersection of the section rings over any nonempty open cover of `W`. -/
+theorem iInf_range_germToFunctionField_eq_range {ι : Type*} (U : ι → X.Opens)
+    [∀ t, Nonempty (U t)] {W : X.Opens} [Nonempty W] (hW : ⨆ t, U t = W) :
+    ⨅ t, (X.germToFunctionField (U t)).hom.range = (X.germToFunctionField W).hom.range := by
+  refine le_antisymm ?_ (le_iInf fun t f hf ↦ ?_)
+  · intro f hf
+    refine TauCeti.AlgebraicGeometry.Scheme.exists_germToFunctionField_eq_of_forall_mem_range
+      fun y hy ↦ ?_
+    rw [← hW, Opens.mem_iSup] at hy
+    obtain ⟨t, hyt⟩ := hy
+    obtain ⟨a, ha⟩ := (Subring.mem_iInf.mp hf t)
+    refine ⟨X.presheaf.germ (U t) y hyt a, ?_⟩
+    rw [Scheme.algebraMap_germ_eq_germToFunctionField X hyt a, ha]
+  · obtain ⟨a, rfl⟩ := hf
+    have hUtW : U t ≤ W := hW ▸ le_iSup U t
+    refine ⟨X.presheaf.map (homOfLE hUtW).op a, ?_⟩
+    exact X.presheaf.germ_res_apply (homOfLE hUtW) (genericPoint X) _ a
+
+/-- The image of `Γ(X, U)` inside `K(X)` as a `C`-subalgebra, for any coefficient semiring `C`
+mapping into `Γ(X, 𝒪_X)`. -/
+noncomputable def sectionsRangeSubalgebra (C : Type*) [CommSemiring C] [Algebra C Γ(X, ⊤)]
+    [Algebra C X.functionField] [IsScalarTower C Γ(X, ⊤) X.functionField]
+    (U : X.Opens) [Nonempty U] : Subalgebra C X.functionField where
+  toSubsemiring := (X.germToFunctionField U).hom.range.toSubsemiring
+  algebraMap_mem' c := by
+    refine ⟨X.presheaf.map (homOfLE le_top).op (algebraMap C Γ(X, ⊤) c), ?_⟩
+    rw [IsScalarTower.algebraMap_apply C Γ(X, ⊤) X.functionField]
+    exact X.presheaf.germ_res_apply (homOfLE le_top) (genericPoint X) _ _
+
+/-- Membership in `sectionsRangeSubalgebra` is membership in the range of `germToFunctionField`. -/
+@[simp]
+theorem mem_sectionsRangeSubalgebra {C : Type*} [CommSemiring C] [Algebra C Γ(X, ⊤)]
+    [Algebra C X.functionField] [IsScalarTower C Γ(X, ⊤) X.functionField]
+    {U : X.Opens} [Nonempty U] {f : X.functionField} :
+    f ∈ X.sectionsRangeSubalgebra C U ↔ f ∈ (X.germToFunctionField U).hom.range :=
+  Iff.rfl
+
+/-- Over `⊤`, `sectionsRangeSubalgebra` is the range of the global-functions map into `K(X)`. -/
+@[simp]
+theorem sectionsRangeSubalgebra_top (C : Type*) [CommSemiring C] [Algebra C Γ(X, ⊤)]
+    [Algebra C X.functionField] [IsScalarTower C Γ(X, ⊤) X.functionField] :
+    X.sectionsRangeSubalgebra C ⊤ = (IsScalarTower.toAlgHom C Γ(X, ⊤) X.functionField).range := by
+  ext f
+  -- The function-field algebra over global sections is defined by the germ at the generic point.
+  simp only [mem_sectionsRangeSubalgebra, RingHom.mem_range, AlgHom.mem_range,
+    IsScalarTower.coe_toAlgHom']
+  rw [← RingHom.algebraMap_toAlgebra (X.germToFunctionField ⊤).hom]
+
+/-- The Laurent subalgebra `C[x_i^{±1}]` inside `K(X)` for a finite family of nonzero global
+functions `x_i` is contained in the section ring over the basic open `D(∏_i x_i)`. -/
+theorem adjoin_range_union_range_inv_le_sectionsRangeSubalgebra {C : Type*} [CommSemiring C]
+    [Algebra C Γ(X, ⊤)] [Algebra C X.functionField] [IsScalarTower C Γ(X, ⊤) X.functionField]
+    {κ : Type*} [Fintype κ] (x : κ → Γ(X, ⊤)) (hx : ∀ i, x i ≠ 0) :
+    letI : Nonempty (X.basicOpen (∏ i, x i)) :=
+      ⟨⟨genericPoint X, TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem_basicOpen
+        (Finset.prod_ne_zero_iff.mpr fun i _ ↦ hx i)⟩⟩
+    Algebra.adjoin C
+      (Set.range (fun i ↦ algebraMap Γ(X, ⊤) X.functionField (x i)) ∪
+        Set.range (fun i ↦ (algebraMap Γ(X, ⊤) X.functionField (x i))⁻¹)) ≤
+      X.sectionsRangeSubalgebra C (X.basicOpen (∏ i, x i)) := by
+  set a := ∏ i, x i
+  have ha : a ≠ 0 := Finset.prod_ne_zero_iff.mpr fun i _ ↦ hx i
+  have : Nonempty (X.basicOpen a) :=
+    ⟨⟨genericPoint X, TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem_basicOpen ha⟩⟩
+  have hu : ∀ i, IsUnit (X.presheaf.map (X.basicOpen_le a).hom.op (x i)) := by
+    classical
+    have hprod : IsUnit (∏ i, X.presheaf.map (X.basicOpen_le a).hom.op (x i)) := by
+      rw [← map_prod]
+      exact X.toRingedSpace.isUnit_res_basicOpen a
+    intro i
+    rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i)] at hprod
+    exact isUnit_of_mul_isUnit_left hprod
+  refine Algebra.adjoin_le ?_
+  rintro f (⟨i, rfl⟩ | ⟨i, rfl⟩)
+  · refine ⟨X.presheaf.map (X.basicOpen_le a).hom.op (x i), ?_⟩
+    exact X.presheaf.germ_res_apply (X.basicOpen_le a).hom (genericPoint X) _ (x i)
+  · obtain ⟨u, hu_eq⟩ := hu i
+    refine ⟨(u⁻¹ : Γ(X, X.basicOpen a)ˣ), ?_⟩
+    have hmul : X.germToFunctionField (X.basicOpen a) (u : Γ(X, X.basicOpen a)) =
+        algebraMap Γ(X, ⊤) X.functionField (x i) := by
+      rw [hu_eq]
+      exact X.presheaf.germ_res_apply (X.basicOpen_le a).hom (genericPoint X) _ (x i)
+    rw [map_units_inv, hmul]
+
+end Integral
+
+/-- The germ in the function field of `Spec R` of a restricted scalar is that scalar. -/
+theorem germToFunctionField_Spec_algebraMap (R : CommRingCat.{u}) [IsDomain R]
+    (U : (Spec R).Opens) [Nonempty U] (r : R) :
+    (Spec R).germToFunctionField U (algebraMap R Γ(Spec R, U) r) =
+      algebraMap R (Spec R).functionField r := by
+  -- The scalar maps on sections and on the function field are those of the structure sheaf
+  -- and its stalk at the generic point, respectively.
+  exact StructureSheaf.algebraMap_germ_apply (R := R) U (genericPoint (Spec R))
+    (TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem U) r
+
+/-- The sections over `D(a)` in the function field of `Spec R` form `R[a⁻¹]`. -/
+theorem range_germToFunctionField_Spec_basicOpen (R : CommRingCat.{u}) [IsDomain R]
+    {a : R} (ha : a ≠ 0) :
+    let U : (Spec R).Opens := PrimeSpectrum.basicOpen a
+    letI : Nonempty U :=
+      ⟨⟨(⊥ : PrimeSpectrum R), (PrimeSpectrum.mem_basicOpen a ⊥).mpr (by simpa using ha)⟩⟩
+    ((Spec R).germToFunctionField U).hom.range =
+      (Algebra.adjoin R {(algebraMap R (Spec R).functionField a)⁻¹}).toSubring := by
+  let U : (Spec R).Opens := PrimeSpectrum.basicOpen a
+  have : Nonempty U :=
+    ⟨⟨(⊥ : PrimeSpectrum R), (PrimeSpectrum.mem_basicOpen a ⊥).mpr (by simpa using ha)⟩⟩
+  have : IsLocalization.Away a Γ(Spec R, U) :=
+    StructureSheaf.IsLocalization.to_basicOpen R a
+  let g : Γ(Spec R, U) →ₐ[R] (Spec R).functionField :=
+    { ((Spec R).germToFunctionField U).hom with
+      commutes' := germToFunctionField_Spec_algebraMap R U }
+  have hinv : g (IsLocalization.Away.invSelf (S := Γ(Spec R, U)) a) =
+      (algebraMap R (Spec R).functionField a)⁻¹ := by
+    have ha0 : algebraMap R (Spec R).functionField a ≠ 0 :=
+      (map_ne_zero_iff _ (IsFractionRing.injective R (Spec R).functionField)).mpr ha
+    apply ((mul_eq_one_iff_inv_eq₀ ha0).mp ?_).symm
+    rw [← g.commutes, ← map_mul, IsLocalization.Away.mul_invSelf, map_one]
+  have hg := congrArg (fun A : Subalgebra R Γ(Spec R, U) ↦ A.map g)
+    (TauCeti.Localization.adjoin_invSelf_eq_top a (S := Γ(Spec R, U)))
+  simp only [AlgHom.map_adjoin_singleton, hinv, Algebra.map_top] at hg
+  exact (congrArg Subalgebra.toSubring hg).symm
+
+/-- The global sections of `Spec R` in its function field form the image of `R`. -/
+theorem range_germToFunctionField_Spec_top (R : CommRingCat.{u}) [IsDomain R] :
+    ((Spec R).germToFunctionField ⊤).hom.range =
+      (Algebra.ofId R (Spec R).functionField).range.toSubring := by
+  ext f
+  refine ⟨fun ⟨s, hs⟩ ↦ ?_, fun ⟨r, hr⟩ ↦ ?_⟩
+  · refine ⟨(Scheme.ΓSpecIso R).hom s, ?_⟩
+    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.ofId_apply,
+      ← germToFunctionField_Spec_algebraMap R ⊤]
+    have hs' : algebraMap R Γ(Spec R, ⊤) ((Scheme.ΓSpecIso R).hom s) = s := by
+      rw [IsAffineOpen.algebraMap_Spec_obj]
+      simp
+    simpa only [hs'] using hs
+  · refine ⟨algebraMap R Γ(Spec R, ⊤) r, ?_⟩
+    rw [germToFunctionField_Spec_algebraMap]
+    exact hr
+
+end AlgebraicGeometry.Scheme

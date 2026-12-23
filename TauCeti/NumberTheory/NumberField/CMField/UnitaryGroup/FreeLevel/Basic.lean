@@ -45,12 +45,6 @@ private theorem exists_conj_map_mem_unitaryGroup (V : FramedHermitianSpace E (1 
     ∃ u : GL ι ℂ, ((↑u⁻¹ : Matrix ι ι ℂ) * ((γ : GL ι E) : Matrix ι ι E).map φ *
       (u : Matrix ι ι ℂ)) ∈ unitaryGroup ι ℂ := by
   let w := InfinitePlace.mk φ
-  let f : InfiniteAdeleRing E →+* ℂ :=
-    (InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)
-  have hf (x : InfiniteAdeleRing E) : f (star x) = star (f x) :=
-    InfiniteAdeleRing.extensionEmbedding_star_apply x w
-  have hf' : f.comp (algebraMap E (InfiniteAdeleRing E)) = w.embedding :=
-    InfiniteAdeleRing.extensionEmbedding_comp_evalRingHom_comp_algebraMap w
   have h (g : InfiniteAdeleRing E →+* ℂ) (hg : ∀ x, g (star x) = star (g x)) :
       ∃ u : GL ι ℂ, ((↑u⁻¹ : Matrix ι ι ℂ) *
         ((γ : GL ι E) : Matrix ι ι E).map (g.comp (algebraMap E (InfiniteAdeleRing E))) *
@@ -73,14 +67,18 @@ private theorem exists_conj_map_mem_unitaryGroup (V : FramedHermitianSpace E (1 
     simpa only [Units.val_mul, hval] using hu
   rcases InfinitePlace.embedding_mk_eq φ with he | he
   · have he' : w.embedding = φ := he
-    simpa only [hf', he'] using h f hf
+    simpa only [infiniteAdeleToComplex_comp_algebraMap, he'] using
+      h (infiniteAdeleToComplex E w) (infiniteAdeleToComplex_star w ·)
   · have hc : star w.embedding = φ := (congrArg ComplexEmbedding.conjugate he).trans
       (ComplexEmbedding.involutive_conjugate E φ)
-    have hg' : (star f).comp (algebraMap E (InfiniteAdeleRing E)) = φ := by
+    have hg' :
+        (star (infiniteAdeleToComplex E w)).comp (algebraMap E (InfiniteAdeleRing E)) = φ := by
       ext x
       simpa only [RingHom.comp_apply, RingHom.star_apply] using
-        congrArg (fun a : E →+* ℂ ↦ a x) ((congrArg star hf').trans hc)
-    simpa only [hg'] using h (star f) (fun x ↦ by simp only [RingHom.star_apply, hf])
+        congrArg (fun a : E →+* ℂ ↦ a x)
+          ((congrArg star (infiniteAdeleToComplex_comp_algebraMap w)).trans hc)
+    simpa only [hg'] using h (star (infiniteAdeleToComplex E w))
+      (fun x ↦ by simp only [RingHom.star_apply, infiniteAdeleToComplex_star])
 
 /-- Every class stabilizer at a subgroup of a sufficiently deep principal level of a definite
 framed space is trivial. The modulus can be any ideal with absolute norm exceeding

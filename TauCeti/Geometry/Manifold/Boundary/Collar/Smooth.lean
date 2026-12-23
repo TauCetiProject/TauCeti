@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Boundary.Diffeomorph
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Local
 public import TauCeti.Geometry.Manifold.Boundary.Interior
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
+import TauCeti.Geometry.Manifold.Instances.HalfLine
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 
@@ -40,17 +41,20 @@ real interval `[0, 1)` (`TauCeti.SmoothCollar.isCollar`).
 * `TauCeti.SmoothCollar`: a `C^k` smooth collar of a manifold modeled on `EuclideanHalfSpace`.
 * `TauCeti.SmoothCollar.opensRange`: its image, an open neighbourhood of the boundary.
 * `TauCeti.SmoothCollar.diffeomorphOpensRange`: the collar as a diffeomorphism onto its image.
+* `TauCeti.SmoothCollar.depth`, `TauCeti.SmoothCollar.retraction`: the depth `c (y, t) ↦ t` and
+  the retraction `c (y, t) ↦ y` on the image of a collar, the components of the inverse of
+  `diffeomorphOpensRange`.
 * `TauCeti.SmoothCollar.opensRangeCongr`: the diffeomorphism between the images of two collars
   induced by a diffeomorphism of the boundaries, preserving depth.
+* `TauCeti.SmoothCollar.precomp`: the collar precomposed with an injective local diffeomorphism of
+  `∂M × [0, 1)` fixing the zero slice.
 * `TauCeti.SmoothCollar.reparam`: the collar precomposed with `id × ψ` for an injective local
-  diffeomorphism `ψ` of `[0, 1)` fixing `0`.
+  diffeomorphism `ψ` of `[0, 1)` fixing `0`, a special case of `precomp`.
 * `TauCeti.SmoothCollar.ofIsEmpty`: the empty collar of a manifold with empty boundary.
 
 ## Main results
 
 * `TauCeti.SmoothCollar.isOpenEmbedding`: a smooth collar is an open embedding.
-* `TauCeti.SmoothCollar.contMDiff_subtypeVal_boundary`: the boundary inclusion is `C^k`
-  from the given collar, without a global ambient-manifold regularity assumption.
 * `TauCeti.SmoothCollar.contMDiff_of_comp`: a map out of a collared manifold is `C^m` if it is
   `C^m` on the interior and composed with the collar.
 * `TauCeti.SmoothCollar.boundary_subset_range`: its image contains the boundary.
@@ -60,6 +64,10 @@ real interval `[0, 1)` (`TauCeti.SmoothCollar.isCollar`).
   boundary point inside every clopen set containing that point.
 * `TauCeti.SmoothCollar.isCollar`: a smooth collar is a topological collar of the boundary
   inclusion.
+* `TauCeti.SmoothCollar.contMDiff_depth`, `TauCeti.SmoothCollar.contMDiff_retraction`: the depth
+  and the retraction are `C^k`.
+* `TauCeti.SmoothCollar.isClosed_image_depth_le`: the part of a collar of depth at most `t < 1` is
+  closed when the boundary is compact and `M` is Hausdorff.
 * `TauCeti.SmoothCollar.symm_apply_collar`: the inverse of a diffeomorphism carrying one collar to
   another carries the second back to the first.
 
@@ -144,16 +152,6 @@ theorem apply_zero (x : ↥((𝓡∂ (n + 1)).boundary M)) : c (x, normalIioOpen
 /-- A smooth collar is `C^k`. -/
 protected theorem contMDiff : ContMDiff ((𝓡 n).prod (𝓡∂ 1)) (𝓡∂ (n + 1)) k c :=
   c.isLocalDiffeomorph.contMDiff
-
-/-- A given `C^k` collar makes the boundary inclusion `C^k`, even without assuming that the
-ambient charted space is globally a `C^k` manifold. The canonical boundary immersion theorem
-requires that stronger ambient regularity, so the collar's zero slice is used here. -/
-protected theorem contMDiff_subtypeVal_boundary (c : SmoothCollar n k M) :
-    ContMDiff (𝓡 n) (𝓡∂ (n + 1)) k
-      (Subtype.val : ↥((𝓡∂ (n + 1)).boundary M) → M) := by
-  have h := c.contMDiff.comp (contMDiff_id.prodMk
-    (contMDiff_const (c := normalIioOpensZero one_pos)))
-  exact h.congr fun y ↦ (c.apply_zero y).symm
 
 /-- A map out of a `C^k` manifold with a smooth collar `c` is `C^m`, for `m ≤ k`, as soon as it is
 `C^m` on the interior and its composite with `c` is `C^m`. -/
@@ -312,17 +310,76 @@ include c in
 theorem isCollared : IsCollared (Subtype.val : ↥((𝓡∂ (n + 1)).boundary M) → M) :=
   c.isCollar.isCollared
 
+/-- The part of the collar of depth at most `t < 1` is closed, since the boundary is compact. -/
+theorem isClosed_image_depth_le [T2Space M] [CompactSpace ↥((𝓡∂ (n + 1)).boundary M)] {t : ℝ}
+    (ht : t < 1) :
+    IsClosed (c '' {p | (p.2 : EuclideanHalfSpace 1).val 0 ≤ t}) := by
+  have h := c.isCollar.isCompact_image_le ht
+  -- The collar `c.isCollar` reads the depth in `Ico 0 1`; translate the depth condition.
+  have heq : {p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1 |
+      (p.2 : EuclideanHalfSpace 1).val 0 ≤ t} =
+        Prod.map id (homeomorphNormalIioOpens 1).symm '' {p | (p.2 : ℝ) ≤ t} := by
+    ext p
+    refine ⟨fun hp ↦ ⟨(p.1, homeomorphNormalIioOpens 1 p.2), by simpa using hp, by simp⟩, ?_⟩
+    rintro ⟨q, hq, rfl⟩
+    simpa using And.intro hq (q.2.property.1.trans hq)
+  rw [heq, ← image_comp]
+  exact h.isClosed
+
+/-- **Changing the coordinates of a collar.** Precomposing a smooth collar with an injective `C^k`
+local diffeomorphism of `∂M × [0, 1)` which fixes the zero slice gives a smooth collar. -/
+def precomp
+    (ψ : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1 →
+      ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1)
+    (hψ : IsLocalDiffeomorph ((𝓡 n).prod (𝓡∂ 1)) ((𝓡 n).prod (𝓡∂ 1)) k ψ) (hψi : Injective ψ)
+    (hψ0 : ∀ x, ψ (x, normalIioOpensZero one_pos) = (x, normalIioOpensZero one_pos)) :
+    SmoothCollar n k M where
+  toFun := c ∘ ψ
+  isLocalDiffeomorph' p := (hψ p).comp _ _ (c.isLocalDiffeomorph _)
+  injective' := c.injective.comp hψi
+  apply_zero' x := by rw [comp_apply, hψ0, c.apply_zero]
+
+section Precomp
+
+variable
+  {ψ : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1 →
+    ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1}
+  (hψ : IsLocalDiffeomorph ((𝓡 n).prod (𝓡∂ 1)) ((𝓡 n).prod (𝓡∂ 1)) k ψ) (hψi : Injective ψ)
+  (hψ0 : ∀ x, ψ (x, normalIioOpensZero one_pos) = (x, normalIioOpensZero one_pos))
+
+/-- The precomposed collar evaluates the collar after `ψ`. -/
+@[simp]
+theorem precomp_apply (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :
+    c.precomp ψ hψ hψi hψ0 p = c (ψ p) := (rfl)
+
+/-- The precomposed collar is the composition of the collar with `ψ`. -/
+theorem coe_precomp : ⇑(c.precomp ψ hψ hψi hψ0) = c ∘ ψ :=
+  funext fun p ↦ c.precomp_apply hψ hψi hψ0 p
+
+/-- The image of the precomposed collar is the image under the collar of `range ψ`. -/
+theorem range_precomp : range (c.precomp ψ hψ hψi hψ0) = c '' range ψ := by
+  rw [coe_precomp, range_comp]
+
+/-- Precomposing a collar can only shrink its image. -/
+theorem opensRange_precomp_le : (c.precomp ψ hψ hψi hψ0).opensRange ≤ c.opensRange := by
+  rw [← SetLike.coe_subset_coe, coe_opensRange, coe_opensRange, range_precomp]
+  exact image_subset_range _ _
+
+/-- Precomposing with a surjective `ψ` does not change the image of a collar. -/
+theorem opensRange_precomp (hψs : Surjective ψ) :
+    (c.precomp ψ hψ hψi hψ0).opensRange = c.opensRange :=
+  SetLike.coe_injective <| by
+    rw [coe_opensRange, coe_opensRange, range_precomp, hψs.range_eq, image_univ]
+
+end Precomp
+
 /-- **Reparametrizing the depth of a collar.** Precomposing a smooth collar with `id × ψ` for an
 injective `C^k` local diffeomorphism `ψ` of `[0, 1)` fixing `0` gives a smooth collar. -/
 def reparam (ψ : normalIioOpens 1 → normalIioOpens 1) (hψ : IsLocalDiffeomorph (𝓡∂ 1) (𝓡∂ 1) k ψ)
     (hψi : Injective ψ) (hψ0 : ψ (normalIioOpensZero one_pos) = normalIioOpensZero one_pos) :
-    SmoothCollar n k M where
-  toFun := c ∘ Prod.map id ψ
-  isLocalDiffeomorph' p :=
-    (((Diffeomorph.refl (𝓡 n) _ k).isLocalDiffeomorph.prodMap hψ) p).comp _ _
-      (c.isLocalDiffeomorph _)
-  injective' := c.injective.comp (injective_id.prodMap hψi)
-  apply_zero' x := by simp [hψ0]
+    SmoothCollar n k M :=
+  c.precomp (Prod.map id ψ) ((Diffeomorph.refl (𝓡 n) _ k).isLocalDiffeomorph.prodMap hψ)
+    (injective_id.prodMap hψi) fun x ↦ by simp [hψ0]
 
 variable {ψ : normalIioOpens 1 → normalIioOpens 1} (hψ : IsLocalDiffeomorph (𝓡∂ 1) (𝓡∂ 1) k ψ)
   (hψi : Injective ψ) (hψ0 : ψ (normalIioOpensZero one_pos) = normalIioOpensZero one_pos)
@@ -333,26 +390,121 @@ theorem reparam_apply (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1
     c.reparam ψ hψ hψi hψ0 p = c (p.1, ψ p.2) := (rfl)
 
 /-- Reparametrizing the depth of a collar can only shrink its image. -/
-theorem opensRange_reparam_le : (c.reparam ψ hψ hψi hψ0).opensRange ≤ c.opensRange := by
-  rintro _ ⟨p, rfl⟩
-  exact ⟨(p.1, ψ p.2), rfl⟩
+theorem opensRange_reparam_le : (c.reparam ψ hψ hψi hψ0).opensRange ≤ c.opensRange :=
+  c.opensRange_precomp_le _ _ _
 
 /-- The image of the reparametrized collar is the image under the collar of `∂M × range ψ`. -/
-theorem range_reparam : range (c.reparam ψ hψ hψi hψ0) = c '' (univ ×ˢ range ψ) := by
-  ext y
-  constructor
-  · rintro ⟨p, rfl⟩
-    exact ⟨(p.1, ψ p.2), ⟨mem_univ _, mem_range_self _⟩, rfl⟩
-  · rintro ⟨⟨x, _⟩, ⟨-, s, rfl⟩, rfl⟩
-    exact ⟨(x, s), rfl⟩
+theorem range_reparam : range (c.reparam ψ hψ hψi hψ0) = c '' (univ ×ˢ range ψ) :=
+  (c.range_precomp _ _ _).trans (by rw [range_prodMap, range_id])
 
 /-- Reparametrizing the depth by a surjective `ψ` does not change the image of a collar. -/
 theorem opensRange_reparam (hψs : Surjective ψ) :
-    (c.reparam ψ hψ hψi hψ0).opensRange = c.opensRange := by
-  refine le_antisymm (c.opensRange_reparam_le hψ hψi hψ0) ?_
-  rintro _ ⟨⟨x, t⟩, rfl⟩
-  obtain ⟨s, rfl⟩ := hψs t
-  exact ⟨(x, s), rfl⟩
+    (c.reparam ψ hψ hψi hψ0).opensRange = c.opensRange :=
+  c.opensRange_precomp _ _ _ (surjective_id.prodMap hψs)
+
+/-! ### Depth and retraction on the image of a collar -/
+
+section DepthRetraction
+
+/-- The depth `t` of a point `c (y, t)` of the image of a smooth collar. -/
+def depth (x : c.opensRange) : ℝ :=
+  ((c.diffeomorphOpensRange.symm x).2 : EuclideanHalfSpace 1).val 0
+
+/-- The collar retraction `c (y, t) ↦ y` of the image of a smooth collar onto the boundary. -/
+def retraction (x : c.opensRange) : ↥((𝓡∂ (n + 1)).boundary M) :=
+  (c.diffeomorphOpensRange.symm x).1
+
+/-- The inverse of the diffeomorphism onto the image of a collar sends `c p` back to `p`. -/
+@[simp]
+theorem diffeomorphOpensRange_symm_apply (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :
+    c.diffeomorphOpensRange.symm ⟨c p, c.apply_mem_opensRange p⟩ = p :=
+  c.diffeomorphOpensRange.symm_apply_eq.2 (Subtype.ext (by simp))
+
+/-- A point of the image of a collar is the collar applied to its retraction and its depth
+coordinates. -/
+@[simp]
+theorem apply_diffeomorphOpensRange_symm (x : c.opensRange) :
+    c (c.diffeomorphOpensRange.symm x) = x :=
+  c.isLocalDiffeomorph.apply_diffeomorphOfInjective_symm c.injective x
+
+/-- The depth of `c (y, t)` is `t`. -/
+@[simp]
+theorem depth_apply (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :
+    c.depth ⟨c p, c.apply_mem_opensRange p⟩ = (p.2 : EuclideanHalfSpace 1).val 0 := by
+  simp [depth]
+
+/-- The collar retraction sends `c (y, t)` to `y`. -/
+@[simp]
+theorem retraction_apply (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :
+    c.retraction ⟨c p, c.apply_mem_opensRange p⟩ = p.1 := by
+  simp [retraction]
+
+/-- The depth of a point known to be `c q` is the depth of `q`. -/
+theorem depth_eq_of_apply_eq {q : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1} {x : M}
+    {hx : x ∈ c.opensRange} (h : c q = x) :
+    c.depth ⟨x, hx⟩ = (q.2 : EuclideanHalfSpace 1).val 0 := by
+  subst h
+  exact c.depth_apply q
+
+/-- The retraction of a point known to be `c q` is the boundary point of `q`. -/
+theorem retraction_eq_of_apply_eq {q : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1} {x : M}
+    {hx : x ∈ c.opensRange} (h : c q = x) : c.retraction ⟨x, hx⟩ = q.1 := by
+  subst h
+  exact c.retraction_apply q
+
+/-- The depth is nonnegative. -/
+theorem depth_nonneg (x : c.opensRange) : 0 ≤ c.depth x :=
+  ((c.diffeomorphOpensRange.symm x).2 : EuclideanHalfSpace 1).property
+
+/-- The depth is less than `1`. -/
+theorem depth_lt_one (x : c.opensRange) : c.depth x < 1 :=
+  mem_normalIioOpens.1 (c.diffeomorphOpensRange.symm x).2.property
+
+/-- The depth vanishes exactly on the boundary. -/
+@[simp]
+theorem depth_eq_zero_iff (x : c.opensRange) :
+    c.depth x = 0 ↔ (x : M) ∈ (𝓡∂ (n + 1)).boundary M := by
+  have h := c.apply_mem_interior_iff (c.diffeomorphOpensRange.symm x)
+  rw [c.apply_diffeomorphOpensRange_symm] at h
+  simpa [depth, ← ModelWithCorners.compl_boundary, not_iff_not] using h.symm
+
+/-- The collar retraction fixes the boundary. -/
+@[simp]
+theorem retraction_boundary (y : ↥((𝓡∂ (n + 1)).boundary M)) :
+    c.retraction ⟨y, c.mem_opensRange.2 ⟨_, c.apply_zero y⟩⟩ = y := by
+  simpa using c.retraction_apply (y, normalIioOpensZero one_pos)
+
+/-- The depth on the image of a collar is `C^k`. -/
+theorem contMDiff_depth : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ) k c.depth :=
+  EuclideanHalfSpace.contMDiff_val_zero.comp (contMDiff_subtypeVal.comp
+    (contMDiff_snd.comp c.diffeomorphOpensRange.symm.contMDiff))
+
+/-- The collar retraction is `C^k`. -/
+theorem contMDiff_retraction : ContMDiff (𝓡∂ (n + 1)) (𝓡 n) k c.retraction :=
+  contMDiff_fst.comp c.diffeomorphOpensRange.symm.contMDiff
+
+section Comparison
+
+variable {N : Type*} [TopologicalSpace N] [ChartedSpace (EuclideanHalfSpace (n + 1)) N]
+  (d : SmoothCollar n k N)
+  (e : (𝓡∂ (n + 1)).boundary M ≃ₘ^k⟮𝓡 n, 𝓡 n⟯ (𝓡∂ (n + 1)).boundary N)
+
+/-- The comparison of two collar images preserves the depth. -/
+@[simp]
+theorem depth_opensRangeCongr (x : c.opensRange) :
+    d.depth (c.opensRangeCongr d e x) = c.depth x := by
+  simp [depth, opensRangeCongr]
+
+/-- The comparison of two collar images intertwines the retractions with the boundary
+diffeomorphism. -/
+@[simp]
+theorem retraction_opensRangeCongr (x : c.opensRange) :
+    d.retraction (c.opensRangeCongr d e x) = e (c.retraction x) := by
+  simp [retraction, opensRangeCongr]
+
+end Comparison
+
+end DepthRetraction
 
 section Empty
 
@@ -375,8 +527,7 @@ end Empty
 
 section Diffeomorph
 
-variable [IsManifold (𝓡∂ (n + 1)) k M] {M' : Type*} [TopologicalSpace M']
-  [ChartedSpace (EuclideanHalfSpace (n + 1)) M'] [IsManifold (𝓡∂ (n + 1)) k M']
+variable {M' : Type*} [TopologicalSpace M'] [ChartedSpace (EuclideanHalfSpace (n + 1)) M']
   {φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M'}
 
 /-- The inverse of a diffeomorphism carrying the collar `c` to the collar `c'` carries `c'`

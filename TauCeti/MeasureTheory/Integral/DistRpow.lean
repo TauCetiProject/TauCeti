@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
@@ -55,6 +56,15 @@ degenerate: if `A < ∞` the growth bound forces `μ = 0`, and if `A = ∞` the 
 * `TauCeti.ofReal_dist_rpow_neg_le_tsum`: off the ball `B(c, 2 r)`, `dist z c ^ (-s)` is dominated
   by a sum over the dyadic balls `B(c, 2^(k+2) r)` of the value `(2^(k+1) r) ^ (-s)` it bounds on
   the `k`-th annulus.
+* `TauCeti.measure_closedBall_le_of_forall_mem`: a growth bound on the balls centred in a set
+  carrying the measure holds, with constant `2ᵅ C`, on all balls of at most half the radius.
+* `TauCeti.setLIntegral_ball_ofReal_dist_rpow_sub_le`: under the growth bound
+  `μ (closedBall y r) ≤ C r^d` the integral of `dist x y ^ (α - d)`, `α > 0`, over `B(y, ρ)` is at
+  most a constant times `C ρ^α`.
+* `TauCeti.measure_singleton_eq_zero_of_measure_closedBall_le`: a growth bound with a positive
+  exponent excludes atoms.
+* `TauCeti.exists_measure_closedBall_le_of_forall_mem`: for a finite measure, a growth bound on
+  the small balls centred in a carrier holds, with another constant, on all balls.
 * `MeasureTheory.Measure.setLIntegral_ofReal_norm_rpow_neg_le`: the tail bound for `‖x‖ ^ (-s)`
   under an additive Haar measure, for `s` above the dimension.
 -/
@@ -64,7 +74,7 @@ public section
 namespace TauCeti
 
 open MeasureTheory Metric Set
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X}
 
@@ -272,6 +282,43 @@ theorem setLIntegral_ball_ofReal_dist_rpow_neg_mul_le {y : X} {g : X → ℝ≥0
         congr 2
         ring
 
+/-- **A weakly singular power of the distance near the pole.** If the closed balls about `y` of
+radius `0 < r ≤ ρ` satisfy `μ (closedBall y r) ≤ C r^d`, then for every `α > 0`
+
+`∫_{B(y, ρ)} dist x y ^ (α - d) dx ≤ C max 1 (2^(d - α) / (1 - 2^(-α))) ρ^α`.
+
+For `α ≤ d` this is the weighted bound near the pole for the weight `1`; for `α > d` the integrand
+is at most `ρ^(α - d)` on the ball. -/
+theorem setLIntegral_ball_ofReal_dist_rpow_sub_le {y : X} {C : ℝ≥0∞} {α d ρ : ℝ}
+    (hμ : ∀ r, 0 < r → r ≤ ρ → μ (closedBall y r) ≤ C * ENNReal.ofReal (r ^ d))
+    (hα : 0 < α) :
+    ∫⁻ x in ball y ρ, ENNReal.ofReal (dist x y ^ (α - d)) ∂μ ≤
+      C * ENNReal.ofReal (max 1 (2 ^ (d - α) / (1 - 2 ^ (-α))) * ρ ^ α) := by
+  rcases le_or_gt ρ 0 with hρ | hρ
+  · simp [ball_eq_empty.2 hρ]
+  rcases le_or_gt α d with hαd | hdα
+  · have h := setLIntegral_ball_ofReal_dist_rpow_neg_mul_le (μ := μ) (g := 1) (M := C)
+      (s := d - α) (lam := d) (fun r hr hrρ ↦ by simpa using hμ r hr hrρ) (by linarith)
+      (by linarith) hρ
+    simp only [Pi.one_apply, mul_one, neg_sub, sub_sub_cancel_left, sub_sub_cancel] at h
+    exact h.trans (by gcongr; exact le_max_right _ _)
+  calc ∫⁻ x in ball y ρ, ENNReal.ofReal (dist x y ^ (α - d)) ∂μ
+      ≤ ∫⁻ _ in ball y ρ, ENNReal.ofReal (ρ ^ (α - d)) ∂μ :=
+        setLIntegral_mono' measurableSet_ball fun x hx ↦ ENNReal.ofReal_le_ofReal
+          (Real.rpow_le_rpow dist_nonneg (mem_ball.1 hx).le (by linarith))
+    _ = ENNReal.ofReal (ρ ^ (α - d)) * μ (ball y ρ) := setLIntegral_const _ _
+    _ ≤ ENNReal.ofReal (ρ ^ (α - d)) * (C * ENNReal.ofReal (ρ ^ d)) := by
+        gcongr
+        exact (measure_mono ball_subset_closedBall).trans (hμ ρ hρ le_rfl)
+    _ = C * ENNReal.ofReal (ρ ^ α) := by
+        have hpow : ρ ^ (α - d) * ρ ^ d = ρ ^ α := by
+          rw [← Real.rpow_add hρ, sub_add_cancel]
+        rw [← hpow, ENNReal.ofReal_mul (by positivity)]
+        ac_rfl
+    _ ≤ _ := by
+        gcongr
+        exact le_mul_of_one_le_left (by positivity) (le_max_left _ _)
+
 end Weighted
 
 omit [MeasurableSpace X] in
@@ -291,6 +338,71 @@ theorem ofReal_dist_rpow_neg_le_tsum {c z : X} {r s : ℝ} (hr : 0 < r) (hs : 0 
   rw [indicator_of_mem hmem]
   exact ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_nonpos (by positivity)
     ((le_of_eq (by ring)).trans hk1) (by linarith))
+
+/-- **Growth bounds centred on a carrier.** If `μ` is carried by `s` and the closed balls centred
+in `s` of radius `0 < r ≤ R` satisfy `μ (closedBall x r) ≤ C rᵅ`, then every closed ball of
+radius `0 < r ≤ R / 2`, wherever it is centred, satisfies `μ (closedBall x r) ≤ 2ᵅ C rᵅ`: a ball
+meeting `s` lies in the ball of twice the radius about a point of `s`. -/
+theorem measure_closedBall_le_of_forall_mem {s : Set X} (hμ : μ sᶜ = 0) {C : ℝ≥0∞} {α R : ℝ}
+    (hball : ∀ x ∈ s, ∀ r, 0 < r → r ≤ R → μ (closedBall x r) ≤ C * ENNReal.ofReal (r ^ α))
+    (x : X) {r : ℝ} (hr : 0 < r) (hrR : r ≤ R / 2) :
+    μ (closedBall x r) ≤ ENNReal.ofReal (2 ^ α) * C * ENNReal.ofReal (r ^ α) := by
+  by_cases hx : ∃ y ∈ s, y ∈ closedBall x r
+  · obtain ⟨y, hys, hy⟩ := hx
+    calc μ (closedBall x r) ≤ μ (closedBall y (2 * r)) := measure_mono fun z hz ↦ by
+          rw [mem_closedBall] at hy hz ⊢
+          linarith [dist_triangle z x y, dist_comm x y]
+      _ ≤ C * ENNReal.ofReal ((2 * r) ^ α) := hball y hys _ (by positivity) (by linarith)
+      _ = _ := by rw [Real.mul_rpow zero_le_two hr.le, ENNReal.ofReal_mul (by positivity)]; ring
+  · simp only [not_exists, not_and] at hx
+    calc μ (closedBall x r) ≤ μ sᶜ := measure_mono fun z hz hzs ↦ hx z hzs hz
+      _ = 0 := hμ
+      _ ≤ _ := bot_le
+
+/-- **No atoms under a growth bound.** If the closed balls about `x` of radius `0 < r ≤ R`
+satisfy `μ (closedBall x r) ≤ C r^d` with `C < ∞` and `d > 0`, then `μ {x} = 0`. -/
+theorem measure_singleton_eq_zero_of_measure_closedBall_le {x : X} {C : ℝ≥0∞} (hC : C ≠ ∞)
+    {d R : ℝ} (hd : 0 < d) (hR : 0 < R)
+    (hμ : ∀ r, 0 < r → r ≤ R → μ (closedBall x r) ≤ C * ENNReal.ofReal (r ^ d)) :
+    μ {x} = 0 := by
+  have h0 : Filter.Tendsto (fun r : ℝ ↦ C * ENNReal.ofReal (r ^ d)) (nhdsWithin 0 (Ioi 0))
+      (nhds 0) := by
+    have h := (Real.continuousAt_rpow_const 0 d (Or.inr hd.le)).tendsto.mono_left
+      (nhdsWithin_le_nhds (s := Ioi 0))
+    rw [Real.zero_rpow hd.ne'] at h
+    simpa using ENNReal.Tendsto.const_mul (ENNReal.tendsto_ofReal h) (Or.inr hC)
+  refine le_antisymm (ge_of_tendsto h0 ?_) bot_le
+  filter_upwards [Ioc_mem_nhdsGT hR] with r hr
+  exact (measure_mono (singleton_subset_iff.2 (mem_closedBall_self hr.1.le))).trans
+    (hμ r hr.1 hr.2)
+
+/-- **Growth bounds at every scale.** If a finite measure `μ` is carried by `s` and the closed
+balls centred in `s` of radius `0 < r ≤ R` satisfy `μ (closedBall x r) ≤ C r^d`, with `C < ∞`
+and `d ≥ 0`, then for some constant `C'` every closed ball, wherever it is centred and whatever
+its radius `r > 0`, satisfies `μ (closedBall x r) ≤ C' r^d`. -/
+theorem exists_measure_closedBall_le_of_forall_mem [IsFiniteMeasure μ] {s : Set X}
+    (hμ : μ sᶜ = 0) {C : ℝ≥0∞} (hC : C ≠ ∞) {d R : ℝ} (hd : 0 ≤ d) (hR : 0 < R)
+    (hball : ∀ x ∈ s, ∀ r, 0 < r → r ≤ R → μ (closedBall x r) ≤ C * ENNReal.ofReal (r ^ d)) :
+    ∃ C' : ℝ≥0, ∀ x r, 0 < r → μ (closedBall x r) ≤ C' * ENNReal.ofReal (r ^ d) := by
+  set A := ENNReal.ofReal (2 ^ d) * C
+  set B := μ univ * ENNReal.ofReal ((R / 2) ^ (-d))
+  have hAB : A + B ≠ ∞ := by finiteness
+  refine ⟨(A + B).toNNReal, fun x r hr ↦ ?_⟩
+  rw [ENNReal.coe_toNNReal hAB]
+  rcases le_or_gt r (R / 2) with hrR | hrR
+  · -- Small balls: the growth bound of the carrier, with the constant `2^d C`.
+    exact (measure_closedBall_le_of_forall_mem hμ hball x hr hrR).trans
+      (by gcongr; exact le_self_add)
+  -- Large balls: their mass is at most `μ univ ≤ μ univ (R / 2)^(-d) r^d`.
+  calc μ (closedBall x r) ≤ μ univ := measure_mono (subset_univ _)
+    _ = B * ENNReal.ofReal ((R / 2) ^ d) := by
+        have hpow : (R / 2) ^ (-d) * (R / 2) ^ d = 1 := by
+          rw [Real.rpow_neg (by positivity), inv_mul_cancel₀ (by positivity)]
+        rw [mul_assoc, ← ENNReal.ofReal_mul (by positivity), hpow]
+        simp
+    _ ≤ (A + B) * ENNReal.ofReal (r ^ d) := by
+        gcongr
+        exact le_add_self
 
 end TauCeti
 

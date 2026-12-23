@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Positive
+public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.InnerProductSpace.Trace
+public import TauCeti.Analysis.InnerProductSpace.Symmetric.Basic
 import Mathlib.LinearAlgebra.Center
 
 /-!
@@ -47,10 +49,24 @@ complex scalars. Conjugating a positive operator by a symmetric one keeps it pos
 of a positive operator are positive (`ContinuousLinearMap.IsPositive.pow`), and the powers of a
 positive contraction `0 ≤ T ≤ 1` decrease (`ContinuousLinearMap.pow_le_pow_of_le_one`), because
 `T - T²` is the positive sum `(1 - T) T (1 - T) + T (1 - T) T`. These inequalities drive Vigier's
-monotone convergence theorem.
+monotone convergence theorem. Every operator `T ≤ 1` satisfies the operator Bernoulli
+inequality `1 - (1 - T)ⁿ ≤ n • T` (`ContinuousLinearMap.one_sub_one_sub_pow_le_nsmul`).
+
+Compressing a positive operator to `Kᗮ` keeps it positive
+(`ContinuousLinearMap.one_sub_starProjection_mul_mul_nonneg`). An operator `B ≤ 1` whose range
+lies in a closed subspace `K` satisfies
+`B ≤ K.starProjection` (`ContinuousLinearMap.le_starProjection_of_range_le`), and conjugation by
+an isometric isomorphism of Hilbert spaces is an order embedding
+(`LinearIsometryEquiv.conjStarAlgEquiv_le_conjStarAlgEquiv_iff`).
 
 A vector on which the quadratic form of a positive endomorphism vanishes lies in its kernel
-(`LinearMap.IsPositive.apply_eq_zero_of_inner_map_self_eq_zero`).
+(`LinearMap.IsPositive.apply_eq_zero_of_inner_map_self_eq_zero`), so the quadratic form is
+strictly positive outside the kernel (`LinearMap.IsPositive.re_inner_pos_left_of_apply_ne_zero`).
+For a symmetric endomorphism
+`p` and a positive endomorphism `q`, the kernels of `p * q * p` and `q * p` agree
+(`LinearMap.IsSymmetric.ker_mul_mul_of_isPositive`). In finite dimension an
+endomorphism is strictly positive exactly when it is positive and injective
+(`LinearMap.isStrictlyPositive_toContinuousLinearMap_iff`).
 -/
 
 public section
@@ -60,6 +76,18 @@ namespace LinearMap
 open scoped InnerProductSpace
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- A linear map is positive exactly when its realification is positive for the
+real part of the inner product. -/
+@[simp]
+theorem isPositive_restrictScalars_iff {T : E →ₗ[𝕜] E} :
+    letI := InnerProductSpace.rclikeToReal 𝕜 E
+    haveI := IsScalarTower.restrictScalars ℝ 𝕜 E
+    (T.restrictScalars ℝ).IsPositive ↔ T.IsPositive := by
+  let := InnerProductSpace.rclikeToReal 𝕜 E
+  have := IsScalarTower.restrictScalars ℝ 𝕜 E
+  simp only [IsPositive, isSymmetric_restrictScalars_iff, coe_restrictScalars ℝ,
+    RCLike.re_to_real, real_inner_eq_re_inner 𝕜]
 
 /-- For a positive endomorphism `A`, `2 re ⟪x, A y⟫ ≤ re ⟪x, A x⟫ + re ⟪y, A y⟫`. -/
 theorem IsPositive.two_mul_re_inner_le {A : E →ₗ[𝕜] E} (hA : A.IsPositive) (x y : E) :
@@ -134,6 +162,49 @@ theorem IsPositive.apply_eq_zero_of_inner_map_self_eq_zero {T : E →ₗ[𝕜] E
   have : RCLike.re ⟪T x, T x⟫_𝕜 = 0 := LinearMap.congr_fun (LinearMap.mem_ker.mp hBx) (T x)
   rwa [inner_self_eq_norm_sq, sq_eq_zero_iff, norm_eq_zero] at this
 
+/-- The quadratic form of a positive operator is strictly positive at every vector outside its
+kernel. -/
+theorem IsPositive.re_inner_pos_left_of_apply_ne_zero {T : E →ₗ[𝕜] E} (hT : T.IsPositive) {x : E}
+    (hx : T x ≠ 0) : 0 < RCLike.re ⟪T x, x⟫_𝕜 :=
+  -- The quadratic form is real, so it vanishes with its real part.
+  (hT.re_inner_nonneg_left x).lt_of_ne fun h ↦ hx <|
+    hT.apply_eq_zero_of_inner_map_self_eq_zero <| by
+      rw [← hT.isSymmetric.coe_re_inner_apply_self, ← h, RCLike.ofReal_zero]
+
+/-- The kernel of a sum of positive maps is the intersection of their kernels. -/
+theorem IsPositive.ker_add {p q : E →ₗ[𝕜] E} (hp : p.IsPositive) (hq : q.IsPositive) :
+    (p + q).ker = p.ker ⊓ q.ker := by
+  ext x
+  simp only [mem_ker, LinearMap.add_apply, Submodule.mem_inf]
+  refine ⟨fun h => ?_, fun ⟨a, b⟩ => by rw [a, b, add_zero]⟩
+  have he := congrArg (fun y => RCLike.re ⟪y, x⟫_𝕜) h
+  simp only [inner_add_left, map_add, inner_zero_left, map_zero] at he
+  rw [add_eq_zero_iff_of_nonneg_left (hp.re_inner_nonneg_left x)
+    (hq.re_inner_nonneg_left x)] at he
+  exact ⟨Classical.byContradiction fun h => (hp.re_inner_pos_left_of_apply_ne_zero h).ne he.1.symm,
+    Classical.byContradiction fun h => (hq.re_inner_pos_left_of_apply_ne_zero h).ne he.2.symm⟩
+
+/-- In finite dimension, an endomorphism is strictly positive exactly when it is positive and
+injective. -/
+theorem isStrictlyPositive_toContinuousLinearMap_iff [FiniteDimensional 𝕜 E] {a : E →ₗ[𝕜] E} :
+    IsStrictlyPositive (LinearMap.toContinuousLinearMap a) ↔
+      a.IsPositive ∧ Function.Injective a := by
+  have := FiniteDimensional.completeSpace 𝕜 E
+  rw [IsStrictlyPositive.iff_of_unital, ContinuousLinearMap.nonneg_iff_isPositive,
+    ← ContinuousLinearMap.isPositive_toLinearMap_iff, ContinuousLinearMap.isUnit_iff_bijective,
+    LinearMap.coe_toContinuousLinearMap, LinearMap.coe_toContinuousLinearMap']
+  exact and_congr Iff.rfl ⟨fun h ↦ h.1, fun h ↦ ⟨h, LinearMap.injective_iff_surjective.mp h⟩⟩
+
+/-- For symmetric `p` and positive `q`, left multiplication by `p` leaves the kernel of
+`q * p` unchanged. -/
+theorem IsSymmetric.ker_mul_mul_of_isPositive {p q : E →ₗ[𝕜] E}
+    (hp : p.IsSymmetric) (hq : q.IsPositive) :
+    (p * q * p).ker = (q * p).ker := by
+  ext x
+  simp only [mem_ker, _root_.mul_apply_eq_comp]
+  refine ⟨fun h ↦ hq.apply_eq_zero_of_inner_map_self_eq_zero ?_, fun h ↦ by rw [h, map_zero]⟩
+  rw [← hp, h, inner_zero_left]
+
 end LinearMap
 
 namespace ContinuousLinearMap
@@ -141,6 +212,16 @@ namespace ContinuousLinearMap
 open scoped InnerProductSpace InnerProduct ComplexOrder
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- Realification preserves and reflects positivity, even without completeness.
+The real quadratic form is the real part of the original one. -/
+@[simp]
+theorem isPositive_restrictScalars_iff {T : E →L[𝕜] E} :
+    letI := InnerProductSpace.rclikeToReal 𝕜 E
+    (T.restrictScalars ℝ).IsPositive ↔ T.IsPositive := by
+  let := InnerProductSpace.rclikeToReal 𝕜 E
+  rw [← isPositive_toLinearMap_iff, coe_restrictScalars,
+    LinearMap.isPositive_restrictScalars_iff, isPositive_toLinearMap_iff]
 
 /-- Scaling a nonzero positive bounded operator by `α : 𝕜` preserves positivity if and only if
 `0 ≤ α`. -/
@@ -324,6 +405,35 @@ theorem pow_le_pow_of_le_one {T : E →L[𝕜] E} (h0 : 0 ≤ T) (h1 : T ≤ 1) 
     (hmn : m ≤ n) : T ^ n ≤ T ^ m :=
   antitone_nat_of_succ_le (pow_succ_le_pow h0 h1) hmn
 
+/-- **Operator Bernoulli inequality.** An operator `T ≤ 1` satisfies `1 - (1 - T)ⁿ ≤ n • T`:
+with the positive operator `S = 1 - T`, the difference `n • T - (1 - Sⁿ)` is the sum over `i < n`
+of `T - T Sⁱ = ∑ j < i, T Sʲ T`, a sum of positive operators since `T = 1 - S` is symmetric. -/
+theorem one_sub_one_sub_pow_le_nsmul {T : E →L[𝕜] E} (h1 : T ≤ 1) (n : ℕ) :
+    1 - (1 - T) ^ n ≤ n • T := by
+  have hS : (1 - T).IsPositive := le_def.mp h1
+  have hT : (T : E →ₗ[𝕜] E).IsSymmetric := fun x y ↦ by
+    simpa [inner_sub_left, inner_sub_right] using hS.isSymmetric x y
+  have hterm (i : ℕ) : T - T * (1 - T) ^ i = ∑ j ∈ Finset.range i, T * (1 - T) ^ j * T := by
+    have h := geom_sum_mul_neg (1 - T) i
+    rw [sub_sub_cancel] at h
+    rw [← Finset.sum_mul, ← Finset.mul_sum, mul_assoc, h, mul_sub, mul_one]
+  have hdiff : n • T - (1 - (1 - T) ^ n) = ∑ i ∈ Finset.range n, (T - T * (1 - T) ^ i) := by
+    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_const, Finset.card_range,
+      ← mul_neg_geom_sum, sub_sub_cancel]
+  rw [le_def, hdiff]
+  refine isPositive_sum _ fun i _ ↦ ?_
+  rw [hterm]
+  exact isPositive_sum _ fun j _ ↦ (hS.pow j).conj_of_isSymmetric hT
+
+/-- Compressing a positive operator to the orthogonal complement of a subspace `K` keeps it
+positive: `0 ≤ (1 - P) R (1 - P)` for `P = K.starProjection`. -/
+theorem one_sub_starProjection_mul_mul_nonneg (K : Submodule 𝕜 E) [K.HasOrthogonalProjection]
+    {R : E →L[𝕜] E} (hR0 : 0 ≤ R) :
+    0 ≤ (1 - K.starProjection) * R * (1 - K.starProjection) := by
+  rw [nonneg_iff_isPositive, ← Submodule.starProjection_orthogonal' K]
+  simpa only [← mul_def, mul_assoc] using
+    (nonneg_iff_isPositive.1 hR0).conj_starProjection Kᗮ
+
 variable [CompleteSpace E]
 
 /-- On a complete space, `α • 1 + T` is invertible for every positive operator `T` and
@@ -343,6 +453,25 @@ theorem IsPositive.isUnit_smul_one_add {T : E →L[𝕜] E} (hT : T.IsPositive) 
 theorem IsPositive.isUnit_one_add {T : E →L[𝕜] E} (hT : T.IsPositive) : IsUnit (1 + T) := by
   simpa using hT.isUnit_smul_one_add zero_lt_one
 
+/-- An operator `B ≤ 1` whose range lies in a closed subspace `K` is dominated by the orthogonal
+projection onto `K`. -/
+theorem le_starProjection_of_range_le {B : E →L[𝕜] E} (hB1 : B ≤ 1) (K : Submodule 𝕜 E)
+    [K.HasOrthogonalProjection] (hBK : LinearMap.range (B : E →ₗ[𝕜] E) ≤ K) :
+    B ≤ K.starProjection := by
+  -- `B = P B P` for `P = K.starProjection`, so `P - B = P (1 - B) P` is positive.
+  have hB : IsSelfAdjoint B := by
+    simpa using (IsSelfAdjoint.one (E →L[𝕜] E)).sub (le_def.1 hB1).isSelfAdjoint
+  have hPB : K.starProjection * B = B :=
+    ext fun x ↦ K.starProjection_eq_self_iff.2 (hBK ⟨x, rfl⟩)
+  have hBP : B * K.starProjection = B := by
+    simpa [hB.star_eq, isStarProjection_starProjection.isSelfAdjoint.star_eq] using
+      congrArg star hPB
+  have hP : K.starProjection * K.starProjection = K.starProjection :=
+    isStarProjection_starProjection.isIdempotentElem.eq
+  rw [le_def]
+  convert (le_def.1 hB1).conj_starProjection K using 1
+  simp only [← mul_def, mul_sub, sub_mul, one_mul, hBP, hPB, hP]
+
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
 
 /-- An operator `D` composed with its adjoint is bounded above by the identity in the Loewner
@@ -361,3 +490,22 @@ theorem self_comp_adjoint_le_one_iff (D : F →L[𝕜] E) : D ∘L D.adjoint ≤
   rw [hquad, sub_nonneg, one_mul, pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero]
 
 end ContinuousLinearMap
+
+namespace LinearIsometryEquiv
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [CompleteSpace E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+
+/-- Conjugation by a linear isometric equivalence of Hilbert spaces is an order embedding for the
+Loewner order. Over `ℂ` or `ℝ` this is an instance of `map_le_map_iff`, since the operators then
+form a `StarOrderedRing`; for a general `RCLike` field no such instance is synthesized (it needs an
+`Algebra ℝ (E →L[𝕜] E)` structure), and this statement covers that case. -/
+@[simp]
+theorem conjStarAlgEquiv_le_conjStarAlgEquiv_iff (e : E ≃ₗᵢ[𝕜] F) {A B : E →L[𝕜] E} :
+    e.conjStarAlgEquiv A ≤ e.conjStarAlgEquiv B ↔ A ≤ B := by
+  rw [ContinuousLinearMap.le_def, ContinuousLinearMap.le_def, ← _root_.map_sub,
+    ← ContinuousLinearMap.isPositive_toLinearMap_iff,
+    ← ContinuousLinearMap.isPositive_toLinearMap_iff, conjStarAlgEquiv_apply]
+  exact LinearMap.isPositive_linearIsometryEquiv_conj_iff e
+
+end LinearIsometryEquiv

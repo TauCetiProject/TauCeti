@@ -48,6 +48,8 @@ reduced crystallographic finite root systems:
 
 ## Main results
 
+* `TauCeti.DynkinType.injOn_rank_coxeterNumber`: a valid simply-laced Dynkin type is determined by
+  its rank and its Coxeter number.
 * `TauCeti.DynkinType.numRoots_eq_rank_mul_coxeterNumber`,
   `TauCeti.DynkinType.coxeterNumber_eq_numRoots_div_rank`,
   `TauCeti.DynkinType.two_mul_sum_exponents_eq_numRoots`,
@@ -139,6 +141,16 @@ theorem two_le_coxeterNumber {t : DynkinType} (ht : t.Valid) : 2 ≤ t.coxeterNu
 /-- Every valid Dynkin type has positive Coxeter number. -/
 theorem coxeterNumber_pos {t : DynkinType} (ht : t.Valid) : 0 < t.coxeterNumber :=
   lt_of_lt_of_le zero_lt_two (two_le_coxeterNumber ht)
+
+/-- **A valid simply-laced Dynkin type is determined by its rank and its Coxeter number**: at
+rank `n` the types `Aₙ`, `Dₙ`, `E₆`, `E₇`, `E₈` have the Coxeter numbers `n + 1`, `2n - 2`, `12`,
+`18`, `30`, which are distinct on the valid ranges. Both hypotheses are needed: `B₃` and `C₃` both
+have rank `3` and Coxeter number `6`, and so do the invalid `D₃` and `A₃`, with Coxeter number
+`4`. -/
+theorem injOn_rank_coxeterNumber :
+    {t : DynkinType | t.Valid ∧ t.IsSimplyLaced}.InjOn fun t ↦ (t.rank, t.coxeterNumber) := by
+  rintro t ⟨ht, hs⟩ t' ⟨ht', hs'⟩ h
+  cases t <;> cases t' <;> simp_all <;> omega
 
 /-- **Combinatorial root-count identity**: `numRoots = rank * coxeterNumber` for every
 `DynkinType`. -/
@@ -367,7 +379,7 @@ theorem HasCartanType.orderOf_wordProd [Finite ι] [CharZero R] [IsDomain R] [P.
     {b : P.Base} {t : DynkinType} (h : HasCartanType P b t) (ht : t.Valid) {l : List b.support}
     (hnd : l.Nodup) (hall : ∀ i, i ∈ l) : orderOf (wordProd P b l) = t.coxeterNumber := by
   cases t with
-  | A n => exact Coxeter.orderOf_wordProd_of_hasCartanType_A (DynkinType.valid_A.mp ht) h hnd hall
+  | A n => exact Coxeter.orderOf_wordProd_of_hasCartanType_A h hnd hall
   | B n =>
     exact Coxeter.orderOf_wordProd_of_hasCartanType_B (by have := DynkinType.valid_B.mp ht; omega)
       h hnd hall
@@ -453,12 +465,8 @@ theorem HasCartanType.roots_charpoly_of_actsBy [DecidableEq ι] [CharZero R] [Is
         Complex.exp (2 * Real.pi * Complex.I * ((e : ℂ) / (t.coxeterNumber : ℂ)))) := by
   cases t with
   | A n => rw [Coxeter.roots_charpoly_of_hasCartanType_A_of_actsBy h hnd hall hW]; simp
-  | B n =>
-    rw [Coxeter.roots_charpoly_of_hasCartanType_B_of_actsBy
-      (by have := DynkinType.valid_B.mp ht; omega) h hnd hall hW]; simp
-  | C n =>
-    rw [Coxeter.roots_charpoly_of_hasCartanType_C_of_actsBy
-      (by have := DynkinType.valid_C.mp ht; omega) h hnd hall hW]; simp
+  | B n => rw [Coxeter.roots_charpoly_of_hasCartanType_B_of_actsBy h hnd hall hW]; simp
+  | C n => rw [Coxeter.roots_charpoly_of_hasCartanType_C_of_actsBy h hnd hall hW]; simp
   | D n =>
     have hn := DynkinType.valid_D.mp ht
     rw [Coxeter.roots_charpoly_of_hasCartanType_D_of_actsBy (by omega) h hnd hall hW]

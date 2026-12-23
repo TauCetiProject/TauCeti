@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.Algebra.Module.Determinant
@@ -37,7 +38,10 @@ Bessel potential `x ↦ (1 + ‖c • x‖ ^ 2) ^ r`, together with its multiple
 `x ↦ (a ‖x‖ ^ 2 + c) ^ r` for `0 ≤ a` and `0 < c`. On a real inner product space, so does the
 logarithm `x ↦ log (1 + ‖x‖ ^ 2)` of the squared Japanese bracket, which enters the complex powers
 of the Japanese bracket. So does the exponential `y ↦ exp(i ⟪y, ξ⟫)` of an angular frequency
-`ξ`, which therefore defines a tempered distribution.
+`ξ`, which therefore defines a tempered distribution. More generally `x ↦ exp(i t f(x))` has
+temperate growth for every real function `f` of temperate growth.
+On the real line, so do the functions `x ↦ 1 / (x ± iε)` for `ε ≠ 0`, products of the
+coordinate `x ∓ iε` with `(x² + ε²)⁻¹`.
 
 The derivative `Df` of a function `f` of temperate growth has temperate growth, since the iterated
 derivatives of `Df` are those of `f` shifted by one order. So does each directional derivative
@@ -85,6 +89,8 @@ have temperate growth.
   `0 ≤ a` and `0 < c`.
 * `Function.hasTemperateGrowth_log_one_add_norm_sq`: `x ↦ log (1 + ‖x‖ ^ 2)` has temperate growth.
 * `Function.hasTemperateGrowth_norm_sub_pow`: `y ↦ ‖x - y‖ ^ (2N)` has temperate growth.
+* `Function.hasTemperateGrowth_inv_add_mul_I`, `Function.hasTemperateGrowth_inv_sub_mul_I`:
+  `x ↦ 1 / (x ± iε)` on the real line has temperate growth for `ε ≠ 0`.
 * `Function.HasTemperateGrowth.fderiv`: `Df` has temperate growth.
 * `Function.HasTemperateGrowth.fderiv_apply`: `x ↦ Df(x) v` has temperate growth.
 * `Function.HasTemperateGrowth.continuousLinearMap_comp`: `L ∘ f` has temperate growth for a
@@ -96,6 +102,8 @@ have temperate growth.
 * `Function.HasTemperateGrowth.prod`: finite products of functions of temperate growth.
 * `Function.HasTemperateGrowth.mvPolynomial_eval`: a polynomial expression in functions of
   temperate growth has temperate growth.
+* `Function.HasTemperateGrowth.aeval`: so does a polynomial in one function of temperate growth
+  with values in a normed algebra, which need not be commutative.
 * `Function.HasTemperateGrowth.mvPolynomial_eval_basis_repr`: so does a polynomial in the
   coordinates of a finite basis.
 * `ContinuousLinearEquiv.hasTemperateGrowth_comp_iff`: precomposing with a continuous linear
@@ -103,6 +111,9 @@ have temperate growth.
 * `ContinuousLinearMap.hasTemperateGrowth_det`, `Function.HasTemperateGrowth.det_fderiv`: the
   determinant and the Jacobian determinant have temperate growth.
 * `Function.HasTemperateGrowth.abs`: `|f|` has temperate growth if `f` has no zeros.
+* `Function.HasTemperateGrowth.cexp_mul_I`: `x ↦ exp(i t f(x))` has temperate growth if the real
+  function `f` has. Its derivative is `DifferentiableAt.fderiv_cexp_mul_I_apply`, in
+  `TauCeti.Analysis.Calculus.FDeriv.ExpSmul`.
 * `Function.HasTemperateGrowth.abs_det_fderiv_symm`: the Jacobian factor `|det Dφ⁻¹|` of a
   bijection `φ` such that `φ` and `φ⁻¹` have temperate growth.
 * `Function.HasTemperateGrowth.exists_norm_iteratedFDeriv_abs_det_fderiv_symm_le`: the Jacobian
@@ -292,6 +303,17 @@ theorem mvPolynomial_eval {ι R : Type*} [NormedCommRing R] [NormedAlgebra ℝ R
     simp only [map_mul, MvPolynomial.eval_X]
     exact hp.fun_mul (hf i)
 
+/-- **A polynomial in a function of temperate growth has temperate growth.** The function may take
+values in a noncommutative normed algebra, such as an algebra of matrices. -/
+theorem aeval {R A : Type*} [CommSemiring R] [NormedRing A] [NormedAlgebra ℝ A] [Algebra R A]
+    {f : E → A} (hf : f.HasTemperateGrowth) (p : Polynomial R) :
+    (fun x ↦ Polynomial.aeval (f x) p).HasTemperateGrowth := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq => simpa only [map_add] using hp.fun_add hq
+  | monomial k a =>
+    simp only [Polynomial.aeval_monomial]
+    exact (HasTemperateGrowth.const _).fun_mul (hf.fun_pow k)
+
 /-- A polynomial `x ↦ P(b.repr x)` in the coordinates of a finite basis `b` has temperate
 growth. -/
 theorem mvPolynomial_eval_basis_repr {𝕜 ι : Type*} [RCLike 𝕜] [Finite ι]
@@ -318,6 +340,12 @@ by the intermediate value theorem the function has constant sign. -/
 theorem abs {f : E → ℝ} (hf : f.HasTemperateGrowth) (h0 : ∀ x, f x ≠ 0) :
     (fun x ↦ |f x|).HasTemperateGrowth := by
   simpa only [abs_eq_sign_mul hf.1.continuous h0] using (HasTemperateGrowth.const _).fun_mul hf
+
+/-- If a real function `f` has temperate growth, so does `x ↦ exp(i t f(x))` for every real `t`. -/
+theorem cexp_mul_I {f : E → ℝ} (hf : f.HasTemperateGrowth) (t : ℝ) :
+    (fun x ↦ Complex.exp (t * f x * Complex.I)).HasTemperateGrowth := by
+  simpa only [Function.comp_def, Complex.ofReal_mul] using
+    Complex.hasTemperateGrowth_exp_mul_I.comp ((HasTemperateGrowth.const t).fun_mul hf)
 
 end Function.HasTemperateGrowth
 
@@ -462,6 +490,25 @@ theorem hasTemperateGrowth_log_one_add_norm_sq :
 theorem hasTemperateGrowth_exp_inner_mul_I (ξ : H) :
     (fun y : H ↦ Complex.exp (inner ℝ y ξ * Complex.I)).HasTemperateGrowth :=
   Complex.hasTemperateGrowth_exp_mul_I.comp (by fun_prop)
+
+/-- For `ε ≠ 0`, the function `1 / (x + iε)` on the real line has temperate growth. -/
+theorem hasTemperateGrowth_inv_add_mul_I {ε : ℝ} (hε : ε ≠ 0) :
+    (fun x : ℝ ↦ ((x : ℂ) + ε * Complex.I)⁻¹).HasTemperateGrowth := by
+  have h := (_root_.Complex.hasTemperateGrowth_ofReal.sub (.const (ε * Complex.I))).mul
+    (_root_.Complex.hasTemperateGrowth_ofReal.comp
+      (TauCeti.hasTemperateGrowth_mul_norm_sq_add_rpow (H := ℝ) zero_le_one (pow_pos
+        (abs_pos.2 hε) 2) (-1)))
+  convert h using 1
+  ext x
+  simp only [Pi.mul_apply, Pi.sub_apply, Function.comp_apply, one_mul, Real.norm_eq_abs, sq_abs,
+    Real.rpow_neg_one]
+  rw [Complex.inv_def, Complex.normSq_add_mul_I]
+  simp [sub_eq_add_neg]
+
+/-- For `ε ≠ 0`, the function `1 / (x - iε)` on the real line has temperate growth. -/
+theorem hasTemperateGrowth_inv_sub_mul_I {ε : ℝ} (hε : ε ≠ 0) :
+    (fun x : ℝ ↦ ((x : ℂ) - ε * Complex.I)⁻¹).HasTemperateGrowth := by
+  simpa [sub_eq_add_neg] using hasTemperateGrowth_inv_add_mul_I (neg_ne_zero.2 hε)
 
 /-- An even power `y ↦ ‖x - y‖ ^ (2N)` of the distance to a point has temperate growth. -/
 theorem hasTemperateGrowth_norm_sub_pow (x : H) (N : ℕ) :

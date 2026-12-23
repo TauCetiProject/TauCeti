@@ -70,7 +70,7 @@ theorem exists_sub_mem_and_aeval_notMem_pow_two [IsDedekindDomain C] {Q : Ideal 
   obtain ⟨π, hπ, hπ2⟩ := Ideal.exists_mem_pow_notMem_pow_succ Q hQ (Ideal.IsPrime.ne_top ‹_›) 1
   rw [pow_one] at hπ
   -- Taylor expansion: `g (a + π) = g a + g' a * π + k * π ^ 2`.
-  obtain ⟨k, hk⟩ := binomExpansion (g.map (algebraMap A C)) a π
+  obtain ⟨k, hk⟩ := binom_expansion (g.map (algebraMap A C)) a π
   simp only [eval_map_algebraMap, derivative_map] at hk
   have hk2 : k * π ^ 2 ∈ Q ^ 2 := Ideal.mul_mem_left _ _ (Ideal.pow_mem_pow hπ 2)
   refine ⟨a + π, by simpa using hπ, ?_, fun h' ↦ ?_⟩
@@ -109,8 +109,7 @@ private theorem exists_sub_mem_pow_two_and_aeval_notMem [IsDedekindDomain C] [p.
   refine ⟨x, by simpa using hx Q (hs.mpr ⟨inferInstance, hpQ⟩), fun P hP hle hPQ hxP ↦ hc ?_⟩
   have hxc : x - algebraMap A C c ∈ P := by simpa [hPQ] using hx P (hs.mpr ⟨hP, hle⟩)
   have hcomap : P.comap (algebraMap A C) = p :=
-    (‹p.IsMaximal›.eq_of_le (Ideal.comap_ne_top _ hP.ne_top)
-      (Ideal.map_le_iff_le_comap.mp hle)).symm
+    (Ideal.mem_primesOver_of_map_le (hP := hP) hle).2.over.symm
   have := Ideal.mem_of_dvd _ (sub_dvd_eval_sub x (algebraMap A C c) (g.map (algebraMap A C))) hxc
   rw [eval_map_algebraMap, eval_map_algebraMap, aeval_algebraMap_apply] at this
   exact hcomap ▸ Ideal.mem_comap.mpr (by simpa using P.sub_mem hxP this)

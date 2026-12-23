@@ -20,7 +20,7 @@ group-valued functors.
 
 Concretely, the three representing coordinate Hopf algebras are
 
-* `Borel.coordinateHopfAlgebra R` for the dynamic parabolic;
+* `UpperTriangular.coordinateHopfAlgebra R 2` for the dynamic parabolic;
 * the rank-two split-torus group algebra for the dynamic Levi;
 * `AdditiveGroup.coordinateHopfAlgebra R` for the dynamic unipotent subgroup.
 
@@ -56,23 +56,24 @@ variable {R : Type u} [CommRing R]
 /-- The Borel coordinate Hopf algebra represents the dynamic parabolic functor for
 `t ↦ diag(t, 1)`. -/
 noncomputable def borelPointsIsoParabolicFunctor :
-    HopfAlgebra.pointsFunctor (R := R) (H := Borel.coordinateHopfAlgebra R) ≅
+    HopfAlgebra.pointsFunctor (R := R) (H := UpperTriangular.coordinateHopfAlgebra R 2) ≅
       Cocharacter.parabolicFunctor (dynamicCocharacter (R := R)) := by
   rw [dynamicCocharacter_eq_weightCocharacter]
-  exact weightParabolicPointsIso R Borel.weights
+  exact weightParabolicPointsIso R (UpperTriangular.weights 2)
 
 /-- Transport of a points-functor isomorphism along an equality of cocharacters does not change
 the ambient point underlying its components. -/
 private theorem coe_eqToHom_hom_app_mpr
     {l l' : coordinateHopfAlgebra R 2 →ₐc[R] LaurentPolynomial R} (h : l' = l)
-    (e : HopfAlgebra.pointsFunctor (R := R) (H := Borel.coordinateHopfAlgebra R) ≅
+    (e : HopfAlgebra.pointsFunctor (R := R) (H := UpperTriangular.coordinateHopfAlgebra R 2) ≅
       Cocharacter.parabolicFunctor l)
     {A : Type w} [CommRing A] [Algebra R A]
-    (f : HopfAlgebra.points (R := R) (H := Borel.coordinateHopfAlgebra R) (CommAlgCat.of R A)) :
+    (f : HopfAlgebra.points (R := R) (H := UpperTriangular.coordinateHopfAlgebra R 2)
+      (CommAlgCat.of R A)) :
     (((eqToHom (Cocharacter.parabolicFunctor_obj l' (CommAlgCat.of R A)))
       ((Eq.mpr (id (congrArg (fun a ↦ HopfAlgebra.pointsFunctor (R := R)
-          (H := Borel.coordinateHopfAlgebra R) ≅ Cocharacter.parabolicFunctor a) h)) e).hom.app
-        (CommAlgCat.of R A) f) : Cocharacter.parabolic (CommAlgCat.of R A) l') :
+          (H := UpperTriangular.coordinateHopfAlgebra R 2) ≅ Cocharacter.parabolicFunctor a) h))
+          e).hom.app (CommAlgCat.of R A) f) : Cocharacter.parabolic (CommAlgCat.of R A) l') :
       HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R 2) (CommAlgCat.of R A)) =
       (((eqToHom (Cocharacter.parabolicFunctor_obj l (CommAlgCat.of R A)))
         (e.hom.app (CommAlgCat.of R A) f) : Cocharacter.parabolic (CommAlgCat.of R A) l) :
@@ -84,23 +85,25 @@ private theorem coe_eqToHom_hom_app_mpr
 quotient coordinate map. -/
 theorem coe_borelPointsIsoParabolicFunctor_hom_app_apply
     {A : Type w} [CommRing A] [Algebra R A]
-    (f : HopfAlgebra.points (R := R) (H := Borel.coordinateHopfAlgebra R) (CommAlgCat.of R A)) :
+    (f : HopfAlgebra.points (R := R) (H := UpperTriangular.coordinateHopfAlgebra R 2)
+      (CommAlgCat.of R A)) :
     (((eqToHom (Cocharacter.parabolicFunctor_obj (dynamicCocharacter (R := R))
         (CommAlgCat.of R A)))
       ((borelPointsIsoParabolicFunctor (R := R)).hom.app (CommAlgCat.of R A) f) :
         Cocharacter.parabolic (CommAlgCat.of R A) (dynamicCocharacter (R := R))) :
       HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R 2) (CommAlgCat.of R A)) =
       CommHopfAlgCat.quotientPointsHom (coordinateHopfAlgebra R 2)
-        (weightParabolicDefiningHopfIdeal R Borel.weights) (CommAlgCat.of R A) f := by
+        (weightParabolicDefiningHopfIdeal R (UpperTriangular.weights 2)) (CommAlgCat.of R A) f := by
   unfold borelPointsIsoParabolicFunctor
   rw [coe_eqToHom_hom_app_mpr dynamicCocharacter_eq_weightCocharacter]
-  exact coe_weightParabolicPointsIso_hom_app_apply R Borel.weights f
+  exact coe_weightParabolicPointsIso_hom_app_apply R (UpperTriangular.weights 2) f
 
 /-! ## The dynamic Levi -/
 
 /-- The rank-two split-torus coordinate Hopf algebra represents the dynamic Levi functor for
-`t ↦ diag(t, 1)`: the general weight-Levi isomorphism for the injective weights `Borel.weights`,
-read through the identification of the weight-Levi coordinate algebra with the split-torus one. -/
+`t ↦ diag(t, 1)`: the general weight-Levi isomorphism for the injective weights
+`UpperTriangular.weights 2`, read through the identification of the weight-Levi coordinate algebra
+with the split-torus one. -/
 noncomputable def splitTorusPointsIsoLeviFunctor :
     HopfAlgebra.pointsFunctor
         (R := R)
@@ -108,8 +111,9 @@ noncomputable def splitTorusPointsIsoLeviFunctor :
       Cocharacter.leviFunctor (dynamicCocharacter (R := R)) := by
   rw [dynamicCocharacter_eq_weightCocharacter]
   exact (CommHopfAlgCat.pointsFunctor (R := R)).mapIso
-      (weightLeviDiagonalCoordinateIso R Borel.weights (UpperTriangular.weights_injective 2)).op ≪≫
-    weightLeviPointsIso R Borel.weights
+      (weightLeviDiagonalCoordinateIso R (UpperTriangular.weights 2)
+        (UpperTriangular.weights_injective 2)).op ≪≫
+    weightLeviPointsIso R (UpperTriangular.weights 2)
 
 /-- The pointwise equivalence from the rank-two split torus to the dynamic Levi. -/
 noncomputable def splitTorusLeviMulEquiv (A : CommAlgCat.{w} R) :
@@ -187,15 +191,17 @@ theorem coe_splitTorusLeviMulEquiv_apply (A : CommAlgCat.{w} R)
   rw [coe_eqToHom_levi_hom_app_mpr dynamicCocharacter_eq_weightCocharacter]
   -- The composite isomorphism acts componentwise: first the coordinate identification, then the
   -- general weight-Levi representing isomorphism.
-  change (((eqToHom (Cocharacter.leviFunctor_obj (weightCocharacter (R := R) Borel.weights) A))
-      ((weightLeviPointsIso R Borel.weights).hom.app A
-        ((CommHopfAlgCat.Hom.mapPointsFunctor (weightLeviDiagonalCoordinateIso R Borel.weights
-          (UpperTriangular.weights_injective 2)).hom).app A f)) :
-      Cocharacter.levi A (weightCocharacter (R := R) Borel.weights)) :
+  change (((eqToHom
+      (Cocharacter.leviFunctor_obj (weightCocharacter (R := R) (UpperTriangular.weights 2)) A))
+      ((weightLeviPointsIso R (UpperTriangular.weights 2)).hom.app A
+        ((CommHopfAlgCat.Hom.mapPointsFunctor
+          (weightLeviDiagonalCoordinateIso R (UpperTriangular.weights 2)
+            (UpperTriangular.weights_injective 2)).hom).app A f)) :
+      Cocharacter.levi A (weightCocharacter (R := R) (UpperTriangular.weights 2))) :
       HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R 2) A) = _
-  refine (coe_weightLeviPointsIso_hom_app_apply R Borel.weights (A := A) _).trans ?_
+  refine (coe_weightLeviPointsIso_hom_app_apply R (UpperTriangular.weights 2) (A := A) _).trans ?_
   rw [← mapPointsFunctor_diagonalTorusCoordinateMap_app,
-    ← weightLeviCoordinateMap_comp_weightLeviDiagonalCoordinateIso_hom R Borel.weights
+    ← weightLeviCoordinateMap_comp_weightLeviDiagonalCoordinateIso_hom R (UpperTriangular.weights 2)
       (UpperTriangular.weights_injective 2),
     CommHopfAlgCat.Hom.mapPointsFunctor_comp, NatTrans.comp_app]
   rfl

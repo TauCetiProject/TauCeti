@@ -7,7 +7,8 @@ module
 
 -- `normalizerMonoidHom` occurs in the definition of `diagGLConj`.
 public import Mathlib.GroupTheory.Subgroup.Centralizer
--- `diagGL` occurs in the statements, and `diagGL_mul_mul_inv_apply` computes the conjugates.
+-- `Matrix.GeneralLinearGroup.diagonal` occurs in the statements, and `diagGL_mul_mul_inv_apply`
+-- computes the conjugates.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- `upperUnitriangularGroup` and `adjacentHom` occur in the statements.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.AdjacentQuotient
@@ -67,11 +68,13 @@ variable [LinearOrder ι] {n : ℕ}
 
 /-- Conjugation by a diagonal matrix preserves the upper-unitriangular group. -/
 theorem diagGL_mem_normalizer (t : ι → Rˣ) :
-    diagGL t ∈ Subgroup.normalizer (upperUnitriangularGroup ι R : Set (GL ι R)) := by
+    GeneralLinearGroup.diagonal t ∈ Subgroup.normalizer (upperUnitriangularGroup ι R : Set (GL ι
+        R)) := by
   have hmem (t : ι → Rˣ) {u : GL ι R} (hu : u ∈ upperUnitriangularGroup ι R) :
-      diagGL t * u * (diagGL t)⁻¹ ∈ upperUnitriangularGroup ι R := by
+      GeneralLinearGroup.diagonal t * u * (GeneralLinearGroup.diagonal t)⁻¹ ∈
+          upperUnitriangularGroup ι R := by
     rw [mem_iff] at hu ⊢
-    simpa [Units.val_mul, diagGL_coe, ← map_inv] using
+    simpa [Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, ← map_inv] using
       hu.diagonal_mul_mul_diagonal (d := fun i => (t i : R)) (e := fun i => ((t i)⁻¹ : Rˣ))
         fun i => (t i).mul_inv
   refine Subgroup.mem_normalizer_iff.mpr fun u => ⟨hmem t, fun hu => ?_⟩
@@ -81,11 +84,12 @@ theorem diagGL_mem_normalizer (t : ι → Rˣ) :
 /-- The conjugation action of the diagonal torus on the upper-unitriangular group. -/
 def diagGLConj : (ι → Rˣ) →* MulAut (upperUnitriangularGroup ι R) :=
   (upperUnitriangularGroup ι R).normalizerMonoidHom.comp
-    ((diagGL (k := R) (ι := ι)).codRestrict _ diagGL_mem_normalizer)
+    ((GeneralLinearGroup.diagonal (R := R) (n := ι)).codRestrict _ diagGL_mem_normalizer)
 
 /-- The conjugate of `u` by a diagonal matrix `t` is `t u t⁻¹`. -/
 theorem coe_diagGLConj_apply (t : ι → Rˣ) (u : upperUnitriangularGroup ι R) :
-    ((diagGLConj t u : upperUnitriangularGroup ι R) : GL ι R) = diagGL t * ↑u * (diagGL t)⁻¹ := by
+    ((diagGLConj t u : upperUnitriangularGroup ι R) : GL ι R) = GeneralLinearGroup.diagonal t *
+        ↑u * (GeneralLinearGroup.diagonal t)⁻¹ := by
   simp [diagGLConj]
 
 /-- Conjugation by `t` acts on the `(i, j)` entry of an upper-unitriangular matrix by

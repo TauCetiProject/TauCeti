@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.RingTheory.Hilbert90.TameLevel
 public import TauCeti.RingTheory.ProfiniteRing
 import Mathlib.Algebra.BigOperators.Pi
@@ -25,6 +26,12 @@ statements of `TauCeti.RingTheory.Hilbert90.TameLevel` from Artinian and finite 
 * `TauCeti.TameHilbert90.IsTameAtLevel.exists_prod_range_pow_eq_of_isProfiniteRing`: a `σ`-fixed
   unit `x ≡ 1 [mod m]` is the orbit product of a unit `z` with `z ≡ 1` and `z⁻¹ ≡ 1 [mod m]`.
 
+Along a ring homomorphism `f : R →+* K` semiconjugating `σ` to `θ`, the last statement gives local
+norms: `f x` is the `θ`-orbit product of `f z`
+(`TauCeti.TameHilbert90.IsTameAtLevel.exists_prod_range_pow_eq_of_semiconj`), and of a unit `y`
+of `K` with `v (y - 1) ≤ v (f m)` for a valuation `v` at most `1` on the image of `f`
+(`TauCeti.TameHilbert90.IsTameAtLevel.exists_valuation_sub_one_le_prod_range_pow_eq_of_semiconj`).
+
 As applications, `TauCeti.TameHilbert90.exists_fixed_mul_mul_map_eq_one` splits a unit `ξ` fixed
 by commuting endomorphisms `θ` (of finite order, with an element of trace `1`) and `ρ` (an
 involution, with a `θ`-fixed `γ` such that `γ - ρ γ` is a unit) as `g * ξ * ρ g = 1` with `g`
@@ -32,7 +39,7 @@ fixed by `θ`, and `TauCeti.TameHilbert90.exists_fixed_unit_mul_map_eq_self` spl
 `ξ ≡ 1 [mod m]` with `ξ * ρ ξ = 1` as `ξ * ρ g = g` with `g ≡ 1 [mod m]` fixed by `θ`: both apply
 to the restriction of `ρ` to the fixed subring of `θ`, which is profinite
 (`TauCeti.isProfiniteRing_eqLocus`) and tame
-(`TauCeti.TameHilbert90.isTameAtLevel_restrictEqLocus`).
+(`TauCeti.TameHilbert90.isTameAtLevel_restrictEqLocusOfComm`).
 
 The quotients `R ⧸ N! R` are finite (`TauCeti.IsProfiniteRing.finite_quotient`), hence Artinian,
 and tameness passes to them (`TauCeti.TameHilbert90.IsTameAtLevel.quotientMap`). A solution over
@@ -55,6 +62,16 @@ each quotient gives a solution over the product of the quotients, and the ring h
   `TauCeti.TameHilbert90.exists_fixed_unit_mul_map_eq_self` follows the Hilbert 90 step in
   `New.exists_isTwistedRoot_of_charpoly_eq` in `grh/src/Lib/GaloisRep/Hilbert90/UnitaryGroups.lean`
   of the same commit (Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+## Provenance
+
+* `TauCeti.TameHilbert90.IsTameAtLevel.exists_prod_range_pow_eq_of_semiconj` and
+  `TauCeti.TameHilbert90.IsTameAtLevel.exists_valuation_sub_one_le_prod_range_pow_eq_of_semiconj`
+  are adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+  `New.exists_local_norm_eq` in `src/Lib/GaloisRep/BaseChange/IwahoriEigenforms.lean`. They port
+  the approach of @weiwensangsang,
+  [Tau Ceti PR #54301](https://github.com/TauCetiProject/TauCeti/pull/54301).
 -/
 
 public section
@@ -208,6 +225,34 @@ theorem IsTameAtLevel.exists_prod_range_pow_eq_of_isProfiniteRing (h_tame : IsTa
           rw [Finset.prod_apply, hz N]
       _ = x := ultralimRingHom_mk _
 
+/-- **Transport along a semiconjugacy.** If `f : R →+* K` semiconjugates `σ` to `θ`, then in
+`exists_prod_range_pow_eq_of_isProfiniteRing` the image `f x` is the `θ`-orbit product of the image
+`f z` of the unit `z`. -/
+theorem IsTameAtLevel.exists_prod_range_pow_eq_of_semiconj {K : Type*} [CommSemiring K]
+    (h_tame : IsTameAtLevel σ p m) {x : Rˣ} (hσx : σ x = x) (hx_one : m ∣ (x : R) - 1)
+    {f : R →+* K} {θ : K →+* K} (h : Function.Semiconj f σ θ) :
+    ∃ z : Rˣ, m ∣ (z : R) - 1 ∧ m ∣ ((z⁻¹ : Rˣ) : R) - 1 ∧
+      ∏ i ∈ range p, (θ ^ i) (f z) = f x := by
+  obtain ⟨z, hz_one, hz_inv, hz⟩ := h_tame.exists_prod_range_pow_eq_of_isProfiniteRing hσx hx_one
+  refine ⟨z, hz_one, hz_inv, ?_⟩
+  simpa only [map_prod, RingHom.coe_pow, (h.iterate_right _).eq] using congrArg f hz
+
+/-- **Local norms close to `1`.** If moreover `v` is a valuation on `K` that is at most `1` on the
+image of `f`, then `f x` is the `θ`-orbit product of a unit `y` of `K` with `v (y - 1) ≤ v (f m)`.
+When `v (f m) < 1`, this gives local norms of the shape of the hypothesis `h_norms` of
+`TauCeti.exists_iwahoriMatchingPolynomial`. -/
+theorem IsTameAtLevel.exists_valuation_sub_one_le_prod_range_pow_eq_of_semiconj {K Γ₀ : Type*}
+    [CommRing K] [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation K Γ₀)
+    (h_tame : IsTameAtLevel σ p m) {x : Rˣ} (hσx : σ x = x) (hx_one : m ∣ (x : R) - 1)
+    {f : R →+* K} (hf : ∀ r, v (f r) ≤ 1) {θ : K →+* K} (h : Function.Semiconj f σ θ) :
+    ∃ y : Kˣ, v ((y : K) - 1) ≤ v (f m) ∧ ∏ i ∈ range p, (θ ^ i) (y : K) = f x := by
+  obtain ⟨z, ⟨b, hb⟩, -, hz⟩ := h_tame.exists_prod_range_pow_eq_of_semiconj hσx hx_one h
+  obtain ⟨y, hy⟩ := z.isUnit.map f
+  refine ⟨y, ?_, hy ▸ hz⟩
+  calc v ((y : K) - 1) = v (f m) * v (f b) := by
+        rw [hy, ← map_one f, ← map_sub, hb, map_mul, map_mul]
+    _ ≤ v (f m) := mul_le_of_le_one_right' (hf b)
+
 /-- **Norms along an involution of a fixed subring.** Let `θ` and `ρ` be commuting ring
 endomorphisms of a profinite commutative ring `R`, with `θ ^ p = 1`, an element `e` of trace
 `∑ i < p, θ ^ i e = 1`, `ρ` an involution, and `γ` fixed by `θ` with `γ - ρ γ` a unit. Then a unit
@@ -220,13 +265,14 @@ theorem exists_fixed_mul_mul_map_eq_one {θ ρ : R →+* R} (hθ : θ ^ p = 1) {
   let F := θ.eqLocus (RingHom.id R)
   have : IsProfiniteRing F := isProfiniteRing_eqLocus hθ he
   let ξF : F := ⟨ξ, hθξ⟩
-  have hrξ : ρ.restrictEqLocus h_comm ξF = ξF := Subtype.ext (by simp [ξF, hρξ])
-  have hr_tame : IsTameAtLevel (ρ.restrictEqLocus h_comm) 2 (ξF - 1) :=
-    isTameAtLevel_restrictEqLocus hρρ h_comm hγ hγ_unit (by simp [ξF, hρξ])
+  have hrξ : RingHom.restrictEqLocusOfComm ρ h_comm.symm ξF = ξF := Subtype.ext (by simp [ξF, hρξ])
+  have hr_tame : IsTameAtLevel (RingHom.restrictEqLocusOfComm ρ h_comm.symm) 2 (ξF - 1) :=
+    isTameAtLevel_restrictEqLocusOfComm hρρ h_comm hγ hγ_unit (by simp [ξF, hρξ])
   obtain ⟨ξu, hξu⟩ := IsUnit.of_map F.subtype ξF hξ_unit
   obtain ⟨z, -, ⟨y, hy⟩, hz⟩ := hr_tame.exists_prod_range_pow_eq_of_isProfiniteRing (x := ξu)
     (by rw [hξu, hrξ]) (by rw [hξu])
-  have h_norm : ((z⁻¹ : Fˣ) : F) * ξF * ρ.restrictEqLocus h_comm ((z⁻¹ : Fˣ) : F) = 1 := by
+  have h_norm : ((z⁻¹ : Fˣ) : F) * ξF *
+      RingHom.restrictEqLocusOfComm ρ h_comm.symm ((z⁻¹ : Fˣ) : F) = 1 := by
     rw [← hξu, ← hz]
     simp [prod_range_succ, ← map_mul]
   refine ⟨((z⁻¹ : Fˣ) : F), y, ((z⁻¹ : Fˣ) : F).property, ?_, ?_⟩
@@ -247,13 +293,13 @@ theorem exists_fixed_unit_mul_map_eq_self {θ ρ : R →+* R} (hθ : θ ^ p = 1)
   let F := θ.eqLocus (RingHom.id R)
   have : IsProfiniteRing F := isProfiniteRing_eqLocus hθ he
   let mF : F := ⟨m, hθm⟩
-  have hr_tame : IsTameAtLevel (ρ.restrictEqLocus h_comm) 2 mF :=
-    isTameAtLevel_restrictEqLocus hρρ h_comm hγ hγ_unit hρm
+  have hr_tame : IsTameAtLevel (RingHom.restrictEqLocusOfComm ρ h_comm.symm) 2 mF :=
+    isTameAtLevel_restrictEqLocusOfComm hρρ h_comm hγ hγ_unit hρm
   obtain ⟨ξF, hξF⟩ := IsUnit.of_map F.subtype (⟨(ξ : R), hθξ⟩ : F) ξ.isUnit
   have hξ_sub : mF ∣ (ξF : F) - 1 :=
     dvd_eqLocus_of_coe_dvd hθ he (m := mF) (x := (ξF : F) - 1)
       (by simpa [mF, hξF] using hξ_one)
-  have hξ_prod : ∏ i ∈ range 2, (ρ.restrictEqLocus h_comm ^ i) (ξF : F) = 1 :=
+  have hξ_prod : ∏ i ∈ range 2, (RingHom.restrictEqLocusOfComm ρ h_comm.symm ^ i) (ξF : F) = 1 :=
     Subtype.ext (by simpa [prod_range_succ, hξF] using hξ_norm)
   obtain ⟨g, hg_one, hg⟩ := hr_tame.exists_mul_map_eq_of_prod_eq_one_of_isProfiniteRing
     hξ_sub hξ_prod

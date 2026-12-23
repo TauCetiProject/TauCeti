@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.QuadraticTwoForm
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordProjection
 public import TauCeti.Analysis.PDE.SeibergWitten.ChargeConjugation
 public import TauCeti.Topology.VectorBundle.SpinStructure.ChargeConjugation
 
@@ -23,11 +23,14 @@ reverses the two maps of the Seiberg–Witten curvature equation `F_A⁺ = q(ψ)
 
 `C_x(α) (j ψ) = -j (C_x(α) ψ)`,  `q_x(j ψ) = -q_x(ψ)`.
 
+So it also exchanges the Clifford projections `P_x(ω) = (1 + C_x(ω) / 2) / 2` and `P_x(-ω)`
+(`TauCeti.SpinCStructure.cliffordProjection_halfSpinorBundleChargeConjEquiv`).
+
 These are the pointwise identities of the model Clifford module
 (`TauCeti.SeibergWitten.cliffordRestriction_positiveHalfSpinorsConjEquiv`,
 `TauCeti.SeibergWitten.quadraticTwoForm_positiveHalfSpinorsConjEquiv`), read in the frames
 `[p, -]` of `W⁺(s)_x` and `[[p, 1], -]` of `W'⁺(s.chargeConj)_x`, which have the same vector frame
-of `E x` (`TauCeti.SpinCStructure.vectorFrame_chargeConj_inl`). Since charge conjugation of
+of `E x` (`TauCeti.SpinCStructure.vectorFrame_chargeConjInl`). Since charge conjugation of
 connections negates the curvature, `(A, ψ, η) ↦ (conj A, j ψ, -η)` carries the curvature equation
 of `s` to that of `s.chargeConj`.
 
@@ -40,6 +43,8 @@ of `s` to that of `s.chargeConj`.
 * `TauCeti.SpinCStructure.cliffordRestriction_halfSpinorBundleChargeConjEquiv`:
   `C_x(α) (j ψ) = -j (C_x(α) ψ)`.
 * `TauCeti.SpinCStructure.quadraticTwoForm_halfSpinorBundleChargeConjEquiv`: `q_x(j ψ) = -q_x(ψ)`.
+* `TauCeti.SpinCStructure.cliffordProjection_halfSpinorBundleChargeConjEquiv`:
+  `P_x(ω) (j ψ) = j (P_x(-ω) ψ)`.
 
 ## References
 
@@ -118,13 +123,12 @@ theorem cliffordRestriction_halfSpinorBundleChargeConjEquiv (s : SpinCStructure 
       -s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj (map_one _) x
         (s.cliffordRestriction o hQ b ρ hρ x α ψ) := by
   obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
-  -- `rw` does not unfold `chargeConj`, so the point `[p, 1]` of `s.chargeConj.P x` is explicit.
-  rw [halfSpinorBundleChargeConjEquiv_mk, cliffordRestriction_mk,
-    halfSpinorBundleChargeConjEquiv_mk, s.chargeConj.cliffordRestriction_mk (Extend.inl χ hχ p),
-    vectorFrame_chargeConj_inl, Orientation.HalfSpinModel.toPositiveHalfSpinors_conjEquiv,
+  rw [halfSpinorBundleChargeConjEquiv_mk, cliffordRestriction_mk, cliffordRestriction_mk,
+    halfSpinorBundleChargeConjEquiv_mk, vectorFrame_chargeConjInl,
+    Orientation.HalfSpinModel.toPositiveHalfSpinors_conjEquiv,
     SeibergWitten.cliffordRestriction_positiveHalfSpinorsConjEquiv, map_neg,
     toPositiveHalfSpinors_symm_positiveHalfSpinorsConjEquiv (hρ := hρ),
-    AssociatedBundle.mk_neg (P := s.chargeConj.P) (Extend.inl χ hχ p)]
+    AssociatedBundle.mk_neg (P := s.chargeConj.P) (s.chargeConjInl x p)]
 
 /-- **Charge conjugation of spinors reverses the quadratic two-form**: `q_x(j ψ) = -q_x(ψ)` on the
 positive half-spinors. Since charge conjugation of connections negates the curvature, this turns
@@ -136,10 +140,22 @@ theorem quadraticTwoForm_halfSpinorBundleChargeConjEquiv (s : SpinCStructure F E
         (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj (map_one _) x ψ) =
       -s.quadraticTwoForm o hQ b ρ hρ x ψ := by
   obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
-  -- `rw` does not unfold `chargeConj`, so the point `[p, 1]` of `s.chargeConj.P x` is explicit.
-  rw [halfSpinorBundleChargeConjEquiv_mk, quadraticTwoForm_mk,
-    s.chargeConj.quadraticTwoForm_mk (Extend.inl χ hχ p), vectorFrame_chargeConj_inl,
-    Orientation.HalfSpinModel.toPositiveHalfSpinors_conjEquiv,
+  rw [halfSpinorBundleChargeConjEquiv_mk, quadraticTwoForm_mk, quadraticTwoForm_mk,
+    vectorFrame_chargeConjInl, Orientation.HalfSpinModel.toPositiveHalfSpinors_conjEquiv,
     SeibergWitten.quadraticTwoForm_positiveHalfSpinorsConjEquiv, Submodule.coe_neg, map_neg]
+
+/-- **Charge conjugation of spinors exchanges the Clifford projections**: `P_x(ω) (j ψ) =
+j (P_x(-ω) ψ)` on the positive half-spinors, for every two-form `ω` of `E x`. For the Kähler form,
+`j` thus carries the `P_β`-component of a spinor of `s` to the `P_α`-component of its charge
+conjugate, and the `P_α`-component to the `P_β`-component. -/
+theorem cliffordProjection_halfSpinorBundleChargeConjEquiv (s : SpinCStructure F E 4) {x : X}
+    (ω : ⋀[ℝ]^2 (E x)) (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    s.chargeConj.cliffordProjection o hQ b ρ' hρ' x ω
+        (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj (map_one _) x ψ) =
+      s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj (map_one _) x
+        (s.cliffordProjection o hQ b ρ hρ x (-ω) ψ) := by
+  simp only [cliffordProjection_eq_smul, smul_apply, add_apply,
+    one_apply_eq_self, cliffordRestriction_halfSpinorBundleChargeConjEquiv, map_neg, neg_apply,
+    LinearIsometryEquiv.map_smulₛₗ, map_add, smul_neg, map_inv₀, map_ofNat]
 
 end TauCeti.SpinCStructure

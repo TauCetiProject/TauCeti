@@ -20,13 +20,17 @@ import TauCeti.Data.Int.Interval
 # Floors and decompositions into intervals
 
 A point of `[0, n)` in an ordered ring with a floor operation is the sum of an index in
-`Fin n` and a remainder in `[0, 1)`. This describes, for example, time along one of the
+`Fin n` and a remainder in `[0, 1)`, and the remainder is positive when the point is not an
+integer. This describes, for example, time along one of the
 finitely many edges in a polygonal boundary parametrization. In the same way, a `1`-periodic
 function is determined by its values on `[0, 1)`: it takes the same value at `t` and at the
 fractional part of `t`, and a function constant on each interval `[i - 1, i]` with `i : ℤ` is
 constant. The integers in `[a, y)` number `max (y - a) 0` up to one, a closed interval `[a, b]`
 with `a ≤ b + 1` contains at most `b - a + 1` integers, and for `N ≠ 0` only finitely many points
 `q` of a closed interval have `N q` an integer.
+
+Strict cuts of the fractional part are differences of floors: for `t ∈ [0, 1]`,
+`⌊x⌋ - ⌊x - t⌋` is `1` when `Int.fract x < t` and `0` otherwise.
 
 For a step `δ > 0` in a linearly ordered field with an integer floor, the multiples of `δ` cut
 the line into the closed intervals `[δ m, δ (m + 1)]` with `m ∈ ℤ`. Every point `x` lies in the
@@ -42,10 +46,14 @@ interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`
 
 ## Main results
 
+* `Int.floor_sub_floor_sub_eq_ite`: for `t ∈ [0, 1]`, `⌊x⌋ - ⌊x - t⌋` is `1` if
+  `Int.fract x < t` and `0` otherwise.
 * `TauCeti.add_mul_intCast_ne`: if `c ∉ p ℤ`, then the shift `c + p d` with `d : ℤ` is again
   off the multiples of `p`.
 * `TauCeti.exists_eq_natCast_add_of_mem_Ico`: a point of `[0, n)` is an index in `Fin n` plus
   a remainder in `[0, 1)`.
+* `TauCeti.exists_fin_mem_Ioo_of_mem_Ico`: a point of `[0, n)` that is not a natural number
+  lies strictly between `j` and `j + 1` for an index `j : Fin n`.
 * `Function.Periodic.apply_fract`: a `1`-periodic function takes the same value at `t` and at
   its fractional part `Int.fract t`.
 * `TauCeti.apply_eq_apply_zero_of_forall_mem_Icc_intCast_sub_one`: a function constant on every
@@ -81,11 +89,41 @@ interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`
   `⌈L / δ⌉₊` multiples of `δ > 0`.
 * `TauCeti.abs_sub_lt_one_div_of_natFloor_mul_eq`: for `t > 0`, nonnegative elements `a`, `b`
   with `⌊a * t⌋₊ = ⌊b * t⌋₊` differ by less than `1 / t`.
+* `TauCeti.natFloor_add_mul_pow_lt_pow_succ` bounds the index of a shifted grid cell.
+* `TauCeti.natFloor_add_mul_pow_eq_of_abs_sub_lt` shows that a perturbation smaller than the
+  distance to the grid preserves the cell index.
 * `TauCeti.finite_inter_Icc_of_forall_le_sub`: a set whose distinct points are at least `ε > 0`
   apart meets every closed interval in a finite set.
 -/
 
 public section
+
+namespace Int
+
+/-- A strict cut of the fractional part is the difference of two floors, for a cut in
+`[0, 1]`. The strict inequality includes the correct convention at both endpoints. -/
+theorem floor_sub_floor_sub_eq_ite {R : Type*} [Ring R] [LinearOrder R]
+    [IsOrderedAddMonoid R] [FloorRing R] (x : R) {t : R} (ht : t ∈ Set.Icc 0 1) :
+    ⌊x⌋ - ⌊x - t⌋ = if fract x < t then 1 else 0 := by
+  split_ifs with h
+  · have hfloor : ⌊x - t⌋ = ⌊x⌋ - 1 := by
+      apply floor_eq_iff.mpr
+      push_cast
+      rw [fract] at h
+      constructor
+      · exact (sub_le_sub_right (floor_le x) 1).trans (sub_le_sub_left ht.2 x)
+      · simpa only [sub_add_cancel] using
+          (sub_lt_iff_lt_add').mpr ((sub_lt_iff_lt_add).mp h)
+    omega
+  · have hfloor : ⌊x - t⌋ = ⌊x⌋ := by
+      apply floor_eq_iff.mpr
+      rw [fract] at h
+      constructor
+      · exact (le_sub_iff_add_le).mpr ((le_sub_iff_add_le').mp (le_of_not_gt h))
+      · exact (sub_le_self x ht.1).trans_lt (lt_floor_add_one x)
+    omega
+
+end Int
 
 namespace TauCeti
 
@@ -103,10 +141,29 @@ theorem exists_eq_natCast_add_of_mem_Ico {R : Type*} [Ring R] [LinearOrder R]
     ⟨sub_nonneg.2 (Nat.floor_le ht.1),
       (sub_lt_iff_lt_add).2 (by simpa only [add_comm] using Nat.lt_floor_add_one t)⟩, by simp⟩
 
+/-- A point of `[0, n)` that is not a natural number lies strictly between `j` and `j + 1` for an
+index `j : Fin n`. -/
+theorem exists_fin_mem_Ioo_of_mem_Ico {R : Type*} [Semiring R] [LinearOrder R] [FloorSemiring R]
+    {n : ℕ} {t : R} (ht : t ∈ Set.Ico (0 : R) n) (ht' : ∀ m : ℕ, (m : R) ≠ t) :
+    ∃ j : Fin n, t ∈ Set.Ioo ((j : ℕ) : R) (j + 1) :=
+  ⟨⟨⌊t⌋₊, (Nat.floor_lt ht.1).2 ht.2⟩,
+    (Nat.floor_le ht.1).lt_of_ne (ht' ⌊t⌋₊), Nat.lt_floor_add_one t⟩
+
 /-- A `1`-periodic function takes the same value at `t` and at its fractional part. -/
 theorem _root_.Function.Periodic.apply_fract {R β : Type*} [Ring R] [LinearOrder R]
     [FloorRing R] {f : R → β} (hf : Function.Periodic f 1) (t : R) : f (Int.fract t) = f t := by
   simpa [Int.self_sub_floor] using hf.sub_int_mul_eq (x := t) ⌊t⌋
+
+/-- Started at a fractional part, the `k`-th iterate of `x ↦ fract (x + c)` adds `k * c` before
+reducing modulo one. -/
+theorem _root_.Int.iterate_fract_add_apply_fract {R : Type*} [Ring R] [LinearOrder R]
+    [IsOrderedAddMonoid R] [FloorRing R] (c a : R) (k : ℕ) :
+    (fun x ↦ Int.fract (x + c))^[k] (Int.fract a) = Int.fract (a + k * c) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', ih, Int.fract_fract_add, Nat.cast_succ, add_one_mul,
+      add_assoc]
 
 /-- The fractional part of a difference is the difference of the fractional parts exactly when
 the fractional part of the term taken away is at most the other one. -/
@@ -387,6 +444,49 @@ theorem abs_sub_lt_one_div_of_natFloor_mul_eq {a b t : K} (ht : 0 < t) (ha : 0 �
   rw [lt_div_iff₀ ht]
   exact hcell
 
+/-- A shifted coordinate below two has a grid index below the next power of the base. -/
+theorem natFloor_add_mul_pow_lt_pow_succ {R : Type*} [Semiring R] [LinearOrder R]
+    [IsStrictOrderedRing R] [FloorSemiring R] {q : ℕ} (hq : 1 < q) {x t : R}
+    (hx : x ≤ 1) (ht : t < 1) (n : ℕ) :
+    ⌊(x + t) * (q : R) ^ n⌋₊ < q ^ (n + 1) := by
+  rw [Nat.floor_lt' (by positivity), Nat.cast_pow, pow_succ']
+  have hq' : 2 ≤ q := hq
+  have h2 : (1 : R) + 1 ≤ q := by
+    rw [one_add_one_eq_two]
+    exact_mod_cast hq'
+  exact mul_lt_mul_of_pos_right ((add_lt_add_of_le_of_lt hx ht).trans_le h2) (by positivity)
+
+/-- A point farther from the grid than its perturbation stays in its cell. -/
+theorem natFloor_add_mul_pow_eq_of_abs_sub_lt {q : ℕ} (hq : 1 < q) {x y t r : K}
+    (hx : x ≤ 1) (ht : t < 1) {n : ℕ}
+    (h : ∀ i : Fin (q ^ (n + 2)), r ≤ |x + t - i.val / (q : K) ^ n|)
+    (hxy : |y - x| < r) :
+    ⌊(y + t) * (q : K) ^ n⌋₊ = ⌊(x + t) * (q : K) ^ n⌋₊ := by
+  have hp : 0 < (q : K) ^ n := by positivity
+  rw [abs_lt] at hxy
+  by_cases hneg : x + t < 0
+  · have h₀ : r ≤ |x + t| := by simpa using h ⟨0, by positivity⟩
+    rw [abs_of_neg hneg] at h₀
+    have hy : y + t ≤ 0 := by linarith
+    rw [Nat.floor_of_nonpos (mul_nonpos_of_nonpos_of_nonneg hy hp.le),
+      Nat.floor_of_nonpos (mul_nonpos_of_nonpos_of_nonneg hneg.le hp.le)]
+  have hpos := le_of_not_gt hneg
+  let m := ⌊(x + t) * (q : K) ^ n⌋₊
+  have hm : m + 1 < q ^ (n + 2) :=
+    lt_of_le_of_lt (natFloor_add_mul_pow_lt_pow_succ hq hx ht n)
+      (pow_lt_pow_right₀ hq (Nat.lt_succ_self _))
+  have h₁ : (m : K) / (q : K) ^ n ≤ x + t :=
+    (div_le_iff₀ hp).mpr (Nat.floor_le (mul_nonneg hpos hp.le))
+  have h₂ : x + t < ((m : K) + 1) / (q : K) ^ n :=
+    (lt_div_iff₀ hp).mpr (Nat.lt_floor_add_one _)
+  have h₃ : r ≤ |x + t - m / (q : K) ^ n| := h ⟨m, by omega⟩
+  have h₄ : r ≤ |x + t - ((m : K) + 1) / (q : K) ^ n| := by
+    simpa only [Nat.cast_add, Nat.cast_one] using h ⟨m + 1, hm⟩
+  rw [abs_of_nonneg (sub_nonneg.mpr h₁)] at h₃
+  rw [abs_of_neg (sub_neg.mpr h₂)] at h₄
+  apply Nat.floor_eq_on_Ico m
+  rw [Set.mem_Ico, ← div_le_iff₀ hp, ← lt_div_iff₀ hp]
+  constructor <;> linarith
 
 /-- **Separated sets are locally finite.** A set whose distinct points are at least `ε > 0` apart
 meets every closed interval `[r, s]` in a finite set: the index `⌊(t - r) / ε⌋` of its cell of

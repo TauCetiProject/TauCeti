@@ -12,6 +12,8 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.MeasureTheory.Measure.Real
 public import TauCeti.Dynamics.Ergodic.Action.Mixing
 
+import TauCeti.Data.Fin.PartialProd
+
 /-!
 # Mixing of higher order for a map
 
@@ -84,9 +86,8 @@ theorem isMixingOfOrder_one_iff : IsMixingOfOrder T μ 1 ↔ MeasurePreserving T
     simp only [Filter.pi, iInf_unique, Fin.default_eq_zero]
   have hset (A : Fin 2 → Set X) (g : Fin 1 → ℕ) :
       ⋂ i, T^[Fin.partialSum g i] ⁻¹' A i = A 0 ∩ T^[g 0] ⁻¹' A 1 := by
-    have h₁ : Fin.partialSum g 1 = g 0 := by simpa using Fin.partialSum_succ g 0
     ext x
-    simp [Fin.forall_fin_two, h₁]
+    simp [Fin.forall_fin_two]
   have htend {F : ℕ → ℝ} {y : ℝ} :
       Tendsto (fun g : Fin 1 → ℕ ↦ F (g 0)) (Filter.pi fun _ ↦ atTop) (𝓝 y) ↔
         Tendsto F atTop (𝓝 y) := by
@@ -106,6 +107,24 @@ theorem isMixingOfOrder_one_iff : IsMixingOfOrder T μ 1 ↔ MeasurePreserving T
     rw [Fin.prod_univ_two]
     simp only [hset]
     exact htend.2 (h (hA 0) (hA 1))
+
+/-- **Order one is convergence of correlations.** `T` is mixing of order `1` exactly when it
+preserves `μ` and `μ.real (A ∩ T^[n] ⁻¹' B) → μ.real A * μ.real B` for all measurable `A`, `B`. -/
+theorem isMixingOfOrder_one_iff_tendsto : IsMixingOfOrder T μ 1 ↔ MeasurePreserving T μ μ ∧
+    ∀ ⦃A B : Set X⦄, MeasurableSet A → MeasurableSet B →
+      Tendsto (fun n : ℕ ↦ μ.real (A ∩ T^[n] ⁻¹' B)) atTop (𝓝 (μ.real A * μ.real B)) := by
+  rw [isMixingOfOrder_one_iff, mixingAlong_iterateMulAct_iff]
+
+/-- **Strong mixing of one element of an action.** The map `x ↦ m • x` of an action preserving `μ`
+is strongly mixing exactly when the action is mixing along the powers `m ^ n` as `n → ∞`. -/
+@[to_additive isMixingOfOrder_one_vadd_iff /-- **Strong mixing of one element of an additive
+action.** The map `x ↦ m +ᵥ x` of an additive action preserving `μ` is strongly mixing exactly when
+the action is mixing along the multiples `n • m` as `n → ∞`. -/]
+theorem isMixingOfOrder_one_smul_iff {M : Type*} [Monoid M] [MulAction M X]
+    [MeasurableConstSMul M X] [SMulInvariantMeasure M X μ] (m : M) :
+    IsMixingOfOrder (m • · : X → X) μ 1 ↔ MixingAlong M X μ (map (fun n : ℕ ↦ m ^ n) atTop) := by
+  rw [isMixingOfOrder_one_iff_tendsto, and_iff_right (measurePreserving_smul m μ)]
+  simp only [mixingAlong_iff, tendsto_map'_iff, Function.comp_def, smul_iterate]
 
 /-- **Order `k + 1` implies order `k`.** For a probability measure, mixing of order `k + 1`
 implies mixing of order `k`. -/

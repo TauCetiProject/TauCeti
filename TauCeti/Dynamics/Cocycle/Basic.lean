@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Defs
+public import Mathlib.Algebra.Group.Units.Defs
 public import Mathlib.Logic.Function.Iterate
 
 /-!
@@ -52,6 +52,12 @@ theorem cocycle_add (A : Ω → M) (T : Ω → Ω) (m n : ℕ) (x : Ω) :
     rw [Nat.add_succ, cocycle_succ, ih, cocycle_succ, mul_assoc,
       Nat.add_comm m n, Function.iterate_add_apply]
 
+/-- Prepending a step multiplies on the right by the generator at the base point: the cocycle
+over `n + 1` steps from `x` is the cocycle over `n` steps from `T x` after the first factor. -/
+theorem cocycle_succ' (A : Ω → M) (T : Ω → Ω) (n : ℕ) (x : Ω) :
+    cocycle A T (n + 1) x = cocycle A T n (T x) * A x := by
+  rw [Nat.add_comm, cocycle_add, Function.iterate_one, cocycle_one]
+
 /-- A constant generator gives the powers of its value. -/
 @[simp]
 theorem cocycle_const (a : M) (T : Ω → Ω) (n : ℕ) (x : Ω) :
@@ -59,5 +65,14 @@ theorem cocycle_const (a : M) (T : Ω → Ω) (n : ℕ) (x : Ω) :
   induction n with
   | zero => simp
   | succ n ih => rw [cocycle_succ, ih, pow_succ']
+
+/-- A cocycle product is a unit if all its factors are units. -/
+theorem isUnit_cocycle {A : Ω → M} {T : Ω → Ω} {n : ℕ} {x : Ω}
+    (hx : ∀ j < n, IsUnit (A (T^[j] x))) : IsUnit (cocycle A T n x) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [cocycle_succ]
+    exact (hx n n.lt_succ_self).mul (ih fun j hj ↦ hx j (Nat.lt_succ_of_lt hj))
 
 end TauCeti

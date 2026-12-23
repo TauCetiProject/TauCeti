@@ -8,10 +8,11 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Adjoint
 
 /-!
-# Mean oscillation of the conjugate transpose of a matrix field
+# Mean oscillation of the conjugate transpose and of multiples of a matrix field
 
 For a field `a` of square matrices, the operator of the conjugate transpose `(a x)ᴴ` on Euclidean
 space is the adjoint of the operator of `a x` (`Matrix.adjoint_toEuclideanCLM`), and taking adjoints
@@ -22,6 +23,14 @@ vanishing mean oscillation exactly when that of `a` does (`ContinuousLinearMap.m
 `ContinuousLinearMap.memVMO_adjoint_iff`). For real
 matrices `aᴴ = aᵀ`: this is how the transposed coefficients of an adjoint divergence-form equation
 inherit small and vanishing mean oscillation.
+
+The field of operators of a multiple `c • a` is `c` times that of `a`
+(`Matrix.toEuclideanCLM_smul_apply`), so it stays locally integrable
+(`Matrix.locallyIntegrable_toEuclideanCLM_smul`) and its VMO modulus is scaled by `‖c‖`. This is
+how a small-oscillation hypothesis `η_a(r) ≤ λ δ` on elliptic coefficients with ellipticity
+constant `λ` becomes `η_{a/λ}(r) ≤ δ` for the normalized coefficients `a / λ`
+(`Matrix.vmoModulus_toEuclideanCLM_inv_smul_le`), and likewise for the BMO seminorm
+(`Matrix.bmoSeminorm_toEuclideanCLM_inv_smul_le`).
 
 ## Main declarations
 
@@ -34,6 +43,12 @@ inherit small and vanishing mean oscillation.
   `Matrix.memBMO_toEuclideanCLM_transpose_iff`, `Matrix.memVMO_toEuclideanCLM_transpose_iff`: the
   same statements for the transpose, over a field with trivial star such as `ℝ`, where `aᴴ`
   simplifies to `aᵀ`.
+* `Matrix.aestronglyMeasurable_of_memBMO_toEuclideanCLM`: a matrix field whose field of operators
+  has bounded mean oscillation is a.e. strongly measurable.
+* `Matrix.toEuclideanCLM_smul_apply`, `Matrix.locallyIntegrable_toEuclideanCLM_smul`,
+  `Matrix.vmoModulus_toEuclideanCLM_inv_smul_le`, `Matrix.bmoSeminorm_toEuclideanCLM_inv_smul_le`:
+  the field of operators of a multiple of a matrix field, its local integrability, and the
+  normalization of a VMO or BMO bound by a constant `λ > 0`.
 -/
 
 public section
@@ -112,5 +127,46 @@ theorem memVMO_toEuclideanCLM_transpose_iff [TrivialStar 𝕜] :
     MemVMO (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)ᵀ) μ ↔
       MemVMO (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)) μ := by
   simp only [← conjTranspose_eq_transpose_of_trivial, memVMO_toEuclideanCLM_conjTranspose_iff]
+
+/-- A matrix field whose field of operators on Euclidean space has bounded mean oscillation, for
+instance vanishing mean oscillation (`TauCeti.MemVMO.memBMO`), is a.e. strongly measurable. -/
+theorem aestronglyMeasurable_of_memBMO_toEuclideanCLM [SecondCountableTopology X]
+    (ha : MemBMO (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)) μ) : AEStronglyMeasurable a μ :=
+  aestronglyMeasurable_toEuclideanCLM_iff.1 ha.locallyIntegrable.aestronglyMeasurable
+
+omit [PseudoMetricSpace X] [MeasurableSpace X] in
+/-- The field of operators of a multiple `c • a` of a matrix field is `c` times the field of
+operators of `a`. -/
+theorem toEuclideanCLM_smul_apply (c : 𝕜) :
+    (fun x => toEuclideanCLM (𝕜 := 𝕜) ((c • a) x)) =
+      c • fun x => toEuclideanCLM (𝕜 := 𝕜) (a x) := by
+  funext x
+  simp only [Pi.smul_apply, map_smul]
+
+/-- A multiple of a matrix field whose field of operators is locally integrable again has a
+locally integrable field of operators. -/
+theorem locallyIntegrable_toEuclideanCLM_smul
+    (hloc : LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)) μ) (c : 𝕜) :
+    LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := 𝕜) ((c • a) x)) μ := by
+  rw [toEuclideanCLM_smul_apply]
+  exact hloc.smul c
+
+/-- If the VMO modulus of the field of operators of a real matrix field is at most `λ δ` at a
+radius, then that of the field divided by `λ > 0` is at most `δ` there. -/
+theorem vmoModulus_toEuclideanCLM_inv_smul_le {a : X → Matrix ι ι ℝ} {lam δ r : ℝ}
+    (hlam : 0 < lam)
+    (h : vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) μ r ≤ ENNReal.ofReal (lam * δ)) :
+    vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) ((lam⁻¹ • a) x)) μ r ≤ ENNReal.ofReal δ := by
+  rw [toEuclideanCLM_smul_apply]
+  exact vmoModulus_inv_smul_le hlam (h.trans_eq (ENNReal.ofReal_mul hlam.le))
+
+/-- If the BMO seminorm of the field of operators of a real matrix field is at most `λ δ`, then
+that of the field divided by `λ > 0` is at most `δ`. -/
+theorem bmoSeminorm_toEuclideanCLM_inv_smul_le {a : X → Matrix ι ι ℝ} {lam δ : ℝ}
+    (hlam : 0 < lam)
+    (h : bmoSeminorm (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) μ ≤ ENNReal.ofReal (lam * δ)) :
+    bmoSeminorm (fun x => toEuclideanCLM (𝕜 := ℝ) ((lam⁻¹ • a) x)) μ ≤ ENNReal.ofReal δ := by
+  rw [toEuclideanCLM_smul_apply]
+  exact bmoSeminorm_inv_smul_le hlam (h.trans_eq (ENNReal.ofReal_mul hlam.le))
 
 end Matrix

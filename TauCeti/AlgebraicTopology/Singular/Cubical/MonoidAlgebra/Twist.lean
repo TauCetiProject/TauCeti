@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Coefficients
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Hom
-public import TauCeti.Topology.Homotopy.Cube.Basic
 
 /-!
 # Twisting the chain algebra of a monoid by a path-constant character
@@ -55,17 +54,6 @@ open Finsupp unitInterval
 namespace TauCeti
 
 variable {G : Type*} [TopologicalSpace G] {R : Type*} [CommRing R]
-
-namespace SingularCube
-
-omit [CommRing R] in
-/-- A function constant along paths takes the same value at every point of a singular cube. -/
-theorem apply_eq_apply_zero_of_joined {Y : Type*} (w : G → Y)
-    (hw : ∀ ⦃x y : G⦄, Joined x y → w x = w y) {n : ℕ} (c : SingularCube G n)
-    (x : Fin n → I) : w (c x) = w (c 0) :=
-  hw (Joined.map (⟨Path.pi fun j ↦ pathTowardZero (x j)⟩ : Joined x 0) c.continuous)
-
-end SingularCube
 
 namespace CubicalChain
 
@@ -267,7 +255,7 @@ theorem cubicalChainTwist_mul {ψ : G →* R} (hχ : ∀ ⦃x y : G⦄, Joined x
     (hψ : ∀ ⦃x y : G⦄, Joined x y → ψ x = ψ y) :
     (cubicalChainTwist R χ hχ).comp (cubicalChainTwist R ψ hψ) =
       cubicalChainTwist R (χ * ψ) fun x y h ↦ by
-        rw [MonoidHom.mul_apply, MonoidHom.mul_apply, hχ h, hψ h] :=
+        rw [mul_apply, mul_apply, hχ h, hψ h] :=
   cubicalChain_dgAlgHom_ext fun n y ↦ by
     rw [DGAlgHom.comp_apply, cubicalChainTwist_lof, cubicalChainTwist_lof, cubicalChainTwist_lof,
       ← LinearMap.comp_apply (twist χ n), twist_comp]

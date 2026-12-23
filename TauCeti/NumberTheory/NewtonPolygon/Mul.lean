@@ -71,6 +71,9 @@ order of vanishing.
   `Polynomial.newtonSlopes_prod` and `Polynomial.newtonSlopes_finprod`: when the factors have
   nonempty Newton polygons, the finite slope multiset of a product of polynomials is the sum of
   the finite slope multisets of the factors.
+* `Polynomial.newtonSlopes_prod_one_sub_C_mul_X` and
+  `Polynomial.mem_newtonSlopes_prod_one_sub_C_mul_X_iff`: the finite slopes of
+  `∏ i ∈ s, (1 - a i X)` are the valuations of the coefficients `a i`.
 * `Polynomial.newtonSlopes_le_of_dvd`: the finite slopes of a factor of a polynomial with a
   nonempty Newton polygon are among those of the polynomial, with multiplicity.
 
@@ -461,6 +464,21 @@ theorem newtonSlopes_finprod (g : ι → R[X]) (hfin : (Function.mulSupport g).F
     (∏ᶠ i, g i).newtonSlopes v = ∑ i ∈ hfin.toFinset, (g i).newtonSlopes v := by
   rw [finprod_eq_prod g hfin]
   exact newtonSlopes_prod v hfin.toFinset g fun i hi => hg i (hfin.mem_toFinset.mp hi)
+
+/-- The finite slope multiset of `∏ i ∈ s, (1 - a i X)`, whose coefficients `a i` have finite
+valuation, is the multiset of the valuations `v (a i)`. -/
+theorem newtonSlopes_prod_one_sub_C_mul_X (s : Finset ι) {a : ι → R}
+    (ha : ∀ i ∈ s, v (a i) ≠ ⊤) :
+    (∏ i ∈ s, (1 - C (a i) * X)).newtonSlopes v = ∑ i ∈ s, {(v (a i)).untop₀} := by
+  rw [newtonSlopes_prod v s _ fun i _ h => by simpa using (newtonPolygon_eq_top_iff _ v).mp h 0]
+  exact Finset.sum_congr rfl fun i hi => newtonSlopes_one_sub_C_mul_X v (ha i hi)
+
+/-- The finite slopes of `∏ i ∈ s, (1 - a i X)`, whose coefficients `a i` have finite valuation,
+are the valuations `v (a i)`. -/
+theorem mem_newtonSlopes_prod_one_sub_C_mul_X_iff (s : Finset ι) {a : ι → R}
+    (ha : ∀ i ∈ s, v (a i) ≠ ⊤) {x : ℝ} :
+    x ∈ (∏ i ∈ s, (1 - C (a i) * X)).newtonSlopes v ↔ ∃ i ∈ s, (v (a i)).untop₀ = x := by
+  simp [newtonSlopes_prod_one_sub_C_mul_X v s ha, Multiset.mem_sum, eq_comm]
 
 end CommRing
 

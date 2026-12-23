@@ -18,9 +18,9 @@ import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum
 # Effective étale descent for representability of étale sheaves of sets
 
 This file establishes effective étale descent for representability of étale sheaves of sets by
-finite étale schemes along a quasi-compact surjective étale morphism.
+finite étale schemes along a surjective étale morphism.
 
-Given a quasi-compact surjective étale morphism `p : S' ⟶ S` and an étale sheaf of sets `F` on `S`,
+Given a surjective étale morphism `p : S' ⟶ S` and an étale sheaf of sets `F` on `S`,
 if the pulled-back sheaf `(p.smallEtalePullback (Type u)).obj F` on `S'` is representable by a
 finite étale `S'`-scheme `X` (meaning
 `(toSheaf S').obj X ≅ (p.smallEtalePullback (Type u)).obj F`), then `F` is representable by a
@@ -31,9 +31,12 @@ such an étale cover.
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.representableByOver`: for étale `p : S' ⟶ S`, a finite étale
+  `S'`-scheme representing the inverse image of `F` along `p` represents the restriction of `F` to
+  the étale `S`-schemes over `S'`.
 * `AlgebraicGeometry.Scheme.Hom.exists_toSheaf_iso_of_smallEtalePullback_iso`: representability of
   an étale sheaf of sets by a finite étale scheme satisfies effective descent along any
-  quasi-compact surjective étale morphism.
+  surjective étale morphism.
 
 ## References
 
@@ -51,8 +54,28 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 open TauCeti.FiniteEtaleScheme
 
-/-- Transport an isomorphism `(toSheaf S').obj X ≅ (p.smallEtalePullback (Type u)).obj F` across
-`iteratedSliceEquiv` to represent `(Over.map p₀).op ⋙ (F.over U₀).obj`. -/
+/-- For an étale morphism `p : S' ⟶ S`, an isomorphism
+`(toSheaf S').obj X ≅ (p.smallEtalePullback (Type u)).obj F` exhibits the restriction of `F` to the
+étale `S`-schemes over `S'` as represented by `X`, regarded through `iteratedSliceEquiv` as an
+object of the slice of `S.Etale` over `S'`: the sections of `F` over such a scheme `T` are the
+morphisms from `T` to `X` over `S'`. -/
+noncomputable def representableByOver {S S' : Scheme.{u}} (p : S' ⟶ S)
+    [AlgebraicGeometry.Etale p] (X : TauCeti.FiniteEtaleScheme S')
+    (F : Sheaf (smallEtaleTopology S) (Type u))
+    (e : (toSheaf S').obj X ≅ (p.smallEtalePullback (Type u)).obj F) :
+    (F.over (Etale.mk p)).obj.RepresentableBy
+      ((Etale.mk p).iteratedSliceEquiv.inverse.obj ((toEtale S').obj X)) :=
+  let U : S.Etale := Etale.mk p
+  (U.iteratedSliceEquiv.toAdjunction.representableByComp
+    (Functor.RepresentableBy.yoneda ((toEtale S').obj X))).ofIso
+    (Functor.isoWhiskerLeft U.iteratedSliceEquiv.functor.op
+      ((sheafToPresheaf (smallEtaleTopology S') (Type u)).mapIso
+        (e ≪≫ U.smallEtalePullbackObjIsoOver (Type u) F)) ≪≫
+      (sheafToPresheaf ((smallEtaleTopology S).over U) (Type u)).mapIso
+        ((U.overSheafEquiv (Type u)).symm.counitIso.app (F.over U)))
+
+/-- Transport `representableByOver` along `Over.map p₀` to represent
+`(Over.map p₀).op ⋙ (F.over U₀).obj`. -/
 private noncomputable def representableByOverPullback {S S' : Scheme.{u}} (p : S' ⟶ S)
     [AlgebraicGeometry.Etale p] (X : TauCeti.FiniteEtaleScheme S')
     (F : Sheaf (smallEtaleTopology S) (Type u))
@@ -60,19 +83,10 @@ private noncomputable def representableByOverPullback {S S' : Scheme.{u}} (p : S
     {U₀ : S.Etale} (p₀ : Etale.mk p ⟶ U₀) :
     ((CategoryTheory.Over.map p₀).op ⋙ (F.over U₀).obj).RepresentableBy
       ((Etale.mk p).iteratedSliceEquiv.inverse.obj ((toEtale S').obj X)) :=
-  let U : S.Etale := Etale.mk p
-  let ePresheaf : U.iteratedSliceEquiv.functor.op ⋙ yoneda.obj ((toEtale S').obj X) ≅
-      (CategoryTheory.Over.map p₀).op ⋙ (F.over U₀).obj :=
-    Functor.isoWhiskerLeft U.iteratedSliceEquiv.functor.op
-      ((sheafToPresheaf (smallEtaleTopology S') (Type u)).mapIso
-        (e ≪≫ U.smallEtalePullbackObjIsoOver (Type u) F)) ≪≫
-      (sheafToPresheaf ((smallEtaleTopology S).over U) (Type u)).mapIso
-        ((U.overSheafEquiv (Type u)).symm.counitIso.app (F.over U)) ≪≫
-      eqToIso (congrArg (fun G : CategoryTheory.Over U ⥤ S.Etale ↦ G.op ⋙ F.obj)
+  (p.representableByOver X F e).ofIso
+    (eqToIso (congrArg (fun G : CategoryTheory.Over (Etale.mk p) ⥤ S.Etale ↦ G.op ⋙ F.obj)
         (CategoryTheory.Over.mapForget_eq p₀).symm) ≪≫
-      Functor.associator (CategoryTheory.Over.map p₀).op (CategoryTheory.Over.forget U₀).op F.obj
-  (U.iteratedSliceEquiv.toAdjunction.representableByComp
-    (Functor.RepresentableBy.yoneda ((toEtale S').obj X))).ofIso ePresheaf
+      Functor.associator (CategoryTheory.Over.map p₀).op (CategoryTheory.Over.forget U₀).op F.obj)
 
 private abbrev toScheme (S : Scheme.{u}) : S.Etale ⥤ Scheme.{u} :=
   Etale.forget S ⋙ CategoryTheory.Over.forget S
@@ -174,9 +188,9 @@ private noncomputable def liftDescentDatumHom {S S' : Scheme.{u}} (p : S' ⟶ S)
   preimageDescentDatumHom p p₀ X₀_et D f_map
 
 /-- Effective descent for representability of étale sheaves by finite étale schemes along a
-quasi-compact surjective étale morphism `p : S' ⟶ S`. -/
+surjective étale morphism `p : S' ⟶ S`. -/
 theorem exists_toSheaf_iso_of_smallEtalePullback_iso {S S' : Scheme.{u}} (p : S' ⟶ S)
-    [AlgebraicGeometry.Etale p] [Surjective p] [QuasiCompact p] (X : TauCeti.FiniteEtaleScheme S')
+    [AlgebraicGeometry.Etale p] [Surjective p] (X : TauCeti.FiniteEtaleScheme S')
     (F : Sheaf (smallEtaleTopology S) (Type u))
     (e : (toSheaf S').obj X ≅ (p.smallEtalePullback (Type u)).obj F) :
     ∃ X₀ : TauCeti.FiniteEtaleScheme S, Nonempty ((toSheaf S).obj X₀ ≅ F) := by
@@ -194,14 +208,15 @@ theorem exists_toSheaf_iso_of_smallEtalePullback_iso {S S' : Scheme.{u}} (p : S'
     exact ‹Surjective ((toScheme S).map p₀)›
   have hp_flat : Flat p := inferInstance
   have : Flat ((toScheme S).map p₀) := by rw [hp₀]; exact hp_flat
-  have : QuasiCompact ((toScheme S).map p₀) := by rw [hp₀]; exact ‹QuasiCompact p›
+  have hp_lfp : LocallyOfFinitePresentation p := inferInstance
+  have : LocallyOfFinitePresentation ((toScheme S).map p₀) := by rw [hp₀]; exact hp_lfp
   obtain ⟨hX_fin, hX_et⟩ := (TauCeti.finiteEtaleSchemeProperty_iff X.obj).mp X.property
   have : IsFinite (CategoryTheory.Over.mk ((toScheme S).map X_et.hom)).hom := hX_hom ▸ hX_fin
   have : AlgebraicGeometry.Etale (CategoryTheory.Over.mk ((toScheme S).map X_et.hom)).hom :=
     hX_hom ▸ hX_et
   -- Apply effective fpqc descent in `Scheme` and lift the descended model back to `Over U₀`.
   obtain ⟨X₀_over, hfin, het, f, hf⟩ :=
-    (e_rep.descentDatum.map (toScheme S)).exists_isFinite_etale_baseChange_hom_isIso_of_quasiCompact
+    (e_rep.descentDatum.map (toScheme S)).exists_isFinite_etale_baseChange_hom_isIso
   have hX₀ : TauCeti.finiteEtaleSchemeProperty S X₀_over :=
     (TauCeti.finiteEtaleSchemeProperty_iff _).mpr ⟨hfin, het⟩
   let X₀ : TauCeti.FiniteEtaleScheme S := ⟨X₀_over, hX₀⟩

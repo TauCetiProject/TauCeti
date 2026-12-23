@@ -35,9 +35,6 @@ necessary for `x` to be a global norm: `-1 = 1 ^ 2 - 2 * 1 ^ 2` is a norm from `
   Normenrestsymbol*, Nachr. Ges. Wiss. Göttingen (1931).
 * J. S. Milne, *Class Field Theory*, v4.03, Chapter VIII, §3 (Theorem 3.1, the Hasse norm
   theorem).
-* The roadmap points to `New.hasse_norm` in `Lib/ClassField/Global/NormTheorems` of the folder
-  `grh` of https://github.com/lsernau/grh-lean at commit
-  72fead102f663d5c7a407964a13dc0cf9d977207 for this statement.
 -/
 
 public section

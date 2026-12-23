@@ -14,7 +14,9 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import TauCeti.Data.Set.Image
+import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
 # The completions of a CM field at finitely many conjugation-stable places
@@ -58,6 +60,8 @@ Cayley coordinates (`Matrix.unitaryGroupOf.topologicalClosure_map_eq_of_exists_s
 * `NumberField.IsCMField.conjClosure S`: the set `S ∪ conj S`.
 * `NumberField.IsCMField.CompletionsAt E S`: the ring `∏_{w ∈ S ∪ conj S} E_w`, with complex
   conjugation as star structure.
+* `NumberField.IsCMField.CompletionsAt.continuousAddEquivPi S`: the identification of `E_T` with the
+  product of the completions, as topological additive groups.
 * `NumberField.IsCMField.CompletionsAt.restrict S`: the restriction `𝔸_f → E_T`.
 * `NumberField.IsCMField.CompletionsAt.extendByZero S`: its section `E_T → 𝔸_f`, extending by
   zero.
@@ -67,6 +71,7 @@ Cayley coordinates (`Matrix.unitaryGroupOf.topologicalClosure_map_eq_of_exists_s
 ## Main results
 
 * `NumberField.IsCMField.CompletionsAt.restrict_star`: restriction commutes with conjugation.
+* `NumberField.IsCMField.CompletionsAt.extendByZero_star`: so does extension by zero.
 * `NumberField.IsCMField.CompletionsAt.star_apply`: the components of a conjugate.
 * `NumberField.IsCMField.CompletionsAt.extendGL_map_restrict`: restricting to `T` and extending
   by the identity matrix is cutting along `e_T`.
@@ -77,6 +82,8 @@ Cayley coordinates (`Matrix.unitaryGroupOf.topologicalClosure_map_eq_of_exists_s
 * `NumberField.IsCMField.CompletionsAt.exists_re_pos_and_valuation_eq_one`: if such a value is
   `1`, some vector over `E` gives a value of positive real part at every infinite place and of
   valuation `1` at every place of `T`.
+* `NumberField.IsCMField.CompletionsAt.exists_re_pos_and_valuation_eq_one_of_adele`: the same
+  from a vector over `E_∞ × 𝔸_f`.
 * `NumberField.IsCMField.CompletionsAt.exists_ringEquiv_pi`: `E_∞ × E_T` is a finite product of
   fields.
 
@@ -110,6 +117,10 @@ abbrev conjClosure (S : Finset (HeightOneSpectrum (𝓞 E))) : Set (HeightOneSpe
 /-- The set `S ∪ conj S` is finite. -/
 theorem finite_conjClosure (S : Finset (HeightOneSpectrum (𝓞 E))) : (conjClosure S).Finite :=
   S.finite_toSet.union_preimage_conjPlace
+
+/-- The index set `S ∪ conj S` is finite, as a type. -/
+instance (S : Finset (HeightOneSpectrum (𝓞 E))) : Finite ↥(conjClosure S) :=
+  (finite_conjClosure S).to_subtype
 
 /-- The set `S ∪ conj S` is stable under conjugation. -/
 theorem preimage_conjPlace_conjClosure (S : Finset (HeightOneSpectrum (𝓞 E))) :
@@ -148,7 +159,6 @@ instance instT2Space : T2Space (CompletionsAt E S) :=
   inferInstanceAs <| T2Space <| ∀ w : ↥(conjClosure S), w.val.adicCompletion E
 
 instance instIsOpenUnits : IsOpenUnits (CompletionsAt E S) :=
-  have := (finite_conjClosure S).to_subtype
   inferInstanceAs <| IsOpenUnits <| ∀ w : ↥(conjClosure S), w.val.adicCompletion E
 
 /-- The family of the components of an element of `E_T` at the places of `T`. -/
@@ -222,29 +232,63 @@ variable (S) in
 theorem continuous_equivPi_symm : Continuous (equivPi (E := E) S).symm :=
   continuous_id
 
+variable (S)
+
+/-- `E_T` is the product of the completions at the places of `T`, as a topological additive
+group. -/
+def continuousAddEquivPi :
+    CompletionsAt E S ≃ₜ+ ∀ w : ↥(conjClosure S), w.val.adicCompletion E where
+  __ := (equivPi S).toAddEquiv
+  continuous_toFun := continuous_equivPi S
+  continuous_invFun := continuous_equivPi_symm S
+
+/-- As a function, `continuousAddEquivPi S` is the ring isomorphism `equivPi S`. -/
+theorem coe_continuousAddEquivPi : ⇑(continuousAddEquivPi (E := E) S) = equivPi S :=
+  (rfl)
+
+@[simp]
+theorem continuousAddEquivPi_apply (y : CompletionsAt E S) (w : ↥(conjClosure S)) :
+    continuousAddEquivPi S y w = y w :=
+  equivPi_apply y w
+
+/-- As a function, the inverse of `continuousAddEquivPi S` is the inverse of `equivPi S`. -/
+theorem coe_continuousAddEquivPi_symm :
+    ⇑(continuousAddEquivPi (E := E) S).symm = (equivPi S).symm :=
+  (rfl)
+
+@[simp]
+theorem continuousAddEquivPi_symm_apply (y : ∀ w : ↥(conjClosure S), w.val.adicCompletion E)
+    (w : ↥(conjClosure S)) : (continuousAddEquivPi S).symm y w = y w :=
+  equivPi_symm_apply y w
+
+/-- `E_T` is locally compact, being a finite product of locally compact fields. -/
+instance instLocallyCompactSpace : LocallyCompactSpace (CompletionsAt E S) :=
+  (continuousAddEquivPi S).toHomeomorph.isClosedEmbedding.locallyCompactSpace
+
+/-- `E_T` is second countable, being a finite product of second countable fields. -/
+instance instSecondCountableTopology : SecondCountableTopology (CompletionsAt E S) :=
+  (continuousAddEquivPi S).toHomeomorph.secondCountableTopology
+
+variable {S}
+
 /-! ### Restriction and extension by zero -/
 
 variable (S) in
 /-- The **restriction** `𝔸_f → E_T` of a finite adele to its components at the places of
 `T = S ∪ conj S`. -/
-def restrict : 𝔸ᶠ[E] →+* CompletionsAt E S where
-  toFun a w := a w.val
-  map_one' := (rfl)
-  map_mul' _ _ := (rfl)
-  map_zero' := (rfl)
-  map_add' _ _ := (rfl)
+def restrict : 𝔸ᶠ[E] →+* CompletionsAt E S :=
+  (equivPi S).symm.toRingHom.comp (FiniteAdeleRing.restrictAt E (conjClosure S))
 
 @[simp]
 theorem restrict_apply (a : 𝔸ᶠ[E]) (w : ↥(conjClosure S)) :
-    restrict S a w = a w.val :=
-  (rfl)
+    restrict S a w = a w.val := by
+  simp [restrict]
 
 variable (S) in
 /-- The restriction `𝔸_f → E_T` is continuous. -/
 @[fun_prop]
 theorem continuous_restrict : Continuous (restrict (E := E) S) :=
-  continuous_pi fun w ↦ (FiniteAdeleRing.proj E w.val).continuous.congr fun a ↦
-    FiniteAdeleRing.proj_apply w.val a
+  (continuous_equivPi_symm S).comp (FiniteAdeleRing.continuous_restrictAt E (conjClosure S))
 
 /-- `E_T` is an algebra over `E` through the diagonal embedding `E → 𝔸_f → E_T`. -/
 instance instAlgebra : Algebra E (CompletionsAt E S) :=
@@ -257,8 +301,8 @@ theorem algebraMap_def (x : E) :
 
 @[simp]
 theorem algebraMap_apply (x : E) (w : ↥(conjClosure S)) :
-    algebraMap E (CompletionsAt E S) x w = algebraMap E (w.val.adicCompletion E) x :=
-  (rfl)
+    algebraMap E (CompletionsAt E S) x w = algebraMap E (w.val.adicCompletion E) x := by
+  simp [algebraMap_def, HeightOneSpectrum.algebraMap_adicCompletion]
 
 @[simp]
 theorem smul_apply (x : E) (y : CompletionsAt E S) (w : ↥(conjClosure S)) :
@@ -269,38 +313,41 @@ variable (S) in
 /-- The **extension by zero** `E_T → 𝔸_f`: the finite adele with the components of `y` at the
 places of `T = S ∪ conj S` and `0` elsewhere. It is a section of the restriction
 (`restrict_extendByZero`), and a non-unital ring homomorphism. -/
-def extendByZero : CompletionsAt E S →ₙ+* 𝔸ᶠ[E] where
-  toFun y := (FiniteAdeleRing.awayEquiv (𝓞 E) E (finite_conjClosure S)).symm
-    (equivPi S y, 0)
-  map_mul' y z := by rw [← map_mul, Prod.mk_mul_mk, zero_mul, map_mul]
-  map_zero' := by rw [map_zero, Prod.mk_zero_zero, map_zero]
-  map_add' y z := by rw [← map_add, Prod.mk_add_mk, add_zero, map_add]
+def extendByZero : CompletionsAt E S →ₙ+* 𝔸ᶠ[E] :=
+  (FiniteAdeleRing.extendByZeroAt (finite_conjClosure S)).comp
+    (equivPi S).toRingHom.toNonUnitalRingHom
 
 /-- At a place of `T`, the extension by zero of `y` has the component of `y`. -/
 @[simp]
 theorem extendByZero_apply_of_mem (y : CompletionsAt E S) {w : HeightOneSpectrum (𝓞 E)}
     (hw : w ∈ conjClosure S) :
     extendByZero S y w = y ⟨w, hw⟩ :=
-  FiniteAdeleRing.awayEquiv_symm_apply_of_mem _ _ _ _ w hw
+  FiniteAdeleRing.extendByZeroAt_apply_of_mem _ _ hw
 
 /-- Outside `T`, the extension by zero of `y` has component `0`. -/
 @[simp]
 theorem extendByZero_apply_of_notMem (y : CompletionsAt E S) {w : HeightOneSpectrum (𝓞 E)}
     (hw : w ∉ conjClosure S) :
     extendByZero S y w = 0 :=
-  FiniteAdeleRing.awayEquiv_symm_apply_of_notMem _ _ _ _ w hw
+  FiniteAdeleRing.extendByZeroAt_apply_of_notMem _ _ hw
 
 /-- Extending by zero and restricting gives back `y`. -/
 @[simp]
 theorem restrict_extendByZero (y : CompletionsAt E S) : restrict S (extendByZero S y) = y :=
-  ext fun w ↦ extendByZero_apply_of_mem y w.property
+  (equivPi S).symm_apply_eq.mpr (FiniteAdeleRing.restrictAt_extendByZeroAt _ _)
+
+/-- Restricting a finite adele to `T` and extending by zero multiplies by the indicator of `T`. -/
+theorem extendByZero_restrict (a : 𝔸ᶠ[E]) :
+    extendByZero S (restrict S a) = FiniteAdeleRing.indicatorOne (conjClosure S) * a := by
+  ext w
+  by_cases hw : w ∈ conjClosure S <;> simp [hw]
 
 variable (S) in
 /-- The extension by zero `E_T → 𝔸_f` is continuous. -/
 @[fun_prop]
 theorem continuous_extendByZero : Continuous (extendByZero (E := E) S) :=
-  (FiniteAdeleRing.awayEquiv (𝓞 E) E (finite_conjClosure S)).symm.continuous.comp
-    ((continuous_equivPi S).prodMk continuous_const)
+  (FiniteAdeleRing.continuous_extendByZeroAt (finite_conjClosure S)).comp
+    (continuous_equivPi S)
 
 /-! ### Complex conjugation -/
 
@@ -354,6 +401,18 @@ theorem star_apply (y : CompletionsAt E S) (w : ↥(conjClosure S)) :
     FiniteAdeleRing.star_apply_eq_adicCompletionCongr (valuation_complexConj w.val),
     extendByZero_apply_of_mem]
 
+/-- Extension by zero commutes with conjugation, as `T` is stable under conjugation. -/
+theorem extendByZero_star (y : CompletionsAt E S) :
+    extendByZero S (star y) = star (extendByZero S y) := by
+  ext w
+  by_cases hw : w ∈ conjClosure S
+  · rw [extendByZero_apply_of_mem _ hw, star_def, restrict_apply]
+  · have hw' : w.conjPlace ∉ conjClosure S := by
+      rwa [← Set.mem_preimage, preimage_conjPlace_conjClosure]
+    rw [extendByZero_apply_of_notMem _ hw,
+      FiniteAdeleRing.star_apply_eq_adicCompletionCongr (valuation_complexConj w),
+      extendByZero_apply_of_notMem _ hw', map_zero]
+
 /-! ### Extension of invertible matrices by the identity -/
 
 variable (S) in
@@ -402,6 +461,36 @@ theorem extendGL_apply_of_notMem (g : GL ι (CompletionsAt E S)) (i j : ι)
     simp only [Matrix.one_apply_eq, FiniteAdeleRing.Away.one_apply, FiniteAdeleRing.one_apply]
   · simp only [Matrix.one_apply_ne h, FiniteAdeleRing.Away.zero_apply,
       FiniteAdeleRing.zero_apply]
+
+/-- An entry of `g` agrees with the identity entry exactly when its extension does. -/
+@[simp]
+theorem extendGL_apply_eq_one_apply_iff (g : GL ι (CompletionsAt E S)) (i j : ι) :
+    (extendGL S ι g : Matrix ι ι 𝔸ᶠ[E]) i j = (1 : Matrix ι ι 𝔸ᶠ[E]) i j ↔
+      (g : Matrix ι ι (CompletionsAt E S)) i j = (1 : Matrix ι ι (CompletionsAt E S)) i j := by
+  have hone : (extendGL S ι (1 : GL ι (CompletionsAt E S)) : Matrix ι ι 𝔸ᶠ[E]) = 1 := by
+    rw [map_one, Units.val_one]
+  -- The second coordinate of each extended entry is the same identity entry.
+  simp only [← hone, val_extendGL, Matrix.of_apply, EquivLike.apply_eq_iff_eq,
+    Prod.mk.injEq, eq_self, and_true, Units.val_one]
+
+/-- Restricting an invertible matrix extended by the identity recovers the original matrix. -/
+@[simp]
+theorem map_restrict_extendGL (g : GL ι (CompletionsAt E S)) :
+    GeneralLinearGroup.map (restrict S) (extendGL S ι g) = g := by
+  refine Units.ext <| Matrix.ext fun i j ↦ ext fun w ↦ ?_
+  rw [GeneralLinearGroup.map_apply, restrict_apply, extendGL_apply_of_mem g i j w.property]
+
+/-- The extension of an invertible matrix projects to the identity outside `T`. -/
+@[simp]
+theorem map_proj_extendGL_eq_one_of_notMem (g : GL ι (CompletionsAt E S))
+    {w : HeightOneSpectrum (𝓞 E)} (hw : w ∉ conjClosure S) :
+    GeneralLinearGroup.map (FiniteAdeleRing.proj E w : _ →+* w.adicCompletion E)
+      (extendGL S ι g) = 1 := by
+  rw [← GeneralLinearGroup.map_one (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E)]
+  refine Units.ext <| Matrix.ext fun i j ↦ ?_
+  simpa only [GeneralLinearGroup.map_apply, Units.val_one,
+    RingHom.coe_coe, FiniteAdeleRing.proj_apply] using
+    extendGL_apply_of_notMem g i j hw
 
 variable (S ι) in
 /-- The extension by the identity `GL_n(E_T) → GL_n(𝔸_f)` is continuous. -/
@@ -520,6 +609,26 @@ theorem exists_re_pos_and_valuation_eq_one {n : Type*} [Fintype n] (K : Matrix n
   rwa [algebraMap_adicCompletion, Function.comp_apply, valuedAdicCompletion_eq_valuation',
     Algebra.algebraMap_self_apply] at h
 
+variable (S) in
+/-- **A value positive at infinity and a unit at `T`, from an adelic vector.** Let `K` be a matrix
+over `E` and `z` a vector over `E_∞ × 𝔸_f` with `star z ⬝ᵥ K *ᵥ z = 1`. Then some vector `u` over
+`E` has `star u ⬝ᵥ K *ᵥ u` of positive real part under every infinite place and of valuation `1`
+at every place of `T`. -/
+theorem exists_re_pos_and_valuation_eq_one_of_adele {n : Type*} [Fintype n] (K : Matrix n n E)
+    {z : n → InfiniteAdeleRing E × 𝔸ᶠ[E]} (hz : star z ⬝ᵥ K.map (algebraMap E _) *ᵥ z = 1) :
+    ∃ u : n → E, (∀ v : InfinitePlace E, 0 < (v.embedding (star u ⬝ᵥ K *ᵥ u)).re) ∧
+      ∀ w ∈ conjClosure S, w.valuation E (star u ⬝ᵥ K *ᵥ u) = 1 := by
+  -- Restricting `z` to `E_∞ × E_T` keeps the value `1`.
+  let r : InfiniteAdeleRing E × 𝔸ᶠ[E] →+* InfiniteAdeleRing E × CompletionsAt E S :=
+    (RingHom.id _).prodMap (restrict S)
+  have hr_star (a : InfiniteAdeleRing E × 𝔸ᶠ[E]) : r (star a) = star (r a) :=
+    Prod.ext rfl (restrict_star a.2)
+  have hr_alg (x : E) : r (algebraMap E _ x) = algebraMap E _ x :=
+    Prod.ext rfl (algebraMap_def x).symm
+  refine exists_re_pos_and_valuation_eq_one S K (z := fun i ↦ r (z i)) ?_
+  simpa only [dotProduct, mulVec, map_sum, map_mul, Matrix.map_apply, Pi.star_apply, hr_star,
+    hr_alg, map_one] using congrArg r hz
+
 end CompletionsAt
 
 /-- **`E_∞ × E_T` is a finite product of fields**: the product of the infinite completions and of
@@ -528,7 +637,6 @@ theorem CompletionsAt.exists_ringEquiv_pi {E : Type u} [Field E] [NumberField E]
     (S : Finset (HeightOneSpectrum (𝓞 E))) :
     ∃ (I : Type u) (_ : Finite I) (L : I → Type u) (_ : ∀ i, Field (L i)),
       Nonempty (InfiniteAdeleRing E × CompletionsAt E S ≃+* ∀ i, L i) := by
-  have := (finite_conjClosure S).to_subtype
   let L : InfinitePlace E ⊕ ↥(conjClosure S) → Type u :=
     Sum.elim (fun w ↦ w.Completion) (fun w ↦ w.val.adicCompletion E)
   let hL (i) : Field (L i) := Sum.rec (motive := fun i ↦ Field (L i))

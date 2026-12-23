@@ -36,7 +36,7 @@ theorem modTwoKronecker_two_eq_zero
   ext x
   rw [(ModuleCat.isZero_iff_subsingleton.1
     (isZero_singularHomology_int_of_even (N := 2) even_two two_ne_zero)).elim x 0, map_zero,
-    AddMonoidHom.zero_apply]
+    zero_apply]
 
 /-- **The evaluation on integral classes does not determine mod-two classes of `RP²`**:
 `H²(RP²; 𝔽₂)` is nonzero while every evaluation vanishes. -/

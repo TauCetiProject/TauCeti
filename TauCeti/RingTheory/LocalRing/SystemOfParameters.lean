@@ -33,6 +33,8 @@ a power of `𝔪` lies in `(x₁, …, x_d)`, a module `M` satisfies `(x₁, …
   the maximal ideal.
 * `TauCeti.IsSystemOfParameters.of_length_le_of_radical_ofList_eq`: by Krull’s height theorem,
   the upper bound on the length suffices when the radical is the maximal ideal.
+* `TauCeti.IsSystemOfParameters.isLocalHom_of_map`: a ring homomorphism carrying a system of
+  parameters to a system of parameters is local.
 * `TauCeti.IsSystemOfParameters.map_ringEquiv`: systems of parameters are transported along ring
   isomorphisms.
 * `TauCeti.IsSystemOfParameters.quotient`: the images of the tail give a system of parameters in
@@ -92,6 +94,15 @@ theorem ofList_le_maximalIdeal (h : IsSystemOfParameters R xs) : ofList xs ≤ m
 theorem mem_maximalIdeal (h : IsSystemOfParameters R xs) {x : R} (hx : x ∈ xs) :
     x ∈ maximalIdeal R :=
   h.ofList_le_maximalIdeal (subset_span hx)
+
+/-- A ring homomorphism that sends a system of parameters to a system of parameters is local. -/
+theorem isLocalHom_of_map {S : Type*} [CommRing S] [IsLocalRing S] (h : IsSystemOfParameters R xs)
+    {f : R →+* S} (hmap : IsSystemOfParameters S (xs.map f)) : IsLocalHom f := by
+  have hle : maximalIdeal R ≤ (maximalIdeal S).comap f := by
+    rw [← h.radical_ofList_eq, ← hmap.radical_ofList_eq, ← Ideal.map_ofList,
+      Ideal.comap_radical]
+    exact Ideal.radical_mono Ideal.le_comap_map
+  exact ((local_hom_tfae f).out 4 1).mp hle
 
 /-- In a Noetherian local ring, a list of length at most the Krull dimension is a system of
 parameters if the ideal it generates has radical equal to the maximal ideal. -/

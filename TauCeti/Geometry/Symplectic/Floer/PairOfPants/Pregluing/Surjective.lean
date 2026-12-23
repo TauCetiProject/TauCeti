@@ -133,8 +133,9 @@ theorem memLp_floerConformalJetCoeff_preglueEnd (ω : SymplecticForm V)
       (isOpen_thricePuncturedSphereReal.mem_nhds hz))
     (fun p z hz hzR ↦ ω.isComplexLinearMap_perturbedFDeriv_preglueEnd hH hHd (hJeq q) (hK q)
       hxq hxp hu hF hv hvp hvF hR p hz hzR)
-    (tendstoUniformlyOn_preglueEnd_positiveEndChart hxp hvp hux hvy hR)
-    (tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart hxp hvp _ hδ hδv hR)
+    (fun p ↦ tendstoUniformlyOn_preglueEnd_positiveEndChart hxp hvp (hux p) hvy hR)
+    (fun p ↦ tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart hxp hvp
+      (fun p t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H p t)) (hδ p) hδv hR)
 
 end CoefficientBound
 
@@ -237,8 +238,9 @@ theorem isFredholm_floerConformalSobolevOperator_preglueEnd (ω : SymplecticForm
       (isOpen_thricePuncturedSphereReal.mem_nhds hz)) (fun z hz ↦ hJc z hz _)
     (fun p z hz hzR ↦ ω.isComplexLinearMap_perturbedFDeriv_preglueEnd hH hHd (hJeq q) (hK q)
       hxq (hxp q) hu hF hv hvp hvF hR p hz hzR)
-    (tendstoUniformlyOn_preglueEnd_positiveEndChart (hxp q) hvp hux hvy hR)
-    (tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart (hxp q) hvp _ hδ hδv hR)
+    (fun p ↦ tendstoUniformlyOn_preglueEnd_positiveEndChart (hxp q) hvp (hux p) hvy hR)
+    (fun p ↦ tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart (hxp q) hvp
+      (fun p t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H p t)) (hδ p) hδv hR)
 
 /-- **The linearized operator along the pre-glued pair of pants is onto for long necks.** Let `F`
 be a finite-dimensional complex inner product space whose symplectic form `ω` is `Im ⟪·, ·⟫`, and
@@ -348,7 +350,9 @@ theorem eventually_surjective_floerConformalSobolevOperator_preglueEnd (ω : Sym
     exact hF q _ hS hc
   -- The cokernel of `D_{w_R}` vanishes for long necks.
   have hperp := eventually_orthogonal_range_floerConformalSobolevOperator_preglueEnd_eq_bot ω hH
-    hHs q (R₁ := max R₁ 1) hJ (hJe q) (fun ζ hζ ↦ hJeq q ζ ((le_max_left _ _).trans hζ)) hKs hKt
+    hHs q (fun p ↦ contDiff_positiveEndChart p 2)
+    (fun p ζ _ ↦ (fst_positiveEndCoord_positiveEndChart p ζ).ge) rfl (R₁ := max R₁ 1) hJ (hJe q)
+    (fun ζ hζ ↦ hJeq q ζ ((le_max_left _ _).trans hζ)) hKs hKt
     (fun z hz hzR ↦ hK q z hz ((le_max_left _ _).trans hzR)) (hx q) (hxp q) hu hFq hv hvp hvF hκ
     hux' hdux' hvx hdvx hT hC₀ hCv hest hestv
   filter_upwards [hperp, eventually_gt_atTop 1] with R hR hR1

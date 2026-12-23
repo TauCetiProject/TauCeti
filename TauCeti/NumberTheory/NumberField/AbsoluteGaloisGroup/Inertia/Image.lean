@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Basic
+import TauCeti.FieldTheory.Galois.Profinite
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Transitivity
 import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
 import TauCeti.RingTheory.Invariant.Profinite.Inertia
@@ -90,18 +91,16 @@ theorem map_inertiaGroup_restrictNormalHom [PerfectField F]
     (E : IntermediateField F (AlgebraicClosure F)) [Normal F E]
     (Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))) [Q.IsPrime] :
     (inertiaGroup F Q).map (AlgEquiv.restrictNormalHom E) =
-      (Q.comap (ringOfIntegersToIntegralClosure E)).inertia (E ≃ₐ[F] E) := by
+      (Q.comap (ringOfIntegersToIntegralClosure E : 𝓞 E →+* _)).inertia (E ≃ₐ[F] E) := by
   let _ : TopologicalSpace (integralClosure (𝓞 F) (AlgebraicClosure F)) := ⊥
   have : DiscreteTopology (integralClosure (𝓞 F) (AlgebraicClosure F)) := ⟨rfl⟩
   have : ContinuousSMul (AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F)
       (integralClosure (𝓞 F) (AlgebraicClosure F)) :=
     continuousSMul_integralClosure F
-  have : CompactSpace E.fixingSubgroup :=
-    isCompact_iff_compactSpace.1 (InfiniteGalois.fixingSubgroup_isClosed E).isCompact
   have := isInvariant_fixingSubgroup E
-  have : Q.LiesOver (Q.comap (ringOfIntegersToIntegralClosure E)) := ⟨rfl⟩
+  have : Q.LiesOver (Q.comap (ringOfIntegersToIntegralClosure E : 𝓞 E →+* _)) := ⟨rfl⟩
   exact Ideal.map_inertia_of_surjective_of_profinite (AlgEquiv.restrictNormalHom E)
-    E.fixingSubgroup (Q.comap (ringOfIntegersToIntegralClosure E)) Q
+    E.fixingSubgroup (Q.comap (ringOfIntegersToIntegralClosure E : 𝓞 E →+* _)) Q
     (AlgEquiv.restrictNormalHom_surjective (AlgebraicClosure F)) (E.restrictNormalHom_ker).ge
     (ringOfIntegersToIntegralClosure_smul E)
 
@@ -114,7 +113,7 @@ theorem inertiaGroup_le_fixingSubgroup_iff (E : IntermediateField F (AlgebraicCl
     [NumberField E] [Normal F E]
     (Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))) [Q.IsPrime] :
     inertiaGroup F Q ≤ E.fixingSubgroup ↔
-      Algebra.IsUnramifiedAt (𝓞 F) (Q.comap (ringOfIntegersToIntegralClosure E)) := by
+      Algebra.IsUnramifiedAt (𝓞 F) (Q.comap (ringOfIntegersToIntegralClosure E : 𝓞 E →+* _)) := by
   have : IsGalois F E := {}
   rw [Ideal.isUnramifiedAt_iff_inertia_eq_bot, ← map_inertiaGroup_restrictNormalHom E Q]
   -- `inertiaGroup F Q` is a subgroup of `G_F` and `E.fixingSubgroup` one of `Gal(F^alg/F)`;

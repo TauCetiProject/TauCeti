@@ -27,7 +27,7 @@ universe u v u' v' w w'
 
 namespace CategoryTheory.Functor
 
-variable {C : Type u} [Category.{v} C] [Abelian C] [EnoughProjectives C]
+variable {C : Type u} [Category.{v} C] [Abelian C]
   {D : Type u'} [Category.{v'} D] [Abelian D]
   [HasExt.{w} C] [HasExt.{w'} D]
   (F : C ⥤ D) [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
@@ -40,25 +40,12 @@ theorem mapExt_one_injective_of_map_surjective (X Y : C)
     Function.Injective (F.mapExtAddHom.{w, w'} X Y 1) := by
   apply (injective_iff_map_eq_zero _).mpr
   intro α hα
-  -- Realize the extension using a projective presentation of `X`.
-  let P := Classical.choice (EnoughProjectives.presentation X)
-  have hP : (ShortComplex.mk (kernel.ι P.f) P.f (kernel.condition P.f)).ShortExact :=
-    ShortComplex.ShortExact.mk (ShortComplex.exact_kernel P.f)
-  obtain ⟨E, i, p, hip, hT, rfl⟩ := hP.exists_extClass_eq Y α
+  obtain ⟨E, i, p, hip, hT, rfl⟩ := α.exists_extClass_eq
   rw [mapExtAddHom_apply, Ext.mapExactFunctor_extClass] at hα
   -- Vanishing of the image class gives a section of the image epimorphism.
-  obtain ⟨s, hs⟩ := Ext.covariant_sequence_exact₃ (F.obj X) (hT.map_of_exact F)
-    (Ext.mk₀ (𝟙 (F.obj X))) (n₁ := 1) rfl (by simpa using hα)
-  obtain ⟨s, rfl⟩ := (Ext.mk₀_bijective _ _).2 s
-  have hs' : s ≫ F.map p = 𝟙 (F.obj X) := by
-    apply (Ext.mk₀_bijective _ _).1
-    simpa using hs
+  obtain ⟨s, hs⟩ : ∃ s, s ≫ F.map p = 𝟙 (F.obj X) :=
+    ((hT.map_of_exact F).mk₀_comp_extClass_eq_zero_iff (𝟙 (F.obj X))).1 (by simpa using hα)
   obtain ⟨t, ht⟩ := hsurj E s
-  have ht' : t ≫ p = 𝟙 X := hinj (by simp [ht, hs'])
-  calc
-    hT.extClass = (Ext.mk₀ (t ≫ p)).comp hT.extClass (zero_add 1) := by simp [ht']
-    _ = 0 := by
-      rw [← Ext.mk₀_comp_mk₀, Ext.comp_assoc_of_second_deg_zero,
-        hT.comp_extClass, Ext.comp_zero]
+  exact hT.extClass_eq_zero_iff_exists_section.2 ⟨t, hinj (by simp [ht, hs])⟩
 
 end CategoryTheory.Functor

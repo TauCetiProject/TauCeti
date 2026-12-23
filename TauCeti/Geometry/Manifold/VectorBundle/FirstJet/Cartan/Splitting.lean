@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Connector
 public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.ZeroSection
 
 /-!
 # The Cartan form in the connection splitting
@@ -39,6 +40,13 @@ contact line is `V`.
   (`TauCeti.FirstJetBundle.cartanForm_apply_eq_connector_sub`). Hence the differential of `Φ_∇`
   carries the Cartan distribution of `J¹V` onto the kernel of `θ_∇`
   (`TauCeti.FirstJetBundle.cartanDistribution_eq_comap_mfderiv_connectionDiffeomorph`).
+* **Along the zero section.** In the canonical splitting `TₓM × (Vₓ × Hom(TₓM, Vₓ))` of the
+  tangent space at the zero vector over `x` (`TauCeti.Bundle.zeroSectionTangentEquiv`), `θ_∇` sends
+  `(a, (v, B))` to `v`, whatever the connection
+  (`TauCeti.FirstJetBundle.splitCartanForm_zeroSection`), so its kernel there consists of the
+  vectors `(a, (0, B))`. The splitting `Φ_∇` fixes the zero section, and its differential there
+  sends `(a, J)` to `(a, (z J, ∇ J))`
+  (`TauCeti.FirstJetBundle.zeroSectionTangentEquiv_mfderiv_connectionDiffeomorph`).
 * **Change of connection.** For a second smooth covariant derivative `∇'`, the composite
   `Φ_∇' ∘ Φ_∇⁻¹` is the fibre shift `(v, A) ↦ (v, A - (∇ - ∇') v)`
   (`TauCeti.FirstJetBundle.connectionDiffeomorph_symm_trans_apply`), and it pulls `θ_∇'` back to
@@ -65,6 +73,12 @@ is treated in coordinates in `TauCeti.Geometry.Contact.OneJet.TrivialLine`.
 * `TauCeti.FirstJetBundle.cartanDistribution_eq_comap_mfderiv_connectionDiffeomorph`: the
   Cartan distribution is the preimage of the kernel of `∇z - p` under the splitting.
 * `TauCeti.FirstJetBundle.splitCartanForm_surjective`: `∇z - p` is onto the fibres of `V`.
+* `TauCeti.FirstJetBundle.splitCartanForm_zeroSection`: along the zero section, `∇z - p` is the
+  `V`-component of the canonical splitting.
+* `TauCeti.FirstJetBundle.zeroSectionTangentEquiv_mfderiv_connectionDiffeomorph`: the differential
+  of the splitting along the zero section.
+* `TauCeti.FirstJetBundle.mfderiv_connectionDiffeomorph_zeroSectionTangentEquiv_symm_ofDeriv`: it
+  sends the Cartan vector `(a, j¹B)` at the zero jet to `(a, (0, B))`.
 * `TauCeti.FirstJetBundle.splitCartanForm_mfderiv_connectionDiffeomorph_symm_trans`: the fibre
   shift between the splittings of two connections pulls one form `∇'z - p` back to the other.
 
@@ -218,6 +232,39 @@ theorem splitCartanForm_surjective
   -- The connector's base point `⟨⟨x, (v, A)⟩.proj, ⟨x, (v, A)⟩.snd.1⟩` is `⟨x, v⟩` by projection.
   exact hcov.connector_mfderiv_add_smul x v w
 
+/-- **The form `∇z - p` along the zero section.** At the zero vector over `x`, in the canonical
+splitting `TₓM × (Vₓ × Hom(TₓM, Vₓ))` of the tangent space along the zero section
+(`TauCeti.Bundle.zeroSectionTangentEquiv`), the form `∇z - p` sends `(a, (v, B))` to `v`. It does
+not depend on the connection there. -/
+theorem splitCartanForm_zeroSection (x : M) (a : TangentSpace I x) (v : V x)
+    (B : TangentSpace I x →L[𝕜] V x) :
+    splitCartanForm hcov
+        (zeroSection (F × (E →L[𝕜] F)) (V ×ᵇ fun x ↦ TangentSpace I x →L[𝕜] V x) x)
+        ((Bundle.zeroSectionTangentEquiv (I := I) x).symm (a, (v, B))) = v := by
+  -- The value component `q ↦ z q` is the bundle map of the first projections, so its differential
+  -- along the zero section is `(a, (v, B)) ↦ (a, v)`.
+  have hz := Bundle.zeroSectionTangentEquiv_mfderiv_zeroSectionTangentEquiv_symm
+    (f := fun q : TotalSpace (F × (E →L[𝕜] F)) (V ×ᵇ fun x ↦ TangentSpace I x →L[𝕜] V x) ↦
+      TotalSpace.mk' F q.proj q.snd.1) (fun _ ↦ rfl)
+    (L := LinearMap.fst 𝕜 (V x) (TangentSpace I x →L[𝕜] V x)) (fun _ ↦ rfl)
+    ((Bundle.Prod.contMDiff_fst (n := 1) _).mdifferentiableAt one_ne_zero) a (v, B)
+  rw [splitCartanForm_apply]
+  -- At the zero vector the homomorphism component is `0`, and the connector is the vertical
+  -- component of the canonical splitting (`IsCovariantDerivativeOn.connector_zeroSection`).
+  exact (sub_zero _).trans ((hcov.connector_zeroSection x _).trans (congrArg Prod.snd hz))
+
+/-- **The kernel of `∇z - p` along the zero section.** At the zero vector over `x`, a tangent
+vector `(a, (v, B))` in the canonical splitting `TₓM × (Vₓ × Hom(TₓM, Vₓ))` lies in the kernel of
+`∇z - p` exactly when `v = 0`. -/
+theorem zeroSectionTangentEquiv_symm_mem_splitCartanDistribution_iff (x : M)
+    (a : TangentSpace I x) (v : V x) (B : TangentSpace I x →L[𝕜] V x) :
+    (Bundle.zeroSectionTangentEquiv (I := I) x).symm (a, (v, B)) ∈
+        splitCartanDistribution hcov
+          (zeroSection (F × (E →L[𝕜] F)) (V ×ᵇ fun x ↦ TangentSpace I x →L[𝕜] V x) x) ↔
+      v = 0 := by
+  rw [mem_splitCartanDistribution_iff_splitCartanForm_eq_zero, splitCartanForm_zeroSection]
+  exact Iff.rfl
+
 end Form
 
 section Diffeomorph
@@ -275,6 +322,55 @@ theorem cartanDistribution_eq_comap_mfderiv_connectionDiffeomorph (hn : 1 ≤ n)
     mem_cartanDistribution_iff_cartanForm_eq_zero, connectionDiffeomorph_apply]
   exact iff_of_eq
     (congrArg (· = 0) (splitCartanForm_mfderiv_connectionDiffeomorph hcov hsm hn j ζ).symm)
+
+/-- The connection splitting sends the zero jet over `x` to the zero vector over `x`. -/
+theorem connectionDiffeomorph_zeroSection (x : M) :
+    connectionDiffeomorph hcov hsm (zeroSection (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x) =
+      zeroSection (F × (E →L[𝕜] F)) (V ×ᵇ fun x ↦ TangentSpace I x →L[𝕜] V x) x := by
+  have h := map_zero (connectionEquiv hcov x)
+  rw [connectionEquiv_apply] at h
+  rw [connectionDiffeomorph_apply]
+  exact congrArg (TotalSpace.mk x) h
+
+/-- **The differential of the connection splitting along the zero section.** For a `C^n`
+covariant derivative `∇` with `1 ≤ n`, in the canonical splittings of the tangent spaces along the
+zero sections, the differential of `Φ_∇` at the zero jet over `x` sends `(a, J)`, for `a ∈ TₓM`
+and a vertical first jet `J ∈ J¹Vₓ`, to `(a, (z J, ∇ J))`. -/
+theorem zeroSectionTangentEquiv_mfderiv_connectionDiffeomorph (hn : 1 ≤ n) (x : M)
+    (a : TangentSpace I x) (J : FirstJetBundle I F V x) :
+    Bundle.zeroSectionTangentEquiv (I := I) (V := V ×ᵇ fun x ↦ TangentSpace I x →L[𝕜] V x) x
+        (mfderiv (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) (I.prod 𝓘(𝕜, F × (E →L[𝕜] F)))
+          (connectionDiffeomorph hcov hsm)
+          (zeroSection (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x)
+          ((Bundle.zeroSectionTangentEquiv (I := I) x).symm (a, J))) =
+      (a, (value I F x J, covariantDerivative hcov x J)) := by
+  -- `Φ_∇` fixes the zero section and is the splitting `j ↦ (z j, ∇ j)` on each fibre.
+  refine (Bundle.zeroSectionTangentEquiv_mfderiv_zeroSectionTangentEquiv_symm
+    (W := V ×ᵇ fun x ↦ TangentSpace I x →L[𝕜] V x) (connectionDiffeomorph_zeroSection hcov hsm)
+    (L := ((connectionEquiv hcov x : FirstJetBundle I F V x →L[𝕜]
+      V x × (TangentSpace I x →L[𝕜] V x)) : FirstJetBundle I F V x →ₗ[𝕜]
+        V x × (TangentSpace I x →L[𝕜] V x)))
+    (fun J ↦ ?_)
+    ((connectionDiffeomorph hcov hsm).mdifferentiable (ne_of_gt (zero_lt_one.trans_le hn)) _)
+    a J).trans ?_
+  · rw [connectionDiffeomorph_apply, ContinuousLinearMap.coe_coe, ContinuousLinearEquiv.coe_coe,
+      connectionEquiv_apply]
+  · rw [ContinuousLinearMap.coe_coe, ContinuousLinearEquiv.coe_coe, connectionEquiv_apply]
+
+/-- The differential of the connection splitting at the zero jet over `x` sends the vector
+`(a, j¹B)` of the Cartan distribution, in the canonical splitting `TₓM × J¹Vₓ` along the zero
+section, to the vector `(a, (0, B))` of the kernel of `∇z - p`. -/
+theorem mfderiv_connectionDiffeomorph_zeroSectionTangentEquiv_symm_ofDeriv (hn : 1 ≤ n) (x : M)
+    (a : TangentSpace I x) (B : TangentSpace I x →L[𝕜] V x) :
+    mfderiv (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) (I.prod 𝓘(𝕜, F × (E →L[𝕜] F)))
+        (connectionDiffeomorph hcov hsm) (zeroSection (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x)
+        ((Bundle.zeroSectionTangentEquiv (I := I) x).symm (a, ofDeriv I F x B)) =
+      ((Bundle.zeroSectionTangentEquiv (I := I) x).symm (a, ((0 : V x), B)) :
+        TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F)))
+          (zeroSection (F × (E →L[𝕜] F)) (V ×ᵇ fun x ↦ TangentSpace I x →L[𝕜] V x) x)) := by
+  refine ((Bundle.zeroSectionTangentEquiv (I := I) x).symm_apply_eq.2 ?_).symm
+  rw [zeroSectionTangentEquiv_mfderiv_connectionDiffeomorph hcov hsm hn, value_ofDeriv,
+    covariantDerivative_ofDeriv]
 
 variable {hcov} in
 /-- **Change of connection.** For two `C^n` covariant derivatives `∇` and `∇'` with `1 ≤ n`, the

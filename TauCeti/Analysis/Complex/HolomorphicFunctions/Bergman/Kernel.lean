@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Reproducing
+public import Mathlib.Analysis.InnerProductSpace.Reproducing
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Bergman.Basic
 import Mathlib.Analysis.Complex.Liouville
+import TauCeti.Analysis.InnerProductSpace.Reproducing
 
 /-!
 # The reproducing kernel of a weighted Bergman space
@@ -31,8 +32,7 @@ This file adds the facts specific to Bergman spaces:
 * `TauCeti.WeightedBergmanSpace.representative_orthogonalProjectionOnto`: the orthogonal projection
   of `L²(μ)` onto the Bergman space, the *Bergman projection*, is the integral operator
   `(P f)(z) = ∫ conj (K_z(ζ)) f(ζ) dμ(ζ)`.
-* `TauCeti.WeightedBergmanSpace.hasSum_kernel` (from the general
-  `HilbertBasis.hasSum_apply_mul_conj_apply` of `TauCeti.Analysis.InnerProductSpace.Reproducing`):
+* `TauCeti.WeightedBergmanSpace.hasSum_kernel` (from Mathlib's `RKHS.hasSum_outerKernel_apply`):
   for every Hilbert basis `(eᵢ)`,
   `K(z, w) = ∑ᵢ eᵢ(z) conj (eᵢ(w))`.
 
@@ -86,7 +86,7 @@ theorem eval_eq_evalCLM (z : U) :
 evaluates the holomorphic representative at `w`. -/
 theorem kerFun_one_inner (w : U) (u : weightedBergmanSpace ℂ U μ) :
     ⟪RKHS.kerFun (weightedBergmanSpace ℂ U μ) w 1, u⟫_ℂ = representative u w := by
-  rw [RKHS.kerFun_inner, RCLike.inner_apply, map_one, mul_one, coe_eq_representative]
+  rw [RKHS.kerFun_one_inner, coe_eq_representative]
 
 /-- The value of the kernel vector `K_w` at `z ∈ U` is the Bergman kernel `K(z, w)`. -/
 @[simp]
@@ -100,7 +100,7 @@ theorem representative_kerFun (z w : U) :
 theorem hasSum_kernel {ι : Type*} (b : HilbertBasis ι ℂ (weightedBergmanSpace ℂ U μ)) (z w : U) :
     HasSum (fun i ↦ representative (b i) z * conj (representative (b i) w))
       (RKHS.kernel (weightedBergmanSpace ℂ U μ) z w 1) := by
-  simpa only [coe_eq_representative] using b.hasSum_apply_mul_conj_apply z w
+  simpa [mul_comm] using RKHS.hasSum_outerKernel_apply b z w 1
 
 /-- Near each point `z₀` of `U`, point evaluation on the weighted Bergman space is Lipschitz in
 the point, for the operator norm: there are `r > 0` with `ball z₀ r ⊆ U` and a constant `L` such

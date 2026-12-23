@@ -33,7 +33,9 @@ essential right limits refines `ae (μ.restrict (Ioo a b))`
 (`TauCeti.nhdsGT_inf_ae_le_ae_restrict_Ioo`).
 
 On a finite type, the restriction of a measure to its points of finite mass is a finite measure
-(`MeasureTheory.Measure.isFiniteMeasure_restrict_setOf_measure_singleton_ne_top`).
+(`MeasureTheory.Measure.isFiniteMeasure_restrict_setOf_measure_singleton_ne_top`). So is the
+restriction of a measure finite on compact sets to a set with compact closure
+(`MeasureTheory.isFiniteMeasure_restrict_of_compactSpace_closure`).
 
 Two functions agree almost everywhere on a null-measurable set `s` exactly when their indicators
 of `s` agree almost everywhere (`MeasureTheory.ae_eq_restrict_iff_indicator_ae_eq₀`, the
@@ -52,7 +54,9 @@ Summing the measures of the cells `S ∩ a ⁻¹' {i}` of a set `S` cut out by a
 `a` into a countable type gives the measure of `S`
 (`MeasureTheory.tsum_measure_inter_preimage_singleton`); for `S = univ`, summing the measures of
 the atoms `a ⁻¹' {i}` gives the total mass
-(`MeasureTheory.tsum_measure_preimage_singleton_eq_measure_univ`).
+(`MeasureTheory.tsum_measure_preimage_singleton_eq_measure_univ`), and for the identity label the
+masses of the points of a countable space sum to the total mass
+(`MeasureTheory.Measure.tsum_apply_singleton`).
 
 Restricting the completion of a measure to any set gives the same value on every set as
 restricting the measure itself (`MeasureTheory.Measure.completion_restrict_apply`); no set needs to
@@ -217,9 +221,23 @@ theorem tsum_measure_preimage_singleton_eq_measure_univ {α ι : Type*} [Measura
     (ha : Measurable a) : ∑' i, μ (a ⁻¹' {i}) = μ univ := by
   simpa using tsum_measure_inter_preimage_singleton (μ := μ) ha univ
 
+/-- The restriction of a measure finite on compact sets to a set with compact closure is a finite
+measure. -/
+instance isFiniteMeasure_restrict_of_compactSpace_closure {X : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] {μ : Measure X} [IsFiniteMeasureOnCompacts μ] {s : Set X}
+    [CompactSpace (closure s)] : IsFiniteMeasure (μ.restrict s) :=
+  isFiniteMeasure_restrict.2 (ne_top_of_le_ne_top
+    (isCompact_iff_compactSpace.2 ‹_›).measure_lt_top.ne (measure_mono subset_closure))
+
 end MeasureTheory
 
 namespace MeasureTheory.Measure
+
+/-- On a countable space with measurable singletons, the masses of the points sum to the total
+mass: the identity-label case of `MeasureTheory.tsum_measure_preimage_singleton_eq_measure_univ`. -/
+theorem tsum_apply_singleton {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
+    [Countable α] (μ : Measure α) : ∑' x, μ {x} = μ univ := by
+  simpa using tsum_measure_preimage_singleton_eq_measure_univ (μ := μ) measurable_id
 
 /-- On a finite type, the restriction of a measure to the points of finite mass is finite. -/
 theorem isFiniteMeasure_restrict_setOf_measure_singleton_ne_top {α : Type*} [Finite α]

@@ -33,6 +33,7 @@ theorem eLpNorm_top_mono_ac (f : α → E) (h : ν ≪ μ) : eLpNorm f ∞ ν �
 
 /-- An essentially bounded function for `μ` is essentially bounded for every `ν ≪ μ`. -/
 theorem MemLp.mono_ac_top {f : α → E} (hf : MemLp f ∞ μ) (h : ν ≪ μ) : MemLp f ∞ ν :=
-  memLp_iff.2 <| (eLpNorm_top_mono_ac f h).trans_lt (memLp_iff.1 hf)
+  (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 <|
+    (eLpNorm_top_mono_ac f h).trans_lt hf.eLpNorm_lt_top
 
 end MeasureTheory

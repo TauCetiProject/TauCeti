@@ -12,10 +12,12 @@ public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.RepresentationTheory.AsModule
+public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.OfMulAction
 public import TauCeti.RepresentationTheory.WeightSpace
 public import TauCeti.GroupTheory.GroupAction.PiTransport
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # Coinduction: exactness and coextension of scalars
@@ -39,12 +41,17 @@ projection to that factor, is bijective (`TauCeti.resCoindToHom_bijective_of_tra
 identifies the units of a semi-local algebra `K_v ⊗[K] L ≃ ∏_{w ∣ v} L_w` with a representation
 coinduced from a decomposition group.
 
-Mathlib's coinduced action is evaluated by `Representation.coind_apply_coe_apply`:
+Mathlib's coinduced action is evaluated by `Representation.coe_coind_apply`:
 `(h • f) h₁ = f (h₁ * h)`. Coinduction along an open map whose image has finite index preserves
 representations with open kernel (`Representation.isOpen_ker_coind`): the kernel of the
 coinduced action contains the open set of `x` with `t x t⁻¹ ∈ φ(ker ρ)` for `t` in a finite set of
 coset representatives. The stabilizer of a coinduced function is its right-translation
 stabilizer `TauCeti.rightTranslationStabilizer` (`Representation.stabilizer_coind_eq`).
+
+Evaluation at `1` is an equivariant map `Representation.coindEvalOne` from the coinduced
+representation to the inducing one. The value of a coinduced function `f` at `g` is that of `g • f`
+at `1`, so evaluation at `1` vanishes on no nonzero subrepresentation
+(`Representation.eq_bot_of_forall_mem_coindEvalOne_eq_zero`).
 
 `Representation.coindSupport` gives the support modulo a subgroup in the ordinary coset space.
 The action on this support is described by `Representation.coindSupport_coind_apply` using
@@ -85,6 +92,20 @@ theorem resCoindHomEquiv_symm_hom_apply {k : Type u} {G : Type v} {H : Type w}
     ((resCoindHomEquiv.{t, u, v, w} φ B A).symm f).hom b = (f.hom b).val 1 :=
   rfl
 
+/-- The hom-set bijection of restriction–coinduction along a monoid homomorphism sends
+`f : Res_φ B ⟶ A` to its adjunct `Rep.resCoindToHom φ B A f`. -/
+theorem resCoindAdjunction_homEquiv_apply {k : Type u} {G : Type v} {H : Type w}
+    [CommRing k] [Monoid G] [Monoid H] (φ : G →* H)
+    (B : Rep.{max w t} k H) (A : Rep.{max w t} k G) (f : res φ B ⟶ A) :
+    (resCoindAdjunction.{t} k φ).homEquiv B A f = resCoindToHom φ B A f := by
+  -- Both sides have the same adjunct `f`: the counit evaluates at `1`.
+  rw [← Equiv.eq_symm_apply, Adjunction.homEquiv_counit]
+  refine Rep.hom_ext (Representation.IntertwiningMap.ext (LinearMap.ext fun b ↦ ?_))
+  rw [Representation.IntertwiningMap.toLinearMap_apply,
+    Representation.IntertwiningMap.toLinearMap_apply, Rep.hom_comp,
+    Representation.IntertwiningMap.comp_apply, resCoindAdjunction_counit_app_hom_apply,
+    resMap_hom_apply, resCoindToHom_hom_apply_coe, map_one, one_apply_eq_self]
+
 variable {G : Type v} [Group G]
 
 /-- Subgroup coinduction preserves homology of short complexes of representations. -/
@@ -101,18 +122,37 @@ end Rep
 
 namespace Representation
 
-section Apply
+section EvalOne
 
-variable {k G H V : Type*} [Semiring k] [Monoid G] [Monoid H] [AddCommMonoid V] [Module k V]
+variable {A G H V W : Type*} [Semiring A] [Monoid G] [Monoid H] [AddCommMonoid V] [Module A V]
+  [AddCommMonoid W] [Module A W]
 
--- Not `@[simp]`: simp first unfolds the action `coind φ ρ h` through `Representation.coind_apply`,
--- so the left-hand side is not in simp-normal form (`simpNF`).
-/-- The coinduced action translates the argument of a function: `(h • f) h₁ = f (h₁ * h)`. -/
-theorem coind_apply_coe_apply (φ : G →* H) (ρ : Representation k G V) (f : coindV φ ρ)
-    (h h₁ : H) : ((coind φ ρ h) f).val h₁ = f.val (h₁ * h) :=
-  rfl
+/-- **Evaluation at `1`** on the representation coinduced from a representation `σ` of `H` along
+`φ : H →* G`, as an `H`-map to `σ`. -/
+def coindEvalOne (φ : H →* G) (σ : Representation A H W) :
+    IntertwiningMap ((σ.coind φ).comp φ) σ where
+  toLinearMap := LinearMap.proj 1 ∘ₗ (σ.coindV φ).subtype
+  isIntertwining' h := by
+    ext f
+    simpa [coe_coind_apply] using f.property h 1
 
-end Apply
+/-- `Representation.coindEvalOne` evaluates functions at `1`. -/
+@[simp]
+theorem coindEvalOne_apply (φ : H →* G) (σ : Representation A H W) (f : σ.coindV φ) :
+    σ.coindEvalOne φ f = f.val 1 :=
+  (rfl)
+
+/-- The kernel of the composition of evaluation at `1` with an injective `G`-map to a coinduced
+representation contains no nonzero subrepresentation. -/
+theorem eq_bot_of_forall_mem_coindEvalOne_eq_zero {φ : H →* G} {ρ : Representation A G V}
+    {σ : Representation A H W} {Φ : IntertwiningMap ρ (σ.coind φ)} (hΦ : Function.Injective Φ)
+    {P : Subrepresentation ρ} (hP : ∀ v ∈ P, (σ.coindEvalOne φ).comp (Φ.res φ) v = 0) :
+    P = ⊥ := by
+  refine eq_bot_iff.2 fun v hv ↦ Subrepresentation.mem_bot.2 (hΦ (Subtype.ext (funext fun g ↦ ?_)))
+  -- The value of `Φ v` at `g` is that of `Φ (ρ(g) v)` at `1`.
+  simpa [Φ.isIntertwining, coe_coind_apply] using hP _ (P.apply_mem_toSubmodule g hv)
+
+end EvalOne
 
 section Range
 
@@ -141,9 +181,9 @@ theorem conj_coind_range_subtype (g : G) :
       coind ι.range.subtype (ρ.comp (MonoidHom.ofInjective hι).symm.toMonoidHom) g := by
   ext f x
   -- Both sides evaluate to `f.val (x * g)`; a plain `simp` would first unfold `coind` through
-  -- `Representation.coind_apply` and miss `coind_apply_coe_apply`.
+  -- `Representation.coind_apply` and miss `coe_coind_apply`.
   simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply, coind_apply_coe_apply]
+    LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply, coe_coind_apply]
 
 end Range
 
@@ -187,11 +227,11 @@ theorem coindSupport_coind_apply (f : σ.coindV H.subtype) (g : G) :
   constructor
   · rintro ⟨x, hx, rfl⟩
     refine ⟨(↑(x * g)⁻¹ : G ⧸ H), coindSupport_mk_inv_mem_iff.2 ?_, ?_⟩
-    · simpa only [mem_support, coind_apply_coe_apply] using hx
+    · simpa only [mem_support, coe_coind_apply] using hx
     · simp only [MulAction.Quotient.smul_coe, smul_eq_mul, mul_inv_rev, mul_inv_cancel_left]
   · rintro ⟨q, ⟨x, hx, rfl⟩, rfl⟩
     refine ⟨x * g⁻¹, ?_, ?_⟩
-    · simpa only [mem_support, coind_apply_coe_apply, inv_mul_cancel_right] using hx
+    · simpa only [mem_support, coe_coind_apply, inv_mul_cancel_right] using hx
     · simp only [MulAction.Quotient.smul_coe, smul_eq_mul, mul_inv_rev, inv_inv]
 
 end Support
@@ -245,7 +285,25 @@ theorem mem_weightSpace_coind_comp_subtype_iff {K : Subgroup H} {χ : K →* k} 
     f ∈ weightSpace ((coind φ ρ).comp K.subtype) χ ↔
       ∀ (h : K) h₁, f.val (h₁ * h) = χ h • f.val h₁ := by
   simp only [mem_weightSpace, MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype,
-    Subtype.ext_iff, funext_iff, coind_apply_coe_apply, Submodule.coe_smul, Pi.smul_apply]
+    Subtype.ext_iff, funext_iff, coe_coind_apply, Submodule.coe_smul, Pi.smul_apply]
+
+/-- Suppose the ambient action `σ` restricts along `j` to the inducing action and `f` transforms
+on the right by `χ`. After applying the inverse coefficient action at base point `a`, a left
+translate by `j g` cancels, and a right translate by `u` acts by the inverse of `a⁻¹ * u * a`
+scaled by `χ u`. -/
+theorem apply_inv_coindV_val_mul_mul_of_mem_weightSpace (σ : Representation k H V)
+    {j : G →* H} {τ : Representation k G V} (hσ : σ.comp j = τ)
+    {K : Subgroup H} {χ : K →* k} {f : coindV j τ}
+    (hf : f ∈ weightSpace ((coind j τ).comp K.subtype) χ) (a x : H) (g : G) (u : K) :
+    σ ((j g * x * u) * a)⁻¹ (f.val (j g * x * u)) =
+      χ u • σ (a⁻¹ * (u : H)⁻¹ * a) (σ (x * a)⁻¹ (f.val x)) := by
+  have hleft := f.property g x
+  have hτ : τ g = σ (j g) := (congrArg (fun ρ : Representation k G V ↦ ρ g) hσ).symm
+  have hgroup : ((j g * x * u) * a)⁻¹ * j g =
+      (a⁻¹ * (u : H)⁻¹ * a) * (x * a)⁻¹ := by group
+  simp only [mem_weightSpace_coind_comp_subtype_iff.mp hf u (j g * x), hleft, hτ, map_smul]
+  simpa only [map_mul, mul_apply_eq_comp] using
+    congrArg (fun y : H ↦ χ u • σ y (f.val x)) hgroup
 
 end WeightSpace
 
@@ -260,7 +318,7 @@ theorem stabilizer_coind_eq (f : coindV φ ρ) :
     (coind φ ρ).stabilizer f = TauCeti.rightTranslationStabilizer f.val := by
   ext h
   simp only [mem_stabilizer, TauCeti.mem_rightTranslationStabilizer, Subtype.ext_iff, funext_iff,
-    coind_apply_coe_apply]
+    coe_coind_apply]
 
 end Stabilizer
 

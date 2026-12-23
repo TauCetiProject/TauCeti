@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Analysis.Meromorphic.NormalForm
 
 /-!
@@ -18,11 +19,15 @@ supplies basic properties of `toMeromorphicNFAt` and `toMeromorphicNFOn`:
   at `x` and `f` agrees with `g` off `x`, then `toMeromorphicNFAt f x = g`.
 * `MeromorphicAt.toMeromorphicNFAt_apply_eq_of_tendsto`: if `f` is meromorphic at `x` and
   converges to `a` on `𝓝[≠] x`, then its normal-form representative at `x` evaluates to `a` at `x`.
+* `MeromorphicNFAt.apply_eq_zero_of_meromorphicOrderAt_neg`: a function in normal form vanishes
+  at its poles.
 * `TauCeti.toMeromorphicNFAt_comp_add_const`, `TauCeti.toMeromorphicNFAt_comp_sub_const`:
   conversion to normal form commutes with translation in the argument, whether or not `f` is
   meromorphic at the shifted centre.
 * `TauCeti.toMeromorphicNFOn_comp_add_const`, `TauCeti.toMeromorphicNFOn_comp_sub_const`: the same
   for conversion to normal form on a set, the set being pulled back along the translation.
+* `Function.Periodic.toMeromorphicNFOn_univ`: hence the normal form on the whole field of a
+  periodic function has the same periods.
 -/
 
 public section
@@ -62,6 +67,12 @@ theorem MeromorphicAt.toMeromorphicNFAt_apply_eq_of_tendsto {f : 𝕜 → E} {x 
   have hlim' : Tendsto f (𝓝[≠] x) (𝓝 (toMeromorphicNFAt f x x)) :=
     han.continuousAt.continuousWithinAt.tendsto.congr' hf.eq_nhdsNE_toMeromorphicNFAt.symm
   exact tendsto_nhds_unique hlim' hlim
+
+/-- A function in meromorphic normal form at `x` vanishes at `x` if `x` is a pole. -/
+theorem MeromorphicNFAt.apply_eq_zero_of_meromorphicOrderAt_neg {f : 𝕜 → E} {x : 𝕜}
+    (hf : MeromorphicNFAt f x) (ho : meromorphicOrderAt f x < 0) : f x = 0 :=
+  ((meromorphicNFAt_iff_analyticAt_or.1 hf).resolve_left fun han ↦
+    han.meromorphicOrderAt_nonneg.not_gt ho).2.2
 
 end Pointwise
 
@@ -147,3 +158,11 @@ theorem toMeromorphicNFOn_comp_sub_const_apply (f : 𝕜 → E) (U : Set 𝕜) (
   congrFun (toMeromorphicNFOn_comp_sub_const f U c) z
 
 end TauCeti
+
+/-- The normal form on the whole field of a `c`-periodic function is `c`-periodic, since
+conversion to normal form commutes with translation. -/
+theorem Function.Periodic.toMeromorphicNFOn_univ {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E} {c : 𝕜}
+    (h : Function.Periodic f c) : Function.Periodic (toMeromorphicNFOn f Set.univ) c := fun z ↦ by
+  simpa [show f ∘ (· + c) = f from funext h] using
+    (TauCeti.toMeromorphicNFOn_comp_add_const_apply f Set.univ c z).symm

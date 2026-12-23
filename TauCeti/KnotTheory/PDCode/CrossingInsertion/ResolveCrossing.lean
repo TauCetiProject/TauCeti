@@ -106,25 +106,23 @@ private theorem resolveCrossing_insertCrossing_self_edgePair {i j : Fin n} {k l 
       (crossingSlotEquiv n (i, k)) = crossingSlotEquiv n (j, l) := by
   have key := D.resolveCrossing_insertCrossing_edgePair_of_slot (p := p) (q := q) b b true
     (beq_self_eq_true b) (i := i) (j := j) (k := k) (l := l)
-  have s01 : slotSmoothing true 0 = 1 := by simp [swap_apply_of_ne_of_ne]
-  have s10 : slotSmoothing true 1 = 0 := by simp [swap_apply_of_ne_of_ne]
-  have s23 : slotSmoothing true 2 = 3 := by simp [swap_apply_of_ne_of_ne]
-  have s32 : slotSmoothing true 3 = 2 := by simp [swap_apply_of_ne_of_ne]
   by_cases h₁ : D.crossing i k = p
   · rw [h₁, PerfectMatching.reconnect_val_self hqp] at hij
-    exact key 0 1 s01 h₁ hij.symm (insertCrossing_edgePair_inl_self b hqp hqe)
+    exact key 0 1 slotSmoothing_true_zero h₁ hij.symm (insertCrossing_edgePair_inl_self b hqp hqe)
       (insertCrossing_edgePair_inr_one b hqp hqe)
   by_cases h₂ : D.crossing i k = q
   · rw [h₂, PerfectMatching.reconnect_val_right hqp] at hij
-    exact key 1 0 s10 h₂ hij.symm (insertCrossing_edgePair_inl_right b hqp hqe)
+    exact key 1 0 slotSmoothing_true_one h₂ hij.symm (insertCrossing_edgePair_inl_right b hqp hqe)
       (insertCrossing_edgePair_inr_zero b hqp hqe)
   by_cases h₃ : D.crossing i k = D.edgePair.val p
   · rw [h₃, PerfectMatching.reconnect_val_val_self hqp] at hij
-    exact key 2 3 s23 h₃ hij.symm (insertCrossing_edgePair_inl_edgePair_self b hqp hqe)
+    exact key 2 3 slotSmoothing_true_two h₃ hij.symm
+      (insertCrossing_edgePair_inl_edgePair_self b hqp hqe)
       (insertCrossing_edgePair_inr_three b hqp hqe)
   by_cases h₄ : D.crossing i k = D.edgePair.val q
   · rw [h₄, PerfectMatching.reconnect_val_val_right hqp] at hij
-    exact key 3 2 s32 h₄ hij.symm (insertCrossing_edgePair_inl_edgePair_right b hqp hqe)
+    exact key 3 2 slotSmoothing_true_three h₄ hij.symm
+      (insertCrossing_edgePair_inl_edgePair_right b hqp hqe)
       (insertCrossing_edgePair_inr_two b hqp hqe)
   -- The arc avoids the new crossing.
   rw [PerfectMatching.reconnect_val_of_ne h₁ h₂ h₃ h₄] at hij
@@ -155,31 +153,26 @@ private theorem resolveCrossing_insertCrossing_not_edgePair {i j : Fin n} {k l :
     (hij : (D.edgePair.reconnect p (D.edgePair.val q)).val (D.crossing i k) = D.crossing j l) :
     ((D.insertCrossing p q b).resolveCrossing (Fin.last n) (!b)).edgePair.val
       (crossingSlotEquiv n (i, k)) = crossingSlotEquiv n (j, l) := by
-  have hpe : D.edgePair.val q ≠ p := fun h => hqe (by rw [← h, D.edgePair.apply_apply])
+  have hpe := D.edgePair.apply_ne_of_ne_apply hqe
   have key := D.resolveCrossing_insertCrossing_edgePair_of_slot (p := p) (q := q) b (!b) false
     (by cases b <;> rfl) (i := i) (j := j) (k := k) (l := l)
-  have s03 : slotSmoothing false 0 = 3 := by simp [swap_apply_of_ne_of_ne]
-  have s30 : slotSmoothing false 3 = 0 := by simp [swap_apply_of_ne_of_ne]
-  have s12 : slotSmoothing false 1 = 2 := by simp [swap_apply_of_ne_of_ne]
-  have s21 : slotSmoothing false 2 = 1 := by simp [swap_apply_of_ne_of_ne]
   by_cases h₁ : D.crossing i k = p
   · rw [h₁, PerfectMatching.reconnect_val_self hpe] at hij
-    exact key 0 3 s03 h₁ hij.symm (insertCrossing_edgePair_inl_self b hqp hqe)
+    exact key 0 3 slotSmoothing_false_zero h₁ hij.symm (insertCrossing_edgePair_inl_self b hqp hqe)
       (insertCrossing_edgePair_inr_three b hqp hqe)
   by_cases h₂ : D.crossing i k = D.edgePair.val q
   · rw [h₂, PerfectMatching.reconnect_val_right hpe] at hij
-    exact key 3 0 s30 h₂ hij.symm (insertCrossing_edgePair_inl_edgePair_right b hqp hqe)
+    exact key 3 0 slotSmoothing_false_three h₂ hij.symm
+      (insertCrossing_edgePair_inl_edgePair_right b hqp hqe)
       (insertCrossing_edgePair_inr_zero b hqp hqe)
   by_cases h₃ : D.crossing i k = D.edgePair.val p
   · rw [h₃, PerfectMatching.reconnect_val_val_self hpe, D.edgePair.apply_apply] at hij
-    exact key 2 1 s21 h₃ hij.symm (insertCrossing_edgePair_inl_edgePair_self b hqp hqe)
+    exact key 2 1 slotSmoothing_false_two h₃ hij.symm
+      (insertCrossing_edgePair_inl_edgePair_self b hqp hqe)
       (insertCrossing_edgePair_inr_one b hqp hqe)
   by_cases h₄ : D.crossing i k = q
-  · have hq : (D.edgePair.reconnect p (D.edgePair.val q)).val q = D.edgePair.val p := by
-      simpa only [D.edgePair.apply_apply] using
-        PerfectMatching.reconnect_val_val_right (D := D.edgePair) hpe
-    rw [h₄, hq] at hij
-    exact key 1 2 s12 h₄ hij.symm (insertCrossing_edgePair_inl_right b hqp hqe)
+  · rw [h₄, PerfectMatching.reconnect_val_val_of_ne hqe] at hij
+    exact key 1 2 slotSmoothing_false_one h₄ hij.symm (insertCrossing_edgePair_inl_right b hqp hqe)
       (insertCrossing_edgePair_inr_two b hqp hqe)
   -- The arc avoids the new crossing.
   rw [PerfectMatching.reconnect_val_of_ne h₁ h₂ h₃

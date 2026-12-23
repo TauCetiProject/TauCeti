@@ -53,7 +53,7 @@ theorem norm_formalDeriv_sqrtNorm {x : ℝ²} (hx : x ≠ 0) :
     ‖formalDeriv sqrtNorm x‖ = 1 / 2 * ‖x‖ ^ (-(1 / 2) : ℝ) := by
   have hfun : sqrtNorm = fun x : ℝ² ↦ ‖x‖ ^ (1 / 2 : ℝ) := funext sqrtNorm_apply
   rw [hfun, formalDeriv_eq_fderiv (hasFDerivAt_norm_rpow_of_ne _ hx).differentiableAt,
-    norm_fderiv_norm_rpow_of_ne _ hx]
+    norm_fderiv_norm_rpow _ (.inl hx)]
   norm_num
 
 /-- Almost everywhere, the `q`-th power of the norm of the formal derivative of `|x|^{1/2}` is
@@ -97,7 +97,9 @@ theorem isACLpOn_sqrtNorm_iff {p : ℝ≥0∞} : IsACLpOn sqrtNorm p univ ↔ p 
   · intro hp
     refine ⟨isACLOn_sqrtNorm, fun K _ hK ↦ ?_⟩
     rcases eq_or_ne p 0 with rfl | hp0
-    · exact memLp_zero_iff_aestronglyMeasurable.2 hm.restrict
+    · refine memLp_zero_iff.2 ⟨hm.restrict, (measure_mono (Set.subset_univ _)).trans_lt ?_⟩
+      rw [Measure.restrict_apply_univ]
+      exact hK.measure_lt_top
     have hptop : p ≠ ∞ := hp.ne_top
     refine (integrable_norm_rpow_iff hm.restrict hp0 hptop).1 ?_
     obtain ⟨R, hR⟩ := hK.isBounded.subset_ball (0 : ℝ²)

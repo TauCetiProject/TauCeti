@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.BesselPotential.Operator
 public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
+import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 
 /-!
@@ -54,6 +55,9 @@ Hilbert-space values with Plancherel's theorem transfer to any finite-dimensiona
   `∑ᵢ e_i u_i` are the `u_i`.
 * `TemperedDistribution.MemSobolev.compLp`: applying `L` to the values of an `Lᵖ` function in
   `H^{s,p}` gives an `Lᵖ` function in `H^{s,p}`.
+* `TemperedDistribution.MemSobolev.exists_component_norm_le`: if the complexification of a real
+  `L²` field `f` lies in `Hˢ`, so does the complexification of `⟪e, f⟫`, with norm at most that of
+  `f` when `‖e‖ ≤ 1`.
 -/
 
 public section
@@ -256,5 +260,42 @@ theorem MemSobolev.compLp {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : Lp F 
   ext φ
   rw [BesselPotentialSpace.toDistr_postcomp_apply, MemSobolev.toBesselPotentialSpace_toDistr,
     Lp.toTemperedDistribution_compLp_apply]
+
+section Complexification
+
+open TauCeti
+open scoped RealInnerProductSpace
+
+variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [CompleteSpace X]
+
+/-- **Components of a complexified real field.** If the complexification of a real field
+`f ∈ L²(E; X)` lies in `Hˢ`, then so does the complexification of its component `⟪e, f⟫`, with
+`Hˢ` norm at most that of `f` when `‖e‖ ≤ 1`. -/
+theorem MemSobolev.exists_component_norm_le {s : ℝ} {f : Lp X 2 (volume : Measure E)}
+    (hf : MemSobolev s 2
+      (Lp.toTemperedDistribution ((WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume f)))
+    {e : X} (he : ‖e‖ ≤ 1) :
+    ∃ hu : MemSobolev s 2 (Lp.toTemperedDistribution
+        ((Complex.ofRealCLM ∘L innerSL ℝ e).compLp f : Lp ℂ 2 (volume : Measure E))),
+      ‖hu.toBesselPotentialSpace‖ ≤ ‖hf.toBesselPotentialSpace‖ := by
+  set T := BesselPotentialSpace.postcomp E s 2 (innerSL ℂ (WithLp.complexificationOfRealₗᵢ X e))
+  have hw : (T hf.toBesselPotentialSpace).toDistr = Lp.toTemperedDistribution
+      ((Complex.ofRealCLM ∘L innerSL ℝ e).compLp f : Lp ℂ 2 (volume : Measure E)) :=
+    BesselPotentialSpace.toDistr_postcomp_innerSL_complexificationOfRealₗᵢ
+      (by
+        rw [MemSobolev.toBesselPotentialSpace_toDistr,
+          ← LinearIsometry.toContinuousLinearMap_compLp]) e
+  have hu := hw ▸ (T hf.toBesselPotentialSpace).memSobolev_toDistr
+  refine ⟨hu, ?_⟩
+  have hT : hu.toBesselPotentialSpace = T hf.toBesselPotentialSpace :=
+    BesselPotentialSpace.ext (by rw [MemSobolev.toBesselPotentialSpace_toDistr, hw])
+  rw [hT]
+  calc ‖T hf.toBesselPotentialSpace‖ ≤ ‖T‖ * ‖hf.toBesselPotentialSpace‖ := T.le_opNorm _
+    _ ≤ 1 * ‖hf.toBesselPotentialSpace‖ := by
+        gcongr
+        exact (BesselPotentialSpace.norm_postcomp_innerSL_complexificationOfRealₗᵢ_le e).trans he
+    _ = ‖hf.toBesselPotentialSpace‖ := one_mul _
+
+end Complexification
 
 end TemperedDistribution

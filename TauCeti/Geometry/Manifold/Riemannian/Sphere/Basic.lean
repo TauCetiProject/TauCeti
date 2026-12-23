@@ -49,6 +49,8 @@ Thurston's eight model geometries.
 * `TauCeti.mfderiv_subtypeVal_sphereTangentProj`, `TauCeti.sphereTangentProj_mfderiv_subtypeVal`,
   and `TauCeti.ker_sphereTangentProj`: ambient projection formula, left-inverse identity, and kernel
   characterization for `TauCeti.sphereTangentProj`.
+* `TauCeti.mvfderiv_subtypeVal_sphereTangentProj_of_inner_eq_zero`: the tangent vector projected
+  from a vector `u` orthogonal to the radius is `u` itself, read in `E`.
 * `TauCeti.edist_le_riemannianEDist_sphere`: the chordal distance in `E` is at most the round
   distance.
 
@@ -160,14 +162,16 @@ theorem coe_sphereTangentEquiv_apply (x : sphere (0 : E) 1)
   simp only [sphereTangentEquiv, LinearIsometryEquiv.trans_apply,
     LinearIsometryEquiv.coe_ofEq_apply]
   rw [LinearIsometry.equivRange_apply_coe]
-  exact mvfderiv_apply_eq_mfderiv_apply _ x v
+  exact (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ x v).trans
+    (NormedSpace.fromTangentSpace_apply _ _)
 
 /-- The image of a tangent vector to the sphere under the differential of the inclusion is the
 value of `TauCeti.sphereTangentEquiv` on it. -/
 theorem mvfderiv_subtypeVal_sphere_eq_sphereTangentEquiv (x : sphere (0 : E) 1)
     (v : TangentSpace (𝓡 n) x) :
     mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x v = sphereTangentEquiv x v := by
-  rw [coe_sphereTangentEquiv_apply, mvfderiv_apply_eq_mfderiv_apply]
+  rw [coe_sphereTangentEquiv_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
+  exact NormedSpace.fromTangentSpace_apply _ _
 
 /-- Reading a tangent vector to the unit sphere in the ambient inner product space `E` via
 `sphereTangentEquiv` is `C^m` for every `m : ℕ∞ω` (including `m = ω`). -/
@@ -188,7 +192,7 @@ theorem inner_coe_mvfderiv_subtypeVal_sphere (x : sphere (0 : E) 1)
     inner ℝ (x : E) (mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x v) = 0 := by
   have h := (sphereTangentEquiv x v).property
   rw [Submodule.mem_orthogonal_singleton_iff_inner_right, coe_sphereTangentEquiv_apply] at h
-  rwa [mvfderiv_apply_eq_mfderiv_apply]
+  rwa [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
 
 /-- Tangential projection of an ambient vector in `E` into the native tangent space
 `TangentSpace (𝓡 n) x` at `x : sphere (0 : E) 1`, as a continuous linear map. -/
@@ -221,6 +225,14 @@ theorem mfderiv_subtypeVal_sphereTangentProj (x : sphere (0 : E) 1) (u : E) :
   simp only [sphereTangentEquiv_sphereTangentProj, Submodule.coe_orthogonalProjectionOnto_apply,
     Submodule.starProjection_orthogonal_val,
     Submodule.starProjection_unit_singleton ℝ (norm_eq_of_mem_sphere x)]
+
+/-- Read in `E`, the tangent vector that `TauCeti.sphereTangentProj` assigns to an ambient vector
+`u` orthogonal to the radius vector `x` is `u` itself. -/
+theorem mvfderiv_subtypeVal_sphereTangentProj_of_inner_eq_zero {x : sphere (0 : E) 1} {u : E}
+    (hu : inner ℝ (x : E) u = 0) :
+    mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x (sphereTangentProj (n := n) x u) = u := by
+  rw [mvfderiv_subtypeVal_sphere_eq_sphereTangentEquiv, coe_sphereTangentEquiv_apply,
+    mfderiv_subtypeVal_sphereTangentProj, hu, zero_smul, sub_zero]
 
 /-- On an ambient vector already orthogonal to the radius vector `x`, `TauCeti.sphereTangentProj`
 agrees with `(TauCeti.sphereTangentEquiv x).symm`. -/

@@ -189,8 +189,11 @@ theorem trajLaw_ofMarkov_ae_action_eq [Countable S] [MeasurableSingletonClass S]
     (hπ : ∀ n s, π n s = PMF.pure (d n s)) :
     ∀ᵐ x ∂(ofMarkov π).trajLaw κ s, ∀ n, (x n).2 = d n (x n).1 := by
   refine ae_all_iff.2 fun n ↦ ?_
-  have h := Kernel.ae_compProd_ofPMF_of_eq_pure
-    (μ := ((ofMarkov π).trajLaw κ s).map (fun x ↦ (x n).1)) (hπ n)
+  have h := Measure.ae_compProd_of_ae_eq_dirac
+    (μ := ((ofMarkov π).trajLaw κ s).map (fun x ↦ (x n).1))
+    (κ := Kernel.ofPMF (π n))
+    (Set.countable_range _) <| Filter.Eventually.of_forall fun a ↦ by
+      rw [Kernel.ofPMF_apply, hπ, PMF.toMeasure_pure]
   rw [← trajLaw_ofMarkov_map_eval κ s n] at h
   exact ae_of_ae_map (measurable_pi_apply n).aemeasurable h
 

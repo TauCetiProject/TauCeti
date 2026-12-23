@@ -34,11 +34,30 @@ recovers `μ i` (`Multiset.map_fst_filter_sum_map_prodMk`).
 Summing the multiplicities of the distinct elements satisfying `p` counts the elements satisfying
 `p` (`Multiset.sum_filter_count_eq_countP`), the multiset form of Mathlib's
 `Finset.sum_filter_count_eq_countP` for lists.
+
+Removing the copies of `a` from a multiset and adding them back recovers it
+(`Multiset.filter_ne_add_replicate_count`).
+
+In a linear order, the cardinality splits into the counts above, below, and at a given element
+(`Multiset.card_eq_countP_gt_add_countP_lt_add_count`).
 -/
 
 public section
 
 namespace Multiset
+
+/-- The cardinality of a multiset is the number of elements above `a`, below `a`, and equal to
+`a`, counted with multiplicity. -/
+theorem card_eq_countP_gt_add_countP_lt_add_count {α : Type*} [LinearOrder α]
+    (s : Multiset α) (a : α) :
+    s.card = s.countP (a < ·) + s.countP (· < a) + s.count a := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons b s ih =>
+    rcases lt_trichotomy b a with h | h | h
+    · simp [h, h.not_gt, h.ne.symm, ih, add_comm, add_left_comm]
+    · simp [h, ih, add_assoc, add_comm, add_left_comm]
+    · simp [h, h.not_gt, h.ne, ih, add_assoc, add_comm, add_left_comm]
 
 /-- A map that fixes a multiset and preserves a predicate on its members also fixes the
 filtered multiset. -/
@@ -49,6 +68,12 @@ theorem map_filter_eq_filter_of_map_eq_self {α : Type*} {s : Multiset α} {f : 
   rw [Multiset.filter_map] at hm
   have h : s.filter (P ∘ f) = s.filter P := Multiset.filter_congr hP
   exact (congrArg (Multiset.map f) h).symm.trans hm
+
+/-- Removing the copies of `a` from a multiset and adding them back recovers it. -/
+theorem filter_ne_add_replicate_count {α : Type*} [DecidableEq α] (s : Multiset α) (a : α) :
+    s.filter (· ≠ a) + replicate (s.count a) a = s := by
+  conv_rhs => rw [← filter_add_not (· ≠ a) s]
+  simp [filter_eq']
 
 variable {α ι : Type*} (p : α → Prop) [DecidablePred p]
 

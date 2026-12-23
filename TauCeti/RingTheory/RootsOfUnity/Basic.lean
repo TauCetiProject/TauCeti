@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 import Mathlib.RingTheory.RootsOfUnity.CyclotomicUnits
 import TauCeti.Algebra.Group.Hom.Instances
 import TauCeti.GroupTheory.OrderOfElement.Cauchy
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Range
 
 /-!
 # Basic results on roots of unity
@@ -49,9 +50,14 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
 
 * `rootsOfUnity.pow_eq_one`: an element of `rootsOfUnity k M` has `k`-th power `1` in that
   subgroup.
+* `rootsOfUnity.eq_of_mul_eq_mul_left`: in a monoid with zero and left cancellation, a nonzero
+  multiple of a root of unity determines the root of unity.
 * `TauCeti.compHom_subtype_rootsOfUnity_bijective`: postcomposition with
   `(rootsOfUnity n M).subtype` is bijective on homomorphisms out of a monoid whose elements satisfy
   `g ^ n = 1`.
+* `AddMonoidHom.apply_surjective_iff_addOrderOf_eq`: if `n` is positive and `M` has enough
+  `n`-th roots of unity, an injective additive map into `μₙ(M)`-valued characters of a group
+  sends precisely the elements of order `n` to surjective characters.
 
 * `TauCeti.eq_one_of_pow_eq_one_of_sub_one_mem`: in a commutative ring without zero divisors, a
   root of unity that is congruent to `1` modulo an ideal not containing its order is `1`.
@@ -112,6 +118,14 @@ theorem _root_.rootsOfUnity.pow_eq_one {M : Type*} [CommMonoid M] {k : ℕ}
     (ζ : rootsOfUnity k M) : ζ ^ k = 1 :=
   Subtype.ext ζ.property
 
+/-- In a monoid with zero and left cancellation, a nonzero multiple of a root of unity determines
+the root of unity. For instance, the phase in the polar form of a nonzero complex number is
+unique. -/
+theorem _root_.rootsOfUnity.eq_of_mul_eq_mul_left {M : Type*} [CommMonoidWithZero M]
+    [IsLeftCancelMulZero M] {k : ℕ} {c : M} (hc : c ≠ 0) {ζ ζ' : rootsOfUnity k M}
+    (h : c * ((ζ : Mˣ) : M) = c * ((ζ' : Mˣ) : M)) : ζ = ζ' :=
+  Subtype.ext (Units.ext (mul_left_cancel₀ hc h))
+
 /-- An injective monoid homomorphism is injective on roots of unity. -/
 theorem restrictRootsOfUnity_injective {R S F : Type*} [CommMonoid R] [CommMonoid S]
     [FunLike F R S] [MonoidHomClass F R S] (f : F) (n : ℕ) (hf : Function.Injective f) :
@@ -127,6 +141,16 @@ theorem compHom_subtype_rootsOfUnity_bijective {G M : Type*} [Monoid G] [CommMon
         (G →* rootsOfUnity n M) →* (G →* Mˣ)) :=
   MonoidHom.compHom_bijective_of_forall_pow_eq_one Subtype.val_injective hG
     fun y hy ↦ ⟨⟨y, (mem_rootsOfUnity n y).2 hy⟩, rfl⟩
+
+/-- Suppose `M` has enough `n`-th roots of unity, with `n` positive. If `f` embeds an additive
+monoid into the `μ_n`-valued characters of an additive group `B`, then `f a` is onto `μ_n`
+exactly when `a` has order `n`. -/
+theorem _root_.AddMonoidHom.apply_surjective_iff_addOrderOf_eq {A B M : Type*}
+    [AddMonoid A] [AddGroup B] [CommMonoid M] {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity M n]
+    (f : A →+ B →+ Additive (rootsOfUnity n M)) (hf : Function.Injective f) (a : A) :
+    Function.Surjective (f a) ↔ addOrderOf a = n := by
+  rw [(f a).surjective_iff_addOrderOf_eq_natCard, addOrderOf_injective f hf,
+    Nat.card_congr Additive.toMul, HasEnoughRootsOfUnity.natCard_rootsOfUnity]
 
 variable {R : Type*} [CommRing R]
 

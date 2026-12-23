@@ -34,8 +34,12 @@ bundle gives back the Spin structure.
 
 * `CliffordAlgebra.spinToSpecialOrthogonal_comp_realCliffordSpinMulSign`: multiplying by a sign
   does not change the rotation.
+* `CliffordAlgebra.range_realCliffordSpinMulSign_comp_inr_eq_ker`: the signs are the kernel of the
+  vector action `Spin(n) → SO(n) ⊆ GL(ℝⁿ)`.
 * `CliffordAlgebra.realCliffordSpinMulSign_comp_inl`: multiplying by the trivial sign changes
   nothing.
+* `CliffordAlgebra.realCliffordSpinMulSign_comp_inr`: multiplying the identity by a sign is the
+  inclusion of the kernel of the double cover.
 * `CliffordAlgebra.realCliffordSpinMulSign_realCliffordSpinMulSign`: multiplying by `ε` and then by
   `ε'` is multiplying by `ε ε'`.
 
@@ -93,6 +97,26 @@ theorem subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign :
         (spinToSpecialOrthogonal (realCliffordForm n 0))).comp (MonoidHom.fst _ _) := by
   rw [MonoidHom.comp_assoc, spinToSpecialOrthogonal_comp_realCliffordSpinMulSign,
     MonoidHom.comp_assoc]
+
+/-- Multiplying the identity by a sign is the inclusion of the kernel of `Spin(n) → SO(n)`. -/
+@[simp]
+theorem realCliffordSpinMulSign_comp_inr :
+    (realCliffordSpinMulSign n).comp (MonoidHom.inr _ _) =
+      (realCliffordSpinDoubleCoverZero n).inl :=
+  MonoidHom.ext fun ε ↦ by simp
+
+/-- **The signs are the kernel of the vector action**: the elements `μ (1, ε)` of `Spin(n)` are
+exactly those acting trivially on `ℝⁿ` through `Spin(n) → SO(n) ⊆ GL(ℝⁿ)`. -/
+theorem range_realCliffordSpinMulSign_comp_inr_eq_ker :
+    ((realCliffordSpinMulSign n).comp (MonoidHom.inr _ _)).range =
+      (((QuadraticMap.specialOrthogonalGroup (realCliffordForm n 0)).subtype).comp
+        (spinToSpecialOrthogonal (realCliffordForm n 0))).ker := by
+  rw [realCliffordSpinMulSign_comp_inr,
+    (realCliffordSpinDoubleCoverZero n).range_inl_eq_ker_rightHom,
+    realCliffordSpinDoubleCoverZero_rightHom]
+  ext g
+  simp only [MonoidHom.mem_ker, MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype,
+    OneMemClass.coe_eq_one]
 
 /-- Multiplying by the trivial sign changes nothing: `μ (g, 1) = g`. -/
 @[simp]

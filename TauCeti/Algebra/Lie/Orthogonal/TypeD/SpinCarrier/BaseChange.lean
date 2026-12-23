@@ -214,7 +214,8 @@ theorem coordinateMap_surjective : Function.Surjective (coordinateMap n hn A).ho
 /-- The specialized coordinate morphism kills exactly the defining Hopf ideal. -/
 @[simp]
 theorem coordinateMap_ker :
-    RingHom.ker (coordinateMap n hn A).hom = (baseChangeDefiningIdeal n hn A).toIdeal := by
+    RingHom.ker (RingHomClass.toRingHom (coordinateMap n hn A).hom) =
+      (baseChangeDefiningIdeal n hn A).toIdeal := by
   unfold coordinateMap
   exact CommHopfAlgCat.mkQuotient_ker
     (GeneralLinear.coordinateHopfAlgebra A (dimension n)) (baseChangeDefiningIdeal n hn A)
@@ -658,7 +659,7 @@ theorem baseChangePointsMulEquiv_mapPointsFunctor_weightTorusToBaseChangeCoordin
       (TauCeti.serreRootGenerator (CartanMatrix.D n))
       (TauCeti.serreH ℚ (CartanMatrix.D n)) (rep n hn) (lattice n).toAddSubgroup
       (rep_kostantForm_mem_lattice n hn) (isNilpotent_rep_rootGenerator n hn)
-      (latticeBasis n) (basisWeight n) A (definingIdeal_def n hn) B q
+      (latticeBasis n) (basisWeight n) A B q
   rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
   unfold baseChangeDefiningIdeal weightTorusToBaseChangeCoordinateMap
   exact h

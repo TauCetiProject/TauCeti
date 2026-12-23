@@ -172,6 +172,24 @@ theorem covariantDeriv_sub {f g : V → W} (hf : DifferentiableAt ℝ f x)
   simp only [covariantDeriv_apply, fderiv_fun_sub hf hg, sub_apply, smul_sub]
   abel
 
+/-- The covariant derivative is additive: `∇_v (f + g) = ∇_v f + ∇_v g` for fields differentiable
+at `x`. -/
+theorem covariantDeriv_add {f g : V → W} (hf : DifferentiableAt ℝ f x)
+    (hg : DifferentiableAt ℝ g x) :
+    covariantDeriv b (fun y ↦ f y + g y) x = covariantDeriv b f x + covariantDeriv b g x := by
+  ext v
+  simp only [covariantDeriv_apply, fderiv_fun_add hf hg, add_apply, smul_add]
+  abel
+
+/-- The covariant derivative commutes with complex scalars: `∇_v (c f) = c ∇_v f`. -/
+theorem covariantDeriv_const_smul (c : ℂ) (f : V → W) :
+    covariantDeriv b (fun y ↦ c • f y) x = c • covariantDeriv b f x := by
+  ext v
+  have h : fderiv ℝ (fun y ↦ c • f y) x = c • fderiv ℝ f x :=
+    congrFun (fderiv_const_smul_field (f := f) c) x
+  simp only [covariantDeriv_apply, h, smul_apply, smul_add]
+  rw [smul_comm c (b x _), smul_comm c I]
+
 /-! ### Second covariant derivatives and the curvature -/
 
 /-- The second covariant derivative `∇_v ∇_w ψ` of a spinor field, expanded: the second derivative
@@ -424,7 +442,7 @@ value `ψ x` for the connection `b'`. -/
 theorem flatDirac_add_connection (b b' : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ψ : V → W) (x : V) :
     flatDirac ρ (b + b') ψ x = flatDirac ρ b ψ x + flatDirac ρ b' (fun _ ↦ ψ x) x := by
   simp only [flatDirac_eq_sum ρ (stdOrthonormalBasis ℝ V), covariantDeriv_apply, fderiv_fun_const,
-    Pi.zero_apply, zero_apply, zero_add, Pi.add_apply,
+    zero_apply, zero_add, Pi.add_apply,
     add_apply, add_smul, map_add, Finset.sum_add_distrib, add_assoc]
 
 /-- The flat Dirac operator is additive in fields differentiable at the point. -/
@@ -448,7 +466,7 @@ linear in the connection form. -/
 theorem flatDirac_smul_connection_const (c : ℝ) (φ : W) :
     flatDirac ρ (c • b) (fun _ ↦ φ) x = c • flatDirac ρ b (fun _ ↦ φ) x := by
   simp only [flatDirac_eq_sum ρ (stdOrthonormalBasis ℝ V), covariantDeriv_apply, fderiv_fun_const,
-    Pi.zero_apply, zero_apply, zero_add, Pi.smul_apply,
+    zero_apply, zero_add, Pi.smul_apply,
     smul_apply, smul_eq_mul, mul_smul, Finset.smul_sum,
     LinearMap.map_smul_of_tower]
 

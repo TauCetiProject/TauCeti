@@ -18,6 +18,8 @@ An isotropic splitting `D` of a hermitian Gram matrix `A` on `n` over a core `A�
 file builds new splittings from old ones by block computations with the frames.
 
 * `TauCeti.IsotropicSplitting.reindex`: the frames `k` and `l` reindexed along `e : p ≃ p'`.
+* `TauCeti.IsotropicSplitting.reindexAmbient`: the splitting of `A` reindexed along `e : n ≃ n'`,
+  with the rows of `k`, `l` and `ι` and the columns of the coordinates reindexed.
 * `TauCeti.IsotropicSplitting.comp`: a splitting `D₁` of `A` over `A₁` along `p` followed by a
   splitting `D₂` of `A₁` over `A₀` along `q` gives a splitting of `A` over `A₀` along `p ⊕ q`, with
   frames `(k₁, ι₁ k₂)`, `(l₁, ι₁ l₂)` and core embedding `ι₁ ι₂`. Its coordinates are computed in
@@ -118,6 +120,60 @@ theorem reindex_reindex {p'' : Type*} [Fintype p''] [DecidableEq p''] (e' : p' �
 
 end Reindex
 
+/-! ### Reindexing the ambient space -/
+
+variable {n' : Type*} [Fintype n']
+
+/-- The splitting of the Gram matrix `A` reindexed along `e : n ≃ n'`, with the same core, whose
+frames and core embedding are those of `D` with their rows reindexed along `e`. -/
+def reindexAmbient (D : IsotropicSplitting A A₀ p) (e : n ≃ n') :
+    IsotropicSplitting (Matrix.reindex e e A) A₀ p where
+  k := D.k.submatrix e.symm id
+  l := D.l.submatrix e.symm id
+  ι := D.ι.submatrix e.symm id
+  isHermitian := D.isHermitian.reindex e
+  isUnit_core := D.isUnit_core
+  gram_kk := by
+    rw [conjTranspose_submatrix, submatrix_mul_reindex_mul_submatrix, D.gram_kk]
+  gram_ll := by
+    rw [conjTranspose_submatrix, submatrix_mul_reindex_mul_submatrix, D.gram_ll]
+  gram_lk := by
+    rw [conjTranspose_submatrix, submatrix_mul_reindex_mul_submatrix, D.gram_lk]
+  gram_ιι := by
+    rw [conjTranspose_submatrix, submatrix_mul_reindex_mul_submatrix, D.gram_ιι]
+  gram_ιk := by
+    rw [conjTranspose_submatrix, submatrix_mul_reindex_mul_submatrix, D.gram_ιk]
+  gram_ιl := by
+    rw [conjTranspose_submatrix, submatrix_mul_reindex_mul_submatrix, D.gram_ιl]
+  card_eq := by rw [← Fintype.card_congr e, D.card_eq]
+
+section ReindexAmbient
+
+variable (D : IsotropicSplitting A A₀ p) (e : n ≃ n')
+
+@[simp] theorem reindexAmbient_k : (D.reindexAmbient e).k = D.k.submatrix e.symm id := (rfl)
+
+@[simp] theorem reindexAmbient_l : (D.reindexAmbient e).l = D.l.submatrix e.symm id := (rfl)
+
+@[simp] theorem reindexAmbient_ι : (D.reindexAmbient e).ι = D.ι.submatrix e.symm id := (rfl)
+
+@[simp] theorem reindexAmbient_kCoord :
+    (D.reindexAmbient e).kCoord = D.kCoord.submatrix id e.symm := by
+  rw [kCoord_def, kCoord_def, reindexAmbient_l, conjTranspose_submatrix, reindex_apply,
+    submatrix_mul_equiv]
+
+@[simp] theorem reindexAmbient_lCoord :
+    (D.reindexAmbient e).lCoord = D.lCoord.submatrix id e.symm := by
+  rw [lCoord_def, lCoord_def, reindexAmbient_k, conjTranspose_submatrix, reindex_apply,
+    submatrix_mul_equiv]
+
+@[simp] theorem reindexAmbient_ιCoord :
+    (D.reindexAmbient e).ιCoord = D.ιCoord.submatrix id e.symm := by
+  rw [ιCoord_def, ιCoord_def, reindexAmbient_ι, conjTranspose_submatrix, reindex_apply,
+    mul_submatrix_id_left, submatrix_mul_equiv]
+
+end ReindexAmbient
+
 /-! ### Composition -/
 
 /-- The **composite** of a splitting `D₁` of `A` over `A₁` along `p` and a splitting `D₂` of `A₁`
@@ -195,7 +251,7 @@ def hyperbolic (p : Type*) [Fintype p] [DecidableEq p] [IsEmpty n₀] (A₀ : Ma
   k := fromRows 0 1
   l := fromRows 1 0
   ι := 0
-  isHermitian := isHermitian_JD p R
+  isHermitian := isHermitian_JD
   isUnit_core := isUnit_of_subsingleton A₀
   gram_kk := by
     simp [JD, conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromBlocks,
@@ -235,7 +291,7 @@ def removePlanes (q : Type*) [Fintype q] [DecidableEq q] (hA₀ : A₀.IsHermiti
   l := fromRows (fromRows 1 0) 0
   ι := fromRows 0 1
   isHermitian := by
-    rw [IsHermitian, fromBlocks_conjTranspose, (isHermitian_JD q R).eq, hA₀.eq]
+    rw [IsHermitian, fromBlocks_conjTranspose, isHermitian_JD.eq, hA₀.eq]
     simp
   isUnit_core := hu
   gram_kk := by
@@ -290,7 +346,7 @@ def splitOff : IsotropicSplitting A (fromBlocks (JD q R) 0 0 A₀) p where
   isHermitian := D.isHermitian
   isUnit_core := by
     rw [isUnit_fromBlocks_zero₂₁]
-    exact ⟨isUnit_JD q R, D.isUnit_core⟩
+    exact ⟨isUnit_JD, D.isUnit_core⟩
   gram_kk := by
     rw [conjTranspose_submatrix, submatrix_mul_mul_submatrix, D.gram_kk]
     simp

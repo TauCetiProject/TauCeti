@@ -143,7 +143,7 @@ theorem simpleGains_congr_of_ae_eq_nnvolume (hτ : MonotoneOn τ (Set.Iic n))
     (hab : (fun u ↦ simpleHolding τ n a u ω) =ᵐ[TauCeti.nnvolume]
       (fun u ↦ simpleHolding ρ m b u ω)) (t : ℝ≥0) :
     simpleGains τ n a X t ω = simpleGains ρ m b X t ω := by
-  let e : ℝ≥0 ↪o ℝ := OrderEmbedding.subtype _
+  let e : ℝ≥0 ↪o ℝ := Nonneg.valOrderEmbedding
   have hτ' : MonotoneOn (fun j ↦ e (τ j)) (Set.Iic n) := e.monotone.comp_monotoneOn hτ
   have hρ' : MonotoneOn (fun j ↦ e (ρ j)) (Set.Iic m) := e.monotone.comp_monotoneOn hρ
   have hr : (fun u ↦ simpleHolding (fun j ↦ e (τ j)) n a u ω)

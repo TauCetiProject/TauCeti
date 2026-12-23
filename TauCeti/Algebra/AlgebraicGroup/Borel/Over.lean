@@ -139,7 +139,7 @@ theorem comapOfIso (hJ : IsBorelOver R L J) (e : H ≅ L) :
         FiniteTypeCommHopfAlgCat.baseChange (K := k)
           ⟨L, (finiteTypeCommHopfAlgProperty_iff L).2 inferInstance⟩ :=
       ObjectProperty.isoMk _ ((CommHopfAlgCat.baseChangeFunctor (K := k)).mapIso e)
-    rw [CommHopfAlgCat.baseChangeHopfIdeal_comapOfIso]
+    rw [CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective]
     exact (hJ.geometricFiber k).comapOfIso ek
 
 variable (J) in

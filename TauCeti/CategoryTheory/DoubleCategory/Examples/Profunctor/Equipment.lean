@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.DoubleCategory.Examples.Profunctor.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.LooseArrow.Basic
 public import TauCeti.CategoryTheory.FiberedCategory.Opposite
 public import TauCeti.CategoryTheory.Profunctor.Adjunction
+import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Adjunction.Basic
 
 /-!
 # Companions, conjoints, and fibrations in `ProfDbl`
@@ -155,33 +156,25 @@ end CompanionsConjoints
 
 section CompanionAdjunction
 
+private def companionData {C D : ProfDbl.{u}} (F : C ⟶ D) : Companion F where
+  loose := companion F
+  unit := companionUnit F
+  counit := companionCounit F
+  unit_vcomp_counit := companionUnit_vcomp_counit F
+  leftUnitorInv_vcomp_hcomp_unit_counit_vcomp_rightUnitor := companionUnit_hcomp_counit F
+
+private def conjointData {C D : ProfDbl.{u}} (F : C ⟶ D) : Conjoint F where
+  loose := conjoint F
+  unit := conjointUnit F
+  counit := conjointCounit F
+  unit_vcomp_counit := conjointUnit_vcomp_counit F
+  rightUnitorInv_vcomp_hcomp_counit_unit_vcomp_leftUnitor := conjointCounit_hcomp_unit F
+
 /-- For any functor `F : C ⟶ D`, `companion F` is left adjoint to `conjoint F` in
 `LooseBicat ProfDbl.{u}`. -/
 def companionAdjunction {C D : ProfDbl.{u}} (F : C ⟶ D) :
     @Bicategory.Adjunction (LooseBicat ProfDbl.{u}) _ ⟨C⟩ ⟨D⟩ (companion F) (conjoint F) :=
-  (ofProfCat.{u}).mapAdjunction (toFunctor F).toProfunctorAdjunction
-
-/-- The adjunction unit is the profunctor adjunction unit viewed as a globular cell. -/
-theorem companionAdjunction_unit_eq_globularOfNatTrans {C D : ProfDbl.{u}} (F : C ⟶ D) :
-    (companionAdjunction F).unit =
-      globularOfNatTrans (C := C) (D := C) (P := looseId C) (Q := companion F ⊙ conjoint F)
-        (toFunctor F).toProfunctorAdjunction.unit := by
-  simp only [companionAdjunction, StrictPseudofunctor.mapAdjunction, Pseudofunctor.mapAdjunction,
-    StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, StrictPseudofunctor.mapComp_eq_eqToIso]
-  -- The strict comparison maps have reflexive object transports.
-  erw [eqToIso_refl, eqToIso_refl, Iso.refl_inv, Iso.refl_hom, Category.id_comp, Category.comp_id]
-  rfl
-
-/-- The adjunction counit is the profunctor adjunction counit viewed as a globular cell. -/
-theorem companionAdjunction_counit_eq_globularOfNatTrans {C D : ProfDbl.{u}} (F : C ⟶ D) :
-    (companionAdjunction F).counit =
-      globularOfNatTrans (C := D) (D := D) (P := conjoint F ⊙ companion F) (Q := looseId D)
-        (toFunctor F).toProfunctorAdjunction.counit := by
-  simp only [companionAdjunction, StrictPseudofunctor.mapAdjunction, Pseudofunctor.mapAdjunction,
-    StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, StrictPseudofunctor.mapComp_eq_eqToIso]
-  -- The strict comparison maps have reflexive object transports.
-  erw [eqToIso_refl, eqToIso_refl, Iso.refl_inv, Iso.refl_hom, Category.id_comp, Category.comp_id]
-  rfl
+  (companionData F).adjunction (conjointData F)
 
 /-- The unit of `companionAdjunction F` is the loose composite of `companionUnit F` and
 `conjointUnit F`, precomposed with the inverse left unitor of `looseId C`. -/
@@ -189,8 +182,28 @@ theorem companionAdjunction_unit_eq_hcomp {C D : ProfDbl.{u}} (F : C ⟶ D) :
     (companionAdjunction F).unit =
       vcomp (leftUnitorInv (looseId C)) (hcomp (companionUnit F) (conjointUnit F))
         (Category.id_comp _) (Category.id_comp _) := by
-  rw [companionAdjunction_unit_eq_globularOfNatTrans,
-    Functor.toProfunctorAdjunction_unit_eq_framedHComp, vcomp_eq, hcomp_eq, leftUnitorInv_eq]
+  rw [companionAdjunction, Companion.adjunction_unit,
+    PseudoDoubleCategory.leftUnitorInv_looseId_eq_rightUnitorInv_looseId]
+  rfl
+
+/-- The counit of `companionAdjunction F` is the loose composite of `conjointCounit F` and
+`companionCounit F`, postcomposed with the left unitor of `looseId D`. -/
+theorem companionAdjunction_counit_eq_hcomp {C D : ProfDbl.{u}} (F : C ⟶ D) :
+    (companionAdjunction F).counit =
+      vcomp (hcomp (conjointCounit F) (companionCounit F)) (leftUnitor (looseId D))
+        (Category.id_comp _) (Category.id_comp _) := by
+  rw [companionAdjunction, Companion.adjunction_counit,
+    PseudoDoubleCategory.leftUnitor_looseId_eq_rightUnitor_looseId]
+  rfl
+
+/-- The adjunction unit is the profunctor adjunction unit viewed as a globular cell. -/
+theorem companionAdjunction_unit_eq_globularOfNatTrans {C D : ProfDbl.{u}} (F : C ⟶ D) :
+    (companionAdjunction F).unit =
+      globularOfNatTrans (C := C) (D := C) (P := looseId C) (Q := companion F ⊙ conjoint F)
+        (toFunctor F).toProfunctorAdjunction.unit := by
+  rw [companionAdjunction_unit_eq_hcomp, Functor.toProfunctorAdjunction_unit_eq_framedHComp,
+    vcomp_eq, hcomp_eq, leftUnitorInv_eq]
+  symm
   simp only [globularOfNatTrans_eq]
   -- Tight identity functors reduce to identity frames of the underlying profunctors.
   erw [Profunctor.framedVComp_globular_left]
@@ -202,14 +215,14 @@ theorem companionAdjunction_unit_eq_hcomp {C D : ProfDbl.{u}} (F : C ⟶ D) :
     NatTrans.comp_app_app_apply, Profunctor.whiskerLeft₂IdIso_hom_app_app_apply,
     NatTrans.comp_app_app_apply]
 
-/-- The counit of `companionAdjunction F` is the loose composite of `conjointCounit F` and
-`companionCounit F`, postcomposed with the left unitor of `looseId D`. -/
-theorem companionAdjunction_counit_eq_hcomp {C D : ProfDbl.{u}} (F : C ⟶ D) :
+/-- The adjunction counit is the profunctor adjunction counit viewed as a globular cell. -/
+theorem companionAdjunction_counit_eq_globularOfNatTrans {C D : ProfDbl.{u}} (F : C ⟶ D) :
     (companionAdjunction F).counit =
-      vcomp (hcomp (conjointCounit F) (companionCounit F)) (leftUnitor (looseId D))
-        (Category.id_comp _) (Category.id_comp _) := by
-  rw [companionAdjunction_counit_eq_globularOfNatTrans,
-    Functor.toProfunctorAdjunction_counit_eq_framedHComp, vcomp_eq, hcomp_eq, leftUnitor_eq]
+      globularOfNatTrans (C := D) (D := D) (P := conjoint F ⊙ companion F) (Q := looseId D)
+        (toFunctor F).toProfunctorAdjunction.counit := by
+  rw [companionAdjunction_counit_eq_hcomp, Functor.toProfunctorAdjunction_counit_eq_framedHComp,
+    vcomp_eq, hcomp_eq, leftUnitor_eq]
+  symm
   simp only [globularOfNatTrans_eq]
   -- Tight identity functors reduce to identity frames of the underlying profunctors.
   erw [Profunctor.framedVComp_globular_right]

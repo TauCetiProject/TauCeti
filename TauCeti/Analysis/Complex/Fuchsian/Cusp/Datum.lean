@@ -32,6 +32,8 @@ cusp).
 * `Subgroup.CuspDatum.mem_stabilizer_iff_conj`: the conjugated stabilizer of the cusp is exactly
   the group of translations by `width * ℤ`.
 * `Subgroup.CuspDatum.ext`: a cusp datum is determined by its scaling.
+* `Subgroup.CuspDatum.exists_mem_coe_eq_generator`: the generator of a cusp datum lifts to
+  every subgroup of `SL(2, ℝ)` with image `Γ`.
 * `Subgroup.IsCuspPoint.exists_cuspDatum`: for a discrete `Γ`, every cusp point and every scaling
   sending it to `∞` carry a cusp datum.
 * `Subgroup.commute_of_smul_parabolicFixedPoint`: for a discrete `Γ`, an element fixing the fixed
@@ -310,6 +312,19 @@ theorem ext {D D' : Γ.CuspDatum} (hσ : D.scaling = D'.scaling) : D = D' := by
   simp_all
 
 end CuspDatum
+
+/-- For `Γ'` lifting `Γ`, every element of `Γ` lifts to `Γ'`. -/
+theorem exists_mem_coe_eq_of_mem {Γ' : _root_.Subgroup SL(2, ℝ)}
+    (hΓ : Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))) = Γ) {γ : PSL(2, ℝ)}
+    (hγ : γ ∈ Γ) : ∃ g ∈ Γ', (g : PSL(2, ℝ)) = γ := by
+  obtain ⟨g, hg, hgγ⟩ := _root_.Subgroup.mem_map.mp ((SetLike.ext_iff.mp hΓ _).mpr hγ)
+  exact ⟨g, hg, hgγ⟩
+
+/-- For `Γ'` lifting `Γ`, the generator of a cusp datum lifts to `Γ'`. -/
+theorem CuspDatum.exists_mem_coe_eq_generator {Γ' : _root_.Subgroup SL(2, ℝ)}
+    (hΓ : Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))) = Γ) (D : Γ.CuspDatum) :
+    ∃ g ∈ Γ', (g : PSL(2, ℝ)) = D.generator :=
+  exists_mem_coe_eq_of_mem hΓ D.generator.property
 
 /-- Enlarging the subgroup sends a normalized cusp datum to the orbit of its cusp point. -/
 @[simp]

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.TwoForm.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
-import TauCeti.Geometry.Manifold.Algebra.SMul
+import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 
 /-!
 # Kernels of pulled-back smooth two-forms
@@ -27,7 +27,11 @@ form to the other there
 diffeomorphism which is symplectic at that point.
 In particular, a two-form invariant under the translation by `g` of an action by smooth maps is
 nondegenerate at `g • y` exactly when it is nondegenerate at `y`
-(`TauCeti.SmoothTwoForm.nondegenerate_bilinFormAt_smul_iff`).
+(`TauCeti.SmoothTwoForm.nondegenerate_bilinFormAt_smul_iff`), and likewise for a two-form invariant
+under a diffeomorphism (`TauCeti.SmoothTwoForm.nondegenerate_bilinFormAt_diffeomorph_iff`).
+
+The pullback of a smooth two-form along a `C¹` map is continuous
+(`TauCeti.SmoothTwoForm.isSmoothForm_mpullback`).
 -/
 
 public section
@@ -81,16 +85,10 @@ theorem nondegenerate_bilinFormAt_iff_of_eval₂_mfderiv_eq {θ : SmoothTwoForm 
     {η : SmoothTwoForm J Q} {z : Z} (hdp : Bijective (mfderiv I J p z))
     (h : ∀ v w : TangentSpace I z,
       η.eval₂ (p z) (mfderiv I J p z v) (mfderiv I J p z w) = θ.eval₂ z v w) :
-    (θ.bilinFormAt z).Nondegenerate ↔ (η.bilinFormAt (p z)).Nondegenerate := by
-  let L := LinearEquiv.ofBijective (mfderiv I J p z).toLinearMap hdp
-  have hL : LinearMap.BilinForm.congr L (θ.bilinFormAt z) = η.bilinFormAt (p z) := by
-    ext a b
-    obtain ⟨v, rfl⟩ := L.surjective a
-    obtain ⟨w, rfl⟩ := L.surjective b
-    rw [LinearMap.BilinForm.congr_apply, L.symm_apply_apply, L.symm_apply_apply,
-      SmoothForm.bilinFormAt_apply, SmoothForm.bilinFormAt_apply]
-    exact (h v w).symm
-  rw [← LinearMap.BilinForm.nondegenerate_congr_iff L, hL]
+    (θ.bilinFormAt z).Nondegenerate ↔ (η.bilinFormAt (p z)).Nondegenerate :=
+  nondegenerate_bilinFormAt_iff_of_eval₂_eq
+    (LinearEquiv.ofBijective (mfderiv I J p z).toLinearMap hdp) fun v w ↦
+      (SmoothForm.bilinFormAt_apply _ _ _ _).trans (h v w)
 
 /-- If the derivative of `p` at `z` is bijective, the pullback `p^* η` is nondegenerate at `z`
 exactly when `η` is nondegenerate at `p z`. -/
@@ -112,5 +110,19 @@ theorem nondegenerate_bilinFormAt_smul_iff {G : Type*} [Group G] [MulAction G Z]
       fun w ↦ ⟨_, ContMDiffConstSMul.mfderiv_smul_mfderiv_inv_smul (n := ∞) (by simp) g y rfl w⟩⟩
   conv_rhs => rw [← hη]
   exact (nondegenerate_bilinFormAt_mpullback_iff _ _ hd).symm
+
+/-- If a two-form `η` is invariant under a diffeomorphism `φ`, then `η` is nondegenerate at `φ z`
+exactly when it is nondegenerate at `z`. -/
+theorem nondegenerate_bilinFormAt_diffeomorph_iff (φ : Z ≃ₘ⟮I, I⟯ Z) {η : SmoothTwoForm I Z}
+    (hη : SmoothForm.mpullback φ φ.contMDiff η = η) (z : Z) :
+    (η.bilinFormAt (φ z)).Nondegenerate ↔ (η.bilinFormAt z).Nondegenerate := by
+  have hinv := φ.isInvertible_mfderiv (x := z) (by simp)
+  conv_rhs => rw [← hη]
+  exact (nondegenerate_bilinFormAt_mpullback_iff _ _ ⟨hinv.injective, hinv.surjective⟩).symm
+
+/-- The pullback `p^* η` of a smooth two-form along a `C¹` map is continuous. -/
+theorem isSmoothForm_mpullback {η : SmoothTwoForm J Q} (hp : ContMDiff I J 1 p) :
+    IsSmoothForm I 0 (mpullback I J p η.val) :=
+  ((SmoothForm.isSmoothForm η).of_le (by simp)).mpullback (by simpa using hp)
 
 end TauCeti.SmoothTwoForm
