@@ -13,6 +13,7 @@ import TauCeti.RingTheory.FiniteType.EqualizerIdeal
 import TauCeti.RingTheory.Ideal.IsAugmentation
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
@@ -415,6 +416,27 @@ section Tower
 variable (T : Type*) [CommRing T] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
   {M : Type*} [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
 
+/-- Extension of the coefficients for generalized eigenspaces, given that for the primary component
+of the kernel of `S ⊗[R] A → S`. -/
+private theorem maxGenEigenspace_toAlgHom_comp_aux (χ : A →ₐ[R] S)
+    (h : (((RingHom.ker (χ.liftEquiv R S A S : S ⊗[R] A →+* S)).map
+        (Algebra.TensorProduct.map (IsScalarTower.toAlgHom R S T) (AlgHom.id R A) :
+          S ⊗[R] A →+* T ⊗[R] A)).primaryComponent (T ⊗[R] M)).restrictScalars T =
+      Submodule.span T (AlgebraTensorModule.map (Algebra.linearMap S T)
+        (LinearMap.id (R := R) (M := M)) ''
+          (RingHom.ker (χ.liftEquiv R S A S : S ⊗[R] A →+* S)).primaryComponent (S ⊗[R] M))) :
+    ((IsScalarTower.toAlgHom R S T).comp χ).maxGenEigenspace M =
+      ((χ.maxGenEigenspace M).baseChange T).map
+        (AlgebraTensorModule.cancelBaseChange R S T T M).toLinearMap := by
+  have hf : (IsScalarTower.toAlgHom R S T).toLinearMap.rTensor M =
+      (AlgebraTensorModule.map (Algebra.linearMap S T) (LinearMap.id (R := R) (M := M))
+        ).restrictScalars R := by
+    ext
+    simp
+  rw [Submodule.map_cancelBaseChange_baseChange, maxGenEigenspace_def, maxGenEigenspace_def,
+    ker_liftEquiv_toAlgHom_comp, Submodule.coe_restrictScalars, hf, LinearMap.coe_restrictScalars,
+    h]
+
 /-- **Generalized eigenspaces commute with extension of the coefficients.** Let `R → S → T` be a
 tower with `T` projective over `S`, for instance a tower of fields. The generalized eigenspace of `χ
 : A →ₐ[R] S`, viewed as a character with values in `T`, is the extension of scalars to `T` of the
@@ -422,10 +444,8 @@ generalized `χ`-eigenspace, inside `T ⊗[S] (S ⊗[R] M) ≃ T ⊗[R] M`. -/
 theorem maxGenEigenspace_toAlgHom_comp [Module.Projective S T] (χ : A →ₐ[R] S) :
     ((IsScalarTower.toAlgHom R S T).comp χ).maxGenEigenspace M =
       ((χ.maxGenEigenspace M).baseChange T).map
-        (AlgebraTensorModule.cancelBaseChange R S T T M).toLinearMap := by
-  rw [Submodule.map_cancelBaseChange_baseChange, maxGenEigenspace_def, maxGenEigenspace_def,
-    ker_liftEquiv_toAlgHom_comp, Submodule.coe_restrictScalars]
-  exact (isBaseChange_tensorProduct_map T
+        (AlgebraTensorModule.cancelBaseChange R S T T M).toLinearMap :=
+  χ.maxGenEigenspace_toAlgHom_comp_aux T <| (isBaseChange_tensorProduct_map T
     (IsBaseChange.linearMap S T)).restrictScalars_primaryComponent_map_of_projective
       (TauCeti.CentralBaseChange.algebraTensorModuleMap_linearMap_smul T) _
 
@@ -436,10 +456,8 @@ theorem maxGenEigenspace_toAlgHom_comp_of_flat_of_fg_ker [Module.Flat S T] (χ :
     (hχ : (RingHom.ker (χ.liftEquiv R S A S : S ⊗[R] A →+* S)).FG) :
     ((IsScalarTower.toAlgHom R S T).comp χ).maxGenEigenspace M =
       ((χ.maxGenEigenspace M).baseChange T).map
-        (AlgebraTensorModule.cancelBaseChange R S T T M).toLinearMap := by
-  rw [Submodule.map_cancelBaseChange_baseChange, maxGenEigenspace_def, maxGenEigenspace_def,
-    ker_liftEquiv_toAlgHom_comp, Submodule.coe_restrictScalars]
-  exact (isBaseChange_tensorProduct_map T
+        (AlgebraTensorModule.cancelBaseChange R S T T M).toLinearMap :=
+  χ.maxGenEigenspace_toAlgHom_comp_aux T <| (isBaseChange_tensorProduct_map T
     (IsBaseChange.linearMap S T)).restrictScalars_primaryComponent_map_of_flat
       (TauCeti.CentralBaseChange.algebraTensorModuleMap_linearMap_smul T) hχ
 
