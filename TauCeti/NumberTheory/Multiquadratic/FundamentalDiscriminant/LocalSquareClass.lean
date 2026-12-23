@@ -103,25 +103,23 @@ theorem infinite_isFundamentalDiscr_isSquare_div (S : Finset Nat.Primes)
     have : q ≤ S.sup Subtype.val := Finset.le_sup (f := Subtype.val) h
     omega
   -- Force ramification at a prime larger than every discriminant in the putative list.
-  have hr0 : (r.val : ℚ_[r]) ≠ 0 := Nat.cast_ne_zero.mpr hprime.ne_zero
-  let b := Function.update a r (Units.mk0 _ hr0)
+  let b := Function.update a r (padicPrimeUnit r.val)⁻¹
   obtain ⟨D, hD, hs, hloc⟩ := exists_isFundamentalDiscr_isSquare_div (insert r S) b s
   have hbound : D.natAbs ≤ n := by
     refine hn ⟨D, ⟨hD, hs, fun p hp => ?_⟩, rfl⟩
     simpa [b, Function.update_of_ne (ne_of_mem_of_not_mem hp hr)] using
       hloc p (Finset.mem_insert_of_mem hp)
   have hdvd : (r.val : ℤ) ∣ D := by
-    obtain ⟨y, hy⟩ := hloc r (Finset.mem_insert_self _ _)
-    simp only [b, Function.update_self, Units.val_mk0, ← sq, div_eq_iff hr0] at hy
-    have hy0 : y ≠ 0 := by
-      rintro rfl
-      simp [hD.ne_zero] at hy
     by_contra h
-    have hv := congrArg Padic.valuation hy
-    rw [Padic.valuation_intCast, padicValInt.eq_zero_of_not_dvd h,
-      Padic.valuation_mul (pow_ne_zero _ hy0) hr0, Padic.valuation_pow, Padic.valuation_p] at hv
-    norm_num at hv
-    omega
+    let u := Units.mk0 (D : ℚ_[r]) (Int.cast_ne_zero.mpr hD.ne_zero)
+    have hu : (normalizedValuation ℚ_[r] u).toAdd = 0 := by
+      rw [Padic.toAdd_normalizedValuation_eq_valuation, Units.val_mk0, Padic.valuation_intCast,
+        padicValInt.eq_zero_of_not_dvd h, Nat.cast_zero]
+    apply not_isSquare_mul_of_isUniformizer_of_even_toAdd_normalizedValuation
+      (isUniformizer_padicPrimeUnit r.val) (w := u) (hu ▸ Even.zero)
+    rw [← Units.isSquare_coe_iff, Units.val_mul, Units.val_mk0, mul_comm]
+    simpa only [b, Function.update_self, Units.val_inv_eq_inv_val, div_inv_eq_mul] using
+      hloc r (Finset.mem_insert_self _ _)
   have : q ≤ D.natAbs := Nat.le_of_dvd (Int.natAbs_pos.mpr hD.ne_zero) (Int.natCast_dvd.mp hdvd)
   omega
 
