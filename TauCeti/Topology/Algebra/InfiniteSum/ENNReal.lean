@@ -106,6 +106,8 @@ closed interval counts every integer at most twice.
 * `ENNReal.tsum_le_tsum_mul_sq_of_inj_mem_prod`: when an injective map `ι : I → P × P` lands each
   index `i` in a product `S y ×ˢ S y` with `v i ≤ w y` and `(S y).encard ≤ c y`, then
   `∑' i, v i ≤ ∑' y, w y * (c y) ^ 2`.
+* `ENNReal.tsum_le_mul_tsum_of_pair_blocks`: block sums bounded by sums over their pairs add up
+  to a sum over the set of all pairs, when no pair lies over two blocks.
 * `ENNReal.tsum_le_tsum_card_sub_one_mul`: if `c i = 0` and each `c j` is at most the sum of `e B`
   over the finite sets `B ∋ i, j`, then `∑_j c j ≤ ∑_{B ∋ i} (|B| - 1) e B`.
 * `ENNReal.tsum_pow_mul_le_of_le_mul_add`: summing a decay `aₖ₊₁ ≤ q (aₖ + bₖ)` against the
@@ -128,6 +130,10 @@ PBC), `src/New/Spanning/RemainingTerms/Count.lean`: `New.Filling.tsum_le_tsum_mu
 and the pair-over-lattice counting step of `New.Filling.sum_pairDiscriminant_inv_le_tsum`,
 generalized to arbitrary universes, inequality weight bounds `v i ≤ w y`, and variable fibre
 bounds `c : Y → ℝ≥0∞`.
+`ENNReal.tsum_le_mul_tsum_of_pair_blocks` is adapted from `New.Filling.tsum_le_of_pair_blocks` in
+`src/New/Spanning/RemainingTerms/Sum.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), which descends from `grh-lean`.
 -/
 
 public section
@@ -510,6 +516,23 @@ theorem tsum_le_tsum_mul_sq_of_inj_mem_prod {P : Type*} {ι : I → P × P}
       rw [Set.encard_prod, ENat.toENNReal_mul]
     _ ≤ c y * c y := mul_le_mul' (h_card y) (h_card y)
     _ = (c y) ^ 2 := (sq (c y)).symm
+
+/-- **Sums over blocks by pairs.** Let the pairs `(a, b)` with `a ∈ A i` and `b ∈ B i` lie in `T`,
+and let no pair lie over two blocks `i ≠ j`. If each `g i` is at most the sum of `k * w` over the
+pairs of block `i`, then `∑' i, g i ≤ k * ∑' q : T, w q`. -/
+theorem tsum_le_mul_tsum_of_pair_blocks {ι α : Type*} {A B : ι → Set α} {T : Set (α × α)}
+    {g : ι → ℝ≥0∞} {k : ℝ≥0∞} (w : α × α → ℝ≥0∞)
+    (mem : ∀ i (a : A i) (b : B i), (a.val, b.val) ∈ T)
+    (unique : ∀ i j (a b : α), a ∈ A i → b ∈ B i → a ∈ A j → b ∈ B j → i = j)
+    (bound : ∀ i, g i ≤ ∑' q : A i × B i, k * w (q.1, q.2)) :
+    ∑' i, g i ≤ k * ∑' q : T, w q := by
+  let pair (x : Σ i, A i × B i) : T := ⟨(x.2.1, x.2.2), mem x.1 x.2.1 x.2.2⟩
+  have inj : pair.Injective := by
+    rintro ⟨i, ⟨a, ha⟩, b, hb⟩ ⟨j, ⟨_, ha'⟩, _, hb'⟩ ⟨⟩
+    cases unique i j a b ha hb ha' hb'
+    rfl
+  exact (tsum_le_tsum bound).trans <| (tsum_sigma' fun x ↦ k * w (pair x)).symm.trans_le <|
+    (tsum_comp_le_tsum_of_injective inj fun q : T ↦ k * w q).trans_eq ENNReal.tsum_mul_left
 
 /-- **Row sums from bounds by the sets containing a pair of sites.** If `c i = 0` and, for every
 `j ≠ i`, `c j` is at most the sum of `e B` over the sets `B` containing both `i` and `j`, then
