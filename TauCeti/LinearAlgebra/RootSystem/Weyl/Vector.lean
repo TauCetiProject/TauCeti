@@ -412,8 +412,8 @@ theorem coroot'_add_weylVector {i : ι} (hi : i ∈ b.support) (x : M) :
 
 /-- If the value of a simple coroot at `y` is a positive integer, then its value at `y - ρ` is a
 natural number. -/
-theorem exists_natCast_eq_coroot'_sub_weylVector {i : ι} (hi : i ∈ b.support) {y : M} {m : ℤ}
-    (h : P.coroot' i y = m) (hm : 0 < m) :
+theorem _root_.RootPairing.exists_natCast_eq_coroot'_sub_weylVector {i : ι} (hi : i ∈ b.support)
+    {y : M} {m : ℤ} (h : P.coroot' i y = m) (hm : 0 < m) :
     ∃ n : ℕ, P.coroot' i (y - weylVector P b) = n :=
   ⟨(m - 1).toNat, by
     rw [map_sub, h, coroot'_weylVector P b hi, ← Int.cast_natCast,

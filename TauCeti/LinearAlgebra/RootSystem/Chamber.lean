@@ -49,6 +49,8 @@ Weyl-invariant.
 * `RootPairing.isRegularWeight_smul` and `RootPairing.isRegularWeight_neg`: regularity is
   invariant under the Weyl group and under negation.
 * `RootPairing.IsRegularWeight.ne_zero`: if there is a root, a regular weight is nonzero.
+* `RootPairing.isRegularWeight_iff_forall_posRoots`: regularity can be checked on the positive
+  roots of a base.
 * `RootPairing.smul_dominantChamber` and `RootPairing.smul_openDominantChamber`: an automorphism
   of the root pairing carries both chambers of a base to those of the transported base.
 * `RootPairing.mem_openDominantChamber_of_isRegularWeight` and
@@ -84,6 +86,8 @@ Weyl-invariant.
 * `RootPairing.root'_pos_of_isPos` and `RootPairing.root'_neg_of_not_isPos`: on the coweight
   space, where the simple roots are positive, so are the positive roots, and the negative roots
   are negative.
+* `RootPairing.Base.root'_pos_of_isPos_of_ne`: where one simple root is nonnegative and the others
+  are positive, every other positive root of a reduced pairing is positive.
 * `RootPairing.Base.exists_forall_root'_eq`: over a field the simple roots take arbitrary
   prescribed values at some point of the coweight space.
 
@@ -164,6 +168,15 @@ lemma isRegularWeight_smul (w : P.weylGroup) (x : M) :
 @[simp]
 lemma isRegularWeight_neg (x : M) : IsRegularWeight P (-x) ↔ IsRegularWeight P x := by
   simp only [isRegularWeight_iff, map_neg, neg_ne_zero]
+
+/-- **Regularity can be checked on the positive roots**: the coroot functional of the negative of a
+root is the negative of its coroot functional, and every root is positive or negative. -/
+lemma isRegularWeight_iff_forall_posRoots [CharZero R] (b : P.Base) (x : M) :
+    IsRegularWeight P x ↔ ∀ i ∈ posRoots P b, P.coroot' i x ≠ 0 := by
+  refine ⟨fun h i _ ↦ h i, fun h i ↦ ?_⟩
+  rcases mem_posRoots_or_mem_negRoots P b i with hi | hi
+  · exact h i hi
+  · simpa using h _ ((reflectionPerm_self_mem_posRoots_iff_mem_negRoots P b i).2 hi)
 
 /-! ### The dominant chamber -/
 
@@ -662,6 +675,35 @@ theorem root'_neg_of_not_isPos (hx : ∀ i ∈ b.support, 0 < P.root' i x) {j : 
   -- translation is an order isomorphism, so it is strictly monotone
   have : AddLeftStrictMono R := ⟨fun a _ _ h ↦ (OrderIso.addLeft a).strictMono h⟩
   simpa [root', root_neg_index] using root'_pos_of_isPos hx ((Base.IsPos.neg_iff_not b j).mpr hj)
+
+/-- In a reduced pairing, a positive root other than the simple root `αᵢ` is positive wherever
+`αᵢ` is nonnegative and the other simple roots are positive. -/
+theorem Base.root'_pos_of_isPos_of_ne [P.IsReduced] (b : P.Base) {i : ι}
+    (hi : i ∈ b.support) {z : N} (hz0 : 0 ≤ P.root' i z)
+    (hz : ∀ l ∈ b.support, l ≠ i → 0 < P.root' l z) {j : ι} (hj : b.IsPos j) (hji : j ≠ i) :
+    0 < P.root' j z := by
+  let := P.indexNeg
+  obtain ⟨n, hn⟩ := (P.rootLE_iff_exists_nat b).mp ((P.rootLE_zero_left_iff b _).mpr
+    (root_mem_posRootCone_of_mem_posRoots P b ((mem_posRoots P b j).mpr hj)))
+  rw [sub_zero] at hn
+  have hneg : P.root j ≠ -P.root i := fun h ↦ by
+    have : j = -i := P.root.injective (by rw [h, root_neg_index])
+    exact (Base.IsPos.neg_iff_not b i).mp (by rwa [← this]) (b.isPos_of_mem_support hi)
+  -- some other simple root occurs in `αⱼ`
+  obtain ⟨l, hl, hli, hnl⟩ : ∃ l ∈ b.support, l ≠ i ∧ n l ≠ 0 := by
+    by_contra! h
+    rw [Finset.sum_eq_single_of_mem i hi fun l hl hli ↦ by rw [h l hl hli, zero_smul]] at hn
+    have := LinearIndependent.pair_iff.mp (IsReduced.linearIndependent P hji hneg) 1 (-(n i : R))
+      (by rw [hn, one_smul, neg_smul, Nat.cast_smul_eq_nsmul, add_neg_cancel])
+    exact one_ne_zero this.1
+  have hsum : P.root' j z = ∑ l ∈ b.support, n l • P.root' l z := by
+    simp only [root', hn, map_sum, map_nsmul, LinearMap.sum_apply, LinearMap.smul_apply]
+  have : AddLeftStrictMono R := ⟨fun a _ _ h ↦ (OrderIso.addLeft a).strictMono h⟩
+  rw [hsum]
+  refine Finset.sum_pos' (fun m hm ↦ ?_) ⟨l, hl, nsmul_pos (hz l hl hli) hnl⟩
+  rcases eq_or_ne m i with rfl | h
+  · exact nsmul_nonneg hz0 _
+  · exact nsmul_nonneg (hz m hm h).le _
 
 end RootValues
 

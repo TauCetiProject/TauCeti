@@ -16,16 +16,23 @@ import TauCeti.CategoryTheory.Subobject.Limits
 
 In an abelian category, the quotient of an object by a maximal subobject is simple: the cokernel
 of a monomorphism `i : X ⟶ Y` whose subobject `Subobject.mk i` is a coatom of the subobject
-lattice of `Y` is a simple object. This is how maximal subobjects produce simple quotients, for
-instance when a projective cover of a finitely generated object is assembled from projective
+lattice of `Y` is a simple object. This is how maximal subobjects produce simple quotients,
+for instance when a projective cover of a finitely generated object is assembled from projective
 covers of its simple quotients. Conversely, the kernel of an epimorphism onto a simple object is a
 maximal subobject, so an object with a simple quotient has a maximal subobject.
+
+Relative to a subobject `B`, the same holds for a subobject `A ≤ B`: `A` is maximal below `B`,
+that is `A ⋖ B`, exactly when the quotient `B / A` is simple. This identifies the composition
+series of the subobject lattice, whose steps are coverings, with the chains of subobjects whose
+successive quotients are simple.
 
 ## Main results
 
 * `TauCeti.simple_cokernel_of_isCoatom`: the cokernel of a maximal subobject is simple.
 * `TauCeti.isCoatom_kernelSubobject`: the kernel of an epimorphism onto a simple object is a
   maximal subobject.
+* `CategoryTheory.Subobject.covBy_iff_simple_cokernel`: for subobjects `A ≤ B`, `A ⋖ B` holds
+  exactly when the cokernel of the inclusion `A ⟶ B` is simple.
 
 ## Implementation notes
 
@@ -35,7 +42,9 @@ The proof uses the cosimple criterion `CategoryTheory.simple_of_cosimple`: a non
 `cokernel.π i`. For the converse, a subobject `L` strictly above the kernel of an epimorphism
 `p` onto a simple object has `L.arrow ≫ p ≠ 0`, so `L.arrow ≫ p` is epic, and then `L` together
 with the kernel of `p` is everything
-(`CategoryTheory.epi_comp_iff_kernelSubobject_sup_imageSubobject_eq_top`).
+(`CategoryTheory.epi_comp_iff_kernelSubobject_sup_imageSubobject_eq_top`). The relative statement
+reduces to these two inside `B`: Mathlib's `CategoryTheory.Subobject.subobjectOrderIso` identifies
+the subobjects of `B` with the subobjects of `X` below `B`, and `A` with `mk (ofLE A B h)`.
 -/
 
 public section
@@ -92,3 +101,23 @@ theorem isCoatom_kernelSubobject {X Y : C} (p : X ⟶ Y) [Epi p] [Simple Y] :
   rwa [imageSubobject_mono, Subobject.mk_arrow, sup_eq_right.2 hL.le] at this
 
 end TauCeti
+
+namespace CategoryTheory.Subobject
+
+variable {C : Type*} [Category* C] [Abelian C] {X : C}
+
+/-- **A subobject is covered by another exactly when their quotient is simple.** For subobjects
+`A ≤ B` of an object of an abelian category, `A ⋖ B` holds exactly when the cokernel of the
+inclusion `A ⟶ B` is a simple object. -/
+theorem covBy_iff_simple_cokernel {A B : Subobject X} (h : A ≤ B) :
+    A ⋖ B ↔ Simple (cokernel (ofLE A B h)) := by
+  -- Among the subobjects of `B`, the subobject `A` is `mk (ofLE A B h)`.
+  have hA : subobjectOrderIso B (mk (ofLE A B h)) = ⟨A, h⟩ := Subtype.ext <|
+    mk_eq_of_comm _ (underlyingIso _) (by
+      rw [← underlyingIso_hom_comp_eq_mk, Category.assoc, ofLE_arrow])
+  rw [covBy_iff_coatom_Iic h, ← hA, OrderIso.isCoatom_iff]
+  refine ⟨TauCeti.simple_cokernel_of_isCoatom _, fun _ ↦ ?_⟩
+  rw [← kernelSubobject_cokernel_π_of_isNormalMonoCategory]
+  exact TauCeti.isCoatom_kernelSubobject _
+
+end CategoryTheory.Subobject

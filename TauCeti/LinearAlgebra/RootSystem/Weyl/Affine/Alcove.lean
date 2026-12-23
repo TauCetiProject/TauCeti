@@ -99,8 +99,11 @@ Coxeter generators by the free action of the finite Weyl group on the chambers.
 * `RootPairing.intCast_le_root'_apply_of_mem_affineWeylGroup` and
   `RootPairing.root'_apply_le_intCast_of_mem_affineWeylGroup`: no affine root hyperplane separates
   two points of the image of the closed fundamental alcove under the affine Weyl group.
-* `RootPairing.Base.root'_affineCoreflection_highestRoot_le_one`: the affine wall `θ = 1` is the
-  only hyperplane between the fundamental alcove and its reflection in that wall.
+* `RootPairing.Base.root'_affineCoreflection_highestRoot_pos` and
+  `RootPairing.Base.root'_affineCoreflection_highestRoot_le_one`: at the image of a point of the
+  fundamental alcove under the reflection in the affine wall `θ = 1`, every positive root is
+  positive, and every positive root other than `θ` is at most `1`. As `θ` is less than `2` there,
+  that wall is the only hyperplane between the alcove and its image.
 
 ## References
 
@@ -586,13 +589,7 @@ theorem eq_zero_of_mem_corootSpan_of_mem_closedFundamentalAlcove {v : N}
   -- Every root takes a value in `[-1, 1]` on the closed alcove, and a minuscule element of the
   -- coroot lattice vanishes.
   refine P.eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two hv fun j ↦ ?_
-  obtain ⟨hsimple, hθ⟩ := (mem_closedFundamentalAlcove P b).mp hv'
-  let := P.indexNeg
-  have h₁ := (root'_le_root'_highestRoot hsimple j).trans hθ
-  have h₂ := (root'_le_root'_highestRoot hsimple (-j)).trans hθ
-  simp only [root', root_neg_index, map_neg, LinearMap.neg_apply] at h₂
-  rw [abs_lt]
-  constructor <;> linarith
+  exact (abs_root'_le_one_of_mem_closedFundamentalAlcove hv' j).trans_lt one_lt_two
 
 /-! ### Freeness and simple transitivity -/
 
@@ -711,18 +708,18 @@ theorem root'_affineCoreflection_highestRoot_pos {x : N} (hx : x ∈ fundamental
   nlinarith [mul_nonneg (sub_nonneg.mpr hx'.2.le) hp]
 
 /-- A positive root other than the highest root is at most `1` at the image of a point `x` of the
-fundamental alcove under the reflection in the affine wall `θ = 1`: that wall is the only hyperplane
-between the two alcoves. -/
-theorem root'_affineCoreflection_highestRoot_le_one {x : N} (hx : x ∈ fundamentalAlcove P b) {j : ι}
-    (hj : b.IsPos j) (hne : j ≠ b.highestRoot) :
+closed fundamental alcove under the reflection in the affine wall `θ = 1`. -/
+theorem root'_affineCoreflection_highestRoot_le_one {x : N}
+    (hx : x ∈ closedFundamentalAlcove P b) {j : ι} (hj : b.IsPos j)
+    (hne : j ≠ b.highestRoot) :
     P.root' j (P.affineCoreflection b.highestRoot 1 x) ≤ 1 := by
-  have hx' := (mem_fundamentalAlcove P b).mp hx
-  have hle := root'_le_root'_highestRoot (fun i hi ↦ (hx'.1 i hi).le) j
+  have hx' := (mem_closedFundamentalAlcove P b).mp hx
+  have hle := root'_le_root'_highestRoot hx'.1 j
   rw [affineCoreflection_apply_eq_sub, map_sub, map_smul, root'_coroot_eq_pairing, smul_eq_mul,
     ← P.algebraMap_pairingIn ℤ]
   rcases b.pairingIn_highestRoot_right_eq_zero_or_eq_one hj hne with h | h
   · rw [h, map_zero, mul_zero, sub_zero]
-    exact hle.trans hx'.2.le
+    exact hle.trans hx'.2
   · rw [h, map_one, mul_one]
     linarith
 

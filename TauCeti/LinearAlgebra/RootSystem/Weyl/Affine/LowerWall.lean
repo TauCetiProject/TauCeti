@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Alcove
-import TauCeti.LinearAlgebra.RootSystem.Chamber
 
 /-!
 # Lower walls of alcoves

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.RootOfUnity.DotOrbit
-import TauCeti.LinearAlgebra.RootSystem.Chamber
+import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.LowerWall
 
 /-!
@@ -102,8 +102,8 @@ private theorem exists_integral_mem_facet
     -- subtract the `i`-th fundamental weight from `ρ`
     obtain ⟨u, hu⟩ := b.flip.exists_forall_root'_eq fun l ↦ if l = i then (1 : K) else 0
     have hu' : ∀ l ∈ b.support, P.coroot' l u = if l = i then 1 else 0 := fun l hl ↦ by
-      simpa only [root', coroot', flip_toLinearMap, flip_root, LinearMap.flip_apply] using
-        hu l (by simpa using hl)
+      rw [← flip_root']
+      exact hu l (by simpa using hl)
     have hv : ∀ l ∈ b.support, P.coroot' l (ρ - u) = if l = i then 0 else 1 := fun l hl ↦ by
       rw [map_sub, coroot'_weylVector P b hl, hu' l hl]
       split_ifs <;> simp
@@ -187,7 +187,7 @@ theorem exists_dominant_coroot'_add_weylVector_eq_mul_rootLevel {z : M}
       (inv_mem hg) (hwi k) i
     have h := (div_pos_iff_of_pos_right (hl i)).mp (hpos i (b.isPos_of_mem_support hi))
     rw [hm, Int.cast_pos] at h
-    exact exists_natCast_eq_coroot'_sub_weylVector P b hi hm h
+    exact P.exists_natCast_eq_coroot'_sub_weylVector b hi hm h
   · rw [sub_add_cancel]
     refine ⟨(div_eq_iff (hl j).ne').mp hjn, (lt_div_iff₀ (hl j)).mp hlt,
       fun i m hi him ↦ huniq i m hi ((div_eq_iff (hl i).ne').mpr him),
@@ -211,16 +211,15 @@ private theorem affineCoreflection_highestRoot_weylVector_sub
       (P.levelPairing hd ℓ).affineWeylGroup := by
     simpa using (P.levelPairing hd ℓ).affineCoreflection_mem_affineWeylGroup
       (b.levelPairing hd ℓ).highestRoot 1
-  have hρint : ∀ j, ∃ n : ℤ, P.coroot' j (weylVector P b) = n :=
-    P.exists_intCast_eq_coroot'_of_forall_mem_support b fun i hi ↦
-      ⟨1, by rw [coroot'_weylVector P b hi, Int.cast_one]⟩
+  have hρint : ∀ j, ∃ n : ℤ, P.coroot' j (weylVector P b) = n := fun j ↦
+    ⟨b.flip.height j, coroot'_weylVector_eq_height_flip P b j⟩
   refine ⟨fun i hi ↦ ?_, fun j n hjn ↦ ?_, fun hmem ↦ ?_⟩
   · obtain ⟨m, hm⟩ := P.exists_intCast_eq_coroot'_apply_of_mem_affineWeylGroup_levelPairing hd ℓ hsW
       hρint i
     have hpos := (b.levelPairing hd ℓ).root'_affineCoreflection_highestRoot_pos hρ
       ((isPos_levelPairing_iff hd ℓ b i).mpr (b.isPos_of_mem_support hi))
     rw [hroot, hm, div_pos_iff_of_pos_right (hl i), Int.cast_pos] at hpos
-    exact exists_natCast_eq_coroot'_sub_weylVector P b hi (by rw [hs, hm]) hpos
+    exact P.exists_natCast_eq_coroot'_sub_weylVector b hi (by rw [hs, hm]) hpos
   · refine (P.levelPairing hd ℓ).root'_apply_ne_intCast_of_mem_affineWeylGroup hsW
       (root'_ne_intCast_of_mem_fundamentalAlcove hρ) j n ?_
     rw [← hs, hroot, hjn, mul_div_cancel_right₀ _ (hl j).ne']
@@ -269,7 +268,8 @@ theorem exists_dominant_coroot'_highestRoot_add_weylVector_eq
     exact (hn'.trans_lt hlt').not_ge
       (by
         rw [hs]
-        exact (b.levelPairing hd ℓ).root'_affineCoreflection_highestRoot_le_one hρ
+        exact (b.levelPairing hd ℓ).root'_affineCoreflection_highestRoot_le_one
+          (fundamentalAlcove_subset_closedFundamentalAlcove _ _ hρ)
           ((isPos_levelPairing_iff hd ℓ b j).mpr hj) hne)
   rw [hjθ, hs, root'_affineCoreflection_self, mul_one] at hlt'
   have hn2 : n < 2 := by
