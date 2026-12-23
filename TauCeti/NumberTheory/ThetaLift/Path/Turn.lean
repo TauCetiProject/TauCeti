@@ -480,9 +480,10 @@ theorem columnFourier_congr [Fintype R] (ψ : AddChar R C)
 variable {S : PairTuple R r} (y : Matrix (Fin (r c.fst) ⊕ B) (Fin (r c.low)) R)
 
 omit [Fintype T] [DecidableEq T] in
-/-- Let `g'` be a family that is `k` at `V'`, `k ⊕ 1` at `U'` and `g` elsewhere. Moving the tuple
-with `y` and `v` on the old edges by `g'` moves `S` by `g`, `y` to `(g ⊕ h)⁻¹ * y * k` and `v` to
-`h⁻¹ * v`, where `g ⊕ h` is the element of `g` on `W₁ ⊕ W₂`. -/
+/-- Let `g'` be a family that is `k` at `V'`, `k ⊕ 1` at `U'` and `g` elsewhere. On the edges of the
+old path, moving by `g'` the tuple with `y` and `v` on the old edges agrees with moving `S` by `g`,
+`y` to `(g ⊕ h)⁻¹ * y * k` and `v` to `h⁻¹ * v`, where `g ⊕ h` is the element of `g` on
+`W₁ ⊕ W₂`. -/
 theorem changeEdgeBases_oldTuple_apply {g g' : ∀ v, GL (Fin (r v)) R}
     {k : GL (Fin (r c.low)) R} (h_low : g' c.low = k) (h_ext : g' c.lowExt = c.lowGL k)
     (h_other : ∀ q, q ≠ c.low → q ≠ c.lowExt → g' q = g q) (v : Matrix B T R) {e : V × V}

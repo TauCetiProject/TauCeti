@@ -141,25 +141,22 @@ theorem exists_mul_submatrix_toRows₂_inv_eq_one (k : GL (b ⊕ a) R) {s : Matr
     (hf : Function.Injective f) (h_zero : s.submatrix id f = 0) :
     ∃ L : Matrix ι a R, L * k⁻¹.val.toRows₂.submatrix id f = 1 := by
   -- The square matrix `M` with the rows of `s` and of the last rows of `k⁻¹` is `U * k⁻¹` with `U`
-  -- block upper unitriangular, so `k * V`, with `V` the inverse of `U`, is a left inverse of `M`;
-  -- in this identity read at the columns `f` the rows `s` contribute nothing.
+  -- the block unipotent `upperBlockGL X`, so `k * U⁻¹` is a left inverse of `M`; in this identity
+  -- read at the columns `f` the rows `s` contribute nothing.
   let M : Matrix (b ⊕ a) (b ⊕ a) R := fromRows s k⁻¹.val.toRows₂
   let X : Matrix b a R := s * k.val.toCols₂
-  have h_mul : M * k.val = fromBlocks 1 X 0 1 := by
-    rw [fromRows_mul, ← fromRows_fromCols_eq_fromBlocks, toRows₂_coe_inv_mul_self,
+  have h_mul : M * k.val = (upperBlockGL X).val := by
+    rw [coe_upperBlockGL, fromRows_mul, ← fromRows_fromCols_eq_fromBlocks, toRows₂_coe_inv_mul_self,
       ← fromCols_toCols k.val, mul_fromCols, hs]
     congr 1
     ext i (j | j) <;> simp [Matrix.one_apply, toRows₂]
-  have h_inv : (k.val * fromBlocks 1 (-X) 0 1) * M = 1 := by
-    have h_M : M = fromBlocks 1 X 0 1 * k⁻¹.val := by
-      rw [← h_mul, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,
+  have h_inv : (k * upperBlockGL (-X)).val * M = 1 := by
+    have h_M : M = (upperBlockGL X * k⁻¹).val := by
+      rw [Units.val_mul, ← h_mul, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,
         Matrix.mul_one]
-    rw [h_M, Matrix.mul_assoc, ← Matrix.mul_assoc (fromBlocks 1 (-X) 0 1), fromBlocks_multiply]
-    simp only [Matrix.one_mul, Matrix.mul_one, Matrix.mul_zero, Matrix.zero_mul, add_zero,
-      zero_add]
-    rw [add_neg_cancel, fromBlocks_one, Matrix.one_mul, ← Units.val_mul, mul_inv_cancel,
-      Units.val_one]
-  refine ⟨(k.val * fromBlocks 1 (-X) 0 1).submatrix f Sum.inr, Matrix.ext fun i j ↦ ?_⟩
+    rw [h_M, ← Units.val_mul, mul_assoc, ← mul_assoc (upperBlockGL (-X)), ← upperBlockGL_add,
+      neg_add_cancel, upperBlockGL_zero, one_mul, mul_inv_cancel, Units.val_one]
+  refine ⟨(k * upperBlockGL (-X)).val.submatrix f Sum.inr, Matrix.ext fun i j ↦ ?_⟩
   have h_entry (t : b) : s t (f j) = 0 := congrFun (congrFun h_zero t) j
   simpa [M, Matrix.mul_apply, Fintype.sum_sum_type, h_entry, Matrix.one_apply, hf.eq_iff] using
     congrFun (congrFun h_inv (f i)) (f j)
@@ -207,34 +204,19 @@ theorem exists_mul_toCols₁_eq_one_of_exists_mul_toRows₂_eq_one [Finite N] [F
     [DecidableEq N] (k : GL (b ⊕ a) R) (e : b ⊕ a ≃ N ⊕ n)
     (h : ∃ L : Matrix b n R, L * (k.val.toCols₁.submatrix e.symm id).toRows₂ = 1) :
     ∃ L : Matrix N a R, L * (k⁻¹.val.toRows₂.submatrix id e.symm).toCols₁ = 1 := by
-  have := Fintype.ofFinite N
-  obtain ⟨L, hL⟩ := h
-  -- Read in the splitting `b ⊕ a`, the matrix `fromCols 0 L` is a left inverse of the first columns
-  -- of `k`.
-  have h_cols : k.val.toCols₁ = (k.val.toCols₁.submatrix e.symm id).submatrix e id := by
-    rw [submatrix_submatrix, e.symm_comp_self, Function.id_comp, submatrix_id_id]
-  have hs : (fromCols (0 : Matrix b N R) L).submatrix id e * k.val.toCols₁ =
-      1 := by
-    rw [h_cols, submatrix_mul_equiv, submatrix_id_id,
-      ← fromRows_toRows (k.val.toCols₁.submatrix e.symm id), fromCols_mul_fromRows,
-      Matrix.zero_mul, zero_add, hL]
-  -- The columns `Sum.inl` of a matrix are its columns `toCols₁`.
-  have h_zero : (fromCols (0 : Matrix b N R) L).submatrix id Sum.inl = 0 := by
-    have h : (fromCols (0 : Matrix b N R) L).submatrix id Sum.inl =
-        (fromCols (0 : Matrix b N R) L).toCols₁ :=
-      Matrix.ext fun i j ↦ by rw [toCols₁_apply, submatrix_apply, id]
-    rw [h, toCols₁_fromCols]
-  obtain ⟨L', hL'⟩ := exists_mul_submatrix_toRows₂_inv_eq_one k hs
-    (e.symm.injective.comp Sum.inl_injective) (by
-      rw [submatrix_submatrix, Function.comp_id, ← Function.comp_assoc, e.self_comp_symm,
-        Function.id_comp, h_zero])
-  refine ⟨L', ?_⟩
-  have h_last : (k⁻¹.val.toRows₂.submatrix id e.symm).toCols₁ =
-      k⁻¹.val.toRows₂.submatrix id (e.symm ∘ Sum.inl) :=
-    Matrix.ext fun i j ↦ by
-      rw [toCols₁_apply, submatrix_apply, submatrix_apply, id, Function.comp_apply]
-  rw [h_last]
-  exact hL'
+  -- This is the previous theorem for the splitting `n ⊕ N`, whose first and second rows and columns
+  -- are the second and first ones of `N ⊕ n`.
+  have h_rows : (k.val.toCols₁.submatrix (e.trans (Equiv.sumComm N n)).symm id).toRows₁ =
+      (k.val.toCols₁.submatrix e.symm id).toRows₂ := by
+    ext
+    simp
+  have h_cols : (k⁻¹.val.toRows₂.submatrix id (e.trans (Equiv.sumComm N n)).symm).toCols₂ =
+      (k⁻¹.val.toRows₂.submatrix id e.symm).toCols₁ := by
+    ext
+    simp
+  rw [← h_cols]
+  exact exists_mul_toCols₂_eq_one_of_exists_mul_toRows₁_eq_one k (e.trans (Equiv.sumComm N n))
+    (h_rows ▸ h)
 
 end Ring
 

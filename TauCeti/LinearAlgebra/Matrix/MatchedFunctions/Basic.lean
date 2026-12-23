@@ -32,7 +32,7 @@ public section
 
 open Matrix
 open scoped MatrixGroups
-open TauCeti (fromBlocksGL coe_fromBlocksGL det_fromBlocksGL)
+open TauCeti (fromBlocksGL det_fromBlocksGL)
 
 namespace Subring
 
@@ -128,8 +128,7 @@ theorem AreMatrixPartners.row_mul_left (h : O.AreMatrixPartners χ Φ Ψ) (u : G
   by_cases hx : ∃ k : GL (b ⊕ a) O, k⁻¹.val.toRows₂.map Subtype.val = x
   · obtain ⟨k, rfl⟩ := hx
     have hdet : (k * fromBlocksGL ((1 : GL b O), u⁻¹)).val.det = k.val.det * u⁻¹.val.det := by
-      simp only [Units.val_mul, det_mul, coe_fromBlocksGL, det_fromBlocks_zero₂₁, Units.val_one,
-        det_one, one_mul]
+      simp only [Units.val_mul, det_mul, det_fromBlocksGL, Units.val_one, det_one, one_mul]
     have hχ : χ u.val.det * χ u⁻¹.val.det = 1 := by
       rw [← map_mul, ← det_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, det_one, map_one]
     rw [h_frame, h.apply_toRows₂_inv_eq, h.apply_toRows₂_inv_eq,
