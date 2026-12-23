@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Completing the square for a weighted sum of squared distances
@@ -70,6 +71,9 @@ whenever `‖q - q₀‖ ≥ δ > 0`.
   the squared distance from `y` to the weighted mean `m = ∑ i, w i • x i` plus the weighted sum
   of the squared distances from `m`. This is the weighted variance decomposition in a real inner
   product space, of which the two-point identity above is the case of two points.
+* `Finset.sum_norm_sub_sq_le_iff_dist_eq_infDist`: a point `p` of a set `S` minimizes the sum of
+  the squared distances to finitely many points `x i` over `S` exactly when it is a nearest point
+  of `S` to their mean.
 -/
 
 public section
@@ -422,5 +426,30 @@ theorem sum_mul_edist_sq_eq (s : Finset ι) {w : ι → ℝ≥0} (hw : ∑ i ∈
     ← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity,
     ← ENNReal.ofReal_add (by positivity) (sum_nonneg fun i _ ↦ by positivity),
     sum_mul_norm_sub_sq_eq s (w := fun i ↦ (w i : ℝ)) (by exact_mod_cast hw)]
+
+/-- **Least squares on a set.** A point `p` of a set `S` minimizes `q ↦ ∑ i ∈ s, ‖x i - q‖ ^ 2`
+over `S` exactly when it is a nearest point of `S` to the mean `(#s)⁻¹ • ∑ i ∈ s, x i` of the
+finitely many points `x i`, `s` nonempty. -/
+theorem sum_norm_sub_sq_le_iff_dist_eq_infDist {s : Finset ι} (hs : s.Nonempty) (x : ι → F)
+    {S : Set F} {p : F} (hp : p ∈ S) :
+    (∀ q ∈ S, ∑ i ∈ s, ‖x i - p‖ ^ 2 ≤ ∑ i ∈ s, ‖x i - q‖ ^ 2) ↔
+      dist ((#s : ℝ)⁻¹ • ∑ i ∈ s, x i) p = Metric.infDist ((#s : ℝ)⁻¹ • ∑ i ∈ s, x i) S := by
+  set m := (#s : ℝ)⁻¹ • ∑ i ∈ s, x i
+  have hc : (0 : ℝ) < #s := by exact_mod_cast hs.card_pos
+  have hw : ∑ _i ∈ s, (#s : ℝ)⁻¹ = 1 := by
+    rw [sum_const, nsmul_eq_mul, mul_inv_cancel₀ hc.ne']
+  -- The sum of squares is `#s` times the squared distance to `m`, plus a constant.
+  have hsum (y : F) : ∑ i ∈ s, ‖x i - y‖ ^ 2 =
+      #s * (dist m y ^ 2 + ∑ i ∈ s, (#s : ℝ)⁻¹ * ‖m - x i‖ ^ 2) := by
+    have h := sum_mul_norm_sub_sq_eq s hw y x
+    rw [← smul_sum, ← mul_sum] at h
+    rw [dist_comm, dist_eq_norm, ← h, ← mul_assoc, mul_inv_cancel₀ hc.ne', one_mul]
+    exact sum_congr rfl fun i _ ↦ by rw [norm_sub_rev]
+  have hle (q : F) : ∑ i ∈ s, ‖x i - p‖ ^ 2 ≤ ∑ i ∈ s, ‖x i - q‖ ^ 2 ↔ dist m p ≤ dist m q := by
+    rw [hsum, hsum, mul_le_mul_iff_right₀ hc, add_le_add_iff_right,
+      pow_le_pow_iff_left₀ dist_nonneg dist_nonneg two_ne_zero]
+  simp only [hle]
+  refine ⟨fun h ↦ le_antisymm ((Metric.le_infDist ⟨p, hp⟩).2 h) (Metric.infDist_le_dist_of_mem hp),
+    fun h q hq ↦ h ▸ Metric.infDist_le_dist_of_mem hq⟩
 
 end Finset

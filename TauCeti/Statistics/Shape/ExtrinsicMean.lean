@@ -9,6 +9,7 @@ public import TauCeti.Probability.CentralLimitTheorem.Multivariate
 import Mathlib.Probability.StrongLaw
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Integral.Average.InnerProduct
+import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Statistics.Asymptotic.Euclidean.DeltaMethod
 
 /-!
@@ -66,19 +67,6 @@ theorem extrinsicMean_iff [IsProbabilityMeasure P] (hX : MemLp X 2 P) (hp : p �
       dist (∫ ω, X ω ∂P) p = infDist (∫ ω, X ω ∂P) S := by
   simpa only [average_eq_integral] using hX.integral_norm_sub_sq_le_iff_dist_average_eq_infDist hp
 
-/-- A point `p` of `S` minimizes the sum of the squared distances to the first `n ≠ 0` terms of a
-sequence over `S` exactly when it is a nearest point of `S` to their mean. -/
-private theorem sum_range_norm_sub_sq_le_iff {κ : Type*} [Fintype κ] {n : ℕ} (hn : n ≠ 0)
-    (x : ℕ → EuclideanSpace ℝ κ) {S : Set (EuclideanSpace ℝ κ)} {p : EuclideanSpace ℝ κ}
-    (hp : p ∈ S) :
-    (∀ q ∈ S, ∑ i ∈ Finset.range n, ‖x i - p‖ ^ 2 ≤ ∑ i ∈ Finset.range n, ‖x i - q‖ ^ 2) ↔
-      dist ((n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, x i) p =
-        infDist ((n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, x i) S := by
-  have : NeZero n := ⟨hn⟩
-  simpa [average_eq, integral_count, Finset.sum_range] using
-    integral_norm_sub_sq_le_iff_dist_average_eq_infDist
-      (P := Measure.count) (X := fun i : Fin n ↦ x i) .of_discrete hp
-
 end NearestPoint
 
 section CentralLimitTheorem
@@ -118,8 +106,11 @@ theorem tendstoInDistribution_extrinsicSampleMean
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
       (tendstoInMeasure_iff_dist.1 hlln ε hε) (.of_forall fun _ ↦ zero_le) ?_
     filter_upwards [hT, eventually_ne_atTop 0] with n hn hn0
-    exact measure_mono_ae (hn.mono fun ω hω hgT ↦ not_lt.1 fun hlt ↦ hgT (hball hlt _ hω.1
-      ((sum_range_norm_sub_sq_le_iff hn0 _ hω.1).1 hω.2)).symm)
+    refine measure_mono_ae (hn.mono fun ω hω hgT ↦
+      not_lt.1 fun hlt ↦ hgT (hball hlt _ hω.1 ?_).symm)
+    simpa only [Finset.card_range] using
+      (Finset.sum_norm_sub_sq_le_iff_dist_eq_infDist (Finset.nonempty_range_iff.2 hn0)
+        (fun i ↦ X i ω) hω.1).1 hω.2
   have hrate : Tendsto (fun n : ℕ ↦ ‖√(n : ℝ)‖) atTop atTop :=
     tendsto_norm_atTop_atTop.comp (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
   -- Hence the linearization error of the delta method also vanishes for `T n`.

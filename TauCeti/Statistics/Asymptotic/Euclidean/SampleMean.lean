@@ -14,9 +14,11 @@ import TauCeti.Statistics.Asymptotic.Euclidean.DeltaMethod
 `MeasureTheory.MemLp.tendstoInDistribution_comp_sampleMean` combines the multivariate central
 limit theorem with the delta method for a map differentiable at the population mean.
 
-The nearest-point application (Bhattacharya and Bhattacharya, *Nonparametric Inference on
-Manifolds*, Proposition 4.3) is adapted from B. Braams, `lean-CKSD`,
-`CKSD/Geometry/GeometricStatistics.lean`, <https://github.com/bjbraams/lean-CKSD>.
+The theorem generalizes `tendstoInDistribution_projected_sampleAverage` of B. Braams, `lean-CKSD`,
+`CKSD/Geometry/GeometricStatistics.lean`, <https://github.com/bjbraams/lean-CKSD>, where the map is
+a nearest-point projection (Bhattacharya and Bhattacharya, *Nonparametric Inference on Manifolds*,
+Proposition 4.3). Extrinsic means and the central limit theorem for nearest points are in
+`TauCeti/Statistics/Shape/ExtrinsicMean.lean`.
 -/
 
 public section
