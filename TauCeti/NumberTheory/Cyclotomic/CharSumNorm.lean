@@ -13,7 +13,7 @@ public import TauCeti.FieldTheory.Galois.NormCharSum
 import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.NumberTheory.Cyclotomic.DistributionRelation
 import TauCeti.NumberTheory.Cyclotomic.NormRelation
-import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
+import TauCeti.RingTheory.IntegralClosure.IsIntegralClosure.Units
 import TauCeti.RingTheory.Norm.Equiv
 import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
 
@@ -155,14 +155,14 @@ variable [IsScalarTower F L M] [Normal F M]
 domain `O`, a primitive `n`-th root of unity `η` in a normal extension `M` of `F` containing `L`,
 and the unit `w = 1 - η`, the character sum `ξ_{L,χ} = S_χ(1 ⊗ N_{M/L}(w))` lies in the image of
 `O ⊗ (𝓞 L)ˣ → O ⊗ Lˣ`. This map is injective
-(`NumberField.RingOfIntegers.baseChange_unitsMap_algebraMap_injective`), so `ξ_{L,χ}` comes from a
-unique element of `O ⊗ (𝓞 L)ˣ`.
+(`IsIntegrallyClosedIn.baseChange_unitsMap_algebraMap_injective`), so `ξ_{L,χ}` comes from a unique
+element of `O ⊗ (𝓞 L)ˣ`.
 
 The norm `N_{M/L}(1 - η)` itself need not be a unit, for instance over `F = ℚ` when `n` is a prime
-power, but the quotient of two of its conjugates is the norm of a cyclotomic quotient
-`(1 - η ^ a) / (1 - η)` with `a` prime to `n`, which is a unit. The trivial character is excluded:
-for `F = L = ℚ`, `M = ℚ(μ₅)`, `O = ℤ` and `χ = 1` the element is `1 ⊗ 5`, which is not in the image
-of `ℤ ⊗ {±1}`. -/
+power, but the quotient of a conjugate `σ(N_{M/L}(1 - η))` by `N_{M/L}(1 - η)` itself is the norm
+of a cyclotomic quotient `(1 - η ^ a) / (1 - η)` with `a` prime to `n`, which is a unit. The
+trivial character is excluded: for `F = L = ℚ`, `M = ℚ(μ₅)`, `O = ℤ` and `χ = 1` the element is
+`1 ⊗ 5`, which is not in the image of `ℤ ⊗ {±1}`. -/
 theorem charSumNorm_one_sub_mem_range_baseChange [IsDomain O] (hχ : χ ≠ 1) {n : ℕ} [NeZero n]
     (hη : IsPrimitiveRoot η n) (hw : (w : M) = 1 - η) :
     charSumNorm χ w ∈ LinearMap.range
@@ -175,10 +175,10 @@ theorem charSumNorm_one_sub_mem_range_baseChange [IsDomain O] (hχ : χ ≠ 1) {
     rw [_root_.map_div]
     congr 1
     ext
-    simp [AlgEquiv.smul_units_def, τ, AlgEquiv.norm_liftNormal_apply]
+    simpa only [AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass,
+      Algebra.coe_normUnits] using congrArg Units.val (σ.normUnits_liftNormal_smul w).symm
   have hτ : τ η ^ n = 1 := by rw [← map_pow, hη.pow_eq_one, map_one]
-  rw [h, RingOfIntegers.mem_range_unitsMap_algebraMap_iff, ← Units.val_inv_eq_inv_val, ← map_inv,
-    inv_div]
+  rw [h, IsIntegralClosure.mem_range_unitsMap_algebraMap_iff ℤ, ← map_inv, inv_div]
   simp only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_div_eq_div_val,
     AlgEquiv.smul_units_def, hw, map_sub, map_one]
   exact ⟨Algebra.isIntegral_norm L (hη.isIntegral_one_sub_div_one_sub hτ),

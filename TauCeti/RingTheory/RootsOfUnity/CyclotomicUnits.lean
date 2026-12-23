@@ -41,9 +41,10 @@ Mathlib proves the prime-level case for the ring of integers of a `p`-th cycloto
 level in an arbitrary domain, by the same argument.
 
 In a field, two conjugates of `1 - ζ` differ by an integral factor: for a primitive `n`-th root of
-unity `ζ` and `ξ = ζ ^ a`, the quotient `(1 - ξ) / (1 - ζ)` is the geometric sum `∑_{i < a} ζ ^ i`,
-and so is integral. Exchanging the roles of `ζ` and a primitive `ξ` makes the quotient a unit of
-the integral closure.
+unity `ζ` and `ξ = ζ ^ a`, the quotient `(1 - ξ) / (1 - ζ)` is integral. For `n > 1` it is the
+geometric sum `∑_{i < a} ζ ^ i`, and exchanging the roles of `ζ` and a primitive `ξ` makes the
+quotient a unit of the integral closure. For `n = 1` both roots are `1` and the quotient is `0`,
+which is integral but not a unit.
 
 Away from the order of the root of unity the picture is the opposite: if `ζ ≠ 1` satisfies
 `ζ ^ n = 1` and `n` is a unit of `A`, then `ζ - 1` divides `n` (Mathlib's
@@ -128,9 +129,10 @@ theorem IsPrimitiveRoot.associated_sub_one_pow_prime {A : Type*} [CommRing A] [I
   simpa [Nat.totient_prime hp.out] using hζ'.associated_sub_one_pow_totient_prime_pow
 
 /-- If `ζ` is a primitive `n`-th root of unity in a field `K` and `ξ ^ n = 1`, then the cyclotomic
-quotient `(1 - ξ) / (1 - ζ)` is integral over any ring `R`: writing `ξ = ζ ^ a`, it is the geometric
-sum `∑_{i < a} ζ ^ i`. Applied in both directions to two primitive `n`-th roots of unity, it shows
-that their quotient `(1 - ξ) / (1 - ζ)` is a unit of the integral closure of `R` in `K`. -/
+quotient `(1 - ξ) / (1 - ζ)` is integral over any ring `R`. For `n > 1`, writing `ξ = ζ ^ a`, it is
+the geometric sum `∑_{i < a} ζ ^ i`, and applied in both directions to two primitive `n`-th roots of
+unity it shows that their quotient is a unit of the integral closure of `R` in `K`. For `n = 1`
+the quotient is `0 / 0 = 0`. -/
 theorem IsPrimitiveRoot.isIntegral_one_sub_div_one_sub {R K : Type*} [CommRing R] [Field K]
     [Algebra R K] {ζ ξ : K} {n : ℕ} [NeZero n] (hζ : IsPrimitiveRoot ζ n) (hξ : ξ ^ n = 1) :
     IsIntegral R ((1 - ξ) / (1 - ζ)) := by
