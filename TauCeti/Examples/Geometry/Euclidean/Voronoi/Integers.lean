@@ -13,7 +13,9 @@ public import TauCeti.Geometry.Euclidean.Voronoi.Tessellation
 
 The integers form a closed discrete subset of `ℝ`, and the Voronoi cell of `n` is the interval
 `[n - 1/2, n + 1/2]`. These cells form a locally finite family, and the cells of `n` and `n + 1`
-meet in the midpoint `n + 1/2`, an exposed face of the cell of `n`.
+meet in the midpoint `n + 1/2`, an exposed face of the cell of `n`. Since the convex hull of the
+integers is `ℝ`, the cells form a tessellation of `ℝ`, an instance of
+`TauCeti.isTessellation_voronoiTess`.
 
 ## References
 
@@ -68,5 +70,15 @@ theorem voronoiCellSet_inter_range_intCast (n : ℤ) :
       show (n : ℝ) + 1 - 1 / 2 = n + 1 / 2 by ring]
     exact Icc_inter_Icc_eq_singleton (by linarith) (by linarith)
   refine ⟨he, he ▸ isExposed_voronoiCellSet_inter (mem_range_self n) (mem_range_self (n + 1))⟩
+
+/-- The Voronoi cells `[n - 1/2, n + 1/2]` of the integers form a tessellation of `ℝ`. -/
+theorem isTessellation_voronoiTess_range_intCast :
+    IsTessellation (voronoiTess (range ((↑) : ℤ → ℝ))) := by
+  refine isTessellation_voronoiTess Real.isClosedEmbedding_intCast.isInducing.isDiscrete_range
+    Real.isClosed_range_intCast (eq_univ_of_forall fun y ↦ ?_)
+  -- `y` lies on the segment between the consecutive integers `⌊y⌋` and `⌊y⌋ + 1`
+  refine segment_subset_convexHull (mem_range_self ⌊y⌋) (mem_range_self (⌊y⌋ + 1)) ?_
+  rw [segment_eq_Icc (by push_cast; linarith), Int.cast_add, Int.cast_one]
+  exact ⟨Int.floor_le y, (Int.lt_floor_add_one y).le⟩
 
 end TauCeti.Examples.VoronoiIntegers
