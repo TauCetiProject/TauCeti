@@ -494,10 +494,16 @@ theorem svmObjective_svm_add_mul_norm_sub_sq_le (hlam : 0 < lam) (S : ι → X �
       svmObjective H lam S h := by
   obtain ⟨α, hα, hmax⟩ := exists_isMaxOn_kernelDual (H := H)
     (C := (2 * lam * Fintype.card ι)⁻¹) (by positivity) S
-  have e := svmObjective_sub_two_mul_kernelDual lam S h α
-  have g := sum_gap_nonneg S h hα
-  rw [svm_eq_kernelExpansion hlam S hα hmax, svmObjective_kernelExpansion hlam S hα hmax]
-  linarith
+  -- The duality identity for the weight `(2λn)⁻¹`, whose objective is `svmObjective H λ S / 2λ`.
+  have e := cObjective_sub_kernelDual (2 * lam * Fintype.card ι)⁻¹ S h α
+  have g := sum_cGap_nonneg S h hα
+  have k := cObjective_kernelExpansion S hα hmax
+  rw [cObjective_inv_eq_svmObjective_div hlam.ne'] at e k
+  rw [div_eq_iff (by positivity)] at k
+  have hu : svmObjective H lam S h = 2 * lam * (svmObjective H lam S h / (2 * lam)) := by
+    field_simp
+  rw [svm_eq_kernelExpansion hlam S hα hmax, k, hu]
+  linear_combination (-(2 * lam)) * e + mul_nonneg (by positivity : (0 : ℝ) ≤ 2 * lam) g
 
 /-- For every `λ`, the machine satisfies `λ ‖svm H λ S‖² ≤ 1`. This is trivial for `λ ≤ 0`; for
 `λ > 0` it bounds the norm of the machine by `λ^(-1/2)`. -/
