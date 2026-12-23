@@ -51,7 +51,7 @@ example : ¬HasStrongApproximation ℤ ℚ ℚ[T;T⁻¹] ∅ := by
     have hq : q ∈ (integralUnits ℤ ℚ).comap (unitEmbedding ℤ ℚ) := hu
     rw [comap_unitEmbedding_integralUnits] at hq
     obtain ⟨n, rfl⟩ := hq
-    rw [Set.mem_ofPred_eq, ← map_mul, ← map_mul, Int.units_mul_self, map_one, map_one]
+    simp [← map_mul, Int.units_mul_self]
   -- But some everywhere-integral finite idele reduces to `2` modulo `5`, and `2 * 2 ≠ 1` there.
   obtain ⟨ε, hε⟩ := units_map_integralAdelesToZMod_surjective 5 (ZMod.unitOfCoprime 2 (by decide))
   have hε' : ε * ε = 1 := by
@@ -84,10 +84,9 @@ example (v : HeightOneSpectrum R) (ϖ : Kˣ) (hϖ : ϖ ≠ 1) :
   intro u x
   have hx (w : HeightOneSpectrum R) :
       localProjection R K _ w x = 1 ↔ (u : FiniteAdeleRing R K) w = 1 := by
-    rw [localProjection_finiteEmbed, finiteLocalProjection_def,
-      MultiplicativeGroup.mapValue_pointsMulEquiv_symm_apply, EmbeddingLike.map_eq_one_iff,
-      Units.ext_iff, Units.val_one, Units.coe_map]
-    simp [proj_apply]
+    -- The excluded lemmas would unfold the naturality statement before it applies.
+    simp [x, finiteLocalProjection_def, MultiplicativeGroup.mapValue_pointsMulEquiv_symm_apply,
+      Units.ext_iff, -AlgHom.mapValue_apply, -MultiplicativeGroup.pointsMulEquiv_symm_apply]
   refine ⟨mem_finiteSupportedOn_iff.2 fun w hw ↦ (hx w).2 ?_, fun h ↦ hϖ ?_⟩
   · exact extendByOneUnits_apply_of_notMem _ _ hw
   · have := (hx v).1 (mem_finiteSupportedOn_iff.1 h v (Set.notMem_empty v))

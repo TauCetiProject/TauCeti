@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Away.Basic
 import TauCeti.Topology.Algebra.Group.DenseRange
+import TauCeti.Topology.Algebra.Group.OpenQuotient
 
 /-!
 # Strong approximation for an affine group

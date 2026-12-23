@@ -272,24 +272,24 @@ variable {R K S}
 /-- The finite adele with the coordinates of `a` at the places of `S` and the coordinates of `b` at
 the other places. No finiteness of `S` is needed. -/
 def glueAway (a : FiniteAdeleRing R K) (b : Away R K S) : FiniteAdeleRing R K :=
-  TauCeti.RestrictedProductAway.glue S a b
+  TauCeti.glueAway S a b
 
 /-- At the places of `S`, the coordinates of `glueAway a b` are those of `a`. -/
 @[simp]
 theorem glueAway_apply_of_mem (a : FiniteAdeleRing R K) (b : Away R K S)
     {v : HeightOneSpectrum R} (hv : v ∈ S) : glueAway a b v = a v :=
-  TauCeti.RestrictedProductAway.glue_apply_of_mem _ _ hv
+  TauCeti.glueAway_apply_of_mem _ _ hv
 
 /-- At the places outside `S`, the coordinates of `glueAway a b` are those of `b`. -/
 @[simp]
 theorem glueAway_apply_of_notMem (a : FiniteAdeleRing R K) (b : Away R K S)
     {v : HeightOneSpectrum R} (hv : v ∉ S) : glueAway a b v = b ⟨v, hv⟩ :=
-  TauCeti.RestrictedProductAway.glue_apply_of_notMem _ _ hv
+  TauCeti.glueAway_apply_of_notMem _ _ hv
 
 /-- The finite adele `glueAway a b` depends continuously on `b`. -/
 @[fun_prop]
 theorem continuous_glueAway (a : FiniteAdeleRing R K) : Continuous (glueAway (S := S) a) :=
-  TauCeti.RestrictedProductAway.continuous_glue a
+  TauCeti.continuous_glueAway a
 
 /-- Gluing is a section of the restriction to the places outside `S`. -/
 @[simp]

@@ -45,8 +45,8 @@ theorem hasStrongApproximation_additiveGroup (R : Type*) [CommRing R] [IsDedekin
     (FiniteAdeleRing.denseRange_algebraMap R K) continuous_ofAdd) e.symm.continuous).mono ?_
   rintro _ ⟨a, rfl⟩
   refine ⟨AdditiveGroup.gaPointsMulEquiv.symm (.ofAdd a), ?_⟩
-  rw [finiteDiagonal_def, AdditiveGroup.mapValue_gaPointsMulEquiv_symm_apply, toAdd_ofAdd,
-    Function.comp_apply, Function.comp_apply,
-    AdditiveGroup.gaPointsContinuousMulEquiv_symm_apply, Algebra.ofId_apply]
+  -- `AlgHom.mapValue_apply` would unfold the naturality statement before it applies.
+  simp [e, finiteDiagonal_def, AdditiveGroup.mapValue_gaPointsMulEquiv_symm_apply,
+    -AlgHom.mapValue_apply]
 
 end TauCeti.AdelicPoints

@@ -18,12 +18,12 @@ arbitrary reference sets `A i`.
 
 ## Main definitions
 
-* `TauCeti.RestrictedProductAway.glue S a b`: the glued point.
+* `TauCeti.glueAway S a b`: the glued point.
 
 ## Main results
 
-* `TauCeti.RestrictedProductAway.continuous_glue`: the glued point depends continuously on the
-  coordinates outside `S`.
+* `TauCeti.continuous_glueAway`: the glued point depends continuously on the coordinates
+  outside `S`.
 -/
 
 public section
@@ -31,14 +31,14 @@ public section
 open Filter Set
 open scoped RestrictedProduct
 
-namespace TauCeti.RestrictedProductAway
+namespace TauCeti
 
 variable {ι : Type*} {G : ι → Type*} {A : ∀ i, Set (G i)} (S : Set ι)
 
 open Classical in
 /-- The point of a restricted product with the coordinates of `a` in `S` and the coordinates of `b`
 outside `S`. -/
-noncomputable def glue (a : Πʳ i, [G i, A i]) (b : Πʳ i : {i // i ∉ S}, [G i, A i]) :
+noncomputable def glueAway (a : Πʳ i, [G i, A i]) (b : Πʳ i : {i // i ∉ S}, [G i, A i]) :
     Πʳ i, [G i, A i] :=
   ⟨fun i ↦ if h : i ∈ S then a i else b ⟨i, h⟩, by
     refine (a.property.and ((eventually_cofinite.1 b.property).image Subtype.val
@@ -52,22 +52,22 @@ noncomputable def glue (a : Πʳ i, [G i, A i]) (b : Πʳ i : {i // i ∉ S}, [G
 
 variable {S}
 
-/-- In `S`, the coordinates of `glue S a b` are those of `a`. -/
+/-- In `S`, the coordinates of `glueAway S a b` are those of `a`. -/
 @[simp]
-theorem glue_apply_of_mem (a : Πʳ i, [G i, A i]) (b : Πʳ i : {i // i ∉ S}, [G i, A i]) {i : ι}
-    (hi : i ∈ S) : glue S a b i = a i :=
+theorem glueAway_apply_of_mem (a : Πʳ i, [G i, A i]) (b : Πʳ i : {i // i ∉ S}, [G i, A i])
+    {i : ι} (hi : i ∈ S) : glueAway S a b i = a i :=
   dite_eq_left hi
 
-/-- Outside `S`, the coordinates of `glue S a b` are those of `b`. -/
+/-- Outside `S`, the coordinates of `glueAway S a b` are those of `b`. -/
 @[simp]
-theorem glue_apply_of_notMem (a : Πʳ i, [G i, A i]) (b : Πʳ i : {i // i ∉ S}, [G i, A i]) {i : ι}
-    (hi : i ∉ S) : glue S a b i = b ⟨i, hi⟩ :=
+theorem glueAway_apply_of_notMem (a : Πʳ i, [G i, A i]) (b : Πʳ i : {i // i ∉ S}, [G i, A i])
+    {i : ι} (hi : i ∉ S) : glueAway S a b i = b ⟨i, hi⟩ :=
   dite_eq_right hi
 
-/-- The point `glue S a b` depends continuously on `b`. -/
+/-- The point `glueAway S a b` depends continuously on `b`. -/
 @[fun_prop]
-theorem continuous_glue [∀ i, TopologicalSpace (G i)] (a : Πʳ i, [G i, A i]) :
-    Continuous (glue S a) := by
+theorem continuous_glueAway [∀ i, TopologicalSpace (G i)] (a : Πʳ i, [G i, A i]) :
+    Continuous (glueAway S a) := by
   refine RestrictedProduct.continuous_dom.2 fun T hT ↦ ?_
   -- On the stage of points integral on `T`, gluing lands in the stage of points integral on `T'`.
   let T' : Set ι := {i | a i ∈ A i} ∩ (Subtype.val '' Tᶜ)ᶜ
@@ -75,21 +75,21 @@ theorem continuous_glue [∀ i, TopologicalSpace (G i)] (a : Πʳ i, [G i, A i])
     le_principal_iff.2 <| inter_mem a.property
       (((mem_cofinite.1 (le_principal_iff.1 hT)).image Subtype.val).compl_mem_cofinite)
   let f (b : Πʳ i : {i // i ∉ S}, [G i, A i]_[𝓟 T]) : Πʳ i, [G i, A i]_[𝓟 T'] :=
-    ⟨glue S a (RestrictedProduct.inclusion _ _ hT b), eventually_principal.2 fun i hi ↦ by
+    ⟨glueAway S a (RestrictedProduct.inclusion _ _ hT b), eventually_principal.2 fun i hi ↦ by
       by_cases h : i ∈ S
-      · rw [glue_apply_of_mem _ _ h]
+      · rw [glueAway_apply_of_mem _ _ h]
         exact hi.1
       · have hiT : (⟨i, h⟩ : {i // i ∉ S}) ∈ T := by
           by_contra hiT
           exact hi.2 ⟨_, hiT, rfl⟩
-        rw [glue_apply_of_notMem _ _ h]
+        rw [glueAway_apply_of_notMem _ _ h]
         exact eventually_principal.1 b.property _ hiT⟩
   have hf : Continuous f := by
     refine RestrictedProduct.continuous_rng_of_principal.2 (continuous_pi fun i ↦ ?_)
     by_cases h : i ∈ S
-    · exact continuous_const.congr fun b ↦ (glue_apply_of_mem a _ h).symm
+    · exact continuous_const.congr fun b ↦ (glueAway_apply_of_mem a _ h).symm
     · exact (RestrictedProduct.continuous_eval (⟨i, h⟩ : {i // i ∉ S})).congr fun b ↦
-        (glue_apply_of_notMem a (RestrictedProduct.inclusion _ _ hT b) h).symm
+        (glueAway_apply_of_notMem a (RestrictedProduct.inclusion _ _ hT b) h).symm
   exact (RestrictedProduct.continuous_inclusion hT').comp hf
 
-end TauCeti.RestrictedProductAway
+end TauCeti
