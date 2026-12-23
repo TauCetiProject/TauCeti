@@ -26,8 +26,8 @@ as long as the trajectory of `Y` stays in the target:
 
 (`PartialDiffeomorph.flowOf_eq_symm_flowOf`). In contrast with a global diffeomorphism
 (`Diffeomorph.apply_flowOf`), the flow of `X` may exist longer than the trajectory of `Y` stays in
-the target, so only this direction holds in general. Since the trajectories of points near `x`
-stay in the target for the same times, the identity holds near `x`
+the target, so only this direction holds in general. When the target manifold is boundaryless
+with complete model space, the identity holds near `x`
 (`PartialDiffeomorph.eventually_flowOf_eq_symm_flowOf`), and the time-`t` maps have corresponding
 derivatives (`PartialDiffeomorph.hasMFDerivAt_flowOf`).
 
@@ -69,7 +69,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   (Φ : PartialDiffeomorph I I' M M' n) (hn : n ≠ 0)
   {X : (x : M) → TangentSpace I x} {Y : (y : M') → TangentSpace I' y}
   [T2Space M] [IsManifold I 1 M]
-  [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M'] [CompleteSpace E']
+  [T2Space M'] [IsManifold I' 1 M']
 
 include hn
 
@@ -87,8 +87,11 @@ theorem flowOf_eq_symm_flowOf (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentB
   -- containing the compact interval between `0` and `t`, so they contain an open interval
   -- around it.
   set S := {s : ℝ | (s, Φ x) ∈ flowDomain Y ∧ flowOf Y s (Φ x) ∈ Φ.target}
-  have hS : IsOpen S := (isOpen_setOf_mem_flowDomain_and_flowOf_mem hY Φ.open_target).preimage
-    (continuous_id.prodMk continuous_const)
+  have htime : IsOpen {s : ℝ | (s, Φ x) ∈ flowDomain Y} := by
+    simpa only [mem_flowDomain, ofPred_mem_eq] using
+      (isOpen_maximalIntegralCurveInterval (v := Y) (x := Φ x))
+  have hS : IsOpen S := (isMIntegralCurveOn_flowOf hY (Φ x)).continuousOn.isOpen_inter_preimage
+    htime Φ.open_target
   have hIcc : uIcc 0 t ⊆ S := fun s hs ↦ ⟨uIcc_subset_setOf_mem_flowDomain ht hs, htarget s hs⟩
   obtain ⟨l, r, hlr, hsub⟩ := hS.exists_Ioo_subset_of_uIcc_subset hIcc
   have h0 : (0 : ℝ) ∈ Ioo l r := hlr left_mem_uIcc
@@ -105,8 +108,11 @@ theorem flowOf_eq_symm_flowOf (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentB
   rw [flowOf_apply]
   exact hγ.eqOn_maximalIntegralCurve hX h0 hγ0 ht'
 
+variable [BoundarylessManifold I' M'] [CompleteSpace E']
+
 /-- **The flow read through a partial diffeomorphism, near the initial point.** Under the
-hypotheses of `PartialDiffeomorph.flowOf_eq_symm_flowOf` at `x`, the identity
+hypotheses of `PartialDiffeomorph.flowOf_eq_symm_flowOf` at `x`, assume the target manifold is
+boundaryless with complete model space. Then the identity
 `flowOf X t z = Φ⁻¹ (flowOf Y t (Φ z))` holds for every `z` near `x`, with the flow of `X` defined
 at `(t, z)`. -/
 theorem eventually_flowOf_eq_symm_flowOf

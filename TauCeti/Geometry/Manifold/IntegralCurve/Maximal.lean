@@ -450,12 +450,14 @@ theorem isMIntegralCurve_maximalIntegralCurve_of_eq_univ
 
 end TauCeti
 
-/-- **A global integral curve is the maximal integral curve through its initial point.** -/
+/-- **A global integral curve is the maximal integral curve through its initial point.**
+The field only needs to be `C¹` at the points of the given solution. -/
 theorem IsMIntegralCurve.maximalIntegralCurve_eq
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (hγ : IsMIntegralCurve γ v)
+    (hγ : IsMIntegralCurve γ v)
+    (hv : ∀ s, CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ s))
     (t : ℝ) : maximalIntegralCurve v (γ 0) t = γ t := by
   apply (hγ.isMIntegralCurveOn univ).eqOn_maximalIntegralCurve_of_contMDiffAt
-    isPreconnected_univ (fun _ _ ↦ hv.contMDiffAt) (mem_univ 0) rfl
+    isPreconnected_univ (fun s _ ↦ hv s) (mem_univ 0) rfl
   simp [hγ.maximalIntegralCurveInterval_eq_univ rfl]
 
 section Extension

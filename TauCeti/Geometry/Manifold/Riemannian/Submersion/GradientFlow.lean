@@ -170,7 +170,7 @@ theorem comp_maximalIntegralCurve_of_isMIntegralCurve (hg : ContMDiff J 𝓘(ℝ
     f ∘ maximalIntegralCurve (-mgradient I (g ∘ f)) z = c := by
   have : IsManifold J 1 N := IsManifold.of_le one_le_two
   rw [h.comp_maximalIntegralCurve hg hV, hz]
-  exact funext (hc.maximalIntegralCurve_eq (contMDiff_neg_mgradient_one hg))
+  exact funext (hc.maximalIntegralCurve_eq (fun _ ↦ (contMDiff_neg_mgradient_one hg).contMDiffAt))
 
 /-- **Limits of lifted trajectories project to limits on the base.** If `-grad (g ∘ f)` is
 complete and its maximal trajectory through `z` tends to `z'` along a filter `l`, then the maximal
@@ -230,7 +230,7 @@ def liftIntegralCurveEquiv (hg : ContMDiff J 𝓘(ℝ) 2 g)
   left_inv γ := by
     have : IsManifold I 1 M := IsManifold.of_le one_le_two
     exact Subtype.ext (funext (γ.property.maximalIntegralCurve_eq
-      (contMDiff_neg_mgradient_one (h.contMDiff_comp hg))))
+      (fun _ ↦ (contMDiff_neg_mgradient_one (h.contMDiff_comp hg)).contMDiffAt)))
   right_inv p := Sigma.subtype_ext
     (Subtype.ext
       (h.comp_maximalIntegralCurve_of_isMIntegralCurve hg hV p.1.property p.2.property))

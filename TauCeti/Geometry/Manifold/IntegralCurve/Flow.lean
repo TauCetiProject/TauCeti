@@ -453,7 +453,7 @@ theorem _root_.Flow.apply_eq_maximalIntegralCurve {φ : Flow ℝ M}
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
     (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) v) (t : ℝ) (x : M) :
     φ t x = maximalIntegralCurve v x t := by
-  have h := (hφ x).maximalIntegralCurve_eq hv t
+  have h := (hφ x).maximalIntegralCurve_eq (fun _ ↦ hv.contMDiffAt) t
   rw [Flow.map_zero_apply] at h
   exact h.symm
 

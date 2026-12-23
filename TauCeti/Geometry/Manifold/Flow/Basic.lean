@@ -296,7 +296,7 @@ theorem flowOf_eq_of_isMIntegralCurve
     {γ : ℝ → M} (hγ : IsMIntegralCurve γ v) (t : ℝ) :
     flowOf v t (γ 0) = γ t := by
   rw [flowOf_apply]
-  exact hγ.maximalIntegralCurve_eq hv t
+  exact hγ.maximalIntegralCurve_eq (fun _ ↦ hv.contMDiffAt) t
 
 /-- The velocity of a maximal-flow trajectory is the vector field at the current point,
 whenever the trajectory is in its domain. -/

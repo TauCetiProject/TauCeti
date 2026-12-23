@@ -174,7 +174,8 @@ theorem maximalIntegralCurve_neg_mgradient_neg (hf : ContMDiff I 𝓘(ℝ) 2 f)
     simp [mgradient_neg]
   funext t
   simpa only [Function.comp_apply, zero_mul, maximalIntegralCurve_zero] using
-    hrev.maximalIntegralCurve_eq (contMDiff_neg_mgradient_one (f := -f) hf.neg) t
+    hrev.maximalIntegralCurve_eq
+      (fun _ ↦ (contMDiff_neg_mgradient_one (f := -f) hf.neg).contMDiffAt) t
 
 /-- **Reversing time in a forward negative gradient trajectory.** If the maximal integral curve of
 `-grad f` through `x` is defined for all positive time, then for `t ≤ 0` the maximal integral curve

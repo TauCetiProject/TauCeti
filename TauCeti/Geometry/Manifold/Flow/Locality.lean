@@ -11,7 +11,7 @@ import TauCeti.Topology.Order.Interval.Basic
 /-!
 # Flows depend only on the field near a trajectory
 
-Let `v` and `w` be `C¹` vector fields on a Hausdorff C¹ manifold. If `w` agrees with
+Let `v` be a `C¹` vector field on a Hausdorff C¹ manifold. If `w` is `C¹` at and agrees with
 `v` at the points of a trajectory of `v`, then this trajectory is also a trajectory of `w`, since
 it solves the same equation, and so by uniqueness it is the maximal trajectory of `w` through the
 same point (`TauCeti.flowOf_eq_of_forall_mem_Ioo`). On a boundaryless manifold with complete
@@ -67,35 +67,41 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [T2Space M] [IsManifold I 1 M]
   {v w : (x : M) → TangentSpace I x} {U : Set M} {x : M} {t : ℝ}
 
-/-- **A trajectory along which two fields agree.** If `w` agrees with `v` at the points of the
-trajectory of `x` under `v` for the times of an open interval around `0` on which this trajectory
-is defined, then the trajectory of `x` under `w` is defined on that interval and equals it. -/
+/-- **A trajectory along which two fields agree.** Suppose the flow of a `C¹` field `v` through
+`x` is defined on an open interval containing zero. If `w` agrees with `v` and is `C¹` at every
+point of this trajectory, the flow of `w` through `x` exists and agrees with it on the interval. -/
 theorem flowOf_eq_of_forall_mem_Ioo (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
-    (hw : CMDiff 1 (fun y ↦ (⟨y, w y⟩ : TangentBundle I M))) {a b : ℝ} (h0 : (0 : ℝ) ∈ Ioo a b)
+    {a b : ℝ} (hw : ∀ s ∈ Ioo a b,
+      CMDiffAt 1 (fun y ↦ (⟨y, w y⟩ : TangentBundle I M)) (flowOf v s x))
+    (h0 : (0 : ℝ) ∈ Ioo a b)
     (hdom : ∀ s ∈ Ioo a b, (s, x) ∈ flowDomain v)
     (hvw : ∀ s ∈ Ioo a b, w (flowOf v s x) = v (flowOf v s x)) (ht : t ∈ Ioo a b) :
     (t, x) ∈ flowDomain w ∧ flowOf w t x = flowOf v t x := by
   have hγ : IsMIntegralCurveOn (fun s ↦ flowOf v s x) w (Ioo a b) := fun s hs ↦ by
     simpa only [hvw s hs] using (isMIntegralCurveOn_flowOf hv x).mono hdom s hs
-  refine ⟨mem_flowDomain.mpr (hγ.subset_maximalIntegralCurveInterval h0 (flowOf_zero v x) ht), ?_⟩
+  have htw := hγ.subset_maximalIntegralCurveInterval h0 (flowOf_zero v x) ht
+  refine ⟨mem_flowDomain.mpr htw, ?_⟩
   rw [flowOf_apply]
-  exact hγ.eqOn_maximalIntegralCurve hw h0 (flowOf_zero v x) ht
+  exact hγ.eqOn_maximalIntegralCurve_of_contMDiffAt isPreconnected_Ioo
+    (fun s hs ↦ hw s hs.1) h0 (flowOf_zero v x) ⟨ht, htw⟩
 
-/-- **Fields agreeing along a closed orbit.** If `x` returns to itself at time `T₀ > 0` and a `C¹`
-field `w` agrees with `v` at the points `flowOf v s x`, `s ∈ [0, T₀]`, then the trajectory of `x`
-under `w` is defined for all time and is the trajectory of `x` under `v`. -/
+/-- **Fields agreeing along a closed orbit.** Suppose the flow of a `C¹` field `v` through `x`
+returns to `x` at time `T₀ > 0`. If `w` agrees with `v` and is `C¹` at the points of this orbit
+for times in `[0, T₀]`, the flow of `w` through `x` exists and agrees with it for all time. -/
 theorem flowOf_eq_of_forall_mem_Icc_eq (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
-    (hw : CMDiff 1 (fun y ↦ (⟨y, w y⟩ : TangentBundle I M))) {T₀ : ℝ} (hT₀ : 0 < T₀)
+    {T₀ : ℝ} (hw : ∀ s ∈ Icc 0 T₀,
+      CMDiffAt 1 (fun y ↦ (⟨y, w y⟩ : TangentBundle I M)) (flowOf v s x)) (hT₀ : 0 < T₀)
     (hP : (T₀, x) ∈ flowDomain v) (hx : flowOf v T₀ x = x)
     (hvw : ∀ s ∈ Icc 0 T₀, w (flowOf v s x) = v (flowOf v s x)) (t : ℝ) :
     (t, x) ∈ flowDomain w ∧ flowOf w t x = flowOf v t x := by
-  refine flowOf_eq_of_forall_mem_Ioo hv hw (a := -|t| - 1) (b := |t| + 1)
-    ⟨by linarith [abs_nonneg t], by linarith [abs_nonneg t]⟩
-    (fun s _ ↦ mem_flowDomain_of_flowOf_eq_of_ne_zero hv hP hx hT₀.ne' s) (fun s _ ↦ ?_)
-    ⟨by linarith [neg_abs_le t], by linarith [le_abs_self t]⟩
-  obtain ⟨r, hr, hsr⟩ := (periodic_flowOf_of_flowOf_eq hv hP hx).exists_mem_Ico₀ hT₀ s
-  rw [hsr]
-  exact hvw r (Ico_subset_Icc_self hr)
+  have horbit := mapsTo_flowOf_univ hv hT₀ hP hx
+    (K := {p | CMDiffAt 1 (fun y ↦ (⟨y, w y⟩ : TangentBundle I M)) p ∧ w p = v p})
+    (fun _ hr ↦ ⟨hw _ hr, hvw _ hr⟩)
+  obtain ⟨a, b, hseg, -⟩ := isOpen_univ.exists_Ioo_subset_of_uIcc_subset
+    (subset_univ (uIcc 0 t))
+  exact flowOf_eq_of_forall_mem_Ioo hv (fun s _ ↦ (horbit (mem_univ s)).1) (hseg left_mem_uIcc)
+    (fun s _ ↦ mem_flowDomain_of_flowOf_eq_of_ne_zero hv hP hx hT₀.ne' s)
+    (fun s _ ↦ (horbit (mem_univ s)).2) (hseg right_mem_uIcc)
 
 variable [BoundarylessManifold I M]
 
@@ -147,7 +153,8 @@ theorem eventually_flowOf_eq_of_eqOn (ht : (t, x) ∈ flowDomain v)
   filter_upwards [prod_mem_nhds (isOpen_Ioo.mem_nhds htab) (hV.mem_nhds (hxV rfl))]
     with y ⟨hy₁, hy₂⟩
   have hO' : ∀ s ∈ Ioo a b, (s, y.2) ∈ O := fun s hs ↦ huV ⟨hab hs, hy₂⟩
-  exact flowOf_eq_of_forall_mem_Ioo hv hw h0 (fun s hs ↦ (hO' s hs).1)
+  exact flowOf_eq_of_forall_mem_Ioo hv (fun _ _ ↦ hw.contMDiffAt) h0
+    (fun s hs ↦ (hO' s hs).1)
     (fun s hs ↦ hvw (hO' s hs).2) hy₁
 
 /-- Let `w` agree with `v` on an open set `U` containing the trajectory of `x` under `v` from

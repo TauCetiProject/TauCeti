@@ -266,7 +266,8 @@ theorem flowOf_hamiltonianVectorField_comp_eq [FiniteDimensional ℝ E] [T2Space
       (by rw [hπγ]; exact hgg')]
     exact hγ s
   have h0 : γ 0 = x := maximalIntegralCurve_zero
-  have h1 := hγ'.maximalIntegralCurve_eq (h.contMDiff_hamiltonianVectorField_comp hg') t
+  have h1 := hγ'.maximalIntegralCurve_eq
+    (fun _ ↦ (h.contMDiff_hamiltonianVectorField_comp hg').contMDiffAt) t
   rw [h0] at h1
   rw [flowOf_apply, flowOf_apply, h1]
 

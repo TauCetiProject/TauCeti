@@ -13,8 +13,8 @@ import TauCeti.Geometry.Manifold.Flow.Related
 
 Let `X` and `Y` be time-dependent vector fields on manifolds `M` and `M'`, and let `f : M → M'`
 be a differentiable map relating them at all times: `df_x (X u x) = Y u (f x)`. Then `f` carries
-the curves of the time-dependent flow of `X` to solutions of the equation of `Y`, and by uniqueness
-of solutions it intertwines the two flows,
+the domain of the flow of `X` into that of `Y`. When `Y` is jointly `C¹` on a Hausdorff manifold,
+uniqueness of solutions in the target implies that `f` intertwines the two flows,
 
 `f (φ^X_{s,t} x) = φ^Y_{s,t} (f x)`
 
@@ -47,66 +47,52 @@ open TauCeti
 
 variable {E H M E' H' M' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [T2Space M] [IsManifold I 1 M]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
-  [T2Space M'] [IsManifold I' 1 M']
   {X : ℝ → (x : M) → TangentSpace I x} {Y : ℝ → (y : M') → TangentSpace I' y} {f : M → M'}
   {s t : ℝ} {x : M}
 
-omit [T2Space M'] [IsManifold I' 1 M'] in
-/-- If `f` relates `X` to `Y`, the image under `f` of a curve of the flow of `X` solves the equation
-of `Y` wherever that curve is defined. -/
-private theorem hasMFDerivAt_apply_timeDependentFlowOf (hf : MDifferentiable I I' f)
-    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
-      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
-    (hXY : ∀ u x, mfderiv I I' f x (X u x) = Y u (f x)) {u : ℝ}
-    (hu : ((s, u), x) ∈ timeDependentFlowDomain X) :
-    HasMFDerivAt 𝓘(ℝ, ℝ) I' (fun u ↦ f (timeDependentFlowOf X s u x)) u
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (Y u (f (timeDependentFlowOf X s u x)))) := by
-  have hder : (mfderiv I I' f (timeDependentFlowOf X s u x)).comp
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (X u (timeDependentFlowOf X s u x))) =
-        (1 : ℝ →L[ℝ] ℝ).smulRight (Y u (f (timeDependentFlowOf X s u x))) := by
-    rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-      ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-      ContinuousLinearMap.comp_toSpanSingleton, hXY]
-  rw [← hder]
-  exact (hf _).hasMFDerivAt.comp u (hasMFDerivAt_timeDependentFlowOf hX hu)
+/-- Keeping the clock fixed lifts the relation between the fields to their suspensions. -/
+theorem mfderiv_prodMap_timeDependentSuspensionField (hf : MDifferentiable I I' f)
+    (hXY : ∀ u x, mfderiv I I' f x (X u x) = Y u (f x)) (p : ℝ × M) :
+    mfderiv (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I') (Prod.map id f) p
+      (timeDependentSuspensionField X p) =
+        timeDependentSuspensionField Y (Prod.map id f p) := by
+  rw [mfderiv_prodMap mdifferentiableAt_id (hf p.2), mfderiv_id]
+  -- The product derivative acts componentwise on the product tangent space.
+  exact Prod.ext ((timeDependentSuspensionField_fst X p).trans
+    (timeDependentSuspensionField_fst Y _).symm)
+    ((congrArg (mfderiv I I' f p.2) (timeDependentSuspensionField_snd X p)).trans
+      ((hXY p.1 p.2).trans (timeDependentSuspensionField_snd Y (Prod.map id f p)).symm))
 
-omit [T2Space M'] [IsManifold I' 1 M'] in
 /-- **Related maps preserve the domain of time-dependent flows.** Let `f` be a differentiable map
-whose differential carries the field `X u` to the field `Y u` at every time `u`, with `X` jointly
-`C¹`. Wherever the time-dependent flow of `X` from time `s` to time `t` is defined at `x`, the flow
+whose differential carries the field `X u` to the field `Y u` at every time `u`.
+Wherever the time-dependent flow of `X` from time `s` to time `t` is defined at `x`, the flow
 of `Y` from time `s` to time `t` is defined at `f x`. -/
 theorem mem_timeDependentFlowDomain (hf : MDifferentiable I I' f)
-    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
-      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
     (hXY : ∀ u x, mfderiv I I' f x (X u x) = Y u (f x))
     (h : ((s, t), x) ∈ timeDependentFlowDomain X) :
     ((s, t), f x) ∈ timeDependentFlowDomain Y := by
-  obtain ⟨a, b, hs, ht, hab⟩ := exists_Ioo_of_mem_timeDependentFlowDomain h
-  have h' := mem_timeDependentFlowDomain_of_hasMFDerivAt
-    (fun u hu ↦ hasMFDerivAt_apply_timeDependentFlowOf hf hX hXY (hab u hu)) hs ht
-  rwa [timeDependentFlowOf_self] at h'
+  have hd := (mdifferentiable_id (I := 𝓘(ℝ, ℝ)) (M := ℝ)).prodMap hf
+  exact TauCeti.mem_timeDependentFlowDomain.mpr (mem_flowDomain.mpr
+    (hd.maximalIntegralCurveInterval_subset (hf.mfderiv_prodMap_timeDependentSuspensionField hXY)
+      (s, x) (mem_flowDomain.mp (TauCeti.mem_timeDependentFlowDomain.mp h))))
 
 /-- **Time-dependent flows of related fields are intertwined.** Let `f` be a differentiable map
-whose differential carries the field `X u` to the field `Y u` at every time `u`, with `X` and `Y`
-jointly `C¹`. Wherever the time-dependent flow of `X` from time `s` to time `t` is defined at `x`,
-`f` carries it to that of `Y`: `f (φ^X_{s,t} x) = φ^Y_{s,t} (f x)`. -/
-theorem apply_timeDependentFlowOf (hf : MDifferentiable I I' f)
-    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
-      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+whose differential carries the field `X u` to the field `Y u` at every time `u`, with `Y`
+jointly `C¹` on a Hausdorff target. Whenever the flow of `X` from time `s` to time `t` is defined at
+`x`, its image under `f` is the time-dependent flow of `Y` from `f x` over the same times. -/
+theorem apply_timeDependentFlowOf [T2Space M'] [IsManifold I' 1 M'] (hf : MDifferentiable I I' f)
     (hY : ContMDiff (𝓘(ℝ, ℝ).prod I') I'.tangent 1
       (fun p : ℝ × M' ↦ (⟨p.2, Y p.1 p.2⟩ : TangentBundle I' M')))
     (hXY : ∀ u x, mfderiv I I' f x (X u x) = Y u (f x))
     (h : ((s, t), x) ∈ timeDependentFlowDomain X) :
     f (timeDependentFlowOf X s t x) = timeDependentFlowOf Y s t (f x) := by
-  obtain ⟨a, b, hs, ht, hab⟩ := exists_Ioo_of_mem_timeDependentFlowDomain h
-  -- On a common interval of existence, the image under `f` of the curve of the flow of `X` solves
-  -- the equation of `Y`.
-  have h' := timeDependentFlowOf_eq_of_hasMFDerivAt hY
-    (fun u hu ↦ hasMFDerivAt_apply_timeDependentFlowOf hf hX hXY (hab u hu)) hs ht
-  rwa [timeDependentFlowOf_self, eq_comm] at h'
+  have hd := (mdifferentiable_id (I := 𝓘(ℝ, ℝ)) (M := ℝ)).prodMap hf
+  rw [timeDependentFlowOf_def, timeDependentFlowOf_def]
+  exact congrArg Prod.snd (hd.apply_flowOf (contMDiff_timeDependentSuspensionField hY)
+    (hf.mfderiv_prodMap_timeDependentSuspensionField hXY)
+    (TauCeti.mem_timeDependentFlowDomain.mp h))
 
 end MDifferentiable
 
