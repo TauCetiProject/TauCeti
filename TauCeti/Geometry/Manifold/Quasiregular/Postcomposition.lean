@@ -20,16 +20,18 @@ Let `M`, `N` and `P` be oriented Riemannian manifolds of dimension `n ≥ 1`, le
 
     K_O(g ∘ f) ≤ K_O(g) K_O(f),   K_I(g ∘ f) ≤ K_I(g) K_I(f),   K(g ∘ f) ≤ K(g) K(f).
 
-The three inequalities hold for every `f` and every `C¹` map `g`, since a map that is not
+The models of the three manifolds are boundaryless and the metrics of `N` and `P` are continuous.
+The three inequalities then hold for every `f` and every `C¹` map `g`, since a map that is not
 quasiregular has infinite distortions and all distortions are at least one.
 
 By the chain rule the weak differential of `g ∘ f` at `x` is `dg_{f x} ∘ Df x`. The map `f` is not
 assumed to pull null sets back to null sets, so the distortion bound for `dg` is needed at every
-point of `N`. This is where `g` being `C¹` and the metrics of `N` and `P` being continuous are used
+point of `N`. It holds there because `g` is `C¹` and the metrics are continuous
 (`ContMDiff.outerDistortion_le_iff`). No bound on `dg` is assumed.
 
 If `g` is a local diffeomorphism with `K_O(g) = 1`, for instance an orientation-preserving isometry,
-then `f` and `g ∘ f` have the same distortions.
+and `f` is quasiregular, then `f` and `g ∘ f` have the same distortions. For the outer distortion it
+is enough that `f` is a continuous Sobolev map with a weak differential.
 
 ## Main results
 
@@ -39,8 +41,10 @@ then `f` and `g ∘ f` have the same distortions.
   `TauCeti.Manifold.Orientation.maximalDistortion_contMDiff_comp_le`: submultiplicativity of the
   distortions.
 * `TauCeti.Manifold.Orientation.outerDistortion_isLocalDiffeomorph_comp_eq`,
-  `TauCeti.IsQuasiregularMap.innerDistortion_isLocalDiffeomorph_comp_eq`: postcomposing with a
-  local diffeomorphism of outer distortion one changes neither distortion.
+  `TauCeti.IsQuasiregularMap.innerDistortion_isLocalDiffeomorph_comp_eq`,
+  `TauCeti.IsQuasiregularMap.maximalDistortion_isLocalDiffeomorph_comp_eq`: postcomposing a
+  quasiregular map with a local diffeomorphism of outer distortion one changes none of the three
+  distortions. The first needs only a continuous Sobolev map with a weak differential.
 
 ## References
 
@@ -187,9 +191,9 @@ private theorem exists_mfderiv_eq_smul_linearIsometry (hg : IsLocalDiffeomorph J
     ((_root_.Orientation.orientedJacobian_ne_zero_iff _ _).mpr
       (hg.isInvertible_mfderiv (zero_lt_one.trans_le hm).ne' y).bijective)
 
-/-- Postcomposing a continuous Sobolev map `f` with a `C¹` local diffeomorphism `g` of outer
-distortion one, such as an orientation-preserving isometry, does not change the outer
-distortion. -/
+/-- Postcomposing a continuous Sobolev map `f` that has a weak differential with a `C¹` local
+diffeomorphism `g` of outer distortion one, such as an orientation-preserving isometry, does not
+change the outer distortion. -/
 theorem outerDistortion_isLocalDiffeomorph_comp_eq (hf : IsSobolevMap I J n f)
     {Df : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (f x)} (hDf : HasWeakMFDerivMap I J f Df)
     (hg : IsLocalDiffeomorph J L m g) (hm : 1 ≤ m) (hg₁ : oN.outerDistortion oP g = 1) :
@@ -204,6 +208,7 @@ theorem outerDistortion_isLocalDiffeomorph_comp_eq (hf : IsSobolevMap I J n f)
   let := oP.fact_finrank_tangentSpace (g (f x))
   obtain ⟨c, hc, U, hU, hgU⟩ := exists_mfderiv_eq_smul_linearIsometry hg hm hg₁ (f x)
   refine iff_of_eq (congrArg (· ≤ C) ?_)
+  -- `(g ∘ f) x` is `g (f x)`, and the linear map underlying a composition is the composition.
   change (oM.orientationAt x).outerDistortion (oP.orientationAt (g (f x)))
     ((mfderiv J L g (f x)).toLinearMap ∘ₗ (Df x).toLinearMap) = _
   rw [hgU, LinearMap.smul_comp, _root_.Orientation.outerDistortion_smul _ _ (pow_pos hc n)]
@@ -230,9 +235,21 @@ theorem IsQuasiregularMap.innerDistortion_isLocalDiffeomorph_comp_eq
   let := oP.fact_finrank_tangentSpace (g (f x))
   obtain ⟨c, hc, U, hU, hgU⟩ := exists_mfderiv_eq_smul_linearIsometry hg hm hg₁ (f x)
   refine iff_of_eq (congrArg (ENNReal.ofReal · ≤ C) ?_)
+  -- `(g ∘ f) x` is `g (f x)`, and the linear map underlying a composition is the composition.
   change (oM.orientationAt x).innerDistortion (oP.orientationAt (g (f x)))
     ((mfderiv J L g (f x)).toLinearMap ∘ₗ (Df x).toLinearMap) = _
   rw [hgU, LinearMap.smul_comp, _root_.Orientation.innerDistortion_smul _ _ (pow_pos hc n)]
   exact _root_.Orientation.innerDistortion_linearIsometry_comp _ _ _ U hU _
+
+/-- Postcomposing a quasiregular map with a `C¹` local diffeomorphism of outer distortion one, such
+as an orientation-preserving isometry, does not change the maximal distortion. -/
+theorem IsQuasiregularMap.maximalDistortion_isLocalDiffeomorph_comp_eq
+    (hf : IsQuasiregularMap oM oN f) (hg : IsLocalDiffeomorph J L m g) (hm : 1 ≤ m)
+    (hg₁ : oN.outerDistortion oP g = 1) :
+    oM.maximalDistortion oP (g ∘ f) = oM.maximalDistortion oN f := by
+  obtain ⟨Df, hDf⟩ := hf.exists_hasWeakMFDerivMap
+  rw [maximalDistortion_def, maximalDistortion_def,
+    outerDistortion_isLocalDiffeomorph_comp_eq hf.isSobolevMap hDf hg hm hg₁,
+    hf.innerDistortion_isLocalDiffeomorph_comp_eq hg hm hg₁]
 
 end TauCeti

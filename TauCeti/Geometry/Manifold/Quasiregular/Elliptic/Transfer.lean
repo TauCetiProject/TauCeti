@@ -13,12 +13,12 @@ import TauCeti.Geometry.Manifold.Quasiregular.Postcomposition
 /-!
 # Quasiregular ellipticity under local diffeomorphisms and changes of metric
 
-Let `N` and `P` be oriented Riemannian manifolds of dimension `n ≥ 1` with continuous metrics. If
-`N` is `K`-quasiregularly elliptic and `q : N → P` is a `C¹` local diffeomorphism that is
-`K'`-quasiregular, then `P` is `K' K`-quasiregularly elliptic: compose a non-constant quasiregular
-map `ℝⁿ → N` with `q`. The composition is not constant because a map from a connected space with
-values in a fibre of `q`, which is discrete, is constant. If `N` is compact, every `C¹` local
-diffeomorphism that preserves orientations at every point is quasiregular.
+Let `N` and `P` be oriented Riemannian manifolds of dimension `n ≥ 1` with continuous metrics and
+boundaryless models. If `N` is `K`-quasiregularly elliptic and `q : N → P` is a `C¹` local
+diffeomorphism that is `K'`-quasiregular, then `P` is `K' K`-quasiregularly elliptic: compose a
+non-constant quasiregular map `ℝⁿ → N` with `q`. The composition is not constant because a map from
+a connected space with values in a fibre of `q`, which is discrete, is constant. If `N` is compact,
+every `C¹` local diffeomorphism that preserves orientations at every point is quasiregular.
 
 Applied to the identity between the copies of one manifold carrying two metrics, this shows that
 quasiregular ellipticity of a closed oriented manifold does not depend on the metric. Compactness is
