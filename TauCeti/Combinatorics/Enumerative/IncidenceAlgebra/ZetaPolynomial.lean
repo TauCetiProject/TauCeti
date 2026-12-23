@@ -130,6 +130,7 @@ theorem numChains_eq_zero_of_card_le {k : ℕ} {a b : P} (hk : #(Icc a b) ≤ k)
   omega
 
 /-- There are no chains from `a` to `b` unless `a ≤ b`. -/
+@[simp]
 theorem numChains_eq_zero_of_not_le {k : ℕ} {a b : P} (hab : ¬a ≤ b) : numChains k a b = 0 :=
   numChains_eq_zero_of_card_le (by simp [Icc_eq_empty hab])
 
@@ -377,24 +378,28 @@ theorem eval_neg_natCast_zetaPoly (m : ℕ) (a b : P) :
   set q : ℚ[X] := PowerSeries.trunc N (PowerSeries.binomialSeries ℚ (-(m : ℚ)))
   have hq {j : ℕ} (hj : j < N) : q.coeff j = Ring.choose (-(m : ℚ)) j := by
     simp [q, PowerSeries.coeff_trunc, hj]
-  -- Below `N`, the coefficients of `(1 + X)^m q` are those of
-  -- `(1 + X)^m (1 + X)^(-m) = 1`.
+  -- `(1 + X)^m (1 + X)^(-m) = 1` as binomial series (Chu–Vandermonde).
+  have hser : ((1 + PowerSeries.X) ^ m * PowerSeries.binomialSeries ℚ (-(m : ℚ)) :
+      PowerSeries ℚ) = 1 := by
+    rw [← PowerSeries.binomialSeries_nat (R := ℚ), ← PowerSeries.binomialSeries_add,
+      add_neg_cancel, PowerSeries.binomialSeries_zero]
+  -- Below `N`, truncating the second factor does not change the coefficients of `hser`.
   have hcoeff {k : ℕ} (hk : k < N) : ((1 + X) ^ m * q).coeff k = if k = 0 then 1 else 0 := by
-    rw [← coeff_coe, Polynomial.coe_mul, ← PowerSeries.coeff_coe_trunc_of_lt hk,
-      PowerSeries.trunc_mul_trunc, PowerSeries.coeff_coe_trunc_of_lt hk, Polynomial.coe_pow,
-      Polynomial.coe_add, Polynomial.coe_one, coe_X, ← PowerSeries.binomialSeries_nat (R := ℚ),
-      ← PowerSeries.binomialSeries_add, add_neg_cancel, PowerSeries.binomialSeries_zero,
-      PowerSeries.coeff_one]
+    have h := congrArg (fun f => PowerSeries.coeff k (PowerSeries.trunc N f : PowerSeries ℚ)) hser
+    rw [← PowerSeries.trunc_mul_trunc] at h
+    simp only [PowerSeries.coeff_coe_trunc_of_lt hk, PowerSeries.coeff_one] at h
+    rw [← coeff_coe]
+    push_cast
+    exact h
   -- Hence `ζ^m q(η)` agrees with `1` on every interval inside `[a, b]`.
   have key {x : P} (hx : x ∈ Icc a b) : (zeta ℚ ^ m * aeval η q : IncidenceAlgebra ℚ P) x b =
       (1 : IncidenceAlgebra ℚ P) x b := by
     obtain ⟨hax, hxb⟩ := mem_Icc.1 hx
     rw [zeta_pow_eq_aeval, ← map_mul,
-      aeval_zeta_sub_one_apply _ (card_le_card (Icc_subset_Icc_left hax))]
-    rw [sum_congr rfl fun k hk => by rw [hcoeff (mem_range.1 hk), ite_mul, one_mul, zero_mul],
-      sum_ite_eq' (range N) 0, ite_eq_left (mem_range.2 (card_pos.2
-      ⟨a, left_mem_Icc.2 (hax.trans hxb)⟩)), numChains_zero, IncidenceAlgebra.one_apply]
-    split_ifs <;> simp
+      aeval_zeta_sub_one_apply _ (card_le_card (Icc_subset_Icc_left hax)),
+      sum_congr rfl fun k hk => by rw [hcoeff (mem_range.1 hk)]]
+    -- Only the `k = 0` term `c_0(x, b)` survives.
+    simp [hax.trans hxb, IncidenceAlgebra.one_apply]
   calc (zetaPoly a b).eval (-(m : ℚ)) = (aeval η q) a b := by
         rw [eval_zetaPoly, aeval_zeta_sub_one_apply q le_rfl]
         exact sum_congr rfl fun k hk => by rw [hq (mem_range.1 hk)]
