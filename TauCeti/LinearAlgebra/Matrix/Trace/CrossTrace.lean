@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.Ring
-import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.Algebra.BigOperators.Ring.List
 
 /-!
 # The second-order cross term of a list of matrices against a projection
@@ -124,6 +124,6 @@ theorem crossTrace_map_conj {Q U : Matrix n n 𝕜} (hU : IsUnit U) (hQU : Commu
     rw [h, trace_mul_cycle, hUU, Matrix.one_mul]
   induction L with
   | nil => rfl
-  | cons A L ih => simp only [List.map_cons, crossTrace_cons, ih, list_sum_map_conj, key]
+  | cons A L ih => simp only [List.map_cons, crossTrace_cons, ih, List.sum_map_mul_mul, key]
 
 end Matrix

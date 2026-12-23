@@ -926,20 +926,19 @@ that crosses `Q` is `-[Q, A] U`, so its Frobenius norm is that of the commutator
 theorem _root_.IsStarProjection.frobenius_norm_half_smul_sub_conj_eq_norm_lie [DecidableEq n]
     {Q : Matrix n n 𝕜} (hQ : IsStarProjection Q) (A : Matrix n n 𝕜) :
     ‖(2⁻¹ : 𝕜) • (A - (2 * Q - 1) * A * (2 * Q - 1))‖ = ‖⁅Q, A⁆‖ := by
-  have hQQ : Q * Q = Q := hQ.isIdempotentElem.eq
-  have h1 : A - (2 * Q - 1) * A * (2 * Q - 1) =
-      2 * (Q * A) + 2 * (A * Q) - 4 * (Q * A * Q) := by
+  let U : unitaryGroup n 𝕜 := ⟨2 * Q - 1, hQ.two_mul_sub_one_mem_unitary⟩
+  have hUh : (U : Matrix n n 𝕜)ᴴ = (U : Matrix n n 𝕜) := by
+    simp [U, ← star_eq_conjTranspose, hQ.isSelfAdjoint.star_eq, two_mul]
+  have hlie : ⁅A, (U : Matrix n n 𝕜)⁆ = (-2 : 𝕜) • ⁅Q, A⁆ := by
+    rw [Ring.lie_def, Ring.lie_def, neg_smul, two_smul]
+    simp only [U]
     noncomm_ring
-  have h2 : ⁅Q, A⁆ * (2 * Q - 1) = 2 * (Q * A * Q) - Q * A - 2 * (A * (Q * Q)) + A * Q := by
-    rw [Ring.lie_def]
-    noncomm_ring
-  rw [hQQ] at h2
-  have h3 : A - (2 * Q - 1) * A * (2 * Q - 1) = -(2 : 𝕜) • (⁅Q, A⁆ * (2 * Q - 1)) := by
-    rw [h1, h2, neg_smul, two_smul]
-    noncomm_ring
-  rw [h3, smul_smul, norm_smul,
-    UnitaryGroup.frobenius_norm_mul_right ⟨_, hQ.two_mul_sub_one_mem_unitary⟩]
-  norm_num
+  rw [norm_smul, norm_inv, RCLike.norm_ofNat, norm_sub_rev,
+    show (2 * Q - 1) * A * (2 * Q - 1) - A = (U : Matrix n n 𝕜) * A * (U : Matrix n n 𝕜)ᴴ - A by
+      rw [hUh],
+    UnitaryGroup.frobenius_norm_conj_sub_eq_norm_lie U A, hlie, norm_smul, norm_neg,
+    RCLike.norm_ofNat]
+  ring
 
 /-- The commutator `⁅A, B⁆` has Frobenius norm at most `2 ‖A‖ ‖B‖`. -/
 theorem frobenius_norm_lie_le {K : Type*} [NonUnitalSeminormedRing K] (A B : Matrix n n K) :
