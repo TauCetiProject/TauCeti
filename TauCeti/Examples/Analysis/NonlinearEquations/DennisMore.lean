@@ -5,29 +5,30 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.NonlinearEquations.Secant
-public import TauCeti.Analysis.Calculus.Newton
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.Analysis.Calculus.Deriv.Slope
 
 /-!
 # Examples for the Dennis–Moré condition
 
 A sequence `x_{k+1} = x_k - B_k⁻¹ f (x_k)` converging to `x⋆` satisfies the *Dennis–Moré
 condition* when `‖(B_k - f' x⋆) s_k‖ / ‖s_k‖ → 0` for the steps `s_k = x_{k+1} - x_k`. By the
-characterization of Dennis and Moré, for invertible `f' x⋆` and `x_k ≠ x⋆` this condition holds
-exactly when `f x⋆ = 0` and the convergence is superlinear. The examples here test both sides of
-that equivalence on concrete sequences.
+characterization of Dennis and Moré (1974, Theorem 2.2), if `f` is differentiable near `x⋆` with
+`f'` continuous at `x⋆`, `f' x⋆` and every `B_k` are invertible, `x_k → x⋆` and `x_k ≠ x⋆` for all
+large `k`, then this condition holds exactly when `f x⋆ = 0` and the convergence is superlinear.
+The examples here test both sides of that equivalence on concrete sequences; the general
+statements for Newton's sequence and the secant method are in the library.
 
 * **Newton's sequence.** With `B_k = f' (x_k)` the quotient is at most `‖f' (x_k) - f' x⋆‖`, so
   the condition holds as soon as `f'` is continuous at `x⋆`; near a point with invertible
   derivative the Newton iterates are eventually a sequence of this form with invertible `B_k`
-  (`TauCeti.Examples.DennisMore.newtonSeq_dennisMore`).
+  (`TauCeti.newtonSeq_dennisMore`).
 * **A fixed matrix that is not the derivative.** For `f x = x + x²` on `ℝ` with `x⋆ = 0` and the
   constant `B_k = 2 = 2 f' (0)`, the iterates from `1 / 2` are
   `x_{k+1} = x_k (1 - x_k) / 2`: `1 / 2, 1 / 8, 7 / 128, 847 / 32768, …`. They converge to `0`,
@@ -37,7 +38,7 @@ that equivalence on concrete sequences.
   slope of `f` between the last two iterates (`TauCeti.secantSeq_add_two_eq_sub_div_slope`). When
   the iterates are distinct and converge to a point where `f` is strictly differentiable (for
   instance where `f'` is continuous), these slopes converge to `f' x⋆`
-  (`HasStrictDerivAt.tendsto_slope`), so the condition holds.
+  (`HasStrictDerivAt.tendsto_slope`), so the condition holds (`TauCeti.secantSeq_dennisMore`).
 * **The condition does not force `B_k → f' x⋆`.** It constrains `B_k` only along the steps. On
   `ℝ × ℝ` let `f (x₁, x₂) = (x₁ + x₁², 2 x₂)`, so that `f' (0)` is `diag (1, 2)`, and take
   `B_k = 1` for every `k`. From `(1 / 2, 0)` the steps stay on the first axis, where `1` agrees
@@ -60,38 +61,6 @@ open Filter
 open scoped Topology
 
 namespace TauCeti.Examples.DennisMore
-
-/-! ### Newton's sequence -/
-
-section Newton
-
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- **Newton's sequence satisfies the Dennis–Moré condition.** Let `E` be complete, let `f` have
-derivative `f' x` at every `x` near `x⋆`, with `f'` continuous at `x⋆` and `f' x⋆` invertible, and
-let the Newton iterates from `x₀` converge to `x⋆`. Then they are eventually of the form
-`x_{k+1} = x_k - B_k⁻¹ f (x_k)` with `B_k = f' (x_k)` invertible, and they satisfy
-`‖(B_k - f' x⋆) s_k‖ / ‖s_k‖ → 0`: this quotient is at most `‖f' (x_k) - f' x⋆‖`, which tends to
-`0` by continuity of `f'`. When `f x⋆ = 0`, `TauCeti.newtonSeq_superlinear` gives a ball of
-starting points from which the Newton iterates converge to `x⋆`, superlinearly. -/
-theorem newtonSeq_dennisMore [CompleteSpace E] {f : E → F} {f' : E → E →L[ℝ] F} {xStar x₀ : E}
-    (hf : ∀ᶠ x in 𝓝 xStar, HasFDerivAt f (f' x) x) (hf' : ContinuousAt f' xStar)
-    (hinv : (f' xStar).IsInvertible) (hx : Tendsto (newtonSeq f x₀) atTop (𝓝 xStar)) :
-    (∀ᶠ k in atTop, (f' (newtonSeq f x₀ k)).IsInvertible ∧
-      newtonSeq f x₀ (k + 1) =
-        newtonSeq f x₀ k - (f' (newtonSeq f x₀ k)).inverse (f (newtonSeq f x₀ k))) ∧
-    Tendsto (fun k ↦ ‖(f' (newtonSeq f x₀ k) - f' xStar)
-        (newtonSeq f x₀ (k + 1) - newtonSeq f x₀ k)‖ /
-      ‖newtonSeq f x₀ (k + 1) - newtonSeq f x₀ k‖) atTop (𝓝 0) := by
-  have hB : Tendsto (fun k ↦ ‖f' (newtonSeq f x₀ k) - f' xStar‖) atTop (𝓝 0) := by
-    simpa using ((hf'.tendsto.comp hx).sub_const (f' xStar)).norm
-  refine ⟨?_, squeeze_zero (fun _ ↦ by positivity)
-    (fun _ ↦ ContinuousLinearMap.ratio_le_opNorm _ _) hB⟩
-  filter_upwards [hx.eventually (hf.and (hf'.eventually hinv.eventually_nhds))] with k ⟨hd, hk⟩
-  exact ⟨hk, by rw [newtonSeq_succ, newtonMap_def, hd.fderiv]⟩
-
-end Newton
 
 /-! ### A fixed matrix that is not the derivative -/
 
@@ -206,36 +175,6 @@ theorem not_tendsto_dennisMore_quotient_chordSeq :
 
 end Chord
 
-/-! ### The secant method -/
-
-/-- **The secant method satisfies the Dennis–Moré condition.** Let `f` have strict derivative
-`f'` at `x⋆` (for instance, a derivative near `x⋆` that is continuous at `x⋆`), and let the
-secant iterates `x_k` converge to `x⋆` with `x_k ≠ x_{k+1}` for all large `k`. The secant method
-is the quasi-Newton method `x_{k+2} = x_{k+1} - B_k⁻¹ f (x_{k+1})` whose `B_k` is the slope of `f`
-between `x_k` and `x_{k+1}`; these slopes converge to `f'`, and hence the Dennis–Moré quotient
-`|(B_k - f') s_{k+1}| / |s_{k+1}|` tends to `0`. -/
-theorem secantSeq_dennisMore {f : ℝ → ℝ} {f' xStar x₀ x₁ : ℝ} (hf : HasStrictDerivAt f f' xStar)
-    (hx : Tendsto (secantSeq f x₀ x₁) atTop (𝓝 xStar))
-    (hne : ∀ᶠ k in atTop, secantSeq f x₀ x₁ k ≠ secantSeq f x₀ x₁ (k + 1)) :
-    (∀ k, secantSeq f x₀ x₁ (k + 2) = secantSeq f x₀ x₁ (k + 1) -
-      (slope f (secantSeq f x₀ x₁ k) (secantSeq f x₀ x₁ (k + 1)))⁻¹ *
-        f (secantSeq f x₀ x₁ (k + 1))) ∧
-    Tendsto (fun k ↦ slope f (secantSeq f x₀ x₁ k) (secantSeq f x₀ x₁ (k + 1))) atTop (𝓝 f') ∧
-    Tendsto (fun k ↦ |(slope f (secantSeq f x₀ x₁ k) (secantSeq f x₀ x₁ (k + 1)) - f') *
-        (secantSeq f x₀ x₁ (k + 2) - secantSeq f x₀ x₁ (k + 1))| /
-      |secantSeq f x₀ x₁ (k + 2) - secantSeq f x₀ x₁ (k + 1)|) atTop (𝓝 0) := by
-  set x := secantSeq f x₀ x₁
-  have hslope : Tendsto (fun k ↦ slope f (x k) (x (k + 1))) atTop (𝓝 f') :=
-    hf.tendsto_slope.comp <| tendsto_inf.2
-      ⟨hx.prodMk_nhds (hx.comp (tendsto_add_atTop_nat 1)), tendsto_principal.2 hne⟩
-  refine ⟨fun k ↦ (secantSeq_add_two_eq_sub_div_slope f x₀ x₁ k).trans (by rw [inv_mul_eq_div]),
-    hslope, ?_⟩
-  have hB : Tendsto (fun k ↦ |slope f (x k) (x (k + 1)) - f'|) atTop (𝓝 0) := by
-    simpa using (hslope.sub_const f').abs
-  refine squeeze_zero (fun _ ↦ by positivity) (fun k ↦ ?_) hB
-  rw [abs_mul, mul_div_assoc]
-  exact mul_le_of_le_one_right (abs_nonneg _) (div_self_le_one _)
-
 /-! ### The condition does not force `B_k → f' x⋆` -/
 
 section Plane
@@ -269,9 +208,10 @@ theorem hasFDerivAt_planeMap (x : ℝ × ℝ) : HasFDerivAt planeMap (planeDeriv
 
 /-- The derivative of `planeMap` is continuous. -/
 theorem continuous_planeDeriv : Continuous planeDeriv :=
-  (ContinuousLinearMap.prodₗᵢ ℝ).continuous.comp (by fun_prop :
+  ((ContinuousLinearMap.prodₗᵢ ℝ).continuous.comp (by fun_prop :
     Continuous fun x : ℝ × ℝ ↦ ((1 + 2 * x.1) • ContinuousLinearMap.fst ℝ ℝ ℝ,
-      (2 : ℝ) • ContinuousLinearMap.snd ℝ ℝ ℝ))
+      (2 : ℝ) • ContinuousLinearMap.snd ℝ ℝ ℝ))).congr fun x ↦ by
+    simp [planeDeriv, ContinuousLinearMap.prodₗᵢ]
 
 /-- The derivative of `planeMap` at its zero is not the identity, since it doubles the second
 coordinate. -/
@@ -291,19 +231,22 @@ noncomputable def planeSeq : ℕ → ℝ × ℝ
 theorem planeSeq_zero : planeSeq 0 = (1 / 2, 0) := by
   simp [planeSeq]
 
+/-- The recursion of `planeSeq`: `x_{k+1} = x_k - planeMap (x_k)`. -/
+theorem planeSeq_succ_eq_sub (k : ℕ) : planeSeq (k + 1) = planeSeq k - planeMap (planeSeq k) := by
+  rw [planeSeq]
+
 /-- `planeSeq` is the quasi-Newton sequence with `B_k = 1`. -/
 theorem planeSeq_succ (k : ℕ) :
     planeSeq (k + 1) =
       planeSeq k - (ContinuousLinearMap.id ℝ (ℝ × ℝ)).inverse (planeMap (planeSeq k)) := by
-  rw [ContinuousLinearMap.inverse_id]
-  rfl
+  rw [ContinuousLinearMap.inverse_id, ContinuousLinearMap.id_apply, planeSeq_succ_eq_sub]
 
 /-- The iterates of `planeSeq` after the first are `(-(1 / 2) ^ 2 ^ k, 0)`. -/
 theorem planeSeq_succ_eq (k : ℕ) : planeSeq (k + 1) = (-(1 / 2) ^ 2 ^ (k + 1), 0) := by
   induction k with
-  | zero => ext <;> simp [planeSeq]
+  | zero => ext <;> simp [planeSeq_succ_eq_sub]
   | succ k ih =>
-    rw [show planeSeq (k + 1 + 1) = planeSeq (k + 1) - planeMap (planeSeq (k + 1)) from rfl, ih]
+    rw [planeSeq_succ_eq_sub, ih]
     ext <;> simp [pow_succ _ (k + 1), pow_mul]
 
 /-- The error of `planeSeq` at step `k` is `(1 / 2) ^ 2 ^ k`. -/
