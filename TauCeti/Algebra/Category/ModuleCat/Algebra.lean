@@ -10,7 +10,8 @@ public import Mathlib.Algebra.Category.FGModuleCat.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.LinearAlgebra.BilinearMap
--- Non-public: the finiteness transfer for linear maps is used only inside the proof.
+-- Non-public: these are used only inside proofs.
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.RingTheory.Noetherian.LinearMap
 
 /-!
@@ -33,7 +34,9 @@ compares the `R`-action of the `R`-linear structure of `ModuleCat A` with the na
 
 A module bundled in `ModuleCat A` remembers only the action of `A`. `ModuleCat.moduleOfAlgebra`
 recovers its `R`-action through the algebra map, for any commutative base ring `R`; Mathlib records
-this for algebras over a field in `ModuleCat.moduleOfAlgebraModule`.
+this for algebras over a field in `ModuleCat.moduleOfAlgebraModule`. For a module that already
+carries a compatible action of the field, the recovered structure is the given one
+(`ModuleCat.moduleOfAlgebraModule_of`).
 -/
 
 public section
@@ -57,6 +60,14 @@ attribute [local instance] moduleOfAlgebra in
 theorem isScalarTower_moduleOfAlgebra (R : Type u) [CommRing R] {B : Type v} [Ring B] [Algebra R B]
     (M : ModuleCat.{w} B) : IsScalarTower R B M :=
   IsScalarTower.restrictScalars R B M
+
+/-- **Bundling a module and recovering its action over the base field changes nothing**: if
+`k → A → M` is a scalar tower, the `k`-module structure that `ModuleCat.moduleOfAlgebraModule`
+derives from the `A`-action on `ModuleCat.of A M` is the given one on `M`. -/
+theorem moduleOfAlgebraModule_of {k : Type*} [Field k] {A : Type*} [Ring A] [Algebra k A]
+    (M : Type*) [AddCommGroup M] [Module A M] [i : Module k M] [h : IsScalarTower k A M] :
+    moduleOfAlgebraModule (of A M) = i :=
+  Module.ext_of_isScalarTower (S := A) _ _ (isScalarTower_of_algebra_moduleCat (of A M)) h
 
 section HomTransport
 
