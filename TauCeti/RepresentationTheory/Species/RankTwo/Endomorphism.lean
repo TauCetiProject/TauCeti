@@ -43,14 +43,16 @@ theorem nonempty_ringEquiv_end_mulOpposite_left_rightDualIterate
   obtain ⟨e⟩ := nonempty_iso_atSink_rightDualReflection_obj h hf hX k hk
   have he := (forall_lt_epi_rightDualReflection_obj_iff h hf hX k).mpr hk.le
   let N := rightDual^[k] M
-  let F := N.tensorFunctor
-    (finiteLeft_and_finiteRight_rightDualIterate_of_finite_indecomposable h hf k).1
+  have hd := finiteLeft_and_finiteRight_rightDualIterate_of_finite_indecomposable h hf
+  let F := N.tensorFunctor (hd k).1
   let S := atSink F (of N.left N.left)
   have hz : IsZero S.left := by rw [atSink_left]; exact isZero_zero _
   have hb : Function.Bijective ((snd F (𝟭 _)).mapEndRingHom S) := by
     rw [Functor.mapEndRingHom_bijective_iff]
     exact snd_map_bijective_of_isInitial hz.isInitial (F.map_isZero hz).isInitial
-  refine ⟨(rightDualReflectionEndEquiv h hf k X he).trans (e.endRingEquiv.trans
+  -- Use the zeroth dual as the source for typeclass inference on the endomorphism ring.
+  let X₀ : Comma ((rightDual^[0] M).tensorFunctor (hd 0).1) (𝟭 _) := X
+  refine ⟨(rightDualReflectionEndEquiv hd k X₀ he).trans (e.endRingEquiv.trans
     ((RingEquiv.ofBijective _ hb).trans ?_))⟩
   rw [snd_obj, atSink_right]
   -- The carrier of the regular object is the division ring itself.
