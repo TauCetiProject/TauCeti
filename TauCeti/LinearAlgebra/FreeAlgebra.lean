@@ -58,24 +58,11 @@ namespace FreeAlgebra
 
 variable {R X : Type*} [CommSemiring R]
 
-/-- Left multiplication by a generator prepends that letter to every word. -/
-theorem basisFreeMonoid_repr_ι_mul (f : FreeAlgebra R X) (x : X) :
-    (basisFreeMonoid R X).repr (ι R x * f) =
-      ((basisFreeMonoid R X).repr f).mapDomain (FreeMonoid.of x * ·) := by
-  have h : (basisFreeMonoid R X).repr.toLinearMap ∘ₗ LinearMap.mulLeft R (ι R x) =
-      Finsupp.lmapDomain R R (FreeMonoid.of x * ·) ∘ₗ (basisFreeMonoid R X).repr.toLinearMap := by
-    refine (basisFreeMonoid R X).ext fun w => ?_
-    have hw : ι R x * basisFreeMonoid R X w = basisFreeMonoid R X (FreeMonoid.of x * w) := by
-      simp
-    simp [hw, -TauCeti.basisFreeMonoid_apply]
-  exact LinearMap.congr_fun h f
-
-/-- A left multiple of a generator has constant term zero. -/
+/-- The product `ι x * f` has constant term zero. -/
 @[simp]
 theorem basisFreeMonoid_repr_ι_mul_one (f : FreeAlgebra R X) (x : X) :
     (basisFreeMonoid R X).repr (ι R x * f) 1 = 0 := by
-  rw [basisFreeMonoid_repr_ι_mul]
-  exact Finsupp.mapDomain_of_notMem_range _ _ (by simp)
+  simp [basisFreeMonoid, equivMonoidAlgebraFreeMonoid]
 
 /-- The coefficient of `ι x * f` on a word with first letter `y` is that of `f` on the rest of the
 word if `x = y`, and zero otherwise. -/
@@ -84,12 +71,13 @@ theorem basisFreeMonoid_repr_ι_mul_of_mul [DecidableEq X] (f : FreeAlgebra R X)
     (w : FreeMonoid X) :
     (basisFreeMonoid R X).repr (ι R x * f) (FreeMonoid.of y * w) =
       if x = y then (basisFreeMonoid R X).repr f w else 0 := by
-  rw [basisFreeMonoid_repr_ι_mul]
   split_ifs with h
   · subst h
-    exact Finsupp.mapDomain_apply_of_injective (mul_right_injective _) _ _
-  · refine Finsupp.mapDomain_of_notMem_range _ _ ?_
-    rintro ⟨v, hv⟩
-    exact h (List.cons.inj (congrArg FreeMonoid.toList hv)).1
+    simp [basisFreeMonoid, equivMonoidAlgebraFreeMonoid]
+  · have hne (v : FreeMonoid X) : FreeMonoid.of x * v ≠ FreeMonoid.of y * w := fun hv => by
+      have hv' := congrArg FreeMonoid.toList hv
+      simp only [FreeMonoid.toList_of_mul, List.cons.injEq] at hv'
+      exact h hv'.1
+    simp [basisFreeMonoid, equivMonoidAlgebraFreeMonoid, hne]
 
 end FreeAlgebra

@@ -11,6 +11,7 @@ public import Mathlib.Data.Nat.Fib.Basic
 
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Algebra.FreeAlgebra
+import TauCeti.Data.List.Finite
 
 /-!
 # The substitution defining the cd-index
@@ -168,10 +169,14 @@ end CommRing
 
 section Rank
 
-/-- The words in `c` and `d` of weight `n` form a finite set of `Nat.fib (n + 1)` elements. -/
-private theorem finite_and_ncard_cdWord (n : ℕ) :
-    {l : List (Fin 2) | (l.map ![1, 2]).sum = n}.Finite ∧
-      {l : List (Fin 2) | (l.map ![1, 2]).sum = n}.ncard = Nat.fib (n + 1) := by
+/-- There are `Nat.fib (n + 1)` words of weight `n` in the letters `c` of weight `1` and `d` of
+weight `2`. -/
+theorem natCard_cdWord (n : ℕ) :
+    Nat.card {l : List (Fin 2) // (l.map ![1, 2]).sum = n} = Nat.fib (n + 1) := by
+  have hfin (k : ℕ) : {l : List (Fin 2) | (l.map ![1, 2]).sum = k}.Finite :=
+    (finite_setOf_sum_map_le_nat (s := Set.univ) ![1, 2] k (by simp [Fin.forall_fin_two])
+      (Set.toFinite _)).subset fun _ hl => ⟨fun _ _ => Set.mem_univ _, hl.le⟩
+  rw [← Set.ncard_ofPred]
   induction n using Nat.twoStepInduction with
   | zero =>
     have h : {l : List (Fin 2) | (l.map ![1, 2]).sum = 0} = {[]} := by
@@ -200,17 +205,10 @@ private theorem finite_and_ncard_cdWord (n : ℕ) :
       rw [Set.disjoint_left]
       rintro _ ⟨v, -, rfl⟩ ⟨w, -, hw⟩
       simp at hw
-    refine ⟨h ▸ (ih₁.1.image _).union (ih₀.1.image _), ?_⟩
-    rw [h, Set.ncard_union_eq hdisj (ih₁.1.image _) (ih₀.1.image _),
+    rw [h, Set.ncard_union_eq hdisj ((hfin _).image _) ((hfin _).image _),
       Set.ncard_image_of_injective _ List.cons_injective,
-      Set.ncard_image_of_injective _ List.cons_injective, ih₀.2, ih₁.2,
+      Set.ncard_image_of_injective _ List.cons_injective, ih₀, ih₁,
       Nat.fib_add_two (n := n + 1), add_comm]
-
-/-- There are `Nat.fib (n + 1)` words of weight `n` in the letters `c` of weight `1` and `d` of
-weight `2`. -/
-theorem natCard_cdWord (n : ℕ) :
-    Nat.card {l : List (Fin 2) // (l.map ![1, 2]).sum = n} = Nat.fib (n + 1) :=
-  (finite_and_ncard_cdWord n).2
 
 variable (R : Type*) [CommRing R]
 

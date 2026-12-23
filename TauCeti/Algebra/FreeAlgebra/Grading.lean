@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.FreeAlgebra
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 
 import TauCeti.Algebra.FreeAlgebra.Rescale
+import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Basic
 
 /-!
@@ -54,14 +55,10 @@ theorem finrank_wordSpan_ι {S : Type*} [CommSemiring S] [StrongRankCondition S]
     (deg : I → Γ) (n : Γ) :
     Module.finrank S (wordSpan S (ι S) deg n) =
       Nat.card {l : List I // (l.map deg).sum = n} := by
-  let word (l : {l : List I // (l.map deg).sum = n}) : FreeMonoid I := .ofList l.val
-  have hword : Function.Injective word := fun l m h => Subtype.ext (congrArg FreeMonoid.toList h)
-  have hli := (basisFreeMonoid S I).linearIndependent.comp word hword
-  have hrange : Set.range (basisFreeMonoid S I ∘ word) =
-      {a | ∃ l : List I, (l.map deg).sum = n ∧ (l.map (ι S)).prod = a} := by
-    ext a
-    simp [word]
-  rw [wordSpan_def, ← hrange, Module.finrank_eq_nat_card_basis (Module.Basis.span hli)]
+  rw [wordSpan_ι_eq_span, (basisFreeMonoid S I).linearIndependent.finrank_span_image,
+    Set.ncard_ofPred]
+  exact Nat.card_congr
+    (FreeMonoid.toListEquiv.subtypeEquiv fun _ => by simp [FreeMonoid.toListEquiv])
 
 end TauCeti.GradedAlgebra
 
