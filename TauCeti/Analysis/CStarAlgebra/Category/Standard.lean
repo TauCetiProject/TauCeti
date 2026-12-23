@@ -258,7 +258,7 @@ theorem IsStandard.coevaluation_comp_whiskerRight_comp_dagger_comm {P : ExactPai
       η_ X Y ≫ a ▷ Y ≫ dagger (η_ X Y) - η_ X Y ≫ b ▷ Y ≫ dagger (η_ X Y) := by
     simp [sub_whiskerRight]
   generalize dagger (f - t) = k
-  rw [Preadditive.sub_comp, Preadditive.comp_sub, hsub, hsub, ht₁ k, ht₂ k]
+  simp only [Preadditive.sub_comp, Preadditive.comp_sub, hsub, ht₁ k, ht₂ k]
   abel
 
 omit [MonoidalLinear ℂ C] in
@@ -278,30 +278,34 @@ theorem IsStandard.isUnitary_rightDualIso_hom {P : ExactPairing X Y} (hP : P.IsS
   -- The two closures with `Q` are closures with `P` weighted by `a` and by `b`.
   have h₁ (f : X ⟶ X) : η_ X Y' ≫ f ▷ Y' ≫ dagger (η_ X Y') =
       η_ X Y ≫ (a ≫ f) ▷ Y ≫ dagger (η_ X Y) := by
-    rw [comp_whiskerRight, Category.assoc, ← coevaluation_comp_rightMate_assoc P P a, ha,
-      whisker_exchange_assoc, hη]
+    simp only [comp_whiskerRight, Category.assoc]
+    rw [← coevaluation_comp_rightMate_assoc P P a, ha, whisker_exchange_assoc, hη]
   have h₂ (f : X ⟶ X) : dagger (ε_ X Y') ≫ Y' ◁ f ≫ ε_ X Y' =
       η_ X Y ≫ (f ≫ b) ▷ Y ≫ dagger (η_ X Y) := by
-    rw [P.isStandard_iff.1 hP, MonoidalCategory.whiskerLeft_comp, Category.assoc,
-      ← rightMate_comp_evaluation P P b, hb, hε]
+    simp only [P.isStandard_iff.1 hP, MonoidalCategory.whiskerLeft_comp, Category.assoc]
+    rw [← rightMate_comp_evaluation P P b, hb, hε]
   -- Since the closure with `P` is a faithful trace, `a = b`.
+  have hclosure (f : X ⟶ X) : η_ X Y ≫ (a ≫ f) ▷ Y ≫ dagger (η_ X Y) =
+      η_ X Y ≫ (b ≫ f) ▷ Y ≫ dagger (η_ X Y) :=
+    calc
+      _ = η_ X Y' ≫ f ▷ Y' ≫ dagger (η_ X Y') := (h₁ f).symm
+      _ = dagger (ε_ X Y') ≫ Y' ◁ f ≫ ε_ X Y' := Q.isStandard_iff.1 hQ f
+      _ = η_ X Y ≫ (f ≫ b) ▷ Y ≫ dagger (η_ X Y) := h₂ f
+      _ = _ := hP.coevaluation_comp_whiskerRight_comp_dagger_comm f b
   have hab : a = b := by
     refine sub_eq_zero.1 (eq_zero_of_closure_add_closure_eq_zero (Y := Y) ?_)
     have h₃ (f : X ⟶ X) : η_ X Y ≫ ((a - b) ≫ f) ▷ Y ≫ dagger (η_ X Y) = 0 := by
-      rw [Preadditive.sub_comp, sub_whiskerRight, Preadditive.sub_comp, Preadditive.comp_sub,
-        ← h₁, Q.isStandard_iff.1 hQ, h₂,
-        hP.coevaluation_comp_whiskerRight_comp_dagger_comm f b, sub_self]
+      simp only [Preadditive.sub_comp, sub_whiskerRight, Preadditive.comp_sub, sub_eq_zero]
+      exact hclosure f
     rw [hP.coevaluation_comp_whiskerRight_comp_dagger_comm (dagger (a - b)), h₃, add_zero]
   -- Hence the positive element `T T†` is its own inverse, so it is the identity.
   have hT : T.hom ≫ dagger T.hom = dagger T.inv ≫ T.inv := by rw [← ha, ← hb, hab]
-  have hinv : (dagger T.inv ≫ T.inv) ≫ T.hom ≫ dagger T.hom = 𝟙 Y := by simp [← dagger_comp]
-  have hsq : End.of (T.hom ≫ dagger T.hom) * End.of (T.hom ≫ dagger T.hom) = 1 := by
-    refine End.ext ?_
-    rw [End.mul_asHom, End.one_asHom]
+  have hinv : (T.hom ≫ dagger T.hom) ≫ T.hom ≫ dagger T.hom = 𝟙 Y :=
     calc
-      (T.hom ≫ dagger T.hom) ≫ T.hom ≫ dagger T.hom =
-          (dagger T.inv ≫ T.inv) ≫ T.hom ≫ dagger T.hom := by rw [← hT]
-      _ = 𝟙 Y := hinv
+      _ = (dagger T.inv ≫ T.inv) ≫ T.hom ≫ dagger T.hom := congrArg (· ≫ T.hom ≫ dagger T.hom) hT
+      _ = 𝟙 Y := by simp [← dagger_comp]
+  have hsq : End.of (T.hom ≫ dagger T.hom) * End.of (T.hom ≫ dagger T.hom) = 1 :=
+    End.ext (by simpa only [End.mul_asHom, End.one_asHom] using hinv)
   have hone : T.hom ≫ dagger T.hom = 𝟙 Y := by
     simpa only [End.one_asHom] using congrArg End.asHom
       (((CFC.sqrt_eq_iff _ _ zero_le_one (End.self_comp_dagger_nonneg _)).2 hsq).symm.trans

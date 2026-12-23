@@ -129,19 +129,18 @@ theorem IsStandard.exists_forall_coevaluation_comp_whiskerRight_eq {P : ExactPai
         η_ X Y ≫ (g ≫ t) ▷ Y ≫ dagger (η_ X Y)) ∧
       ∀ g : X ⟶ X, η_ X Y ≫ (g ≫ f) ▷ Y ≫ dagger (η_ X Y) =
         η_ X Y ≫ (t ≫ g) ▷ Y ≫ dagger (η_ X Y) := by
-  -- `h` is the endomorphism of `X` whose mate is the dagger of the mate of `f`; `t` is its dagger.
-  obtain ⟨h, hh⟩ : ∃ h : X ⟶ X, rightMate P P h = dagger (rightMate P P f) :=
-    ⟨leftMate P P (dagger (rightMate P P f)), rightMate_leftMate P P _⟩
-  have hη : X ◁ rightMate P P f ≫ dagger (η_ X Y) = dagger h ▷ Y ≫ dagger (η_ X Y) := by
-    simpa [hh] using congrArg dagger (coevaluation_comp_rightMate P P h)
-  have hε : dagger (ε_ X Y) ≫ rightMate P P f ▷ X = dagger (ε_ X Y) ≫ Y ◁ dagger h := by
-    simpa [hh] using congrArg dagger (rightMate_comp_evaluation P P h)
-  refine ⟨dagger h, fun g ↦ ?_, fun g ↦ ?_⟩
-  · rw [comp_whiskerRight, Category.assoc, ← coevaluation_comp_rightMate_assoc P P f,
-      whisker_exchange_assoc, hη, comp_whiskerRight, Category.assoc]
-  · rw [P.isStandard_iff.1 hP, P.isStandard_iff.1 hP, MonoidalCategory.whiskerLeft_comp,
-      Category.assoc, ← rightMate_comp_evaluation P P f, whisker_exchange_assoc, reassoc_of% hε,
-      MonoidalCategory.whiskerLeft_comp, Category.assoc]
+  -- `m` is the mate of `f` for `P`, and `t` is the mate of `m` for the dagger pairing.
+  let m : Y ⟶ Y := rightMate P P f
+  let t : X ⟶ X := rightMate P.dagger P.dagger m
+  have hη : X ◁ m ≫ dagger (η_ X Y) = t ▷ Y ≫ dagger (η_ X Y) :=
+    (rightMate_comp_evaluation P.dagger P.dagger m).symm
+  have hε : dagger (ε_ X Y) ≫ m ▷ X = dagger (ε_ X Y) ≫ Y ◁ t :=
+    (coevaluation_comp_rightMate P.dagger P.dagger m).symm
+  refine ⟨t, fun g ↦ ?_, fun g ↦ ?_⟩
+  · simp only [comp_whiskerRight, Category.assoc]
+    rw [← coevaluation_comp_rightMate_assoc P P f, whisker_exchange_assoc, hη]
+  · simp only [P.isStandard_iff.1 hP, MonoidalCategory.whiskerLeft_comp, Category.assoc]
+    rw [← rightMate_comp_evaluation P P f, whisker_exchange_assoc, reassoc_of% hε]
 
 /-- Standardness transports along a unitary comparison of right duals: if `P` is standard and
 the canonical isomorphism `rightDualIso P Q` from the right dual of `P` to that of `Q` is
@@ -150,9 +149,8 @@ theorem IsStandard.of_isUnitary_rightDualIso_hom {P : ExactPairing X Y} (hP : P.
     (Q : ExactPairing X Y') (hT : IsUnitary (rightDualIso P Q).hom) : Q.IsStandard := by
   intro f
   rw [coevaluation_comp_whiskerRight_comp_dagger_eq_rightDualIso P Q,
-    dagger_evaluation_comp_whiskerLeft_comp_evaluation_eq_rightDualIso P Q, hT.hom_dagger_id,
-    ← (rightDualIso P Q).dagger_hom_eq_inv_of_isUnitary hT, dagger_dagger, hT.hom_dagger_id,
-    MonoidalCategory.whiskerLeft_id, id_whiskerRight, Category.id_comp, Category.id_comp, hP f]
+    dagger_evaluation_comp_whiskerLeft_comp_evaluation_eq_rightDualIso P Q]
+  simpa [← (rightDualIso P Q).dagger_hom_eq_inv_of_isUnitary hT, hT.hom_dagger_id] using hP f
 
 end Transport
 
