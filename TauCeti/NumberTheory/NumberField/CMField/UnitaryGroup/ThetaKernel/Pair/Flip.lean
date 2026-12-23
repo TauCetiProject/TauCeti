@@ -43,11 +43,10 @@ constant as well.
 * `TauCeti.WeilData.exists_norm_eq_one_pairTheta_pairFlip_map_of_smul_eq`:
   `θ′_{b⁻¹ υ₁^{|n′|}, a⁻¹ υ₁^{|n|}}(D f; h, l g⁻) = z (b⁻¹ υ₁^{|n′|})(det l) θ_{a,b}(f; g, h)`, with
   `‖z‖ = 1`, for a space `V′` with `V′ · l = V^♭`.
-* `TauCeti.WeilData.exists_ne_zero_apply_pairFlip_map`: `θ′ ∘ D = d θ` with `d ≠ 0`, for theta
-  functionals of any measures on the quotients.
-* `TauCeti.WeilData.exists_thetaIntegral_pairFlip_map_eq_mul`: for `rank X` even, the theta
-  integral over `[U(U^♭)]` of `D f` is `d` times the theta integral over `[U(U)]` of `f`, with the
-  characters exchanged and `d ≠ 0` independent of the character and of `f`.
+* `TauCeti.WeilData.exists_thetaIntegral_pairFlip_map_eq_mul`: the theta integral over `[U(U^♭)]`
+  of `D f` for the characters `a₂⁻¹ υ₁^{|n|}`, `a₁⁻¹ υ₁^{|b|}` is `d` times the theta integral over
+  `[U(U)]` of `f` for the characters `a₁`, `a₂`, with `d ≠ 0` independent of the characters and
+  of `f`.
 
 ## Attribution
 
@@ -157,90 +156,43 @@ section ThetaIntegral
 
 variable {b : Type*} [Fintype b] [DecidableEq b] {u : b → ℤˣ}
 
-/-- **The flip on theta functionals, for any measures**: for theta functionals `θ` of `Hom(U, X)`
-and `θ′` of `Hom(X, U^♭)`, for any measures on the quotients, `θ′ ∘ D = d θ` with `d ≠ 0`. With
-probability measures `d` has modulus one
-(`TauCeti.WeilData.exists_norm_eq_one_apply_pairFlip_map`). -/
-theorem exists_ne_zero_apply_pairFlip_map {X : FramedHermitianSpace E s}
-    {U : FramedHermitianSpace E u}
-    {θ : W.spaceOfData (pairSigns s u) →L[ℂ] ℂ}
-    {ν : Measure (((n × b → InfiniteAdeleRing E) × (n × b → 𝔸ᶠ[E])) ⧸
-      (U.hom X).rationalVectors.range)}
-    (hθ : IsThetaFunctional (U.hom X).rationalVectors ν θ)
-    {θ' : W.spaceOfData (pairSigns (-u) s) →L[ℂ] ℂ}
-    {ν' : Measure (((b × n → InfiniteAdeleRing E) × (b × n → 𝔸ᶠ[E])) ⧸
-      (X.hom (W.pairFlipSpace hc U)).rationalVectors.range)}
-    (hθ' : IsThetaFunctional (X.hom (W.pairFlipSpace hc U)).rationalVectors ν' θ') :
-    ∃ d : ℂ, d ≠ 0 ∧ ∀ f, θ' ((W.pairFlip hc u s).map f) = d * θ f := by
-  obtain ⟨ν₀, θ₀, _, _, hθ₀⟩ := W.exists_isProbabilityMeasure_isThetaFunctional (U.hom X)
-  obtain ⟨ν₀', θ₀', _, _, hθ₀'⟩ :=
-    W.exists_isProbabilityMeasure_isThetaFunctional (X.hom (W.pairFlipSpace hc U))
-  obtain ⟨d, hd, h⟩ := W.exists_norm_eq_one_apply_pairFlip_map hc U X hθ₀ hθ₀'
-  obtain ⟨k, hk⟩ : ∃ k : ℂ, θ = k • θ₀ :=
-    ⟨_, hθ₀.eq_smul (W.isSelfDualLattice_rationalVectors _) hθ.isLatticeInvariant⟩
-  obtain ⟨k', hk'⟩ : ∃ k : ℂ, θ' = k • θ₀' :=
-    ⟨_, hθ₀'.eq_smul (W.isSelfDualLattice_rationalVectors _) hθ'.isLatticeInvariant⟩
-  have hk₀ : k ≠ 0 := by
-    rintro rfl
-    exact hθ.ne_zero (hk.trans (ContinuousLinearMap.ext fun x ↦ by simp))
-  have hk₀' : k' ≠ 0 := by
-    rintro rfl
-    exact hθ'.ne_zero (hk'.trans (ContinuousLinearMap.ext fun x ↦ by simp))
-  have hd₀ : d ≠ 0 := by
-    rintro rfl
-    simp at hd
-  refine ⟨k' * d * k⁻¹, by simp [hk₀, hk₀', hd₀], fun f ↦ ?_⟩
-  rw [hk, hk', _root_.smul_apply, _root_.smul_apply, smul_eq_mul, smul_eq_mul, h]
-  field_simp
-
 /-- **The flip of the theta integral** (community
-`New.Exchange.exists_mul_thetaSmall_adjointDatum_eq_mul_integral`). For the flipped space
-`U^♭ = W.pairFlipSpace hc U` and the flip `D` from `(U, X)` to `(X, U^♭)`, the theta integral
-over `[U(U^♭)]` of `D f` for the characters `ν υ₁^{#n / 2}`, `υ₁^{#b}` is `d` times the theta
-integral over `[U(U)]` of `f` for the characters `1`, `ν⁻¹ υ₁^{#n / 2}`, with `d ≠ 0` not
-depending on `ν` or `f`. -/
+`New.Exchange.exists_mul_thetaSmall_adjointDatum_eq_mul_integral`): let `E` contain a primitive
+fourth and a primitive seventh root of unity. For theta functionals `θ` of `Hom(U, X)` and `θ^♭` of
+`Hom(X, U^♭)`, for any measures on the quotients, there is `d ≠ 0` such that, for all characters
+`a₁`, `a₂` and data `f` on `Hom(U, X)`, the theta integral over `[U(U^♭)]` of `D f` for the
+characters `a₂⁻¹ υ₁^{|n|}`, `a₁⁻¹ υ₁^{|b|}` is `d` times the theta integral over `[U(U)]` of `f` for
+the characters `a₁`, `a₂`. Here `U^♭ = W.pairFlipSpace hc U`, `D` is the transport along the flip,
+and the integral over `[U(U^♭)]` is for the image of the Haar measure `μU` under `g ↦ g⁻`. -/
 theorem exists_thetaIntegral_pairFlip_map_eq_mul (U : FramedHermitianSpace E u)
     {X : FramedHermitianSpace E s}
-    {θ' : W.spaceOfData (pairSigns s u) →L[ℂ] ℂ}
-    {νU : Measure (((n × b → InfiniteAdeleRing E) × (n × b → 𝔸ᶠ[E])) ⧸
+    {ν : Measure (((n × b → InfiniteAdeleRing E) × (n × b → 𝔸ᶠ[E])) ⧸
       (U.hom X).rationalVectors.range)}
-    (hθ' : IsThetaFunctional (U.hom X).rationalVectors νU θ')
-    {θN : W.spaceOfData (pairSigns (-u) s) →L[ℂ] ℂ}
-    {νN : Measure (((b × n → InfiniteAdeleRing E) × (b × n → 𝔸ᶠ[E])) ⧸
+    {θ : W.spaceOfData (pairSigns s u) →L[ℂ] ℂ}
+    (hθ : IsThetaFunctional (U.hom X).rationalVectors ν θ)
+    {ν' : Measure (((b × n → InfiniteAdeleRing E) × (b × n → 𝔸ᶠ[E])) ⧸
       (X.hom (W.pairFlipSpace hc U)).rationalVectors.range)}
-    (hθN : IsThetaFunctional (X.hom (W.pairFlipSpace hc U)).rationalVectors νN θN)
-    (μU : Measure (adelicUnitaryGroup E u)) [μU.IsHaarMeasure]
-    (h_even : Even (Fintype.card n)) :
-    ∃ d : ℂ, d ≠ 0 ∧ ∀ (ν : normOneAutomorphicCharacters E)
+    {θ' : W.spaceOfData (pairSigns (-u) s) →L[ℂ] ℂ}
+    (hθ' : IsThetaFunctional (X.hom (W.pairFlipSpace hc U)).rationalVectors ν' θ')
+    (μU : Measure (adelicUnitaryGroup E u)) [μU.IsHaarMeasure] :
+    ∃ d : ℂ, d ≠ 0 ∧ ∀ (a₁ a₂ : normOneAutomorphicCharacters E)
       (f : W.spaceOfData (pairSigns s u)) (g : adelicUnitaryGroup E s),
-      (W.pairThetaKernel (ν * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2))
-          (normOneAutomorphicRestriction W.υ ^ Fintype.card b) h₄ h₇
-          hθN.isLatticeInvariant).thetaIntegral
+      (W.pairThetaKernel (a₂⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card n)
+          (a₁⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card b) h₄ h₇
+          hθ'.isLatticeInvariant).thetaIntegral
           ((W.pairFlipSpace hc U).rationalPoints.cutoffMeasure
             (μU.map (adelicUnitaryGroup.negEquiv E u))) ((W.pairFlip hc u s).map f) g =
-        d * (W.pairThetaKernel 1 (ν⁻¹ * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2))
-          h₄ h₇ hθ'.isLatticeInvariant).swap.thetaIntegral (U.rationalPoints.cutoffMeasure μU)
-          f g := by
-  obtain ⟨d, hd, h_flip⟩ :=
-    W.exists_ne_zero_apply_pairFlip_map hc hθ' hθN
-  refine ⟨d, hd, fun ν f g ↦ ?_⟩
-  obtain ⟨k, hk⟩ := h_even
-  have h_char : ν * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2) =
-      (ν⁻¹ * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2))⁻¹ *
-        normOneAutomorphicRestriction W.υ ^ Fintype.card n := by
-    rw [hk, ← two_mul, Nat.mul_div_cancel_left _ two_pos, two_mul, pow_add, mul_inv, inv_inv,
-      mul_assoc, inv_mul_cancel_left]
-  have h_char' : normOneAutomorphicRestriction W.υ ^ Fintype.card b =
-      (1 : normOneAutomorphicCharacters E)⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card b
-    := by rw [inv_one, one_mul]
-  set Θ := W.pairThetaKernel (ν * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2))
-    (normOneAutomorphicRestriction W.υ ^ Fintype.card b) h₄ h₇ hθN.isLatticeInvariant
-  have h_ident := FramedHermitianSpace.identDistrib_cutoffMeasure_comp_negEquiv
+        d * (W.pairThetaKernel a₁ a₂ h₄ h₇ hθ.isLatticeInvariant).swap.thetaIntegral
+          (U.rationalPoints.cutoffMeasure μU) f g := by
+  obtain ⟨d, hd, h_flip⟩ := W.exists_ne_zero_apply_pairFlip_map hc U X hθ hθ'
+  refine ⟨d, hd, fun a₁ a₂ f g ↦ ?_⟩
+  set Θ := W.pairThetaKernel (a₂⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card n)
+    (a₁⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card b) h₄ h₇ hθ'.isLatticeInvariant
+  have h_int := (FramedHermitianSpace.identDistrib_cutoffMeasure_comp_negEquiv
     (W.negEquiv_mem_rationalPoints_pairFlipSpace_iff hc U) (μ := μU)
     (F := fun k ↦ Θ.swap.θ (Θ.swap.ω (k, g) ((W.pairFlip hc u s).map f)))
     (Θ.swap.isAutomorphicFunction_theta_omega _ g).continuous.measurable
-    fun γ hγ k ↦ Θ.swap.theta_omega_rationalPoints_mul hγ k g _
-  have h_int := h_ident.integral_eq
+    fun γ hγ k ↦ Θ.swap.theta_omega_rationalPoints_mul hγ k g _).integral_eq
   simp only [Function.comp_def, FramedHermitianSpace.ThetaKernel.swap_omega_apply,
     FramedHermitianSpace.ThetaKernel.swap_theta] at h_int
   rw [FramedHermitianSpace.ThetaKernel.thetaIntegral_def,
@@ -248,7 +200,7 @@ theorem exists_thetaIntegral_pairFlip_map_eq_mul (U : FramedHermitianSpace E u)
   refine integral_congr_ae (.of_forall fun h ↦ ?_)
   simp only [Θ, FramedHermitianSpace.ThetaKernel.swap_omega_apply,
     FramedHermitianSpace.ThetaKernel.swap_theta, pairThetaKernel_omega, pairThetaKernel_theta]
-  rw [h_char, h_char', pairWeilRep_pairFlip, h_flip]
+  rw [pairWeilRep_pairFlip, h_flip]
 
 end ThetaIntegral
 
