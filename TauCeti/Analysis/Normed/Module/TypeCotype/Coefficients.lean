@@ -171,7 +171,8 @@ end ProbabilityWeights
 /-- **Function coefficients above the cotype exponent.** For `q < r < ∞`, the outer
 `Lʳ(μ)` norm of the pointwise `L^q` random-sum norm under the unit probability law `ν` is
 bounded by the largest scalar `Lʳ(μ)` norm, with multiplier `q^(1/q) C L(q,r)` times the
-random norm of the vector tuple. The measure space is arbitrary and the scalar seminorms
+random norm of the vector tuple. Here `L(q,r)` is the sharp Lorentz embedding constant
+`lorentzEmbeddingConstant q r`. The measure space is arbitrary and the scalar seminorms
 may be infinite; no measurability premise is needed. -/
 theorem eLpNorm_lawNorm_smul_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     (hν : IsUnitLaw ν) {r : ℝ≥0∞} (hqr : q < r) (hr : r ≠ ∞)

@@ -39,7 +39,7 @@ variable {α ι : Type*} [MeasurableSpace α] {μ : Measure α}
   {p : ℝ≥0∞}
 
 /-- The finite weighted section norm of a.e. strongly measurable functions is a.e. measurable,
-even when the outer measure is not σ-finite. -/
+even when `μ` is not σ-finite. -/
 theorem aemeasurable_eLpNorm_finite {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
     (f : ι → α → ε) (hf : ∀ i, AEStronglyMeasurable (f i) μ) (hp0 : p ≠ 0) (hp : p ≠ ∞) :
     AEMeasurable (fun t ↦ eLpNorm (fun i ↦ f i t) p ρ) μ := by

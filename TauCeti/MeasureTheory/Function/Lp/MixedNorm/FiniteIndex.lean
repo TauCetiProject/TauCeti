@@ -24,7 +24,7 @@ public section
 namespace MeasureTheory.Measure
 
 /-- A finite probability average of `Lᵖ` functions is bounded in the mixed `Lᵖ(Lᵖ)` seminorm
-by the largest coordinate seminorm, on an arbitrary outer measure space. The values and
+by the largest coordinate seminorm, on an arbitrary measure space `(Ω, μ)`. The values and
 seminorms may be infinite; no measurability premise is needed. -/
 theorem eLpNorm_eLpNorm_finite_le_iSup {Ω ι ε : Type*} [MeasurableSpace Ω]
     [Finite ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
