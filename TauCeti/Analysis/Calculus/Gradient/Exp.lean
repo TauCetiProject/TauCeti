@@ -48,7 +48,7 @@ This is the Euclidean analogue of `Manifold.mgradient_exp_const_mul` (without a 
 hypothesis), and specializes to `TauCeti.gradient_exp_inner` (the case `φ = inner ℝ u`).
 The `[CompleteSpace E]` assumption is required by the definition of `gradient` via Riesz
 representation. -/
-theorem gradient_exp_const_mul (φ : E → ℝ) (c : ℝ) (x : E) :
+@[simp] theorem gradient_exp_const_mul (φ : E → ℝ) (c : ℝ) (x : E) :
     ∇ (fun y ↦ Real.exp (c * φ y)) x = (c * Real.exp (c * φ x)) • ∇ φ x := by
   by_cases hc : c = 0
   · subst hc
@@ -64,7 +64,7 @@ theorem gradient_exp_const_mul (φ : E → ℝ) (c : ℝ) (x : E) :
         gradient_eq_zero_of_not_differentiableAt hφ, smul_zero]
 
 /-- The gradient of the exponential barrier `y ↦ exp (α ⟪u, y⟫)` is `α exp (α ⟪u, x⟫) • u`. -/
-@[simp] theorem gradient_exp_inner (α : ℝ) (u x : E) :
+theorem gradient_exp_inner (α : ℝ) (u x : E) :
     ∇ (fun y : E ↦ Real.exp (α * ⟪u, y⟫)) x = (α * Real.exp (α * ⟪u, x⟫)) • u := by
   rw [gradient_exp_const_mul, gradient_inner_const_left]
 

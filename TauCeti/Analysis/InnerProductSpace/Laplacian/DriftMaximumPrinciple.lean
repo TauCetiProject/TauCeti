@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-public import TauCeti.Analysis.Calculus.Gradient.Exp
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.WeakMaximumPrinciple
-import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Complex.ReProdIm
 import TauCeti.Topology.Frontier.SuperlevelSet
 
@@ -48,8 +46,6 @@ Gilbarg--Trudinger, *Elliptic Partial Differential Equations of Second Order*, C
   `(κ² - Δ) u = 0`.
 * `TauCeti.fderiv_exp_inner_apply`, `TauCeti.fderiv_fderiv_exp_inner_apply`: the first and
   second derivatives of the same barrier.
-* `TauCeti.gradient_exp_inner` (in `TauCeti.Analysis.Calculus.Gradient.Exp`): the gradient of
-  the same barrier.
 * `TauCeti.exists_barrier_laplacian_add_fderiv_pos`: a positive `C²` barrier that is a strict
   subsolution of `Δ + b·∇` for every drift vector `‖b‖ ≤ β`.
 * `TauCeti.not_isLocalMax_of_laplacian_add_fderiv_pos` /

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.EnergyForm.Drift
 public import TauCeti.Analysis.PDE.FredholmAlternative.Interval
+import TauCeti.Analysis.Calculus.Gradient.Exp
 import TauCeti.Analysis.InnerProductSpace.Laplacian.DriftMaximumPrinciple
 
 /-!

@@ -44,13 +44,6 @@ def daviesGaffneyRate (lam Lam : ℝ) : ℝ := Real.sqrt lam / (4 * Lam)
 theorem daviesGaffneyRate_def (lam Lam : ℝ) :
     daviesGaffneyRate lam Lam = Real.sqrt lam / (4 * Lam) := (rfl)
 
-/-- Positivity of the Davies–Gaffney decay rate `c = √λ / (4 Λ)` when `0 < lam` and
-`0 < Lam`. -/
-theorem daviesGaffneyRate_pos {lam Lam : ℝ} (hlam : 0 < lam) (hLam : 0 < Lam) :
-    0 < daviesGaffneyRate lam Lam := by
-  rw [daviesGaffneyRate_def]
-  positivity
-
 /-- Nonnegativity of the Davies–Gaffney decay rate `c = √λ / (4 Λ)` when `0 ≤ Lam`
 (no hypothesis on `lam` is needed, since `Real.sqrt` is nonnegative). -/
 theorem daviesGaffneyRate_nonneg (lam : ℝ) {Lam : ℝ} (hLam : 0 ≤ Lam) :
