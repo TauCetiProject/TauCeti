@@ -29,7 +29,7 @@ cocone (`SSet.square.cocone σ`) under its span `σ(1, 0) ⟵ σ(0, 0) ⟶ σ(0,
 edges of the square (`SSet.square.ι_zero_comp_cospan`, `SSet.square.ι_one_comp_cospan`,
 `SSet.square.ι_two_comp_span`, `SSet.square.ι_one_comp_span`), and the leg of the cone at the
 vertex `0` of the cospan is the edge of the square from `(0, 0)` to `(1, 0)`
-(`SSet.square.edge_cone_horn₂₂_vertex₀`). Every limit cone over a cospan
+(`SSet.square.edge_cone_horn_const_zero`). Every limit cone over a cospan
 `Λ[2, 2] ⟶ X` is a pullback square with that cospan (`SSet.exists_isPullbackSquare_of_isLimit`),
 and every colimit cocone under a span `Λ[2, 0] ⟶ X` a pushout square with that span
 (`SSet.exists_isPushoutSquare_of_isColimit`). A square with corners `p : ∂Δ[1] ⟶ X` is a cocone
@@ -131,9 +131,9 @@ lemma objEquiv_cone (σ : Δ[1] ⊗ Δ[1] ⟶ X) : (slice.objEquiv (cone σ)).va
 
 /-- The leg of the cone of a square `σ` at the vertex `0` of its cospan is the edge of `σ` from
 `(0, 0)` to `(1, 0)`. -/
-lemma edge_cone_horn₂₂_vertex₀ (σ : Δ[1] ⊗ Δ[1] ⟶ X) :
-    (slice.edge (cone σ) horn₂₂.vertex₀).edge = (edgeFst σ 0).edge := by
-  rw [slice.edge_edge, objEquiv_cone, edgeFst_edge, horn₂₂.const_vertex₀,
+lemma edge_cone_horn_const_zero (σ : Δ[1] ⊗ Δ[1] ⟶ X) :
+    (slice.edge (cone σ) (horn.const 0 2 0 _)).edge = (edgeFst σ 0).edge := by
+  rw [slice.edge_edge, objEquiv_cone, edgeFst_edge, horn₂₂.const_horn_const_zero,
     ← stdSimplexIso_inv_comp_map_comp_coneIso_hom]
   simp only [Category.assoc]
 

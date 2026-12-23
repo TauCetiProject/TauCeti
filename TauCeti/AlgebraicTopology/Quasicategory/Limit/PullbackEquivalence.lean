@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.Stable
 
 Let `q : Λ[2, 2] ⟶ C` be a cospan `x ⟶ z ⟵ y` in a quasicategory whose edge `f : y ⟶ z` is an
 equivalence. Then restricting cones over `q` to cones over the vertex `x`, the vertex `0` of
-`Λ[2, 2]` (`SSet.horn₂₂.vertex₀`), is a trivial fibration
+`Λ[2, 2]` (`SSet.horn.const 0 2 0`), is a trivial fibration
 (`SSet.slice.rlp_map_const_horn₂₂_of_isEquivalence`). Indeed the slice over `q` is the fibre
 product of the slices over its two edges over the slice over `z`, and restriction of cones over
 `f` to its target is a trivial fibration exactly because `f` is an equivalence; restricting cones
@@ -61,14 +61,15 @@ lemma rlp_map_ι₀₂_of_isEquivalence (q : (Λ[2, 2] : SSet.{u}) ⟶ C)
 `q` to cones over the vertex `x` is a trivial fibration. -/
 lemma rlp_map_const_horn₂₂_of_isEquivalence (q : (Λ[2, 2] : SSet.{u}) ⟶ C)
     (hq : (Edge.mk' (yonedaEquiv (horn₂₂.ι₁₂ ≫ q))).IsEquivalence) {r : Δ[0] ⟶ C}
-    (h : const horn₂₂.vertex₀ ≫ q ≫ 𝟙 C = r) :
-    (monomorphisms SSet.{u}).rlp (map (const horn₂₂.vertex₀) (𝟙 C) h : slice q ⟶ slice r) := by
+    (h : const (horn.const 0 2 0 _) ≫ q ≫ 𝟙 C = r) :
+    (monomorphisms SSet.{u}).rlp
+      (map (const (horn.const 0 2 0 _)) (𝟙 C) h : slice q ⟶ slice r) := by
   have h' : (stdSimplex.δ 1 ≫ horn₂₂.ι₀₂) ≫ q ≫ 𝟙 C = r := by
-    rwa [← horn₂₂.const_vertex₀]
+    rwa [← horn₂₂.const_horn_const_zero]
   suffices (monomorphisms SSet.{u}).rlp (map (stdSimplex.δ 1 ≫ horn₂₂.ι₀₂) (𝟙 C) h' :
       slice q ⟶ slice r) by
     convert this using 2
-    rw [horn₂₂.const_vertex₀]
+    rw [horn₂₂.const_horn_const_zero]
   obtain rfl : stdSimplex.δ 1 ≫ horn₂₂.ι₀₂ ≫ q = r := by simpa using h'
   have H := (monomorphisms SSet.{u}).rlp.comp_mem _ _ (rlp_map_ι₀₂_of_isEquivalence q hq)
     fun _ _ i hi ↦ have : Mono i := hi
@@ -82,8 +83,9 @@ lemma rlp_map_const_horn₂₂_of_isEquivalence (q : (Λ[2, 2] : SSet.{u}) ⟶ C
 equivalence. -/
 theorem isLimit_iff_isEquivalence_edge_of_isEquivalence (q : (Λ[2, 2] : SSet.{u}) ⟶ C)
     (hq : (Edge.mk' (yonedaEquiv (horn₂₂.ι₁₂ ≫ q))).IsEquivalence) (c : (slice q) _⦋0⦌) :
-    IsLimit q c ↔ (edge c horn₂₂.vertex₀).IsEquivalence := by
-  rw [← isLimit_map_const_iff_isEquivalence_edge horn₂₂.vertex₀ rfl, isLimit_iff, isLimit_iff,
+    IsLimit q c ↔ (edge c (horn.const 0 2 0 _)).IsEquivalence := by
+  rw [← isLimit_map_const_iff_isEquivalence_edge (K := Λ[2, 2]) (horn.const 0 2 0 _) rfl,
+    isLimit_iff, isLimit_iff,
     isTerminalVertex_iff_of_rlp_monomorphisms (rlp_map_const_horn₂₂_of_isEquivalence q hq rfl)]
 
 /-- **Pullbacks along an equivalence exist.** A cospan `q : x ⟶ z ⟵ y` whose edge `y ⟶ z` is an
@@ -91,10 +93,11 @@ equivalence has a limit cone. -/
 theorem exists_isLimit_horn₂₂_of_isEquivalence (q : (Λ[2, 2] : SSet.{u}) ⟶ C)
     (hq : (Edge.mk' (yonedaEquiv (horn₂₂.ι₁₂ ≫ q))).IsEquivalence) :
     ∃ c, IsLimit q c := by
-  have hr : (const horn₂₂.vertex₀ : Δ[0] ⟶ _) ≫ q ≫ 𝟙 C = const (q.app _ horn₂₂.vertex₀) := by
+  have hr : (const (horn.const 0 2 0 _) : Δ[0] ⟶ _) ≫ q ≫ 𝟙 C =
+      const (q.app _ (horn.const 0 2 0 _)) := by
     rw [Category.comp_id, const_comp]
   have hp := rlp_map_const_horn₂₂_of_isEquivalence q hq hr
-  obtain ⟨d, hd⟩ := exists_isLimit_const (q.app _ horn₂₂.vertex₀)
+  obtain ⟨d, hd⟩ := exists_isLimit_const (q.app _ (horn.const 0 2 0 _))
   obtain ⟨c, rfl⟩ := app_surjective_of_rlp_monomorphisms hp _ d
   exact ⟨c, (isLimit_iff _).2 ((isTerminalVertex_iff_of_rlp_monomorphisms hp c).1
     ((isLimit_iff _).1 hd))⟩
@@ -112,7 +115,7 @@ theorem isPullbackSquare_iff_isEquivalence (σ : Δ[1] ⊗ Δ[1] ⟶ C)
   have hq : (Edge.mk' (yonedaEquiv (horn₂₂.ι₁₂ ≫ cospan σ))).IsEquivalence :=
     (Edge.isEquivalence_iff_of_edge_eq (by simp [edgeFst_edge])).2 hσ
   rw [isPullbackSquare_iff, slice.isLimit_iff_isEquivalence_edge_of_isEquivalence _ hq,
-    Edge.isEquivalence_iff_of_edge_eq (edge_cone_horn₂₂_vertex₀ σ)]
+    Edge.isEquivalence_iff_of_edge_eq (edge_cone_horn_const_zero σ)]
 
 end square
 
