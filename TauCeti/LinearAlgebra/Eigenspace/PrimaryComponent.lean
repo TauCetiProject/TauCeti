@@ -59,6 +59,9 @@ instance for `A` of finite type.
 * `AlgHom.restrictScalars_primaryComponent_ker_eq_maxGenCharSpace`: the primary component of the
   kernel of a character `A →ₐ[R] R` is its generalized character space, if the kernel is finitely
   generated.
+* `AlgHom.maxGenCharSpace_lsmul_liftEquiv_eq_biInf_of_adjoin_eq_top`: after extension of scalars
+  from `R` to `S`, the generalized character space of `S ⊗[R] A` for the extension of a character
+  `A →ₐ[R] S` is cut out by generators of `A`.
 * `AlgHom.maxGenEigenspace_eq_biInf_of_adjoin_eq_top`: for `A` of finite type, the generalized
   `χ`-eigenspace is the intersection of the maximal generalized eigenspaces of the generators.
 * `AlgHom.map_lid_maxGenEigenspace`: for `S = R` the generalized `χ`-eigenspace is the primary
@@ -245,6 +248,17 @@ theorem maxGenEigenspace_eq_maxGenCharSpace_of_isNoetherian
       (TauCeti.CentralBaseChange.lsmul R S A M).maxGenCharSpace (χ.liftEquiv R S A S) := by
   rw [maxGenEigenspace_def, ← TauCeti.CentralBaseChange.algebraLsmul_eq_lsmul]
   exact restrictScalars_primaryComponent_ker_eq_maxGenCharSpace_of_isNoetherian _
+
+/-- The generalized character space, for the extension `S ⊗[R] A → S` of a character
+`χ : A →ₐ[R] S`, of the action of `S ⊗[R] A` on `S ⊗[R] M` is the intersection, over any set of
+generators `a` of `A`, of the maximal generalized eigenspaces of `a` for the eigenvalue `χ a`. -/
+theorem maxGenCharSpace_lsmul_liftEquiv_eq_biInf_of_adjoin_eq_top (χ : A →ₐ[R] S) {s : Set A}
+    (hs : Algebra.adjoin R s = ⊤) :
+    (TauCeti.CentralBaseChange.lsmul R S A M).maxGenCharSpace (χ.liftEquiv R S A S) =
+      ⨅ a ∈ s, End.maxGenEigenspace ((Algebra.lsmul R R M a).baseChange S) (χ a) := by
+  rw [maxGenCharSpace_eq_biInf_of_adjoin_eq_top _ (fun a b ↦ (Commute.all a b).map _)
+    (Algebra.TensorProduct.adjoin_one_tmul_image_eq_top s hs), iInf_image]
+  simp [TauCeti.CentralBaseChange.lsmul_tmul]
 
 /-- If the kernel of `S ⊗[R] A → S` is finitely generated, the generalized `χ`-eigenspace is the
 intersection, over any set of generators `a` of `A`, of the maximal generalized eigenspaces of `a`
