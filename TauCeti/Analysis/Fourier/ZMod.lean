@@ -323,7 +323,7 @@ private lemma ite_comp_castHom_eq_sum_stdAddChar_symplectic
       ring
     rw [he]
     simp only [π, AddChar.map_add_eq_mul, AddChar.map_neg_eq_inv, AddChar.map_sub_eq_div,
-      stdAddChar_castHom_mul, hι]
+      stdAddChar_castHom_mul A (mul_comm N A), hι]
   simp_rw [hsplit, sub_eq_zero, eq_comm (a := a)] at h
   rw [h]
   split_ifs <;> simp [hN]

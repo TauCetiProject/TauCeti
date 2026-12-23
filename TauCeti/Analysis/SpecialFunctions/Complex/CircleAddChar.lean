@@ -51,10 +51,10 @@ logarithmic estimate, after summing over nonzero frequencies.
   a unit `d` of `ZMod N`.
 * `ZMod.stdAddChar_intCast_natCast_mul`: for `N = m n`, the standard character modulo `N` at
   `n x` is the standard character modulo `m` at `x`.
-* `ZMod.stdAddChar_mulCastHom`: the standard character modulo `A N` at the multiple `A t`
-  (`ZMod.mulCastHom`) of `t` modulo `N` is the standard character modulo `N` at `t`; and
-  `ZMod.stdAddChar_castHom_mul`: the standard character modulo `N` at `(u mod N) s` is the
-  standard character modulo `A N` at `u (A s)`.
+* `ZMod.stdAddChar_mulCastHom`: for `n = m k`, the standard character modulo `n` at the
+  multiple `k t` (`ZMod.mulCastHom`) of `t` modulo `m` is the standard character modulo `m` at
+  `t`; and `ZMod.stdAddChar_castHom_mul`: the standard character modulo `m` at `(u mod m) s` is
+  the standard character modulo `n` at `u (k s)`.
 * `ZMod.map_stdAddChar_one_of_dvd`: for `M ∣ N`, a multiplicative map of `ℂ` sending `ζ_N` to
   `ζ_N^d` sends `ζ_M` to `ζ_M^d`, with `d` reduced modulo `M`.
 * `ZMod.stdAddChar_intCast_eq_mul_of_add_eq_one`: if `u n + v m = 1`, then
@@ -237,22 +237,22 @@ theorem stdAddChar_intCast_natCast_mul {N m n : ℕ} [NeZero N] [NeZero m] (hN :
   push_cast
   field_simp
 
-/-- **The standard character at a multiple, through `ZMod.mulCastHom`.** The standard character
-modulo `A N` at the multiple `A t` of `t` modulo `N` is the standard character modulo `N` at
-`t`. -/
+/-- **The standard character at a multiple, through `ZMod.mulCastHom`.** For `n = m k`, the
+standard character modulo `n` at the multiple `k t` of `t` modulo `m` is the standard character
+modulo `m` at `t`. -/
 @[simp]
-theorem stdAddChar_mulCastHom {A : ℕ} [NeZero A] (t : ZMod N) :
-    stdAddChar (mulCastHom A (mul_comm N A) t) = stdAddChar t := by
+theorem stdAddChar_mulCastHom {m n : ℕ} [NeZero m] [NeZero n] (k : ℕ) (h : m * k = n)
+    (t : ZMod m) : stdAddChar (mulCastHom k h t) = stdAddChar t := by
   obtain ⟨t, rfl⟩ := intCast_surjective t
-  rw [mulCastHom_intCast, ← Int.cast_natCast A, ← Int.cast_mul, mul_comm t]
-  exact stdAddChar_intCast_natCast_mul (mul_comm A N) t
+  rw [mulCastHom_intCast, ← Int.cast_natCast k, ← Int.cast_mul, mul_comm t]
+  exact stdAddChar_intCast_natCast_mul h.symm t
 
-/-- **The standard character under reduction.** For `u` modulo `A N` and `s` modulo `N`, the
-standard character modulo `N` at `(u mod N) s` is the standard character modulo `A N` at
-`u (A s)`. -/
-theorem stdAddChar_castHom_mul {A : ℕ} [NeZero A] (u : ZMod (A * N)) (s : ZMod N) :
-    stdAddChar (castHom (dvd_mul_left N A) (ZMod N) u * s) =
-      stdAddChar (u * mulCastHom A (mul_comm N A) s) := by
+/-- **The standard character under reduction.** For `n = m k`, `u` modulo `n` and `s` modulo `m`,
+the standard character modulo `m` at `(u mod m) s` is the standard character modulo `n` at
+`u (k s)`. -/
+theorem stdAddChar_castHom_mul {m n : ℕ} [NeZero m] [NeZero n] (k : ℕ) (h : m * k = n)
+    (u : ZMod n) (s : ZMod m) :
+    stdAddChar (castHom (Dvd.intro k h) (ZMod m) u * s) = stdAddChar (u * mulCastHom k h s) := by
   rw [← mulCastHom_castHom_mul, stdAddChar_mulCastHom]
 
 /-- **Divisor levels.** For `M ∣ N`, a multiplicative map of `ℂ` sending `ζ_N = stdAddChar 1` to
