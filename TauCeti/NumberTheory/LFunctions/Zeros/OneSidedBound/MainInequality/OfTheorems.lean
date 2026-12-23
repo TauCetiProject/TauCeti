@@ -71,7 +71,7 @@ source vectors:
   covolume at most `c` and index at most `δ` has `dim V (H - 3 errorScale (log b)⁴) ≤ c + 2δ`.
 Here `H` is the main amount and `m R` the weighted total remainder. -/
 theorem mainInequality_of_span_of_index_of_covolume {T C U V ι : Type*} [One T] [Fintype C]
-    [AddCommGroup U] [Module ℂ U] [AddCommGroup V] [Module ℂ V] {S : T → Type*}
+    [AddCommMonoid U] [Module ℂ U] [AddCommMonoid V] [Module ℂ V] {S : T → Type*}
     [∀ t, NormedAddCommGroup (S t)] [∀ t, InnerProductSpace ℂ (S t)]
     (L : TwistedLattice S C V) (f : ι → U →ₗ[ℂ] V) (integral : Set U)
     (hB : 0 < finrank ℂ V ∧ ∃ t : Finset ι,
@@ -117,7 +117,7 @@ height at most `x₁` (`hR`); and single-lift ratios `Z₀'_j / Z'_j` of height 
 `d (errorScale (log b)⁴ / 2^e - k · directionAmount)` (`hsingle`), `d = dim V`. -/
 theorem mainInequality_of_chain_inputs {T C V ι : Type*} [One T] [Fintype C]
     [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V] {U : Type*}
-    [AddCommGroup U] [Module ℂ U] {S : T → Type*}
+    [AddCommMonoid U] [Module ℂ U] {S : T → Type*}
     [∀ t, NormedAddCommGroup (S t)] [∀ t, InnerProductSpace ℂ (S t)]
     (L : TwistedLattice S C V) (f : ι → U →ₗ[ℂ] V) (integral : Set U)
     (hB : 0 < finrank ℂ V ∧ ∃ t : Finset ι,
@@ -179,7 +179,7 @@ height of each single-lift ratio `Z₀'_j / Z'_j` bounded by `Bj j + d B'j j` (`
 `B'j j ≤ 10 · 2^e x₁ + k (6 denominatorBudget - directionAmount)`. -/
 theorem mainInequality_of_lift_bounds {T C V ι : Type*} [One T] [Fintype C]
     [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V] {U : Type*}
-    [AddCommGroup U] [Module ℂ U] {S : T → Type*}
+    [AddCommMonoid U] [Module ℂ U] {S : T → Type*}
     [∀ t, NormedAddCommGroup (S t)] [∀ t, InnerProductSpace ℂ (S t)]
     (L : TwistedLattice S C V) (f : ι → U →ₗ[ℂ] V) (integral : Set U)
     (hB : 0 < finrank ℂ V ∧ ∃ t : Finset ι,
