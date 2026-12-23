@@ -57,6 +57,7 @@ instance (θ : (pullback f).obj M ⟶ N) [IsIso θ] {Y : Scheme.{u}} (q : Y ⟶ 
 
 /-- Postcomposing `θ` with a morphism `ψ` postcomposes `baseChangeHom θ q` with the pullback of
 `ψ`. -/
+@[reassoc]
 theorem baseChangeHom_comp (θ : (pullback f).obj M ⟶ N) {N₂ : S'.Modules} (ψ : N ⟶ N₂)
     {Y : Scheme.{u}} (q : Y ⟶ S') :
     baseChangeHom (θ ≫ ψ) q = baseChangeHom θ q ≫ (pullback q).map ψ := by
@@ -96,6 +97,7 @@ theorem baseChangeHom_pullbackId_hom_app {Y : Scheme.{u}} (q : Y ⟶ S) :
 
 /-- The morphism `baseChangeHom` of a composite `(f' ≫ f)^* M ≅ f'^* f^* M ⟶ f'^* N ⟶ N'` is the
 composite of those of `θ` and `θ'`. -/
+@[reassoc]
 theorem baseChangeHom_pullbackComp_inv_app_comp (θ : (pullback f).obj M ⟶ N)
     (θ' : (pullback f').obj N ⟶ N') {Y : Scheme.{u}} (q : Y ⟶ S'') :
     baseChangeHom ((pullbackComp f' f).inv.app M ≫ (pullback f').map θ ≫ θ') q =

@@ -221,16 +221,6 @@ private lemma sectionsEquiv_app_eq_glue (φ : M ⟶ N)
     rw [hφ _ hg] at h₃
     exact h₁.trans (h₃.symm.trans (congrArg _ h₂.symm))
 
-include hN hR hm in
-private lemma existsUnique_pullback_map_eq :
-    ∃! φ : M ⟶ N, ∀ ⦃Z : Over S⦄ (g : Z ⟶ Over.mk (𝟙 S)) (hg : R g),
-      (Scheme.Modules.pullback Z.hom).map φ = m g hg := by
-  refine ⟨glued hN hR hm, fun _ g hg ↦ pullback_map_glued hN hR hm g hg, fun φ hφ ↦ ?_⟩
-  refine Scheme.Modules.hom_ext _ _ fun U ↦ ?_
-  ext s
-  apply (bigPresheafOpensAddEquiv N U).injective
-  rw [sectionsEquiv_app_eq_glue hN hR hm φ hφ, bigPresheafOpensAddEquiv_glued_app]
-
 end PresheafHomGlue
 
 open PresheafHomGlue in
@@ -250,8 +240,12 @@ theorem existsUnique_pullback_map_eq_of_isSheaf_bigPresheaf {J : GrothendieckTop
       m (f ≫ g) (R.downward_closed hg f) = pullHom (F := modulesPseudofunctor) (M₁ := M)
         (M₂ := N) (f₁ := Z.hom) (f₂ := Z.hom) (m g hg) f.left Z'.hom Z'.hom (Over.w f) (Over.w f)) :
     ∃! φ : M ⟶ N, ∀ ⦃Z : Over S⦄ (g : Z ⟶ Over.mk (𝟙 S)) (hg : R g),
-      (Scheme.Modules.pullback Z.hom).map φ = m g hg :=
-  existsUnique_pullback_map_eq hN hR hm
+      (Scheme.Modules.pullback Z.hom).map φ = m g hg := by
+  refine ⟨glued hN hR hm, fun _ g hg ↦ pullback_map_glued hN hR hm g hg, fun φ hφ ↦ ?_⟩
+  refine Scheme.Modules.hom_ext _ _ fun U ↦ ?_
+  ext s
+  apply (bigPresheafOpensAddEquiv N U).injective
+  rw [sectionsEquiv_app_eq_glue hN hR hm φ hφ, bigPresheafOpensAddEquiv_glued_app]
 
 /-- **Morphisms into a quasi-coherent module glue along fpqc coverings.** Let `R` be an fpqc
 covering sieve of `S`, viewed as a sieve on the terminal object of `Over S`, `M` an `𝒪_S`-module

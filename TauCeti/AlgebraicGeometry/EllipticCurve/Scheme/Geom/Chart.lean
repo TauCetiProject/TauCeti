@@ -330,7 +330,7 @@ variable {P : Scheme.{u}} {a : P ⟶ X} {p : P ⟶ Y} (h : f₁ ≫ c₁.baseMap
 
 /-- **The defining property of `variableChange`.** On every base change `P` of `X` to `Y`, the
 change of variables `C = variableChange c₁ c₂ h` satisfies `C • W₂ = W₁` and carries
-`c₁.toProjModel` to `c₂.toProjModel`: `ω_{W₁} = u ω_{W₂}` for the unit `u` of `C`. -/
+`c₁.toProjModel` to `c₂.toProjModel`. -/
 theorem variableChange_spec :
     ∃ hC : variableChange c₁ c₂ h • c₂.equation.map φ₂ = c₁.equation.map φ₁,
       c₂.toProjModel hP₂ φ₂ hφ₂ = c₁.toProjModel hP₁ φ₁ hφ₁ ≫ eqToHom (congrArg projModel hC.symm) ≫

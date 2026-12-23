@@ -228,6 +228,7 @@ theorem invariantDifferentialLineBaseChangeIso_id :
 
 /-- The base change isomorphism for a composite of cartesian squares is the composite
 `(f' ≫ f)^* ω_{E/S} ≅ f'^* f^* ω_{E/S} ≅ f'^* ω_{E'/S'} ≅ ω_{E''/S''}`. -/
+@[reassoc]
 theorem invariantDifferentialLineBaseChangeIso_comp {S'' : Scheme.{u}}
     {E'' : EllipticCurveGeom S''} {g' : E''.carrier ⟶ E'.carrier} {f' : S'' ⟶ S'}
     (hg' : IsPullback g' E''.structureMap E'.structureMap f') (h0 : E'.zero ≫ g = f ≫ E.zero)

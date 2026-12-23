@@ -378,6 +378,7 @@ theorem projModelBaseChange_comp {R'' : Type u} [CommRing R''] (g : R' →+* R''
 
 /-- Base change along `φ` followed by base change along `ψ` is base change along `ψ.comp φ`, for
 curves `W'` and `W''` that are only propositionally equal to `W.map φ` and `W'.map ψ`. -/
+@[reassoc]
 theorem eqToHom_projModelBaseChange_comp {R'' : Type u} [CommRing R''] {W : WeierstrassCurve R}
     {W' : WeierstrassCurve R'} {W'' : WeierstrassCurve R''} (φ : R →+* R') (ψ : R' →+* R'')
     (h : W' = W.map φ) (h' : W'' = W'.map ψ) :
