@@ -35,17 +35,13 @@ namespace IsTopologicallyNilpotent
 theorem summable_star_pow_mul_mul_pow {R : Type*} [SeminormedRing R] [StarMul R]
     [ContinuousStar R] [CompleteSpace R] {g : R} (hg : IsTopologicallyNilpotent g) (q : R) :
     Summable fun k : ℕ ↦ star g ^ k * q * g ^ k := by
-  have hr := TauCeti.isTopologicallyNilpotent_iff_gelfandRadius_lt_one.mp hg
-  obtain ⟨r, hr₁, hr₂⟩ := exists_between hr
-  have hr₀ := (gelfandRadius_nonneg g).trans hr₁.le
-  obtain ⟨C, _, hC⟩ := norm_pow_le_mul_pow_of_gelfandRadius_lt g hr₁
+  have hs := hg.summable_norm_pow
   unfold IsTopologicallyNilpotent at hg
   obtain ⟨B, hB⟩ := (hg.star.mul_const q).norm.isBoundedUnder_le.eventually_le
-  refine Summable.of_norm_bounded_eventually_nat
-    (((summable_geometric_of_lt_one hr₀ hr₂).mul_left C).mul_left B) ?_
+  refine Summable.of_norm_bounded_eventually_nat (hs.mul_left B) ?_
   filter_upwards [hB] with k hk
   simp only [star_pow] at hk
-  exact (norm_mul_le _ _).trans (mul_le_mul hk (hC k) (norm_nonneg _) ((norm_nonneg _).trans hk))
+  exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right hk (norm_nonneg _))
 
 /-- The Stein equation has a unique solution, given by the Stein series. -/
 theorem star_mul_mul_sub_eq_neg_iff {R : Type*} [NormedRing R] [StarMul R]

@@ -130,13 +130,10 @@ theorem _root_.IsTopologicallyNilpotent.summable_norm_ltvState {𝕜 : Type*}
     (hF : IsTopologicallyNilpotent (A + B * F))
     (hu : ∀ k, u k = F *ᵥ ltvState (fun _ => A) (fun _ => B) x₀ u k) :
     Summable (fun k => ‖ltvState (fun _ => A) (fun _ => B) x₀ u k‖) := by
-  obtain ⟨r, hr, hr'⟩ := exists_between (isTopologicallyNilpotent_iff_gelfandRadius_lt_one.mp hF)
-  obtain ⟨C, -, hC⟩ := norm_pow_le_mul_pow_of_gelfandRadius_lt (A + B * F) hr
-  have hs := summable_geometric_of_lt_one ((gelfandRadius_nonneg _).trans hr.le) hr'
-  refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) ?_ ((hs.mul_left C).mul_right ‖x₀‖)
-  intro k
+  refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun k => ?_)
+    (hF.summable_norm_pow.mul_right ‖x₀‖)
   rw [ltvState_eq_pow_mulVec_of_feedback (k := k) (fun i _ => hu i)]
-  exact (linfty_opNorm_mulVec _ _).trans (mul_le_mul_of_nonneg_right (hC k) (norm_nonneg _))
+  exact linfty_opNorm_mulVec _ _
 
 open scoped Matrix.Norms.Operator in
 /-- Stabilizing feedback gives finite cost from every state, with no sign conditions on the
