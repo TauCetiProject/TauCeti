@@ -81,7 +81,7 @@ variable [BraidedCategory C]
 
 /-- The unit of the localized monoidal structure is the original unit in degree zero. -/
 lemma tensorUnit_eq_singleFunctor_obj :
-    𝟙_ (DerivedCategory C) = (DerivedCategory.singleFunctor C 0).obj (𝟙_ C) := rfl
+    𝟙_ (DerivedCategory C) = (DerivedCategory.singleFunctor C 0).obj (𝟙_ C) := (rfl)
 
 /-- Localizing K-flat models preserves tensor products and the Koszul braiding. -/
 scoped instance ιCompQBraided : (ι C ⋙ DerivedCategory.Q).Braided :=
@@ -89,11 +89,11 @@ scoped instance ιCompQBraided : (ι C ⋙ DerivedCategory.Q).Braided :=
 
 /-- Localization takes the unit in degree zero to the chosen unit by the identity. -/
 @[simp]
-lemma ι_comp_Q_ε : LaxMonoidal.ε (L) = 𝟙 _ := rfl
+lemma ι_comp_Q_ε : LaxMonoidal.ε (L) = 𝟙 _ := (rfl)
 
 /-- The inverse unit comparison for localization of K-flat complexes is the identity. -/
 @[simp]
-lemma ι_comp_Q_η : OplaxMonoidal.η (L) = 𝟙 _ := rfl
+lemma ι_comp_Q_η : OplaxMonoidal.η (L) = 𝟙 _ := (rfl)
 
 variable [(localizerMorphism C).IsLeftDerivabilityStructure]
 

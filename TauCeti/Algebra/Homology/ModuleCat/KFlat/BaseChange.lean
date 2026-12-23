@@ -376,7 +376,7 @@ def derivedExtendScalarsSingleIso (M : ModuleCat.{u} R) [Module.Flat R M] :
 
 /-- The flat-stalk comparison factors through the derived counit on the K-flat stalk
 and the ordinary comparison for termwise extension of scalars. -/
-lemma _root_.RingHom.derivedExtendScalarsSingleIso_eq (M : ModuleCat.{u} R)
+lemma derivedExtendScalarsSingleIso_eq (M : ModuleCat.{u} R)
     [Module.Flat R M] :
     derivedExtendScalarsSingleIso.{u, w, w'} f M =
       (derivedExtendScalars f).mapIso ((DerivedCategory.singleFunctorIsoCompQ _ 0).app M) ≪≫

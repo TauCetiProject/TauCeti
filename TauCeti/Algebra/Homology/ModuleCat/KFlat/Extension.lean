@@ -63,20 +63,35 @@ def homSingleDerivedExtendScalarsEquiv : (U ⟶ V) ≃+ S :=
   (Linear.homCongr ℤ (Iso.refl _) f.derivedExtendScalarsUnitIso).toAddEquiv.trans
     (homSingleSelfEquiv S (ModuleCat.of S S) 0)
 
--- Keep both expansions explicit so that simp can cancel the equivalence with its inverse.
 /-- Evaluate after identifying the extended free stalk with the free stalk over `S`. -/
+@[simp]
 lemma homSingleDerivedExtendScalarsEquiv_apply (g : U ⟶ V) :
     f.homSingleDerivedExtendScalarsEquiv g =
       homSingleSelfEquiv S (ModuleCat.of S S) 0 (g ≫ f.derivedExtendScalarsUnitIso.hom) := by
   simp [homSingleDerivedExtendScalarsEquiv, Linear.homCongr_apply]
 
 /-- The inverse sends `s` to multiplication by `s` followed by the inverse unit comparison. -/
+@[simp]
 lemma homSingleDerivedExtendScalarsEquiv_symm_apply (s : S) :
     f.homSingleDerivedExtendScalarsEquiv.symm s =
       (singleFunctor _ 0).map (ModuleCat.ofHom (LinearMap.toSpanSingleton S S s)) ≫
         f.derivedExtendScalarsUnitIso.inv := by
   rw [homSingleDerivedExtendScalarsEquiv, AddEquiv.symm_trans_apply, homSingleSelfEquiv_symm_apply]
   simp [Linear.homCongr_symm_apply]
+
+/-- Evaluating the map attached to `s` returns `s`. Simp uses this before it expands either
+direction of the equivalence. -/
+@[simp↓]
+lemma homSingleDerivedExtendScalarsEquiv_apply_symm_apply (s : S) :
+    f.homSingleDerivedExtendScalarsEquiv (f.homSingleDerivedExtendScalarsEquiv.symm s) = s :=
+  AddEquiv.apply_symm_apply _ s
+
+/-- The map attached to the value of `g` is `g`. Simp uses this before it expands either
+direction of the equivalence. -/
+@[simp↓]
+lemma homSingleDerivedExtendScalarsEquiv_symm_apply_apply (g : U ⟶ V) :
+    f.homSingleDerivedExtendScalarsEquiv.symm (f.homSingleDerivedExtendScalarsEquiv g) = g :=
+  AddEquiv.symm_apply_apply _ g
 
 /-- If a ring map to a nontrivial ring kills a regular element, derived extension cannot be
 right adjoint to restriction. Such an adjunction would identify the zero group of maps

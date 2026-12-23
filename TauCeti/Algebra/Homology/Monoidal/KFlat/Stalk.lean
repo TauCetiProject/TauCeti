@@ -70,7 +70,7 @@ lemma derivedTensorSingleIso_inv :
 variable {M N} in
 /-- Naturality of the derived stalk comparison at pairs where the counit is invertible. -/
 @[reassoc]
-lemma _root_.Int.derivedTensorSingleIso_naturality {M' N' : C}
+lemma derivedTensorSingleIso_naturality {M' N' : C}
     [IsIso (((derivedTensorCounit C).app ((single _ (.up ℤ) i).obj M')).app
       ((single _ (.up ℤ) j).obj N'))] (f : M ⟶ M') (g : N ⟶ N') :
     ((derivedTensor C).map ((singleFunctor _ i).map f)).app ((singleFunctor _ j).obj N) ≫
@@ -78,7 +78,7 @@ lemma _root_.Int.derivedTensorSingleIso_naturality {M' N' : C}
       (derivedTensorSingleIso M' N' i j).hom =
     (derivedTensorSingleIso M N i j).hom ≫ (singleFunctor _ (i + j)).map (f ⊗ₘ g) := by
   rw [derivedTensorSingleIso_hom, derivedTensorSingleIso_hom,
-    Category.assoc, ← Int.tensorSingleIso_naturality]
+    Category.assoc, ← tensorSingleIso_naturality]
   simpa only [Q_map_single_map, Q_obj_single_obj, tensorHom_eq_mapBifunctorMap, tensorHom] using
     derivedTensorCounit_naturality_assoc ((single _ (.up ℤ) i).map f)
       ((single _ (.up ℤ) j).map g) (tensorSingleIso M' N' i j).hom

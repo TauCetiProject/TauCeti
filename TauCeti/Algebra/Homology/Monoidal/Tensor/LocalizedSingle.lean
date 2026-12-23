@@ -56,7 +56,7 @@ lemma tensorSingleIso_inv :
 variable {M N} in
 /-- The localized ordinary stalk comparison is natural in both tensor factors. -/
 @[reassoc]
-lemma _root_.Int.tensorSingleIso_naturality {M' N' : C} (f : M ⟶ M') (g : N ⟶ N') :
+lemma tensorSingleIso_naturality {M' N' : C} (f : M ⟶ M') (g : N ⟶ N') :
     Q.map (tensorHom ((single _ (.up ℤ) i).map f) ((single _ (.up ℤ) j).map g)) ≫
       (tensorSingleIso M' N' i j).hom =
     (tensorSingleIso M N i j).hom ≫ (singleFunctor _ (i + j)).map (f ⊗ₘ g) := by
