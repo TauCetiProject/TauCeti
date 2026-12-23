@@ -28,6 +28,9 @@ For an absolutely summable sequence `r`, the sum of any injective subfamily `l �
 at or beyond `N` is bounded in norm by the tail `∑' k, ‖r (k + N)‖`
 (`TauCeti.norm_tsum_comp_le_tsum_norm_add`).
 
+Every term of a sequence is bounded in norm by the norm of its first term plus the sum of the
+norms of its increments (`TauCeti.eNorm_le_add_tsum_eNorm_sub`).
+
 If the norms of the functions `u i` are bounded on a set `K` by the terms `g i` of a summable real
 series, then the series of suprema over `K` of these norms is summable
 (`TauCeti.summable_iSup_norm_of_le`). This is the comparison test behind normal convergence.
@@ -46,6 +49,12 @@ of the corresponding subsum of a summable family `f`, then `g` is summable
 (`Summable.of_norm_sum_le`) and the same bound holds for the sums
 (`Summable.norm_tsum_le_of_norm_sum_le`). This transfers unconditional convergence through
 estimates proved only for finite sums.
+
+## Provenance
+
+`TauCeti.eNorm_le_add_tsum_eNorm_sub` is adapted from
+`BrownianMotion/SemimartingaleIntegral/Closedness.lean` in
+<https://github.com/RemyDegenne/brownian-motion> (Copyright (c) 2026 Rémy Degenne, Apache 2.0).
 -/
 
 public section
@@ -157,6 +166,17 @@ theorem norm_tsum_comp_le_tsum_norm_add {E : Type*} [SeminormedAddCommGroup E] {
   refine (norm_tsum_le_tsum_norm hrφ).trans (hrφ.tsum_le_tsum_of_inj _ hinj
     (fun _ _ ↦ norm_nonneg _) (fun l ↦ by rw [Nat.sub_add_cancel (hN l)]) ?_)
   exact (summable_nat_add_iff (f := fun k ↦ ‖r k‖) N).2 hr
+
+/-- Every term of a sequence is bounded in norm by the norm of the first term plus the sum of the
+norms of the increments. -/
+theorem eNorm_le_add_tsum_eNorm_sub {E : Type*} [SeminormedAddCommGroup E] (u : ℕ → E)
+    (n : ℕ) :
+    ‖u n‖ₑ ≤ ‖u 0‖ₑ + ∑' j, ‖u (j + 1) - u j‖ₑ := by
+  calc ‖u n‖ₑ = ‖u 0 + ∑ j ∈ Finset.range n, (u (j + 1) - u j)‖ₑ := by
+        rw [Finset.sum_range_sub, add_sub_cancel]
+    _ ≤ ‖u 0‖ₑ + ∑' j, ‖u (j + 1) - u j‖ₑ :=
+        (eNorm_add_le _ _).trans (add_le_add le_rfl
+          ((eNorm_sum_le _ _).trans (sum_le_tsum _)))
 
 /-- A series of suprema over `K` of norms is summable as soon as each norm is bounded on `K` by the
 corresponding term of a summable real series. -/

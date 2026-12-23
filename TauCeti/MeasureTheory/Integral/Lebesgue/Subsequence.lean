@@ -11,6 +11,7 @@ public import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.Tsum
 
 /-!
 # Almost everywhere convergence along a subsequence
@@ -26,11 +27,6 @@ Applied to the `p`-th powers of the errors of fields converging in `Lᵖ`, the s
 
 ## Main statements
 
-* `TauCeti.ae_tsum_ne_top_of_tsum_lintegral_ne_top`: functions whose integrals have finite sum
-  have a pointwise sum which is finite almost everywhere.
-* `TauCeti.ae_tsum_ne_top_of_tsum_mul_lintegral_sq_ne_top` and
-  `TauCeti.ae_tsum_ne_top_of_tsum_lintegral_sq_ne_top`: the same conclusion from a finite weighted
-  sum of second moments, for general weights and for the weights `2 ^ j`.
 * `TauCeti.exists_strictMono_lintegral_tsum_ne_top_of_tendsto_lintegral`: a subsequence of
   functions whose integrals tend to `0` has a sum with finite integral.
 * `TauCeti.exists_strictMono_ae_tendsto_zero_of_tendsto_lintegral`: a subsequence of functions
@@ -48,43 +44,6 @@ open Filter MeasureTheory Set Topology
 open scoped ENNReal
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
-
-/-- If the integrals of countably many nonnegative functions have finite sum, then the pointwise
-sum of the functions is finite almost everywhere. -/
-theorem ae_tsum_ne_top_of_tsum_lintegral_ne_top {ι : Type*} [Countable ι] {F : ι → α → ℝ≥0∞}
-    (hF : ∀ i, AEMeasurable (F i) μ) (hsum : ∑' i, ∫⁻ a, F i a ∂μ ≠ ∞) :
-    ∀ᵐ a ∂μ, ∑' i, F i a ≠ ∞ := by
-  rw [← lintegral_tsum hF] at hsum
-  exact (ae_lt_top' (AEMeasurable.tsum hF) hsum).mono fun _ ha ↦ ha.ne
-
-/-- **Almost everywhere summability from weighted second moments.** If countably many nonnegative
-functions `F i` have `∑ᵢ w i * ∫⁻ (F i)² < ∞` for weights `w i` with `∑ᵢ (w i)⁻¹ < ∞`, then the
-pointwise sum of the `F i` is finite almost everywhere, since
-`F i ≤ (w i)⁻¹ + w i * (F i)²`. -/
-theorem ae_tsum_ne_top_of_tsum_mul_lintegral_sq_ne_top {ι : Type*} [Countable ι]
-    {F : ι → α → ℝ≥0∞} (hF : ∀ i, AEMeasurable (F i) μ) {w : ι → ℝ≥0∞} (hw : ∑' i, (w i)⁻¹ ≠ ∞)
-    (hsum : ∑' i, w i * ∫⁻ a, F i a ^ 2 ∂μ ≠ ∞) :
-    ∀ᵐ a ∂μ, ∑' i, F i a ≠ ∞ := by
-  have hle (w x : ℝ≥0∞) : x ≤ w⁻¹ + w * x ^ 2 := by
-    rcases le_or_gt x w⁻¹ with h | h
-    · exact h.trans le_self_add
-    · calc x = 1 * x := (one_mul x).symm
-        _ ≤ w * x * x := mul_le_mul_left ((ENNReal.inv_le_iff_le_mul (fun _ hw ↦ by simp [hw] at h)
-            fun _ ↦ (pos_of_gt h).ne').1 h.le) x
-        _ ≤ w⁻¹ + w * x ^ 2 := by rw [sq, mul_assoc]; exact le_add_self
-  simp_rw [← lintegral_const_mul'' _ ((hF _).pow_const 2)] at hsum
-  filter_upwards [ae_tsum_ne_top_of_tsum_lintegral_ne_top
-    (fun i ↦ ((hF i).pow_const 2).const_mul _) hsum] with a ha
-  refine ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hw, ha⟩) ?_
-  rw [← tsum_add]
-  exact _root_.tsum_le_tsum fun i ↦ hle (w i) (F i a)
-
-/-- If `∑ⱼ 2 ^ j * ∫⁻ (F j)² < ∞`, then the pointwise sum of the nonnegative functions `F j` is
-finite almost everywhere. -/
-theorem ae_tsum_ne_top_of_tsum_lintegral_sq_ne_top {F : ℕ → α → ℝ≥0∞}
-    (hF : ∀ j, AEMeasurable (F j) μ) (hsum : ∑' j, 2 ^ j * ∫⁻ a, F j a ^ 2 ∂μ ≠ ∞) :
-    ∀ᵐ a ∂μ, ∑' j, F j a ≠ ∞ :=
-  ae_tsum_ne_top_of_tsum_mul_lintegral_sq_ne_top hF (by simp [ENNReal.inv_pow]) hsum
 
 /-- Nonnegative functions with summable Lebesgue integrals tend to zero almost everywhere. -/
 theorem ae_tendsto_zero_of_tsum_lintegral_ne_top {F : ℕ → α → ℝ≥0∞}

@@ -1,18 +1,43 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
+Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen, Rémy Degenne, The Tau Ceti contributors
 -/
 module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
+import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
+import TauCeti.Data.ENNReal.Mul
 
 /-!
-# Lebesgue integrals of sums with countable support
+# Lebesgue integrals of sums
 
 Sums over arbitrary index types are a.e. measurable and commute with the lower integral when
 all coordinates are a.e. measurable and vanish outside one countable set almost everywhere.
+
+The sum of countably many a.e. measurable nonnegative functions is finite almost everywhere as soon
+as their integrals have finite sum, or as soon as their second moments have finite sum against
+weights whose reciprocals are summable.
+
+## Main statements
+
+* `Set.Countable.aemeasurable_tsum_of_ae_support` and
+  `Set.Countable.lintegral_tsum_of_ae_support`: measurability and Tonelli's theorem for sums with
+  countable support.
+* `TauCeti.ae_tsum_ne_top_of_tsum_lintegral_ne_top`: a.e. measurable functions whose integrals have
+  finite sum have a pointwise sum which is finite almost everywhere.
+* `TauCeti.ae_tsum_ne_top_of_tsum_mul_lintegral_sq_ne_top`: the same conclusion from a finite sum
+  of second moments with weights `w i` such that `∑ᵢ (w i)⁻¹ < ∞`.
+* `TauCeti.ae_tsum_ne_top_of_tsum_two_pow_mul_lintegral_sq_ne_top`: the case of the weights
+  `2 ^ j`.
+
+## Provenance
+
+The three almost everywhere finiteness statements are adapted from
+`BrownianMotion/SemimartingaleIntegral/Closedness.lean` in
+<https://github.com/RemyDegenne/brownian-motion> (Copyright (c) 2026 Rémy Degenne, Apache 2.0).
+The version with general weights is a generalization of the one with weights `2 ^ j` proved there.
 
 ## References
 
@@ -57,3 +82,40 @@ theorem lintegral_tsum_of_ae_support {f : α → ι → ENNReal} (hs : s.Countab
       lintegral_eq_zero_of_ae_eq_zero (hsupp.mono fun t ht ↦ ht i hi))
 
 end Set.Countable
+
+namespace TauCeti
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
+
+/-- If the integrals of countably many almost everywhere measurable nonnegative functions have
+finite sum, then the pointwise sum of the functions is finite almost everywhere. -/
+theorem ae_tsum_ne_top_of_tsum_lintegral_ne_top {ι : Type*} [Countable ι] {F : ι → α → ℝ≥0∞}
+    (hF : ∀ i, AEMeasurable (F i) μ) (hsum : ∑' i, ∫⁻ a, F i a ∂μ ≠ ∞) :
+    ∀ᵐ a ∂μ, ∑' i, F i a ≠ ∞ := by
+  rw [← lintegral_tsum hF] at hsum
+  exact (ae_lt_top' (AEMeasurable.tsum hF) hsum).mono fun _ ha ↦ ha.ne
+
+/-- **Almost everywhere summability from weighted second moments.** If countably many almost
+everywhere measurable nonnegative functions `F i` have `∑ᵢ w i * ∫⁻ (F i)² < ∞` for weights `w i`
+with `∑ᵢ (w i)⁻¹ < ∞`, then the pointwise sum of the `F i` is finite almost everywhere, since
+`F i ≤ (w i)⁻¹ + w i * (F i)²`. -/
+theorem ae_tsum_ne_top_of_tsum_mul_lintegral_sq_ne_top {ι : Type*} [Countable ι]
+    {F : ι → α → ℝ≥0∞} (hF : ∀ i, AEMeasurable (F i) μ) {w : ι → ℝ≥0∞} (hw : ∑' i, (w i)⁻¹ ≠ ∞)
+    (hsum : ∑' i, w i * ∫⁻ a, F i a ^ 2 ∂μ ≠ ∞) :
+    ∀ᵐ a ∂μ, ∑' i, F i a ≠ ∞ := by
+  simp_rw [← lintegral_const_mul'' _ ((hF _).pow_const 2)] at hsum
+  filter_upwards [ae_tsum_ne_top_of_tsum_lintegral_ne_top
+    (fun i ↦ ((hF i).pow_const 2).const_mul _) hsum] with a ha
+  refine ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hw, ha⟩) ?_
+  rw [← tsum_add]
+  exact _root_.tsum_le_tsum fun i ↦ by
+    simpa [add_comm] using ENNReal.mul_le_mul_sq_add_inv_mul_sq (w i) (F i a) 1
+
+/-- If the nonnegative functions `F j` are almost everywhere measurable and
+`∑ⱼ 2 ^ j * ∫⁻ (F j)² < ∞`, then the pointwise sum of the `F j` is finite almost everywhere. -/
+theorem ae_tsum_ne_top_of_tsum_two_pow_mul_lintegral_sq_ne_top {F : ℕ → α → ℝ≥0∞}
+    (hF : ∀ j, AEMeasurable (F j) μ) (hsum : ∑' j, 2 ^ j * ∫⁻ a, F j a ^ 2 ∂μ ≠ ∞) :
+    ∀ᵐ a ∂μ, ∑' j, F j a ≠ ∞ :=
+  ae_tsum_ne_top_of_tsum_mul_lintegral_sq_ne_top hF (by simp [ENNReal.inv_pow]) hsum
+
+end TauCeti
