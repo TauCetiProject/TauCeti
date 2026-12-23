@@ -89,13 +89,12 @@ variable {R : Type*} [Semiring R]
 variable (R) in
 /-- The germ `f + a L` with at most one logarithmic term, as a polynomial in the logarithm `L`. -/
 noncomputable def logLaurentToPolynomial : R⸨X⸩ × R →ₗ[R] R⸨X⸩[X] :=
-  (AddMonoidAlgebra.lsingle 0).coprod
-    ((AddMonoidAlgebra.lsingle 1).comp (HahnSeries.single.linearMap 0))
+  ((monomial 0).restrictScalars R).coprod
+    (((monomial 1).restrictScalars R).comp (HahnSeries.single.linearMap 0))
 
 theorem logLaurentToPolynomial_apply (F : R⸨X⸩ × R) :
     logLaurentToPolynomial R F = C F.1 + C (single 0 F.2) * X := by
-  rw [C_mul_X_eq_monomial, ← monomial_zero_left]
-  rfl
+  simp [logLaurentToPolynomial, single.addMonoidHom, C_mul_X_eq_monomial]
 
 /-- The constant coefficient of `f + a L` is `f`. -/
 @[simp]
@@ -238,7 +237,7 @@ homomorphism. -/
 theorem logLaurentDerivation_map {S : Type*} [CommRing S] (φ : R →+* S) (p : R⸨X⸩[X]) :
     logLaurentDerivation S (p.map (HahnSeries.mapRingHom φ)) =
       (logLaurentDerivation R p).map (HahnSeries.mapRingHom φ) := by
-  refine AddMonoidAlgebra.ext (Finsupp.ext fun n ↦ ?_)
+  ext n
   simp only [coeff_logLaurentDerivation, coeff_map, map_add, map_mul, map_natCast, map_one,
     LaurentSeries.derivative_mapRingHom, mapRingHom_single]
 
