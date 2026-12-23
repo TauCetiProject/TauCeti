@@ -30,6 +30,8 @@ Entrywise ring homomorphisms commute with it (`RingHom.map_kroneckerHom`), and i
 If one factor is block diagonal, so is the product, along the induced splitting of the pairs
 (`Matrix.GeneralLinearGroup.kroneckerHom_reindexGL_fromBlocksGL_left`,
 `Matrix.GeneralLinearGroup.kroneckerHom_reindexGL_fromBlocksGL_right`).
+Exchanging the two factors of the index set exchanges the two arguments of `kroneckerHom`
+(`Matrix.GeneralLinearGroup.kroneckerHom_smul_comp_swap`).
 -/
 
 public section
@@ -137,6 +139,14 @@ theorem kroneckerDistribMulAction_smulCommClass {G : Type*} [Monoid G] (σ : G �
     SMulCommClass R G (m × n → R) := by
   let := kroneckerDistribMulAction σ ρ
   exact ⟨fun _ _ _ ↦ by simp [Matrix.mulVec_smul]⟩
+
+/-- Exchanging the factors of the index set carries `(g, h)` to `(h, g)`. -/
+theorem kroneckerHom_smul_comp_swap (g : GL m R) (h : GL n R) (x : n × m → R) :
+    (kroneckerHom (h, g) • x) ∘ Prod.swap = kroneckerHom (g, h) • (x ∘ Prod.swap) := by
+  ext ⟨i, j⟩
+  simp only [Function.comp_apply, Units.smul_def, Matrix.smul_eq_mulVec, coe_kroneckerHom,
+    mulVec, dotProduct, Prod.swap_prod_mk]
+  exact Fintype.sum_equiv (Equiv.prodComm n m) _ _ fun p ↦ by simp [mul_comm]
 
 section CommRing
 
