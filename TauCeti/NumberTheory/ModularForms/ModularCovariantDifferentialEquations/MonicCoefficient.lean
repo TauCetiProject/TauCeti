@@ -62,15 +62,23 @@ holomorphic function.
 ## References
 
 * Terry Gannon, *The theory of vector-valued modular forms for the modular group*,
-  arXiv:1310.4458v1: historical motivation, with the original-paper comparison still pending.
-  The previously supplied locators (Lemma 2.2(b), pp. 7–8, equation (16), and p. 21) have not
-  been verified against this version and are not claimed as support for these Lean statements.
+  arXiv:1310.4458v1 (16 October 2013), §2.2, pp. 5–6; §2.4, equation (15) and
+  Lemma 2.2(a–b), pp. 7–8, equation (16); §3.4, the cyclic-class paragraph on p. 21.
 
-The results here are conditional quotient and annihilation lemmas, not a formalization of a
-rank-specific theorem from that paper. Local analytic divisibility, common-multiplier
-transformation laws, cusp boundedness, and the cofactor identity are supplied hypotheses.
-The jet is arbitrary; this file does not construct it from derivatives of a vector-valued modular
-form or identify the order with the rank of a representation.
+Lemma 2.2 gives a determinant equation for an admissible rank-d multiplier system and a
+weakly holomorphic vector-valued modular form. Its coefficient and Wronskian weights differ
+by `2 * (d - l)`. Linear independence gives a Wronskian that is not identically zero and the
+converse solution-span statement, not a nowhere-zero Wronskian or local divisibility.
+The discussion on p. 21 concerns a special cyclic class with holomorphic monic coefficients;
+it does not assert that every Wronskian equation has such coefficients after division.
+
+The results here are conditional quotient and annihilation lemmas. Local analytic divisibility,
+common-multiplier transformation laws, cusp boundedness, and the cofactor identity are supplied
+hypotheses. The jet is arbitrary; this file does not construct it from derivatives of a
+vector-valued modular form, identify order with representation rank, or prove the converse.
+The determinant in equation (16) places the unknown function in its first row; matching the
+prose convention for the leading coefficient permits an overall factor `(-1)^d`. The monic
+quotient is unchanged by that common factor; no determinant-sign identification is proved here.
 -/
 
 public section
