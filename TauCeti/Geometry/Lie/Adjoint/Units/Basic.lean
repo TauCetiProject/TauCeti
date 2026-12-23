@@ -29,6 +29,8 @@ exponential.
   `Ad g X` is `g * X * g⁻¹`.
 * `groupLieAlgebra_units_ad_apply`: the tangent Lie bracket on algebra units is the associative
   commutator.
+* `groupLieAlgebraUnitsLieEquiv`: the canonical identification of the tangent Lie algebra with the
+  ambient algebra, as a Lie equivalence.
 * `unitsLieAlgebraLieEquiv`: the canonical units identification as a Lie equivalence.
 * `unitsLieAlgebraEquiv_ad`: the units identification transports the abstract adjoint operator to
   the bounded commutator operator.
@@ -168,6 +170,29 @@ theorem unitsLieAlgebraEquiv_Ad (g : Rˣ)
     leftInvariantDerivationLieEquivGroupLieAlgebra_apply] using hR
 
 attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- The canonical identification of the tangent Lie algebra of `Rˣ` with `R`, equipped with its
+associative commutator bracket. -/
+noncomputable def groupLieAlgebraUnitsLieEquiv : GroupLieAlgebra 𝓘(ℝ, R) Rˣ ≃ₗ⁅ℝ⁆ R :=
+  { groupLieAlgebraEquivModelVectorSpace (I := 𝓘(ℝ, R)) (G := Rˣ) with
+    map_lie' := fun {X Y} ↦
+      (groupLieAlgebra_units_ad_apply (R := R) X Y).trans
+        (LieRing.of_associative_ring_bracket (A := R) X Y).symm }
+
+/-- The tangent space of `Rˣ` at the identity is definitionally `R`, and
+`groupLieAlgebraUnitsLieEquiv` is the identity map. -/
+@[simp]
+theorem groupLieAlgebraUnitsLieEquiv_apply (x : R) :
+    groupLieAlgebraUnitsLieEquiv (x : GroupLieAlgebra 𝓘(ℝ, R) Rˣ) = x :=
+  (rfl)
+
+/-- Under the canonical identification with `R`, the tangent adjoint action of `Rˣ` is
+conjugation. -/
+theorem groupLieAlgebraUnitsLieEquiv_tangentAd (g : Rˣ) (X : GroupLieAlgebra 𝓘(ℝ, R) Rˣ) :
+    groupLieAlgebraUnitsLieEquiv (tangentAd (I := 𝓘(ℝ, R)) g X) =
+      (g : R) * groupLieAlgebraUnitsLieEquiv X * ((g⁻¹ : Rˣ) : R) := by
+  obtain ⟨x, rfl⟩ := groupLieAlgebraUnitsLieEquiv.symm.surjective X
+  exact tangentAd_units g x
 
 /-- The canonical identification of the Lie algebra of `Rˣ` with `R`, equipped with its associative
 commutator bracket. -/

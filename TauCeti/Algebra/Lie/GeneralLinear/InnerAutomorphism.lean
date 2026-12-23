@@ -59,9 +59,9 @@ theorem SpecialLinearGroup.exists_mem_intLieAlgebra_smul_eq {K : Type*} [CommRin
     have hnil : IsNilpotent (single t.i t.j t.c : Matrix n n K) := ⟨2, hsq⟩
     refine ⟨_, ofLinearEquiv_expAd_mem_intLieAlgebra (single t.i t.j t.c)
       (LieAlgebra.ad_nilpotent_of_nilpotent (R := K) hnil), fun X ↦ ?_⟩
-    refine (expAd_apply_eq_exp_mul_exp_neg (K := K) hnil).trans ?_
-    rw [hexp hsq, hexp hsq', t.toSpecialLinearGroup_def, transvection_inv,
-      transvection_coe, transvection_coe, single_neg]
+    rw [LinearMap.GeneralLinearGroup.ofLinearEquiv_smul, LieEquiv.coe_toLinearEquiv,
+      expAd_apply_eq_exp_mul_exp_neg hnil, hexp hsq, hexp hsq', t.toSpecialLinearGroup_def,
+      transvection_inv, transvection_coe, transvection_coe, single_neg]
   | one => exact ⟨1, one_mem _, fun X ↦ by simp⟩
   | mul g h _ _ ihg ihh =>
     obtain ⟨φ, hφ, hg⟩ := ihg

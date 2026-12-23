@@ -11,11 +11,10 @@ public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
 public import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 public import TauCeti.RepresentationTheory.GKModule.InfinitesimalCharacter
 public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
-import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup.Equiv
 import TauCeti.Algebra.Lie.GeneralLinear.InnerAutomorphism
 import TauCeti.Algebra.Lie.UniversalEnveloping.InnerAutomorphism
 import TauCeti.Algebra.Matrix.BaseChange
-import TauCeti.Geometry.Lie.Adjoint.Units.Basic
+import TauCeti.Geometry.Lie.Adjoint.Units.InnerAutomorphism
 import TauCeti.Geometry.Lie.EnvelopingAlgebra.Center
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
@@ -43,10 +42,9 @@ The hypothesis is on the action of `K` on the Lie algebra of `G`, not on `K` its
 * `TauCeti.GKModule.IsIrreducible.exists_hasInfinitesimalCharacter_of_mem_intLieAlgebra`: an
   irreducible admissible `(𝔤, K)`-module has an infinitesimal character when `K` acts on `𝔤` by
   inner automorphisms.
-* `TauCeti.GKModule.IsIrreducible.exists_hasInfinitesimalCharacter_of_complexAd`: the version for a
-  real Lie group `G`, where `K` may also act through the identity component of `G`.
-* `TauCeti.Lie.exists_mem_intLieAlgebra_complexAd_units_eq_smul`: if `R` is a real form of `Mₙ(ℂ)`,
-  then every element of `Rˣ` acts on the complexified Lie algebra by an inner automorphism.
+* `IsIrreducible.exists_hasInfinitesimalCharacter_of_mem_intLieAlgebra_of_mem_connectedComponent`:
+  the version for a real Lie group `G`, where `K` may also act through the identity component of
+  `G`.
 * `TauCeti.GKModule.IsIrreducible.exists_hasInfinitesimalCharacter_units`: irreducible admissible
   modules for `Rˣ` and any `K` mapping to it have an infinitesimal character.
 * `TauCeti.GKModule.IsIrreducible.exists_hasInfinitesimalCharacter_generalLinearGroup`: the case
@@ -116,7 +114,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- **An irreducible admissible `(𝔤, K)`-module has an infinitesimal character** when every element
 of `K` acts on the complexified Lie algebra `𝔤` of the real Lie group `G` as the composite of an
 inner automorphism of `𝔤` and an element of the identity component of `G`. -/
-theorem IsIrreducible.exists_hasInfinitesimalCharacter_of_complexAd
+theorem
+    IsIrreducible.exists_hasInfinitesimalCharacter_of_mem_intLieAlgebra_of_mem_connectedComponent
     {M : GKModule ((complexAd I G).comp j) V} (hM : M.IsIrreducible)
     (hadm : M.ρ.HasFiniteMultiplicities)
     (hj : ∀ g : K, ∃ φ ∈ intLieAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G),
@@ -145,49 +144,6 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 variable {n : Type*} [Fintype n]
   {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ R]
-
-/-- **The unit group of a real form of `Mₙ(ℂ)` acts by inner automorphisms of `𝔤𝔩ₙ(ℂ)`.** Let `R`
-be a finite-dimensional real algebra with `ℂ ⊗ R ≅ Mₙ(ℂ)`, such as `Mₙ(ℝ)`, or `Mₘ(ℍ)` for
-`n = 2m`. Then every element of the Lie group `Rˣ` acts on its complexified Lie algebra by an inner
-automorphism. -/
-theorem Lie.exists_mem_intLieAlgebra_complexAd_units_eq_smul
-    [LieAlgebra ℚ (ℂ ⊗[ℝ] GroupLieAlgebra 𝓘(ℝ, R) Rˣ)]
-    (e : ℂ ⊗[ℝ] R ≃ₐ[ℂ] Matrix n n ℂ) (g : Rˣ) :
-    ∃ φ ∈ intLieAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra 𝓘(ℝ, R) Rˣ),
-      ∀ x, complexAd 𝓘(ℝ, R) Rˣ g x = φ • x := by
-  classical
-  have _ : CompleteSpace R := FiniteDimensional.completeSpace ℝ R
-  let i : R →ₐ[ℝ] Matrix n n ℂ :=
-    (e.toAlgHom.restrictScalars ℝ).comp Algebra.TensorProduct.includeRight
-  let u : GL n ℂ := Units.map i g
-  have hbracket (x y : R) : i (x * y - y * x) = ⁅i x, i y⁆ := by
-    rw [map_sub, map_mul, map_mul, Ring.lie_def]
-  have hconj (x : R) :
-      i (g * x * ((g⁻¹ : Rˣ) : R)) = u * i x * ((u⁻¹ : GL n ℂ) : Matrix n n ℂ) := by
-    rw [map_mul, map_mul]
-    rfl
-  -- The Lie algebra of `Rˣ` is `R` with the commutator bracket.
-  let f : GroupLieAlgebra 𝓘(ℝ, R) Rˣ →ₗ⁅ℝ⁆ Matrix n n ℂ :=
-    { toFun := fun X ↦ i X
-      map_add' := fun X Y ↦ map_add i (X : R) Y
-      map_smul' := fun c X ↦ map_smul i c (X : R)
-      map_lie' := fun {X Y} ↦
-        (congrArg i (groupLieAlgebra_units_ad_apply (R := R) X Y)).trans (hbracket X Y) }
-  have hf : IsBaseChange ℂ (f : GroupLieAlgebra 𝓘(ℝ, R) Rˣ →ₗ[ℝ] Matrix n n ℂ) :=
-    .of_equiv e.toLinearEquiv fun _ ↦ rfl
-  let E : ℂ ⊗[ℝ] GroupLieAlgebra 𝓘(ℝ, R) Rˣ ≃ₗ⁅ℂ⁆ Matrix n n ℂ := hf.lieEquiv
-  have hE (x) : E (complexAd 𝓘(ℝ, R) Rˣ g x) = u * E x * ((u⁻¹ : GL n ℂ) : Matrix n n ℂ) := by
-    induction x with
-    | tmul c X =>
-      have hX : f (tangentAd (I := 𝓘(ℝ, R)) g X) =
-          u * f X * ((u⁻¹ : GL n ℂ) : Matrix n n ℂ) :=
-        (congrArg i (tangentAd_units g X)).trans (hconj X)
-      rw [complexAd_tmul, hf.lieEquiv_tmul, hf.lieEquiv_tmul, hX, mul_smul_comm, smul_mul_assoc]
-    | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, mul_add, add_mul]
-  obtain ⟨φ', hφ', hφu⟩ := Matrix.GeneralLinearGroup.exists_mem_intLieAlgebra_smul_eq u
-  obtain ⟨φ, hφ, h⟩ := E.symm.exists_mem_intLieAlgebra_smul_apply_eq hφ'
-  refine ⟨φ, hφ, fun x ↦ ?_⟩
-  rw [← E.symm_apply_apply x, h, hφu, ← hE, E.symm_apply_apply, E.symm_apply_apply]
 
 /-- **An irreducible admissible `(𝔤, K)`-module for the unit group of a real form of `Mₙ(ℂ)` has an
 infinitesimal character**, for any group `K` mapping to `Rˣ`. For `R = Mₙ(ℝ)` this is the case of
@@ -220,22 +176,21 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 /-- **An irreducible admissible `(𝔤, K)`-module for `GLₙ(ℝ)` has an infinitesimal character**, for
 any group `K` mapping to `GLₙ(ℝ)`, such as `O(n)`. -/
-theorem GKModule.IsIrreducible.exists_hasInfinitesimalCharacter_generalLinearGroup {n : ℕ}
-    {K : Type*} [Monoid K] {j : K →* GL (Fin n) ℝ}
+theorem GKModule.IsIrreducible.exists_hasInfinitesimalCharacter_generalLinearGroup
+    {n : Type*} [Fintype n] [DecidableEq n] {K : Type*} [Monoid K] {j : K →* GL n ℝ}
     {V : Type*} [AddCommGroup V] [Module ℂ V]
-    [LieRingModule
-      (ℂ ⊗[ℝ] GroupLieAlgebra 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ)) V]
-    [LieModule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ)) V]
-    {M : GKModule ((complexAd 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ)).comp j) V}
+    [LieRingModule (ℂ ⊗[ℝ] GroupLieAlgebra 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ)) V]
+    [LieModule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ)) V]
+    {M : GKModule ((complexAd 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ)).comp j) V}
     (hM : M.IsIrreducible) (hadm : M.ρ.HasFiniteMultiplicities) :
     ∃ χ : Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ
-        (ℂ ⊗[ℝ] GroupLieAlgebra 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ))) →ₐ[ℂ] ℂ,
+        (ℂ ⊗[ℝ] GroupLieAlgebra 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ))) →ₐ[ℂ] ℂ,
       UniversalEnvelopingAlgebra.HasInfinitesimalCharacter ℂ
-        (ℂ ⊗[ℝ] GroupLieAlgebra 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ)) V χ :=
-  hM.exists_hasInfinitesimalCharacter_units (Algebra.matrixBaseChangeAlgEquiv ℝ ℂ (Fin n)) hadm
+        (ℂ ⊗[ℝ] GroupLieAlgebra 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ)) V χ :=
+  hM.exists_hasInfinitesimalCharacter_units (Algebra.matrixBaseChangeAlgEquiv ℝ ℂ n) hadm
 
 /-- **An irreducible admissible `(𝔤𝔩ₙ(ℂ), O(n))`-module has an infinitesimal character.** The case
-`n = 2` applies to the discrete series and the principal series of `GL₂(ℝ)`. -/
+`n = 2` applies to the discrete series and to the irreducible principal series of `GL₂(ℝ)`. -/
 theorem GKModule.IsIrreducible.exists_hasInfinitesimalCharacter_orthogonalAd
     {n : Type*} [Fintype n] [DecidableEq n] {V : Type*} [AddCommGroup V] [Module ℂ V]
     [LieRingModule (Matrix n n ℂ) V] [LieModule ℂ (Matrix n n ℂ) V]

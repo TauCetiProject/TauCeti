@@ -72,6 +72,8 @@ restricting scalars along `algebraMap ℚ K`.
 
 ## Main results
 
+* `TauCeti.expAd_eq_taylorExp`: `exp (ad x)` is the Taylor exponential
+  `LieDerivation.taylorExp` of the inner derivation `ad x`.
 * `TauCeti.expAd_apply_eq_sum`: `exp (ad x)` is the truncated exponential series, truncated at any
   length that already annihilates the vector it is applied to.
 * `TauCeti.expAd_apply_of_lie_eq_zero`, `TauCeti.expAd_apply_of_lie_lie_eq_zero`,
@@ -121,6 +123,12 @@ noncomputable def expAd (x : L) (hx : ∀ y, ∃ k, ((ad K L x) ^ k) y = 0) : L 
   (LieDerivation.ad K L x).taylorExp <| by
     have hc : ⇑(LieDerivation.ad K L x) = ⇑(ad K L x) := funext fun y ↦ by simp
     simpa only [hc, ← pow_apply_eq_iterate] using hx
+
+/-- `exp (ad x)` is the Taylor exponential of the inner derivation `ad x`. -/
+theorem expAd_eq_taylorExp (x : L) (hx : ∀ y, ∃ k, ((ad K L x) ^ k) y = 0)
+    (hx' : ∀ y, ∃ n, (LieDerivation.ad K L x)^[n] y = 0) :
+    expAd x hx = (LieDerivation.ad K L x).taylorExp hx' :=
+  (rfl)
 
 /-- The exponential series for `exp (ad x)`, truncated at any length `k` for which `(ad x) ^ k`
 already annihilates the vector `y`. -/

@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Derivation.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Derivation.Nilpotent
-import TauCeti.RingTheory.Derivation.LeibnizExp
 
 /-!
 # Inner automorphisms fix the centre of the enveloping algebra
@@ -49,14 +48,6 @@ variable {K L : Type*} [CommRing K] [LieRing L] [LieAlgebra K L]
 
 local notation "U" => _root_.UniversalEnvelopingAlgebra K L
 
-/-- The derivation of `U(L)` extending `ad x` is `⁅ι x, -⁆`. -/
-theorem envelopingDerivation_ad (x : L) :
-    envelopingDerivation K L (LieDerivation.ad K L x) =
-      innerDerivation K (_root_.UniversalEnvelopingAlgebra.ι K x) :=
-  derivation_ext K L fun y ↦ by
-    rw [envelopingDerivation_ι, coe_innerDerivation, LieAlgebra.ad_apply, ← LieHom.map_lie]
-    simp
-
 /-- **Exponentials of derivations extend to the enveloping algebra.** The endomorphism of `U(L)`
 induced by the exponential of a locally nilpotent derivation `D` of `L` is the exponential of the
 derivation of `U(L)` extending `D`. -/
@@ -93,13 +84,8 @@ theorem map_expAd_eq_self_of_mem_center {x : L}
   have hx' : ∀ y, ∃ n, (LieDerivation.ad K L x)^[n] y = 0 := by
     have hc : ⇑(LieDerivation.ad K L x) = ⇑(LieAlgebra.ad K L x) := funext fun y ↦ by simp
     simpa only [hc, ← pow_apply_eq_iterate] using hx
-  have h : expAd x hx = (LieDerivation.ad K L x).taylorExp hx' := LieEquiv.ext fun y ↦ by
-    have hc : ⇑(LieDerivation.ad K L x) = ⇑(LieAlgebra.ad K L x) := funext fun y ↦ by simp
-    obtain ⟨n, hn⟩ := hx y
-    rw [expAd_apply_eq_sum hx hn, LieDerivation.taylorExp_apply_eq_sum _ _ (n := n)
-      (by rwa [hc, ← pow_apply_eq_iterate])]
-    simp only [hc, pow_apply_eq_iterate]
-  rw [h, map_taylorExp, Module.End.locallyNilpotentExp_apply_eq_sum _ _ (k := 1)
+  rw [expAd_eq_taylorExp x hx hx', map_taylorExp,
+    Module.End.locallyNilpotentExp_apply_eq_sum _ _ (k := 1)
     (by rw [envelopingDerivation_ad, pow_one, coe_innerDerivation, LieAlgebra.ad_apply, ← lie_skew,
       (mem_center_iff_forall_lie_ι K L).1 hu, neg_zero])]
   simp
