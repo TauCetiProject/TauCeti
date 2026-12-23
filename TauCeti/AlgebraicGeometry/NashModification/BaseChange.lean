@@ -154,7 +154,7 @@ theorem toNashModification_nashModificationMap :
 
 /-- The quotient of the pullback of `g^* F` to `N(X', g^* F, r, g⁻¹(U))` obtained by pulling back
 the rank-`r` quotient of `F` on `N(X, F, r, U)` along `nashModificationMap`. -/
-private def nashModificationMapQuotientπ :
+private abbrev nashModificationMapQuotientπ :
     (pullback (nashModificationToBase ((pullback g).obj F) r (g ⁻¹ᵁ U)
         (isFiniteLocallyFree_pullback_preimage g F U hF)
         (rank_pullback_preimage g F r U hF hr))).obj ((pullback g).obj F) ⟶
@@ -163,18 +163,9 @@ private def nashModificationMapQuotientπ :
           (nashModificationι F r U hF hr)
           (nashModificationι_grassmannianToBase F r U hF hr))).obj :=
   (pullbackComp _ g).hom.app F ≫
-    (pullbackCongr (nashModificationMap_nashModificationToBase g F r U hF hr).symm).hom.app F ≫
-    (pullbackComp (nashModificationMap g F r U hF hr) (nashModificationToBase F r U hF hr)).inv.app
-      F ≫
-    (pullback (nashModificationMap g F r U hF hr)).map
-      ((nashModificationToBase F r U hF hr).grassmannianClassifiedQuotientπ _ _) ≫
-    ((FiniteLocallyFreeSheaf.pullbackCompιIso _).app _).inv
-
-private instance epi_nashModificationMapQuotientπ :
-    Epi (nashModificationMapQuotientπ g F r U hF hr) := by
-  have := (pullbackPushforwardAdjunction (nashModificationMap g F r U hF hr)).isLeftAdjoint
-  rw [nashModificationMapQuotientπ]
-  infer_instance
+    Hom.pullbackGrassmannianClassifiedQuotientπ (nashModificationMap g F r U hF hr)
+      (nashModificationMap_nashModificationToBase g F r U hF hr) (nashModificationι F r U hF hr)
+      (nashModificationι_grassmannianToBase F r U hF hr)
 
 /-- The pulled-back quotient is classified by the inclusion of `N(X', g^* F, r, g⁻¹(U))` into the
 Grassmannian of `g^* F`: both morphisms lie over the projection to `X'`, so they agree on the
@@ -231,8 +222,8 @@ theorem grassmannianClassifiedQuotientπ_nashModificationMapQuotientIso_hom :
           ((nashModificationToBase F r U hF hr).grassmannianClassifiedQuotientπ _ _) := by
   rw [nashModificationMapQuotientIso, Iso.trans_hom,
     Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom_assoc,
-    nashModificationMapQuotientπ]
-  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+    nashModificationMapQuotientπ, Category.assoc, Iso.app_hom,
+    Hom.pullbackGrassmannianClassifiedQuotientπ_pullbackCompιIso_hom_app]
 
 /-! ### Flat base change -/
 

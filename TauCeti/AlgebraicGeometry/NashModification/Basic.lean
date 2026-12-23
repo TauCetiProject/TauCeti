@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Properties
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
 # The Nash modification of a sheaf
@@ -233,10 +234,9 @@ instance isIso_morphismRestrict_nashModificationToBase :
 /-- Over an open `V` contained in `U`, the projection of the Nash modification is an
 isomorphism. -/
 theorem isIso_morphismRestrict_nashModificationToBase_of_le {V : X.Opens} (hVU : V ≤ U) :
-    IsIso (nashModificationToBase F r U hF hr ∣_ V) := by
-  have HV := (isPullback_morphismRestrict (nashModificationToBase F r U hF hr) V).flip
-  rw [← X.homOfLE_ι hVU] at HV
-  exact (HV.of_right' (isPullback_morphismRestrict _ U).flip).isIso_snd_of_isIso
+    IsIso (nashModificationToBase F r U hF hr ∣_ V) :=
+  IsZariskiLocalAtTarget.restrict_of_le (MorphismProperty.isomorphisms Scheme)
+    (isIso_morphismRestrict_nashModificationToBase F r U hF hr) hVU
 
 /-- **Trivial case.** If `F` is finite locally free of constant rank `r` on all of `X`, the
 projection of the Nash modification along `U = X` is an isomorphism. -/

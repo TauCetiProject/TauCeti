@@ -238,17 +238,30 @@ variable (h : T' ⟶ T) {g' : T' ⟶ X} (hg : h ≫ g = g') (f : T ⟶ grassmann
 
 /-- The pullback along `h` of the projection onto the quotient classified by `f`, as a quotient of
 `g'^* E` onto a finite locally free sheaf on `T'`. -/
-private def pullbackGrassmannianClassifiedQuotientπ :
+def pullbackGrassmannianClassifiedQuotientπ :
     (Modules.pullback g').obj E ⟶
       ((FiniteLocallyFreeSheaf.pullback h).obj (g.grassmannianClassifiedQuotient f hf)).obj :=
   (Modules.pullbackCongr hg.symm).hom.app E ≫ (Modules.pullbackComp h g).inv.app E ≫
     (Modules.pullback h).map (g.grassmannianClassifiedQuotientπ f hf) ≫
       ((FiniteLocallyFreeSheaf.pullbackCompιIso h).app _).inv
 
-private instance : Epi (pullbackGrassmannianClassifiedQuotientπ h hg f hf) := by
+instance epi_pullbackGrassmannianClassifiedQuotientπ :
+    Epi (pullbackGrassmannianClassifiedQuotientπ h hg f hf) := by
   have : (Modules.pullback h).IsLeftAdjoint := (pullbackPushforwardAdjunction h).isLeftAdjoint
   rw [pullbackGrassmannianClassifiedQuotientπ]
   infer_instance
+
+/-- As a morphism to the pullback along `h` of the sheaf underlying the quotient classified by `f`,
+`pullbackGrassmannianClassifiedQuotientπ` is the pullback along `h` of the projection onto that
+quotient. -/
+@[reassoc]
+theorem pullbackGrassmannianClassifiedQuotientπ_pullbackCompιIso_hom_app :
+    pullbackGrassmannianClassifiedQuotientπ h hg f hf ≫
+        (FiniteLocallyFreeSheaf.pullbackCompιIso h).hom.app
+          (g.grassmannianClassifiedQuotient f hf) =
+      (Modules.pullbackCongr hg.symm).hom.app E ≫ (Modules.pullbackComp h g).inv.app E ≫
+        (Modules.pullback h).map (g.grassmannianClassifiedQuotientπ f hf) := by
+  simp [pullbackGrassmannianClassifiedQuotientπ]
 
 private theorem rank_pullback_grassmannianClassifiedQuotient (x : T') :
     ((FiniteLocallyFreeSheaf.pullback h).obj (g.grassmannianClassifiedQuotient f hf)).rank x =
@@ -291,8 +304,7 @@ theorem grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientPullbackI
         (Modules.pullback h).map (g.grassmannianClassifiedQuotientπ f hf) := by
   rw [grassmannianClassifiedQuotientPullbackIso, Iso.trans_hom,
     Modules.Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom_assoc,
-    pullbackGrassmannianClassifiedQuotientπ]
-  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+    Iso.app_hom, pullbackGrassmannianClassifiedQuotientπ_pullbackCompιIso_hom_app]
 
 /-- **The classified quotient is the pullback of the universal quotient.** For `f : T ⟶ G(k, E)`
 over `g : T ⟶ X`, the quotient of `g^* E` classified by `f` is the pullback along `f` of the
