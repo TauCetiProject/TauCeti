@@ -5,17 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.NormalizedJet
+public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 public import Mathlib.Analysis.Complex.Liouville
 
 /-!
-# Exponential growth of changing-weight Serre jets
+# Exponential growth of Serre iterates
 
-This stage of the actual global divisor construction uses the canonical Serre iterates and
-modular Wronskian from main. Only the growth estimates specific to cusp descent are supplied here.
-The component bounds are uniform over all real parts at `atImInfty`, not just a cusp strip.
-They do not cover arbitrary logarithmic or nonunitary-translation families.
+Uniform exponential bounds at imaginary infinity are preserved by normalized and Serre
+ derivatives and by changing-weight Serre iteration.
 
 This work was aided by Muse Spark and Codex.
 -/
@@ -25,12 +23,10 @@ public noncomputable section
 open Matrix UpperHalfPlane
 open scoped BigOperators Manifold MatrixGroups ModularForm
 
-namespace TauCeti.GlobalWronskianValence
+namespace TauCeti
 
-/-- The weight of the actual modular Wronskian of a rank-`r`, weight-`k` family. -/
-@[expose] public def totalWeight (r : ℕ) (k : ℤ) : ℤ := (r : ℤ) * (k + (r : ℤ) - 1)
-
-private lemma norm_normalizedDeriv_le_on_unit_circle {f : ℍ → ℂ}
+/-- A unit-circle bound controls the normalized derivative at its center. -/
+theorem norm_normalizedDeriv_le_on_unit_circle {f : ℍ → ℂ}
     (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) f) {z : ℍ} (hz : 1 < z.im) {M : ℝ}
     (hM : ∀ w ∈ Metric.sphere (z : ℂ) 1, ‖(f ∘ UpperHalfPlane.ofComplex) w‖ ≤ M) :
     ‖Derivative.normalizedDerivOfComplex f z‖ ≤
@@ -81,11 +77,12 @@ theorem normalizedDeriv_isBigO_exp {f : ℍ → ℂ}
     have hwA : A ≤ w.im := by linarith [hwabs.1]
     have hwpos : 0 < w.im := by linarith [hwabs.1, hz2]
     have hbound := hA ⟨w, hwpos⟩ hwA
-    change ‖f ⟨w, hwpos⟩‖ ≤ c * ‖Real.exp (C * w.im)‖ at hbound
-    simp only [Real.norm_eq_abs, Real.abs_exp] at hbound
+    have hbound' : ‖f ⟨w, hwpos⟩‖ ≤ c * ‖Real.exp (C * w.im)‖ := by
+      simpa only [Set.mem_ofPred_eq, UpperHalfPlane.mk_im] using hbound
+    simp only [Real.norm_eq_abs, Real.abs_exp] at hbound'
     rw [Function.comp_apply, UpperHalfPlane.ofComplex_apply_of_im_pos hwpos]
     calc
-      ‖f ⟨w, hwpos⟩‖ ≤ c * Real.exp (C * w.im) := hbound
+      ‖f ⟨w, hwpos⟩‖ ≤ c * Real.exp (C * w.im) := hbound'
       _ ≤ |c| * Real.exp (C * w.im) := by
         gcongr
         exact le_abs_self c
@@ -138,4 +135,4 @@ theorem serreIter_isBigO_exp (k : ℤ) (n : ℕ) {f : ℍ → ℂ}
         (mdifferentiable_serreIter hf k n) hrate ih
       simpa only [serreIter_succ, pow_succ, mul_assoc, mul_left_comm, mul_comm] using h
 
-end TauCeti.GlobalWronskianValence
+end TauCeti

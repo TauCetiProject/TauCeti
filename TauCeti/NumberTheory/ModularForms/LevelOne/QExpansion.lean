@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ModularForms.Order.AtCusp
+public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.QExpansion
+
 public import Mathlib.NumberTheory.ModularForms.LevelOne.GradedRing
 public import Mathlib.NumberTheory.ModularForms.NormTrace
 public import Mathlib.RingTheory.PowerSeries.Expand
@@ -517,5 +520,44 @@ theorem algebraicIndependent_qExpansion_E₄_E₆ :
     (_root_.ModularForm.qExpansionAlgHom_injective one_pos one_mem_strictPeriods_SL) using 1
   ext i
   fin_cases i <;> simp
+
+end TauCeti.ModularForm
+
+
+namespace TauCeti.ModularForm
+
+/-- The width-one cusp germ of the modular discriminant has a simple zero. -/
+theorem meromorphicOrderAt_cuspFunction_discriminant :
+    meromorphicOrderAt (cuspFunction 1 ModularForm.discriminant) 0 = 1 := by
+  have hΔ : AnalyticAt ℂ (cuspFunction 1 ModularForm.discriminant) 0 :=
+    ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
+      one_mem_strictPeriods_SL
+  rw [hΔ.meromorphicOrderAt_eq,
+    ← qExpansion_order_eq_analyticOrderAt_cuspFunction hΔ,
+    ModularForm.discriminant_qExpansion_order]
+  rfl
+
+/-- Every integral power of the discriminant has its exponent as cusp order. -/
+theorem meromorphicOrderAt_cuspFunction_discriminant_zpow (n : ℤ) :
+    meromorphicOrderAt (UpperHalfPlane.cuspFunction 1
+      (fun z : ℍ => ModularForm.discriminant z ^ n)) 0 = n := by
+  have hΔ : MeromorphicAt (UpperHalfPlane.cuspFunction 1 ModularForm.discriminant) 0 :=
+    (ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
+      one_mem_strictPeriods_SL).meromorphicAt
+  rw [meromorphicOrderAt_congr
+    (UpperHalfPlane.cuspFunction_map_eventuallyEq (· ^ n) ModularForm.discriminant)]
+  change meromorphicOrderAt (UpperHalfPlane.cuspFunction 1 ModularForm.discriminant ^ n) 0 = n
+  rw [meromorphicOrderAt_zpow hΔ, meromorphicOrderAt_cuspFunction_discriminant]
+  simp
+
+/-- An even Eisenstein series of weight at least three has cusp order zero. -/
+theorem qExpansionOrderAtCusp_E {k : ℕ} (hk : 3 ≤ k) (hkEven : Even k) :
+    TauCeti.qExpansionOrderAtCusp 1 (ModularForm.E hk : ℍ → ℂ) = 0 := by
+  apply TauCeti.qExpansionOrderAtCusp_eq_zero_of_cuspFunction_ne_zero
+  have h0 : UpperHalfPlane.cuspFunction 1 (ModularForm.E hk : ℍ → ℂ) 0 = 1 := by
+    simpa [UpperHalfPlane.qExpansion_coeff] using
+      (EisensteinSeries.E_qExpansion_coeff_zero hk hkEven)
+  rw [h0]
+  exact one_ne_zero
 
 end TauCeti.ModularForm

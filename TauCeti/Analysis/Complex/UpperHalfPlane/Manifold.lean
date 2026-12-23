@@ -329,6 +329,15 @@ instance instContMDiffConstSMulSL2Real {R : Type*} [CommRing R] [Algebra R ℝ] 
     ContMDiffConstSMul 𝓘(ℝ, ℂ) n SL(2, R) ℍ :=
   MulAction.contMDiffConstSMul_compHom (I := 𝓘(ℝ, ℂ)) (f := Matrix.SpecialLinearGroup.mapGL ℝ)
 
+/-- Every constant matrix, including a singular matrix, preserves holomorphy of a finite
+family of upper-half-plane functions under linear combination. -/
+theorem mdifferentiable_linearCombination {r s : ℕ}
+    (A : Matrix (Fin r) (Fin s) ℂ) (F : Fin s → ℍ → ℂ)
+    (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i)) (i : Fin r) :
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (fun τ ↦ ∑ j, A i j * F j τ) := by
+  simpa only [Finset.sum_fn, Pi.mul_apply] using
+    MDifferentiable.sum (fun j _ ↦ mdifferentiable_const.mul (hF j))
+
 end TauCeti.UpperHalfPlane
 
 end

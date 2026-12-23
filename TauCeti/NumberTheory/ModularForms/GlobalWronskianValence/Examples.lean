@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.QExpansion
-public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 public import TauCeti.NumberTheory.ModularForms.GlobalWronskianValence.Divisor
 
 /-!
@@ -25,13 +23,13 @@ translation families are not claimed. -/
 public noncomputable section
 
 open Asymptotics Filter Matrix UpperHalfPlane
-open scoped BigOperators Manifold MatrixGroups Modular ModularForm
+open scoped BigOperators Manifold MatrixGroups Modular ModularForm Topology
 
 namespace TauCeti.GlobalWronskianValence
 
 example (k : ℤ) (F : Fin 0 → ℍ → ℂ) :
     modularWronskian k F = 1 ∧ totalWeight 0 k = 0 := by
-  exact ⟨modularWronskian_fin_zero k F, by simp [totalWeight]⟩
+  exact ⟨modularWronskian_fin_zero k F, by simp [totalWeight_def]⟩
 
 /-- Under the explicit totalized-order convention, the empty determinant has zero cusp mass. -/
 theorem rankZero_cuspMass (k : ℤ) (F : Fin 0 → ℍ → ℂ) :
@@ -51,24 +49,6 @@ example :
     modularWronskian 6 (fun _ : Fin 1 => (ModularForm.E₆ : ℍ → ℂ)) = ModularForm.E₆ := by
   simp
 
-private theorem qExpansionOrderAtCusp_E₄ :
-    qExpansionOrderAtCusp 1 (ModularForm.E₄ : ℍ → ℂ) = 0 := by
-  apply qExpansionOrderAtCusp_eq_zero_of_cuspFunction_ne_zero
-  have h0 : cuspFunction 1 (ModularForm.E₄ : ℍ → ℂ) 0 = 1 := by
-    simpa [UpperHalfPlane.qExpansion_coeff] using
-      (EisensteinSeries.E_qExpansion_coeff_zero (k := 4) (by norm_num) (by norm_num))
-  rw [h0]
-  exact one_ne_zero
-
-private theorem qExpansionOrderAtCusp_E₆ :
-    qExpansionOrderAtCusp 1 (ModularForm.E₆ : ℍ → ℂ) = 0 := by
-  apply qExpansionOrderAtCusp_eq_zero_of_cuspFunction_ne_zero
-  have h0 : cuspFunction 1 (ModularForm.E₆ : ℍ → ℂ) 0 = 1 := by
-    simpa [UpperHalfPlane.qExpansion_coeff] using
-      (EisensteinSeries.E_qExpansion_coeff_zero (k := 6) (by norm_num) (by norm_num))
-  rw [h0]
-  exact one_ne_zero
-
 private theorem rankOne_cuspMass_eq_zero (k : ℤ) (f : ℍ → ℂ)
     (hf : AnalyticAt ℂ (cuspFunction 1 f) 0) (horder : qExpansionOrderAtCusp 1 f = 0) :
     wronskianCuspMass k (fun _ : Fin 1 => f) = 0 := by
@@ -81,98 +61,95 @@ private theorem rankOne_cuspMass_eq_zero (k : ℤ) (f : ℍ → ℂ)
     qExpansionOrderAtCusp_pow 12 hf, horder]
   norm_num
 
-/-- The actual global-divisor endpoint for the rank-one `E₄` family, with all
-analytic, independence, covariance and global-growth premises instantiated together. -/
+private theorem rankOne_modularForm_weightedInteriorMass {k : ℤ}
+    (f : ModularForm
+      (Matrix.SpecialLinearGroup.mapGL ℝ : SL(2, ℤ) →* GL (Fin 2) ℝ).range k)
+    (hfne : (f : ℍ → ℂ) ≠ 0)
+    (horder : qExpansionOrderAtCusp 1 (f : ℍ → ℂ) = 0) :
+    ∃ hρ : ∀ γ i, ((fun _ : Fin 1 => (f : ℍ → ℂ)) i) ∣[k] γ =
+        fun τ => ∑ j, ((1 : SL(2, ℤ) →* GL (Fin 1) ℂ) γ :
+          Matrix (Fin 1) (Fin 1) ℂ) i j * f τ,
+      wronskianInteriorMass k 1 (fun _ : Fin 1 => (f : ℍ → ℂ))
+        (fun _ => (f).holo') hρ = (k : ℚ) / 12 := by
+  let F : Fin 1 → ℍ → ℂ := fun _ => f
+  have hF : ∀ i, MDiff (F i) := fun _ => (f).holo'
+  have hli : LinearIndependent ℂ F := by
+    rw [linearIndependent_unique_iff]
+    exact hfne
+  have hρ : ∀ γ i, F i ∣[k] γ =
+      fun τ => ∑ j, ((1 : SL(2, ℤ) →* GL (Fin 1) ℂ) γ :
+        Matrix (Fin 1) (Fin 1) ℂ) i j * F j τ := by
+    intro γ i
+    fin_cases i
+    have hs := SlashInvariantForm.slash_action_eqn (f)
+      (Matrix.SpecialLinearGroup.mapGL ℝ γ) (by simp)
+    simpa [ModularForm.SL_slash, Matrix.SpecialLinearGroup.mapGL, F,
+      one_apply, Matrix.GeneralLinearGroup.coe_one] using hs
+  have hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
+      fun z => Real.exp ((0 : ℝ) * z.im) := by
+    intro i
+    simpa only [IsBoundedAtImInfty, BoundedAtFilter, F, zero_mul, Real.exp_zero, Pi.one_def] using
+      ModularFormClass.bdd_at_infty (f)
+  have han := ModularFormClass.analyticAt_cuspFunction_zero (f)
+    one_pos one_mem_strictPeriods_SL
+  have hmass : wronskianCuspMass k F = 0 :=
+    rankOne_cuspMass_eq_zero k (f : ℍ → ℂ) han
+      horder
+  refine ⟨hρ, ?_⟩
+  have hval := wronskianInteriorMass_eq (k := k) (ρ := 1)
+    hF hli hρ (fun _ => 0) hgrowth
+  rw [hmass] at hval
+  simpa [totalWeight_def] using hval
+
+/-- Every even Eisenstein series of weight at least three supplies the full rank-one global
+Wronskian divisor identity, including its covariance and uniform growth premises. -/
+theorem rankOne_E_weightedInteriorMass {k : ℕ} (hk : 3 ≤ k) (hkEven : Even k) :
+    ∃ hρ : ∀ γ i, ((fun _ : Fin 1 => (ModularForm.E hk : ℍ → ℂ)) i) ∣[(k : ℤ)] γ =
+        fun τ => ∑ j, ((1 : SL(2, ℤ) →* GL (Fin 1) ℂ) γ :
+          Matrix (Fin 1) (Fin 1) ℂ) i j * ModularForm.E hk τ,
+      wronskianInteriorMass (k : ℤ) 1 (fun _ : Fin 1 => (ModularForm.E hk : ℍ → ℂ))
+        (fun _ => (ModularForm.E hk).holo') hρ = (k : ℚ) / 12 := by
+  have hfne : (ModularForm.E hk : ℍ → ℂ) ≠ 0 := by
+    intro h
+    apply EisensteinSeries.E_ne_zero hk hkEven
+    ext z
+    exact congrFun h z
+  exact rankOne_modularForm_weightedInteriorMass (ModularForm.E hk) hfne
+    (ModularForm.qExpansionOrderAtCusp_E hk hkEven)
+
+/-- The actual global-divisor endpoint for the rank-one `E₄` family. -/
 theorem rankOne_E₄_weightedInteriorMass :
     ∃ hρ : ∀ γ i, ((fun _ : Fin 1 => (ModularForm.E₄ : ℍ → ℂ)) i) ∣[(4 : ℤ)] γ =
         fun τ => ∑ j, ((1 : SL(2, ℤ) →* GL (Fin 1) ℂ) γ :
           Matrix (Fin 1) (Fin 1) ℂ) i j * ModularForm.E₄ τ,
       wronskianInteriorMass 4 1 (fun _ : Fin 1 => (ModularForm.E₄ : ℍ → ℂ))
         (fun _ => ModularForm.E₄.holo') hρ = 1 / 3 := by
-  let F : Fin 1 → ℍ → ℂ := fun _ => ModularForm.E₄
-  have hF : ∀ i, MDiff (F i) := fun _ => ModularForm.E₄.holo'
-  have hli : LinearIndependent ℂ F := by
-    rw [linearIndependent_unique_iff]
-    intro h
-    apply EisensteinSeries.E_ne_zero (k := 4) (by norm_num) (by norm_num)
-    ext z
-    exact congrFun h z
-  have hρ : ∀ γ i, F i ∣[(4 : ℤ)] γ =
-      fun τ => ∑ j, ((1 : SL(2, ℤ) →* GL (Fin 1) ℂ) γ :
-        Matrix (Fin 1) (Fin 1) ℂ) i j * F j τ := by
-    intro γ i
-    fin_cases i
-    have hs := SlashInvariantForm.slash_action_eqn ModularForm.E₄
-      (Matrix.SpecialLinearGroup.mapGL ℝ γ) (by simp)
-    change (ModularForm.E₄ : ℍ → ℂ) ∣[(4 : ℤ)] γ = ModularForm.E₄ at hs
-    simpa [F, one_apply, Matrix.GeneralLinearGroup.coe_one] using hs
-  have hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp ((0 : ℝ) * z.im) := by
-    intro i
-    have hb := OnePoint.isBoundedAt_infty_iff.mp (ModularFormClass.bdd_at_cusps
-      ModularForm.E₄ Subgroup.isCusp_infty_of_finiteRelIndex)
-    simpa only [IsBoundedAtImInfty, BoundedAtFilter, F, zero_mul, Real.exp_zero] using! hb
-  have han := ModularFormClass.analyticAt_cuspFunction_zero ModularForm.E₄
-    one_pos one_mem_strictPeriods_SL
-  have hmass : wronskianCuspMass 4 F = 0 := by
-    exact rankOne_cuspMass_eq_zero 4 (ModularForm.E₄ : ℍ → ℂ) han
-      qExpansionOrderAtCusp_E₄
+  obtain ⟨hρ, hmass⟩ :=
+    rankOne_E_weightedInteriorMass (k := 4) (by norm_num) (by norm_num)
   refine ⟨hρ, ?_⟩
-  have hval := wronskianInteriorMass_eq (k := 4) (ρ := 1) hF hli hρ (fun _ => 0) hgrowth
-  rw [hmass] at hval
-  norm_num [totalWeight] at hval
-  exact hval
+  convert hmass using 1
+  norm_num
 
-/-- The actual global-divisor endpoint for the rank-one `E₆` family, with all
-analytic, independence, covariance and global-growth premises instantiated together. -/
+/-- The actual global-divisor endpoint for the rank-one `E₆` family. -/
 theorem rankOne_E₆_weightedInteriorMass :
     ∃ hρ : ∀ γ i, ((fun _ : Fin 1 => (ModularForm.E₆ : ℍ → ℂ)) i) ∣[(6 : ℤ)] γ =
         fun τ => ∑ j, ((1 : SL(2, ℤ) →* GL (Fin 1) ℂ) γ :
           Matrix (Fin 1) (Fin 1) ℂ) i j * ModularForm.E₆ τ,
       wronskianInteriorMass 6 1 (fun _ : Fin 1 => (ModularForm.E₆ : ℍ → ℂ))
         (fun _ => ModularForm.E₆.holo') hρ = 1 / 2 := by
-  let F : Fin 1 → ℍ → ℂ := fun _ => ModularForm.E₆
-  have hF : ∀ i, MDiff (F i) := fun _ => ModularForm.E₆.holo'
-  have hli : LinearIndependent ℂ F := by
-    rw [linearIndependent_unique_iff]
-    intro h
-    apply EisensteinSeries.E_ne_zero (k := 6) (by norm_num) (by norm_num)
-    ext z
-    exact congrFun h z
-  have hρ : ∀ γ i, F i ∣[(6 : ℤ)] γ =
-      fun τ => ∑ j, ((1 : SL(2, ℤ) →* GL (Fin 1) ℂ) γ :
-        Matrix (Fin 1) (Fin 1) ℂ) i j * F j τ := by
-    intro γ i
-    fin_cases i
-    have hs := SlashInvariantForm.slash_action_eqn ModularForm.E₆
-      (Matrix.SpecialLinearGroup.mapGL ℝ γ) (by simp)
-    change (ModularForm.E₆ : ℍ → ℂ) ∣[(6 : ℤ)] γ = ModularForm.E₆ at hs
-    simpa [F, one_apply, Matrix.GeneralLinearGroup.coe_one] using hs
-  have hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp ((0 : ℝ) * z.im) := by
-    intro i
-    have hb := OnePoint.isBoundedAt_infty_iff.mp (ModularFormClass.bdd_at_cusps
-      ModularForm.E₆ Subgroup.isCusp_infty_of_finiteRelIndex)
-    simpa only [IsBoundedAtImInfty, BoundedAtFilter, F, zero_mul, Real.exp_zero] using! hb
-  have han := ModularFormClass.analyticAt_cuspFunction_zero ModularForm.E₆
-    one_pos one_mem_strictPeriods_SL
-  have hmass : wronskianCuspMass 6 F = 0 := by
-    exact rankOne_cuspMass_eq_zero 6 (ModularForm.E₆ : ℍ → ℂ) han
-      qExpansionOrderAtCusp_E₆
+  obtain ⟨hρ, hmass⟩ :=
+    rankOne_E_weightedInteriorMass (k := 6) (by norm_num) (by norm_num)
   refine ⟨hρ, ?_⟩
-  have hval := wronskianInteriorMass_eq (k := 6) (ρ := 1) hF hli hρ (fun _ => 0) hgrowth
-  rw [hmass] at hval
-  norm_num [totalWeight] at hval
-  exact hval
+  convert hmass using 1
+  norm_num
 
 private theorem meromorphicOrderAt_cuspFunction_invDiscriminant :
     meromorphicOrderAt (cuspFunction 1 (ModularForm.discriminant⁻¹)) 0 = -1 := by
-  change meromorphicOrderAt
-    (cuspFunction 1 fun z => (ModularForm.discriminant z)⁻¹) 0 = -1
-  rw [meromorphicOrderAt_congr
-      (UpperHalfPlane.cuspFunction_map_eventuallyEq (·⁻¹) ModularForm.discriminant)]
-  change meromorphicOrderAt (cuspFunction 1 ModularForm.discriminant)⁻¹ 0 = -1
-  rw [meromorphicOrderAt_inv, meromorphicOrderAt_cuspFunction_discriminant]
+  calc
+    _ = ((-1 : ℤ) : WithTop ℤ) := by
+      simpa only [_root_.zpow_neg_one, Pi.inv_def] using
+        ModularForm.meromorphicOrderAt_cuspFunction_discriminant_zpow (-1)
+    _ = -1 := by norm_num
 
 private theorem meromorphicOrderAt_cuspFunction_invDiscriminant_pow_twelve :
     meromorphicOrderAt
@@ -180,12 +157,17 @@ private theorem meromorphicOrderAt_cuspFunction_invDiscriminant_pow_twelve :
   have hΔ : MeromorphicAt (cuspFunction 1 ModularForm.discriminant) 0 :=
     (ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
       one_mem_strictPeriods_SL).meromorphicAt
-  rw [meromorphicOrderAt_congr
-      (UpperHalfPlane.cuspFunction_map_eventuallyEq
-        (fun w => w⁻¹ ^ 12) ModularForm.discriminant)]
-  change meromorphicOrderAt ((cuspFunction 1 ModularForm.discriminant)⁻¹ ^ 12) 0 = -12
-  rw [meromorphicOrderAt_pow hΔ.inv, meromorphicOrderAt_inv,
-    meromorphicOrderAt_cuspFunction_discriminant]
+  have hinv := UpperHalfPlane.meromorphicAt_cuspFunction_inv hΔ
+  have heq : cuspFunction 1 (fun z => (ModularForm.discriminant z)⁻¹ ^ 12) =ᶠ[𝓝[≠] 0]
+      (cuspFunction 1 (ModularForm.discriminant⁻¹)) ^ 12 := by
+    simpa only [Pi.inv_apply, Pi.pow_def] using
+      UpperHalfPlane.cuspFunction_map_eventuallyEq (h := 1) (· ^ 12)
+        (ModularForm.discriminant⁻¹)
+  rw [meromorphicOrderAt_congr heq]
+  -- The preceding equality already puts both sides in the same function-power representation.
+  change meromorphicOrderAt ((cuspFunction 1 (ModularForm.discriminant⁻¹)) ^ 12) 0 = -12
+  rw [meromorphicOrderAt_pow hinv, meromorphicOrderAt_cuspFunction_invDiscriminant]
+  -- Normalize the numeral casts in WithTop explicitly before using its multiplicative coercion.
   change ((12 : ℤ) : WithTop ℤ) * ((-1 : ℤ) : WithTop ℤ) =
     ((-12 : ℤ) : WithTop ℤ)
   rw [← WithTop.coe_mul]
@@ -198,6 +180,7 @@ theorem rankOne_invDiscriminant_cuspMass :
   rw [wronskianCuspMass_eq]
   rw [wronskianCuspOrder_eq]
   rw [modularWronskian_fin_one]
+  -- Expanding the stated normalized cusp mass leaves exactly the scalar order divided by twelve.
   change (((meromorphicOrderAt
     (cuspFunction 1 fun z => (ModularForm.discriminant z)⁻¹ ^ 12) 0).untop₀ : ℤ) : ℚ) /
       12 = -1

@@ -397,6 +397,16 @@ lemma orderAtCusp_pos_iff [ModularFormClass F Γ k] (hh : 0 < h)
 
 end ModularForm
 
+/-- For an analytic cusp germ, the integer `q`-expansion order is the finite-part convention
+of its meromorphic order. -/
+theorem qExpansionOrderAtCusp_eq_meromorphicOrderAt_untop₀ {h : ℝ} {f : ℍ → ℂ}
+    (hf : AnalyticAt ℂ (cuspFunction h f) 0) :
+    qExpansionOrderAtCusp h f = (meromorphicOrderAt (cuspFunction h f) 0).untop₀ := by
+  rw [qExpansionOrderAtCusp_eq_analyticOrderAt hf, hf.meromorphicOrderAt_eq]
+  cases analyticOrderAt (cuspFunction h f) 0 with
+  | top => simp
+  | coe n => simp
+
 end TauCeti
 
 end

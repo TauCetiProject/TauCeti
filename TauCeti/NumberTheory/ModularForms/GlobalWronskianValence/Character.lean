@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.GlobalWronskianValence.Growth
-public import TauCeti.NumberTheory.Modular.Abelianization
+public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.NormalizedJet
+public import TauCeti.NumberTheory.Modular.Representation.Determinant
 public import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 
 /-!
@@ -19,35 +19,10 @@ supplied character-order hypothesis is used.
 
 public noncomputable section
 
-open Matrix UpperHalfPlane
+open Matrix UpperHalfPlane TauCeti.ModularGroup
 open scoped BigOperators Manifold MatrixGroups ModularForm
 
 namespace TauCeti.GlobalWronskianValence
-
-/-- The determinant character induced by an actual finite-dimensional representation. -/
-def determinantCharacter {r : ℕ} (ρ : SL(2, ℤ) →* GL (Fin r) ℂ) : SL(2, ℤ) →* ℂˣ :=
-  Matrix.GeneralLinearGroup.det.comp ρ
-
-/-- Evaluating the determinant character gives the determinant of the representation matrix. -/
-@[simp] theorem determinantCharacter_apply {r : ℕ} (ρ : SL(2, ℤ) →* GL (Fin r) ℂ)
-    (γ : SL(2, ℤ)) :
-    ((determinantCharacter ρ γ : ℂˣ) : ℂ) =
-      Matrix.det (ρ γ : Matrix (Fin r) (Fin r) ℂ) := by
-  exact Matrix.GeneralLinearGroup.val_det_apply (ρ γ)
-
-/-- Every value of the actual determinant character has order dividing twelve. -/
-theorem determinantCharacter_pow_twelve_eq_one {r : ℕ}
-    (ρ : SL(2, ℤ) →* GL (Fin r) ℂ) (γ : SL(2, ℤ)) :
-    determinantCharacter ρ γ ^ 12 = 1 :=
-  ModularGroup.apply_pow_twelve_eq_one (determinantCharacter ρ) γ
-
-/-- Scalar form of character killing, ready for the twelfth power of the actual Wronskian. -/
-theorem determinant_pow_twelve_eq_one {r : ℕ}
-    (ρ : SL(2, ℤ) →* GL (Fin r) ℂ) (γ : SL(2, ℤ)) :
-    Matrix.det (ρ γ : Matrix (Fin r) (Fin r) ℂ) ^ 12 = 1 := by
-  have h := congrArg (fun u : ℂˣ => (u : ℂ))
-    (determinantCharacter_pow_twelve_eq_one ρ γ)
-  simpa using h
 
 /-- The twelfth power of the actual Wronskian has trivial multiplier. -/
 theorem wronskian_pow_twelve_slash {r : ℕ} (k : ℤ)
@@ -57,14 +32,10 @@ theorem wronskian_pow_twelve_slash {r : ℕ} (k : ℤ)
       fun τ => ∑ j, (ρ γ : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)
     (γ : SL(2, ℤ)) :
     (modularWronskian k F ^ 12) ∣[12 * totalWeight r k] γ = modularWronskian k F ^ 12 := by
+  -- The power-slash API uses a natural exponent and its integral weight multiplier.
   change (modularWronskian k F ^ (12 : ℕ)) ∣[((12 : ℕ) : ℤ) * totalWeight r k] γ = _
   rw [ModularForm.pow_slash_SL2]
-  simp only [totalWeight]
-  rw [modularWronskian_slash (k := k) (γ := γ)
-    (A := (ρ γ : Matrix (Fin r) (Fin r) ℂ)) hF
-    (fun i => by
-      ext τ
-      simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using congrFun (hρ γ i) τ)]
+  rw [modularWronskian_slash_sum_mul hF (hρ γ)]
   funext τ
   simp only [Pi.pow_apply]
   rw [mul_pow, determinant_pow_twelve_eq_one ρ γ]
@@ -72,7 +43,7 @@ theorem wronskian_pow_twelve_slash {r : ℕ} (k : ℤ)
 
 /-- The actual Wronskian itself has period twelve.  This uses the native determinant
 character bound at `T`, rather than assuming a period for the original determinant. -/
-theorem wronskian_periodic_twelve {r : ℕ} (k : ℤ)
+theorem periodic_modularWronskian_comp_ofComplex {r : ℕ} (k : ℤ)
     (ρ : SL(2, ℤ) →* GL (Fin r) ℂ) (F : Fin r → ℍ → ℂ)
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
     (hρ : ∀ γ i, (F i) ∣[k] γ =
@@ -81,15 +52,11 @@ theorem wronskian_periodic_twelve {r : ℕ} (k : ℤ)
   apply (UpperHalfPlane.periodic_comp_ofComplex_iff (c := (12 : ℝ))).2
   intro τ
   have hslash := congrFun
-    (modularWronskian_slash (k := k) (γ := ModularGroup.T ^ (12 : ℤ))
-      (A := (ρ (ModularGroup.T ^ (12 : ℤ)) : Matrix (Fin r) (Fin r) ℂ)) hF
-      (fun i => by
-        ext z
-        simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using
-          congrFun (hρ (ModularGroup.T ^ (12 : ℤ)) i) z)) τ
+    (modularWronskian_slash_sum_mul hF
+      (hρ (ModularGroup.T ^ (12 : ℤ)))) τ
   have hdet : Matrix.det
       (ρ (ModularGroup.T ^ (12 : ℤ)) : Matrix (Fin r) (Fin r) ℂ) = 1 := by
-    change ((determinantCharacter ρ (ModularGroup.T ^ (12 : ℤ)) : ℂˣ) : ℂ) = 1
+    rw [← determinantCharacter_apply]
     have h := congrArg (fun u : ℂˣ => (u : ℂ))
       (determinantCharacter_pow_twelve_eq_one ρ ModularGroup.T)
     simpa [map_pow] using h

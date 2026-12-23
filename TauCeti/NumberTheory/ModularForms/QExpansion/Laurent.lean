@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Order.Monoid.Unbundled.WithTop
+
 public import Mathlib.Analysis.Meromorphic.NormalForm
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Laurent
@@ -748,6 +750,22 @@ theorem laurentQExpansion_qParam_zpow_mul_pnat_mul {w : ℝ} (hw : 0 < w)
   exact congrArg (fun x : LaurentSeries ℂ ↦
     x * LaurentSeries.expand ℂ t (UpperHalfPlane.laurentQExpansion w g))
       (RatFunc.single_zpow (F := ℂ) z).symm
+
+/-- Rescaling a cusp period by a positive integer and raising the function to that same
+power yield equal meromorphic orders. -/
+theorem meromorphicOrderAt_cuspFunction_pnat_mul_eq_pow {h : ℝ} (d : ℕ+) (f : ℍ → ℂ)
+    (hf : MeromorphicAt (cuspFunction ((d : ℕ) * h) f) 0)
+    (hfd : MeromorphicAt (cuspFunction h (f ^ (d : ℕ))) 0)
+    (hper : Periodic ((f ^ (d : ℕ)) ∘ ofComplex) h) :
+    meromorphicOrderAt (cuspFunction ((d : ℕ) * h) f) 0 =
+      meromorphicOrderAt (cuspFunction h (f ^ (d : ℕ))) 0 := by
+  have hexpand := laurentQExpansion_pnat_mul hper hfd d
+  have hpow := laurentQExpansion_pow hf (d : ℕ)
+  have hord : (d : ℕ) • meromorphicOrderAt (cuspFunction ((d : ℕ) * h) f) 0 =
+      (d : ℕ) • meromorphicOrderAt (cuspFunction h (f ^ (d : ℕ))) 0 := by
+    rw [← orderTop_laurentQExpansion hf, ← orderTop_laurentQExpansion hfd,
+      ← HahnSeries.orderTop_pow, ← hpow, hexpand, LaurentSeries.orderTop_expand]
+  exact nsmul_right_injective d.ne_zero hord
 
 end TauCeti.UpperHalfPlane
 

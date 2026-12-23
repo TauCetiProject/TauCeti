@@ -154,4 +154,31 @@ theorem modularWronskian_slash {s : ℕ} {F : Fin s → ℍ → ℂ} (hF : ∀ i
   rw [hW, ← hw s]
   exact det_serreIter_slash hF hA (fun j : Fin s ↦ (j : ℕ))
 
+/-- The weight of the modular Wronskian of a rank-`r`, weight-`k` family. -/
+def totalWeight (r : ℕ) (k : ℤ) : ℤ := (r : ℤ) * (k + (r : ℤ) - 1)
+
+/-- The explicit expression for the modular Wronskian weight. -/
+theorem totalWeight_def (r : ℕ) (k : ℤ) :
+    totalWeight r k = (r : ℤ) * (k + (r : ℤ) - 1) := by
+  exact totalWeight.eq_def r k
+
+/-- The Wronskian determinant identity in pointwise scalar notation. -/
+theorem modularWronskian_sum_mul {r : ℕ} {F : Fin r → ℍ → ℂ}
+    (hF : ∀ i, MDiff (F i)) (P : Matrix (Fin r) (Fin r) ℂ) (k : ℤ) :
+    modularWronskian k (fun i τ ↦ ∑ j, P i j * F j τ) =
+      fun τ ↦ P.det * modularWronskian k F τ := by
+  simpa only [Finset.sum_fn, Pi.smul_def, smul_eq_mul] using
+    modularWronskian_sum_smul hF P k
+
+/-- The slash transformation law with pointwise scalar covariance. -/
+theorem modularWronskian_slash_sum_mul {r : ℕ} {F : Fin r → ℍ → ℂ}
+    (hF : ∀ i, MDiff (F i)) {γ : SL(2, ℤ)} {A : Matrix (Fin r) (Fin r) ℂ}
+    (hA : ∀ i, F i ∣[k] γ = fun τ ↦ ∑ j, A i j * F j τ) :
+    modularWronskian k F ∣[totalWeight r k] γ =
+      fun τ ↦ A.det * modularWronskian k F τ := by
+  rw [totalWeight_def]
+  apply modularWronskian_slash hF
+  intro i
+  simpa only [Finset.sum_fn, Pi.smul_def, smul_eq_mul] using hA i
+
 end TauCeti
