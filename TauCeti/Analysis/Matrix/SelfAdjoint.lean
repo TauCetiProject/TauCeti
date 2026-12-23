@@ -33,6 +33,8 @@ structure and `volume` live in `TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.
 * `TauCeti.selfAdjointCoordinates` reads the real diagonal and strict upper entries.
 * `TauCeti.selfAdjointDiagonal` embeds real diagonal entries as a self-adjoint diagonal matrix.
 * `TauCeti.unitaryConjCoordinates` expresses unitary conjugation in these coordinates.
+* `TauCeti.selfAdjointBasis`, indexed by `TauCeti.SelfAdjointCoordIndex`: the real basis dual to
+  the real parts of the diagonal entries and the real coordinates of the entries above it.
 -/
 
 public section
@@ -406,5 +408,89 @@ theorem unitaryConjCoordinates_selfAdjointCoordinatesLinearMap_conjStarAlgAut
       selfAdjointCoordinatesLinearMap (Unitary.conjStarAlgAut ℝ _ (U * V) A.val) := by
   rw [← selfAdjointCoordinates_selfAdjointConj, unitaryConjCoordinates_selfAdjointCoordinates,
     ← UnitaryGroup.selfAdjointConj_mul_apply, selfAdjointCoordinates_selfAdjointConj]
+
+/-! ### A real basis of the self-adjoint matrices -/
+
+/-- The indices of the real coordinates of a self-adjoint `n × n` matrix over `𝕜`: the diagonal
+positions, and the positions above the diagonal paired with the members of `finBasis ℝ 𝕜`. -/
+abbrev SelfAdjointCoordIndex (n : ℕ) (𝕜 : Type*) [RCLike 𝕜] :=
+  Fin n ⊕ (Σ _ : FinStrictUpper n, Fin (finrank ℝ 𝕜))
+
+namespace SelfAdjointCoordIndex
+
+/-- The matrix position `(i, j)`, with `i ≤ j`, of a real coordinate. -/
+def position : SelfAdjointCoordIndex n 𝕜 → Fin n × Fin n
+  | .inl i => (i, i)
+  | .inr s => s.1.val
+
+/-- A diagonal coordinate sits at its diagonal position. -/
+@[simp]
+theorem position_inl (i : Fin n) : position (.inl i : SelfAdjointCoordIndex n 𝕜) = (i, i) := (rfl)
+
+/-- A coordinate above the diagonal sits at its pair of indices. -/
+@[simp]
+theorem position_inr (s : Σ _ : FinStrictUpper n, Fin (finrank ℝ 𝕜)) :
+    position (.inr s : SelfAdjointCoordIndex n 𝕜) = s.1.val := (rfl)
+
+/-- The position of a real coordinate is on or above the diagonal. -/
+theorem position_le (r : SelfAdjointCoordIndex n 𝕜) : (position r).1 ≤ (position r).2 := by
+  rcases r with i | s
+  · exact le_rfl
+  · exact s.1.property.le
+
+end SelfAdjointCoordIndex
+
+open SelfAdjointCoordIndex
+
+/-- The basis of the self-adjoint matrices dual to their real coordinates: the real part of each
+diagonal entry, and the coordinates in `finBasis ℝ 𝕜` of each entry above the diagonal. -/
+def selfAdjointBasis :
+    Basis (SelfAdjointCoordIndex n 𝕜) ℝ (selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)) :=
+  ((Pi.basisFun ℝ (Fin n)).prod (Pi.basis fun _ ↦ finBasis ℝ 𝕜)).map
+    selfAdjointCoordinates.symm.toLinearEquiv
+
+/-- The coordinate of `selfAdjointBasis` at a diagonal position is the real part of the entry. -/
+@[simp]
+theorem selfAdjointBasis_repr_inl (X : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜))
+    (i : Fin n) :
+    selfAdjointBasis.repr X (.inl i) = RCLike.re ((X : Matrix (Fin n) (Fin n) 𝕜) i i) := by
+  simp [selfAdjointBasis, selfAdjointCoordinates_apply]
+
+/-- The coordinates of `selfAdjointBasis` above the diagonal are those of the entry in
+`finBasis ℝ 𝕜`. -/
+@[simp]
+theorem selfAdjointBasis_repr_inr (X : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜))
+    (s : Σ _ : FinStrictUpper n, Fin (finrank ℝ 𝕜)) :
+    selfAdjointBasis.repr X (.inr s) =
+      (finBasis ℝ 𝕜).repr ((X : Matrix (Fin n) (Fin n) 𝕜) s.1.val.1 s.1.val.2) s.2 := by
+  simp [selfAdjointBasis, selfAdjointCoordinates_apply]
+
+/-- A real coordinate only depends on the entry at its position. -/
+theorem selfAdjointBasis_repr_eq_mul
+    {X Y : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)} {a : ℝ}
+    {r : SelfAdjointCoordIndex n 𝕜}
+    (h : (X : Matrix (Fin n) (Fin n) 𝕜) (position r).1 (position r).2 =
+      a • (Y : Matrix (Fin n) (Fin n) 𝕜) (position r).1 (position r).2) :
+    selfAdjointBasis.repr X r = a * selfAdjointBasis.repr Y r := by
+  rcases r with i | s
+  · simpa [RCLike.smul_re] using congrArg RCLike.re h
+  · simpa using congrArg (fun z ↦ (finBasis ℝ 𝕜).repr z s.2) h
+
+/-- On and above the diagonal, a vector of `selfAdjointBasis` vanishes outside its position. -/
+theorem selfAdjointBasis_apply_eq_zero {s : SelfAdjointCoordIndex n 𝕜} {i j : Fin n}
+    (hij : i ≤ j) (h : position s ≠ (i, j)) :
+    (selfAdjointBasis s : Matrix (Fin n) (Fin n) 𝕜) i j = 0 := by
+  have hz (r : SelfAdjointCoordIndex n 𝕜) (hr : position r = (i, j)) :
+      selfAdjointBasis.repr (selfAdjointBasis s) r = 0 := by
+    rw [Basis.repr_self, Finsupp.single_eq_of_ne (show r ≠ s from fun e ↦ h (e ▸ hr))]
+  rcases hij.eq_or_lt with rfl | hlt
+  · have hd := hz (.inl i) rfl
+    rw [selfAdjointBasis_repr_inl] at hd
+    rw [← RCLike.conj_eq_iff_re.1 (selfAdjoint.conj_coe_apply (selfAdjointBasis s) i i), hd,
+      RCLike.ofReal_zero]
+  · apply (finBasis ℝ 𝕜).repr.injective
+    ext c
+    rw [map_zero, _root_.zero_apply]
+    exact (selfAdjointBasis_repr_inr _ ⟨⟨(i, j), hlt⟩, c⟩).symm.trans (hz _ rfl)
 
 end TauCeti
