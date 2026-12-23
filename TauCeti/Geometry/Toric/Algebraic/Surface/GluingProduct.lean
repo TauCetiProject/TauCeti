@@ -16,7 +16,7 @@ a component, take the residue norm of `f` itself at zero and of `f / X ^ d` at i
 Here `X` is the component coordinate and `d` is the sum of the signed multiplicities
 on that component.
 
-* `TauCeti.Divisor.prod_normResidueOrOne_infty_div_normResidueOrOne_X_of_principal_eq_sum_X_sub_C`
+* `prod_normResidueOrOne_infty_div_normResidueOrOne_adicOfIrreducible_X_of_principal_eq_sum_X_sub_C`
   multiplies the residue norm ratios along any permutation of the components.
 * `prod_normResidueOrOne_div_normResidueOrOne_eq_periodMap` identifies this product
   with the toric period character on a relation.
@@ -57,7 +57,8 @@ theorem prod_normResidueOrOne_div_normResidueOrOne_eq_periodMap (t : κ → kˣ)
         (f (σ a) / RatFunc.polyUnit X X_ne_zero ^ (∑ i with j i = σ a, x.toAdd.val i)) /
       (Place.adicOfIrreducible irreducible_X).normResidueOrOne (f a) = periodMap v t x := by
   rw [periodMap_apply, torusCharacter_def]
-  exact prod_normResidueOrOne_infty_div_normResidueOrOne_X_of_principal_eq_sum_X_sub_C
-    Finset.univ t x.toAdd.val j σ f hf
+  exact
+    prod_normResidueOrOne_infty_div_normResidueOrOne_adicOfIrreducible_X_of_principal_eq_sum_X_sub_C
+      Finset.univ t x.toAdd.val j σ f hf
 
 end TauCeti.SplitTorus
