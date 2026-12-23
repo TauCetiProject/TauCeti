@@ -24,9 +24,9 @@ stopping σ-algebras (`MeasureTheory.IsStoppingTime.piecewise`); in particular, 
 stopping time to an event known at that time by setting it to `⊤` outside (`piecewise_top`) yields
 a stopping time. When the filtration is trivial at a time `i`, a stopping time is at most `i`
 either everywhere or nowhere (`MeasureTheory.IsStoppingTime.forall_le_or_forall_not_le_of_eq_bot`).
-The event that a stopping time is finite is known at that time
-(`MeasureTheory.IsStoppingTime.measurableSet_lt_top`), and a variable known at a stopping time `τ`
-is known at time `t` on the event `{τ ≤ t}`
+When the time index has a countable cofinal family, the event that a stopping time is finite is
+known at that time (`MeasureTheory.IsStoppingTime.measurableSet_lt_top`). A variable
+known at a stopping time `τ` is known at time `t` on the event `{τ ≤ t}`
 (`MeasureTheory.IsStoppingTime.stronglyMeasurable_indicator_le`).
 For a right-continuous filtration on a first-countable conditionally complete linear order with a
 bottom element, countable infima of stopping times are stopping times
@@ -93,15 +93,6 @@ theorem isStoppingTime_top {ι Ω : Type*} [Preorder ι] {mΩ : MeasurableSpace 
     (ℱ : Filtration ι mΩ) : IsStoppingTime ℱ (fun _ ↦ (⊤ : WithTop ι)) :=
   fun _ ↦ by simp
 
-/-- A random time is finite exactly when it is at most some deterministic time. -/
-theorem iUnion_setOf_le_coe {ι Ω : Type*} [Preorder ι] (τ : Ω → WithTop ι) :
-    ⋃ t : ι, {ω | τ ω ≤ t} = {ω | τ ω < ⊤} := by
-  ext ω
-  simp only [Set.mem_iUnion, Set.mem_ofPred_eq]
-  refine ⟨fun ⟨t, ht⟩ ↦ ht.trans_lt (WithTop.coe_lt_top t), fun hω ↦ ?_⟩
-  lift τ ω to ι using WithTop.lt_top_iff_ne_top.1 hω with a
-  exact ⟨a, le_rfl⟩
-
 namespace IsStoppingTime
 
 /-- A stopping time for a filtration is also a stopping time for any larger filtration. -/
@@ -126,7 +117,7 @@ protected theorem measurableSet_lt_top {ι Ω : Type*} [LinearOrder ι]
     [(Filter.atTop : Filter ι).IsCountablyGenerated] {mΩ : MeasurableSpace Ω}
     {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) :
     MeasurableSet[hτ.measurableSpace] {ω | τ ω < ⊤} := by
-  rw [← iUnion_setOf_le_coe]
+  rw [← WithTop.iUnion_setOf_le_coe]
   exact @MeasurableSet.iUnion_of_monotone _ hτ.measurableSpace _ _ _ _ _
     (fun _ _ hst _ hω ↦ le_trans hω (WithTop.coe_le_coe.2 hst)) hτ.measurableSet_le'
 

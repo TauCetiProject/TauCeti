@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.Probability.Process.StopIndicator
 public import TauCeti.Topology.Order.Cadlag
+import TauCeti.Order.WithBot
 
 /-!
 # Processes with a single jump
@@ -33,8 +35,11 @@ time and every `ξ`, without any measurability:
 
 Measurability enters when `S` is a stopping time. The process is then in `L^p`, or integrable, at
 every time as soon as `ξ` is (`MeasureTheory.IsStoppingTime.memLp_singleJump`,
-`MeasureTheory.IsStoppingTime.integrable_singleJump`). If moreover `ξ` is measurable with respect to
-the σ-algebra `𝓕_S` of events known at time `S`, then `singleJump S ξ` is adapted
+`MeasureTheory.IsStoppingTime.integrable_singleJump`), and the integrals of `ξ 1_{S < ∞}` and of the
+process at time `t` differ by the integral of `ξ 1_{S < ∞}` over `{t < S}`
+(`MeasureTheory.IsStoppingTime.setIntegral_indicator_lt_top_sub_singleJump`). If moreover `ξ` is
+measurable with respect to the σ-algebra `𝓕_S` of events known at time `S`, then `singleJump S ξ`
+is adapted
 (`MeasureTheory.stronglyAdapted_singleJump`).
 
 ## References
@@ -230,7 +235,7 @@ theorem tendsto_singleJump_atTop [Preorder ι] [TopologicalSpace E] [Zero E] (S 
     Tendsto (singleJump S ξ · ω) atTop (𝓝 ({ω | S ω < ⊤}.indicator ξ ω)) := by
   have hmono : Monotone fun t : ι ↦ {ω | S ω ≤ t} := fun _ _ hst _ hω ↦
     le_trans hω (WithTop.coe_le_coe.2 hst)
-  rw [← iUnion_setOf_le_coe]
+  rw [← WithTop.iUnion_setOf_le_coe]
   exact (hmono.tendsto_indicator _ ξ ω).mono_right (pure_le_nhds _)
 
 /-- The total variation of a path of a single-jump process is at most the norm of its jump. -/
@@ -292,6 +297,19 @@ theorem memLp_singleJump {p : ℝ≥0∞} (hS : IsStoppingTime 𝓕 S) (hξ : Me
 theorem integrable_singleJump (hS : IsStoppingTime 𝓕 S) (hξ : Integrable ξ μ) (t : ι) :
     Integrable (singleJump S ξ t) μ :=
   hξ.indicator (𝓕.le t _ (hS.measurableSet_le t))
+
+/-- Over any set `A`, the integral of the terminal value `ξ 1_{S < ∞}` of a single-jump process
+minus the integral of its value at time `t` is the integral of `ξ 1_{S < ∞}` over `A ∩ {t < S}`. -/
+theorem setIntegral_indicator_lt_top_sub_singleJump {ι E : Type*} [LinearOrder ι]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {𝓕 : Filtration ι mΩ} {S : Ω → WithTop ι} {ξ : Ω → E}
+    {A : Set Ω} (hS : IsStoppingTime 𝓕 S)
+    (hint : IntegrableOn ({ω | S ω < ⊤}.indicator ξ) A μ) (t : ι) :
+    ∫ ω in A, {ω | S ω < ⊤}.indicator ξ ω ∂μ - ∫ ω in A, singleJump S ξ t ω ∂μ =
+      ∫ ω in A ∩ {ω | t < S ω}, {ω | S ω < ⊤}.indicator ξ ω ∂μ := by
+  have hle : MeasurableSet {ω | S ω ≤ t} := 𝓕.le t _ (hS.measurableSet_le t)
+  have hlt : A ∩ {ω | t < S ω} = A \ {ω | S ω ≤ t} := by ext; simp
+  rw [← singleJump_indicator_lt_top, singleJump_eq_indicator, setIntegral_indicator hle, hlt,
+    ← integral_inter_add_sdiff hle hint, add_sub_cancel_left]
 
 end IsStoppingTime
 
