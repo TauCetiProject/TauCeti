@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.DSlope.Analytic
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Struve.AngerWeber.Series
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.DivSinPi
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 
@@ -148,8 +149,8 @@ theorem analyticAt_uncurry_angerWeberA {p : ℂ × ℂ} (hp : p.2 ∈ slitPlane)
     (hF p hp).dslope_fst (by rw [hn]; exact hF p hp)
   have hS' : AnalyticAt ℂ (fun q : ℂ × ℂ => dslope (fun w => sin (w * π)) n q.1) p :=
     (hS p).dslope_fst (hS _)
-  have hsin : HasDerivAt (fun w : ℂ => sin (w * π)) (π * (-1) ^ n) n :=
-    ((hasDerivAt_mul_const (π : ℂ)).csin).congr_deriv (by rw [cos_int_mul_pi, mul_comm])
+  have hsin : HasDerivAt (fun w : ℂ => sin (w * π)) (π * (-1) ^ n) n := by
+    simpa only [mul_comm] using hasDerivAt_sin_pi_mul_intCast n
   have hπ : (π : ℂ) * (-1) ^ n ≠ 0 :=
     mul_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero) (zpow_ne_zero _ (by norm_num))
   have hS₀ : dslope (fun w => sin (w * π)) n p.1 ≠ 0 := by
@@ -204,11 +205,11 @@ theorem angerWeberA_zero_right (ν : ℂ) : angerWeberA ν 0 = (π * ν)⁻¹ :=
   · -- Near `n ≠ 0`, the difference is `sin(πμ)/(πμ)`, with derivative `(−1)ⁿ/n` at `n`.
     have hn' : (n : ℂ) ≠ 0 := Int.cast_ne_zero.mpr hn
     have hd : HasDerivAt (fun μ => angerJ μ 0 - besselJ μ 0) ((-1) ^ n / n) n := by
-      have h := ((hasDerivAt_id' (n : ℂ)).const_mul (π : ℂ)).csin.div
+      have h := (hasDerivAt_sin_pi_mul_intCast n).div
         ((hasDerivAt_id' (n : ℂ)).const_mul (π : ℂ)) (mul_ne_zero hπ hn')
       refine (h.congr_deriv ?_).congr_of_eventuallyEq
         ((eventually_ne_nhds hn').mono fun μ hμ => hf μ hμ)
-      rw [mul_comm (π : ℂ) n, sin_int_mul_pi, cos_int_mul_pi]
+      rw [mul_comm (π : ℂ) n, sin_int_mul_pi]
       field_simp
       ring
     rw [angerWeberA_intCast, hd.deriv]
