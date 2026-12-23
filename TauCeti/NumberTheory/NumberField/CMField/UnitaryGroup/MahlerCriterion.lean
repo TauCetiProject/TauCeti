@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Signed
+import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Instances.Matrix.Prod
@@ -145,12 +146,8 @@ theorem exists_isCompact_forall_basis_exists_rationalPoints_mul_mem
         (∀ j, b j ∈ (MulOpposite.op g • V).lattice ∧
           (MulOpposite.op g • V).vectorLength (b j) ≤ r) →
         ∃ γ ∈ V.rationalPoints, γ * g ∈ C := by
-  -- each completion `E_w` is locally compact, so its closed balls are compact
-  have hball (w : InfinitePlace E) : IsCompact (Metric.closedBall (0 : w.Completion) r) := by
-    have : ProperSpace w.Completion := ProperSpace.of_locallyCompactSpace w.Completion
-    exact isCompact_closedBall _ _
   obtain ⟨C, hC, hmem⟩ := V.exists_isCompact_forall_exists_rationalEmbedding_mul_mem
-    (isCompact_univ_pi hball).matrix
+    (isCompact_matrix_univ_pi_closedBall E _ r)
     (FiniteAdeleRing.isCompact_integralAdeles (R := 𝓞 E) (K := E)).matrix ⊤
   refine ⟨C, hC, fun g b hb ↦ ?_⟩
   set W := MulOpposite.op g • V
