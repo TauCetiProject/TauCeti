@@ -180,8 +180,7 @@ For `N ≤ 4` this holds over every `B`: the two are isomorphic for `N = 0`, `Y�
 theorem isClosedImmersion_prodMap_yOneι (hN : 4 < N → ∀ b : B, (N : B.residueField b) ≠ 0) :
     IsClosedImmersion (prod.map (𝟙 B) (yOneι.{u} N)) := by
   obtain rfl | hN0 := eq_or_ne N 0
-  · have := isIso_yOneι_zero.{u}
-    infer_instance
+  · infer_instance
   obtain h4 | rfl | h4 := lt_trichotomy N 4
   · have := isEmpty_yOne.{u} hN0 h4
     have : IsEmpty ↥(B ⨯ yOne.{u} N) := Function.isEmpty (prod.snd : B ⨯ yOne.{u} N ⟶ _)

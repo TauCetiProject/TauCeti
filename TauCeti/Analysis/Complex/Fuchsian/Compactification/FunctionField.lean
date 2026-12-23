@@ -27,8 +27,9 @@ at `q = 0`.
   compactified quotient are determined by their values on the coarse quotient.
 * `Subgroup.CompactifiedQuotient.mem_holomorphicSubalgebra_range_ofQuotient_iff`: being holomorphic
   on the coarse quotient means having no pole at the orbit of any point of the upper half-plane.
-* `Subgroup.CompactifiedQuotient.ext_of_evalFiniteOn`: the same for functions without poles on the
-  coarse quotient, in terms of their complex values there.
+* `Subgroup.CompactifiedQuotient.ext_of_evalFiniteOn`: functions without poles on the coarse
+  quotient are determined by their complex values (`evalFiniteOn`) at the orbits of points of the
+  upper half-plane.
 * `Subgroup.CompactifiedQuotient.periodic_finitePart`: the pullback read in the scaling of `D` has
   the width of `D` as a period.
 * `Subgroup.CompactifiedQuotient.meromorphicAt_cuspFunction_finitePart`: its cusp function is

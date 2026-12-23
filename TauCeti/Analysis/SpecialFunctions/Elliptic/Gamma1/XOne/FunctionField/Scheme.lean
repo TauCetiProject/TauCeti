@@ -111,26 +111,34 @@ private theorem exists_evalFiniteOn_eq_sectionValue (hN : 4 ≤ N)
     obtain ⟨g, hg⟩ := hy
     exact ⟨f * g, fun z ↦ by simp only [map_mul, hf, hg, Scheme.Hom.sectionValue_mul]⟩
 
+/-- The function `z ↦ t(u₁(z))` of a regular function `t` on `Y₁(N)_ℂ`, as a meromorphic function on
+`X₁(N)`. This is the underlying function of `complexYOneToHolomorphic`. -/
+private noncomputable def complexYOneToHolomorphicFun (hN : 4 ≤ N) (t : Γ(complexYOne N, ⊤)) :
+    holomorphicSubalgebra (Set.range (ofQuotient (Γ := (Gamma1 N).map sl2zToPSL2R))) :=
+  (exists_evalFiniteOn_eq_sectionValue hN t).choose
+
+/-- The value of `complexYOneToHolomorphicFun hN t` at the image of `z ∈ ℍ` is `t(u₁(z))`. -/
+private theorem evalFiniteOn_complexYOneToHolomorphicFun (hN : 4 ≤ N) (t : Γ(complexYOne N, ⊤))
+    (z : ℍ) :
+    evalFiniteOn (Set.mem_range_self (Quotient.mk _ z)) (complexYOneToHolomorphicFun hN t) =
+      (complexYOnePoint hN z).sectionValue t :=
+  (exists_evalFiniteOn_eq_sectionValue hN t).choose_spec z
+
 /-- **Regular functions on `Y₁(N)_ℂ` are meromorphic functions on `X₁(N)`.** For `N ≥ 4`, the
 homomorphism sending a regular function `t` to the meromorphic function without poles on the image
 of `ℍ` whose value at the image of `z ∈ ℍ` is the value of `t` at `u₁(z) = (E_z, 1 / N)`. -/
 noncomputable def complexYOneToHolomorphic (hN : 4 ≤ N) :
     Γ(complexYOne N, ⊤) →+*
-      holomorphicSubalgebra (Set.range (ofQuotient (Γ := (Gamma1 N).map sl2zToPSL2R))) :=
-  { toFun t := (exists_evalFiniteOn_eq_sectionValue hN t).choose
-    map_zero' := ext_of_evalFiniteOn fun z ↦ by
-      rw [(exists_evalFiniteOn_eq_sectionValue hN _).choose_spec]; simp
-    map_one' := ext_of_evalFiniteOn fun z ↦ by
-      rw [(exists_evalFiniteOn_eq_sectionValue hN _).choose_spec, map_one,
-        Scheme.Hom.sectionValue_one _ rfl]
-    map_add' s t := ext_of_evalFiniteOn fun z ↦ by
-      rw [map_add, (exists_evalFiniteOn_eq_sectionValue hN _).choose_spec,
-        (exists_evalFiniteOn_eq_sectionValue hN _).choose_spec,
-        (exists_evalFiniteOn_eq_sectionValue hN _).choose_spec, Scheme.Hom.sectionValue_add]
-    map_mul' s t := ext_of_evalFiniteOn fun z ↦ by
-      rw [map_mul, (exists_evalFiniteOn_eq_sectionValue hN _).choose_spec,
-        (exists_evalFiniteOn_eq_sectionValue hN _).choose_spec,
-        (exists_evalFiniteOn_eq_sectionValue hN _).choose_spec, Scheme.Hom.sectionValue_mul] }
+      holomorphicSubalgebra (Set.range (ofQuotient (Γ := (Gamma1 N).map sl2zToPSL2R))) where
+  toFun := complexYOneToHolomorphicFun hN
+  map_zero' := ext_of_evalFiniteOn fun z ↦ by
+    rw [evalFiniteOn_complexYOneToHolomorphicFun, map_zero, Scheme.Hom.sectionValue_zero]
+  map_one' := ext_of_evalFiniteOn fun z ↦ by
+    rw [evalFiniteOn_complexYOneToHolomorphicFun, map_one, Scheme.Hom.sectionValue_one _ rfl]
+  map_add' s t := ext_of_evalFiniteOn fun z ↦ by
+    simp only [map_add, evalFiniteOn_complexYOneToHolomorphicFun, Scheme.Hom.sectionValue_add]
+  map_mul' s t := ext_of_evalFiniteOn fun z ↦ by
+    simp only [map_mul, evalFiniteOn_complexYOneToHolomorphicFun, Scheme.Hom.sectionValue_mul]
 
 /-- The value of `complexYOneToHolomorphic hN t` at the image of `z ∈ ℍ` is `t(u₁(z))`. -/
 @[simp]
@@ -138,8 +146,8 @@ theorem complexYOneToHolomorphic_apply_ofQuotient_mk (hN : 4 ≤ N) (t : Γ(comp
     (z : ℍ) :
     (complexYOneToHolomorphic hN t).val (ofQuotient (Quotient.mk _ z)) =
       ((complexYOnePoint hN z).sectionValue t : ℂ) := by
-  rw [← (exists_evalFiniteOn_eq_sectionValue hN t).choose_spec z, coe_evalFiniteOn]
-  rfl
+  rw [← evalFiniteOn_complexYOneToHolomorphicFun, coe_evalFiniteOn]
+  simp only [complexYOneToHolomorphic, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
 
 /-- The finite part of `complexYOneToHolomorphic hN t` at the image of `z ∈ ℍ` is `t(u₁(z))`. -/
 @[simp]
@@ -162,7 +170,7 @@ theorem complexYOneToHolomorphic_eq_of_forall (hN : 4 ≤ N) {t : Γ(complexYOne
 theorem complexYOneToHolomorphic_injective (hN : 4 ≤ N) :
     Function.Injective (complexYOneToHolomorphic hN) := by
   intro s t hst
-  refine ext_of_sectionValue_complexYOnePoint hN fun z ↦ OnePoint.coe_injective ?_
+  refine eq_of_sectionValue_complexYOnePoint_eq hN fun z ↦ OnePoint.coe_injective ?_
   rw [← complexYOneToHolomorphic_apply_ofQuotient_mk, hst,
     complexYOneToHolomorphic_apply_ofQuotient_mk]
 

@@ -30,7 +30,7 @@ determined by its values at the points `u₁(z)`.
 ## Main results
 
 * `TauCeti.exists_complexYOnePoint_eq`: every complex point of `Y₁(N)_ℂ` is `u₁(z)` for some `z`.
-* `TauCeti.ext_of_sectionValue_complexYOnePoint`: a regular function on an open subset of
+* `TauCeti.eq_of_sectionValue_complexYOnePoint_eq`: a regular function on an open subset of
   `Y₁(N)_ℂ` is determined by its values at the points `u₁(z)`.
 * `TauCeti.isAffine_complexYOne`: the scheme `Y₁(N)_ℂ` is affine.
 
@@ -56,8 +56,9 @@ noncomputable instance (N : ℕ) : (complexYOne N).Over (Spec (.of ℂ)) :=
   ⟨prod.fst⟩
 
 /-- The structure morphism of `Y₁(N)_ℂ` is the first projection. -/
+@[simp]
 theorem complexYOne_over (N : ℕ) : complexYOne N ↘ Spec (.of ℂ) = prod.fst :=
-  rfl
+  (rfl)
 
 variable {N : ℕ}
 
@@ -85,14 +86,14 @@ theorem exists_complexYOnePoint_eq (hN : 4 ≤ N) {x : Spec (.of ℂ) ⟶ comple
 
 /-- A regular function on an open subset of `Y₁(N)_ℂ` is determined by its values at the points
 `u₁(z)`. -/
-theorem ext_of_sectionValue_complexYOnePoint (hN : 4 ≤ N) {U : (complexYOne N).Opens}
+theorem eq_of_sectionValue_complexYOnePoint_eq (hN : 4 ≤ N) {U : (complexYOne N).Opens}
     {s t : Γ(complexYOne N, U)}
     (h : ∀ z, (complexYOnePoint hN z).sectionValue s = (complexYOnePoint hN z).sectionValue t) :
     s = t := by
   have : Smooth (complexYOne N ↘ Spec (.of ℂ)) :=
     (smoothOfRelativeDimension_one_prod_fst_yOne fun b ↦
       (Spec.natCast_residueField_ne_zero_iff b).2 (Nat.cast_ne_zero.2 (by omega))).smooth
-  refine (complexYOne N ↘ Spec (.of ℂ)).ext_of_sectionValue_points (K := ℂ) fun x ↦ ?_
+  refine (complexYOne N ↘ Spec (.of ℂ)).eq_of_sectionValue_points_eq (K := ℂ) fun x ↦ ?_
   have hx : x.val ≫ complexYOne N ↘ Spec (.of ℂ) = 𝟙 _ := by
     simpa [Spec.algebraMap] using! x.property
   obtain ⟨z, hz⟩ := exists_complexYOnePoint_eq hN hx
