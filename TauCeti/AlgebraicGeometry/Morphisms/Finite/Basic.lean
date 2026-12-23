@@ -25,9 +25,7 @@ For a finite morphism `f : X ⟶ Spec R`, the global sections `Γ(X, ⊤)` form 
 `R`-algebra structure compatible with the map of global sections. It transports Mathlib's
 `Scheme.Hom.finite_appTop` across the canonical isomorphism `R ≅ Γ(Spec R, ⊤)`. When `R` has
 finitely many maximal ideals, `Γ(X, ⊤)` therefore also has finitely many maximal ideals
-(`AlgebraicGeometry.Scheme.Hom.finite_maximalSpectrum_appTop`). In the same way, for a flat
-morphism from an affine scheme, `Γ(X, ⊤)` is a flat `R`-module
-(`AlgebraicGeometry.Scheme.Hom.moduleFlat_appTop`).
+(`AlgebraicGeometry.Scheme.Hom.finite_maximalSpectrum_appTop`).
 
 This finiteness is used to compute the rank of a finite morphism over a field as the dimension
 of its global sections.
@@ -87,16 +85,6 @@ theorem Scheme.Hom.moduleFinite_appTop {R : Type u} [CommRing R] {X : Scheme.{u}
     Module.Finite R Γ(X, ⊤) := by
   rw [← RingHom.finite_algebraMap, hf]
   exact (RingHom.finite_respectsIso.cancel_left_isIso _ _).mpr f.finite_appTop
-
-/-- The global sections of a scheme flat over `Spec R` and affine form a flat `R`-module, for an
-`R`-algebra structure compatible with the map of global sections. -/
-theorem Scheme.Hom.moduleFlat_appTop {R : Type u} [CommRing R] {X : Scheme.{u}}
-    (f : X ⟶ Spec (.of R)) [IsAffine X] [Flat f]
-    [Algebra R Γ(X, ⊤)]
-    (hf : algebraMap R Γ(X, ⊤) = ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom) :
-    Module.Flat R Γ(X, ⊤) := by
-  rw [← RingHom.flat_algebraMap_iff, hf]
-  exact (RingHom.Flat.respectsIso.cancel_left_isIso _ _).mpr f.flat_appTop
 
 /-- A scheme finite over `Spec R` is the spectrum of a finite `R`-algebra, which is flat over `R`
 when the morphism is flat: there are a finite ring homomorphism `φ : R ⟶ A` and an isomorphism

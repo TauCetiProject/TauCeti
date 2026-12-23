@@ -6,17 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
-public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 public import TauCeti.AlgebraicGeometry.RationalPoint.Affine
 
 /-!
-# The coordinate ring of the kernel of a finite homomorphism
+# The coordinate ring of the kernel of an affine homomorphism
 
-Let `f : G ⟶ H` be a finite homomorphism of group schemes over `Spec R`. Its kernel is finite over
-`Spec R` (`TauCeti.GroupScheme.isFinite_kernel_hom`), hence affine, and its coordinate ring
-`Γ(ker f, ⊤)` is a finite `R`-algebra, flat when `f` is flat. This ring represents the kernel of
-`f` on points with values in `R`-algebras: for every `R`-algebra `C`, the `R`-algebra
-homomorphisms `Γ(ker f, ⊤) →ₐ[R] C` are the points of `G` with values in `Spec C` killed by `f`.
+Let `f : G ⟶ H` be an affine homomorphism of group schemes over `Spec R`, for instance a finite
+one, or any homomorphism between affine group schemes. Its kernel is affine over `Spec R`
+(`TauCeti.GroupScheme.isAffineHom_kernel_hom`), hence affine, and its coordinate ring
+`Γ(ker f, ⊤)` represents the kernel of `f` on points with values in `R`-algebras: for every
+`R`-algebra `C`, the `R`-algebra homomorphisms `Γ(ker f, ⊤) →ₐ[R] C` are the points of `G` with
+values in `Spec C` killed by `f`, naturally in `C`. When `f` is finite, resp. flat, the coordinate
+ring is a finite, resp. flat, `R`-module: `(kernel f).X.hom.moduleFinite_appTop hf`, resp.
+`(kernel f).X.hom.moduleFlat_appTop hf`.
 
 The `R`-algebra structure on `Γ(ker f, ⊤)` is an instance argument together with the hypothesis
 `hf` that it is the map of global sections of the structure morphism, as in
@@ -24,12 +26,14 @@ The `R`-algebra structure on `Γ(ker f, ⊤)` is an instance argument together w
 
 ## Main declarations
 
-* `TauCeti.GroupScheme.isAffine_kernel_left`: the kernel of a finite homomorphism over an affine
+* `TauCeti.GroupScheme.isAffine_kernel_left`: the kernel of an affine homomorphism over an affine
   base is affine.
-* `TauCeti.GroupScheme.moduleFinite_kernel` and `TauCeti.GroupScheme.moduleFlat_kernel`: its
-  coordinate ring is a finite `R`-algebra, flat when the homomorphism is flat.
 * `TauCeti.GroupScheme.kernelAlgHomEquiv`: the `R`-algebra homomorphisms from the coordinate ring
   of the kernel to `C` are the points of `G` with values in `Spec C` killed by `f`.
+* `TauCeti.GroupScheme.coe_kernelAlgHomEquiv_apply`,
+  `TauCeti.GroupScheme.kernelAlgHomEquiv_symm_apply` and
+  `TauCeti.GroupScheme.coe_kernelAlgHomEquiv_comp_left`: the two directions of
+  `kernelAlgHomEquiv`, and its naturality in `C`.
 
 ## References
 
@@ -49,9 +53,9 @@ namespace TauCeti.GroupScheme
 open _root_.AlgebraicGeometry Limits MonObj
 
 variable {R : Type u} [CommRing R] {G H : Grp (Over (Spec (.of R)))} (f : G ⟶ H)
-  [IsFinite f.hom.hom.left]
+  [IsAffineHom f.hom.hom.left]
 
-/-- The kernel of a finite homomorphism of group schemes over an affine base is affine. -/
+/-- The kernel of an affine homomorphism of group schemes over an affine base is affine. -/
 instance isAffine_kernel_left : IsAffine (kernel f).X.left :=
   isAffine_of_isAffineHom (kernel f).X.hom
 
@@ -60,17 +64,7 @@ variable [Algebra R Γ((kernel f).X.left, ⊤)]
     ((Scheme.ΓSpecIso (.of R)).inv ≫ (kernel f).X.hom.appTop).hom)
 include hf
 
-/-- The coordinate ring of the kernel of a finite homomorphism of group schemes over `Spec R` is
-a finite `R`-algebra. -/
-theorem moduleFinite_kernel : Module.Finite R Γ((kernel f).X.left, ⊤) :=
-  (kernel f).X.hom.moduleFinite_appTop hf
-
-/-- The coordinate ring of the kernel of a finite flat homomorphism of group schemes over
-`Spec R` is a flat `R`-algebra. -/
-theorem moduleFlat_kernel [Flat f.hom.hom.left] : Module.Flat R Γ((kernel f).X.left, ⊤) :=
-  (kernel f).X.hom.moduleFlat_appTop hf
-
-/-- **The kernel of a finite homomorphism over `Spec R` represents the kernel on points.** For an
+/-- **The kernel of an affine homomorphism over `Spec R` represents the kernel on points.** For an
 `R`-algebra `C`, the `R`-algebra homomorphisms from the coordinate ring of the kernel of `f` to
 `C` are the points of `G` with values in `Spec C` killed by `f`. -/
 noncomputable def kernelAlgHomEquiv (C : Type u) [CommRing C] [Algebra R C] :
@@ -85,8 +79,29 @@ kernel to `C` is the point `Spec φ` of the kernel followed by the kernel inclus
 theorem coe_kernelAlgHomEquiv_apply (C : Type u) [CommRing C] [Algebra R C]
     (φ : Γ((kernel f).X.left, ⊤) →ₐ[R] C) :
     (kernelAlgHomEquiv f hf C φ : Over.mk (Spec.algebraMap R C) ⟶ G.X) =
-      ((kernel f).X.hom.specPointsEquivAlgHom hf C).symm φ ≫ (kernel.ι f).hom.hom :=
-  -- `kernelPointsMulEquiv` sends a point of the kernel to its composite with the inclusion
-  coe_kernelPointsMulEquiv_apply f _ _
+      ((kernel f).X.hom.specPointsEquivAlgHom hf C).symm φ ≫ (kernel.ι f).hom.hom := by
+  rw [kernelAlgHomEquiv, Equiv.trans_apply]
+  -- `e.toEquiv y` is `e y`, and `kernelPointsMulEquiv` composes with the kernel inclusion
+  exact coe_kernelPointsMulEquiv_apply f _ _
+
+/-- The `R`-algebra homomorphism attached to a point `x` of `G` killed by `f` is the one attached
+to the corresponding point of the kernel. -/
+theorem kernelAlgHomEquiv_symm_apply (C : Type u) [CommRing C] [Algebra R C]
+    (x : (IsMonHom.monoidHom f.hom.hom (Over.mk (Spec.algebraMap R C))).ker) :
+    (kernelAlgHomEquiv f hf C).symm x =
+      (kernel f).X.hom.specPointsEquivAlgHom hf C ((kernelPointsMulEquiv f _).symm x) := by
+  rw [kernelAlgHomEquiv, Equiv.symm_trans_apply, Equiv.symm_symm]
+  -- `e.toEquiv.symm y` is `e.symm y` by definition of `MulEquiv.toEquiv`
+  rfl
+
+/-- **Naturality in the test algebra.** For `g : C →ₐ[R] D`, the point of `G` attached to `g ∘ φ`
+is `Spec g` followed by the point attached to `φ`. -/
+theorem coe_kernelAlgHomEquiv_comp_left {C D : Type u} [CommRing C] [Algebra R C] [CommRing D]
+    [Algebra R D] (g : C →ₐ[R] D) (φ : Γ((kernel f).X.left, ⊤) →ₐ[R] C) :
+    (kernelAlgHomEquiv f hf D (g.comp φ) : Over.mk (Spec.algebraMap R D) ⟶ G.X).left =
+      Spec.map (CommRingCat.ofHom (g : C →+* D)) ≫
+        (kernelAlgHomEquiv f hf C φ : Over.mk (Spec.algebraMap R C) ⟶ G.X).left := by
+  rw [coe_kernelAlgHomEquiv_apply, coe_kernelAlgHomEquiv_apply, Over.comp_left, Over.comp_left,
+    Scheme.Hom.specPointsEquivAlgHom_symm_comp_left, Category.assoc]
 
 end TauCeti.GroupScheme
