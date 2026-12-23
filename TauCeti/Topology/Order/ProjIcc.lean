@@ -75,14 +75,19 @@ theorem ContinuousOn.exists_continuous_eqOn_Icc (hf : ContinuousOn f (Icc a b)) 
   · exact ⟨fun _ ↦ f a, continuous_const, by simp [Icc_eq_empty hab]⟩
 
 /-- A function on a product continuous on `univ ×ˢ [a, b]` agrees there with a continuous
-function, obtained by clamping the second coordinate to `[a, b]` with `Set.projIcc`. -/
+function, obtained by clamping the second coordinate to `[a, b]` with `Set.projIcc` (when the
+interval is empty, a constant). -/
 theorem ContinuousOn.exists_continuous_eqOn_univ_prod_Icc {γ : Type*} [TopologicalSpace γ]
-    {f : γ × α → β} (hab : a ≤ b) (hf : ContinuousOn f (univ ×ˢ Icc a b)) :
-    ∃ g : γ × α → β, Continuous g ∧ EqOn g f (univ ×ˢ Icc a b) :=
-  ⟨fun p ↦ f (p.1, projIcc a b hab p.2),
-    hf.comp_continuous (continuous_fst.prodMk (continuous_subtypeVal.comp
-      (continuous_projIcc.comp continuous_snd))) fun _ ↦ ⟨mem_univ _, Subtype.coe_prop _⟩,
-    fun _ hp ↦ by simp [projIcc_of_mem _ hp.2]⟩
+    {f : γ × α → β} (hf : ContinuousOn f (univ ×ˢ Icc a b)) :
+    ∃ g : γ × α → β, Continuous g ∧ EqOn g f (univ ×ˢ Icc a b) := by
+  by_cases hab : a ≤ b
+  · exact ⟨fun p ↦ f (p.1, projIcc a b hab p.2),
+      hf.comp_continuous (continuous_fst.prodMk (continuous_subtypeVal.comp
+        (continuous_projIcc.comp continuous_snd))) fun _ ↦ ⟨mem_univ _, Subtype.coe_prop _⟩,
+      fun _ hp ↦ by simp [projIcc_of_mem _ hp.2]⟩
+  · rcases isEmpty_or_nonempty (γ × α) with _ | ⟨⟨p⟩⟩
+    · exact ⟨f, continuous_of_const fun q ↦ isEmptyElim q, eqOn_refl _ _⟩
+    · exact ⟨fun _ ↦ f p, continuous_const, by simp [Icc_eq_empty hab]⟩
 
 /-- A function continuous on a closed interval `[a, b]` with `a ≤ b`, composed with the
 projection `projIcc a b` onto it, is continuous on the whole space. -/
