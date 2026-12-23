@@ -8,13 +8,13 @@ module
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 public import Mathlib.Analysis.Analytic.Constructions
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
-public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.NumberTheory.Modular
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Normed.Ring.InfiniteSum
+public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Calculus.ContDiff.Matrix
 public import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
@@ -315,63 +315,34 @@ theorem inverseSeries_coeff_zero :
   (g.hasFPowerSeriesAt_inverseGauge.coeff_zero _).trans
     (congrArg Ring.inverse (g.hasFPowerSeriesAt_gauge.coeff_zero _)).symm
 
-private theorem iteratedDeriv_eq_factorial_smul_coeff {f : ℂ → Matrix (Fin d) (Fin d) ℂ}
-    {p : FormalMultilinearSeries ℂ ℂ (Matrix (Fin d) (Fin d) ℂ)} (hf : HasFPowerSeriesAt f p 0)
-    (n : ℕ) : iteratedDeriv n f 0 = n.factorial • p.coeff n := by
-  obtain ⟨r, hr⟩ := hf
-  rw [iteratedDeriv_eq_iteratedFDeriv]
-  exact (hr.factorial_smul (1 : ℂ) n).symm
-
 /-- The Taylor coefficients of `H` and `H⁻¹` satisfy the Cauchy convolution identity of
 `H H⁻¹ = 1`. -/
 theorem sum_coeff_mul_inverseSeries_coeff (n : ℕ) :
-    ∑ i ∈ Finset.range (n + 1), g.gaugeSeries.coeff i * g.inverseSeries.coeff (n - i) =
-      if n = 0 then 1 else 0 := by
+    ∑ x ∈ Finset.HasAntidiagonal.antidiagonal n,
+        g.gaugeSeries.coeff x.1 * g.inverseSeries.coeff x.2 = if n = 0 then 1 else 0 := by
   obtain ⟨r, hr, -, -, hunit⟩ := g.exists_common_ball
-  have hprod : (fun q ↦ g.gauge q * g.inverseGauge q) =ᶠ[𝓝 0]
-      fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℂ) := by
+  have hprod : HasFPowerSeriesAt (g.gauge * g.inverseGauge)
+      (constFormalMultilinearSeries ℂ ℂ (1 : Matrix (Fin d) (Fin d) ℂ)) 0 := by
+    refine hasFPowerSeriesAt_const.congr ?_
     filter_upwards [Metric.eball_mem_nhds 0 hr] with q hq
-    exact Ring.mul_inverse_cancel _ (hunit q hq)
-  have hderiv := hprod.iteratedDeriv_eq n
-  rw [iteratedDeriv_fun_mul g.analyticAt_gauge.contDiffAt
-    g.analyticAt_inverseGauge.contDiffAt] at hderiv
-  simp_rw [iteratedDeriv_eq_factorial_smul_coeff g.hasFPowerSeriesAt_gauge,
-    iteratedDeriv_eq_factorial_smul_coeff g.hasFPowerSeriesAt_inverseGauge] at hderiv
-  rw [iteratedDeriv_const] at hderiv
-  have hscaled :
-      (∑ i ∈ Finset.range (n + 1),
-        n.choose i * (i.factorial • g.gaugeSeries.coeff i) *
-          ((n - i).factorial • g.inverseSeries.coeff (n - i))) =
-        n.factorial •
-          ∑ i ∈ Finset.range (n + 1), g.gaugeSeries.coeff i * g.inverseSeries.coeff (n - i) := by
-    rw [Finset.smul_sum]
-    refine Finset.sum_congr rfl fun i hi ↦ ?_
-    have hin : i ≤ n := Nat.le_of_lt_succ (Finset.mem_range.mp hi)
-    rw [← nsmul_eq_mul]
-    simp only [← Nat.cast_smul_eq_nsmul ℂ, smul_mul_assoc, mul_smul_comm, smul_smul]
-    rw [← Nat.cast_mul, ← Nat.cast_mul, Nat.mul_comm (n - i).factorial,
-      Nat.choose_mul_factorial_mul_factorial hin]
-  have hrhs : (if n = 0 then (1 : Matrix (Fin d) (Fin d) ℂ) else 0) =
-      n.factorial • (if n = 0 then (1 : Matrix (Fin d) (Fin d) ℂ) else 0) := by
-    split_ifs with hn
-    · simp [hn]
-    · simp
-  rw [hscaled, hrhs] at hderiv
-  ext a b
-  exact nsmul_right_injective n.factorial_ne_zero (congrFun (congrFun hderiv a) b)
+    exact (Ring.mul_inverse_cancel _ (hunit q hq)).symm
+  rw [← g.hasFPowerSeriesAt_gauge.coeff_mul g.hasFPowerSeriesAt_inverseGauge hprod n]
+  rcases n with _ | n
+  · simp only [↓reduceIte]
+    exact (hasFPowerSeriesAt_const (e := (0 : ℂ))).coeff_zero 1
+  · simp only [Nat.succ_ne_zero, ↓reduceIte, FormalMultilinearSeries.coeff,
+      constFormalMultilinearSeries_apply_succ, zero_apply]
 
 /-- The recursive formula for the Taylor coefficients of `H⁻¹`, derived from `H H⁻¹ = 1`. -/
 theorem inverseSeries_coeff_succ (n : ℕ) :
     g.inverseSeries.coeff (n + 1) = -Ring.inverse (g.gaugeSeries.coeff 0) *
-      ∑ r ∈ Finset.range (n + 1), g.gaugeSeries.coeff (r + 1) * g.inverseSeries.coeff (n - r) := by
+      ∑ x ∈ Finset.HasAntidiagonal.antidiagonal n,
+        g.gaugeSeries.coeff (x.1 + 1) * g.inverseSeries.coeff x.2 := by
   have hA : IsUnit (g.gaugeSeries.coeff 0) := by
     rw [show g.gaugeSeries.coeff 0 = g.gauge 0 from g.hasFPowerSeriesAt_gauge.coeff_zero _]
     exact g.gauge_zero_isUnit
-  have hconv : g.gaugeSeries.coeff 0 * g.inverseSeries.coeff (n + 1) +
-      ∑ r ∈ Finset.range (n + 1), g.gaugeSeries.coeff (r + 1) * g.inverseSeries.coeff (n - r) =
-        0 := by
-    simpa [Finset.sum_range_succ', Nat.succ_sub_succ_eq_sub, add_comm, add_left_comm, add_assoc]
-      using g.sum_coeff_mul_inverseSeries_coeff (n + 1)
+  have hconv := g.sum_coeff_mul_inverseSeries_coeff (n + 1)
+  simp only [Finset.Nat.sum_antidiagonal_succ, Nat.succ_ne_zero, ↓reduceIte] at hconv
   have h := congrArg (Ring.inverse (g.gaugeSeries.coeff 0) * ·) hconv
   simp only [mul_add, ← mul_assoc, Ring.inverse_mul_cancel _ hA, one_mul, mul_zero] at h
   rw [eq_neg_of_add_eq_zero_left h, neg_mul]
