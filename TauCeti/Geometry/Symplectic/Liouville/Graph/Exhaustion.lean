@@ -418,9 +418,10 @@ theorem exists_smooth_exhaustion_liouvilleGraph_reebVectorField [SigmaCompactSpa
       {x | G x < 0} = liouvilleGraphRegion Z W ι f ∧
       (ω.HasContractibleAlmostExistence univ G 0 →
         ∃ γ : ℝ → S, IsMIntegralCurve γ (SmoothForm.mpullback (liouvilleGraph Z ι f)
-            -- `contMDiff_liouvilleGraph` needs the ambient model to be finite-dimensional.
+            -- `contMDiff_liouvilleGraph` uses completeness of the ambient model.
             (have : FiniteDimensional ℝ E := .of_finrank_eq_succ hdim.symm
-             contMDiff_liouvilleGraph le_top (h.contMDiff_of_interior_eq hZ) hc hι hf
+             contMDiff_liouvilleGraph le_top (h.contMDiff_of_interior_eq hZ)
+               (fun _ ↦ hc.mem_flowDomain _ _) hι hf
                 fun s ↦ (zero_lt_one.trans (hf₁ s)).ne') α).reebVectorField ∧
           (∃ τ, τ ≠ 0 ∧ Periodic γ τ) ∧
           ∃ (T : ℝ) (ψ : ℝ ≃ₜ ℝ), 0 < T ∧
@@ -431,7 +432,8 @@ theorem exists_smooth_exhaustion_liouvilleGraph_reebVectorField [SigmaCompactSpa
     h.exists_smooth_exhaustion_liouvilleGraph_hasContractibleClosedCharacteristic hZ hc hι hιs hinj
       hιW hdim hf hf₁
   exact ⟨G, hG, hGc, hreg, h0, hneg, fun hae ↦
-    h.exists_isMIntegralCurve_reebVectorField_of_hasContractibleClosedCharacteristic hZ hc hι
+    h.exists_isMIntegralCurve_reebVectorField_of_hasContractibleClosedCharacteristic hZ
+      (fun _ ↦ hc.mem_flowDomain _ _) hι
       hinj hιs (hιW ▸ mem_range_self ·) hf (fun s ↦ zero_lt_one.trans (hf₁ s)) hdim
       (hG.of_le (by simp)) hreg h0 (hcc hae)⟩
 

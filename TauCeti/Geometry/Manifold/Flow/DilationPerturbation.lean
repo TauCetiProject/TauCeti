@@ -224,7 +224,8 @@ private theorem axis_add_smul_cutoff {ℓ : StrongDual ℝ E} (hℓ : ℓ u = 1)
       (fun z : E ↦ (⟨z, (v + a • fun z ↦ χ z • Z z) z⟩ : TangentBundle 𝓘(ℝ, E) E)) :=
     contMDiff_vectorSpace_iff_contDiff.2 ((contMDiff_vectorSpace_iff_contDiff.1 hv).add
       (((hχ.smul hZ).of_le (by simp)).const_smul a))
-  have haΨ : ContDiff ℝ 2 fun s ↦ a * Ψ s := contDiff_const.mul (hΨ.of_le (by simp))
+  have haΨ : Differentiable ℝ fun s ↦ a * Ψ s :=
+    (hΨ.differentiable (by simp)).const_mul a
   -- The perturbed field is the dilation field of `s ↦ a * Ψ s` near the axis segment.
   set U₁ : Set E := ball 0 r ∩ (interior (χ ⁻¹' {1}) ∪ ℓ ⁻¹' (Icc s₀ s₁)ᶜ)
   have hwU : EqOn (v + a • fun z ↦ χ z • Z z) (transverseDilationField u ℓ fun s ↦ a * Ψ s) U₁ :=

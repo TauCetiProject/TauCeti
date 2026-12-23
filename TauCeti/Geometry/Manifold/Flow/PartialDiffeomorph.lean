@@ -8,7 +8,6 @@ module
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Flow.Basic
 import TauCeti.Geometry.Manifold.Flow.Locality
-import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Topology.Order.Interval.Basic
 import TauCeti.Geometry.Manifold.VectorField.Chart.PartialDiffeomorph
 
@@ -101,40 +100,9 @@ theorem flowOf_eq_symm_flowOf
     (fun s hs ↦ Φ.symm.mdifferentiableAt hn (hsub hs).2)
     (fun s hs ↦ Φ.mfderiv_symm_apply_eq_of_mfderiv_apply_eq hn hXY (hsub hs).2)
   have hγ0 : γ 0 = x := (congrArg Φ.symm (flowOf_zero Y (Φ x))).trans (Φ.left_inv hx)
-  have htx := hγ.subset_maximalIntegralCurveInterval h0 hγ0 ht'
-  refine ⟨mem_flowDomain.mpr htx, ?_⟩
-  rw [flowOf_apply]
-  obtain ⟨δ, a, b, hδ, hδ0, ha, hb, he⟩ :=
-    exists_isMIntegralCurveOn_maximalIntegralCurve_eq htx
-  -- Near a meeting time both curves stay in the source. Their images solve the same equation
-  -- for `Y`, so the meeting times form an open and closed subset of the common interval.
-  set U := Ioo l r ∩ Ioo a b
-  have hU : IsOpen U := isOpen_Ioo.inter isOpen_Ioo
-  have : PreconnectedSpace U := Subtype.preconnectedSpace
-    ((ordConnected_Ioo.inter ordConnected_Ioo).isPreconnected)
-  have hc : IsClosed {s : U | δ s = γ s} :=
-    isClosed_eq (hδ.continuousOn.mono (show U ⊆ Ioo a b from inter_subset_right)).domRestrict
-      (hγ.continuousOn.mono inter_subset_left).domRestrict
-  have ho : IsOpen {s : U | δ s = γ s} := by
-    rw [isOpen_iff_mem_nhds]
-    intro s hs
-    change δ s = γ s at hs
-    have hnear : ∀ᶠ w in 𝓝 (s : ℝ), δ w ∈ Φ.source :=
-      (hδ.continuousOn.continuousAt (Ioo_mem_nhds s.property.2.1 s.property.2.2)).eventually
-        (Φ.open_source.mem_nhds (hs.symm ▸ Φ.map_target (hsub s.property.1).2))
-    obtain ⟨c, d, hcd, hsub'⟩ := mem_nhds_iff_exists_Ioo_subset.mp
-      (inter_mem (hU.mem_nhds s.property) hnear)
-    have hd (w : ℝ) (hw : w ∈ Ioo c d) : δ w ∈ Φ.source := (hsub' hw).2
-    have hδ' := (hδ.mono fun _ hw ↦ (hsub' hw).1.2).map_of_mfderiv_eq
-      (fun w hw ↦ Φ.mdifferentiableAt hn (hd w hw)) (fun w hw ↦ hXY _ (hd w hw))
-    have hEq := hδ'.eqOn_of_isPreconnected (hη.mono fun _ hw ↦ (hsub' hw).1.1)
-      isPreconnected_Ioo hcd (fun _ _ ↦ hY.contMDiffAt)
-      ((congrArg Φ hs).trans (Φ.right_inv (hsub s.property.1).2))
-    filter_upwards [continuous_subtypeVal.continuousAt.preimage_mem_nhds
-      (isOpen_Ioo.mem_nhds hcd)] with w hw
-    exact (Φ.left_inv (hd w hw)).symm.trans (congrArg Φ.symm (hEq hw))
-  have hall := IsClopen.eq_univ ⟨hc, ho⟩ ⟨⟨0, h0, ha⟩, hδ0.trans hγ0.symm⟩
-  exact he.trans (Set.eq_univ_iff_forall.mp hall ⟨t, ht', hb⟩)
+  exact hγ.flowOf_eq_of_injOn h0 hγ0 ht' Φ.open_source
+    (fun _ hw ↦ Φ.map_target (hsub hw).2) Φ.injOn (fun _ hw ↦ Φ.mdifferentiableAt hn hw)
+    hXY (fun _ _ ↦ hY.contMDiffAt)
 
 variable [BoundarylessManifold I' M'] [CompleteSpace E']
 

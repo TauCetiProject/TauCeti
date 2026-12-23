@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.Basic
 import TauCeti.Topology.Order.Interval.Basic
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 
 /-!
 # Flows depend only on the field near a trajectory
@@ -17,6 +18,13 @@ identifies the trajectory with the restriction of the maximal trajectory of `w` 
 point (`TauCeti.flowOf_eq_of_forall_mem_Ioo`). In particular, agreement on an open set containing
 a closed trajectory segment suffices without any regularity of `w` outside that open set
 (`TauCeti.flowOf_eq_of_eqOn`).
+
+There is another way to establish uniqueness in the source. If a differentiable injection
+on the open set relates the field to a field that is `C¹` along the mapped trajectory,
+`IsMIntegralCurveOn.flowOf_eq_of_injOn` identifies the original trajectory with the flow.
+In particular, a change of coordinates sending a family of curves to translations suffices
+(`TauCeti.flowOf_eq_of_eqOn_of_straightening`). Only the equations inside the open set
+are needed, and it suffices to verify the translation identity near time zero.
 
 Now suppose the manifold is boundaryless and the model space is complete.
 If `w` agrees with `v` on an open set `U`
@@ -79,6 +87,95 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [T2Space M] [IsManifold I 1 M]
   {v w : (x : M) → TangentSpace I x} {U : Set M} {x : M} {t : ℝ}
+
+section Straightening
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
+
+omit [IsManifold I 1 M] in
+/-- An integral curve inside an open set is the selected flow there when a differentiable
+injection on the set carries its field to a field with local uniqueness. Only the target field
+must be C¹, along the image of the curve. -/
+theorem _root_.IsMIntegralCurveOn.flowOf_eq_of_injOn [T2Space M'] [IsManifold I' 1 M']
+    {γ : ℝ → M} {l r : ℝ} {X : (x : M) → TangentSpace I x}
+    {Y : (y : M') → TangentSpace I' y} {V : Set M} {f : M → M'}
+    (hγ : IsMIntegralCurveOn γ X (Ioo l r)) (h0 : (0 : ℝ) ∈ Ioo l r) (hγ0 : γ 0 = x)
+    (ht : t ∈ Ioo l r) (hV : IsOpen V) (hγV : MapsTo γ (Ioo l r) V) (hinj : InjOn f V)
+    (hf : ∀ z ∈ V, MDifferentiableAt I I' f z)
+    (hXY : ∀ z ∈ V, mfderiv I I' f z (X z) = Y (f z))
+    (hY : ∀ s ∈ Ioo l r, CMDiffAt 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')) (f (γ s))) :
+    (t, x) ∈ flowDomain X ∧ flowOf X t x = γ t := by
+  have hη := hγ.map_of_mfderiv_eq (fun _ hw ↦ hf _ (hγV hw)) (fun _ hw ↦ hXY _ (hγV hw))
+  have htx := hγ.subset_maximalIntegralCurveInterval h0 hγ0 ht
+  refine ⟨mem_flowDomain.mpr htx, ?_⟩
+  rw [flowOf_apply]
+  obtain ⟨δ, a, b, hδ, hδ0, ha, hb, he⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq htx
+  -- Near a meeting time both curves stay in the source. Their images solve the same equation
+  -- for `Y`, so the meeting times form an open and closed subset of the common interval.
+  set U := Ioo l r ∩ Ioo a b
+  have hU : IsOpen U := isOpen_Ioo.inter isOpen_Ioo
+  have : PreconnectedSpace U := Subtype.preconnectedSpace
+    ((ordConnected_Ioo.inter ordConnected_Ioo).isPreconnected)
+  have hc : IsClosed {s : U | δ s = γ s} :=
+    isClosed_eq (hδ.continuousOn.mono (show U ⊆ Ioo a b from inter_subset_right)).domRestrict
+      (hγ.continuousOn.mono inter_subset_left).domRestrict
+  have ho : IsOpen {s : U | δ s = γ s} := by
+    rw [isOpen_iff_mem_nhds]
+    intro s hs
+    change δ s = γ s at hs
+    have hnear : ∀ᶠ w in 𝓝 (s : ℝ), δ w ∈ V :=
+      (hδ.continuousOn.continuousAt (Ioo_mem_nhds s.property.2.1 s.property.2.2)).eventually
+        (hV.mem_nhds (hs.symm ▸ hγV s.property.1))
+    obtain ⟨c, d, hcd, hsub'⟩ := mem_nhds_iff_exists_Ioo_subset.mp
+      (inter_mem (hU.mem_nhds s.property) hnear)
+    have hd (w : ℝ) (hw : w ∈ Ioo c d) : δ w ∈ V := (hsub' hw).2
+    have hδ' := (hδ.mono fun _ hw ↦ (hsub' hw).1.2).map_of_mfderiv_eq
+      (fun w hw ↦ hf _ (hd w hw)) (fun w hw ↦ hXY _ (hd w hw))
+    have hEq := (hη.mono fun _ hw ↦ (hsub' hw).1.1).eqOn_of_isPreconnected hδ'
+      isPreconnected_Ioo hcd (fun w hw ↦ hY w (hsub' hw).1.1) (congrArg f hs.symm)
+    filter_upwards [continuous_subtypeVal.continuousAt.preimage_mem_nhds
+      (isOpen_Ioo.mem_nhds hcd)] with w hw
+    exact hinj (hd w hw) (hγV (hsub' hw).1.1) (hEq hw).symm
+  have hall := IsClopen.eq_univ ⟨hc, ho⟩ ⟨⟨0, h0, ha⟩, hδ0.trans hγ0.symm⟩
+  exact he.trans (Set.eq_univ_iff_forall.mp hall ⟨t, ht, hb⟩)
+
+/-- If a differentiable injection straightens a family of integral curves into translations,
+the selected flow of any field agreeing on an open set follows those curves as long as they
+stay in the set. No regularity of either field is needed. -/
+theorem flowOf_eq_of_eqOn_of_straightening {v w : E → E} {φ : ℝ → E → E}
+    {f : E → E'} {u : E'} {z : E} {V : Set E}
+    (hφ : ∀ y ∈ V, ∀ s, φ s y ∈ V → HasDerivAt (fun r ↦ φ r y) (v (φ s y)) s)
+    (h0 : ∀ y, φ 0 y = y) (hf : ∀ y ∈ V, DifferentiableAt ℝ f y) (hi : InjOn f V)
+    (he : ∀ y ∈ V, ∀ᶠ s in 𝓝 0, f (φ s y) = f y + s • u)
+    (hV : IsOpen V) (hw : EqOn w v V) (hz : ∀ s ∈ uIcc 0 t, φ s z ∈ V) :
+    (t, z) ∈ flowDomain (I := 𝓘(ℝ, E)) w ∧ flowOf (I := 𝓘(ℝ, E)) w t z = φ t z := by
+  have hz₀ : z ∈ V := h0 z ▸ hz 0 left_mem_uIcc
+  have hS : IsOpen {s | φ s z ∈ V} := isOpen_iff_mem_nhds.mpr fun s hs ↦
+    (hφ z hz₀ s hs).continuousAt.eventually (hV.mem_nhds hs)
+  obtain ⟨l, r, hseg, hstay⟩ := hS.exists_Ioo_subset_of_uIcc_subset fun s hs ↦ hz s hs
+  have hγ : IsMIntegralCurveOn (I := 𝓘(ℝ, E)) (fun s ↦ φ s z) w (Ioo l r) := by
+    apply isMIntegralCurveOn_iff_isIntegralCurveOn.mpr
+    intro s hs
+    exact ((hφ z hz₀ s (hstay hs)).congr_deriv (hw (hstay hs)).symm).hasDerivWithinAt
+  refine hγ.flowOf_eq_of_injOn (hseg left_mem_uIcc) (h0 z) (hseg right_mem_uIcc) hV
+    (fun s hs ↦ hstay hs) hi (fun y hy ↦ (hf y hy).mdifferentiableAt) (Y := fun _ ↦ u) ?_
+    (fun _ _ ↦ (contMDiff_vectorSpace_iff_contDiff.2 contDiff_const).contMDiffAt)
+  intro y hy
+  have hfy : HasFDerivAt f (fderiv ℝ f y) (φ 0 y) := by
+    rw [h0]
+    exact (hf y hy).hasFDerivAt
+  have hD := hfy.comp_hasDerivAt (0 : ℝ) (hφ y hy 0 (by rwa [h0]))
+  rw [h0] at hD
+  rw [mfderiv_eq_fderiv, hw hy]
+  change fderiv ℝ f y (v y) = u
+  have ha : HasDerivAt (fun s : ℝ ↦ f y + s • u) u 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const u).const_add (f y)
+  exact hD.unique (ha.congr_of_eventuallyEq (he y hy))
+
+end Straightening
 
 /-- **A trajectory along which two fields agree.** Suppose the flow of a `C¹` field `v` through
 `x` is defined on an open interval containing zero. If `w` agrees with `v` and is `C¹` at every
