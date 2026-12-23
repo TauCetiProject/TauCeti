@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Reexpansion
+import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Comaximal
@@ -45,8 +46,9 @@ linear factors over `ℤ_11`, and expanding at only one of its roots in `ℤ_11`
 * `TauCeti.CycloCompletion.primeToPTaylorEquiv_apply`,
   `TauCeti.CycloCompletion.taylorAt_primeToPTaylorEquiv_symm`: its components are the Taylor
   expansions.
-* `TauCeti.CycloCompletion.eq_of_forall_not_dvd_taylorAt_eq`: an element of `R[q]^{>0}` is
-  determined by its expansions at the orders prime to `p`.
+* `TauCeti.CycloCompletion.eq_of_forall_not_dvd_taylorAt_eq`: if `R` is only `p`-adically
+  separated, an element of `R[q]^{>0}` is still determined by its expansions at the orders prime
+  to `p`.
 * `TauCeti.CycloCompletion.exists_forall_taylorAt_eq_iff_cyclotomicReexpand`: the image of the
   expansions at all orders.
 
@@ -74,11 +76,12 @@ private theorem isCoprime_cyclotomic_of_mem_range_mul_prime_pow (m n : {m : ℕ 
     ∀ a ∈ Set.range fun k ↦ (m : ℕ) * p ^ k, ∀ b ∈ Set.range fun k ↦ (n : ℕ) * p ^ k,
       IsCoprime (cyclotomic a R) (cyclotomic b R) := by
   rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
-  exact isCoprime_cyclotomic_mul_prime_pow_of_ne hp.out
-    (fun q hq hqp ↦ Ring.isUnit_natCast_of_coprime_of_mem_jacobson
+  have hu (k : {m : ℕ // ¬p ∣ m}) : IsUnit ((k : ℕ) : R) :=
+    Ring.isUnit_natCast_of_coprime_of_mem_jacobson
       (IsAdicComplete.le_jacobson _ (mem_span_singleton_self _))
-      ((Nat.coprime_primes hp.out hq).2 hqp.symm))
-    m.property n.property (Subtype.coe_injective.ne hmn) i j
+      (hp.out.coprime_iff_not_dvd.2 k.property)
+  exact isCoprime_cyclotomic_mul_prime_pow_of_ne hp.out (hu m) (hu n) m.property n.property
+    (Subtype.coe_injective.ne hmn) i j
 
 omit hp in
 private theorem pos_of_not_dvd (m : {m : ℕ // ¬p ∣ m}) : 0 < (m : ℕ) :=
@@ -136,14 +139,22 @@ theorem taylorAt_primeToPTaylorEquiv_symm
   rw [← primeToPTaylorEquiv_apply R p _ ⟨m, hpm⟩, AlgEquiv.apply_symm_apply]
 
 variable {R} in
-/-- Over a `p`-adically complete ring, an element of `R[q]^{>0}` is determined by its Taylor
-expansions at the orders not divisible by `p`. -/
-theorem eq_of_forall_not_dvd_taylorAt_eq {x y : CycloCompletion R {n | 0 < n}}
+omit [IsAdicComplete (span {(p : R)}) R] in
+/-- Over a `p`-adically separated ring, for instance `ℤ` or `ℤ_p`, an element of `R[q]^{>0}` is
+determined by its Taylor expansions at the orders not divisible by `p`. -/
+theorem eq_of_forall_not_dvd_taylorAt_eq [IsHausdorff (span {(p : R)}) R]
+    {x y : CycloCompletion R {n | 0 < n}}
     (h : ∀ (m : ℕ) (hm : 0 < m), ¬p ∣ m →
       taylorAt (S := {n | 0 < n}) hm _ (aeval_root_cyclotomic R R m) x =
-        taylorAt (S := {n | 0 < n}) hm _ (aeval_root_cyclotomic R R m) y) : x = y :=
-  (primeToPTaylorEquiv R p).injective <| funext fun m ↦ by
-    simpa only [primeToPTaylorEquiv_apply] using h m _ m.property
+        taylorAt (S := {n | 0 < n}) hm _ (aeval_root_cyclotomic R R m) y) : x = y := by
+  -- The coefficients embed into the `p`-adic completion `R'`, over which the expansions at the
+  -- orders prime to `p` are the components of an isomorphism.
+  let R' := AdicCompletion (span {(p : R)}) R
+  refine map_injective (φ := algebraMap R R') (AdicCompletion.of_injective _ R) _
+    ((primeToPTaylorEquiv R' p).injective (funext fun m ↦ ?_))
+  rw [primeToPTaylorEquiv_apply, primeToPTaylorEquiv_apply, taylorAt_map_algebraMap,
+    taylorAt_map_algebraMap, taylorAt_eq_map_taylorAt_root, h m _ m.property,
+    ← taylorAt_eq_map_taylorAt_root]
 
 variable {R} in
 /-- **The image of the Taylor expansions at all orders.** Let `R` be a `p`-adically complete ring,

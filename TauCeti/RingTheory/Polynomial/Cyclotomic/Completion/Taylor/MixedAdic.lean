@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.MixedAdic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Singleton
 
@@ -40,8 +41,9 @@ expansion of `R[q]^S` at `z_n`, which is therefore bijective
 
 * `TauCeti.CycloCompletion.mixedAdicTaylorEquiv_of`,
   `TauCeti.CycloCompletion.mixedAdicTaylorEquiv_of_X`: the chart on polynomials, and on `q`.
-* `TauCeti.CycloCompletion.mixedAdicTaylorEquiv_mixedAdicEquiv`: the chart is the Taylor expansion
-  of the cyclotomic completion.
+* `TauCeti.CycloCompletion.mixedAdicTaylorEquiv_mixedAdicEquiv`,
+  `TauCeti.CycloCompletion.mixedAdicTaylorEquiv_mulPrimePowMixedAdicEquiv`: the chart is the Taylor
+  expansion of the cyclotomic completion, in general and for a `p`-chain.
 * `TauCeti.CycloCompletion.taylorAt_root_bijective_of_forall_dvd_pow`: the Taylor expansion of
   `R[q]^S` at `z_n` is bijective.
 
@@ -98,6 +100,17 @@ theorem mixedAdicTaylorEquiv_mixedAdicEquiv (hn : n ∈ S)
   rw [mixedAdicTaylorEquiv, AlgEquiv.trans_apply,
     ← mixedAdicEquiv_restrict hS hnS (Set.mem_singleton n), AlgEquiv.symm_apply_apply,
     AlgEquiv.ofBijective_apply, taylorAt_restrict]
+
+/-- The chart carries the image of `x ∈ R[q]^S`, for a `p`-chain `S = {n p ^ k | k ≥ 0}`, in the
+`(Φ_n, J)`-adic completion to the Taylor expansion of `x` at `z_n`. -/
+@[simp]
+theorem mixedAdicTaylorEquiv_mulPrimePowMixedAdicEquiv {p : ℕ} (hp : p.Prime) (hpJ : (p : R) ∈ J)
+    (hsep : (cyclotomic n R).Separable) (x : CycloCompletion R (Set.range fun k ↦ n * p ^ k)) :
+    mixedAdicTaylorEquiv J hsep (mulPrimePowMixedAdicEquiv n hp hpJ x) =
+      taylorAt (Set.mem_range.2 ⟨0, by simp⟩) _ (aeval_root_cyclotomic R R n) x := by
+  rw [mulPrimePowMixedAdicEquiv_eq_mixedAdicEquiv hp hpJ (Set.mem_range.2 ⟨0, by simp⟩)
+    (exists_cyclotomic_dvd_pow_of_mem_range_mul_prime_pow n hp hpJ),
+    mixedAdicTaylorEquiv_mixedAdicEquiv]
 
 /-- The chart carries a polynomial to its Taylor expansion at `z_n`. -/
 @[simp]

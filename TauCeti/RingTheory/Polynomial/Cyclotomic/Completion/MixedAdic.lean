@@ -42,6 +42,8 @@ quotients of `ℤ_p[q]` by products of cyclotomic polynomials are already `p`-ad
 * `TauCeti.CycloCompletion.mixedAdicEquiv_restrict`: compatibility with restriction of orders.
 * `TauCeti.CycloCompletion.restrict_bijective_of_forall_dvd_pow`: the restriction between two sets
   of orders as above is bijective.
+* `TauCeti.CycloCompletion.mulPrimePowMixedAdicEquiv_eq_mixedAdicEquiv`: the isomorphism for a
+  `p`-chain is a case of `mixedAdicEquiv`.
 * `TauCeti.CycloCompletion.evalₐ_mulPrimePowMixedAdicEquiv_of_proj_eq_mk`,
   `TauCeti.CycloCompletion.mulPrimePowMixedAdicEquiv_fromPoly`,
   `TauCeti.CycloCompletion.mulPrimePowMixedAdicEquiv_symm_of`: the coordinates of the isomorphism
@@ -154,6 +156,13 @@ noncomputable def mulPrimePowMixedAdicEquiv (n : ℕ) (hp : p.Prime) (hpJ : (p :
   mixedAdicEquiv ⟨0, by simp⟩ (exists_cyclotomic_dvd_pow_of_mem_range_mul_prime_pow n hp hpJ)
 
 variable (hp : p.Prime) (hpJ : (p : R) ∈ J)
+
+/-- The isomorphism along a `p`-chain is a case of `mixedAdicEquiv`. -/
+theorem mulPrimePowMixedAdicEquiv_eq_mixedAdicEquiv (hn : n ∈ Set.range fun k ↦ n * p ^ k)
+    (hS : ∀ m ∈ Set.range fun k ↦ n * p ^ k,
+      ∃ k, cyclotomic m (R ⧸ J) ∣ cyclotomic n (R ⧸ J) ^ k) :
+    mulPrimePowMixedAdicEquiv n hp hpJ = mixedAdicEquiv hn hS :=
+  (rfl)
 
 /-- The coordinate equation along a `p`-chain: for an index `f` in the `N`-th power of `(Φ_n, J)`,
 a polynomial representing `x` modulo `f` represents the image of `x` modulo that power. -/
