@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
-import TauCeti.Algebra.Polynomial.Laurent.Units
 
 /-!
 # Powers of divided powers in the specialized integral form
@@ -61,21 +60,6 @@ private theorem quantumDividedPower_pow_laurentParameter (i : ι)
     ← algebraMap_smul (FractionRing ℤ[T;T⁻¹]) (laurentEval (genericUnit ℤ ^ D.symmetrizer i) _),
     algebraMap_laurentEval_genericUnit_pow, map_prod]
   simp [laurentEval_laurentQuantumBinomial]
-
-variable {R} in
-private theorem algebraMap_laurentEval_prod_eq_zero (d : ℕ) {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0)
-    (h : algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ (d * n))
-      (laurentQuantumInteger m)) = 0) :
-    algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d)
-      (∏ j ∈ range m, laurentQuantumBinomial ((j + 1) * n) n)) = 0 := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
-  have h' : algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d)
-      (laurentEval (genericUnit ℤ ^ n) (laurentQuantumInteger (m + 1 : ℕ)))) = 0 := by
-    refine (congrArg _ (laurentEval_laurentEval_genericUnit_pow (genericUnit ℤ ^ d) n _)).trans ?_
-    rw [← pow_mul]
-    exact h
-  rw [Nat.succ_eq_add_one, prod_range_succ, laurentQuantumBinomial_mul_right _ hn, map_mul, map_mul,
-    map_mul, map_mul, h', zero_mul, mul_zero]
 
 /-- A power of `Eᵢ^(n)` in `U_R`: `(Eᵢ^(n))^m = (∏_{j < m} [(j + 1) n choose n]) Eᵢ^(m n)`, with
 the Gaussian binomials in the parameter `v^dᵢ`. -/

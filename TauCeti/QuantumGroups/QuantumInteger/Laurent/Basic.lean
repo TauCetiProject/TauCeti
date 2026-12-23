@@ -177,9 +177,9 @@ theorem laurentEval_laurentQuantumInteger_of_sq_eq_one {A : Type*} [Ring A] {w :
         mul_one]
     rw [laurentQuantumInteger_neg, map_neg, key, h, Int.cast_neg, Int.cast_natCast, mul_neg]
 
-/-- If `v² = 1` in a commutative ring `R` over `ℤ[v, v⁻¹]`, and the integer `m` is zero in `R`, then
-the quantum integer `[m]` in any parameter `v^d` is zero in `R`. -/
-theorem algebraMap_laurentEval_laurentQuantumInteger_eq_zero {R : Type*} [CommRing R]
+/-- If `v² = 1` in a ring `R` that is an algebra over `ℤ[v, v⁻¹]`, and the integer `m` is zero in
+`R`, then the quantum integer `[m]` in any parameter `v^d` is zero in `R`. -/
+theorem algebraMap_laurentEval_laurentQuantumInteger_eq_zero {R : Type*} [Ring R]
     [Algebra ℤ[T;T⁻¹] R] (hq : algebraMap ℤ[T;T⁻¹] R (T 1) ^ 2 = 1) (d : ℕ) {m : ℤ}
     (hm : (m : R) = 0) :
     algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d) (laurentQuantumInteger m)) = 0 := by
@@ -223,6 +223,8 @@ theorem laurentQuantumInteger_add (a b : ℤ) :
   simp only [map_add, map_mul, laurentEval_T, laurentEval_laurentQuantumInteger hu,
     Units.val_zpow_eq_zpow_val, quantumInteger_add]
 
+-- The statement and the proof of `Units.laurentEval_laurentQuantumInteger_mul` are shared with
+-- https://github.com/TauCetiProject/TauCeti/pull/65331, which adds the same theorem.
 /-- **The product formula for quantum integers**: `[m n]_u = [m]_u [n]_{u^m}` at a unit `u` of a
 ring. -/
 theorem _root_.Units.laurentEval_laurentQuantumInteger_mul {A : Type*} [Ring A] (u : Aˣ)
@@ -292,7 +294,7 @@ theorem algebraMap_laurentEval_genericUnit_pow (d : ℕ) (p : ℤ[T;T⁻¹]) :
     algebraMap ℤ[T;T⁻¹] K (laurentEval (R := ℤ) (genericUnit ℤ ^ d) p) =
       laurentEval (R := ℤ) (laurentParameterUnit K ^ d) p :=
   (algebraMap_eq_laurentEval_laurentParameter _).trans
-    (laurentEval_laurentEval_genericUnit_pow _ d p)
+    (Units.laurentEval_laurentEval_genericUnit_pow _ d p)
 
 /-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `v^n`. -/
 theorem laurentParameter_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]
