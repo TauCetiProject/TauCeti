@@ -99,30 +99,19 @@ theorem summable_weilForm {g h : ℝ → ℂ} {N M : ℕ} (hNM : 2 ≤ N + M)
     (a := (0 : ℝ)) (b := 1))
   obtain ⟨Ch, -, hCh⟩ := exists_one_add_abs_im_pow_mul_norm_mellin_le hh hhc (isCompact_Icc
     (a := (0 : ℝ)) (b := 1))
-  have hs : Summable fun ρ : ℂ ↦ (zetaZeroMult ρ : ℝ) / (1 + ρ.im ^ 2) := by
-    simpa only [← zetaZeroMult_def] using riemannZeta_zeros_summable_ordinate
-  refine (hs.mul_left (Cg * Ch)).of_norm_bounded fun ρ ↦ ?_
-  rcases eq_or_ne (zetaZeroMult ρ) 0 with hρ | hρ
-  · simp [hρ]
-  obtain ⟨h0, h1⟩ := re_mem_Ioo_of_zetaZeroMult_ne_zero hρ
+  refine (summable_zetaZeroMult_smul_of_one_add_abs_im_sq_mul_norm_le (C := Cg * Ch)
+    fun ρ ⟨h0, h1⟩ ↦ ?_).congr fun ρ ↦ nsmul_eq_mul _ _
   -- both transforms are evaluated on the critical strip, at points of ordinate `±Im ρ`
   have hgρ := hCg ρ ⟨h0.le, h1.le⟩
   have hhρ := hCh (1 - conj ρ) (by simp only [sub_re, one_re, conj_re, mem_Icc]; grind)
   simp only [sub_im, one_im, conj_im, zero_sub, neg_neg] at hhρ
-  have hA : 1 + ρ.im ^ 2 ≤ (1 + |ρ.im|) ^ (N + M) :=
-    calc 1 + ρ.im ^ 2 ≤ (1 + |ρ.im|) ^ 2 := by nlinarith [abs_nonneg ρ.im, sq_abs ρ.im]
-      _ ≤ _ := pow_le_pow_right₀ (by linarith [abs_nonneg ρ.im]) hNM
-  have key : ‖mellin g ρ‖ * ‖mellin h (1 - conj ρ)‖ * (1 + ρ.im ^ 2) ≤ Cg * Ch :=
-    calc _ ≤ ‖mellin g ρ‖ * ‖mellin h (1 - conj ρ)‖ * (1 + |ρ.im|) ^ (N + M) := by gcongr
-      _ = ((1 + |ρ.im|) ^ N * ‖mellin g ρ‖) * ((1 + |ρ.im|) ^ M * ‖mellin h (1 - conj ρ)‖) := by
-        ring
-      _ ≤ Cg * Ch := by gcongr
-  rw [norm_mul, norm_mul, norm_conj, Complex.norm_natCast, mul_div_assoc',
-    le_div_iff₀ (by positivity)]
-  calc (zetaZeroMult ρ : ℝ) * (‖mellin g ρ‖ * ‖mellin h (1 - conj ρ)‖) * (1 + ρ.im ^ 2) =
-        zetaZeroMult ρ * (‖mellin g ρ‖ * ‖mellin h (1 - conj ρ)‖ * (1 + ρ.im ^ 2)) := by ring
-    _ ≤ zetaZeroMult ρ * (Cg * Ch) := by gcongr
-    _ = _ := by ring
+  have hA : (1 + |ρ.im|) ^ 2 ≤ (1 + |ρ.im|) ^ (N + M) :=
+    pow_le_pow_right₀ (by linarith [abs_nonneg ρ.im]) hNM
+  rw [norm_mul, norm_conj]
+  calc _ ≤ (1 + |ρ.im|) ^ (N + M) * (‖mellin g ρ‖ * ‖mellin h (1 - conj ρ)‖) := by gcongr
+    _ = ((1 + |ρ.im|) ^ N * ‖mellin g ρ‖) * ((1 + |ρ.im|) ^ M * ‖mellin h (1 - conj ρ)‖) := by
+      ring
+    _ ≤ Cg * Ch := by gcongr
 
 /-- Weil's form `W(g, h)` is the sum over the zeros of the Mellin transform of the autocorrelation
 `x ↦ ∫₀^∞ conj (h t) g(xt) dt`, provided the Mellin transforms of `g` and `h` converge absolutely

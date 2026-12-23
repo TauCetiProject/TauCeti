@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Chebyshev
 public import Mathlib.NumberTheory.LSeries.Basic
+public import Mathlib.NumberTheory.LSeries.Dirichlet
 public import TauCeti.Analysis.MellinInversion
 public import TauCeti.Analysis.MellinTransform.SmoothCutoff
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
@@ -48,6 +49,11 @@ Two weights are recorded.
 * `TauCeti.hasSum_mul_mellinInv`: the smoothed sum of a general Dirichlet series against the
   weight `mellinInv σ F`.
 * `TauCeti.LSeries.hasSum_mul_mellinInv`: the same formula for `LSeries`.
+* `TauCeti.LSeries.hasSum_mul_of_mellinConvergent`: by Mellin inversion, `∑ₙ f(n) ψ(n)` is the
+  Mellin inverse at `1` of `mellin ψ (s) L(f, s)`, for a weight `ψ` whose Mellin transform
+  converges absolutely and is integrable on the line.
+* `TauCeti.hasSum_vonMangoldt_mul_of_mellinConvergent`: the case `f = Λ`, on a line
+  `Re s = c > 1`, where `L(Λ, s) = -ζ'/ζ(s)`.
 * `TauCeti.hasSum_mellinInv_Gamma_mul`, `TauCeti.LSeries.hasSum_mellinInv_Gamma_mul_LSeries`: the
   exponentially smoothed sums.
 * `TauCeti.LSeries.hasSum_mul_smoothCutoff`: the sum `∑ₙ a(n) χ_ε(n / X)` as an inverse Mellin
@@ -161,6 +167,44 @@ theorem LSeries.hasSum_mul_mellinInv {f : ℕ → ℂ} {σ : ℝ} {F : ℂ → �
   · ext n
     rcases eq_or_ne n 0 with rfl | hn <;> simp [a, *]
   · simp only [hL]
+
+/-- **Sums of an `LSeries` against a Mellin-convergent weight.** Let `f 0 = 0`, let the L-series
+of `f` converge absolutely on the line `Re s = c`, and let `ψ` have an absolutely convergent
+Mellin transform on that line, integrable along it, with `ψ` continuous at every `n` where
+`f n ≠ 0`. Then `∑ₙ f(n) ψ(n)` is the Mellin inverse at `1` of `mellin ψ (s) L(f, s)` on that
+line. -/
+theorem LSeries.hasSum_mul_of_mellinConvergent {f : ℕ → ℂ} (hf : f 0 = 0) {ψ : ℝ → ℂ} {c : ℝ}
+    (hs : LSeriesSummable f c) (hψ : MellinConvergent ψ c) (hv : VerticalIntegrable (mellin ψ) c)
+    (hcont : ∀ n : ℕ, f n ≠ 0 → ContinuousAt ψ n) :
+    HasSum (fun n : ℕ ↦ f n * ψ n) (mellinInv c (fun s ↦ mellin ψ s * LSeries f s) 1) := by
+  refine (LSeries.hasSum_mul_mellinInv hv hs one_pos).congr_fun fun n ↦ ?_
+  rcases eq_or_ne (f n) 0 with h | h
+  · simp [h]
+  have hn : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero fun hn ↦ h (hn ▸ hf))
+  rw [mul_one, mellinInv_mellin_eq c ψ hn hψ hv (hcont n h)]
+
+open ArithmeticFunction in
+/-- **Sums of the von Mangoldt function against a Mellin-convergent weight.** Let `c > 1`, and let
+`ψ` have an absolutely convergent Mellin transform `Ψ` on `Re s = c`, integrable along that line,
+with `ψ` continuous at the prime powers. Then
+`∑ₙ Λ(n) ψ(n) = -(2π)⁻¹ ∫ (ζ'/ζ)(c + it) Ψ(c + it) dt`. -/
+theorem hasSum_vonMangoldt_mul_of_mellinConvergent {ψ : ℝ → ℂ} {c : ℝ} (hc : 1 < c)
+    (hψ : MellinConvergent ψ c) (hv : VerticalIntegrable (mellin ψ) c)
+    (hcont : ∀ n : ℕ, Λ n ≠ 0 → ContinuousAt ψ n) :
+    HasSum (fun n : ℕ ↦ (Λ n : ℂ) * ψ n)
+      (-((2 * π : ℂ)⁻¹ * ∫ t : ℝ, logDeriv riemannZeta (c + t * I) * mellin ψ (c + t * I))) := by
+  have h := LSeries.hasSum_mul_of_mellinConvergent (f := fun n ↦ (Λ n : ℂ)) (by simp)
+    (LSeriesSummable_vonMangoldt (by simpa using hc)) hψ hv
+    fun n hn ↦ hcont n fun h ↦ hn (by simp [h])
+  convert h using 1
+  have hL (t : ℝ) : mellin ψ (c + t * I) * LSeries (fun n ↦ (Λ n : ℂ)) (c + t * I) =
+      -(logDeriv riemannZeta (c + t * I) * mellin ψ (c + t * I)) := by
+    rw [LSeries_vonMangoldt_eq_deriv_riemannZeta_div (by simpa using hc), logDeriv_apply]
+    ring
+  simp only [mellinInv, ofReal_one, one_cpow, one_smul, hL, integral_neg, smul_neg,
+    Complex.real_smul]
+  push_cast
+  ring
 
 /-- **Smoothed sums of an `LSeries`.** If `f 0 = 0` and the L-series of `f` converges absolutely on
 the line `Re s = σ > 0`, then for `x > 0` the smoothed sum `∑ₙ f(n) e^{-n x}` is the Mellin

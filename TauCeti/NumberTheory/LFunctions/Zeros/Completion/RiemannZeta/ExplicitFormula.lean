@@ -11,7 +11,10 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Multi
 import TauCeti.Analysis.Contour.Residue.LogDeriv
 import TauCeti.Analysis.Contour.Residue.Rectangle
 import TauCeti.Analysis.MellinTransform.Decay
-import TauCeti.Analysis.SpecialFunctions.Gamma.SectorialDigamma
+import TauCeti.Analysis.SpecialFunctions.Gamma.LogDeriv.Bound
+import TauCeti.Analysis.SpecialFunctions.Integrability.LogQuadraticDecay
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
+import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 import TauCeti.NumberTheory.LSeries.RiemannZeta.FunctionalEquation
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.Basic
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.Window
@@ -35,8 +38,6 @@ autocorrelation) is compared with the primes, for instance in Yoshida's local po
 ## Main results
 
 * `TauCeti.LFunctions.summable_zetaZeroMult_mul_mellin`: the zero side converges absolutely.
-* `TauCeti.hasSum_vonMangoldt_mul_of_mellinConvergent`: Mellin inversion turns the integral of
-  `-(ζ'/ζ)(s) (mellin ψ)(s)` along a line `Re s = c > 1` into `∑_n Λ(n) ψ(n)`.
 * `TauCeti.LFunctions.riemannZeta_weilExplicitFormula`: Weil's explicit formula.
 
 ## Proof
@@ -50,7 +51,8 @@ place of `Φ(s)`. Along heights `T` at which `ζ'/ζ` is `O(log² T)` on the who
 segment (`TauCeti.riemannZeta_safe_height`), the horizontal edges tend to `0`, because `Φ`
 decays like `|Im s|⁻²` on vertical strips. On `Re s = 2`, `Λ'/Λ = Γℝ'/Γℝ + ζ'/ζ`, and the
 Dirichlet series `-ζ'/ζ = ∑ Λ(n) n⁻ˢ` together with Mellin inversion for `φ` and for
-`y ↦ φ(1/y)/y`, whose Mellin transform is `Φ(1 - s)`, gives the prime side.
+`y ↦ φ(1/y)/y`, whose Mellin transform is `Φ(1 - s)`, gives the prime side
+(`TauCeti.hasSum_vonMangoldt_mul_of_mellinConvergent`).
 
 ## References
 
@@ -63,36 +65,6 @@ public section
 
 open ArithmeticFunction Complex Filter MeasureTheory Set
 open scoped Real Topology
-
-namespace TauCeti
-
-/-- **The prime side of the explicit formula.** Let `c > 1`, and let `ψ` have an absolutely
-convergent Mellin transform `Ψ` on `Re s = c`, integrable along that line, with `ψ` continuous at
-the positive integers. Then `∑_n Λ(n) ψ(n) = -(2π)⁻¹ ∫ (ζ'/ζ)(c + it) Ψ(c + it) dt`. -/
-theorem hasSum_vonMangoldt_mul_of_mellinConvergent {ψ : ℝ → ℂ} {c : ℝ} (hc : 1 < c)
-    (hψ : MellinConvergent ψ c) (hv : VerticalIntegrable (mellin ψ) c)
-    (hcont : ∀ n : ℕ, 0 < n → ContinuousAt ψ n) :
-    HasSum (fun n : ℕ ↦ (Λ n : ℂ) * ψ n)
-      (-((2 * π : ℂ)⁻¹ * ∫ t : ℝ, logDeriv riemannZeta (c + t * I) * mellin ψ (c + t * I))) := by
-  have h := LSeries.hasSum_mul_mellinInv (f := fun n ↦ (Λ n : ℂ)) hv
-    (LSeriesSummable_vonMangoldt (by simpa using hc)) one_pos
-  have hval : mellinInv c (fun s ↦ mellin ψ s * LSeries (fun n ↦ (Λ n : ℂ)) s) 1 =
-      -((2 * π : ℂ)⁻¹ * ∫ t : ℝ, logDeriv riemannZeta (c + t * I) * mellin ψ (c + t * I)) := by
-    have hL (t : ℝ) : mellin ψ (c + t * I) * LSeries (fun n ↦ (Λ n : ℂ)) (c + t * I) =
-        -(logDeriv riemannZeta (c + t * I) * mellin ψ (c + t * I)) := by
-      rw [LSeries_vonMangoldt_eq_deriv_riemannZeta_div (by simpa using hc), logDeriv_apply]
-      ring
-    simp only [mellinInv, ofReal_one, one_cpow, one_smul, hL, integral_neg, smul_neg,
-      Complex.real_smul]
-    push_cast
-    ring
-  rw [← hval]
-  refine h.congr_fun fun n ↦ ?_
-  rcases n.eq_zero_or_pos with rfl | hn
-  · simp
-  · rw [mul_one, mellinInv_mellin_eq c ψ (by exact_mod_cast hn) hψ hv (hcont n hn)]
-
-end TauCeti
 
 namespace TauCeti.LFunctions
 
@@ -107,55 +79,18 @@ theorem summable_zetaZeroMult_mul_mellin {φ : ℝ → ℂ} (hφ : ContDiffOn �
     Summable fun ρ : ℂ ↦ (zetaZeroMult ρ : ℂ) * mellin φ ρ := by
   obtain ⟨C, -, hC⟩ := exists_one_add_abs_im_pow_mul_norm_mellin_le (N := 2) hφ hc
     (isCompact_Icc (a := (0 : ℝ)) (b := 1))
-  have hs : Summable fun ρ : ℂ ↦ (zetaZeroMult ρ : ℝ) / (1 + ρ.im ^ 2) := by
-    simpa only [← zetaZeroMult_def] using riemannZeta_zeros_summable_ordinate
-  refine (hs.mul_left C).of_norm_bounded fun ρ ↦ ?_
-  rcases eq_or_ne (zetaZeroMult ρ) 0 with hρ | hρ
-  · simp [hρ]
-  obtain ⟨h0, h1⟩ := re_mem_Ioo_of_zetaZeroMult_ne_zero hρ
-  have hCρ := hC ρ ⟨h0.le, h1.le⟩
-  have hA : 1 + ρ.im ^ 2 ≤ (1 + |ρ.im|) ^ 2 := by nlinarith [abs_nonneg ρ.im, sq_abs ρ.im]
-  rw [norm_mul, Complex.norm_natCast, mul_div_assoc', le_div_iff₀ (by positivity)]
-  calc (zetaZeroMult ρ : ℝ) * ‖mellin φ ρ‖ * (1 + ρ.im ^ 2) =
-        zetaZeroMult ρ * ((1 + ρ.im ^ 2) * ‖mellin φ ρ‖) := by ring
-    _ ≤ zetaZeroMult ρ * ((1 + |ρ.im|) ^ 2 * ‖mellin φ ρ‖) := by gcongr
-    _ ≤ zetaZeroMult ρ * C := by gcongr
-    _ = C * zetaZeroMult ρ := by ring
+  simpa only [nsmul_eq_mul] using summable_zetaZeroMult_smul_of_one_add_abs_im_sq_mul_norm_le
+    fun s hs ↦ hC s ⟨hs.1.le, hs.2.le⟩
 
 /-! ### The logarithmic derivative of the completed zeta function -/
-
-/-- Away from its poles, the completed zeta function vanishes only at points of positive zero
-multiplicity. -/
-private theorem completedRiemannZeta_ne_zero_of_zetaZeroMult_eq_zero {s : ℂ} (h₀ : s ≠ 0)
-    (h₁ : s ≠ 1) (hs : zetaZeroMult s = 0) : completedRiemannZeta s ≠ 0 := by
-  intro hΛ
-  refine zetaZeroMult_ne_zero_iff_riemannZeta_eq_zero.2 ⟨?_, ?_, h₁⟩ hs
-  · rw [riemannZeta_def_of_ne_zero h₀, hΛ, zero_div]
-  · rintro ⟨n, rfl⟩
-    exact completedRiemannZeta_neg_two_mul_nat_add_one_ne_zero n hΛ
 
 /-- Off the poles and zeros of `Λ`, the product `(Λ'/Λ) G` with an entire `G` is analytic. -/
 private theorem analyticAt_logDeriv_completedRiemannZeta_mul {G : ℂ → ℂ}
     (hG : Differentiable ℂ G) {s : ℂ} (h₀ : s ≠ 0) (h₁ : s ≠ 1) (hs : zetaZeroMult s = 0) :
     AnalyticAt ℂ (fun z ↦ logDeriv completedRiemannZeta z * G z) s :=
   ((analyticAt_completedRiemannZeta h₀ h₁).logDeriv
-    (completedRiemannZeta_ne_zero_of_zetaZeroMult_eq_zero h₀ h₁ hs)).mul (hG.analyticAt s)
-
-/-- To the right of `1` the logarithmic derivative of `Λ` is analytic. -/
-private theorem analyticAt_logDeriv_completedRiemannZeta_of_one_lt_re {s : ℂ} (hs : 1 < s.re) :
-    AnalyticAt ℂ (logDeriv completedRiemannZeta) s := by
-  have h₀ : s ≠ 0 := fun h ↦ by simp [h] at hs; linarith
-  have h₁ : s ≠ 1 := fun h ↦ by simp [h] at hs
-  exact (analyticAt_completedRiemannZeta h₀ h₁).logDeriv
-    (completedRiemannZeta_ne_zero_of_one_le_re hs.le)
-
-/-- Along a vertical line to the right of `1`, the logarithmic derivative of `Λ` is continuous. -/
-private theorem continuous_logDeriv_completedRiemannZeta_add_mul_I {σ : ℝ} (hσ : 1 < σ) :
-    Continuous fun y : ℝ ↦ logDeriv completedRiemannZeta (σ + y * I) :=
-  continuous_iff_continuousAt.2 fun y ↦ ContinuousAt.comp (g := logDeriv completedRiemannZeta)
-    (f := fun y : ℝ ↦ (σ : ℂ) + y * I)
-    (analyticAt_logDeriv_completedRiemannZeta_of_one_lt_re (by simpa using hσ)).continuousAt
-    (by fun_prop)
+    fun hΛ ↦ zetaZeroMult_ne_zero_iff_completedRiemannZeta_eq_zero.2 hΛ hs).mul
+      (hG.analyticAt s)
 
 /-- The residue of `(Λ'/Λ) G`, for `G` entire, is the order of `Λ` times the value of `G`. -/
 private theorem residue_logDeriv_completedRiemannZeta_mul {G : ℂ → ℂ} (hG : Differentiable ℂ G)
@@ -260,55 +195,6 @@ private theorem intervalIntegral_logDeriv_completedRiemannZeta_mul_add_one_sub {
 
 /-! ### The horizontal edges -/
 
-/-- On the strip `1/2 ≤ Re s ≤ 2` the logarithmic derivative of `Γℝ` grows at most
-logarithmically in the height. -/
-private theorem exists_norm_logDeriv_Gammaℝ_le_log :
-    ∃ C : ℝ, 0 < C ∧ ∀ s : ℂ, s.re ∈ Icc (1 / 2 : ℝ) 2 →
-      ‖logDeriv Gammaℝ s‖ ≤ C * Real.log (|s.im| + 2) := by
-  obtain ⟨Cψ, hCψ, hψ⟩ := exists_norm_digamma_le_log (a := 1 / 4) (b := 1) (by norm_num)
-  refine ⟨Cψ / 2 + 1, by positivity, fun s hs ↦ ?_⟩
-  have hpole : ∀ n : ℕ, s ≠ -(2 * n) := fun n h ↦ by
-    have := congrArg re h
-    simp only [neg_re, mul_re, re_ofNat, natCast_re, im_ofNat, natCast_im, mul_zero,
-      sub_zero] at this
-    linarith [hs.1, (n.cast_nonneg : (0 : ℝ) ≤ n)]
-  have hd := hψ (s / 2) (by
-    simp only [div_ofNat_re, mem_Icc]
-    constructor <;> linarith [hs.1, hs.2])
-  have hlog : Real.log (|(s / 2).im| + 2) ≤ Real.log (|s.im| + 2) :=
-    Real.log_le_log (by positivity) (by
-      simp only [div_ofNat_im, abs_div, abs_two]
-      linarith [abs_nonneg s.im])
-  have hL : Real.log Real.pi / 2 ≤ Real.log (|s.im| + 2) := by
-    have h4 : Real.log Real.pi ≤ 2 * Real.log 2 := by
-      rw [← Real.log_rpow two_pos]
-      exact Real.log_le_log Real.pi_pos (by norm_num; linarith [Real.pi_le_four])
-    linarith [Real.log_le_log two_pos (by linarith [abs_nonneg s.im] : (2 : ℝ) ≤ |s.im| + 2)]
-  rw [logDeriv_Gammaℝ hpole]
-  calc ‖digamma (s / 2) / 2 - (Real.log Real.pi : ℂ) / 2‖ ≤
-        ‖digamma (s / 2)‖ / 2 + Real.log Real.pi / 2 := by
-        refine (norm_sub_le _ _).trans_eq ?_
-        rw [norm_div, norm_div, Complex.norm_two, Complex.norm_real, Real.norm_of_nonneg
-          (Real.log_nonneg (by linarith [Real.two_le_pi]))]
-    _ ≤ Cψ * Real.log (|s.im| + 2) / 2 + Real.log (|s.im| + 2) := by
-        gcongr
-        exact hd.trans (mul_le_mul_of_nonneg_left hlog hCψ.le)
-    _ = _ := by ring
-
-/-- Off the real axis, in the strip `1/2 ≤ Re s ≤ 2`, the logarithmic derivative of `Λ` exceeds
-that of `ζ` by at most a logarithm of the height. -/
-private theorem exists_norm_logDeriv_completedRiemannZeta_le :
-    ∃ C : ℝ, 0 < C ∧ ∀ s : ℂ, s.re ∈ Icc (1 / 2 : ℝ) 2 → s.im ≠ 0 → riemannZeta s ≠ 0 →
-      ‖logDeriv completedRiemannZeta s‖ ≤
-        ‖logDeriv riemannZeta s‖ + C * Real.log (|s.im| + 2) := by
-  obtain ⟨C, hC, hΓ⟩ := exists_norm_logDeriv_Gammaℝ_le_log
-  refine ⟨C, hC, fun s hs him hζ ↦ ?_⟩
-  have h₀ : s ≠ 0 := fun h ↦ by simp [h] at him
-  have h₁ : s ≠ 1 := fun h ↦ by simp [h] at him
-  rw [show logDeriv completedRiemannZeta s = logDeriv riemannZeta s + logDeriv Gammaℝ s by
-    rw [logDeriv_riemannZeta_eq_completedRiemannZeta_sub_Gammaℝ h₀ h₁ hζ]; ring]
-  exact (norm_add_le _ _).trans (by gcongr; exact hΓ s hs)
-
 /-- **Safe heights, right half.** There is a constant `C` such that every `T ≥ 2` has a height
 `T' ∈ [T, T + 1]` at which no zero of `Λ` lies and `‖Λ'/Λ(σ ± iT')‖ ≤ C log² (T + 2)` for every
 `σ ∈ [1/2, 2]`. -/
@@ -318,7 +204,8 @@ private theorem exists_safe_height_norm_logDeriv_completedRiemannZeta_le_of_half
       ∀ x ∈ Icc (1 / 2 : ℝ) 2, ∀ ε ∈ ({T', -T'} : Set ℝ),
         ‖logDeriv completedRiemannZeta (x + ε * I)‖ ≤ C * Real.log (T + 2) ^ 2 := by
   obtain ⟨Cζ, hCζ⟩ := riemannZeta_safe_height
-  obtain ⟨CΓ, hCΓ, hΓ⟩ := exists_norm_logDeriv_completedRiemannZeta_le
+  obtain ⟨CΓ, hCΓ, hΓ⟩ := exists_norm_logDeriv_completedRiemannZeta_le (a := 1 / 2) (b := 2)
+    one_half_pos
   refine ⟨|Cζ| + 2 * CΓ, by positivity, fun T hT ↦ ?_⟩
   obtain ⟨T', hT', hsafe⟩ := hCζ T hT
   have hsafe' (x : ℝ) (hx : x ∈ Icc (-1 : ℝ) 2) (ε : ℝ) (hε : ε ∈ ({T', -T'} : Set ℝ)) :
@@ -338,22 +225,16 @@ private theorem exists_safe_height_norm_logDeriv_completedRiemannZeta_le_of_half
     have hζ := (hsafe' z.re ⟨by linarith, by linarith⟩ z.im hε).1
     rw [re_add_im] at hζ
     exact hζ (zetaZeroMult_ne_zero_iff_riemannZeta_eq_zero.1 hm).1
-  obtain ⟨hζ, hζb⟩ := hsafe' x ⟨by linarith [hx.1], hx.2⟩ ε hε
+  obtain ⟨-, hζb⟩ := hsafe' x ⟨by linarith [hx.1], hx.2⟩ ε hε
   have him : ((x : ℂ) + ε * I).im = ε := by simp
   have habs : |ε| = T' := by
     rcases (show ε = T' ∨ ε = -T' by simpa using hε) with h | h <;>
       simp [h, abs_of_nonneg (by linarith [hT'.1] : (0 : ℝ) ≤ T')]
-  have hL : 1 ≤ Real.log (T + 2) := by
-    rw [Real.le_log_iff_exp_le (by linarith)]
-    linarith [Real.exp_one_lt_d9]
-  have hlog : Real.log (|ε| + 2) ≤ 2 * Real.log (T + 2) := by
-    have h2 : Real.log 2 ≤ Real.log (T + 2) := Real.log_le_log two_pos (by linarith)
-    calc Real.log (|ε| + 2) ≤ Real.log (2 * (T + 2)) :=
-          Real.log_le_log (by positivity) (by rw [habs]; linarith [hT'.2])
-      _ = Real.log 2 + Real.log (T + 2) := Real.log_mul two_ne_zero (by linarith)
-      _ ≤ 2 * Real.log (T + 2) := by linarith
-  have hb := hΓ _ (by simpa using hx) (by rw [him]; rintro rfl; linarith [hT'.1, abs_zero (α := ℝ)])
-    hζ
+  have hL : 1 ≤ Real.log (T + 2) := (Real.one_lt_log_of_three_le (by linarith)).le
+  have hlog : Real.log (|ε| + 2) ≤ 2 * Real.log (T + 2) :=
+    Real.log_add_two_le_two_mul_log_add_two (by linarith) (abs_nonneg ε)
+      (by rw [habs]; linarith [hT'.2])
+  have hb := hΓ ((x : ℂ) + ε * I) (by simpa using hx)
   rw [him] at hb
   rw [← logDeriv_apply] at hζb
   have hLL : Real.log (T + 2) ≤ Real.log (T + 2) ^ 2 := by nlinarith
@@ -386,37 +267,6 @@ private theorem exists_safe_height_norm_logDeriv_completedRiemannZeta_le :
   exact hb (1 - x) ⟨by linarith, by linarith [hx.1]⟩ (-ε) hε'
 
 /-! ### The limit along safe heights -/
-
-/-- The majorant `(1 + log (|y| + 2)) / (1 + |y|)²` is integrable on `ℝ`. -/
-private theorem integrable_one_add_log_div_one_add_abs_sq :
-    Integrable fun y : ℝ ↦ (1 + Real.log (|y| + 2)) / (1 + |y|) ^ 2 := by
-  have hi : Integrable fun y : ℝ ↦ (1 + ‖y‖) ^ (-(3 / 2 : ℝ)) :=
-    integrable_one_add_norm (by norm_num)
-  refine (hi.const_mul 5).mono' ?_ (ae_of_all _ fun y ↦ ?_)
-  · exact Measurable.aestronglyMeasurable (by fun_prop)
-  have hlog0 : 0 ≤ Real.log (|y| + 2) := Real.log_nonneg (by linarith [abs_nonneg y])
-  have hsqrt : 1 ≤ (1 + |y|) ^ (1 / 2 : ℝ) :=
-    Real.one_le_rpow (by linarith [abs_nonneg y]) (by norm_num)
-  have hlog : Real.log (|y| + 2) ≤ 4 * (1 + |y|) ^ (1 / 2 : ℝ) := by
-    have h2 : (|y| + 2) ^ (1 / 2 : ℝ) ≤ (2 : ℝ) ^ (1 / 2 : ℝ) * (1 + |y|) ^ (1 / 2 : ℝ) := by
-      rw [← Real.mul_rpow (by norm_num) (by positivity)]
-      exact Real.rpow_le_rpow (by positivity) (by linarith [abs_nonneg y]) (by norm_num)
-    have h3 : (2 : ℝ) ^ (1 / 2 : ℝ) ≤ 2 :=
-      (Real.rpow_le_rpow_of_exponent_le (by norm_num) (by norm_num : (1 / 2 : ℝ) ≤ 1)).trans
-        (Real.rpow_one 2).le
-    calc Real.log (|y| + 2) ≤ (|y| + 2) ^ (1 / 2 : ℝ) / (1 / 2) :=
-          Real.log_le_rpow_div (by positivity) (by norm_num)
-      _ = 2 * (|y| + 2) ^ (1 / 2 : ℝ) := by ring
-      _ ≤ 2 * (2 * (1 + |y|) ^ (1 / 2 : ℝ)) := by
-          gcongr
-          exact h2.trans (mul_le_mul_of_nonneg_right h3 (by positivity))
-      _ = 4 * (1 + |y|) ^ (1 / 2 : ℝ) := by ring
-  have hpow : (1 + ‖y‖) ^ (-(3 / 2 : ℝ)) * (1 + |y|) ^ 2 = (1 + |y|) ^ (1 / 2 : ℝ) := by
-    rw [Real.norm_eq_abs, ← Real.rpow_natCast, ← Real.rpow_add (by positivity)]
-    norm_num
-  rw [Real.norm_of_nonneg (div_nonneg (by linarith) (by positivity)),
-    div_le_iff₀ (by positivity), mul_assoc, hpow]
-  linarith
 
 /-- The horizontal edges at the heights `T' ∈ [n + 2, n + 3]` are `O(log² n / n)`, which tends
 to `0`. -/
@@ -510,37 +360,6 @@ private theorem integral_logDeriv_completedRiemannZeta_mul_add_one_sub {G : ℂ 
     (intervalIntegral_logDeriv_completedRiemannZeta_mul_add_one_sub hG (hT'pos n)
       (hclear n)).symm)
 
-/-- A continuous product `a y * H y` with `‖a y‖ ≤ A (1 + log (|y| + 2))` and
-`(1 + |y|)² ‖H y‖ ≤ B` is integrable on `ℝ`. -/
-private theorem integrable_mul_of_norm_le {a H : ℝ → ℂ} (ha : Continuous a) (hH : Continuous H)
-    {A B : ℝ} (hA : ∀ y, ‖a y‖ ≤ A * (1 + Real.log (|y| + 2)))
-    (hB : ∀ y, (1 + |y|) ^ 2 * ‖H y‖ ≤ B) : Integrable fun y ↦ a y * H y := by
-  refine (integrable_one_add_log_div_one_add_abs_sq.const_mul (A * B)).mono'
-    (ha.mul hH).aestronglyMeasurable (ae_of_all _ fun y ↦ ?_)
-  have hHy : ‖H y‖ ≤ B / (1 + |y|) ^ 2 := by
-    rw [le_div_iff₀ (by positivity), mul_comm]
-    exact hB y
-  rw [norm_mul]
-  calc ‖a y‖ * ‖H y‖ ≤ (A * (1 + Real.log (|y| + 2))) * (B / (1 + |y|) ^ 2) :=
-        mul_le_mul (hA y) hHy (norm_nonneg _) ((norm_nonneg _).trans (hA y))
-    _ = A * B * ((1 + Real.log (|y| + 2)) / (1 + |y|) ^ 2) := by ring
-
-/-- A continuous `H` with `(1 + |y|)² ‖H y‖ ≤ B` is integrable on `ℝ`. -/
-private theorem integrable_of_continuous_of_le {H : ℝ → ℂ} (hH : Continuous H) {B : ℝ}
-    (hB : ∀ y, (1 + |y|) ^ 2 * ‖H y‖ ≤ B) : Integrable H := by
-  simpa using integrable_mul_of_norm_le (a := fun _ ↦ 1) (A := 1) continuous_const hH
-    (fun y ↦ by simp [Real.log_nonneg (show (1 : ℝ) ≤ |y| + 2 by linarith [abs_nonneg y])]) hB
-
-/-- Along a vertical line to the right of `1`, the logarithmic derivative of `ζ` is continuous. -/
-private theorem continuous_logDeriv_riemannZeta_add_mul_I {σ : ℝ} (hσ : 1 < σ) :
-    Continuous fun y : ℝ ↦ logDeriv riemannZeta (σ + y * I) := by
-  refine continuous_iff_continuousAt.2 fun y ↦ ContinuousAt.comp (g := logDeriv riemannZeta)
-    (f := fun y : ℝ ↦ (σ : ℂ) + y * I) ?_ (by fun_prop)
-  have hs : 1 < ((σ : ℂ) + y * I).re := by simpa using hσ
-  have h₁ : (σ : ℂ) + y * I ≠ 1 := fun h ↦ by simp [h] at hs
-  exact ((analyticOn_riemannZeta _ h₁).logDeriv
-    (riemannZeta_ne_zero_of_one_lt_re hs)).continuousAt
-
 /-- On the line `Re s = 2`, `Λ'/Λ = ζ'/ζ + Γℝ'/Γℝ`. -/
 private theorem logDeriv_completedRiemannZeta_two_add_mul_I (y : ℝ) :
     logDeriv completedRiemannZeta (2 + y * I) =
@@ -559,8 +378,10 @@ private theorem integrable_logDeriv_riemannZeta_mul {H : ℝ → ℂ} (hH : Cont
     Integrable fun y : ℝ ↦ logDeriv riemannZeta (2 + y * I) * H y := by
   obtain ⟨Bζ, hBζ⟩ : ∃ B, ∀ y : ℝ, ‖logDeriv riemannZeta (2 + y * I)‖ ≤ B :=
     ⟨_, fun y ↦ norm_logDeriv_riemannZeta_le_of_le_re one_lt_two (by simp)⟩
-  refine integrable_mul_of_norm_le (A := Bζ)
-    (by simpa using continuous_logDeriv_riemannZeta_add_mul_I one_lt_two) hH (fun y ↦ ?_) hB
+  have hc : Continuous fun y : ℝ ↦ logDeriv riemannZeta (2 + y * I) := by
+    simpa using continuous_logDeriv_riemannZeta_add_mul_I one_lt_two
+  refine integrable_mul_of_norm_le_one_add_log_of_one_add_abs_sq_mul_norm_le (A := Bζ)
+    hc.aestronglyMeasurable hH.aestronglyMeasurable (fun y ↦ ?_) hB
   refine (hBζ y).trans (le_mul_of_one_le_right ((norm_nonneg _).trans (hBζ y)) ?_)
   linarith [Real.log_nonneg (show (1 : ℝ) ≤ |y| + 2 by linarith [abs_nonneg y])]
 
@@ -569,10 +390,11 @@ private theorem integrable_logDeriv_riemannZeta_mul {H : ℝ → ℂ} (hH : Cont
 private theorem integrable_logDeriv_Gammaℝ_mul {H : ℝ → ℂ} (hH : Continuous H) {B : ℝ}
     (hB : ∀ y, (1 + |y|) ^ 2 * ‖H y‖ ≤ B) :
     Integrable fun y : ℝ ↦ logDeriv Gammaℝ (2 + y * I) * H y := by
-  obtain ⟨CΓ, hCΓ, hΓ⟩ := exists_norm_logDeriv_Gammaℝ_le_log
+  obtain ⟨CΓ, hCΓ, hΓ⟩ := exists_norm_logDeriv_Gammaℝ_le_log (a := 1 / 2) (b := 2) one_half_pos
   have hc : Continuous fun y : ℝ ↦ logDeriv Gammaℝ (2 + y * I) :=
     continuousOn_logDeriv_Gammaℝ.comp_continuous (by fun_prop) fun y ↦ by simp
-  refine integrable_mul_of_norm_le (A := CΓ) hc hH (fun y ↦ ?_) hB
+  refine integrable_mul_of_norm_le_one_add_log_of_one_add_abs_sq_mul_norm_le (A := CΓ)
+    hc.aestronglyMeasurable hH.aestronglyMeasurable (fun y ↦ ?_) hB
   have hm : (2 + y * I : ℂ).re ∈ Icc (1 / 2 : ℝ) 2 := by
     rw [show (2 + y * I : ℂ).re = 2 by simp]
     norm_num
@@ -598,11 +420,13 @@ private theorem hasSum_vonMangoldt_mul_add_inv_div {φ : ℝ → ℂ} (hφ : Con
     exact (continuous_ofReal.continuousAt.inv₀ (by exact_mod_cast hn'.ne')).smul
       (ContinuousAt.comp (g := φ) (f := fun t : ℝ ↦ t⁻¹) (hcont (inv_pos.2 hn'))
         (continuousAt_inv₀ hn'.ne'))
+  have hpos (n : ℕ) (hn : Λ n ≠ 0) : 0 < n := Nat.pos_of_ne_zero (by rintro rfl; simp at hn)
   have hP₁ := hasSum_vonMangoldt_mul_of_mellinConvergent (c := 2) one_lt_two (hmc 2)
-    (by simpa [VerticalIntegrable] using h₁) fun n hn ↦ hcont (by exact_mod_cast hn)
+    (by simpa [VerticalIntegrable] using h₁) fun n hn ↦ hcont (by exact_mod_cast hpos n hn)
   have hP₂ := hasSum_vonMangoldt_mul_of_mellinConvergent (ψ := fun t : ℝ ↦ (t : ℂ)⁻¹ • φ t⁻¹)
     (c := 2) one_lt_two (mellinConvergent_inv_smul_comp_inv (hmc _))
-    (by simpa only [VerticalIntegrable, mellin_inv_smul_comp_inv, ofReal_ofNat] using h₂) hcont'
+    (by simpa only [VerticalIntegrable, mellin_inv_smul_comp_inv, ofReal_ofNat] using h₂)
+    fun n hn ↦ hcont' n (hpos n hn)
   simp only [mellin_inv_smul_comp_inv, ofReal_ofNat] at hP₁ hP₂
   convert hP₁.add hP₂ using 1
   · funext n
@@ -673,8 +497,9 @@ theorem riemannZeta_weilExplicitFormula {φ : ℝ → ℂ} (hφ : ContDiffOn ℝ
   have h' := congrArg ((2 * π : ℂ)⁻¹ * ·) hΛ
   simp only [← mul_assoc, inv_mul_cancel₀ (by simp [Real.pi_ne_zero] : (2 * π : ℂ) ≠ 0),
     one_mul] at h'
-  rw [(hasSum_vonMangoldt_mul_add_inv_div hφ.continuousOn hc (integrable_of_continuous_of_le hcH₁
-    hbH₁) (integrable_of_continuous_of_le hcH₂ hbH₂)).tsum_eq]
+  rw [(hasSum_vonMangoldt_mul_add_inv_div hφ.continuousOn hc
+    (integrable_of_one_add_abs_sq_mul_norm_le hcH₁.aestronglyMeasurable hbH₁)
+    (integrable_of_one_add_abs_sq_mul_norm_le hcH₂.aestronglyMeasurable hbH₂)).tsum_eq]
   linear_combination -h'
 
 end TauCeti.LFunctions
