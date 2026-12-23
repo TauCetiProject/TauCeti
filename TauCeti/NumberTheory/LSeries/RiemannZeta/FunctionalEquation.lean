@@ -9,9 +9,9 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.LogDeriv
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 
-import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 import TauCeti.Analysis.Calculus.LogDeriv.Symmetry
+import TauCeti.NumberTheory.LSeries.RiemannZeta.EvenValues
 
 /-!
 # Uncompleted forms of the zeta functional equation
@@ -144,13 +144,6 @@ theorem logDeriv_riemannZeta_add_one_sub_eq_digamma {s : ℂ} (hs₀ : s ≠ 0) 
     logDeriv_Gammaℝ (hp s hs₀ hζ),
     logDeriv_Gammaℝ (hp (1 - s) (sub_ne_zero.mpr hs₁.symm) hζ')]
   ring
-
-/-- The value of the Riemann zeta function at `-1`. -/
-theorem riemannZeta_neg_one : riemannZeta (-1) = -1 / 12 := by
-  have h := riemannZeta_neg_nat_eq_bernoulli 1
-  norm_num [bernoulli_two] at h
-  rw [h]
-  norm_num
 
 /-- The derivative of `ζ` at `-1` in terms of the derivative at `2`:
 `ζ'(-1) = (1 - γ - log (2π)) / 12 + ζ'(2) / (2π²)`. -/
