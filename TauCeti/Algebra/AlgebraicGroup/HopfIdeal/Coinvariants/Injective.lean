@@ -16,6 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Galois
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Corestrict
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Injective
+import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Injective
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 
 /-!
@@ -37,7 +38,8 @@ closed subgroup `N` of an affine group over a field, of finite type or not, redu
 The canonical map is the Galois map of the action of `N` on `G` by right translation
 (`TauCeti.HopfIdeal.galoisMap_corestrict_eq_canonicalMap`), so the first statement is a case of
 `TauCeti.IsRelativeHopfModule.injective_of_bijective_galoisMap`. For the second, an injective
-representation `V` of `G` is a direct summand of `H ⊗ V`, which is a relative Hopf module over `H`.
+representation `V` of `G` is a direct summand of `H ⊗ V` (`TauCeti.ComoduleCat.retractTensor`),
+which is a relative Hopf module over `H`.
 
 ## Main results
 
@@ -99,29 +101,6 @@ theorem injective_corestrict_of_isRelativeHopfModule
 
 -- The diagonal coaction on a tensor product is not a global instance; see `Comodule.tensor`.
 attribute [local instance] Comodule.tensor in
-/-- **An injective representation is a direct summand of `H ⊗ V`.** An injective comodule `V` over
-`H` is a retract of `H ⊗ V` with the diagonal coaction, through the morphism `v ↦ 1 ⊗ v`. -/
-private noncomputable def retractTensor (V : ComoduleCat.{u, v, max v w} k H) [Injective V] :
-    Retract V (.of k H (H ⊗[k] V)) :=
-  let η : Comodule.Hom k H V (H ⊗[k] V) :=
-    { toLinearMap := TensorProduct.mk k H V 1
-      map_coact := LinearMap.ext fun v ↦ by
-        rw [LinearMap.comp_apply, LinearMap.comp_apply, TensorProduct.mk_apply,
-          Comodule.tensor_coact, Comodule.tensorCoact_tmul, ComoduleAlgebra.coact_one,
-          Algebra.TensorProduct.one_def]
-        induction Comodule.coact (R := k) (C := H) v with
-        | add x y hx hy => simp only [map_add, TensorProduct.tmul_add, hx, hy]
-        | tmul v h => simp }
-  let ι : V ⟶ .of k H (H ⊗[k] V) := ComoduleCat.ofHom (R := k) (C := H) η
-  have : Mono ι := by
-    have : FaithfulSMul k H :=
-      (faithfulSMul_iff_algebraMap_injective k H).2 (Bialgebra.algebraMap_injective H)
-    have : Module.Projective k V := Module.projective_of_isSemisimpleRing k V
-    exact ConcreteCategory.mono_of_injective ι (Module.Flat.tensorProduct_mk_injective k V H)
-  { i := ι, r := Injective.factorThru (𝟙 V) ι, retract := Injective.comp_factorThru _ _ }
-
--- The diagonal coaction on a tensor product is not a global instance; see `Comodule.tensor`.
-attribute [local instance] Comodule.tensor in
 /-- **Restriction to a subgroup with an affine quotient preserves injectives.** Let `k` be a
 commutative semisimple ring, for example a field, and let `N` be the closed subgroup of `G = Spec H`
 cut out by `I`. If `H` is faithfully flat over the algebra `B` of functions invariant under right
@@ -136,7 +115,7 @@ theorem preservesInjectiveObjects_corestrict
   injective_obj {V} _ := by
     have : IsRelativeHopfModule k H H (H ⊗[k] V) := IsRelativeHopfModule.tensor k H H H V
     have := I.injective_corestrict_of_isRelativeHopfModule hflat hcan (H ⊗[k] V)
-    exact ((retractTensor.{u, v, w} V).map _).injective
+    exact ((ComoduleCat.retractTensor.{u, v, w} V).map _).injective
 
 end Torsor
 
