@@ -32,6 +32,9 @@ closed subspace are complete quotient maps.
   level-one consequences.
 * `LinearMap.IsCompleteContraction.comp`, `LinearMap.IsCompleteIsometry.comp`: both classes are
   closed under composition and contain the identity.
+* `LinearMap.IsCompleteIsometry.isCompleteContraction_comp_iff`,
+  `LinearMap.IsCompleteIsometry.isCompleteIsometry_comp_iff`: for a complete isometry `v`, the
+  composite `v ∘ₗ u` is a complete contraction, or a complete isometry, if and only if `u` is.
 * `LinearMap.isCompleteContraction_iff_square`, `LinearMap.isCompleteIsometry_iff_square`: it is
   enough to test square matrices.
 * `LinearMap.IsCompleteQuotient`: complete quotient maps; they are complete contractions
@@ -40,7 +43,8 @@ closed subspace are complete quotient maps.
 * `LinearMap.IsCompleteQuotient.of_isCompleteContraction_of_exists_map_eq`: a complete
   contraction whose square amplifications lift the open unit ball is a complete quotient map.
 * `LinearMap.IsCompleteQuotient.exists_map_eq`: a complete quotient map lifts open balls of
-  matrices over any finite index types.
+  matrices over any finite index types; `LinearMap.IsCompleteQuotient.exists_apply_eq` and
+  `LinearMap.IsCompleteQuotient.surjective` give the level-one consequences.
 * `LinearMap.IsCompleteQuotient.isCompleteContraction_comp_iff`,
   `LinearMap.IsCompleteQuotient.isCompleteQuotient_comp_iff`: for a complete quotient map `u`, the
   composite `v ∘ₗ u` is a complete contraction, or a complete quotient map, if and only if `v` is.
@@ -139,6 +143,16 @@ theorem IsCompleteIsometry.comp {v : F →ₗ[ℂ] G} {u : E →ₗ[ℂ] F}
     IsCompleteIsometry (v ∘ₗ u) := fun m n x ↦ by
   rw [coe_comp, ← Matrix.map_map]
   exact (hv m n _).trans (hu m n x)
+
+/-- Complete contractivity of `u` may be tested after composing with a complete isometry `v`. -/
+theorem IsCompleteIsometry.isCompleteContraction_comp_iff {v : F →ₗ[ℂ] G} {u : E →ₗ[ℂ] F}
+    (hv : IsCompleteIsometry v) : IsCompleteContraction (v ∘ₗ u) ↔ IsCompleteContraction u :=
+  forall₃_congr fun m n x ↦ by rw [coe_comp, ← Matrix.map_map, hv]
+
+/-- Complete isometry of `u` may be tested after composing with a complete isometry `v`. -/
+theorem IsCompleteIsometry.isCompleteIsometry_comp_iff {v : F →ₗ[ℂ] G} {u : E →ₗ[ℂ] F}
+    (hv : IsCompleteIsometry v) : IsCompleteIsometry (v ∘ₗ u) ↔ IsCompleteIsometry u :=
+  forall₃_congr fun m n x ↦ by rw [coe_comp, ← Matrix.map_map, hv]
 
 /-- Completing a rectangular matrix by zeros gives a square matrix with the same norm, also after
 applying any linear map entrywise, of which the original matrix is a submatrix. -/
@@ -250,6 +264,18 @@ theorem IsCompleteQuotient.exists_map_eq {u : E →ₗ[ℂ] F} (hu : IsCompleteQ
     simp [smul_smul, hc.ne']
   · rw [matrixNorm_smul, matrixNorm_submatrix_equiv, hnorm]
     exact mul_lt_of_lt_one_right hc hx
+
+/-- A complete quotient map lifts open balls at level one: an element of norm less than `c` is the
+image of an element of norm less than `c`. -/
+theorem IsCompleteQuotient.exists_apply_eq {u : E →ₗ[ℂ] F} (hu : IsCompleteQuotient u) {b : F}
+    {c : ℝ} (hb : ‖b‖ < c) : ∃ a, u a = b ∧ ‖a‖ < c := by
+  obtain ⟨x, hx, hxc⟩ := hu.exists_map_eq (y := of fun _ _ : Unit ↦ b) (c := c) (by simpa using hb)
+  exact ⟨x () (), by simpa using congr($hx () ()), by simpa using hxc⟩
+
+/-- A complete quotient map is surjective. -/
+theorem IsCompleteQuotient.surjective {u : E →ₗ[ℂ] F} (hu : IsCompleteQuotient u) :
+    Function.Surjective u := fun b ↦
+  (hu.exists_apply_eq (lt_add_one ‖b‖)).imp fun _ h ↦ h.1
 
 /-- The identity map is a complete quotient map. -/
 @[simp, grind .]

@@ -35,6 +35,8 @@ quotient map.
 * `TauCeti.OperatorSpace.instSubmodule`, `TauCeti.OperatorSpace.matrixNorm_submodule`: subspaces
   of operator spaces.
 * `Submodule.isCompleteIsometry_subtype`: the inclusion of a subspace is a complete isometry.
+  `LinearMap.isCompleteContraction_codRestrict_iff`, `LinearMap.isCompleteIsometry_codRestrict_iff`:
+  restricting the codomain to a subspace does not affect either property.
 * `LinearMap.isCompleteContraction_iff_norm_map_le`, `LinearMap.isCompleteIsometry_iff_norm_map`,
   `LinearMap.isCompleteQuotient_iff_image_ball`: between C⋆-algebras, complete contractions,
   complete isometries and complete quotient maps are tested on the C⋆-norms of square
@@ -120,7 +122,10 @@ noncomputable def induced (u : E →ₗᵢ[ℂ] F) : OperatorSpace E where
 theorem matrixNorm_induced (u : E →ₗᵢ[ℂ] F) (x : Matrix m n E) :
     letI := induced u; matrixNorm x = matrixNorm (x.map u) :=
   letI := induced u
-  (matrixNorm_def x).trans (matrixNorm_def (x.map u)).symm
+  by
+    rw [matrixNorm_def, matrixNorm_def (x.map u), submatrix_map]
+    -- `finMatrixNorm` of `induced u` is by definition `finMatrixNorm` of the image under `u`.
+    rfl
 
 /-- A subspace of an operator space is an operator space for the restricted matrix norms. -/
 noncomputable instance instSubmodule (V : Submodule ℂ F) : OperatorSpace V :=
@@ -166,6 +171,27 @@ end Submodule
 namespace LinearMap
 
 open TauCeti.OperatorSpace
+
+section CodRestrict
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [TauCeti.OperatorSpace E]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [TauCeti.OperatorSpace F]
+
+/-- Restricting the codomain of a linear map to a subspace containing its range does not affect
+complete contractivity. -/
+@[simp]
+theorem isCompleteContraction_codRestrict_iff {V : Submodule ℂ F} {u : E →ₗ[ℂ] F}
+    (h : ∀ x, u x ∈ V) : (u.codRestrict V h).IsCompleteContraction ↔ u.IsCompleteContraction := by
+  rw [← V.isCompleteIsometry_subtype.isCompleteContraction_comp_iff, subtype_comp_codRestrict]
+
+/-- Restricting the codomain of a linear map to a subspace containing its range does not affect
+complete isometry. -/
+@[simp]
+theorem isCompleteIsometry_codRestrict_iff {V : Submodule ℂ F} {u : E →ₗ[ℂ] F}
+    (h : ∀ x, u x ∈ V) : (u.codRestrict V h).IsCompleteIsometry ↔ u.IsCompleteIsometry := by
+  rw [← V.isCompleteIsometry_subtype.isCompleteIsometry_comp_iff, subtype_comp_codRestrict]
+
+end CodRestrict
 
 variable {A B : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]

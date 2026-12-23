@@ -26,9 +26,10 @@ of a block-diagonal matrix.
 
 ## Main declarations
 
-* `CStarMatrix.norm_mul_le_rectangular`: `‖M N‖ ≤ ‖M‖ ‖N‖`.
-* `CStarMatrix.norm_conjTranspose`, `CStarMatrix.norm_conjTranspose_mul_self`: `‖Mᴴ‖ = ‖M‖` and
-  `‖Mᴴ M‖ = ‖M‖ ‖M‖`.
+* `CStarMatrix.norm_mul_le`: `‖M N‖ ≤ ‖M‖ ‖N‖`.
+* `CStarMatrix.norm_conjTranspose`, `CStarMatrix.norm_conjTranspose_mul_self`,
+  `CStarMatrix.norm_mul_conjTranspose_self`: `‖Mᴴ‖ = ‖M‖`, `‖Mᴴ M‖ = ‖M‖ ‖M‖` and
+  `‖M Mᴴ‖ = ‖M‖ ‖M‖`.
 * `CStarMatrix.norm_ofMatrix_smul`, `CStarMatrix.norm_ofMatrix_neg`: `‖c x‖ = ‖c‖ ‖x‖` and
   `‖-x‖ = ‖x‖`, in the simp normal form of `ofMatrix`.
 * `CStarMatrix.norm_map_le`, `CStarMatrix.norm_map_of_injective`: a star homomorphism
@@ -41,7 +42,8 @@ of a block-diagonal matrix.
 * `CStarMatrix.norm_ofMatrix_sq_le_of_orthogonal_rows`: a scalar matrix with pairwise orthogonal
   rows of squared norm at most `c` has squared norm at most `c`. In particular the scalar matrix of
   an injective map of index types has norm at most `1`
-  (`CStarMatrix.norm_ofMatrix_one_submatrix_id_le`).
+  (`CStarMatrix.norm_ofMatrix_one_submatrix_left_le`,
+  `CStarMatrix.norm_ofMatrix_one_submatrix_right_le`).
 * `CStarMatrix.norm_ofMatrix_submatrix_le`, `CStarMatrix.norm_ofMatrix_submatrix_equiv`: passing
   to a submatrix does not increase norms, and reindexing preserves them.
 * `CStarMatrix.norm_ofMatrix_of_unique`: the norm of a `1 × 1` matrix is the norm of its entry.
@@ -76,7 +78,7 @@ theorem toCLM_mul_apply (M : CStarMatrix m n A) (N : CStarMatrix n l A) (v : C�
   exact Finset.sum_comm
 
 /-- The operator norm of rectangular matrices over a C⋆-algebra is submultiplicative. -/
-theorem norm_mul_le_rectangular (M : CStarMatrix m n A) (N : CStarMatrix n l A) :
+protected theorem norm_mul_le (M : CStarMatrix m n A) (N : CStarMatrix n l A) :
     ‖M * N‖ ≤ ‖M‖ * ‖N‖ := by
   rw [norm_def (M := M * N)]
   refine (toCLM (M * N)).opNorm_le_bound (by positivity) fun v ↦ ?_
@@ -103,7 +105,7 @@ theorem norm_conjTranspose (M : CStarMatrix m n A) : ‖M.conjTranspose‖ = ‖
 /-- The C⋆-identity for rectangular matrices over a C⋆-algebra. -/
 theorem norm_conjTranspose_mul_self (M : CStarMatrix m n A) :
     ‖M.conjTranspose * M‖ = ‖M‖ * ‖M‖ := by
-  refine le_antisymm ((norm_mul_le_rectangular _ _).trans_eq (by rw [norm_conjTranspose])) ?_
+  refine le_antisymm ((CStarMatrix.norm_mul_le _ _).trans_eq (by rw [norm_conjTranspose])) ?_
   suffices ‖M.conjTranspose‖ ≤ Real.sqrt ‖M.conjTranspose * M‖ by
     rw [norm_conjTranspose] at this
     simpa using mul_self_le_mul_self (norm_nonneg _) this
@@ -121,6 +123,13 @@ theorem norm_conjTranspose_mul_self (M : CStarMatrix m n A) :
       gcongr
       exact (toCLM (M.conjTranspose * M)).le_opNorm v
     _ = _ := by ring
+
+/-- The C⋆-identity for rectangular matrices over a C⋆-algebra, with the conjugate transpose on the
+right. -/
+theorem norm_mul_conjTranspose_self (M : CStarMatrix m n A) :
+    ‖M * M.conjTranspose‖ = ‖M‖ * ‖M‖ := by
+  simpa only [conjTranspose_conjTranspose, norm_conjTranspose] using
+    norm_conjTranspose_mul_self M.conjTranspose
 
 /-- The norm of a scalar multiple, with the scalar inside `ofMatrix` as in the simp normal form
 `CStarMatrix.smul_of`. -/
@@ -215,7 +224,7 @@ theorem norm_ofMatrix_scalarMulMul_le (α : Matrix l m ℂ) (x : Matrix m n A) (
     have hσ (z : ℂ) : σ z = algebraMap ℂ (Unitization ℂ A) z := by simp [σ]
     rw [hσ, hσ, ← Algebra.smul_def, ← Algebra.commutes, ← Algebra.smul_def, smul_smul, mul_comm]
   rw [← norm_map_of_injective ι hι, key, ← norm_map_of_injective ι hι (ofMatrix x)]
-  refine (norm_mul_le_rectangular _ _).trans (mul_le_mul ((norm_mul_le_rectangular _ _).trans ?_)
+  refine (CStarMatrix.norm_mul_le _ _).trans (mul_le_mul ((CStarMatrix.norm_mul_le _ _).trans ?_)
     (norm_map_le σ _) (norm_nonneg _) (by positivity))
   gcongr
   exact norm_map_le σ _
@@ -244,20 +253,20 @@ theorem norm_ofMatrix_sq_le_of_orthogonal_rows {α : Matrix l m ℂ} {c : ℝ} (
     (horth : ∀ i j, i ≠ j → ∑ k, α i k * star (α j k) = 0) (hrow : ∀ i, ∑ k, ‖α i k‖ ^ 2 ≤ c) :
     ‖ofMatrix α‖ ^ 2 ≤ c := by
   classical
-  have h : (ofMatrix α).conjTranspose.conjTranspose * (ofMatrix α).conjTranspose =
+  have h : ofMatrix α * (ofMatrix α).conjTranspose =
       ofMatrix (diagonal fun i ↦ ((∑ k, ‖α i k‖ ^ 2 : ℝ) : ℂ)) := by
     ext i j
     rcases eq_or_ne i j with rfl | hij
     · simp [mul_apply, RCLike.mul_conj]
     · simpa [mul_apply, hij] using horth i j hij
-  rw [← norm_conjTranspose, sq, ← norm_conjTranspose_mul_self, h, norm_ofMatrix_diagonal]
+  rw [sq, ← norm_mul_conjTranspose_self, h, norm_ofMatrix_diagonal]
   refine (pi_norm_le_iff_of_nonneg hc).2 fun i ↦ ?_
   rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
   exact hrow i
 
 /-- The scalar matrix `[δ (e i) j]` of an injective map `e` of index types has norm at most `1`:
 its rows are distinct standard basis vectors. -/
-theorem norm_ofMatrix_one_submatrix_id_le [DecidableEq m] {e : l → m}
+theorem norm_ofMatrix_one_submatrix_left_le [DecidableEq m] {e : l → m}
     (he : Function.Injective e) : ‖ofMatrix ((1 : Matrix m m ℂ).submatrix e id)‖ ≤ 1 := by
   refine (sq_le_one_iff₀ (norm_nonneg _)).1 <|
     norm_ofMatrix_sq_le_of_orthogonal_rows zero_le_one (fun i j hij ↦ ?_) fun i ↦ ?_
@@ -266,10 +275,10 @@ theorem norm_ofMatrix_one_submatrix_id_le [DecidableEq m] {e : l → m}
 
 /-- The scalar matrix `[δ i (e j)]` of an injective map `e` of index types has norm at most `1`:
 its columns are distinct standard basis vectors. -/
-theorem norm_ofMatrix_one_id_submatrix_le [DecidableEq m] {e : l → m}
+theorem norm_ofMatrix_one_submatrix_right_le [DecidableEq m] {e : l → m}
     (he : Function.Injective e) : ‖ofMatrix ((1 : Matrix m m ℂ).submatrix id e)‖ ≤ 1 := by
   rw [← norm_conjTranspose]
-  convert norm_ofMatrix_one_submatrix_id_le he using 2
+  convert norm_ofMatrix_one_submatrix_left_le he using 2
   ext i j
   simp [Matrix.one_apply, eq_comm]
 
@@ -282,7 +291,7 @@ theorem norm_ofMatrix_submatrix_le (x : Matrix m n A) {e : l → m} {f : p → n
   rw [submatrix_eq_scalarMulMul (R := ℂ)]
   exact (norm_ofMatrix_scalarMulMul_le _ _ _).trans <|
     TauCeti.mul_mul_le_of_le_one (norm_nonneg _) (norm_nonneg _)
-      (norm_ofMatrix_one_submatrix_id_le he) (norm_ofMatrix_one_id_submatrix_le hf)
+      (norm_ofMatrix_one_submatrix_left_le he) (norm_ofMatrix_one_submatrix_right_le hf)
 
 /-- Reindexing a rectangular matrix over a C⋆-algebra preserves its norm. -/
 @[simp]

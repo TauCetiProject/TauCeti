@@ -219,7 +219,7 @@ private theorem finMatrixNorm_submatrix_le (x : Matrix (Fin m) (Fin n) E) {e : F
   rw [submatrix_eq_scalarMulMul (R := ℂ)]
   exact (finMatrixNorm_scalarMulMul_le _ _ _).trans <|
     mul_mul_le_of_le_one (norm_nonneg _) (finMatrixNorm_nonneg x)
-      (norm_ofMatrix_one_submatrix_id_le he) (norm_ofMatrix_one_id_submatrix_le hf)
+      (norm_ofMatrix_one_submatrix_left_le he) (norm_ofMatrix_one_submatrix_right_le hf)
 
 end Fin
 
@@ -332,13 +332,16 @@ theorem norm_entry_le_matrixNorm (x : Matrix m n E) (i : m) (j : n) :
 /-- The triangle inequality for matrix norms, a consequence of Ruan's axioms: the class does not
 assume it. -/
 theorem matrixNorm_add_le (x y : Matrix m n E) :
-    matrixNorm (x + y) ≤ matrixNorm x + matrixNorm y :=
-  add_le_of_ruan finMatrixNorm_scalarMulMul_le finMatrixNorm_fromBlocks_zero_zero
+    matrixNorm (x + y) ≤ matrixNorm x + matrixNorm y := by
+  rw [matrixNorm_def, matrixNorm_def x, matrixNorm_def y, submatrix_add, Pi.add_apply,
+    Pi.add_apply]
+  exact add_le_of_ruan finMatrixNorm_scalarMulMul_le finMatrixNorm_fromBlocks_zero_zero
     finMatrixNorm_nonneg _ _
 
 private theorem matrixNorm_smul_le (c : ℂ) (x : Matrix m n E) :
-    matrixNorm (c • x) ≤ ‖c‖ * matrixNorm x :=
-  smul_le_of_ruan finMatrixNorm_scalarMulMul_le finMatrixNorm_nonneg _ _
+    matrixNorm (c • x) ≤ ‖c‖ * matrixNorm x := by
+  rw [matrixNorm_def, matrixNorm_def x, submatrix_smul, Pi.smul_apply, Pi.smul_apply]
+  exact smul_le_of_ruan finMatrixNorm_scalarMulMul_le finMatrixNorm_nonneg _ _
 
 @[simp]
 theorem matrixNorm_zero : matrixNorm (0 : Matrix m n E) = 0 :=
@@ -387,8 +390,8 @@ theorem matrixNorm_single [DecidableEq m] [DecidableEq n] (i : m) (j : n) (a : E
   refine (matrixNorm_scalarMulMul_le _ _ _).trans ?_
   rw [matrixNorm_of_unique, of_apply]
   exact mul_mul_le_of_le_one (norm_nonneg _) (norm_nonneg a)
-    (norm_ofMatrix_one_id_submatrix_le (Function.injective_of_subsingleton _))
-    (norm_ofMatrix_one_submatrix_id_le (Function.injective_of_subsingleton _))
+    (norm_ofMatrix_one_submatrix_right_le (Function.injective_of_subsingleton _))
+    (norm_ofMatrix_one_submatrix_left_le (Function.injective_of_subsingleton _))
 
 /-- The norm of a matrix is at most the sum of the norms of its entries. -/
 theorem matrixNorm_le_sum_norm_entry (x : Matrix m n E) :

@@ -73,14 +73,13 @@ theorem _root_.WithCStarModule.norm_sq_eq_sum (v : C⋆ᵐᵒᵈ(ℂ, m → ℂ)
 space `ℂᵐ`. -/
 theorem norm_ofMatrix_replicateRow {ι : Type*} [Unique ι] (v : C⋆ᵐᵒᵈ(ℂ, m → ℂ)) :
     ‖ofMatrix (replicateRow ι fun i ↦ v i)‖ = ‖v‖ := by
-  have h : (ofMatrix (replicateRow ι fun i ↦ v i)).conjTranspose.conjTranspose *
+  have h : ofMatrix (replicateRow ι fun i ↦ v i) *
       (ofMatrix (replicateRow ι fun i ↦ v i)).conjTranspose =
         toOneByOne ι ℂ ℂ ((∑ i, ‖v i‖ ^ 2 : ℝ) : ℂ) := by
     ext i j
     simp [mul_apply, RCLike.mul_conj]
   refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
-  rw [norm_sq_eq_sum, ← norm_conjTranspose, sq,
-    ← norm_conjTranspose_mul_self, h, norm_toOneByOne, Complex.norm_real,
+  rw [norm_sq_eq_sum, sq, ← norm_mul_conjTranspose_self, h, norm_toOneByOne, Complex.norm_real,
     Real.norm_of_nonneg (by positivity)]
 
 /-- Compressing a matrix over a C⋆-algebra by scalar vectors does not increase norms:

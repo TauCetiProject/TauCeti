@@ -215,6 +215,9 @@ theorem matrixNorm_matrix {k l : Type*} [Fintype k] [Fintype l]
   letI := matrixNormedAddCommGroup m n E
   letI := matrixNormedSpace m n E
   letI := matrixOperatorSpace m n E
+  -- By definition `finMatrixNorm` of `matrixOperatorSpace m n E` is `matrixNorm` of the flattened
+  -- matrix, and flattening `x.submatrix e f` gives the submatrix of the flattened `x` along
+  -- `e.prodCongr (.refl m)` and `f.prodCongr (.refl n)`, entry by entry by `rfl`.
   (matrixNorm_def x).trans <| matrixNorm_submatrix_equiv (Matrix.comp k l m n E x)
     ((Fintype.equivFin k).symm.prodCongr (.refl m)) ((Fintype.equivFin l).symm.prodCongr (.refl n))
 
