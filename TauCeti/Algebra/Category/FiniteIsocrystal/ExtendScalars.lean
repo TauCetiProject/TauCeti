@@ -74,26 +74,26 @@ variable {E E' L : Type*} {L' : Type v} [CommRing E] [CommRing E'] [Field L] [Fi
 /-- The Frobenius `σ' ⊗ Φ` of the extension of scalars `L' ⊗[L] D`. -/
 noncomputable def extendScalarsFrobenius (D : FiniteIsocrystal.{w} σ) :
     L' ⊗[L] D →ₛₗ[(σ' : L' →+* L')] L' ⊗[L] D :=
-  (LinearEquiv.baseChangeₛₗ (τ := (σ' : L' →+* L')) D.frobeniusEquiv hσ).toLinearMap
+  D.frobenius.baseChangeₛₗ (τ := (σ' : L' →+* L')) hσ
 
 @[simp]
 theorem extendScalarsFrobenius_tmul (D : FiniteIsocrystal.{w} σ) (a : L') (x : D) :
     extendScalarsFrobenius hσ D (a ⊗ₜ x) = σ' a ⊗ₜ D.frobenius x :=
-  (LinearEquiv.baseChangeₛₗ_tmul (τ := (σ' : L' →+* L')) D.frobeniusEquiv hσ a x).trans
-    (congrArg (fun y : D => σ' a ⊗ₜ[L] y) (D.frobeniusEquiv_apply x))
+  LinearMap.baseChangeₛₗ_tmul D.frobenius hσ a x
 
 theorem extendScalarsFrobenius_bijective (D : FiniteIsocrystal.{w} σ) :
-    Bijective (extendScalarsFrobenius hσ D) :=
-  (LinearEquiv.baseChangeₛₗ (τ := (σ' : L' →+* L')) D.frobeniusEquiv hσ).bijective
+    Bijective (extendScalarsFrobenius hσ D) := by
+  rw [extendScalarsFrobenius, ← D.toLinearMap_frobeniusEquiv,
+    ← LinearEquiv.coe_baseChangeₛₗ (τ := (σ' : L' →+* L')) D.frobeniusEquiv hσ]
+  exact (LinearEquiv.baseChangeₛₗ (τ := (σ' : L' →+* L')) D.frobeniusEquiv hσ).bijective
 
 /-- The base change of a morphism of finite isocrystals intertwines the extended Frobenii. -/
 theorem baseChange_hom_extendScalarsFrobenius {D₁ D₂ : FiniteIsocrystal.{w} σ} (φ : D₁ ⟶ D₂)
     (x : L' ⊗[L] D₁) :
     φ.hom.baseChange L' (extendScalarsFrobenius hσ D₁ x) =
-      extendScalarsFrobenius hσ D₂ (φ.hom.baseChange L' x) := by
-  induction x with
-  | tmul a x => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
+      extendScalarsFrobenius hσ D₂ (φ.hom.baseChange L' x) :=
+  LinearMap.congr_fun
+    (LinearMap.baseChange_comp_baseChangeₛₗ_of_comm (LinearMap.ext φ.hom_frobenius) hσ) x
 
 /-- **Extension of scalars of finite isocrystals** along a field extension `L'/L` and an
 automorphism `σ'` of `L'` that restricts to `σ`: it sends `(D, Φ)` to `(L' ⊗[L] D, σ' ⊗ Φ)`. -/
@@ -216,10 +216,8 @@ private theorem piScalarRight_extendScalarsFrobenius {π : L} (hπ : π ≠ 0) (
         (piScalarRight L L' L' (Fin r) x) := by
   induction x with
   | tmul a f =>
-    have h : extendScalarsFrobenius hσ (standardBlock σ hπ s r) (a ⊗ₜ f) =
-        σ' a ⊗ₜ[L] standardBlockFrobenius σ.toRingEquiv π s r f :=
-      extendScalarsFrobenius_tmul hσ (standardBlock σ hπ s r) a f
-    refine (congrArg (piScalarRight L L' L' (Fin r)) h).trans (funext fun i => ?_)
+    rw [extendScalarsFrobenius_tmul, standardBlock_frobenius]
+    ext i
     have hi : σ'.toRingEquiv (f ((finRotate r).symm i) • a) =
         algebraMap L L' (σ.toRingEquiv (f ((finRotate r).symm i))) * σ' a := by
       rw [Algebra.smul_def, map_mul]
@@ -228,11 +226,7 @@ private theorem piScalarRight_extendScalarsFrobenius {π : L} (hπ : π ≠ 0) (
     rw [hi, Algebra.smul_def, map_mul (algebraMap L L'), mul_assoc]
     congr 1
     split_ifs <;> simp
-  | add x y hx hy =>
-    exact (congrArg (piScalarRight L L' L' (Fin r))
-      (map_add (extendScalarsFrobenius hσ (standardBlock σ hπ s r)) x y)).trans <|
-        (map_add (piScalarRight L L' L' (Fin r)) _ _).trans <|
-          (congrArg₂ (· + ·) hx hy).trans (by rw [map_add, map_add])
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- **The extension of scalars of the standard block `D(s, r)`** is the standard block `D(s, r)`
 for the image of `π`, through `a ⊗ x ↦ (x i • a)_i`. -/
