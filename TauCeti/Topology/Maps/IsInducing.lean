@@ -67,6 +67,7 @@ theorem continuousOn_uncurry_prod_image_iff {Y P M : Type*}
   have him : F '' univ = univ ×ˢ (e '' s) := by
     rw [image_univ, range_prodMap, range_id, range_domRestrict]
   rw [← him, hF.continuousOn_image_iff, continuousOn_univ]
+  -- Unfolding uncurry, Prod.map and domRestrict gives φ q.1 (e q.2) on both sides.
   rfl
 
 /-- If `f` restricts to a topologically inducing map on `s`, then at every `x ∈ s` the

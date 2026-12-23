@@ -195,13 +195,16 @@ theorem _root_.ContinuousMap.exists_homotopy_disk_of_closedBall
   have hH (t : I) (q : P × TopCat.disk.{u} k) :
       (H (t, q) : M) = G (q.1, t, scale q.2) :=
     F.coe_codRestrict_apply A _ _
-  refine ⟨{ toContinuousMap := H
-            map_zero_left := fun q ↦ Subtype.ext ((hH 0 q).trans (ha _ _ _ rfl))
-            map_one_left := fun q ↦ Subtype.ext ((hH 1 q).trans (hb _ _ _ rfl)) },
-    fun t p w ↦ hH t (p, w), ?_⟩
+  let K : a.Homotopy b :=
+    { toContinuousMap := H
+      map_zero_left := fun q ↦ Subtype.ext ((hH 0 q).trans (ha _ _ _ rfl))
+      map_one_left := fun q ↦ Subtype.ext ((hH 1 q).trans (hb _ _ _ rfl)) }
+  -- Evaluation of K reduces to evaluation of its underlying continuous map H.
+  have hK (t : I) (q : P × TopCat.disk.{u} k) :
+      (K (t, q) : M) = G (q.1, t, scale q.2) := hH t q
+  refine ⟨K, fun t p w ↦ hK t (p, w), ?_⟩
   intro t p s
-  change (H _ : M) ∈ B
-  rw [hH]
+  rw [hK]
   apply hB p t (scale (TopCat.diskBoundaryInclusion k s))
   apply mem_sphere_zero_iff_norm.1
   simpa only [scale, TopCat.coe_diskBoundaryInclusion_apply_down, zero_add] using

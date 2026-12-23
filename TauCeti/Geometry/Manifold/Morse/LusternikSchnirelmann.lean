@@ -166,7 +166,7 @@ theorem lsCategoryCount_sublevel_le_encard (hf : ContMDiff I 𝓘(ℝ) ∞ f) {t
       (sub_pos.mpr (hpt.trans_lt htb))
       (by
         apply Set.Finite.image
-        exact hfin.subset fun x hx ↦ ⟨hx.1, hx.2.2.trans (le_sub_iff_add_le'.mp le_rfl)⟩)
+        exact hfin.subset fun x hx ↦ ⟨hx.1, hx.2.2.trans_eq (add_sub_cancel _ _)⟩)
   have hcδ : f p + δ ≤ b := le_sub_iff_add_le'.mp hδb
   obtain ⟨ε, hε, hεδ, hstep⟩ := exists_lsCategoryCount_sublevel_le_add hf hδ
     (hcpt isClosed_Icc fun y hy ↦ hy.2.trans hcδ)
