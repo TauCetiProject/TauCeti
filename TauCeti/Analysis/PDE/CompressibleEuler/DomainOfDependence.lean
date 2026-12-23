@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.MetricSpace.Lipschitz
-public import TauCeti.Analysis.PDE.CompressibleEuler.AcousticalFunction.Basic
+public import TauCeti.Analysis.PDE.CompressibleEuler.Acoustical.Function.Basic
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.TangentCone.Prod
