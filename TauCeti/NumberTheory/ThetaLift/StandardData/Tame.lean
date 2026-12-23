@@ -239,16 +239,15 @@ theorem standardRowSchwartzBruhat_emptySum [IsEmpty b] :
       O.detSchwartzBruhat n hO hOc χ hχ := by
   refine Subtype.ext (LocallyConstant.ext fun x ↦ ?_)
   by_cases hx : ∀ p, x p ∈ O
-  · let x₀ : Matrix n n O := of fun i j ↦ ⟨x (i, j), hx (i, j)⟩
+  · obtain ⟨x₀, rfl⟩ : ∃ x₀ : Matrix n n O, (fun p ↦ (x₀ p.1 p.2 : A)) = x :=
+      ⟨of fun i j ↦ ⟨x (i, j), hx (i, j)⟩, by ext; simp⟩
     have h_det : ((fromRows s x₀).submatrix id (Equiv.emptySum b n)).det = x₀.det := by
       rw [← det_submatrix_equiv_self (Equiv.emptySum b n) x₀]
       congr 1
       ext (i | i) j
       · exact isEmptyElim i
       · simp
-    exact (O.standardRowSchwartzBruhat_apply_coe hO hOc χ hχ _ s x₀).trans
-      ((congrArg (fun d ↦ (χ d)⁻¹) h_det).trans
-        (O.detSchwartzBruhat_apply_coe hO hOc χ hχ x₀).symm)
+    rw [standardRowSchwartzBruhat_apply_coe, detSchwartzBruhat_apply_coe, h_det]
   · obtain ⟨p, hp⟩ := not_forall.1 hx
     rw [O.standardRowSchwartzBruhat_eq_zero_of_notMem hO hOc χ hχ _ s hp,
       O.detSchwartzBruhat_eq_zero_of_notMem hO hOc χ hχ hp]
