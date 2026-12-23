@@ -8,13 +8,16 @@ module
 public import Mathlib.Topology.Bases
 public import Mathlib.Topology.Metrizable.Urysohn
 public import Mathlib.Topology.Separation.Hausdorff
+public import TauCeti.Data.Setoid.Basic
 public import TauCeti.Data.Setoid.Finite
+public import TauCeti.Data.Setoid.Nat
 
 /-!
 # The space of equivalence relations
 
 An equivalence relation `p` on `α` is recorded by its Boolean relation matrix
-`Setoid.relMatrix p : α → α → Bool`, whose entry at `(a, b)` says whether `p a b`. The matrix
+`Setoid.relMatrix p : α → α → Bool` (from `TauCeti.Data.Setoid.Basic`), whose entry at `(a, b)`
+says whether `p a b`. The matrix
 determines `p`, so `Setoid α` carries the topology induced from the product topology on
 `α → α → Bool`: a sequence of relations converges exactly when each pair of labels is eventually
 related, or eventually unrelated, as it is in the limit (`Setoid.tendsto_nhds_iff`).
@@ -28,8 +31,9 @@ For partitions of `ℕ`, the *cylinders* `Setoid.finCylinders` are the events th
 restriction `Setoid.comap Fin.val` to the first `n` labels is a given partition of `Fin n`.
 They are nonempty clopen sets forming a countable basis of the topology
 (`Setoid.isTopologicalBasis_finCylinders`). A partition of `ℕ` is determined by its
-restrictions, and every sequence of partitions of the initial segments that is compatible under
-deleting the last label consists of the restrictions of exactly one partition of `ℕ`
+restrictions (`Setoid.eq_of_forall_comap_val_eq`, in `TauCeti.Data.Setoid.Nat`), and every
+sequence of partitions of the initial segments that is compatible under deleting the last label
+consists of the restrictions of exactly one partition of `ℕ`
 (`Setoid.existsUnique_forall_comap_val_eq`). Every partition of an initial segment extends, by
 Mathlib's `Setoid.comap_surjective`.
 
@@ -38,7 +42,6 @@ structure is in `TauCeti.MeasureTheory.Constructions.Setoid`.
 
 ## Main declarations
 
-* `Setoid.relMatrix`: the Boolean relation matrix of an equivalence relation.
 * `Setoid.isClosedEmbedding_relMatrix`: the matrix map is a closed embedding.
 * `Setoid.nhds_eq`, `Setoid.tendsto_nhds_iff`: neighbourhoods are given by agreement on
   finitely many pairs.
@@ -46,6 +49,13 @@ structure is in `TauCeti.MeasureTheory.Constructions.Setoid`.
   `Setoid.countable_finCylinders`: the cylinders of partitions of `ℕ` form a countable clopen
   basis.
 * `Setoid.existsUnique_forall_comap_val_eq`: compatible restrictions glue to a unique partition.
+
+## Implementation notes
+
+The cylinder sets `Setoid.finCylinders` and their basic API (membership, the canonical members
+`Setoid.preimage_comap_val_mem_finCylinders`, countability) are adapted from the window cylinders
+`SimpleGraph.restrictFinCylinders` of `TauCeti.Combinatorics.SimpleGraph.Measurable.Basic`, with
+restriction `Setoid.comap Fin.val` in place of `SimpleGraph.restrictFin`.
 
 ## References
 
@@ -60,53 +70,6 @@ open Filter Topology TopologicalSpace
 namespace Setoid
 
 variable {α β : Type*}
-
-section Matrix
-
-open Classical in
-/-- The Boolean relation matrix of an equivalence relation: the entry at `(a, b)` is `true`
-exactly when `p a b`. -/
-noncomputable def relMatrix (p : Setoid α) (a b : α) : Bool :=
-  decide (p a b)
-
-/-- An entry of the relation matrix is `true` exactly when the labels are related. -/
-@[simp]
-theorem relMatrix_eq_true_iff (p : Setoid α) {a b : α} : p.relMatrix a b = true ↔ p a b := by
-  simp [relMatrix]
-
-/-- An entry of the relation matrix is `false` exactly when the labels are unrelated. -/
-@[simp]
-theorem relMatrix_eq_false_iff (p : Setoid α) {a b : α} : p.relMatrix a b = false ↔ ¬p a b := by
-  simp [relMatrix]
-
-/-- Two equivalence relations have equal entries at `(a, b)` exactly when both or neither
-relate `a` and `b`. -/
-theorem relMatrix_eq_relMatrix_iff (p q : Setoid α) {a b : α} :
-    p.relMatrix a b = q.relMatrix a b ↔ (p a b ↔ q a b) := by
-  rw [Bool.eq_iff_iff, relMatrix_eq_true_iff, relMatrix_eq_true_iff]
-
-/-- An equivalence relation is determined by its relation matrix. -/
-theorem relMatrix_injective : Function.Injective (relMatrix : Setoid α → α → α → Bool) :=
-  fun p q h => Setoid.ext fun a b => (relMatrix_eq_relMatrix_iff p q).1 (congrFun₂ h a b)
-
-/-- The relation matrices of equivalence relations are the Boolean matrices that are reflexive,
-symmetric and transitive. -/
-theorem range_relMatrix :
-    Set.range (relMatrix : Setoid α → α → α → Bool) =
-      {m | (∀ a, m a a = true) ∧ (∀ a b, m a b = true → m b a = true) ∧
-        ∀ a b c, m a b = true → m b c = true → m a c = true} := by
-  ext m
-  constructor
-  · rintro ⟨p, rfl⟩
-    simp only [Set.mem_ofPred_eq, relMatrix_eq_true_iff]
-    exact ⟨p.refl', fun _ _ => p.symm', fun _ _ _ => p.trans'⟩
-  · rintro ⟨hr, hs, ht⟩
-    refine ⟨⟨fun a b => m a b = true, ⟨hr, hs _ _, ht _ _ _⟩⟩, ?_⟩
-    ext a b
-    rw [Bool.eq_iff_iff, relMatrix_eq_true_iff]
-    exact Iff.rfl
-
-end Matrix
 
 /-- Equivalence relations carry the topology induced by their Boolean relation matrices from the
 product topology on `α → α → Bool`, the topology of convergence on each pair of labels. -/
@@ -188,27 +151,6 @@ theorem continuous_comap (f : β → α) : Continuous (comap f : Setoid α → S
     tendsto_nhds_iff.1 (tendsto_id (x := 𝓝 p)) (f a) (f b)
 
 /-! ### Cylinders of partitions of `ℕ` -/
-
-/-- Restricting to the first `m` labels a partition already restricted to the first `n ≥ m`
-labels gives its restriction to the first `m` labels. -/
-@[simp]
-theorem comap_castLE_comap_val {m n : ℕ} (h : m ≤ n) (r : Setoid ℕ) :
-    comap (Fin.castLE h) (comap (Fin.val : Fin n → ℕ) r) = comap Fin.val r :=
-  Setoid.ext fun _ _ => Iff.rfl
-
-/-- Deleting the last label of the restriction to `n + 1` labels gives the restriction to `n`
-labels. -/
-@[simp]
-theorem comap_castSucc_comap_val {n : ℕ} (r : Setoid ℕ) :
-    comap Fin.castSucc (comap (Fin.val : Fin (n + 1) → ℕ) r) = comap Fin.val r :=
-  Setoid.ext fun _ _ => Iff.rfl
-
-/-- A partition of `ℕ` is determined by its restrictions to the initial segments. -/
-theorem eq_of_forall_comap_val_eq {r r' : Setoid ℕ}
-    (h : ∀ n, comap (Fin.val : Fin n → ℕ) r = comap Fin.val r') : r = r' := by
-  ext a b
-  have hab := (Setoid.ext_iff.1 (h (max a b + 1))) ⟨a, by omega⟩ ⟨b, by omega⟩
-  simpa only [comap_rel] using hab
 
 /-- The *cylinders* of partitions of `ℕ`: the events that the restriction to the first `n`
 labels is a given partition of `Fin n`. -/

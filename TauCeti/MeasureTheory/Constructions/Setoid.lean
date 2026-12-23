@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
+public import TauCeti.MeasureTheory.PiSystem
 public import TauCeti.Topology.Instances.Setoid
 
 /-!
@@ -25,6 +26,14 @@ initial segment (`Setoid.generateFrom_finCylinders`). The cylinders form a π-sy
 measure on partitions of `ℕ` is determined by its values on them
 (`Setoid.measure_ext_of_finCylinders`). This is the measurable structure on which laws of random
 partitions are built from their finite restrictions.
+
+## Implementation notes
+
+The cylinder results adapt those for the window cylinders of
+`TauCeti.Combinatorics.SimpleGraph.Measurable.Basic`: the π-system property
+`Setoid.isPiSystem_finCylinders` follows `SimpleGraph.isPiSystem_restrictFinCylinders`, both now
+instances of `TauCeti.isPiSystem_setOf_preimage_singleton`, and the measure-extensionality theorem
+`Setoid.measure_ext_of_finCylinders` follows `SimpleGraph.measure_ext_of_map_restrictFin`.
 -/
 
 public section
@@ -64,18 +73,12 @@ theorem measurable_comap (f : β → α) : Measurable (comap f : Setoid α → S
 /-- The relation matrix map is measurable. -/
 @[fun_prop]
 theorem measurable_relMatrix : Measurable (relMatrix : Setoid α → α → α → Bool) := by
-  refine measurable_pi_iff.2 fun a => measurable_pi_iff.2 fun b => measurable_to_countable' ?_
-  rintro (_ | _)
-  · have h : (fun p : Setoid α => p.relMatrix a b) ⁻¹' {false} = {p | p a b}ᶜ := by
-      ext p
-      simp
-    rw [h]
-    exact (measurableSet_setOf_rel a b).compl
-  · have h : (fun p : Setoid α => p.relMatrix a b) ⁻¹' {true} = {p | p a b} := by
-      ext p
-      simp
-    rw [h]
-    exact measurableSet_setOf_rel a b
+  refine measurable_pi_iff.2 fun a => measurable_pi_iff.2 fun b => measurable_to_bool ?_
+  have h : (fun p : Setoid α => p.relMatrix a b) ⁻¹' {true} = {p | p a b} := by
+    ext p
+    simp
+  rw [h]
+  exact measurableSet_setOf_rel a b
 
 /-- On a countable type, the σ-algebra on equivalence relations is the Borel σ-algebra of the
 topology induced by the relation matrices. -/
@@ -102,25 +105,12 @@ theorem measurableSet_of_mem_finCylinders {s : Set (Setoid ℕ)} (hs : s ∈ fin
 /-- **The cylinders form a π-system.** Of two cylinders that meet, the one at the longer initial
 segment is contained in the other, because the shorter restriction is read off the longer one. -/
 theorem isPiSystem_finCylinders : IsPiSystem finCylinders := by
-  -- The ordered case; the general case follows by symmetry.
-  have key {m n : ℕ} (hmn : m ≤ n) (p : Setoid (Fin m)) (p' : Setoid (Fin n))
-      (hne : (comap Fin.val ⁻¹' {p} ∩ comap Fin.val ⁻¹' {p'} : Set (Setoid ℕ)).Nonempty) :
-      (comap Fin.val ⁻¹' {p} ∩ comap Fin.val ⁻¹' {p'} : Set (Setoid ℕ)) =
-        comap Fin.val ⁻¹' {p'} := by
-    obtain ⟨r₀, hr₀m, hr₀n⟩ := hne
-    simp only [Set.mem_preimage, Set.mem_singleton_iff] at hr₀m hr₀n
-    refine Set.inter_eq_right.2 fun r hr => ?_
-    simp only [Set.mem_preimage, Set.mem_singleton_iff] at hr ⊢
-    rw [← comap_castLE_comap_val hmn, hr, ← hr₀n, comap_castLE_comap_val, hr₀m]
-  intro s hs t ht hne
-  obtain ⟨m, p, rfl⟩ := mem_finCylinders.1 hs
-  obtain ⟨n, p', rfl⟩ := mem_finCylinders.1 ht
-  rcases le_total m n with hmn | hnm
-  · rw [key hmn p p' hne]
-    exact preimage_comap_val_mem_finCylinders p'
-  · rw [Set.inter_comm] at hne ⊢
-    rw [key hnm p' p hne]
-    exact preimage_comap_val_mem_finCylinders p
+  have h : finCylinders = {s | ∃ (n : ℕ) (p : Setoid (Fin n)), s = comap Fin.val ⁻¹' {p}} :=
+    Set.ext fun _ => mem_finCylinders
+  rw [h]
+  exact TauCeti.isPiSystem_setOf_preimage_singleton (f := fun n => comap (Fin.val : Fin n → ℕ))
+    fun m n hmn r r' h => by
+      rw [← comap_castLE_comap_val hmn, h, comap_castLE_comap_val]
 
 /-- **The cylinders generate the σ-algebra** on partitions of `ℕ`: they form a countable basis
 of the topology, whose Borel σ-algebra this is. -/
