@@ -22,11 +22,11 @@ On a separated scheme locally of finite type over a field, nefness can be tested
 morphisms from proper integral curves; on a proper scheme, so can numerical triviality. The
 degree on such a curve is zero when it is contracted and otherwise a multiple of the degree on
 its image. Nefness pulls back along any morphism. Numerical triviality pulls back to proper
-schemes, including those proper over a finite extension of the field. For a surjection,
-a closed point of the generic fibre lifts each test curve to a curve of positive degree,
-so the pullback also detects nefness. Applying these results on the fibres gives the
-corresponding relative statements. Testing a line bundle and its inverse for relative
-nefness also shows that surjective pullback detects relative numerical triviality.
+schemes, including those proper over a finite extension of the field. For a surjection from a scheme
+proper over the field, a closed point of the generic fibre lifts each test curve to a curve
+of positive degree, so pullback also detects nefness. Applying this argument on the fibres
+gives relative detection when the composite to the base is proper. Testing a line bundle
+and its inverse then gives detection of relative numerical triviality.
 
 Consequently, for proper morphisms `f : X ⟶ S` and `f' : X' ⟶ S` and a morphism `g : X' ⟶ X` with
 `g ≫ f = f'`, pullback of line bundles induces a homomorphism `g^* : Num(X/S) ⟶ Num(X'/S)` of
@@ -40,11 +40,11 @@ homomorphism is contravariantly functorial, and it is injective when `g` is surj
 * `LineBundleClass.NumericallyTrivial.pullback_of_finiteDimensional`: numerical triviality is
   preserved by finite extension of the ground field.
 * `LineBundleClass.isRelNef_pullback_iff_of_surjective`: surjective pullback
-  detects relative nefness.
+  detects relative nefness when the composite to the base is proper.
 * `LineBundleClass.RelNumericallyTrivial.pullback`: relative numerical triviality pulls back
   along a morphism of proper schemes over the base.
 * `LineBundleClass.relNumericallyTrivial_pullback_iff_of_surjective`: surjective
-  pullback detects relative numerical triviality.
+  pullback detects relative numerical triviality when the composite to the base is proper.
 * `LineBundleClass.relNumericalPullback`: the pullback `g^* : Num(X/S) ⟶ Num(X'/S)`, with its
   identity and composition laws and `LineBundleClass.relNumericalPullback_injective` for
   surjective `g`.

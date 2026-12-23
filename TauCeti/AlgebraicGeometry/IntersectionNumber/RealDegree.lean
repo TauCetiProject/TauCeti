@@ -68,10 +68,9 @@ theorem formalIntersectionNumber_eq_finrank_mul_of_not_subsingleton_image [C.IsC
     formalIntersectionNumber k i ω =
       Module.finrank i.toImage.functionFieldMap.hom.fieldRange C.functionField *
         formalIntersectionNumber k i.imageι ω := by
-  simp only [formalIntersectionNumber_apply, Finsupp.sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun a _ ↦ ?_
-  rw [intersectionNumber_eq_finrank_mul_of_not_subsingleton_image k i hi, Int.cast_mul,
-    Int.cast_natCast, mul_left_comm]
+  rw [← LinearMap.mulLeft_apply ℝ]
+  simp [formalIntersectionNumber, Finsupp.apply_linearCombination, Function.comp_def,
+    intersectionNumber_eq_finrank_mul_of_not_subsingleton_image k i hi]
 
 /-- On a proper integral scheme of dimension at most one, the degree along any map
 depends only on the real Picard class of the combination. -/
@@ -80,13 +79,11 @@ theorem formalIntersectionNumber_eq_of_formalToRealPicard_eq [IsIntegral C]
     {ω η : LineBundleClass X →₀ ℝ} (h : X.formalToRealPicard ω = X.formalToRealPicard η) :
     formalIntersectionNumber k i ω = formalIntersectionNumber k i η := by
   let d := Module.Dual.baseChange ℝ (intersectionNumberHom k i).toIntLinearMap
-  have hd (v : LineBundleClass X →₀ ℝ) :
-      formalIntersectionNumber k i v = d (X.formalToRealPicard v) := by
-    induction v using Finsupp.induction_linear with
-    | zero => simp
-    | add _ _ h₁ h₂ => simp [h₁, h₂]
-    | single a t => simp [d, zsmul_eq_mul, mul_comm]
-  rw [hd, hd, h]
+  have hd : formalIntersectionNumber k i = d ∘ₗ X.formalToRealPicard := by
+    apply Finsupp.lhom_ext
+    intro a t
+    simp [d, zsmul_eq_mul, mul_comm]
+  rw [hd, LinearMap.comp_apply, LinearMap.comp_apply, h]
 
 end Degree
 
@@ -101,9 +98,11 @@ theorem numericalIntersectionNumberBaseChange_formalToRealNumericalClasses
     (ω : LineBundleClass X →₀ ℝ) :
     numericalIntersectionNumberBaseChange x hi hC ℝ (formalToRealNumericalClasses k x ω) =
       formalIntersectionNumber k i ω := by
-  induction ω using Finsupp.induction_linear with
-  | zero => simp
-  | add _ _ h h' => simp [h, h']
-  | single a t => simp
+  have h : numericalIntersectionNumberBaseChange x hi hC ℝ ∘ₗ formalToRealNumericalClasses k x =
+      formalIntersectionNumber k i := by
+    apply Finsupp.lhom_ext
+    intro a t
+    simp
+  exact LinearMap.congr_fun h ω
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

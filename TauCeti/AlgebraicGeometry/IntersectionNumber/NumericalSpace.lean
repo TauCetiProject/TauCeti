@@ -193,22 +193,22 @@ section ClassMap
 
 variable (k)
 
-/-- The Picard quotient map after extension of scalars to a commutative ring. -/
-def picToNumericalClassesBaseChange (A : Type*) [CommRing A] :
+/-- The Picard quotient map after extension of scalars to an arbitrary ring. -/
+def picToNumericalClassesBaseChange (A : Type*) [Ring A] :
     A ⊗[ℤ] Additive (LineBundleClass X) →ₗ[A]
       A ⊗[ℤ] Additive (LineBundleClass X ⧸ numericallyTrivialClasses k x) :=
   LinearMap.baseChange A
     (QuotientGroup.mk' (numericallyTrivialClasses k x)).toAdditive.toIntLinearMap
 
 @[simp]
-theorem picToNumericalClassesBaseChange_tmul {A : Type*} [CommRing A] (q : A)
+theorem picToNumericalClassesBaseChange_tmul {A : Type*} [Ring A] (q : A)
     (a : Additive (LineBundleClass X)) :
     picToNumericalClassesBaseChange k x A (q ⊗ₜ a) =
       q ⊗ₜ Additive.ofMul (a.toMul : LineBundleClass X ⧸ numericallyTrivialClasses k x) :=
   (rfl)
 
 /-- Extension of scalars preserves surjectivity of the Picard quotient map. -/
-theorem picToNumericalClassesBaseChange_surjective (A : Type*) [CommRing A] :
+theorem picToNumericalClassesBaseChange_surjective (A : Type*) [Ring A] :
     Function.Surjective (picToNumericalClassesBaseChange k x A) :=
   LinearMap.baseChange_surjective A <|
     MonoidHom.toAdditive_surjective_iff.2 (QuotientGroup.mk'_surjective _)
@@ -420,9 +420,9 @@ theorem eq_zero_of_forall_relNumericalIntersectionNumberBaseChange_eq_zero
     exact h s C i hi hC
 
 variable (f) in
-/-- The relative Picard quotient map after extension of scalars to a commutative ring. -/
+/-- The relative Picard quotient map after extension of scalars to an arbitrary ring. -/
 def _root_.AlgebraicGeometry.Scheme.Hom.picToRelNumericalClassesBaseChange
-    (A : Type*) [CommRing A] :
+    (A : Type*) [Ring A] :
     A ⊗[ℤ] Additive (LineBundleClass X) →ₗ[A]
       A ⊗[ℤ] Additive (LineBundleClass X ⧸ relNumericallyTrivialClasses f) :=
   LinearMap.baseChange A
@@ -430,7 +430,7 @@ def _root_.AlgebraicGeometry.Scheme.Hom.picToRelNumericalClassesBaseChange
 
 /-- The relative class map sends `q ⊗ a` to `q ⊗ [a]`. -/
 @[simp]
-theorem picToRelNumericalClassesBaseChange_tmul {A : Type*} [CommRing A] (q : A)
+theorem picToRelNumericalClassesBaseChange_tmul {A : Type*} [Ring A] (q : A)
     (a : Additive (LineBundleClass X)) :
     f.picToRelNumericalClassesBaseChange A (q ⊗ₜ a) =
       q ⊗ₜ Additive.ofMul (a.toMul : LineBundleClass X ⧸ relNumericallyTrivialClasses f) :=
@@ -439,7 +439,7 @@ theorem picToRelNumericalClassesBaseChange_tmul {A : Type*} [CommRing A] (q : A)
 variable (f) in
 /-- Extension of scalars preserves surjectivity of the relative Picard quotient map. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.picToRelNumericalClassesBaseChange_surjective
-    (A : Type*) [CommRing A] :
+    (A : Type*) [Ring A] :
     Function.Surjective (f.picToRelNumericalClassesBaseChange A) :=
   LinearMap.baseChange_surjective A <|
     MonoidHom.toAdditive_surjective_iff.2 (QuotientGroup.mk'_surjective _)

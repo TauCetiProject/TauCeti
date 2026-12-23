@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Convex.Cone.Pointed
+public import Mathlib.Geometry.Convex.Cone.Dual
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Basic
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.RealDegree
 
@@ -53,24 +53,24 @@ variable (x : X ⟶ Spec (.of k))
 
 /-- The cone of formal real combinations having nonnegative degree on every proper
 integral closed curve over the ground field. -/
-def formalNefCone : PointedCone ℝ (LineBundleClass X →₀ ℝ) where
-  carrier := {ω | ∀ (C : Scheme.{u}) [IsIntegral C] [C.Over (Spec (.of k))]
-    [IsProper (C ↘ Spec (.of k))] (i : C ⟶ X) [IsClosedImmersion i],
-      C ↘ Spec (.of k) = i ≫ x → topologicalKrullDim C = 1 → 0 ≤ formalIntersectionNumber k i ω}
-  zero_mem' := fun _ _ _ _ _ _ _ _ ↦ by simp
-  add_mem' := fun ha hb C _ _ _ i _ hi hC ↦ by
-    rw [map_add]
-    exact add_nonneg (ha C i hi hC) (hb C i hi hC)
-  smul_mem' := fun t _ ha C _ _ _ i _ hi hC ↦ by
-    rw [LinearMap.map_smul_of_tower]
-    exact mul_nonneg t.val_nonneg (ha C i hi hC)
+def formalNefCone : PointedCone ℝ (LineBundleClass X →₀ ℝ) :=
+  PointedCone.dual LinearMap.id {d | ∃ (C : Scheme.{u}) (_ : IsIntegral C)
+    (_ : C.Over (Spec (.of k))) (_ : IsProper (C ↘ Spec (.of k))) (i : C ⟶ X),
+    IsClosedImmersion i ∧ C ↘ Spec (.of k) = i ≫ x ∧ topologicalKrullDim C = 1 ∧
+      formalIntersectionNumber k i = d}
 
 /-- Membership is tested on integral closed curves proper over the field. -/
 theorem mem_formalNefCone_iff {ω : LineBundleClass X →₀ ℝ} :
     ω ∈ formalNefCone k x ↔ ∀ (C : Scheme.{u}) [IsIntegral C] [C.Over (Spec (.of k))]
       [IsProper (C ↘ Spec (.of k))] (i : C ⟶ X) [IsClosedImmersion i],
-      C ↘ Spec (.of k) = i ≫ x → topologicalKrullDim C = 1 → 0 ≤ formalIntersectionNumber k i ω :=
-  Iff.rfl
+      C ↘ Spec (.of k) = i ≫ x → topologicalKrullDim C = 1 →
+        0 ≤ formalIntersectionNumber k i ω := by
+  rw [formalNefCone, PointedCone.mem_dual]
+  constructor
+  · intro h C _ _ _ i _ hi hC
+    exact h ⟨C, ‹_›, ‹_›, ‹_›, i, ‹_›, hi, hC, rfl⟩
+  · rintro h _ ⟨C, _, _, _, i, _, hi, hC, rfl⟩
+    exact h C i hi hC
 
 /-- Nefness depends only on the real Picard class, even on a nonproper scheme. -/
 theorem mem_formalNefCone_iff_of_formalToRealPicard_eq {ω η : LineBundleClass X →₀ ℝ}
