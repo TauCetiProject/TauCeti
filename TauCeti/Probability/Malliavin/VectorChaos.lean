@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Malliavin.Decomposition
 import TauCeti.Analysis.InnerProductSpace.Projection.Approximation
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
-import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import TauCeti.MeasureTheory.Function.Lp.ScalarEvaluation
 
@@ -102,6 +101,29 @@ theorem vectorChaos_le_lpMeas [CompleteSpace K] (hW : isonormalSigma W ≤ mΩ) 
 
 end Normed
 
+/-- The closed sum of the vector chaoses is exactly the space of square-integrable
+Banach-valued functionals of the isonormal process. -/
+theorem IsIsonormal.closure_iSup_vectorChaos [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    [NormedAddCommGroup K] [NormedSpace ℝ K] [CompleteSpace K] (hW : IsIsonormal W P) :
+    (⨆ n, vectorChaos W P K n).topologicalClosure = lpMeas K ℝ (isonormalSigma W) 2 P := by
+  have hm := hW.isonormalSigma_le
+  refine le_antisymm (Submodule.topologicalClosure_minimal _
+    (iSup_le (vectorChaos_le_lpMeas hm)) (isClosed_lpMeas hm)) fun F hF ↦ ?_
+  refine Lp.induction_stronglyMeasurable hm ENNReal.ofNat_ne_top
+    (fun G ↦ G ∈ (⨆ n, vectorChaos W P K n).topologicalClosure) ?_
+    (fun _ _ _ _ _ _ _ hf hg ↦ add_mem hf hg)
+    ((Submodule.isClosed_topologicalClosure _).preimage continuous_subtypeVal)
+    F (mem_lpMeas_iff_aestronglyMeasurable.1 hF)
+  intro x s hs hPs
+  rw [Lp.simpleFunc.coe_indicatorConst, indicatorConstLp_eq_toSpanSingleton_compLp, ← compLpL_apply]
+  have hi : indicatorConstLp 2 (hm s hs) hPs.ne (1 : ℝ) ∈ gaussianL2 W P :=
+    mem_gaussianL2_iff.2 (mem_lpMeas_iff_aestronglyMeasurable.1
+      (mem_lpMeas_indicatorConstLp (𝕜 := ℝ) hm hs hPs.ne))
+  exact ((hW.hasSum_chaosProj hi).mapL ((toSpanSingleton ℝ x).compLpL 2 P)).mem
+    (Submodule.isClosed_topologicalClosure _) fun n ↦ Submodule.le_topologicalClosure _
+      (Submodule.mem_iSup_of_mem n
+        (toSpanSingleton_compLpL_mem_vectorChaos x (chaosProj_apply_mem W P n _)))
+
 variable [NormedAddCommGroup K] [InnerProductSpace ℝ K] [CompleteSpace K]
 
 section Projection
@@ -111,8 +133,8 @@ variable [Norm H]
 /-- Hilbert-valued chaos components are obtained by orthogonal projection. -/
 instance hasOrthogonalProjection_vectorChaos (W : H → Ω → ℝ) (P : Measure Ω) (n : ℕ) :
     (vectorChaos W P K n).HasOrthogonalProjection := by
-  have := (isClosed_vectorChaos W P K n).completeSpace_coe
-  exact Submodule.HasOrthogonalProjection.ofCompleteSpace _
+  rw [vectorChaos_def]
+  infer_instance
 
 /-- Testing a vector chaos component against any continuous linear functional gives
 the scalar chaos component of the tested random vector. -/
@@ -162,32 +184,6 @@ theorem orthogonalFamily_vectorChaos (hW : IsIsonormal W P) :
     with ω hfω hGω
   simp only [hfω, hGω, toSpanSingleton_apply, real_inner_smul_right, innerSL_apply_apply,
     Real.inner_apply, real_inner_comm, mul_comm]
-
-/-- The closed sum of the vector chaoses is exactly the space of square-integrable
-Hilbert-valued functionals of the isonormal process. -/
-theorem closure_iSup_vectorChaos (hW : IsIsonormal W P) :
-    (⨆ n, vectorChaos W P K n).topologicalClosure = lpMeas K ℝ (isonormalSigma W) 2 P := by
-  set S := (⨆ n, vectorChaos W P K n).topologicalClosure
-  have : CompleteSpace S := (Submodule.isClosed_topologicalClosure _).completeSpace_coe
-  have hS : S ≤ lpMeas K ℝ (isonormalSigma W) 2 P :=
-    Submodule.topologicalClosure_minimal _ (iSup_le (vectorChaos_le_lpMeas hW.isonormalSigma_le))
-      (isClosed_lpMeas hW.isonormalSigma_le)
-  refine le_antisymm hS fun F hF ↦ ?_
-  rw [← Submodule.sup_orthogonal_inf_of_hasOrthogonalProjection hS] at hF
-  obtain ⟨u, hu, v, hv, rfl⟩ := Submodule.mem_sup.1 hF
-  suffices v = 0 by rwa [this, add_zero]
-  -- The orthogonal remainder has vanishing chaos projections in every scalar direction.
-  apply Lp.eq_of_forall_compLp_eq (𝕜 := ℝ)
-  intro l
-  rw [compLp_zero]
-  have hm := mem_lpMeas_iff_aestronglyMeasurable.1 hv.2
-  refine hW.eq_of_forall_chaosProj_eq (mem_gaussianL2_iff.2
-    ((l.continuous.comp_aestronglyMeasurable hm).congr (l.coeFn_compLp' v).symm))
-    (zero_mem _) fun n ↦ ?_
-  have hn : vectorChaos W P K n ≤ S :=
-    (le_iSup (vectorChaos W P K) n).trans (Submodule.le_topologicalClosure _)
-  have hz := (Submodule.starProjection_apply_eq_zero_iff _).2 (Submodule.orthogonal_le hn hv.1)
-  rw [← compLp_starProjection_vectorChaos, hz, compLp_zero, map_zero]
 
 /-- **Hilbert-valued Wiener–Itô decomposition.** Every square-integrable functional of
 `W` with values in a real Hilbert space is the unconditional sum of its chaos components. -/
