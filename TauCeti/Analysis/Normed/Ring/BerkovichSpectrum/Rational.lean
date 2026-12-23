@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.Normalization
 public import Mathlib.RingTheory.Ideal.Operations
 
-import TauCeti.Algebra.Order.Archimedean.Basic
-
 /-!
 # Rational subspaces of the Berkovich spectrum
 
@@ -23,8 +21,10 @@ bounded ring maps. The intersection formula uses the same augmented numerator se
 `TauCeti.ValuationSpectrum.rationalSubset_inter` for adic spectra.
 
 If some unit has the same value `c < 1` at every point, rational subspaces form a basis of closed
-neighborhoods. This holds over a nontrivially normed field, and also for a ring without a base
-field that has a unit `u` with `‖u‖ < 1` and `‖u‖ * ‖u⁻¹‖ ≤ 1`. The separating inequalities use
+neighborhoods, and those that contain a given point intersect in this point. This holds over a
+nontrivially normed field, and also for a ring without a base field that has a unit `u` with
+`ρ u < 1` and `ρ u * ρ u⁻¹ ≤ 1` for the spectral seminorm `ρ`
+(`TauCeti.Spectrum.apply_eq_smoothingFun_of_mul_inv_le_one`). The separating inequalities use
 powers, so the values of the scalars can be discrete.
 Over a nontrivially normed ultrametric field, rational subspaces descend along bounded maps with
 dense image. In particular completion preserves and reflects rationality.
@@ -34,6 +34,8 @@ dense image. In particular completion preserves and reflects rationality.
 * J. Anschütz, G. Bosco, A.-C. Le Bras, J. E. Rodríguez Camargo and P. Scholze,
   *Analytic de Rham stacks of Fargues–Fontaine curves*, arXiv:2510.15196v2,
   Definition 3.1.5 and Lemma 3.1.8.
+* K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory: Foundations*, arXiv:1301.0792v5 (2015),
+  Definitions 2.4.8 and 2.4.14.
 -/
 
 public section
@@ -196,55 +198,62 @@ section Unit
 
 variable {u : A} {c : ℝ}
 
-/-- If a unit has the same value `c < 1` at every point, distinct points can be separated by a
-rational neighborhood. -/
+/-- Two distinct points at which a unit has the same value `c < 1` can be separated by a rational
+neighborhood. -/
 theorem exists_isRationalSubset_mem_nhds_notMem_of_isUnit (hu : IsUnit u) (hc : c < 1)
-    (h : ∀ x : Spectrum A, x u = c) {x y : Spectrum A} (hne : x ≠ y) :
+    {x y : Spectrum A} (hx : x u = c) (hy : y u = c) (hne : x ≠ y) :
     ∃ U : Set (Spectrum A), IsRationalSubset U ∧ U ∈ 𝓝 x ∧ y ∉ U := by
   obtain ⟨a, ha⟩ := not_forall.mp (mt ext hne)
-  have hc₀ : 0 < c := h x ▸ (apply_nonneg x u).lt_of_ne (hu.map x).ne_zero.symm
-  obtain ⟨u, rfl⟩ := hu
-  have hpow (z : Spectrum A) (m : ℤ) : z ((u ^ m : Aˣ) : A) = c ^ m := by
-    rw [← h z]
-    simpa only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_zpow_eq_zpow_val] using
-      congrArg Units.val (map_zpow (Units.map (z : A →* ℝ)) u m)
-  have separate {z w : Spectrum A} (hlt : z a < w a) :
-      ∃ b v : A, IsUnit v ∧ z b < z v ∧ w v < w b := by
-    obtain ⟨n, m, hl, hr⟩ := exists_pow_lt_zpow_lt_pow (apply_nonneg z a) hlt hc₀ hc
-    exact ⟨a ^ n, (u ^ m : Aˣ), (u ^ m).isUnit, by rwa [map_pow, hpow], by rwa [map_pow, hpow]⟩
   rcases lt_or_gt_of_ne ha with hlt | hlt
-  · obtain ⟨b, v, hv, hx, hy⟩ := separate hlt
+  · obtain ⟨b, v, hv, hxb, hyb⟩ := exists_isUnit_apply_lt_apply_lt hu hc hx hy hlt
     refine ⟨rationalSubset {b} v, isRationalSubset_of_isUnit_mem (finite_singleton _)
-      (mem_insert _ _) hv, rationalSubset_singleton_mem_nhds hx, ?_⟩
-    exact fun hmem ↦ hy.not_ge ((mem_rationalSubset_iff.mp hmem).1 b rfl)
-  · obtain ⟨b, v, hv, hy, hx⟩ := separate hlt
+      (mem_insert _ _) hv, rationalSubset_singleton_mem_nhds hxb, ?_⟩
+    exact fun hmem ↦ hyb.not_ge ((mem_rationalSubset_iff.mp hmem).1 b rfl)
+  · obtain ⟨b, v, hv, hyb, hxb⟩ := exists_isUnit_apply_lt_apply_lt hu hc hy hx hlt
     refine ⟨rationalSubset {v} b, isRationalSubset_of_isUnit_mem (finite_singleton _)
-      (by simp) hv, rationalSubset_singleton_mem_nhds hx, ?_⟩
-    exact fun hmem ↦ hy.not_ge ((mem_rationalSubset_iff.mp hmem).1 v rfl)
+      (by simp) hv, rationalSubset_singleton_mem_nhds hxb, ?_⟩
+    exact fun hmem ↦ hyb.not_ge ((mem_rationalSubset_iff.mp hmem).1 v rfl)
+
+/-- If a unit has the same value `c < 1` at every point, the rational subspaces containing a point
+cut out precisely that point. -/
+theorem sInter_isRationalSubset_eq_singleton_of_isUnit (hu : IsUnit u) (hc : c < 1)
+    (h : ∀ x : Spectrum A, x u = c) (x : Spectrum A) :
+    ⋂₀ {U : Set (Spectrum A) | IsRationalSubset U ∧ x ∈ U} = {x} := by
+  refine subset_antisymm (fun y hy ↦ ?_) (singleton_subset_iff.mpr fun _ hU ↦ hU.2)
+  by_contra hne
+  obtain ⟨U, hU, hx, hny⟩ :=
+    exists_isRationalSubset_mem_nhds_notMem_of_isUnit hu hc (h x) (h y) (Ne.symm hne)
+  exact hny (mem_sInter.mp hy U ⟨hU, mem_of_mem_nhds hx⟩)
 
 /-- If a unit has the same value `c < 1` at every point, the rational subspaces that are
-neighborhoods of `x` form a basis at `x`. -/
+neighborhoods of `x` form a basis at `x`. Compare the rational subspaces that encircle a point in
+Kedlaya–Liu, *Relative p-adic Hodge theory: Foundations*, Definition 2.4.8. -/
 theorem nhds_basis_isRationalSubset_of_isUnit (hu : IsUnit u) (hc : c < 1)
     (h : ∀ x : Spectrum A, x u = c) (x : Spectrum A) :
     (𝓝 x).HasBasis (fun U : Set (Spectrum A) ↦ IsRationalSubset U ∧ U ∈ 𝓝 x) id := by
-  refine ⟨fun W ↦ ⟨fun hW ↦ ?_, fun ⟨_, hU, hsub⟩ ↦ mem_of_superset hU.2 hsub⟩⟩
+  simp only [and_comm (a := IsRationalSubset _)]
+  refine hasBasis_self.mpr fun W hW ↦ ?_
   let I := {U : Set (Spectrum A) // IsRationalSubset U ∧ U ∈ 𝓝 x}
   have : Nonempty I := ⟨⟨univ, isRationalSubset_univ, univ_mem⟩⟩
   have hd : Directed (· ⊇ ·) (fun i : I ↦ i.val) := fun i j ↦
     ⟨⟨i.val ∩ j.val, i.property.1.inter j.property.1, inter_mem i.property.2 j.property.2⟩,
       inter_subset_left, inter_subset_right⟩
-  have hdisj : Disjoint (interior W)ᶜ (⋂ i : I, i.val) := by
-    refine disjoint_left.mpr fun y hy hy' ↦ ?_
-    have hne : x ≠ y := fun he ↦ hy (he ▸ mem_interior_iff_mem_nhds.mpr hW)
-    obtain ⟨U, hU, hx, hny⟩ := exists_isRationalSubset_mem_nhds_notMem_of_isUnit hu hc h hne
-    exact hny (mem_iInter.mp hy' ⟨U, hU, hx⟩)
-  obtain ⟨i, hi⟩ := isOpen_interior.isClosed_compl.isCompact.elim_directed_family_closed
-    _ (fun i : I ↦ i.property.1.isClosed) hdisj hd
-  exact ⟨i.val, i.property, (disjoint_compl_left_iff_subset.mp hi).trans interior_subset⟩
+  have hnhds : ∀ y ∈ ⋂ i : I, i.val, W ∈ 𝓝 y := by
+    intro y hy
+    by_contra hyW
+    have hne : x ≠ y := fun he ↦ hyW (he ▸ hW)
+    obtain ⟨U, hU, hx, hny⟩ :=
+      exists_isRationalSubset_mem_nhds_notMem_of_isUnit hu hc (h x) (h y) hne
+    exact hny (mem_iInter.mp hy ⟨U, hU, hx⟩)
+  obtain ⟨i, hi⟩ := exists_subset_nhds_of_compactSpace hd
+    (fun i : I ↦ i.property.1.isClosed) (mem_nhdsSet_iff_forall.mpr hnhds)
+  exact ⟨i.val, i.property.2, i.property.1, hi⟩
 
 /-- If a unit has the same value `c < 1` at every point, a compact set covered by open sets `W i`
-is covered by the interiors of finitely many rational subspaces, each contained in some `W i`. -/
-theorem exists_finset_isRationalSubset_of_isCompact (hu : IsUnit u) (hc : c < 1)
+is covered by the interiors of finitely many rational subspaces, each contained in some `W i`.
+Compare the covers by interiors in Kedlaya–Liu, *Relative p-adic Hodge theory: Foundations*,
+Definition 2.4.14. -/
+theorem exists_finite_isRationalSubset_refinement_of_isCompact (hu : IsUnit u) (hc : c < 1)
     (h : ∀ x : Spectrum A, x u = c) {ι : Type*} {W : ι → Set (Spectrum A)}
     (ho : ∀ i, IsOpen (W i)) {K : Set (Spectrum A)} (hK : IsCompact K) (hKW : K ⊆ ⋃ i, W i) :
     ∃ S : Finset (Set (Spectrum A)), (∀ U ∈ S, IsRationalSubset U ∧ ∃ i, U ⊆ W i) ∧
@@ -280,20 +289,14 @@ group of `k` is discrete. -/
 theorem exists_isRationalSubset_mem_nhds_notMem {x y : Spectrum A} (hne : x ≠ y) :
     ∃ U : Set (Spectrum A), IsRationalSubset U ∧ U ∈ 𝓝 x ∧ y ∉ U := by
   obtain ⟨u, hu, c, hc, h⟩ := exists_isUnit_forall_apply_eq (A := A) k
-  exact exists_isRationalSubset_mem_nhds_notMem_of_isUnit hu hc h hne
+  exact exists_isRationalSubset_mem_nhds_notMem_of_isUnit hu hc (h x) (h y) hne
 
 include k in
 /-- The rational subspaces containing a point cut out precisely that point. -/
 theorem sInter_isRationalSubset_eq_singleton (x : Spectrum A) :
     ⋂₀ {U : Set (Spectrum A) | IsRationalSubset U ∧ x ∈ U} = {x} := by
-  ext y
-  constructor
-  · intro hy
-    by_contra h
-    obtain ⟨U, hU, hx, hny⟩ := exists_isRationalSubset_mem_nhds_notMem k (Ne.symm h)
-    exact hny (mem_sInter.mp hy U ⟨hU, mem_of_mem_nhds hx⟩)
-  · rintro rfl
-    exact mem_sInter.mpr fun _ h ↦ h.2
+  obtain ⟨u, hu, c, hc, h⟩ := exists_isUnit_forall_apply_eq (A := A) k
+  exact sInter_isRationalSubset_eq_singleton_of_isUnit hu hc h x
 
 include k in
 /-- The rational subspaces that are neighborhoods of `x` form a basis at `x`.
@@ -311,7 +314,7 @@ theorem exists_finite_isRationalSubset_refinement {ι : Type*} (W : ι → Set (
       ⋃ U ∈ S, interior U = univ := by
   obtain ⟨u, hu, c, hc₁, h⟩ := exists_isUnit_forall_apply_eq (A := A) k
   obtain ⟨S, hS, hcov⟩ :=
-    exists_finset_isRationalSubset_of_isCompact hu hc₁ h ho isCompact_univ hc.ge
+    exists_finite_isRationalSubset_refinement_of_isCompact hu hc₁ h ho isCompact_univ hc.ge
   exact ⟨S, hS, eq_univ_of_univ_subset hcov⟩
 
 /-! ### Descent of rational subspaces -/

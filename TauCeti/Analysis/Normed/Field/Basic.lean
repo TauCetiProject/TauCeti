@@ -8,9 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 
-import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
-import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Algebra.Order.Archimedean.Basic
@@ -20,7 +18,7 @@ import TauCeti.Algebra.Order.Archimedean.Basic
 
 In a nontrivially normed field `𝕜` the norms need not be dense, so two radii `0 < r < s` need not
 be separated by the norm of an element of `𝕜`. They are separated after raising to a power:
-`NormedField.exists_pow_lt_norm_lt_pow` gives `m : ℕ` and `c : 𝕜` with `rᵐ < ‖c‖ < sᵐ`, also for
+`NormedField.exists_pow_lt_norm_lt_pow` gives `m > 0` and `c : 𝕜` with `rᵐ < ‖c‖ < sᵐ`, also for
 `r = 0`. Compare `NormedField.exists_lt_norm_lt`, which separates the radii themselves in a densely
 normed field.
 Over an algebraically closed field `m`-th roots exist, so the radii themselves are separated:
@@ -88,27 +86,24 @@ theorem iSup_eNorm_eq_top : (⨆ x : 𝕜, ‖x‖ₑ) = ⊤ := by
   obtain ⟨x, hx⟩ := exists_lt_nnNorm 𝕜 r
   exact (ENNReal.coe_le_coe.mpr hx.le).trans (le_iSup (fun y : 𝕜 ↦ ‖y‖ₑ) x)
 
-/-- **Two radii `0 ≤ r < s` are separated by a norm after raising to a power**: there are `m : ℕ`
+/-- **Two radii `0 ≤ r < s` are separated by a norm after raising to a power**: there are `m > 0`
 and `c : 𝕜` with `rᵐ < ‖c‖ < sᵐ`. -/
 theorem exists_pow_lt_norm_lt_pow {r s : ℝ} (hr₀ : 0 ≤ r) (hlt : r < s) :
-    ∃ (m : ℕ) (c : 𝕜), r ^ m < ‖c‖ ∧ ‖c‖ < s ^ m := by
+    ∃ (m : ℕ) (c : 𝕜), 0 < m ∧ r ^ m < ‖c‖ ∧ ‖c‖ < s ^ m := by
   obtain ⟨c, hc₀, hc₁⟩ := exists_norm_lt_one 𝕜
-  obtain ⟨n, m, hl, hr⟩ := TauCeti.exists_pow_lt_zpow_lt_pow hr₀ hlt hc₀ hc₁
-  exact ⟨n, c ^ m, by rwa [norm_zpow], by rwa [norm_zpow]⟩
+  obtain ⟨n, m, hn, hl, hr⟩ := TauCeti.exists_pow_lt_zpow_lt_pow hr₀ hlt hc₀ hc₁
+  exact ⟨n, c ^ m, hn, by rwa [norm_zpow], by rwa [norm_zpow]⟩
 
 /-- **The norms of an algebraically closed nontrivially normed field are dense**: two radii
 `0 ≤ r < s` are separated by the norm of an element. This is the conclusion of
 `NormedField.exists_lt_norm_lt` without a `DenselyNormedField` instance. -/
 theorem exists_lt_norm_lt_of_isAlgClosed [IsAlgClosed 𝕜] {r s : ℝ} (hr₀ : 0 ≤ r) (hlt : r < s) :
     ∃ c : 𝕜, r < ‖c‖ ∧ ‖c‖ < s := by
-  obtain ⟨m, c, hm, hc⟩ := exists_pow_lt_norm_lt_pow 𝕜 hr₀ hlt
-  have hm₀ : m ≠ 0 := by
-    rintro rfl
-    exact (hm.trans hc).ne (by simp)
-  obtain ⟨d, rfl⟩ := IsAlgClosed.exists_pow_nat_eq c (Nat.pos_of_ne_zero hm₀)
+  obtain ⟨m, c, hm₀, hm, hc⟩ := exists_pow_lt_norm_lt_pow 𝕜 hr₀ hlt
+  obtain ⟨d, rfl⟩ := IsAlgClosed.exists_pow_nat_eq c hm₀
   rw [norm_pow] at hm hc
-  exact ⟨d, (pow_lt_pow_iff_left₀ hr₀ (norm_nonneg d) hm₀).mp hm,
-    (pow_lt_pow_iff_left₀ (norm_nonneg d) (hr₀.trans hlt.le) hm₀).mp hc⟩
+  exact ⟨d, (pow_lt_pow_iff_left₀ hr₀ (norm_nonneg d) hm₀.ne').mp hm,
+    (pow_lt_pow_iff_left₀ (norm_nonneg d) (hr₀.trans hlt.le) hm₀.ne').mp hc⟩
 
 /-- **The norms of an algebraically closed nontrivially normed field contain a strictly decreasing
 sequence in any interval** `(r, s)` with `0 ≤ r < s`. -/

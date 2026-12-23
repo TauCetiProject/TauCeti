@@ -25,6 +25,8 @@ point of `Spectrum A` (`TauCeti.Spectrum.exists_apply_eq_smoothingFun`).
   `TauCeti.Spectrum.exists_apply_eq_smoothingFun_of_normRingSeminorm_ne_zero`,
   `TauCeti.Spectrum.exists_apply_eq_smoothingFun`, `TauCeti.Spectrum.isGreatest_range_eval`:
   Berkovich's spectral formula for `TauCeti.Spectrum A`.
+* `TauCeti.Spectrum.apply_eq_smoothingFun_of_mul_inv_le_one`: a unit `u` on which the spectral
+  seminorm `ρ` satisfies `ρ u * ρ u⁻¹ ≤ 1` has the value `ρ u` at every point.
 * `TauCeti.Spectrum.smoothingFun_eq_zero_of_isNilpotent`,
   `TauCeti.Spectrum.sSup_range_eval_eq_zero_of_isNilpotent`: vanishing on nilpotents.
 * `TauCeti.Spectrum.instNonempty`, `TauCeti.Spectrum.nonempty_iff_norm_one_ne_zero`,
@@ -36,7 +38,7 @@ point of `Spectrum A` (`TauCeti.Spectrum.exists_apply_eq_smoothingFun`).
 * V. G. Berkovich, *Spectral Theory and Analytic Geometry over Non-Archimedean Fields*,
   Mathematical Surveys and Monographs 33, AMS, 1990, §1.2 (Theorem 1.2.1) and §1.3 (Theorem 1.3.1).
 * K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
-  §2.3 (Definition 2.3.2, Theorem 2.3.4, Theorem 2.3.10, Remark 2.3.11(b)).
+  §2.3 (Definition 2.3.2, Theorem 2.3.4, Remark 2.3.9, Theorem 2.3.10, Remark 2.3.11(b)).
 * S. Bosch, U. Güntzer, R. Remmert, *Non-Archimedean Analysis*, §1.3.2, Theorem 3 (and
   Proposition 2 for `seminormFromConst`).
 -/
@@ -60,6 +62,18 @@ theorem apply_le_smoothingFun (x : Spectrum A) (a : A) :
   rw [← coe_toMulRingSeminorm]
   exact x.toMulRingSeminorm.le_smoothingFun_of_le_mul (μ := normRingSeminorm A) (C := 1)
     (fun b ↦ (x.apply_le_norm b).trans_eq (one_mul _).symm) a
+
+/-- Let `ρ` be the spectral seminorm `smoothingFun (normRingSeminorm A)`. A unit `u` with
+`ρ u * ρ u⁻¹ ≤ 1` has the value `ρ u` at every point. Compare the normalization by a uniform unit in
+Kedlaya–Liu, *Relative p-adic Hodge theory: foundations*, Remark 2.3.9. -/
+theorem apply_eq_smoothingFun_of_mul_inv_le_one (x : Spectrum A) {u : Aˣ}
+    (hu : smoothingFun (normRingSeminorm A) (u : A) *
+      smoothingFun (normRingSeminorm A) ((u⁻¹ : Aˣ) : A) ≤ 1) :
+    x (u : A) = smoothingFun (normRingSeminorm A) (u : A) := by
+  have hpos : 0 < smoothingFun (normRingSeminorm A) (u : A) :=
+    ((apply_nonneg x _).lt_of_ne (u.isUnit.map x).ne_zero.symm).trans_le (x.apply_le_smoothingFun _)
+  exact x.apply_eq_of_apply_le_of_apply_inv_le (x.apply_le_smoothingFun _) <|
+    (x.apply_le_smoothingFun _).trans (((le_div_iff₀' hpos).mpr hu).trans_eq (one_div _))
 
 /-- If the ambient seminorm on a commutative ring is not identically zero, then for every `a : A`
 there exists a point `x : Spectrum A` attaining `smoothingFun (normRingSeminorm A) a`. -/

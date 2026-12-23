@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.ResidueField
 public import TauCeti.Analysis.Normed.Ring.WeightedLaurent
 
-import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.SpectralFormula
 
 /-!
@@ -66,26 +65,13 @@ of `A((T))_r` satisfies `y(Tⁿ) = rⁿ` for all `n : ℤ`. -/
 @[simp]
 theorem spectrum_apply_T_zpow (y : Spectrum (WeightedLaurentCompletion A r)) (n : ℤ) :
     y ((T A r ^ n : (WeightedLaurentCompletion A r)ˣ) : WeightedLaurentCompletion A r) = r ^ n := by
-  have hr : 0 < r := Fact.out
-  -- Upper bound: `y(Tᵐ)ᵏ = y(Tᵐᵏ) ≤ ‖1‖ (rᵐ)ᵏ` for `k = 2ʲ`, which forces `y(Tᵐ) ≤ rᵐ`.
-  have hle (m : ℤ) :
-      y ((T A r ^ m : (WeightedLaurentCompletion A r)ˣ) : WeightedLaurentCompletion A r) ≤
-        r ^ m := by
-    refine le_of_forall_pow_two_pow_le (m := ‖(1 : A)‖) (zpow_pos hr m) fun j ↦ ?_
-    rw [← map_pow, ← Units.val_pow_eq_pow_val, ← zpow_natCast, ← zpow_mul]
-    refine (y.apply_le_norm _).trans_eq ?_
-    rw [norm_T_zpow, zpow_mul, zpow_natCast]
-  -- Lower bound: `y(Tⁿ) y(T⁻ⁿ) = y(1) = 1` and `y(T⁻ⁿ) ≤ r⁻ⁿ`.
-  have hprod : y ((T A r ^ n : (WeightedLaurentCompletion A r)ˣ) : WeightedLaurentCompletion A r) *
-      y ((T A r ^ (-n) : (WeightedLaurentCompletion A r)ˣ) : WeightedLaurentCompletion A r) =
-        1 := by
-    rw [← map_mul, ← Units.val_mul, ← zpow_add, add_neg_cancel, zpow_zero, Units.val_one,
-      map_one]
-  refine (hle n).antisymm ?_
-  have h : 1 ≤ y ((T A r ^ n : (WeightedLaurentCompletion A r)ˣ) :
-      WeightedLaurentCompletion A r) * r ^ (-n) :=
-    hprod ▸ mul_le_mul_of_nonneg_left (hle (-n)) (apply_nonneg y _)
-  rwa [zpow_neg, ← div_eq_mul_inv, one_le_div (zpow_pos hr n)] at h
+  have hbound (m : ℤ) (k : ℕ) :
+      ‖((T A r ^ m : (WeightedLaurentCompletion A r)ˣ) : WeightedLaurentCompletion A r) ^ k‖ ≤
+        ‖(1 : A)‖ * (r ^ m) ^ k := by
+    rw [← Units.val_pow_eq_pow_val, ← zpow_natCast, ← zpow_mul, norm_T_zpow, zpow_mul,
+      zpow_natCast]
+  exact y.apply_eq_of_forall_norm_pow_le (zpow_pos Fact.out n) (hbound n) fun k ↦ by
+    simpa only [zpow_neg] using hbound (-n) k
 
 /-- Every point `y` of the Berkovich spectrum of `A((T))_r` satisfies `y(T) = r`. -/
 @[simp]
