@@ -35,6 +35,7 @@ The depth-zero step `U(ℚ_p,0)`, the image of `ℤ_pˣ` in `ℚ_pˣ`, is the un
   `‖x - 1‖ ≤ p ^ (-i)`.
 * `Padic.mem_unitFiltration_zero_iff_norm_eq_one`: the depth-zero step `U(ℚ_p,0)` consists of
   the units of norm one.
+* `Padic.padicPrimeUnit_notMem_unitFiltration_zero`: the prime `p` is not in `U(ℚ_p,0)`.
 
 ## References
 
@@ -62,6 +63,13 @@ theorem mem_unitFiltration_zero_iff_norm_eq_one {x : ℚ_[p]ˣ} :
     x ∈ TauCeti.unitFiltration ℚ_[p] 0 ↔ ‖(x : ℚ_[p])‖ = 1 := by
   rw [TauCeti.mem_unitFiltration_zero, ← map_one (ValuativeRel.valuation ℚ_[p]),
     valuation_eq_valuation_iff_norm_eq, norm_one]
+
+variable (p) in
+/-- The prime `p`, as a unit of `ℚ_[p]`, is not a unit of `ℤ_[p]`. -/
+theorem padicPrimeUnit_notMem_unitFiltration_zero :
+    TauCeti.padicPrimeUnit p ∉ TauCeti.unitFiltration ℚ_[p] 0 := by
+  rw [mem_unitFiltration_zero_iff_norm_eq_one, TauCeti.coe_padicPrimeUnit]
+  exact norm_p_lt_one.ne
 
 end Padic
 

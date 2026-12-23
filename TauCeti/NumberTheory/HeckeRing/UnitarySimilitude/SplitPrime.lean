@@ -9,24 +9,29 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.Padic.Basic
 public import TauCeti.NumberTheory.HeckeRing.Product.Factor
 public import TauCeti.NumberTheory.HeckeRing.Product.Pi
 public import TauCeti.NumberTheory.LocalField.Padic
+public import TauCeti.NumberTheory.Padics.UnitFiltration
 
 import TauCeti.NumberTheory.HeckeRing.GLn.Padic.Commutativity
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
-import TauCeti.NumberTheory.Padics.UnitFiltration
 
 /-!
-# Spherical Hecke rings of unitary similitude groups at a split prime
+# Spherical Hecke rings of unitary similitude groups at a completely split prime
 
-Let `q` be a prime at which a unitary similitude group `G`, with similitude character `c` and
-unitary group `G⁰ = ker c`, splits completely. In split coordinates, for a finite set `W` of places
-and the rank `m`,
+Let `G` be the unitary similitude group of a skew-hermitian space over a CM field `F`, with
+similitude character `c` and unitary group `G⁰ = ker c`, and let `q` be a prime that splits
+completely in `F`. In split coordinates, for a finite set `W` of places and the rank `m`,
 
 * `G(ℚ_q) = ∏_{w ∈ W} GL_m(ℚ_q) × ℚ_qˣ`, with `c` the last coordinate,
 * `G⁰(ℚ_q) = ∏_{w ∈ W} GL_m(ℚ_q)`,
 
 and the hyperspecial subgroups are `G(ℤ_q) = ∏_w GL_m(ℤ_q) × ℤ_qˣ` and
-`G⁰(ℤ_q) = ∏_w GL_m(ℤ_q)`. This file describes the Hecke rings of these pairs, with coefficients in
-a commutative semiring `R`.
+`G⁰(ℤ_q) = ∏_w GL_m(ℤ_q)`. The subgroup `ℤ_qˣ` of `ℚ_qˣ` is `TauCeti.unitFiltration ℚ_[q] 0`.
+
+At a prime `q` that splits only in an imaginary quadratic subfield of `F`, the factors are
+`GL_m(F_w)` for unramified extensions `F_w` of `ℚ_q`. The case `F_w ≠ ℚ_q` is not covered here.
+
+This file describes the Hecke rings of the pairs `(G(ℚ_q), G(ℤ_q))` and `(G⁰(ℚ_q), G⁰(ℤ_q))`, with
+coefficients in a commutative semiring `R`.
 
 * Both are commutative, and that of `G⁰` is the tensor product over `W` of the spherical Hecke
   rings of `GL_m(ℚ_q)`.
@@ -80,50 +85,27 @@ namespace HeckeRing.UnitarySimilitude
 
 variable (W : Type*) (m q : ℕ) [Fact q.Prime]
 
-/-- The unitary group `G⁰(ℚ_q) = ∏_{w ∈ W} GL_m(ℚ_q)` at a split prime. -/
+/-- The unitary group `G⁰(ℚ_q) = ∏_{w ∈ W} GL_m(ℚ_q)` at a completely split prime. -/
 abbrev Unitary := W → GL (Fin m) ℚ_[q]
 
-/-- The similitude group `G(ℚ_q) = ∏_{w ∈ W} GL_m(ℚ_q) × ℚ_qˣ` at a split prime. The last
-coordinate is the similitude character. -/
+/-- The similitude group `G(ℚ_q) = ∏_{w ∈ W} GL_m(ℚ_q) × ℚ_qˣ` at a completely split prime. The
+last coordinate is the similitude character. -/
 abbrev Similitude := Unitary W m q × ℚ_[q]ˣ
 
 /-- The integral points `G⁰(ℤ_q) = ∏_{w ∈ W} GL_m(ℤ_q)`. -/
 noncomputable abbrev unitaryInt : Subgroup (Unitary W m q) :=
   Subgroup.pi Set.univ fun _ ↦ GLPadicInt (Fin m) q
 
-/-- The subgroup `ℤ_qˣ` of `ℚ_qˣ`. -/
-noncomputable abbrev padicIntUnits : Subgroup ℚ_[q]ˣ :=
-  (Units.map (algebraMap ℤ_[q] ℚ_[q]).toMonoidHom).range
-
 /-- The integral points `G(ℤ_q) = ∏_{w ∈ W} GL_m(ℤ_q) × ℤ_qˣ`. -/
 noncomputable abbrev similitudeInt : Subgroup (Similitude W m q) :=
-  (unitaryInt W m q).prod (padicIntUnits q)
-
-variable {q} in
-/-- An element of `ℚ_qˣ` lies in `ℤ_qˣ` exactly when its norm is `1`. -/
-theorem mem_padicIntUnits_iff {x : ℚ_[q]ˣ} : x ∈ padicIntUnits q ↔ ‖(x : ℚ_[q])‖ = 1 := by
-  refine ⟨?_, fun hx ↦ ⟨PadicInt.mkUnits hx, Units.ext (PadicInt.mkUnits_eq hx)⟩⟩
-  rintro ⟨u, rfl⟩
-  exact PadicInt.norm_units u
-
-/-- The prime `q` is not in `ℤ_qˣ`. -/
-theorem padicPrimeUnit_notMem_padicIntUnits : padicPrimeUnit q ∉ padicIntUnits q := by
-  rw [mem_padicIntUnits_iff, coe_padicPrimeUnit, Padic.norm_p]
-  exact inv_ne_one.mpr (Nat.cast_ne_one.mpr (Fact.out : q.Prime).ne_one)
-
-/-- `ℤ_qˣ` is the kernel of the normalized valuation of `ℚ_q`. -/
-theorem ker_normalizedValuation_eq_padicIntUnits :
-    (normalizedValuation ℚ_[q]).ker = padicIntUnits q := by
-  ext x
-  rw [ker_normalizedValuation, Padic.mem_unitFiltration_zero_iff_norm_eq_one,
-    mem_padicIntUnits_iff]
+  (unitaryInt W m q).prod (unitFiltration ℚ_[q] 0)
 
 variable {W m q} in
 /-- An element of `G(ℚ_q)` is integral exactly when every `GL_m`-coordinate is integral and the
 similitude is a unit. For `W` empty or `m = 0` the first condition holds vacuously. -/
 theorem mem_similitudeInt_iff {g : Similitude W m q} :
     g ∈ similitudeInt W m q ↔ (∀ w, g.1 w ∈ GLPadicInt (Fin m) q) ∧ ‖(g.2 : ℚ_[q])‖ = 1 := by
-  rw [mem_prod, mem_padicIntUnits_iff, mem_pi]
+  rw [mem_prod, Padic.mem_unitFiltration_zero_iff_norm_eq_one, mem_pi]
   simp
 
 variable [Finite W] (R : Type*) [CommSemiring R]
@@ -141,7 +123,7 @@ theorem mul_comm_unitary (f g : UnitaryHeckeRing W m q R) : f * g = g * f :=
 /-- **The spherical Hecke ring of the similitude group at a split prime is commutative.** -/
 theorem mul_comm_similitude (f g : SimilitudeHeckeRing W m q R) : f * g = g * f :=
   HeckeCosetModule.mul_comm_top_prod R (mul_comm_unitary W m q R)
-    (HeckeCosetModule.mul_comm_of_commGroup R (padicIntUnits q)) f g
+    (HeckeCosetModule.mul_comm_of_commGroup R (unitFiltration ℚ_[q] 0)) f g
 
 /-- **The spherical Hecke ring of the unitary group at a split prime is the tensor product over
 `W` of the spherical Hecke rings of `GL_m(ℚ_q)`.** -/
@@ -166,7 +148,7 @@ theorem piUnitaryAlgEquiv_tprod_single_mk [Fintype W]
 /-- **The functions on `G(ℚ_q)` supported on elements of unit similitude**, as a subalgebra of the
 spherical Hecke ring; see `mem_unitSimilitude_iff`. -/
 noncomputable abbrev unitSimilitude : Subalgebra R (SimilitudeHeckeRing W m q R) :=
-  HeckeCosetModule.leftFactor (unitaryInt W m q) (padicIntUnits q) R
+  HeckeCosetModule.leftFactor (unitaryInt W m q) (unitFiltration ℚ_[q] 0) R
 
 variable {W m q R} in
 /-- `unitSimilitude` consists of the functions that vanish at every element whose similitude is not
@@ -175,12 +157,13 @@ theorem mem_unitSimilitude_iff {F : SimilitudeHeckeRing W m q R} :
     F ∈ unitSimilitude W m q R ↔ ∀ g : (⊤ : Submonoid (Similitude W m q)),
       ‖(g.val.2 : ℚ_[q])‖ ≠ 1 →
         F (HeckeCoset.mk (similitudeInt W m q) (similitudeInt W m q) g) = 0 := by
-  simp only [HeckeCosetModule.mem_leftFactor_iff, mem_padicIntUnits_iff, ne_eq]
+  simp only [HeckeCosetModule.mem_leftFactor_iff, Padic.mem_unitFiltration_zero_iff_norm_eq_one,
+    ne_eq]
 
 /-- **Restriction of functions to `G⁰(ℚ_q)` is an isomorphism** from the functions supported on
 unit similitudes to the spherical Hecke ring of `G⁰`. -/
 noncomputable def restrictAlgEquiv : unitSimilitude W m q R ≃ₐ[R] UnitaryHeckeRing W m q R :=
-  HeckeCosetModule.leftFactorAlgEquiv (unitaryInt W m q) (padicIntUnits q) R
+  HeckeCosetModule.leftFactorAlgEquiv (unitaryInt W m q) (unitFiltration ℚ_[q] 0) R
 
 /-- `restrictAlgEquiv` restricts functions to `G⁰(ℚ_q)`. -/
 @[simp]
@@ -253,7 +236,7 @@ similitudes (`laurentAlgEquiv_coe_unitSimilitude`). -/
 noncomputable def laurentAlgEquiv :
     SimilitudeHeckeRing W m q R ≃ₐ[R] (UnitaryHeckeRing W m q R)[T;T⁻¹] :=
   HeckeCosetModule.prodLaurentAlgEquiv R (normalizedValuation_surjective (K := ℚ_[q]))
-    (ker_normalizedValuation_eq_padicIntUnits q)
+    (ker_normalizedValuation ℚ_[q])
 
 /-- `laurentAlgEquiv` sends the double coset of `(g, x)` to that of `g` times `T ^ v(x)`, for `v`
 the `q`-adic valuation. -/
@@ -292,8 +275,8 @@ theorem similitudeUnit_apply_mk_one (g : (⊤ : Submonoid (Unitary W m q))) :
       (HeckeCoset.mk (similitudeInt W m q) (similitudeInt W m q)
         ⟨(g, 1), Submonoid.mem_top _⟩) = 0 := by
   rw [val_similitudeUnit]
-  exact HeckeCosetModule.single_mk_apply_mk_one_of_notMem R (padicPrimeUnit_notMem_padicIntUnits q)
-    1 g
+  exact HeckeCosetModule.single_mk_apply_mk_one_of_notMem R
+    (Padic.padicPrimeUnit_notMem_unitFiltration_zero q) 1 g
 
 /-- **`U_q⁻¹` restricts to `0` on `G⁰(ℚ_q)`.** So restriction of functions sends `U_q` and `U_q⁻¹`
 to `0` but their product `1` to `1`: when `R` is nontrivial, it is not multiplicative on the whole
@@ -304,12 +287,12 @@ theorem similitudeUnit_inv_apply_mk_one (g : (⊤ : Submonoid (Unitary W m q))) 
         ⟨(g, 1), Submonoid.mem_top _⟩) = 0 := by
   rw [val_inv_similitudeUnit]
   exact HeckeCosetModule.single_mk_apply_mk_one_of_notMem R
-    (fun h ↦ padicPrimeUnit_notMem_padicIntUnits q (inv_mem_iff.mp h)) 1 g
+    (fun h ↦ Padic.padicPrimeUnit_notMem_unitFiltration_zero q (inv_mem_iff.mp h)) 1 g
 
 /-- `U_q` is not supported on unit similitudes. -/
 theorem similitudeUnit_notMem_unitSimilitude [Nontrivial R] :
     (similitudeUnit W m q R : SimilitudeHeckeRing W m q R) ∉ unitSimilitude W m q R := by
   rw [val_similitudeUnit, HeckeCosetModule.single_mk_mem_leftFactor_iff R one_ne_zero]
-  exact padicPrimeUnit_notMem_padicIntUnits q
+  exact Padic.padicPrimeUnit_notMem_unitFiltration_zero q
 
 end HeckeRing.UnitarySimilitude
