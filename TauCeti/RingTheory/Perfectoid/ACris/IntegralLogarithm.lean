@@ -12,8 +12,8 @@ public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Functoriality
 # The integral Tate logarithm without a kernel generator
 
 The divided-power series for the logarithm of a Teichmüller lift makes sense directly
-in the completed envelope of the ideal `ker θ`. For a principal kernel it gives a
-linear map on the whole Tate module. In every presentation this map agrees with
+in the completed envelope of the ideal `ker θ`. It gives a
+linear map on the whole Tate module. In every principal presentation this map agrees with
 `TauCeti.Perfectoid.tateLogarithm`, so its image defines the integral periods
 independently of both a kernel generator and a choice of roots of unity.
 
@@ -36,17 +36,33 @@ local notation "D" => Completion p kerθ
 local notation "T" => TateModule p (Additive Oˣ)
 local notation "γ" => dividedPowers p kerθ
 
+private def muPD (x : Additive (tateSubgroup O p)) : pdIdeal p kerθ :=
+  ⟨algebraMap W D (mu p x.toMul.val.val), algebraMap_mem_pdIdeal p kerθ
+    (RingHom.mem_ker.mpr (x.toMul.val.val.fontaineTheta_mu_eq_zero
+      (mem_tateSubgroup.mp x.toMul.property)))⟩
+
 /-- The divided-power series for the logarithm of a Teichmüller lift with untilt one. -/
 def logTeichmuller (x : Additive (tateSubgroup O p)) : D :=
-  ∑' n : ℕ, (n.factorial : D) * ((-1 : D) ^ n *
-    (γ).dpow (n + 1) (algebraMap W D (mu p x.toMul.val.val)))
+  (γ).logOneAdd (RingHom.id D) (muPD p x)
 
 /-- The integral series converges for every prime, including two. -/
 theorem hasSum_logTeichmuller (x : Additive (tateSubgroup O p)) :
     HasSum (fun n : ℕ ↦ (n.factorial : D) * ((-1 : D) ^ n *
-      (γ).dpow (n + 1) (algebraMap W D (mu p x.toMul.val.val)))) (logTeichmuller p x) :=
-  ((isAdic p kerθ).summable_natCast_factorial_mul (Fact.out : p.Prime).ne_zero
-    (mem_span_singleton_self (p : D)) _).hasSum
+      (γ).dpow (n + 1) (algebraMap W D (mu p x.toMul.val.val)))) (logTeichmuller p x) := by
+  refine ((γ).hasSum_logOneAdd (RingHom.id D) (isAdic p kerθ)
+    (Fact.out : p.Prime).ne_zero (muPD p x)).congr_fun fun n ↦ ?_
+  simp only [RingHom.id_apply, muPD, mul_assoc, mul_left_comm]
+
+/-- The logarithm takes products of tilt units with untilt one to sums. -/
+theorem logTeichmuller_add (x y : Additive (tateSubgroup O p)) :
+    logTeichmuller p (x + y) = logTeichmuller p x + logTeichmuller p y := by
+  unfold logTeichmuller
+  rw [← (γ).logOneAdd_add_add_mul (RingHom.id D) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero]
+  congr 1
+  apply Subtype.ext
+  simp only [muPD, toMul_add, Subgroup.coe_mul, Units.val_mul, Submodule.coe_add,
+    Submodule.coe_smul, smul_eq_mul, mu_eq, map_sub, map_one, map_mul]
+  ring
 
 variable {ξ : _root_.WittVector p (PreTilt O p)}
 
@@ -57,8 +73,7 @@ theorem presentation_logTeichmuller (hξ : kerθ = span {ξ})
     presentation p hξ (logTeichmuller p x) =
       Perfectoid.logTeichmuller p hξ x.toMul.val.val (mem_tateSubgroup.mp x.toMul.property) := by
   have hx := mem_tateSubgroup.mp x.toMul.property
-  have hm := algebraMap_mem_pdIdeal p kerθ
-    (RingHom.mem_ker.mpr (x.toMul.val.val.fontaineTheta_mu_eq_zero hx))
+  have hm : algebraMap W D (mu p x.toMul.val.val) ∈ pdIdeal p kerθ := (muPD p x).property
   have h := (hasSum_logTeichmuller p x).map (presentation p hξ : D →+* ACris p ξ)
     (continuous_presentation p hξ)
   rw [logTeichmuller_eq_logOneAdd]
@@ -73,45 +88,49 @@ theorem presentation_logTeichmuller (hξ : kerθ = span {ξ})
     ← IsScalarTower.algebraMap_apply W (periodPDEnvelope p W ξ) (ACris p ξ)]
   ac_rfl
 
-private theorem presentation_logTeichmuller_symm (hξ : kerθ = span {ξ}) (x : T) :
-    presentation p hξ (logTeichmuller p ((tateModuleEquiv O p).symm x)) =
-      Perfectoid.tateLogarithm p hξ x := by
-  obtain ⟨y, rfl⟩ := (tateModuleEquiv O p).surjective x
-  rw [AddEquiv.symm_apply_apply, presentation_logTeichmuller, tateLogarithm_tateModuleEquiv]
+-- Additivity suffices because the target is separated and scalars are integers modulo p^k.
+private theorem map_smul_of_isHausdorff {M R : Type*} [AddCommGroup M] [Module ℤ_[p] M]
+    [CommRing R] [Algebra ℤ_[p] R] [IsHausdorff (span {(p : R)}) R]
+    (f : M →+ R) (c : ℤ_[p]) (x : M) : f (c • x) = c • f x := by
+  apply (IsHausdorff.eq_iff_smodEq (I := span {(p : R)})).mpr
+  intro k
+  obtain ⟨b, hb⟩ := mem_span_singleton.mp (PadicInt.appr_spec k c)
+  rw [SModEq.sub_mem, Ideal.smul_eq_mul, Ideal.mul_top, Ideal.span_singleton_pow,
+    show c = (c.appr k : ℤ_[p]) + (p : ℤ_[p]) ^ k * b from (sub_eq_iff_eq_add'.mp hb)]
+  simp only [add_smul, mul_smul, ← Nat.cast_pow, Nat.cast_smul_eq_nsmul, map_add,
+    map_nsmul, add_sub_add_left_eq_sub]
+  rw [← smul_sub, nsmul_eq_mul, Nat.cast_pow]
+  exact mul_mem_right _ _ (mem_span_singleton_self _)
 
-/-- The integral Tate logarithm in the completed envelope of Fontaine's kernel.
-Principality is used only to verify linearity. -/
-def tateLogarithm (h : (kerθ).IsPrincipal) : T →ₗ[ℤ_[p]] D :=
-  IsLinearMap.mk' (fun x ↦ logTeichmuller p ((tateModuleEquiv O p).symm x)) (by
-    obtain ⟨⟨ξ, hξ⟩⟩ := h
-    let L := ((presentation p hξ).symm.restrictScalars ℤ_[p]).toLinearMap.comp
-      (Perfectoid.tateLogarithm p hξ)
-    have he : (fun x ↦ logTeichmuller p ((tateModuleEquiv O p).symm x)) = L := by
-      funext x
-      exact (presentation p hξ).eq_symm_apply.mpr (presentation_logTeichmuller_symm p hξ x)
-    rw [he]
-    exact L.isLinear)
+variable (O) in
+/-- The integral Tate logarithm in the completed envelope of Fontaine's kernel. -/
+def tateLogarithm : T →ₗ[ℤ_[p]] D :=
+  let f : T →+ D := (AddMonoidHom.mk' (logTeichmuller (O := O) p)
+    (logTeichmuller_add p)).comp (tateModuleEquiv O p).symm.toAddMonoidHom
+  { f with map_smul' := map_smul_of_isHausdorff p f }
 
 /-- The Tate logarithm is the series for the corresponding tilt unit. -/
-theorem tateLogarithm_apply (h : (kerθ).IsPrincipal) (x : T) :
-    tateLogarithm p h x = logTeichmuller p ((tateModuleEquiv O p).symm x) := (rfl)
+theorem tateLogarithm_apply (x : T) :
+    tateLogarithm p O x = logTeichmuller p ((tateModuleEquiv O p).symm x) := (rfl)
 
 /-- Evaluation on the compatible system of roots associated to a tilt unit. -/
 @[simp]
-theorem tateLogarithm_tateModuleEquiv (h : (kerθ).IsPrincipal)
+theorem tateLogarithm_tateModuleEquiv
     (x : Additive (tateSubgroup O p)) :
-    tateLogarithm p h (tateModuleEquiv O p x) = logTeichmuller p x := by
+    tateLogarithm p O (tateModuleEquiv O p x) = logTeichmuller p x := by
   rw [tateLogarithm_apply, AddEquiv.symm_apply_apply]
 
 /-- Every generator identifies the integral Tate map with the principal one. -/
 @[simp]
 theorem presentation_tateLogarithm (hξ : kerθ = span {ξ}) (x : T) :
-    presentation p hξ (tateLogarithm p ⟨⟨ξ, hξ⟩⟩ x) = Perfectoid.tateLogarithm p hξ x :=
-  presentation_logTeichmuller_symm p hξ x
+    presentation p hξ (tateLogarithm p O x) = Perfectoid.tateLogarithm p hξ x := by
+  obtain ⟨y, rfl⟩ := (tateModuleEquiv O p).surjective x
+  rw [tateLogarithm_tateModuleEquiv, presentation_logTeichmuller,
+    Perfectoid.tateLogarithm_tateModuleEquiv]
 
 /-- Over a domain with principal Fontaine kernel the integral Tate logarithm is injective. -/
 theorem tateLogarithm_injective [IsDomain O] (h : (kerθ).IsPrincipal) :
-    Function.Injective (tateLogarithm p h) := by
+    Function.Injective (tateLogarithm p O) := by
   by_cases he : ∃ ε : PreTilt O p, PreTilt.IsPrimitiveRootSystem ε
   · obtain ⟨ε, hε⟩ := he
     have hp := hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm
@@ -142,8 +161,7 @@ termwise `p`-th power, even without assuming the kernel is principal. -/
 @[simp]
 theorem frobeniusLift_logTeichmuller (x : Additive (tateSubgroup O p)) :
     frobeniusLift p kerθ φ hφ (logTeichmuller p x) = logTeichmuller p (p • x) := by
-  have hm := algebraMap_mem_pdIdeal p kerθ (RingHom.mem_ker.mpr
-    (x.toMul.val.val.fontaineTheta_mu_eq_zero (mem_tateSubgroup.mp x.toMul.property)))
+  have hm : algebraMap W D (mu p x.toMul.val.val) ∈ pdIdeal p kerθ := (muPD p x).property
   refine ((hasSum_logTeichmuller p x).map _ (continuous_frobeniusLift p kerθ φ hφ)).unique ?_
   refine (hasSum_logTeichmuller p (p • x)).congr_fun fun n ↦ ?_
   simp only [Function.comp_apply, map_mul, map_pow, map_natCast, map_neg, map_one,
@@ -152,11 +170,11 @@ theorem frobeniusLift_logTeichmuller (x : Additive (tateSubgroup O p)) :
 
 /-- Frobenius acts by multiplication by `p` on the entire integral Tate image. -/
 @[simp]
-theorem frobeniusLift_tateLogarithm (h : (kerθ).IsPrincipal) (x : T) :
-    frobeniusLift p kerθ φ hφ (tateLogarithm p h x) = p * tateLogarithm p h x := by
+theorem frobeniusLift_tateLogarithm (x : T) :
+    frobeniusLift p kerθ φ hφ (tateLogarithm p O x) = p * tateLogarithm p O x := by
   obtain ⟨y, rfl⟩ := (tateModuleEquiv O p).surjective x
   rw [tateLogarithm_tateModuleEquiv, frobeniusLift_logTeichmuller,
-    ← tateLogarithm_tateModuleEquiv p h, map_nsmul, map_nsmul, nsmul_eq_mul,
+    ← tateLogarithm_tateModuleEquiv p, map_nsmul, map_nsmul, nsmul_eq_mul,
     tateLogarithm_tateModuleEquiv]
 
 end TauCeti.periodPDEnvelopeOfIdeal.Completion
