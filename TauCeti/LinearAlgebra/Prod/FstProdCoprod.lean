@@ -47,44 +47,21 @@ theorem fstProdCoprod_apply (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus)
 
 end Semiring
 
-section Ring
+section AddCommGroup
 
-variable {K : Type u} [Ring K]
+variable {K : Type u} [Semiring K]
 variable {C : Type v} {Eminus : Type w} {Eplus : Type x}
-variable [AddCommGroup C] [Module K C]
-variable [AddCommGroup Eminus] [Module K Eminus]
+variable [AddCommMonoid C] [Module K C]
+variable [AddCommMonoid Eminus] [Module K Eminus]
 variable [AddCommGroup Eplus] [Module K Eplus]
 
-/-- The Schur block is the shear `(x, y) ↦ (x, y + A x)` composed with `id × B`. -/
+/-- The full block is the shear `(x, y) ↦ (x, y + A x)` composed with `id × B`. -/
 theorem fstProdCoprod_eq_skewProd_comp_prodMap (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
     fstProdCoprod A B =
       ((LinearEquiv.refl K C).skewProd (LinearEquiv.refl K Eplus) A).toLinearMap ∘ₗ
         LinearMap.id.prodMap B := by
   refine LinearMap.ext fun p => ?_
   simp [add_comm]
-
-/-- The shear `(x, y) ↦ (x, A x + y)` conjugates the full block to `id × B`. -/
-private theorem skewProd_symm_comp_fstProdCoprod (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
-    ((LinearEquiv.refl K C).skewProd (LinearEquiv.refl K Eplus) A).symm.toLinearMap ∘ₗ
-        fstProdCoprod A B = LinearMap.id.prodMap B ∘ₗ (LinearEquiv.refl K (C ×
-          Eminus)).toLinearMap := by
-  rw [fstProdCoprod_eq_skewProd_comp_prodMap, ← LinearMap.comp_assoc, ← LinearEquiv.coe_trans,
-    LinearEquiv.self_trans_symm, LinearEquiv.refl_toLinearMap, LinearMap.id_comp,
-    LinearEquiv.refl_toLinearMap, LinearMap.comp_id]
-
-/-- The kernel of the full block is canonically the kernel of its map `B`. -/
-noncomputable def kerFstProdCoprodEquiv (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
-    LinearMap.ker (fstProdCoprod A B) ≃ₗ[K] LinearMap.ker B :=
-  (LinearMap.kerEquivOfComp _ _ (skewProd_symm_comp_fstProdCoprod A B)).trans
-    (LinearMap.kerProdMapEquivOfInjective (f := LinearMap.id) B Function.injective_id)
-
-/-- The kernel equivalence extracts the second coordinate. -/
-@[simp]
-theorem kerFstProdCoprodEquiv_apply (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus)
-    (p : LinearMap.ker (fstProdCoprod A B)) : (kerFstProdCoprodEquiv A B p).val = p.val.snd := by
-  rw [kerFstProdCoprodEquiv, LinearEquiv.trans_apply,
-    LinearMap.coe_kerProdMapEquivOfInjective_apply,
-    LinearMap.coe_kerEquivOfComp_apply, LinearEquiv.refl_apply]
 
 /-- The block is injective exactly when `B` is. -/
 theorem fstProdCoprod_injective_iff (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
@@ -112,6 +89,52 @@ theorem range_fstProdCoprod (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus)
         ((LinearEquiv.refl K C).skewProd (LinearEquiv.refl K Eplus) A).toLinearMap := by
   rw [fstProdCoprod_eq_skewProd_comp_prodMap, LinearMap.range_comp]
 
+/-- A target is realized precisely when its sheared added coordinate lies in the range of `B`. -/
+theorem mem_range_fstProdCoprod_iff (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus)
+    (y : C × Eplus) :
+    y ∈ LinearMap.range (fstProdCoprod A B) ↔ y.2 - A y.1 ∈ LinearMap.range B := by
+  simp [range_fstProdCoprod, LinearMap.range_prodMap, Submodule.mem_map_equiv]
+
+/-- A solution for the second coordinate gives the prescribed block value. -/
+theorem fstProdCoprod_mk_eq_of_eq_sub (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus)
+    (y : C × Eplus) (z : Eminus) (hz : B z = y.2 - A y.1) :
+    fstProdCoprod A B (y.1, z) = y := by
+  rw [fstProdCoprod_apply, hz, add_sub_cancel]
+
+
+end AddCommGroup
+
+section Ring
+
+variable {K : Type u} [Ring K]
+variable {C : Type v} {Eminus : Type w} {Eplus : Type x}
+variable [AddCommGroup C] [Module K C]
+variable [AddCommGroup Eminus] [Module K Eminus]
+variable [AddCommGroup Eplus] [Module K Eplus]
+
+/-- The shear `(x, y) ↦ (x, A x + y)` conjugates the full block to `id × B`. -/
+private theorem skewProd_symm_comp_fstProdCoprod (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
+    ((LinearEquiv.refl K C).skewProd (LinearEquiv.refl K Eplus) A).symm.toLinearMap ∘ₗ
+        fstProdCoprod A B = LinearMap.id.prodMap B ∘ₗ (LinearEquiv.refl K (C ×
+          Eminus)).toLinearMap := by
+  rw [fstProdCoprod_eq_skewProd_comp_prodMap, ← LinearMap.comp_assoc, ← LinearEquiv.coe_trans,
+    LinearEquiv.self_trans_symm, LinearEquiv.refl_toLinearMap, LinearMap.id_comp,
+    LinearEquiv.refl_toLinearMap, LinearMap.comp_id]
+
+/-- The kernel of the full block is canonically the kernel of its map `B`. -/
+noncomputable def kerFstProdCoprodEquiv (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
+    LinearMap.ker (fstProdCoprod A B) ≃ₗ[K] LinearMap.ker B :=
+  (LinearMap.kerEquivOfComp _ _ (skewProd_symm_comp_fstProdCoprod A B)).trans
+    (LinearMap.kerProdMapEquivOfInjective (f := LinearMap.id) B Function.injective_id)
+
+/-- The kernel equivalence extracts the second coordinate. -/
+@[simp]
+theorem kerFstProdCoprodEquiv_apply (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus)
+    (p : LinearMap.ker (fstProdCoprod A B)) : (kerFstProdCoprodEquiv A B p).val = p.val.snd := by
+  rw [kerFstProdCoprodEquiv, LinearEquiv.trans_apply,
+    LinearMap.coe_kerProdMapEquivOfInjective_apply,
+    LinearMap.coe_kerEquivOfComp_apply, LinearEquiv.refl_apply]
+
 /-- The cokernel of the block is canonically the cokernel of the map `B`. -/
 noncomputable def cokerFstProdCoprodEquiv (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
     ((C × Eplus) ⧸ LinearMap.range (fstProdCoprod A B)) ≃ₗ[K] Eplus ⧸ LinearMap.range B :=
@@ -131,17 +154,6 @@ theorem index_fstProdCoprod (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus)
   rw [LinearMap.index_eq_finrank_sub, LinearMap.index_eq_finrank_sub,
     (kerFstProdCoprodEquiv A B).finrank_eq, (cokerFstProdCoprodEquiv A B).finrank_eq]
 
-/-- A target is realized precisely when its sheared added coordinate lies in the range of `B`. -/
-theorem mem_range_fstProdCoprod_iff (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus)
-    (y : C × Eplus) :
-    y ∈ LinearMap.range (fstProdCoprod A B) ↔ y.2 - A y.1 ∈ LinearMap.range B := by
-  simp [range_fstProdCoprod, LinearMap.range_prodMap, Submodule.mem_map_equiv]
-
-/-- A solution for the second coordinate gives the prescribed block value. -/
-theorem fstProdCoprod_mk_eq_of_eq_sub (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus)
-    (y : C × Eplus) (z : Eminus) (hz : B z = y.2 - A y.1) :
-    fstProdCoprod A B (y.1, z) = y := by
-  rw [fstProdCoprod_apply, hz, add_sub_cancel]
 
 
 end Ring
