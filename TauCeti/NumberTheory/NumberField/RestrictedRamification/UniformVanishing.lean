@@ -19,7 +19,6 @@ import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.NormalCl
 import TauCeti.NumberTheory.NumberField.RestrictedRamification.Cohomology
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
-import TauCeti.NumberTheory.NumberField.RestrictedRamification.Unramified.Finiteness
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
 /-!
@@ -152,7 +151,7 @@ theorem exists_openNormalSubgroup_forall_mem_Z1_inertiaAbove (S : Set (HeightOne
     hI σ (hs v hv Q hQ hQv hσ) b
   let _ : DistribMulAction (galoisGroupS F (AlgebraicClosure F) S) B :=
     r.toMonoidHom.distribMulActionOfSurjective hr fun _ hg ↦
-      smul_eq_self_of_restrictionS_eq_one hker hIQ hg
+      smul_eq_self_of_restrictionS_eq_one (Subgroup.isClosed_of_isOpen _ hker) hIQ hg
   have hsmul (g : G) (b : B) : r.toMonoidHom g • b = g • b :=
     MonoidHom.smul_distribMulActionOfSurjective _ hr _ g b
   -- `f` vanishes on the kernel of `r`, so it descends to `G_{F,S}`

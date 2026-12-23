@@ -63,7 +63,7 @@ representation:
 * `TauCeti.cocycleRangeAction`: if `z (g * h) = z g + ρ g • z h` for a map `ρ : G → A` to a ring,
   not necessarily multiplicative, with `ρ 1` acting trivially, then `g ↦ ρ g` is an action of `G`
   on the span of the values of `z` (`TauCeti.coe_smul_cocycleRangeAction`), as `ρ (g * h)` acts
-  there as `ρ g` after `ρ h` (`TauCeti.smul_smul_of_mem_span_range_of_cocycle`).
+  there as `ρ g` after `ρ h` (`TauCeti.mul_smul_of_mem_span_range_of_cocycle`).
 
 For the bundled one-cocycles `groupCohomology.cocycles₁ A` of a representation `A`:
 
@@ -590,7 +590,7 @@ variable {G A B : Type*} [Monoid G] [Ring A] [AddCommGroup B] [Module A B] {ρ :
 /-- On the span of the values of `z : G → B` with `z (g * h) = z g + ρ g • z h`, the element
 `ρ (g * h)` acts as `ρ g` after `ρ h`, even when `ρ` is not multiplicative: both are additive and
 agree on the values `z k`. -/
-theorem smul_smul_of_mem_span_range_of_cocycle (hz : ∀ g h, z (g * h) = z g + ρ g • z h)
+theorem mul_smul_of_mem_span_range_of_cocycle (hz : ∀ g h, z (g * h) = z g + ρ g • z h)
     (g h : G) {w : B} (hw : w ∈ Submodule.span ℤ (Set.range z)) :
     ρ (g * h) • w = ρ g • ρ h • w := by
   let σ (x : A) : B →ₗ[ℤ] B := (DistribSMul.toAddMonoidHom B x).toIntLinearMap
@@ -607,14 +607,14 @@ variable (ρ z) in
 `z (g * h) = z g + ρ g • z h`, where `ρ : G → A` need not be multiplicative but `ρ 1` acts
 trivially, `g` acts on the span of the values of `z` as `ρ g`
 (`TauCeti.coe_smul_cocycleRangeAction`). -/
-@[expose, instance_reducible]
+@[instance_reducible]
 noncomputable def cocycleRangeAction (hρ : ∀ b : B, ρ 1 • b = b)
     (hz : ∀ g h, z (g * h) = z g + ρ g • z h) :
     DistribMulAction G (Submodule.span ℤ (Set.range z)) where
   smul g w := ⟨ρ g • (w : B), apply_mem_span_range_of_cocycle
     (σ := fun g ↦ (DistribSMul.toAddMonoidHom B (ρ g)).toIntLinearMap) hz g w.property⟩
   one_smul w := Subtype.ext (hρ w)
-  mul_smul g h w := Subtype.ext (smul_smul_of_mem_span_range_of_cocycle hz g h w.property)
+  mul_smul g h w := Subtype.ext (mul_smul_of_mem_span_range_of_cocycle hz g h w.property)
   smul_zero g := Subtype.ext (smul_zero (ρ g))
   smul_add g w w' := Subtype.ext (smul_add (ρ g) (w : B) w')
 
@@ -623,7 +623,7 @@ theorem coe_smul_cocycleRangeAction (hρ : ∀ b : B, ρ 1 • b = b)
     (hz : ∀ g h, z (g * h) = z g + ρ g • z h) (g : G) (w : Submodule.span ℤ (Set.range z)) :
     letI := cocycleRangeAction ρ z hρ hz
     ((g • w : Submodule.span ℤ (Set.range z)) : B) = ρ g • (w : B) :=
-  rfl
+  (rfl)
 
 end SpanAction
 

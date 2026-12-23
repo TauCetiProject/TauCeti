@@ -176,15 +176,7 @@ theorem exists_isLeast_length_cocycleSelmerModule_polynomialTwist_of_finite
     (fun g u hu ↦ C_dvd_polynomialTwistMatrix_mul_sub (N := U.toSubgroup) hhU hρU g hu) hI hX
     (Finsupp.mapRange MvPolynomial.C.mapMatrix (map_zero _) '' L)
   refine ⟨𝓜, fun O' _ _ _ e x ha ↦ ?_⟩
-  have hL : Finsupp.mapRange (MvPolynomial.eval₂Hom e x).mapMatrix (map_zero _) ''
-      (Finsupp.mapRange MvPolynomial.C.mapMatrix (map_zero _) '' L) =
-        Finsupp.mapRange e.mapMatrix (map_zero _) '' L := by
-    rw [Set.image_image]
-    exact Set.image_congr fun R _ ↦ Finsupp.ext fun g ↦ Matrix.ext fun p s ↦ by simp
-  have hρ' : (fun g ↦ (MvPolynomial.eval₂Hom e x).mapMatrix (polynomialTwistMatrix ρ h g)) =
-      fun g ↦ (∏ j, (1 + x j) ^ (h j g).val) • (ρ g).map e :=
-    funext fun g ↦ mapMatrix_eval₂Hom_polynomialTwistMatrix e x ρ h g
   have := h𝓜 O' (MvPolynomial.eval₂Hom e x) (by simpa using ha)
-  rwa [MvPolynomial.eval₂Hom_C, hρ', hL] at this
+  rwa [length_cocycleSelmerModule_eval₂Hom_polynomialTwistMatrix] at this
 
 end TauCeti
