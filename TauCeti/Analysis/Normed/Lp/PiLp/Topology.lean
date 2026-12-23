@@ -24,6 +24,9 @@ diamond with the ones coming from the normed structure on `PiLp p β`.
 
 Since `PiLp.homeomorph p β` is a homeomorphism, frontiers of sets described through the
 underlying function are computed there (`Set.frontier_preimage_ofLp`).
+
+Finally, `PiLp.continuous_sumElim_ofLp` extends the coordinates of a point of `PiLp p` by a fixed
+family on a second index type continuously; for instance `w ↦ (1, w)` on Euclidean space.
 -/
 
 public section
@@ -85,5 +88,14 @@ theorem _root_.Set.frontier_preimage_ofLp (S : Set (Π i, β i)) :
     frontier (WithLp.ofLp ⁻¹' S : Set (PiLp p β)) = WithLp.ofLp ⁻¹' frontier S := by
   simpa only [← Homeomorph.coe_toEquiv, PiLp.toEquiv_homeomorph, Set.preimage,
     WithLp.equiv_apply] using ((PiLp.homeomorph p β).preimage_frontier S).symm
+
+/-- For every exponent, extending the coordinates of a point of `PiLp p (fun _ : ι ↦ R)` by a fixed
+family `f` on a second index type `κ` gives a continuous map to `κ ⊕ ι → R`. For instance, the
+homogeneous lift `w ↦ (1, w)` of Euclidean space is continuous. -/
+theorem continuous_sumElim_ofLp {κ R : Type*} [TopologicalSpace R] (f : κ → R) :
+    Continuous fun x : PiLp p (fun _ : ι ↦ R) ↦ (Sum.elim f x.ofLp : κ ⊕ ι → R) :=
+  continuous_pi fun j ↦ by
+    rcases j with j | j
+    exacts [continuous_const, PiLp.continuous_apply p _ j]
 
 end PiLp
