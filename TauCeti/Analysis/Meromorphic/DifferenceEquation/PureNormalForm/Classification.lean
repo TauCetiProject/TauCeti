@@ -705,7 +705,8 @@ theorem linearIndependent_iterate_frobenius_pureNormalForm
   intro t ht
   obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.mp (show order t ≠ ⊤ by simp [order_eq_top_iff, ht])
   refine ⟨s, ?_⟩
-  rw [Ramified.addVal_algebraMap, ← hs, ← WithTop.coe_nsmul, nsmul_eq_mul]
+  rw [Ramified.addVal_apply, Ramified.ringEquivGerm_algebraMap, order_pullbackPow,
+    ← hs, ← WithTop.coe_nsmul, nsmul_eq_mul]
 
 /-- Over a complete field every nonzero vector generates a Frobenius basis of a
 reduced pure normal form. -/

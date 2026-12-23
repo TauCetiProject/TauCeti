@@ -47,7 +47,7 @@ theorem isCyclicVector_of_orderTop_shift (a : ℤ) (hcop : Nat.Coprime a.natAbs 
   have hv (t : k⸨X⸩) (ht : t ≠ 0) :
       ∃ s : ℤ, Level.addVal r (algebraMap k⸨X⸩ (Level k r) t) = ↑((r : ℤ) * s) := by
     refine ⟨t.order, ?_⟩
-    rw [Level.addVal_algebraMap,
+    rw [Level.addVal_apply, Level.algebraMap_apply, _root_.LaurentSeries.orderTop_expand,
       ← HahnSeries.order_eq_orderTop_of_ne_zero ht, ← WithTop.coe_nsmul, nsmul_eq_mul]
   have hi := (Level.addVal r (k := k)).linearIndependent_iterate_of_coprime
     (B).equivFun.symm.toLinearMap

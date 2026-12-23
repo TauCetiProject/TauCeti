@@ -173,11 +173,6 @@ theorem ringEquivGerm_algebraMap (f : meromorphicGerms 𝕜 0) :
     AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
     RingEquiv.apply_symm_apply]
 
-/-- Pulling a base germ back to the ramified coordinate multiplies its order by the degree. -/
-theorem addVal_algebraMap (f : meromorphicGerms 𝕜 0) :
-    addVal 𝕜 d (algebraMap (meromorphicGerms 𝕜 0) (Ramified 𝕜 d) f) = d.val • order f := by
-  simp
-
 /-- For degree `1`, viewing a base germ in the ramified coordinate returns the same germ. -/
 theorem ringEquivGerm_one_algebraMap (f : meromorphicGerms 𝕜 0) :
     ringEquivGerm 𝕜 1 (algebraMap (meromorphicGerms 𝕜 0) (Ramified 𝕜 1) f) = f := by

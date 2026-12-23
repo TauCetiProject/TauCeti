@@ -402,8 +402,8 @@ theorem simple_of_forall_mapsTo_frobenius {K : Type*} [Field K] {σ : K →+* K}
   · intro hn
     have hr : LinearMap.range f.hom.f.hom = ⊤ := by
       refine (h _ ?_).resolve_left ?_
-      · rintro _ ⟨y, rfl⟩
-        exact ⟨N.frobenius y, map_frobenius f y⟩
+      · rw [LinearMap.coe_range]
+        exact Function.Semiconj.mapsTo_range (map_frobenius f)
       · intro hz
         exact hn (FrobeniusModuleCat.hom_ext (ModuleCat.hom_ext
           (LinearMap.range_eq_bot.mp hz)))
