@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LiftWeightCompatibility
-public import TauCeti.NumberTheory.ModularForms.ThetaLift.CriticalPair
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.CriticalPair.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
 

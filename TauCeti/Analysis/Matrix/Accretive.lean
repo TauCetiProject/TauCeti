@@ -43,9 +43,10 @@ minors `Matrix.principalMinorProd A w` of a strictly accretive matrix are nonzer
   congruence to a diagonal matrix in the open right half-plane.
 * `Matrix.IsStrictlyAccretive.re_pos_of_mem_spectrum`: every eigenvalue has positive real part.
 * `Matrix.isStrictlyAccretive_conjTranspose_iff`, `Matrix.IsStrictlyAccretive.submatrix`,
-  `Matrix.IsStrictlyAccretive.conjTranspose_mul_mul_same`, and
-  `Matrix.isStrictlyAccretive_inv_iff`: closure under adjoint, principal submatrices, congruence,
-  and inversion.
+  `Matrix.IsStrictlyAccretive.conjTranspose_mul_mul_same`,
+  `Matrix.IsStrictlyAccretive.conjTranspose_mul_mul_of_isUnit`, and
+  `Matrix.isStrictlyAccretive_inv_iff`: closure under adjoint, principal submatrices, congruence
+  (by a matrix with injective `mulVec`, in particular an invertible one), and inversion.
 * `Matrix.isStrictlyAccretive_iff_spectrum_pos`: characterization via positivity of
   `spectrum ℝ (A + Aᴴ)`.
 * `Matrix.isStrictlyAccretive_of_l2_opNorm_sub_one_lt` and
@@ -183,6 +184,13 @@ theorem IsStrictlyAccretive.conjTranspose_mul_mul_same [Fintype ι] {κ : Type*}
     (kᴴ * A * k).IsStrictlyAccretive := by
   simpa [isStrictlyAccretive_iff_posDef, Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul] using
     (isStrictlyAccretive_iff_posDef.mp hA).conjTranspose_mul_mul_same hk
+
+/-- Congruence by an invertible matrix preserves strict accretivity: if `A` is strictly accretive
+and `u` is a unit, then `uᴴ * A * u` is strictly accretive. -/
+theorem IsStrictlyAccretive.conjTranspose_mul_mul_of_isUnit [Fintype ι] [DecidableEq ι]
+    (hA : A.IsStrictlyAccretive) {u : Matrix ι ι ℂ} (hu : IsUnit u) :
+    (uᴴ * A * u).IsStrictlyAccretive :=
+  hA.conjTranspose_mul_mul_same (mulVec_injective_of_isUnit hu)
 
 /-- The inverse of a strictly accretive matrix is strictly accretive. -/
 theorem IsStrictlyAccretive.inv [Fintype ι] [DecidableEq ι] (hA : A.IsStrictlyAccretive) :

@@ -207,14 +207,13 @@ from every linear order. -/
 theorem sorts_of_sorts_bool (c : ComparatorNetwork n) (h : c.Sorts Bool) (β : Type*)
     [LinearOrder β] : c.Sorts β := by
   refine sorts_iff.2 fun x i j hij => ?_
-  by_contra hlt
   -- The map that is `true` exactly on the values at least `c.apply x i` is monotone.
   let f : β → Bool := fun b => decide (c.apply x i ≤ b)
   have hf : Monotone f := fun a b hab => Bool.le_iff_imp.2 fun ha =>
     decide_eq_true ((of_decide_eq_true ha).trans hab)
   have := sorts_iff.1 h (f ∘ x) hij
   rw [apply_comp_of_monotone hf] at this
-  exact hlt (of_decide_eq_true (Bool.le_iff_imp.1 this (decide_eq_true le_rfl)))
+  exact of_decide_eq_true (Bool.le_iff_imp.1 this (decide_eq_true le_rfl))
 
 /-- A network that sorts a linear order with two different elements sorts `Bool`. -/
 theorem Sorts.sorts_bool [Nontrivial β] {c : ComparatorNetwork n} (h : c.Sorts β) :

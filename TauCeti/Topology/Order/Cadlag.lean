@@ -12,18 +12,19 @@ import TauCeti.Topology.Order.LeftRightLim
 /-!
 # Path properties of càdlàg and monotone functions
 
-A step function taking its right-hand value at its jump time is càdlàg (`TauCeti.isCadlag_ite_le`),
-restricting a process to a set of sample points preserves the càdlàg property of its paths
-(`TauCeti.isCadlag_indicator`), and stopping any càdlàg path at a deterministic horizon preserves
-the càdlàg property (`IsCadlag.comp_min_const`), as does precomposition with a continuous strictly
-increasing map (`IsCadlag.comp_strictMono`). Two càdlàg functions on a canonically ordered domain
-with continuous truncated subtraction, such as the half-line `ℝ≥0`, can be concatenated at a time
-`s`, following the first one before `s` and the second one restarted at `s`
-(`IsCadlag.ite_lt_tsub`). Precomposition with a right-continuous monotone map also preserves right
-continuity (`IsRightContinuous.comp_monotone`). Every monotone right-continuous function into a
-conditionally complete linear order with the order topology is càdlàg (`Monotone.isCadlag`),
-right-continuity at a bottom element of a partial order is full continuity there
-(`ContinuousWithinAt.continuousAt_of_isBot`), and at any discontinuity where a natural-valued
+A step function taking its right-hand value at its jump time is càdlàg
+(`TauCeti.isCadlag_ite_le`), restricting a process to a set of sample points preserves the càdlàg
+property of its paths (`TauCeti.isCadlag_indicator`), and stopping any càdlàg path at a
+deterministic horizon preserves the càdlàg property (`IsCadlag.comp_min_const`), as does
+precomposition with any continuous monotone map (`IsCadlag.comp_monotone`) and, for preorders, with
+a continuous strictly increasing one (`IsCadlag.comp_strictMono`). Two càdlàg functions on a
+canonically ordered domain with continuous truncated subtraction, such as the half-line `ℝ≥0`, can
+be concatenated at a time `s`, following the first one before `s` and the second one restarted at
+`s` (`IsCadlag.ite_lt_tsub`). Precomposition with a right-continuous monotone map
+also preserves right continuity (`IsRightContinuous.comp_monotone`). Every monotone right-continuous
+function into a conditionally complete linear order with the order topology is càdlàg
+(`Monotone.isCadlag`), right-continuity at a bottom element of a partial order is full continuity
+there (`ContinuousWithinAt.continuousAt_of_isBot`), and at any discontinuity where a natural-valued
 monotone path is right-continuous and exceeds some strictly earlier value by at most one, its left
 limit is one less than its current value (`Monotone.leftLim_add_one_eq_of_not_continuousAt`).
 Conversely, a function into a discrete space is right-continuous exactly when it is constant on a
@@ -146,21 +147,29 @@ theorem tendsto_nhdsGT_leftLim {X Y : Type*} [LinearOrder X] [TopologicalSpace X
     (x : X) : Tendsto f.leftLim (𝓝[>] x) (𝓝 (f x)) :=
   (hf.isRightContinuous x).tendsto.leftLim_nhdsGT
 
+/-- Precomposing a càdlàg function with a continuous monotone map gives a càdlàg function. -/
+theorem comp_monotone {α β Y : Type*} [LinearOrder α] [TopologicalSpace α] [ClosedIicTopology α]
+    [PartialOrder β] [TopologicalSpace β] [TopologicalSpace Y]
+    {f : β → Y} {g : α → β} (hf : IsCadlag f) (hg : Monotone g) (hgc : Continuous g) :
+    IsCadlag (f ∘ g) where
+  isRightContinuous := hf.isRightContinuous.comp_monotone hg hgc.isRightContinuous
+  tendsto_nhdsLT t := by
+    by_cases h : ∃ s < t, g s = g t
+    · -- `g` is constant just before `t`.
+      obtain ⟨s, hst, hs⟩ := h
+      refine ⟨f (g t), tendsto_const_nhds.congr' ?_⟩
+      filter_upwards [Ioo_mem_nhdsLT hst] with u hu
+      exact congrArg f (((hg hu.2.le).antisymm (hs ▸ hg hu.1.le)).symm)
+    · push Not at h
+      obtain ⟨a, ha⟩ := hf.tendsto_nhdsLT (g t)
+      exact ⟨a, ha.comp (hgc.continuousWithinAt.tendsto_nhdsWithin fun s hs ↦
+        lt_of_le_of_ne (hg (le_of_lt hs)) (h s hs))⟩
+
 /-- Stopping a càdlàg path at a deterministic horizon preserves the càdlàg property. -/
 theorem comp_min_const {X Y : Type*} [LinearOrder X] [TopologicalSpace X] [OrderClosedTopology X]
     [TopologicalSpace Y] {f : X → Y} (hf : IsCadlag f) (u : X) :
-    IsCadlag (fun t => f (min t u)) where
-  isRightContinuous t := by
-    rcases lt_or_ge t u with htu | hut
-    · refine (hf.isRightContinuous t).congr_of_eventuallyEq ?_ (by simp [htu.le])
-      filter_upwards [Ioo_mem_nhdsGT htu] with s hs
-      simp [hs.2.le]
-    · refine (continuousWithinAt_const (b := f u)).congr (fun s hs => ?_)
-        (by simp [min_eq_right hut])
-      simp [min_eq_right (hut.trans (le_of_lt hs))]
-  tendsto_nhdsLT t := by
-    obtain ⟨l, hl⟩ := hf.tendsto_nhdsLT t
-    exact ⟨_, hl.comp_min_const_nhdsLT u⟩
+    IsCadlag (fun t => f (min t u)) :=
+  hf.comp_monotone (monotone_id.min monotone_const) (continuous_id.min continuous_const)
 
 /-- Precomposing a càdlàg function with a continuous strictly increasing map gives a càdlàg
 function. The proof is adapted from `BGW.Skorokhod.isCadlag_comp_timeChange` of
