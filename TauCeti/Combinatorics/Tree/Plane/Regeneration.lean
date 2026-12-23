@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 public import Mathlib.Data.Finset.Max
+import Mathlib.Algebra.Order.Interval.Finset.Basic
+import TauCeti.Data.Finset.Max
 
 /-!
 # Restarting the height process of a plane forest
@@ -30,38 +32,26 @@ theorem inf'_forestHeight_eq_card_filter (x : ℕ → ℕ) {i n : ℕ} (hin : i 
     (Icc i n).inf' (nonempty_Icc.mpr hin) (forestHeight x) =
       ((range i).filter fun j ↦ ∀ l ∈ Icc j n, forestWalk x j ≤ forestWalk x l).card := by
   -- At the first minimum of the walk no vertex since the cut is a strict ancestor.
-  obtain ⟨m, hm, hmin⟩ := exists_min_image (Icc i n) (forestWalk x) (nonempty_Icc.mpr hin)
-  let s := (Icc i n).filter fun j ↦ forestWalk x j = forestWalk x m
-  have hs : s.Nonempty := ⟨m, mem_filter.mpr ⟨hm, rfl⟩⟩
-  let t := s.min' hs
-  obtain ⟨ht, he⟩ := mem_filter.mp (min'_mem s hs)
-  have ht' : t ∈ Icc i n := ht
-  obtain ⟨hit, htn⟩ := mem_Icc.mp ht'
+  obtain ⟨t, ht, hmin⟩ :=
+    exists_lexMin (Icc i n) (nonempty_Icc.mpr hin) (forestWalk x) id
+  obtain ⟨hit, htn⟩ := mem_Icc.mp ht
+  rw [← ancestorsBefore_def]
   apply le_antisymm
-  · refine (inf'_le _ ht').trans ?_
-    rw [forestHeight_def]
+  · refine (inf'_le _ ht).trans ?_
+    rw [forestHeight_eq_card_ancestorsBefore]
     apply card_le_card
     intro j hj
-    obtain ⟨hj, hw⟩ := mem_filter.mp hj
-    have hjt := mem_range.mp hj
-    have hle := hw t (mem_Icc.mpr ⟨hjt.le, le_rfl⟩)
-    rw [he] at hle
+    obtain ⟨hjt, hw⟩ := mem_ancestorsBefore.mp hj
     have hji : j < i := by
       by_contra! hij
-      have hj' := mem_Icc.mpr ⟨hij, hjt.le.trans htn⟩
-      exact hjt.not_ge (min'_le s j (mem_filter.mpr ⟨hj', hle.antisymm (hmin j hj')⟩))
-    refine mem_filter.mpr ⟨mem_range.mpr hji, fun l hl ↦ ?_⟩
-    obtain ⟨hjl, hln⟩ := mem_Icc.mp hl
-    rcases le_total l t with h | h
-    · exact hw l (mem_Icc.mpr ⟨hjl, h⟩)
-    · exact hle.trans (hmin l (mem_Icc.mpr ⟨hit.trans h, hln⟩))
+      exact hjt.not_ge ((hmin j (mem_Icc.mpr ⟨hij, hjt.le.trans htn⟩)).2 (hw t hjt.le le_rfl))
+    exact ancestorsBefore_subset_of_le le_rfl hit
+      (fun l htl hln ↦ (hmin l (mem_Icc.mpr ⟨hit.trans htl.le, hln⟩)).1)
+      (mem_ancestorsBefore.mpr ⟨hji, hw⟩)
   · refine le_inf' _ _ fun u hu ↦ ?_
     obtain ⟨hiu, hun⟩ := mem_Icc.mp hu
-    rw [forestHeight_def]
-    apply card_le_card
-    intro j hj
-    obtain ⟨hj, hw⟩ := mem_filter.mp hj
-    exact mem_filter.mpr ⟨range_mono hiu hj, fun l hl ↦ hw l (Icc_subset_Icc_right hun hl)⟩
+    rw [forestHeight_eq_card_ancestorsBefore]
+    exact card_le_card (ancestorsBefore_subset_of_le hiu hin (by intros; omega))
 
 /-- The height above the running minimum since a cut at time `i`. -/
 def restartedForestHeight (x : ℕ → ℕ) (i k : ℕ) : ℕ :=
@@ -83,15 +73,8 @@ theorem restartedForestHeight_eq (x : ℕ → ℕ) (i : ℕ) :
   refine sum_congr rfl fun j _ ↦ ?_
   have h : (∀ l ∈ Icc (i + j) (i + k), forestWalk x (i + j) ≤ forestWalk x l) ↔
       ∀ l ∈ Icc j k, forestWalk (fun a ↦ x (i + a)) j ≤ forestWalk (fun a ↦ x (i + a)) l := by
-    constructor
-    · intro hw l hl
-      simpa only [forestWalk_add, add_le_add_iff_left] using
-        hw (i + l) (by simpa using hl)
-    · intro hw l hl
-      obtain ⟨hjl, hlk⟩ := mem_Icc.mp hl
-      obtain ⟨a, rfl⟩ := Nat.exists_eq_add_of_le (by omega : i ≤ l)
-      simpa only [forestWalk_add, add_le_add_iff_left] using
-        hw a (mem_Icc.mpr ⟨by omega, by omega⟩)
+    rw [← image_add_left_Icc j k i, forall_mem_image]
+    simp only [forestWalk_add, add_le_add_iff_left]
   simp only [h]
 
 @[simp] theorem restartedForestHeight_zero (x : ℕ → ℕ) :

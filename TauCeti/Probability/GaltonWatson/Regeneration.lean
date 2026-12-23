@@ -6,13 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Plane.Regeneration
-public import Mathlib.Probability.ProductMeasure
-public import TauCeti.Probability.Independence.Stopping
-public import TauCeti.Probability.Process.Filtration.Draw
+public import Mathlib.Probability.Process.Adapted
+public import TauCeti.Probability.Independence.DrawShift
 import TauCeti.MeasureTheory.Constructions.Cylinder.Events
-import TauCeti.Probability.Independence.DisjointBlocks
-import TauCeti.Probability.Independence.InfinitePi
-import TauCeti.Probability.ProductMeasure
 
 /-!
 # Regeneration of the forest height process
@@ -24,10 +20,9 @@ path has the original height law multiplied by the probability of the intersecti
 (`MeasureTheory.IsStoppingTime.hasLaw_restrict_restartedForestHeight`). In particular,
 at an almost surely finite time the restarted path is independent of the stopped history.
 
-The same restart law holds for the entire shifted offspring sequence
-(`MeasureTheory.IsStoppingTime.hasLaw_restrict_shift_offspring`,
-`MeasureTheory.IsStoppingTime.hasLaw_shift_offspring` and
-`MeasureTheory.IsStoppingTime.indep_shift_offspring`).
+`TauCeti.adapted_forestHeight` makes the walk filtration available for height hitting times.
+The restart laws follow from the shift laws for arbitrary independent identically distributed
+draws in `TauCeti.Probability.Independence.DrawShift`.
 
 This is the regeneration property used to control successive rises of the height process
 in Duquesne and Le Gall, *Random trees, Lévy processes and spatial branching processes*,
@@ -41,10 +36,6 @@ open MeasureTheory ProbabilityTheory Set
 namespace TauCeti
 
 open Probability
-
-@[fun_prop]
-theorem measurable_forestHeight : Measurable forestHeight :=
-  measurable_pi_iff.mpr fun n ↦ (dependsOn_forestHeight n).measurable (finite_Iio n)
 
 @[fun_prop]
 theorem measurable_forestWalk : Measurable forestWalk :=
@@ -70,8 +61,10 @@ theorem forestWalkFiltration_apply (n : ℕ) :
   · refine iSup_le fun j ↦ iSup_le fun hj ↦ measurable_iff_comap_le.mp ?_
     have hw (k : ℕ) (hk : k ≤ n) :
         Measurable[forestWalkFiltration n] (fun x ↦ forestWalk x k) := by
-      rw [forestWalkFiltration_def, Filtration.natural]
-      exact measurable_iff_comap_le.mpr (le_iSup₂_of_le k hk le_rfl)
+      rw [forestWalkFiltration_def]
+      exact (Filtration.stronglyAdapted_natural (u := fun n x ↦ forestWalk x n)
+        (fun i ↦ ((measurable_pi_apply i).comp measurable_forestWalk).stronglyMeasurable))
+        |>.adapted.measurable_le hk
     have he : (fun x : ℕ → ℕ ↦ x j) =
         fun x ↦ (forestWalk x (j + 1) - forestWalk x j + 1).toNat := by
       funext x
@@ -81,16 +74,20 @@ theorem forestWalkFiltration_apply (n : ℕ) :
     exact (measurable_of_countable Int.toNat).comp
       (((hw (j + 1) hj).sub (hw j (le_of_lt hj))).add_const 1)
 
-variable {ν : Measure ℕ} [IsProbabilityMeasure ν]
+/-- The walk history is the filtration of past offspring draws. -/
+theorem forestWalkFiltration_eq_drawFiltration :
+    forestWalkFiltration = drawFiltration (fun i (x : ℕ → ℕ) ↦ x i) measurable_pi_apply :=
+  Filtration.ext (funext forestWalkFiltration_apply)
 
-/-- At a deterministic cut the remaining offspring sequence is independent of the walk so far. -/
-theorem indep_shift_forestWalkFiltration (n : ℕ) :
-    Indep (MeasurableSpace.comap (fun x : ℕ → ℕ ↦ fun j ↦ x (n + j)) inferInstance)
-      (forestWalkFiltration n) (Measure.infinitePi fun _ ↦ ν) := by
-  rw [forestWalkFiltration_apply, drawFiltration_eq_comap]
-  have hi := iIndepFun_eval_infinitePi (fun _ : ℕ ↦ ν)
-  have hp := hi.indepFun_prefix_shift (fun i ↦ (measurable_pi_apply i).aemeasurable) n
-  exact hp.symm
+/-- Height at each vertex is measurable with respect to the walk history at that vertex. -/
+theorem adapted_forestHeight : Adapted forestWalkFiltration (fun n x ↦ forestHeight x n) := by
+  intro n
+  rw [forestWalkFiltration_apply, drawFiltration_apply]
+  exact (dependsOn_forestHeight n).measurable_cylinderEvents (finite_Iio n)
+
+@[fun_prop]
+theorem measurable_forestHeight : Measurable forestHeight :=
+  measurable_pi_iff.mpr fun n ↦ adapted_forestHeight.measurable (i := n)
 
 end TauCeti
 
@@ -99,39 +96,6 @@ namespace MeasureTheory.IsStoppingTime
 open TauCeti
 
 variable {ν : Measure ℕ} [IsProbabilityMeasure ν] {τ : (ℕ → ℕ) → WithTop ℕ}
-
-private theorem hasLaw_shift_offspring_fixed (n : ℕ) :
-    HasLaw (fun x : ℕ → ℕ ↦ fun j ↦ x (n + j))
-      (Measure.infinitePi fun _ ↦ ν) (Measure.infinitePi fun _ ↦ ν) :=
-  (measurePreserving_infinitePi_comp_of_injective (fun _ : ℕ ↦ ν)
-    (f := fun j ↦ n + j) (fun _ _ h ↦ Nat.add_left_cancel h)).hasLaw
-
-/-- On a stopped event intersected with the finite-cut event, the shifted offspring
-sequence has the product law weighted by the mass of the intersection. -/
-theorem hasLaw_restrict_shift_offspring (hτ : IsStoppingTime forestWalkFiltration τ)
-    {A : Set (ℕ → ℕ)} (hA : MeasurableSet[hτ.measurableSpace] A) :
-    HasLaw (fun x j ↦ x ((τ x).untopA + j))
-      ((Measure.infinitePi fun _ ↦ ν) (A ∩ {x | τ x ≠ ⊤}) • (Measure.infinitePi fun _ ↦ ν))
-      ((Measure.infinitePi fun _ ↦ ν).restrict (A ∩ {x | τ x ≠ ⊤})) :=
-  hτ.hasLaw_restrict_stoppedValue_of_countable_range (to_countable _)
-    hasLaw_shift_offspring_fixed indep_shift_forestWalkFiltration hA
-
-/-- At an almost surely finite cut the shifted offspring sequence has the original law. -/
-theorem hasLaw_shift_offspring (hτ : IsStoppingTime forestWalkFiltration τ)
-    (hfin : ∀ᵐ x ∂(Measure.infinitePi fun _ : ℕ ↦ ν), τ x ≠ ⊤) :
-    HasLaw (fun x j ↦ x ((τ x).untopA + j))
-      (Measure.infinitePi fun _ ↦ ν) (Measure.infinitePi fun _ ↦ ν) :=
-  hτ.hasLaw_stoppedValue_of_countable_range (to_countable _) hfin
-    hasLaw_shift_offspring_fixed indep_shift_forestWalkFiltration
-
-/-- At an almost surely finite cut the shifted offspring sequence is independent of
-the stopped walk history. -/
-theorem indep_shift_offspring (hτ : IsStoppingTime forestWalkFiltration τ)
-    (hfin : ∀ᵐ x ∂(Measure.infinitePi fun _ : ℕ ↦ ν), τ x ≠ ⊤) :
-    Indep (MeasurableSpace.comap (fun x j ↦ x ((τ x).untopA + j)) inferInstance)
-      hτ.measurableSpace (Measure.infinitePi fun _ ↦ ν) :=
-  hτ.indep_stoppedValue_of_countable_range (to_countable _) hfin
-    hasLaw_shift_offspring_fixed indep_shift_forestWalkFiltration
 
 /-- **Regeneration of forest heights.** On any event of the stopped history where the
 cut is finite, the height above the minimum since the cut has the original path law,
@@ -142,10 +106,13 @@ theorem hasLaw_restrict_restartedForestHeight (hτ : IsStoppingTime forestWalkFi
       ((Measure.infinitePi fun _ ↦ ν) (A ∩ {x | τ x ≠ ⊤}) •
         (Measure.infinitePi fun _ ↦ ν).map forestHeight)
       ((Measure.infinitePi fun _ ↦ ν).restrict (A ∩ {x | τ x ≠ ⊤})) := by
+  revert hτ
+  rw [forestWalkFiltration_eq_drawFiltration]
+  intro hτ hA
   simp_rw [restartedForestHeight_eq]
   rw [← Measure.map_smul _ measurable_forestHeight.aemeasurable]
   exact (hasLaw_map measurable_forestHeight.aemeasurable).fun_comp
-    (hτ.hasLaw_restrict_shift_offspring hA)
+    (hτ.hasLaw_restrict_shift_drawFiltration hA)
 
 /-- At an almost surely finite stopping time the restarted height path has the same
 law as the original height path. -/
@@ -153,8 +120,10 @@ theorem hasLaw_restartedForestHeight (hτ : IsStoppingTime forestWalkFiltration 
     (hfin : ∀ᵐ x ∂(Measure.infinitePi fun _ : ℕ ↦ ν), τ x ≠ ⊤) :
     HasLaw (fun x ↦ restartedForestHeight x (τ x).untopA)
       ((Measure.infinitePi fun _ ↦ ν).map forestHeight) (Measure.infinitePi fun _ ↦ ν) := by
+  rw [forestWalkFiltration_eq_drawFiltration] at hτ
   simp_rw [restartedForestHeight_eq]
-  exact (hasLaw_map measurable_forestHeight.aemeasurable).fun_comp (hτ.hasLaw_shift_offspring hfin)
+  exact (hasLaw_map measurable_forestHeight.aemeasurable).fun_comp
+    (hτ.hasLaw_shift_drawFiltration hfin)
 
 /-- At an almost surely finite stopping time of the walk the entire restarted height
 path is independent of the stopped history. -/
@@ -162,8 +131,11 @@ theorem indep_restartedForestHeight (hτ : IsStoppingTime forestWalkFiltration �
     (hfin : ∀ᵐ x ∂(Measure.infinitePi fun _ : ℕ ↦ ν), τ x ≠ ⊤) :
     Indep (MeasurableSpace.comap (fun x ↦ restartedForestHeight x (τ x).untopA) inferInstance)
       hτ.measurableSpace (Measure.infinitePi fun _ ↦ ν) := by
+  revert hτ
+  rw [forestWalkFiltration_eq_drawFiltration]
+  intro hτ
   simp_rw [restartedForestHeight_eq]
-  refine indep_of_indep_of_le_left (hτ.indep_shift_offspring hfin) ?_
+  refine indep_of_indep_of_le_left (hτ.indep_shift_drawFiltration hfin) ?_
   have h := MeasurableSpace.comap_mono (g := fun (x : ℕ → ℕ) j ↦ x ((τ x).untopA + j))
     measurable_forestHeight.comap_le
   rw [MeasurableSpace.comap_comp] at h
