@@ -133,9 +133,10 @@ open scoped Hom in
 /-- An integer power of a homomorphism, for the pointwise group law, induces the corresponding
 multiple of its push-forward. -/
 @[simp]
-theorem shaMap_zpow (f : A ⟶ B) (n : ℤ) : shaMap (f ^ n) = n • shaMap f :=
-  map_zsmul (AddMonoidHom.mk' (fun g : Additive (A ⟶ B) ↦ shaMap g.toMul)
-    fun g h ↦ shaMap_mul g.toMul h.toMul) n (Additive.ofMul f)
+theorem shaMap_zpow (f : A ⟶ B) (n : ℤ) : shaMap (f ^ n) = n • shaMap f := by
+  simpa only [AddMonoidHom.mk'_apply, toMul_zsmul, toMul_ofMul] using
+    map_zsmul (AddMonoidHom.mk' (fun g : Additive (A ⟶ B) ↦ shaMap g.toMul)
+      fun g h ↦ shaMap_mul g.toMul h.toMul) n (Additive.ofMul f)
 
 open scoped Hom in
 /-- The pointwise inverse of a homomorphism induces the negated push-forward. -/

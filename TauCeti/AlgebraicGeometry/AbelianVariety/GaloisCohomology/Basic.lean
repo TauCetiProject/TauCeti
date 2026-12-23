@@ -215,6 +215,7 @@ theorem galoisModuleMap_id : galoisModuleMap (𝟙 A) = 𝟙 (galoisModule A) :=
   galoisModule_hom_ext fun P ↦ by
     rw [TopRep.hom_id, ContIntertwiningMap.id_apply, galoisModuleMap_hom_apply (𝟙 A) P,
       algClosurePoints.map_id]
+    -- The point `P` of `galoisModule A` is a point of `A.algClosurePoints` (`galoisModule_V`).
     exact AddMonoidHom.id_apply _ P
 
 /-- The morphism of Galois modules is functorial. -/
@@ -224,6 +225,7 @@ theorem galoisModuleMap_comp (f : A ⟶ B) (g : B ⟶ C) :
   galoisModule_hom_ext fun P ↦ by
     rw [TopRep.comp_apply, galoisModuleMap_hom_apply (f ≫ g) P, galoisModuleMap_hom_apply f P,
       galoisModuleMap_hom_apply g, algClosurePoints.map_comp]
+    -- The point `P` of `galoisModule A` is a point of `A.algClosurePoints` (`galoisModule_V`).
     exact AddMonoidHom.comp_apply _ _ P
 
 open scoped Hom in
@@ -234,6 +236,7 @@ theorem galoisModuleMap_mul (f g : A ⟶ B) :
   galoisModule_hom_ext fun P ↦ by
     rw [TopRep.hom_add, add_apply, galoisModuleMap_hom_apply (f * g) P,
       galoisModuleMap_hom_apply f P, galoisModuleMap_hom_apply g P, algClosurePoints.map_mul]
+    -- The point `P` of `galoisModule A` is a point of `A.algClosurePoints` (`galoisModule_V`).
     exact add_apply _ _ P
 
 open scoped Hom in
@@ -242,6 +245,7 @@ open scoped Hom in
 theorem galoisModuleMap_one : galoisModuleMap (1 : A ⟶ B) = 0 :=
   galoisModule_hom_ext fun P ↦ by
     rw [TopRep.hom_zero, zero_apply, galoisModuleMap_hom_apply 1 P, algClosurePoints.map_one]
+    -- The point `P` of `galoisModule A` is a point of `A.algClosurePoints` (`galoisModule_V`).
     exact zero_apply (F := A.algClosurePoints →+ B.algClosurePoints) P
 
 open scoped Hom in
@@ -252,7 +256,8 @@ sums. -/
 theorem galoisModuleMap_mulBy (n : ℤ) :
     galoisModuleMap (mulBy A n) = n • 𝟙 (galoisModule A) := by
   rw [mulBy_eq_zpow, ← galoisModuleMap_id]
-  exact map_zsmul (AddMonoidHom.mk' (fun g : Additive (A ⟶ A) ↦ galoisModuleMap g.toMul)
-    fun g h ↦ galoisModuleMap_mul g.toMul h.toMul) n (Additive.ofMul (𝟙 A))
+  simpa only [AddMonoidHom.mk'_apply, toMul_zsmul, toMul_ofMul] using
+    map_zsmul (AddMonoidHom.mk' (fun g : Additive (A ⟶ A) ↦ galoisModuleMap g.toMul)
+      fun g h ↦ galoisModuleMap_mul g.toMul h.toMul) n (Additive.ofMul (𝟙 A))
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
