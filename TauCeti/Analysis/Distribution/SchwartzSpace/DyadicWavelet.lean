@@ -5,16 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.Analysis.Distribution.SchwartzSpace.RadialWavelet
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
-# Compactly supported radial dyadic wavelets for the `T(1)` theorem
+# Compactly supported radial dyadic wavelets
 
 From `TauCeti.normalizedRadialBump` (`φ₁`) on a finite-dimensional real inner product space `V`
 with `n = Module.finrank ℝ V`, we build the smooth compactly supported even mean-zero wavelet
-`TauCeti.dyadicWavelet` `ψ = φ₁ - 2⁻ⁿ φ₁(2⁻¹ • ·)`, supported in `closedBall 0 1`.
+`TauCeti.dyadicWavelet` `ψ = φ₁ - 2⁻ⁿ φ₁(2⁻¹ • ·)`, supported in `closedBall 0 1`, using
+`SchwartzMap.dilate`. Unlike `TauCeti.calderonWavelet`, which is compactly supported in
+frequency, `dyadicWavelet` is compactly supported in space.
 Reference: David–Journé, Ann. of Math. **120** (1984), 371–397.
 -/
 
@@ -31,27 +34,15 @@ variable (V) in
 /-- The smooth compactly supported radial dyadic wavelet
 `ψ(x) = φ₁(x) - 2⁻ⁿ φ₁(2⁻¹ • x)` in `𝓢(V, ℂ)`. -/
 noncomputable def dyadicWavelet : 𝓢(V, ℂ) :=
-  let f : V → ℂ := fun x ↦
-    normalizedRadialBump V x -
-      (((2 : ℝ) ^ (-(Module.finrank ℝ V : ℤ)) : ℝ) : ℂ) *
-        normalizedRadialBump V ((2 : ℝ)⁻¹ • x)
-  have hcomp_half : HasCompactSupport (fun x : V ↦ normalizedRadialBump V ((2 : ℝ)⁻¹ • x)) :=
-    hasCompactSupport_normalizedRadialBump.comp_homeomorph
-      (Homeomorph.smulOfNeZero (2 : ℝ)⁻¹ (by norm_num))
-  have hc : HasCompactSupport f :=
-    hasCompactSupport_normalizedRadialBump.sub hcomp_half.mul_left
-  have hcd : ContDiff ℝ (⊤ : ℕ∞) f :=
-    (normalizedRadialBump V).smooth ⊤ |>.sub
-      (contDiff_const.mul (((normalizedRadialBump V).smooth ⊤).comp
-        (contDiff_const.smul contDiff_id)))
-  hc.toSchwartzMap hcd
+  normalizedRadialBump V - (((2 : ℝ) ^ (-(Module.finrank ℝ V : ℤ)) : ℝ) : ℂ) •
+    (normalizedRadialBump V).dilate (c := (2 : ℝ)⁻¹) (by norm_num)
 
 /-- Evaluating `dyadicWavelet V`. -/
 theorem dyadicWavelet_apply (x : V) :
     dyadicWavelet V x = normalizedRadialBump V x -
       (((2 : ℝ) ^ (-(Module.finrank ℝ V : ℤ)) : ℝ) : ℂ) *
-        normalizedRadialBump V ((2 : ℝ)⁻¹ • x) :=
-  (rfl)
+        normalizedRadialBump V ((2 : ℝ)⁻¹ • x) := by
+  simp only [dyadicWavelet, sub_apply, smul_apply, dilate_apply, smul_eq_mul]
 
 /-- `dyadicWavelet V` is even. -/
 @[simp]
@@ -67,10 +58,12 @@ theorem tsupport_dyadicWavelet_subset_closedBall :
   have h : ∀ z : V, 1 / 2 < ‖z‖ → normalizedRadialBump V z = 0 := fun z hz ↦ by
     by_contra hne
     have := tsupport_normalizedRadialBump_subset_closedBall (subset_tsupport _ hne)
-    rw [mem_closedBall, dist_zero_right] at this; linarith
+    rw [mem_closedBall, dist_zero_right] at this
+    linarith
   refine hx ?_
-  rw [dyadicWavelet_apply, h x (by linarith), h _ (by rw [norm_smul]; norm_num; linarith)]
-  simp
+  rw [dyadicWavelet_apply, h x (by linarith),
+    h _ (by rw [norm_smul, Real.norm_of_nonneg (by norm_num)]; linarith)]
+  simp only [mul_zero, sub_zero]
 
 /-- `dyadicWavelet V` has compact support. -/
 theorem hasCompactSupport_dyadicWavelet : HasCompactSupport (dyadicWavelet V) :=
@@ -79,16 +72,10 @@ theorem hasCompactSupport_dyadicWavelet : HasCompactSupport (dyadicWavelet V) :=
 
 /-- `dyadicWavelet V` has integral `0`. -/
 theorem integral_dyadicWavelet : ∫ x : V, dyadicWavelet V x = 0 := by
-  have hhalf_int : Integrable (fun x : V ↦
-      (((2 : ℝ) ^ (-(Module.finrank ℝ V : ℤ)) : ℝ) : ℂ) *
-        normalizedRadialBump V ((2 : ℝ)⁻¹ • x)) volume := by
-    have hcomp : HasCompactSupport (fun x : V ↦ normalizedRadialBump V ((2 : ℝ)⁻¹ • x)) :=
-      hasCompactSupport_normalizedRadialBump.comp_homeomorph
-        (Homeomorph.smulOfNeZero (2 : ℝ)⁻¹ (by norm_num))
-    exact (((normalizedRadialBump V).continuous.comp
-      (continuous_const.smul continuous_id)).integrable_of_hasCompactSupport hcomp).const_mul _
   simp_rw [dyadicWavelet_apply]
-  rw [integral_sub (normalizedRadialBump V).integrable hhalf_int, integral_const_mul,
+  rw [integral_sub (normalizedRadialBump V).integrable
+      (((normalizedRadialBump V).integrable.comp_smul (by norm_num : (2 : ℝ)⁻¹ ≠ 0)).const_mul _),
+    integral_const_mul,
     Measure.integral_comp_smul_of_nonneg volume (normalizedRadialBump V) (2 : ℝ)⁻¹
       (hR := by norm_num),
     integral_normalizedRadialBump]
