@@ -22,13 +22,13 @@ The almost sure convergence theorems for stochastic gradient descent
   and `∑ n, η n ^ 2 = π ^ 2 / 6` by the Basel problem. With them, stochastic gradient descent
   converges almost surely to the minimizer of a strongly convex smooth function.
 * **Constant steps.** A constant step `η ≠ 0` violates `∑ n, η n ^ 2 < ∞`, and the conclusion fails
-  with it. On an isotropic quadratic, `∇ f y = μ • y`, for instance `f y = μ / 2 * ‖y‖ ^ 2`, with
-  `|1 - η * μ| < 1` and noise bounded by `M`, the iterates stay bounded
-  (`TauCeti.Examples.StochasticGradientDescent.norm_iterate_le`), and with conditional variance at
-  least `τ ^ 2 > 0` they do not converge almost surely
-  (`TauCeti.Examples.StochasticGradientDescent.not_ae_tendsto_of_abs_one_sub_mul_lt_one`). With
-  exact conditional variance `σ ^ 2`, their second moments tend to the positive noise floor
-  `η * σ ^ 2 / (μ * (2 - η * μ))`
+  with it: with almost surely bounded noise of conditional variance at least `τ ^ 2 > 0`, the
+  iterates do not converge almost surely, whatever `f`
+  (`TauCeti.Examples.StochasticGradientDescent.not_ae_tendsto_of_constant_step`). On an isotropic
+  quadratic, `∇ f y = μ • y`, for instance `f y = μ / 2 * ‖y‖ ^ 2`, with `|1 - η * μ| < 1` and noise
+  bounded by `M`, the iterates nevertheless stay bounded
+  (`TauCeti.Examples.StochasticGradientDescent.norm_iterate_le`). With exact conditional variance
+  `σ ^ 2`, their second moments tend to the positive noise floor `η * σ ^ 2 / (μ * (2 - η * μ))`
   (`TauCeti.Examples.StochasticGradientDescent.tendsto_integral_norm_sq`).
 
 ## References
@@ -104,37 +104,23 @@ theorem norm_iterate_le {η M B : ℝ} (h : IsSGD ℱ P f (fun _ ↦ η) σ x g)
       _ ≤ q * R + (1 - q) * R := by gcongr
       _ = R := by ring
 
-/-- **A constant step does not converge on an isotropic quadratic.** Let `∇ f y = μ • y`, let
-the step `η` be constant with `|1 - η * μ| < 1`, the start almost surely bounded, and the noise
-`g n - ∇ f (x n)` almost surely bounded by a constant independent of `n`, with conditional variance
-at least `τ ^ 2`, `τ ≠ 0`. Then it is not true that the iterates of stochastic gradient descent
-converge almost surely. When `f` is differentiable and `0 < μ`, `f` is strongly convex with
-minimizer `0`, to which stochastic gradient descent with Robbins–Monro steps converges almost
-surely. -/
-theorem not_ae_tendsto_of_abs_one_sub_mul_lt_one [IsFiniteMeasure P] [NeZero P] {η M B τ : ℝ}
-    (h : IsSGD ℱ P f (fun _ ↦ η) σ x g) (hgrad : ∀ y, ∇ f y = μ • y) (hq : |1 - η * μ| < 1)
-    (hτ : τ ≠ 0)
+/-- **A constant step does not converge.** Let the step `η ≠ 0` be constant, and let the noise
+`g n - ∇ f (x n)` be almost surely bounded by a constant independent of `n`, with conditional
+variance at least `τ ^ 2`, `τ ≠ 0`. Then it is not true that the iterates of stochastic gradient
+descent converge almost surely, whatever `f`. A special case is the isotropic quadratic
+`∇ f y = μ • y` with `|1 - η * μ| < 1`, on which the iterates stay bounded (`norm_iterate_le`):
+when `f` is differentiable and `0 < μ`, `f` is strongly convex with minimizer `0`, to which
+stochastic gradient descent with Robbins–Monro steps converges almost surely. -/
+theorem not_ae_tendsto_of_constant_step [IsFiniteMeasure P] [NeZero P] {η M τ : ℝ}
+    (h : IsSGD ℱ P f (fun _ ↦ η) σ x g) (hη : η ≠ 0) (hτ : τ ≠ 0)
     (hvar : ∀ n, (fun _ ↦ τ ^ 2) ≤ᵐ[P] P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n])
-    (hM : ∀ n, ∀ᵐ ω ∂P, ‖g n ω - ∇ f (x n ω)‖ ≤ M) (hB : ∀ᵐ ω ∂P, ‖x 0 ω‖ ≤ B) :
-    ¬ ∀ᵐ ω ∂P, ∃ l, Tendsto (fun n ↦ x n ω) atTop (𝓝 l) := by
-  have hη : η ≠ 0 := by
-    rintro rfl
-    simp at hq
-  set R := max B (|η| * M / (1 - |1 - η * μ|))
-  -- Almost surely the oracles are bounded by `|μ| * R + M`, since the iterates are bounded by `R`,
-  -- so they are uniformly integrable in `L²`.
-  refine h.not_ae_tendsto_of_not_tendsto_step (mt tendsto_const_nhds_iff.1 hη) hτ hvar
-    ((memLp_const (|μ| * R + M)).uniformIntegrable_of_eNorm_le one_le_two ENNReal.ofNat_ne_top
-      (fun n ↦ (h.memLp_oracle n).aestronglyMeasurable) fun n ↦ ?_).unifIntegrable
-  filter_upwards [ae_all_iff.2 hM, hB] with ω hMω hBω
-  rw [eNorm_le_iff_norm_le, Real.norm_eq_abs]
-  calc ‖g n ω‖ ≤ ‖∇ f (x n ω)‖ + ‖g n ω - ∇ f (x n ω)‖ := norm_le_insert' _ _
-    _ ≤ |μ| * R + M := by
-      have h₁ : ‖∇ f (x n ω)‖ ≤ |μ| * R := by
-        rw [hgrad, norm_smul, Real.norm_eq_abs]
-        gcongr
-        exact norm_iterate_le h hgrad hq hMω hBω n
-      linarith [hMω n]
-    _ ≤ |(|μ| * R + M)| := le_abs_self _
+    (hM : ∀ n, ∀ᵐ ω ∂P, ‖g n ω - ∇ f (x n ω)‖ ≤ M) :
+    ¬ ∀ᵐ ω ∂P, ∃ l, Tendsto (fun n ↦ x n ω) atTop (𝓝 l) :=
+  -- Almost surely bounded noise is uniformly integrable in `L²`.
+  h.not_ae_tendsto_of_not_tendsto_step (mt tendsto_const_nhds_iff.1 hη) hτ hvar
+    ((memLp_const M).uniformIntegrable_of_eNorm_le one_le_two ENNReal.ofNat_ne_top
+      (fun n ↦ ((h.memLp_oracle n).sub (h.memLp_gradient n)).aestronglyMeasurable)
+      fun n ↦ (hM n).mono fun _ hω ↦
+        eNorm_le_iff_norm_le.2 (hω.trans (Real.le_norm_self M))).unifIntegrable
 
 end TauCeti.Examples.StochasticGradientDescent
