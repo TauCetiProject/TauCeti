@@ -94,8 +94,8 @@ noncomputable def size : Size → ButcherTree → ℕ
 /-- Every rooted tree has positive size. -/
 theorem one_le_size (b : Size) (t : ButcherTree) : 1 ≤ size b t := by
   cases b
-  · exact t.one_le_order
-  · exact t.one_le_leafCount
+  · simpa only [size_vertices] using t.one_le_order
+  · simpa only [size_leaves] using t.one_le_leafCount
 
 /-- The sizes of rooted trees are exactly the positive integers, in both conventions. -/
 @[simp] theorem range_size (b : Size) : Set.range (size b) = Set.Ioi 0 := by
@@ -203,7 +203,8 @@ of its leaf count. -/
 theorem exists_parts_eq_rootSplit_leaves {t : ButcherTree} (ht : t ≠ node 0) :
     ∃ μ : t.leafCount.Partition, μ.parts = rootSplit .leaves t := by
   obtain ⟨hpos, hsum | ⟨-, h0⟩⟩ := allowed_leaves_iff.mp (allowed_rootSplit .leaves t)
-  · exact ⟨⟨rootSplit .leaves t, fun hi ↦ hpos _ hi, hsum⟩, rfl⟩
+  · exact ⟨⟨rootSplit .leaves t, fun hi ↦ hpos _ hi, by simpa only [size_leaves] using hsum⟩,
+      rfl⟩
   · exact absurd (rootSplit_eq_zero_iff.mp h0) ht
 
 /-- Away from the terminal split of a single leaf, the root split of a rooted tree is a partition
@@ -213,8 +214,10 @@ of its size, less the root in the vertex convention. For a fixed convention,
 theorem exists_parts_eq_rootSplit (b : Size) (t : ButcherTree) (h : b = .leaves → t ≠ node 0) :
     ∃ μ : Nat.Partition (size b t - if b = .vertices then 1 else 0), μ.parts = rootSplit b t := by
   cases b
-  · exact exists_parts_eq_rootSplit_vertices t
-  · exact exists_parts_eq_rootSplit_leaves (h rfl)
+  · rw [size_vertices, ite_eq_left rfl]
+    exact exists_parts_eq_rootSplit_vertices t
+  · rw [size_leaves, ite_eq_right (by decide : Size.leaves ≠ .vertices), Nat.sub_zero]
+    exact exists_parts_eq_rootSplit_leaves (h rfl)
 
 /-- Grafting trees whose sizes form an allowed split of a positive size `n` gives a tree of size
 `n`. Its root split is that allowed split by `TauCeti.ButcherTree.rootSplit_node`. -/
