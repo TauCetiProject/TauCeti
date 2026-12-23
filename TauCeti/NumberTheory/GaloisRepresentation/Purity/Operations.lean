@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.GaloisRepresentation.Purity
 public import TauCeti.NumberTheory.WeilNumber.Pure
+public import TauCeti.RepresentationTheory.ExteriorPower
+public import TauCeti.RepresentationTheory.SymmetricPower
 public import TauCeti.RepresentationTheory.Character.Twist
 import Mathlib.NumberTheory.Real.Irrational
 import TauCeti.LinearAlgebra.Charpoly.Quotient
@@ -39,6 +41,12 @@ behaves under the basic operations of linear algebra.
   weight `w + w'`, since the Frobenius eigenvalues on `σ ⊗ τ` are the products of those on `σ`
   and on `τ`. The same holds for `ι`-purity. There is no converse: a tensor product with a
   representation of rank zero has rank zero, so it is pure of every weight.
+* **Exterior powers.** The `d`-th exterior power of a representation pure of weight `w` is pure
+  of weight `d * w`, since the Frobenius eigenvalues on `⋀ᵈ ρ` are the products of `d` of those
+  on `ρ`, taken at distinct positions. The same holds for `ι`-purity.
+* **Symmetric powers.** The `d`-th symmetric power of a representation pure of weight `w` is pure
+  of weight `d * w`, since the Frobenius eigenvalues on `Sym^d ρ` are the products of `d` of those
+  on `ρ`, positions now allowed to repeat. The same holds for `ι`-purity.
 * **Determinants.** The determinant of a representation of rank `d` pure of weight `w`, the line
   on which `G` acts through the determinant character, is pure of weight `d * w`, since the
   determinant of Frobenius is the product of its `d` eigenvalues. The same holds for `ι`-purity.
@@ -48,7 +56,8 @@ behaves under the basic operations of linear algebra.
 
 Integral characteristic polynomials behave differently. They are preserved by direct sums and
 tensor products, since the characteristic polynomial of Frobenius on `σ ⊗ τ` is determined by
-those on `σ` and `τ` (`LinearMap.charpoly_tensorProduct_mem_lifts`), by determinants, and by
+those on `σ` and `τ` (`LinearMap.charpoly_tensorProduct_mem_lifts`), by exterior powers, for
+the same reason (`LinearMap.charpoly_exteriorPower_map_mem_lifts`), by determinants, and by
 twists by characters with integer Frobenius values, such as the nonpositive Tate twists. But a
 subrepresentation of a representation with integral characteristic polynomials need not have
 them: on the sum of the lines on which Frobenius acts by `√2` and by `-√2`, Frobenius has
@@ -78,6 +87,11 @@ character itself has characteristic polynomial `X - q⁻¹`.
   same statements for `ι`-purity.
 * `Representation.IsPureOutside.tprod`, `Representation.IsIotaPureOutside.tprod`: weights add
   under tensor products.
+* `Representation.IsPureOutside.exteriorPower`, `Representation.IsIotaPureOutside.exteriorPower`:
+  the `d`-th exterior power of a representation of weight `w` has weight `d * w`.
+* `Representation.IsPureOutside.symmetricPower`,
+  `Representation.IsIotaPureOutside.symmetricPower`: the `d`-th symmetric power of a
+  representation of weight `w` has weight `d * w`.
 * `Representation.IsPureOutside.ofLinearCharacter_detChar`,
   `Representation.IsIotaPureOutside.ofLinearCharacter_detChar`: the determinant of a
   representation of rank `d` and weight `w` has weight `d * w`.
@@ -89,16 +103,18 @@ character itself has characteristic polynomial `X - q⁻¹`.
   the weight `w` to `w - 2 * n`.
 * `Representation.HasIntegralCharpolyOutside.prod`,
   `Representation.HasIntegralCharpolyOutside.tprod`,
+  `Representation.HasIntegralCharpolyOutside.exteriorPower`,
   `Representation.HasIntegralCharpolyOutside.ofLinearCharacter_detChar`,
   `Representation.HasIntegralCharpolyOutside.charTwist`: integral characteristic polynomials are
-  preserved by direct sums, tensor products, determinants and twists by characters with integral
+  preserved by direct sums, tensor products, exterior powers, determinants and twists by characters
+  with integral
   lines, such as the nonpositive Tate twists
   (`Representation.HasIntegralCharpolyOutside.charTwist_of_apply_eq_pow`).
 
 ## References
 
 * P. Deligne, *La conjecture de Weil. II*, Publ. Math. IHÉS 52 (1980), §1.2, Stabilités
-  (1.2.5).
+  (1.2.5); §1.5, proof of (1.5.3).
 * B. Lawrence, A. Venkatesh, *Diophantine problems and p-adic period mappings*, Invent. Math.
   221 (2020), §2.5.
 -/
@@ -158,6 +174,19 @@ theorem IsUnramifiedOutside.ofLinearCharacter_detChar {R G V κ : Type*} [CommRi
     (h : ρ.IsUnramifiedOutside I T) : (ofLinearCharacter ρ.detChar).IsUnramifiedOutside I T :=
   (isUnramifiedOutside_ofLinearCharacter_iff _).mpr fun v hv g hg ↦ Units.ext <| by
     simp [h.apply_eq_one hv hg]
+
+/-- An exterior power of a representation unramified outside `T` is unramified outside `T`. -/
+theorem IsUnramifiedOutside.exteriorPower {R G V κ : Type*} [CommRing R] [Group G]
+    [AddCommGroup V] [Module R V] {ρ : Representation R G V} {I : κ → Subgroup G} {T : Set κ}
+    (h : ρ.IsUnramifiedOutside I T) (d : ℕ) : (ρ.exteriorPower d).IsUnramifiedOutside I T :=
+  isUnramifiedOutside_iff.mpr fun v hv g hg ↦ by
+    simp [exteriorPower_apply, h.apply_eq_one hv hg, Module.End.one_eq_id]
+
+/-- A symmetric power of a representation unramified outside `T` is unramified outside `T`. -/
+theorem IsUnramifiedOutside.symmetricPower {R G V κ : Type*} [CommSemiring R] [Group G]
+    [AddCommMonoid V] [Module R V] {ρ : Representation R G V} {I : κ → Subgroup G} {T : Set κ}
+    (h : ρ.IsUnramifiedOutside I T) (d : ℕ) : (ρ.symmetricPower d).IsUnramifiedOutside I T :=
+  h.of_ker_le (ρ.ker_le_ker_symmetricPower d)
 
 variable {E G V V₁ V₂ κ : Type*} [Field E] [Group G] [AddCommGroup V] [Module E V]
   [FiniteDimensional E V] [AddCommGroup V₁] [Module E V₁] [FiniteDimensional E V₁]
@@ -264,6 +293,28 @@ theorem IsPureOutside.tprod {w' : ℤ} (hσ : σ.IsPureOutside I F q T w)
     rw [tprod_apply]
     exact (hσ.2 v hv).tensorProduct (hτ.2 v hv)⟩
 
+/-- The `d`-th exterior power of a representation pure of weight `w` outside `T` is pure of weight
+`d * w` outside `T`, provided the residue sizes outside `T` exceed `1`: the Frobenius eigenvalues
+on `⋀ᵈ ρ` are the products of `d` of those on `ρ`, taken at distinct positions. That proviso
+matters only in degree zero, where the exterior power is the trivial line. -/
+theorem IsPureOutside.exteriorPower (h : ρ.IsPureOutside I F q T w) (hq : ∀ v ∉ T, 1 < q v)
+    (d : ℕ) : (ρ.exteriorPower d).IsPureOutside I F q T (d * w) := by
+  rw [isPureOutside_iff_isPure] at h ⊢
+  exact ⟨h.1.exteriorPower d, fun v hv ↦ by
+    rw [exteriorPower_apply]
+    exact (h.2 v hv).exteriorPower (by exact_mod_cast hq v hv) d⟩
+
+/-- The `d`-th symmetric power of a representation pure of weight `w` outside `T` is pure of weight
+`d * w` outside `T`, provided the residue sizes outside `T` exceed `1`: the Frobenius eigenvalues
+on `Sym^d ρ` are the products of the unordered `d`-tuples of those on `ρ`. That proviso matters
+only in degree zero, where the symmetric power is the trivial line. -/
+theorem IsPureOutside.symmetricPower (h : ρ.IsPureOutside I F q T w) (hq : ∀ v ∉ T, 1 < q v)
+    (d : ℕ) : (ρ.symmetricPower d).IsPureOutside I F q T (d * w) := by
+  rw [isPureOutside_iff_isPure] at h ⊢
+  exact ⟨h.1.symmetricPower d, fun v hv ↦ by
+    rw [symmetricPower_apply]
+    exact (h.2 v hv).symmetricPower (by exact_mod_cast hq v hv) d⟩
+
 /-- The determinant of a representation pure of weight `w` outside `T`, the line on which `G` acts
 through the determinant character, is pure of weight `dim V * w` outside `T`, provided the
 residue sizes outside `T` exceed `1`. That proviso matters only in rank zero, where the
@@ -316,6 +367,17 @@ end IsPureOutside
 section IsIotaPureOutside
 
 variable {ι : E →+* ℂ} {r : ℝ}
+
+/-- For a representation `ι`-pure of weight `r` outside `T`, a product of `card s` complex numbers,
+each a root of the image under `ι` of the Frobenius characteristic polynomial at a place `v ∉ T`
+(repetitions allowed), has norm `q v ^ (card s * r / 2)`. -/
+theorem IsIotaPureOutside.norm_multiset_prod (h : ρ.IsIotaPureOutside ι I F q T r) {v : κ}
+    (hv : v ∉ T) {s : Multiset ℂ} (hs : ∀ z ∈ s, z ∈ ((ρ (F v)).charpoly.map ι).roots) :
+    ‖s.prod‖ = (q v : ℝ) ^ (Multiset.card s * r / 2) := by
+  rw [Multiset.norm_prod, Multiset.map_congr rfl fun z hz ↦ h.norm_eq v hv z (hs z hz),
+    Multiset.map_const', Multiset.prod_replicate, ← Real.rpow_natCast,
+    ← Real.rpow_mul (Nat.cast_nonneg _)]
+  ring_nf
 
 /-- A representation unramified outside `T` whose Frobenius characteristic polynomials at places
 outside `T` divide those of a representation `ι`-pure of weight `r` outside `T` is `ι`-pure of
@@ -441,6 +503,35 @@ theorem IsIotaPureOutside.tprod {r' : ℝ} (hσ : σ.IsIotaPureOutside ι I F q 
     rw [hr r hα0 hα, hr r' hβ0 hβ, add_zero, Real.rpow_zero, mul_one]
   · exact (Real.rpow_add hpos _ _).symm
 
+/-- The `d`-th exterior power of a representation `ι`-pure of weight `r` outside `T` is `ι`-pure of
+weight `d * r` outside `T`. -/
+theorem IsIotaPureOutside.exteriorPower (h : ρ.IsIotaPureOutside ι I F q T r) (d : ℕ) :
+    (ρ.exteriorPower d).IsIotaPureOutside ι I F q T (d * r) := by
+  let _ := ι.toAlgebra
+  refine ⟨h.isUnramifiedOutside.exteriorPower d, fun v hv z hz ↦ ?_⟩
+  rw [← RingHom.algebraMap_toAlgebra ι, ← aroots_def, exteriorPower_apply,
+    LinearMap.aroots_charpoly_exteriorPower_map (IsAlgClosed.splits _), Multiset.mem_map] at hz
+  obtain ⟨s, hs, rfl⟩ := hz
+  rw [Multiset.mem_powersetCard] at hs
+  -- The eigenvalue is a product of `d` roots in `ℂ`, each of norm `q v ^ (r / 2)`.
+  rw [← hs.2]
+  exact h.norm_multiset_prod hv fun α hα ↦ by
+    simpa only [aroots_def, RingHom.algebraMap_toAlgebra] using Multiset.mem_of_le hs.1 hα
+
+/-- The `d`-th symmetric power of a representation `ι`-pure of weight `r` outside `T` is `ι`-pure
+of weight `d * r` outside `T`. -/
+theorem IsIotaPureOutside.symmetricPower (h : ρ.IsIotaPureOutside ι I F q T r) (d : ℕ) :
+    (ρ.symmetricPower d).IsIotaPureOutside ι I F q T (d * r) := by
+  let _ := ι.toAlgebra
+  refine ⟨h.isUnramifiedOutside.symmetricPower d, fun v hv z hz ↦ ?_⟩
+  rw [← RingHom.algebraMap_toAlgebra ι, ← aroots_def, symmetricPower_apply,
+    LinearMap.mem_aroots_charpoly_symmetricPower_map_iff (IsAlgClosed.splits _)] at hz
+  obtain ⟨s, hs, rfl⟩ := hz
+  -- The eigenvalue is a product of `d` roots in `ℂ`, each of norm `q v ^ (r / 2)`.
+  have := h.norm_multiset_prod hv (s := (s : Multiset ℂ)) fun α hα ↦ by
+    simpa only [aroots_def, RingHom.algebraMap_toAlgebra] using hs α (Sym.mem_coe.1 hα)
+  rwa [Sym.card_coe] at this
+
 /-- The determinant of a representation `ι`-pure of weight `r` outside `T`, the line on which `G`
 acts through the determinant character, is `ι`-pure of weight `dim V * r` outside `T`. -/
 theorem IsIotaPureOutside.ofLinearCharacter_detChar (h : ρ.IsIotaPureOutside ι I F q T r) :
@@ -453,14 +544,10 @@ theorem IsIotaPureOutside.ofLinearCharacter_detChar (h : ρ.IsIotaPureOutside ι
   have hdet : ι (LinearMap.det (ρ (F v))) = ((ρ (F v)).charpoly.map ι).roots.prod :=
     letI := ι.toAlgebra
     LinearMap.algebraMap_det_eq_prod_aroots_charpoly _ (IsAlgClosed.splits _)
-  have hnorm : ((ρ (F v)).charpoly.map ι).roots.map (‖·‖) =
-      Multiset.replicate (finrank E V) ((q v : ℝ) ^ (r / 2)) :=
+  have hcard : Multiset.card ((ρ (F v)).charpoly.map ι).roots = finrank E V :=
     letI := ι.toAlgebra
-    Multiset.eq_replicate.mpr ⟨(Multiset.card_map _ _).trans (LinearMap.card_aroots_charpoly _ ℂ),
-      Multiset.forall_mem_map_iff.mpr (h.norm_eq v hv)⟩
-  simp only [coe_detChar_apply, hdet, Multiset.norm_prod, hnorm, Multiset.prod_replicate]
-  rw [← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg _)]
-  ring_nf
+    LinearMap.card_aroots_charpoly _ ℂ
+  rw [coe_detChar_apply, hdet, h.norm_multiset_prod hv fun _ ↦ id, hcard]
 
 /-- Twisting a representation `ι`-pure of weight `r` outside `T` by a character whose line is
 `ι`-pure of weight `r'` outside `T` gives a representation `ι`-pure of weight `r + r'` outside
@@ -518,6 +605,16 @@ theorem HasIntegralCharpolyOutside.tprod {R W₁ W₂ : Type*} [CommRing R] [Add
     rw [tprod_apply]
     exact LinearMap.charpoly_tensorProduct_mem_lifts (h₁.charpoly_mem_lifts v hv)
       (h₂.charpoly_mem_lifts v hv)⟩
+
+/-- An exterior power of a representation with integral characteristic polynomials outside `T` has
+integral characteristic polynomials outside `T`. -/
+theorem HasIntegralCharpolyOutside.exteriorPower {R W : Type*} [CommRing R] [AddCommGroup W]
+    [Module R W] [Module.Free R W] [Module.Finite R W] {σ : Representation R G W}
+    (h : σ.HasIntegralCharpolyOutside I F T) (d : ℕ) :
+    (σ.exteriorPower d).HasIntegralCharpolyOutside I F T :=
+  ⟨h.isUnramifiedOutside.exteriorPower d, fun v hv ↦ by
+    rw [exteriorPower_apply]
+    exact LinearMap.charpoly_exteriorPower_map_mem_lifts (h.charpoly_mem_lifts v hv) d⟩
 
 /-- The determinant of a representation with integral characteristic polynomials outside `T`, the
 line on which `G` acts through the determinant character, has integral characteristic polynomials

@@ -16,7 +16,9 @@ Since a matrix-valued map whose entries are analytic at a point has an analytic 
 (`AnalyticAt.matrix_det`), the product of principal minors `Matrix.principalMinorProd` of such a
 map is analytic at every point where the matrix is invertible
 (`Matrix.analyticAt_principalMinorProd`), the analytic counterpart of
-`Matrix.continuous_principalMinorProd`.
+`Matrix.continuous_principalMinorProd`. Likewise, the diagonal character `Matrix.diagChar` is
+analytic wherever the diagonal entries of the map are analytic and nonzero
+(`Matrix.analyticAt_diagChar`).
 
 ## References
 
@@ -49,5 +51,14 @@ theorem analyticAt_principalMinorProd {f : E → Matrix ι ι 𝕜} {x : E}
   · split_ifs
     · exact hx
     · exact one_ne_zero
+
+omit [DecidableEq ι] in
+/-- The diagonal character `Matrix.diagChar w` is analytic wherever the diagonal entries of `f`
+are analytic and nonzero at `x`. -/
+theorem analyticAt_diagChar {f : E → Matrix ι ι 𝕜} {x : E}
+    (hf : ∀ i, AnalyticAt 𝕜 (fun y ↦ f y i i) x) (hx : ∀ i, f x i i ≠ 0) (w : ι → ℤ) :
+    AnalyticAt 𝕜 (fun y ↦ diagChar w (f y)) x := by
+  simp only [diagChar_def]
+  exact Finset.analyticAt_fun_prod _ fun i _ ↦ (hf i).zpow (hx i)
 
 end Matrix

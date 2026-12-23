@@ -8,7 +8,7 @@ module
 public import Mathlib.Combinatorics.Configuration
 public import TauCeti.Combinatorics.Design.Basic
 
-import TauCeti.Combinatorics.Configuration
+import TauCeti.Combinatorics.Configuration.Basic
 
 /-!
 # Projective planes and symmetric designs

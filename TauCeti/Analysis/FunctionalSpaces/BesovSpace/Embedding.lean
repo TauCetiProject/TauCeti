@@ -132,7 +132,7 @@ private theorem norm_le_of_toDistr_eq_of_lt (hs : s' < s) {u : BesovSpace F φ s
     {v : BesovSpace F φ s' p q'} (h : u.toDistr = v.toDistr) :
     ‖v‖ ≤ (1 - 2 ^ (s' - s))⁻¹ * ‖u‖ := by
   rw [← norm_weightedBlocks, mul_comm]
-  refine lp.norm_le_of_norm_le_geometric (by positivity)
+  refine lp.norm_le_of_norm_le_geometric
     (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (sub_neg.2 hs)) fun j ↦ ?_
   rw [norm_weightedBlocks_apply, ← block_eq_of_toDistr_eq h,
     ← Real.rpow_sub_pow_mul_rpow_mul_natCast two_pos s' s j, mul_assoc, mul_comm ‖u‖]
@@ -291,7 +291,7 @@ private theorem exists_norm_le_of_toDistr_eq_of_exponent_le (hpr : p ≤ r) :
   obtain ⟨g, hg, hgf⟩ := hB j u.toDistr (u.block j) (coe_block u j).symm
   have hvg : v.block j = g := LinearMap.ker_eq_bot.1 Lp.ker_toTemperedDistributionCLM_eq_bot <| by
     simp only [ContinuousLinearMap.coe_coe, Lp.toTemperedDistributionCLM_apply, coe_block, ← h, hg]
-  rw [norm_weightedBlocks_apply, hvg, lp.coeFn_smul, Pi.smul_apply, norm_smul,
+  rw [norm_weightedBlocks_apply, hvg, FunLike.coe_smul, Pi.smul_apply, norm_smul,
     Complex.norm_of_nonneg hC, norm_weightedBlocks_apply,
     ← Real.rpow_sub_mul_mul_rpow_mul two_pos s (Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹)) j]
   exact (mul_le_mul_of_nonneg_left hgf (by positivity)).trans_eq (by ring)

@@ -10,11 +10,14 @@ public import Mathlib.Topology.Sets.OpenCover
 /-!
 # Building open covers
 
-Two ways of producing an open cover `TopologicalSpace.IsOpenCover` of a topological space: from a
-family of open sets containing every point, and as the pairwise intersections of the members of two
-open covers.
+A family of opens containing every point gives an open cover. Pairwise intersections of
+two covers give another cover. The supremum of a family of opens equals the whole space
+exactly when its members cover every point.
 
 ## Main results
+
+* `TopologicalSpace.Opens.iSup_eq_top_iff_forall_exists_mem`: a supremum of opens equals the
+  whole space exactly when their members cover every point.
 
 * `TopologicalSpace.IsOpenCover.of_forall_exists_mem`: a family of open sets is an open cover if
   every point lies in one of its members.
@@ -41,3 +44,14 @@ theorem inf (hu : IsOpenCover u) (hv : IsOpenCover v) :
     ⟨(i, k), hi, hk⟩
 
 end TopologicalSpace.IsOpenCover
+
+namespace TopologicalSpace.Opens
+
+/-- The supremum of a family of opens is the whole space exactly when every point belongs
+to some member of the family. -/
+theorem iSup_eq_top_iff_forall_exists_mem {X ι : Type*} [TopologicalSpace X]
+    (U : ι → Opens X) : (⨆ i, U i) = ⊤ ↔ ∀ x, ∃ i, x ∈ U i :=
+  ⟨fun h ↦ (IsOpenCover.mk h).exists_mem,
+    fun h ↦ (IsOpenCover.of_forall_exists_mem h).iSup_eq_top⟩
+
+end TopologicalSpace.Opens

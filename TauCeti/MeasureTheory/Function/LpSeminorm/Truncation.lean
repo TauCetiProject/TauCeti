@@ -13,8 +13,8 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 /-!
 # Truncated moments and norm cutoffs
 
-The unit cutoff of an almost everywhere measurable real variable is in every `Lp` space of a
-finite measure (`AEMeasurable.memLp_truncOne_comp`).
+Truncating an almost everywhere measurable real variable at any real level gives a function
+in every `Lp` space of a finite measure (`AEMeasurable.memLp_truncate_comp`).
 
 For a real square-integrable function `X` and a level `ε`, the truncated square
 `X ^ 2 𝟙{ε ≤ |X|}` is integrable (`MeasureTheory.MemLp.integrable_indicator_sq`), and on a
@@ -32,6 +32,9 @@ to be finite. For `p = 2` this says that the discarded second absolute moment
 (`MeasureTheory.MemLp.tendsto_integral_indicator_norm_sq`). The cut-off function is bounded by
 the level itself (`TauCeti.norm_indicator_setOf_norm_le_le`), and is measurable when the original
 function is (`Measurable.indicator_setOf_norm_le`).
+
+Similarly, for `f ∈ Lᵖ` the part `(‖f‖ - L)⁺` of `‖f‖` above a level `L` has `p`-th power
+integral tending to zero as `L → ∞` (`MeasureTheory.MemLp.tendsto_integral_max_norm_sub_rpow`).
 
 The integral of a norm cutoff also tends to the original integral for any integrable function
 (`MeasureTheory.Integrable.tendsto_integral_ite_norm_le`). For a function of integral zero with
@@ -176,6 +179,31 @@ theorem MemLp.tendsto_integral_norm_ite_sub_rpow
   · exact (Real.continuous_rpow_const ENNReal.toReal_nonneg).comp_aestronglyMeasurable
       ((hf.aestronglyMeasurable.ite_norm_le R).sub hf.aestronglyMeasurable).norm
 
+/-- **Small tails in `Lᵖ`.** For `f ∈ Lᵖ` with finite positive `p`, the `p`-th power integral
+of the part `(‖f‖ - L)⁺` of `‖f‖` above the level `L` tends to zero as `L → ∞`, on an arbitrary
+measure space. This is the `Lᵖ` analogue of `MeasureTheory.Integrable.tendsto_integral_max_abs_sub`.
+-/
+theorem MemLp.tendsto_integral_max_norm_sub_rpow {E : Type*} [SeminormedAddCommGroup E]
+    {p : ℝ≥0∞} {f : Ω → E} (hf : MemLp f p P) (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+    Filter.Tendsto (fun L : ℝ ↦ ∫ x, max (‖f x‖ - L) 0 ^ p.toReal ∂P) Filter.atTop (nhds 0) := by
+  have hp_pos := ENNReal.toReal_pos hp0 hp
+  have hmeas (L : ℝ) : AEStronglyMeasurable (fun x ↦ max (‖f x‖ - L) 0) P :=
+    ((continuous_norm.sub continuous_const).max continuous_const).comp_aestronglyMeasurable
+      hf.aestronglyMeasurable
+  simpa using tendsto_integral_filter_of_dominated_convergence
+    (F := fun (L : ℝ) x ↦ max (‖f x‖ - L) 0 ^ p.toReal) (f := fun _ ↦ 0)
+    (fun x ↦ ‖f x‖ ^ p.toReal)
+    (.of_forall fun L ↦ ((hmeas L).aemeasurable.pow_const _).aestronglyMeasurable)
+    ((Filter.eventually_ge_atTop 0).mono fun L hL ↦ .of_forall fun x ↦ by
+      rw [Real.norm_of_nonneg (Real.rpow_nonneg (le_max_right _ _) _)]
+      exact Real.rpow_le_rpow (le_max_right _ _) (max_le (by linarith) (norm_nonneg _))
+        hp_pos.le)
+    (by simpa only [norm_norm] using (hf.of_le_eNorm (f := fun x ↦ ‖f x‖)
+      hf.aestronglyMeasurable.norm (.of_forall fun x ↦ by simp)).integrable_norm_rpow hp0 hp)
+    (.of_forall fun x ↦ tendsto_const_nhds.congr' <| by
+      filter_upwards [Filter.eventually_ge_atTop ‖f x‖] with L hL
+      rw [max_eq_right (by linarith), Real.zero_rpow hp_pos.ne'])
+
 /-- The discarded second moment tends to zero for a square-integrable variable. -/
 theorem MemLp.tendsto_integral_indicator_norm_sq {E : Type*} [SeminormedAddCommGroup E]
     {X : Ω → E} (hX : MemLp X 2 P) :
@@ -259,10 +287,14 @@ end MeasureTheory
 
 open MeasureTheory
 
-/-- The truncation `Real.truncOne ∘ X` of an almost everywhere measurable variable is in every
-`Lp` space of a finite measure; in particular it is integrable and square-integrable. -/
-theorem AEMeasurable.memLp_truncOne_comp {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [IsFiniteMeasure μ] {X : Ω → ℝ} (hX : AEMeasurable X μ) (p : ℝ≥0∞) :
-    MemLp (fun ω ↦ Real.truncOne (X ω)) p μ :=
-  MemLp.of_bound (Real.measurable_truncOne.comp_aemeasurable hX).aestronglyMeasurable 1
-    (ae_of_all _ fun ω ↦ by simpa only [Real.norm_eq_abs] using Real.abs_truncOne_le_one (X ω))
+/-- The truncation `Real.truncate c ∘ X` of an almost everywhere measurable variable is in every
+`Lp` space of a finite measure, in particular it is integrable and square-integrable. -/
+theorem AEMeasurable.memLp_truncate_comp {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsFiniteMeasure μ] {X : Ω → ℝ} (hX : AEMeasurable X μ) (c : ℝ) (p : ℝ≥0∞) :
+    MemLp (fun ω ↦ Real.truncate c (X ω)) p μ := by
+  refine MemLp.of_bound ((Real.measurable_truncate c).comp_aemeasurable hX).aestronglyMeasurable
+    |c| (ae_of_all _ fun ω ↦ ?_)
+  rw [Real.norm_eq_abs, Real.truncate_apply]
+  split_ifs with h
+  · exact h.trans (le_abs_self c)
+  · simp

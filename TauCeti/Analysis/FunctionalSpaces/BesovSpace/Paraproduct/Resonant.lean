@@ -197,8 +197,8 @@ private theorem exists_resonant (N : ℕ) (α β : ℝ) (hαβ : 0 < α + β) :
   obtain ⟨b, hb_eq, hb⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le b₀ (N + 1)
   obtain ⟨y, hy, hyn⟩ := hball (resonantTerm r N u v) (K • lp.mulL ℝ ℝ q a b)
     (fun j ↦ isVanishingOn_fourier_resonantTerm N j u v) fun j ↦ by
-      simpa only [resonantTerm_eq_smul_sum, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
-        lp.mulL_apply_apply, hb_eq, a, b₀, lp.toNorm_coe, K, mul_assoc] using
+      simpa only [resonantTerm_eq_smul_sum, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+        lp.mulL_apply_apply, hb_eq, a, b₀, lp.coe_toNorm, K, mul_assoc] using
         two_rpow_mul_norm_block_smul_sum_le (r := r) N j Finset.Subset.rfl u v
   refine ⟨y, hy, hyn.trans ?_⟩
   have ha : ‖a‖ = ‖u‖ := lp.norm_toNorm.trans u.norm_weightedBlocks

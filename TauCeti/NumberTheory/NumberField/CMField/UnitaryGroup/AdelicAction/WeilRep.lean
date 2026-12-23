@@ -43,11 +43,15 @@ place by place.
   `TauCeti.WeilData.innerSL_dataVacuum_dataWeilRep_dataVacuum`,
   `TauCeti.WeilData.norm_dataWeilRep_le`, `TauCeti.WeilData.norm_dataWeilRep_le_prod`: the laws of
   `ω_V`.
+* `TauCeti.WeilData.dataWeilRep_finHeisenbergOp`: `ω_V(g) ϱ_f(z) = ϱ_f(g_f z) ω_V(g)` for the
+  finite Heisenberg operators `ϱ_f`.
 * `TauCeti.WeilData.hom_ext_dataWeilRep`: two bounded maps out of `𝒮(V)` that agree on all
   `ω_V(g) ϱ(y) vac` are equal.
 * `TauCeti.WeilData.dataWeilRep_realIntegrated`,
   `TauCeti.WeilData.dataWeilRep_realIntegrated_piTensor`: `ω_V(g)(v ⊗ f) = ω(g_∞) v ⊗ ω_V(g_f) f`,
-  and its form on external products of Fock vectors over the infinite places.
+  and its form on external products of Fock vectors over the infinite places;
+  `TauCeti.WeilData.dataWeilRep_ofFinite_realIntegrated`: `ω_V(g)(v ⊗ f) = v ⊗ ω_V(g) f` for
+  `g ∈ G_f`.
 
 ## References
 
@@ -60,8 +64,9 @@ place by place.
 Ported from `New.adelicAction`, `New.Space.ω`, `New.Space.continuous_omega`,
 `New.Space.omega_rho`, `New.Space.dataInner_omega`, `New.Space.dataInner_vacElem_omega_vacElem`,
 `New.Space.norm_omega_le` and `New.Space.ext_of_vacElem` in
-`src/Lib/Weil/Construction/AdelicRepresentation.lean`, and from `New.Space.omega_integrated` in
-`src/Lib/Weil/Construction/VacuumProjections.lean`, of the community Riemann Hypothesis repository
+`src/Lib/Weil/Construction/AdelicRepresentation.lean`, and from `New.Space.omega_integrated` and
+`New.Space.omega_finHeisenbergOp` in `src/Lib/Weil/Construction/VacuumProjections.lean`, of the
+community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). There the roots of unity come from a
 primitive `5040`-th root of unity assumed of `E`; here they are hypotheses. The tensor
@@ -132,11 +137,29 @@ theorem dataWeilRep_dataHeisenbergRep (g : adelicUnitaryGroup E s)
   rw [dataHeisenbergRep_eq, dataWeilRep_eq]
   exact weilRep_heisenbergRep ..
 
+/-- **`ω_V` moves the finite Heisenberg operators**: `ω_V(g) ϱ_f(z) f = ϱ_f(g_f z) ω_V(g) f`. -/
+theorem dataWeilRep_finHeisenbergOp (g : adelicUnitaryGroup E s) (z : ι → 𝔸ᶠ[E])
+    (f : W.spaceOfData s) :
+    W.dataWeilRep s h₄ h₇ g (W.finHeisenbergOp s z f) =
+      W.finHeisenbergOp s (adelicUnitaryGroup.finitePart E s g • z)
+        (W.dataWeilRep s h₄ h₇ g f) := by
+  classical
+  have h : g • W.finVec z = W.finVec (adelicUnitaryGroup.finitePart E s g • z) := by
+    rw [finVec_eq_coordEquiv, finVec_eq_coordEquiv, smul_coordEquiv, smul_zero]
+  rw [finHeisenbergOp_apply, finHeisenbergOp_apply, map_smul, dataWeilRep_dataHeisenbergRep, h,
+    semichar_unitary_smul]
+
+/-- `ω_V(g) ω_V(g⁻¹) f = f`. -/
+@[simp]
+theorem dataWeilRep_dataWeilRep_inv (g : adelicUnitaryGroup E s) (f : W.spaceOfData s) :
+    W.dataWeilRep s h₄ h₇ g (W.dataWeilRep s h₄ h₇ g⁻¹ f) = f := by
+  rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
+
 /-- **The vacuum coefficient of `ω_V`**: `⟨vac, ω_V(g) vac⟩ = (conj Δ(g))⁻¹`. -/
 theorem innerSL_dataVacuum_dataWeilRep_dataVacuum (g : adelicUnitaryGroup E s) :
     innerSL (W.dataVacuum s) (W.dataWeilRep s h₄ h₇ g (W.dataVacuum s)) =
       (conj (W.weilMultiplier g))⁻¹ := by
-  rw [dataVacuum_eq, innerSL_vacuum, ← adelicMultiplier_apply, dataWeilRep_eq]
+  rw [innerSL_dataVacuum, dataVacuum_eq, ← adelicMultiplier_apply, dataWeilRep_eq]
   exact eq_inv_of_mul_eq_one_right (conj_mul_weilRep_vacuum_apply_zero ..)
 
 /-- **The norm bound for `ω_V`**: `‖ω_V(g)‖ ≤ ‖vac‖ · |Δ(g)|`. -/
@@ -224,6 +247,15 @@ theorem dataWeilRep_realIntegrated (g : adelicUnitaryGroup E s)
   simp only [ContinuousLinearMap.comp_apply, h_ins, map_smul, dataWeilRep_tmul,
     adelicUnitaryGroup.infinitePart_ofFinite, adelicUnitaryGroup.finitePart_ofFinite, map_one,
     one_apply_eq_self]
+
+/-- An element of `G_f` acts on the real insertion through the second factor:
+`ω_V(g) (v ⊗ f) = v ⊗ ω_V(g) f` for `g ∈ G_f`, acting as `(1, g) ∈ G(s)`. -/
+theorem dataWeilRep_ofFinite_realIntegrated (g : finiteAdelicUnitaryGroup E ι)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) (f : W.spaceOfData s) :
+    W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g) (W.realIntegrated s v f) =
+      W.realIntegrated s v (W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g) f) := by
+  rw [dataWeilRep_realIntegrated, adelicUnitaryGroup.infinitePart_ofFinite,
+    adelicUnitaryGroup.finitePart_ofFinite, map_one, map_one, one_apply_eq_self]
 
 /-- **The tensor factorisation of `ω_V` on external products**: for Fock vectors `v_w` at the
 infinite places, `ω_V(g)((⊗_w v_w) ⊗ f) = (⊗_w ω(Φ_w g_w) v_w) ⊗ ω_V(g_f) f`, where `⊗_w` is the

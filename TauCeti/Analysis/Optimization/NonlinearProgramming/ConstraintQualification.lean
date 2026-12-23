@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Affine
 public import TauCeti.Analysis.Optimization.NonlinearProgramming.LinearizedCone
 import TauCeti.Geometry.Convex.Cone.Alternative
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -45,6 +46,8 @@ constraint is not differentiable.
 ## Main statements
 
 * `TauCeti.NonlinearProgramming.LICQ.mfcq`: with finitely many constraints, LICQ implies MFCQ.
+* `TauCeti.NonlinearProgramming.LICQ.subtype_sumElim`: LICQ survives turning active inequality
+  constraints into equality constraints.
 * `TauCeti.NonlinearProgramming.mfcq_iff_forall_eq_zero_of_sum_smul_fderiv_eq_zero`: the dual form
   of MFCQ. MFCQ holds exactly when the only nonnegative multipliers `μ` of
   the inequality constraints vanishing on the inactive ones, and multipliers `ν` of the equality
@@ -162,6 +165,23 @@ theorem LICQ.mfcq [Finite ι] [Finite κ] (hl : LICQ g h x) : MFCQ g h x := by
     norm_num
   · simpa using congrFun hd (Sum.inr j)
 
+/-- LICQ survives turning active inequality constraints into equality constraints. If every
+inequality constraint `g i` with `¬ p i` is active at `x`, then LICQ for `g` and `h` gives LICQ
+for the program with inequality constraints `g i` for `p i` and equality constraints `g i` for
+`¬ p i` together with `h`: the family of LICQ of the new program is a reindexing of the original
+one. -/
+theorem LICQ.subtype_sumElim (p : ι → Prop) (hp : ∀ i, ¬ p i → g i x = 0) (hl : LICQ g h x) :
+    LICQ (fun i : {i // p i} ↦ g i) (Sum.elim (fun i : {i // ¬ p i} ↦ g i) h) x := by
+  let e : {i : {i // p i} // g i x = 0} ⊕ ({i // ¬ p i} ⊕ κ) → {i // g i x = 0} ⊕ κ :=
+    Sum.elim (fun i ↦ .inl ⟨i.val.val, i.property⟩)
+      (Sum.elim (fun i ↦ .inl ⟨i.val, hp i.val i.property⟩) .inr)
+  have he : e.Injective := by
+    rintro (⟨⟨i, hi⟩, _⟩ | ⟨i, hi⟩ | j) (⟨⟨i', hi'⟩, _⟩ | ⟨i', hi'⟩ | j') hee <;>
+      simp [e] at hee <;> grind
+  rw [licq_iff]
+  convert (licq_iff.1 hl).comp e he using 1
+  ext (⟨⟨i, _⟩, _⟩ | ⟨i, _⟩ | j) <;> simp [e]
+
 section DualForm
 
 variable [Fintype ι] [Fintype κ]
@@ -254,8 +274,8 @@ theorem abadieCQ_of_continuousAffineMap [Finite ι] (g : ι → E →ᴬ[ℝ] �
   -- inactive constraints stay negative by continuity.
   refine abadieCQ_iff_linearizedCone_subset.2 fun d hd ↦ ?_
   simp only [SetLike.mem_coe, mem_linearizedCone, ContinuousAffineMap.fderiv] at hd
-  have hadd (f : E →ᴬ[ℝ] ℝ) (t : ℝ) : f (x + t • d) = f x + t * f.contLinear d := by
-    rw [add_comm x, ← vadd_eq_add, f.map_vadd, vadd_eq_add, map_smul, smul_eq_mul, add_comm]
+  have hadd (f : E →ᴬ[ℝ] ℝ) (t : ℝ) : f (x + t • d) = f x + t * f.contLinear d :=
+    f.toAffineMap.map_add_smul x t d
   refine mem_posTangentConeAt_of_frequently_mem (Eventually.frequently ?_)
   have hg : ∀ i, ∀ᶠ t in 𝓝[>] (0 : ℝ), g i (x + t • d) ≤ 0 := by
     intro i

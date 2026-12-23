@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Explicit.MultiplicativeFunctions.Moebius.Restricted
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.NumberTheory.ArithmeticFunction.Misc
+import TauCeti.NumberTheory.ArithmeticFunction.FactoredIndicator
 
 /-!
 # The Gram–Tao bound `|m_S(x)| ≤ 1`
@@ -55,34 +56,18 @@ open scoped ArithmeticFunction.Moebius ArithmeticFunction.zeta
 namespace TauCeti
 
 open Classical in
-/-- `μ` times the indicator of `⟨S⟩`, as the pointwise product of `μ` with the multiplicative
-function `d ↦ ∏_{p ∣ d} 1_S(p)`. -/
-private theorem pmul_moebius_prodPrimeFactors_apply (S : Set ℕ) (d : ℕ) :
-    pmul (μ : ArithmeticFunction ℤ) (prodPrimeFactors fun p ↦ if p ∈ S then 1 else 0) d =
-      if ∀ p ∈ d.primeFactors, p ∈ S then μ d else 0 := by
-  rcases eq_or_ne d 0 with rfl | hd
-  · simp
-  rw [pmul_apply, prodPrimeFactors_apply hd, prod_boole, mul_ite, mul_one, mul_zero]
-
-open Classical in
 /-- **Möbius inversion of a semigroup indicator.** For `n ≠ 0`, the sum of `μ(d)` over the
 divisors `d` of `n` all of whose prime factors lie in `S` is `1` if no prime factor of `n` lies in
-`S`, and `0` otherwise. -/
+`S`, and `0` otherwise. This is `ArithmeticFunction.coe_moebius_pmul_factoredIndicator_mul_coe_zeta`
+evaluated at `n`. -/
 theorem sum_divisors_filter_moebius (S : Set ℕ) {n : ℕ} (hn : n ≠ 0) :
     ∑ d ∈ n.divisors with ∀ p ∈ d.primeFactors, p ∈ S, μ d =
       if ∀ p ∈ n.primeFactors, p ∉ S then 1 else 0 := by
-  set g : ArithmeticFunction ℤ := prodPrimeFactors fun p ↦ if p ∈ S then 1 else 0
-  have h := (IsMultiplicative.prodPrimeFactors _).prodPrimeFactors_one_sub g hn
-  rw [sum_filter, ← prod_boole]
-  calc ∑ d ∈ n.divisors, (if ∀ p ∈ d.primeFactors, p ∈ S then μ d else 0)
-      = ∑ d ∈ n.divisors, (μ : ArithmeticFunction ℤ) d * g d := by
-        simp only [← pmul_moebius_prodPrimeFactors_apply, pmul_apply, g]
-    _ = ∏ p ∈ n.primeFactors, (1 - g p) := h.symm
-    _ = ∏ p ∈ n.primeFactors, if p ∉ S then 1 else 0 :=
-        prod_congr rfl fun p hp ↦ by
-          have hp := Nat.prime_of_mem_primeFactors hp
-          rw [prodPrimeFactors_apply hp.ne_zero, hp.primeFactors]
-          by_cases h : p ∈ S <;> simp [h]
+  have h := congrArg (· n) (coe_moebius_pmul_factoredIndicator_mul_coe_zeta (R := ℤ) S)
+  simp only [coe_mul_zeta_apply, coe_moebius_pmul_factoredIndicator_apply, factoredIndicator_apply,
+    Int.cast_id] at h
+  rw [sum_filter, h]
+  simp [hn]
 
 open Classical in
 /-- **The count of `⟨Sᶜ⟩` up to `x`.** The number of `n ≤ x` none of whose prime factors lies in
@@ -91,16 +76,16 @@ open Classical in
 theorem card_filter_eq_sum_moebius_mul_natFloor_div (S : Set ℕ) (x : ℝ) :
     (#{n ∈ Icc 1 ⌊x⌋₊ | ∀ p ∈ n.primeFactors, p ∉ S} : ℝ) =
       ∑ d ∈ Icc 1 ⌊x⌋₊ with ∀ p ∈ d.primeFactors, p ∈ S, (μ d : ℝ) * ⌊x / d⌋₊ := by
-  have h := sum_Ioc_mul_zeta_eq_sum
-    (pmul (μ : ArithmeticFunction ℤ) (prodPrimeFactors fun p ↦ if p ∈ S then 1 else 0)) ⌊x⌋₊
+  have hμ := coe_moebius_pmul_factoredIndicator_apply (R := ℤ) S
+  simp only [intCoe_int, Int.cast_id] at hμ
+  have h := sum_Ioc_mul_zeta_eq_sum (pmul μ (factoredIndicator S)) ⌊x⌋₊
   rw [← Icc_add_one_left_eq_Ioc, zero_add] at h
-  have hL : ∀ n ∈ Icc 1 ⌊x⌋₊, (pmul (μ : ArithmeticFunction ℤ)
-      (prodPrimeFactors fun p ↦ if p ∈ S then 1 else 0) * ζ) n =
-        if ∀ p ∈ n.primeFactors, p ∉ S then 1 else 0 := fun n hn ↦ by
+  have hL : ∀ n ∈ Icc 1 ⌊x⌋₊, (pmul μ (factoredIndicator S) * ζ) n =
+      if ∀ p ∈ n.primeFactors, p ∉ S then 1 else 0 := fun n hn ↦ by
     rw [coe_mul_zeta_apply, ← sum_divisors_filter_moebius S (by grind), sum_filter]
-    simp only [pmul_moebius_prodPrimeFactors_apply]
+    simp only [hμ]
   rw [sum_congr rfl hL] at h
-  simp only [pmul_moebius_prodPrimeFactors_apply] at h
+  simp only [hμ] at h
   rw [card_filter, sum_filter]
   simp only [Nat.floor_div_natCast]
   have := congrArg (Int.cast : ℤ → ℝ) h

@@ -74,6 +74,14 @@ vectors under the rational bilinear form. -/
 theorem mem_radical_iff (x : V) : x ∈ L.radical ↔ ∀ y : V, L.form x y = 0 := by
   simp only [radical, LinearMap.mem_ker, LinearMap.ext_iff, LinearMap.zero_apply]
 
+/-- A lattice vector belongs to the radical exactly when its integral pairing with every
+lattice vector vanishes. -/
+theorem mem_radical_iff_forall_integralForm (x : L) :
+    (x : V) ∈ L.radical ↔ ∀ y : L, L.integralForm x y = 0 := by
+  rw [radical, LinearMap.mem_ker, Submodule.linearMap_eq_zero_iff_of_span_eq_top _
+    (Submodule.IsFullLattice.span_eq_top (A := ℚ) (M := L.carrier))]
+  exact forall_congr' fun y ↦ by rw [← L.integralForm_cast, Int.cast_eq_zero]
+
 /-- The radical of the quadratic form associated to a lattice is its bilinear radical. -/
 @[simp]
 theorem radical_toQuadraticMap : L.form.toQuadraticMap.radical = L.radical :=
@@ -270,6 +278,11 @@ theorem isDegenerate_iff_sigNull_pos : L.IsDegenerate ↔ 0 < L.sigNull := by
 theorem isDegenerate_iff_not_nondegenerate : L.IsDegenerate ↔ ¬L.form.Nondegenerate := by
   have := L.finiteDimensional
   simp only [IsDegenerate, radical, LinearMap.BilinForm.nondegenerate_iff_ker_eq_bot]
+
+/-- The null index vanishes exactly when the determinant is nonzero. -/
+theorem sigNull_eq_zero_iff_determinant_ne_zero : L.sigNull = 0 ↔ L.determinant ≠ 0 := by
+  rw [determinant_ne_zero_iff, ← not_iff_not, ← isDegenerate_iff_not_nondegenerate,
+    isDegenerate_iff_sigNull_pos, Nat.pos_iff_ne_zero]
 
 /-- A lattice is degenerate exactly when its radical contains a nonzero vector. -/
 @[grind =]

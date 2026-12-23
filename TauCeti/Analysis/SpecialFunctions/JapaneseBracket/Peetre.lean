@@ -52,6 +52,11 @@ The brackets are written out as `(1 + ‖x‖ ^ 2) ^ (s / 2)`, the weight of Mat
   `r - s` in either variable.
 * `TauCeti.one_add_norm_sq_rpow_le_of_norm_sub_le_one`: for `‖x - y‖ ≤ 1`,
   `⟨x⟩ ^ s ≤ 2 ^ |s| ⟨y⟩ ^ s`.
+* `TauCeti.one_add_norm_sq_le_four_mul_of_norm_sub_le`: for `‖x - y‖ ≤ ⟨y⟩ / 2`, the squared
+  brackets of `x` and `y` are within a factor `4` of each other; these are the balls of the
+  Planck-scale localization of symbols.
+* `TauCeti.one_add_norm_sq_rpow_le_of_le_sq_mul`: if the squared brackets of `x` and `y` are within
+  a factor `c ^ 2` of each other, `c ≥ 1`, then `⟨x⟩ ^ s ≤ c ^ |s| ⟨y⟩ ^ s`.
 * `TauCeti.one_add_norm_sq_rpow_le_of_norm_le_mul`: if `‖x‖ ≤ c ‖y‖` and `‖y‖ ≤ c ‖x‖` with
   `c ≥ 1`, then `⟨x⟩ ^ s ≤ c ^ |s| ⟨y⟩ ^ s`; in particular
   (`TauCeti.one_add_norm_sq_rpow_le_of_norm_eq_mul`) rescaling by `c ≥ 1` changes the weight
@@ -231,6 +236,44 @@ theorem one_add_norm_sq_rpow_le_of_norm_sub_le_one [SeminormedAddCommGroup E] {x
         rw [← Real.rpow_add two_pos]
         ring_nf
 
+/-- Within distance `⟨y⟩ / 2` of `y`, the squares of the Japanese brackets of `x` and `y` are
+comparable: each is at most four times the other. -/
+theorem one_add_norm_sq_le_four_mul_of_norm_sub_le {x y : E}
+    (h : ‖x - y‖ ≤ √(1 + ‖y‖ ^ 2) / 2) :
+    1 + ‖x‖ ^ 2 ≤ 4 * (1 + ‖y‖ ^ 2) ∧ 1 + ‖y‖ ^ 2 ≤ 4 * (1 + ‖x‖ ^ 2) := by
+  have hr : ‖x - y‖ ^ 2 ≤ (1 + ‖y‖ ^ 2) / 4 := by
+    calc ‖x - y‖ ^ 2 ≤ (√(1 + ‖y‖ ^ 2) / 2) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h 2
+      _ = (1 + ‖y‖ ^ 2) / 4 := by
+          rw [div_pow, Real.sq_sqrt (by positivity)]
+          norm_num
+  have h₁ := norm_le_norm_add_norm_sub' x y
+  have h₂ := norm_le_norm_add_norm_sub x y
+  constructor
+  · nlinarith [mul_self_le_mul_self (norm_nonneg x) h₁, sq_nonneg (‖y‖ - ‖x - y‖)]
+  · nlinarith [mul_self_le_mul_self (norm_nonneg y) h₂, sq_nonneg (‖x‖ - ‖x - y‖)]
+
+omit [SeminormedAddGroup E] in
+/-- Japanese brackets whose squares are each at most `c ^ 2` times the other, `c ≥ 1`, are
+comparable in every real power: `(1 + ‖x‖ ^ 2) ^ (s / 2) ≤ c ^ |s| (1 + ‖y‖ ^ 2) ^ (s / 2)`. This
+is `Real.rpow_le_max_mul_rpow` with the factors `c ^ (-2)` and `c ^ 2`. -/
+theorem one_add_norm_sq_rpow_le_of_le_sq_mul [SeminormedAddGroup E] {F : Type*}
+    [SeminormedAddGroup F] {c : ℝ} (hc : 1 ≤ c) (s : ℝ) {x : E} {y : F}
+    (hxy : 1 + ‖x‖ ^ 2 ≤ c ^ 2 * (1 + ‖y‖ ^ 2)) (hyx : 1 + ‖y‖ ^ 2 ≤ c ^ 2 * (1 + ‖x‖ ^ 2)) :
+    (1 + ‖x‖ ^ 2) ^ (s / 2) ≤ c ^ |s| * (1 + ‖y‖ ^ 2) ^ (s / 2) := by
+  have hc0 : 0 < c := one_pos.trans_le hc
+  have hpow (t : ℝ) : (c ^ 2) ^ (t / 2) = c ^ t := by
+    rw [← Real.rpow_natCast c 2, ← Real.rpow_mul hc0.le]
+    congr 1
+    push_cast
+    ring
+  refine (Real.rpow_le_max_mul_rpow (a := (c ^ 2)⁻¹) (b := c ^ 2) (by positivity) (by positivity)
+    ((inv_mul_le_iff₀ (by positivity)).2 hyx) hxy (s / 2)).trans
+      (mul_le_mul_of_nonneg_right (max_le ?_ ?_) (by positivity))
+  · rw [Real.inv_rpow (by positivity), ← Real.rpow_neg (by positivity), ← neg_div, hpow]
+    exact Real.rpow_le_rpow_of_exponent_le hc (neg_le_abs s)
+  · rw [hpow]
+    exact Real.rpow_le_rpow_of_exponent_le hc (le_abs_self s)
+
 omit [SeminormedAddGroup E] in
 /-- Comparable norms give comparable Japanese bracket weights: if `‖x‖ ≤ c ‖y‖` and `‖y‖ ≤ c ‖x‖`
 with `c ≥ 1`, then `(1 + ‖x‖ ^ 2) ^ (s / 2) ≤ c ^ |s| (1 + ‖y‖ ^ 2) ^ (s / 2)` for every real `s`.
@@ -241,22 +284,11 @@ theorem one_add_norm_sq_rpow_le_of_norm_le_mul [SeminormedAddGroup E] {F : Type*
     (hyx : ‖y‖ ≤ c * ‖x‖) :
     (1 + ‖x‖ ^ 2) ^ (s / 2) ≤ c ^ |s| * (1 + ‖y‖ ^ 2) ^ (s / 2) := by
   -- In both cases one bracket is at most `c ^ 2` times the other.
-  have hc1 : 1 * 1 ≤ c * c := mul_self_le_mul_self zero_le_one hc
   have hsq : ∀ {a b : ℝ}, 0 ≤ a → a ≤ c * b → 1 + a ^ 2 ≤ c ^ 2 * (1 + b ^ 2) :=
-    fun {a b} ha hab ↦ by nlinarith [sq_nonneg b, mul_self_le_mul_self ha hab]
-  have hpow : (c ^ 2) ^ (s / 2) = c ^ s := by
-    rw [← Real.rpow_natCast c 2, ← Real.rpow_mul (by linarith)]
-    congr 1
-    push_cast
-    ring
-  rcases le_or_gt 0 s with hs | hs
-  · rw [abs_of_nonneg hs, ← hpow, ← Real.mul_rpow (by positivity) (by positivity)]
-    exact Real.rpow_le_rpow (by positivity) (hsq (norm_nonneg x) hxy) (by positivity)
-  · rw [abs_of_neg hs, Real.rpow_neg (by linarith), ← hpow,
-      ← Real.inv_rpow (by positivity), ← Real.mul_rpow (by positivity) (by positivity)]
-    refine Real.rpow_le_rpow_of_nonpos (by positivity) ?_ (by linarith)
-    rw [← div_eq_inv_mul, div_le_iff₀ (by positivity), mul_comm]
-    exact hsq (norm_nonneg y) hyx
+    fun {a b} ha hab ↦ by
+      nlinarith [sq_nonneg b, mul_self_le_mul_self ha hab, mul_self_le_mul_self zero_le_one hc]
+  exact one_add_norm_sq_rpow_le_of_le_sq_mul hc s (hsq (norm_nonneg x) hxy)
+    (hsq (norm_nonneg y) hyx)
 
 omit [SeminormedAddGroup E] in
 /-- Rescaling by a factor `c ≥ 1` changes the Japanese bracket weight by at most `c ^ |s|`: if

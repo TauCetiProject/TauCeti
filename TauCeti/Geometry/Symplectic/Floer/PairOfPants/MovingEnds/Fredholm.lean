@@ -68,7 +68,11 @@ proves that its cokernel is finite-dimensional too, so that `D_u` is Fredholm
   (`TauCeti.SymplecticForm.orthogonal_range_floerConformalSobolevOperator_movingEnds_eq_bot`).
   This is the form in which the regularity of `u` enters the gluing of Floer cylinders to the ends.
 
-The target is a symplectic vector space. The index of `D_u` is not computed here.
+The target is a symplectic vector space. The index of `D_u` is not computed here: for data that
+agree on the ends with the quadratic model it is the index of the model operator, which is `0` for
+slopes in `(-2π, 0)`
+(`index_floerConformalSobolevOperator_eq_zero_of_movingEnds_div_two_mul_norm_sq`, in the namespace
+`TauCeti.SymplecticForm`, in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Index`).
 
 ## References
 
@@ -280,12 +284,9 @@ private theorem exists_weight_of_movingEnds (ha : ∀ i, a i ≠ 0)
   · set p := realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ
     have hd := norm_equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_sub (c i) (a i) ζ
     have hapos := norm_pos_iff.2 (ha i)
-    have hne : Complex.equivRealProdCLM.symm p ≠ c i := by
-      rw [← sub_ne_zero, ← norm_pos_iff, hd]
-      positivity
     have hexp : Real.exp (-(2 * π * ζ.1)) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith [pi_pos])
     have h : movingEndsWeight c p * ‖Complex.equivRealProdCLM.symm p - c i‖ ^ 2 ≤ K₁ i :=
-      movingEndsWeight_mul_norm_sub_sq_le ha hsep hne (by rw [hd]; nlinarith)
+      movingEndsWeight_mul_norm_sub_sq_le ha hsep (by rw [hd]; nlinarith)
     have hi := Finset.single_le_sum (f := K₁) (fun i _ ↦ hK₁ i) (Finset.mem_univ i)
     rw [← div_eq_mul_inv, le_div_iff₀ (movingEndsWeight_pos c p), mul_comm]
     linarith [Nat.cast_nonneg (α := ℝ) (Fintype.card ι)]

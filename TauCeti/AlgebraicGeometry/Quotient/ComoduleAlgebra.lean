@@ -7,6 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Integral
+public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal
 
 /-!
 # The affine quotient `X // G` of an affine scheme by an affine group action
@@ -28,7 +30,11 @@ geometric-invariant-theory quotient of Seshadri. Its finite generation over `k` 
 finitely generated over `k`), the description of its geometric points by closed orbits, and the
 universal property for non-affine targets use reductivity and are not proved here. For `H`
 linearly reductive over a field `k` and `A` finitely generated over `k`, finite generation of
-`A^{co H}` over `k` is `TauCeti.ComoduleAlgebra.finiteType_coinvariants`.
+`A^{co H}` over `k` is `TauCeti.ComoduleAlgebra.finiteType_coinvariants`. For `H` linearly
+reductive over a field, the projection is surjective
+(`TauCeti.ComoduleAlgebra.AffineQuotient.surjective_projection_of_isLinearlyReductive`); the
+images of closed stable subsets and the lifting of algebraically closed points are in
+`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal`.
 
 The construction and the proof of the universal property follow the affine invariant quotient of
 a ring by a monoid action, `TauCeti.AffineInvariantQuotient` in
@@ -44,6 +50,9 @@ a ring by a monoid action, `TauCeti.AffineInvariantQuotient` in
   target.
 * `TauCeti.ComoduleAlgebra.AffineQuotient.existsUnique_desc`: the affine-target universal
   property.
+* `TauCeti.ComoduleAlgebra.AffineQuotient.map` sends an equivariant `φ : A →ₐ[R] B` to a morphism
+  `Spec B^{co H} ⟶ Spec A^{co H}`. It commutes with the projections (`projection_map`) and is
+  contravariantly functorial (`map_id` and `map_comp`).
 
 For a finite locally free group scheme, the projection is integral and surjective
 (`isIntegralHom_projection`, `surjective_projection`), including for non-free actions.
@@ -172,6 +181,58 @@ theorem desc_projection {Y : Scheme.{u}} [IsAffine Y] (f : quotient R H A ⟶ Y)
     desc (projection R H A ≫ f) (by rw [act_projection_assoc]) = f :=
   hom_ext (projection_desc _ _)
 
+section Map
+
+variable {B C : Type u}
+  [CommRing B] [Algebra R B] [ComoduleAlgebra R H B]
+  [CommRing C] [Algebra R C] [ComoduleAlgebra R H C]
+
+variable (φ : A →ₐ[R] B)
+  (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
+    Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
+
+/-- The morphism of affine quotients induced by an equivariant algebra map. -/
+noncomputable def map : quotient R H B ⟶ quotient R H A :=
+  Spec.map (CommRingCat.ofHom (coinvariantsMap φ hφ).toRingHom)
+
+/-- The map on affine quotients is the spectrum of the restriction to coinvariants. -/
+theorem map_def : map φ hφ = Spec.map (CommRingCat.ofHom (coinvariantsMap φ hφ).toRingHom) :=
+  (rfl)
+
+/-- The quotient projection is natural for equivariant algebra maps. -/
+@[reassoc (attr := simp)]
+theorem projection_map :
+    projection R H B ≫ map φ hφ =
+      Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ projection R H A := by
+  rw [map_def, projection_def, projection_def, ← Spec.map_comp, ← Spec.map_comp]
+  congr 1
+  ext a
+  simp
+
+/-- The identity on coordinates gives the identity on the quotient. -/
+@[simp]
+theorem map_id :
+    map (H := H) (AlgHom.id R A) (by intro a; simp) = 𝟙 (quotient R H A) := by
+  apply hom_ext
+  rw [projection_map, Category.comp_id]
+  rw [AlgHom.toRingHom_eq_coe, AlgHom.id_toRingHom, CommRingCat.ofHom_id, Spec.map_id,
+    Category.id_comp]
+
+/-- Composition of equivariant maps on coordinates reverses on affine quotients. -/
+@[reassoc]
+theorem map_comp (ψ : B →ₐ[R] C)
+    (hψ : ∀ b : B, Comodule.coact (R := R) (C := H) (ψ b) =
+      Algebra.TensorProduct.map ψ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) b))
+    : map (H := H) (ψ.comp φ) (fun a ↦ by
+        rw [AlgHom.comp_apply, hψ, hφ, ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp,
+          AlgHom.id_comp]) =
+      map ψ hψ ≫ map φ hφ := by
+  apply hom_ext
+  rw [projection_map, projection_map_assoc, projection_map, ← Category.assoc, ← Spec.map_comp]
+  simp only [AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom, CommRingCat.ofHom_comp]
+
+end Map
+
 end TauCeti.ComoduleAlgebra.AffineQuotient
 
 namespace TauCeti.ComoduleAlgebra.AffineQuotient
@@ -208,5 +269,21 @@ theorem isFinite_projection_of_finiteType [Algebra.FiniteType R A] :
     IsFinite (projection R H A) :=
   have : Algebra.FiniteType (coinvariants R H A) A := .of_restrictScalars_finiteType R _ _
   isFinite_projection R H A
+
+end TauCeti.ComoduleAlgebra.AffineQuotient
+
+namespace TauCeti.ComoduleAlgebra.AffineQuotient
+
+universe v
+
+variable {k : Type v} [Field k] {H A : Type u} [CommRing H] [Bialgebra k H]
+  [CommRing A] [Algebra k A] [ComoduleAlgebra k H A]
+
+/-- **The affine quotient by a linearly reductive group is surjective**: every point of
+`X // G` lifts to `X`, without a freeness or finiteness hypothesis. -/
+theorem surjective_projection_of_isLinearlyReductive
+    (hH : Coalgebra.IsLinearlyReductive.{v, u, v} k H) : Surjective (projection k H A) := by
+  rw [projection_def]
+  exact ⟨comap_surjective_coinvariants hH⟩
 
 end TauCeti.ComoduleAlgebra.AffineQuotient

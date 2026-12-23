@@ -38,6 +38,8 @@ cyclotomic induction module.
 * `TauCeti.KLR.QuiverHeckeAlgebra.crossingPrefix`: the prefixes `ψ₁ ⋯ ψᵣ` of the crossing word.
 * `TauCeti.KLR.QuiverHeckeAlgebra.blockMap_shift_mul_sub_mul_blockMap_mem`: the element
   `a^Λ(y₁) ψ₁ ⋯ ψₙ` intertwines the two placements of `Rₙ` modulo the initial-block relations.
+* `TauCeti.KLR.QuiverHeckeAlgebra.exists_cyclotomicFactor_mul_eq_add`: modulo the initial-block
+  relations, `a^Λ(y₁) b` is `a^Λ(y₁) ψ₁ ⋯ ψₙ` times an element of the image of `Rₙ ⊗ R₁`.
 * `TauCeti.KLR.BlockCyclotomicModule.resolutionDifferential`: the differential `K₁ → K₀`.
 * `TauCeti.KLR.BlockCyclotomicModule.resolutionDifferential_op_smul`: it is linear for the right
   actions of `R^Λₙ`.
@@ -209,7 +211,7 @@ private theorem exists_diagonal_mul_tailWord (r : ℕ) (f : (Fin (n + 1) → I) 
   ⟨_, diagonal_mul_psi_prod f _⟩
 
 /-- Block idempotents move through the crossing word when the rotation matches the blocks. -/
-private theorem blockMap_e_mul_resolutionCrossingWord {a b l : ℕ} (ha : a + l ≤ n + 1)
+theorem blockMap_e_mul_resolutionCrossingWord {a b l : ℕ} (ha : a + l ≤ n + 1)
     (hb : b + l ≤ n + 1) (i : Fin l → I)
     (hab : ∀ r : Fin l, finRotate (n + 1) ⟨b + r, by omega⟩ = ⟨a + r, by omega⟩) :
     blockMap P a l (n + 1) ha (e i) * resolutionCrossingWord P n =
@@ -222,6 +224,24 @@ private theorem blockMap_e_mul_resolutionCrossingWord {a b l : ℕ} (ha : a + l 
     simp only [Function.comp_apply, hab r]
   rw [hj]
   split_ifs <;> simp [e_mul_resolutionCrossingWord]
+
+/-- The first-strand idempotent moves through the crossing word to the last strand. -/
+theorem blockMap_first_e_mul_resolutionCrossingWord (i : Fin 1 → I) :
+    blockMap P 0 1 (n + 1) (by omega) (e i) * resolutionCrossingWord P n =
+      resolutionCrossingWord P n * blockMap P n 1 (n + 1) (by omega) (e i) :=
+  blockMap_e_mul_resolutionCrossingWord (by omega) (by omega) i fun r ↦ by
+    rw [Fin.fin_one_eq_zero r]
+    exact finRotate_last'
+
+open MulOpposite in
+/-- The last-strand idempotent moves through the reflected crossing word to the first strand. -/
+theorem blockMap_last_e_mul_reflect_resolutionCrossingWord (i : Fin 1 → I) :
+    blockMap P n 1 (n + 1) (by omega) (e i) *
+        unop (reverseOpEquiv P (n + 1) (resolutionCrossingWord P n)) =
+      unop (reverseOpEquiv P (n + 1) (resolutionCrossingWord P n)) *
+        blockMap P 0 1 (n + 1) (by omega) (e i) := by
+  simpa using (congrArg (fun t ↦ unop (reverseOpEquiv P (n + 1) t))
+    (blockMap_first_e_mul_resolutionCrossingWord (P := P) (n := n) i)).symm
 
 end Transport
 
@@ -438,11 +458,6 @@ private theorem mul_sub_mul_mem_of_generators {l : ℕ}
     rw [map_mul, map_mul, hsplit]
     exact add_mem (Submodule.smul_mem _ _ hb) (hg _ ha b)
 
-private theorem commute_cyclotomicFactor_blockMap_e {a l : ℕ} (h : a + l ≤ n + 1)
-    (i : Fin l → I) : Commute (cyclotomicFactor P Λ n) (blockMap P a l (n + 1) h (e i)) := by
-  rw [blockMap_e]
-  exact Commute.sum_right _ _ _ fun j _ ↦ commute_cyclotomicFactor_e j
-
 variable (P Λ n) in
 /-- **The crossing word intertwines the two block placements.** Modulo the relations imposed
 on the initial block, right multiplication by `a^Λ(y₁) ψ₁ ⋯ ψₙ` turns the placement of `Rₙ` on
@@ -507,6 +522,76 @@ theorem blockMap_first_mul_sub_mul_blockMap_last_mem (z : QuiverHeckeAlgebra P 1
     exact neg_mem cyclotomicFactor_mul_sub_mem
 
 end Intertwining
+
+section Shuffle
+
+variable (Λ) in
+/-- **Moving the cyclotomic factor to the last strand.** Modulo the relations imposed on the
+initial block, the cyclotomic factor times any element of `Rₙ₊₁` equals `a^Λ(y₁) ψ₁ ⋯ ψₙ` times an
+element of the image of `Rₙ ⊗ R₁`. Expand the element over the `(n, 1)`-shuffles: the
+cyclotomic factor commutes with every shuffle except the one moving the last strand to the front,
+whose crossing word is `ψ₁ ⋯ ψₙ`. -/
+theorem exists_cyclotomicFactor_mul_eq_add (b : QuiverHeckeAlgebra P (n + 1)) :
+    ∃ l ∈ blockCyclotomicRelations P Λ 0 n (n + 1) (by omega), ∃ c ∈ (concat P n 1).range,
+      cyclotomicFactor P Λ n * b = l + cyclotomicFactor P Λ n * resolutionCrossingWord P n * c := by
+  classical
+  set cs := permCoxeterSystem (n + 1)
+  let ω : Equiv.Perm (Fin (n + 1)) → List (Fin (n + 1 - 1)) := fun u ↦
+    if u = finRotate (n + 1) then List.finRange (n + 1 - 1)
+    else if h : u ∈ cs.parabolic {i | 1 ≤ (i : ℕ) ∧ (i : ℕ) + 1 ≤ n} then
+      (cs.exists_isReduced_wordProd_eq_of_mem_parabolic h).choose
+    else []
+  have hω (u) (hu : cs.IsMinimalCosetRep (blockParabolicSet n 1) u) (hne : u ≠ finRotate (n + 1)) :
+      cs.IsReduced (ω u) ∧ (∀ i ∈ ω u, 1 ≤ (i : ℕ) ∧ (i : ℕ) + 1 ≤ n) ∧
+        cs.wordProd (ω u) = u := by
+    have hJ := (mem_parabolic_of_isMinimalCosetRep_blockParabolicSet hu hne).2
+    simp only [ω, hne, ↓reduceIte]
+    rw [dite_eq_left_of_eq_true (eq_true hJ)]
+    exact (cs.exists_isReduced_wordProd_eq_of_mem_parabolic hJ).choose_spec
+  obtain ⟨x, hx⟩ := exists_sum_psi_mul_concat_eq (P := P) (n := n) (m := 1) ω
+    (fun u hu ↦ by
+      by_cases hne : u = finRotate (n + 1)
+      · simpa [ω, hne] using permCoxeterSystem_isReduced_finRange (n := n + 1)
+      · exact (hω u hu hne).1)
+    (fun u hu ↦ by
+      by_cases hne : u = finRotate (n + 1)
+      · simpa [ω, hne] using permCoxeterSystem_wordProd_finRange (n := n + 1)
+      · exact (hω u hu hne).2.2) b
+  rw [← hx, Finset.mul_sum]
+  refine Finset.sum_induction _ (fun t ↦ ∃ l ∈ blockCyclotomicRelations P Λ 0 n (n + 1) _,
+      ∃ c ∈ (concat P n 1).range, t = l + cyclotomicFactor P Λ n * resolutionCrossingWord P n * c)
+    (fun _ _ ⟨l, hl, c, hc, ht⟩ ⟨l', hl', c', hc', ht'⟩ ↦
+      ⟨l + l', add_mem hl hl', c + c', add_mem hc hc', by rw [ht, ht', mul_add]; abel⟩)
+    ⟨0, zero_mem _, 0, zero_mem _, by simp⟩ fun u _ ↦ ?_
+  by_cases hne : u.val = finRotate (n + 1)
+  · have hω' : ω u = List.finRange (n + 1 - 1) := by simp [ω, hne]
+    refine ⟨0, zero_mem _, _, AlgHom.mem_range_self _ (x u), ?_⟩
+    rw [hω', ← resolutionCrossingWord, zero_add, mul_assoc]
+  · obtain ⟨-, hJ, -⟩ := hω u u.property hne
+    have hn := (mem_parabolic_of_isMinimalCosetRep_blockParabolicSet u.property hne).1
+    have hc : Commute (cyclotomicFactor P Λ n) ((ω u).map psi).prod :=
+      commute_psi_prod fun j hj ↦ commute_cyclotomicFactor_psi j (hJ j hj).1
+    exact ⟨_, cyclotomicFactor_mul_mul_mem hn hc (AlgHom.mem_range_self _ (x u)), 0, zero_mem _,
+      by simp⟩
+
+open MulOpposite in
+variable (Λ) in
+/-- **Moving the cyclotomic factor to the first strand.** Modulo the right ideal generated by
+the cyclotomic ideal of the first `n` strands, any element of `Rₙ₊₁` times the cyclotomic factor
+equals an element of the image of `Rₙ ⊗ R₁` times `ψₙ ⋯ ψ₁ a^Λ(y₁)`, where `ψₙ ⋯ ψ₁` is the
+reflection of the crossing word `ψ₁ ⋯ ψₙ`. -/
+theorem exists_mul_cyclotomicFactor_eq_add (b : QuiverHeckeAlgebra P (n + 1)) :
+    ∃ r ∈ blockCyclotomicRightRelations P Λ 0 n (n + 1) (by omega), ∃ c ∈ (concat P n 1).range,
+      b * cyclotomicFactor P Λ n =
+        r + c * unop (reverseOpEquiv P (n + 1) (resolutionCrossingWord P n)) *
+          cyclotomicFactor P Λ n := by
+  obtain ⟨l, hl, c, hc, hb⟩ :=
+    exists_cyclotomicFactor_mul_eq_add Λ (unop (reverseOpEquiv P (n + 1) b))
+  refine ⟨_, unop_reverseOpEquiv_mem_blockCyclotomicRightRelations hl, _,
+    unop_reverseOpEquiv_mem_range_concat hc, ?_⟩
+  simpa [mul_assoc] using congrArg (fun t ↦ unop (reverseOpEquiv P (n + 1) t)) hb
+
+end Shuffle
 
 end TauCeti.KLR.QuiverHeckeAlgebra
 
@@ -608,42 +693,9 @@ private theorem mk_mul_concat_mem_range (x : QuiverHeckeAlgebra P n ⊗[k] Quive
 private theorem mk_cyclotomicFactor_mul_mem_range (b : QuiverHeckeAlgebra P (n + 1)) :
     mk P Λ 0 n (n + 1) _ (cyclotomicFactor P Λ n * b) ∈
       LinearMap.range (resolutionDifferential P Λ n) := by
-  classical
-  set cs := permCoxeterSystem (n + 1)
-  let ω : Equiv.Perm (Fin (n + 1)) → List (Fin (n + 1 - 1)) := fun u ↦
-    if u = finRotate (n + 1) then List.finRange (n + 1 - 1)
-    else if h : u ∈ cs.parabolic {i | 1 ≤ (i : ℕ) ∧ (i : ℕ) + 1 ≤ n} then
-      (cs.exists_isReduced_wordProd_eq_of_mem_parabolic h).choose
-    else []
-  have hω (u) (hu : cs.IsMinimalCosetRep (blockParabolicSet n 1) u) (hne : u ≠ finRotate (n + 1)) :
-      cs.IsReduced (ω u) ∧ (∀ i ∈ ω u, 1 ≤ (i : ℕ) ∧ (i : ℕ) + 1 ≤ n) ∧
-        cs.wordProd (ω u) = u := by
-    have hJ := (mem_parabolic_of_isMinimalCosetRep_blockParabolicSet hu hne).2
-    simp only [ω, hne, ↓reduceIte]
-    rw [dite_eq_left_of_eq_true (eq_true hJ)]
-    exact (cs.exists_isReduced_wordProd_eq_of_mem_parabolic hJ).choose_spec
-  obtain ⟨x, hx⟩ := exists_sum_psi_mul_concat_eq (P := P) (n := n) (m := 1) ω
-    (fun u hu ↦ by
-      by_cases hne : u = finRotate (n + 1)
-      · simpa [ω, hne] using permCoxeterSystem_isReduced_finRange (n := n + 1)
-      · exact (hω u hu hne).1)
-    (fun u hu ↦ by
-      by_cases hne : u = finRotate (n + 1)
-      · simpa [ω, hne] using permCoxeterSystem_wordProd_finRange (n := n + 1)
-      · exact (hω u hu hne).2.2) b
-  rw [← hx, Finset.mul_sum, map_sum]
-  refine Submodule.sum_mem _ fun u _ ↦ ?_
-  by_cases hne : u.val = finRotate (n + 1)
-  · have hω' : ω u = List.finRange (n + 1 - 1) := by simp [ω, hne]
-    rw [hω', ← resolutionCrossingWord, ← mul_assoc]
-    exact mk_mul_concat_mem_range P Λ n _
-  · obtain ⟨-, hJ, -⟩ := hω u u.property hne
-    have hn := (mem_parabolic_of_isMinimalCosetRep_blockParabolicSet u.property hne).1
-    have hc : Commute (cyclotomicFactor P Λ n) ((ω u).map psi).prod :=
-      commute_psi_prod fun j hj ↦ commute_cyclotomicFactor_psi j (hJ j hj).1
-    rw [(mk_eq_zero_iff _ _ _ _ _ _ _).mpr
-      (cyclotomicFactor_mul_mul_mem hn hc (AlgHom.mem_range_self _ (x u)))]
-    exact zero_mem _
+  obtain ⟨l, hl, c, ⟨x, rfl⟩, hb⟩ := exists_cyclotomicFactor_mul_eq_add (Λ := Λ) b
+  rw [hb, map_add, (mk_eq_zero_iff _ _ _ _ _ _ _).mpr hl, zero_add]
+  exact mk_mul_concat_mem_range P Λ n x
 
 /-- **The cokernel of the resolution differential is the cyclotomic quotient.** The image of
 `K₁ → K₀` is exactly the kernel of the projection `K₀ → R^Λₙ₊₁`, so

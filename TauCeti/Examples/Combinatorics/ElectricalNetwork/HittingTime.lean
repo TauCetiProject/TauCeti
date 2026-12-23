@@ -9,11 +9,10 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 public import TauCeti.Combinatorics.ElectricalNetwork.HittingTime
-public import TauCeti.Examples.Combinatorics.ElectricalNetwork.CommuteTime
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.EscapeProbability
 
 /-!
-# Mean hitting times from voltages
+# Mean hitting times from voltages and effective resistances
 
 Three small networks illustrate the hitting time identity `E_a τ_z = ∑ x, c x * v x`
 (`TauCeti.ElectricalNetwork.meanHittingTime_walk_eq_sum`), where `v` is the voltage of the unit
@@ -23,9 +22,19 @@ voltage from its effective resistance
 `TauCeti.Examples.ElectricalNetworkEscapeProbability.effResistance_loopEdge`.
 The voltage on the network with no edge is never computed: its weights vanish.
 
+The unit path also illustrates Tetali's formula
+`E_a τ_z = (∑ x, c x * (R(a ↔ z) + R(z ↔ x) - R(x ↔ a))) / 2`
+(`TauCeti.ElectricalNetwork.meanHittingTime_walk_eq_sum_effResistance`), which computes a mean
+hitting time from effective resistances alone. The resistances `R(0 ↔ 1) = R(1 ↔ 2) = 1` of its
+edges follow from the path distance formula `SimpleGraph.effResistance_unitNetwork_pathGraph`.
+
 * The unit path `0 — 1 — 2`: the voltage from `0` to `2` is `(2, 1, 0)` and the weights are
   `(1, 2, 1)`, so `E_0 τ_2 = 2 + 2 = 4`. By symmetry also `E_2 τ_0 = 4`, and the two add up to the
   commute time `8` of `TauCeti.Examples.ElectricalNetworkCommuteTime.commuteTime_unitPath`.
+* Tetali's formula on the unit path
+  (`TauCeti.ElectricalNetwork.meanHittingTime_walk_eq_sum_effResistance`): with `R(0 ↔ 2) = 2` and
+  `R(0 ↔ 1) = R(1 ↔ 2) = 1`, the terms `c x * (R(1 ↔ 2) + R(2 ↔ x) - R(x ↔ 1))` for `x = 0, 1, 2`
+  are `2, 4, 0`, so `E_1 τ_2 = 3`.
 * A loop counts in the weight: on the unit edge `01` with a unit loop at `0`, the voltage from `0`
   to `1` is `(1, 0)` and the weight of `0` is `2`, so `E_0 τ_1 = 2`. Without the loop the weight
   of `0` would be `1`.
@@ -35,7 +44,9 @@ The voltage on the network with no edge is never computed: its weights vanish.
 ## References
 
 * R. Lyons and Y. Peres, *Probability on trees and networks*, Cambridge University Press, 2016,
-  Proposition 2.20.
+  Proposition 2.20 and Exercise 2.108.
+* P. Tetali, Random walks and the effective resistance of networks, *Journal of Theoretical
+  Probability* 4 (1991), 101–109.
 -/
 
 public section
@@ -68,6 +79,24 @@ theorem meanHittingTime_unitPath :
   simp [Fin.sum_univ_three, weight_def, unitPath_cond]
   norm_num
 
+/-- The mean time from `2` to `0` on the two-edge unit path is four steps. -/
+theorem meanHittingTime_unitPath_two_zero :
+    unitPath.walk.meanHittingTime (Measure.dirac 2) {0} = 4 := by
+  rw [← ENNReal.add_right_inj (unitPath.meanHittingTime_walk_ne_top unitPath_preconnected 0 2),
+    commuteTime_unitPath, meanHittingTime_unitPath]
+  norm_num
+
+/-- **Tetali's formula on the unit path**: `E_1 τ_2 = (1 · 2 + 2 · 2 + 1 · 0) / 2 = 3`, from the
+effective resistances `R(0 ↔ 2) = 2` and `R(0 ↔ 1) = R(1 ↔ 2) = 1` alone. -/
+theorem meanHittingTime_unitPath_one_two :
+    unitPath.walk.meanHittingTime (Measure.dirac 1) {2} = 3 := by
+  rw [unitPath.meanHittingTime_walk_eq_sum_effResistance unitPath_preconnected,
+    Fin.sum_univ_three, unitPath.effResistance_comm 2 0, unitPath.effResistance_comm 2 1,
+    effResistance_unitPath, effResistance_unitPath_zero_one,
+    effResistance_unitPath_one_two]
+  simp [weight_def, Fin.sum_univ_three, unitPath_cond]
+  norm_num
+
 /-- The voltage of the unit current from `0` to `1` across the unit edge with a loop is `(1, 0)`:
 the loop carries no current. -/
 theorem voltage_loopEdge : loopEdge.voltage 0 1 = ![1, 0] := by
@@ -90,6 +119,11 @@ noncomputable def noEdge : ElectricalNetwork (Fin 2) where
   symm _ _ := rfl
   nonneg _ _ := le_rfl
 
+/-- The conductances of two vertices with no edge all vanish. -/
+@[simp]
+theorem noEdge_cond (i j : Fin 2) : noEdge.cond i j = 0 :=
+  (rfl)
+
 /-- **Preconnectedness is needed**: on two vertices with no edge the walk never leaves `0`, so
 `E_0 τ_1 = ⊤`, while `∑ x, c x * v x = 0`. -/
 theorem meanHittingTime_noEdge :
@@ -98,5 +132,11 @@ theorem meanHittingTime_noEdge :
   have hw (x : Fin 2) : noEdge.weight x = 0 := by simp [weight_def, noEdge]
   refine ⟨Kernel.meanHittingTime_dirac_eq_top_of_apply_eq_dirac (measurableSet_singleton 1)
     (by simp) (noEdge.walk_apply_of_weight_eq_zero (hw 0)), by simp [hw]⟩
+
+/-- With no edge, the mean time from `1` to `0` is infinite. -/
+theorem meanHittingTime_noEdge_one_zero :
+    noEdge.walk.meanHittingTime (Measure.dirac 1) {0} = ⊤ :=
+  Kernel.meanHittingTime_dirac_eq_top_of_apply_eq_dirac (measurableSet_singleton 0)
+    (by simp) (noEdge.walk_apply_of_weight_eq_zero (by simp [weight_def]))
 
 end TauCeti.Examples.ElectricalNetworkHittingTime

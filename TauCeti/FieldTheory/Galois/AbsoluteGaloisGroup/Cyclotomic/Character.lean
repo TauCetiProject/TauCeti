@@ -14,6 +14,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
+public import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.NumberTheory.Cyclotomic.FixingSubgroup
 import TauCeti.NumberTheory.Cyclotomic.ModularCharacter
 import TauCeti.NumberTheory.Cyclotomic.Surjectivity
@@ -41,6 +42,9 @@ Mathlib's `modularCyclotomicCharacter` on `G_K`, the action on the `N`-th roots 
 power equation, its uniqueness, continuity for the Krull topology, its open kernel (the fixing
 subgroup of `K(ζ)` for a primitive `N`-th root of unity `ζ`), compatibility with reduction to a
 divisor of `N`, and surjectivity when the `N`-th cyclotomic polynomial is irreducible over `K`.
+For `N = p ^ k` it is the reduction of `localCyclotomicCharacter p K` modulo `p ^ k`
+(`toZModPow_localCyclotomicCharacter`, and on units
+`unitsToZModPow_comp_localCyclotomicCharacter`).
 -/
 
 public section
@@ -149,6 +153,16 @@ theorem range_localCyclotomicCharacter_le_range :
   exact ⟨Field.absoluteGaloisGroup.map (algebraMap K L) g,
     localCyclotomicCharacter_map p (algebraMap K L) g⟩
 
+/-- A purely inseparable extension does not change the image of the cyclotomic character. -/
+theorem range_localCyclotomicCharacter_eq_of_isPurelyInseparable [IsPurelyInseparable K L] :
+    (localCyclotomicCharacter p L).range = (localCyclotomicCharacter p K).range := by
+  let _ : Algebra (AlgebraicClosure K) (AlgebraicClosure L) :=
+    (IsAlgClosed.lift : AlgebraicClosure K →ₐ[K] AlgebraicClosure L).toAlgebra
+  refine le_antisymm (range_localCyclotomicCharacter_le_range p K L) ?_
+  rintro _ ⟨g, rfl⟩
+  obtain ⟨σ, rfl⟩ := (bijective_absoluteGaloisGroup_mapOfAlgebra K L).surjective g
+  exact ⟨σ, (localCyclotomicCharacter_mapOfAlgebra p K L σ).symm⟩
+
 section Modular
 
 variable (N : ℕ) [NeZero (N : K)]
@@ -208,6 +222,34 @@ theorem unitsMap_localModularCyclotomicCharacter {M : ℕ} [NeZero (M : K)] (h :
   have : NeZero M := .of_neZero_natCast K
   rw [localModularCyclotomicCharacter_apply, localModularCyclotomicCharacter_apply]
   exact modularCyclotomicCharacter.unitsMap h _ _ _
+
+variable {p} in
+/-- Reducing the `p`-adic cyclotomic character modulo `p ^ k` gives the cyclotomic character
+mod `p ^ k`. -/
+theorem toZModPow_localCyclotomicCharacter {k : ℕ} [NeZero ((p ^ k : ℕ) : K)]
+    (σ : Field.absoluteGaloisGroup K) :
+    PadicInt.toZModPow k (localCyclotomicCharacter p K σ : ℤ_[p]) =
+      (localModularCyclotomicCharacter K (p ^ k) σ : ZMod (p ^ k)) := by
+  rcases k with _ | k
+  · -- Both sides lie in `ZMod (p ^ 0) = ZMod 1`.
+    have : Subsingleton (ZMod (p ^ 0)) := by rw [pow_zero]; infer_instance
+    exact Subsingleton.elim _ _
+  have : NeZero (p ^ (k + 1)) := .of_neZero_natCast K
+  have : NeZero (p : K) := ⟨fun h ↦ NeZero.ne ((p ^ (k + 1) : ℕ) : K) <| by
+    rw [Nat.cast_pow, h, zero_pow k.succ_ne_zero]⟩
+  rw [localCyclotomicCharacter_apply, localModularCyclotomicCharacter_apply,
+    cyclotomicCharacter.toZModPow]
+
+variable {p} in
+/-- Reducing the `p`-adic cyclotomic character modulo `p ^ k` on units gives the cyclotomic
+character mod `p ^ k`. -/
+@[simp]
+theorem unitsToZModPow_comp_localCyclotomicCharacter (k : ℕ) [NeZero ((p ^ k : ℕ) : K)] :
+    (PadicInt.unitsToZModPow (p := p) k : ℤ_[p]ˣ →* (ZMod (p ^ k))ˣ).comp
+      (localCyclotomicCharacter p K) =
+      localModularCyclotomicCharacter K (p ^ k) :=
+  MonoidHom.ext fun σ ↦ Units.ext <|
+    (PadicInt.coe_unitsToZModPow_apply k _).trans (toZModPow_localCyclotomicCharacter K σ)
 
 open IntermediateField in
 variable {N} in

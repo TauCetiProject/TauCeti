@@ -15,13 +15,18 @@ of the finite part `𝒮_f(V)`, the finite Heisenberg translates `x ↦ ϱ(x) f`
 locally constant (`TauCeti.WeilData.isLocallyConstant_dataHeisenbergRep_finVec`). As the finite
 images `α⁻¹ γ` of rational vectors `γ ∈ E^n` are dense in `𝔸_f^n`, every finite translate of `f`
 is a translate by such an image, which can moreover be chosen in `x + Ôⁿ`
-(`TauCeti.WeilData.exists_finImage_approx`).
+(`TauCeti.WeilData.exists_finImage_approx`), and `f` is fixed by the finite vectors `r Ôⁿ` for
+some nonzero `r ∈ 𝓞_E` (`TauCeti.WeilData.exists_ne_zero_forall_dataHeisenbergRep_smul_eq_self`).
 
 The local constancy is the part of the smoothness of the finite part that does not involve the
 Weil representation. Both results are adapted from `New.exists_finiteImage_approx` in
 `src/Lib/Weil/Construction/ThetaJets.lean` and `New.Space.isLocallyConstant_rho_finVec` in
 `src/Lib/Weil/Construction/VacuumProjections.lean` of [lsernau/grh-lean][grh] at `72fead1`
-(Apache 2.0, Copyright 2026 Anthropic, PBC).
+(Apache 2.0, Copyright 2026 Anthropic, PBC). The fixing multiple `r` is adapted from
+`New.Space.exists_rho_nsmul_eq_self` in `src/Lib/Weil/DualPair/ShortIsotropicVectors.lean` of the
+community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`, Apache 2.0,
+descended from lsernau/grh-lean), where it is a natural number.
 
 [grh]: https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Weil/Construction
 -/
@@ -113,6 +118,38 @@ theorem exists_finImage_approx {s : n → ℤˣ} {f : W.spaceOfData s} (hf : f �
     ((isOpen_piIntegralAdeles _ _ _).preimage (continuous_sub_right x)).inter
       ((W.isLocallyConstant_dataHeisenbergRep_finVec hf).isOpen_fiber _)
   exact W.denseRange_finImage.exists_mem_open hU ⟨x, by simp [zero_mem]⟩
+
+open Topology in
+/-- **Integral multiples fixing a finite vector**: for `f` in the finite part `𝒮_f(V)` there is
+a nonzero `r ∈ 𝓞_E` with `ϱ(0, r u) f = f` for every `u ∈ Ôⁿ`. -/
+theorem exists_ne_zero_forall_dataHeisenbergRep_smul_eq_self {s : n → ℤˣ}
+    {f : W.spaceOfData s} (hf : f ∈ W.finitePart s) :
+    ∃ r : 𝓞 E, r ≠ 0 ∧ ∀ u ∈ piIntegralAdeles (𝓞 E) E n,
+      W.dataHeisenbergRep s (0, algebraMap (𝓞 E) 𝔸ᶠ[E] r • u) f = f := by
+  -- The finite vectors fixing `f` form an open set containing `0`; by compactness of `Ôⁿ`, the
+  -- scalars `b` with `b Ôⁿ` inside it form a neighbourhood of `0`, which contains some `r Ô`.
+  have h_set : {u : n → 𝔸ᶠ[E] | W.dataHeisenbergRep s (0, u) f = f} =
+      (W.α⁻¹ • ·) ⁻¹' {x | W.dataHeisenbergRep s (W.finVec x) f = f} := by
+    ext u
+    simp [finVec_apply]
+  have h_open : IsOpen {u : n → 𝔸ᶠ[E] | W.dataHeisenbergRep s (0, u) f = f} := by
+    rw [h_set]
+    exact ((W.isLocallyConstant_dataHeisenbergRep_finVec hf).isOpen_fiber f).preimage
+      (continuous_const_smul W.α⁻¹)
+  have h_nhds : {b : 𝔸ᶠ[E] | ∀ u ∈ piIntegralAdeles (𝓞 E) E n,
+      W.dataHeisenbergRep s (0, b • u) f = f} ∈ 𝓝 0 := by
+    have h_cpt : IsCompact (piIntegralAdeles (𝓞 E) E n : Set (n → 𝔸ᶠ[E])) := by
+      rw [coe_piIntegralAdeles]
+      exact isCompact_univ_pi fun _ ↦ isCompact_integralAdeles
+    refine h_cpt.eventually_forall_of_forall_eventually fun u _ ↦ ?_
+    refine (continuous_smul.tendsto ((0 : 𝔸ᶠ[E]), u)).eventually (h_open.mem_nhds ?_)
+    rw [Set.mem_ofPred_eq, zero_smul, Prod.mk_zero_zero]
+    exact (W.dataHeisenbergRep s).zero_apply f
+  obtain ⟨r, hr, hr_fix⟩ := exists_ne_zero_forall_algebraMap_mul_mem h_nhds
+  refine ⟨r, hr, fun u hu ↦ ?_⟩
+  have h := hr_fix 1 (one_mem _) u hu
+  rw [mul_one] at h
+  exact h
 
 end WeilData
 
