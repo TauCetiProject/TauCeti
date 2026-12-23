@@ -419,7 +419,7 @@ def limAlgebra :
 variable {R} in
 /-- On a smooth module, a scalar of `R` acts through the completion as it does through `A`. -/
 @[simp]
-theorem algebraMap_limSmul {M : ModuleCat.{w} A} (hM : smoothModules J M) (r : R) (m : M) :
+theorem limSmul_algebraMap {M : ModuleCat.{w} A} (hM : smoothModules J M) (r : R) (m : M) :
     letI := limRing (hJ := hJ) hJr
     letI := limAlgebra (hJ := hJ) hJr R
     limSmul hM (algebraMap R (quotients J hJ).lim r) m = algebraMap R A r • m :=

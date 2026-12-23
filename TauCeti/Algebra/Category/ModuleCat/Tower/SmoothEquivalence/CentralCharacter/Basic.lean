@@ -107,7 +107,7 @@ theorem discreteCentralCharacterModules_smoothModulesToDiscrete_obj_iff
   refine (and_iff_right ((smoothModulesToDiscrete (hJ := hJ) hJr).obj M).property).trans
     (forall₂_congr fun z m ↦ ?_)
   rw [smoothModulesToDiscrete_obj_smul, smoothModulesToDiscrete_obj_smul]
-  exact Eq.congr_right (algebraMap_limSmul hJr M.property (χ z) m)
+  exact Eq.congr_right (limSmul_algebraMap hJr M.property (χ z) m)
 
 /-- **Restriction to `A` preserves and detects the central character**: the smooth `A`-module of a
 discrete module `M` over the completion has central character `χ` exactly when `M` has. -/
