@@ -13,7 +13,6 @@ public import TauCeti.LinearAlgebra.Matrix.Charpoly.Hyperbolic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Dynamics.PeriodicPts.ToralEndomorphism
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo.UnitCircle
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo

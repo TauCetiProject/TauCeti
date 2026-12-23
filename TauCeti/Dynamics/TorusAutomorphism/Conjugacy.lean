@@ -8,9 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Hyperbolic
-import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Analysis.Normed.Operator.BoundedOrbit
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus.Lift
 
@@ -121,9 +119,9 @@ private theorem lift_eq_mulVec_add {A B C : Matrix ι ι ℤ}
   have hsemi : Semiconj ψ (toralEndomorphism A) (B.map ((↑) : ℤ → ℝ)).mulVecLin := fun x ↦ by
     obtain ⟨t, rfl⟩ := UnitAddTorus.surjective_coe x
     rw [toralEndomorphism_coe_pi, hψ, hψ, mulVecLin_apply, hΨA]
-  have hψ0 := LinearMap.eq_zero_of_semiconj_of_hyperbolic hA
-    (by rw [charpoly_mulVecLin, aroots_charpoly_map_intCast]; exact fun _ ↦ hBh.norm_ne_one) hsemi
-    (fun x ↦ hM x trivial)
+  have hψ0 := LinearMap.eq_zero_of_semiconj_of_hyperbolic (f := (B.map ((↑) : ℤ → ℝ)).mulVecLin) hA
+    (isSpectrallyHyperbolic_iff_mulVecLin.1 (isSpectrallyHyperbolic_map_intCast.2 hBh)) hsemi
+    fun x ↦ hM x trivial
   have hy : Ψ y = 0 := by rw [← hψ, hψ0, Pi.zero_apply]
   exact sub_eq_iff_eq_add'.1 (sub_eq_zero.1 hy)
 

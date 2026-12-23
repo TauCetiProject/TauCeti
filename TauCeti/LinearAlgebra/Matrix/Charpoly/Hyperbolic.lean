@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
@@ -17,11 +18,11 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 
 A square matrix `A` over a commutative ring `R` with an algebra map to `ℂ` is *hyperbolic* in the
 sense of linear dynamics when none of its complex eigenvalues, the roots in `ℂ` of its
-characteristic polynomial, has modulus `1`. For an integer matrix this is the condition under
-which the toral endomorphism of `A` has a stable and an unstable direction and no neutral one:
-every iterate has finitely many fixed points, their number grows like the exponential of the
-logarithmic Mahler measure of the characteristic polynomial, and the points homoclinic to `0` form
-a lattice.
+characteristic polynomial, has modulus `1`. For an integer matrix this says that the toral
+endomorphism of `A` has no neutral (modulus-one) direction: every iterate has finitely many fixed
+points, and their number grows like the exponential of the logarithmic Mahler measure of the
+characteristic polynomial. When moreover `det A = ± 1`, the points homoclinic to `0` form a group
+isomorphic to `ℤ^ι`.
 
 Mathlib's `Matrix.IsHyperbolic` is a different notion, a `2 × 2` matrix of positive discriminant
 (the hyperbolic elements of `GL(2)` acting on the upper half-plane): the swap matrix
@@ -42,6 +43,7 @@ eigenvalue of any of them: `det (1 - A ^ m) ≠ 0` for `m ≠ 0`
 
 ## Main results
 
+* `Matrix.isSpectrallyHyperbolic_iff_mulVecLin`: the condition for the linear map `A.mulVecLin`.
 * `Matrix.isSpectrallyHyperbolic_map`, `Matrix.isSpectrallyHyperbolic_map_intCast`: the condition
   is invariant under base change along an intermediate algebra.
 * `Matrix.IsSpectrallyHyperbolic.pow`: positive powers of a hyperbolic matrix are hyperbolic.
@@ -74,6 +76,12 @@ theorem isSpectrallyHyperbolic_iff {A : Matrix n n R} :
 theorem IsSpectrallyHyperbolic.norm_ne_one {A : Matrix n n R} (hA : A.IsSpectrallyHyperbolic)
     {z : ℂ} (hz : z ∈ A.charpoly.aroots ℂ) : ‖z‖ ≠ 1 :=
   hA z hz
+
+/-- Spectral hyperbolicity of `A`, stated for the characteristic polynomial of the linear map
+`A.mulVecLin`, the form taken by hyperbolicity hypotheses on linear endomorphisms. -/
+theorem isSpectrallyHyperbolic_iff_mulVecLin {A : Matrix n n R} :
+    A.IsSpectrallyHyperbolic ↔ ∀ z ∈ A.mulVecLin.charpoly.aroots ℂ, ‖z‖ ≠ 1 := by
+  rw [isSpectrallyHyperbolic_iff, charpoly_mulVecLin]
 
 /-- Spectral hyperbolicity is invariant under base change along an intermediate algebra `S`. -/
 @[simp]

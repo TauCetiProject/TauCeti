@@ -8,11 +8,9 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Hyperbolic
-import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Projection
 import TauCeti.Analysis.Normed.Group.AddCircle.Basic
 import TauCeti.Analysis.Normed.Operator.BoundedOrbit
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.Topology.Discrete
 import TauCeti.Topology.Algebra.Module.Matrix
@@ -259,7 +257,7 @@ theorem exists_injective_addMonoidHom_range_eq_homoclinicSet {A : Matrix ι ι �
   -- The stable and unstable subspaces of the real matrix of `A` are complementary.
   obtain ⟨U, W, hUW, hU, hW⟩ := LinearMap.exists_isCompl_tendsto_pow_apply_iff_of_hyperbolic
     (mulVecLin_map_intCast_mul_mulVecLin_map_intCast_nonsing_inv hA)
-    (by rw [charpoly_mulVecLin, aroots_charpoly_map_intCast]; exact fun _ ↦ hhyp.norm_ne_one)
+    (isSpectrallyHyperbolic_iff_mulVecLin.1 (isSpectrallyHyperbolic_map_intCast.2 hhyp))
   -- `φ v` is the image on the torus of the stable component of `v`.
   let φ : (ι → ℤ) →+ UnitAddTorus ι :=
     ((QuotientAddGroup.mk' (AddSubgroup.zmultiples (1 : ℝ))).compLeft ι).comp
