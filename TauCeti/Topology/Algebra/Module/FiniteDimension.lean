@@ -143,7 +143,7 @@ complete nontrivially normed field `𝕜` is by continuous maps:
 `FiniteDimensional.continuousConstSMul`. This is not an instance, since the field cannot be inferred
 from the action. It is one for the action of the linear automorphisms themselves, where the type
 `E ≃ₗ[𝕜] E` names the field (`LinearEquiv.continuousConstSMul`), and so, through
-`TauCeti.Subgroup.continuousConstSMul`, for any of their subgroups.
+`SetLike.continuousConstSMul`, for any of their subgroups.
 -/
 
 public section

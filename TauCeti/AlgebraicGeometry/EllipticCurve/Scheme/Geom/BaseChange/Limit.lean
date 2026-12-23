@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Points
 public import Mathlib.AlgebraicGeometry.AffineTransitionLimit
+import TauCeti.AlgebraicGeometry.Limits.Finite.Presentation
 
 /-!
 # Spreading out points of an elliptic curve
@@ -14,8 +15,9 @@ public import Mathlib.AlgebraicGeometry.AffineTransitionLimit
 Let `S = lim Dⱼ` be the limit of a cofiltered diagram of quasi-compact quasi-separated schemes with
 affine transition maps, and let `E` be an elliptic curve over a member `Dᵢ`. Every `S`-point of the
 base change `E_S` is the base change of a `Dⱼ`-point of the base change `E_{Dⱼ}`, for some `j ⟶ i`.
-This is the descent of morphisms to a scheme locally of finite presentation (Stacks 01ZC), applied
-to the composite `S ⟶ E_S ⟶ E`. The base change of points is taken along the pullback square
+This is the descent of morphisms to a scheme locally of finite presentation (Stacks 01ZC,
+`IsLimit.exists_π_app_comp_eq_of_locallyOfFinitePresentation`), applied to the composite
+`S ⟶ E_S ⟶ E`. The base change of points is taken along the pullback square
 formed by the canonical map `E.baseChangeMap` (`EllipticCurveGeom.isPullback_baseChangeMap`).
 
 ## Main results
@@ -57,22 +59,11 @@ theorem exists_pointsPullback_baseChangeMap_eq
   set a := P.left ≫ (E.baseChangeIso (c.π.app i)).hom ≫ pullback.fst _ _
   have ha : a ≫ E.structureMap = c.π.app i := by
     simp [a, hg.w]
-  have {j k : Over i} (f : j ⟶ k) : IsAffineHom ((Over.forget i ⋙ D).map f) :=
-    inferInstanceAs (IsAffineHom (D.map f.left))
-  have (j : Over i) : CompactSpace ((Over.forget i ⋙ D).obj j) :=
-    inferInstanceAs (CompactSpace (D.obj j.left))
-  have (j : Over i) : QuasiSeparatedSpace ((Over.forget i ⋙ D).obj j) :=
-    inferInstanceAs (QuasiSeparatedSpace (D.obj j.left))
   have : Smooth E.structureMap := SmoothOfRelativeDimension.smooth 1 _
-  let q : Over.forget i ⋙ D ⟶ (Functor.const _).obj (D.obj i) :=
-    { app j := D.map j.hom
-      naturality j k f := by simp [← D.map_comp] }
-  obtain ⟨j, b, hb, hb'⟩ := Scheme.exists_π_app_comp_eq_of_locallyOfFinitePresentation
-    (Over.forget i ⋙ D) q E.structureMap _
-    ((Functor.Initial.isLimitWhiskerEquiv (Over.forget i) c).symm hc) a
-    (by ext j; exact (c.w j.hom).trans ha.symm)
-  have hj := E.isPullback_baseChange (D.map j.hom)
-  refine ⟨j.left, j.hom, (pointsBaseChangeEquiv hj (by simp)).symm (Over.homMk b hb'), ?_⟩
+  obtain ⟨j, g, b, hb, hb'⟩ :=
+    hc.exists_π_app_comp_eq_of_locallyOfFinitePresentation E.structureMap a ha
+  have hj := E.isPullback_baseChange (D.map g)
+  refine ⟨j, g, (pointsBaseChangeEquiv hj (by simp)).symm (Over.homMk b hb'), ?_⟩
   refine ((eq_pointsPullback_iff _ _).mpr ?_).symm
   apply hj.hom_ext
   · simpa [a] using hb.symm
