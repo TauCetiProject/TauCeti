@@ -147,7 +147,7 @@ theorem triangularEigenvector_apply_self (h : c.IsJucysMurphyFamily L content) {
     (hsep : ∀ s u : M μ, s < u → ∃ i, IsUnit (content μ s i - content μ u i)) (t : M μ) :
     triangularEigenvector (fun i ↦ c.cellRep μ (L i)) t t = 1 :=
   TauCeti.triangularEigenvector_apply_self (h.cellRep_triangular μ)
-    (fun i j ↦ (h.commute i j).map _) (h.cellRep_sep hsep) t
+    (fun i j ↦ (h.commute i j).map _) (h.cellRep_sep hsep t)
 
 /-- The seminormal basis vector at `t` is supported on the elements `s ≥ t`, provided the contents
 separate comparable elements of `M μ` by units. -/
@@ -155,7 +155,7 @@ theorem triangularEigenvector_apply_of_not_le (h : c.IsJucysMurphyFamily L conte
     (hsep : ∀ s u : M μ, s < u → ∃ i, IsUnit (content μ s i - content μ u i)) {t s : M μ}
     (hts : ¬ t ≤ s) : triangularEigenvector (fun i ↦ c.cellRep μ (L i)) t s = 0 :=
   TauCeti.triangularEigenvector_apply_of_not_le (h.cellRep_triangular μ)
-    (fun i j ↦ (h.commute i j).map _) (h.cellRep_sep hsep) hts
+    (fun i j ↦ (h.commute i j).map _) (h.cellRep_sep hsep t) hts
 
 /-- The seminormal basis vectors of a cell module are joint eigenvectors of the Jucys–Murphy
 elements, with the contents as eigenvalues, provided the contents separate comparable elements of
@@ -165,7 +165,7 @@ theorem cellRep_mulVec_triangularEigenvector (h : c.IsJucysMurphyFamily L conten
     c.cellRep μ (L i) *ᵥ triangularEigenvector (fun i ↦ c.cellRep μ (L i)) t =
       content μ t i • triangularEigenvector (fun i ↦ c.cellRep μ (L i)) t := by
   rw [mulVec_triangularEigenvector (h.cellRep_triangular μ)
-    (fun i j ↦ (h.commute i j).map _) (h.cellRep_sep hsep), h.cellRep_apply_self]
+    (fun i j ↦ (h.commute i j).map _) (h.cellRep_sep hsep t), h.cellRep_apply_self]
 
 /-- The **seminormal basis** of the cell module `W(μ)`: the basis of `M μ → R` whose vector at `t`
 is the unitriangular joint eigenvector `triangularEigenvector (fun i ↦ c.cellRep μ (L i)) t`
@@ -194,7 +194,7 @@ theorem eq_triangularEigenvector (h : c.IsJucysMurphyFamily L content) {μ : Λ}
     (hve : ∀ i, c.cellRep μ (L i) *ᵥ v = content μ t i • v) :
     v = triangularEigenvector (fun i ↦ c.cellRep μ (L i)) t :=
   TauCeti.eq_triangularEigenvector (h.cellRep_triangular μ)
-    (h.cellRep_sep hsep) hvt hv (by simpa [h.cellRep_apply_self] using hve)
+    (h.cellRep_sep hsep t) hvt hv (by simpa [h.cellRep_apply_self] using hve)
 
 /-- The seminormal basis of a cell module is orthogonal for the cell form, provided the contents
 separate the elements of `M μ` by units. -/

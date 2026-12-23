@@ -9,10 +9,9 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Triangular
 import Mathlib.Algebra.Polynomial.Bivariate
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import TauCeti.Algebra.BigOperators.Finset.Powerset
-import TauCeti.Combinatorics.Young.Partitions
 import TauCeti.LinearAlgebra.End.Regular
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.BaseChange
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.PartialFractions
 
@@ -42,9 +41,10 @@ identity (`TauCeti.Macdonald.sum_prod_mul_sub_div_mul_div_comm`).
 *Generic parameters.* On the symmetric polynomials of degree `n`, the operator `D_N^1` is triangular
 in the basis of the monomial symmetric polynomials `m_λ`, with diagonal coefficients
 `∑ᵢ q^{λᵢ} t^{N-1-i}` (`TauCeti.Macdonald.exists_algebraMap_sum_smul_msymm_eq_difference_msymm`).
-For indeterminates `q` and `t` these are distinct, so the characteristic polynomial of `D_N^1` is
-squarefree, and any two endomorphisms that commute with `D_N^1`, such as `D_N^r` and `D_N^s`,
-commute with each other (`Module.End.commute_of_commute_of_commute`).
+For indeterminates `q` and `t` these are distinct (`TauCeti.Macdonald.eigenvalue_one_injOn`), so
+the characteristic polynomial of `D_N^1` is squarefree, and any two endomorphisms that commute with
+`D_N^1`, such as `D_N^r` and `D_N^s`, commute with each other
+(`Module.End.commute_of_commute_of_commute`).
 
 *All parameters.* Every pair of values of `q` and `t` in `R` is a specialization of the pair of
 indeterminates (`TauCeti.Macdonald.algebraMap_map_eq_difference_map`).
@@ -259,35 +259,21 @@ private theorem difference_one_commutes_of_unit {q : Rˣ} (hq : q ≠ 1) (t : R)
 /-! ### The operators commute for generic parameters -/
 
 omit [IsDomain R] in
-/-- The diagonal coefficients `∑ᵢ q^{λᵢ} t^{N-1-i}` of `D_N^1` for indeterminates `q` and `t`
-separate the partitions `λ` with at most `N` parts. Here `q` is the variable of `R[X]` and `t` is
-the variable of `R[X][X]`. -/
-theorem injOn_sum_C_X_pow_mul_X_pow [Nontrivial R] {n : ℕ} :
-    Set.InjOn (fun lam : n.Partition ↦ ∑ i : Fin N,
-      (.C .X : R[X][X]) ^ (ofPartition lam).rowLen i * .X ^ (N - 1 - (i : ℕ)))
-      {lam | lam.parts.card ≤ N} := by
-  intro lam hlam mu hmu h
-  refine ofPartition_injective (rowLen_injective (funext fun i ↦ ?_))
-  by_cases hi : i < N
-  · -- The coefficient of `t^{N-1-i}` is `q^{λᵢ}`.
-    have hcoeff (nu : n.Partition) : (∑ j : Fin N, (.C .X : R[X][X]) ^ (ofPartition nu).rowLen j *
-        .X ^ (N - 1 - (j : ℕ))).coeff (N - 1 - i) = .X ^ (ofPartition nu).rowLen i := by
-      simp only [← Polynomial.C_pow, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
-      rw [sum_eq_single_of_mem (⟨i, hi⟩ : Fin N) (mem_univ _) fun j _ hj ↦ ite_eq_right fun h ↦
-        hj (Fin.ext (by dsimp only; omega)), ite_eq_left rfl]
-    have hX := congrArg (fun p ↦ (p.coeff (N - 1 - i)).natDegree) h
-    simpa only [hcoeff, Polynomial.natDegree_X_pow] using hX
-  · have hzero (nu : n.Partition) (hnu : nu.parts.card ≤ N) : (ofPartition nu).rowLen i = 0 :=
-      Nat.eq_zero_of_not_pos fun h ↦ hi ((rowLen_ofPartition_pos_iff.1 h).trans_le hnu)
-    rw [hzero lam hlam, hzero mu hmu]
+/-- The indeterminates `q = X` and `t = Y` of `R[X][Y]` are algebraically independent over `R`. -/
+private theorem algebraicIndependent_C_X_X :
+    AlgebraicIndependent R ![(.C .X : R[X][X]), .X] := by
+  convert (algebraicIndependent_X (Fin 2) R).map' (f := ((Polynomial.Bivariate.equivMvPolynomial
+    R).symm : MvPolynomial (Fin 2) R →ₐ[R] R[X][X]))
+    (Polynomial.Bivariate.equivMvPolynomial R).symm.injective using 1
+  ext i : 1
+  fin_cases i <;> simp
 
 /-- Over a field, if `q ∉ {0, 1}` and the diagonal coefficients of `D_N^1` separate the partitions
 of `n` with at most `N` parts, then the operators `D_N^r` commute on the symmetric polynomials of
 degree `n`: they all commute with `D_N^1`, whose characteristic polynomial is squarefree. -/
 private theorem differenceEnd_commute_of_injOn {K : Type*} [Field K] {q : Kˣ} (hq : q ≠ 1) {t : K}
     {n : ℕ}
-    (hinj : Set.InjOn (fun lam : n.Partition ↦ ∑ i : Fin N,
-      (q : K) ^ (ofPartition lam).rowLen i * t ^ (N - 1 - (i : ℕ))) {lam | lam.parts.card ≤ N})
+    (hinj : Set.InjOn (eigenvalue (q : K) t N 1) {lam : n.Partition | lam.parts.card ≤ N})
     (r s : ℕ) :
     Commute (differenceEnd N (q : K) t r n) (differenceEnd N (q : K) t s n) := by
   have hone (r : ℕ) :
@@ -307,7 +293,7 @@ private theorem differenceEnd_commute_of_injOn {K : Type*} [Field K] {q : Kˣ} (
     rw [← LinearMap.charpoly_toMatrix _ (msymmBasis (Fin N) K n),
       Matrix.charpoly_of_isUpperTriangular _ htri]
     refine (Polynomial.separable_prod_X_sub_C_iff.2 fun lam mu h ↦ Subtype.ext ?_).squarefree
-    simp only [toMatrix_differenceEnd_apply_self, Multiset.esymm_one] at h
+    simp only [toMatrix_differenceEnd_apply_self] at h
     exact hinj (by simpa using lam.property) (by simpa using mu.property) h
   exact Module.End.commute_of_commute_of_commute
     (LinearMap.minpoly_eq_charpoly_of_squarefree hsq) (hone r) (hone s)
@@ -315,8 +301,8 @@ private theorem differenceEnd_commute_of_injOn {K : Type*} [Field K] {q : Kˣ} (
 /-- The commutation of `D_N^r` and `D_N^s` over a field, when `q ∉ {0, 1}` and the diagonal
 coefficients of `D_N^1` separate the partitions with at most `N` parts of each size. -/
 private theorem difference_commutes_of_injOn {K : Type*} [Field K] {q : Kˣ} (hq : q ≠ 1) {t : K}
-    (hinj : ∀ n : ℕ, Set.InjOn (fun lam : n.Partition ↦ ∑ i : Fin N,
-      (q : K) ^ (ofPartition lam).rowLen i * t ^ (N - 1 - (i : ℕ))) {lam | lam.parts.card ≤ N})
+    (hinj : ∀ n : ℕ,
+      Set.InjOn (eigenvalue (q : K) t N 1) {lam : n.Partition | lam.parts.card ≤ N})
     (r s : ℕ) {f g h : MvPolynomial (Fin N) K} (hf : f.IsSymmetric)
     (hg : algebraMap _ (FractionRing (MvPolynomial (Fin N) K)) g = difference (q : K) t r f)
     (hh : algebraMap _ (FractionRing (MvPolynomial (Fin N) K)) h = difference (q : K) t s f) :
@@ -368,9 +354,12 @@ theorem difference_commutes (q t : R) (r s : ℕ) {f g h : MvPolynomial (Fin N) 
     refine map_injective _ hinj (IsFractionRing.injective _
       (FractionRing (MvPolynomial (Fin N) F)) ?_)
     rw [algebraMap_map_eq_difference_map _ hu, algebraMap_map_eq_difference_map _ hv]
-    refine difference_commutes_of_injOn hξ (fun n lam hlam mu hmu h ↦ ?_) r s (hfs.map _)
+    have hindep : AlgebraicIndependent R ![(ξ : F), algebraMap R[X][X] F .X] := by
+      convert algebraicIndependent_C_X_X.map' (f := IsScalarTower.toAlgHom R R[X][X] F) hinj using 1
+      ext i : 1
+      fin_cases i <;> simp [ξ, Q]
+    exact difference_commutes_of_injOn hξ (fun _ ↦ eigenvalue_one_injOn hindep) r s (hfs.map _)
       (algebraMap_map_eq_difference_map _ hg') (algebraMap_map_eq_difference_map _ hh')
-    exact injOn_sum_C_X_pow_mul_X_pow hlam hmu (hinj (by simpa [ξ, Q] using h))
   -- Evaluate at `X = q` and `Y = t`.
   have hspec {k : ℕ} {a b : MvPolynomial (Fin N) R[X][X]}
       (h : algebraMap _ (FractionRing (MvPolynomial (Fin N) R[X][X])) b =
