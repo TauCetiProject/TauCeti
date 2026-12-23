@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Torus.Exterior
 public import TauCeti.Geometry.Manifold.Complex.CWModel
+public import TauCeti.RingTheory.MvPolynomial.AlgebraicTorus
 public import TauCeti.Topology.Homotopy.Punctured.StarConvex
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.MorseInequalities
 
@@ -19,31 +20,36 @@ equations `TauCeti.algebraicTorusEquations`. By the Andreotti–Frankel theorem 
 equivalent to a CW complex without cells above dimension `n`. This file shows that the bound is
 attained, by computing the homotopy type: radial projection of each coordinate `xᵢ` onto the unit
 circle is a homotopy equivalence of `(ℂ*)ⁿ` with the real torus `Tⁿ = (S¹)ⁿ`
-(`TauCeti.algebraicTorusHomotopyEquiv`). Hence its singular homology is that of `Tⁿ`: free, of rank
-`(n choose q) · rank M` in degree `q` with coefficients in a free module `M` of finite rank
-(`TauCeti.finrank_singularHomology_affineZeroLocus_algebraicTorusEquations`), and its top integral
-homology group `Hₙ((ℂ*)ⁿ; ℤ)` is `ℤ`
+(`TauCeti.algebraicTorusHomotopyEquiv`). Hence its singular homology is that of `Tⁿ`: over a
+nontrivial commutative ring, with coefficients in a free module `M` of finite rank, it is free, of
+rank `(n choose q) · rank M` in degree `q`
+(`TauCeti.finrank_singularHomology_affineZeroLocus_algebraicTorusEquations`), and isomorphic to
+`M` in the top degree `n`
+(`TauCeti.nonempty_singularHomology_affineZeroLocus_algebraicTorusEquations_linearEquiv`); in
+particular `Hₙ((ℂ*)ⁿ; ℤ)` is `ℤ`
 (`TauCeti.nonempty_singularHomology_affineZeroLocus_algebraicTorusEquations_linearEquiv_int`).
-So `(ℂ*)ⁿ` admits no CW model whose cells all have dimension less than `n`
+So every CW model of `(ℂ*)ⁿ` has an `n`-cell
+(`TauCeti.nonempty_cell_of_cwComplex_homotopyEquiv_affineZeroLocus_algebraicTorusEquations`),
+none has all its cells in dimensions less than `n`
 (`TauCeti.card_le_of_cwComplex_homotopyEquiv_affineZeroLocus_algebraicTorusEquations`), and the
-dimension bound of the Andreotti–Frankel theorem is sharp
-(`TauCeti.exists_cwComplex_homotopyEquiv_affineZeroLocus_algebraicTorusEquations`).
+dimension bound of the Andreotti–Frankel theorem
+(`TauCeti.exists_cwComplex_homotopyEquiv_affineZeroLocus_algebraicTorusEquations`) is sharp.
 
 For `n = 1` this is the affine hyperbola `x y = 1`, homotopy equivalent to the circle, and for
 `n = 0` it is a point.
 
 ## Main declarations
 
-* `TauCeti.algebraicTorusEquations`: the equations `xᵢ yᵢ - 1` in the variables `ι ⊕ ι`.
-* `TauCeti.mulVec_surjective_jacobiMatrixAt_algebraicTorusEquations`: their Jacobian has full rank
-  at every point of their zero locus.
-* `TauCeti.algebraicTorusHomeomorph`: the zero locus over `ℂ` is homeomorphic to `(ℂ ∖ {0})^ι`.
+* `TauCeti.algebraicTorusHomeomorph`: over a topological field `K` with continuous inversion, the
+  zero locus of `xᵢ yᵢ - 1` is homeomorphic to `(K ∖ {0})^ι`.
 * `TauCeti.algebraicTorusHomotopyEquiv`: the zero locus over `ℂ` is homotopy equivalent to the
   torus `ι → S¹`.
 * `TauCeti.finrank_singularHomology_affineZeroLocus_algebraicTorusEquations`: its Betti numbers are
   binomial coefficients.
+* `TauCeti.nonempty_cell_of_cwComplex_homotopyEquiv_affineZeroLocus_algebraicTorusEquations`:
+  every CW model has a cell of dimension `card ι`.
 * `TauCeti.exists_cwComplex_homotopyEquiv_affineZeroLocus_algebraicTorusEquations`: it has a CW
-  model with no cells above dimension `card ι`, and no CW model has fewer dimensions.
+  model with no cells above dimension `card ι`.
 
 ## References
 
@@ -65,60 +71,18 @@ universe u
 
 namespace TauCeti
 
-section Equations
+section Field
 
-variable (R : Type*) [CommRing R] (ι : Type*)
+variable (K : Type*) [Field K] [TopologicalSpace K] [ContinuousInv₀ K] (ι : Type*)
 
-/-- The equations `xᵢ yᵢ - 1`, for `i : ι`, of the algebraic torus `(Rˣ)^ι` in the affine space
-with coordinates `x = (x_i)` indexed by `Sum.inl` and `y = (y_i)` indexed by `Sum.inr`. -/
-def algebraicTorusEquations (i : ι) : MvPolynomial (ι ⊕ ι) R :=
-  X (Sum.inl i) * X (Sum.inr i) - 1
-
-variable {R ι}
-
-/-- The `i`-th equation of the algebraic torus is `xᵢ yᵢ - 1`. -/
-theorem algebraicTorusEquations_apply (i : ι) :
-    algebraicTorusEquations R ι i = X (Sum.inl i) * X (Sum.inr i) - 1 :=
-  (rfl)
-
-/-- The `i`-th equation of the algebraic torus evaluates at `z` to `xᵢ yᵢ - 1`. -/
-@[simp]
-theorem eval_algebraicTorusEquations (z : ι ⊕ ι → R) (i : ι) :
-    eval z (algebraicTorusEquations R ι i) = z (Sum.inl i) * z (Sum.inr i) - 1 := by
-  simp [algebraicTorusEquations_apply]
-
-/-- A point lies on the algebraic torus exactly when `xᵢ yᵢ = 1` for every `i`. -/
-theorem mem_affineZeroLocus_algebraicTorusEquations {z : ι ⊕ ι → R} :
-    z ∈ affineZeroLocus (algebraicTorusEquations R ι) ↔
-      ∀ i, z (Sum.inl i) * z (Sum.inr i) = 1 := by
-  simp [mem_affineZeroLocus, sub_eq_zero]
-
-/-- **The algebraic torus is a smooth complete intersection.** At every point of the zero locus
-of `xᵢ yᵢ - 1`, the Jacobian matrix of these equations is surjective: the derivative of the
-`i`-th equation in the direction `xᵢ` is the unit `yᵢ`. -/
-theorem mulVec_surjective_jacobiMatrixAt_algebraicTorusEquations [Fintype ι]
-    {z : ι ⊕ ι → R} (hz : z ∈ affineZeroLocus (algebraicTorusEquations R ι)) :
-    Surjective (jacobiMatrixAt (algebraicTorusEquations R ι) z).mulVec := by
-  classical
-  rw [mem_affineZeroLocus_algebraicTorusEquations] at hz
-  refine fun w ↦ ⟨Sum.elim (fun j ↦ w j * z (Sum.inl j)) 0, funext fun i ↦ ?_⟩
-  simp [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, algebraicTorusEquations_apply,
-    Pi.single_apply, apply_ite (MvPolynomial.eval z), ite_mul]
-  linear_combination w i * hz i
-
-end Equations
-
-section Complex
-
-variable (ι : Type u)
-
-/-- The zero locus of `xᵢ yᵢ - 1` in `ℂ^(ι ⊕ ι)` is homeomorphic to `(ℂ ∖ {0})^ι`, by forgetting
-the coordinates `yᵢ = xᵢ⁻¹`. -/
+/-- Over a topological field `K` with continuous inversion away from `0`, the zero locus of
+`xᵢ yᵢ - 1` in `K^(ι ⊕ ι)` is homeomorphic to `(K ∖ {0})^ι`, by forgetting the coordinates
+`yᵢ = xᵢ⁻¹`. -/
 def algebraicTorusHomeomorph :
-    affineZeroLocus (algebraicTorusEquations ℂ ι) ≃ₜ (ι → ({0}ᶜ : Set ℂ)) where
-  toFun z i := ⟨(z : ι ⊕ ι → ℂ) (Sum.inl i),
+    affineZeroLocus (algebraicTorusEquations K ι) ≃ₜ (ι → ({0}ᶜ : Set K)) where
+  toFun z i := ⟨(z : ι ⊕ ι → K) (Sum.inl i),
     left_ne_zero_of_mul_eq_one (mem_affineZeroLocus_algebraicTorusEquations.1 z.property i)⟩
-  invFun w := ⟨Sum.elim (fun i ↦ (w i : ℂ)) fun i ↦ (w i : ℂ)⁻¹,
+  invFun w := ⟨Sum.elim (fun i ↦ (w i : K)) fun i ↦ (w i : K)⁻¹,
     mem_affineZeroLocus_algebraicTorusEquations.2 fun i ↦ mul_inv_cancel₀ (w i).property⟩
   left_inv z := by
     ext (i | i)
@@ -135,26 +99,32 @@ def algebraicTorusHomeomorph :
     · exact (continuous_subtypeVal.comp (continuous_apply i)).inv₀ fun w ↦ (w i).property
 
 @[simp]
-theorem coe_algebraicTorusHomeomorph_apply (z : affineZeroLocus (algebraicTorusEquations ℂ ι))
-    (i : ι) : (algebraicTorusHomeomorph ι z i : ℂ) = (z : ι ⊕ ι → ℂ) (Sum.inl i) :=
+theorem coe_algebraicTorusHomeomorph_apply (z : affineZeroLocus (algebraicTorusEquations K ι))
+    (i : ι) : (algebraicTorusHomeomorph K ι z i : K) = (z : ι ⊕ ι → K) (Sum.inl i) :=
   (rfl)
 
 @[simp]
-theorem coe_algebraicTorusHomeomorph_symm_apply_inl (w : ι → ({0}ᶜ : Set ℂ)) (i : ι) :
-    ((algebraicTorusHomeomorph ι).symm w : ι ⊕ ι → ℂ) (Sum.inl i) = w i :=
+theorem coe_algebraicTorusHomeomorph_symm_apply_inl (w : ι → ({0}ᶜ : Set K)) (i : ι) :
+    ((algebraicTorusHomeomorph K ι).symm w : ι ⊕ ι → K) (Sum.inl i) = w i :=
   (rfl)
 
 @[simp]
-theorem coe_algebraicTorusHomeomorph_symm_apply_inr (w : ι → ({0}ᶜ : Set ℂ)) (i : ι) :
-    ((algebraicTorusHomeomorph ι).symm w : ι ⊕ ι → ℂ) (Sum.inr i) = (w i : ℂ)⁻¹ :=
+theorem coe_algebraicTorusHomeomorph_symm_apply_inr (w : ι → ({0}ᶜ : Set K)) (i : ι) :
+    ((algebraicTorusHomeomorph K ι).symm w : ι ⊕ ι → K) (Sum.inr i) = (w i : K)⁻¹ :=
   (rfl)
+
+end Field
+
+section Complex
+
+variable (ι : Type u)
 
 /-- **The torus model of `(ℂ*)ⁿ`.** The zero locus of `xᵢ yᵢ - 1` in `ℂ^(ι ⊕ ι)` is homotopy
 equivalent to the torus `ι → S¹`, by radial projection `xᵢ ↦ xᵢ / ‖xᵢ‖` of each coordinate `xᵢ`
 onto the unit circle. -/
 def algebraicTorusHomotopyEquiv :
     affineZeroLocus (algebraicTorusEquations ℂ ι) ≃ₕ (ι → ULift.{u} Circle) :=
-  (algebraicTorusHomeomorph ι).toHomotopyEquiv.trans <|
+  (algebraicTorusHomeomorph ℂ ι).toHomotopyEquiv.trans <|
     (ContinuousMap.HomotopyEquiv.piCongrRight fun _ ↦ complSingletonHomotopyEquivSphere 0).trans
       (Homeomorph.piCongrRight fun _ ↦
         Circle.homeomorphSphere.symm.trans Homeomorph.ulift.symm).toHomotopyEquiv
@@ -168,7 +138,31 @@ theorem coe_algebraicTorusHomotopyEquiv_apply
       ‖(z : ι ⊕ ι → ℂ) (Sum.inl i)‖⁻¹ • (z : ι ⊕ ι → ℂ) (Sum.inl i) := by
   -- The product homotopy equivalence acts coordinatewise; it has no evaluation lemma.
   have h : algebraicTorusHomotopyEquiv ι z i = ULift.up (Circle.homeomorphSphere.symm
-      (complSingletonHomotopyEquivSphere (0 : ℂ) (algebraicTorusHomeomorph ι z i))) :=
+      (complSingletonHomotopyEquivSphere (0 : ℂ) (algebraicTorusHomeomorph ℂ ι z i))) :=
+    rfl
+  simp [h]
+
+/-- The homotopy inverse of `TauCeti.algebraicTorusHomotopyEquiv` includes the torus `ι → S¹`
+into `(ℂ*)^ι`; its `xᵢ`-coordinate is the `i`-th point of the torus. -/
+@[simp]
+theorem coe_algebraicTorusHomotopyEquiv_symm_apply_inl (w : ι → ULift.{u} Circle) (i : ι) :
+    ((algebraicTorusHomotopyEquiv ι).symm w : ι ⊕ ι → ℂ) (Sum.inl i) = ((w i).down : ℂ) := by
+  -- The product homotopy equivalence acts coordinatewise; it has no evaluation lemma.
+  have h : ((algebraicTorusHomotopyEquiv ι).symm w : ι ⊕ ι → ℂ) (Sum.inl i) =
+      ((complSingletonHomotopyEquivSphere (0 : ℂ)).symm (Circle.homeomorphSphere (w i).down) :
+        ℂ) :=
+    rfl
+  simp [h]
+
+/-- The homotopy inverse of `TauCeti.algebraicTorusHomotopyEquiv` includes the torus `ι → S¹`
+into `(ℂ*)^ι`; its `yᵢ`-coordinate is the inverse of the `i`-th point of the torus. -/
+@[simp]
+theorem coe_algebraicTorusHomotopyEquiv_symm_apply_inr (w : ι → ULift.{u} Circle) (i : ι) :
+    ((algebraicTorusHomotopyEquiv ι).symm w : ι ⊕ ι → ℂ) (Sum.inr i) = ((w i).down : ℂ)⁻¹ := by
+  -- The product homotopy equivalence acts coordinatewise; it has no evaluation lemma.
+  have h : ((algebraicTorusHomotopyEquiv ι).symm w : ι ⊕ ι → ℂ) (Sum.inr i) =
+      ((complSingletonHomotopyEquivSphere (0 : ℂ)).symm (Circle.homeomorphSphere (w i).down) :
+        ℂ)⁻¹ :=
     rfl
   simp [h]
 
@@ -200,6 +194,15 @@ theorem finrank_singularHomology_affineZeroLocus_algebraicTorusEquations [Finite
   rw [((algebraicTorusHomotopyEquiv ι).singularHomologyIso M q).toLinearEquiv.finrank_eq,
     finrank_singularHomology_pi_circle]
 
+/-- **The top homology of `(ℂ*)ⁿ`.** Over a nontrivial commutative ring `k`, for a finite type
+`ι` and a free coefficient module `M` of finite rank, the singular homology of `(ℂ*)^ι` with
+coefficients in `M` in degree `card ι` is isomorphic to `M`. -/
+theorem nonempty_singularHomology_affineZeroLocus_algebraicTorusEquations_linearEquiv [Finite ι]
+    [Nontrivial k] [Free k M] [Module.Finite k M] :
+    Nonempty ((((singularHomologyFunctor (ModuleCat.{u} k) (Nat.card ι)).obj M).obj
+      (TopCat.of (affineZeroLocus (algebraicTorusEquations ℂ ι)))) ≃ₗ[k] M) :=
+  FiniteDimensional.nonempty_linearEquiv_of_finrank_eq (by simp)
+
 /-- **The top homology of `(ℂ*)ⁿ` is `ℤ`.** For a finite type `ι`, the integral singular homology
 of `(ℂ*)^ι` in degree `card ι` is free of rank one. -/
 theorem nonempty_singularHomology_affineZeroLocus_algebraicTorusEquations_linearEquiv_int
@@ -207,23 +210,21 @@ theorem nonempty_singularHomology_affineZeroLocus_algebraicTorusEquations_linear
     Nonempty ((((singularHomologyFunctor (ModuleCat.{0} ℤ) (Fintype.card ι)).obj
       (ModuleCat.of ℤ ℤ)).obj (TopCat.of (affineZeroLocus (algebraicTorusEquations ℂ ι)))) ≃ₗ[ℤ]
         ℤ) := by
-  have h := finrank_singularHomology_affineZeroLocus_algebraicTorusEquations ι ℤ
-    (ModuleCat.of ℤ ℤ) (Fintype.card ι)
-  rw [Nat.card_eq_fintype_card, Nat.choose_self, one_mul] at h
-  exact ⟨(finBasisOfFinrankEq ℤ _ (h.trans (finrank_self ℤ))).equivFun.trans
-    (LinearEquiv.funUnique (Fin 1) ℤ ℤ)⟩
+  have h := nonempty_singularHomology_affineZeroLocus_algebraicTorusEquations_linearEquiv ι ℤ
+    (ModuleCat.of ℤ ℤ)
+  rwa [Nat.card_eq_fintype_card] at h
 
-/-- **`(ℂ*)ⁿ` has no CW model of dimension less than `n`.** If the zero locus of `xᵢ yᵢ - 1` is
-homotopy equivalent to a CW complex without cells above dimension `d`, then `card ι ≤ d`: the top
-homology group `H_{card ι}` of the torus does not vanish. -/
-theorem card_le_of_cwComplex_homotopyEquiv_affineZeroLocus_algebraicTorusEquations [Fintype ι]
-    {X : Type u} [TopologicalSpace X] [T2Space X] [CWComplex (univ : Set X)]
-    (e : affineZeroLocus (algebraicTorusEquations ℂ ι) ≃ₕ X) {d : ℕ}
-    (hd : ∀ m, d < m → IsEmpty (cell (univ : Set X) m)) :
-    Fintype.card ι ≤ d := by
-  by_contra! hlt
+/-- **Every CW model of `(ℂ*)ⁿ` has an `n`-cell.** If the zero locus of `xᵢ yᵢ - 1` is homotopy
+equivalent to a CW complex, then that complex has a cell of dimension `card ι`: the top homology
+group `H_{card ι}` of the torus does not vanish. -/
+theorem nonempty_cell_of_cwComplex_homotopyEquiv_affineZeroLocus_algebraicTorusEquations
+    [Fintype ι] {X : Type u} [TopologicalSpace X] [T2Space X] [CWComplex (univ : Set X)]
+    (e : affineZeroLocus (algebraicTorusEquations ℂ ι) ≃ₕ X) :
+    Nonempty (cell (univ : Set X) (Fintype.card ι)) := by
+  -- This argument follows the proof of
+  -- `TauCeti.not_exists_cwComplex_homotopyEquiv_isEmpty_cell_gt_compl_zero_fin_two`.
+  by_contra! h
   let K := ULift.{u} ℚ
-  have : IsEmpty (cell (univ : Set X) (Fintype.card ι)) := hd _ hlt
   have hcw := finrank_singularHomology_le_of_cwComplex (univ : Set X) (ModuleCat.of K K)
     (Fintype.card ι)
   rw [Nat.card_of_isEmpty, zero_mul] at hcw
@@ -235,20 +236,27 @@ theorem card_le_of_cwComplex_homotopyEquiv_affineZeroLocus_algebraicTorusEquatio
   have hK : finrank K (ModuleCat.of K K) = 1 := finrank_self K
   omega
 
-/-- **The Andreotti–Frankel bound is sharp for `(ℂ*)ⁿ`.** The zero locus of `xᵢ yᵢ - 1` in
-`ℂ^(ι ⊕ ι)`, of complex dimension `card ι`, is homotopy equivalent to a finite-dimensional
-Hausdorff CW complex without cells above dimension `card ι`, and every CW complex homotopy
-equivalent to it without cells above some dimension `d` has `card ι ≤ d`. -/
+/-- **`(ℂ*)ⁿ` has no CW model of dimension less than `n`.** If the zero locus of `xᵢ yᵢ - 1` is
+homotopy equivalent to a CW complex without cells above dimension `d`, then `card ι ≤ d`. -/
+theorem card_le_of_cwComplex_homotopyEquiv_affineZeroLocus_algebraicTorusEquations [Fintype ι]
+    {X : Type u} [TopologicalSpace X] [T2Space X] [CWComplex (univ : Set X)]
+    (e : affineZeroLocus (algebraicTorusEquations ℂ ι) ≃ₕ X) {d : ℕ}
+    (hd : ∀ m, d < m → IsEmpty (cell (univ : Set X) m)) :
+    Fintype.card ι ≤ d := by
+  by_contra! hlt
+  obtain ⟨c⟩ :=
+    nonempty_cell_of_cwComplex_homotopyEquiv_affineZeroLocus_algebraicTorusEquations ι e
+  exact (hd _ hlt).false c
+
+/-- **The Andreotti–Frankel bound for `(ℂ*)ⁿ`.** The zero locus of `xᵢ yᵢ - 1` in `ℂ^(ι ⊕ ι)`,
+of complex dimension `card ι`, is homotopy equivalent to a finite-dimensional Hausdorff CW complex
+without cells above dimension `card ι`. The bound is sharp by
+`TauCeti.card_le_of_cwComplex_homotopyEquiv_affineZeroLocus_algebraicTorusEquations`. -/
 theorem exists_cwComplex_homotopyEquiv_affineZeroLocus_algebraicTorusEquations [Fintype ι] :
-    (∃ (X : Type u) (_ : TopologicalSpace X) (_ : T2Space X) (_ : CWComplex (univ : Set X)),
+    ∃ (X : Type u) (_ : TopologicalSpace X) (_ : T2Space X) (_ : CWComplex (univ : Set X)),
       RelCWComplex.FiniteDimensional (univ : Set X) ∧
         Nonempty (affineZeroLocus (algebraicTorusEquations ℂ ι) ≃ₕ X) ∧
-        ∀ m, Fintype.card ι < m → IsEmpty (cell (univ : Set X) m)) ∧
-    ∀ (X : Type u) [TopologicalSpace X] [T2Space X] [CWComplex (univ : Set X)] (d : ℕ),
-      Nonempty (affineZeroLocus (algebraicTorusEquations ℂ ι) ≃ₕ X) →
-        (∀ m, d < m → IsEmpty (cell (univ : Set X) m)) → Fintype.card ι ≤ d := by
-  refine ⟨?_, fun X _ _ _ d ⟨e⟩ hd ↦
-    card_le_of_cwComplex_homotopyEquiv_affineZeroLocus_algebraicTorusEquations ι e hd⟩
+        ∀ m, Fintype.card ι < m → IsEmpty (cell (univ : Set X) m) := by
   obtain ⟨X, _, _, _, hfin, he, hcell⟩ := exists_cwComplex_homotopyEquiv_affineZeroLocus
     fun _ hz ↦ mulVec_surjective_jacobiMatrixAt_algebraicTorusEquations (ι := ι) hz
   refine ⟨X, inferInstance, inferInstance, inferInstance, hfin, he, fun m hm ↦ hcell m ?_⟩
