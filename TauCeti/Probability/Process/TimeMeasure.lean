@@ -12,7 +12,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 public import TauCeti.MeasureTheory.Measure.NNReal
 public import Mathlib.MeasureTheory.Function.L2Space
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
 
 /-!
 # Lebesgue time measure on a finite nonnegative horizon
@@ -24,7 +24,7 @@ shorter horizons are recorded explicitly for time-product measures used in stoch
 integration; on `(0, t]` (and `(0, t] × Ω`), cutting off at `(s, ∞)` agrees almost everywhere
 with cutting off at `(s, t]` (`indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure`,
 `indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod`). Integrals for time measure are interval
-integrals over `(0,T]` (`TauCeti.Probability.integral_timeMeasure`), so the time integral
+integrals over `(0,T]` (`TauCeti.Probability.integral_timeMeasure`). The time integral
 `t ↦ ∫_(0,t] g s ds` of a function integrable on every finite horizon is continuous
 (`TauCeti.Probability.continuous_integral_timeMeasure`), and continuous functions lie
 in every `Lᵖ` space of a finite horizon (`Continuous.memLp_timeMeasure`).
@@ -111,6 +111,7 @@ theorem timeMeasure_univ (T : ℝ≥0) : timeMeasure T univ = T := by
     _ = T := by simp
 
 /-- Pushed forward to real time, time measure on `(0,T]` is real Lebesgue measure on `(0,T]`. -/
+@[simp]
 theorem map_coe_timeMeasure (T : ℝ≥0) :
     (timeMeasure T).map ((↑) : ℝ≥0 → ℝ) = volume.restrict (Ioc (0 : ℝ) T) := by
   have hpre : ((↑) : ℝ≥0 → ℝ) ⁻¹' Ioc 0 T = Ioc 0 T := by ext; simp
@@ -126,27 +127,14 @@ theorem integral_timeMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
     NNReal.isClosedEmbedding_coe.measurableEmbedding.integral_map]
   simp
 
-/-- A function is integrable for time measure on `(0,T]` if and only if, extended to real time
-by truncation at zero, it is interval integrable on `[0,T]`. -/
-theorem integrable_timeMeasure_iff {E : Type*} [NormedAddCommGroup E] {g : ℝ≥0 → E} {T : ℝ≥0} :
-    Integrable g (timeMeasure T) ↔ IntervalIntegrable (fun r : ℝ ↦ g r.toNNReal) volume 0 T := by
-  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le T.coe_nonneg, IntegrableOn,
-    ← map_coe_timeMeasure, NNReal.isClosedEmbedding_coe.measurableEmbedding.integrable_map_iff]
-  simp [Function.comp_def]
-
 /-- The time integral `t ↦ ∫_(0,t] g s ds` of a function integrable on every finite horizon is
 continuous in its horizon. -/
 theorem continuous_integral_timeMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {g : ℝ≥0 → E} (hg : ∀ T, Integrable g (timeMeasure T)) :
     Continuous fun t ↦ ∫ s, g s ∂timeMeasure t := by
-  simp_rw [integral_timeMeasure]
-  refine continuous_iff_continuousAt.2 fun t ↦ ?_
-  have hc := intervalIntegral.continuousOn_primitive_interval'
-    (integrable_timeMeasure_iff.1 (hg (t + 1))) left_mem_uIcc
-  refine (hc.comp NNReal.continuous_coe.continuousOn fun s hs ↦ ?_).continuousAt
-    (Iic_mem_nhds (lt_add_one t))
-  rw [uIcc_of_le (t + 1).coe_nonneg]
-  exact ⟨s.coe_nonneg, NNReal.coe_le_coe.2 hs⟩
+  simpa only [timeMeasure_eq_nnvolume_restrict] using
+    continuous_integral_Ioc (μ := TauCeti.nnvolume) (a := 0) fun b ↦
+      (timeMeasure_eq_nnvolume_restrict b ▸ hg b : Integrable g _)
 
 /-- Finite time horizons have finite time mass. -/
 instance (T : ℝ≥0) : IsFiniteMeasure (timeMeasure T) :=
