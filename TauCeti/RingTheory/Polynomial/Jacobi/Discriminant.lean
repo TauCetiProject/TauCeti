@@ -16,16 +16,13 @@ import TauCeti.RingTheory.Polynomial.Resultant.Basic
 /-!
 # The discriminant of the Jacobi polynomials
 
-This file computes the discriminant of the Jacobi polynomial `Pₙ^{(α,β)} = Polynomial.jacobi α β n`:
+This file computes the discriminant of the Jacobi polynomial `Pₙ^{(α,β)} = Polynomial.jacobi α β n`.
 
-`discr Pₙ^{(α,β)} = 2^{-n(n-1)} ∏_{ν=1}^{n} ν^{ν-2n+2} (ν+α)^{ν-1} (ν+β)^{ν-1} (n+ν+α+β)^{n-ν}`.
-
-* `Polynomial.discr_jacobi`: the formula over a field of characteristic zero, for parameters with
+* `Polynomial.discr_jacobi`: a product formula over a field of characteristic zero, if
   `(n + α + β + 1)ₙ ≠ 0`, which means that `Pₙ^{(α,β)}` has degree `n`.
 * `Polynomial.discr_jacobi_real`: the case of real parameters with `-2 < α + β`.
 
-The proof is by induction on `n`: the derivative formula and the raising relation express the
-discriminant of `Pₙ₊₁^{(α,β)}` through that of `Pₙ^{(α+1,β+1)}` and its values at `±1`.
+The proof is by induction on `n`, with the derivative formula and the raising relation.
 
 ## References
 
@@ -37,18 +34,19 @@ open scoped Nat
 
 namespace Polynomial
 
-/-- If the degree hypothesis holds for `Pₙ₊₁^{(α,β)}`, then it holds for `Pₙ^{(α+1,β+1)}`. -/
-private theorem ascPochhammer_smeval_ne_zero_of_succ {R : Type*} [CommRing R] {α β : R} {n : ℕ}
-    (h : (ascPochhammer R (n + 1)).smeval ((n + 1 : ℕ) + α + β + 1) ≠ 0) :
-    (ascPochhammer R n).smeval (n + (α + 1) + (β + 1) + 1) ≠ 0 := by
-  rw [← eval_eq_smeval, TauCeti.ascPochhammer_succ_eval_left, eval_eq_smeval] at h
-  convert right_ne_zero_of_mul h using 2
-  push_cast; ring
+/-- The resultant of `(X - 1) (X + 1) p + f q` and `f` is `f(1) f(-1)` times that of `p` and `f`. -/
+private theorem resultant_mul_add_mul_self {R : Type*} [CommRing R] {f p q : R[X]} {n : ℕ}
+    (hn : 0 < n) (hf : f.natDegree ≤ n) (hp : p.natDegree ≤ n - 1) (hq : q.natDegree ≤ 1) :
+    ((X - C 1) * (X + C 1) * p + f * q).resultant f (n + 1) n =
+      f.eval 1 * f.eval (-1) * p.resultant f (n - 1) n := by
+  rw [resultant_add_mul_left _ _ _ _ _ (by omega) hf, show n + 1 = 1 + 1 + (n - 1) by omega,
+    resultant_mul_left_of_natDegree_le (by compute_degree) hp hf,
+    resultant_mul_left_of_natDegree_le (natDegree_X_sub_C_le _) (by compute_degree) hf,
+    resultant_X_sub_C_left _ _ _ hf, resultant_X_add_C_left _ _ _ hf]
 
 variable {K : Type*} [Field K] [CharZero K]
 
-/-- The recursion for the discriminant of the Jacobi polynomials, from index `n` and parameters
-`(α + 1, β + 1)` to index `n + 1` and parameters `(α, β)`, if `Pₙ₊₁^{(α,β)}` has degree `n + 1`. -/
+/-- The discriminant of `Pₙ₊₁^{(α,β)}`, of degree `n + 1`, through that of `Pₙ^{(α+1,β+1)}`. -/
 private theorem discr_jacobi_succ {α β : K} {n : ℕ}
     (h : (ascPochhammer K (n + 1)).smeval ((n + 1 : ℕ) + α + β + 1) ≠ 0) :
     2 ^ (2 * n) * (n + 1) ^ n * (jacobi α β (n + 1)).discr =
@@ -79,18 +77,14 @@ private theorem discr_jacobi_succ {α β : K} {n : ℕ}
   rw [hder, resultant_C_mul_right, hG] at hA
   -- The raising relation computes the resultant of `g` and `f`.
   rw [eq_sub_iff_add_eq, nsmul_eq_mul, ← C_eq_natCast, mul_comm _ f, ← C_1] at hr
-  have hR := resultant_C_mul_left g f (n + 1) n ((2 * (n + 1) : ℕ) : K)
-  rw [← hr, resultant_add_mul_left _ _ _ _ _ (by rw [add_comm]; gcongr; compute_degree) hf.le,
-    show n + 1 = 1 + 1 + (n - 1) by omega, resultant_mul_left_of_natDegree_le (by compute_degree)
-      (hf ▸ natDegree_derivative_le f) hf.le,
-    resultant_mul_left_of_natDegree_le (natDegree_X_sub_C_le _) (natDegree_X_add_C _).le hf.le,
-    resultant_X_sub_C_left _ _ _ hf.le, resultant_X_add_C_left _ _ _ hf.le, resultant_comm, hB,
-    mul_comm (n - 1), (Nat.even_mul_pred_self n).neg_one_pow, one_mul, hev,
-    show 1 + 1 + (n - 1) = n + 1 by omega] at hR
+  have hq : (C (β + 1) * (X - C 1) + C (α + 1) * (X + C 1)).natDegree ≤ 1 := by compute_degree
+  have hR := resultant_mul_add_mul_self hn hf.le (hf ▸ natDegree_derivative_le f) hq
+  rw [hr, resultant_C_mul_left, hev, resultant_comm (derivative f), hB, mul_comm (n - 1),
+    (Nat.even_mul_pred_self n).neg_one_pow, one_mul] at hR
   push_cast [mul_pow] at hR
   refine mul_left_cancel₀ (a := (-1) ^ (n * (n - 1) / 2) * (-1) ^ n * g.coeff (n + 1) * 2)
     (by simp [hlg]) ?_
-  linear_combination -(2 ^ n * (n + 1) ^ n) * hA - (n + α + β + 2) ^ (n + 1) * hR -
+  linear_combination -(2 ^ n * (n + 1) ^ n) * hA + (n + α + β + 2) ^ (n + 1) * hR -
     (n + α + β + 2) ^ n * (-1) ^ (n * (n - 1) / 2) * (-1) ^ n * f.discr *
       ((ascPochhammer K n).smeval (α + 2) * (ascPochhammer K n).smeval (β + 2) / n ! ^ 2) * hlc
 
