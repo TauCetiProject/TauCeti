@@ -16,6 +16,7 @@ import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Character
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Idempotent.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank.Continuous
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.RepresentationTheory.Symmetric.FrobeniusCharacteristic
 
@@ -25,15 +26,16 @@ import TauCeti.RepresentationTheory.Symmetric.FrobeniusCharacteristic
 Let `ι` be a finite linearly ordered alphabet of positive letters with weights `p : ι → R`. The
 atomic trace `x ↦ tr (ρ(x) * D)` on the Hecke algebra on `n` strands is a trace form, so on a
 split semisimple fibre it is a combination of the irreducible characters `χ^λ`. Its coefficients
-are the values `s_λ(p)` of the Schur polynomials:
+there are the values `s_λ(p)` of the Schur polynomials:
 
 `tr (ρ(x) * D) = ∑_λ s_λ(p) χ^λ(x)`.
 
-This is the character form of the decomposition of tensor space under the Hecke algebra (quantum
-Schur–Weyl duality): `S^λ` occurs in the span of the words with a given content as often as there
-are semistandard tableaux of shape `λ` with that content. This file proves it over `ℝ` at every
-`q > 0`; the case of an arbitrary commutative ring follows by polynomiality
-(`TauCeti.TypeAHeckeAlgebra.atomicTrace_eq_sum_aeval_schurPoly_mul_murphyCharacter`).
+On a split semisimple fibre this is the character form of the decomposition of tensor space under
+the Hecke algebra (quantum Schur–Weyl duality): `S^λ` occurs in the span of the words with a given
+content as often as there are semistandard tableaux of shape `λ` with that content. This file proves
+the expansion over `ℝ` at every `q > 0`. It follows by polynomiality that over every commutative
+ring and at every unit `q` the same expansion holds with `χ^λ` the character of the Specht module
+`S^λ` (`TauCeti.TypeAHeckeAlgebra.atomicTrace_eq_sum_aeval_schurPoly_mul_murphyCharacter`).
 
 At `q = 1` the atomic model is conjugate to the permutation of the letters of a word, so the trace
 of `T_σ` is the power-sum product over the cycle type of `σ`, and the expansion is Frobenius's
@@ -98,20 +100,22 @@ variable {K : Type*} [Field K] [CharZero K]
 
 /-- **The Schur expansion of the atomic trace at `q = 1`**, over a field of characteristic zero:
 `tr (ρ(x) * D) = ∑_λ s_λ(p) χ^λ(x)`. This is Frobenius's formula. -/
-private theorem atomicTrace_one_eq_sum_aeval_schurPoly_mul_seminormalCharacter
-    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent (((1 : Kˣ) : K) ^ 2) d ≠ 0) (p : ι → K)
+private theorem atomicTrace_one_eq_sum_aeval_schurPoly_mul_seminormalCharacter (p : ι → K)
     (x : TypeAHeckeAlgebra K (1 : Kˣ) n) :
     atomicTrace (fun _ ↦ True) (1 : Kˣ) p n x =
-      ∑ l : n.Partition, MvPolynomial.aeval p (schurPoly ι K l) * seminormalCharacter hn l x := by
+      ∑ l : n.Partition, MvPolynomial.aeval p (schurPoly ι K l) *
+        seminormalCharacter (additiveContent_sq_ne_zero_of_eq_inv inv_one.symm) l x := by
   suffices h : atomicTrace (fun _ ↦ True) (1 : Kˣ) p n =
-      ∑ l : n.Partition, MvPolynomial.aeval p (schurPoly ι K l) • seminormalCharacter hn l by
+      ∑ l : n.Partition, MvPolynomial.aeval p (schurPoly ι K l) •
+        seminormalCharacter (additiveContent_sq_ne_zero_of_eq_inv inv_one.symm) l by
     simpa using LinearMap.congr_fun h x
   refine (basisTw 1 (permCoxeterSystem n)).ext fun σ ↦ ?_
   have hσ : ConjClasses.mk σ = partitionEquivConjClasses n
       ((partitionEquivConjClasses n).symm (ConjClasses.mk σ)) :=
     ((partitionEquivConjClasses n).apply_symm_apply _).symm
   have hχ (l : n.Partition) :
-      seminormalCharacter hn l (Tw 1 (permCoxeterSystem n) σ) = (spechtChar l σ : K) := by
+      seminormalCharacter (additiveContent_sq_ne_zero_of_eq_inv inv_one.symm) l
+        (Tw (1 : Kˣ) (permCoxeterSystem n) σ) = (spechtChar l σ : K) := by
     rw [← character_groupRepresentationEquiv_seminormalBlockRep_one, Representation.character,
       groupRepresentationEquiv_apply, trace_seminormalBlockRep]
   simp only [coe_basisTw, atomicTrace_one_Tw, LinearMap.sum_apply, LinearMap.smul_apply, hχ]
@@ -161,9 +165,9 @@ private theorem atomicTrace_eq_sum_content (q : ℝˣ) (p : ι → ℝ) (x : Typ
   rw [atomicTrace_eq_sum, ← Finset.sum_fiberwise_of_maps_to
     (fun w _ ↦ Finset.mem_image_of_mem (fun w : Fin n → ι ↦ univ.val.map w) (mem_univ w))]
   refine Finset.sum_congr rfl fun d _ ↦ ?_
-  rw [Matrix.trace, Finset.mul_sum, Finset.sum_filter]
+  rw [contentProj, Matrix.trace_mul_diagonal, Finset.mul_sum, Finset.sum_filter]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
-  rw [Matrix.diag_apply, contentProj, Matrix.mul_diagonal, wordMatrix_apply]
+  rw [wordMatrix_apply]
   simp only [Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply]
   split_ifs with h
   · rw [← h, Multiset.map_map, mul_one, mul_comm, Finset.prod_eq_multiset_prod,
@@ -191,25 +195,25 @@ private theorem continuous_wordMatrix_Tw {X : Type*} [TopologicalSpace X] {q : X
 
 /-- The matrix of a path idempotent on words, read off its regular projector. -/
 private theorem wordMatrix_seminormalPathIdempotent (q : ℝˣ) (hq : 0 < (q : ℝ))
-    (hn : ∀ d : ℕ, 0 < d → d ≤ n + 1 → additiveContent ((q : ℝ) ^ 2) d ≠ 0)
     (t : Σ μ : (n + 1).Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) :
-    wordMatrix (ι := ι) q (seminormalPathIdempotent hn t) =
+    wordMatrix (ι := ι) q (seminormalPathIdempotent (additiveContent_sq_ne_zero hq) t) =
       ∑ σ, regularPathProjector ((q : ℝ) ^ 2) t σ 1 •
         wordMatrix q (Tw q (permCoxeterSystem (n + 1)) σ) := by
   conv_lhs => rw [← (basisTw q (permCoxeterSystem (n + 1))).sum_repr
-    (seminormalPathIdempotent hn t)]
-  simp only [map_sum, map_smul, coe_basisTw, regularPathProjector_eq_leftMulMatrix q hq hn,
+    (seminormalPathIdempotent (additiveContent_sq_ne_zero hq) t)]
+  simp only [map_sum, map_smul, coe_basisTw,
+    regularPathProjector_eq_leftMulMatrix q hq (additiveContent_sq_ne_zero hq),
     Algebra.leftMulMatrix_eq_repr_mul, Tw_one, mul_one]
 
 omit [Fintype ι] in
 /-- The atomic trace of a path idempotent does not depend on the positive real parameter. -/
 private theorem atomicTrace_seminormalPathIdempotent_eq [Finite ι] (p : ι → ℝ) (q : ℝˣ)
     (hq : 0 < (q : ℝ))
-    (hn : ∀ d : ℕ, 0 < d → d ≤ n + 1 → additiveContent ((q : ℝ) ^ 2) d ≠ 0)
-    (hn₁ : ∀ d : ℕ, 0 < d → d ≤ n + 1 → additiveContent (((1 : ℝˣ) : ℝ) ^ 2) d ≠ 0)
     (t : Σ μ : (n + 1).Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) :
-    atomicTrace (fun _ ↦ True) q p (n + 1) (seminormalPathIdempotent hn t) =
-      atomicTrace (fun _ ↦ True) 1 p (n + 1) (seminormalPathIdempotent hn₁ t) := by
+    atomicTrace (fun _ ↦ True) q p (n + 1)
+        (seminormalPathIdempotent (additiveContent_sq_ne_zero hq) t) =
+      atomicTrace (fun _ ↦ True) 1 p (n + 1)
+        (seminormalPathIdempotent (additiveContent_sq_ne_zero_of_eq_inv inv_one.symm) t) := by
   have := Fintype.ofFinite ι
   let u (s : Set.Ioi (0 : ℝ)) : ℝˣ := Units.mk0 s s.property.ne'
   have hu : Continuous fun s ↦ (u s : ℝ) := continuous_subtypeVal
@@ -242,37 +246,41 @@ private theorem atomicTrace_seminormalPathIdempotent_eq [Finite ι] (p : ι → 
     subst h
     rfl
   have h (d : Multiset ι) := key d ⟨q, hq⟩ ⟨1, one_pos⟩
-  simp only [hval ⟨q, hq⟩ q (Units.ext rfl) hn, hval ⟨1, one_pos⟩ 1 (Units.ext rfl) hn₁] at h
+  simp only [hval ⟨q, hq⟩ q (Units.ext rfl) (additiveContent_sq_ne_zero hq),
+    hval ⟨1, one_pos⟩ 1 (Units.ext rfl)
+      (additiveContent_sq_ne_zero_of_eq_inv inv_one.symm)] at h
   simp only [atomicTrace_eq_sum_content, h]
 
 /-- **The Schur expansion of the atomic trace at a positive real parameter**: on an alphabet of
 positive letters with weights `p`, `tr (ρ(x) * D) = ∑_λ s_λ(p) χ^λ(x)`, the sum over the partitions
-`λ` of `n`. It is the step from which the expansion over every field,
-`TauCeti.TypeAHeckeAlgebra.atomicTrace_eq_sum_aeval_schurPoly_mul_seminormalCharacter`, follows by
-polynomiality. -/
+`λ` of `n`. It is the step from which polynomiality gives the expansion in the Specht characters
+over every commutative ring,
+`TauCeti.TypeAHeckeAlgebra.atomicTrace_eq_sum_aeval_schurPoly_mul_murphyCharacter`, and hence the
+expansion in the irreducible characters over every field in which the `Q`-integers `[d]_Q`,
+`0 < d ≤ n`, `Q = q ^ 2`, are nonzero,
+`TauCeti.TypeAHeckeAlgebra.atomicTrace_eq_sum_aeval_schurPoly_mul_seminormalCharacter`. -/
 theorem atomicTrace_eq_sum_aeval_schurPoly_mul_seminormalCharacter_of_pos {q : ℝˣ}
-    (hq : 0 < (q : ℝ)) (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : ℝ) ^ 2) d ≠ 0)
-    (p : ι → ℝ) (x : TypeAHeckeAlgebra ℝ q n) :
+    (hq : 0 < (q : ℝ)) (p : ι → ℝ) (x : TypeAHeckeAlgebra ℝ q n) :
     atomicTrace (fun _ ↦ True) q p n x =
-      ∑ l : n.Partition, MvPolynomial.aeval p (schurPoly ι ℝ l) * seminormalCharacter hn l x := by
-  have hn₁ := additiveContent_sq_ne_zero (q := ((1 : ℝˣ) : ℝ)) one_pos (m := n)
-  have h1 := atomicTrace_one_eq_sum_aeval_schurPoly_mul_seminormalCharacter (ι := ι) hn₁ p
+      ∑ l : n.Partition, MvPolynomial.aeval p (schurPoly ι ℝ l) *
+        seminormalCharacter (additiveContent_sq_ne_zero hq) l x := by
+  have h1 := atomicTrace_one_eq_sum_aeval_schurPoly_mul_seminormalCharacter
+    (ι := ι) (K := ℝ) (n := n) p
   cases n with
   | zero =>
     -- The Hecke algebra on no strands is spanned by `1`.
-    have hx := (basisTw q (permCoxeterSystem 0)).sum_repr x
-    rw [Fintype.sum_unique, coe_basisTw, Equiv.Perm.default_eq, Tw_one] at hx
+    obtain ⟨r, rfl⟩ := algebraMap_surjective_of_le_one (Nat.zero_le 1) x
     have h1 := h1 1
     simp only [atomicTrace_one, seminormalCharacter_one] at h1
-    rw [← hx]
-    simp only [map_smul, atomicTrace_one, seminormalCharacter_one, h1, Finset.smul_sum,
-      mul_smul_comm]
+    simp only [Algebra.algebraMap_eq_smul_one, map_smul, atomicTrace_one, seminormalCharacter_one,
+      h1, Finset.smul_sum, mul_smul_comm]
   | succ n =>
-    rw [apply_eq_sum_mul_seminormalCharacter hn (atomicTrace_mul_comm _ q p)
+    rw [apply_eq_sum_mul_seminormalCharacter (additiveContent_sq_ne_zero hq)
+      (atomicTrace_mul_comm _ q p)
       (fun _ ↦ StandardYoungTableau.rowSuperstandard _)]
     refine Finset.sum_congr rfl fun l _ ↦ congrArg (· * _) ?_
     -- The coefficient of `χ^λ` is the one at `q = 1`.
-    rw [atomicTrace_seminormalPathIdempotent_eq p q hq hn hn₁, h1,
+    rw [atomicTrace_seminormalPathIdempotent_eq p q hq, h1,
       sum_mul_seminormalCharacter_seminormalPathIdempotent]
 
 end Real

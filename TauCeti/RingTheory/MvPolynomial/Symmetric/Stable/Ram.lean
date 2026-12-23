@@ -30,6 +30,7 @@ split semisimple fibre this is the irreducible character of shape `λ`.
 ## Main results
 
 * `TauCeti.aeval_snoc_zero_ramPsum`, `TauCeti.aeval_snoc_zero_ramPsumPart`: stability.
+* `TauCeti.stableRamPsum_zero_right`, `TauCeti.stableRamPsum_one_right`: `q_0 = 0` and `q_1 = p_1`.
 * `TauCeti.stableRamPsum_one_left`, `TauCeti.stableRamPsumPart_one_left`: at `Q = 1`, `q_m = p_m`
   and `q_μ = p_μ`.
 * `TauCeti.SymmetricFunction.of_stableRamPsumPart`: `q_μ = q_(μ₁) q_(μ₂) ⋯` in `Λ_R`.
@@ -96,6 +97,16 @@ theorem coe_stableSymmetricProj_stableRamPsumPart (Q : R) {n : ℕ} (μ : n.Part
     (stableSymmetricProj R n d (stableRamPsumPart R Q μ) : MvPolynomial (Fin d) R) =
       ramPsumPart (Fin d) R Q μ := by
   rw [stableRamPsumPart, stableSymmetricProj_mk]
+
+/-- The symmetric function `q_0` vanishes. -/
+@[simp]
+theorem stableRamPsum_zero_right (Q : R) : stableRamPsum R Q 0 = 0 :=
+  stableSymmetricSubmodule_ext fun d => Subtype.ext <| by simp
+
+/-- The symmetric function `q_1` is the power sum `p_1`, at every parameter `Q`. -/
+@[simp]
+theorem stableRamPsum_one_right (Q : R) : stableRamPsum R Q 1 = stablePsum R one_ne_zero :=
+  stableSymmetricSubmodule_ext fun d => Subtype.ext <| by simp
 
 /-- At `Q = 1` the symmetric function `q_m`, `m ≠ 0`, is the power sum `p_m`. -/
 theorem stableRamPsum_one_left {m : ℕ} (hm : m ≠ 0) : stableRamPsum R 1 m = stablePsum R hm :=

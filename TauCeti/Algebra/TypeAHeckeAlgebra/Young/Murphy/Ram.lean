@@ -88,8 +88,7 @@ private theorem ramPsumPart_eq_sum_of_real (σ : Type*) [Fintype σ] [LinearOrde
         ((stageEquiv ℝ q n).symm ⟨cycleBlock q μ, cycleBlock_mem_stage μ⟩)) * schurPoly σ ℝ l := by
   refine MvPolynomial.funext fun p ↦ ?_
   have h := atomicTrace_cycleBlock_eq_aeval_ramPsumPart q p μ
-  rw [atomicTrace_eq_sum_aeval_schurPoly_mul_seminormalCharacter_of_pos hq
-    (additiveContent_sq_ne_zero hq)] at h
+  rw [atomicTrace_eq_sum_aeval_schurPoly_mul_seminormalCharacter_of_pos hq] at h
   simp only [← coe_aeval_eq_eval, RingHom.coe_coe, map_sum, map_mul, aeval_C,
     Algebra.algebraMap_self, RingHom.id_apply, ← h,
     murphyCharacter_eq_seminormalCharacter (additiveContent_sq_ne_zero hq)]
