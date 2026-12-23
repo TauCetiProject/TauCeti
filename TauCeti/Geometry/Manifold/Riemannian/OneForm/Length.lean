@@ -39,16 +39,18 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {α : RoughForm I M ℝ 1} {f : M → ℝ} {U : Set M} {γ : ℝ → M}
   {s T : Set ℝ} {a b c : ℝ}
 
-/-- On any measurable selection of interior times where the dual norm is at least `c > 0`,
+/-- On any set of interior times where the dual norm is at least `c > 0`,
 the length of a negative-dual trajectory is bounded by its total potential drop divided by `c`.
 The primitive is only required on the region containing the finite trajectory segment. -/
 theorem IsPrimitiveOn.setLIntegral_enorm_curveVelocity_le_of_le_norm_metricDual
     (hf : IsPrimitiveOn α f U) (hα : IsSmoothForm I 0 α)
     (hγ : IsMIntegralCurveOn γ (-α.metricDual) s) (hU : MapsTo γ (Icc a b) U)
-    (hab : a ≤ b) (hseg : Icc a b ⊆ s) (hT : MeasurableSet T) (hTab : T ⊆ Ioo a b)
-    (hc : 0 < c) (hbound : ∀ t ∈ T, c ≤ ‖α.metricDual (γ t)‖) :
+    (hseg : Icc a b ⊆ s) (hTab : T ⊆ Ioo a b) (hc : 0 < c)
+    (hbound : ∀ t ∈ T, c ≤ ‖α.metricDual (γ t)‖) :
     (∫⁻ t in T, ‖Manifold.curveVelocity I γ t‖ₑ) ≤
       ENNReal.ofReal ((f (γ a) - f (γ b)) / c) := by
+  rcases lt_or_ge b a with hab | hab
+  · simp [subset_empty_iff.1 (hTab.trans_eq (Ioo_eq_empty hab.not_gt))]
   have hcont : ContinuousOn (fun t ↦ ‖α.metricDual (γ t)‖ ^ 2 / c) (Icc a b) :=
     ((hα.continuous_norm_metricDual.comp_continuousOn hγ.continuousOn).pow 2
       |>.div_const c).mono hseg
@@ -63,8 +65,8 @@ theorem IsPrimitiveOn.setLIntegral_enorm_curveVelocity_le_of_le_norm_metricDual
   calc
     (∫⁻ t in T, ‖Manifold.curveVelocity I γ t‖ₑ) ≤
         ∫⁻ t in T, ENNReal.ofReal (‖α.metricDual (γ t)‖ ^ 2 / c) := by
-      apply setLIntegral_mono' hT
-      intro t ht
+      refine setLIntegral_mono_ae (hint.mono_set hTab).aemeasurable.ennreal_ofReal
+        (ae_of_all _ fun t ht ↦ ?_)
       have ht' := hTab ht
       have hs : s ∈ 𝓝 t := mem_of_superset (Ioo_mem_nhds ht'.1 ht'.2)
         (Ioo_subset_Icc_self.trans hseg)
@@ -88,12 +90,12 @@ Riemannian path length is bounded by the potential drop divided by `c`. -/
 theorem IsPrimitiveOn.pathELength_le_of_le_norm_metricDual
     (hf : IsPrimitiveOn α f U) (hα : IsSmoothForm I 0 α)
     (hγ : IsMIntegralCurveOn γ (-α.metricDual) s) (hU : MapsTo γ (Icc a b) U)
-    (hab : a ≤ b) (hseg : Icc a b ⊆ s) (hc : 0 < c)
+    (hseg : Icc a b ⊆ s) (hc : 0 < c)
     (hbound : ∀ t ∈ Ioo a b, c ≤ ‖α.metricDual (γ t)‖) :
     Manifold.pathELength I γ a b ≤ ENNReal.ofReal ((f (γ a) - f (γ b)) / c) := by
   rw [Manifold.pathELength_eq_setLIntegral_enorm_curveVelocity_Ioo]
-  exact hf.setLIntegral_enorm_curveVelocity_le_of_le_norm_metricDual hα hγ hU hab hseg
-    measurableSet_Ioo Subset.rfl hc hbound
+  exact hf.setLIntegral_enorm_curveVelocity_le_of_le_norm_metricDual hα hγ hU hseg
+    Subset.rfl hc hbound
 
 end TauCeti
 
@@ -105,7 +107,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)]
   {F G N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [TopologicalSpace G] {J : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N]
-  [IsManifold J 1 N] [T2Space N] [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+  [IsManifold J 1 N] [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
   [IsContMDiffRiemannianBundle J 0 F (fun y : N ↦ TangentSpace J y)]
   {p : M → N} {α : RoughForm J N ℝ 1} {K : Set N}
 
@@ -117,7 +119,7 @@ theorem exists_pos_setLIntegral_enorm_curveVelocity_le_of_isCompact
     (hK : IsCompact K) (hK₀ : ∀ y ∈ K, α y ≠ 0) :
     ∃ c : ℝ, 0 < c ∧ ∀ {f : M → ℝ} {U : Set M},
       IsPrimitiveOn (mpullback I J p α) f U →
-      ∀ {γ : ℝ → M} {a b : ℝ}, a ≤ b →
+      ∀ {γ : ℝ → M} {a b : ℝ},
         IsMIntegralCurveOn γ (-(mpullback I J p α).metricDual) (Icc a b) →
         MapsTo γ (Icc a b) U →
         (∫⁻ t in Ioo a b ∩ (p ∘ γ) ⁻¹' K, ‖Manifold.curveVelocity I γ t‖ₑ) ≤
@@ -125,16 +127,9 @@ theorem exists_pos_setLIntegral_enorm_curveVelocity_le_of_isCompact
   obtain ⟨c, hc, hmin⟩ := hα.exists_pos_le_norm_metricDual hK hK₀
   have hαp : IsSmoothForm I 0 (mpullback I J p α) :=
     hα.mpullback (hp.contMDiff.of_le (by simp))
-  refine ⟨c, hc, fun {f U} hf {γ a b} hab hγ hU ↦ ?_⟩
-  have hproj := hp.contMDiff.continuous.comp_continuousOn (hγ.continuousOn.mono Ioo_subset_Icc_self)
-  have hW := hproj.isOpen_inter_preimage isOpen_Ioo hK.isClosed.isOpen_compl
-  have hT : MeasurableSet (Ioo a b ∩ (p ∘ γ) ⁻¹' K) := by
-    convert (measurableSet_Ioo (a := a) (b := b)).diff hW.measurableSet using 1
-    ext t
-    simp only [mem_inter_iff, mem_preimage, Set.mem_sdiff, mem_compl_iff]
-    tauto
-  refine hf.setLIntegral_enorm_curveVelocity_le_of_le_norm_metricDual hαp hγ hU hab
-    Subset.rfl hT inter_subset_left hc fun t ht ↦ ?_
+  refine ⟨c, hc, fun {f U} hf {γ a b} hγ hU ↦ ?_⟩
+  refine hf.setLIntegral_enorm_curveVelocity_le_of_le_norm_metricDual hαp hγ hU
+    Subset.rfl inter_subset_left hc fun t ht ↦ ?_
   have hd := hp.norm_mfderiv (γ t) ((mpullback I J p α).metricDual (γ t))
   rw [hp.mfderiv_metricDual_mpullback] at hd
   rw [← hd]
