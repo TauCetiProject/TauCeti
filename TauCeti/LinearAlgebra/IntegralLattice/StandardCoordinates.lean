@@ -54,7 +54,7 @@ Cartan matrix computable from that matrix alone.
   this computes in the weight lattice with an integral multiple of the inverse Cartan matrix.
 * `TauCeti.IntegralLattice.mem_ofGramMatrix_basisFun_dualCarrier_of_mul_eq_smul_one` and
   `TauCeti.IntegralLattice.form_ofGramMatrix_basisFun_of_mul_eq_smul_one`: if `G M = d • 1` over
-  `ℤ` with `d ≠ 0`, the columns of `M / d` are the dual basis vectors.
+  `ℤ`, the columns of `M / d` are dual-integral, and for `d ≠ 0` they are the dual basis vectors.
 -/
 
 public section
@@ -281,11 +281,15 @@ theorem apply_eq_sum_mul_form_ofGramMatrix_basisFun_div (hd : d ≠ 0) (x : ι �
     ite_true]
   field_simp
 
-/-- If `G M = d • 1` over `ℤ` with `d ≠ 0`, the `i`-th column of `M / d` lies in the dual of the
-Gram-matrix lattice. -/
-theorem mem_ofGramMatrix_basisFun_dualCarrier_of_mul_eq_smul_one (hd : d ≠ 0) (i : ι) :
-    (fun j ↦ (M j i : ℚ) / d) ∈ (ofGramMatrix (Pi.basisFun ℚ ι) G hG).dualCarrier :=
-  mem_ofGramMatrix_basisFun_dualCarrier_of_sum_eq_ite G hG _ i
+/-- If `G M = d • 1` over `ℤ`, the `i`-th column of `M / d` lies in the dual of the Gram-matrix
+lattice. For `d = 0` this column is `0`, by the convention `x / 0 = 0`. -/
+theorem mem_ofGramMatrix_basisFun_dualCarrier_of_mul_eq_smul_one (i : ι) :
+    (fun j ↦ (M j i : ℚ) / d) ∈ (ofGramMatrix (Pi.basisFun ℚ ι) G hG).dualCarrier := by
+  rcases eq_or_ne d 0 with rfl | hd
+  · have h0 : (fun j ↦ (M j i : ℚ) / (0 : ℤ)) = 0 := funext fun j ↦ by simp
+    rw [h0]
+    exact zero_mem _
+  exact mem_ofGramMatrix_basisFun_dualCarrier_of_sum_eq_ite G hG _ i
     (Matrix.sum_mul_apply_div_eq_ite_of_mul_eq_smul_one G d hd hM i)
 
 /-- If `G M = d • 1` over `ℤ` with `d ≠ 0`, the `i`-th column of `M / d` is the dual vector of the

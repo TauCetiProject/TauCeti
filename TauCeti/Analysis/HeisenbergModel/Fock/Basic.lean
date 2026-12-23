@@ -77,6 +77,8 @@ jointly continuous representation `ω_ε` of `U(ε)` on the Fock space `𝓕(ε)
   columns between index sets of the same size preserves the measure `π^{-|ι|} dx`.
 * `TauCeti.Fock.heisenbergDatum_mul_gaussian`, `TauCeti.Fock.isVacuum_gaussian`: the reproducing
   kernel of the Gaussian, and the Gaussian is a vacuum.
+* `TauCeti.Fock.heisenbergRep_vacuum_apply_of_signMatrix_mulVec_eq`: the values
+  `exp (x* y - (|x|² + |y|²) / 2)` of the translate of the vacuum by a vector `y` with `ε y = y`.
 * `TauCeti.Fock.measurePreserving_holomorphicCoord`: `ζ` preserves the measure `π^{-|ι|} dx`.
 * `TauCeti.Fock.cocycle_multiplier`: the cocycle of `Δ_∞` is trivial, so `Δ_∞` does not vanish
   (`TauCeti.Fock.multiplier_ne_zero`).
@@ -121,6 +123,8 @@ The subalgebra `blockDiagonalSubalgebra` and the diagonal torus `diagTorus` belo
 `src/Lib/Weil/DualPair/KernelLaws.lean` (grh-lean at 72fead1).
 `det_negBlock_transpose` is adapted from the step `Δ_transpose` of `New.flipCoords_map_omega` in
 `src/Lib/Weil/DualPair/Flip.lean` (grh-lean at 72fead1).
+`diagonal_ite_eq_smul_signMatrix` is ported from `New.diagonal_sign_eq` in
+`src/Lib/SiegelWeil/Tower/TestVector.lean` of the community repository at the commit above.
 
 ## References
 
@@ -178,6 +182,19 @@ theorem signMatrix_one : signMatrix (1 : ι → ℤˣ) = 1 := by
 theorem signMatrix_neg : signMatrix (-ε) = -signMatrix ε := by
   simp only [signMatrix_eq_diagonal, Pi.neg_apply, Units.val_neg, Int.cast_neg, diagonal_neg]
 
+/-- The projection on the coordinates of sign `σ` is `(1 + σ S) / 2`, with `S` the matrix of the
+signs. -/
+theorem diagonal_ite_eq_smul_signMatrix (σ : ℤˣ) :
+    diagonal (fun i ↦ if ε i = σ then (1 : ℂ) else 0) =
+      (2⁻¹ : ℂ) • (1 + ((σ : ℤ) : ℂ) • signMatrix ε) := by
+  ext i j
+  rw [signMatrix_eq_diagonal]
+  by_cases hij : i = j
+  · subst hij
+    obtain rfl | rfl := Int.units_eq_one_or σ <;> obtain h | h := Int.units_eq_one_or (ε i) <;>
+      simp [h] <;> norm_num
+  · simp [hij]
+
 variable {ε}
 
 @[simp]
@@ -203,6 +220,15 @@ theorem signMatrix_mem_unitary : signMatrix ε ∈ unitary (Matrix ι ι ℂ) :=
 
 theorem inv_signMatrix : (signMatrix ε)⁻¹ = signMatrix ε :=
   inv_eq_left_inv signMatrix_mul_signMatrix
+
+/-- A vector supported on the coordinates of positive sign is fixed by the matrix of the signs. -/
+theorem signMatrix_mulVec_eq_of_forall_eq_zero {y : ι → ℂ} (hy : ∀ i ∉ {i | ε i = 1}, y i = 0) :
+    signMatrix ε *ᵥ y = y := by
+  ext i
+  rw [signMatrix_eq_diagonal, mulVec_diagonal]
+  by_cases hi : ε i = 1
+  · simp [hi]
+  · simp [hy i hi]
 
 /-! ### The unitary group, block diagonal matrices and the diagonal torus -/
 
@@ -1149,6 +1175,20 @@ variable (ε) in
 /-- The *Fock space* `𝓕(ε) = M(β_ε, e)`: the integrable functions on `ι → ℂ` reproduced by twisted
 convolution with the Gaussian, with the `L¹` norm for `π^{-|ι|} dx`. -/
 abbrev FockSpace : Type _ := ReproducingModel (heisenbergDatum ε) (measure ι) (gaussian ι)
+
+/-- If `ε y = y`, the translate `ϱ(y) e` of the vacuum has the value
+`exp (x* y - (|x|² + |y|²) / 2)` at `x`. -/
+theorem heisenbergRep_vacuum_apply_of_signMatrix_mulVec_eq {y : ι → ℂ}
+    (hy : signMatrix ε *ᵥ y = y) (x : ι → ℂ) :
+    (ReproducingModel.heisenbergRep y ReproducingModel.vacuum : FockSpace ε) x =
+      cexp (star x ⬝ᵥ y - (star x ⬝ᵥ x + star y ⬝ᵥ y) / 2) := by
+  have h : star y ⬝ᵥ signMatrix ε *ᵥ x = star y ⬝ᵥ x := by
+    rw [dotProduct_mulVec, ← conjTranspose_signMatrix, ← star_mulVec, hy]
+  rw [ReproducingModel.heisenbergRep_apply, ReproducingModel.vacuum_apply,
+    gaussian_eq_exp_star_dotProduct, heisenbergDatum_apply, hy, h, ← Complex.exp_add]
+  congr 1
+  simp only [star_sub, sub_dotProduct, dotProduct_sub]
+  ring
 
 variable (ε) in
 /-- The *Weil representation* `ω_ε` of `U(ε)` on the Fock space, the Weil representation of the

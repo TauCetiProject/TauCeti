@@ -7,130 +7,197 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Basic
 import TauCeti.Analysis.Complex.SlitPlane
-import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Bessel.J.Bound
+import TauCeti.Analysis.SpecialFunctions.Bessel.LargeArgument.Hankel
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
-# The Hankel transform on `r^{1/2} L¹(0, ∞)`: bound, continuity and the Parseval relation
+# The kernel bound and absolute convergence of the Hankel transform
 
-Let `Re ν ≥ -1/2` and let `r ↦ r^{1/2} f(r)` be integrable on `(0, ∞)`. The kernel bound
-`√x ‖J_ν(x)‖ ≤ A` (`Complex.exists_sqrt_mul_norm_besselJ_le`) gives
-`‖f(r) J_ν(kr) r‖ ≤ A k^{-1/2} r^{1/2} ‖f(r)‖` for `k, r > 0`. Hence, for every `k > 0`, the
-integral defining the Hankel transform `H_ν f(k) = ∫₀^∞ f(r) J_ν(kr) r dr` converges absolutely,
-`‖H_ν f(k)‖ ≤ A k^{-1/2} ∫₀^∞ r^{1/2} ‖f(r)‖ dr`, and, by dominated convergence, `H_ν f` is
-continuous on `(0, ∞)`. If also `k ↦ k^{1/2} g(k)` is integrable on `(0, ∞)`, then
-`f(r) g(k) J_ν(kr) k r` is integrable on `(0, ∞)²`, and Fubini's theorem gives the Parseval
-relation `∫₀^∞ f(r) H_ν g(r) r dr = ∫₀^∞ H_ν f(k) g(k) k dk`.
+For complex `ν` with `Re ν ≥ −1/2`, the function `x ↦ x^{1/2} |J_ν(x)|` is bounded on `(0, ∞)`:
+near `0`, `|J_ν(x)|` is of the order `x^{Re ν}` by the power series, and near `∞`,
+`J_ν(x) = O(x^{−1/2})` by the leading form of Hankel's expansion. Consequently the Hankel transform
+`H_ν f(k) = ∫₀^∞ f(r) J_ν(k r) r dr` converges absolutely for every `k > 0` as soon as `r^{1/2} f`
+is integrable on `(0, ∞)`, it satisfies `|H_ν f(k)| ≤ A k^{−1/2} ∫₀^∞ r^{1/2} |f(r)| dr` with `A`
+depending only on `ν`, and it is continuous on `(0, ∞)`. This is the setting `r^{1/2} f ∈ L¹` of
+the pointwise inversion theorem and of the Parseval relation for the Hankel transform.
 
 ## Main results
 
+* `TauCeti.exists_sqrt_mul_norm_besselJ_le`: the kernel bound `sup_{x > 0} x^{1/2} |J_ν(x)| < ∞`,
+  and `TauCeti.exists_nonneg_sqrt_mul_norm_besselJ_le`, the same with a nonnegative constant.
+* `TauCeti.aestronglyMeasurable_of_integrableOn_sqrt_mul`, `TauCeti.integrableOn_sqrt_mul_norm`:
+  the hypothesis `r^{1/2} f ∈ L¹(0, ∞)` makes `f` measurable and `r^{1/2} |f(r)|` integrable.
+* `TauCeti.aestronglyMeasurable_hankelIntegrand`, `TauCeti.norm_hankelIntegrand_le`: measurability
+  of the integrand `f(r) J_ν(k r) r` and its pointwise bound `A k^{−1/2} r^{1/2} |f(r)|`.
 * `TauCeti.norm_hankelTransform_le`: absolute convergence and the bound
-  `‖H_ν f(k)‖ ≤ A k^{-1/2} ∫₀^∞ r^{1/2} ‖f(r)‖ dr`, with `A` depending only on `ν`.
-* `TauCeti.continuousOn_hankelTransform`: `H_ν f` is continuous on `(0, ∞)`.
-* `TauCeti.integral_mul_hankelTransform_comm`: the Parseval relation.
+  `|H_ν f(k)| ≤ A k^{−1/2} ∫₀^∞ r^{1/2} |f(r)| dr`.
+* `TauCeti.continuousOn_hankelTransform`: continuity of `H_ν f` on `(0, ∞)`.
+* `TauCeti.integral_mul_hankelTransform_comm`: the Parseval relation, by Fubini.
 
 ## References
 
-* I. N. Sneddon, *The Use of Integral Transforms*, McGraw-Hill, 1972, §5-2, p. 301.
 * S. K. Upadhyay and J. S. Maurya, *The Bessel Wavelet Transform*, Springer Nature Singapore, 2025,
   Theorem 1.22, (1.77), p. 24.
-* B. Braams, `lean-SFIT`, files `SFIT/Hankel/Boundedness.lean` (`norm_hankelTransform_le`,
-  `continuousOn_hankelTransform`) and `SFIT/Hankel/Inversion.lean`
-  (`integral_mul_hankelTransform_comm`), <https://github.com/bjbraams/lean-SFIT>: the proofs are
-  adapted from there.
+* The Parseval proof is adapted from B. Braams, `lean-SFIT`, `SFIT/Hankel/Inversion.lean`.
+
+* I. N. Sneddon, *The Use of Integral Transforms*, McGraw-Hill, 1972, §5-2, (5-2-8), p. 301.
+* *NIST Digital Library of Mathematical Functions*, 10.2.2 and 10.7.8,
+  <https://dlmf.nist.gov/10.2>, <https://dlmf.nist.gov/10.7>.
+* B. Braams, `lean-SFIT`, at `33d8c89`, files `SFIT/Hankel/Basic/Bessel.lean` and
+  `SFIT/Hankel/Boundedness.lean`, <https://github.com/bjbraams/lean-SFIT>: an earlier
+  formalization of these results.
 -/
 
 public section
 
-open Complex MeasureTheory Set Filter
-open scoped Topology
+noncomputable section
+
+open Asymptotics Complex Filter MeasureTheory Set Topology
 
 namespace TauCeti
 
-variable {ν : ℂ} {A : ℝ}
+/-! ### The kernel bound -/
 
-/-- The rescaled kernel bound `‖J_ν(kr)‖ √r ≤ A/√k` for `k, r > 0`, from `√x ‖J_ν(x)‖ ≤ A`. -/
-private theorem norm_besselJ_mul_mul_sqrt_le (hA : ∀ x : ℝ, 0 < x → √x * ‖besselJ ν x‖ ≤ A)
-    {k r : ℝ} (hk : 0 < k) (hr : 0 < r) :
-    ‖besselJ ν (k * r) * (√r : ℂ)‖ ≤ A / √k := by
-  have h := hA (k * r) (mul_pos hk hr)
-  rw [ofReal_mul, Real.sqrt_mul hk.le] at h
-  rw [norm_mul, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg r),
-    le_div_iff₀ (Real.sqrt_pos.2 hk)]
-  linarith
+/-- **The kernel bound** of the Hankel transform: for complex `ν` with `Re ν ≥ −1/2`, the function
+`x ↦ x^{1/2} |J_ν(x)|` is bounded on `(0, ∞)` (Sneddon (5-2-8), p. 301, for real `ν`). -/
+theorem exists_sqrt_mul_norm_besselJ_le {ν : ℂ} (hν : -1 / 2 ≤ ν.re) :
+    ∃ A : ℝ, ∀ x : ℝ, 0 < x → √x * ‖besselJ ν (x : ℂ)‖ ≤ A := by
+  -- Beyond `X`, `|J_ν(x)| ≤ C x^{−1/2}`.
+  obtain ⟨C, hC⟩ := (isBigO_besselJ_ofReal ν).bound
+  obtain ⟨X, hX⟩ := eventually_atTop.1 hC
+  obtain ⟨M, hM₀, hM⟩ := exists_norm_besselJ_ofReal_le_mul_rpow ν X
+  refine ⟨max C (X ^ (ν.re + 1 / 2) * M), fun x hx ↦ ?_⟩
+  rcases le_or_gt X x with hxX | hxX
+  · refine le_max_of_le_left ?_
+    have h := hX x hxX
+    rw [Real.norm_of_nonneg (Real.rpow_nonneg hx.le _)] at h
+    calc √x * ‖besselJ ν (x : ℂ)‖ ≤ √x * (C * x ^ (-(1 / 2) : ℝ)) :=
+          mul_le_mul_of_nonneg_left h (Real.sqrt_nonneg x)
+      _ = C := by
+          rw [Real.sqrt_eq_rpow, mul_left_comm, ← Real.rpow_add hx]
+          norm_num
+  · refine le_max_of_le_right ?_
+    have hp : 0 ≤ ν.re + 1 / 2 := by linarith
+    calc √x * ‖besselJ ν (x : ℂ)‖ ≤ √x * (M * x ^ ν.re) :=
+          mul_le_mul_of_nonneg_left (hM x hx.le hxX.le) (Real.sqrt_nonneg x)
+      _ = x ^ (ν.re + 1 / 2) * M := by
+          rw [Real.sqrt_eq_rpow, mul_comm M, ← mul_assoc, ← Real.rpow_add hx, add_comm]
+      _ ≤ X ^ (ν.re + 1 / 2) * M :=
+          mul_le_mul_of_nonneg_right (Real.rpow_le_rpow hx.le hxX.le hp) hM₀
 
-/-- The Hankel integrand as the product of `√r f(r)` and the rescaled kernel `J_ν(kr) √r`. -/
-private theorem mul_besselJ_mul_eq (f : ℝ → ℂ) (k : ℝ) {r : ℝ} (hr : 0 ≤ r) :
-    f r * besselJ ν (k * r) * r = ((√r : ℂ) * f r) * (besselJ ν (k * r) * (√r : ℂ)) := by
-  linear_combination -(f r * besselJ ν (k * r)) * mul_self_ofReal_sqrt hr
+/-- The kernel bound with a nonnegative constant: any bound for `x^{1/2} |J_ν(x)|` on `(0, ∞)` is
+already nonnegative, being at least `1^{1/2} |J_ν(1)|`. -/
+theorem exists_nonneg_sqrt_mul_norm_besselJ_le {ν : ℂ} (hν : -1 / 2 ≤ ν.re) :
+    ∃ A : ℝ, 0 ≤ A ∧ ∀ x : ℝ, 0 < x → √x * ‖besselJ ν (x : ℂ)‖ ≤ A := by
+  obtain ⟨A, hA⟩ := exists_sqrt_mul_norm_besselJ_le hν
+  exact ⟨A, (mul_nonneg (Real.sqrt_nonneg 1) (norm_nonneg _)).trans (hA 1 one_pos), hA⟩
 
-/-- For `k > 0`, the rescaled kernel `r ↦ J_ν(kr) √r` is continuous on `(0, ∞)`. -/
-private theorem continuousOn_besselJ_mul_mul_sqrt {k : ℝ} (hk : 0 < k) :
-    ContinuousOn (fun r : ℝ ↦ besselJ ν (k * r) * (√r : ℂ)) (Ioi 0) := fun _ hr ↦
-  ((((continuous_const.mul continuous_ofReal).continuousAt).besselJ ν
-    (ofReal_mul_mem_slitPlane hk (ofReal_mem_slitPlane.2 hr))).mul
-      (continuous_ofReal.comp Real.continuous_sqrt).continuousAt).continuousWithinAt
+/-! ### The hypothesis `r^{1/2} f ∈ L¹(0, ∞)` -/
 
-/-- For `k > 0` the Hankel integrand `f(r) J_ν(kr) r` is integrable on `(0, ∞)` when
-`√x ‖J_ν(x)‖ ≤ A` on `(0, ∞)` and `r^{1/2} f` is integrable on `(0, ∞)`. -/
-private theorem integrableOn_mul_besselJ_mul_mul
-    (hA : ∀ x : ℝ, 0 < x → √x * ‖besselJ ν x‖ ≤ A) {f : ℝ → ℂ}
-    (hf : IntegrableOn (fun r ↦ (√r : ℂ) * f r) (Ioi 0)) {k : ℝ} (hk : 0 < k) :
-    IntegrableOn (fun r : ℝ ↦ f r * besselJ ν (k * r) * r) (Ioi 0) := by
-  refine IntegrableOn.congr_fun (hf.mul_bdd (c := A / √k)
-    ((continuousOn_besselJ_mul_mul_sqrt hk).aestronglyMeasurable measurableSet_Ioi) ?_)
-    (fun r hr ↦ (mul_besselJ_mul_eq f k (le_of_lt hr)).symm) measurableSet_Ioi
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
-  exact norm_besselJ_mul_mul_sqrt_le hA hk hr
+/-- If `r^{1/2} f` is integrable on `(0, ∞)`, then `f` is a.e. strongly measurable there, since
+`r^{1/2} ≠ 0` for `r > 0`. -/
+theorem aestronglyMeasurable_of_integrableOn_sqrt_mul {μ : Measure ℝ} {f : ℝ → ℂ}
+    (hf : IntegrableOn (fun r ↦ (√r : ℂ) * f r) (Ioi 0) μ) :
+    AEStronglyMeasurable f (μ.restrict (Ioi 0)) :=
+  (aestronglyMeasurable_fun_smul_iff₀
+    (continuous_ofReal.comp Real.continuous_sqrt).aestronglyMeasurable
+    (ae_restrict_of_forall_mem measurableSet_Ioi fun _ hr ↦
+      ofReal_ne_zero.2 (Real.sqrt_pos.2 hr).ne')).1
+    (by simpa only [smul_eq_mul, Function.comp_apply] using hf.aestronglyMeasurable)
 
-/-- **Absolute convergence and the bound** of the Hankel transform: for `Re ν ≥ -1/2` there is
-`A ≥ 0` such that for every `f` with `r ↦ r^{1/2} f(r)` integrable on `(0, ∞)` and every `k > 0`
-the integrand `f(r) J_ν(kr) r` is integrable on `(0, ∞)` and
-`‖H_ν f(k)‖ ≤ A k^{-1/2} ∫₀^∞ r^{1/2} ‖f(r)‖ dr`. -/
-theorem norm_hankelTransform_le (hν : -1 / 2 ≤ ν.re) :
+/-- If `r^{1/2} f` is integrable on `(0, ∞)`, then so is `r ↦ r^{1/2} |f(r)|`. -/
+theorem integrableOn_sqrt_mul_norm {μ : Measure ℝ} {f : ℝ → ℂ}
+    (hf : IntegrableOn (fun r ↦ (√r : ℂ) * f r) (Ioi 0) μ) :
+    IntegrableOn (fun r ↦ √r * ‖f r‖) (Ioi 0) μ :=
+  Integrable.mul_norm_of_smul (by simpa only [real_smul] using hf.integrable)
+    (ae_of_all _ fun r ↦ Real.sqrt_nonneg r)
+
+/-! ### Absolute convergence -/
+
+/-- The integrand `f(r) J_ν(k r) r` of the Hankel transform is a.e. strongly measurable for every
+measure on `ℝ` for which `f` is, at every real `k`. -/
+theorem aestronglyMeasurable_hankelIntegrand (ν : ℂ) {μ : Measure ℝ} {f : ℝ → ℂ}
+    (hf : AEStronglyMeasurable f μ) (k : ℝ) :
+    AEStronglyMeasurable (fun r : ℝ ↦ f r * besselJ ν (k * r) * r) μ :=
+  (hf.mul (by fun_prop : Measurable fun r : ℝ ↦ besselJ ν (k * r)).aestronglyMeasurable).mul
+    continuous_ofReal.aestronglyMeasurable
+
+/-- The pointwise form of the kernel bound: given a bound `A` for `x^{1/2} |J_ν(x)|` on `(0, ∞)`,
+`|f(r) J_ν(k r) r| ≤ A k^{−1/2} r^{1/2} |f(r)|` for `k > 0` and `r ≥ 0`. -/
+theorem norm_hankelIntegrand_le {ν : ℂ} {A : ℝ}
+    (hA : ∀ x : ℝ, 0 < x → √x * ‖besselJ ν (x : ℂ)‖ ≤ A) (f : ℝ → ℂ) {k r : ℝ} (hk : 0 < k)
+    (hr : 0 ≤ r) :
+    ‖f r * besselJ ν (k * r) * r‖ ≤ A / √k * (√r * ‖f r‖) := by
+  rcases hr.eq_or_lt with rfl | hr
+  · simp
+  have hkr := hA (k * r) (mul_pos hk hr)
+  have hsk := Real.sqrt_pos.2 hk
+  have hsr := Real.sqrt_pos.2 hr
+  rw [Real.sqrt_mul hk.le, ofReal_mul] at hkr
+  rw [norm_mul, norm_mul, norm_real, Real.norm_of_nonneg hr.le, div_mul_eq_mul_div,
+    le_div_iff₀ hsk]
+  calc ‖f r‖ * ‖besselJ ν (k * r)‖ * r * √k
+      = √r * ‖f r‖ * (√k * √r * ‖besselJ ν (k * r)‖) := by
+        linear_combination (‖f r‖ * ‖besselJ ν (k * r)‖ * √k) * (Real.mul_self_sqrt hr.le).symm
+    _ ≤ √r * ‖f r‖ * A := by gcongr
+    _ = A * (√r * ‖f r‖) := mul_comm _ _
+
+/-- **Absolute convergence and the bound** of the Hankel transform: for `Re ν ≥ −1/2` there is
+`A ≥ 0` such that for every `f` with `r^{1/2} f` integrable on `(0, ∞)` and every `k > 0`, the
+integrand `f(r) J_ν(k r) r` of `H_ν f(k)` is integrable on `(0, ∞)` and
+`|H_ν f(k)| ≤ A k^{−1/2} ∫₀^∞ r^{1/2} |f(r)| dr` (Sneddon §5-2, p. 301). -/
+theorem norm_hankelTransform_le {ν : ℂ} (hν : -1 / 2 ≤ ν.re) :
     ∃ A : ℝ, 0 ≤ A ∧ ∀ f : ℝ → ℂ, IntegrableOn (fun r ↦ (√r : ℂ) * f r) (Ioi 0) →
       ∀ k : ℝ, 0 < k →
         IntegrableOn (fun r : ℝ ↦ f r * besselJ ν (k * r) * r) (Ioi 0) ∧
         ‖hankelTransform ν f k‖ ≤ A / √k * ∫ r in Ioi 0, √r * ‖f r‖ := by
-  obtain ⟨A, hA0, hA⟩ := Complex.exists_sqrt_mul_norm_besselJ_le hν
-  refine ⟨A, hA0, fun f hf k hk ↦ ⟨integrableOn_mul_besselJ_mul_mul hA hf hk, ?_⟩⟩
+  obtain ⟨A, hA0, hA⟩ := exists_nonneg_sqrt_mul_norm_besselJ_le hν
+  refine ⟨A, hA0, fun f hf k hk ↦ ?_⟩
+  have hg : IntegrableOn (fun r ↦ A / √k * (√r * ‖f r‖)) (Ioi 0) :=
+    (integrableOn_sqrt_mul_norm hf).const_mul _
+  have hbound : ∀ᵐ r ∂volume.restrict (Ioi 0),
+      ‖f r * besselJ ν (k * r) * r‖ ≤ A / √k * (√r * ‖f r‖) := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with r (hr : 0 < r)
+    exact norm_hankelIntegrand_le hA f hk hr.le
+  refine ⟨hg.mono' (aestronglyMeasurable_hankelIntegrand ν
+    (aestronglyMeasurable_of_integrableOn_sqrt_mul hf) k) hbound, ?_⟩
   rw [hankelTransform_def, ← integral_const_mul]
-  refine norm_integral_le_of_norm_le (IntegrableOn.congr_fun (hf.norm.const_mul (A / √k))
-    (fun r _ ↦ ?_) measurableSet_Ioi) ?_
-  · rw [norm_mul, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg r)]
-  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
-    rw [mul_besselJ_mul_eq f k hr.le, norm_mul, norm_mul, norm_real,
-      Real.norm_of_nonneg (Real.sqrt_nonneg r), mul_comm (A / √k)]
-    gcongr
-    exact norm_besselJ_mul_mul_sqrt_le hA hk hr
+  exact norm_integral_le_of_norm_le hg hbound
 
-/-- **Continuity** of the Hankel transform: for `Re ν ≥ -1/2` and `r ↦ r^{1/2} f(r)` integrable on
-`(0, ∞)`, the transform `H_ν f` is continuous on `(0, ∞)`. -/
-theorem continuousOn_hankelTransform (hν : -1 / 2 ≤ ν.re) {f : ℝ → ℂ}
+/-! ### Continuity -/
+
+/-- **Continuity** of the Hankel transform: for `Re ν ≥ −1/2` and `r^{1/2} f` integrable on
+`(0, ∞)`, the Hankel transform `H_ν f` is continuous on `(0, ∞)`. -/
+theorem continuousOn_hankelTransform {ν : ℂ} (hν : -1 / 2 ≤ ν.re) {f : ℝ → ℂ}
     (hf : IntegrableOn (fun r ↦ (√r : ℂ) * f r) (Ioi 0)) :
     ContinuousOn (hankelTransform ν f) (Ioi 0) := by
-  obtain ⟨A, hA0, hA⟩ := Complex.exists_sqrt_mul_norm_besselJ_le hν
-  intro k₀ hk₀
-  have hk₀2 : (0 : ℝ) < k₀ / 2 := half_pos hk₀
-  have hnhds : ∀ᶠ k in 𝓝 k₀, k₀ / 2 < k := lt_mem_nhds (half_lt_self hk₀)
+  obtain ⟨A, hA0, hA⟩ := exists_nonneg_sqrt_mul_norm_besselJ_le hν
+  have hfm := aestronglyMeasurable_of_integrableOn_sqrt_mul hf
+  intro k₀ (hk₀ : 0 < k₀)
   refine ContinuousAt.continuousWithinAt ?_
-  have hH : hankelTransform ν f = fun k : ℝ ↦ ∫ r in Ioi (0 : ℝ), f r * besselJ ν (k * r) * r :=
-    funext (hankelTransform_def ν f)
-  rw [hH]
-  refine continuousAt_of_dominated (bound := fun r ↦ A / √(k₀ / 2) * ‖(√r : ℂ) * f r‖) ?_ ?_
-    (hf.norm.const_mul _) ?_
-  · filter_upwards [hnhds] with k hk
-    exact (integrableOn_mul_besselJ_mul_mul hA hf (hk₀2.trans hk)).aestronglyMeasurable
-  · filter_upwards [hnhds] with k hk
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
-    rw [mul_besselJ_mul_eq f k hr.le, norm_mul, mul_comm (A / _)]
+  rw [show hankelTransform ν f = fun k : ℝ ↦ ∫ r in Ioi (0 : ℝ), f r * besselJ ν (k * r) * r from
+    funext (hankelTransform_def ν f)]
+  -- Near `k₀`, `k > k₀/2`, so the integrands are dominated by `A (k₀/2)^{−1/2} r^{1/2} |f(r)|`.
+  have hnear : ∀ᶠ k in 𝓝 k₀, k₀ / 2 < k := lt_mem_nhds (by linarith)
+  have hk₂ : 0 < k₀ / 2 := by linarith
+  refine continuousAt_of_dominated (bound := fun r ↦ A / √(k₀ / 2) * (√r * ‖f r‖))
+    (.of_forall fun k ↦ aestronglyMeasurable_hankelIntegrand ν hfm k)
+    (hnear.mono fun k hk ↦ ?_) ?_ ?_
+  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with r (hr : 0 < r)
+    refine (norm_hankelIntegrand_le hA f (hk₂.trans hk) hr.le).trans ?_
     gcongr
-    exact (norm_besselJ_mul_mul_sqrt_le hA (hk₀2.trans hk) hr).trans
-      (div_le_div_of_nonneg_left hA0 (Real.sqrt_pos.2 hk₀2) (Real.sqrt_le_sqrt hk.le))
-  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
-    exact (continuousAt_const.mul (((continuous_ofReal.mul continuous_const).continuousAt).besselJ
-      ν (ofReal_mul_mem_slitPlane hk₀ (ofReal_mem_slitPlane.2 hr)))).mul continuousAt_const
+  · exact (integrableOn_sqrt_mul_norm hf).const_mul _
+  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with r (hr : 0 < r)
+    have hz := ofReal_mul_ofReal_mem_slitPlane (mul_pos hk₀ hr)
+    exact (continuousAt_const.mul ((analyticAt_besselJ ν hz).continuousAt.comp
+      (f := fun k : ℝ ↦ (k : ℂ) * r) (by fun_prop))).mul continuousAt_const
+
+/-! ### Parseval relation -/
+
+variable {ν : ℂ} {A : ℝ}
 
 /-- The double Hankel integrand `f(r) g(k) J_ν(kr) k r` is integrable on `(0, ∞)²` when
 `√x ‖J_ν(x)‖ ≤ A` on `(0, ∞)` and `r^{1/2} f`, `k^{1/2} g` are integrable on `(0, ∞)`. -/
@@ -174,7 +241,7 @@ theorem integral_mul_hankelTransform_comm (hν : -1 / 2 ≤ ν.re) {f g : ℝ �
     (hg : IntegrableOn (fun k ↦ (√k : ℂ) * g k) (Ioi 0)) :
     ∫ r in Ioi (0 : ℝ), f r * hankelTransform ν g r * r =
       ∫ k in Ioi (0 : ℝ), hankelTransform ν f k * g k * k := by
-  obtain ⟨A, -, hA⟩ := Complex.exists_sqrt_mul_norm_besselJ_le hν
+  obtain ⟨A, hA⟩ := exists_sqrt_mul_norm_besselJ_le hν
   have hl (r : ℝ) : f r * hankelTransform ν g r * r =
       ∫ k in Ioi (0 : ℝ), f r * g k * besselJ ν (k * r) * k * r := by
     rw [hankelTransform_def, ← integral_const_mul, ← integral_mul_const]

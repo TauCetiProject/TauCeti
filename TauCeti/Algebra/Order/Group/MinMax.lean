@@ -73,6 +73,13 @@ theorem add_max_neg_min_nonneg {r a b : α} (h : 0 ≤ a + b) :
     0 ≤ max (-r) (min a r) + max (-r) (min b r) := by
   grind
 
+/-- Clamping both summands to the same symmetric interval does not increase the absolute
+value of their sum. -/
+theorem abs_max_neg_min_add_max_neg_min_le {r : α} (hr : 0 ≤ r) (a b : α) :
+    |max (-r) (min a r) + max (-r) (min b r)| ≤ |a + b| := by
+  rw [abs_le]
+  constructor <;> grind [le_abs_self, neg_abs_le]
+
 /-- The median `u = max 0 (min a b) + min 0 (max a b)` of `0`, `a` and `b` lies between `0` and
 `a`: `|u| + |a - u| = |a|`. -/
 theorem abs_max_zero_min_add_min_zero_max_add_abs_sub (a b : α) :
