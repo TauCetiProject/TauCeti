@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Data.Fin.PartialProd
 
 /-!
@@ -20,17 +21,17 @@ sphere of `𝕜ⁿ⁺¹` (`TauCeti.norm_hemispherePoint`), to unit vectors whose
 and nonnegative. The characteristic maps of the standard CW structures on projective spaces are
 built from these points.
 
-Its left inverse `TauCeti.truncateCoords i` keeps the first `i` coordinates of a vector of `𝕜ⁿ⁺¹`
-(`TauCeti.truncateCoords_hemispherePoint`). When the coordinates beyond `i` vanish, the squared norm
+Its left inverse is `EuclideanSpace.take`, which keeps the first `i` coordinates of a vector of
+`𝕜ⁿ⁺¹` (`TauCeti.take_hemispherePoint`). When the coordinates beyond `i` vanish, the squared norm
 of a vector is that of its first `i` coordinates plus the squared norm of coordinate `i`
-(`TauCeti.norm_truncateCoords_sq_add_sq`).
+(`TauCeti.norm_take_sq_add_sq`).
 
 ## Main declarations
 
 * `TauCeti.hemispherePoint`: the vector `(v, √(1 - ‖v‖²), 0, …, 0)` of `𝕜ⁿ⁺¹` over `v ∈ 𝕜ᵏ`.
 * `TauCeti.norm_hemispherePoint`: for `k ≤ n` and `‖v‖ ≤ 1`, it is a unit vector.
-* `TauCeti.truncateCoords`: the first `i` coordinates of a vector of `𝕜ⁿ⁺¹`.
-* `TauCeti.norm_truncateCoords_sq_add_sq`: the squared norm of a vector whose coordinates beyond `i`
+* `TauCeti.take_hemispherePoint`: `EuclideanSpace.take` is a left inverse of `hemispherePoint`.
+* `TauCeti.norm_take_sq_add_sq`: the squared norm of a vector whose coordinates beyond `i`
   vanish splits into that of its first `i` coordinates and that of coordinate `i`.
 -/
 
@@ -42,27 +43,11 @@ namespace TauCeti
 
 variable {𝕜 : Type*}
 
-/-- The first `i` coordinates of a vector of `𝕜ⁿ⁺¹`. -/
-def truncateCoords {n : ℕ} (i : Fin (n + 1)) (y : PiLp 2 fun _ : Fin (n + 1) ↦ 𝕜) :
-    PiLp 2 fun _ : Fin i ↦ 𝕜 :=
-  WithLp.toLp 2 fun j => y (Fin.castLE i.is_lt.le j)
-
-/-- Coordinate `j` of `truncateCoords i y` is coordinate `j` of `y`. -/
-@[simp]
-theorem truncateCoords_apply {n : ℕ} (i : Fin (n + 1)) (y : PiLp 2 fun _ : Fin (n + 1) ↦ 𝕜)
-    (j : Fin i) : truncateCoords i y j = y (Fin.castLE i.is_lt.le j) :=
-  (rfl)
-
-/-- `truncateCoords i` is continuous. -/
-theorem continuous_truncateCoords [TopologicalSpace 𝕜] {n : ℕ} (i : Fin (n + 1)) :
-    Continuous (truncateCoords (𝕜 := 𝕜) i) :=
-  (PiLp.continuous_toLp _ _).comp <| continuous_pi fun _ => PiLp.continuous_apply _ _ _
-
 /-- For a vector whose coordinates beyond `i` vanish, the squared norm splits into that of its
 first `i` coordinates and the squared norm of coordinate `i`. -/
-theorem norm_truncateCoords_sq_add_sq [SeminormedAddCommGroup 𝕜] {n : ℕ} {i : Fin (n + 1)}
+theorem norm_take_sq_add_sq [SeminormedAddCommGroup 𝕜] {n : ℕ} {i : Fin (n + 1)}
     {y : PiLp 2 fun _ : Fin (n + 1) ↦ 𝕜} (hy : ∀ j : Fin (n + 1), i < j → y j = 0) :
-    ‖truncateCoords i y‖ ^ 2 + ‖y i‖ ^ 2 = ‖y‖ ^ 2 := by
+    ‖EuclideanSpace.take i.is_lt.le y‖ ^ 2 + ‖y i‖ ^ 2 = ‖y‖ ^ 2 := by
   rw [PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2,
     Fin.sum_univ_eq_sum_castLE_add i _ fun j hj => by rw [hy j hj, norm_zero, sq, zero_mul]]
   simp
@@ -95,12 +80,12 @@ theorem hemispherePoint_apply_of_gt {n k : ℕ} (v : PiLp 2 fun _ : Fin k ↦ �
     (hj : k < (j : ℕ)) : hemispherePoint n v j = 0 := by
   simp [hemispherePoint, hj.not_gt, hj.ne']
 
-/-- `truncateCoords i` is a left inverse of `hemispherePoint n` on `𝕜ⁱ`. -/
+/-- `EuclideanSpace.take` is a left inverse of `hemispherePoint n` on `𝕜ᵏ`. -/
 @[simp]
-theorem truncateCoords_hemispherePoint {n : ℕ} (i : Fin (n + 1))
-    (v : PiLp 2 fun _ : Fin i ↦ 𝕜) : truncateCoords i (hemispherePoint n v) = v := by
+theorem take_hemispherePoint {n k : ℕ} (hk : k ≤ n + 1) (v : PiLp 2 fun _ : Fin k ↦ 𝕜) :
+    EuclideanSpace.take hk (hemispherePoint n v) = v := by
   refine PiLp.ext fun j => ?_
-  rw [truncateCoords_apply, hemispherePoint_apply_of_lt v (j := Fin.castLE i.is_lt.le j) j.is_lt]
+  rw [EuclideanSpace.take_apply, hemispherePoint_apply_of_lt v (j := Fin.castLE hk j) j.is_lt]
   rfl
 
 end Algebra

@@ -462,12 +462,12 @@ theorem take_apply (hm : m ≤ n) (x : EuclideanSpace 𝕜 (Fin n)) (i : Fin m) 
     take hm x i = x (Fin.castLE hm i) :=
   (rfl)
 
-variable [RCLike 𝕜]
-
-theorem continuous_take (hm : m ≤ n) : Continuous (take (𝕜 := 𝕜) hm) := by
+theorem continuous_take [TopologicalSpace 𝕜] (hm : m ≤ n) : Continuous (take (𝕜 := 𝕜) hm) := by
   refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ ?_)
   simp only [Fin.take_apply]
   fun_prop
+
+variable [RCLike 𝕜]
 
 /-- The zero extension of `w : 𝕜ᵐ` to `𝕜ⁿ` along `Fin.castLE` keeps the first `m` coordinates. -/
 theorem piLpExtendByZero_castLEEmb_apply_castLE (hm : m ≤ n) (w : EuclideanSpace 𝕜 (Fin m))
