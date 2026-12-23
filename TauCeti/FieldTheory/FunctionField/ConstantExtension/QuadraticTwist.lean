@@ -134,6 +134,20 @@ theorem TauCeti.genus_eq_of_algEquiv_quadraticTwist [IsGalois k M] [FiniteDimens
     genus_eq_genus_of_constantCompositum_eq_top hF hex
       (constantCompositum_eq_top_of_isFractionRing_tensorProduct (k := k))]
 
+/-- An element `z` of the twist is regular at the place of `E` below a place `Q'` of `F ⊗[k] M`
+exactly when it is regular at `Q'`. -/
+private theorem valuation_map_restrict_le_one_iff (h : IsField (F ⊗[k] M))
+    [Algebra.IsIntegral k M]
+    [Algebra.IsIntegral (letI := h.toField; fixedField (w.quadraticTwistAction hw δ).range)
+      (F ⊗[k] M)] (Q' : letI := h.toField; Place M (F ⊗[k] M)) (z : w.quadraticTwist hw δ) :
+    letI := h.toField
+    ((Q'.restrict k _).map (equivFixedField w hw δ e h).symm).valuation (e.symm z) ≤ 1 ↔
+      Q'.valuation (z : F ⊗[k] M) ≤ 1 := by
+  let _ := h.toField
+  rw [Place.valuation_map, AlgEquiv.symm_symm, ← Place.mem_integers_iff,
+    Place.mem_integers_restrict_iff, algebraMap_equivFixedField, e.apply_symm_apply,
+    Place.mem_integers_iff]
+
 /-- Let `w` fix the place `P` of `F`. If a place `Q` of the twist is regular at the `w`-invariant
 functions `x ⊗ 1` exactly when `P` is regular at `x`, then `Q` lies below a place of `F ⊗[k] M`
 over `P`. -/
@@ -158,9 +172,7 @@ private theorem exists_integers_comap_eq_and_map_restrict_eq [FiniteDimensional 
       Q'.valuation (algebraMap F (F ⊗[k] M) x) ≤ 1 := by
     have hz := (hQ ⟨_, w.tmul_one_mem_quadraticTwist hw δ hx⟩ x rfl).mpr hxP
     rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply]
-    rwa [← hres, Place.valuation_map, AlgEquiv.symm_symm, ← Place.mem_integers_iff,
-      Place.mem_integers_restrict_iff, algebraMap_equivFixedField, e.apply_symm_apply,
-      Place.mem_integers_iff] at hz
+    rwa [← hres, valuation_map_restrict_le_one_iff] at hz
   have hw' (x : F) : w (w x) = x := by rw [← AlgEquiv.mul_apply, hw, AlgEquiv.one_apply]
   suffices hP : Q'.restrict k F = P by rw [Place.integers_comap_restrict k F, hP]
   refine (Place.restrict_eq_iff_integers_le k F Q' P).mpr fun x hx ↦ ?_
@@ -171,13 +183,8 @@ private theorem exists_integers_comap_eq_and_map_restrict_eq [FiniteDimensional 
   have hadd := hinv (x := x + w x) (by rw [map_add, hw', add_comm]) (P.valuation.map_add_le hx hwx)
   have hmul := hinv (x := x * w x) (by rw [map_mul, hw', mul_comm])
     (by simpa using mul_le_one hx hwx)
-  refine not_lt.mp fun hlt ↦ ?_
-  have := (Q'.valuation.one_lt_map_sq_add_mul_sub_iff
-    ((Q'.valuation.map_neg _).trans_le hadd) ((Q'.valuation.map_neg _).trans_le hmul)).mpr hlt
-  rw [show algebraMap F (F ⊗[k] M) x ^ 2 + -algebraMap F (F ⊗[k] M) (x + w x) *
-    algebraMap F (F ⊗[k] M) x - -algebraMap F (F ⊗[k] M) (x * w x) = 0 by
-      rw [map_add, map_mul]; ring, map_zero] at this
-  exact not_lt_zero this
+  exact Q'.valuation.le_one_of_root_quadratic ((Q'.valuation.map_neg _).trans_le hadd) hmul
+    (by rw [map_add, map_mul]; ring)
 
 include e in
 /-- **A twist by an involution fixing a rational place has a rational place.** Let `M / k` be a
@@ -224,10 +231,8 @@ theorem AlgEquiv.exists_degree_eq_one_of_algEquiv_quadraticTwist [IsGalois k M]
   · rintro rfl z x hz
     have hx : algebraMap F (F ⊗[k] M) x = x ⊗ₜ[k] 1 := by
       rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply]
-    rw [Place.valuation_map, AlgEquiv.symm_symm, ← Place.mem_integers_iff,
-      Place.mem_integers_restrict_iff, algebraMap_equivFixedField, e.apply_symm_apply, hz,
-      ← hx, ← ValuationSubring.mem_comap, hQ',
-      Place.mem_integers_iff]
+    rw [valuation_map_restrict_le_one_iff, hz, ← hx, ← Place.mem_integers_iff,
+      ← ValuationSubring.mem_comap, hQ', Place.mem_integers_iff]
   · obtain ⟨Q₁', hQ₁', rfl⟩ :=
       exists_integers_comap_eq_and_map_restrict_eq w hw δ e hF hwP h hQ₁
     rw [Place.eq_of_degree_eq_one_of_integers_comap_eq H hcomp hP hQ₁' hQ']
