@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Place.Basic
 public import TauCeti.RingTheory.Norm.Units
 import TauCeti.RingTheory.Valuation.UnitGroup
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The residue of a function at a place, and its norm to the constants
@@ -245,7 +246,9 @@ theorem residueUnit_eq_map_algebraMap_iff (P : Place k F) {f : Fˣ} (hf : P.ord 
     P.residueUnit f hf = Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) c ↔
       P.valuation (f - algebraMap k F c) < 1 := by
   rw [← P.residueUnit_map_algebraMap c, ← Units.val_inj, coe_residueUnit, coe_residueUnit,
-    ← sub_eq_zero, ← map_sub, residue_eq_zero_iff_valuation_lt_one]
+    ← P.residueFieldEquivValuationSubring.injective.eq_iff,
+    residueFieldEquivValuationSubring_residue, residueFieldEquivValuationSubring_residue,
+    P.valuation.residue_eq_residue_iff_sub_lt_one]
   simp
 
 /-- **The local factor of a nonzero constant `c ∈ kˣ` is `c ^ deg P`**: its residue is `c`, whose

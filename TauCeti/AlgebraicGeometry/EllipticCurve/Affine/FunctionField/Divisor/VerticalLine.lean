@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.PointPlace
-public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 -- Proof-only: the divisor of a prime of the coordinate ring, in terms of multiplicities.
 import TauCeti.FieldTheory.FunctionField.Divisor.AffineModel
 

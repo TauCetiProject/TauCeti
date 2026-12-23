@@ -429,9 +429,7 @@ constant `c ∈ kˣ`, then `f` has order zero at `P`. -/
 theorem ord_eq_zero_of_valuation_sub_algebraMap_lt_one {f : F} (c : kˣ)
     (h : P.valuation (f - algebraMap k F c) < 1) : P.ord f = 0 := by
   have hc : P.valuation (algebraMap k F c) = 1 := P.isTrivialOn.eq_one _ c.ne_zero
-  have hf : P.valuation f = 1 := by
-    rw [← hc, ← sub_add_cancel f (algebraMap k F c)]
-    exact P.valuation.map_add_eq_of_lt_right (hc.symm ▸ h)
+  have hf : P.valuation f = 1 := (P.valuation.map_eq_of_sub_lt (hc.symm ▸ h)).trans hc
   rw [ord_def, hf, WithZero.log_one, neg_zero]
 
 /-- A place of `F / k` is trivial on a subfield `R` precisely when its valuation ring contains the

@@ -219,7 +219,7 @@ theorem mem_curve11a3NonzeroTorsion_iff {P : (curve11a3.baseChange ℚ).toAffine
     · exact ⟨nsmul_mem hP 3, three_nsmul_curve11a3Point ▸ Point.some_ne_zero _⟩
     · exact ⟨neg_mem hP, neg_curve11a3Point ▸ Point.some_ne_zero _⟩
   · rintro ⟨hP, h0⟩
-    have hfin : IsOfFinAddOrder curve11a3Point := curve11a3Point_mem_torsion
+    have hfin := (AddCommGroup.mem_torsion _).1 curve11a3Point_mem_torsion
     rw [hfin.mem_zmultiples_iff_mem_range_addOrderOf, addOrderOf_curve11a3Point] at hP
     obtain ⟨n, hn, rfl⟩ := Finset.mem_image.1 hP
     have h4 : 4 • curve11a3Point = -curve11a3Point := by

@@ -12,8 +12,6 @@ public import TauCeti.FieldTheory.FunctionField.SymbolCandidate.Certificate
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.GenericPoint.Reduction
 -- Proof-only: the divisors of `x` and `x - 1`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.VerticalLine
--- Proof-only: the equation of a base-changed curve.
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.BaseChange
 
 /-!
 # Worked example: Bloch's correction on the curve 11.a3
@@ -194,41 +192,19 @@ private theorem ord_Y_add_one_eq_zero {Q : Place ℚ (curve11a3.baseChange ℚ).
     Q.ord (curve11a3Y + 1 : (curve11a3.baseChange ℚ).toAffine.FunctionField) = 0 :=
   Q.ord_eq_zero_of_valuation_sub_algebraMap_lt_one 1 (by simpa using h)
 
-/-- The function `y` has order two at `P = (0, 0)`. -/
-private theorem ord_Y_curve11a3Point : (pointEquivDegreeOnePlace _ curve11a3Point).val.ord
-    (curve11a3Y : (curve11a3.baseChange ℚ).toAffine.FunctionField) = 2 := by
-  rw [curve11a3Point_eq_some, coe_pointEquivDegreeOnePlace_some]
-  have h := nonsingular_curve11a3 (x := 0) (y := 0) (by norm_num)
-  have hY := ord_Y_add_ord_Y_add_one (Place.ofPrime ℚ _ (CoordinateRing.pointPlace h.1))
-  rw [ord_Y_add_one_eq_zero (by simpa using valuation_pointPlace_genericY_sub_lt_one _ h.1),
-    ord_X_some h, ord_X_sub_one_some h] at hY
-  simpa using hY
-
-/-- The function `y` has order one at `3P = (1, 0)`. -/
-private theorem ord_Y_three_nsmul : (pointEquivDegreeOnePlace _ (3 • curve11a3Point)).val.ord
-    (curve11a3Y : (curve11a3.baseChange ℚ).toAffine.FunctionField) = 1 := by
-  rw [three_nsmul_curve11a3Point, coe_pointEquivDegreeOnePlace_some]
-  have h := nonsingular_curve11a3 (x := 1) (y := 0) (by norm_num)
-  have hY := ord_Y_add_ord_Y_add_one (Place.ofPrime ℚ _ (CoordinateRing.pointPlace h.1))
-  rw [ord_Y_add_one_eq_zero (by simpa using valuation_pointPlace_genericY_sub_lt_one _ h.1),
-    ord_X_some h, ord_X_sub_one_some h] at hY
-  simpa using hY
-
-/-- The function `y` is a unit at `2P = (1, -1)`. -/
-private theorem ord_Y_two_nsmul : (pointEquivDegreeOnePlace _ (2 • curve11a3Point)).val.ord
-    (curve11a3Y : (curve11a3.baseChange ℚ).toAffine.FunctionField) = 0 := by
-  rw [two_nsmul_curve11a3Point, coe_pointEquivDegreeOnePlace_some]
-  exact Place.ord_eq_zero_of_valuation_sub_algebraMap_lt_one _ (-1) (by
-    simpa using valuation_pointPlace_genericY_sub_lt_one _
-      (nonsingular_curve11a3 (x := 1) (y := -1) (by norm_num)).1)
-
-/-- The function `y` is a unit at `-P = (0, -1)`. -/
-private theorem ord_Y_neg : (pointEquivDegreeOnePlace _ (-curve11a3Point)).val.ord
-    (curve11a3Y : (curve11a3.baseChange ℚ).toAffine.FunctionField) = 0 := by
-  rw [neg_curve11a3Point, coe_pointEquivDegreeOnePlace_some]
-  exact Place.ord_eq_zero_of_valuation_sub_algebraMap_lt_one _ (-1) (by
-    simpa using valuation_pointPlace_genericY_sub_lt_one _
-      (nonsingular_curve11a3 (x := 0) (y := -1) (by norm_num)).1)
+/-- The order of `y` at an affine point. -/
+private theorem ord_Y_some {a b : ℚ} (h : (curve11a3.baseChange ℚ).toAffine.Nonsingular a b) :
+    (Place.ofPrime ℚ _ (CoordinateRing.pointPlace h.1)).ord
+      (curve11a3Y : (curve11a3.baseChange ℚ).toAffine.FunctionField) =
+      (if a = 0 ∧ b = 0 then 2 else 0) + if a = 1 ∧ b = 0 then 1 else 0 := by
+  have hv := valuation_pointPlace_genericY_sub_lt_one _ h.1
+  rcases eq_or_ne b 0 with rfl | hb
+  · -- `y` vanishes, so `y + 1` is a unit and the order of `y` is that of `x² (x - 1)`
+    have hY := ord_Y_add_ord_Y_add_one (Place.ofPrime ℚ _ (CoordinateRing.pointPlace h.1))
+    rw [ord_Y_add_one_eq_zero (by simpa using hv), ord_X_some h, ord_X_sub_one_some h] at hY
+    simpa using hY
+  · rw [Place.ord_eq_zero_of_valuation_sub_algebraMap_lt_one _ (Units.mk0 b hb) (by simpa using hv)]
+    simp [hb]
 
 /-- The function `y` has a triple pole at `O`. -/
 private theorem ord_Y_infinity : (Place.infinity (curve11a3.baseChange ℚ).toAffine).ord
@@ -250,19 +226,16 @@ theorem principal_curve11a3Y :
   · rw [← coe_pointEquivDegreeOnePlace_zero] at hQ ⊢
     simp only [curve11a3NonzeroTorsion_def, Finset.mem_insert, Finset.mem_singleton,
       exists_eq_or_imp, exists_eq_left] at hQ
-    simp only [three_nsmul_curve11a3Point] at hQ ⊢
+    rw [two_nsmul_curve11a3Point, three_nsmul_curve11a3Point, neg_curve11a3Point,
+      curve11a3Point_eq_some] at hQ
+    rw [three_nsmul_curve11a3Point, curve11a3Point_eq_some]
     obtain rfl | rfl | rfl | rfl | rfl := hQ <;>
       simp only [coeff_ofPoint_pointEquivDegreeOnePlace]
     · rw [coe_pointEquivDegreeOnePlace_zero, ord_Y_infinity]
-      simp [curve11a3Point_eq_some]
-    · rw [ord_Y_curve11a3Point]
-      simp [curve11a3Point_eq_some]
-    · rw [ord_Y_two_nsmul, two_nsmul_curve11a3Point]
-      simp [curve11a3Point_eq_some]
-    · rw [← three_nsmul_curve11a3Point, ord_Y_three_nsmul, three_nsmul_curve11a3Point]
-      simp [curve11a3Point_eq_some]
-    · rw [ord_Y_neg, neg_curve11a3Point]
-      simp [curve11a3Point_eq_some]
+      simp
+    all_goals
+      rw [coe_pointEquivDegreeOnePlace_some, ord_Y_some (nonsingular_curve11a3 (by norm_num))]
+      simp
   · have hY := not_not.1 fun h ↦ hQ (eq_infinity_or_exists_eq_of_ord_curve11a3_ne_zero Q (.inr h))
     push Not at hQ
     rw [hY, WeilDivisor.coeff_ofPoint_of_ne hQ.1,
@@ -274,19 +247,19 @@ theorem principal_curve11a3Y :
 @[simp]
 theorem tameValue_two_nsmul_curve11a3Point :
     (pointEquivDegreeOnePlace _ (2 • curve11a3Point)).val.tameValue curve11a3X curve11a3Y = 1 := by
-  refine Place.tameValue_of_ord_eq_zero _ ?_ ord_Y_two_nsmul
   rw [two_nsmul_curve11a3Point, coe_pointEquivDegreeOnePlace_some]
-  exact (ord_X_some (nonsingular_curve11a3 (by norm_num))).trans (by norm_num)
+  have h := nonsingular_curve11a3 (x := 1) (y := -1) (by norm_num)
+  exact Place.tameValue_of_ord_eq_zero _ ((ord_X_some h).trans (by norm_num))
+    ((ord_Y_some h).trans (by norm_num))
 
 /-- The tame value of `{x, y}` at `3P = (1, 0)` is `1`. -/
 @[simp]
 theorem tameValue_three_nsmul_curve11a3Point :
     (pointEquivDegreeOnePlace _ (3 • curve11a3Point)).val.tameValue curve11a3X curve11a3Y = 1 := by
-  have hY := ord_Y_three_nsmul
-  rw [three_nsmul_curve11a3Point, coe_pointEquivDegreeOnePlace_some] at hY ⊢
+  rw [three_nsmul_curve11a3Point, coe_pointEquivDegreeOnePlace_some]
   have h := nonsingular_curve11a3 (x := 1) (y := 0) (by norm_num)
   have hX := (ord_X_some h).trans (by norm_num : _ = (0 : ℤ))
-  rw [Place.tameValue_of_ord_eq_zero_of_ord_eq_one _ hX hY]
+  rw [Place.tameValue_of_ord_eq_zero_of_ord_eq_one _ hX ((ord_Y_some h).trans (by norm_num))]
   exact ((Place.residueUnit_eq_map_algebraMap_iff _ hX 1).2
     (by simpa using valuation_pointPlace_genericX_sub_lt_one _ h.1)).trans (map_one _)
 
@@ -294,10 +267,10 @@ theorem tameValue_three_nsmul_curve11a3Point :
 @[simp]
 theorem tameValue_neg_curve11a3Point :
     (pointEquivDegreeOnePlace _ (-curve11a3Point)).val.tameValue curve11a3X curve11a3Y = -1 := by
-  have hY := ord_Y_neg
-  rw [neg_curve11a3Point, coe_pointEquivDegreeOnePlace_some] at hY ⊢
+  rw [neg_curve11a3Point, coe_pointEquivDegreeOnePlace_some]
   have h := nonsingular_curve11a3 (x := 0) (y := -1) (by norm_num)
-  rw [Place.tameValue_of_ord_eq_one_of_ord_eq_zero _ ((ord_X_some h).trans (by norm_num)) hY,
+  rw [Place.tameValue_of_ord_eq_one_of_ord_eq_zero _ ((ord_X_some h).trans (by norm_num))
+      ((ord_Y_some h).trans (by norm_num)),
     inv_eq_iff_eq_inv, inv_neg_one, ← Units.map_neg_one (algebraMap ℚ _ : ℚ →+* _),
     Place.residueUnit_eq_map_algebraMap_iff]
   simpa using valuation_pointPlace_genericY_sub_lt_one _ h.1
@@ -322,17 +295,10 @@ theorem tameValue_curve11a3Point :
   have hw : Q.ord (w : (curve11a3.baseChange ℚ).toAffine.FunctionField) = 0 :=
     Place.ord_div_eq_zero hoX1 hoY
   have hres : Q.residueUnit w hw = -1 := by
-    rw [← Units.map_neg_one (algebraMap ℚ _ : ℚ →+* _), Place.residueUnit_eq_map_algebraMap_iff]
-    have hwX : (w : (curve11a3.baseChange ℚ).toAffine.FunctionField) - algebraMap ℚ _ (-1 : ℚˣ) =
-        (curve11a3X + curve11a3Y) / (curve11a3Y + 1) := by
-      simp only [w, Units.val_div_eq_div_val, Units.val_mk0, Units.val_neg, Units.val_one, map_neg,
-        map_one]
-      have hY1 := Y_add_one_ne_zero
-      field_simp
-      ring
-    rw [hwX, map_div₀, (Q.ord_eq_iff_valuation_eq_exp_neg Y_add_one_ne_zero).1 hoY, neg_zero,
-      WithZero.exp_zero, div_one]
-    exact Q.valuation.map_add_lt hvX hvY
+    rw [Place.residueUnit_div hoX1 hoY,
+      (Q.residueUnit_eq_map_algebraMap_iff hoX1 (-1)).2 (by simpa using hvX),
+      (Q.residueUnit_eq_map_algebraMap_iff hoY 1).2 (by simpa using hvY)]
+    simp
   have hYw : curve11a3Y = curve11a3X ^ (2 : ℤ) * w := by
     ext
     have hY1 := Y_add_one_ne_zero

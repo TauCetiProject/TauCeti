@@ -29,8 +29,6 @@ produce its functions.
 
 * `WeierstrassCurve.Affine.divisorSum_pointPlace_sub_infinity`: `σ((P) - (O)) = P`, the computation
   rule that fixes `divisorSum` on the divisors it is read off from.
-* `WeierstrassCurve.Affine.coeff_ofPoint_pointEquivDegreeOnePlace`: the coefficient of `(P)` at the
-  place of `R`, for points `P` and `R`.
 * `WeierstrassCurve.Affine.divisorSum_ofPoint_sub_ofPoint`: `σ((P) - (Q)) = P - Q`, read through
   the point--place dictionary.
 * `WeierstrassCurve.Affine.divisorSum_eq_zero_iff`: **a degree-zero divisor is principal exactly
@@ -112,16 +110,6 @@ end Dedekind
 section Dictionary
 
 variable [W.IsElliptic]
-
-/-- The coefficient of the divisor `(P)` at the place of a point `R` is `1` if `R = P` and `0`
-otherwise. -/
-theorem coeff_ofPoint_pointEquivDegreeOnePlace [DecidableEq W.Point] (P R : W.Point) :
-    (WeilDivisor.ofPoint (W.pointEquivDegreeOnePlace P).val).coeff
-      (W.pointEquivDegreeOnePlace R).val = if R = P then 1 else 0 := by
-  split_ifs with h
-  · rw [h, WeilDivisor.coeff_ofPoint_self]
-  · exact WeilDivisor.coeff_ofPoint_of_ne fun h' ↦
-      h (W.pointEquivDegreeOnePlace.injective (Subtype.ext h'))
 
 /-- The divisor `(P) - (Q)` of two points has degree zero. -/
 theorem ofPoint_sub_ofPoint_mem_ker_degree (P Q : W.Point) :

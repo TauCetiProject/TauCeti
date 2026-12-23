@@ -47,10 +47,11 @@ torsion points (Bloch; Young, Lemma 3.1); see
   at every place other than `O`.
 * `TauCeti.SymbolCandidate.tame_blochCorrection_eq_one`: if `O` has degree one, the correction has
   tame value one at every place.
-* `TauCeti.SymbolCandidate.tame_blochCorrection_base`: its tame value at `O` is
-  `(tameValue O f g · ∏_{i ∈ S} c_i) ^ C`.
-* `TauCeti.SymbolCandidate.forall_tame_blochCorrection_eq_one_iff`: the correction has tame value
-  one at every place exactly when `(tameValue O f g · ∏_{i ∈ S} c_i) ^ C = 1`.
+* `TauCeti.SymbolCandidate.tame_blochCorrection_base`: if `P_i ≠ O` for every `i ∈ S`, its tame
+  value at `O` is `(tameValue O f g · ∏_{i ∈ S} c_i) ^ C`.
+* `TauCeti.SymbolCandidate.forall_tame_blochCorrection_eq_one_iff`: if `P_i ≠ O` for every `i ∈ S`,
+  the correction has tame value one at every place exactly when
+  `(tameValue O f g · ∏_{i ∈ S} c_i) ^ C = 1`.
 
 ## References
 
@@ -70,10 +71,12 @@ open AlgebraicGeometry
 variable {ι k K : Type*} [Field k] [Field K] [Algebra k K]
 
 /-- **Bloch's correction** `C {f, g} + ∑_{i ∈ S} {z_i, c_i}` of the symbol `C {f, g}` along a
-finite set `S` of indices, by functions `z_i ∈ Kˣ` and constants `c_i ∈ kˣ`. When `z_i` has divisor
-`C(P_i) − C(O)` and `c_i` is the tame value of `{f, g}` at `P_i`, it has tame value one at every
-place other than `O` (`TauCeti.SymbolCandidate.tame_blochCorrection_eq_one_of_ne`), and at `O` too
-if `O` has degree one (`TauCeti.SymbolCandidate.tame_blochCorrection_eq_one`). -/
+finite set `S` of indices, by functions `z_i ∈ Kˣ` and constants `c_i ∈ kˣ`. Let `O` be a place and
+let `P_i`, `i ∈ S`, be distinct places such that all zeros and poles of `f` and `g` lie among `O`
+and the `P_i`. When `z_i` has divisor `C(P_i) − C(O)` and `c_i` is the tame value of `{f, g}` at
+`P_i`, for each `i ∈ S`, the correction has tame value one at every place other than `O`
+(`TauCeti.SymbolCandidate.tame_blochCorrection_eq_one_of_ne`), and at `O` too if `O` has degree one
+(`TauCeti.SymbolCandidate.tame_blochCorrection_eq_one`). -/
 noncomputable def blochCorrection (C : ℤ) (f g : Kˣ) (S : Finset ι) (z : ι → Kˣ) (c : ι → kˣ) :
     SymbolCandidate K :=
   C • Finsupp.single (f, g) 1 +
