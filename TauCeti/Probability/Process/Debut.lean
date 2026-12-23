@@ -18,8 +18,8 @@ with infinity for an empty fiber. Time may be any conditionally complete linear 
 with a bottom element, including nonnegative real time. The infimum need not belong to
 the fiber. Its strict sublevel events are projections of the set restricted to an initial
 time interval.
-The event that a set has a point strictly before a given time is such a projection on any linearly
-ordered time, where the infimum need not exist; its measurability is stated in that generality.
+The event that a set has a point strictly before a given time is such a projection on any
+preordered time, where the infimum need not exist; its measurability is stated in that generality.
 
 For standard Borel time with measurable open sets and a closed order, a progressive set's
 strict debut sublevels at time `t` are null-measurable with respect to `P.trim (ℱ.le t)`
@@ -131,9 +131,9 @@ namespace MeasurableSet
 
 open TauCeti
 
-section LinearOrder
+section Preorder
 
-variable {ι Ω : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderClosedTopology ι]
+variable {ι Ω : Type*} [Preorder ι] [TopologicalSpace ι] [OrderClosedTopology ι]
   [MeasurableSpace ι] [OpensMeasurableSpace ι] [StandardBorelSpace ι]
   {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ}
   {P : Measure Ω} [SFinite P] {s : Set (ι × Ω)}
@@ -150,8 +150,13 @@ theorem nullMeasurableSet_exists_lt (hs : MeasurableSet[ℱ.progressive] s) (t :
   let : MeasurableSpace Ω := ℱ t
   let : StandardBorelSpace (Iic t) := measurableSet_Iic.standardBorel
   let A : Set (Iic t × Ω) := {p | (p.1 : ι) < t ∧ ((p.1 : ι), p.2) ∈ s}
+  have hIio : MeasurableSet (Iio t) := by
+    have h : Iio t = Iic t \ Ici t := by
+      ext u
+      simp [lt_iff_le_not_ge]
+    exact h ▸ measurableSet_Iic.diff measurableSet_Ici
   have hA : MeasurableSet A :=
-    (measurableSet_Iio.preimage (measurable_subtypeVal.comp measurable_fst)).inter hs'
+    (hIio.preimage (measurable_subtypeVal.comp measurable_fst)).inter hs'
   have he : {ω | ∃ u < t, (u, ω) ∈ s} = Prod.snd '' A := by
     ext ω
     constructor
@@ -170,7 +175,7 @@ theorem measurableSet_exists_lt (hs : MeasurableSet[ℱ.progressive] s) (P : Mea
     MeasurableSet[ℱ t] {ω | ∃ u < t, (u, ω) ∈ s} :=
   (hs.nullMeasurableSet_exists_lt (P := P) t).measurable_of_complete
 
-end LinearOrder
+end Preorder
 
 variable {ι Ω : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
   [MeasurableSpace ι] [OpensMeasurableSpace ι] [StandardBorelSpace ι]

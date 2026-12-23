@@ -8,12 +8,13 @@ module
 public import Mathlib.Order.ConditionallyCompleteLattice.WithTop
 public import Mathlib.Topology.Order.LeftRightNhds
 public import Mathlib.Topology.Order.WithTop
+import Mathlib.Topology.Order.CountableSeparating
 
 /-!
 # Points isolated from the right, approximations of `⊤` and countable cuts in `WithTop`
 
 Random times take values in `WithTop ι` for a linearly ordered time set `ι` with the order
-topology. This file collects three order-topological facts about `WithTop ι` that are used to
+topology. This file collects four order-topological facts about `WithTop ι` that are used to
 handle time sets which are not densely ordered or have a greatest element, such as `ℕ` or a
 closed interval.
 
@@ -28,6 +29,8 @@ closed interval.
 * `WithTop.exists_countable_forall_lt_exists_mem`: if `ι` is second-countable, countably many
   points of `ι` suffice to separate `s : ι` from `t : WithTop ι` whenever `s < t`, by a point `q`
   with `s ≤ q < t`.
+* `WithTop.lt_biSup_lt_iff_exists_mem`: for such a set of points, a supremum over `s < t` exceeds
+  `a` if and only if the supremum over `s ≤ q` does for one of the points `q < t`.
 -/
 
 public section
@@ -77,18 +80,30 @@ such that, whenever `s : ι` is less than `t : WithTop ι`, some `q ∈ S` satis
 theorem exists_countable_forall_lt_exists_mem (ι : Type*) [LinearOrder ι] [TopologicalSpace ι]
     [OrderTopology ι] [SecondCountableTopology ι] :
     ∃ S : Set ι, S.Countable ∧ ∀ (s : ι) (t : WithTop ι), s < t → ∃ q ∈ S, s ≤ q ∧ q < t := by
-  obtain ⟨D, hDc, hDd, -, htop⟩ := exists_countable_dense_bot_top ι
-  have hcoe (s t : ι) (hst : s < t) : ∃ q ∈ D ∪ {s | ∃ t, s ⋖ t}, s ≤ q ∧ q < t := by
-    by_cases hst' : s ⋖ t
-    · exact ⟨s, Or.inr ⟨t, hst'⟩, le_rfl, hst⟩
-    · obtain ⟨q, hqD, hsq, hqt⟩ := hDd.exists_mem_open isOpen_Ioo
-        ((not_covBy_iff_exists_mem_Ioo hst).mp hst')
-      exact ⟨q, Or.inl hqD, hsq.le, hqt⟩
-  refine ⟨D ∪ {s | ∃ t, s ⋖ t}, hDc.union countable_setOfPred_covBy_right, fun s t hst ↦ ?_⟩
-  induction t with
-  | coe t => simpa using hcoe s t (coe_lt_coe.1 hst)
-  | top =>
-    obtain ⟨q, hq, hsq⟩ := hDd.exists_ge' htop s
-    exact ⟨q, Or.inl hq, hsq, coe_lt_top q⟩
+  obtain ⟨T, hTc, hT, hsep⟩ :=
+    (HasCountableSeparatingOn.range_Ioi (X := WithTop ι) (s := univ)).exists_countable_separating
+  refine ⟨(fun q : ι ↦ Ioi (q : WithTop ι)) ⁻¹' T,
+    hTc.preimage (Ioi_injective.comp coe_injective), fun s t hst ↦ ?_⟩
+  by_contra! h
+  refine hst.ne (hsep _ (mem_univ _) _ (mem_univ _) fun A hA ↦ ?_)
+  obtain ⟨q, rfl⟩ := hT A hA
+  refine ⟨fun hs ↦ hs.trans hst, fun ht ↦ ?_⟩
+  lift q to ι using (lt_top_of_lt ht).ne
+  exact lt_of_not_ge fun hsq ↦ (h q hA (coe_le_coe.1 hsq)).not_gt ht
+
+/-- If `S` contains a point of `[s, t)` for all `s < t`, then the supremum of `g` strictly before
+`t` exceeds `a` if and only if its supremum up to some `q ∈ S` with `q < t` does. A countable `S`
+with this property for all `t` is provided by `WithTop.exists_countable_forall_lt_exists_mem`. -/
+theorem lt_biSup_lt_iff_exists_mem [Preorder ι] {β : Type*} [CompleteLinearOrder β] {S : Set ι}
+    {t : WithTop ι} (hS : ∀ s : ι, s < t → ∃ q ∈ S, s ≤ q ∧ q < t) {g : ι → β} {a : β} :
+    a < ⨆ (s : ι) (_ : (s : WithTop ι) < t), g s ↔
+      ∃ q ∈ S, (q : WithTop ι) < t ∧ a < ⨆ s ≤ q, g s := by
+  simp only [lt_iSup_iff, exists_prop]
+  constructor
+  · rintro ⟨s, hst, hs⟩
+    obtain ⟨q, hq, hsq, hqt⟩ := hS s hst
+    exact ⟨q, hq, hqt, s, hsq, hs⟩
+  · rintro ⟨q, -, hqt, s, hsq, hs⟩
+    exact ⟨s, (coe_le_coe.2 hsq).trans_lt hqt, hs⟩
 
 end WithTop

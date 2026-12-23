@@ -9,6 +9,7 @@ public import TauCeti.Probability.Process.Filtration.Progressive
 public import TauCeti.Probability.Process.Stopping
 import TauCeti.Probability.Process.Debut
 import TauCeti.Probability.Process.Progressive
+import TauCeti.Topology.Order.WithTop
 
 /-!
 # The supremum process of a progressive process
@@ -18,7 +19,7 @@ For a process `f` with values in a complete linear order, consider the running s
 these are uncountable suprema, and without path regularity they cannot be reduced to countable
 ones. They are nevertheless measurable when `f` is progressive, under the following assumptions.
 
-* The time set is a linear order with a σ-algebra which is standard Borel, and a topology with
+* The time set is a partial order with a σ-algebra which is standard Borel, and a topology with
   closed order whose open sets are measurable.
 * The values are in a complete linear order with a second-countable order topology and its Borel
   σ-algebra.
@@ -28,9 +29,9 @@ ones. They are nevertheless measurable when `f` is progressive, under the follow
 These suffice at a fixed time `t`: the event `a < ⨆ s < t, f s ω` is the projection of a measurable
 subset of `(-∞, t] × Ω`, hence belongs to `𝓕 t` by the measurable projection theorem.
 
-For the suprema as processes, the time set has moreover the order topology and is second-countable,
-and the filtration is complete at all times. Then there is a countable set `S` of times such that
-`s < t` implies `s ≤ q < t` for some `q ∈ S`, and so
+For the suprema as processes, the time set is moreover linearly ordered and second-countable, with
+the order topology, and the filtration is complete at all times. Then there is a countable set `S`
+of times such that `s < t` implies `s ≤ q < t` for some `q ∈ S`, and so
 `{(t, ω) | a < ⨆ s < t, f s ω} = ⋃ q ∈ S, (q, ∞) × {ω | a < ⨆ s ≤ q, f s ω}`. By the result at the
 fixed times `q`, this set is predictable. So the supremum strictly before `t` is a *predictable*
 process, even if `f` is only progressive. The supremum up to `t` is the larger of this process and
@@ -85,35 +86,19 @@ open Filter Set
 
 namespace MeasureTheory
 
-variable {ι Ω : Type*} [LinearOrder ι] [TopologicalSpace ι] [MeasurableSpace ι]
-  [OpensMeasurableSpace ι] [StandardBorelSpace ι] {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ι mΩ}
+variable {ι Ω : Type*} [TopologicalSpace ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
+  [StandardBorelSpace ι] {mΩ : MeasurableSpace Ω}
 
 namespace IsProgressive
 
 variable {β : Type*} [CompleteLinearOrder β] {f : ι → Ω → β}
-
-omit [TopologicalSpace ι] [MeasurableSpace ι] [OpensMeasurableSpace ι] [StandardBorelSpace ι] in
-/-- If `S` contains a point of `[s, t)` for all `s < t`, then the supremum of a path strictly before
-`τ` exceeds `a` if and only if its supremum up to some `q ∈ S` with `q < τ` does. -/
-private theorem lt_biSup_lt_iff_exists_mem {S : Set ι}
-    (hS : ∀ (s : ι) (t : WithTop ι), s < t → ∃ q ∈ S, s ≤ q ∧ q < t) {g : ι → β} {a : β}
-    {τ : WithTop ι} :
-    a < ⨆ (s : ι) (_ : (s : WithTop ι) < τ), g s ↔
-      ∃ q ∈ S, (q : WithTop ι) < τ ∧ a < ⨆ s ≤ q, g s := by
-  simp only [lt_iSup_iff, exists_prop]
-  constructor
-  · rintro ⟨s, hsτ, hs⟩
-    obtain ⟨q, hq, hsq, hqτ⟩ := hS s τ hsτ
-    exact ⟨q, hq, hqτ, s, hsq, hs⟩
-  · rintro ⟨q, -, hqτ, s, hsq, hs⟩
-    exact ⟨s, (WithTop.coe_le_coe.2 hsq).trans_lt hqτ, hs⟩
 
 variable [TopologicalSpace β] [OrderTopology β] [SecondCountableTopology β] [MeasurableSpace β]
   [BorelSpace β]
 
 section FixedTime
 
-variable [OrderClosedTopology ι]
+variable [PartialOrder ι] [OrderClosedTopology ι] {𝓕 : Filtration ι mΩ}
 
 /-- If the filtration is complete at time `t`, the supremum of a progressive process strictly before
 `t` is `𝓕 t`-measurable. -/
@@ -135,7 +120,7 @@ theorem measurable_biSup_le (hf : IsProgressive 𝓕 f) (P : Measure Ω) [SFinit
 
 end FixedTime
 
-variable [OrderTopology ι] [SecondCountableTopology ι]
+variable [LinearOrder ι] [OrderTopology ι] [SecondCountableTopology ι] {𝓕 : Filtration ι mΩ}
 
 /-- For a complete filtration, the supremum of a progressive process strictly before a stopping
 time `τ` is measurable for the σ-algebra of the past of `τ`. Where `τ = ⊤` this is the supremum over
@@ -148,21 +133,19 @@ theorem measurable_biSup_lt_stoppingTime (hf : IsProgressive 𝓕 f) (P : Measur
   have he : (fun ω ↦ ⨆ (s : ι) (_ : (s : WithTop ι) < τ ω), f s ω) ⁻¹' Ioi a =
       ⋃ q ∈ S, {ω | a < ⨆ s ≤ q, f s ω} ∩ {ω | (q : WithTop ι) < τ ω} := by
     ext ω
-    simp only [mem_preimage, mem_Ioi, lt_biSup_lt_iff_exists_mem hS, mem_iUnion, mem_inter_iff,
-      mem_ofPred_eq, exists_prop, and_comm]
+    simp only [mem_preimage, mem_Ioi, WithTop.lt_biSup_lt_iff_exists_mem (hS · (τ ω)), mem_iUnion,
+      mem_inter_iff, mem_ofPred_eq, exists_prop, and_comm]
   rw [he]
   refine MeasurableSet.biUnion hSc fun q _ ↦ ?_
   have hA : MeasurableSet[𝓕 q] {ω | a < ⨆ s ≤ q, f s ω} :=
     hf.measurable_biSup_le P q measurableSet_Ioi
   -- An event known at time `q`, intersected with `{q < τ}`, belongs to the past of `τ`.
-  refine (hτ.measurableSet _).2 ⟨(le_iSup 𝓕 q _ hA).inter (le_iSup 𝓕 q _ (hτ.measurableSet_gt q)),
-    fun i ↦ ?_⟩
-  rcases le_or_gt q i with hqi | hiq
-  · exact (𝓕.mono hqi _ (hA.inter (hτ.measurableSet_gt q))).inter (hτ i)
-  · have h0 : {ω | a < ⨆ s ≤ q, f s ω} ∩ {ω | (q : WithTop ι) < τ ω} ∩ {ω | τ ω ≤ i} = ∅ :=
-      eq_empty_of_forall_notMem fun ω ⟨⟨_, hqτ⟩, hτi⟩ ↦
-        (hqτ.trans_le hτi).not_gt (WithTop.coe_lt_coe.2 hiq)
-    exact h0 ▸ @MeasurableSet.empty _ (𝓕 i)
+  rw [← IsStoppingTime.measurableSpace_const 𝓕 q] at hA
+  have hq := isStoppingTime_const 𝓕 q
+  have hAτ := ((hq.measurableSet_min_iff hτ _).1 (hq.measurableSet_inter_le hτ _ hA)).2
+  convert hAτ.inter (hτ.measurableSet_gt' q) using 1
+  ext ω
+  simp +contextual [le_of_lt]
 
 /-- For a complete filtration, the supremum over all times of a progressive process is
 measurable. -/
@@ -182,7 +165,7 @@ theorem measurable_predictable_biSup_lt [OrderBot ι] (hf : IsProgressive 𝓕 f
       ⋃ q ∈ S, Ioi q ×ˢ {ω | a < ⨆ s ≤ q, f s ω} := by
     ext p
     simpa [and_left_comm] using
-      lt_biSup_lt_iff_exists_mem hS (g := (f · p.2)) (a := a) (τ := p.1)
+      WithTop.lt_biSup_lt_iff_exists_mem (hS · p.1) (g := (f · p.2)) (a := a)
   rw [he]
   exact MeasurableSet.biUnion hSc fun q _ ↦
     measurableSet_predictable_Ioi_prod (hf.measurable_biSup_le P q measurableSet_Ioi)
@@ -200,7 +183,7 @@ theorem isProgressive_biSup_lt (hf : IsProgressive 𝓕 f) (P : Measure Ω) [SFi
   have he : (fun p : Iic T × Ω ↦ ⨆ s < (p.1 : ι), f s p.2) ⁻¹' Ioi a =
       ⋃ q ∈ S ∩ Iic T, (Subtype.val ⁻¹' Ioi q) ×ˢ {ω | a < ⨆ s ≤ q, f s ω} := by
     ext p
-    have h := lt_biSup_lt_iff_exists_mem hS (g := (f · p.2)) (a := a) (τ := (p.1 : ι))
+    have h := WithTop.lt_biSup_lt_iff_exists_mem (hS · (p.1 : ι)) (g := (f · p.2)) (a := a)
     simp only [WithTop.coe_lt_coe] at h
     simp only [mem_preimage, mem_Ioi, h, mem_iUnion, mem_inter_iff, mem_Iic, mem_prod,
       mem_ofPred_eq, exists_prop]
@@ -237,7 +220,7 @@ end IsProgressive
 namespace IsStronglyProgressive
 
 variable {E : Type*} [TopologicalSpace E] [ContinuousENorm E] {X : ι → Ω → E}
-  [OrderTopology ι] [SecondCountableTopology ι]
+  [LinearOrder ι] [OrderTopology ι] [SecondCountableTopology ι] {𝓕 : Filtration ι mΩ}
 
 /-- For a complete filtration, the supremum `⨆ s < t, ‖X s ω‖ₑ` of the norm of a strongly
 progressive process strictly before `t` is predictable. -/
