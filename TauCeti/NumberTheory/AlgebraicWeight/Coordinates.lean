@@ -24,7 +24,7 @@ tableaux, `(∀ i, BoundedSSYT n μ_i) → ℂ`, acting by the Kronecker product
 `a.coordinateEquiv` from it to `a.coefficientRep`.
 
 The equivalence is a choice: both representations are irreducible, so by Schur's lemma any other
-equivalence is a scalar multiple of it (`TauCeti.EmbeddingWeight.exists_eq_smul_coordinateEquiv`).
+equivalence is a nonzero multiple of it (`TauCeti.EmbeddingWeight.exists_eq_smul_coordinateEquiv`).
 Statements that are homogeneous in the coordinates, such as the vanishing of a linear form or an
 identity of the form `f = c • g` with `c` unspecified, do not depend on the choice.
 
@@ -42,7 +42,7 @@ identity of the form `f = c • g` with `c` unspecified, do not depend on the ch
 * `TauCeti.EmbeddingWeight.coordinateEquiv_coordinateRep`: the equivalence intertwines the two
   representations.
 * `TauCeti.EmbeddingWeight.exists_eq_smul_coordinateEquiv`: every equivalence from
-  `a.coordinateRep` to `a.coefficientRep` is a scalar multiple of `a.coordinateEquiv`.
+  `a.coordinateRep` to `a.coefficientRep` is a unit multiple of `a.coordinateEquiv`.
 
 ## Attribution
 
@@ -73,6 +73,7 @@ noncomputable def coordinateRep :
 open scoped Classical in
 /-- `a.coordinateRep g` multiplies by the Kronecker product of the matrices
 `det (g i) ^ (a i).detShift • schurMatrix (a i).detShiftShape (g i)`. -/
+@[simp]
 theorem coordinateRep_apply (g : ι → GL (Fin n) ℂ)
     (x : (∀ i, BoundedSSYT n (a i).detShiftShape) → ℂ) :
     a.coordinateRep g x = kroneckerPi (fun i ↦
@@ -83,29 +84,20 @@ theorem coordinateRep_apply (g : ι → GL (Fin n) ℂ)
     toLin'_apply', mulVecLin_apply]
 
 open scoped Classical in
-/-- The Schur representation of the shape `l.detShiftShape` twisted by `det ^ l.detShift` is
-equivalent to the rational Weyl representation of the weight `l`. -/
-theorem _root_.TauCeti.DominantWeight.nonempty_equiv_ofGL_schurRep_rationalWeylRep
-    (l : DominantWeight n) :
-    Nonempty ((Representation.ofGL
-      (DualWeylModule.schurRep (R := ℂ) (N := n) l.detShiftShape l.detShift)).Equiv
-        (rationalWeylRep ℂ n l)) := by
-  have h := DualWeylModule.nonempty_equiv_ofGL_schurRep_rationalWeylRep n l.detShiftShape
-    l.colLen_zero_detShiftShape_le l.detShift
-  rwa [DominantWeight.shift_weightOfShape_detShiftShape] at h
-
-open scoped Classical in
 /-- An equivalence of representations from the coordinate representation `a.coordinateRep` to the
 coefficient representation `a.coefficientRep`: the tensor product over `ι` of chosen equivalences
 of the Schur representations with the rational Weyl modules, after the identification of
 `(∀ i, BoundedSSYT n μ_i) → ℂ` with `⨂_i (BoundedSSYT n μ_i → ℂ)` in the standard bases. It is
 unique up to a scalar (`exists_eq_smul_coordinateEquiv`). -/
-noncomputable def coordinateEquiv : a.coordinateRep.Equiv a.coefficientRep := by
-  rw [coefficientRep_eq]
-  exact (DualWeylModule.prodSchurRepEquivPiExternalTensor (R := ℂ) (N := fun _ ↦ n)
+noncomputable def coordinateEquiv : a.coordinateRep.Equiv a.coefficientRep :=
+  let φ := (DualWeylModule.prodSchurRepEquivPiExternalTensor (R := ℂ) (N := fun _ ↦ n)
     (fun i ↦ (a i).detShiftShape) (fun i ↦ (a i).detShift)).trans
       (Representation.Equiv.piExternalTensor fun i ↦
         Classical.choice ((a i).nonempty_equiv_ofGL_schurRep_rationalWeylRep))
+  -- `coefficientRep` is this tensor product (`coefficientRep_eq`); only the proof is rewritten.
+  .mk φ.toLinearEquiv fun g ↦ by
+    rw [coefficientRep_eq]
+    exact φ.isIntertwining' g
 
 open scoped Classical in
 /-- `a.coordinateEquiv` intertwines the coordinate and the coefficient representations. -/
@@ -123,23 +115,11 @@ theorem coordinateEquiv_symm_coefficientRep (g : ι → GL (Fin n) ℂ) (v : a.C
 
 open scoped Classical in
 /-- **Uniqueness up to a scalar.** Every equivalence `ψ` from the coordinate representation to the
-coefficient representation is `c • a.coordinateEquiv` for some `c : ℂ`, since the coefficient
-representation is irreducible. -/
+coefficient representation is `c • a.coordinateEquiv` for a unit `c`, since the coefficient
+representation, and with it the coordinate representation, is irreducible. -/
 theorem exists_eq_smul_coordinateEquiv (ψ : a.coordinateRep.Equiv a.coefficientRep) :
-    ∃ c : ℂ, ∀ x, ψ x = c • a.coordinateEquiv x := by
-  -- `ψ ∘ coordinateEquiv⁻¹` is an endomorphism of the irreducible coefficient representation.
-  obtain ⟨c, hc⟩ := Representation.IsIrreducible.exists_forall_apply_eq_smul
-    (ρ := a.coefficientRep)
-    (ψ.toLinearEquiv.toLinearMap ∘ₗ a.coordinateEquiv.toLinearEquiv.symm.toLinearMap)
-    fun g v ↦
-      -- both sides agree after unfolding the composite, by the two intertwining properties
-      (congrArg ψ (a.coordinateEquiv_symm_coefficientRep g v)).trans
-        (LinearMap.congr_fun (ψ.isIntertwining' g) (a.coordinateEquiv.symm v))
-  refine ⟨c, fun x ↦ ?_⟩
-  have hx : a.coordinateEquiv.toLinearEquiv.symm (a.coordinateEquiv x) = x :=
-    a.coordinateEquiv.toLinearEquiv.symm_apply_apply x
-  have h := hc (a.coordinateEquiv x)
-  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, hx] at h
-  exact h
+    ∃ c : ℂˣ, ∀ x, ψ x = (c : ℂ) • a.coordinateEquiv x :=
+  haveI := a.coordinateEquiv.symm.isIrreducible inferInstance
+  IsIrreducible.exists_unit_smul_of_equiv a.coordinateEquiv ψ
 
 end TauCeti.EmbeddingWeight
