@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Moments.Variance
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
 import TauCeti.MeasureTheory.Group.Convolution.Translation
@@ -39,9 +38,10 @@ any coset representative, and most of the API below is the case `d = 1` of the s
   one, the image of a measure of maximal span `d` on `c + dℤ` under `k ↦ (k - c) / d` has maximal
   span one.
 * `MeasureTheory.Measure.map_add_mul_map_sub_ediv`, `MeasureTheory.Measure.map_sub_ediv_singleton`
-  and `MeasureTheory.Measure.measureReal_convolutionPower_add_mul`: for any measure on `c + dℤ`,
-  the image under `k ↦ (k - c) / d` determines the measure, and the masses of its points and of
-  the points of its convolution powers are those of the measure at the corresponding points.
+  and `MeasureTheory.Measure.convolutionPower_map_sub_ediv_singleton`: for any measure on
+  `c + dℤ`, the image under `k ↦ (k - c) / d` determines the measure and, if `d ≠ 0`, the masses
+  of its points and of the points of its convolution powers are those of the measure at the
+  corresponding points.
 * `MeasureTheory.Measure.lintegral_eNorm_pow_three_map_sub_ediv_le`: the third absolute moment of
   the image of any measure on `ℤ` under `k ↦ (k - c) / d` is bounded, uniformly in `d`, by the
   third absolute moment of the measure, `|c|³` and the total mass.
@@ -51,8 +51,6 @@ any coset representative, and most of the API below is the case `d = 1` of the s
   and only if the differences `k - l` of atoms of `μ` generate `ℤ` as an additive group.
 * `MeasureTheory.Measure.HasMaximalSpanOne.measure_compl_singleton_ne_zero`: a law of maximal
   span one is not a point mass; `MeasureTheory.Measure.not_hasMaximalSpanOne_dirac`.
-* `MeasureTheory.Measure.HasMaximalSpanOne.variance_pos`: an integer random variable whose law
-  has maximal span one and which has a finite second moment has positive variance.
 * `Measure.hasMaximalSpanOne_of_measure_singleton_ne_zero_of_measure_singleton_add_one_ne_zero`:
   a measure with atoms at two consecutive integers has maximal span one;
   `MeasureTheory.Measure.hasMaximalSpanOne_bernoulliMeasure_iff`: the Bernoulli law
@@ -156,7 +154,8 @@ theorem map_add_mul_map_sub_ediv (h : ∀ᵐ k ∂μ, d ∣ k - c) :
   filter_upwards [h] with k hk
   simp [Int.mul_ediv_cancel' hk]
 
-/-- The image of a measure on `c + dℤ` under `k ↦ (k - c) / d` gives `j` the mass of `c + d j`. -/
+/-- For `d ≠ 0`, the image of a measure on `c + dℤ` under `k ↦ (k - c) / d` gives `j` the mass of
+`c + d j`. -/
 theorem map_sub_ediv_singleton (hd : d ≠ 0) (h : ∀ᵐ k ∂μ, d ∣ k - c) (j : ℤ) :
     (μ.map fun k ↦ (k - c) / d) {j} = μ {c + d * j} := by
   conv_rhs => rw [← map_add_mul_map_sub_ediv h]
@@ -165,15 +164,15 @@ theorem map_sub_ediv_singleton (hd : d ≠ 0) (h : ∀ᵐ k ∂μ, d ∣ k - c) 
   ext i
   simp [hd]
 
-/-- The convolution powers of a measure on `c + dℤ` at `n c + d k` are those of its image under
-`k ↦ (k - c) / d` at `k`. -/
-theorem measureReal_convolutionPower_add_mul [SFinite μ] (hd : d ≠ 0)
-    (h : ∀ᵐ k ∂μ, d ∣ k - c) (n : ℕ) (k : ℤ) :
-    (μ.convolutionPower n).real {n * c + d * k} =
-      ((μ.map fun k ↦ (k - c) / d).convolutionPower n).real {k} := by
+/-- For `d ≠ 0`, the convolution powers of the image of a measure on `c + dℤ` under
+`k ↦ (k - c) / d` give `k` the mass that those of the measure give `n c + d k`. -/
+theorem convolutionPower_map_sub_ediv_singleton (hd : d ≠ 0) (h : ∀ᵐ k ∂μ, d ∣ k - c)
+    (n : ℕ) (k : ℤ) :
+    (μ.map fun k ↦ (k - c) / d).convolutionPower n {k} =
+      μ.convolutionPower n {n * c + d * k} := by
   have hpow := convolutionPower_map_smul_add (μ.map fun k ↦ (k - c) / d) d c n
   simp only [smul_eq_mul, nsmul_eq_mul, add_comm (d * _), map_add_mul_map_sub_ediv h] at hpow
-  rw [hpow, map_measureReal_apply .of_discrete (measurableSet_singleton _)]
+  rw [hpow, map_apply .of_discrete (measurableSet_singleton _)]
   congr 1
   ext j
   simp [hd]
@@ -216,35 +215,5 @@ theorem HasMaximalSpan.hasMaximalSpanOne_map_sub_ediv {c : ℤ} {d : ℕ}
   obtain ⟨⟨i, hi⟩, j, hj⟩ := H
   rw [hj, Int.mul_ediv_cancel_left _ hd.ne'] at hi
   exact hk ⟨i, by push_cast; linear_combination hj + (d : ℤ) * hi⟩
-
-/-- An integer random variable whose law has maximal span one and which has a finite second
-moment has positive variance: otherwise it would be almost surely constant, and its law a point
-mass. -/
-theorem HasMaximalSpanOne.variance_pos {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsFiniteMeasure P] {X : Ω → ℤ} (hspan : (P.map X).HasMaximalSpanOne)
-    (hX : MemLp (fun ω ↦ (X ω : ℝ)) 2 P) :
-    0 < Var[fun ω ↦ (X ω : ℝ); P] := by
-  refine (variance_nonneg _ _).lt_of_ne' fun h0 ↦ ?_
-  have hnull := ae_iff.1 (ae_eq_integral_of_variance_eq_zero hX h0)
-  set m := P[fun ω ↦ (X ω : ℝ)]
-  have hXm : AEMeasurable X P := by
-    by_contra hXnm
-    have hP : P ≠ 0 := by
-      rintro rfl
-      exact hspan.ne_zero (by simp)
-    exact not_hasMaximalSpanOne_dirac _ (map_of_not_aemeasurable_of_ne_zero hXnm hP ▸ hspan)
-  obtain ⟨k, hk, -⟩ := hasMaximalSpanOne_iff_exists_measure_singleton_ne_zero.1 hspan 0 2 le_rfl
-  rw [map_apply_of_aemeasurable hXm (measurableSet_singleton k)] at hk
-  have hkm : (k : ℝ) = m := by
-    by_contra hne
-    refine hk (measure_mono_null (fun ω hω ↦ ?_) hnull)
-    simp only [Set.mem_preimage, Set.mem_singleton_iff] at hω
-    simpa [hω] using hne
-  refine hspan.measure_compl_singleton_ne_zero k ?_
-  rw [map_apply_of_aemeasurable hXm (measurableSet_singleton k).compl]
-  refine measure_mono_null (fun ω hω ↦ ?_) hnull
-  simp only [Set.mem_preimage, Set.mem_compl_iff, Set.mem_singleton_iff] at hω
-  simp only [Set.mem_ofPred_eq, ← hkm]
-  exact_mod_cast hω
 
 end MeasureTheory.Measure

@@ -30,10 +30,10 @@ This file computes the elementary moments and transforms of the real-valued Bern
   `Ber(x, y, p)` charges `x` when `0 < p` and `y` when `p < 1`;
 * `Bool.bernoulliMeasure_half_singleton`: the fair Boolean Bernoulli law gives each outcome the mass
   `1 / 2`;
-* `variance_bernoulliMeasure`: the variance of `f` under `Ber(x, y, p)` is
-  `p (1 - p) (f x - f y)²`;
-* `lintegral_bernoulliMeasure`: the lower integral of `f` against `Ber(x, y, p)` is
-  `p f x + (1 - p) f y`;
+* `variance_bernoulliMeasure`: on a space with measurable singletons, the variance of any real
+  function `f` under `Ber(x, y, p)` is `p (1 - p) (f x - f y)²`;
+* `lintegral_bernoulliMeasure`: on a space with measurable singletons, the lower integral of any
+  function `f` against `Ber(x, y, p)` is `p f x + (1 - p) f y`;
 * `integral_id_bernoulliMeasure` and `variance_id_bernoulliMeasure` give the mean and variance;
 * `lintegral_coe_bernoulliMeasure` gives the mean of a two-point law on `ℝ≥0` as an extended
   nonnegative integral;
@@ -272,26 +272,25 @@ theorem integral_id_bernoulliMeasure (p : I) :
   rw [integral_bernoulliMeasure]
   simp
 
-/-- The mean of the two-point law `Ber(x, y, p)` on `ℝ≥0`, as an extended nonnegative integral, is
-`p x + (1 - p) y`. -/
-theorem lintegral_coe_bernoulliMeasure (x y : NNReal) (p : I) :
-    ∫⁻ t, (t : ENNReal) ∂Ber(x, y, p) = ENNReal.ofReal (p * x + (1 - p) * y) := by
-  simp_rw [← ENNReal.ofReal_coe_nnreal]
-  rw [← ofReal_integral_eq_lintegral_ofReal (integrable_bernoulliMeasure _ _ _ _)
-    (Filter.Eventually.of_forall fun t ↦ t.coe_nonneg), integral_bernoulliMeasure]
-  simp
-
-/-- The lower integral of a function `f` against the two-point law `Ber(x, y, p)` is
-`p f x + (1 - p) f y`. -/
+/-- On a space with measurable singletons, the lower integral of any function `f` against the
+two-point law `Ber(x, y, p)` is `p f x + (1 - p) f y`. -/
 theorem lintegral_bernoulliMeasure {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
     (x y : α) (p : I) (f : α → ENNReal) :
     ∫⁻ z, f z ∂Ber(x, y, p) =
       unitInterval.toNNReal p • f x + unitInterval.toNNReal (σ p) • f y := by
-  rw [bernoulliMeasure_def, lintegral_add_measure, lintegral_smul_measure, lintegral_smul_measure,
-    lintegral_dirac, lintegral_dirac]
+  simp only [bernoulliMeasure_def, lintegral_add_measure, lintegral_smul_measure, lintegral_dirac]
 
-/-- The variance of a real function `f` under the two-point law `Ber(x, y, p)` is
-`p (1 - p) (f x - f y)²`. -/
+/-- The mean of the two-point law `Ber(x, y, p)` on `ℝ≥0`, as an extended nonnegative integral, is
+`p x + (1 - p) y`. -/
+theorem lintegral_coe_bernoulliMeasure (x y : NNReal) (p : I) :
+    ∫⁻ t, (t : ENNReal) ∂Ber(x, y, p) = ENNReal.ofReal (p * x + (1 - p) * y) := by
+  rw [lintegral_bernoulliMeasure, ENNReal.smul_def, ENNReal.smul_def, smul_eq_mul, smul_eq_mul]
+  norm_cast
+  rw [← ENNReal.ofReal_coe_nnreal]
+  simp
+
+/-- On a space with measurable singletons, the variance of any real function `f` under the
+two-point law `Ber(x, y, p)` is `p (1 - p) (f x - f y)²`. -/
 theorem variance_bernoulliMeasure {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
     (x y : α) (p : I) (f : α → ℝ) :
     Var[f; Ber(x, y, p)] = p * (1 - p) * (f x - f y) ^ 2 := by

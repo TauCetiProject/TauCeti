@@ -27,7 +27,10 @@ open Filter Asymptotics
 open scoped Topology
 
 /-- If the natural numbers `N i` tend to infinity along a filter and `N i * g i → t` in `ℂ`, then
-`(1 + g i) ^ N i → exp t`. -/
+`(1 + g i) ^ N i → exp t`.
+
+The proof adapts those of Mathlib's `Complex.tendsto_mul_log_one_add_of_tendsto` and
+`Complex.tendsto_one_add_cpow_exp_of_tendsto`, which treat `(1 + g x) ^ x` as `x → ∞` in `ℝ`. -/
 theorem Complex.tendsto_one_add_pow_exp_of_tendsto_mul {ι : Type*} {l : Filter ι} {N : ι → ℕ}
     {g : ι → ℂ} {t : ℂ} (hN : Tendsto N l atTop) (hg : Tendsto (fun i ↦ N i * g i) l (𝓝 t)) :
     Tendsto (fun i ↦ (1 + g i) ^ N i) l (𝓝 (exp t)) := by

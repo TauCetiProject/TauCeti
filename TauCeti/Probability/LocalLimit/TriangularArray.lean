@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.Probability.LocalLimit.Lattice
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
+import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Discrete
 import TauCeti.Probability.CentralLimitTheorem.CharFun
-import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Distributions.Gaussian.CharFun
 import TauCeti.Probability.Distributions.Gaussian.Smooth
 import TauCeti.Probability.LocalLimit.Analytic
@@ -68,11 +69,11 @@ The general case reduces to this one by the change of variable `k ↦ (k - c) / 
   span one, uniformly over the integers.
 * `TauCeti.Probability.localLimit_lattice_triangularArray_of_hasMaximalSpan`: the theorem for a
   limit law of maximal span `d`, uniformly over the coset that carries the sums.
-* `TauCeti.Probability.tendsto_sqrt_mul_convolutionPower_of_hasMaximalSpan`: the limit of
-  `√(N i) · P(S i = K i)` when `K i` eventually lies in `N i c + dℤ` and
+* `TauCeti.Probability.tendsto_sqrt_mul_convolutionPower_real_singleton_of_hasMaximalSpan`: the
+  limit of `√(N i) · P(S i = K i)` when `K i` eventually lies in `N i c + dℤ` and
   `(K i - N i m i) / √(N i)` converges.
-* `TauCeti.Probability.tendsto_sqrt_mul_convolutionPower_of_eq_mean`: the limit `d / √(2πσ²)` when
-  `K i` eventually lies in `N i c + dℤ` and is the mean of the sum.
+* `TauCeti.Probability.tendsto_sqrt_mul_convolutionPower_real_singleton_of_eq_mean`: the limit
+  `d / √(2πσ²)` when `K i` eventually lies in `N i c + dℤ` and is the mean of the sum.
 
 ## References
 
@@ -121,11 +122,10 @@ private theorem variance_pos_and_tendsto_variance [l.NeBot] {μ : ι → Probabi
     simpa only [ENNReal.rpow_ofNat] using hC
   constructor
   · have hmem : MemLp (fun j : ℤ ↦ (j : ℝ)) (.ofReal 3) (ν : Measure ℤ) :=
-      FiniteMeasure.memLp_of_tendsto_of_rpow_bound
-        ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds l).1 hμ) hcont
-        three_pos hC'
-    refine Measure.HasMaximalSpanOne.variance_pos (X := id) (by rwa [Measure.map_id])
-      (hmem.mono_exponent ?_)
+      memLp_of_tendsto_of_rpow_bound hcont
+        ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds l).1 hμ) hC'
+    refine Measure.HasMaximalSpan.variance_pos (X := id) (c := 0) (d := 1)
+      (by rwa [Measure.map_id, Measure.hasMaximalSpan_one_iff]) (hmem.mono_exponent ?_)
     rw [← ENNReal.ofReal_ofNat]
     exact ENNReal.ofReal_le_ofReal (by norm_num)
   · simp only [variance_map aemeasurable_id hcont.measurable.aemeasurable, Function.id_comp]
@@ -155,11 +155,14 @@ theorem localLimit_lattice_triangularArray [l.IsCountablyGenerated]
   let μ' (i : ι) : ProbabilityMeasure ℤ := ⟨μ i, inferInstance⟩
   let ν' : ProbabilityMeasure ℤ := ⟨ν, inferInstance⟩
   have hweak : Tendsto μ' l (𝓝 ν') :=
-    ProbabilityMeasure.tendsto_iff_forall_tendsto_singleton.2 fun k ↦
-      (ENNReal.tendsto_toNNReal (measure_ne_top ν {k})).comp (hμ k)
+    ProbabilityMeasure.tendsto_iff_forall_tendsto_singleton.2 fun k ↦ by
+      simpa only [μ', ν', ProbabilityMeasure.mk_apply, Function.comp_def] using
+        (ENNReal.tendsto_toNNReal (measure_ne_top ν {k})).comp (hμ k)
+  have hν' : (ν' : Measure ℤ).HasMaximalSpanOne := by rwa [ProbabilityMeasure.coe_mk]
   set V := Var[fun j : ℤ ↦ (j : ℝ); ν]
-  obtain ⟨hV, hvar⟩ : 0 < V ∧ Tendsto (fun i ↦ Var[id; (μ i).map (Int.cast : ℤ → ℝ)]) l (𝓝 V) :=
-    variance_pos_and_tendsto_variance hweak hν hC
+  obtain ⟨hV, hvar⟩ : 0 < V ∧ Tendsto (fun i ↦ Var[id; (μ i).map (Int.cast : ℤ → ℝ)]) l (𝓝 V) := by
+    simpa only [μ', ν', ProbabilityMeasure.coe_mk] using variance_pos_and_tendsto_variance hweak hν'
+      (by simpa only [μ', ProbabilityMeasure.coe_mk] using hC)
   have hmom := eventually_memLp_and_integral_abs_sub_integral_pow_three_le hC
   -- The characteristic functions `χ i` of the centred laws.
   set m : ι → ℝ := fun i ↦ ∫ x, x ∂(μ i).map (Int.cast : ℤ → ℝ)
@@ -167,8 +170,7 @@ theorem localLimit_lattice_triangularArray [l.IsCountablyGenerated]
     cexp (-(t * m i) * I)
   have hχ (i : ι) : Continuous (χ i) := by fun_prop
   have hnorm (i : ι) (t : ℝ) : ‖χ i t‖ = ‖charFun ((μ i).map (Int.cast : ℤ → ℝ)) t‖ := by
-    rw [norm_mul, show -(t * m i : ℂ) * I = ((-(t * m i) : ℝ) : ℂ) * I by push_cast; ring,
-      norm_exp_ofReal_mul_I, mul_one]
+    simp only [χ, charFun_mul_cexp_neg_mul_I, Measure.norm_charFun_map_add_const]
   have hφ (i : ι) (t : ℝ) : charFun ((μ i).map (Int.cast : ℤ → ℝ)) t =
       cexp (t * m i * I) * χ i t := by
     rw [mul_left_comm, ← Complex.exp_add, neg_mul, add_neg_cancel, Complex.exp_zero, mul_one]
@@ -181,20 +183,32 @@ theorem localLimit_lattice_triangularArray [l.IsCountablyGenerated]
     ⟨min δ₀ (π / 2), by positivity, (min_le_right _ _).trans_lt (by linarith [pi_pos]),
       min_le_left _ _⟩
   obtain ⟨η, hη, hfar⟩ :=
-    hν.exists_lt_one_eventually_forall_norm_charFun_le_of_tendsto (ν := ν') hweak hδ
+    hν'.exists_lt_one_eventually_forall_norm_charFun_le_of_tendsto_of_le_abs hweak hδ
+  simp only [μ', ProbabilityMeasure.coe_mk] at hfar
   have hcore := tendsto_integral_norm_indicator_Ioc_pow_sub hN
-    (.of_forall fun i ↦ (hχ i).measurable)
+    (.of_forall fun i ↦ (hχ i).aemeasurable)
     (integrable_charFun_gaussianReal 0 hv) (.of_forall hlim) hδ hδπ (by positivity)
     (hsmall₀.mono fun i hi t ht ↦ (hnorm i t).trans_le (hi t (ht.trans hδδ₀))) hη
     (hfar.mono fun i hi t h₁ h₂ ↦ (hnorm i t).trans_le (hi t h₁ h₂))
-  filter_upwards [(hcore.const_mul (2 * π)⁻¹).eventually (ge_mem_nhds (by simpa using hε)),
-    hN.eventually_ne_atTop 0] with i hi hNi k
+  filter_upwards [(hcore.const_mul (2 * π)⁻¹).eventually (ge_mem_nhds (by simpa using hε))]
+    with i hi k
   have hmi : ∫ j, (j : ℝ) ∂μ i = m i :=
     (integral_map (f := fun x : ℝ ↦ x) hcast.aemeasurable (by fun_prop)).symm
   rw [hmi]
-  exact (abs_sqrt_mul_convolutionPower_sub_gaussianPDFReal_le (hφ i) hv hNi k).trans hi
+  exact (abs_sqrt_mul_convolutionPower_real_singleton_sub_gaussianPDFReal_le (hφ i) hv _ k).trans hi
 
 /-! ### Arbitrary span -/
+
+/-- On the real line, a measure on `c + dℤ` is the image under `x ↦ c + d x` of its image under
+`k ↦ (k - c) / d`. -/
+private theorem map_intCast_eq_map_affine {ρ : Measure ℤ} {c d : ℤ} (h : ∀ᵐ k ∂ρ, d ∣ k - c) :
+    ρ.map (Int.cast : ℤ → ℝ) =
+      ((ρ.map fun k ↦ (k - c) / d).map (Int.cast : ℤ → ℝ)).map fun x ↦ (c : ℝ) + d * x := by
+  rw [← congrArg (Measure.map Int.cast) (Measure.map_add_mul_map_sub_ediv h),
+    Measure.map_map (f := fun j ↦ c + d * j) .of_discrete .of_discrete,
+    Measure.map_map (g := fun x : ℝ ↦ c + d * x) (by fun_prop) .of_discrete]
+  congr 1 with j
+  simp
 
 /-- **The local limit theorem for triangular arrays, limit law of maximal span `d`.** Let `μ i` be
 laws on `ℤ` carried by `c + dℤ`, whose masses converge to those of a law `ν` of maximal span `d` on
@@ -216,18 +230,15 @@ theorem localLimit_lattice_triangularArray_of_hasMaximalSpan [l.IsCountablyGener
   have hd : (d : ℤ) ≠ 0 := by exact_mod_cast hν.pos.ne'
   have hd' : (0 : ℝ) < d := by exact_mod_cast hν.pos
   set f : ℤ → ℤ := fun k ↦ (k - c) / (d : ℤ)
-  have hf : AEMeasurable f ν := Measurable.of_discrete.aemeasurable
-  have hprob (i : ι) : IsProbabilityMeasure ((μ i).map f) :=
+  have hcast : Measurable (Int.cast : ℤ → ℝ) := .of_discrete
+  have hprob (ρ : Measure ℤ) [IsProbabilityMeasure ρ] : IsProbabilityMeasure (ρ.map f) :=
     (Measure.isProbabilityMeasure_map_iff Measurable.of_discrete.aemeasurable).2 inferInstance
-  have : IsProbabilityMeasure (ν.map f) :=
-    (Measure.isProbabilityMeasure_map_iff hf).2 inferInstance
-  have hcast {ρ : Measure ℤ} (hρ : ∀ᵐ k ∂ρ, (d : ℤ) ∣ k - c) :
-      (fun k : ℤ ↦ (k : ℝ)) =ᵐ[ρ] fun k ↦ c + d * (f k : ℝ) := by
-    filter_upwards [hρ] with k hk
-    exact_mod_cast (by simp [f, Int.mul_ediv_cancel' hk] : k = c + d * f k)
+  have hprob' (ρ : Measure ℤ) [IsProbabilityMeasure ρ] :
+      IsProbabilityMeasure (ρ.map (Int.cast : ℤ → ℝ)) :=
+    (Measure.isProbabilityMeasure_map_iff hcast.aemeasurable).2 inferInstance
   have hvar : Var[fun j : ℤ ↦ (j : ℝ); ν] = d ^ 2 * Var[fun j : ℤ ↦ (j : ℝ); ν.map f] := by
-    rw [variance_congr (hcast hν.ae_dvd_sub), variance_const_add (by fun_prop),
-      variance_const_mul, variance_map (by fun_prop) hf, Function.comp_def]
+    rw [← variance_id_map hcast.aemeasurable, map_intCast_eq_map_affine hν.ae_dvd_sub,
+      variance_id_map_affine, variance_id_map hcast.aemeasurable, Int.cast_natCast]
   have hμ' (j : ℤ) : Tendsto (fun i ↦ (μ i).map f {j}) l (𝓝 (ν.map f {j})) := by
     rw [Measure.map_sub_ediv_singleton hd hν.ae_dvd_sub]
     refine (hμ (c + d * j)).congr' ?_
@@ -244,20 +255,19 @@ theorem localLimit_lattice_triangularArray_of_hasMaximalSpan [l.IsCountablyGener
     (d * ε) (by positivity), hdvd,
     eventually_memLp_and_integral_abs_sub_integral_pow_three_le hC'] with i hi hdi hmem k
   have hmean : ∫ j, (j : ℝ) ∂μ i = c + d * ∫ j, (j : ℝ) ∂(μ i).map f := by
-    have hint : Integrable (fun k ↦ (f k : ℝ)) (μ i) :=
-      ((hmem.1.integrable (by norm_num)).comp_measurable .of_discrete).comp_measurable .of_discrete
-    rw [integral_congr_ae (hcast hdi), integral_add (integrable_const _) (hint.const_mul _),
-      integral_const_mul, integral_map Measurable.of_discrete.aemeasurable (by fun_prop)]
-    simp
-  rw [Measure.measureReal_convolutionPower_add_mul hd hdi, hvar, hmean,
-    abs_sqrt_div_mul_sub_gaussianPDFReal_eq hd', inv_mul_le_iff₀ hd']
+    have hid (ρ : Measure ℤ) : ∫ j, (j : ℝ) ∂ρ = ∫ x, x ∂ρ.map (Int.cast : ℤ → ℝ) :=
+      (integral_map (f := fun x : ℝ ↦ x) hcast.aemeasurable (by fun_prop)).symm
+    rw [hid, map_intCast_eq_map_affine hdi,
+      integral_id_map_affine (hmem.1.integrable (by norm_num)), ← hid, Int.cast_natCast]
+  rw [measureReal_def, ← Measure.convolutionPower_map_sub_ediv_singleton hd hdi, ← measureReal_def,
+    hvar, hmean, abs_sqrt_div_mul_sub_gaussianPDFReal_eq hd', inv_mul_le_iff₀ hd']
   exact hi k
 
 /-- Under the hypotheses of `localLimit_lattice_triangularArray_of_hasMaximalSpan`, let `K i` be
 integers in the coset `N i c + dℤ` with `(K i - N i m i) / √(N i) → x`. Then `√(N i)` times the
 probability that a sum of `N i` independent variables of law `μ i` equals `K i` tends to `d` times
 the centred normal density of variance `Var ν` at `x`. -/
-theorem tendsto_sqrt_mul_convolutionPower_of_hasMaximalSpan [l.IsCountablyGenerated]
+theorem tendsto_sqrt_mul_convolutionPower_real_singleton_of_hasMaximalSpan [l.IsCountablyGenerated]
     [∀ i, IsProbabilityMeasure (μ i)] [IsProbabilityMeasure ν] {c : ℤ} {d : ℕ}
     (hN : Tendsto N l atTop) (hμ : ∀ k, Tendsto (fun i ↦ μ i {k}) l (𝓝 (ν {k})))
     (hν : ν.HasMaximalSpan c d) (hdvd : ∀ᶠ i in l, ∀ᵐ k ∂μ i, (d : ℤ) ∣ k - c)
@@ -287,7 +297,7 @@ theorem tendsto_sqrt_mul_convolutionPower_of_hasMaximalSpan [l.IsCountablyGenera
 `localLimit_lattice_triangularArray_of_hasMaximalSpan`, let the mean `N i m i` of a sum of `N i`
 independent variables of law `μ i` be an integer `K i` in the coset `N i c + dℤ`. Then the
 probability that the sum equals `K i` is `(d + o(1)) / √(2πσ² N i)`, with `σ² = Var ν`. -/
-theorem tendsto_sqrt_mul_convolutionPower_of_eq_mean [l.IsCountablyGenerated]
+theorem tendsto_sqrt_mul_convolutionPower_real_singleton_of_eq_mean [l.IsCountablyGenerated]
     [∀ i, IsProbabilityMeasure (μ i)] [IsProbabilityMeasure ν] {c : ℤ} {d : ℕ}
     (hN : Tendsto N l atTop) (hμ : ∀ k, Tendsto (fun i ↦ μ i {k}) l (𝓝 (ν {k})))
     (hν : ν.HasMaximalSpan c d) (hdvd : ∀ᶠ i in l, ∀ᵐ k ∂μ i, (d : ℤ) ∣ k - c)
@@ -296,8 +306,8 @@ theorem tendsto_sqrt_mul_convolutionPower_of_eq_mean [l.IsCountablyGenerated]
     (hmean : ∀ᶠ i in l, (K i : ℝ) = N i * ∫ j, (j : ℝ) ∂μ i) :
     Tendsto (fun i ↦ √(N i) * ((μ i).convolutionPower (N i)).real {K i}) l
       (𝓝 (d / √(2 * π * Var[fun j : ℤ ↦ (j : ℝ); ν]))) := by
-  have h := tendsto_sqrt_mul_convolutionPower_of_hasMaximalSpan hN hμ hν hdvd hC hK (x := 0)
-    (tendsto_const_nhds.congr' (by filter_upwards [hmean] with i hi; simp [hi]))
+  have h := tendsto_sqrt_mul_convolutionPower_real_singleton_of_hasMaximalSpan hN hμ hν hdvd hC
+    hK (x := 0) (tendsto_const_nhds.congr' (by filter_upwards [hmean] with i hi; simp [hi]))
   rwa [gaussianPDFReal_self, Real.coe_toNNReal _ (variance_nonneg _ _), ← div_eq_mul_inv] at h
 
 end TauCeti.Probability

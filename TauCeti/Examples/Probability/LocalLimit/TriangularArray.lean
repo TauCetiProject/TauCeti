@@ -11,9 +11,10 @@ import TauCeti.Probability.Distributions.Bernoulli.Basic
 /-!
 # Two-point laws in the local limit theorem for triangular arrays
 
-Two applications of `TauCeti.Probability.tendsto_sqrt_mul_convolutionPower_of_eq_mean`, both with
-limit law of variance `1` and lattice span `2`, so that the limit is `2 / √(2π)`; without the
-factor `d = 2` it would be half of the true value.
+Two applications of
+`TauCeti.Probability.tendsto_sqrt_mul_convolutionPower_real_singleton_of_eq_mean`, both with limit
+law of variance `1` and lattice span `2`, so that the limit is `2 / √(2π)`; without the factor
+`d = 2` it would be half of the true value.
 
 * Row `j` is the law `(1 - p) δ₀ + p δ₂` with `p = j / (2j + 1)`, whose mean is
   `2j / (2j + 1)`. The laws vary with the row and tend to the law `½ δ₀ + ½ δ₂` of mean `1`,
@@ -44,7 +45,7 @@ example {p : ℕ → I} (hp : ∀ j, (p j : ℝ) = j / (2 * j + 1)) :
     field_simp
   have hν : Ber((2 : ℤ), 0, half).HasMaximalSpan 0 2 :=
     Measure.hasMaximalSpan_bernoulliMeasure_iff.2 (by norm_num [unitInterval.half])
-  have h := tendsto_sqrt_mul_convolutionPower_of_eq_mean (l := atTop)
+  have h := tendsto_sqrt_mul_convolutionPower_real_singleton_of_eq_mean (l := atTop)
     (N := fun j : ℕ ↦ 2 * j + 1) (μ := fun j ↦ Ber((2 : ℤ), 0, p j))
     (K := fun j ↦ 2 * j) (tendsto_atTop_mono (fun j ↦ (by lia : j ≤ 2 * j + 1)) tendsto_id)
     (fun k ↦ ?_) hν (.of_forall fun j ↦ ?_)
@@ -80,7 +81,7 @@ example : Tendsto (fun j : ℕ ↦ √((2 * j : ℕ) : ℝ) *
     (𝓝 (2 / √(2 * π))) := by
   have hν : Ber((3 : ℤ), 1, half).HasMaximalSpan 1 2 :=
     Measure.hasMaximalSpan_bernoulliMeasure_iff.2 (by norm_num [unitInterval.half])
-  have h := tendsto_sqrt_mul_convolutionPower_of_eq_mean (l := atTop)
+  have h := tendsto_sqrt_mul_convolutionPower_real_singleton_of_eq_mean (l := atTop)
     (N := fun j : ℕ ↦ 2 * j) (K := fun j ↦ 4 * j)
     (tendsto_atTop_mono (fun j ↦ (by lia : j ≤ 2 * j)) tendsto_id) (fun k ↦ tendsto_const_nhds) hν
     (.of_forall fun _ ↦ hν.ae_dvd_sub)

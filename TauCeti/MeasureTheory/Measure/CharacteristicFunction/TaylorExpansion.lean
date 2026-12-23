@@ -10,6 +10,7 @@ public import Mathlib.Probability.Moments.Variance
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 
 /-!
 # Taylor bounds for characteristic functions
@@ -44,6 +45,8 @@ third absolute central moments makes this expansion uniform over the rows of a t
   quadratic Taylor remainder.
 * `MeasureTheory.MemLp.norm_charFun_sub_le_cube`: for a centred probability law with a finite
   third moment, `‖φ(t) - (1 - t² E[X²] / 2)‖ ≤ |t|³ E|X|³ / 6` for every real `t`.
+* `MeasureTheory.charFun_mul_cexp_neg_mul_I`: removing the phase `exp (i t m)` from the
+  characteristic function of a measure on `ℝ` gives that of its translate by `-m`.
 * `MeasureTheory.MemLp.norm_charFun_mul_exp_neg_sub_le_cube`: for a probability law with a
   finite third moment, removing the mean phase leaves `1 - t² Var[X] / 2` with error at most
   `|t|³ E|X - E[X]|³ / 6` for every real `t`.
@@ -78,6 +81,13 @@ namespace MeasureTheory
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
   {X : Ω → ℝ}
 
+/-- If `a ≤ 1` and `z` is within `a / 2` of `1 - a`, then `‖z‖ ≤ 1 - a / 2 ≤ exp (-a / 2)`. -/
+private theorem norm_le_exp_neg_half_of_norm_sub_one_sub_le {z : ℂ} {a : ℝ} (ha : a ≤ 1)
+    (h : ‖z - (1 - a)‖ ≤ a / 2) : ‖z‖ ≤ Real.exp (-(a / 2)) := by
+  have hnorm : ‖(1 - a : ℂ)‖ = 1 - a := by
+    exact_mod_cast Complex.norm_of_nonneg (sub_nonneg.2 ha)
+  linarith [norm_le_norm_add_norm_sub' z (1 - a), Real.add_one_le_exp (-(a / 2))]
+
 /-- The characteristic function of a real random variable with mean `0` and second moment `1`
 satisfies `‖φ(t)‖ ≤ exp (-(t² / 4))` for all `t` near `0`. -/
 theorem eventually_norm_charFun_le_exp_neg_sq_div_four (hX : AEMeasurable X P) (h0 : P[X] = 0)
@@ -87,15 +97,11 @@ theorem eventually_norm_charFun_le_exp_neg_sq_div_four (hX : AEMeasurable X P) (
     ((continuous_pow 2).tendsto' 0 0 (by simp)).eventually_le_const (by norm_num)
   filter_upwards [(taylor_charFun_two hX h0 h1).def (show (0 : ℝ) < 1 / 4 by norm_num), hsmall]
     with t ht ht2
-  have hnorm : ‖(1 - t ^ 2 / 2 : ℂ)‖ = 1 - t ^ 2 / 2 := by
-    rw [show (1 - t ^ 2 / 2 : ℂ) = ((1 - t ^ 2 / 2 : ℝ) : ℂ) by push_cast; ring]
-    exact Complex.norm_of_nonneg (by linarith)
   rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg t)] at ht
-  calc ‖charFun (P.map X) t‖
-      ≤ ‖(1 - t ^ 2 / 2 : ℂ)‖ + ‖charFun (P.map X) t - (1 - t ^ 2 / 2)‖ :=
-        norm_le_norm_add_norm_sub' _ _
-    _ ≤ -(t ^ 2 / 4) + 1 := by linarith
-    _ ≤ Real.exp (-(t ^ 2 / 4)) := Real.add_one_le_exp _
+  refine (norm_le_exp_neg_half_of_norm_sub_one_sub_le (a := t ^ 2 / 2) (by linarith) ?_).trans_eq
+    (by ring_nf)
+  push_cast
+  linarith
 
 /-- For a real random variable with mean `0` and second moment `1` and any `σ : ℝ`, the rescaled
 characteristic function `t ↦ φ(σ t)` satisfies `‖φ(σ t)‖ ≤ exp (-(σ² / 4) t²)` on a window
@@ -154,6 +160,13 @@ theorem MemLp.norm_charFun_sub_le_cube {μ : Measure ℝ} [IsProbabilityMeasure 
   have h := TauCeti.norm_exp_ofReal_mul_I_sub_le_cube (t * x)
   rwa [abs_mul, mul_pow, mul_div_right_comm] at h
 
+/-- Multiplying the characteristic function of a measure `μ` on `ℝ` by the phase `exp (-i t m)`
+gives the characteristic function of the translate of `μ` by `-m`. -/
+theorem charFun_mul_cexp_neg_mul_I (μ : Measure ℝ) (m t : ℝ) :
+    charFun μ t * cexp (-(t * m) * I) = charFun (μ.map (· + -m)) t := by
+  rw [charFun_map_add_const]
+  simp
+
 /-- For a probability law `μ` on `ℝ` with a finite third moment, removing its mean phase from the
 characteristic function leaves the quadratic approximation `1 - t² Var[id; μ] / 2`, with error at
 most `|t|³` times its third absolute central moment divided by `6`. The phase-adjusted function
@@ -169,12 +182,8 @@ theorem MemLp.norm_charFun_mul_exp_neg_sub_le_cube {μ : Measure ℝ} [IsProbabi
   have hmean : ∫ x, x ∂μ.map (fun x ↦ x - m) = 0 := by
     rw [integral_map hm (by fun_prop)]
     simpa only [average_eq_integral, id_eq, ← hm_def] using integral_sub_average μ id
-  have hphase : (inner ℝ (-m) t : ℂ) * I = -(t * m) * I := by
-    simp only [RCLike.inner_apply, conj_trivial, Complex.ofReal_neg, Complex.ofReal_mul]
-    ring
-  have hchar : charFun (μ.map (fun x ↦ x - m)) t =
-      charFun μ t * cexp (-(t * m) * I) := by
-    simpa only [sub_eq_add_neg, hphase] using charFun_map_add_const (μ := μ) (-m) t
+  have hchar : charFun (μ.map (fun x ↦ x - m)) t = charFun μ t * cexp (-(t * m) * I) := by
+    simp only [charFun_mul_cexp_neg_mul_I, sub_eq_add_neg]
   have hvar : (∫ x, x ^ 2 ∂μ.map (fun x ↦ x - m)) = Var[id; μ] := by
     rw [integral_map hm (by fun_prop), ProbabilityTheory.variance_eq_integral (by fun_prop)]
     simp only [id_eq, ← hm_def]
@@ -194,22 +203,16 @@ theorem MemLp.norm_charFun_le_exp_neg_mul_sq {μ : Measure ℝ} [IsProbabilityMe
     ‖charFun μ t‖ ≤ Real.exp (-(Var[id; μ] / 4) * t ^ 2) := by
   set V := Var[id; μ]
   set M := ∫ x, |x - ∫ y, y ∂μ| ^ 3 ∂μ
-  have h := hμ.norm_charFun_mul_exp_neg_sub_le_cube t
-  set z := cexp (-(t * ∫ x, x ∂μ) * I)
-  have hz : ‖charFun μ t * z‖ = ‖charFun μ t‖ := by
-    rw [norm_mul, show z = cexp ((-(t * ∫ x, x ∂μ) : ℝ) * I) by simp [z],
-      norm_exp_ofReal_mul_I, mul_one]
-  have hquad : ‖(1 - t ^ 2 * V / 2 : ℂ)‖ = 1 - t ^ 2 * V / 2 := by
-    rw [show (1 - t ^ 2 * V / 2 : ℂ) = ((1 - t ^ 2 * V / 2 : ℝ) : ℂ) by push_cast; ring]
-    exact Complex.norm_of_nonneg (by linarith)
   have hcube : |t| ^ 3 * M / 6 ≤ t ^ 2 * V / 4 := by
     rw [← sq_abs t]
     nlinarith [mul_le_mul_of_nonneg_left ht' (sq_nonneg |t|)]
-  calc ‖charFun μ t‖ = ‖charFun μ t * z‖ := hz.symm
-    _ ≤ ‖(1 - t ^ 2 * V / 2 : ℂ)‖ + ‖charFun μ t * z - (1 - t ^ 2 * V / 2)‖ :=
-      norm_le_norm_add_norm_sub' _ _
-    _ ≤ -(V / 4) * t ^ 2 + 1 := by rw [hquad]; linarith
-    _ ≤ Real.exp (-(V / 4) * t ^ 2) := Real.add_one_le_exp _
+  have h := (hμ.norm_charFun_mul_exp_neg_sub_le_cube t).trans hcube
+  rw [charFun_mul_cexp_neg_mul_I] at h
+  rw [← Measure.norm_charFun_map_add_const μ (-∫ x, x ∂μ)]
+  refine (norm_le_exp_neg_half_of_norm_sub_one_sub_le (a := t ^ 2 * V / 2)
+    (by linarith) ?_).trans_eq (by ring_nf)
+  push_cast
+  linarith
 
 /-- **A Gaussian bound near `0`, uniform along a family of laws.** If the variances of probability
 laws `ρ i` on `ℝ` tend to `V > 0` and their third absolute central moments are eventually finite
