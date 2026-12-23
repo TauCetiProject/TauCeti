@@ -13,7 +13,6 @@ import Mathlib.AlgebraicGeometry.Limits
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Defs
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.OpensBasis
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
-import TauCeti.CategoryTheory.Sites.EpiMono
 
 /-!
 # The underlying abelian sheaf of a sheaf of modules on a scheme
@@ -37,8 +36,6 @@ using sections over the members of a basis.
   sections over `U` induced by an isomorphism of `𝒪_X`-modules;
 * `TauCeti.AlgebraicGeometry.Scheme.Modules.shortExact_map_toSheaf`: a short exact sequence of
   `𝒪_X`-modules stays short exact after forgetting the module structures;
-* `AlgebraicGeometry.Scheme.Modules.Hom.app_injective_of_mono`: a monomorphism of `𝒪_X`-modules is
-  injective on sections over every open;
 * `AlgebraicGeometry.Scheme.Modules.exists_app_eq_of_exact`: in an exact sequence of
   `𝒪_X`-modules, a section of the middle term killed by the second map lifts locally;
 * `AlgebraicGeometry.Scheme.Modules.Hom.epi_of_surjective_app_of_isBasis`: a morphism of
@@ -173,12 +170,6 @@ exact sequence of sheaves of abelian groups. -/
 theorem shortExact_map_toSheaf {S : ShortComplex X.Modules} (hS : S.ShortExact) :
     (S.map (toSheaf X)).ShortExact :=
   hS.map_of_exact _
-
-/-- A monomorphism of `𝒪_X`-modules is injective on sections over every open. -/
-theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.app_injective_of_mono {M N : X.Modules}
-    (φ : M ⟶ N) [Mono φ] (U : X.Opens) : Function.Injective (φ.app U) := by
-  have h := Sheaf.injective_app_of_mono ((toSheaf X).map φ) (.op U)
-  rwa [toSheaf_map_hom, Scheme.Modules.mapPresheaf_app] at h
 
 /-- **Kernel sections lift locally.** In an exact sequence `F' ⟶ F ⟶ F''` of `𝒪_X`-modules, a
 section of `F` over `U` with image zero in `F''` comes from `F'` near every point of `U`. The

@@ -74,11 +74,17 @@ private theorem eulerCharBelow_twistingSheaf_eq_endpoints
     eulerCharBelow k (Proj 𝒜) (Proj.twistingSheaf 𝒜 m) (n + 2) =
       (Module.finrank k (Cohomology (Proj.twistingSheaf 𝒜 m) 0) : ℤ) +
         (-1) ^ (n + 1) * (Module.finrank k (Cohomology (Proj.twistingSheaf 𝒜 m) (n + 1)) : ℤ) := by
-  rw [eulerCharBelow_succ,
-    eulerCharBelow_eq_of_subsingleton_cohomology k _ (Nat.le_add_left 1 n) fun
-      | i + 1, _, hi => b.subsingleton_cohomology_twistingSheaf_of_lt_card m (Nat.succ_pos i)
-          (by rw [hn]; omega)]
-  simp
+  have hbelow (q : ℕ) (hq : q ≤ n) :
+      eulerCharBelow k (Proj 𝒜) (Proj.twistingSheaf 𝒜 m) (q + 1) =
+        (Module.finrank k (Cohomology (Proj.twistingSheaf 𝒜 m) 0) : ℤ) := by
+    induction q with
+    | zero => simp
+    | succ q ih =>
+      have := b.subsingleton_cohomology_twistingSheaf_of_lt_card m (Nat.succ_pos q)
+        (by rw [hn]; omega)
+      rw [eulerCharBelow_succ, ih (by omega)]
+      simp [Module.finrank_zero_of_subsingleton]
+  rw [eulerCharBelow_succ, hbelow n le_rfl]
 
 /-- **The Euler characteristic of the twisting sheaves on projective space.** On projective space
 `Proj (Sym M)` of dimension `n + 1 ≥ 1` over a field `k`, the Euler characteristic of `𝒪(m)` is
@@ -133,9 +139,12 @@ theorem eulerCharBelow_twistingSheaf_of_le (b : Basis κ k M) (m : ℤ) {n q : �
     (hn : Fintype.card κ = n + 2) (hq : n + 2 ≤ q) :
     eulerCharBelow k (Proj 𝒜) (Proj.twistingSheaf 𝒜 m) q =
       Ring.choose (m + ((n + 1 : ℕ) : ℤ)) (n + 1) := by
-  rw [eulerCharBelow_eq_of_subsingleton_cohomology k _ hq fun i hi _ ↦
-    b.subsingleton_cohomology_proj_of_card_le (Proj.twistingSheaf 𝒜 m) i (by omega)]
-  exact b.eulerCharBelow_twistingSheaf m hn
+  induction q, hq using Nat.le_induction with
+  | base => exact b.eulerCharBelow_twistingSheaf m hn
+  | succ q hq ih =>
+    have := b.subsingleton_cohomology_proj_of_card_le (Proj.twistingSheaf 𝒜 m) q (by omega)
+    rw [eulerCharBelow_succ, ih, Module.finrank_zero_of_subsingleton, Nat.cast_zero, mul_zero,
+      add_zero]
 
 /-- **The Euler characteristic of the twisting sheaves on the projective plane.** On the
 projective plane `Proj (Sym M)` over a field `k`, with `M` of dimension three,

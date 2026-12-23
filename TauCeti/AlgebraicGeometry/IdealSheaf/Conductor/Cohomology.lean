@@ -154,10 +154,15 @@ theorem eulerCharBelow_cokernel_unitToPushforwardObjUnit
       (Module.finrank k
         Γ((cokernel (SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom) : X.Modules),
           ⊤) : ℤ) := by
-  rw [eulerCharBelow_eq_of_subsingleton_cohomology k _ (Nat.le_add_left 1 m) fun
-      | i + 1, _, _ => f.subsingleton_cohomology_succ_cokernel_unitToPushforwardObjUnit hX i,
-    eulerCharBelow_succ, eulerCharBelow_zero, pow_zero, one_mul, zero_add,
-    finrank_cohomology_zero_eq_finrank_globalSections]
+  let Q : X.Modules := cokernel (SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom)
+  induction m with
+  | zero =>
+    rw [eulerCharBelow_succ, eulerCharBelow_zero, pow_zero, one_mul, zero_add,
+      finrank_cohomology_zero_eq_finrank_globalSections]
+  | succ m ih =>
+    have := f.subsingleton_cohomology_succ_cokernel_unitToPushforwardObjUnit hX m
+    rw [eulerCharBelow_succ, ih, Module.finrank_zero_of_subsingleton (M := Cohomology Q (m + 1)),
+      Nat.cast_zero, mul_zero, add_zero]
 
 /-- **Surjectivity on `H¹` along a finite modification in dimension at most one.** Because
 `H¹(X, coker(𝒪_X ⟶ f_* 𝒪_Y)) = 0`, the map `H¹(X, 𝒪_X) → H¹(X, f_* 𝒪_Y)` is surjective. -/
