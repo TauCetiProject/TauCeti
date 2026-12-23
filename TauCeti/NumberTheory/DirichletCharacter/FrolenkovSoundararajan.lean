@@ -21,8 +21,9 @@ import TauCeti.Data.ZMod.InitialSegment
 Every interval sum of a nonprincipal complex Dirichlet character `χ` modulo `q`, primitive or not,
 satisfies `‖∑_{M < n ≤ M + N} χ n‖ ≤ (1 / (π √2)) √q (log q + 6) + √q`
 (`DirichletCharacter.norm_intervalSum_le_frolenkovSoundararajan`). The leading constant is
-`1 / (π √2) ≈ 0.2251`. The bound depends only on the level: it avoids the factor `2 ^ ω r` lost in
-reducing an imprimitive character to its primitive character.
+`1 / (π √2) ≈ 0.2251`. The bound depends only on the level: it avoids the factor `2 ^ ω(r)` lost in
+reducing an imprimitive character to its primitive character, where `r` is the product of the primes
+dividing `q` but not the conductor of `χ`.
 
 The input about characters is a mean-square bound for the Fourier coefficients over initial
 segments, `∑_{a=1}^m ‖𝓕 χ a‖ ^ 2 ≤ q m` (`DirichletCharacter.sum_Icc_norm_sq_dft_le`). The

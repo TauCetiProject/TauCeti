@@ -22,9 +22,9 @@ bounded below by a constant multiple of `-q`, uniformly in `n`
 (`Real.neg_le_sum_cos_mul_inv_sin`): the polar parts reduce it to the harmonic cosine sum
 `∑ cos (b x) / b`, which is bounded below by `-log 2` up to a small error.
 
-In Fourier proofs of Pólya–Vinogradov inequalities this one-sided bound shows that the squares
-`sin² (π b n / q) = (1 - cos (2π b n / q)) / 2` have average at most `1 / 2` against the weight
-`1 / sin (π b / q)`.
+In Fourier proofs of Pólya–Vinogradov inequalities this one-sided bound controls the squares
+`sin² (π b n / q) = (1 - cos (2π b n / q)) / 2`: their sum over `1 ≤ b < q` with the weights
+`1 / sin (π b / q)` is at most half the total weight plus `(q / π) (log 2 + 3 / 2)`.
 -/
 
 public section
