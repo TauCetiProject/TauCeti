@@ -267,6 +267,14 @@ theorem tensorPairAction_tmul_one (a : A) (x : M ⊗[R] N) :
   | tmul m n => simp [TensorProduct.smul_tmul']
   | add x y hx hy => rw [map_add, smul_add, hx, hy]
 
+variable {M N} in
+/-- If `R` is an algebra over `S`, then `s • t` for `s : S` acts as `t` does, times the image of `s`
+in `R`. -/
+theorem tensorPairAction_algebra_smul {S : Type*} [CommSemiring S] [Algebra S R]
+    [Module S (A ⊗[R] B)] [IsScalarTower S R (A ⊗[R] B)] (s : S) (t : A ⊗[R] B) (x : M ⊗[R] N) :
+    tensorPairAction R M N (s • t) x = algebraMap S R s • tensorPairAction R M N t x := by
+  rw [← algebraMap_smul R s t, map_smul, LinearMap.smul_apply]
+
 /-- The element `1 ⊗ b` acts on `M ⊗[R] N` through the right factor. -/
 @[simp]
 theorem tensorPairAction_one_tmul (b : B) (x : M ⊗[R] N) :
