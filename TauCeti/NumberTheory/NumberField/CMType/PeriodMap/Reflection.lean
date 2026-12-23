@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Reflection
 public import TauCeti.NumberTheory.NumberField.CMType.PeriodMap
 import TauCeti.LinearAlgebra.Complex.Module
 
@@ -18,13 +19,17 @@ For PEL data `β`, `c` is the image of `conj β` under `Φ` and `b = φ₀(β)`,
 `Q`, by a map of rank one: `Q (c • w) - b • Q w = (η ⬝ᵥ w_{φ₀}) • Q y₀` with `y₀` in the coordinate
 `φ₀`, where `Q` is complex linear on that coordinate line. Then `Q` is a period map
 (`TauCeti.CMType.IsPeriodMap`) for the matrix `ℓ = y₀ (i η / Im b)ᵀ - 1`: solving the equation
-for `Q⁻¹ (i • Q w)` gives `i ℓ w_{φ₀}` in the coordinate `φ₀` and `i w_φ` in the others. This gives
-the reflection of a complex torus with `𝓞_E`-action of signature `(n - 1, 1)` at `φ₀`.
+for `Q⁻¹ (i • Q w)` gives `i ℓ w_{φ₀}` in the coordinate `φ₀` and `i w_φ` in the others. If
+`y₀ ≠ 0`, the equation at `w = y₀` gives `η ⬝ᵥ y₀ = conj b - b = -2 i Im b`, so `ℓ` is a negative
+reflection (`Matrix.IsNegReflection`), with fixed line `ℂ y₀`. This gives the reflection of a
+complex torus with `𝓞_E`-action of signature `(1, n - 1)` at `φ₀`.
 
 ## Main results
 
 * `TauCeti.CMType.isPeriodMap_vecMulVec_sub_one_of_sub_smul_eq`: `Q` is a period map for
   `y₀ (i η / Im b)ᵀ - 1`.
+* `TauCeti.CMType.isNegReflection_vecMulVec_sub_one_of_sub_smul_eq`: for `y₀ ≠ 0` this matrix is
+  a negative reflection.
 
 ## Provenance
 
@@ -47,8 +52,8 @@ open scoped Classical in
 /-- **The reflection of a period map.** Let `Q : Φ → n → ℂ ≃ V` be real linear, `b ∈ ℂ` with
 `Im b ≠ 0`, and `c : Φ → ℂ` with `c φ₀ = conj b` and `c φ = b` for `φ ≠ φ₀` (for a PEL datum,
 `c` is the image of `conj β` and `b = φ₀(β)`). Suppose that `t y₀` in the coordinate `φ₀` maps to
-`t • Q y₀` for complex `t`, and that `c • w - b • w` maps to the multiple `(η ⬝ᵥ w_{φ₀}) • Q y₀`
-for every `w`. Then `Q` is a period map for `ℓ = y₀ (i η / Im b)ᵀ - 1`. -/
+`t • Q y₀` for complex `t`, and that `Q (c • w) - b • Q w = (η ⬝ᵥ w_{φ₀}) • Q y₀` for every `w`.
+Then `Q` is a period map for `ℓ = y₀ (i η / Im b)ᵀ - 1`. -/
 theorem isPeriodMap_vecMulVec_sub_one_of_sub_smul_eq (Q : (Φ → n → ℂ) ≃ₗ[ℝ] V) {b : ℂ}
     (hb : b.im ≠ 0) {c : Φ → ℂ} (hc₀ : c φ₀ = (starRingEnd ℂ) b) (hc : ∀ φ, φ ≠ φ₀ → c φ = b)
     (y₀ η : n → ℂ) (hY : ∀ t : ℂ, Q (Pi.single φ₀ (t • y₀)) = t • Q (Pi.single φ₀ y₀))
@@ -83,5 +88,32 @@ theorem isPeriodMap_vecMulVec_sub_one_of_sub_smul_eq (Q : (Φ → n → ℂ) ≃
     simp only [Pi.single_eq_of_ne hφ, Pi.zero_apply] at E1
     simp only [periodStructure_apply_of_ne _ _ hφ, Pi.smul_apply, smul_eq_mul]
     linear_combination E1 - w φ j * hbd
+
+open scoped Classical in
+omit [IsScalarTower ℝ ℂ V] in
+/-- **The matrix of the period map is a negative reflection.** In the situation of
+`TauCeti.CMType.isPeriodMap_vecMulVec_sub_one_of_sub_smul_eq`, if `y₀ ≠ 0` then
+`ℓ = y₀ (i η / Im b)ᵀ - 1` is a negative reflection, that is, `(i η / Im b) ⬝ᵥ y₀ = 2`. The values
+of `c` away from `φ₀` play no role. -/
+theorem isNegReflection_vecMulVec_sub_one_of_sub_smul_eq (Q : (Φ → n → ℂ) ≃ₗ[ℝ] V) {b : ℂ}
+    (hb : b.im ≠ 0) {c : Φ → ℂ} (hc₀ : c φ₀ = (starRingEnd ℂ) b) {y₀ : n → ℂ} (hy₀ : y₀ ≠ 0)
+    (η : n → ℂ) (hY : ∀ t : ℂ, Q (Pi.single φ₀ (t • y₀)) = t • Q (Pi.single φ₀ y₀))
+    (h : ∀ w, Q (c • w) - b • Q w = (η ⬝ᵥ w φ₀) • Q (Pi.single φ₀ y₀)) :
+    (vecMulVec y₀ ((I / b.im) • η) - 1).IsNegReflection := by
+  refine isNegReflection_iff.2 ⟨y₀, (I / b.im) • η, ?_, rfl⟩
+  have hQ : Q (Pi.single φ₀ y₀) ≠ 0 := by simpa using hy₀
+  have hc : c • (Pi.single φ₀ y₀ : Φ → n → ℂ) = Pi.single φ₀ ((starRingEnd ℂ) b • y₀) := by
+    ext φ j
+    rcases eq_or_ne φ φ₀ with rfl | hφ <;> simp [*]
+  have hη : (starRingEnd ℂ) b - b = η ⬝ᵥ y₀ := smul_left_injective ℂ hQ <| by
+    simpa only [hc, hY, ← sub_smul, Pi.single_eq_same] using h (Pi.single φ₀ y₀)
+  have him : (b.im : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hb
+  have hbb : (starRingEnd ℂ) b - b = -2 * I * b.im := by
+    rw [← neg_sub, Complex.sub_conj]
+    push_cast
+    ring
+  rw [smul_dotProduct, ← hη, hbb, smul_eq_mul]
+  field_simp
+  linear_combination -I_sq
 
 end TauCeti.CMType
