@@ -8,6 +8,7 @@ module
 public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.Jump.Basic
 import TauCeti.Computability.Hierarchy.One
+import TauCeti.Computability.RE
 import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Computability.SingleOracle.Staged.Basic
 import TauCeti.Computability.SingleOracle.Universal
@@ -257,21 +258,17 @@ theorem exists_computableIn_isDNC2_iff_forall_extends_bool (P X : Set ℕ) :
       ∀ ψ : ℕ →. Bool, RecursiveIn {X.oracle} ψ →
         ∃ g : ℕ → Bool, ComputableIn {P.oracle} g ∧ ∀ n b, b ∈ ψ n → g n = b := by
   refine ⟨fun ⟨_, hP, hf⟩ _ hψ => hf.exists_computableIn_extends hP hψ, fun h => ?_⟩
-  let flipOpt : ℕ → Option Bool := fun y => (decode y : Option Bool).map (!·)
-  have hflipOpt : Computable flipOpt :=
-    ((Primrec.option_map₁ Primrec.not).comp Primrec.decode).to_comp
-  have hflip : Partrec (fun y : ℕ => (flipOpt y : Part Bool)) := Computable.ofOption hflipOpt
-  let ψ : ℕ →. Bool := fun e =>
-    (Code.eval X.oracle (ofNat Code e) e).bind fun y => (flipOpt y : Part Bool)
-  have hψ : RecursiveIn {X.oracle} ψ := by
-    rw [RecursiveIn.iff_nat_map_encode]
-    refine (Nat.RecursiveIn.comp (RecursiveIn.iff_nat_map_encode.1 hflip.recursiveIn)
-      X.recursiveIn_eval_diag).of_eq fun e => ?_
-    simp [ψ, Part.map_bind]
+  let ψ : ℕ →. Bool := fun e => (Code.eval X.oracle (ofNat Code e) e).map (· == 0)
+  have hψ : RecursiveIn {X.oracle} ψ :=
+    RecursiveIn.iff_nat_map_encode.2 <|
+      (X.recursiveIn_eval_diag.map_primrec <|
+        Primrec.nat_iff.1 <|
+          Primrec.encode.comp (Primrec.beq.comp Primrec.id (Primrec.const 0))).of_eq fun e => by
+        simp [ψ, Part.map_map, Function.comp_def]
   obtain ⟨g, hg, hext⟩ := h ψ hψ
   refine ⟨g, hg, isDNC2_iff_separates_diagonal.2 fun e => ⟨fun h0 => ?_, fun h1 => ?_⟩⟩
-  · exact hext e true (Part.mem_bind h0 (by simp [flipOpt]))
-  · exact hext e false (Part.mem_bind h1 (by simp [flipOpt]))
+  · exact hext e true (Part.mem_map (· == 0) h0)
+  · exact hext e false (Part.mem_map (· == 0) h1)
 
 private theorem exists_turingReducible_separates {P A B : Set ℕ} {g : ℕ → Bool}
     (hg : ComputableIn {P.oracle} g)
@@ -299,7 +296,7 @@ theorem exists_computableIn_isDNC2_iff_forall_separates_isSigma_one (P X : Set �
       RecursiveIn.iff_nat.2 X.recursiveIn_eval_diag
     have hsig_sing : ∀ k : ℕ, IsSigma X 1 (· ∈ ({k} : Set ℕ)) := fun k =>
       (isSigma_zero_empty_iff_computablePred.2
-        (Primrec.eq.comp Primrec.id (Primrec.const k)).computablePred).of_empty.one_of_zero
+        (Set.finite_singleton k).computablePred).of_empty.one_of_zero
     have hA : IsSigma X 1 (· ∈ A) :=
       (hdiag.isSigma_one_mem_preimage (hsig_sing 0)).of_eq fun e => by
         simp [A, PFun.preimage, PFun.graph']
