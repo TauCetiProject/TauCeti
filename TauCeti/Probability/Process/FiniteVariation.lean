@@ -133,24 +133,19 @@ theorem HasFiniteVariation.boundedVariationOn_Iic [OrderBot ι] (hX : HasFiniteV
     (t : ι) : BoundedVariationOn (X · ω) (Iic t) := by
   simpa [Icc_bot] using hX.locallyBoundedVariationOn ω ⊥ t (mem_univ _) (mem_univ _)
 
-omit [TopologicalSpace ι] in
-/-- A constant path has zero variation. -/
-private theorem eVariationOn_const_fun (c : E) (s : Set ι) : eVariationOn (fun _ ↦ c) s = 0 :=
-  eVariationOn.constant_on <| subsingleton_singleton.anti (image_subset_iff.2 fun _ _ ↦ rfl)
-
 /-- A process constant in time has finite variation. -/
 @[simp]
 theorem hasFiniteVariation_const_fun (f : Ω → E) :
     HasFiniteVariation (fun _ ↦ f : ι → Ω → E) where
   isRightContinuous _ := .const
-  locallyBoundedVariationOn _ _ _ _ _ := by simp [BoundedVariationOn, eVariationOn_const_fun]
+  locallyBoundedVariationOn _ _ _ _ _ := by simp [BoundedVariationOn]
 
 /-- A process constant in time has integrable variation, whatever its integrability. -/
 @[simp]
 theorem hasIntegrableVariation_const_fun (f : Ω → E) :
     HasIntegrableVariation (fun _ ↦ f : ι → Ω → E) P where
   hasFiniteVariation := hasFiniteVariation_const_fun f
-  lintegral_eVariationOn_lt_top := by simp [eVariationOn_const_fun]
+  lintegral_eVariationOn_lt_top := by simp
 
 /-- A constant process has finite variation. -/
 theorem hasFiniteVariation_const (c : E) : HasFiniteVariation (fun _ _ ↦ c : ι → Ω → E) :=

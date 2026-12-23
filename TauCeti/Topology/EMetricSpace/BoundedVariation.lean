@@ -46,6 +46,7 @@ by an integer multiple of the period, so it is the same on every interval of per
   function of bounded variation are summable.
 * `TauCeti.eVariationOn_le_liminf_of_eventually_le`: an eventual bound on the total variations of
   a family of maps bounds the total variation of a pointwise limit by the `liminf` of the bounds.
+* `eVariationOn.const`: a constant function has zero variation.
 * `eVariationOn.comp_inter_Icc_eq_of_antitoneOn`: the antitone counterpart of Mathlib's
   `eVariationOn.comp_inter_Icc_eq_of_monotoneOn`.
 * `eVariationOn.comp_eq_of_edist_eq`: postcomposition with a map preserving the distances between
@@ -141,6 +142,11 @@ namespace eVariationOn
 
 variable {α β E : Type*} [LinearOrder α] [LinearOrder β] [TopologicalSpace E]
   [WeakPseudoEMetricSpace E]
+
+/-- A constant function has zero variation on every set. -/
+@[simp]
+protected theorem const (c : E) (s : Set α) : eVariationOn (fun _ ↦ c) s = 0 :=
+  constant_on <| subsingleton_singleton.anti (image_subset_iff.2 fun _ _ ↦ rfl)
 
 /-- Postcomposing `f` with a map `g` that preserves the distances between the values of `f` on `s`
 does not change the variation of `f` on `s`. -/

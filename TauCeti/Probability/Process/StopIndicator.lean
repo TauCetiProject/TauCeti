@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.Probability.Process.Stopping
+import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
 # The process stopped at a random time and killed where the time is `⊥`
@@ -254,9 +255,8 @@ theorem eVariationOn_stopIndicator (τ : Ω → WithTop ι) (X : ι → Ω → E
     eVariationOn (stopIndicator τ X · ω) s =
       eVariationOn (X · ω) (s ∩ {t | (t : WithTop ι) ≤ τ ω}) := by
   rcases stopIndicator_path_cases τ X ω with ⟨h, hp⟩ | ⟨h, hp⟩ | ⟨a, h, hp⟩ <;> rw [hp, h]
-  · rw [eVariationOn.subsingleton _ (s := s ∩ _), eVariationOn.constant_on]
-    · exact subsingleton_singleton.anti (image_subset_iff.2 fun _ _ ↦ rfl)
-    · exact subsingleton_singleton.anti fun t ht ↦ (by simpa using ht.2 : t = ⊥)
+  · rw [Pi.zero_def, eVariationOn.const, eVariationOn.subsingleton]
+    exact subsingleton_singleton.anti fun t ht ↦ (by simpa using ht.2 : t = ⊥)
   · simp
   · have himage : (min · a) '' s = s ∩ {t | (t : WithTop ι) ≤ a} := by
       ext t
