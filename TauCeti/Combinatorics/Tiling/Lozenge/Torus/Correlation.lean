@@ -78,13 +78,11 @@ theorem torusBoltzmannMeasure_real_setOf_forall_eq
             (fun i => torusIndex n₁ n₂ (e i).blackFace.v))) /
         (2 * torusPartitionFunction n₁ n₂ w) := by
   classical
-  rw [← div_div, ← sum_isTorusTiling_forall_mem_eq hw e he, torusBoltzmannMeasure_real_apply hw₀]
+  rw [← div_div, ← sum_isTorusTiling_forall_mem_eq hw e he, torusBoltzmannMeasure_real_apply hw₀,
+    sum_filter_toFinset_eq_sum_filter_setOf_eq_true]
   congr 1
-  -- Configurations of torus tilings are torus tilings, via `ω ↦ {e | ω e = true}`.
-  exact Finset.sum_nbij (fun ω => {e' | ω e' = true}) (fun ω hω => by simpa using hω)
-    setOf_eq_true_injective.injOn
-    (fun M hM => ⟨fun e' => decide (e' ∈ M), by simpa using hM, setOf_decide_mem_eq M⟩)
-    fun ω _ => by convert torusTilingWeight_eq_prod n₁ n₂ w ω
+  refine Finset.sum_congr (by ext ω; simp) fun ω _ => ?_
+  rw [torusTilingWeight_def, ← finprod_mem_inter_torusDomain_eq_prod]
 
 /-- **Torus correlations from the inverse Kasteleyn matrices.** When the four determinants
 `det K_{ab}` are nonzero, the probability in

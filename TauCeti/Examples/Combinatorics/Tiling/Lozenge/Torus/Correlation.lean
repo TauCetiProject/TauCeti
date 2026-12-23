@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Correlation
-public import TauCeti.Examples.Combinatorics.Tiling.Lozenge.Torus.PartitionFunction
+public import TauCeti.Examples.Combinatorics.Tiling.Lozenge.Torus.Kasteleyn
 
 /-!
 # Checks: correlations of torus tilings
@@ -32,7 +32,7 @@ open MeasureTheory Matrix
 
 namespace TauCeti.Examples.TorusCorrelationChecks
 
-open TauCeti.Examples.TorusKasteleynChecks TauCeti.Examples.TorusPartitionFunctionChecks
+open TauCeti.Examples.TorusKasteleynChecks
 
 /-- **One type-3 lozenge.** The probability of the type-3 lozenge at the white face of `(0, 0)` in
 terms of the cofactors of the four Kasteleyn matrices. -/
