@@ -134,6 +134,12 @@ lemma ord_germToFunctionField_nonneg {U : X.Opens} [Nonempty U] (a : Γ(X, U)) {
     rwa [Algebra.smul_def, mul_one, RingHom.algebraMap_toAlgebra,
       AlgebraicGeometry.Scheme.ord_one, Pi.zero_apply] at h
 
+/-- A rational function has nonzero order only at points of codimension one. -/
+theorem coheight_eq_one_of_ord_ne_zero {f : X.functionField} {x : X} (h : X.ord f x ≠ 0) :
+    Order.coheight x = 1 := by
+  by_contra hx
+  exact h (_root_.AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one hx f)
+
 /-- At a codimension-one point `x`, the order of the image in the function field of an element `c`
 of the local ring `𝒪_{X,x}` is its order of vanishing `Ring.ord`, the length of `𝒪_{X,x} ⧸ (c)`.
 Both sides are `0` for `c = 0`. -/
