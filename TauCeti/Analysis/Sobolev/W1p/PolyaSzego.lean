@@ -102,7 +102,6 @@ private theorem lintegral_ofReal_fderiv_schwarzRearrangement_convolution_le
     _ ≤ ∫⁻ x, ENNReal.ofReal (Φ ‖innerSL ℝ (W1p.gradient u x)‖) ∂mu := by
         rw [← convolution_flip]
         exact (W1p.hasWeakFDerivOn u).lintegral_ofReal_map_norm_fderiv_convolution_le
-          ((innerSL ℝ (E := E)).integrable_comp (W1p.integrable_gradient u)).locallyIntegrable
           hΦ hΦm hrho hrho_cpt hrho0 hrho1
     _ = ∫⁻ x, ENNReal.ofReal (Φ ‖W1p.gradient u x‖) ∂mu :=
         lintegral_congr fun x ↦ by rw [innerSL_apply_norm]

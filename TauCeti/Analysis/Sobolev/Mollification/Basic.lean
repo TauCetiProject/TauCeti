@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Convolution
 public import TauCeti.Analysis.Convolution.Jensen
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Translation
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Mollification of weakly differentiable functions
@@ -27,8 +28,8 @@ derivative identity outside the domain is required.
 
 The derivative identities hold for functions with values in an arbitrary real Banach space and
 for any s-finite, left-invariant measure on a real normed space, such as an additive Haar measure.
-The Jensen corollary below also assumes that the measure is negation-invariant and that the space
-is second countable, as holds for an additive Haar measure on a finite-dimensional space.
+The Jensen corollary below needs only left invariance: its probability kernel makes the space
+finite-dimensional and the measure an additive Haar measure.
 
 This identity applies successively to the derivative fields of a Sobolev function, and is the
 analytic input to local smooth approximation and Meyers--Serrin density. Combined with Jensen's
@@ -54,8 +55,7 @@ pass to mollifications.
   `D (rho ⋆ (f - u)) = D (rho ⋆ f) - rho ⋆ U`. Both need a negation-invariant measure.
 * `TauCeti.HasWeakFDerivOn.lintegral_ofReal_map_norm_fderiv_convolution_le`: for a whole-space
   weak derivative and a smooth compactly supported probability kernel `rho`, Jensen's bound
-  `∫ Φ(‖D(u ⋆ rho)‖) ≤ ∫ Φ(‖U‖)` for every `Φ` convex and monotone on `[0, ∞)`, for a
-  negation-invariant measure on a second-countable space.
+  `∫ Φ(‖D(u ⋆ rho)‖) ≤ ∫ Φ(‖U‖)` for every `Φ` convex and monotone on `[0, ∞)`.
 
 ## References
 
@@ -192,20 +192,39 @@ theorem HasWeakFDerivOn.fderiv_convolution_left_sub [mu.IsNegInvariant] {u f : E
     (hrho_cpt.convolutionExists_left _ hrho.continuous hu), fderiv_sub (hd hf) (hd hu),
     h.fderiv_convolution_left hu hU rho hrho hrho_cpt x hx]
 
+omit [SFinite mu] in
 /-- **Jensen's bound for the gradient of a mollification.** If `U` is a weak derivative field of
 `u` on the whole space and `rho` is a smooth compactly supported probability kernel, then
 `∫ Φ(‖D(u ⋆ rho)‖) ≤ ∫ Φ(‖U‖)` for every `Φ` convex and monotone on `[0, ∞)`, in extended
-nonnegative form. -/
+nonnegative form. The existence of `rho` makes `E` finite-dimensional and `mu` a Haar measure, so
+neither is assumed. -/
 theorem HasWeakFDerivOn.lintegral_ofReal_map_norm_fderiv_convolution_le
-    [SecondCountableTopology E] [mu.IsNegInvariant] {u : E → F} {U : E → E →L[ℝ] F}
-    (h : HasWeakFDerivOn mu ⊤ u U) (hU : LocallyIntegrable U mu) {Φ : ℝ → ℝ}
+    {u : E → F} {U : E → E →L[ℝ] F} (h : HasWeakFDerivOn mu ⊤ u U) {Φ : ℝ → ℝ}
     (hΦ : ConvexOn ℝ (Set.Ici 0) Φ) (hΦm : MonotoneOn Φ (Set.Ici 0)) {rho : E → ℝ}
     (hrho : ContDiff ℝ ∞ rho) (hrho_cpt : HasCompactSupport rho) (hrho0 : 0 ≤ᵐ[mu] rho)
     (hrho1 : ∫ x, rho x ∂mu = 1) :
     ∫⁻ x, ENNReal.ofReal (Φ ‖fderiv ℝ (u ⋆[(lsmul ℝ ℝ).flip, mu] rho) x‖) ∂mu ≤
       ∫⁻ x, ENNReal.ofReal (Φ ‖U x‖) ∂mu := by
+  have hrho_ne : rho ≠ 0 := by
+    rintro rfl
+    simp at hrho1
+  have := (hrho_cpt.eq_zero_or_finiteDimensional ℝ hrho.continuous).resolve_left hrho_ne
+  -- `mu` is finite on the open set `{ε < ‖rho‖}`, hence on compact sets, and is nonzero on
+  -- `tsupport rho`.
+  have : mu.IsAddHaarMeasure := by
+    obtain ⟨x, hx⟩ := Function.ne_iff.1 hrho_ne
+    obtain ⟨ε, hε, hεx⟩ := exists_between (norm_pos_iff.2 hx)
+    refine Measure.isAddHaarMeasure_of_isCompact_nonempty_interior mu (tsupport rho) hrho_cpt
+      ⟨x, interior_mono (subset_tsupport rho) (hrho.continuous.isOpen_support.interior_eq.ge hx)⟩
+      (fun h0 ↦ ?_) (measure_lt_top_of_isCompact_of_isAddLeftInvariant {y | ε < ‖rho y‖}
+        (isOpen_lt continuous_const hrho.continuous.norm) ⟨x, hεx⟩
+        ((integrable_of_integral_eq_one hrho1).measure_norm_gt_lt_top hε).ne hrho_cpt).ne
+    rw [← setIntegral_tsupport, setIntegral_measure_zero _ h0] at hrho1
+    exact zero_ne_one hrho1
   have hu : LocallyIntegrable u mu :=
     locallyIntegrableOn_univ.1 (by simpa using h.locallyIntegrableOn)
+  have hU : LocallyIntegrable U mu :=
+    locallyIntegrableOn_univ.1 (by simpa using h.locallyIntegrableOn_deriv)
   have hfderiv : fderiv ℝ (u ⋆[(lsmul ℝ ℝ).flip, mu] rho) = rho ⋆[lsmul ℝ ℝ, mu] U := by
     ext1 x
     rw [convolution_flip, h.fderiv_convolution_left hu hU rho hrho hrho_cpt x fun _ _ => trivial]
