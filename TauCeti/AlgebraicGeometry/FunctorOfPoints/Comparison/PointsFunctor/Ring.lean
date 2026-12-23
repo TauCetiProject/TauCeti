@@ -21,6 +21,8 @@ corepresented by `R`.
 * `AlgebraicGeometry.Scheme.ringPoints X`: the functor of points of `X` on rings.
 * `AlgebraicGeometry.Scheme.Hom.ringPointsToBase s`: the structure maps `X(A) ⟶ Hom(R, A)` given
   by a morphism `s : X ⟶ Spec R`.
+* `AlgebraicGeometry.Scheme.Hom.ringPointsMap f`: the map of points `x ↦ x ≫ f` induced by a
+  morphism of schemes `f : X ⟶ Y`.
 
 ## References
 
@@ -77,6 +79,42 @@ lemma ringPointsToBase_app_down {A : CommRingCat.{u}} (x : Spec A ⟶ X) :
 lemma specMap_ringPointsToBase_app_down {A : CommRingCat.{u}} (x : Spec A ⟶ X) :
     Spec.map (s.ringPointsToBase.app A x).down = x ≫ s :=
   Spec.map_preimage _
+
+end Hom
+
+namespace Hom
+
+/-- The map of points `X(A) ⟶ Y(A)`, `x ↦ x ≫ f`, induced by a morphism of schemes `f : X ⟶ Y`. -/
+noncomputable def ringPointsMap {X Y : Scheme.{u}} (f : X ⟶ Y) : X.ringPoints ⟶ Y.ringPoints :=
+  Scheme.Spec.rightOp.whiskerLeft (yoneda.map f)
+
+@[simp]
+lemma ringPointsMap_app_apply {X Y : Scheme.{u}} (f : X ⟶ Y) {A : CommRingCat.{u}}
+    (x : Spec A ⟶ X) : f.ringPointsMap.app A x = x ≫ f :=
+  (rfl)
+
+/-- The identity induces the identity on points. -/
+@[simp]
+lemma ringPointsMap_id (X : Scheme.{u}) : (𝟙 X : X ⟶ X).ringPointsMap = 𝟙 X.ringPoints := by
+  ext A (x : Spec A ⟶ X)
+  exact Category.comp_id x
+
+/-- A composite induces the composite of the maps of points. -/
+@[simp]
+lemma ringPointsMap_comp {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    (f ≫ g).ringPointsMap = f.ringPointsMap ≫ g.ringPointsMap := by
+  ext A (x : Spec A ⟶ X)
+  exact (Category.assoc x f g).symm
+
+/-- The structure maps of the points of `X` over `R`, through `f : X ⟶ Y` and `s : Y ⟶ Spec R`,
+are those given by `f ≫ s`. -/
+@[reassoc (attr := simp)]
+lemma ringPointsMap_ringPointsToBase {X Y : Scheme.{u}} {R : CommRingCat.{u}} (f : X ⟶ Y)
+    (s : Y ⟶ Spec R) : f.ringPointsMap ≫ s.ringPointsToBase = (f ≫ s).ringPointsToBase := by
+  ext A (x : Spec A ⟶ X)
+  refine ULift.ext ?_
+  change (s.ringPointsToBase.app A (x ≫ f)).down = ((f ≫ s).ringPointsToBase.app A x).down
+  rw [ringPointsToBase_app_down, ringPointsToBase_app_down, Category.assoc]
 
 end Hom
 
