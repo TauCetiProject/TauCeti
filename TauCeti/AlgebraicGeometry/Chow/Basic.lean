@@ -490,11 +490,20 @@ noncomputable def congr {k k' : ℤ} (h : k = k') : ChowGroup X k ≃+ ChowGroup
     subst h
     exact AddSubgroup.map_id _)
 
-/-- `Chow.ChowGroup.congr` sends the class of a cycle to the class of the same cycle. -/
+/-- `Chow.ChowGroup.congr` sends the class of a cycle to the class of any cycle in the target
+dimension with the same underlying cycle. -/
 lemma congr_cycleClass {k k' : ℤ} (h : k = k') {α : cyclesOfDimension X k}
     {β : cyclesOfDimension X k'} (hαβ : (α : AlgebraicCycle X ℤ) = β) :
     congr h (cycleClass α) = cycleClass β :=
   congrArg cycleClass (Subtype.ext hαβ)
+
+/-- `Chow.ChowGroup.congr` sends the class of a cycle to the class of the same cycle, regarded in
+the target dimension. This is the simp normal form; `Chow.ChowGroup.congr_cycleClass` is the
+version for a given target cycle. -/
+@[simp]
+lemma congr_cycleClass_eq {k k' : ℤ} (h : k = k') (α : cyclesOfDimension X k) :
+    congr h (cycleClass α) = cycleClass ⟨(α : AlgebraicCycle X ℤ), h ▸ α.property⟩ :=
+  congr_cycleClass h rfl
 
 /-- `Chow.ChowGroup.congr` in a single dimension is the identity. -/
 @[simp]

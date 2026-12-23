@@ -57,7 +57,8 @@ Theory*, §1.7.
   `Chow.ChowGroup.flatPullback_eq_restrict` for open immersions,
   `Chow.ChowGroup.flatPullback_id` and `Chow.ChowGroup.flatPullback_comp`.
 * `Chow.ChowGroup.flatPullback_pushforward`: flat pullback commutes with pushforward along closed
-  immersions in cartesian squares.
+  immersions in cartesian squares (the case of closed immersions of Fulton, *Intersection Theory*,
+  Proposition 1.7, and [Stacks, Lemma 42.15.1](https://stacks.math.columbia.edu/tag/02RG)).
 -/
 
 public section
@@ -350,14 +351,11 @@ theorem cycle_flatPullback [IsLocallyNoetherian X] [IsLocallyNoetherian Y] [Flat
     [PureRelativeDimension n f] :
     (F.flatPullback k f n).cycle = AlgebraicCycle.pullback f F.cycle := by
   ext x
-  rw [cycle_flatPullback_apply, AlgebraicCycle.pullback_apply, cycle_apply,
-    ← AddMonoidHom.mulRight_apply, AddMonoidHom.map_finsum _
-      (F.locallyFinite_support_component.point_finite (f x))]
+  rw [cycle_flatPullback_apply, AlgebraicCycle.pullback_apply, cycle_apply, finsum_mul]
   refine finsum_congr fun j ↦ ?_
   have := LocallyOfFiniteType.isLocallyNoetherian (pullback.fst f (F.i j))
   rw [AlgebraicCycle.map_height_pullback_of_isClosedImmersion
-    (IsPullback.of_hasPullback f (F.i j)), AlgebraicCycle.pullback_apply, component_def,
-    AddMonoidHom.mulRight_apply]
+    (IsPullback.of_hasPullback f (F.i j)), AlgebraicCycle.pullback_apply, component_def]
 
 end BaseChange
 
@@ -424,7 +422,9 @@ lemma flatPullback_comp {Z : Scheme.{u}} [Z.Over (Spec (.of k))]
   exact (congr_cycleClass _ (coe_cyclesPullback_comp f g n n' d α).symm).symm
 
 /-- **Flat pullback commutes with pushforward along closed immersions**: in a cartesian square
-with `g : Y' ⟶ Y` a closed immersion, `f^* g_* = g'_* f'^*`. -/
+with `g : Y' ⟶ Y` a closed immersion, `f^* g_* = g'_* f'^*`. This is the case of closed immersions
+of Fulton, *Intersection Theory*, Proposition 1.7, and
+[Stacks, Lemma 42.15.1](https://stacks.math.columbia.edu/tag/02RG). -/
 theorem flatPullback_pushforward {X' Y' : Scheme.{u}} [X'.Over (Spec (.of k))]
     [Y'.Over (Spec (.of k))] [LocallyOfFiniteType (X' ↘ Spec (.of k))]
     [LocallyOfFiniteType (Y' ↘ Spec (.of k))] [IsLocallyNoetherian X'] [IsLocallyNoetherian Y']

@@ -128,13 +128,8 @@ theorem isFiberGenericPoint_iff_of_isPullback {X' Y' : Scheme.{u}} {g' : X' ⟶ 
   rw [isFiberGenericPoint_iff_forall_specializes, isFiberGenericPoint_iff_forall_specializes]
   refine ⟨fun h z hz hzx ↦ ?_, fun h z hz hzx ↦
     g'.isEmbedding.injective (h _ (by rw [hw, hw, hz]) (hzx.map g'.continuous))⟩
-  obtain ⟨p, rfl, hp⟩ := Scheme.Pullback.exists_preimage_pullback z (f' x') (hz.trans (hw x'))
-  have hfst : Limits.pullback.fst f g p = g' (H.isoPullback.inv p) := by
-    rw [← Scheme.Hom.comp_apply, H.isoPullback_inv_fst]
-  have hsnd : Limits.pullback.snd f g p = f' (H.isoPullback.inv p) := by
-    rw [← Scheme.Hom.comp_apply, H.isoPullback_inv_snd]
-  rw [hfst] at hzx ⊢
-  rw [h _ (hsnd ▸ hp) (g'.isEmbedding.isInducing.specializes_iff.mp hzx)]
+  obtain ⟨z', rfl, hz'⟩ := Scheme.exists_preimage_of_isPullback H z (f' x') (hz.trans (hw x'))
+  rw [h z' hz' (g'.isEmbedding.isInducing.specializes_iff.mp hzx)]
 
 /-- An open subset `U` of `X` that is a Noetherian space contains only finitely many generic
 points of the fibre of `f` over a given point. -/

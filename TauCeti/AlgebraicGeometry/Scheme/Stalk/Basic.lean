@@ -30,6 +30,10 @@ The germ and stalk-algebra declarations above are adapted from the
 
 The stalk maps and the corresponding algebra maps commute around a commutative square of schemes
 (`stalkMap_comp_congr` and `algebraMap_stalkAlgebraOfApplyEq_comp_congr`).
+
+A morphism from the spectrum of a local ring factors through `Spec 𝒪_{X,x} ⟶ X` at the image `x` of
+the closed point, also when `x` is only propositionally that image
+(`AlgebraicGeometry.Scheme.exists_eq_SpecMap_comp_fromSpecStalk`).
 -/
 
 public section
@@ -147,3 +151,19 @@ theorem algebraMap_stalkAlgebraOfApplyEq_comp_congr {A B C D : Scheme.{u}}
       congrArg CommRingCat.Hom.hom (stalkMap_comp_congr f₁ g₁ f₂ g₂ hcomm hb hc hd₁ hd₂)
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme
+
+universe u
+
+/-- A morphism `l : Spec A ⟶ X` from the spectrum of a local ring sending the closed point to `x`
+factors through `Spec 𝒪_{X,x} ⟶ X`. This is Mathlib's
+`AlgebraicGeometry.Scheme.Spec_stalkClosedPointTo_fromSpecStalk` at a point `x` only
+propositionally equal to the image of the closed point. -/
+theorem exists_eq_SpecMap_comp_fromSpecStalk {X : Scheme.{u}} {A : CommRingCat.{u}}
+    [IsLocalRing A] (l : Spec A ⟶ X) {x : X} (h : l (IsLocalRing.closedPoint A) = x) :
+    ∃ φ : X.presheaf.stalk x ⟶ A, l = Spec.map φ ≫ X.fromSpecStalk x := by
+  subst h
+  exact ⟨_, (Spec_stalkClosedPointTo_fromSpecStalk l).symm⟩
+
+end AlgebraicGeometry.Scheme

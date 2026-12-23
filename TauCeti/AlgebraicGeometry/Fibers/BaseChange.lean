@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 
 /-!
 # Maps between scheme-theoretic fibres under base change
@@ -106,14 +107,6 @@ open IsLocalRing
 
 variable {X' Y' : Scheme.{u}}
 
-/-- `Scheme.Spec_stalkClosedPointTo_fromSpecStalk` at a point only propositionally equal to the
-image of the closed point. -/
-private theorem exists_eq_specMap_comp_fromSpecStalk {A : CommRingCat.{u}} [IsLocalRing A]
-    (l : Spec A ⟶ X) {x : X} (h : l (closedPoint A) = x) :
-    ∃ φ : X.presheaf.stalk x ⟶ A, l = Spec.map φ ≫ X.fromSpecStalk x := by
-  subst h
-  exact ⟨_, (Scheme.Spec_stalkClosedPointTo_fromSpecStalk l).symm⟩
-
 /-- In a cartesian square with `g` a preimmersion, a function on `X` at `g' x'` which vanishes on
 `X'` lies in the ideal `𝔪_{f x} 𝒪_{X,x}` of the fibre of `f` through `x = g' x'`: that fibre is
 contained in `X'`. -/
@@ -153,7 +146,7 @@ theorem ker_stalkMap_le_map_maximalIdeal_of_isPullback {g' : X' ⟶ X} {f' : X' 
     have : IsLocalHom q.hom := .of_surjective _ Ideal.Quotient.mk_surjective
     exact congr(X.fromSpecStalk (g' x') $(comap_closedPoint q.hom)).trans
       Scheme.fromSpecStalk_closedPoint
-  obtain ⟨φ, hφ⟩ := exists_eq_specMap_comp_fromSpecStalk _ hc
+  obtain ⟨φ, hφ⟩ := Scheme.exists_eq_SpecMap_comp_fromSpecStalk _ hc
   rw [hφ, Category.assoc, ← Scheme.SpecMap_stalkMap_fromSpecStalk, ← Spec.map_comp_assoc,
     cancel_mono] at hl
   intro a ha

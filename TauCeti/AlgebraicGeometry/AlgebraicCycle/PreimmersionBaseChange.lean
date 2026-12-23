@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Pullback
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
+import TauCeti.RingTheory.Length
 
 /-!
 # Pullback of cycles and base change along preimmersions
@@ -19,8 +20,13 @@ Consider a cartesian square of schemes, with `g' : X' ⟶ X` and `f' : X' ⟶ Y'
 a preimmersion `g : Y' ⟶ Y`, for instance a closed immersion. The fibre of `f'` over a point `y'`
 is the fibre of `f` over `g y'`, so the multiplicities which define the pullback of cycles agree,
 `m_{f'}(x') = m_f(g' x')`. For `g` a closed immersion the pushforward only relabels the
-coefficients, so pullback commutes with it, `g'_* (f'^* β) = f^* (g_* β)`. No finiteness, flatness
-or base field is needed.
+coefficients, so pullback commutes with it, `g'_* (f'^* β) = f^* (g_* β)`. This is the case of
+closed immersions of Fulton, *Intersection Theory*, Proposition 1.7, and
+[Stacks, Lemma 42.15.1](https://stacks.math.columbia.edu/tag/02RG).
+
+No flatness or base field is needed. The comparison of multiplicities needs no finiteness either;
+the comparison of cycles assumes `X` and `X'` locally Noetherian, so that the pullback of cycles is
+defined.
 
 ## Main results
 
@@ -63,29 +69,22 @@ theorem pullbackMultiplicity_of_isPullback [IsPreimmersion g] (H : IsPullback g'
   have hmap : (maximalIdeal (Y'.presheaf.stalk (f' x'))).map (f'.stalkMap x').hom = J.map σ := by
     rw [← Scheme.Hom.map_maximalIdeal_stalkMap_comp, ← map_maximalIdeal_of_surjective _
       (g.stalkMap_surjective (f' x')), ← Scheme.Hom.map_maximalIdeal_stalkMap_comp, H.w]
-  rw [hmap]
-  let _ := σ.toAlgebra
-  let π := (Ideal.Quotient.mk (J.map σ)).comp σ
-  have hπ : Function.Surjective π := Ideal.Quotient.mk_surjective.comp hσ
-  have hker : RingHom.ker π = J := by
-    rw [← RingHom.comap_ker, Ideal.mk_ker, Ideal.comap_map_of_surjective' σ hσ]
-    exact sup_eq_left.mpr (Scheme.Hom.ker_stalkMap_le_map_maximalIdeal_of_isPullback H x')
-  -- `e` commutes with the algebra maps by definition: `quotientKerEquivOfSurjective` sends the
-  -- class of `a` to `π a = mk (σ a)`, and the algebra map into the quotient is `mk` composed with
-  -- the algebra map `σ` of the local `σ.toAlgebra` instance (`Ideal.Quotient.algebraMap_eq`).
-  let e := AlgEquiv.ofCommutes (R := X.presheaf.stalk (g' x'))
-    (e := RingHom.quotientKerEquivOfSurjective hπ) fun a ↦ rfl
-  rw [← Module.length_eq_of_surjective (S := X.presheaf.stalk (g' x')) hσ,
-    ← e.toLinearEquiv.length_eq, (Submodule.quotEquivOfEq _ _ hker).length_eq]
+  have hker : RingHom.ker σ ≤ J :=
+    Scheme.Hom.ker_stalkMap_le_map_maximalIdeal_of_isPullback H x'
+  have hlen := Ideal.length_quotient_map_of_surjective J hσ
+  rw [show RingHomClass.toRingHom σ = σ from rfl, sup_eq_left.mpr hker] at hlen
+  rw [hmap, hlen]
 
 /-- **Pullback of cycles commutes with pushforward along closed immersions.** In a cartesian
 square with `g : Y' ⟶ Y` a closed immersion, `g'_* (f'^* β) = f^* (g_* β)` for every cycle `β`
-on `Y'`. -/
+on `Y'`. This is the case of closed immersions, without flatness, of Fulton, *Intersection Theory*,
+Proposition 1.7, and [Stacks, Lemma 42.15.1](https://stacks.math.columbia.edu/tag/02RG). -/
 theorem map_height_pullback_of_isClosedImmersion {R : Type*} [Semiring R]
-    [IsLocallyNoetherian X] [IsLocallyNoetherian X'] [IsClosedImmersion g] [IsClosedImmersion g']
+    [IsLocallyNoetherian X] [IsLocallyNoetherian X'] [IsClosedImmersion g] [QuasiCompact g']
     (H : IsPullback g' f' f g) (β : AlgebraicCycle Y' R) :
     map g' Order.height Order.height (pullback f' β) =
       pullback f (map g Order.height Order.height β) := by
+  have : IsClosedImmersion g' := MorphismProperty.of_isPullback H.flip ‹_›
   ext x
   rw [pullback_apply]
   by_cases hx : x ∈ Set.range g'
@@ -95,8 +94,8 @@ theorem map_height_pullback_of_isClosedImmersion {R : Type*} [Semiring R]
       pullbackMultiplicity_of_isPullback H]
   · rw [map_apply_eq_zero_of_notMem_range _ _ _ _ hx, map_apply_eq_zero_of_notMem_range, zero_mul]
     rintro ⟨y', hy'⟩
-    obtain ⟨p, rfl, -⟩ := Scheme.Pullback.exists_preimage_pullback x y' hy'.symm
-    exact hx ⟨H.isoPullback.inv p, by rw [← Scheme.Hom.comp_apply, H.isoPullback_inv_fst]⟩
+    obtain ⟨x', rfl, -⟩ := Scheme.exists_preimage_of_isPullback H x y' hy'.symm
+    exact hx ⟨x', rfl⟩
 
 end AlgebraicCycle
 
