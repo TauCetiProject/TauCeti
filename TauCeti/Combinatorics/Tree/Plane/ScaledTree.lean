@@ -25,7 +25,6 @@ quotient: for `a ≠ 0` it is the set of vertices, and for `a = 0` it is a point
 
 ## Main definitions
 
-* `TauCeti.TreeVertex t`: the vertices of `t`, as a type.
 * `TauCeti.ScaledTree t a`: the metric space of the vertices of `t`, with edges of length `|a|`.
 * `TauCeti.ScaledTree.vertex t a u`, `TauCeti.ScaledTree.root t a`: the vertex `u` of `t`, and the
   root of `t`, as points of `ScaledTree t a`.
@@ -56,20 +55,6 @@ open MeasureTheory
 namespace TauCeti
 
 variable {α : Type*}
-
-/-- The vertices of a plane tree, as Ulam–Harris addresses. -/
-abbrev TreeVertex (t : PlaneTree α) : Type :=
-  {u : List ℕ // u ∈ t.vertices}
-
-/-- The root `[]`, as a vertex. -/
-instance (t : PlaneTree α) : Inhabited (TreeVertex t) :=
-  ⟨⟨[], t.nil_mem_vertices⟩⟩
-
-/-- A plane tree has `t.size` vertices. -/
-@[simp]
-theorem card_treeVertex (t : PlaneTree α) : Fintype.card (TreeVertex t) = t.size := by
-  rw [← t.length_vertices, ← List.toFinset_card_of_nodup t.nodup_vertices]
-  exact Fintype.card_of_subtype _ fun _ ↦ List.mem_toFinset
 
 /-- The vertices of `t` with `|a|` times the number of edges between them as pseudodistance (a type
 synonym of `TreeVertex t`). -/

@@ -40,6 +40,11 @@ subtraction is exact, see `List.addressDist_add_two_mul_commonPrefixLength`. -/
 def addressDist (u v : List α) : ℕ :=
   u.length + v.length - 2 * commonPrefixLength u v
 
+/-- The defining formula of `List.addressDist`. -/
+theorem addressDist_def (u v : List α) :
+    addressDist u v = u.length + v.length - 2 * commonPrefixLength u v :=
+  (rfl)
+
 /-- The defining formula of `List.addressDist`, without subtraction. -/
 theorem addressDist_add_two_mul_commonPrefixLength (u v : List α) :
     addressDist u v + 2 * commonPrefixLength u v = u.length + v.length := by

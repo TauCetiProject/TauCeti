@@ -117,6 +117,7 @@ private theorem contourAddresses_getD_min (t : PlaneTree α) (k : ℕ) :
   · rw [min_eq_right hk, contourAddresses_getD_of_le hk, contourAddresses_getD_of_le le_rfl]
 
 /-- The contour function has the value `C_k` at the time of the step `k`. -/
+@[simp]
 theorem contourFunction_contourTime (t : PlaneTree α) (k : ℕ) :
     t.contourFunction (t.contourTime k) = t.contour.getD k 0 := by
   rw [← contourTime_min, contourFunction_eq_interpolate,
