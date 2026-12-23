@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
 public import TauCeti.RingTheory.Derivation.Convolution
@@ -52,6 +53,10 @@ nonreduced ones included.
 
 * `Derivation.pointRightLogDeriv_mul`: the crossed-homomorphism law.
 * `Derivation.pointRightLogDeriv_eq_zero_iff`: `dlog g = 0` exactly when `D ∘ g = 0`.
+* `Derivation.pointRightLogDeriv_mem_lieSubalgebra`: the logarithmic derivative of a point of a
+  closed subgroup lies in the Lie algebra of the subgroup.
+* `Derivation.pointGauge_mem_lieSubalgebra`: the gauge action of a closed subgroup preserves the
+  connection forms with values in its Lie algebra.
 * `Derivation.mapValue_pointRightLogDeriv`, `Derivation.mapValue_pointGauge`: naturality in
   the coefficient algebra.
 * `Derivation.pointGauge_one`, `Derivation.pointGauge_mul`: the gauge action is a left action.
@@ -266,6 +271,30 @@ theorem pointRightLogDeriv_inv (g : WithConv (H →ₐ[R] B)) :
   rw [inv_mul_cancel, pointRightLogDeriv_one] at h
   exact eq_neg_of_add_eq_zero_left h.symm
 
+/-- **The logarithmic derivative of a point of a closed subgroup is tangent to the subgroup.** If
+`g ∈ G(B)` lies in the closed subgroup defined by the Hopf ideal `I`, that is, `g` kills `I`, then
+`dlog g` lies in the Lie algebra of that subgroup. -/
+theorem pointRightLogDeriv_mem_lieSubalgebra {I : HopfIdeal R H} {g : WithConv (H →ₐ[R] B)}
+    (hg : ∀ x ∈ I, g.ofConv x = 0) :
+    D.pointRightLogDeriv g ∈ I.lieSubalgebra (B := B) := by
+  rw [HopfIdeal.mem_lieSubalgebra_iff]
+  intro x hx
+  -- Both convolution factors `D ∘ g` and `g⁻¹` factor through the quotient bialgebra `H ⧸ I`.
+  let q := _root_.Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal
+  let k : H ⧸ I.toIdeal →ₐ[R] B := Ideal.Quotient.liftₐ I.toIdeal g.ofConv hg
+  let k' : H ⧸ I.toIdeal →ₐ[R] B := Ideal.Quotient.liftₐ I.toIdeal (g⁻¹).ofConv
+    fun y hy ↦ by simp [hg _ (I.antipode_mem hy)]
+  have h := LinearMap.congr_fun (LinearMap.convMul_comp_coalgHom_distrib
+    (toConv ((D : B →ₗ[R] B) ∘ₗ k.toLinearMap)) (toConv k'.toLinearMap) q.toCoalgHom) x
+  have hk : ((D : B →ₗ[R] B) ∘ₗ k.toLinearMap) ∘ₗ q.toCoalgHom.toLinearMap =
+      (D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap := LinearMap.ext fun _ ↦ rfl
+  have hk' : k'.toLinearMap ∘ₗ q.toCoalgHom.toLinearMap = (g⁻¹).ofConv.toLinearMap :=
+    LinearMap.ext fun _ ↦ rfl
+  have hqx : q.toCoalgHom.toLinearMap x = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr hx
+  apply (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective
+  rw [ofConv_toConv, ofConv_toConv, hk, hk', LinearMap.comp_apply, hqx, map_zero] at h
+  rw [algEquivSelf_pointRightLogDeriv_apply, map_zero, ← h]
+
 /-- **The gauge action** of a point `g ∈ G(B)` on a tangent vector `A`, read as the connection
 `D + A` on the trivial `G`-torsor over `B`: `gauge g A = Ad g A - dlog g`. -/
 noncomputable def pointGauge (g : WithConv (H →ₐ[R] B))
@@ -286,6 +315,25 @@ theorem pointGauge_def (g : WithConv (H →ₐ[R] B))
 theorem pointGauge_zero (g : WithConv (H →ₐ[R] B)) :
     D.pointGauge g 0 = -D.pointRightLogDeriv g := by
   rw [pointGauge_def, ← adRepresentation_apply, map_zero, zero_sub]
+
+/-- The gauge action is affine: adding a tangent vector `X` to the connection adds `Ad g X` to its
+gauge transform. -/
+theorem pointGauge_add (g : WithConv (H →ₐ[R] B))
+    (A X : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    D.pointGauge g (A + X) = D.pointGauge g A +
+      adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g) X := by
+  simp only [pointGauge_def, ← adRepresentation_apply, map_add, add_sub_right_comm]
+
+/-- The gauge action of a closed subgroup preserves its Lie algebra: if `g` is a point of the
+closed subgroup defined by the Hopf ideal `I` and the connection `D + A` has its connection form
+in the Lie algebra of that subgroup, then so does the gauge transform. -/
+theorem pointGauge_mem_lieSubalgebra {I : HopfIdeal R H} {g : WithConv (H →ₐ[R] B)}
+    (hg : ∀ x ∈ I, g.ofConv x = 0) {A : Derivation R H (Bialgebra.CounitAlgebra R H B)}
+    (hA : A ∈ I.lieSubalgebra (B := B)) : D.pointGauge g A ∈ I.lieSubalgebra (B := B) := by
+  rw [pointGauge_def]
+  refine sub_mem (I.adDerivation_mem_lieSubalgebra (fun x hx ↦ ?_) hA)
+    (D.pointRightLogDeriv_mem_lieSubalgebra hg)
+  rw [Bialgebra.CounitAlgebra.pointsMulEquiv_symm_apply, hg x hx, map_zero]
 
 /-- For a cocommutative Hopf algebra the adjoint action is trivial, so the gauge action is the
 translation `A ↦ A - dlog g`. -/

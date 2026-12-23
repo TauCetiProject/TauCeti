@@ -42,6 +42,8 @@ maximality of the diagonalizable subgroup.
   `P_G(λ)`, `U_G(λ)` and `Z_G(λ)` in `D(X)`-weight spaces.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_le_kerOfSurjective`: a closed diagonalizable
   subgroup lies in `Z_G(λ)`.
+* `BialgHom.mapDomain_mem_levi_cocharacter`: the points of `D(X)` map into `Z_G(λ)`, whether or
+  not `π` is surjective.
 * `TauCeti.SplitMaximalTorus.leviDefiningHopfIdeal_cocharacter_le_definingIdeal`: the case of a
   chosen split maximal torus `T`, with `π = T.coordinateMap.hom`.
 
@@ -71,6 +73,34 @@ theorem leviDefiningHopfIdeal_cocharacter_le_kerOfSurjective (hπ : Function.Sur
   rw [BialgHom.leviDefiningHopfIdeal_eq_centralizerHopfIdeal,
     toMultiplicativeBialgEquiv_comp_cocharacter]
   exact BialgHom.centralizerHopfIdeal_comp_le_kerOfSurjective _ hπ _
+
+/-- The image in `G` of every point of the diagonalizable group `D(X)` lies in the dynamic Levi
+subgroup of each cocharacter through `D(X)`. No surjectivity of `π` is needed. -/
+theorem mapDomain_mem_levi_cocharacter {A : Type*} [CommRing A] [Algebra R A]
+    (ψ : X →* Multiplicative ℤ) (t : WithConv (MonoidAlgebra R X →ₐ[R] A)) :
+    BialgHom.mapDomain π t ∈ Cocharacter.levi A (π.cocharacter ψ) := by
+  rw [← cocharacter_id_comp]
+  refine Cocharacter.mapDomain_mem_levi π _ ?_
+  rw [Cocharacter.levi_eq_top]
+  exact Subgroup.mem_top t
+
+/-- The points of `D(X)` normalize the dynamic unipotent subgroup `U_G(λ)`, so the subgroup which
+the two generate consists of the products of a point of `D(X)` and a point of `U_G(λ)`. -/
+theorem mem_range_mapDomain_sup_unipotent_cocharacter_iff {A : Type*} [CommRing A] [Algebra R A]
+    {ψ : X →* Multiplicative ℤ} {g : WithConv (H →ₐ[R] A)} :
+    g ∈ (BialgHom.mapDomain (A := A) π).range ⊔ Cocharacter.unipotent A (π.cocharacter ψ) ↔
+      ∃ t, ∃ u ∈ Cocharacter.unipotent A (π.cocharacter ψ), BialgHom.mapDomain π t * u = g := by
+  refine ⟨fun hg ↦ ?_, ?_⟩
+  · rw [← SetLike.mem_coe, Subgroup.coe_mul_of_left_le_normalizer_right] at hg
+    · obtain ⟨_, ⟨t, rfl⟩, u, hu, rfl⟩ := hg
+      exact ⟨t, u, hu, rfl⟩
+    · rintro _ ⟨t, rfl⟩
+      have ht := Cocharacter.levi_le_parabolic (π.mapDomain_mem_levi_cocharacter ψ t)
+      refine Subgroup.mem_normalizer_iff.mpr fun u ↦
+        ⟨Cocharacter.conj_mem_unipotent ht, fun hu ↦ ?_⟩
+      simpa [mul_assoc] using Cocharacter.conj_mem_unipotent (inv_mem ht) hu
+  · rintro ⟨t, u, hu, rfl⟩
+    exact Subgroup.mul_mem_sup ⟨t, rfl⟩ hu
 
 end Levi
 

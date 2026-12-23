@@ -39,6 +39,10 @@ For the split torus `D(Multiplicative (σ →₀ ℤ))`, whose cocharacters are 
 * `RootPairing.pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum`: `⟨m, 2ρ^∨⟩` is the sum of the
   pairings of `m` with the positive coroots.
 * `RootPairing.pairing_ofAdd_root_twoWeylCocharacter`: `⟨α, 2ρ^∨⟩ = 2 ht(α)`.
+* `RootPairing.pairing_ofAdd_neg_root_twoWeylCocharacter_of_mem_support`: `⟨-α, 2ρ^∨⟩ = -2` for a
+  simple root `α`.
+* `RootPairing.even_pairing_ofAdd_twoWeylCocharacter_of_mem_rootSpan`: the characters in the root
+  lattice pair evenly with `2ρ^∨`.
 * `RootPairing.pairing_ofAdd_root_twoWeylCocharacter_pos_iff`: a root pairs positively with `2ρ^∨`
   exactly when it is positive.
 * `RootPairing.charPoints_comp_cocharPoints_twoWeylCocharacter`: on points, `α ∘ 2ρ^∨` is the
@@ -98,6 +102,31 @@ theorem pairing_ofAdd_root_twoWeylCocharacter (i : ι) :
   rw [pairing_ofAdd_twoWeylCocharacter]
   -- The pairing of `P.root i` in `P` is the coroot functional of the index `i` in `P.flip`.
   exact coroot'_twoWeylVector_eq_two_mul_height_flip P.flip b.flip i
+
+/-- **The negative of a simple root pairs with `2ρ^∨` to `-2`.** -/
+theorem pairing_ofAdd_neg_root_twoWeylCocharacter_of_mem_support {i : ι} (hi : i ∈ b.support) :
+    DiagonalizableGroup.pairing (Multiplicative.ofAdd (-(P.root i))) (P.twoWeylCocharacter b) =
+      -2 := by
+  rw [ofAdd_neg, ← zpow_neg_one, DiagonalizableGroup.pairing_zpow_left,
+    pairing_ofAdd_root_twoWeylCocharacter, Base.height_one_of_mem_support hi, mul_one, neg_one_mul]
+
+/-- **Every character in the root lattice pairs evenly with `2ρ^∨`**, since every root does. A
+character outside the root lattice can pair to an odd integer, as the fundamental weight of `SL₂`
+does. -/
+theorem even_pairing_ofAdd_twoWeylCocharacter_of_mem_rootSpan {m : M} (hm : m ∈ P.rootSpan ℤ) :
+    Even (DiagonalizableGroup.pairing (Multiplicative.ofAdd m) (P.twoWeylCocharacter b)) := by
+  induction hm using Submodule.span_induction with
+  | mem _ h =>
+    obtain ⟨i, rfl⟩ := h
+    rw [pairing_ofAdd_root_twoWeylCocharacter]
+    exact even_two_mul _
+  | zero => simp
+  | add _ _ _ _ hx hy =>
+    rw [ofAdd_add, DiagonalizableGroup.pairing_mul_left]
+    exact hx.add hy
+  | smul n _ _ hx =>
+    rw [ofAdd_zsmul, DiagonalizableGroup.pairing_zpow_left]
+    exact hx.mul_left n
 
 /-- **Every positive root pairs positively with `2ρ^∨`.** -/
 theorem pairing_ofAdd_root_twoWeylCocharacter_pos {i : ι} (hi : i ∈ posRoots P b) :

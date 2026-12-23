@@ -27,6 +27,8 @@ a root pairing.
   killed by every coroot.
 * `RootPairing.Base.iInf_ker_coroot'_support_eq_corootKer`: the common kernel of the simple coroot
   functionals equals `P.corootKer`.
+* `RootPairing.Base.existsUnique_monoidHom_apply_ofAdd_root`: when the roots span the lattice, a
+  homomorphism out of it is freely determined by its values on the simple roots.
 * `RootPairing.Base.map_one` and `RootPairing.Base.map_mul`: transporting bases is an action of the
   automorphism group. `RootPairing.Base.map_eq_of_forall_mem_support` says an automorphism
   permuting the simple roots fixes the base, and `RootPairing.Base.mem_support_indexEquiv_iff` says
@@ -139,5 +141,25 @@ the same cycle of `σ`. -/
     rw [← Subtype.coe_inj, supportPerm, Equiv.Perm.subtypePerm_zpow, Equiv.Perm.subtypePerm_apply]
 
 end Base
+
+/-- **Characters of the root lattice are prescribed freely on the simple roots.** If the roots span
+the lattice `M` over `ℤ`, then a homomorphism from `M` to a commutative group is determined by its
+values on the simple roots, and these values can be arbitrary. -/
+theorem Base.existsUnique_monoidHom_apply_ofAdd_root {ι R M N G : Type*} [Finite ι] [CommRing R]
+    [CharZero R] [IsDomain R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    [CommGroup G] {P : RootPairing ι R M N} (b : P.Base) (hspan : P.rootSpan ℤ = ⊤)
+    (ψ : b.support → G) :
+    ∃! χ : Multiplicative M →* G, ∀ i : b.support, χ (Multiplicative.ofAdd (P.root i)) = ψ i := by
+  let B := b.toWeightBasisInt.map (LinearEquiv.ofTop _ hspan)
+  have hB (i : b.support) : B i = P.root i := by simp [B]
+  -- Homomorphisms `Multiplicative M →* G` are the `ℤ`-linear maps `M →ₗ[ℤ] Additive G`.
+  refine ⟨(B.constr ℤ fun i ↦ Additive.ofMul (ψ i)).toAddMonoidHom.toMultiplicativeLeft,
+    fun i ↦ ?_, fun χ hχ ↦ ?_⟩
+  · rw [← hB]
+    exact congrArg Additive.toMul (B.constr_basis ℤ _ i)
+  · apply MonoidHom.toAdditiveRight.injective
+    apply AddMonoidHom.toIntLinearMap_injective
+    refine B.ext fun i ↦ (?_ : _ = Additive.ofMul (ψ i)).trans (B.constr_basis ℤ _ i).symm
+    rw [hB, ← hχ, AddMonoidHom.coe_toIntLinearMap, MonoidHom.toAdditiveRight_apply_apply]
 
 end RootPairing
