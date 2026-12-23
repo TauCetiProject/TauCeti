@@ -36,6 +36,8 @@ up to its total mass, by its Papangelou intensity, so the intensity determines t
 * `TauCeti.lintegral_sum_erase_poissonConfigLaw`: the Mecke equation of the Poisson reference
   law on a window without atoms.
 * `TauCeti.gnz_of_hasConfigDensity`: the Georgii–Nguyen–Zessin formula.
+* `TauCeti.lintegral_sum_filter_erase_eq_of_hasConfigDensity`: the Georgii–Nguyen–Zessin formula
+  on `A ⊆ W`, in the form `E ∑_{ξ ∈ X ∩ A} g(X ∖ {ξ}, ξ) = E ∫_A g(X, ξ) λ*(X, ξ) dμ(ξ)`.
 * `TauCeti.ae_eq_of_papangelou_ae_eq`: hereditary densities of the same finite mass with
   almost everywhere equal Papangelou intensities agree almost everywhere.
 * `TauCeti.map_eq_of_papangelou_ae_eq`: the Papangelou intensity of a hereditary density
@@ -159,6 +161,14 @@ theorem HasConfigDensity.lintegral_eq_one {P : Measure Ω} [IsProbabilityMeasure
   rw [← setLIntegral_univ, ← withDensity_apply _ MeasurableSet.univ, ← hX.2,
     Measure.map_apply hX.1 MeasurableSet.univ, Set.preimage_univ, measure_univ]
 
+/-- A random configuration with a density against the Poisson reference law on a window of
+infinite measure lives on the zero measure, since that reference law is zero. -/
+theorem HasConfigDensity.eq_zero_of_measure_eq_top {P : Measure Ω} {X : Ω → Finset S}
+    {μ : Measure S} {W : Set S} {f : Finset S → ℝ≥0} (hX : HasConfigDensity P X μ W f)
+    (hW : μ W = ∞) : P = 0 := by
+  apply (Measure.map_eq_zero_iff hX.1.aemeasurable).mp
+  simp [hX.2, poissonConfigLaw_eq_zero_of_measure_eq_top μ hW]
+
 variable [DecidableEq S]
 
 /-- **The Papangelou intensity determines the density.** Two hereditary densities against the
@@ -227,6 +237,27 @@ theorem measurable_papangelou {f : Finset S → ℝ≥0} (hf : Measurable f) (ξ
     ((measurable_insert_toConfig hf n).comp (measurable_const.prodMk measurable_id)).div
       (hf.comp (measurable_toConfig n))
 
+/-- The Papangelou intensity of a measurable density is measurable in the point. -/
+theorem measurable_papangelou_point {f : Finset S → ℝ≥0} (hf : Measurable f) (y : Finset S) :
+    Measurable fun ξ ↦ papangelou f y ξ := by
+  simp_rw [papangelou_def]
+  exact (measurable_apply_insert hf y).div_const _
+
+/-- On each tuple space the Papangelou intensity is jointly measurable in point and tuple. -/
+theorem measurable_papangelou_toConfig {f : Finset S → ℝ≥0} (hf : Measurable f) (n : ℕ) :
+    Measurable fun z : S × (Fin n → S) ↦ papangelou f (toConfig z.2) z.1 := by
+  simp_rw [papangelou_def]
+  exact (measurable_insert_toConfig hf n).div
+    ((hf.comp (measurable_toConfig n)).comp measurable_snd)
+
+/-- On every tuple space, `g(x, ξ) λ*(x, ξ)` is measurable in the point and the tuple. -/
+theorem measurable_mul_papangelou_toConfig {f : Finset S → ℝ≥0} (hf : Measurable f)
+    {g : Finset S → S → ℝ≥0∞} (hg : Measurable fun z : S × Finset S ↦ g z.2 z.1) (n : ℕ) :
+    Measurable fun z : S × (Fin n → S) ↦
+      g (toConfig z.2) z.1 * ((papangelou f (toConfig z.2) z.1 : ℝ≥0) : ℝ≥0∞) :=
+  (Measurable.comp_toConfig_snd (g := fun ξ y ↦ g y ξ) hg n).mul
+    (measurable_papangelou_toConfig hf n).coe_nnreal_ennreal
+
 variable [MeasurableEq S]
 
 /-- **The Georgii–Nguyen–Zessin formula.** If the random configuration `X` has a measurable
@@ -256,6 +287,52 @@ theorem gnz_of_hasConfigDensity {P : Measure Ω} {X : Ω → Finset S} {μ : Mea
   refine lintegral_congr fun x ↦ ?_
   simp only [hg', ← hher.papangelou_mul x ξ, ENNReal.coe_mul]
   ring
+
+/-- **The Georgii–Nguyen–Zessin formula on a subwindow.** If `X` has a measurable hereditary
+density `f` against the Poisson reference law on a window `W` on which `μ` has no atoms, and
+`A ⊆ W` is measurable, then for every measurable `g ≥ 0`,
+`E ∑_{ξ ∈ X ∩ A} g(X ∖ {ξ}, ξ) = E ∫_A g(X, ξ) λ*(X, ξ) dμ(ξ)`, with `λ* = papangelou f`. -/
+theorem lintegral_sum_filter_erase_eq_of_hasConfigDensity {P : Measure Ω}
+    {X : Ω → Finset S} {μ : Measure S} {W A : Set S} [NullSingletonClass (μ.restrict W)]
+    [DecidablePred (· ∈ A)] {f : Finset S → ℝ≥0} (hAm : MeasurableSet A)
+    (hAW : A ⊆ W) (hf : Measurable f) (hX : HasConfigDensity P X μ W f)
+    (hher : IsHereditary f) {g : Finset S → S → ℝ≥0∞}
+    (hg : Measurable fun z : S × Finset S ↦ g z.2 z.1) :
+    ∫⁻ ω, ∑ ξ ∈ (X ω).filter (· ∈ A), g ((X ω).erase ξ) ξ ∂P =
+      ∫⁻ ω, ∫⁻ ξ in A, g (X ω) ξ * papangelou f (X ω) ξ ∂μ ∂P := by
+  rcases eq_or_ne (μ W) ∞ with hW | hW
+  · simp [hX.eq_zero_of_measure_eq_top hW]
+  have : IsFiniteMeasure (μ.restrict A) :=
+    isFiniteMeasure_restrict.2 (ne_top_of_le_ne_top hW (measure_mono hAW))
+  -- the test function of the Georgii–Nguyen–Zessin formula, cut off outside `A`
+  set G : S → Finset S → ℝ≥0∞ := fun ξ y ↦ if ξ ∈ A then g y ξ else 0 with hG
+  have hGm : Measurable (uncurry G) := Measurable.ite (hAm.preimage measurable_fst) hg
+    measurable_const
+  have hgξ (ξ : S) : Measurable fun y ↦ g y ξ * papangelou f y ξ :=
+    (hg.comp (measurable_const.prodMk measurable_id)).mul
+      (measurable_papangelou hf ξ).coe_nnreal_ennreal
+  have hJ : Measurable fun y ↦ ∫⁻ ξ in A, g y ξ * papangelou f y ξ ∂μ :=
+    (measurable_iff_measurable_comp_toConfig _).2 fun n ↦
+      (measurable_mul_papangelou_toConfig hf hg n).lintegral_prod_left'
+  have hK (n : ℕ) : Measurable fun z : S × (Fin n → S) ↦
+      (f (toConfig z.2) : ℝ≥0∞) * (g (toConfig z.2) z.1 * papangelou f (toConfig z.2) z.1) :=
+    ((hf.comp (measurable_toConfig n)).comp measurable_snd).coe_nnreal_ennreal.mul
+      (measurable_mul_papangelou_toConfig hf hg n)
+  calc ∫⁻ ω, ∑ ξ ∈ (X ω).filter (· ∈ A), g ((X ω).erase ξ) ξ ∂P
+      = ∫⁻ ξ in W, ∫⁻ ω, G ξ (X ω) * papangelou f (X ω) ξ ∂P ∂μ := by
+        simp_rw [Finset.sum_filter]
+        exact gnz_of_hasConfigDensity hf hX hher hGm
+    _ = ∫⁻ ξ in A, ∫⁻ ω, g (X ω) ξ * papangelou f (X ω) ξ ∂P ∂μ := by
+        rw [← Set.inter_eq_left.2 hAW, ← Measure.restrict_restrict hAm, ← lintegral_indicator hAm]
+        refine lintegral_congr fun ξ ↦ ?_
+        by_cases hξ : ξ ∈ A <;> simp [hG, hξ]
+    _ = ∫⁻ ξ in A, ∫⁻ y, f y * (g y ξ * papangelou f y ξ) ∂poissonConfigLaw μ W ∂μ :=
+        lintegral_congr fun ξ ↦ hX.lintegral_comp hf (hgξ ξ)
+    _ = ∫⁻ y, ∫⁻ ξ in A, f y * (g y ξ * papangelou f y ξ) ∂μ ∂poissonConfigLaw μ W :=
+        (lintegral_lintegral_swap_poissonConfigLaw μ W hK).symm
+    _ = ∫⁻ ω, ∫⁻ ξ in A, g (X ω) ξ * papangelou f (X ω) ξ ∂μ ∂P := by
+        rw [hX.lintegral_comp hf hJ]
+        exact lintegral_congr fun y ↦ lintegral_const_mul' _ _ ENNReal.coe_ne_top
 
 end Density
 

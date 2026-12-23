@@ -24,12 +24,14 @@ Its three basic properties are proved here.
   For `ψ = ∇_θ log λ*_θ` at the true parameter this is the mean-zero property of the
   pseudo-score. The proof is the Georgii–Nguyen–Zessin formula, restricted to `A` and with the
   integrals in the point and in the configuration exchanged.
-* **Concavity.** For an exponential family `λ_θ(x, ξ) = b(x, ξ) e^{⟪θ, t(x, ξ)⟫}` whose integral
-  over `A` is finite for every `θ`, `θ ↦ log PL(λ_θ; x)` is concave. Here the logarithm is that
+* **Concavity.** For an exponential family `λ_θ(x, ξ) = b(x, ξ) e^{⟪θ, t(x, ξ)⟫}` suppose that
+  for every `θ`, `ξ ↦ λ_θ(x, ξ)` is a.e. measurable on `A` and has finite integral over `A`.
+  Then `θ ↦ log PL(λ_θ; x)` is concave. Here the logarithm is that
   of the real number `PL(λ_θ; x)`, so it is `0` where `PL(λ_θ; x) = 0`; this happens for every `θ`
   at once, when `b(x ∖ {ξ}, ξ) = 0` for some `ξ ∈ x ∩ A`.
-* **The Poisson case.** For a constant-in-`x` intensity `ρ` and `x ⊆ W`, the pseudolikelihood on
-  `W` is `e^{-μ(W)}` times the Poisson density `poissonConfigDensity μ W ρ x`.
+* **The Poisson case.** For a constant-in-`x` intensity `ρ` and `x ⊆ W` with `μ W ≠ ∞`,
+  the pseudolikelihood on `W` is `e^{-μ(W)}` times the Poisson density
+  `poissonConfigDensity μ W ρ x`.
 
 ## Main definitions
 
@@ -39,8 +41,6 @@ Its three basic properties are proved here.
 
 ## Main statements
 
-* `TauCeti.lintegral_sum_filter_erase_eq_of_hasConfigDensity`: the Georgii–Nguyen–Zessin formula
-  on `A ⊆ W`, in the form `E ∑_{ξ ∈ X ∩ A} g(X ∖ {ξ}, ξ) = E ∫_A g(X, ξ) λ*(X, ξ) dμ(ξ)`.
 * `TauCeti.pseudolikelihood_score_mean_zero`: the pseudo-score has mean zero.
 * `TauCeti.concaveOn_log_pseudolikelihood`: concavity of the log-pseudolikelihood of an
   exponential family.
@@ -147,80 +147,13 @@ variable [MeasurableEq S] {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X 
   {μ : Measure S} {W A : Set S} [NullSingletonClass (μ.restrict W)] [DecidablePred (· ∈ A)]
   {f : Finset S → ℝ≥0}
 
-omit [DecidableEq S] [MeasurableEq S] [NullSingletonClass (μ.restrict W)] in
-/-- A random configuration with a density against the Poisson reference law on a window of
-infinite measure lives on the zero measure, since that reference law is zero. -/
-theorem HasConfigDensity.eq_zero_of_measure_eq_top (hX : HasConfigDensity P X μ W f)
-    (hW : μ W = ∞) : P = 0 := by
-  obtain ⟨hXm, hXd⟩ := hasConfigDensity_iff.1 hX
-  rw [← Measure.measure_univ_eq_zero, ← Set.preimage_univ (f := X),
-    ← Measure.map_apply hXm MeasurableSet.univ, hXd,
-    poissonConfigLaw_eq_zero_of_measure_eq_top μ hW, withDensity_zero_left,
-    FunLike.coe_zero, Pi.zero_apply]
-
-omit [MeasurableEq S] [NullSingletonClass (μ.restrict W)] [DecidablePred (· ∈ A)] in
-/-- On every tuple space, `g(x, ξ) λ*(x, ξ)` is measurable in the point and the tuple. -/
-private theorem measurable_mul_papangelou_toConfig (hf : Measurable f)
-    {g : Finset S → S → ℝ≥0∞} (hg : Measurable fun z : S × Finset S ↦ g z.2 z.1) (n : ℕ) :
-    Measurable fun z : S × (Fin n → S) ↦
-      g (toConfig z.2) z.1 * ((papangelou f (toConfig z.2) z.1 : ℝ≥0) : ℝ≥0∞) := by
-  simp_rw [papangelou_def]
-  exact (hg.comp (measurable_fst.prodMk ((measurable_toConfig n).comp measurable_snd))).mul
-    ((measurable_insert_toConfig hf n).div
-      ((hf.comp (measurable_toConfig n)).comp measurable_snd)).coe_nnreal_ennreal
-
-/-- **The Georgii–Nguyen–Zessin formula on a subwindow.** If `X` has a measurable hereditary
-density `f` against the Poisson reference law on a window `W` on which `μ` has no atoms, and
-`A ⊆ W` is measurable, then for every measurable `g ≥ 0`,
-`E ∑_{ξ ∈ X ∩ A} g(X ∖ {ξ}, ξ) = E ∫_A g(X, ξ) λ*(X, ξ) dμ(ξ)`, with `λ* = papangelou f`. -/
-theorem lintegral_sum_filter_erase_eq_of_hasConfigDensity (hAm : MeasurableSet A)
-    (hAW : A ⊆ W) (hf : Measurable f) (hX : HasConfigDensity P X μ W f)
-    (hher : IsHereditary f) {g : Finset S → S → ℝ≥0∞}
-    (hg : Measurable fun z : S × Finset S ↦ g z.2 z.1) :
-    ∫⁻ ω, ∑ ξ ∈ (X ω).filter (· ∈ A), g ((X ω).erase ξ) ξ ∂P =
-      ∫⁻ ω, ∫⁻ ξ in A, g (X ω) ξ * papangelou f (X ω) ξ ∂μ ∂P := by
-  rcases eq_or_ne (μ W) ∞ with hW | hW
-  · simp [hX.eq_zero_of_measure_eq_top hW]
-  have : IsFiniteMeasure (μ.restrict A) :=
-    isFiniteMeasure_restrict.2 (ne_top_of_le_ne_top hW (measure_mono hAW))
-  -- the test function of the Georgii–Nguyen–Zessin formula, cut off outside `A`
-  set G : S → Finset S → ℝ≥0∞ := fun ξ y ↦ if ξ ∈ A then g y ξ else 0 with hG
-  have hGm : Measurable (uncurry G) := Measurable.ite (hAm.preimage measurable_fst) hg
-    measurable_const
-  have hgξ (ξ : S) : Measurable fun y ↦ g y ξ * papangelou f y ξ :=
-    (hg.comp (measurable_const.prodMk measurable_id)).mul
-      (measurable_papangelou hf ξ).coe_nnreal_ennreal
-  have hJ : Measurable fun y ↦ ∫⁻ ξ in A, g y ξ * papangelou f y ξ ∂μ :=
-    (measurable_iff_measurable_comp_toConfig _).2 fun n ↦
-      (measurable_mul_papangelou_toConfig hf hg n).lintegral_prod_left'
-  have hK (n : ℕ) : Measurable fun z : S × (Fin n → S) ↦
-      (f (toConfig z.2) : ℝ≥0∞) * (g (toConfig z.2) z.1 * papangelou f (toConfig z.2) z.1) :=
-    ((hf.comp (measurable_toConfig n)).comp measurable_snd).coe_nnreal_ennreal.mul
-      (measurable_mul_papangelou_toConfig hf hg n)
-  calc ∫⁻ ω, ∑ ξ ∈ (X ω).filter (· ∈ A), g ((X ω).erase ξ) ξ ∂P
-      = ∫⁻ ξ in W, ∫⁻ ω, G ξ (X ω) * papangelou f (X ω) ξ ∂P ∂μ := by
-        simp_rw [Finset.sum_filter]
-        exact gnz_of_hasConfigDensity hf hX hher hGm
-    _ = ∫⁻ ξ in A, ∫⁻ ω, g (X ω) ξ * papangelou f (X ω) ξ ∂P ∂μ := by
-        rw [← Set.inter_eq_left.2 hAW, ← Measure.restrict_restrict hAm, ← lintegral_indicator hAm]
-        refine lintegral_congr fun ξ ↦ ?_
-        by_cases hξ : ξ ∈ A <;> simp [hG, hξ]
-    _ = ∫⁻ ξ in A, ∫⁻ y, f y * (g y ξ * papangelou f y ξ) ∂poissonConfigLaw μ W ∂μ :=
-        lintegral_congr fun ξ ↦ hX.lintegral_comp hf (hgξ ξ)
-    _ = ∫⁻ y, ∫⁻ ξ in A, f y * (g y ξ * papangelou f y ξ) ∂μ ∂poissonConfigLaw μ W :=
-        (lintegral_lintegral_swap_poissonConfigLaw μ W hK).symm
-    _ = ∫⁻ ω, ∫⁻ ξ in A, g (X ω) ξ * papangelou f (X ω) ξ ∂μ ∂P := by
-        rw [hX.lintegral_comp hf hJ]
-        exact lintegral_congr fun y ↦ lintegral_const_mul' _ _ ENNReal.coe_ne_top
-
 omit [MeasurableEq S] [NullSingletonClass (μ.restrict W)] [DecidablePred (· ∈ A)] in
 /-- For a measurable density, `ξ ↦ φ(y, ξ) λ*(y, ξ)` is measurable for every configuration `y`. -/
 private theorem measurable_coe_mul_papangelou (hf : Measurable f) {φ : Finset S → S → ℝ≥0}
     (hφ : Measurable fun z : S × Finset S ↦ φ z.2 z.1) (y : Finset S) :
     Measurable fun ξ ↦ (φ y ξ : ℝ) * papangelou f y ξ := by
-  simp_rw [papangelou_def]
   exact (hφ.comp (measurable_id.prodMk measurable_const)).coe_nnreal_real.mul
-    ((measurable_apply_insert hf y).div_const _).coe_nnreal_real
+    (measurable_papangelou_point hf y).coe_nnreal_real
 
 /-- The score identity for a nonnegative `φ`: both terms are integrable, the integral over `A`
 is integrable for almost every outcome, and the two expectations agree. -/
@@ -282,8 +215,7 @@ private theorem integrable_and_integral_eq_of_nonneg (hAm : MeasurableSet A) (hA
 measurable hereditary density `f` against the Poisson reference law on a window `W` on which `μ`
 has no atoms, `A ⊆ W` is measurable and `ψ` is measurable with
 `E ∑_{ξ ∈ X ∩ A} |ψ(X ∖ {ξ}, ξ)| < ∞`, then
-`E[∑_{ξ ∈ X ∩ A} ψ(X ∖ {ξ}, ξ) - ∫_A ψ(X, ξ) λ*(X, ξ) dμ(ξ)] = 0`, with `λ* = papangelou f`.
-Both terms are integrable, by the same formula. -/
+`E[∑_{ξ ∈ X ∩ A} ψ(X ∖ {ξ}, ξ) - ∫_A ψ(X, ξ) λ*(X, ξ) dμ(ξ)] = 0`, with `λ* = papangelou f`. -/
 theorem pseudolikelihood_score_mean_zero (hAm : MeasurableSet A) (hAW : A ⊆ W)
     (hf : Measurable f) (hX : HasConfigDensity P X μ W f) (hher : IsHereditary f)
     {ψ : Finset S → S → ℝ} (hψ : Measurable fun z : S × Finset S ↦ ψ z.2 z.1)

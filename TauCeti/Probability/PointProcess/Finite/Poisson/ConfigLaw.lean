@@ -106,6 +106,13 @@ theorem toConfig_def [DecidableEq S] {n : ℕ} (x : Fin n → S) :
   classical
   simp [toConfig_def]
 
+/-- Every finite configuration is the configuration of a tuple. -/
+theorem exists_toConfig_eq (y : Finset S) : ∃ n, ∃ x : Fin n → S, toConfig x = y :=
+    ⟨y.card, fun i ↦ y.equivFin.symm i, Finset.ext fun a ↦ by
+      rw [mem_toConfig]
+      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (y.equivFin.symm i).property,
+        fun ha ↦ ⟨y.equivFin ⟨a, ha⟩, by simp⟩⟩⟩
+
 /-- The configuration of an empty tuple is empty. -/
 @[simp] theorem toConfig_eq_empty (x : Fin 0 → S) : toConfig x = ∅ := by
   classical
@@ -294,11 +301,7 @@ configuration is the configuration of a tuple. -/
 theorem measurable_apply_insert [DecidableEq S] {β : Type*} [MeasurableSpace β]
     {F : Finset S → β} (hF : Measurable F) (y : Finset S) :
     Measurable fun ξ : S ↦ F (insert ξ y) := by
-  obtain ⟨n, x, rfl⟩ : ∃ n, ∃ x : Fin n → S, toConfig x = y :=
-    ⟨y.card, fun i ↦ y.equivFin.symm i, Finset.ext fun a ↦ by
-      rw [mem_toConfig]
-      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (y.equivFin.symm i).property,
-        fun ha ↦ ⟨y.equivFin ⟨a, ha⟩, by simp⟩⟩⟩
+  obtain ⟨n, x, rfl⟩ := exists_toConfig_eq y
   exact (measurable_insert_toConfig hF n).comp (measurable_id.prodMk measurable_const)
 
 /-- A function of a point and the configuration of the entries of a tuple with indices in a
