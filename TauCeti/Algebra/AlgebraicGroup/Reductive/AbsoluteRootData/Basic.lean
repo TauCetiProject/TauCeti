@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Torus.GaloisSplitting
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
-public import TauCeti.LinearAlgebra.RootSystem.DualAction.Galois
+public import TauCeti.LinearAlgebra.RootSystem.DualAction
 public import TauCeti.LinearAlgebra.RootSystem.WeightAction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut.Projection
 import Mathlib.FieldTheory.Galois.Profinite
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
+import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.Group.Subgroup.Finite
 
 /-!
@@ -291,7 +293,8 @@ theorem characterEquiv_torusGaloisAction_smul (σ : Field.absoluteGaloisGroup k)
   rw [torusGaloisAction, RootPairing.autOfWeightAction_smul, characterEquiv_weightAction]
 
 /-- **The dual action on the root datum of the torus is the Galois action on its cocharacters.** -/
-theorem cocharacterEquiv_dualGaloisAction_smul (σ : Field.absoluteGaloisGroup k) (y : Y) :
+theorem cocharacterEquiv_dualGaloisAction_torusGaloisAction_smul
+    (σ : Field.absoluteGaloisGroup k) (y : Y) :
     D.cocharacterEquiv (RootPairing.dualGaloisAction D.torusGaloisAction σ • y) =
       MultiplicativeTypeCommHopfAlgCat.cocharacterGaloisRepresentation _ σ
         (D.cocharacterEquiv y) := by
@@ -336,7 +339,8 @@ theorem torusGaloisAction_eq_one_of_split {K : Type u} [Field K] [Algebra k K]
     {σ : Field.absoluteGaloisGroup k} (hσ : ∀ a : K,
       σ • algebraMap K (AlgebraicClosure k) a = algebraMap K (AlgebraicClosure k) a) :
     D.torusGaloisAction σ = 1 :=
-  D.torusGaloisAction_eq_one_iff.mpr (CommHopfAlgCat.smul_eq_self_of_split hK hσ)
+  D.torusGaloisAction_eq_one_iff.mpr
+    (CommHopfAlgCat.smul_eq_self_of_split (hK.groupLikeSpanned _ _) hσ)
 
 /-! ### The Galois action on the based root datum -/
 

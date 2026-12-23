@@ -26,8 +26,6 @@ generation then identifies it with a finite-rank free abelian group.
 * `TauCeti.splitTorusCommHopfAlgProperty_coordinateRing`: the coordinate Hopf algebra of a
   finitely generated torsion-free commutative group is a split torus.
 * `TauCeti.splitTorusCommHopfAlgProperty.groupLikeSpanned`: every split torus is diagonalizable.
-* `TauCeti.torusCommHopfAlgProperty.span_groupLike_algebraicClosure_eq_top`: over an algebraic
-  closure, a torus is spanned by its characters.
 * `iff_multiplicativeType_and_geometricallyConnected_and_geometricallyReduced`: a finite-type
   commutative Hopf algebra over a field is a torus exactly when it is of multiplicative type,
   geometrically connected, and geometrically reduced.
@@ -43,7 +41,6 @@ generation then identifies it with a finite-rank free abelian group.
 public section
 
 open CategoryTheory
-open scoped TensorProduct
 
 namespace TauCeti
 
@@ -76,17 +73,6 @@ theorem splitTorusCommHopfAlgProperty.groupLikeSpanned
       (MonoidAlgebra.groupLikeSetSpan_eq_top (R := k) _))
 
 namespace torusCommHopfAlgProperty
-
-/-- The coordinate algebra of a torus over an algebraic closure is spanned by the characters. -/
-theorem span_groupLike_algebraicClosure_eq_top
-    {k : Type u} [Field k] {T : FiniteTypeCommHopfAlgCat.{u, u} k}
-    (hT : torusCommHopfAlgProperty k T) :
-    Submodule.span (AlgebraicClosure k) (Set.range (GroupLike.val (R := AlgebraicClosure k)
-      (A := AlgebraicClosure k ⊗[k] T.obj))) = ⊤ :=
-  Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mp <|
-    (DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp <|
-      splitTorusCommHopfAlgProperty.groupLikeSpanned _ _ <|
-        (splitTorusCommHopfAlgProperty_iff _ _).mpr ((torusCommHopfAlgProperty_iff k T).mp hT)
 
 /-- **A finite-type commutative Hopf algebra over a field is a torus if and only if it is a
 group of multiplicative type, geometrically connected, and geometrically reduced.** -/

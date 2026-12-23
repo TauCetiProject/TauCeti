@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Torus.GaloisSplitting
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Reductive
-public import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 public import TauCeti.LinearAlgebra.RootSystem.Empty
 
 /-!
@@ -26,8 +26,6 @@ action on `X^*(S)`. In particular it is nontrivial for a torus which is not spli
 
 ## Main results
 
-* `TauCeti.AbsoluteRootData.isPerfPair_dualEval_of_torus`: the character lattice of a torus and its
-  dual are in perfect duality.
 * `TauCeti.AbsoluteRootData.galoisAction_ofTorus_smul`: the Galois action on the
   based root datum is the action on the characters.
 * `TauCeti.AbsoluteRootData.nonempty_of_torus`: every torus has an absolute root datum.
@@ -51,26 +49,13 @@ variable (hH : torusCommHopfAlgProperty k H)
   (E : FiniteGaloisIntermediateField k (AlgebraicClosure k))
   (hE : splitTorusCommHopfAlgProperty E (FiniteTypeCommHopfAlgCat.baseChange (K := E) H))
 
-include hH in
-/-- The evaluation pairing between the character lattice of a torus and its dual is perfect. The
-torus is written as the maximal torus of itself, as in `TauCeti.AbsoluteRootData.ofTorus`. -/
-theorem isPerfPair_dualEval_of_torus :
-    (Module.Dual.eval ℤ (CommHopfAlgCat.additiveCharacterGroup
-      (CommHopfAlgCat.quotient H.obj ⊥))).IsPerfPair :=
-  have hT : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H ⊥) :=
-    (HopfIdeal.isMaximalTorus_bot hH).torus
-  have : Module.Free ℤ (CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj ⊥)) :=
-    CommHopfAlgCat.free_additiveCharacterGroup _ (hT.geometricallyReduced k _)
-      (hT.geometricallyConnected k _)
-  inferInstance
-
 /-- **The absolute root datum of a torus**: the character lattice and its dual, without roots. -/
 @[expose]
 noncomputable def ofTorus :
     AbsoluteRootData H PEmpty.{1}
       (CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj ⊥))
       (Module.Dual ℤ (CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj ⊥))) :=
-  have := isPerfPair_dualEval_of_torus hH
+  have := (HopfIdeal.isMaximalTorus_bot hH).torus.isPerfPair_dualEval
   have : Coalgebra.IsCocomm k H.obj := hH.isCocomm k H
   { reductive := hH.reductive
     torus := ⊥
@@ -97,7 +82,7 @@ theorem splittingField_ofTorus : (ofTorus hH E hE).splittingField = E := (rfl)
 without roots. -/
 @[simp]
 theorem rootDatum_ofTorus :
-    haveI := isPerfPair_dualEval_of_torus hH
+    haveI := (HopfIdeal.isMaximalTorus_bot hH).torus.isPerfPair_dualEval
     (ofTorus hH E hE).rootDatum = .ofIsEmpty PEmpty (Module.Dual.eval ℤ _) := (rfl)
 
 /-- The base of the root datum of a torus is empty. -/

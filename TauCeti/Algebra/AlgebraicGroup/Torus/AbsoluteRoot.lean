@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Basic
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.AdjointWeight
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
 
 /-!
@@ -66,14 +66,14 @@ noncomputable def absoluteRoots :
     Set (CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj T)) :=
   Additive.toMul ⁻¹' Derivation.nontrivialAdjointWeights
     ((CommHopfAlgCat.mkQuotient H.obj T).hom.characterRestriction
-      hT.span_groupLike_algebraicClosure_eq_top)
+      (hT.multiplicativeType k _).span_groupLike_algebraicClosure_eq_top)
 
 /-- An absolute root is a nontrivial adjoint weight of the torus over the algebraic closure. -/
 theorem mem_absoluteRoots_iff
     {χ : CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj T)} :
     χ ∈ T.absoluteRoots hT ↔ χ.toMul ∈ Derivation.nontrivialAdjointWeights
       ((CommHopfAlgCat.mkQuotient H.obj T).hom.characterRestriction
-        hT.span_groupLike_algebraicClosure_eq_top) :=
+        (hT.multiplicativeType k _).span_groupLike_algebraicClosure_eq_top) :=
   Iff.rfl
 
 /-- **The absolute Weyl group** of a torus `T` in `G`: the automorphisms of the characters of `T`
@@ -82,14 +82,14 @@ noncomputable def absoluteWeylGroup :
     Subgroup (MulAut (CommHopfAlgCat.geometricCharacterGroup
       (CommHopfAlgCat.quotient H.obj T))) :=
   BialgHom.weylGroup ((CommHopfAlgCat.mkQuotient H.obj T).hom.characterRestriction
-    hT.span_groupLike_algebraicClosure_eq_top)
+    (hT.multiplicativeType k _).span_groupLike_algebraicClosure_eq_top)
     (BialgHom.characterRestriction_surjective _ (CommHopfAlgCat.mkQuotient_surjective _ _))
 
 /-- The absolute Weyl group is the Weyl group of the torus over the algebraic closure. -/
 theorem absoluteWeylGroup_def :
     T.absoluteWeylGroup hT =
       BialgHom.weylGroup ((CommHopfAlgCat.mkQuotient H.obj T).hom.characterRestriction
-        hT.span_groupLike_algebraicClosure_eq_top)
+        (hT.multiplicativeType k _).span_groupLike_algebraicClosure_eq_top)
         (BialgHom.characterRestriction_surjective _ (CommHopfAlgCat.mkQuotient_surjective _ _)) :=
   (rfl)
 
