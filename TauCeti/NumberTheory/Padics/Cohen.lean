@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.WittVector.AdicLift
 public import TauCeti.Topology.Algebra.Valued.Integer
 public import TauCeti.Topology.Algebra.Valued.NormedValued
+import TauCeti.Algebra.Ring.Action.Invariant
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
@@ -63,7 +64,9 @@ theorem residue_cohenHom (x : _root_.WittVector p 𝓀[K]) :
         (fun y ↦ (norm_algebraMap' C y).le)) (x.coeff 0) := by
   rw [cohenHom, RingHom.comp_apply, ← ResidueField.map_residue]
   apply congrArg (ResidueField.map _)
-  erw [residue_def, WittVector.mk_adicLift, RingHom.id_apply]
+  rw [residue_def]
+  -- The residue field 𝓀[K] is definitionally the quotient by the maximal ideal.
+  exact WittVector.mk_adicLift (I := maximalIdeal 𝒪[K]) (RingHom.id 𝓀[K]) x
 
 /-- The Cohen coefficient map is an embedding exactly in mixed characteristic. -/
 theorem cohenHom_injective_iff :
@@ -94,10 +97,14 @@ theorem cohenHom_map (L : Type*) [NormedField L] [IsUltrametricDist L]
   let f := (algebraMap K L).integerRestrict (fun y ↦ (norm_algebraMap' L y).le)
   let j := WittVector.adicLift (p := p) (maximalIdeal 𝒪[L]) (RingHom.id 𝓀[L])
   have h : j.comp (_root_.WittVector.map (ResidueField.map f)) = cohenHom p K L := by
-    erw [WittVector.adicLift_comp_map, RingHom.id_comp, cohenHom,
-      WittVector.comp_adicLift (maximalIdeal 𝒪[L]) f
-        (Ideal.map_le_iff_le_comap.mp (map_maximalIdeal_le f)), RingHom.comp_id]
-    rfl
+    have hf := Ideal.map_le_iff_le_comap.mp (map_maximalIdeal_le f)
+    -- Both maps are the lift of f to the quotients by the maximal ideals.
+    have hmap : Ideal.quotientMap (maximalIdeal 𝒪[L]) f hf = ResidueField.map f := rfl
+    refine (WittVector.adicLift_comp_map (I := maximalIdeal 𝒪[L]) (ResidueField.map f)
+      (RingHom.id 𝓀[L])).trans ?_
+    refine Eq.trans ?_ (WittVector.comp_adicLift (maximalIdeal 𝒪[L]) f hf
+      (RingHom.id 𝓀[K])).symm
+    exact congrArg (WittVector.adicLift (p := p) (maximalIdeal 𝒪[L])) hmap.symm
   apply Subtype.ext
   rw [coe_cohenHom, coe_cohenHom, IsScalarTower.algebraMap_apply K L C]
   apply congrArg (algebraMap L C)
@@ -112,9 +119,7 @@ variable {G : Type*} [Monoid G] [MulSemiringAction G C] [IsIsometricSMul G C]
 theorem smul_cohenHom (g : G) (x : _root_.WittVector p 𝓀[K]) :
     g • cohenHom p K C x = cohenHom p K C x := by
   apply Subtype.ext
-  have h := map_smul (IsInvariantSubring.subtypeHom G 𝒪[C]) g (cohenHom p K C x)
-  rw [IsInvariantSubring.coe_subtypeHom, coe_cohenHom, smul_algebraMap] at h
-  exact h.trans (coe_cohenHom p K C x).symm
+  rw [IsInvariantSubring.coe_smul, coe_cohenHom, smul_algebraMap]
 
 /-- Bundled fixedness for transport of coefficients through functorial period rings. -/
 @[simp]
