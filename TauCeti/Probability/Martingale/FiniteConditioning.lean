@@ -48,7 +48,7 @@ variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
 approximated in `Lᵖ`, `1 ≤ p < ∞`, by conditioning the original function on a coarser
 filtration with finitely many measurable sets at each level. Prescribed finite
 subalgebras may be retained, and the same original function is used at every level. -/
-theorem exists_finite_condExp_approx (F : Filtration ℕ m) {f : Ω → E} {p : ℝ≥0∞}
+theorem exists_finite_eLpNorm_condExp_sub_lt (F : Filtration ℕ m) {f : Ω → E} {p : ℝ≥0∞}
     (hf : MemLp f p μ) (hp : 1 ≤ p) (hp_top : p ≠ ∞) (n : ℕ)
     (A : ℕ → MeasurableSpace Ω) (hA : ∀ j ≤ n, A j ≤ F j)
     (hAfin : ∀ j ≤ n, {s | MeasurableSet[A j] s}.Finite)
@@ -86,15 +86,14 @@ theorem exists_finite_condExp_approx (F : Filtration ℕ m) {f : Ω → E} {p : 
     _ < ε / 2 + ε / 2 := ENNReal.add_lt_add (hfg j hj) (hfg j hj)
     _ = ε := ENNReal.add_halves ε
 
-omit [IsFiniteMeasure μ] in
-/-- Conditional expectations on a probability space admit a finite probability model
+/-- Conditional expectations on a finite measure space admit a finite measure model
 up to any finite horizon, with arbitrarily small `Lᵖ` error. The model's terminal
 function is itself a conditional expectation of the original function, pulled back
 along the measurable map to the finite space. Thus bounds on linear images are
 preserved as well. Its seminorm at every exponent `q ≥ 1`, including `q = ∞`,
-is at most that of the original function. -/
-theorem exists_fin_probability_condExp_approx [IsProbabilityMeasure μ]
-    (F : Filtration ℕ m) {f : Ω → E} {p : ℝ≥0∞}
+is at most that of the original function. If the original measure is a probability
+measure, so is its pushforward to the finite space. -/
+theorem exists_fin_eLpNorm_condExp_sub_lt (F : Filtration ℕ m) {f : Ω → E} {p : ℝ≥0∞}
     (hf : MemLp f p μ) (hp : 1 ≤ p) (hp_top : p ≠ ∞) (n : ℕ)
     {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     ∃ (N : ℕ) (π : Ω → Fin N)
@@ -104,7 +103,7 @@ theorem exists_fin_probability_condExp_approx [IsProbabilityMeasure μ]
         v ∘ π = μ[f | a]) ∧
       (∀ j ≤ n, eLpNorm (μ[f | F j] - (μ.map π)[v | H j] ∘ π) p μ < ε) ∧
       ∀ q : ℝ≥0∞, 1 ≤ q → eLpNorm v q (μ.map π) ≤ eLpNorm f q μ := by
-  obtain ⟨G, -, -, hGfin, hfg⟩ := F.exists_finite_condExp_approx hf hp hp_top n
+  obtain ⟨G, -, -, hGfin, hfg⟩ := F.exists_finite_eLpNorm_condExp_sub_lt hf hp hp_top n
     (fun _ ↦ ⊥) (fun _ _ ↦ bot_le) (fun _ _ ↦ by
       simp only [MeasurableSpace.measurableSet_bot_iff]
       exact (finite_singleton ∅).union (finite_singleton univ)) hε
