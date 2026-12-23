@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.GroupTheory.GroupAction.Effective
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Hilbert90.AdjoinRoot
 
@@ -46,10 +47,9 @@ evaluation at `γ`, which is defined since `γ ^ N = 1`.
 
 * `TauCeti.exists_isTwistedRoot_glMapMulAut`: a twisted root function exists for `σ`, and it can
   be chosen with `ρ γ ∈ Algebra.adjoin L {γ}` for every `γ`.
-* `TauCeti.fixedSubgroup_glMapMulAut_eq_range_map`: when the elements of `S` fixed by `σ : G` are
-  exactly those of a subring `R`, the fixed subgroup of `glMapMulAut n S G σ` is the image of
-  `GL n R`; `TauCeti.fixedSubgroupGlMapMulAutEquiv` is the resulting identification of `GL n R`
-  with that fixed subgroup.
+* `TauCeti.fixedSubgroupGlMapMulAutEquiv`: when the elements of `S` fixed by `σ : G` are exactly
+  those of a subring `R`, the identification of `GL n R` with the fixed subgroup of
+  `glMapMulAut n S G σ`.
 * `TauCeti.fixedSubgroup_glMapMulAut_eq_range_map_of_prime_finrank`: for a field extension `k'/k`
   of prime degree, every non-identity `k`-automorphism of `k'` fixes precisely the image of
   `GL_n(k)`.
@@ -184,26 +184,6 @@ theorem exists_isTwistedRoot_glMapMulAut [Finite L] (σ : G)
     ext : 1
     simp [ψ, hc, evalAt_root]
   · simpa using evalAt_mem_adjoin _ _
-
-/-- When the elements of `S` fixed by `σ : G` are exactly those coming from a subring `R`, the fixed
-subgroup of `glMapMulAut n S G σ` is the range of scalar extension `GL n R → GL n S`. -/
-theorem fixedSubgroup_glMapMulAut_eq_range_map {R S : Type*} [CommRing R] [CommRing S]
-    [MulSemiringAction G S] [Algebra R S] [FaithfulSMul R S] {σ : G}
-    (hσ : Set.range (algebraMap R S) = Function.fixedPoints (σ • ·)) :
-    fixedSubgroup (glMapMulAut n S G σ).toMonoidHom =
-      (GeneralLinearGroup.map (n := n) (algebraMap R S)).range := by
-  have hentry (g : GL n S) (hg : glMapMulAut n S G σ g = g) (i j : n) :
-      (g : Matrix n n S) i j ∈ (algebraMap R S).range :=
-    hσ.ge (by simpa [Function.IsFixedPt] using congr($hg i j))
-  ext g
-  rw [mem_fixedSubgroup]
-  refine ⟨fun h ↦ (GeneralLinearGroup.mem_range_map_iff_of_injective
-    (FaithfulSMul.algebraMap_injective R S)).2 ⟨hentry g h, hentry g⁻¹ ?_⟩, ?_⟩
-  · rw [map_inv]
-    exact congrArg _ h
-  · rintro ⟨g, rfl⟩
-    ext i j
-    simpa [Function.IsFixedPt] using hσ.le ⟨g.val i j, rfl⟩
 
 /-- In a field extension `k'/k` of prime degree, the fixed subgroup of the entrywise action of any
 non-identity `k`-automorphism `σ` of `k'` is the range of scalar extension `GL_n(k) → GL_n(k')`. -/

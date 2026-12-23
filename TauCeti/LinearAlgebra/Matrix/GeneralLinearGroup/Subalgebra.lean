@@ -10,8 +10,8 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Invertible matrices over subalgebras
@@ -51,6 +51,9 @@ endomorphisms of algebras over finite fields, including the zero ring.
 * `Matrix.GeneralLinearGroup.range_map_val_equalizer`: the image of the general linear group over
   the equalizer subalgebra is the fixed subgroup of the entrywise endomorphism. A commutative ring
   base ensures that subalgebras carry the ring structure used by the entrywise map.
+* `TauCeti.fixedSubgroup_glMapMulAut_eq_range_map`: when the elements of `S` fixed by `σ : G` are
+  exactly those of a subring `R`, the fixed subgroup of `glMapMulAut n S G σ` is the image of
+  `GL n R`.
 -/
 
 public section
@@ -228,3 +231,31 @@ theorem range_map_val_equalizer (φ : A →ₐ[R] A) :
 end Subalgebra
 
 end Matrix.GeneralLinearGroup
+
+namespace TauCeti
+
+open Matrix
+
+variable {n G : Type*} [Fintype n] [DecidableEq n] [Group G]
+
+/-- When the elements of `S` fixed by `σ : G` are exactly those coming from a subring `R`, the fixed
+subgroup of `glMapMulAut n S G σ` is the range of scalar extension `GL n R → GL n S`. -/
+theorem fixedSubgroup_glMapMulAut_eq_range_map {R S : Type*} [CommRing R] [CommRing S]
+    [MulSemiringAction G S] [Algebra R S] [FaithfulSMul R S] {σ : G}
+    (hσ : Set.range (algebraMap R S) = Function.fixedPoints (σ • ·)) :
+    fixedSubgroup (glMapMulAut n S G σ).toMonoidHom =
+      (GeneralLinearGroup.map (n := n) (algebraMap R S)).range := by
+  have hentry (g : GL n S) (hg : glMapMulAut n S G σ g = g) (i j : n) :
+      (g : Matrix n n S) i j ∈ (algebraMap R S).range :=
+    hσ.ge (by simpa [Function.IsFixedPt] using congr($hg i j))
+  ext g
+  rw [mem_fixedSubgroup]
+  refine ⟨fun h ↦ (GeneralLinearGroup.mem_range_map_iff_of_injective
+    (FaithfulSMul.algebraMap_injective R S)).2 ⟨hentry g h, hentry g⁻¹ ?_⟩, ?_⟩
+  · rw [map_inv]
+    exact congrArg _ h
+  · rintro ⟨g, rfl⟩
+    ext i j
+    simpa [Function.IsFixedPt] using hσ.le ⟨g.val i j, rfl⟩
+
+end TauCeti
