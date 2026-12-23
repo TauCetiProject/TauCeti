@@ -10,23 +10,23 @@ public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Analysis.Matrix.SampleCovariance.Spike
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
-import Mathlib.Probability.Independence.Process.Basic
 import Mathlib.Probability.StrongLaw
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
-import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.Matrix.Resolvent.Companion
 import TauCeti.Analysis.Matrix.SampleCovariance.OperatorNorm
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Distributions.MarchenkoPastur.Spike
 import TauCeti.Probability.Distributions.Gaussian.Moments
-import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
+import TauCeti.Probability.Independence.Matrix
+import TauCeti.Probability.Moments.SubGaussian.Gaussian.ProperComplex
 import TauCeti.Probability.Moments.SubGaussian.Gaussian.Real
 import TauCeti.Probability.Moments.SubGaussian.Vector
 import TauCeti.Probability.RandomMatrix.QuadraticForm
 import TauCeti.Probability.RandomMatrix.SampleCovariance.Edge
 import TauCeti.Probability.RandomMatrix.SampleCovariance.MarchenkoPastur
+import TauCeti.Topology.Order.Lattice
 
 /-!
 # The spiked sample covariance matrix
@@ -43,7 +43,7 @@ population with the spike `ℓ` undergoes a phase transition at `ℓ = 1 + √y`
   Marchenko–Pastur law `MP_y`, and the squared overlap tends to `0`.
 
 The two cases agree at the threshold, by
-`TauCeti.Probability.mul_one_add_div_sub_one_one_add_sqrt` and
+`NNReal.mul_one_add_div_sub_one_one_add_sqrt` and
 `TauCeti.Probability.one_sub_div_sub_one_sq_one_add_sqrt`.
 
 ## Proof
@@ -64,9 +64,9 @@ eigenvector `f` of `A + ℓ u uᴴ` with `‖e 0‖² = (ℓ / μ) ‖uᴴ f‖�
   limit of the largest eigenvalue.
 * `TauCeti.Probability.ae_tendsto_norm_sq_apply_zero_sampleCovariance_spikedData`: the almost-sure
   limit of the squared overlap of the top eigenvectors with the spike.
-* `TauCeti.Probability.ae_tendsto_sampleCovariance_spikedData_gaussianReal`,
-  `TauCeti.Probability.ae_tendsto_sampleCovariance_spikedData_properComplexGaussianScalar`: both
-  limits for real and for proper complex Gaussian entries.
+
+Both theorems have a version for real Gaussian entries, with the suffix `_gaussianReal`, and one for
+proper complex Gaussian entries, with the suffix `_properComplexGaussianScalar`.
 
 ## References
 
@@ -178,8 +178,8 @@ private lemma exists_eigenvector_spikedCorner (hℓ : 0 ≤ ℓ) (a : ℕ × ℕ
     have hsn : ((√n : ℝ) : ℂ) * (((√n)⁻¹ : ℝ) : ℂ) = 1 := by
       rw [← Complex.ofReal_mul, mul_inv_cancel₀ (Real.sqrt_pos.2 hn).ne', Complex.ofReal_one]
     have hentry (j : Fin n) : spikedCorner ℓ a r n 0 j = ((√ℓ : ℝ) : ℂ) * a (0, j) := by
-      rw [spikedCorner, spikedData_apply_self, of_apply, Fin.val_zero]
-      rfl
+      rw [spikedCorner, spikedData_apply_self, of_apply, Fin.val_zero,
+        RCLike.ofReal_eq_complex_ofReal]
     simp only [mulVec, dotProduct, hentry, Finset.mul_sum, Pi.star_apply, spikeVector, star_mul',
       Complex.star_def, Complex.conj_ofReal, Complex.conj_conj, Complex.ofReal_mul]
     exact Finset.sum_congr rfl fun j _ ↦ by
@@ -250,19 +250,21 @@ private lemma indepFun_bulkCompanion (hx : ∀ ij, HasLaw (x ij) ν P) (hindep :
     (r n : ℕ) :
     IndepFun (fun ω ↦ bulkCompanion (fun ij ↦ x ij ω) r n)
       (fun ω (j : Fin n) ↦ star (x (0, j) ω)) P := by
-  let S : Set (ℕ × ℕ) := {ij | ij.1 ≠ 0}
-  let T : Set (ℕ × ℕ) := {ij | ij.1 = 0}
-  -- Extend the entries off the row `0` by zero to the whole array.
-  let ext (g : S → ℂ) (ij : ℕ × ℕ) : ℂ := if h : ij.1 ≠ 0 then g ⟨ij, h⟩ else 0
-  have hext : Measurable ext := measurable_pi_iff.2 fun ij ↦ by
-    by_cases h : ij.1 ≠ 0
-    · simpa only [ext, h, not_false_eq_true, ne_eq, ↓reduceDIte] using
-        measurable_pi_apply (X := fun _ : S ↦ ℂ) ⟨ij, h⟩
-    · simpa only [ext, h, ↓reduceDIte] using measurable_const
-  have hrow : Measurable fun (v : T → ℂ) (j : Fin n) ↦ star (v ⟨(0, j), rfl⟩) :=
-    measurable_pi_iff.2 fun j ↦ continuous_star.measurable.comp (measurable_pi_apply _)
-  exact (hindep.indepFun_set₀ (I := S) (J := T) (by simp [Set.disjoint_left, S, T])
-    fun ij ↦ (hx ij).aemeasurable).comp ((measurable_bulkCompanion r n).comp hext) hrow
+  let X (ω : Ω) : Matrix ℕ ℕ ℂ := Matrix.of fun i j ↦ x (i, j) ω
+  have hX : AEMeasurable X P := aemeasurable_pi_iff.2 fun i ↦ aemeasurable_pi_iff.2 fun j ↦
+    (hx (i, j)).aemeasurable
+  have hrows : iIndepFun (fun i ω ↦ (X ω).row i) P :=
+    iIndepFun.matrix_row (X := X) hindep fun i j ↦ (hx (i, j)).aemeasurable
+  -- The companion of the rows `1, …, r` does not change if the row `0` is replaced by `0`.
+  have hbulk (ω : Ω) : bulkCompanion (fun ij ↦ (X ω).updateRow 0 0 ij.1 ij.2) r n =
+      bulkCompanion (fun ij ↦ x ij ω) r n := by
+    simp only [bulkCompanion, updateRow_ne (Nat.succ_ne_zero _), X, of_apply]
+  have hentries : Measurable fun (A : Matrix ℕ ℕ ℂ) (ij : ℕ × ℕ) ↦ A ij.1 ij.2 := by fun_prop
+  have hstar : Measurable fun (v : ℕ → ℂ) (j : Fin n) ↦ star (v j) := by fun_prop
+  have hf := (measurable_bulkCompanion r n).comp hentries
+  have h := (hrows.indepFun_updateRow_zero hX 0).comp hf hstar
+  exact h.congr (.of_forall hbulk) (.of_forall fun ω ↦ funext fun j ↦ by
+    simp only [Function.comp_apply, X, of_apply])
 
 /-- The exponent in the concentration bound for the quadratic form is linear in the sample size. -/
 private lemma min_div_eq_natCast_mul (n : ℕ) (t L η : ℝ) :
@@ -286,11 +288,18 @@ private lemma quadraticForm_sub_normalizedResolventTrace_eq (a : ℕ × ℕ → 
       ((1 / n : ℝ) : ℂ) * (star (fun j : Fin n ↦ star (a (0, j))) ⬝ᵥ
         (bulkCompanion a r n - z • 1)⁻¹ *ᵥ (fun j : Fin n ↦ star (a (0, j))) -
           ((1 : ℝ) : ℂ) * (bulkCompanion a r n - z • 1)⁻¹.trace) := by
-  have hu : spikeVector a n = (((√n)⁻¹ : ℝ) : ℂ) • fun j : Fin n ↦ star (a (0, j)) := rfl
-  rw [hu, star_smul, smul_dotProduct, mulVec_smul, dotProduct_smul, normalizedResolventTrace_def,
-    Fintype.card_fin, smul_eq_mul, smul_eq_mul, ← mul_assoc, Complex.star_def,
-    Complex.conj_ofReal, ofReal_inv_sqrt_mul_self, Complex.ofReal_one, one_mul, mul_sub]
-  simp
+  set v : Fin n → ℂ := fun j ↦ star (a (0, j))
+  have hu : spikeVector a n = (((√n)⁻¹ : ℝ) : ℂ) • v :=
+    funext fun j ↦ by rw [spikeVector, Pi.smul_apply, smul_eq_mul]
+  have hq (R : Matrix (Fin n) (Fin n) ℂ) :
+      star (spikeVector a n) ⬝ᵥ R *ᵥ spikeVector a n =
+        ((1 / n : ℝ) : ℂ) * (star v ⬝ᵥ R *ᵥ v) := by
+    simp only [hu, star_smul, smul_dotProduct, mulVec_smul, dotProduct_smul, smul_eq_mul,
+      Complex.star_def, Complex.conj_ofReal, ← ofReal_inv_sqrt_mul_self]
+    ring
+  rw [hq, normalizedResolventTrace_def, Fintype.card_fin]
+  push_cast
+  ring
 
 /-- The quadratic form of the resolvent of the companion of the rows `1, …, r` in the row `0`
 deviates from the normalized trace with probability exponentially small in the sample size. -/
@@ -358,9 +367,7 @@ private lemma ae_tendsto_quadraticForm_sub_normalizedResolventTrace
 private lemma ae_eventually_sum_norm_sq_spikeVector_le (hx : ∀ ij, HasLaw (x ij) ν P)
     (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1) :
     ∀ᵐ ω ∂P, ∀ᶠ n in atTop, ∑ j, ‖spikeVector (fun ij ↦ x ij ω) n j‖ ^ 2 ≤ 2 := by
-  have hint : Integrable (fun z : ℂ ↦ ‖z‖ ^ 2) ν := by
-    by_contra h
-    simp [integral_undef h] at hvar
+  have hint : Integrable (fun z : ℂ ↦ ‖z‖ ^ 2) ν := integrable_of_integral_eq_one hvar
   have hY (j : ℕ) : HasLaw (fun ω ↦ ‖x (0, j) ω‖ ^ 2) (ν.map fun z ↦ ‖z‖ ^ 2) P :=
     (hasLaw_map (X := fun z : ℂ ↦ ‖z‖ ^ 2) (by fun_prop)).fun_comp (hx (0, j))
   filter_upwards [strong_law_ae_real (fun j ω ↦ ‖x (0, j) ω‖ ^ 2)
@@ -375,8 +382,9 @@ private lemma ae_eventually_sum_norm_sq_spikeVector_le (hx : ∀ ij, HasLaw (x i
   refine le_of_eq_of_le ?_ hn
   rw [Finset.sum_range, Finset.sum_div]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [spikeVector, norm_mul, norm_star, mul_pow, Complex.norm_real, Real.norm_eq_abs, sq_abs,
-    inv_pow, Real.sq_sqrt n.cast_nonneg, inv_mul_eq_div]
+  simp only [spikeVector, norm_mul, norm_star, Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs,
+    inv_pow, Real.sq_sqrt n.cast_nonneg]
+  ring
 
 /-- **The isotropic law for the companion in the direction of the independent row `0`.** Almost
 surely, `uᴴ (A - t)⁻¹ u` tends to the companion transform of `MP_y` at every real `t` above the
@@ -421,7 +429,8 @@ private lemma ae_tendsto_quadraticForm_bulkCompanion [∀ n, NeZero (q n)]
   rw [← marchenkoPasturCompanion_ofReal]
   refine tendsto_star_dotProduct_inv_sub_smul_one_mulVec_of_le_nhds
     (fun n ↦ isHermitian_bulkCompanion (fun ij ↦ x ij ω) (q n) n) (l' := 𝓝[U ∩ D] (t : ℂ))
-    hnorm hedge ht nhdsWithin_le_nhds (eventually_nhdsWithin_of_forall fun z hz ↦ ?_)
+    hnorm (fun _ ↦ eventually_forall_lt_of_tendsto_ciSup hedge) ht nhdsWithin_le_nhds
+    (eventually_nhdsWithin_of_forall fun z hz ↦ ?_)
     (hcont.tendsto.mono_left nhdsWithin_le_nhds)
   simpa using (hωD z hz.2 (ne_of_gt hz.1)).add (htrace z (ne_of_gt hz.1))
 
@@ -591,30 +600,6 @@ section RCLike
 variable {𝕜 Ω : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] [MeasurableSpace Ω]
   {P : Measure Ω} {K y : ℝ≥0} {p : ℕ → ℕ} [∀ n, NeZero (p n)]
 
-omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
-/-- Directional sub-Gaussianity passes from `𝕜` to `ℂ` along the canonical embedding. -/
-private lemma isSubgaussianVector_toComplexStarAlgHom {Z : Ω → 𝕜}
-    (h : ∀ u : 𝕜, HasSubgaussianMGF (fun ω ↦ RCLike.re (star u * Z ω)) (‖u‖₊ ^ 2 * K) P) :
-    IsSubgaussianVector (fun ω ↦ toComplexStarAlgHom 𝕜 (Z ω)) K P := by
-  refine isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 fun u ↦ ?_
-  -- The direction `u` of `ℂ` restricts to the direction `w` of `𝕜`.
-  set w : 𝕜 := (u.re : 𝕜) + (u.im : 𝕜) * RCLike.I
-  have hre : RCLike.re w = u.re := by simp [w]
-  have him : RCLike.im w = u.im * RCLike.im (RCLike.I : 𝕜) := by simp [w]
-  have hw : ‖w‖ ^ 2 ≤ ‖u‖ ^ 2 := by
-    rw [RCLike.norm_sq_eq_def, hre, him, Complex.sq_norm, Complex.normSq_apply]
-    rcases RCLike.I_eq_zero_or_im_I_eq_one (K := 𝕜) with hI | hI
-    · simp [hI, mul_self_nonneg]
-    · simp [hI]
-  refine ((h w).mono (mul_le_mul_left (by exact_mod_cast hw) K)).congr (.of_forall fun ω ↦ ?_)
-  have hI : RCLike.im (RCLike.I : 𝕜) * RCLike.im (Z ω) = RCLike.im (Z ω) := by
-    rw [mul_comm, RCLike.mul_im_I_ax]
-  simp only [RCLike.star_def, RCLike.mul_re, RCLike.conj_re, RCLike.conj_im, hre, him,
-    toComplexStarAlgHom_apply, Complex.mul_re, Complex.conj_re, Complex.conj_im,
-    Complex.add_re, Complex.add_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
-    Complex.I_im, Complex.mul_im]
-  linear_combination u.im * hI
-
 omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] [∀ n, NeZero (p n)] in
 /-- The spiked sample covariance of the image of an array under the canonical embedding into `ℂ` is
 the image of the spiked sample covariance. -/
@@ -622,8 +607,11 @@ private lemma sampleCovariance_spikedCorner_toComplexStarAlgHom (ℓ : ℝ) (a :
     [NeZero r] : sampleCovariance (spikedCorner ℓ (fun ij ↦ toComplexStarAlgHom 𝕜 (a ij)) r n) =
       (sampleCovariance (spikedData 0 ℓ
         (Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j)))).map (toComplexStarAlgHom 𝕜) := by
-  rw [← sampleCovariance_map, ← spikedData_map]
-  rfl
+  have h : (Matrix.of fun (i : Fin r) (j : Fin n) ↦ toComplexStarAlgHom 𝕜 (a (i, j))) =
+      (Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j)).map (toComplexStarAlgHom 𝕜) := by
+    ext i j
+    rw [map_apply, of_apply, of_apply]
+  rw [spikedCorner, h, spikedData_map, sampleCovariance_map]
 
 omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
 /-- The largest eigenvalue does not change under the canonical embedding into `ℂ`. -/
@@ -634,8 +622,9 @@ private lemma iSup_eigenvalues_eq_of_eq_map {ι : Type*} [Fintype ι] [Decidable
   rw [hA.eigenvalues_map_starAlgHom]
 
 /-- The spiked sample covariance theorem for real or complex entries. -/
-private theorem ae_tendsto_sampleCovariance_spikedData {x : ℕ × ℕ → Ω → 𝕜} {ν : Measure 𝕜}
-    (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
+private theorem ae_tendsto_iSup_eigenvalues_and_norm_sq_apply_zero_sampleCovariance_spikedData
+    {x : ℕ × ℕ → Ω → 𝕜} {ν : Measure 𝕜} (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P)
+    (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
     (hsub : ∀ u : 𝕜, HasSubgaussianMGF (fun z ↦ RCLike.re (star u * z)) (‖u‖₊ ^ 2 * K) ν)
     (hy : 0 < y) (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 y)) :
     ∀ᵐ ω ∂P, Tendsto (fun n ↦ ⨆ i, (isHermitian_sampleCovariance (spikedData 0 ℓ
@@ -664,13 +653,13 @@ private theorem ae_tendsto_sampleCovariance_spikedData {x : ℕ × ℕ → Ω �
   have hvar' : ∫ z, ‖z‖ ^ 2 ∂ν.map f = 1 := by
     rw [integral_map hf.aemeasurable (by fun_prop)]
     simpa only [hfn] using hvar
-  have hsub' (ij : ℕ × ℕ) : IsSubgaussianVector (fun ω ↦ f (x ij ω)) K P :=
-    isSubgaussianVector_toComplexStarAlgHom fun u ↦
+  have hsub' (ij : ℕ × ℕ) : IsSubgaussianVector (x ij) K P :=
+    isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 fun u ↦
       HasSubgaussianMGF.of_map (X := fun z ↦ RCLike.re (star u * z)) (hx ij).aemeasurable
         ((hx ij).map_eq.symm ▸ hsub u)
   filter_upwards [ae_tendsto_spikedCorner (x := fun ij ω ↦ f (x ij ω))
     (fun ij ↦ (hasLaw_map hf.aemeasurable).fun_comp (hx ij)) (hindep.comp (fun _ ↦ f) fun _ ↦ hf)
-    hvar' hsub' hy hp hℓ] with ω hω
+    hvar' (fun ij ↦ (hsub' ij).toComplexStarAlgHom_comp) hy hp hℓ] with ω hω
   have hS (n : ℕ) := sampleCovariance_spikedCorner_toComplexStarAlgHom ℓ (fun ij ↦ x ij ω) (p n) n
   have hlam (n : ℕ) := iSup_eigenvalues_eq_of_eq_map (isHermitian_sampleCovariance _)
     (isHermitian_sampleCovariance _) (hS n)
@@ -679,12 +668,17 @@ private theorem ae_tendsto_sampleCovariance_spikedData {x : ℕ × ℕ → Ω �
   have h := hω.2 (fun n i ↦ f (e n i)) (fun n ↦ ?_) (fun n ↦ ?_)
   · simpa only [hfn] using h
   · funext i
-    have h := congrArg f (congrFun (he n) i)
+    have h := RingHom.map_mulVec (f : 𝕜 →+* ℂ) (sampleCovariance (spikedData 0 ℓ
+      (Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω))) (e n) i
+    rw [he n] at h
     rw [hS n]
-    simpa only [mulVec, dotProduct, map_sum, map_mul, Pi.smul_apply, smul_eq_mul, hfr,
-      Matrix.map_apply] using h
-  · have h := congrArg f (he₁ n)
-    simpa only [dotProduct, map_sum, map_mul, Pi.star_apply, map_star, map_one] using h
+    simpa [Function.comp_def, hfr] using h.symm
+  · have h := RingHom.map_dotProduct (f : 𝕜 →+* ℂ) (star (e n)) (e n)
+    have hstar : (f : 𝕜 →+* ℂ) ∘ star (e n) = star fun i ↦ f (e n i) :=
+      funext fun i ↦ by
+        simp only [Function.comp_apply, Pi.star_apply, RingHom.coe_coe, map_star]
+    rw [he₁ n, map_one, hstar] at h
+    simpa only [Function.comp_def, RingHom.coe_coe] using h.symm
 
 /-- **The largest eigenvalue of a spiked sample covariance** (Baik–Silverstein; Benaych-Georges–
 Nadakuditi). Let the entries of an array indexed by `ℕ × ℕ` be independent real or complex variables
@@ -702,7 +696,8 @@ theorem ae_tendsto_iSup_eigenvalues_sampleCovariance_spikedData {x : ℕ × ℕ 
     ∀ᵐ ω ∂P, Tendsto (fun n ↦ ⨆ i, (isHermitian_sampleCovariance (spikedData 0 ℓ
         (Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω))).eigenvalues i) atTop
       (𝓝 (if 1 + √(y : ℝ) < ℓ then ℓ * (1 + y / (ℓ - 1)) else (1 + √(y : ℝ)) ^ 2)) :=
-  (ae_tendsto_sampleCovariance_spikedData hx hindep hvar hsub hy hp).mono fun _ h ↦ h.1
+  (ae_tendsto_iSup_eigenvalues_and_norm_sq_apply_zero_sampleCovariance_spikedData hx hindep
+    hvar hsub hy hp).mono fun _ h ↦ h.1
 
 /-- **The overlap of the top eigenvector of a spiked sample covariance with the spike**
 (Benaych-Georges–Nadakuditi). Under the hypotheses of
@@ -723,7 +718,8 @@ theorem ae_tendsto_norm_sq_apply_zero_sampleCovariance_spikedData {x : ℕ × �
             e n) →
       (∀ n, star (e n) ⬝ᵥ e n = 1) → Tendsto (fun n ↦ ‖e n 0‖ ^ 2) atTop
         (𝓝 (if 1 + √(y : ℝ) < ℓ then (1 - y / (ℓ - 1) ^ 2) / (1 + y / (ℓ - 1)) else 0)) :=
-  (ae_tendsto_sampleCovariance_spikedData hx hindep hvar hsub hy hp).mono fun _ h ↦ h.2
+  (ae_tendsto_iSup_eigenvalues_and_norm_sq_apply_zero_sampleCovariance_spikedData hx hindep
+    hvar hsub hy hp).mono fun _ h ↦ h.2
 
 end RCLike
 
@@ -733,68 +729,74 @@ section Gaussian
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {y : ℝ≥0} {p : ℕ → ℕ} [∀ n, NeZero (p n)]
 
-/-- Real Gaussian variables are sub-Gaussian in every direction of `ℝ`. -/
-private lemma hasSubgaussianMGF_re_star_mul_gaussianReal (u : ℝ) :
-    HasSubgaussianMGF (fun z : ℝ ↦ RCLike.re (star u * z)) (‖u‖₊ ^ 2 * 1) (gaussianReal 0 1) := by
-  have hu : (⟨u ^ 2, sq_nonneg u⟩ : ℝ≥0) = ‖u‖₊ ^ 2 := NNReal.eq (sq_abs u).symm
-  exact hu ▸ (HasLaw.id (μ := gaussianReal 0 1)).hasSubgaussianMGF.const_mul u
-
-/-- Standard proper complex Gaussian variables are sub-Gaussian in every direction of `ℂ`. -/
-private lemma hasSubgaussianMGF_re_star_mul_properComplexGaussianScalar (u : ℂ) :
-    HasSubgaussianMGF (fun z : ℂ ↦ RCLike.re (star u * z)) (‖u‖₊ ^ 2 * (1 / 2))
-      properComplexGaussianScalar := by
-  have hprod : HasLaw (fun z : ℂ ↦ (z.re, z.im))
-      ((gaussianReal 0 (1 / 2)).prod (gaussianReal 0 (1 / 2))) properComplexGaussianScalar :=
-    ⟨by fun_prop, map_re_im_properComplexGaussianScalar⟩
-  have hre : HasLaw (fun z : ℂ ↦ z.re) (gaussianReal 0 (1 / 2)) properComplexGaussianScalar :=
-    measurePreserving_fst.fun_comp_hasLaw hprod
-  have him : HasLaw (fun z : ℂ ↦ z.im) (gaussianReal 0 (1 / 2)) properComplexGaussianScalar :=
-    measurePreserving_snd.fun_comp_hasLaw hprod
-  exact hasSubgaussianMGF_re_star_mul_of_indepFun_re_im hre.hasSubgaussianMGF him.hasSubgaussianMGF
-    ((indepFun_iff_hasLaw_prodMk_prod hre him).2 hprod) u
-
-/-- **The spiked real Wishart ensemble.** Let the entries of an array indexed by `ℕ × ℕ` be
-independent standard real Gaussian variables, `p(n) / n → y > 0`, let `Xₙ` be the top-left
-`p(n) × n` corner and `T = diag(ℓ, 1, …, 1)`. Then almost surely the largest eigenvalue
+/-- **The largest eigenvalue of the spiked real Wishart ensemble.** Let the entries of an array
+indexed by `ℕ × ℕ` be independent standard real Gaussian variables, `p(n) / n → y > 0`, let `Xₙ` be
+the top-left `p(n) × n` corner and `T = diag(ℓ, 1, …, 1)`. Then almost surely the largest eigenvalue
 of `T^{1/2} Xₙ Xₙᵀ T^{1/2} / n` tends to `ℓ (1 + y / (ℓ - 1))` if `ℓ > 1 + √y` and to `(1 + √y)²` if
-`ℓ ≤ 1 + √y`, and for every choice of unit top eigenvectors `e n` the squared overlap `‖e n 0‖ ^ 2`
-with the spike tends to `(1 - y / (ℓ - 1)²) / (1 + y / (ℓ - 1))` if `ℓ > 1 + √y` and to `0` if
 `ℓ ≤ 1 + √y`. -/
-theorem ae_tendsto_sampleCovariance_spikedData_gaussianReal {x : ℕ × ℕ → Ω → ℝ}
-    (hx : ∀ ij, HasLaw (x ij) (gaussianReal 0 1) P) (hindep : iIndepFun x P) (hy : 0 < y)
-    (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 y)) :
+theorem ae_tendsto_iSup_eigenvalues_sampleCovariance_spikedData_gaussianReal
+    {x : ℕ × ℕ → Ω → ℝ} (hx : ∀ ij, HasLaw (x ij) (gaussianReal 0 1) P) (hindep : iIndepFun x P)
+    (hy : 0 < y) (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 y)) :
     ∀ᵐ ω ∂P, Tendsto (fun n ↦ ⨆ i, (isHermitian_sampleCovariance (spikedData 0 ℓ
-          (Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω))).eigenvalues i) atTop
-        (𝓝 (if 1 + √(y : ℝ) < ℓ then ℓ * (1 + y / (ℓ - 1)) else (1 + √(y : ℝ)) ^ 2)) ∧
-      ∀ e : ∀ n, Fin (p n) → ℝ,
-        (∀ n, sampleCovariance (spikedData 0 ℓ
-            (Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω)) *ᵥ e n =
-          (⨆ i, (isHermitian_sampleCovariance (spikedData 0 ℓ
-            (Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω))).eigenvalues i) • e n) →
-        (∀ n, star (e n) ⬝ᵥ e n = 1) → Tendsto (fun n ↦ ‖e n 0‖ ^ 2) atTop
-          (𝓝 (if 1 + √(y : ℝ) < ℓ then (1 - y / (ℓ - 1) ^ 2) / (1 + y / (ℓ - 1)) else 0)) :=
-  ae_tendsto_sampleCovariance_spikedData hx hindep (by simp [integral_sq_gaussianReal])
-    hasSubgaussianMGF_re_star_mul_gaussianReal hy hp
+        (Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω))).eigenvalues i) atTop
+      (𝓝 (if 1 + √(y : ℝ) < ℓ then ℓ * (1 + y / (ℓ - 1)) else (1 + √(y : ℝ)) ^ 2)) :=
+  ae_tendsto_iSup_eigenvalues_sampleCovariance_spikedData hx hindep
+    (by simp [integral_sq_gaussianReal])
+    (isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.1
+      (isSubgaussianVector_iff_hasSubgaussianMGF.2 HasLaw.id.hasSubgaussianMGF)) hy hp
 
-/-- **The spiked complex Wishart ensemble.** The conclusions of
-`TauCeti.Probability.ae_tendsto_sampleCovariance_spikedData_gaussianReal` hold when the entries of
-the array are independent standard proper complex Gaussian variables. -/
-theorem ae_tendsto_sampleCovariance_spikedData_properComplexGaussianScalar {x : ℕ × ℕ → Ω → ℂ}
-    (hx : ∀ ij, HasLaw (x ij) properComplexGaussianScalar P) (hindep : iIndepFun x P) (hy : 0 < y)
-    (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 y)) :
+/-- **The top eigenvector of the spiked real Wishart ensemble.** Under the hypotheses of
+`TauCeti.Probability.ae_tendsto_iSup_eigenvalues_sampleCovariance_spikedData_gaussianReal`, almost
+surely, for every choice of unit eigenvectors `e n` for the largest eigenvalue, the squared overlap
+`‖e n 0‖ ^ 2` with the spike tends to `(1 - y / (ℓ - 1)²) / (1 + y / (ℓ - 1))` if `ℓ > 1 + √y` and
+to `0` if `ℓ ≤ 1 + √y`. -/
+theorem ae_tendsto_norm_sq_apply_zero_sampleCovariance_spikedData_gaussianReal
+    {x : ℕ × ℕ → Ω → ℝ} (hx : ∀ ij, HasLaw (x ij) (gaussianReal 0 1) P) (hindep : iIndepFun x P)
+    (hy : 0 < y) (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 y)) :
+    ∀ᵐ ω ∂P, ∀ e : ∀ n, Fin (p n) → ℝ,
+      (∀ n, sampleCovariance (spikedData 0 ℓ
+          (Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω)) *ᵥ e n =
+        (⨆ i, (isHermitian_sampleCovariance (spikedData 0 ℓ
+          (Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω))).eigenvalues i) • e n) →
+      (∀ n, star (e n) ⬝ᵥ e n = 1) → Tendsto (fun n ↦ ‖e n 0‖ ^ 2) atTop
+        (𝓝 (if 1 + √(y : ℝ) < ℓ then (1 - y / (ℓ - 1) ^ 2) / (1 + y / (ℓ - 1)) else 0)) :=
+  ae_tendsto_norm_sq_apply_zero_sampleCovariance_spikedData hx hindep
+    (by simp [integral_sq_gaussianReal])
+    (isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.1
+      (isSubgaussianVector_iff_hasSubgaussianMGF.2 HasLaw.id.hasSubgaussianMGF)) hy hp
+
+/-- **The largest eigenvalue of the spiked complex Wishart ensemble.** The conclusion of
+`TauCeti.Probability.ae_tendsto_iSup_eigenvalues_sampleCovariance_spikedData_gaussianReal` holds
+when the entries of the array are independent standard proper complex Gaussian variables. -/
+theorem ae_tendsto_iSup_eigenvalues_sampleCovariance_spikedData_properComplexGaussianScalar
+    {x : ℕ × ℕ → Ω → ℂ} (hx : ∀ ij, HasLaw (x ij) properComplexGaussianScalar P)
+    (hindep : iIndepFun x P) (hy : 0 < y) (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 y)) :
     ∀ᵐ ω ∂P, Tendsto (fun n ↦ ⨆ i, (isHermitian_sampleCovariance (spikedData 0 ℓ
-          (Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω))).eigenvalues i) atTop
-        (𝓝 (if 1 + √(y : ℝ) < ℓ then ℓ * (1 + y / (ℓ - 1)) else (1 + √(y : ℝ)) ^ 2)) ∧
-      ∀ e : ∀ n, Fin (p n) → ℂ,
-        (∀ n, sampleCovariance (spikedData 0 ℓ
-            (Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω)) *ᵥ e n =
-          ((⨆ i, (isHermitian_sampleCovariance (spikedData 0 ℓ
-            (Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω))).eigenvalues i : ℝ) : ℂ) •
-              e n) →
-        (∀ n, star (e n) ⬝ᵥ e n = 1) → Tendsto (fun n ↦ ‖e n 0‖ ^ 2) atTop
-          (𝓝 (if 1 + √(y : ℝ) < ℓ then (1 - y / (ℓ - 1) ^ 2) / (1 + y / (ℓ - 1)) else 0)) :=
-  ae_tendsto_sampleCovariance_spikedData hx hindep integral_norm_sq_properComplexGaussianScalar
-    hasSubgaussianMGF_re_star_mul_properComplexGaussianScalar hy hp
+        (Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω))).eigenvalues i) atTop
+      (𝓝 (if 1 + √(y : ℝ) < ℓ then ℓ * (1 + y / (ℓ - 1)) else (1 + √(y : ℝ)) ^ 2)) :=
+  ae_tendsto_iSup_eigenvalues_sampleCovariance_spikedData hx hindep
+    integral_norm_sq_properComplexGaussianScalar
+    (isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.1
+      HasLaw.id.isSubgaussianVector_properComplexGaussianScalar) hy hp
+
+/-- **The top eigenvector of the spiked complex Wishart ensemble.** The conclusion of
+`TauCeti.Probability.ae_tendsto_norm_sq_apply_zero_sampleCovariance_spikedData_gaussianReal` holds
+when the entries of the array are independent standard proper complex Gaussian variables. -/
+theorem ae_tendsto_norm_sq_apply_zero_sampleCovariance_spikedData_properComplexGaussianScalar
+    {x : ℕ × ℕ → Ω → ℂ} (hx : ∀ ij, HasLaw (x ij) properComplexGaussianScalar P)
+    (hindep : iIndepFun x P) (hy : 0 < y) (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 y)) :
+    ∀ᵐ ω ∂P, ∀ e : ∀ n, Fin (p n) → ℂ,
+      (∀ n, sampleCovariance (spikedData 0 ℓ
+          (Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω)) *ᵥ e n =
+        ((⨆ i, (isHermitian_sampleCovariance (spikedData 0 ℓ
+          (Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω))).eigenvalues i : ℝ) : ℂ) •
+            e n) →
+      (∀ n, star (e n) ⬝ᵥ e n = 1) → Tendsto (fun n ↦ ‖e n 0‖ ^ 2) atTop
+        (𝓝 (if 1 + √(y : ℝ) < ℓ then (1 - y / (ℓ - 1) ^ 2) / (1 + y / (ℓ - 1)) else 0)) :=
+  ae_tendsto_norm_sq_apply_zero_sampleCovariance_spikedData hx hindep
+    integral_norm_sq_properComplexGaussianScalar
+    (isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.1
+      HasLaw.id.isSubgaussianVector_properComplexGaussianScalar) hy hp
 
 end Gaussian
 

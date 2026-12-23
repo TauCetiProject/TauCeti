@@ -50,7 +50,7 @@ There `x = -s⁻¹ + y / (1 + s)`, and `s` is strictly increasing.
   quadratic equation.
 * `TauCeti.Probability.continuousOn_deriv_marchenkoPasturCompanion`,
   `TauCeti.Probability.tendsto_deriv_marchenkoPasturCompanion_nhdsGT`: the derivative is continuous
-  above the edge and tends to `+∞` as `x` decreases to the edge.
+  above the edge and, for `y > 0`, tends to `+∞` as `x` decreases to the edge.
 
 ## References
 

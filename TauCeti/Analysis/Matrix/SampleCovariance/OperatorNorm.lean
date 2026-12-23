@@ -55,8 +55,11 @@ theorem iSup_eigenvalues_smul_conjTranspose_mul_self (X : Matrix p n 𝕜)
     ⨆ j, h.eigenvalues j = ‖X‖ ^ 2 / Fintype.card n := by
   have hpos : ((1 / (Fintype.card n : ℝ)) • (Xᴴ * X)).PosSemidef :=
     (posSemidef_conjTranspose_mul_self X).smul (by positivity)
-  rw [← hpos.l2_opNorm_eq_iSup_eigenvalues, RCLike.real_smul_eq_coe_smul (K := 𝕜), norm_smul,
-    l2_opNorm_conjTranspose_mul_self, ← sq, RCLike.norm_ofReal, abs_of_nonneg (by positivity),
-    one_div, inv_mul_eq_div]
+  have hnorm : ‖(1 / (Fintype.card n : ℝ)) • (Xᴴ * X)‖ =
+      1 / (Fintype.card n : ℝ) * (‖X‖ * ‖X‖) := by
+    rw [RCLike.real_smul_eq_coe_smul (K := 𝕜), norm_smul, RCLike.norm_of_nonneg (by positivity),
+      l2_opNorm_conjTranspose_mul_self]
+  rw [← hpos.l2_opNorm_eq_iSup_eigenvalues, hnorm]
+  ring
 
 end Matrix

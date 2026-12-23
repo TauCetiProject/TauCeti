@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Resolvent.Outlier
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Companion
 import TauCeti.Analysis.Matrix.Eigenvalues.Order
+import TauCeti.Topology.Order.Lattice
 
 /-!
 # The secular equation of a spike above the Marchenko–Pastur edge
@@ -47,7 +48,8 @@ limits of the largest eigenvalue of `H + ℓ u uᴴ` and of the overlap of its t
   eigenvalue of a rank-one perturbation with a Marchenko–Pastur isotropic resolvent.
 * `TauCeti.Probability.tendsto_norm_star_dotProduct_sq_marchenkoPastur_of_lt`,
   `TauCeti.Probability.tendsto_norm_star_dotProduct_sq_marchenkoPastur_of_le`: the squared overlap
-  of its top eigenvectors with the perturbation, above the threshold and at or below it.
+  of its top eigenvectors with the perturbation, above the threshold and, for `y > 0` and `ℓ > 0`,
+  at or below it.
 
 ## References
 
@@ -75,7 +77,7 @@ private lemma sub_one_pos_of_one_add_sqrt_lt {ℓ : ℝ} (hℓ : 1 + √(y : ℝ
 
 /-- For `ℓ > 1 + √y`, the outlier location `ℓ (1 + y / (ℓ - 1))` lies above the upper edge
 `(1 + √y)²` of `MP_y`; the two agree at `ℓ = 1 + √y`, by
-`TauCeti.Probability.mul_one_add_div_sub_one_one_add_sqrt`. -/
+`NNReal.mul_one_add_div_sub_one_one_add_sqrt`. -/
 theorem one_add_sqrt_sq_lt_mul_one_add_div_sub_one {ℓ : ℝ} (hℓ : 1 + √(y : ℝ) < ℓ) :
     (1 + √(y : ℝ)) ^ 2 < ℓ * (1 + y / (ℓ - 1)) := by
   have hr := Real.sq_sqrt y.coe_nonneg
@@ -88,7 +90,7 @@ theorem one_add_sqrt_sq_lt_mul_one_add_div_sub_one {ℓ : ℝ} (hℓ : 1 + √(y
 
 /-- At the threshold `ℓ = 1 + √y`, the outlier location `ℓ (1 + y / (ℓ - 1))` is the upper edge
 `(1 + √y)²` of `MP_y`. -/
-theorem mul_one_add_div_sub_one_one_add_sqrt (y : ℝ≥0) :
+theorem _root_.NNReal.mul_one_add_div_sub_one_one_add_sqrt (y : ℝ≥0) :
     (1 + √(y : ℝ)) * (1 + y / (1 + √(y : ℝ) - 1)) = (1 + √(y : ℝ)) ^ 2 := by
   rw [add_sub_cancel_left, Real.div_sqrt, sq]
 
@@ -260,9 +262,9 @@ Let `H k` be Hermitian matrices whose largest eigenvalue tends to the upper edge
 `MP_y`, and whose isotropic resolvent `uᴴ (H k - x)⁻¹ u` in vectors `u = u k` tends to the companion
 transform `s(x)` of `MP_y` at every real `x` above the edge. The largest eigenvalue of
 `H k + ℓ u uᴴ`, `ℓ ≥ 0`, then tends to `ℓ (1 + y / (ℓ - 1))` if `ℓ > 1 + √y` and to the edge
-otherwise, and for `ℓ > 0` the squared overlap of its top eigenvectors with `u` tends to
-`1 - y / (ℓ - 1)²` if `ℓ > 1 + √y` and to `0` otherwise. These are the Marchenko–Pastur cases of the
-theorems of `TauCeti.Analysis.Matrix.Resolvent.Outlier`. -/
+otherwise. The squared overlap of its top unit eigenvectors with `u` tends to `1 - y / (ℓ - 1)²` if
+`ℓ > 1 + √y`, and to `0` if `y > 0` and `0 < ℓ ≤ 1 + √y`. These are the Marchenko–Pastur cases of
+the theorems of `TauCeti.Analysis.Matrix.Resolvent.Outlier`. -/
 
 section Sequences
 
@@ -324,9 +326,8 @@ theorem tendsto_norm_star_dotProduct_sq_marchenkoPastur_of_lt
   simp only [hℓ, ↓reduceIte] at hlim
   rw [← inv_sq_mul_deriv_marchenkoPasturCompanion_mul_one_add_div_sub_one hℓ]
   refine tendsto_norm_star_dotProduct_sq_of_tendsto_resolvent hH
-    (μ := fun k ↦ ⨆ j, (hB k).eigenvalues j) hb hiso hℓ0.ne' hψ
-    (eventually_of_mem hedge fun x hx ↦
-      (hasDerivAt_marchenkoPasturCompanion_of_lt hx).differentiableAt)
+    (μ := fun k ↦ ⨆ j, (hB k).eigenvalues j) (fun _ ↦ eventually_forall_lt_of_tendsto_ciSup hb)
+    hiso hℓ0.ne' hψ
     (continuousOn_deriv_marchenkoPasturCompanion.continuousAt hedge) ?_ hlim he he₁
   rw [deriv_marchenkoPasturCompanion_mul_one_add_div_sub_one hℓ]
   positivity
@@ -351,7 +352,7 @@ theorem tendsto_norm_star_dotProduct_sq_marchenkoPastur_of_le (hy : 0 < y)
   have hlim := tendsto_iSup_eigenvalues_add_smul_vecMulVec_marchenkoPastur hH hb hiso hℓ0.le hB
   simp only [hℓ.not_gt, ↓reduceIte] at hlim
   exact tendsto_norm_star_dotProduct_sq_zero_of_tendsto_resolvent hH
-    (μ := fun k ↦ ⨆ j, (hB k).eigenvalues j) hb hiso hℓ0.ne'
+    (μ := fun k ↦ ⨆ j, (hB k).eigenvalues j) hiso hℓ0.ne'
     (tendsto_deriv_marchenkoPasturCompanion_nhdsGT hy) hlim
     -- The top eigenvalue of the perturbed matrix is at least every eigenvalue of `H k`.
     (.of_forall fun k j ↦ ((hH k).eigenvalues_le_eigenvalues_add_smul_vecMulVec hℓ0.le (u k)

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Matrix.Resolvent.Outlier
 import TauCeti.Algebra.QuadraticDiscriminant.Sqrt
 import TauCeti.Analysis.Matrix.Eigenvalues.Order
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Real
+import TauCeti.Topology.Order.Lattice
 
 /-!
 # The secular equation of a spike outside the semicircle support
@@ -341,7 +342,8 @@ private theorem tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec
     simp
   rw [← Measure.resolventTransform_ofReal]
   exact tendsto_star_dotProduct_inv_sub_smul_one_mulVec_of_le_nhds hH
-    (l' := 𝓝[{z : ℂ | 0 < z.im}] (x : ℂ)) (.of_forall fun k ↦ (hu k).le) h2 hx nhdsWithin_le_nhds
+    (l' := 𝓝[{z : ℂ | 0 < z.im}] (x : ℂ)) (.of_forall fun k ↦ (hu k).le)
+    (fun _ ↦ eventually_forall_lt_of_tendsto_ciSup h2) hx nhdsWithin_le_nhds
     (eventually_nhdsWithin_of_forall hiso) (hcont.tendsto.mono_left nhdsWithin_le_nhds)
 
 include hH in
@@ -402,11 +404,8 @@ theorem tendsto_norm_star_dotProduct_sq_of_one_lt (hu : ∀ k, ∑ i, ‖u k i�
     simpa [hρ] using inv_sq_mul_deriv_resolventTransform_semicircleReal_add_add_div (a := 0) hθv
   rw [← hlim]
   refine tendsto_norm_star_dotProduct_sq_of_tendsto_resolvent hH
-    (μ := fun k ↦ ⨆ j, (hB k).eigenvalues j) h2
-    (tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec hH hu h2 hiso)
-    hθ0.ne' h2ρ
-    (eventually_of_mem hedge fun x hx ↦
-      (hasDerivAt_resolventTransform_semicircleReal_of_lt hx).differentiableAt)
+    (μ := fun k ↦ ⨆ j, (hB k).eigenvalues j) (fun _ ↦ eventually_forall_lt_of_tendsto_ciSup h2)
+    (tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec hH hu h2 hiso) hθ0.ne' h2ρ
     (continuousOn_deriv_resolventTransform_semicircleReal.continuousAt hedge)
     (hd ▸ inv_ne_zero (by nlinarith)) ?_ (.of_forall he) (.of_forall he₁)
   simpa [hθ] using tendsto_iSup_eigenvalues_add_smul_vecMulVec hH hu h2 hiso hθ0.le hB
@@ -428,7 +427,7 @@ theorem tendsto_norm_star_dotProduct_sq_of_le_one (hu : ∀ k, ∑ i, ‖u k i�
   have hblow := tendsto_deriv_resolventTransform_semicircleReal_nhdsGT (a := 0) (v := 1)
   rw [zero_add_two_mul_sqrt_one] at hblow
   refine tendsto_norm_star_dotProduct_sq_zero_of_tendsto_resolvent hH
-    (μ := fun k ↦ ⨆ j, (hB k).eigenvalues j) h2
+    (μ := fun k ↦ ⨆ j, (hB k).eigenvalues j)
     (tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec hH hu h2 hiso)
     hθ.ne' hblow ?_ (.of_forall fun k j ↦ ?_) (.of_forall he) (.of_forall he₁)
   · simpa [not_lt.2 hθ1] using
