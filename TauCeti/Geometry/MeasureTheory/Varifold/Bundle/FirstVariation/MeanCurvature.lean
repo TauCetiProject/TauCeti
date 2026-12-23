@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.FirstVariation.Measure
-import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.Geometry.Manifold.Measure.SigmaFinite
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.CompactlySupportedSection
 import TauCeti.MeasureTheory.Function.LpSection.Measurable.WithDensity
