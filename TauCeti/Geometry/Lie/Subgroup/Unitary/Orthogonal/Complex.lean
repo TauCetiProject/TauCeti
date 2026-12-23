@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Lie.Subgroup.Unitary.LieAlgebra
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Unitary
 import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal.Matrix
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
+import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
 # The Lie algebra of `O(n)` in the complex matrices
@@ -82,9 +83,9 @@ skew-symmetric. -/
 theorem trace_orthogonalLieInclusion
     (ξ : GroupLieAlgebra (Unitary.model (Matrix n n ℝ)) (orthogonalGroup n ℝ)) :
     (orthogonalLieInclusion n ξ).trace = 0 := by
-  rw [orthogonalLieInclusion_apply]
-  refine (AddMonoidHom.map_trace Complex.ofRealHom _).symm.trans ?_
-  rw [trace_eq_zero_of_transpose_eq_neg _ (transpose_lieAlgebraEquiv_orthogonalGroup ξ), map_zero]
+  rw [orthogonalLieInclusion_apply, trace_map_ofReal,
+    trace_eq_zero_of_transpose_eq_neg _ (transpose_lieAlgebraEquiv_orthogonalGroup ξ),
+    Complex.ofReal_zero]
 
 variable (n) in
 /-- Regarding a real matrix as a complex one, as a continuous real-linear map. -/

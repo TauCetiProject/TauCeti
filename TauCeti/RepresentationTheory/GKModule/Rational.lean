@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.GeneralLinear.Twist
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal.Complex
 public import TauCeti.RepresentationTheory.ClassicalGroups.Differential.Basic
 public import TauCeti.RepresentationTheory.GKModule.Compatible
@@ -67,39 +68,9 @@ variable {n : ℕ} {W : Type*} [AddCommGroup W] [Module ℂ W]
 
 /-! ### The action of `𝔤𝔩ₙ(ℂ)` -/
 
-/-- The linear map `X ↦ dρ(X) + s tr(X)`. -/
-private def twistedDifferentialLinear (hρ : IsRationalRep ρ) (s : ℂ) :
-    Matrix (Fin n) (Fin n) ℂ →ₗ[ℂ] Module.End ℂ W :=
-  hρ.differential.toLinearMap + (s • Matrix.traceLinearMap (Fin n) ℂ ℂ).smulRight 1
-
-private theorem twistedDifferentialLinear_apply (hρ : IsRationalRep ρ) (s : ℂ)
-    (X : Matrix (Fin n) (Fin n) ℂ) (w : W) :
-    twistedDifferentialLinear hρ s X w = hρ.differential X w + (s * X.trace) • w := by
-  simp [twistedDifferentialLinear]
-
-/-- The action `X ↦ dρ(X) + s tr(X)` of `𝔤𝔩ₙ(ℂ)`, the differential at `1` of the representation
-`g ↦ |det g| ^ s ρ(g)` of `GLₙ(ℝ)`, extended to complex matrices. -/
-def twistedDifferential (hρ : IsRationalRep ρ) (s : ℂ) :
-    Matrix (Fin n) (Fin n) ℂ →ₗ⁅ℂ⁆ Module.End ℂ W where
-  toLinearMap := twistedDifferentialLinear hρ s
-  map_lie' {X Y} := LinearMap.ext fun w ↦ by
-    have htr : (⁅X, Y⁆).trace = 0 := by
-      rw [Ring.lie_def, trace_sub, trace_mul_comm, sub_self]
-    refine (twistedDifferentialLinear_apply hρ s ⁅X, Y⁆ w).trans ?_
-    rw [htr, mul_zero, zero_smul, add_zero, LieHom.map_lie, Ring.lie_def, Ring.lie_def]
-    simp only [LinearMap.sub_apply, mul_apply_eq_comp, AddHom.toFun_eq_coe,
-      LinearMap.coe_toAddHom, twistedDifferentialLinear_apply, map_add, map_smul]
-    module
-
-/-- `X` acts by `dρ(X) + s tr(X)`. -/
-@[simp]
-theorem twistedDifferential_apply (hρ : IsRationalRep ρ) (s : ℂ) (X : Matrix (Fin n) (Fin n) ℂ)
-    (w : W) : hρ.twistedDifferential s X w = hρ.differential X w + (s * X.trace) • w :=
-  twistedDifferentialLinear_apply hρ s X w
-
 /-- The space `W` of a rational representation `ρ` of `GLₙ(ℂ)`, as a `𝔤𝔩ₙ(ℂ)`-module on which `X`
-acts by `dρ(X) + s tr(X)`. The type synonym is exposed because the transported instances need its
-underlying type. -/
+acts by `dρ(X) + s tr(X)`, the trace twist `TauCeti.glTraceTwistHom` of `dρ`. The type synonym is
+exposed because the transported instances need its underlying type. -/
 @[expose]
 def GKSpace {ρ : Representation ℂ (GL (Fin n) ℂ) W} (_hρ : IsRationalRep ρ) (_s : ℂ) : Type _ := W
 
@@ -112,12 +83,13 @@ instance instModuleGKSpace : Module ℂ (hρ.GKSpace s) := inferInstanceAs (Modu
 /-- The identification of `TauCeti.IsRationalRep.GKSpace hρ s` with the space `W` of `ρ`. -/
 def gkSpaceEquiv : hρ.GKSpace s ≃ₗ[ℂ] W := LinearEquiv.refl ℂ W
 
-/-- `X ∈ 𝔤𝔩ₙ(ℂ)` acts by `dρ(X) + s tr(X)`. -/
+/-- `X ∈ 𝔤𝔩ₙ(ℂ)` acts by `dρ(X) + s tr(X)`, the differential at `1` of the representation
+`g ↦ |det g| ^ s ρ(g)` of `GLₙ(ℝ)`, extended to complex matrices. -/
 instance instLieRingModuleGKSpace : LieRingModule (Matrix (Fin n) (Fin n) ℂ) (hρ.GKSpace s) :=
-  LieRingModule.compLieHom W (hρ.twistedDifferential s)
+  LieRingModule.compLieHom W (glTraceTwistHom hρ.differential s)
 
 instance instLieModuleGKSpace : LieModule ℂ (Matrix (Fin n) (Fin n) ℂ) (hρ.GKSpace s) :=
-  LieModule.compLieHom W (hρ.twistedDifferential s)
+  LieModule.compLieHom W (glTraceTwistHom hρ.differential s)
 
 instance instFiniteDimensionalGKSpace : FiniteDimensional ℂ (hρ.GKSpace s) :=
   have := hρ.finite
@@ -127,8 +99,12 @@ instance instFiniteDimensionalGKSpace : FiniteDimensional ℂ (hρ.GKSpace s) :=
 @[simp]
 theorem gkSpaceEquiv_lie (X : Matrix (Fin n) (Fin n) ℂ) (v : hρ.GKSpace s) :
     hρ.gkSpaceEquiv s ⁅X, v⁆ =
-      hρ.differential X (hρ.gkSpaceEquiv s v) + (s * X.trace) • hρ.gkSpaceEquiv s v :=
-  hρ.twistedDifferential_apply s X (hρ.gkSpaceEquiv s v)
+      hρ.differential X (hρ.gkSpaceEquiv s v) + (s * X.trace) • hρ.gkSpaceEquiv s v := by
+  -- The bracket is that of `LieRingModule.compLieHom`, transported along `gkSpaceEquiv`: this
+  -- equation unfolds the definitions of both.
+  have h : hρ.gkSpaceEquiv s ⁅X, v⁆ =
+      glTraceTwistHom hρ.differential s X (hρ.gkSpaceEquiv s v) := rfl
+  rw [h, glTraceTwistHom_apply, LinearMap.add_apply, LinearMap.smul_apply, one_apply_eq_self]
 
 /-! ### The `(𝔤𝔩ₙ(ℂ), O(n))`-module -/
 
@@ -143,8 +119,7 @@ def gkModule : GKModule (orthogonalAd (Fin n)) (hρ.GKSpace s) where
       ext i j
       simp [← map_inv]
     have htr : (orthogonalAd (Fin n) g X).trace = X.trace := by
-      rw [orthogonalAd_apply, ← hinv, ← Unitary.val_toUnits_apply, trace_mul_comm, ← mul_assoc,
-        Units.inv_mul, one_mul]
+      rw [orthogonalAd_apply, ← hinv, ← Unitary.val_toUnits_apply, trace_units_conj]
     refine (hρ.gkSpaceEquiv s).injective ?_
     simp only [MonoidHom.comp_apply, gkSpaceEquiv_lie, htr]
     have h := hρ.apply_differential_apply (Unitary.toUnits (orthogonalComplexMatrix g)) X
