@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Contracting the comultiplication with a central point
@@ -36,14 +37,10 @@ the hypothesis of `LinearMap.coactComponentEndOfCentral`. -/
 theorem IsCentralPoint.lid_rTensor_comp_comul {g : WithConv (H →ₐ[R] R)} (hg : IsCentralPoint g) :
     (TensorProduct.lid R H).toLinearMap ∘ₗ g.ofConv.toLinearMap.rTensor H ∘ₗ Coalgebra.comul =
       LinearMap.tensorComponent g.ofConv.toLinearMap ∘ₗ Coalgebra.comul := by
-  let m := (Algebra.TensorProduct.map g.ofConv (AlgHom.id R H)).toLinearMap
-  have h₁ : g.ofConv.toLinearMap.rTensor H = m :=
-    TensorProduct.ext' fun x y ↦ by simp [m]
-  have h₂ : LinearMap.tensorComponent g.ofConv.toLinearMap =
-      (TensorProduct.lid R H).toLinearMap ∘ₗ m ∘ₗ (TensorProduct.comm R H H).toLinearMap :=
-    TensorProduct.ext' fun x y ↦ by simp [m]
-  rw [h₁, h₂]
-  exact LinearMap.ext fun x ↦
-    congrArg (TensorProduct.lid R H) ((isCentralPoint_iff_forall_map_comul_eq g).mp hg x)
+  refine LinearMap.ext fun x ↦ ?_
+  have h := (isCentralPoint_iff_forall_map_comul_eq g).mp hg x
+  rw [← AlgHom.rTensor_toLinearMap_apply, ← AlgHom.rTensor_toLinearMap_apply] at h
+  simpa [LinearMap.rTensor_comm, TensorProduct.lid_comm, LinearMap.tensorComponent_def] using
+    congrArg (TensorProduct.lid R H) h
 
 end TauCeti.HopfAlgebra
