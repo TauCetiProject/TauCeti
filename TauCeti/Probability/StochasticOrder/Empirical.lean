@@ -13,20 +13,22 @@ import TauCeti.Analysis.Convex.HardyLittlewoodPolya
 /-!
 # The convex order of empirical laws and majorization
 
-The empirical law of a finite family `x : κ → ℝ` is the uniform probability measure
-`(card κ)⁻¹ ∑ᵢ δ_{x i}` (`TauCeti.Probability.empiricalFiniteMeasure`). Every function is
-integrable against it and integrates to the average `(card κ)⁻¹ ∑ᵢ φ (x i)`, so the convex order
-between two empirical laws compares averages of convex functions over the two families
-(`TauCeti.convexOrderLE_empiricalFiniteMeasure_iff`). The families may have different index types,
-and so different sizes.
+The empirical law of a finite family `x : κ → ℝ` is the measure `(card κ)⁻¹ ∑ᵢ δ_{x i}`
+(`TauCeti.Probability.empiricalFiniteMeasure`). For nonempty `κ` it is the uniform probability
+measure on the values of `x`, counted with multiplicity; for an empty family it is the zero
+measure. Every function is integrable against it and integrates to the average
+`(card κ)⁻¹ ∑ᵢ φ (x i)`, so the convex order between two empirical laws compares averages of convex
+functions over the two families (`TauCeti.convexOrderLE_empiricalFiniteMeasure_iff`). The families
+may have different index types, and so different sizes.
 
 On a common index type the averages carry the same factor, and the comparison of sums of convex
 functions is majorization by the Hardy–Littlewood–Pólya theorem in Karamata's form
 (`TauCeti.majorizes_iff_forall_convexOn`). So `x ≺ y` exactly when the empirical law of `x` is
 below that of `y` in the convex order (`TauCeti.majorizes_iff_convexOrderLE`). This places finite
-majorization inside the convex order of laws on `ℝ`, so results about the convex order, such as
-its stop-loss characterisation `TauCeti.convexOrderLE_iff_stopLoss`, apply to real vectors through
-their empirical laws.
+majorization inside the convex order of laws on `ℝ`, so results about the convex order apply to
+real vectors through their empirical laws. For instance its stop-loss characterisation
+`TauCeti.convexOrderLE_iff_stopLoss`, which is stated for probability measures, applies to vectors
+indexed by a nonempty type.
 
 ## Main results
 
