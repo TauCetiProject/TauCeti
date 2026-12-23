@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.Filtration.Basic
 public import TauCeti.NumberTheory.WeilNumber.WeightDecomposition
 
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Algebra.Polynomial.Splits
+import TauCeti.Algebra.Module.Filtration.Finrank
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
+import TauCeti.LinearAlgebra.Charpoly.Filtration
 import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 import TauCeti.Data.Multiset.Product
@@ -60,6 +63,9 @@ exactly when its inverse is, and, for `r ≠ 0` and `0 ≤ q`, exactly when its 
 * `TauCeti.IsMixed.tensorProduct`, `TauCeti.weightMultiset_tensorProduct`: tensor products.
 * `TauCeti.isMixed_iff_of_mul_eq_one`, `TauCeti.weightMultiset_of_mul_eq_one`: inverses.
 * `TauCeti.isMixed_pow_iff`, `TauCeti.weightMultiset_pow`: powers, with `q` replaced by `q ^ r`.
+* `TauCeti.isMixed_iff_forall_isMixed_gradedPiece_map`,
+  `TauCeti.weightMultiset_eq_sum_weightMultiset_gradedPiece_map`: finite filtrations; and
+  `TauCeti.sum_weightMultiset_gradedPiece_map_le` for any increasing filtration.
 
 The file closes with the examples: multiplication by `2` on `ℚ` is mixed of weight multiset `{1}`
 relative to `4`, multiplication by `3` is not mixed relative to `4`, and neither is their direct
@@ -251,6 +257,11 @@ theorem weightMultiset_eq_map_aroots (Ω : Type*) [Field Ω] [IsAlgClosed Ω] [A
 theorem card_weightMultiset : Multiset.card (weightMultiset q F) = finrank K V := by
   rw [weightMultiset_def, Multiset.card_map, F.card_aroots_charpoly]
 
+/-- An endomorphism of the zero space has no weights. -/
+@[simp]
+theorem weightMultiset_of_subsingleton [Subsingleton V] : weightMultiset q F = 0 := by
+  rw [← Multiset.card_eq_zero, card_weightMultiset, finrank_zero_of_subsingleton]
+
 /-- Relative to `q ≤ 1` the weight multiset is `0` repeated `dim V` times. -/
 theorem weightMultiset_of_le_one (hq : q ≤ 1) :
     weightMultiset q F = Multiset.replicate (finrank K V) 0 := by
@@ -365,6 +376,57 @@ theorem weightMultiset_pow {r : ℕ} (hr : r ≠ 0) (hq : 0 ≤ q) :
   rw [weightMultiset_def, LinearMap.aroots_charpoly_pow F (IsAlgClosed.splits _),
     weightMultiset_def, Multiset.map_map]
   exact Multiset.map_congr rfl fun α _ ↦ weilWeight_pow hr hq α
+
+/-! ### Filtrations -/
+
+section Filtration
+
+variable {Fil : ℤ → Submodule K V}
+
+/-- A mixed endomorphism is mixed on every graded piece of a filtration it preserves. -/
+theorem IsMixed.gradedPiece_map (h : IsMixed q F) (hF : ∀ p, Fil p ≤ (Fil p).comap F) (p : ℤ) :
+    IsMixed q (GradedPiece.map F hF p) :=
+  h.of_charpoly_dvd (LinearMap.charpoly_gradedPiece_map_dvd_charpoly hF p)
+
+/-- **Mixedness along a filtration.** An endomorphism preserving an increasing filtration that runs
+from `Fil a = 0` to `Fil b = V` is mixed exactly when it is mixed on every graded piece. -/
+theorem isMixed_iff_forall_isMixed_gradedPiece_map (hFil : Monotone Fil)
+    (hF : ∀ p, Fil p ≤ (Fil p).comap F) {a b : ℤ} (ha : Fil a = ⊥) (hb : Fil b = ⊤) :
+    IsMixed q F ↔ ∀ p, IsMixed q (GradedPiece.map F hF p) := by
+  have hprod := LinearMap.charpoly_eq_prod_charpoly_gradedPiece_map hFil hF ha hb
+  refine ⟨fun h ↦ h.gradedPiece_map hF, fun h α hα ↦ ?_⟩
+  rw [LinearMap.mem_aroots_charpoly_iff, hprod, map_prod, Finset.prod_eq_zero_iff] at hα
+  obtain ⟨p, -, hp⟩ := hα
+  exact h p α ((LinearMap.mem_aroots_charpoly_iff _).2 hp)
+
+/-- **The weights along a filtration.** For an endomorphism preserving an increasing filtration that
+runs from `Fil a = 0` to `Fil b = V`, the weight multiset is the sum of the weight multisets of the
+graded pieces. The filtration need not split, and no mixedness is needed. -/
+theorem weightMultiset_eq_sum_weightMultiset_gradedPiece_map (hFil : Monotone Fil)
+    (hF : ∀ p, Fil p ≤ (Fil p).comap F) {a b : ℤ} (ha : Fil a = ⊥) (hb : Fil b = ⊤) :
+    weightMultiset q F = ∑ p ∈ Finset.Ioc a b, weightMultiset q (GradedPiece.map F hF p) := by
+  simp only [weightMultiset_def]
+  rw [LinearMap.charpoly_eq_prod_charpoly_gradedPiece_map hFil hF ha hb, aroots_def,
+    Polynomial.map_prod, roots_prod _ _ (Finset.prod_ne_zero_iff.2 fun p _ ↦
+      ((GradedPiece.map F hF p).charpoly_monic.map _).ne_zero)]
+  exact map_sum (Multiset.mapAddMonoidHom (weilWeight q)) _ _
+
+/-- The weights of finitely many graded pieces of an increasing filtration are among the weights of
+the endomorphism, with multiplicity. The filtration need not start at `0` or end at `V`. -/
+theorem sum_weightMultiset_gradedPiece_map_le (hFil : Monotone Fil)
+    (hF : ∀ p, Fil p ≤ (Fil p).comap F) (s : Finset ℤ) :
+    ∑ p ∈ s, weightMultiset q (GradedPiece.map F hF p) ≤ weightMultiset q F := by
+  have hs : ∑ p ∈ s, weightMultiset q (GradedPiece.map F hF p) =
+      ((∏ p ∈ s, (GradedPiece.map F hF p).charpoly).aroots (AlgebraicClosure K)).map
+        (weilWeight q) := by
+    rw [aroots_def, Polynomial.map_prod, roots_prod _ _ (Finset.prod_ne_zero_iff.2 fun p _ ↦
+      ((GradedPiece.map F hF p).charpoly_monic.map _).ne_zero)]
+    exact (map_sum (Multiset.mapAddMonoidHom (weilWeight q)) _ _).symm
+  rw [hs, weightMultiset_def]
+  exact Multiset.map_le_map (roots.le_of_dvd (F.charpoly_monic.map _).ne_zero
+    (Polynomial.map_dvd _ (LinearMap.prod_charpoly_gradedPiece_map_dvd_charpoly hFil hF s)))
+
+end Filtration
 
 /-! ### Examples -/
 

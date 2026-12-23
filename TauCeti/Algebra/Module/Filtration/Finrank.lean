@@ -9,8 +9,12 @@ public import Mathlib.Algebra.Module.Submodule.Lattice
 public import Mathlib.Data.Int.Interval
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Quotient.Defs
+public import Mathlib.RingTheory.Artinian.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
+public import Mathlib.RingTheory.Noetherian.Defs
+public import TauCeti.Algebra.Module.Filtration.Basic
 
+import Mathlib.Order.OrderIsoNat
 import Mathlib.Order.SuccPred.Int
 import Mathlib.LinearAlgebra.Dimension.DivisionRing
 import Mathlib.LinearAlgebra.Dimension.Finite
@@ -18,14 +22,15 @@ import Mathlib.LinearAlgebra.Dimension.LinearMap
 import TauCeti.Algebra.Module.Submodule.Finite
 
 /-!
-# Quotient dimensions of decreasing filtrations
+# Finiteness and quotient dimensions of filtrations
 
 Let `K` be a division ring, `M` a finite-dimensional `K`-vector space, and
 `Fil : ℤ → Submodule K M` a decreasing (`Antitone`) filtration. This file computes the dimension
 of the quotient `M ⧸ Fil m` in terms of the dimensions of the graded pieces
 `Fil u ⧸ (Fil (u + 1)).comap (Fil u).subtype` for `u < m`, and identifies the count of elements
 less than `m` in a multiset `J : Multiset ℤ` whose multiplicities match the graded-piece
-dimensions.
+dimensions. It also records, over any ring, when an increasing (`Monotone`) `ℤ`-indexed filtration
+has only finitely many nonzero graded pieces.
 
 For the Hodge filtration on Fontaine's de Rham functor `D_dR(V)`, `J` plays the role of the
 multiset of Hodge–Tate jumps (whose multiplicity at `u` is `dim_K gr^u D_dR(V)`), and
@@ -36,6 +41,10 @@ Bloch–Kato dimension formula.
 
 * `TauCeti.exists_eq_top_of_antitone_iSup_eq_top`: an exhaustive decreasing `ℤ`-indexed filtration
   on a finitely generated module over a semiring reaches `⊤` at some finite index `a : ℤ`.
+* `TauCeti.finite_setOf_nontrivial_gradedPiece`: an increasing filtration of a module of finite
+  length has only finitely many nonzero graded pieces `TauCeti.GradedPiece F p`.
+* `TauCeti.subsingleton_gradedPiece_of_notMem_Ioc`: if the filtration runs from `F a = 0` to
+  `F b = M`, the graded pieces outside the degrees `a < p ≤ b` are zero.
 * `TauCeti.finrank_gradedPiece_add_finrank`: the dimension of `Fil i` is the sum of the dimensions
   of its graded piece and of `Fil (i + 1)`.
 * `TauCeti.finrank_quotient_filtration_Ico`: for a decreasing filtration `Fil` on a
@@ -75,6 +84,32 @@ theorem exists_eq_top_of_antitone_iSup_eq_top {Fil : ℤ → Submodule R M}
     (hFil : Antitone Fil) (htop : ⨆ i, Fil i = ⊤) : ∃ a : ℤ, Fil a = ⊤ :=
   (Submodule.FG.exists_le_of_le_iSup hFil.directed_le Module.Finite.fg_top htop.ge).imp fun _ h ↦
     top_le_iff.mp h
+
+/-- An increasing `ℤ`-indexed filtration of a module of finite length has only finitely many nonzero
+graded pieces. -/
+theorem finite_setOf_nontrivial_gradedPiece {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    [IsNoetherian R M] [IsArtinian R M] {F : ℤ → Submodule R M} (hF : Monotone F) :
+    {p | Nontrivial (GradedPiece F p)}.Finite := by
+  -- `F` is strictly increasing on this set, whose order is therefore well-founded both ways.
+  have hmono : StrictMonoOn F {p | Nontrivial (GradedPiece F p)} := fun p _ r hr hpr ↦ by
+    refine (hF (Int.le_sub_one_of_lt hpr)).trans_lt (lt_of_le_not_ge (hF (by omega)) fun h ↦ ?_)
+    rw [Set.mem_ofPred_eq, Submodule.Quotient.nontrivial_iff, Ne,
+      Submodule.comap_subtype_eq_top] at hr
+    exact hr h
+  have := hmono.strictMono.wellFoundedLT
+  have := hmono.strictMono.wellFoundedGT
+  exact Finite.of_wellFoundedLT_of_wellFoundedGT _
+
+/-- For an increasing `ℤ`-indexed filtration running from `F a = 0` to `F b = M`, the graded pieces
+outside the degrees `a < p ≤ b` are zero. -/
+theorem subsingleton_gradedPiece_of_notMem_Ioc {R M : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] {F : ℤ → Submodule R M} (hF : Monotone F) {a b p : ℤ} (ha : F a = ⊥)
+    (hb : F b = ⊤) (hp : p ∉ Finset.Ioc a b) : Subsingleton (GradedPiece F p) := by
+  rw [Submodule.Quotient.subsingleton_iff, Submodule.comap_subtype_eq_top]
+  rw [Finset.mem_Ioc, not_and_or, not_lt, not_le] at hp
+  rcases hp with hp | hp
+  · exact (hF hp).trans (ha.trans_le bot_le)
+  · exact le_top.trans (hb.ge.trans (hF (by omega)))
 
 end Finite
 
