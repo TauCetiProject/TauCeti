@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Perfectoid.Chart.Constants
 public import TauCeti.RingTheory.Perfectoid.Chart.Frobenius
 public import TauCeti.RingTheory.Perfectoid.ShiftedFontaineTheta
 
@@ -28,6 +29,13 @@ Frobenius-shifted Fontaine map `θ_n = θ ∘ φ⁻ⁿ : W(A♭) → A`
 * `TauCeti.Perfectoid.Chart.exists_eq_C_mul_of_dvd_fontaineThetaShifted`:
   divisibility of polynomials over `Λ` of degree `< p ^ n * c.e` from `θ_n`-divisibility via
   Weierstrass division (`Chart.existsUnique_frobE_dvd_sub`).
+* `TauCeti.Perfectoid.Chart.fontaineThetaShifted_eq_of_frobE_dvd_sub`: elements of `c.S`
+  congruent modulo `c.frobE n` have the same value under `θ_n`.
+* `TauCeti.Perfectoid.Chart.exists_fontaineThetaShifted_seriesMap_C_eq`,
+  `TauCeti.Perfectoid.Chart.exists_fontaineThetaShifted_eq_sum`: the values of `θ_n` on the
+  constants are values of `θ` on the constants (`TauCeti.Perfectoid.Chart.thetaConst`), and the
+  value `θ_n(s)` of `s ∈ c.S` is a polynomial of degree `< p ^ n * c.e` in `θ_n(z)` with
+  coefficients values of `θ_n` on the constants.
 
 ## Provenance
 
@@ -132,5 +140,44 @@ theorem exists_eq_C_mul_of_dvd_fontaineThetaShifted [IsDomain (PreTilt A p)] (hp
   have heq : (⟨Q, hQ⟩ : Polynomial.degreeLT _ (p ^ n * c.e)) = ⟨Polynomial.C α * r.val, hQ'⟩ :=
     (c.existsUnique_frobE_dvd_sub hpA n (αS * x)).unique (dvd_sub_comm.mp hx) h_right
   exact ⟨r.val, r.property, congrArg Subtype.val heq⟩
+
+/-- Elements of `c.S` congruent modulo `c.frobE n` have the same value under `θ_n`. -/
+theorem fontaineThetaShifted_eq_of_frobE_dvd_sub {n : ℕ} {s t : c.S} (h : c.frobE n ∣ s - t) :
+    TauCeti.WittVector.fontaineThetaShifted A p n s =
+      TauCeti.WittVector.fontaineThetaShifted A p n t := by
+  obtain ⟨k, hk⟩ := h
+  have h := congrArg (fun x : c.S ↦
+    TauCeti.WittVector.fontaineThetaShifted A p n (x : WittVector p (PreTilt A p))) hk
+  simp only [AddSubgroupClass.coe_sub, MulMemClass.coe_mul, map_sub, map_mul,
+    c.fontaineThetaShifted_frobE, zero_mul] at h
+  exact sub_eq_zero.mp h
+
+/-- The values of `θ_n` on the constants of a chart are values of `θ` on the constants. -/
+theorem exists_fontaineThetaShifted_seriesMap_C_eq (n : ℕ)
+    (a : WittVector p (frobeniusFixedSubring (PreTilt A p) p f)) :
+    ∃ b : WittVector p (frobeniusFixedSubring (PreTilt A p) p f),
+      TauCeti.WittVector.fontaineThetaShifted A p n (c.seriesMap (PowerSeries.C a)) =
+        thetaConst p A f b := by
+  let : PerfectRing (frobeniusFixedSubring (PreTilt A p) p f) p :=
+    perfectRing_frobeniusFixedSubring (PreTilt A p) p f c.f_ne_zero
+  obtain ⟨b, rfl⟩ := ((frobenius_bijective p
+    (frobeniusFixedSubring (PreTilt A p) p f)).surjective.iterate n) a
+  refine ⟨b, ?_⟩
+  rw [c.seriesMap_C, Function.Semiconj.iterate_right (map_frobenius _) n b,
+    TauCeti.WittVector.fontaineThetaShifted_iterate_frobenius, thetaConst_apply]
+
+/-- The value `θ_n(s)` of `s ∈ c.S` is a polynomial of degree `< p ^ n * c.e` in `θ_n(z)` with
+coefficients the values of `θ_n` on constants. -/
+theorem exists_fontaineThetaShifted_eq_sum [IsDomain (PreTilt A p)] (hpA : (p : A) ≠ 0) (n : ℕ)
+    (s : c.S) :
+    ∃ w : Fin (p ^ n * c.e) → WittVector p (frobeniusFixedSubring (PreTilt A p) p f),
+      TauCeti.WittVector.fontaineThetaShifted A p n s = ∑ i : Fin (p ^ n * c.e),
+        TauCeti.WittVector.fontaineThetaShifted A p n (c.seriesMap (PowerSeries.C (w i))) *
+          TauCeti.WittVector.fontaineThetaShifted A p n c.z ^ i.val := by
+  obtain ⟨w, hw⟩ := c.exists_frobE_dvd_sub_sum_z_pow hpA n s
+  refine ⟨w, ?_⟩
+  rw [c.fontaineThetaShifted_eq_of_frobE_dvd_sub hw]
+  push_cast
+  simp only [map_sum, map_mul, map_pow, coe_seriesEquiv_apply]
 
 end TauCeti.Perfectoid.Chart

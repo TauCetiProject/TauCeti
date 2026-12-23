@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.Complex
-
-import TauCeti.NumberTheory.Padics.Complex.Basic
+public import TauCeti.NumberTheory.Padics.Complex.Basic
 
 /-!
 # The maximal ideal of the integers of `ℂ_p`
@@ -20,7 +19,9 @@ condition used in almost mathematics.
 
 We also characterize membership in the maximal ideal by `‖a‖ < 1` in `ℂ_[p]`
 (`TauCeti.PadicComplexInt.mem_maximalIdeal_iff_norm_lt_one`), and record that `p` is a non-unit
-as a `Fact` instance so that `PreTilt.residue 𝓞_ℂ_[p] p` is available.
+as a `Fact` instance so that `PreTilt.residue 𝓞_ℂ_[p] p` is available, and likewise for the
+valuation ring `𝒪[ℂ_[p]]` of the norm valuation
+(`TauCeti.PadicComplexInt.fact_not_isUnit_natCast_integer`).
 
 ## References
 
@@ -65,5 +66,20 @@ theorem mem_maximalIdeal_iff_norm_lt_one {p : ℕ} [Fact p.Prime] {a : 𝓞_ℂ_
 /-- The prime `p` is not a unit in the ring of integers `𝓞_ℂ_[p]`. -/
 instance : Fact ¬IsUnit (p : 𝓞_ℂ_[p]) :=
   ⟨(IsLocalRing.mem_maximalIdeal _).mp (natCast_mem_maximalIdeal p)⟩
+
+section NormValuation
+
+open scoped NormedField in
+attribute [local instance high] NormedField.toValued
+
+open scoped Valued
+
+/-- The prime `p` is not a unit in the valuation ring `𝒪[ℂ_[p]]` of the norm valuation, the image
+of `𝓞_ℂ_[p]` under `PadicComplexInt.integerEquiv`. -/
+instance fact_not_isUnit_natCast_integer : Fact ¬IsUnit (p : 𝒪[ℂ_[p]]) :=
+  ⟨fun h ↦ (Fact.out : ¬IsUnit (p : 𝓞_ℂ_[p]))
+    (by simpa only [map_natCast] using h.map (PadicComplexInt.integerEquiv p).symm.toRingHom)⟩
+
+end NormValuation
 
 end TauCeti.PadicComplexInt
