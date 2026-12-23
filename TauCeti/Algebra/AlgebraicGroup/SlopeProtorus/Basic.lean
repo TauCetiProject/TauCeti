@@ -118,6 +118,7 @@ theorem toDiagonalizable_zero : toDiagonalizable R (0 : M →+ ℚ) =
   exact toConv_injective (TauCeti.MonoidAlgebra.toConv_mapDomainBialgHom_one R)
 
 /-- Homomorphisms attached to additive maps multiply by adding the maps. -/
+@[simp]
 theorem toConv_toDiagonalizable_add (ν ν' : M →+ ℚ) :
     toConv (toDiagonalizable R (ν + ν')) =
       toConv (toDiagonalizable R ν) * toConv (toDiagonalizable R ν') := by
@@ -170,6 +171,7 @@ theorem scale_comp_scale_comp {H : Type*} [Semiring H] [Bialgebra R H] (r s : �
   rw [← BialgHom.comp_assoc, scale_comp_scale]
 
 /-- Multiplication by a sum is the product of the multiplications, for the convolution product. -/
+@[simp]
 theorem toConv_scale_add (r s : ℚ) :
     toConv (scale R (r + s)) = toConv (scale R r) * toConv (scale R s) := by
   rw [scale_def, scale_def, scale_def, ← toConv_toDiagonalizable_add,
@@ -277,6 +279,15 @@ theorem character_injective [Nontrivial R] : Function.Injective (character R) :=
 theorem character_inj [Nontrivial R] {q r : ℚ} : character R q = character R r ↔ q = r :=
   (character_injective R).eq_iff
 
+/-- Multiplications by different rational numbers are different. -/
+theorem scale_injective [Nontrivial R] : Function.Injective (scale R) := fun r s h ↦ by
+  simpa using congrArg (fun F ↦ F.comp (character R 1)) h
+
+/-- Two multiplications are equal exactly when the rational numbers are. -/
+@[simp]
+theorem scale_inj [Nontrivial R] {r s : ℚ} : scale R r = scale R s ↔ r = s :=
+  (scale_injective R).eq_iff
+
 /-- The character of slope `q` is the one attached to the group-like element `[q]` of `R[ℚ]`. -/
 theorem toConv_character (q : ℚ) : toConv (character R q) =
     MultiplicativeGroup.groupLikeMulEquivBialgHom
@@ -285,6 +296,7 @@ theorem toConv_character (q : ℚ) : toConv (character R q) =
   exact GroupLike.val_injective (by simp)
 
 /-- Characters multiply by adding their slopes. -/
+@[simp]
 theorem toConv_character_add (q r : ℚ) :
     toConv (character R (q + r)) = toConv (character R q) * toConv (character R r) := by
   simp only [toConv_character, ofAdd_add, map_mul]

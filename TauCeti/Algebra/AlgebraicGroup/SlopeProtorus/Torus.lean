@@ -79,6 +79,12 @@ theorem toDiagonalizable_injective [Nontrivial R] :
   rw [toDiagonalizable_def, toDiagonalizable_def] at h
   exact AddMonoidHom.toMultiplicative.injective (MonoidAlgebra.mapDomainBialgHom_injective R h)
 
+/-- The homomorphisms attached to two additive maps are equal exactly when the maps are. -/
+@[simp]
+theorem toDiagonalizable_inj [Nontrivial R] {ν ν' : M →+ ℚ} :
+    toDiagonalizable R ν = toDiagonalizable R ν' ↔ ν = ν' :=
+  (toDiagonalizable_injective R).eq_iff
+
 end CommSemiring
 
 section Connected
