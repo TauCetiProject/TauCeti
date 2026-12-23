@@ -31,6 +31,11 @@ Then the Gram determinant of the `2n + 2` vectors `F ∪ F'` is `(-1) ^ (n + 1) 
 isometry `x` of the form and a second frame `F''`, so that `Z` is the matrix of the products
 `⟨F_a, x F''_b⟩` (`Matrix.det_conjTranspose_fromCols_mul_mul_fromCols_mul_of_frame`).
 
+For any two lists `F`, `G` of `n` vectors and any `W`, subtracting `Fᴴ * A * F` and `W` from the
+two diagonal blocks of the Gram matrix of `F ∪ G` leaves `[[0, C], [Cᴴ, Gᴴ * A * G - W]]` with
+`C = Fᴴ * A * G`, whose determinant is `(-1)ⁿ det C star (det C)` whatever `W`
+(`Matrix.det_conjTranspose_fromCols_mul_mul_fromCols_sub_fromBlocks`).
+
 The Gram matrix of `F ∪ F'` is the block matrix `[[S, Z], [Zᴴ, S']]`, whose diagonal blocks `S`
 and `S'` each have one nonzero entry. Exchanging the two block columns gives
 `[[Z, S], [S', Zᴴ]]`, and expanding its determinant along the two rows that meet the entries of
@@ -52,6 +57,8 @@ is `y = s'⁻¹` for a second invertible `s'`.
 ## Main results
 
 * `Matrix.det_conjTranspose_fromCols_mul_mul_fromCols_of_frame`: the Gram determinant of two frames.
+* `Matrix.det_conjTranspose_fromCols_mul_mul_fromCols_sub_fromBlocks`: the Gram determinant of
+  two lists with the Gram matrix of the first removed from the first diagonal block.
 * `Matrix.det_submatrix_castLE_frame_mul_mul`: invariance of the leading principal minors of the
   products of two frames under an isometry and a matrix moving the frames by unitriangular
   matrices.
@@ -66,6 +73,11 @@ determinant lemmas `New.det_fromBlocks_single` and `New.det_eq_add_of_row_eq_add
 follows `New.Filling.leadingMinor_frameGram_besselU_mul` in
 `src/Lib/DiscreteSeries/Bruhat/FloorGroups.lean`. Here the two frames may have different norms,
 and the invariance is derived from the leading block minors of block `LDU` products.
+`Matrix.det_conjTranspose_fromCols_mul_mul_fromCols_sub_fromBlocks` generalizes the determinant
+step of `New.Filling.abs_norm_det_gram_eq_abs_norm_subframeMinor_sq` in
+`src/New/Spanning/RemainingTerms/OrthogonalLifts.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC, descended from grh-lean).
 
 These are the algebraic parts of the big cell of `U(p, q)` relative to a Bessel subgroup, used in
 the analysis of Bessel models of discrete series, compare
@@ -120,6 +132,27 @@ theorem det_conjTranspose_fromCols_mul_mul_fromCols_mul_of_frame (hA : A.IsHermi
     (by rw [conjTranspose_mul_mul_mul_of_star_mul_mul_eq hx, hF'])
 
 end Frame
+
+section SubFromBlocks
+
+variable {ι l R : Type*} [Fintype ι] [Fintype l] [DecidableEq l] [CommRing R] [StarRing R]
+  {A : Matrix ι ι R}
+
+/-- **The Gram determinant of two lists, corrected on the diagonal blocks.** Let `A` be
+Hermitian, and let `F` and `G` have `n` columns. The Gram matrix `(F | G)ᴴ A (F | G)` of the
+columns of `F` followed by those of `G`, minus `Fᴴ A F` on the first diagonal block and any `W` on
+the second, has determinant `(-1)ⁿ det C star (det C)`, where `C = Fᴴ A G`. -/
+theorem det_conjTranspose_fromCols_mul_mul_fromCols_sub_fromBlocks (hA : A.IsHermitian)
+    (F G : Matrix ι l R) (W : Matrix l l R) :
+    ((fromCols F G)ᴴ * A * fromCols F G - fromBlocks (Fᴴ * A * F) 0 0 W).det =
+      (-1) ^ Fintype.card l * (Fᴴ * A * G).det * star (Fᴴ * A * G).det := by
+  have h_sub (B C X : Matrix l l R) :
+      fromBlocks (Fᴴ * A * F) B C X - fromBlocks (Fᴴ * A * F) 0 0 W =
+        fromBlocks 0 B C (X - W) := by
+    ext (i | i) (j | j) <;> simp
+  rw [hA.conjTranspose_fromCols_mul_mul_fromCols, h_sub, det_fromBlocks_zero₁₁, det_conjTranspose]
+
+end SubFromBlocks
 
 /-! ### Invariance of the leading principal minors -/
 

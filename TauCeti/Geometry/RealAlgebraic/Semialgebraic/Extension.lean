@@ -66,12 +66,12 @@ theorem mem_semialgebraicExtension_iff :
   rw [f.semialgebraicExtension_def, Set.mem_ofPred_eq]
 
 /-- To witness membership one may use any finite index type for the polynomials. -/
-theorem mem_semialgebraicExtension_of_sign_eval {ι : Type*} [Finite ι]
+theorem mem_semialgebraicExtension_of_sign_eval {ι : Type*} [_root_.Finite ι]
     (p : ι → MvPolynomial σ R) (Φ : (ι → SignType) → Prop)
     (hs : s = {x | Φ fun i => sign (eval x (p i))})
     (hy : Φ fun i => sign (eval y ((p i).map f))) :
     y ∈ f.semialgebraicExtension s := by
-  obtain ⟨m, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
+  obtain ⟨m, ⟨e⟩⟩ := _root_.Finite.exists_equiv_fin ι
   refine f.mem_semialgebraicExtension_iff.mpr ⟨m, p ∘ e.symm, fun v => Φ (v ∘ e), ?_, ?_⟩
   · simpa [Function.comp_def] using hs
   · simpa [Function.comp_def] using hy
@@ -87,7 +87,7 @@ theorem semialgebraicExtension_eq_empty_of_not_isSemialgebraic (hs : ¬ IsSemial
 /-- The points missed by a particular description but present in the extension satisfy
 some mapped sign condition with no solution in the source. Conversely, all solutions of
 such conditions belong to every semialgebraic set's extension. -/
-theorem semialgebraicExtension_setOf_sign_eval_eq_union {ι : Type*} [Finite ι]
+theorem semialgebraicExtension_setOf_sign_eval_eq_union {ι : Type*} [_root_.Finite ι]
     (p : ι → MvPolynomial σ R) (Φ : (ι → SignType) → Prop) :
     f.semialgebraicExtension {x | Φ fun i => sign (eval x (p i))} =
       {y | Φ fun i => sign (eval y ((p i).map f))} ∪ f.semialgebraicExtension ∅ := by

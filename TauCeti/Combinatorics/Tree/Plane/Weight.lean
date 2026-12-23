@@ -14,6 +14,7 @@ import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.Combinatorics.Enumerative.Catalan.Basic
 import TauCeti.Combinatorics.Enumerative.WeightedWords
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
+import TauCeti.Combinatorics.Tree.Plane.ForgetOrder
 import TauCeti.Combinatorics.Tree.Plane.Vervaat
 
 /-!
@@ -28,9 +29,11 @@ sums over trees with a marked index into sums over degree words
 (`TauCeti.PlaneTree.tsum_degrees_rotate_eq_tsum`), and so identifies the partition function
 multiplied by the tree size with a sum over degree words.
 
-Tilting the weights by `a * b ^ k` multiplies `Z_n` by `a ^ n * b ^ (n - 1)`. Every tree has
-weight one for the constant weight sequence one, whose partition function at positive size `n` is
-`catalan (n - 1)`. Mirroring a tree permutes its degrees and so preserves every product weight.
+Tilting the weights by `a * b ^ k` multiplies `Z_n` by `a ^ n * b ^ (n - 1)`. The partition
+function vanishes when `w 0 = 0`, and at every size other than one when `w` charges no positive
+integer. Every tree has weight one for the constant weight sequence one, whose partition function
+at positive size `n` is `catalan (n - 1)`. Mirroring a tree permutes its degrees and so preserves
+every product weight.
 
 ## References
 
@@ -105,6 +108,31 @@ theorem partitionFunction_def (w : ℕ → ℝ≥0∞) (n : ℕ) :
   let : IsEmpty {t : PlaneTree Unit // t.size = 0} :=
     ⟨fun t => Nat.ne_of_gt t.val.size_pos t.property⟩
   simp [partitionFunction_def]
+
+/-- When `w 0 = 0`, every partition function vanishes, since a finite tree has a leaf. -/
+theorem partitionFunction_eq_zero_of_apply_zero_eq_zero {w : ℕ → ℝ≥0∞} (h : w 0 = 0) (n : ℕ) :
+    partitionFunction w n = 0 := by
+  rw [partitionFunction_def, tsum_eq_zero_iff]
+  rintro ⟨t, -⟩
+  have hleaf : 0 ∈ t.degrees := by
+    rw [← List.count_pos_iff, ← leafCount_forgetPlane]
+    exact t.forgetPlane.one_le_leafCount
+  rw [weight_def]
+  exact List.prod_eq_zero (List.mem_map.2 ⟨0, hleaf, h⟩)
+
+/-- When `w` charges no positive integer, the partition function at every size `n ≠ 1` vanishes,
+since a tree with at least two vertices has a vertex with a child. At `n = 1` it is `w 0`. -/
+theorem partitionFunction_eq_zero_of_forall_ne_zero_apply_eq_zero {w : ℕ → ℝ≥0∞}
+    (h : ∀ k ≠ 0, w k = 0) {n : ℕ} (hn : n ≠ 1) : partitionFunction w n = 0 := by
+  rw [partitionFunction_def, tsum_eq_zero_iff]
+  rintro ⟨t, ht⟩
+  have hsum := t.sum_degrees_add_one
+  obtain ⟨k, hk, hk0⟩ : ∃ k ∈ t.degrees, k ≠ 0 := by
+    by_contra! h0
+    have := List.sum_eq_zero h0
+    lia
+  rw [weight_def]
+  exact List.prod_eq_zero (List.mem_map.2 ⟨k, hk, h k hk0⟩)
 
 /-- Tilting the weights by `a * b ^ k` multiplies the weight of a tree with `n` vertices by
 `a ^ n * b ^ (n - 1)`: one factor `a` for each vertex and one factor `b` for each edge. -/

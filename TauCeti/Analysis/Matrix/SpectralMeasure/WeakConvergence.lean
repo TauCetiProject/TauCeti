@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.SpectralMeasure.RankPerturbation
+public import TauCeti.Analysis.Matrix.SpectralMeasure.ResolventStability
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cdf
+import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
 
 /-!
-# Weak spectral limits under low-rank perturbations
+# Weak spectral limits under low-rank and Frobenius-small perturbations
 
 Hermitian matrix families whose difference has rank negligible compared with their dimension
 have the same weak spectral limits. In particular, adding a uniformly bounded-rank Hermitian
@@ -17,6 +19,10 @@ matrix preserves a weak spectral limit as the dimension tends to infinity. There
 the operator norm of the perturbation and no atomlessness assumption on the limiting measure.
 This allows truncations and finite-rank spikes to be removed when proving global spectral laws;
 it does not assert stability of extreme eigenvalues.
+
+Likewise, families whose difference has Frobenius norm negligible compared with the square root
+of their dimension have the same weak spectral limits, by the Frobenius-norm stability of the
+resolvent transform. This allows perturbations whose entries are small on average to be removed.
 
 The index types of the matrices may vary, and convergence is along any countably generated
 filter. Applied at each sample point, the results also preserve almost-sure weak spectral limits
@@ -74,5 +80,25 @@ theorem tendsto_spectralMeasure_add_iff_of_rank_le
     ((tendsto_const_div_atTop_nhds_zero_nat (r : ℝ)).comp hdim)
   filter_upwards [hrank] with i hi
   exact div_le_div_of_nonneg_right (Nat.cast_le.mpr hi) (Nat.cast_nonneg _)
+
+open scoped Matrix.Norms.Frobenius in
+/-- A perturbation whose Frobenius norm divided by the square root of the matrix dimension tends
+to zero preserves, in both directions, weak convergence of the empirical spectral measures. The
+entries of the perturbation need not be uniformly small, and the limiting law may have atoms. -/
+theorem tendsto_spectralMeasure_iff_of_frobenius_norm_sub_div_sqrt_card_tendsto_zero
+    (A B : (i : ι) → Matrix (n i) (n i) 𝕜)
+    (hA : ∀ i, (A i).IsHermitian) (hB : ∀ i, (B i).IsHermitian)
+    (h : Tendsto (fun i ↦ ‖A i - B i‖ / Real.sqrt (Fintype.card (n i))) l (𝓝 0)) :
+    Tendsto (fun i ↦ (A i).spectralMeasure (hA i)) l (𝓝 μ) ↔
+      Tendsto (fun i ↦ (B i).spectralMeasure (hB i)) l (𝓝 μ) := by
+  rw [ProbabilityMeasure.tendsto_iff_tendsto_resolventTransform,
+    ProbabilityMeasure.tendsto_iff_tendsto_resolventTransform]
+  refine forall_congr' fun z ↦ forall_congr' fun hz ↦ tendsto_iff_of_dist ?_
+  -- The resolvent transforms differ by at most `|Im z|⁻² ‖A - B‖ / √(card n)`.
+  have hbound := (h.const_mul (|z.im|⁻¹ ^ 2)).congr fun i ↦ (mul_div_assoc _ _ _).symm
+  rw [mul_zero] at hbound
+  refine squeeze_zero (fun _ ↦ dist_nonneg) (fun i ↦ ?_) hbound
+  rw [dist_eq_norm]
+  exact norm_resolventTransform_spectralMeasure_sub_le_frobenius (hA i) (hB i) hz.ne'
 
 end Matrix
