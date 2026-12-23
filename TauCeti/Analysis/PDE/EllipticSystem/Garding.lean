@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.EllipticSystem.EnergyForm
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TestFunction.Pi
 import TauCeti.Analysis.Matrix.ContinuousBilinearForm
-import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.Analysis.PDE.EllipticSystem.Hadamard
 import TauCeti.Analysis.PDE.EllipticSystem.Legendre
@@ -313,13 +312,14 @@ theorem garding_systemEnergyForm_self_of_legendre {mu : Measure (EuclideanSpace 
       (hAx (gradMatrix u x)) (hbx (gradMatrix u x)) (hcx (valueVec u x))
 
 /-- **Gårding's inequality under the Legendre condition, with entrywise bounds.** For `λ > 0` and
-`M` there is `β`, depending only on `λ`, `M`, `N` and `d`, with the following property. On every
-open set `Ω`, if `A` is measurable, essentially bounded and satisfies the Legendre condition with
-constant `λ` almost everywhere, and `b`, `c` are measurable with entries bounded by `M` almost
-everywhere, then `B(u, u) ≥ (λ/2) ‖∇u‖²_{L²(Ω)} - β ‖u‖²_{L²(Ω)}` for every `u ∈ H¹(Ω)^N`. -/
-theorem exists_garding_of_legendre (mu : Measure (EuclideanSpace ℝ ι)) [mu.IsAddHaarMeasure]
-    (M : ℝ) (hlam : 0 < lam) :
-    ∃ β : ℝ, ∀ (Omega : Opens (EuclideanSpace ℝ ι))
+`M` there is `β`, depending only on `λ`, `M`, `N` and `d`, with the following property. For every
+additive Haar measure and on every open set `Ω`, if `A` is measurable, essentially bounded and
+satisfies the Legendre condition with constant `λ` almost everywhere, and `b`, `c` are measurable
+with entries bounded by `M` almost everywhere, then
+`B(u, u) ≥ (λ/2) ‖∇u‖²_{L²(Ω)} - β ‖u‖²_{L²(Ω)}` for every `u ∈ H¹(Ω)^N`. -/
+theorem exists_garding_of_legendre (M : ℝ) (hlam : 0 < lam) :
+    ∃ β : ℝ, ∀ (mu : Measure (EuclideanSpace ℝ ι)) [mu.IsAddHaarMeasure]
+      (Omega : Opens (EuclideanSpace ℝ ι))
       (A : EuclideanSpace ℝ ι → Matrix (κ × ι) (κ × ι) ℝ)
       (b : EuclideanSpace ℝ ι → Matrix κ (κ × ι) ℝ) (c : EuclideanSpace ℝ ι → Matrix κ κ ℝ),
       (∀ q q', MemLp (fun x ↦ A x q q') ⊤ (mu.restrict Omega)) →
@@ -333,7 +333,7 @@ theorem exists_garding_of_legendre (mu : Measure (EuclideanSpace ℝ ι)) [mu.Is
           systemEnergyForm A b c u u := by
   set N : ℝ := (Fintype.card κ : ℝ)
   set D : ℝ := (Fintype.card (κ × ι) : ℝ)
-  refine ⟨N * D * M ^ 2 / (2 * lam) + N * |M|, fun Omega A b c hA hbm hcm hb hc hAl u ↦ ?_⟩
+  refine ⟨N * D * M ^ 2 / (2 * lam) + N * |M|, fun mu _ Omega A b c hA hbm hcm hb hc hAl u ↦ ?_⟩
   -- `b` has operator norm at most `√(N D) |M|`.
   have hK : (√(N * D) * M) ^ 2 = N * D * M ^ 2 := by
     rw [mul_pow, Real.sq_sqrt (by positivity)]
