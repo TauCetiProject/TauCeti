@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
 public import TauCeti.Algebra.Module.Torsion.Int
+public import Mathlib.Algebra.Module.Lattice.Full
 import Mathlib.Analysis.Real.Cardinality
 import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Algebra.Module.Lattice
@@ -44,6 +45,12 @@ finiteness for injective `f` is already given by `ZLattice.finite_quotient_comap
 when `det f ≠ 0`, the formula gives its order; when `det f = 0`, that kernel is infinite and both
 sides are `0`.
 
+Over `ℚ` the same holds for a full `ℤ`-lattice `L` of a `ℚ`-vector space and a `ℚ`-linear `f` with
+`f L ⊆ L`: `[f⁻¹ L : L] = |det f|` (`Submodule.relIndex_comap_eq_abs_det`). When `det f = 0`, a
+nonzero `v ∈ ker f` has all its rational multiples in `f⁻¹ L`, while a finite index `N` would put
+`N t v` in `L` for every rational `t`, which a nonzero coordinate of `v` in a basis of `L` rules
+out.
+
 ## Main results
 
 * `ZLattice.finite_quotient_comap_of_injective`: `f⁻¹ L / L` is finite for any injective `f` with
@@ -56,6 +63,8 @@ sides are `0`.
   modulo `L`.
 * `ZLattice.natCard_quotient_comap_eq_normSq_det`: `Nat.card (f⁻¹ L / L) = |det f|²` for a full
   lattice `L` in a finite-dimensional complex space and a complex linear `f` with `f L ⊆ L`.
+* `Submodule.relIndex_comap_eq_abs_det`: `[f⁻¹ L : L] = |det f|` for a full `ℤ`-lattice `L` of a
+  `ℚ`-vector space and a `ℚ`-linear `f` with `f L ⊆ L`.
 * `ZLattice.comapProdEquiv`: product equivalence `L × (f⁻¹ L / L) ≃ L`, `(m, z) ↦ f (z.out + m)`,
   for an injective `f` in finite dimension with `f L ⊆ L`.
 
@@ -201,7 +210,7 @@ theorem natCard_quotient_comap_eq_normSq_det [DiscreteTopology L] [IsZLattice �
   have : FiniteDimensional ℝ E := Module.Finite.trans ℂ E
   rw [← ZLattice.comap_restrictScalars ℝ,
     natCard_quotient_comap_eq_abs_det L (f := f.restrictScalars ℝ) hf,
-    abs_of_nonneg (LinearMap.det_restrictScalars_nonneg f), LinearMap.det_restrictScalars_eq_normSq]
+    LinearMap.abs_det_restrictScalars_eq_normSq]
 
 end Complex
 
@@ -261,3 +270,54 @@ theorem comapProdEquiv_apply (hf : ∀ l ∈ L, f l ∈ L) (hinj : Function.Inje
 end ProdEquiv
 
 end ZLattice
+
+namespace Submodule
+
+variable {V : Type*} [AddCommGroup V] [Module ℚ V]
+
+/-- **The index of a full lattice in its preimage, over `ℚ`.** If a `ℚ`-linear endomorphism `f` of
+`V` maps a full `ℤ`-lattice `L` into itself, then `L` has index `|det f|` in `f⁻¹ L`. When
+`det f = 0` the index is infinite and both sides are `0`. -/
+theorem relIndex_comap_eq_abs_det (L : Submodule ℤ V) [L.IsFullLattice ℚ] {f : V →ₗ[ℚ] V}
+    (hf : ∀ y ∈ L, f y ∈ L) :
+    (L.toAddSubgroup.relIndex (L.comap (f.restrictScalars ℤ)).toAddSubgroup : ℚ) =
+      |LinearMap.det f| := by
+  have := Submodule.IsLattice.free ℚ L
+  have := Submodule.IsLattice.finite ℚ L
+  have := Module.Finite.of_isFullLattice (A := ℚ) L
+  let b := Module.Free.chooseBasis ℤ L
+  rcases eq_or_ne (LinearMap.det f) 0 with hdet | hdet
+  · rw [hdet, abs_zero, Nat.cast_eq_zero]
+    by_contra hN
+    set N := L.toAddSubgroup.relIndex (L.comap (f.restrictScalars ℤ)).toAddSubgroup
+    obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+      (LinearMap.bot_lt_ker_of_det_eq_zero hdet).ne'
+    let e := b.extendOfIsFullLattice ℚ
+    obtain ⟨i, hi⟩ := not_forall.mp (mt e.forall_coord_eq_zero_iff.mp hv0)
+    obtain ⟨t, ht⟩ : ∃ t : ℚ, t = (2 * N * e.coord i v)⁻¹ := ⟨_, rfl⟩
+    -- `t • v ∈ f⁻¹ L`, so `N • t • v ∈ L`
+    have hmem : t • v ∈ (L.comap (f.restrictScalars ℤ)).toAddSubgroup := by
+      rw [Submodule.mem_toAddSubgroup, Submodule.mem_comap, LinearMap.restrictScalars_apply,
+        map_smul, LinearMap.mem_ker.mp hv, smul_zero]
+      exact L.zero_mem
+    have hL : ((N : ℚ) * t) • v ∈ L := by
+      rw [← smul_smul, Nat.cast_smul_eq_nsmul]
+      exact L.toAddSubgroup.nsmul_relIndex_mem hmem
+    -- its `i`-th coordinate is both `1 / 2` and an integer
+    have hcoord := b.extendOfIsFullLattice_repr_coe ℚ ⟨_, hL⟩ i
+    rw [map_smul, smul_apply, smul_eq_mul, ← e.coord_apply] at hcoord
+    have h2 : (2 : ℚ) * (b.repr ⟨_, hL⟩ i : ℤ) = 1 := by
+      rw [← eq_intCast (algebraMap ℤ ℚ), ← hcoord, ht]
+      field_simp
+    exact absurd (by exact_mod_cast h2 : (2 : ℤ) * b.repr ⟨_, hL⟩ i = 1) (by omega)
+  · have h : L.toAddSubgroup.relIndex (L.comap (f.restrictScalars ℤ)).toAddSubgroup =
+        (LinearMap.det ((f.restrictScalars ℤ).restrict hf)).natAbs := by
+      rw [← Submodule.natCard_quotient_submoduleOf, ← LinearMap.det_toMatrix b,
+        ← LinearMap.index_range_eq_natAbs_det_toMatrix b b]
+      -- the quotient by the underlying subgroup is by definition the module quotient
+      exact L.natCard_quotient_comap_eq_index_range_restrict_of_bijective (g := f.restrictScalars ℤ)
+        hf (LinearMap.equivOfDetNeZero f hdet).bijective
+    rw [h, Nat.cast_natAbs, Int.cast_abs, ← eq_intCast (algebraMap ℤ ℚ),
+      ← LinearMap.det_eq_algebraMap_det_of_isFullLattice f _ fun _ ↦ rfl]
+
+end Submodule

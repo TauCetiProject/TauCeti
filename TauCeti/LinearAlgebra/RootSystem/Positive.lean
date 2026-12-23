@@ -800,13 +800,24 @@ theorem ncard_negRoots_eq_ncard_posRoots :
   exact Set.ncard_image_of_injective _ (reflectionPerm_self_involutive P).injective
 
 /-- The numbers of positive and negative roots add up to the total number of roots. -/
-theorem ncard_posRoots_add_ncard_negRoots [Finite ι] :
+theorem ncard_posRoots_add_ncard_negRoots :
     (posRoots P b).ncard + (negRoots P b).ncard = Nat.card ι := by
   rw [← compl_posRoots]
-  exact Set.ncard_add_ncard_compl _
+  rcases finite_or_infinite ι with _ | _
+  · exact Set.ncard_add_ncard_compl _
+  -- For infinite `ι` both sets are infinite, as root negation exchanges them, so all terms are `0`.
+  have hinj := (reflectionPerm_self_involutive P).injective.injOn (s := posRoots P b)
+  have himage := image_reflectionPerm_self_posRoots P b
+  rw [← compl_posRoots] at himage
+  have hinf : (posRoots P b).Infinite := fun h ↦
+    Set.infinite_univ (α := ι) (by
+      rw [← Set.union_compl_self (posRoots P b), ← himage]
+      exact h.union (h.image _))
+  have hinf' : (posRoots P b)ᶜ.Infinite := himage ▸ hinf.image hinj
+  rw [hinf.ncard, hinf'.ncard, Nat.card_eq_zero_of_infinite]
 
 /-- Twice the number of positive roots is the total number of roots. -/
-theorem two_mul_ncard_posRoots [Finite ι] :
+theorem two_mul_ncard_posRoots :
     2 * (posRoots P b).ncard = Nat.card ι := by
   calc
     2 * (posRoots P b).ncard =
@@ -815,8 +826,8 @@ theorem two_mul_ncard_posRoots [Finite ι] :
       rw [ncard_negRoots_eq_ncard_posRoots P b]
     _ = Nat.card ι := ncard_posRoots_add_ncard_negRoots P b
 
-/-- Exactly half of a finite root index type consists of positive roots. -/
-theorem ncard_posRoots_eq_natCard_div_two [Finite ι] :
+/-- Exactly half of the roots are positive. For an infinite root index type both sides are `0`. -/
+theorem ncard_posRoots_eq_natCard_div_two :
     (posRoots P b).ncard = Nat.card ι / 2 :=
   Nat.eq_div_of_mul_eq_right (by norm_num) (two_mul_ncard_posRoots P b)
 

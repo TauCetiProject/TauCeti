@@ -11,7 +11,6 @@ import Mathlib.Analysis.LocallyConvex.HahnBanach
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
-import TauCeti.Probability.Moments.CondVar
 
 /-!
 # Martingale closure properties, division by a process, norms, and submartingale bounds
@@ -31,6 +30,9 @@ integral:
 * multiplying a martingale by a random scalar measurable at every time preserves the
   martingale property when the products are integrable, in particular for bounded scalars
   (`MeasureTheory.Martingale.smul_of_stronglyMeasurable`, `MeasureTheory.Martingale.bdd_smul`);
+* pairing a later martingale value with a function known at time `i`, through a continuous bilinear
+  map, and conditioning on `ℱ i` replaces the later value by the value at time `i`
+  (`MeasureTheory.Martingale.condExp_bilin_left`);
 * restricting a martingale to an event measurable at every time preserves the martingale
   property (`MeasureTheory.Martingale.indicator`), and so does restricting the measure to such an
   event when the measure is σ-finite on every level (`MeasureTheory.Martingale.restrict`);
@@ -70,13 +72,10 @@ martingale is a submartingale (`MeasureTheory.Martingale.norm`), a continuous li
 Banach spaces sends martingales to martingales (`ContinuousLinearMap.martingale_comp`), and raising
 an almost everywhere nonnegative real submartingale — in particular the norm of a Banach-valued
 martingale — to an integrable power `p ≥ 1` gives a submartingale
-(`MeasureTheory.Submartingale.rpow` and `MeasureTheory.Martingale.norm_rpow`). A square-integrable
-real martingale has conditional square equal to its current square plus the conditional square
-of its future increment (`MeasureTheory.Martingale.condExp_sq`), and the integral of its squared
-increment on an earlier event equals the integral of the difference of its squares
-(`MeasureTheory.Martingale.setIntegral_sub_sq`). For a real submartingale,
-multiplication by a nonnegative position known at an earlier date preserves the expectation
-inequality when both products are integrable (`MeasureTheory.Submartingale.integral_mul_le`).
+(`MeasureTheory.Submartingale.rpow` and `MeasureTheory.Martingale.norm_rpow`). For a real
+submartingale, multiplication by a nonnegative position known at an earlier date preserves the
+expectation inequality when both products are integrable
+(`MeasureTheory.Submartingale.integral_mul_le`).
 In particular, positions need not be bounded. For levels `b ≤ a`, the positive part of a real
 submartingale minus `a` lies below the conditional expectation of the positive part of its later
 value minus `b` (`MeasureTheory.Submartingale.max_sub_le_condExp`). A predictable height times a
@@ -85,7 +84,8 @@ later martingale increment has mean zero when the product is integrable
 `MeasureTheory.Martingale.integral_smul_sub_eq_zero` and a form for any continuous bilinear pairing
 `MeasureTheory.Martingale.integral_bilin_sub_eq_zero`. Martingale values inherit deterministic
 norm bounds and, for `p ≥ 1`, Lᵖ integrability from later values
-(`MeasureTheory.Martingale.ae_norm_le_of_le`, `MeasureTheory.Martingale.memLp_of_le`).
+(`MeasureTheory.Martingale.ae_norm_le_of_le`, `MeasureTheory.Martingale.memLp_of_le`), and for
+`p ≥ 1` their `Lᵖ` seminorms increase with time (`MeasureTheory.Martingale.eLpNorm_monotone`).
 A martingale value vanishes a.e. at any date whose filtration trim is not sigma-finite
 (`MeasureTheory.Martingale.ae_eq_zero_of_not_sigmaFinite`).
 Shorter increments with the same starting date inherit deterministic norm bounds
@@ -431,6 +431,20 @@ theorem Martingale.bdd_smul (hX : Martingale X ℱ μ) {c : Ω → ℝ}
   intro t
   exact (hX.integrable t).bdd_smul C ((hc t).mono (ℱ.le t)).aestronglyMeasurable hbound
 
+omit [CompleteSpace E] in
+/-- Given the past at time `i`, a martingale value at a later time `j` paired with a function `ξ`
+known at time `i` can be replaced by the value at time `i`:
+`E[B ξ (Z j) | ℱ i] = B ξ (Z i)`. -/
+theorem Martingale.condExp_bilin_left {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [CompleteSpace F] [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+    {Z : ι → Ω → F} (hZ : Martingale Z ℱ μ) (B : E →L[ℝ] F →L[ℝ] G) {i j : ι} (hij : i ≤ j)
+    {ξ : Ω → E} (hξ : AEStronglyMeasurable[ℱ i] ξ μ)
+    (hint : Integrable (fun ω ↦ B (ξ ω) (Z j ω)) μ) :
+    μ[fun ω ↦ B (ξ ω) (Z j ω) | ℱ i] =ᵐ[μ] fun ω ↦ B (ξ ω) (Z i ω) := by
+  filter_upwards [condExp_bilin_of_aestronglyMeasurable_left B hξ hint (hZ.integrable j),
+    hZ.condExp_ae_eq hij] with ω h₁ h₂
+  rw [h₁, h₂]
+
 /-- The norm of a Banach-valued martingale is a submartingale. -/
 theorem Martingale.norm (hX : Martingale X ℱ μ) :
     Submartingale (fun t ω => ‖X t ω‖) ℱ μ := by
@@ -469,6 +483,11 @@ theorem Martingale.exists_finiteDimensional_martingale {𝕜 : Type*} [RCLike �
 theorem Martingale.memLp_of_le (hX : Martingale X ℱ μ) {i j : ι} (hij : i ≤ j)
     {p : ℝ≥0∞} (hp : 1 ≤ p) (hj : MemLp (X j) p μ) : MemLp (X i) p μ :=
   (hj.condExp (m := ℱ i) hp).ae_eq (hX.condExp_ae_eq hij)
+
+/-- For `p ≥ 1`, the `Lᵖ` seminorms of the values of a martingale increase with time. -/
+theorem Martingale.eLpNorm_monotone (hX : Martingale X ℱ μ) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    Monotone fun t ↦ eLpNorm (X t) p μ := fun _ t hst ↦
+  (eLpNorm_congr_ae (hX.condExp_ae_eq hst)).symm.trans_le (eLpNorm_condExp_le_eLpNorm (X t) hp)
 
 omit [CompleteSpace E] in
 /-- A martingale value vanishes almost everywhere if the measure trimmed to the filtration at
@@ -539,50 +558,6 @@ theorem Martingale.norm_rpow (hX : Martingale X ℱ μ) {p : ℝ} (hp : 1 ≤ p)
     (hint : ∀ t, Integrable (fun ω ↦ ‖X t ω‖ ^ p) μ) :
     Submartingale (fun t ω ↦ ‖X t ω‖ ^ p) ℱ μ :=
   hX.norm.rpow (fun _ ↦ .of_forall fun _ ↦ norm_nonneg _) hp hint
-
-open scoped ProbabilityTheory in
-/-- The conditional square of a square-integrable real martingale value is
-the current square plus the conditional square of the future increment. -/
-theorem Martingale.condExp_sq (hY : Martingale Y ℱ μ) {i j : ι}
-    (hij : i ≤ j) (hj : MemLp (Y j) 2 μ) :
-    μ[fun ω ↦ Y j ω ^ 2 | ℱ i] =ᵐ[μ]
-      fun ω ↦ Y i ω ^ 2 + μ[fun ω ↦ (Y j ω - Y i ω) ^ 2 | ℱ i] ω := by
-  have hc := hY.condExp_ae_eq hij
-  -- The conditional variance of `Y j` given `ℱ i`, centred at `μ[Y j | ℱ i] = Y i`.
-  have hvar : Var[Y j; μ | ℱ i] =ᵐ[μ] μ[fun ω ↦ (Y j ω - Y i ω) ^ 2 | ℱ i] :=
-    ProbabilityTheory.condVar_ae_eq_condExp_sub_sq_of_condExp_ae_eq hc
-  filter_upwards [ProbabilityTheory.condVar_ae_eq_condExp_sq_sub_sq_condExp' (ℱ.le i) hj, hvar, hc]
-    with ω h₁ h₂ h₃
-  simp only [Pi.sub_apply, Pi.pow_apply] at h₁
-  rw [Pi.pow_def] at h₁
-  rw [← h₂, h₁, h₃]
-  ring
-
-/-- On any event known at time `i`, the integral of the squared increment `(Y j - Y i) ^ 2` of
-a square-integrable real martingale equals the integral of the difference of squares
-`Y j ^ 2 - Y i ^ 2`. -/
-theorem Martingale.setIntegral_sub_sq (hY : Martingale Y ℱ μ) {i j : ι} (hij : i ≤ j)
-    (hj : MemLp (Y j) 2 μ) {A : Set Ω} (hA : MeasurableSet[ℱ i] A) :
-    ∫ ω in A, (Y j ω - Y i ω) ^ 2 ∂μ = ∫ ω in A, (Y j ω ^ 2 - Y i ω ^ 2) ∂μ := by
-  by_cases hμ : SigmaFinite (μ.trim (ℱ.le i))
-  · have hi : MemLp (Y i) 2 μ :=
-      (hj.condExp (m := ℱ i) one_le_two).ae_eq (hY.condExp_ae_eq hij)
-    have hj2 : Integrable (fun ω ↦ Y j ω ^ 2) μ := hj.integrable_sq
-    have hi2 : Integrable (fun ω ↦ Y i ω ^ 2) μ := hi.integrable_sq
-    have hdiff2 : Integrable (fun ω ↦ (Y j ω - Y i ω) ^ 2) μ := (hj.sub hi).integrable_sq
-    have hint := setIntegral_congr_ae (ℱ.le i A hA)
-      ((hY.condExp_sq hij hj).mono fun _ hω _ ↦ hω)
-    rw [setIntegral_condExp (ℱ.le i) hj2 hA,
-      integral_add hi2.integrableOn integrable_condExp.integrableOn,
-      setIntegral_condExp (ℱ.le i) hdiff2 hA] at hint
-    rw [integral_sub hj2.integrableOn hi2.integrableOn, hint, add_sub_cancel_left]
-  · have hc := hY.condExp_ae_eq hij
-    rw [condExp_of_not_sigmaFinite (ℱ.le i) hμ] at hc
-    have hcongr : ∀ g : Ω → ℝ, (∀ ω, Y i ω = 0 → g ω = Y j ω ^ 2) →
-        ∫ ω in A, g ω ∂μ = ∫ ω in A, Y j ω ^ 2 ∂μ := fun g hg ↦
-      setIntegral_congr_ae (ℱ.le i A hA) (hc.symm.mono fun ω hω _ ↦ hg ω (by simpa using hω))
-    exact (hcongr _ fun ω hω ↦ by simp [hω]).trans
-      (hcongr _ fun ω hω ↦ by simp [hω]).symm
 
 /-- A nonnegative position known at time `i` preserves a submartingale's expectation inequality
 between `i` and `j`, provided its products with both values are integrable. -/

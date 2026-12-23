@@ -112,6 +112,15 @@ theorem isolates_of_le (h : IsIsolatingRank ρ) {c d : RelationalConfiguration L
     isoSetoid L ℕ c d :=
   h.isolates (bfEquivSetoid_anti hc hcd)
 
+/-- Whether an isolating rank exceeds `α` is constant on each level-`α` class.
+Indeed, a member of rank at most `α` forces the whole class to be isomorphic to it. -/
+theorem lt_iff_of_bfEquivSetoid (h : IsIsolatingRank ρ) {c d : RelationalConfiguration L ℕ}
+    {α : Ordinal.{0}} (hcd : bfEquivSetoid L ℕ α c d) : α < ρ c ↔ α < ρ d := by
+  rw [← not_le, ← not_le]
+  apply not_congr
+  exact ⟨fun hc => (h.iso_invariant (h.isolates_of_le hc hcd)) ▸ hc,
+    fun hd => (h.iso_invariant (h.isolates_of_le hd ((bfEquivSetoid L ℕ α).symm' hcd))) ▸ hd⟩
+
 /-- Raising an isolating rank to an invariant countable rank preserves isolation. -/
 theorem of_le (h : IsIsolatingRank ρ) (hle : ρ ≤ σ)
     (hinv : ∀ ⦃c d⦄, isoSetoid L ℕ c d → σ c = σ d)

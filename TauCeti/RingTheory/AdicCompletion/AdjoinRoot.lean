@@ -11,18 +11,25 @@ public import Mathlib.RingTheory.Regular.RegularSequence
 
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.AlgHom
+import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
-# Principal-adic completion of the affine blowup `A[X] / (p X - ξ)`
+# Adic completeness and completion of `A[X] / (f)`
 
-For a commutative ring `A` and elements `p, ξ : A`, consider `S = AdjoinRoot (C p * X - C ξ)` and
-its `(p)`-adic completion `Â = AdicCompletion (Ideal.span {AdjoinRoot.of _ p}) S`, the general
-algebraic model of Colmez's period ring `A_max`.
+For a monic polynomial `f` over an `I`-adically complete ring `A`, the quotient `AdjoinRoot f` is
+finite and free over `A`, hence complete for the extension of `I`.
+
+The affine blowup `A[X] / (p X - ξ)` is in general not finite over `A`. For a commutative ring `A`
+and elements `p, ξ : A`, consider `S = AdjoinRoot (C p * X - C ξ)` and its `(p)`-adic completion
+`Â = AdicCompletion (Ideal.span {AdjoinRoot.of _ p}) S`, the general algebraic model of Colmez's
+period ring `A_max`.
 
 ## Main definitions and results
 
+* `Polynomial.Monic.isAdicComplete_adjoinRoot`: for `f` monic over an `I`-adically complete ring,
+  `AdjoinRoot f` is complete for the extension of `I`.
 * `AdicCompletion.algebraMap_mul_root_eq_adjoinRoot_C_mul_X_sub_C`: `p · (ξ / p) = ξ` in `Â`.
 * `RingTheory.Sequence.IsWeaklyRegular.isSMulRegular_adicCompletion_adjoinRoot_C_mul_X_sub_C`,
   `RingTheory.Sequence.IsWeaklyRegular.isRegular_adicCompletion_adjoinRoot_C_mul_X_sub_C`:
@@ -51,6 +58,15 @@ algebraic model of Colmez's period ring `A_max`.
 public section
 
 open AdicCompletion Polynomial
+
+/-- For a monic polynomial `f` over an `I`-adically complete ring `A`, the finite free `A`-algebra
+`AdjoinRoot f` is complete for the extension of `I`. -/
+theorem Polynomial.Monic.isAdicComplete_adjoinRoot {A : Type*} [CommRing A] {f : A[X]}
+    (hf : f.Monic) (I : Ideal A) [IsAdicComplete I A] :
+    IsAdicComplete (I.map (algebraMap A (AdjoinRoot f))) (AdjoinRoot f) := by
+  have := hf.free_adjoinRoot
+  have := hf.finite_adjoinRoot
+  exact (IsAdicComplete.map_algebraMap_iff _ _).mpr (.of_finite_projective I (AdjoinRoot f))
 
 section
 

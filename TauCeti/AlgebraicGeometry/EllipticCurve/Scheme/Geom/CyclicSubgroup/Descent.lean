@@ -27,6 +27,8 @@ covering of the old one.
 
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isCyclicSubgroup_comap_iff`: cyclic subgroups
   descend along surjective fppf base changes.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isCyclicSubgroup_comap_iff_of_isPullback`: the same,
+  for two base changes of an elliptic curve whose bases are related by a surjective fppf morphism.
 
 ## References
 
@@ -90,6 +92,24 @@ theorem isCyclicSubgroup_comap_iff [Surjective f] [Flat f]
   refine ⟨E₁, g₁ ≫ g, hg₁.paste_horiz hg, h0₂, P, hP, ?_⟩
   rw [Scheme.IdealSheafData.comap_comp]
   exact hI
+
+/-- Let `E₂` be a base change of `E` along `v : T₂ ⟶ S`, and let `v` factor through `t : T ⟶ S` by a
+surjective flat morphism `p` locally of finite presentation. Then the inverse image of `I` in `E₂`
+is a cyclic subgroup of order `N` exactly when its inverse image in the base change of `E` along `t`
+is. This is `EllipticCurveGeom.isCyclicSubgroup_comap_iff` applied to the comparison map from `E₂`
+to the base change of `E` along `t`. -/
+theorem isCyclicSubgroup_comap_iff_of_isPullback {T T₂ : Scheme.{u}} (t : T ⟶ S)
+    {E₂ : EllipticCurveGeom T₂} {g₂ : E₂.carrier ⟶ E.carrier} {v : T₂ ⟶ S}
+    (hg₂ : IsPullback g₂ E₂.structureMap E.structureMap v) (h0₂ : E₂.zero ≫ g₂ = v ≫ E.zero)
+    (p : T₂ ⟶ T) [Surjective p] [Flat p] [LocallyOfFinitePresentation p] (hp : p ≫ t = v)
+    {I : E.carrier.IdealSheafData} {N : ℕ} :
+    E₂.IsCyclicSubgroup (I.comap g₂) N ↔
+      (E.baseChange t).IsCyclicSubgroup
+        (I.comap ((E.baseChangeIso t).hom ≫ pullback.fst _ _)) N := by
+  rw [← baseChangeLift_fst (E.isPullback_baseChange t) hg₂.toCommSq hp,
+    Scheme.IdealSheafData.comap_comp]
+  exact isCyclicSubgroup_comap_iff (isPullback_baseChangeLift _ hg₂ hp)
+    (zero_baseChangeLift _ _ hp (by simp) h0₂)
 
 end EllipticCurveGeom
 
