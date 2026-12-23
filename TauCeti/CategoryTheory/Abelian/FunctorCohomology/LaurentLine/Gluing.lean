@@ -21,9 +21,10 @@ import TauCeti.CategoryTheory.Limits.Types.Products
 Let `R` be a commutative ring, `G` a linearly ordered additive commutative group with nonnegative
 cone `G₊`, `ψ` an endofunctor of `R`-algebras and `T : C ⥤ CommAlgCat R`. The gluing morphism
 `CategoryTheory.LaurentLine.gluing T ψ : ℤ[torus ⊔ point] ⟶ ℤ[two discs]` of the cover of the
-Laurent line by two discs is an `Ext`-equivalence for coefficients `T ⋙ F` when `ψ ⋙ F` is an
-additive functor of the underlying `R`-module and the comparison along `T` is bijective for the
-functors of points of the four algebras `ψ R`, `ψ R[G]` and `ψ R[G₊]` (twice).
+Laurent line by two discs is an `Ext`-equivalence for every coefficient `F'` with a comparison
+`β : T ⋙ F ⟶ F'` when `ψ ⋙ F` is an additive functor of the underlying `R`-module and the
+comparison `(T, β)` is bijective for the functors of points of the four algebras `ψ R`, `ψ R[G]`
+and `ψ R[G₊]` (twice). Taking `β = 𝟙 _` gives the case `F' = T ⋙ F`.
 
 On `R`-algebras themselves (`T = 𝟭 _`) the source and target are sums of corepresentable functors,
 so they have no `Ext` in positive degrees, and in degree `0` the gluing morphism induces the map
@@ -51,9 +52,10 @@ transfer the equivalence from `𝟭 _` to `T`.
   `bijective_gluingValueMap_of_iso`, `isExtEquivFor_gluing_id_of_iso`: this holds when `ψ ⋙ F` is
   an additive functor of the underlying module.
 * `CategoryTheory.LaurentLine.isExtComparisonBijective_pointsSum`,
-  `isExtEquivFor_gluing_of_isExtComparisonBijective`: transfer of the equivalence along `T`.
+  `isExtEquivFor_gluing_of_isExtComparisonBijective`: transfer of the equivalence along a
+  comparison `(T, β)` with `β : T ⋙ F ⟶ F'`.
 * `CategoryTheory.LaurentLine.isExtEquivFor_gluing_of_iso`: the gluing morphism along `T` is an
-  `Ext`-equivalence for `T ⋙ F`.
+  `Ext`-equivalence for `F'`.
 
 ## Provenance
 
@@ -294,8 +296,8 @@ variable [HasExt.{t} (CommAlgCat.{w} R ⥤ AddCommGrpCat.{max w w'})]
   [EnoughInjectives (CommAlgCat.{w} R ⥤ AddCommGrpCat.{max w w'})]
   [EnoughInjectives (C ⥤ AddCommGrpCat.{max w w'})]
 
-/-- If the comparison along `T` is bijective for each of the functors of points
-`Hom(B b, -)`, then it is bijective for their disjoint union `pointsSum (𝟭 _) B`. -/
+/-- Let `β : T ⋙ F ⟶ F'`. If the comparison `(T, β)` is bijective for each of the functors of
+points `Hom(B b, -)`, then it is bijective for their disjoint union `pointsSum (𝟭 _) B`. -/
 theorem isExtComparisonBijective_pointsSum {F : CommAlgCat.{w} R ⥤ AddCommGrpCat.{max w w'}}
     {F' : C ⥤ AddCommGrpCat.{max w w'}} (β : T ⋙ F ⟶ F') (B : Bool → CommAlgCat.{w} R)
     (h : ∀ b, Functor.IsExtComparisonBijective.{t, t'} T β
@@ -307,10 +309,10 @@ theorem isExtComparisonBijective_pointsSum {F : CommAlgCat.{w} R ⥤ AddCommGrpC
     (pointsSumComparison.{w'} T B) (fun b ↦ 𝟙 _)
     (fun b ↦ by ext c x; exact (pointsSumComparison_app T B c _).symm) h
 
-/-- **Transfer of the gluing equivalence along `T`.** If the gluing morphism of `𝟭 _` is an
-`Ext`-equivalence for `F` on `R`-algebras, and the comparison along `T` is bijective for the
-functors of points of the four algebras `ψ (torusOrPoint R G b)` and `ψ (twoDiscs R G b)`, then the
-gluing morphism along `T` is an `Ext`-equivalence for `T ⋙ F`. -/
+/-- **Transfer of the gluing equivalence along `T`.** Let `β : T ⋙ F ⟶ F'`. If the gluing
+morphism of `𝟭 _` is an `Ext`-equivalence for `F` on `R`-algebras, and the comparison `(T, β)` is
+bijective for the functors of points of the four algebras `ψ (torusOrPoint R G b)` and
+`ψ (twoDiscs R G b)`, then the gluing morphism along `T` is an `Ext`-equivalence for `F'`. -/
 theorem isExtEquivFor_gluing_of_isExtComparisonBijective (ψ : CommAlgCat.{w} R ⥤ CommAlgCat.{w} R)
     {F : CommAlgCat.{w} R ⥤ AddCommGrpCat.{max w w'}} {F' : C ⥤ AddCommGrpCat.{max w w'}}
     (β : T ⋙ F ⟶ F') (h₀ : IsExtEquivFor.{t} F (gluing.{w'} (G := G) (𝟭 _) ψ))
@@ -463,9 +465,10 @@ theorem isExtEquivFor_gluing_id_of_iso
   (isExtEquivFor_gluing_id_iff F ψ).2 (bijective_gluingValueMap_of_iso F ψ U e)
 
 /-- **The gluing equivalence along `T`.** Let `F` be a coefficient functor on `R`-algebras such
-that `ψ ⋙ F` is an additive functor of the underlying `R`-module. If the comparison along `T` is
-bijective for the functors of points of the algebras `ψ (torusOrPoint R G b)` and
-`ψ (twoDiscs R G b)`, then the gluing morphism along `T` is an `Ext`-equivalence for `T ⋙ F`. -/
+that `ψ ⋙ F` is an additive functor of the underlying `R`-module, and let `β : T ⋙ F ⟶ F'`. If
+the comparison `(T, β)` is bijective for the functors of points of the algebras
+`ψ (torusOrPoint R G b)` and `ψ (twoDiscs R G b)`, then the gluing morphism along `T` is an
+`Ext`-equivalence for `F'`. With `β = 𝟙 _` this is the case `F' = T ⋙ F`. -/
 theorem isExtEquivFor_gluing_of_iso {C : Type u} [Category.{v} C] (T : C ⥤ CommAlgCat.{w} R)
     [HasExt.{t} (CommAlgCat.{w} R ⥤ AddCommGrpCat.{max w w'})]
     [HasExt.{t'} (C ⥤ AddCommGrpCat.{max w w'})]
