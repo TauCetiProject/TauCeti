@@ -41,22 +41,17 @@ theorem qInt_mul_qInt_eq_sum (δ : R) (a b : ℕ) :
       unfold Nat.dist
       omega
 
+open Polynomial Polynomial.Chebyshev in
 /-- If `[k + 2] = 0`, multiplying by `[k + 1]` sends label `a` to `k - a` for `a ≤ k`.
 The formula also holds at the wall `a = k + 1`, with both sides zero. -/
 theorem qInt_mul_qInt_eq_qInt_sub_of_add_two_eq_zero {δ : R} {k a : ℕ}
     (h : qInt R δ (k + 2) = 0) (ha : a ≤ k + 1) :
     qInt R δ (a + 1) * qInt R δ (k + 1) = qInt R δ (k + 1 - a) := by
-  induction a using Nat.twoStepInduction with
-  | zero => simp
-  | one =>
-    rw [qInt_add_two] at h
-    simpa using sub_eq_zero.mp h
-  | more a ih₀ ih₁ =>
-    rw [Nat.add_right_comm a 2 1, qInt_add_two δ (a + 1), sub_mul, mul_assoc,
-      ih₁ (by omega), ih₀ (by omega)]
-    set n := k + 1 - (a + 2)
-    rw [show k + 1 - a = n + 2 by omega, show k + 1 - (a + 1) = n + 1 by omega,
-      qInt_add_two, sub_sub_cancel]
+  rw [qInt_def, show ((k + 2 : ℕ) : ℤ) - 1 = k + 1 by omega] at h
+  have hadd := congrArg (eval δ) (S_add R (-(a : ℤ) - 1) (k + 1))
+  rw [show -(a : ℤ) - 1 - 1 = -a - 2 by omega, S_neg_sub_two] at hadd
+  simpa [qInt_def, Nat.cast_sub ha, h,
+    show (k : ℤ) + 1 - a - 1 = -a - 1 + (k + 1) by omega] using hadd.symm
 
 /-- Truncated Clebsch–Gordan rule at `[k + 2] = 0`. The largest label in the progression is
 `min (a + b) (2 * k - a - b)`. -/
