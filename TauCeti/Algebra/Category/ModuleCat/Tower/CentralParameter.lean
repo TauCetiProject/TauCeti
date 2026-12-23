@@ -16,9 +16,9 @@ ideals of `A`, and `h` a central element of `A`. This file studies the completio
 `Â_h = lim_n A ⧸ (Jₙ + A hⁿ)`
 
 for the family of left ideals `TauCeti.ModuleTower.supPow J h`, as a formal deformation over the
-powers of `h`. The left ideals `Jₘ + A hʳ` with two indices define the same topology on `A` as the
-diagonal ones, so `Â_h` is also the inverse limit over `m` and `r` of the reductions modulo `hʳ` of
-the quotients `A ⧸ Jₘ`.
+powers of `h`. Every left ideal `Jₘ + A hʳ` with two independent indices contains one of the
+diagonal ones (`TauCeti.ModuleTower.supPow_max_le`), so these two families define the same topology
+on `A`.
 
 **The parameter.** Every power series in `h` with coefficients in `Â_h` converges: for points `gᵢ`
 of `Â_h` there is a point `s` such that `s - ∑_{i < n} hⁱ gᵢ` is a multiple of `hⁿ` for every `n`
@@ -89,10 +89,18 @@ theorem mul_pow_mem_supPow (b : A) (n : ℕ) : b * h ^ n ∈ supPow J h n :=
 
 variable (h) in
 /-- The left ideals `Jₙ + A hⁿ` decrease. -/
-theorem supPow_antitone (hJ : Antitone J) : Antitone (supPow J h) := fun m n hmn x hx ↦ by
-  obtain ⟨y, hy, b, rfl⟩ := mem_supPow_iff.1 hx
-  exact mem_supPow_iff.2 ⟨y, hJ hmn hy, b * h ^ (n - m), by
-    rw [mul_assoc, ← pow_add, Nat.sub_add_cancel hmn]⟩
+theorem supPow_antitone (hJ : Antitone J) : Antitone (supPow J h) := fun m n hmn ↦ by
+  refine sup_le_sup (hJ hmn) ((Submodule.span_singleton_le_iff_mem _ _).2 ?_)
+  exact Submodule.mem_span_singleton.2 ⟨h ^ (n - m), by
+    rw [smul_eq_mul, ← pow_add, Nat.sub_add_cancel hmn]⟩
+
+/-- **The diagonal left ideals are cofinal**: every left ideal `Jₘ + A hʳ` contains a diagonal one,
+that of index `max m r`. -/
+theorem supPow_max_le (hJ : Antitone J) (m r : ℕ) :
+    supPow J h (max m r) ≤ J m ⊔ Submodule.span A {h ^ r} :=
+  sup_le ((hJ (le_max_left m r)).trans le_sup_left)
+    (le_sup_right.trans ((supPow_antitone (J := fun _ ↦ ⊥) h antitone_const (le_max_right m r)).trans
+      (sup_le_sup_right bot_le _)))
 
 /-- **The right-shift estimate** for the left ideals `Jₙ` implies that for `Jₙ + A hⁿ`, if `h` is
 central. -/

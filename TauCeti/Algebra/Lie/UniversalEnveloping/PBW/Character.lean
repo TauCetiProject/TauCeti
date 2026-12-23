@@ -719,8 +719,8 @@ theorem ι_sub_algebraMap_mul_mem_span_range_ι_sub_algebraMap_iff {K : Type u} 
           algebraMap K (_root_.UniversalEnvelopingAlgebra K L) (χ x)) := by
   -- Extend `z` to a basis of a complement of `B`.
   obtain ⟨A, hA, hzA⟩ : ∃ A : Submodule K L, IsCompl A (B : Submodule K L) ∧ z ∈ A := by
-    obtain ⟨A, hzA, hA⟩ := (Submodule.disjoint_span_singleton'
-      (fun h : z = 0 ↦ hzB (h ▸ B.zero_mem))).2 hzB |>.symm.exists_isCompl
+    obtain ⟨A, hzA, hA⟩ :=
+      (Submodule.disjoint_span_singleton_of_notMem hzB).symm.exists_isCompl
     exact ⟨A, hA, (Submodule.span_singleton_le_iff_mem _ _).1 hzA⟩
   have hz0 : (⟨z, hzA⟩ : A) ≠ 0 := fun h ↦ hzB (by simp [(Submodule.mk_eq_zero _ _).1 h])
   have hli : LinearIndepOn K id ({⟨z, hzA⟩} : Set A) := LinearIndepOn.singleton (v := id) hz0
