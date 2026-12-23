@@ -26,7 +26,9 @@ sites of `Λ'` outside `Λ`, `QuantumSpin.configurationEquiv`. Under this splitt
 otherwise, `QuantumSpin.inclusion_apply`. The inclusions are unital ⋆-algebra homomorphisms,
 injective when there is at least one basis state, and compatible:
 `ι_{Λ' Λ''} ∘ ι_{Λ Λ'} = ι_{Λ Λ''}`. Observables localized in disjoint regions commute,
-`QuantumSpin.commute_inclusion_inclusion`.
+`QuantumSpin.commute_inclusion_inclusion`, and the trace of their product in the local algebra of
+the union of the two regions is the product of their traces,
+`QuantumSpin.trace_inclusion_mul_inclusion`.
 
 The *partial trace* `QuantumSpin.partialTrace : A_Λ' → A_Λ` traces out the sites of `Λ' \ Λ`.
 It preserves the trace, commutes with adjoints and preserves positive semidefiniteness, sends
@@ -248,6 +250,28 @@ theorem commute_inclusion_inclusion {Λ₁ Λ₂ : Finset L} (h₁ : Λ₁ ⊆ �
   rw [inclusion_mul_inclusion_apply h₁ h₂ hd, inclusion_mul_inclusion_apply h₂ h₁ hd.symm,
     mul_comm (x _ _)]
   exact if_congr ⟨fun H i hi₂ hi₁ => H i hi₁ hi₂, fun H i hi₁ hi₂ => H i hi₂ hi₁⟩ rfl rfl
+
+/-- The trace of the product of observables `x` and `y` localized in disjoint regions `Λ₁` and
+`Λ₂`, taken in the local algebra of `Λ₁ ∪ Λ₂`, is the product of their traces:
+`Tr (x ⊗ y) = Tr x * Tr y`. -/
+theorem trace_inclusion_mul_inclusion {Λ₁ Λ₂ : Finset L} (hd : Disjoint Λ₁ Λ₂)
+    (x : Matrix (Λ₁ → S) (Λ₁ → S) R) (y : Matrix (Λ₂ → S) (Λ₂ → S) R) :
+    (inclusion Finset.subset_union_left x * inclusion Finset.subset_union_right y).trace =
+      x.trace * y.trace := by
+  -- a configuration of `Λ₁ ∪ Λ₂` is a pair of configurations of `Λ₁` and of `Λ₂`
+  rw [trace, trace, trace, Finset.sum_mul_sum, ← Fintype.sum_prod_type',
+    ← (Equiv.piFinsetUnion (fun _ : L => S) hd).sum_comp]
+  refine Fintype.sum_congr _ _ fun p => ?_
+  rw [diag_apply, inclusion_mul_inclusion_apply _ _ hd, ite_eq_left fun _ _ _ => rfl]
+  have h₁ : Finset.restrict₂ (π := fun _ => S) Finset.subset_union_left
+      (Equiv.piFinsetUnion (fun _ : L => S) hd p) = p.1 := by
+    ext i
+    exact Equiv.piFinsetUnion_left _ hd i.property _
+  have h₂ : Finset.restrict₂ (π := fun _ => S) Finset.subset_union_right
+      (Equiv.piFinsetUnion (fun _ : L => S) hd p) = p.2 := by
+    ext i
+    exact Equiv.piFinsetUnion_right _ hd i.property _
+  rw [h₁, h₂, diag_apply, diag_apply]
 
 end Inclusion
 
