@@ -18,14 +18,17 @@ the conformal barycenter of the pushforward by `φ` of harmonic measure at `z`.
 Transport of harmonic measure gives naturality under precomposition. For postcomposition,
 compose the disc automorphism with one that sends the image of the barycenter to zero.
 The composite's boundary mean vanishes by the original barycenter equation.
-Complex conjugation transports harmonic measure and conjugates the barycenter field.
+For complex conjugation, transport of harmonic measure gives the precomposition law and
+conjugation of the barycenter field gives the postcomposition law.
 
 ## Main declarations
 
 * `Homeomorph.douadyEarle` is the pointwise extension into the open disc.
 * `Homeomorph.douadyEarle_eq_iff` characterizes its value by the barycenter equation.
 * `Homeomorph.douadyEarle_naturality` gives two-sided holomorphic naturality.
-* `Homeomorph.douadyEarle_naturality_star` gives naturality under complex conjugation.
+* `Homeomorph.douadyEarle_precomp_inv` and `Homeomorph.douadyEarle_postcomp_inv` give
+  precomposition and postcomposition by boundary inversion, respectively.
+* `Homeomorph.douadyEarle_naturality_star` gives the combined law for complex conjugation.
 * `Complex.UnitDisc.circleBarycenterField_harmonicMeasure_self` gives the barycenter equation
   for harmonic measure at its base point.
 * `Complex.UnitDisc.douadyEarle_refl` and `Complex.UnitDisc.douadyEarle_smul` recover the identity
@@ -111,20 +114,34 @@ theorem douadyEarle_naturality (φ : Circle ≃ₜ Circle) (g h : unitDiscAut) (
     (integral_unitDiscAut_smul_circle_eq_zero_iff (f * g) μ hfg).2
       (circleBarycenterField_douadyEarle φ (h • z))
 
+/-- Precomposing a circle homeomorphism by inversion conjugates the input of its interior
+Douady–Earle extension. -/
+theorem douadyEarle_precomp_inv (φ : Circle ≃ₜ Circle) (z : UnitDisc) :
+    ((Homeomorph.inv Circle).trans φ).douadyEarle z = φ.douadyEarle (star z) := by
+  have hcomp : ⇑((Homeomorph.inv Circle).trans φ) = φ ∘ Inv.inv := by
+    funext ζ
+    simp only [Homeomorph.trans_apply, Homeomorph.coe_inv, Function.comp_apply]
+  rw [douadyEarle_eq_iff, hcomp, ← Measure.map_map φ.continuous.measurable measurable_inv,
+    UnitDisc.map_inv_harmonicMeasure]
+  exact circleBarycenterField_douadyEarle φ (star z)
+
+/-- Postcomposing a circle homeomorphism by inversion conjugates the output of its interior
+Douady–Earle extension. -/
+theorem douadyEarle_postcomp_inv (φ : Circle ≃ₜ Circle) (z : UnitDisc) :
+    (φ.trans (Homeomorph.inv Circle)).douadyEarle z = star (φ.douadyEarle z) := by
+  have hcomp : ⇑(φ.trans (Homeomorph.inv Circle)) = Inv.inv ∘ φ := by
+    funext ζ
+    simp only [Homeomorph.trans_apply, Homeomorph.coe_inv, Function.comp_apply]
+  rw [douadyEarle_eq_iff, hcomp, ← Measure.map_map measurable_inv φ.continuous.measurable,
+    UnitDisc.coe_star, Measure.circleBarycenterField_map_inv, circleBarycenterField_douadyEarle,
+    map_zero]
+
 /-- Conjugating the circle homeomorphism by complex conjugation also conjugates its interior
 Douady–Earle extension. On `Circle`, complex conjugation is inversion. -/
 theorem douadyEarle_naturality_star (φ : Circle ≃ₜ Circle) (z : UnitDisc) :
     (((Homeomorph.inv Circle).trans φ).trans (Homeomorph.inv Circle)).douadyEarle z =
       star (φ.douadyEarle (star z)) := by
-  have hcomp : ⇑(((Homeomorph.inv Circle).trans φ).trans (Homeomorph.inv Circle)) =
-      (Inv.inv : Circle → Circle) ∘ (φ ∘ Inv.inv) := by
-    funext ζ
-    simp only [Homeomorph.trans_apply, Homeomorph.coe_inv, Function.comp_apply]
-  have hφ := φ.continuous.measurable
-  have hc : Measurable (Inv.inv : Circle → Circle) := measurable_inv
-  rw [douadyEarle_eq_iff, hcomp, ← Measure.map_map hc (hφ.comp hc), ← Measure.map_map hφ hc,
-    UnitDisc.map_inv_harmonicMeasure, UnitDisc.coe_star, Measure.circleBarycenterField_map_inv,
-    circleBarycenterField_douadyEarle, map_zero]
+  rw [douadyEarle_postcomp_inv, douadyEarle_precomp_inv]
 
 end Homeomorph
 
