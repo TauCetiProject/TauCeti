@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.MatchingPair
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.AdjoinRoot
 public import TauCeti.NumberTheory.NumberField.CMField.SelfAdjointIdele.Hasse
-public import TauCeti.NumberTheory.NumberField.CMField.Step
+public import TauCeti.NumberTheory.NumberField.CMField.Step.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AdjoinRoot
 public import TauCeti.RingTheory.Polynomial.Factors
 
