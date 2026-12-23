@@ -393,9 +393,10 @@ public theorem toBlock_mul_sub_mul_of_blockDiagonal [Fintype m] [DecidableEq α]
     {b : m → α} {D : Matrix m m R} (hD : ∀ i j, b i ≠ b j → D i j = 0) (M : Matrix m m R)
     (a c : α) :
     (D * M - M * D).toBlock (b · = a) (b · = c) =
-      D.toBlock (b · = a) (b · = a) * M.toBlock (b · = a) (b · = c) -
-        M.toBlock (b · = a) (b · = c) * D.toBlock (b · = c) (b · = c) := by
-  rw [toBlock_sub, toBlock_mul_of_mul_eq_zero D M _ (b · = a) _ fun i j _ hi hj _ ↦ by
+      D.toSquareBlock b a * M.toBlock (b · = a) (b · = c) -
+        M.toBlock (b · = a) (b · = c) * D.toSquareBlock b c := by
+  rw [toSquareBlock_def, toSquareBlock_def, toBlock_sub,
+    toBlock_mul_of_mul_eq_zero D M _ (b · = a) _ fun i j _ hi hj _ ↦ by
       rw [hD i j (by rw [hi]; exact Ne.symm hj), zero_mul],
     toBlock_mul_of_mul_eq_zero M D _ (b · = c) _ fun _ j k _ hj hk ↦ by
       rw [hD j k (by rw [hk]; exact hj), mul_zero]]

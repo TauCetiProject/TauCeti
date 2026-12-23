@@ -76,8 +76,9 @@ theorem isUnit_sub_of_aeval_eq_zero (hc : Commute a b) (hb : aeval b p = 0)
   obtain ⟨G, hG⟩ := hc.sub_dvd_aeval_sub_aeval p
   obtain ⟨H, hH⟩ := hc.op.sub_dvd_aeval_sub_aeval p
   rw [hb, sub_zero] at hG
-  rw [aeval_op_apply, aeval_op_apply, hb, MulOpposite.op_zero, sub_zero, ← MulOpposite.op_sub,
-    ← MulOpposite.unop_inj, MulOpposite.unop_op, MulOpposite.unop_mul, MulOpposite.unop_op] at hH
+  replace hH := congrArg MulOpposite.unop hH
+  simp only [aeval_op_apply, hb, MulOpposite.unop_sub, MulOpposite.unop_op, sub_zero,
+    MulOpposite.unop_mul] at hH
   refine isUnit_iff_exists_and_exists.2 ⟨⟨G * ↑ha.unit⁻¹, ?_⟩, ⟨↑ha.unit⁻¹ * H.unop, ?_⟩⟩
   · rw [← mul_assoc, ← hG, IsUnit.mul_val_inv]
   · rw [mul_assoc, ← hH, IsUnit.val_inv_mul]

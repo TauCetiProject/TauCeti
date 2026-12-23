@@ -134,22 +134,23 @@ pairwise coprime characteristic polynomials of its diagonal blocks. Then for eve
 exactly one block-off-diagonal `M` whose commutator `D * M - M * D` agrees with `Z` off the
 diagonal blocks. -/
 theorem existsUnique_mul_sub_mul_eq_of_isCoprime_toBlock (hD : ∀ i j, p i ≠ p j → D i j = 0)
-    (h : Pairwise fun a b ↦ IsCoprime (D.toBlock (p · = a) (p · = a)).charpoly
-      (D.toBlock (p · = b) (p · = b)).charpoly) (Z : Matrix n n R) :
+    (h : Pairwise fun a b ↦ IsCoprime (D.toSquareBlock p a).charpoly (D.toSquareBlock p b).charpoly)
+    (Z : Matrix n n R) :
     ∃! M : Matrix n n R, (∀ i j, p i = p j → M i j = 0) ∧
       ∀ i j, p i ≠ p j → (D * M - M * D) i j = Z i j := by
   -- The block `(a, b)`, `a ≠ b`, of a solution solves the Sylvester equation of the diagonal
   -- blocks `a` and `b`, whose solution `Λ a b` is unique.
   have hsol (M : Matrix n n R) (hM : ∀ i j, p i ≠ p j → (D * M - M * D) i j = Z i j) (a b : κ)
       (hab : a ≠ b) :
-      D.toBlock (p · = a) (p · = a) * M.toBlock (p · = a) (p · = b) -
-        M.toBlock (p · = a) (p · = b) * D.toBlock (p · = b) (p · = b) =
+      D.toSquareBlock p a * M.toBlock (p · = a) (p · = b) -
+        M.toBlock (p · = a) (p · = b) * D.toSquareBlock p b =
           Z.toBlock (p · = a) (p · = b) := by
     rw [← toBlock_mul_sub_mul_of_blockDiagonal hD]
     ext i j
+    rw [toBlock_apply, toBlock_apply]
     exact hM i j (by rw [i.property, j.property]; exact hab)
   have hΛ (a b : κ) : ∃ Λ : Matrix {i // p i = a} {i // p i = b} R, a ≠ b →
-      D.toBlock (p · = a) (p · = a) * Λ - Λ * D.toBlock (p · = b) (p · = b) =
+      D.toSquareBlock p a * Λ - Λ * D.toSquareBlock p b =
         Z.toBlock (p · = a) (p · = b) := by
     by_cases hab : a = b
     · exact ⟨0, fun h ↦ (h hab).elim⟩

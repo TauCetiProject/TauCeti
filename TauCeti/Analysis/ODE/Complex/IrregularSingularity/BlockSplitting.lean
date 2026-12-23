@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.PowerSeries.Derivative
 import TauCeti.Data.Nat.Recursion
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Sylvester
@@ -47,7 +48,8 @@ the term `(k - r) T_{k-r}` then involves `T_k` itself
 
 * `TauCeti.isFormalGauge_one_iff`: the identity is a gauge transformation from `B` to `A` exactly
   when `A = B`.
-* `TauCeti.IsFormalGauge.mul`: gauge transformations compose.
+* `TauCeti.IsFormalGauge.mul`, `TauCeti.IsFormalGauge.inv`: gauge transformations compose, and
+  the inverse of an invertible one is a gauge transformation in the opposite direction.
 * `TauCeti.isFormalGauge_iff_coeff`: the homological equation coefficient by coefficient.
 * `TauCeti.existsUnique_formalBlockSplitting`: the formal block splitting, over any commutative
   ring, for `r ≥ 1`.
@@ -106,10 +108,30 @@ theorem isFormalGauge_one [DecidableEq ι] (r : ℕ) (A : Matrix ι ι R⟦X⟧)
 `T * U` carries `C` to `A`. -/
 theorem IsFormalGauge.mul (hT : IsFormalGauge r A B T) (hU : IsFormalGauge r B C U) :
     IsFormalGauge r A C (T * U) := by
-  rw [isFormalGauge_iff, Derivation.map_matrix_mul, smul_add, ← Matrix.smul_mul,
-    ← Matrix.mul_smul, isFormalGauge_iff.1 hT, isFormalGauge_iff.1 hU, Matrix.sub_mul,
-    Matrix.mul_sub, Matrix.mul_assoc, Matrix.mul_assoc, Matrix.mul_assoc]
-  abel
+  -- Leibniz rule, then substitute the two homological equations.
+  rw [isFormalGauge_iff]
+  calc
+    _ = ((X ^ (r + 1) : R⟦X⟧) • T.map d⁄dX) * U + T * ((X ^ (r + 1) : R⟦X⟧) • U.map d⁄dX) := by
+      rw [Derivation.map_matrix_mul, smul_add, Matrix.smul_mul, Matrix.mul_smul]
+    _ = A * (T * U) - T * U * C := by
+      rw [isFormalGauge_iff.1 hT, isFormalGauge_iff.1 hU]
+      simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_assoc]
+      abel
+
+/-- The inverse of an invertible gauge transformation from `B` to `A` is a gauge transformation
+from `A` to `B`. -/
+theorem IsFormalGauge.inv [DecidableEq ι] {g : GL ι R⟦X⟧} (hg : IsFormalGauge r A B g) :
+    IsFormalGauge r B A ↑g⁻¹ := by
+  -- Differentiate `g⁻¹`, then substitute the homological equation of `g`.
+  rw [isFormalGauge_iff]
+  calc
+    _ = -↑g⁻¹ * ((X ^ (r + 1) : R⟦X⟧) • (g : Matrix ι ι R⟦X⟧).map d⁄dX) * ↑g⁻¹ := by
+      rw [Derivation.map_matrix_inv, Matrix.mul_smul, Matrix.smul_mul]
+    _ = B * ↑g⁻¹ - ↑g⁻¹ * A := by
+      rw [isFormalGauge_iff.1 hg]
+      simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_assoc, Units.mul_inv,
+        Units.inv_mul_cancel_left, Matrix.mul_one, Matrix.neg_mul]
+      abel
 
 /-- **The homological equation coefficient by coefficient.** `T` is a gauge transformation from
 `B` to `A` exactly when, for every `k`, `(k - r) T_{k-r}` (read as `0` for `k ≤ r`) is the
@@ -138,8 +160,8 @@ variable [DecidableEq ι] {κ : Type*} {p : ι → κ}
 with `T_k` block-off-diagonal and `B_k` block diagonal. -/
 private theorem existsUnique_offBlock_blockDiagonal [DecidableEq κ] {D : Matrix ι ι R}
     (hD : ∀ i j, p i ≠ p j → D i j = 0)
-    (h : Pairwise fun a b ↦ IsCoprime (D.toBlock (p · = a) (p · = a)).charpoly
-      (D.toBlock (p · = b) (p · = b)).charpoly) (W : Matrix ι ι R) :
+    (h : Pairwise fun a b ↦ IsCoprime (D.toSquareBlock p a).charpoly (D.toSquareBlock p b).charpoly)
+    (W : Matrix ι ι R) :
     ∃! x : Matrix ι ι R × Matrix ι ι R, ((∀ i j, p i = p j → x.1 i j = 0) ∧
       ∀ i j, p i ≠ p j → x.2 i j = 0) ∧ D * x.1 - x.1 * D - x.2 = W := by
   obtain ⟨M, ⟨hM₀, hM⟩, huniq⟩ := existsUnique_mul_sub_mul_eq_of_isCoprime_toBlock hD h W
@@ -228,8 +250,8 @@ private theorem existsUnique_splittingStep [DecidableEq κ] {r : ℕ} (hr : r �
     {A : Matrix ι ι R⟦X⟧}
     (hblock : ∀ i j, p i ≠ p j → constantCoeff (A i j) = 0)
     (hspec : Pairwise fun a b ↦
-      IsCoprime ((A.map constantCoeff).toBlock (p · = a) (p · = a)).charpoly
-        ((A.map constantCoeff).toBlock (p · = b) (p · = b)).charpoly)
+      IsCoprime ((A.map constantCoeff).toSquareBlock p a).charpoly
+        ((A.map constantCoeff).toSquareBlock p b).charpoly)
     (k : ℕ) (s : ℕ → Matrix ι ι R × Matrix ι ι R)
     (hs : ∀ j < k, SplittingStep r A p j s (s j)) :
     ∃! x, SplittingStep r A p k s x := by
@@ -257,7 +279,8 @@ private theorem existsUnique_splittingStep [DecidableEq κ] {r : ℕ} (hr : r �
         eq_comm (a := gaugeLHS r s k)]
     simp only [hstep]
     rw [hA₀]
-    exact existsUnique_offBlock_blockDiagonal (fun i j hij ↦ hblock i j hij) hspec _
+    exact existsUnique_offBlock_blockDiagonal
+      (fun i j hij ↦ by rw [map_apply]; exact hblock i j hij) hspec _
 
 /-- **Formal block splitting.** Over a commutative ring `R`, let `r ≥ 1` and let `A` be a square
 matrix of power series whose constant term `A(0)` is block diagonal for the partition `p` of the
@@ -267,8 +290,8 @@ block-off-diagonal, `B` block diagonal, and `X^(r+1) T′ = A T - T B`. -/
 theorem existsUnique_formalBlockSplitting [DecidableEq κ] {r : ℕ} (hr : r ≠ 0)
     (A : Matrix ι ι R⟦X⟧) (p : ι → κ) (hblock : ∀ i j, p i ≠ p j → constantCoeff (A i j) = 0)
     (hspec : Pairwise fun a b ↦
-      IsCoprime ((A.map constantCoeff).toBlock (p · = a) (p · = a)).charpoly
-        ((A.map constantCoeff).toBlock (p · = b) (p · = b)).charpoly) :
+      IsCoprime ((A.map constantCoeff).toSquareBlock p a).charpoly
+        ((A.map constantCoeff).toSquareBlock p b).charpoly) :
     ∃! TB : Matrix ι ι R⟦X⟧ × Matrix ι ι R⟦X⟧,
       TB.1.map constantCoeff = 1 ∧
       (∀ i j, p i = p j → ∀ n ≠ 0, coeff n (TB.1 i j) = 0) ∧
