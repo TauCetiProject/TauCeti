@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.DFinite.PRecursive
-public import TauCeti.RingTheory.PowerSeries.DFinite.Subalgebra
 public import TauCeti.RingTheory.PowerSeries.Hadamard
 
 /-!
@@ -19,13 +18,11 @@ sequence is P-recursive (`PowerSeries.isDFinite_iff_isPRecursive`), and termwise
 P-recursive sequences are P-recursive (`TauCeti.IsPRecursive.mul`); the coefficients of the
 Hadamard product are the termwise products of the coefficients. In particular the
 `k`-subalgebra `PowerSeries.dfiniteSubalgebra k K` of D-finite series is closed under Hadamard
-products.
+products, since membership in it is D-finiteness (`PowerSeries.mem_dfiniteSubalgebra`).
 
 ## Main results
 
 * `PowerSeries.IsDFinite.hadamard`: the Hadamard product of two D-finite series is D-finite.
-* `PowerSeries.hadamard_mem_dfiniteSubalgebra`: the D-finite subalgebra is closed under Hadamard
-  products.
 
 ## References
 
@@ -52,12 +49,5 @@ protected theorem IsDFinite.hadamard {f g : K⟦X⟧} (hf : IsDFinite k f) (hg :
     simp
   rw [h, isDFinite_mk_iff_isPRecursive]
   exact (isDFinite_iff_isPRecursive.mp hf).mul (isDFinite_iff_isPRecursive.mp hg)
-
-/-- The `k`-subalgebra of power series over `K` that are D-finite over `k` is closed under
-Hadamard products. -/
-theorem hadamard_mem_dfiniteSubalgebra {f g : K⟦X⟧} (hf : f ∈ dfiniteSubalgebra k K)
-    (hg : g ∈ dfiniteSubalgebra k K) : hadamard f g ∈ dfiniteSubalgebra k K :=
-  mem_dfiniteSubalgebra.mpr <|
-    (mem_dfiniteSubalgebra.mp hf).hadamard (mem_dfiniteSubalgebra.mp hg)
 
 end PowerSeries
