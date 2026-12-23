@@ -10,9 +10,14 @@ public import TauCeti.RepresentationTheory.CharacterTable.Realization
 public import TauCeti.RepresentationTheory.Induction.Ideal
 import Mathlib.Algebra.Group.Shrink
 import Mathlib.Data.Fintype.Shrink
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 import TauCeti.RepresentationTheory.CharacterTable.CoefficientAction
 import TauCeti.RepresentationTheory.Induction.Brauer.Induction
 import TauCeti.RepresentationTheory.Induction.Monomial
+import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.FDRep.Basic
 
 /-!
 # Cyclotomic splitting fields for finite groups
@@ -27,6 +32,12 @@ from any family of subgroups:
 
 In particular, every irreducible complex representation is realized over `ℚ(ζ_e)`, where
 `e = Monoid.exponent G` and `ζ_e` is any primitive `e`-th root in `ℂ`.
+
+Conversely, every irreducible representation of `G` over `K` is absolutely irreducible: its scalar
+extension to `L` contains an irreducible representation, which comes from an irreducible
+representation over `K`, and the two representations over `K` have a nonzero intertwiner. So `K`
+splits `G`, in the form that every simple object of `FDRep K G` has a one-dimensional endomorphism
+space (`TauCeti.finrank_end_eq_one_of_isPrimitiveRoot`).
 
 The character statement uses Brauer induction, the monomiality of irreducible representations
 of finite elementary groups, and transitivity of induction. The induced linear characters
@@ -74,9 +85,7 @@ private theorem virtualCharacters_le_map_of_isPrimitiveRoot_aux {G : Type w} [Gr
       (fun E _ => isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr Nat.card_pos.ne'))]
   refine ClassFunction.indCharacterSpanInt_le_iff.mpr fun E hE d ρ hρ => ?_
   have : Group.IsNilpotent E := hE.isNilpotent
-  have : Representation.IsIrreducible (FDRep.of ρ).ρ := by
-    simpa only [FDRep.of_ρ'] using hρ
-  have : Simple (FDRep.of ρ) := FDRep.simple_of_isIrreducible _
+  have : Simple (FDRep.of ρ) := FDRep.simple_of_of_isIrreducible ρ
   obtain ⟨D, χ, hχ⟩ := (FDRep.of ρ).exists_character_eq_indClassFun_of_isNilpotent
   -- Read the subgroup of `E` as a subgroup of `G`, then induce in stages.
   obtain ⟨H, hHE, rfl⟩ : ∃ H ≤ E, H.subgroupOf E = D :=
@@ -194,6 +203,62 @@ theorem _root_.FDRep.exists_simple_nonempty_iso_baseChange_of_isCyclotomicExtens
   have : CharZero K := algebraRat.charZero K
   W.exists_simple_nonempty_iso_baseChange_of_isPrimitiveRoot
     (IsCyclotomicExtension.zeta_spec (Monoid.exponent G) ℚ K) (dvd_refl _)
+
+end
+
+section
+
+variable {K : Type u} [Field K] [CharZero K] {G : Type v} [Group G] [Finite G]
+
+/-- Over an algebraically closed extension `L` of `K`, every nonzero finite-dimensional
+representation receives a nonzero intertwiner from the scalar extension of a simple representation
+over `K` with scalar endomorphisms. -/
+private theorem exists_simple_nontrivial_intertwiningMap {L : Type u} [Field L] [Algebra K L]
+    [IsAlgClosed L] {n : ℕ} [NeZero n] {ζ : K} (hζ : IsPrimitiveRoot ζ n)
+    (hG : Monoid.exponent G ∣ n) {T : Type u} [AddCommGroup T] [Module L T]
+    [FiniteDimensional L T] [Nontrivial T] (τ : Representation L G T) :
+    ∃ V : FDRep K G, Simple V ∧ Module.finrank K (V ⟶ V) = 1 ∧
+      Nontrivial (Representation.IntertwiningMap (Representation.baseChange L V.ρ) τ) := by
+  -- An irreducible subrepresentation `σ` of `τ` is the scalar extension of some `V`.
+  obtain ⟨σ, -, hσ⟩ := τ.exists_isIrreducible_subrepresentation
+  have : Nontrivial σ.toSubmodule := hσ.nontrivial
+  have : Simple (FDRep.of σ.toRepresentation) :=
+    (FDRep.simple_iff_isIrreducible _).mpr ((FDRep.of_ρ' σ.toRepresentation).symm ▸ hσ)
+  obtain ⟨V, hV, h1, ⟨i⟩⟩ :=
+    (FDRep.of σ.toRepresentation).exists_simple_nonempty_iso_baseChange_of_isPrimitiveRoot hζ hG
+  have e : Representation.Equiv (Representation.baseChange L V.ρ) σ.toRepresentation := by
+    simpa only [FDRep.of_ρ'] using FDRep.isoToEquiv i
+  refine ⟨V, hV, h1, nontrivial_of_ne (σ.subtype.comp e.toIntertwiningMap) 0 fun h ↦ ?_⟩
+  obtain ⟨v, hv⟩ := exists_ne (0 : σ.toSubmodule)
+  refine hv (Subtype.ext ?_)
+  simpa using congrArg (fun f ↦ f (e.symm.toIntertwiningMap v)) h
+
+/-- **A field of characteristic zero containing the requisite roots of unity splits `G`.** If `K`
+contains a primitive `n`-th root of unity and the exponent of the finite group `G` divides `n`,
+every simple finite-dimensional representation of `G` over `K` has a one-dimensional endomorphism
+space. -/
+theorem finrank_end_eq_one_of_isPrimitiveRoot {n : ℕ} [NeZero n] {ζ : K}
+    (hζ : IsPrimitiveRoot ζ n) (hG : Monoid.exponent G ∣ n) (V : FDRep K G) [Simple V] :
+    Module.finrank K (V ⟶ V) = 1 := by
+  have : Nontrivial V := (FDRep.isIrreducible_of_simple V).nontrivial
+  have : Nontrivial (TensorProduct K (AlgebraicClosure K) V) :=
+    Module.nontrivial_of_finrank_pos (R := AlgebraicClosure K) (by
+      rw [Module.finrank_baseChange]; exact Module.finrank_pos)
+  -- The scalar extension of `V` receives a nonzero intertwiner from that of some `V'`, so `V`
+  -- receives one from `V'`. Both are simple, so it is an isomorphism.
+  obtain ⟨V', hV', h1, h⟩ := exists_simple_nontrivial_intertwiningMap hζ hG
+    (Representation.baseChange (AlgebraicClosure K) V.ρ)
+  have hpos := Module.finrank_pos (R := AlgebraicClosure K) (M := Representation.IntertwiningMap
+    (Representation.baseChange (AlgebraicClosure K) V'.ρ)
+    (Representation.baseChange (AlgebraicClosure K) V.ρ))
+  rw [Representation.finrank_intertwiningMap_baseChange] at hpos
+  have := Module.nontrivial_of_finrank_pos hpos
+  obtain ⟨f, hf⟩ := exists_ne (0 : Representation.IntertwiningMap V'.ρ V.ρ)
+  let g := Representation.IntertwiningMap.equivLinearMapAsModule V'.ρ V.ρ f
+  have hg : g ≠ 0 := by simpa [g] using hf
+  let e := LinearEquiv.ofBijective g (LinearMap.bijective_of_ne_zero hg)
+  rw [FDRep.finrank_end_eq_finrank_moduleEnd, ← (e.conjAlgEquiv K).toLinearEquiv.finrank_eq,
+    ← FDRep.finrank_end_eq_finrank_moduleEnd, h1]
 
 end
 

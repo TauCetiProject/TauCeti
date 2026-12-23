@@ -160,6 +160,11 @@ theorem jumpSize_eq_zero_of_continuousWithinAt [PseudoMetricSpace E] {x : Cadlag
     exact x.isCadlag.tendsto_nhdsLT_leftLim t
   exact continuousAt_iff_continuous_left'_right'.mpr ⟨hleft, x.isCadlag.isRightContinuous t⟩
 
+/-- A càdlàg path has positive jump size at `t` if and only if it is discontinuous there. -/
+@[simp low] theorem jumpSize_pos_iff [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) :
+    0 < x.jumpSize t ↔ ¬ContinuousAt x t := by
+  rw [(x.jumpSize_nonneg t).lt_iff_ne', ne_eq, jumpSize_eq_zero_iff]
+
 /-- The `jumpSize` of a constant càdlàg path is zero at every time. -/
 @[simp] theorem jumpSize_const [PseudoMetricSpace E] (e : E) (t : ℝ≥0) : (const e).jumpSize t = 0 :=
   jumpSize_eq_zero_of_continuousWithinAt continuousWithinAt_const
@@ -199,9 +204,7 @@ theorem countable_setOf_not_continuousAt [TopologicalSpace E]
     [TopologicalSpace.PseudoMetrizableSpace E] (x : Cadlag E) :
     {t | ¬ContinuousAt x t}.Countable := by
   let := TopologicalSpace.pseudoMetrizableSpacePseudoMetric E
-  refine x.countable_setOf_jumpSize_pos.mono fun u hu ↦ ?_
-  exact lt_of_le_of_ne (x.jumpSize_nonneg u)
-    (Ne.symm fun hzero ↦ hu ((x.jumpSize_eq_zero_iff u).1 hzero))
+  simpa only [jumpSize_pos_iff] using x.countable_setOf_jumpSize_pos
 
 /-- The continuity times of a càdlàg path valued in a pseudo-metrizable space are dense in the
 half-line. -/

@@ -77,6 +77,8 @@ strongly concave or convex there, by the one-dimensional second-derivative test 
 * `StrongConvexOn.le_inner_gradient_sub_of_differentiableAt`: at two differentiable points of the
   domain, the inner product of the gradient difference with their displacement is at least
   `m * ‖x - y‖ ^ 2`.
+* `StrongConvexOn.mul_norm_sub_le_norm_gradient_sub`: at two differentiable points of the domain,
+  the norm of the gradient difference is at least `m * ‖x - y‖`.
 * `StrongConvexOn.add_convexOn`: a strongly convex function plus a convex function is strongly
   convex with the same modulus.
 * `StrongConcaveOn.add`, `StrongConcaveOn.smul`: the moduli of a sum add, and a nonnegative
@@ -320,6 +322,21 @@ theorem StrongConvexOn.le_inner_gradient_sub_of_differentiableAt {H : Type*} [No
       hdy.hasFDerivAt.hasFDerivWithinAt
   rw [← InnerProductSpace.toDual_apply_apply]
   simpa only [map_sub, toDual_gradient] using h
+
+/-- **Strong monotonicity of the gradient in norm.** At two differentiable points in the domain, the
+norm of the gradient difference is at least `m * ‖x - y‖`. -/
+theorem StrongConvexOn.mul_norm_sub_le_norm_gradient_sub {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H] {s : Set H} {f : H → ℝ} {x y : H}
+    (hf : StrongConvexOn s m f) (hx : x ∈ s) (hy : y ∈ s)
+    (hdx : DifferentiableAt ℝ f x) (hdy : DifferentiableAt ℝ f y) :
+    m * ‖x - y‖ ≤ ‖∇ f x - ∇ f y‖ := by
+  rcases (norm_nonneg (x - y)).eq_or_lt with h0 | h0
+  · rw [← h0, mul_zero]
+    exact norm_nonneg _
+  refine le_of_mul_le_mul_right ?_ h0
+  rw [mul_assoc, ← sq]
+  exact (hf.le_inner_gradient_sub_of_differentiableAt hx hy hdx hdy).trans
+    (real_inner_le_norm _ _)
 
 /-- The squared dual norm of a derivative within the domain bounds the value gap
 of a strongly convex function to any comparison point in the domain. -/

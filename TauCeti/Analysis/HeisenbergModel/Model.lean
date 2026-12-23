@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Basic
+public import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
@@ -19,7 +20,6 @@ import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Analysis.Normed.Ring.Lemmas
 import Mathlib.Analysis.Normed.Group.Completeness
-import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
 
 /-!
 # The reproducing model of a vacuum
@@ -59,8 +59,9 @@ sesquilinear form invariant under every `ϱ y` is a multiple of `⟨·, ·⟩`.
   `TauCeti.ReproducingModel.innerSL_heisenbergRep_vacuum_right`: `⟨ϱ x e, v⟩ = v x` and
   `⟨v, ϱ x e⟩ = conj (v x)`.
 * `TauCeti.ReproducingModel.map_eq_integral`, `TauCeti.ReproducingModel.hom_ext`,
-  `TauCeti.ReproducingModel.integrated_eq_smul`, `TauCeti.ReproducingModel.exists_lift`:
-  superposition.
+  `TauCeti.ReproducingModel.integrated_eq_smul`,
+  `TauCeti.ReproducingModel.map_pointwiseIntegral_evalCLM_smulRight`,
+  `TauCeti.ReproducingModel.exists_lift`: superposition.
 * `TauCeti.ReproducingModel.eq_smul_one_of_commute`,
   `TauCeti.ReproducingModel.integral_form_eq_mul_innerSL`,
   `TauCeti.ReproducingModel.form_eq_mul_innerSL`: Schur's lemma.
@@ -675,24 +676,38 @@ theorem eq_smul_one_of_commute (T : ReproducingModel β μ e →L[ℂ] Reproduci
         map_integrated_of_intertwines _ T v vacuum fun y f ↦ DFunLike.congr_fun (hT y).eq f
     _ = T vacuum 0 • v := integrated_eq_smul v (T vacuum)
 
+omit [μ.IsAddLeftInvariant] [CompleteSpace X] in
+/-- For a bounded continuous map `K : W → X` and a model vector `v`, the vectors `v y • K y` are
+integrable. They are the values at `v` of the rank-one maps `v ↦ v y • K y`. -/
+theorem integrable_evalCLM_smulRight {K : W → X} (hK : Continuous K) {C : ℝ}
+    (hC : ∀ y, ‖K y‖ ≤ C) (v : ReproducingModel β μ e) :
+    Integrable (fun y ↦ (evalCLM y).smulRight (K y) v) μ := by
+  simp only [ContinuousLinearMap.smulRight_apply, evalCLM_apply]
+  exact v.integrable.smul_bdd C hK.aestronglyMeasurable (.of_forall hC)
+
+/-- *Superposition*: a bounded continuous map `K : W → X` defines the bounded linear map
+`L v = ∫ v y • K y dμ(y)` out of the model. It behaves as if it sent `ϱ y e` to `K y`: if bounded
+maps `A` on `X` and `B` on the model satisfy `A (K y) = B (ϱ y e)` for every `y`, then
+`A ∘ L = B`. -/
+theorem map_pointwiseIntegral_evalCLM_smulRight {Y : Type*} [NormedAddCommGroup Y]
+    [NormedSpace ℂ Y] [CompleteSpace Y] {K : W → X} (hK : Continuous K) {C : ℝ}
+    (hC : ∀ y, ‖K y‖ ≤ C) {A : X →L[ℂ] Y} {B : ReproducingModel β μ e →L[ℂ] Y}
+    (hAB : ∀ y, A (K y) = B (heisenbergRep y vacuum)) (v : ReproducingModel β μ e) :
+    A (ContinuousLinearMap.pointwiseIntegral μ (fun y ↦ (evalCLM y).smulRight (K y)) v) = B v := by
+  rw [ContinuousLinearMap.map_pointwiseIntegral (integrable_evalCLM_smulRight hK hC),
+    map_eq_integral v B]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  simp [hAB]
+
 /-- *Superposition*: a bounded continuous map `K : W → X` defines a bounded linear map `L` out of
 the model that behaves as if it sent `ϱ y e` to `K y`: if bounded maps `A` on `X` and `B` on the
-model satisfy `A (K y) = B (ϱ y e)` for every `y`, then `A ∘ L = B`. (In the proof,
-`L v = ∫ v y • K y dμ(y)`.) -/
+model satisfy `A (K y) = B (ϱ y e)` for every `y`, then `A ∘ L = B`. The map is the one of
+`TauCeti.ReproducingModel.map_pointwiseIntegral_evalCLM_smulRight`. -/
 theorem exists_lift {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
     {K : W → X} (hK : Continuous K) {C : ℝ} (hC : ∀ y, ‖K y‖ ≤ C) :
     ∃ L : ReproducingModel β μ e →L[ℂ] X, ∀ (A : X →L[ℂ] Y) (B : ReproducingModel β μ e →L[ℂ] Y),
-      (∀ y, A (K y) = B (heisenbergRep y vacuum)) → ∀ v, A (L v) = B v := by
-  have h_int (v : ReproducingModel β μ e) :
-      Integrable (fun y ↦ (evalCLM y).smulRight (K y) v) μ := by
-    refine (v.integrable.smul_bdd C hK.aestronglyMeasurable (.of_forall hC)).congr
-      (.of_forall fun y ↦ ?_)
-    simp
-  obtain ⟨L, hL⟩ := ContinuousLinearMap.exists_apply_eq_integral h_int
-  refine ⟨L, fun A B hAB v ↦ ?_⟩
-  rw [hL, ← A.integral_comp_comm (h_int v), map_eq_integral v B]
-  refine integral_congr_ae (.of_forall fun y ↦ ?_)
-  simp [hAB]
+      (∀ y, A (K y) = B (heisenbergRep y vacuum)) → ∀ v, A (L v) = B v :=
+  ⟨_, fun _ _ ↦ map_pointwiseIntegral_evalCLM_smulRight hK hC⟩
 
 /-- Moving a Heisenberg operator from the second argument of an invariant integral of forms to
 the first. -/

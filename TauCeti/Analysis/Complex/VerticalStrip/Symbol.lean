@@ -53,6 +53,8 @@ real-linear map, given by a real matrix, and rapid symbols along that of an inje
   polynomials are moderate symbols.
 * `TauCeti.comp_mulVec_mem_moderateSymbols`, `TauCeti.comp_mulVec_mem_rapidSymbols`: moderate
   symbols pull back along real matrices, and rapid symbols along injective ones.
+* `TauCeti.exists_eVerticalStripSeminorm_comp_mulVec_le`: along an injective real matrix `A`,
+  pullback widens the strip by the factor `‖A‖` and costs a constant factor in each seminorm.
 * `TauCeti.mem_rapidSymbols_iff_hasRapidVerticalDecay`: rapid symbols are the entire functions
   decaying rapidly on vertical strips.
 * `TauCeti.rapidSymbols_le_moderateSymbols`, `TauCeti.mul_mem_rapidSymbols`: rapid symbols are
@@ -256,14 +258,36 @@ theorem comp_add_mem_rapidSymbols (hμ : μ ∈ rapidSymbols ι) (a : ι → ℂ
     (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (hμ.2 _ r))
     (eVerticalStripSeminorm_comp_add_le M r μ a)⟩
 
+open scoped Matrix.Norms.Operator in
+/-- **Pullback estimate along an injective real-linear map.** Let `A` be a real matrix whose
+linear map `(ι → ℝ) → (κ → ℝ)` is injective. There is a constant `K ≥ 0` such that pulling back
+along the complexification `z ↦ A *ᵥ z` satisfies `p_{M,r}(μ ∘ A) ≤ K ^ |r| p_{‖A‖ M, r}(μ)` for
+every width `M`, real exponent `r` and function `μ`, where `‖A‖` is the `L∞` operator norm. -/
+theorem exists_eVerticalStripSeminorm_comp_mulVec_le {κ : Type*} [Fintype κ] {A : Matrix κ ι ℝ}
+    (hA : Function.Injective A.mulVec) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (M r : ℝ) (μ : (κ → ℂ) → ℂ),
+      eVerticalStripSeminorm M r (fun z ↦ μ (A.map (↑) *ᵥ z)) ≤
+        ENNReal.ofReal (K ^ |r|) * eVerticalStripSeminorm (‖A‖ * M) r μ := by
+  -- The complexification of `A` satisfies `‖z‖ ≤ c ‖A *ᵥ z‖` and `‖A *ᵥ z‖ ≤ ‖A‖ ‖z‖`.
+  obtain ⟨c, hc0, hc⟩ := Matrix.exists_norm_le_mul_norm_map_ofReal_mulVec hA
+  set a := ‖A.map ((↑) : ℝ → ℂ)‖
+  have ha : 0 ≤ a := norm_nonneg _
+  refine ⟨max (1 + c) (1 + a), le_max_of_le_left (by positivity), fun M r μ ↦
+    eVerticalStripSeminorm_comp_le (fun z hz ↦ Matrix.norm_re_map_ofReal_mulVec_le A hz)
+      (fun z _ ↦ ?_) (fun z _ ↦ ?_) r μ⟩
+  · nlinarith [hc z, norm_nonneg (A.map ((↑) : ℝ → ℂ) *ᵥ z), le_max_left (1 + c) (1 + a)]
+  · nlinarith [Matrix.linfty_opNorm_mulVec (A.map ((↑) : ℝ → ℂ)) z, norm_nonneg z,
+      le_max_right (1 + c) (1 + a)]
+
 /-- **Pullback along an injective real-linear map.** Let `A` be a real matrix whose linear map
 `(ι → ℝ) → (κ → ℝ)` is injective. If `μ` is a rapid symbol on `κ → ℂ`, then `μ` composed with the
 complexification `z ↦ A *ᵥ z` of that map is a rapid symbol on `ι → ℂ`. -/
 theorem comp_mulVec_mem_rapidSymbols {κ : Type*} [Fintype κ] {μ : (κ → ℂ) → ℂ}
     (hμ : μ ∈ rapidSymbols κ) {A : Matrix κ ι ℝ} (hA : Function.Injective A.mulVec) :
     (fun z ↦ μ (A.map (↑) *ᵥ z)) ∈ rapidSymbols ι := by
-  rw [mem_rapidSymbols_iff_hasRapidVerticalDecay] at hμ ⊢
-  refine ⟨hμ.1.comp ?_, hμ.2.comp_mulVec hA⟩
+  obtain ⟨K, -, hK⟩ := exists_eVerticalStripSeminorm_comp_mulVec_le hA
+  refine ⟨hμ.1.comp ?_, fun M r ↦ ne_top_of_le_ne_top
+    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (hμ.2 _ r)) (hK M r μ)⟩
   exact (Matrix.mulVecLin (A.map ((↑) : ℝ → ℂ))).toContinuousLinearMap.differentiable
 
 /-- The Gaussian `exp (∑ i, z i ^ 2)` is a rapid symbol. -/

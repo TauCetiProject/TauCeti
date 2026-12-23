@@ -28,6 +28,9 @@ integers.
   at `m` and `m + 1` vanishes.
 * `hatFunction_add_sub_intCast`: every integer translate of the hat function is affine on each
   cell `[m, m + 1]`.
+* `hatFunction_sub_eq_min`: a translate of the hat function is a second difference of
+  `k ↦ min k u`.
+* `sum_range_hatFunction_sub_natCast`: the translates centred at `0, …, n` sum to one on `[0, n]`.
 -/
 
 public section
@@ -113,5 +116,27 @@ theorem hatFunction_add_sub_intCast (m k : ℤ) {θ : ℝ} (h0 : 0 ≤ θ) (h1 :
     hatFunction_sub_intCast_eq_zero (u := m) le_rfl (by linarith) hkm hkm',
     hatFunction_sub_intCast_eq_zero (u := m + 1) (by linarith) le_rfl hkm hkm']
   ring
+
+/-- A translate of the hat function is a second difference of the function `k ↦ min k u`. -/
+theorem hatFunction_sub_eq_min (u k : ℝ) :
+    hatFunction (u - k) = 2 * min k u - min (k - 1) u - min (k + 1) u := by
+  rw [hatFunction]
+  grind
+
+/-- The translates of the hat function centred at `0, …, n` form a partition of unity on
+`[0, n]`. -/
+theorem sum_range_hatFunction_sub_natCast {n : ℕ} {u : ℝ} (h0 : 0 ≤ u) (hn : u ≤ n) :
+    ∑ k ∈ Finset.range (n + 1), hatFunction (u - k) = 1 := by
+  have h (m : ℕ) : ∑ k ∈ Finset.range m, hatFunction (u - k) =
+      min ((m : ℝ) - 1) u - min (m : ℝ) u + 1 := by
+    induction m with
+    | zero => simp [h0]; grind
+    | succ m ih =>
+      rw [Finset.sum_range_succ, ih, hatFunction_sub_eq_min]
+      push_cast
+      grind
+  rw [h]
+  push_cast
+  grind
 
 end TauCeti
