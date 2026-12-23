@@ -34,7 +34,9 @@ representing objects with their monoid structures transported by `MonObj.ofRepre
 * `CategoryTheory.isMonHom_iff_mul_hom`: a morphism into a group object is a monoid homomorphism
   exactly when it is compatible with the multiplications.
 * `CategoryTheory.Adjunction.homMulEquiv`: transposition along an adjunction with a monoidal right
-  adjoint, as an isomorphism of point monoids.
+  adjoint, as an isomorphism of point monoids. It preserves units and products
+  (`CategoryTheory.Adjunction.homEquiv_one`, `homEquiv_mul`, `homEquiv_symm_one`,
+  `homEquiv_symm_mul`).
 * `CategoryTheory.homMulEquivToProd`: the points of a product `M ⊗ N` of monoid objects are the
   pairs of points of `M` and `N`, as monoids.
 * `CategoryTheory.Functor.RepresentableBy.isMonHom_homOfNatTrans`: the morphism of representing
@@ -111,7 +113,8 @@ variable {D : Type u₁} [Category.{v₁} D] [CartesianMonoidalCategory D] {L : 
 /-- **Transposition preserves the multiplication of points.** For `L ⊣ F` with `F` monoidal and a
 monoid object `M`, the bijection `adj.homEquiv T M` between the points of `M` over `L T` and the
 points of `F M` over `T` is an isomorphism of monoids. -/
-def homMulEquiv (adj : L ⊣ F) (T : D) (M : C) [MonObj M] : (L.obj T ⟶ M) ≃* (T ⟶ F.obj M) where
+@[expose] def homMulEquiv (adj : L ⊣ F) (T : D) (M : C) [MonObj M] :
+    (L.obj T ⟶ M) ≃* (T ⟶ F.obj M) where
   toEquiv := adj.homEquiv T M
   map_mul' x y := by simp [Adjunction.homEquiv_unit, Functor.map_mul, MonObj.comp_mul]
 
@@ -126,6 +129,30 @@ theorem homMulEquiv_apply (adj : L ⊣ F) {T : D} {M : C} [MonObj M] (x : L.obj 
 theorem homMulEquiv_symm_apply (adj : L ⊣ F) {T : D} {M : C} [MonObj M] (x : T ⟶ F.obj M) :
     (adj.homMulEquiv T M).symm x = (adj.homEquiv T M).symm x :=
   (rfl)
+
+/-- Transposition along the adjunction sends the unit point to the unit point. -/
+@[simp]
+theorem homEquiv_one (adj : L ⊣ F) {T : D} {M : C} [MonObj M] : adj.homEquiv T M 1 = 1 :=
+  map_one (adj.homMulEquiv T M)
+
+/-- Transposition along the adjunction preserves products of points. -/
+@[simp]
+theorem homEquiv_mul (adj : L ⊣ F) {T : D} {M : C} [MonObj M] (x y : L.obj T ⟶ M) :
+    adj.homEquiv T M (x * y) = adj.homEquiv T M x * adj.homEquiv T M y :=
+  map_mul (adj.homMulEquiv T M) x y
+
+/-- Inverse transposition along the adjunction sends the unit point to the unit point. -/
+@[simp]
+theorem homEquiv_symm_one (adj : L ⊣ F) {T : D} {M : C} [MonObj M] :
+    (adj.homEquiv T M).symm 1 = 1 :=
+  map_one (adj.homMulEquiv T M).symm
+
+/-- Inverse transposition along the adjunction preserves products of points. -/
+@[simp]
+theorem homEquiv_symm_mul (adj : L ⊣ F) {T : D} {M : C} [MonObj M] (x y : T ⟶ F.obj M) :
+    (adj.homEquiv T M).symm (x * y) =
+      (adj.homEquiv T M).symm x * (adj.homEquiv T M).symm y :=
+  map_mul (adj.homMulEquiv T M).symm x y
 
 end Adjunction
 

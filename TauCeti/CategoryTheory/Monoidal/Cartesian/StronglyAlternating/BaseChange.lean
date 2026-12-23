@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.StronglyAlternating
 public import TauCeti.CategoryTheory.Sites.Over.Post
 import Mathlib.CategoryTheory.Sites.PreservesLocallyBijective
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # Base change of strongly alternating pairings
@@ -76,9 +77,7 @@ noncomputable def baseChangePointsIso (G : Over S) [GrpObj G] :
     (Over.forget ((Over.pullback p).obj U)).op ⋙ yonedaGrpObj ((Over.pullback p).obj G) ≅
       (baseChangeSliceFunctor p U).op ⋙ (Over.forget U).op ⋙ yonedaGrpObj G :=
   NatIso.ofComponents
-    (fun V ↦ MulEquiv.toGrpIso
-      { toEquiv := ((Over.mapPullbackAdj p).homEquiv V.unop.left G).symm
-        map_mul' := Over.mapPullbackAdj_homEquiv_symm_mul p })
+    (fun V ↦ MulEquiv.toGrpIso ((Over.mapPullbackAdj p).homMulEquiv V.unop.left G).symm)
     (fun g ↦ by
       ext x
       exact Adjunction.homEquiv_naturality_left_symm _ g.unop.left x)

@@ -43,8 +43,9 @@ pair of their transposes. Consequently
 `e` evaluated on the original points, and
 `CategoryTheory.Over.mapPullbackAdj_homEquiv_symm_smul` identifies the transpose of an action
 on base-changed points with the action on their transposes. For monoid objects the transpose
-preserves the product, unit and natural powers of points; for group objects it also preserves
-inverses and integer powers.
+preserves natural powers of points; for group objects it also preserves inverses and integer
+powers. Its preservation of products and units is the general
+`CategoryTheory.Adjunction.homEquiv_symm_mul` and `CategoryTheory.Adjunction.homEquiv_symm_one`.
 
 `CategoryTheory.Over.Hom.left_comp_one_left`: the unit point of a monoid object of `Over S`
 restricts to the unit point along every morphism `q : X ⟶ Y` over `S`.
@@ -162,28 +163,13 @@ open scoped MonObj
 
 variable {S' : C} (s : S' ⟶ S) {G : Over S} [MonObj G] {T : Over S'}
 
-/-- The transpose along `Over.map s ⊣ Over.pullback s` preserves products of points. -/
-@[simp]
-lemma mapPullbackAdj_homEquiv_symm_mul (p q : T ⟶ (Over.pullback s).obj G) :
-    ((Over.mapPullbackAdj s).homEquiv T G).symm (p * q) =
-      ((Over.mapPullbackAdj s).homEquiv T G).symm p *
-        ((Over.mapPullbackAdj s).homEquiv T G).symm q := by
-  simp only [← Adjunction.homMulEquiv_symm_apply, map_mul]
-
-/-- The transpose along `Over.map s ⊣ Over.pullback s` sends the unit point to the unit point. -/
-@[simp]
-lemma mapPullbackAdj_homEquiv_symm_one :
-    ((Over.mapPullbackAdj s).homEquiv T G).symm 1 = 1 := by
-  apply ((Over.mapPullbackAdj s).homEquiv T G).symm_apply_eq.mpr
-  simp only [Adjunction.homEquiv_unit, Functor.map_one, MonObj.comp_one]
-
 /-- The transpose along `Over.map s ⊣ Over.pullback s` preserves natural powers of points. -/
 @[simp]
 lemma mapPullbackAdj_homEquiv_symm_pow (p : T ⟶ (Over.pullback s).obj G) (n : ℕ) :
     ((Over.mapPullbackAdj s).homEquiv T G).symm (p ^ n) =
-      ((Over.mapPullbackAdj s).homEquiv T G).symm p ^ n :=
-  map_pow (⟨⟨_, mapPullbackAdj_homEquiv_symm_one s⟩, mapPullbackAdj_homEquiv_symm_mul s⟩ :
-    (T ⟶ (Over.pullback s).obj G) →* ((Over.map s).obj T ⟶ G)) p n
+      ((Over.mapPullbackAdj s).homEquiv T G).symm p ^ n := by
+  simpa only [Adjunction.homMulEquiv_symm_apply] using
+    map_pow ((Over.mapPullbackAdj s).homMulEquiv T G).symm p n
 
 end
 
@@ -197,15 +183,17 @@ variable {S' : C} (s : S' ⟶ S) {G : Over S} [GrpObj G] {T : Over S'}
 @[simp]
 lemma mapPullbackAdj_homEquiv_symm_inv (p : T ⟶ (Over.pullback s).obj G) :
     ((Over.mapPullbackAdj s).homEquiv T G).symm p⁻¹ =
-      (((Over.mapPullbackAdj s).homEquiv T G).symm p)⁻¹ :=
-  map_inv (MonoidHom.mk' _ (mapPullbackAdj_homEquiv_symm_mul s)) p
+      (((Over.mapPullbackAdj s).homEquiv T G).symm p)⁻¹ := by
+  simpa only [Adjunction.homMulEquiv_symm_apply] using
+    map_inv ((Over.mapPullbackAdj s).homMulEquiv T G).symm p
 
 /-- The transpose along `Over.map s ⊣ Over.pullback s` preserves integer powers of points. -/
 @[simp]
 lemma mapPullbackAdj_homEquiv_symm_zpow (p : T ⟶ (Over.pullback s).obj G) (n : ℤ) :
     ((Over.mapPullbackAdj s).homEquiv T G).symm (p ^ n) =
-      ((Over.mapPullbackAdj s).homEquiv T G).symm p ^ n :=
-  map_zpow (MonoidHom.mk' _ (mapPullbackAdj_homEquiv_symm_mul s)) p n
+      ((Over.mapPullbackAdj s).homEquiv T G).symm p ^ n := by
+  simpa only [Adjunction.homMulEquiv_symm_apply] using
+    map_zpow ((Over.mapPullbackAdj s).homMulEquiv T G).symm p n
 
 end
 

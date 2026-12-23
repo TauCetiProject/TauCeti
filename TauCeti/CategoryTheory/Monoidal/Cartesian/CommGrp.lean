@@ -41,7 +41,7 @@ so `f + g` corresponds to the product of the underlying morphisms (`CommGrp.add_
 * `CategoryTheory.CommGrp.yonedaModule`: the points `T ⟶ G.X` of a commutative group object `G`,
   written additively, as a presheaf of left modules over `End G`, on which an endomorphism acts by
   postcomposition.
-* `CategoryTheory.CommGrp.endProdRingHom`: a pair of endomorphisms of `G` and `H` acts on the
+* `CategoryTheory.CommGrp.prodMapRingHom`: a pair of endomorphisms of `G` and `H` acts on the
   product `G ⊗ H`.
 * `CategoryTheory.Adjunction.pointsAddEquiv`: for an adjunction `L ⊣ F` with `F` braided, the
   points of `F G` over `T` are the points of `G` over `L T`, as groups.
@@ -199,8 +199,8 @@ theorem natCast_hom_hom_hom (A : CommGrp C) (n : ℕ) :
 
 /-- A pair of endomorphisms of `G` and of `H` acts on the product `G ⊗ H` componentwise. For
 actions `ρ` of `O` on `G` and `σ` of `O` on `H`, the diagonal action of `O` on `G ⊗ H` is
-`(endProdRingHom G H).comp (ρ.prod σ)`. -/
-noncomputable def endProdRingHom (G H : CommGrp C) :
+`(prodMapRingHom G H).comp (ρ.prod σ)`. -/
+noncomputable def prodMapRingHom (G H : CommGrp C) :
     End G × End H →+* End (CommGrp.mk (G.X ⊗ H.X)) where
   toFun e := End.of (homMk (A := .mk (G.X ⊗ H.X)) (B := .mk (G.X ⊗ H.X))
     (e.fst.asHom.hom.hom.hom ⊗ₘ e.snd.asHom.hom.hom.hom))
@@ -216,8 +216,8 @@ noncomputable def endProdRingHom (G H : CommGrp C) :
 /-- The pair `e` acts on `G ⊗ H` by the product of its two components, so it sends a point
 `lift x y` to `lift (x ≫ e.1) (y ≫ e.2)`. -/
 @[simp]
-theorem endProdRingHom_apply_asHom_hom_hom_hom {G H : CommGrp C} (e : End G × End H) :
-    (endProdRingHom G H e).asHom.hom.hom.hom =
+theorem prodMapRingHom_apply_asHom_hom_hom_hom {G H : CommGrp C} (e : End G × End H) :
+    (prodMapRingHom G H e).asHom.hom.hom.hom =
       e.fst.asHom.hom.hom.hom ⊗ₘ e.snd.asHom.hom.hom.hom :=
   homMk_hom_hom_hom _
 

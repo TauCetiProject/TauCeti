@@ -19,7 +19,7 @@ that nothing is lost: an action of `O` on `G` is the same as a family of `O`-mod
 the groups of points of `G` for which every restriction map is `O`-linear.
 
 In this description the equivariant homomorphisms are those which are `O`-linear on points. The
-diagonal action on a product is `(CategoryTheory.CommGrp.endProdRingHom G H).comp (ρ.prod σ)`, and
+diagonal action on a product is `(CategoryTheory.CommGrp.prodMapRingHom G H).comp (ρ.prod σ)`, and
 the action induced by a right adjoint braided functor, such as base change of group schemes, is the
 original action on transposed points (`CategoryTheory.Adjunction.pointsAddEquiv_smul`).
 
