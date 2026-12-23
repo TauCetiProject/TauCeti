@@ -37,7 +37,7 @@ closed subgroup `N` of an affine group over a field, of finite type or not, redu
 The canonical map is the Galois map of the action of `N` on `G` by right translation
 (`TauCeti.HopfIdeal.galoisMap_corestrict_eq_canonicalMap`), so the first statement is a case of
 `TauCeti.IsRelativeHopfModule.injective_of_bijective_galoisMap`. For the second, an injective
-representation `V` of `G` is a direct summand of `H ⊗ V` (`TauCeti.ComoduleCat.retractTensor`),
+representation `V` of `G` is a retract of `H ⊗ V` (`TauCeti.ComoduleCat.retractTensor`),
 which is a relative Hopf module over `H`.
 
 ## Main results

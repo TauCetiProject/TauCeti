@@ -52,9 +52,8 @@ theorem linearHom [IsRelativeHopfModule R H A N] : IsRelativeHopfModule R H A (V
     have hco (t : Module.Dual R V ⊗[R] N) :
         Comodule.coact (R := R) (C := H) (dualTensorHom R V N t) =
           (dualTensorHom R V N).rTensor H (Comodule.tensorCoact t) := by
-      rw [← toLinearMap_dualTensorHomEquiv, LinearEquiv.coe_toLinearMap, Comodule.linearHom_coact,
-        LinearEquiv.symm_apply_apply, Comodule.tensor_coact, LinearMap.rTensor_def,
-        toLinearMap_dualTensorHomEquiv]
+      simp [← toLinearMap_dualTensorHomEquiv, Comodule.linearHom_coact, Comodule.tensor_coact,
+        LinearMap.rTensor_def]
     have hsmul (b : A) (φ : Module.Dual R V) (n : N) :
         b • dualTensorHom R V N (φ ⊗ₜ n) = dualTensorHom R V N (φ ⊗ₜ (b • n)) :=
       LinearMap.ext fun v ↦ by simp [smul_comm b]
@@ -64,8 +63,7 @@ theorem linearHom [IsRelativeHopfModule R H A N] : IsRelativeHopfModule R H A (V
     induction t with
     | add x y hx hy => simp only [map_add, smul_add, hx, hy]
     | tmul φ n =>
-      rw [hsmul, hco, hco, Comodule.tensorCoact_tmul, Comodule.tensorCoact_tmul,
-        coact_smul_eq_tensorSMul]
+      simp only [hsmul, hco, Comodule.tensorCoact_tmul, coact_smul_eq_tensorSMul]
       -- It remains to compare the two sides on pure tensors.
       induction Comodule.coact (R := R) (C := H) φ with
       | add x y hx hy => simp only [map_add, TensorProduct.add_tmul, hx, hy]

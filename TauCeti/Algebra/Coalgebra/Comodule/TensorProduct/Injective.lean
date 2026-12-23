@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Comodule.Antipode
 public import TauCeti.Algebra.Coalgebra.Comodule.EnoughInjectives
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
@@ -221,7 +222,7 @@ variable {k : Type u} [CommSemiring k] {H : Type v} [Semiring H] [Bialgebra k H]
 -- The diagonal coaction on a tensor product is not a global instance; see `Comodule.tensor`.
 attribute [local instance] Comodule.tensor
 
-/-- **An injective comodule is a direct summand of `H ⊗ V`.** An injective comodule `V` over a
+/-- **An injective comodule is a retract of `H ⊗ V`.** An injective comodule `V` over a
 bialgebra `H` is a retract of `H ⊗ V` with the diagonal coaction, through the morphism
 `v ↦ 1 ⊗ v`. -/
 noncomputable def retractTensor (V : ComoduleCat.{u, v, max v w} k H) [Injective V] :
@@ -230,11 +231,8 @@ noncomputable def retractTensor (V : ComoduleCat.{u, v, max v w} k H) [Injective
     { toLinearMap := TensorProduct.mk k H V 1
       map_coact := LinearMap.ext fun v ↦ by
         rw [LinearMap.comp_apply, LinearMap.comp_apply, TensorProduct.mk_apply,
-          Comodule.tensor_coact, Comodule.tensorCoact_tmul, Comodule.instSelf_coact,
-          Bialgebra.comul_one, Algebra.TensorProduct.one_def]
-        induction Comodule.coact (R := k) (C := H) v with
-        | add x y hx hy => simp only [map_add, TensorProduct.tmul_add, hx, hy]
-        | tmul v h => simp }
+          Comodule.tensor_coact]
+        exact (Comodule.tensorCoact_one_tmul (R := k) (H := H) (A := H) v).symm }
   let ι : V ⟶ .of k H (H ⊗[k] V) := ofHom (R := k) (C := H) η
   -- The counit of `H` gives a linear left inverse of `v ↦ 1 ⊗ v`.
   have : Mono ι := ConcreteCategory.mono_of_injective ι <| Function.LeftInverse.injective

@@ -8,14 +8,14 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
 import TauCeti.Algebra.Coalgebra.Comodule.Inverse
 import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
-import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+import TauCeti.Algebra.Coalgebra.Subcomodule.Noetherian
 
 /-!
 # Injectivity of a comodule is tested on finitely generated comodules
 
-Let `C` be a coalgebra over a commutative Noetherian ring `k`, projective as a `k`-module; over a
-field every coalgebra is projective. A `C`-comodule `J` is injective as soon as every morphism
+Let `C` be a coalgebra over a commutative Noetherian ring `k`, flat as a `k`-module; over a
+field every coalgebra is flat. A `C`-comodule `J` is injective as soon as every morphism
 `V → J` extends along every injective morphism `V → W` of finitely generated comodules, that is, as
 soon as `Hom(-, J)` is exact on finitely generated comodules. This is the analogue of Baer's
 criterion for comodules.
@@ -30,7 +30,7 @@ of a morphism `Y → J`.
 
 ## Main results
 
-* `TauCeti.ComoduleCat.injective_iff_forall_finite`: over a projective coalgebra over a commutative
+* `TauCeti.ComoduleCat.injective_iff_forall_finite`: over a flat coalgebra over a commutative
   Noetherian ring, a comodule is injective if and only if morphisms to it extend along injective
   morphisms of finitely generated comodules.
 
@@ -68,7 +68,7 @@ private theorem eq_of_fst_eq {Γ : Subcomodule k C (Y × J)} (hΓ : ∀ a, ((0 :
   have h0 : p - q = (0, p.2 - q.2) := Prod.ext (by simp [h]) (by simp)
   exact Prod.ext h (sub_eq_zero.1 (hΓ _ (h0 ▸ hsub)))
 
-variable [IsNoetherianRing k] [Module.Projective k C]
+variable [IsNoetherianRing k] [Module.Flat k C]
   -- Morphisms to `J` extend along injective morphisms of finitely generated comodules.
   (hJ : ∀ (V W : Type w) [AddCommMonoid V] [Module k V] [Comodule k C V] [Module.Finite k V]
     [AddCommMonoid W] [Module k W] [Comodule k C W] [Module.Finite k W]
@@ -111,7 +111,7 @@ private theorem exists_mem_of_maximal
     {Γ : Subcomodule k C (Y × J)} (hΓ : ∀ a, ((0 : Y), a) ∈ Γ → a = 0)
     (hmax : ∀ Γ' : Subcomodule k C (Y × J), (∀ a, ((0 : Y), a) ∈ Γ' → a = 0) → Γ ≤ Γ' → Γ' ≤ Γ)
     (y : Y) : ∃ a, (y, a) ∈ Γ := by
-  obtain ⟨F, hF, hy⟩ := Subcomodule.exists_finite_subcomodule_mem (R := k) (C := C) y
+  obtain ⟨F, hF, hy⟩ := Subcomodule.exists_finite_subcomodule_mem_of_flat (R := k) (C := C) y
   have : Module.Finite k F := Module.Finite.equiv F.toSubmoduleEquiv.symm
   obtain ⟨g, hg⟩ := exists_hom_of_graph hJ hΓ F
   let e : Comodule.Hom k C F (Y × J) := Comodule.prodLift F.subtype g
@@ -165,10 +165,10 @@ end Graph
 namespace ComoduleCat
 
 /-- **Injectivity is tested on finitely generated comodules.** Let `C` be a coalgebra over a
-commutative Noetherian ring `k` that is projective as a `k`-module, for example any coalgebra over a
+commutative Noetherian ring `k` that is flat as a `k`-module, for example any coalgebra over a
 field. A `C`-comodule `J` is injective if and only if every morphism `V → J` extends along every
 injective morphism `V → W` of finitely generated comodules. -/
-theorem injective_iff_forall_finite [IsNoetherianRing k] [Module.Projective k C]
+theorem injective_iff_forall_finite [IsNoetherianRing k] [Module.Flat k C]
     (J : ComoduleCat.{u, v, w} k C) :
     Injective J ↔ ∀ (V W : ComoduleCat.{u, v, w} k C) [Module.Finite k V] [Module.Finite k W]
       (i : V ⟶ W), Function.Injective i → ∀ f : V ⟶ J, ∃ g : W ⟶ J, i ≫ g = f := by

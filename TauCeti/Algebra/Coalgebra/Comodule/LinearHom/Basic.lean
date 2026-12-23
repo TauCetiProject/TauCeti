@@ -223,10 +223,8 @@ def Hom.linearHomPrecomp (i : Hom R H M M') : Hom R H (M' →ₗ[R] N) (M →ₗ
 theorem Hom.linearHomPrecomp_toLinearMap (i : Hom R H M M') :
     (i.linearHomPrecomp (N := N)).toLinearMap = LinearMap.lcomp R N i.toLinearMap := by
   rw [Hom.linearHomPrecomp, transportHom_toLinearMap, ← LinearMap.comp_assoc,
-    LinearEquiv.comp_toLinearMap_symm_eq, Hom.tensorMap_toLinearMap, Hom.id_toLinearMap,
-    toLinearMap_dualTensorHomEquiv, toLinearMap_dualTensorHomEquiv, Hom.dualMap_toLinearMap,
-    ← LinearMap.rTensor_def]
-  exact dualTensorHom_comp_rTensor_dualMap i.toLinearMap
+    LinearEquiv.comp_toLinearMap_symm_eq]
+  simpa [LinearMap.rTensor_def] using dualTensorHom_comp_rTensor_dualMap (P := N) i.toLinearMap
 
 /-- The precomposition morphism acts by ordinary composition. -/
 @[simp]
