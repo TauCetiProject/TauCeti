@@ -7,6 +7,7 @@ module
 
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Equalizer
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Locus
+import TauCeti.AlgebraicGeometry.GroupScheme.Constant.Sections
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.Data.ZMod.MonoidHomEquiv
 
@@ -329,22 +330,13 @@ theorem IsFiberwiseInjective.eq_of_comp_left_eq (hφ : E.IsFiberwiseInjective φ
 point of the base. -/
 theorem IsFiberwiseInjective.left_apply_injective (h : E.IsFiberwiseInjective φ) (s : S) :
     Function.Injective (fun a ↦ (φ a).left s) := by
-  intro a b hab
-  obtain ⟨p⟩ : Nonempty (Spec (S.residueField s)) := inferInstance
-  have hp : S.fromSpecResidueField s p = s := Scheme.fromSpecResidueField_apply s p
-  refine h.eq_of_comp_left_eq (S.fromSpecResidueField s) ?_
-  exact (comp_eq_comp_iff_of_section (left_comp_structureMap _) (left_comp_structureMap _) _ p).mpr
-    ((congrArg (φ a).left hp).trans (hab.trans (congrArg (φ b).left hp).symm))
+  refine GroupScheme.left_apply_injective_of_forall_eq_one (fun a s hs ↦ h a s ?_) s
+  simpa [hom_one_left] using hs
 
 /-- Distinct sections of a fibrewise injective family have disjoint images. -/
 theorem IsFiberwiseInjective.disjoint_range (h : E.IsFiberwiseInjective φ) {a b : A}
-    (hab : a ≠ b) : Disjoint (Set.range (φ a).left) (Set.range (φ b).left) := by
-  refine Set.disjoint_left.mpr ?_
-  rintro x ⟨s, rfl⟩ ⟨t, ht⟩
-  have hs : t = s := by
-    simpa [← Scheme.Hom.comp_apply] using congrArg E.structureMap ht
-  subst t
-  exact hab (h.left_apply_injective s ht.symm)
+    (hab : a ≠ b) : Disjoint (Set.range (φ a).left) (Set.range (φ b).left) :=
+  (disjoint_range_left_iff _ _).mpr fun s hs ↦ hab (h.left_apply_injective s hs)
 
 /-- The divisor of a fibrewise injective finite family is the scheme-theoretic union of its
 disjoint sections. -/
@@ -378,10 +370,8 @@ theorem pointsPullback_fromSpecResidueField_eq_iff (P Q : 𝟙_ (Over S) ⟶ Ove
     pointsPullback (E.isPullback_baseChange (S.fromSpecResidueField s)) (by simp) P =
         pointsPullback (E.isPullback_baseChange (S.fromSpecResidueField s)) (by simp) Q ↔
       P.left s = Q.left s := by
-  obtain ⟨p⟩ : Nonempty (Spec (S.residueField s)) := inferInstance
   rw [eq_comm, eq_pointsPullback_iff, pointsPullback_left_comp, eq_comm]
-  conv_rhs => rw [← Scheme.fromSpecResidueField_apply s p]
-  exact comp_eq_comp_iff_of_section (left_comp_structureMap _) (left_comp_structureMap _) _ p
+  exact ((left_apply_eq_iff_comp_eq P Q s).trans Over.OverMorphism.ext_iff).symm
 
 /-- **Injectivity on fibres is checked on residue fields.** A homomorphism `φ : A →* E(S)` is
 injective on every fibre exactly when, for every point `s` of `S`, `φ` followed by restriction to
