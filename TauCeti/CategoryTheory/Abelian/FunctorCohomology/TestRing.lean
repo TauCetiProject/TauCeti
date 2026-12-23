@@ -228,16 +228,11 @@ noncomputable def cohomologyFunctorOfAntitone {α : Type*} [Preorder α] {V : α
     have h : Subfunctor.homOfLe (hV (𝟙 a).le) = 𝟙 (V a).toFunctor := by
       ext
       rfl
-    ext x
-    change cohomologyMap Λ (Subfunctor.homOfLe (hV (𝟙 a).le)) n x = x
-    rw [h, cohomologyMap_id, AddMonoidHom.id_apply]
-  map_comp {a b c} f g := by
-    ext x
-    change cohomologyMap Λ (Subfunctor.homOfLe (hV (f ≫ g).le)) n x =
-      cohomologyMap Λ (Subfunctor.homOfLe (hV g.le)) n
-        (cohomologyMap Λ (Subfunctor.homOfLe (hV f.le)) n x)
+    rw [h, cohomologyMap_id]
+    exact AddCommGrpCat.ofHom_id
+  map_comp f g := by
     rw [← Subfunctor.homOfLe_comp_homOfLe (hV g.le) (hV f.le), cohomologyMap_comp,
-      AddMonoidHom.comp_apply]
+      AddCommGrpCat.ofHom_comp]
 
 /-- A map `u : X ⟶ Y` of functors on rings is a *`Λ`-equivalence* if the pull-back
 `u* : Hⁿ_Λ(Y) ⟶ Hⁿ_Λ(X)` is bijective in every degree `n`. -/

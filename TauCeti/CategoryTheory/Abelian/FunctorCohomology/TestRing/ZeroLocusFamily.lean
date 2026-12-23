@@ -127,13 +127,12 @@ private noncomputable def cohomologyMapFromPreimage (hU : IsZeroLocusFamily.{max
       rw [← cancel_mono (U a).ι, Category.assoc, Category.assoc, Subfunctor.homOfLe_ι,
         Subfunctor.fromPreimage_ι, Subfunctor.fromPreimage_ι, ← Category.assoc,
         Subfunctor.homOfLe_ι]
-    ext x
-    have h₁ := cohomologyMap_comp Λ ((U b).fromPreimage u)
-      (Subfunctor.homOfLe (hU.antitone f.le)) n
-    have h₂ := cohomologyMap_comp Λ (Subfunctor.homOfLe ((hU.preimage u).antitone f.le))
-      ((U a).fromPreimage u) n
-    rw [hsq] at h₁
-    exact congr($(h₁.symm.trans h₂) x)
+    rw [cohomologyFunctorOfAntitone_map, cohomologyFunctorOfAntitone_map]
+    -- the objects of both direct systems are `AddCommGrpCat.of` of the cohomology groups by
+    -- definition, so `AddCommGrpCat.ofHom_comp` applies up to unfolding them
+    refine (AddCommGrpCat.ofHom_comp _ _).symm.trans
+      ((congrArg AddCommGrpCat.ofHom ?_).trans (AddCommGrpCat.ofHom_comp _ _))
+    rw [← cohomologyMap_comp, ← cohomologyMap_comp, hsq]
 
 /-- **The local-to-global principle.** Let `U` be a zero-locus family in `Y`, indexed by the ideals
 of `R`, such that the zero loci of `(e)` and `(1 - e)` together have dense image for every
