@@ -1,0 +1,86 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.LineBundle.Ample
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Finite
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.TwistingSheaf
+import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Proper
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Ample
+
+/-!
+# Line bundles with an affine projective map are ample
+
+Let `L` be a line bundle on a scheme `X` with finitely many global sections `s i` without common
+zero. If their morphism `p` to projective space is affine, then `L` is ample: `p` pulls the ample
+twisting sheaf `𝒪(1)` back to `L`, and ampleness pulls back along affine morphisms. This applies
+when `X` is proper over `Spec R` and `p` is a monomorphism: a proper monomorphism is a closed
+immersion (Mathlib's `AlgebraicGeometry.IsClosedImmersion.iff_isProper_and_mono`). So sections
+that separate the points of a proper scheme over `Spec R`, together with their values in all
+rings, give an ample line bundle.
+
+## Main results
+
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.isAmple_mk_of_isAffineHom_projectiveMap`: a line
+  bundle whose projective map is affine is ample.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.isAmple_mk_of_mono_projectiveMap`: on a scheme proper
+  over `Spec R`, a line bundle whose projective map is a monomorphism is ample.
+
+## References
+
+* R. Hartshorne, *Algebraic Geometry*, Chapter II, Theorem 7.6: a very ample line bundle on a
+  scheme of finite type over a noetherian ring is ample.
+-/
+
+public section
+
+open CategoryTheory AlgebraicGeometry
+
+universe u
+
+namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+variable {X : Scheme.{u}} (L : InvertibleSheaf X) {I R : Type u} [Finite I] [CommRing R]
+  (s : I → Γ(L.obj, ⊤)) (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)
+
+/-- **A line bundle with an affine projective map is ample.** If finitely many global sections
+`s i` of `L` without common zero define an affine morphism to projective space over `R`, for any
+coefficient map `c : R →+* Γ(X, ⊤)`, then `L` is ample. -/
+theorem isAmple_mk_of_isAffineHom_projectiveMap (c : R →+* Γ(X, ⊤))
+    [IsAffineHom (L.projectiveMap s c hcover)] : (LineBundleClass.mk L).IsAmple := by
+  let A := MvPolynomial.homogeneousSubmodule I R
+  have : CompactSpace (Proj A) := QuasiCompact.compactSpace_of_compactSpace (Proj.toSpecCoeff A)
+  -- The twisting sheaf `𝒪(1)` is ample and pulls back to `L`.
+  let M : InvertibleSheaf (Proj A) :=
+    ⟨Proj.twistingSheaf A ((1 : ℕ) : ℤ), Proj.isInvertible_twistingSheaf_of_iSup_eq_top
+      MvPolynomial.X MvPolynomial.X_mem_homogeneousSubmodule (Proj.iSup_basicOpen_X_eq_top R I) 1⟩
+  have hM : (LineBundleClass.mk M).IsAmple := Proj.isAmple_twistingSheaf MvPolynomial.X
+    MvPolynomial.X_mem_homogeneousSubmodule (Proj.iSup_basicOpen_X_eq_top R I) one_pos
+  have hpM : LineBundleClass.pullback (L.projectiveMap s c hcover) (LineBundleClass.mk M) =
+      LineBundleClass.mk L := by
+    rw [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff]
+    exact ⟨eqToIso (InvertibleSheaf.pullback_obj_obj _ M) ≪≫
+      L.projectiveMapPullbackTwistingSheafIso s c hcover⟩
+  exact hpM ▸ hM.pullback _
+
+/-- **A line bundle with a monomorphic projective map on a proper scheme is ample.** Let `X` be
+proper over `Spec R` via `f`, and let finitely many global sections `s i` of `L` without common
+zero define a monomorphism to projective space over `R`. Then `L` is ample: the projective map is
+a proper monomorphism, hence a closed immersion. -/
+theorem isAmple_mk_of_mono_projectiveMap (f : X ⟶ Spec (.of R)) [IsProper f]
+    [Mono (L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hcover)] :
+    (LineBundleClass.mk L).IsAmple := by
+  have := L.isProper_projectiveMap_appTop s hcover f
+  have : IsClosedImmersion (L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom
+      hcover) := (IsClosedImmersion.iff_isProper_and_mono _).2 ⟨inferInstance, inferInstance⟩
+  exact L.isAmple_mk_of_isAffineHom_projectiveMap s hcover
+    ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom
+
+end TauCeti.AlgebraicGeometry.InvertibleSheaf
