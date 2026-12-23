@@ -53,14 +53,11 @@ private theorem isSubmersion_source_of_isLocalDiffeomorph
   have h : Manifold.IsSubmersion J I ∞
       (F.obj ∘ (Quiver.Total.left : Quiver.Total C → C)) :=
     harr.isSubmersion_comp (isSubmersion_source (I := I) (J := J) (C := D))
-  -- Use the local inverse on objects to recover the source with a fixed complement.
   refine ((Manifold.isSubmersionOfComplement_iff (F := h.complement)).mpr
     fun a ↦ ?_).isSubmersion
-  refine ((hobj a.left).localInverse_isLocalDiffeomorphAt.comp_isSubmersionAtOfComplement
-    (f := F.obj ∘ (Quiver.Total.left : Quiver.Total C → C)) (x := a)
-    (h.isSubmersionOfComplement_complement.isSubmersionAt a)).congr_of_eventuallyEq ?_
-  exact (hobj a.left).localInverse_eventuallyEq_left.comp_tendsto
-    IsTopologicalGroupoid.continuous_source.continuousAt
+  exact ((hobj a.left).comp_isSubmersionAtOfComplement_iff
+    IsTopologicalGroupoid.continuous_source.continuousAt).mp
+    (h.isSubmersionOfComplement_complement.isSubmersionAt a)
 
 /-- A functor embedding both objects and arrows as open subspaces pulls back the ambient Lie
 groupoid structure along these embeddings. -/
@@ -96,23 +93,13 @@ theorem isLieGroupoid_of_isOpenEmbedding (F : C ⥤ D) (h₀ : IsOpenEmbedding F
   · intro _ a b ha hb h
     have hc := (harr.contMDiff.comp ha).totalComp I J D le_rfl (harr.contMDiff.comp hb)
       (fun p ↦ congrArg F.obj (h p))
-    have he (u v : Quiver.Total C) (e : u.right = v.left) :
-        (F.toPrefunctor.mapTotal u).comp (F.toPrefunctor.mapTotal v) (congrArg F.obj e) =
-          F.toPrefunctor.mapTotal (u.comp v e) := by
-      rcases u with ⟨x, y, f⟩
-      rcases v with ⟨z, w, g⟩
-      cases e
-      simp
     have hd := hc.congr (f₁ := F.toPrefunctor.mapTotal ∘ fun p ↦ (a p).comp (b p) (h p))
-      fun p ↦ (he (a p) (b p) (h p)).symm
+      fun p ↦ F.mapTotal_comp (a p) (b p) (h p)
     exact (harr.comp_contMDiff_iff (h₁.isInducing.continuous_iff.mpr hd.continuous)).mp hd
   · intro x
     have := t2Space_sourceFiber (I := I) (J := J) (C := D) (F.obj x)
-    exact T2Space.of_injective_continuous
-      (f := fun a : {a : Quiver.Total C // a.left = x} ↦
-        (⟨F.toPrefunctor.mapTotal a.val, congrArg F.obj a.property⟩ :
-          {b : Quiver.Total D // b.left = F.obj x}))
-      (fun _ _ e ↦ Subtype.ext (h₁.injective (congrArg Subtype.val e)))
-      ((h₁.continuous.comp continuous_subtypeVal).subtype_mk _)
+    have h : Set.MapsTo F.toPrefunctor.mapTotal {a | a.left = x} {b | b.left = F.obj x} :=
+      fun _ ha ↦ congrArg F.obj ha
+    exact (h₁.isEmbedding.restrict h).t2Space
 
 end CategoryTheory.Functor

@@ -182,6 +182,16 @@ theorem comp_isSubmersionAtOfComplement [IsManifold J n P]
           rw [hkΘ hfy, Θ.toPartialEquiv.left_inv hfy]
       _ = _ := h.writtenInCharts hu'
 
+/-- For a map continuous at `x`, postcomposing with a local diffeomorphism at its image
+preserves and reflects the submersion normal form with complement `F` at `x`. -/
+theorem comp_isSubmersionAtOfComplement_iff [IsManifold J n N] [IsManifold J n P]
+    {k : N → P} {x : M} (hk : IsLocalDiffeomorphAt J J n k (f x)) (hf : ContinuousAt f x) :
+    IsSubmersionAtOfComplement F I J n (k ∘ f) x ↔ IsSubmersionAtOfComplement F I J n f x := by
+  refine ⟨fun h ↦ ?_, hk.comp_isSubmersionAtOfComplement⟩
+  refine (hk.localInverse_isLocalDiffeomorphAt.comp_isSubmersionAtOfComplement
+    (f := k ∘ f) (x := x) h).congr_of_eventuallyEq ?_
+  exact hk.localInverse_eventuallyEq_left.comp_tendsto hf
+
 /-- Postcomposing with a local diffeomorphism of the target preserves being a submersion at a
 point. -/
 theorem comp_isSubmersionAt [IsManifold J n P] {k : N → P} {x : M}
