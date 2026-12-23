@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.LinearAlgebra.RootSystem.Basic
+import TauCeti.Algebra.Group.FreeAbelianCharacter
 
 /-!
 # Bases of root pairings
@@ -152,14 +153,12 @@ theorem Base.existsUnique_monoidHom_apply_ofAdd_root {ι R M N G : Type*} [CommR
     ∃! χ : Multiplicative M →* G, ∀ i : b.support, χ (Multiplicative.ofAdd (P.root i)) = ψ i := by
   let B := b.toWeightBasisInt.map (LinearEquiv.ofTop _ hspan)
   have hB (i : b.support) : B i = P.root i := by simp [B]
-  -- Homomorphisms `Multiplicative M →* G` are the `ℤ`-linear maps `M →ₗ[ℤ] Additive G`.
-  refine ⟨(B.constr ℤ fun i ↦ Additive.ofMul (ψ i)).toAddMonoidHom.toMultiplicativeLeft,
-    fun i ↦ ?_, fun χ hχ ↦ ?_⟩
-  · rw [← hB]
-    exact congrArg Additive.toMul (B.constr_basis ℤ _ i)
-  · apply MonoidHom.toAdditiveRight.injective
-    apply AddMonoidHom.toIntLinearMap_injective
-    refine B.ext fun i ↦ (?_ : _ = Additive.ofMul (ψ i)).trans (B.constr_basis ℤ _ i).symm
-    rw [hB, ← hχ, AddMonoidHom.coe_toIntLinearMap, MonoidHom.toAdditiveRight_apply_apply]
+  let e : (Multiplicative M →* G) ≃ (b.support → G) :=
+    (B.repr.toAddEquiv.toMultiplicative.monoidHomCongrLeftEquiv).trans
+      TauCeti.freeAbelianCharEquiv.toEquiv
+  have he (χ : Multiplicative M →* G) (i : b.support) :
+      e χ i = χ (Multiplicative.ofAdd (P.root i)) := by
+    simp [e, ← hB]
+  simpa only [funext_iff, he] using e.bijective.existsUnique ψ
 
 end RootPairing

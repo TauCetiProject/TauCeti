@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Oper.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Basic
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Stabilizer
 
@@ -37,12 +38,12 @@ coefficient algebra needs to be reduced, and the torus need not be a closed subg
 
 ## Main declarations
 
-* `TauCeti.operGaugeGroup`: the group `T(B) N(B)` of gauge transformations.
-* `TauCeti.HasOperSymbol.pointGauge_of_mem_parabolic`: the symbol of a gauge transform by a point of
+* `BialgHom.operGaugeGroup`: the group `T(B) N(B)` of gauge transformations.
+* `Derivation.HasOperSymbol.pointGauge_of_mem_parabolic`: the symbol of a gauge transform by a point of
   `P_G(2ρ^∨)` is that of the adjoint transform of `∑ᵢ ψᵢ fᵢ`.
-* `TauCeti.HasOperSymbol.pointGauge_mapDomain`: the action of the torus on symbols.
-* `TauCeti.HasOperSymbol.pointGauge_of_mem_unipotent`: the unipotent part acts trivially on symbols.
-* `TauCeti.isOper_pointGauge_iff_of_mem`: the oper condition is gauge invariant.
+* `Derivation.HasOperSymbol.pointGauge_mapDomain`: the action of the torus on symbols.
+* `Derivation.HasOperSymbol.pointGauge_of_mem_unipotent`: the unipotent part acts trivially on symbols.
+* `Derivation.isOper_pointGauge_iff_of_mem`: the oper condition is gauge invariant.
 
 ## References
 
@@ -53,15 +54,11 @@ coefficient algebra needs to be reduced, and the torus need not be a closed subg
 
 public section
 
-namespace TauCeti
-
-open RootPairing WithConv TensorProduct
-
-attribute [local instance] Derivation.adjointComodule
+open TauCeti RootPairing WithConv TensorProduct
 
 universe u v w x
 
-section GaugeGroup
+namespace BialgHom
 
 variable {R : Type u} {H : Type v} {ι M N : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
   [AddCommGroup M] [AddCommGroup N] {π : H →ₐc[R] MonoidAlgebra R (Multiplicative M)}
@@ -78,7 +75,7 @@ noncomputable def operGaugeGroup : Subgroup (WithConv (H →ₐ[R] B)) :=
 
 /-- The elements of the gauge group are the products of a point of `T` and a point of `N`. -/
 theorem mem_operGaugeGroup_iff {g : WithConv (H →ₐ[R] B)} :
-    g ∈ operGaugeGroup π b B ↔
+    g ∈ π.operGaugeGroup b B ↔
       ∃ t, ∃ u ∈ Cocharacter.unipotent B (π.cocharacter (P.twoWeylCocharacter b)),
         BialgHom.mapDomain π t * u = g :=
   π.mem_range_mapDomain_sup_unipotent_cocharacter_iff
@@ -87,17 +84,17 @@ variable (b) in
 /-- The gauge group contains the points of the torus. -/
 theorem mapDomain_mem_operGaugeGroup
     (t : WithConv (MonoidAlgebra R (Multiplicative M) →ₐ[R] B)) :
-    BialgHom.mapDomain π t ∈ operGaugeGroup π b B :=
+    BialgHom.mapDomain π t ∈ π.operGaugeGroup b B :=
   mem_operGaugeGroup_iff.mpr ⟨t, 1, one_mem _, mul_one _⟩
 
 /-- The gauge group contains the points of `U_G(2ρ^∨)`. -/
 theorem unipotent_le_operGaugeGroup :
-    Cocharacter.unipotent B (π.cocharacter (P.twoWeylCocharacter b)) ≤ operGaugeGroup π b B :=
+    Cocharacter.unipotent B (π.cocharacter (P.twoWeylCocharacter b)) ≤ π.operGaugeGroup b B :=
   fun u hu ↦ mem_operGaugeGroup_iff.mpr ⟨1, u, hu, by rw [map_one, one_mul]⟩
 
 /-- The gauge group is contained in the points of the dynamic parabolic subgroup `P_G(2ρ^∨)`. -/
 theorem operGaugeGroup_le_parabolic :
-    operGaugeGroup π b B ≤
+    π.operGaugeGroup b B ≤
       Cocharacter.parabolic B (π.cocharacter (P.twoWeylCocharacter b)) := by
   intro g hg
   obtain ⟨t, u, hu, rfl⟩ := mem_operGaugeGroup_iff.mp hg
@@ -106,14 +103,18 @@ theorem operGaugeGroup_le_parabolic :
 
 /-- The gauge group is preserved by change of the coefficient algebra. -/
 theorem operGaugeGroup_le_comap {C : Type*} [CommRing C] [Algebra R C] (φ : B →ₐ[R] C) :
-    operGaugeGroup π b B ≤ (operGaugeGroup π b C).comap (AlgHom.mapValue φ) := by
+    π.operGaugeGroup b B ≤ (π.operGaugeGroup b C).comap (AlgHom.mapValue φ) := by
   intro g hg
   obtain ⟨t, u, hu, rfl⟩ := mem_operGaugeGroup_iff.mp hg
   refine mem_operGaugeGroup_iff.mpr ⟨AlgHom.mapValue φ t, AlgHom.mapValue φ u,
     Cocharacter.unipotent_le_comap φ hu, ?_⟩
   rw [map_mul, BialgHom.mapDomain_mapValue_apply]
 
-end GaugeGroup
+end BialgHom
+
+namespace Derivation
+
+attribute [local instance] adjointComodule
 
 variable {R H : Type u} {ι : Type v} {M : Type w} {N : Type x} [CommRing R]
   [CommRing H] [HopfAlgebra R H] [AddCommGroup M] [AddCommGroup N]
@@ -155,9 +156,9 @@ theorem HasOperSymbol.pointGauge_of_mem_parabolic {ψ ψ' : b.support → B}
     HasOperSymbol e (D.pointGauge g A) ψ' := by
   rw [← Cocharacter.quotientPointsSubgroup_parabolicDefiningHopfIdeal,
     CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at hg
-  rw [hasOperSymbol_iff] at h hψ ⊢
-  have hA := add_mem (D.pointGauge_mem_lieSubalgebra hg h) hψ
-  rwa [← add_sub_assoc, ← Derivation.pointGauge_add, sub_add_cancel] at hA
+  obtain ⟨v, hv, rfl⟩ := (hasOperSymbol_iff_exists_add e).mp h
+  rw [add_comm, pointGauge_add, add_comm]
+  exact hψ.add_mem (D.pointGauge_mem_lieSubalgebra hg hv)
 
 /-- **A gauge transformation by a point `t` of the torus multiplies the entry `ψᵢ` of the symbol by
 `αᵢ(t)⁻¹`.** -/
@@ -222,9 +223,9 @@ theorem HasOperSymbol.pointGauge_of_mem_unipotent {ψ : b.support → B} (h : Ha
 /-- The gauge group `T(B) N(B)` preserves the oper condition, when no adjoint weight pairs to `-1`
 with `2ρ^∨`. -/
 theorem IsOper.pointGauge_of_mem (h : IsOper e A) {g : WithConv (H →ₐ[R] B)}
-    (hg : g ∈ operGaugeGroup π b B) :
+    (hg : g ∈ π.operGaugeGroup b B) :
     IsOper e (D.pointGauge g A) := by
-  obtain ⟨t, u, hu, rfl⟩ := mem_operGaugeGroup_iff.mp hg
+  obtain ⟨t, u, hu, rfl⟩ := BialgHom.mem_operGaugeGroup_iff.mp hg
   obtain ⟨ψ, hψ⟩ := (isOper_iff e).mp h
   rw [D.pointGauge_mul]
   refine (isOper_iff e).mpr ⟨fun i ↦ (DiagonalizableGroup.charOfPoint t.ofConv
@@ -234,11 +235,11 @@ theorem IsOper.pointGauge_of_mem (h : IsOper e A) {g : WithConv (H →ₐ[R] B)}
 /-- **The oper condition is invariant under the gauge group `T(B) N(B)`**, when no adjoint weight
 pairs to `-1` with `2ρ^∨`. -/
 theorem isOper_pointGauge_iff_of_mem {g : WithConv (H →ₐ[R] B)}
-    (hg : g ∈ operGaugeGroup π b B) :
+    (hg : g ∈ π.operGaugeGroup b B) :
     IsOper e (D.pointGauge g A) ↔ IsOper e A :=
   ⟨fun h ↦ by simpa using h.pointGauge_of_mem D hodd (inv_mem hg),
     fun h ↦ h.pointGauge_of_mem D hodd hg⟩
 
 end Unipotent
 
-end TauCeti
+end Derivation

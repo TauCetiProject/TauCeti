@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.TwoWeylCocharacter
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Basic
 import TauCeti.Algebra.Module.LinearMap.End
 
 /-!
@@ -36,13 +35,14 @@ _symbol_ of `A` here. It is uniquely determined by `A`, over an arbitrary coeffi
 
 ## Main declarations
 
-* `TauCeti.negSimpleTangent`: the tangent vector `∑ᵢ ψᵢ fᵢ`.
-* `TauCeti.negSimpleTangent_mem_lieSubalgebra_iff`: it lies in `𝔟 ⊗ B` only for `ψ = 0`.
-* `TauCeti.HasOperSymbol`: the relation `A ∈ ∑ᵢ ψᵢ fᵢ + 𝔟 ⊗ B`.
-* `TauCeti.HasOperSymbol.unique`: the symbol is determined by the connection.
-* `TauCeti.IsOper`: the oper condition on a connection on the trivial torsor.
-* `TauCeti.isOper_congr_frame`: the oper condition does not depend on the generators `fᵢ`.
-* `TauCeti.HasOperSymbol.mapValue` and `TauCeti.IsOper.mapValue`: change of the coefficient algebra.
+* `Derivation.negSimpleTangent`: the tangent vector `∑ᵢ ψᵢ fᵢ`.
+* `Derivation.negSimpleTangent_mem_lieSubalgebra_iff`: it lies in `𝔟 ⊗ B` only for `ψ = 0`.
+* `Derivation.HasOperSymbol`: the relation `A ∈ ∑ᵢ ψᵢ fᵢ + 𝔟 ⊗ B`.
+* `Derivation.hasOperSymbol_iff_exists_add`: the presentation `A = ∑ᵢ ψᵢ fᵢ + v` with `v ∈ 𝔟 ⊗ B`.
+* `Derivation.HasOperSymbol.unique`: the symbol is determined by the connection.
+* `Derivation.IsOper`: the oper condition on a connection on the trivial torsor.
+* `Derivation.isOper_congr_frame`: the oper condition does not depend on the generators `fᵢ`.
+* `Derivation.HasOperSymbol.mapValue` and `Derivation.IsOper.mapValue`: change of the coefficient algebra.
 
 ## References
 
@@ -55,11 +55,11 @@ _symbol_ of `A` here. It is uniquely determined by `A`, over an arbitrary coeffi
 
 public section
 
-namespace TauCeti
+namespace Derivation
 
-open RootPairing WithConv TensorProduct
+open TauCeti RootPairing WithConv TensorProduct
 
-attribute [local instance] Derivation.adjointComodule
+attribute [local instance] adjointComodule
 
 universe u v w x
 
@@ -177,25 +177,43 @@ variable [Finite ι] (e : ∀ i : b.support,
 
 /-- The tangent vector `A` has _symbol_ `ψ` when `A = ∑ᵢ ψᵢ fᵢ + v` with `v` in the Lie algebra
 `𝔟 ⊗ B` of the dynamic parabolic subgroup `P_G(2ρ^∨)`. The `ψᵢ` need not be units; see
-`TauCeti.IsOper` for that condition. -/
+`Derivation.IsOper` for that condition. -/
 def HasOperSymbol (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) (ψ : b.support → B) :
     Prop :=
   A - negSimpleTangent e ψ ∈ (Cocharacter.parabolicDefiningHopfIdeal
     (π.cocharacter (P.twoWeylCocharacter b))).lieSubalgebra (B := B)
 
-/-- The definition of `TauCeti.HasOperSymbol`. -/
+/-- The definition of `Derivation.HasOperSymbol`. -/
 theorem hasOperSymbol_iff {ψ : b.support → B} :
     HasOperSymbol e A ψ ↔ A - negSimpleTangent e ψ ∈ (Cocharacter.parabolicDefiningHopfIdeal
       (π.cocharacter (P.twoWeylCocharacter b))).lieSubalgebra (B := B) :=
   Iff.rfl
 
+/-- A tangent vector has symbol `ψ` exactly when it is the sum of `∑ᵢ ψᵢ fᵢ` and an element of
+`𝔟 ⊗ B`. -/
+theorem hasOperSymbol_iff_exists_add {ψ : b.support → B} :
+    HasOperSymbol e A ψ ↔ ∃ v ∈ (Cocharacter.parabolicDefiningHopfIdeal
+      (π.cocharacter (P.twoWeylCocharacter b))).lieSubalgebra (B := B),
+      A = negSimpleTangent e ψ + v :=
+  ⟨fun h ↦ ⟨_, h, (add_sub_cancel _ _).symm⟩, fun ⟨v, hv, h⟩ ↦ by
+    rwa [hasOperSymbol_iff, h, add_sub_cancel_left]⟩
+
+/-- The tangent vector `∑ᵢ ψᵢ fᵢ + v` has symbol `ψ` exactly when `v ∈ 𝔟 ⊗ B`. -/
+@[simp]
+theorem hasOperSymbol_negSimpleTangent_add_iff {ψ : b.support → B}
+    {v : Derivation R H (Bialgebra.CounitAlgebra R H B)} :
+    HasOperSymbol e (negSimpleTangent e ψ + v) ψ ↔
+      v ∈ (Cocharacter.parabolicDefiningHopfIdeal
+        (π.cocharacter (P.twoWeylCocharacter b))).lieSubalgebra (B := B) := by
+  rw [hasOperSymbol_iff, add_sub_cancel_left]
+
 /-- **The oper condition on the trivial torsor.** The connection `D + A` with its constant
 `𝔟`-reduction is an oper when `A = ∑ᵢ ψᵢ fᵢ + v` with every `ψᵢ` a unit of `B` and `v ∈ 𝔟 ⊗ B`.
-The choice of the generators `fᵢ` does not matter, see `TauCeti.isOper_congr_frame`. -/
+The choice of the generators `fᵢ` does not matter, see `Derivation.isOper_congr_frame`. -/
 def IsOper (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) : Prop :=
   ∃ ψ : b.support → Bˣ, HasOperSymbol e A fun i ↦ ψ i
 
-/-- The definition of `TauCeti.IsOper`. -/
+/-- The definition of `Derivation.IsOper`. -/
 theorem isOper_iff : IsOper e A ↔ ∃ ψ : b.support → Bˣ, HasOperSymbol e A fun i ↦ ψ i :=
   Iff.rfl
 
@@ -212,6 +230,16 @@ theorem hasOperSymbol_negSimpleTangent (ψ : b.support → B) :
     HasOperSymbol e (negSimpleTangent e ψ) ψ := by
   rw [hasOperSymbol_iff, sub_self]
   exact zero_mem _
+
+/-- Adding an element of `𝔟 ⊗ B` does not change the symbol. -/
+theorem HasOperSymbol.add_mem {ψ : b.support → B} (h : HasOperSymbol e A ψ)
+    {v : Derivation R H (Bialgebra.CounitAlgebra R H B)}
+    (hv : v ∈ (Cocharacter.parabolicDefiningHopfIdeal
+      (π.cocharacter (P.twoWeylCocharacter b))).lieSubalgebra (B := B)) :
+    HasOperSymbol e (A + v) ψ := by
+  rw [hasOperSymbol_iff] at h ⊢
+  rw [add_sub_right_comm]
+  exact AddMemClass.add_mem h hv
 
 /-- Under a change of the coefficient algebra the symbol is mapped entrywise. -/
 theorem HasOperSymbol.mapValue {C : Type*} [CommRing C] [Algebra R C] (φ : B →ₐ[R] C)
@@ -238,7 +266,7 @@ theorem HasOperSymbol.change_frame {e' : ∀ i : b.support,
   convert h using 2
   rw [negSimpleTangent_apply, negSimpleTangent_apply]
   refine congrArg _ (Finset.sum_congr rfl fun i _ ↦ ?_)
-  rw [mul_comm, ← Algebra.smul_def, TensorProduct.smul_tmul, ← Submodule.coe_smul, ← map_smul,
+  rw [mul_comm, ← Algebra.smul_def, TensorProduct.smul_tmul, ← Submodule.coe_smul, ← _root_.map_smul,
     smul_eq_mul, mul_one, LinearEquiv.apply_symm_apply]
 
 variable (e) in
@@ -273,4 +301,4 @@ theorem HasOperSymbol.isOper_iff {ψ : b.support → B} (h : HasOperSymbol e A �
 
 end Oper
 
-end TauCeti
+end Derivation

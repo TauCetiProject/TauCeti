@@ -18,7 +18,7 @@ are `1`, that is when it has the form
 A = f + v,   f = ∑ᵢ fᵢ,   v ∈ 𝔟 ⊗ B.
 ```
 
-In terms of `TauCeti.HasOperSymbol` this says that `A` has symbol `1`. A gauge transformation by a
+In terms of `Derivation.HasOperSymbol` this says that `A` has symbol `1`. A gauge transformation by a
 point `t` of the torus `T` multiplies `ψᵢ` by `αᵢ(t)⁻¹`, so it normalizes `A` exactly when
 `αᵢ(t) = ψᵢ` for every simple root `αᵢ`. When `G` is of adjoint type the roots span the character
 lattice of `T`, so the simple roots form a basis of it and these equations have exactly one
@@ -29,19 +29,19 @@ solution `t`. Consequently:
   modulo `T(B) N(B)` are the same as normalized opers modulo `N(B)`.
 
 In general the normalizing points are the solutions of `αᵢ(t) = ψᵢ`
-(`TauCeti.HasOperSymbol.hasOperSymbol_one_pointGauge_mapDomain_iff`), which need not exist and need
-not be unique. For `SL₂` there is one simple root `α`, with `α(t) = t²`, and the equation asks for a square root
-of `ψ`.
+(`Derivation.HasOperSymbol.hasOperSymbol_one_pointGauge_mapDomain_iff`), which need not exist and
+need not be unique. For `SL₂` there is one simple root `α`, with `α(t) = t²`, and the equation asks
+for a square root of `ψ`.
 
 ## Main results
 
-* `TauCeti.HasOperSymbol.hasOperSymbol_one_pointGauge_mapDomain_iff`: when a point of the torus
+* `Derivation.HasOperSymbol.hasOperSymbol_one_pointGauge_mapDomain_iff`: when a point of the torus
   normalizes a connection.
-* `TauCeti.IsOper.existsUnique_hasOperSymbol_one`: for an adjoint root datum, exactly one point of
+* `Derivation.IsOper.existsUnique_hasOperSymbol_one`: for an adjoint root datum, exactly one point of
   the torus normalizes an oper.
-* `TauCeti.HasOperSymbol.hasOperSymbol_one_pointGauge_iff_mem_unipotent`: the gauge
+* `Derivation.HasOperSymbol.hasOperSymbol_one_pointGauge_iff_mem_unipotent`: the gauge
   transformations between normalized connections are the unipotent ones.
-* `TauCeti.exists_pointGauge_eq_iff_of_hasOperSymbol_one`: gauge equivalence of normalized
+* `Derivation.exists_pointGauge_eq_iff_of_hasOperSymbol_one`: gauge equivalence of normalized
   connections is gauge equivalence under `N(B)`.
 
 ## References
@@ -52,9 +52,9 @@ of `ψ`.
 
 public section
 
-namespace TauCeti
+namespace Derivation
 
-open RootPairing WithConv
+open TauCeti RootPairing WithConv
 
 universe u v w x
 
@@ -105,13 +105,13 @@ datum: an element of `T(B) N(B)` carries a given normalized connection to a norm
 when it lies in `N(B) = U_G(2ρ^∨)(B)`. -/
 theorem HasOperSymbol.hasOperSymbol_one_pointGauge_iff_mem_unipotent (hspan : P.rootSpan ℤ = ⊤)
     (h : HasOperSymbol e A 1) {g : WithConv (H →ₐ[R] B)}
-    (hg : g ∈ operGaugeGroup π b B) :
+    (hg : g ∈ π.operGaugeGroup b B) :
     HasOperSymbol e (D.pointGauge g A) 1 ↔
       g ∈ Cocharacter.unipotent B (π.cocharacter (P.twoWeylCocharacter b)) := by
   have hodd (χ : Multiplicative M) :=
     π.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_pairing_eq_neg_one (b := b) hspan (χ := χ)
   refine ⟨fun h1 ↦ ?_, h.pointGauge_of_mem_unipotent D hodd⟩
-  obtain ⟨t, u, hu, rfl⟩ := mem_operGaugeGroup_iff.mp hg
+  obtain ⟨t, u, hu, rfl⟩ := BialgHom.mem_operGaugeGroup_iff.mp hg
   have hA := h.pointGauge_of_mem_unipotent D hodd hu
   rw [D.pointGauge_mul] at h1
   have hA1 : IsOper e (D.pointGauge u A) := hA.isOper_iff.mpr fun _ ↦ isUnit_one
@@ -121,15 +121,15 @@ theorem HasOperSymbol.hasOperSymbol_one_pointGauge_iff_mem_unipotent (hspan : P.
 
 /-- **Normalized connections are gauge equivalent under `T(B) N(B)` exactly when they are gauge
 equivalent under `N(B)`**, for an adjoint root datum. Together with
-`TauCeti.IsOper.existsUnique_hasOperSymbol_one` this identifies opers on the trivial torsor modulo
+`Derivation.IsOper.existsUnique_hasOperSymbol_one` this identifies opers on the trivial torsor modulo
 `T(B) N(B)` with normalized ones modulo `N(B)`. -/
 theorem exists_pointGauge_eq_iff_of_hasOperSymbol_one (hspan : P.rootSpan ℤ = ⊤)
     (h : HasOperSymbol e A 1) (h' : HasOperSymbol e A' 1) :
-    (∃ g ∈ operGaugeGroup π b B, D.pointGauge g A = A') ↔
+    (∃ g ∈ π.operGaugeGroup b B, D.pointGauge g A = A') ↔
       ∃ u ∈ Cocharacter.unipotent B (π.cocharacter (P.twoWeylCocharacter b)),
         D.pointGauge u A = A' := by
-  refine ⟨?_, fun ⟨u, hu, hA⟩ ↦ ⟨u, unipotent_le_operGaugeGroup hu, hA⟩⟩
+  refine ⟨?_, fun ⟨u, hu, hA⟩ ↦ ⟨u, BialgHom.unipotent_le_operGaugeGroup hu, hA⟩⟩
   rintro ⟨g, hg, rfl⟩
   exact ⟨g, (h.hasOperSymbol_one_pointGauge_iff_mem_unipotent D hspan hg).mp h', rfl⟩
 
-end TauCeti
+end Derivation
