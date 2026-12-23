@@ -210,6 +210,16 @@ theorem isClosed_carrier : IsClosed T.carrier :=
 theorem nonempty_interior : (interior T.carrier).Nonempty :=
   T.isConnected_interior.nonempty
 
+/-- A table is connected: it is the closure of its connected interior. -/
+theorem isConnected_carrier : IsConnected T.carrier :=
+  T.closure_interior ▸ T.isConnected_interior.closure
+
+instance : CompactSpace T.carrier :=
+  isCompact_iff_compactSpace.1 T.isCompact_carrier
+
+instance : ConnectedSpace T.carrier :=
+  isConnected_iff_connectedSpace.1 T.isConnected_carrier
+
 /-- The interior of a table is the table minus the boundaries of its polygons. -/
 theorem interior_carrier :
     interior T.carrier = T.carrier \ ⋃ i, (T.component i).toPolygon.boundary ℝ := by
