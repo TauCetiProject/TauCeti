@@ -86,7 +86,7 @@ theorem Monic.coeff_pow_sub_pow_mul_natDegree_add_natDegree_sub {p q : S[X]} (hp
     (hq : q.Monic) (hpq : p.natDegree = q.natDegree) (n : ℕ) :
     (p ^ n - q ^ n).coeff ((n - 1) * p.natDegree + (p - q).natDegree) =
       n * (p - q).leadingCoeff := by
-  rw [← geom_sum₂_mul, coeff_mul_add_eq_of_natDegree_le (natDegree_geom_sum₂_le hp hq hpq n) le_rfl,
+  rw [← geom_sum₂_mul, coeff_mul_add_eq_of_natDegree_le (natDegree_geom_sum₂_le hpq.ge n) le_rfl,
     coeff_geom_sum₂_mul_natDegree hp hq hpq n, Polynomial.coeff_natDegree]
 
 /-- **Monic `n`-th roots are unique** when `n` is a non-zero-divisor: two monic polynomials with

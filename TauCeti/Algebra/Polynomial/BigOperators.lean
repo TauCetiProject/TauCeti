@@ -330,12 +330,16 @@ private theorem natDegree_pow_mul_pow_of_mem_range (hp : p.Monic) (hq : q.Monic)
   congr 1
   omega
 
-/-- The geometric sum of mixed powers of two monic polynomials of equal degree `g` has degree at
-most `(n - 1) g`. -/
-theorem natDegree_geom_sum₂_le (hp : p.Monic) (hq : q.Monic) (hdeg : p.natDegree = q.natDegree)
-    (n : ℕ) : (∑ i ∈ range n, p ^ i * q ^ (n - 1 - i)).natDegree ≤ (n - 1) * p.natDegree :=
-  natDegree_sum_le_of_forall_le _ _ fun _ hi ↦
-    (natDegree_pow_mul_pow_of_mem_range hp hq hdeg hi).le
+/-- The geometric sum of mixed powers of two polynomials `p` and `q` with `deg q ≤ deg p = g` has
+degree at most `(n - 1) g`. -/
+theorem natDegree_geom_sum₂_le (hdeg : q.natDegree ≤ p.natDegree) (n : ℕ) :
+    (∑ i ∈ range n, p ^ i * q ^ (n - 1 - i)).natDegree ≤ (n - 1) * p.natDegree :=
+  natDegree_sum_le_of_forall_le _ _ fun i hi ↦ by
+    refine (natDegree_mul_le_of_le natDegree_pow_le (natDegree_pow_le_of_le _ hdeg)).trans ?_
+    rw [← add_mul]
+    have := mem_range.mp hi
+    gcongr
+    omega
 
 /-- The geometric sum of mixed powers of two monic polynomials of equal degree `g` has
 coefficient `n` in degree `(n - 1) g`, since each of its `n` terms is monic of that degree. -/
@@ -352,7 +356,7 @@ theorem natDegree_geom_sum₂ [CharZero S] (hp : p.Monic) (hq : q.Monic)
     (∑ i ∈ range n, p ^ i * q ^ (n - 1 - i)).natDegree = (n - 1) * p.natDegree := by
   rcases n.eq_zero_or_pos with rfl | hn
   · simp
-  refine natDegree_eq_of_le_of_coeff_ne_zero (natDegree_geom_sum₂_le hp hq hdeg n) ?_
+  refine natDegree_eq_of_le_of_coeff_ne_zero (natDegree_geom_sum₂_le hdeg.ge n) ?_
   rw [coeff_geom_sum₂_mul_natDegree hp hq hdeg n]
   exact_mod_cast hn.ne'
 

@@ -30,9 +30,9 @@ Two consequences, proved in `TauCeti.Algebra.Polynomial.Monic` and
 
 Combined with Gauss's lemma for integrally closed domains, this gives integral monic roots
 (`Polynomial.Monic.exists_monic_map_eq_of_map_eq_pow`): let `R` be an integrally closed domain with
-fraction field `K`, and `L` a nonzero `K`-algebra in which `n` is nonzero. If a monic
-`p ∈ R[X]` becomes the `n`-th power of a monic `q ∈ L[X]`, then `q` comes from a monic polynomial
-over `R` whose `n`-th power is `p`. For instance, a monic integer polynomial that is the square of
+fraction field `K`, and `L` a nonzero `K`-algebra in which `n` is nonzero. If `p ∈ R[X]` becomes
+the `n`-th power of a monic `q ∈ L[X]`, then `q` comes from a monic polynomial over `R` whose
+`n`-th power is `p`. For instance, a monic integer polynomial that is the square of
 a monic polynomial over `ℚ_ℓ`, or over any field of characteristic zero, is the square of a monic
 integer polynomial.
 
@@ -67,14 +67,14 @@ variable {R K L : Type*} [CommRing R] [IsIntegrallyClosed R] [Field K] [Algebra 
   [IsScalarTower R K L]
 
 /-- **Integral monic `n`-th roots.** Let `R` be an integrally closed ring with fraction field
-`K`, `L` a nonzero `K`-algebra, and `n` a natural number which is nonzero in `K`. If a monic
-polynomial `p` over `R` is the `n`-th power of a monic polynomial `q` over `L`, then `q` is the
-image of a monic polynomial over `R` whose `n`-th power is `p`.
+`K`, `L` a nonzero `K`-algebra, and `n` a natural number which is nonzero in `K`. If a polynomial
+`p` over `R` is the `n`-th power of a monic polynomial `q` over `L` (so `p` is automatically
+monic), then `q` is the image of a monic polynomial over `R` whose `n`-th power is `p`.
 
 For `R = ℤ` and `K = ℚ`, this says that a monic integer polynomial which is the `n`-th power of a
 monic polynomial over a field of characteristic zero, such as `ℚ_ℓ`, is the `n`-th power of a monic
 integer polynomial. -/
-theorem Monic.exists_monic_map_eq_of_map_eq_pow {p : R[X]} (hp : p.Monic) {q : L[X]}
+theorem Monic.exists_monic_map_eq_of_map_eq_pow {p : R[X]} {q : L[X]}
     (hq : q.Monic) {n : ℕ} (hn : (n : K) ≠ 0) (h : p.map (algebraMap R L) = q ^ n) :
     ∃ q₀ : R[X], q₀.Monic ∧ q₀.map (algebraMap R L) = q ∧ q₀ ^ n = p := by
   have hn0 : n ≠ 0 := by
@@ -82,6 +82,10 @@ theorem Monic.exists_monic_map_eq_of_map_eq_pow {p : R[X]} (hp : p.Monic) {q : L
     exact hn Nat.cast_zero
   have hRK : Function.Injective (algebraMap R K) := IsFractionRing.injective R K
   have hKL : Function.Injective (algebraMap K L) := (algebraMap K L).injective
+  have hRL : Function.Injective (algebraMap R L) := by
+    rw [IsScalarTower.algebraMap_eq R K L]
+    exact hKL.comp hRK
+  have hp : p.Monic := monic_of_injective hRL (h ▸ hq.pow n)
   have hmap : (p.map (algebraMap R K)).map (algebraMap K L) = q ^ n := by
     rw [map_map, ← IsScalarTower.algebraMap_eq, h]
   -- First descend `q` to the fraction field.
