@@ -11,9 +11,9 @@ public import Mathlib.Algebra.Lie.BaseChange
 /-!
 # Rationalized Chevalley brackets and the full Cartan lattice
 
-Scalar extension to ℚ preserves the commuting Cartan vectors and the opposite-root
-`sl₂` relations. Every rationalized Cartan vector remains in the integer span of
-any integral basis of the full cocharacter lattice. These facts allow integral
+Scalar extension to ℚ preserves the commuting Cartan vectors, the integral weights of the root
+vectors and the opposite-root `sl₂` relations. Every rationalized Cartan vector remains in the
+integer span of any integral basis of the full cocharacter lattice. These facts allow integral
 straightening to use the actual coroot without choosing a central/coroot splitting.
 -/
 
@@ -52,6 +52,12 @@ theorem tmul_cartan_coroot_lie_tmul_root_reflectionPerm (i : ι) :
       -(2 • ((1 : ℚ) ⊗ₜ[ℤ] root c (P.reflectionPerm i i))) := by
   simp [LieAlgebra.ExtendScalars.bracket_tmul, P.root_coroot_eq_pairing,
     two_smul, TensorProduct.tmul_add, TensorProduct.tmul_neg]
+
+/-- A rationalized Cartan vector acts on a root vector by the integral weight of the root. -/
+theorem tmul_cartan_lie_tmul_root (y : Y) (i : ι) :
+    ⁅(1 : ℚ) ⊗ₜ[ℤ] cartan c y, (1 : ℚ) ⊗ₜ[ℤ] root c i⁆ =
+      (P.toLinearMap (P.root i) y : ℚ) • ((1 : ℚ) ⊗ₜ[ℤ] root c i) := by
+  simp [LieAlgebra.ExtendScalars.bracket_tmul, TensorProduct.tmul_smul, Int.cast_smul_eq_zsmul]
 
 /-- Every rationalized Cartan vector lies in the integer span of the rationalized
 Cartan vectors attached to an integral basis of the full cocharacter lattice. -/

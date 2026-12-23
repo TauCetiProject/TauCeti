@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Algebra.Lie.Semisimple.Defs
 public import Mathlib.Algebra.Module.Lattice.Full
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Chevalley.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Chevalley.Straightening
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Orbit.Weight
 public import TauCeti.LinearAlgebra.RootSystem.Positive
-import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.CartanLattice
+import TauCeti.Algebra.Lie.Submodule.Atom
 import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 import TauCeti.RepresentationTheory.Lie.AdNilpotent
 
@@ -26,16 +27,18 @@ rational enveloping algebra on `V`, and let `v : V` be a highest-weight vector o
 * the Cartan vector `H_y` of every `y : Y` acts on `v` by the integer `⟨λ, y⟩`;
 * the root vector of every positive root sends `v` to zero.
 
-This file proves that the orbit `U_ℤ v` is an admissible lattice. It is spanned over `ℤ` by the
-images of `v` under the ordered products of divided powers of the root vectors of the negative
-roots, in any fixed order of these roots. If `V` is finite-dimensional, every root vector acts
-nilpotently, so only finitely many ordered products of divided powers are nonzero on `V` and
-`U_ℤ v` is finitely generated; if moreover `v` generates `V`, it is a full lattice. It is stable
-under the binomial coefficients of `H_y` for every `y : Y`, and it is the direct sum of its weight
-sublattices, whose weights are `λ` minus sums of simple roots.
+This file proves that the orbit `U_ℤ v` is an admissible lattice when `V` is finite-dimensional.
+The orbit is spanned over `ℤ` by the images of `v` under the ordered products of divided powers of
+the root vectors of the negative roots, in any fixed order of these roots. If `V` is
+finite-dimensional, every root vector acts nilpotently, so only finitely many ordered products of
+divided powers are nonzero on `V` and `U_ℤ v` is finitely generated; if moreover `v` generates `V`,
+it is a full lattice. It is stable under the binomial coefficients of `H_y` for every `y : Y`, and
+it is the direct sum of its weight sublattices, whose weights are `λ` minus sums of simple roots.
 
-Finite generation, fullness and the weight decomposition use only that `v` has a weight in `X`, and
-are proved for all such `v`. The coroots need not span `Y`, and `P` may have no roots.
+No highest-weight condition is needed for finite generation, fullness and the weight decomposition:
+they are proved for every `v` that has a weight in `X`. Finite generation still requires `V` to be
+finite-dimensional, and fullness requires in addition that `v` generates `V`. The coroots need not
+span `Y`, and `P` may have no roots.
 
 ## Main definitions and results
 
@@ -51,13 +54,14 @@ are proved for all such `v`. The coroots need not span `Y`, and `P` may have no 
   `V` is finite-dimensional.
 * `RootPairing.ChevalleyLieAlgebra.isFullLattice_orbitOfRep_kostantForm` and
   `RootPairing.ChevalleyLieAlgebra.isFullLattice_orbitOfRep_kostantForm_of_isIrreducible`: it is a
-  full lattice when `v` generates `V`, in particular when `V` is irreducible and `v ≠ 0`.
+  full lattice when `V` is finite-dimensional and `v` generates `V`, in particular when `V` is
+  finite-dimensional and irreducible and `v ≠ 0`.
 * `RootPairing.ChevalleyLieAlgebra.dividedPower_root_apply_mem_orbitOfRep` and
   `RootPairing.ChevalleyLieAlgebra.ringChoose_cartan_apply_mem_orbitOfRep`: stability under the
   divided powers of all root vectors and the binomial coefficients of all cocharacters.
 * `RootPairing.ChevalleyLieAlgebra.isInternal_weightSublattice_orbitOfRep` and
   `RootPairing.ChevalleyLieAlgebra.exists_weightBasis_orbitOfRep_kostantForm`: the weight
-  decomposition and a finite integral basis of weight vectors.
+  decomposition, and a finite integral basis of weight vectors when `V` is finite-dimensional.
 
 The corresponding statements for the Kostant form of the simple generators of a
 `LieAlgebra.Basis` are in `TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Orbit.HighestWeight`.
@@ -94,33 +98,6 @@ local notation "g" => (fun p : (ι ⊕ J) × ℕ ↦
 local notation "e[" i "]" => ιU ((1 : ℚ) ⊗ₜ[ℤ] root c i)
 local notation "h[" y "]" => ιU ((1 : ℚ) ⊗ₜ[ℤ] cartan c y)
 
-/-- A Cartan vector acts on a root vector by the value of the root. -/
-private theorem cartan_lie_root_eq_smul (i : ι) (y : Y) :
-    ⁅(1 : ℚ) ⊗ₜ[ℤ] cartan c y, (1 : ℚ) ⊗ₜ[ℤ] root c i⁆ =
-      (P.toLinearMap (P.root i) y : ℚ) • ((1 : ℚ) ⊗ₜ[ℤ] root c i) := by
-  simp [LieAlgebra.ExtendScalars.bracket_tmul, TensorProduct.tmul_smul, Int.cast_smul_eq_zsmul]
-
-/-! ### The Kostant form of all root vectors -/
-
-/-- The Kostant form over the full cocharacter lattice contains the binomial coefficients of the
-Cartan vector of every cocharacter, not only of the members of the basis `bY`. -/
-theorem ringChoose_cartan_mem_kostantForm (y : Y) (n : ℕ) :
-    Ring.choose h[y] n ∈ kostantForm E H :=
-  ringChoose_mem_kostantForm_of_mem_span _ _
-    (fun j k ↦ tmul_cartan_lie_tmul_cartan c (bY j) (bY k))
-    (tmul_cartan_mem_span_tmul_cartan_basis c bY y) n
-
-/-- The Kostant form over the full cocharacter lattice spans the rational enveloping algebra. -/
-theorem span_kostantForm_root_cartan_eq_top :
-    Submodule.span ℚ (kostantForm E H : Set U) = ⊤ := by
-  refine TauCeti.UniversalEnvelopingAlgebra.span_kostantForm_eq_top _ _ (top_unique ?_)
-  have hspan := ((basis c bY).baseChange ℚ).span_eq
-  rw [← LieSubalgebra.toSubmodule_le_toSubmodule, LieSubalgebra.top_toSubmodule, ← hspan]
-  refine Submodule.span_le.2 (range_subset_iff.2 fun k ↦ LieSubalgebra.subset_lieSpan ?_)
-  rcases k with j | i
-  · exact .inr ⟨j, by simp⟩
-  · exact .inl ⟨i, by simp⟩
-
 /-! ### Root monomials -/
 
 variable {m : ℕ}
@@ -138,6 +115,11 @@ theorem rootMonomial_def (t : Fin m → ι) (a : Fin m → ℕ) :
 /-- The root monomial with all exponents zero is `1`. -/
 @[simp]
 theorem rootMonomial_zero (t : Fin m → ι) : rootMonomial c t 0 = 1 := by
+  simp [rootMonomial]
+
+/-- The root monomial of the empty sequence is `1`. -/
+@[simp]
+theorem rootMonomial_empty (t : Fin 0 → ι) (a : Fin 0 → ℕ) : rootMonomial c t a = 1 := by
   simp [rootMonomial]
 
 /-- A root monomial splits off its first factor. -/
@@ -185,7 +167,7 @@ theorem isCartanWeightVector_rootMonomial (hv : IsCartanWeightVector HY ρ (P.to
   | zero => simpa [rootMonomial] using hv
   | succ m ih =>
     have h := (ih (fun k ↦ t k.succ) fun k ↦ a k.succ).integralDividedPower E
-      (α := P.toLinearMap (P.root (t 0))) (cartan_lie_root_eq_smul c (t 0)) (a 0)
+      (α := P.toLinearMap (P.root (t 0))) (tmul_cartan_lie_tmul_root c · (t 0)) (a 0)
     rw [Module.End.smul_def, ← map_dividedPower] at h
     rw [rootMonomial_succ, map_mul, mul_apply_eq_comp, Fin.sum_univ_succ]
     convert h using 1
@@ -231,34 +213,10 @@ private theorem exists_prod_apply_eq_zsmul (hv : IsCartanWeightVector HY ρ (P.t
 
 open Classical in
 /-- The sorting key that puts the generators of the roots in the sequence `t` first, in the order of
-the sequence, and all other generators after them. -/
+the sequence, and all other generators after them: the position of the letter in the sequence, which
+is `m` for a letter that does not occur. -/
 private noncomputable def sortKey (p : (ι ⊕ J) × ℕ) : ℕ :=
-  p.1.elim (fun i ↦ if h : ∃ k, t k = i then h.choose else m) fun _ ↦ m
-
-omit [Finite ι] in
-private theorem sortKey_le (p : (ι ⊕ J) × ℕ) : sortKey t p ≤ m := by
-  obtain ⟨i | j, n⟩ := p
-  · simp only [sortKey, Sum.elim_inl]
-    split_ifs with h
-    exacts [h.choose.is_lt.le, le_rfl]
-  · exact le_rfl
-
-omit [Finite ι] in
-private theorem notMem_range_of_sortKey_eq {p : (ι ⊕ J) × ℕ} (hp : sortKey t p = m) {i : ι}
-    (hi : p.1 = .inl i) : i ∉ range t := by
-  rintro (h : ∃ k, t k = i)
-  rw [sortKey, hi, Sum.elim_inl, dite_eq_left h] at hp
-  exact h.choose.is_lt.ne hp
-
-omit [Finite ι] in
-private theorem exists_eq_of_sortKey_lt {p : (ι ⊕ J) × ℕ} (hp : sortKey t p < m) :
-    ∃ k n, p = (.inl (t k), n) ∧ sortKey t p = k := by
-  obtain ⟨i | j, n⟩ := p
-  · by_cases h : ∃ k, t k = i
-    · refine ⟨h.choose, n, by rw [h.choose_spec], ?_⟩
-      simp only [sortKey, Sum.elim_inl, dite_eq_left h]
-    · simp only [sortKey, Sum.elim_inl, dite_eq_right h, lt_irrefl] at hp
-  · simp [sortKey] at hp
+  (List.ofFn fun k ↦ (.inl (t k) : ι ⊕ J)).idxOf p.1
 
 omit [Finite ι] in
 /-- A sorted word consists of letters of the roots in the sequence `t`, in the order of the
@@ -267,21 +225,29 @@ private theorem exists_eq_append_of_sorted (l : List ((ι ⊕ J) × ℕ))
     (hl : l.Pairwise fun p q ↦ sortKey t p ≤ sortKey t q) :
     ∃ (l₁ : List (Fin m × ℕ)) (l₂ : List ((ι ⊕ J) × ℕ)),
       l = l₁.map (fun q ↦ (.inl (t q.1), q.2)) ++ l₂ ∧ l₁.Pairwise (fun q r ↦ q.1 ≤ r.1) ∧
-        (∀ q ∈ l₁, sortKey (J := J) t (.inl (t q.1), q.2) = q.1) ∧ ∀ p ∈ l₂, sortKey t p = m := by
+        (∀ q ∈ l₁, sortKey (J := J) t (.inl (t q.1), q.2) = q.1) ∧
+          ∀ p ∈ l₂, p.1 ∉ List.ofFn fun k ↦ (.inl (t k) : ι ⊕ J) := by
+  classical
   induction l with
   | nil => exact ⟨[], [], by simp⟩
   | cons p l ih =>
     obtain ⟨hp, hl'⟩ := List.pairwise_cons.1 hl
-    by_cases hm : sortKey t p = m
-    · refine ⟨[], p :: l, by simp, .nil, by simp, fun q hq ↦ ?_⟩
-      rcases List.mem_cons.1 hq with rfl | hq
-      exacts [hm, (sortKey_le t q).antisymm (hm.symm.le.trans (hp q hq))]
-    · obtain ⟨k, n, rfl, hk⟩ := exists_eq_of_sortKey_lt t ((sortKey_le t p).lt_of_ne hm)
+    by_cases hm : p.1 ∈ List.ofFn fun k ↦ (.inl (t k) : ι ⊕ J)
+    · have hlt := List.idxOf_lt_length_of_mem hm
+      obtain ⟨k, hk, hkp⟩ : ∃ k : Fin m, sortKey t p = k ∧ .inl (t k) = p.1 :=
+        ⟨⟨_, hlt.trans_eq List.length_ofFn⟩, by simp only [sortKey],
+          by simpa only [List.getElem_ofFn] using List.getElem_idxOf hlt⟩
+      obtain ⟨_, n⟩ := p
+      obtain rfl := hkp
       obtain ⟨l₁, l₂, rfl, h₁, hkey, h₂⟩ := ih hl'
       refine ⟨(k, n) :: l₁, l₂, by simp, List.pairwise_cons.2 ⟨fun q hq ↦ ?_, h₁⟩,
         List.forall_mem_cons.2 ⟨hk, hkey⟩, h₂⟩
       have := hp _ (List.mem_append_left _ (List.mem_map_of_mem hq))
       rwa [hk, hkey q hq, Fin.val_fin_le] at this
+    · refine ⟨[], p :: l, by simp, .nil, by simp, List.forall_mem_cons.2 ⟨hm, fun q hq ↦ ?_⟩⟩
+      have := hp q hq
+      rw [sortKey, List.idxOf_eq_length hm] at this
+      exact List.idxOf_eq_length_iff.1 (List.idxOf_le_length.antisymm this)
 
 /-- A word in the root vectors of the sequence `t`, in the order of the sequence, is an integral
 combination of root monomials of `t`. -/
@@ -305,7 +271,7 @@ private theorem prod_apply_mem_span_of_sorted
     ρ (l.map g).prod v ∈ Submodule.span ℤ (range fun a ↦ ρ (rootMonomial c t a) v) := by
   obtain ⟨l₁, l₂, rfl, h₁, -, h₂⟩ := exists_eq_append_of_sorted t l hl
   obtain ⟨z, hz⟩ := exists_prod_apply_eq_zsmul c bY hv l₂
-    fun p hp i hi ↦ ht i (notMem_range_of_sortKey_eq t (h₂ p hp) hi)
+    fun p hp i hi ↦ ht i fun ⟨k, hk⟩ ↦ h₂ p hp (List.mem_ofFn.2 ⟨k, by rw [hk, hi]⟩)
   rw [List.map_append, List.prod_append, map_mul, mul_apply_eq_comp, hz, map_zsmul]
   refine Submodule.smul_mem _ z ?_
   have h := Submodule.mem_map_of_mem
@@ -376,7 +342,7 @@ variable (ρ) in
 /-- The root vector of every root acts nilpotently on a finite-dimensional representation. -/
 theorem isNilpotent_apply_root (i : ι) : IsNilpotent (ρ e[i]) := by
   -- The Cartan vector of the coroot has the nonzero adjoint eigenvalue `2` on the root vector.
-  have h := cartan_lie_root_eq_smul c i (P.coroot i)
+  have h := tmul_cartan_lie_tmul_root c (P.coroot i) i
   rw [P.root_coroot_two] at h
   exact isNilpotent_apply_of_lie_eq_smul (ρ := (ρ : U →ₗ⁅ℚ⁆ Module.End ℚ V).comp ιU)
     (Int.cast_ne_zero.2 two_ne_zero) h
@@ -447,10 +413,8 @@ theorem isFullLattice_orbitOfRep_kostantForm_of_isIrreducible [LieRingModule L�
     (hv : IsCartanWeightVector HY (representation ℚ Lℚ V) (P.toLinearMap lam) v) :
     Submodule.IsFullLattice ℚ
       (Subring.orbitOfRep (kostantForm E H) (representation ℚ Lℚ V) {v}) := by
-  refine isFullLattice_orbitOfRep_kostantForm c bY hv
-    (exists_representation_apply_eq_of_lieSpan_eq_top ?_)
-  refine (eq_bot_or_eq_top _).resolve_left fun h ↦ hv0 ?_
-  exact (LieSubmodule.mem_bot v).1 (h ▸ LieSubmodule.subset_lieSpan (mem_singleton v))
+  exact isFullLattice_orbitOfRep_kostantForm c bY hv
+    (exists_representation_apply_eq_of_lieSpan_eq_top (lieSpan_singleton_eq_top_of_ne_zero hv0))
 
 end Full
 
@@ -480,15 +444,21 @@ end Stability
 
 section Weights
 
+/-- A weight vector lies in the span of the integral weight spaces. -/
+private theorem singleton_subset_iSup_jointWeightSpace
+    (hv : IsCartanWeightVector HY ρ (P.toLinearMap lam) v) :
+    {v} ⊆ ((⨆ μ : J → ℤ, jointWeightSpace H ρ μ : Submodule ℚ V) : Set V) :=
+  singleton_subset_iff.2 <| Submodule.mem_iSup_of_mem _ <| (mem_jointWeightSpace_iff H ρ).2 <|
+    (isCartanWeightVector_cartan_basis_iff c bY ρ).2 hv
+
 /-- The orbit of a weight vector lies in the span of the integral weight spaces. -/
 private theorem orbitOfRep_le_iSup_jointWeightSpace
     (hv : IsCartanWeightVector HY ρ (P.toLinearMap lam) v) :
     Subring.orbitOfRep (kostantForm E H) ρ {v} ≤
       (⨆ μ : J → ℤ, jointWeightSpace H ρ μ).restrictScalars ℤ :=
   orbitOfRep_kostantForm_le_iSup_jointWeightSpace
-    (fun i j ↦ cartan_lie_root_eq_smul c i (bY j)) ρ <| singleton_subset_iff.2 <|
-      Submodule.mem_iSup_of_mem _ <| (mem_jointWeightSpace_iff H ρ).2 <|
-        (isCartanWeightVector_cartan_basis_iff c bY ρ).2 hv
+    (fun i j ↦ tmul_cartan_lie_tmul_root c (bY j) i) ρ
+    (singleton_subset_iSup_jointWeightSpace c bY hv)
 
 /-- **The weight decomposition of the orbit.** The orbit of a weight vector under the Kostant form
 of all root vectors is the internal direct sum of its weight sublattices for the Cartan vectors of
@@ -497,9 +467,9 @@ theorem isInternal_weightSublattice_orbitOfRep [DecidableEq (J → ℤ)]
     (hv : IsCartanWeightVector HY ρ (P.toLinearMap lam) v) :
     DirectSum.IsInternal (weightSublattice H ρ
       (Subring.orbitOfRep (kostantForm E H) ρ {v}).toAddSubgroup) :=
-  isInternal_weightSublattice E H ρ _
-    (fun _ hu _ hx ↦ Subring.apply_mem_orbitOfRep_of_mem _ _ _ hu hx)
-    fun x ↦ orbitOfRep_le_iSup_jointWeightSpace c bY hv x.property
+  isInternal_weightSublattice_orbitOfRep_kostantForm
+    (fun i j ↦ tmul_cartan_lie_tmul_root c (bY j) i) ρ
+    (singleton_subset_iSup_jointWeightSpace c bY hv)
 
 variable {b : P.Base}
 
@@ -514,21 +484,17 @@ theorem exists_eq_toLinearMap_of_weightSublattice_ne_bot
   by_contra! hne
   obtain ⟨m, ⟨e⟩⟩ := Finite.exists_equiv_fin (negRoots P b)
   obtain ⟨⟨x, hx⟩, hxwt, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hwt
-  refine hx0 (Subtype.ext ?_)
-  -- The orbit lies in the sum of the weight spaces of the weights `λ` minus sums of simple roots.
-  have hle : Subring.orbitOfRep (kostantForm E H) ρ {v} ≤
-      (⨆ (ν : J → ℤ) (_ : ν ≠ wt), jointWeightSpace H ρ ν).restrictScalars ℤ := by
-    rw [orbitOfRep_kostantForm_eq_span_rootMonomial c bY hv he e.symm, Submodule.span_le]
-    rintro _ ⟨a, rfl⟩
-    refine Submodule.mem_iSup_of_mem _ (Submodule.mem_iSup_of_mem (hne _ ?_).symm
-      ((mem_jointWeightSpace_iff H ρ).2 ((isCartanWeightVector_cartan_basis_iff c bY ρ).2
-        (isCartanWeightVector_rootMonomial c hv _ a))))
-    rw [sub_add_cancel_left, ← Finset.sum_neg_distrib]
-    refine sum_mem fun k _ ↦ ?_
-    rw [← smul_neg]
-    exact nsmul_mem (neg_root_mem_posRootCone_iff.2 ((mem_negRoots P b _).1 (e.symm k).property)) _
-  exact Submodule.disjoint_def.1 (iSupIndep_jointWeightSpace H ρ wt) x
-    ((mem_jointWeightSpace_iff H ρ).2 ((mem_weightSublattice_iff H ρ _).1 hxwt)) (hle hx)
+  rw [orbitOfRep_kostantForm_eq_span_rootMonomial c bY hv he e.symm] at hx
+  -- The rational span of the orbit is spanned by vectors whose weights differ from `wt`.
+  refine hx0 (Subtype.ext (IsCartanWeightVector.eq_zero_of_forall_ne
+    (fun a ↦ (isCartanWeightVector_cartan_basis_iff c bY ρ).2
+      (isCartanWeightVector_rootMonomial c hv (fun k ↦ (e.symm k).val) a))
+    (Submodule.span_le_restrictScalars ℤ ℚ _ hx) ((mem_weightSublattice_iff H ρ _).1 hxwt)
+    fun a ↦ (hne _ ?_).symm))
+  rw [sub_add_cancel_left, ← Finset.sum_neg_distrib]
+  refine sum_mem fun k _ ↦ ?_
+  rw [← smul_neg]
+  exact nsmul_mem (neg_root_mem_posRootCone_iff.2 ((mem_negRoots P b _).1 (e.symm k).property)) _
 
 /-- **An integral weight basis of the orbit.** In a finite-dimensional representation the orbit of a
 highest-weight vector of weight `λ : X` has a finite `ℤ`-basis of weight vectors, whose weights are

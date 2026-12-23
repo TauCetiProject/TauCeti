@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.Algebra.Lie.Chevalley.Transport
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Chevalley.HighestWeight
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Positive
+import TauCeti.Algebra.Lie.Sl2.Basic
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.RankOne
 
 /-!
 # The admissible lattice without roots and in the standard module of `SL₂`
@@ -45,7 +47,7 @@ theorem orbitOfRep_kostantForm_eq_span_singleton {ι X Y J : Type*} [IsEmpty ι]
       (fun j : J ↦ (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j))) ρ {v} = Submodule.span ℤ {v} := by
   rw [orbitOfRep_kostantForm_eq_span_rootMonomial_of_forall_notMem c bY (t := Fin.elim0) hv
     isEmptyElim]
-  simp [rootMonomial_def]
+  simp
 
 /-! ### The standard module of `SL₂` -/
 
@@ -61,8 +63,7 @@ def neg : Fin (1 * (1 + 1)) := typeAIndexEquiv 1 ⟨(1, 0), by decide⟩
 
 private theorem eq_pos_or_eq_neg (i : Fin (1 * (1 + 1))) : i = pos ∨ i = neg := by
   obtain ⟨p, rfl⟩ := (typeAIndexEquiv 1).surjective i
-  exact (show p = ⟨(0, 1), _⟩ ∨ p = ⟨(1, 0), _⟩ by revert p; decide).imp
-    (congrArg _) (congrArg _)
+  exact (typeAIndex_one_eq_or_eq p).imp (congrArg _) (congrArg _)
 
 private theorem neg_ne_pos : neg ≠ pos :=
   (typeAIndexEquiv 1).injective.ne (by decide)
@@ -110,29 +111,32 @@ variable (c : (typeASimplyConnectedRootDatum 1).ChevalleyConstants)
 `diag(y, -y)`, and the root vectors of `α` and `-α` act by the two elementary matrices. -/
 private noncomputable def standardLieHom :
     ChevalleyLieAlgebra c →ₗ⁅ℤ⁆ Matrix (Fin 2) (Fin 2) ℚ :=
-  liftLieHom c ((LinearMap.proj 0).smulRight !![1, 0; 0, -1])
-    (fun i ↦ if i = pos then !![0, 1; 0, 0] else !![0, 0; 1, 0])
-    (fun y z ↦ by simp [LieRing.of_associative_ring_bracket, mul_comm])
+  liftLieHom c ((LinearMap.proj 0).smulRight (Matrix.single 0 0 1 - Matrix.single 1 1 1))
+    (fun i ↦ if i = pos then Matrix.single 0 1 1 else Matrix.single 1 0 1)
+    (fun y z ↦ by simp [-zsmul_eq_mul])
     (fun y i ↦ by
       rw [toLinearMap_typeASimplyConnectedRootDatum]
       rcases eq_pos_or_eq_neg i with rfl | rfl
-      · rw [ite_eq_left rfl, root_pos]
-        simp [LieRing.of_associative_ring_bracket, dotProduct]
-        ring
-      · rw [ite_eq_right neg_ne_pos, root_neg]
-        ext k l
-        fin_cases k <;> fin_cases l <;> simp [LieRing.of_associative_ring_bracket, dotProduct]
-        ring)
+      · rw [ite_eq_left rfl, root_pos, LinearMap.smulRight_apply, smul_lie,
+          (isSl2Triple_matrix_single (0 : Fin 2) 1 zero_ne_one).lie_h_e_nsmul, ← natCast_zsmul,
+          smul_smul]
+        simp [dotProduct, mul_comm]
+      · rw [ite_eq_right neg_ne_pos, root_neg, LinearMap.smulRight_apply, smul_lie,
+          (isSl2Triple_matrix_single (0 : Fin 2) 1 zero_ne_one).lie_h_f_nsmul, ← natCast_zsmul,
+          ← neg_smul, smul_smul]
+        simp [dotProduct, mul_comm])
     (fun {i j} h ↦ by
       have h0 : (typeASimplyConnectedRootDatum 1).root i 0 +
         (typeASimplyConnectedRootDatum 1).root j 0 = 0 := congrFun h 0
       rcases eq_pos_or_eq_neg i with rfl | rfl <;> rcases eq_pos_or_eq_neg j with rfl | rfl
       · rw [root_pos] at h0
         norm_num at h0
-      · rw [ite_eq_left rfl, ite_eq_right neg_ne_pos, coroot_pos]
-        simp [LieRing.of_associative_ring_bracket]
-      · rw [ite_eq_left rfl, ite_eq_right neg_ne_pos, coroot_neg]
-        simp [LieRing.of_associative_ring_bracket]
+      · rw [ite_eq_left rfl, ite_eq_right neg_ne_pos, coroot_pos,
+          (isSl2Triple_matrix_single (0 : Fin 2) 1 zero_ne_one).lie_e_f]
+        simp
+      · rw [ite_eq_left rfl, ite_eq_right neg_ne_pos, coroot_neg, ← lie_skew,
+          (isSl2Triple_matrix_single (0 : Fin 2) 1 zero_ne_one).lie_e_f]
+        simp
       · rw [root_neg] at h0
         norm_num at h0)
     (fun {i j k} h ↦ by
@@ -151,10 +155,10 @@ private noncomputable def standardLieHom :
       · exact absurd ((add_comm _ _).trans root_pos_add_root_neg) h
       · exact lie_self _)
 
-private theorem standardLieHom_root_pos : standardLieHom c (root c pos) = !![0, 1; 0, 0] :=
+private theorem standardLieHom_root_pos : standardLieHom c (root c pos) = Matrix.single 0 1 1 :=
   (liftLieHom_root ..).trans (ite_eq_left rfl)
 
-private theorem standardLieHom_root_neg : standardLieHom c (root c neg) = !![0, 0; 1, 0] :=
+private theorem standardLieHom_root_neg : standardLieHom c (root c neg) = Matrix.single 1 0 1 :=
   (liftLieHom_root ..).trans (ite_eq_right neg_ne_pos)
 
 /-- The standard representation of `SL₂` on `ℚ²`, as a representation of the enveloping algebra of
@@ -176,21 +180,22 @@ private theorem standardRep_ι (x : ChevalleyLieAlgebra c) (w : Fin 2 → ℚ) :
 theorem standardRep_cartan (y : Fin 1 → ℤ) (w : Fin 2 → ℚ) :
     standardRep c (_root_.UniversalEnvelopingAlgebra.ι ℚ ((1 : ℚ) ⊗ₜ[ℤ] cartan c y)) w =
       ![y 0 * w 0, -(y 0 * w 1)] := by
-  rw [standardRep_ι, standardLieHom, liftLieHom_cartan]
+  rw [standardRep_ι, standardLieHom, liftLieHom_cartan, LinearMap.smulRight_apply,
+    ← Int.cast_smul_eq_zsmul ℚ]
   ext k
-  fin_cases k <;> simp [Matrix.mulVec, dotProduct]
+  fin_cases k <;> simp [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.single_mulVec]
 
 /-- The root vector of `α` sends `(a, b)` to `(b, 0)`. -/
 theorem standardRep_root_pos (w : Fin 2 → ℚ) : standardRep c x[pos] w = ![w 1, 0] := by
   rw [standardRep_ι, standardLieHom_root_pos]
   ext k
-  fin_cases k <;> simp [Matrix.mulVec, dotProduct]
+  fin_cases k <;> simp [Matrix.single_mulVec]
 
 /-- The root vector of `-α` sends `(a, b)` to `(0, a)`. -/
 theorem standardRep_root_neg (w : Fin 2 → ℚ) : standardRep c x[neg] w = ![0, w 0] := by
   rw [standardRep_ι, standardLieHom_root_neg]
   ext k
-  fin_cases k <;> simp [Matrix.mulVec, dotProduct]
+  fin_cases k <;> simp [Matrix.single_mulVec]
 
 /-- The vector `v = (1, 0)` has the fundamental weight `1 : X = ℤ`. -/
 theorem isCartanWeightVector_standardRep :
@@ -214,11 +219,10 @@ theorem standardRep_root_apply_eq_zero (i : Fin (1 * (1 + 1)))
 /-- The divided powers of the root vector of `-α` of degree at least two kill the module. -/
 theorem standardRep_dividedPower_root_neg {n : ℕ} (hn : 2 ≤ n) (w : Fin 2 → ℚ) :
     standardRep c (dividedPower n x[neg]) w = 0 := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  rw [map_dividedPower]
-  refine (dividedPower_apply_eq_zero_iff _ _ _).2 ?_
-  rw [pow_add, mul_apply_eq_comp, pow_two, mul_apply_eq_comp, standardRep_root_neg,
-    standardRep_root_neg, show (![0, (![0, w 0] : Fin 2 → ℚ) 0] : Fin 2 → ℚ) = 0 by simp, map_zero]
+  have hsq : standardRep c x[neg] ^ 2 = 0 := LinearMap.ext fun u ↦ by
+    rw [pow_two, mul_apply_eq_comp, standardRep_root_neg, standardRep_root_neg]
+    simp
+  rw [map_dividedPower, dividedPower_def, pow_eq_zero_of_le hn hsq, smul_zero, LinearMap.zero_apply]
 
 variable {J : Type*} (bY : Basis J ℤ (Fin 1 → ℤ))
 
@@ -247,8 +251,7 @@ theorem orbitOfRep_standardRep :
       right_inv := fun i ↦ Subtype.ext ((mem_negRoots_iff _).1 i.property).symm }
   have hmon (a : Fin 1 → ℕ) :
       rootMonomial c (fun k ↦ (e k).val) a = dividedPower (a 0) x[neg] := by
-    rw [rootMonomial_succ, Subsingleton.elim (fun k : Fin 0 ↦ a k.succ) 0, rootMonomial_zero,
-      mul_one]
+    rw [rootMonomial_succ, rootMonomial_empty, mul_one]
     rfl
   rw [orbitOfRep_kostantForm_eq_span_rootMonomial c bY (isCartanWeightVector_standardRep c)
     (standardRep_root_apply_eq_zero c) e]
