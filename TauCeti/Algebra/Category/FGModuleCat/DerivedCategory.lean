@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.FGModuleCat.Exact
 public import TauCeti.Algebra.Category.FGModuleCat.Projective
 public import TauCeti.Algebra.Homology.DerivedCategory.Bounded.FullyFaithful
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapBijective
@@ -15,9 +16,10 @@ import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapBijective
 Let `A` be a left Noetherian ring small in the module universe. The inclusion of
 finitely generated left modules into all left modules induces a fully faithful
 triangle functor from the bounded derived category into the unbounded derived category.
-The functor `TauCeti.FGModuleCat.toBoundedFiniteCohomology` gives an equivalence with
-the full subcategory of cohomologically bounded objects with finitely generated
-cohomology. No finiteness of projective dimension is required.
+The functor `TauCeti.FGModuleCat.toBoundedFiniteCohomology` gives a triangle equivalence
+with the full subcategory of cohomologically bounded objects with finitely generated
+cohomology. This subcategory is triangulated because finite modules are closed under
+kernels, cokernels and extensions. No finiteness of projective dimension is required.
 
 ## References
 
@@ -80,7 +82,7 @@ theorem mem_essImage_boundedDerivedInclusion_iff (X : DerivedCategory (ModuleCat
   exact and_congr_right fun _ ↦ (homologyIn_iff X).trans
     (forall_congr' fun _ ↦ ModuleCat.isFG_iff _)
 
-/-- The canonical equivalence onto the full subcategory of cohomologically bounded
+/-- The canonical triangle equivalence onto the full subcategory of cohomologically bounded
 objects with finitely generated cohomology. -/
 noncomputable abbrev toBoundedFiniteCohomology :
     Bounded (FGModuleCat.{v} A) ⥤
@@ -93,5 +95,9 @@ noncomputable abbrev toBoundedFiniteCohomology :
 instance : (toBoundedFiniteCohomology.{u, v, w, w'} A).IsEquivalence := by
   apply (ObjectProperty.isEquivalence_lift_iff _ _ _).2
   rw [ObjectProperty.isoClosure_eq_self, essImage_boundedDerivedInclusion]
+
+-- Mathlib supplies the triangulated structure on the lift once the target is triangulated.
+example : (toBoundedFiniteCohomology.{u, v, w, w'} A).IsTriangulated := by
+  infer_instance
 
 end TauCeti.FGModuleCat
