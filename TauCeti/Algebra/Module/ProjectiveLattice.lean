@@ -615,13 +615,9 @@ theorem smul_standard_le_standard_iff {g : GL ι K} :
 @[simp]
 theorem map_smul_standard (A : GL ι B) :
     GeneralLinearGroup.map (algebraMap B K) A • standard B K ι = standard B K ι := by
-  refine le_antisymm (fun y hy ↦ ?_) fun y hy ↦ ?_
-  · rw [mem_GL_smul, ← map_inv, GeneralLinearGroup.val_map_apply] at hy
-    have h := map_mulVec_mem_standard (A : Matrix ι ι B) hy
-    rwa [mulVec_mulVec, ← Matrix.map_mul, Units.mul_inv, Matrix.map_one _ (map_zero _) (map_one _),
-      one_mulVec] at h
-  · rw [mem_GL_smul, ← map_inv, GeneralLinearGroup.val_map_apply]
-    exact map_mulVec_mem_standard _ hy
+  refine le_antisymm (smul_standard_le_standard_iff.mpr ⟨A, by ext; simp⟩) fun y hy ↦ ?_
+  rw [mem_GL_smul, ← map_inv, GeneralLinearGroup.val_map_apply]
+  exact map_mulVec_mem_standard _ hy
 
 /-- **The stabilizer of the standard lattice.** If `B → K` is injective, the elements of `GL ι K`
 fixing the standard lattice are exactly those of `GL ι B`. -/
@@ -630,14 +626,9 @@ theorem stabilizer_standard :
       (GeneralLinearGroup.map (algebraMap B K)).range := by
   refine le_antisymm (fun g hg ↦ ?_) ?_
   · -- `g` and `g⁻¹` preserve the standard lattice, so both have integral entries.
-    have key {h : GL ι K} (hh : h • standard B K ι = standard B K ι) :
-        ∃ A : Matrix ι ι B, A.map (algebraMap B K) = h := by
-      refine exists_map_eq_of_forall_mulVec_mem_standard fun y hy ↦ ?_
-      rw [← hh, mem_GL_smul, mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one,
-        one_mulVec]
-      exact hy
-    obtain ⟨A, hA⟩ := key hg
-    obtain ⟨A', hA'⟩ := key (inv_mem hg : g⁻¹ ∈ MulAction.stabilizer _ _)
+    obtain ⟨A, hA⟩ := smul_standard_le_standard_iff.mp (MulAction.mem_stabilizer_iff.mp hg).le
+    obtain ⟨A', hA'⟩ := smul_standard_le_standard_iff.mp
+      (MulAction.mem_stabilizer_iff.mp (inv_mem hg)).le
     have hinj : Function.Injective (Matrix.map · (algebraMap B K) : Matrix ι ι B → _) :=
       Matrix.map_injective (FaithfulSMul.algebraMap_injective B K)
     refine ⟨⟨A, A', hinj ?_, hinj ?_⟩, Units.ext ?_⟩

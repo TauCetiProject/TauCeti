@@ -81,18 +81,11 @@ theorem isReducedFpAlgebra_iff {A : CommRingCat.{u}} :
 
 variable {p} [Fact p.Prime]
 
-/-- For a reduced ring `A` with `p = 0`, `W(A)` embeds in `W(A)[1/p]`. -/
-theorem faithfulSMul_away_p {A : Type*} [CommRing A] [IsReduced A] (h : (p : A) = 0) :
-    FaithfulSMul (𝕎 A) (Localization.Away (p : 𝕎 A)) :=
-  (faithfulSMul_iff_algebraMap_injective _ _).mpr <|
-    IsLocalization.injective (M := Submonoid.powers (p : 𝕎 A)) _ <|
-      Submonoid.powers_le.mpr (WittVector.p_mem_nonZeroDivisors_of_isReduced h)
-
 instance (A : (isReducedFpAlgebra.{u} p).FullSubcategory) :
     FaithfulSMul (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) :=
   have h := isReducedFpAlgebra_iff.mp A.property
   have := h.1
-  faithfulSMul_away_p h.2
+  WittVector.faithfulSMul_away_p h.2
 
 variable (p) (n : ℕ)
 

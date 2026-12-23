@@ -39,6 +39,8 @@ inequality `N < h` is strict: modulo `π ^ N` the determinants `π ^ N` and `0` 
 ## Main results
 
 * `TauCeti.RigidifiedLattice.IsLift.jet_eq`: the jet is the reduction of any integral lift.
+* `TauCeti.RigidifiedLattice.jet_mulVec`, `TauCeti.RigidifiedLattice.jet_mulVec_of_triv_eq`: the
+  action of the jet on vectors.
 * `TauCeti.RigidifiedLattice.jet_op_smul`: the jet of `op γ • x` is the jet of `x` times `γ`.
 * `TauCeti.RigidifiedLattice.mem_integral_iff_mem_range_jet`: for `N ≤ h`, the lattice is the
   preimage of the column span of the jet.
@@ -80,19 +82,30 @@ private theorem jet_congr (hxy : x = y) (h : x.lattice ≤ standard B K ι) :
   subst hxy
   rfl
 
-private theorem jet_mulVec (h : x.lattice ≤ standard B K ι) (v : ι → C) :
+/-- The jet acts on `C^ι` as the trivialization followed by the reduction `C ⊗[B] Λ → C^ι` of the
+inclusion `Λ → B^ι`. -/
+theorem jet_mulVec (h : x.lattice ≤ standard B K ι) (v : ι → C) :
     x.jet h *ᵥ v = ((Algebra.linearMap B C).compLeft ι ∘ₗ x.lattice.toPi h).liftBaseChange C
       (x.triv v) := by
   rw [jet, LinearMap.toMatrix'_mulVec, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+
+/-- If the trivialization of `x` sends `w` to the class of a vector `u` of the lattice, the jet of
+`x` sends `w` to the reduction of `u`. -/
+theorem jet_mulVec_of_triv_eq (h : x.lattice ≤ standard B K ι) {w : ι → C}
+    {u : x.lattice.toSubmodule} (hw : x.triv w = 1 ⊗ₜ u) :
+    x.jet h *ᵥ w = algebraMap B C ∘ x.lattice.toPi h u := by
+  rw [jet_mulVec, hw]
+  ext i
+  simp
 
 /-- The jet of `x` is the reduction of any matrix over `B` lifting the trivialization of `x`. -/
 theorem IsLift.jet_eq {A : Matrix ι ι B} (hA : x.IsLift (A.map (algebraMap B K)))
     (h : x.lattice ≤ standard B K ι) : x.jet h = A.map (algebraMap B C) := by
   ext i j
-  have hj := congrFun (jet_mulVec h (Pi.single j 1)) i
+  have hj := congrFun (jet_mulVec_of_triv_eq h (hA.triv_single j)) i
   have hpi : x.lattice.toPi h ⟨_, hA.col_mem j⟩ = A.col j :=
     toPi_eq h (funext fun i ↦ by simp)
-  rw [hA.triv_single, LinearMap.liftBaseChange_tmul, LinearMap.comp_apply, hpi] at hj
+  rw [hpi] at hj
   simpa using hj
 
 omit [Fintype ι] in
@@ -154,19 +167,14 @@ theorem mem_integral_iff_mem_range_jet (hC : Function.Surjective (algebraMap B C
     (hx : x.lattice.HasDeterminant (π ^ N)) {v : ι → B} :
     v ∈ x.lattice.integral ↔
       algebraMap B C ∘ v ∈ LinearMap.range (x.jet hx.le_standard).mulVecLin := by
-  have hjet {w : ι → C} {u : x.lattice.toSubmodule} (hw : x.triv w = 1 ⊗ₜ u) :
-      x.jet hx.le_standard *ᵥ w = algebraMap B C ∘ x.lattice.toPi hx.le_standard u := by
-    rw [jet_mulVec, hw]
-    ext i
-    simp
   constructor
   · intro hv
     obtain ⟨w, hw⟩ := x.triv.surjective (1 ⊗ₜ ⟨algebraMap B K ∘ v, mem_integral.mp hv⟩)
-    exact ⟨w, (hjet hw).trans (by rw [toPi_eq hx.le_standard rfl])⟩
+    exact ⟨w, (jet_mulVec_of_triv_eq _ hw).trans (by rw [toPi_eq hx.le_standard rfl])⟩
   · rintro ⟨w, hw⟩
     obtain ⟨u, hu⟩ := TensorProduct.mk_surjective B x.lattice.toSubmodule C hC (x.triv w)
     have huv : algebraMap B C ∘ x.lattice.toPi hx.le_standard u = algebraMap B C ∘ v :=
-      (hjet hu.symm).symm.trans hw
+      (jet_mulVec_of_triv_eq _ hu.symm).symm.trans hw
     -- `v` differs from a vector of the lattice by a multiple of `π ^ N`.
     have hdvd (i : ι) : ∃ c, v i - x.lattice.toPi hx.le_standard u i = π ^ N * c :=
       (pow_dvd_pow π hNh).trans <| Ideal.mem_span_singleton.mp <| hker <|
@@ -213,8 +221,10 @@ theorem ofDetLocus_eq_ofGL {A : detLocus ι π N} {g : GL ι K}
 
 /-- The image of `A` over `K` lifts the trivialization of the rigidified lattice of `A`. -/
 theorem isLift_ofDetLocus (A : detLocus ι π N) :
-    (ofDetLocus C hπK A).IsLift ((A : Matrix ι ι B).map (algebraMap B K)) :=
-  isLift_ofGL (isUnit_map_of_mem_detLocus hπK A.property).unit
+    (ofDetLocus C hπK A).IsLift ((A : Matrix ι ι B).map (algebraMap B K)) := by
+  obtain ⟨g, hg⟩ := isUnit_map_of_mem_detLocus hπK A.property
+  rw [ofDetLocus_eq_ofGL hg.symm, ← hg]
+  exact isLift_ofGL g
 
 /-- The lattice of `A` in the determinant locus of `π ^ N` has determinant `π ^ N`. -/
 theorem hasDeterminant_lattice_ofDetLocus (A : detLocus ι π N) :
@@ -251,6 +261,12 @@ private noncomputable def ofStabilizer (q : detLocusStabilizer ι ϖ N) :
     rw [lattice_op_smul]
     exact hasDeterminant_lattice_ofDetLocus _⟩
 
+private theorem coe_ofStabilizer (q : detLocusStabilizer ι ϖ N) :
+    (ofStabilizer hC hker hπ hNh hπK hϖ s hs q).val =
+      op q.val.2 • ofDetLocus C hπK ⟨s q.val.1, section_mem_detLocus hC hker hπ hNh hϖ s hs
+        (mem_detLocusStabilizer_iff.mp q.property).1⟩ :=
+  rfl
+
 private theorem jet_ofStabilizer (q : detLocusStabilizer ι ϖ N) :
     (ofStabilizer hC hker hπ hNh hπK hϖ s hs q).val.jet
       (ofStabilizer hC hker hπ hNh hπK hϖ s hs q).property.le_standard = q.val.1 := by
@@ -266,8 +282,10 @@ private theorem ofStabilizer_bijective :
     obtain ⟨⟨A, γ⟩, hγ⟩ := q
     obtain ⟨⟨A', γ'⟩, hγ'⟩ := q'
     obtain rfl : A = A' := hA
+    have h := congrArg Subtype.val hq
+    rw [coe_ofStabilizer, coe_ofStabilizer] at h
     obtain rfl : γ = γ' :=
-      (existsUnique_op_smul_eq_iff.mpr (lattice_op_smul γ' _).symm).unique congr($(hq).val) rfl
+      (existsUnique_op_smul_eq_iff.mpr (lattice_op_smul γ' _).symm).unique h rfl
     rfl
   · have hker' : RingHom.ker (algebraMap B C) ≤ Ring.jacobson B := hker.trans <|
       (Ideal.span_singleton_le_iff_mem _).mpr (Ideal.pow_mem_of_mem _ hπ _ (by omega))
@@ -279,7 +297,7 @@ private theorem ofStabilizer_bijective :
         (by rw [jet_ofDetLocus, hs])
     obtain ⟨γ, hγ, -⟩ := existsUnique_op_smul_eq_iff.mpr hlattice
     refine ⟨⟨(x.jet hx.le_standard, γ), mem_detLocusStabilizer_iff.mpr ⟨hA, ?_⟩⟩,
-      Subtype.ext hγ⟩
+      Subtype.ext ((coe_ofStabilizer ..).trans hγ)⟩
     have h := jet_op_smul (x := ofDetLocus C hπK ⟨_, hsA⟩) γ (hγ.symm ▸ hx.le_standard)
     rw [jet_ofDetLocus, hs] at h
     exact h.symm.trans (jet_congr hγ _)
@@ -298,21 +316,26 @@ noncomputable def stabilizerEquiv : detLocusStabilizer ι ϖ N ≃
     {x : RigidifiedLattice B K C ι // x.lattice.HasDeterminant (π ^ N)} :=
   .ofBijective _ (ofStabilizer_bijective hC hker hπ hNh hπK hϖ s hs)
 
+private theorem stabilizerEquiv_apply (q : detLocusStabilizer ι ϖ N) :
+    stabilizerEquiv hC hker hπ hNh hπK hϖ s hs q = ofStabilizer hC hker hπ hNh hπK hϖ s hs q :=
+  rfl
+
 /-- If `g : GL ι K` is the image of the lift `s A`, then `stabilizerEquiv` sends `(A, γ)` to the
 rigidified lattice of `g` with its trivialization changed by `γ`. -/
 theorem coe_stabilizerEquiv (q : detLocusStabilizer ι ϖ N) {g : GL ι K}
     (hg : (s q.val.1).map (algebraMap B K) = g) :
-    (stabilizerEquiv hC hker hπ hNh hπK hϖ s hs q).val = op q.val.2 • ofGL B C g :=
-  congrArg (op q.val.2 • ·) (ofDetLocus_eq_ofGL hg)
+    (stabilizerEquiv hC hker hπ hNh hπK hϖ s hs q).val = op q.val.2 • ofGL B C g := by
+  rw [stabilizerEquiv_apply, coe_ofStabilizer, ofDetLocus_eq_ofGL hg]
 
 /-- The matrix component of `stabilizerEquiv` is the jet. -/
+@[simp]
 theorem stabilizerEquiv_symm_fst
     (x : {x : RigidifiedLattice B K C ι // x.lattice.HasDeterminant (π ^ N)}) :
     ((stabilizerEquiv hC hker hπ hNh hπK hϖ s hs).symm x).val.1 =
       x.val.jet x.property.le_standard := by
   obtain ⟨q, rfl⟩ := (stabilizerEquiv hC hker hπ hNh hπK hϖ s hs).surjective x
-  rw [Equiv.symm_apply_apply]
-  exact (jet_ofStabilizer hC hker hπ hNh hπK hϖ s hs q).symm
+  rw [Equiv.symm_apply_apply, ← jet_ofStabilizer hC hker hπ hNh hπK hϖ s hs q]
+  exact jet_congr congr($(stabilizerEquiv_apply hC hker hπ hNh hπK hϖ s hs q).val).symm _
 
 end Equiv
 

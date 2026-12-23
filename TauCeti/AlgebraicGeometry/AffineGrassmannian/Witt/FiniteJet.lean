@@ -8,9 +8,8 @@ module
 public import Mathlib.FieldTheory.Perfect
 public import TauCeti.Algebra.Module.ProjectiveLattice.Rigidified.AwayNatCast
 public import TauCeti.RingTheory.WittVector.Truncated.Basic
+public import TauCeti.RingTheory.WittVector.Units
 
-import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FunctorOfLattices
-import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.WittVector.MapEquiv
 
 /-!
@@ -61,27 +60,12 @@ correspondence.
 public section
 
 open Matrix MulOpposite
+open scoped TruncatedWittVector WittVector
 
 namespace TauCeti.AffineGrassmannian
 
 variable {p : ℕ} [Fact p.Prime] {R R' R'' : Type*} [CommRing R] [CommRing R'] [CommRing R'']
   {ι : Type*} [Fintype ι] [DecidableEq ι] {N h : ℕ}
-
-/-- The truncated Witt vectors `W_h(R)` as an algebra over `W(R)`, through the truncation map. -/
-noncomputable scoped instance truncateAlgebra :
-    Algebra (WittVector p R) (TruncatedWittVector p h R) :=
-  (WittVector.truncate h).toAlgebra
-
-/-- The algebra structure of `W_h(R)` over `W(R)` is the truncation. -/
-theorem algebraMap_truncatedWittVector :
-    algebraMap (WittVector p R) (TruncatedWittVector p h R) = WittVector.truncate h :=
-  rfl
-
-/-- For a perfect ring `R` of characteristic `p`, `W(R)` embeds in `W(R)[1/p]`. -/
-scoped instance faithfulSMul_wittVector_away [CharP R p] [PerfectRing R p] :
-    FaithfulSMul (WittVector p R) (Localization.Away (p : WittVector p R)) :=
-  have := isReduced_of_perfectRing R p
-  faithfulSMul_away_p (CharP.cast_eq_zero R p)
 
 /-- The lattices in `W(R)[1/p]^ι` together with a trivialization of their reduction over the
 truncated Witt vectors `W_h(R)`. For `R` perfect of characteristic `p` these are the lattices of the
@@ -151,16 +135,15 @@ theorem map_id [FaithfulSMul (WittVector p R) (Localization.Away (p : WittVector
     (x : RigidifiedWittLattice p h R ι) :
     x.map (.id R) = x := by
   simpa only [map, WittVector.map_id, TruncatedWittVector.map_id] using
-    x.awayNatCastBaseChange_id (WittVector.truncate_surjective p h R)
+    x.awayNatCastBaseChange_id
 
 /-- The map induced by a composite is the composite of the induced maps. -/
 theorem map_comp [FaithfulSMul (WittVector p R'') (Localization.Away (p : WittVector p R''))]
     (f : R →+* R') (g : R' →+* R'')
     (x : RigidifiedWittLattice p h R ι) : x.map (g.comp f) = (x.map f).map g := by
   simpa only [map, WittVector.map_comp, TruncatedWittVector.map_comp] using
-    x.awayNatCastBaseChange_comp (h := map_comp_algebraMap f)
-      (WittVector.truncate_surjective p h R) (WittVector.map g) (TruncatedWittVector.map h g)
-      (map_comp_algebraMap g)
+    x.awayNatCastBaseChange_comp (h := map_comp_algebraMap f) (WittVector.map g)
+      (TruncatedWittVector.map h g) (map_comp_algebraMap g)
 
 /-- The jet of the image of `x` is the image of the jet of `x`. -/
 theorem jet_map [FaithfulSMul (WittVector p R) (Localization.Away (p : WittVector p R))]
@@ -168,7 +151,7 @@ theorem jet_map [FaithfulSMul (WittVector p R) (Localization.Away (p : WittVecto
     (hx : x.lattice ≤ ProjectiveLattice.standard _ _ ι)
     (hx' : (x.map f).lattice ≤ ProjectiveLattice.standard _ _ ι) :
     (x.map f).jet hx' = (x.jet hx).map (TruncatedWittVector.map h f) :=
-  x.jet_awayNatCastBaseChange (WittVector.truncate_surjective p h R) hx hx'
+  x.jet_awayNatCastBaseChange hx hx'
 
 /-- The map induced by `f : R →+* R'` preserves the rigidified lattices of determinant `p ^ N`. -/
 theorem hasDeterminant_lattice_map
@@ -210,6 +193,7 @@ theorem coe_stabilizerEquiv (hNh : N < h)
   RigidifiedLattice.coe_stabilizerEquiv _ _ _ hNh _ _ _ _ q hg
 
 /-- The matrix component of `stabilizerEquiv` is the jet. -/
+@[simp]
 theorem stabilizerEquiv_symm_fst (hNh : N < h) (x : {x : RigidifiedWittLattice p h R ι //
       x.lattice.HasDeterminant ((p : WittVector p R) ^ N)}) :
     ((stabilizerEquiv p R ι hNh).symm x).val.1 = x.val.jet x.property.le_standard :=

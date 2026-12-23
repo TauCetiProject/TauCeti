@@ -16,8 +16,8 @@ algebra structures `B → C` and `B' → C'`, such that `B'` embeds in `B'[1/n]`
 in `B[1/n]^ι` with a trivialization over `C` then has a base change
 `TauCeti.RigidifiedLattice.awayNatCastBaseChange`, whose lattice is
 `TauCeti.ProjectiveLattice.awayNatCastBaseChange`. This is `TauCeti.RigidifiedLattice.baseChange`
-for the algebra structures defined by `f` and `φ`, but it is indexed by ring maps, and for
-surjective `B → C` it is functorial in them.
+for the algebra structures defined by `f` and `φ`, but it is indexed by ring maps, and it is
+functorial in them.
 
 For `B = W(R)`, `C = W_h(R)` and `n = p`, with `R` a perfect ring of characteristic `p`, these are
 the transition maps of the functor of rigidified Witt vector lattices.
@@ -25,9 +25,12 @@ the transition maps of the functor of rigidified Witt vector lattices.
 ## Main definitions
 
 * `TauCeti.RigidifiedLattice.awayNatCastBaseChange`: base change along `f` and `φ`.
+* `TauCeti.RigidifiedLattice.awayNatCastReductionMap`: the induced map between the reductions of the
+  lattices.
 
 ## Main results
 
+* `TauCeti.RigidifiedLattice.triv_awayNatCastBaseChange`: the trivialization of the base change.
 * `TauCeti.RigidifiedLattice.awayNatCastBaseChange_id`,
   `TauCeti.RigidifiedLattice.awayNatCastBaseChange_comp`: functoriality.
 * `TauCeti.RigidifiedLattice.IsLift.awayNatCastBaseChange`,
@@ -39,6 +42,7 @@ the transition maps of the functor of rigidified Witt vector lattices.
 public section
 
 open Matrix MulOpposite
+open scoped TensorProduct
 
 namespace TauCeti.RigidifiedLattice
 
@@ -67,48 +71,108 @@ noncomputable def awayNatCastBaseChange (f : B →+* B') (φ : C →+* C')
 
 variable {f : B →+* B'} {φ : C →+* C'} {h : φ.comp (algebraMap B C) = (algebraMap B' C').comp f}
 
+/-- To prove a property of base change along `f` and `φ`, it suffices to prove it for
+`TauCeti.RigidifiedLattice.baseChange` whenever `f`, `Localization.awayNatCastMap n f` and `φ` are
+the structure maps of compatible algebra structures. This is the only proof that unfolds
+`TauCeti.RigidifiedLattice.awayNatCastBaseChange`. -/
+private theorem awayNatCastBaseChange_induction
+    {P : (RigidifiedLattice B (Localization.Away (n : B)) C ι →
+      RigidifiedLattice B' (Localization.Away (n : B')) C' ι) → Prop}
+    (H : ∀ [Algebra B B'] [Algebra (Localization.Away (n : B)) (Localization.Away (n : B'))]
+      [Algebra C C'] [Algebra B C']
+      [IsScalarTower B (Localization.Away (n : B)) (Localization.Away (n : B'))]
+      [IsScalarTower B C C'] [IsScalarTower B B' C']
+      [IsLocalization (Algebra.algebraMapSubmonoid B' (Submonoid.powers (n : B)))
+        (Localization.Away (n : B'))],
+      algebraMap B B' = f → algebraMap _ _ = Localization.awayNatCastMap n f →
+        algebraMap C C' = φ → P (baseChange B' _ C' (Submonoid.powers (n : B)))) :
+    P (awayNatCastBaseChange f φ h) :=
+  letI := f.toAlgebra
+  letI := (Localization.awayNatCastMap n f).toAlgebra
+  haveI := Localization.isScalarTower_awayNatCastMap n f
+  haveI := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
+  letI := φ.toAlgebra
+  letI := (φ.comp (algebraMap B C)).toAlgebra
+  haveI : IsScalarTower B C C' := .of_algebraMap_eq' rfl
+  haveI : IsScalarTower B B' C' := .of_algebraMap_eq' h
+  H rfl rfl rfl
+
 /-- The lattice of the base change is the base change of the lattice. -/
 @[simp]
 theorem lattice_awayNatCastBaseChange (x : RigidifiedLattice B (Localization.Away (n : B)) C ι) :
     (x.awayNatCastBaseChange f φ h).lattice = x.lattice.awayNatCastBaseChange f := by
-  let := f.toAlgebra
-  let := (Localization.awayNatCastMap n f).toAlgebra
-  have := Localization.isScalarTower_awayNatCastMap n f
-  have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
-  let := φ.toAlgebra
-  let := (φ.comp (algebraMap B C)).toAlgebra
-  have : IsScalarTower B C C' := .of_algebraMap_eq' rfl
-  have : IsScalarTower B B' C' := .of_algebraMap_eq' h
-  exact (lattice_baseChange _ x).trans (awayNatCastBaseChange_eq_baseChange f x.lattice).symm
+  refine awayNatCastBaseChange_induction (P := fun T ↦ (T x).lattice = _) fun _ hK _ ↦ ?_
+  rw [lattice_baseChange, ← toSubmodule_inj, toSubmodule_awayNatCastBaseChange,
+    toSubmodule_baseChange, ← hK]
+  rfl
+
+variable (f φ h) in
+/-- The map from the reduction over `C` of the lattice of `x` to the reduction over `C'` of the
+lattice of its base change, induced by `φ` and by the coordinatewise map `B[1/n]^ι → B'[1/n]^ι`. -/
+noncomputable def awayNatCastReductionMap
+    (x : RigidifiedLattice B (Localization.Away (n : B)) C ι) :
+    C ⊗[B] x.lattice.toSubmodule →ₛₗ[f]
+      C' ⊗[B'] (x.awayNatCastBaseChange f φ h).lattice.toSubmodule :=
+  TensorProduct.map
+    { toFun := φ
+      map_add' := map_add φ
+      map_smul' := fun b c ↦ by
+        simpa [Algebra.smul_def] using congrArg (· * φ c) (RingHom.congr_fun h b) }
+    (((Localization.awayNatCastSemilinearMap n f).compLeftSemilinear ι).restrict fun v hv ↦ by
+      rw [lattice_awayNatCastBaseChange,
+        Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap]
+      exact compLeft_mem_awayNatCastBaseChange f hv)
+
+/-- `awayNatCastReductionMap` sends `c ⊗ v` to `φ c ⊗ v'`, where `v'` is the coordinatewise image of
+`v`. -/
+theorem awayNatCastReductionMap_tmul
+    (x : RigidifiedLattice B (Localization.Away (n : B)) C ι) (c : C) (v : x.lattice.toSubmodule)
+    {v' : (x.awayNatCastBaseChange f φ h).lattice.toSubmodule}
+    (hv : (v' : ι → Localization.Away (n : B')) = Localization.awayNatCastMap n f ∘ v) :
+    awayNatCastReductionMap f φ h x (c ⊗ₜ v) = φ c ⊗ₜ v' := by
+  rw [awayNatCastReductionMap, TensorProduct.map_tmul]
+  refine congrArg (φ c ⊗ₜ ·) (Subtype.ext ?_)
+  rw [hv]
+  ext i
+  simp
+
+/-- The trivialization of the base change of `x` sends the image under `φ` of a vector `w` to the
+image of `x.triv w`. -/
+theorem triv_awayNatCastBaseChange (x : RigidifiedLattice B (Localization.Away (n : B)) C ι)
+    (w : ι → C) :
+    (x.awayNatCastBaseChange f φ h).triv (φ ∘ w) = awayNatCastReductionMap f φ h x (x.triv w) := by
+  refine awayNatCastBaseChange_induction (f := f) (φ := φ) (h := h)
+    (P := fun T ↦ ∀ F : C ⊗[B] x.lattice.toSubmodule →ₛₗ[f] C' ⊗[B'] (T x).lattice.toSubmodule,
+      (∀ (c : C) (v : x.lattice.toSubmodule) (v' : (T x).lattice.toSubmodule),
+        (v' : ι → Localization.Away (n : B')) = Localization.awayNatCastMap n f ∘ v →
+          F (c ⊗ₜ v) = φ c ⊗ₜ v') → (T x).triv (φ ∘ w) = F (x.triv w))
+    (fun _ hK hφ ↦ ?_) _ fun c v _ hv ↦ awayNatCastReductionMap_tmul x c v hv
+  obtain ⟨Λ, e⟩ := x
+  rw [baseChange_mk, ← hφ, ← hK]
+  intro F hF
+  rw [trivBaseChange_algebraMap_comp]
+  induction e w with
+  | add t t' ht ht' => rw [TensorProduct.tmul_add, map_add, map_add, ht, ht']
+  | tmul c v =>
+    rw [reductionBaseChangeEquiv_tmul, ← Algebra.algebraMap_eq_smul_one]
+    refine (hF c v _ ?_).symm
+    rw [baseChangeEquiv_tmul, one_smul]
+    rfl
 
 /-- The image of a lift of the trivialization of `x` lifts the trivialization of its base change. -/
 theorem IsLift.awayNatCastBaseChange {x : RigidifiedLattice B (Localization.Away (n : B)) C ι}
     {g : Matrix ι ι (Localization.Away (n : B))} (hg : x.IsLift g) :
-    (x.awayNatCastBaseChange f φ h).IsLift (g.map (Localization.awayNatCastMap n f)) := by
-  let := f.toAlgebra
-  let := (Localization.awayNatCastMap n f).toAlgebra
-  have := Localization.isScalarTower_awayNatCastMap n f
-  have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
-  let := φ.toAlgebra
-  let := (φ.comp (algebraMap B C)).toAlgebra
-  have : IsScalarTower B C C' := .of_algebraMap_eq' rfl
-  have : IsScalarTower B B' C' := .of_algebraMap_eq' h
-  exact hg.baseChange
+    (x.awayNatCastBaseChange f φ h).IsLift (g.map (Localization.awayNatCastMap n f)) :=
+  awayNatCastBaseChange_induction (P := fun T ↦ (T x).IsLift _) fun _ hK _ ↦ hK ▸ hg.baseChange
 
 /-- Base change commutes with the change of trivialization. -/
+@[simp]
 theorem awayNatCastBaseChange_op_smul (γ : GL ι C)
     (x : RigidifiedLattice B (Localization.Away (n : B)) C ι) :
     (op γ • x).awayNatCastBaseChange f φ h =
-      op (GeneralLinearGroup.map φ γ) • x.awayNatCastBaseChange f φ h := by
-  let := f.toAlgebra
-  let := (Localization.awayNatCastMap n f).toAlgebra
-  have := Localization.isScalarTower_awayNatCastMap n f
-  have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
-  let := φ.toAlgebra
-  let := (φ.comp (algebraMap B C)).toAlgebra
-  have : IsScalarTower B C C' := .of_algebraMap_eq' rfl
-  have : IsScalarTower B B' C' := .of_algebraMap_eq' h
-  exact baseChange_op_smul _ γ x
+      op (GeneralLinearGroup.map φ γ) • x.awayNatCastBaseChange f φ h :=
+  awayNatCastBaseChange_induction (P := fun T ↦ T (op γ • x) = _ • T x) fun _ _ hφ ↦
+    hφ ▸ baseChange_op_smul _ γ x
 
 section Faithful
 
@@ -124,21 +188,14 @@ theorem awayNatCastBaseChange_ofGL (g : GL ι (Localization.Away (n : B))) :
       awayNatCastBaseChange_GL_smul, awayNatCastBaseChange_standard])
     (isLift_ofGL g).awayNatCastBaseChange (isLift_ofGL _)
 
-/-- If `B → C` is surjective, the jet of the base change of `x` is the image under `φ` of the jet
-of `x`. -/
-theorem jet_awayNatCastBaseChange (hC : Function.Surjective (algebraMap B C))
+/-- The jet of the base change of `x` is the image under `φ` of the jet of `x`. -/
+theorem jet_awayNatCastBaseChange
     {x : RigidifiedLattice B (Localization.Away (n : B)) C ι} (hx : x.lattice ≤ standard B _ ι)
     (hx' : (x.awayNatCastBaseChange f φ h).lattice ≤ standard B' _ ι) :
-    (x.awayNatCastBaseChange f φ h).jet hx' = (x.jet hx).map φ := by
-  let := f.toAlgebra
-  let := (Localization.awayNatCastMap n f).toAlgebra
-  have := Localization.isScalarTower_awayNatCastMap n f
-  have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
-  let := φ.toAlgebra
-  let := (φ.comp (algebraMap B C)).toAlgebra
-  have : IsScalarTower B C C' := .of_algebraMap_eq' rfl
-  have : IsScalarTower B B' C' := .of_algebraMap_eq' h
-  exact jet_baseChange _ hC hx hx'
+    (x.awayNatCastBaseChange f φ h).jet hx' = (x.jet hx).map φ :=
+  awayNatCastBaseChange_induction
+    (P := fun T ↦ ∀ hx' : (T x).lattice ≤ standard B' _ ι, (T x).jet hx' = _)
+    (fun _ _ hφ hx' ↦ hφ ▸ jet_baseChange _ hx hx') hx'
 
 /-- Base change of the rigidified lattice of a matrix in the determinant locus. -/
 theorem awayNatCastBaseChange_ofDetLocus {π : B} {N : ℕ}
@@ -146,42 +203,76 @@ theorem awayNatCastBaseChange_ofDetLocus {π : B} {N : ℕ}
     (hπ' : IsUnit (algebraMap B' (Localization.Away (n : B')) (f π))) (A : detLocus ι π N) :
     (ofDetLocus C hπ A).awayNatCastBaseChange f φ h =
       ofDetLocus C' hπ' ⟨(A : Matrix ι ι B).map f, map_mem_detLocus f A.property⟩ := by
-  let := f.toAlgebra
-  let := (Localization.awayNatCastMap n f).toAlgebra
-  have := Localization.isScalarTower_awayNatCastMap n f
-  have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
-  let := φ.toAlgebra
-  let := (φ.comp (algebraMap B C)).toAlgebra
-  have : IsScalarTower B C C' := .of_algebraMap_eq' rfl
-  have : IsScalarTower B B' C' := .of_algebraMap_eq' h
-  exact baseChange_ofDetLocus _ hπ hπ' A
+  obtain ⟨g, hg⟩ := isUnit_map_of_mem_detLocus hπ A.property
+  rw [ofDetLocus_eq_ofGL hg.symm, awayNatCastBaseChange_ofGL, ofDetLocus_eq_ofGL]
+  ext i j
+  simp [hg]
 
 end Faithful
 
 /-- Base change along the identities is the identity. -/
+@[simp]
 theorem awayNatCastBaseChange_id [FaithfulSMul B (Localization.Away (n : B))]
-    (hC : Function.Surjective (algebraMap B C))
     (x : RigidifiedLattice B (Localization.Away (n : B)) C ι) :
     x.awayNatCastBaseChange (.id B) (.id C) rfl = x := by
-  obtain ⟨g, hg⟩ := x.exists_isLift hC
-  refine ext_of_isLift (by simp) hg.awayNatCastBaseChange ?_
-  convert hg
-  ext i j
-  simp
+  refine ext_of_triv_single (by simp) fun j ↦ ?_
+  have key (t : C ⊗[B] x.lattice.toSubmodule) : (LinearEquiv.ofEq _ _ (congrArg toSubmodule
+      (by simp : (x.awayNatCastBaseChange (.id B) (.id C) rfl).lattice = x.lattice))).lTensor C
+        (awayNatCastReductionMap (.id B) (.id C) rfl x t) = t := by
+    induction t with
+    | add t t' ht ht' => rw [map_add, map_add, ht, ht']
+    | tmul c v =>
+      have hv : (v : ι → Localization.Away (n : B)) ∈
+          (x.awayNatCastBaseChange (.id B) (.id C) rfl).lattice := by simp
+      rw [awayNatCastReductionMap_tmul x c v (v' := ⟨v, hv⟩) (by simp), LinearEquiv.lTensor_tmul]
+      rfl
+  exact (congrArg _ (triv_awayNatCastBaseChange x (Pi.single j 1))).trans (key _)
 
 /-- Base change along composites is the composite of base changes. -/
 theorem awayNatCastBaseChange_comp [FaithfulSMul B'' (Localization.Away (n : B''))]
-    (hC : Function.Surjective (algebraMap B C)) (g : B' →+* B'') (ψ : C' →+* C'')
+    (g : B' →+* B'') (ψ : C' →+* C'')
     (h' : ψ.comp (algebraMap B' C') = (algebraMap B'' C'').comp g)
     (x : RigidifiedLattice B (Localization.Away (n : B)) C ι) :
     x.awayNatCastBaseChange (g.comp f) (ψ.comp φ)
         (by rw [RingHom.comp_assoc, h, ← RingHom.comp_assoc, h', RingHom.comp_assoc]) =
       (x.awayNatCastBaseChange f φ h).awayNatCastBaseChange g ψ h' := by
-  obtain ⟨a, ha⟩ := x.exists_isLift hC
-  refine ext_of_isLift ?_ ha.awayNatCastBaseChange ?_
-  · simp only [lattice_awayNatCastBaseChange, ProjectiveLattice.awayNatCastBaseChange_comp]
-  · convert ha.awayNatCastBaseChange.awayNatCastBaseChange using 1
-    ext i j
-    simp [Localization.awayNatCastMap_comp]
+  have hgf : (ψ.comp φ).comp (algebraMap B C) = (algebraMap B'' C'').comp (g.comp f) := by
+    rw [RingHom.comp_assoc, h, ← RingHom.comp_assoc, h', RingHom.comp_assoc]
+  have hl : (x.awayNatCastBaseChange (g.comp f) (ψ.comp φ) hgf).lattice =
+      ((x.awayNatCastBaseChange f φ h).awayNatCastBaseChange g ψ h').lattice := by
+    simp only [lattice_awayNatCastBaseChange, ProjectiveLattice.awayNatCastBaseChange_comp]
+  refine ext_of_triv_single hl fun j ↦ ?_
+  have key (t : C ⊗[B] x.lattice.toSubmodule) :
+      (LinearEquiv.ofEq _ _ (congrArg toSubmodule hl)).lTensor C''
+          (awayNatCastReductionMap (g.comp f) (ψ.comp φ) hgf x t) =
+        awayNatCastReductionMap g ψ h' _ (awayNatCastReductionMap f φ h x t) := by
+    induction t with
+    | add t t' ht ht' => simp only [map_add, ht, ht']
+    | tmul c v =>
+      have hv : Localization.awayNatCastMap n f ∘ v ∈ (x.awayNatCastBaseChange f φ h).lattice := by
+        rw [lattice_awayNatCastBaseChange]
+        exact compLeft_mem_awayNatCastBaseChange f v.property
+      have hv' : Localization.awayNatCastMap n g ∘ Localization.awayNatCastMap n f ∘ v ∈
+          ((x.awayNatCastBaseChange f φ h).awayNatCastBaseChange g ψ h').lattice := by
+        rw [lattice_awayNatCastBaseChange]
+        exact compLeft_mem_awayNatCastBaseChange g hv
+      rw [awayNatCastReductionMap_tmul x c v (v' := ⟨_, hv⟩) rfl,
+        awayNatCastReductionMap_tmul _ _ _ (v' := ⟨_, hv'⟩) rfl,
+        awayNatCastReductionMap_tmul x c v (v' := ⟨_, hl ▸ hv'⟩)
+          (by rw [Localization.awayNatCastMap_comp]; rfl), LinearEquiv.lTensor_tmul]
+      rfl
+  have hφ : φ ∘ Pi.single j (1 : C) = Pi.single j 1 := by
+    ext i
+    simp [Pi.single_apply, apply_ite φ]
+  have hψ : ψ ∘ Pi.single j (1 : C') = Pi.single j 1 := by
+    ext i
+    simp [Pi.single_apply, apply_ite ψ]
+  have h₁ := triv_awayNatCastBaseChange (h := hgf) x (Pi.single j 1)
+  have h₂ := triv_awayNatCastBaseChange (h := h') (x.awayNatCastBaseChange f φ h) (Pi.single j 1)
+  have h₃ := triv_awayNatCastBaseChange (h := h) x (Pi.single j 1)
+  rw [hφ] at h₃
+  rw [RingHom.coe_comp, Function.comp_assoc, hφ, hψ] at h₁
+  rw [hψ, h₃] at h₂
+  rw [h₁, h₂, key]
 
 end TauCeti.RigidifiedLattice

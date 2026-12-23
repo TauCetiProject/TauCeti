@@ -12,7 +12,8 @@ import TauCeti.LinearAlgebra.TensorProduct.Quotient
 /-!
 # Rigidified lattices of invertible matrices
 
-An invertible matrix `g` over `K` gives the rigidified lattice
+Let `B → K` be an injective map and `B → C` a map of commutative rings. An invertible matrix `g`
+over `K` gives the rigidified lattice
 `TauCeti.RigidifiedLattice.ofGL B C g`: the lattice `g • B^ι` spanned by the columns of `g`,
 trivialized over `C` by their reductions. The matrix `g` lifts this trivialization.
 
@@ -20,7 +21,8 @@ If `B → C` is surjective with kernel in the Jacobson radical of `B`, Nakayama'
 columns of any lift of a trivialization generate the lattice, so every rigidified lattice arises in
 this way. The matrices giving the same rigidified lattice differ by the congruence subgroup of
 `GL ι B`, the kernel of `GL ι B → GL ι C`. Hence rigidified lattices are the cosets of `GL ι K`
-modulo the congruence subgroup, and a lattice has a rigidification exactly when it is free.
+modulo the congruence subgroup, and, when `K` is a localization of `B`, a lattice has a
+rigidification exactly when it is free.
 
 ## Main definitions
 
@@ -34,8 +36,8 @@ modulo the congruence subgroup, and a lattice has a rigidification exactly when 
 * `TauCeti.RigidifiedLattice.ofGL_surjective`: every rigidified lattice comes from `GL ι K`.
 * `TauCeti.RigidifiedLattice.ofGL_eq_ofGL_iff`: two matrices give the same rigidified lattice
   exactly when they differ by the congruence subgroup.
-* `TauCeti.RigidifiedLattice.exists_lattice_eq_iff_free`: a lattice has a rigidification exactly
-  when it is free.
+* `TauCeti.RigidifiedLattice.exists_lattice_eq_iff_free`: when `K` is a localization of `B`, a
+  lattice has a rigidification exactly when it is free.
 
 ## References
 

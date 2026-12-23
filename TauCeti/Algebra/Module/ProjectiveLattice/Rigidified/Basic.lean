@@ -38,6 +38,8 @@ is how the constructions on rigidified lattices are compared.
 * `TauCeti.RigidifiedLattice.existsUnique_op_smul_eq_iff`: two rigidified lattices have the same
   lattice exactly when a unique element of `GL ι C` carries one to the other.
 * `TauCeti.RigidifiedLattice.exists_isLift`: lifts exist when `B → C` is surjective.
+* `TauCeti.RigidifiedLattice.ext_of_triv_single`: a lattice and the values of the trivialization on
+  the standard basis vectors determine a rigidified lattice.
 * `TauCeti.RigidifiedLattice.ext_of_isLift`: a lattice and a lift determine the trivialization.
 * `TauCeti.RigidifiedLattice.IsLift.op_smul`: the action of `GL ι C` on lifts.
 
@@ -103,16 +105,25 @@ theorem exists_isLift (hC : Function.Surjective (algebraMap B C)) (x : Rigidifie
     (x.triv (Pi.single j 1))
   exact ⟨Matrix.of fun i j ↦ (v j : ι → K) i, fun j ↦ ⟨(v j).property, (hv j).symm⟩⟩
 
-/-- Two rigidified lattices with the same lattice and a common lift of their trivializations are
-equal. -/
-theorem ext_of_isLift [Finite ι] (hxy : x.lattice = y.lattice) (hx : x.IsLift g) (hy : y.IsLift g) :
-    x = y := by
+/-- Two rigidified lattices with the same lattice are equal if their trivializations agree on the
+standard basis vectors. -/
+theorem ext_of_triv_single [Finite ι] (hxy : x.lattice = y.lattice)
+    (h : ∀ j, (LinearEquiv.ofEq _ _ (congrArg ProjectiveLattice.toSubmodule hxy)).lTensor C
+      (x.triv (Pi.single j 1)) = y.triv (Pi.single j 1)) : x = y := by
   obtain ⟨Λ, e⟩ := x
   obtain ⟨Λ', e'⟩ := y
   obtain rfl : Λ = Λ' := hxy
   congr 1
   refine LinearEquiv.toLinearMap_injective (LinearMap.pi_ext' fun j ↦ LinearMap.ext_ring ?_)
-  exact (hx.triv_single j).trans (hy.triv_single j).symm
+  simpa using h j
+
+/-- Two rigidified lattices with the same lattice and a common lift of their trivializations are
+equal. -/
+theorem ext_of_isLift [Finite ι] (hxy : x.lattice = y.lattice) (hx : x.IsLift g) (hy : y.IsLift g) :
+    x = y :=
+  ext_of_triv_single hxy fun j ↦ by
+    rw [hx.triv_single, hy.triv_single, LinearEquiv.lTensor_tmul]
+    rfl
 
 end Lift
 
@@ -146,11 +157,20 @@ theorem triv_op_smul (v : ι → C) : (op γ • x).triv v = x.triv ((γ : Matri
 /-- The group `GL ι C` acts on the right on rigidified lattices by changing the trivialization:
 `op γ • x` has the lattice of `x` and the trivialization `v ↦ x.triv (γ *ᵥ v)`. -/
 noncomputable instance : MulAction (GL ι C)ᵐᵒᵖ (RigidifiedLattice B K C ι) where
-  one_smul x := congrArg (mk x.lattice) (LinearEquiv.ext fun v ↦ by simp)
-  mul_smul γ γ' x := congrArg (mk x.lattice) (LinearEquiv.ext fun v ↦ by
-    refine (congrArg x.triv ?_).trans ((triv_op_smul γ'.unop x _).symm.trans
-      (triv_op_smul γ.unop (op γ'.unop • x) v).symm)
-    simp)
+  one_smul x := by
+    obtain ⟨Λ, e⟩ := x
+    rw [← op_one, op_smul_mk]
+    congr 1
+    ext v
+    simp
+  mul_smul γ γ' x := by
+    induction γ using MulOpposite.rec' with | _ γ
+    induction γ' using MulOpposite.rec' with | _ γ'
+    obtain ⟨Λ, e⟩ := x
+    rw [← op_mul, op_smul_mk, op_smul_mk, op_smul_mk]
+    congr 1
+    ext v
+    simp
 
 variable {x} {y : RigidifiedLattice B K C ι} {γ}
 
@@ -166,13 +186,16 @@ theorem existsUnique_op_smul_eq_iff : (∃! γ : GL ι C, op γ • x = y) ↔ x
     let γ : GL ι C := (Pi.basisFun C ι).toGL (e'.trans e.symm)
     have hγ (v : ι → C) : (γ : Matrix ι ι C) *ᵥ v = e.symm (e' v) :=
       Module.Basis.val_toGL_basisFun_mulVec _ v
-    refine ⟨γ, congrArg (mk Λ) (LinearEquiv.ext fun v ↦ ?_), fun δ hδ ↦ ?_⟩
-    · exact (triv_op_smul γ ⟨Λ, e⟩ v).trans (by simp [hγ])
+    refine ⟨γ, ?_, fun δ hδ ↦ ?_⟩
+    · beta_reduce
+      rw [op_smul_mk]
+      congr 1
+      ext v
+      simp [hγ]
     · refine Units.ext (mulVec_injective (funext fun v ↦ ?_))
-      have h : e ((δ : Matrix ι ι C) *ᵥ v) = e' v :=
-        (triv_op_smul δ ⟨Λ, e⟩ v).symm.trans <|
-          -- Rigidifications of a fixed lattice agree when their trivializations do.
-          LinearEquiv.congr_fun (eq_of_heq (RigidifiedLattice.mk.inj hδ).2) v
+      beta_reduce at hδ
+      rw [op_smul_mk, mk.injEq, heq_eq_eq] at hδ
+      have h : e ((δ : Matrix ι ι C) *ᵥ v) = e' v := by simp [← hδ.2]
       rw [hγ, ← h, e.symm_apply_apply]
 
 /-- If `g` lifts the trivialization of `x` and the matrix `M` over `B` reduces to `γ`, then `g * M`

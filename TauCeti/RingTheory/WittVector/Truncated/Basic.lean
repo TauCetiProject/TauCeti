@@ -37,6 +37,9 @@ the kernel of the truncation `W(A) →+* W_n(A)` is `(p ^ n)` (`WittVector.ker_t
 times a unit, for `n < h`, exactly when its coordinates below `n` vanish and its `n`-th coordinate
 is a unit (`TruncatedWittVector.associated_p_pow_iff`).
 
+The truncation makes `W_n(A)` an algebra over `W(A)`, by the scoped instance
+`TruncatedWittVector.truncateAlgebra`.
+
 The length-two Witt ring has ghost components `x₀` and `x₀ ^ p + p * x₁`. The second coordinate
 of a sum is the sum of the two second coordinates plus the integral δ-ring correction polynomial
 evaluated at the zeroth coordinates.
@@ -101,6 +104,16 @@ theorem wittVector_truncate_out {n : ℕ} (x : TruncatedWittVector p n A) :
     WittVector.truncate n x.out = x := by
   ext i
   simp
+
+/-- The truncated Witt vectors `W_n(A)` as an algebra over `W(A)`, through the truncation map. -/
+scoped instance truncateAlgebra (n : ℕ) : Algebra (WittVector p A) (TruncatedWittVector p n A) :=
+  (WittVector.truncate n).toAlgebra
+
+/-- The structure map of `W_n(A)` as an algebra over `W(A)` is the truncation. -/
+@[simp]
+theorem algebraMap_eq_truncate (n : ℕ) :
+    algebraMap (WittVector p A) (TruncatedWittVector p n A) = WittVector.truncate n :=
+  rfl
 
 /-- Change the coefficient ring of a truncated Witt vector. -/
 def map (n : ℕ) (f : A →+* B) :
