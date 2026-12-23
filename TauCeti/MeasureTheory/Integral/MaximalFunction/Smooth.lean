@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.RadialKernel
 import TauCeti.Analysis.Convolution.Dilation
+import TauCeti.Analysis.Convolution.RightArgument
 import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
@@ -41,40 +42,6 @@ open MeasureTheory Module Set ContinuousLinearMap
 open scoped ENNReal Convolution
 
 namespace TauCeti
-
-section Pointwise
-
-variable {E 𝕜 F : Type*} [MeasurableSpace E] [AddCommGroup E]
-  [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace ℝ F]
-
-private theorem eNorm_convolution_neg (μ : Measure E) (ψ : E → 𝕜) (f : E → F) (x : E) :
-    ‖(ψ ⋆[lsmul 𝕜 𝕜, μ] (-f)) x‖ₑ = ‖(ψ ⋆[lsmul 𝕜 𝕜, μ] f) x‖ₑ := by
-  simp [convolution_def, integral_neg]
-
-private theorem eNorm_convolution_smul [NormedSpace ℝ 𝕜] (μ : Measure E) (ψ : E → 𝕜) (c : 𝕜)
-    (f : E → F) (x : E) :
-    ‖(ψ ⋆[lsmul 𝕜 𝕜, μ] (c • f)) x‖ₑ = ‖c‖ₑ * ‖(ψ ⋆[lsmul 𝕜 𝕜, μ] f) x‖ₑ := by
-  have : SMulCommClass ℝ 𝕜 F := (ContinuousConstSMul.smulCommClass_real 𝕜 F).symm
-  simpa [eNorm_smul] using
-    congrArg (‖· x‖ₑ) (convolution_smul (L := lsmul 𝕜 𝕜) (μ := μ) (f := ψ) (g := f) (y := c))
-
-private theorem eNorm_convolution_add_le {μ : Measure E} {ψ : E → 𝕜} {f g : E → F} {x : E}
-    (hf : ConvolutionExistsAt ψ f x (lsmul 𝕜 𝕜) μ)
-    (hg : ConvolutionExistsAt ψ g x (lsmul 𝕜 𝕜) μ) :
-    ‖(ψ ⋆[lsmul 𝕜 𝕜, μ] (f + g)) x‖ₑ ≤
-      ‖(ψ ⋆[lsmul 𝕜 𝕜, μ] f) x‖ₑ + ‖(ψ ⋆[lsmul 𝕜 𝕜, μ] g) x‖ₑ := by
-  rw [hf.distrib_add hg]
-  exact eNorm_add_le _ _
-
-private theorem eNorm_convolution_congr_ae {μ : Measure E} [MeasurableAdd E] [MeasurableNeg E]
-    [μ.IsAddLeftInvariant] [μ.IsNegInvariant] {ψ : E → 𝕜} {f g : E → F} (h : f =ᵐ[μ] g) (x : E) :
-    ‖(ψ ⋆[lsmul 𝕜 𝕜, μ] f) x‖ₑ = ‖(ψ ⋆[lsmul 𝕜 𝕜, μ] g) x‖ₑ := by
-  simp only [convolution_def]
-  refine congrArg (‖·‖ₑ) (integral_congr_ae ?_)
-  exact ((Measure.measurePreserving_sub_left μ x).quasiMeasurePreserving.ae h).mono fun y hy => by
-    dsimp only; rw [hy]
-
-end Pointwise
 
 section Basic
 
@@ -119,7 +86,7 @@ theorem lt_smoothMaximalFunction_iff {μ : Measure E} {φ : E → 𝕜} {f : E �
 /-- Negating `f` leaves its smooth maximal function unchanged. -/
 @[simp] theorem smoothMaximalFunction_neg (μ : Measure E) (φ : E → 𝕜) (f : E → F) (x : E) :
     smoothMaximalFunction μ φ (-f) x = smoothMaximalFunction μ φ f x :=
-  iSup_congr fun _ => iSup_congr fun _ => eNorm_convolution_neg μ _ f x
+  iSup_congr fun _ => iSup_congr fun _ => by rw [convolution_neg_right, Pi.neg_apply, eNorm_neg]
 
 /-- Scalar multiplication pulls out of `smoothMaximalFunction` as `‖c‖ₑ`. -/
 @[simp] theorem smoothMaximalFunction_const_smul (μ : Measure E) (φ : E → 𝕜) (c : 𝕜) (f : E → F)
@@ -145,7 +112,7 @@ theorem smoothMaximalFunction_add_le {μ : Measure E} {φ : E → 𝕜} {f g : E
 theorem smoothMaximalFunction_congr_ae {μ : Measure E} [MeasurableAdd E] [MeasurableNeg E]
     [μ.IsAddLeftInvariant] [μ.IsNegInvariant] {φ : E → 𝕜} {f g : E → F} (h : f =ᵐ[μ] g) (x : E) :
     smoothMaximalFunction μ φ f x = smoothMaximalFunction μ φ g x :=
-  iSup_congr fun _ => iSup_congr fun _ => eNorm_convolution_congr_ae h x
+  iSup_congr fun _ => iSup_congr fun _ => by rw [convolution_congr_ae_right h]
 
 end Basic
 
@@ -250,7 +217,7 @@ theorem nontangentialSmoothMaximalFunction_neg (μ : Measure E) (α : ℝ) (φ :
     nontangentialSmoothMaximalFunction μ α φ (-f) x =
       nontangentialSmoothMaximalFunction μ α φ f x :=
   iSup_congr fun _ => iSup_congr fun _ => iSup_congr fun y => iSup_congr fun _ =>
-    eNorm_convolution_neg μ _ f y
+    by rw [convolution_neg_right, Pi.neg_apply, eNorm_neg]
 
 /-- Scalar multiplication pulls out of `nontangentialSmoothMaximalFunction` as `‖c‖ₑ`. -/
 @[simp]
@@ -286,7 +253,7 @@ theorem nontangentialSmoothMaximalFunction_congr_ae {μ : Measure E} [Measurable
     nontangentialSmoothMaximalFunction μ α φ f x =
       nontangentialSmoothMaximalFunction μ α φ g x :=
   iSup_congr fun _ => iSup_congr fun _ => iSup_congr fun y => iSup_congr fun _ =>
-    eNorm_convolution_congr_ae h y
+    by rw [convolution_congr_ae_right h]
 
 end Nontangential
 

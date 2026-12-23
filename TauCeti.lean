@@ -7,3 +7,4 @@
 module
 
 import TauCeti.Algebra.Star.Jordan.Matrix
+import TauCeti.Analysis.Convolution.RightArgument

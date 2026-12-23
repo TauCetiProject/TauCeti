@@ -19,6 +19,12 @@ in the grand maximal function.
   the closed unit ball of the finite supremum of `schwartzSeminormFamily ℝ E G` over `k, m ≤ N`,
   with membership, antitonicity, and two-sided comparison with the
   `(1 + ‖x‖) ^ N * ‖iteratedFDeriv ℝ m φ x‖` normalization.
+* `TauCeti.schwartzUnitClosedBall_eq_closedBall`: unfolding to `Seminorm.closedBall`.
+
+## References
+
+* E. M. Stein, *Harmonic Analysis: Real-Variable Methods, Orthogonality, and Oscillatory
+  Integrals*, Princeton University Press, 1993, Chapter III, §1.2.
 -/
 
 public section
@@ -35,6 +41,11 @@ supremum of `schwartzSeminormFamily ℝ E G` over `k, m ≤ N`. -/
 noncomputable def schwartzUnitClosedBall (E G : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup G] [NormedSpace ℝ G] (N : ℕ) : Set 𝓢(E, G) :=
   Seminorm.closedBall ((Finset.Iic (N, N)).sup (schwartzSeminormFamily ℝ E G)) 0 1
+
+/-- Unfolding lemma for `TauCeti.schwartzUnitClosedBall`. -/
+theorem schwartzUnitClosedBall_eq_closedBall (N : ℕ) :
+    schwartzUnitClosedBall E G N =
+      Seminorm.closedBall ((Finset.Iic (N, N)).sup (schwartzSeminormFamily ℝ E G)) 0 1 := (rfl)
 
 /-- Membership in `schwartzUnitClosedBall`. -/
 @[simp]
