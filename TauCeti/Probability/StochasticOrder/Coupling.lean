@@ -41,7 +41,7 @@ variable {α : Type*} [TopologicalSpace α] [PolishSpace α] [MeasurableSpace α
 
 private theorem transportCost_constraint_le_eq_zero (h : StochasticLE μ ν) :
     transportCost (transportConstraintCost {z : α × α | z.1 ≤ z.2}) μ ν = 0 := by
-  have hc := lowerSemicontinuous_transportConstraintCost (isClosed_le_prod (α := α))
+  have hc := lowerSemicontinuous_transportConstraintCost (isClosed_le_prod (X := α))
   apply le_antisymm _ zero_le
   refine (isLUB_ofReal_kantorovichDualValue_boundedContinuous_of_lowerSemicontinuous
     (μ := μ) (ν := ν) hc).2 ?_

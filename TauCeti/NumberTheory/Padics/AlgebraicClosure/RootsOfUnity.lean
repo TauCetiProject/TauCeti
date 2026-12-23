@@ -17,6 +17,7 @@ import TauCeti.Data.Nat.GCD
 import TauCeti.FieldTheory.Finite.SepClosedSubfield
 import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.NumberTheory.LocalField.Unramified.Existence
+import TauCeti.RingTheory.RootsOfUnity.LocalRing
 import TauCeti.Topology.Algebra.Valued.Integer
 
 /-!
@@ -70,6 +71,8 @@ Specializing the general local-field unramified-extension results in
   `1 ≤ a ≤ r` is annihilated by a monic polynomial over `ℤ_[p]` of degree at most `S.card * r`.
 * `TauCeti.PadicAlgCl.exists_rootOfUnity_norm_sub_lt_one`: for `f ≠ 0`, every `x` with `‖x‖ = 1`
   lies within distance `< 1` of a `((p ^ f) ^ m - 1)`-th root of unity `ζ` with `‖ζ‖ = 1`.
+* `TauCeti.PadicAlgCl.eq_of_pow_eq_one_of_norm_sub_lt_one`: two `n`-th roots of unity in
+  `PadicAlgCl p` with `p ∤ n` within norm `< 1` agree.
 
 ## Provenance
 
@@ -220,6 +223,21 @@ theorem exists_rootOfUnity_norm_sub_lt_one {f : ℕ} (hf : f ≠ 0) {x : PadicAl
   exact ⟨m, ζ, hm, hζ_one, hζ_norm,
     Valued.integer.residue_eq_zero_iff_norm_lt_one (x := x₀ - ζ₀) |>.mp
       (by rw [map_sub, hres_eq, sub_self])⟩
+
+/-- Two `n`-th roots of unity in `PadicAlgCl p` with `p ∤ n` that are within norm `< 1` agree. -/
+theorem eq_of_pow_eq_one_of_norm_sub_lt_one {n : ℕ} (hndvd : ¬ p ∣ n) {a b : PadicAlgCl p}
+    (ha : a ^ n = 1) (hb : b ^ n = 1) (hsub : ‖a - b‖ < 1) : a = b := by
+  have hn0 : n ≠ 0 := fun h ↦ hndvd (h ▸ dvd_zero p)
+  have hnorm {z : PadicAlgCl p} (hz : z ^ n = 1) : ‖z‖ ≤ 1 :=
+    ((pow_eq_one_iff_of_nonneg (norm_nonneg z) hn0).mp (by rw [← norm_pow, hz, norm_one])).le
+  let za : Valued.integer (PadicAlgCl p) := ⟨a, Valued.integer.mem_iff_norm_le_one.mpr (hnorm ha)⟩
+  let zb : Valued.integer (PadicAlgCl p) := ⟨b, Valued.integer.mem_iff_norm_le_one.mpr (hnorm hb)⟩
+  have hnu : IsUnit (n : Valued.integer (PadicAlgCl p)) :=
+    IsLocalRing.isUnit_natCast_iff_not_dvd.mpr (by rwa [ringChar.eq _ p])
+  have hres : IsLocalRing.residue _ za = IsLocalRing.residue _ zb :=
+    Valued.integer.residue_eq_residue_iff_norm_sub_lt_one.mpr hsub
+  exact congrArg Subtype.val
+    (TauCeti.eq_of_residue_eq_of_pow_eq_one hnu (Subtype.ext ha) (Subtype.ext hb) hres)
 
 end Teichmuller
 

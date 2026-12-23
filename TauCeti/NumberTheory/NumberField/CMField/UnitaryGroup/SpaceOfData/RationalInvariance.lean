@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Rational
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors.Transport
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Doubling
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ProductsAndTransport.WeilRep
 
@@ -33,6 +34,8 @@ is invariant, and so is every multiple `θ` of it.
   for `γ ∈ Γ_V`.
 * `IsLatticeInvariant.apply_dataHeisenbergRep_dataWeilRep_of_mem_rationalPoints`:
   `θ(ϱ(y) ω(γ) f) = θ(ϱ(γ⁻¹ y) f)` for `γ ∈ Γ_V`.
+* `TauCeti.ReproducingModel.IsLatticeInvariant.apply_dataWeilRep_eq_of_mapsTo_rationalVectors`:
+  `θ(ω(g₁) f) = θ(ω(g₂) f)` whenever `g₁, g₂ ∈ G(s)` both carry `Λ_{V'}` into `Λ_V`.
 
 ## References
 
@@ -43,6 +46,10 @@ https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6
 descended from https://github.com/lsernau/grh-lean). Here the invariance is stated for every
 bounded form invariant under the rational vectors, and the factorisation of `Θ` on products is
 `IsThetaFunctional.exists_norm_eq_one_apply_boxProd_sum`.
+
+`apply_dataWeilRep_eq_of_mapsTo_rationalVectors` is adapted from
+`New.Space.theta_omega_eq_of_mapsTo_ratVectors` in
+`src/Lib/Weil/Construction/CanonicalTheta.lean` of the same repository and revision.
 -/
 
 public section
@@ -122,5 +129,23 @@ theorem apply_dataHeisenbergRep_dataWeilRep_of_mem_rationalPoints {γ : adelicUn
       θ (W.dataHeisenbergRep s (γ⁻¹ • y) f) := by
   rw [← hθ.apply_dataWeilRep_of_mem_rationalPoints W h₄ h₇ hγ (W.dataHeisenbergRep s _ f),
     dataWeilRep_dataHeisenbergRep, smul_inv_smul]
+
+include hθ in
+/-- Any `Λ_V`-invariant bounded form takes the same values on `ω_V(g₁) f` and `ω_V(g₂) f`
+whenever `g₁, g₂ ∈ G(s)` both carry `Λ_{V'}` into `Λ_V`. -/
+theorem apply_dataWeilRep_eq_of_mapsTo_rationalVectors {V' : FramedHermitianSpace E s}
+    {g₁ g₂ : adelicUnitaryGroup E s}
+    (hg₁ : Set.MapsTo (g₁ • ·)
+      (V'.rationalVectors.range : Set ((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])))
+      V.rationalVectors.range)
+    (hg₂ : Set.MapsTo (g₂ • ·)
+      (V'.rationalVectors.range : Set ((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])))
+      V.rationalVectors.range)
+    (f : W.spaceOfData s) :
+    θ (W.dataWeilRep s h₄ h₇ g₁ f) = θ (W.dataWeilRep s h₄ h₇ g₂ f) := by
+  have hmem : g₁ * g₂⁻¹ ∈ V.rationalPoints :=
+    FramedHermitianSpace.mul_inv_mem_rationalPoints_of_mapsTo_rationalVectors hg₂ hg₁
+  rw [← hθ.apply_dataWeilRep_of_mem_rationalPoints W h₄ h₇ hmem (W.dataWeilRep s h₄ h₇ g₂ f),
+    ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel_right]
 
 end TauCeti.ReproducingModel.IsLatticeInvariant

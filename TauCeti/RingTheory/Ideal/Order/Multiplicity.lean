@@ -16,7 +16,9 @@ import TauCeti.RingTheory.Ideal.Order.RegularCentre
 Let `x` be a nonzerodivisor generating a prime `q`, for instance the equation of a smooth
 hypersurface. The order of a principal ideal `(h)` at `q` is the multiplicity of `x` in `h`, the
 largest `n` with `x ^ n ∣ h` (`Ideal.orderAt_span_singleton_eq_emultiplicity`). It is the order of
-vanishing of `h` at the generic point of the hypersurface `x = 0`, measured by divisibility.
+vanishing of `h` at the generic point of the hypersurface `x = 0`, measured by divisibility. At
+any prime containing `x`, the order of `(h)` is at least this multiplicity
+(`Ideal.emultiplicity_le_orderAt_span_singleton`).
 
 At a prime `p` containing finitely many such equations `x i`, none dividing another, the order of
 `(h)` at `p` is at least the sum of the multiplicities of the `x i` in `h`
@@ -47,6 +49,14 @@ theorem orderAt_span_singleton_eq_emultiplicity {x : R} (q : PrimeSpectrum R)
       ((isWeaklyRegular_singleton_iff R x).2 hx.isSMulRegular) (by rw [hq, ofList_singleton]) n,
     hq, span_singleton_pow, span_singleton_le_span_singleton, pow_dvd_iff_le_emultiplicity]
 
+/-- At a prime `p` containing `x`, the order of the principal ideal `(h)` is at least the
+multiplicity of `x` in `h`. -/
+theorem emultiplicity_le_orderAt_span_singleton {x : R} {p : PrimeSpectrum R}
+    (hx : x ∈ p.asIdeal) (h : R) : emultiplicity x h ≤ (span {h}).orderAt p := by
+  refine ENat.forall_natCast_le_iff_le.1 fun n hn ↦ natCast_le_orderAt_of_le_pow ?_
+  rw [span_singleton_le_iff_mem]
+  exact mem_of_dvd _ (pow_dvd_iff_le_emultiplicity.2 hn) (pow_mem_pow hx n)
+
 /-- At a prime `p` containing finitely many left-regular prime elements `x i`, none dividing
 another, the order of the principal ideal `(h)` is at least the sum of the multiplicities of the
 `x i` in `h`. -/
@@ -57,9 +67,8 @@ theorem sum_emultiplicity_le_orderAt_span_singleton {ι : Type*} {s : Finset ι}
   by_cases htop : ∃ i ∈ s, emultiplicity (x i) h = ⊤
   · -- Every power of some `x i ∈ p` divides `h`, so `h` lies in every power of `p`.
     obtain ⟨i, hi, hti⟩ := htop
-    have : (span {h}).orderAt p = ⊤ := ENat.eq_top_iff_forall_ge.2 fun n ↦
-      natCast_le_orderAt_of_le_pow <| (span_singleton_le_iff_mem _).2 <| mem_of_dvd _
-        (pow_dvd_iff_le_emultiplicity.2 (hti ▸ le_top)) (pow_mem_pow (hp i hi) n)
+    have : (span {h}).orderAt p = ⊤ :=
+      top_le_iff.1 (hti ▸ emultiplicity_le_orderAt_span_singleton (hp i hi) h)
     exact this ▸ le_top
   · push Not at htop
     have he : ∀ i ∈ s, emultiplicity (x i) h = (emultiplicity (x i) h).toNat :=

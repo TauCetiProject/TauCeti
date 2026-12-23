@@ -21,7 +21,7 @@ elliptic on `Ω` with constants `0 < λ ≤ Λ`. Consider the Dirichlet problem
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ` in `Ω`, `u = G` on `∂Ω`,
 
-with a scalar datum `f ∈ Lʳ(Ω)`, `r > 1`, `r > n/2`, a vector datum `F ∈ L^q(Ω; ℝⁿ)`, `q > 2`,
+with a scalar datum `f ∈ Lʳ(Ω)`, `r ≥ 1`, `r > n/2`, a vector datum `F ∈ L^q(Ω; ℝⁿ)`, `q > 2`,
 `q > n`, and boundary values `G` bounded by `K₀` and `K₁`-Lipschitz on `Ω`. A weak solution is a
 `u ∈ H¹(Ω)` with
 
@@ -131,7 +131,7 @@ private theorem mul_add_mul_le {C₁ C₂ P Q K₀ K₁ : ℝ} (hC₁ : 0 ≤ C�
 and Lipschitz boundary values on a bounded Lipschitz domain.** Let `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded
 Lipschitz domain. There is an exponent `α₀ > 0`, a boundary De Giorgi exponent depending only on
 `Ω`, `λ`, `Λ` and the normalization of the additive Haar measure `mu`, with the following property.
-Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α` be any exponent with
+Let `r ≥ 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α` be any exponent with
 `0 < α < min α₀ (2 - n/r) (1 - n/q)`. There is `C > 0`, depending only on these quantities, such
 that the following holds. Let `a` be measurable and uniformly elliptic on `Ω`
 with constants `λ, Λ`, let `f ∈ Lʳ(Ω)` and `F ∈ L^q(Ω; ℝⁿ)`, and let `G` be bounded by `K₀` and
@@ -147,7 +147,7 @@ theorem exists_ae_eq_and_holderOnWith_add_divergence [Nonempty ι]
     {Omega : Opens (EuclideanSpace ℝ ι)}
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) {lam Lam : ℝ} :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
     (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
     (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) < 1 - (Fintype.card ι : ℝ) / q →
     ∃ C : ℝ, 0 < C ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
@@ -213,7 +213,7 @@ theorem exists_ae_eq_and_holderOnWith_add_divergence [Nonempty ι]
 /-- **The continuous representative up to the boundary, and its boundary values.** Let `Ω ⊆ ℝⁿ`,
 `n ≥ 1`, be a bounded Lipschitz domain. There is an exponent `α₀ > 0`, depending only on `Ω`, `λ`,
 `Λ` and the normalization of the additive Haar measure `mu`, with the following property. Let
-`r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α` be any exponent with
+`r ≥ 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α` be any exponent with
 `0 < α < min α₀ (2 - n/r) (1 - n/q)`. There is `C > 0`, depending only on these quantities, such
 that the following holds. Let `a`, `f`, `F`,
 `u`, `g` and `G` be as in `Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_add_divergence`, so
@@ -229,7 +229,7 @@ theorem exists_ae_eq_and_holderOnWith_closure_and_eqOn_frontier_add_divergence [
     {Omega : Opens (EuclideanSpace ℝ ι)}
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) {lam Lam : ℝ} :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
     (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
     (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) < 1 - (Fintype.card ι : ℝ) / q →
     ∃ C : ℝ, 0 < C ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
@@ -273,7 +273,7 @@ theorem exists_ae_eq_and_holderOnWith_closure_and_eqOn_frontier_add_divergence [
 /-- **The continuous representative up to the boundary, normalized by the ellipticity constant.**
 Let `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain and fix a bound `ratio` for the ellipticity
 ratio. There is an exponent `α₀ > 0`, depending only on `Ω`, `ratio` and the normalization of the
-additive Haar measure `mu`, with the following property. Let `r > 1` with `r > n/2`, let `q > 2`
+additive Haar measure `mu`, with the following property. Let `r ≥ 1` with `r > n/2`, let `q > 2`
 with `q > n`, and let `α` be any exponent with `0 < α < min α₀ (2 - n/r) (1 - n/q)`. There is
 `C > 0`, depending only on these quantities, such that the following holds. Let `a` be measurable
 and uniformly elliptic on `Ω` with constants `λ ≤ Λ ≤ ratio · λ`, and let `f`, `F`, `u`, `g` and
@@ -290,7 +290,7 @@ theorem exists_ae_eq_and_holderOnWith_closure_and_eqOn_frontier_add_divergence_o
     [Nonempty ι] {Omega : Opens (EuclideanSpace ℝ ι)}
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (ratio : ℝ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
     (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
     (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) < 1 - (Fintype.card ι : ℝ) / q →
     ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
@@ -334,7 +334,7 @@ theorem exists_ae_eq_and_holderOnWith_closure_and_eqOn_frontier_add_divergence_o
 /-- **The global `C^{0,α}` estimate for the Dirichlet problem with Lipschitz boundary values.**
 Let `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain. There is an exponent `α₀ > 0`, depending
 only on `Ω`, `λ`, `Λ` and the normalization of the additive Haar measure `mu`, with the following
-property. Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α` be any exponent with
+property. Let `r ≥ 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α` be any exponent with
 `0 < α < min α₀ (2 - n/r) (1 - n/q)`. There is `C > 0`, depending only on these quantities, such
 that the following holds. Let `a`, `f`, `F`, `u`, `g` and `G` be as in
 `Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_add_divergence`, so that `u ∈ H¹(Ω)` is a
@@ -351,7 +351,7 @@ theorem exists_ae_eq_extend_and_norm_le_add_divergence [Nonempty ι]
     {Omega : Opens (EuclideanSpace ℝ ι)}
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) {lam Lam : ℝ} :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
     (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
     (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) < 1 - (Fintype.card ι : ℝ) / q →
     ∃ C : ℝ, 0 < C ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
@@ -425,7 +425,7 @@ theorem exists_ae_eq_extend_and_norm_le_add_divergence [Nonempty ι]
 /-- **The global `C^{0,α}` estimate for the Dirichlet problem with `C¹` boundary values.** Let
 `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain. There is an exponent `α₀ > 0`, depending only on
 `Ω`, `λ`, `Λ` and the normalization of the additive Haar measure `mu`, with the following property.
-Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α` be any exponent with
+Let `r ≥ 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α` be any exponent with
 `0 < α < min α₀ (2 - n/r) (1 - n/q)`. There is `C > 0`, depending only on these quantities, such
 that the following holds. Let `a`, `f`, `F`, `u` and `g` be as in
 `Set.IsLipschitzDomain.exists_ae_eq_extend_and_norm_le_add_divergence`, so that `u ∈ H¹(Ω)` is a
@@ -443,7 +443,7 @@ theorem exists_ae_eq_extend_and_norm_le_add_divergence_of_norm_fderiv_le [Nonemp
     {Omega : Opens (EuclideanSpace ℝ ι)}
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) {lam Lam : ℝ} :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
     (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
     (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) < 1 - (Fintype.card ι : ℝ) / q →
     ∃ C : ℝ, 0 < C ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
@@ -487,7 +487,7 @@ theorem exists_ae_eq_extend_and_norm_le_add_divergence_of_norm_fderiv_le [Nonemp
 normalized by the ellipticity constant.** Let `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain and
 fix a bound `ratio` for the ellipticity ratio. There is an exponent `α₀ > 0`, depending only on
 `Ω`, `ratio` and the normalization of the additive Haar measure `mu`, with the following property.
-Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α` be any exponent with
+Let `r ≥ 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α` be any exponent with
 `0 < α < min α₀ (2 - n/r) (1 - n/q)`. There is `C > 0`, depending only on these quantities, such
 that the following holds. Let `a` be measurable and uniformly elliptic on `Ω` with constants
 `λ ≤ Λ ≤ ratio · λ`, and let `f`, `F`, `u`, `g` and `G` be as in
@@ -504,7 +504,7 @@ theorem exists_ae_eq_extend_and_norm_le_add_divergence_of_norm_fderiv_le_of_le_m
     {Omega : Opens (EuclideanSpace ℝ ι)}
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (ratio : ℝ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
     (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
     (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) < 1 - (Fintype.card ι : ℝ) / q →
     ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}

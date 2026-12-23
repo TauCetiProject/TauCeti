@@ -11,6 +11,9 @@ import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
+import TauCeti.RingTheory.Noetherian.Localization
+import TauCeti.RingTheory.Spectrum.Prime.BasicOpenCover
+import Mathlib.RingTheory.Localization.LocalizationLocalization
 
 /-!
 # G-rings
@@ -28,6 +31,8 @@ G-ring is the first half of quasi-excellence; the second is the J-2 condition on
   fibres are geometrically regular; flatness of the completions is automatic.
 * `TauCeti.Excellence.IsGRing.of_ringEquiv`: being a G-ring is invariant under ring isomorphisms.
 * `TauCeti.Excellence.IsGRing.of_isLocalization`: a localization of a G-ring is a G-ring.
+* `TauCeti.Excellence.isGRing_iff_of_span_eq_top` checks the G-ring property on a principal
+  open cover given by `Ideal.span s = ⊤`.
 * `TauCeti.Excellence.IsGRing.of_isArtinianRing`: an Artinian ring is a G-ring, as each of its
   local rings is its own completion. This covers fields, the zero ring and the dual numbers.
 * `TauCeti.Excellence.IsGRing.of_isAdicComplete`: a complete Noetherian local ring of dimension at
@@ -126,6 +131,20 @@ theorem of_isAdicComplete [IsLocalRing R] [IsNoetherianRing R] [Ring.KrullDimLE 
         |>.regularAlgebraMap_adicCompletion (map_ringEquiv_maximalIdeal _)
 
 end IsGRing
+
+/-- The G-ring condition can be checked on a principal open cover. -/
+theorem isGRing_iff_of_span_eq_top {R : Type u} [CommRing R] {s : Set R}
+    (hs : Ideal.span s = ⊤) :
+    IsGRing R ↔ ∀ f ∈ s, IsGRing (Localization.Away f) := by
+  refine ⟨fun _ _ _ ↦ inferInstance, fun h ↦
+    ⟨isNoetherianRing_of_span_eq_top hs fun f hf ↦ (h f hf).isNoetherianRing, ?_⟩⟩
+  intro p hp
+  obtain ⟨f, hf, q, rfl⟩ := p.exists_comap_away_of_span_eq_top hs
+  let e := (IsLocalization.localizationLocalizationAtPrimeIsoLocalization
+    (Submonoid.powers f) q.asIdeal).symm.toRingEquiv
+  have := h f hf
+  exact e.regularAlgebraMap_adicCompletion
+    (map_ringEquiv_maximalIdeal _)
 
 /-! ### Checks -/
 

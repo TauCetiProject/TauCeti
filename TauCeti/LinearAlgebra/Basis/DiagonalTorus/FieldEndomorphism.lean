@@ -62,11 +62,11 @@ theorem exists_pos_nsmul_eq_nsmul_of_map_torusCharacter_mul {κ K : Type*} [Fint
     rw [torusCharacter_mulSingle]; split_ifs with h0
     · rw [← zpow_natCast, Int.natAbs_of_nonneg h0]
     · rw [inv_zpow', ← zpow_natCast, Int.ofNat_natAbs_of_nonpos (le_of_not_ge h0)]
-  have : Infinite E := E.infinite_of_pow_mem ha fun x => by
+  have : Infinite E := ((Set.infinite_range_pow ha).mono <| Set.range_subset_iff.mpr fun x => by
     by_cases hx : x = 0; · rw [hx, zero_pow ha.ne']; exact E.zero_mem
     refine (mem_multiplierSubring h hh1).mpr fun y => ?_
     simpa [hsOf (Units.mk0 x hx)] using
-      (hhscale (sOf (Units.mk0 x hx)) y).trans (congrArg (· * h y) (hhtorus _).symm)
+      (hhscale (sOf (Units.mk0 x hx)) y).trans (congrArg (· * h y) (hhtorus _).symm)).to_subtype
   -- Split on the sign of `z`: if `z ≤ 0`, then `g x ^ (a * d) * (x : K) ^ (a * (-z).toNat) = 1`
   -- on all nonzero `x ∈ E`, contradicting `not_forall_map_pow_mul_map_pow_eq_one` for the infinite
   -- subring `E`; if `z > 0`, then `m := z.toNat > 0` directly witnesses `d • η = m • ξ`.

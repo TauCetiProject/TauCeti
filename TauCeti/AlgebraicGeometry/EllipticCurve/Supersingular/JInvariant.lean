@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Supersingular
 public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.HassePolynomial
+import Mathlib.Algebra.CharP.Algebra
+import Mathlib.Tactic.LinearCombination
 import Mathlib.AlgebraicGeometry.EllipticCurve.ModelsWithJ
 import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre
 import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Supersingular
@@ -16,7 +18,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Supersingular
 # Supersingular j-invariants
 
 The supersingular j-invariants over a field are the j-invariants of its elliptic
-Weierstrass curves that are supersingular. In characteristics two and three this
+Weierstrass curves that are supersingular. In characteristics two, three and five this
 set is a singleton. In odd prime characteristic, a root of the Legendre Hasse polynomial
 gives a j-invariant in the set over any algebraically closed field.
 
@@ -31,9 +33,10 @@ characteristic `p` the set embeds in the one over an algebraic closure, so it is
 most `max 1 ((p - 1) / 2)` elements in every prime characteristic.
 
 * `TauCeti.supersingularJInvariants` is the set of supersingular j-invariants.
-* `TauCeti.supersingularJInvariants_eq_singleton_of_char_two` and
-  `TauCeti.supersingularJInvariants_eq_singleton_of_char_three` compute the set in
-  characteristics two and three.
+* `TauCeti.supersingularJInvariants_eq_singleton_of_char_two`,
+  `TauCeti.supersingularJInvariants_eq_singleton_of_char_three` and
+  `TauCeti.supersingularJInvariants_eq_singleton_of_char_five` compute the set in
+  characteristics two, three and five.
 * `TauCeti.supersingularJInvariants_nonempty` proves nonemptiness over an
   algebraically closed field of prime characteristic.
 * `TauCeti.supersingularJInvariants_eq_image_legendreHassePolynomial`: over a separably
@@ -102,6 +105,55 @@ theorem supersingularJInvariants_eq_singleton_of_char_three [CharP K 3] :
     supersingularJInvariants K 3 = {0} :=
   supersingularJInvariants_eq_singleton_of_criterion K
     fun W _ ↦ W.isSupersingular_iff_j_eq_zero_of_char_three
+
+section
+
+variable {K}
+
+private theorem legendre_char_five [CharP K 5] (l : K) [(legendre l).IsElliptic] :
+    (legendre l).IsSupersingular 5 ↔ (legendre l).j = 0 := by
+  have : Fact (Nat.Prime 5) := ⟨by decide⟩
+  have h₂ : (2 : K) ≠ 0 := Ring.two_ne_zero (by norm_num [ringChar.eq K 5])
+  obtain ⟨h₀, h₁⟩ := (isElliptic_legendre_iff_ne_zero l h₂).mp inferInstance
+  have h₂₅₆ : (256 : K) ≠ 0 := by
+    rw [show (256 : K) = 2 ^ 8 by norm_num]
+    exact pow_ne_zero _ h₂
+  have heval : (legendreHassePolynomial K 2).eval l = l ^ 2 - l + 1 := by
+    norm_num [eval_legendreHassePolynomial, Finset.sum_range_succ]
+    linear_combination l * CharP.ofNat_eq_zero K 5
+  rw [isSupersingular_legendre_iff_eval_legendreHassePolynomial_eq_zero (p := 5) l (by decide),
+    show (5 - 1) / 2 = (2 : ℕ) by decide, heval, legendre_j, div_eq_zero_iff]
+  simp [h₀, sub_ne_zero.mpr h₁.symm, h₂₅₆]
+
+/-- In characteristic five an elliptic curve is supersingular exactly when its
+j-invariant vanishes. -/
+theorem _root_.WeierstrassCurve.isSupersingular_iff_j_eq_zero_of_char_five [CharP K 5]
+    {W : WeierstrassCurve K} [W.IsElliptic] : W.IsSupersingular 5 ↔ W.j = 0 := by
+  have h₂ : (2 : K) ≠ 0 := Ring.two_ne_zero (by norm_num [ringChar.eq K 5])
+  obtain ⟨L, _, _, _, _, C, B, hC⟩ :=
+    W.exists_variableChange_smul_baseChange_eq_freyCurve_one h₂
+  have : CharP L 5 := charP_of_injective_algebraMap (algebraMap K L).injective 5
+  have : (W.baseChange L).IsElliptic := inferInstanceAs (W.map _).IsElliptic
+  rw [← neg_neg B, ← legendre_eq_freyCurve] at hC
+  have : (legendre (-B)).IsElliptic := hC ▸ inferInstance
+  have hj : (C • W.baseChange L).j = (legendre (-B)).j := by simp only [hC]
+  have hmap : (W.baseChange L).j = algebraMap K L W.j := W.map_j _
+  rw [← isSupersingular_baseChange_iff L, ← isSupersingular_variableChange_iff C,
+    hC, legendre_char_five, ← hj, variableChange_j, hmap, FaithfulSMul.algebraMap_eq_zero_iff]
+
+/-- In characteristic five an elliptic curve is ordinary exactly when its j-invariant
+is nonzero. -/
+theorem _root_.WeierstrassCurve.isOrdinary_iff_j_ne_zero_of_char_five [CharP K 5]
+    {W : WeierstrassCurve K} [W.IsElliptic] : W.IsOrdinary 5 ↔ W.j ≠ 0 :=
+  not_isSupersingular.symm.trans W.isSupersingular_iff_j_eq_zero_of_char_five.not
+
+end
+
+/-- In characteristic five the supersingular j-locus is the singleton `{0}`. -/
+theorem supersingularJInvariants_eq_singleton_of_char_five
+    [CharP K 5] : supersingularJInvariants K 5 = {0} :=
+  supersingularJInvariants_eq_singleton_of_criterion K
+    fun W _ ↦ W.isSupersingular_iff_j_eq_zero_of_char_five
 
 /-- Over any algebraically closed field of prime characteristic there is a
 supersingular j-invariant. -/

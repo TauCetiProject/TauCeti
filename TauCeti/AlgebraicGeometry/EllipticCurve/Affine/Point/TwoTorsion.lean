@@ -354,7 +354,7 @@ theorem Point.two_ne_zero_of_two_lt_card [W.IsElliptic] {S : Finset W.Point}
       exact h.2
     obtain rfl : y = y' := (Y_eq_of_X_eq h.left h'.left rfl).elim id (·.trans hn)
     rfl
-  have := Finset.pred_card_le_card_erase (s := S) (a := 0)
+  have := Finset.card_sub_one_le_card_erase (s := S) (a := 0)
   omega
 
 /-- More than two points killed by `2` force `2 ≠ 0` (for an elliptic curve). -/

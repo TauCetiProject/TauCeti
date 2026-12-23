@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
-public import TauCeti.Analysis.Matrix.IterativeMethods.TwoGrid
+public import TauCeti.Analysis.Matrix.IterativeMethods.TwoGrid.Basic
 import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 
 /-!

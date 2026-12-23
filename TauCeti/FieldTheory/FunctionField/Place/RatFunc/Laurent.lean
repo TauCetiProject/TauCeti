@@ -39,6 +39,26 @@ theorem laurentSeriesExpansion_infty_eq_algebraMap (f : RatFunc K) :
     simp
   exact DFunLike.congr_fun h f
 
+/-- Multiplying a polynomial by the `(m + 1)`-st power of the uniformizer at infinity
+puts its degree-`m` coefficient at Laurent index one. -/
+theorem laurentCoeff_infty_algebraMap_mul_inv_X_pow (q : Polynomial K) (m : ℕ) :
+    (infty K).laurentCoeff (degree_infty K) ord_infty_inv_X 1
+      (algebraMap (Polynomial K) (RatFunc K) q * (RatFunc.X⁻¹) ^ (m + 1)) = q.coeff m := by
+  have hpow (n : ℕ) : (RatFunc.X : RatFunc K) ^ n * (RatFunc.X⁻¹) ^ (m + 1) =
+      (RatFunc.X⁻¹) ^ (-(n : ℤ) + ↑(m + 1 : ℕ)) := by
+    rw [zpow_add₀ (inv_ne_zero RatFunc.X_ne_zero), zpow_neg, zpow_natCast, zpow_natCast]
+    simp
+  conv_lhs => rw [q.as_sum_support, map_sum, Finset.sum_mul, map_sum]
+  simp only [RatFunc.algebraMap_monomial, mul_assoc, hpow, ← RatFunc.algebraMap_eq_C,
+    laurentCoeff_apply, map_mul, AlgHom.commutes, laurentSeriesExpansion_zpow_uniformizer,
+    TauCeti.LaurentSeries.coeff_algebraMap_mul]
+  rw [Finset.sum_eq_single m]
+  · rw [show -(m : ℤ) + ↑(m + 1 : ℕ) = 1 by omega, HahnSeries.coeff_single_same, mul_one]
+  · intro n _ hn
+    rw [HahnSeries.coeff_single_of_ne (by omega), mul_zero]
+  · intro hm
+    simp [Polynomial.notMem_support_iff.mp hm]
+
 /-- Rational dilation by `q` becomes formal dilation by `q⁻¹` at infinity. -/
 @[simp]
 theorem laurentSeriesExpansion_infty_rescale (q : Kˣ) (f : RatFunc K) :

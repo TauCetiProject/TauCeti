@@ -35,7 +35,8 @@ eigenvalue of `𝓛` exactly in that case.
 * `TauCeti.WeightedGraph.diagonal_degree_add_mulVec_eq_zero_iff`: without loops, the kernel of
   `D + W` consists of the functions whose values add to zero along every edge.
 * `TauCeti.WeightedGraph.two_sub_normalizedLaplacian`: `2 - 𝓛` as a congruence of `D + W`, with a
-  diagonal correction at the vertices of degree `0`;
+  diagonal correction at the vertices of degree `0`, and its vector form
+  `TauCeti.WeightedGraph.two_smul_sub_normalizedLaplacian_mulVec`;
   `TauCeti.WeightedGraph.posSemidef_two_sub_normalizedLaplacian`: `2 - 𝓛` is positive
   semidefinite.
 * `TauCeti.WeightedGraph.mem_Icc_of_hasEigenvalue_normalizedLaplacian`: every eigenvalue of `𝓛`
@@ -155,6 +156,17 @@ theorem two_sub_normalizedLaplacian (W : Matrix V V ℝ) :
     · simp [Real.sqrt_eq_zero'.2 (not_lt.1 hd)]
   · simp [hij]
 
+/-- **`2 - 𝓛` applied to a vector.** For every weight matrix and `g : V → ℝ`,
+`2 g - 𝓛 g = D^{-1/2} (D + W) D^{-1/2} g + E g`, with `D^{-1/2}` and `E` as in
+`two_sub_normalizedLaplacian`. -/
+theorem two_smul_sub_normalizedLaplacian_mulVec (W : Matrix V V ℝ) (g : V → ℝ) :
+    (2 : ℝ) • g - normalizedLaplacian W *ᵥ g =
+      diagonal (fun i ↦ (√(degree W i))⁻¹) *ᵥ ((diagonal (degree W) + W) *ᵥ
+          (diagonal (fun i ↦ (√(degree W i))⁻¹) *ᵥ g)) +
+        diagonal (fun i ↦ if 0 < degree W i then 0 else 2) *ᵥ g := by
+  rw [← ofNat_mulVec, ← sub_mulVec, two_sub_normalizedLaplacian, add_mulVec, ← mulVec_mulVec,
+    ← mulVec_mulVec]
+
 /-- For a weighted graph, `2 - 𝓛` is positive semidefinite. -/
 theorem posSemidef_two_sub_normalizedLaplacian (hW : IsWeightedGraph W) :
     (2 - normalizedLaplacian W).PosSemidef := by
@@ -197,8 +209,8 @@ theorem hasEigenvalue_two_normalizedLaplacian_iff (hW : IsWeightedGraph W)
       (diagonal (degree W) + W) *ᵥ (diagonal s *ᵥ g) = 0 := by
     have h2 : (2 : ℝ) • g - normalizedLaplacian W *ᵥ g =
         diagonal s *ᵥ ((diagonal (degree W) + W) *ᵥ (diagonal s *ᵥ g)) := by
-      rw [← ofNat_mulVec, ← sub_mulVec, two_sub_normalizedLaplacian, add_mulVec]
-      simp only [hdeg, ite_true, diagonal_zero, zero_mulVec, add_zero, ← mulVec_mulVec, s]
+      rw [two_smul_sub_normalizedLaplacian_mulVec]
+      simp only [hdeg, ite_true, diagonal_zero, zero_mulVec, add_zero, s]
     rw [eq_comm, ← sub_eq_zero, h2, hS]
   rw [Module.End.hasEigenvalue_iff, Submodule.ne_bot_iff,
     ← (positiveGraph W).exists_ne_zero_forall_adj_add_eq_zero_iff (R := ℝ)]

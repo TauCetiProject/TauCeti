@@ -37,6 +37,8 @@ then recovers the original finite-comodule component.
 * `TauCeti.Comodule.matrixCoefficientHom`: a matrix coefficient as a comodule morphism to the
   regular comodule.
 * `TauCeti.Comodule.matrixCoefficientHomLinear`: linearity in the functional.
+* `Module.Dual.counit_comp_matrixCoefficientHom`: composing the matrix coefficient morphism
+  with the counit recovers its functional.
 * `TauCeti.Comodule.counit_baseChange_matrixCoefficientHom`: counit evaluation after scalar
   extension recovers the original functional.
 * `TauCeti.Comodule.eq_of_matrixCoefficientHom_eq`: coefficient morphisms jointly separate
@@ -89,6 +91,12 @@ theorem matrixCoefficientHom_apply (φ : Module.Dual R M) (m : M) :
     matrixCoefficientHom (C := C) φ m =
       matrixCoefficient (R := R) (C := C) φ m :=
   (rfl)
+
+/-- The counit recovers the functional from its matrix coefficient morphism. -/
+theorem _root_.Module.Dual.counit_comp_matrixCoefficientHom {V : Type*} [AddCommMonoid V]
+    [Module R V] [Comodule R C V] (φ : Module.Dual R V) :
+    Coalgebra.counit (R := R) (A := C) ∘ₗ (matrixCoefficientHom (C := C) φ).toLinearMap = φ := by
+  rw [matrixCoefficientHom_toLinearMap, Module.Dual.counit_comp_matrixCoefficientLinear]
 
 /-- The zero functional gives the zero matrix-coefficient morphism. -/
 @[simp]
@@ -160,17 +168,13 @@ theorem counit_baseChange_matrixCoefficientHom (φ : Module.Dual R M)
         ((Coalgebra.counit (R := R) (A := C)).baseChange A
           ((matrixCoefficientHom (C := C) φ).toLinearMap.baseChange A z)) =
       φ.baseChange A z := by
-  have hcomp : Coalgebra.counit (R := R) (A := C) ∘ₗ
-      (matrixCoefficientHom (C := C) φ).toLinearMap = φ := by
-    ext m
-    exact counit_matrixCoefficient (R := R) (C := C) φ m
   calc
     _ = (TensorProduct.AlgebraTensorModule.rid R A A)
         (((Coalgebra.counit (R := R) (A := C) ∘ₗ
           (matrixCoefficientHom (C := C) φ).toLinearMap).baseChange A) z) := by
       simp only [LinearMap.baseChange_comp, LinearMap.coe_comp, Function.comp_apply]
     _ = (TensorProduct.AlgebraTensorModule.rid R A A)
-        (LinearMap.baseChange A φ z) := by rw [hcomp]
+        (LinearMap.baseChange A φ z) := by rw [Module.Dual.counit_comp_matrixCoefficientHom]
     _ = φ.baseChange A z := by
       simp only [Module.Dual.baseChange, LinearMap.compRight_apply,
         LinearMap.baseChangeHom_apply, LinearMap.coe_comp, Function.comp_apply,

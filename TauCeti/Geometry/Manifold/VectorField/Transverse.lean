@@ -203,7 +203,9 @@ theorem frontier_setOf_le_eq_of_mvfderiv_pos {Z : (x : M) → TangentSpace I x} 
     {c : ℝ} (hfc : Continuous f) (hpos : ∀ x, f x = c → 0 < mvfderiv I f x (Z x)) :
     frontier {x | f x ≤ c} = {x | f x = c} :=
   IsRegularValue.frontier_setOfPred_le (I := I) (isRegularValue_iff.2 fun x hx ↦
-    isRegularPoint_iff_mvfderiv_ne_zero.2 fun h ↦ (hpos x hx).ne' (by simp [h])) hfc
+    isRegularPoint_iff_mvfderiv_ne_zero.2 fun h ↦ (hpos x hx).ne' (by simp [h]))
+    (isClosed_le hfc continuous_const) (isOpen_lt hfc continuous_const)
+    fun _ _ ↦ BoundarylessManifold.isInteriorPoint
 
 end Crossing
 

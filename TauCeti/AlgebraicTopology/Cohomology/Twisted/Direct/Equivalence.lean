@@ -32,7 +32,7 @@ with values in `L` itself rather than in its dual.
 It is one of the two inputs, with excision, of the comparison of the cellular cochain groups
 `Hⁿ(Xⁿ, Xⁿ⁻¹; L)` (`TauCeti.directCellularCochainGroup`) with the cohomology of the disks of the
 cells: a skeletal pair is first thickened, and the thickening is a homotopy equivalence of pairs
-(`TauCeti.isIso_directCohomologyMap_skeletonPairToNeighborhood`).
+(`TauCeti.isIso_directCohomologyMap_skeletonPairToOpenNeighborhood`).
 
 ## Main results
 
