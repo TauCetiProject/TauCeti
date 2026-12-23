@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Fin.Basic
+import TauCeti.Data.Fin.SuccAbove
 
 /-!
 # The increasing map that omits two consecutive points
@@ -33,16 +34,8 @@ theorem skipPair_def (a : Fin (k + 1)) (i : Fin k) :
 /-- `Fin.skipPair a` fixes the points before `a` and moves the others up by two. -/
 theorem val_skipPair (a : Fin (k + 1)) (i : Fin k) :
     (skipPair a i : ℕ) = if (i : ℕ) < a then (i : ℕ) else (i : ℕ) + 2 := by
-  rw [skipPair_def]
-  split_ifs with h
-  · have h' : i.castSucc < a := by rw [lt_def, val_castSucc]; exact h
-    rw [succAbove_of_castSucc_lt a i h', succAbove_of_castSucc_lt a.castSucc i.castSucc
-      (by simpa only [lt_def, val_castSucc] using h)]
-    simp
-  · have h' : a ≤ i.castSucc := by rw [le_def, val_castSucc]; omega
-    rw [succAbove_of_le_castSucc a i h', succAbove_of_le_castSucc a.castSucc i.succ
-      (by simp only [le_def, val_castSucc, val_succ]; omega)]
-    simp
+  simp only [skipPair_def, val_succAbove, val_castSucc]
+  split_ifs <;> omega
 
 theorem strictMono_skipPair (a : Fin (k + 1)) : StrictMono (skipPair a) :=
   (strictMono_succAbove a.castSucc).comp (strictMono_succAbove a)

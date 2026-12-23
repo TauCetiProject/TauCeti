@@ -378,17 +378,13 @@ theorem sign_tensor (f : TLDiagram n m) (g : TLDiagram n' m') :
   have hf : Even (n + m) := nonempty_iff.mp ⟨f⟩
   obtain ⟨h, hh⟩ : Even (n' + m') := nonempty_iff.mp ⟨g⟩
   have hhalf : (n' + m') / 2 = h := by omega
-  -- `n'.choose 2 + m'.choose 2 + n' * m' = h * (2 * h - 1)` for `n' + m' = 2 * h`.
+  -- `(n' + m').choose 2 = n'.choose 2 + m'.choose 2 + n' * m'` has the parity of `h`.
   have hE : Even (n' + h + n'.choose 2 + m'.choose 2) := by
-    have h₁ := Nat.add_choose_two n' m'
-    have h₂ := Nat.add_choose_two h h
-    rw [hh, h₂] at h₁
+    have h₁ := Nat.even_choose_two_iff (n' + m')
+    rw [Nat.add_choose_two, hhalf] at h₁
     have h₃ : Even (n' * m' + n') := by
       have : Even (n' + m') := ⟨h, hh⟩
       grind
-    have h₄ : Even (h * h + h) := by
-      have := Nat.even_mul_succ_self h
-      rwa [Nat.mul_succ] at this
     grind
   have hsign : (-1 : ℤˣ) ^ (n * n' + n * h + n * n'.choose 2) = (-1) ^ (m * m'.choose 2) := by
     refine neg_one_pow_congr ?_

@@ -66,9 +66,7 @@ noncomputable def signedLinearize : TLDiagCat ⥤ TLCat R δ where
     exact (linearize R δ).map_id X
   map_comp f g := by
     rw [TLDiagCat.diagram_comp, TLDiagram.sign_comp, Functor.map_comp]
-    simp only [Units.smul_def, Units.val_mul, Preadditive.zsmul_comp, Preadditive.comp_zsmul,
-      smul_smul]
-    rw [mul_comm]
+    rw [Linear.units_smul_comp, Linear.comp_units_smul, smul_smul, mul_comm]
 
 @[simp]
 theorem signedLinearize_obj_as (X : TLDiagCat) : ((signedLinearize R δ).obj X).as = X.as := (rfl)
@@ -138,28 +136,6 @@ theorem signFunctorOfAddEqZero_map_cap :
   rw [← linearize_map_cap, signFunctorOfAddEqZero_map_linearize_map, TLDiagCat.diagram_cap,
     TLDiagram.sign_cap, Units.neg_smul, one_smul, linearize_map_cap]
 
-private theorem diagBasis_of_eq_linearize_map {n m : ℕ} (x : PlanarMatching (n + m)) :
-    diagBasis (of n : TLCat R δ) (of m) x =
-      (linearize R δ).map (TLDiagCat.Hom.mk ⟨x, 0⟩ : .of n ⟶ .of m) :=
-  diagBasis_eq_linearize_map x
-
-/-- The value of the sign functor on a basis diagram, as a morphism `of n ⟶ of m`: the sign functor
-sends `of n` to `of n` by definition (`signFunctorOfAddEqZero_obj_of`). -/
-private theorem signFunctorOfAddEqZero_map_diagBasis_of {n m : ℕ} (x : PlanarMatching (n + m)) :
-    (signFunctorOfAddEqZero h).map (diagBasis (of n) (of m) x) =
-      ((⟨x, 0⟩ : TLDiagram n m).sign •
-        (linearize R δ').map (TLDiagCat.Hom.mk ⟨x, 0⟩ : .of n ⟶ .of m) : of n ⟶ of m) := by
-  rw [diagBasis_of_eq_linearize_map]
-  exact signFunctorOfAddEqZero_map_linearize_map h _
-
-private theorem units_smul_whiskerRight {X Y : TLCat R δ} (u : ℤˣ) (t : X ⟶ Y) (Z : TLCat R δ) :
-    (u • t) ▷ Z = u • (t ▷ Z) := by
-  rw [Units.smul_def, Units.smul_def, zsmul_whiskerRight]
-
-private theorem whiskerLeft_units_smul {X Y : TLCat R δ} (u : ℤˣ) (Z : TLCat R δ) (t : X ⟶ Y) :
-    Z ◁ (u • t) = u • (Z ◁ t) := by
-  rw [Units.smul_def, Units.smul_def, whiskerLeft_zsmul]
-
 /-- The sign functor on the tensor product of two diagrams. -/
 private theorem tensorSign_smul_signFunctorOfAddEqZero_map_tensorHom {A B A' B' : TLDiagCat}
     (f : A ⟶ B) (g : A' ⟶ B') :
@@ -191,9 +167,10 @@ theorem signFunctorOfAddEqZero_map_whiskerRight {X Y : TLCat R δ} (f : X ⟶ Y)
     have key := tensorSign_smul_signFunctorOfAddEqZero_map_tensorHom h
       (TLDiagCat.Hom.mk ⟨x, 0⟩ : .of n ⟶ .of m) (𝟙 (TLDiagCat.of k))
     rw [TLDiagCat.diagram_id, TLDiagram.sign_id, mul_one, tensorHom_id, linearize_map_whiskerRight,
-      linearize_map_whiskerRight, ← diagBasis_of_eq_linearize_map] at key
-    rw [signFunctorOfAddEqZero_map_diagBasis_of, units_smul_whiskerRight]
-    exact key.symm
+      linearize_map_whiskerRight] at key
+    rw [diagBasis_eq_linearize_map, signFunctorOfAddEqZero_map_linearize_map]
+    -- `(tensorRight (of k)).map f` is `f ▷ of k` by definition.
+    exact (congrArg _ ((tensorRight (of k)).map_units_smul _ _)).trans key.symm
 
 /-- **The sign functor and left whiskering**: they commute up to the 2-cochain
 `(-1) ^ (n * k.choose 2)`. -/
@@ -216,9 +193,10 @@ theorem signFunctorOfAddEqZero_map_whiskerLeft (Z : TLCat R δ) {X Y : TLCat R �
     have key := tensorSign_smul_signFunctorOfAddEqZero_map_tensorHom h (𝟙 (TLDiagCat.of k))
       (TLDiagCat.Hom.mk ⟨x, 0⟩ : .of n ⟶ .of m)
     rw [TLDiagCat.diagram_id, TLDiagram.sign_id, one_mul, id_tensorHom, linearize_map_whiskerLeft,
-      linearize_map_whiskerLeft, ← diagBasis_of_eq_linearize_map] at key
-    rw [signFunctorOfAddEqZero_map_diagBasis_of, whiskerLeft_units_smul]
-    exact key.symm
+      linearize_map_whiskerLeft] at key
+    rw [diagBasis_eq_linearize_map, signFunctorOfAddEqZero_map_linearize_map]
+    -- `(tensorLeft (of k)).map f` is `of k ◁ f` by definition.
+    exact (congrArg _ ((tensorLeft (of k)).map_units_smul _ _)).trans key.symm
 
 /-- The sign functors at `δ` and at `δ'` are inverse to each other. -/
 @[simp]
@@ -230,12 +208,9 @@ theorem signFunctorOfAddEqZero_map_signFunctorOfAddEqZero_map {X Y : TLCat R δ}
   | add f g hf hg => rw [Functor.map_add, Functor.map_add, hf, hg]
   | smul r f hf => rw [Functor.map_smul, Functor.map_smul, hf]
   | basis x =>
-    rw [signFunctorOfAddEqZero_map_diagBasis, Units.smul_def, Functor.map_zsmul]
-    refine (congrArg _ (signFunctorOfAddEqZero_map_diagBasis ((add_comm δ' δ).trans h)
-      (X := of X.as) (Y := of Y.as) x)).trans ?_
-    rw [← Units.smul_def, smul_smul, Int.units_mul_self, one_smul]
-    -- Both functors send `X` to `of X.as`.
-    rfl
+    rw [diagBasis_eq_linearize_map, signFunctorOfAddEqZero_map_linearize_map,
+      Functor.map_units_smul, signFunctorOfAddEqZero_map_linearize_map, smul_smul,
+      Int.units_mul_self, one_smul]
 
 /-- **The Temperley–Lieb categories at opposite loop values are equivalent**, by the functor that
 is the identity on objects and multiplies each diagram by its sign.
