@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.HomologicalFunctor
-import Mathlib.Algebra.Homology.BifunctorShift
+import TauCeti.Algebra.Homology.Monoidal.Tensor.Bounded
 
 /-!
 # Tor amplitude
@@ -63,22 +63,7 @@ open CategoryTheory CategoryTheory.Limits HomologicalComplex Pretriangulated
 open scoped MonoidalCategory
 
 variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
-
-/-- The total tensor product of a complex concentrated in degrees `[a, b]` with an object placed in
-degree `0` vanishes outside the degrees `[a, b]`. -/
-lemma CochainComplex.isZero_tensorObj_single_zero_X (K : CochainComplex C ℤ) {a b : ℤ}
-    [K.IsStrictlyGE a] [K.IsStrictlyLE b] (N : C)
-    [HasTensor K ((single C (.up ℤ) 0).obj N)] {n : ℤ} (hn : n < a ∨ b < n) :
-    IsZero ((tensorObj K ((single C (.up ℤ) 0).obj N)).X n) := by
-  rw [IsZero.iff_id_eq_zero]
-  refine mapBifunctor.hom_ext fun p q h ↦ IsZero.eq_of_src ?_ _ _
-  by_cases hq : q = 0
-  · obtain rfl : p = n := by simpa [hq] using h
-    exact (MonoidalCategory.tensorRight _).map_isZero
-      (hn.elim (K.isZero_of_isStrictlyGE a p ·) (K.isZero_of_isStrictlyLE b p ·))
-  · exact (MonoidalCategory.tensorLeft _).map_isZero (isZero_single_obj_X _ _ _ _ hq)
-
-variable [∀ (X₁ X₂ : GradedObject ℤ C), GradedObject.HasTensor X₁ X₂]
+  [∀ (X₁ X₂ : GradedObject ℤ C), GradedObject.HasTensor X₁ X₂]
   [∀ X₁, PreservesColimit (Functor.empty.{0} C) ((MonoidalCategory.curriedTensor C).obj X₁)]
   [∀ X₂, PreservesColimit (Functor.empty.{0} C) ((MonoidalCategory.curriedTensor C).flip.obj X₂)]
   [∀ (X₁ X₂ X₃ X₄ : GradedObject ℤ C), GradedObject.HasTensor₄ObjExt X₁ X₂ X₃ X₄]
@@ -144,25 +129,6 @@ instance isStableUnderRetracts_finiteTorAmplitude :
     (finiteTorAmplitude C).IsStableUnderRetracts where
   of_retract r := fun ⟨a, b, h⟩ ↦ ⟨a, b, (torAmplitude C a b).prop_of_retract r h⟩
 
-/-- Shifting an object shifts the cohomology of its derived tensor products. -/
-private lemma isZero_homologyFunctor_derivedTensor_shift_iff (K N : DerivedCategory C) (m n : ℤ) :
-    IsZero ((homologyFunctor C n).obj (((derivedTensor C).obj (K⟦m⟧)).obj N)) ↔
-      IsZero ((homologyFunctor C (n + m)).obj (((derivedTensor C).obj K).obj N)) := by
-  obtain ⟨P, _, ⟨e⟩⟩ := exists_isKFlat_iso N
-  let L := Q.objPreimage K
-  let i : Q.obj L ≅ K := Q.objObjPreimageIso K
-  refine (((homologyFunctor C n).mapIso (((derivedTensor C).mapIso
-    ((Q.commShiftIso m).app L ≪≫ (shiftFunctor _ m).mapIso i).symm).app N ≪≫
-      ((derivedTensor C).obj _).mapIso e.symm)) ≪≫
-        (P.derivedTensorHomologyKFlatIso n).app (L⟦m⟧) ≪≫
-          (HomologicalComplex.homologyFunctor C (.up ℤ) n).mapIso
-            (CochainComplex.mapBifunctorShift₁Iso L P (MonoidalCategory.curriedTensor C) m) ≪≫
-              ((CochainComplex.ShiftSequence.shiftIso C m n (n + m) (add_comm _ _)).app
-                (L ⊗ P))).isZero_iff.trans ?_
-  exact (((homologyFunctor C (n + m)).mapIso (((derivedTensor C).mapIso i.symm).app N ≪≫
-    ((derivedTensor C).obj _).mapIso e.symm)) ≪≫
-      (P.derivedTensorHomologyKFlatIso (n + m)).app L).isZero_iff.symm
-
 /-- The shift `K⟦m⟧` has Tor amplitude in `[a, b]` exactly when `K` has Tor amplitude in
 `[a + m, b + m]`. -/
 lemma torAmplitude_shift_iff (m : ℤ) :
@@ -184,8 +150,8 @@ variable {T : Triangle (DerivedCategory C)}
 theorem torAmplitude_obj₂_of_distTriang (hT : T ∈ distTriang _) (h₁ : torAmplitude C a b T.obj₁)
     (h₃ : torAmplitude C a b T.obj₃) : torAmplitude C a b T.obj₂ := fun N n hn ↦
   (((derivedTensor C).flip.obj ((singleFunctor C 0).obj N) ⋙
-    homologyFunctor C n).map_distinguished_exact T hT).isZero_of_both_zeros
-      ((h₁ N n hn).eq_of_src _ _) ((h₃ N n hn).eq_of_tgt _ _)
+    homologyFunctor C n).map_distinguished_exact T hT).isZero_of_both_isZero
+      (h₁ N n hn) (h₃ N n hn)
 
 /-- If `T₁` has Tor amplitude in `[a + 1, b + 1]` and `T₂` in `[a, b]`, for a distinguished triangle
 `T₁ ⟶ T₂ ⟶ T₃ ⟶ T₁⟦1⟧`, then `T₃` has Tor amplitude in `[a, b]`. -/
@@ -244,7 +210,8 @@ private lemma isZero_homologyFunctor_derivedTensor_single (L : CochainComplex C 
     IsZero ((homologyFunctor C n).obj
       (((derivedTensor C).obj (Q.obj L)).obj ((singleFunctor C 0).obj N))) :=
   (ShortComplex.isZero_homology_of_isZero_X₂ _
-    (L.isZero_tensorObj_single_zero_X N hn)).of_iso
+    (L.isZero_tensorObj_X ((single C (.up ℤ) 0).obj N) (c := 0) (d := 0)
+      (by simpa using hn))).of_iso
       ((homologyFunctor C n).mapIso
         (((derivedTensor C).obj _).mapIso ((singleFunctorIsoCompQ C 0).app N) ≪≫ e) ≪≫
           (homologyFunctorFactors C n).app _)

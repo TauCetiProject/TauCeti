@@ -61,6 +61,8 @@ A morphism `f : S ⟶ T` sends geometric points of `S` to geometric points of `T
   of `ofPoint x` is the opposite of the absolute Galois group of `κ(x)`.
 * `TauCeti.AlgebraicGeometry.Scheme.GeometricPoint.stalkAction s`: the right action of the
   automorphisms of `s` on the stalks at `s`, naturally in the sheaf.
+* `AlgebraicGeometry.Scheme.exists_comp_left_eq_of_mem_smallEtaleTopology`: a geometric point of an
+  étale `S`-scheme lifts to a member of every étale covering sieve.
 * `AlgebraicGeometry.Scheme.Hom.mapGeometricPoints f`: the geometric points of `T` obtained by
   composing those of `S` with a morphism `f : S ⟶ T`.
 
@@ -337,6 +339,16 @@ namespace AlgebraicGeometry.Scheme
 open TauCeti.AlgebraicGeometry.Scheme
 
 variable {S T U : Scheme.{u}}
+
+/-- **Geometric points lift along étale coverings.** A geometric point of an étale `S`-scheme `V`
+lifts to some member of every étale covering sieve of `V`. -/
+lemma exists_comp_left_eq_of_mem_smallEtaleTopology {V : S.Etale} {R : Sieve V}
+    (hR : R ∈ smallEtaleTopology S V) {Ω : Type u} [Field Ω] [IsSepClosed Ω]
+    (s : Spec (.of Ω) ⟶ V.left) :
+    ∃ (W : S.Etale) (f : W ⟶ V) (_ : R f) (t : Spec (.of Ω) ⟶ W.left), t ≫ f.left = s := by
+  obtain ⟨W, f, hf, t, ht⟩ :=
+    (pointSmallEtale (s ≫ V.hom)).jointly_surjective R hR (Over.homMk s)
+  exact ⟨W, f, hf, t.left, congr_arg (fun g ↦ g.left) ht⟩
 
 /-- **Geometric points are covariant in the scheme.** A morphism `f : S ⟶ T` sends a geometric
 point `(Ω, s)` of `S` to the geometric point `(Ω, s ≫ f)` of `T`, and a morphism of geometric

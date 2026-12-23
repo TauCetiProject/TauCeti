@@ -66,6 +66,9 @@ tensor product on complex models as the ordinary totalized tensor product follow
 and
 `CategoryTheory.Functor.isIso_app_app_of_isLeftDerivedFunctor₂_tensor_of_boundedAbove_flat_right`).
 
+Every object of the derived category is represented by a K-flat complex as soon as K-flat left
+resolutions exist (`DerivedCategory.exists_isKFlat_iso`).
+
 For the canonical bifunctor `TauCeti.derivedTensor C`, the unit `𝟙_ C` placed in degree `0` is a
 unit on both sides (`TauCeti.derivedTensorLeftUnitor`, `TauCeti.derivedTensorRightUnitor`).
 Modules over a commutative ring and sheaves of modules over a sheaf of commutative rings on a small
@@ -88,6 +91,16 @@ noncomputable section
 
 open CategoryTheory CategoryTheory.Functor CategoryTheory.Limits HomologicalComplex
 open scoped MonoidalCategory
+
+/-- Every object of the derived category is represented by a K-flat complex. -/
+theorem DerivedCategory.exists_isKFlat_iso {C : Type*} [Category* C] [Abelian C]
+    [MonoidalCategory C] [MonoidalPreadditive C] [∀ K L : CochainComplex C ℤ, HasTensor K L]
+    [(CochainComplex.KFlat.localizerMorphism C).HasLeftResolutions] [HasDerivedCategory C]
+    (N : DerivedCategory C) :
+    ∃ P : CochainComplex C ℤ, P.IsKFlat ∧ Nonempty (DerivedCategory.Q.obj P ≅ N) := by
+  obtain ⟨P, π, _, hP⟩ :=
+    CochainComplex.exists_quasiIso_isKFlat_of_hasLeftResolutions (DerivedCategory.Q.objPreimage N)
+  exact ⟨P, hP, ⟨asIso (DerivedCategory.Q.map π) ≪≫ DerivedCategory.Q.objObjPreimageIso N⟩⟩
 
 variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
   [∀ (X₁ X₂ : GradedObject ℤ C), GradedObject.HasTensor X₁ X₂]

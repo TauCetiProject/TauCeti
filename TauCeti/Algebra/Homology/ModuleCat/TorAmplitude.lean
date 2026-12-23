@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.ZMod.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivabilityStructure
 public import TauCeti.Algebra.Homology.ModuleCat.Perfect.Basic
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.TorAmplitude
 import Mathlib.Algebra.Homology.DerivedCategory.SingleTriangle
-import Mathlib.Algebra.Prime.Lemmas
 import Mathlib.RingTheory.Flat.CategoryTheory
 
 /-!
@@ -20,19 +18,18 @@ Let `A` be a commutative ring. A perfect object of the derived category of `A`-m
 represented by a bounded complex of finitely generated projective modules. These are flat, so the
 object has finite Tor amplitude.
 
-A bounded complex with finitely generated cohomology need not have finite Tor amplitude. For example
-`ℤ/2` as a module over `ℤ/4` does not: in the short exact sequence `0 → ℤ/2 → ℤ/4 → ℤ/2 → 0` the
-outer terms are equal, so if `ℤ/2` had finite Tor amplitude it would have Tor amplitude in `[0, 0]`.
-Tensoring with `ℤ/2` would then give a short exact sequence `0 → T → ℤ/2 → T → 0`, which is
-impossible because `2` is not a square.
+A bounded complex with finitely generated cohomology need not have finite Tor amplitude. Let
+`0 → M → A → M → 0` be a short exact sequence of modules. Its outer terms are equal, so if `M` had
+finite Tor amplitude it would have Tor amplitude in `[0, 0]`. Tensoring with `M` would then give a
+short exact sequence `0 → T → M → T → 0`, which is impossible if the number of elements of `M` is
+not a square. For example `ℤ/2` as a module over `ℤ/4` does not have finite Tor amplitude; see
+`TauCeti.Examples.Algebra.Homology.ModuleCat.TorAmplitude`.
 
 ## Main results
 
 * `TauCeti.DerivedDeRham.IsPerfect.finiteTorAmplitude`: perfect objects have finite Tor amplitude.
 * `ModuleCat.not_finiteTorAmplitude_of_shortExact`: a module `M` whose number of elements is not a
   square, in a short exact sequence `0 → M → A → M → 0`, does not have finite Tor amplitude.
-* `ModuleCat.zmodTwo`, `ModuleCat.not_finiteTorAmplitude_zmodTwo`: `ℤ/2` does not have finite Tor
-  amplitude over `ℤ/4`.
 
 ## References
 
@@ -104,37 +101,5 @@ theorem not_finiteTorAmplitude_of_shortExact {A : Type u} [CommRing A]
       Nat.card_congr (β.hom.quotKerEquivOfSurjective hβ).toEquiv, ← hαβ,
       ← Nat.card_congr (LinearEquiv.ofInjective α.hom hα).toEquiv]
   exact hM ⟨_, hcard⟩
-
-/-- The `ℤ/4`-module `ℤ/2`, with scalars acting through the ring homomorphism `ℤ/4 → ℤ/2`. -/
-@[expose] def zmodTwo : ModuleCat.{0} (ZMod 4) :=
-  @ModuleCat.of (ZMod 4) _ (ZMod 2) _
-    (ZMod.castHom (show 2 ∣ 4 by decide) (ZMod 2)).toModule
-
-instance finite_zmodTwo : Module.Finite (ZMod 4) zmodTwo :=
-  have : Finite zmodTwo := inferInstanceAs (Finite (ZMod 2))
-  .of_finite
-
-/-- The `ℤ/4`-module `ℤ/2`, placed in degree `0`, does not have finite Tor amplitude: it is the
-kernel and the cokernel of multiplication by `2` on `ℤ/4`. -/
-theorem not_finiteTorAmplitude_zmodTwo [HasDerivedCategory.{w} (ModuleCat.{0} (ZMod 4))] :
-    ¬ finiteTorAmplitude (ModuleCat.{0} (ZMod 4)) ((singleFunctor _ 0).obj zmodTwo) := by
-  let : Module (ZMod 4) (ZMod 2) := (ZMod.castHom (show 2 ∣ 4 by decide) (ZMod 2)).toModule
-  let f : ZMod 2 →ₗ[ZMod 4] ZMod 4 :=
-    { toFun := ![0, 2], map_add' := by decide, map_smul' := by decide }
-  let g : ZMod 4 →ₗ[ZMod 4] ZMod 2 :=
-    { toFun := ZMod.castHom (show 2 ∣ 4 by decide) (ZMod 2)
-      map_add' := by decide, map_smul' := by decide }
-  have hf : Function.Injective f := by decide
-  have hg : Function.Surjective g := by decide
-  have hfg : ∀ x, g x = 0 ↔ ∃ y, f y = x := by decide
-  -- By definition, `zmodTwo` is `ZMod 2` with the module structure above.
-  change ¬ finiteTorAmplitude _ ((singleFunctor _ 0).obj (ModuleCat.of (ZMod 4) (ZMod 2)))
-  refine not_finiteTorAmplitude_of_shortExact (f := ModuleCat.ofHom f) (g := ModuleCat.ofHom g)
-    (w := ?_) (by simpa using Nat.prime_two.prime.not_isSquare) ?_
-  · ext x
-    exact (hfg _).2 ⟨x, rfl⟩
-  · exact ShortComplex.ShortExact.mk'
-      ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).2 hfg)
-      ((ModuleCat.mono_iff_injective _).2 hf) ((ModuleCat.epi_iff_surjective _).2 hg)
 
 end ModuleCat

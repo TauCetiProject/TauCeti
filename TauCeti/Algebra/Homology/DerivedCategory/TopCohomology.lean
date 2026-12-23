@@ -29,9 +29,10 @@ universe w
 
 open CategoryTheory Limits Pretriangulated HomologicalComplex
 
-/-- Let `L` be a complex in degrees `≤ c`, and `f : A ⟶ Lᶜ` a morphism whose composite with
-`Lᶜ ⟶ Hᶜ(L)` is an epimorphism. Then `f` induces a morphism from `A` placed in degree `c` to `L` in
-the derived category, whose cone has cohomology in degrees `≤ c - 1`. -/
+/-- Let `L` be a complex in degrees `≤ c`, and suppose that there is a morphism `f : A ⟶ Lᶜ` whose
+composite with `Lᶜ ⟶ Hᶜ(L)` is an epimorphism. Then there is a distinguished triangle in the derived
+category whose first two objects are isomorphic to `A` placed in degree `c` and to `L`, and whose
+third object has cohomology in degrees `≤ c - 1`. -/
 theorem DerivedCategory.exists_distTriang_of_epi_comp_pOpcycles {C : Type*} [Category* C]
     [Abelian C] [HasDerivedCategory.{w} C] (L : CochainComplex C ℤ) (c : ℤ) [L.IsStrictlyLE c]
     {A : C} (f : A ⟶ L.X c) [Epi (f ≫ L.pOpcycles c)] :

@@ -10,7 +10,10 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.Constructible.FiniteTorAmpli
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import Mathlib.RingTheory.Flat.CategoryTheory
 import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.DerivedCategory.TopCohomology
+import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.Stalk
+import TauCeti.AlgebraicGeometry.Sites.Etale.FiniteLisse.EtaleNeighborhood
 import TauCeti.AlgebraicGeometry.Sites.Etale.FiniteLisse.Extensions
 import TauCeti.AlgebraicGeometry.Sites.Etale.GeometricPoint
 import TauCeti.CategoryTheory.Sites.ConstantSheaf
@@ -23,21 +26,24 @@ Let `Λ` be a Noetherian ring and `X` a quasi-compact scheme. A bounded lisse co
 sheaves of `Λ`-modules on `X` whose geometric stalks all have finite Tor amplitude, for instance one
 whose geometric stalks are perfect complexes, is in `Dᵇ_ctf(X, Λ)`
 (`AlgebraicGeometry.Scheme.boundedConstructibleFiniteTor_iff_forall_etaleStalk_of_isLisse` and
-`AlgebraicGeometry.Scheme.boundedConstructibleFiniteTor_of_isLisse_of_isPerfect`). The point is that
-the bound on the Tor amplitude of the stalks is not assumed to be uniform.
+`AlgebraicGeometry.Scheme.boundedConstructibleFiniteTor_of_isLisse_of_isPerfect`). It is enough to
+consider a family of geometric points whose images cover `X`. The point is that the bound on the Tor
+amplitude of the stalks is not assumed to be uniform.
 
-The geometric points at which the stalk of a bounded lisse complex `K` has Tor amplitude in `[a, b]`
-form an open condition. This is proved by induction on the top degree `c ≤ b` of `K`. If `c = a` and
-the stalk at `s` has Tor amplitude in `[a, b]`, then near `s` the complex is a constant sheaf placed
-in degree `a`, whose Tor amplitude is that of its stalk. If `c > a`, then near `s` a surjection from
-a constant sheaf on a finite free module onto the constant sheaf `Hᶜ(K)` lifts to a morphism
-`Λⁿ[-c] ⟶ K`, and the induction hypothesis applies to its cone. Quasi-compactness of `X` then
-bounds the Tor amplitude of all stalks at once.
+For a bounded lisse complex `K` with cohomology in degrees `≤ c`, where `c ≤ b`, having a geometric
+stalk of Tor amplitude in `[a, b]` is an open condition on the points of `X`. This is proved by
+induction on `c`. If `c = a` and the stalk at `s` has Tor amplitude in `[a, b]`, then near `s` the
+complex is a constant sheaf placed in degree `a`, whose Tor amplitude is that of its stalk. If
+`c > a`, then near `s` a surjection from a constant sheaf on a finite free module onto the constant
+sheaf `Hᶜ(K)` lifts to a morphism `Λⁿ[-c] ⟶ K`, and the induction hypothesis applies to its cone.
+Quasi-compactness of `X` then bounds the Tor amplitude of all stalks at once.
 
 ## Main results
 
 * `AlgebraicGeometry.Scheme.finiteTorAmplitude_iff_forall_etaleStalk_of_isLisse`: for bounded lisse
   complexes on a quasi-compact scheme, finite Tor amplitude is tested on geometric stalks.
+  `AlgebraicGeometry.Scheme.finiteTorAmplitude_iff_forall_etaleStalk_of_isLisse_of_iUnion_eq_univ`
+  is the version for a covering family of geometric points.
 * `AlgebraicGeometry.Scheme.boundedConstructibleFiniteTor_iff_forall_etaleStalk_of_isLisse` and
   `AlgebraicGeometry.Scheme.boundedConstructibleFiniteTor_of_isLisse_of_isPerfect`: membership of
   bounded lisse complexes in `Dᵇ_ctf(X, Λ)`.
@@ -60,32 +66,6 @@ namespace AlgebraicGeometry.Scheme
 
 variable {X Y : Scheme.{u}} {Λ : Type u} [CommRing Λ]
 
-/-- A geometric point lifts to some member of every étale covering sieve. -/
-private lemma exists_comp_hom_eq_of_mem {R : Sieve (Etale.mk (𝟙 X))}
-    (hR : R ∈ smallEtaleTopology X (Etale.mk (𝟙 X))) {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (s : Spec (.of Ω) ⟶ X) :
-    ∃ (W : X.Etale) (f : W ⟶ Etale.mk (𝟙 X)) (_ : R f) (t : Spec (.of Ω) ⟶ W.left),
-      t ≫ W.hom = s := by
-  obtain ⟨W, f, hf, t, -⟩ := (pointSmallEtale s).jointly_surjective R hR (Over.homMk s)
-  exact ⟨W, f, hf, t.left, Over.w t⟩
-
-/-- Finitely many finite lisse sheaves are simultaneously constant on an étale neighbourhood of a
-geometric point. -/
-private lemma exists_smallEtalePullback_iso_constantSheaf {ι : Type*} (S : Finset ι)
-    (G : ι → Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)) (hG : ∀ i, (G i).IsFiniteLisse)
-    {Ω : Type u} [Field Ω] [IsSepClosed Ω] (s : Spec (.of Ω) ⟶ X) :
-    ∃ (U : Scheme.{u}) (f : U ⟶ X) (_ : Etale f) (t : Spec (.of Ω) ⟶ U), t ≫ f = s ∧
-      ∀ i ∈ S, ∃ M : ModuleCat.{u} Λ, Module.Finite Λ M ∧
-        Nonempty ((f.smallEtalePullback (ModuleCat.{u} Λ)).obj (G i) ≅
-          (constantSheaf (smallEtaleTopology U) (ModuleCat.{u} Λ)).obj M) := by
-  obtain ⟨W, f, hf, t, ht⟩ := exists_comp_hom_eq_of_mem
-    ((smallEtaleTopology X).finset_inf_mem (t := S)
-      fun i _ ↦ (G i).isLocallyConstantIn_iff (P := ModuleCat.isFG Λ).1 (hG i) (Etale.mk (𝟙 X))) s
-  refine ⟨W.left, W.hom, W.prop, t, ht, fun i hi ↦ ?_⟩
-  obtain ⟨M, hM, e⟩ := ((G i).locallyConstantSieve_smallEtaleTopology_iff _ f).1
-    (Finset.inf_le (f := fun i ↦ (G i).locallyConstantSieve (ModuleCat.isFG Λ) _) hi f hf)
-  exact ⟨M, M.isFG_iff.1 hM, e⟩
-
 /-- Let `p : F ⟶ G` be an epimorphism of étale sheaves, and `σ` an epimorphism to `G` from the
 constant sheaf on a finite free module `P`. On an étale neighbourhood of a given geometric point, a
 morphism from the constant sheaf on `P` to `F` has an epimorphic composite with `p`. -/
@@ -99,9 +79,12 @@ private lemma exists_epi_comp_smallEtalePullback_map
         (f.smallEtalePullback (ModuleCat.{u} Λ)).obj F),
       t ≫ f = s ∧ Epi (g ≫ (f.smallEtalePullback (ModuleCat.{u} Λ)).map p) := by
   obtain ⟨R, hR, hlift⟩ := Sheaf.exists_mem_comp_smallEtalePullback_map_eq p σ
-  obtain ⟨W, f, hf, t, ht⟩ := exists_comp_hom_eq_of_mem hR s
+  obtain ⟨W, f, hf, t, ht⟩ := exists_comp_left_eq_of_mem_smallEtaleTopology hR s
   obtain ⟨g, hg⟩ := hlift f hf
-  refine ⟨W.left, W.hom, W.prop, t, g, ht, ?_⟩
+  refine ⟨W.left, W.hom, W.prop, t, g, ?_, ?_⟩
+  · -- The structure morphism of `W` is `f.left`, as `f` is a morphism to the terminal object `𝟙 X`.
+    have hW : W.hom = f.left := (MorphismProperty.Over.w f).symm.trans (Category.comp_id _)
+    rw [hW, ht]
   exact (congr_arg (fun φ ↦ Epi φ) hg).mpr (epi_comp _ _)
 
 section Locus
@@ -148,8 +131,8 @@ private lemma torLocus_mem_nhds_of_isLE_left
     (hs : torAmplitude (ModuleCat.{u} Λ) a b ((etaleStalk Λ s).mapDerivedCategory.obj K)) :
     torLocus K a b ∈ 𝓝 (s default) := by
   -- Near `s`, the cohomology sheaves in degrees `a₀ ≤ n ≤ a` are constant.
-  obtain ⟨U, f, _, t, rfl, hconst⟩ := exists_smallEtalePullback_iso_constantSheaf (Finset.Icc a₀ a)
-    (fun n ↦ (homologyFunctor _ n).obj K) (isLisse_iff.1 hK) s
+  obtain ⟨U, f, _, t, rfl, hconst⟩ := Sheaf.exists_smallEtalePullback_iso_constantSheaf
+    (Finset.Icc a₀ a) (fun n ↦ (homologyFunctor _ n).obj K) (fun n _ ↦ isLisse_iff.1 hK n) s
   let : HasDerivedCategory (Sheaf (smallEtaleTopology U) (ModuleCat.{u} Λ)) := .standard _
   let F := f.smallEtalePullback (ModuleCat.{u} Λ)
   let K' := F.mapDerivedCategory.obj K
@@ -159,8 +142,7 @@ private lemma torLocus_mem_nhds_of_isLE_left
       ((homologyFunctor _ n).obj K' ≅ (constantSheaf (smallEtaleTopology U) _).obj M) :=
     let ⟨M, _, ⟨e⟩⟩ := hconst n hn
     ⟨M, ⟨(F.mapDerivedCategoryCompHomologyFunctorIso n).app K ≪≫ e⟩⟩
-  have hLE : K'.IsLE a := (isLE_iff _ _).2 fun i hi ↦
-    F.isZero_homologyFunctor_obj_mapDerivedCategory_obj (K.isZero_of_isLE a i hi)
+  have hLE : K'.IsLE a := F.mapDerivedCategory.isLE_obj TStructure.t TStructure.t K a
   -- The stalk at `t` has no cohomology in degrees `< a`, so neither has the complex.
   have hGE : K'.IsGE a := (isGE_iff _ _).2 fun i hi ↦ by
     by_cases hi' : a₀ ≤ i
@@ -179,11 +161,9 @@ private lemma torLocus_mem_nhds_of_isLE_left
     exact ⟨_, _, _, (GeometricPoint.ofPoint x).hom, GeometricPoint.ofPoint_hom_apply _ _,
       torAmplitude_iff_forall_etaleStalk.1 h _ _⟩
   by_cases ha : a₀ ≤ a
-  · obtain ⟨F₀, ⟨e₀⟩⟩ := exists_iso_singleFunctor_obj_of_isGE_of_isLE K' a
-    obtain ⟨M, ⟨e⟩⟩ := hconst a (Finset.mem_Icc.2 ⟨ha, le_rfl⟩)
+  · obtain ⟨M, ⟨e⟩⟩ := hconst a (Finset.mem_Icc.2 ⟨ha, le_rfl⟩)
     let e₁ : K' ≅ (singleFunctor _ a).obj ((constantSheaf _ _).obj M) :=
-      e₀ ≪≫ (singleFunctor _ a).mapIso (((singleFunctorCompHomologyFunctorIso _ a).app F₀).symm ≪≫
-        (homologyFunctor _ a).mapIso e₀.symm ≪≫ e)
+      isoSingleFunctorHomology K' a ≪≫ (singleFunctor _ a).mapIso e
     have : Nonempty U := ⟨t default⟩
     exact (torAmplitude _ a b).prop_of_iso e₁.symm ((torAmplitude_constantSheaf_iff M a).2
       ((torAmplitude _ a b).prop_of_iso ((etaleStalk Λ t).mapDerivedCategory.mapIso e₁ ≪≫
@@ -300,8 +280,10 @@ private lemma torLocus_mem_nhds_of_iso_constantSheaf [IsNoetherianRing Λ]
     (torAmplitude_obj₂_of_distTriang (hT' t)
       (torAmplitude_etaleStalk_of_iso ha.le hb e₁ t) h)
 
-/-- For a bounded lisse complex, having a geometric stalk of Tor amplitude in `[a, b]` is an open
-condition. The proof is by induction on the top degree of the complex. -/
+/-- Let `Λ` be Noetherian, and `K` a bounded lisse complex with cohomology in degrees `≤ a + m`,
+where `a + m ≤ b`. If the stalk of `K` at a geometric point `s` has Tor amplitude in `[a, b]`, then
+the points of `X` with a geometric stalk of Tor amplitude in `[a, b]` form a neighbourhood of the
+image of `s`. -/
 private theorem torLocus_mem_nhds_of_isLE [IsNoetherianRing Λ] {a b : ℤ} (m : ℕ) (hb : a + m ≤ b) :
     ∀ {X : Scheme.{u}}
       [HasDerivedCategory.{u + 1} (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))]
@@ -320,13 +302,13 @@ private theorem torLocus_mem_nhds_of_isLE [IsNoetherianRing Λ] {a b : ℤ} (m :
   | succ m ih =>
     intro X _ K hK hKb hLE Ω _ _ s hs
     -- Pass to an étale neighbourhood on which the top cohomology sheaf is constant.
-    obtain ⟨U, f, _, t, rfl, h⟩ := exists_smallEtalePullback_iso_constantSheaf {a + ↑(m + 1)}
-      (fun n ↦ (homologyFunctor _ n).obj K) (isLisse_iff.1 hK) s
+    obtain ⟨U, f, _, t, rfl, h⟩ := Sheaf.exists_smallEtalePullback_iso_constantSheaf
+      {a + ↑(m + 1)} (fun n ↦ (homologyFunctor _ n).obj K) (fun n _ ↦ isLisse_iff.1 hK n) s
     obtain ⟨M, _, ⟨e⟩⟩ := h _ (Finset.mem_singleton_self _)
     let : HasDerivedCategory (Sheaf (smallEtaleTopology U) (ModuleCat.{u} Λ)) := .standard _
     let F := f.smallEtalePullback (ModuleCat.{u} Λ)
-    have : (F.mapDerivedCategory.obj K).IsLE (a + ↑(m + 1)) := (isLE_iff _ _).2 fun i hi ↦
-      F.isZero_homologyFunctor_obj_mapDerivedCategory_obj (K.isZero_of_isLE _ i hi)
+    have : (F.mapDerivedCategory.obj K).IsLE (a + ↑(m + 1)) :=
+      F.mapDerivedCategory.isLE_obj TStructure.t TStructure.t K _
     rw [Hom.comp_apply]
     refine torLocus_mem_nhds_of_etale f (torLocus_mem_nhds_of_iso_constantSheaf (by lia) hb
       (fun hL hLb hLE ↦ ih (by lia) hL hLb (by convert hLE using 1; lia))
@@ -350,30 +332,39 @@ private lemma exists_torLocus_mem_nhds [IsNoetherianRing Λ] (f : Y ⟶ X) [Etal
   have : K.IsLE c := hc
   let : HasDerivedCategory (Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)) := .standard _
   let F := f.smallEtalePullback (ModuleCat.{u} Λ)
+  have : (F.mapDerivedCategory.obj K).IsLE c :=
+    F.mapDerivedCategory.isLE_obj TStructure.t TStructure.t K c
   refine ⟨max b (a + (c - a).toNat), ?_⟩
   rw [Hom.comp_apply]
   exact torLocus_mem_nhds_of_etale f (torLocus_mem_nhds_of_isLE (Λ := Λ) (c - a).toNat
     (le_max_right b _) (isLisse_smallEtalePullback f hK)
     (Functor.bounded_mapDerivedCategory F K hb)
-    ((isLE_iff _ _).2 fun i hi ↦ F.isZero_homologyFunctor_obj_mapDerivedCategory_obj
-      (K.isZero_of_isLE c i (by lia))) t
+    (TStructure.t.isLE_of_le _ c _ (by lia)) t
     (torAmplitude_mono le_rfl (le_max_left _ _) _ ((torAmplitude _ a b).prop_of_iso
       ((f.derivedPullbackCompEtaleStalkIso Λ t).app K).symm hs)))
 
-/-- **Finite Tor amplitude of a bounded lisse complex is tested on stalks**: on a quasi-compact
-scheme and over a Noetherian ring, a bounded lisse complex has finite Tor amplitude if and only if
-all its geometric stalks do. The intervals for the stalks need not be uniform. -/
-theorem finiteTorAmplitude_iff_forall_etaleStalk_of_isLisse [CompactSpace X] [IsNoetherianRing Λ]
-    (hK : X.isLisse Λ K) (hb : TStructure.t.bounded K) :
-    finiteTorAmplitude _ K ↔ ∀ (Ω : Type u) [Field Ω] [IsSepClosed Ω] (s : Spec (.of Ω) ⟶ X),
-      finiteTorAmplitude (ModuleCat.{u} Λ) ((etaleStalk Λ s).mapDerivedCategory.obj K) := by
-  refine ⟨fun h _ _ _ s ↦ finiteTorAmplitude_etaleStalk h s, fun h ↦ ?_⟩
+section Family
+
+variable {ι : Type*} {Ω : ι → Type u} [∀ i, Field (Ω i)] [∀ i, IsSepClosed (Ω i)]
+  (s : ∀ i, Spec (.of (Ω i)) ⟶ X) (hs : ⋃ i, Set.range (s i) = .univ)
+
+include hs
+
+/-- **Finite Tor amplitude of a bounded lisse complex is tested on the stalks at a covering
+family**: on a quasi-compact scheme and over a Noetherian ring, a bounded lisse complex has finite
+Tor amplitude if and only if its stalks at a family of geometric points whose images cover `X` do.
+The intervals for the stalks need not be uniform. -/
+theorem finiteTorAmplitude_iff_forall_etaleStalk_of_isLisse_of_iUnion_eq_univ
+    [CompactSpace X] [IsNoetherianRing Λ] (hK : X.isLisse Λ K) (hb : TStructure.t.bounded K) :
+    finiteTorAmplitude _ K ↔ ∀ i,
+      finiteTorAmplitude (ModuleCat.{u} Λ) ((etaleStalk Λ (s i)).mapDerivedCategory.obj K) := by
+  refine ⟨fun h i ↦ finiteTorAmplitude_etaleStalk h (s i), fun h ↦ ?_⟩
   have hloc (x : X) : ∃ a b, torLocus K a b ∈ 𝓝 x := by
-    obtain ⟨a, b, hs⟩ := finiteTorAmplitude_iff.1 (h _ (GeometricPoint.ofPoint x).hom)
-    obtain ⟨b', h'⟩ := exists_torLocus_mem_nhds (𝟙 X) hK hb (GeometricPoint.ofPoint x).hom
-      (by simpa using hs)
-    rw [Category.comp_id, GeometricPoint.ofPoint_hom_apply] at h'
-    exact ⟨a, b', h'⟩
+    obtain ⟨i, y, rfl⟩ := Set.mem_iUnion.1 (hs ▸ Set.mem_univ x)
+    obtain rfl : y = default := Subsingleton.elim _ _
+    obtain ⟨a, b, hi⟩ := finiteTorAmplitude_iff.1 (h i)
+    obtain ⟨b', h'⟩ := exists_torLocus_mem_nhds (𝟙 X) hK hb (s i) (by simpa using hi)
+    exact ⟨a, b', by rwa [Category.comp_id] at h'⟩
   choose a b hab using hloc
   obtain ⟨S, hS⟩ := CompactSpace.elim_nhds_subcover _ hab
   obtain ⟨a', ha⟩ := (S.finite_toSet.image a).bddBelow
@@ -388,6 +379,43 @@ theorem finiteTorAmplitude_iff_forall_etaleStalk_of_isLisse [CompactSpace X] [Is
       (Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.2 ⟨x, default, hs x⟩)).2 h⟩
 
 /-- On a quasi-compact scheme and over a Noetherian ring, a bounded lisse complex is in
+`Dᵇ_ctf(X, Λ)` if and only if its stalks at a family of geometric points whose images cover `X` have
+finite Tor amplitude. -/
+theorem boundedConstructibleFiniteTor_iff_forall_etaleStalk_of_isLisse_of_iUnion_eq_univ
+    [CompactSpace X] [IsNoetherianRing Λ] (hK : X.isLisse Λ K) (hb : TStructure.t.bounded K) :
+    X.boundedConstructibleFiniteTor Λ K ↔ ∀ i,
+      finiteTorAmplitude (ModuleCat.{u} Λ) ((etaleStalk Λ (s i)).mapDerivedCategory.obj K) :=
+  (boundedConstructibleFiniteTor_iff.trans
+    (and_iff_right (boundedConstructible_of_isLisse hK hb))).trans
+      (finiteTorAmplitude_iff_forall_etaleStalk_of_isLisse_of_iUnion_eq_univ s hs hK hb)
+
+/-- **Lisse complexes with perfect stalks.** On a quasi-compact scheme and over a Noetherian ring, a
+bounded lisse complex whose stalks at a family of geometric points whose images cover `X` are
+perfect complexes is in `Dᵇ_ctf(X, Λ)`. -/
+theorem boundedConstructibleFiniteTor_of_isLisse_of_isPerfect
+    [CompactSpace X] [IsNoetherianRing Λ] (hK : X.isLisse Λ K) (hb : TStructure.t.bounded K)
+    (h : ∀ i, TauCeti.DerivedDeRham.IsPerfect Λ ((etaleStalk Λ (s i)).mapDerivedCategory.obj K)) :
+    X.boundedConstructibleFiniteTor Λ K :=
+  (boundedConstructibleFiniteTor_iff_forall_etaleStalk_of_isLisse_of_iUnion_eq_univ s hs hK
+    hb).2 fun i ↦ (h i).finiteTorAmplitude
+
+end Family
+
+/-- **Finite Tor amplitude of a bounded lisse complex is tested on stalks**: on a quasi-compact
+scheme and over a Noetherian ring, a bounded lisse complex has finite Tor amplitude if and only if
+all its geometric stalks do. The intervals for the stalks need not be uniform. -/
+theorem finiteTorAmplitude_iff_forall_etaleStalk_of_isLisse [CompactSpace X] [IsNoetherianRing Λ]
+    (hK : X.isLisse Λ K) (hb : TStructure.t.bounded K) :
+    finiteTorAmplitude _ K ↔ ∀ (Ω : Type u) [Field Ω] [IsSepClosed Ω] (s : Spec (.of Ω) ⟶ X),
+      finiteTorAmplitude (ModuleCat.{u} Λ) ((etaleStalk Λ s).mapDerivedCategory.obj K) :=
+  ⟨fun h _ _ _ s ↦ finiteTorAmplitude_etaleStalk h s, fun h ↦
+    (finiteTorAmplitude_iff_forall_etaleStalk_of_isLisse_of_iUnion_eq_univ
+      (fun x ↦ (GeometricPoint.ofPoint x).hom)
+      (Set.eq_univ_of_forall fun x ↦
+        Set.mem_iUnion.2 ⟨x, default, GeometricPoint.ofPoint_hom_apply x _⟩) hK hb).2
+          fun _ ↦ h _ _⟩
+
+/-- On a quasi-compact scheme and over a Noetherian ring, a bounded lisse complex is in
 `Dᵇ_ctf(X, Λ)` if and only if all its geometric stalks have finite Tor amplitude. -/
 theorem boundedConstructibleFiniteTor_iff_forall_etaleStalk_of_isLisse [CompactSpace X]
     [IsNoetherianRing Λ] (hK : X.isLisse Λ K) (hb : TStructure.t.bounded K) :
@@ -397,15 +425,5 @@ theorem boundedConstructibleFiniteTor_iff_forall_etaleStalk_of_isLisse [CompactS
   (boundedConstructibleFiniteTor_iff.trans
     (and_iff_right (boundedConstructible_of_isLisse hK hb))).trans
       (finiteTorAmplitude_iff_forall_etaleStalk_of_isLisse hK hb)
-
-/-- **Lisse complexes with perfect stalks.** On a quasi-compact scheme and over a Noetherian ring, a
-bounded lisse complex whose geometric stalks are perfect complexes is in `Dᵇ_ctf(X, Λ)`. -/
-theorem boundedConstructibleFiniteTor_of_isLisse_of_isPerfect [CompactSpace X] [IsNoetherianRing Λ]
-    (hK : X.isLisse Λ K) (hb : TStructure.t.bounded K)
-    (h : ∀ (Ω : Type u) [Field Ω] [IsSepClosed Ω] (s : Spec (.of Ω) ⟶ X),
-      TauCeti.DerivedDeRham.IsPerfect Λ ((etaleStalk Λ s).mapDerivedCategory.obj K)) :
-    X.boundedConstructibleFiniteTor Λ K :=
-  (boundedConstructibleFiniteTor_iff_forall_etaleStalk_of_isLisse hK hb).2
-    fun Ω _ _ s ↦ (h Ω s).finiteTorAmplitude
 
 end AlgebraicGeometry.Scheme

@@ -9,9 +9,8 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.Tensor
 public import TauCeti.AlgebraicGeometry.Sites.Etale.ExtensionByZero
 public import TauCeti.CategoryTheory.Sites.Point.TorAmplitude
 import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
-import TauCeti.Algebra.Homology.DerivedCategory.Functoriality
+import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.Stalk
 import TauCeti.AlgebraicGeometry.Sites.Etale.GeometricPoint
-import TauCeti.CategoryTheory.Sites.Point.ConstantSheaf
 
 /-!
 # Tor amplitude of complexes of étale sheaves
@@ -40,7 +39,8 @@ morphisms. Extension by zero along an étale monomorphism also preserves Tor amp
   `AlgebraicGeometry.Scheme.finiteTorAmplitude_iff_forall_smallEtalePullback`: descent of Tor
   amplitude along jointly surjective families of morphisms, finite families in the second case.
 * `AlgebraicGeometry.Scheme.torAmplitude_smallEtaleExtensionByZero`: extension by zero.
-* `AlgebraicGeometry.Scheme.torAmplitude_constantSheaf_iff`: constant sheaves.
+* `AlgebraicGeometry.Scheme.torAmplitude_constantSheaf_iff` and
+  `AlgebraicGeometry.Scheme.finiteTorAmplitude_constantSheaf_iff`: constant sheaves.
 * `AlgebraicGeometry.Scheme.finiteTorAmplitude_eq_bounded`: if every `Λ`-module is flat, for
   instance over a field, the objects of finite Tor amplitude are the bounded ones.
 
@@ -102,19 +102,6 @@ theorem finiteTorAmplitude_etaleStalk (hK : finiteTorAmplitude _ K) {Ω : Type u
   finiteTorAmplitude_iff.2 ⟨a, b, torAmplitude_iff_forall_etaleStalk.1 h _ s⟩
 
 end Stalk
-
-/-- On derived categories, the stalk of `f^* K` at a geometric point `s` is the stalk of `K` at
-`s ≫ f`. -/
-def Hom.derivedPullbackCompEtaleStalkIso (f : Y ⟶ X) (Λ : Type u) [CommRing Λ]
-    [HasDerivedCategory.{w₁} (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))]
-    [HasDerivedCategory.{w₂} (Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ))]
-    [HasDerivedCategory.{w₃} (ModuleCat.{u} Λ)] {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (s : Spec (.of Ω) ⟶ Y) :
-    (f.smallEtalePullback (ModuleCat.{u} Λ)).mapDerivedCategory ⋙
-        (etaleStalk Λ s).mapDerivedCategory ≅
-      (etaleStalk Λ (s ≫ f)).mapDerivedCategory :=
-  Functor.mapDerivedCategoryCompIso _ _ ≪≫
-    NatIso.mapDerivedCategory (f.smallEtalePullbackCompEtaleStalkIso Λ s)
 
 /-- **Inverse images preserve Tor amplitude**, along arbitrary morphisms of schemes. -/
 theorem torAmplitude_smallEtalePullback (f : Y ⟶ X) (hK : torAmplitude _ a b K) :
@@ -208,49 +195,50 @@ section Constant
 
 variable [HasDerivedCategory.{w₃} (ModuleCat.{u} Λ)]
 
-/-- The stalk at a geometric point of the constant sheaf `M` placed in degree `n` is the module `M`
-placed in degree `n`. -/
-def derivedEtaleStalkConstantSheafIso {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (s : Spec (.of Ω) ⟶ X) (M : ModuleCat.{u} Λ) (n : ℤ) :
-    (etaleStalk Λ s).mapDerivedCategory.obj ((singleFunctor _ n).obj
-        ((constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).obj M)) ≅
-      (singleFunctor _ n).obj M :=
-  ((etaleStalk Λ s).mapDerivedCategorySingleFunctor n).app _ ≪≫
-    (singleFunctor _ n).mapIso ((pointSmallEtale s).sheafFiberConstantSheafIso M)
+/-- The constant sheaf on a `Λ`-module `M` has Tor amplitude in `[a, b]` if `M` does. The converse
+holds on a nonempty scheme, by `torAmplitude_constantSheaf_iff`. -/
+theorem torAmplitude_constantSheaf {M : ModuleCat.{u} Λ} {n : ℤ}
+    (h : torAmplitude (ModuleCat.{u} Λ) a b ((singleFunctor _ n).obj M)) :
+    torAmplitude _ a b ((singleFunctor _ n).obj
+      ((constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).obj M)) :=
+  torAmplitude_iff_forall_etaleStalk.2 fun _ _ _ s ↦
+    (torAmplitude _ a b).prop_of_iso (derivedEtaleStalkConstantSheafIso s M n).symm h
 
 /-- On a nonempty scheme, the constant sheaf on a `Λ`-module `M` has the same Tor amplitude as
 `M`. -/
 theorem torAmplitude_constantSheaf_iff [Nonempty X] (M : ModuleCat.{u} Λ) (n : ℤ) :
     torAmplitude _ a b ((singleFunctor _ n).obj
         ((constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).obj M)) ↔
-      torAmplitude (ModuleCat.{u} Λ) a b ((singleFunctor _ n).obj M) := by
-  refine torAmplitude_iff_forall_etaleStalk.trans ⟨fun h ↦ ?_, fun h _ _ _ s ↦ ?_⟩
-  · exact (torAmplitude _ a b).prop_of_iso (derivedEtaleStalkConstantSheafIso
-      (GeometricPoint.ofPoint (Classical.arbitrary X)).hom M n) (h _ _)
-  · exact (torAmplitude _ a b).prop_of_iso (derivedEtaleStalkConstantSheafIso s M n).symm h
+      torAmplitude (ModuleCat.{u} Λ) a b ((singleFunctor _ n).obj M) :=
+  ⟨fun h ↦ (torAmplitude _ a b).prop_of_iso (derivedEtaleStalkConstantSheafIso
+    (GeometricPoint.ofPoint (Classical.arbitrary X)).hom M n)
+      (torAmplitude_iff_forall_etaleStalk.1 h _ _), torAmplitude_constantSheaf⟩
+
+/-- The constant sheaf on a `Λ`-module `M` has finite Tor amplitude if `M` does. The converse holds
+on a nonempty scheme, by `finiteTorAmplitude_constantSheaf_iff`. -/
+theorem finiteTorAmplitude_constantSheaf {M : ModuleCat.{u} Λ} {n : ℤ}
+    (h : finiteTorAmplitude (ModuleCat.{u} Λ) ((singleFunctor _ n).obj M)) :
+    finiteTorAmplitude _ ((singleFunctor _ n).obj
+      ((constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).obj M)) :=
+  let ⟨a, b, h⟩ := finiteTorAmplitude_iff.1 h
+  finiteTorAmplitude_iff.2 ⟨a, b, torAmplitude_constantSheaf h⟩
+
+/-- On a nonempty scheme, the constant sheaf on a `Λ`-module `M` has finite Tor amplitude if and
+only if `M` does. -/
+theorem finiteTorAmplitude_constantSheaf_iff [Nonempty X] (M : ModuleCat.{u} Λ) (n : ℤ) :
+    finiteTorAmplitude _ ((singleFunctor _ n).obj
+        ((constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).obj M)) ↔
+      finiteTorAmplitude (ModuleCat.{u} Λ) ((singleFunctor _ n).obj M) := by
+  simp only [finiteTorAmplitude_iff, torAmplitude_constantSheaf_iff]
 
 end Constant
-
-section Flat
-
-variable [∀ M : ModuleCat.{u} Λ, Module.Flat Λ M]
-
-omit [HasDerivedCategory.{w₁} (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))] in
-/-- If every `Λ`-module is flat, for instance if `Λ` is a field, then every étale sheaf of
-`Λ`-modules is flat. -/
-lemma preservesFiniteLimits_tensorLeft_of_forall_flat
-    (F : Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)) :
-    PreservesFiniteLimits (MonoidalCategory.tensorLeft F) :=
-  (preservesFiniteLimits_tensorLeft_iff_forall_flat_etaleStalk F).2 fun _ _ _ _ ↦ inferInstance
 
 variable (X Λ) in
 /-- If every `Λ`-module is flat, for instance if `Λ` is a field, then the objects of `D(X, Λ)` of
 finite Tor amplitude are the bounded ones. -/
-theorem finiteTorAmplitude_eq_bounded :
+theorem finiteTorAmplitude_eq_bounded [∀ M : ModuleCat.{u} Λ, Module.Flat Λ M] :
     finiteTorAmplitude (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)) = TStructure.t.bounded :=
-  have := preservesFiniteLimits_tensorLeft_of_forall_flat (X := X) (Λ := Λ)
+  have := preservesFiniteLimits_tensorLeft_of_forall_flat (S := X) (Λ := Λ)
   finiteTorAmplitude_eq_bounded_of_forall_flat
-
-end Flat
 
 end AlgebraicGeometry.Scheme

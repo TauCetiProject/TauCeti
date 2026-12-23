@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.TorAmplitude
 public import TauCeti.CategoryTheory.Sites.Point.DerivedTensor
 import Mathlib.CategoryTheory.Functor.ReflectsIso.Exact
-import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 
 /-!
 # Tor amplitude is tested on stalks
@@ -56,21 +55,6 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} [LocallySmal
 namespace GrothendieckTopology.Point
 
 variable (Φ : Point.{w} J)
-
-/-- The stalk of `Hⁿ(K ⊗ᴸ F)` at a point `Φ`, for a sheaf `F` placed in degree `0`, is
-`Hⁿ(K_Φ ⊗ᴸ F_Φ)`. -/
-noncomputable def homologyDerivedTensorSingleSheafFiberIso
-    (K : DerivedCategory (Sheaf J (ModuleCat.{w} Λ))) (F : Sheaf J (ModuleCat.{w} Λ)) (n : ℤ) :
-    Φ.sheafFiber.obj ((homologyFunctor _ n).obj
-        (((TauCeti.derivedTensor _).obj K).obj ((singleFunctor _ 0).obj F))) ≅
-      (homologyFunctor _ n).obj (((TauCeti.derivedTensor (ModuleCat.{w} Λ)).obj
-        (Φ.sheafFiber.mapDerivedCategory.obj K)).obj
-          ((singleFunctor _ 0).obj (Φ.sheafFiber.obj F))) :=
-  ((Φ.sheafFiber.mapDerivedCategoryCompHomologyFunctorIso n).app _).symm ≪≫
-    (homologyFunctor _ n).mapIso
-      ((((Φ.derivedSheafFiberTensorIso Λ).app K).app ((singleFunctor _ 0).obj F)).symm ≪≫
-        ((TauCeti.derivedTensor _).obj _).mapIso
-          ((Φ.sheafFiber.mapDerivedCategorySingleFunctor 0).app F))
 
 /-- **Tor amplitude passes to stalks.** If an object `K` of the derived category of sheaves of
 `Λ`-modules has Tor amplitude in `[a, b]`, then so does its stalk at any point of the site. -/

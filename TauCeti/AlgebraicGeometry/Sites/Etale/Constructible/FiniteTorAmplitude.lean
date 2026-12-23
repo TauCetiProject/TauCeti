@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.ModuleCat.TorAmplitude
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Constructible.Derived
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.TorAmplitude
+import Mathlib.RingTheory.Flat.CategoryTheory
 
 /-!
 # Constructible complexes of finite Tor amplitude
@@ -26,7 +26,8 @@ along arbitrary morphisms of schemes and by extension by zero along quasi-compac
 Over a field it is all of `Dᵇ_c(X, Λ)`.
 
 Over a general `Λ` it is smaller: on a nonempty scheme the constant sheaf `ℤ/2` is a constructible
-sheaf of `ℤ/4`-modules, but not of finite Tor amplitude.
+sheaf of `ℤ/4`-modules, but not of finite Tor amplitude; see
+`TauCeti.Examples.AlgebraicGeometry.Sites.Etale.FiniteTorAmplitude`.
 
 ## Main definitions
 
@@ -41,10 +42,11 @@ sheaf of `ℤ/4`-modules, but not of finite Tor amplitude.
   images and extension by zero.
 * `AlgebraicGeometry.Scheme.boundedConstructibleFiniteTor_eq_boundedConstructible`: if every
   `Λ`-module is flat, for instance over a field, `Dᵇ_ctf(X, Λ)` is `Dᵇ_c(X, Λ)`.
-* `AlgebraicGeometry.Scheme.boundedConstructibleFiniteTor_constantSheaf`: constant sheaves on
-  finitely generated flat modules.
-* `AlgebraicGeometry.Scheme.not_boundedConstructibleFiniteTor_constantSheaf_zmodTwo`: the constant
-  sheaf `ℤ/2` over `ℤ/4` is not in `Dᵇ_ctf(X, ℤ/4)`.
+* `AlgebraicGeometry.Scheme.boundedConstructibleFiniteTor_constantSheaf_iff`: on a nonempty scheme,
+  the constant sheaf on a finitely generated module `M` is in `Dᵇ_ctf(X, Λ)` if and only if `M` has
+  finite Tor amplitude.
+* `AlgebraicGeometry.Scheme.boundedConstructibleFiniteTor_constantSheaf_of_flat`: constant sheaves
+  on finitely generated flat modules.
 
 ## References
 
@@ -53,7 +55,7 @@ sheaf of `ℤ/4`-modules, but not of finite Tor amplitude.
 
 public section
 
-universe w w' u
+universe w w' w₀ u
 
 open CategoryTheory Limits Triangulated DerivedCategory TauCeti.AlgebraicGeometry.Scheme
 
@@ -121,18 +123,42 @@ theorem boundedConstructibleFiniteTor_eq_boundedConstructible
 
 variable {X Λ}
 
+section ConstantSheaf
+
+variable [HasDerivedCategory.{w₀} (ModuleCat.{u} Λ)]
+
+/-- For a finitely generated `Λ`-module `M` of finite Tor amplitude, the constant sheaf `M` placed
+in any degree is in `Dᵇ_ctf(X, Λ)`. The converse holds on a nonempty scheme, by
+`boundedConstructibleFiniteTor_constantSheaf_iff`. -/
+theorem boundedConstructibleFiniteTor_constantSheaf {M : ModuleCat.{u} Λ} [Module.Finite Λ M]
+    {n : ℤ} (h : finiteTorAmplitude (ModuleCat.{u} Λ) ((singleFunctor _ n).obj M)) :
+    X.boundedConstructibleFiniteTor Λ ((singleFunctor _ n).obj
+      ((constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).obj M)) :=
+  boundedConstructibleFiniteTor_iff.2 ⟨(boundedConstructible_singleFunctor_obj_iff _ n).2
+    (constructibleSheaf_constantSheaf M), finiteTorAmplitude_constantSheaf h⟩
+
+/-- On a nonempty scheme, the constant sheaf on a finitely generated `Λ`-module `M`, placed in any
+degree, is in `Dᵇ_ctf(X, Λ)` if and only if `M` has finite Tor amplitude. -/
+theorem boundedConstructibleFiniteTor_constantSheaf_iff [Nonempty X] (M : ModuleCat.{u} Λ)
+    [Module.Finite Λ M] (n : ℤ) :
+    X.boundedConstructibleFiniteTor Λ ((singleFunctor _ n).obj
+        ((constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).obj M)) ↔
+      finiteTorAmplitude (ModuleCat.{u} Λ) ((singleFunctor _ n).obj M) :=
+  ⟨fun h ↦ (finiteTorAmplitude_constantSheaf_iff M n).1 (boundedConstructibleFiniteTor_iff.1 h).2,
+    boundedConstructibleFiniteTor_constantSheaf⟩
+
+end ConstantSheaf
+
 /-- For a finitely generated flat `Λ`-module `M`, for instance `Λ` itself, the constant sheaf `M`
 placed in any degree is in `Dᵇ_ctf(X, Λ)`. -/
-theorem boundedConstructibleFiniteTor_constantSheaf (M : ModuleCat.{u} Λ) [Module.Finite Λ M]
-    [Module.Flat Λ M] (n : ℤ) :
+theorem boundedConstructibleFiniteTor_constantSheaf_of_flat (M : ModuleCat.{u} Λ)
+    [Module.Finite Λ M] [Module.Flat Λ M] (n : ℤ) :
     X.boundedConstructibleFiniteTor Λ ((singleFunctor _ n).obj
-      ((constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).obj M)) := by
-  refine boundedConstructibleFiniteTor_iff.2 ⟨(boundedConstructible_singleFunctor_obj_iff _ n).2
-    (constructibleSheaf_constantSheaf M), finiteTorAmplitude_iff.2 ⟨n, n, ?_⟩⟩
-  have := (preservesFiniteLimits_tensorLeft_iff_forall_flat_etaleStalk
-    ((constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).obj M)).2 fun _ _ _ s ↦
-      .of_linearEquiv ((pointSmallEtale s).sheafFiberConstantSheafIso M).toLinearEquiv
-  exact torAmplitude_singleFunctor_obj_of_flat _ n
+      ((constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).obj M)) :=
+  let : HasDerivedCategory (ModuleCat.{u} Λ) := .standard _
+  have := (Module.Flat.iff_preservesFiniteLimits_tensorLeft M).1 inferInstance
+  boundedConstructibleFiniteTor_constantSheaf
+    (torAmplitude_le_finiteTorAmplitude n n _ (torAmplitude_singleFunctor_obj_of_flat M n))
 
 section Functoriality
 
@@ -158,30 +184,5 @@ theorem boundedConstructibleFiniteTor_smallEtaleExtensionByZero (j : Y ⟶ X) [I
     finiteTorAmplitude_smallEtaleExtensionByZero j hL.2⟩
 
 end Functoriality
-
-section Examples
-
-variable (X : Scheme.{0})
-  [HasDerivedCategory.{w} (Sheaf (smallEtaleTopology X) (ModuleCat.{0} (ZMod 4)))]
-
-/-- The constant sheaf `ℤ/2`, as a sheaf of `ℤ/4`-modules placed in degree `0`, is in
-`Dᵇ_c(X, ℤ/4)`. -/
-theorem boundedConstructible_constantSheaf_zmodTwo :
-    X.boundedConstructible (ZMod 4) ((singleFunctor _ 0).obj
-      ((constantSheaf (smallEtaleTopology X) (ModuleCat.{0} (ZMod 4))).obj ModuleCat.zmodTwo)) :=
-  (boundedConstructible_singleFunctor_obj_iff _ 0).2 (constructibleSheaf_constantSheaf _)
-
-/-- On a nonempty scheme, the constant sheaf `ℤ/2`, as a sheaf of `ℤ/4`-modules placed in degree
-`0`, is not in `Dᵇ_ctf(X, ℤ/4)`. -/
-theorem not_boundedConstructibleFiniteTor_constantSheaf_zmodTwo [Nonempty X] :
-    ¬ X.boundedConstructibleFiniteTor (ZMod 4) ((singleFunctor _ 0).obj
-      ((constantSheaf (smallEtaleTopology X) (ModuleCat.{0} (ZMod 4))).obj ModuleCat.zmodTwo)) := by
-  let : HasDerivedCategory (ModuleCat.{0} (ZMod 4)) := .standard _
-  intro h
-  obtain ⟨a, b, h⟩ := finiteTorAmplitude_iff.1 (boundedConstructibleFiniteTor_iff.1 h).2
-  exact ModuleCat.not_finiteTorAmplitude_zmodTwo
-    (finiteTorAmplitude_iff.2 ⟨a, b, (torAmplitude_constantSheaf_iff _ 0).1 h⟩)
-
-end Examples
 
 end AlgebraicGeometry.Scheme
