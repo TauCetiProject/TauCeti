@@ -300,7 +300,7 @@ theorem setLIntegral_timeShell_enorm_inner_adjoint_le {r r' : ℝ≥0∞} [r'.Ho
         exact lintegral_congr fun s ↦ lintegral_const_mul'' _ (hinner s)
     _ ≤ c * (ENNReal.ofReal (2 * (2 * ρ)) * eLpNorm a 2 * eLpNorm b 2) := by
         gcongr
-        exact lintegral_lintegral_mul_indicator_ball_mul_le ha hb (2 * ρ)
+        exact lintegral_lintegral_mul_indicator_ball_mul_le (2 * ρ)
     _ = _ := by
         rw [h4, hpow]
         ring
