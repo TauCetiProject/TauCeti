@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
-import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 /-!
 # Isometries that move a vector along an isotropic vector
@@ -22,9 +22,9 @@ Eichler map** is the isometry
 It carries `e` to `z` when `h(e, e) = h(z, z)`. So `e ↦ (scaled Eichler map of e)⁻¹` is a section,
 over the vectors `e` with `h(u, e)` a unit, of the orbit map of `z` onto the quadric through `z`. No
 division by `2` is needed, and the only denominator is `c`; so the section is integral wherever its
-data are and `c` is an integral unit. The transvection `Matrix.unitaryGroupOf.orbitSection` moves
-`e` to `z` over a field with `2 ≠ 0`, with the denominator `h(z, e) - (h(e, e) + h(z, z)) / 2`
-instead.
+data are and `c` is an integral unit. Over a field with `2 ≠ 0`, the transvection
+`Matrix.unitaryGroupOf.orbitSection` moves `e` to `z` instead when `h(e, e) = h(z, z)` and its
+denominator `h(z, e) - (h(e, e) + h(z, z)) / 2` is nonzero.
 
 If `c` is not a unit, the scaled Eichler map is the identity.
 
@@ -152,7 +152,7 @@ theorem val_scaledEichler : ((scaledEichler hJ hJu hu huz hτ e : GL n R) : Matr
 /-- If `h(u, e)` is not a unit, the scaled Eichler map is the identity. -/
 theorem scaledEichler_of_not_isUnit (hc : ¬IsUnit (star u ⬝ᵥ J *ᵥ e)) :
     scaledEichler hJ hJu hu huz hτ e = 1 := by
-  refine Subtype.ext (Units.ext ?_)
+  refine unitaryGroupOf.ext ?_
   rw [val_scaledEichler, scaledEichlerMatrix_of_not_isUnit hc, Subgroup.coe_one, Units.val_one]
 
 /-- The inverse of the scaled Eichler map carries `z` to `e` when `h(e, e) = h(z, z)` and `h(u, e)`
@@ -163,7 +163,7 @@ theorem inv_scaledEichler_mulVec (he : star e ⬝ᵥ J *ᵥ e = star z ⬝ᵥ J 
   have h := scaledEichlerMatrix_mulVec_self (τ := τ) he hc
   rw [← val_scaledEichler hJ hJu hu huz hτ] at h
   refine (congrArg (_ *ᵥ ·) h.symm).trans ?_
-  rw [mulVec_mulVec, Subgroup.coe_inv, Units.inv_mul, one_mulVec]
+  rw [Subgroup.coe_inv, GeneralLinearGroup.inv_mulVec_mulVec]
 
 end unitaryGroupOf
 

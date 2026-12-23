@@ -10,8 +10,6 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Congrue
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Finite
 import TauCeti.Analysis.Matrix.UnitaryGroup.ScaledEichler
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.ScaledEichler
-import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
-import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 /-!
 # The measure of the top floor at a finite place
@@ -60,16 +58,16 @@ section TopFloorIsometry
 variable (P) (hT : T.IsHermitian) (B : HyperbolicBasis T ι m)
   (hz : B.basisMatrix (.inr ()) = Pi.single (.inr (.inr 0)) 1) (hJu : IsUnit (splitGram ϱ T))
 
-/-- The point with parameters `p` of the quadric of the top floor through the last frame vector
-`z`. -/
+/-- The point with parameters `p` of the top floor: for `IsUnit p.1` it lies on the quadric through
+the last frame vector `z`. -/
 private noncomputable def topFloorPoint
     (p : A × (FloorPairs ϱ ϱ m ⊕ ι ⊕ FloorPairs ϱ ϱ m → A) × skewAdjoint A) :
     BesselIndex ϱ κ → A :=
   B.floorBasis ϱ ϱ *ᵥ P.quadricChart (hyperbolicGram _ (1 : Matrix ι ι A))
     (P.frameSkew hT (Fin.last ϱ)) p
 
-/-- The scaled Eichler map along the first basis vector that carries `topFloorPoint P hT B p` to
-the last frame vector `z`. -/
+/-- The scaled Eichler map along the first basis vector; for `IsUnit p.1` it carries
+`topFloorPoint P hT B p` to the last frame vector `z`. -/
 private noncomputable def topFloorIsometry
     (p : A × (FloorPairs ϱ ϱ m ⊕ ι ⊕ FloorPairs ϱ ϱ m → A) × skewAdjoint A) :
     unitaryGroupOf (splitGram ϱ T) :=

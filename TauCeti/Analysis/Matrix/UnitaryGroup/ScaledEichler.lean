@@ -16,13 +16,13 @@ import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 # Measurability of the scaled Eichler map
 
 Over a commutative Polish ring with continuous involution, the scaled Eichler map
-`Matrix.unitaryGroupOf.scaledEichler` is a measurable function of the vector `e` that it moves: its
-entries are polynomials in the coordinates of `e` and their conjugates, times the inverse of the
-coordinate `h(u, e)`, and inversion on a Polish ring is measurable.
+`Matrix.unitaryGroupOf.scaledEichler` is a measurable function of the source vector `e`: its matrix
+is the identity plus the inverse of `h(u, e)` times a matrix whose entries are polynomials in the
+coordinates of `e` and their conjugates, and inversion on a Polish ring is measurable.
 
 ## Main results
 
-* `Matrix.unitaryGroupOf.measurable_scaledEichler`: the scaled Eichler map is measurable.
+* `Matrix.unitaryGroupOf.measurable_scaledEichler`: the scaled Eichler map is measurable in `e`.
 
 ## Attribution
 
@@ -40,7 +40,7 @@ variable {A n : Type*} [CommRing A] [StarRing A] [TopologicalSpace A] [IsTopolog
   [ContinuousStar A] [MeasurableSpace A] [PolishSpace A] [BorelSpace A] [Fintype n] [DecidableEq n]
   {J : Matrix n n A} {u z : n → A} {τ : A}
 
-/-- The scaled Eichler map is measurable in its target vector. -/
+/-- The scaled Eichler map is measurable in its source vector `e`. -/
 theorem measurable_scaledEichler (hJ : J.IsHermitian) (hJu : IsUnit J)
     (hu : star u ⬝ᵥ J *ᵥ u = 0) (huz : star u ⬝ᵥ J *ᵥ z = 1) (hτ : τ + star τ = 1) :
     Measurable (scaledEichler hJ hJu hu huz hτ) := by

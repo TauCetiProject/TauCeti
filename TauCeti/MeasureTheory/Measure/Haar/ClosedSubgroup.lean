@@ -11,9 +11,9 @@ import Mathlib.Topology.Algebra.Group.Compact
 /-!
 # Right invariant measures carried by a closed subgroup
 
-Let `H` be a closed subgroup and `K` a compact open subgroup of a second countable topological group
-`G`. The right Haar measure of `H` that gives `H ∩ K` mass `1`, seen as a measure on `G`, is
-s-finite, is carried by `H`, is invariant under right translation by `H` and gives `K` mass `1`
+Let `H` be a closed subgroup and `K` a compact open subgroup of a σ-compact topological group `G`.
+The right Haar measure of `H` that gives `H ∩ K` mass `1`, seen as a measure on `G`, is s-finite, is
+carried by `H`, is invariant under right translation by `H` and gives `K` mass `1`
 (`TauCeti.exists_measure_map_mul_right_eq_of_isCompact`).
 
 ## Attribution
@@ -34,9 +34,9 @@ open scoped Pointwise
 namespace TauCeti
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G]
+  [SigmaCompactSpace G] [MeasurableSpace G] [BorelSpace G]
 
-/-- Let `H` be a closed subgroup and `K` a compact open subgroup of a second countable group `G`.
+/-- Let `H` be a closed subgroup and `K` a compact open subgroup of a σ-compact group `G`.
 There is an s-finite measure on `G`, carried by `H` and invariant under right translation by `H`,
 that gives `K` mass `1`. -/
 theorem exists_measure_map_mul_right_eq_of_isCompact {H K : Subgroup G} (hH : IsClosed (H : Set G))
@@ -49,8 +49,7 @@ theorem exists_measure_map_mul_right_eq_of_isCompact {H K : Subgroup G} (hH : Is
     ⟨⟨Subtype.val ⁻¹' (K : Set G), hH.isClosedEmbedding_subtypeVal.isCompact_preimage hKc⟩,
       ⟨1, (hKo.preimage continuous_subtypeVal).interior_eq.symm ▸ K.one_mem⟩⟩
   have : LocallyCompactSpace H := TopologicalSpace.PositiveCompacts.locallyCompactSpace_of_group K₀
-  have : SecondCountableTopology H :=
-    TopologicalSpace.Subtype.secondCountableTopology (H : Set G)
+  have : SigmaCompactSpace H := hH.sigmaCompactSpace
   let ν : Measure H := (haarMeasure K₀).inv
   refine ⟨ν.map Subtype.val, inferInstance, ?_, ?_, fun s hs ↦ ?_⟩
   · have h_inv : (Subtype.val ⁻¹' (K : Set G) : Set H)⁻¹ = Subtype.val ⁻¹' (K : Set G) := by

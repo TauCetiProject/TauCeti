@@ -8,11 +8,13 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Congruence
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Finite
+public import TauCeti.RingTheory.Subring.ResidueClass
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Lattice.TopFloor
 import TauCeti.MeasureTheory.Measure.Haar.ClosedSubgroup
 import TauCeti.MeasureTheory.Measure.Haar.ResidueClass
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
+import TauCeti.Topology.Algebra.Ring.Subring.ResidueClass
 
 /-!
 # The place datum of a lattice at a finite place
@@ -21,24 +23,20 @@ At a finite place `A` with ring of integers `O`, the vectors with coordinates in
 and the isometries of the split form that preserve it form a compact open group `K`. This file
 defines when a place datum (`TauCeti.PlaceData`) is the one given by this lattice
 (`TauCeti.PlaceData.IsLatticeDatum`), and constructs such data. The box is `K`; the close pairs are
-the pairs of integral vectors congruent modulo the level `M`; the positions are the `y⁻¹ u y k` with
-`u` in the unipotent Bessel group `U` and `k` in the principal congruence subgroup `K(M)`; the
-measure `μ_H` of the Bessel subgroup `H` gives `K` mass `1`, and the measure of the top floor gives
-`K` at least the volume of the units of `O`.
+the pairs of integral vectors congruent modulo the level `M` (`Subring.congruentPairs`); the
+positions are the `y⁻¹ u y k` with `u` in the unipotent Bessel group `U` and `k` in the principal
+congruence subgroup `K(M)`; the measure `μ_H` of the Bessel subgroup `H` gives `K` mass `1`, and the
+measure of the top floor gives `K` at least the volume of the units of `O`.
 
 For the measure `μ_H`, the condition of a place datum that `{h | h y ∈ U K}` has mass at most `1`
 for every `y` holds because the part of this set in `H` is empty or a right coset of `H ∩ K`.
 
 ## Main definitions
 
-* `TauCeti.congruentPairs O g n`: the pairs of vectors `(ω₁, ω₂)` with `ω₁` and `g⁻¹ (ω₁ - ω₂)`
-  integral.
 * `TauCeti.PlaceData.IsLatticeDatum`: the place datum is the one of the integral vectors.
 
 ## Main results
 
-* `TauCeti.isOpen_congruentPairs`, `TauCeti.isCompact_congruentPairs`: the set of congruent pairs is
-  open when `O` is, and compact when `O` is.
 * `TauCeti.measure_setOf_mul_mem_besselU_mul_le`: for a measure carried by `H` and invariant under
   right translation by `H`, the `h` with `h y ∈ U K(g)` have at most the mass of `K(g)`.
 * `TauCeti.HyperbolicBasis.exists_isLatticeDatum`: if the Gram matrix is integral, an integral
@@ -48,7 +46,7 @@ for every `y` holds because the part of this set in `H` is empty or a right cose
 
 ## Attribution
 
-Adapted from `New.Floors.IntegralPlace.congruentPairs`, `New.Floors.IntegralPlace.IsLatticeData`,
+Adapted from `New.Floors.IntegralPlace.IsLatticeData`,
 `New.Floors.IntegralPlace.exists_right_invariant_measure_besselH` and
 `New.Floors.IntegralPlace.exists_isLatticeData` in `src/New/Spanning/Frames/StandardLevel.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0), which
@@ -63,54 +61,6 @@ open MeasureTheory Matrix Measure
 open scoped ENNReal Pointwise
 
 namespace TauCeti
-
-/-- The pairs `(ω₁, ω₂)` of vectors with `ω₁` and `g⁻¹ (ω₁ - ω₂)` integral: pairs of integral
-vectors congruent modulo `g`, when the unit `g` is integral. -/
-def congruentPairs {A : Type*} [Ring A] (O : Subring A) (g : Aˣ) (n : Type*) :
-    Set ((n → A) × (n → A)) :=
-  {ω | (∀ i, ω.1 i ∈ O) ∧ ∀ i, ↑g⁻¹ * (ω.1 i - ω.2 i) ∈ O}
-
-section congruentPairs
-
-variable {A : Type*} [Ring A] {O : Subring A} {g : Aˣ} {n : Type*}
-
-/-- Membership in the set of congruent pairs. -/
-@[simp]
-theorem mem_congruentPairs {ω : (n → A) × (n → A)} : ω ∈ congruentPairs O g n ↔
-    (∀ i, ω.1 i ∈ O) ∧ ∀ i, ↑g⁻¹ * (ω.1 i - ω.2 i) ∈ O := .rfl
-
-variable (O g n) in
-/-- The pair `(0, 0)` is congruent. -/
-theorem zero_mem_congruentPairs : 0 ∈ congruentPairs O g n := by
-  simp [O.zero_mem]
-
-variable [TopologicalSpace A] [IsTopologicalRing A] [Finite n]
-
-/-- The set of congruent pairs is open when the ring of integers is. -/
-theorem isOpen_congruentPairs (hO : IsOpen (O : Set A)) : IsOpen (congruentPairs O g n) := by
-  have h (f : (n → A) × (n → A) → n → A) (hf : Continuous f) : IsOpen {ω | ∀ i, f ω i ∈ O} := by
-    simp only [Set.ofPred_forall]
-    exact isOpen_iInter_of_finite fun i ↦ hO.preimage ((continuous_apply i).comp hf)
-  exact (h (fun ω ↦ ω.1) continuous_fst).inter
-    (h (fun ω i ↦ ↑g⁻¹ * (ω.1 i - ω.2 i)) (by fun_prop))
-
-omit [Finite n] in
-/-- The set of congruent pairs is compact when the ring of integers is. -/
-theorem isCompact_congruentPairs (hO : IsCompact (O : Set A)) :
-    IsCompact (congruentPairs O g n) := by
-  have h_box : IsCompact {x : n → A | ∀ i, x i ∈ O} := by
-    simpa [Set.pi] using isCompact_univ_pi fun _ : n ↦ hO
-  -- The set is the image of the pairs of integral vectors under `(ω, δ) ↦ (ω, ω - g δ)`.
-  convert (h_box.prod h_box).image
-    (f := fun ω : (n → A) × (n → A) ↦ (ω.1, fun i ↦ ω.1 i - g * ω.2 i)) (by fun_prop) using 1
-  ext ⟨x, y⟩
-  simp only [mem_congruentPairs, Set.mem_image, Set.mem_prod, Set.mem_ofPred_eq, Prod.exists,
-    Prod.mk.injEq]
-  refine ⟨fun h ↦ ⟨x, fun i ↦ ↑g⁻¹ * (x i - y i), h, rfl, by simp⟩, ?_⟩
-  rintro ⟨x', δ, ⟨hx, hδ⟩, rfl, rfl⟩
-  exact ⟨hx, by simpa using hδ⟩
-
-end congruentPairs
 
 namespace PlaceData
 
@@ -141,7 +91,7 @@ structure IsLatticeDatum (F : PlaceData P ϱ hT ι m) (O : Subring A) : Prop whe
   /-- `μ_H K = 1`. -/
   measureH_box : F.measureH F.box = 1
   /-- The close pairs are the pairs of integral vectors congruent modulo the level. -/
-  closePairs_eq : F.closePairs = congruentPairs O F.level (BesselIndex ϱ κ)
+  closePairs_eq : F.closePairs = O.congruentPairs F.level (BesselIndex ϱ κ)
   /-- The positions are the products of a conjugate of an element of `U` and an element of
   `K(M)`. -/
   positions_eq : F.positions = {x | ∃ y, ∃ u ∈ besselU ϱ T, y⁻¹ * u * y = x} *
@@ -237,10 +187,10 @@ theorem HyperbolicBasis.exists_isLatticeDatum (hP : P.IsFinitePlace O) (hT : T.I
       map_mul_right_measureH := hη_right
       level := g
       star_level := hg_star
-      closePairs := congruentPairs O g (BesselIndex ϱ κ)
-      isOpen_closePairs := isOpen_congruentPairs hP.isOpen
-      zero_mem_closePairs := zero_mem_congruentPairs O g _
-      isCompact_closure_closePairs := (isCompact_congruentPairs hP.isCompact).closure
+      closePairs := O.congruentPairs g (BesselIndex ϱ κ)
+      isOpen_closePairs := O.isOpen_congruentPairs hP.isOpen
+      zero_mem_closePairs := O.zero_mem_congruentPairs g _
+      isCompact_closure_closePairs := (O.isCompact_congruentPairs hP.isCompact).closure
       box := besselCongruenceSubgroup ϱ T O 1
       isCompact_box := hKc
       measureH_setOf_mul_mem_le_one := fun y ↦

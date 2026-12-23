@@ -466,8 +466,7 @@ theorem exists_det_eq {O : Subring A} (hO : ∀ x ∈ O, star x ∈ O) (F : Hype
   have h := congrArg det hTN
   rw [det_mul, det_one] at h
   -- `det N` is the inverse of `det T` in `O`
-  exact ⟨⟨⟨T.det, h_det T hT⟩, ⟨N.det, h_det N hN⟩, Subtype.ext h,
-    Subtype.ext ((mul_comm _ _).trans h)⟩, rfl⟩
+  exact ⟨Units.mkOfMulEqOne ⟨T.det, h_det T hT⟩ ⟨N.det, h_det N hN⟩ (Subtype.ext h), rfl⟩
 
 /-- An integral hyperbolic basis gives integral floor bases. -/
 theorem floorBasis_mem {O : Subring A} (hF : ∀ i j, F.basisMatrix i j ∈ O) (b : ℕ) (i j) :
@@ -548,10 +547,10 @@ theorem star_middleVector_dotProduct_splitGram_mulVec_floorBasis_mulVec (b : ℕ
     (x : SplitIndex 1 (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m) → A) :
     star (B.middleVector (ϱ := ϱ) (.inl 0)) ⬝ᵥ splitGram ϱ T *ᵥ (B.floorBasis ϱ b *ᵥ x) =
       x (.inr (.inr 0)) := by
-  classical
+  have : DecidableEq (FloorPairs ϱ b m) := Classical.decEq _
   rw [← B.col_floorBasis_first (ϱ := ϱ) b 0, ← mulVec_single_one,
     ← star_dotProduct_conjTranspose_mul_mul_mulVec, B.gram_floorBasis,
-    Pi.star_single, star_one, single_one_dotProduct, splitGram_mulVec_apply_inl]
+    star_single_inl_dotProduct_splitGram_mulVec]
 
 end Pairing
 
