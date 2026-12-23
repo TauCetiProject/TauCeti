@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.SemidirectProduct
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Transport
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.Data.Matrix.Block
 
 /-!
@@ -57,59 +58,67 @@ section Semiring
 
 variable {R : Type v} [Semiring R]
 
-/-- Entries of the matrices of a gauge agree when their labels are equal and their indices have
-equal values. -/
-private theorem val_congr (g : N.gaugeGroup R) {a b c a' b' c' : ι} (ha : a = a') (hb : b = b')
-    (hc : c = c') {i j : Fin (N.N a b c)} {i' j' : Fin (N.N a' b' c')} (hi : (i : ℕ) = i')
-    (hj : (j : ℕ) = j') : (g.val a b c).val i j = (g.val a' b' c').val i' j' := by
+/-- The matrices of a gauge on fusion spaces with equal labels agree after the identifications of
+their index sets with a common `Fin n`. -/
+private theorem reindexGL_congr (g : N.gaugeGroup R) {a b c a' b' c' : ι} (ha : a = a')
+    (hb : b = b') (hc : c = c') {n : ℕ} (h : N.N a b c = n) :
+    (finCongr h).reindexGL R (g.val a b c) =
+      (finCongr (by rw [← ha, ← hb, ← hc, h])).reindexGL R (g.val a' b' c') := by
   subst ha hb hc
-  rw [Fin.ext hi, Fin.ext hj]
+  rfl
 
 /-- Transport of normalized gauges along an isomorphism of fusion rules `σ : N.Equiv N'`: the
 matrix on the fusion space of `a, b, c` is the original one on the fusion space of
 `σ⁻¹ a, σ⁻¹ b, σ⁻¹ c`. -/
 def reindex (σ : N.Equiv N') : N.gaugeGroup R →* N'.gaugeGroup R where
-  toFun g := ⟨fun a b c ↦ Units.map
-      (Matrix.reindexRingEquiv R (σ.symm.finCongr a b c).symm).toRingHom.toMonoidHom
-      (g.val (σ.symm a) (σ.symm b) (σ.symm c)), (mem_gaugeGroup _).mpr <| by
-    have key {a b c : ι} (h : g.val a b c = 1) {n : ℕ} (e : Fin (N.N a b c) ≃ Fin n) :
-        Units.map (Matrix.reindexRingEquiv R e).toRingHom.toMonoidHom (g.val a b c) = 1 := by
-      rw [h, map_one]
-    have hu {u : ι} (hu : u = N.unit) (a : ι) : g.val u a a = 1 ∧ g.val a u a = 1 := by
-      subst hu
-      exact ⟨unit_left g a, unit_right g a⟩
-    exact fun a ↦ ⟨key (hu σ.symm.map_unit _).1 _, key (hu σ.symm.map_unit _).2 _⟩⟩
+  toFun g := ⟨fun a b c ↦ (finCongr (σ.symm.map_N a b c)).reindexGL R
+      (g.val (σ.symm a) (σ.symm b) (σ.symm c)), (mem_gaugeGroup _).mpr fun a ↦ by
+    constructor
+    · rw [reindexGL_congr g σ.symm.map_unit rfl rfl, unit_left, map_one]
+    · rw [reindexGL_congr g rfl σ.symm.map_unit rfl, unit_right, map_one]⟩
   map_one' := Subtype.ext <| funext fun a ↦ funext fun b ↦ funext fun c ↦ map_one _
   map_mul' g h := Subtype.ext <| funext fun a ↦ funext fun b ↦ funext fun c ↦ map_mul _ _ _
+
+private theorem reindex_apply (σ : N.Equiv N') (g : N.gaugeGroup R) (a b c : ι') :
+    (reindex σ g).val a b c = (finCongr (σ.symm.map_N a b c)).reindexGL R
+      (g.val (σ.symm a) (σ.symm b) (σ.symm c)) := rfl
 
 /-- The matrices of a transported gauge. -/
 @[simp]
 theorem reindex_val (σ : N.Equiv N') (g : N.gaugeGroup R) (a b c : ι') :
     ((reindex σ g).val a b c).val = (g.val (σ.symm a) (σ.symm b) (σ.symm c)).val.submatrix
-      (σ.symm.finCongr a b c) (σ.symm.finCongr a b c) := (rfl)
+      (σ.symm.finCongr a b c) (σ.symm.finCongr a b c) := by
+  ext i j
+  simp only [reindex_apply, _root_.Equiv.coe_reindexGL, Matrix.submatrix_apply, finCongr_symm,
+    finCongr_apply, Equiv.finCongr_apply]
 
 /-- The inverse matrices of a transported gauge. -/
-theorem reindex_inv (σ : N.Equiv N') (g : N.gaugeGroup R) (a b c : ι') :
-    ((reindex σ g).val a b c).inv = (g.val (σ.symm a) (σ.symm b) (σ.symm c)).inv.submatrix
-      (σ.symm.finCongr a b c) (σ.symm.finCongr a b c) := (rfl)
+@[simp]
+theorem reindex_inv_val (σ : N.Equiv N') (g : N.gaugeGroup R) (a b c : ι') :
+    (((reindex σ g).val a b c)⁻¹).val =
+      ((g.val (σ.symm a) (σ.symm b) (σ.symm c))⁻¹).val.submatrix
+        (σ.symm.finCongr a b c) (σ.symm.finCongr a b c) := by
+  simpa only [map_inv, Subgroup.coe_inv, Pi.inv_apply] using reindex_val σ g⁻¹ a b c
 
 /-- Transport along the identity does nothing. -/
 @[simp]
 theorem reindex_refl (g : N.gaugeGroup R) : reindex (Equiv.refl N) g = g := by
-  refine Subtype.ext <| funext fun a ↦ funext fun b ↦ funext fun c ↦ Units.ext ?_
-  ext i j
-  rw [reindex_val, Matrix.submatrix_apply]
-  exact val_congr g (by simp) (by simp) (by simp) (Equiv.coe_finCongr _ _) (Equiv.coe_finCongr _ _)
+  refine Subtype.ext <| funext fun a ↦ funext fun b ↦ funext fun c ↦ ?_
+  have h (x : ι) : (Equiv.refl N).symm x = x := by rw [Equiv.symm_refl, Equiv.refl_apply]
+  rw [reindex_apply, reindexGL_congr g (h a) (h b) (h c), finCongr_refl,
+    _root_.Equiv.reindexGL_refl, MulEquiv.refl_apply]
 
 /-- Transport along a composite is the composite of the transports. -/
 @[simp]
 theorem reindex_reindex (σ : N.Equiv N') (τ : N'.Equiv N'') (g : N.gaugeGroup R) :
     reindex τ (reindex σ g) = reindex (σ.trans τ) g := by
-  refine Subtype.ext <| funext fun a ↦ funext fun b ↦ funext fun c ↦ Units.ext ?_
-  ext i j
-  simp only [reindex_val, Matrix.submatrix_apply]
-  exact val_congr g (by simp [← Equiv.coe_toEquiv_symm]) (by simp [← Equiv.coe_toEquiv_symm])
-    (by simp [← Equiv.coe_toEquiv_symm]) (by simp) (by simp)
+  refine Subtype.ext <| funext fun a ↦ funext fun b ↦ funext fun c ↦ ?_
+  have h (x : ι'') : σ.symm (τ.symm x) = (σ.trans τ).symm x := by
+    simp [← Equiv.coe_toEquiv_symm]
+  rw [reindex_apply, reindex_apply, reindex_apply, ← MulEquiv.trans_apply,
+    _root_.Equiv.reindexGL_trans_reindexGL]
+  exact reindexGL_congr g (h a) (h b) (h c)
+    ((σ.symm.map_N _ _ _).trans (τ.symm.map_N _ _ _))
 
 /-- Relabelings act on normalized gauges by group automorphisms. -/
 instance instMulDistribMulAction : MulDistribMulAction (N.Equiv N) (N.gaugeGroup R) where
@@ -126,40 +135,22 @@ end Semiring
 variable [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι'] {R : Type v} [CommSemiring R]
 
 /-- The change of the left composite fusion basis commutes with relabeling. -/
-theorem left_reindex_val (σ : N.Equiv N') (g : N.gaugeGroup R) (a b c d : ι') :
-    (left (reindex σ g) a b c d).val =
-      (left g (σ.symm a) (σ.symm b) (σ.symm c) (σ.symm d)).val.submatrix
-        (σ.symm.leftCongr a b c d) (σ.symm.leftCongr a b c d) := by
-  rw [left_val, left_val, Equiv.coe_leftCongr,
-    Matrix.submatrix_blockDiagonal'_sigmaMap _ (EquivLike.injective σ.symm)]
+theorem left_reindex (σ : N.Equiv N') (g : N.gaugeGroup R) (a b c d : ι') :
+    left (reindex σ g) a b c d = (σ.symm.leftCongr a b c d).symm.reindexGL R
+      (left g (σ.symm a) (σ.symm b) (σ.symm c) (σ.symm d)) := by
+  ext1
+  rw [_root_.Equiv.coe_reindexGL, _root_.Equiv.symm_symm, left_val, left_val,
+    Equiv.coe_leftCongr, Matrix.submatrix_blockDiagonal'_sigmaMap _ (EquivLike.injective σ.symm)]
   simp only [reindex_val, Matrix.kroneckerMap_submatrix_submatrix]
-
-/-- The inverse change of the left composite fusion basis commutes with relabeling. -/
-theorem left_reindex_inv_val (σ : N.Equiv N') (g : N.gaugeGroup R) (a b c d : ι') :
-    ((left (reindex σ g) a b c d)⁻¹).val =
-      ((left g (σ.symm a) (σ.symm b) (σ.symm c) (σ.symm d))⁻¹).val.submatrix
-        (σ.symm.leftCongr a b c d) (σ.symm.leftCongr a b c d) := by
-  rw [left_inv_val, left_inv_val, Equiv.coe_leftCongr,
-    Matrix.submatrix_blockDiagonal'_sigmaMap _ (EquivLike.injective σ.symm)]
-  simp only [reindex_inv, Matrix.kroneckerMap_submatrix_submatrix]
 
 /-- The change of the right composite fusion basis commutes with relabeling. -/
-theorem right_reindex_val (σ : N.Equiv N') (g : N.gaugeGroup R) (a b c d : ι') :
-    (right (reindex σ g) a b c d).val =
-      (right g (σ.symm a) (σ.symm b) (σ.symm c) (σ.symm d)).val.submatrix
-        (σ.symm.rightCongr a b c d) (σ.symm.rightCongr a b c d) := by
-  rw [right_val, right_val, Equiv.coe_rightCongr,
-    Matrix.submatrix_blockDiagonal'_sigmaMap _ (EquivLike.injective σ.symm)]
+theorem right_reindex (σ : N.Equiv N') (g : N.gaugeGroup R) (a b c d : ι') :
+    right (reindex σ g) a b c d = (σ.symm.rightCongr a b c d).symm.reindexGL R
+      (right g (σ.symm a) (σ.symm b) (σ.symm c) (σ.symm d)) := by
+  ext1
+  rw [_root_.Equiv.coe_reindexGL, _root_.Equiv.symm_symm, right_val, right_val,
+    Equiv.coe_rightCongr, Matrix.submatrix_blockDiagonal'_sigmaMap _ (EquivLike.injective σ.symm)]
   simp only [reindex_val, Matrix.kroneckerMap_submatrix_submatrix]
-
-/-- The inverse change of the right composite fusion basis commutes with relabeling. -/
-theorem right_reindex_inv_val (σ : N.Equiv N') (g : N.gaugeGroup R) (a b c d : ι') :
-    ((right (reindex σ g) a b c d)⁻¹).val =
-      ((right g (σ.symm a) (σ.symm b) (σ.symm c) (σ.symm d))⁻¹).val.submatrix
-        (σ.symm.rightCongr a b c d) (σ.symm.rightCongr a b c d) := by
-  rw [right_inv_val, right_inv_val, Equiv.coe_rightCongr,
-    Matrix.submatrix_blockDiagonal'_sigmaMap _ (EquivLike.injective σ.symm)]
-  simp only [reindex_inv, Matrix.kroneckerMap_submatrix_submatrix]
 
 end gaugeGroup
 
@@ -179,9 +170,9 @@ theorem reindex_smul (σ : N.Equiv N') (g : N.gaugeGroup R) (P : FSymbols R N) :
     (g • P).reindex σ = gaugeGroup.reindex σ g • P.reindex σ := by
   ext1
   funext a b c d
-  rw [reindex_F, gaugeGroup.smul_fSymbols_F, gaugeGroup.smul_fSymbols_F, gaugeGroup.change_def,
-    gaugeGroup.change_def, reindex_F, gaugeGroup.left_reindex_val,
-    gaugeGroup.right_reindex_inv_val, Matrix.submatrix_mul_equiv, Matrix.submatrix_mul_equiv]
+  simp only [reindex_F, gaugeGroup.smul_fSymbols_F, gaugeGroup.change_def,
+    gaugeGroup.left_reindex, gaugeGroup.right_reindex, ← map_inv,
+    _root_.Equiv.coe_reindexGL, _root_.Equiv.symm_symm, Matrix.submatrix_mul_equiv]
 
 end FSymbols
 
