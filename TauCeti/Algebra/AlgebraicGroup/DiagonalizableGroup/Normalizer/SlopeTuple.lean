@@ -53,8 +53,7 @@ group of the closed subgroup `D(X)` of `G`. Let `ν` be nonnegative on the simpl
 `ν' = ν + ∑ cᵢ αᵢ^∨` with `cᵢ ≥ 0`, the sum over the simple coroots. Then the slope tuple of `ν` in
 a finite-dimensional representation `V` of `G` lies below that of `ν'`. -/
 theorem dominates_slopeTuple_of_eq_add_sum_coroot' {ι Y : Type*} [Finite ι] [AddCommGroup Y]
-    {P : RootPairing ι ℤ X Y} [P.IsCrystallographic] [P.IsReduced]
-    (b : P.Base)
+    {P : RootPairing ι ℤ X Y} [P.IsReduced] (b : P.Base)
     (hW : ∀ w : P.weylGroup, ∃ σ ∈ weylGroup π hπ,
       ∀ x : X, σ (Multiplicative.ofAdd x) = Multiplicative.ofAdd (w • x))
     (V : Type x) [AddCommGroup V] [Module k V] [Comodule k H V] [FiniteDimensional k V]

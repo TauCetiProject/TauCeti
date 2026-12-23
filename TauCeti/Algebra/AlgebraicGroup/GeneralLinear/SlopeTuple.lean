@@ -12,6 +12,7 @@ import Mathlib.Algebra.Order.Rearrangement
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Weight
 import TauCeti.Algebra.Order.BigOperators.Sum.PrefixSumSign
+import TauCeti.LinearAlgebra.Basis.Fin
 
 /-!
 # Representations of `GLₙ` detect dominance
@@ -30,8 +31,6 @@ group in place of `ℚ`.
 
 ## Main declarations
 
-* `TauCeti.GeneralLinear.tupleCocharacter`: the homomorphism `x ↦ ∑ xₐ νₐ` on the characters of the
-  diagonal torus.
 * `TauCeti.GeneralLinear.slopeTuple`: the decreasing slope tuple of a representation of `GLₙ`.
 * `TauCeti.GeneralLinear.dominates_slopeTuple`: `ν ≤ ν'` gives the inequality of slope tuples in
   every representation.
@@ -56,35 +55,7 @@ namespace TauCeti.GeneralLinear
 
 universe u v
 
-variable {n : ℕ} {M : Type*} [AddCommGroup M]
-
-/-- The homomorphism `x ↦ ∑ xₐ νₐ` on the characters `x = (x₀, …, xₙ₋₁)` of the diagonal torus of
-`GLₙ` that a tuple `ν` in an additive group defines. For an integral tuple it is the cocharacter
-`t ↦ diag(t ^ ν₀, …, t ^ νₙ₋₁)`, and for a rational tuple a rational cocharacter. -/
-noncomputable def tupleCocharacter (ν : Fin n → M) :
-    Multiplicative (ULift.{u} (Fin n) →₀ ℤ) →* Multiplicative M :=
-  AddMonoidHom.toMultiplicative
-    (Finsupp.linearCombination ℤ fun a : ULift.{u} (Fin n) ↦ ν a.down).toAddMonoidHom
-
-/-- The value of the homomorphism of `ν` at the character `x` is `∑ xₐ νₐ`. -/
-theorem toAdd_tupleCocharacter (ν : Fin n → M) (x : Multiplicative (ULift.{u} (Fin n) →₀ ℤ)) :
-    (tupleCocharacter ν x).toAdd = ∑ a, x.toAdd (ULift.up a) • ν a := by
-  rw [tupleCocharacter, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd,
-    LinearMap.toAddMonoidHom_coe, Finsupp.linearCombination_apply]
-  refine (Finsupp.sum_fintype _ _ ?_).trans ?_
-  · exact fun _ ↦ zero_smul ℤ _
-  · exact (Equiv.sum_comp Equiv.ulift.symm
-      fun a : ULift.{u} (Fin n) ↦ x.toAdd a • ν a.down).symm
-
-/-- The value of the homomorphism of `ν` at the `a`-th coordinate character is `νₐ`. -/
-@[simp]
-theorem tupleCocharacter_ofAdd_single (ν : Fin n → M) (a : ULift.{u} (Fin n)) :
-    tupleCocharacter ν (Multiplicative.ofAdd (Finsupp.single a 1)) =
-      Multiplicative.ofAdd (ν a.down) := by
-  rw [tupleCocharacter, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd,
-    LinearMap.toAddMonoidHom_coe, Finsupp.linearCombination_single, one_smul]
-
-variable [LinearOrder M]
+variable {n : ℕ} {M : Type*} [AddCommGroup M] [LinearOrder M]
 variable (k : Type u) [Field k]
 
 section Representation
@@ -156,15 +127,14 @@ theorem slopeTuple_standardComodule {ν : Fin n → M} (hν : Antitone ν) :
       (Multiplicative.ofAdd (Finsupp.single (ULift.up.{u} a) (1 : ℤ))) := by
     rw [Pi.basisFun_apply, ← DiagonalizableGroup.weightSpace_eq_comoduleWeightSpace]
     exact single_mem_weightSpace_diagonalTorus a
-  -- The standard basis, indexed by `Fin (finrank k (Fin n → k))`.
-  let e : Fin (finrank k (Fin n → k)) ≃ Fin n := finCongr (finrank_fin_fun k)
-  have hs : (fun i ↦ (tupleCocharacter ν
-      (Multiplicative.ofAdd (Finsupp.single (ULift.up.{u} (e i)) (1 : ℤ)))).toAdd) =
+  have hs : (fun i ↦ (tupleCocharacter ν (Multiplicative.ofAdd
+      (Finsupp.single (ULift.up.{u} (Fin.cast (finrank_fin_fun k) i)) (1 : ℤ)))).toAdd) =
         ν ∘ Fin.cast (finrank_fin_fun k) :=
-    funext fun i ↦ by rw [tupleCocharacter_ofAdd_single, toAdd_ofAdd]; rfl
-  rw [slopeTuple_def, Comodule.slopeTuple_eq_of_antitone ((Pi.basisFun k (Fin n)).reindex e.symm)
-    (fun i ↦ by rw [Basis.reindex_apply]; exact hb (e i)), hs]
-  exact hs ▸ hν.comp_monotone (Fin.cast_strictMono _).monotone
+    funext fun i ↦ by rw [tupleCocharacter_ofAdd_single, toAdd_ofAdd, Function.comp_apply]
+  rw [slopeTuple_def, (Pi.basisFun k (Fin n)).reindexFinrank.comoduleSlopeTuple_eq_of_antitone
+    (fun i ↦ by rw [Basis.reindexFinrank_apply]; exact hb _)]
+  · exact hs
+  · exact hs ▸ hν.comp_monotone (Fin.cast_strictMono _).monotone
 
 /-- **The standard representation of `GLₙ` detects the dominance order.** -/
 theorem dominates_slopeTuple_standardComodule_iff {ν ν' : Fin n → M}

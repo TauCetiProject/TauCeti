@@ -11,26 +11,30 @@ public import TauCeti.Algebra.Order.BigOperators.Majorization
 /-!
 # The slope tuple of a representation of a diagonalizable group
 
-Let `V` be a finite-dimensional comodule over `k[G]`, that is, a representation of the
-diagonalizable group `D(G)`, and let `ν : G →* Multiplicative M` be a homomorphism to a linearly
-ordered additive group. For `M = ℤ` it is a cocharacter of `D(G)`, and for `M = ℚ` it is a rational
-cocharacter. A weight `g` of `V` has the slope `⟨g, ν⟩ = ν g`, and the **slope tuple** of `V` lists
-the slopes of the weights, with multiplicity, in decreasing order.
+Let `G` be a monoid, let `V` be a finite-dimensional comodule over `k[G]`, and let `ν : G →*
+Multiplicative M` be a homomorphism to a linearly ordered additive monoid. A weight `g` of `V` has
+the slope `⟨g, ν⟩ = ν g`, and the **slope tuple** of `V` lists the slopes of the weights, with
+multiplicity, in decreasing order.
 
-For two homomorphisms `ν` and `ν'` the slope tuples are compared by the dominance order: equal
-totals, and an inequality between the sums of the `r` largest slopes for every `r`. This holds as
-soon as each `g` satisfies `ν g ≤ ν' (σ g)` for some automorphism `σ` of `G` that fixes the formal
-character of `V`. In the applications `σ` is an element of a Weyl group.
+When `G` is a commutative group, `V` is a representation of the diagonalizable group `D(G)`. Then
+`ν` is a cocharacter of `D(G)` for `M = ℤ`, and a rational cocharacter for `M = ℚ`.
+
+Let `G` be a commutative group. For two homomorphisms `ν` and `ν'` to a linearly ordered additive
+group the slope tuples are compared by the dominance order: equal totals, and an inequality between
+the sums of the `r` largest slopes for every `r`. This holds as soon as each `g` satisfies `ν g ≤ ν'
+(σ g)` for some automorphism `σ` of `G` that fixes the formal character of `V`. In the applications
+`σ` is an element of a Weyl group.
 
 ## Main declarations
 
 * `TauCeti.Comodule.slopeTuple`: the slopes of the weights in decreasing order.
-* `TauCeti.Comodule.exists_equiv_slopeTuple_eq`: the slope tuple is a rearrangement of the slopes
-  of any basis of weight vectors, and `TauCeti.Comodule.antitone_slopeTuple`: it is decreasing.
-* `TauCeti.Comodule.dominates_slopeTuple_iff_majorizes`: dominance of slope tuples is majorization
-  of the slopes of any basis of weight vectors.
+* `Module.Basis.exists_equiv_comoduleSlopeTuple_eq`: the slope tuple is a rearrangement of the
+  slopes of any basis of weight vectors, and `TauCeti.Comodule.antitone_slopeTuple`: it is
+  decreasing.
+* `Module.Basis.dominates_comoduleSlopeTuple_iff_majorizes`: dominance of slope tuples is
+  majorization of the slopes of any basis of weight vectors.
 * `TauCeti.Comodule.dominates_slopeTuple_of_forall_exists_mulEquiv`: the comparison of slope tuples
-  through automorphisms that fix the formal character.
+  through automorphisms of a commutative group `G` that fix the formal character.
 
 ## References
 
@@ -72,8 +76,9 @@ theorem antitone_slopeTuple (ν : G →* Multiplicative M) : Antitone (slopeTupl
   exact Tuple.antitone_sortDesc _
 
 /-- **The slope tuple is a rearrangement of the slopes of any basis of weight vectors.** -/
-theorem exists_equiv_slopeTuple_eq {ι : Type*} [Finite ι] (b : Basis ι k V) {wt : ι → G}
-    (hb : ∀ i, b i ∈ weightSpace k G V (wt i)) (ν : G →* Multiplicative M) :
+theorem _root_.Module.Basis.exists_equiv_comoduleSlopeTuple_eq {ι : Type*}
+    (b : Basis ι k V) {wt : ι → G} (hb : ∀ i, b i ∈ weightSpace k G V (wt i))
+    (ν : G →* Multiplicative M) :
     ∃ e : Fin (finrank k V) ≃ ι, ∀ i, slopeTuple k G V ν i = (ν (wt (e i))).toAdd := by
   let wt₀ := (exists_basis_fin_mem_weightSpace k G V).choose_spec.choose
   obtain ⟨e, he⟩ := Basis.exists_equiv_comoduleWeight_eq _
@@ -83,24 +88,27 @@ theorem exists_equiv_slopeTuple_eq {ι : Type*} [Finite ι] (b : Basis ι k V) {
 
 /-- The slope tuple is the tuple of slopes of any basis of weight vectors that is ordered by
 decreasing slopes. -/
-theorem slopeTuple_eq_of_antitone (b : Basis (Fin (finrank k V)) k V) {wt : Fin (finrank k V) → G}
+theorem _root_.Module.Basis.comoduleSlopeTuple_eq_of_antitone
+    (b : Basis (Fin (finrank k V)) k V) {wt : Fin (finrank k V) → G}
     (hb : ∀ i, b i ∈ weightSpace k G V (wt i)) {ν : G →* Multiplicative M}
     (hν : Antitone fun i ↦ (ν (wt i)).toAdd) :
     slopeTuple k G V ν = fun i ↦ (ν (wt i)).toAdd := by
-  obtain ⟨e, he⟩ := exists_equiv_slopeTuple_eq b hb ν
+  obtain ⟨e, he⟩ := b.exists_equiv_comoduleSlopeTuple_eq hb ν
   have h : slopeTuple k G V ν = (fun i ↦ (ν (wt i)).toAdd) ∘ e := funext he
   rw [h]
   exact Tuple.unique_antitone (τ := 1) (h ▸ antitone_slopeTuple k G V ν) hν
 
 /-- The sum of the slopes over any basis of weight vectors is the total of the slope tuple. -/
-theorem sum_slopeTuple {ι : Type*} [Fintype ι] (b : Basis ι k V) {wt : ι → G}
-    (hb : ∀ i, b i ∈ weightSpace k G V (wt i)) (ν : G →* Multiplicative M) :
+theorem _root_.Module.Basis.sum_comoduleSlopeTuple {ι : Type*} [Fintype ι]
+    (b : Basis ι k V) {wt : ι → G} (hb : ∀ i, b i ∈ weightSpace k G V (wt i))
+    (ν : G →* Multiplicative M) :
     ∑ i, slopeTuple k G V ν i = ∑ i, (ν (wt i)).toAdd := by
-  obtain ⟨e, he⟩ := exists_equiv_slopeTuple_eq b hb ν
+  obtain ⟨e, he⟩ := b.exists_equiv_comoduleSlopeTuple_eq hb ν
   exact Fintype.sum_equiv e _ _ he
 
 /-- **Dominance of slope tuples is majorization of the slopes of a basis of weight vectors.** -/
-theorem dominates_slopeTuple_iff_majorizes [IsOrderedAddMonoid M] {ι : Type*} [Fintype ι]
+theorem _root_.Module.Basis.dominates_comoduleSlopeTuple_iff_majorizes [IsOrderedAddMonoid M]
+    {ι : Type*} [Fintype ι]
     (b : Basis ι k V) {wt : ι → G} (hb : ∀ i, b i ∈ weightSpace k G V (wt i))
     (ν ν' : G →* Multiplicative M) :
     Dominates (slopeTuple k G V ν) (slopeTuple k G V ν') ↔
@@ -118,9 +126,9 @@ theorem dominates_slopeTuple_iff_majorizes [IsOrderedAddMonoid M] {ι : Type*} [
 end Monoid
 
 /-- **Comparison of slope tuples through symmetries of the formal character.** Let `ν` and `ν'` be
-homomorphisms from `G` to a linearly ordered additive group. Suppose that for each `g` there is an
-automorphism `σ` of `G` that fixes the formal character of `V` and satisfies `ν g ≤ ν' (σ g)`. Then
-the slope tuple of `V` for `ν` lies below that for `ν'` in the dominance order.
+homomorphisms from a commutative group `G` to a linearly ordered additive group. Suppose that for
+each `g` there is an automorphism `σ` of `G` that fixes the formal character of `V` and satisfies `ν
+g ≤ ν' (σ g)`. Then the slope tuple of `V` for `ν` lies below that for `ν'` in the dominance order.
 
 The automorphism may depend on `g`. The hypothesis is used for the sums of weights in `V`. -/
 theorem dominates_slopeTuple_of_forall_exists_mulEquiv [CommGroup G] {M : Type x} [AddCommGroup M]
@@ -130,7 +138,7 @@ theorem dominates_slopeTuple_of_forall_exists_mulEquiv [CommGroup G] {M : Type x
         (ν g).toAdd ≤ (ν' (σ g)).toAdd) :
     Dominates (slopeTuple k G V ν) (slopeTuple k G V ν') := by
   obtain ⟨ι, _, b, wt, hb⟩ := exists_basis_mem_weightSpace k G V
-  rw [dominates_slopeTuple_iff_majorizes b hb]
+  rw [b.dominates_comoduleSlopeTuple_iff_majorizes hb]
   -- A symmetry `σ` of the formal character permutes the weights of the basis.
   have hperm (σ : MulAut G)
       (hσ : MonoidAlgebra.mapDomain σ (formalCharacter k G V) = formalCharacter k G V) :
