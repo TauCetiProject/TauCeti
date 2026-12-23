@@ -14,12 +14,15 @@ import TauCeti.Topology.Order.IntermediateValue
 /-!
 # Time and metric families for volume normalization
 
-For a smooth metric family on an open time interval `s`, the normalized clock integrates
-the positive metric scale from a reference time `t₀`. For any `t₀`, the clock is smooth
-on `s` and its chosen right inverse `volumeNormalizedTimeInv` is smooth on the image.
-When `t₀ ∈ s`, the clock is strictly increasing, its image is open and the right inverse
-is a two-sided inverse. For `t₀` outside `s`, the integral can be undefined throughout `s`,
-in which case the clock is constant there.
+For a smooth metric family on an open time domain `s`, the normalized clock integrates
+the positive metric scale from a reference time `t₀`. The clock is smooth on `s` for any
+`t₀`, even when `s` is disconnected. Its derivative at `t` equals the metric scale at `t`
+when the closed segment between `t₀` and `t` lies in `s`.
+
+Suppose now that `s` is an open interval. The chosen right inverse `volumeNormalizedTimeInv`
+is smooth on the image. When `t₀ ∈ s`, the clock is strictly increasing, its image is open
+and the right inverse is a two-sided inverse. For `t₀` outside `s`, the integral can be
+undefined throughout `s`, in which case the clock is constant there.
 
 Evaluating the rescaled metrics at the times selected by the right inverse gives a smooth
 family on the image, with the reference volume in positive dimension.
@@ -73,25 +76,27 @@ theorem _root_.Bundle.ContMDiffRiemannianMetric.volumeNormalizedTime_self
 
 section TimeChange
 
-/-- For a smooth metric family on an open interval containing `t₀`, the normalized clock
-runs at the rate prescribed by the metric scale. -/
+/-- If the metric family is smooth on an open set containing the closed segment from
+`t₀` to `t`, the derivative of the normalized clock at `t` equals the metric scale there. -/
 theorem IsSmoothMetricFamilyOn.hasDerivAt_volumeNormalizedTime
     {g₀ : Metric} {g : ℝ → Metric} {s : Set ℝ} {t₀ t : ℝ}
-    (hg : IsSmoothMetricFamilyOn g s) (hs : IsOpen s) (hconv : Convex ℝ s)
-    (ht₀ : t₀ ∈ s) (ht : t ∈ s) :
+    (hg : IsSmoothMetricFamilyOn g s) (hs : IsOpen s) (hseg : uIcc t₀ t ⊆ s) :
     HasDerivAt (volumeNormalizedTime (I := I) (M := M) g₀ g t₀)
       (volumeNormalizationScale (I := I) (M := M) g₀ (g t)) t :=
   (hg.contDiffOn_volumeNormalizationScale hs g₀).continuousOn.hasDerivAt_primitive
-    (hs.mem_nhds ht) (hconv.ordConnected.uIcc_subset ht₀ ht)
+    (hs.mem_nhds (hseg right_mem_uIcc)) hseg
 
-/-- For a smooth metric family on an open interval, the normalized clock is smooth there
+/-- For a smooth metric family on an open time domain, the normalized clock is smooth there
 for any reference time. -/
 theorem IsSmoothMetricFamilyOn.contDiffOn_volumeNormalizedTime
     {g₀ : Metric} {g : ℝ → Metric} {s : Set ℝ} {t₀ : ℝ}
-    (hg : IsSmoothMetricFamilyOn g s) (hs : IsOpen s) (hconv : Convex ℝ s) :
+    (hg : IsSmoothMetricFamilyOn g s) (hs : IsOpen s) :
     ContDiffOn ℝ ∞ (volumeNormalizedTime (I := I) (M := M) g₀ g t₀) s := by
-  exact ((hg.contDiffOn_volumeNormalizationScale hs g₀).contDiffOn_primitive
-    hconv.ordConnected t₀).of_le (by simp)
+  intro t ht
+  obtain ⟨a, b, ht', hab⟩ := mem_nhds_iff_exists_Ioo_subset.mp (hs.mem_nhds ht)
+  have h := ((hg.contDiffOn_volumeNormalizationScale hs g₀).mono hab).contDiffOn_primitive
+    ordConnected_Ioo t₀
+  exact ((h.contDiffAt (isOpen_Ioo.mem_nhds ht')).of_le (by simp)).contDiffWithinAt
 
 /-- For a smooth metric family on an open interval containing `t₀`, the normalized clock
 is strictly increasing there. -/
@@ -110,7 +115,7 @@ theorem IsSmoothMetricFamilyOn.isOpen_image_volumeNormalizedTime
     (hg : IsSmoothMetricFamilyOn g s) (hs : IsOpen s) (hconv : Convex ℝ s) (ht₀ : t₀ ∈ s) :
     IsOpen (volumeNormalizedTime (I := I) (M := M) g₀ g t₀ '' s) :=
   (hg.strictMonoOn_volumeNormalizedTime hs hconv ht₀).injOn.isOpen_image
-    (hg.contDiffOn_volumeNormalizedTime hs hconv).continuousOn hs
+    (hg.contDiffOn_volumeNormalizedTime hs).continuousOn hs
 
 /-- For a smooth metric family on an open interval, the normalized-time image is an
 interval for any reference time. -/

@@ -77,7 +77,7 @@ theorem integral_image_eq_integral_abs_deriv_smul_of_ne_zero (hs : Convex ℝ s)
     (fun x hx ↦ hf'0 x (interior_subset hx))
   have him (p : ℝ → ℝ) : p '' s =ᵐ[volume] p '' interior s := by
     simpa only [sdiff_sdiff_cancel_left interior_subset] using
-      (hs.ordConnected.finite_diff_interior.countable.image_sdiff_ae_eq p s volume).symm
+      (hs.ordConnected.finite_sdiff_interior.countable.image_sdiff_ae_eq p s volume).symm
   have he : s =ᵐ[volume] interior s := by simpa using him id
   rw [setIntegral_congr_set (him f), setIntegral_congr_set he]
   exact integral_image_eq_integral_abs_deriv_smul isOpen_interior.measurableSet hf' hinj g

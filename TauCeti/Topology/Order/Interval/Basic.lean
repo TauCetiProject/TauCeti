@@ -76,7 +76,7 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   set `I`, a closed interval in `I` contains both and is a neighbourhood of `b` within `I`.
 * `Set.OrdConnected.mem_nhds` — an order-connected set is a neighbourhood of every point strictly
   between two of its points.
-* `Set.OrdConnected.finite_diff_interior` — in a linear order with closed rays, an
+* `Set.OrdConnected.finite_sdiff_interior` — in a linear order with closed rays, an
   order-connected set has only finitely many points outside its interior.
 * `TauCeti.continuousOn_Ici_of_forall_Icc` — continuity on `Ici a` from continuity on `Icc a b`
   for every `b ≥ a`.
@@ -360,7 +360,7 @@ theorem _root_.Set.OrdConnected.mem_nhds {α : Type*} [LinearOrder α] [Topologi
 
 /-- In a linear order with closed rays, an order-connected set has only finitely many
 points outside its interior. -/
-theorem _root_.Set.OrdConnected.finite_diff_interior {α : Type*} [LinearOrder α]
+theorem _root_.Set.OrdConnected.finite_sdiff_interior {α : Type*} [LinearOrder α]
     [TopologicalSpace α] [ClosedIicTopology α] [ClosedIciTopology α] {S : Set α}
     (hS : S.OrdConnected) : (S \ interior S).Finite := by
   have hl : {x | IsLeast S x}.Subsingleton := fun _ hx _ hy ↦ IsLeast.unique hx hy
