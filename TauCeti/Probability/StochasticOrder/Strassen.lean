@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
-import Mathlib.Analysis.Convex.Cone.Extension
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
@@ -19,8 +18,10 @@ import Mathlib.MeasureTheory.Measure.FiniteMeasure
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import Mathlib.Probability.Kernel.Composition.MapComap
 import Mathlib.Probability.Kernel.Disintegration.StandardBorel
+import Mathlib.Topology.ContinuousMap.Algebra
 import Mathlib.Topology.MetricSpace.Polish
 import Mathlib.Topology.Order.Lattice
+import TauCeti.Analysis.Convex.Cone.Extension
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Continuous
 import TauCeti.MeasureTheory.Integral.ContinuousMap
@@ -106,29 +107,23 @@ private lemma exists_continuous_affineMap_eq {m : C(K × K, ℝ)}
   | mem m hm =>
     rcases hm with ⟨g, ℓ, rfl⟩
     refine ⟨fun x ↦ g x • (ℓ.toAffineMap - AffineMap.const ℝ E (ℓ (x : E))), ?_, fun x y ↦ ?_⟩
-    · change Continuous fun p : K × E ↦ g p.1 * (ℓ p.2 - ℓ (p.1 : E))
+    · simp only [FunLike.coe_smul, FunLike.coe_sub, LinearMap.coe_toAffineMap,
+        ContinuousLinearMap.coe_coe, AffineMap.const_apply, Pi.smul_apply, Pi.sub_apply,
+        smul_eq_mul]
       fun_prop
     · simp [martingaleTerm]
-  | zero => exact ⟨fun _ ↦ 0, continuous_const, fun _ _ ↦ rfl⟩
+  | zero => exact ⟨fun _ ↦ 0, continuous_const, fun _ _ ↦ by simp⟩
   | add _ _ _ _ h₁ h₂ =>
     rcases h₁ with ⟨a₁, hc₁, heq₁⟩
     rcases h₂ with ⟨a₂, hc₂, heq₂⟩
-    exact ⟨fun x ↦ a₁ x + a₂ x, hc₁.add hc₂, fun x y ↦ by simp [heq₁, heq₂]⟩
+    refine ⟨fun x ↦ a₁ x + a₂ x, ?_, fun x y ↦ by simp [heq₁, heq₂]⟩
+    simp only [FunLike.coe_add, Pi.add_apply]
+    exact hc₁.add hc₂
   | smul c _ _ h =>
     rcases h with ⟨a, hc, heq⟩
-    exact ⟨fun x ↦ c • a x, continuous_const.smul hc, fun x y ↦ by simp [heq]⟩
-
-/-- Embedding `C(K, ℝ)` into `C(K × K, ℝ)` via the first projection. -/
-private def fstCLM (K : Set E) : C(K, ℝ) →ₗ[ℝ] C(K × K, ℝ) where
-  toFun g := ⟨fun p ↦ g p.1, by fun_prop⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-/-- Embedding `C(K, ℝ)` into `C(K × K, ℝ)` via the second projection. -/
-private def sndCLM (K : Set E) : C(K, ℝ) →ₗ[ℝ] C(K × K, ℝ) where
-  toFun h := ⟨fun p ↦ h p.2, by fun_prop⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+    refine ⟨fun x ↦ c • a x, ?_, fun x y ↦ by simp [heq]⟩
+    simp only [FunLike.coe_smul, Pi.smul_apply]
+    exact hc.const_smul c
 
 /-- The set of integrals `∫ g ∂σK` for continuous functions `g : K → ℝ` such that `F (x, y)` is
 bounded above by `g x + m (x, y)` for some `m ∈ martingaleSubspace K`. -/
@@ -238,12 +233,18 @@ private lemma exists_convex_continuous_sandwich [CompactSpace K] [Nonempty K]
     obtain ⟨x, hx, _⟩ := mem_iUnion₂.1 (ht_cov (mem_univ x₀))
     exact ⟨x, hx⟩
   refine ⟨fun z ↦ t.sup' ht (fun x ↦ -(g x + a x z)), ?_, ?_, ?_, ?_⟩
-  · refine ⟨convex_univ, fun u _ v _ _ _ hp hq hpq ↦ Finset.sup'_le ht _ fun x hx ↦ ?_⟩
-    have hc := ((-(AffineMap.const ℝ E (g x) + a x)).convexOn convex_univ).2
-      (mem_univ u) (mem_univ v) hp hq hpq
-    exact hc.trans (add_le_add
-      (mul_le_mul_of_nonneg_left (Finset.le_sup' (fun w ↦ -(g w + a w u)) hx) hp)
-      (mul_le_mul_of_nonneg_left (Finset.le_sup' (fun w ↦ -(g w + a w v)) hx) hq))
+  · have hconv_pt (x : K) : ConvexOn ℝ univ (fun z ↦ -(g x + a x z)) := by
+      have h : ⇑(-(AffineMap.const ℝ E (g x) + a x)) = fun z ↦ -(g x + a x z) := by
+        ext z
+        simp only [FunLike.coe_neg, FunLike.coe_add, AffineMap.const_apply, Pi.neg_apply,
+          Pi.add_apply]
+      exact h ▸ (-(AffineMap.const ℝ E (g x) + a x)).convexOn convex_univ
+    have hsup : ConvexOn ℝ univ (t.sup' ht fun x z ↦ -(g x + a x z)) :=
+      Finset.sup'_induction ht (fun x z ↦ -(g x + a x z)) (fun _ h₁ _ h₂ ↦ h₁.sup h₂)
+        fun x _ ↦ hconv_pt x
+    have hfun : (t.sup' ht fun x z ↦ -(g x + a x z)) = fun z ↦ t.sup' ht (fun x ↦ -(g x + a x z)) :=
+      funext fun z ↦ Finset.sup'_apply ht _ z
+    exact hfun ▸ hsup
   · exact Continuous.finset_sup'_apply ht fun x _ ↦
       (continuous_const.add (ha_cont.comp (continuous_const.prodMk continuous_id))).neg
   · intro y
@@ -252,26 +253,27 @@ private lemma exists_convex_continuous_sandwich [CompactSpace K] [Nonempty K]
     obtain ⟨x, hxt, hzx⟩ := mem_iUnion₂.1 (ht_cov (mem_univ z))
     have hle_φ : -(g x + a x (z : E)) ≤ t.sup' ht (fun w ↦ -(g w + a w (z : E))) :=
       Finset.le_sup' (fun w ↦ -(g w + a w (z : E))) hxt
-    have hlt : g x + a x (z : E) < g z + ε := hzx
+    simp only [V, mem_ofPred_eq] at hzx
     linarith
 
 /-- Key inequality of Strassen's proof: under the convex order, `∫ h dτK` is bounded above by
-`strassenSublinear σK (sndCLM K h)` for every continuous `h : K → ℝ`. -/
+`strassenSublinear σK (h.comp ContinuousMap.snd)` for every continuous `h : K → ℝ`. -/
 private lemma integral_le_strassenSublinear [MeasurableSpace E] [BorelSpace E]
     (hK : IsCompact K) {σK τK : Measure K} [IsProbabilityMeasure σK] [IsProbabilityMeasure τK]
     (horder : ∀ ψ : E → ℝ, ConvexOn ℝ univ ψ → Continuous ψ →
       ∫ x : K, ψ (x : E) ∂σK ≤ ∫ x : K, ψ (x : E) ∂τK)
     (h : C(K, ℝ)) :
-    ∫ y : K, h y ∂τK ≤ strassenSublinear σK (sndCLM K h) := by
+    ∫ y : K, h y ∂τK ≤ strassenSublinear σK (h.comp ContinuousMap.snd) := by
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
   have : Nonempty K := nonempty_of_isProbabilityMeasure σK
-  refine le_csInf (strassenUpperBounds_nonempty σK (sndCLM K h)) ?_
+  refine le_csInf (strassenUpperBounds_nonempty σK (h.comp ContinuousMap.snd)) ?_
   rintro r ⟨g, m, hm, hle, rfl⟩
   obtain ⟨a, ha_cont, ha_eq⟩ := exists_continuous_affineMap_eq hm
   refine le_of_forall_pos_le_add fun ε hε ↦ ?_
   obtain ⟨φ, hφ_conv, hφ_cont, hlow, hupp⟩ := exists_convex_continuous_sandwich ha_cont
     (fun x ↦ (ha_eq x x).trans (martingaleSubspace_diag_eq_zero hm x))
-    (fun x y ↦ by rw [ha_eq x y]; exact hle x y) hε
+    (fun x y ↦ by
+      simpa only [ContinuousMap.comp_apply, ContinuousMap.snd_apply, ← ha_eq x y] using hle x y) hε
   have hφσ := (hφ_cont.comp continuous_subtypeVal).integrable_of_compactSpace (μ := σK)
   have hφτ := (hφ_cont.comp continuous_subtypeVal).integrable_of_compactSpace (μ := τK)
   calc ∫ y : K, h y ∂τK
@@ -291,7 +293,7 @@ private lemma linearMap_properties_of_le_strassenSublinear [CompactSpace K] [Mea
     [OpensMeasurableSpace E] {σK : Measure K} [IsFiniteMeasure σK] {Λ : C(K × K, ℝ) →ₗ[ℝ] ℝ}
     (hΛ_le : ∀ F, Λ F ≤ strassenSublinear σK F) :
     (∀ F, 0 ≤ F → 0 ≤ Λ F) ∧
-      (∀ g : C(K, ℝ), Λ (fstCLM K g) = ∫ x, g x ∂σK) ∧
+      (∀ g : C(K, ℝ), Λ (g.comp ContinuousMap.fst) = ∫ x, g x ∂σK) ∧
       (∀ (g : C(K, ℝ)) (ℓ : StrongDual ℝ E), Λ (martingaleTerm g ℓ) = 0) := by
   refine ⟨fun F hF ↦ ?_, fun g ↦ ?_, fun g ℓ ↦ ?_⟩
   · have hneg : strassenSublinear σK (-F) ≤ 0 := by
@@ -302,12 +304,10 @@ private lemma linearMap_properties_of_le_strassenSublinear [CompactSpace K] [Mea
           exact hF (x, y)
       simpa using this
     linarith [show -Λ F ≤ 0 by simpa [map_neg] using (hΛ_le (-F)).trans hneg]
-  · have h1 : Λ (fstCLM K g) ≤ ∫ x, g x ∂σK :=
-      (hΛ_le _).trans (strassenSublinear_le_integral (Submodule.zero_mem _) fun x y ↦ by
-        simp [fstCLM])
-    have h2 : Λ (-fstCLM K g) ≤ ∫ x, (-g) x ∂σK :=
-      (hΛ_le _).trans (strassenSublinear_le_integral (Submodule.zero_mem _) fun x y ↦ by
-        simp [fstCLM])
+  · have h1 : Λ (g.comp ContinuousMap.fst) ≤ ∫ x, g x ∂σK :=
+      (hΛ_le _).trans (strassenSublinear_le_integral (Submodule.zero_mem _) fun x y ↦ by simp)
+    have h2 : Λ (-(g.comp ContinuousMap.fst)) ≤ ∫ x, (-g) x ∂σK :=
+      (hΛ_le _).trans (strassenSublinear_le_integral (Submodule.zero_mem _) fun x y ↦ by simp)
     simp only [map_neg, FunLike.coe_neg, Pi.neg_apply, integral_neg] at h2
     linarith
   · have hmem : martingaleTerm g ℓ ∈ martingaleSubspace K := Submodule.subset_span ⟨g, ℓ, rfl⟩
@@ -331,35 +331,25 @@ private lemma exists_positive_linearMap_marginals [MeasurableSpace E] [BorelSpac
       ∫ x : K, ψ (x : E) ∂σK ≤ ∫ x : K, ψ (x : E) ∂τK) :
     ∃ Λ : C(K × K, ℝ) →ₗ[ℝ] ℝ,
       (∀ F, 0 ≤ F → 0 ≤ Λ F) ∧
-      (∀ g : C(K, ℝ), Λ (fstCLM K g) = ∫ x, g x ∂σK) ∧
-      (∀ h : C(K, ℝ), Λ (sndCLM K h) = ∫ y, h y ∂τK) ∧
+      (∀ g : C(K, ℝ), Λ (g.comp ContinuousMap.fst) = ∫ x, g x ∂σK) ∧
+      (∀ h : C(K, ℝ), Λ (h.comp ContinuousMap.snd) = ∫ y, h y ∂τK) ∧
       (∀ (g : C(K, ℝ)) (ℓ : StrongDual ℝ E), Λ (martingaleTerm g ℓ) = 0) := by
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  have : Nonempty K := nonempty_of_isProbabilityMeasure σK
-  obtain ⟨x₀⟩ := ‹Nonempty K›
-  have hsnd_inj : Function.Injective (sndCLM K) := fun h₁ h₂ heq ↦
-    ContinuousMap.ext fun y ↦ by simpa [sndCLM] using congrFun (congrArg DFunLike.coe heq) (x₀, y)
-  let e : C(K, ℝ) ≃ₗ[ℝ] LinearMap.range (sndCLM K) := LinearEquiv.ofInjective (sndCLM K) hsnd_inj
-  let Λ₀_lin : LinearMap.range (sndCLM K) →ₗ[ℝ] ℝ :=
-    { toFun f := ∫ y : K, e.symm f y ∂τK
-      map_add' f₁ f₂ := by
-        rw [map_add]
-        exact integral_add (e.symm f₁).continuous.integrable_of_compactSpace
-          (e.symm f₂).continuous.integrable_of_compactSpace
-      map_smul' c f := by rw [map_smul]; exact integral_const_mul c _ }
-  let Λ₀ : C(K × K, ℝ) →ₗ.[ℝ] ℝ := ⟨LinearMap.range (sndCLM K), Λ₀_lin⟩
-  have hΛ₀_le (f : Λ₀.domain) : Λ₀ f ≤ strassenSublinear σK f := by
-    have hf : sndCLM K (e.symm f) = (f : C(K × K, ℝ)) := congrArg Subtype.val (e.apply_symm_apply f)
-    rw [← hf]
-    exact integral_le_strassenSublinear hK horder (e.symm f)
-  obtain ⟨Λ, hΛ_eq, hΛ_le⟩ := exists_extension_of_le_sublinear Λ₀ (strassenSublinear σK)
-    (fun c hc F ↦ strassenSublinear_smul σK c hc F)
-    (fun F₁ F₂ ↦ strassenSublinear_add_le σK F₁ F₂) hΛ₀_le
+  let sndMap : C(K, ℝ) →ₗ[ℝ] C(K × K, ℝ) :=
+    (ContinuousMap.compRightAlgHom ℝ ℝ (ContinuousMap.snd : C(K × K, K))).toLinearMap
+  let intτ : C(K, ℝ) →ₗ[ℝ] ℝ := (ContinuousMap.integralPositiveLinearMap (𝕜 := ℝ) τK).toLinearMap
+  obtain ⟨Λ, hΛ_le, hΛA⟩ := exists_linearMap_le_sublinear_comp_eq sndMap (strassenSublinear σK)
+    (fun c hc F ↦ strassenSublinear_smul σK c hc F) (strassenSublinear_add_le σK) intτ
+    fun h ↦ by
+      simp only [intτ, sndMap, PositiveLinearMap.coe_toLinearMap,
+        ContinuousMap.integralPositiveLinearMap_apply, AlgHom.toLinearMap_apply,
+        ContinuousMap.compRightAlgHom_apply]
+      exact integral_le_strassenSublinear hK horder h
   obtain ⟨hpos, hfst, hmart⟩ := linearMap_properties_of_le_strassenSublinear hΛ_le
   refine ⟨Λ, hpos, hfst, fun h ↦ ?_, hmart⟩
-  have hmem : sndCLM K h ∈ Λ₀.domain := ⟨h, rfl⟩
-  have heq : Λ (sndCLM K h) = ∫ y : K, e.symm ⟨sndCLM K h, hmem⟩ y ∂τK := hΛ_eq ⟨sndCLM K h, hmem⟩
-  rwa [show e.symm ⟨sndCLM K h, hmem⟩ = h from e.symm_apply_apply h] at heq
+  simpa only [sndMap, intτ, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+    ContinuousMap.compRightAlgHom_apply, PositiveLinearMap.coe_toLinearMap,
+    ContinuousMap.integralPositiveLinearMap_apply] using LinearMap.congr_fun hΛA h
 
 /-- If the integrals of `martingaleTerm g ℓ` against `σK ⊗ₘ DK` vanish for all continuous `g`
 and `ℓ ∈ E⋆`, then `DK x` has barycentre `x` for `σK`-a.e. `x`. -/
@@ -396,7 +386,8 @@ private lemma ae_integral_eq_of_forall_integral_martingaleTerm_eq_zero
           integral_const, probReal_univ, one_smul]
       calc ∫ x : K, g x • f x ∂σK
           = ∫ x : K, ∫ y : K, martingaleTerm g.toContinuousMap ℓ (x, y) ∂DK x ∂σK :=
-              integral_congr_ae (ae_of_all _ fun x ↦ (hinner x).symm)
+              integral_congr_ae (ae_of_all _ fun x ↦ by
+                simpa only [smul_eq_mul] using (hinner x).symm)
         _ = ∫ p : K × K, martingaleTerm g.toContinuousMap ℓ p ∂(σK ⊗ₘ DK) :=
               (Measure.integral_compProd hmt).symm
         _ = 0 := hvanish g.toContinuousMap ℓ
@@ -423,23 +414,25 @@ private lemma exists_dilation_of_convexOrder_compact [FiniteDimensional ℝ E]
   have : PolishSpace K := hK.isClosed.polishSpace
   have : Nonempty K := nonempty_of_isProbabilityMeasure σK
   obtain ⟨Λ, hΛ_pos, hΛ_fst, hΛ_snd, hΛ_mart⟩ := exists_positive_linearMap_marginals hK horder
-  obtain ⟨ρ, -, hρ⟩ := LinearMap.exists_regular_integral_eq Λ hΛ_pos
-  have hρ_univ : ρ univ = 1 :=
-    (ENNReal.toReal_eq_one_iff _).1 <| by
-      have hΛ1 : Λ 1 = 1 := by
-        have h1eq : sndCLM K 1 = 1 := by ext; simp [sndCLM]
-        rw [← h1eq, hΛ_snd 1]; simp
-      rw [← measureReal_def]
-      simpa [hΛ1] using hρ 1
-  have : IsProbabilityMeasure ρ := ⟨hρ_univ⟩
+  have hΛ1 : Λ 1 = 1 := by
+    have h1eq : (1 : C(K, ℝ)).comp (ContinuousMap.snd : C(K × K, K)) = 1 := by ext; simp
+    rw [← h1eq, hΛ_snd 1]
+    simp
+  obtain ⟨ρ, _, -, hρ'⟩ := LinearMap.exists_isProbabilityMeasure_integral_eq_div Λ
+    (by rw [hΛ1]; exact one_pos) hΛ_pos
+  have hρ (F : C(K × K, ℝ)) : ∫ p, F p ∂ρ = Λ F := by simpa [hΛ1] using hρ' F
   have hρ_fst : ρ.fst = σK := by
     refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun g ↦ ?_
     rw [Measure.fst, integral_map measurable_fst.aemeasurable g.continuous.aestronglyMeasurable]
-    exact (hρ (fstCLM K g.toContinuousMap)).trans (hΛ_fst g.toContinuousMap)
+    simpa only [ContinuousMap.comp_apply, ContinuousMap.fst_apply,
+      BoundedContinuousFunction.coe_toContinuousMap] using
+      (hρ (g.toContinuousMap.comp ContinuousMap.fst)).trans (hΛ_fst g.toContinuousMap)
   have hρ_snd : ρ.snd = τK := by
     refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun h ↦ ?_
     rw [Measure.snd, integral_map measurable_snd.aemeasurable h.continuous.aestronglyMeasurable]
-    exact (hρ (sndCLM K h.toContinuousMap)).trans (hΛ_snd h.toContinuousMap)
+    simpa only [ContinuousMap.comp_apply, ContinuousMap.snd_apply,
+      BoundedContinuousFunction.coe_toContinuousMap] using
+      (hρ (h.toContinuousMap.comp ContinuousMap.snd)).trans (hΛ_snd h.toContinuousMap)
   let DK : Kernel K K := ρ.condKernel
   have hcomp : σK ⊗ₘ DK = ρ := by
     rw [← hρ_fst]
@@ -447,6 +440,51 @@ private lemma exists_dilation_of_convexOrder_compact [FiniteDimensional ℝ E]
   refine ⟨DK, inferInstance, ?_, ae_integral_eq_of_forall_integral_martingaleTerm_eq_zero
     fun g ℓ ↦ by rw [hcomp, hρ, hΛ_mart]⟩
   rw [← hρ_snd, ← hcomp, Measure.snd_compProd]
+
+/-- Lifts a dilation kernel `DK : Kernel K K` on a measurable subset `K ⊆ E` to a Markov kernel
+`D : Kernel E E` concentrated on `K` along a measurable retraction onto `K`. -/
+private lemma exists_dilation_of_subtype_dilation [MeasurableSpace E] [OpensMeasurableSpace E]
+    [SecondCountableTopology E]
+    (hKm : MeasurableSet K) {σ τ : Measure E} (hσ : σ Kᶜ = 0)
+    {σK τK : Measure K} (hσ_map : σK.map Subtype.val = σ) (hτ_map : τK.map Subtype.val = τ)
+    {k₀ : E} (hk₀ : k₀ ∈ K) (DK : Kernel K K) [IsMarkovKernel DK] (hτK : τK = DK ∘ₘ σK)
+    (hbar : ∀ᵐ x ∂σK, ∫ y : K, (y : E) ∂DK x = (x : E)) :
+    ∃ D : Kernel E E, IsMarkovKernel D ∧ τ = D ∘ₘ σ ∧
+      (∀ s, D s Kᶜ = 0) ∧ ∀ᵐ s ∂σ, ∫ x, x ∂D s = s := by
+  classical
+  let r : E → K := fun s ↦ if hs : s ∈ K then ⟨s, hs⟩ else ⟨k₀, hk₀⟩
+  have hr : Measurable r := by
+    have hval : (fun s : E ↦ (r s : E)) = fun s ↦ if s ∈ K then s else k₀ := by
+      ext s; by_cases hs : s ∈ K <;> simp [r, hs]
+    exact (hval ▸ Measurable.ite hKm measurable_id measurable_const).subtype_mk
+  let D : Kernel E E := (DK.map Subtype.val).comap r hr
+  have : IsMarkovKernel (DK.map Subtype.val) := Kernel.IsMarkovKernel.map DK measurable_subtypeVal
+  have hD_apply (s : E) : D s = (DK (r s)).map Subtype.val := by
+    rw [Kernel.comap_apply, Kernel.map_apply _ measurable_subtypeVal]
+  have hσ_r : σ.map r = σK := by
+    rw [← hσ_map, Measure.map_map hr measurable_subtypeVal]
+    convert Measure.map_id (μ := σK) using 2
+    ext x
+    simp [r]
+  have hcomap : D ∘ₘ σ = (DK.map Subtype.val) ∘ₘ (σ.map r) := by
+    ext s hs
+    rw [Measure.bind_apply hs (Kernel.aemeasurable _),
+      Measure.bind_apply hs (Kernel.aemeasurable _),
+      lintegral_map (Kernel.measurable_coe _ hs) hr]
+    simp_rw [D, Kernel.comap_apply']
+  refine ⟨D, inferInstance, ?_, ?_, ?_⟩
+  · calc τ = τK.map Subtype.val := hτ_map.symm
+      _ = (DK ∘ₘ σK).map Subtype.val := by rw [hτK]
+      _ = (DK.map Subtype.val) ∘ₘ σK := Measure.map_comp σK DK measurable_subtypeVal
+      _ = (DK.map Subtype.val) ∘ₘ (σ.map r) := by rw [hσ_r]
+      _ = D ∘ₘ σ := hcomap.symm
+  · intro s
+    rw [hD_apply, Measure.map_apply measurable_subtypeVal hKm.compl]
+    simp [show (Subtype.val : K → E) ⁻¹' Kᶜ = ∅ by ext x; simp]
+  · filter_upwards [ae_of_ae_map hr.aemeasurable (hσ_r.symm ▸ hbar), mem_ae_iff.2 hσ] with s hs hsK
+    rw [hD_apply, integral_map (f := fun x : E ↦ x) measurable_subtypeVal.aemeasurable
+      aestronglyMeasurable_id, hs]
+    simp [r, hsK]
 
 end StrassenHelpers
 
@@ -480,33 +518,6 @@ theorem exists_dilation_of_convexOrder {E : Type*} [NormedAddCommGroup E] [Norme
       rw [← integral_map measurable_subtypeVal.aemeasurable hψc.aestronglyMeasurable, hσ_map,
         ← integral_map measurable_subtypeVal.aemeasurable hψc.aestronglyMeasurable, hτ_map]
       exact horder ψ hψ hψc
-  classical
-  let r : E → K := fun s ↦ if hs : s ∈ K then ⟨s, hs⟩ else ⟨k₀, hk₀⟩
-  have hr : Measurable r := by
-    have hval : (fun s : E ↦ (r s : E)) = fun s ↦ if s ∈ K then s else k₀ := by
-      ext s; by_cases hs : s ∈ K <;> simp [r, hs]
-    exact (hval ▸ Measurable.ite hKm measurable_id measurable_const).subtype_mk
-  let D : Kernel E E := (DK.map Subtype.val).comap r hr
-  have hD_apply (s : E) : D s = (DK (r s)).map Subtype.val := by
-    rw [Kernel.comap_apply, Kernel.map_apply _ measurable_subtypeVal]
-  have hσ_r : σ.map r = σK := by
-    rw [← hσ_map, Measure.map_map hr measurable_subtypeVal]
-    convert Measure.map_id (μ := σK) using 2; ext x; simp [r]
-  refine ⟨D, ⟨fun s ↦ ⟨by
-    rw [hD_apply, Measure.map_apply measurable_subtypeVal MeasurableSet.univ, preimage_univ,
-      measure_univ]⟩⟩, ?_, ?_, ?_⟩
-  · dsimp only [D]
-    rw [← Kernel.comp_deterministic_eq_comap, ← Measure.comp_assoc,
-      Measure.deterministic_comp_eq_map hr, hσ_r,
-      ← Kernel.deterministic_comp_eq_map measurable_subtypeVal,
-      ← Measure.comp_assoc, ← hτK,
-      Measure.deterministic_comp_eq_map measurable_subtypeVal, hτ_map]
-  · intro s
-    rw [hD_apply, Measure.map_apply measurable_subtypeVal hKm.compl]
-    simp [show (Subtype.val : K → E) ⁻¹' Kᶜ = ∅ by ext x; simp]
-  · filter_upwards [ae_of_ae_map hr.aemeasurable (hσ_r.symm ▸ hbar), mem_ae_iff.2 hσ] with s hs hsK
-    rw [hD_apply, integral_map (f := fun x : E ↦ x) measurable_subtypeVal.aemeasurable
-      aestronglyMeasurable_id, hs]
-    simp [r, hsK]
+  exact exists_dilation_of_subtype_dilation hKm hσ hσ_map hτ_map hk₀ DK hτK hbar
 
 end TauCeti
