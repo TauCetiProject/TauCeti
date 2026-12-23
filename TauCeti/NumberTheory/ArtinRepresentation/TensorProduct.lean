@@ -14,7 +14,7 @@ import TauCeti.RepresentationTheory.Stabilizer
 # Tensor products of Artin representations
 
 `TauCeti.ArtinRep.tprod` realizes multiplication of characters on the algebraic tensor
-product. Use `open scoped TensorProduct.Projective` for its normed space structure.
+product. Use `open scoped TensorProduct.Norms.Projective` for its normed space structure.
 This choice works for arbitrary finite-dimensional normed spaces over the complex numbers.
 
 The Artin field lies in the compositum of the two Artin fields. At any common normal
@@ -29,7 +29,7 @@ public section
 
 noncomputable section
 
-open scoped TensorProduct TensorProduct.Projective
+open scoped TensorProduct TensorProduct.Norms.Projective
 
 namespace TauCeti.ArtinRep
 
