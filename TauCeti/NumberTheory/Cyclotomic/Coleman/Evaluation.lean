@@ -43,8 +43,7 @@ variable (p : ℕ) (R Ω : Type*) [CommRing R] [CommRing Ω] [Algebra R Ω]
 is topologically nilpotent for continuous addition and scalar action. -/
 theorem hasEval_root_zero_sub_one : HasEval (root p R Ω 0 - 1) :=
   hasEval_sub_one_of_pow_prime_pow_eq_one (n := 1) (Ideal.mem_span_singleton_self (p : R))
-    (by simpa only [pow_one] using (isPrimitiveRoot_root_zero p R Ω
-      (HasEnoughRootsOfUnity.exists_isPrimitiveRoot Ω p)).pow_eq_one)
+    (by simpa only [pow_one] using (isPrimitiveRoot_root_zero p R Ω).pow_eq_one)
 
 variable (p : ℕ) [Fact p.Prime] (R Ω : Type*) [CommRing R] [Field Ω] [Algebra R Ω] [IsAlgClosed Ω]
   [IsAdicComplete (Ideal.span {(p : R)}) R]

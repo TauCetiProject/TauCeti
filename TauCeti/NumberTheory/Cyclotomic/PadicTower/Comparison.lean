@@ -11,7 +11,9 @@ public import TauCeti.NumberTheory.Cyclotomic.PadicTower.UnitNormLimit
 public import TauCeti.NumberTheory.Cyclotomic.PadicTower.PowerSeries
 public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.NumberTheory.Padics.Module
 import TauCeti.RingTheory.NormTrace.Evaluation
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
 # Comparing the integral cyclotomic towers over the p-adic integers
@@ -91,25 +93,23 @@ the determinant norm on the integral levels. -/
 
 variable [TopologicalSpace Ω]
 
+theorem continuous_levelEquiv (n : ℕ) : Continuous (levelEquiv p Ω n) := by
+  simp only [Topology.IsInducing.subtypeVal.continuous_iff, Function.comp_def, coe_levelEquiv]
+  fun_prop
+
+theorem continuous_levelEquiv_symm (n : ℕ) : Continuous (levelEquiv p Ω n).symm := by
+  simp only [Topology.IsInducing.subtypeVal.continuous_iff, Function.comp_def, coe_levelEquiv_symm]
+  fun_prop
+
 private noncomputable def piLevelEquiv : (∀ n, (O n)ˣ) ≃ₜ* (∀ n, (S n)ˣ) :=
-  let e (n : ℕ) := Units.mapContinuousMulEquiv (show O n ≃ₜ* S n from
-    { toMulEquiv := (levelEquiv p Ω n).toMulEquiv
-      continuous_toFun := by
-        apply Topology.IsInducing.subtypeVal.continuous_iff.mpr
-        simpa [Function.comp_def] using (continuous_subtypeVal.comp continuous_subtypeVal :
-          Continuous fun x : O n ↦ ((x : K n) : Ω))
-      continuous_invFun := by
-        apply Topology.IsInducing.subtypeVal.continuous_iff.mpr
-        apply Topology.IsInducing.subtypeVal.continuous_iff.mpr
-        simpa [Function.comp_def] using
-          (continuous_subtypeVal : Continuous (Subtype.val : S n → Ω)) })
-  let h := Homeomorph.piCongrRight fun n ↦ (e n).toHomeomorph
-  { toMulEquiv := MulEquiv.piCongrRight fun n ↦ (e n).toMulEquiv
-    continuous_toFun := h.continuous_toFun
-    continuous_invFun := h.continuous_invFun }
+  ContinuousMulEquiv.piCongrRight fun n ↦ Units.mapContinuousMulEquiv
+    ⟨(levelEquiv p Ω n).toMulEquiv, continuous_levelEquiv p Ω n, continuous_levelEquiv_symm p Ω n⟩
 
 private theorem coe_piLevelEquiv (u : ∀ n, (O n)ˣ) (n : ℕ) :
     (piLevelEquiv p Ω u n : S n) = levelEquiv p Ω n (u n) := by
+  rw [piLevelEquiv, ContinuousMulEquiv.piCongrRight_apply, Units.mapContinuousMulEquiv_apply,
+    Units.coe_map]
+  -- The bundled map on this factor has the same underlying function as levelEquiv.
   rfl
 
 private theorem map_unitNormLimit :

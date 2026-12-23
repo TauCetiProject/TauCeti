@@ -40,8 +40,8 @@ Corollary 12(ii), and Rodrigues Jacinto and Williams, *An introduction to p-adic
 L-functions*, Lemma 10.9).
 
 For a coefficient automorphism `σ`, `correctedNorm` applies the inverse coefficient
-action after the norm on units. Its fixed subgroup `twistedNormFixedUnits` gives
-the twisted equation in Coleman, *Division Values in Local Fields*, §IV, and
+action after the norm on units. Its fixed subgroup `correctedNormFixedUnits` gives
+the equation in Coleman, *Division Values in Local Fields*, §IV, and
 Sharifi, *Iwasawa Theory*, §5.4. The norm commutes with coefficient maps between
 `p`-adically complete rings with regular `p`, so these operations can be iterated separately.
 
@@ -49,7 +49,7 @@ Sharifi, *Iwasawa Theory*, §5.4. The norm commutes with coefficient maps betwee
 
 * `PowerSeries.frobeniusNormFixedUnits R p`: the subgroup of units `u` of `R⟦X⟧` with `N u = u`.
 * `PowerSeries.correctedNorm p σ` applies the inverse coefficient action of `σ` after `N` on units.
-* `PowerSeries.twistedNormFixedUnits p σ` is the subgroup of units with `N u = map σ u`.
+* `PowerSeries.correctedNormFixedUnits p σ` is the subgroup of units with `N u = map σ u`.
 
 ## Main results
 
@@ -63,8 +63,8 @@ Sharifi, *Iwasawa Theory*, §5.4. The norm commutes with coefficient maps betwee
 * `PowerSeries.map_norm_frobeniusAlgebra_eq_norm` identifies the specialized norm when the
   scalar maps agree and the powers of the image of `Y` form a basis.
 * `PowerSeries.map_norm_frobeniusAlgebra` gives compatibility with change of coefficients.
-* `PowerSeries.units_map_C_mem_twistedNormFixedUnits_iff` characterizes the constant units
-  satisfying the twisted norm equation by `c ^ p = σ c`.
+* `PowerSeries.units_map_C_mem_correctedNormFixedUnits_iff` says that the corrected norm
+  fixes a constant unit exactly when `c ^ p = σ c`.
 
 ## References
 
@@ -211,39 +211,39 @@ noncomputable def correctedNorm : R⟦X⟧ˣ →* R⟦X⟧ˣ :=
   simp only [correctedNorm, Units.coe_map, MonoidHom.comp_apply, RingHom.coe_toMonoidHom]
 
 /-- The subgroup cut out by `N u = σ u` with σ acting on coefficients. -/
-noncomputable def twistedNormFixedUnits : Subgroup R⟦X⟧ˣ :=
+noncomputable def correctedNormFixedUnits : Subgroup R⟦X⟧ˣ :=
   TauCeti.fixedSubgroup (correctedNorm p σ)
 
 /-- Membership is the fixed-point condition for the corrected norm. -/
-@[simp] theorem mem_twistedNormFixedUnits {u : R⟦X⟧ˣ} :
-    u ∈ twistedNormFixedUnits p σ ↔ correctedNorm p σ u = u := by
-  rw [twistedNormFixedUnits, TauCeti.mem_fixedSubgroup]
+@[simp] theorem mem_correctedNormFixedUnits {u : R⟦X⟧ˣ} :
+    u ∈ correctedNormFixedUnits p σ ↔ correctedNorm p σ u = u := by
+  rw [correctedNormFixedUnits, TauCeti.mem_fixedSubgroup]
 
-/-- The corrected norm fixes the underlying unit of a twisted norm-fixed series. -/
-@[simp] theorem correctedNorm_coe (u : twistedNormFixedUnits p σ) :
+/-- The corrected norm fixes the underlying unit of each member of its fixed subgroup. -/
+@[simp] theorem correctedNorm_coe (u : correctedNormFixedUnits p σ) :
     correctedNorm p σ u = u :=
-  (mem_twistedNormFixedUnits p σ).mp u.property
+  (mem_correctedNormFixedUnits p σ).mp u.property
 
 /-- The corrected norm sends `u` to `v` exactly when `N u = map σ v`. -/
-@[simp] theorem correctedNorm_eq_iff {u v : R⟦X⟧ˣ} :
+theorem correctedNorm_eq_iff {u v : R⟦X⟧ˣ} :
     correctedNorm p σ u = v ↔ N u = map σ.toRingHom v := by
   rw [Units.ext_iff, coe_correctedNorm]
   simp only [PowerSeries.ext_iff, coeff_map, RingEquiv.coe_toRingHom, RingEquiv.symm_apply_eq]
 
-/-- For the identity automorphism the twisted subgroup is `frobeniusNormFixedUnits`. -/
-@[simp] theorem twistedNormFixedUnits_refl :
-    twistedNormFixedUnits p (RingEquiv.refl R) = frobeniusNormFixedUnits R p := by
+/-- For the identity automorphism the fixed subgroup is `frobeniusNormFixedUnits`. -/
+@[simp] theorem correctedNormFixedUnits_refl :
+    correctedNormFixedUnits p (RingEquiv.refl R) = frobeniusNormFixedUnits R p := by
   ext u
-  simp [PowerSeries.ext_iff]
+  simp [correctedNorm_eq_iff, PowerSeries.ext_iff]
 
 variable [Fact p.Prime] [IsAdicComplete (Ideal.span {(p : R)}) R]
 
-/-- A constant unit satisfies the twisted norm equation exactly when the coefficient
+/-- The corrected norm fixes a constant unit exactly when the coefficient
 automorphism sends it to its p-th power. -/
-theorem units_map_C_mem_twistedNormFixedUnits_iff (hp : IsSMulRegular R (p : R)) (c : Rˣ) :
-    Units.map (C : R →+* R⟦X⟧).toMonoidHom c ∈ twistedNormFixedUnits p σ ↔
+theorem units_map_C_mem_correctedNormFixedUnits_iff (hp : IsSMulRegular R (p : R)) (c : Rˣ) :
+    Units.map (C : R →+* R⟦X⟧).toMonoidHom c ∈ correctedNormFixedUnits p σ ↔
       (c : R) ^ p = σ c := by
-  rw [mem_twistedNormFixedUnits, correctedNorm_eq_iff, Units.coe_map,
+  rw [mem_correctedNormFixedUnits, correctedNorm_eq_iff, Units.coe_map,
     RingHom.coe_toMonoidHom, norm_frobeniusAlgebra_C p hp, map_C, C_injective.eq_iff,
     RingEquiv.coe_toRingHom]
 
@@ -253,8 +253,8 @@ theorem units_map_C_mem_frobeniusNormFixedUnits_iff
     (hp : IsSMulRegular R (p : R)) (c : Rˣ) :
     Units.map ((C : R →+* R⟦X⟧) : R →* R⟦X⟧) c ∈ frobeniusNormFixedUnits R p ↔
       c ^ (p - 1) = 1 := by
-  rw [← twistedNormFixedUnits_refl, ← RingHom.toMonoidHom_eq_coe]
-  refine (units_map_C_mem_twistedNormFixedUnits_iff p (RingEquiv.refl R) hp c).trans ?_
+  rw [← correctedNormFixedUnits_refl, ← RingHom.toMonoidHom_eq_coe]
+  refine (units_map_C_mem_correctedNormFixedUnits_iff p (RingEquiv.refl R) hp c).trans ?_
   rw [RingEquiv.refl_apply, ← Units.val_pow_eq_pow_val, ← Units.ext_iff]
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (Fact.out : p.Prime).ne_zero
   rw [pow_succ, mul_eq_right, Nat.add_sub_cancel]

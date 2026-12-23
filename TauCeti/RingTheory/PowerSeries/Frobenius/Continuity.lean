@@ -73,10 +73,10 @@ theorem continuous_correctedNorm (hc : Continuous σ.symm) : Continuous (correct
 
 /-- Over a compact Hausdorff topological ring the fixed units form a compact subgroup
 when the inverse coefficient action is continuous. -/
-theorem compactSpace_twistedNormFixedUnits (hc : Continuous σ.symm) :
-    CompactSpace (twistedNormFixedUnits p σ) := by
-  have he : (twistedNormFixedUnits p σ : Set R⟦X⟧ˣ) = {u | correctedNorm p σ u = u} :=
-    Set.ext fun _ ↦ mem_twistedNormFixedUnits p σ
+theorem compactSpace_correctedNormFixedUnits (hc : Continuous σ.symm) :
+    CompactSpace (correctedNormFixedUnits p σ) := by
+  have he : (correctedNormFixedUnits p σ : Set R⟦X⟧ˣ) = {u | correctedNorm p σ u = u} :=
+    Set.ext fun _ ↦ mem_correctedNormFixedUnits p σ
   apply isCompact_iff_compactSpace.mp
   rw [he]
   exact (isClosed_eq (continuous_correctedNorm p σ hc) continuous_id).isCompact

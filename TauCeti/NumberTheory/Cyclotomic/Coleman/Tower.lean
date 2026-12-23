@@ -46,11 +46,10 @@ noncomputable def root (n : ℕ) : level p R Ω n :=
 theorem adjoin_root_eq_top (n : ℕ) : Algebra.adjoin R {root p R Ω n} = ⊤ :=
   Algebra.adjoin_singleton_subtype_mk_eq_top _
 
-/-- Existence of a primitive p-th root suffices for primitivity at level zero. -/
-theorem isPrimitiveRoot_root_zero (h : ∃ ζ : Ω, IsPrimitiveRoot ζ p) :
-    IsPrimitiveRoot (root p R Ω 0) p := by
-  rw [← IsPrimitiveRoot.coe_submonoidClass_iff, coe_root, compatibleCyclotomicRoot_zero]
-  exact Classical.epsilon_spec h
+/-- The first generator is primitive when the ambient ring has enough p-th roots of unity. -/
+theorem isPrimitiveRoot_root_zero [HasEnoughRootsOfUnity Ω p] :
+    IsPrimitiveRoot (root p R Ω 0) p :=
+  IsPrimitiveRoot.coe_submonoidClass_iff.mp isPrimitiveRoot_compatibleCyclotomicRoot_zero
 
 end Basic
 

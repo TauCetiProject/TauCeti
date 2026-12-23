@@ -124,7 +124,7 @@ local notation "complete" h:max =>
 with p prime and a Frobenius-lifting automorphism. -/
 noncomputable def colemanInterpolation (hp : Prime (p : R)) (σ : R ≃+* R)
     (hσ : TauCeti.DeltaRing.IsFrobeniusLift p σ.toRingHom) :
-    unitNormLimit p R Ω ≃ₜ* twistedNormFixedUnits p σ :=
+    unitNormLimit p R Ω ≃ₜ* correctedNormFixedUnits p σ :=
   haveI := T2Space.of_faithfulSMul R Ω fun _ ↦ continuous_id.smul continuous_const
   haveI := complete hp
   haveI := IsDomain.of_faithfulSMul R Ω
@@ -142,7 +142,7 @@ noncomputable def colemanInterpolation (hp : Prime (p : R)) (σ : R ≃+* R)
 include hp hσ
 
 /-- Inverse interpolation applies the inverse lift of `σ` to the values `n` times. -/
-@[simp] theorem coe_colemanInterpolation_symm (f : twistedNormFixedUnits p σ) (n : ℕ) :
+@[simp] theorem coe_colemanInterpolation_symm (f : correctedNormFixedUnits p σ) (n : ℕ) :
     letI := complete hp
     ((colemanInterpolation p R Ω hp σ hσ).symm f).val n = tw n f := by
   have := T2Space.of_faithfulSMul R Ω fun _ ↦ continuous_id.smul continuous_const

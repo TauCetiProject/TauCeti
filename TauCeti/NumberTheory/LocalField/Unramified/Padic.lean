@@ -13,8 +13,7 @@ public import TauCeti.RingTheory.DeltaRing.Basic
 # Integer Frobenius over the p-adic field
 
 In an unramified local extension of the p-adic field, p is still a uniformizer.
-Arithmetic Frobenius restricts to the integer ring, where it lifts the p-th power
-map on the residue field and sends Teichmüller lifts to their p-th powers.
+On the integer ring, arithmetic Frobenius lifts the p-th power map on the residue field.
 -/
 
 public section

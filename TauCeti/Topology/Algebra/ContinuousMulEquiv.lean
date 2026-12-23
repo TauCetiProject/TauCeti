@@ -198,6 +198,21 @@ theorem _root_.ContinuousMulEquiv.prodCongr_symm (e : M ≃ₜ* M') (e' : N ≃�
     (e.prodCongr e').symm = e.symm.prodCongr e'.symm :=
   (rfl)
 
+variable {ι : Type*} {A B : ι → Type*} [∀ i, Mul (A i)] [∀ i, Mul (B i)]
+  [∀ i, TopologicalSpace (A i)] [∀ i, TopologicalSpace (B i)] (e : ∀ i, A i ≃ₜ* B i)
+
+/-- A family of topological multiplicative isomorphisms acts coordinatewise on products. -/
+def _root_.ContinuousMulEquiv.piCongrRight : (∀ i, A i) ≃ₜ* ∀ i, B i :=
+  { MulEquiv.piCongrRight fun i ↦ (e i).toMulEquiv,
+    Homeomorph.piCongrRight fun i ↦ (e i).toHomeomorph with }
+
+@[simp] theorem _root_.ContinuousMulEquiv.piCongrRight_apply (x : ∀ i, A i) (i : ι) :
+    ContinuousMulEquiv.piCongrRight e x i = e i (x i) := (rfl)
+
+@[simp] theorem _root_.ContinuousMulEquiv.piCongrRight_symm :
+    (ContinuousMulEquiv.piCongrRight e).symm = ContinuousMulEquiv.piCongrRight fun i ↦ (e i).symm :=
+  (rfl)
+
 end ProdCongr
 
 section UniqueProd

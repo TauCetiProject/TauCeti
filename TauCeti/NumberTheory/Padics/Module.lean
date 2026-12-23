@@ -434,6 +434,12 @@ end TauCeti
 
 end IntegralFunctional
 
+/-- The p-adic integers act faithfully on every field extension of the p-adic numbers. -/
+instance (priority := low) PadicInt.faithfulSMul_of_isScalarTower {p : ℕ} [Fact p.Prime]
+    {Ω : Type*} [Field Ω] [Algebra ℚ_[p] Ω] [Algebra ℤ_[p] Ω] [IsScalarTower ℤ_[p] ℚ_[p] Ω] :
+    FaithfulSMul ℤ_[p] Ω :=
+  FaithfulSMul.of_field_isFractionRing ℤ_[p] Ω ℚ_[p] Ω
+
 section RationalLattices
 
 namespace TauCeti

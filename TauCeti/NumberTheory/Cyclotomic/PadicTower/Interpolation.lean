@@ -43,7 +43,7 @@ noncomputable def colemanInterpolation : unitNormLimit p Ω ≃ₜ* frobeniusNor
     ((Coleman.colemanInterpolation p ℤ_[p] Ω PadicInt.prime_p (RingEquiv.refl _)
       (by rw [RingEquiv.toRingHom_refl']; exact isFrobeniusLift_id_padicInt)).trans
       ((ContinuousMulEquiv.refl _).ofSubgroups _ _
-        (by rw [twistedNormFixedUnits_refl]; exact Subgroup.map_id _)))
+        (by rw [correctedNormFixedUnits_refl]; exact Subgroup.map_id _)))
 
 /-- Evaluating the interpolant gives the corresponding coordinate under `levelEquiv`. -/
 @[simp] theorem eval_colemanInterpolation (u : unitNormLimit p Ω) (n : ℕ) :
@@ -67,6 +67,13 @@ noncomputable def colemanInterpolation : unitNormLimit p Ω ≃ₜ* frobeniusNor
     ContinuousMulEquiv.coe_ofSubgroups_apply, ContinuousMulEquiv.refl_apply, h,
     Coleman.colemanInterpolation_signedRoot]
 
+/-- The evaluations at all levels characterize the interpolant among integral series. -/
+theorem colemanInterpolation_eq_iff_eval (u : unitNormLimit p Ω) (f : ℤ_[p]⟦X⟧) :
+    ((colemanInterpolation p Ω u : ℤ_[p]⟦X⟧ˣ) : ℤ_[p]⟦X⟧) = f ↔
+      ∀ n, Coleman.eval p ℤ_[p] Ω (hΩ := NeZero.of_faithfulSMul ℚ_[p] Ω p) n f =
+        levelEquiv p Ω n (u.val n) := by
+  simp [colemanInterpolation, Coleman.colemanInterpolation_eq_iff]
+
 end Topological
 
 variable [NormedField Ω] [NormedAlgebra ℚ_[p] Ω] [IsAlgClosed Ω] [Algebra ℤ_[p] Ω]
@@ -76,8 +83,8 @@ variable [NormedField Ω] [NormedAlgebra ℚ_[p] Ω] [IsAlgClosed Ω] [Algebra �
 theorem colemanInterpolation_eq_iff (u : unitNormLimit p Ω) (f : ℤ_[p]⟦X⟧) :
     ((colemanInterpolation p Ω u : ℤ_[p]⟦X⟧ˣ) : ℤ_[p]⟦X⟧) = f ↔
       ∀ n, powerSeriesEval p Ω n f = (u.val n).val := by
-  simp [colemanInterpolation, Coleman.colemanInterpolation_eq_iff,
-    ← levelEquiv_powerSeriesEval, (levelEquiv p Ω _).injective.eq_iff]
+  simp only [colemanInterpolation_eq_iff_eval, ← levelEquiv_powerSeriesEval,
+    (levelEquiv p Ω _).injective.eq_iff]
 
 /-- Evaluation of the interpolating series recovers each coordinate. -/
 @[simp] theorem powerSeriesEval_colemanInterpolation (u : unitNormLimit p Ω) (n : ℕ) :

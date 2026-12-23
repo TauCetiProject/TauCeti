@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.Frobenius.Norm
-public import TauCeti.RingTheory.DeltaRing.PowerSeries
+public import TauCeti.RingTheory.DeltaRing.Basic
 
 import Mathlib.RingTheory.NormTrace
+import TauCeti.RingTheory.DeltaRing.PowerSeries
 import TauCeti.RingTheory.Norm.Congruence
 import TauCeti.RingTheory.PowerSeries.Frobenius.Trace
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
@@ -208,11 +209,11 @@ theorem eq_of_correctedNorm_eq_self_of_dvd_sub (hp : IsSMulRegular R (p : R))
       (by rwa [pow_one]) n
 
 /-- Among constants congruent to 1 modulo p, only 1 is fixed by the corrected norm. -/
-theorem units_map_C_mem_twistedNormFixedUnits_iff_of_dvd_sub_one
+theorem units_map_C_mem_correctedNormFixedUnits_iff_of_dvd_sub_one
     (hp : IsSMulRegular R (p : R)) (c : Rˣ) (hc : (p : R) ∣ (c : R) - 1) :
-    Units.map (C : R →+* R⟦X⟧).toMonoidHom c ∈ twistedNormFixedUnits p σ ↔
+    Units.map (C : R →+* R⟦X⟧).toMonoidHom c ∈ correctedNormFixedUnits p σ ↔
       c = 1 := by
-  rw [mem_twistedNormFixedUnits]
+  rw [mem_correctedNormFixedUnits]
   refine ⟨fun h ↦ ?_, by rintro rfl; simp⟩
   have e := eq_of_correctedNorm_eq_self_of_dvd_sub p σ hp h (map_one _)
     (by simpa using map_dvd (C : R →+* R⟦X⟧) hc)

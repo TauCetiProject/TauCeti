@@ -38,9 +38,8 @@ Coleman's norm of `f` equals the product of its `p` root translates. -/
 theorem map_frobeniusSubst_norm_eq_prod (f : R⟦X⟧) :
     map incl (frobeniusSubst R p (@Algebra.norm R⟦X⟧ R⟦X⟧ _ _ (frobeniusAlgebra R p) f)) =
       ∏ i : Fin p, eval₂ (C.comp incl) (C (root p R Ω 0 ^ i.val) * (1 + X) - 1) f := by
-  have hζ := isPrimitiveRoot_root_zero p R Ω (HasEnoughRootsOfUnity.exists_isPrimitiveRoot Ω p)
   simpa only [cyclotomicTranslate_apply] using
-    hζ.map_frobeniusSubst_norm_eq_prod_cyclotomicTranslate
+    (isPrimitiveRoot_root_zero p R Ω).map_frobeniusSubst_norm_eq_prod_cyclotomicTranslate
       hp (continuous_algebraMap R S) (hasEval_root_zero_sub_one p R Ω) f
 
 /-- After Frobenius substitution and coefficient extension to the first integral level,
@@ -48,9 +47,8 @@ the trace of `f` equals the sum of its `p` root translates. -/
 theorem map_frobeniusSubst_trace_eq_sum (f : R⟦X⟧) :
     map incl (frobeniusSubst R p (@Algebra.trace R⟦X⟧ R⟦X⟧ _ _ (frobeniusAlgebra R p) f)) =
       ∑ i : Fin p, eval₂ (C.comp incl) (C (root p R Ω 0 ^ i.val) * (1 + X) - 1) f := by
-  have hζ := isPrimitiveRoot_root_zero p R Ω (HasEnoughRootsOfUnity.exists_isPrimitiveRoot Ω p)
   simpa only [cyclotomicTranslate_apply] using
-    hζ.map_frobeniusSubst_trace_eq_sum_cyclotomicTranslate
+    (isPrimitiveRoot_root_zero p R Ω).map_frobeniusSubst_trace_eq_sum_cyclotomicTranslate
       hp (continuous_algebraMap R S) (hasEval_root_zero_sub_one p R Ω) f
 
 end TauCeti.Coleman

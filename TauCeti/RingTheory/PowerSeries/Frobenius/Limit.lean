@@ -41,11 +41,11 @@ section Fixed
 variable [T1Space R]
 
 /-- For T₁ coefficients, the limiting map fixes every unit in the fixed subgroup. -/
-theorem correctedNormLimit_eq_self_of_mem_twistedNormFixedUnits
-    {u : R⟦X⟧ˣ} (hu : u ∈ twistedNormFixedUnits p σ) :
+theorem correctedNormLimit_eq_self_of_mem_correctedNormFixedUnits
+    {u : R⟦X⟧ˣ} (hu : u ∈ correctedNormFixedUnits p σ) :
     correctedNormLimit p σ u = u := by
   rw [correctedNormLimit_def]
-  simp_rw [iterate_fixed ((mem_twistedNormFixedUnits p σ).mp hu)]
+  simp_rw [iterate_fixed ((mem_correctedNormFixedUnits p σ).mp hu)]
   have h := tendsto_nhds_limUnder (f := (atTop : Filter ℕ)) (g := fun _ ↦ u)
     ⟨u, tendsto_const_nhds⟩
   apply Units.ext
@@ -55,11 +55,11 @@ theorem correctedNormLimit_eq_self_of_mem_twistedNormFixedUnits
       h)).symm
 
 @[simp] theorem correctedNormLimit_one : correctedNormLimit p σ 1 = 1 :=
-  correctedNormLimit_eq_self_of_mem_twistedNormFixedUnits p σ (one_mem _)
+  correctedNormLimit_eq_self_of_mem_correctedNormFixedUnits p σ (one_mem _)
 
-@[simp] theorem correctedNormLimit_coe (f : twistedNormFixedUnits p σ) :
+@[simp] theorem correctedNormLimit_coe (f : correctedNormFixedUnits p σ) :
     correctedNormLimit p σ f = f :=
-  correctedNormLimit_eq_self_of_mem_twistedNormFixedUnits p σ f.property
+  correctedNormLimit_eq_self_of_mem_correctedNormFixedUnits p σ f.property
 
 end Fixed
 
@@ -124,10 +124,10 @@ theorem natCast_dvd_correctedNormLimit_sub_self (u : R⟦X⟧ˣ) :
     (p : R⟦X⟧) ∣ ↑(correctedNormLimit p σ u) - (u : R⟦X⟧) := by
   simpa using natCast_pow_succ_dvd_correctedNormLimit_sub_iterate p σ hp hσ u 0
 
-/-- The limit solves the twisted norm equation. -/
-theorem correctedNormLimit_mem_twistedNormFixedUnits (u : R⟦X⟧ˣ) :
-    correctedNormLimit p σ u ∈ twistedNormFixedUnits p σ := by
-  rw [mem_twistedNormFixedUnits]
+/-- The corrected norm fixes the limit. -/
+theorem correctedNormLimit_mem_correctedNormFixedUnits (u : R⟦X⟧ˣ) :
+    correctedNormLimit p σ u ∈ correctedNormFixedUnits p σ := by
+  rw [mem_correctedNormFixedUnits]
   apply Units.ext
   refine eq_of_forall_C_pow_dvd_sub (p : R) fun k ↦ ?_
   have h := natCast_pow_succ_dvd_correctedNormLimit_sub_iterate p σ hp hσ u
@@ -142,8 +142,8 @@ theorem correctedNormLimit_mem_twistedNormFixedUnits (u : R⟦X⟧ˣ) :
 /-- The limit is characterized by the norm equation and one digit of precision. -/
 theorem correctedNormLimit_eq_iff (u v : R⟦X⟧ˣ) :
     correctedNormLimit p σ u = v ↔ correctedNorm p σ v = v ∧ (p : R⟦X⟧) ∣ (v : R⟦X⟧) - u := by
-  have hf := (mem_twistedNormFixedUnits p σ).mp
-    (correctedNormLimit_mem_twistedNormFixedUnits p σ hp hσ u)
+  have hf := (mem_correctedNormFixedUnits p σ).mp
+    (correctedNormLimit_mem_correctedNormFixedUnits p σ hp hσ u)
   have hd := natCast_dvd_correctedNormLimit_sub_self p σ hp hσ u
   refine ⟨by rintro rfl; exact ⟨hf, hd⟩, fun ⟨hv, hdu⟩ ↦ ?_⟩
   apply eq_of_correctedNorm_eq_self_of_dvd_sub p σ hp hf hv
@@ -173,14 +173,14 @@ theorem correctedNormLimit_mul (u v : R⟦X⟧ˣ) :
   exact (tendsto_iterate_correctedNorm p σ hp hσ u).mul
     (tendsto_iterate_correctedNorm p σ hp hσ v)
 
-/-- The continuous multiplicative retraction onto the twisted norm fixed points. -/
+/-- The continuous multiplicative retraction onto the fixed points of the corrected norm. -/
 noncomputable def normRetraction (hp : IsSMulRegular R (p : R))
     (hσ : TauCeti.DeltaRing.IsFrobeniusLift p σ.toRingHom)
-    (hc : Continuous σ.symm) : R⟦X⟧ˣ →ₜ* twistedNormFixedUnits p σ :=
+    (hc : Continuous σ.symm) : R⟦X⟧ˣ →ₜ* correctedNormFixedUnits p σ :=
   ⟨(MonoidHom.mk' (correctedNormLimit p σ) (correctedNormLimit_mul p σ hp hσ)).codRestrict _
     (fun u ↦ by
       rw [MonoidHom.mk'_apply]
-      exact correctedNormLimit_mem_twistedNormFixedUnits p σ hp hσ u),
+      exact correctedNormLimit_mem_correctedNormFixedUnits p σ hp hσ u),
     by
       rw [MonoidHom.toFun_eq_coe]
       apply continuous_induced_rng.mpr
@@ -195,8 +195,8 @@ include hc
   simp only [normRetraction, ContinuousMonoidHom.coe_mk, MonoidHom.codRestrict_apply,
     Subgroup.coe_mk, MonoidHom.mk'_apply]
 
-/-- The retraction restricts to the identity on twisted norm fixed units. -/
-@[simp↓] theorem normRetraction_apply_coe (u : twistedNormFixedUnits p σ) :
+/-- The retraction restricts to the identity on units fixed by the corrected norm. -/
+@[simp↓] theorem normRetraction_apply_coe (u : correctedNormFixedUnits p σ) :
     normRetraction p σ hp hσ hc u = u :=
   Subtype.ext ((coe_normRetraction p σ hp hσ hc u).trans
     (correctedNormLimit_coe p σ u))

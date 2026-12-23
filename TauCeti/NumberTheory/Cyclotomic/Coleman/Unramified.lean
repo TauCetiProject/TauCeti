@@ -29,11 +29,11 @@ variable (p : ℕ) [Fact p.Prime] (E : Type*) [Field E] [ValuativeRel E] [Topolo
 open TauCeti.IsUnramified
 local notation "σ" => AlgEquiv.toRingEquiv (integerFrobenius ℚ_[p] E)
 
-/-- The Teichmüller constants satisfy the twisted norm equation. -/
-theorem units_map_C_teichmuller_mem_twistedNormFixedUnits (a : 𝓀[E]ˣ) :
+/-- The corrected norm fixes the Teichmüller constants. -/
+theorem units_map_C_teichmuller_mem_correctedNormFixedUnits (a : 𝓀[E]ˣ) :
     Units.map (C : 𝒪[E] →+* 𝒪[E]⟦X⟧).toMonoidHom (teichmuller 𝒪[E] a) ∈
-      twistedNormFixedUnits p σ := by
-  rw [units_map_C_mem_twistedNormFixedUnits_iff p _ (.of_ne_zero (prime_natCast p E).ne_zero)]
+      correctedNormFixedUnits p σ := by
+  rw [units_map_C_mem_correctedNormFixedUnits_iff p _ (.of_ne_zero (prime_natCast p E).ne_zero)]
   rw [coe_teichmuller_apply, AlgEquiv.coe_toRingEquiv, integerFrobenius_teichmullerLift,
     _root_.Padic.natCard_residueField]
 
@@ -41,7 +41,8 @@ variable (Ω : Type*) [Field Ω] [IsAlgClosed Ω] [Algebra 𝒪[E] Ω] [Faithful
   [TopologicalSpace Ω] [T2Space Ω] [ContinuousAdd Ω] [ContinuousSMul 𝒪[E] Ω]
 
 /-- The topological interpolation isomorphism for an unramified p-adic field. -/
-noncomputable def unramifiedInterpolation : unitNormLimit p 𝒪[E] Ω ≃ₜ* twistedNormFixedUnits p σ :=
+noncomputable def unramifiedInterpolation :
+    unitNormLimit p 𝒪[E] Ω ≃ₜ* correctedNormFixedUnits p σ :=
   colemanInterpolation p 𝒪[E] Ω (prime_natCast p E) σ (isFrobeniusLift_integerFrobenius p E)
 
 /-- Unramified interpolation specializes Coleman interpolation to arithmetic Frobenius. -/
@@ -77,7 +78,7 @@ theorem unramifiedInterpolation_eq_iff (u : unitNormLimit p 𝒪[E] Ω) (f : �
 /-- Inverse interpolation applies the root-fixing lift of inverse arithmetic Frobenius
 `n` times to the series value at level `n`. -/
 @[simp] theorem coe_unramifiedInterpolation_symm
-    (f : twistedNormFixedUnits p σ) (n : ℕ) :
+    (f : correctedNormFixedUnits p σ) (n : ℕ) :
     ((unramifiedInterpolation p E Ω).symm f).val n =
       twistedEval p 𝒪[E] Ω (hΩ := hpΩ) σ n f := by
   rw [unramifiedInterpolation_def, coe_colemanInterpolation_symm]
@@ -85,7 +86,7 @@ theorem unramifiedInterpolation_eq_iff (u : unitNormLimit p 𝒪[E] Ω) (f : �
 /-- The system attached to a Teichmüller constant has the inverse twists on its coordinates. -/
 @[simp↓] theorem coe_unramifiedInterpolation_symm_teichmuller (a : 𝓀[E]ˣ) (n : ℕ) :
     (((unramifiedInterpolation p E Ω).symm
-      ⟨_, units_map_C_teichmuller_mem_twistedNormFixedUnits p E a⟩).val n : level p 𝒪[E] Ω n) =
+      ⟨_, units_map_C_teichmuller_mem_correctedNormFixedUnits p E a⟩).val n : level p 𝒪[E] Ω n) =
         algebraMap 𝒪[E] (level p 𝒪[E] Ω n)
           ((σ).symm^[n] (teichmullerLift E a)) := by
   have h : Function.Semiconj (algebraMap 𝒪[E] (level p 𝒪[E] Ω n)) (σ).symm

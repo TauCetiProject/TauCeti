@@ -30,13 +30,13 @@ namespace TauCeti.GroupTower
 variable {G : ℕ → Type*} [∀ n, Group (G n)] (r : GroupTower G)
   {R : Type*} [CommRing R] (p : ℕ) (σ : R ≃+* R) (e : ∀ n, R⟦X⟧ˣ →* G n)
   (he : ∀ n u, r n (e (n + 1) u) = e n (correctedNorm p σ u))
-  (hinj : Injective fun u : twistedNormFixedUnits p σ ↦ fun n ↦ e n u)
+  (hinj : Injective fun u : correctedNormFixedUnits p σ ↦ fun n ↦ e n u)
 include he in
-private theorem transition_eval_fixed (n : ℕ) (u : twistedNormFixedUnits p σ) :
-    r n (((e (n + 1)).comp (twistedNormFixedUnits p σ).subtype) u) =
-      ((e n).comp (twistedNormFixedUnits p σ).subtype) u := by
+private theorem transition_eval_fixed (n : ℕ) (u : correctedNormFixedUnits p σ) :
+    r n (((e (n + 1)).comp (correctedNormFixedUnits p σ).subtype) u) =
+      ((e n).comp (correctedNormFixedUnits p σ).subtype) u := by
   simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, he,
-    (mem_twistedNormFixedUnits p σ).mp u.property]
+    (mem_correctedNormFixedUnits p σ).mp u.property]
 
 variable [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace R] [T2Space R]
   (hc : Continuous σ.symm) [Fact p.Prime] [IsAdicComplete (Ideal.span {(p : R)}) R]
@@ -79,13 +79,13 @@ theorem exists_correctedNorm_eq_self_and_eval_eq_proj [T1Space r.lim]
 
 include he hp hσ hc hcont hrange hinj in
 private theorem bijective_lift_fixed [T1Space r.lim] :
-    Bijective (r.lift (fun n ↦ (e n).comp (twistedNormFixedUnits p σ).subtype)
+    Bijective (r.lift (fun n ↦ (e n).comp (correctedNormFixedUnits p σ).subtype)
       (r.transition_eval_fixed p σ e he)) := by
   refine ⟨fun u v h ↦ hinj (funext fun n ↦ ?_), fun x ↦ ?_⟩
   · simpa using congrArg (r.proj n) h
   obtain ⟨v, hv, h⟩ := r.exists_correctedNorm_eq_self_and_eval_eq_proj p σ hc hp hσ
     (fun n ↦ e n) he hcont x (fun n ↦ hrange n (Set.mem_range_self x))
-  refine ⟨⟨v, (mem_twistedNormFixedUnits p σ).mpr hv⟩, r.lim_ext fun n ↦ ?_⟩
+  refine ⟨⟨v, (mem_correctedNormFixedUnits p σ).mpr hv⟩, r.lim_ext fun n ↦ ?_⟩
   simpa using h n
 
 variable [T2Space r.lim]
@@ -97,11 +97,11 @@ noncomputable def colemanInterpolation
     (hp : IsSMulRegular R (p : R)) (hσ : TauCeti.DeltaRing.IsFrobeniusLift p σ.toRingHom)
     (hc : Continuous σ.symm) (hcont : ∀ n, Continuous (e n))
     (hrange : ∀ n, Set.range (r.proj n) ⊆ Set.range (e n))
-    (hinj : Injective fun u : twistedNormFixedUnits p σ ↦ fun n ↦ e n u) :
-    r.lim ≃ₜ* twistedNormFixedUnits p σ :=
-  letI := compactSpace_twistedNormFixedUnits p σ hc
+    (hinj : Injective fun u : correctedNormFixedUnits p σ ↦ fun n ↦ e n u) :
+    r.lim ≃ₜ* correctedNormFixedUnits p σ :=
+  letI := compactSpace_correctedNormFixedUnits p σ hc
   (ContinuousMulEquiv.ofBijectiveOfCompact _
-    (r.continuous_lift (fun n ↦ (e n).comp (twistedNormFixedUnits p σ).subtype)
+    (r.continuous_lift (fun n ↦ (e n).comp (correctedNormFixedUnits p σ).subtype)
       (r.transition_eval_fixed p σ e he) (fun i ↦ (hcont i).comp continuous_subtypeVal))
     (r.bijective_lift_fixed p σ e he hinj hc hp hσ hcont hrange)).symm
 
@@ -111,10 +111,10 @@ noncomputable def colemanInterpolation
     (hp : IsSMulRegular R (p : R)) (hσ : TauCeti.DeltaRing.IsFrobeniusLift p σ.toRingHom)
     (hc : Continuous σ.symm) (hcont : ∀ n, Continuous (e n))
     (hrange : ∀ n, Set.range (r.proj n) ⊆ Set.range (e n))
-    (hinj : Injective fun u : twistedNormFixedUnits p σ ↦ fun n ↦ e n u)
-    (u : twistedNormFixedUnits p σ) (n : ℕ) :
+    (hinj : Injective fun u : correctedNormFixedUnits p σ ↦ fun n ↦ e n u)
+    (u : correctedNormFixedUnits p σ) (n : ℕ) :
     ((r.colemanInterpolation p σ e he hp hσ hc hcont hrange hinj).symm u).val n = e n u := by
-  have := compactSpace_twistedNormFixedUnits p σ hc
+  have := compactSpace_correctedNormFixedUnits p σ hc
   simp [colemanInterpolation]
 
 /-- Evaluating the interpolant recovers the corresponding limit coordinate. -/
@@ -123,7 +123,7 @@ noncomputable def colemanInterpolation
     (hp : IsSMulRegular R (p : R)) (hσ : TauCeti.DeltaRing.IsFrobeniusLift p σ.toRingHom)
     (hc : Continuous σ.symm) (hcont : ∀ n, Continuous (e n))
     (hrange : ∀ n, Set.range (r.proj n) ⊆ Set.range (e n))
-    (hinj : Injective fun u : twistedNormFixedUnits p σ ↦ fun n ↦ e n u)
+    (hinj : Injective fun u : correctedNormFixedUnits p σ ↦ fun n ↦ e n u)
     (x : r.lim) (n : ℕ) :
     e n (r.colemanInterpolation p σ e he hp hσ hc hcont hrange hinj x) = r.proj n x := by
   rw [← r.coe_colemanInterpolation_symm p σ e he hp hσ hc hcont hrange hinj,
