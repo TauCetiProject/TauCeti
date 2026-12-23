@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.LatticeFieldTheory.Correlation
 
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+
 /-!
 # Correlations of short Ising chains, and a single site without spin-flip symmetry
 
@@ -39,13 +41,6 @@ theorem hamiltonian_fin_three (hJ : J s(0, 2) = 0) (φ : Fin 3 → ℝ) :
   simp [hamiltonian_eq_sum_sum, Fin.sum_univ_three, hJ, Sym2.eq_swap (a := (1 : Fin 3)) (b := 0),
     Sym2.eq_swap (a := (2 : Fin 3))]
   ring
-
-/-- For a product of two signs `s`, `exp (t s) = cosh t + s sinh t`. -/
-private theorem exp_mul_of_sign {s : ℝ} (hs : s = 1 ∨ s = -1) (t : ℝ) :
-    Real.exp (t * s) = Real.cosh t + s * Real.sinh t := by
-  rcases hs with rfl | rfl
-  · simp [Real.cosh_add_sinh]
-  · simp [← sub_eq_add_neg, Real.cosh_sub_sinh]
 
 /-- A monomial in three independent signs integrates to `1` if all exponents are even, and to `0`
 otherwise. -/
@@ -83,7 +78,8 @@ private theorem integral_exp_mul_monomial (hJ : J s(0, 2) = 0) (A : Fin 3 → �
       rcases h0 with h | h <;> rcases h1 with h' | h' <;> simp [h, h']
     have h12 : φ 1 * φ 2 = 1 ∨ φ 1 * φ 2 = -1 := by
       rcases h1 with h | h <;> rcases h2 with h' | h' <;> simp [h, h']
-    rw [hamiltonian_fin_three hJ, neg_neg, Real.exp_add, exp_mul_of_sign h01, exp_mul_of_sign h12]
+    rw [hamiltonian_fin_three hJ, neg_neg, Real.exp_add, Real.exp_mul_eq_cosh_add_mul_sinh h01,
+      Real.exp_mul_eq_cosh_add_mul_sinh h12]
     simp only [Fin.prod_univ_three, pow_add, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val]
     ring

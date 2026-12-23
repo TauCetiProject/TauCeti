@@ -24,15 +24,17 @@ transform under the symmetries of the coupling and under the spin flip.
 * `TauCeti.LatticeFieldTheory.IsAdmissible.integrable_gibbsMeasure_of_ae_norm_le`: for admissible
   `ρ`, every a.e.-strongly measurable function dominated a.e. by `C exp (c ∑_x φ_x²)` is integrable
   under every Gibbs measure. In particular
-  `exp (∑_x h_x φ_x + c ∑_x φ_x²)` (`IsAdmissible.integrable_exp_gibbsMeasure`), every monomial
-  (`IsAdmissible.integrable_prod_pow_gibbsMeasure`) and every polynomial
-  (`IsAdmissible.integrable_eval_gibbsMeasure`) in the spins are integrable, and every spin has
-  moments of all orders (`IsAdmissible.memLp_apply_gibbsMeasure`).
+  `exp (∑_x h_x φ_x + c ∑_x φ_x²)` (`IsAdmissible.integrable_exp_quadratic_gibbsMeasure`), every
+  monomial (`IsAdmissible.integrable_prod_pow_gibbsMeasure`) and every polynomial
+  (`IsAdmissible.integrable_mvPolynomial_eval_gibbsMeasure`) in the spins are integrable, and
+  every spin has moments of all orders (`IsAdmissible.memLp_apply_gibbsMeasure`).
 * `TauCeti.LatticeFieldTheory.measurePreserving_comp_perm_gibbsMeasure`: a permutation `g` of the
   sites with `J_{gx,gy} = J_{xy}` for `x ≠ y` preserves the Gibbs measure under `φ ↦ φ ∘ g`;
   `integral_comp_perm_gibbsMeasure` is the resulting invariance of expectations.
 * `TauCeti.LatticeFieldTheory.integral_prod_pow_gibbsMeasure_eq_zero`: for an even single-site
-  measure `⟨φ_A⟩ = 0` whenever `|A| = ∑_x A(x)` is odd.
+  measure `⟨φ_A⟩ = 0` whenever `|A| = ∑_x A(x)` is odd. The Gibbs measure is then invariant under
+  the spin flip (`isNegInvariant_gibbsMeasure`), so `MeasureTheory.integral_eq_zero_of_odd` gives
+  the same for every odd observable.
 
 ## References
 
@@ -82,7 +84,8 @@ theorem integrable_gibbsMeasure_of_ae_norm_le (hρ : IsAdmissible ρ) {J : Sym2 
 
 /-- For an admissible single-site measure, every Gibbs measure integrates
 `exp (∑_x h_x φ_x + c ∑_x φ_x²)`, for every field `h` and every real `c`. -/
-theorem integrable_exp_gibbsMeasure (hρ : IsAdmissible ρ) (J : Sym2 V → ℝ) (h : V → ℝ) (c : ℝ) :
+theorem integrable_exp_quadratic_gibbsMeasure (hρ : IsAdmissible ρ) (J : Sym2 V → ℝ) (h : V → ℝ)
+    (c : ℝ) :
     Integrable (fun φ : V → ℝ ↦ Real.exp (∑ x, h x * φ x + c * ∑ x, φ x ^ 2))
       (gibbsMeasure J ρ) := by
   refine hρ.integrable_gibbsMeasure_of_ae_norm_le (by fun_prop) (Real.exp (∑ x, h x ^ 2 / 4))
@@ -97,7 +100,7 @@ theorem integrable_exp_gibbsMeasure (hρ : IsAdmissible ρ) (J : Sym2 V → ℝ)
 `exp (∑_x h_x φ_x)` of a linear form in the spins. -/
 theorem integrable_exp_sum_mul_gibbsMeasure (hρ : IsAdmissible ρ) (J : Sym2 V → ℝ) (h : V → ℝ) :
     Integrable (fun φ : V → ℝ ↦ Real.exp (∑ x, h x * φ x)) (gibbsMeasure J ρ) := by
-  simpa using hρ.integrable_exp_gibbsMeasure J h 0
+  simpa using hρ.integrable_exp_quadratic_gibbsMeasure J h 0
 
 /-- For an admissible single-site measure, every spin has moments of all orders under every Gibbs
 measure. -/
@@ -131,7 +134,7 @@ theorem integrable_prod_pow_gibbsMeasure (hρ : IsAdmissible ρ) (J : Sym2 V →
 
 /-- For an admissible single-site measure, every polynomial in the spins is integrable under every
 Gibbs measure. -/
-theorem integrable_eval_gibbsMeasure (hρ : IsAdmissible ρ) (J : Sym2 V → ℝ)
+theorem integrable_mvPolynomial_eval_gibbsMeasure (hρ : IsAdmissible ρ) (J : Sym2 V → ℝ)
     (p : MvPolynomial V ℝ) :
     Integrable (fun φ : V → ℝ ↦ MvPolynomial.eval φ p) (gibbsMeasure J ρ) := by
   simp_rw [MvPolynomial.eval_eq']
@@ -161,13 +164,9 @@ total degree `∑_x A(x)` is odd. -/
 theorem integral_prod_pow_gibbsMeasure_eq_zero [SigmaFinite ρ] [ρ.IsNegInvariant]
     (J : Sym2 V → ℝ) {A : V → ℕ} (hA : Odd (∑ x, A x)) :
     ∫ φ, ∏ x, φ x ^ A x ∂gibbsMeasure J ρ = 0 := by
-  rw [integral_gibbsMeasure]
   refine integral_eq_zero_of_odd (ae_of_all _ fun φ ↦ ?_)
-  have hH : hamiltonian J (-φ) = hamiltonian J φ := by simp [hamiltonian_eq_sum_sum]
-  have hφ : ∏ x, (-φ) x ^ A x = -∏ x, φ x ^ A x := by
-    simp_rw [Pi.neg_apply, neg_pow (φ _), prod_mul_distrib, prod_pow_eq_pow_sum, hA.neg_one_pow,
-      neg_one_mul]
-  rw [hH, hφ, smul_neg]
+  simp_rw [Pi.neg_apply, neg_pow (φ _), prod_mul_distrib, prod_pow_eq_pow_sum, hA.neg_one_pow,
+    neg_one_mul]
 
 /-- For an even single-site measure, every spin has mean zero under every Gibbs measure. -/
 @[simp]
