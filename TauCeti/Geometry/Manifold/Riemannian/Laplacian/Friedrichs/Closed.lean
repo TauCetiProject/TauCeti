@@ -10,10 +10,10 @@ public import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Friedrichs.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Laplacian
 public import TauCeti.LinearAlgebra.LinearPMap.Conj
 public import TauCeti.MeasureTheory.Function.Lp.Complexification
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.Constructions
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Friedrichs.Transport
 import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.Operator.Complexification
 
 /-!
 # The Friedrichs Laplacian of a closed manifold
@@ -54,7 +54,7 @@ public section
 
 noncomputable section
 
-open Bundle MeasureTheory WithLp
+open Bundle MeasureTheory
 open scoped ContDiff Manifold InnerProductSpace
 
 namespace TauCeti.Manifold
@@ -182,20 +182,6 @@ private theorem mem_graph_negLaplacian_of_mem_graph_initialNegLaplacian
     compLp_toL2_mem_graph_negLaplacian _ (v := ContMDiffMap.im u.toContMDiffMap)
       (fun x ↦ by simp) (im_complexNegLaplacian I u)⟩
 
-omit [I.Boundaryless] [T2Space M] in
-/-- Membership in the graph of the complexification of `Δ⁺`, read on `L²(M; ℂ)`. -/
-private theorem mem_graph_complexifyL2_negLaplacian_conj_iff
-    {f g : Lp ℂ 2 (riemannianVolume I M)} :
-    (f, g) ∈ ((SobolevH1.negLaplacian I M).complexifyL2.conj
-        (Lp.complexificationEquiv 2 (riemannianVolume I M)).toLinearEquiv).graph ↔
-      ((RCLike.reCLM (K := ℂ)).compLp f, (RCLike.reCLM (K := ℂ)).compLp g) ∈
-          (SobolevH1.negLaplacian I M).graph ∧
-        ((RCLike.imCLM (K := ℂ)).compLp f, (RCLike.imCLM (K := ℂ)).compLp g) ∈
-          (SobolevH1.negLaplacian I M).graph := by
-  rw [LinearPMap.mem_graph_conj_iff]
-  simp only [ContinuousLinearEquiv.coe_symm_toLinearEquiv, Lp.complexificationEquiv_symm_apply,
-    LinearPMap.mem_graph_complexifyL2_iff]
-
 /-- **On a closed manifold, the Friedrichs Laplacian is the complexification of `Δ⁺`**, the
 self-adjoint Laplacian `TauCeti.Manifold.SobolevH1.negLaplacian` on `L²(M; ℝ)`. The two act on the
 same space after `L²(M; ℂ)` is identified with the complexification of `L²(M; ℝ)` through real and
@@ -203,24 +189,17 @@ imaginary parts, by `MeasureTheory.Lp.complexificationEquiv`. -/
 theorem friedrichsNegLaplacian_eq_complexifyL2_conj :
     friedrichsNegLaplacian I M = (SobolevH1.negLaplacian I M).complexifyL2.conj
       (Lp.complexificationEquiv 2 (riemannianVolume I M)).toLinearEquiv := by
-  let U : WithLp 2 (Complexification (Lp ℝ 2 (riemannianVolume I M))) ≃ₗᵢ[ℂ]
-      Lp ℂ 2 (riemannianVolume I M) :=
-    ⟨(Lp.complexificationEquiv 2 (riemannianVolume I M)).toLinearEquiv,
-      Lp.norm_complexificationEquiv_two⟩
-  -- `U` was built from this linear equivalence, so its coercion unfolds to it.
-  have hU : U.toContinuousLinearEquiv.toLinearEquiv =
-      (Lp.complexificationEquiv 2 (riemannianVolume I M)).toLinearEquiv := rfl
-  have hself : IsSelfAdjoint ((SobolevH1.negLaplacian I M).complexifyL2.conj
-      (Lp.complexificationEquiv 2 (riemannianVolume I M)).toLinearEquiv) :=
-    hU ▸ ((LinearPMap.isSelfAdjoint_complexifyL2_iff _).2
-      SobolevH1.isSelfAdjoint_negLaplacian).conj U
   rw [friedrichsNegLaplacian_eq_friedrichsExtension]
   refine (LinearPMap.eq_friedrichsExtension_of_isSelfAdjoint
-    isSymmetricBoundedBelow_initialNegLaplacian dense_domain_initialNegLaplacian hself
-    (LinearPMap.le_of_le_graph fun p hp ↦ mem_graph_complexifyL2_negLaplacian_conj_iff.2
-      (mem_graph_negLaplacian_of_mem_graph_initialNegLaplacian hp)) fun f ↦ ?_).symm
+    isSymmetricBoundedBelow_initialNegLaplacian dense_domain_initialNegLaplacian
+    ((LinearPMap.isSelfAdjoint_complexifyL2_conj_complexificationEquiv_iff _).2
+      SobolevH1.isSelfAdjoint_negLaplacian)
+    (LinearPMap.le_of_le_graph fun p hp ↦
+      (LinearPMap.mem_graph_complexifyL2_conj_complexificationEquiv_iff _).2
+        (mem_graph_negLaplacian_of_mem_graph_initialNegLaplacian hp)) fun f ↦ ?_).symm
   -- The real and imaginary parts of `f` are values of elements of `H¹(M)`.
-  obtain ⟨hre, him⟩ := mem_graph_complexifyL2_negLaplacian_conj_iff.1 (LinearPMap.mem_graph _ f)
+  obtain ⟨hre, him⟩ := (LinearPMap.mem_graph_complexifyL2_conj_complexificationEquiv_iff _).1
+    (LinearPMap.mem_graph _ f)
   obtain ⟨v, hv, -⟩ := SobolevH1.mem_graph_negLaplacian_iff.1 hre
   obtain ⟨w, hw, -⟩ := SobolevH1.mem_graph_negLaplacian_iff.1 him
   obtain ⟨a, ha⟩ := ofRealCLM_compLp_toLp_mem_range_friedrichsInclusion v
@@ -237,7 +216,8 @@ theorem mem_graph_friedrichsNegLaplacian_iff_re_im {f g : Lp ℂ 2 (riemannianVo
           (SobolevH1.negLaplacian I M).graph ∧
         ((RCLike.imCLM (K := ℂ)).compLp f, (RCLike.imCLM (K := ℂ)).compLp g) ∈
           (SobolevH1.negLaplacian I M).graph := by
-  rw [friedrichsNegLaplacian_eq_complexifyL2_conj, mem_graph_complexifyL2_negLaplacian_conj_iff]
+  rw [friedrichsNegLaplacian_eq_complexifyL2_conj,
+    LinearPMap.mem_graph_complexifyL2_conj_complexificationEquiv_iff]
 
 /-- On a closed manifold, `f ∈ L²(M; ℂ)` lies in the domain of the Friedrichs Laplacian exactly
 when its real and imaginary parts lie in the domain of `Δ⁺`. -/
@@ -245,9 +225,8 @@ theorem mem_domain_friedrichsNegLaplacian_iff_re_im {f : Lp ℂ 2 (riemannianVol
     f ∈ (friedrichsNegLaplacian I M).domain ↔
       (RCLike.reCLM (K := ℂ)).compLp f ∈ (SobolevH1.negLaplacian I M).domain ∧
         (RCLike.imCLM (K := ℂ)).compLp f ∈ (SobolevH1.negLaplacian I M).domain := by
-  rw [friedrichsNegLaplacian_eq_complexifyL2_conj, LinearPMap.mem_conj_domain_iff,
-    ContinuousLinearEquiv.coe_symm_toLinearEquiv, Lp.complexificationEquiv_symm_apply,
-    LinearPMap.mem_complexifyL2_domain]
+  rw [friedrichsNegLaplacian_eq_complexifyL2_conj,
+    LinearPMap.mem_domain_complexifyL2_conj_complexificationEquiv_iff]
 
 /-- On a closed manifold, the real part of `Δ_F f` is `Δ⁺ (Re f)`. -/
 theorem reCLM_compLp_friedrichsNegLaplacian (f : (friedrichsNegLaplacian I M).domain) :

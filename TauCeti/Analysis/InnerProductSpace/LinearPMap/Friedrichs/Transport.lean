@@ -19,6 +19,7 @@ carried along with `S` by isometric equivalences.
 
 Let `V : E ≃ E'` be a semilinear isometric equivalence, for instance a unitary map or a complex
 conjugation, which maps the graph of `S` onto that of an operator `S'` on `E'`. Then `V` maps the
+form domain of `S` onto that of `S'` (`LinearPMap.map_mem_range_friedrichsInclusion_iff`), and the
 graph of `S_F` onto that of `S'_F` (`LinearPMap.map_mem_graph_friedrichsExtension_iff`). In
 particular `S_F` commutes with every unitary or antiunitary symmetry of `S`.
 
@@ -31,6 +32,9 @@ form domain.
 ## Main results
 
 * `LinearPMap.apply_mem_range_friedrichsInclusion`: a criterion for the form domain.
+* `LinearPMap.map_friedrichsInclusion_mem_range` and
+  `LinearPMap.map_mem_range_friedrichsInclusion_iff`: transport of the form domain along a
+  semilinear isometric equivalence.
 * `LinearPMap.map_mem_graph_friedrichsExtension_iff`: transport along a semilinear isometric
   equivalence.
 
@@ -82,9 +86,9 @@ variable {𝕜' E' : Type*} [RCLike 𝕜'] [NormedAddCommGroup E'] [InnerProduct
   [CompleteSpace E'] {S' : E' →ₗ.[𝕜'] E'} {γ' : ℝ} {σ : 𝕜 →+* 𝕜'} {σ' : 𝕜' →+* 𝕜}
   [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
 
-/-- If `V` maps the graph of `S` into that of `S'`, then it maps the form domain of `S` into that
-of `S'`: it is bounded for the form norms. -/
-private theorem map_friedrichsInclusion_mem_range (hS : S.IsSymmetricBoundedBelow γ)
+/-- If a semilinear isometric equivalence `V` maps the graph of `S` into that of `S'`, then it maps
+the form domain of `S` into that of `S'`: it is bounded for the form norms. -/
+theorem map_friedrichsInclusion_mem_range (hS : S.IsSymmetricBoundedBelow γ)
     (hS' : S'.IsSymmetricBoundedBelow γ') (V : E ≃ₛₗᵢ[σ] E')
     (hV : ∀ x y, (x, y) ∈ S.graph → (V x, V y) ∈ S'.graph) (u : FriedrichsSpace S γ hS) :
     V (friedrichsInclusion hS u) ∈ Set.range (friedrichsInclusion hS') := by
@@ -117,6 +121,21 @@ private theorem map_friedrichsInclusion_mem_range (hS : S.IsSymmetricBoundedBelo
     (V.continuous.comp (friedrichsInclusion hS).continuous)
     (fun a ↦ congrArg V (friedrichsInclusion_toFriedrichsSpace hS a)) u
 
+/-- **Transport of the form domain.** If a semilinear isometric equivalence `V`, such as a unitary
+map or a complex conjugation, maps the graph of `S` onto the graph of `S'`, then it maps the form
+domain of the Friedrichs extension of `S` onto that of the Friedrichs extension of `S'`. The lower
+bounds from which the two form domains are built need not agree. -/
+theorem map_mem_range_friedrichsInclusion_iff (hS : S.IsSymmetricBoundedBelow γ)
+    (hS' : S'.IsSymmetricBoundedBelow γ') (V : E ≃ₛₗᵢ[σ] E')
+    (hV : ∀ x y, (V x, V y) ∈ S'.graph ↔ (x, y) ∈ S.graph) {x : E} :
+    V x ∈ Set.range (friedrichsInclusion hS') ↔ x ∈ Set.range (friedrichsInclusion hS) := by
+  constructor
+  · rintro ⟨u, hu⟩
+    simpa only [hu, V.symm_apply_apply] using map_friedrichsInclusion_mem_range hS' hS V.symm
+      (fun x y h ↦ by rwa [← hV, V.apply_symm_apply, V.apply_symm_apply]) u
+  · rintro ⟨u, rfl⟩
+    exact map_friedrichsInclusion_mem_range hS hS' V (fun x y ↦ (hV x y).2) u
+
 /-- One inclusion of `LinearPMap.map_mem_graph_friedrichsExtension_iff`. -/
 private theorem map_mem_graph_friedrichsExtension (hS : S.IsSymmetricBoundedBelow γ)
     (hdense : Dense (S.domain : Set E)) (hS' : S'.IsSymmetricBoundedBelow γ')
@@ -125,7 +144,7 @@ private theorem map_mem_graph_friedrichsExtension (hS : S.IsSymmetricBoundedBelo
     (h : (x, y) ∈ (friedrichsExtension hS hdense).graph) :
     (V x, V y) ∈ (friedrichsExtension hS' hdense').graph := by
   obtain ⟨u, rfl, hu⟩ := (mem_graph_friedrichsExtension_iff hS hdense).1 h
-  obtain ⟨u', hu'⟩ := map_friedrichsInclusion_mem_range hS hS' V (fun x y ↦ (hV x y).2) u
+  obtain ⟨u', hu'⟩ := (map_mem_range_friedrichsInclusion_iff hS hS' V hV).2 ⟨u, rfl⟩
   refine (mem_graph_friedrichsExtension_iff hS' hdense').2 ⟨u', hu', fun v ↦
     (denseRange_toFriedrichsSpace hS').induction_on v
       (isClosed_eq (by fun_prop) (by fun_prop)) fun b ↦ ?_⟩
