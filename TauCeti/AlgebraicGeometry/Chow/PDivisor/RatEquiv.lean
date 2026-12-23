@@ -176,9 +176,10 @@ theorem cycle_tame_mul_right [IsNormalScheme X] (y₁ y₂ : X.functionFieldˣ) 
   -- The image of the generic point of the closure of `w` is `w`, a codimension-one point.
   have hw := subschemeι_genericPoint_vanishingIdeal_closure_singleton w.val
   have hw1 : coheight w.val = 1 := Scheme.coheight_eq_one_of_ord_ne_zero (hSx w.property)
+  rw [← hw] at hw1
+  have := IsNormalScheme.isDiscreteValuationRing_stalk _ hw1
   rw [Scheme.tameQuotient_mul_right,
-    Scheme.Hom.restrictFunction_mul _ (by rw [hw]; exact hw1)
-      (by rw [hw]; exact Scheme.ord_tameQuotient _ _ _)
+    Scheme.Hom.restrictFunction_mul _ (by rw [hw]; exact Scheme.ord_tameQuotient _ _ _)
       (by rw [hw]; exact Scheme.ord_tameQuotient _ _ _),
     AlgebraicCycle.div_mul, AlgebraicCycle.map_add, Function.locallyFinsuppWithin.coe_add,
     Pi.add_apply]
@@ -193,9 +194,10 @@ theorem cycle_tame_swap [IsNormalScheme X] (hSy : S ⊆ {w | X.ord (y : X.functi
   refine finsum_congr fun w ↦ ?_
   have hw := subschemeι_genericPoint_vanishingIdeal_closure_singleton w.val
   have hw1 : coheight w.val = 1 := Scheme.coheight_eq_one_of_ord_ne_zero (hSx w.property)
+  rw [← hw] at hw1
+  have := IsNormalScheme.isDiscreteValuationRing_stalk _ hw1
   rw [Scheme.tameQuotient_swap,
-    Scheme.Hom.restrictFunction_inv _ (by rw [hw]; exact hw1)
-      (by rw [hw]; exact Scheme.ord_tameQuotient _ _ _),
+    Scheme.Hom.restrictFunction_inv _ (by rw [hw]; exact Scheme.ord_tameQuotient _ _ _),
     AlgebraicCycle.div_inv, AlgebraicCycle.map_neg, Function.locallyFinsuppWithin.coe_neg,
     Pi.neg_apply]
 
