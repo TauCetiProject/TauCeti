@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsPerfectClosure
 public import Mathlib.RingTheory.Flat.EquationalCriterion
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.RingHom.Flat
+import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.Algebra.CharP.Frobenius.Flat
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.RingHom.Flat
@@ -51,6 +52,10 @@ the perfection of a regular ring of characteristic `p` is flat over it, by Kunz'
 * `TauCeti.exists_surjective_perfectClosure_mvPolynomial`: every map of perfect rings
   `A → B` factors through a perfect polynomial algebra over `A`, followed by a surjection with
   radical kernel.
+* `Ideal.exists_ringHom_perfectField_ker_eq`: every prime ideal of a ring with `p = 0` is the
+  kernel of a map to a perfect field of characteristic `p`.
+* `TauCeti.eq_zero_of_forall_map_perfectField_eq_zero`: an element of a reduced ring of
+  characteristic `p` is zero if it vanishes in every perfect field.
 
 ## References
 
@@ -63,6 +68,8 @@ the perfection of a regular ring of characteristic `p` is flat over it, by Kunz'
 public section
 
 open Module
+
+universe u
 
 section IsPRadical
 
@@ -254,5 +261,30 @@ theorem exists_surjective_perfectClosure_mvPolynomial {A B : Type*} [CommRing A]
   have := isReduced_of_perfectRing B p
   exact ⟨g, hsurj, RingHom.ext fun a ↦ by simp [hg],
     (RingHom.ker_isRadical_iff_reduced_of_surjective hsurj).2 this⟩
+
+/-- Every prime ideal `P` of a ring `A` with `p = 0` is the kernel of a ring map from `A` to a
+perfect field of characteristic `p` in the universe of `A`, namely the perfection of the residue
+field of `P`. -/
+theorem _root_.Ideal.exists_ringHom_perfectField_ker_eq {A : Type u} [CommRing A] (P : Ideal A)
+    [P.IsPrime] {p : ℕ} [Fact p.Prime] (hp : (p : A) = 0) :
+    ∃ (K : Type u) (_ : Field K) (_ : CharP K p) (_ : PerfectRing K p) (φ : A →+* K),
+      RingHom.ker φ = P := by
+  have : CharP P.ResidueField p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr <| by
+    rw [← map_natCast (algebraMap A P.ResidueField), hp, map_zero]
+  refine ⟨PerfectClosure P.ResidueField p, inferInstance, inferInstance, inferInstance,
+    (PerfectClosure.of P.ResidueField p).comp (algebraMap A P.ResidueField), ?_⟩
+  rw [RingHom.ker_comp_of_injective _ (RingHom.injective _), Ideal.ker_algebraMap_residueField]
+
+/-- **Perfect fields detect elements of a reduced ring.** In a reduced ring `A` with `p = 0`, an
+element which vanishes under every ring map from `A` to a perfect field of characteristic `p` is
+zero. The perfect fields may be taken in the universe of `A`: the perfections of the residue fields
+of `A` suffice. -/
+theorem eq_zero_of_forall_map_perfectField_eq_zero {A : Type u} [CommRing A] [IsReduced A] (p : ℕ)
+    [Fact p.Prime] (hp : (p : A) = 0) {a : A}
+    (h : ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A →+* K), φ a = 0) :
+    a = 0 := by
+  refine (nilpotent_iff_mem_prime.mpr fun P hP ↦ ?_).eq_zero
+  obtain ⟨K, _, _, _, φ, rfl⟩ := P.exists_ringHom_perfectField_ker_eq hp
+  exact h φ
 
 end TauCeti
