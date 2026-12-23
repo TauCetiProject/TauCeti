@@ -11,10 +11,11 @@ public import TauCeti.Probability.Process.SimpleProcess.Basic
 # Moving the endpoints of a simple process
 
 Let `V` be a simple process and `φ : ι → ι` a monotone map of the time index. Moving the endpoints
-of the intervals of `V` along `φ` gives the simple process `V.mapTime φ hφ`, with the height
-`V.value (s, t)` on the interval `(φ s, φ t]`. This height is `𝓕 s`-measurable, so the interval is
-only kept if `s ≤ φ s`. Nothing is lost if `φ` moves every time to the right, except possibly
-those after which it is constant:
+of the intervals of `V` along `φ` gives the simple process `V.mapTime φ hφ`, in which the interval
+`(s, t]` of `V` contributes the height `V.value (s, t)` to the interval `(φ s, φ t]`. The heights of
+intervals with the same image are added, and may cancel. The height `V.value (s, t)` is
+`𝓕 s`-measurable, so the interval `(s, t]` is only kept if `s ≤ φ s`. Nothing is lost if `φ` moves
+every time to the right, except possibly those after which it is constant:
 `∀ s t, φ s < φ t → s ≤ φ s`.
 This allows the maps which first stop the time at some `T`, and then move it to the right in
 `[⊥, T]`: they satisfy the condition by `Monotone.le_apply_of_apply_lt_apply`.
@@ -53,8 +54,9 @@ variable {ι Ω E F G : Type*} {mΩ : MeasurableSpace Ω} [NormedAddCommGroup E]
 variable [LinearOrder ι] [OrderBot ι] {𝓕 : Filtration ι mΩ}
 
 /-- **Moving the endpoints of a simple process** along a monotone map `φ` of the time index: the
-height of `V` on `(s, t]` becomes a height on `(φ s, φ t]`. Since it is only known at time `s`, it
-is discarded unless `s ≤ φ s`. The value at `⊥` is unchanged. -/
+height of `V` on `(s, t]` contributes to the height on `(φ s, φ t]`. Since it is only known at time
+`s`, it is discarded unless `s ≤ φ s`. The contributions of intervals with the same image are added.
+The value at `⊥` is unchanged. -/
 def mapTime (V : SimpleProcess E 𝓕) (φ : ι → ι) (hφ : Monotone φ) : SimpleProcess E 𝓕 where
   valueBot := V.valueBot
   value := (V.value.filter fun p ↦ p.1 ≤ φ p.1).mapDomain (Prod.map φ φ)
@@ -93,7 +95,7 @@ variable {φ : ι → ι}
 @[simp] theorem valueBot_mapTime (V : SimpleProcess E 𝓕) (hφ : Monotone φ) :
     (V.mapTime φ hφ).valueBot = V.valueBot := (rfl)
 
-theorem value_mapTime (V : SimpleProcess E 𝓕) (hφ : Monotone φ) :
+@[simp] theorem value_mapTime (V : SimpleProcess E 𝓕) (hφ : Monotone φ) :
     (V.mapTime φ hφ).value =
       (V.value.filter fun p ↦ p.1 ≤ φ p.1).mapDomain (Prod.map φ φ) := (rfl)
 
@@ -132,12 +134,12 @@ theorem mapTime_zero (hφ : Monotone φ) : (0 : SimpleProcess E 𝓕).mapTime φ
 @[simp]
 theorem mapTime_add (V W : SimpleProcess E 𝓕) (hφ : Monotone φ) :
     (V + W).mapTime φ hφ = V.mapTime φ hφ + W.mapTime φ hφ := by
-  ext1 <;> simp [value_mapTime, Finsupp.filter_add, Finsupp.mapDomain_add]
+  ext1 <;> simp [Finsupp.filter_add, Finsupp.mapDomain_add]
 
 @[simp]
 theorem mapTime_smul (c : ℝ) (V : SimpleProcess E 𝓕) (hφ : Monotone φ) :
     (c • V).mapTime φ hφ = c • V.mapTime φ hφ := by
-  ext1 <;> simp [value_mapTime, Finsupp.filter_smul, Finsupp.mapDomain_smul]
+  ext1 <;> simp [Finsupp.filter_smul, Finsupp.mapDomain_smul]
 
 @[simp]
 theorem mapTime_neg (V : SimpleProcess E 𝓕) (hφ : Monotone φ) :
