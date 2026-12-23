@@ -71,7 +71,9 @@ namespace WeilData
 
 open ReproducingModel FramedHermitianSpace
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
+section ThetaFunctional
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
   {s : n → ℤˣ} {s' : n' → ℤˣ} [DecidableEq (InfinitePlace E)]
   {u : (FiniteAdeleRing.integralAdeles (𝓞 E) E)ˣ} (hu : star u * u = -1)
@@ -130,8 +132,7 @@ theorem exists_norm_eq_one_apply_doubledDatum (V : FramedHermitianSpace E s)
 /-- **Forms matching theta functionals on doubled data are lattice invariant**: if `θ` is a theta
 functional of `Hom(V, T)` and a form `Θ` on the data of `Hom(V ⊕ V⁻, T)` satisfies
 `Θ(f ⊠ c D f′) = conj θ(f′) · θ(f)` for all data, then `Θ` is invariant under the rational vectors
-of `Hom(V ⊕ V⁻, T)`. Indeed `c ≠ 0`, and `Θ` is a multiple of a theta functional `Θ₀`: both are
-determined by their values on products `f ⊠ D f′`. -/
+of `Hom(V ⊕ V⁻, T)`. -/
 theorem isLatticeInvariant_of_apply_doubledDatum (V : FramedHermitianSpace E s)
     (T : FramedHermitianSpace E s')
     {ν : Measure (((n' × n → InfiniteAdeleRing E) × (n' × n → 𝔸ᶠ[E])) ⧸
@@ -142,6 +143,8 @@ theorem isLatticeInvariant_of_apply_doubledDatum (V : FramedHermitianSpace E s)
     (hc : ∀ f' f, Θ (W.doubledDatum hu c f' f) = conj (θ f') * θ f) :
     IsLatticeInvariant
       ((V.sum (V.neg (coe_star_mul_self_eq_neg_one hu))).hom T).rationalVectors Θ := by
+  -- `c ≠ 0`, and `Θ` is a multiple of a theta functional `Θ₀`: both are determined by their values
+  -- on products `f ⊠ D f′`.
   obtain ⟨ν₂, Θ₀, _, _, hΘ₀⟩ := W.exists_isProbabilityMeasure_isThetaFunctional
     ((V.sum (V.neg (coe_star_mul_self_eq_neg_one hu))).hom T)
   obtain ⟨c₀, -, h₀⟩ := W.exists_norm_eq_one_apply_doubledDatum hu V T hθ hΘ₀
@@ -177,7 +180,15 @@ theorem isLatticeInvariant_of_apply_doubledDatum (V : FramedHermitianSpace E s)
   rw [hΘ]
   exact hΘ₀.isLatticeInvariant.smul _
 
-variable {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
+end ThetaFunctional
+
+section WeilRep
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
+  {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
+  {s : n → ℤˣ} {s' : n' → ℤˣ} [DecidableEq (InfinitePlace E)]
+  {u : (FiniteAdeleRing.integralAdeles (𝓞 E) E)ˣ} (hu : star u * u = -1)
+  {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
 
 /-- **The split Weil representation on doubled data**: the split Weil representation of
 `G(V ⊕ V⁻) × G(T)` at `(1, x)` acts on the doubled datum of `f′` and `f` by the pair
@@ -232,6 +243,8 @@ theorem apply_splitWeilRep_doubledDatum {c : ℂ}
         W.pairWeilRep s s' a b h₄ h₇ (k, x) v := by
     rw [← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, one_mul, mul_one]
   rw [W.splitWeilRep_doubledDatum hu h₄ h₇ a b, h, h, hc]
+
+end WeilRep
 
 end WeilData
 

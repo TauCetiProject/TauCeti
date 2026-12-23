@@ -45,6 +45,8 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
   Gram matrix `A`.
 * `Matrix.unitaryGroupOf.ofMatrix`: the element of `unitaryGroupOf A` defined by a matrix
   preserving the form, for invertible `A`.
+* `Matrix.unitaryGroupOf.negInvEquiv`: over a ring, the self-inverse bijection `ε ↦ -ε⁻¹` of
+  `unitaryGroupOf A`, pairing `ε` with the `δ` such that `δ * ε = -1`.
 
 ## Main results
 
@@ -61,7 +63,8 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
 * `Matrix.mul_val_apply_eq_apply_of_mem_unitaryGroupOf`: if `g` fixes the basis vector `x`, the
   row `x` of `A * g` is that of `A`.
 * `Matrix.unitaryGroupOf_one`: `unitaryGroupOf 1` is the unitary subgroup of `GL n R`.
-* `Matrix.unitaryGroupOf_neg`: the forms `A` and `-A` have the same unitary group.
+* `Matrix.unitaryGroupOf_neg`: the forms `A` and `-A` have the same unitary group, and
+  `Matrix.neg_mem_unitaryGroupOf_iff`: `-g` preserves the form exactly when `g` does.
 * `Matrix.mem_unitary_iff_commute_of_mem_unitaryGroupOf`: for invertible `A`, an element of
   `unitaryGroupOf A` is unitary exactly when it commutes with `A`.
 * `Matrix.inv_mul_mul_mem_unitaryGroupOf`: conjugation by an invertible `x` pulling the form `A`
@@ -332,6 +335,49 @@ theorem unitaryGroupOf_neg {R : Type*} [Ring R] [StarRing R] (A : Matrix n n R) 
     unitaryGroupOf (-A) = unitaryGroupOf A := by
   ext g
   simp only [mem_unitaryGroupOf_iff, Matrix.mul_neg, Matrix.neg_mul, neg_inj]
+
+section Ring
+
+variable {R : Type*} [Ring R] [StarRing R] {A : Matrix n n R}
+
+/-- The negative `-g` lies in `unitaryGroupOf A` exactly when `g` does. -/
+@[simp]
+theorem neg_mem_unitaryGroupOf_iff {g : GL n R} : -g ∈ unitaryGroupOf A ↔ g ∈ unitaryGroupOf A := by
+  simp only [mem_unitaryGroupOf_iff, Units.val_neg, star_neg, Matrix.neg_mul, Matrix.mul_neg,
+    neg_neg]
+
+namespace unitaryGroupOf
+
+/-- The bijection `ε ↦ -ε⁻¹` of the unitary group of a form over a ring, which is its own inverse.
+It pairs `ε` with the element `δ` such that `δ * ε = -1`. -/
+def negInvEquiv (A : Matrix n n R) : unitaryGroupOf A ≃ unitaryGroupOf A where
+  toFun ε := ⟨-(ε : GL n R)⁻¹, neg_mem_unitaryGroupOf_iff.2 (inv_mem ε.property)⟩
+  invFun δ := ⟨-(δ : GL n R)⁻¹, neg_mem_unitaryGroupOf_iff.2 (inv_mem δ.property)⟩
+  left_inv ε := Subtype.ext (by simp)
+  right_inv δ := Subtype.ext (by simp)
+
+@[simp]
+theorem coe_negInvEquiv (ε : unitaryGroupOf A) : (negInvEquiv A ε : GL n R) = -(ε : GL n R)⁻¹ :=
+  (rfl)
+
+/-- The bijection `ε ↦ -ε⁻¹` is its own inverse. -/
+@[simp]
+theorem negInvEquiv_symm : (negInvEquiv A).symm = negInvEquiv A :=
+  (rfl)
+
+/-- For `δ = -ε⁻¹`, `δ * ε = -1`. -/
+theorem val_negInvEquiv_mul_val (ε : unitaryGroupOf A) :
+    ((negInvEquiv A ε : GL n R) : Matrix n n R) * ((ε : GL n R) : Matrix n n R) = -1 := by
+  rw [coe_negInvEquiv, Units.val_neg, Matrix.neg_mul, Units.inv_mul]
+
+/-- For `δ = -ε⁻¹`, `ε * δ = -1`. -/
+theorem val_mul_val_negInvEquiv (ε : unitaryGroupOf A) :
+    ((ε : GL n R) : Matrix n n R) * ((negInvEquiv A ε : GL n R) : Matrix n n R) = -1 := by
+  rw [coe_negInvEquiv, Units.val_neg, Matrix.mul_neg, Units.mul_inv]
+
+end unitaryGroupOf
+
+end Ring
 
 section CommSemiring
 

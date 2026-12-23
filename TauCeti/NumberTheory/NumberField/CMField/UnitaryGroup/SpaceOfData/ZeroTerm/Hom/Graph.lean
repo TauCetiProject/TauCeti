@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Doubling
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Lagrangian
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic
-import TauCeti.LinearAlgebra.Matrix.Nonsingular.Basic
+import TauCeti.Data.Matrix.Mul
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom.RationalVectors
 
 /-!
@@ -26,7 +26,7 @@ Let `θ` be a theta functional of `Hom(V, T)` and `Θ` a form on the data of `Ho
 is invariant under the rational vectors of `Hom(V ⊕ V⁻, T)`
 (`TauCeti.WeilData.isLatticeInvariant_of_apply_doubledDatum`). The zero term of `Θ` along the graph
 of `δ` at the doubled datum of `f′` and `f` is the matrix coefficient `⟨f′, ω_{a,b}(ε, 1) f⟩` at the
-rational point `ε = −δ⁻¹`.
+rational point `ε = −δ⁻¹` (`Matrix.unitaryGroupOf.negInvEquiv`).
 
 For the proof, let `x_H` be the adelic frame of `Hom(V ⊕ V⁻, T)` and `k_H` the frame `k` of the
 splitting of `Hom(V ⊕ V⁻, T)` induced by the graph splitting. The zero term is the mean of
@@ -89,7 +89,7 @@ private theorem mul_map_graph_frame_mul_fromBlocks {E R : Type*} [Field E] [Star
     mul_fromCols, Matrix.map_neg _ (map_neg φ), Matrix.map_mul]
   congr 1
   · simp only [Matrix.neg_mul, Matrix.mul_neg, Matrix.mul_assoc,
-      mul_mul_cancel_left_of_mul_eq_one (Units.mul_inv x)]
+      mul_mul_of_mul_eq (Units.mul_inv x), Matrix.one_mul]
   · simp only [Matrix.mul_smul, Matrix.neg_mul, Matrix.mul_neg, smul_neg, Matrix.mul_assoc]
 
 section Cover
@@ -162,24 +162,22 @@ private theorem graphCover_surjective : Function.Surjective fun w ↦
   congr 2
   refine Prod.ext ?_ ?_ <;>
   simp only [Matrix.neg_mul, Matrix.mul_neg, neg_neg, Matrix.mul_assoc,
-    mul_mul_cancel_left_of_mul_eq_one (hJT' (algebraMap E (InfiniteAdeleRing E))),
-    mul_mul_cancel_left_of_mul_eq_one (hJT' (algebraMap E 𝔸ᶠ[E])),
-    mul_mul_cancel_left_of_mul_eq_one (hJV' (algebraMap E (InfiniteAdeleRing E))),
-    mul_mul_cancel_left_of_mul_eq_one (hJV' (algebraMap E 𝔸ᶠ[E])),
-    mul_mul_cancel_left_of_mul_eq_one (Units.inv_mul T.frame.1),
-    mul_mul_cancel_left_of_mul_eq_one (Units.inv_mul T.frame.2), Units.inv_mul, Matrix.mul_one]
+    mul_mul_of_mul_eq (hJT' (algebraMap E (InfiniteAdeleRing E))),
+    mul_mul_of_mul_eq (hJT' (algebraMap E 𝔸ᶠ[E])),
+    mul_mul_of_mul_eq (hJV' (algebraMap E (InfiniteAdeleRing E))),
+    mul_mul_of_mul_eq (hJV' (algebraMap E 𝔸ᶠ[E])),
+    mul_mul_of_mul_eq (Units.inv_mul T.frame.1),
+    mul_mul_of_mul_eq (Units.inv_mul T.frame.2), Matrix.one_mul, Units.inv_mul,
+    Matrix.mul_one]
 
 /-- For rational isometries `δ`, `ε` of `V` with `δ ε = −1`, `δᴴ J = −J ε`. -/
 private theorem conjTranspose_mul_gram_of_mul_eq_neg_one {δ ε : unitaryGroupOf V.gram}
     (hδε : ((δ : GL n E) : Matrix n n E) * ((ε : GL n E) : Matrix n n E) = -1) :
     (((δ : GL n E) : Matrix n n E))ᴴ * V.gram = -(V.gram * ((ε : GL n E) : Matrix n n E)) := by
-  have h := mem_unitaryGroupOf_iff.1 δ.property
-  rw [star_eq_conjTranspose] at h
-  calc (((δ : GL n E) : Matrix n n E))ᴴ * V.gram
-      = -((((δ : GL n E) : Matrix n n E))ᴴ * V.gram *
-          (((δ : GL n E) : Matrix n n E) * ((ε : GL n E) : Matrix n n E))) := by
-        rw [hδε, Matrix.mul_neg, Matrix.mul_one, neg_neg]
-    _ = -(V.gram * ((ε : GL n E) : Matrix n n E)) := by rw [← Matrix.mul_assoc, h]
+  have hinv : (((δ : GL n E)⁻¹ : GL n E) : Matrix n n E) = -((ε : GL n E) : Matrix n n E) :=
+    Units.inv_eq_of_mul_eq_one_right (by rw [Matrix.mul_neg, hδε, neg_neg])
+  rw [← star_eq_conjTranspose, ← mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf δ.property, hinv,
+    Matrix.mul_neg]
 
 end Cover
 
@@ -211,10 +209,10 @@ private theorem kVec_graphSplitting {δ ε : unitaryGroupOf V.gram}
         ((((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * T.gram⁻¹.map (algebraMap E _)) *
           B.2)) := by
     refine Prod.ext ?_ ?_ <;>
-    simp only [Matrix.mul_assoc, mul_mul_cancel_left_of_mul_eq_one (Units.mul_inv T.frame.1),
-      mul_mul_cancel_left_of_mul_eq_one (Units.mul_inv T.frame.2),
-      mul_mul_cancel_left_of_mul_eq_one (hJT (algebraMap E (InfiniteAdeleRing E))),
-      mul_mul_cancel_left_of_mul_eq_one (hJT (algebraMap E 𝔸ᶠ[E]))]
+    simp only [Matrix.mul_assoc, mul_mul_of_mul_eq (Units.mul_inv T.frame.1),
+      mul_mul_of_mul_eq (Units.mul_inv T.frame.2),
+      mul_mul_of_mul_eq (hJT (algebraMap E (InfiniteAdeleRing E))),
+      mul_mul_of_mul_eq (hJT (algebraMap E 𝔸ᶠ[E])), Matrix.one_mul]
   have hδJ := conjTranspose_mul_gram_of_mul_eq_neg_one V hδε
   rw [graphCover_adelicUncurry, negSource_equiv_symm_apply, ← map_inv, Prod.inv_mk, inv_one,
     adelicUnitaryGroup.onHom_smul_adelicUncurry]
@@ -277,6 +275,7 @@ theorem zeroTerm_graphSplitting_doubledDatum (a b : normOneAutomorphicCharacters
     (graphCover V T).continuous (graphCover_surjective V T) (graphCover_le V T) f'
     (W.pairWeilRep s s' a b h₄ h₇ (V.rationalEmbedding ε, 1) f)
   rw [← W.dataHeisenbergRep_eq (pairSigns s' s)] at hlift
+  simp only [ContinuousAddMonoidHom.coe_toAddMonoidHom, AddMonoidHom.coe_ofClass] at hlift
   rw [Matrix.IsLagrangian.zeroTerm_eq_mixedValue_zero T W
       (V.graphSplitting (coe_star_mul_self_eq_neg_one hu) δ).isLagrangian_lagrangian hΘ
       (V.graphSplitting (coe_star_mul_self_eq_neg_one hu) δ) rfl μ,
@@ -292,7 +291,6 @@ theorem zeroTerm_graphSplitting_doubledDatum (a b : normOneAutomorphicCharacters
     ← W.apply_dataHeisenbergRep_pairWeilRep_of_mem_rationalPoints (a := a) (b := b) (h₄ := h₄)
       (h₇ := h₇) hθ.isLatticeInvariant (V.rationalEmbedding_mem_rationalPoints ε)
       (one_mem _)]
-  rfl
 
 /-- **The zero term along a graph at doubled Weil translates.** With `Θ`, `θ`, `c`, `δ`, `ε` as
 in `TauCeti.WeilData.zeroTerm_graphSplitting_doubledDatum`, the zero term of `Θ` along the graph
