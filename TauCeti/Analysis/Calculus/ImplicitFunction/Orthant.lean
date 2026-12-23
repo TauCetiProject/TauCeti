@@ -11,6 +11,7 @@ public import Mathlib.Topology.OpenPartialHomeomorph.IsImage
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.TangentCone.Real
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Retraction
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Within
 import TauCeti.Analysis.InnerProductSpace.Projection.MetricProj
 
 /-!
@@ -21,11 +22,12 @@ derivative `D` within `Q` at a point `x`. The coordinates that vanish at `x` cut
 `Q` through `x`, whose tangent space is `{v | ∀ i, x i = 0 → v i = 0}`. If `D` maps this space onto
 the target, then `f` is, near `x` in `Q`, the affine map `z ↦ f x + D (z - x)` up to a `C^n` change
 of coordinates that preserves `Q` and fixes the coordinates that vanish at `x`
-(`ContDiffOn.exists_openPartialHomeomorph_orthant`). So the fibre of `f` through `x` is, near `x`,
-the intersection of `Q` with an affine subspace transverse to all the faces of `Q` through `x`.
+(`ContDiffOn.exists_openPartialHomeomorph_orthant`). So in the new coordinates the fibre of `f`
+through `x` is, near `x`, the intersection of `Q` with the affine subspace `x + ker D`, which is
+transverse to all the faces of `Q` through `x`.
 
-Surjectivity of `D` on the whole space is not enough: on the quadrant `[0, ∞)²` the function
-`z₀ + z₁` has the single zero `0`.
+Surjectivity of `D` on the whole space does not give this transversality: on the quadrant `[0, ∞)²`
+the linear form `z₀ + z₁` is surjective, but its kernel meets the quadrant in the corner only.
 
 The change of coordinates is `z ↦ z + P (f z - f x - D (z - x))`, for a right inverse `P` of `D`
 with values in the tangent space of the stratum. Its derivative at `x` is the identity, so the
@@ -49,15 +51,14 @@ open scoped ContDiff
 
 namespace EuclideanSpace
 
-variable {ι : Type*} [Finite ι]
+variable {ι : Type*}
 
 /-- The orthant `[0, ∞)^ι` is convex. -/
-theorem convex_setOf_forall_nonneg : Convex ℝ {z : EuclideanSpace ℝ ι | ∀ i, 0 ≤ z i} := by
-  have := Fintype.ofFinite ι
-  exact (convex_Ici (0 : ι → ℝ)).linear_preimage (WithLp.linearEquiv 2 ℝ (ι → ℝ)).toLinearMap
+theorem convex_setOf_forall_nonneg : Convex ℝ {z : EuclideanSpace ℝ ι | ∀ i, 0 ≤ z i} :=
+  (convex_Ici (0 : ι → ℝ)).linear_preimage (WithLp.linearEquiv 2 ℝ (ι → ℝ)).toLinearMap
 
 /-- The orthant `[0, ∞)^ι` is a set of unique differentiability. -/
-theorem uniqueDiffOn_setOf_forall_nonneg :
+theorem uniqueDiffOn_setOf_forall_nonneg [Finite ι] :
     UniqueDiffOn ℝ {z : EuclideanSpace ℝ ι | ∀ i, 0 ≤ z i} := by
   have := Fintype.ofFinite ι
   refine uniqueDiffOn_convex convex_setOf_forall_nonneg ⟨WithLp.toLp 2 fun _ => 1, ?_⟩
@@ -120,6 +121,28 @@ theorem OpenPartialHomeomorph.exists_isImage_restrOpen_orthant {ι : Type*} [Fin
   · exact iff_of_eq (congrArg (0 ≤ ·) (hfix z hz.1 i hi))
   · exact iff_of_true (hz.2.2.2 i hi).le (hz.2.1 i hi).le
 
+/-- If `D` maps the vectors whose coordinates vanish wherever those of `x` do onto the target, then
+it has a right inverse with values in these vectors. -/
+private theorem exists_rightInverse_forall_eq_zero {ι G : Type*} [Finite ι]
+    [NormedAddCommGroup G] [NormedSpace ℝ G] {x : EuclideanSpace ℝ ι}
+    {D : EuclideanSpace ℝ ι →L[ℝ] G} (hD : SurjOn D {v | ∀ i, x i = 0 → v i = 0} univ) :
+    ∃ P : G →L[ℝ] EuclideanSpace ℝ ι, RightInverse P D ∧ ∀ w i, x i = 0 → P w i = 0 := by
+  have := Fintype.ofFinite ι
+  let T : Submodule ℝ (EuclideanSpace ℝ ι) :=
+    { carrier := {v | ∀ i, x i = 0 → v i = 0}
+      add_mem' := fun hv hw i hi => by simp [hv i hi, hw i hi]
+      zero_mem' := fun i _ => by simp
+      smul_mem' := fun c v hv i hi => by simp [hv i hi] }
+  exact D.exists_rightInverse_mem_of_surjOn (T := T) hD
+
+/-- Correcting `z` by the image under a right inverse of `D` of the error `w - D (z - x)` gives a
+vector `y` with `D (y - x) = w`. -/
+private theorem map_add_remainder_sub {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {D : E →L[𝕜] F} {P : F →L[𝕜] E} (h : RightInverse P D) (z x : E) (w : F) :
+    D (z + P (w - D (z - x)) - x) = w := by
+  rw [add_sub_right_comm, map_add, h, add_sub_cancel]
+
 /-- **The implicit function theorem at a point of an orthant.** Let `f` be `C^n`, `n ≠ 0`, on the
 part of the orthant `[0, ∞)^ι` in the open set `U`, and let its derivative `D` within the orthant at
 `x` map the vectors whose coordinates vanish wherever those of `x` do onto the target. Then there is
@@ -141,12 +164,7 @@ theorem ContDiffOn.exists_openPartialHomeomorph_orthant {ι G : Type*} [Fintype 
       ∀ z ∈ e.source, (∀ i, 0 ≤ z i) → f z = f x + D (e z - x) := by
   set Q : Set (EuclideanSpace ℝ ι) := {z | ∀ i, 0 ≤ z i}
   have hQd : UniqueDiffOn ℝ Q := EuclideanSpace.uniqueDiffOn_setOf_forall_nonneg
-  let T : Submodule ℝ (EuclideanSpace ℝ ι) :=
-    { carrier := {v | ∀ i, x i = 0 → v i = 0}
-      add_mem' := fun hv hw i hi => by simp [hv i hi, hw i hi]
-      zero_mem' := fun i _ => by simp
-      smul_mem' := fun c v hv i hi => by simp [hv i hi] }
-  obtain ⟨P, hDP, hPT⟩ := D.exists_rightInverse_mem_of_surjOn (T := T) hsurj
+  obtain ⟨P, hDP, hPT⟩ := exists_rightInverse_forall_eq_zero hsurj
   -- The change of coordinates on the orthant.
   let φ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι := fun z => z + P (f z - f x - D (z - x))
   have hφx : φ x = x := by simp [φ]
@@ -154,8 +172,9 @@ theorem ContDiffOn.exists_openPartialHomeomorph_orthant {ι G : Type*} [Fintype 
     contDiffOn_id.add (P.contDiff.comp_contDiffOn ((hf.sub contDiffOn_const).sub
       (D.contDiff.comp_contDiffOn (contDiffOn_id.sub contDiffOn_const))))
   have hφ' : HasFDerivWithinAt φ
-      (ContinuousLinearEquiv.refl ℝ (EuclideanSpace ℝ ι) : _ →L[ℝ] _) Q x :=
-    hD.id_add_comp_remainder P
+      (ContinuousLinearEquiv.refl ℝ (EuclideanSpace ℝ ι) : _ →L[ℝ] _) Q x := by
+    rw [ContinuousLinearEquiv.coe_refl]
+    exact hD.id_add_comp_remainder P
   -- The metric projection onto the orthant is a Lipschitz retraction.
   have hQne : Q.Nonempty := ⟨x, hx⟩
   have hQc : IsComplete Q := (isClosed_Ici.preimage (PiLp.continuous_ofLp 2 _)).isComplete
@@ -182,10 +201,7 @@ theorem ContDiffOn.exists_openPartialHomeomorph_orthant {ι G : Type*} [Fintype 
     have h : fderivWithin ℝ e Q z = fderivWithin ℝ φ Q z :=
       heq.fderivWithin_eq (heφ z hz.1.1 hz.2)
     exact h ▸ hinv z ⟨hz.2, hz.1.1⟩
-  · have h : e z - x = z - x + P (f z - f x - D (z - x)) := by
+  · have h : D (e z - x) = f z - f x := by
       rw [heφ z hz.1 hzQ]
-      exact add_sub_right_comm z _ x
-    have h' : D (e z - x) = f z - f x := by
-      rw [h, map_add, hDP]
-      abel
-    exact (add_sub_cancel (f x) (f z)).symm.trans (congrArg (f x + ·) h'.symm)
+      exact map_add_remainder_sub hDP z x _
+    exact (add_sub_cancel (f x) (f z)).symm.trans (congrArg (f x + ·) h.symm)

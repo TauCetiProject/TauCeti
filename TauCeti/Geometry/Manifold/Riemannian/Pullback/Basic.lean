@@ -178,7 +178,7 @@ theorem contMDiff_const_bilinearForm (c : E →L[ℝ] E →L[ℝ] ℝ) :
     ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
       (fun z : E ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun z : E ↦ TangentSpace 𝓘(ℝ, E) z →L[ℝ] TangentSpace 𝓘(ℝ, E) z →L[ℝ] ℝ) z c) :=
-  TauCeti.Manifold.contMDiff_section_model_space_iff.2 contDiff_const
+  TauCeti.Manifold.contMDiff_section_model_space_iff.2 contMDiff_const
 
 /-! ### Pullbacks of bilinear forms -/
 

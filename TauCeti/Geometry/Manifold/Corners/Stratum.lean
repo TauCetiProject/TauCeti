@@ -562,19 +562,13 @@ theorem mfderiv_subtypeVal_depthStratum (p : (𝓡c n).depthStratum M k) :
         𝓝 (extChartAt 𝓘(ℝ, EuclideanSpace ℝ (Fin (n - k))) p p)] B := by
     filter_upwards [(chartAt (EuclideanSpace ℝ (Fin (n - k))) p).open_target.mem_nhds
       ((chartAt (EuclideanSpace ℝ (Fin (n - k))) p).map_source (mem_chart_source _ p))] with w hw
-    have hw' := hw
-    rw [depthStratumChartedSpace_chartAt_target] at hw'
-    have hpos : B w ∈ range (𝓡c n) := by
-      rw [range_modelWithCornersEuclideanQuadrant]
-      intro i
-      by_cases hi : i ∈ ({i | (chartAt (EuclideanQuadrant n) p.val p.val).val i = 0} :
-          Finset (Fin n))
-      · exact (finsetComplEquivProd_symm_mk_zero_apply_of_mem w hi).ge
-      · exact (forall_finsetComplEquivProd_symm_mk_zero_iff (0 ≤ ·) w).2 (fun j ↦ (hw'.1 j).le) i hi
-    simp only [writtenInExtChartAt, comp_apply, mfld_simps]
-    rw [depthStratumChartedSpace_chartAt_symm_apply p hw,
-      (chartAt (EuclideanQuadrant n) p.val).right_inv hw'.2]
-    exact (𝓡c n).right_inv hpos
+    have hw₁ : w ∈ (stratumChart p).target := by rwa [depthStratumChartedSpace_chartAt] at hw
+    obtain ⟨hw₂, hw₃⟩ := stratumParam_mem_target_of_mem hw₁
+    simp only [writtenInExtChartAt, comp_apply, mfld_simps, depthStratumChartedSpace_chartAt,
+      coe_stratumChart_symm_apply p hw₁]
+    rw [(chartAt (EuclideanQuadrant n) p.val).right_inv hw₂]
+    -- The composite `B` sends `w` to the insertion of `(w, 0)`, by definition.
+    exact hw₃
   apply HasMFDerivAt.mfderiv
   exact ⟨continuous_subtypeVal.continuousAt,
     (B.hasFDerivAt.congr_of_eventuallyEq heq).hasFDerivWithinAt⟩

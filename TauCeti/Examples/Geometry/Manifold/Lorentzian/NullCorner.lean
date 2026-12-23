@@ -6,17 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.Corner
-public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.CornersModel
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.ModelSpace
 
 /-!
-# An optical function that is not a submersion at a corner
+# An optical function that is not regular on the stratum of a corner
 
 On the quadrant `[0, ∞)²` with the metric `-dx² + dy²` the function `u = x + y` satisfies `du ≠ 0`
 and the eikonal equation `g⁻¹(du, du) = 0` everywhere, corner included. Its level `{u = 0}` is the
-corner alone, not a hypersurface. So the nonvanishing of `du` does not make the levels of an optical
-function a foliation at a corner, and the hypothesis of
-`IsOpticalFunctionOn.isSubmersionAtOfComplement_of_isRegularPoint_depthStratum`
-fails there: the stratum of the corner is a point, on which `du` is not surjective.
+corner alone, not a hypersurface.
+
+So for an optical function `du ≠ 0` does not imply the hypothesis of
+`IsOpticalFunctionOn.isSubmersionAtOfComplement_of_isRegularPoint_depthStratum`: the stratum of the
+corner is a point, on which `du` is not surjective. The conclusion of that theorem is not refuted
+here. It does hold for `u`, which is linear: Mathlib's notion of a submersion does not see the faces
+of the quadrant.
 -/
 
 public section
@@ -50,12 +53,12 @@ theorem nondegenerate_form : form.toBilinForm.Nondegenerate := by
 
 /-- The metric `-dx² + dy²` on the quadrant. -/
 def metric : ContMDiffNondegenerateMetric (I := 𝓡c 2) (M := EuclideanQuadrant 2) ∞ :=
-  .constModel (𝓡c 2) form isSymm_form nondegenerate_form
+  .const form isSymm_form nondegenerate_form
 
 @[simp]
 theorem metric_apply (p : EuclideanQuadrant 2) (v w : EuclideanSpace ℝ (Fin 2)) :
     metric p v w = v 1 * w 1 - v 0 * w 0 :=
-  (ContMDiffNondegenerateMetric.constModel_apply ..).trans (form_apply v w)
+  (ContMDiffNondegenerateMetric.const_apply ..).trans (form_apply v w)
 
 /-- The linear form `x + y` on the plane. -/
 def sumForm : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ := EuclideanSpace.proj 0 + EuclideanSpace.proj 1

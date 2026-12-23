@@ -58,6 +58,14 @@ noncomputable def toModel (he : e.IsImage (range I) (range I)) : OpenPartialHome
 
 variable (he : e.IsImage (range I) (range I))
 
+/-- `he.toModel` is `e` read through the model with corners. -/
+@[simp]
+theorem toModel_apply (z : H) : he.toModel z = I.symm (e (I z)) := (rfl)
+
+/-- The inverse of `he.toModel` is the inverse of `e` read through the model with corners. -/
+@[simp]
+theorem toModel_symm_apply (z : H) : he.toModel.symm z = I.symm (e.symm (I z)) := (rfl)
+
 @[simp]
 theorem toModel_source : he.toModel.source = I ⁻¹' e.source := (rfl)
 
@@ -68,8 +76,8 @@ theorem toModel_target : he.toModel.target = I ⁻¹' e.target := (rfl)
 theorem symm_toModel : he.symm.toModel = he.toModel.symm := (rfl)
 
 /-- On its source, `he.toModel` followed by `I` is `e` after `I`. -/
-theorem apply_toModel {z : H} (hz : I z ∈ e.source) : I (he.toModel z) = e (I z) :=
-  I.right_inv ((he hz).2 (mem_range_self z))
+theorem apply_toModel {z : H} (hz : I z ∈ e.source) : I (he.toModel z) = e (I z) := by
+  rw [toModel_apply, I.right_inv ((he hz).2 (mem_range_self z))]
 
 /-- If `e` and its inverse are `C^n` on the range of `I`, then `he.toModel` lies in the `C^n`
 groupoid of `I`. -/
@@ -101,14 +109,16 @@ theorem exists_mem_maximalAtlas_extend_eq [TopologicalSpace M] [ChartedSpace H M
     contMDiffOn_of_mem_contDiffGroupoid hψ
   have hψs : ContMDiffOn I I n he.toModel.symm he.toModel.target :=
     contMDiffOn_of_mem_contDiffGroupoid ((contDiffGroupoid n I).symm hψ)
-  refine ⟨c ≫ₕ he.toModel, mem_maximalAtlas_of_contMDiffOn _ ?_ ?_, rfl, fun y hy => ?_⟩
-  · change ContMDiffOn I I n (he.toModel ∘ c) (c.source ∩ c ⁻¹' he.toModel.source)
+  refine ⟨c ≫ₕ he.toModel, mem_maximalAtlas_of_contMDiffOn _ ?_ ?_, ?_, fun y hy => ?_⟩
+  · rw [coe_trans, trans_source]
     exact hψc.comp ((contMDiffOn_of_mem_maximalAtlas hc).mono inter_subset_left)
       inter_subset_right
-  · change ContMDiffOn I I n (c.symm ∘ he.toModel.symm)
-      (he.toModel.target ∩ he.toModel.symm ⁻¹' c.target)
+  · rw [coe_trans_symm, trans_target]
     exact (contMDiffOn_symm_of_mem_maximalAtlas hc).comp (hψs.mono inter_subset_left)
       inter_subset_right
-  · exact he.apply_toModel hy.2
+  · rw [trans_source, toModel_source, extend_coe, preimage_comp]
+  · rw [trans_source, toModel_source] at hy
+    rw [extend_coe, extend_coe, coe_trans, comp_apply, comp_apply, comp_apply,
+      he.apply_toModel hy.2]
 
 end OpenPartialHomeomorph.IsImage

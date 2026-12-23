@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ApproximatesLinearOn
-public import Mathlib.Topology.OpenPartialHomeomorph.IsImage
 import Mathlib.Analysis.Calculus.ContDiff.Comp
-import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Retraction
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 
 /-!
@@ -21,47 +20,24 @@ be a map that is `C^n` on a relatively open subset of `Q` and has an invertible 
 within `Q` at a point `x ∈ Q`, possibly on the boundary. The inverse function theorem does not
 apply to `f`, which is defined on `Q` only. If `Q` has a Lipschitz retraction `r`, the map
 `f (r y) + A (y - r y)` extends `f` to the whole space, and near `x` it approximates the linear map
-`A`: the increments of the correction cancel those of the linear part, so the error is the one of
-`f` between `r y` and `r y'`. So it is a homeomorphism near `x`
+`A` (`ApproximatesLinearOn.comp_retraction`). So it is a homeomorphism near `x`
 (`ContDiffOn.exists_openPartialHomeomorph_eq_comp_retraction`), although it need not be
 differentiable outside `Q`. No extension of `f` as a `C^n` map is needed.
 
-Whether this homeomorphism carries `Q` to `Q` depends on `f`. When a homeomorphism `e` carries a set
-`s` to a set `t` in this way and is `C^n` within `s` with invertible derivatives, its inverse is
-`C^n` within `t` (`OpenPartialHomeomorph.IsImage.contDiffOn_symm`).
+Whether this homeomorphism carries `Q` to `Q` depends on `f`. When it does, its inverse is `C^n` on
+`Q` by `OpenPartialHomeomorph.IsImage.contDiffOn_symm`.
 
 ## Main results
 
-* `ApproximatesLinearOn.comp_retraction`: the extension approximates the linear map that the
-  original map approximates.
 * `ContDiffOn.exists_ball_norm_fderivWithin_sub_lt`: derivatives within a set near a point.
 * `ContDiffOn.exists_openPartialHomeomorph_eq_comp_retraction`: the inverse function theorem at a
   point of a convex set with a Lipschitz retraction.
-* `OpenPartialHomeomorph.IsImage.contDiffOn_symm`: regularity of the inverse within a set.
 -/
 
 public section
 
 open Filter Metric Set Topology
 open scoped ContDiff NNReal
-
-/-- If `f` approximates the linear map `A` on `s` and `r` is a Lipschitz map from `t` to `s`, then
-`y ↦ f (r y) + A (y - r y)` approximates `A` on `t`. -/
-theorem ApproximatesLinearOn.comp_retraction {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F}
-    {A : E →L[𝕜] F} {s t : Set E} {c K : ℝ≥0} {r : E → E} (hf : ApproximatesLinearOn f A s c)
-    (hr : LipschitzWith K r) (hrs : MapsTo r t s) :
-    ApproximatesLinearOn (fun y => f (r y) + A (y - r y)) A t (c * K) := fun y hy z hz => by
-  calc ‖f (r y) + A (y - r y) - (f (r z) + A (z - r z)) - A (y - z)‖
-      = ‖f (r y) - f (r z) - A (r y - r z)‖ := by
-        congr 1
-        simp only [map_sub]
-        abel
-    _ ≤ c * ‖r y - r z‖ := hf _ (hrs hy) _ (hrs hz)
-    _ ≤ c * (K * ‖y - z‖) := by
-        gcongr
-        simpa [dist_eq_norm] using hr.dist_le_mul y z
-    _ = (c * K : ℝ≥0) * ‖y - z‖ := by push_cast; ring
 
 /-- If `f` is `C^n`, `n ≠ 0`, on `Q ∩ U` with `U` open, and has derivative `A` within `Q` at `x`,
 then on the part of `Q` in a small ball around `x` it is differentiable within `Q` with derivative
@@ -140,49 +116,3 @@ theorem ContDiffOn.exists_openPartialHomeomorph_eq_comp_retraction {E F : Type*}
       rw [Subsingleton.elim v 0, map_zero, map_zero]⟩
     exact ⟨A, Subsingleton.elim _ _⟩
   · exact ContinuousLinearMap.isInvertible_of_norm_sub_lt A (lt_trans (by exact_mod_cast hy') hcA)
-
-/-- **Regularity of the inverse within a set.** If a partial homeomorphism `e` carries `s` to `t`,
-is `C^n` on `s` in its source and has invertible derivatives within `s` there, then its inverse is
-`C^n` on `t` in its target. -/
-theorem OpenPartialHomeomorph.IsImage.contDiffOn_symm {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E] [NormedAddCommGroup F]
-    [NormedSpace 𝕜 F] {n : ℕ∞} {e : OpenPartialHomeomorph E F} {s : Set E} {t : Set F}
-    (h : e.IsImage s t) (hs : UniqueDiffOn 𝕜 s) (ht : UniqueDiffOn 𝕜 t)
-    (he : ContDiffOn 𝕜 n e (e.source ∩ s))
-    (hinv : ∀ x ∈ e.source ∩ s, (fderivWithin 𝕜 e s x).IsInvertible) :
-    ContDiffOn 𝕜 n e.symm (e.target ∩ t) := by
-  set S := e.source ∩ s
-  set T := e.target ∩ t
-  have hS : UniqueDiffOn 𝕜 S := by
-    rw [show S = s ∩ e.source from inter_comm _ _]
-    exact hs.inter e.open_source
-  have hT : UniqueDiffOn 𝕜 T := by
-    rw [show T = t ∩ e.target from inter_comm _ _]
-    exact ht.inter e.open_target
-  have hmaps : MapsTo e.symm T S := h.symm_mapsTo
-  have hcont : ContinuousOn e.symm T := e.continuousOn_symm.mono inter_subset_left
-  have hinvS : ∀ x ∈ S, (fderivWithin 𝕜 e S x).IsInvertible := fun x hx => by
-    rw [show S = s ∩ e.source from inter_comm _ _,
-      fderivWithin_inter (e.open_source.mem_nhds hx.1)]
-    exact hinv x hx
-  refine contDiffOn_iff_forall_nat_le.2 fun m hm => ?_
-  induction m with
-  | zero => exact contDiffOn_zero.2 hcont
-  | succ m ih =>
-    have he' : ContDiffOn 𝕜 (m + 1 : ℕ) e S := he.of_le (by exact_mod_cast hm)
-    have hsymm : ∀ y ∈ T, HasFDerivWithinAt e.symm (fderivWithin 𝕜 e S (e.symm y)).inverse T y := by
-      intro y hy
-      obtain ⟨A, hA⟩ := hinvS _ (hmaps hy)
-      have hd := ((he' _ (hmaps hy)).differentiableWithinAt (by simp)).hasFDerivWithinAt
-      rw [← hA] at hd ⊢
-      rw [ContinuousLinearMap.inverse_equiv]
-      exact hd.of_local_left_inverse
-        (tendsto_nhdsWithin_iff.2 ⟨hcont y hy, eventually_mem_nhdsWithin.mono hmaps⟩) hy
-        (eventually_mem_nhdsWithin.mono fun z hz => e.right_inv hz.1)
-    push_cast at he' ⊢
-    refine (contDiffOn_succ_iff_fderivWithin hT).2
-      ⟨fun y hy => (hsymm y hy).differentiableWithinAt, by simp, ?_⟩
-    refine ContDiffOn.congr (f₁ := fderivWithin 𝕜 e.symm T) ?_ fun y hy =>
-      (hsymm y hy).fderivWithin (hT y hy)
-    exact ((he'.fderivWithin hS le_rfl).comp (ih ((by simp : (m : ℕ∞) ≤ (m + 1 : ℕ)).trans hm))
-      hmaps).clm_inverse fun y hy => hinvS _ (hmaps hy)
