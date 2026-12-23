@@ -105,13 +105,20 @@ theorem diagonalKoszulComplex_d (j : ℕ) :
       ModuleCat.ofHom (koszulDifferential (diagonalFunctional k m) j) :=
   koszulComplex_d _ j
 
+/-- The differential of the Koszul complex of the diagonal, on elements. -/
+-- Not a simp lemma: `diagonalKoszulComplex_X` rewrites the type of the left-hand side.
+theorem diagonalKoszulComplex_d_apply (j : ℕ) (x : ⋀[E]^(j + 1) (Fin m → E)) :
+    ((diagonalKoszulComplex k m).d (j + 1) j).hom x =
+      koszulDifferential (diagonalFunctional k m) j x :=
+  koszulComplex_d_apply _ j x
+
 /-- In degree one, the differential of the Koszul complex of the diagonal is
 `eᵢ ↦ Xᵢ ⊗ 1 - 1 ⊗ op Xᵢ`. -/
 theorem zeroEquiv_diagonalKoszulComplex_d_single (i : Fin m) :
     exteriorPower.zeroEquiv E (Fin m → E) (((diagonalKoszulComplex k m).d 1 0).hom
       (exteriorPower.ιMulti E 1 ![Pi.single i 1])) = X i ⊗ₜ[k] 1 - 1 ⊗ₜ[k] op (X i) := by
-  rw [diagonalKoszulComplex_d]
-  exact (zeroEquiv_koszulDifferential_zero _ _).trans (by simp)
+  rw [diagonalKoszulComplex_d_apply, zeroEquiv_koszulDifferential_zero]
+  simp
 
 /-- In degree two, the differential of the Koszul complex of the diagonal is
 `eᵢ ∧ eⱼ ↦ tᵢ eⱼ - tⱼ eᵢ` with `tᵢ = Xᵢ ⊗ 1 - 1 ⊗ op Xᵢ`. -/
@@ -120,9 +127,8 @@ theorem oneEquiv_diagonalKoszulComplex_d_single_single (i j : Fin m) :
         (exteriorPower.ιMulti E 2 ![Pi.single i 1, Pi.single j 1])) =
       (X i ⊗ₜ[k] 1 - 1 ⊗ₜ[k] op (X i) : E) • Pi.single j 1 -
         (X j ⊗ₜ[k] 1 - 1 ⊗ₜ[k] op (X j) : E) • Pi.single i 1 := by
-  rw [diagonalKoszulComplex_d]
-  exact (oneEquiv_koszulDifferential_one _ _).trans
-    (congr($(diagonalFunctional_single k m i) • _ - $(diagonalFunctional_single k m j) • _))
+  rw [diagonalKoszulComplex_d_apply, oneEquiv_koszulDifferential_one]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, diagonalFunctional_single]
 
 /-- The basis of the degree `j` term of the Koszul complex of the diagonal, consisting of the
 wedges of `j` distinct standard basis vectors of `(Pᵉ)ᵐ`. -/
@@ -226,6 +232,7 @@ theorem homologyπ_isoLeftDerivedObj_inv_diagonalTorIso_hom (j : ℕ) :
       ModuleCat.ofHom (((IsBaseChange.finitePow (Fin m)
         (IsBaseChange.linearMap E P)).exteriorPowerEquiv j).toLinearMap.restrictScalars E) := by
   rw [diagonalTorIso_def]
+  -- `diagonalKoszulResolution` is by definition the `quotientResolution` of the diagonal.
   exact koszulComplex.homologyπ_isoLeftDerivedObj_inv_selfTorIso_hom
     Algebra.TensorProduct.lmulOp_surjective (ker_lmulOp_eq_span (Fin m) k)
     (isWeaklyRegular_ofFn_X_tmul_one_sub_one_tmul_op_X k m) j
@@ -267,6 +274,7 @@ theorem diagonalExtLinearEquiv_succ_apply [HasExt.{w} (ModuleCat.{u} E)] (j : �
           (IsBaseChange.linearMap E P)).exteriorPowerDualEquiv (j + 1) ω)) (j + 2) rfl
         (diagonalKoszulComplex_d_comp_eq_zero k m (j + 1) _) := by
   rw [diagonalExtLinearEquiv_def]
+  -- `diagonalKoszulResolution` is by definition the `quotientResolution` of the diagonal.
   exact koszulComplex.selfExtLinearEquiv_succ_apply Algebra.TensorProduct.lmulOp_surjective
     (ker_lmulOp_eq_span (Fin m) k) (isWeaklyRegular_ofFn_X_tmul_one_sub_one_tmul_op_X k m) j ω
 
@@ -311,13 +319,22 @@ theorem diagonalKoszulComplexMap_f_hom_diagonalKoszulBasis (j : ℕ)
 theorem map_diagonalKoszulResolution_π (y : ⋀[E]^0 (Fin m → E)) :
     ((diagonalKoszulResolution k' m).π.f 0).hom
         (((diagonalKoszulComplexMap m σ).f 0).hom y) =
-      map σ (((diagonalKoszulResolution k m).π.f 0).hom y) :=
-  (diagonalKoszulResolution_π_f_zero_hom_apply k' m _).trans <|
-    congr(Algebra.TensorProduct.lmulOp k' _ $((congrArg (exteriorPower.zeroEquiv _ _)
-      (diagonalKoszulComplexMap_f_hom_apply m σ 0 y)).trans
-        (exteriorPower.zeroEquiv_semilinearMap _ y))).trans <|
-    (lmulOp_mapEnveloping (Fin m) σ _).trans <|
-      congrArg (map σ) (diagonalKoszulResolution_π_f_zero_hom_apply k m y).symm
+      map σ (((diagonalKoszulResolution k m).π.f 0).hom y) := by
+  -- Restriction of scalars does not change the underlying elements, so the image of `y` under the
+  -- chain map is an element of the exterior power over the enveloping algebra of `k'`.
+  have hy : exteriorPower.zeroEquiv _ _ (((diagonalKoszulComplexMap m σ).f 0).hom y) =
+      mapEnveloping (Fin m) σ (exteriorPower.zeroEquiv E (Fin m → E) y) :=
+    (congrArg (exteriorPower.zeroEquiv _ _) (diagonalKoszulComplexMap_f_hom_apply m σ 0 y)).trans
+      (exteriorPower.zeroEquiv_semilinearMap _ y)
+  calc
+    _ = Algebra.TensorProduct.lmulOp k' (MvPolynomial (Fin m) k')
+        (exteriorPower.zeroEquiv _ _ (((diagonalKoszulComplexMap m σ).f 0).hom y)) :=
+      diagonalKoszulResolution_π_f_zero_hom_apply k' m _
+    _ = Algebra.TensorProduct.lmulOp k' (MvPolynomial (Fin m) k')
+        (mapEnveloping (Fin m) σ (exteriorPower.zeroEquiv E (Fin m → E) y)) := by rw [hy]
+    _ = map σ (Algebra.TensorProduct.lmulOp k P (exteriorPower.zeroEquiv E (Fin m → E) y)) :=
+      lmulOp_mapEnveloping (Fin m) σ _
+    _ = _ := by rw [diagonalKoszulResolution_π_f_zero_hom_apply]
 
 end Naturality
 

@@ -110,12 +110,15 @@ theorem homologyπ_isoLeftDerivedObj_inv_selfTorIso_hom (n : ℕ) :
         (ModuleCat.of R S)).mapHomologicalComplex _).obj
         (quotientResolution hS hx hreg).complex).iCycles n ≫
       ModuleCat.ofHom (((IsBaseChange.finitePow (Fin m)
-        (IsBaseChange.linearMap R S)).exteriorPowerEquiv n).toLinearMap.restrictScalars R) :=
-  (congrArg (_ ≫ ·) (Category.assoc _ _ _).symm).trans <|
-    homologyπ_isoLeftDerivedObj_inv_torIso_hom_assoc (X := ModuleCat.of R S)
-      (N := ModuleCat.of R S) (ε := Algebra.linearMap R S) hS
-      (Fintype.exact_linearCombination_algebraLinearMap hx) (exactAt_of_isWeaklyRegular x hreg)
-      (Fintype.linearCombination_smul_eq_zero_of_ker_eq_span hx) n _
+        (IsBaseChange.linearMap R S)).exteriorPowerEquiv n).toLinearMap.restrictScalars R) := by
+  rw [selfTorIso, Iso.trans_hom]
+  -- `quotientResolution` is by definition the `projectiveResolution` of these data, and `rw` does
+  -- not unfold it, so associativity and the statement for `torIso` are applied as terms.
+  refine (congrArg (_ ≫ ·) (Category.assoc _ _ _).symm).trans ?_
+  exact homologyπ_isoLeftDerivedObj_inv_torIso_hom_assoc (X := ModuleCat.of R S)
+    (N := ModuleCat.of R S) (ε := Algebra.linearMap R S) hS
+    (Fintype.exact_linearCombination_algebraLinearMap hx) (exactAt_of_isWeaklyRegular x hreg)
+    (Fintype.linearCombination_smul_eq_zero_of_ker_eq_span hx) n _
 
 variable [HasExt.{w} (ModuleCat.{u} R)]
 
@@ -154,6 +157,10 @@ theorem selfExtLinearEquiv_zero_zeroEquiv_symm (s : S) :
     (Fintype.linearCombination_smul_eq_zero_of_ker_eq_span hx)]
   congr 1
   refine ModuleCat.hom_ext (LinearMap.ext fun (y : ⋀[R]^0 (Fin m → R)) ↦ ?_)
+  -- With `π` the augmentation, the right-hand side `(π ≫ ofHom (mulLeft R s)).hom y` unfolds to
+  -- `s * π.hom y`, and its `projectiveResolution` is by definition `quotientResolution`. This is
+  -- not a `rw`: the degree zero term of the resolution is `⋀⁰ Rᵐ` only after unfolding, so the
+  -- lemmas on composites in `ModuleCat` do not match.
   refine Eq.trans ?_ (congrArg (s * ·)
     (quotientResolution_π_f_zero_hom_apply hS hx hreg y)).symm
   obtain ⟨r, rfl⟩ := (exteriorPower.zeroEquiv R (Fin m → R)).symm.surjective y
@@ -168,11 +175,12 @@ theorem selfExtLinearEquiv_succ_apply (n : ℕ) (ω : ⋀[S]^(n + 1) (Module.Dua
         (ModuleCat.ofHom ((IsBaseChange.finitePow (Fin m)
           (IsBaseChange.linearMap R S)).exteriorPowerDualEquiv (n + 1) ω)) (n + 2) rfl
         (d_comp_eq_zero (N := ModuleCat.of R S)
-          (Fintype.linearCombination_smul_eq_zero_of_ker_eq_span hx) (n + 1) _) :=
-  (selfExtLinearEquiv_apply hS hx hreg (n + 1) ω).trans <|
-    extLinearEquiv_succ_apply (X := ModuleCat.of R S) (N := ModuleCat.of R S)
-      (ε := Algebra.linearMap R S) hS (Fintype.exact_linearCombination_algebraLinearMap hx)
-      (exactAt_of_isWeaklyRegular x hreg)
-      (Fintype.linearCombination_smul_eq_zero_of_ker_eq_span hx) n _
+          (Fintype.linearCombination_smul_eq_zero_of_ker_eq_span hx) (n + 1) _) := by
+  rw [selfExtLinearEquiv_apply]
+  -- `quotientResolution` is by definition the `projectiveResolution` of these data.
+  exact extLinearEquiv_succ_apply (X := ModuleCat.of R S) (N := ModuleCat.of R S)
+    (ε := Algebra.linearMap R S) hS (Fintype.exact_linearCombination_algebraLinearMap hx)
+    (exactAt_of_isWeaklyRegular x hreg)
+    (Fintype.linearCombination_smul_eq_zero_of_ker_eq_span hx) n _
 
 end TauCeti.koszulComplex

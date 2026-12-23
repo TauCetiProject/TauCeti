@@ -168,8 +168,10 @@ theorem homologyπ_isoLeftDerivedObj_inv_torIso_hom (n : ℕ) :
       ((projectiveResolution ε hε hφ hex).isoLeftDerivedObj
         ((tensoringLeft (ModuleCat.{u} R)).obj N) n).inv ≫ (torIso hε hφ hex hN n).hom =
       ((((tensoringLeft (ModuleCat.{u} R)).obj N).mapHomologicalComplex _).obj
-        (projectiveResolution ε hε hφ hex).complex).iCycles n :=
-  ProjectiveResolution.homologyπ_isoLeftDerivedObj_inv_leftDerivedObjIsoOfMapDEqZero_hom _ _ n _ _
+        (projectiveResolution ε hε hφ hex).complex).iCycles n := by
+  rw [torIso]
+  exact ProjectiveResolution.homologyπ_isoLeftDerivedObj_inv_leftDerivedObjIsoOfMapDEqZero_hom
+    _ _ n _ _
 
 omit [Module.Projective R M] in
 include hN in
@@ -195,11 +197,14 @@ def extLinearEquiv :
 @[simp]
 theorem extLinearEquiv_zero_π_comp (f : X ⟶ N) :
     extLinearEquiv hε hφ hex hN 0 ((projectiveResolution ε hε hφ hex).π.f 0 ≫ f) =
-      Ext.mk₀ f :=
+      Ext.mk₀ f := by
+  rw [extLinearEquiv]
+  -- The complex of `projectiveResolution` is `koszulComplex φ` only after unfolding, so the lemmas
+  -- on projective resolutions are applied as terms and not by `rw`.
   let e := (projectiveResolution ε hε hφ hex).homLinearEquiv (k := R) (d_comp_eq_zero hN 0)
-  (congrArg (fun g ↦ Ext.linearEquiv₀.symm (e.symm g))
-    (ProjectiveResolution.homLinearEquiv_apply (k := R) _ _ f).symm).trans <|
-      (congrArg Ext.linearEquiv₀.symm (e.symm_apply_apply f)).trans (Ext.linearEquiv₀_symm_apply f)
+  have h : e.symm ((projectiveResolution ε hε hφ hex).π.f 0 ≫ f) = f :=
+    e.symm_apply_eq.mpr (ProjectiveResolution.homLinearEquiv_apply _ _ f).symm
+  exact (congrArg Ext.linearEquiv₀.symm h).trans (Ext.linearEquiv₀_symm_apply f)
 
 /-- In positive degrees, `extLinearEquiv` sends a map `⋀ⁿ⁺¹ M → N` to the class it represents as a
 cocycle of the Koszul resolution. -/
@@ -207,8 +212,10 @@ cocycle of the Koszul resolution. -/
 theorem extLinearEquiv_succ_apply (n : ℕ) (f : ModuleCat.of R (⋀[R]^(n + 1) M) ⟶ N) :
     extLinearEquiv hε hφ hex hN (n + 1) f =
       (projectiveResolution ε hε hφ hex).extMk f (n + 2) rfl
-        (d_comp_eq_zero hN (n + 1) f) :=
-  ProjectiveResolution.extLinearEquiv_apply (k := R) (projectiveResolution ε hε hφ hex) n
+        (d_comp_eq_zero hN (n + 1) f) := by
+  rw [extLinearEquiv]
+  -- As in degree zero, the complex of `projectiveResolution` is `koszulComplex φ` by unfolding.
+  exact ProjectiveResolution.extLinearEquiv_apply (k := R) (projectiveResolution ε hε hφ hex) n
     (d_comp_eq_zero hN (n + 1)) (d_comp_eq_zero hN n) f
 
 end TorExt
