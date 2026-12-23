@@ -29,8 +29,9 @@ open LieAlgebra LieAlgebra.Symplectic
 
 namespace TauCeti
 
-/-- `𝔰𝔭(2n, K)` has no compact factors, over an ordered field `K`. For `n = 0` it is the zero Lie
-algebra, which has no simple ideals. -/
+/-- `𝔰𝔭(2n, K)` has no compact factors, over an ordered field `K`, where `n` is the number of
+elements of the index type `l`. When `l` is empty, `sp l K` is the zero Lie algebra, which has no
+simple ideals. -/
 @[simp]
 theorem hasNoCompactFactors_sp {l : Type*} [Fintype l] [DecidableEq l] {K : Type*} [Field K]
     [LinearOrder K] [IsStrictOrderedRing K] : HasNoCompactFactors K (sp l K) :=

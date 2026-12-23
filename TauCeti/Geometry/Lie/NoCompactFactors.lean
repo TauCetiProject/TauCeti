@@ -26,6 +26,9 @@ identity component of `G`. This file states the condition through the Lie algebr
 construct these subgroups. Like the real rank, the condition is invariant under homomorphisms that
 are local homeomorphisms.
 
+The predicate `TauCeti.Lie.HasNoCompactFactors` makes sense for every Lie group, but it excludes
+compact factors only when the Lie algebra is semisimple: a compact torus satisfies it.
+
 ## Main definitions
 
 * `TauCeti.Lie.HasNoCompactFactors`: no simple ideal of the Lie algebra has negative definite
@@ -68,8 +71,12 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
 variable (I G) in
-/-- A real Lie group with semisimple Lie algebra has **no compact factors** if no simple ideal of
-its Lie algebra has negative definite Killing form (`LieAlgebra.HasNoCompactFactors`). -/
+/-- No simple ideal of the Lie algebra of the real Lie group `G` has negative definite Killing form
+(`LieAlgebra.HasNoCompactFactors`). When the Lie algebra is semisimple, this says that `G` has
+**no compact factors**.
+
+The predicate is defined for every Lie group, but it has this meaning only for semisimple Lie
+algebras: the Killing form of an abelian Lie algebra is zero, so a compact torus satisfies it. -/
 def HasNoCompactFactors : Prop :=
   LieAlgebra.HasNoCompactFactors ℝ (LeftInvariantDerivation I G)
 

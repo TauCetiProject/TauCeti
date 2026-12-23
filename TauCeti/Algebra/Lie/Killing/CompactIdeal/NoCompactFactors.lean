@@ -72,32 +72,11 @@ theorem hasNoCompactFactors_iff : HasNoCompactFactors K L ↔
 theorem hasNoCompactFactors_of_subsingleton [Subsingleton L] : HasNoCompactFactors K L :=
   fun I hI ↦ absurd (Subsingleton.elim I ⊥) hI.1
 
-/-- Isomorphic Lie algebras have negative definite Killing forms together. -/
-private theorem forall_killingForm_neg_congr {L' : Type*} [LieRing L'] [LieAlgebra K L']
-    (e : L ≃ₗ⁅K⁆ L') : (∀ x : L, x ≠ 0 → killingForm K L x x < 0) ↔
-      ∀ y : L', y ≠ 0 → killingForm K L' y y < 0 :=
-  (e.surjective.forall.trans <| forall_congr' fun x ↦ by simp).symm
-
-/-- The image of an ideal under an isomorphism of Lie algebras is isomorphic to the ideal, so the
-Killing forms of the two are negative definite together. -/
-private theorem forall_killingForm_neg_map_iff {L' : Type*} [LieRing L'] [LieAlgebra K L']
-    (e : L ≃ₗ⁅K⁆ L') (I : LieIdeal K L) :
-    (∀ y : I.map e.toLieHom, y ≠ 0 → killingForm K _ y y < 0) ↔
-      ∀ x : I, x ≠ 0 → killingForm K I x x < 0 :=
-  (forall_killingForm_neg_congr <| LieEquiv.ofBijective (L₁ := I) (L₂ := I.map e.toLieHom)
-    { toFun x := ⟨e x, LieIdeal.mem_map x.property⟩
-      map_add' x y := Subtype.ext (map_add e (x : L) y)
-      map_smul' c x := Subtype.ext (map_smul e c (x : L))
-      map_lie' := Subtype.ext (e.map_lie _ _) }
-    ⟨fun _ _ h ↦ Subtype.ext (e.injective (congrArg Subtype.val h)),
-      fun y ↦ ⟨⟨e.symm y, LieIdeal.mem_map_equiv.mp y.property⟩,
-        Subtype.ext (e.apply_symm_apply y)⟩⟩).symm
-
 /-- A simple Lie algebra has no compact factors exactly when its Killing form is not negative
 definite. -/
 theorem hasNoCompactFactors_iff_of_isSimple [IsSimple K L] :
     HasNoCompactFactors K L ↔ ¬ ∀ x : L, x ≠ 0 → killingForm K L x x < 0 := by
-  rw [hasNoCompactFactors_iff, ← forall_killingForm_neg_congr LieIdeal.topEquiv]
+  rw [hasNoCompactFactors_iff, ← LieIdeal.topEquiv.forall_killingForm_neg_iff]
   simp only [isAtom_iff_eq_top, forall_eq]
 
 section FiniteDimensional
@@ -136,12 +115,15 @@ theorem hasNoCompactFactors_iff_forall_ne_bot : HasNoCompactFactors K L ↔
     I.forall_killingForm_neg_iff.not
 
 /-- **A product of finite-dimensional Lie algebras has no compact factors exactly when neither
-factor has any.** An ideal of the product with negative definite Killing form meets both factors
-in ideals with negative definite Killing form; if these are zero, it is central, so it is zero. -/
+factor has any.** -/
 @[simp]
 theorem hasNoCompactFactors_prod_iff {L' : Type*} [LieRing L'] [LieAlgebra K L']
     [FiniteDimensional K L'] :
     HasNoCompactFactors K (L × L') ↔ HasNoCompactFactors K L ∧ HasNoCompactFactors K L' := by
+  -- An ideal of one factor is an ideal of the product, with the same Killing form. Conversely, an
+  -- ideal of the product with negative definite Killing form meets both factors in ideals with
+  -- negative definite Killing form. If these are zero, the ideal is central, so its Killing form
+  -- vanishes and it is zero.
   simp only [hasNoCompactFactors_iff_forall_ne_bot_ambient]
   refine ⟨fun h ↦ ⟨fun I hI hneg ↦ ?_, fun I hI hneg ↦ ?_⟩, fun ⟨h₁, h₂⟩ I hI hneg ↦ ?_⟩
   · refine h (I.comap (LieHom.fst K L L') ⊓ (⊥ : LieIdeal K L').comap (LieHom.snd K L L')) ?_ ?_
@@ -185,6 +167,6 @@ theorem _root_.LieEquiv.hasNoCompactFactors_iff {L' : Type*} [LieRing L'] [LieAl
   rw [LieAlgebra.hasNoCompactFactors_iff, LieAlgebra.hasNoCompactFactors_iff,
     (LieIdeal.orderIsoMapComap e).surjective.forall]
   refine forall_congr' fun I ↦ ?_
-  rw [OrderIso.isAtom_iff, LieIdeal.orderIsoMapComap_apply, forall_killingForm_neg_map_iff]
+  rw [OrderIso.isAtom_iff, LieIdeal.orderIsoMapComap_apply, e.forall_killingForm_lieIdealMap_neg_iff]
 
 end LieAlgebra
