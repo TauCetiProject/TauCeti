@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Analysis.Polynomial.MahlerMeasure
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.Topology.Instances.Matrix
@@ -30,6 +31,8 @@ characteristic polynomial are continuous, so they are bounded on the set, and Ca
 
 * `Matrix.norm_det_eq_prod_map_norm_aroots_charpoly`: `‖det A‖ = ∏ ‖λ‖` over the characteristic
   roots `λ` of `A` in an algebraically closed normed extension.
+* `Matrix.logMahlerMeasure_charpoly_map_eq_sum_aroots`: the logarithmic Mahler measure of the
+  characteristic polynomial over `ℂ` is `∑ log⁺ ‖λ‖` over the complex characteristic roots.
 * `IsCompact.exists_forall_norm_le_of_isRoot_charpoly`: the characteristic roots of the matrices
   of a compact set are bounded.
 -/
@@ -49,6 +52,15 @@ theorem norm_det_eq_prod_map_norm_aroots_charpoly {n K Ω : Type*} [Fintype n] [
     ‖A.det‖ = ((A.charpoly.aroots Ω).map (‖·‖)).prod := by
   rw [← norm_algebraMap' Ω, RingHom.map_det, RingHom.mapMatrix_apply,
     det_eq_prod_roots_charpoly, roots_charpoly_map_eq_aroots, Multiset.norm_prod]
+
+/-- The logarithmic Mahler measure of the characteristic polynomial after mapping the entries
+of `A` to `ℂ` is the sum of `log⁺ ‖λ‖` over its complex roots, counted with multiplicity. -/
+theorem logMahlerMeasure_charpoly_map_eq_sum_aroots {n R : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] [Algebra R ℂ] (A : Matrix n n R) :
+    (A.map (algebraMap R ℂ)).charpoly.logMahlerMeasure =
+      ((A.charpoly.aroots ℂ).map fun z ↦ Real.posLog ‖z‖).sum := by
+  simp [logMahlerMeasure_eq_log_leadingCoeff_add_sum_log_roots, (charpoly_monic _).leadingCoeff,
+    roots_charpoly_map_eq_aroots]
 
 end Matrix
 
