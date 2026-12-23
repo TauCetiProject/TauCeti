@@ -91,11 +91,17 @@ The definition, `rEVariationOn_zero`, `rEVariationOn_top`, `rEVariationOn_of_ne_
 `rEVariationOn_domRestrict`, `rEVariationOn.rpow_add_le_union`,
 `rEVariationOn.comp_eq_of_monotoneOn`, `rEVariationOn_anti` and the bound
 `rEVariationOn.edist_le_of_le` of the distance between two ordered values need only an extended
-distance `[EDist E]` on `E`. The results that use the symmetry of the distance
-(`rEVariationOn.subsingleton`, `rEVariationOn.edist_le`, `rEVariationOn_top_le` and the
-reparametrization by antitone maps) and the two comparisons with `eVariationOn`, `rEVariationOn_one`
-and `rEVariationOn_le_eVariationOn`, take `[TopologicalSpace E] [WeakPseudoEMetricSpace E]`, the
-instances of `eVariationOn`.
+distance `[EDist E]` on `E`. `rEVariationOn.subsingleton` additionally needs the distance to
+vanish on the diagonal (`edist_self`), and `rEVariationOn.edist_le`, `rEVariationOn_top_le` and the
+reparametrization by antitone maps need its symmetry (`edist_comm`); these and the two comparisons
+with `eVariationOn`, `rEVariationOn_one` and `rEVariationOn_le_eVariationOn`, take
+`[TopologicalSpace E] [WeakPseudoEMetricSpace E]`, the instances of `eVariationOn`.
+
+The proofs of `rEVariationOn.rpow_add_le_union`, `rEVariationOn.comp_le_of_antitoneOn`,
+`rEVariationOn.comp_eq_of_monotoneOn`, `rEVariationOn.comp_eq_of_antitoneOn` and
+`rEVariationOn.comp_ofDual` follow Mathlib's proofs of `eVariationOn.add_le_union`,
+`eVariationOn.comp_le_of_antitoneOn`, `eVariationOn.comp_eq_of_monotoneOn`,
+`eVariationOn.comp_eq_of_antitoneOn` and `eVariationOn.comp_ofDual`.
 -/
 
 public section
@@ -405,14 +411,10 @@ private theorem card_le_rEVariationOn_zero_of_antitoneOn {β : Type*} [LinearOrd
   rcases F.eq_empty_or_nonempty with rfl | hne
   · simp
   set M := F.max' hne + 1
-  let v : ℕ → α := fun i ↦ if i ≤ M then φ (u (M - i)) else φ (u 0)
-  have hv : Monotone v := fun i j hij ↦ by
-    dsimp only [v]; split_ifs with hi hj hj
-    · exact hφ (ut _) (ut _) (hu (Nat.sub_le_sub_left hij M))
-    · exact hφ (ut _) (ut _) (hu (Nat.zero_le _))
-    · omega
-    · exact le_rfl
-  have hvs : ∀ i, v i ∈ s := fun i ↦ by dsimp only [v]; split_ifs <;> exact φst (ut _)
+  -- Reading `u` backwards through `φ` gives a monotone sequence: `i ↦ M - i` is antitone.
+  let v : ℕ → α := fun i ↦ φ (u (M - i))
+  have hv : Monotone v := fun i j hij ↦ hφ (ut _) (ut _) (hu (Nat.sub_le_sub_left hij M))
+  have hvs : ∀ i, v i ∈ s := fun i ↦ φst (ut _)
   have hinj : Set.InjOn (fun j ↦ M - 1 - j) (F : Set ℕ) := fun a ha b hb hab ↦ by
     dsimp only at hab
     have haM : a ≤ M - 1 := F.le_max' a ha
@@ -424,11 +426,9 @@ private theorem card_le_rEVariationOn_zero_of_antitoneOn {β : Type*} [LinearOrd
     rw [Finset.mem_coe, Finset.mem_image] at hx
     obtain ⟨j, hj, rfl⟩ := hx
     have hjM : j ≤ M - 1 := F.le_max' j hj
-    have e1 : M - 1 - j + 1 ≤ M := by omega
-    have e2 : M - 1 - j ≤ M := by omega
     have e3 : M - (M - 1 - j + 1) = j := by omega
     have e4 : M - (M - 1 - j) = j + 1 := by omega
-    simp only [Function.mem_support, v, e1, e2, ↓reduceIte, e3, e4]
+    simp only [Function.mem_support, v, e3, e4]
     rw [edist_comm]
     exact hF j hj
   calc (F.card : ℝ≥0∞) = ((F.image (fun j ↦ M - 1 - j)).card : ℝ≥0∞) := by
@@ -477,24 +477,18 @@ theorem rEVariationOn.comp_le_of_antitoneOn {β : Type*} [LinearOrder β] (r : �
       ⟨φ j.2.val, φst j.2.property⟩) le_rfl
   · rw [rEVariationOn_le_iff hr0 hr']
     intro n u hu ut
-    let v : ℕ → α := fun i ↦ if i ≤ n then φ (u (n - i)) else φ (u 0)
-    have hv : Monotone v := fun i j hij ↦ by
-      dsimp only [v]; split_ifs with hi hj hj
-      · exact hφ (ut _) (ut _) (hu (Nat.sub_le_sub_left hij n))
-      · exact hφ (ut _) (ut _) (hu (Nat.zero_le _))
-      · omega
-      · exact le_rfl
-    have hvs : ∀ i, v i ∈ s := fun i ↦ by dsimp only [v]; split_ifs <;> exact φst (ut _)
+    -- Reading `u` backwards through `φ` gives a monotone sequence: `i ↦ n - i` is antitone.
+    let v : ℕ → α := fun i ↦ φ (u (n - i))
+    have hv : Monotone v := fun i j hij ↦ hφ (ut _) (ut _) (hu (Nat.sub_le_sub_left hij n))
+    have hvs : ∀ i, v i ∈ s := fun i ↦ φst (ut _)
     refine le_trans (le_of_eq ?_) (rEVariationOn.sum_le hr0 hr' f n hv hvs)
     congr 1
     rw [← Finset.sum_range_reflect]
     refine Finset.sum_congr rfl fun i hi ↦ ?_
     rw [Finset.mem_range] at hi
-    have h1 : i + 1 ≤ n := by omega
-    have h2 : i ≤ n := by omega
     have e1 : n - (i + 1) = n - 1 - i := by omega
     have e2 : n - i = n - 1 - i + 1 := by omega
-    simp only [v, h1, h2, ↓reduceIte, e1, e2, Function.comp_apply, edist_comm]
+    simp only [v, e1, e2, Function.comp_apply, edist_comm]
 
 /-- Precomposing with an antitone map preserves the `r`-variation. -/
 theorem rEVariationOn.comp_eq_of_antitoneOn {β : Type*} [LinearOrder β] (r : ℝ≥0∞) (f : α → E)

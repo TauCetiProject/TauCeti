@@ -10,7 +10,7 @@ public import TauCeti.Topology.EMetricSpace.RVariation.Basic
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Topology.Order.DenselyOrdered
-import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Topology.EMetricSpace.Basic
 
 /-!
@@ -265,16 +265,10 @@ theorem rEVariationOn.rpow_Icc_le_add_right {r : ℝ≥0∞} (hr : 1 ≤ r) (hr'
   have hA : A ≤ rEVariationOn r f (Icc s u) := rEVariationOn.edist_le hr0 f ⟨hsu, le_rfl⟩ hvk
   have hB : B ≤ rEVariationOn r f (Icc u t) := rEVariationOn.edist_le hr0 f hvk1 ⟨le_rfl, hut⟩
   have hAf : A ≠ ⊤ := ne_top_of_le_ne_top hV₁ hA
-  have hBf : B ≠ ⊤ := ne_top_of_le_ne_top hV₂ hB
+  -- Tangent line to `x ↦ x ^ r.toReal` at `A + B`, bounding `(A + B) ^ r.toReal` from above.
   have hAB : (A + B) ^ r.toReal ≤ A ^ r.toReal + r * (A + B) ^ (r.toReal - 1) * B := by
-    rw [← ENNReal.toReal_le_toReal (by finiteness) (by finiteness),
-      ENNReal.toReal_add (by finiteness) (by finiteness), ← ENNReal.toReal_rpow,
-      ← ENNReal.toReal_rpow, ENNReal.toReal_mul, ENNReal.toReal_mul, ← ENNReal.toReal_rpow,
-      ENNReal.toReal_add hAf hBf]
-    have htan := Real.rpow_add_mul_rpow_sub_one_mul_sub_le_rpow hr1 (u := A.toReal)
-      (v := A.toReal + B.toReal) ENNReal.toReal_nonneg (by positivity)
-    rw [sub_add_cancel_left] at htan
-    linarith
+    have h := ENNReal.rpow_le_rpow_add_ofReal_mul_rpow_sub_one_mul_tsub hr1 A (A + B)
+    rwa [ENNReal.add_sub_cancel_left hAf, ENNReal.ofReal_toReal hr'] at h
   let err := r * (rEVariationOn r f (Icc s u) + rEVariationOn r f (Icc u t)) ^ (r.toReal - 1) *
     rEVariationOn r f (Icc u t)
   have hmid : edist (f (v (k + 1))) (f (v k)) ^ r.toReal ≤ A ^ r.toReal + err := by
@@ -525,6 +519,19 @@ private theorem tendsto_extErr_zero {ι : Type*} {l : Filter ι} {r M : ℝ≥0�
     simpa using h1.add h2
   · exact h1
 
+omit [OrderTopology α] [DenselyOrdered α] [TopologicalSpace E] [WeakPseudoEMetricSpace E] in
+/-- A continuous function `F : α × α → α` equal to `c` at `(s, t)` tends to `c` along `𝓝[T] (s, t)`,
+within `[a, b]`, as soon as it maps `T` into `[a, b]`. This is how the clamped endpoints `min s p.1`
+and `max t p.2` of the nested intervals tend to `s` and `t` on the simplex. -/
+private theorem tendsto_of_continuous_nhdsWithin_Icc {a b s t c : α} (F : α × α → α)
+    (hF : Continuous F) (hFc : F (s, t) = c) {T : Set (α × α)} (hmem : ∀ p ∈ T, F p ∈ Icc a b) :
+    Tendsto F (𝓝[T] (s, t)) (𝓝[Icc a b] c) := by
+  have h : Tendsto F (𝓝[T] (s, t)) (𝓝 c) := by
+    rw [← hFc]
+    exact hF.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+  exact tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ h
+    (by filter_upwards [self_mem_nhdsWithin] with p hp; exact hmem p hp)
+
 /-- Upper-semicontinuity bound on the simplex near `(s, t)`. -/
 private theorem eventually_rpow_Icc_le_add {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ⊤) {a b s t : α}
     {X : α → E} (hX : ContinuousOn X (Icc a b)) (hfin : rEVariationOn r X (Icc a b) ≠ ⊤)
@@ -533,18 +540,12 @@ private theorem eventually_rpow_Icc_le_add {r : ℝ≥0∞} (hr : r ≠ 0) (hr' 
       rEVariationOn r X (Icc p.1 p.2) ^ r.toReal ≤ rEVariationOn r X (Icc s t) ^ r.toReal + ε := by
   set T : Set (α × α) := {p | p ∈ Icc a b ×ˢ Icc a b ∧ p.1 ≤ p.2}
   set M := rEVariationOn r X (Icc a b)
-  have hmin_s : Tendsto (fun p : α × α ↦ min s p.1) (𝓝[T] (s, t)) (𝓝[Icc a b] s) := by
-    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
-    · have hcont : Continuous (fun p : α × α ↦ min s p.1) := continuous_const.min continuous_fst
-      simpa using (hcont.continuousAt (x := (s, t))).tendsto.mono_left (nhdsWithin_le_nhds (s := T))
-    · filter_upwards [self_mem_nhdsWithin] with p (hp : p ∈ T)
-      exact ⟨le_min hs.1 hp.1.1.1, (min_le_left _ _).trans hs.2⟩
-  have hmax_t : Tendsto (fun p : α × α ↦ max t p.2) (𝓝[T] (s, t)) (𝓝[Icc a b] t) := by
-    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
-    · have hcont : Continuous (fun p : α × α ↦ max t p.2) := continuous_const.max continuous_snd
-      simpa using (hcont.continuousAt (x := (s, t))).tendsto.mono_left (nhdsWithin_le_nhds (s := T))
-    · filter_upwards [self_mem_nhdsWithin] with p (hp : p ∈ T)
-      exact ⟨ht.1.trans (le_max_left _ _), max_le ht.2 hp.1.2.2⟩
+  have hmin_s : Tendsto (fun p : α × α ↦ min s p.1) (𝓝[T] (s, t)) (𝓝[Icc a b] s) :=
+    tendsto_of_continuous_nhdsWithin_Icc _ (continuous_const.min continuous_fst) (min_self s)
+      (fun p (hp : p ∈ T) ↦ ⟨le_min hs.1 hp.1.1.1, (min_le_left _ _).trans hs.2⟩)
+  have hmax_t : Tendsto (fun p : α × α ↦ max t p.2) (𝓝[T] (s, t)) (𝓝[Icc a b] t) :=
+    tendsto_of_continuous_nhdsWithin_Icc _ (continuous_const.max continuous_snd) (max_self t)
+      (fun p (hp : p ∈ T) ↦ ⟨ht.1.trans (le_max_left _ _), max_le ht.2 hp.1.2.2⟩)
   have herr : Tendsto (fun p : α × α ↦
       extErr r M (rEVariationOn r X (Icc t (max t p.2))) +
         extErr r M (rEVariationOn r X (Icc (min s p.1) s))) (𝓝[T] (s, t)) (𝓝 0) := by
@@ -572,18 +573,12 @@ private theorem eventually_sub_le_rpow_Icc {r : ℝ≥0∞} (hr : r ≠ 0) (hr' 
   set T : Set (α × α) := {p | p ∈ Icc a b ×ˢ Icc a b ∧ p.1 ≤ p.2}
   set M := rEVariationOn r X (Icc a b)
   obtain ⟨m, hsm, hmt⟩ := exists_between hlt
-  have hmax_s : Tendsto (fun p : α × α ↦ max s p.1) (𝓝[T] (s, t)) (𝓝[Icc a b] s) := by
-    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
-    · have hcont : Continuous (fun p : α × α ↦ max s p.1) := continuous_const.max continuous_fst
-      simpa using (hcont.continuousAt (x := (s, t))).tendsto.mono_left (nhdsWithin_le_nhds (s := T))
-    · filter_upwards [self_mem_nhdsWithin] with p (hp : p ∈ T)
-      exact ⟨hs.1.trans (le_max_left _ _), max_le hs.2 hp.1.1.2⟩
-  have hmin_t : Tendsto (fun p : α × α ↦ min t p.2) (𝓝[T] (s, t)) (𝓝[Icc a b] t) := by
-    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
-    · have hcont : Continuous (fun p : α × α ↦ min t p.2) := continuous_const.min continuous_snd
-      simpa using (hcont.continuousAt (x := (s, t))).tendsto.mono_left (nhdsWithin_le_nhds (s := T))
-    · filter_upwards [self_mem_nhdsWithin] with p (hp : p ∈ T)
-      exact ⟨le_min ht.1 hp.1.2.1, (min_le_left _ _).trans ht.2⟩
+  have hmax_s : Tendsto (fun p : α × α ↦ max s p.1) (𝓝[T] (s, t)) (𝓝[Icc a b] s) :=
+    tendsto_of_continuous_nhdsWithin_Icc _ (continuous_const.max continuous_fst) (max_self s)
+      (fun p (hp : p ∈ T) ↦ ⟨hs.1.trans (le_max_left _ _), max_le hs.2 hp.1.1.2⟩)
+  have hmin_t : Tendsto (fun p : α × α ↦ min t p.2) (𝓝[T] (s, t)) (𝓝[Icc a b] t) :=
+    tendsto_of_continuous_nhdsWithin_Icc _ (continuous_const.min continuous_snd) (min_self t)
+      (fun p (hp : p ∈ T) ↦ ⟨le_min ht.1 hp.1.2.1, (min_le_left _ _).trans ht.2⟩)
   have herr : Tendsto (fun p : α × α ↦
       extErr r M (rEVariationOn r X (Icc (min t p.2) t)) +
         extErr r M (rEVariationOn r X (Icc s (max s p.1)))) (𝓝[T] (s, t)) (𝓝 0) := by
