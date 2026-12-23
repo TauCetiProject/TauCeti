@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.HomologicalComplex.ObjectProperty
 public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport
 public import TauCeti.AlgebraicGeometry.Modules.StrictlyPerfect.Basic
+import TauCeti.Algebra.Homology.CochainComplex.Double
 
 /-!
 # Strict complexes with formal support
@@ -92,11 +93,8 @@ instance : 𝒥.strictComplexes.IsStableUnderMappingCone := by
   unfold strictComplexes; infer_instance
 
 /-- Strict complexes with support in `V(𝒥)` are closed under direct sums. -/
-instance : 𝒥.strictComplexes.IsClosedUnderBinaryProducts where
-  limitsOfShape_le _ := fun ⟨h⟩ ↦
-    ⟨ObjectProperty.prop_of_isLimit _ h.isLimit fun j ↦ (h.prop_diag_obj j).1,
-      ObjectProperty.prop_of_isLimit _ h.isLimit fun j ↦ (h.prop_diag_obj j).2.1,
-      ObjectProperty.prop_of_isLimit _ h.isLimit fun j ↦ (h.prop_diag_obj j).2.2⟩
+instance : 𝒥.strictComplexes.IsClosedUnderBinaryProducts := by
+  unfold strictComplexes; infer_instance
 
 /-- Strict complexes with support in `V(𝒥)` are closed under degreewise split extensions. -/
 theorem strictComplexes_X₂_of_splitting {S : ShortComplex (CochainComplex X.Modules ℤ)}
@@ -151,7 +149,7 @@ theorem strictComplexes_double_iff (φ : E ⟶ F) (hij : (ComplexShape.up ℤ).R
       (SheafOfModules.isFiniteLocallyFree X.ringCatSheaf E ∧
         SheafOfModules.isFiniteLocallyFree X.ringCatSheaf F) ∧
       𝒥.formallySupported (kernel φ) ∧ 𝒥.formallySupported (cokernel φ) := by
-  have h : i ≠ j := by rintro rfl; simp at hij
+  have h := ComplexShape.ne_of_up_rel hij
   exact (and_iff_right (CochainComplex.bounded_double φ hij)).trans
     (and_congr (termsIn_double_iff φ hij h) (homologyIn_double_iff φ hij h))
 

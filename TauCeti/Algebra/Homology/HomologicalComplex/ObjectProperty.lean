@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Homology.HomotopyCategory.ShiftSequence
 public import Mathlib.Algebra.Homology.SingleHomology
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
 public import TauCeti.Algebra.Homology.HomologicalComplex.Double
-public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
+public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact

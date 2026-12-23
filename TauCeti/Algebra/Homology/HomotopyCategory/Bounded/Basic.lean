@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.Algebra.Homology.EssentiallySmall
 public import TauCeti.Algebra.Homology.Embedding.CochainComplex
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
+public import TauCeti.CategoryTheory.ObjectProperty.LimitsOfShape
 public import TauCeti.CategoryTheory.ObjectProperty.Retract
 public import TauCeti.CategoryTheory.ObjectProperty.Small
 import Mathlib.CategoryTheory.Localization.OfQuotient
@@ -154,10 +155,8 @@ instance [HasZeroMorphisms C] [HasZeroObject C] : (CochainComplex.bounded C).Con
 
 /-- Bounded complexes are closed under binary products. -/
 instance [HasZeroMorphisms C] [HasBinaryProducts C] :
-    (CochainComplex.bounded C).IsClosedUnderBinaryProducts where
-  limitsOfShape_le _ := fun ⟨h⟩ ↦
-    ⟨(CochainComplex.plus C).prop_of_isLimit h.isLimit fun j ↦ (h.prop_diag_obj j).1,
-      (CochainComplex.minus C).prop_of_isLimit h.isLimit fun j ↦ (h.prop_diag_obj j).2⟩
+    (CochainComplex.bounded C).IsClosedUnderBinaryProducts :=
+  inferInstanceAs (CochainComplex.plus C ⊓ CochainComplex.minus C).IsClosedUnderBinaryProducts
 
 /-- Bounded complexes in an abelian category are closed under extensions. -/
 instance {A : Type u} [Category.{v} A] [Abelian A] : (bounded A).IsClosedUnderExtensions where

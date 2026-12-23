@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.StrictComplex.Basic
 public import TauCeti.CategoryTheory.GrothendieckGroup.QuasiIso
+import TauCeti.Algebra.Homology.CochainComplex.Double
 
 /-!
 # The Gillet–Soulé group of a formal scheme with supports
@@ -130,7 +131,7 @@ theorem strictK0_of_double_eq_zero_of_isIso (φ : E ⟶ F) [IsIso φ]
     (hij : (ComplexShape.up ℤ).Rel i j) (hφ : 𝒥.strictComplexes (double φ hij)) :
     (.of ⟨_, hφ⟩ : StrictK0 𝒥) = 0 :=
   QuasiIsoK0.of_eq_zero_of_acyclic hφ
-    (acyclic_double_of_isIso φ hij (by rintro rfl; simp at hij))
+    (acyclic_double_of_isIso φ hij (ComplexShape.ne_of_up_rel hij))
 
 /-- The class of a two-term complex `φ : E ⟶ E` with support in `V(𝒥)` becomes zero in the group
 `K₀(X)` with full support. For example, this applies to multiplication by a function on `𝒪_X`. -/
@@ -138,7 +139,7 @@ theorem strictK0Enlarge_of_double_self_eq_zero
     [EssentiallySmall.{w'} (⊥ : X.IdealSheafData).strictComplexes.FullSubcategory] (φ : E ⟶ E)
     (hij : (ComplexShape.up ℤ).Rel i j) (hφ : 𝒥.strictComplexes (double φ hij)) :
     strictK0Enlarge (bot_le : ⊥ ≤ 𝒥) (.of ⟨_, hφ⟩) = 0 := by
-  have hne : i ≠ j := by rintro rfl; simp at hij
+  have hne := ComplexShape.ne_of_up_rel hij
   have hE := ((strictComplexes_double_iff φ hij).mp hφ).1.1
   have hsingle (n : ℤ) :
       (⊥ : X.IdealSheafData).strictComplexes ((single X.Modules (.up ℤ) n).obj E) :=

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.HomologicalComplex.ObjectProperty
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Functor
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 public import TauCeti.AlgebraicGeometry.VectorBundle.Retract
+import TauCeti.Algebra.Homology.CochainComplex.Double
 import TauCeti.Algebra.Homology.Embedding.StupidTrunc
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
@@ -182,7 +183,7 @@ theorem isStrictlyPerfect_double {M N : X.Modules} (f : M ⟶ N) {i j : ℤ}
     isStrictlyPerfect X (HomologicalComplex.double f hij) := by
   rw [isStrictlyPerfect_eq_inf]
   exact ⟨CochainComplex.bounded_double f hij,
-    (termsIn_double_iff f hij (by rintro rfl; simp at hij)).mpr ⟨hM, hN⟩⟩
+    (termsIn_double_iff f hij (ComplexShape.ne_of_up_rel hij)).mpr ⟨hM, hN⟩⟩
 
 /-- Strictly perfect complexes are stable under integer shifts: every shift of a strictly perfect
 complex is strictly perfect. -/
@@ -202,9 +203,7 @@ instance isStableUnderMappingCone_isStrictlyPerfect (X : Scheme.{u}) :
 instance isClosedUnderBinaryProducts_isStrictlyPerfect (X : Scheme.{u}) :
     (isStrictlyPerfect X).IsClosedUnderBinaryProducts := by
   rw [isStrictlyPerfect_eq_inf]
-  exact ⟨fun _ ⟨h⟩ ↦
-    ⟨ObjectProperty.prop_of_isLimit _ h.isLimit fun j ↦ (h.prop_diag_obj j).1,
-      ObjectProperty.prop_of_isLimit _ h.isLimit fun j ↦ (h.prop_diag_obj j).2⟩⟩
+  infer_instance
 
 /-- The brutal truncation in degrees `≥ m` of a complex which vanishes in degrees `> b` and has
 finite locally free terms in degrees `≥ m` is strictly perfect. -/
