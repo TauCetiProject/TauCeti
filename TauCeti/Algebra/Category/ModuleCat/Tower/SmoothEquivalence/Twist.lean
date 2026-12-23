@@ -77,14 +77,6 @@ variable (b : letI := limRing (hJ := hJ) hJr; H →* RingAut (quotients J hJ).li
   (hb : letI := limRing (hJ := hJ) hJr; ∀ h, Continuous (b h).symm)
 
 include hab in
-/-- The inverses of compatible automorphisms are compatible. -/
-private theorem symm_toLimQuotients (h : H) (x : A) :
-    letI := limRing (hJ := hJ) hJr
-    (b h).symm (toLimQuotients J hJ x) = toLimQuotients J hJ ((a h).symm x) := by
-  let := limRing (hJ := hJ) hJr
-  rw [RingEquiv.symm_apply_eq, hab, RingEquiv.apply_symm_apply]
-
-include hab in
 /-- The canonical ring homomorphism `ι` intertwines `a` and `b`. -/
 private theorem toLimRingHom_compat (h : H) (x : A) :
     letI := limRing (hJ := hJ) hJr
@@ -96,8 +88,9 @@ include hab hb in
 each `(b h)⁻¹` is continuous, then `(a h)⁻¹` pulls each `Jₙ` back to a superset of some `Jₘ`. So
 the twists by `a` preserve smooth modules (`MonoidHom.isStableUnderLeftAction_smoothModules`). -/
 theorem exists_le_comap_symm (h : H) (n : ℕ) : ∃ m, J m ≤ Ideal.comap (a h).symm (J n) :=
+  letI := limRing (hJ := hJ) hJr
   exists_le_comap_of_continuous (f := ((a h).symm : A →+* A)) (hb h)
-    (symm_toLimQuotients hJr a b hab h) n
+    (symm_toLimQuotients (φ := (a h).toEquiv) (ψ := (b h).toEquiv) (hab h)) n
 
 /-- **Restriction to `A` of discrete modules over the completion is equivariant** for the twisting
 actions of `H` through `b` and through `a`: both twists of a module `M` are restriction of scalars
@@ -164,7 +157,18 @@ private def smoothModulesToDiscreteμ (c : Discrete H) (M : (smoothModules.{w} J
   -- By definition, `c` acts on both categories by restriction of scalars.
   (smoothModulesToDiscreteRestrictScalarsIso hJr hJr ((a c.as).symm : A →+* A)
     ((b c.as).symm : (quotients J hJ).lim →+* (quotients J hJ).lim) (hb c.as)
-    (symm_toLimQuotients hJr a b hab c.as)).inv.app M
+    (symm_toLimQuotients (φ := (a c.as).toEquiv) (ψ := (b c.as).toEquiv) (hab c.as))).inv.app M
+
+private theorem smoothModulesToDiscreteμ_hom_apply (c : Discrete H)
+    (M : (smoothModules.{w} J).FullSubcategory) (x : M.obj) :
+    letI := limRing (hJ := hJ) hJr
+    letI := b.discreteModulesMonoidalLeftAction.{w} hb
+    letI := a.smoothModulesMonoidalLeftAction.{w} J (exists_le_comap_symm hJr a b hab hb)
+    (smoothModulesToDiscreteμ hJr a b hab hb c M).hom x = x :=
+  letI := limRing (hJ := hJ) hJr
+  smoothModulesToDiscreteRestrictScalarsIso_inv_app_hom_apply hJr hJr ((a c.as).symm : A →+* A)
+    ((b c.as).symm : (quotients J hJ).lim →+* (quotients J hJ).lim) (hb c.as)
+    (symm_toLimQuotients (φ := (a c.as).toEquiv) (ψ := (b c.as).toEquiv) (hab c.as)) M x
 
 /-- The oplax lineator of extension to the completion: the identity map of the underlying module,
 from the extension of the twist of a smooth module to the twist of its extension. -/
@@ -179,7 +183,18 @@ private def smoothModulesToDiscreteδ (c : Discrete H) (M : (smoothModules.{w} J
   -- By definition, `c` acts on both categories by restriction of scalars.
   (smoothModulesToDiscreteRestrictScalarsIso hJr hJr ((a c.as).symm : A →+* A)
     ((b c.as).symm : (quotients J hJ).lim →+* (quotients J hJ).lim) (hb c.as)
-    (symm_toLimQuotients hJr a b hab c.as)).hom.app M
+    (symm_toLimQuotients (φ := (a c.as).toEquiv) (ψ := (b c.as).toEquiv) (hab c.as))).hom.app M
+
+private theorem smoothModulesToDiscreteδ_hom_apply (c : Discrete H)
+    (M : (smoothModules.{w} J).FullSubcategory) (x : M.obj) :
+    letI := limRing (hJ := hJ) hJr
+    letI := b.discreteModulesMonoidalLeftAction.{w} hb
+    letI := a.smoothModulesMonoidalLeftAction.{w} J (exists_le_comap_symm hJr a b hab hb)
+    (smoothModulesToDiscreteδ hJr a b hab hb c M).hom x = x :=
+  letI := limRing (hJ := hJ) hJr
+  smoothModulesToDiscreteRestrictScalarsIso_hom_app_hom_apply hJr hJr ((a c.as).symm : A →+* A)
+    ((b c.as).symm : (quotients J hJ).lim →+* (quotients J hJ).lim) (hb c.as)
+    (symm_toLimQuotients (φ := (a c.as).toEquiv) (ψ := (b c.as).toEquiv) (hab c.as)) M x
 
 /-- **Extension of smooth modules to the completion is equivariant** for the twisting actions of
 `H` through `a` and through `b`: the completion acts on the extension of a twisted smooth module
@@ -187,8 +202,8 @@ private def smoothModulesToDiscreteδ (c : Discrete H) (M : (smoothModules.{w} J
 (`TauCeti.ModuleTower.limSmul_restrictScalars`). The lineators are the identity maps of the
 underlying modules. -/
 -- `Equivalence.inverseLeftLinear` also makes this inverse of `discreteModulesToSmooth`
--- equivariant, but with lineators built from the unit and counit of the equivalence; the direct
--- construction makes them identities by definition.
+-- equivariant, but with lineators built from the unit and counit of the equivalence; those of the
+-- direct construction are the components of `smoothModulesToDiscreteRestrictScalarsIso`.
 @[instance_reducible]
 def leftLinearSmoothModulesToDiscrete :
     letI := limRing (hJ := hJ) hJr
@@ -198,18 +213,46 @@ def leftLinearSmoothModulesToDiscrete :
   letI := limRing (hJ := hJ) hJr
   letI := b.discreteModulesMonoidalLeftAction.{w} hb
   letI := a.smoothModulesMonoidalLeftAction.{w} J (exists_le_comap_symm hJr a b hab hb)
+  have hμ := smoothModulesToDiscreteμ_hom_apply hJr a b hab hb
+  have hδ := smoothModulesToDiscreteδ_hom_apply hJr a b hab hb
   { μₗ := smoothModulesToDiscreteμ hJr a b hab hb
     δₗ := smoothModulesToDiscreteδ hJr a b hab hb
-    μₗ_naturality_left _ _ := by ext; rfl
-    μₗ_naturality_right _ _ _ _ := by ext; rfl
-    μₗ_associativity _ _ _ := by ext; rfl
-    μₗ_unitality _ := by ext; rfl
-    δₗ_naturality_left _ _ := by ext; rfl
-    δₗ_naturality_right _ _ _ _ := by ext; rfl
-    δₗ_associativity _ _ _ := by ext; rfl
-    δₗ_unitality_inv _ := by ext; rfl
-    μₗ_comp_δₗ _ _ := by ext; rfl
-    δₗ_comp_μₗ _ _ := by ext; rfl }
+    -- The left naturality laws are about identities, since `H` is discrete. On elements, the other
+    -- laws hold because the lineators are identity maps.
+    μₗ_naturality_left {c c'} f M := by
+      obtain rfl := Discrete.ext (Discrete.eq_of_hom f)
+      simp [Subsingleton.elim f (𝟙 c)]
+    μₗ_naturality_right c {M N} f := by
+      ext x
+      exact (hμ c N _).trans
+        (congrArg ((smoothModulesToDiscrete hJr).map (c ⊴ₗ f)).hom (hμ c M x)).symm
+    μₗ_associativity c c' M := by
+      ext x
+      exact (congrArg ((smoothModulesToDiscrete hJr).map (αₗ c c' M).hom).hom
+        (hμ (c ⊗ c') M x)).trans ((hμ c (c' ⊙ₗ M) _).trans (hμ c' M _)).symm
+    μₗ_unitality M := by
+      ext x
+      exact (congrArg ((smoothModulesToDiscrete hJr).map (λₗ M).hom).hom (hμ (𝟙_ _) M x)).symm
+    δₗ_naturality_left {c c'} f M := by
+      obtain rfl := Discrete.ext (Discrete.eq_of_hom f)
+      simp [Subsingleton.elim f (𝟙 c)]
+    δₗ_naturality_right c {M N} f := by
+      ext x
+      exact (hδ c N _).trans
+        (congrArg (c ⊴ₗ (smoothModulesToDiscrete hJr).map f).hom (hδ c M x)).symm
+    δₗ_associativity c c' M := by
+      ext x
+      exact (congrArg (αₗ c c' ((smoothModulesToDiscrete hJr).obj M)).hom.hom (hδ (c ⊗ c') M x)).trans
+        ((hδ c' M _).trans (hδ c (c' ⊙ₗ M) _)).symm
+    δₗ_unitality_inv M := by
+      ext x
+      exact (hδ (𝟙_ _) M _).symm
+    μₗ_comp_δₗ c M := by
+      ext x
+      exact (hδ c M _).trans (hμ c M x)
+    δₗ_comp_μₗ c M := by
+      ext x
+      exact (hμ c M _).trans (hδ c M x) }
 
 /-- The lax lineators of `TauCeti.ModuleTower.leftLinearSmoothModulesToDiscrete` are identity
 maps. -/
@@ -220,7 +263,7 @@ lemma leftLinearSmoothModulesToDiscrete_μₗ_hom_apply (c : Discrete H)
     letI := a.smoothModulesMonoidalLeftAction.{w} J (exists_le_comap_symm hJr a b hab hb)
     letI := leftLinearSmoothModulesToDiscrete hJr a b hab hb
     (μₗ (smoothModulesToDiscrete (hJ := hJ) hJr) c M).hom x = x :=
-  (rfl)
+  smoothModulesToDiscreteμ_hom_apply hJr a b hab hb c M x
 
 /-- The oplax lineators of `TauCeti.ModuleTower.leftLinearSmoothModulesToDiscrete` are identity
 maps. -/
@@ -231,7 +274,7 @@ lemma leftLinearSmoothModulesToDiscrete_δₗ_hom_apply (c : Discrete H)
     letI := a.smoothModulesMonoidalLeftAction.{w} J (exists_le_comap_symm hJr a b hab hb)
     letI := leftLinearSmoothModulesToDiscrete hJr a b hab hb
     (δₗ (smoothModulesToDiscrete (hJ := hJ) hJr) c M).hom x = x :=
-  (rfl)
+  smoothModulesToDiscreteδ_hom_apply hJr a b hab hb c M x
 
 end Twist
 

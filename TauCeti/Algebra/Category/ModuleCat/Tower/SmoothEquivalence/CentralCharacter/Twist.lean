@@ -81,16 +81,6 @@ variable {B : Type*} [Ring B] [Algebra R B] {I : ℕ → Submodule B B} {hI : An
     letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
     Continuous β.symm)
 
-include hαβ in
-/-- The inverses of compatible isomorphisms are compatible. -/
-private theorem algEquiv_symm_toLimQuotients (x : B) :
-    letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
-    letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
-    β.symm (toLimQuotients I hI x) = toLimQuotients J hJ (α.symm x) := by
-  let := limRing (hJ := hJ) hJr; let := limAlgebra (hJ := hJ) hJr R
-  let := limRing (hJ := hI) hIr; let := limAlgebra (hJ := hI) hIr R
-  rw [AlgEquiv.symm_apply_eq, hαβ, AlgEquiv.apply_symm_apply]
-
 include hαβ hβ in
 /-- **Twisting a smooth module moves its central character.** Let `α : A ≃ B` and `β : Â ≃ B̂` be
 compatible algebra isomorphisms with `β⁻¹` continuous. If the center of `Â` acts on a smooth
@@ -106,10 +96,10 @@ theorem smoothCentralCharacterModules_restrictScalars {M : ModuleCat.{w} A}
   let := limRing (hJ := hI) hIr; let := limAlgebra (hJ := hI) hIr R
   obtain ⟨hM, hz⟩ := (smoothCentralCharacterModules_iff hJr χ).1 hM
   have hM' := smoothModules_restrictScalars α.symm.toRingHom
-    (exists_le_comap_of_continuous hβ (algEquiv_symm_toLimQuotients hJr hIr α β hαβ)) hM
+    (exists_le_comap_of_continuous hβ (symm_toLimQuotients (φ := α.toEquiv) (ψ := β.toEquiv) hαβ)) hM
   refine (smoothCentralCharacterModules_iff hIr _).2 ⟨hM', fun z m ↦ ?_⟩
   refine (limSmul_restrictScalars (f := α.symm.toRingHom) hβ
-    (algEquiv_symm_toLimQuotients hJr hIr α β hαβ) hM hM' z m).trans ?_
+    (symm_toLimQuotients (φ := α.toEquiv) (ψ := β.toEquiv) hαβ) hM hM' z m).trans ?_
   -- `β⁻¹ z` is central in `Â`, so it acts on `M` by `χ (β⁻¹ z)`, and `α⁻¹` is `R`-linear.
   rw [ModuleCat.restrictScalars.smul_def, AlgHom.comp_apply]
   exact (hz (Subalgebra.centerCongr β.symm z) m).trans
@@ -193,16 +183,12 @@ def smoothCentralCharacterTwistFunctorIso :
   letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
   -- By definition, the two functors are those of
   -- `TauCeti.ModuleTower.smoothModulesToDiscreteRestrictScalarsIso` on the character fibers.
-  NatIso.ofComponents
-    (fun M ↦ ObjectProperty.isoMk _ <| (discreteModules _).ι.mapIso <|
+  Functor.fullyFaithfulCancelRight
+    (ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules _))
+    (Functor.isoWhiskerLeft
+      (ObjectProperty.ιOfLE (smoothCentralCharacterModules_le_smoothModules hJr χ))
       (smoothModulesToDiscreteRestrictScalarsIso hJr hIr α.symm.toRingHom β.symm.toRingHom hβ
-        (algEquiv_symm_toLimQuotients hJr hIr α β hαβ)).app
-          ((ObjectProperty.ιOfLE (smoothCentralCharacterModules_le_smoothModules hJr χ)).obj M))
-    fun f ↦ (ObjectProperty.ιOfLE
-        (discreteCentralCharacterModules_le_discreteModules _)).map_injective <|
-      (smoothModulesToDiscreteRestrictScalarsIso hJr hIr α.symm.toRingHom β.symm.toRingHom hβ
-        (algEquiv_symm_toLimQuotients hJr hIr α β hαβ)).hom.naturality
-          ((ObjectProperty.ιOfLE (smoothCentralCharacterModules_le_smoothModules hJr χ)).map f)
+        (symm_toLimQuotients (φ := α.toEquiv) (ψ := β.toEquiv) hαβ)))
 
 /-- **Twisting commutes with restriction from the completion**: restricting to `B` a discrete
 `Â`-module twisted by `β` is twisting its restriction to `A` by `α`. The components are identity
@@ -218,16 +204,12 @@ def smoothCentralCharacterTwistInverseIso :
   letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
   -- By definition, the two functors are those of
   -- `TauCeti.ModuleTower.discreteModulesToSmoothRestrictScalarsIso` on the character fibers.
-  NatIso.ofComponents
-    (fun M ↦ ObjectProperty.isoMk _ <| (smoothModules _).ι.mapIso <|
+  Functor.fullyFaithfulCancelRight
+    (ObjectProperty.ιOfLE (smoothCentralCharacterModules_le_smoothModules hIr _))
+    (Functor.isoWhiskerLeft
+      (ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ))
       (discreteModulesToSmoothRestrictScalarsIso hJr hIr α.symm.toRingHom β.symm.toRingHom hβ
-        (algEquiv_symm_toLimQuotients hJr hIr α β hαβ)).app
-          ((ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ)).obj M))
-    fun f ↦ (ObjectProperty.ιOfLE
-        (smoothCentralCharacterModules_le_smoothModules hIr _)).map_injective <|
-      (discreteModulesToSmoothRestrictScalarsIso hJr hIr α.symm.toRingHom β.symm.toRingHom hβ
-        (algEquiv_symm_toLimQuotients hJr hIr α β hαβ)).hom.naturality
-          ((ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ)).map f)
+        (symm_toLimQuotients (φ := α.toEquiv) (ψ := β.toEquiv) hαβ)))
 
 /-- The comparison of twisting with extension to the completion is the identity on the underlying
 abelian group. -/
@@ -242,9 +224,10 @@ theorem smoothCentralCharacterTwistFunctorIso_hom_app_hom_apply
       show M.obj from m :=
   letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
   letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
-  smoothModulesToDiscreteRestrictScalarsIso_hom_app_hom_apply hJr hIr
-    α.symm.toRingHom β.symm.toRingHom hβ (algEquiv_symm_toLimQuotients hJr hIr α β hαβ)
-    ((ObjectProperty.ιOfLE (smoothCentralCharacterModules_le_smoothModules hJr χ)).obj M) m
+  (ConcreteCategory.congr_hom (ObjectProperty.ιOfLE_preimage_hom _ _) m).trans <|
+    smoothModulesToDiscreteRestrictScalarsIso_hom_app_hom_apply hJr hIr
+      α.symm.toRingHom β.symm.toRingHom hβ (symm_toLimQuotients (φ := α.toEquiv) (ψ := β.toEquiv) hαβ)
+      ((ObjectProperty.ιOfLE (smoothCentralCharacterModules_le_smoothModules hJr χ)).obj M) m
 
 /-- The inverse of the comparison of twisting with extension to the completion is the identity on
 the underlying abelian group. -/
@@ -259,9 +242,10 @@ theorem smoothCentralCharacterTwistFunctorIso_inv_app_hom_apply :
         show M.obj from m :=
   letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
   letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
-  fun M ↦ smoothModulesToDiscreteRestrictScalarsIso_inv_app_hom_apply hJr hIr
-    α.symm.toRingHom β.symm.toRingHom hβ (algEquiv_symm_toLimQuotients hJr hIr α β hαβ)
-    ((ObjectProperty.ιOfLE (smoothCentralCharacterModules_le_smoothModules hJr χ)).obj M)
+  fun M m ↦ (ConcreteCategory.congr_hom (ObjectProperty.ιOfLE_preimage_hom _ _) m).trans <|
+    smoothModulesToDiscreteRestrictScalarsIso_inv_app_hom_apply hJr hIr
+      α.symm.toRingHom β.symm.toRingHom hβ (symm_toLimQuotients (φ := α.toEquiv) (ψ := β.toEquiv) hαβ)
+      ((ObjectProperty.ιOfLE (smoothCentralCharacterModules_le_smoothModules hJr χ)).obj M) m
 
 /-- The comparison of twisting with restriction from the completion is the identity on the
 underlying abelian group. -/
@@ -276,9 +260,10 @@ theorem smoothCentralCharacterTwistInverseIso_hom_app_hom_apply :
         show M.obj from m :=
   letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
   letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
-  fun M ↦ discreteModulesToSmoothRestrictScalarsIso_hom_app_hom_apply hJr hIr
-    α.symm.toRingHom β.symm.toRingHom hβ (algEquiv_symm_toLimQuotients hJr hIr α β hαβ)
-    ((ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ)).obj M)
+  fun M m ↦ (ConcreteCategory.congr_hom (ObjectProperty.ιOfLE_preimage_hom _ _) m).trans <|
+    discreteModulesToSmoothRestrictScalarsIso_hom_app_hom_apply hJr hIr
+      α.symm.toRingHom β.symm.toRingHom hβ (symm_toLimQuotients (φ := α.toEquiv) (ψ := β.toEquiv) hαβ)
+      ((ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ)).obj M) m
 
 /-- The inverse of the comparison of twisting with restriction from the completion is the identity
 on the underlying abelian group. -/
@@ -293,9 +278,10 @@ theorem smoothCentralCharacterTwistInverseIso_inv_app_hom_apply :
         show M.obj from m :=
   letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
   letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
-  fun M ↦ discreteModulesToSmoothRestrictScalarsIso_inv_app_hom_apply hJr hIr
-    α.symm.toRingHom β.symm.toRingHom hβ (algEquiv_symm_toLimQuotients hJr hIr α β hαβ)
-    ((ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ)).obj M)
+  fun M m ↦ (ConcreteCategory.congr_hom (ObjectProperty.ιOfLE_preimage_hom _ _) m).trans <|
+    discreteModulesToSmoothRestrictScalarsIso_inv_app_hom_apply hJr hIr
+      α.symm.toRingHom β.symm.toRingHom hβ (symm_toLimQuotients (φ := α.toEquiv) (ψ := β.toEquiv) hαβ)
+      ((ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ)).obj M) m
 
 end Twist
 

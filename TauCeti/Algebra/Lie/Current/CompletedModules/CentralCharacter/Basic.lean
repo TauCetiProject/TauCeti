@@ -31,9 +31,11 @@ and all colimits in `U`-modules, hence form an abelian category. This file compa
 smooth `U`-modules for all the left ideals `I_N`, `N ∈ ℤ`: the equivalence restricts
 `TauCeti.CurrentAlgebra.smoothModulesEquivalence`.
 
-At the critical level, `Z` is the algebra of functions on the space of opers on the punctured disc
-for the Langlands dual group, so an oper gives a character `χ`; the equivalence presents the
-corresponding category of discrete `Û`-modules by smooth modules over the affine Kac--Moody algebra.
+The motivating case is that of a finite-dimensional simple Lie algebra `L` over `R = ℂ` at the
+critical level. There the Feigin--Frenkel theorem, which is neither proved nor used here, identifies
+`Z` with the algebra of functions on the space of opers on the punctured disc for the Langlands dual
+group. So an oper gives a character `χ`, and the equivalence presents the corresponding category of
+discrete `Û`-modules by smooth modules over the affine Kac--Moody algebra.
 Everything here holds for an arbitrary character, over any commutative ring and for every central
 value.
 
@@ -57,8 +59,9 @@ value.
 ## References
 
 * E. Frenkel, *Langlands Correspondence for Loop Groups*, §2.1.2 and §3.2.1, for smooth modules over
-  an affine Kac--Moody algebra as discrete modules over its completed enveloping algebra, and §10.1,
-  for the categories of smooth modules at the critical level with a fixed central character.
+  an affine Kac--Moody algebra as discrete modules over its completed enveloping algebra, §4.3, for
+  the Feigin--Frenkel description of the center at the critical level, and §10.1, for the categories
+  of smooth modules at the critical level with a fixed central character.
 -/
 
 public section

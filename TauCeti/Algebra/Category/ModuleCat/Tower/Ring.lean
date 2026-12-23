@@ -83,7 +83,7 @@ namespace TauCeti.ModuleTower
 
 open CategoryTheory Opposite Filter Topology
 
-universe u w
+universe u w w'
 
 variable {A : Type u} [Ring A] {J : ℕ → Submodule A A} {hJ : Antitone J}
 
@@ -193,7 +193,7 @@ theorem smul_limSmul {S : Type*} [SMul S A] [SMul S (quotients J hJ).lim] [SMul 
   rw [limSmul_eq_smul hM (r • x) hn hb', mul_smul, h, smul_assoc, one_smul]
 
 /-- **The action of the completion commutes with linear maps** between smooth modules. -/
-theorem map_limSmul {N : ModuleCat.{w} A} (hN : smoothModules J N) (f : M →ₗ[A] N)
+theorem map_limSmul {N : ModuleCat.{w'} A} (hN : smoothModules J N) (f : M →ₗ[A] N)
     (x : (quotients J hJ).lim) (m : M) : f (limSmul hM x m) = limSmul hN x (f m) := by
   obtain ⟨n, b, hn, hb, h⟩ := exists_limSmul_eq_smul hM x m
   rw [h, limSmul_eq_smul hN x (fun c hc ↦ by rw [← map_smul, hn c hc, map_zero]) hb, map_smul]
@@ -404,17 +404,15 @@ def limAlgebra :
     Algebra R (quotients J hJ).lim :=
   letI := limRing (hJ := hJ) hJr
   { smul r x := algebraMap R A r • x
-    -- The unit of the completion is the image of `1` and its multiplication is `limMul`.
-    algebraMap :=
-      { toFun r := toLimQuotients J hJ (algebraMap R A r)
-        map_one' := congrArg (toLimQuotients J hJ) (map_one _)
-        map_mul' r s := (congrArg (toLimQuotients J hJ) (map_mul _ r s)).trans
-          (toLimQuotients_mul hJr _ _)
-        map_zero' := by rw [map_zero, map_zero]
-        map_add' r s := by rw [map_add, map_add] }
-    commutes' r x := (smul_eq_limMul hJr _ x).symm.trans
-      (limMul_toLimQuotients_of_commute hJr (fun b ↦ Algebra.commute_algebraMap_right r b) x).symm
-    smul_def' r x := smul_eq_limMul hJr _ x }
+    -- `toLimRingHom` is `toLimQuotients`, and the multiplication of the completion is `limMul`.
+    algebraMap := (toLimRingHom hJr).comp (algebraMap R A)
+    commutes' r x := by
+      rw [RingHom.comp_apply, coe_toLimRingHom]
+      exact (smul_eq_limMul hJr _ x).symm.trans
+        (limMul_toLimQuotients_of_commute hJr (fun b ↦ Algebra.commute_algebraMap_right r b) x).symm
+    smul_def' r x := by
+      rw [RingHom.comp_apply, coe_toLimRingHom]
+      exact smul_eq_limMul hJr _ x }
 
 variable {R} in
 /-- The structure map of the completion sends a scalar of `R` to the canonical image of its image
@@ -423,7 +421,7 @@ theorem limAlgebra_algebraMap_apply (r : R) :
     letI := limRing (hJ := hJ) hJr
     letI := limAlgebra (hJ := hJ) hJr R
     algebraMap R (quotients J hJ).lim r = toLimQuotients J hJ (algebraMap R A r) :=
-  (rfl)
+  congrFun (coe_toLimRingHom hJr) (algebraMap R A r)
 
 variable {R} in
 /-- A scalar of `R` acts on the completion as its image in `A` does. -/

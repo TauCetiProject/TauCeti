@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.Pseudofunctor
 
 import Mathlib.AlgebraicGeometry.Morphisms.Affine
 import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
+import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 
 /-!
@@ -149,11 +150,8 @@ instance (X : Scheme.{u}) : (X.affineEtaleSource).IsClosedUnderLimitsOfShape Wal
 
 /-- Base change along an affine morphism preserves pairwise pullbacks of affine sources. -/
 instance Hom.preservesPullbacks_affineEtaleSourceBaseChange {X Y : Scheme.{u}} (f : X ⟶ Y)
-    [IsAffineHom f] : PreservesLimitsOfShape WalkingCospan f.affineEtaleSourceBaseChange := by
-  have : PreservesLimitsOfShape WalkingCospan
-      (f.affineEtaleSourceBaseChange ⋙ X.affineEtaleSource.ι) :=
-    preservesLimitsOfShape_of_natIso f.affineEtaleSourceBaseChangeCompιIso.symm
-  exact preservesLimitsOfShape_of_reflects_of_preserves _ X.affineEtaleSource.ι
+    [IsAffineHom f] : PreservesLimitsOfShape WalkingCospan f.affineEtaleSourceBaseChange :=
+  inferInstanceAs (PreservesLimitsOfShape WalkingCospan (ObjectProperty.lift _ _ _))
 
 end AlgebraicGeometry.Scheme
 

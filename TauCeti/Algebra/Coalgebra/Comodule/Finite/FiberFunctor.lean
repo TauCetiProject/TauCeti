@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Symmetric
+import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
 # The fibre functor on finitely generated comodules
@@ -110,24 +111,16 @@ instance : (forget₂ (FGComoduleCat.{u, v, w} R C) (FGModuleCat.{w} R)).Linear 
 
 /-- The forgetful functor from finite comodules to finite modules preserves finite colimits. -/
 instance : PreservesFiniteColimits (forget₂ (FGComoduleCat.{u, v, w} R C) (FGModuleCat.{w} R)) :=
-  -- The inclusion `FGModuleCat R ⥤ ModuleCat R` is fully faithful, hence reflects colimits.
-  have : PreservesFiniteColimits
-      (forget₂ (FGComoduleCat.{u, v, w} R C) (FGModuleCat.{w} R) ⋙ (ModuleCat.isFG R).ι) :=
-    inferInstanceAs
-      (PreservesFiniteColimits (forget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)))
-  preservesFiniteColimits_of_reflects_of_preserves _ (ModuleCat.isFG R).ι
+  inferInstanceAs (PreservesFiniteColimits ((ModuleCat.isFG R).lift
+    (forget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)) _))
 
 variable [IsNoetherianRing R] [Module.Flat R C]
 
 /-- Over a Noetherian base and a flat coalgebra, the forgetful functor from finite comodules to
 finite modules preserves finite limits. -/
 instance : PreservesFiniteLimits (forget₂ (FGComoduleCat.{u, v, w} R C) (FGModuleCat.{w} R)) :=
-  -- The inclusion `FGModuleCat R ⥤ ModuleCat R` is fully faithful, hence reflects limits.
-  have : PreservesFiniteLimits
-      (forget₂ (FGComoduleCat.{u, v, w} R C) (FGModuleCat.{w} R) ⋙ (ModuleCat.isFG R).ι) :=
-    inferInstanceAs
-      (PreservesFiniteLimits (forget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)))
-  preservesFiniteLimits_of_reflects_of_preserves _ (ModuleCat.isFG R).ι
+  inferInstanceAs (PreservesFiniteLimits ((ModuleCat.isFG R).lift
+    (forget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)) _))
 
 end Coalgebra
 

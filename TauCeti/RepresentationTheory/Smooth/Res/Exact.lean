@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Smooth.Abelian
 public import TauCeti.RepresentationTheory.Smooth.Colimits
 public import TauCeti.RepresentationTheory.Smooth.Res
 import TauCeti.CategoryTheory.Linear.LinearFunctor
+import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
 # Exactness of restriction of smooth representations
@@ -63,22 +64,17 @@ variable (A : Type u) [Ring A] (φ : H →ₜ* G)
 
 /-- **Restriction of smooth representations is left exact.** -/
 instance preservesFiniteLimits_resFunctor : PreservesFiniteLimits (resFunctor.{w} A φ) :=
-  have : PreservesFiniteLimits (resFunctor.{w} A φ ⋙ ι A H) := by
-    have : PreservesFiniteLimits (Rep.resFunctor.{w} (k := A) (φ : H →* G)) :=
-      PreservesLimitsOfSize.preservesFiniteLimits _
-    rw [resFunctor_comp_ι]
-    infer_instance
-  preservesFiniteLimits_of_reflects_of_preserves _ (ι A H)
+  have : PreservesFiniteLimits (Rep.resFunctor.{w} (k := A) (φ : H →* G)) :=
+    PreservesLimitsOfSize.preservesFiniteLimits _
+  inferInstanceAs (PreservesFiniteLimits (ObjectProperty.lift _ (ι A G ⋙ _) _))
 
 variable [SeparatelyContinuousMul G]
 
 /-- **Restriction of smooth representations preserves colimits.** -/
 instance preservesColimitsOfSize_resFunctor :
-    PreservesColimitsOfSize.{w, w} (resFunctor.{w} A φ) :=
-  have : PreservesColimitsOfSize.{w, w} (resFunctor.{w} A φ ⋙ ι A H) := by
-    rw [resFunctor_comp_ι]
-    infer_instance
-  preservesColimits_of_reflects_of_preserves _ (ι A H)
+    PreservesColimitsOfSize.{w, w} (resFunctor.{w} A φ) where
+  preservesColimitsOfShape :=
+    inferInstanceAs (PreservesColimitsOfShape _ (ObjectProperty.lift _ (ι A G ⋙ _) _))
 
 /-- **Restriction of smooth representations is right exact.** -/
 instance preservesFiniteColimits_resFunctor : PreservesFiniteColimits (resFunctor.{w} A φ) :=

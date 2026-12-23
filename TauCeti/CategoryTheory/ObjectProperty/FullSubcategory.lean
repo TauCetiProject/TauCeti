@@ -47,6 +47,8 @@ The objects in the range of the inclusion are exactly those satisfying the prope
   ambient inverses.
 * `CategoryTheory.ObjectProperty.ιOfLE_additive`: the inclusion of a smaller property into a
   larger one is additive.
+* `CategoryTheory.ObjectProperty.ιOfLE_preimage_hom`: the preimage of a morphism under that
+  inclusion is the same morphism of the ambient category.
 * `CategoryTheory.ObjectProperty.hasBinaryBiproducts_fullSubcategory`,
   `CategoryTheory.ObjectProperty.hasFiniteBiproducts_fullSubcategory`: a full subcategory closed
   under binary (resp. finite) products of a preadditive category with binary (resp. finite)
@@ -226,6 +228,13 @@ lemma iteratedFullSubcategoryEquivalence_counitIso_inv_app_hom
     (X : (P ⊓ Q).FullSubcategory) :
     ((P.iteratedFullSubcategoryEquivalence Q).counitIso.inv.app X).hom = 𝟙 X.obj :=
   rfl
+
+/-- The preimage of a morphism under the inclusion of a smaller full subcategory is the same
+morphism of the ambient category. -/
+@[simp]
+lemma ιOfLE_preimage_hom {P Q : ObjectProperty C} (h : P ≤ Q) {X Y : P.FullSubcategory}
+    (f : (ιOfLE h).obj X ⟶ (ιOfLE h).obj Y) : ((ιOfLE h).preimage f).hom = f.hom :=
+  congrArg (·.hom) ((ιOfLE h).map_preimage f)
 
 section Exactness
 
