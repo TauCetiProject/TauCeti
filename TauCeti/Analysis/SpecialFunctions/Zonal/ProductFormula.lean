@@ -13,6 +13,8 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.CosPow
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.PolynomialMean
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.PolynomialCos
 import TauCeti.Analysis.SpecialFunctions.Zonal.Laplace
 
 /-!
@@ -43,6 +45,11 @@ A polynomial solution is a multiple of `ω`, and the factor is found at `a = 0`.
 * N. Ja. Vilenkin, A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 2,
   §9.4.5 (1), p. 76 (the zonal case).
 * A. Wawrzyńczyk, *Group Representations and Special Functions*, (9.5.2), p. 337.
+
+B. Braams, `lean-SFVK` (<https://github.com/bjbraams/lean-SFVK>), `SFVK/Spheres/Addition.lean`,
+has the same statement as `zonalPolynomial_eval_cos_mul_eval_cos`, proved there through a product
+integral for ultraspherical polynomials; the proof here, by the differential equation, is
+independent of it.
 -/
 
 public section
@@ -117,14 +124,6 @@ private theorem integral_zonalODE_eq_zero {p : ℝ[X]} {A B lam : ℝ} (hAB : A 
       B ^ 2 * sin_sq_add_cos_sq ψ + hAB) -
     p₁ * (N + 1) * sin ψ ^ N * sin a * B * cos ψ * sin_sq_add_cos_sq a
 
-/-- Differentiation in the polar angle under the mean over a parallel. -/
-private theorem hasDerivAt_integral_parallel {f f' : ℝ → ℝ → ℝ}
-    (hf : ContDiff ℝ 1 fun z : ℝ × ℝ ↦ f z.1 z.2)
-    (hf' : ∀ a ψ, HasDerivAt (fun a ↦ f a ψ) (f' a ψ) a) (a : ℝ) :
-    HasDerivAt (fun a ↦ ∫ ψ in (0 : ℝ)..π, f a ψ) (∫ ψ in (0 : ℝ)..π, f' a ψ) a :=
-  hasDerivAt_intervalIntegral_of_contDiffAt (G := fun z ↦ f z.1 z.2)
-    (fun _ _ ↦ hf.contDiffAt) fun ψ _ ↦ hf' a ψ
-
 /-- The integrand of the mean over a parallel is jointly `C¹`. -/
 private theorem contDiff_eval_parallel (q : ℝ[X]) (A B : ℝ) :
     ContDiff ℝ 1 fun z : ℝ × ℝ ↦ q.eval (cos z.1 * A + sin z.1 * B * cos z.2) := by
@@ -161,10 +160,10 @@ private theorem zonalODE_of_integral_eq {p P : ℝ[X]} {A B lam : ℝ} (hAB : A 
   -- The first and second derivatives of the mean in the polar angle, computed in two ways.
   have h₁ (a : ℝ) : ∫ ψ in (0 : ℝ)..π, (derivative p).eval (cos a * A + sin a * B * cos ψ) *
       (-sin a * A + cos a * B * cos ψ) * sin ψ ^ N = (derivative P).eval (cos a) * -sin a := by
-    refine (hasDerivAt_integral_parallel (f := fun a ψ ↦
-      p.eval (cos a * A + sin a * B * cos ψ) * sin ψ ^ N)
-      ((contDiff_eval_parallel p A B).mul (by fun_prop))
-      (fun a ψ ↦ ((Polynomial.hasDerivAt p _).comp a (hu a ψ)).mul_const _) a).unique ?_
+    refine (hasDerivAt_intervalIntegral_of_contDiffAt (t := a) (G := fun z : ℝ × ℝ ↦
+      p.eval (cos z.1 * A + sin z.1 * B * cos z.2) * sin z.2 ^ N)
+      (fun _ _ ↦ ((contDiff_eval_parallel p A B).mul (by fun_prop)).contDiffAt)
+      (fun ψ _ ↦ ((Polynomial.hasDerivAt p _).comp a (hu a ψ)).mul_const (sin ψ ^ N))).unique ?_
     rw [funext hP]
     exact (Polynomial.hasDerivAt P _).comp a (hasDerivAt_cos a)
   have h₂ (a : ℝ) : ∫ ψ in (0 : ℝ)..π, ((derivative (derivative p)).eval
@@ -173,16 +172,17 @@ private theorem zonalODE_of_integral_eq {p P : ℝ[X]} {A B lam : ℝ} (hAB : A 
           (cos a * A + sin a * B * cos ψ)) * sin ψ ^ N =
       (derivative (derivative P)).eval (cos a) * sin a ^ 2 -
         (derivative P).eval (cos a) * cos a := by
-    refine (hasDerivAt_integral_parallel (f := fun a ψ ↦
-      (derivative p).eval (cos a * A + sin a * B * cos ψ) *
-        (-sin a * A + cos a * B * cos ψ) * sin ψ ^ N)
-      (f' := fun a ψ ↦ ((derivative (derivative p)).eval (cos a * A + sin a * B * cos ψ) *
+    refine (hasDerivAt_intervalIntegral_of_contDiffAt (t := a) (G := fun z : ℝ × ℝ ↦
+      (derivative p).eval (cos z.1 * A + sin z.1 * B * cos z.2) *
+        (-sin z.1 * A + cos z.1 * B * cos z.2) * sin z.2 ^ N)
+      (r := fun ψ ↦ ((derivative (derivative p)).eval (cos a * A + sin a * B * cos ψ) *
         (-sin a * A + cos a * B * cos ψ) ^ 2 - (derivative p).eval (cos a * A + sin a * B * cos ψ) *
           (cos a * A + sin a * B * cos ψ)) * sin ψ ^ N)
-      (((contDiff_eval_parallel (derivative p) A B).mul (by fun_prop)).mul (by fun_prop))
-      (fun a ψ ↦ (((Polynomial.hasDerivAt (derivative p) _).comp a (hu a ψ)).mul
-        (hu' a ψ)).mul_const _ |>.congr_deriv (by simp only [Function.comp_apply]; ring))
-        a).unique ?_
+      (fun _ _ ↦ (((contDiff_eval_parallel (derivative p) A B).mul (by fun_prop)).mul
+        (by fun_prop)).contDiffAt)
+      (fun ψ _ ↦ (((Polynomial.hasDerivAt (derivative p) _).comp a (hu a ψ)).mul
+        (hu' a ψ)).mul_const (sin ψ ^ N) |>.congr_deriv
+          (by simp only [Function.comp_apply]; ring))).unique ?_
     rw [funext h₁]
     exact (((Polynomial.hasDerivAt (derivative P) _).comp a (hasDerivAt_cos a)).mul
       (hasDerivAt_sin a).neg).congr_deriv (by
