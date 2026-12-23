@@ -32,8 +32,10 @@ by the map `cyclesB` on cycles (`homologyB_homologyπ`, `homologyB_homologyπ_of
 squares to zero there (`homologyB_homologyB`).
 
 This file uses the quotient-by-degeneracies model. Its identification with the tensor product
-having factors `A / R1` is in `Normalized.TensorCoordinates`. Comparison of its homology with
-the full complex is not established here.
+having factors `A / R1` is in `Normalized.TensorCoordinates`. The homology of
+`TauCeti.normalizedHochschildChains.chainComplex` is identified with the Hochschild homology of
+`A` with coefficients in `A` by `TauCeti.hochschildHomologySelfIso`, in
+`TauCeti.RingTheory.CyclicCohomology.Normalized.HochschildHomology`.
 
 ## References
 
