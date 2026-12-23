@@ -402,14 +402,12 @@ private theorem sum_norm_piLpProj_rpow_le_one (hθ : θ ∈ Ioo 0 1)
     (hF : (C.piLp ι q₀ q₁).IsBoundedStripFunction F G) (hFθ : toSum v = F θ) (hG : ‖G‖ ≤ 1) :
     ∑ k, ‖piLpProj q₀ q₁ k v‖ ^ q.toReal ≤ 1 := by
   have hne (p : ℝ≥0∞) [Fact (1 ≤ p)] : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-  have hθ' : 1 - θ ∈ Ioo (0 : ℝ) 1 := ⟨by linarith [hθ.2], by linarith [hθ.1]⟩
+  have hθ' : 1 - θ ∈ Ioo (0 : ℝ) 1 := Set.Ioo.one_sub_mem hθ
   have hG₀ (t : ℝ) : ‖G.1 t‖ ≤ 1 := (G.1.norm_coe_le_norm t).trans ((norm_fst_le G).trans hG)
   have hG₁ (t : ℝ) : ‖G.2 t‖ ≤ 1 := (G.2.norm_coe_le_norm t).trans ((norm_snd_le G).trans hG)
   -- an exponent `p ≥ 1` has `p.toReal = 0` (for `p = ∞`) or `p.toReal ≥ 1`
-  have hσ (p : ℝ≥0∞) [Fact (1 ≤ p)] : p.toReal = 0 ∨ 1 ≤ p.toReal := by
-    rcases eq_or_ne p ∞ with rfl | h
-    · simp
-    · exact .inr (by simpa using ENNReal.toReal_mono h (Fact.out : 1 ≤ p))
+  have hσ (p : ℝ≥0∞) [Fact (1 ≤ p)] : p.toReal = 0 ∨ 1 ≤ p.toReal :=
+    (ENNReal.dichotomy p).imp_left fun h => by simp [h]
   have hsum₀ (t : ℝ) (h : q₀.toReal ≠ 0) : ∑ k, ‖G.1 t k‖ ^ q₀.toReal ≤ 1 := by
     rw [← PiLp.norm_rpow_eq_sum (ENNReal.toReal_nonneg.lt_of_ne' h)]
     exact Real.rpow_le_one (norm_nonneg _) (hG₀ t) ENNReal.toReal_nonneg
@@ -439,12 +437,12 @@ private theorem sum_norm_piLpProj_rpow_le_one (hθ : θ ∈ Ioo 0 1)
     exact ⟨fun k => ((PiLp.continuous_apply _ _ k).comp G.1.continuous).norm.aestronglyMeasurable,
       fun k => ((PiLp.continuous_apply _ _ k).comp G.2.continuous).norm.aestronglyMeasurable⟩
   · rw [Fin.forall_fin_two]
-    exact ⟨fun _ _ => norm_nonneg _, fun _ _ => norm_nonneg _⟩
+    exact ⟨fun _ => .of_forall fun _ => norm_nonneg _, fun _ => .of_forall fun _ => norm_nonneg _⟩
   · rw [Fin.forall_fin_two]
-    exact ⟨fun k t => (PiLp.norm_apply_le (G.1 t) k).trans (hG₀ t),
-      fun k t => (PiLp.norm_apply_le (G.2 t) k).trans (hG₁ t)⟩
+    exact ⟨fun _ k => .of_forall fun t => (PiLp.norm_apply_le (G.1 t) k).trans (hG₀ t),
+      fun _ k => .of_forall fun t => (PiLp.norm_apply_le (G.2 t) k).trans (hG₁ t)⟩
   · rw [Fin.forall_fin_two]
-    exact ⟨fun h t => hsum₀ t h, fun h t => hsum₁ t h⟩
+    exact ⟨fun h => .of_forall fun t => hsum₀ t h, fun h => .of_forall fun t => hsum₁ t h⟩
   · simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
     simpa only [BoundedContinuousFunction.comp_apply, PiLp.proj_apply] using
       norm_le_exp_stripPoisson hθ (isBoundedStripFunction_sumProj hF k)
@@ -463,10 +461,8 @@ theorem norm_toLp_piLpProj_le (hθ : θ ∈ Ioo 0 1)
   · rw [PiLp.norm_eq_ciSup]
     exact Real.iSup_le (fun k => norm_piLpProj_le k v) (norm_nonneg v)
   -- the interpolated exponent lies between `q₀ ≥ 1` and `q₁ ≥ 1`
-  have hq1 : 1 ≤ q :=
-    (le_inf Fact.out Fact.out).trans (mem_uIcc_of_inv_eq (Ioo_subset_Icc_self hθ) hq).1
-  have : Fact (1 ≤ q) := ⟨hq1⟩
-  have hp : 0 < q.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hq1).ne' hqt
+  have : Fact (1 ≤ q) := ⟨one_le_of_inv_eq Fact.out Fact.out (Ioo_subset_Icc_self hθ) hq⟩
+  have hp : 0 < q.toReal := (ENNReal.toReal_pos_iff_ne_top q).2 hqt
   -- rescale `v` to `w = r⁻¹ v` of norm less than one, for every `r > ‖v‖`
   refine le_of_forall_gt_imp_ge_of_dense fun r hr => ?_
   have hr0 : 0 < r := (norm_nonneg v).trans_lt hr
@@ -525,9 +521,9 @@ def piLpEquiv (hθ : θ ∈ Ioo 0 1)
 theorem piLpEquiv_apply (hθ : θ ∈ Ioo 0 1)
     (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
     (u : PiLp q fun _ : ι => C.ComplexMethodSpace θ) :
-    piLpEquiv hθ hq u = ofPiLp (Ioo_subset_Icc_self hθ) hq (eq_top_iff_of_inv_eq hθ hq).1 u := by
-  rw [piLpEquiv]
-  rfl
+    piLpEquiv hθ hq u = ofPiLp (Ioo_subset_Icc_self hθ) hq (eq_top_iff_of_inv_eq hθ hq).1 u :=
+  (congrFun (LinearIsometryEquiv.coe_ofSurjective _ _) u).trans <| by
+    rw [LinearIsometry.coe_mk, ContinuousLinearMap.coe_coe]
 
 @[simp]
 theorem piLpEquiv_symm_apply (hθ : θ ∈ Ioo 0 1)
