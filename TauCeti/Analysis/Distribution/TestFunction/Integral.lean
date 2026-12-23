@@ -19,6 +19,7 @@ import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Geometry.Manifold.Measure.PeakFunction
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Measure.Haar.IntegralUnique
 
 /-!
 # Integrals of test functions against measures
@@ -372,18 +373,9 @@ theorem integral_lineDeriv_eq_zero (φ : 𝓓^{n}(Ω, F)) (hn : 1 ≤ n) (w : E)
   simp_rw [(hc.differentiable one_ne_zero _).lineDeriv_eq_fderiv]
   have hd : Continuous (fun x ↦ fderiv ℝ φ x w) :=
     (hc.continuous_fderiv one_ne_zero).clm_apply continuous_const
-  -- A nonzero integral gives a nonempty open superlevel set of finite measure.
-  -- Its translates cover every compact set, so the nonzero invariant measure is Haar.
   by_contra h
-  have hi := Integrable.of_integral_ne_zero h
-  obtain ⟨x, hx⟩ := exists_ne_zero_of_integral_ne_zero h
-  have hp := half_pos (norm_pos_iff.2 hx)
-  have : IsFiniteMeasureOnCompacts μ :=
-    ⟨fun _ hK ↦ measure_lt_top_of_isCompact_of_isAddLeftInvariant _
-      (isOpen_lt continuous_const hd.norm) ⟨x, half_lt_self (norm_pos_iff.2 hx)⟩
-      (hi.measure_norm_gt_lt_top hp).ne hK⟩
-  have : NeZero μ := ⟨fun hμ ↦ h (by simp [hμ])⟩
-  have : μ.IsAddHaarMeasure := {}
+  have := Measure.isAddHaarMeasure_of_integral_ne_zero hd
+    (φ.hasCompactSupport.fderiv_apply ℝ w) h
   exact h (TauCeti.integral_fderiv_apply_eq_zero_of_hasCompactSupport hc φ.hasCompactSupport w)
 
 end LineDeriv

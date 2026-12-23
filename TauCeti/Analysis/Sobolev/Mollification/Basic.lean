@@ -10,7 +10,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Convolution
 public import TauCeti.Analysis.Convolution.Jensen
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Translation
-import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Measure.Haar.IntegralUnique
+import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 
 /-!
 # Mollification of weakly differentiable functions
@@ -108,13 +109,18 @@ theorem HasWeakLineDerivOn.lineDeriv_convolution_right {u u' : E → F} {v : E}
 `U` be locally integrable, let `y ↦ L (U y)` have weak derivative `U'` on `Omega`, and let `rho` be
 a smooth compactly supported kernel with `x - tsupport rho ⊆ Omega`. Then the mollification
 `g = rho ⋆ U` satisfies `(rho ⋆ U') x = L (∂_v g x)`. -/
-theorem HasWeakLineDerivOn.convolution_eq_apply_fderiv_convolution [mu.IsNegInvariant]
-    [CompleteSpace F] {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+theorem HasWeakLineDerivOn.convolution_eq_apply_fderiv_convolution [CompleteSpace F]
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
     {L : F →L[ℝ] G} {U : E → F} {U' : E → G} {v : E}
     (hind : HasWeakLineDerivOn mu Omega (fun y ↦ L (U y)) U' v) (hU : LocallyIntegrable U mu)
     {rho : E → ℝ} (hrho : ContDiff ℝ ∞ rho) (hrho_cpt : HasCompactSupport rho) {x : E}
     (hx : ∀ y ∈ tsupport rho, x - y ∈ Omega) :
     (rho ⋆[lsmul ℝ ℝ, mu] U') x = L (fderiv ℝ (rho ⋆[lsmul ℝ ℝ, mu] U) x v) := by
+  -- A nonzero kernel makes `E` finite-dimensional, and then `mu` is negation-invariant.
+  rcases hrho_cpt.eq_zero_or_finiteDimensional ℝ hrho.continuous with rfl | _
+  · simp
+  have := FiniteDimensional.proper_real E
+  have := Measure.isNegInvariant_of_isAddRightInvariant mu
   have := hind.completeSpace
   set g := rho ⋆[lsmul ℝ ℝ, mu] U with hg_def
   have hgd : HasFDerivAt g (fderiv ℝ g x) x :=
@@ -205,22 +211,10 @@ theorem HasWeakFDerivOn.lintegral_ofReal_map_norm_fderiv_convolution_le
     (hrho1 : ∫ x, rho x ∂mu = 1) :
     ∫⁻ x, ENNReal.ofReal (Φ ‖fderiv ℝ (u ⋆[(lsmul ℝ ℝ).flip, mu] rho) x‖) ∂mu ≤
       ∫⁻ x, ENNReal.ofReal (Φ ‖U x‖) ∂mu := by
-  have hrho_ne : rho ≠ 0 := by
-    rintro rfl
-    simp at hrho1
-  have := (hrho_cpt.eq_zero_or_finiteDimensional ℝ hrho.continuous).resolve_left hrho_ne
-  -- `mu` is finite on the open set `{ε < ‖rho‖}`, hence on compact sets, and is nonzero on
-  -- `tsupport rho`.
-  have : mu.IsAddHaarMeasure := by
-    obtain ⟨x, hx⟩ := Function.ne_iff.1 hrho_ne
-    obtain ⟨ε, hε, hεx⟩ := exists_between (norm_pos_iff.2 hx)
-    refine Measure.isAddHaarMeasure_of_isCompact_nonempty_interior mu (tsupport rho) hrho_cpt
-      ⟨x, interior_mono (subset_tsupport rho) (hrho.continuous.isOpen_support.interior_eq.ge hx)⟩
-      (fun h0 ↦ ?_) (measure_lt_top_of_isCompact_of_isAddLeftInvariant {y | ε < ‖rho y‖}
-        (isOpen_lt continuous_const hrho.continuous.norm) ⟨x, hεx⟩
-        ((integrable_of_integral_eq_one hrho1).measure_norm_gt_lt_top hε).ne hrho_cpt).ne
-    rw [← setIntegral_tsupport, setIntegral_measure_zero _ h0] at hrho1
-    exact zero_ne_one hrho1
+  have hrho_int : ∫ x, rho x ∂mu ≠ 0 := hrho1 ▸ one_ne_zero
+  have := (hrho_cpt.eq_zero_or_finiteDimensional ℝ hrho.continuous).resolve_left
+    fun h0 ↦ hrho_int (by simp [h0])
+  have := Measure.isAddHaarMeasure_of_integral_ne_zero hrho.continuous hrho_cpt hrho_int
   have hu : LocallyIntegrable u mu :=
     locallyIntegrableOn_univ.1 (by simpa using h.locallyIntegrableOn)
   have hU : LocallyIntegrable U mu :=

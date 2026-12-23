@@ -131,7 +131,7 @@ theorem continuousRep_apply (hs : finrank ℝ E < 2 * s) (F : realSubmodule E h)
   simp only [continuousRep, hs, ↓reduceDIte, LinearMap.coe_mk, AddHom.coe_mk]
 
 /-- Below the Sobolev threshold, the continuous representative is the junk value `0`. -/
-theorem continuousRep_eq_zero (hs : ¬finrank ℝ E < 2 * s) (F : realSubmodule E h) :
+theorem continuousRep_eq_zero_of_not_lt (hs : ¬finrank ℝ E < 2 * s) (F : realSubmodule E h) :
     continuousRep F = 0 := by
   simp [continuousRep, hs]
 
@@ -151,7 +151,7 @@ is `0`. -/
 theorem continuous_continuousRep (F : realSubmodule E h) : Continuous (continuousRep F) := by
   by_cases hs : finrank ℝ E < 2 * s
   · exact (continuousRep_spec hs F).1
-  · rw [continuousRep_eq_zero hs]
+  · rw [continuousRep_eq_zero_of_not_lt hs]
     exact continuous_zero
 
 theorem coeFn_inclusionLp_ae_eq_continuousRep (hs : finrank ℝ E < 2 * s) (F : realSubmodule E h) :
@@ -202,7 +202,7 @@ theorem continuousRep_mem_realSobolevFunctions (F : realSubmodule E h) :
   by_cases hs : finrank ℝ E < 2 * s
   · exact mem_realSobolevFunctions_of_ae_eq_ofReal (memSobolev_inclusionLp h (F : H^{s}(E)))
       (by simpa using coeFn_inclusionLp_ae_eq_continuousRep hs F)
-  · rw [continuousRep_eq_zero hs]
+  · rw [continuousRep_eq_zero_of_not_lt hs]
     exact zero_mem _
 
 /-- The element of `H^s(E)` of a real Sobolev function (`ofRealSobolevFunction`) is real. -/
@@ -219,7 +219,7 @@ theorem tendstoUniformly_continuousRep (F₀ : realSubmodule E h) :
   by_cases hs : finrank ℝ E < 2 * s
   swap
   · refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ .of_forall fun F z ↦ ?_
-    simpa [continuousRep_eq_zero hs] using hε
+    simpa [continuousRep_eq_zero_of_not_lt hs] using hε
   have hT := ZeroAtInftyContinuousMap.tendsto_iff_tendstoUniformly.1
     (((toZeroAtInfty hs).continuous.comp continuous_subtypeVal).tendsto F₀)
   rw [Metric.tendstoUniformly_iff] at hT ⊢
@@ -495,6 +495,6 @@ theorem continuousRep_realSubmoduleCongr {t : ℝ} (hst : s = t)
   · refine continuousRep_eq_of_ae_eq (hst ▸ hs) (continuous_continuousRep F) ?_
     rw [inclusionLp_realSubmoduleCongr]
     exact coeFn_inclusionLp_ae_eq_continuousRep hs F
-  · rw [continuousRep_eq_zero (hst ▸ hs), continuousRep_eq_zero hs]
+  · rw [continuousRep_eq_zero_of_not_lt (hst ▸ hs), continuousRep_eq_zero_of_not_lt hs]
 
 end BesselPotentialSpace
