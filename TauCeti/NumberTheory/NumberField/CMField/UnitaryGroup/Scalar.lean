@@ -25,6 +25,8 @@ with it; that of a norm-one integral adele lies in the integral subgroup.
 
 * `TauCeti.finiteAdelicUnitaryGroup.commute_scalar`,
   `TauCeti.finiteAdelicUnitaryGroup.scalar_mem_centralizer`: scalar matrices are central.
+* `TauCeti.finiteAdelicUnitaryGroup.integralScalar_eq_scalar`: integral scalar matrices are the
+  scalar matrices of integral adeles.
 * `TauCeti.finiteAdelicUnitaryGroup.integralScalar_mem_integralAdelicUnitaryGroup`,
   `TauCeti.finiteAdelicUnitaryGroup.commute_integralScalar`: integral scalar matrices are integral
   and central.
@@ -98,13 +100,19 @@ theorem finiteAdelicUnitaryGroup.scalar_mem_centralizer (z : unitary 𝔸ᶠ[E])
   (integralAdelicUnitaryGroupEquiv E ι
     (unitarySubgroupUnitsEquiv.symm (UnitaryGroup.scalarHom ι _ z))).property
 
+/-- The integral scalar matrix of `z` is the scalar matrix of the finite adele `z`. -/
+theorem finiteAdelicUnitaryGroup.integralScalar_eq_scalar
+    (z : unitary (integralAdeles (𝓞 E) E)) :
+    integralScalar E ι z = scalar E ι (Unitary.map
+      ⟨((integralAdeles (𝓞 E) E).val.toRingHom : _ →* 𝔸ᶠ[E]), coe_star_integralAdeles⟩ z) := by
+  apply Subtype.ext
+  rw [coe_integralScalar, coe_scalar]
+  exact congrArg _ (Units.ext rfl)
+
 /-- An integral norm-one scalar commutes with every finite adelic unitary matrix. -/
 theorem finiteAdelicUnitaryGroup.commute_integralScalar
     (z : unitary (integralAdeles (𝓞 E) E)) (g : finiteAdelicUnitaryGroup E ι) :
-    Commute (integralScalar E ι z) g := by
-  rw [commute_iff_eq]
-  apply Subtype.ext
-  simp only [Subgroup.coe_mul, coe_integralScalar]
-  exact GeneralLinearGroup.scalar_commute _ _
+    Commute (integralScalar E ι z) g :=
+  integralScalar_eq_scalar (ι := ι) z ▸ commute_scalar _ g
 
 end TauCeti

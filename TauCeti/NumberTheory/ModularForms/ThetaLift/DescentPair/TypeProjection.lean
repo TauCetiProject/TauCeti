@@ -49,6 +49,8 @@ self-adjoint idempotent whose range is stable under the Hecke polynomials.
 
 ## Main results
 
+* `TauCeti.ThetaLift.DescentPair.formsPairing_apply_apply_of_coe_eq_coind`: right translations
+  preserve the pairing.
 * `TauCeti.ThetaLift.DescentPair.isInvariantSesqForm_formsPairing`: `G_O` acts by isometries.
 * `TauCeti.ThetaLift.DescentPair.commute_asAlgebraHom_formsHeckePolynomialOperator`: the action
   of `ℂ[G_O]` commutes with the Hecke polynomials.
@@ -130,28 +132,35 @@ theorem formsPairing_apply (f f' : O.formsV) :
         (Submodule.inclusion O.formsV_le_algebraicModularForms f') :=
   (rfl)
 
+/-- An operator on the forms of the pair that is right translation by an element `k` of the finite
+adelic unitary group preserves the pairing. -/
+theorem formsPairing_apply_apply_of_coe_eq_coind {A : Module.End ℂ O.formsV}
+    {k : finiteAdelicUnitaryGroup E (Fin n)}
+    (hA : ∀ f : O.formsV, (A f : coindV
+        (FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding
+        ((FramedHermitianSpace.standard E (Fin n)).coefficientRep O.weightRep)) =
+      coind (FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding
+        ((FramedHermitianSpace.standard E (Fin n)).coefficientRep O.weightRep) k f)
+    (f f' : O.formsV) : O.formsPairing hB (A f) (A f') = O.formsPairing hB f f' := by
+  have hR (y : O.formsV) : Submodule.inclusion O.formsV_le_algebraicModularForms (A y) =
+      ((FramedHermitianSpace.standard E (Fin n)).algebraicModularForms
+        O.weightRep).toRepresentation k
+        (Submodule.inclusion O.formsV_le_algebraicModularForms y) :=
+    Subtype.ext <| by
+      rw [Submodule.coe_inclusion, Subrepresentation.coe_toRepresentation_apply,
+        Submodule.coe_inclusion]
+      exact hA y
+  rw [formsPairing_apply, formsPairing_apply, hR, hR,
+    (FramedHermitianSpace.isInvariantSesqForm_algebraicModularFormsPairing hB).apply]
+
 /-- **`G_O` acts on the forms of the pair by isometries** of the pairing. -/
 theorem isInvariantSesqForm_formsPairing : IsInvariantSesqForm O.formsAction (O.formsPairing hB) :=
-  isInvariantSesqForm_iff.2 fun g f f' ↦ by
+  IsInvariantSesqForm.charTwist (isInvariantSesqForm_iff.2 fun g ↦ by
     obtain ⟨k, -, hk⟩ := O.exists_lift_chosenResidueHom g
-    have hR (y : O.formsV) : Submodule.inclusion O.formsV_le_algebraicModularForms
-        (O.chosenAction g y) = ((FramedHermitianSpace.standard E (Fin n)).algebraicModularForms
-          O.weightRep).toRepresentation k
-          (Submodule.inclusion O.formsV_le_algebraicModularForms y) :=
-      Subtype.ext <| by
-        rw [Submodule.coe_inclusion, Subrepresentation.coe_toRepresentation_apply,
-          Submodule.coe_inclusion]
-        exact O.coe_chosenAction_apply hk y
-    have hχ : starRingEnd ℂ (O.chosenDetChar g : ℂ) * (O.chosenDetChar g : ℂ) = 1 := by
-      simp [Complex.conj_mul']
-    rw [formsPairing_apply, formsPairing_apply, formsAction_apply, LinearMap.smul_apply,
-      LinearMap.smul_apply, map_smul (Submodule.inclusion O.formsV_le_algebraicModularForms),
-      map_smul (Submodule.inclusion O.formsV_le_algebraicModularForms), hR, hR]
-    simp only [map_smulₛₗ, LinearMap.smul_apply, RingHom.id_apply, smul_eq_mul]
-    rw [(FramedHermitianSpace.isInvariantSesqForm_algebraicModularFormsPairing hB).apply]
-    linear_combination ((FramedHermitianSpace.standard E (Fin n)).algebraicModularFormsPairing
-      O.weightRep B hB (Submodule.inclusion O.formsV_le_algebraicModularForms f)
-      (Submodule.inclusion O.formsV_le_algebraicModularForms f')) * hχ
+    exact O.formsPairing_apply_apply_of_coe_eq_coind hB (O.coe_chosenAction_apply hk))
+    fun g ↦ by
+      rw [MonoidHom.comp_apply, Circle.toUnits_apply, Units.val_mk0, Complex.conj_mul',
+        Circle.norm_coe, Complex.ofReal_one, one_pow]
 
 /-- **A central idempotent of `ℂ[G_O]` acts by a self-adjoint operator** for the pairing. -/
 theorem formsPairing_asAlgebraHom_left {e : MonoidAlgebra ℂ ((w : O.chosen) → GL r (𝔽 w.val))}
@@ -194,13 +203,10 @@ off the level. -/
 theorem commute_asAlgebraHom_formsHeckePolynomialOperator
     (a : MonoidAlgebra ℂ ((w : O.chosen) → GL r (𝔽 w.val))) (w : O.liftPlaces) (X : ℂ) :
     Commute (O.formsAction.asAlgebraHom a) (O.formsHeckePolynomialOperator w X) := by
-  have hT (j : ℕ) : Commute (O.formsAction.asAlgebraHom a) (O.formsSplitHeckeOperator w j) :=
+  rw [formsHeckePolynomialOperator_def]
+  exact commute_glnHeckePolynomialOperator_right (R := ℂ) (V := O.formsV) _ (fun i ↦
     (O.formsAction.commute_asAlgebraHom_of_forall_commute
-      (fun g ↦ (O.commute_formsAction_formsSplitHeckeOperator g w j).symm) a).symm
-  refine LinearMap.ext fun f ↦ ?_
-  simp only [mul_apply_eq_comp, formsHeckePolynomialOperator_def, glnHeckePolynomialOperator_apply,
-    map_sum, map_smul]
-  exact Finset.sum_congr rfl fun i _ ↦ congrArg _ (LinearMap.congr_fun (hT i) f)
+      (fun g ↦ (O.commute_formsAction_formsSplitHeckeOperator g w i).symm) a).symm) X
 
 /-- The range of the action of any `a ∈ ℂ[G_O]` is stable under the Hecke polynomials at the
 places off the level. -/
