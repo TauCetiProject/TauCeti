@@ -94,7 +94,7 @@ structure TameChart {Γ : Type*} [Group Γ] (j : Γ →* (PadicAlgCl p ≃ₐ[�
   /-- The constant `ξ ∈ Λ` by which the tame generator multiplies `z`. -/
   tameMultiplier : WittVector p (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p f)
   /-- Modulo `p`, `ξ` is a primitive `e`-th root of unity. -/
-  isPrimitiveRoot_tameMultiplier : IsPrimitiveRoot (tameMultiplier.coeff 0) chart.e
+  isPrimitiveRoot_tameMultiplier_coeff_zero : IsPrimitiveRoot (tameMultiplier.coeff 0) chart.e
   /-- The tame generator `s`. -/
   tameGen : Γ
   /-- The image of `s` lies in inertia. -/
@@ -121,7 +121,7 @@ variable {Γ : Type*} [Group Γ] {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] Padi
 /-- The ramification index `e` divides `p ^ f - 1`, as `𝔽_{p^f}` has a primitive `e`-th root of
 unity. -/
 theorem dvd_prime_pow_sub_one : d.chart.e ∣ p ^ d.f - 1 :=
-  d.isPrimitiveRoot_tameMultiplier.dvd_prime_pow_sub_one d.chart.e_ne_zero
+  d.isPrimitiveRoot_tameMultiplier_coeff_zero.dvd_prime_pow_sub_one d.chart.e_ne_zero
 
 /-- The ramification index `e` is prime to `p`. -/
 theorem not_dvd_e : ¬p ∣ d.chart.e := fun h ↦
@@ -294,7 +294,7 @@ theorem TameChart.exists_f_eq_and_e_eq {Γ : Type*} [Group Γ]
       rw [hcz]
       exact ⟨g, hσ, hσu⟩
     tameMultiplier := WittVector.teichmuller p a
-    isPrimitiveRoot_tameMultiplier := by rwa [WittVector.teichmuller_coeff_zero, hce]
+    isPrimitiveRoot_tameMultiplier_coeff_zero := by rwa [WittVector.teichmuller_coeff_zero, hce]
     tameGen := s
     tameGen_mem_inertiaGroup := hσ₀
     map_tameGen_z := by
