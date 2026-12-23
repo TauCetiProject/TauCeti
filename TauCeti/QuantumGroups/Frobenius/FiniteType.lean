@@ -52,6 +52,8 @@ orders.
   §2.2.4, §35.1.
 * K. McGerty, *Generalized `q`-Schur algebras and quantum Frobenius*, Adv. Math. 214 (2007),
   116–131 (arXiv:math/0601511), §4.
+* S. Lentner, *A Frobenius homomorphism for Lusztig's quantum groups for arbitrary roots of unity*,
+  Commun. Contemp. Math. 18 (2016), 1550040 (arXiv:1406.0865), Theorems 5.4 and 6.1.
 -/
 
 public section
@@ -153,7 +155,8 @@ theorem lusztigConditions_iff_of_isFiniteType (h : IsFiniteType A.cartan) (L : �
 
 /-- In finite type, Lusztig's conditions hold at every order `L` greater than all `dᵢ`. For the
 normalized symmetrizer of an indecomposable datum this is the condition `L > d_α` for every root
-`α`. -/
+`α`. It is the condition `ord(q²) > d_α` of Lentner, Theorem 5.4, where `q²` has order `L`; the
+proof of Theorem 6.1 there refers to Lusztig for these orders. -/
 theorem lusztigConditions_of_symmetrizer_lt (h : IsFiniteType A.cartan) {L : ℕ}
     (hL : ∀ i, A.symmetrizer i < L) : A.LusztigConditions L := by
   rw [A.lusztigConditions_iff_of_isFiniteType h]
@@ -241,7 +244,13 @@ theorem lusztigConditions_iff_reducedOrder [Fintype I] (hft : IsFiniteType A.car
 indecomposable datum of finite type, and let `L'` be the reduced order, for the normalized
 symmetrizer `d'`. Then `L'` is divisible for `d'` and Lusztig's conditions fail if and only if
 `L' ≠ 1` and `L'` is one of the `d'ᵢ`. By the classification, which is not used here, these are
-types `Bₙ`, `Cₙ` (`n ≥ 2`) and `F₄` with `L' = 2`, and `G₂` with `L' = 3`. -/
+types `Bₙ`, `Cₙ` (`n ≥ 2`) and `F₄` with `L' = 2`, and `G₂` with `L' = 3`.
+
+These cases are in the table of Lentner, Theorem 5.4, as `q = ±i` and as `q` of order `3` or `6`.
+He normalizes the form so that short roots have `d_α = 1`, and `L'` is the order of `q²`. His
+table lists all cases with `ord(q²) ≤ d_α` for some root `α`, so it has two more rows: `q = ±1`
+in every type, where `L' = 1` and Lusztig's conditions hold, and `G₂` with `q = ±i`, where the
+conditions fail but `L' = 2` is not divisible. -/
 theorem not_nondivisible_and_not_lusztigConditions_iff [Fintype I]
     (hft : IsFiniteType A.cartan) (hA : A.cartan.IsIndecomposable) (L : ℕ) :
     ¬ A.normalizeSymmetrizer.Nondivisible (A.reducedOrder L) ∧ ¬ A.LusztigConditions L ↔
