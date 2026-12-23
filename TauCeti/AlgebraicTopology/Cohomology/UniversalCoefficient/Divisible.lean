@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Injective.Torsion
 public import TauCeti.Algebra.Module.Torsion.Free.Quotient
 public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
-import TauCeti.Algebra.Homology.Linear
+public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Tensor
 
 /-!
 # Extension of coefficients to a divisible torsion-free module
@@ -28,7 +28,9 @@ and, for `n = j + 1`, `Hⱼ(X; R)` are finitely generated
 (`TopCat.singularCohomologyTensorMap_bijective`). For `k = R = ℤ` and `V = ℝ` this is the classical
 identification `Hⁿ(X; ℤ) ⊗ ℝ = Hⁿ(X; ℝ)` of real cohomology computed from integral chains, through
 which integral classes are read in real cohomology. Its compatibility with cup products and cup
-pairings is in `TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Cup`.
+pairings is in `TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Cup`. For finitely
+generated projective `V` it is bijective with no hypothesis on `k` or on the homology of `X`, see
+`TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Tensor`.
 
 **The proof.** Since `V` is injective, the Kronecker map identifies `Hⁿ(X; R, V)` with
 `Hom(Hₙ(X; R), V)` (`TopCat.singularKronecker_bijective`). On the other side:
@@ -53,16 +55,12 @@ generation the map need not be bijective: for `X` a discrete countably infinite 
 
 ## Main definitions
 
-* `TopCat.singularCohomologyTensorMap`: the map `Hⁿ(X; R, k) ⊗[k] V →ₗ[k] Hⁿ(X; R, V)`.
-* `TopCat.singularCohomologyTensorEquiv`: the same map as a `k`-linear equivalence, under the
-  finite generation hypotheses.
+* `TopCat.singularCohomologyTensorEquiv`: the map `TopCat.singularCohomologyTensorMap` as a
+  `k`-linear equivalence, under the finite generation hypotheses.
 
 ## Main results
 
-* `TopCat.singularCohomologyTensorMap_tmul`: `c ⊗ v` goes to the change of values of `c` along
-  `1 ↦ v`.
-* `TopCat.singularCohomologyTensorMap_naturality`: naturality in the space `X`; likewise
-  `TopCat.singularCohomologyTensorEquiv_naturality`.
+* `TopCat.singularCohomologyTensorEquiv_naturality`: naturality in the space `X`.
 * `TopCat.singularKroneckerEquiv_comp_singularCohomologyTensorMap`: for injective `V`, the map
   read through the Kronecker equivalence is the Kronecker map followed by `dualTensorHom`.
 * `TopCat.singularCohomologyTensorMap_bijective`: the map is bijective when `Hₙ(X; R)` and, for
@@ -100,54 +98,6 @@ def singularKroneckerDual (n : ℕ) :
 theorem singularKroneckerDual_apply (n : ℕ) (c : X.singularCohomology R k (ModuleCat.of k k) n) :
     X.singularKroneckerDual R n c = (X.singularKronecker k n c).hom :=
   (rfl)
-
-/-- **Extension of coefficients** `Hⁿ(X; R, k) ⊗[k] V →ₗ[k] Hⁿ(X; R, V)`: it sends `c ⊗ v` to the
-change of values of `c` along `k → V`, `1 ↦ v` (`TopCat.singularCohomologyTensorMap_tmul`). -/
-def singularCohomologyTensorMap (n : ℕ) :
-    X.singularCohomology R k (ModuleCat.of k k) n ⊗[k] V →ₗ[k] X.singularCohomology R k V n :=
-  TensorProduct.lift <| LinearMap.flip <|
-    { toFun v := (HomologicalComplex.homologyMap (((toSSet.obj X).chainComplex R).linearYonedaObjMap
-        k (ModuleCat.ofHom (LinearMap.toSpanSingleton k V v))) n).hom
-      map_add' v w := by
-        rw [LinearMap.toSpanSingleton_add, ModuleCat.ofHom_add, ChainComplex.linearYonedaObjMap_add,
-          HomologicalComplex.homologyMap_add, ModuleCat.hom_add]
-      map_smul' a v := by
-        have : ModuleCat.ofHom (LinearMap.toSpanSingleton k V (a • v)) =
-            a • ModuleCat.ofHom (LinearMap.toSpanSingleton k V v) := by
-          ext
-          simp
-        rw [this, ChainComplex.linearYonedaObjMap_smul, HomologicalComplex.homologyMap_smul,
-          ModuleCat.hom_smul, RingHom.id_apply] }
-
-/-- **`TopCat.singularCohomologyTensorMap` changes the values**: it sends `c ⊗ v` to the image of
-`c` under the change of values along `k → V`, `1 ↦ v`. -/
-@[simp]
-theorem singularCohomologyTensorMap_tmul (n : ℕ)
-    (c : X.singularCohomology R k (ModuleCat.of k k) n) (v : V) :
-    X.singularCohomologyTensorMap R V n (c ⊗ₜ v) =
-      HomologicalComplex.homologyMap (((toSSet.obj X).chainComplex R).linearYonedaObjMap k
-        (ModuleCat.ofHom (LinearMap.toSpanSingleton k V v))) n c :=
-  (rfl)
-
-/-- **Naturality of `TopCat.singularCohomologyTensorMap` in the space**: for `f : X ⟶ Y`, extension
-of coefficients commutes with the pullbacks `f^*` on `Hⁿ(-; R, k) ⊗[k] V` and on `Hⁿ(-; R, V)`. -/
-theorem singularCohomologyTensorMap_naturality {X Y : TopCat.{w}} (f : X ⟶ Y) (n : ℕ)
-    (x : Y.singularCohomology R k (ModuleCat.of k k) n ⊗[k] V) :
-    X.singularCohomologyTensorMap R V n ((TopCat.singularCohomologyMap f n).hom.rTensor V x) =
-      TopCat.singularCohomologyMap f n (Y.singularCohomologyTensorMap R V n x) := by
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul c v =>
-    -- Postcomposition with `1 ↦ v` commutes with precomposition with the chain map of `f`.
-    have hc : singularCochainComplexMap f ≫ ((toSSet.obj X).chainComplex R).linearYonedaObjMap k
-          (ModuleCat.ofHom (LinearMap.toSpanSingleton k V v)) =
-        ((toSSet.obj Y).chainComplex R).linearYonedaObjMap k
-          (ModuleCat.ofHom (LinearMap.toSpanSingleton k V v)) ≫ singularCochainComplexMap f :=
-      (ChainComplex.linearYonedaObjMap_comp_linearYonedaFunctor_map k
-        (SSet.chainComplexMap (toSSet.map f) R) _).symm
-    rw [LinearMap.rTensor_tmul, singularCohomologyTensorMap_tmul, singularCohomologyTensorMap_tmul,
-      ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
-      ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp, hc]
 
 /-- For injective `V`, the Kronecker map turns `TopCat.singularCohomologyTensorMap` into the
 composite of the Kronecker map `Hⁿ(X; R, k) ⊗ V → Dual k (Hₙ(X; R)) ⊗ V` and of `dualTensorHom`

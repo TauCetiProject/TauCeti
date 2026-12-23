@@ -477,6 +477,12 @@ instance _root_.ChainComplex.linearYonedaObjFunctor_additive (X : ChainComplex C
     (X.linearYonedaObjFunctor k).Additive where
   map_add {_ _ g h} := X.linearYonedaObjMap_add k g h
 
+/-- For a commutative ring `S`, the functor `Y ↦ Hom(X, Y)` to cochain complexes of `S`-modules is
+`S`-linear. -/
+instance _root_.ChainComplex.linearYonedaObjFunctor_linear {S : Type*} [CommRing S] [Linear S C]
+    (X : ChainComplex C α) : (X.linearYonedaObjFunctor S).Linear S where
+  map_smul g r := X.linearYonedaObjMap_smul r g
+
 /-- A chain map `β : X ⟶ X'` induces, by precomposition, a natural transformation from
 `Hom(X', -)` to `Hom(X, -)`. -/
 noncomputable def _root_.ChainComplex.linearYonedaObjFunctorMap {X X' : ChainComplex C α}
