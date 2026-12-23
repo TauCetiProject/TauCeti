@@ -71,6 +71,10 @@ its lattice of flats.
 * `Matroid.Flat.closure_union_eq_sup_of_isBasis'`: bases of two flats span their join.
 * `Matroid.Flat.eRk_add_eRk_eq_eRk_sup_iff`: the ranks of two flats add up to the rank of their
   join exactly when finite bases of the two are disjoint with independent union.
+* `Matroid.Flat.eRk_eq_zero_iff`, `Matroid.Flat.eRk_sup_le`: the flat of loops is the only flat
+  of rank zero, and the rank is subadditive on joins.
+* `Matroid.Flat.eRk_add_eRk_eq_and_eRk_sup_add_eRk_eq_iff`: in finite rank, the condition that
+  the ranks of three flats add up to the rank of their join does not depend on the bracketing.
 
 ## References
 
@@ -320,6 +324,35 @@ lemma eRk_lt_eRk_of_lt {F G : M.Flat} (h : F < G) (hF : M.IsRkFinite F) :
   refine (M.eRk_mono (SetLike.coe_subset_coe.2 h.le)).lt_of_not_ge fun hle ↦ h.ne ?_
   have := hF.closure_eq_closure_of_subset_of_eRk_ge_eRk (SetLike.coe_subset_coe.2 h.le) hle
   rwa [F.isFlat.closure, G.isFlat.closure, SetLike.coe_set_eq] at this
+
+/-- The bottom flat, the flat of loops, is the only flat of rank zero. -/
+lemma eRk_eq_zero_iff {F : M.Flat} : M.eRk F = 0 ↔ F = ⊥ := by
+  rw [M.eRk_eq_zero_iff F.coe_subset_ground, ← coe_bot, SetLike.coe_subset_coe, le_bot_iff]
+
+/-- The rank of the join of two flats is at most the sum of their ranks. -/
+lemma eRk_sup_le (F G : M.Flat) : M.eRk (F ⊔ G : M.Flat) ≤ M.eRk F + M.eRk G := by
+  rw [coe_sup, eRk_closure_eq]
+  exact M.eRk_union_le_eRk_add_eRk _ _
+
+/-- In a matroid of finite rank, the ranks of `F`, `G` and `K` add up to the rank of their join,
+first joining `F` and `G` and then `K`, exactly when they do so first joining `G` and `K` and
+then `F`: both conditions say that the three ranks add up to the rank of `F ⊔ G ⊔ K`. -/
+lemma eRk_add_eRk_eq_and_eRk_sup_add_eRk_eq_iff [M.RankFinite] (F G K : M.Flat) :
+    (M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat) ∧
+      M.eRk (F ⊔ G : M.Flat) + M.eRk K = M.eRk (F ⊔ G ⊔ K : M.Flat)) ↔
+    (M.eRk G + M.eRk K = M.eRk (G ⊔ K : M.Flat) ∧
+      M.eRk F + M.eRk (G ⊔ K : M.Flat) = M.eRk (F ⊔ (G ⊔ K) : M.Flat)) := by
+  have h₁ := eRk_sup_le F G
+  have h₂ := eRk_sup_le (F ⊔ G) K
+  have h₃ := eRk_sup_le G K
+  have h₄ := eRk_sup_le F (G ⊔ K)
+  rw [sup_assoc] at h₂ ⊢
+  have hfin (X : Set α) : M.eRk X = ((M.eRk X).toNat : ℕ∞) :=
+    (ENat.natCast_toNat (eRk_ne_top_iff.2 (M.isRkFinite_set X))).symm
+  rw [hfin F, hfin G, hfin K, hfin (F ⊔ G : M.Flat), hfin (G ⊔ K : M.Flat),
+    hfin (F ⊔ (G ⊔ K) : M.Flat)] at *
+  norm_cast at *
+  omega
 
 /-- Bases of two flats together span the join of the flats. -/
 lemma closure_union_eq_sup_of_isBasis' {F G : M.Flat} {I J : Set α} (hI : M.IsBasis' I F)

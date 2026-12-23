@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Matroid.Rank.ENat
+public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.Combinatorics.Matroid.Flat.Lattice
+public import TauCeti.Combinatorics.Matroid.GradedMobiusAlgebra
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 
 import TauCeti.Algebra.BigOperators.Finprod
@@ -51,6 +53,8 @@ the ranks of `F` and `G` add up to the rank of `F ∨ G`, and `y_F y_G = 0` othe
 * `Matroid.AugmentedChowRing.x`, `Matroid.AugmentedChowRing.y`: the classes of the generators.
 * `Matroid.AugmentedChowRing.lift`: the universal property of the presentation.
 * `Matroid.AugmentedChowRing.yFlat F`: the monomial `y_F`.
+* `Matroid.GradedMobiusAlgebra.toAugmentedChowRing M R`: the graded algebra map from the graded
+  Möbius algebra sending its basis vector `y_F` to the monomial `y_F`.
 
 ## Main results
 
@@ -511,5 +515,67 @@ theorem yFlat_mul_yFlat_eq_zero_of_eRk_add_ne [Finite M.Flat] {F G : M.Flat}
   · exact prod_y_mul_prod_y_eq_zero_of_not_disjoint hdisj
 
 end AugmentedChowRing
+
+/-! ### The graded Möbius algebra in the augmented Chow ring
+
+The monomials `y_F` multiply like the basis of the graded Möbius algebra, so the linear map
+sending its basis vector `y_F` to the monomial `y_F` is a graded algebra map.
+-/
+
+namespace GradedMobiusAlgebra
+
+open AugmentedChowRing
+
+variable {M R}
+
+private theorem constr_yFlat_y (F : M.Flat) :
+    (basis M R).constr R (yFlat (R := R)) (y F) = yFlat F := by
+  rw [← basis_apply]
+  exact (basis M R).constr_basis R yFlat F
+
+private theorem constr_yFlat_mem [Finite M.Flat] {k : ℕ} {f : M.GradedMobiusAlgebra R}
+    (hf : f ∈ M.gradedMobiusGrading R k) :
+    (basis M R).constr R yFlat f ∈ M.augmentedChowGrading R k := by
+  rw [gradedMobiusGrading_def] at hf
+  induction hf using Submodule.span_induction with
+  | mem f hf =>
+    obtain ⟨F, rfl, rfl⟩ := hf
+    rw [constr_yFlat_y]
+    exact yFlat_mem_augmentedChowGrading F
+  | zero => rw [map_zero]; exact zero_mem _
+  | add f g _ _ hf hg => rw [map_add]; exact add_mem hf hg
+  | smul a f _ hf => rw [map_smul]; exact Submodule.smul_mem _ a hf
+
+variable [Finite M.Flat]
+
+private theorem constr_yFlat_mul (f g : M.GradedMobiusAlgebra R) :
+    (basis M R).constr R yFlat (f * g) =
+      (basis M R).constr R yFlat f * (basis M R).constr R (yFlat (R := R)) g := by
+  -- Both sides are bilinear in `f` and `g`, so it suffices to compare them on basis vectors.
+  suffices h : (mul M R).compr₂ ((basis M R).constr R yFlat) =
+      (LinearMap.mul R (M.AugmentedChowRing R)).compl₁₂ ((basis M R).constr R yFlat)
+        ((basis M R).constr R yFlat) from LinearMap.congr_fun₂ h f g
+  refine (basis M R).ext fun F ↦ (basis M R).ext fun G ↦ ?_
+  simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, LinearMap.mul_apply', mul_apply,
+    basis_apply, constr_yFlat_y]
+  by_cases h : M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat)
+  · rw [y_mul_y_of_eRk_add_eq h, yFlat_mul_yFlat_eq_yFlat_sup_of_eRk_add_eq h, constr_yFlat_y]
+  · rw [y_mul_y_of_eRk_add_ne h, yFlat_mul_yFlat_eq_zero_of_eRk_add_ne h, map_zero]
+
+variable (M R) in
+/-- The graded algebra map from the graded Möbius algebra to the augmented Chow ring sending the
+basis vector `y_F` of a flat `F` to the monomial `y_F = ∏_{e ∈ I} y_e` over a basis `I` of `F`. -/
+noncomputable def toAugmentedChowRing :
+    M.gradedMobiusGrading R →ₐᵍ[R] M.augmentedChowGrading R where
+  toAlgHom := AlgHom.ofLinearMap ((basis M R).constr R yFlat)
+    (by rw [← y_bot, constr_yFlat_y, yFlat_bot]) constr_yFlat_mul
+  map_mem := constr_yFlat_mem
+
+@[simp]
+theorem toAugmentedChowRing_y (F : M.Flat) :
+    toAugmentedChowRing M R (y F) = (yFlat F : M.AugmentedChowRing R) :=
+  constr_yFlat_y F
+
+end GradedMobiusAlgebra
 
 end Matroid
