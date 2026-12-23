@@ -11,7 +11,6 @@ public import Mathlib.Order.CompleteBooleanAlgebra
 import Mathlib.Data.Nat.Pairing
 import Mathlib.Data.Finset.Lattice.Prod
 import Mathlib.Order.CompleteLattice.Finset
-import Mathlib.Order.Minimal
 
 /-!
 # Finite and disjoint joins of intersection-stable families
