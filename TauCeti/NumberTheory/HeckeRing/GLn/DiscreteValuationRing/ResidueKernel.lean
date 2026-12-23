@@ -13,7 +13,6 @@ import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
-import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
@@ -39,10 +38,10 @@ reduction `kⁿ → kⁿ` of an integral representative of `g`, written `ker g` 
   (`Matrix.finrank_residueKer_eq_of_associated_det`).
 * `HeckeRing.GLn.exists_residueKer_minusculeDiagLift_mul_eq`: every `j`-dimensional subspace of
   `kⁿ` is that kernel for some `η_j u` with `u ∈ K₀`.
-* `HeckeRing.GLn.exists_mul_eq_smul_one_and_residueKer_eq`: over any local ring, for a non-unit `ϖ`
+* `HeckeRing.GLn.exists_generalLinearGroup_residueKer_eq`: over any local ring, for a non-unit `ϖ`
   and any finite index type `ι`, every subspace of `k^ι` is the kernel of the reduction of an
-  integral `A` with `A B = ϖ 1` for an integral `B`;
-  `HeckeRing.GLn.exists_generalLinearGroup_residueKer_eq` gives `A` as the matrix of an element of
+  integral `A` with `A B = ϖ 1` for an integral `B`
+  (`Matrix.exists_mul_eq_smul_one_and_residueKer_eq`), where `A` is the matrix of an element of
   `GL_ι(K)`, for a field `K` in which `ϖ` is not zero.
 * `HeckeRing.GLn.forall_mul_inv_apply_mem_range_iff`: for such an `A` with image `g ∈ GL_ι(K)`, a
   matrix `y g⁻¹` is integral exactly when `y` is integral and its reduction kills `ker g`.
@@ -91,37 +90,6 @@ section LocalRing
 
 variable {R : Type*} [CommRing R] [IsLocalRing R] {ϖ : R} {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- **Representatives for the subspaces of the residue space.** Let `R` be a local ring with residue
-field `k`, let `ϖ` be a non-unit, and let `ι` be a finite index type. Every subspace `W` of `k^ι` is
-the kernel of the reduction of an integral matrix `A` with `A B = ϖ 1` for an integral `B`: take
-`A = D u` with `u ∈ GL_ι(R)` and `D` diagonal, with `dim W` entries `ϖ` and the others `1`. -/
-theorem exists_mul_eq_smul_one_and_residueKer_eq (hϖ : ¬IsUnit ϖ)
-    (W : Submodule (ResidueField R) (ι → ResidueField R)) :
-    ∃ A B : Matrix ι ι R, A * B = ϖ • 1 ∧ A.residueKer = W := by
-  classical
-  have hle : finrank (ResidueField R) W ≤ (Finset.univ : Finset ι).card := by
-    simpa using Submodule.finrank_le W
-  obtain ⟨s, -, hs⟩ := Finset.exists_subset_card_eq hle
-  let D : Matrix ι ι R := diagonal fun i ↦ if i ∈ s then ϖ else 1
-  let D' : Matrix ι ι R := diagonal fun i ↦ if i ∈ s then 1 else ϖ
-  have hDD' : D * D' = ϖ • 1 := by
-    rw [diagonal_mul_diagonal, smul_one_eq_diagonal]
-    congr 1
-    ext i
-    split_ifs <;> simp
-  -- the reduction of `D` is diagonal, with entry `0` exactly at the elements of `s`
-  have hD : finrank (ResidueField R) D.residueKer = finrank (ResidueField R) W := by
-    have hentry (i : ι) : residue R (if i ∈ s then ϖ else 1) ≠ 0 ↔ i ∉ s := by
-      split_ifs with hi <;> simp [hi, hϖ]
-    rw [residueKer_def, finrank_ker_mulVecLin, diagonal_map (map_zero _), rank_diagonal,
-      Fintype.card_congr (Equiv.subtypeEquivRight hentry), Fintype.card_subtype_compl,
-      Fintype.card_coe, hs]
-    exact Nat.sub_sub_self (by simpa using hle)
-  obtain ⟨u, hu⟩ := exists_residueKer_mul_eq D hD.symm
-  refine ⟨D * (u : Matrix ι ι R), ((u⁻¹ : GL ι R) : Matrix ι ι R) * D', ?_, hu⟩
-  rw [Matrix.mul_assoc, ← Matrix.mul_assoc u.val, ← Units.val_mul, mul_inv_cancel, Units.val_one,
-    Matrix.one_mul, hDD']
-
 /-- **Representatives in `GL_ι(K)` for the subspaces of the residue space.** Let `ϖ` be a non-unit
 of a local ring `R` whose image in the field `K` is not zero. Every subspace `U` of `k^ι` is the
 kernel of the reduction of an integral matrix `A` with `A B = ϖ 1` for an integral `B`, and the
@@ -131,7 +99,7 @@ theorem exists_generalLinearGroup_residueKer_eq {K : Type*} [Field K] [Algebra R
     (U : Submodule (ResidueField R) (ι → ResidueField R)) :
     ∃ (γ : GL ι K) (A B : Matrix ι ι R),
       A.map (algebraMap R K) = γ ∧ A * B = ϖ • 1 ∧ A.residueKer = U := by
-  obtain ⟨A, B, hAB, hU⟩ := exists_mul_eq_smul_one_and_residueKer_eq hϖ U
+  obtain ⟨A, B, hAB, hU⟩ := Matrix.exists_mul_eq_smul_one_and_residueKer_eq hϖ U
   have hdet : (A.map (algebraMap R K)).det ≠ 0 :=
     (isLeftRegular_det_left_of_mul_eq_smul_one (IsRegular.of_ne_zero h0).left
       (map_mul_eq_smul_one _ hAB)).ne_zero

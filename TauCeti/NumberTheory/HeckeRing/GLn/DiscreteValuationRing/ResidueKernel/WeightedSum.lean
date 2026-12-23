@@ -62,17 +62,18 @@ variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   [Fintype (Submodule (ResidueField R) (ι → ResidueField R))]
   {S : Type*} [CommRing S]
 
-open scoped Classical in
 /-- **The `q`-binomial theorem weighted by integrality.** For each subspace `U` of `k^ι` let
 `γ_U ∈ GL_ι(K)` be the image of an integral matrix `A` with `A B = ϖ 1` for an integral `B`, whose
 reduction has kernel `U`. For an integral matrix `Y` with columns indexed by `ι`, the sum of
 `(-X) ^ dim U * q ^ (dim U choose 2)` over the subspaces `U` such that `Y γ_U⁻¹` is integral is the
 `q`-Pochhammer product `(X; q)_{|ι| - r}`, where `r` is the rank of the reduction of `Y`. -/
-theorem sum_submodule_mul_ite_mul_inv_mem_range [Fintype a] (hϖ : Irreducible ϖ)
+theorem sum_submodule_mul_ite_mul_inv_mem_range (hϖ : Irreducible ϖ)
     {γ : Submodule (ResidueField R) (ι → ResidueField R) → GL ι K}
     (hγ : ∀ U, ∃ A B : Matrix ι ι R,
       A.map (algebraMap R K) = γ U ∧ A * B = ϖ • 1 ∧ A.residueKer = U)
-    (X : S) (Y : Matrix a ι R) :
+    (X : S) (Y : Matrix a ι R)
+    [∀ U, Decidable (∀ i j, (Y.map (algebraMap R K) * (((γ U)⁻¹ : GL ι K) : Matrix ι ι K)) i j ∈
+      (algebraMap R K).range)] :
     ∑ U : Submodule (ResidueField R) (ι → ResidueField R),
         (-X) ^ finrank (ResidueField R) U *
             (Nat.card (ResidueField R) : S) ^ (finrank (ResidueField R) U).choose 2 *
@@ -80,6 +81,7 @@ theorem sum_submodule_mul_ite_mul_inv_mem_range [Fintype a] (hϖ : Irreducible �
             (algebraMap R K).range then 1 else 0) =
       qPochhammer X (Nat.card (ResidueField R) : S)
         (Fintype.card ι - (Y.map (residue R)).rank) := by
+  classical
   have hinj : Function.Injective fun Z : Matrix a ι R ↦ Z.map (algebraMap R K) := by
     rcases isEmpty_or_nonempty ι with _ | _
     · exact Function.injective_of_subsingleton _
