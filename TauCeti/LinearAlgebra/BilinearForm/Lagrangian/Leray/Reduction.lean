@@ -163,34 +163,28 @@ theorem lerayRadical_le_orthogonalBilin {B : W →ₗ[R] W →ₗ[R] Q}
     | exact key h₂ (by first | exact inf_le_left | exact inf_le_right)
         (by first | exact inf_le_left | exact inf_le_right)
 
+/-- Let `L₀`, `L₁`, `L₂` be isotropic for a bilinear map `B`, with Leray radical `R`. If
+`y ∈ R^⊥` and `z ∈ L₀` satisfy `y + z ∈ L₂ + R`, then `z ∈ R^⊥`. -/
+theorem mem_orthogonalBilin_lerayRadical_of_add_mem {B : W →ₗ[R] W →ₗ[R] Q}
+    (h₀ : L₀ ≤ L₀.orthogonalBilin B) (h₁ : L₁ ≤ L₁.orthogonalBilin B)
+    (h₂ : L₂ ≤ L₂.orthogonalBilin B) {y z : W}
+    (hyR : y ∈ (lerayRadical L₀ L₁ L₂).orthogonalBilin B) (hz : z ∈ L₀)
+    (hyz : y + z ∈ L₂ ⊔ lerayRadical L₀ L₁ L₂) :
+    z ∈ (lerayRadical L₀ L₁ L₂).orthogonalBilin B := by
+  have hR := lerayRadical_le_orthogonalBilin h₀ h₁ h₂
+  have h₁₂ : L₁ ⊓ L₂ ≤ lerayRadical L₀ L₁ L₂ := le_sup_right.trans le_sup_left
+  -- `L₂ + R` is orthogonal to `L₁ ∩ L₂`, and so is `y`.
+  have hyz' : y + z ∈ (L₁ ⊓ L₂).orthogonalBilin B :=
+    sup_le (h₂.trans (orthogonalBilin_le inf_le_right)) (hR.trans (orthogonalBilin_le h₁₂)) hyz
+  -- By isotropy of `L₀`, `z` is orthogonal to `L₀ ∩ L₁` and `L₂ ∩ L₀`, which leaves `L₁ ∩ L₂`.
+  rw [lerayRadical_def, orthogonalBilin_sup, orthogonalBilin_sup]
+  refine ⟨⟨orthogonalBilin_le inf_le_left (h₀ hz), fun n hn ↦ ?_⟩,
+    orthogonalBilin_le inf_le_right (h₀ hz)⟩
+  simpa only [map_add, hyR n (h₁₂ hn), zero_add] using hyz' n hn
+
 end Submodule
 
 namespace LinearMap.BilinForm
-
-/-- Let `L₀`, `L₁`, `L₂` be isotropic for a bilinear form `B`, with Leray radical `R`. If
-`y ∈ R^⊥` and `z ∈ L₀` satisfy `y + z ∈ L₂ + R`, then `z ∈ R^⊥`. -/
-theorem mem_orthogonal_lerayRadical_of_add_mem {R W : Type*} [CommSemiring R] [AddCommMonoid W]
-    [Module R W] {B : BilinForm R W} {L₀ L₁ L₂ : Submodule R W} (h₀ : L₀ ≤ B.orthogonal L₀)
-    (h₁ : L₁ ≤ B.orthogonal L₁) (h₂ : L₂ ≤ B.orthogonal L₂) {y z : W}
-    (hyR : y ∈ B.orthogonal (lerayRadical L₀ L₁ L₂)) (hz : z ∈ L₀)
-    (hyz : y + z ∈ L₂ ⊔ lerayRadical L₀ L₁ L₂) :
-    z ∈ B.orthogonal (lerayRadical L₀ L₁ L₂) := by
-  have hR := lerayRadical_le_orthogonalBilin (B := B) h₀ h₁ h₂
-  -- `z ∈ L₀` is orthogonal to `L₀ ∩ L₁` and `L₂ ∩ L₀` by isotropy of `L₀`, and to `n ∈ L₁ ∩ L₂`
-  -- as `B n z = B n (y + z) - B n y`, where `L₂ + R` and `y` are orthogonal to `n`.
-  rw [mem_orthogonal_iff]
-  intro n hn
-  rw [lerayRadical_def] at hn
-  obtain ⟨n', hn', n₃, hn₃, rfl⟩ := mem_sup.mp hn
-  obtain ⟨n₁, hn₁, n₂, hn₂, rfl⟩ := mem_sup.mp hn'
-  have hn₂R : n₂ ∈ lerayRadical L₀ L₁ L₂ := mem_sup_left (mem_sup_right hn₂)
-  obtain ⟨l, hl, r, hr, hlr⟩ := mem_sup.mp hyz
-  have e₁ : B n₁ z = 0 := h₀ hz n₁ hn₁.1
-  have e₂ : B n₂ (y + z) = 0 := by
-    rw [← hlr, map_add, h₂ hl n₂ hn₂.2, hR hr n₂ hn₂R, add_zero]
-  have e₃ : B n₃ z = 0 := h₀ hz n₃ hn₃.2
-  rw [map_add, hyR n₂ hn₂R, zero_add] at e₂
-  simp only [map_add, LinearMap.add_apply, e₁, e₂, e₃, add_zero]
 
 variable {K W : Type*} [Field K] [AddCommGroup W] [Module K W] [FiniteDimensional K W]
   {B : BilinForm K W} {L₀ L₁ L₂ : Submodule K W}
@@ -242,14 +236,14 @@ theorem lerayForm_eq_lerayGraphForm :
 
 /-- **Values of the Leray form.** For `y ∈ L₁ ∩ R^⊥` and `z ∈ L₀` with `y + z ∈ L₂ + R`, where `R`
 is the Leray radical, the Leray form at the class of `y` is `½ B(y, z)`. Such a `z` lies in `R^⊥`
-(`LinearMap.BilinForm.mem_orthogonal_lerayRadical_of_add_mem`). -/
+(`Submodule.mem_orthogonalBilin_lerayRadical_of_add_mem`). -/
 theorem lerayForm_mk {y z : W} (hyR : y ∈ B.orthogonal (lerayRadical L₀ L₁ L₂)) (hy : y ∈ L₁)
     (hz : z ∈ L₀) (hyz : y + z ∈ L₂ ⊔ lerayRadical L₀ L₁ L₂) :
     lerayForm hB hnd h₀ h₁ h₂
         ⟨Submodule.Quotient.mk ⟨y, hyR⟩, mk_mem_symplecticNormalSubmodule hy⟩ =
       ⅟2 * B y z := by
   have hR := lerayRadical_le_orthogonalBilin h₀.ge h₁ h₂.ge
-  have hzR := mem_orthogonal_lerayRadical_of_add_mem h₀.ge h₁ h₂.ge hyR hz hyz
+  have hzR := mem_orthogonalBilin_lerayRadical_of_add_mem h₀.ge h₁ h₂.ge hyR hz hyz
   have hT : (lerayGraphMap (isCompl_symplecticNormalSubmodule_lerayRadical hnd h₀ h₁ h₂) _
       ⟨Submodule.Quotient.mk ⟨y, hyR⟩, mk_mem_symplecticNormalSubmodule hy⟩ :
         SymplecticNormal B (lerayRadical L₀ L₁ L₂)) = Submodule.Quotient.mk ⟨z, hzR⟩ := by

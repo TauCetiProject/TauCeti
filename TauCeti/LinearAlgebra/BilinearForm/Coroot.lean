@@ -7,8 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
+import Mathlib.LinearAlgebra.Reflection
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
@@ -121,19 +121,15 @@ theorem apply_coroot_eq_zero_of_apply_eq_zero (hBs : B.IsSymm) {γ : Dual K t} {
   (hBs.eq _ _).trans (coroot_apply_eq_zero_of_apply_eq_zero hX)
 
 /-- **The reflection of a nonzero form is nonzero.** For `δ ≠ 0`, the reflection `δ - δ(γ^∨) γ` is
-nonzero. For `γ = 0` it is `δ`. For `γ ≠ 0`, evaluated at `γ^∨` it is `-δ(γ^∨)`, so if it vanished
-then `δ(γ^∨) = 0` and `δ` would be `0`. -/
+nonzero. For `γ = 0` it is `δ`. For `γ ≠ 0` it is the image of `δ` under a linear automorphism of
+`t*`, the reflection `Module.reflection` in `γ`. -/
 theorem sub_apply_coroot_smul_ne_zero {γ δ : Dual K t} (hδ : δ ≠ 0) :
     δ - δ (B.coroot hB γ) • γ ≠ 0 := by
   rcases eq_or_ne γ 0 with rfl | hγ
   · simpa using hδ
-  intro h
-  have hc : δ (B.coroot hB γ) = 0 := by
-    have := LinearMap.congr_fun h (B.coroot hB γ)
-    rw [LinearMap.sub_apply, LinearMap.smul_apply, apply_coroot hγ, smul_eq_mul,
-      LinearMap.zero_apply] at this
-    linear_combination -this
-  exact hδ (by rwa [hc, zero_smul, sub_zero] at h)
+  have h : Dual.eval K t (B.coroot hB γ) γ = 2 := apply_coroot hγ
+  simpa only [Module.reflection_apply, Dual.eval_apply] using
+    (Module.reflection h).map_ne_zero_iff.mpr hδ
 
 /-- The coroot of `c γ` is `c⁻¹ γ^∨`. -/
 @[simp]

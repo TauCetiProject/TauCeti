@@ -165,10 +165,13 @@ invariant form and a root-plane decomposition with nonzero planes and nonzero ro
 `s_γ(δ) = δ - δ(γ^∨) γ` of a real root `δ` in a real root `γ` is again a real root. -/
 theorem sub_smul_mem (hD : IsRootPlaneDecomposition B t α E J) (hBs : B.IsSymm)
     (hBp : B.toQuadraticMap.PosDef) (hB : B.lieInvariant L) (hE : ∀ i, E i ≠ ⊥)
-    (hα : ∀ i, α i ≠ 0) [Finite ι] {γ δ : Dual ℝ t} (hγ : γ ∈ range α ∪ -range α)
+    (hα : ∀ i, α i ≠ 0) {γ δ : Dual ℝ t} (hγ : γ ∈ range α ∪ -range α)
     (hδ : δ ∈ range α ∪ -range α) :
     δ - δ (B.coroot (B.anisotropic_toQuadraticMap_restrict hBp.anisotropic t) γ) • γ ∈
       range α ∪ -range α := by
+  -- The planes are nonzero and independent in a finite-dimensional space: there are finitely many.
+  have : Finite ι := Set.finite_univ_iff.mp <|
+    (Submodule.finite_ne_bot_of_iSupIndep hD.iSupIndep).subset fun i _ ↦ hE i
   have hBt := B.anisotropic_toQuadraticMap_restrict hBp.anisotropic t
   obtain ⟨Eγ, Jγ, hEγ, hEγ0⟩ := hD.exists_isRootPlane_of_mem hE hγ
   obtain ⟨Eδ, Jδ, hEδ, hEδ0⟩ := hD.exists_isRootPlane_of_mem hE hδ
