@@ -448,12 +448,6 @@ private theorem bijective_smul_chartForm (a : Fin (n + 1)) :
       n).comp e.bijective)
 
 private instance isIso_fromTwist : IsIso (fromTwist b) := by
-  have : Module.Free R M := Module.Free.of_basis b
-  have : Module.Finite R M := Module.Finite.of_basis b
-  have : (Ωₙ).IsQuasicoherent :=
-    ((FiniteLocallyFreeSheaf.differentialForms_obj R ℙ n).trans
-      (differentialForms_def R ℙ n)) ▸ inferInstanceAs
-        ((FiniteLocallyFreeSheaf.differentialForms R ℙ n).obj.IsQuasicoherent)
   refine Scheme.Modules.Hom.isIso_of_bijective_app (fromTwist b) (isAffineOpen_chart b)
     (iSup_chart b) fun a ↦ ?_
   have h := (bijective_smul_chartForm b a).comp

@@ -35,6 +35,7 @@ square `X' = X ×_{Spec R} Spec S`, the pullback of `Ωᵖ_{X/R}` is `Ωᵖ_{X'/
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.differentialForms R f p`: the sheaf `Ωᵖ_{X/R}`;
+* `isQuasicoherent_differentialForms`: `Ωᵖ_{X/R}` is quasi-coherent, for every scheme over `R`;
 * `differentialFormsZeroIso` and `differentialFormsOneIso`: `Ω⁰_{X/R} ≅ 𝒪_X` and
   `Ω¹_{X/R} ≅ Ω_{X/R}`;
 * `FiniteLocallyFreeSheaf.differentialForms R X p`, `FiniteLocallyFreeSheaf.differentialForms_def`,
@@ -72,6 +73,13 @@ relative differentials `Ω_{X/R}` defined by `f`. -/
 def differentialForms (f : X ⟶ Spec (.of R)) (p : ℕ) : X.Modules :=
   letI : X.Over (Spec (.of R)) := ⟨f⟩
   (SheafOfModules.exteriorPower X.sheaf p).obj (X.relativeDifferentials R)
+
+/-- The sheaf of relative differential `p`-forms is quasi-coherent, with no smoothness or finiteness
+assumption. -/
+instance isQuasicoherent_differentialForms (f : X ⟶ Spec (.of R)) (p : ℕ) :
+    (differentialForms R f p).IsQuasicoherent :=
+  letI : X.Over (Spec (.of R)) := ⟨f⟩
+  Scheme.Modules.isQuasicoherent_exteriorPower p (X.relativeDifferentials R)
 
 /-- The sheaf of differential `0`-forms is the structure sheaf. -/
 def differentialFormsZeroIso (f : X ⟶ Spec (.of R)) :
