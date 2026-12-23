@@ -126,7 +126,7 @@ private def gradedExtZeroZeroEquiv (i j : Q) :
     ((GradedModuleCat.shiftFunctorZeroIso (integerGrade k Q)).app (gradedVertexSimple k Q j))
 
 /-- `Ext⁰(Sᵢ, Sⱼ{d})` vanishes in every internal degree `d` when `i ≠ j`. -/
-theorem subsingleton_gradedExt_zero_gradedVertexSimple {i j : Q} (hij : i ≠ j) (d : ℤ) :
+theorem subsingleton_gradedExt_zero_gradedVertexSimple_of_ne {i j : Q} (hij : i ≠ j) (d : ℤ) :
     Subsingleton (GradedExt.{t} (GradedModuleCat.shift (integerGrade k Q))
       (gradedVertexSimple k Q i) (gradedVertexSimple k Q j) 0 d) := by
   rcases eq_or_ne d 0 with rfl | hd
@@ -143,14 +143,14 @@ theorem finrank_gradedExt_zero_gradedVertexSimple [Nontrivial k] [DecidableEq Q]
         if d = 0 ∧ i = j then 1 else 0 := by
   split_ifs with h
   · obtain ⟨rfl, rfl⟩ := h
-    rw [(gradedExtZeroZeroEquiv k i i).finrank_eq, ← (gradedVertexSimpleEndEquiv k Q i).finrank_eq,
+    rw [(gradedExtZeroZeroEquiv k i i).finrank_eq, (gradedVertexSimpleEndEquiv k Q i).finrank_eq,
       Module.finrank_self]
   · have : Subsingleton (GradedExt.{t} (GradedModuleCat.shift (integerGrade k Q))
         (gradedVertexSimple k Q i) (gradedVertexSimple k Q j) 0 d) := by
       rcases eq_or_ne i j with rfl | hij
       · exact subsingleton_gradedExt_zero_of_isGeneratedInDegree k
           (isGeneratedInDegree_zero_gradedVertexSimple k Q i) i (by simpa using h)
-      · exact subsingleton_gradedExt_zero_gradedVertexSimple k hij d
+      · exact subsingleton_gradedExt_zero_gradedVertexSimple_of_ne k hij d
     exact Module.finrank_zero_of_subsingleton
 
 /-- **The arrows `i ⟶ j` index a basis of `Ext¹(Sᵢ, Sⱼ{1})`**: the classes
@@ -250,19 +250,15 @@ private theorem map_gradedArrowSumToVertexProjective_comp_eq_zero (i j : Q)
       GradedModuleCat.toModuleCat.obj (gradedVertexSimple k Q j)) :
     GradedModuleCat.toModuleCat.map (gradedArrowSumToVertexProjective k Q i) ≫ g = 0 := by
   have := Fintype.ofFinite ((l : Q) × (i ⟶ l))
-  refine ModuleCat.hom_ext <| LinearMap.ext fun (x : gradedArrowSum k Q i) => ?_
-  have hx : trivialCoeff k Q (gradedVertexProjectiveSubtype k Q i
-      ((gradedArrowSumToVertexProjective k Q i).hom x)) j = 0 := by
-    rw [gradedVertexProjectiveSubtype_gradedArrowSumToVertexProjective_hom_apply]
+  have h (g : gradedVertexProjective k Q i →ₗ[pathAlgebra k Q] gradedVertexSimple k Q j)
+      (x : gradedArrowSum k Q i) : g ((gradedArrowSumToVertexProjective k Q i).hom x) = 0 := by
+    rw [← gradedVertexProjectiveSubtype_smul_gradedVertexProjectiveGenerator
+        ((gradedArrowSumToVertexProjective k Q i).hom x), map_smul, smul_gradedVertexSimple,
+      gradedVertexProjectiveSubtype_gradedArrowSumToVertexProjective_hom_apply]
     simp only [map_sum, map_mul, trivialCoeff_ofArrow, mul_zero, Finset.sum_const_zero,
-      Pi.zero_apply]
-  -- `toModuleCat` keeps the underlying linear maps, so the composite evaluates `g` on the image.
-  change g.hom ((gradedArrowSumToVertexProjective k Q i).hom x) = 0
-  rw [← gradedVertexProjectiveSubtype_smul_gradedVertexProjectiveGenerator
-    ((gradedArrowSumToVertexProjective k Q i).hom x)]
-  refine (g.hom.map_smul _ _).trans ((smul_gradedVertexSimple k Q j _ _).trans ?_)
-  rw [hx]
-  exact zero_smul k (A := gradedVertexSimple k Q j) _
+      Pi.zero_apply, zero_smul]
+  rw [GradedModuleCat.toModuleCat_map]
+  exact ModuleCat.hom_ext <| (ModuleCat.hom_comp _ _).trans <| LinearMap.ext (h g.hom)
 
 variable [HasExt.{t'} (ModuleCat.{max u v w} (pathAlgebra k Q))]
 
@@ -278,11 +274,11 @@ private def gradedExtZeroForgetEquiv
   GradedModuleCat.gradedExtZeroForgetEquiv (integerGrade k Q) _ _
 
 /-- `Ext⁰(Sᵢ, Sⱼ)` vanishes for `i ≠ j`, for the underlying modules of the vertex simples. -/
-theorem subsingleton_ext_zero_toModuleCat_gradedVertexSimple {i j : Q} (hij : i ≠ j) :
+theorem subsingleton_ext_zero_toModuleCat_gradedVertexSimple_of_ne {i j : Q} (hij : i ≠ j) :
     Subsingleton (Ext.{t'} (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k Q i))
       (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k Q j)) 0) :=
   have := HasExt.standard (GradedModuleCat.{max u v w} (integerGrade k Q))
-  have (d : ℤ) := subsingleton_gradedExt_zero_gradedVertexSimple k hij d
+  have (d : ℤ) := subsingleton_gradedExt_zero_gradedVertexSimple_of_ne k hij d
   (gradedExtZeroForgetEquiv k i j).symm.injective.subsingleton
 
 /-- `Ext⁰(Sᵢ, Sⱼ)`, the space of maps between the underlying modules of the vertex simples, has
@@ -385,16 +381,14 @@ variable (k : Type (max u v)) [Field k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
 theorem nonempty_iso_toModuleCat_gradedVertexSimple (i : Q) :
     Nonempty (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k Q i) ≅
       vertexSimpleModule k Q i) := by
-  have hne : gradedVertexSimpleGenerator k Q i ≠ 0 := fun h => by
-    simpa [h] using gradedVertexSimpleEquiv_symm_gradedVertexSimpleGenerator k Q i
   refine nonempty_iso_vertexSimpleModule_of_generator
     (M := GradedModuleCat.toModuleCat.obj (gradedVertexSimple k Q i))
-    (gradedVertexSimpleGenerator k Q i) hne
+    (gradedVertexSimpleGenerator k Q i) (gradedVertexSimpleGenerator_ne_zero k Q i)
     (vertexIdempotent_smul_gradedVertexSimpleGenerator_self k Q i)
-    (fun y => ⟨(gradedVertexSimpleEquiv k Q i).symm y, ?_⟩) fun a => ?_
+    (fun y => ⟨gradedVertexSimpleEquiv k Q i y, ?_⟩) fun a => ?_
   · -- The scalars act on an object of `ModuleCat (pathAlgebra k Q)` through the algebra map.
     exact (algebraMap_smul (pathAlgebra k Q) _ (gradedVertexSimpleGenerator k Q i)).trans
-      (gradedVertexSimpleEquiv_symm_smul_gradedVertexSimpleGenerator k Q i y)
+      (gradedVertexSimpleEquiv_smul_gradedVertexSimpleGenerator k Q i y)
   · refine (smul_gradedVertexSimpleGenerator k Q i (ofArrow a)).trans ?_
     rw [trivialCoeff_ofArrow, Pi.zero_apply]
     exact zero_smul k (gradedVertexSimpleGenerator k Q i)

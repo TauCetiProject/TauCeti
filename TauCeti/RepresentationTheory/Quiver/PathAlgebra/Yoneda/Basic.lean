@@ -110,7 +110,7 @@ generators of the summands of the arrows `i ⟶ j`, as multiples of the generato
 private def arrowSumHomCoord :
     (gradedArrowSum k Q i ⟶ (gradedVertexSimple k Q j).shiftObj 1) →ₗ[k] ((i ⟶ j) → k) :=
   letI := Classical.decEq ((l : Q) × (i ⟶ l))
-  { toFun f a := (gradedVertexSimpleEquiv k Q j).symm
+  { toFun f a := gradedVertexSimpleEquiv k Q j
       (f.hom (DirectSum.of (fun b => (gradedArrowSummand k Q i b : Type (max u v w))) ⟨j, a⟩
         (gradedVertexProjectiveGenerator k Q j)))
     map_add' f g := funext fun a => by
@@ -122,17 +122,26 @@ private def arrowSumHomCoord :
 
 variable {i j}
 
+private theorem arrowSumHomCoord_apply [DecidableEq ((l : Q) × (i ⟶ l))]
+    (f : gradedArrowSum k Q i ⟶ (gradedVertexSimple k Q j).shiftObj 1) (a : i ⟶ j) :
+    arrowSumHomCoord k i j f a = gradedVertexSimpleEquiv k Q j
+      (f.hom (DirectSum.of (fun b => (gradedArrowSummand k Q i b : Type (max u v w))) ⟨j, a⟩
+        (gradedVertexProjectiveGenerator k Q j))) := by
+  -- `arrowSumHomCoord` is built with the classical decidable equality on the arrows out of `i`.
+  obtain rfl := Subsingleton.elim ‹DecidableEq ((l : Q) × (i ⟶ l))› (Classical.decEq _)
+  rfl
+
 private theorem arrowSumHomCoord_arrowSummandProjection [DecidableEq (i ⟶ j)] (a : i ⟶ j) :
     arrowSumHomCoord k i j (arrowSummandProjection k a) = Pi.single a 1 := by
   classical
   funext b
-  simp only [arrowSumHomCoord, LinearMap.coe_mk, AddHom.coe_mk]
+  rw [arrowSumHomCoord_apply]
   rcases eq_or_ne b a with rfl | hb
-  · rw [Pi.single_eq_same, ← gradedVertexSimpleEquiv_symm_gradedVertexSimpleGenerator k Q j]
-    exact congrArg _ (by convert arrowSummandProjection_hom_of_generator_self k b)
-  · rw [Pi.single_eq_of_ne hb, ← map_zero (gradedVertexSimpleEquiv k Q j).symm]
-    exact congrArg _ (by
-      convert arrowSummandProjection_hom_apply_of_ne k a (b := ⟨j, b⟩) (by simpa using hb) _)
+  · rw [Pi.single_eq_same, arrowSummandProjection_hom_of_generator_self,
+      gradedVertexSimpleEquiv_gradedVertexSimpleGenerator]
+  · rw [Pi.single_eq_of_ne hb,
+      arrowSummandProjection_hom_apply_of_ne k a (b := ⟨j, b⟩) (by simpa using hb)]
+    exact map_zero _
 
 private theorem bijective_arrowSumHomCoord [Finite (i ⟶ j)] :
     Function.Bijective (arrowSumHomCoord k i j) := by
@@ -143,8 +152,8 @@ private theorem bijective_arrowSumHomCoord [Finite (i ⟶ j)] :
   · rw [GradedModuleCat.hom_zero, LinearMap.zero_apply]
     rcases eq_or_ne l j with rfl | hl
     · have h := congrFun hf b
-      simp only [arrowSumHomCoord, LinearMap.coe_mk, AddHom.coe_mk, Pi.zero_apply] at h
-      convert (LinearEquiv.map_eq_zero_iff _).1 h
+      rw [arrowSumHomCoord_apply, Pi.zero_apply] at h
+      exact (LinearEquiv.map_eq_zero_iff _).1 h
     · -- The generator of the summand of `b : i ⟶ l` is fixed by `eₗ`, which kills `Sⱼ`.
       have h : (vertexIdempotent k l : pathAlgebra k Q) •
           DirectSum.of (fun b => (gradedArrowSummand k Q i b : Type (max u v w))) ⟨l, b⟩
@@ -171,6 +180,18 @@ theorem arrowSummandProjectionBasis_apply [Finite (i ⟶ j)] (a : i ⟶ j) :
   classical
   rw [arrowSummandProjectionBasis, Module.Basis.coe_ofEquivFun, LinearEquiv.symm_apply_eq,
     LinearEquiv.ofBijective_apply, arrowSumHomCoord_arrowSummandProjection]
+
+/-- The coordinate of a graded map at an arrow `a : i ⟶ j` is the coordinate in `Sⱼ` of its value on
+the generator of the summand of `a`. -/
+@[simp]
+theorem arrowSummandProjectionBasis_repr_apply [Finite (i ⟶ j)]
+    [DecidableEq ((l : Q) × (i ⟶ l))]
+    (f : gradedArrowSum k Q i ⟶ (gradedVertexSimple k Q j).shiftObj 1) (a : i ⟶ j) :
+    (arrowSummandProjectionBasis k i j).repr f a = gradedVertexSimpleEquiv k Q j
+      (f.hom (DirectSum.of (fun b => (gradedArrowSummand k Q i b : Type (max u v w))) ⟨j, a⟩
+        (gradedVertexProjectiveGenerator k Q j))) := by
+  rw [arrowSummandProjectionBasis, Module.Basis.ofEquivFun_repr_apply,
+    LinearEquiv.ofBijective_apply, arrowSumHomCoord_apply]
 
 end Basis
 

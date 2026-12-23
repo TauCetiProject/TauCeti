@@ -522,6 +522,16 @@ theorem GradedModuleCat.gradedExtZeroEquivHom_apply (X Y : GradedModuleCat.{v} �
   rw [GradedModuleCat.gradedExtZeroEquivHom, LinearEquiv.trans_apply,
     GradedModuleCat.homShiftPowEquiv_apply]
 
+/-- The class of a graded map into the internal shift `Y{j}` is the class of its composite with the
+comparison of the shift by `j` with the `j`-th power of the shift. -/
+@[simp]
+theorem GradedModuleCat.gradedExtZeroEquivHom_symm_apply (X Y : GradedModuleCat.{v} 𝒜) (j : ℤ)
+    (f : X ⟶ Y.shiftObj j) :
+    (GradedModuleCat.gradedExtZeroEquivHom.{w} X Y j).symm f =
+      Ext.mk₀ (f ≫ (GradedModuleCat.shiftPowIso 𝒜 j).inv.app Y) := by
+  rw [GradedModuleCat.gradedExtZeroEquivHom, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    GradedModuleCat.homShiftPowEquiv_symm_apply, Ext.linearEquiv₀_symm_apply]
+
 /-- Any integer internal shift of a source preserves a uniform cohomological bound on its
 graded Ext groups. -/
 theorem IsGradedExtBoundedBy.shiftObj {X Y : GradedModuleCat.{v} 𝒜} {N : ℕ}

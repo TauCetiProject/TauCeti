@@ -43,8 +43,8 @@ coordinates are the idempotent graded dimensions.
 * `TauCeti.PathAlgebra.gradedVertexSimple`: the graded vertex simple `Sᵢ`.
 * `TauCeti.PathAlgebra.gradedVertexProjectiveToSimple`: the quotient map `kQ eᵢ ⟶ Sᵢ`.
 * `TauCeti.PathAlgebra.gradedVertexSimpleGenerator`: the class of `eᵢ`, generating `Sᵢ`.
-* `TauCeti.PathAlgebra.gradedVertexSimpleEquiv`: the `k`-linear equivalence `k ≃ Sᵢ` onto the
-  multiples of the generator.
+* `TauCeti.PathAlgebra.gradedVertexSimpleEquiv`: the `k`-linear equivalence `Sᵢ ≃ k` sending the
+  generator to `1`.
 * `TauCeti.PathAlgebra.gradedVertexProjectiveArrowHom`: the map `(kQ eⱼ){1} ⟶ kQ eᵢ`,
   `x ↦ x a`, of an arrow `a : i ⟶ j`.
 * `TauCeti.PathAlgebra.gradedArrowSum`: the graded module `⨁_{a : i ⟶ j} (kQ eⱼ){1}`.
@@ -285,33 +285,41 @@ private theorem bijective_toSpanSingleton_gradedVertexSimpleGenerator (i : Q) :
         gradedVertexProjectiveSubtype_smul_gradedVertexProjectiveGenerator]⟩
 
 /-- **The graded vertex simple `Sᵢ` is free of rank one over `k`**, on its generator. -/
-def gradedVertexSimpleEquiv (i : Q) : k ≃ₗ[k] gradedVertexSimple k Q i :=
-  LinearEquiv.ofBijective _ (bijective_toSpanSingleton_gradedVertexSimpleGenerator k Q i)
+def gradedVertexSimpleEquiv (i : Q) : gradedVertexSimple k Q i ≃ₗ[k] k :=
+  (LinearEquiv.ofBijective _ (bijective_toSpanSingleton_gradedVertexSimpleGenerator k Q i)).symm
 
-/-- The rank-one parametrization of `Sᵢ` scales the generator. -/
+/-- The element of `Sᵢ` with coordinate `c` is `c` times the generator. -/
 @[simp]
-theorem gradedVertexSimpleEquiv_apply (i : Q) (c : k) :
-    gradedVertexSimpleEquiv k Q i c = c • gradedVertexSimpleGenerator k Q i := by
-  rw [gradedVertexSimpleEquiv, LinearEquiv.ofBijective_apply, LinearMap.toSpanSingleton_apply]
+theorem gradedVertexSimpleEquiv_symm_apply (i : Q) (c : k) :
+    (gradedVertexSimpleEquiv k Q i).symm c = c • gradedVertexSimpleGenerator k Q i := by
+  rw [gradedVertexSimpleEquiv, LinearEquiv.symm_symm, LinearEquiv.ofBijective_apply,
+    LinearMap.toSpanSingleton_apply]
 
 /-- Every element of `Sᵢ` is its coordinate times the generator. -/
 @[simp]
-theorem gradedVertexSimpleEquiv_symm_smul_gradedVertexSimpleGenerator (i : Q)
+theorem gradedVertexSimpleEquiv_smul_gradedVertexSimpleGenerator (i : Q)
     (y : gradedVertexSimple k Q i) :
-    (gradedVertexSimpleEquiv k Q i).symm y • gradedVertexSimpleGenerator k Q i = y := by
-  rw [← gradedVertexSimpleEquiv_apply, LinearEquiv.apply_symm_apply]
+    gradedVertexSimpleEquiv k Q i y • gradedVertexSimpleGenerator k Q i = y := by
+  rw [← gradedVertexSimpleEquiv_symm_apply, LinearEquiv.symm_apply_apply]
 
 /-- The generator of `Sᵢ` has coordinate one. -/
 @[simp]
-theorem gradedVertexSimpleEquiv_symm_gradedVertexSimpleGenerator (i : Q) :
-    (gradedVertexSimpleEquiv k Q i).symm (gradedVertexSimpleGenerator k Q i) = 1 := by
-  rw [LinearEquiv.symm_apply_eq, gradedVertexSimpleEquiv_apply, one_smul]
+theorem gradedVertexSimpleEquiv_gradedVertexSimpleGenerator (i : Q) :
+    gradedVertexSimpleEquiv k Q i (gradedVertexSimpleGenerator k Q i) = 1 := by
+  rw [← LinearEquiv.eq_symm_apply, gradedVertexSimpleEquiv_symm_apply, one_smul]
+
+/-- The generator of `Sᵢ` is nonzero over a nontrivial ring. -/
+theorem gradedVertexSimpleGenerator_ne_zero [Nontrivial k] (i : Q) :
+    gradedVertexSimpleGenerator k Q i ≠ 0 :=
+  (gradedVertexSimpleEquiv k Q i).map_ne_zero_iff.1 <| by
+    rw [gradedVertexSimpleEquiv_gradedVertexSimpleGenerator]
+    exact one_ne_zero
 
 /-- **The path algebra acts on `Sᵢ` through the coefficient of `eᵢ`.** -/
 @[simp]
 theorem smul_gradedVertexSimple (i : Q) (x : pathAlgebra k Q) (y : gradedVertexSimple k Q i) :
     x • y = trivialCoeff k Q x i • y := by
-  rw [← gradedVertexSimpleEquiv_symm_smul_gradedVertexSimpleGenerator k Q i y, smul_comm,
+  rw [← gradedVertexSimpleEquiv_smul_gradedVertexSimpleGenerator k Q i y, smul_comm,
     smul_gradedVertexSimpleGenerator, smul_comm]
 
 /-- A vertex idempotent other than `eⱼ` kills `Sⱼ`. -/
@@ -325,15 +333,15 @@ theorem vertexIdempotent_smul_gradedVertexSimple_of_ne {i j : Q} (hij : i ≠ j)
 /-- A graded vertex simple is nonzero over a nontrivial ring. -/
 instance nontrivial_gradedVertexSimple [Nontrivial k] (i : Q) :
     Nontrivial (gradedVertexSimple k Q i) :=
-  (gradedVertexSimpleEquiv k Q i).symm.toEquiv.nontrivial
+  ⟨_, 0, gradedVertexSimpleGenerator_ne_zero k Q i⟩
 
 /-- A graded vertex simple is free over the coefficient ring. -/
 instance free_gradedVertexSimple (i : Q) : Module.Free k (gradedVertexSimple k Q i) :=
-  Module.Free.of_equiv (gradedVertexSimpleEquiv k Q i)
+  Module.Free.of_equiv (gradedVertexSimpleEquiv k Q i).symm
 
 /-- A graded vertex simple is finitely generated over the coefficient ring. -/
 instance finite_gradedVertexSimple (i : Q) : Module.Finite k (gradedVertexSimple k Q i) :=
-  Module.Finite.equiv (gradedVertexSimpleEquiv k Q i)
+  Module.Finite.equiv (gradedVertexSimpleEquiv k Q i).symm
 
 /-- A graded vertex simple has rank one, whether or not the path algebra is finite over the
 coefficient ring. -/
@@ -342,7 +350,7 @@ theorem finrank_gradedVertexSimple (i : Q) :
     Module.finrank k (gradedVertexSimple k Q i) = 1 := by
   rcases subsingleton_or_nontrivial k with _ | _
   · exact Module.finrank_subsingleton
-  · rw [← (gradedVertexSimpleEquiv k Q i).finrank_eq, Module.finrank_self]
+  · rw [(gradedVertexSimpleEquiv k Q i).finrank_eq, Module.finrank_self]
 
 variable {k Q} in
 /-- Two graded maps out of `Sᵢ` agree when they agree on its generator. -/
@@ -351,7 +359,7 @@ theorem gradedVertexSimple_hom_ext {i : Q} {M : GradedModuleCat.{max u v w} (int
     (h : f.hom (gradedVertexSimpleGenerator k Q i) =
       g.hom (gradedVertexSimpleGenerator k Q i)) : f = g :=
   GradedModuleCat.hom_ext <| LinearMap.ext fun y => by
-    rw [← gradedVertexSimpleEquiv_symm_smul_gradedVertexSimpleGenerator k Q i y,
+    rw [← gradedVertexSimpleEquiv_smul_gradedVertexSimpleGenerator k Q i y,
       LinearMap.map_smul_of_tower, LinearMap.map_smul_of_tower, h]
 
 /-- There are no nonzero graded maps between distinct graded vertex simples. -/
@@ -366,27 +374,39 @@ theorem subsingleton_gradedVertexSimple_hom_of_ne {i j : Q} (hij : i ≠ j) :
 private theorem bijective_toSpanSingleton_id_gradedVertexSimple (i : Q) :
     Function.Bijective (LinearMap.toSpanSingleton k _ (𝟙 (gradedVertexSimple k Q i))) := by
   have key (c : k) : (c • 𝟙 (gradedVertexSimple k Q i)).hom (gradedVertexSimpleGenerator k Q i) =
-      gradedVertexSimpleEquiv k Q i c := by
+      (gradedVertexSimpleEquiv k Q i).symm c := by
     rw [GradedModuleCat.hom_smul, LinearMap.smul_apply, GradedModuleCat.hom_id,
-      LinearMap.id_apply, gradedVertexSimpleEquiv_apply]
-  refine ⟨fun c d hcd => (gradedVertexSimpleEquiv k Q i).injective ?_, fun f =>
-    ⟨(gradedVertexSimpleEquiv k Q i).symm (f.hom (gradedVertexSimpleGenerator k Q i)),
+      LinearMap.id_apply, gradedVertexSimpleEquiv_symm_apply]
+  refine ⟨fun c d hcd => (gradedVertexSimpleEquiv k Q i).symm.injective ?_, fun f =>
+    ⟨gradedVertexSimpleEquiv k Q i (f.hom (gradedVertexSimpleGenerator k Q i)),
       gradedVertexSimple_hom_ext ?_⟩⟩
   · rw [← key, ← key]
     exact congrArg (fun f : gradedVertexSimple k Q i ⟶ gradedVertexSimple k Q i =>
       f.hom (gradedVertexSimpleGenerator k Q i)) hcd
-  · rw [LinearMap.toSpanSingleton_apply, key, LinearEquiv.apply_symm_apply]
+  · rw [LinearMap.toSpanSingleton_apply, key, LinearEquiv.symm_apply_apply]
 
 /-- **The graded endomorphisms of `Sᵢ` are the scalars**, over any commutative ring. -/
 def gradedVertexSimpleEndEquiv (i : Q) :
-    k ≃ₗ[k] (gradedVertexSimple k Q i ⟶ gradedVertexSimple k Q i) :=
-  LinearEquiv.ofBijective _ (bijective_toSpanSingleton_id_gradedVertexSimple k Q i)
+    (gradedVertexSimple k Q i ⟶ gradedVertexSimple k Q i) ≃ₗ[k] k :=
+  (LinearEquiv.ofBijective _ (bijective_toSpanSingleton_id_gradedVertexSimple k Q i)).symm
 
-/-- A scalar acts on `Sᵢ` as the corresponding multiple of the identity. -/
+/-- The endomorphism of `Sᵢ` given by a scalar is that multiple of the identity. -/
 @[simp]
-theorem gradedVertexSimpleEndEquiv_apply (i : Q) (c : k) :
-    gradedVertexSimpleEndEquiv k Q i c = c • 𝟙 (gradedVertexSimple k Q i) := by
-  rw [gradedVertexSimpleEndEquiv, LinearEquiv.ofBijective_apply, LinearMap.toSpanSingleton_apply]
+theorem gradedVertexSimpleEndEquiv_symm_apply (i : Q) (c : k) :
+    (gradedVertexSimpleEndEquiv k Q i).symm c = c • 𝟙 (gradedVertexSimple k Q i) := by
+  rw [gradedVertexSimpleEndEquiv, LinearEquiv.symm_symm, LinearEquiv.ofBijective_apply,
+    LinearMap.toSpanSingleton_apply]
+
+/-- The scalar of an endomorphism of `Sᵢ` is the coordinate of the image of the generator. -/
+@[simp]
+theorem gradedVertexSimpleEndEquiv_apply (i : Q)
+    (f : gradedVertexSimple k Q i ⟶ gradedVertexSimple k Q i) :
+    gradedVertexSimpleEndEquiv k Q i f =
+      gradedVertexSimpleEquiv k Q i (f.hom (gradedVertexSimpleGenerator k Q i)) := by
+  obtain ⟨c, rfl⟩ := (gradedVertexSimpleEndEquiv k Q i).symm.surjective f
+  rw [LinearEquiv.apply_symm_apply, gradedVertexSimpleEndEquiv_symm_apply,
+    GradedModuleCat.hom_smul, LinearMap.smul_apply, GradedModuleCat.hom_id, LinearMap.id_apply,
+    map_smul, gradedVertexSimpleEquiv_gradedVertexSimpleGenerator, smul_eq_mul, mul_one]
 
 variable {Q} in
 /-- **The morphism of an arrow**: for `a : i ⟶ j`, the graded map `(kQ eⱼ){1} ⟶ kQ eᵢ`,

@@ -111,7 +111,7 @@ theorem finrank_directSum_gradedExt_one_src_tgt_A2 :
 theorem subsingleton_gradedExt_zero_src_tgt_A2 (j : ℤ) :
     Subsingleton (GradedExt.{t} (GradedModuleCat.shift (integerGrade k (Kronecker A)))
       (gradedVertexSimple k (Kronecker A) src) (gradedVertexSimple k (Kronecker A) tgt) 0 j) :=
-  subsingleton_gradedExt_zero_gradedVertexSimple k src_ne_tgt j
+  subsingleton_gradedExt_zero_gradedVertexSimple_of_ne k src_ne_tgt j
 
 end Graded
 
@@ -135,7 +135,7 @@ theorem subsingleton_ext_zero_src_tgt_A2 :
     Subsingleton (Ext.{t'}
       (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k (Kronecker A) src))
       (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k (Kronecker A) tgt)) 0) :=
-  subsingleton_ext_zero_toModuleCat_gradedVertexSimple k src_ne_tgt
+  subsingleton_ext_zero_toModuleCat_gradedVertexSimple_of_ne k src_ne_tgt
 
 end Ungraded
 

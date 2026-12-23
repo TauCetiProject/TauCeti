@@ -199,7 +199,7 @@ theorem gradedExtForget_zero (X Y : GradedModuleCat.{uA} 𝒜) [GradedAlgebra �
   simp only [DirectSum.lof_eq_of, LinearMap.coe_comp, Function.comp_apply,
       LinearEquiv.coe_toLinearMap,
     gradedExtZeroForgetEquiv_of, gradedExtForget_of, Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀,
-    hf, homShiftPowEquiv_apply]
+    gradedExtZeroEquivHom_apply, hf]
   congr 1
   ext y
   rw [ModuleCat.hom_comp, LinearMap.comp_apply, shiftPowCompToModuleCatIso_hom_app_hom]
