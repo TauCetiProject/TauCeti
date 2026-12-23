@@ -104,6 +104,12 @@ private def algebraicClosureAlgEquiv : AlgebraicClosure Lᵤ ≃ₐ[Kᵥ] Algebr
         ((algebraicClosureEquiv_algebraMap L e _).trans ?_)
       rw [RingHom.adicCompletionAlgHom_algebraMap_adicCompletion, algebraicClosureEquiv_algebraMap]
 
+/-- The inverse of `algebraicClosureAlgEquiv K L e` is `ι_L⁻¹ ∘ ι_K`. -/
+private theorem algebraicClosureAlgEquiv_symm_apply (x : AlgebraicClosure Kᵥ) :
+    (algebraicClosureAlgEquiv K L e).symm x =
+      (algebraicClosureEquiv L e).symm (algebraicClosureEquiv K e x) :=
+  rfl
+
 /-- The `K_v`-embedding of `L_u` in the separable closure of `K_v` given by
 `algebraicClosureAlgEquiv K L e`. -/
 private def adicCompletionEmbedding : Lᵤ →ₐ[Kᵥ] SeparableClosure Kᵥ :=
@@ -132,8 +138,13 @@ theorem geometricArtinMapAt_normUnits {y : (Lᵤ)ˣ}
   -- `τ' = ψ ∘ τ ∘ ψ⁻¹ ∈ G_{K_v}` represents the symbol of the norm
   let τ' : Field.absoluteGaloisGroup Kᵥ := ψ.autCongr (τ.restrictScalars Kᵥ)
   have hN := ClassFieldTheory.geometricArtinMap_norm_of_semiconj Lᵤ
+    -- `adicCompletionEmbedding` is defined as `ψ ∘ algebraMap` corestricted to the separable
+    -- closure, so its coercion back to `AlgebraicClosure Kᵥ` is `ψ ∘ algebraMap` by definition
     (adicCompletionEmbedding K L e) ψ.toRingEquiv (fun _ ↦ rfl) y τ τ'
-    (fun z ↦ congrArg (fun w ↦ ψ (τ.toRingEquiv w)) (ψ.symm_apply_apply z).symm) hτ
+    (fun x ↦ by
+      rw [AlgEquiv.coe_toRingEquiv, AlgEquiv.coe_toRingEquiv, AlgEquiv.autCongr_apply,
+        AlgEquiv.trans_apply, AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply]
+      exact congrArg ψ (AlgEquiv.restrictScalars_apply Kᵥ τ x).symm) hτ
   -- the images of `τ'` and `τ` in `D_A` act on `Ω` in the same way
   have hj : absoluteGaloisGroupEquivDecompositionSubgroup K e τ' =
       res (absoluteGaloisGroupEquivDecompositionSubgroup L e τ) := by
@@ -146,7 +157,7 @@ theorem geometricArtinMapAt_normUnits {y : (Lᵤ)ˣ}
     refine Eq.trans ?_ (apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply L e τ x).symm
     have h : ψ.symm ((algebraicClosureEquiv K e).symm (e x)) =
         (algebraicClosureEquiv L e).symm (e x) := by
-      simp [ψ, algebraicClosureAlgEquiv]
+      simp only [ψ, algebraicClosureAlgEquiv_symm_apply, AlgEquiv.apply_symm_apply]
     exact (congrArg (fun w ↦ algebraicClosureEquiv K e (ψ (τ.toRingEquiv w))) h).trans
       ((algebraicClosureEquiv K e).apply_symm_apply _)
   rw [geometricArtinMapAt_eq_mk K e hN, hj, ← TopologicalAbelianization.map_mk res hres,

@@ -377,6 +377,7 @@ instance liesOver_padicPrime_comp_algebraMap {K L Ω : Type*} [Field K] [NumberF
       ((e.comp (algebraMap K Ω)).padicPrime p).asIdeal := by
   rw [Ideal.liesOver_iff, IsScalarTower.algebraMap_eq K L Ω, ← RingHom.comp_assoc,
     asIdeal_padicPrime_comp]
-  rfl
+  -- The instance `Algebra (𝓞 K) (𝓞 L)` is defined as `(RingOfIntegers.mapRingHom _).toAlgebra`.
+  rw [Ideal.under_def, ← RingHom.algebraMap_toAlgebra (RingOfIntegers.mapRingHom (algebraMap K L))]
 
 end RingHom
