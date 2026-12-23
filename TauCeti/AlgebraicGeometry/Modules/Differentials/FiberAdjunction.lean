@@ -13,11 +13,11 @@ import TauCeti.CategoryTheory.Comma.Over.OverClass
 # Restriction of the twisted canonical line to a smooth fiber
 
 Let `f : X ⟶ Y` be a smooth morphism of schemes over `Spec R`, with `Y` and `X` smooth over
-`Spec R` of relative dimensions `n` and `n + r`. Let `y : Spec R ⟶ Y` be an `R`-point and
-`F = X ×_Y Spec R` its fiber, with projection `i : F ⟶ X`, given as a cartesian square
-`IsPullback i (F ↘ Spec R) f y`. This file proves the *adjunction formula* for the canonical line
-restricted to the fiber, and its version with poles along an effective Cartier divisor `E` of `X`
-whose inverse image `E_F = i⁻¹ E` is again effective Cartier:
+`Spec R`. Let `y : Spec R ⟶ Y` be an `R`-point and `F = X ×_Y Spec R` its fiber, with projection
+`i : F ⟶ X`, given as a cartesian square `IsPullback i (F ↘ Spec R) f y`. This file proves the
+*adjunction formula* for the canonical line restricted to the fiber, and its version with poles
+along an effective Cartier divisor `E` of `X` whose inverse image `E_F = i⁻¹ E` is again effective
+Cartier:
 
 `i^* ω_{X/R}(E) ≅ (y^* det Ω_{Y/R})|_F ⊗ ω_{F/R}(E_F)`.
 
@@ -36,12 +36,16 @@ of the cotangent sequence. The isomorphism is assembled from
   `Scheme.IdealSheafData.IsEffectiveCartier.pullbackToInvertibleSheafIso`).
 
 Taking tensor powers, an `m`-pluriform `s` of `(X, E)` restricts to a global section of
-`((y^* det Ω_{Y/R})|_F ⊗ ω_{F/R}(E_F))^{⊗m}` (`fiberPluriformRestriction`). Its nonvanishing locus
-is the inverse image of that of `s` (`nonvanishingLocus_fiberPluriformRestriction`), so on a
-reduced fiber the restriction vanishes exactly when the fiber misses the nonvanishing locus of `s`
-(`fiberPluriformRestriction_eq_zero_iff`). When `R` is a field, `y^* det Ω_{Y/R}` is a
-one-dimensional vector space, and a choice of basis would turn the restriction into an
-`m`-pluriform of the fiber pair `(F, E_F)`; that trivialization is not made in this file.
+`((y^* det Ω_{Y/R})|_F ⊗ ω_{F/R}(E_F))^{⊗m}` (`fiberPluriformRestriction`), the pullback of
+sections of tensor powers along `fiberLogCanonicalIso` (`pullbackTensorPowSectionsOfIso`). Its
+nonvanishing locus is the inverse image of that of `s`
+(`nonvanishingLocus_fiberPluriformRestriction`), so on a reduced fiber the restriction vanishes
+exactly when the fiber misses the nonvanishing locus of `s`
+(`fiberPluriformRestriction_eq_zero_iff`). This is the fiber restriction/adjunction argument of
+OpenAI, *The reverse logarithmic Kodaira inequality and additivity*, §2.2, first paragraph.
+When `R` is a field, `y^* det Ω_{Y/R}` is a one-dimensional vector space, and a choice of basis
+would turn the restriction into an `m`-pluriform of the fiber pair `(F, E_F)`; that
+trivialization is not made in this file.
 
 ## Main declarations
 
@@ -56,6 +60,8 @@ one-dimensional vector space, and a choice of basis would turn the restriction i
 
 ## References
 
+* OpenAI, *The reverse logarithmic Kodaira inequality and additivity*, 26 September 2026, §2.2,
+  first paragraph, p. 5 (the fiber restriction/adjunction argument).
 * H. Esnault and E. Viehweg, *Lectures on Vanishing Theorems*, DMV Seminar 20, Birkhäuser, 1992,
   §2, Definition 2.1 and Properties 2.2.
 * The Stacks Project, Tag 0FJB: determinants of short exact sequences, and Section 29.32
@@ -77,15 +83,13 @@ variable {R : Type u} [CommRing R] {X Y F : Scheme.{u}} [X.Over (Spec (.of R))]
   [Y.Over (Spec (.of R))] [F.Over (Spec (.of R))] [Smooth (X ↘ Spec (.of R))]
   [Smooth (Y ↘ Spec (.of R))] [Smooth (F ↘ Spec (.of R))] {f : X ⟶ Y} [f.IsOver (Spec (.of R))]
   [Smooth f] {i : F ⟶ X} {y : Spec (.of R) ⟶ Y} [y.IsOver (Spec (.of R))]
-  (n r : ℕ) [SmoothOfRelativeDimension n (Y ↘ Spec (.of R))]
-  [SmoothOfRelativeDimension (n + r) (X ↘ Spec (.of R))]
 
 section Canonical
 
 variable (R) in
 /-- **The adjunction formula for a smooth fiber.** Let `f : X ⟶ Y` be a smooth morphism over
-`Spec R`, with `Y` and `X` smooth over `Spec R` of relative dimensions `n` and `n + r`, and let
-`F = X ×_Y Spec R` be its fiber over an `R`-point `y`, with projection `i : F ⟶ X`. Then
+`Spec R`, with `Y` and `X` smooth over `Spec R`, and let `F = X ×_Y Spec R` be its fiber over an
+`R`-point `y`, with projection `i : F ⟶ X`. Then
 `i^* det Ω_{X/R} ≅ (y^* det Ω_{Y/R})|_F ⊗ det Ω_{F/R}`, the base factor first: the pullback along
 `i` of the determinant of the cotangent sequence (`detCotangentIso`), followed by
 `i ≫ f = (F ↘ Spec R) ≫ y` on the base factor and by the restriction of relative differentials to
@@ -96,7 +100,7 @@ def fiberDetRelativeDifferentialsIso (H : IsPullback i (F ↘ Spec (.of R)) f y)
         ((InvertibleSheaf.pullback (F ↘ Spec (.of R))).obj
           ((InvertibleSheaf.pullback y).obj (FiniteLocallyFreeSheaf.relativeDifferentials R Y).det))
         (FiniteLocallyFreeSheaf.relativeDifferentials R F).det :=
-  (InvertibleSheaf.pullback i).mapIso (detCotangentIso R f n r).symm ≪≫
+  (InvertibleSheaf.pullback i).mapIso (detCotangentIso R f).symm ≪≫
     InvertibleSheaf.pullbackTensorProductIso i _ _ ≪≫
     InvertibleSheaf.tensorProductCongrLeft ((InvertibleSheaf.pullbackCompIsoOfEq H.w).app _ ≪≫
       ((InvertibleSheaf.pullbackComp (F ↘ Spec (.of R)) y).app _).symm) ≪≫
@@ -107,8 +111,8 @@ variable (R) in
 the composition comparison along `i ≫ f = (F ↘ Spec R) ≫ y` on the base factor and by
 `fiberDetCotangentCokernelIso` on the relative factor. -/
 lemma fiberDetRelativeDifferentialsIso_def (H : IsPullback i (F ↘ Spec (.of R)) f y) :
-    fiberDetRelativeDifferentialsIso R n r H =
-      (InvertibleSheaf.pullback i).mapIso (detCotangentIso R f n r).symm ≪≫
+    fiberDetRelativeDifferentialsIso R H =
+      (InvertibleSheaf.pullback i).mapIso (detCotangentIso R f).symm ≪≫
         InvertibleSheaf.pullbackTensorProductIso i _ _ ≪≫
         InvertibleSheaf.tensorProductCongrLeft ((InvertibleSheaf.pullbackCompIsoOfEq H.w).app _ ≪≫
           ((InvertibleSheaf.pullbackComp (F ↘ Spec (.of R)) y).app _).symm) ≪≫
@@ -138,7 +142,7 @@ def fiberLogCanonicalIso (H : IsPullback i (F ↘ Spec (.of R)) f y) :
         (logCanonical R F hEF) :=
   eqToIso (congrArg (InvertibleSheaf.pullback i).obj (logCanonical_def R X hE)) ≪≫
     InvertibleSheaf.pullbackTensorProductIso i _ _ ≪≫
-    InvertibleSheaf.tensorProductCongrLeft (fiberDetRelativeDifferentialsIso R n r H) ≪≫
+    InvertibleSheaf.tensorProductCongrLeft (fiberDetRelativeDifferentialsIso R H) ≪≫
     InvertibleSheaf.tensorProductCongrRight (InvertibleSheaf.pullbackDualIso i _ ≪≫
       InvertibleSheaf.dualCongr (hE.pullbackToInvertibleSheafIso hEF)) ≪≫
     InvertibleSheaf.tensorProductAssoc _ _ _ ≪≫
@@ -149,17 +153,16 @@ variable (R) in
 dual of the pullback of the ideal sheaf of `E`, after commuting pullback with the tensor product,
 regrouped so that the base factor comes first. -/
 lemma fiberLogCanonicalIso_def (H : IsPullback i (F ↘ Spec (.of R)) f y) :
-    fiberLogCanonicalIso R n r hE hEF H =
+    fiberLogCanonicalIso R hE hEF H =
       eqToIso (congrArg (InvertibleSheaf.pullback i).obj (logCanonical_def R X hE)) ≪≫
         InvertibleSheaf.pullbackTensorProductIso i _ _ ≪≫
-        InvertibleSheaf.tensorProductCongrLeft (fiberDetRelativeDifferentialsIso R n r H) ≪≫
+        InvertibleSheaf.tensorProductCongrLeft (fiberDetRelativeDifferentialsIso R H) ≪≫
         InvertibleSheaf.tensorProductCongrRight (InvertibleSheaf.pullbackDualIso i _ ≪≫
           InvertibleSheaf.dualCongr (hE.pullbackToInvertibleSheafIso hEF)) ≪≫
         InvertibleSheaf.tensorProductAssoc _ _ _ ≪≫
         eqToIso (congrArg (InvertibleSheaf.tensorProduct _) (logCanonical_def R F hEF).symm) :=
   (rfl)
 
-include n r in
 /-- In the Picard group of the fiber `F = X ×_Y Spec R` over an `R`-point `y` of the base of a
 smooth morphism, the restriction of the class of `ω_{X/R}(E)` is the class of `ω_{F/R}(E_F)` times
 the pullback of the class of the fiber `y^* det Ω_{Y/R}` of the base canonical line. -/
@@ -172,7 +175,7 @@ theorem LineBundleClass.pullback_mk_logCanonical
         LineBundleClass.mk (logCanonical R F hEF) := by
   rw [LineBundleClass.pullback_mk, LineBundleClass.pullback_mk, LineBundleClass.pullback_mk,
     ← LineBundleClass.mk_tensorProduct, LineBundleClass.mk_eq_mk_iff]
-  exact ⟨(ObjectProperty.ι _).mapIso (fiberLogCanonicalIso R n r hE hEF H)⟩
+  exact ⟨(ObjectProperty.ι _).mapIso (fiberLogCanonicalIso R hE hEF H)⟩
 
 end LogCanonical
 
@@ -182,51 +185,31 @@ variable {E : X.IdealSheafData} (hE : E.IsEffectiveCartier)
   (hEF : (E.comap i).IsEffectiveCartier) (H : IsPullback i (F ↘ Spec (.of R)) f y)
 
 variable (R) in
-/-- The `m`-th tensor power of the adjunction formula:
-`i^* (ω_{X/R}(E)^{⊗m}) ≅ ((y^* det Ω_{Y/R})|_F ⊗ ω_{F/R}(E_F))^{⊗m}`. Pullback of line bundles
-commutes with tensor powers (`CategoryTheory.Functor.mapTensorPowIso`), and carries
-`ω_{X/R}(E)` to the twisted line of the fiber by `fiberLogCanonicalIso`. -/
-def fiberTensorPowLogCanonicalIso (m : ℕ) :
-    (Scheme.Modules.pullback i).obj (TauCeti.tensorPow (logCanonical R X hE).obj m) ≅
-      TauCeti.tensorPow (InvertibleSheaf.tensorProduct
-        ((InvertibleSheaf.pullback (F ↘ Spec (.of R))).obj
-          ((InvertibleSheaf.pullback y).obj (FiniteLocallyFreeSheaf.relativeDifferentials R Y).det))
-        (logCanonical R F hEF)).obj m :=
-  (SheafOfModules.isInvertible F).ι.mapIso
-    ((InvertibleSheaf.pullback i).mapIso (InvertibleSheaf.objTensorPowIso _ m) ≪≫
-      (InvertibleSheaf.pullback i).mapTensorPowIso _ m ≪≫
-      TauCeti.tensorPowMapIso (fiberLogCanonicalIso R n r hE hEF H) m ≪≫
-      (InvertibleSheaf.objTensorPowIso _ m).symm)
-
-variable (R) in
 /-- **Restriction of pluriforms to a smooth fiber.** An `m`-pluriform of `(X, E)`, a global section
 of `ω_{X/R}(E)^{⊗m}`, pulls back along the projection `i : F ⟶ X` of the fiber over an `R`-point
-`y` to a global section of `((y^* det Ω_{Y/R})|_F ⊗ ω_{F/R}(E_F))^{⊗m}`, through
-`fiberTensorPowLogCanonicalIso`. -/
+`y` to a global section of `((y^* det Ω_{Y/R})|_F ⊗ ω_{F/R}(E_F))^{⊗m}`: the pullback of sections
+of tensor powers along the adjunction formula `fiberLogCanonicalIso`
+(`pullbackTensorPowSectionsOfIso`). -/
 def fiberPluriformRestriction (m : ℕ) :
     pluriformSections R X hE m →ₗ[R]
       Γ(TauCeti.tensorPow (InvertibleSheaf.tensorProduct
         ((InvertibleSheaf.pullback (F ↘ Spec (.of R))).obj
           ((InvertibleSheaf.pullback y).obj (FiniteLocallyFreeSheaf.relativeDifferentials R Y).det))
-        (logCanonical R F hEF)).obj m, ⊤) where
-  toFun s := (fiberTensorPowLogCanonicalIso R n r hE hEF H m).hom.app ⊤
-    (i.pullbackSectionsLE (TauCeti.tensorPow (logCanonical R X hE).obj m) ⊤ ⊤ i.preimage_top.ge s)
-  map_add' s t := by
-    rw [map_add, map_add]
-  map_smul' c s := by
-    have := homIsOver_of_comp_eq (S := Spec (.of R)) f H.w
-    rw [base_smul_globalSections, map_smulₛₗ, Hom.app_smul, RingHom.id_apply,
-      base_smul_globalSections, i.appLE_top_baseRingToGlobalSections]
+        (logCanonical R F hEF)).obj m, ⊤) :=
+  -- The projection `i` is a morphism over `Spec R`, since `i ≫ f = (F ↘ Spec R) ≫ y`.
+  haveI := homIsOver_of_comp_eq (S := Spec (.of R)) f H.w
+  pullbackTensorPowSectionsOfIso R i (fiberLogCanonicalIso R hE hEF H) m
 
 variable (R) in
 /-- The restriction of a pluriform to the fiber is its pullback as a section, transported by
-`fiberTensorPowLogCanonicalIso`. -/
+`pullbackTensorPowIsoOfIso` for `fiberLogCanonicalIso`. -/
 lemma fiberPluriformRestriction_apply {m : ℕ} (s : pluriformSections R X hE m) :
-    fiberPluriformRestriction R n r hE hEF H m s =
-      (fiberTensorPowLogCanonicalIso R n r hE hEF H m).hom.app ⊤
+    fiberPluriformRestriction R hE hEF H m s =
+      (pullbackTensorPowIsoOfIso i (fiberLogCanonicalIso R hE hEF H) m).hom.app ⊤
         (i.pullbackSectionsLE (TauCeti.tensorPow (logCanonical R X hE).obj m) ⊤ ⊤
-          i.preimage_top.ge s) :=
-  (rfl)
+          i.preimage_top.ge s) := by
+  have := homIsOver_of_comp_eq (S := Spec (.of R)) f H.w
+  exact pullbackTensorPowSectionsOfIso_apply R i _ s
 
 /-- **The nonvanishing locus of the restriction to a fiber** is the inverse image of the
 nonvanishing locus of the pluriform. -/
@@ -236,19 +219,19 @@ theorem nonvanishingLocus_fiberPluriformRestriction {m : ℕ} (s : pluriformSect
         ((InvertibleSheaf.pullback (F ↘ Spec (.of R))).obj
           ((InvertibleSheaf.pullback y).obj (FiniteLocallyFreeSheaf.relativeDifferentials R Y).det))
         (logCanonical R F hEF)).obj m).nonvanishingLocus
-        (fiberPluriformRestriction R n r hE hEF H m s) =
+        (fiberPluriformRestriction R hE hEF H m s) =
       i ⁻¹ᵁ (TauCeti.tensorPow (logCanonical R X hE).obj m).nonvanishingLocus s := by
-  rw [fiberPluriformRestriction_apply, nonvanishingLocus_hom_app,
-    Scheme.Hom.nonvanishingLocus_pullbackSectionsLE, top_inf_eq]
+  have := homIsOver_of_comp_eq (S := Spec (.of R)) f H.w
+  exact nonvanishingLocus_pullbackTensorPowSectionsOfIso R i _ s
 
 /-- **A pluriform restricts to zero on a reduced fiber exactly when the fiber misses its
 nonvanishing locus.** In particular, the restriction of `s` to the fiber over `y` is nonzero as
 soon as some point of the fiber maps into the nonvanishing locus of `s`. -/
 theorem fiberPluriformRestriction_eq_zero_iff [IsReduced F] {m : ℕ}
     (s : pluriformSections R X hE m) :
-    fiberPluriformRestriction R n r hE hEF H m s = 0 ↔
+    fiberPluriformRestriction R hE hEF H m s = 0 ↔
       i ⁻¹ᵁ (TauCeti.tensorPow (logCanonical R X hE).obj m).nonvanishingLocus s = ⊥ := by
-  rw [← nonvanishingLocus_fiberPluriformRestriction n r hE hEF H s, nonvanishingLocus_eq_bot_iff]
+  rw [← nonvanishingLocus_fiberPluriformRestriction hE hEF H s, nonvanishingLocus_eq_bot_iff]
 
 end Pluriforms
 
