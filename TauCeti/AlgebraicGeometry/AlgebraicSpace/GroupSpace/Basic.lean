@@ -161,6 +161,12 @@ theorem ofGroupSchemeFunctor_comp_forget (S : Scheme.{u}) :
     ofGroupSchemeFunctor S ⋙ Grp.forget _ = Grp.forget (Over S) ⋙ Over.post yoneda :=
   (rfl)
 
+/-- The functor `ofGroupSchemeFunctor S` sends the trivial group scheme over `S` to a group object
+whose underlying object is terminal over `h_S`. -/
+noncomputable def ofGroupSchemeFunctorObjTrivialIsTerminal (S : Scheme.{u}) :
+    IsTerminal ((ofGroupSchemeFunctor S).obj (Grp.trivial (Over S))).X :=
+  isTerminalTensorUnit.ofIso (Functor.Monoidal.εIso (Over.post yoneda))
+
 end OfGroupScheme
 
 section BaseChange
@@ -184,9 +190,11 @@ theorem baseChange_obj (G : GroupSpace S) (q : S' ⟶ S) :
 
 end BaseChange
 
-/-- The *trivial group algebraic space* over `S`, the group algebraic space of the trivial group
-scheme `𝟙 S`. Its underlying object is terminal over `h_S` (`trivial_obj`). It is reducible,
-so that `TauCeti.CategoryTheory.ModObj.uniqueUnit` gives its unique action on every `X`. -/
+/-- The *trivial group algebraic space* over `S`: the unit object over `h_S`, which is terminal
+(`trivial_obj`), with its unique group law. The group algebraic space of the trivial group scheme
+over `S` also has a terminal underlying object (`ofGroupSchemeFunctorObjTrivialIsTerminal`), so the
+two are isomorphic. The definition is reducible, so that
+`TauCeti.CategoryTheory.ModObj.uniqueUnit` gives its unique action on every `X`. -/
 noncomputable abbrev trivial (S : Scheme.{u}) : GroupSpace S where
   obj := 𝟙_ (Over (yoneda.obj S))
   isSpace := .yoneda_obj S
