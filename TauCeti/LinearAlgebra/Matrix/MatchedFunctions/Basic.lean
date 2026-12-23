@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.NumberTheory.MulChar.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Matched functions on complementary matrix blocks
@@ -32,7 +33,7 @@ public section
 
 open Matrix
 open scoped MatrixGroups
-open TauCeti (fromBlocksGL det_fromBlocksGL)
+open TauCeti (fromBlocksGL coe_fromBlocksGL det_fromBlocksGL)
 
 namespace Subring
 
@@ -114,6 +115,36 @@ theorem AreMatrixPartners.col_mul_right (h : O.AreMatrixPartners χ Φ Ψ)
     GeneralLinearGroup.toCols₁_coe_mul_fromBlocksGL, hdet] at h'
   simpa only [inv_one, Units.val_one, Matrix.one_mul, map_mul, mul_assoc,
     h.apply_toRows₂_inv_eq g] using h'.symm
+
+/-- The row value transforms by the inverse determinant character under a change of basis of
+the rows. -/
+theorem AreMatrixPartners.row_mul_left (h : O.AreMatrixPartners χ Φ Ψ) (u : GL a O)
+    (x : Matrix a (b ⊕ a) A) : χ u.val.det * Φ (u.val.map Subtype.val * x) = Φ x := by
+  have h_frame (k : GL (b ⊕ a) O) (v : GL a O) :
+      v.val.map Subtype.val * k⁻¹.val.toRows₂.map Subtype.val =
+        (↑(k * fromBlocksGL ((1 : GL b O), v⁻¹))⁻¹ : Matrix (b ⊕ a) (b ⊕ a) O).toRows₂.map
+          Subtype.val := by
+    rw [GeneralLinearGroup.toRows₂_coe_mul_fromBlocksGL_inv, inv_inv, ← coe_subtype,
+      Matrix.map_mul]
+  by_cases hx : ∃ k : GL (b ⊕ a) O, k⁻¹.val.toRows₂.map Subtype.val = x
+  · obtain ⟨k, rfl⟩ := hx
+    rw [h_frame, h.apply_toRows₂_inv_eq, h.apply_toRows₂_inv_eq,
+      GeneralLinearGroup.toCols₁_coe_mul_fromBlocksGL, Units.val_one, Matrix.mul_one, Units.val_mul,
+      det_mul, coe_fromBlocksGL, det_fromBlocks_zero₂₁, Units.val_one, det_one, one_mul,
+      map_mul, ← mul_assoc, ← mul_assoc, mul_right_comm (χ u.val.det), ← map_mul, ← det_mul,
+      ← Units.val_mul, mul_inv_cancel, Units.val_one, det_one, map_one, one_mul]
+  · have h_zero : Φ x = 0 := by
+      by_contra hne
+      exact hx (h.row_support x hne)
+    have h_zero' : Φ (u.val.map Subtype.val * x) = 0 := by
+      by_contra hne
+      obtain ⟨k, hk⟩ := h.row_support _ hne
+      refine hx ⟨k * fromBlocksGL ((1 : GL b O), u), ?_⟩
+      have h_one : (u⁻¹).val.map Subtype.val * u.val.map Subtype.val = 1 := by
+        rw [← coe_subtype, ← Matrix.map_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one,
+          Matrix.map_one _ (map_zero _) (map_one _)]
+      rw [← inv_inv u, ← h_frame k u⁻¹, hk, ← Matrix.mul_assoc, h_one, Matrix.one_mul]
+    rw [h_zero, h_zero', mul_zero]
 
 variable (O χ Ψ) in
 /-- The candidate row partner evaluates the determinant-weighted column datum at a completion
@@ -231,5 +262,15 @@ theorem existsUnique_areMatrixPartners_single_iff [DecidableEq (Matrix (b ⊕ a)
         (Pi.support_single_subset (Function.mem_support.mpr hy))).symm⟩
     · intro g u
       simp [hu.elim u 1]
+/-- The restriction of a character to a subring, at the determinant of an invertible matrix over
+the subring, is the character at the determinant of the matrix seen over the ambient ring. -/
+theorem _root_.MulChar.domRestrict_apply_det {n : Type*} [Fintype n] [DecidableEq n]
+    (φ : MulChar A C) (k : GL n O) :
+    φ.domRestrict O k.val.det = φ ↑(GeneralLinearGroup.map O.subtype k).det := by
+  rw [← GeneralLinearGroup.val_det_apply, MulChar.domRestrict, MulChar.ofUnitHom_coe,
+    MonoidHom.coe_comp, Function.comp_apply, MulChar.coe_toUnitHom, Units.coe_map,
+    GeneralLinearGroup.val_det_apply, GeneralLinearGroup.val_det_apply,
+    GeneralLinearGroup.coe_map_subtype]
+  exact congrArg φ (RingHom.map_det O.subtype k.val)
 
 end Subring
