@@ -196,8 +196,7 @@ theorem squareClass_of_sq_mem_fintype {ι : Type*} (d : ι → K) (root : ι →
   classical
   -- Only finitely many of the roots are needed to express `y`.
   obtain ⟨F, hF, hyF⟩ := IntermediateField.exists_finset_of_mem_adjoin hmem
-  rw [← Set.image_univ] at hF
-  obtain ⟨S, -, rfl⟩ := Finset.subset_set_image_iff.mp hF
+  obtain ⟨S, rfl⟩ := Finset.subset_range_iff.mp hF
   obtain ⟨T, -, s, hs⟩ :=
     squareClass_of_sq_mem_finset d root S (fun j _ => hroot j) hy (by rwa [← Finset.coe_image])
   exact ⟨T, s, hs⟩
