@@ -40,15 +40,11 @@ The relations lie in the augmentation ideal, so `1` is not zero.
 * `TauCeti.KacMoody.cartanElement_coroot_ne_zero`, `TauCeti.KacMoody.positiveGenerator_ne_zero`
   and `TauCeti.KacMoody.negativeGenerator_ne_zero`: the simple coroots `hᵢ` and the generators
   `eᵢ`, `fᵢ` are nonzero in the Kac–Moody algebra.
-* `TauCeti.KacMoody.lie_ad_pow_lie_eq_zero`: for a generalized Cartan matrix, the lowering
-  generators kill the raising Serre elements in any Lie algebra where the Chevalley relations
-  hold (Kac, §3.3).
 
 ## References
 
 * V. G. Kac, *Infinite-dimensional Lie algebras*, third edition, Theorem 1.2 (the representation
-  of the auxiliary algebra on the tensor algebra) and §3.3 (the Serre elements are killed by the
-  opposite generators).
+  of the auxiliary algebra on the tensor algebra).
 -/
 
 public section
@@ -65,29 +61,6 @@ universe u v
 
 variable {I : Type u} {K : Type v} {H : Type*} [Field K] [AddCommGroup H] [Module K H]
   {A : Matrix I I ℤ} {R : CartanRealization (A.map (Int.cast : ℤ → K)) H}
-
-/-! ## Lowering kills the raising Serre elements -/
-
-section SerreElement
-
-variable {L : Type*} [LieRing L] [LieAlgebra K L] {φ : H →ₗ[K] L} {E F : I → L}
-
-/-- For a generalized Cartan matrix, every `F k` commutes with each raising Serre element
-`(ad (E i)) ^ (-Aᵢⱼ) ⁅E i, E j⁆`, as soon as `φ`, `E` and `F` satisfy the Chevalley relations
-(Kac, §3.3). Neither the Serre relations nor the weights of the `F k` are used. -/
-theorem lie_ad_pow_lie_eq_zero (hdiag : ∀ i, A i i = 2)
-    (hneg : ∀ i j, i ≠ j → A i j ≤ 0) (hzero : ∀ i j, A i j = 0 → A j i = 0)
-    (hφE : ∀ x j, ⁅φ x, E j⁆ = R.root j x • E j)
-    (hself : ∀ i, ⁅E i, F i⁆ = φ (R.coroot i)) (hne : ∀ i j, i ≠ j → ⁅E i, F j⁆ = 0)
-    (i j k : I) : ⁅F k, (ad K L (E i) ^ (-A i j).toNat) ⁅E i, E j⁆⁆ = 0 := by
-  rw [← ad_pow_succ_apply]
-  refine lie_ad_pow_succ_eq_zero (R := K) hdiag hneg hzero (U := F) (V := E)
-    (H := fun i => -φ (R.coroot i)) (fun i => by rw [← lie_skew, hself])
-    (fun i j h => by rw [← lie_skew, hne j i h.symm, neg_zero]) (fun i j => ?_) k i j
-  rw [neg_lie, hφE, neg_smul, ← Int.cast_smul_eq_zsmul K]
-  simp
-
-end SerreElement
 
 /-! ## Modules with a highest weight vector -/
 
@@ -129,8 +102,8 @@ theorem exists_highestWeightVector (hdiag : ∀ i, A i i = 2) (hneg : ∀ i j, i
       serre_negative := hS.ad_pow_lie_E_E }
   -- The relations lie in the augmentation ideal, so `1` is not zero in the quotient.
   have h1 : (1 : FreeAlgebra K I ⧸ J) ≠ 0 := by
-    let ε : FreeAlgebra K I →ₐ[K] K := FreeAlgebra.lift K fun _ => 0
-    have hle : TwoSidedIdeal.span s ≤ TwoSidedIdeal.ker ε := by
+    have hle : TwoSidedIdeal.span s ≤
+        TwoSidedIdeal.ker (FreeAlgebra.algebraMapInv : FreeAlgebra K I →ₐ[K] K) := by
       refine TwoSidedIdeal.span_le.2 ?_
       rintro _ ⟨i, j, rfl⟩
       rw [SetLike.mem_coe, TwoSidedIdeal.mem_ker, pow_succ', mul_apply_eq_comp, ad_apply,

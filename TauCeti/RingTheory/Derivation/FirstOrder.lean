@@ -41,12 +41,14 @@ attribute [local instance] LieRing.ofAssociativeRing
 
 namespace LinearMap
 
-variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
-
-/-- Commuting with multiplication measures the failure of linearity over the algebra. -/
-theorem lie_mulLeft_apply (D : Module.End R A) (a b : A) :
+/-- Commuting with left multiplication measures the failure of linearity over the algebra, which
+need not be commutative. -/
+theorem lie_mulLeft_apply {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    (D : Module.End R A) (a b : A) :
     ⁅D, mulLeft R a⁆ b = D (a * b) - a * D b := by
   simp [Ring.lie_def, mul_apply_eq_comp]
+
+variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
 
 /-- An endomorphism commuting with every multiplication operator is multiplication by its
 value at one. -/
