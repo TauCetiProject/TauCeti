@@ -96,10 +96,6 @@ private theorem twist_apply (w : LocallyConstant G k) (T : Module.Dual k (compac
     (f : compactlySupported k G k) : twist w T f = T (smulLocallyConstant f w) := by
   simp [twist]
 
-/-- Twisting sends the zero distribution to `0`. -/
-private theorem twist_zero (w : LocallyConstant G k) : twist w 0 = 0 := by
-  simp [twist]
-
 /-- Twisting is additive. -/
 private theorem twist_add (w : LocallyConstant G k)
     (T T' : Module.Dual k (compactlySupported k G k)) :
@@ -230,22 +226,10 @@ theorem charEigenspace_dual_compactlySupportedRep_eq_span [T2Space G]
     (hT₀ : T₀ ∈ (compactlySupportedRep k G G k).dual.charEigenspace χ) (h0 : T₀ ≠ 0) :
     (compactlySupportedRep k G G k).dual.charEigenspace χ = k ∙ T₀ := by
   refine le_antisymm (fun T hT ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).2 hT₀)
-  -- Multiplication by `χ` carries both `T` and `T₀` to invariant distributions, which are
-  -- multiples of the normalised Haar integral.
-  have hΦ := Function.LeftInverse.injective (twist_inv_toLocallyConstant hχ)
-  obtain ⟨a, ha⟩ : ∃ a : k, twist hχ.toLocallyConstant T =
-      a • (HaarMeasureWithValues.normalized k U₀ hU₀ h).integral :=
-    ⟨_, HaarMeasureWithValues.eq_smul_integral_normalized_of_mem_invariants_dual hU₀ h
-      (twist_mem_invariants hχ hT)⟩
-  obtain ⟨a₀, ha₀⟩ : ∃ a₀ : k, twist hχ.toLocallyConstant T₀ =
-      a₀ • (HaarMeasureWithValues.normalized k U₀ hU₀ h).integral :=
-    ⟨_, HaarMeasureWithValues.eq_smul_integral_normalized_of_mem_invariants_dual hU₀ h
-      (twist_mem_invariants hχ hT₀)⟩
-  have hne : a₀ ≠ 0 := by
-    rintro rfl
-    exact h0 (hΦ (by rw [ha₀, zero_smul, twist_zero]))
-  refine Submodule.mem_span_singleton.2 ⟨a / a₀, hΦ ?_⟩
-  rw [twist_smul, ha, ha₀, smul_smul, div_mul_cancel₀ _ hne]
+  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero'
+    (⟨T₀, hT₀⟩ : (compactlySupportedRep k G G k).dual.charEigenspace χ) (by simpa using h0)).1
+    (finrank_charEigenspace_dual_compactlySupportedRep hU₀ h hχ) ⟨T, hT⟩
+  exact Submodule.mem_span_singleton.2 ⟨c, congrArg Subtype.val hc⟩
 
 end Field
 
