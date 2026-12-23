@@ -14,6 +14,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.OffDiagonal
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Levi.Basic
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HighestWeight.Dominant
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Weight
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Differential
@@ -98,13 +99,6 @@ private theorem weightCharacter_single (i : Fin 2) :
   ext ⟨j⟩
   fin_cases i <;> fin_cases j <;> simp
 
-/-- The restriction of the matrix entries of `GL₂` to the diagonal torus. -/
-private theorem gl2Torus_genericMatrix_apply (i j : Fin 2) :
-    gl2Torus R (genericMatrix R 2 i j) =
-      if i = j then MonoidAlgebra.single (![gl2Weight 1 0, gl2Weight 0 1] i) 1 else 0 := by
-  rw [genericMatrix_apply, ← weightCharacter_single]
-  exact diagonalTorusCoordinateMap_X i j
-
 section Standard
 
 attribute [local instance] standardComodule
@@ -173,17 +167,13 @@ theorem isHighestWeight_determinant_iff [Nontrivial R]
     Comodule.groupLike_coact_apply _ c
   -- On the diagonal torus, the determinant is the character `(1, 1)`.
   have hweight (c : R) : c ∈ weightSpace R (gl2Torus R).toCoalgHom (gl2Weight 1 1) := by
-    have hdet : gl2Torus R (determinantGroupLike R 2 : coordinateHopfAlgebra R 2) =
-        MonoidAlgebra.single (gl2Weight 1 1) 1 := by
-      have hw : gl2Weight.{u} 1 1 = gl2Weight 1 0 * gl2Weight 0 1 := by
-        apply Multiplicative.toAdd.injective
-        ext ⟨j⟩
-        fin_cases j <;> simp
-      simp only [← det_genericMatrix, Matrix.det_fin_two, map_sub, map_mul,
-        gl2Torus_genericMatrix_apply]
-      simp [hw, MonoidAlgebra.single_mul_single]
-    rw [mem_weightSpace, hcoact, TensorProduct.map_tmul]
-    exact congrArg (c ⊗ₜ[R] ·) hdet
+    refine UpperTriangular.mem_weightSpace_of_mem_weightSpace_weightGroupLike ?_
+    have hw : (fun i : Fin 2 ↦ Multiplicative.toAdd (gl2Weight.{u} 1 1) (ULift.up i)) = 1 := by
+      ext i
+      fin_cases i <;> simp
+    rw [hw, ← UpperTriangular.mapGroupLike_determinantGroupLike,
+      UpperTriangular.mem_weightSpace_iff_lTensor_coact, hcoact, LinearMap.lTensor_tmul]
+    exact congrArg (c ⊗ₜ[R] ·) (BialgHom.val_mapGroupLike _ _).symm
   -- So `(1, 1)` is the only weight, and in particular the greatest.
   have huniq {y : Multiplicative (ULift.{u} (Fin 2) →₀ ℤ)} {c : R} (hc₀ : c ≠ 0)
       (hc : c ∈ weightSpace R (gl2Torus R).toCoalgHom y) : y = gl2Weight 1 1 :=
