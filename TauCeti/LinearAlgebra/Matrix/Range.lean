@@ -116,6 +116,10 @@ vanishing on the range is a dot product with such a `z`.
 * `Matrix.mul_left_cancel_of_mulVec_injective`, `Matrix.mul_left_cancel_iff_of_mulVec_injective`:
   cancel an injective left factor even for matrices with an empty output-column index type.
 * `Matrix.mulVec_injective_of_mul_eq_one`: a matrix with a left inverse has injective `mulVec`.
+* `Matrix.span_col_mul`: the `T`-span of the columns of `M * N` is the image under `M` of the
+  `T`-span of the columns of `N`, for matrices over a `T`-algebra.
+* `Matrix.linearIndependent_col_mul`: a left factor with injective `mulVec` keeps the linear
+  independence of the columns.
 * `Matrix.range_mulVecLin_eq_of_succ`: a matrix with columns in a submodule `L` of `R^(n+1)` has
   column range `L` if it reaches every vector of `L` below the top row and every vector of `L`
   supported on the top row.
@@ -130,6 +134,15 @@ vanishing on the range is a dot product with such a `z`.
   `L₁ × L₂` when `c` spans `L₁ ∩ L₂` and `X + Y` spans `L₁ + L₂`, for arbitrary column families.
 * `TauCeti.exists_det_mul_det_eq_of_span_col_eq_inf_of_span_col_eq_sup`: if `c Sⁿ = w₁ Sⁿ ∩ w₂ Sⁿ`
   and `d Sⁿ = w₁ Sⁿ + w₂ Sⁿ`, then `det c · det d = det w₁ · det w₂` up to a unit of `S`.
+
+## Attribution
+
+`Matrix.span_col_mul` and `Matrix.linearIndependent_col_mul` are adapted from
+`New.Filling.map_colLattice_finAdeleMatrix_mul` and
+`New.Filling.IsLatticeOfRank.map_of_hasLeftInv` in
+`src/New/Spanning/RemainingTerms/Discriminants.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), which descends from https://github.com/lsernau/grh-lean, where the matrices are over a number field and its finite adeles.
 -/
 
 public section
@@ -166,6 +179,35 @@ theorem mulVec_injective_of_mul_eq_one {R m n : Type*} [Semiring R] [Fintype m] 
   Function.LeftInverse.injective (g := L.mulVec) fun v ↦ by rw [mulVec_mulVec, h, one_mulVec]
 
 end LeftCancellation
+
+section ColumnsOfProducts
+
+variable {l m o : Type*} [Fintype m]
+
+/-- The `T`-span of the columns of `M * N` is the image under `M` of the `T`-span of the columns
+of `N`. -/
+theorem span_col_mul {T A : Type*} [CommSemiring T] [CommSemiring A] [Algebra T A]
+    (M : Matrix l m A) (N : Matrix m o A) :
+    Submodule.span T (Set.range (M * N).col) =
+      (Submodule.span T (Set.range N.col)).map (M.mulVecLin.restrictScalars T) := by
+  -- Column `j` of `M * N` is `M` applied to column `j` of `N`.
+  have h_col : M.mulVecLin.restrictScalars T ∘ N.col = (M * N).col := by
+    ext j : 1
+    rw [Function.comp_apply, LinearMap.restrictScalars_apply, mulVecLin_apply,
+      col_mul_eq_mulVec_col]
+  rw [Submodule.map_span, ← Set.range_comp, h_col]
+
+/-- If `M.mulVec` is injective and the columns of `N` are linearly independent, then so are the
+columns of `M * N`. -/
+theorem linearIndependent_col_mul {R : Type*} [CommRing R] {M : Matrix l m R} {N : Matrix m o R}
+    (hN : LinearIndependent R N.col) (hM : Function.Injective M.mulVec) :
+    LinearIndependent R (M * N).col := by
+  have h := hN.map' M.mulVecLin (LinearMap.ker_eq_bot.2 hM)
+  convert h using 1
+  ext j : 1
+  rw [Function.comp_apply, mulVecLin_apply, col_mul_eq_mulVec_col]
+
+end ColumnsOfProducts
 
 variable {R m ι κ : Type*} [CommSemiring R] [Fintype ι]
 
