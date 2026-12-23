@@ -27,6 +27,10 @@ keeps their pattern.
   partition with at most `n` blocks; every such partition arises (`TauCeti.pairPattern_surjective`).
 * `Function.Injective.ker_append_comp`: relabelling both tuples by the same injective map does not
   change their equality pattern.
+* `Setoid.ker_fin_two_eq_top_iff`, `Setoid.ker_fin_two_eq_bot_iff`: the equality pattern of a
+  tuple of length two is the one-block partition when its entries agree and the partition into
+  singletons when they differ; these are the only two partitions of `Fin 2`
+  (`Setoid.eq_top_or_eq_bot_fin_two`).
 -/
 
 public section
@@ -74,3 +78,24 @@ theorem ker_append_comp {β γ : Type*} {k l : ℕ} {f : β → γ} (hf : Functi
   rw [← Fin.comp_append, hf.ker_comp]
 
 end Function.Injective
+
+namespace Setoid
+
+/-- The equality pattern of a tuple of length two is the one-block partition exactly when its two
+entries agree. -/
+theorem ker_fin_two_eq_top_iff {α : Type*} (c : Fin 2 → α) : ker c = ⊤ ↔ c 0 = c 1 := by
+  simp [ker_eq_top_iff, Function.IsConst, Fin.forall_fin_two, eq_comm]
+
+/-- The equality pattern of a tuple of length two is the partition into singletons exactly when its
+two entries differ. -/
+theorem ker_fin_two_eq_bot_iff {α : Type*} (c : Fin 2 → α) : ker c = ⊥ ↔ c 0 ≠ c 1 := by
+  rw [ker_eq_bot_iff, Function.Injective]
+  simp [Fin.forall_fin_two, eq_comm]
+
+/-- The only partitions of `Fin 2` are the one-block partition and the partition into
+singletons. -/
+theorem eq_top_or_eq_bot_fin_two (r : Setoid (Fin 2)) : r = ⊤ ∨ r = ⊥ := by
+  rw [← ker_mk_eq r, ker_fin_two_eq_top_iff, ker_fin_two_eq_bot_iff]
+  exact em _
+
+end Setoid

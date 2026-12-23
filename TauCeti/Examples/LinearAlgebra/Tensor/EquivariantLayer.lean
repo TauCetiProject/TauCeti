@@ -15,9 +15,10 @@ import TauCeti.Combinatorics.Enumerative.Stirling.Setoid
 # Worked examples: permutation-equivariant linear layers on tensors
 
 These examples test the pattern basis `TauCeti.patternBasis` and the dimension formula
-`TauCeti.finrank_equivariantMaps` on small orders and label sets, where the dimension
+`TauCeti.finrank_equivariantMaps` on small orders and label sets, both where the dimension
 `∑_{j ≤ n} S(k + l, j)` of the equivariant maps from order-`k` to order-`l` tensors over `Fin n`
-differs from the Bell number `B(k + l)` claimed by Maron, Ben-Hamu, Shamir and Lipman.
+equals the Bell number `B(k + l)` (`k + l ≤ n`) and where it is smaller than the value `B(k + l)`
+claimed by Maron, Ben-Hamu, Shamir and Lipman (`n < k + l`).
 
 * **At most one label.** For `n ≤ 1` the only permutation of `Fin n` is the identity, so every
   linear map is equivariant; for `n = 1` the dimension is `1` whatever `k` and `l` are. So for
@@ -44,7 +45,8 @@ differs from the Bell number `B(k + l)` claimed by Maron, Ben-Hamu, Shamir and L
 ## References
 
 * H. Maron, H. Ben-Hamu, N. Shamir and Y. Lipman, *Invariant and equivariant graph networks*,
-  ICLR 2019, arXiv:1812.09902v2, p. 2, Propositions 1 and 2, Theorem 1 and Figure 1 (pp. 4–5).
+  ICLR 2019, arXiv:1812.09902v2, p. 2 (dimension claim and Figure 1), Propositions 1 and 2 and
+  Theorem 1 (pp. 4–5).
 * M. Zaheer, S. Kottur, S. Ravanbakhsh, B. Póczos, R. Salakhutdinov, A. Smola, *Deep sets*,
   NIPS 2017, arXiv:1703.06114v3, Lemma 3 (p. 2).
 -/
@@ -173,6 +175,7 @@ example (n k l : ℕ) :
 
 example : finrank K (equivariantMaps K 0 0 0) = 1 := by rw [finrank_equivariantMaps]; decide
 example : finrank K (equivariantMaps K 0 1 0) = 0 := by rw [finrank_equivariantMaps]; decide
+-- Equivariant bias tensors of order `1` over no labels: the space is zero.
 example : finrank K (equivariantMaps K 0 0 1) = 0 := by rw [finrank_equivariantMaps]; decide
 example : finrank K (equivariantMaps K 0 1 1) = 0 := by rw [finrank_equivariantMaps]; decide
 example : finrank K (equivariantMaps K 1 0 0) = 1 := by rw [finrank_equivariantMaps]; decide
@@ -205,11 +208,6 @@ example : finrank K (equivariantMaps K 3 1 2) = Nat.bell (1 + 2) ∧
   ⟨(finrank_equivariantMaps_eq_bell_iff K 3 1 2).mpr le_rfl,
     (finrank_equivariantMaps_eq_bell_iff K 4 1 2).mpr (by decide)⟩
 
-/-- Equivariant bias tensors of order `1` over no labels: the space is zero. -/
-example : finrank K (equivariantMaps K 0 0 1) = 0 := by
-  rw [finrank_equivariantMaps_zero]
-  decide
-
 end Table
 
 /-! ### Equivariant bias tensors of order two -/
@@ -220,19 +218,17 @@ variable {K : Type*} [CommSemiring K] {n : ℕ}
 
 /-- The one-block partition is the equality pattern of the empty input tuple and an output tuple
 `b` of length two exactly when the two entries of `b` agree. -/
-theorem ker_elim0_append_eq_top_iff (b : Fin 2 → Fin n) :
+private theorem ker_elim0_append_eq_top_iff (b : Fin 2 → Fin n) :
     Setoid.ker (Fin.append (Fin.elim0 : Fin 0 → Fin n) b) = ⊤ ↔ b 0 = b 1 := by
-  rw [Setoid.ker_eq_top_iff]
-  refine ⟨fun h ↦ h 0 1, fun h i j ↦ ?_⟩
-  fin_cases i <;> fin_cases j <;> simp [h]
+  rw [Setoid.ker_fin_two_eq_top_iff]
+  simp
 
 /-- The partition into singletons is the equality pattern of the empty input tuple and an output
 tuple `b` of length two exactly when the two entries of `b` differ. -/
-theorem ker_elim0_append_eq_bot_iff (b : Fin 2 → Fin n) :
+private theorem ker_elim0_append_eq_bot_iff (b : Fin 2 → Fin n) :
     Setoid.ker (Fin.append (Fin.elim0 : Fin 0 → Fin n) b) = ⊥ ↔ b 0 ≠ b 1 := by
-  rw [Setoid.ker_eq_bot_iff]
-  refine ⟨fun h hb ↦ absurd (h (a₁ := 0) (a₂ := 1) hb) (by decide), fun h i j hij ↦ ?_⟩
-  fin_cases i <;> fin_cases j <;> simp_all [eq_comm]
+  rw [Setoid.ker_fin_two_eq_bot_iff]
+  simp
 
 /-- The pattern map of the one-block partition sends a scalar to the diagonal tensor of order
 two: the order-`0` tensor `x` is the scalar `x Fin.elim0`. -/
@@ -260,38 +256,19 @@ theorem patternMap_zero_two_top_add_bot_apply (x : (Fin 0 → Fin n) → K) :
 
 /-- **Equivariant bias tensors of order two.** A linear map from scalars to order-`2` tensors over
 `Fin n` is equivariant exactly when it is a combination of the diagonal and the off-diagonal
-pattern maps. -/
+pattern maps: the pattern maps span the equivariant maps, and `⊤` and `⊥` are the only
+partitions of `Fin 2`. -/
 theorem mem_equivariantMaps_zero_two_iff
     (T : ((Fin 0 → Fin n) → K) →ₗ[K] ((Fin 2 → Fin n) → K)) :
     T ∈ equivariantMaps K n 0 2 ↔
       ∃ c d : K, T = c • patternMap K n 0 2 ⊤ + d • patternMap K n 0 2 ⊥ := by
-  classical
-  refine ⟨fun hT ↦ ?_, ?_⟩
-  · rw [LinearMap.mem_equivariantMaps_iff_forall_toMatrix'_apply_eq_of_ker_eq] at hT
-    -- The entry of `T` at any output tuple with pattern `γ` (zero if there is none).
-    let e (γ : Setoid (Fin (0 + 2))) : K :=
-      if h : ∃ b : Fin 2 → Fin n, Setoid.ker (Fin.append (Fin.elim0 : Fin 0 → Fin n) b) = γ then
-        LinearMap.toMatrix' T h.choose Fin.elim0
-      else 0
-    have he (b : Fin 2 → Fin n) : e (Setoid.ker (Fin.append (Fin.elim0 : Fin 0 → Fin n) b)) =
-        LinearMap.toMatrix' T b Fin.elim0 := by
-      have h : ∃ b', Setoid.ker (Fin.append (Fin.elim0 : Fin 0 → Fin n) b') =
-          Setoid.ker (Fin.append (Fin.elim0 : Fin 0 → Fin n) b) := ⟨b, rfl⟩
-      simp only [e, h, dite_true]
-      exact hT _ _ _ _ h.choose_spec
-    refine ⟨e ⊤, e ⊥, LinearMap.toMatrix'.injective (Matrix.ext fun b a ↦ ?_)⟩
-    rw [Subsingleton.elim a Fin.elim0]
-    simp only [map_add, map_smul, Matrix.add_apply, Matrix.smul_apply,
-      Setoid.toMatrix'_patternMap, ker_elim0_append_eq_top_iff, ker_elim0_append_eq_bot_iff,
-      smul_eq_mul]
-    by_cases hb : b 0 = b 1
-    · simp only [hb, ne_eq, not_true_eq_false, ite_true, ite_false, mul_one, mul_zero, add_zero]
-      rw [← (ker_elim0_append_eq_top_iff b).mpr hb, he]
-    · simp only [hb, ne_eq, not_false_eq_true, ite_true, ite_false, mul_one, mul_zero, zero_add]
-      rw [← (ker_elim0_append_eq_bot_iff b).mpr hb, he]
-  · rintro ⟨c, d, rfl⟩
-    exact add_mem (Submodule.smul_mem _ c (Setoid.patternMap_mem_equivariantMaps ⊤))
-      (Submodule.smul_mem _ d (Setoid.patternMap_mem_equivariantMaps ⊥))
+  have : Set.range (patternMap K n 0 2) = {patternMap K n 0 2 ⊤, patternMap K n 0 2 ⊥} := by
+    refine Set.ext fun S ↦ ⟨?_, ?_⟩
+    · rintro ⟨γ, rfl⟩
+      rcases Setoid.eq_top_or_eq_bot_fin_two γ with rfl | rfl <;> simp
+    · rintro (rfl | rfl) <;> exact ⟨_, rfl⟩
+  rw [← span_range_patternMap, this, Submodule.mem_span_pair]
+  simp only [eq_comm]
 
 /-- With three labels the equivariant bias tensors of order two form a space of dimension `2`. -/
 example [StrongRankCondition K] : finrank K (equivariantMaps K 3 0 2) = 2 := by
@@ -308,19 +285,17 @@ variable {K : Type*} {n : ℕ}
 
 /-- The one-block partition is the equality pattern of a pair of tuples of length one exactly when
 they are equal. -/
-theorem ker_append_eq_top_iff_eq (a b : Fin 1 → Fin n) :
+private theorem ker_append_eq_top_iff_eq (a b : Fin 1 → Fin n) :
     Setoid.ker (Fin.append a b) = ⊤ ↔ a = b := by
-  rw [Setoid.ker_eq_top_iff, funext_iff, Fin.forall_fin_one]
-  refine ⟨fun h ↦ h 0 1, fun h i j ↦ ?_⟩
-  fin_cases i <;> fin_cases j <;> first | rfl | exact h | exact h.symm
+  rw [Setoid.ker_fin_two_eq_top_iff, Fin.append_left_eq_cons]
+  simp [funext_iff, Fin.forall_fin_one]
 
 /-- The partition into singletons is the equality pattern of a pair of tuples of length one
 exactly when they differ. -/
-theorem ker_append_eq_bot_iff_ne (a b : Fin 1 → Fin n) :
+private theorem ker_append_eq_bot_iff_ne (a b : Fin 1 → Fin n) :
     Setoid.ker (Fin.append a b) = ⊥ ↔ a ≠ b := by
-  rw [Setoid.ker_eq_bot_iff, Ne, funext_iff, Fin.forall_fin_one]
-  refine ⟨fun h hb ↦ absurd (h (a₁ := 0) (a₂ := 1) hb) (by decide), fun h i j hij ↦ ?_⟩
-  fin_cases i <;> fin_cases j <;> first | rfl | exact (h hij).elim | exact (h hij.symm).elim
+  rw [Setoid.ker_fin_two_eq_bot_iff, Fin.append_left_eq_cons]
+  simp [funext_iff, Fin.forall_fin_one]
 
 /-- For order-one tensors the pattern map of the one-block partition is the identity. -/
 theorem patternMap_one_one_top [CommSemiring K] : patternMap K n 1 1 ⊤ = LinearMap.id := by
