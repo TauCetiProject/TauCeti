@@ -67,6 +67,9 @@ theorem coe_linearCoyonedaObjIsoInvariantsFunctor_hom_app_apply (V : SmoothRep.{
       f.hom.hom (MonoidAlgebra.single ((1 : G) : G ⧸ (U : Subgroup G)) 1) := by
   simp only [linearCoyonedaObjIsoInvariantsFunctor, NatIso.ofComponents_hom_app,
     LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
+  -- `InducedCategory.homLinearEquiv` sends `f` to `f.hom` by definition. `LinearEquiv.trans_apply`
+  -- does not rewrite here: the linear structures on the two sides of the equivalence agree only by
+  -- unfolding the full subcategory.
   exact coe_quotientHomEquivInvariants_apply A (U : Subgroup G) V.obj f.hom
 
 /-- The inverse of `Hom_G(A[G ⧸ U], V) ≅ V^U` sends a `U`-invariant vector `v` to the morphism
@@ -79,6 +82,9 @@ theorem linearCoyonedaObjIsoInvariantsFunctor_inv_app_apply (V : SmoothRep.{max 
         (V.obj.ρ.cosetLift (U : Subgroup G) v fun u hu ↦ v.property ⟨u, hu⟩)) := by
   simp only [linearCoyonedaObjIsoInvariantsFunctor, NatIso.ofComponents_inv_app,
     LinearEquiv.toModuleIso_inv, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
+  -- The inverse of `InducedCategory.homLinearEquiv` is `ObjectProperty.homMk` by definition, so
+  -- both sides are compared on the underlying morphisms of representations. As above,
+  -- `LinearEquiv.trans_symm` does not rewrite the composite.
   refine ObjectProperty.hom_ext _ (Rep.hom_ext (IntertwiningMap.ofMulAction_quotient_ext ?_))
   exact (quotientHomEquivInvariants_symm_apply_single A (U : Subgroup G) V.obj v 1 1).trans
     (cosetLift_single ..).symm

@@ -102,8 +102,9 @@ theorem cIndTrivialIso_hom_compactInductionUnit (a : ULift.{v} A) :
         (compactInductionUnit (τ := trivial A (U : Subgroup G) (ULift.{v} A)) U.isOpen a))) =
       MonoidAlgebra.single ((1 : G) : G ⧸ (U : Subgroup G)) a.down := by
   unfold cIndTrivialIso
-  exact (mkIso_hom_hom_hom_apply _ _ _).trans
-    (compactInductionTrivialEquiv_compactInductionUnit (W := ULift.{v} A) U ULift.moduleEquiv a)
+  refine (mkIso_hom_hom_hom_apply _ _ _).trans ?_
+  rw [Equiv.toLinearEquiv_apply, Equiv.coe_toIntertwiningMap]
+  exact compactInductionTrivialEquiv_compactInductionUnit (W := ULift.{v} A) U ULift.moduleEquiv a
 
 /-- The inverse of `c-Ind_U^G A ≅ A[G ⧸ U]` sends `r` times the coset `g U` to the translate by `g`
 of the function supported on `U` with value `r`. -/
@@ -115,7 +116,8 @@ theorem cIndTrivialIso_inv_single (g : G) (r : A) :
         (compactInductionUnit (τ := trivial A (U : Subgroup G) (ULift.{v} A)) U.isOpen
           (ULift.up r)) := by
   unfold cIndTrivialIso
-  exact (mkIso_inv_hom_hom_apply _ _ _).trans
-    (compactInductionTrivialEquiv_symm_apply_single (W := ULift.{v} A) U ULift.moduleEquiv g r)
+  refine (mkIso_inv_hom_hom_apply _ _ _).trans ?_
+  rw [Equiv.coe_symm]
+  exact compactInductionTrivialEquiv_symm_apply_single (W := ULift.{v} A) U ULift.moduleEquiv g r
 
 end TauCeti.SmoothRep

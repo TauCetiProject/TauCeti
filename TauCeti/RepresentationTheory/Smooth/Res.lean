@@ -164,14 +164,11 @@ theorem resFunctorCompIso_inv_app_hom_hom_apply (φ : H →ₜ* G) (ψ : K →�
 Separately continuous multiplication on `G` makes the epimorphisms of `SmoothRep A G`
 surjective; nothing is needed of the multiplication of `H`. -/
 instance preservesEpimorphisms_resFunctor {A : Type u} [Ring A] [SeparatelyContinuousMul G]
-    (φ : H →ₜ* G) : (resFunctor.{w} A φ).PreservesEpimorphisms where
-  preserves f _ := (ι A H).epi_of_epi_map <| (Rep.epi_iff_surjective _).2 fun y ↦
-    let ⟨x, hx⟩ := (epi_iff_surjective f).1 inferInstance y
-    ⟨x, by
-      -- `ι` sends a morphism to its underlying morphism of representations, by definition.
-      change ((resFunctor A φ).map f).hom.hom x = y
-      rw [resFunctor_map_hom]
-      exact (Rep.resMap_hom_apply (φ : H →* G) f.hom x).trans hx⟩
+    (φ : H →ₜ* G) : (resFunctor.{w} A φ).PreservesEpimorphisms :=
+  have : (resFunctor.{w} A φ ⋙ ι A H).PreservesEpimorphisms := by
+    rw [resFunctor_comp_ι]
+    infer_instance
+  Functor.preservesEpimorphisms_of_preserves_of_reflects _ (ι A H)
 
 end SmoothRep
 
