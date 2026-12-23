@@ -21,7 +21,9 @@ This file shows that this round trip is compatible with strong transformations. 
 (`CoGrothendieck.isStronglyCartesian_iff_isIso_fiber`). In particular a morphism is an isomorphism
 iff its base and fibre components are (`CoGrothendieck.isIso_fiber`,
 `CoGrothendieck.isIso_of_isIso_base_of_isIso_fiber`), and the fibre inclusion `CoGrothendieck.ι` is
-faithful (`CoGrothendieck.faithful_ι`). Hence, for `α : F ⟶ G`, Mathlib's
+faithful (`CoGrothendieck.faithful_ι`). A morphism of `∫ᶜ F` intertwines the images under `ι` of
+two fibre endomorphisms when its fibre component intertwines them
+(`CoGrothendieck.ι_map_comp_eq_comp_ι_map`). Hence, for `α : F ⟶ G`, Mathlib's
 functor `CoGrothendieck.map α` is a cartesian functor over `𝒮` (`CoGrothendieck.basedMap α`). On
 fibres it is `α` itself (`CoGrothendieck.toFiberCompFiberFunctorIso`), and the strong
 transformation it induces between the pseudofunctors of cleavages commutes with
@@ -127,6 +129,42 @@ instance faithful_ι (S : 𝒮) : (ι F S).Faithful :=
   -- `ι F S` is `Fiber.inducedFunctor (comp_const F S) ⋙ fiberInclusion` by definition
   -- (Mathlib's `Fiber.inducedFunctor_comp`).
   inferInstanceAs (Fiber.inducedFunctor (comp_const F S) ⋙ Fiber.fiberInclusion).Faithful
+
+/-- A morphism `φ : a ⟶ b` of `∫ᶜ F` intertwines `ι h` and `ι h'`, for endomorphisms `h` of the
+fibre of `a` and `h'` of the fibre of `b`, as soon as the fibre component of `φ` intertwines `h`
+and `φ.base^* h'`. -/
+lemma ι_map_comp_eq_comp_ι_map {a b : ∫ᶜ F} (φ : a ⟶ b) {h : a.fiber ⟶ a.fiber}
+    {h' : b.fiber ⟶ b.fiber}
+    (w : h ≫ φ.fiber = φ.fiber ≫ (F.map φ.base.op.toLoc).toFunctor.map h') :
+    (ι F a.base).map h ≫ φ = φ ≫ (ι F b.base).map h' := by
+  ext
+  · exact (Category.id_comp _).trans (Category.comp_id _).symm
+  -- `erw` is needed here and below: the composites in the goal use the composition of
+  -- `CoGrothendieck.category`, while Mathlib's `categoryStruct_comp_fiber` is stated for
+  -- `CoGrothendieck.categoryStruct`, and `rw` and `simp` do not see through this instance.
+  · erw [categoryStruct_comp_fiber, categoryStruct_comp_fiber]
+    -- Unfold the components of `ι`: `((ι F S).map g).base` is `𝟙 S` and `((ι F S).map g).fiber`
+    -- is `g` followed by the inverse of the unit comparison of `F`.
+    change ((h ≫ (F.mapId ⟨op a.base⟩).inv.toNatTrans.app a.fiber) ≫
+        (F.map (𝟙 a.base).op.toLoc).toFunctor.map φ.fiber ≫
+        (F.mapComp φ.base.op.toLoc (𝟙 a.base).op.toLoc).inv.toNatTrans.app b.fiber) =
+      (φ.fiber ≫ (F.map φ.base.op.toLoc).toFunctor.map
+        (h' ≫ (F.mapId ⟨op b.base⟩).inv.toNatTrans.app b.fiber) ≫
+        (F.mapComp (𝟙 b.base).op.toLoc φ.base.op.toLoc).inv.toNatTrans.app b.fiber) ≫ eqToHom _
+    simp only [op_id, Quiver.Hom.id_toLoc, F.mapComp_id_right_inv_app, F.mapComp_id_left_inv_app,
+      Strict.rightUnitor_eqToIso, Strict.leftUnitor_eqToIso]
+    -- Move `h` past the unit comparison of `F` by naturality, then apply `w`; what remains are
+    -- unit comparisons cancelling each other and transports along equalities of 1-morphisms.
+    have n := (F.mapId ⟨op a.base⟩).inv.toNatTrans.naturality φ.fiber
+    simp only [Category.assoc, ← reassoc_of% n, Cat.Hom.inv_hom_id_toNatTrans_app_assoc]
+    -- The functor applied to `φ.fiber` is the identity functor only up to unfolding `Cat.Hom.id`.
+    erw [Functor.id_map, reassoc_of% w]
+    simp only [Functor.map_comp, Category.assoc]
+    simp only [← Functor.map_comp_assoc _ ((F.mapId ⟨op b.base⟩).inv.toNatTrans.app b.fiber),
+      Cat.Hom.inv_hom_id_toNatTrans_app, Functor.map_id, Category.id_comp, eqToIso.inv,
+      PrelaxFunctor.map₂_eqToHom, Cat.Hom₂.eqToHom_toNatTrans, eqToHom_app]
+    -- The two transports are between objects that agree only up to unfolding `Cat.Hom.comp`.
+    erw [eqToHom_trans]
 
 variable (F) in
 /-- `∫ᶜ F` as a category over `𝒮`. -/

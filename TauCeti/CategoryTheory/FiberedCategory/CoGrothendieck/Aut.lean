@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.GroupTheory.Subgroup.Center
+public import TauCeti.CategoryTheory.Endomorphism
 public import TauCeti.CategoryTheory.FiberedCategory.CoGrothendieck.Map
 
 /-!
@@ -40,14 +41,13 @@ the automorphisms of the line bundle.
 
 ## Main declarations
 
-* `CategoryTheory.Pseudofunctor.CoGrothendieck.ι_map_comp_eq_comp_ι_map`: a morphism of `∫ᶜ F`
-  intertwines two fibre morphisms when its fibre component does.
 * `CategoryTheory.Pseudofunctor.CoGrothendieck.autMk`: the automorphism of `(S, x)` given by an
   automorphism `g` of `S` and an isomorphism `x ≅ g^* x`; by `eq_autMk` every automorphism of
   `(S, x)` has this form, `autMk_inj` says it determines the isomorphism, `autMk_mul`
   computes products and `mapAut_ι_eq_autMk` describes the automorphisms of `x`.
 * `CategoryTheory.Pseudofunctor.CoGrothendieck.ker_mapAut_forget`: the kernel of
-  `Aut (S, x) → Aut S` is the image of `Aut x`, and `mapAut_ι_injective` says `Aut x` embeds.
+  `Aut (S, x) → Aut S` is the image of `Aut x`, which embeds since `ι F S` is faithful
+  (`CategoryTheory.Functor.mapAut_injective`).
 * `CategoryTheory.Pseudofunctor.CoGrothendieck.mem_range_mapAut_forget_iff`: the image of
   `Aut (S, x) → Aut S` consists of the `g` with `x ≅ g^* x`.
 * `CategoryTheory.Pseudofunctor.CoGrothendieck.commute_mapAut_ι`: the commutation criterion.
@@ -72,42 +72,6 @@ namespace CategoryTheory.Pseudofunctor.CoGrothendieck
 open Opposite Bicategory CategoryTheory.Functor
 
 variable {𝒮 : Type u₁} [Category.{v₁} 𝒮] {F : LocallyDiscrete 𝒮ᵒᵖ ⥤ᵖ Cat.{v₂, u₂}}
-
-/-- A morphism `φ : a ⟶ b` of `∫ᶜ F` intertwines `ι h` and `ι h'`, for endomorphisms `h` of the
-fibre of `a` and `h'` of the fibre of `b`, as soon as the fibre component of `φ` intertwines `h`
-and `φ.base^* h'`. -/
-lemma ι_map_comp_eq_comp_ι_map {a b : ∫ᶜ F} (φ : a ⟶ b) {h : a.fiber ⟶ a.fiber}
-    {h' : b.fiber ⟶ b.fiber}
-    (w : h ≫ φ.fiber = φ.fiber ≫ (F.map φ.base.op.toLoc).toFunctor.map h') :
-    (ι F a.base).map h ≫ φ = φ ≫ (ι F b.base).map h' := by
-  ext
-  · exact (Category.id_comp _).trans (Category.comp_id _).symm
-  -- `erw` is needed here and below: the composites in the goal use the composition of
-  -- `CoGrothendieck.category`, while Mathlib's `categoryStruct_comp_fiber` is stated for
-  -- `CoGrothendieck.categoryStruct`, and `rw` and `simp` do not see through this instance.
-  · erw [categoryStruct_comp_fiber, categoryStruct_comp_fiber]
-    -- Unfold the components of `ι`: `((ι F S).map g).base` is `𝟙 S` and `((ι F S).map g).fiber`
-    -- is `g` followed by the inverse of the unit comparison of `F`.
-    change ((h ≫ (F.mapId ⟨op a.base⟩).inv.toNatTrans.app a.fiber) ≫
-        (F.map (𝟙 a.base).op.toLoc).toFunctor.map φ.fiber ≫
-        (F.mapComp φ.base.op.toLoc (𝟙 a.base).op.toLoc).inv.toNatTrans.app b.fiber) =
-      (φ.fiber ≫ (F.map φ.base.op.toLoc).toFunctor.map
-        (h' ≫ (F.mapId ⟨op b.base⟩).inv.toNatTrans.app b.fiber) ≫
-        (F.mapComp (𝟙 b.base).op.toLoc φ.base.op.toLoc).inv.toNatTrans.app b.fiber) ≫ eqToHom _
-    simp only [op_id, Quiver.Hom.id_toLoc, F.mapComp_id_right_inv_app, F.mapComp_id_left_inv_app,
-      Strict.rightUnitor_eqToIso, Strict.leftUnitor_eqToIso]
-    -- Move `h` past the unit comparison of `F` by naturality, then apply `w`; what remains are
-    -- unit comparisons cancelling each other and transports along equalities of 1-morphisms.
-    have n := (F.mapId ⟨op a.base⟩).inv.toNatTrans.naturality φ.fiber
-    simp only [Category.assoc, ← reassoc_of% n, Cat.Hom.inv_hom_id_toNatTrans_app_assoc]
-    -- The functor applied to `φ.fiber` is the identity functor only up to unfolding `Cat.Hom.id`.
-    erw [Functor.id_map, reassoc_of% w]
-    simp only [Functor.map_comp, Category.assoc]
-    simp only [← Functor.map_comp_assoc _ ((F.mapId ⟨op b.base⟩).inv.toNatTrans.app b.fiber),
-      Cat.Hom.inv_hom_id_toNatTrans_app, Functor.map_id, Category.id_comp, eqToIso.inv,
-      PrelaxFunctor.map₂_eqToHom, Cat.Hom₂.eqToHom_toNatTrans, eqToHom_app]
-    -- The two transports are between objects that agree only up to unfolding `Cat.Hom.comp`.
-    erw [eqToHom_trans]
 
 variable {S : 𝒮} {x : F.obj ⟨op S⟩}
 
@@ -176,10 +140,6 @@ lemma autMk_mul (g h : Aut S) (ψ : x ≅ (F.map g.asIso.hom.op.toLoc).toFunctor
       Aut.mul_asIso, Iso.trans_hom, Cat.Hom.comp_toFunctor, mapIso_hom, Iso.app_hom, Iso.symm_hom,
       Cat.Hom.toNatIso_inv, eqToHom_naturality, eqToHom_refl, Category.id_comp]
 
-/-- The fibre inclusion `Aut x → Aut (S, x)` is injective. -/
-lemma mapAut_ι_injective (x : F.obj ⟨op S⟩) : Function.Injective ((ι F S).mapAut x) :=
-  fun _ _ h ↦ Aut.ext (Iso.ext ((ι F S).map_injective congr(($h).asIso.hom)))
-
 /-- An automorphism of `x` lies over the identity of `S`. -/
 @[simp]
 lemma mapAut_forget_mapAut_ι (φ : Aut x) :
@@ -244,6 +204,7 @@ def autOver : Subgroup (Aut (⟨S, x⟩ : ∫ᶜ F)) :=
   H.comap ((forget F).mapAut _)
 
 variable {x H} in
+@[simp]
 lemma mem_autOver_iff {e : Aut (⟨S, x⟩ : ∫ᶜ F)} : e ∈ autOver x H ↔ (forget F).mapAut _ e ∈ H :=
   Iff.rfl
 
@@ -259,9 +220,9 @@ lemma coe_autOverFiber (φ : Aut x) :
   unfold autOverFiber
   rfl
 
-lemma autOverFiber_injective : Function.Injective (autOverFiber x H) :=
-  fun φ ψ h ↦ mapAut_ι_injective x
-    ((coe_autOverFiber φ).symm.trans ((congrArg Subtype.val h).trans (coe_autOverFiber ψ)))
+lemma autOverFiber_injective : Function.Injective (autOverFiber x H) := by
+  unfold autOverFiber
+  exact (MonoidHom.injective_codRestrict _ _ _).2 ((ι F S).mapAut_injective x)
 
 /-- **Central automorphisms of the fibre.** An automorphism `φ` of `x` is central among the
 automorphisms of `(S, x)` over `H` as soon as the fibre component of each of them intertwines `φ`
@@ -285,6 +246,7 @@ noncomputable def autOverProj : autOver x T.range →* P :=
 
 variable {x} in
 /-- The base of `e` is `T` of `autOverProj x hT e`. -/
+@[simp]
 lemma apply_autOverProj (e : autOver x T.range) :
     T (autOverProj x hT e) = (forget F).mapAut _ e.val := by
   unfold autOverProj
@@ -312,12 +274,11 @@ its underlying morphism. -/
 lemma mem_range_autOverProj_iff {p : P} {g : S ⟶ S} (hg : (T p).asIso.hom = g) :
     p ∈ (autOverProj x hT).range ↔ Nonempty (x ≅ (F.map g.op.toLoc).toFunctor.obj x) := by
   subst hg
-  refine ⟨?_, fun ⟨ψ⟩ ↦ ?_⟩
+  refine Iff.trans ⟨?_, ?_⟩ (mem_range_mapAut_forget_iff (x := x) (T p))
   · rintro ⟨e, rfl⟩
-    rw [apply_autOverProj]
-    exact ⟨@asIso _ _ _ _ _ (isIso_fiber e.val.asIso.hom)⟩
-  · have he : autMk (T p) ψ ∈ autOver x T.range := ⟨p, (mapAut_forget_autMk _ ψ).symm⟩
-    exact ⟨⟨_, he⟩, hT ((apply_autOverProj hT _).trans (mapAut_forget_autMk _ ψ))⟩
+    exact ⟨e.val, (apply_autOverProj hT e).symm⟩
+  · rintro ⟨e, he⟩
+    exact ⟨⟨e, ⟨p, he.symm⟩⟩, hT ((apply_autOverProj hT _).trans he)⟩
 
 end AutOver
 
