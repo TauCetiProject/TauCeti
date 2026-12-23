@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.CategoryTheory.Monoidal.Braided.Modular.SMatrix
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Character
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Simple
+import TauCeti.Algebra.Algebra.Pi
 
 /-!
 # Characters of the Grothendieck ring from the S-matrix
@@ -42,6 +43,14 @@ matrices `TauCeti.fusionMatrix k i`, with eigenvalue `S_il / d_l`. Neither modul
 identities. Over `ℂ`, under a spherical structure, the characters are `⋆`-characters and simple
 dimensions are real, giving `S_{i* j} = conj S_ij`.
 
+The column of `S` at `j` is `d_j` times the values of `χ_j = sAlgHom k C j` on the simple basis,
+and distinct `k`-algebra homomorphisms are linearly independent. Hence `S` is invertible exactly
+when the characters `χ_j` are pairwise distinct. Since there are at most
+`finrank k (k ⊗[ℤ] SplitK0 C)` such homomorphisms, which is the number of simple classes, this
+happens exactly when `j ↦ χ_j` is a bijection onto all unital `k`-algebra homomorphisms
+`k ⊗[ℤ] SplitK0 C → k`. Evaluation at the characters then identifies `k ⊗[ℤ] SplitK0 C` with the
+algebra of `k`-valued functions on the simple classes.
+
 ## Main declarations
 
 * `TauCeti.SplitK0.doubleBraidingEndHom`: the ring homomorphism `SplitK0 C →+* End Y` induced by
@@ -55,6 +64,13 @@ dimensions are real, giving `S_{i* j} = conj S_ij`.
   fusion-character identity in division-free, fusion-coefficient, and Hom-dimension forms;
 * `TauCeti.fusionMatrix_map_mulVec_sMatrix_col`, `TauCeti.fusionMatrix_map_mulVec_sMatrix_row`:
   the columns and rows of the S-matrix are eigenvectors of the fusion matrices;
+* `TauCeti.isUnit_sMatrix_iff_injective_sAlgHom`, `TauCeti.isUnit_sMatrix_iff_bijective_sAlgHom`:
+  the S-matrix is invertible if and only if the characters `χ_j` are pairwise distinct, and if and
+  only if they are exactly the unital `k`-algebra homomorphisms `k ⊗[ℤ] SplitK0 C → k`;
+* `IsUnit.existsUnique_sAlgHom_eq`: if the S-matrix is invertible, every unital `k`-algebra
+  homomorphism `k ⊗[ℤ] SplitK0 C → k` is `χ_j` for exactly one simple class `j`;
+* `IsUnit.pi_sAlgHom_bijective`: if the S-matrix is invertible, evaluation at the characters
+  `χ_j` identifies `k ⊗[ℤ] SplitK0 C` with the algebra of functions on the simple classes;
 * `TauCeti.conj_simpleDim`, `TauCeti.sMatrix_dual_left`, `TauCeti.sMatrix_dual_right`: reality of
   simple dimensions and complex conjugation of S-matrix entries under duality over `ℂ`.
 
@@ -271,6 +287,72 @@ theorem sAlgHom_baseChange_simpleBasis (i j : SimpleClasses C)
 end SemisimpleChar
 
 end SplitK0
+
+section CharacterComparison
+
+variable {k : Type w'} [Field k] [IsAlgClosed k]
+variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
+  [BraidedCategory C] [RigidCategory C] [PivotalCategory C] [Linear k C] [MonoidalLinear k C]
+  [IsFiniteSemisimpleCategory C] [Simple (𝟙_ C)] [FiniteDimensional k (𝟙_ C ⟶ 𝟙_ C)]
+  [EssentiallySmall.{w} C] [Fintype (SimpleClasses C)] [DecidableEq (SimpleClasses C)]
+  [∀ j : SimpleClasses C, FiniteDimensional k (j.repr ⟶ j.repr)]
+
+/-- **Invertibility of the S-matrix and distinctness of its characters**: the S-matrix is
+invertible if and only if the characters `TauCeti.SplitK0.sAlgHom k C j` of the simple classes
+`j` are pairwise distinct. -/
+theorem isUnit_sMatrix_iff_injective_sAlgHom :
+    IsUnit (sMatrix k C) ↔ Function.Injective fun j : SimpleClasses C ↦ SplitK0.sAlgHom k C j := by
+  let b := (SplitK0.simpleBasis C).baseChange k
+  let u : SimpleClasses C → kˣ := fun j ↦ Units.mk0 _ (simpleDim_ne_zero j)
+  -- The column of `S` at `j` is `d_j` times the values `S_ij / d_j` of `χ_j` on the basis.
+  have hcol : (sMatrix k C).col = u • ((b.constr k).symm.toLinearMap ∘
+      fun j ↦ (SplitK0.sAlgHom k C j).toLinearMap) := by
+    refine funext fun j ↦ funext fun i ↦ ?_
+    simp only [Pi.smul_apply', Function.comp_apply, Pi.smul_apply, LinearEquiv.coe_toLinearMap,
+      Module.Basis.constr_symm_apply, AlgHom.toLinearMap_apply, b,
+      SplitK0.sAlgHom_baseChange_simpleBasis, u, Units.smul_mk0, smul_eq_mul, Matrix.col_apply]
+    exact (mul_div_cancel₀ _ (simpleDim_ne_zero j)).symm
+  rw [← Matrix.linearIndependent_col_iff_isUnit, hcol, LinearIndependent.units_smul_iff,
+    LinearMap.linearIndependent_iff_of_injOn _ (b.constr k).symm.injective.injOn]
+  exact ⟨fun h _ _ hij ↦ h.injective (congrArg AlgHom.toLinearMap hij),
+    fun h ↦ (linearIndependent_algHom_toLinearMap k _ k).comp _ h⟩
+
+/-- **Invertibility of the S-matrix and exhaustiveness of its characters**: the S-matrix is
+invertible if and only if the characters `TauCeti.SplitK0.sAlgHom k C j` of the simple classes
+are pairwise distinct and are all the unital `k`-algebra homomorphisms `k ⊗[ℤ] SplitK0 C → k`. -/
+theorem isUnit_sMatrix_iff_bijective_sAlgHom :
+    IsUnit (sMatrix k C) ↔ Function.Bijective fun j : SimpleClasses C ↦ SplitK0.sAlgHom k C j := by
+  rw [isUnit_sMatrix_iff_injective_sAlgHom]
+  let b := (SplitK0.simpleBasis C).baseChange k
+  have := Module.Free.of_basis b
+  have := Module.Finite.of_basis b
+  refine ⟨fun h ↦ h.bijective_of_nat_card_le ?_, Function.Bijective.injective⟩
+  calc
+    Nat.card ((k ⊗[ℤ] SplitK0.{w} C) →ₐ[k] k) ≤ Module.finrank k (k ⊗[ℤ] SplitK0.{w} C) :=
+      card_algHom_le_finrank _ _ _
+    _ = Nat.card (SimpleClasses C) := by
+      rw [Module.finrank_eq_card_basis b, Nat.card_eq_fintype_card]
+
+/-- **The characters of a modular category are exhaustive**: if the S-matrix is invertible, every
+unital `k`-algebra homomorphism `k ⊗[ℤ] SplitK0 C → k` is the character
+`TauCeti.SplitK0.sAlgHom k C j` of exactly one simple class `j`. -/
+theorem _root_.IsUnit.existsUnique_sAlgHom_eq (hS : IsUnit (sMatrix k C))
+    (φ : (k ⊗[ℤ] SplitK0.{w} C) →ₐ[k] k) : ∃! j : SimpleClasses C, SplitK0.sAlgHom k C j = φ :=
+  (isUnit_sMatrix_iff_bijective_sAlgHom.mp hS).existsUnique φ
+
+/-- **The characters of a modular category diagonalize its fusion algebra**: if the S-matrix is
+invertible, evaluation at the characters `TauCeti.SplitK0.sAlgHom k C j` is a `k`-algebra
+isomorphism from `k ⊗[ℤ] SplitK0 C` onto the algebra of `k`-valued functions on the simple
+classes. -/
+theorem _root_.IsUnit.pi_sAlgHom_bijective (hS : IsUnit (sMatrix k C)) :
+    Function.Bijective (AlgHom.pi fun j : SimpleClasses C ↦ SplitK0.sAlgHom k C j) := by
+  let b := (SplitK0.simpleBasis C).baseChange k
+  have := Module.Finite.of_basis b
+  refine AlgHom.pi_bijective_of_finrank_le_natCard _
+    (isUnit_sMatrix_iff_injective_sAlgHom.mp hS) ?_
+  rw [Module.finrank_eq_card_basis b, Nat.card_eq_fintype_card]
+
+end CharacterComparison
 
 private local instance {C : Type u} [Category.{v} C] : EssentiallySmall.{max u v} C :=
   essentiallySmall_of_small_of_locallySmall C
