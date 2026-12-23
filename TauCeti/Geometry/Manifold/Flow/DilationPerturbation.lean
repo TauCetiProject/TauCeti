@@ -417,7 +417,7 @@ theorem exists_contMDiff_returnDerivative_add_smul_eq_exp_smul {v : (x : M) → 
         (continuous_const (y := u)))) (isOpen_ball.inter hV) (fun _ hz ↦ (hrO hz.1).1)
       (image_subset_iff.mpr fun s hs ↦ by
         have hsσ : s ∈ Ioo 0 σ := ⟨by linarith [hs.1], by linarith [hs.2]⟩
-        exact ⟨hball s (Ioo_subset_Icc_self hsσ), hσV s hsσ⟩) hZ
+        exact ⟨hball s (Ioo_subset_Icc_self hsσ), hσV s hsσ⟩) hZ.contDiffOn
   have hKR (t : ℝ) (ht : t ∈ Icc σ T₀) : flowOf v t p ∉ K :=
     fun h ↦ (hKU h).elim fun z hz ↦ hVR z hz.1.2 t ht hz.2.symm
   refine ⟨W, hW, ⟨K, ?_, hK, hWK⟩, fun t ht ↦ ?_, fun a ↦ ?_⟩

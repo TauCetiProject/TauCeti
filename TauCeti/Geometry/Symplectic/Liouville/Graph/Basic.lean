@@ -146,13 +146,15 @@ theorem liouvilleGraph_notMem (h : IsLiouvilleDomain ω α W)
     liouvilleGraph Z ι f s ∉ W :=
   h.flowOf_notMem hZ hιW (Real.log_pos hfs) hp
 
-/-- **A graph over the boundary of a Liouville domain is injective** when the boundary map `ι` is,
-since the Liouville flow-out `(t, s) ↦ φₜ(ι s)` of the boundary is injective. -/
+/-- **A graph over the boundary is injective** when the boundary parametrization is injective
+and the flow is defined at the graph time for each parameter. -/
 theorem injective_liouvilleGraph (h : IsLiouvilleDomain ω α W)
-    (hZ : RoughForm.interior Z ω.val = α.val) (hc : IsCompleteVectorField Z) (hι : Injective ι)
+    (hZ : RoughForm.interior Z ω.val = α.val)
+    (hdom : ∀ s, (Real.log (f s), ι s) ∈ flowDomain Z) (hι : Injective ι)
     (hιW : ∀ s, ι s ∈ frontier W) : Injective (liouvilleGraph Z ι f) := fun s s' hss' ↦
-  congrArg Prod.snd (h.injective_flowOf_comp hZ hc hι hιW
-    (a₁ := (Real.log (f s), s)) (a₂ := (Real.log (f s'), s')) hss')
+  hι (congrArg Prod.fst (h.injOn_flowOf hZ
+    (x₁ := (ι s, Real.log (f s))) (x₂ := (ι s', Real.log (f s')))
+    ⟨hιW s, hdom s⟩ ⟨hιW s', hdom s'⟩ hss'))
 
 end IsLiouvilleDomain
 
@@ -324,7 +326,7 @@ theorem isClosedEmbedding_liouvilleGraph [CompactSpace S] (h : IsLiouvilleDomain
     (hιi : Injective ι) (hιW : ∀ s, ι s ∈ frontier W) (hf : Continuous f) (hf₀ : ∀ s, f s ≠ 0) :
     Topology.IsClosedEmbedding (liouvilleGraph Z ι f) :=
   (continuous_liouvilleGraph ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) hc hι hf
-    hf₀).isClosedEmbedding (h.injective_liouvilleGraph hZ hc hιi hιW)
+    hf₀).isClosedEmbedding (h.injective_liouvilleGraph hZ (fun _ ↦ hc.mem_flowDomain _ _) hιi hιW)
 
 /-! ### Closed characteristics of a graph and closed Reeb orbits -/
 
@@ -392,7 +394,7 @@ theorem exists_isMIntegralCurve_reebVectorField_of_hasContractibleClosedCharacte
   have hjs (s : S) : Injective (mfderiv J I j s) :=
     injective_mfderiv_liouvilleGraph hZ1 hc (hιd s) (hfd s) (hf₀ s).ne' (hιs s)
       (h.isTransverseAlong hZ hιd hιW)
-  have hji : Injective j := h.injective_liouvilleGraph hZ hc hιi hιW
+  have hji : Injective j := h.injective_liouvilleGraph hZ (fun _ ↦ hc.mem_flowDomain _ _) hιi hιW
   -- The graph carries the contact form `j^* α`.
   have hα : (SmoothForm.mpullback j hj α).IsContactForm :=
     (h.isRestrictedContactType_liouvilleGraph hZ hc hιd hιs hιW hfd fun s ↦ (hf₀ s).ne')

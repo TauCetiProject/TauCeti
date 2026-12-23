@@ -32,7 +32,7 @@ and to a point of the fibre over `x` as `t → -∞` when `M` is compact.
   that of `W` whenever base existence implies lifted existence, including when neither exists
   (`TauCeti.IsRiemannianSubmersion.apply_maximalIntegralCurve`). Since `df` is an
   isometry on horizontal vectors, a trajectory of `V` and its projection have the same speed, so
-  the same Riemannian length on every time interval
+  the same Riemannian length when the lift exists throughout the open interval
   (`TauCeti.IsRiemannianSubmersion.pathELength_maximalIntegralCurve`). Projection and lifting
   hold also for manifolds with boundary.
 * **Lifting.** Suppose `M` and `N` are Hausdorff and each lift starting over a global trajectory
@@ -198,12 +198,13 @@ end
 variable [IsManifold I 2 M] [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   [T2Space M]
 
-/-- **A lifted trajectory has the length of its projection.** On every time interval within its
-interval of existence, the maximal trajectory of `-grad (g ∘ f)` through `z` has the same
+/-- **A lifted trajectory has the length of its projection.** If the trajectory exists on the
+open interval `(a, b)`, the maximal trajectory of `-grad (g ∘ f)` through `z` has the same
 Riemannian length as the maximal trajectory of `-grad g` through `f z`: their speeds are the
-lengths of the gradients, which agree since `df` is isometric on horizontal vectors. -/
+lengths of the gradients, which agree since `df` is isometric on horizontal vectors. The endpoints
+need not lie in the interval of existence. -/
 theorem pathELength_maximalIntegralCurve (hg : ContMDiff J 𝓘(ℝ) 2 g) {z : M} {a b : ℝ}
-    (hab : Icc a b ⊆ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z) :
+    (hab : Ioo a b ⊆ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z) :
     Manifold.pathELength I (maximalIntegralCurve (-mgradient I (g ∘ f)) z) a b =
       Manifold.pathELength J (maximalIntegralCurve (-mgradient J g) (f z)) a b := by
   have : IsManifold J 1 N := IsManifold.of_le one_le_two
@@ -213,7 +214,7 @@ theorem pathELength_maximalIntegralCurve (hg : ContMDiff J 𝓘(ℝ) 2 g) {z : M
     pathELength_eq_setLIntegral_enorm_curveVelocity_Ioo]
   refine MeasureTheory.setLIntegral_congr_fun measurableSet_Ioo fun t ht ↦ ?_
   have htV : t ∈ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z :=
-    hab (Ioo_subset_Icc_self ht)
+    hab ht
   have htW := h.maximalIntegralCurveInterval_subset hg1 z htV
   simp only [curveVelocity_maximalIntegralCurve_neg_mgradient (h.contMDiff_comp hg) htV,
     curveVelocity_maximalIntegralCurve_neg_mgradient hg htW, ← ofReal_norm, norm_neg,
@@ -314,7 +315,7 @@ theorem exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient_comp
       hx.exists_mul_abs_sub_le_norm_mgradient_sq hconv hg
   refine ⟨K, hK, ?_⟩
   filter_upwards [hlen, eventually_ge_atTop 0] with t ht ht0 s
-  rw [h.pathELength_maximalIntegralCurve hg fun r hr ↦ hIci (ht0.trans hr.1)]
+  rw [h.pathELength_maximalIntegralCurve hg fun r hr ↦ hIci (ht0.trans hr.1.le)]
   exact ht s
 
 variable [BoundarylessManifold I M]

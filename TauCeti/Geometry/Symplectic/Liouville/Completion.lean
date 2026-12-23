@@ -29,8 +29,8 @@ completion of its unit codisc bundle
 The Liouville field is unique, because the form is nondegenerate, and it points strictly out of
 `W` along the boundary. So a trajectory of `Z` crosses `∂W` only outwards: a point that is not in
 the interior of `W` stays outside `W` at all defined positive times
-(`TauCeti.IsLiouvilleDomain.flowOf_notMem`), and when `Z` is complete the trajectories through
-distinct boundary points are disjoint, each meeting the boundary only once
+(`TauCeti.IsLiouvilleDomain.flowOf_notMem`), and the maximal trajectories through distinct
+boundary points are disjoint, each meeting the boundary only once
 (`TauCeti.IsLiouvilleDomain.injOn_flowOf`). For a completion this
 gives the cylindrical end in coordinates: every point `x` outside `W` is `ψ_t(y)` for exactly one
 point `y` of the boundary `∂W` and one time `t > 0`, where `ψ` is the Liouville flow
@@ -50,8 +50,8 @@ point-set description of the end; the identification of the primitive on it with
 * `TauCeti.IsLiouvilleDomain.flowOf_notMem`: the forward Liouville flow of a point outside the
   interior of a Liouville domain stays outside the domain at positive times in its interval.
 * `TauCeti.IsLiouvilleDomain.flowOf_neg_mem`: the total backward flow preserves the domain.
-* `TauCeti.IsLiouvilleDomain.injOn_flowOf`: for a complete Liouville field, the trajectories
-  through the boundary are disjoint.
+* `TauCeti.IsLiouvilleDomain.injOn_flowOf`: the maximal trajectories through the boundary are
+  disjoint.
 * `TauCeti.IsLiouvilleDomain.flowOf_mem_interior_of_mem_flowDomain`,
   `TauCeti.IsLiouvilleDomain.flowOf_neg_mem_interior`: the backward Liouville flow carries the
   Liouville domain into its interior, wherever it is defined.
@@ -111,32 +111,29 @@ theorem flowOf_notMem (h : IsLiouvilleDomain ω α W) (hZ : RoughForm.interior Z
   -- The trajectory crosses the level `f⁻¹(c)` only upwards.
   exact not_le.2 <| lt_apply_flowOf_of_le_apply hf (fun y hy ↦ (hfc y hy).2) hcx ht htx
 
-/-- **The Liouville trajectories through the boundary are disjoint.** If the Liouville field `Z`
-of a Liouville domain `W` is complete, then `(y, t) ↦ ψ_t(y)` is injective on `∂W × ℝ`, where `ψ`
-is the flow of `Z`. -/
+/-- **The Liouville trajectories through the boundary are disjoint.** For the Liouville field
+`Z` of a Liouville domain `W`, the map `(y, t) ↦ ψ_t(y)` is injective on the pairs with `y ∈ ∂W`
+for which the flow is defined. -/
 theorem injOn_flowOf [T2Space M] (h : IsLiouvilleDomain ω α W)
-    (hZ : RoughForm.interior Z ω.val = α.val) (hc : IsCompleteVectorField Z) :
-    InjOn (fun p : M × ℝ ↦ flowOf Z p.2 p.1) (frontier W ×ˢ univ) := by
+    (hZ : RoughForm.interior Z ω.val = α.val) :
+    InjOn (fun p : M × ℝ ↦ flowOf Z p.2 p.1)
+      {p | p.1 ∈ frontier W ∧ (p.2, p.1) ∈ flowDomain Z} := by
   have hZs : ContMDiff I I.tangent 1 (T% Z) := (h.contMDiff_of_interior_eq hZ).of_le (by simp)
-  -- On a complete field, the maximal flow satisfies the group law.
-  have hgrp (s t : ℝ) (x : M) : flowOf Z (s + t) x = flowOf Z s (flowOf Z t x) := by
-    rw [add_comm]
-    exact (flowOf_add hZs (hc.mem_flowDomain t x) (hc.mem_flowDomain s _)).2.symm
-  -- If the times differ, the boundary point with the earlier time is the other one flowed forward
-  -- for a positive time, which leaves `W`; so the times agree, and then so do the points.
-  have hlt : ∀ ⦃p q : M × ℝ⦄, p.1 ∈ frontier W → q.1 ∈ frontier W →
-      flowOf Z p.2 p.1 = flowOf Z q.2 q.1 → ¬p.2 < q.2 := fun p q hp hq hpq hpq₂ ↦ by
-    have hp₁ : p.1 = flowOf Z (q.2 - p.2) q.1 := by
-      rw [← flowOf_zero Z p.1, ← neg_add_cancel p.2, hgrp, hpq, ← hgrp, neg_add_eq_sub]
-    refine h.flowOf_notMem hZ hq.2 (sub_pos.2 hpq₂) (hc.mem_flowDomain _ _) ?_
-    rw [← hp₁]
-    exact h.isClosed.frontier_subset hp
-  rintro p ⟨hp, -⟩ q ⟨hq, -⟩ hpq
-  have hpq' : flowOf Z p.2 p.1 = flowOf Z q.2 q.1 := hpq
-  have h₂ : p.2 = q.2 :=
-    le_antisymm (not_lt.1 (hlt hq hp hpq'.symm)) (not_lt.1 (hlt hp hq hpq'))
-  refine Prod.ext ?_ h₂
-  rw [← flowOf_zero Z p.1, ← flowOf_zero Z q.1, ← neg_add_cancel p.2, hgrp, hgrp, hpq', h₂]
+  -- If the times differ, flowing backwards by the earlier time exhibits a positive-time
+  -- trajectory from one boundary point to the other, contradicting outwardness.
+  have hle {p q : M × ℝ} (hp : p.1 ∈ frontier W) (ht : (p.2, p.1) ∈ flowDomain Z)
+      (hq : q.1 ∈ frontier W) (hu : (q.2, q.1) ∈ flowDomain Z)
+      (he : flowOf Z p.2 p.1 = flowOf Z q.2 q.1) : q.2 ≤ p.2 := by
+    by_contra! hlt
+    have hneg : (-p.2, flowOf Z q.2 q.1) ∈ flowDomain Z := he ▸ neg_mem_flowDomain_flowOf ht
+    obtain ⟨hd, heq⟩ := flowOf_add hZs hu hneg
+    rw [← he, flowOf_neg_flowOf hZs ht] at heq
+    exact h.flowOf_notMem hZ hq.2 (by linarith) hd (heq ▸ h.isClosed.frontier_subset hp)
+  rintro p ⟨hp, ht⟩ q ⟨hq, hu⟩ hpq
+  change flowOf Z p.2 p.1 = flowOf Z q.2 q.1 at hpq
+  have he := le_antisymm (hle hq hu hp ht hpq.symm) (hle hp ht hq hu hpq)
+  refine Prod.ext ?_ he
+  rw [← flowOf_neg_flowOf hZs ht, hpq, he, flowOf_neg_flowOf hZs hu]
 
 /-- **The backward Liouville flow carries a Liouville domain into its interior, wherever it is
 defined.** If `x ∈ W` and the trajectory of `x` under the Liouville field `Z` of the Liouville
@@ -304,7 +301,8 @@ theorem existsUnique_flowOf_eq (h : IsLiouvilleCompletion ω α W)
     {x : M} (hx : x ∉ W) : ∃! p : M × ℝ, p.1 ∈ frontier W ∧ 0 < p.2 ∧ flowOf Z p.2 p.1 = x := by
   obtain ⟨y, hy, t, ht, hyx⟩ := h.exists_flowOf_eq hZ hx
   exact ⟨(y, t), ⟨hy, ht, hyx⟩, fun q ⟨hq, _, hqx⟩ ↦
-    h.injOn_flowOf hZ (h.isCompleteVectorField hZ) ⟨hq, mem_univ _⟩ ⟨hy, mem_univ _⟩
+    h.injOn_flowOf hZ ⟨hq, (h.isCompleteVectorField hZ).mem_flowDomain _ _⟩
+      ⟨hy, (h.isCompleteVectorField hZ).mem_flowDomain _ _⟩
       (hqx.trans hyx.symm)⟩
 
 /-- On a completion, the maximal Liouville flow is a global flow. -/
@@ -374,8 +372,9 @@ private theorem injOn_flowOf_prod_frontier (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) {s : Set ℝ} :
     InjOn (fun p : ℝ × M ↦ flowOf Z p.1 p.2) (s ×ˢ frontier W) := by
   intro p hp q hq hpq
-  have := h.injOn_flowOf hZ (h.isCompleteVectorField hZ) (x₁ := p.swap) (x₂ := q.swap)
-    ⟨hp.2, mem_univ _⟩ ⟨hq.2, mem_univ _⟩ hpq
+  have hc := h.isCompleteVectorField hZ
+  have := h.injOn_flowOf hZ (x₁ := p.swap) (x₂ := q.swap)
+    ⟨hp.2, hc.mem_flowDomain _ _⟩ ⟨hq.2, hc.mem_flowDomain _ _⟩ hpq
   exact Prod.swap_injective this
 
 /-- **The cylindrical end of a completion.** Let `M` be a completion of the Liouville domain `W`,

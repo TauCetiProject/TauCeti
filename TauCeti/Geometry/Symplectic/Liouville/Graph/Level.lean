@@ -141,7 +141,8 @@ theorem liouvilleGraphFunction_flowOf [Nonempty S] (h : IsLiouvilleCompletion ω
     (hZ : RoughForm.interior Z ω.val = α.val) (hιW : ∀ s, ι s ∈ frontier W) (hinj : Injective ι)
     {t : ℝ} (ht : 0 < t) (s : S) :
     liouvilleGraphFunction Z W ι f (flowOf Z t (ι s)) = Real.exp t / f s := by
-  have hp := (h.injective_flowOf_comp hZ (h.isCompleteVectorField hZ) hinj hιW).injOn
+  have hp := (h.injective_flowOf_comp hZ
+      (fun _ _ ↦ (h.isCompleteVectorField hZ).mem_flowDomain _ _) hinj hιW).injOn
     |>.leftInvOn_invFunOn (show (t, s) ∈ Ioi 0 ×ˢ (univ : Set S) from ⟨ht, mem_univ s⟩)
   rw [liouvilleGraphFunction_def, h.liouvilleRadialCoordinate_flowOf hZ (hιW s) ht.le]
   simp only at hp
@@ -420,7 +421,8 @@ theorem exists_periodic_hamiltonianVectorField_liouvilleGraphFunction_iff
         hδ (hlevel γ) (by simp only [neg_zero, γ, Flow.map_zero_apply, hs₀])
     -- The graph is injective, so the periodicity of `δ` passes to `γ`.
     have hinjg : Injective (liouvilleGraph Z ι f) :=
-      h.injective_liouvilleGraph hZ (h.isCompleteVectorField hZ) hinj hιW'
+      h.injective_liouvilleGraph hZ
+        (fun _ ↦ (h.isCompleteVectorField hZ).mem_flowDomain _ _) hinj hιW'
     refine ⟨γ, hγ, fun τ ↦ hinjg ?_⟩
     have e₁ := congrFun heq (-(τ + T))
     have e₂ := congrFun heq (-τ)

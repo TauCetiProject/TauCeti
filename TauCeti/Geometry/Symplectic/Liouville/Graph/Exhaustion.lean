@@ -278,7 +278,7 @@ private theorem exists_exhaustion_graphCore [SigmaCompactSpace M] :
   obtain ⟨b, hab, hb⟩ := exists_between (neg_lt_zero.2 hd)
   let Φ := fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)
   have hιW' (s : S) : ι s ∈ frontier W := hιW ▸ mem_range_self s
-  have hΦ : Injective Φ := h.injective_flowOf_comp hZ hc hinj hιW'
+  have hΦ : Injective Φ := h.injective_flowOf_comp hZ (fun _ _ ↦ hc.mem_flowDomain _ _) hinj hιW'
   have hl := h.isLocalDiffeomorph_flowOf_comp hZ hc hι hιs hιW' hdim.symm
   let C := W ∪ Φ '' (Icc 0 T ×ˢ univ)
   have hC : IsCompact C :=
@@ -323,7 +323,8 @@ theorem exists_smooth_exhaustion_liouvilleGraph [SigmaCompactSpace M] :
         ∀ x, |G x| < ε → ∃ t s, flowOf Z t (ι s) = x ∧ |t - Real.log (f s)| < ε := by
   obtain ⟨a, b, hab, hb, G, hG, hGc, hle, heq, hW⟩ :=
     h.exists_exhaustion_graphCore hZ hc hι hιs hinj hιW hdim hf hf₁
-  have hΦ := h.injective_flowOf_comp hZ hc hinj (hιW ▸ mem_range_self ·)
+  have hΦ := h.injective_flowOf_comp hZ (fun _ _ ↦ hc.mem_flowDomain _ _) hinj
+    (hιW ▸ mem_range_self ·)
   have hflow (t : ℝ) (s : S) (hy : t - Real.log (f s) ∈ Ioo b 1) :
       G (flowOf Z t (ι s)) = t - Real.log (f s) := by
     have he := (graphCore_flowOf (W := W) (f := f) hΦ t s).trans

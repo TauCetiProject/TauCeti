@@ -175,23 +175,29 @@ theorem exists_flowOf_eq_of_mem_liouvilleGraphRegion (hιW : ∀ s, ι s ∈ W) 
   · refine ⟨t, s, not_le.1 fun h0 ↦ hxW ?_, ht, rfl⟩
     simpa only [neg_neg] using h.flowOf_neg_mem hZ (hιW s) (neg_nonneg.2 h0)
 
-omit [TopologicalSpace S] [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- **The Liouville graph lies outside the region it bounds.** If `ι` is injective into the
-boundary of `W` and `f s > 1`, then `j_f(s)` is not in the region bounded by the Liouville graph of
-`f`: it is outside `W`, and it lies on the trajectory through `ι s` at the time `log f(s)` itself.
--/
+omit hc [TopologicalSpace S] [FiniteDimensional ℝ E] [I.Boundaryless] in
+/-- **The Liouville graph lies outside the region it bounds.** For an injective boundary
+parametrization, a graph point with `1 < f s` is outside the region whenever the trajectory
+through `ι s` is defined at time `log (f s)`. -/
 theorem liouvilleGraph_notMem_liouvilleGraphRegion (hιinj : Injective ι)
-    (hιW : ∀ s, ι s ∈ frontier W) {s : S} (hfs : 1 < f s) :
+    (hιW : ∀ s, ι s ∈ frontier W) {s : S} (hfs : 1 < f s)
+    (hdom : (Real.log (f s), ι s) ∈ flowDomain Z) :
     liouvilleGraph Z ι f s ∉ liouvilleGraphRegion Z W ι f := by
+  have hout := h.liouvilleGraph_notMem hZ hdom (hιW s).2 hfs
   rw [mem_liouvilleGraphRegion, not_or]
-  refine ⟨h.liouvilleGraph_notMem hZ (hc.mem_flowDomain _ _) (hιW s).2 hfs, ?_⟩
+  refine ⟨hout, ?_⟩
   rintro ⟨t, s', ht, hts⟩
+  -- Outside its domain the flow returns the boundary point, which lies in W.
+  have ht' : (t, ι s') ∈ flowDomain Z := by
+    by_contra hn
+    rw [flowOf_of_notMem hn] at hts
+    exact hout (hts ▸ h.isClosed.frontier_subset (hιW s'))
   rw [liouvilleGraph_apply] at hts
-  obtain ⟨ht', hs'⟩ := Prod.ext_iff.1
-    (h.injective_flowOf_comp hZ hc hιinj hιW (a₁ := (t, s')) (a₂ := (Real.log (f s), s)) hts)
-  simp only at ht' hs'
-  subst ht' hs'
-  exact lt_irrefl _ ht
+  have he := h.injOn_flowOf hZ (x₁ := (ι s', t)) (x₂ := (ι s, Real.log (f s)))
+    ⟨hιW s', ht'⟩ ⟨hιW s, hdom⟩ hts
+  have hs : s' = s := hιinj (congrArg Prod.fst he)
+  subst s'
+  exact ht.ne (congrArg Prod.snd he)
 
 /-! ### Openness -/
 
@@ -277,7 +283,8 @@ theorem frontier_liouvilleGraphRegion [IsManifold J (⊤ : ℕ∞) S] [Boundaryl
       fun s ↦ (one_pos.trans (hf₁ s)).ne', union_sdiff_left, sdiff_eq_left]
   refine disjoint_left.2 ?_
   rintro _ ⟨s, rfl⟩
-  exact h.liouvilleGraph_notMem_liouvilleGraphRegion hZ hc hιinj hιW' (hf₁ s)
+  exact h.liouvilleGraph_notMem_liouvilleGraphRegion hZ hιinj hιW' (hf₁ s)
+    (hc.mem_flowDomain _ _)
 
 /-! ### The deformation retraction onto the Liouville domain -/
 

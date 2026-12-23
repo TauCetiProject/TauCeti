@@ -231,11 +231,12 @@ theorem exists_contMDiff_mfderiv_apply_eq {m : ℕ∞ω} (Φ : PartialDiffeomorp
 
 /-- **Cut off and transplant a field through a chart.** On a neighbourhood of a compact
 set in the target, the transplanted field represents `Z`. It preserves zeros of `Z` throughout
-the chart and vanishes off a compact subset of the prescribed open neighbourhood. -/
+the chart and vanishes off a compact subset of the prescribed open neighbourhood `U`.
+Only the restriction of `Z` to `U` needs to be of class `C^m`. -/
 theorem exists_contMDiff_cutoff_transplant [FiniteDimensional ℝ V] {m : ℕ∞}
     (Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V n) (hmn : (m : ℕ∞ω) + 1 ≤ n) {K U : Set V}
     (hK : IsCompact K) (hUo : IsOpen U) (hU : U ⊆ Φ.target) (hKU : K ⊆ U)
-    {Z : V → V} (hZ : ContDiff ℝ m Z) :
+    {Z : V → V} (hZ : ContDiffOn ℝ m Z U) :
     ∃ χ : V → ℝ, ContDiff ℝ ∞ χ ∧ K ⊆ interior (χ ⁻¹' {1}) ∧
       ∃ W : (x : M) → TangentSpace I x,
         CMDiff m (fun x ↦ (⟨x, W x⟩ : TangentBundle I M)) ∧
@@ -246,7 +247,8 @@ theorem exists_contMDiff_cutoff_transplant [FiniteDimensional ℝ V] {m : ℕ∞
   set W₀ : V → V := fun z ↦ χ z • Z z
   have hs : tsupport W₀ ⊆ U := (tsupport_smul_subset_left χ Z).trans hχU
   obtain ⟨W, hW, hWK, hWΦ⟩ := Φ.exists_contMDiff_mfderiv_apply_eq (W₀ := W₀) hmn
-    ((hχ.of_le (by simp)).smul hZ) hχc.smul_right (hs.trans hU)
+    (hZ.contDiff_smul_of_tsupport_subset hUo (hχ.of_le (by simp)).contDiffOn hχU)
+    hχc.smul_right (hs.trans hU)
   refine ⟨χ, hχ, hχ1, W, hW, hWΦ, fun y hy hz ↦ ?_, Φ.symm '' tsupport W₀,
     image_mono hs, hχc.smul_right.isCompact.image_of_continuousOn
       (Φ.symm.contMDiffOn.continuousOn.mono (hs.trans hU)), hWK⟩

@@ -269,7 +269,8 @@ theorem setOf_smoothLogLiouvilleGraphFunction_lt_zero (hf1 : ∀ s, 1 < f s) (ha
   rintro ⟨t, s', hts', heq⟩
   -- The flow-out map is injective, so `(t, s') = (t₀, s)`.
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj
-    (h.injective_flowOf_comp hZ (h.isCompleteVectorField hZ) hinj hιW' heq)
+    (h.injective_flowOf_comp hZ
+      (fun _ _ ↦ (h.isCompleteVectorField hZ).mem_flowDomain _ _) hinj hιW' heq)
   exact (Real.lt_log_iff_exp_lt (hf₀ _)).1 hts'
 
 end Domain
