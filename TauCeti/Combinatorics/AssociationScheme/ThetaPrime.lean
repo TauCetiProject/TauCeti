@@ -29,6 +29,7 @@ program and the linear program attain their optima.
 
 ## Main results
 
+* `TauCeti.thetaPrime_def`, `TauCeti.isDelsarteFeasible_iff`: the definitions unfolded.
 * `TauCeti.isGreatest_thetaPrime_classGraph`: `ϑ′` of the class graph is the greatest value of
   Delsarte's linear program, and both programs attain it.
 
@@ -56,6 +57,12 @@ def thetaPrime {V : Type*} [Fintype V] (G : SimpleGraph V) : ℝ :=
   sSup {s : ℝ | ∃ B : Matrix V V ℝ, B.PosSemidef ∧ B.trace = 1 ∧
     (∀ i j, G.Adj i j → B i j = 0) ∧ (∀ i j, 0 ≤ B i j) ∧ ∑ i, ∑ j, B i j = s}
 
+/-- Unfolds `thetaPrime` to the supremum defining it. -/
+theorem thetaPrime_def {V : Type*} [Fintype V] (G : SimpleGraph V) :
+    thetaPrime G = sSup {s : ℝ | ∃ B : Matrix V V ℝ, B.PosSemidef ∧ B.trace = 1 ∧
+      (∀ i j, G.Adj i j → B i j = 0) ∧ (∀ i j, 0 ≤ B i j) ∧ ∑ i, ∑ j, B i j = s} :=
+  (rfl)
+
 variable {X : Type*} [Fintype X] [DecidableEq X] {d : ℕ}
 
 /-- The feasible points of Delsarte's linear program for a set `R` of classes: `a 0 = 1`, all
@@ -66,6 +73,14 @@ def IsDelsarteFeasible (rel : X → X → Fin (d + 1))
     (a : Fin (d + 1) → ℝ) : Prop :=
   a 0 = 1 ∧ (∀ i, 0 ≤ a i) ∧ (∀ i ∈ R, i ≠ 0 → a i = 0) ∧
     ∀ j, 0 ≤ ∑ i, a i * dualEigenmatrix rel E i j
+
+omit [DecidableEq X] in
+/-- Unfolds `IsDelsarteFeasible` to the constraints of Delsarte's linear program. -/
+theorem isDelsarteFeasible_iff {rel : X → X → Fin (d + 1)} {E : Fin (d + 1) → Matrix X X ℝ}
+    {R : Finset (Fin (d + 1))} {a : Fin (d + 1) → ℝ} :
+    IsDelsarteFeasible rel E R a ↔ a 0 = 1 ∧ (∀ i, 0 ≤ a i) ∧ (∀ i ∈ R, i ≠ 0 → a i = 0) ∧
+      ∀ j, 0 ≤ ∑ i, a i * dualEigenmatrix rel E i j :=
+  Iff.rfl
 
 /-- The matrix attached to a vector `a` in the proof of Schrijver's theorem:
 `B = |X|⁻¹ ∑_i (a_i / v_i) A_i`. -/
@@ -100,17 +115,6 @@ private theorem sum_sum_smul_eq (c : Fin (d + 1) → ℝ) (M : Fin (d + 1) → X
           apply Finset.sum_congr rfl
           intro x _
           rw [Finset.mul_sum]
-
-/-- The row sums of the second eigenmatrix are `|X|` in row zero and zero in every other row. -/
-private theorem sum_dualEigenmatrix_row {rel : X → X → Fin (d + 1)}
-    (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ}
-    (hE : IsPrimitiveIdempotents rel E) (i : Fin (d + 1)) :
-    ∑ j, dualEigenmatrix rel E i j =
-      if i = 0 then (Fintype.card X : ℝ) else 0 := by
-  have hQP := congrArg (fun M : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ => M i 0)
-    (dualEigenmatrix_mul_eigenmatrix_eq_card_smul_one h hE)
-  simpa [Matrix.mul_apply, eigenmatrix_apply_zero_right h hE, Matrix.smul_apply,
-    Matrix.one_apply, smul_eq_mul, eq_comm] using hQP
 
 omit [DecidableEq X] in
 /-- If `M` is a symmetric idempotent and `B` is positive semidefinite, then the entrywise
@@ -224,7 +228,7 @@ private theorem delsarteMatrix_trace {rel : X → X → Fin (d + 1)}
           a i * (∑ j, dualEigenmatrix rel E i j) := by
           simp_rw [Finset.mul_sum]
     _ = 1 := by
-          simp_rw [sum_dualEigenmatrix_row h hE]
+          simp_rw [sum_dualEigenmatrix_apply h hE]
           have hsum : ∑ i, a i * (if i = 0 then (Fintype.card X : ℝ) else 0) =
               a 0 * (Fintype.card X : ℝ) := by
             rw [Finset.sum_eq_single 0]
@@ -396,10 +400,12 @@ private theorem sum_dualEigenmatrix_nonneg_of_posSemidef {rel : X → X → Fin 
     lt_of_le_of_ne (Nat.cast_nonneg _) (Ne.symm h.natCast_card_ne_zero)
   exact nonneg_of_mul_nonneg_right hp (inv_pos.mpr hcardpos)
 
+omit [DecidableEq X] in
 /-- The zero entry of the vector `a i = ∑ x, ∑ y, A_i x y * B x y` is the trace of `B`. -/
 private theorem zero_eq_trace_of_matrix {rel : X → X → Fin (d + 1)}
     (h : IsAssocScheme rel) (B : Matrix X X ℝ) :
     (∑ x, ∑ y, adjMat rel 0 x y * B x y) = B.trace := by
+  classical
   simp only [h.adjMat_zero, Matrix.trace, Matrix.diag]
   refine Finset.sum_congr rfl fun x _ => ?_
   simp [Matrix.one_apply]
@@ -471,7 +477,7 @@ private theorem sum_le_card_of_isDelsarteFeasible {rel : X → X → Fin (d + 1)
             refine Finset.sum_congr rfl fun i _ => ?_
             rw [Finset.mul_sum]
       _ = ∑ i, a i * (if i = 0 then (Fintype.card X : ℝ) else 0) := by
-            simp_rw [sum_dualEigenmatrix_row h hE]
+            simp_rw [sum_dualEigenmatrix_apply h hE]
       _ = a 0 * (Fintype.card X : ℝ) := by
             rw [Finset.sum_eq_single 0]
             · simp
@@ -485,74 +491,16 @@ private theorem sum_le_card_of_isDelsarteFeasible {rel : X → X → Fin (d + 1)
   rwa [← h0, hsumQ] at hle
 
 omit [DecidableEq X] in
-omit [Fintype X] [DecidableEq X] in
-/-- The constraint that selected nonzero classes have zero coefficient is closed. -/
-private theorem isClosed_setOf_forall_eq_zero (R : Finset (Fin (d + 1))) :
-    IsClosed {a : Fin (d + 1) → ℝ | ∀ i ∈ R, i ≠ 0 → a i = 0} := by
-  have hper : ∀ i : Fin (d + 1),
-      IsClosed {a : Fin (d + 1) → ℝ | i ∈ R → i ≠ 0 → a i = 0} := by
-    intro i
-    by_cases hiR : i ∈ R <;> by_cases hi0 : i = 0
-    · have : {a : Fin (d + 1) → ℝ | i ∈ R → i ≠ 0 → a i = 0} = Set.univ := by
-        ext a
-        simp [hi0]
-      rw [this]
-      exact isClosed_univ
-    · have : {a : Fin (d + 1) → ℝ | i ∈ R → i ≠ 0 → a i = 0} = {a | a i = 0} := by
-        ext a
-        simp [hiR, hi0]
-      rw [this]
-      exact isClosed_eq (continuous_apply i) continuous_const
-    · have : {a : Fin (d + 1) → ℝ | i ∈ R → i ≠ 0 → a i = 0} = Set.univ := by
-        ext a
-        simp [hiR]
-      rw [this]
-      exact isClosed_univ
-    · have : {a : Fin (d + 1) → ℝ | i ∈ R → i ≠ 0 → a i = 0} = Set.univ := by
-        ext a
-        simp [hiR]
-      rw [this]
-      exact isClosed_univ
-  convert isClosed_iInter hper using 1
-  ext a
-  simp
-
-omit [DecidableEq X] in
-/-- The constraint that all coordinates of the transform `aQ` are nonnegative is closed. -/
-private theorem isClosed_setOf_dual_nonneg (rel : X → X → Fin (d + 1))
-    (E : Fin (d + 1) → Matrix X X ℝ) :
-    IsClosed {a : Fin (d + 1) → ℝ |
-      ∀ j, 0 ≤ ∑ i, a i * dualEigenmatrix rel E i j} := by
-  have hcont (j : Fin (d + 1)) : Continuous (fun a : Fin (d + 1) → ℝ =>
-      ∑ i, a i * dualEigenmatrix rel E i j) := by
-    refine continuous_finsetSum Finset.univ fun i _ => ?_
-    exact (continuous_apply i).mul continuous_const
-  convert isClosed_iInter (fun j : Fin (d + 1) =>
-    isClosed_le (continuous_const : Continuous fun _ : Fin (d + 1) → ℝ => (0 : ℝ))
-      (hcont j)) using 1
-  ext a
-  simp
-
-omit [DecidableEq X] in
 /-- The Delsarte feasible set is closed. -/
 private theorem isClosed_delsarteFeasible {rel : X → X → Fin (d + 1)}
     {E : Fin (d + 1) → Matrix X X ℝ} (R : Finset (Fin (d + 1))) :
     IsClosed {a : Fin (d + 1) → ℝ | IsDelsarteFeasible rel E R a} := by
-  classical
-  have h1 : IsClosed {a : Fin (d + 1) → ℝ | a 0 = 1} :=
-    isClosed_eq (continuous_apply 0) continuous_const
-  have h2 : IsClosed {a : Fin (d + 1) → ℝ | ∀ i, 0 ≤ a i} := by
-    convert isClosed_iInter (fun i : Fin (d + 1) =>
-      isClosed_le (continuous_const : Continuous fun _ : Fin (d + 1) → ℝ => (0 : ℝ))
-        (continuous_apply i)) using 1
-    ext a
-    simp
-  have h3 := isClosed_setOf_forall_eq_zero (d := d) R
-  have h4 := isClosed_setOf_dual_nonneg rel E
-  have h := h1.inter (h2.inter (h3.inter h4))
-  convert h using 1
-  ext a
-  simp [IsDelsarteFeasible]
+  simp only [IsDelsarteFeasible, Set.ofPred_and, Set.ofPred_forall]
+  exact (isClosed_eq (continuous_apply 0) continuous_const).inter <|
+    (isClosed_iInter fun i => isClosed_le continuous_const (continuous_apply i)).inter <|
+    (isClosed_iInter fun i => isClosed_iInter fun _ => isClosed_iInter fun _ =>
+      isClosed_eq (continuous_apply i) continuous_const).inter <|
+    isClosed_iInter fun j => isClosed_le continuous_const (by fun_prop)
 
 /-- The Delsarte feasible set is compact. -/
 private theorem isCompact_delsarteFeasible {rel : X → X → Fin (d + 1)}
@@ -625,8 +573,6 @@ theorem isGreatest_thetaPrime_classGraph {rel : X → X → Fin (d + 1)} (h : Is
   let T : Set ℝ := {s : ℝ | ∃ B : Matrix X X ℝ, B.PosSemidef ∧ B.trace = 1 ∧
     (∀ x y, G.Adj x y → B x y = 0) ∧ (∀ x y, 0 ≤ B x y) ∧
       ∑ x, ∑ y, B x y = s}
-  let P : Set ℝ := {s : ℝ | ∃ a : Fin (d + 1) → ℝ,
-    IsDelsarteFeasible rel E R a ∧ ∑ i, a i = s}
   obtain ⟨v, hLP⟩ := exists_isGreatest_delsarteFeasible h hE R
   obtain ⟨a₀, ha₀, hv⟩ := hLP.1
   subst v
@@ -650,7 +596,3 @@ theorem isGreatest_thetaPrime_classGraph {rel : X → X → Fin (d + 1)} (h : Is
   exact ⟨hT, hLP⟩
 
 end TauCeti
-
-end
-
-end
