@@ -111,6 +111,23 @@ theorem configurationCrossRatio_coinvariantsWord (s : Fin 4 ↪ ℙ F (Fin 2 →
       1 ⊗ₜ preBlochSymbol ((s 0).crossRatio (s 1) (s 2) (s 3)) :=
   coinvariantsDesc_coinvariantsWord _ _ s
 
+/-- A linear map on the coinvariants of the quadruples, given on their classes by a function `g` of
+the cross-ratio, takes the boundary of a quintuple to the alternating sum of the values of `g` at
+the cross-ratios of its five faces. -/
+private theorem map_d_coinvariantsWord {M : Type*} [AddCommGroup M] [Module k M]
+    (φ : (coinvariants k (GL (Fin 2) F) (ℙ F (Fin 2 → F))).X 3 →ₗ[k] M) {g : F → M}
+    (hφ : ∀ t : Fin 4 ↪ ℙ F (Fin 2 → F),
+      φ (coinvariantsWord k _ t) = g ((t 0).crossRatio (t 1) (t 2) (t 3)))
+    (s : Fin 5 ↪ ℙ F (Fin 2 → F)) :
+    φ (((coinvariants k (GL (Fin 2) F) (ℙ F (Fin 2 → F))).d 4 3).hom (coinvariantsWord k _ s)) =
+      g ((s 1).crossRatio (s 2) (s 3) (s 4)) - g ((s 0).crossRatio (s 2) (s 3) (s 4)) +
+          g ((s 0).crossRatio (s 1) (s 3) (s 4)) - g ((s 0).crossRatio (s 1) (s 2) (s 4)) +
+        g ((s 0).crossRatio (s 1) (s 2) (s 3)) := by
+  rw [coinvariants_d_coinvariantsWord, map_sum]
+  refine (Fin.sum_univ_five _).trans ?_
+  simp only [map_zsmul, hφ, configurationFace_apply]
+  simp [Fin.succAbove, sub_eq_add_neg]
+
 variable (F)
 
 /-- The symbols of the cross-ratios vanish on boundaries, by the projective five-term relation. -/
@@ -121,10 +138,9 @@ theorem configurationCrossRatio_comp_d :
   have h := congrArg (TensorProduct.mk ℤ k (preBloch F) 1)
     (preBlochSymbol_crossRatio_fiveTerm s.injective)
   simp only [map_add, map_sub, map_zero, TensorProduct.mk_apply] at h
-  rw [LinearMap.comp_apply, coinvariants_d_coinvariantsWord, map_sum, LinearMap.zero_apply, ← h]
-  refine (Fin.sum_univ_five _).trans ?_
-  simp only [map_zsmul, configurationCrossRatio_coinvariantsWord, configurationFace_apply]
-  simp [Fin.succAbove, sub_eq_add_neg]
+  rw [LinearMap.comp_apply, LinearMap.zero_apply, ← h]
+  exact map_d_coinvariantsWord k _ (g := fun x ↦ 1 ⊗ₜ preBlochSymbol x)
+    (configurationCrossRatio_coinvariantsWord k) s
 
 open scoped Classical in
 /-- The homology class of the quadruple `(0, ∞, 1, x)`, modulo boundaries, and `0` when `x` is `0`
@@ -161,15 +177,11 @@ private theorem symbolClass_fiveTerm {x y : F} (h : IsFiveTermAdmissible x y) :
     (preBlochFiveTerm_eq_crossRatio hx0 hy0 hxy)
   rw [preBlochFiveTerm_def] at key
   simp only [map_add, map_sub, hlift] at key
-  have hd : Submodule.mkQ (LinearMap.range _)
-      (((coinvariants k (GL (Fin 2) F) (ℙ F (Fin 2 → F))).d 4 3).hom
-        (coinvariantsWord k (GL (Fin 2) F) h.zeroInftyOneEmbedding)) = 0 :=
-    (Submodule.Quotient.mk_eq_zero _).2 (LinearMap.mem_range_self _ _)
-  rw [coinvariants_d_coinvariantsWord, map_sum] at hd
-  rw [key, ← hd]
-  refine Eq.trans ?_ (Fin.sum_univ_five _).symm
-  simp only [map_zsmul, Submodule.mkQ_apply, ← symbolClass_crossRatio, configurationFace_apply]
-  simp [Fin.succAbove, sub_eq_add_neg]
+  have hd := map_d_coinvariantsWord k (Submodule.mkQ (LinearMap.range _))
+    (fun t ↦ (symbolClass_crossRatio k t).symm) h.zeroInftyOneEmbedding
+  rw [Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero _).2 (LinearMap.mem_range_self _ _)] at hd
+  rw [key, hd]
+  simp
 
 variable (F)
 

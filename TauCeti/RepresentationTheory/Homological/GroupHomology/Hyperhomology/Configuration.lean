@@ -104,9 +104,7 @@ instance isIso_groupHyperhomologyAugmentation [Infinite X] (n : ℕ) :
 of the ordered configurations of `X` modulo `G`: the inverse of the augmentation
 `H_n(G; C_*(X)) ⟶ H_n(G, k)`, followed by the map from hyperhomology to coinvariants. -/
 def groupHomologyToCoinvariants [Infinite X] (n : ℕ) :
-    groupHomology (Rep.trivial k G k) n ⟶
-      (((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).obj
-        (configurationComplex k G X)).homology n :=
+    groupHomology (Rep.trivial k G k) n ⟶ (coinvariants k G X).homology n :=
   inv (groupHyperhomologyAugmentation k G X n) ≫
     (configurationComplex k G X).groupHyperhomologyToCoinvariants n
 
@@ -120,9 +118,7 @@ lemma groupHyperhomologyAugmentation_comp_groupHomologyToCoinvariants [Infinite 
 
 /-- The augmentation `H_0(C_*(X)_G) ⟶ k_G`, sending the class of a point to the class of `1`. -/
 def homologyZeroCoinvariantsAugmentation :
-    (((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).obj
-        (configurationComplex k G X)).homology 0 ⟶
-      (Rep.coinvariantsFunctor k G).obj (Rep.trivial k G k) :=
+    (coinvariants k G X).homology 0 ⟶ (Rep.coinvariantsFunctor k G).obj (Rep.trivial k G k) :=
   homologyMap (((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).map (εToSingle₀ k G X)) 0 ≫
     homologyMap ((singleMapHomologicalComplex (Rep.coinvariantsFunctor k G) _ 0).hom.app
       (Rep.trivial k G k)) 0 ≫ (singleObjHomologySelfIso (ComplexShape.down ℕ) 0 _).hom
@@ -130,8 +126,7 @@ def homologyZeroCoinvariantsAugmentation :
 /-- The augmentation of `H_0(C_*(X)_G)` is induced by the augmentation of the permutation
 representation on the words of length `1`, which sends every word to `1`. -/
 lemma pOpcycles_comp_homologyZeroCoinvariantsAugmentation :
-    (((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).obj
-        (configurationComplex k G X)).pOpcycles 0 ≫
+    (coinvariants k G X).pOpcycles 0 ≫
         (ChainComplex.isoHomologyι₀ _).inv ≫ homologyZeroCoinvariantsAugmentation k G X =
       (Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X 0) ≫
         permutationAugmentation k G (Fin 1 ↪ X)) := by
@@ -154,21 +149,16 @@ lemma homologyZeroCoinvariantsAugmentation_apply [Nonempty X]
   have h : (coinvariants k G X).homologyπ 0 ≫ homologyZeroCoinvariantsAugmentation k G X =
       (coinvariants k G X).iCycles 0 ≫ (Rep.coinvariantsFunctor k G).map
         (eqToHom (configurationComplex_X k G X 0) ≫ permutationAugmentation k G (Fin 1 ↪ X)) := by
-    have hπ (K : ChainComplex (ModuleCat k) ℕ) {M : ModuleCat k} (f : K.homology 0 ⟶ M) :
-        K.homologyπ 0 ≫ f = K.iCycles 0 ≫ K.pOpcycles 0 ≫ K.isoHomologyι₀.inv ≫ f := by
-      rw [← homology_π_ι_assoc]
-      simp
-    exact (hπ _ _).trans
-      (congrArg _ (pOpcycles_comp_homologyZeroCoinvariantsAugmentation k G X))
+    rw [ChainComplex.homologyπ_zero_eq_iCycles_comp_pOpcycles_comp_isoHomologyι₀_inv,
+      Category.assoc, Category.assoc, pOpcycles_comp_homologyZeroCoinvariantsAugmentation]
   have hw : ((Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X 0) ≫
       permutationAugmentation k G (Fin 1 ↪ X))).hom =
       Representation.Coinvariants.mk (Rep.trivial k G k).ρ ∘ₗ
         coinvariantsDesc G (fun _ ↦ (1 : k)) (fun _ _ ↦ rfl) := by
     refine coinvariants_X_hom_ext fun w ↦ ?_
-    rw [LinearMap.comp_apply, coinvariantsDesc_coinvariantsWord, coinvariantsWord_def,
-      ← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← Functor.map_comp, eqToHom_trans_assoc,
-      eqToHom_refl, Category.id_comp, Rep.coinvariantsFunctor_map_hom,
-      Representation.Coinvariants.map_mk]
+    rw [Functor.map_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
+      coinvariantsFunctor_map_eqToHom_coinvariantsWord, coinvariantsDesc_coinvariantsWord,
+      Rep.coinvariantsFunctor_map_hom, Representation.Coinvariants.map_mk]
     exact congrArg _ ((permutationAugmentation_apply k G _ _).trans
       (by rw [← MonoidAlgebra.basis_apply, Module.Basis.sumCoords_self_apply]))
   rw [coinvariantsHomologyZeroEquiv_moduleCatKerHomologyClass, moduleCatKerHomologyClass_apply,

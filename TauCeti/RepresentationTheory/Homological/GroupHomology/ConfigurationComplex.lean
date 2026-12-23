@@ -761,6 +761,18 @@ theorem coinvariantsWord_def {n : ℕ} (w : Fin (n + 1) ↪ X) :
         (Coinvariants.mk (ofMulAction k G (Fin (n + 1) ↪ X)) (single w 1)) :=
   (rfl)
 
+variable (G) in
+/-- The identification `configurationComplex_X` of the terms carries the class of `w` to the class of
+the basis chain `single w 1`. -/
+theorem coinvariantsFunctor_map_eqToHom_coinvariantsWord {n : ℕ} (w : Fin (n + 1) ↪ X) :
+    ((Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X n))).hom
+        (coinvariantsWord k G w) =
+      Coinvariants.mk (ofMulAction k G (Fin (n + 1) ↪ X)) (single w 1) := by
+  have h : (Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X n).symm) ≫
+      (Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X n)) = 𝟙 _ := by
+    simp [← Functor.map_comp]
+  exact congr($(h).hom (Coinvariants.mk _ (single w 1)))
+
 /-- Translating a word does not change its class in the coinvariants. -/
 @[simp]
 theorem coinvariantsWord_smul {n : ℕ} (g : G) (w : Fin (n + 1) ↪ X) :
@@ -793,19 +805,15 @@ its faces. -/
 theorem coinvariants_d_coinvariantsWord {n : ℕ} (w : Fin (n + 2) ↪ X) :
     ((coinvariants k G X).d (n + 1) n).hom (coinvariantsWord k G w) =
       ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • coinvariantsWord k G (configurationFace G X i w) := by
-  have h : (Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X (n + 1)).symm) ≫
-      (coinvariants k G X).d (n + 1) n =
-      (Rep.coinvariantsFunctor k G).map (configurationDifferential k G X (n + 1)) ≫
-        (Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X n).symm) := by
+  have h : (coinvariants k G X).d (n + 1) n =
+      (Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X (n + 1))) ≫
+        (Rep.coinvariantsFunctor k G).map (configurationDifferential k G X (n + 1)) ≫
+          (Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X n).symm) := by
     simp [coinvariants, ← Functor.map_comp]
-  have h' := congr($(h).hom (Coinvariants.mk _ (single w 1)))
-  rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply] at h'
-  have hd : ((Rep.coinvariantsFunctor k G).map (configurationDifferential k G X (n + 1))).hom
-      (Coinvariants.mk _ (single w 1)) = ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) •
-        Coinvariants.mk _ (single (configurationFace G X i w) 1) := by
-    rw [Rep.coinvariantsFunctor_map_hom, Coinvariants.map_mk, configurationDifferential_single]
-    simp only [map_sum, map_zsmul]
-  rw [coinvariantsWord, h', hd]
+  rw [h, ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
+    coinvariantsFunctor_map_eqToHom_coinvariantsWord,
+    Rep.coinvariantsFunctor_map_hom (f := configurationDifferential k G X (n + 1)),
+    Coinvariants.map_mk, configurationDifferential_single]
   simp only [map_sum, map_zsmul, coinvariantsWord]
 
 variable {k} {M : Type*} [AddCommGroup M] [Module k M]
@@ -825,12 +833,7 @@ def coinvariantsDesc {n : ℕ} (f : (Fin (n + 1) ↪ X) → M) (hf : ∀ (g : G)
 theorem coinvariantsDesc_coinvariantsWord {n : ℕ} (f : (Fin (n + 1) ↪ X) → M)
     (hf : ∀ (g : G) w, f (g • w) = f w) (w : Fin (n + 1) ↪ X) :
     coinvariantsDesc G f hf (coinvariantsWord k G w) = f w := by
-  have h : (Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X n).symm) ≫
-      (Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X n)) = 𝟙 _ := by
-    simp [← Functor.map_comp]
-  have h' := congr($(h).hom (Coinvariants.mk _ (single w 1)))
-  rw [ModuleCat.hom_comp, LinearMap.comp_apply] at h'
-  rw [coinvariantsDesc, coinvariantsWord, LinearMap.comp_apply, h']
+  rw [coinvariantsDesc, LinearMap.comp_apply, coinvariantsFunctor_map_eqToHom_coinvariantsWord]
   simp
 
 /-- Linear maps out of `C_n(X)_G` agreeing on the classes of the words are equal. -/
@@ -958,28 +961,28 @@ private theorem sub_smul_coinvariantsWord_mem_range (w : Fin 1 ↪ X) (c : (coin
   rw [coinvariants_d_coinvariantsWord, Fin.sum_univ_two, configurationFace_zero_cons, h]
   simp [sub_eq_add_neg]
 
+/-- The augmentation of the chains of degree `0` vanishes on boundaries. -/
+private theorem coinvariantsDesc_one_comp_d :
+    coinvariantsDesc (X := X) (n := 0) G (fun _ ↦ (1 : k)) (fun _ _ ↦ rfl) ∘ₗ
+      ((coinvariants k G X).d 1 0).hom = 0 :=
+  coinvariants_X_hom_ext fun v ↦ by
+    rw [LinearMap.comp_apply, coinvariants_d_coinvariantsWord, map_sum]
+    simp [Fin.sum_univ_two]
+
 /-- For nonempty `X`, the homology `H_0(C_*(X)_G)` is `k`, by the augmentation sending the class of
 every point to `1`. The action need not be transitive. -/
 def coinvariantsHomologyZeroEquiv [Nonempty X] : (coinvariants k G X).homology 0 ≃ₗ[k] k :=
+  let w : Fin 1 ↪ X := Equiv.embeddingUnique.symm (Classical.arbitrary X)
   (coinvariants k G X).homologyLinearEquivOfSurjective (n := 0) (m := 0) (p := 1) (by simp)
     (by simp) (coinvariantsDesc G (fun _ ↦ (1 : k)) (fun _ _ ↦ rfl) ∘ₗ Submodule.subtype _)
-    (fun r ↦ by
-      obtain ⟨x⟩ := ‹Nonempty X›
-      let w : Fin 1 ↪ X := ⟨fun _ ↦ x, Function.injective_of_subsingleton _⟩
-      exact ⟨⟨r • coinvariantsWord k G w, by simp⟩, by simp⟩)
+    (fun r ↦ ⟨⟨r • coinvariantsWord k G w, by simp⟩, by simp⟩)
     (fun z ↦ by
-      obtain ⟨x⟩ := ‹Nonempty X›
-      let w : Fin 1 ↪ X := ⟨fun _ ↦ x, Function.injective_of_subsingleton _⟩
       rw [LinearMap.comp_apply, Submodule.subtype_apply]
       refine ⟨fun hz ↦ ?_, ?_⟩
       · have h := sub_smul_coinvariantsWord_mem_range k G X w z
         rwa [hz, zero_smul, sub_zero] at h
       · rintro ⟨c, hc⟩
-        have h : coinvariantsDesc (X := X) (n := 0) G (fun _ ↦ (1 : k)) (fun _ _ ↦ rfl) ∘ₗ
-            ((coinvariants k G X).d 1 0).hom = 0 := coinvariants_X_hom_ext fun v ↦ by
-          rw [LinearMap.comp_apply, coinvariants_d_coinvariantsWord, map_sum]
-          simp [Fin.sum_univ_two]
-        rw [← hc, ← LinearMap.comp_apply, h, LinearMap.zero_apply])
+        rw [← hc, ← LinearMap.comp_apply, coinvariantsDesc_one_comp_d, LinearMap.zero_apply])
 
 /-- The isomorphism `H_0(C_*(X)_G) ≃ k` sends the homology class of a chain to its augmentation. -/
 @[simp]
