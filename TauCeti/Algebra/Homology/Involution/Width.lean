@@ -71,7 +71,7 @@ theorem exactAt_formDualComplex_iff (K : ChainComplex (ModuleCat.{u} R) ℤ) (p 
   have := hJ.finite
   have := hJ.projective
   rw [J.exactAt_formDualComplex_iff K p]
-  have := J.isGenerator hJ.bijective_secondAction
+  have := hJ.isGenerator
   exact ⟨ChainComplex.exactAt_linearYonedaObj_of_isGenerator (Y := .of R M) (Z := .of R R),
     ChainComplex.exactAt_linearYonedaObj_of_isGenerator (Y := .of R R) (Z := .of R M)⟩
 

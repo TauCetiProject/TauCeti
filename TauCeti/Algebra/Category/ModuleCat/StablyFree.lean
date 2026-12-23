@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Module.StablyFree.Basic
+public import TauCeti.Algebra.Category.ModuleCat.FreeFinite
 public import TauCeti.CategoryTheory.ObjectProperty.Stably
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.RingTheory.Finiteness.Prod
@@ -18,7 +19,7 @@ import TauCeti.Algebra.Module.StablyFree.Prod
 
 The finitely generated stably free modules over a ring `R` are the objects of `ModuleCat R` which
 are stably in the class of finitely generated free modules
-(`ModuleCat.stably_finite_free`). They are closed under cancellation: if `M × N` and `N` are
+(`ModuleCat.stably_isFreeFiniteModule`). They are closed under cancellation: if `M × N` and `N` are
 finitely generated stably free, then so is `M`
 (`ModuleCat.isClosedUnderCancellation_finite_isStablyFree`). They are in general not stable under
 retracts, since every finitely generated projective module is a retract of a finitely generated free
@@ -54,13 +55,16 @@ instance isClosedUnderCancellation_finite_isStablyFree :
 
 /-- **Stably free modules**: a module is stably in the class of finitely generated free modules if
 and only if it is finitely generated and stably free. -/
-theorem stably_finite_free :
-    ObjectProperty.stably (fun M : ModuleCat.{u} R ↦ Module.Finite R M ∧ Free R M) =
+theorem stably_isFreeFiniteModule :
+    (TauCeti.isFreeFiniteModule.{u} R).stably =
       fun M : ModuleCat.{u} R ↦ Module.Finite R M ∧ IsStablyFree R M := by
-  refine le_antisymm (ObjectProperty.stably_le fun _ h ↦ have := h.2; ⟨h.1, inferInstance⟩) ?_
+  refine le_antisymm (ObjectProperty.stably_le fun M hM ↦ ?_) ?_
+  · obtain ⟨_, _⟩ := TauCeti.isFreeFiniteModule_iff.1 hM
+    exact ⟨inferInstance, inferInstance⟩
   rintro M ⟨_, _⟩
   obtain ⟨N, _, _, _, _, _⟩ := IsStablyFree.exist_free_prod R M
-  exact (ObjectProperty.stably_iff _).2 ⟨of R N, of R (M × N), ⟨inferInstance, inferInstance⟩,
-    ⟨inferInstance, inferInstance⟩, ⟨biprodIsoProd M (of R N)⟩⟩
+  exact (ObjectProperty.stably_iff _).2 ⟨of R N, of R (M × N),
+    TauCeti.isFreeFiniteModule_iff.2 ⟨inferInstance, inferInstance⟩,
+    TauCeti.isFreeFiniteModule_iff.2 ⟨inferInstance, inferInstance⟩, ⟨biprodIsoProd M (of R N)⟩⟩
 
 end ModuleCat

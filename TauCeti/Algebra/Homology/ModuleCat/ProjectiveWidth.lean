@@ -274,7 +274,8 @@ theorem exists_homotopyEquiv_finite_isStablyFree_iff (K : ChainComplex (ModuleCa
 Let `𝒞` be a class of finitely generated projective modules which is closed under binary products.
 If the terms of `K` are stably in `𝒞`, for instance in `𝒞`, then the models can be chosen with terms
 stably in `𝒞`. The projective and the stably free models are the cases of all finitely generated
-projective modules and of the finitely generated free modules (`ModuleCat.stably_finite_free`).
+projective modules and of the finitely generated free modules
+(`ModuleCat.stably_isFreeFiniteModule`).
 -/
 
 /-- **Models of bounded width stably in a class.** Let `𝒞` be a class of finitely generated

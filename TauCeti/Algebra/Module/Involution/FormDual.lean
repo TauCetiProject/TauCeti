@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.Generator
 public import TauCeti.Algebra.Module.Involution
 public import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
@@ -18,9 +17,8 @@ second defines scalar multiplication on `D P`. Evaluation into `D (D P)` therefo
 `J` to the value of a functional.
 
 When the second action identifies `R` with `End_R(M)`, `formDualEvalEquiv` identifies a
-finite projective with its coefficient bidual, using `TauCeti.exists_sum_dual_smul_eq`. If moreover
-`M` is finitely generated projective, then it is a generator of the category of `R`-modules
-(`isGenerator`). The transpose `formTranspose` exchanges the arguments of a pairing and applies `J`.
+finite projective with its coefficient bidual, using `TauCeti.exists_sum_dual_smul_eq`.
+The transpose `formTranspose` exchanges the arguments of a pairing and applies `J`.
 These constructions allow comparison with duality over the opposite ring. For the identity
 involution on a commutative semiring, the coefficient dual is the ordinary dual
 (`formDualTrivialEquiv`).
@@ -273,27 +271,6 @@ theorem formDualEval_formDualEvalEquiv_symm (h : Function.Bijective J.secondActi
     (F : J.FormDual (J.FormDual P)) :
     J.formDualEval P ((J.formDualEvalEquiv h).symm F) = F :=
   (J.formDualEvalEquiv h).apply_symm_apply F
-
-omit [Module.Finite R P] [Module.Projective R P] in
-/-- **An invertible coefficient is a generator.** If `M` is finitely generated projective and the
-second action identifies `R` with `End_R(M)`, then `M` is a generator of the category of
-`R`-modules; so `R` is a direct summand of a finite power of `M`. -/
-theorem isGenerator [Module.Finite R M] [Module.Projective R M]
-    (h : Function.Bijective J.secondAction) : TauCeti.Module.IsGenerator R M := by
-  -- The second action is an isomorphism `R ≃ Hom_R(M, M)` for the second action on the target. A
-  -- dual basis writes the identity of `M` as a sum of rank-one maps, which depend linearly on `m`.
-  let e : R ≃ₗ[R] J.FormDual M := .ofBijective
-    { toFun r := ofLinearMap J (J.secondAction r)
-      map_add' _ _ := by simp
-      map_smul' _ _ := by ext; simp }
-    ((ofLinearMap J).bijective.comp h)
-  have he : e 1 = ofLinearMap J .id := congrArg (ofLinearMap J) (map_one J.secondAction)
-  obtain ⟨n, b, ψ, hb⟩ := exists_sum_dual_smul_eq (R := R) (M := M)
-  refine ⟨n, fun j ↦ e.symm ∘ₗ J.formDualRankOne (ψ j), fun j ↦ J (b j), ?_⟩
-  have := J.sum_formDualRankOne_eq hb (ofLinearMap J .id)
-  simp only [ofLinearMap_apply, LinearMap.id_apply] at this
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← map_sum, this, ← he,
-    e.symm_apply_apply]
 
 /-- Restriction to the rank-one family of `φ` recovers the second action of the value of
 `φ` on the vector represented by `F`. -/
