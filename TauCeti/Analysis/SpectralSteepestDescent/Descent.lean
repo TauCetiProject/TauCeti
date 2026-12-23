@@ -116,12 +116,13 @@ theorem spectral_descent_polarFactor_nuclear_div (hL₀ : 0 < L)
       ‖fderiv ℝ f y - fderiv ℝ f W‖ ≤ L * ‖y - W‖) :
     f (W - (nuclear ℝ E F G / L) • LinearMap.toContinuousLinearMap G.polarFactor) ≤
       f W - nuclear ℝ E F G ^ 2 / (2 * L) := by
-  have h := spectral_descent_polarFactor (div_nonneg (apply_nonneg _ G) hL₀.le) hL₀.le hG hf hL
-  have hcalc : f W - nuclear ℝ E F G / L * nuclear ℝ E F G + L / 2 * (nuclear ℝ E F G / L) ^ 2 =
-      f W - nuclear ℝ E F G ^ 2 / (2 * L) := by
-    field_simp
-    ring
-  exact h.trans hcalc.le
+  have hU : ‖LinearMap.toContinuousLinearMap G.polarFactor‖ ≤ 1 := by
+    rw [← opNorm_apply]
+    exact G.opNorm_polarFactor_le_one
+  have hc : nuclear ℝ E F G ≤ fderiv ℝ f W (LinearMap.toContinuousLinearMap G.polarFactor) := by
+    rw [hG, LinearMap.coe_toContinuousLinearMap, G.traceInner_polarFactor]
+  simpa using apply_sub_div_smul_le_of_le_fderiv_apply hL₀.le (apply_nonneg _ G) hU hc
+    (by simpa using hf) (by simpa using hL)
 
 /-- **Steepest descent along the five-step Muon direction.** Let `G` be the gradient of `f` at `W`
 for the trace pairing, with every nonzero singular value of `G` at least `‖G‖_F / 270`, and let

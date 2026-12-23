@@ -59,6 +59,19 @@ theorem norm_fderiv_eq_nuclear (G : Matrix m n ℝ) {W : Matrix m n ℝ}
   G.norm_eq_nuclear_of_forall_apply_eq_trace_conjTranspose_mul fun Z ↦ by
     rw [hG, conjTranspose_eq_transpose_of_trivial]
 
+/-- The polar factor of a real matrix has `ℓ²` operator norm at most `1`. -/
+private theorem norm_polarFactor_le_one (G : Matrix m n ℝ) : ‖G.polarFactor‖ ≤ 1 := by
+  rw [← opNorm_toEuclideanLin, toEuclideanLin_polarFactor]
+  exact G.toEuclideanLin.opNorm_polarFactor_le_one
+
+/-- The trace pairing of a real matrix with its polar factor is its nuclear norm. -/
+private theorem trace_transpose_mul_polarFactor (G : Matrix m n ℝ) :
+    (Gᵀ * G.polarFactor).trace =
+      nuclear ℝ (EuclideanSpace ℝ n) (EuclideanSpace ℝ m) G.toEuclideanLin := by
+  have h := G.toEuclideanLin.trace_adjoint_comp_polarFactor
+  rwa [← toEuclideanLin_polarFactor, trace_adjoint_comp_toEuclideanLin,
+    conjTranspose_eq_transpose_of_trivial] at h
+
 /-- **Spectral steepest descent for matrices.** Let `G` be the gradient of `f` at `W` for the
 trace pairing, `fderiv ℝ f W Z = tr (Gᵀ Z)`, and let the derivative of `f` be `L`-Lipschitz, with
 `L ≥ 0`, along the segment from `W` to `W - η D`, for a step size `η ≥ 0`. If the `ℓ²` operator
@@ -90,16 +103,10 @@ theorem spectral_descent_polarFactor (G : Matrix m n ℝ) {W : Matrix m n ℝ} (
     f (W - η • G.polarFactor) ≤
       f W - η * nuclear ℝ (EuclideanSpace ℝ n) (EuclideanSpace ℝ m) G.toEuclideanLin +
         L / 2 * η ^ 2 := by
-  have hU : ‖G.polarFactor‖ ≤ 1 := by
-    rw [← opNorm_toEuclideanLin, toEuclideanLin_polarFactor]
-    exact G.toEuclideanLin.opNorm_polarFactor_le_one
   have hκ : 1 * nuclear ℝ (EuclideanSpace ℝ n) (EuclideanSpace ℝ m) G.toEuclideanLin ≤
       (Gᵀ * G.polarFactor).trace := by
-    have h := G.toEuclideanLin.trace_adjoint_comp_polarFactor
-    rw [← toEuclideanLin_polarFactor, trace_adjoint_comp_toEuclideanLin,
-      conjTranspose_eq_transpose_of_trivial] at h
-    simp [h]
-  simpa using G.spectral_descent hη hL₀ hG hU hκ hf hL
+    rw [one_mul, trace_transpose_mul_polarFactor]
+  simpa using G.spectral_descent hη hL₀ hG (norm_polarFactor_le_one G) hκ hf hL
 
 /-- **Steepest descent for matrices with step size `‖G‖₁ / L`.** Let `G` be the gradient of `f`
 at `W` for the trace pairing, `fderiv ℝ f W Z = tr (Gᵀ Z)`, let `L > 0`, and let the derivative
@@ -119,11 +126,10 @@ theorem spectral_descent_polarFactor_nuclear_div (G : Matrix m n ℝ) {W : Matri
     f (W - (nuclear ℝ (EuclideanSpace ℝ n) (EuclideanSpace ℝ m) G.toEuclideanLin / L) •
         G.polarFactor) ≤
       f W - nuclear ℝ (EuclideanSpace ℝ n) (EuclideanSpace ℝ m) G.toEuclideanLin ^ 2 / (2 * L) := by
-  set N := nuclear ℝ (EuclideanSpace ℝ n) (EuclideanSpace ℝ m) G.toEuclideanLin
-  have h := G.spectral_descent_polarFactor (div_nonneg (apply_nonneg _ _) hL₀.le) hL₀.le hG hf hL
-  have hcalc : f W - N / L * N + L / 2 * (N / L) ^ 2 = f W - N ^ 2 / (2 * L) := by
-    field_simp
-    ring
-  exact h.trans hcalc.le
+  have hc : nuclear ℝ (EuclideanSpace ℝ n) (EuclideanSpace ℝ m) G.toEuclideanLin ≤
+      fderiv ℝ f W G.polarFactor := by
+    rw [hG, trace_transpose_mul_polarFactor]
+  simpa using TauCeti.apply_sub_div_smul_le_of_le_fderiv_apply hL₀.le (apply_nonneg _ _)
+    (norm_polarFactor_le_one G) hc (by simpa using hf) (by simpa using hL)
 
 end Matrix
