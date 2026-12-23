@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 
 /-!
 # Eigenvalue enumerations of square matrices
@@ -44,6 +45,7 @@ field its values are the spectrum. See L. N. Trefethen and D. Bau,
   `Matrix.IsUpperTriangular.isEigenvalueEnumeration_diag`,
   `Matrix.IsLowerTriangular.isEigenvalueEnumeration_diag`: diagonal entries enumerate the
   eigenvalues of diagonal and triangular matrices.
+* `Matrix.IsEigenvalueEnumeration.smul`: scaling a matrix scales its eigenvalue enumerations.
 
 Analytic properties of these enumerations are developed in
 `TauCeti.Analysis.Matrix.Eigenvalues.Enumeration`.
@@ -132,6 +134,14 @@ theorem IsEigenvalueEnumeration.eval_charpoly {A : Matrix n n R} {α : n → R}
 theorem isEigenvalueEnumeration_diagonal (d : n → R) :
     (diagonal d).IsEigenvalueEnumeration d := by
   rw [isEigenvalueEnumeration_iff_charpoly_eq_prod, charpoly_diagonal]
+
+/-- Scaling a matrix scales its eigenvalue enumerations. -/
+theorem IsEigenvalueEnumeration.smul {A : Matrix n n R} {α : n → R}
+    (h : A.IsEigenvalueEnumeration α) (c : R) : (c • A).IsEigenvalueEnumeration (c • α) := by
+  have hd : A.charpoly = (diagonal α).charpoly := by
+    rw [charpoly_diagonal, isEigenvalueEnumeration_iff_charpoly_eq_prod.1 h]
+  rw [isEigenvalueEnumeration_iff_charpoly_eq_prod, charpoly_smul_congr hd, ← diagonal_smul,
+    charpoly_diagonal]
 
 /-- The diagonal entries enumerate the eigenvalues of an upper triangular matrix. -/
 theorem IsUpperTriangular.isEigenvalueEnumeration_diag [LinearOrder n] {A : Matrix n n R}
