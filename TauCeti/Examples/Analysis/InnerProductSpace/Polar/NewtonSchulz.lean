@@ -81,7 +81,6 @@ example {n : ℕ} (c : Fin n → ℝ) (k : ℕ) :
   rw [← oddStep_iterate_eq_polarFactor_comp_cfc, and_self]
   exact Function.iterate_fixed (oddStep_zero c) k
 
-
 /-- The singular values of an odd polynomial step are re-sorted: if `X` has singular values `√3`
 and `1/2` on a plane, the cubic step has singular values `g(1/2) = 11/16` and `g(√3) = 0`. -/
 example {X : E →ₗ[𝕜] F} (hE : Module.finrank 𝕜 E = 2) (h0 : X.singularValues 0 = √3)
@@ -100,20 +99,15 @@ example {X : E →ₗ[𝕜] F} (hE : Module.finrank 𝕜 E = 2) (h0 : X.singular
   rw [h0, oddScalar_cubicCoeffs_sqrt_three, abs_zero] at ha
   rw [h1, oddScalar_cubicCoeffs] at hb
   norm_num at hb
-  have hab : (π.symm ⟨0, by omega⟩ : ℕ) ≠ π.symm ⟨1, by omega⟩ := fun h ↦ by
-    simpa using π.symm.injective (Fin.ext h)
-  have hanti := (oddStep cubicCoeffs X).singularValues_antitone (zero_le_one' ℕ)
-  rcases Nat.lt_or_ge (π.symm ⟨0, by omega⟩ : ℕ) 1 with h | h
-  · -- Then `0` would be the larger singular value, contradicting the ordering.
-    have h0' : (π.symm ⟨0, by omega⟩ : ℕ) = 0 := by omega
-    have h1' : (π.symm ⟨1, by omega⟩ : ℕ) = 1 := by omega
-    rw [h0'] at ha
-    rw [h1'] at hb
-    linarith
-  · have h0' : (π.symm ⟨0, by omega⟩ : ℕ) = 1 := by omega
-    have h1' : (π.symm ⟨1, by omega⟩ : ℕ) = 0 := by omega
-    rw [h0'] at ha
-    rw [h1'] at hb
-    exact ⟨hb, ha⟩
+  -- Since the singular values decrease, the larger value `11/16` comes first.
+  have hlt : (π.symm ⟨1, by omega⟩ : ℕ) < π.symm ⟨0, by omega⟩ :=
+    (oddStep cubicCoeffs X).singularValues_antitone.reflect_lt (by rw [ha, hb]; norm_num)
+  have h0' : (π.symm ⟨0, by omega⟩ : ℕ) = 1 := by
+    have := (π.symm ⟨0, by omega⟩).isLt
+    omega
+  have h1' : (π.symm ⟨1, by omega⟩ : ℕ) = 0 := by omega
+  rw [h0'] at ha
+  rw [h1'] at hb
+  exact ⟨hb, ha⟩
 
 end TauCeti.Examples.NewtonSchulzStep

@@ -25,7 +25,8 @@ it applies to rectangular maps, including maps with nontrivial kernel. Its initi
 `(ker A)ᗮ` and its final space is `range A`.
 
 Scaling `A` by `z` multiplies `U` by the phase `z / ‖z‖`; in particular positive real multiples
-of `A` have the same polar factor and `-A` has polar factor `-U`. Since `U` is a partial isometry
+of `A` have the same polar factor, including the normalization `r⁻¹ A` by any bound `r` on the
+singular values of `A`, and `-A` has polar factor `-U`. Since `U` is a partial isometry
 with range `range A`, its singular values are `1`, repeated `rank A` times, followed by zeros.
 
 The adjoint of the polar factor inverts it on the modulus, `U† A = |A|`, and conjugates the two
@@ -228,6 +229,17 @@ theorem polarFactor_smul (z : 𝕜) (A : E →ₗ[𝕜] F) :
 theorem polarFactor_ofReal_smul {c : ℝ} (hc : 0 < c) (A : E →ₗ[𝕜] F) :
     ((c : 𝕜) • A).polarFactor = A.polarFactor := by
   simp [abs_of_pos hc, hc.ne']
+
+/-- If every singular value of `A` is at most `r`, then the normalization `r⁻¹ A` has the same
+canonical polar factor as `A`. This applies to the normalization by any norm that dominates the
+singular values. -/
+theorem polarFactor_ofReal_inv_smul {A : E →ₗ[𝕜] F} {r : ℝ} (h : ∀ i, A.singularValues i ≤ r) :
+    (((r⁻¹ : ℝ) : 𝕜) • A).polarFactor = A.polarFactor := by
+  rcases eq_or_ne A 0 with rfl | hA
+  · simp
+  obtain ⟨i, hi⟩ := Finsupp.ne_iff.1 (A.singularValues_eq_zero_iff.not.2 hA)
+  exact A.polarFactor_ofReal_smul
+    (inv_pos.2 (((A.singularValues_nonneg i).lt_of_ne' hi).trans_le (h i)))
 
 /-- The canonical polar factor of `-A` is the negative of that of `A`. -/
 @[simp]

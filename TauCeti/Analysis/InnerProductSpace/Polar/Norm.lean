@@ -60,12 +60,8 @@ theorem opNorm_polarFactor_of_ne_zero {A : E →ₗ[𝕜] F} (hA : A ≠ 0) :
 
 /-- The operator-norm normalization `‖A‖⁻¹ A` has the same polar factor as `A`. -/
 theorem polarFactor_opNorm_inv_smul (A : E →ₗ[𝕜] F) :
-    ((((opNorm 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A).polarFactor = A.polarFactor := by
-  rcases eq_or_ne A 0 with rfl | hA
-  · simp
-  obtain ⟨i, hi⟩ := Finsupp.ne_iff.1 (A.singularValues_eq_zero_iff.not.2 hA)
-  exact A.polarFactor_ofReal_smul (inv_pos.2
-    (((A.singularValues_nonneg i).lt_of_ne' hi).trans_le (A.singularValues_le_opNorm i)))
+    ((((opNorm 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A).polarFactor = A.polarFactor :=
+  polarFactor_ofReal_inv_smul A.singularValues_le_opNorm
 
 /-- A contraction factoring `A` through its modulus maps the kernel of `A` into
 the orthogonal complement of its range. -/

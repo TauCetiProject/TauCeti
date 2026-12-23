@@ -116,6 +116,9 @@ Courant–Fischer min–max principle for their source Gram operators.
 * `ContinuousLinearMap.singularValues_comp_starProjection_range`: an operator into any finite-
   dimensional inner product space has the same singular values after a range projection as
   after the corresponding isometric trial map.
+* `LinearMap.singularValues_ofReal_inv_smul`, `LinearMap.singularValues_ofReal_inv_smul_le_one`:
+  the singular values of `r⁻¹ A` are `σᵢ(A) / r`, and they are at most `1` when every `σᵢ(A)` is
+  at most `r`.
 * `LinearMap.singularValues_rpow_sum_le_mul`, `LinearMap.singularValues_rpow_sum_eq_mul`:
   lifting pointwise singular-value comparison and scaling to rooted `Lᵖ` sums for `0 < p`.
 
@@ -783,6 +786,21 @@ theorem singularValues_smul (c : 𝕜) (A : E →ₗ[𝕜] F) :
   have h := singularValues_le_mul_of_norm_apply_le (A := c • A) (B := A) (c := ‖c‖⁻¹)
     (fun x ↦ by simp [norm_smul, inv_mul_cancel_left₀ hc'.ne']) i
   rwa [le_inv_mul_iff₀ hc'] at h
+
+/-- Scaling a map by `r⁻¹` for a real `r ≥ 0` divides its singular values by `r`. -/
+theorem singularValues_ofReal_inv_smul {r : ℝ} (hr : 0 ≤ r) (A : E →ₗ[𝕜] F) (i : ℕ) :
+    (((r⁻¹ : ℝ) : 𝕜) • A).singularValues i = A.singularValues i / r := by
+  rw [singularValues_smul, smul_apply, smul_eq_mul, RCLike.norm_ofReal,
+    abs_of_nonneg (inv_nonneg.2 hr), inv_mul_eq_div]
+
+/-- If every singular value of `A` is at most `r`, then every singular value of the
+normalization `r⁻¹ A` is at most `1`. -/
+theorem singularValues_ofReal_inv_smul_le_one {A : E →ₗ[𝕜] F} {r : ℝ}
+    (h : ∀ i, A.singularValues i ≤ r) (i : ℕ) :
+    (((r⁻¹ : ℝ) : 𝕜) • A).singularValues i ≤ 1 := by
+  have hr : 0 ≤ r := (A.singularValues_nonneg 0).trans (h 0)
+  rw [singularValues_ofReal_inv_smul hr]
+  exact div_le_one_of_le₀ (h i) hr
 
 /-- Lifting a pointwise singular-value bound `σᵢ(A) ≤ c * σᵢ(B)` (with `0 ≤ c`) to the rooted
 singular-value `Lᵖ` sums for any `0 < p` (including `0 < p < 1`). -/
