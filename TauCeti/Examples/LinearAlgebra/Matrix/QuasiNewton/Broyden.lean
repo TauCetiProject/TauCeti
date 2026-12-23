@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.QuasiNewton.Broyden
-public import Mathlib.Basic.Real.Basic
-public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-public import Mathlib.LinearAlgebra.Matrix.Notation
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
 # Broyden's class with exact line searches on a quadratic: examples
@@ -28,8 +27,8 @@ they show what quadratic termination (at most `n = 2` steps to the minimizer `A�
   later parameters, `x₂ = A⁻¹ b = (1, 1/2)` and `H₂ = A⁻¹ = diag(1, 1/2)`, and the sequence stays
   there. If `φ₀ = -9`, then `H₁ = [[1/3, 1/3], [1/3, 1/3]]` is singular and kills the gradient
   `g₁ = (-1/3, 1/3)`, so every later step is `0` and the minimizer is never reached. So the
-  sequence reaches `A⁻¹ b` exactly when `φ₀ ≠ -9`: quadratic termination needs some lower bound
-  on the parameters, of which `φ ≥ 0` is one.
+  sequence reaches `A⁻¹ b` exactly when `φ₀ ≠ -9`: with unrestricted parameters the method need
+  not terminate, while nonnegative parameters `φ ≥ 0` suffice in this example.
 * *The quadratic with `A = diag(1, 3)` and `b = (1, 0)`.* The first gradient is an eigenvector of
   `A`, so `x₁ = (1, 0) = A⁻¹ b`, and `H_k = 1 ≠ A⁻¹` for every `k` and every `φ`. So the
   conclusion `H_n = A⁻¹` of quadratic termination needs every `x_k` with `k < n` to differ from the
@@ -48,14 +47,6 @@ open Matrix
 namespace TauCeti.Examples.BroydenClass
 
 /-! ### The quadratic with `A = diag(1, 2)` and `b = (1, 1)` -/
-
-/-- The inverse of `diag(1, a)` is `diag(1, a⁻¹)` for `a ≠ 0`. -/
-private theorem inv_diagonal_one {a : ℝ} (ha : a ≠ 0) :
-    (diagonal ![1, a])⁻¹ = diagonal ![1, a⁻¹] := by
-  refine inv_eq_left_inv ?_
-  rw [diagonal_mul_diagonal, ← diagonal_one]
-  congr 1
-  ext i; fin_cases i <;> simp [ha]
 
 /-- **The first step on `diag(1, 2)`.** For every sequence of parameters `φ`, the first step from
 `x₀ = 0` and `H₀ = 1` on the quadratic with `A = diag(1, 2)` and `b = (1, 1)` gives
@@ -109,28 +100,11 @@ theorem posDef_quadraticSeq_diagonal_one_two_one_iff (φ : ℕ → ℝ) :
     rw [det_quadraticSeq_diagonal_one_two_one] at this
     linarith
   rw [quadraticSeq_diagonal_one_two_one]
-  refine PosDef.of_dotProduct_mulVec_pos ?_ fun x hx ↦ ?_
+  refine IsSymm.posDef_of_card_le_two ?_ (by simp) (fun i ↦ ?_) fun i j hij ↦ ?_
   · ext i j
     fin_cases i <;> fin_cases j <;> simp
-  have hq : star x ⬝ᵥ (!![(51 + 4 * φ 0) / 45, -(3 + 2 * φ 0) / 45;
-      -(3 + 2 * φ 0) / 45, (24 + φ 0) / 45] *ᵥ x) =
-        (15 * (x 0 + x 1) ^ 2 + (9 + φ 0) * (2 * x 0 - x 1) ^ 2) / 45 := by
-    simp only [star_trivial, dotProduct, Fin.sum_univ_two, mulVec, cons_val_zero, cons_val_one,
-      of_apply]
-    ring
-  rw [hq]
-  by_cases h2 : 2 * x 0 - x 1 = 0
-  · have h0 : x 0 ≠ 0 := fun h0 ↦ hx (by ext i; fin_cases i <;> simp <;> linarith)
-    have : 0 < (x 0 + x 1) ^ 2 := by
-      rw [show x 0 + x 1 = 3 * x 0 by linarith]
-      positivity
-    have : 0 ≤ (9 + φ 0) * (2 * x 0 - x 1) ^ 2 := by rw [h2]; simp
-    linarith
-  · have : 0 < (9 + φ 0) * (2 * x 0 - x 1) ^ 2 := by
-      have := pow_pos (abs_pos.2 h2) 2
-      rw [sq_abs] at this
-      exact mul_pos (by linarith) this
-    positivity
+  · fin_cases i <;> simp <;> linarith
+  · fin_cases i <;> fin_cases j <;> simp at hij ⊢ <;> nlinarith
 
 /-- **Termination on `diag(1, 2)`.** If `φ₀ ≠ -9`, then for every choice of the later parameters
 the second step on the quadratic with `A = diag(1, 2)` and `b = (1, 1)` reaches the minimizer
@@ -154,7 +128,7 @@ theorem quadraticSeq_diagonal_one_two_two {φ : ℕ → ℝ} (hφ : φ 0 ≠ -9)
           norm_num)]
   have hy : diagonal ![(1 : ℝ), 2] *ᵥ ![1 / 3, -1 / 6] = ![1 / 3, -1 / 3] := by
     ext i; fin_cases i <;> norm_num [mulVec_diagonal]
-  rw [hy, inv_diagonal_one two_ne_zero]
+  rw [hy, inv_diagonal_of_ne_zero (by simp [Fin.forall_fin_two])]
   refine Prod.ext (by ext i; fin_cases i <;> norm_num [mulVec_diagonal]) ?_
   have hyHy : ![(1 : ℝ) / 3, -1 / 3] ⬝ᵥ (!![(51 + 4 * φ 0) / 45, -(3 + 2 * φ 0) / 45;
       -(3 + 2 * φ 0) / 45, (24 + φ 0) / 45] *ᵥ ![1 / 3, -1 / 3]) = (9 + φ 0) / 45 := by
@@ -176,7 +150,7 @@ theorem quadraticSeq_diagonal_one_two_of_two_le {φ : ℕ → ℝ} (hφ : φ 0 �
   | base => exact quadraticSeq_diagonal_one_two_two hφ
   | succ k _ ih =>
     rw [quadraticSeq_succ, ih, quadraticStep_eq_self_of_mulVec_eq_zero]
-    rw [inv_diagonal_one two_ne_zero]
+    rw [inv_diagonal_of_ne_zero (by simp [Fin.forall_fin_two])]
     ext i; fin_cases i <;> norm_num [mulVec_diagonal, vecHead, vecTail]
 
 /-- **The parameter `-9` stalls the method on `diag(1, 2)`.** If `φ₀ = -9`, the matrix after the
@@ -202,7 +176,7 @@ theorem exists_quadraticSeq_diagonal_one_two_eq_iff (φ : ℕ → ℝ) :
     (∃ k, (quadraticSeq (diagonal ![1, 2]) ![1, 1] φ 0 1 k).1 = (diagonal ![1, 2])⁻¹ *ᵥ ![1, 1])
       ↔ φ 0 ≠ -9 := by
   refine ⟨fun ⟨k, hk⟩ hφ ↦ ?_, fun hφ ↦ ⟨2, by rw [quadraticSeq_diagonal_one_two_two hφ]⟩⟩
-  rw [inv_diagonal_one two_ne_zero] at hk
+  rw [inv_diagonal_of_ne_zero (by simp [Fin.forall_fin_two])] at hk
   rcases Nat.eq_zero_or_pos k with rfl | hk1
   · have := congr_fun hk 0
     norm_num [mulVec_diagonal] at this
@@ -242,7 +216,8 @@ theorem quadraticSeq_diagonal_one_three {φ : ℕ → ℝ} {k : ℕ} (hk : 1 ≤
 and `b = (1, 0)` reaches the minimizer: `x₁ = A⁻¹ b`, for any parameters. -/
 theorem quadraticSeq_diagonal_one_three_one_fst (φ : ℕ → ℝ) :
     (quadraticSeq (diagonal ![1, 3]) ![1, 0] φ 0 1 1).1 = (diagonal ![1, 3])⁻¹ *ᵥ ![1, 0] := by
-  rw [inv_diagonal_one three_ne_zero, quadraticSeq_diagonal_one_three le_rfl]
+  rw [inv_diagonal_of_ne_zero (by simp [Fin.forall_fin_two]),
+    quadraticSeq_diagonal_one_three le_rfl]
   ext i; fin_cases i <;> norm_num [mulVec_diagonal]
 
 /-- **No matrix of the sequence on `diag(1, 3)` is `A⁻¹`.** On the quadratic with
@@ -256,7 +231,7 @@ theorem quadraticSeq_diagonal_one_three_snd_ne (φ : ℕ → ℝ) (k : ℕ) :
     rcases Nat.eq_zero_or_pos k with rfl | hk
     · rw [quadraticSeq_zero]
     · rw [quadraticSeq_diagonal_one_three hk]
-  rw [h1, inv_diagonal_one three_ne_zero]
+  rw [h1, inv_diagonal_of_ne_zero (by simp [Fin.forall_fin_two])]
   intro h
   have := congr_fun (congr_fun h 1) 1
   norm_num at this
