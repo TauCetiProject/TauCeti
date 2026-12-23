@@ -245,6 +245,7 @@ theorem mem_graph_diagonalPMap_iff {x y : E} :
 
 /-- **Scalar shifts of a diagonal operator.** Subtracting `z I` from `b.diagonalPMap c` subtracts
 `z` from every coefficient. -/
+@[simp]
 theorem subScalar_diagonalPMap (z : 𝕜) :
     (b.diagonalPMap c).subScalar z = b.diagonalPMap fun i ↦ c i - z := by
   refine eq_of_eq_graph (Submodule.ext fun ⟨x, y⟩ ↦ ?_)

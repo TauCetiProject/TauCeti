@@ -36,7 +36,8 @@ measure that charges every such interval.
   `P.diag ξ`-almost everywhere convergence of symbols along a countably generated filter gives
   convergence of their integrals at `ξ`.
 * `ProjValMeasure.exists_proj_eq_zero_of_antitone`: a projection-valued measure that has finite rank
-  on a member of an antitone family of sets with empty intersection vanishes on some member.
+  on a member of an antitone family of measurable sets with empty intersection, indexed by a
+  directed preorder with countably generated `atTop`, vanishes on some member.
 * `ProjValMeasure.tendsto_proj_apply_of_eventually_mem_iff`, `ProjValMeasure.tendsto_proj_apply`,
   `ProjValMeasure.tendsto_proj_apply_iUnion_of_monotone`, and
   `ProjValMeasure.tendsto_proj_norm_le_apply`: strong convergence on `ξ` of spectral projections
@@ -156,9 +157,9 @@ theorem tendsto_proj_apply_iUnion_of_monotone (P : ProjValMeasure X H) {ι : Typ
       (tendsto_indicator_const_apply_iff_eventually atTop (1 : ℂ) t).1
         ((hmono.tendsto_indicator f (fun _ => (1 : ℂ)) t).mono_right (pure_le_nhds _)))
 
-/-- Along an antitone family of measurable sets with empty intersection, a projection-valued
-measure one of whose projections has finite rank vanishes on some member of the family: the ranges
-decrease, so they are eventually constant, and the projections converge strongly to zero. -/
+/-- For an antitone family of measurable sets with empty intersection, indexed by a directed
+preorder with countably generated `atTop` (for example `ℕ`), if the projection of some member has
+finite rank, then the projection of some member is zero. -/
 theorem exists_proj_eq_zero_of_antitone (P : ProjValMeasure X H) {ι : Type*} [Preorder ι]
     [IsDirectedOrder ι] [IsCountablyGenerated (atTop : Filter ι)] {B : ι → Set X}
     (hB : ∀ i, MeasurableSet (B i)) (hanti : Antitone B) (hempty : ⋂ i, B i = ∅) {i₀ : ι}

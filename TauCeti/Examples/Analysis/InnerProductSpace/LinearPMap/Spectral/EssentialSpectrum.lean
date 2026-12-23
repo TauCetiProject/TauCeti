@@ -68,8 +68,7 @@ theorem essentialSpectrum_zero : (0 : ℓ²(ℕ, ℂ) →ₗ.[ℂ] ℓ²(ℕ, �
       refine ⟨fun ⟨_, _, hy⟩ i ↦ ?_, fun hy ↦ ⟨⟨x, Submodule.mem_top⟩, rfl, ?_⟩⟩
       · rw [← hy, LinearPMap.zero_apply, inner_zero_right]
       · refine (stdBasis.repr.map_eq_zero_iff.1 (lp.ext (funext fun i ↦ ?_))).symm
-        rw [stdBasis.repr_apply_apply, hy i]
-        rfl))
+        rw [stdBasis.repr_apply_apply, hy i, FunLike.coe_zero, Pi.zero_apply]))
   ext z
   rw [h, HilbertBasis.mem_essentialSpectrum_diagonalPMap_iff, mem_singleton_iff]
   simp only [zero_sub, norm_neg]

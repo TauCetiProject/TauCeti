@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Basic
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.EssentialSpectrum
 import TauCeti.Analysis.Fredholm.ClosedRange
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedRange
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.Fredholm
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Bounded
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.PointMass
 import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.DominatedConvergence
@@ -150,8 +151,8 @@ private theorem mem_orthogonal_ker_subScalar (hA : IsSelfAdjoint A) {t : ℝ} {B
     (A.spectralPVM hA) (measurableSet_singleton t) hB (disjoint_singleton_left.2 htB)) x
 
 /-- If `A - t` is bounded below on the orthogonal complement of its kernel, then the spectral
-measure of `A` vanishes on a punctured window around `t`: a vector `x` of the punctured window of radius `ε`
-is orthogonal to the kernel and satisfies `‖(A - t) x‖ ≤ ε ‖x‖`. -/
+measure of `A` vanishes on a punctured window around `t`: a vector `x` of the punctured window of
+radius `ε` is orthogonal to the kernel and satisfies `‖(A - t) x‖ ≤ ε ‖x‖`. -/
 private theorem exists_spectralPVM_proj_eq_zero_of_norm_le (hA : IsSelfAdjoint A) {t c : ℝ}
     (hc : 0 < c) (hle : ∀ u : (A.subScalar (t : ℂ)).domain, (u : H) ∈ (A.subScalar (t : ℂ)).kerᗮ →
       ‖(u : H)‖ ≤ c * ‖A.subScalar (t : ℂ) u‖) :
@@ -237,13 +238,10 @@ theorem finiteDimensional_quotient_range_smulSub (hA : IsSelfAdjoint A) {z : ℂ
   by_cases hz : z ∈ A.spectrum
   · obtain ⟨t, rfl⟩ : ∃ t : ℝ, (t : ℂ) = z :=
       hA.spectrum_subset_range_ofReal hz
-    have : CompleteSpace (LinearMap.range (A.smulSub (t : ℂ))) := hR.completeSpace_coe
-    have horth : (LinearMap.range (A.smulSub (t : ℂ)))ᗮ = (A.subScalar (t : ℂ)).ker := by
-      rw [range_smulSub]
-      exact (hA.subScalar_ofReal t).orthogonal_range_eq_ker
-    exact Module.Finite.equiv ((A.kerSmulSubEquiv (t : ℂ)).trans
-      ((LinearEquiv.ofEq _ _ horth.symm).trans (Submodule.quotientEquivOfIsCompl _ _
-        (LinearMap.range (A.smulSub (t : ℂ))).isCompl_orthogonal).symm))
+    rw [range_smulSub] at hR ⊢
+    rw [← range_graphSnd]
+    exact ((hA.subScalar_ofReal t).isFredholm_graphSnd_iff.2
+      ⟨Module.Finite.equiv (A.kerSmulSubEquiv (t : ℂ)), hR⟩).finite_coker
   · have hsurj := (LinearPMap.smul_sub_bijective (A := A) (by simpa [mem_spectrum_iff] using hz)).2
     have : LinearMap.range (A.smulSub z) = ⊤ :=
       SetLike.coe_injective (by rw [coe_range_smulSub, hsurj.range_eq, Submodule.top_coe])

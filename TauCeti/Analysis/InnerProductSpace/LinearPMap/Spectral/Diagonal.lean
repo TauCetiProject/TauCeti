@@ -154,7 +154,7 @@ theorem spectrum_diagonalPMap : (b.diagonalPMap c).spectrum = closure (Set.range
   rw [mem_spectrum_iff, mem_continuousResolventSet_diagonalPMap_iff, Metric.mem_closure_range_iff]
   simp only [dist_eq_norm, not_exists, not_and, not_forall, not_le, gt_iff_lt]
 
-/-! ### Compact resolvent -/
+/-! ### Point and essential spectrum -/
 
 /-- **The point spectrum of a diagonal operator** is the set of its coefficients. -/
 @[simp]
@@ -220,6 +220,8 @@ theorem mem_essentialSpectrum_diagonalPMap_iff :
         (hfin.subset fun j (hj : c j = z) ↦ by simpa [hj] using hε)⟩)
     exact Set.Infinite.of_accPt (hacc.nhds_inter (Metric.ball_mem_nhds z hε))
       ((hfin.image c).subset hsub)
+
+/-! ### Compact resolvent -/
 
 /-- If only finitely many coefficients have norm at most `2`, some real point of `[0, 1]` lies
 outside the closure of the coefficients. -/

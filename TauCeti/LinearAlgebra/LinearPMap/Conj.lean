@@ -177,6 +177,7 @@ section CommRing
 variable {R E F : Type*} [CommRing R] [AddCommGroup E] [Module R E] [AddCommGroup F] [Module R F]
 
 /-- Conjugation commutes with scalar shifts: `e A e⁻¹ - c I = e (A - c I) e⁻¹`. -/
+@[simp]
 theorem subScalar_conj (A : E →ₗ.[R] E) (e : E ≃ₗ[R] F) (c : R) :
     (A.conj e).subScalar c = (A.subScalar c).conj e := by
   refine LinearPMap.ext (by ext x; simp) fun x hx hx' ↦ ?_
