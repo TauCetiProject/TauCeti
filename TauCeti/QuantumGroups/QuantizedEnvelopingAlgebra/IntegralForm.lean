@@ -52,6 +52,8 @@ generators is a module over `U_A` (`integralFormSubmodule`).
   `reverse_mem_integralForm`: `U_A` is stable under the antipode, the Chevalley involution and the
   anti-involution `reverse`.
 * `rescale_mem_integralForm`: `U_A` is stable under rescaling the `Eᵢ` and `Fᵢ` by units of `A`.
+* `map_chevalleyInvolution_integralFormPositive`: the Chevalley involution maps `U_A^+` onto
+  `U_A^-`; and `map_chevalleyInvolution_integralFormNegative`: it maps `U_A^-` onto `U_A^+`.
 * `counitAlgHom_toralBinomial_laurentParameter`: `ε([K_y; c choose m]) = [c choose m]_v`, the
   signed Laurent Gaussian, when `[m]_v! ≠ 0`, and `counitAlgHom_mem_range_of_mem_integralForm`:
   `ε(U_A)` lies in the image of `A`.
@@ -435,6 +437,31 @@ theorem reverse_mem_integralForm
     exact Subalgebra.algebraMap_mem _ a
   · rw [map_add]; exact add_mem hx hy
   · rw [reverse_mul]; exact mul_mem hy hx
+
+variable (D K) in
+/-- **The Chevalley involution maps `U_A^+` onto `U_A^-`.** -/
+@[simp]
+theorem map_chevalleyInvolution_integralFormPositive :
+    (integralFormPositive D K).map
+        ((chevalleyInvolution D (laurentParameter K)).toAlgHom.restrictScalars ℤ[T;T⁻¹]) =
+      integralFormNegative D K := by
+  rw [integralFormPositive_def, integralFormNegative_def, AlgHom.map_adjoin, ← Set.range_comp]
+  congr 2
+  funext p
+  simp
+
+variable (D K) in
+/-- **The Chevalley involution maps `U_A^-` onto `U_A^+`.** -/
+@[simp]
+theorem map_chevalleyInvolution_integralFormNegative :
+    (integralFormNegative D K).map
+        ((chevalleyInvolution D (laurentParameter K)).toAlgHom.restrictScalars ℤ[T;T⁻¹]) =
+      integralFormPositive D K := by
+  have h : AlgHom.comp
+      ((chevalleyInvolution D (laurentParameter K)).toAlgHom.restrictScalars ℤ[T;T⁻¹])
+      ((chevalleyInvolution D (laurentParameter K)).toAlgHom.restrictScalars ℤ[T;T⁻¹]) =
+        AlgHom.id ℤ[T;T⁻¹] _ := AlgHom.ext fun x => by simp
+  rw [← map_chevalleyInvolution_integralFormPositive, Subalgebra.map_map, h, Subalgebra.map_id]
 
 /-! ### Rescaling the generators by units of `ℤ[v, v⁻¹]` -/
 

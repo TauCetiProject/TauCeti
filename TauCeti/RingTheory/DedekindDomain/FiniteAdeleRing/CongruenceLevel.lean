@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Instances.Matrix
 
@@ -42,6 +43,11 @@ the residue fields of `R` are finite, as images of subgroups of `GL_n(Ô)` (of `
 `K₀(N)` and `K₁(N)`) cut out by closed conditions on the entries (`NÔ` is closed in `Ô`). In that
 case every element of `GL_n(𝔸_f)` commensurates `K(N)`.
 
+For a family `w` of places with finite range, a matrix of `GL_n(Ô)` reduces to `1` in the residue
+field of every `w i` (`IsDedekindDomain.FiniteAdeleRing.integralGLResiduePi`) exactly when it lies
+in `K(N)` for the product `N` of the distinct places `w i`. In particular the matrices reducing to
+`1` at finitely many given places form an open subgroup of `GL_n(𝔸_f)`.
+
 ## Main declarations
 
 * `IsDedekindDomain.FiniteAdeleRing.principalLevel`, `level1`, `level0`: the levels `K(N)` of
@@ -69,6 +75,10 @@ case every element of `GL_n(𝔸_f)` commensurates `K(N)`.
 * `IsDedekindDomain.FiniteAdeleRing.upperRightHom_mem_level1`,
   `upperRightHom_mem_principalLevel_iff` and `upperRightHom_algebraMap_mem_principalLevel_iff`:
   the unipotent matrices `[[1, b], [0, 1]]` in `K₁(N)` and `K(N)`.
+* `IsDedekindDomain.FiniteAdeleRing.ker_integralGLResiduePi`,
+  `map_ker_integralGLResiduePi`: for finitely many distinct places, reduction to `1` at each of
+  them is congruence to `1` modulo their product, so these matrices form the principal level of
+  the product; `isOpen_map_ker_integralGLResiduePi`: they form an open subgroup of `GL_n(𝔸_f)`.
 * `IsDedekindDomain.FiniteAdeleRing.isOpen_principalLevel` (for `N ≠ ⊥`),
   `isCompact_principalLevel` (for every `N`) and their analogues for `K₀(N)` and `K₁(N)`.
 * `IsDedekindDomain.FiniteAdeleRing.commensurator_principalLevel_eq_top`: with finite residue
@@ -81,6 +91,9 @@ case every element of `GL_n(𝔸_f)` commensurates `K(N)`.
 * The placewise criteria follow `New.Filling.mem_unitaryLevel_iff` in
   `grh/src/New/Spanning/MainTerm/FillingLevel.lean` of
   [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207).
+* The openness of the matrices reducing to `1` at finitely many places is the step "`K(M)` is open"
+  in the proof of `New.Filling.exists_besselU_approx` in
+  `grh/src/New/Spanning/Unfolding/BesselLevelStructure.lean` of the same revision.
 -/
 
 public section
@@ -397,6 +410,34 @@ theorem principalLevel_bot : principalLevel K ι (⊥ : Ideal R) = ⊥ := by
     (Matrix.GeneralLinearGroup.map_injective ((RingHom.injective_iff_ker_eq_bot _).mpr
       (Ideal.mk_ker.trans (completedIdeal_bot K)))), Subgroup.map_bot]
 
+/-- **Reduction at finitely many places.** For a family `w` of places with finite range, a matrix
+of `GL_n(Ô)` reduces to `1` at every `w i` exactly when it is congruent to `1` modulo `NÔ`, where
+`N` is the product of the distinct places `w i`. -/
+theorem ker_integralGLResiduePi {σ : Type*} (w : σ → HeightOneSpectrum R)
+    (hw : (Set.range w).Finite) :
+    (integralGLResiduePi K ι w).ker =
+      (Matrix.GeneralLinearGroup.map (n := ι)
+        (Ideal.Quotient.mk (completedIdeal K (∏ v ∈ hw.toFinset, v.asIdeal)))).ker := by
+  ext g
+  have h (i : σ) : integralGLResiduePi K ι w g i = 1 ↔ ∀ a b, IsLocalRing.residue _
+      (integralProj K (w i) ((g : Matrix ι ι _) a b - (1 : Matrix ι ι (integralAdeles R K)) a b)) =
+        0 := by
+    rw [integralGLResiduePi_apply, ← MonoidHom.comp_apply, ← Matrix.GeneralLinearGroup.map_comp,
+      ← MonoidHom.mem_ker, Matrix.GeneralLinearGroup.mem_ker_map_iff]
+    simp only [RingHom.mem_ker, RingHom.comp_apply, Matrix.sub_apply]
+  rw [Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff, MonoidHom.mem_ker, funext_iff]
+  simp only [Pi.one_apply, h, mem_completedIdeal_prod_asIdeal_iff, hw.mem_toFinset,
+    Set.forall_mem_range]
+  exact ⟨fun h j k i ↦ h i j k, fun h i j k ↦ h j k i⟩
+
+/-- For a family `w` of places with finite range, the matrices of `GL_n(Ô)` that reduce to `1` at
+every `w i` form the principal level `K(N)` of the product `N` of the distinct places `w i`. -/
+theorem map_ker_integralGLResiduePi {σ : Type*} (w : σ → HeightOneSpectrum R)
+    (hw : (Set.range w).Finite) :
+    (integralGLResiduePi K ι w).ker.map (integralGL K ι) =
+      principalLevel K ι (∏ v ∈ hw.toFinset, v.asIdeal) := by
+  rw [ker_integralGLResiduePi K ι w hw, principalLevel_eq_map_ker]
+
 variable {K ι}
 
 open Matrix.GeneralLinearGroup in
@@ -458,6 +499,16 @@ theorem isOpen_level1 {N : Ideal R} (hN : N ≠ ⊥) :
 theorem isOpen_level0 {N : Ideal R} (hN : N ≠ ⊥) :
     IsOpen (level0 K N : Set (GL (Fin 2) 𝔸ᶠ[R, K])) :=
   Subgroup.isOpen_mono (level1_le_level0 K N) (isOpen_level1 K hN)
+
+/-- For a family `w` of places with finite range, the matrices of `GL_n(Ô)` that reduce to `1` at
+every `w i` form an open subgroup of `GL_n(𝔸_f)`. -/
+theorem isOpen_map_ker_integralGLResiduePi {σ : Type*} (w : σ → HeightOneSpectrum R)
+    (hw : (Set.range w).Finite) :
+    IsOpen ((integralGLResiduePi K ι w).ker.map (integralGL K ι) : Set (GL ι 𝔸ᶠ[R, K])) := by
+  rw [map_ker_integralGLResiduePi K ι w hw]
+  refine isOpen_principalLevel K ι ?_
+  rw [← Ideal.zero_eq_bot, Finset.prod_ne_zero_iff]
+  exact fun v _ ↦ by simpa [Ideal.zero_eq_bot] using v.ne_bot
 
 variable [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)]
 

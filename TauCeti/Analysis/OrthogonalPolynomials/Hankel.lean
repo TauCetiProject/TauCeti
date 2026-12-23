@@ -34,6 +34,8 @@ with finite moments. For an orthogonality measure we also have
 
 * `TauCeti.OrthogonalPolynomials.pairing_eq_rieszFunctional_moment`: with finite moments, the
   pairing `⟨p, q⟩` is the Riesz functional of the moments applied to `p * q`.
+  `TauCeti.OrthogonalPolynomials.integral_eval_eq_rieszFunctional_moment` is the same for the
+  integral `∫ p dμ`.
 * `TauCeti.OrthogonalPolynomials.hankelDet_moment_eq_prod`: `Δₙ = ∏_{k<n} h_k`, for every measure
   with finite moments.
 * `TauCeti.OrthogonalPolynomials.hankelDet_moment_pos_iff`: with finite moments, `Δₙ > 0` iff the
@@ -95,6 +97,12 @@ theorem pairing_eq_rieszFunctional_moment (p q : ℝ[X]) :
   simp only [id_eq, eval_mul] at h
   rw [pairing_def, h, rieszFunctional_apply, Polynomial.sum_def]
   simp [moment_def]
+
+/-- With finite moments, the integral `∫ p dμ` is the Riesz functional of the moment sequence
+`μₖ = ∫ xᵏ dμ` applied to `p`. -/
+theorem integral_eval_eq_rieszFunctional_moment (p : ℝ[X]) :
+    ∫ x, p.eval x ∂μ = rieszFunctional (moment id · μ) p := by
+  simpa [pairing_def] using pairing_eq_rieszFunctional_moment hint p 1
 
 /-- **The Hankel determinants as products of squared norms** (DLMF 18.2.27). For a measure with
 finite moments, the Hankel determinant `Δₙ = det (μ_{i+j})_{i,j<n}` of its moments is the product

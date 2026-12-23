@@ -138,7 +138,6 @@ omit [CompleteSpace E] in
 theorem fluxDivergence_upperCatenoidHeight [FiniteDimensional ℝ E]
     {x : E} (hx : 1 < ‖x‖) :
     fluxDivergence upperCatenoidHeight x = ((Module.finrank ℝ E : ℝ) - 2) / ‖x‖ ^ 2 := by
-  have hx0 : x ≠ 0 := norm_ne_zero_iff.mp (ne_of_gt (lt_trans zero_lt_one hx))
   have hlocal : areaFlux upperCatenoidHeight =ᶠ[𝓝 x] ∇ (fun y : E ↦ Real.log ‖y‖) := by
     have hopen : IsOpen {y : E | 1 < ‖y‖} := isOpen_lt continuous_const continuous_norm
     filter_upwards [hopen.mem_nhds hx] with y hy
@@ -148,7 +147,7 @@ theorem fluxDivergence_upperCatenoidHeight [FiniteDimensional ℝ E]
     simpa using (TauCeti.hasFDerivAt_log_norm_of_ne hy0).hasGradientAt.gradient
   rw [fluxDivergence_def, hlocal.fderiv_eq]
   have hlap := TauCeti.laplacian_eq_trace_fderiv_gradient (fun y : E ↦ Real.log ‖y‖) x
-  rw [← hlap, TauCeti.laplacian_log_norm_of_ne hx0]
+  rw [← hlap, TauCeti.laplacian_log_norm]
 
 omit [CompleteSpace E] in
 /-- The upper half-catenoid solves the two-dimensional divergence equation. -/
