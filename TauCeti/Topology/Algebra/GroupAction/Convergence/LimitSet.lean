@@ -28,15 +28,18 @@ In particular it is closed. This fails for general actions by homeomorphisms.
 * `TauCeti.map_mem_limitSet`: injective continuous equivariant maps send the limit set into the
   limit set; in particular the limit set grows with the group and is preserved by equivariant
   homeomorphisms.
-* `TauCeti.smul_mem_limitSet_iff`: the limit set is invariant.
+* `TauCeti.smul_mem_limitSet_iff`: the limit set of an action by homeomorphisms is invariant.
 * `TauCeti.closure_subset_limitSet`, `TauCeti.HasConvergenceProperty.limitSet_subset_closure`: the
   two inclusions between the limit set and the closure of the set of attracting points of infinite
   collapsing sets, under weaker hypotheses than their equality.
-* `TauCeti.HasConvergenceProperty.limitSet_eq_closure`: the limit set is the closure of the set of
+* `TauCeti.HasConvergenceProperty.limitSet_eq_closure`: under the convergence property on a compact,
+  locally compact T1 space with at least three points, the limit set is the closure of the set of
   attracting points of infinite collapsing sets.
-* `TauCeti.HasConvergenceProperty.isClosed_limitSet`: the limit set is closed.
-* `TauCeti.IsCollapsing.limitSet_eq_singleton`: if a whole infinite group is collapsing for
-  `(p, p)`, its limit set is `{p}`.
+* `TauCeti.HasConvergenceProperty.isClosed_limitSet`: under the convergence property on a compact,
+  locally compact T1 space, the limit set is closed.
+* `TauCeti.IsCollapsing.limitSet_eq_singleton`: if a whole infinite group acting on a compact,
+  locally compact T1 space with at least two points is collapsing for `(p, p)`, its limit set is
+  `{p}`.
 
 ## References
 
@@ -163,26 +166,29 @@ theorem HasConvergenceProperty.limitSet_subset_closure [LocallyCompactSpace Y] [
       (notMem_singleton_iff.2 (Ne.symm hya)) hbV).subset fun k hk ↦ ?_
     exact ⟨hk, k • g • y, ⟨g • y, rfl, rfl⟩, hΦ hk⟩
 
-/-- For an action with the convergence property on a compact Hausdorff space with at least three
-points, the limit set is the closure of the set of attracting points of infinite collapsing sets. -/
-theorem HasConvergenceProperty.limitSet_eq_closure [CompactSpace Y] [T2Space Y]
-    (h : HasConvergenceProperty G Y) (hY : 3 ≤ ENat.card Y) :
+/-- For an action with the convergence property on a compact, locally compact T1 space with at least
+three points, for example a compact Hausdorff space, the limit set is the closure of the set of
+attracting points of infinite collapsing sets. -/
+theorem HasConvergenceProperty.limitSet_eq_closure [CompactSpace Y] [LocallyCompactSpace Y]
+    [T1Space Y] (h : HasConvergenceProperty G Y) (hY : 3 ≤ ENat.card Y) :
     limitSet G Y = closure {b : Y | ∃ Φ : Set G, Φ.Infinite ∧ ∃ a, IsCollapsing Φ a b} :=
   h.limitSet_subset_closure.antisymm (closure_subset_limitSet hY)
 
-/-- The limit set of an action with the convergence property on a compact Hausdorff space is
-closed. The maps `y ↦ g • y` need not be continuous. -/
-theorem HasConvergenceProperty.isClosed_limitSet [CompactSpace Y] [T2Space Y]
-    (h : HasConvergenceProperty G Y) : IsClosed (limitSet G Y) := by
+/-- The limit set of an action with the convergence property on a compact, locally compact T1 space,
+for example a compact Hausdorff space, is closed. The maps `y ↦ g • y` need not be
+continuous. -/
+theorem HasConvergenceProperty.isClosed_limitSet [CompactSpace Y] [LocallyCompactSpace Y]
+    [T1Space Y] (h : HasConvergenceProperty G Y) : IsClosed (limitSet G Y) := by
   rcases lt_or_ge (ENat.card Y) 3 with hY | hY
   · have : Finite Y := ENat.card_lt_top.1 (hY.trans (ENat.natCast_lt_top 3))
     exact (toFinite _).isClosed
   · exact h.limitSet_eq_closure hY ▸ isClosed_closure
 
-/-- If an infinite group acting on a compact Hausdorff space with a second point is collapsing for
-`(p, p)`, its limit set is `{p}`. -/
-theorem IsCollapsing.limitSet_eq_singleton [Infinite G] [Nontrivial Y] [CompactSpace Y] [T2Space Y]
-    {p : Y} (h : IsCollapsing (univ : Set G) p p) : limitSet G Y = {p} := by
+/-- If an infinite group acting on a compact, locally compact T1 space with a second point is
+collapsing for `(p, p)`, its limit set is `{p}`. -/
+theorem IsCollapsing.limitSet_eq_singleton [Infinite G] [Nontrivial Y] [CompactSpace Y]
+    [LocallyCompactSpace Y] [T1Space Y] {p : Y} (h : IsCollapsing (univ : Set G) p p) :
+    limitSet G Y = {p} := by
   -- Only finitely many elements of the group move a given point into a compact set missing `p`.
   have hfin {V : Set Y} (hV : IsCompact V) (hpV : p ∉ V) (y : Y) : {g : G | g • y ∈ V}.Finite := by
     rcases eq_empty_or_nonempty {g : G | g • y ∈ V} with he | ⟨g₁, hg₁⟩

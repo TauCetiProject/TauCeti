@@ -120,8 +120,8 @@ variable [Group H] [TopologicalSpace Z] [MulAction H Z]
 
 /-- Let `f` be a continuous map that is equivariant along a map `φ` of the acting groups. If `φ` is
 injective on `Φ` and the image of `Φ` under `φ` is collapsing for `(a, b)`, then `Φ` is collapsing
-for every pair `(a', b')` such that `f` takes the value `a` at most at `a'` and the value `b` at most
-at `b'`. -/
+for every pair `(a', b')` such that `f` takes the value `a` at most at `a'` and the value `b` at
+most at `b'`. -/
 theorem IsCollapsing.of_mulActionHom {φ : H → G} {Φ : Set H} (h : IsCollapsing (φ '' Φ) a b)
     (hφ : InjOn φ Φ) (f : Z →ₑ[φ] Y) (hf : Continuous f) {a' b' : Z} (ha : ∀ z, f z = a → z = a')
     (hb : ∀ z, f z = b → z = b') : IsCollapsing Φ a' b' := by
@@ -248,9 +248,10 @@ discontinuously on the complement of `p`. -/
 theorem isCollapsing_stabilizer_iff {p : Y} :
     IsCollapsing (MulAction.stabilizer G p : Set G) p p ↔
       ProperlyDiscontinuousSMul (MulAction.stabilizer G p) (SubMulAction.ofStabilizer G p) := by
-  have hsub {M : Set Y} : M ⊆ SubMulAction.ofStabilizer G p ↔ p ∉ M :=
-    ⟨fun hM hp ↦ (SubMulAction.mem_ofStabilizer_iff G p).1 (hM hp) rfl,
-      fun hp _ hy ↦ (SubMulAction.mem_ofStabilizer_iff G p).2 (ne_of_mem_of_not_mem hy hp)⟩
+  have hsub {M : Set Y} : M ⊆ SubMulAction.ofStabilizer G p ↔ p ∉ M := by
+    rw [← subset_compl_singleton_iff]
+    simp only [subset_def, SetLike.mem_coe, SubMulAction.mem_ofStabilizer_iff,
+      mem_compl_singleton_iff]
   have himage (K L : Set Y) : {g | g ∈ (MulAction.stabilizer G p : Set G) ∧
       ((g • ·) '' K ∩ L).Nonempty} =
         Subtype.val '' {g : MulAction.stabilizer G p | ((g • ·) '' K ∩ L).Nonempty} := by
