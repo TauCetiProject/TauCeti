@@ -55,7 +55,7 @@ one (`MeasureTheory.Measure.IsStandardGaussianLaw.integral_norm_sq`), is centred
 under every scalar of norm one (`MeasureTheory.Measure.IsStandardGaussianLaw.symmetricLaw`).
 More generally, a linear combination `∑ j, a j * z j` of independent standard Gaussian coefficients
 has the law of one coefficient scaled by the Euclidean norm of `a`
-(`MeasureTheory.Measure.IsStandardGaussianLaw.map_pi_sum_mul`). A
+(`MeasureTheory.Measure.IsStandardGaussianLaw.map_sum_mul_pi`). A
 unit probability law has second absolute moment one as well
 (`MeasureTheory.Measure.IsUnitLaw.integral_norm_sq`). Together with
 `MeasureTheory.MemLp.lawNorm_ne_top` these make the random norms finite at every exponent for
@@ -234,7 +234,7 @@ standard Gaussian law `ν`, the linear combination `∑ j, a j * z j` has the la
 coefficient multiplied by the Euclidean norm of `a`. This is the field-uniform form of
 `TauCeti.Probability.map_dotProduct_pi_gaussianReal` over `ℝ` and
 `TauCeti.Probability.map_sum_mul_pi_properComplexGaussianScalar` over `ℂ`. -/
-theorem IsStandardGaussianLaw.map_pi_sum_mul {κ : Type*} [Fintype κ]
+theorem IsStandardGaussianLaw.map_sum_mul_pi {κ : Type*} [Fintype κ]
     {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν) (a : κ → 𝕜) :
     (Measure.pi fun _ : κ ↦ ν).map (fun z ↦ ∑ j, a j * z j) =
       ν.map (fun w ↦ (‖WithLp.toLp 2 a‖ : 𝕜) * w) := by

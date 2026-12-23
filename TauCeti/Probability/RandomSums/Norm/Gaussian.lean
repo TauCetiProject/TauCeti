@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 
 For independent standard Gaussian coefficients `g_{ij}`, the row sums `∑ j, a j * g_{ij}` are
 independent and each has the law of a single coefficient multiplied by the Euclidean norm of `a`
-(`MeasureTheory.Measure.IsStandardGaussianLaw.map_pi_sum_mul`). Consequently the random norm of
+(`MeasureTheory.Measure.IsStandardGaussianLaw.map_sum_mul_pi`). Consequently the random norm of
 the array `a j • x i` indexed by `ι × κ` is the Euclidean norm of `a` times the random norm of
 `x`. This separation of the two indices is special to Gaussian coefficients. For instance, it
 compares the type and cotype constants of two spaces through rank-one operator families.
@@ -62,7 +62,7 @@ theorem IsStandardGaussianLaw.lawNorm_prod_smul {ι κ E : Type*} [Fintype ι] [
         (Continuous.measurable (by fun_prop)).aemeasurable
     have h2 := Measure.pi_map_pi (μ := fun _ : ι ↦ ν) (f := fun (_ : ι) (w : 𝕜) ↦ c * w)
       fun _ ↦ by fun_prop
-    rw [hν.map_pi_sum_mul] at h1
+    rw [hν.map_sum_mul_pi] at h1
     exact h1.trans h2.symm
   -- Transport the coefficients along `R ∘ curry`, then pull out the scalar `c`.
   have hmap : (Measure.pi fun _ : ι × κ ↦ ν).map (R ∘ MeasurableEquiv.curry ι κ 𝕜) =

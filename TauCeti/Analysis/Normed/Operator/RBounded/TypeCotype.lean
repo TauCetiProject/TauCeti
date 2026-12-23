@@ -334,18 +334,19 @@ theorem forall_familyBound_two_lt_top_iff [Nontrivial X] [Nontrivial Y] (hν : M
   · obtain ⟨x, hx⟩ := exists_ne (0 : X)
     obtain ⟨y, hy⟩ := exists_ne (0 : Y)
     obtain ⟨l, hl, -⟩ := exists_dual_vector 𝕜 x (norm_ne_zero_iff.2 hx)
+    have hnorm {f : StrongDual 𝕜 X} {v : Y} {C : ℝ} (hf : ‖f‖ ≤ 1) (hv : ‖v‖ ≤ C) :
+        ‖f.smulRight v‖ₑ ≤ ENNReal.ofReal C := by
+      refine (ContinuousLinearMap.eNorm_smulRight_le f v).trans ?_
+      rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
+      exact ENNReal.ofReal_le_ofReal ((mul_le_of_le_one_left (norm_nonneg _) hf).trans hv)
     have hcot := h ((fun f : StrongDual 𝕜 X ↦ f.smulRight y) '' Metric.closedBall 0 1)
       ((iSup₂_le fun T hT ↦ by
         obtain ⟨f, hf, rfl⟩ := hT
-        exact (ContinuousLinearMap.eNorm_smulRight_le f y).trans (mul_le_of_le_one_left zero_le
-          (by simpa using ENNReal.ofReal_le_one.2 (mem_closedBall_zero_iff.1 hf)))).trans_lt
-        eNorm_lt_top)
+        exact hnorm (mem_closedBall_zero_iff.1 hf) le_rfl).trans_lt ENNReal.ofReal_lt_top)
     have htau := h (l.smulRight '' Metric.closedBall (0 : Y) 1)
       ((iSup₂_le fun T hT ↦ by
         obtain ⟨v, hv, rfl⟩ := hT
-        exact (ContinuousLinearMap.eNorm_smulRight_le l v).trans (mul_le_of_le_one_right zero_le
-          (by simpa using ENNReal.ofReal_le_one.2 (mem_closedBall_zero_iff.1 hv)))).trans_lt
-        eNorm_lt_top)
+        exact hnorm hl.le (mem_closedBall_zero_iff.1 hv)).trans_lt ENNReal.ofReal_lt_top)
     rw [familyBound_smulRight_const_image_closedBall hν h0 y] at hcot
     rw [familyBound_smulRight_image_closedBall hν h0 l, ← ofReal_norm, hl,
       ENNReal.ofReal_one, one_mul] at htau
@@ -365,6 +366,26 @@ variable {𝕜 : Type*} [RCLike 𝕜]
   {X Y : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
   {ν : Measure 𝕜} {p q : ℝ≥0∞}
+
+/-- The rank-one operators `l.smulRight y` with `‖l‖ ≤ 1` and `‖y‖ ≤ 1` lie in the closed unit
+ball of operators. -/
+private theorem image2_smulRight_closedBall_subset :
+    Set.image2 (fun (l : StrongDual 𝕜 X) (y : Y) ↦ l.smulRight y)
+      (Metric.closedBall 0 1) (Metric.closedBall 0 1) ⊆ Metric.closedBall 0 1 := by
+  rintro _ ⟨l, hl, y, hy, rfl⟩
+  rw [mem_closedBall_zero_iff] at hl hy ⊢
+  exact (ContinuousLinearMap.norm_smulRight_le l y).trans
+    ((mul_le_of_le_one_left (norm_nonneg _) hl).trans hy)
+
+/-- The upper estimate in `familyBound_closedBall`: the case `r = 2` of
+`familyBound_le_tau_mul_cot`, since the operators of the unit ball have norm at most one. -/
+private theorem familyBound_closedBall_le :
+    familyBound ν p q (Metric.closedBall (0 : X →L[𝕜] Y) 1) ≤
+      TypeCotype.tau Y ν 2 p * TypeCotype.cot X ν 2 q := by
+  refine (familyBound_le_tau_mul_cot (r := 2)).trans
+    (mul_le_of_le_one_right zero_le (iSup₂_le fun T hT ↦ ?_))
+  rw [← ofReal_norm, ENNReal.ofReal_le_one]
+  exact mem_closedBall_zero_iff.1 hT
 
 /-- The lower estimate in `familyBound_image2_smulRight_closedBall`: test each pair of tuples
 `x` and `y` with the array of inputs `‖yⱼ‖ • xᵢ` and the operators `fᵢ.smulRight (yⱼ / ‖yⱼ‖)`,
@@ -427,15 +448,10 @@ attained already on rank-one operators. -/
 theorem familyBound_image2_smulRight_closedBall (hν : IsStandardGaussianLaw ν) :
     familyBound ν p q (Set.image2 (fun (l : StrongDual 𝕜 X) (y : Y) ↦ l.smulRight y)
       (Metric.closedBall 0 1) (Metric.closedBall 0 1)) =
-      TypeCotype.tau Y ν 2 p * TypeCotype.cot X ν 2 q := by
-  refine le_antisymm ((familyBound_le_tau_mul_cot (r := 2)).trans ?_)
+      TypeCotype.tau Y ν 2 p * TypeCotype.cot X ν 2 q :=
+  le_antisymm
+    ((familyBound_mono image2_smulRight_closedBall_subset).trans familyBound_closedBall_le)
     (tau_mul_cot_le_familyBound_image2_smulRight hν)
-  refine mul_le_of_le_one_right zero_le (iSup₂_le ?_)
-  rintro _ ⟨l, hl, y, hy, rfl⟩
-  rw [← ofReal_norm, ENNReal.ofReal_le_one]
-  exact (ContinuousLinearMap.norm_smulRight_le l y).trans
-    ((mul_le_of_le_one_left (norm_nonneg _) (mem_closedBall_zero_iff.1 hl)).trans
-      (mem_closedBall_zero_iff.1 hy))
 
 /-- **The Gaussian bound of the operator ball.** For standard Gaussian coefficients, the closed
 unit ball of operators `X →L[𝕜] Y` has family bound with output moment `p` and input moment `q`
@@ -443,17 +459,9 @@ equal to the type-two constant of `Y` at moment `p` times the cotype-two constan
 moment `q`. -/
 theorem familyBound_closedBall (hν : IsStandardGaussianLaw ν) :
     familyBound ν p q (Metric.closedBall (0 : X →L[𝕜] Y) 1) =
-      TypeCotype.tau Y ν 2 p * TypeCotype.cot X ν 2 q := by
-  refine le_antisymm ((familyBound_le_tau_mul_cot (r := 2)).trans ?_) ?_
-  · refine mul_le_of_le_one_right zero_le (iSup₂_le fun T hT ↦ ?_)
-    rw [← ofReal_norm, ENNReal.ofReal_le_one]
-    exact mem_closedBall_zero_iff.1 hT
-  · rw [← familyBound_image2_smulRight_closedBall hν]
-    refine familyBound_mono ?_
-    rintro _ ⟨l, hl, y, hy, rfl⟩
-    exact mem_closedBall_zero_iff.2 ((ContinuousLinearMap.norm_smulRight_le l y).trans
-      ((mul_le_of_le_one_left (norm_nonneg _) (mem_closedBall_zero_iff.1 hl)).trans
-      (mem_closedBall_zero_iff.1 hy)))
+      TypeCotype.tau Y ν 2 p * TypeCotype.cot X ν 2 q :=
+  le_antisymm familyBound_closedBall_le ((tau_mul_cot_le_familyBound_image2_smulRight hν).trans
+    (familyBound_mono image2_smulRight_closedBall_subset))
 
 end Gaussian
 
