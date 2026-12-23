@@ -25,6 +25,8 @@ coordinate updates and slicing, and the binary Kronecker product `⊗ₖ`.
 ## Main definitions
 
 * `Matrix.kroneckerPi`: the Kronecker product of a finite family of matrices indexed by `S`.
+* `Matrix.kroneckerPiHom`: the Kronecker product of a finite family of matrix representations of a
+  monoid.
 
 ## Main results
 
@@ -134,6 +136,21 @@ theorem kroneckerPi_one {R : Type*} [CommMonoidWithZero R] [∀ s : S, Decidable
   ext β α
   simp only [kroneckerPi_apply, Matrix.one_apply, Finset.prod_boole, Finset.mem_univ,
     forall_const, ← funext_iff]
+
+/-- The Kronecker product of a finite family of matrix representations of a monoid, as a
+representation of the monoid. -/
+def kroneckerPiHom {H R : Type*} [Monoid H] [CommSemiring R] [DecidableEq S]
+    [∀ s, Fintype (a s)] [∀ s, DecidableEq (a s)] (G : ∀ s, H →* Matrix (a s) (a s) R) :
+    H →* Matrix (∀ s, a s) (∀ s, a s) R where
+  toFun δ := kroneckerPi fun s ↦ G s δ
+  map_one' := by simp only [map_one, kroneckerPi_one]
+  map_mul' δ ε := by simp only [map_mul, kroneckerPi_mul]
+
+@[simp]
+theorem kroneckerPiHom_apply {H R : Type*} [Monoid H] [CommSemiring R] [DecidableEq S]
+    [∀ s, Fintype (a s)] [∀ s, DecidableEq (a s)] (G : ∀ s, H →* Matrix (a s) (a s) R) (δ : H) :
+    kroneckerPiHom G δ = kroneckerPi fun s ↦ G s δ :=
+  (rfl)
 
 /-- The Kronecker product of diagonal matrices is diagonal, with diagonal entries given by the
 product of the factor diagonal entries. -/
