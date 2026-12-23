@@ -137,8 +137,8 @@ theorem transGen_isEtreeParent_of_adj (G : SimpleGraph (Fin n)) {i k : Fin n} (h
 /-- A labelling `f` of the vertices increases from every vertex to its parent in the elimination
 tree exactly when it increases along every edge of the filled graph, from the smaller endpoint to
 the larger. -/
-theorem forall_isEtreeParent_lt_iff {G : SimpleGraph (Fin n)} {α : Type*} [Preorder α]
-    {f : Fin n → α} :
+theorem forall_isEtreeParent_lt_iff {G : SimpleGraph (Fin n)} {α : Type*} [LT α]
+    [IsTrans α (· < ·)] {f : Fin n → α} :
     (∀ i j, G.IsEtreeParent j i → f j < f i) ↔
       ∀ i k, i < k → G.filledGraph.Adj i k → f i < f k := by
   refine ⟨fun h i k hik hadj ↦ ?_, fun h i j hp ↦ h j i hp.lt hp.adj⟩

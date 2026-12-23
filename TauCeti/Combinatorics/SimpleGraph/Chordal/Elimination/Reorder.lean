@@ -55,7 +55,7 @@ theorem filledGraph_map_of_isTopological (G : SimpleGraph (Fin n)) (σ : Fin n �
   have hmap := filledGraph_map_of_forall_lt G σ hedge
   refine ⟨hmap, fun i j ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩⟩
   · have hadj : G.filledGraph.Adj j i := by simpa only [hmap, map_adj_apply] using h.adj
-    have hji : j < i := (lt_iff_lt_of_filledGraph_adj hedge hadj).1 h.lt
+    have hji : j < i := (lt_iff_lt_of_adj hedge hadj).1 h.lt
     -- The parent `p` of `j` satisfies `p ≤ i` in the old and `i ≤ p` in the new numbering.
     obtain ⟨p, hp, hpi⟩ := exists_isEtreeParent_le_of_adj hji hadj
     have hip : σ i ≤ σ p :=
@@ -70,7 +70,7 @@ theorem filledGraph_map_of_isTopological (G : SimpleGraph (Fin n)) (σ : Fin n �
     rw [hmap, map_adj] at hk
     obtain ⟨j', k, hk, hj, rfl⟩ := hk
     obtain rfl := σ.injective hj
-    replace hjk : j' < k := (lt_iff_lt_of_filledGraph_adj hedge hk).1 hjk
+    replace hjk : j' < k := (lt_iff_lt_of_adj hedge hk).1 hjk
     obtain rfl | hik := (h.le_of_adj hjk hk).eq_or_lt
     · exact le_rfl
     · exact (hedge i k hik (filledGraph_adj_of_adj_of_adj h.adj hk h.lt hjk hik.ne)).le

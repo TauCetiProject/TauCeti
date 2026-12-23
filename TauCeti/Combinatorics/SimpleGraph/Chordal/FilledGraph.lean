@@ -60,8 +60,8 @@ graph is the least supergraph of `G` for which the natural order is a perfect el
 * `SimpleGraph.filledGraph_le_of_isPerfectEliminationOrder`: the filled graph is the least
   supergraph of `G` for which the natural order is a perfect elimination ordering.
 * `SimpleGraph.isChordal_filledGraph`: the filled graph is chordal.
-* `SimpleGraph.lt_iff_lt_of_filledGraph_adj`: a labelling that increases along every edge of the
-  filled graph keeps the order of the endpoints of every edge.
+* `SimpleGraph.lt_iff_lt_of_adj`: on a graph with linearly ordered vertices, a labelling that
+  increases along every edge keeps the order of the endpoints of every edge.
 * `SimpleGraph.filledGraph_map_of_forall_lt`: if an injective relabelling `σ` increases along every
   edge of the filled graph, then the filled graph of the relabelled graph is the relabelled filled
   graph.
@@ -166,6 +166,18 @@ theorem Walk.exists_eliminateVertex_walk (w : G.Walk i j) (hi : i ≠ v) (hj : j
   exact ⟨u, fun x hx ↦ by grind [Walk.start_mem_support]⟩
 
 end Eliminate
+
+section Order
+
+/-- On a graph with linearly ordered vertices, a labelling that increases along every edge, from
+the smaller endpoint to the larger, keeps the order of the endpoints of every edge. -/
+theorem lt_iff_lt_of_adj {V : Type*} [LinearOrder V] {H : SimpleGraph V} {α : Type*} [LT α]
+    [Std.Asymm (α := α) (· < ·)] {f : V → α} (hf : ∀ i k, i < k → H.Adj i k → f i < f k)
+    {i k : V} (h : H.Adj i k) : f i < f k ↔ i < k :=
+  ⟨fun hik ↦ h.ne.lt_or_gt.resolve_right fun hki ↦ asymm (hf k i hki h.symm) hik,
+    fun hik ↦ hf i k hik h⟩
+
+end Order
 
 section Filled
 
@@ -410,14 +422,6 @@ theorem filledGraph_le_of_isPerfectEliminationOrder {G H : SimpleGraph (Fin n)} 
 theorem isChordal_filledGraph (G : SimpleGraph (Fin n)) : G.filledGraph.IsChordal :=
   (isPerfectEliminationOrder_filledGraph G).isChordal
 
-/-- A labelling that increases along every edge of the filled graph keeps the order of the endpoints
-of every edge. -/
-theorem lt_iff_lt_of_filledGraph_adj {G : SimpleGraph (Fin n)} {α : Type*} [Preorder α]
-    {f : Fin n → α} (hf : ∀ i k, i < k → G.filledGraph.Adj i k → f i < f k) {i k : Fin n}
-    (h : G.filledGraph.Adj i k) : f i < f k ↔ i < k :=
-  ⟨fun hik ↦ h.ne.lt_or_gt.resolve_right fun hki ↦ (hf k i hki h.symm).asymm hik,
-    fun hik ↦ hf i k hik h⟩
-
 /-- If an injective relabelling `σ` increases along every edge of the filled graph of `G`, from the
 smaller endpoint to the larger, then the filled graph of the relabelled graph is the relabelled
 filled graph. -/
@@ -433,7 +437,7 @@ theorem filledGraph_map_of_forall_lt {m : ℕ} (G : SimpleGraph (Fin n)) (σ : F
     obtain ⟨v', y, hy, hv, rfl⟩ := hy
     obtain rfl := σ.injective hv
     exact map_adj_apply.2 (filledGraph_adj_of_adj_of_adj hx hy
-      ((lt_iff_lt_of_filledGraph_adj hσ hx).1 hvx) ((lt_iff_lt_of_filledGraph_adj hσ hy).1 hvy)
+      ((lt_iff_lt_of_adj hσ hx).1 hvx) ((lt_iff_lt_of_adj hσ hy).1 hvy)
       (ne_of_apply_ne σ hxy))
   · -- The natural order is a perfect elimination ordering of the common part of the filled graph
     -- and of the pullback of the new filled graph: on its edges `σ` keeps the order.
