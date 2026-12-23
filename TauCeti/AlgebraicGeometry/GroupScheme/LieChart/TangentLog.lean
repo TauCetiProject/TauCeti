@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.GroupScheme.LieChart.Signature
+public import TauCeti.AlgebraicGeometry.GroupScheme.LieChart
+public import TauCeti.LinearAlgebra.Matrix.SignatureCondition
 public import TauCeti.AlgebraicGeometry.GroupScheme.Tangent.Log
 import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 

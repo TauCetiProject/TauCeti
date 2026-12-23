@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.GroupScheme.Infinitesimal.Coordinates
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
 import Mathlib.Algebra.TrivSqZeroExt.Ideal
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Lie charts of a commutative group scheme with an action of a ring
@@ -159,11 +160,8 @@ theorem IsLieChart.unitCoordinates_comp_asHom_eq_of_eq_vecMulVec {s : Spec B ⟶
     (hy : y ∈ infinitesimalPoints G (Spec.map ψ) (Spec.map φ ≫ s)) :
     unitCoordinates z (y ≫ (ρ b).asHom.hom.hom.hom) =
       ((φ.hom ∘ ξ) ⬝ᵥ unitCoordinates z y) • (φ.hom ∘ X) := by
-  have hmap : (Matrix.vecMulVec X ξ).map φ = Matrix.vecMulVec (φ.hom ∘ X) (φ.hom ∘ ξ) := by
-    ext i j
-    simp [Matrix.vecMulVec_apply]
-  rw [h.unitCoordinates_comp_asHom φ ψ hψ hker y hy b, hm, hmap, Matrix.vecMulVec_mulVec,
-    op_smul_eq_smul]
+  rw [h.unitCoordinates_comp_asHom φ ψ hψ hker y hy b, hm, Matrix.map_vecMulVec,
+    Matrix.vecMulVec_mulVec, op_smul_eq_smul]
 
 end LieChart
 
