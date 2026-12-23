@@ -125,7 +125,7 @@ theorem ghpEDist_le_of_isometry [OpensMeasurableSpace Z] {T : X → Z} {S : Y �
     (hT : Isometry T) (hS : Isometry S) {μ : Measure X} {ν : Measure Y}
     (hTm : AEMeasurable T μ) (hSm : AEMeasurable S ν) :
     ghpEDist μ ν ≤ hausdorffEDist (range T) (range S) + levyProkhorovEDist (μ.map T) (ν.map S) :=
-  (ghpEDist_le_ghpCost _ μ ν).trans (ghpCost_of_isometry_le hT hS hTm hSm)
+  (ghpEDist_le_ghpCost _ μ ν).trans_eq (ghpCost_of_isometry hT hS hTm hSm)
 
 /-- On a single space, the distance is at most the Lévy–Prokhorov edistance. -/
 theorem ghpEDist_le_levyProkhorovEDist (μ ν : Measure X) :
@@ -209,10 +209,10 @@ theorem exists_isometry_of_ghpEDist_lt [CompactSpace X] [OpensMeasurableSpace X]
       (_ : BorelSpace W) (T : X → W) (S : Y → W), Isometry T ∧ Isometry S ∧
       hausdorffEDist (range T) (range S) + levyProkhorovEDist (μ.map T) (ν.map S) < r := by
   obtain ⟨f, hf, hlt⟩ := ghpEDist_lt_iff.1 h
-  obtain ⟨W, _, _, _, _, T, S, hT, hS, -, hle⟩ :=
+  obtain ⟨W, _, _, _, _, T, S, hT, hS, -, hcost⟩ :=
     exists_compact_realization hf (hf.ne_top_of_ghpCost_ne_top hlt.ne_top) μ ν
   exact ⟨W, inferInstance, inferInstance, inferInstance, inferInstance, T, S, hT, hS,
-    hle.trans_lt hlt⟩
+    hcost.trans_lt hlt⟩
 
 end PseudoMetric
 
