@@ -318,8 +318,10 @@ theorem map (h : IsCrystalBasis F E P L B) (e : V ≃ₗ[K] W) {F' E' : κ → E
     isFractionRing := h.isFractionRing
     free := h.free.of_equiv (e'.submoduleMap L)
     span_eq_top := by
-      rw [Submodule.map_coe, he, ← LinearEquiv.coe_toLinearMap e, Submodule.span_image,
-        h.span_eq_top, Submodule.map_top, LinearEquiv.range]
+      have hspan : Submodule.span K (e '' L) =
+          (Submodule.span K (L : Set V)).map e.toLinearMap := by
+        rw [← Submodule.span_image, LinearEquiv.coe_toLinearMap]
+      rw [Submodule.map_coe, he, hspan, h.span_eq_top, Submodule.map_top, LinearEquiv.range]
     le_iSup := by
       refine (Submodule.map_mono h.le_iSup).trans <| (Submodule.map_iSup _ _).trans_le <|
         iSup_mono fun μ => le_inf (Submodule.map_mono inf_le_left)
@@ -328,9 +330,7 @@ theorem map (h : IsCrystalBasis F E P L B) (e : V ≃ₗ[K] W) {F' E' : κ → E
       exact hP μ x ((Submodule.restrictScalars_mem O _ _).mp (Submodule.mem_inf.mp hx).2)
     F_mem k := hstable (hF k) (h.F_mem k)
     E_mem k := hstable (hE k) (h.E_mem k)
-    subset := by
-      rw [Submodule.map_coe, he]
-      exact Set.image_mono h.subset
+    subset := by rw [Submodule.map_coe, he]; exact Set.image_mono h.subset
     exists_mem := Set.forall_mem_image.mpr fun b hb => (h.exists_mem b hb).imp fun μ => hP μ b
     le_span_sup := by
       refine (Submodule.map_mono h.le_span_sup).trans (le_of_eq ?_)

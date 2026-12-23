@@ -44,6 +44,11 @@ theorem linearIndependent_mk_smul_top_iff (hv : ∀ i, v i ∈ L) :
     LinearIndependent (R ⧸ I)
         (fun i => (Quotient.mk ⟨v i, hv i⟩ : L ⧸ (I • ⊤ : Submodule R L))) ↔
       ∀ c : ι →₀ R, (c.sum fun i a => a • v i) ∈ I • L → ∀ i, c i ∈ I := by
+  have hsum (c : ι →₀ R) :
+      (Finsupp.linearCombination R (fun i => (⟨v i, hv i⟩ : L)) c : M) =
+        c.sum fun i a => a • v i := by
+    simpa only [subtype_apply, Function.comp_def, Finsupp.linearCombination_apply] using
+      Finsupp.apply_linearCombination R L.subtype (fun i => (⟨v i, hv i⟩ : L)) c
   have key (c : ι →₀ R) :
       Finsupp.linearCombination (R ⧸ I)
           (fun i => (Quotient.mk ⟨v i, hv i⟩ : L ⧸ (I • ⊤ : Submodule R L)))
@@ -51,8 +56,7 @@ theorem linearIndependent_mk_smul_top_iff (hv : ∀ i, v i ∈ L) :
         (c.sum fun i a => a • v i) ∈ I • L := by
     rw [← Quotient.mk_linearCombination_eq_linearCombination_mapRange
         (v := fun i => (⟨v i, hv i⟩ : L)) (fun _ => rfl), Quotient.mk_eq_zero, mem_smul_top_iff,
-      ← L.subtype_apply, Finsupp.apply_linearCombination, Finsupp.linearCombination_apply]
-    simp only [Function.comp_apply, subtype_apply]
+      hsum]
   rw [linearIndependent_iff]
   constructor
   · intro h c hc i
@@ -63,17 +67,35 @@ theorem linearIndependent_mk_smul_top_iff (hv : ∀ i, v i ∈ L) :
     ext i
     simpa [Ideal.Quotient.eq_zero_iff_mem] using h c ((key c).mp hc) i
 
+/-- The classes of a family span `M / I M` over `R / I` if and only if the family and `I M` together
+span `M`. -/
+private theorem top_le_span_mk_iff {w : ι → M} :
+    ⊤ ≤ span (R ⧸ I) (Set.range fun i => (Quotient.mk (w i) : M ⧸ (I • ⊤ : Submodule R M))) ↔
+      ⊤ ≤ span R (Set.range w) ⊔ I • ⊤ := by
+  have hrange : LinearMap.range ((I • (⊤ : Submodule R M)).mkQ ∘ₗ Finsupp.linearCombination R w) =
+      (span R (Set.range w)).map (I • (⊤ : Submodule R M)).mkQ := by
+    rw [LinearMap.range_comp, Finsupp.range_linearCombination]
+  rw [top_le_iff, top_le_iff, ← surjective_mkQ_comp_linearCombination_iff,
+    ← LinearMap.range_eq_top, hrange, map_mkQ_eq_top, sup_comm]
+
+omit [I.IsTwoSided] in
+/-- The image in `M` of the sum of `I L` and the span of a family in `L`. -/
+private theorem map_subtype_span_sup_smul_top (hv : ∀ i, v i ∈ L) :
+    (span R (Set.range fun i => (⟨v i, hv i⟩ : L)) ⊔ I • ⊤).map L.subtype =
+      span R (Set.range v) ⊔ I • L := by
+  have hspan : (span R (Set.range fun i => (⟨v i, hv i⟩ : L))).map L.subtype =
+      span R (Set.range v) := by
+    simp only [map_span, ← Set.range_comp, Function.comp_def, subtype_apply]
+  rw [map_sup, hspan, map_smul'', map_subtype_top]
+
 /-- The classes of a family span `L / I L` over `R / I` if and only if `L` is contained in the sum
 of the span of the family and `I L`. -/
 theorem top_le_span_mk_smul_top_iff (hv : ∀ i, v i ∈ L) :
     ⊤ ≤ span (R ⧸ I)
         (Set.range fun i => (Quotient.mk ⟨v i, hv i⟩ : L ⧸ (I • ⊤ : Submodule R L))) ↔
       L ≤ span R (Set.range v) ⊔ I • L := by
-  rw [top_le_iff, ← surjective_mkQ_comp_linearCombination_iff (v := fun i => (⟨v i, hv i⟩ : L)),
-    ← LinearMap.range_eq_top, LinearMap.range_comp, Finsupp.range_linearCombination, map_mkQ_eq_top,
-    ← top_le_iff, ← map_le_map_iff_of_injective L.injective_subtype]
-  simp only [map_sup, map_smul'', map_top, range_subtype, map_span, ← Set.range_comp,
-    Function.comp_def, subtype_apply, sup_comm]
+  rw [top_le_span_mk_iff, ← map_le_map_iff_of_injective L.injective_subtype,
+    map_subtype_span_sup_smul_top hv, map_subtype_top]
 
 end Quotient
 
