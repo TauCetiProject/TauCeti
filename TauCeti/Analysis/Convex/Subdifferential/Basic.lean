@@ -53,6 +53,8 @@ convex.
   function `g`, for every pairing;
 * `TauCeti.mem_subdifferential_ite_iff` — for a real function extended by `⊤` off `Ω`, a
   subgradient at a point of `Ω` is a `y` satisfying the subgradient inequality on `Ω`;
+* `TauCeti.add_mem_subdifferential_of_forall_apply_sub_nonpos` — adding an outer normal of the
+  effective domain at `x` to a subgradient at `x` gives a subgradient at `x`;
 * `TauCeti.mem_subdifferential_add_affine_iff` and `TauCeti.subgradientImage_add_affine` —
   adding the affine function `z ↦ B z q + c` translates subdifferentials and subgradient images
   by `q`, and `TauCeti.convex_epigraph_add_affine_iff` — it preserves convexity of the real
@@ -455,6 +457,19 @@ section
 
 variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
   (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) {f : E → EReal} {x : E} {y : F}
+
+/-- **Outer normals of the effective domain are recession directions of the subdifferential.** If
+`y` is a subgradient of `f` at `x` and `B (x' - x) v ≤ 0` for every `x'` in the effective domain,
+then `y + v` is a subgradient of `f` at `x`. -/
+theorem add_mem_subdifferential_of_forall_apply_sub_nonpos {v : F}
+    (hy : y ∈ subdifferential B f x) (hv : ∀ x', f x' ≠ ⊤ → B (x' - x) v ≤ 0) :
+    y + v ∈ subdifferential B f x := by
+  refine ⟨hy.1, hy.2.1, fun x' => ?_⟩
+  rcases eq_or_ne (f x') ⊤ with hx' | hx'
+  · exact hx' ▸ le_top
+  · refine le_trans (add_le_add_right (EReal.coe_le_coe_iff.2 ?_) _) (hy.2.2 x')
+    rw [map_add]
+    exact add_le_of_nonpos_right (hv x' hx')
 
 /-! ### Adding an affine function -/
 

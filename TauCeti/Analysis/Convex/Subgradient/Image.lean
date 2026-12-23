@@ -78,8 +78,9 @@ therefore remain inside `ball x₀ δ`.
 * `TauCeti.differentiableAt_toReal_iff_subsingleton_subdifferential` — **Rockafellar's
   differentiability criterion**: on `D`, `(f ·).toReal` is differentiable at `x` if and only if
   `(subdifferential (innerₗ E) f x).Subsingleton`;
-* `TauCeti.nonempty_subdifferential_of_tendsto` — a limit point of a sequence with uniformly
-  bounded subgradients has a subgradient if the function is lower semicontinuous and finite there;
+* `TauCeti.ne_top_of_tendsto_of_mem_subdifferential` and
+  `TauCeti.nonempty_subdifferential_of_tendsto` — a lower semicontinuous function is finite and has
+  a subgradient at the limit of a sequence with uniformly bounded subgradients;
 * `TauCeti.interior_nonempty_of_forall_norm_le_of_mem_subdifferential` — a nonempty effective
   domain has nonempty interior when all subgradients are bounded;
 * `TauCeti.ne_top_of_forall_norm_le_of_mem_subdifferential` — a lower semicontinuous `f` with
@@ -305,14 +306,40 @@ theorem differentiableAt_toReal_iff_subsingleton_subdifferential {x : E}
   exact (hasGradientAt_toReal_of_continuousAt_subgradient
     (continuousAt_of_subsingleton_subdifferential hf hbot hx hsub hT) hT).differentiableAt
 
-omit hf in
+omit [FiniteDimensional ℝ E] hf hbot in
 open Filter Topology RealInnerProductSpace in
-/-- If `f` is lower semicontinuous and finite at `z`, and the points of a sequence converging to
-`z` admit uniformly bounded subgradients, then `f` has a subgradient at `z`. -/
+/-- If `f` is lower semicontinuous, and the points of a sequence converging to `z` admit uniformly
+bounded subgradients, then `f` is finite at `z`. -/
+theorem ne_top_of_tendsto_of_mem_subdifferential (hlsc : LowerSemicontinuous f) {z : E}
+    {y q : ℕ → E} (hy : Tendsto y atTop (𝓝 z))
+    (hq : ∀ n, q n ∈ subdifferential (innerₗ E) f (y n)) {R : ℝ} (hR : ∀ n, ‖q n‖ ≤ R) :
+    f z ≠ ⊤ := by
+  intro hz
+  -- The subgradient inequality at `y 0` bounds `f (y n)` above.
+  have h1 : ∀ᶠ n in atTop,
+      (((f (y 0)).toReal + (‖y 0 - z‖ + 1) * R : ℝ) : EReal) < f (y n) :=
+    hy.eventually (hlsc z _ (by beta_reduce; rw [hz]; exact EReal.coe_lt_top _))
+  have h2 : ∀ᶠ n in atTop, ‖y 0 - y n‖ < ‖y 0 - z‖ + 1 :=
+    (tendsto_const_nhds.sub hy).norm.eventually (gt_mem_nhds (lt_add_one _))
+  obtain ⟨n, hn1, hn2⟩ := (h1.and h2).exists
+  have h3 := toReal_add_le_toReal_of_mem_subdifferential (innerₗ E) (hq n)
+    (ne_top_of_mem_subdifferential _ (hq 0))
+  rw [innerₗ_apply_apply] at h3
+  rw [← EReal.coe_toReal (ne_top_of_mem_subdifferential _ (hq n))
+    (ne_bot_of_mem_subdifferential _ (hq n)), EReal.coe_lt_coe_iff] at hn1
+  have h4 := neg_le_of_abs_le (abs_real_inner_le_norm (y 0 - y n) (q n))
+  nlinarith [norm_nonneg (y 0 - y n), norm_nonneg (q n), hR n]
+
+omit hf hbot in
+open Filter Topology RealInnerProductSpace in
+/-- If `f` is lower semicontinuous, and the points of a sequence converging to `z` admit uniformly
+bounded subgradients, then `f` has a subgradient at `z`. -/
 theorem nonempty_subdifferential_of_tendsto (hlsc : LowerSemicontinuous f) {z : E}
-    (hz : f z ≠ ⊤) {y q : ℕ → E} (hy : Tendsto y atTop (𝓝 z))
+    {y q : ℕ → E} (hy : Tendsto y atTop (𝓝 z))
     (hq : ∀ n, q n ∈ subdifferential (innerₗ E) f (y n)) {R : ℝ} (hR : ∀ n, ‖q n‖ ≤ R) :
     (subdifferential (innerₗ E) f z).Nonempty := by
+  have hz := ne_top_of_tendsto_of_mem_subdifferential hlsc hy hq hR
+  have hbot := apply_ne_bot_of_mem_subdifferential (innerₗ E) (hq 0)
   obtain ⟨q₀, -, φ, hφ, hlim⟩ := (isCompact_closedBall (0 : E) R).tendsto_subseq
     fun n => mem_closedBall_zero_iff.2 (hR n)
   refine ⟨q₀, (mem_subdifferential_iff_forall_toReal_add_le (innerₗ E) hbot hz).2 fun x' hx' => ?_⟩
@@ -336,24 +363,21 @@ theorem nonempty_subdifferential_of_tendsto (hlsc : LowerSemicontinuous f) {z : 
   linarith
 
 open Topology RealInnerProductSpace in
-omit [FiniteDimensional ℝ E] hf in
+omit [FiniteDimensional ℝ E] hf hbot in
 /-- Adding nonnegative multiples of a nonzero outer normal of the effective domain at `z` to a
 subgradient at `z` gives unbounded subgradients. -/
 private lemma false_of_mem_subdifferential_of_inner_sub_nonpos {z q₀ v : E} {R : ℝ}
     (hq₀ : q₀ ∈ subdifferential (innerₗ E) f z)
     (hR : ∀ x, ∀ y ∈ subdifferential (innerₗ E) f x, ‖y‖ ≤ R) (hv0 : v ≠ 0)
     (hv : ∀ x' ∈ closure {x | f x ≠ ⊤}, ⟪x' - z, v⟫ ≤ 0) : False := by
-  have hzt : f z ≠ ⊤ := ne_top_of_mem_subdifferential (innerₗ E) hq₀
   have hvn : 0 < ‖v‖ := norm_pos_iff.2 hv0
   have hR0 : 0 ≤ R := (norm_nonneg q₀).trans (hR z q₀ hq₀)
   set s := (R + ‖q₀‖ + 1) / ‖v‖
   have hs : 0 < s := by positivity
-  have hsub : q₀ + s • v ∈ subdifferential (innerₗ E) f z := by
-    refine (mem_subdifferential_iff_forall_toReal_add_le (innerₗ E) hbot hzt).2 fun x' hx' => ?_
-    have h1 := toReal_add_le_toReal_of_mem_subdifferential (innerₗ E) hq₀ hx'
-    have h2 := hv x' (subset_closure hx')
-    simp only [innerₗ_apply_apply, inner_add_right, real_inner_smul_right] at h1 ⊢
-    nlinarith [mul_nonneg hs.le (neg_nonneg.2 h2)]
+  have hsub : q₀ + s • v ∈ subdifferential (innerₗ E) f z :=
+    add_mem_subdifferential_of_forall_apply_sub_nonpos (innerₗ E) hq₀ fun x' hx' => by
+      rw [innerₗ_apply_apply, real_inner_smul_right]
+      exact mul_nonpos_of_nonneg_of_nonpos hs.le (hv x' (subset_closure hx'))
   have hsv : ‖s • v‖ = R + ‖q₀‖ + 1 := by
     rw [norm_smul, Real.norm_of_nonneg hs.le, div_mul_cancel₀ _ hvn.ne']
   have h3 := norm_sub_le (q₀ + s • v) q₀
@@ -373,7 +397,7 @@ theorem interior_nonempty_of_forall_norm_le_of_mem_subdifferential
   by_contra hx₁D
   obtain ⟨q, hq⟩ := nonempty_subdifferential_of_mem_intrinsicInterior hf (hbot _) hx₁
   obtain ⟨v, hv0, hv⟩ := hSc.exists_ne_zero_forall_closure_inner_sub_nonpos hS hx₁D
-  exact false_of_mem_subdifferential_of_inner_sub_nonpos hbot hq hR hv0 hv
+  exact false_of_mem_subdifferential_of_inner_sub_nonpos hq hR hv0 hv
 
 open Topology RealInnerProductSpace in
 /-- **Convex functions with bounded subgradients are finite.** Let `f : E → EReal`, never `⊥`, have
@@ -385,40 +409,17 @@ theorem ne_top_of_forall_norm_le_of_mem_subdifferential (hlsc : LowerSemicontinu
   set D := interior {x | f x ≠ ⊤}
   obtain ⟨x₀, hx₀⟩ := interior_nonempty_of_forall_norm_le_of_mem_subdifferential hf hbot hS hR
   have hx₀t : f x₀ ≠ ⊤ := interior_subset hx₀
-  -- On `D`, `f` grows at most linearly away from `x₀`.
-  have hbd (y : E) (hy : y ∈ D) : (f y).toReal ≤ (f x₀).toReal + R * ‖x₀ - y‖ := by
-    obtain ⟨q, hq⟩ := nonempty_subdifferential_of_mem_intrinsicInterior hf (hbot _)
-      (interior_subset_intrinsicInterior hy)
-    have h := toReal_add_le_toReal_of_mem_subdifferential (innerₗ E) hq hx₀t
-    rw [innerₗ_apply_apply] at h
-    have h2 := neg_le_of_abs_le (abs_real_inner_le_norm (x₀ - y) q)
-    nlinarith [norm_nonneg (x₀ - y), hR y q hq]
-  have hR0 : 0 ≤ R := by
-    obtain ⟨q, hq⟩ := nonempty_subdifferential_of_mem_intrinsicInterior hf (hbot _)
-      (interior_subset_intrinsicInterior hx₀)
-    exact (norm_nonneg q).trans (hR x₀ q hq)
   have hclosed : IsClosed D := isClosed_of_closure_subset fun z hz => by
-    -- `f` is finite at `z`, by lower semicontinuity.
-    have hzt : f z ≠ ⊤ := by
-      intro hzt
-      have h1 : ∀ᶠ y in 𝓝 z, (((f x₀).toReal + R * (‖x₀ - z‖ + 1) : ℝ) : EReal) < f y :=
-        hlsc z _ (by beta_reduce; rw [hzt]; exact EReal.coe_lt_top _)
-      have h2 : ∀ᶠ y in 𝓝 z, ‖x₀ - y‖ < ‖x₀ - z‖ + 1 :=
-        ((continuous_const.sub continuous_id).norm.tendsto z).eventually
-          (gt_mem_nhds (lt_add_one ‖x₀ - z‖))
-      obtain ⟨y, ⟨hy1, hy2⟩, hyD⟩ := mem_closure_iff_nhds.1 hz _ (h1.and h2)
-      rw [← EReal.coe_toReal (interior_subset hyD) (hbot y), EReal.coe_lt_coe_iff] at hy1
-      nlinarith [hbd y hyD]
     -- A subgradient `q₀` at `z`, a limit of subgradients at points of `D`.
     obtain ⟨y, hyD, hyz⟩ := mem_closure_iff_seq_limit.1 hz
     choose q hq using fun n => nonempty_subdifferential_of_mem_intrinsicInterior hf (hbot _)
       (interior_subset_intrinsicInterior (hyD n))
-    obtain ⟨q₀, hq₀⟩ := nonempty_subdifferential_of_tendsto hbot hlsc hzt hyz hq
+    obtain ⟨q₀, hq₀⟩ := nonempty_subdifferential_of_tendsto hlsc hyz hq
       fun n => hR _ _ (hq n)
     by_contra hzD
     obtain ⟨v, hv0, hv⟩ :=
       (convex_setOf_ne_top hf).exists_ne_zero_forall_closure_inner_sub_nonpos ⟨x₀, hx₀t⟩ hzD
-    exact false_of_mem_subdifferential_of_inner_sub_nonpos hbot hq₀ hR hv0 hv
+    exact false_of_mem_subdifferential_of_inner_sub_nonpos hq₀ hR hv0 hv
   have huniv : D = univ := IsClopen.eq_univ ⟨hclosed, isOpen_interior⟩ ⟨x₀, hx₀⟩
   exact interior_subset (show x ∈ D from huniv ▸ mem_univ x)
 
