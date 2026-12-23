@@ -36,9 +36,9 @@ lemmas of Lawrence and Venkatesh:
   symplectic group: the vanishing Hopf ideal is zero.
 
 The generators may be arbitrary nonzero powers `T_v^a`. This is the form Lawrence and Venkatesh
-use: for a liftable curve `e`, the lift to a cover of the power `T_e^{q-1}` of the Dehn twist acts
-on primitive homology by the power `T_{e'}^{-q}` for the intersection pairing, where `e'` is a
-lift of `e`.
+use: the lift to a cover of a suitable power of a Dehn twist acts on primitive homology by a
+nonzero power of a transvection for the intersection pairing, rather than by a transvection
+`T_v^1` itself.
 
 ## Main declarations
 
@@ -72,6 +72,13 @@ private noncomputable abbrev closureIsometries
   (CommHopfAlgCat.quotientPointsSubgroup (CommHopfAlgCat.of k (coordinateHopfAlgebra k m))
     (HopfIdeal.vanishingIdeal Γ) (CommAlgCat.of k k)).comap
       (isometryGroupPointsMulEquiv he).toMonoidHom
+
+include he in
+/-- A form with standard symplectic coordinates is separating on the right. -/
+private theorem separatingRight_of_coordinates : ω.SeparatingRight := fun z hz ↦
+  e.map_eq_zero_iff.mp <| nondegenerate_JFin.eq_zero_of_ortho' fun u ↦ by
+    rw [← e.apply_symm_apply u, ← he]
+    exact hz _
 
 variable [CharZero k] (hω : ω.IsAlt)
   {Γ : Subgroup (WithConv (coordinateHopfAlgebra k m →ₐ[k] k))}
@@ -115,12 +122,9 @@ theorem map_fixingSubgroup_le_quotientPointsSubgroup_vanishingIdeal {x y : V}
         (isometryGroupPointsMulEquiv he).toMonoidHom ≤
       CommHopfAlgCat.quotientPointsSubgroup (CommHopfAlgCat.of k (coordinateHopfAlgebra k m))
         (HopfIdeal.vanishingIdeal Γ) (CommAlgCat.of k k) := by
-  have hsep : ω.SeparatingRight := fun z hz ↦ e.map_eq_zero_iff.mp <|
-    nondegenerate_JFin.eq_zero_of_ortho' fun u ↦ by
-      rw [← e.apply_symm_apply u, ← he]
-      exact hz _
   rw [Subgroup.map_le_iff_le_comap,
-    ← hω.closure_range_symplecticTransvection_union_range_eq_fixingSubgroup hsep hxy,
+    ← hω.closure_range_symplecticTransvection_union_range_eq_fixingSubgroup
+      (separatingRight_of_coordinates he) hxy,
     Subgroup.closure_le]
   rintro _ (⟨t, rfl⟩ | ⟨t, rfl⟩)
   · exact symplecticTransvection_mem_closureIsometries he hω ha hx t
@@ -157,15 +161,13 @@ theorem vanishingIdeal_eq_bot_of_preconnected
   set S := CommHopfAlgCat.quotientPointsSubgroup (CommHopfAlgCat.of k (coordinateHopfAlgebra k m))
     (HopfIdeal.vanishingIdeal Γ) (CommAlgCat.of k k)
   have hS : S = ⊤ := by
-    apply Subgroup.map_injective (f := (pointsMulEquiv k m (A := k)).toMonoidHom)
-      (pointsMulEquiv k m (A := k)).injective
-    rw [Subgroup.map_top_of_surjective _ (pointsMulEquiv k m (A := k)).surjective]
-    apply GLSymplecticFin.eq_top_of_symplecticTransvection_mem
-    intro u t
-    rw [Subgroup.mem_map_equiv]
-    have h := isometryGroupPointsMulEquiv_symplecticTransvection_mem_of_preconnected he hω hG
-      hadj ha hΓ (hspan ▸ mem_top (x := e.symm u)) t
-    rwa [isometryGroupPointsMulEquiv_symplecticTransvection, LinearEquiv.apply_symm_apply] at h
+    have := e.symm.finiteDimensional
+    refine Subgroup.comap_injective (f := (isometryGroupPointsMulEquiv he).toMonoidHom)
+      (isometryGroupPointsMulEquiv he).surjective ?_
+    rw [Subgroup.comap_top]
+    exact hω.eq_top_of_symplecticTransvection_mem_of_preconnected
+      (hω.isRefl.nondegenerate_iff_separatingRight.mpr (separatingRight_of_coordinates he)) hG
+      hadj hspan fun i ↦ symplecticTransvection_mem_closureIsometries he hω (ha i) (hΓ i)
   rw [← le_bot_iff, ← vanishingIdeal_top k m, ← hS]
   exact (HopfIdeal.le_vanishingIdeal_iff S _).mpr le_rfl
 
