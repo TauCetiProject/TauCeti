@@ -140,14 +140,13 @@ private theorem mapDomainRingHom_domCongr_centralizerMap {g : G} {s t : Set G}
     mapDomainRingHom R (Subgroup.centralizer t).subtype
         (domCongr R R ((MulAut.conj g).centralizerMap h) x) =
       conjRepresentation R G g (mapDomainRingHom R (Subgroup.centralizer s).subtype x) := by
-  induction x using MonoidAlgebra.induction_on with
-  | of c => rw [of_apply, domCongr_single, mapDomainRingHom_apply, mapDomainRingHom_apply,
-      mapDomain_single, mapDomain_single, conjRepresentation_single, Subgroup.subtype_apply,
-      MulEquiv.centralizerMap_apply_coe, MulAut.conj_apply, Subgroup.subtype_apply]
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | smul r x hx =>
-    rw [map_smul, mapDomainRingHom_apply, mapDomain_smul, ← mapDomainRingHom_apply, hx,
-      mapDomainRingHom_apply, mapDomainRingHom_apply, mapDomain_smul, map_smul]
+  rw [conjRepresentation_apply]
+  change mapDomainRingHom R _ (mapDomainRingHom R
+      ((MulAut.conj g).centralizerMap h).toMonoidHom x) =
+    mapDomainRingHom R (MulAut.conj g).toMonoidHom (mapDomainRingHom R _ x)
+  rw [← RingHom.comp_apply, ← RingHom.comp_apply, ← mapDomainRingHom_comp, ← mapDomainRingHom_comp]
+  congr 2
+  exact MonoidHom.ext fun c => MulEquiv.centralizerMap_apply_coe _ h c
 
 /-- `G` acts on its Brauer pairs by conjugation: `g • (Q, f) = (gQg⁻¹, gfg⁻¹)`. -/
 @[no_expose]
@@ -291,15 +290,10 @@ theorem subgroup_ofBlock {b : Subalgebra.center R (MonoidAlgebra R G)}
 @[simp]
 theorem idempotent_ofBlock {b : Subalgebra.center R (MonoidAlgebra R G)}
     (hb : IsBlockIdempotent b) : (ofBlock p hb).idempotent = b := by
-  have h (x : MonoidAlgebra R G) :
-      mapDomainRingHom R (Subgroup.centralizer (((⊥ : Subgroup G)) : Set G)).subtype
-        (domCongr R R centralizerBotEquiv x) = x := by
-    induction x using MonoidAlgebra.induction_on with
-    | of c => simp [of_apply, centralizerBotEquiv]
-    | add x y hx hy => rw [map_add, map_add, hx, hy]
-    | smul r x hx =>
-      rw [map_smul, mapDomainRingHom_apply, mapDomain_smul, ← mapDomainRingHom_apply, hx]
-  exact h b
+  change mapDomainRingHom R (Subgroup.centralizer (((⊥ : Subgroup G)) : Set G)).subtype
+    (mapDomainRingHom R centralizerBotEquiv.toMonoidHom (b : MonoidAlgebra R G)) = b
+  rw [← RingHom.comp_apply, ← mapDomainRingHom_comp]
+  exact congrArg (· (b : MonoidAlgebra R G)) (mapDomainRingHom_id (R := R) (M := G))
 
 /-- A block is determined by its Brauer pair `(1, e_B)`. -/
 @[simp]
@@ -307,14 +301,6 @@ theorem ofBlock_inj {b b' : Subalgebra.center R (MonoidAlgebra R G)}
     {hb : IsBlockIdempotent b} {hb' : IsBlockIdempotent b'} :
     ofBlock p hb = ofBlock p hb' ↔ b = b' :=
   ⟨fun h => Subtype.ext <| by simpa using congrArg idempotent h, fun h => by subst h; rfl⟩
-
-/-- A `B`-Brauer pair is maximal among the `B`-Brauer pairs exactly when it is maximal among all
-Brauer pairs. -/
-theorem maximal_ofBlock_le_iff {b : Subalgebra.center R (MonoidAlgebra R G)}
-    {hb : IsBlockIdempotent b} {P : BrauerPair R G p} :
-    Maximal (ofBlock p hb ≤ ·) P ↔ ofBlock p hb ≤ P ∧ IsMax P :=
-  ⟨fun h => ⟨h.prop, fun _ hle => h.le_of_ge (h.prop.trans hle) hle⟩,
-    fun h => ⟨h.1, fun _ _ hle => h.2 hle⟩⟩
 
 /-- Conjugation fixes the Brauer pair `(1, e_B)`, as `e_B` is central. -/
 @[simp]

@@ -394,11 +394,9 @@ theorem smul_eq_mapDomainRingHom_brauerProjection_smul [Finite G] {p : ℕ} [Fac
 theorem brauerProjection_mapDomainRingHom_subtype (P : Subgroup G)
     (x : MonoidAlgebra R (Subgroup.centralizer (P : Set G))) :
     brauerProjection P (mapDomainRingHom R (Subgroup.centralizer (P : Set G)).subtype x) = x := by
-  induction x using MonoidAlgebra.induction_on with
-  | of c => simp [of_apply]
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
-  | smul r x hx => rw [mapDomainRingHom_apply, mapDomain_smul, map_smul,
-      ← mapDomainRingHom_apply, hx]
+  ext c
+  rw [coeff_brauerProjection, mapDomainRingHom_apply, coeff_mapDomain]
+  exact DFunLike.congr_fun (Finsupp.comapDomain_mapDomain _ Subtype.val_injective x.coeff) c
 
 /-- For `Q ≤ P`, projecting to `C_G(Q)` first does not change the Brauer projection to
 `C_G(P) ≤ C_G(Q)`. -/
@@ -425,12 +423,13 @@ theorem brauerProjection_conjRepresentation_of_mem {P : Subgroup G} {g : G} (hg 
 theorem mapDomainRingHom_centralizer_subtype_mem_conjInvariants {P : Subgroup G}
     (x : MonoidAlgebra R (Subgroup.centralizer (P : Set G))) :
     mapDomainRingHom R (Subgroup.centralizer (P : Set G)).subtype x ∈ conjInvariants R P := by
-  refine mem_conjInvariants_iff_commute.2 fun h hh => ?_
-  induction x using MonoidAlgebra.induction_on with
-  | of c => simp [of_apply, Subgroup.mem_centralizer_iff.1 c.property h hh]
-  | add x y hx hy => rw [map_add, mul_add, add_mul, hx, hy]
-  | smul r x hx => rw [mapDomainRingHom_apply, mapDomain_smul, ← mapDomainRingHom_apply,
-      mul_smul_comm, smul_mul_assoc, hx]
+  refine mem_conjInvariants_iff.2 fun h hh => ?_
+  rw [conjRepresentation_apply]
+  change mapDomainRingHom R (MulAut.conj h).toMonoidHom (mapDomainRingHom R _ x) = _
+  rw [← RingHom.comp_apply, ← mapDomainRingHom_comp]
+  congr 2
+  ext c
+  simp [Subgroup.mem_centralizer_iff.1 c.property h hh]
 
 /-- For `H ≤ N_G(P)` and `x ∈ R[G]^H`, the Brauer projection `Br_P(x)`, read in `R[G]`, is again
 fixed by conjugation by `H`. -/

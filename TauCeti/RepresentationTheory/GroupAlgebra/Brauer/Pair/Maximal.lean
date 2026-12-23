@@ -279,7 +279,7 @@ theorem maximal_iff_isDefectGroup (hb : IsBlockIdempotent b) (hbP : ofBlock p hb
       IsDefectGroup k p (b : MonoidAlgebra k G) P.subgroup := by
   have hne := ((exists_ofBlock_le_iff hb).1 ⟨P, rfl, hbP⟩).2
   refine ⟨fun h => ?_, fun h => ⟨hbP, fun P' hbP' hle => (eq_of_le_of_subgroup_le hle ?_).ge⟩⟩
-  · obtain ⟨w, hwm, hw, -⟩ := exists_mem_relTraceIdeal (maximal_ofBlock_le_iff.1 h).2
+  · obtain ⟨w, hwm, hw, -⟩ := exists_mem_relTraceIdeal (maximal_ge_iff.1 h).2
     obtain ⟨z, hz⟩ := exists_mul_mul_eq hb hbP hw
     have hmem : (⟨b, center_le_conjInvariants ⊤ b.property⟩ : conjInvariants k (⊤ : Subgroup G)) ∈
         relTraceIdeal k (le_top : P.subgroup ≤ ⊤) := by
@@ -316,7 +316,7 @@ theorem exists_eq_smul_of_maximal {hb : IsBlockIdempotent b}
     rw [subgroup_smul, ← hg]
     exact (maximal_iff_isDefectGroup hb hP'.prop).1 hP'
   obtain ⟨w, -, hw, hw'⟩ := exists_mem_relTraceIdeal
-    (maximal_ofBlock_le_iff.1 ((maximal_iff_isDefectGroup hb hbP₁).2 hD₁)).2
+    (maximal_ge_iff.1 ((maximal_iff_isDefectGroup hb hbP₁).2 hD₁)).2
   obtain ⟨z, hz⟩ := exists_mul_mul_eq hb hbP₁ hw
   have h0 := hw' P' (hg.trans (subgroup_smul g P).symm) fun h => by rw [smul_smul]; exact hne _
   refine (ofBlock_le_iff_ne_zero hb).1 hP'.prop ?_
