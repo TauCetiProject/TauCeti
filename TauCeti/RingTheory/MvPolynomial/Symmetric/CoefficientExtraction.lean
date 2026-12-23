@@ -149,9 +149,15 @@ theorem map_prod_aeval_coeff_eq_zero [Fintype ι] {A : Type*} {q : S → MvPolyn
   let M (σ : S) : Submodule K (J → R) := span K (.range (e σ))
   -- Coefficient extraction puts the product of the spans in the kernel of `L`.
   have le_ker : ∏ σ : S, ∏ _ : ι, M σ ≤ LinearMap.ker L := by
-    rw [← Fintype.prod_prod_type_right' fun (_ : ι) (σ : S) ↦ M σ]
-    simpa [M, e, prod_span, span_le, ← Set.image_fintype_prod_pi, ← Set.range_piMap,
-      Set.range_subset_iff] using map_prod_esymm_eq_zero hc hx L hL
+    rw [← Fintype.prod_prod_type_right' fun (_ : ι) (σ : S) ↦ M σ, prod_span, span_le]
+    -- The product of the ranges of the `e p.2` is the range of `y ↦ ∏ p, e p.2 (y p)`.
+    open scoped Pointwise in
+    have h_range : ∏ p : ι × S, Set.range (e p.2) =
+        Set.range fun y : ι × S → Fin a.succ ↦ ∏ p, e p.2 (y p) := by
+      rw [← Set.image_fintype_prod_pi, ← Set.range_piMap, ← Set.range_comp]
+      rfl
+    rw [h_range, Set.range_subset_iff]
+    exact fun y ↦ LinearMap.mem_ker.2 (map_prod_esymm_eq_zero hc hx L hL y)
   -- The degree bound puts each evaluated polynomial in the corresponding power of its span.
   have eval_mem (σ : S) : (fun j ↦ MvPolynomial.aeval
       (fun i : Fin a ↦ ((x j σ).map fun t ↦ X - C t).prod.coeff i) (q σ)) ∈ ∏ _ : ι, M σ := by

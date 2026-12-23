@@ -59,7 +59,11 @@ theorem algebraicIndependent_embedding_mul {ι E : Type*} [Field E] [NumberField
     have hPα : MvPolynomial.aeval (fun p : ι × (E →+* ℂ) ↦ p.2 (d * α p.1 : 𝓞 E)) P = 0 := by
       simpa [comp_aeval_apply] using congrArg (Pi.evalAlgHom ℂ _ α) hP
     have hb (k : I) (σ : E →+* ℂ) : b k σ = σ (basis E k) := by simp [b, I]
-    simpa [comp_aeval_apply, α, hb, coord] using hPα
+    -- At `z`, the linear form `coord p` takes the value `σ (d α_i)` for `p = (i, σ)`.
+    have h_eval (p : ι × (E →+* ℂ)) :
+        MvPolynomial.aeval (fun q ↦ (z q : ℂ)) (coord p) = p.2 (d * α p.1 : 𝓞 E) := by
+      simp [coord, α, hb]
+    simpa [comp_aeval_apply, h_eval] using hPα
   have h_zero : MvPolynomial.aeval coord P = 0 := by
     refine funext_set (fun _ ↦ Set.range (Nat.cast : ℕ → ℂ))
       (fun _ ↦ Set.infinite_range_of_injective Nat.cast_injective) fun x hx ↦ ?_
