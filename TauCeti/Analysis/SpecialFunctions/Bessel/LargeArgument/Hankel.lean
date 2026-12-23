@@ -59,8 +59,8 @@ the positive axis this is the Sommerfeld radiation condition for the outgoing cy
 * F. W. J. Olver, *Asymptotics and Special Functions*, A K Peters, 1997, Chapter 7, (4.03)–(4.04),
   p. 238.
 * N. M. Temme, *Special Functions*, Wiley, 1996, (9.48)–(9.51), pp. 238–239.
-* *NIST Digital Library of Mathematical Functions*, 10.17.5, 10.17.6 and 10.27.8,
-  <https://dlmf.nist.gov/10.17>, <https://dlmf.nist.gov/10.27>.
+* *NIST Digital Library of Mathematical Functions*, 10.7.8, 10.17.5, 10.17.6 and 10.27.8,
+  <https://dlmf.nist.gov/10.7>, <https://dlmf.nist.gov/10.17>, <https://dlmf.nist.gov/10.27>.
 -/
 
 public section
@@ -308,9 +308,8 @@ theorem isBigO_deriv_hankelH2_ofReal_add (ν : ℂ) :
     (by simp) ((eventually_ge_atTop 0).mono fun x hx ↦ by
       simp [arg_ofReal_of_nonneg hx])
 
-/-- **The leading order of `J_ν` on the positive axis**: `J_ν(x) = O(x^{-1/2})` as `x → +∞`, for
-every complex order `ν`. It is half the sum of the leading terms of `H⁽¹⁾_ν` and `H⁽²⁾_ν`, and so
-the bound of DLMF 10.7.8. -/
+/-- **Decay of `J_ν` on the positive axis**: `J_ν(x) = O(x^{-1/2})` as `x → +∞`, for every complex
+order `ν`. This is the upper bound implied by the asymptotic form DLMF 10.7.8. -/
 theorem isBigO_besselJ_ofReal (ν : ℂ) :
     (fun x : ℝ ↦ besselJ ν x) =O[atTop] fun x ↦ x ^ (-(1 / 2) : ℝ) := by
   have h1 := isBigO_hankelH1_ofReal_sub_sum ν 0

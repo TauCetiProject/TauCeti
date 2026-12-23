@@ -9,7 +9,6 @@ public import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.LargeArgument.Hankel
-import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
@@ -100,10 +99,11 @@ theorem exists_nonneg_sqrt_mul_norm_besselJ_le {ν : ℂ} (hν : -1 / 2 ≤ ν.r
 theorem aestronglyMeasurable_of_integrableOn_sqrt_mul {μ : Measure ℝ} {f : ℝ → ℂ}
     (hf : IntegrableOn (fun r ↦ (√r : ℂ) * f r) (Ioi 0) μ) :
     AEStronglyMeasurable f (μ.restrict (Ioi 0)) :=
-  hf.aestronglyMeasurable.of_mul_left_of_ae_ne_zero
+  (aestronglyMeasurable_fun_smul_iff₀
     (continuous_ofReal.comp Real.continuous_sqrt).aestronglyMeasurable
     (ae_restrict_of_forall_mem measurableSet_Ioi fun _ hr ↦
-      ofReal_ne_zero.2 (Real.sqrt_pos.2 hr).ne')
+      ofReal_ne_zero.2 (Real.sqrt_pos.2 hr).ne')).1
+    (by simpa only [smul_eq_mul, Function.comp_apply] using hf.aestronglyMeasurable)
 
 /-- If `r^{1/2} f` is integrable on `(0, ∞)`, then so is `r ↦ r^{1/2} |f(r)|`. -/
 theorem integrableOn_sqrt_mul_norm {μ : Measure ℝ} {f : ℝ → ℂ}
