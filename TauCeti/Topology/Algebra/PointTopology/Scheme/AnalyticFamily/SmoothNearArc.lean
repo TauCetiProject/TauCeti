@@ -359,8 +359,7 @@ theorem exists_smoothOfRelativeDimension_of_isAnalyticImmersionAt [IsIntegrallyC
             Spec.map (CommRingCat.ofHom ϑ) ≫ arc → l = 0) →
       Module.finrank k M ≤ d) :
     ∃ U : X.Opens, arc ⁻¹ᵁ U = ⊤ ∧ SmoothOfRelativeDimension d (U.ι ≫ s) := by
-  -- An affine chart `W` around the closed point of the arc, on which `s` and the arc are given by
-  -- ring maps `R → Γ(X, W)` and `α : Γ(X, W) → V`.
+  -- An affine chart `W` at the closed point of the arc, given by `α : Γ(X, W) → V` on the arc.
   have : IsDomain R := h_inj.isDomain _
   obtain ⟨W, hW, hW_mem, -⟩ :=
     exists_isAffineOpen_mem_and_subset (x := arc (closedPoint V)) (U := ⊤) trivial
@@ -369,10 +368,9 @@ theorem exists_smoothOfRelativeDimension_of_isAnalyticImmersionAt [IsIntegrallyC
   have hα : Spec.map α ≫ hW.fromSpec = arc :=
     (Scheme.Hom.eq_specMap_comp_fromSpec arc hW h_arcW).symm
   let : Algebra R Γ(X, W) := s.sectionsAlgebra W
-  have : Algebra.FiniteType R Γ(X, W) := RingHom.finiteType_algebraMap.mp <|
-    s.algebraMap_sections W ▸ s.finiteType_ΓSpecIso_inv_comp_appLE hW
-  have hρ : Spec.map (CommRingCat.ofHom (algebraMap R Γ(X, W))) = hW.fromSpec ≫ s :=
-    (s.fromSpec_toSpec hW).symm
+  have : Algebra.FiniteType R Γ(X, W) := RingHom.finiteType_algebraMap.mp
+    (by rw [s.algebraMap_sections W]; exact s.finiteType_ΓSpecIso_inv_comp_appLE hW)
+  have hρ := (s.fromSpec_toSpec hW).symm
   -- The tangent bound bounds the cotangent space at the closed point of the arc, so `d` functions
   -- `z` make some `Γ(X, W)[1/f]`, with `f` nonzero there, a quotient of a standard étale algebra
   -- over `R[X₁, …, X_d]`.
@@ -409,9 +407,7 @@ theorem exists_smoothOfRelativeDimension_of_isAnalyticImmersionAt [IsIntegrallyC
     Algebra.exists_isStandardSmoothOfRelativeDimension_away (R := R) h_injV C π hπ
   obtain ⟨U, hU, h_smoothU⟩ := exists_smoothOfRelativeDimension_of_away hW hρ h_smooth
     (T := .of V) α (IsLocalization.Away.lift g hg) fun b ↦ by
-      rw [IsLocalization.Away.lift_eq]
-      exact hβ b
-  rw [hα] at hU
-  exact ⟨U, hU, h_smoothU⟩
+      rw [IsLocalization.Away.lift_eq]; exact hβ b
+  exact ⟨U, by rwa [hα] at hU, h_smoothU⟩
 
 end TauCeti.SchemePointTopology
