@@ -15,7 +15,6 @@ import Mathlib.Algebra.Ring.Action.ConjAct
 import Mathlib.RingTheory.Algebraic.Integral
 import Mathlib.RingTheory.Filtration
 import Mathlib.RingTheory.Flat.TorsionFree
-import TauCeti.Algebra.Quaternion.ReducedTrace
 import TauCeti.LinearAlgebra.Matrix.Charpoly.IsIntegral
 import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Basic
 import TauCeti.RingTheory.Flat.ResidueBasis
@@ -94,10 +93,9 @@ theorem isIntegral_or_isIntegral_of_mul_eq_one [Algebra.IsAlgebraic K D] {x y : 
   -- valuation ring
   let L := Algebra.adjoin K {x}
   have : FiniteDimensional K L :=
-    .of_fg (Algebra.IsAlgebraic.isAlgebraic (R := K) x).isIntegral.fg_adjoin_singleton
+    Algebra.finite_adjoin_simple_of_isIntegral
+      (Algebra.IsAlgebraic.isAlgebraic (R := K) x).isIntegral
   let : Field L := fieldOfFiniteDimensional K L
-  have : IsScalarTower R K L :=
-    .of_algebraMap_eq fun r ↦ Subtype.ext (IsScalarTower.algebraMap_apply R K D r)
   have := integralClosure.isDiscreteValuationRing R K L
   have : IsFractionRing (integralClosure R L) L :=
     integralClosure.isFractionRing_of_finite_extension K L
@@ -255,8 +253,6 @@ variable {R : Type*} (K : Type*) {D : Type*} [CommRing R] [IsDomain R] [IsDiscre
 assumed. -/
 instance finite_integralElements : Module.Finite R (integralElements R K D) := by
   have : IsTorsionFree R D := .trans_faithfulSMul R K D
-  have : IsTorsionFree R (integralElements R K D) :=
-    inferInstanceAs (IsTorsionFree R (Subalgebra.toSubmodule (integralElements R K D)))
   refine Flat.finite_of_rank_lt_aleph0 <|
     (Submodule.rank_le (Subalgebra.toSubmodule (integralElements R K D))).trans_lt ?_
   rw [← IsFractionRing.rank_right_eq R K D]
@@ -299,10 +295,9 @@ theorem isIntegral_iff_normForm_mem_range [HenselianRing R (maximalIdeal R)]
   · exact isIntegral_zero
   obtain ⟨u, rfl⟩ := FiniteDimensional.isUnit K hx
   refine (isIntegral_or_isIntegral_of_mul_eq_one K u.mul_inv).elim id fun hu ↦ ?_
-  -- `u = nrd(u) star(u⁻¹)`, and `star(u⁻¹)` has the reduced trace and norm of `u⁻¹`
-  have hstar : IsIntegral R (star (↑u⁻¹ : ℍ[K,c₁,c₂,c₃])) := by
-    rw [isIntegral_iff_mem_range, ← reducedTrace_apply] at hu ⊢
-    rwa [reducedTrace_star, normForm_star]
+  -- `u = nrd(u) star(u⁻¹)`, and `star(u⁻¹)` is integral like `u⁻¹`
+  have hstar : IsIntegral R (star (↑u⁻¹ : ℍ[K,c₁,c₂,c₃])) :=
+    star_mem_of_isIntegral (tower := tower) (Λ := integralElements R K _) hu hu
   have h : (u : ℍ[K,c₁,c₂,c₃]) =
       (normForm c₁ c₂ c₃ u : ℍ[K,c₁,c₂,c₃]) * star (↑u⁻¹ : ℍ[K,c₁,c₂,c₃]) := by
     rw [← self_mul_star, mul_assoc, ← star_mul]
