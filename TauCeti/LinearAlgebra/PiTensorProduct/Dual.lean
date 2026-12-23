@@ -7,9 +7,14 @@ module
 
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.PiTensorProduct.Dual
+import Mathlib.LinearAlgebra.PiTensorProduct.Basis
+import TauCeti.LinearAlgebra.PiTensorProduct.Map
 
 /-!
-# Pure tensors of nonzero vectors
+# Separating tensors by product forms
+
+The product forms `PiTensorProduct.dualDistrib (⨂ₜ i, f i)`, for linear forms `f i` on finitely many
+projective modules, separate the elements of the tensor product of the modules.
 
 Over a nontrivial commutative semiring without zero divisors, such as an integral domain, a pure
 tensor `⨂ₜ i, v i` of nonzero vectors of finitely many projective modules, for instance of vector
@@ -22,6 +27,8 @@ Over a ring with zero divisors this fails: over `ℤ/4`, the tensor square of `�
 
 ## Main results
 
+* `PiTensorProduct.eq_of_forall_dualDistrib_eq`: tensors of finitely many projective modules are
+  equal if all product forms agree on them.
 * `PiTensorProduct.tprod_ne_zero`: a pure tensor of nonzero vectors of finitely many projective
   modules over a nontrivial commutative semiring without zero divisors is nonzero.
 * `PiTensorProduct.tprod_eq_zero_iff`: such a pure tensor vanishes exactly when one of its factors
@@ -33,9 +40,30 @@ public section
 namespace PiTensorProduct
 
 open Module
+open scoped TensorProduct
 
-variable {ι R : Type*} [Finite ι] [CommSemiring R] [NoZeroDivisors R] [Nontrivial R]
+variable {ι R : Type*} [Finite ι] [CommSemiring R]
   {M : ι → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] [∀ i, Projective R (M i)]
+
+/-- Two elements of a tensor product of finitely many projective modules are equal if all products
+of linear forms of the factors agree on them. -/
+theorem eq_of_forall_dualDistrib_eq {x y : ⨂[R] i, M i}
+    (h : ∀ φ : ∀ i, Dual R (M i),
+      dualDistrib (tprod R φ) x = dualDistrib (tprod R φ) y) : x = y := by
+  have := Fintype.ofFinite ι
+  -- Embed the modules `M i` in the free modules `M i →₀ R`, and compare coordinates there.
+  choose s hs using fun i ↦ Projective.out (R := R) (P := M i)
+  let b (i : ι) : Basis (M i) R (M i →₀ R) := Finsupp.basisSingleOne
+  refine Function.LeftInverse.injective (TauCeti.PiTensorProduct.map_map_of_leftInverse hs)
+    ((Basis.piTensorProduct b).ext_elem fun p ↦ ?_)
+  have key : (Basis.piTensorProduct b).coord p ∘ₗ PiTensorProduct.map s =
+      dualDistrib (tprod R fun i ↦ (b i).coord (p i) ∘ₗ s i) :=
+    PiTensorProduct.ext <| MultilinearMap.ext fun v ↦ by
+      simp [Basis.piTensorProduct_repr_tprod_apply]
+  simpa only [← key, LinearMap.comp_apply, Basis.coord_apply] using
+    h fun i ↦ (b i).coord (p i) ∘ₗ s i
+
+variable [NoZeroDivisors R] [Nontrivial R]
 
 /-- **A pure tensor of nonzero vectors is nonzero**, for a finite family of projective modules over
 a nontrivial commutative semiring without zero divisors, such as an integral domain. -/

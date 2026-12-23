@@ -46,7 +46,8 @@ convergence: if `‖U - Xᵢ‖_{Lᵖ} → 0`, then `‖Xᵢ - Y‖_{Lᵖ} → �
 `ρ`-th powers. Neither side needs to be finite and no
 measurability is assumed, so this applies to functions that lie in no common `Lᵖ` space.
 An `Lᵖ` limit of a.e. strongly measurable functions is a.e. strongly measurable
-(`TauCeti.aestronglyMeasurable_of_tendsto_eLpNorm_sub`).
+(`TauCeti.aestronglyMeasurable_of_tendsto_eLpNorm_sub`). If two sequences tend to `0` in `Lᵖ`, so
+does their sum (`TauCeti.tendsto_eLpNorm_add_of_tendsto`), by the quasi-triangle inequality.
 
 Distances measured by the sum of an `Lᵖ` and an `L^q` seminorm, for `1 ≤ p` and `1 ≤ q`, satisfy
 the triangle inequality: `‖a - c‖_{Lᵖ} + ‖f - h‖_{L^q}` is at most the sum of the corresponding
@@ -290,6 +291,17 @@ theorem tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub {ι : Type*} {l : Filter ι}
         _ = _ := by rw [eLpNorm_neg]
   simpa [Function.comp_def, ENNReal.rpow_rpow_inv hρ.ne'] using
     ((ENNReal.continuous_rpow_const (y := ρ⁻¹)).tendsto _).comp key
+
+/-- **Sums of `Lᵖ`-null sequences are `Lᵖ`-null.** If `‖f j‖_{Lᵖ} → 0` and `‖g j‖_{Lᵖ} → 0`, then
+`‖f j + g j‖_{Lᵖ} → 0`, for every exponent `p`, by the quasi-triangle inequality. -/
+theorem tendsto_eLpNorm_add_of_tendsto {ι : Type*} {l : Filter ι} {f g : ι → α → E}
+    (hf : Tendsto (fun j ↦ eLpNorm (f j) p μ) l (𝓝 0))
+    (hg : Tendsto (fun j ↦ eLpNorm (g j) p μ) l (𝓝 0)) :
+    Tendsto (fun j ↦ eLpNorm (f j + g j) p μ) l (𝓝 0) := by
+  have h := ENNReal.Tendsto.const_mul (hf.add hg) (Or.inr (ENNReal.LpAddConst_lt_top p).ne)
+  rw [add_zero, mul_zero] at h
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ zero_le)
+    fun _ ↦ eLpNorm_add_le' p
 
 /-- **The triangle inequality for a sum of two seminorm distances.** For `1 ≤ p` and `1 ≤ q`,
 the distance `‖a - c‖_{Lᵖ} + ‖f - h‖_{L^q}` between the pairs `(a, f)` and `(c, h)` is at most the

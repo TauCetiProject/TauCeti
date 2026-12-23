@@ -5,11 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Exact.Basic
+public import Mathlib.Algebra.Homology.ShortComplex.Exact
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Defs
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.GeneratingSections
 import Mathlib.Algebra.Category.Grp.EpiMono
+import Mathlib.Topology.Sheaves.Abelian
+import Mathlib.Topology.Sheaves.LocallySurjective
 import Mathlib.Topology.Sheaves.Sheafify
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 
 /-!
 # Module structures on stalks of sheaves of modules
@@ -32,7 +37,9 @@ sheaf of finite type is determined by its values on the germs of local generator
 
 A morphism of sheaves of modules is a monomorphism exactly when all its stalk maps are injective
 (`SheafOfModules.mono_iff_forall_injective_stalkMapCommRing`), as for the underlying sheaves of
-abelian groups.
+abelian groups. The stalk maps of an epimorphism are surjective
+(`SheafOfModules.stalkMapCommRing_surjective_of_epi`), and those of an exact sequence form an
+exact pair (`SheafOfModules.exact_stalkMapCommRing_of_exact`).
 -/
 
 public section
@@ -226,5 +233,29 @@ theorem mono_iff_forall_injective_stalkMapCommRing
     have (x : X) : Mono ((stalkFunctor AddCommGrpCat x).map ((toSheaf _).map g).hom) :=
       (AddCommGrpCat.mono_iff_injective _).mpr (h x)
     exact (toSheaf _).mono_of_mono_map (TopCat.Presheaf.mono_of_stalk_mono _)
+
+/-- The stalk maps of an epimorphism of sheaves of modules over a sheaf of commutative rings on a
+topological space are surjective. -/
+theorem stalkMapCommRing_surjective_of_epi
+    {N : SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf R)} (g : M ⟶ N) [Epi g] (x : X) :
+    Function.Surjective (PresheafOfModules.stalkMapCommRing (S := R.obj) x g.val) := by
+  rw [PresheafOfModules.coe_stalkMapCommRing]
+  exact (TopCat.Presheaf.locally_surjective_iff_surjective_on_stalks ((toSheaf _).map g).hom).mp
+    ((TopCat.Sheaf.isLocallySurjective_iff_epi ((toSheaf _).map g)).mpr inferInstance) x
+
+/-- The stalk maps at a point of an exact sequence `M₁ ⟶ M₂ ⟶ M₃` of sheaves of modules over a
+sheaf of commutative rings on a topological space form an exact pair. -/
+theorem exact_stalkMapCommRing_of_exact
+    {S : ShortComplex (SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf R))}
+    (hS : S.Exact) (x : X) :
+    Function.Exact (PresheafOfModules.stalkMapCommRing (S := R.obj) x S.f.val)
+      (PresheafOfModules.stalkMapCommRing (S := R.obj) x S.g.val) := by
+  have h := (TopCat.Sheaf.exact_iff_stalkFunctor_map_exact _).mp (hS.map (toSheaf _)) x
+  rw [ShortComplex.ab_exact_iff_function_exact] at h
+  -- By definition, `(toSheaf _).map g` has underlying presheaf map
+  -- `(PresheafOfModules.toPresheaf _).map g.val`, as in `coe_stalkMapCommRing`.
+  simp only [ShortComplex.map_f, ShortComplex.map_g, Functor.comp_map] at h
+  rw [PresheafOfModules.coe_stalkMapCommRing, PresheafOfModules.coe_stalkMapCommRing]
+  exact h
 
 end SheafOfModules
