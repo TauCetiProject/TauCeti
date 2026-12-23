@@ -157,12 +157,6 @@ theorem serreIter_smul (c : ℂ) (k : ℂ) (j : ℕ) (f : ℍ → ℂ) :
   | zero => simp
   | succ j ih => rw [serreIter_succ, serreIter_succ, ih, serreDerivative_smul']
 
-/-- Iterated Serre derivatives commute with subtraction on holomorphic functions. -/
-theorem serreIter_sub (hf : MDiff f) (hg : MDiff g) (k : ℂ) (j : ℕ) :
-    serreIter k j (f - g) = serreIter k j f - serreIter k j g := by
-  rw [sub_eq_add_neg, serreIter_add hf hg.neg, ← neg_one_smul ℂ g,
-    serreIter_smul, neg_one_smul, sub_eq_add_neg]
-
 @[simp]
 theorem serreIter_zero_fun (k : ℂ) (j : ℕ) : serreIter k j (0 : ℍ → ℂ) = 0 := by
   simpa using serreIter_smul 0 k j 0
