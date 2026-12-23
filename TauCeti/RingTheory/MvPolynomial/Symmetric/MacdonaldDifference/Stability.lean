@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Triangular
 import TauCeti.Algebra.BigOperators.Finset.Powerset
 
 /-!
@@ -18,7 +18,9 @@ symmetric `f`,
 
 `(D_{N+1}^{r+1} f)|₀ = t^{r+1} D_N^{r+1} (f|₀) + t^r D_N^r (f|₀)`
 
-(`TauCeti.Macdonald.algebraMap_aeval_snoc_zero_of_eq_difference`). So the operators in different
+(`TauCeti.Macdonald.algebraMap_aeval_snoc_zero_of_eq_difference`; for the endomorphisms
+`TauCeti.Macdonald.differenceEnd` of the symmetric polynomials of a fixed degree, this is
+`TauCeti.Macdonald.aeval_snoc_zero_differenceEnd`). So the operators in different
 numbers of variables are not compatible as they stand. When `t` is a unit, the relation still
 shows that setting the last variable to zero turns a joint eigenpolynomial of the operators in
 `N + 1` variables into one, possibly zero, in `N` variables
@@ -128,6 +130,23 @@ theorem algebraMap_aeval_snoc_zero_of_eq_difference {q t : R} {r : ℕ}
   rw [← map_mul, mul_left_cancel₀ hX key]
   simp only [map_add, map_mul, ← algebraMap_eq, ← IsScalarTower.algebraMap_apply]
   linear_combination -algebraMap R _ (t ^ (r + 1)) * hsucc - algebraMap R _ (t ^ r) * hr
+
+/-- **Restriction of the difference operators as endomorphisms**: if setting the last variable to
+zero turns the symmetric polynomial `f` in `N + 1` variables into `g`, then it turns
+`D_{N+1}^{r+1} f` into `t^{r+1} D_N^{r+1} g + t^r D_N^r g`. -/
+theorem aeval_snoc_zero_differenceEnd {n : ℕ} (q t : R) (r : ℕ)
+    {f : symmetricHomogeneousSubmodule (Fin (N + 1)) R n}
+    {g : symmetricHomogeneousSubmodule (Fin N) R n}
+    (hfg : aeval (Fin.snoc (X : Fin N → MvPolynomial (Fin N) R) 0) (f : MvPolynomial _ R) = g) :
+    aeval (Fin.snoc (X : Fin N → MvPolynomial (Fin N) R) 0)
+        (differenceEnd (N + 1) q t (r + 1) n f : MvPolynomial (Fin (N + 1)) R) =
+      C (t ^ (r + 1)) * (differenceEnd N q t (r + 1) n g : MvPolynomial (Fin N) R) +
+        C (t ^ r) * (differenceEnd N q t r n g : MvPolynomial (Fin N) R) := by
+  refine IsFractionRing.injective _ (FractionRing (MvPolynomial (Fin N) R)) ?_
+  rw [algebraMap_aeval_snoc_zero_of_eq_difference (algebraMap_differenceEnd_apply q t (r + 1) n f),
+    hfg]
+  simp only [map_add, map_mul, algebraMap_differenceEnd_apply, ← algebraMap_eq,
+    ← IsScalarTower.algebraMap_apply]
 
 /-- **Restriction of joint eigenpolynomials**: let `t` be a unit and let `P` be a polynomial in
 `N + 1` variables with `D_{N+1}^s P = e_s P` for some scalar `e_s`, for each `s ≤ r`. Then `P` with
