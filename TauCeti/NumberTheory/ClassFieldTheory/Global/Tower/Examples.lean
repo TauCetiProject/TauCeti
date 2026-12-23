@@ -14,7 +14,7 @@ import TauCeti.NumberTheory.ClassFieldTheory.Global.Cyclotomic.Sqrt5
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Quadratic
 import TauCeti.NumberTheory.Multiquadratic.FiveThirteen
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Subfields
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # Finite Artin maps in cyclic and biquadratic degree-four towers

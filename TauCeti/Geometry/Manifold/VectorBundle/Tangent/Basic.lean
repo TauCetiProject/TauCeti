@@ -60,6 +60,8 @@ changes and trivializations. For disjoint unions see
   vector at `y` is the tangent coordinate change from the chart at `y` to the chart at `x`, applied
   to that vector, and `TangentBundle.coe_chartAt_snd` is the same statement for the chart of the
   tangent bundle at a vector.
+* `TangentBundle.continuousOn_mk_singleton_prod_univ`: over a single point `x`, the
+  identification `T_xM = E` is continuous.
 * `TangentBundle.mdifferentiableAt_trivializationAt_symm_apply` and
   `TangentBundle.trivializationAt_symm_apply_self`: a vector field with constant coordinates in
   the canonical trivialization at `x` is differentiable at `x` and takes the value `u` there.
@@ -249,6 +251,13 @@ theorem coe_chartAt_snd [IsManifold I 1 M] {p q : TangentBundle I M} :
   -- definitionally the tangent coordinate change; no separate conversion lemma is needed.
   rw [TangentBundle.chartAt]
   rfl
+
+/-- Over a single point `x`, the identification `T_xM = E` is continuous: `(y, v) ↦ v ∈ T_yM` is
+continuous on `{x} × E`. -/
+theorem continuousOn_mk_singleton_prod_univ [IsManifold I 1 M] (x : M) :
+    ContinuousOn (fun q : M × E ↦ (⟨q.1, q.2⟩ : TangentBundle I M)) ({x} ×ˢ univ) :=
+  ((FiberBundle.continuous_totalSpaceMk E (TangentSpace I : M → Type _) x).comp
+    continuous_snd).continuousOn.congr fun q hq ↦ by rw [mem_singleton_iff.1 hq.1]; rfl
 
 end TangentBundle
 
