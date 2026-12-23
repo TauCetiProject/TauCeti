@@ -12,6 +12,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import TauCeti.Algebra.FreeAlgebra
+import TauCeti.QuantumGroups.HalfAlgebra.PolynomialProjection
 import TauCeti.RingTheory.Algebraic.LinearIndependent
 
 /-!
@@ -46,30 +47,9 @@ polynomial in that generator, weighted by the norm of the power. -/
 theorem halfPairing_generator_pow_aeval (i : I) (n : ℕ) (p : Polynomial R) :
     halfPairing χ hχ (halfGenerator χ hχ i ^ n) (aeval (halfGenerator χ hχ i) p) =
       freePairing χ (ι R i ^ n) (ι R i ^ n) * p.coeff n := by
-  have pairing_eq_zero {m n : ℕ} (h : m ≠ n) :
-      freePairing χ (ι R i ^ n) (ι R i ^ m) = 0 := by
-    -- Skew deletion lowers the power on the right in step with the power on the left.
-    induction n generalizing m with
-    | zero =>
-      cases m with
-      | zero => exact (h rfl).elim
-      | succ m => simp [map_pow]
-    | succ n ih =>
-      cases m with
-      | zero => simp [map_pow]
-      | succ m =>
-        rw [pow_succ', freePairing_ι_mul_left, freeRemove_ι_pow_succ]
-        simp [ih (fun e => h (congrArg Nat.succ e))]
-  induction p using Polynomial.induction_on' with
-  | add p r hp hr => simp [hp, hr, mul_add]
-  | monomial m a =>
-    have hmap (k : ℕ) :
-        halfMk χ hχ (ι R i ^ k) = halfGenerator χ hχ i ^ k := by simp
-    rw [aeval_monomial, ← Algebra.smul_def, map_smul, smul_eq_mul, ← hmap n, ← hmap m,
-      halfPairing_halfMk, coeff_monomial_apply]
-    rcases eq_or_ne m n with rfl | h
-    · simp [mul_comm]
-    · simp [Ne.symm h, pairing_eq_zero h]
+  have h : aeval (halfGenerator χ hχ i) p = halfMk χ hχ (aeval (ι R i) p) := by
+    rw [← aeval_algHom_apply, halfMk_ι]
+  rw [h, ← halfMk_ι, ← map_pow, halfPairing_halfMk, freePairing_ι_pow_left, freeToPolynomial_aeval]
 
 variable [IsDomain R]
 
@@ -77,12 +57,8 @@ variable [IsDomain R]
 nonzero norms for Lusztig's form. -/
 theorem aeval_halfGenerator_injective (i : I)
     (h : ∀ n : ℕ, freePairing χ (ι R i ^ n) (ι R i ^ n) ≠ 0) :
-    Function.Injective (aeval (halfGenerator χ hχ i) : Polynomial R →ₐ[R] Half χ hχ) := by
-  intro p r hpr
-  ext n
-  apply mul_left_cancel₀ (h n)
-  simpa only [halfPairing_generator_pow_aeval] using
-    congrArg (halfPairing χ hχ (halfGenerator χ hχ i ^ n)) hpr
+    Function.Injective (aeval (halfGenerator χ hχ i) : Polynomial R →ₐ[R] Half χ hχ) :=
+  Function.LeftInverse.injective (halfToPolynomial_aeval χ hχ h)
 
 /-- The powers of a simple generator of Lusztig's half algebra are linearly independent when
 they all have nonzero norm. -/
