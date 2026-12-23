@@ -274,13 +274,13 @@ private theorem sum_weight_eq_of_norm_lt_one (hq : ‖q‖ < 1) (n : ℕ) :
   have h1 : Tendsto (fun a ↦ bSum q n a) atTop (𝓝 (∑ μ : n.Partition, weight q μ.parts)) := by
     simp only [bSum, gaussianBinomial_mul_qPochhammer]
     refine tendsto_finsetSum _ fun μ _ ↦ ?_
-    simpa using (tendsto_prod_one_sub_pow hq _ fun i ↦ tendsto_sub_atTop_nat i).mul_const
-      (weight q μ.parts)
+    simpa using (tendsto_prod_one_sub_pow hq (Finset.range _) fun i _ ↦
+      tendsto_sub_atTop_nat i).mul_const (weight q μ.parts)
   have h2 : Tendsto (fun a ↦ qPochhammer q q n * bSum q n a) atTop (𝓝 (q ^ n)) := by
     simp only [bSum_eq q n _ hq0, mul_left_comm _ (q ^ n), mul_comm (qPochhammer q q n),
       gaussianBinomial_mul_qPochhammer]
-    simpa using (tendsto_prod_one_sub_pow hq n (e := fun a i ↦ n + a - 1 - i) fun i ↦
-      tendsto_atTop_atTop.2 fun b ↦ ⟨b + i + 1, fun a ha ↦ by omega⟩).const_mul (q ^ n)
+    simpa using (tendsto_prod_one_sub_pow hq (Finset.range n) (e := fun a i ↦ n + a - 1 - i)
+      fun i _ ↦ tendsto_atTop_atTop.2 fun b ↦ ⟨b + i + 1, fun a ha ↦ by omega⟩).const_mul (q ^ n)
   rw [mul_comm]
   exact tendsto_nhds_unique (h1.const_mul _) h2
 
