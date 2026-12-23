@@ -10,8 +10,8 @@ public import TauCeti.Algebra.Polynomial.Laurent.Basic
 /-!
 # The structure map of an algebra over Laurent polynomials
 
-Let `A` be an algebra over `R[T;T⁻¹]`. Its structure map `R[T;T⁻¹] → A` is determined by the image
-of `T`, which is a unit.
+Let `A` be an algebra over `R[T;T⁻¹]`, with the compatible `R`-algebra structure. Its structure map
+`R[T;T⁻¹] → A` is determined by the `R`-algebra structure and the image of `T`, which is a unit.
 
 ## Main results
 
