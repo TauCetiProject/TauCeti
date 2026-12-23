@@ -7,24 +7,25 @@ module
 
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Algebra.BigOperators.Finprod
-public import Mathlib.Algebra.Polynomial.Eval.SMul
 
 /-!
 # Polynomials with prescribed values as combinations
 
-Over an infinite field, a polynomial `Q` whose value at every `t` is
-`∑_{y ∈ S} b_y P_y(t) / P_y(1)`, for a finite set `S`, is the combination
-`∑_{y ∈ S} (b_y / P_y(1)) • P_y`. In particular, if the coefficient of degree `h` of `Q` vanishes,
-the terms `b_y [t^h] P_y / P_y(1)` add up to zero.
+Over an infinite integral domain, a polynomial `Q` whose value at every `t` is
+`∑_{i ∈ s} c_i P_i(t)` for a finite set `s` is the combination `∑_{i ∈ s} c_i • P_i`, so its
+coefficient of degree `h` is `∑_{i ∈ s} c_i [t^h] P_i`. With the weights `c_y = b_y / P_y(1)` over
+an infinite field: if `Q` has vanishing coefficient of degree `h`, the terms
+`b_y [t^h] P_y / P_y(1)` add up to zero.
 
-This is the last step of the Woods Hole formula, vanishing half (ShortGRH,
-CohomologyOfFunctorsOnTestRings §7.5), where the `P_y` are the tangent polynomials at the
-coincidences `y` and `Q` comes from the Künneth formula.
+This last statement is the polynomial comparison at the end of the vanishing case of the Woods Hole
+fixed point formula for two maps `u, c : W → Y`: `y` runs over the points with `u y = c y`,
+`P_y(t)` is a scalar multiple of `det(1 - t A_y)` for the induced tangent map `A_y`, and the
+conclusion is that the local terms `b_y [t^h] P_y / P_y(1)` sum to zero.
 
 ## Main statements
 
-* `Polynomial.eq_finsum_smul_of_eval_eq`.
-* `Polynomial.finsum_mul_coeff_div_eval_one_eq_zero`.
+* `Polynomial.eq_sum_smul_of_eval_eq`, `Polynomial.coeff_eq_sum_mul_coeff_of_eval_eq`.
+* `Polynomial.finsum_mem_mul_coeff_div_eval_one_eq_zero`.
 
 ## References
 
@@ -40,30 +41,42 @@ open Polynomial
 
 namespace Polynomial
 
-variable {k σ : Type*} [Field k] [Infinite k]
+section Domain
 
-/-- A polynomial over an infinite field whose values are those of `∑_{y ∈ S} b_y P_y(t) / P_y(1)`
-is that combination of the `P_y`. -/
-theorem eq_finsum_smul_of_eval_eq {S : Set σ} (hS : S.Finite) (b : σ → k) (P : σ → k[X])
-    (Q : k[X]) (hQ : ∀ t, Q.eval t = ∑ᶠ y ∈ S, b y * (P y).eval t / (P y).eval 1) :
-    Q = ∑ y ∈ hS.toFinset, (b y / (P y).eval 1) • P y := by
+variable {R ι : Type*} [CommRing R] [IsDomain R] [Infinite R]
+
+/-- A polynomial over an infinite integral domain whose values are those of `∑_{i ∈ s} c_i P_i(t)`
+is the combination `∑_{i ∈ s} c_i • P_i`. -/
+theorem eq_sum_smul_of_eval_eq (s : Finset ι) (c : ι → R) (P : ι → R[X]) {Q : R[X]}
+    (hQ : ∀ t, Q.eval t = ∑ i ∈ s, c i * (P i).eval t) : Q = ∑ i ∈ s, c i • P i := by
   refine Polynomial.funext fun t ↦ ?_
-  rw [hQ, finsum_mem_eq_finite_toFinset_sum _ hS, eval_finsetSum]
-  refine Finset.sum_congr rfl fun y _ ↦ ?_
+  rw [hQ, eval_finsetSum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [smul_eq_C_mul, eval_mul, eval_C]
-  ring
 
-/-- **Polynomial step of Woods Hole.** If `Q` has vanishing coefficient of degree `h` and its value
-at every `t` is `∑_{y ∈ S} b_y P_y(t) / P_y(1)` with `S` finite, then
+/-- A polynomial over an infinite integral domain whose values are those of `∑_{i ∈ s} c_i P_i(t)`
+has coefficient of degree `h` equal to `∑_{i ∈ s} c_i [t^h] P_i`. -/
+theorem coeff_eq_sum_mul_coeff_of_eval_eq (s : Finset ι) (c : ι → R) (P : ι → R[X]) {Q : R[X]}
+    (hQ : ∀ t, Q.eval t = ∑ i ∈ s, c i * (P i).eval t) (h : ℕ) :
+    Q.coeff h = ∑ i ∈ s, c i * (P i).coeff h := by
+  rw [eq_sum_smul_of_eval_eq s c P hQ, finsetSum_coeff]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [smul_eq_C_mul, coeff_C_mul]
+
+end Domain
+
+/-- **Polynomial step of Woods Hole.** Over an infinite field, if `Q` has vanishing coefficient of
+degree `h` and its value at every `t` is `∑_{y ∈ S} b_y P_y(t) / P_y(1)` with `S` finite, then
 `∑_{y ∈ S} b_y [t^h] P_y / P_y(1) = 0`. -/
-theorem finsum_mul_coeff_div_eval_one_eq_zero {S : Set σ} (hS : S.Finite) (b : σ → k)
-    (P : σ → k[X]) {h : ℕ} (Q : k[X]) (hQh : Q.coeff h = 0)
+theorem finsum_mem_mul_coeff_div_eval_one_eq_zero {k σ : Type*} [Field k] [Infinite k]
+    {S : Set σ} (hS : S.Finite) (b : σ → k) (P : σ → k[X]) {h : ℕ} {Q : k[X]} (hQh : Q.coeff h = 0)
     (hQ : ∀ t, Q.eval t = ∑ᶠ y ∈ S, b y * (P y).eval t / (P y).eval 1) :
     ∑ᶠ y ∈ S, b y * (P y).coeff h / (P y).eval 1 = 0 := by
-  rw [eq_finsum_smul_of_eval_eq hS b P Q hQ, finsetSum_coeff] at hQh
+  have hQ' (t : k) : Q.eval t = ∑ y ∈ hS.toFinset, b y / (P y).eval 1 * (P y).eval t := by
+    rw [hQ, finsum_mem_eq_finite_toFinset_sum _ hS]
+    exact Finset.sum_congr rfl fun y _ ↦ by ring
+  rw [coeff_eq_sum_mul_coeff_of_eval_eq _ _ P hQ' h] at hQh
   rw [finsum_mem_eq_finite_toFinset_sum _ hS, ← hQh]
-  refine Finset.sum_congr rfl fun y _ ↦ ?_
-  rw [smul_eq_C_mul, coeff_C_mul]
-  ring
+  exact Finset.sum_congr rfl fun y _ ↦ by ring
 
 end Polynomial
