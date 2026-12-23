@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -15,7 +16,9 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 The rectified sine `|sin|` is `π`-periodic and equals `sin` on `[0, π]`, so its integral over any
 interval of length `π` is `∫_0^π sin = 2`, and over any interval of length `2π` it is `4`.
 Shifting by `π/2` gives the same value `∫_0^π |cos θ| dθ = 2` for the rectified cosine, and
-periodicity gives `∫_0^π |cos (kθ)| dθ = 2` for every natural `k ≠ 0`.
+periodicity gives `∫_0^π |cos (kθ)| dθ = 2` for every natural `k ≠ 0`. Reflecting `[π/2, π]` onto
+`[0, π/2]` and integrating `cos(kθ) cos θ` in closed form gives the cosine moments of `|cos|`:
+`∫_0^π cos(kθ) |cos θ| dθ` vanishes for odd `k` and equals `(-1)^(j+1) 2/(4j² - 1)` for `k = 2j`.
 
 Since `|sin|` is `1`-Lipschitz, it varies by at most `2π/n` on each cell of the uniform
 subdivision of a period into `n` cells, so the general left-endpoint error bound
@@ -30,6 +33,8 @@ in the phase `φ`.
 * `TauCeti.integral_abs_sin_add_two_pi`: `∫_a^{a + 2π} |sin θ| dθ = 4`;
 * `TauCeti.integral_abs_cos`, `TauCeti.integral_abs_cos_natCast_mul`: `∫_0^π |cos θ| dθ = 2` and
   `∫_0^π |cos (kθ)| dθ = 2` for `k ≠ 0`;
+* `TauCeti.integral_cos_mul_abs_cos_of_odd`, `TauCeti.integral_cos_two_mul_mul_abs_cos`: the
+  cosine moments `∫_0^π cos(kθ) |cos θ| dθ` for odd and even `k`;
 * `TauCeti.mul_sum_abs_sin_add_le`: the equally spaced Riemann sum of `|sin|` over a period is at
   most `4 + (2π)² / n`.
 -/
@@ -76,6 +81,59 @@ theorem integral_abs_cos_natCast_mul {k : ℕ} (hk : k ≠ 0) :
   simp only [zero_add, natCast_zsmul, nsmul_eq_mul] at this
   rw [this, integral_abs_cos, smul_eq_mul]
   field_simp
+
+/-- The integral `∫₀^{π/2} cos(kθ) cos θ dθ = -cos(kπ/2)/(k² - 1)`, for `k² ≠ 1`. -/
+private theorem integral_cos_mul_cos_zero_pi_div_two {k : ℝ} (hk : k ^ 2 ≠ 1) :
+    ∫ θ in (0 : ℝ)..π / 2, cos (k * θ) * cos θ = -cos (k * (π / 2)) / (k ^ 2 - 1) := by
+  rw [integral_cos_mul_mul_cos hk]
+  simp [neg_div]
+
+/-- Reflection `θ ↦ π - θ`: the integral of `cos(kθ) |cos θ|` over `[π/2, π]` is `(-1)^k` times
+the integral of `cos(kθ) cos θ` over `[0, π/2]`. -/
+private theorem integral_cos_mul_abs_cos_pi_div_two_pi (k : ℕ) :
+    ∫ θ in π / 2..π, cos (k * θ) * |cos θ| =
+      (-1) ^ k * ∫ θ in (0 : ℝ)..π / 2, cos (k * θ) * cos θ := by
+  have h := intervalIntegral.integral_comp_sub_left
+    (fun θ ↦ cos (k * θ) * |cos θ|) (a := 0) (b := π / 2) π
+  simp only [sub_zero, show π - π / 2 = π / 2 by ring] at h
+  rw [← h, ← intervalIntegral.integral_const_mul]
+  refine intervalIntegral.integral_congr fun θ hθ ↦ ?_
+  rw [Set.uIcc_of_le (by positivity)] at hθ
+  have hcos : 0 ≤ cos θ := cos_nonneg_of_mem_Icc ⟨by linarith [hθ.1, pi_pos], hθ.2⟩
+  rw [mul_sub, cos_nat_mul_pi_sub, cos_pi_sub, abs_neg, abs_of_nonneg hcos, mul_assoc]
+
+/-- The integral `∫₀^π cos(kθ) |cos θ| dθ` is `(1 + (-1)^k) ∫₀^{π/2} cos(kθ) cos θ dθ`. -/
+private theorem integral_cos_mul_abs_cos (k : ℕ) :
+    ∫ θ in (0 : ℝ)..π, cos (k * θ) * |cos θ| =
+      (1 + (-1) ^ k) * ∫ θ in (0 : ℝ)..π / 2, cos (k * θ) * cos θ := by
+  have hint : ∀ a b : ℝ, IntervalIntegrable (fun θ ↦ cos (k * θ) * |cos θ|) MeasureTheory.volume
+      a b := fun a b ↦ by apply Continuous.intervalIntegrable; fun_prop
+  rw [← intervalIntegral.integral_add_adjacent_intervals (hint 0 (π / 2)) (hint (π / 2) π),
+    integral_cos_mul_abs_cos_pi_div_two_pi, add_mul, one_mul]
+  congr 1
+  refine intervalIntegral.integral_congr fun θ hθ ↦ ?_
+  rw [Set.uIcc_of_le (by positivity)] at hθ
+  rw [abs_of_nonneg (cos_nonneg_of_mem_Icc ⟨by linarith [hθ.1, pi_pos], hθ.2⟩)]
+
+/-- **The odd cosine moments of `|cos|` vanish.** For odd `k`, `∫₀^π cos(kθ) |cos θ| dθ = 0`:
+the reflection `θ ↦ π - θ` changes the sign of the integrand. -/
+theorem integral_cos_mul_abs_cos_of_odd {k : ℕ} (hk : Odd k) :
+    ∫ θ in (0 : ℝ)..π, cos (k * θ) * |cos θ| = 0 := by
+  rw [integral_cos_mul_abs_cos, hk.neg_one_pow, add_neg_cancel, zero_mul]
+
+/-- **The even cosine moments of `|cos|`.** For every natural `j`,
+`∫₀^π cos(2jθ) |cos θ| dθ = (-1)^(j+1) 2/(4j² - 1)`. -/
+theorem integral_cos_two_mul_mul_abs_cos (j : ℕ) :
+    ∫ θ in (0 : ℝ)..π, cos ((2 * j : ℕ) * θ) * |cos θ| =
+      (-1) ^ (j + 1) * 2 / (4 * j ^ 2 - 1) := by
+  have hj : ((2 * j : ℕ) : ℝ) ^ 2 ≠ 1 := by
+    have h : (2 * j) ^ 2 ≠ 1 := fun h ↦ by rw [Nat.pow_eq_one] at h; omega
+    exact_mod_cast h
+  rw [integral_cos_mul_abs_cos, (even_two_mul j).neg_one_pow,
+    integral_cos_mul_cos_zero_pi_div_two hj,
+    show ((2 * j : ℕ) : ℝ) * (π / 2) = j * π by push_cast; ring, cos_nat_mul_pi]
+  push_cast
+  ring
 
 /-- **Riemann sums of `|sin|` over a period.** For every phase `φ`, the Riemann sum of `|sin|` at
 the `n` equally spaced points `φ + j (2π / n)`, `j < n`, is at most the integral `4` plus

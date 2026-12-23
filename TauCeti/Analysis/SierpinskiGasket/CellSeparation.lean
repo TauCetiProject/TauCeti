@@ -100,7 +100,7 @@ private theorem depth_bounds (i : Fin 3) {x : Plane} (hx : x ∈ convexHull ℝ 
       linear_combination ⟪normal i, corner i⟫_ℝ * hab
     simp only [S, mem_ofPred_eq, h]
     refine ⟨convex_Icc _ _ hy hz ha.le hb.le hab, fun he ↦ ?_⟩
-    obtain ⟨hay, hbz⟩ := (add_eq_zero_iff_of_nonneg (mul_nonneg ha.le hy.1)
+    obtain ⟨hay, hbz⟩ := (add_eq_zero_iff_of_nonneg_left (mul_nonneg ha.le hy.1)
       (mul_nonneg hb.le hz.1)).mp he
     rw [ey ((mul_eq_zero.mp hay).resolve_left ha.ne'),
       ez ((mul_eq_zero.mp hbz).resolve_left hb.ne'),

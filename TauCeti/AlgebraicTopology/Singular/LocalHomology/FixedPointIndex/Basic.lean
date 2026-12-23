@@ -312,7 +312,7 @@ theorem fixedPointIndex_comp_inclusion {V : Opens E} (hVU : V ≤ U) (f : C(U, E
     rw [preimage_displacement_zero]
     exact fun z hz ↦ ⟨⟨z, hV z hz⟩, rfl⟩
   rw [fixedPointIndex, fixedPointIndex, displacement_comp_inclusion,
-    ← HomologicalOrientation.localDegree_comap_comp _ _ rfl rfl hι _ hzero,
+    ← HomologicalOrientation.localDegree_comap _ _ rfl rfl hι _ hzero,
     HomologicalOrientation.comap_comap_of_comp_eq _ _ hι V.isOpenEmbedding' rfl]
 
 /-- **Additivity of the fixed-point index**: if the fixed set of `f : U → E` is compact and covered

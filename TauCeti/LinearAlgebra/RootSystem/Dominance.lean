@@ -203,6 +203,33 @@ theorem rootLE_sum_int_iff (a c : b.support → ℤ) :
     intro i _
     rw [← sub_smul, ← natCast_zsmul, Int.toNat_of_nonneg (sub_nonneg.mpr (h i))]
 
+/-- **A multiple of a simple root `α_i` dominates no nonzero multiple of a vector of the cone that
+is not a multiple of `α_i`.** Let `x` lie in the positive root cone without being a natural multiple
+of `α_i`. Then some other simple root occurs in `x`, so for `k ≠ 0` the vector `k • x` is not below
+`m • α_i`. -/
+theorem not_rootLE_nsmul_root_of_forall_ne_nsmul_root {i : ι} (hi : i ∈ b.support) {x : M}
+    (hx : x ∈ posRootCone P b) (hxi : ∀ c : ℕ, x ≠ c • P.root i) {k : ℕ} (hk : k ≠ 0) (m : ℕ) :
+    ¬ P.rootLE b (k • x) (m • P.root i) := by
+  classical
+  obtain ⟨f, rfl⟩ := (mem_posRootCone P b).mp hx
+  -- Some simple root other than `α_i` occurs in `x`.
+  obtain ⟨j, hj, hji, hfj⟩ : ∃ j ∈ b.support, j ≠ i ∧ f j ≠ 0 := by
+    by_contra! h
+    exact hxi (f i) (Finset.sum_eq_single_of_mem i hi fun j hj hji ↦ by rw [h j hj hji, zero_smul])
+  intro hle
+  -- Compare the coordinates of `k • x` and `m • α_i` at `α_j`.
+  have hkx : ∑ l : b.support, ((k * f l : ℕ) : ℤ) • P.root l =
+      k • ∑ l ∈ b.support, f l • P.root l := by
+    simp_rw [natCast_zsmul, mul_smul, Finset.smul_sum]
+    exact Finset.sum_coe_sort b.support fun l ↦ k • f l • P.root l
+  have hmi : ∑ l : b.support, Pi.single (M := fun _ ↦ ℤ) ⟨i, hi⟩ (m : ℤ) l • P.root l =
+      m • P.root i := by
+    rw [Fintype.sum_single_smul, natCast_zsmul]
+  rw [← hkx, ← hmi] at hle
+  have key := (P.rootLE_sum_int_iff b _ _).mp hle ⟨j, hj⟩
+  rw [Pi.single_eq_of_ne fun h ↦ hji (congrArg Subtype.val h)] at key
+  exact mul_ne_zero hk hfj (by exact_mod_cast le_antisymm key (Int.natCast_nonneg _))
+
 section Equiv
 
 variable {P b}

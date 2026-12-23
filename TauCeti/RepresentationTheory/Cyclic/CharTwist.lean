@@ -8,7 +8,6 @@ module
 public import Mathlib.RepresentationTheory.Coinvariants
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.RestrictScalars
-import TauCeti.Algebra.Module.LinearMap.UnitSMul
 import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RingTheory.Finiteness.Nakayama.Endomorphism
 
@@ -87,10 +86,8 @@ generates `G`, the coinvariant kernel of the twist `charTwist χ ρ`, spanned by
 theorem coinvariantsKer_charTwist_eq_range_of_forall_mem_zpowers
     (hγ : ∀ g, g ∈ Subgroup.zpowers γ) :
     Coinvariants.ker (charTwist χ ρ) = LinearMap.range (ρ γ - (↑(χ γ)⁻¹ : k) • 1) := by
-  have h : charTwist χ ρ γ - LinearMap.id = (χ γ : k) • (ρ γ - (↑(χ γ)⁻¹ : k) • 1) := by
-    simp [charTwist_apply, smul_sub, smul_smul, Module.End.one_eq_id]
-  rw [coinvariantsKer_eq_range_of_forall_mem_zpowers _ γ hγ, h,
-    LinearMap.range_smul_of_isUnit _ (χ γ).isUnit]
+  rw [coinvariantsKer_eq_range_of_forall_mem_zpowers _ γ hγ]
+  exact range_charTwist_sub_one χ ρ γ
 
 end Twist
 

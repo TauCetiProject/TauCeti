@@ -51,14 +51,12 @@ noncomputable def zmodForm : LinearMap.BilinForm (ZMod n) A := by
       map_zero' := by
         ext y
         apply ZMod.toRatAddCircle_injective n
-        simpa only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, hf,
-          AddMonoidHom.zero_apply, map_zero] using A.pairing_zero_left y
+        simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, hf, zero_apply, map_zero]
       map_add' := fun x y ↦ by
         ext z
         apply ZMod.toRatAddCircle_injective n
         simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, map_add, hf,
-          AddMonoidHom.add_apply]
-        rfl }
+          add_apply] }
   exact LinearMap.mk₂ (ZMod n) (fun x y ↦ g x y)
     (fun x y z ↦ DFunLike.congr_fun (g.map_add x y) z)
     (fun c x y ↦ by rw [ZMod.map_smul, AddMonoidHom.smul_apply, smul_eq_mul])

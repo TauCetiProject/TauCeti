@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Length.SMulTop
 import Mathlib.RingTheory.DedekindDomain.Dvr
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.RingTheory.DedekindDomain.Localization.AtPrime
 import TauCeti.RingTheory.DedekindDomain.ModuleDecomposition
 import TauCeti.RingTheory.Length
 
@@ -37,8 +38,8 @@ domain `B` and gives length bounds for quotients of finite torsion-free modules.
 
 * `Ideal.length_localization_quotient_map_eq_count_normalizedFactors`: for a nonzero ideal `J` and
   a prime `P` of a Dedekind domain, `length_{B_P} (B_P ⧸ J B_P)` is the multiplicity of `P` in the
-  factorization of `J`. The proof adapts Mathlib's
-  `Ideal.IsDedekindDomain.ramificationIdx_eq_normalizedFactors_count` (the case `J = pB`).
+  factorization of `J`, read off from
+  `Ideal.map_algebraMap_eq_maximalIdeal_pow_multiplicity`.
 * `Ideal.length_quotient_eq_finsum_count_normalizedFactors_mul`: over a local ring `A`,
   `length_A (B ⧸ J) = Σ_m v_m(J) · length_A (B ⧸ m)`.
 * `Ideal.length_quotient_smul_top_eq`: over a Dedekind domain, the length of `J / IJ` equals the
@@ -65,8 +66,7 @@ variable {B : Type*} [CommRing B] [IsDedekindDomain B]
 
 /-- **The local length of a quotient of a Dedekind domain is a multiplicity.** For a nonzero ideal
 `J` and a prime `P` of a Dedekind domain `B`, `B_P ⧸ J B_P` has length over `B_P` equal to the
-multiplicity of `P` in the factorization of `J`. The proof adapts the one of Mathlib's
-`Ideal.IsDedekindDomain.ramificationIdx_eq_normalizedFactors_count`, the case `J = pB`. -/
+multiplicity of `P` in the factorization of `J`. -/
 theorem length_localization_quotient_map_eq_count_normalizedFactors {J : Ideal B} (hJ : J ≠ ⊥)
     (P : Ideal B) [P.IsPrime] :
     Module.length (Localization.AtPrime P)
@@ -77,15 +77,9 @@ theorem length_localization_quotient_map_eq_count_normalizedFactors {J : Ideal B
     have : P.IsMaximal := IsPrime.isMaximal ‹_› hP0
     have := IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain B hP0
       (Localization.AtPrime P)
-    -- `J = P ^ v * Q` with `Q` prime to `P`, so `J B_P` is the `v`-th power of the maximal ideal.
-    obtain ⟨Q, hPQ, hJQ⟩ := eq_prime_pow_mul_coprime hJ P
-    have hQP : ¬ Q ≤ P := fun h ↦ IsMaximal.ne_top ‹_› (by rwa [sup_of_le_left h] at hPQ)
-    have hmap : J.map (algebraMap B (Localization.AtPrime P)) =
-        IsLocalRing.maximalIdeal _ ^ (normalizedFactors J).count P := by
-      conv_lhs => rw [hJQ]
-      rw [Ideal.map_mul, Ideal.map_pow, Localization.AtPrime.map_eq_maximalIdeal,
-        IsLocalization.AtPrime.map_eq_top_of_not_le _ hQP, mul_top]
-    rw [hmap, IsDiscreteValuationRing.length_quotient_pow_maximalIdeal]
+    rw [count_normalizedFactors_eq_multiplicity,
+      map_algebraMap_eq_maximalIdeal_pow_multiplicity (q := P) hJ,
+      IsDiscreteValuationRing.length_quotient_pow_maximalIdeal]
   · -- Away from the primes containing `J`, both sides vanish.
     have hcount : (normalizedFactors J).count P = 0 :=
       Multiset.count_eq_zero.2 fun h ↦ hJP (le_of_dvd (dvd_of_mem_normalizedFactors h))

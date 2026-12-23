@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.MeasureTheory.Integral.Bochner.TailSum
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.ProductMeasure
 
 /-!
@@ -67,6 +68,8 @@ sample of an infinite product measure.
   functionals of finite coordinate blocks of one sample of `Measure.infinitePi μ` tend to a
   constant almost surely, then the same functionals of any variables with the product laws of
   those blocks tend to that constant in probability.
+* `ProbabilityTheory.IdentDistrib.inv_two_le_measureReal_nonneg` — a real random variable with
+  the law of its negative is nonnegative with probability at least `1 / 2`.
 -/
 
 public section
@@ -349,5 +352,27 @@ theorem setIntegral_preimage_eq [NormedAddCommGroup γ] [NormedSpace ℝ γ] [Bo
   rw [← integral_indicator₀ (h.aemeasurable_fst.snd.nullMeasurable hB),
     ← integral_indicator₀ (h.aemeasurable_snd.snd.nullMeasurable hB)]
   exact (h.indicator_preimage hB).integral_eq
+
+end ProbabilityTheory.IdentDistrib
+
+/-! ### Symmetric real random variables -/
+
+namespace ProbabilityTheory.IdentDistrib
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → ℝ}
+
+/-- A real random variable with the law of its negative is nonnegative with probability at least
+`1 / 2`. This is the `Set.Ici 0` half of `0` being a median of its law; the other half,
+`2⁻¹ ≤ μ.real {x | f x ≤ 0}`, follows by applying it to `-f`. -/
+theorem inv_two_le_measureReal_nonneg [IsProbabilityMeasure μ]
+    (h : IdentDistrib (fun x ↦ -f x) f μ μ) : 2⁻¹ ≤ μ.real {x | 0 ≤ f x} := by
+  -- The law of `f` is a negation-invariant probability measure on `ℝ`.
+  have : (μ.map f).IsNegInvariant := ⟨by
+    rw [Measure.neg_def, measurable_neg.aemeasurable.map_map_of_aemeasurable h.aemeasurable_snd]
+    exact h.map_eq⟩
+  have key := ENNReal.toReal_mono (measure_ne_top _ _) (μ.map f).inv_two_le_measure_Ici_zero
+  rwa [← measureReal_def,
+    map_measureReal_apply_of_aemeasurable h.aemeasurable_snd measurableSet_Ici, ENNReal.toReal_inv,
+    ENNReal.toReal_ofNat] at key
 
 end ProbabilityTheory.IdentDistrib

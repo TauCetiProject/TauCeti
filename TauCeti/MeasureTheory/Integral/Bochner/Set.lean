@@ -67,6 +67,8 @@ their `L¹` distance.
   `TauCeti.setIntegral_inv_pos`: if `λ ≤ a ≤ M` almost everywhere on a set `s` of finite measure,
   with `λ > 0`, then `μ(s) / M ≤ ∫_s a⁻¹ ≤ μ(s) / λ`; the lower bound `a ≥ λ` alone gives the
   upper bound, and `∫_s a⁻¹ > 0` when `μ s > 0`.
+* `TauCeti.abs_setIntegral_inv_mul_le`: if `λ ≤ a` almost everywhere on `s`, with `λ > 0`, then
+  `|∫_s a⁻¹ G| ≤ λ⁻¹ ∫_s |G|` for every `G` integrable on `s`.
 * `TauCeti.le_setIntegral_Icc_add_of_le_mul`: if `m ≤ K σ` on `[a, a + K]`, with `K > 0`, then
   `m ≤ ∫_a^{a+K} σ`.
 * `TauCeti.setIntegral_le_mul_add_mul_of_le`: a pointwise bound `0 ≤ f ≤ c₁ g₁ + c₂ g₂` on a
@@ -326,6 +328,17 @@ theorem setIntegral_inv_pos (hs₀ : μ s ≠ 0) (hs : μ s ≠ ∞) (hlam : 0 <
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
   setIntegral_pos_of_ae_pos hs₀ (Integrable.of_bound ha.aemeasurable.inv.aestronglyMeasurable _
     (hlama.norm_inv_le_inv hlam)) (hlama.mono fun _ ht => inv_pos.2 (hlam.trans_le ht))
+
+/-- If `a ≥ λ > 0` almost everywhere on `s`, then `|∫_s a⁻¹ G| ≤ λ⁻¹ ∫_s |G|` for every `G`
+integrable on `s`. -/
+theorem abs_setIntegral_inv_mul_le (hlam : 0 < lam) (hlama : ∀ᵐ t ∂μ.restrict s, lam ≤ a t)
+    {G : α → ℝ} (hG : IntegrableOn G s μ) :
+    |∫ t in s, (a t)⁻¹ * G t ∂μ| ≤ lam⁻¹ * ∫ t in s, |G t| ∂μ := by
+  rw [← Real.norm_eq_abs, ← integral_const_mul]
+  refine norm_integral_le_of_norm_le (hG.abs.const_mul _) ?_
+  filter_upwards [hlama.norm_inv_le_inv hlam] with t ht
+  rw [norm_mul, Real.norm_eq_abs (G t)]
+  exact mul_le_mul_of_nonneg_right ht (abs_nonneg _)
 
 end Reciprocal
 

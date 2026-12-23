@@ -59,6 +59,8 @@ structure is compatible with `Ω`.
   `ds ∧ dt + σ`.
 * `TauCeti.SmoothMappingTorus.suspensionAlmostComplexStructure_apply_mfderiv`: the differential of
   the covering map is complex linear for the block structure and its descent.
+* `TauCeti.SmoothMappingTorus.isPseudoholomorphic_suspensionCover`: so the covering map is
+  pseudoholomorphic.
 * `TauCeti.SmoothMappingTorus.suspensionAlmostComplexStructure_mk`: the descended structure in the
   coordinates `(s, t, x)`.
 * `TauCeti.SmoothMappingTorus.suspensionAlmostComplexStructure_apply_symm_one_zero`: the
@@ -224,6 +226,14 @@ theorem suspensionAlmostComplexStructure_apply_mfderiv (p : (ℝ × ℝ) × M)
           K hK p v) :=
   SmoothAlmostComplexStructure.descend_apply_mfderiv (isLocalDiffeomorph_suspensionCover φ)
     (suspensionCover_surjective φ) _ _ p v
+
+/-- The covering map is pseudoholomorphic from the block structure on `(ℝ × ℝ) × M` to the
+descended structure on `(ℝ / ℤ) × Y_φ`. -/
+theorem isPseudoholomorphic_suspensionCover :
+    IsPseudoholomorphic
+      (SmoothAlmostComplexStructure.prodFamily (AlmostComplexStructure.product ℝ).constSmooth K hK)
+      (suspensionAlmostComplexStructure φ hK hs ht) (suspensionCover φ) :=
+  SmoothAlmostComplexStructure.isPseudoholomorphic_descend _ _ _ _
 
 /-- In the coordinates `(s, t, x)`, the descended structure sends `a ∂_s + b ∂_t + v` at
 `([s], [t, x])` to `-b ∂_s + a ∂_t + K_((s, t), x) v`. In particular it sends `∂_s` to the

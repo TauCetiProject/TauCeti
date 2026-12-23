@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
-public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Limits.Preserves.Finite
 public import TauCeti.CategoryTheory.Linear.FullSubcategory
 public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
@@ -160,14 +159,6 @@ section Restriction
 
 variable {D' : Type*} [Category* D'] [Preadditive D'] [Linear R D'] (J : D' ⥤ D) [J.Additive]
   [J.Linear R]
-
-/-- Restricting an additive functor along an `R`-linear functor `J` preserves the scalar
-identities: `r • 𝟙 X` acts on the restriction as `r • 𝟙 (J.obj X)` acts on the original functor. -/
-theorem additiveWhiskeringLeft_obj_map_smul_id (X : D') (r : R) :
-    ((J.additiveWhiskeringLeft AddCommGrpCat.{w}).obj F).obj.map (r • 𝟙 X) =
-      F.obj.map (r • 𝟙 (J.obj X)) :=
-  -- The restriction acts on morphisms through `J.map` (`Functor.additiveWhiskeringLeft_obj_obj`).
-  congrArg F.obj.map (by rw [Functor.map_smul, Functor.map_id])
 
 /-- Lifting the restriction of an additive functor along an `R`-linear functor `J` to modules is
 the restriction along `J` of the lift: both have the same values, with the same scalar action. -/

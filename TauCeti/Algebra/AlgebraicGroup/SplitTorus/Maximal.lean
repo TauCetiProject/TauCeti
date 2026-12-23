@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.CoordinateIso
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 
 /-!
 # Chosen split maximal tori over a ring
@@ -131,17 +132,6 @@ section OfSurjective
 variable (π : H ⟶ (DiagonalizableGroup.coordinateRing R
     (SplitTorus.characterGroup (Fin r))).obj) (hπ : Function.Surjective π.hom)
 
-omit [Algebra.FiniteType R H] in
-/-- Reindexing finite-rank coordinates by universe lifting preserves the kernel. -/
-private theorem kerOfSurjective_comp_uliftCoordinateRingIso
-    (hs : Function.Surjective (π ≫ (SplitTorus.uliftCoordinateRingIso R r).hom).hom) :
-    HopfIdeal.kerOfSurjective _ hs = HopfIdeal.kerOfSurjective π.hom hπ := by
-  ext x
-  simp only [HopfIdeal.mem_kerOfSurjective, CommHopfAlgCat.hom_comp,
-    BialgHom.coe_comp, Function.comp_apply]
-  exact map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso
-    (SplitTorus.uliftCoordinateRingIso R r).hom).1
-
 /-- Construct a chosen split maximal torus from a surjective coordinate map in unlifted
 finite-rank coordinates and maximality of its kernel on every geometric fiber. -/
 noncomputable def ofSurjective
@@ -150,12 +140,10 @@ noncomputable def ofSurjective
         (CommHopfAlgCat.baseChangeHopfIdeal (K := k) (HopfIdeal.kerOfSurjective π.hom hπ))) :
     SplitMaximalTorus R H r where
   coordinateMap := π ≫ (SplitTorus.uliftCoordinateRingIso R r).hom
-  surjective := by
-    rw [CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
-    exact (ConcreteCategory.bijective_of_isIso _).2.comp hπ
+  surjective := CommHopfAlgCat.comp_iso_hom_surjective hπ _
   maximal := by
     intro k _ _ _
-    rw [kerOfSurjective_comp_uliftCoordinateRingIso π hπ]
+    rw [CommHopfAlgCat.kerOfSurjective_comp_iso_hom hπ]
     exact hmax k
 
 variable (hmax : ∀ (k : Type u) [Field k] [Algebra R k] [IsAlgClosed k],
@@ -173,7 +161,7 @@ theorem ofSurjective_coordinateMap :
 @[simp]
 theorem definingIdeal_ofSurjective :
     (ofSurjective π hπ hmax).definingIdeal = HopfIdeal.kerOfSurjective π.hom hπ :=
-  kerOfSurjective_comp_uliftCoordinateRingIso π hπ (ofSurjective π hπ hmax).surjective
+  CommHopfAlgCat.kerOfSurjective_comp_iso_hom hπ _ (ofSurjective π hπ hmax).surjective
 
 end OfSurjective
 

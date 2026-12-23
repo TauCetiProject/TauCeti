@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Orbit
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.OrbitSpace
+public import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.Topology.Algebra.GroupAction.LocallyClosedOrbit
-import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # Locally closed coadjoint orbits are embedded
@@ -24,7 +24,9 @@ the only obstruction:
 closed in `𝔤*` (`Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_iff`). The same holds
 for the orbit read through any homeomorphism out of `𝔤*`, such as coordinates in a basis or the
 identification with the continuous dual
-(`Module.Dual.isEmbedding_homeomorph_comp_orbitMap_coadjointRepresentation_iff`).
+(`Module.Dual.isEmbedding_homeomorph_comp_orbitMap_coadjointRepresentation_iff`). In the
+coordinates dual to a finite basis `b` of `𝔤`, the orbit map is `[g] ↦ (Ad*_g ν (b i))ᵢ`
+(`Module.Dual.equivFunHomeomorph_dualBasis_comp_orbitMap_coadjointRepresentation`).
 
 The coadjoint action is jointly continuous (`TauCeti.Lie.continuous_coadjointRepresentation_apply`)
 and `𝔤*` is locally compact, so this is the open mapping theorem for orbits of σ-compact groups
@@ -101,6 +103,16 @@ theorem isEmbedding_homeomorph_comp_orbitMap_coadjointRepresentation_iff [SigmaC
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · simpa only [← e.preimage_symm] using h.preimage e.symm.continuous
   · simpa only [e.preimage_image] using h.preimage e.continuous
+
+omit [FiniteDimensional ℝ E] in
+/-- **A coadjoint orbit in coordinates.** In the coordinates dual to a finite basis `b` of `𝔤`,
+for the module topology on `𝔤*`, the orbit map `[g] ↦ Ad*_g ν` is `[g] ↦ (Ad*_g ν (b i))ᵢ`. -/
+theorem equivFunHomeomorph_dualBasis_comp_orbitMap_coadjointRepresentation {κ : Type*}
+    [Finite κ] [DecidableEq κ] (b : Basis κ ℝ (GroupLieAlgebra I G))
+    (ν : Module.Dual ℝ (GroupLieAlgebra I G)) :
+    ModuleTopology.equivFunHomeomorph b.dualBasis ∘ (coadjointRepresentation ℝ I G).orbitMap ν =
+      fun o i ↦ (coadjointRepresentation ℝ I G).orbitMap ν o (b i) :=
+  funext fun o ↦ funext fun i ↦ by simp
 
 /-- **The coadjoint orbits of a compact group are closed.** For a compact real Lie group `G` and
 the module topology on `𝔤*`, the coadjoint orbit of `ν`, the image of the orbit map

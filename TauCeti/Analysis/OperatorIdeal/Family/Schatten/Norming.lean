@@ -101,8 +101,7 @@ theorem enorm_eq_iSup_trace_comp (X : F →L[𝕜] E) :
   have hXx : 0 < ‖X x‖ := (not_lt.1 hr).trans_lt hrx
   set v : E := (‖X x‖⁻¹ : 𝕜) • X x
   have htrace : (X ∘L rankOne 𝕜 x v).trace = (‖X x‖ : 𝕜) := by
-    rw [comp_rankOne, ContinuousLinearMap.trace_rankOne, inner_smul_left,
-      inner_self_eq_norm_sq_to_K]
+    rw [ContinuousLinearMap.trace_comp_rankOne, inner_smul_left, inner_self_eq_norm_sq_to_K]
     simp only [map_inv₀, RCLike.conj_ofReal]
     field_simp
   have hB : (rankOne 𝕜 x v).nuclearENorm ≤ 1 := by
@@ -137,14 +136,12 @@ private theorem nuclearENorm_le_iSup_trace_comp_of_isCompactOperator {T : F →L
   set Y : E →L[𝕜] F := ∑ i ∈ s, rankOne 𝕜 (e i) (f i)
   -- `Y = Σ_{i ∈ s} eᵢ ⊗ fᵢ*` pairs with `T = Σᵢ σᵢ fᵢ ⊗ eᵢ*` to `Σ_{i ∈ s} σᵢ`.
   have htrace : (T ∘L Y).trace = ((∑ i ∈ s, σ i : ℝ) : 𝕜) := by
-    have hTY : T ∘L Y = ∑ i : s, rankOne 𝕜 ((σ i : 𝕜) • f i) (f i) := by
-      rw [Finset.sum_coe_sort s (fun i ↦ rankOne 𝕜 ((σ i : 𝕜) • f i) (f i))]
+    have hTY : T ∘L Y = ∑ i ∈ s, rankOne 𝕜 ((σ i : 𝕜) • f i) (f i) := by
       ext x
       simp only [Y, comp_apply, sum_apply, rankOne_apply, map_sum, map_smul,
         he.apply_eq_of_hasSum_smul_rankOne hTσ]
       exact Finset.sum_congr rfl fun i _ ↦ smul_comm _ _ _
-    rw [hTY, trace_eq_tsum_of_hasSum_rankOne (Summable.of_finite) (hasSum_fintype _),
-      tsum_fintype, Finset.sum_coe_sort s (fun i ↦ ⟪f i, (σ i : 𝕜) • f i⟫_𝕜)]
+    rw [hTY, trace_sum_rankOne]
     simp [inner_smul_right, inner_self_eq_norm_sq_to_K, hf.1]
   refine le_of_eq_of_le ?_ (enorm_trace_comp_le_iSup T ⟨s.card, rank_sum_rankOne_le s e f⟩
     (he.norm_sum_rankOne_le_one hf s))

@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.TypeTags.Hom
+public import Mathlib.Algebra.Group.Nat.Hom
 public import Mathlib.Algebra.Group.Units.Equiv
+public import Mathlib.Algebra.Module.Equiv.Basic
 
 /-!
 # Additive homomorphisms as characters valued in a unit group
@@ -20,10 +21,15 @@ which Mathlib's duality theory for finite abelian groups states its results, wit
 
 ## Main definitions
 
+* `MonoidHom.mulPowComp`: twist a multiplicative character by powers of a fixed element.
 * `AddMonoidHom.toMultiplicativeUnits`: the equivalence
   `(M →+ N) ≃ (Multiplicative M →* (Multiplicative N)ˣ)`, with the evaluation lemmas
   `AddMonoidHom.toMultiplicativeUnits_apply_apply` and
   `AddMonoidHom.toMultiplicativeUnits_symm_apply_apply`.
+
+* `MonoidHom.toIntLinearMapAddEquiv`: characters on a multiplicatively tagged additive group
+  are integer-linear maps into the additively tagged target, compatibly with precomposition by
+  `MonoidHom.toIntLinearMapAddEquiv_comp`.
 
 ## Main results
 
@@ -85,6 +91,31 @@ theorem toMultiplicativeLeftAddEquiv_apply {M N : Type*} [AddMonoid M] [CommMono
     toMultiplicativeLeftAddEquiv f = Additive.ofMul (toMultiplicativeLeft f) :=
   (rfl)
 
+/-- The additive group of multiplicative characters on an additive group is equivalent
+to the group of integer-linear maps into the additively tagged target. -/
+def _root_.MonoidHom.toIntLinearMapAddEquiv (M : Type*) [AddCommGroup M]
+    (G : Type*) [CommGroup G] : Additive (Multiplicative M →* G) ≃+ (M →ₗ[ℤ] Additive G) :=
+  AddMonoidHom.toMultiplicativeLeftAddEquiv.symm.trans (addMonoidHomLequivInt ℤ).toAddEquiv
+
+/-- Linearize a character by viewing it as an additive homomorphism. -/
+@[simp] theorem _root_.MonoidHom.toIntLinearMapAddEquiv_apply {M G : Type*}
+    [AddCommGroup M] [CommGroup G] (φ : Multiplicative M →* G) :
+    MonoidHom.toIntLinearMapAddEquiv M G (Additive.ofMul φ) =
+      φ.toAdditiveRight.toIntLinearMap := (rfl)
+
+/-- Linearization of characters commutes with precomposition by an integer-linear map. -/
+theorem _root_.MonoidHom.toIntLinearMapAddEquiv_comp {M M' G : Type*}
+    [AddCommGroup M] [AddCommGroup M'] [CommGroup G]
+    (f : M →ₗ[ℤ] M') (φ : Multiplicative M' →* G) :
+    MonoidHom.toIntLinearMapAddEquiv M G (Additive.ofMul
+      (φ.comp f.toAddMonoidHom.toMultiplicative)) =
+        (MonoidHom.toIntLinearMapAddEquiv M' G (Additive.ofMul φ)).comp f := by
+  ext x
+  simp only [MonoidHom.toIntLinearMapAddEquiv_apply, LinearMap.comp_apply,
+    AddMonoidHom.coe_toIntLinearMap, MonoidHom.coe_toAdditiveRight, Function.comp_apply,
+    MonoidHom.comp_apply, AddMonoidHom.coe_toMultiplicative, LinearMap.toAddMonoidHom_coe,
+    toAdd_ofAdd]
+
 /-- **Characters are invariant under conjugation**: an additive character `Additive G →+ A` of a
 group `G` with values in a commutative monoid takes the same value at `g * x * g⁻¹` and at `x`. -/
 theorem map_ofMul_conj {G A : Type*} [Group G] [AddCommMonoid A] (φ : Additive G →+ A)
@@ -110,5 +141,22 @@ theorem toAdditive_comp {α β γ : Type*} [MulOneClass α] [MulOneClass β] [Mu
     (g : β →* γ) (f : α →* β) :
     (g.comp f).toAdditive = g.toAdditive.comp f.toAdditive :=
   AddMonoidHom.ext fun _ ↦ rfl
+
+end MonoidHom
+
+namespace MonoidHom
+
+/-- The character `a ↦ χ (Multiplicative.ofAdd (k a.toAdd)) * u ^ d a.toAdd`, obtained by
+multiplying the pullback of `χ` along `k` pointwise by powers of `u`. -/
+def mulPowComp {A B C : Type*} [AddZeroClass A] [AddZeroClass B] [CommMonoid C]
+    (χ : Multiplicative B →* C) (k : A →+ B) (d : A →+ ℕ) (u : C) :
+    Multiplicative A →* C :=
+  χ.comp k.toMultiplicative * (powersHom C u).comp d.toMultiplicative
+
+@[simp] theorem mulPowComp_apply {A B C : Type*}
+    [AddZeroClass A] [AddZeroClass B] [CommMonoid C]
+    (χ : Multiplicative B →* C) (k : A →+ B) (d : A →+ ℕ) (u : C) (a : Multiplicative A) :
+    mulPowComp χ k d u a =
+      χ (Multiplicative.ofAdd (k a.toAdd)) * u ^ d a.toAdd := (rfl)
 
 end MonoidHom

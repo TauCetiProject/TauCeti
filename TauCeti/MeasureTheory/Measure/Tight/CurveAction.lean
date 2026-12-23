@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.MeasureTheory.Measure.Tight.ContinuousMap
 import TauCeti.Analysis.Normed.Lp.AscoliCounterexample
 import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
+import TauCeti.MeasureTheory.Measure.Tight.Basic
 
 /-!
 # Tightness and closedness of laws of curves with bounded expected action
@@ -286,14 +287,7 @@ theorem exists_lintegral_curveAction_le_one_not_isTightMeasureSet :
     h0, fun n p hp ↦ ?_, fun hS ↦ ?_⟩
   · rw [lintegral_dirac' _ (measurable_curveAction_IccExtend zero_le_one p 0 1)]
     simpa using (hlip' n).curveAction_le hp 0 1
-  -- A tight set of Dirac masses has its atoms in one compact set.
-  obtain ⟨K, hK, hKS⟩ :=
-    isTightMeasureSet_iff_exists_isCompact_measure_compl_le.mp hS (1 / 2) (by norm_num)
-  refine hγ (hK.of_isClosed_subset isClosed_closure (closure_minimal ?_ hK.isClosed))
-  rintro _ ⟨n, rfl⟩
-  by_contra h
-  have h' := hKS _ ⟨n, rfl⟩
-  rw [Measure.dirac_apply_of_mem h] at h'
-  norm_num at h'
+  obtain ⟨K, hK, hKγ⟩ := hS.exists_isCompact_forall_mem_of_dirac
+  exact hγ (hK.closure_of_subset (range_subset_iff.2 hKγ))
 
 end TauCeti

@@ -49,10 +49,14 @@ holds in characteristic two, where `q` is not determined by its polar form.
   `M + Mᵀ`, with no assumption on `2`.
 * `QuadraticForm.baseChangeForm`, `QuadraticForm.baseChangeForm_apply` and
   `QuadraticForm.baseChangeForm_self`: the form with the same coefficients over an `R`-algebra.
+* `QuadraticForm.baseChangeForm_fin_two_apply`: `q_A` of a binary form in terms of the
+  coefficients of `q`.
 * `QuadraticForm.baseChangeForm_algebraMap_comp`: `q_A` restricts to `q` on vectors with
   coordinates in `R`.
 * `QuadraticForm.baseChangeForm_map_mulVec`: a matrix carrying `q` to `q'` over `R` carries `q_A`
   to `q'_A` over every `R`-algebra `A`.
+* `QuadraticForm.baseChangeForm_map_mulVec_of_algHom`: a matrix carrying `q_A` to `q'_A` over `A`
+  carries `q_B` to `q'_B` after mapping along `A →ₐ[R] B`.
 * `QuadraticForm.baseChangeForm_zero`, `QuadraticForm.baseChangeForm_add`,
   `QuadraticForm.baseChangeForm_sum` and `QuadraticForm.baseChangeForm_proj`: `q ↦ q_A` is
   additive and sends the coordinate product `xᵢ xⱼ` to `xᵢ xⱼ`.
@@ -62,6 +66,8 @@ holds in characteristic two, where `q` is not determined by its polar form.
   `M + Mᵀ`, with no assumption on `2`.
 * `QuadraticMap.map_add_inv_toMatrix'_mulVec`: completing the square,
   `Q (x + A⁻¹ y) = Q x + x ⬝ᵥ y + Q (A⁻¹ y)` for `A` the Gram matrix of the polar form of `Q`.
+* `QuadraticMap.map_inv_toMatrix'_mulVec_eq_sum`: in coordinates `x = U x'` diagonalizing `Q` as
+  `∑ wᵢ x'ᵢ²`, `Q (A⁻¹ y) = ∑ (Uᵀ y)ᵢ² / (4 wᵢ)`.
 * `QuadraticMap.det_toMatrix'_polarBilin_smul_proj_zero_zero`: the one-variable form `x ↦ a x₀²`
   has polar determinant `2a`.
 * `QuadraticMap.toMatrix'_polarBilin_weightedSumSquares` and
@@ -176,6 +182,19 @@ theorem baseChangeForm_self (q : QuadraticForm R (ι → R)) : baseChangeForm q 
     Matrix.map_id, Matrix.toQuadraticForm', LinearMap.toMatrix₂_basisFun,
     Matrix.toLinearMap₂'_toMatrix', QuadraticMap.toQuadraticMap_toBilin]
 
+/-- **The form `q_A` of a binary form `q`**, in terms of the coefficients of `q`: for
+`q(x) = a x₀² + b x₀ x₁ + c x₁²`, the form `q_A` is `a x₀² + b x₀ x₁ + c x₁²` with `a`, `b`, `c`
+read in `A`. -/
+theorem baseChangeForm_fin_two_apply (q : QuadraticForm R (Fin 2 → R)) (A : Type*) [CommRing A]
+    [Algebra R A] (x : Fin 2 → A) :
+    baseChangeForm q A x = algebraMap R A (q (Pi.single 0 1)) * x 0 ^ 2 +
+      algebraMap R A (QuadraticMap.polar q (Pi.single 0 1) (Pi.single 1 1)) * (x 0 * x 1) +
+        algebraMap R A (q (Pi.single 1 1)) * x 1 ^ 2 := by
+  simp only [baseChangeForm_apply, dotProduct, Matrix.mulVec, Matrix.map_apply,
+    coefficientMatrix_apply, Pi.basisFun_apply, Fin.sum_univ_two, Fin.isValue, not_lt_zero,
+    ↓reduceIte, Fin.lt_one_iff, zero_ne_one, one_ne_zero, map_zero, zero_mul, zero_add]
+  ring
+
 /-- **The form `q_A` restricts to `q`**: on a vector with coordinates in `R`, `q_A` takes the value
 of `q`. -/
 theorem baseChangeForm_algebraMap_comp (q : QuadraticForm R (ι → R)) (A : Type*) [CommRing A]
@@ -280,6 +299,18 @@ theorem baseChangeForm_baseChangeForm (q : QuadraticForm R (ι → R)) (A B : Ty
   ext x
   rw [baseChangeForm_apply, baseChangeForm_apply, coefficientMatrix_baseChangeForm, Matrix.map_map,
     ← RingHom.coe_comp, ← IsScalarTower.algebraMap_eq]
+
+/-- **An isometry over `A` stays one along an algebra map.** If `Q` over `A` carries `q_A` to
+`q'_A`, `q'_A(Q x) = q_A(x)`, then its image along `φ : A →ₐ[R] B` carries `q_B` to `q'_B`. -/
+theorem baseChangeForm_map_mulVec_of_algHom {κ : Type*} [Fintype κ] [LinearOrder κ]
+    {q : QuadraticForm R (ι → R)} {q' : QuadraticForm R (κ → R)} {A B : Type*} [CommRing A]
+    [Algebra R A] [CommRing B] [Algebra R B] (φ : A →ₐ[R] B) {Q : Matrix κ ι A}
+    (hQ : ∀ x, baseChangeForm q' A (Q *ᵥ x) = baseChangeForm q A x) (x : ι → B) :
+    baseChangeForm q' B (Q.map φ *ᵥ x) = baseChangeForm q B x := by
+  let _ : Algebra A B := φ.toRingHom.toAlgebra
+  have : IsScalarTower R A B := .of_algebraMap_eq fun r ↦ (φ.commutes r).symm
+  have h := baseChangeForm_map_mulVec hQ B x
+  rwa [baseChangeForm_baseChangeForm, baseChangeForm_baseChangeForm] at h
 
 end Coefficients
 
@@ -393,6 +424,42 @@ theorem map_add_inv_toMatrix'_mulVec {R n : Type*} [CommRing R] [Fintype n] [Dec
       Q x + x ⬝ᵥ y + Q ((toMatrix' (polarBilin Q))⁻¹ *ᵥ y) := by
   rw [QuadraticMap.map_add Q, ← polarBilin_apply_apply, apply_inv_toMatrix'_mulVec hQ]
   ring
+
+/-- **Completing the square in diagonal coordinates.** If `Q (U x) = ∑ wᵢ xᵢ²` with no `wᵢ` zero,
+over a field in which `2 ≠ 0`, then `Q (A⁻¹ y) = ∑ (Uᵀ y)ᵢ² / (4 wᵢ)`, where `A` is the Gram
+matrix of the polar form of `Q`. -/
+theorem map_inv_toMatrix'_mulVec_eq_sum {K n : Type*} [Field K] [NeZero (2 : K)] [Fintype n]
+    [DecidableEq n] {Q : QuadraticMap K (n → K) K} {U : Matrix n n K} {w : n → K}
+    (hw : ∀ i, w i ≠ 0) (hQw : Q.comp U.mulVecLin = weightedSumSquares K w) (y : n → K) :
+    Q ((toMatrix' (polarBilin Q))⁻¹ *ᵥ y) = ∑ i, (Uᵀ *ᵥ y) i ^ 2 / (4 * w i) := by
+  set A := toMatrix' (polarBilin Q)
+  -- The Gram matrix `diagonal (2 w)` of `Q ∘ U` is `Uᵀ A U`, which is invertible.
+  have hD : Uᵀ * A * U = diagonal fun i ↦ 2 * w i := by
+    rw [← toMatrix'_polarBilin_comp_mulVecLin, hQw, toMatrix'_polarBilin_weightedSumSquares]
+  have hdet : (Uᵀ * A * U).det ≠ 0 := by
+    rw [hD, det_diagonal]
+    exact Finset.prod_ne_zero_iff.mpr fun i _ ↦ mul_ne_zero two_ne_zero (hw i)
+  rw [det_mul, det_mul, det_transpose] at hdet
+  have hUt : IsUnit Uᵀ.det := by
+    rw [det_transpose]
+    exact isUnit_iff_ne_zero.mpr (left_ne_zero_of_mul (left_ne_zero_of_mul hdet))
+  have hA : IsUnit A.det := isUnit_iff_ne_zero.mpr (right_ne_zero_of_mul (left_ne_zero_of_mul hdet))
+  -- `A⁻¹ y = U x` for `xᵢ = (Uᵀ y)ᵢ / (2 wᵢ)`, since `Uᵀ A U x = Uᵀ y` and `Uᵀ` is invertible.
+  set x : n → K := fun i ↦ (Uᵀ *ᵥ y) i / (2 * w i)
+  have hx : Uᵀ *ᵥ (A *ᵥ (U *ᵥ x)) = Uᵀ *ᵥ y := by
+    rw [mulVec_mulVec, mulVec_mulVec, hD]
+    ext i
+    simp only [mulVec_diagonal, x]
+    field_simp [hw i, two_ne_zero (α := K)]
+  have hAUx : A *ᵥ (U *ᵥ x) = y := by
+    simpa only [mulVec_mulVec, ← Matrix.mul_assoc, nonsing_inv_mul _ hUt, Matrix.one_mul,
+      one_mulVec] using congrArg (Uᵀ⁻¹ *ᵥ ·) hx
+  have hz : A⁻¹ *ᵥ y = U *ᵥ x := by rw [← hAUx, mulVec_mulVec, nonsing_inv_mul _ hA, one_mulVec]
+  rw [hz, ← mulVecLin_apply, ← comp_apply, hQw, weightedSumSquares_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp only [smul_eq_mul, x]
+  rw [show (4 : K) = 2 * 2 by norm_num]
+  field_simp [hw i, two_ne_zero (α := K)]
 
 end QuadraticMap
 

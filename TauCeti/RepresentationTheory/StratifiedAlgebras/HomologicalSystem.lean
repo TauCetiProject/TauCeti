@@ -81,15 +81,12 @@ theorem of_ext_eq_zero [HasExt.{t} C] (hind : ∀ i, Indecomposable (Θ i))
     intro M a b w hS
     exact hS.nonempty_splitting_of_ext_eq_zero (he i j hij)
 
-/-- When the source admits a projective presentation, the splitting axiom forces
-every first extension to vanish unless the labels increase strictly. -/
+/-- First extensions between terms of a homological system vanish unless the labels
+increase strictly. -/
 theorem ext_eq_zero [HasExt.{t} C] (h : IsHomologicalSystem Θ) (i j : I)
-    [Nonempty (CategoryTheory.ProjectivePresentation (Θ i))] (hij : ¬ i < j)
+    (hij : ¬ i < j)
     (x : Ext.{t} (Θ i) (Θ j) 1) : x = 0 := by
-  obtain ⟨P⟩ := ‹Nonempty (CategoryTheory.ProjectivePresentation (Θ i))›
-  have hP : (ShortComplex.mk (Limits.kernel.ι P.f) P.f (Limits.kernel.condition P.f)).ShortExact :=
-    ShortComplex.ShortExact.mk (ShortComplex.exact_kernel P.f)
-  obtain ⟨M, a, b, w, hS, rfl⟩ := hP.exists_extClass_eq (Θ j) x
+  obtain ⟨M, a, b, w, hS, rfl⟩ := x.exists_extClass_eq
   obtain ⟨s⟩ := h.nonempty_splitting i j hij hS
   exact hS.extClass_eq_zero_iff_exists_section.mpr ⟨s.s, s.s_g⟩
 

@@ -361,10 +361,11 @@ theorem exists_strong_deformation_retraction_negGradientStableSet
     (hCcrit : C ⊆ criticalPoints I' (fun y ↦ ‖T (μ y)‖ ^ 2)) :
     ∃ r : C(negGradientStableSet I' (fun y ↦ ‖T (μ y)‖ ^ 2) C, C),
       (∀ p, r (ContinuousMap.inclusion
-        (subset_negGradientStableSet (h.contMDiff_two_norm_apply_sq T) hCcrit) p) = p) ∧
+        (subset_negGradientStableSet (fun y _ ↦ h.contMDiff_two_norm_apply_sq T y) hCcrit) p) = p) ∧
       (ContinuousMap.id _).HomotopicRel
         ((ContinuousMap.inclusion
-          (subset_negGradientStableSet (h.contMDiff_two_norm_apply_sq T) hCcrit)).comp r)
+          (subset_negGradientStableSet (fun y _ ↦ h.contMDiff_two_norm_apply_sq T y)
+            hCcrit)).comp r)
         {x | (x : M) ∈ C} := by
   obtain ⟨hf, hcomp, c, hc, hloj⟩ :=
     contMDiff_and_isCompleteVectorField_and_exists_lojasiewicz h hσ hG T hC hCb

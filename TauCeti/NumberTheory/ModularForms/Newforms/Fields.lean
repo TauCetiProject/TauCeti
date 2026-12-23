@@ -62,6 +62,13 @@ theorem coeff_mem_CoefficientField [NeZero N] (f : HeckeRing.GL2.Newform N k) (n
     (qExpansion 1 f.toCuspForm).coeff (n : ℕ) ∈ CoefficientField f :=
   IntermediateField.subset_adjoin ℚ _ ⟨n, rfl⟩
 
+/-- The eigenvalue of a newform at an index coprime to the level belongs to its coefficient
+field, being the Fourier coefficient at that index. -/
+@[simp]
+theorem eigenvalue_mem_CoefficientField [NeZero N] (f : HeckeRing.GL2.Newform N k) (n : ℕ+)
+    (hn : Nat.Coprime (n : ℕ) N) : f.eigenvalue n hn ∈ CoefficientField f :=
+  f.qExpansion_coeff_eq_eigenvalue n hn ▸ coeff_mem_CoefficientField f n
+
 /-- A field contains `CoefficientField f` exactly when it contains every positive-index
 Fourier coefficient of `f`. -/
 @[simp]

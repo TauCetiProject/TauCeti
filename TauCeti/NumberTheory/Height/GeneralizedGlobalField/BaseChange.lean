@@ -21,6 +21,8 @@ factor one divides out when computing a normalized projective height in a field 
 Above an archimedean place the local maximum is repeated with multiplicity. Above a
 nonarchimedean place each maximum is raised to a local degree. Reducedness of the completed
 tensor product makes these degrees sum to the global degree even for inseparable extensions.
+The reduction of such a height comparison to these place-by-place comparisons over `K` is
+`Height.GeneralizedGlobalField.mulHeight_ringHom_comp_eq_pow`.
 
 We use `import all` for Mathlib's private finite support lemma
 `Height.hasFiniteMulSupport_iSup_nonarchAbsVal`.
@@ -74,28 +76,46 @@ theorem finprod_extendNonarch_iSup_algebraMap [AdmissibleAbsValues K]
 
 variable [GeneralizedGlobalField K] [Finite ι]
 
+/-- **Comparing heights place by place of `K`.** Let `F` be a field with an admissible family of
+absolute values, `φ : F →+* L` and `x` a tuple from `F`. Suppose that the products of the local
+suprema of `φ ∘ x` over the archimedean and over the nonarchimedean places of `L`, grouped by the
+places of `K` below them, are the corresponding products for `x` over the places of `F` raised to
+`n`. Then the height of `φ ∘ x` in `L`, with the places extended from `K`, is the height of `x` in
+`F` raised to `n`. -/
+theorem mulHeight_ringHom_comp_eq_pow {F : Type*} [Field F] [AdmissibleAbsValues F] (φ : F →+* L)
+    (n : ℕ) {x : ι → F}
+    (harch : ((archAbsVal : Multiset (AbsoluteValue K ℝ)).map
+        fun v ↦ ((extendArch L v).map fun w ↦ ⨆ i, w (φ (x i))).prod).prod =
+      ((archAbsVal : Multiset (AbsoluteValue F ℝ)).map fun u ↦ ⨆ i, u (x i)).prod ^ n)
+    (hnonarch : (fun u : (nonarchAbsVal : Set (AbsoluteValue F ℝ)) ↦
+        ⨆ i, u.val (x i)).HasFiniteMulSupport →
+      ∏ᶠ v : (nonarchAbsVal : Set (AbsoluteValue K ℝ)),
+          ∏ᶠ P : MaximalSpectrum (v.val.Completion ⊗[K] L), ⨆ i, extendNonarch ⟨v, P⟩ (φ (x i)) =
+        ∏ᶠ u : (nonarchAbsVal : Set (AbsoluteValue F ℝ)), (⨆ i, u.val (x i)) ^ n) :
+    (letI := extendAbsValues K L; mulHeight (φ ∘ x)) = mulHeight x ^ n := by
+  let := extendAbsValues K L
+  by_cases hx : x = 0
+  · simp [hx, Function.comp_def]
+  have hx' : φ ∘ x ≠ 0 := by
+    obtain ⟨i, hi⟩ := Function.ne_iff.mp hx
+    exact Function.ne_iff.mpr ⟨i, (map_ne_zero φ).mpr hi⟩
+  have hfin := hasFiniteMulSupport_iSup_nonarchAbsVal hx
+  rw [mulHeight_eq hx', mulHeight_eq hx, mul_pow, finprod_pow hfin, ← harch, ← hnonarch hfin,
+    archAbsVal_extendAbsValues, Multiset.map_bind, Multiset.prod_bind,
+    finprod_nonarchAbsVal_extendAbsValues (K := K) L (fun w ↦ ⨆ i, w ((φ ∘ x) i))
+      (hasFiniteMulSupport_iSup_nonarchAbsVal hx')]
+  simp only [Function.comp_apply]
+
 /-- Extending the places raises the multiplicative height of a tuple to the extension degree. -/
 @[simp]
 theorem mulHeight_algebraMap (x : ι → K) :
     letI := extendAbsValues K L
     mulHeight (algebraMap K L ∘ x) = mulHeight x ^ finrank K L := by
-  let := extendAbsValues K L
-  by_cases hx : x = 0
-  · simp [hx, Function.comp_def]
-  have hx' : algebraMap K L ∘ x ≠ 0 := by
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp hx
-    exact Function.ne_iff.mpr ⟨i, (map_ne_zero (algebraMap K L)).mpr hi⟩
-  rw [mulHeight_eq hx', mulHeight_eq hx, mul_pow]
-  congr 1
-  · rw [archAbsVal_extendAbsValues, Multiset.map_bind, Multiset.prod_bind,
-      ← Multiset.prod_map_pow]
+  refine mulHeight_ringHom_comp_eq_pow L (algebraMap K L) _ ?_ fun _ ↦ finprod_congr fun v ↦ ?_
+  · rw [← Multiset.prod_map_pow]
     exact congrArg Multiset.prod (Multiset.map_congr rfl fun v hv ↦
       prod_map_extendArch_iSup_algebraMap L (not_isNonarchimedean_of_mem_archAbsVal hv) x)
-  · rw [finprod_nonarchAbsVal_extendAbsValues (K := K) L
-        (fun w ↦ ⨆ i, w ((algebraMap K L ∘ x) i)) (hasFiniteMulSupport_iSup_nonarchAbsVal hx'),
-      finprod_pow (hasFiniteMulSupport_iSup_nonarchAbsVal hx)]
-    refine finprod_congr fun v ↦ ?_
-    have := isGeometricallyReduced_completion v.property
+  · have := isGeometricallyReduced_completion v.property
     have : IsReduced (v.val.Completion ⊗[K] L) :=
       TauCeti.isReduced_tensorProduct_of_isGeometricallyReduced L
     exact finprod_extendNonarch_iSup_algebraMap L v x

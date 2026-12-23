@@ -60,8 +60,8 @@ the orbits of the split hyperbolic flow through them.
   `L(p, r)` is compact and `a ⋆ b` is the only trajectory with the reading of `a ⋆ b`.
 
 So the reading is a homeomorphism near `a ⋆ b` onto a half-ball, by the general criterion
-`TauCeti.exists_homeomorph_Ico_prod_ball_of_injOn`, and the collar is
-`IsOpen.exists_isCollar_of_homeomorph_Ico_prod_ball`.
+`TauCeti.exists_homeomorph_Ico_prod_ball_of_injOn`, which gives the collar
+(`TauCeti.exists_isCollar_of_injOn`).
 
 ## Main results
 
@@ -692,13 +692,16 @@ theorem exists_isCollar_of_mem_morseBrokenTrajectorySpaceFaceInterior (h : hX.Is
   obtain ⟨x, a, b, ha, hb, hab⟩ := (hX.mem_morseBrokenTrajectorySpaceFaceInterior hc).1 hw
   have hpx := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a.property
   have hxr := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf b.property
-  obtain ⟨O, δ, χ, hO, hwO, -, hχ⟩ := exists_homeomorph_Ico_prod_ball_morseBrokenTrajectorySpace
-    hf hc hdense h (m₁ := manifoldMorseIndex 𝓘(ℝ, E) f p - manifoldMorseIndex 𝓘(ℝ, E) f x - 1)
+  obtain ⟨Ξ, O₁, Λ, hO₁, hw₀, hcont, hinj, hnonneg, hΛ, hΞΛ, hbdry⟩ := exists_reading hf hc hdense
+    h (m₁ := manifoldMorseIndex 𝓘(ℝ, E) f p - manifoldMorseIndex 𝓘(ℝ, E) f x - 1)
     (m₂ := manifoldMorseIndex 𝓘(ℝ, E) f x - manifoldMorseIndex 𝓘(ℝ, E) f r - 1) (by omega)
     (by omega) ha hb
-  obtain ⟨col, hcol, hpos⟩ := hO.exists_isCollar_of_homeomorph_Ico_prod_ball χ hχ
-  exact ⟨_, hO.preimage continuous_subtypeVal,
-    show (w : hX.morseBrokenTrajectorySpace c p r) ∈ O from hab ▸ hwO, col, hcol, hpos⟩
+  have := h.compactSpace_morseBrokenTrajectorySpace hf hc p r
+  -- The trajectory space is compact, so `O₁` contains a compact neighbourhood of `a ⋆ b`.
+  obtain ⟨N, hNw, hNO₁, hNc⟩ := local_compact_nhds (hO₁.mem_nhds hw₀)
+  rw [hab] at hNw hΛ
+  exact exists_isCollar_of_injOn hNw hNc (hcont.mono hNO₁) (hinj.mono hNO₁)
+    (fun ρ hρ ↦ hnonneg ρ (hNO₁ hρ)) (fun ρ hρ ↦ hbdry ρ (hNO₁ hρ)) hΛ hΞΛ
 
 include hf hc hdense in
 /-- **The boundary of a trajectory space is collared once it is locally collared at its
