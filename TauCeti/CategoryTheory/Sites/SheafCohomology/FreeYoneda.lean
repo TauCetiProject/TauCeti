@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.Pullback
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 public import TauCeti.Algebra.Homology.Ext.Basic
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Relative.Sections
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.FreeYoneda
 
 import TauCeti.CategoryTheory.Sites.FreeYoneda
@@ -42,6 +43,9 @@ naturally both in the object of the site and in the coefficient sheaf.
   as a corepresentation of the sections functor, and
   `TauCeti.CategoryTheory.isZero_freeYonedaSheaf_of_bot_mem`, the vanishing of that sheaf for an
   object covered by the empty sieve;
+* `TauCeti.CategoryTheory.freeYonedaSheafSections J`, the same equivalences together with their
+  naturality as a `TauCeti.CategoryTheory.FreeSheafSections`, to which the results about relative
+  free sheaves apply;
 * `TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv F U`, identifying degree-zero cohomology
   over `U` with sections, and `TauCeti.CategoryTheory.cohomologyPresheafZeroIso F`, identifying
   degree-zero cohomology with sections and their restriction maps, and
@@ -173,6 +177,18 @@ lemma freeYonedaSheafSectionsEquiv_naturality_left {U V : C} (i : U ⟶ V)
   exact AddCommGrpCat.adj.freeYonedaSectionsAddEquiv_naturality_left
     (A := 𝟭 AddCommGrpCat) J i F f
 
+/-- Morphisms out of the free abelian sheaves on representable presheaves are sections, naturally:
+the equivalences `freeYonedaSheafSectionsEquiv`. -/
+def freeYonedaSheafSections : FreeSheafSections (freeYonedaSheafFunctor J) where
+  equiv := freeYonedaSheafSectionsEquiv J
+  equiv_map_comp i _ f := freeYonedaSheafSectionsEquiv_naturality_left J i _ f
+  equiv_comp f g := freeYonedaSheafSectionsEquiv_naturality_right J f g
+
+@[simp]
+lemma freeYonedaSheafSections_equiv (U : C) (F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v}) :
+    (freeYonedaSheafSections J).equiv U F = freeYonedaSheafSectionsEquiv J U F :=
+  (rfl)
+
 /-- A morphism sending a section on `U` to the restriction of a section on `V` induces the
 same map out of the free sheaf on `U` as precomposition along `i`. -/
 lemma freeYonedaSheafSectionsEquiv_symm_comp_eq_map_comp {U V : C} (i : U ⟶ V)
@@ -278,13 +294,7 @@ theorem _root_.CategoryTheory.Sheaf.cohomologyPresheaf_zero_map_surjective
     (F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v}) {U V : C} (i : U ⟶ V)
     (hF : Function.Surjective (F.obj.map i.op)) :
     Function.Surjective ((F.cohomologyPresheaf 0).map i.op) := by
-  have h : Function.Surjective ((Abelian.Ext.mk₀ ((freeYonedaSheafFunctor J).map i)).precomp F
-      (zero_add 0)) := by
-    refine (surjective_precomp_mk₀_zero_iff _).2 fun y ↦ ?_
-    obtain ⟨t, ht⟩ := hF (freeYonedaSheafSectionsEquiv J U F y)
-    refine ⟨(freeYonedaSheafSectionsEquiv J V F).symm t,
-      (freeYonedaSheafSectionsEquiv J U F).injective ?_⟩
-    rw [freeYonedaSheafSectionsEquiv_naturality_left, AddEquiv.apply_symm_apply, ht]
+  have h := (freeYonedaSheafSections J).surjective_precomp_zero F i hF
   intro y
   obtain ⟨x, hx⟩ := h (F.H'AddEquivExt 0 U y)
   exact ⟨(F.H'AddEquivExt 0 V).symm x, (F.H'AddEquivExt 0 U).injective

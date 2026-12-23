@@ -102,6 +102,8 @@ lemma cokernel_π_relativeCokernelMap :
 lemma relativeCokernelMap_id : relativeCokernelMap Φ i i (𝟙 U) (𝟙 V) (by simp) = 𝟙 _ :=
   (cancel_epi (cokernel.π _)).1 (by simp)
 
+/-- The maps of cokernels induced by commutative squares compose. -/
+@[reassoc (attr := simp)]
 lemma relativeCokernelMap_comp {U'' V'' : C} (i'' : U'' ⟶ V'') (a' : U'' ⟶ U') (b' : V'' ⟶ V')
     (w' : i'' ≫ b' = a' ≫ i') :
     relativeCokernelMap Φ i'' i' a' b' w' ≫ relativeCokernelMap Φ i' i a b w =
@@ -299,11 +301,13 @@ lemma map_apply {n : ℕ} (x : RelativeExt Φ i F n) :
 lemma map_id {n : ℕ} (x : RelativeExt Φ i F n) : map Φ F i i (𝟙 U) (𝟙 V) (by simp) n x = x := by
   simp [map_apply]
 
+/-- The maps of relative `Ext` groups induced by commutative squares compose. -/
+@[simp]
 lemma map_map {U'' V'' : C} (i'' : U'' ⟶ V'') (a' : U'' ⟶ U') (b' : V'' ⟶ V')
     (w' : i'' ≫ b' = a' ≫ i') {n : ℕ} (x : RelativeExt Φ i F n) :
     map Φ F i' i'' a' b' w' n (map Φ F i i' a b w n x) =
       map Φ F i i'' (a' ≫ a) (b' ≫ b) (by rw [reassoc_of% w', w, Category.assoc]) n x := by
-  simp [map_apply, relativeCokernelMap_comp]
+  simp [map_apply]
 
 /-- The map induced by a commutative square commutes with composition with `Ext` classes in the
 second argument. -/
@@ -407,6 +411,11 @@ lemma congr_symm_apply (α : Φ ≅ Ψ) {n : ℕ} (x : RelativeExt Ψ i F n) :
     (congr F i α n).symm x = (Ext.mk₀ (relativeCokernelIso α i).hom).comp x (zero_add n) := by
   rw [AddEquiv.symm_apply_eq, congr_apply]
   simp
+
+/-- The equivalence `congr` commutes with composition with `Ext` classes in the second argument. -/
+lemma congr_comp (α : Φ ≅ Ψ) {n p m : ℕ} (x : RelativeExt Φ i F n) (β : Ext F G p)
+    (h : n + p = m) : congr G i α m (x.comp β h) = (congr F i α n x).comp β h := by
+  rw [congr_apply, congr_apply, Ext.comp_assoc _ _ _ (zero_add n) h (by lia)]
 
 /-- The equivalence `congr` commutes with the maps `toExt`. -/
 lemma toExt_congr (α : Φ ≅ Ψ) {n : ℕ} (x : RelativeExt Φ i F n) :

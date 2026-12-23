@@ -170,10 +170,11 @@ theorem surjective_precomp_mk₀_zero_iff {Z : C} (f : X ⟶ Y) :
       ∀ g : X ⟶ Z, ∃ h : Y ⟶ Z, f ≫ h = g := by
   refine ⟨fun H g ↦ ?_, fun H y ↦ ?_⟩
   · obtain ⟨x, hx⟩ := H (Ext.mk₀ g)
-    exact ⟨Ext.addEquiv₀ x, (ext_addEquiv₀_mk₀_comp f x).symm.trans
-      ((congrArg _ hx).trans (Ext.addEquiv₀.apply_symm_apply g))⟩
+    refine ⟨Ext.addEquiv₀ x, ?_⟩
+    replace hx : (Ext.mk₀ f).comp x (zero_add 0) = Ext.mk₀ g := by simpa using hx
+    rw [← ext_addEquiv₀_mk₀_comp, hx, ← Ext.addEquiv₀_symm_apply, AddEquiv.apply_symm_apply]
   · obtain ⟨h, hh⟩ := H (Ext.addEquiv₀ y)
-    exact ⟨Ext.mk₀ h, (Ext.mk₀_comp_mk₀ f h).trans (by rw [hh, Ext.mk₀_addEquiv₀_apply])⟩
+    exact ⟨Ext.mk₀ h, by simp [hh]⟩
 
 /-- In degree zero, postcomposing with `Ext.mk₀ f` is postcomposing with `f` in the category. -/
 theorem ext_addEquiv₀_comp_mk₀ {Z : C} (x : Ext.{w} X Y 0) (f : Y ⟶ Z) :

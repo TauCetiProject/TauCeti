@@ -59,8 +59,6 @@ What this file adds is the formulation with Mathlib's `Sheaf.H'` and its cohomol
 
 ## Main declarations
 
-* `TauCeti.CategoryTheory.freeYonedaSheafSections J`: the natural identification of morphisms out
-  of the free sheaves `ℤ_U` with sections over `U`;
 * `TauCeti.CategoryTheory.relativeFreeYonedaSheaf J i`: the relative free sheaf `ℤ_{V,U}`;
 * `CategoryTheory.Sheaf.relativeH' F i n`: the relative cohomology `Hⁿ(V, U; F)`;
 * `CategoryTheory.Sheaf.relativeH'.toH'` and `CategoryTheory.Sheaf.relativeH'.δ`: the maps of
@@ -97,18 +95,6 @@ variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
 noncomputable section
 
 variable [HasSheafify J AddCommGrpCat.{v}]
-
-/-- Morphisms out of the free abelian sheaves on representable presheaves are sections, naturally:
-the equivalences `freeYonedaSheafSectionsEquiv`. -/
-def freeYonedaSheafSections : FreeSheafSections (freeYonedaSheafFunctor J) where
-  equiv := freeYonedaSheafSectionsEquiv J
-  equiv_map_comp i _ f := freeYonedaSheafSectionsEquiv_naturality_left J i _ f
-  equiv_comp f g := freeYonedaSheafSectionsEquiv_naturality_right J f g
-
-@[simp]
-lemma freeYonedaSheafSections_equiv (U : C) (F : Sheaf J AddCommGrpCat.{v}) :
-    (freeYonedaSheafSections J).equiv U F = freeYonedaSheafSectionsEquiv J U F :=
-  (rfl)
 
 /-- The free abelian sheaf on `V` relative to `U`: the cokernel of the map `ℤ_U ⟶ ℤ_V` of free
 abelian sheaves induced by `i : U ⟶ V`. -/
