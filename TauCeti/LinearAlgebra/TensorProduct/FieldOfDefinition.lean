@@ -8,6 +8,8 @@ module
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.RingTheory.MvPolynomial.Ideal.FieldOfDefinition
 
 /-!
@@ -16,9 +18,16 @@ import TauCeti.RingTheory.MvPolynomial.Ideal.FieldOfDefinition
 Let `K/k` be a field extension and `V` a `k`-vector space. For an intermediate field `F` of `K/k`,
 a `K`-subspace `W` of `K ⊗[k] V` *descends to* `F` (`Submodule.DescendsTo`) if it is spanned by
 tensors lying in the image of `F ⊗[k] V`; equivalently, `W` is the `K`-span of an `F`-subspace of
-`F ⊗[k] V`. Choosing a `k`-basis `b` of `V`, a tensor lies in the image of `F ⊗[k] V` exactly when
-all of its coordinates in the base-changed basis `b.baseChange K` lie in `F`
-(`Module.Basis.mem_range_rTensor_val_iff`).
+`F ⊗[k] V` (`Submodule.descendsTo_iff_exists_span`). Descending to the bottom intermediate field
+`k` means being the base change of a `k`-subspace of `V` (`Submodule.descendsTo_bot_iff`). Choosing
+a `k`-basis `b` of `V`, a tensor lies in the image of `F ⊗[k] V` exactly when all of its coordinates
+in the base-changed basis `b.baseChange K` lie in `F` (`Module.Basis.mem_range_rTensor_iff`).
+
+This notion is relative to a base field `k`: `W` lives in the scalar extension `K ⊗[k] V` and the
+possible fields of definition are the intermediate fields of `K/k`. It is therefore distinct from
+`Submodule.IsDefinedOver`, which concerns subspaces of the coordinate space `ι → K` and takes an
+arbitrary subfield of `K`; since that name already exists in the `Submodule` namespace, the
+relative notion is called `Submodule.DescendsTo`.
 
 The main result is that a subspace which descends to each of a family of intermediate fields
 descends to their intersection (`Submodule.descendsTo_iInf_iff`); in particular a subspace
@@ -39,8 +48,10 @@ spaces of polynomials, `Submodule.span_inter_coeffsIn_iInf_eq`.
 
 ## Main results
 
-* `Module.Basis.mem_range_rTensor_val_iff`: a tensor lies in the image of `F ⊗[k] V` exactly when
-  its coordinates in a base-changed basis lie in `F`.
+* `Submodule.descendsTo_iff_exists_span`: `W` descends to `F` exactly when it is the `K`-span of
+  an `F`-subspace of `F ⊗[k] V`.
+* `Submodule.descendsTo_bot_iff`: `W` descends to `k` exactly when it is the base change of a
+  `k`-subspace of `V`.
 * `Submodule.descendsTo_iff_span_inter_eq`: `W` descends to `F` exactly when it is spanned by its
   tensors in the image of `F ⊗[k] V`.
 * `Submodule.descendsTo_iInf_iff`, `Submodule.descendsTo_inf_iff`: a subspace descends to an
@@ -56,31 +67,9 @@ public section
 
 open TensorProduct Set MvPolynomial
 
-namespace Module.Basis
-
-variable {k K V : Type*} [Field k] [Field K] [Algebra k K] [AddCommGroup V] [Module k V]
-
-/-- **Rational tensors in coordinates.** For a `k`-basis `b` of `V`, a tensor of `K ⊗[k] V` lies
-in the image of `F ⊗[k] V` exactly when all of its coordinates in the base-changed basis
-`b.baseChange K` lie in `F`. -/
-theorem mem_range_rTensor_val_iff {ι : Type*} (b : Basis ι k V) {F : IntermediateField k K}
-    {x : K ⊗[k] V} :
-    x ∈ LinearMap.range (F.val.toLinearMap.rTensor V) ↔ ∀ i, (b.baseChange K).repr x i ∈ F := by
-  constructor
-  · rintro ⟨y, rfl⟩ i
-    induction y using TensorProduct.inductionOn with
-    | tmul a v => simpa using F.smul_mem (x := b.repr v i) a.property
-    | add y z hy hz => simpa using F.add_mem hy hz
-  · intro h
-    rw [← (b.baseChange K).linearCombination_repr x, Finsupp.linearCombination_apply]
-    exact Submodule.finsuppSum_mem _ _ _ _ fun i _ ↦
-      ⟨⟨_, h i⟩ ⊗ₜ b i, by simp [smul_tmul']⟩
-
-end Module.Basis
-
 namespace Submodule
 
-variable {k K V : Type*} [Field k] [Field K] [Algebra k K] [AddCommGroup V] [Module k V]
+variable {k K V : Type*} [Field k] [Field K] [Algebra k K] [AddCommMonoid V] [Module k V]
 
 /-- A `K`-subspace `W` of `K ⊗[k] V` *descends to* an intermediate field `F` of `K/k` if it is
 spanned by tensors in the image of `F ⊗[k] V`. -/
@@ -110,18 +99,41 @@ theorem descendsTo_iff_span_inter_eq :
   rintro ⟨t, ht, rfl⟩
   exact le_antisymm (span_le.2 fun x hx ↦ hx.1) (span_mono fun x hx ↦ ⟨subset_span hx, ht hx⟩)
 
+/-- A subspace descends to `F` exactly when it is the `K`-span of the image of an `F`-subspace of
+`F ⊗[k] V`. -/
+theorem descendsTo_iff_exists_span :
+    W.DescendsTo F ↔
+      ∃ U : Submodule F (F ⊗[k] V), span K (F.val.toLinearMap.rTensor V '' U) = W := by
+  -- The map `F ⊗[k] V → K ⊗[k] V` is `F`-linear.
+  let g : F ⊗[k] V →ₗ[F] K ⊗[k] V := AlgebraTensorModule.rTensor k V (Algebra.linearMap F K)
+  have hg : ⇑g = F.val.toLinearMap.rTensor V := by
+    ext x
+    induction x using TensorProduct.inductionOn with
+    | tmul a v => rfl
+    | add x y hx hy => simp only [map_add, hx, hy]
+  constructor
+  · rintro ⟨t, ht, rfl⟩
+    refine ⟨span F (g ⁻¹' t), ?_⟩
+    rw [← hg, ← map_coe, map_span, span_span_of_tower, image_preimage_eq_of_subset]
+    rwa [hg, ← LinearMap.coe_range]
+  · rintro ⟨U, rfl⟩
+    exact descendsTo_span (image_subset_range _ _)
+
 /-- A subspace descending to `F` descends to every larger intermediate field. -/
 theorem DescendsTo.mono (h : W.DescendsTo F) (hFG : F ≤ G) : W.DescendsTo G := by
   obtain ⟨t, ht, rfl⟩ := h
+  let := Module.addCommMonoidToAddCommGroup k (M := V)
   let b := Module.Basis.ofVectorSpace k V
-  exact ⟨t, fun x hx ↦ b.mem_range_rTensor_val_iff.2 fun i ↦
-    hFG (b.mem_range_rTensor_val_iff.1 (ht hx) i), rfl⟩
+  refine ⟨t, fun x hx ↦ (b.mem_range_rTensor_iff _).2 fun i ↦ ?_, rfl⟩
+  obtain ⟨c, hc⟩ := (b.mem_range_rTensor_iff _).1 (ht hx) i
+  exact ⟨⟨c, hFG c.property⟩, hc⟩
 
 /-- Every subspace descends to `K` itself. -/
 @[simp]
-theorem descendsTo_top (W : Submodule K (K ⊗[k] V)) : W.DescendsTo ⊤ :=
-  ⟨W, fun _ _ ↦ (Module.Basis.ofVectorSpace k V).mem_range_rTensor_val_iff.2 fun _ ↦
-    IntermediateField.mem_top, span_eq W⟩
+theorem descendsTo_top (W : Submodule K (K ⊗[k] V)) : W.DescendsTo ⊤ := by
+  let := Module.addCommMonoidToAddCommGroup k (M := V)
+  exact ⟨W, fun _ _ ↦ ((Module.Basis.ofVectorSpace k V).mem_range_rTensor_iff _).2 fun _ ↦
+    ⟨⟨_, IntermediateField.mem_top⟩, rfl⟩, span_eq W⟩
 
 /-- The zero subspace descends to every intermediate field. -/
 @[simp]
@@ -134,6 +146,7 @@ theorem bot_descendsTo (F : IntermediateField k K) :
 @[simp]
 theorem top_descendsTo (F : IntermediateField k K) :
     (⊤ : Submodule K (K ⊗[k] V)).DescendsTo F := by
+  let := Module.addCommMonoidToAddCommGroup k (M := V)
   let b := Module.Basis.ofVectorSpace k V
   refine ⟨range (b.baseChange K), ?_, (b.baseChange K).span_eq⟩
   rintro _ ⟨i, rfl⟩
@@ -146,13 +159,31 @@ theorem DescendsTo.sup {W₁ W₂ : Submodule K (K ⊗[k] V)} (h₁ : W₁.Desce
   obtain ⟨t₂, ht₂, rfl⟩ := h₂
   exact ⟨t₁ ∪ t₂, union_subset ht₁ ht₂, span_union t₁ t₂⟩
 
-/-- The coordinate of index `single i 1` of the linear form `∑ cⱼ Xⱼ` is `cᵢ`. -/
-private theorem coeff_single_linearCombination_X {ι : Type*} (c : ι →₀ K) (i : ι) :
-    (Finsupp.linearCombination K (X : ι → MvPolynomial ι K) c).coeff (Finsupp.single i 1) =
-      c i := by
-  classical
-  simp [Finsupp.linearCombination_apply, Finsupp.sum, coeff_X, Finsupp.single_left_inj one_ne_zero,
-    eq_comm]
+/-- **Subspaces defined over `k`.** A `K`-subspace of `K ⊗[k] V` descends to the bottom
+intermediate field `k` exactly when it is the base change of a `k`-subspace of `V`. -/
+theorem descendsTo_bot_iff : W.DescendsTo ⊥ ↔ ∃ U : Submodule k V, U.baseChange K = W := by
+  constructor
+  · intro h
+    refine ⟨(W.restrictScalars k).comap (TensorProduct.mk k K V 1), le_antisymm ?_ ?_⟩
+    · rw [baseChange_eq_span, span_le]
+      rintro _ ⟨v, hv, rfl⟩
+      exact hv
+    · refine (descendsTo_iff_span_inter_eq.1 h).ge.trans ?_
+      rw [baseChange_eq_span]
+      refine span_mono ?_
+      rintro x ⟨hxW, hx⟩
+      let := Module.addCommMonoidToAddCommGroup k (M := V)
+      let b := Module.Basis.ofVectorSpace k V
+      obtain ⟨v, rfl⟩ := b.exists_one_tmul_eq_of_baseChange_repr_mem_range x fun i ↦ by
+        obtain ⟨c, hc⟩ := (b.mem_range_rTensor_iff _).1 hx i
+        obtain ⟨a, ha⟩ := IntermediateField.mem_bot.1 c.property
+        exact ⟨a, ha.trans hc⟩
+      exact ⟨v, hxW, rfl⟩
+  · rintro ⟨U, rfl⟩
+    rw [baseChange_eq_span]
+    refine descendsTo_span ?_
+    rintro _ ⟨v, -, rfl⟩
+    exact ⟨1 ⊗ₜ v, by simp⟩
 
 /-- **Descent through an intersection of intermediate fields.** A `K`-subspace of `K ⊗[k] V`
 descends to the intersection of a family of intermediate fields of `K/k` exactly when it descends
@@ -163,24 +194,27 @@ theorem descendsTo_iInf_iff {κ : Sort*} {F : κ → IntermediateField k K} :
   refine ⟨fun h i ↦ h.mono (iInf_le F i), fun h ↦ ?_⟩
   -- Send a tensor to the linear form `∑ cᵢ Xᵢ` whose coefficients are its coordinates `cᵢ` in a
   -- base-changed basis; this is injective and detects rationality of the tensor.
+  let := Module.addCommMonoidToAddCommGroup k (M := V)
   let ι := Module.Basis.ofVectorSpaceIndex k V
   let b : Module.Basis ι k V := Module.Basis.ofVectorSpace k V
   let Φ : K ⊗[k] V →ₗ[K] MvPolynomial ι K :=
     Finsupp.linearCombination K X ∘ₗ (b.baseChange K).repr.toLinearMap
   have hΦ (x : K ⊗[k] V) (i) : (Φ x).coeff (Finsupp.single i 1) = (b.baseChange K).repr x i :=
-    coeff_single_linearCombination_X _ i
+    coeff_sumSMulX _ i
   have hinj : Function.Injective Φ := fun x y hxy ↦ (b.baseChange K).repr.injective <|
     Finsupp.ext fun i ↦ by rw [← hΦ, ← hΦ, hxy]
   have hmem (E : IntermediateField k K) (x : K ⊗[k] V) :
       Φ x ∈ coeffsIn ι E.toSubfield.toSubring.toAddSubgroup.toIntSubmodule ↔
         x ∈ LinearMap.range (E.val.toLinearMap.rTensor V) := by
-    rw [b.mem_range_rTensor_val_iff]
-    refine ⟨fun hx i ↦ hΦ x i ▸ mem_coeffsIn_subfield_iff.1 hx _, fun hx ↦ ?_⟩
+    have hE (c : K) : c ∈ LinearMap.range E.val.toLinearMap ↔ c ∈ E :=
+      ⟨fun ⟨d, hd⟩ ↦ hd ▸ d.property, fun hc ↦ ⟨⟨c, hc⟩, rfl⟩⟩
+    rw [b.mem_range_rTensor_iff]
+    refine ⟨fun hx i ↦ (hE _).2 (hΦ x i ▸ mem_coeffsIn_subfield_iff.1 hx _), fun hx ↦ ?_⟩
     simp only [Φ, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       Finsupp.linearCombination_apply]
     refine Submodule.finsuppSum_mem _ _ _ _ fun i _ ↦ ?_
     rw [smul_eq_C_mul, C_mul_X_eq_monomial]
-    exact monomial_mem_coeffsIn.2 ((AddSubgroup.mem_toIntSubmodule _ _).2 (hx i))
+    exact monomial_mem_coeffsIn.2 ((AddSubgroup.mem_toIntSubmodule _ _).2 ((hE _).1 (hx i)))
   have key (E : IntermediateField k K) : W.DescendsTo E ↔
       span K ((W.map Φ : Set (MvPolynomial ι K)) ∩
         coeffsIn ι E.toSubfield.toSubring.toAddSubgroup.toIntSubmodule) = W.map Φ := by
