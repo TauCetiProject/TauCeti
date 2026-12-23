@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
-public import TauCeti.Algebra.Module.LinearMap.End
 public import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Tangent.Space
 import TauCeti.Analysis.Calculus.FDeriv.RestrictScalars
 import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Chart
@@ -375,8 +374,9 @@ for the self models, whose tangent spaces are `E`. -/
 theorem mfderivWithin_extChartAt_symm_smul {z : E}
     (hz : z ∈ (extChartAt 𝓘(𝕜, E) x).target) (c : 𝕜') (w : E) :
     -- `𝕜'` acts on `E →L[𝕜] E`: by `LinearMap.CompatibleSMul`, each `v ↦ d • v` is `𝕜`-linear.
-    haveI : SMulCommClass 𝕜' 𝕜 E := .of_compatibleSMul 𝕜'
-    haveI : SMulCommClass 𝕜 𝕜' E := .symm 𝕜' 𝕜 E
+    haveI : SMulCommClass 𝕜 𝕜' E := ⟨fun a d v ↦ by
+      simpa only [LinearMap.smul_apply, LinearMap.id_apply] using
+        (LinearMap.CompatibleSMul.map_smul (d • LinearMap.id (R := 𝕜') (M := E)) a v).symm⟩
     mfderivWithin 𝓘(𝕜, E) 𝓘(𝕜, E) (extChartAt 𝓘(𝕜, E) x).symm (range 𝓘(𝕜, E)) z
         ((c • ContinuousLinearMap.id 𝕜 E) w) =
       (c • ContinuousLinearMap.id 𝕜 E)
