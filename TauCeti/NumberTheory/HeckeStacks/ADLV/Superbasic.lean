@@ -81,9 +81,9 @@ theorem superbasicElement_mulVec [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ : Kˣ
 variable [NeZero h] {v : AddValuation K (WithTop ℤ)} {m : ℕ} {σ : K →+* K} {ϖ : Kˣ}
   {μ : Fin h → ℕ}
 
-/-- **Hodge types and relative positions.** If the coset of `g` lies in the affine Deligne–Lusztig
-locus of the superbasic element `b` and `ϖ^μ`, that is, if `g⁻¹ b σ(g)` lies in
-`GL_h(O) ϖ^μ GL_h(O)`, then the lattice `g O^h` has Hodge type `μ`. -/
+/-- **Hodge types and relative positions.** Let `σ` be surjective and preserve `v`. If the coset of
+`g` lies in the affine Deligne–Lusztig locus of the superbasic element `b` and `ϖ^μ`, that is, if
+`g⁻¹ b σ(g)` lies in `GL_h(O) ϖ^μ GL_h(O)`, then the lattice `g O^h` has Hodge type `μ`. -/
 theorem hasHodgeType_coefficientLattice (hσ : ∀ c, v (σ c) = v c) (hσs : Function.Surjective σ)
     {g : GL (Fin h) K}
     (hg : (g : GL (Fin h) K ⧸ (GeneralLinearGroup.map (n := Fin h)
@@ -132,10 +132,11 @@ theorem hasHodgeType_coefficientLattice (hσ : ∀ c, v (σ c) = v c) (hσs : Fu
       op_smul_eq_smul] at hcol
     simpa only [GeneralLinearGroup.coe_smul_basisFun, Units.val_pow_eq_pow_val] using hcol
 
-/-- **The extended semi-module of a point of the superbasic locus** ([Vie06, §4]). Let the coset of
-`g` lie in the affine Deligne–Lusztig locus of the superbasic element `b` and `ϖ^μ`, and in the
-determinant-zero component `v(det g) = 0`. Then there is a unique extended semi-module for `μ` whose
-semi-module is the set of leading indices of `M = g O^h` and whose function is `φ_M`. -/
+/-- **The extended semi-module of a point of the superbasic locus** ([Vie06, §4]). Let `σ` be
+surjective and preserve `v`, and let `v(ϖ) = 1`. Let the coset of `g` lie in the affine
+Deligne–Lusztig locus of the superbasic element `b` and `ϖ^μ`, and in the determinant-zero component
+`v(det g) = 0`. Then there is a unique extended semi-module for `μ` whose semi-module is the set of
+leading indices of `M = g O^h` and whose function is `φ_M`. -/
 theorem existsUnique_extendedSemiModule_of_mem (hσ : ∀ c, v (σ c) = v c)
     (hσs : Function.Surjective σ) (hϖ : v ϖ = 1) {g : GL (Fin h) K}
     (hdet : v (g : Matrix (Fin h) (Fin h) K).det = 0)

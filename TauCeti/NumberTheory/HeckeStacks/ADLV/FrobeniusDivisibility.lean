@@ -58,7 +58,7 @@ For the standard lattice `O^h` one gets `φ (a) = ⌊(a + m) / h⌋` for every `
 * `TauCeti.ADLV.frobeniusDivisibility_add_h`: `φ_M a + 1 ≤ φ_M (a + h)`.
 * `TauCeti.ADLV.frobeniusDivisibility_le_semiModuleJump` and
   `TauCeti.ADLV.frobeniusDivisibility_eq_semiModuleJump`: `φ_M` is bounded by the jump of `A(M)`,
-  with equality on every half-line contained in `A(M)`.
+  with equality on every half-line contained in `A(M)` when `σ` is surjective.
 * `TauCeti.ADLV.frobeniusDivisibility_add_mul_left`: the central shift raises `φ_M` by `k`.
 * `TauCeti.ADLV.frobeniusDivisibility_span_single`: `φ` of the standard lattice.
 

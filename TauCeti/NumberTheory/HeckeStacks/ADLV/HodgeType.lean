@@ -27,10 +27,10 @@ Viehmann attaches to `M` its set `A(M)` of leading indices (`TauCeti.ADLV.leadin
 function `φ_M` (`TauCeti.ADLV.frobeniusDivisibility`). This file proves that `A(M)` decomposes into
 `h` sequences along which `φ_M` rises by one, with initial values `μ` up to order
 (`TauCeti.ADLV.HasHodgeType.exists_isSequenceDecomposition`). With the properties of `φ_M` already
-known this makes `(A(M), φ_M)` an extended semi-module for `μ` when `A(M)` is normalized
-(`TauCeti.ADLV.HasHodgeType.extendedSemiModule`). These pairs label the strata of the affine
-Deligne–Lusztig variety of `b` and `μ`, whose expected dimensions are the numbers of chart indices
-`TauCeti.ExtendedSemiModule.chartIndices`.
+known this makes `(A(M), φ_M)` an extended semi-module for `μ` when `σ` is surjective and `A(M)` is
+normalized (`TauCeti.ADLV.HasHodgeType.extendedSemiModule`). These pairs label the strata of the
+affine Deligne–Lusztig variety of `b` and `μ`, whose expected dimensions are the numbers of chart
+indices `TauCeti.ExtendedSemiModule.chartIndices`.
 
 The proof counts. The `a` with `n ≤ φ_M a` are the leading indices of the lattice `M_n` of the
 `x ∈ M` with `ϖ^(-n) Φ(x) ∈ M`, so the number of `a ≥ c` with `φ_M a = n` is the length of the
@@ -43,7 +43,8 @@ combinatorial criterion `TauCeti.exists_isSequenceDecomposition`.
 ## Main definitions
 
 * `TauCeti.ADLV.HasHodgeType v m σ ϖ μ M`: the lattice `M` has Hodge type `μ`.
-* `TauCeti.ADLV.HasHodgeType.extendedSemiModule`: the extended semi-module `(A(M), φ_M)`.
+* `TauCeti.ADLV.HasHodgeType.extendedSemiModule`: the extended semi-module `(A(M), φ_M)`, for `σ`
+  surjective.
 
 ## Main results
 
@@ -73,8 +74,9 @@ variable {K : Type*} [Field K] {v : AddValuation K (WithTop ℤ)} {h : ℕ} [NeZ
 
 variable (v) in
 /-- The lattice `M ⊆ K^h` has *Hodge type* `μ` for the superbasic Frobenius `Φ = b σ`: it has two
-bases `u` and `e` over the valuation ring with `Φ (u i) = ϖ ^ μ i • e i`. This says that `M` and the
-lattice spanned by `Φ(M)` are in relative position `μ`, up to the order of the entries. -/
+bases `u` and `e` over the valuation ring with `Φ (u i) = ϖ ^ μ i • e i`. When `σ` is surjective and
+preserves `v`, this says that `M` and the lattice `Φ(M)` are in relative position `μ`, up to the
+order of the entries. -/
 def HasHodgeType (m : ℕ) (σ : K →+* K) (ϖ : K) (μ : Fin h → ℕ)
     (M : Submodule (AddValuation.toValuation v).integer (Fin h → K)) : Prop :=
   ∃ u e : Basis (Fin h) K (Fin h → K),
@@ -354,10 +356,10 @@ theorem exists_isSequenceDecomposition (hM : HasHodgeType v m σ ϖ μ M)
     (encard_setOf_eq_and_le_add_le hσ hϖ hM.bddBelow_leadingIndices
       (fun _ hx => hM.superbasicFrobenius_mem hσ hϖ hx))
 
-/-- **The extended semi-module of a lattice** ([Vie06, §4]). For a lattice `M` of Hodge type `μ`
-whose semi-module `A(M)` is normalized, that is, which lies in the determinant-zero component
-(`TauCeti.ADLV.isNormalizedSemiModule_leadingIndices_span_iff`), the pair `(A(M), φ_M)` is an
-extended semi-module for `μ`. Viehmann's stratum of `M` is the set of lattices with the same
+/-- **The extended semi-module of a lattice** ([Vie06, §4]). Let `σ` be surjective and preserve `v`.
+For a lattice `M` of Hodge type `μ` whose semi-module `A(M)` is normalized, that is, which lies in
+the determinant-zero component (`TauCeti.ADLV.isNormalizedSemiModule_leadingIndices_span_iff`), the
+pair `(A(M), φ_M)` is an extended semi-module for `μ`. Viehmann's stratum of `M` is the set of lattices with the same
 extended semi-module. -/
 noncomputable def extendedSemiModule (hM : HasHodgeType v m σ ϖ μ M)
     (hσ : ∀ c, v (σ c) = v c) (hσs : Function.Surjective σ) (hϖ : v ϖ = 1)
