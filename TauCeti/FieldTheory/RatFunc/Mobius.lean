@@ -484,6 +484,12 @@ noncomputable def rescaleUnits (q : Kˣ) : (RatFunc K)ˣ →* (RatFunc K)ˣ :=
     (rescaleUnits q u : RatFunc K) = rescale q u := by
   simp [rescaleUnits, Units.coe_map]
 
+/-- Rescaling the linear factor as a unit. -/
+theorem val_rescaleUnits_XSubCUnit (q : Kˣ) (a : K) :
+    (rescaleUnits q (XSubCUnit a) : RatFunc K) =
+      _root_.RatFunc.C (q : K) * _root_.RatFunc.X - _root_.RatFunc.C a := by
+  simp
+
 /-- Rescaling a polynomial inside `RatFunc K` substitutes `q * X` for `X`. -/
 @[simp]
 theorem rescale_algebraMap (q : Kˣ) (p : K[X]) :

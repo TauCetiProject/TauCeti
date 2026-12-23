@@ -8,7 +8,6 @@ module
 public import TauCeti.FieldTheory.FunctionField.Place.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
 /-!
 # Cartan exponents at a place
@@ -93,55 +92,57 @@ theorem cartanExponents_diagGL_mulSingle :
     intro b c h
     simp only [a, k, Fin.ext_iff]
     split_ifs <;> omega
+  have hπord : P.ord π = 1 := by
+    simpa only [π, Units.val_mk0] using P.isUniformizer_iff_ord_eq_one.mp ht
   have hu : P.ord ((x / π ^ m : Fˣ) : F) = 0 := by
     rw [Units.val_div_eq_div_val, P.ord_div x.ne_zero (Units.ne_zero _), Units.val_zpow_eq_zpow_val,
-      P.ord_zpow, show P.ord π = 1 from P.isUniformizer_iff_ord_eq_one.mp ht, mul_one, sub_self]
-  obtain ⟨u, h⟩ := (cartanExponents_eq_zero_iff _).mp
-    (P.cartanExponents_diagGL_mulSingle_of_ord_eq_zero k _ hu)
-  have he : D (Pi.mulSingle k x) = GeneralLinearGroup.map (algebraMap P.integers F) u *
+      P.ord_zpow, hπord, mul_one, sub_self]
+  have h := P.cartanExponents_diagGL_mulSingle_of_ord_eq_zero k _ hu
+  have he : D (Pi.mulSingle k x) = D (Pi.mulSingle k (x / π ^ m)) *
       D (fun j ↦ π ^ a j) := by
-    rw [h, ← map_mul]
+    rw [← map_mul]
     congr 1
     ext j : 1
     by_cases hj : j = k
     · simp [hj, a]
     simp [a, hj]
-  rw [cartanExponents_diagGL_mulSingle_eq i k x, he, cartanExponents_mul_map_left,
+  rw [cartanExponents_diagGL_mulSingle_eq i k x, he,
+    cartanExponents_mul_of_cartanExponents_eq_zero_left h,
     cartanExponents_diagGL_zpow hϖ hπ ha]
   funext j
   simp only [a, k, Fin.ext_iff, m]
   split_ifs <;> omega
 
-variable (Q : Place K F) (y : Fˣ) (A : GL (Fin n) F)
+variable (j : Fin n) (Q : Place K F) (y : Fˣ) (A : GL (Fin n) F)
 
 /-- Two single-coordinate changes by local units preserve the Smith type. -/
 theorem cartanExponents_diagGL_mulSingle_mul_mul_inv_of_ord_eq_zero
     (hx : P.ord x = 0) (hy : P.ord y = 0) :
-    (D (Pi.mulSingle i y) * A * (D (Pi.mulSingle i x))⁻¹).cartanExponents P.integers =
+    (D (Pi.mulSingle i y) * A * (D (Pi.mulSingle j x))⁻¹).cartanExponents P.integers =
       A.cartanExponents P.integers := by
-  have hi := P.cartanExponents_diagGL_mulSingle_of_ord_eq_zero i x hx
+  have hi := P.cartanExponents_diagGL_mulSingle_of_ord_eq_zero j x hx
   have hj := P.cartanExponents_diagGL_mulSingle_of_ord_eq_zero i y hy
   rw [cartanExponents_mul_of_cartanExponents_eq_zero_right _ (by ext; simp [hi]),
     cartanExponents_mul_of_cartanExponents_eq_zero_left hj]
 
-/-- Suppose dividing column `i` by `x` gives an integral isomorphism at `P`.
-The corresponding Smith type moves to `Q` when `y` has the same order there.
+/-- Suppose dividing column `j` by `x` gives an integral isomorphism at `P`.
+The Smith type moves along row `i` to `Q` when `y` has the same order there.
 Assume the factors are units at the opposite places and the original matrix is regular
 and invertible at `Q`. -/
 theorem cartanExponents_diagGL_mulSingle_mul_mul_inv_eq_zero_and_eq
     (hx : Q.ord x = 0) (hy : P.ord y = 0)
     (he : P.ord x = Q.ord y)
-    (hP : (A * (D (Pi.mulSingle i x))⁻¹).cartanExponents P.integers = 0)
+    (hP : (A * (D (Pi.mulSingle j x))⁻¹).cartanExponents P.integers = 0)
     (hQ : A.cartanExponents Q.integers = 0) :
-    let B := D (Pi.mulSingle i y) * A * (D (Pi.mulSingle i x))⁻¹
+    let B := D (Pi.mulSingle i y) * A * (D (Pi.mulSingle j x))⁻¹
     B.cartanExponents P.integers = 0 ∧
       B.cartanExponents Q.integers = A.cartanExponents P.integers := by
-  have hi := Q.cartanExponents_diagGL_mulSingle_of_ord_eq_zero i x hx
+  have hi := Q.cartanExponents_diagGL_mulSingle_of_ord_eq_zero j x hx
   have hj := P.cartanExponents_diagGL_mulSingle_of_ord_eq_zero i y hy
   dsimp only
   constructor
   · rw [mul_assoc, cartanExponents_mul_of_cartanExponents_eq_zero_left hj, hP]
-  · have hA := cartanExponents_mul_of_cartanExponents_eq_zero_left hP (D (Pi.mulSingle i x))
+  · have hA := cartanExponents_mul_of_cartanExponents_eq_zero_left hP (D (Pi.mulSingle j x))
     rw [inv_mul_cancel_right] at hA
     rw [hA, cartanExponents_mul_of_cartanExponents_eq_zero_right _ (by ext; simp [hi]),
       cartanExponents_mul_of_cartanExponents_eq_zero_right _ hQ,

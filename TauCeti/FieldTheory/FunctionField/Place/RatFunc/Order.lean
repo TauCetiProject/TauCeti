@@ -498,3 +498,14 @@ theorem residue_X_adicOfIrreducible_X_sub_C (a : k) :
     (RatFunc.algebraMap_X (K := k) ▸ X_mem_integers_adicOfIrreducible _)
 
 end TauCeti.Place
+
+namespace TauCeti.RatFunc
+
+variable {K : Type*} [Field K] (a : K) (m : ℤ)
+
+/-- The order of an integral power of the unit associated to a linear factor. -/
+theorem ord_XSubCUnit_zpow (P : Place K (RatFunc K)) :
+    P.ord (↑(XSubCUnit a ^ m) : RatFunc K) = m * P.ord (_root_.RatFunc.X - _root_.RatFunc.C a) := by
+  rw [Units.val_zpow_eq_zpow_val, P.ord_zpow, val_XSubCUnit]
+
+end TauCeti.RatFunc

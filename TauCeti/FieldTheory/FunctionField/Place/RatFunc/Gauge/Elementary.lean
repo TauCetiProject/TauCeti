@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Cartan
-public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
-public import TauCeti.FieldTheory.RatFunc.Mobius
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.RescaleLinearFactor
 
 /-!
 # Moving a local Smith type by an elementary rational gauge
@@ -40,28 +38,6 @@ variable {K : Type*} [Field K] {n : ℕ} (i : Fin n) (q : Kˣ) (a : K) (m : ℤ)
 local notation "D" => Matrix.GeneralLinearGroup.diagonal
 local notation "pt(" b ")" => adicOfIrreducible (irreducible_X_sub_C b)
 
-private theorem val_rescaleUnits_XSubCUnit :
-    (rescaleUnits q (XSubCUnit a) : RatFunc K) =
-      _root_.RatFunc.C (q : K) * _root_.RatFunc.X - _root_.RatFunc.C a := by
-  simp
-
-/-- The order of an integral power of the unit associated to a linear factor. -/
-theorem ord_XSubCUnit_zpow (P : Place K (RatFunc K)) :
-    P.ord (↑(XSubCUnit a ^ m) : RatFunc K) = m * P.ord (_root_.RatFunc.X - _root_.RatFunc.C a) := by
-  rw [Units.val_zpow_eq_zpow_val, P.ord_zpow, val_XSubCUnit]
-
-/-- Dilation moves the divisor of the integer power of a linear factor. -/
-theorem ord_rescaleUnits_XSubCUnit_zpow (P : Place K (RatFunc K)) :
-    P.ord (rescaleUnits q (XSubCUnit a ^ m) : RatFunc K) =
-      m * P.ord (_root_.RatFunc.X - _root_.RatFunc.C (a / q)) := by
-  have he : (rescaleUnits q (XSubCUnit a) : RatFunc K) =
-      algebraMap K (RatFunc K) q * (_root_.RatFunc.X - _root_.RatFunc.C (a / q)) := by
-    rw [val_rescaleUnits_XSubCUnit, mul_sub, _root_.RatFunc.algebraMap_eq_C,
-      ← map_mul, mul_div_cancel₀ _ q.ne_zero]
-  rw [map_zpow, Units.val_zpow_eq_zpow_val, P.ord_zpow, he, P.ord_mul
-    ((_root_.map_ne_zero (algebraMap K (RatFunc K))).mpr q.ne_zero)
-    (X_sub_C_ne_zero _), P.ord_algebraMap, zero_add]
-
 /-- The gauge transform `G(qX) A G(X)⁻¹` of `A`, where `G` is diagonal with `(X - a)^m`
 in coordinate `i` and ones elsewhere. -/
 def elementaryGaugeTransform : GL (Fin n) (RatFunc K) :=
@@ -82,12 +58,10 @@ theorem elementaryGaugeTransform_eq_map_mul_mul_inv :
   dsimp only
   rw [elementaryGaugeTransform_def, map_diagGL]
   congr 3
-  ext j : 1
-  by_cases h : j = i
-  · subst j
-    rw [Pi.mulSingle_eq_same, Pi.mulSingle_eq_same]
-    exact Units.ext (by simp [Units.coe_map])
-  simp [h]
+  let f := Units.map ((AlgEquiv.toRingEquiv (rescale q)).toRingHom : RatFunc K →* RatFunc K)
+  rw [← Pi.mulSingle_op (fun _ : Fin n ↦ f) (fun _ ↦ map_one f)]
+  congr 1
+  exact Units.ext (by simp [f, Units.coe_map])
 
 @[simp] theorem elementaryGaugeTransform_zero : elementaryGaugeTransform i q a 0 A = A := by
   simp [elementaryGaugeTransform_def]
@@ -152,7 +126,7 @@ theorem cartanExponents_elementaryGaugeTransform
       omega
     rw [← h]
     simp [hm, hB]
-  refine cartanExponents_diagGL_mulSingle_mul_mul_inv_eq_zero_and_eq _ _ _ _ _ _ ?_ ?_ ?_ hA hB
+  refine cartanExponents_diagGL_mulSingle_mul_mul_inv_eq_zero_and_eq _ _ _ _ _ _ _ ?_ ?_ ?_ hA hB
   · rw [ord_XSubCUnit_zpow, ord_X_sub_C_eq_zero_of_ne _
       (Ne.symm h) (adicOfIrreducible_ne_infty _), mul_zero]
   · rw [ord_rescaleUnits_XSubCUnit_zpow, ord_X_sub_C_eq_zero_of_ne _ h
