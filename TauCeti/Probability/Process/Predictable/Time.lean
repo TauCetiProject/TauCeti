@@ -17,16 +17,18 @@ on every preordered time set with a least element and for every filtration, with
 regularity of the filtration. On `ℕ` it says that `{τ ≤ 0}` is known at time `0` and that
 `{τ ≤ n + 1}` is known at time `n` (`MeasureTheory.isPredictableTime_nat_iff`).
 
-Predictable times are stopping times. On a linearly ordered time set they are stable under finite
-minima and maxima, and under pasting along events known at the initial time. A predictable time `τ`
-can also be restricted to any event of its strict past `𝓕_{τ−}`
+Predictable times are stopping times. They are stable under pasting along events known at the
+initial time if the time set is partially ordered, under finite maxima if it is a join-semilattice,
+and under finite minima if it is linearly ordered. On a linearly ordered time set, a predictable
+time `τ` can also be restricted to any event of its strict past `𝓕_{τ−}`
 (`MeasureTheory.IsPredictableTime.piecewise_top`). The other results need more of the time set:
 
 * constants are predictable if the order topology is first countable;
 * countable suprema of predictable times are predictable if the order is conditionally complete;
-* if the time set has a countable cofinal subset, comparisons with a predictable time are known
-  strictly earlier than for stopping times: if `σ` is predictable, then `{σ ≤ τ} ∈ 𝓕_{τ−}` for every
-  random time `τ`. If the order topology is second countable, `{σ = τ}` is also in `𝓕_{τ−}`;
+* if the time set is a directed partial order with a countable cofinal subset, comparisons with a
+  predictable time are known strictly earlier than for stopping times: if `σ` is predictable, then
+  `{σ ≤ τ} ∈ 𝓕_{τ−}` for every random time `τ`. On a linearly ordered time set whose order topology
+  is second countable, `{σ = τ}` is also in `𝓕_{τ−}`;
 * if the order topology is second countable, a stopping time is predictable if and only if its graph
   is a predictable set (`MeasureTheory.isPredictableTime_iff_measurableSet_stochGraph`).
 
@@ -124,7 +126,41 @@ theorem bot_piecewise_top [DecidablePred (· ∈ A)] (hA : MeasurableSet[𝓕 �
     IsPredictableTime 𝓕 (A.piecewise (fun _ ↦ ⊥) fun _ ↦ ⊤) :=
   (bot 𝓕).piecewise (top 𝓕) hA
 
+/-- For a predictable time `σ` and any random time `τ`, the event `{σ ≤ τ}` belongs to the strict
+past of `τ`. -/
+theorem measurableSet_leftMeasurableSpace_le [IsDirectedOrder ι]
+    [(atTop : Filter ι).IsCountablyGenerated] (hσ : IsPredictableTime 𝓕 σ) (τ : Ω → WithTop ι) :
+    MeasurableSet[𝓕.leftMeasurableSpace τ] {ω | σ ω ≤ τ ω} := by
+  have he : {ω | σ ω ≤ τ ω} =
+      Prod.snd '' (stochGraph τ ∩ {p : ι × Ω | σ p.2 ≤ p.1}) ∪ {ω | τ ω = ⊤} := by
+    rw [snd_image_stochGraph_inter]
+    ext ω
+    cases h : τ ω <;> simp [h]
+  rw [he]
+  exact (Filtration.measurableSet_leftMeasurableSpace_snd_image_stochGraph_inter
+    hσ.measurableSet_predictable_le).union
+      (𝓕.measurableSet_leftMeasurableSpace_eq_top τ)
+
 end PartialOrder
+
+section SemilatticeSup
+
+variable [SemilatticeSup ι] [OrderBot ι] {𝓕 : Filtration ι m} {σ τ : Ω → WithTop ι}
+
+/-- The maximum of two predictable times is predictable. -/
+theorem max (hσ : IsPredictableTime 𝓕 σ) (hτ : IsPredictableTime 𝓕 τ) :
+    IsPredictableTime 𝓕 fun ω ↦ σ ω ⊔ τ ω := by
+  simp only [isPredictableTime_iff, sup_le_iff, ofPred_and]
+  exact hσ.measurableSet_predictable_le.inter hτ.measurableSet_predictable_le
+
+/-- The supremum of a finite family of predictable times is predictable. -/
+theorem finsetSup {κ : Type*} {s : Finset κ} {θ : κ → Ω → WithTop ι}
+    (hθ : ∀ i ∈ s, IsPredictableTime 𝓕 (θ i)) :
+    IsPredictableTime 𝓕 fun ω ↦ s.sup (θ · ω) := by
+  simp only [isPredictableTime_iff, Finset.sup_le_iff, ofPred_forall]
+  exact .biInter s.countable_toSet fun i hi ↦ (hθ i hi).measurableSet_predictable_le
+
+end SemilatticeSup
 
 variable [LinearOrder ι] [OrderBot ι] {𝓕 : Filtration ι m} {σ τ : Ω → WithTop ι} {A : Set Ω}
 
@@ -155,30 +191,12 @@ theorem min (hσ : IsPredictableTime 𝓕 σ) (hτ : IsPredictableTime 𝓕 τ) 
   simp only [isPredictableTime_iff, min_le_iff, ofPred_or]
   exact hσ.measurableSet_predictable_le.union hτ.measurableSet_predictable_le
 
-/-- The maximum of two predictable times is predictable. -/
-theorem max (hσ : IsPredictableTime 𝓕 σ) (hτ : IsPredictableTime 𝓕 τ) :
-    IsPredictableTime 𝓕 fun ω ↦ max (σ ω) (τ ω) := by
-  simp only [isPredictableTime_iff, max_le_iff, ofPred_and]
-  exact hσ.measurableSet_predictable_le.inter hτ.measurableSet_predictable_le
-
 /-- The infimum of a finite family of predictable times is predictable. -/
 theorem finsetInf {κ : Type*} {s : Finset κ} {θ : κ → Ω → WithTop ι}
     (hθ : ∀ i ∈ s, IsPredictableTime 𝓕 (θ i)) :
     IsPredictableTime 𝓕 fun ω ↦ s.inf (θ · ω) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s _ ih =>
-    simp only [Finset.inf_insert]
-    exact (hθ i (Finset.mem_insert_self i s)).min
-      (ih fun j hj ↦ hθ j (Finset.mem_insert_of_mem hj))
-
-/-- The supremum of a finite family of predictable times is predictable. -/
-theorem finsetSup {κ : Type*} {s : Finset κ} {θ : κ → Ω → WithTop ι}
-    (hθ : ∀ i ∈ s, IsPredictableTime 𝓕 (θ i)) :
-    IsPredictableTime 𝓕 fun ω ↦ s.sup (θ · ω) := by
-  simp only [isPredictableTime_iff, Finset.sup_le_iff, ofPred_forall]
-  exact .biInter s.countable_toSet fun i hi ↦ (hθ i hi).measurableSet_predictable_le
+  simpa only [← Finset.inf_apply] using
+    Finset.inf_induction (top 𝓕) (fun _ h₁ _ h₂ ↦ h₁.min h₂) hθ
 
 /-- The supremum of a countable family of predictable times is predictable. -/
 theorem iSup {ι : Type*} [ConditionallyCompleteLinearOrderBot ι] {𝓕 : Filtration ι m}
@@ -240,20 +258,6 @@ theorem measurableSet_predictable_stochIco (hσ : IsPredictableTime 𝓕 σ)
 section CountableCofinality
 
 variable [(atTop : Filter ι).IsCountablyGenerated]
-
-/-- For a predictable time `σ` and any random time `τ`, the event `{σ ≤ τ}` belongs to the strict
-past of `τ`. -/
-theorem measurableSet_leftMeasurableSpace_le (hσ : IsPredictableTime 𝓕 σ) (τ : Ω → WithTop ι) :
-    MeasurableSet[𝓕.leftMeasurableSpace τ] {ω | σ ω ≤ τ ω} := by
-  have he : {ω | σ ω ≤ τ ω} =
-      Prod.snd '' (stochGraph τ ∩ {p : ι × Ω | σ p.2 ≤ p.1}) ∪ {ω | τ ω = ⊤} := by
-    rw [snd_image_stochGraph_inter]
-    ext ω
-    cases h : τ ω <;> simp [h]
-  rw [he]
-  exact (Filtration.measurableSet_leftMeasurableSpace_snd_image_stochGraph_inter
-    hσ.measurableSet_predictable_le).union
-      (𝓕.measurableSet_leftMeasurableSpace_eq_top τ)
 
 /-- For a predictable time `τ` and any random time `σ`, the event `{σ < τ}` belongs to the strict
 past of `σ`. -/

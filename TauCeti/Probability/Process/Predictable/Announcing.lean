@@ -294,26 +294,16 @@ sequence. -/
 theorem finsetInf {ι : Type*} {s : Finset ι} {θ : ι → Ω → WithTop ℝ≥0}
     (hθ : ∀ i ∈ s, HasAnnouncingSequence ℱ (θ i)) :
     HasAnnouncingSequence ℱ (fun ω ↦ s.inf (θ · ω)) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert i s _ ih =>
-    simpa only [Finset.inf_insert] using
-      (hθ i (Finset.mem_insert_self i s)).min
-        (ih fun j hj ↦ hθ j (Finset.mem_insert_of_mem hj))
+  simpa only [← Finset.inf_apply] using
+    Finset.inf_induction top (fun _ h₁ _ h₂ ↦ h₁.min h₂) hθ
 
 /-- The supremum of a finite family of times with announcing sequences has an announcing
 sequence. -/
 theorem finsetSup {ι : Type*} {s : Finset ι} {θ : ι → Ω → WithTop ℝ≥0}
     (hθ : ∀ i ∈ s, HasAnnouncingSequence ℱ (θ i)) :
     HasAnnouncingSequence ℱ (fun ω ↦ s.sup (θ · ω)) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert i s _ ih =>
-    simpa only [Finset.sup_insert] using
-      (hθ i (Finset.mem_insert_self i s)).max
-        (ih fun j hj ↦ hθ j (Finset.mem_insert_of_mem hj))
+  simpa only [← Finset.sup_apply] using
+    Finset.sup_induction zero (fun _ h₁ _ h₂ ↦ h₁.max h₂) hθ
 
 /-- Pasting along an event known at time zero preserves the existence of announcing sequences.
 Taking the second time to be infinity restricts a time to the event. -/
