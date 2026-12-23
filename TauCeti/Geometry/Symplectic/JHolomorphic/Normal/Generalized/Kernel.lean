@@ -285,8 +285,7 @@ theorem generalizedNormalKernel_eq_bot_of_comp (hg : IsPseudoholomorphic J J' g)
     obtain ⟨ξ, hξ, hξν, hD⟩ := (mem_generalizedNormalKernel_iff_exists_lift hJu hne).1 hν x
     refine ⟨fun y ↦ mfderiv I I' g (u y) (ξ y), hξ.mono fun y hy ↦ ?_, ?_, fun v ↦ ?_⟩
     · exact hy.contMDiffAt_pullback_mfderiv u.contMDiff.contMDiffAt g.contMDiff.contMDiffAt
-        (by simp)
-        fun _ ↦ rfl
+        (by simp) fun y ↦ ContMDiffMap.comp_apply g u y
     · filter_upwards [hξν] with y hy
       rw [hν'x, ← hy]
       exact (targetMap_mk hJu hne hinj y (ξ y)).symm
@@ -322,7 +321,8 @@ theorem generalizedNormalKernel_diffeomorph_comp_eq_bot_iff {Φ : N ≃ₘ⟮I, 
   refine ⟨generalizedNormalKernel_eq_bot_of_comp hJu hne hΦ
     (fun x ↦ (Φ.isInvertible_mfderiv (by simp)).injective) hJΦ hΦne, fun h ↦ ?_⟩
   have hu : u = (Φ.symm : C^∞⟮I', N'; I, N⟯).comp ((Φ : C^∞⟮I, N; I', N'⟯).comp u) :=
-    ContMDiffMap.ext fun x ↦ (Φ.symm_apply_apply (u x)).symm
+    ContMDiffMap.ext fun x ↦ by
+      simp only [ContMDiffMap.comp_apply, Diffeomorph.coe_coe, Diffeomorph.symm_apply_apply]
   exact generalizedNormalKernel_eq_bot_of_comp hJΦ hΦne (hΦ.diffeomorph_symm (by simp))
     (fun x ↦ (Φ.symm.isInvertible_mfderiv (by simp)).injective) (hu ▸ hJu) (hu ▸ hne)
     ((generalizedNormalKernel_eq_bot_congr hJu hne hu _ _).1 h)

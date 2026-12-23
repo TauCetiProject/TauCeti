@@ -127,7 +127,9 @@ theorem curveChernNumber_diffeomorph_comp {Φ : N ≃ₘ⟮I, I'⟯ N'} (hΦ : I
   have h : (⟨(Φ : C^∞⟮I, N; I', N'⟯).comp u,
       ((Φ : C^∞⟮I, N; I', N'⟯).comp u).contMDiff.continuous⟩ : C(S, N')) =
       (⟨Φ, Φ.contMDiff.continuous⟩ : C(N, N')).comp ⟨u, u.contMDiff.continuous⟩ :=
-    ContinuousMap.ext fun _ ↦ rfl
+    ContinuousMap.ext fun x ↦ by
+      simp only [ContinuousMap.coe_mk, ContinuousMap.comp_apply, ContMDiffMap.comp_apply,
+        Diffeomorph.coe_coe]
   rw [curveChernNumber_def, curveChernNumber_def, h,
     HomologicalOrientation.evalFundamentalClass_comp,
     ← hΦ.firstChernClass_eq_singularCohomologyMap_of_isLocalDiffeomorph (ψ := ⟨Φ, _⟩) G G'
@@ -159,6 +161,7 @@ theorem curveChernNumber_comp_finiteHolomorphicMap [PreconnectedSpace S]
     smul_eq_mul, curveChernNumber_eq_singularKronecker G J u (f := ⟨u, u.contMDiff.continuous⟩) rfl]
 
 /-- **Source biholomorphisms preserve the Chern number.** -/
+@[simp]
 theorem curveChernNumber_comp_diffeomorph (ψ : T ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ S)
     (u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯) :
     curveChernNumber G J
@@ -197,6 +200,7 @@ theorem curveUnmarkedVirtualDimension_eq_of_model (G₁ : Type) [NormedAddCommGr
     curveChernNumber_eq_of_model G G₁]
 
 /-- **Source biholomorphisms preserve the virtual dimension.** -/
+@[simp]
 theorem curveUnmarkedVirtualDimension_comp_diffeomorph (ψ : T ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ S)
     (u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯) :
     curveUnmarkedVirtualDimension G J

@@ -134,7 +134,8 @@ theorem generalizedNormalKernel_self_eq_bot (h : IsSuperRigid G J u) :
     (Diffeomorph.refl 𝓘(ℂ) S ∞).toFiniteHolomorphicMap (by simp)
   have hφ : ⇑φ = id := Diffeomorph.coe_toFiniteHolomorphicMap _ _
   have hu : u.comp (realContMDiffMap φ φ.holomorphic) = u :=
-    ContMDiffMap.ext fun x ↦ by rw [ContMDiffMap.comp_apply, coe_realContMDiffMap, hφ, id]
+    ContMDiffMap.ext fun x ↦ by
+      simp only [hφ, realContMDiffMap_id, ContMDiffMap.comp_apply, ContMDiffMap.id_apply]
   have hJφ := h.isPseudoholomorphic.comp_realContMDiffMap φ φ.holomorphic
   have hφne := exists_comp_finiteHolomorphicMap_ne h.exists_apply_ne φ
   exact (generalizedNormalKernel_eq_bot_congr hJφ hφne hu _ _).1
@@ -161,9 +162,11 @@ theorem comp_diffeomorph (h : IsSuperRigid G J u) (ψ : T ≃ₘ⟮𝓘(ℂ), �
       (Ψ.isInvertible_mfderiv (by simp)).injective
   · -- The multiple cover `(u ∘ ψ) ∘ φ` of `u ∘ ψ` is the multiple cover `u ∘ (ψ ∘ φ)` of `u`.
     let χ := (ψ.toFiniteHolomorphicMap (by simp)).comp φ
+    have hχ : ⇑χ = ψ ∘ φ := funext fun x ↦ by simp [χ]
     have hu : (u.comp (realContMDiffMap ψ hψ)).comp (realContMDiffMap φ φ.holomorphic) =
         u.comp (realContMDiffMap χ χ.holomorphic) :=
-      ContMDiffMap.ext fun x ↦ congrArg u (by simp [χ])
+      ContMDiffMap.ext fun x ↦ by
+        simp only [hχ, ← realContMDiffMap_comp hψ φ.holomorphic, ContMDiffMap.comp_apply]
     exact (generalizedNormalKernel_eq_bot_congr hJφ hφne hu _ _).2
       (h.generalizedNormalKernel_eq_bot χ (hu ▸ hJφ) (hu ▸ hφne))
 
@@ -172,18 +175,26 @@ almost complex structures. -/
 theorem diffeomorph_comp (h : IsSuperRigid G J u) {Φ : N ≃ₘ⟮I, I'⟯ N'}
     (hΦ : IsPseudoholomorphic J J' Φ) :
     IsSuperRigid G' J' ((Φ : C^∞⟮I, N; I', N'⟯).comp u) := by
-  refine ⟨hΦ.comp h.isPseudoholomorphic,
-    (Φ.isSomewhereInjective_diffeomorph_comp_iff (by simp)).2 h.isSomewhereInjective, fun x ↦ ?_,
+  have hΦu : ⇑((Φ : C^∞⟮I, N; I', N'⟯).comp u) = Φ ∘ u := by
+    rw [ContMDiffMap.coe_comp, Diffeomorph.coe_coe]
+  refine ⟨hΦu ▸ hΦ.comp h.isPseudoholomorphic,
+    hΦu ▸ (Φ.isSomewhereInjective_diffeomorph_comp_iff (by simp)).2 h.isSomewhereInjective,
+    fun x ↦ ?_,
     (curveUnmarkedVirtualDimension_diffeomorph_comp G G' hΦ u).trans
       h.curveUnmarkedVirtualDimension_eq_zero,
     fun φ hJφ hφne ↦ ?_⟩
-  · rw [ContMDiffMap.coe_comp]
+  · rw [hΦu]
     exact injective_mfderiv_comp (Φ.isInvertible_mfderiv (by simp)).injective
       (h.injective_mfderiv x)
-  · have hJu := h.isPseudoholomorphic.comp_realContMDiffMap φ φ.holomorphic
+  · -- The multiple cover `(Φ ∘ u) ∘ φ` of `Φ ∘ u` is the composite `Φ ∘ (u ∘ φ)`.
+    have hu : ((Φ : C^∞⟮I, N; I', N'⟯).comp u).comp (realContMDiffMap φ φ.holomorphic) =
+        (Φ : C^∞⟮I, N; I', N'⟯).comp (u.comp (realContMDiffMap φ φ.holomorphic)) :=
+      ContMDiffMap.ext fun x ↦ by simp only [ContMDiffMap.comp_apply]
+    have hJu := h.isPseudoholomorphic.comp_realContMDiffMap φ φ.holomorphic
     have hne := exists_comp_finiteHolomorphicMap_ne h.exists_apply_ne φ
-    exact (generalizedNormalKernel_diffeomorph_comp_eq_bot_iff hJu hne hΦ hJφ hφne).2
-      (h.generalizedNormalKernel_eq_bot φ hJu hne)
+    exact (generalizedNormalKernel_eq_bot_congr hJφ hφne hu _ _).2
+      ((generalizedNormalKernel_diffeomorph_comp_eq_bot_iff hJu hne hΦ (hu ▸ hJφ) (hu ▸ hφne)).2
+        (h.generalizedNormalKernel_eq_bot φ hJu hne))
 
 end IsSuperRigid
 
@@ -194,11 +205,13 @@ theorem isSuperRigid_diffeomorph_comp_iff {Φ : N ≃ₘ⟮I, I'⟯ N'}
     IsSuperRigid G' J' ((Φ : C^∞⟮I, N; I', N'⟯).comp u) ↔ IsSuperRigid G J u := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.diffeomorph_comp hΦ⟩
   have hu : (Φ.symm : C^∞⟮I', N'; I, N⟯).comp ((Φ : C^∞⟮I, N; I', N'⟯).comp u) = u :=
-    ContMDiffMap.ext fun x ↦ Φ.symm_apply_apply (u x)
+    ContMDiffMap.ext fun x ↦ by
+      simp only [ContMDiffMap.comp_apply, Diffeomorph.coe_coe, Diffeomorph.symm_apply_apply]
   exact hu ▸ h.diffeomorph_comp (G' := G) (hΦ.diffeomorph_symm (by simp))
 
 /-- **Super-rigidity and source biholomorphisms.** For a biholomorphism `ψ`, `u ∘ ψ` is
 super-rigid exactly when `u` is. -/
+@[simp]
 theorem isSuperRigid_comp_diffeomorph_iff (ψ : T ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ S) :
     IsSuperRigid G J (u.comp (realContMDiffMap ψ (ψ.contMDiff.mdifferentiable (by simp)))) ↔
       IsSuperRigid G J u := by
