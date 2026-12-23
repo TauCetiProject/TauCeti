@@ -135,8 +135,8 @@ private theorem leftTranslation_bound (f : Lp E p μ) :
       ‖(leftTranslation μ p 𝕜 (E := E) y).toLinearIsometry.toContinuousLinearMap f‖ ≤
         1 * ‖f‖ :=
   .of_forall fun y ↦ by
-    change ‖leftTranslation μ p 𝕜 (E := E) y f‖ ≤ 1 * ‖f‖
-    rw [LinearIsometryEquiv.norm_map, one_mul]
+    rw [LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
+      LinearIsometryEquiv.norm_map, one_mul]
 
 variable (μ p) in
 /-- **Convolution** on a group `G` by an integrable kernel, as the bilinear map
@@ -145,7 +145,10 @@ integral `h ⋆ f = ∫ y, h(y) • L_y f dμ(y)` of the left translates `(L_y f
 def convolutionL (hp : p ≠ ∞) : Lp 𝕜 1 μ →L[𝕜] Lp E p μ →L[𝕜] Lp E p μ :=
   weightedStrongIntegralL1 (𝕜 := 𝕜) (E := Lp E p μ) (F := Lp E p μ)
     (fun y ↦ (leftTranslation μ p 𝕜 (E := E) y).toLinearIsometry.toContinuousLinearMap) μ
-    (fun h f ↦ integrable_smul_leftTranslation hp (L1.integrable_coeFn h) f)
+    (fun h f ↦ by
+      simpa only [LinearIsometry.coe_toContinuousLinearMap,
+        LinearIsometryEquiv.coe_toLinearIsometry] using
+        integrable_smul_leftTranslation hp (L1.integrable_coeFn h) f)
     ⟨1, zero_le_one, leftTranslation_bound⟩
 
 variable {hp : p ≠ ∞}
@@ -155,13 +158,17 @@ by `h`. -/
 theorem convolutionL_apply (h : Lp 𝕜 1 μ) (f : Lp E p μ) :
     convolutionL μ p hp h f = ∫ y, h y • leftTranslation μ p 𝕜 y f ∂μ := by
   rw [convolutionL]
-  exact weightedStrongIntegralL1_apply _ μ _ _ h f
+  refine (weightedStrongIntegralL1_apply _ μ _ _ h f).trans ?_
+  simp_rw [LinearIsometry.coe_toContinuousLinearMap,
+    LinearIsometryEquiv.coe_toLinearIsometry]
 
 /-- The convolution of the `L¹` class of an integrable function `h` with `f`. -/
 theorem convolutionL_toL1 {h : G → 𝕜} (hh : Integrable h μ) (f : Lp E p μ) :
     convolutionL μ p hp (hh.toL1 h) f = ∫ y, h y • leftTranslation μ p 𝕜 y f ∂μ := by
   rw [convolutionL]
-  exact weightedStrongIntegralL1_toL1 _ μ _ _ hh f
+  refine (weightedStrongIntegralL1_toL1 _ μ _ _ hh f).trans ?_
+  simp_rw [LinearIsometry.coe_toContinuousLinearMap,
+    LinearIsometryEquiv.coe_toLinearIsometry]
 
 /-- **Young's inequality** for an `L¹` kernel: `‖h ⋆ f‖_p ≤ ‖h‖₁ ‖f‖_p`. -/
 theorem norm_convolutionL_apply_le (h : Lp 𝕜 1 μ) (f : Lp E p μ) :
@@ -169,7 +176,10 @@ theorem norm_convolutionL_apply_le (h : Lp 𝕜 1 μ) (f : Lp E p μ) :
   have hnorm := norm_weightedStrongIntegralL1_le
     (𝕜 := 𝕜) (E := Lp E p μ) (F := Lp E p μ)
     (fun y ↦ (leftTranslation μ p 𝕜 (E := E) y).toLinearIsometry.toContinuousLinearMap) μ
-    (fun k v ↦ integrable_smul_leftTranslation hp (L1.integrable_coeFn k) v)
+    (fun k v ↦ by
+      simpa only [LinearIsometry.coe_toContinuousLinearMap,
+        LinearIsometryEquiv.coe_toLinearIsometry] using
+        integrable_smul_leftTranslation hp (L1.integrable_coeFn k) v)
     zero_le_one leftTranslation_bound h
   rw [convolutionL]
   exact ContinuousLinearMap.le_of_opNorm_le _ (hnorm.trans_eq (one_mul _)) f

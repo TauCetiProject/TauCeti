@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.Bochner.Basic
-public import TauCeti.MeasureTheory.Function.Lp.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Orbit
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.Analysis.Normed.Operator.Bilinear
