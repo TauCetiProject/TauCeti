@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.QuadraticDiscriminant
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.QuadraticForm.Basis
+public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.LinearAlgebra.Matrix.Determinant.Half
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
@@ -44,6 +46,7 @@ nondegenerate although its polar form is zero.
 
 ## Main results
 
+* `QuadraticForm.polarDiscr_fin_two`: in rank two, `disc(q) = 4 a c - b²`.
 * `QuadraticForm.halfDiscr_eq_halfDet`: `disc'(q)` computed from any bilinear form `B`
   with `B(x, x) = q(x)`.
 * `QuadraticForm.two_mul_halfDiscr`: `2 disc'(q) = disc(q)` in odd rank.
@@ -61,6 +64,7 @@ nondegenerate although its polar form is zero.
   `QuadraticForm.isDiscrNondegenerate_iff_of_odd` read it on `disc(q)` and `disc'(q)`.
 * `QuadraticForm.IsDiscrNondegenerate.free`, `QuadraticForm.IsDiscrNondegenerate.finite`: a module
   carrying a nondegenerate form is free and finite.
+* `QuadraticMap.Equivalent.isDiscrNondegenerate_iff`: nondegeneracy is invariant under isometry.
 * `QuadraticForm.IsDiscrNondegenerate.det_sq_eq_one`: an isometry of a nondegenerate form has
   determinant squaring to one, with no assumption on `2`.
 * `QuadraticForm.halfDiscr_sq`, `QuadraticForm.halfDiscr_proj_add_proj`: `x²` has `disc' = 1` and
@@ -93,6 +97,15 @@ noncomputable def polarDiscr (q : QuadraticForm R M) (b : Basis ι R M) : R :=
 theorem polarDiscr_def (q : QuadraticForm R M) (b : Basis ι R M) :
     polarDiscr q b = (BilinForm.toMatrix b (polarBilin q)).det :=
   (rfl)
+
+/-- In rank two, `disc(q) = 4 a c - b²` for `q = a x² + b x y + c y²`; it is the negative of the
+classical discriminant `discrim a b c = b² - 4 a c`. -/
+theorem polarDiscr_fin_two (q : QuadraticForm R M) (b : Basis (Fin 2) R M) :
+    polarDiscr q b = -discrim (q (b 0)) (QuadraticMap.polar q (b 0) (b 1)) (q (b 1)) := by
+  simp only [polarDiscr_def, det_fin_two, BilinForm.toMatrix_apply,
+    QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar_self,
+    QuadraticMap.polar_comm q (b 1) (b 0), discrim]
+  ring
 
 /-- The half-discriminant `disc'(q)` of a quadratic form in the basis `b`: `Matrix.halfDet A` for
 the Gram matrix `A` of any bilinear form `B` with `B(x, x) = q(x)`
@@ -312,6 +325,26 @@ theorem isDiscrNondegenerate_iff_of_even {q : QuadraticForm R M} (b : Basis ι R
 theorem isDiscrNondegenerate_iff_of_odd {q : QuadraticForm R M} (b : Basis ι R M)
     (hι : Odd (Fintype.card ι)) : IsDiscrNondegenerate q ↔ IsUnit (halfDiscr q b) := by
   rw [isDiscrNondegenerate_iff b, normalizedDiscr_of_odd hι]
+
+/-- Nondegeneracy is transported along an isometry. -/
+theorem IsDiscrNondegenerate.of_equivalent {N : Type*} [AddCommGroup N] [Module R N]
+    {q : QuadraticForm R M} {q' : QuadraticForm R N} (hq : IsDiscrNondegenerate q)
+    (h : q.Equivalent q') : IsDiscrNondegenerate q' := by
+  obtain ⟨n, b, hb⟩ := hq
+  obtain ⟨e⟩ := h
+  refine ⟨n, b.map e.toLinearEquiv, ?_⟩
+  have hc : q'.comp (e.toLinearEquiv : M →ₗ[R] N) = q := QuadraticMap.ext e.map_app
+  have hm : LinearMap.toMatrix b (b.map e.toLinearEquiv) (e.toLinearEquiv : M →ₗ[R] N) = 1 := by
+    ext i j
+    simp [LinearMap.toMatrix_apply, Matrix.one_apply, Finsupp.single_apply]
+  rwa [← hc, normalizedDiscr_comp q' b (b.map e.toLinearEquiv), hm, det_one, one_pow,
+    one_mul] at hb
+
+/-- Isometric forms are nondegenerate together. -/
+theorem _root_.QuadraticMap.Equivalent.isDiscrNondegenerate_iff {N : Type*} [AddCommGroup N]
+    [Module R N] {q : QuadraticForm R M} {q' : QuadraticForm R N} (h : q.Equivalent q') :
+    IsDiscrNondegenerate q ↔ IsDiscrNondegenerate q' :=
+  ⟨fun hq ↦ hq.of_equivalent h, fun hq ↦ hq.of_equivalent h.symm⟩
 
 /-- Nondegeneracy is preserved by base change: if `q` is nondegenerate and `B` is a bilinear form
 with `B(x, x) = q(x)`, the form `x ↦ B_A(x, x)` on `A ⊗ M` is nondegenerate. -/

@@ -12,8 +12,10 @@ public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.Kernel
 # The special orthogonal group scheme of a flat-locally split form of even rank
 
 Let `q` be a quadratic form on `R^{2n}`, `n ≥ 1`, which is isometric to the standard split form over
-a faithfully flat `R`-algebra (`QuadraticForm.IsFlatLocallySplit`). Its special
-orthogonal group scheme is the kernel of the Dickson invariant,
+a faithfully flat `R`-algebra (`QuadraticForm.IsFlatLocallySplit`). These are the nondegenerate
+forms (`QuadraticForm.isFlatLocallySplit_iff_isDiscrNondegenerate`, in
+`TauCeti.LinearAlgebra.QuadraticForm.EtaleNormalForm`). The special orthogonal group scheme of `q`
+is the kernel of the Dickson invariant,
 ```text
 SO(q) = ker (D_q : O(q) → ℤ/2ℤ),
 ```
