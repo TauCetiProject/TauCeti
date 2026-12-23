@@ -179,39 +179,48 @@ theorem locallyFiniteSubmodule_unit_smul {R V : Type*} [CommRing R] [IsNoetheria
         (T := T) (U := u • T) (c := (u : R)) LinearMap.id
         (fun x ↦ by simp [Units.smul_def]) h
 
-open Polynomial in
-/-- In a direct sum of invariant subspaces a vector has finite orbit span precisely
-when each component does. The component operators need not be equal. -/
+private theorem span_range_iterate_map {k V W : Type*} [Ring k]
+    [AddCommMonoid V] [AddCommMonoid W] [Module k V] [Module k W]
+    {T : Module.End k V} {U : Module.End k W} (f : V →ₗ[k] W)
+    (h : U.comp f = f.comp T) (x : V) :
+    (Submodule.span k (Set.range fun n : ℕ ↦ T^[n] x)).map f =
+      Submodule.span k (Set.range fun n : ℕ ↦ U^[n] (f x)) := by
+  have hc : Function.Semiconj f T U := fun v ↦ (LinearMap.congr_fun h v).symm
+  rw [Submodule.map_span, ← Set.range_comp]
+  exact congrArg (fun g : ℕ → W ↦ Submodule.span k (Set.range g))
+    (funext fun n ↦ hc.iterate_right n x)
+
+/-- In a direct sum of invariant submodules a vector has finitely generated orbit span
+exactly when each component does. The component operators need not be equal. -/
 theorem sum_mem_locallyFiniteSubmodule_iff {k W ι : Type*} {V : ι → Type*}
-    [Field k] [∀ i, AddCommGroup (V i)] [AddCommGroup W]
+    [Ring k] [IsNoetherianRing k] [∀ i, AddCommMonoid (V i)] [AddCommMonoid W]
     [∀ i, Module k (V i)] [Module k W] [Fintype ι]
     (T : ∀ i, Module.End k (V i)) (U : Module.End k W)
     (e : ∀ i, V i →ₗ[k] W)
     (he : ∀ i, U.comp (e i) = (e i).comp (T i))
     (hi : Function.Injective fun x : ∀ i, V i ↦ ∑ i, e i (x i)) (x : ∀ i, V i) :
     (∑ i, e i (x i)) ∈ U.locallyFiniteSubmodule ↔ ∀ i, x i ∈ (T i).locallyFiniteSubmodule := by
-  have hp (i : ι) (P : k[X]) : aeval U P (e i (x i)) =
-      e i (aeval (T i) P (x i)) :=
-    LinearMap.congr_fun (Module.End.aeval_comp_of_comp_eq (he i) P) (x i)
-  have hc (i : ι) : x i ∈ (T i).locallyFiniteSubmodule ↔
-      ∃ P : k[X], P ≠ 0 ∧ aeval (T i) P (x i) = 0 := by
-    rw [Module.End.mem_locallyFiniteSubmodule,
-      Module.End.finite_span_range_iterate_iff_exists_aeval_apply_eq_zero]
   constructor
-  · intro h
-    rw [Module.End.mem_locallyFiniteSubmodule,
-      Module.End.finite_span_range_iterate_iff_exists_aeval_apply_eq_zero] at h
-    obtain ⟨P, hP, hv⟩ := h
-    rw [map_sum] at hv
-    have hz : (fun i ↦ aeval (T i) P (x i)) = (fun _ ↦ 0) := by
-      apply hi
-      simpa only [hp, map_zero, Finset.sum_const_zero] using hv
-    exact fun i ↦ (hc i).mpr ⟨P, hP, congrFun hz i⟩
+  · intro h i
+    let D : Module.End k (∀ i, V i) := LinearMap.pi fun i ↦ (T i).comp (LinearMap.proj i)
+    let E : (∀ i, V i) →ₗ[k] W := ∑ i, (e i).comp (LinearMap.proj i)
+    have hE (v : ∀ i, V i) : E v = ∑ i, e i (v i) := by
+      simp [E, LinearMap.sum_apply]
+    have hc : U.comp E = E.comp D := by
+      ext v
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, hE, hE, map_sum]
+      exact Finset.sum_congr rfl fun j _ ↦ LinearMap.congr_fun (he j) (v j)
+    have hinj : Function.Injective E := fun v w hv ↦ hi ((hE v).symm.trans (hv.trans (hE w)))
+    rw [← hE, mem_locallyFiniteSubmodule, Module.Finite.iff_fg,
+      ← span_range_iterate_map E hc] at h
+    rw [mem_locallyFiniteSubmodule, Module.Finite.iff_fg]
+    have hp : (T i).comp (LinearMap.proj i) = (LinearMap.proj i).comp D := rfl
+    rw [← show (LinearMap.proj i : (∀ j, V j) →ₗ[k] V i) x = x i from rfl,
+      ← span_range_iterate_map _ hp]
+    exact (Submodule.fg_of_fg_map_injective E hinj h).map _
   · intro h
     refine Submodule.sum_mem _ fun i _ ↦ ?_
-    obtain ⟨P, hP, hv⟩ := (hc i).mp (h i)
-    rw [Module.End.mem_locallyFiniteSubmodule,
-      Module.End.finite_span_range_iterate_iff_exists_aeval_apply_eq_zero]
-    exact ⟨P, hP, by rw [hp, hv, map_zero]⟩
+    rw [mem_locallyFiniteSubmodule, Module.Finite.iff_fg, ← span_range_iterate_map _ (he i)]
+    exact (Module.Finite.iff_fg.mp ((mem_locallyFiniteSubmodule _ _).mp (h i))).map _
 
 end Module.End

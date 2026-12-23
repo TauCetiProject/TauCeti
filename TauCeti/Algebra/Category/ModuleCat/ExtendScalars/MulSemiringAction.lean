@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
-public import Mathlib.RingTheory.Invariant.Defs
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.Algebra.TensorProduct.Galois
@@ -107,7 +106,8 @@ theorem extendScalarsRep_fixed_iff {K L : Type u} [CommRing K] [CommRing L] [Alg
 
 namespace ExtendScalars
 
-variable {R S L : Type u} [Field R] [Field S] [Field L] [Algebra R L]
+section
+variable {R S : Type u} [CommRing R] [CommRing S]
     (f : R →+* S) (X : ModuleCat R)
 
 /-- Invariance under all coefficient automorphisms over a specified ring map.
@@ -116,6 +116,24 @@ def IsGaloisFixed (y : (ModuleCat.extendScalars f).obj X) : Prop :=
   letI : Algebra R S := f.toAlgebra
   ∀ g : S ≃ₐ[R] S, ModuleCat.extendScalarsRep (L := S) (S ≃ₐ[R] S) X g y = y
 
+theorem isGaloisFixed_iff (y : (ModuleCat.extendScalars f).obj X) :
+    IsGaloisFixed f X y ↔
+      letI : Algebra R S := f.toAlgebra
+      ∀ g : S ≃ₐ[R] S, ModuleCat.extendScalarsRep (L := S) (S ≃ₐ[R] S) X g y = y :=
+  Iff.rfl
+
+/-- Extending an original vector gives an invariant vector. -/
+@[simp] theorem isGaloisFixed_oneTmul (x : X) : IsGaloisFixed f X (oneTmul f X x) := by
+  let : Algebra R S := f.toAlgebra
+  intro g
+  erw [oneTmul_apply, extendScalarsRep_tmul]
+  exact congrArg (fun z : S ↦ z ⊗ₜ[R] x) (map_one g)
+
+end
+
+variable {R S L : Type u} [Field R] [Field S] [Field L] [Algebra R L]
+    (f : R →+* S) (X : ModuleCat R)
+
 /-- If the scalar map presents a Galois extension, the invariant elements
 are precisely the tensors `1 ⊗ x`, with unique `x`. -/
 theorem isGaloisFixed_iff_existsUnique_oneTmul_eq
@@ -123,20 +141,14 @@ theorem isGaloisFixed_iff_existsUnique_oneTmul_eq
     (y : (ModuleCat.extendScalars f).obj X) :
     IsGaloisFixed f X y ↔ ∃! x : X, oneTmul f X x = y := by
   let : Algebra R S := f.toAlgebra
-  let a : L ≃ₐ[R] S :=
-    { e with
-      map_smul' := by
-        intro c x
-        rw [Algebra.smul_def, Algebra.smul_def]
-        exact (map_mul e _ x).trans (congrArg (· * e x) (h c)) }
+  let a : L ≃ₐ[R] S := AlgEquiv.ofCommutes e h
   have : IsGalois R S := IsGalois.of_algEquiv a
   have := IsGaloisGroup.of_isGalois R S
   have hi : Function.Injective (oneTmul f X) := oneTmul_injective (S := S) X
   have he : IsGaloisFixed f X y ↔ ∃ x : X, oneTmul f X x = y := by
     refine (ModuleCat.extendScalarsRep_fixed_iff (S ≃ₐ[R] S) X (L := S) y).trans ?_
     exact exists_congr fun x ↦ iff_of_eq (congrArg (· = y) (oneTmul_apply f X x).symm)
-  exact he.trans ⟨fun ⟨x, hx⟩ ↦ ⟨x, hx, fun z hz ↦ hi (hz.trans hx.symm)⟩,
-    ExistsUnique.exists⟩
+  exact he.trans hi.existsUnique_iff_exists.symm
 
 end ExtendScalars
 

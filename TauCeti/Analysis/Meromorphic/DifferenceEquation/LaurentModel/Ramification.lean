@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Coordinates
-public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.MulSemiringAction
+public import TauCeti.Analysis.Meromorphic.Ramification.ModuleCat
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.LaurentModel
-public import TauCeti.Analysis.Meromorphic.Ramification
 import TauCeti.LinearAlgebra.End.Aeval
 
 /-!
@@ -44,8 +42,8 @@ variable (d : ℕ+) (M : FrobeniusModuleCat ((rescale q).toRingEquiv :
     (r : ℕ) (a : ℤ)
 local notation "πd" => AlgHom.toRingHom (pullbackPow (𝕜 := 𝕜) d)
 
-/-- Power substitution sends the normalized operator of slope `a/r` to that of
-slope `d * a/r` under any compatible semilinear map. -/
+/-- Power substitution changes the parameters from `(r, a)` to `(r, d * a)` under a
+compatible semilinear map. For `r > 0` this multiplies the slope by `d`. -/
 theorem orbitOp_map_pullbackPow
     (f : M.carrier →ₛₗ[πd] N.carrier) (hf : ∀ x, f (M.frobenius x) = N.frobenius (f x))
     (x : M.carrier) : orbitOp N r (d * a) (f x) = f (orbitOp M r a x) := by
@@ -82,13 +80,6 @@ theorem map_mem_laurentModelSubmodule_pullbackPow_iff
 
 open FrobeniusModuleCat
 
-/-- The dilation commutes with power substitution when the multipliers are compatible. -/
-theorem pullbackPow_comp_rescale (p : 𝕜ˣ) (hp : p ^ (d : ℕ) = q) :
-    (pullbackPow (𝕜 := 𝕜) d).toRingHom.comp (rescale q).toRingEquiv.toRingHom =
-      (rescale p).toRingEquiv.toRingHom.comp (pullbackPow d).toRingHom := by
-  subst q
-  exact RingHom.ext fun x ↦ (rescale_pullbackPow p d x).symm
-
 /-- Membership of an original vector can be checked after ramification,
 even over an incomplete field. -/
 theorem oneTmul_mem_laurentModelSubmodule_pullbackPow_iff (hp : p ^ (d : ℕ) = q) (v : M.carrier) :
@@ -105,7 +96,7 @@ theorem oneTmul_mem_laurentModelSubmodule_pullbackPow_iff (hp : p ^ (d : ℕ) = 
     exact (extendScalars_frobenius_one_tmul _ (pullbackPow_comp_rescale d p hp) M x).symm
 
 /-- A direct family of powers of the coordinate permits componentwise detection of
-finite orbits. -/
+finite-dimensional orbit spans over the constants. -/
 theorem sum_mem_laurentModelSubmodule_pullbackPow_iff
     (f : M.carrier →ₛₗ[πd] N.carrier)
     (hf : ∀ x, f (M.frobenius x) = N.frobenius (f x))
@@ -128,8 +119,7 @@ theorem sum_mem_laurentModelSubmodule_pullbackPow_iff
       rw [hg, hg]
       exact orbitOp_map_pullbackPow d M N r a f hf v
     unfold e u
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-      Algebra.lsmul_apply, Algebra.lsmul_apply, LinearMap.smul_apply, Units.smul_def,
+    simp only [LinearMap.comp_apply, Algebra.lsmul_apply, LinearMap.smul_apply, Units.smul_def,
       Units.val_zpow_eq_zpow_val, map_smul g]
     have hi := orbitOp_coordinate_zpow_smul N r (d * a) i.val (g v)
     rw [zpow_natCast, heq] at hi
@@ -154,42 +144,9 @@ theorem sum_mem_laurentModelSubmodule_pullbackPow_iff
       (Module.End.mem_locallyFiniteSubmodule (orbitOp X r b) y).symm
   exact (hm N (d * a) _).trans (h.trans (forall_congr' fun i ↦ (hm M a (x i)).symm))
 
-/-- The ramified field as the module obtained by restricting scalars along substitution. -/
-noncomputable def ramifiedLinearEquivRestrictScalars :
-    Ramified 𝕜 d ≃ₗ[K] ((ModuleCat.restrictScalars πd).obj (ModuleCat.of K K)) :=
-  { (Ramified.ringEquivGerm 𝕜 d).toAddEquiv with
-    map_smul' := by
-      intro c y
-      change Ramified.ringEquivGerm 𝕜 d (c • y) =
-        pullbackPow d c * Ramified.ringEquivGerm 𝕜 d y
-      rw [Algebra.smul_def, map_mul, Ramified.ringEquivGerm_algebraMap] }
-
-variable [CompleteSpace 𝕜]
-
-/-- Powers of the coordinate form a basis over the germ field in its `d`th power. -/
-noncomputable def pullbackPowBasis :
-    Basis (Fin d) K ((ModuleCat.restrictScalars πd).obj (ModuleCat.of K K)) :=
-  (Ramified.basis 𝕜 d).map (ramifiedLinearEquivRestrictScalars d)
-
-/-- The basis element indexed by `i` is the corresponding power of the coordinate. -/
-theorem pullbackPowBasis_apply (i : Fin d) : (pullbackPowBasis (𝕜 := 𝕜) d i : K) =
-    coordinate 0 ^ i.val := by
-  rw [pullbackPowBasis, Basis.map_apply, Ramified.basis_apply]
-  exact (map_pow (Ramified.ringEquivGerm 𝕜 d) _ _).trans
-    (congrArg (· ^ i.val) (Ramified.ringEquivGerm_parameter 𝕜 d))
-
 open ModuleCat.ExtendScalars
 
-/-- The inverse coordinate map sums the monomials with the given coefficients. -/
-theorem basisCoordinates_pullbackPowBasis_symm_apply (x : Fin d → M.carrier) :
-    (basisCoordinates πd M.carrier (pullbackPowBasis d)).symm x =
-      ∑ i, coordinate (0 : 𝕜) ^ i.val •
-        oneTmul πd M.carrier (x i) := by
-  conv_lhs => rw [← Finset.univ_sum_single x]
-  erw [map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  erw [basisCoordinates_symm_single, oneTmul_apply, ModuleCat.ExtendScalars.smul_one_tmul]
-  exact congrArg (fun z : K ↦ z ⊗ₜ[K, πd] x i) (pullbackPowBasis_apply d i)
+variable [CompleteSpace 𝕜]
 
 /-- The ramified Laurent model consists exactly of vectors whose coefficients
 in the power basis are in the original Laurent model. -/
@@ -209,22 +166,16 @@ theorem mem_laurentModelSubmodule_pullbackPow_iff (hp : p ^ (d : ℕ) = q)
   have hi : Function.Injective fun x : Fin d → M.carrier =>
       ∑ i, coordinate (0 : 𝕜) ^ i.val • f (x i) := by
     intro x z he
-    exact D.symm.injective ((basisCoordinates_pullbackPowBasis_symm_apply d M x).trans
-      (he.trans (basisCoordinates_pullbackPowBasis_symm_apply d M z).symm))
+    exact D.symm.injective ((basisCoordinates_pullbackPowBasis_symm_apply d M.carrier x).trans
+      (he.trans (basisCoordinates_pullbackPowBasis_symm_apply d M.carrier z).symm))
   have h := sum_mem_laurentModelSubmodule_pullbackPow_iff d M N r a f hf hi (D y)
   have he : (∑ i, coordinate (0 : 𝕜) ^ i.val • f (D y i)) = y :=
-    (basisCoordinates_pullbackPowBasis_symm_apply d M (D y)).symm.trans (D.symm_apply_apply y)
+    (basisCoordinates_pullbackPowBasis_symm_apply d M.carrier (D y)).symm.trans
+      (D.symm_apply_apply y)
   erw [he] at h
   exact h
 
 variable [HasEnoughRootsOfUnity 𝕜 (d : ℕ)]
-
-/-- A vector invariant under the deck transformations comes from a unique vector
-before ramification. -/
-theorem isGaloisFixed_pullbackPow_iff (y : (ModuleCat.extendScalars πd).obj M.carrier) :
-    IsGaloisFixed πd M.carrier y ↔ ∃! x : M.carrier, oneTmul πd M.carrier x = y :=
-  isGaloisFixed_iff_existsUnique_oneTmul_eq _ _
-    (Ramified.ringEquivGerm 𝕜 d) (Ramified.ringEquivGerm_algebraMap 𝕜 d) y
 
 /-- The Galois-fixed part of the ramified model is the image of the original
 model, with unique preimages. -/
@@ -234,7 +185,7 @@ theorem isGaloisFixed_and_mem_laurentModelSubmodule_pullbackPow_iff (hp : p ^ (d
       y ∈ laurentModelSubmodule ((extendScalars _ (pullbackPow_comp_rescale d p hp)).obj M)
         r (d * a)) ↔
       ∃! x : M.carrier, x ∈ laurentModelSubmodule M r a ∧ oneTmul πd M.carrier x = y := by
-  rw [isGaloisFixed_pullbackPow_iff]
+  erw [isGaloisFixed_pullbackPow_iff]
   constructor
   · rintro ⟨⟨x, rfl, hu⟩, hx⟩
     exact ⟨x, ⟨(oneTmul_mem_laurentModelSubmodule_pullbackPow_iff d M r a hp x).mp hx, rfl⟩,
@@ -243,7 +194,7 @@ theorem isGaloisFixed_and_mem_laurentModelSubmodule_pullbackPow_iff (hp : p ^ (d
     have hi : Function.Injective (oneTmul πd M.carrier) := by
       let : Algebra K K := (πd).toAlgebra
       exact oneTmul_injective (S := K) M.carrier
-    exact ⟨⟨x, rfl, fun _ hz ↦ hi hz⟩,
+    exact ⟨hi.existsUnique_iff_exists.mpr ⟨x, rfl⟩,
       (oneTmul_mem_laurentModelSubmodule_pullbackPow_iff d M r a hp x).mpr hx⟩
 
 end TauCeti.meromorphicGerms
