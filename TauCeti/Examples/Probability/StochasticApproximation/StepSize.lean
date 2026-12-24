@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.StochasticApproximation.StepSize
-import Mathlib.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.LinearAlgebra.Matrix.OfReal
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 
@@ -16,9 +16,9 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 Concrete matrices that show what the constant-step condition of `Matrix.IsAdmissibleStepSize`
 asks for and why positive stability is defined through the complex spectrum.
 
-* *The scalar case.* The `1 × 1` matrix `[a]` is positively stable exactly when `a > 0`, and the
-  constant step `η` is admissible for it exactly when `η > 0` and `0 < η a < 2`
-  (`TauCeti.StochasticApproximation.isAdmissibleStepSize_const_fin_one_iff`).
+* *The scalar case.* The `1 × 1` matrix `[a]` is positively stable exactly when `a > 0`
+  (`Matrix.isPositivelyStable_fin_one_iff`), and the constant step `η` is admissible for it
+  exactly when `η > 0` and `0 < η a < 2` (`Matrix.isAdmissibleStepSize_const_fin_one_iff`).
 * *A rotation-dominated matrix.* `!![1, 4; -4, 1]` has complex eigenvalues `1 ± 4 i`, so it is
   positively stable and its negative is Hurwitz. A constant step `η` is admissible for it exactly
   when `0 < η < 2 / 17`, far below `2 / Re μ = 2`: the step `1 / 10` is admissible, the step
@@ -44,39 +44,6 @@ public section
 open Matrix Complex
 
 namespace TauCeti.StochasticApproximation
-
-/-! ## The scalar recursion -/
-
-/-- The complex spectrum of the real `1 × 1` matrix `[a]` is `{a}`. -/
-private theorem spectrum_map_fin_one (a : ℝ) :
-    spectrum ℂ ((!![a] : Matrix (Fin 1) (Fin 1) ℝ).map (algebraMap ℝ ℂ)) = {(a : ℂ)} := by
-  have h : (!![a] : Matrix (Fin 1) (Fin 1) ℝ).map (algebraMap ℝ ℂ) =
-      diagonal (fun _ : Fin 1 ↦ (a : ℂ)) := by
-    rw [diagonal_fin_one]
-    simp [← Matrix.ext_iff]
-  rw [h, spectrum_diagonal, Set.range_const]
-
-/-- The `1 × 1` matrix `[a]` is positively stable exactly when `a > 0`. -/
-theorem isPositivelyStable_fin_one_iff {a : ℝ} :
-    (!![a] : Matrix (Fin 1) (Fin 1) ℝ).IsPositivelyStable ↔ 0 < a := by
-  rw [isPositivelyStable_iff, spectrum_map_fin_one]
-  simp
-
-/-- A constant step `η` is admissible for the `1 × 1` matrix `[a]` exactly when `η > 0` and
-`0 < η a < 2`, that is, when `η > 0` and `|1 - η a| < 1`. -/
-theorem isAdmissibleStepSize_const_fin_one_iff {a η : ℝ} :
-    (!![a] : Matrix (Fin 1) (Fin 1) ℝ).IsAdmissibleStepSize (fun _ ↦ η) ↔
-      0 < η ∧ 0 < a ∧ η * a < 2 := by
-  rw [isAdmissibleStepSize_const_iff, spectrum_map_fin_one]
-  simp only [Set.mem_singleton_iff, forall_eq]
-  refine and_congr_right fun hη ↦ ?_
-  rw [norm_one_sub_ofReal_mul_lt_one_iff hη, norm_real, Real.norm_eq_abs, sq_abs, ofReal_re]
-  constructor
-  · intro h
-    have ha : 0 < a := by nlinarith [sq_nonneg a]
-    exact ⟨ha, by nlinarith⟩
-  · rintro ⟨ha, h⟩
-    nlinarith
 
 /-! ## A rotation-dominated matrix -/
 
@@ -165,22 +132,18 @@ theorem not_isAdmissibleStepSize_rotationGenerator_const (η : ℝ) :
 
 /-! ## Diagonal matrices -/
 
-/-- The complex spectrum of a real `2 × 2` diagonal matrix consists of its diagonal entries. -/
-private theorem spectrum_map_diagonal_fin_two (d : Fin 2 → ℝ) :
-    spectrum ℂ ((diagonal d).map (algebraMap ℝ ℂ)) = {(d 0 : ℂ), (d 1 : ℂ)} :=
-  spectrum_eq_pair_fin_two (by simp) (by simp)
-
 /-- A constant step `η` is admissible for `diag(1, 10)` exactly when `0 < η < 1 / 5`. -/
 theorem isAdmissibleStepSize_const_diagonal_one_ten_iff {η : ℝ} :
     (diagonal ![1, 10] : Matrix (Fin 2) (Fin 2) ℝ).IsAdmissibleStepSize (fun _ ↦ η) ↔
       0 < η ∧ η < 1 / 5 := by
-  rw [isAdmissibleStepSize_const_iff, spectrum_map_diagonal_fin_two]
+  rw [isAdmissibleStepSize_const_iff, spectrum_map_algebraMap_diagonal]
   refine and_congr_right fun hη ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have h10 := h 10 (by simp)
     rw [norm_one_sub_ofReal_mul_lt_one_iff hη] at h10
     norm_num at h10
     linarith
-  · rintro μ (rfl | rfl) <;> rw [norm_one_sub_ofReal_mul_lt_one_iff hη] <;> norm_num <;> linarith
+  · rintro μ ⟨i, rfl⟩
+    fin_cases i <;> rw [norm_one_sub_ofReal_mul_lt_one_iff hη] <;> norm_num <;> linarith
 
 /-- The constant step `1` is not admissible for `diag(1, 10)`, although `1 < 2 / min Re μ = 2`:
 the step matrix `1 - diag(1, 10)` has the eigenvalue `-9`. -/
@@ -193,7 +156,7 @@ theorem not_isAdmissibleStepSize_diagonal_one_ten_one :
 theorem not_isPositivelyStable_and_not_isHurwitz_diagonal_one_neg_one :
     ¬ (diagonal ![1, -1] : Matrix (Fin 2) (Fin 2) ℝ).IsPositivelyStable ∧
       ¬ (diagonal ![1, -1] : Matrix (Fin 2) (Fin 2) ℝ).IsHurwitz := by
-  rw [isPositivelyStable_iff, isHurwitz_iff, spectrum_map_diagonal_fin_two]
+  rw [isPositivelyStable_iff, isHurwitz_iff, spectrum_map_algebraMap_diagonal]
   simp
 
 end TauCeti.StochasticApproximation

@@ -47,6 +47,8 @@ approximation.
 
 ## Main results
 
+* `Matrix.isPositivelyStable_fin_one_iff`: the `1 × 1` matrix `[a]` is positively stable exactly
+  when `a > 0`.
 * `Matrix.isHurwitz_iff_isPositivelyStable_neg`, `Matrix.isHurwitz_neg_iff`: `A` is Hurwitz iff
   `-A` is positively stable, and `-A` is Hurwitz iff `A` is positively stable.
 * `Matrix.IsPositivelyStable.det_ne_zero`, `Matrix.IsPositivelyStable.isUnit`: invertibility.
@@ -89,6 +91,12 @@ def IsHurwitz (A : Matrix n n ℝ) : Prop :=
 theorem isHurwitz_iff :
     A.IsHurwitz ↔ ∀ μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ)), μ.re < 0 :=
   Iff.rfl
+
+/-- The `1 × 1` matrix `[a]` is positively stable exactly when `a > 0`. -/
+theorem isPositivelyStable_fin_one_iff {a : ℝ} :
+    (!![a] : Matrix (Fin 1) (Fin 1) ℝ).IsPositivelyStable ↔ 0 < a := by
+  rw [isPositivelyStable_iff, ← diagonal_vec1, spectrum_map_algebraMap_diagonal, Set.range_unique]
+  simp
 
 /-- A real matrix is Hurwitz if and only if its transpose is Hurwitz. -/
 @[simp]

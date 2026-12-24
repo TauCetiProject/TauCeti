@@ -11,6 +11,8 @@ public import TauCeti.Analysis.Matrix.PositivelyStable
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.Complex.Basic
+import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
 # Admissible step sizes for averaged stochastic approximation
@@ -48,7 +50,10 @@ positively stable `A` (`Matrix.IsAdmissibleStepSize.isPositivelyStable_of_const`
 small enough positive constant is admissible
 (`Matrix.IsPositivelyStable.eventually_isAdmissibleStepSize_const`). For `α ≠ 0` the power schedule
 is not constant, so it is admissible for a matrix exactly when `0 < α < 1`, whatever the matrix
-(`Matrix.isAdmissibleStepSize_mul_rpow_iff`).
+(`Matrix.isAdmissibleStepSize_mul_rpow_iff`), and the harmonic schedule `c / (t + 1)` is
+admissible for no matrix (`Matrix.not_isAdmissibleStepSize_div_add_one`). For the `1 × 1` matrix
+`[a]` the constant step `η` is admissible exactly when `η > 0` and `0 < η a < 2`
+(`Matrix.isAdmissibleStepSize_const_fin_one_iff`).
 
 ## Main definitions
 
@@ -324,16 +329,36 @@ theorem isAdmissibleStepSize_mul_rpow_iff {c α : ℝ} (hc : 0 < c) (hα : α �
   have h : c * ((0 : ℕ) + 1 : ℝ) ^ (-α) = c * ((1 : ℕ) + 1 : ℝ) ^ (-α) :=
     (hγη 0).trans (hγη 1).symm
   norm_num [hc.ne'] at h
-  -- `2 ^ (-α) = 1` forces `α = 0`
-  rcases hα.lt_or_gt with hα | hα
-  · exact (Real.one_lt_rpow one_lt_two (neg_pos.mpr hα)).ne' h
-  · exact (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_neg_of_pos hα)).ne h
+  rw [← Real.rpow_zero (2 : ℝ), Real.rpow_right_inj two_pos (by norm_num)] at h
+  simp [hα] at h
 
-/-- The harmonic schedule `c / (t + 1)` with `c > 0` is admissible for no matrix: it is not
-constant, and its relative decrement `1 / (t + 2)` is of the same order as the step. -/
-theorem not_isAdmissibleStepSize_div_add_one {c : ℝ} (hc : 0 < c) :
+/-- The harmonic schedule `c / (t + 1)` is admissible for no matrix, whatever `c` is: for `c ≤ 0`
+its steps are not positive, and for `c > 0` it is not constant and its relative decrement
+`1 / (t + 2)` is of the same order as the step. -/
+theorem not_isAdmissibleStepSize_div_add_one {c : ℝ} :
     ¬ A.IsAdmissibleStepSize (fun t : ℕ ↦ c / ((t : ℝ) + 1)) := by
+  intro hγ
+  have hc : 0 < c := by simpa using hγ.pos 0
   have h := (isAdmissibleStepSize_mul_rpow_iff (A := A) hc one_ne_zero).not.mpr (by simp)
-  simpa [Real.rpow_neg_one, div_eq_mul_inv] using h
+  exact h (by simpa [Real.rpow_neg_one, div_eq_mul_inv] using hγ)
+
+/-- A constant step `η` is admissible for the `1 × 1` matrix `[a]` exactly when `η > 0` and
+`0 < η a < 2`, that is, when `η > 0` and `|1 - η a| < 1`. -/
+theorem isAdmissibleStepSize_const_fin_one_iff {a η : ℝ} :
+    (!![a] : Matrix (Fin 1) (Fin 1) ℝ).IsAdmissibleStepSize (fun _ ↦ η) ↔
+      0 < η ∧ 0 < a ∧ η * a < 2 := by
+  rw [isAdmissibleStepSize_const_iff, ← diagonal_vec1, spectrum_map_algebraMap_diagonal,
+    Set.range_unique]
+  simp only [Set.mem_singleton_iff, forall_eq]
+  refine and_congr_right fun hη ↦ ?_
+  rw [Complex.norm_one_sub_ofReal_mul_lt_one_iff hη]
+  simp only [Fin.default_eq_zero, Matrix.cons_val_fin_one, Complex.norm_real, Real.norm_eq_abs,
+    sq_abs, Complex.ofReal_re]
+  constructor
+  · intro h
+    have ha : 0 < a := by nlinarith [sq_nonneg a]
+    exact ⟨ha, by nlinarith⟩
+  · rintro ⟨ha, h⟩
+    nlinarith
 
 end Matrix
