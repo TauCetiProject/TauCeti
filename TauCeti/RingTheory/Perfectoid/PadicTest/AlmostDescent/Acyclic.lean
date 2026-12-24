@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.CharP.Lemmas
 public import TauCeti.RingTheory.Perfectoid.PadicTest.AlmostDescent.Vanishing
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.ExtEquivFor
 public import TauCeti.RingTheory.Perfectoid.PadicTest.AlmostDescent.Cover
 
-import TauCeti.Algebra.CharP.Lemmas
 /-!
 # Almost descent for the points of perfect algebras in tilts
 

@@ -37,11 +37,11 @@ namespace CommAlgCat
 variable (V : Type u) {S : Type u} [CommRing V] [CommRing S] [Algebra V S]
 
 /-- An `S`-algebra is a `V`-algebra through `S`. -/
-noncomputable local instance (D : CommAlgCat.{u} S) : Algebra V D :=
+noncomputable local instance baseAlgebra (D : CommAlgCat.{u} S) : Algebra V D :=
   Algebra.compHom D (algebraMap V S)
 
 /-- The `V`-algebra structure of an `S`-algebra through `S` is compatible with `S`. -/
-local instance (D : CommAlgCat.{u} S) : IsScalarTower V S D :=
+local instance baseScalarTower (D : CommAlgCat.{u} S) : IsScalarTower V S D :=
   IsScalarTower.of_algebraMap_eq' rfl
 
 /-- Tensoring with a fixed `V`-module, `D ↦ D ⊗[V] M`, as a functor from commutative `S`-algebras

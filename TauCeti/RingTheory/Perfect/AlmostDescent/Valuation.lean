@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Perfect.AlmostDescent.TensorExact
 public import TauCeti.Algebra.Category.CommAlgCat.TensorModule
 public import TauCeti.RingTheory.Perfect.BlowupCharts
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Tensor.Push.Maximal
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.Perfect.ValuationRing
 import Mathlib.Algebra.Category.Grp.Zero
