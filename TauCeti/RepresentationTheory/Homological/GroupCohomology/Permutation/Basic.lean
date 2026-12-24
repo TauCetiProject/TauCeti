@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Coinduced.Permutation
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Shapiro.Basic
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.RepresentationTheory.Rep.Ihom
 
 /-!
@@ -140,11 +141,8 @@ theorem exists_smul_sub_eq_of_finite_range {A G X : Type*} [AddCommGroup A]
   have hstab (x : X) (s : G) (hs : s • x = x) : c s x = 0 := by
     let φ : Additive (stabilizer G x) →+ A := AddMonoidHom.mk' (fun t ↦ c t.toMul x) fun a b ↦ by
       rw [toMul_add, Subgroup.coe_mul, hc, inv_smul_eq_iff.2 a.toMul.property.symm, add_comm]
-    have : Finite φ.range := ((hfin x).subset <| by
-      rintro _ ⟨t, rfl⟩
-      exact ⟨t.toMul, rfl⟩ : (Set.range φ).Finite)
-    exact (φ.range.subtype.isOfFinAddOrder
-      (isOfFinAddOrder_of_finite (φ.rangeRestrict (.ofMul ⟨s, hs⟩)))).eq_zero'
+    exact (φ.isOfFinAddOrder_of_finite_range ((hfin x).subset
+      (Set.range_subset_iff.2 fun t ↦ ⟨t.toMul, rfl⟩)) (.ofMul ⟨s, hs⟩)).eq_zero'
   -- So `c g x` depends only on the point `g⁻¹ • x`.
   have hwd (x : X) (g g' : G) (h : g⁻¹ • x = g'⁻¹ • x) : c g x = c g' x := by
     have hs : (g' * g⁻¹) • x = x := by rw [mul_smul, h, smul_inv_smul]
