@@ -59,8 +59,11 @@ For example, `⟨3⟩` has `3`-excess `2` both ways: its symbol is `3^{+1}`, of 
   excess of any diagonalization of its base change to `ℚ_p`.
 * `TauCeti.IntegralLattice.oddPadicExcess_eq_sum_padicExcess`: the excess of a lattice at an
   odd prime is the excess of any diagonalization of its completed rational form.
-* `TauCeti.IntegralLattice.oddPadicExcess_eq_sum_padicExcess_of_iIsOrtho`: the same for the
-  diagonalization of `ℚ_p ⊗[ℚ] V` given by an orthogonal basis of `V`.
+* `TauCeti.IntegralLattice.completedRationalForm_equivalent_weightedSumSquares_of_iIsOrtho`: an
+  orthogonal basis of `V` diagonalizes `ℚ_p ⊗[ℚ] V`.
+* `TauCeti.IntegralLattice.oddPadicExcess_eq_sum_padicExcess_of_iIsOrtho`: the excess of a
+  lattice at an odd prime is the sum of the `p`-excesses of the self-pairings of an orthogonal
+  basis of `V`.
 * `TauCeti.IntegralLattice.sum_padicTwoOddity_eq_sum_sign_add_sum_oddPadicExcess`: the oddity
   formula for an orthogonal basis of the rational form of a lattice, with the
   odd-prime terms given by the lattice's own excesses.
@@ -212,7 +215,7 @@ variable {V : Type*} [AddCommGroup V] [Module ℚ V] {p : ℕ} [Fact p.Prime]
 
 /-- A lattice whose completed rational form at `p` is isometric to a diagonal form with nonzero
 weights is nondegenerate: the radical of such a diagonal form is zero. -/
-private theorem nondegenerate_of_completedRationalForm_equivalent {L : IntegralLattice V}
+theorem nondegenerate_of_completedRationalForm_equivalent {L : IntegralLattice V}
     {ι : Type*} [Fintype ι] {w : ι → ℚ_[p]ˣ}
     (hw : (L.completedRationalForm p).toQuadraticMap.Equivalent
       (QuadraticMap.weightedSumSquares ℚ_[p] fun i ↦ (w i : ℚ_[p]))) :
@@ -242,6 +245,25 @@ theorem oddPadicExcess_eq_sum_padicExcess {L : IntegralLattice V} (hp : p ≠ 2)
     ((LinearMap.BilinForm.Equivalent.toQuadraticMap
       ⟨L.completedRationalFormIsometryEquiv p⟩).trans hw)
 
+variable (p) in
+/-- **An orthogonal basis of the rational form diagonalizes every `p`-adic completion.** If `v` is
+an orthogonal basis of `V` for the form `B` of an integral lattice `L`, with self-pairings
+`w i = B (v i) (v i)` in `ℚˣ`, then the completed rational form `ℚ_p ⊗[ℚ] V` is isometric to the
+diagonal form of the images of the `w i` in `ℚ_p`. -/
+theorem completedRationalForm_equivalent_weightedSumSquares_of_iIsOrtho {L : IntegralLattice V}
+    {ι : Type*} [Fintype ι] {v : Basis ι ℚ V} (hv : L.form.iIsOrtho v) (w : ι → ℚˣ)
+    (hw : ∀ i, (w i : ℚ) = L.form (v i) (v i)) :
+    (L.completedRationalForm p).toQuadraticMap.Equivalent
+      (QuadraticMap.weightedSumSquares ℚ_[p]
+        fun i ↦ ((Units.map (algebraMap ℚ ℚ_[p]).toMonoidHom (w i) : ℚ_[p]ˣ) : ℚ_[p])) := by
+  have hvqo : (L.completedRationalForm p).iIsOrtho (v.baseChange ℚ_[p]) :=
+    completedRationalForm_def L p ▸ funext (v.baseChange_apply ℚ_[p]) ▸ hv.baseChange
+  convert hvqo.equivalent_weightedSumSquares using 2
+  exact funext fun i ↦ by
+    rw [completedRationalForm_def, Basis.baseChange_apply,
+      LinearMap.BilinForm.baseChange_one_tmul_one_tmul, ← hw]
+    simp
+
 /-- **The excess of a lattice, from an orthogonal basis of its rational form.** At an odd prime
 `p`, if `v` is an orthogonal basis of `V` for the form `B` of an integral lattice `L` whose
 self-pairings `w i = B (v i) (v i)` are nonzero, then the excess of `L` at `p` is the sum of the
@@ -250,15 +272,9 @@ theorem oddPadicExcess_eq_sum_padicExcess_of_iIsOrtho {L : IntegralLattice V} (h
     {ι : Type*} [Fintype ι] {v : Basis ι ℚ V} (hv : L.form.iIsOrtho v) (w : ι → ℚˣ)
     (hw : ∀ i, (w i : ℚ) = L.form (v i) (v i)) :
     L.oddPadicExcess p =
-      ∑ i, padicExcess p (Units.map (algebraMap ℚ ℚ_[p]).toMonoidHom (w i)) := by
-  refine oddPadicExcess_eq_sum_padicExcess hp _ ?_
-  have hvqo : (L.completedRationalForm p).iIsOrtho (v.baseChange ℚ_[p]) :=
-    completedRationalForm_def L p ▸ funext (v.baseChange_apply ℚ_[p]) ▸ hv.baseChange
-  convert hvqo.equivalent_weightedSumSquares using 2
-  exact funext fun i ↦ by
-    rw [completedRationalForm_def, Basis.baseChange_apply,
-      LinearMap.BilinForm.baseChange_one_tmul_one_tmul, ← hw]
-    simp
+      ∑ i, padicExcess p (Units.map (algebraMap ℚ ℚ_[p]).toMonoidHom (w i)) :=
+  oddPadicExcess_eq_sum_padicExcess hp _
+    (completedRationalForm_equivalent_weightedSumSquares_of_iIsOrtho p hv w hw)
 
 /-- **The oddity formula with the lattice's own odd-prime excesses.** Let `v` be an orthogonal
 basis of `V` for the form `B` of an integral lattice `L`, with nonzero self-pairings

@@ -21,6 +21,10 @@ continuous mapping theorem transfers J1 convergence in law to running suprema. T
 functionals are continuous at every path continuous at that time, the hypothesis of the
 almost-everywhere form of the continuous mapping theorem.
 
+The largest jump of a path also bounds how far J1 convergence to it is from uniform convergence:
+on `[0, T]`, the uniform distance to the limit is asymptotically at most the largest jump of the
+limit.
+
 The largest jump and its continuity in the horizon are in `MaxJump`; the running supremum and the
 continuity of the path `x.runningSup` are in `RunningSup`.
 
@@ -31,11 +35,16 @@ continuity of the path `x.runningSup` are in `RunningSup`.
   time.
 * `TauCeti.Cadlag.continuousAt_maxJump_apply`: continuity of the largest jump at a fixed time as
   a functional on paths.
+* `TauCeti.Cadlag.eventually_nhds_forall_edist_lt`,
+  `Filter.Tendsto.limsup_iSup_edist_le_maxJump`: the bound on the uniform distance, near a path and
+  along a J1-convergent family.
 
 ## References
 
 * P. Billingsley, *Convergence of Probability Measures*, 2nd ed., Wiley, 1999, Example 12.1,
   p. 125, whose route to J1-continuity of the largest jump is followed here.
+* S. N. Ethier and T. G. Kurtz, *Markov Processes: Characterization and Convergence*, Wiley,
+  1986, Chapter 3, Lemma 10.1, p. 148, for the bound on the uniform distance.
 -/
 
 public section
@@ -105,5 +114,26 @@ theorem continuousAt_maxJump_apply {E : Type*} [PseudoMetricSpace E]
         dist (x.maxJump ((clocks y).symm t)) (x.maxJump t) := dist_triangle _ _ _
     _ < 2 * (ε / 4) + ε / 2 := add_lt_add_of_le_of_lt hfirst hy
     _ = ε := by ring
+
+/-- If `c` exceeds the largest jump of `y` on `[0, T]`, then every path close enough to `y` in the
+J1 topology is within `c` of `y` uniformly on `[0, T]`. -/
+theorem eventually_nhds_forall_edist_lt {E : Type*} [PseudoMetricSpace E]
+    {y : Cadlag E} {T : ℝ≥0} {c : ℝ≥0∞} (hc : ENNReal.ofReal (y.maxJump T) < c) :
+    ∀ᶠ x : Cadlag E in 𝓝 y, ∀ t ≤ T, edist (x t) (y t) < c :=
+  (Icc_bot (a := T) ▸ isCompact_Icc : IsCompact (Iic T)).eventually_forall_of_forall_eventually
+    fun t ht ↦ eventually_nhds_edist_apply_lt <| by
+      rw [edist_dist, ← jumpSize_eq_dist]
+      exact (ENNReal.ofReal_le_ofReal (y.le_maxJump ht)).trans_lt hc
+
+/-- **Uniform distance along a J1-convergent family** (Ethier–Kurtz, Lemma 10.1). If `x i → y` in
+the J1 topology, the uniform distance between `x i` and `y` on `[0, T]` is asymptotically at most
+the largest jump of `y` on `[0, T]`. -/
+theorem _root_.Filter.Tendsto.limsup_iSup_edist_le_maxJump {E ι : Type*}
+    [PseudoMetricSpace E] {l : Filter ι} {x : ι → Cadlag E} {y : Cadlag E}
+    (hx : Tendsto x l (𝓝 y)) (T : ℝ≥0) :
+    limsup (fun i ↦ ⨆ t ∈ Iic T, edist (x i t) (y t)) l ≤ ENNReal.ofReal (y.maxJump T) :=
+  le_of_forall_gt_imp_ge_of_dense fun _ hc ↦ limsup_le_of_le (h :=
+    (hx.eventually (eventually_nhds_forall_edist_lt hc)).mono fun _ hi ↦
+      iSup₂_le fun t ht ↦ (hi t ht).le)
 
 end TauCeti.Cadlag

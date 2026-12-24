@@ -38,9 +38,15 @@ between symmetric rigid categories is pivotal for their canonical pivotal struct
   preserves the pivotal structure;
 * `CategoryTheory.Functor.isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom`:
   the pivotal condition in terms of the bidual comparison;
+* `CategoryTheory.Functor.map_pivotalIsoApp_hom_whiskerRight_evaluation`: a pivotal functor
+  preserves the pairing of `X` with `Xᘁ` given by the pivotal isomorphism;
 * `CategoryTheory.Functor.isPivotal_id`, `CategoryTheory.Functor.isPivotal_id_iff_eq`, and
   `CategoryTheory.Functor.isPivotal_comp`: identities and composites of pivotal functors are
   pivotal, and `𝟭 C` is pivotal between two pivotal structures on `C` iff they agree;
+* `CategoryTheory.Functor.eq_of_isPivotal`: a faithful functor is pivotal for at most one pivotal
+  structure on its source;
+* `CategoryTheory.Functor.IsPivotal.of_comp_faithful`: a functor is pivotal if its composite with a
+  faithful pivotal functor is pivotal;
 * `CategoryTheory.Functor.rightTrace_map` and `CategoryTheory.Functor.leftTrace_map`: a pivotal
   functor preserves the two traces, with the corollaries `CategoryTheory.Functor.rightDim_map`,
   `CategoryTheory.Functor.leftDim_map`, `CategoryTheory.Functor.trace_map` and
@@ -110,9 +116,41 @@ theorem isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom :
       Iso.inv_hom_id, Category.comp_id]
   · rw [← mapDoubleRightDualIso_inv, ← h X, Category.assoc, Iso.hom_inv_id, Category.comp_id]
 
+/-- A pivotal monoidal functor carries the pairing `(φ_X ▷ Xᘁ) ≫ ε` of `X` with `Xᘁ` to that of
+`F X` with `(F X)ᘁ`, through the comparison `F Xᘁ ≅ (F X)ᘁ`. -/
+theorem map_pivotalIsoApp_hom_whiskerRight_evaluation [F.IsPivotal] (X : C) :
+    μ F X Xᘁ ≫ F.map ((pivotalIsoApp X).hom ▷ Xᘁ ≫ ε_ Xᘁ Xᘁᘁ) ≫ Functor.OplaxMonoidal.η F =
+      F.obj X ◁ (F.mapRightDualIso X).hom ≫ (pivotalIsoApp (F.obj X)).hom ▷ (F.obj X)ᘁ ≫
+        ε_ (F.obj X)ᘁ (F.obj X)ᘁᘁ := by
+  have hφ := F.isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom.mp inferInstance X
+  -- The comparison `F Xᘁ ≅ (F X)ᘁ` cancels against its inverse in the evaluation of the bidual.
+  calc
+    _ = F.map (pivotalIsoApp X).hom ▷ F.obj Xᘁ ≫
+          μ F Xᘁᘁ Xᘁ ≫ F.map (ε_ Xᘁ Xᘁᘁ) ≫ Functor.OplaxMonoidal.η F := by simp
+    _ = F.obj X ◁ (F.mapRightDualIso X).hom ≫ F.map (pivotalIsoApp X).hom ▷ (F.obj X)ᘁ ≫
+          (F.mapDoubleRightDualIso X).hom ▷ (F.obj X)ᘁ ≫ ε_ (F.obj X)ᘁ (F.obj X)ᘁᘁ := by
+      rw [F.mapDoubleRightDualIso_hom_whiskerRight_evaluation, whisker_exchange_assoc,
+        whiskerLeft_hom_inv_assoc]
+    _ = _ := by rw [← hφ, comp_whiskerRight_assoc]
+
 /-- The identity functor is pivotal. -/
 instance isPivotal_id : (𝟭 C).IsPivotal where
   map_pivotalIsoApp_hom X := by simp
+
+omit [PivotalCategory C] in
+/-- A faithful strong monoidal functor is pivotal for at most one pivotal structure on its
+source. -/
+theorem eq_of_isPivotal [F.Faithful] (P Q : PivotalCategory C)
+    (hP : @IsPivotal C _ _ D _ _ _ P _ _ F _) (hQ : @IsPivotal C _ _ D _ _ _ Q _ _ F _) :
+    P = Q := by
+  have hP := (@isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom
+    C _ _ D _ _ _ P _ _ F _).mp hP
+  have hQ := (@isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom
+    C _ _ D _ _ _ Q _ _ F _).mp hQ
+  refine PivotalCategory.ext (Iso.ext (NatTrans.ext (funext fun X => F.map_injective ?_)))
+  exact (congrArg F.map (@pivotalIso_hom_app C _ _ _ P X)).trans
+    (((cancel_mono (F.mapDoubleRightDualIso X).hom).mp ((hP X).trans (hQ X).symm)).trans
+      (congrArg F.map (@pivotalIso_hom_app C _ _ _ Q X)).symm)
 
 /-- The identity functor `𝟭 C` is pivotal from a pivotal structure `P` to a pivotal structure `Q`
 if and only if `P = Q`. -/
@@ -121,31 +159,41 @@ theorem isPivotal_id_iff_eq {C : Type*} [Category* C] [MonoidalCategory C] [Rigi
     (P Q : PivotalCategory C) :
     @IsPivotal C _ _ C _ _ _ P _ Q (𝟭 C) _ ↔ P = Q := by
   constructor
-  · intro h
-    have hEq := (@isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom
-      C _ _ C _ _ _ P _ Q (𝟭 C) _).mp h
-    apply PivotalCategory.ext
-    ext X
-    have hX := hEq X
-    simp only [Functor.id_obj, Functor.id_map, mapDoubleRightDualIso_id, Iso.refl_hom,
-      Category.comp_id] at hX
-    exact (@pivotalIso_hom_app C _ _ _ P X).trans
-      (hX.trans (@pivotalIso_hom_app C _ _ _ Q X).symm)
+  · exact fun h => @eq_of_isPivotal C _ _ C _ _ _ _ Q (𝟭 C) _ _ P Q h (@isPivotal_id C _ _ _ Q)
   · rintro rfl
     let := P
     infer_instance
+
+omit [PivotalCategory C] in
+/-- A pivotal functor `G` carries the value that `F.IsPivotal` prescribes for `F.map φ_X` to the
+value that `(F ⋙ G).IsPivotal` prescribes for `(F ⋙ G).map φ_X`. -/
+private theorem map_pivotalIsoApp_hom_comp_mapRightDualIso {E : Type*} [Category* E]
+    [MonoidalCategory E] [RigidCategory E] [PivotalCategory E] (G : D ⥤ E) [G.Monoidal]
+    [G.IsPivotal] (X : C) :
+    G.map ((pivotalIsoApp (F.obj X)).hom ≫ ((F.mapRightDualIso X).hom)ᘁ ≫
+        (F.mapRightDualIso Xᘁ).inv) =
+      (pivotalIsoApp ((F ⋙ G).obj X)).hom ≫ (((F ⋙ G).mapRightDualIso X).hom)ᘁ ≫
+        ((F ⋙ G).mapRightDualIso Xᘁ).inv := by
+  rw [← mapDoubleRightDualIso_inv, ← mapDoubleRightDualIso_inv, Functor.map_comp,
+    IsPivotal.map_pivotalIsoApp_hom, ← mapDoubleRightDualIso_inv, mapDoubleRightDualIso_comp,
+    Iso.trans_inv, Functor.mapIso_inv, Category.assoc]
+  simp only [Functor.comp_obj]
 
 /-- A composite of pivotal functors is pivotal. -/
 instance isPivotal_comp {E : Type*} [Category* E] [MonoidalCategory E] [RigidCategory E]
     [PivotalCategory E] (G : D ⥤ E) [G.Monoidal] [F.IsPivotal] [G.IsPivotal] :
     (F ⋙ G).IsPivotal where
   map_pivotalIsoApp_hom X := by
-    -- Expand the comparisons of `F ⋙ G` and the images of `φ` under `F` and then `G`.
-    simp only [mapRightDualIso_comp, Iso.trans_hom, Iso.trans_inv, Functor.mapIso_hom,
-      Functor.mapIso_inv, Functor.comp_map, IsPivotal.map_pivotalIsoApp_hom, Functor.map_comp,
-      comp_rightAdjointMate, Category.assoc, Functor.comp_obj]
-    -- The comparison `δ` of `G` slides past the image of that of `F`.
-    rw [reassoc_of% (mapRightDualIso_inv_naturality (F := G) (F.mapRightDualIso X).hom)]
+    rw [Functor.comp_map, IsPivotal.map_pivotalIsoApp_hom,
+      map_pivotalIsoApp_hom_comp_mapRightDualIso]
+
+/-- **A functor is pivotal if its composite with a faithful pivotal functor is pivotal.** -/
+theorem IsPivotal.of_comp_faithful {E : Type*} [Category* E] [MonoidalCategory E]
+    [RigidCategory E] [PivotalCategory E] (G : D ⥤ E) [G.Monoidal] [G.Faithful] [G.IsPivotal]
+    [(F ⋙ G).IsPivotal] : F.IsPivotal where
+  map_pivotalIsoApp_hom X := G.map_injective <|
+    (IsPivotal.map_pivotalIsoApp_hom (F := F ⋙ G) X).trans
+      (map_pivotalIsoApp_hom_comp_mapRightDualIso F G X).symm
 
 /-- **A pivotal functor preserves the right trace**: the right trace of `F.map f` is the image of
 the right trace of `f`, read in `𝟙_ D ⟶ 𝟙_ D` through the unit comparison of `F`. -/

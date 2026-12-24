@@ -64,11 +64,12 @@ section Growth
 
 variable (V : FramedHermitianSpace E s) {W W' W'' : Type*} [SeminormedAddCommGroup W]
   [SeminormedAddCommGroup W'] [SeminormedAddCommGroup W'']
+  {T T' : Type*} [Norm T] [Norm T'] {U : Type*} [SeminormedAddGroup U]
 
 /-- A function `F` on `G(s)` has **moderate growth** (for the height of `V`) if
 `‖F(g)‖ ≤ C·ht_V(g)^B` for some constants `C` and `B`. Since `ht_V ≥ 1`, one may take
 `B` to be a natural number, as in `hasModerateGrowth_iff`. -/
-def HasModerateGrowth (F : adelicUnitaryGroup E s → W) : Prop :=
+def HasModerateGrowth (F : adelicUnitaryGroup E s → T) : Prop :=
   TauCeti.HasModerateGrowth V.height F
 
 /-- A function `F` on `G(s)` has **rapid decay** (for the height of `V`) if `‖F(g)‖·ht_V(g)^B` is
@@ -76,8 +77,14 @@ bounded for every `B`. -/
 def HasRapidDecay (F : adelicUnitaryGroup E s → W) : Prop :=
   ∀ B : ℕ, ∃ C : ℝ, ∀ g, ‖F g‖ * V.height g ^ B ≤ C
 
-/-- A bound with a natural exponent suffices because the height is at least one. -/
-theorem hasModerateGrowth_iff {F : adelicUnitaryGroup E s → W} :
+/-- Moderate growth for the unitary group is moderate growth for the height of the frame. -/
+theorem hasModerateGrowth_def {F : adelicUnitaryGroup E s → T} :
+    V.HasModerateGrowth F ↔ TauCeti.HasModerateGrowth V.height F :=
+  Iff.rfl
+
+/-- A function has moderate growth iff it has a bound by a constant times a natural power
+of the height. Real exponents can be rounded up since the height is at least one. -/
+theorem hasModerateGrowth_iff {F : adelicUnitaryGroup E s → T} :
     V.HasModerateGrowth F ↔ ∃ C : ℝ, ∃ B : ℕ, ∀ g, ‖F g‖ ≤ C * V.height g ^ B :=
   TauCeti.HasModerateGrowth.iff_nat V.one_le_height
 
@@ -89,7 +96,7 @@ theorem hasRapidDecay_iff {F : adelicUnitaryGroup E s → W} :
 variable {V}
 
 /-- The constant of a moderate growth bound can be taken nonnegative. -/
-theorem HasModerateGrowth.exists_nonneg {F : adelicUnitaryGroup E s → W}
+theorem HasModerateGrowth.exists_nonneg {F : adelicUnitaryGroup E s → T}
     (hF : V.HasModerateGrowth F) :
     ∃ C : ℝ, 0 ≤ C ∧ ∃ B : ℕ, ∀ g, ‖F g‖ ≤ C * V.height g ^ B := by
   obtain ⟨C, B, hC⟩ := V.hasModerateGrowth_iff.mp hF
@@ -97,8 +104,8 @@ theorem HasModerateGrowth.exists_nonneg {F : adelicUnitaryGroup E s → W}
   exact mul_le_mul_of_nonneg_right (le_max_left _ _) (pow_nonneg (V.height_pos g).le _)
 
 /-- A function bounded in norm by a function of moderate growth has moderate growth. -/
-theorem HasModerateGrowth.of_norm_le {F : adelicUnitaryGroup E s → W}
-    {G : adelicUnitaryGroup E s → W'} (hG : V.HasModerateGrowth G) (h : ∀ g, ‖F g‖ ≤ ‖G g‖) :
+theorem HasModerateGrowth.of_norm_le {F : adelicUnitaryGroup E s → T}
+    {G : adelicUnitaryGroup E s → T'} (hG : V.HasModerateGrowth G) (h : ∀ g, ‖F g‖ ≤ ‖G g‖) :
     V.HasModerateGrowth F :=
   TauCeti.HasModerateGrowth.of_norm_le hG h
 
@@ -111,18 +118,18 @@ theorem HasRapidDecay.of_norm_le {F : adelicUnitaryGroup E s → W}
     (hC g)⟩
 
 /-- Bounded functions have moderate growth. -/
-theorem hasModerateGrowth_of_norm_le {F : adelicUnitaryGroup E s → W} (C : ℝ)
+theorem hasModerateGrowth_of_norm_le {F : adelicUnitaryGroup E s → T} (C : ℝ)
     (h : ∀ g, ‖F g‖ ≤ C) : V.HasModerateGrowth F :=
-  TauCeti.HasModerateGrowth.of_bound h
+  TauCeti.HasModerateGrowth.of_bounded h
 
 /-- Constant functions have moderate growth. -/
 @[simp]
-theorem hasModerateGrowth_const (w : W) : V.HasModerateGrowth fun _ ↦ w :=
+theorem hasModerateGrowth_const (w : T) : V.HasModerateGrowth fun _ ↦ w :=
   TauCeti.HasModerateGrowth.const w
 
 /-- The zero function has moderate growth. -/
 @[simp]
-theorem hasModerateGrowth_zero : V.HasModerateGrowth (0 : adelicUnitaryGroup E s → W) :=
+theorem hasModerateGrowth_zero [Zero T] : V.HasModerateGrowth (0 : adelicUnitaryGroup E s → T) :=
   TauCeti.HasModerateGrowth.zero
 
 variable (V) in
@@ -143,17 +150,11 @@ theorem hasRapidDecay_zero : V.HasRapidDecay (0 : adelicUnitaryGroup E s → W) 
 
 /-- **Products.** If `‖u(g)‖ ≤ ‖a(g)‖·‖b(g)‖` with `a` and `b` of moderate growth, then `u` has
 moderate growth. -/
-theorem HasModerateGrowth.of_norm_le_mul {a : adelicUnitaryGroup E s → W}
-    {b : adelicUnitaryGroup E s → W'} {u : adelicUnitaryGroup E s → W''}
+theorem HasModerateGrowth.of_norm_le_mul {a : adelicUnitaryGroup E s → T}
+    {b : adelicUnitaryGroup E s → U} {u : adelicUnitaryGroup E s → T'}
     (ha : V.HasModerateGrowth a) (hb : V.HasModerateGrowth b)
-    (h : ∀ g, ‖u g‖ ≤ ‖a g‖ * ‖b g‖) : V.HasModerateGrowth u := by
-  obtain ⟨Ca, hCa, Ba, ha⟩ := ha.exists_nonneg
-  obtain ⟨Cb, -, Bb, hb⟩ := hb.exists_nonneg
-  refine V.hasModerateGrowth_iff.mpr ⟨Ca * Cb, Ba + Bb, fun g ↦ (h g).trans ?_⟩
-  have hpos := pow_nonneg (V.height_pos g).le
-  calc ‖a g‖ * ‖b g‖ ≤ (Ca * V.height g ^ Ba) * (Cb * V.height g ^ Bb) :=
-        mul_le_mul (ha g) (hb g) (norm_nonneg _) (mul_nonneg hCa (hpos _))
-    _ = Ca * Cb * V.height g ^ (Ba + Bb) := by rw [pow_add]; ring
+    (h : ∀ g, ‖u g‖ ≤ ‖a g‖ * ‖b g‖) : V.HasModerateGrowth u :=
+  TauCeti.HasModerateGrowth.of_norm_le_mul ha hb (fun g ↦ (V.height_pos g).le) h
 
 /-- **Products.** If `‖u(g)‖ ≤ ‖a(g)‖·‖b(g)‖` with `a` of rapid decay and `b` of moderate growth,
 then `u` has rapid decay. -/
@@ -190,7 +191,7 @@ theorem HasRapidDecay.exists_norm_mul_height_comp_pow_le {κ : Type*} [Fintype �
     _ ≤ max B 0 ^ A * D := mul_le_mul_of_nonneg_left (hD g) (by positivity)
 
 /-- Sums of functions of moderate growth have moderate growth. -/
-theorem HasModerateGrowth.add {F G : adelicUnitaryGroup E s → W} (hF : V.HasModerateGrowth F)
+theorem HasModerateGrowth.add {F G : adelicUnitaryGroup E s → U} (hF : V.HasModerateGrowth F)
     (hG : V.HasModerateGrowth G) : V.HasModerateGrowth (F + G) :=
   TauCeti.HasModerateGrowth.add hF hG V.one_le_height
 
@@ -205,7 +206,7 @@ theorem HasRapidDecay.add {F G : adelicUnitaryGroup E s → W} (hF : V.HasRapidD
     _ ≤ C₁ + C₂ := by rw [add_mul]; exact add_le_add (hC₁ g) (hC₂ g)
 
 /-- Negation preserves moderate growth. -/
-theorem HasModerateGrowth.neg {F : adelicUnitaryGroup E s → W} (hF : V.HasModerateGrowth F) :
+theorem HasModerateGrowth.neg {F : adelicUnitaryGroup E s → U} (hF : V.HasModerateGrowth F) :
     V.HasModerateGrowth (-F) :=
   TauCeti.HasModerateGrowth.neg hF
 
@@ -215,7 +216,7 @@ theorem HasRapidDecay.neg {F : adelicUnitaryGroup E s → W} (hF : V.HasRapidDec
   hF.of_norm_le fun g ↦ (norm_neg (F g)).le
 
 /-- Differences of functions of moderate growth have moderate growth. -/
-theorem HasModerateGrowth.sub {F G : adelicUnitaryGroup E s → W} (hF : V.HasModerateGrowth F)
+theorem HasModerateGrowth.sub {F G : adelicUnitaryGroup E s → U} (hF : V.HasModerateGrowth F)
     (hG : V.HasModerateGrowth G) : V.HasModerateGrowth (F - G) :=
   TauCeti.HasModerateGrowth.sub hF hG V.one_le_height
 
@@ -230,9 +231,11 @@ variable {𝕜 : Type*} [SeminormedAddCommGroup 𝕜] [SMulZeroClass 𝕜 W] [Is
 
 /-- A scalar function of moderate growth times a function of moderate growth has moderate
 growth. -/
-theorem HasModerateGrowth.smul {f : adelicUnitaryGroup E s → 𝕜} {F : adelicUnitaryGroup E s → W}
+theorem HasModerateGrowth.smul {R : Type*} [SeminormedAddGroup R]
+    [SMulZeroClass R U] [IsBoundedSMul R U]
+    {f : adelicUnitaryGroup E s → R} {F : adelicUnitaryGroup E s → U}
     (hf : V.HasModerateGrowth f) (hF : V.HasModerateGrowth F) : V.HasModerateGrowth (f • F) :=
-  hf.of_norm_le_mul hF fun g ↦ norm_smul_le (f g) (F g)
+  TauCeti.HasModerateGrowth.smul hf hF fun g ↦ (V.height_pos g).le
 
 /-- A rapidly decaying scalar function times a function of moderate growth decays rapidly. -/
 theorem HasRapidDecay.smul {f : adelicUnitaryGroup E s → 𝕜} {F : adelicUnitaryGroup E s → W}
@@ -246,8 +249,10 @@ theorem HasModerateGrowth.smul_hasRapidDecay {f : adelicUnitaryGroup E s → �
   hF.of_norm_le_mul hf fun g ↦ (norm_smul_le (f g) (F g)).trans_eq (mul_comm _ _)
 
 /-- Scalar multiples of functions of moderate growth have moderate growth. -/
-theorem HasModerateGrowth.const_smul {F : adelicUnitaryGroup E s → W}
-    (hF : V.HasModerateGrowth F) (c : 𝕜) : V.HasModerateGrowth (c • F) :=
+theorem HasModerateGrowth.const_smul {R : Type*} [SeminormedAddGroup R]
+    [SMulZeroClass R U] [IsBoundedSMul R U]
+    {F : adelicUnitaryGroup E s → U}
+    (hF : V.HasModerateGrowth F) (c : R) : V.HasModerateGrowth (c • F) :=
   TauCeti.HasModerateGrowth.const_smul hF c
 
 /-- Scalar multiples of rapidly decaying functions decay rapidly. -/
@@ -264,7 +269,7 @@ variable {R : Type*} [NonUnitalSeminormedRing R]
 /-- Products of functions of moderate growth have moderate growth. -/
 theorem HasModerateGrowth.mul {f F : adelicUnitaryGroup E s → R} (hf : V.HasModerateGrowth f)
     (hF : V.HasModerateGrowth F) : V.HasModerateGrowth (f * F) :=
-  hf.of_norm_le_mul hF fun g ↦ norm_mul_le (f g) (F g)
+  TauCeti.HasModerateGrowth.mul hf hF fun g ↦ (V.height_pos g).le
 
 /-- A rapidly decaying function times a function of moderate growth decays rapidly. -/
 theorem HasRapidDecay.mul {f F : adelicUnitaryGroup E s → R} (hf : V.HasRapidDecay f)
@@ -281,7 +286,7 @@ end Mul
 /-! ### Invariance under translations -/
 
 /-- **Moderate growth is invariant under right translation** by `h ∈ G(s)`. -/
-theorem HasModerateGrowth.comp_mul_right {F : adelicUnitaryGroup E s → W}
+theorem HasModerateGrowth.comp_mul_right {F : adelicUnitaryGroup E s → T}
     (hF : V.HasModerateGrowth F) (h : adelicUnitaryGroup E s) :
     V.HasModerateGrowth fun g ↦ F (g * h) := by
   obtain ⟨D, -, hle⟩ := V.exists_height_mul_le (isCompact_singleton (x := h))
@@ -303,7 +308,7 @@ theorem HasRapidDecay.comp_mul_right {F : adelicUnitaryGroup E s → W} (hF : V.
     _ ≤ D ^ B * C := mul_le_mul_of_nonneg_left (hC _) (pow_nonneg hD.le _)
 
 /-- Moderate growth is invariant under left translation by the rational points `Γ_V`. -/
-theorem HasModerateGrowth.comp_rationalEmbedding_mul {F : adelicUnitaryGroup E s → W}
+theorem HasModerateGrowth.comp_rationalEmbedding_mul {F : adelicUnitaryGroup E s → T}
     (hF : V.HasModerateGrowth F) (γ : unitaryGroupOf V.gram) :
     V.HasModerateGrowth fun g ↦ F (V.rationalEmbedding γ * g) := by
   refine TauCeti.HasModerateGrowth.comp hF (φ := fun g ↦ V.rationalEmbedding γ * g)

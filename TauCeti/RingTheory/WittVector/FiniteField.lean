@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.WittVector.Complete
 public import TauCeti.RingTheory.WittVector.PadicInt
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.FreeModule.PID
+import TauCeti.FieldTheory.Finite.Frobenius
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.RingTheory.RootsOfUnity.Finite
@@ -19,6 +20,7 @@ import TauCeti.NumberTheory.Padics.FreeModuleReduction
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.WittVector.HomEquiv
 import TauCeti.RingTheory.WittVector.Quotient
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 import TauCeti.RingTheory.WittVector.Units
@@ -46,12 +48,18 @@ a domain, for instance an embedding of `W(𝔽_q)` into an algebraic closure of 
 `x ↦ φ [x]` is injective on `k` (`RingHom.injective_comp_teichmuller`), its values on `kˣ` are
 roots, and there are at most `q - 1` roots.
 
+Every ring endomorphism of `𝕎 k`, for `k` a finite field, is a power of the Witt-vector Frobenius,
+and so is bijective. This is read off from `k`, since ring endomorphisms of `𝕎 k` correspond to
+those of `k` (`TauCeti.WittVector.mapHomEquiv`).
+
 ## Main results
 
 * `TauCeti.WittVector.instFinitePadicInt`: for finite `k`, `𝕎 k` is a finite `ℤ_p`-module, hence
   free by Mathlib's instance `Module.free_of_finite_type_torsion_free'`.
 * `TauCeti.WittVector.natCard_eq_pow_finrank_padicInt`: `#k = p ^ rank_{ℤ_p} 𝕎 k`.
 * `TauCeti.WittVector.finrank_padicInt_eq_of_natCard_eq`: if `#k = p ^ a`, the rank is `a`.
+* `TauCeti.WittVector.finrank_padicInt_eq_finrank_zmod`: the rank is the dimension of `k` over
+  `𝔽_p`.
 * `RingHom.exists_lift_of_comp_padicIntHom`: any ring map `χ : 𝕎 k →+* L` into a domain
   such that `ι.comp ψ = χ.comp (padicIntHom p k)` for a supplied `ψ : ℤ_[p] →+* K` (with `K`
   algebraically closed and `ι : K →+* L`) takes values in `ι.range`.
@@ -67,6 +75,12 @@ roots, and there are at most `q - 1` roots.
   root-of-unity rigidity for endomorphisms and monoid actions on `𝕎 k`.
 * `WittVector.isUnit_natCard_units`, `WittVector.isUnit_card_units`: for a finite field `k` of
   characteristic `p`, `#kˣ` is a unit of `𝕎 k`.
+* `RingHom.exists_eq_wittVectorFrobenius_pow`: for a finite field `k`, every ring endomorphism of
+  `𝕎 k` is a power of the Frobenius.
+* `RingHom.wittVector_bijective`: for a finite field `k`, every ring endomorphism of `𝕎 k` is
+  bijective.
+* `TauCeti.WittVector.natCard_algHom_padicInt_eq_finrank`: for a finite field `k`, `𝕎 k` has
+  `rank_{ℤ_p} 𝕎 k` endomorphisms over `ℤ_p`.
 
 ## References
 
@@ -134,13 +148,51 @@ theorem finrank_padicInt_eq_of_natCard_eq {a : ℕ} (h : Nat.card k = p ^ a) :
   exact Nat.pow_right_injective (Fact.out : p.Prime).two_le
     ((natCard_eq_pow_finrank_padicInt p k).symm.trans h)
 
+/-- **The rank of `𝕎 k` over `ℤ_p` is the dimension of `k` over `𝔽_p`**, for `k` a finite perfect
+ring of characteristic `p`. -/
+theorem finrank_padicInt_eq_finrank_zmod [Algebra (ZMod p) k] :
+    finrank ℤ_[p] (𝕎 k) = finrank (ZMod p) k :=
+  finrank_padicInt_eq_of_natCard_eq p k <| by
+    rw [Module.natCard_eq_pow_finrank (K := ZMod p), Nat.card_zmod]
+
 end Rank
+
+section End
+
+variable (k : Type*) [Field k] [Finite k] [CharP k p]
+
+/-- The Witt vectors of a finite field have as many endomorphisms over `ℤ_p` as their rank. -/
+theorem natCard_algHom_padicInt_eq_finrank [Algebra ℤ_[p] (WittVector p k)] :
+    Nat.card (𝕎 k →ₐ[ℤ_[p]] 𝕎 k) = finrank ℤ_[p] (𝕎 k) := by
+  let := ZMod.algebra k p
+  rw [← Nat.card_congr (mapEndEquiv p k).toEquiv, finrank_padicInt_eq_finrank_zmod,
+    ← Nat.card_congr (Equiv.ofBijective _ (FiniteField.bijective_frobeniusAlgHom_pow (ZMod p) k)),
+    Nat.card_fin]
+
+end End
 
 end TauCeti.WittVector
 
 namespace RingHom
 
 open WittVector
+
+/-- **Every ring endomorphism of `𝕎 k` is a power of the Frobenius**, for `k` a finite field. -/
+theorem exists_eq_wittVectorFrobenius_pow {p : ℕ} [Fact p.Prime] {k : Type*} [Field k]
+    [_root_.Finite k] [CharP k p] (f : WittVector p k →+* WittVector p k) :
+    ∃ n : ℕ, f = WittVector.frobenius ^ n := by
+  obtain ⟨n, hn⟩ :=
+    ((TauCeti.WittVector.mapHomEquiv p k k).symm f).exists_eq_iterateFrobenius (p := p)
+  refine ⟨n, TauCeti.WittVector.ringHom_ext_coeff_zero fun x ↦ ?_⟩
+  rw [← TauCeti.WittVector.mapHomEquiv_symm_coeff_zero, hn, iterateFrobenius_def, RingHom.coe_pow,
+    iterate_frobenius_coeff]
+
+/-- Every ring endomorphism of the Witt vectors of a finite field is bijective. -/
+theorem wittVector_bijective {p : ℕ} [Fact p.Prime] {k : Type*} [Field k] [_root_.Finite k]
+    [CharP k p] (f : WittVector p k →+* WittVector p k) : Function.Bijective f := by
+  obtain ⟨n, rfl⟩ := f.exists_eq_wittVectorFrobenius_pow
+  rw [RingHom.coe_pow]
+  exact (frobenius_bijective p k).iterate n
 
 /-- Every element of `𝕎 k` (for a finite perfect ring `k` of characteristic `p`) maps under
 `χ : 𝕎 k →+* L` into the image of `ι : K →+* L` when `K` is algebraically closed, `L` is a domain,
