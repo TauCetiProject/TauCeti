@@ -85,7 +85,7 @@ theorem coe_diffeomorphProjectivePuncture_mk_slice (v : S') {a : ℝ} (ha : 0 < 
   simp only [u, coe_neg_sphere, smul_neg, smul_smul, neg_mul, neg_smul]
 
 /-- The ball chart covers the punctured model away from the central projective slice. -/
-@[simp high]
+@[simp↓, simp high]
 theorem coe_diffeomorphProjectivePuncture_mem_range_stereographicBallMap_iff (v : S')
     (q : SphereLineQuotient n) :
     (diffeomorphProjectivePuncture n v q : RP) ∈ range (φ v) ↔ 0 < height n q := by
@@ -99,7 +99,7 @@ theorem coe_diffeomorphProjectivePuncture_mem_range_stereographicBallMap_iff (v 
 
 /-- The exterior side of the cutting sphere corresponds to the bounded side in
 absolute height, including the projective slice at height zero. -/
-@[simp high]
+@[simp↓, simp high]
 theorem coe_diffeomorphProjectivePuncture_mem_ballExterior_iff (v : S') {a : ℝ}
     (ha : 0 < a) (q : SphereLineQuotient n) :
     (diffeomorphProjectivePuncture n v q : RP) ∈ ballExterior (φ v) (cutRadius a) ↔
