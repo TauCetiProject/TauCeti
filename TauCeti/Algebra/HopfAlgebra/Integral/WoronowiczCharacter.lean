@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.HopfAlgebra.Convolution
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 import Mathlib.Algebra.Star.LinearMap
 import Mathlib.LinearAlgebra.Eigenspace.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Convolution
 import TauCeti.Algebra.Coalgebra.Comodule.Unitary.Basic
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.HopfAlgebra.Integral.CompactType
