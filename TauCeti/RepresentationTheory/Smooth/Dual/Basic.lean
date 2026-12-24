@@ -84,18 +84,12 @@ theorem smoothVectors_dual_eq_top_of_le_stabilizer {U : Subgroup G} (hU : IsOpen
     (h : ∀ v, U ≤ ρ.stabilizer v) : ρ.dual.smoothVectors = ⊤ :=
   eq_top_iff.2 fun f _ ↦ mem_smoothVectors_iff.2 (Subgroup.isOpen_mono (le_stabilizer_dual h f) hU)
 
-/-- **The dual of a finitely generated smooth representation is smooth**: the stabilizers of
-finitely many generators meet in an open subgroup fixing every vector. -/
+/-- **The dual of a finitely generated smooth representation is smooth**: an open subgroup fixes
+every vector (`Representation.IsSmooth.exists_isOpen_forall_le_stabilizer`). -/
 theorem smoothVectors_dual_eq_top [IsSmooth ρ] [Module.Finite A V] :
-    ρ.dual.smoothVectors = ⊤ := by
-  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A) (M := V)
-  refine smoothVectors_dual_eq_top_of_le_stabilizer
-    (U := ⨅ v ∈ (s : Set V), ρ.stabilizer v) ?_ fun v ↦ ?_
-  · simp only [Subgroup.coe_iInf]
-    exact s.finite_toSet.isOpen_biInter fun v _ ↦ IsSmooth.isOpen_stabilizer v
-  · have hv : v ∈ Submodule.span A (s : Set V) := hs ▸ Submodule.mem_top
-    rw [← biInf_stabilizer_span (R := A)]
-    exact iInf₂_le v hv
+    ρ.dual.smoothVectors = ⊤ :=
+  let ⟨_, hU, h⟩ := IsSmooth.exists_isOpen_forall_le_stabilizer (ρ := ρ)
+  smoothVectors_dual_eq_top_of_le_stabilizer hU h
 
 /-- The smooth dual of a trivial representation is its whole dual. -/
 theorem smoothVectors_dual_eq_top_of_isTrivial [ρ.IsTrivial] : ρ.dual.smoothVectors = ⊤ :=

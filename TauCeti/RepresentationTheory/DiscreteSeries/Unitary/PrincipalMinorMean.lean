@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.Exponential.UnitaryCommutant
+public import TauCeti.Analysis.Matrix.Exponential.Unitary.Commutant
 public import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.KHighest
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
