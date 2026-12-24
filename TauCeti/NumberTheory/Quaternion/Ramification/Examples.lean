@@ -13,7 +13,6 @@ import TauCeti.NumberTheory.LocalField.Quaternion.Examples
 import TauCeti.NumberTheory.Quaternion.Definite
 import TauCeti.NumberTheory.Quaternion.Ramification.Prime
 import TauCeti.NumberTheory.Quaternion.Ramification.Subfield
-import TauCeti.RingTheory.Henselian.Basic
 
 /-!
 # Worked examples: the ramified places of a quaternion algebra

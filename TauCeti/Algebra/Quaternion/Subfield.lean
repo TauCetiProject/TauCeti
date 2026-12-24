@@ -19,8 +19,8 @@ is a field, because `K` is finite over `F`.
 
 * `TauCeti.QuaternionAlgebra.isField_tensorProduct_of_forall_isUnit`: `E ⊗[F] K` is a field if
   `ℍ[E,a,b]` is a division algebra.
-* `TauCeti.QuaternionAlgebra.not_isSquare_of_forall_isUnit`: in that case `d` is not a square
-  in `E`.
+* `TauCeti.QuaternionAlgebra.not_isSquare_of_forall_isUnit`: if moreover `x ∈ K` is not in
+  `F` and `x * x = d` with `d ∈ F`, then `d` is not a square in `E`.
 
 ## References
 

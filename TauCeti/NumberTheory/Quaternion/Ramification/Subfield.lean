@@ -27,9 +27,11 @@ this says that `d` is negative.
   `TauCeti.QuaternionAlgebra.isField_tensorProduct_of_isRamifiedAtReal`: `F_v ⊗[F] K` is a field
   at a ramified finite or real place.
 * `TauCeti.QuaternionAlgebra.not_isSquare_of_isRamifiedAt`,
-  `TauCeti.QuaternionAlgebra.not_isSquare_of_isRamifiedAtPrime`: `d` is not a square in `F_v`,
-  respectively in `ℚ_p`.
-* `TauCeti.QuaternionAlgebra.neg_of_isRamifiedAtReal`: `d` is negative at a ramified real place.
+  `TauCeti.QuaternionAlgebra.not_isSquare_of_isRamifiedAtPrime`: if `x ∈ K` is not in `F` and
+  `x * x = d` with `d ∈ F`, then `d` is not a square in `F_v` at a ramified finite place `v`,
+  respectively not in `ℚ_p` at a ramified prime `p`.
+* `TauCeti.QuaternionAlgebra.neg_of_isRamifiedAtReal`: for such a `d`, it is negative at a ramified
+  real place.
 
 ## References
 

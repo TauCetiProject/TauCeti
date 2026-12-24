@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.FiniteType.PointSeparation
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import Mathlib.RingTheory.Adjoin.FG
+import TauCeti.LinearAlgebra.TensorProduct.Range
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.RingTheory.Localization.TensorProduct
 
@@ -256,19 +257,14 @@ theorem not_isSquare_algebraMap_of_isDomain_tensorProduct {A : Type*} [Ring A] [
   rintro ⟨e, he⟩
   have : Nontrivial E :=
     (Algebra.TensorProduct.includeLeft (R := K) (S := K) (A := E) (B := A)).domain_nontrivial
-  have : Nontrivial A :=
-    (Algebra.TensorProduct.includeRight (R := K) (A := E) (B := A)).domain_nontrivial
-  have hli : LinearIndependent K ![a, 1] :=
-    linearIndependent_fin2.2 ⟨one_ne_zero, fun c hc ↦
-      ha ⟨c, (Algebra.algebraMap_eq_smul_one c).trans hc⟩⟩
-  -- Hence `1 ⊗ a` is not an `E`-multiple of `1 ⊗ 1`.
-  have hpair : LinearIndependent E ![(1 : E) ⊗ₜ[K] a, (1 : E) ⊗ₜ[K] (1 : A)] := by
-    convert Module.Flat.linearIndependent_one_tmul (S := E) hli using 1
-    ext i
-    fin_cases i <;> rfl
-  have hne (c : E) : c • ((1 : E) ⊗ₜ[K] (1 : A)) ≠ (1 : E) ⊗ₜ[K] a := fun hc ↦
-    one_ne_zero (LinearIndependent.pair_iff.1 hpair 1 (-c)
-      (by rw [one_smul, neg_smul, hc, add_neg_cancel])).1
+  -- `1 ⊗ a` is not an `E`-multiple of `1 ⊗ 1`, because `a` is not in the image of `K`.
+  have hne (c : E) : c • ((1 : E) ⊗ₜ[K] (1 : A)) ≠ (1 : E) ⊗ₜ[K] a := fun hc ↦ by
+    have hmem : (1 : E) ⊗ₜ[K] a ∈ (Submodule.span K {(1 : A)}).baseChange E :=
+      hc ▸ Submodule.smul_mem _ c
+        (Submodule.tmul_mem_baseChange_of_mem 1 (Submodule.mem_span_singleton_self 1))
+    obtain ⟨k, hk⟩ :=
+      Submodule.mem_span_singleton.1 ((Submodule.one_tmul_mem_baseChange_iff _ a).1 hmem)
+    exact ha ⟨k, (Algebra.algebraMap_eq_smul_one k).trans hk⟩
   have hsq : (1 : E) ⊗ₜ[K] a * (1 : E) ⊗ₜ[K] a = e ⊗ₜ[K] (1 : A) * e ⊗ₜ[K] (1 : A) := by
     simp only [Algebra.TensorProduct.tmul_mul_tmul, mul_one, had, ← he,
       Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul]
@@ -280,8 +276,8 @@ theorem not_isSquare_algebraMap_of_isDomain_tensorProduct {A : Type*} [Ring A] [
   · exact hne (-e) (by rw [h, neg_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one])
 
 /-- If `A` contains an element `a` not in the image of `K` whose square `a * a` is in the image
-of `K`, then `A ⊗[K] A` is not a domain, because the square `a * a` of an element of `A` is then
-a square in `A`. -/
+of `K`, then `A ⊗[K] A` is not a domain. This is the case `E = A` of
+`TauCeti.not_isSquare_algebraMap_of_isDomain_tensorProduct`. -/
 theorem not_isDomain_tensorProduct_of_mul_self_mem_range {A : Type*} [Ring A] [Algebra K A]
     {a : A} (ha : a ∉ Set.range (algebraMap K A))
     (haa : a * a ∈ Set.range (algebraMap K A)) : ¬ IsDomain (A ⊗[K] A) := by
