@@ -236,6 +236,13 @@ theorem HasLatticeDegree.of_hom {r : ℕ} {d : ℤ} (h : E.HasLatticeDegree r d)
 
 /-! ### Torsion -/
 
+/-- A morphism acts on the torsion submodules by restriction. -/
+@[simp]
+theorem coe_torsion_map_apply (f : E ⟶ E') (P : Place k F)
+    (x : LinearMap.ker (E.toGeneric P)) :
+    (((torsion k F).map f P).hom x : LinearMap.ker (E'.toGeneric P)).val =
+      (f.left P).hom x.val := (rfl)
+
 @[simp]
 theorem ofTorsion_map_left (T T' : ∀ P : Place k F, ModuleCat.{u} P.integers) (f : T ⟶ T')
     (P : Place k F) : ((ofTorsion k F).map f).left P = f P := (rfl)
@@ -272,6 +279,7 @@ theorem homOfTorsionEquiv_symm_left (E : StalkFamily k F)
     (P : Place k F) : ((homOfTorsionEquiv E T).symm f).left P = f P := (rfl)
 
 /-- The map to the generic stalk of a torsion family vanishes. -/
+@[simp]
 theorem toGeneric_ofTorsion (T : ∀ P : Place k F, ModuleCat.{u} P.integers) (x : T P) :
     ((ofTorsion k F).obj T).toGeneric P x = 0 := Subsingleton.elim _ _
 
@@ -455,17 +463,18 @@ theorem HasLatticeDegree.biprod_ofTorsion {r : ℕ} {d : ℤ} (h : E.HasLatticeD
   · conv_rhs => rw [← biprod_total_left E E' P y, map_add, ← right_toGeneric biprod.inr, h0,
       add_zero]
 
-/-- The torsion of the sum of a torsion-free family and a torsion family is the torsion family. -/
-def torsionBiprodOfTorsion (hE : ∀ P, Injective (E.toGeneric P))
+/-- The torsion of the sum of a torsion-free family and a torsion family is isomorphic to the torsion
+family. -/
+theorem nonempty_iso_torsion_biprod_ofTorsion (hE : ∀ P, Injective (E.toGeneric P))
     (T : ∀ P : Place k F, ModuleCat.{u} P.integers) :
-    (torsion k F).obj (E ⊞ (ofTorsion k F).obj T) ≅ T := by
+    Nonempty ((torsion k F).obj (E ⊞ (ofTorsion k F).obj T) ≅ T) := by
   let E' := (ofTorsion k F).obj T
   let f (P : Place k F) : T P →ₗ[P.integers] LinearMap.ker ((E ⊞ E').toGeneric P) :=
     ((biprod.inr : E' ⟶ E ⊞ E').left P).hom.codRestrict _ fun x ↦ by
       rw [LinearMap.mem_ker, ← right_toGeneric (E := E')]
       exact (congrArg _ (toGeneric_ofTorsion T x)).trans (map_zero _)
-  refine (Pi.isoMk fun P ↦
-    (LinearEquiv.ofBijective (f P) ⟨fun x y h ↦ ?_, fun x ↦ ?_⟩).toModuleIso).symm
+  refine ⟨(Pi.isoMk fun P ↦
+    (LinearEquiv.ofBijective (f P) ⟨fun x y h ↦ ?_, fun x ↦ ?_⟩).toModuleIso).symm⟩
   · have hs (x : T P) : ((biprod.snd : E ⊞ E' ⟶ E').left P).hom (f P x).val = x :=
       (congrArg _ (LinearMap.codRestrict_apply _ _ x)).trans (biprod_inr_snd_left E E' P x)
     rw [← hs x, h, hs]
@@ -548,8 +557,8 @@ theorem coherentSheafOfDegree_iff_exists_iso {E : StalkFamily k F} :
       StalkFamily.isLocalBasis_ofBases _ _, hd⟩, hl,
       StalkFamily.nonempty_iso_ofBases_biprod_ofTorsion hc⟩
   · rintro ⟨l, B, T, hB, hT, ⟨e⟩⟩
-    exact (coherentSheafOfDegree k F r d).prop_of_iso e.symm ⟨l,
-      (torsionSheafOfDegree k F l).prop_of_iso (StalkFamily.torsionBiprodOfTorsion hB.1 T).symm hT,
-      hB.2.biprod_ofTorsion T⟩
+    obtain ⟨e'⟩ := StalkFamily.nonempty_iso_torsion_biprod_ofTorsion hB.1 T
+    exact (coherentSheafOfDegree k F r d).prop_of_iso e.symm
+      ⟨l, (torsionSheafOfDegree k F l).prop_of_iso e'.symm hT, hB.2.biprod_ofTorsion T⟩
 
 end TauCeti

@@ -27,13 +27,6 @@ namespace CategoryTheory.Limits.biprod
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasBinaryBiproducts C] {X Y X' Y' : C}
 
-/-- The components of a composite of morphisms through a biproduct. -/
-private theorem comp_eq_fst_inl_add_snd_inr {Z W : C} (f : Z ⟶ X ⊞ Y) (g : X ⊞ Y ⟶ W) :
-    f ≫ g = (f ≫ biprod.fst) ≫ biprod.inl ≫ g + (f ≫ biprod.snd) ≫ biprod.inr ≫ g := by
-  simp only [Category.assoc, ← Preadditive.comp_add]
-  simp only [← Category.assoc biprod.fst, ← Category.assoc biprod.snd,
-    ← Preadditive.add_comp, biprod.total, Category.id_comp]
-
 /-- When there are no nonzero morphisms `Y ⟶ X'` and `Y' ⟶ X`, an isomorphism `X ⊞ Y ≅ X' ⊞ Y'` is
 the same as isomorphisms `X ≅ X'` and `Y ≅ Y'` together with any morphism `X ⟶ Y'`: the diagonal
 entries and the entry above the diagonal of its matrix. -/
@@ -42,22 +35,22 @@ noncomputable def isoEquivOfSubsingleton (h : Subsingleton (Y ⟶ X')) (h' : Sub
   toFun e :=
     have he : biprod.inr ≫ e.hom ≫ biprod.fst = 0 := Subsingleton.elim _ _
     have he' : biprod.inr ≫ e.inv ≫ biprod.fst = 0 := Subsingleton.elim _ _
+    have hfst : biprod.fst ≫ biprod.inl ≫ e.hom ≫ biprod.fst = e.hom ≫ biprod.fst :=
+      biprod.hom_ext' _ _ (by simp) (by simp [he])
+    have hfst' : biprod.fst ≫ biprod.inl ≫ e.inv ≫ biprod.fst = e.inv ≫ biprod.fst :=
+      biprod.hom_ext' _ _ (by simp) (by simp [he'])
+    have hinr : biprod.inr ≫ e.hom ≫ biprod.snd ≫ biprod.inr = biprod.inr ≫ e.hom :=
+      biprod.hom_ext _ _ (by simp [he]) (by simp)
+    have hinr' : biprod.inr ≫ e.inv ≫ biprod.snd ≫ biprod.inr = biprod.inr ≫ e.inv :=
+      biprod.hom_ext _ _ (by simp [he']) (by simp)
     ({ hom := biprod.inl ≫ e.hom ≫ biprod.fst
        inv := biprod.inl ≫ e.inv ≫ biprod.fst
-       hom_inv_id := by
-        have := comp_eq_fst_inl_add_snd_inr (biprod.inl ≫ e.hom) (e.inv ≫ biprod.fst)
-        simpa [he'] using this.symm
-       inv_hom_id := by
-        have := comp_eq_fst_inl_add_snd_inr (biprod.inl ≫ e.inv) (e.hom ≫ biprod.fst)
-        simpa [he] using this.symm },
+       hom_inv_id := by simp [hfst']
+       inv_hom_id := by simp [hfst] },
      { hom := biprod.inr ≫ e.hom ≫ biprod.snd
        inv := biprod.inr ≫ e.inv ≫ biprod.snd
-       hom_inv_id := by
-        have := comp_eq_fst_inl_add_snd_inr (biprod.inr ≫ e.hom) (e.inv ≫ biprod.snd)
-        simpa [reassoc_of% he] using this.symm
-       inv_hom_id := by
-        have := comp_eq_fst_inl_add_snd_inr (biprod.inr ≫ e.inv) (e.hom ≫ biprod.snd)
-        simpa [reassoc_of% he'] using this.symm },
+       hom_inv_id := by simp [reassoc_of% hinr]
+       inv_hom_id := by simp [reassoc_of% hinr'] },
      biprod.inl ≫ e.hom ≫ biprod.snd)
   invFun p :=
     { hom := Biprod.ofComponents p.1.hom p.2.2 0 p.2.1.hom

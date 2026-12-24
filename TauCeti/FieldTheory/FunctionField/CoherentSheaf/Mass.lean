@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.FunctionField.CoherentSheaf.Basic
 import TauCeti.CategoryTheory.Aut.Basic
 import TauCeti.CategoryTheory.Functor.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Triangular
+import TauCeti.CategoryTheory.Pi.Basic
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.LocalRing.Card
 import TauCeti.SetTheory.Cardinal.Finite
@@ -105,14 +106,11 @@ end StalkFamily
 field. -/
 private theorem finite_residueField_of_finite_aut {T : ∀ P : Place k F, ModuleCat.{u} P.integers}
     [Finite (T ≅ T)] (P : Place k F) [Nontrivial (T P)] : Finite P.ResidueField := by
-  classical
-  have : Finite (T P ≃ₗ[P.integers] T P) := .of_injective
-    (fun e ↦ Pi.isoMk (update (fun Q ↦ Iso.refl (T Q)) P e.toModuleIso)) fun e e' h ↦ by
-        have h : update (fun Q ↦ Iso.refl (T Q)) P e.toModuleIso P =
-            update (fun Q ↦ Iso.refl (T Q)) P e'.toModuleIso P :=
-          Iso.ext (congrArg (fun f : T ≅ T ↦ f.hom P) h)
-        rw [update_self, update_self] at h
-        exact LinearEquiv.ext fun x ↦ ConcreteCategory.congr_hom (congrArg Iso.hom h) x
+  have : Finite (∀ Q, Aut (T Q)) :=
+    .of_equiv _ (Aut.isoEquiv.symm.trans (Pi.autMulEquiv T).toEquiv)
+  have : Finite (Aut (T P)) := .of_surjective _ (surjective_eval (β := fun Q ↦ Aut (T Q)) P)
+  have : Finite (T P ≃ₗ[P.integers] T P) :=
+    .of_equiv _ (Aut.isoEquiv.trans linearEquivIsoModuleIso.toEquiv.symm)
   exact IsLocalRing.finite_residueField_of_finite_linearEquiv (T P)
 
 /-- If `k` is infinite, a torsion sheaf of positive degree has infinitely many automorphisms. -/
