@@ -54,8 +54,7 @@ theorem quad_le (x : ℝ) (v : TangentSpace 𝓘(ℝ) x) :
 /-- `dx²` is at most `2 ^ 2` times `4 dx²`. -/
 theorem flat_le (x : ℝ) (v : TangentSpace 𝓘(ℝ) x) :
     flat.inner x v v ≤ ((2 : ℝ≥0) : ℝ) ^ 2 * quad.inner x v v := by
-  have h : 0 ≤ flat.inner x v v :=
-    (sq_nonneg _).trans_eq (flat.toRiemannianMetric.seminorm_sq x v)
+  have h : 0 ≤ flat.inner x v v := flat.toRiemannianMetric.inner_self_nonneg x v
   rw [ContMDiffRiemannianMetric.rescale_inner, NNReal.coe_ofNat]
   linarith
 
@@ -81,7 +80,8 @@ theorem norm_mfderiv_id_flat (x : WithMetric flat) :
         (mfderiv 𝓘(ℝ) 𝓘(ℝ) ofWithMetric x))‖ = 1 := by
   refine (norm_toWithMetric_comp_ofWithMetric (f := id)
     (Df := fun x : ℝ ↦ ContinuousLinearMap.id ℝ (TangentSpace 𝓘(ℝ) x)) flat flat x).trans ?_
-  exact mfderivNorm_eq_one (fun _ ↦ rfl) (exists_seminorm_flat_ne_zero _)
+  exact mfderivNorm_eq_one (fun _ ↦ by simp only [ContinuousLinearMap.id_apply, id_eq])
+    (exists_seminorm_flat_ne_zero _)
 
 /-- The identity from `(ℝ, 4 dx²)` to `(ℝ, dx²)` has a differential of norm `1 / 2`. -/
 theorem norm_mfderiv_id_quad (x : WithMetric quad) :
@@ -94,7 +94,7 @@ theorem norm_mfderiv_id_quad (x : WithMetric quad) :
   obtain ⟨v, hv⟩ := exists_seminorm_flat_ne_zero x.ofWithMetric
   refine Seminorm.opNorm_eq_of_forall_apply_eq (fun v ↦ ?_) ⟨v, ?_⟩
   · rw [seminorm_quad, ← mul_assoc, one_div, inv_mul_cancel₀ two_ne_zero, one_mul]
-    rfl
+    simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.id_apply, id_eq]
   · rw [seminorm_quad]
     exact mul_ne_zero two_ne_zero hv
 

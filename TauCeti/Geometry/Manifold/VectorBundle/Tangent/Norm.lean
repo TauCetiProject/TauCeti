@@ -28,8 +28,8 @@ evaluation on the tangent bundle) applies.
   modelled on itself.
 * `TauCeti.isContinuousTangentNorm_const`: any seminorm on `E` comparable with the norm.
 * `TauCeti.isContinuousTangentNorm_norm`: the norms of a continuous Riemannian metric.
-* `TauCeti.isContinuousTangentNorm_seminorm`: the same for a metric given as an argument, with the
-  norms `Bundle.RiemannianMetric.seminorm`.
+* `Bundle.ContMDiffRiemannianMetric.isContinuousTangentNorm_seminorm`: the same for a metric given
+  as an argument, with the norms `Bundle.RiemannianMetric.seminorm`.
 -/
 
 @[expose] public section
@@ -83,7 +83,7 @@ theorem isContinuousTangentNorm_norm [RiemannianBundle fun x : M ↦ TangentSpac
 variable {I M} in
 /-- The norms of a Riemannian metric `g` of any regularity `n`, continuity included, are compatible
 continuous tangent norms. The metric is an argument, not an instance. -/
-theorem isContinuousTangentNorm_seminorm {n : ℕ∞ω}
+theorem _root_.Bundle.ContMDiffRiemannianMetric.isContinuousTangentNorm_seminorm {n : ℕ∞ω}
     (g : ContMDiffRiemannianMetric I n E fun x : M ↦ TangentSpace I x) :
     IsContinuousTangentNorm I M g.toRiemannianMetric.seminorm :=
   g.toContinuousRiemannianMetric.isContinuousFiberNorm_seminorm

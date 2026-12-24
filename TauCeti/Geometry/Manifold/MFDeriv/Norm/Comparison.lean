@@ -25,8 +25,9 @@ If `ν ≤ a • ν₂` and `ν₂' ≤ b • ν'`, then `‖Df‖₂ ≤ a * b 
 (`TauCeti.mfderivNorm_le_mul_mfderivNorm`). If `μ₂` is moreover `μ` weighted by a density `ρ`, then
 the `Lᵖ` norm of `‖Df‖₂` for `μ₂` is at most `C ^ (1 / p) * (a * b)` times that of `‖Df‖` for `μ`
 where `ρ ≤ C`, and, with the reverse bounds on the tangent norms, at least `c ^ (1 / p) / (a * b)`
-times it where `c ≤ ρ`. For `p = ∞` the density factors are `1`, by the conventions `1 / ∞ = 0` and
-`c ^ 0 = 1`.
+times it where `c ≤ ρ`. Each bound assumes that the norm of the differential on its smaller side is
+almost everywhere strongly measurable. For `p = ∞` the density factors are `1`, by the conventions
+`1 / ∞ = 0` and `c ^ 0 = 1`.
 
 ## Main results
 
@@ -39,7 +40,8 @@ times it where `c ≤ ρ`. For `p = ∞` the density factors are `1`, by the con
   below on a measurable set.
 * `TauCeti.exists_forall_eLpNorm_mfderivNorm_le_of_isCompact`: on a compact set `K` on which `f` is
   continuous, any two choices of compatible continuous tangent norms and positive continuous density
-  measures give `Lᵖ` norms that are bounded by multiples of each other, uniformly in `Df`.
+  measures give `Lᵖ` norms that are bounded by multiples of each other, uniformly in the `Df` whose
+  norm on the smaller side is almost everywhere strongly measurable.
 * `TauCeti.memLp_restrict_mfderivNorm_iff_of_isCompact`, `TauCeti.memLpLocM_mfderivNorm_iff`: for
   continuous `f`, whether `‖Df‖` is in `Lᵖ` on a compact set, or locally `Lᵖ`, does not depend on
   the choices.
@@ -88,8 +90,9 @@ private theorem ae_enorm_mfderivNorm_le (h : ∀ᵐ x ∂μ, ν x ≤ a • ν�
   exact ENNReal.ofReal_le_ofReal (mfderivNorm_le_mul_mfderivNorm hν hν' hx hx')
 
 /-- **Upper comparison.** Suppose `μ₂ ≤ C • μ` and, almost everywhere for `μ₂`, `ν x ≤ a • ν₂ x` and
-`ν₂' (f x) ≤ b • ν' (f x)`. Then the `Lᵖ(μ₂)` norm of `‖Df‖` for `ν₂` and `ν₂'` is at most
-`C ^ (1 / p) * (a * b)` times the `Lᵖ(μ)` norm of `‖Df‖` for `ν` and `ν'`. -/
+`ν₂' (f x) ≤ b • ν' (f x)`. If `‖Df‖` for `ν₂` and `ν₂'` is almost everywhere strongly measurable
+for `μ₂`, then its `Lᵖ(μ₂)` norm is at most `C ^ (1 / p) * (a * b)` times the `Lᵖ(μ)` norm of `‖Df‖`
+for `ν` and `ν'`. -/
 theorem eLpNorm_mfderivNorm_le_of_le_smul {C : ℝ≥0∞} (hμ : μ₂ ≤ C • μ)
     (h : ∀ᵐ x ∂μ₂, ν x ≤ a • ν₂ x) (h' : ∀ᵐ x ∂μ₂, ν₂' (f x) ≤ b • ν' (f x))
     (hm : AEStronglyMeasurable (mfderivNorm ν₂ ν₂' f Df) μ₂) :
@@ -117,8 +120,9 @@ theorem memLp_mfderivNorm_of_le_smul {C : ℝ≥0∞} (hC : C ≠ ∞) (hμ : μ
   exact mfderivNorm_le_mul_mfderivNorm hν hν' hx hx'
 
 /-- **Upper comparison for a density.** On a measurable set `s`, let `ρ ≤ C`, `ν x ≤ a • ν₂ x` and
-`ν₂' (f x) ≤ b • ν' (f x)`. Then the `Lᵖ` norm on `s` of `‖Df‖` for `ν₂`, `ν₂'` and the measure
-`ρ μ` is at most `C ^ (1 / p) * (a * b)` times that for `ν`, `ν'` and `μ`. -/
+`ν₂' (f x) ≤ b • ν' (f x)`. If `‖Df‖` for `ν₂` and `ν₂'` is almost everywhere strongly measurable on
+`s` for the measure `ρ μ`, then its `Lᵖ` norm on `s` for `ρ μ` is at most `C ^ (1 / p) * (a * b)`
+times that of `‖Df‖` for `ν`, `ν'` and `μ`. -/
 theorem eLpNorm_mfderivNorm_restrict_withDensity_le {ρ : M → ℝ≥0∞} {C : ℝ≥0∞} {s : Set M}
     (hs : MeasurableSet s) (hρ : ∀ x ∈ s, ρ x ≤ C) (h : ∀ x ∈ s, ν x ≤ a • ν₂ x)
     (h' : ∀ x ∈ s, ν₂' (f x) ≤ b • ν' (f x))
@@ -138,8 +142,9 @@ variable (hν₂ : IsContinuousTangentNorm I M ν₂) (hν₂' : IsContinuousTan
 include hν₂ hν₂'
 
 /-- **Lower comparison.** Suppose `c • μ ≤ μ₂` with `c ≠ 0` and, almost everywhere for `μ`,
-`ν₂ x ≤ a • ν x` and `ν' (f x) ≤ b • ν₂' (f x)`. Then the `Lᵖ(μ₂)` norm of `‖Df‖` for `ν₂` and
-`ν₂'` is at least `c ^ (1 / p) / (a * b)` times the `Lᵖ(μ)` norm of `‖Df‖` for `ν` and `ν'`. -/
+`ν₂ x ≤ a • ν x` and `ν' (f x) ≤ b • ν₂' (f x)`. If `‖Df‖` for `ν` and `ν'` is almost everywhere
+strongly measurable for `μ`, then the `Lᵖ(μ₂)` norm of `‖Df‖` for `ν₂` and `ν₂'` is at least
+`c ^ (1 / p) / (a * b)` times the `Lᵖ(μ)` norm of `‖Df‖` for `ν` and `ν'`. -/
 theorem rpow_div_mul_eLpNorm_mfderivNorm_le_of_smul_le {c : ℝ≥0∞} (hc : c ≠ 0) (hμ : c • μ ≤ μ₂)
     (h : ∀ᵐ x ∂μ, ν₂ x ≤ a • ν x) (h' : ∀ᵐ x ∂μ, ν' (f x) ≤ b • ν₂' (f x))
     (hm : AEStronglyMeasurable (mfderivNorm ν ν' f Df) μ) :
@@ -159,8 +164,9 @@ theorem rpow_div_mul_eLpNorm_mfderivNorm_le_of_smul_le {c : ℝ≥0∞} (hc : c 
         gcongr
 
 /-- **Lower comparison for a density.** On a measurable set `s`, let `c ≤ ρ` with `c ≠ 0`,
-`ν₂ x ≤ a • ν x` and `ν' (f x) ≤ b • ν₂' (f x)`. Then the `Lᵖ` norm on `s` of `‖Df‖` for `ν₂`, `ν₂'`
-and the measure `ρ μ` is at least `c ^ (1 / p) / (a * b)` times that for `ν`, `ν'` and `μ`. -/
+`ν₂ x ≤ a • ν x` and `ν' (f x) ≤ b • ν₂' (f x)`. If `‖Df‖` for `ν` and `ν'` is almost everywhere
+strongly measurable on `s` for `μ`, then the `Lᵖ` norm on `s` of `‖Df‖` for `ν₂`, `ν₂'` and the
+measure `ρ μ` is at least `c ^ (1 / p) / (a * b)` times that for `ν`, `ν'` and `μ`. -/
 theorem rpow_div_mul_eLpNorm_mfderivNorm_restrict_le {ρ : M → ℝ≥0∞} {c : ℝ≥0∞} (hc : c ≠ 0)
     {s : Set M} (hs : MeasurableSet s) (hρ : ∀ x ∈ s, c ≤ ρ x) (h : ∀ x ∈ s, ν₂ x ≤ a • ν x)
     (h' : ∀ x ∈ s, ν' (f x) ≤ b • ν₂' (f x))
@@ -202,8 +208,9 @@ include hμ hμ₂
 
 /-- **Comparison on compact sets.** Let `f` be continuous on the compact set `K`. For any two
 choices of compatible continuous tangent norms on `M` and `N` and of positive continuous density
-measures on `M`, the `Lᵖ` norm of `‖Df‖` on `K` for the second choice is at most a constant multiple
-of that for the first, with a constant that does not depend on `Df`. -/
+measures on `M` there is a constant `A` such that, for every `Df` whose norm `‖Df‖` for the second
+choice is almost everywhere strongly measurable on `K`, the `Lᵖ` norm of `‖Df‖` on `K` for the
+second choice is at most `A` times that for the first. -/
 theorem exists_forall_eLpNorm_mfderivNorm_le_of_isCompact {K : Set M} (hK : IsCompact K)
     (hf : ContinuousOn f K) (p : ℝ≥0∞) :
     ∃ A : ℝ≥0, ∀ Df : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (f x),

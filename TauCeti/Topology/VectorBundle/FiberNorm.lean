@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 public import Mathlib.Topology.VectorBundle.Riemannian
 public import TauCeti.Analysis.Normed.Module.Seminorm.Comparison
+public import TauCeti.Topology.VectorBundle.Riemannian.Basic
 public import TauCeti.Topology.VectorBundle.Trivialization
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Continuous fibre norms on a vector bundle
@@ -43,10 +45,8 @@ infinite-dimensional Banach space; no smoothness and no inner product is require
 * `TauCeti.isContinuousFiberNorm_trivial`: the norm of `F` on the trivial bundle.
 * `TauCeti.isContinuousFiberNorm_norm`: the norms of a continuous Riemannian bundle
   (`IsContinuousRiemannianBundle`).
-* `Bundle.RiemannianMetric.seminorm`: the norms `v ↦ √(g v v)` of a Riemannian metric `g`, which is
-  an argument and not an instance, so that two metrics on one bundle can be compared
-  (`Bundle.RiemannianMetric.seminorm_le_smul_iff`). For a continuous metric they form a continuous
-  fibre norm (`Bundle.ContinuousRiemannianMetric.isContinuousFiberNorm_seminorm`).
+* `Bundle.ContinuousRiemannianMetric.isContinuousFiberNorm_seminorm`: the same for a continuous
+  Riemannian metric given as an argument, with the norms `Bundle.RiemannianMetric.seminorm`.
 -/
 
 @[expose] public section
@@ -188,16 +188,10 @@ theorem exists_eventually_le_smul {ν' : ∀ b, Seminorm ℝ (E b)}
 most a constant multiple of any other. Exchanging the two norms gives the reverse bound. -/
 theorem exists_forall_le_smul_of_isCompact {ν' : ∀ b, Seminorm ℝ (E b)}
     (hν' : IsContinuousFiberNorm F E ν') {K : Set B} (hK : IsCompact K) :
-    ∃ a : ℝ≥0, ∀ b ∈ K, ν b ≤ a • ν' b := by
-  refine hK.induction_on (p := fun s ↦ ∃ a : ℝ≥0, ∀ b ∈ s, ν b ≤ a • ν' b) ⟨0, by simp⟩
-    (fun s t hst ⟨a, ha⟩ ↦ ⟨a, fun b hb ↦ ha b (hst hb)⟩) ?_ fun b _ ↦ ?_
-  · rintro s t ⟨a, ha⟩ ⟨a', ha'⟩
-    refine ⟨max a a', fun b hb v ↦ ?_⟩
-    obtain hb | hb := hb
-    · exact (ha b hb v).trans (by simp only [smul_apply]; gcongr; exact le_max_left _ _)
-    · exact (ha' b hb v).trans (by simp only [smul_apply]; gcongr; exact le_max_right _ _)
-  · obtain ⟨a, ha⟩ := hν.exists_eventually_le_smul hν' b
-    exact ⟨_, mem_nhdsWithin_of_mem_nhds ha, a, fun _ h ↦ h⟩
+    ∃ a : ℝ≥0, ∀ b ∈ K, ν b ≤ a • ν' b :=
+  hK.exists_forall_of_forall_exists_eventually (r := (· ≤ ·)) (p := fun a b ↦ ν b ≤ a • ν' b)
+    (fun _ _ hab _ h v ↦ (h v).trans (by simp only [smul_apply]; gcongr))
+    fun b _ ↦ (hν.exists_eventually_le_smul hν' b).imp fun _ h ↦ nhdsWithin_le_nhds h
 
 /-- Evaluation of a continuous fibre norm is continuous on the total space. -/
 theorem continuous_totalSpace : Continuous fun p : TotalSpace F E ↦ ν p.proj p.snd := by
@@ -356,50 +350,16 @@ section RiemannianMetric
 variable {B : Type*} {E : B → Type*} [∀ b, TopologicalSpace (E b)] [∀ b, AddCommGroup (E b)]
   [∀ b, Module ℝ (E b)] [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)]
 
-namespace RiemannianMetric
-
-/-- The norm `v ↦ √(g v v)` of a Riemannian metric `g` on the fibre at `b`. The metric is an
-argument and not an instance, so that several metrics can be used on one bundle. -/
-noncomputable def seminorm (g : RiemannianMetric E) (b : B) : Seminorm ℝ (E b) :=
-  letI : RiemannianBundle E := ⟨g⟩
-  normSeminorm ℝ (E b)
-
-/-- The square of the norm of a Riemannian metric is its quadratic form. -/
-theorem seminorm_sq (g : RiemannianMetric E) (b : B) (v : E b) :
-    g.seminorm b v ^ 2 = g.inner b v v :=
-  letI : RiemannianBundle E := ⟨g⟩
-  (real_inner_self_eq_norm_sq v).symm
-
-/-- The norm of a Riemannian metric is the square root of its quadratic form. -/
-theorem seminorm_apply (g : RiemannianMetric E) (b : B) (v : E b) :
-    g.seminorm b v = √(g.inner b v v) := by
-  rw [← seminorm_sq, Real.sqrt_sq (apply_nonneg _ _)]
-
-/-- The norms of two Riemannian metrics compare by `a` exactly when their quadratic forms compare
-by `a ^ 2`. -/
-theorem seminorm_le_smul_iff {g g' : RiemannianMetric E} {b : B} {a : ℝ≥0} :
-    g'.seminorm b ≤ a • g.seminorm b ↔ ∀ v, g'.inner b v v ≤ (a : ℝ) ^ 2 * g.inner b v v := by
-  refine forall_congr' fun v ↦ ?_
-  rw [← seminorm_sq, ← seminorm_sq, ← mul_pow]
-  exact (pow_le_pow_iff_left₀ (apply_nonneg _ _)
-    (mul_nonneg a.coe_nonneg (apply_nonneg _ _)) two_ne_zero).symm
-
-/-- For the metric installed as the `RiemannianBundle` instance, `Bundle.RiemannianMetric.seminorm`
-is the norm of the fibre. -/
-@[simp]
-theorem seminorm_riemannianBundle [h : RiemannianBundle E] (b : B) :
-    h.g.seminorm b = normSeminorm ℝ (E b) := by
-  rfl
-
-end RiemannianMetric
-
 /-- The norms of a continuous Riemannian metric form a continuous fibre norm. -/
 theorem ContinuousRiemannianMetric.isContinuousFiberNorm_seminorm [TopologicalSpace B]
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace (TotalSpace F E)]
     [FiberBundle F E] [VectorBundle ℝ F E] (g : ContinuousRiemannianMetric F E) :
-    TauCeti.IsContinuousFiberNorm F E g.toRiemannianMetric.seminorm :=
-  letI : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
-  TauCeti.isContinuousFiberNorm_norm F E
+    TauCeti.IsContinuousFiberNorm F E g.toRiemannianMetric.seminorm := by
+  let _ : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
+  have h : g.toRiemannianMetric.seminorm = fun b ↦ normSeminorm ℝ (E b) :=
+    funext fun b ↦ RiemannianMetric.seminorm_riemannianBundle b
+  rw [h]
+  exact TauCeti.isContinuousFiberNorm_norm F E
 
 end RiemannianMetric
 

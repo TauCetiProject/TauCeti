@@ -305,8 +305,7 @@ theorem IsPositiveDensityMeasure.exists_restrict_le_smul_of_isCompact [FiniteDim
     refine (withDensity_mono (g := fun _ ↦ ENNReal.ofReal (r x + 1)) <|
       ae_restrict_of_forall_mem hVo.measurableSet fun z hz ↦
         ENNReal.ofReal_le_ofReal (hV hz).2.le).trans_eq ?_
-    rw [withDensity_const]
-    rfl
+    rw [withDensity_const, ENNReal.ofReal, Measure.coe_nnreal_smul]
 
 /-- **Comparison of density measures.** On a second countable manifold, any two positive
 continuous density measures differ by a strictly positive continuous weight: `μ' = ρ μ`. -/
