@@ -243,7 +243,8 @@ def equivRelativeExactK0 :
 `TauCeti.KZero.Relative.equivRelativeExactK0_of`. -/
 theorem equivRelativeExactK0_apply (z : Relative f) :
     equivRelativeExactK0 f z = RelativeExactK0.fromRelativeK0.{u} _ _ z :=
-  RelativeExactK0.fromRelativeK0Equiv_apply.{u} _ z
+  RelativeExactK0.fromRelativeK0Equiv_apply.{u}
+    (finiteProjectiveModulesExactStructure_nonempty_splitting_of_conflation Rᵐᵒᵖ) z
 
 /-- The isomorphism of `K₀(f)` with Weibel's presentation is the identity on triples. -/
 @[simp]

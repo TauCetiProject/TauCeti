@@ -130,10 +130,10 @@ section Conflation
 /-- An isomorphism of triples followed by the map to a zero triple is a conflation. -/
 private lemma isConflation_of_iso_of_isZero {x y z : T ⊡ T} (e : x ≅ y) (hz : IsZero z) :
     IsConflation E (ShortComplex.mk e.hom (0 : y ⟶ z) comp_zero) :=
-  ⟨E.conflation_of_splitting (.ofIsIsoOfIsZero _ (inferInstanceAs (IsIso ((π₁ T T).map e.hom)))
-      (isZero_iff.1 hz).1),
-    E.conflation_of_splitting (.ofIsIsoOfIsZero _ (inferInstanceAs (IsIso ((π₂ T T).map e.hom)))
-      (isZero_iff.1 hz).2)⟩
+  ⟨E.conflation_of_splitting (.ofIsIsoOfIsZero _ (by dsimp; infer_instance)
+      (by simpa using (isZero_iff.1 hz).1)),
+    E.conflation_of_splitting (.ofIsIsoOfIsZero _ (by dsimp; infer_instance)
+      (by simpa using (isZero_iff.1 hz).2))⟩
 
 variable (E) [PreservesBinaryBiproducts T] in
 /-- A direct sum of triples is a conflation: `x ⟶ x ⊞ y ⟶ y` is componentwise the biproduct
