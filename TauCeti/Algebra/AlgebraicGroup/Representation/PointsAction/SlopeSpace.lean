@@ -51,8 +51,9 @@ namespace TauCeti
 
 section Subcomodule
 
-variable {E L H V : Type*} [Field E] [Field L] [Algebra E L] [Ring H] [Bialgebra E H]
-  [AddCommGroup V] [Module E V] [Comodule E H V] {σ : L →ₐ[E] L} {b : WithConv (H →ₐ[E] L)} {π : L}
+variable {E L H V : Type*} [Field E] [Field L] [Algebra E L] [Ring H] [Algebra E H]
+  [Coalgebra E H] [AddCommMonoid V] [Module E V] [Comodule E H V] {σ : L →ₐ[E] L}
+  {b : WithConv (H →ₐ[E] L)} {π : L}
 
 /-- **Reduction to finite-dimensional representations.** If the slope spaces of `b ∘ (σ ⊗ id)` span
 `L ⊗[E] N` for every finite-dimensional subrepresentation `N` of `V`, then they span `L ⊗[E] V`. -/

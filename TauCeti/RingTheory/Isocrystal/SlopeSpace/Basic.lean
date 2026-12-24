@@ -8,10 +8,10 @@ module
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
-import Mathlib.Data.List.Sort
 import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.Order.Monotone.FiberCard
 import TauCeti.RingTheory.Valuation.ZPow
 
 /-!
@@ -183,10 +183,9 @@ theorem apply_apply_mem_slopeSpace_add (hσπ : σ π = π) (hπ : π ≠ 0) (B 
   -- Pass to the common period `r * s`.
   obtain ⟨c, hc, hx⟩ := exists_iterate_eq_zpow_smul_of_dvd hσπ (dvd_mul_right r s) ha hx
   obtain ⟨d, hd, hy⟩ := exists_iterate_eq_zpow_smul_of_dvd hσπ (dvd_mul_left s r) hb hy
+  have hsemi : Semiconj (fun p : V × W ↦ B p.1 p.2) (Prod.map Φ Ψ) Θ := fun p ↦ hB p.1 p.2
   have hiter (n : ℕ) : Θ^[n] (B x y) = B (Φ^[n] x) (Ψ^[n] y) := by
-    induction n with
-    | zero => rfl
-    | succ n ih => rw [iterate_succ_apply', ih, ← hB, iterate_succ_apply', iterate_succ_apply']
+    simpa only [Prod.map_iterate, Prod.map_apply] using (hsemi.iterate_right n (x, y)).symm
   refine mem_slopeSpace_of_iterate_eq (a := c + d) (Nat.mul_pos hr hs)
     (by rw [Int.cast_add, hc, hd, mul_add]) ?_
   rw [hiter, hx, hy, B.map_smul₂, map_smul, smul_smul, zpow_add₀ hπ]
@@ -337,8 +336,7 @@ theorem HasNewtonSlopes.finrank_slopeSpace [Fintype ι] (hv : ∀ x, v (σ x) = 
     finrank L (Φ.slopeSpace π q) = Finset.card {i | s i = q} := by
   obtain ⟨e, r, a, hr, ha, he⟩ := hasNewtonSlopes_iff.1 h
   rw [slopeSpace_eq_span_image hv hπ hvπ e fun i ↦ ⟨r, a i, hr, ha i, he i⟩,
-    e.linearIndependent.finrank_span_image,
-    ← Set.ncard_coe_finset, Finset.coe_filter_univ]
+    e.linearIndependent.finrank_span_image, ← Set.ncard_coe_finset, Finset.coe_filter_univ]
 
 /-- **Uniqueness of Newton slopes.** If `σ` preserves a valuation `v`, and `v π` is neither `0` nor
 `1`, any two tuples of Newton slopes of `Φ` take every value with the same multiplicity. -/
@@ -350,15 +348,11 @@ theorem HasNewtonSlopes.card_filter_eq [Fintype ι] {κ : Type*} [Fintype κ]
 
 /-- **Uniqueness of decreasing Newton slopes.** If `σ` preserves a valuation `v`, and `v π` is
 neither `0` nor `1`, then `Φ` has at most one decreasing tuple of Newton slopes. -/
-theorem HasNewtonSlopes.eq_of_antitone (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1)
-    {n : ℕ} {s t : Fin n → ℚ} (hs : Φ.HasNewtonSlopes π s) (ht : Φ.HasNewtonSlopes π t)
-    (hs' : Antitone s) (ht' : Antitone t) : s = t := by
-  have hm : Multiset.map s Finset.univ.val = Multiset.map t Finset.univ.val := by
-    ext q
-    simp_rw [Multiset.count_map, eq_comm (a := q)]
-    exact hs.card_filter_eq hv hπ hvπ ht q
-  rw [Fin.univ_val_map, Fin.univ_val_map, Multiset.coe_eq_coe] at hm
-  exact List.ofFn_injective (hm.eq_of_sortedGE hs'.sortedGE_ofFn ht'.sortedGE_ofFn)
+theorem HasNewtonSlopes.eq_of_antitone [Finite ι] [LinearOrder ι] (hv : ∀ x, v (σ x) = v x)
+    (hπ : π ≠ 0) (hvπ : v π ≠ 1) {s t : ι → ℚ} (hs : Φ.HasNewtonSlopes π s)
+    (ht : Φ.HasNewtonSlopes π t) (hs' : Antitone s) (ht' : Antitone t) : s = t :=
+  have := Fintype.ofFinite ι
+  hs'.eq_of_card_filter_eq ht' (hs.card_filter_eq hv hπ hvπ ht)
 
 end Independence
 

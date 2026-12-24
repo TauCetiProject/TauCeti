@@ -149,6 +149,8 @@ private theorem lTensor_newtonAlgHom_coact (hπ : π ≠ 0) (hσπ : σ π = π)
       (Comodule.matrixCoefficientHom (C := H) φ) b) hx
   have hν := newtonAlgHom_apply_of_mem hπ hσπ h hmem
   rw [Comodule.counit_matrixCoefficient] at hν
+  -- The contraction of `(id ⊗ ν)(ρ x)` with `φ` is `ν` of that matrix coefficient: the maps `ν` and
+  -- `φ` act on different factors, so `φ` may be applied first.
   rw [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor,
     LinearMap.comp_apply, LinearMap.lid_lTensor_apply, AlgHom.toLinearMap_apply,
     LinearMap.rTensor_def, ← Comodule.matrixCoefficient_def, hν]
@@ -241,36 +243,30 @@ theorem eq_newtonHom {ν : L ⊗[E] H →ₐc[L] CoordinateRing L}
   rw [hx', newtonHom_apply_of_mem hπ hσπ h hx]
   simp
 
-/-- **Functoriality of the Newton morphism**, on elements: for a morphism `f` of coordinate rings,
-that is, a homomorphism of affine groups in the opposite direction, the Newton morphism of the image
-`b ∘ f` of `b` is the composite of the Newton morphism of `b` with the scalar extension of `f`. -/
-theorem newtonHom_mapDomain_apply {H' : Type*} [Semiring H'] [Bialgebra E H'] (f : H' →ₐc[E] H)
-    (h' : DirectSum.IsInternal
-      ((Comodule.semilinearEndOfPoint H' σ (BialgHom.mapDomain f b)).slopeSpace π))
-    (x : L ⊗[E] H') :
-    newtonHom hπ hσπ h' x = newtonHom hπ hσπ h (f.toLinearMap.baseChange L x) := by
-  let F := Bialgebra.TensorProduct.map (BialgHom.id L L) f
-  have hF : F.toLinearMap = f.toLinearMap.baseChange L :=
-    DFunLike.coe_injective (BialgHom.coe_tensorProduct_map_id f)
-  rw [← hF]
-  refine LinearMap.congr_fun (f := (newtonHom hπ hσπ h').toLinearMap)
-    (g := ((newtonHom hπ hσπ h).comp F).toLinearMap)
-    (Submodule.hom_ext_of_iSup_eq_top h'.submodule_iSup_eq_top fun q x hx ↦ ?_) x
-  have hx' := LinearMap.map_mem_slopeSpace _ (f.baseChange_semilinearEndOfPoint_regular σ b) hx
-  rw [← hF] at hx'
-  refine (newtonHom_apply_of_mem hπ hσπ h' hx).trans
-    (Eq.trans ?_ (newtonHom_apply_of_mem hπ hσπ h hx').symm)
-  exact congrArg _ (CoalgHomClass.counit_comp_apply F x).symm
-
-/-- **Functoriality of the Newton morphism**, as an equality of morphisms of bialgebras. -/
+/-- **Functoriality of the Newton morphism**: for a morphism `f` of coordinate rings, that is, a
+homomorphism of affine groups in the opposite direction, the Newton morphism of the image `b ∘ f` of
+`b` is the composite of the Newton morphism of `b` with the scalar extension of `f`. -/
 theorem newtonHom_comp_map {H' : Type*} [Semiring H'] [Bialgebra E H'] (f : H' →ₐc[E] H)
     (h' : DirectSum.IsInternal
       ((Comodule.semilinearEndOfPoint H' σ (BialgHom.mapDomain f b)).slopeSpace π)) :
     (newtonHom hπ hσπ h).comp (Bialgebra.TensorProduct.map (BialgHom.id L L) f) =
       newtonHom hπ hσπ h' := by
-  refine BialgHom.ext fun x ↦ ?_
-  rw [newtonHom_mapDomain_apply hπ hσπ h f h', BialgHom.comp_apply]
-  exact congrArg _ (congrFun (BialgHom.coe_tensorProduct_map_id f) x)
+  refine Submodule.hom_ext_of_iSup_eq_top h'.submodule_iSup_eq_top fun q x hx ↦ ?_
+  have hx' := LinearMap.map_mem_slopeSpace _ (f.baseChange_semilinearEndOfPoint_regular σ b) hx
+  have hf : f.toLinearMap = (f : H' →ₗ[E] H) := LinearMap.ext (BialgHom.toCoalgHom_apply f)
+  rw [hf, ← BialgHom.coe_tensorProduct_map_id] at hx'
+  rw [BialgHom.comp_apply, newtonHom_apply_of_mem hπ hσπ h hx', newtonHom_apply_of_mem hπ hσπ h' hx,
+    CoalgHomClass.counit_comp_apply]
+
+/-- **Functoriality of the Newton morphism**, on elements. -/
+theorem newtonHom_mapDomain_apply {H' : Type*} [Semiring H'] [Bialgebra E H'] (f : H' →ₐc[E] H)
+    (h' : DirectSum.IsInternal
+      ((Comodule.semilinearEndOfPoint H' σ (BialgHom.mapDomain f b)).slopeSpace π))
+    (x : L ⊗[E] H') :
+    newtonHom hπ hσπ h' x = newtonHom hπ hσπ h (f.toLinearMap.baseChange L x) := by
+  have hf : f.toLinearMap = (f : H' →ₗ[E] H) := LinearMap.ext (BialgHom.toCoalgHom_apply f)
+  rw [← newtonHom_comp_map hπ hσπ h f h', BialgHom.comp_apply, BialgHom.coe_tensorProduct_map_id,
+    hf]
 
 /-- The Newton morphism of the unit point is the trivial homomorphism. -/
 theorem newtonHom_one
@@ -322,7 +318,9 @@ private theorem mapValue_mul_newtonHom_apply (γ : WithConv (L ⊗[E] H →ₐ[L
   have hν : (newtonHom hπ hσπ h).toCoalgHom.toLinearMap = ν.toLinearMap :=
     LinearMap.ext (BialgHom.toCoalgHom_apply _)
   rw [Comodule.baseChange_self, Comodule.instSelf_coact, hν, ← LinearMap.lTensor_def] at hw
-  -- By definition of the convolution product, `γ ν` is `γ ⊗ ν` after the comultiplication.
+  -- By definition of the convolution product, `γ ν` is `γ ⊗ ν` after the comultiplication, followed
+  -- by the multiplication, which on `L ⊗ L[ℚ]` is the scalar action. Here `γ ⊗ ν` is written as
+  -- `(γ ⊗ id) ∘ (id ⊗ ν)`, so that `hw` applies.
   have hmul : (AlgHom.mapValue (Algebra.ofId L (CoordinateRing L)) γ * toConv ν).ofConv x =
       TensorProduct.lid L _ (γ.ofConv.toLinearMap.rTensor _
         (ν.toLinearMap.lTensor _ (Coalgebra.comul (R := L) x))) := by

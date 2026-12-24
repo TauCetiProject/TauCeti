@@ -180,14 +180,15 @@ theorem HasNewtonSlopes.exists_linearEquiv_iff_card_filter_eq (hv : ∀ x, v (σ
     rw [occCount_eq_card_filter, occCount_eq_card_filter, h q]
   exact hΦ.exists_linearEquiv hπ hσπ hσ (hε ▸ hΨ.comp_equiv ε)
 
+omit [Fintype ι] in
 /-- **Classification by Newton vectors.** Let `σ` be a ring endomorphism of a field that has
 elements of every minimal period `n ≥ 1` and preserves a valuation `v`, and let `π ≠ 0` be fixed by
 `σ` with `v π ≠ 1`. Two `σ`-semilinear maps with decreasing tuples `s` and `t` of Newton slopes are
 isomorphic exactly when `s = t`. -/
 theorem HasNewtonSlopes.exists_linearEquiv_iff_eq_of_antitone (hv : ∀ x, v (σ x) = v x)
     (hπ : π ≠ 0) (hvπ : v π ≠ 1) (hσπ : σ π = π) (hσ : ∀ n ≠ 0, ∃ c, minimalPeriod σ c = n)
-    {n : ℕ} {s t : Fin n → ℚ} (hs : Antitone s) (ht : Antitone t) (hΦ : Φ.HasNewtonSlopes π s)
-    (hΨ : Ψ.HasNewtonSlopes π t) :
+    [Finite ι] [LinearOrder ι] {s t : ι → ℚ} (hs : Antitone s) (ht : Antitone t)
+    (hΦ : Φ.HasNewtonSlopes π s) (hΨ : Ψ.HasNewtonSlopes π t) :
     (∃ g : V ≃ₗ[L] W, ∀ x, g (Φ x) = Ψ (g x)) ↔ s = t :=
   ⟨fun ⟨g, hg⟩ ↦ (hΦ.of_linearEquiv g hg).eq_of_antitone hv hπ hvπ hΨ hs ht,
     fun h ↦ hΦ.exists_linearEquiv hπ hσπ hσ (h ▸ hΨ)⟩
