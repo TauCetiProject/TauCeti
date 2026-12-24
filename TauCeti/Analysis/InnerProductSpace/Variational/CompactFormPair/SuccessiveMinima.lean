@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Variational.CourantFischer
 import TauCeti.Analysis.InnerProductSpace.LaxMilgram
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
 import TauCeti.Analysis.InnerProductSpace.OrthonormalSplitting
+import TauCeti.Analysis.Normed.Operator.Compact.Finite.Codimension
 
 /-!
 # Successive Rayleigh minima and the ordered eigenbasis of a compact form pair
@@ -53,6 +54,11 @@ when `H` is infinite dimensional and `TauCeti.CompactFormPair.exists_ordered_eig
 is finite dimensional. The first, indexed by `ℕ`, discharges the eigenbasis hypothesis of
 Courant–Fischer: the successive minima are the min–max values
 (`TauCeti.CompactFormPair.IsSuccessiveMinima.energy_eq_rayleighMinMax`).
+
+In both cases only finitely many of the min–max values `rayleighMinMax ⊤ n`, for `n + 1` at most the
+dimension of `V`, lie below any given bound
+(`TauCeti.CompactFormPair.exists_forall_le_rayleighMinMax_top`). This needs no completeness: `j` is
+small on a subspace of finite codimension.
 
 ## References
 
@@ -417,6 +423,39 @@ theorem exists_ordered_eigenbasis_fin [FiniteDimensional 𝕜 H] :
   obtain ⟨u, hu⟩ := P.exists_isSuccessiveMinima_fin
   exact ⟨hu.orthonormalBasis, u, fun i ↦ P.energy (u i), by simp, hu.monotone_energy,
     hu.mem_formEigenspace⟩
+
+variable (P) in
+/-- **All but finitely many min–max values exceed a given bound.** For every real `c` there is `N`
+such that `c ≤ rayleighMinMax ⊤ n` for every `n ≥ N` for which `V` has an `(n + 1)`-dimensional
+submodule; for the other `n` the min–max value is the junk value `0`. Completeness of `V` and `H`
+is not needed. When both are complete these min–max values are the eigenvalues of the pair. -/
+theorem exists_forall_le_rayleighMinMax_top (c : ℝ) :
+    ∃ N, ∀ n ≥ N, (∃ M : Submodule 𝕜 V, Module.finrank 𝕜 M = n + 1) →
+      c ≤ P.rayleighMinMax ⊤ n := by
+  obtain ⟨c₀, hc₀, ω, h⟩ := P.exists_mul_norm_sq_le_energy_add
+  -- `j` is small on a subspace `W` of finite codimension, so `c ‖j u‖² ≤ q(u)` there. A submodule
+  -- of dimension greater than the codimension of `W` meets `W` outside `0`.
+  have hK : 0 < |c + ω| + 1 := by positivity
+  obtain ⟨W, -, hW, hjW⟩ :=
+    P.isCompactOperator.exists_finiteDimensional_quotient_norm_comp_subtype_le
+      (Real.sqrt_pos.2 (div_pos hc₀ hK))
+  refine ⟨Module.finrank 𝕜 (V ⧸ W), fun n hn ⟨M₀, hM₀⟩ ↦
+    le_rayleighMinMax ⟨M₀, le_top, hM₀⟩ fun M _ hM ↦ ?_⟩
+  have : FiniteDimensional 𝕜 M := Module.finite_of_finrank_pos (by omega)
+  obtain ⟨u, hu, hu0⟩ := exists_mem_ne_zero_of_ne_bot
+    (LinearMap.ker_ne_bot_of_finrank_lt (f := W.mkQ ∘ₗ M.subtype) (by omega))
+  have huW : (u : V) ∈ W := by simpa using hu
+  have hu0' : (u : V) ≠ 0 := fun h ↦ hu0 (Subtype.ext h)
+  refine ⟨u, u.property, hu0', (le_div_iff₀ (pow_pos (P.norm_inclusion_pos hu0') 2)).2 ?_⟩
+  have hju : ‖P.inclusion u‖ ≤ √(c₀ / (|c + ω| + 1)) * ‖(u : V)‖ :=
+    (P.inclusion.comp W.subtypeL).le_of_opNorm_le hjW ⟨u, huW⟩
+  have hsq : (|c + ω| + 1) * ‖P.inclusion u‖ ^ 2 ≤ c₀ * ‖(u : V)‖ ^ 2 := by
+    have h2 := pow_le_pow_left₀ (norm_nonneg _) hju 2
+    rw [mul_pow, Real.sq_sqrt (by positivity), div_mul_eq_mul_div, le_div_iff₀' hK] at h2
+    exact h2
+  have hle : (c + ω) * ‖P.inclusion u‖ ^ 2 ≤ (|c + ω| + 1) * ‖P.inclusion u‖ ^ 2 :=
+    mul_le_mul_of_nonneg_right ((le_abs_self _).trans (lt_add_one _).le) (sq_nonneg _)
+  linarith [h u]
 
 end CompactFormPair
 
