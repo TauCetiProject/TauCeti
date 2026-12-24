@@ -25,9 +25,9 @@ only for the star `K_{1,n-1}`.
 
 ## Main results
 
-* `SimpleGraph.largestEigenvalue_le_card_sub_one`,
-  `SimpleGraph.largestEigenvalue_eq_card_sub_one_iff`: every graph on `n ≥ 1` vertices, connected
-  or not, has `θ₁ ≤ n - 1`, with equality only for `Kₙ`.
+* `SimpleGraph.largestEigenvalue_eq_card_sub_one_iff`: among all graphs on `n ≥ 1` vertices,
+  connected or not, only `Kₙ` attains the bound `θ₁ ≤ n - 1`
+  (`SimpleGraph.largestEigenvalue_le_card_sub_one`).
 * `SimpleGraph.Connected.largestEigenvalue_bounds`: both bounds for connected graphs, with the
   equality cases.
 * `SimpleGraph.IsTree.le_largestEigenvalue`, `SimpleGraph.IsTree.largestEigenvalue_le`: the two
@@ -58,11 +58,6 @@ namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V] {G : SimpleGraph V}
   [DecidableRel G.Adj]
-
-variable (G) in
-/-- The index of a graph on `n` vertices is at most `n - 1`. -/
-theorem largestEigenvalue_le_card_sub_one : G.largestEigenvalue ≤ Fintype.card V - 1 :=
-  (largestEigenvalue_mono le_top).trans_eq largestEigenvalue_top
 
 /-- The complete graph is the only graph on `n` vertices with index `n - 1`. -/
 theorem largestEigenvalue_eq_card_sub_one_iff :
