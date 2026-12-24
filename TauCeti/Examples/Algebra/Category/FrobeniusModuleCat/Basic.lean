@@ -191,9 +191,8 @@ example {K L : Type u} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
     (extendRestrictScalarsAdj _ h).unit.app M ≫ (restrictExtendScalarsTraceAdj h).counit.app M =
       0 := by
   rw [extendRestrictScalarsAdj_unit_app_comp_restrictExtendScalarsTraceAdj_counit_app]
-  refine hom_ext (ModuleCat.hom_ext (LinearMap.ext fun m ↦ ?_))
-  rw [nsmul_hom_f, zero_hom_f, ModuleCat.hom_nsmul, LinearMap.smul_apply,
-    ← Nat.cast_smul_eq_nsmul K, (CharP.cast_eq_zero_iff K p _).mpr hp, zero_smul,
-    ModuleCat.hom_zero, LinearMap.zero_apply]
+  have hd : (Module.finrank K L : K) = 0 := (CharP.cast_eq_zero_iff K p _).mpr hp
+  ext m
+  simp [← Nat.cast_smul_eq_nsmul K, hd]
 
 end TraceZero
