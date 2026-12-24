@@ -131,17 +131,10 @@ theorem sub_card_mul_mul_sum_sq_le_dotProduct_mulVec {S T : Matrix m m R} {c δ 
   have hδ : 0 ≤ δ := (abs_nonneg _).trans (hST i₀ i₀)
   -- The perturbation `x ⬝ᵥ (T - S) *ᵥ x` is at most `δ (∑ᵢ |xᵢ|)² ≤ |m| δ ∑ᵢ xᵢ²` in size.
   have habs : |x ⬝ᵥ (T - S) *ᵥ x| ≤ δ * (∑ i, |x i|) ^ 2 := by
-    calc |x ⬝ᵥ (T - S) *ᵥ x| = |∑ i, ∑ j, x i * ((T - S) i j * x j)| := by
-          simp only [dotProduct, mulVec, Finset.mul_sum]
-      _ ≤ ∑ i, ∑ j, |x i| * (δ * |x j|) := by
-          refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-          refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
-          rw [abs_mul, abs_mul, Matrix.sub_apply]
-          gcongr
-          exact hST i j
-      _ = δ * (∑ i, |x i|) ^ 2 := by
-          simp only [sq, Finset.sum_mul, Finset.mul_sum]
-          exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+    refine (abs_dotProduct_mulVec_le_of_abs_le (T - S) (B := of fun _ _ ↦ δ)
+      (fun i j ↦ by simpa only [Matrix.sub_apply, of_apply] using hST i j) x x).trans_eq ?_
+    simp only [sq, Finset.sum_mul, Finset.mul_sum, mulVec, dotProduct, of_apply]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
   have hcs : (∑ i, |x i|) ^ 2 ≤ Fintype.card m * ∑ i, x i ^ 2 := by
     simpa only [sq_abs, Finset.card_univ] using
       sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun i ↦ |x i|)
