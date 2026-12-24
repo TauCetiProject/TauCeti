@@ -25,8 +25,10 @@ given ball around `0`, with `∫ Φ = 1`, `∫ ψ = 0` and `∫ θ = 0`, such th
 for all `c ≠ 0` and all Schwartz functions `f`
 (`TauCeti.exists_convolution_dilate_two_mul_sub_eq`). Summed over the scales `c = 2 ^ j`, it
 writes `Φ_{2 ^ J} ⋆ f - Φ_{2 ^ (-J)} ⋆ f` as a finite sum of terms `θ_{2 ^ j} ⋆ (ψ_{2 ^ j} ⋆ f)`.
-The proof of the `T(1)` theorem splits the operator with this formula; the compact supports let the
-weak boundedness property be applied to the pieces.
+Such a decomposition can be used in proofs of the `T(1)` theorem: applied to both arguments of a
+bilinear form on Schwartz functions, it splits the form into pieces at each dyadic scale, and the
+compact supports of the factors are what the weak boundedness property
+(`TauCeti.HasWeakBoundedness`) requires.
 
 The formula is algebraic. Let `P x = 3 x ^ 2 - 2 x ^ 3`, so that
 `P q - P p = (3 (p + q) - 2 (p ^ 2 + p q + q ^ 2)) (q - p)`. With convolution as the product,
@@ -85,11 +87,11 @@ theorem convolution_dilate_mul_sub_eq (φ : 𝓢(E, ℂ)) {a c : ℝ} (ha : a �
   · -- The Fourier transform is injective and turns convolutions into products.
     refine (FourierTransform.fourierCLE ℂ 𝓢(E, F)).injective (SchwartzMap.ext fun ξ ↦ ?_)
     have h : 𝓕 χ (c⁻¹ • ξ) = 𝓕 φ ((a * c)⁻¹ • ξ) := by
-      rw [show χ = |a ^ finrank ℝ E| • φ.dilate ha from rfl, fourier_abs_smul_dilate_apply,
-        smul_smul, mul_inv]
+      rw [show χ = |a ^ finrank ℝ E| • φ.dilate ha from rfl,
+        fourier_abs_pow_finrank_smul_dilate_apply, smul_smul, mul_inv]
     simp only [FourierTransform.fourierCLE_apply, FourierTransform.fourier_sub,
       fourier_convolution, sub_apply, pairing_apply_apply, lsmul_apply,
-      fourier_abs_smul_dilate_apply]
+      fourier_abs_pow_finrank_smul_dilate_apply]
     simp only [Φ, ψ, θ, FourierTransform.fourier_sub, FourierTransform.fourier_add,
       FourierTransform.fourier_smul, fourier_convolution, sub_apply, add_apply, smul_apply,
       pairing_apply_apply, lsmul_apply, h, smul_eq_mul, smul_smul, ← sub_smul]
@@ -121,7 +123,8 @@ theorem _root_.TauCeti.exists_convolution_dilate_two_mul_sub_eq {r : ℝ} (hr : 
   set φ₂ : 𝓢(E, ℂ) := |(2 : ℝ) ^ finrank ℝ E| • φ.dilate two_ne_zero with hφ₂
   -- The Fourier transform turns convolutions into products and integrals into values at `0`.
   have hφ1 : 𝓕 φ 0 = 1 := by rw [fourier_coe, Real.fourier_apply_zero, hφ]
-  have hφ₂1 : 𝓕 φ₂ 0 = 1 := by rw [hφ₂, fourier_abs_smul_dilate_apply, smul_zero, hφ1]
+  have hφ₂1 : 𝓕 φ₂ 0 = 1 := by
+    rw [hφ₂, fourier_abs_pow_finrank_smul_dilate_apply, smul_zero, hφ1]
   -- A function supported in `closedBall 0 s` vanishes at every `x` with `s < ‖x‖`.
   have h₀ {g : 𝓢(E, ℂ)} {s : ℝ} (hg : Function.support g ⊆ closedBall 0 s) (x : E)
       (hx : s < ‖x‖) : g x = 0 :=

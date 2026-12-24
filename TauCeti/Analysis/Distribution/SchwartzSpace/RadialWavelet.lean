@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Radial
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.SchwartzSpace.NormalizedDilation
 import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Radial
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 
@@ -140,14 +141,15 @@ theorem integral_normalizedRadialBump : ∫ x : V, normalizedRadialBump V x = 1 
 theorem exists_integral_eq_one_and_tsupport_subset_closedBall {r : ℝ} (hr : 0 < r) :
     ∃ φ : 𝓢(V, ℂ), ∫ x, φ x = 1 ∧ tsupport φ ⊆ closedBall 0 r := by
   have hr' : r⁻¹ ≠ 0 := by positivity
-  refine ⟨|r⁻¹ ^ Module.finrank ℝ V| • (normalizedRadialBump V).dilate hr', ?_,
-    closure_minimal (fun x hx ↦ ?_) isClosed_closedBall⟩
-  · rw [SchwartzMap.integral_abs_smul_dilate, integral_normalizedRadialBump]
-  · have h : r⁻¹ • x ∈ Function.support (normalizedRadialBump V) :=
-      Function.mem_support.2 fun h0 ↦ Function.mem_support.1 hx (by simp [h0])
-    rw [support_normalizedRadialBump, mem_ball_zero_iff, norm_smul,
-      Real.norm_of_nonneg (by positivity), ← div_eq_inv_mul, div_lt_iff₀ hr] at h
-    exact mem_closedBall_zero_iff.2 (by linarith)
+  refine ⟨|r⁻¹ ^ Module.finrank ℝ V| • (normalizedRadialBump V).dilate hr', ?_, ?_⟩
+  · rw [SchwartzMap.integral_abs_pow_finrank_smul_dilate, integral_normalizedRadialBump]
+  · have h := tsupport_comp_inv_smul_sub_subset_closedBall
+      (tsupport_normalizedRadialBump_subset_closedBall (V := V)) hr 0
+    simp only [sub_zero] at h
+    rw [← SchwartzMap.coe_dilate _ hr'] at h
+    refine (tsupport_smul_subset_right (fun _ ↦ |r⁻¹ ^ Module.finrank ℝ V|)
+      ⇑((normalizedRadialBump V).dilate hr')).trans (h.trans ?_)
+    exact closedBall_subset_closedBall (by linarith)
 
 /-- The unnormalized even 1D radial profile, with support contained in
 `{s | 1 / 2 ≤ |s| ∧ |s| ≤ 2}`. -/
