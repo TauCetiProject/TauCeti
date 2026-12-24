@@ -141,7 +141,8 @@ private theorem tendsto_quantile_noncentralChiMeasure_zero {l : Filter ℝ}
   have hlim := ((by fun_prop : Continuous fun x : ℝ ↦ s * √x).tendsto 0).comp
     (EReal.tendsto_coe.1 h)
   simp only [sqrt_zero, mul_zero] at hlim
-  simpa only [quantile_noncentralChiMeasure hs] using! EReal.tendsto_coe.2 hlim
+  simpa only [quantile_noncentralChiMeasure hs, Function.comp_def, EReal.coe_zero] using
+    EReal.tendsto_coe.2 hlim
 
 /-- Noncentral chi quantiles tend to zero as the level tends to zero from above. At invalid
 parameters they are identically zero. -/
