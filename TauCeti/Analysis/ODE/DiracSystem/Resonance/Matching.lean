@@ -30,8 +30,9 @@ them by `e^δ` and `e^η` with small `δ`, `η`, and hence changes `θ` by `(δ 
 * `TauCeti.exists_eq_resonanceFactor_mul_sin_and_cos_of_norm_sub_le`: matching for two complex
   numbers, with explicit constants.
 * `TauCeti.exists_forall_eq_resonanceFactor_mul_sin_and_cos`: matching for the values of two
-  functions at a real point `s`, in terms of the zeros `x - iy` and `x~ - iy` of the two forms and
-  a time `t`, with constants that depend only on `w`, `w~` and an upper bound for `t y`.
+  functions at a real point `s`, in terms of a time `t` and of the points `x - iy` and `x~ - iy` at
+  which the arguments of the sine and of the cosine vanish, with constants that depend only on `w`,
+  `w~` and an upper bound for `t y`.
 
 ## References
 

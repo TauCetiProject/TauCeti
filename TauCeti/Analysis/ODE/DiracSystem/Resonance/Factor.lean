@@ -24,7 +24,7 @@ normalises the functions `a ↦ sin (a + i p)` of a real variable: the modulus o
 * `TauCeti.pos_and_resonanceFactor_eq_iff`: for `g ≥ 0`, `g² sinh 2p = 2` exactly when `p > 0` and
   `γ(p) = g`.
 * `TauCeti.isEquivalent_resonanceFactor`: `γ(p) ~ 2 e^{-p}` as `p → ∞`.
-* `TauCeti.two_mul_exp_neg_le_resonanceFactor`: `2 e^{-p} ≤ γ(p)`.
+* `TauCeti.two_mul_exp_neg_le_resonanceFactor`: `2 e^{-p} ≤ γ(p)` for `p > 0`.
 * `TauCeti.sq_norm_resonanceFactor_mul_sin`:
   `|γ(p) sin (a + ip)|² = 2 (sin² a + sinh² p) / sinh 2p`.
 * `TauCeti.tanh_le_sq_norm_resonanceFactor_mul_sin`,
