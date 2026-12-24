@@ -7,11 +7,10 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
 public import TauCeti.Geometry.Lie.ContinuousFunctor
-public import TauCeti.Geometry.Lie.Functor
 import TauCeti.Geometry.Lie.Exponential.Classification
 
 /-!
-# The Lie map of a conjugated homomorphism
+# Lie maps and the adjoint action
 
 Let `φ : K → G` be a smooth homomorphism of Lie groups and `g ∈ G`. The homomorphism
 `ψ x = g φ(x) g⁻¹` has differential `dψ = Ad g ∘ dφ` at the identity
@@ -23,8 +22,9 @@ generator. In particular, conjugating a homomorphism by `g` transports the
 data read off from its differential, for instance the coroot and root vectors of a rank-one
 homomorphism `SU(2) → G`, by `Ad g`.
 
-The adjoint action is natural: for a continuous homomorphism `f : G → K` of Lie groups,
-`df (Ad g X) = Ad (f g) (df X)` (`ContinuousMonoidHom.lieMap_Ad`).
+The Lie map is also natural for the adjoint action of the source: `dφ ∘ Ad k = Ad (φ k) ∘ dφ`
+(`ContMDiffMonoidMorphism.lieMap_Ad`, with versions `ContinuousMonoidHom.lieMap_Ad` for continuous
+homomorphisms and `ContinuousMulEquiv.lieEquiv_Ad` for isomorphisms).
 -/
 
 public section
@@ -66,27 +66,38 @@ theorem lieMap_conj (φ : ContMDiffMonoidMorphism I' I ∞ K G) (g : G) :
     lieMap (φ.conj g) = (Ad (I := I) g).toLieHom.comp (lieMap φ) :=
   lieMap_eq_Ad_comp_of_apply_eq φ _ g (φ.conj_apply g)
 
+/-- **Naturality of the adjoint action.** A smooth homomorphism `φ : K → G` intertwines the adjoint
+actions: `dφ (Ad k X) = Ad (φ k) (dφ X)`. -/
+theorem lieMap_Ad (φ : ContMDiffMonoidMorphism I' I ∞ K G) (k : K)
+    (X : LeftInvariantDerivation I' K) :
+    lieMap φ (Ad (I := I') k X) = Ad (I := I) (φ k) (lieMap φ X) := by
+  refine EquivLike.injective (leftInvariantDerivationLieEquivGroupLieAlgebra
+    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))) ?_
+  rw [leftInvariantDerivationLieEquivGroupLieAlgebra_lieMap,
+    leftInvariantDerivationLieEquivGroupLieAlgebra_Ad,
+    leftInvariantDerivationLieEquivGroupLieAlgebra_Ad,
+    leftInvariantDerivationLieEquivGroupLieAlgebra_lieMap, tangentAd_apply]
+  have h := φ.toMonoidHom.groupLieAlgebraMap_adjointContinuousLinearMap (I := I) (J := I') k
+    (leftInvariantDerivationLieEquivGroupLieAlgebra
+      (ContMDiffMul.isInteriorPoint (I := I') (n := ∞) (by simp) (1 : K)) X)
+  rw [MonoidHom.groupLieAlgebraMap_apply, MonoidHom.groupLieAlgebraMap_apply] at h
+  exact h.trans (tangentAd_apply (I := I) (φ k) _).symm
+
 end ContMDiffMonoidMorphism
 
-/-- **Naturality of the adjoint action.** For a continuous homomorphism `f : G → K` of Lie groups,
-`df (Ad g X) = Ad (f g) (df X)`. -/
+/-- **Naturality of the adjoint action** for a continuous homomorphism `f` of Lie groups:
+`df (Ad k X) = Ad (f k) (df X)`. -/
 @[simp]
-theorem ContinuousMonoidHom.lieMap_Ad (f : G →ₜ* K) (g : G) (X : LeftInvariantDerivation I G) :
-    lieMap (I := I) (I' := I') f (Ad (I := I) g X) =
-      Ad (I := I') (f g) (lieMap (I := I) (I' := I') f X) := by
-  -- `f ∘ (x ↦ g x g⁻¹)` is the conjugate of `f` by `f g`; compare the differentials of the two.
-  have h := ContMDiffMonoidMorphism.lieMap_eq_Ad_comp_of_apply_eq
-    (f.toContMDiffMonoidMorphism I I')
-    ((f.toContMDiffMonoidMorphism I I').comp (ContMDiffMonoidMorphism.id.conj g)) (f g) fun x ↦ by
-      simp
-  rw [_root_.lieMap_comp, ContMDiffMonoidMorphism.lieMap_conj, _root_.lieMap_id] at h
-  simpa only [lieMap_def, LieHom.comp_apply, LieEquiv.coe_toLieHom, one_apply_eq_self] using
-    LieHom.congr_fun h X
+theorem ContinuousMonoidHom.lieMap_Ad (f : K →ₜ* G) (k : K) (X : LeftInvariantDerivation I' K) :
+    ContinuousMonoidHom.lieMap (I := I') (I' := I) f (Ad (I := I') k X) =
+      Ad (I := I) (f k) (ContinuousMonoidHom.lieMap (I := I') (I' := I) f X) := by
+  rw [ContinuousMonoidHom.lieMap_def, ContMDiffMonoidMorphism.lieMap_Ad,
+    ContinuousMonoidHom.coe_toContMDiffMonoidMorphism]
 
-/-- For an automorphism `θ` of a Lie group, `dθ (Ad g X) = Ad (θ g) (dθ X)`; more generally for an
-isomorphism of Lie groups. -/
+/-- **Naturality of the adjoint action** for an isomorphism `e` of Lie groups:
+`de (Ad k X) = Ad (e k) (de X)`. -/
 @[simp]
-theorem ContinuousMulEquiv.lieEquiv_Ad (e : G ≃ₜ* K) (g : G) (X : LeftInvariantDerivation I G) :
-    e.lieEquiv I I' (Ad (I := I) g X) = Ad (I := I') (e g) (e.lieEquiv I I' X) := by
-  rw [lieEquiv_apply, lieEquiv_apply]
-  exact ContinuousMonoidHom.lieMap_Ad (ContinuousMonoidHom.ofClass e) g X
+theorem ContinuousMulEquiv.lieEquiv_Ad (e : K ≃ₜ* G) (k : K) (X : LeftInvariantDerivation I' K) :
+    e.lieEquiv I' I (Ad (I := I') k X) = Ad (I := I) (e k) (e.lieEquiv I' I X) := by
+  rw [lieEquiv_apply, lieEquiv_apply, ContinuousMonoidHom.lieMap_Ad,
+    ContinuousMonoidHom.coe_ofClass]

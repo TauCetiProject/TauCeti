@@ -34,10 +34,10 @@ coordinate `i`, and the coordinate relabelling
 `MeasurableEquiv.arrowCongr' σ.symm (MeasurableEquiv.refl β)` with precomposition by `σ`.
 `MeasurableEquiv.boolArrowEquivProd` lifts `Equiv.boolArrowEquivProd` to `(Bool → α) ≃ᵐ α × α`.
 Application lemmas unfold Mathlib's `MeasurableEquiv.arrowProdEquivProdArrow` and its inverse.
+Integer powers of a measurable automorphism are measurable.
 
 ## Main declarations
 
-* `MeasurableEquiv.measurable_toEquiv_zpow` gives measurability of all integer iterates.
 * `TauCeti.measurableEmbedding_iff_measurable_injective` and
   `TauCeti.measurableEmbedding_iff_injective`
 * `MeasurableEmbedding.inl` and `MeasurableEmbedding.inr`
@@ -50,6 +50,8 @@ Application lemmas unfold Mathlib's `MeasurableEquiv.arrowProdEquivProdArrow` an
 * `MeasurableEquiv.boolArrowEquivProd`
 * `MeasurableEquiv.arrowProdEquivProdArrow_apply` and
   `MeasurableEquiv.arrowProdEquivProdArrow_symm_apply`
+* `MeasurableEquiv.measurable_toEquiv_zpow`
+* `MeasurableEquiv.subtypePerm`: the restriction of a measurable automorphism to an invariant set
 -/
 
 public section
@@ -229,12 +231,36 @@ theorem arrowProdEquivProdArrow_symm_apply {α β γ : Type*} [MeasurableSpace �
     (arrowProdEquivProdArrow α β γ).symm p c = (p.1 c, p.2 c) :=
   (rfl)
 
-/-- Every integer iterate of a measurable equivalence is measurable. -/
-theorem measurable_toEquiv_zpow {X : Type*} [MeasurableSpace X] (T : X ≃ᵐ X)
-    (k : ℤ) : Measurable (fun x ↦ (T.toEquiv ^ k) x) := by
-  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg k
-  · simpa [Equiv.Perm.coe_pow] using T.measurable.iterate n
-  · simpa [zpow_neg, ← inv_pow, Equiv.Perm.coe_pow, Equiv.Perm.inv_def] using
-      T.symm.measurable.iterate n
-
 end MeasurableEquiv
+
+/-- Integer powers of a measurable automorphism, as a permutation, are measurable. -/
+@[fun_prop]
+theorem MeasurableEquiv.measurable_toEquiv_zpow {α : Type*} [MeasurableSpace α] (e : α ≃ᵐ α)
+    (n : ℤ) : Measurable ⇑(e.toEquiv ^ n) := by
+  refine zpow_induction_right (P := fun σ : Equiv.Perm α ↦ Measurable ⇑σ) ?_ (fun σ hσ ↦ ?_)
+    (fun σ hσ ↦ ?_) n
+  · rw [Equiv.Perm.coe_one]
+    exact measurable_id
+  · rw [Equiv.Perm.coe_mul, MeasurableEquiv.coe_toEquiv]
+    exact hσ.comp e.measurable
+  · rw [Equiv.Perm.coe_mul, Equiv.Perm.coe_inv, MeasurableEquiv.coe_toEquiv_symm]
+    exact hσ.comp e.symm.measurable
+
+/-- The restriction of a measurable automorphism to an invariant set, which need not be measurable.
+This is `Equiv.Perm.subtypePerm` for measurable equivalences. -/
+def MeasurableEquiv.subtypePerm {α : Type*} [MeasurableSpace α] (e : α ≃ᵐ α) {s : Set α}
+    (hs : ∀ x, e x ∈ s ↔ x ∈ s) : s ≃ᵐ s where
+  toEquiv := Equiv.Perm.subtypePerm (p := (· ∈ s)) e.toEquiv hs
+  measurable_toFun := (e.measurable.comp measurable_subtypeVal).subtype_mk
+  measurable_invFun := (e.symm.measurable.comp measurable_subtypeVal).subtype_mk
+
+@[simp]
+theorem MeasurableEquiv.coe_subtypePerm_apply {α : Type*} [MeasurableSpace α] (e : α ≃ᵐ α)
+    {s : Set α} (hs : ∀ x, e x ∈ s ↔ x ∈ s) (x : s) : (e.subtypePerm hs x : α) = e x :=
+  (rfl)
+
+@[simp]
+theorem MeasurableEquiv.coe_subtypePerm_symm_apply {α : Type*} [MeasurableSpace α] (e : α ≃ᵐ α)
+    {s : Set α} (hs : ∀ x, e x ∈ s ↔ x ∈ s) (x : s) :
+    ((e.subtypePerm hs).symm x : α) = e.symm x :=
+  (rfl)

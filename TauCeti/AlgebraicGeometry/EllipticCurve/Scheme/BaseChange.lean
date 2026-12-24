@@ -56,7 +56,9 @@ Along a ring isomorphism `φ : R ≃+* R'` the base change morphism is an isomor
 * `WeierstrassCurve.projModelAffinePoint_projModelBaseChange`: the base change morphism sends the
   point `[f x : f y : 1]` to the pullback along `Spec f` of the point `[x : y : 1]`.
 * `WeierstrassCurve.projModelBaseChange_id` and `WeierstrassCurve.projModelBaseChange_comp`: base
-  change is compatible with the identity and with composition of ring homomorphisms.
+  change is compatible with the identity and with composition of ring homomorphisms;
+  `WeierstrassCurve.eqToHom_projModelBaseChange_comp` is the composition law for curves only
+  propositionally equal to the extended ones.
 * `WeierstrassCurve.projModelVariableChangeIso_hom_projModelBaseChange`: base change is compatible
   with the isomorphisms induced by changes of variables.
 * `WeierstrassCurve.exists_eq_comp_projModelVariableChangeIso_map_hom`: a relation by a change of
@@ -373,6 +375,19 @@ theorem projModelBaseChange_comp {R'' : Type u} [CommRing R''] (g : R' →+* R''
     (W.baseChangeGradedHom_mk _)
     (fun p ↦ by rw [GradedRingHom.comp_apply, baseChangeGradedHom_mk, baseChangeGradedHom_mk,
       MvPolynomial.map_map]) _ _
+
+/-- Base change along `φ` followed by base change along `ψ` is base change along `ψ.comp φ`, for
+curves `W'` and `W''` that are only propositionally equal to `W.map φ` and `W'.map ψ`. -/
+@[reassoc]
+theorem eqToHom_projModelBaseChange_comp {R'' : Type u} [CommRing R''] {W : WeierstrassCurve R}
+    {W' : WeierstrassCurve R'} {W'' : WeierstrassCurve R''} (φ : R →+* R') (ψ : R' →+* R'')
+    (h : W' = W.map φ) (h' : W'' = W'.map ψ) :
+    eqToHom (congrArg projModel h') ≫ W'.projModelBaseChange ψ ≫ eqToHom (congrArg projModel h) ≫
+        W.projModelBaseChange φ =
+      eqToHom (congrArg projModel (by rw [h', h, map_map])) ≫
+        W.projModelBaseChange (ψ.comp φ) := by
+  subst h h'
+  simp
 
 /-! ### Changes of variables -/
 
