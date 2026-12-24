@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.MennickeSymbol.Matrix
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Coprime
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.StableRange.Commutative
@@ -106,16 +107,6 @@ section CommRing
 
 variable {A : Type*} [CommRing A] {I : Ideal A} {C : Type*} [Group C] {s : MennickePair I → C}
 
-private theorem transvection_zero_one_eq (t : A) :
-    Matrix.transvection (0 : Fin 2) 1 t = !![1, t; 0, 1] := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.transvection]
-
-private theorem transvection_one_zero_eq (t : A) :
-    Matrix.transvection (1 : Fin 2) 0 t = !![1, 0; t, 1] := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.transvection]
-
 /-- Right multiplication by an elementary matrix at level `I` leaves `s (ofGL g)` unchanged:
 `e₀₁(t)` performs the first Mennicke move and `e₁₀(t)` performs the second. -/
 theorem map_ofGL_mul_transvectionUnit (hs : IsMennickeSymbol s) {i j : Fin 2} (hij : i ≠ j)
@@ -126,11 +117,11 @@ theorem map_ofGL_mul_transvectionUnit (hs : IsMennickeSymbol s) {i j : Fin 2} (h
   fin_cases i <;> fin_cases j
   · exact (hij rfl).elim
   · refine hs.map_eq_of_snd_eq ?_ ht ?_
-    · simp [Matrix.mul_apply, Fin.sum_univ_two, transvection_zero_one_eq]
-    · simp [Matrix.mul_apply, Fin.sum_univ_two, transvection_zero_one_eq, add_comm, mul_comm]
+    · simp [coe_transvectionUnit, Matrix.mul_transvection_apply_of_ne]
+    · simp [coe_transvectionUnit, Matrix.mul_transvection_apply_same, add_comm]
   · refine hs.map_eq_of_fst_eq t ?_ ?_
-    · simp [Matrix.mul_apply, Fin.sum_univ_two, transvection_one_zero_eq, mul_comm]
-    · simp [Matrix.mul_apply, Fin.sum_univ_two, transvection_one_zero_eq]
+    · simp [coe_transvectionUnit, Matrix.mul_transvection_apply_same]
+    · simp [coe_transvectionUnit, Matrix.mul_transvection_apply_of_ne]
   · exact (hij rfl).elim
 
 /-- Conjugation by `e₁₀(t)` preserves `s (ofGL g)` by the second Mennicke move. -/
@@ -142,16 +133,12 @@ private theorem map_ofGL_conj_transvectionUnit_one_zero (hs : IsMennickeSymbol s
   hs.map_eq_of_fst_eq (-t)
     (by
       simp only [MennickePair.ofGL_fst, MennickePair.ofGL_snd, transvectionUnit_inv,
-        Units.val_mul, coe_transvectionUnit, transvection_one_zero_eq, Matrix.mul_apply,
-        Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val_fin_one, one_mul, mul_one, zero_mul, add_zero]
-      ring)
+        Units.val_mul, coe_transvectionUnit, Matrix.mul_transvection_apply_same,
+        Matrix.transvection_mul_apply_of_ne, zero_ne_one, ne_eq, not_false_eq_true])
     (by
       simp only [MennickePair.ofGL_snd, transvectionUnit_inv,
-        Units.val_mul, coe_transvectionUnit, transvection_one_zero_eq, Matrix.mul_apply,
-        Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val_fin_one, one_mul, mul_one, zero_mul, add_zero, mul_zero]
-      exact zero_add _)
+        Units.val_mul, coe_transvectionUnit, Matrix.mul_transvection_apply_of_ne,
+        Matrix.transvection_mul_apply_of_ne, zero_ne_one, one_ne_zero, ne_eq, not_false_eq_true])
 
 /-- Conjugation by any element of `E₂(A)` preserves `s (ofGL g)`. -/
 theorem map_ofGL_conj_elementarySubgroup (hs : IsMennickeSymbol s)
@@ -402,8 +389,8 @@ private theorem map_ofGL_mul_chain (hs : IsMennickeSymbol s) {q u v x y : A} (hq
     (hpdc : pdc.fst = (g : GL (Fin 2) A) 1 1 ∧ pdc.snd = (g : GL (Fin 2) A) 1 0) :
     s (MennickePair.ofGL (g' * g)) = s (MennickePair.ofGL g') * s (MennickePair.ofGL g) := by
   set a' := (g' : GL (Fin 2) A) 0 0; set d := (g : GL (Fin 2) A) 1 1
-  have ha'q : IsCoprime a' q := by obtain ⟨k, hk⟩ := ha'; exact ⟨1, -k, by linear_combination hk⟩
-  have hdq : IsCoprime d q := by obtain ⟨k, hk⟩ := hd; exact ⟨1, -k, by linear_combination hk⟩
+  have ha'q : IsCoprime a' q := by simpa using IsCoprime.add_one_left_of_dvd ha'
+  have hdq : IsCoprime d q := by simpa using IsCoprime.add_one_left_of_dvd hd
   let pa'dq : MennickePair I := ⟨a', d * q, pa'y.fst_sub_one_mem |> (hpa'y.1 ▸ ·),
     I.mul_mem_left d hq, hcop.symm.mul_right ha'q⟩
   let pda'q : MennickePair I := ⟨d, a' * q, pdy.fst_sub_one_mem |> (hpdy.1 ▸ ·),
@@ -472,14 +459,11 @@ theorem map_ofGL_mul_of_isCoprime (hs : IsMennickeSymbol s)
     simpa [d] using (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 g.property 1 1
   have hcI : c ∈ I := by
     simpa [c] using (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 g.property 1 0
-  have ha'y : IsCoprime a' y := by
-    obtain ⟨r, t, hrt⟩ := (by simpa [a', b'] using (MennickePair.ofGL g').isCoprime :
-      IsCoprime a' b').mul_right hcop.symm
-    exact ⟨r - b * t, t, by simp only [y]; linear_combination hrt⟩
-  have hdy : IsCoprime d y := by
-    obtain ⟨r, t, hrt⟩ := hcop
-    exact ⟨r + t * v * x, -(t * v * c), by linear_combination hrt + t * a' * hv + t * v * hdx⟩
-  have hdc : IsCoprime d c := ⟨v * a, -(v * b), by linear_combination hv + v * hdet⟩
+  have ha'y : IsCoprime a' y :=
+    (((g' : GL (Fin 2) A).isCoprime_row 0).mul_right hcop.symm).mul_add_left_right b
+  have hdy : IsCoprime d y :=
+    (hcop.mul_right ((g : GL (Fin 2) A).isCoprime_col 1).symm).add_mul_right_right b'
+  have hdc : IsCoprime d c := ((g : GL (Fin 2) A).isCoprime_row 1).symm
   exact map_ofGL_mul_chain hs hq hu (det_sub_one_mem g) hv hd ha' hcop hdx hxy rfl
     (pa'y := ⟨a', y, ha'I, hyI, ha'y⟩) (pdy := ⟨d, y, hdI, hyI, hdy⟩)
     (pdc := ⟨d, c, hdI, hcI, hdc⟩) ⟨rfl, rfl⟩ ⟨rfl, rfl⟩ ⟨rfl, rfl⟩
@@ -501,12 +485,10 @@ private theorem map_ofGL_mul_of_fst_eq_zero (hs : IsMennickeSymbol s)
   have heL : e⁻¹ ∈ leftInvSubgroup s :=
     inv_mem (transvectionUnit_mem_leftInvSubgroup hs one_ne_zero h1I)
   have hb'u : IsUnit (((g' * e : _) : GL (Fin 2) A) 0 0) := by
-    have hdet := (GeneralLinearGroup.det (g' : GL (Fin 2) A)).isUnit
-    rw [GeneralLinearGroup.val_det_apply, Matrix.det_fin_two, ha'0, zero_mul, zero_sub] at hdet
     have hentry : ((g' * e : _) : GL (Fin 2) A) 0 0 = (g' : GL (Fin 2) A) 0 1 := by
-      simp [e, Matrix.mul_apply, Fin.sum_univ_two, transvection_one_zero_eq, ha'0]
+      simp [e, ha'0]
     rw [hentry]
-    exact isUnit_of_mul_isUnit_left (by simpa using hdet.neg)
+    exact isCoprime_zero_left.mp (ha'0 ▸ (g' : GL (Fin 2) A).isCoprime_row 0)
   obtain ⟨w, hw⟩ := hb'u.exists_right_inv
   have hmul := map_ofGL_mul_of_isCoprime hs (g' * e) (e⁻¹ * g) (q := 1) h1I
     (one_dvd _) (one_dvd _) ⟨0, w, by linear_combination hw⟩
@@ -527,7 +509,7 @@ private theorem map_ofGL_mul_of_dvd (hs : IsMennickeSymbol s)
     TauCeti.isArtinianRing_quotient_span_singleton A ha'0
   let π := Ideal.Quotient.mk (span {(g' : GL (Fin 2) A) 0 0})
   have hq_unit : IsUnit (π q) := Ideal.Quotient.isUnit_mk_span_singleton_iff.mpr <| by
-    obtain ⟨k, hk⟩ := ha'; exact ⟨1, -k, by linear_combination hk⟩
+    simpa using IsCoprime.add_one_left_of_dvd ha'
   obtain ⟨w, hw⟩ := hq_unit.exists_right_inv
   have hdc : IsCoprime ((g : GL (Fin 2) A) 1 1) ((g : GL (Fin 2) A) 1 0) :=
     (GeneralLinearGroup.isCoprime_row (g : GL (Fin 2) A) 1).symm
@@ -546,7 +528,7 @@ private theorem map_ofGL_mul_of_dvd (hs : IsMennickeSymbol s)
       transvectionUnit_mem_ker_map_quotientMk zero_ne_one (I.mul_mem_left t hq)⟩
   have he_entry : ((g * e : _) : GL (Fin 2) A) 1 1 =
       (g : GL (Fin 2) A) 1 1 + q * (g : GL (Fin 2) A) 1 0 * t := by
-    simp [e, Matrix.mul_apply, Fin.sum_univ_two, transvection_zero_one_eq]; ring
+    simp [e]; ring
   have hd' : q ∣ ((g * e : _) : GL (Fin 2) A) 1 1 - 1 := by
     rw [he_entry]
     obtain ⟨k, hk⟩ := hd
@@ -601,8 +583,10 @@ private theorem coe_whiteheadDiag {R : Type*} [CommRing R] (u : Rˣ) :
       GeneralLinearGroup.diagonal ![u, u⁻¹] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [Matrix.mul_apply, Fin.sum_univ_two, transvection_zero_one_eq,
-      transvection_one_zero_eq]
+    simp [← toGL_transvection_eq_transvectionUnit,
+      Matrix.SpecialLinearGroup.coe_transvection_zero_one zero_ne_one,
+      Matrix.SpecialLinearGroup.coe_transvection_one_zero one_ne_zero,
+      Matrix.mul_apply, Fin.sum_univ_two]
   · linear_combination -u.mul_inv
   · linear_combination u.inv_mul
   · linear_combination -(u⁻¹ : Rˣ) * u.inv_mul
@@ -620,26 +604,16 @@ private theorem map_clearOffDiag_eq_diagonal {q : A}
       GeneralLinearGroup.diagonal ![u, u⁻¹] := by
   set g₂ := transvectionUnit one_ne_zero (-(v * g₁ 1 0)) * g₁ *
     transvectionUnit zero_ne_one (-(v * g₁ 0 1))
-  have hmul : ∀ i j : Fin 2, (g₂ : Matrix (Fin 2) (Fin 2) A) i j =
-      ((!![1, 0; -(v * g₁ 1 0), 1] : Matrix (Fin 2) (Fin 2) A) * (g₁ : Matrix (Fin 2) (Fin 2) A) *
-        !![1, -(v * g₁ 0 1); 0, 1]) i j := fun i j ↦ by
-    simp only [g₂, Units.val_mul, coe_transvectionUnit, transvection_one_zero_eq,
-      transvection_zero_one_eq]
   have h00 : Ideal.Quotient.mk (span {q}) (g₂ 0 0) = u := by
-    rw [hmul, Matrix.mul_apply, Fin.sum_univ_two]
-    simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val_fin_one, one_mul, zero_mul, mul_zero, mul_one, add_zero]
-    exact hu
+    simpa [g₂] using hu
   have h01 : Ideal.Quotient.mk (span {q}) (g₂ 0 1) = 0 := by
-    rw [hmul, Matrix.mul_apply, Fin.sum_univ_two]
-    simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val_fin_one, one_mul, zero_mul, mul_one, add_zero,
+    simp only [g₂, Units.val_mul, coe_transvectionUnit, Matrix.mul_transvection_apply_same,
+      Matrix.transvection_mul_apply_of_ne, zero_ne_one, ne_eq, not_false_eq_true,
       map_add, map_mul, map_neg, hu, hv]
     linear_combination -(Ideal.Quotient.mk (span {q}) (g₁ 0 1)) * u.mul_inv
   have h10 : Ideal.Quotient.mk (span {q}) (g₂ 1 0) = 0 := by
-    rw [hmul, Matrix.mul_apply, Fin.sum_univ_two]
-    simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val_fin_one, one_mul, mul_zero, mul_one, add_zero,
+    simp only [g₂, Units.val_mul, coe_transvectionUnit, Matrix.mul_transvection_apply_of_ne,
+      Matrix.transvection_mul_apply_same, zero_ne_one, ne_eq, not_false_eq_true,
       map_add, map_mul, map_neg, hu, hv]
     linear_combination -(Ideal.Quotient.mk (span {q}) (g₁ 1 0)) * u.inv_mul
   have h11 : Ideal.Quotient.mk (span {q}) (g₂ 1 1) = u⁻¹ := by
@@ -681,9 +655,8 @@ private theorem exists_mul_transvectionUnit_isUnit_mk {q : A} (hq0 : q ≠ 0)
   obtain ⟨w, hw⟩ := TauCeti.Module.isUnimodular_pi_iff.mp hc'u
   rw [Fin.sum_univ_one] at hw
   exact .of_mul_eq_one_right (w 0) (by
-    simp only [Subgroup.coe_mul, Units.val_mul, coe_transvectionUnit, transvection_one_zero_eq,
-      Matrix.mul_apply, Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_one, map_add, map_mul]
+    simp only [Subgroup.coe_mul, Units.val_mul, coe_transvectionUnit,
+      Matrix.mul_transvection_apply_same, map_add, map_mul]
     have ht' : Ideal.Quotient.mk (span {q}) t = c' 0 := ht
     rw [ht']
     simpa [mul_comm] using hw)
@@ -717,10 +690,6 @@ private theorem exists_whitehead_mem_rightInvSubgroup (hs : IsMennickeSymbol s) 
         (transvectionUnit_mem_rightInvSubgroup hs one_ne_zero haI)))
       (transvectionUnit_mem_rightInvSubgroup hs zero_ne_one
         (by simpa [sub_eq_neg_add] using I.neg_mem hvI)), ?_⟩
-  have hmap_t : ∀ {i j : Fin 2} (hij : i ≠ j) (x : A),
-      GeneralLinearGroup.map (Ideal.Quotient.mk (span {q})) (transvectionUnit hij x) =
-        transvectionUnit hij (Ideal.Quotient.mk (span {q}) x) := fun hij x ↦ by
-    ext r c; simp [coe_transvectionUnit_eq_one_add_single, Matrix.one_apply, Matrix.single_apply]
   have hval : GeneralLinearGroup.map (Ideal.Quotient.mk (span {q}))
       ((e10z * mid * e01z : _) : GL (Fin 2) A) =
       transvectionUnit (one_ne_zero : (1 : Fin 2) ≠ 0)
@@ -730,7 +699,7 @@ private theorem exists_whitehead_mem_rightInvSubgroup (hs : IsMennickeSymbol s) 
           transvectionUnit zero_ne_one (-1)) *
         transvectionUnit zero_ne_one (1 - (u⁻¹ : (A ⧸ span {q})ˣ) : A ⧸ span {q}) := by
     simp only [e10z, mid, e01z, e10w, e01_1, Subgroup.coe_mul, transvectionUnit_inv,
-      map_mul, hmap_t, map_sub, _root_.map_one, map_neg, ha, hv]
+      map_mul, TauCeti.map_transvectionUnit, map_sub, _root_.map_one, map_neg, ha, hv]
   rw [hval, coe_whiteheadDiag]
 
 /-- **Reduction to a principal level**: for `0 ≠ q ∈ I`, every determinant-one matrix
@@ -1009,12 +978,7 @@ theorem exists_mem_ker_map_and_kubotaHom_ne_one (hs : IsMennickeSymbol s)
       · simpa [sub_eq_zero] using p.fst_sub_one_mem
       · simpa using p.snd_mem
     exact hp (this ▸ hs.map_one)
-  have hIJ : I ⊓ J ≠ ⊥ := by
-    obtain ⟨x, hxI, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hI
-    obtain ⟨y, hyJ, hy0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hJ
-    intro hbot
-    exact mul_ne_zero hx0 hy0 ((Submodule.mem_bot A).mp
-      (hbot ▸ ⟨I.mul_mem_right y hxI, J.mul_mem_left x hyJ⟩))
+  have hIJ : I ⊓ J ≠ ⊥ := Ideal.inf_ne_bot_of_ne_bot hI hJ
   obtain ⟨k, hk⟩ := MennickePair.ofGL_surjective p
   have hrange := hs.range_kubotaHom_comp_inclusion (inf_le_left : I ⊓ J ≤ I) hIJ
   have hmem : hs.kubotaHom k ∈ (hs.kubotaHom.comp
