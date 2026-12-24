@@ -305,8 +305,7 @@ private theorem exists_mapRingHom_laurentQExpansion_eta_zpow (σ : ℂ →+* ℂ
     ModularFormClass.analyticAt_cuspFunction_zero (f := CuspForm.discriminant) one_pos
       one_mem_strictPeriods_SL
   have hΔper : Function.Periodic ((Δ ^ k) ∘ ofComplex) 1 :=
-    (SlashInvariantFormClass.periodic_comp_ofComplex CuspForm.discriminant
-      one_mem_strictPeriods_SL).comp (· ^ k)
+    TauCeti.ModularForm.periodic_discriminant_comp_ofComplex.comp (· ^ k)
   have hpow : (fun τ : ℍ ↦ η τ ^ (2 * k)) ^ 12 = Δ ^ k := by
     funext τ
     simp only [Pi.pow_apply, Δ, CuspForm.coe_discriminant, ModularForm.discriminant]

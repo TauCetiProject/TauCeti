@@ -58,8 +58,7 @@ theorem qExpansion_translate_mulDiscriminant
   exact qExpansion_mul
     (ModularFormClass.analyticAt_cuspFunction_zero _ hN
       (natCast_mem_strictPeriods_conjAct_of_Gamma_le hΓN γ))
-    (ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant hN
-      (by rw [Subgroup.strictPeriods_SL2Z]; exact ⟨N, by simp⟩))
+    (TauCeti.ModularForm.analyticAt_cuspFunction_natCast_discriminant N)
 
 variable [Γ.IsArithmetic]
 
