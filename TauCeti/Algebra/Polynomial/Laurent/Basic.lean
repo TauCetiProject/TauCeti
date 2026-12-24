@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.Data.Int.Cast.Lemmas
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Laurent polynomial maps and evaluation
@@ -339,12 +340,12 @@ theorem comp_laurentEval {B : Type*} [Semiring B] [Algebra R B] (g : A →ₐ[R]
 /-- **A ring homomorphism commutes with the evaluation of integral Laurent polynomials**: it sends
 the value at `u` to the value at the image of `u`. The `ℤ`-algebra structures are arbitrary. For
 algebra homomorphisms and general coefficients see `TauCeti.comp_laurentEval`. -/
+@[simp]
 theorem _root_.RingHom.map_laurentEval {A B : Type*} [Ring A] [Ring B] [Algebra ℤ A] [Algebra ℤ B]
     (f : A →+* B) (u : Aˣ) (p : ℤ[T;T⁻¹]) :
-    f (laurentEval u p) = laurentEval (Units.map (f : A →* B) u) p :=
-  -- `RingHom.toIntAlgHom` is only for the canonical `ℤ`-algebra structures.
-  let g : A →ₐ[ℤ] B := { f with commutes' := fun n ↦ by simp }
-  DFunLike.congr_fun (comp_laurentEval g u) p
+    f (laurentEval u p) = laurentEval (Units.map (f : A →* B) u) p := by
+  have h : Units.map (f : A →* B) u = Units.map (f.toIntAlgHom' : A →* B) u := Units.ext (by simp)
+  rw [h, ← comp_laurentEval, AlgHom.comp_apply, RingHom.coe_toIntAlgHom']
 
 /-- **Evaluating after the involution `T ↦ T⁻¹` is evaluating at the inverse unit.** -/
 @[simp]
