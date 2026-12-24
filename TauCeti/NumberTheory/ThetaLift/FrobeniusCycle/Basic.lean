@@ -57,6 +57,10 @@ of the letter matrices with the Levi and parahoric subgroups of `GL_k(W)` is in
 * `TauCeti.FrobeniusCycle.even`: a Frobenius cycle has an even number of letters.
 * `TauCeti.FrobeniusCycle.dvd_ι_of_mem_maximalIdeal`: the letter maps send the maximal ideal
   into `p R`.
+* `TauCeti.FrobeniusCycle.letterMatrix_mul_diagonal_mul_letterMatrix_of_isEven`,
+  `TauCeti.FrobeniusCycle.letterMatrix_mul_diagonal_mul_letterMatrix_of_not_isEven`: the letter
+  matrices of `g` and `β` with `diag(ι_s(d))` between them are the letter map of `g · diag(d) · β`
+  at an even letter, and its transpose for `β⁻¹ · diag(d) · g⁻¹` at an odd letter.
 * `TauCeti.FrobeniusCycle.defectWeight_sub_mem_Icc`,
   `TauCeti.FrobeniusCycle.abs_defect_le`: at each letter, the weight at `posIndex` minus the
   weight at `negIndex` lies in `[0, 3 / 2]` (it is `0` when the two indices coincide), and an
@@ -71,7 +75,9 @@ of the letter matrices with the Levi and parahoric subgroups of `GL_k(W)` is in
   which are `letterMatrix` here,
   `New.FrobeniusCycle.depth`, `New.FrobeniusCycle.defectWeight`,
   `New.FrobeniusCycle.defectWeight_sub_mem_Icc`,
-  `New.FrobeniusCycle.abs_weight_defectWeight_le`).
+  `New.FrobeniusCycle.abs_weight_defectWeight_le`), and file
+  `New/UpperBound/Divisibility/HeckeEdges.lean` (`New.Columns.smul_transpose_map_eq_letterMatrix`,
+  whose letter-map half is the identity for a diagonal between letter matrices here).
 -/
 
 public section
@@ -455,6 +461,29 @@ theorem depth_apply (r : ℕ) (β : Fin k × ZMod N →₀ ℕ) :
 theorem depth_single (r : ℕ) (x : Fin k × ZMod N) (m : ℕ) :
     T.depth r (Finsupp.single x m) = if T.IsDeep r x then m else 0 := by
   simp [depth, Finsupp.weight_single]
+
+/-- **A diagonal between letter matrices, at an even letter.** The letter matrices of `g` and `β`
+with `diag(ι_s(d))` between them are `ι s` applied to the matrix `g · diag(d) · β` over `W`. For
+`d i = T.p ^ (if T.IsDeep r (i, s) then 1 else 0)`, the exponent of `T.p` in `d i` is the depth
+`T.depth r` of the single variable `x (i, s)`. -/
+theorem letterMatrix_mul_diagonal_mul_letterMatrix_of_isEven {s : ZMod N} (hs : T.isEven s = true)
+    (d : Fin k → W) (g β : GL (Fin k) W) :
+    T.letterMatrix s g * diagonal (fun i ↦ T.ι s (d i)) * T.letterMatrix s β =
+      ((g : Matrix (Fin k) (Fin k) W) * diagonal d * (β : Matrix (Fin k) (Fin k) W)).map
+        (T.ι s) := by
+  simp only [T.letterMatrix_of_isEven hs, Matrix.map_mul, diagonal_map (map_zero _)]
+
+/-- **A diagonal between letter matrices, at an odd letter.** The letter matrices of `g` and `β`
+with `diag(ι_s(d))` between them are the transpose of `ι s` applied to the matrix
+`β⁻¹ · diag(d) · g⁻¹` over `W`: at an odd letter the letter matrix is that of the inverse
+transpose. -/
+theorem letterMatrix_mul_diagonal_mul_letterMatrix_of_not_isEven {s : ZMod N}
+    (hs : T.isEven s = false) (d : Fin k → W) (g β : GL (Fin k) W) :
+    T.letterMatrix s g * diagonal (fun i ↦ T.ι s (d i)) * T.letterMatrix s β =
+      (((↑β⁻¹ : Matrix (Fin k) (Fin k) W) * diagonal d * (↑g⁻¹ : Matrix (Fin k) (Fin k) W)).map
+        (T.ι s))ᵀ := by
+  simp only [T.letterMatrix_of_not_isEven hs, ← Matrix.transpose_map, Matrix.transpose_mul,
+    diagonal_transpose, Matrix.map_mul, diagonal_map (map_zero _), Matrix.mul_assoc]
 
 /-- Height on the variables of a Frobenius cycle: the row index at an even letter, and its
 negative at an odd letter. -/
