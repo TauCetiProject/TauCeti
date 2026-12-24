@@ -41,8 +41,9 @@ invertible.
   `list_prod_e_smul_tmul_eq_zero` and `list_prod_f_smul_tmul_eq_zero`.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_f_smul_tmul`,
   `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_f_add_smul_tmul`: the action of the
-  divided powers of `Fᵢ`, and the formula `Fᵢ^(r+s) (m ⊗ n) = Fᵢ^(r) m ⊗ Fᵢ^(s) n` for the
-  highest powers which do not kill `m` and `n`.
+  divided powers of `Fᵢ`, and the formula `Fᵢ^(r+s) (m ⊗ n) = Fᵢ^(r) m ⊗ Fᵢ^(s) n` when
+  `Fᵢʳ⁺¹ m = 0`, `Fᵢˢ⁺¹ n = 0`, and `n` has weight `μ` with `⟨μ, hᵢ⟩ = s`, assuming `q ≠ 0`
+  and the quantum factorial `[r+s]ᵢ!` is nonzero.
 
 ## References
 
