@@ -72,7 +72,7 @@ theorem eq_one_of_forall_absoluteGaloisGroup_map_eq_one {A : Type*} [Group A]
   -- of `K`.
   let ψ : Gal(AlgebraicClosure K/K) →* A := χ.toMonoidHom
   have hψ : IsOpen (ψ.ker : Set Gal(AlgebraicClosure K/K)) :=
-    (isOpen_discrete ({1} : Set A)).preimage χ.continuous_toFun
+    (MonoidHom.continuous_iff_isOpen_ker ψ).1 χ.continuous
   have : ψ.ker.Normal := ψ.normal_ker
   let E : IntermediateField K (AlgebraicClosure K) := IntermediateField.fixedField ψ.ker
   have hE : E.fixingSubgroup = ψ.ker := IntermediateField.fixingSubgroup_fixedField_of_isOpen hψ
@@ -94,7 +94,7 @@ theorem eq_one_of_forall_absoluteGaloisGroup_map_eq_one {A : Type*} [Group A]
       (HeightOneSpectrum.stabilizer_eq_bot_of_algHom_adicCompletion (w := w) j)
   have hker : ψ.ker = ⊤ := by
     rw [← hE, le_bot_iff.1 hbot, IntermediateField.fixingSubgroup_bot]
-  exact ContinuousMonoidHom.ext fun g ↦ MonoidHom.mem_ker.1 (hker.ge (Subgroup.mem_top g))
+  exact ContinuousMonoidHom.toMonoidHom_injective (MonoidHom.ker_eq_top_iff.1 hker)
 
 section Cohomology
 

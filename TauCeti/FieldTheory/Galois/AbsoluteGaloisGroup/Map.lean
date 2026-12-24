@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.Galois.FixingSubgroupModel
 public import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.FieldTheory.Normal.FixedField
 
 /-!
@@ -289,7 +290,7 @@ theorem _root_.IntermediateField.nonempty_algHom_of_forall_absoluteGaloisGroup_m
     (IsScalarTower.toAlgHom K (AlgebraicClosure K) (AlgebraicClosure L)).comp E.val
   let R : L →ₐ[K] AlgebraicClosure L := IsScalarTower.toAlgHom K L (AlgebraicClosure L)
   -- The image of `E` in `Lᵃˡᵍ` is separable over `L` and fixed by `G_L`, so it lies in `L`.
-  have hR (x : E) : φ x ∈ R.range := by
+  have hR (x : E) : φ x ∈ Set.range R := by
     have hsep : IsSeparable L (φ x) :=
       ((Algebra.IsSeparable.isSeparable K x).map (f := φ) φ.injective).tower_top L
     have hfix (g : Field.absoluteGaloisGroup L) :
@@ -298,8 +299,8 @@ theorem _root_.IntermediateField.nonempty_algHom_of_forall_absoluteGaloisGroup_m
         (congrArg (algebraMap (AlgebraicClosure K) (AlgebraicClosure L)) (hE g x x.property))
     obtain ⟨y, hy⟩ := mem_range_algebraMap_of_isSeparable_of_fixed hsep hfix
     exact ⟨y, hy⟩
-  exact ⟨((AlgEquiv.ofInjective R R.injective).symm : R.range →ₐ[K] L).comp
-    (φ.codRestrict R.range hR)⟩
+  obtain ⟨j, -⟩ := (AlgHom.range_comp_left_of_injective (A := E) R R.injective).ge hR
+  exact ⟨j⟩
 
 /-- **The embedding `Kᵃˡᵍ → Lᵃˡᵍ` is bijective when `L` is algebraic over `K`**: then `Lᵃˡᵍ` is
 algebraic over `K`, hence over the algebraically closed field `Kᵃˡᵍ`. -/
@@ -494,28 +495,20 @@ field `E` of `Kᵃˡᵍ/K`, then `E` embeds into `L` over `K`. This is
 `IntermediateField.nonempty_algHom_of_forall_absoluteGaloisGroup_mapOfAlgebra` for the embedding of
 algebraic closures that `Field.absoluteGaloisGroup.map` chooses. -/
 theorem _root_.IntermediateField.nonempty_algHom_of_forall_absoluteGaloisGroup_map {K L : Type*}
-    [Field K] [Field L] [hKL : Algebra K L] (E : IntermediateField K (AlgebraicClosure K))
+    [Field K] [Field L] [Algebra K L] (E : IntermediateField K (AlgebraicClosure K))
     [Algebra.IsSeparable K E]
     (hE : ∀ (g : Field.absoluteGaloisGroup L), ∀ x ∈ E,
       DFunLike.coe (F := Gal(AlgebraicClosure K/K))
         (Field.absoluteGaloisGroup.map (algebraMap K L) g) x = x) :
     Nonempty (E →ₐ[K] L) := by
-  -- The statement for a ring homomorphism `f : K → L`, without an algebra structure on `L`.
-  suffices h : ∀ f : K →+* L,
-      (∀ (g : Field.absoluteGaloisGroup L), ∀ x ∈ E,
-        DFunLike.coe (F := Gal(AlgebraicClosure K/K)) (Field.absoluteGaloisGroup.map f g) x = x) →
-      ∃ j : E →+* L, ∀ c, j (algebraMap K E c) = f c by
-    obtain ⟨j, hj⟩ := h (algebraMap K L) hE
-    exact ⟨{ j with commutes' := hj }⟩
-  clear hE hKL
-  intro f hf
-  -- With these two instances, `Field.absoluteGaloisGroup.map f` is, by definition,
-  -- `Field.absoluteGaloisGroup.mapOfAlgebra K L`.
-  let : Algebra K L := f.toAlgebra
-  let : Algebra (AlgebraicClosure K) (AlgebraicClosure L) :=
-    (IsAlgClosed.lift : AlgebraicClosure K →ₐ[K] AlgebraicClosure L).toAlgebra
-  obtain ⟨j⟩ := E.nonempty_algHom_of_forall_absoluteGaloisGroup_mapOfAlgebra hf
-  exact ⟨(j : E →+* L), j.commutes⟩
+  -- `Field.absoluteGaloisGroup.map f` is defined as `Field.absoluteGaloisGroup.mapOfAlgebra K L`
+  -- for the algebra structure `f.toAlgebra`, which for `f = algebraMap K L` is the given one.
+  have h : Nonempty (@AlgHom K E L _ _ _ _ (algebraMap K L).toAlgebra) := by
+    let : Algebra K L := (algebraMap K L).toAlgebra
+    let : Algebra (AlgebraicClosure K) (AlgebraicClosure L) :=
+      (IsAlgClosed.lift : AlgebraicClosure K →ₐ[K] AlgebraicClosure L).toAlgebra
+    exact E.nonempty_algHom_of_forall_absoluteGaloisGroup_mapOfAlgebra hE
+  rwa [toAlgebra_algebraMap] at h
 
 omit [Algebra K L] in
 /-- **The isomorphism of absolute Galois groups induced by an isomorphism of fields**

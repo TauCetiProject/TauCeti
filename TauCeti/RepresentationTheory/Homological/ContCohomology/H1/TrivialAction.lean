@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
+import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
 # Restriction of first cohomology classes with trivial action
@@ -54,7 +55,8 @@ theorem _root_.TopRep.H1_eq_zero_of_forall_resMap_eq_zero
     (hx : ∀ v, (_root_.ContinuousCohomology.resMap (φ v)
       (𝟙 (TopRep.res (φ v : H v →* G) A)) 1).hom x = 0) : x = 0 := by
   have hsmul (g : G) (a : A.V) : g • a = a := (TopRep.distribMulAction_smul A g a).trans (htriv g a)
-  have : ContinuousSMul G A.V := ⟨by simpa only [hsmul] using continuous_snd⟩
+  have : ContinuousSMul G A.V :=
+    TauCeti.continuousSMul_of_forall_smul_eq_self hsmul
   obtain ⟨c, rfl⟩ := A.explicitH1AddEquivContinuousCohomologyOfDiscrete.surjective x
   -- It is enough that the character of `c` is trivial on the image of each `φ v`.
   suffices hone : Additive.toMul (H1EquivOfSmulEqSelf hsmul c) = 1 by
@@ -65,7 +67,8 @@ theorem _root_.TopRep.H1_eq_zero_of_forall_resMap_eq_zero
   let Y : TopRep k (H v) := TopRep.res (φ v : H v →* G) A
   have : DiscreteTopology Y.V := inferInstanceAs (DiscreteTopology A.V)
   have hsmulY (h : H v) (a : Y.V) : h • a = a := hsmul (φ v h) a
-  have : ContinuousSMul (H v) Y.V := ⟨by simpa only [hsmulY] using continuous_snd⟩
+  have : ContinuousSMul (H v) Y.V :=
+    TauCeti.continuousSMul_of_forall_smul_eq_self hsmulY
   let i : A.V →+ Y.V := AddMonoidHom.id A.V
   -- The explicit pullback of `c` along `φ v` is zero, and its character is that of `c` after `φ v`.
   have hc := Y.explicitH1AddEquivContinuousCohomologyOfDiscrete.injective <|
