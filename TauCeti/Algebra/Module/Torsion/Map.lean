@@ -297,12 +297,8 @@ theorem surjective_of_surjective_torsionByMap {f : M →ₗ[R] N}
     (hr : Surjective fun x : M ↦ r • x) (hN : ∀ y : N, ∃ k : ℕ, r ^ k • y = 0)
     (hf : Surjective (torsionByMap r f)) : Surjective f := by
   have hrk (k : ℕ) : Surjective fun x : M ↦ r ^ k • x := by
-    induction k with
-    | zero => exact fun x ↦ ⟨x, by simp⟩
-    | succ k ih =>
-      convert ih.comp hr using 1
-      ext x
-      simp [pow_succ, mul_smul]
+    rw [← smul_iterate]
+    exact hr.iterate k
   intro y
   obtain ⟨k, hk⟩ := hN y
   -- Induct on the exponent killing `y`: lift `r ^ k • y` from the `r`-torsion, divide its

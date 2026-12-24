@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.SignedControl.Reciprocal
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.Charpoly
-import TauCeti.RingTheory.PowerSeries.Evaluation
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.QuotSMulTop.Free
 
 /-!

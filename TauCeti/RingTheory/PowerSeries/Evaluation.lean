@@ -59,8 +59,6 @@ topology; `PowerSeries.continuous_eval₂_of_continuous` specializes the multiva
   its value at the class of `X`.
 * `PowerSeries.constantCoeff_polynomial_aeval`: the constant coefficient of a polynomial evaluated
   at a power series `f` is the polynomial evaluated at the constant coefficient of `f`.
-* `Polynomial.coe_comp`: the image of `f.comp g` in `A⟦X⟧` is `f`, with coefficients mapped by
-  `PowerSeries.C`, evaluated at the image of `g`.
 * `PowerSeries.aeval_taylor_comp_X_pow_mul`: evaluating the shifted Taylor polynomial
   `(P.taylor b)(X ^ N * Y)` at `g` equals evaluating `P` at `b + X ^ N * g`.
 * `PowerSeries.X_pow_dvd_coeff_zero_of_aeval_eq_zero`: if `aeval g T = 0` and `X ^ m` divides
@@ -164,15 +162,6 @@ theorem constantCoeff_polynomial_aeval (f : A⟦X⟧) (p : Polynomial A) :
     constantCoeff (Polynomial.aeval f p) = p.eval (constantCoeff f) := by
   rw [Polynomial.aeval_def, Polynomial.hom_eval₂, algebraMap_eq, constantCoeff_comp_C,
     Polynomial.eval₂_id]
-
-/-- The image in `A⟦X⟧` of a composite polynomial `f.comp g` is `f`, with coefficients mapped
-into `A⟦X⟧` by `PowerSeries.C`, evaluated at the image of `g`. -/
-theorem _root_.Polynomial.coe_comp (f g : Polynomial A) :
-    ((f.comp g : Polynomial A) : A⟦X⟧) = (f.map C).eval (g : A⟦X⟧) := by
-  rw [Polynomial.eval_map, ← Polynomial.coeToPowerSeries.ringHom_apply, Polynomial.comp,
-    Polynomial.hom_eval₂]
-  congr 1
-  ext; simp
 
 /-- Evaluating `P(b + X ^ N * g)` at `g` via the shifted Taylor polynomial
 `T = (P.taylor b)(X ^ N * Y)`. -/
