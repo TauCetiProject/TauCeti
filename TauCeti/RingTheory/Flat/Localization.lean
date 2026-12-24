@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.RingHom.Flat
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
@@ -47,6 +48,7 @@ since the localized ring is flat over `S`.
 * `Module.Flat.localization_atPrime_tensorProduct`: for a prime `q` of `R' ⊗[R] S` over `q₀` in `S`
   with `S_{q₀}` flat over `R`, the local ring at `q` is flat over `R'`.
 * `IsLocalizedModule.flat`: a localization of a flat module is flat over the base ring.
+* `Polynomial.flat_toLaurent`: the inclusion of polynomials into Laurent polynomials is flat.
 -/
 
 public section
@@ -202,3 +204,13 @@ theorem flat {S M M' : Type*} [CommSemiring S] [AddCommMonoid M] [Module S M] [A
   .of_linearEquiv (IsLocalizedModule.iso T f).symm
 
 end IsLocalizedModule
+
+namespace Polynomial
+
+open LaurentPolynomial
+
+/-- The inclusion of polynomials into Laurent polynomials is flat, being a localization. -/
+theorem flat_toLaurent (R : Type*) [CommRing R] : (toLaurent : R[X] →+* R[T;T⁻¹]).Flat :=
+  RingHom.flat_algebraMap_iff.2 (IsLocalization.flat R[T;T⁻¹] (.powers (X : R[X])))
+
+end Polynomial

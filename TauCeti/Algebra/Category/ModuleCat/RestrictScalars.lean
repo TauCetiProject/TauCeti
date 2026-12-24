@@ -131,9 +131,9 @@ theorem finite_restrictScalars_iff (f : R →+* S) (hf : Function.Surjective f)
     Function.bijective_id
 
 /-- **Restriction of scalars along a ring homomorphism with denominators is full.** Suppose that for
-every `s : S` there is `r : R` such that `f r` is a unit and `f r * s` lies in the image of `f`. Then
-every `R`-linear map between `S`-modules is `S`-linear. Surjective homomorphisms and localizations of
-commutative rings satisfy the hypothesis. -/
+every `s : S` there is `r : R` such that `f r` is a unit and `f r * s` lies in the image of `f`.
+Then every `R`-linear map between `S`-modules is `S`-linear. Surjective homomorphisms and
+localizations of commutative rings satisfy the hypothesis. -/
 theorem full_restrictScalars_of_forall_exists_isUnit (f : R →+* S)
     (hf : ∀ s, ∃ r, IsUnit (f r) ∧ f r * s ∈ Set.range f) :
     (ModuleCat.restrictScalars.{v} f).Full where
