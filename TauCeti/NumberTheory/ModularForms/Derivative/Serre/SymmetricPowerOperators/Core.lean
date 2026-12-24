@@ -998,7 +998,8 @@ theorem canonicalSymmetricPowerOperator_annihilates_polarization {n : ℕ} {k : 
   rw [Finset.sum_comm, ← Finset.sum_add_distrib]
   apply Finset.sum_eq_zero
   intro s _
-  have hs := congrFun (canonicalSymmetricPowerOperator_annihilates_pow (n := n) hb₁ hb₀ (hsumSol s)) z
+  have hs := congrFun
+    (canonicalSymmetricPowerOperator_annihilates_pow (n := n) hb₁ hb₀ (hsumSol s)) z
   simp only [monicSerreOperator_apply, Pi.zero_apply] at hs
   simp_rw [mul_left_comm _ ((-1 : ℂ) ^ (n - s.card)), ← Finset.mul_sum, ← mul_add, hs, mul_zero]
 /-- The canonical operator annihilates every product of independently supplied solutions. -/

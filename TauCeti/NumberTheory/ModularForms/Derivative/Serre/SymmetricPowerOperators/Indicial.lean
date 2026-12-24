@@ -1016,7 +1016,8 @@ theorem canonical_indicialPolynomial_roots
     (hb₁ : IsBoundedModularCoefficient Γ 2 b₁)
     (hb₀ : IsBoundedModularCoefficient Γ 4 b₀)
     (hexp : HasSymmetricPowerCuspCoefficientExpansions h k α β b₁ b₀) :
-    (symmetricPowerIndicialPolynomialAtInfinity n h k b₁ b₀).roots = symmetricPowerIndicialRoots n α β := by
+    (symmetricPowerIndicialPolynomialAtInfinity n h k b₁ b₀).roots =
+      symmetricPowerIndicialRoots n α β := by
   rw [canonical_indicialPolynomial_eq_symmetricPowerIndicialPolynomial
     hΓ hh hperiod hb₁ hb₀ hexp, symmetricPowerIndicialPolynomial_roots]
 
@@ -1027,7 +1028,8 @@ theorem canonical_localIndicialPolynomial_roots
     {k α β : ℂ} {b₁ b₀ : ℍ → ℂ} (hb₁ : IsBoundedModularCoefficient Γ 2 b₁)
     (hb₀ : IsBoundedModularCoefficient Γ 4 b₀)
     (hexp : HasSymmetricPowerCuspCoefficientExpansions h k α β b₁ b₀) :
-    ((symmetricPowerIndicialPolynomialAtInfinity n h k b₁ b₀).scaleRoots (h : ℂ)).roots = (symmetricPowerIndicialRoots n α β).map ((h : ℂ) * ·) := by
+    ((symmetricPowerIndicialPolynomialAtInfinity n h k b₁ b₀).scaleRoots (h : ℂ)).roots =
+      (symmetricPowerIndicialRoots n α β).map ((h : ℂ) * ·) := by
   have hc : (h : ℂ) ≠ 0 := by exact_mod_cast hh.ne'
   rw [Polynomial.roots_scaleRoots _ (isUnit_iff_ne_zero.mpr hc),
     canonical_indicialPolynomial_roots hΓ hh hperiod hb₁ hb₀ hexp]
