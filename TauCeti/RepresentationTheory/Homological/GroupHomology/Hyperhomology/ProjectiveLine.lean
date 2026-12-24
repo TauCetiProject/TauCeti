@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
 public import TauCeti.LinearAlgebra.Projectivization.MultipleTransitivity
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Configuration
 import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjectiveLine
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Functoriality
 
 /-!
@@ -32,7 +31,7 @@ the group `B` of upper triangular matrices, that of `(∞, 0)` is the diagonal t
 The faces of `(∞, 0)` are `(0)` and `(∞) = w • (0)`, where `w` is the Weyl element, and conjugation
 by `w` exchanges the two entries of a diagonal matrix. So
 
-* `d¹ : E¹_(1,q) ⟶ E¹_(0,q)` is `(-1)^q (1 - σ)_*`, for the exchange `σ` of the two factors of `T`,
+* `d¹ : E¹_(1,q) ⟶ E¹_(0,q)` is `(-1)^q (1 - σ_*)`, for the exchange `σ` of the two factors of `T`,
   followed by the map induced by the inclusion `T ≤ B`.
 
 The three faces of a word of three points all induce the inclusion of the centre into `T`, which is
@@ -43,10 +42,10 @@ the diagonal `a ↦ (a, a)`. They enter with the signs `1, -1, 1`, so
 The first projection of `T` splits the diagonal, so this differential is a monomorphism and
 `E²_(2,q) = 0`. The row `q = 0` of the second page is, as for every complex of representations, the
 homology of the coinvariants of `C_*`
-(`HomologicalComplex.groupHyperhomologySpectralSequenceSecondPageXZeroIso`).
+(`HomologicalComplex.groupHyperhomologySpectralSequenceSecondPageXRowZeroIso`).
 
-The words `(0)` and `(∞, 0)` are chosen so that `d¹` on the column `p = 1` is `1 - σ`; the word
-`(0, ∞)` would give `σ - 1`.
+The words `(0)` and `(∞, 0)` are chosen so that `1 - σ_*` appears in `d¹` on the column `p = 1`; the
+word `(0, ∞)` would give `σ_* - 1` in its place.
 
 ## Main definitions
 
@@ -79,36 +78,19 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits MulAction
+open CategoryTheory Limits MulAction TauCeti.Projectivization
 open scoped LinearAlgebra.Projectivization MatrixGroups
 
 universe u
 
-namespace Projectivization
-
-variable (F : Type u) [Field F]
-
-/-- **The stabilizer of the word `(0)` is the Borel subgroup** of upper triangular matrices. -/
-theorem stabilizer_zeroEmbedding :
-    stabilizer (GL (Fin 2) F) (zeroEmbedding F) = TauCeti.GL2Borel F := by
-  rw [← TauCeti.GL2Borel.stabilizer_mk_infty]
-  ext g
-  simp [mem_stabilizer_iff, Function.Embedding.ext_iff]
-
-variable {F}
-
-/-- The faces of the word `(∞, 0)` are `(0)` and `(∞) = w • (0)`, for the Weyl element `w`. -/
-theorem configurationFace_inftyZeroEmbedding (i : Fin 2) :
-    TauCeti.configurationFace (GL (Fin 2) F) _ i (inftyZeroEmbedding F) =
-      (![1, TauCeti.GL2WeylElement F] i) • zeroEmbedding F := by
-  refine Function.Embedding.ext fun j ↦ ?_
-  fin_cases i <;> fin_cases j <;> simp
-
-end Projectivization
-
 namespace TauCeti
 
-open Projectivization
+/-- The faces of the word `(∞, 0)` are `(0)` and `(∞) = w • (0)`, for the Weyl element `w`. -/
+theorem Projectivization.configurationFace_inftyZeroEmbedding {F : Type u} [Field F] (i : Fin 2) :
+    configurationFace (GL (Fin 2) F) _ i (inftyZeroEmbedding F) =
+      (![1, GL2WeylElement F] i) • zeroEmbedding F := by
+  refine Function.Embedding.ext fun j ↦ ?_
+  fin_cases i <;> fin_cases j <;> simp
 
 variable (k F : Type u) [CommRing k] [Field F]
 
@@ -121,13 +103,13 @@ namespace projectiveLineSpectralSequence
 
 -- Instance search does not see that the literals `1`, `2`, `3` are of the form `p + 1`.
 private instance : IsMultiplyPretransitive (GL (Fin 2) F) (ℙ F (Fin 2 → F)) (0 + 1) :=
-  instIsMultiplyPretransitiveGLOne
+  _root_.Projectivization.instIsMultiplyPretransitiveGLOne
 
 private instance : IsMultiplyPretransitive (GL (Fin 2) F) (ℙ F (Fin 2 → F)) (1 + 1) :=
-  instIsMultiplyPretransitiveGLTwo
+  _root_.Projectivization.instIsMultiplyPretransitiveGLTwo
 
 private instance : IsMultiplyPretransitive (GL (Fin 2) F) (ℙ F (Fin 2 → F)) (2 + 1) :=
-  instIsMultiplyPretransitiveGLThree
+  _root_.Projectivization.instIsMultiplyPretransitiveGLThree
 
 /-- **The column `p = 0` of the first page**: `E¹_(0,q) = H_q(B, k)` for the group `B` of upper
 triangular matrices, the stabilizer of the word `(0)`. -/
@@ -197,9 +179,10 @@ private lemma coe_torusHom_eq_conj (i : Fin 2) (t : Fˣ × Fˣ) :
         Fin 2 → (Fˣ × Fˣ →* Fˣ × Fˣ)) i t) : GL2Borel F) : GL (Fin 2) F) =
       (![1, GL2WeylElement F] i)⁻¹ * (stabilizerInftyZeroEquiv F).symm t *
         ![1, GL2WeylElement F] i := by
-  ext a b
-  fin_cases i <;> fin_cases a <;> fin_cases b <;>
-    simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.vecMul_diagonal]
+  rw [coe_stabilizerInftyZeroEquiv_symm_apply_eq_torusHom]
+  fin_cases i
+  · simp
+  · exact (GL2Borel.inv_weyl_mul_torusHom_mul_weyl t).symm
 
 /-- Scalar matrices are fixed by conjugation. -/
 private lemma coe_stabilizerInftyZeroEquiv_symm_diag (x : Fin 3 ↪ ℙ F (Fin 2 → F))
@@ -207,12 +190,12 @@ private lemma coe_stabilizerInftyZeroEquiv_symm_diag (x : Fin 3 ↪ ℙ F (Fin 2
     ((stabilizerInftyZeroEquiv F).symm (a, a) : GL (Fin 2) F) =
       g⁻¹ * (stabilizerThreeEquiv x).symm a * g := by
   have h : ((stabilizerThreeEquiv x).symm a : GL (Fin 2) F) ∈ Subgroup.center _ :=
-    (stabilizer_eq_center x).le (Subtype.prop _)
+    (_root_.Projectivization.stabilizer_eq_center x).le (Subtype.prop _)
   rw [mul_assoc, ← Subgroup.mem_center_iff.1 h g, inv_mul_cancel_left]
   ext i j
   fin_cases i <;> fin_cases j <;> simp
 
-/-- **The differential `d¹ : E¹_(1,q) ⟶ E¹_(0,q)` is induced by `1 - σ`.** Under the identifications
+/-- **The differential `d¹ : E¹_(1,q) ⟶ E¹_(0,q)` comes from `1 - σ_*`.** Under the identifications
 of the two columns with the homology of the torus `Fˣ × Fˣ` and of the group `B` of upper triangular
 matrices, it is `(-1)^q` times `1 - σ_*`, for the exchange `σ` of the two factors of the torus,
 followed by the map induced by the inclusion of the torus into `B`. -/
@@ -232,7 +215,7 @@ theorem page_two_d_one_zero (q : ℕ) :
     (fun i ↦ GL2Borel.torusHom.comp ((![MonoidHom.id _, (MulEquiv.prodComm : Fˣ × Fˣ ≃* Fˣ × Fˣ)] :
       Fin 2 → (Fˣ × Fˣ →* Fˣ × Fˣ)) i))
     configurationFace_inftyZeroEmbedding coe_torusHom_eq_conj q).trans ?_
-  rw [Preadditive.sub_comp, Category.id_comp, groupHomology.map_trivial_comp]
+  rw [Preadditive.sub_comp, Category.id_comp, groupHomology.map_trivial_comp_map]
   simp [Fin.sum_univ_two, sub_eq_add_neg]
 
 /-- **The differential `d¹ : E¹_(2,q) ⟶ E¹_(1,q)` is induced by the diagonal.** Under the
@@ -262,7 +245,7 @@ instance mono_page_two_d_two_one (q : ℕ) :
       (Rep.isIntertwiningMap_trivial k _).toRes q ≫
         groupHomology.map (MonoidHom.fst Fˣ Fˣ) (Rep.isIntertwiningMap_trivial k _).toRes q =
       𝟙 (groupHomology (Rep.trivial k Fˣ k) q) := by
-    rw [groupHomology.map_trivial_comp]
+    rw [groupHomology.map_trivial_comp_map]
     exact (_root_.groupHomology.map_congr (MonoidHom.fst_comp_prod _ _)
       (by ext; simp) q).trans (_root_.groupHomology.map_id q)
   have := mono_of_mono_fac hs

@@ -226,13 +226,6 @@ lemma spectralSequenceFirstPageXIso_inv {p : ℕ} [IsMultiplyPretransitive G X (
   simp only [spectralSequenceFirstPageXIso, Iso.trans_inv, Category.assoc, Functor.mapIso_inv,
     eqToIso.inv, groupHomology.ofMulActionStabilizerEquivIso_inv]
 
-/-- Composition on both sides distributes over a linear combination of morphisms. -/
-private lemma comp_sum_zsmul_comp {C : Type*} [Category* C] [Preadditive C] {A B A' B' : C}
-    {ι : Type*} (s : Finset ι) (c : ι → ℤ) (a : A' ⟶ A) (m : ι → (A ⟶ B)) (b : B ⟶ B') :
-    a ≫ (∑ i ∈ s, c i • m i) ≫ b = ∑ i ∈ s, c i • (a ≫ m i ≫ b) := by
-  simp only [Preadditive.sum_comp, Preadditive.comp_sum, Preadditive.zsmul_comp,
-    Preadditive.comp_zsmul]
-
 /-- The map induced on homology by the differential of the complex of ordered configurations is the
 alternating sum of the maps induced by the faces. -/
 private lemma map_configurationDifferential (n q : ℕ) :
@@ -295,7 +288,8 @@ theorem spectralSequence_page_two_d {p : ℕ} [IsMultiplyPretransitive G X (p + 
   simp only [spectralSequenceFirstPageXIso, Iso.trans_inv, Iso.trans_hom, Functor.mapIso_inv,
     Functor.mapIso_hom, eqToIso.inv, eqToIso.hom, Category.assoc]
   rw [reassoc_of% hd, Preadditive.zsmul_comp, Preadditive.comp_zsmul, Preadditive.comp_zsmul,
-    reassoc_of% hC, map_configurationDifferential, comp_sum_zsmul_comp]
+    reassoc_of% hC, map_configurationDifferential, Preadditive.sum_comp, Preadditive.comp_sum]
+  simp only [Preadditive.zsmul_comp, Preadditive.comp_zsmul]
   exact congrArg _ (Finset.sum_congr rfl fun i _ ↦
     congrArg _ (inv_comp_map_configurationFace_comp_hom e f (hg i) (hφ i) q))
 

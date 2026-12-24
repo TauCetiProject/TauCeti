@@ -31,8 +31,9 @@ frames (`HomologicalComplex.groupHyperhomologySpectralSequence`, whose first pag
 `E¹_(p,q)` is the homology of the stabilizer of a point. A differential between such terms is
 induced by a stabilizer inclusion when its coefficient map sends the chosen basis vector to the
 chosen basis vector and the corresponding stabilizers are nested, as above. When it sends `[x]` to
-`[g • y]` instead, the map induced on the homology of the stabilizers is `s ↦ g⁻¹ s g`. General
-boundaries are sums of such maps.
+`[g • y]` instead, the map between the homologies of the stabilizers is induced by `s ↦ g⁻¹ s g`.
+Integer combinations of such maps, such as the alternating sum of the faces of a complex of ordered
+configurations, are handled termwise.
 
 The maps `r ↦ r • [x]` and `m ↦ [x] ⊗ m` are `TauCeti.stabilizerSingleHom` and
 `TauCeti.stabilizerSingleTensorHom`, defined with the permutation representations.
@@ -195,6 +196,7 @@ def ofMulActionStabilizerEquivIso [IsPretransitive G X] {H : Type u} [Group H] (
 /-- The inverse of `TauCeti.groupHomology.ofMulActionStabilizerEquivIso` is the map induced by the
 identification of `H` with the stabilizer of `x`, followed by the map induced by the inclusion of
 the stabilizer and by `r ↦ r • [x]`. -/
+@[simp]
 theorem ofMulActionStabilizerEquivIso_inv [IsPretransitive G X] {H : Type u} [Group H] (x : X)
     (e : stabilizer G x ≃* H) (n : ℕ) :
     (ofMulActionStabilizerEquivIso (k := k) x e n).inv =
@@ -202,26 +204,6 @@ theorem ofMulActionStabilizerEquivIso_inv [IsPretransitive G X] {H : Type u} [Gr
         map (stabilizer G x).subtype (stabilizerSingleHom k G x) n := by
   rw [ofMulActionStabilizerEquivIso, Iso.trans_inv, ofMulActionStabilizerIso_inv, mapIso]
   exact congrArg (· ≫ _) (map_congr rfl (by ext; simp) n)
-
-/-- **Naturality in the permutation representation, trivial coefficients.** Let
-`F : k[X] ⟶ k[Y]` be a morphism of permutation representations sending `[x]` to `[y]`, where the
-stabilizer of `x` lies in that of `y`. Then the map `Hₙ(Stab x, k) ⟶ Hₙ(G, k[X])` followed by the
-map induced by `F` is the map induced by the inclusion `Stab x ≤ Stab y` followed by
-`Hₙ(Stab y, k) ⟶ Hₙ(G, k[Y])`. -/
-@[reassoc]
-theorem map_stabilizerSingleHom_comp_map {Y : Type u} [MulAction G Y]
-    (F : Rep.ofMulAction k G X ⟶ Rep.ofMulAction k G Y) {x : X} {y : Y}
-    (hF : F.hom (MonoidAlgebra.single x 1) = MonoidAlgebra.single y 1)
-    (h : stabilizer G x ≤ stabilizer G y) (n : ℕ) :
-    map (stabilizer G x).subtype (stabilizerSingleHom k G x) n ≫ map (MonoidHom.id G) F n =
-      map (Subgroup.inclusion h) (isIntertwiningMap_trivial k (Subgroup.inclusion h)).toRes n ≫
-        map (stabilizer G y).subtype (stabilizerSingleHom k G y) n := by
-  rw [← map_comp, ← map_comp]
-  refine map_congr (f := (MonoidHom.id G).comp (stabilizer G x).subtype)
-    (g := (stabilizer G y).subtype.comp (Subgroup.inclusion h)) (MonoidHom.ext fun _ => rfl) ?_ n
-  simp only [Rep.hom_comp_toLinearMap, resMap_hom_toLinearMap]
-  apply LinearMap.ext_ring
-  simp [hF]
 
 /-- **Naturality in the permutation representation, up to conjugation.** Let `F : k[X] ⟶ k[Y]` be
 a morphism of permutation representations sending `[x]` to `[g • y]`, where `g⁻¹ s g` fixes `y` for
@@ -250,6 +232,27 @@ theorem map_stabilizerSingleHom_comp_map_of_smul {Y : Type u} [MulAction G Y]
   apply LinearMap.ext_ring
   simp [hF]
 
+/-- **Naturality in the permutation representation, trivial coefficients.** Let
+`F : k[X] ⟶ k[Y]` be a morphism of permutation representations sending `[x]` to `[y]`, where the
+stabilizer of `x` lies in that of `y`. Then the map `Hₙ(Stab x, k) ⟶ Hₙ(G, k[X])` followed by the
+map induced by `F` is the map induced by the inclusion `Stab x ≤ Stab y` followed by
+`Hₙ(Stab y, k) ⟶ Hₙ(G, k[Y])`. -/
+@[reassoc]
+theorem map_stabilizerSingleHom_comp_map {Y : Type u} [MulAction G Y]
+    (F : Rep.ofMulAction k G X ⟶ Rep.ofMulAction k G Y) {x : X} {y : Y}
+    (hF : F.hom (MonoidAlgebra.single x 1) = MonoidAlgebra.single y 1)
+    (h : stabilizer G x ≤ stabilizer G y) (n : ℕ) :
+    map (stabilizer G x).subtype (stabilizerSingleHom k G x) n ≫ map (MonoidHom.id G) F n =
+      map (Subgroup.inclusion h) (isIntertwiningMap_trivial k (Subgroup.inclusion h)).toRes n ≫
+        map (stabilizer G y).subtype (stabilizerSingleHom k G y) n := by
+  -- This is the case `g = 1` of `map_stabilizerSingleHom_comp_map_of_smul`.
+  have h' (s : stabilizer G x) : 1⁻¹ * (stabilizer G x).subtype s * 1 ∈ stabilizer G y := by
+    simpa using h s.property
+  have hi : conjCoresHom (stabilizer G y) (stabilizer G x).subtype 1 h' = Subgroup.inclusion h :=
+    MonoidHom.ext fun s ↦ Subtype.ext (by simp)
+  rw [map_stabilizerSingleHom_comp_map_of_smul F 1 (by rw [hF, one_smul]) h']
+  exact congrArg (· ≫ _) (map_congr hi (by ext; simp) n)
+
 /-- **Naturality of Shapiro's lemma with named stabilizers.** Let `F : k[X] ⟶ k[Y]` be a morphism
 of permutation representations sending `[x]` to `[g • y]`, let `e : Stab x ≃* H` and
 `f : Stab y ≃* K`, and let `φ : H →* K` be the homomorphism which `s ↦ g⁻¹ s g` becomes under `e`
@@ -273,8 +276,8 @@ theorem ofMulActionStabilizerEquivIso_inv_comp_map_comp_hom [IsPretransitive G X
     MonoidHom.ext fun a ↦ Subtype.ext (by simp [hφ])
   rw [← Category.assoc, ← Iso.eq_comp_inv, ofMulActionStabilizerEquivIso_inv,
     ofMulActionStabilizerEquivIso_inv, Category.assoc,
-    map_stabilizerSingleHom_comp_map_of_smul F g hF h, map_trivial_comp_assoc,
-    map_trivial_comp_assoc]
+    map_stabilizerSingleHom_comp_map_of_smul F g hF h, map_trivial_comp_map_assoc,
+    map_trivial_comp_map_assoc]
   exact congrArg (· ≫ _) (map_congr hc (by ext; simp) n)
 
 end groupHomology

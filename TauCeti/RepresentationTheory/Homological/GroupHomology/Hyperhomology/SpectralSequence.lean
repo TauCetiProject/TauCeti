@@ -21,12 +21,13 @@ and converges to `H_(p+q)(G; C)`. This file identifies its first differential an
 
 * The differential `d¹ : H_q(G, C_(p+1)) ⟶ H_q(G, C_p)` is `(-1)^q` times the map induced by the
   differential of `C` (`HomologicalComplex.groupHyperhomologySpectralSequence_page_two_d`). The sign
-  is that of the differential of the total complex, `d₁ + (-1)^p d₂` on the summand `(p, q)`.
+  comes from the total complex of the flipped bicomplex, through which the filtration by the degree
+  of `C` is defined: on its summand `(q, p)` the differential of `C` enters with the sign `(-1)^q`.
 * The second page is `E²_(p,q) = H_p(H_q(G, C_•))`, the homology of the complex obtained from `C` by
   applying `H_q(G, -)` in each degree
   (`HomologicalComplex.groupHyperhomologySpectralSequenceSecondPageXIso`). Its row `q = 0` is the
   homology of the complex of coinvariants, `E²_(p,0) = H_p(C_G)`
-  (`HomologicalComplex.groupHyperhomologySpectralSequenceSecondPageXZeroIso`).
+  (`HomologicalComplex.groupHyperhomologySpectralSequenceSecondPageXRowZeroIso`).
 
 In Mathlib's numbering of the pages, `E¹` is the page `2` and `E²` the page `3`; the term at
 `(p, q)` sits at the position `(-q - 2p, p)`.
@@ -129,12 +130,35 @@ lemma homologyπ_groupHyperhomologySpectralSequenceSecondPageXIso_hom_homologyι
 
 /-- **The row `q = 0` of the second page of the spectral sequence of group hyperhomology**:
 `E²_(p,0)` is the homology in degree `p` of the complex of coinvariants `C_G`. -/
-def groupHyperhomologySpectralSequenceSecondPageXZeroIso (C : ChainComplex (Rep.{u} k G) ℕ)
+def groupHyperhomologySpectralSequenceSecondPageXRowZeroIso (C : ChainComplex (Rep.{u} k G) ℕ)
     (p : ℕ) :
     (C.groupHyperhomologySpectralSequence.page 3).X (-((0 : ℕ) : ℤ) - 2 * p, p) ≅
       (((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).obj C).homology p :=
   C.groupHyperhomologySpectralSequenceSecondPageXIso p 0 ≪≫
     homologyMapIso ((NatIso.mapHomologicalComplex
       (TauCeti.groupHomology.functorZeroIso k G) _).app C) p
+
+/-- The identification of the row `q = 0` of the second page on classes of cycles: the class of a
+cycle `z` of the first page at `(p, 0)` goes to the class of the element of the coinvariants of
+`C_p` that `z` corresponds to under
+`HomologicalComplex.groupHyperhomologySpectralSequenceFirstPageXIso` and `groupHomology.H0Iso`. The
+two classes are compared in the quotient of the coinvariants of `C_p` by the boundaries, into which
+the homology embeds. -/
+@[reassoc]
+lemma homologyπ_groupHyperhomologySpectralSequenceSecondPageXRowZeroIso_hom_homologyι
+    (C : ChainComplex (Rep.{u} k G) ℕ) (p : ℕ) :
+    (C.groupHyperhomologySpectralSequence.page 2).homologyπ (-((0 : ℕ) : ℤ) - 2 * p, p) ≫
+        (C.groupHyperhomologySpectralSequence.iso 2 3 (-((0 : ℕ) : ℤ) - 2 * p, p)).hom ≫
+          (C.groupHyperhomologySpectralSequenceSecondPageXRowZeroIso p).hom ≫
+            (((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).obj C).homologyι p =
+      (C.groupHyperhomologySpectralSequence.page 2).iCycles (-((0 : ℕ) : ℤ) - 2 * p, p) ≫
+        (C.groupHyperhomologySpectralSequenceFirstPageXIso p 0).hom ≫
+          (groupHomology.H0Iso (C.X p)).hom ≫
+            (((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).obj C).pOpcycles p := by
+  rw [groupHyperhomologySpectralSequenceSecondPageXRowZeroIso, Iso.trans_hom, homologyMapIso_hom,
+    Category.assoc, homologyι_naturality,
+    homologyπ_groupHyperhomologySpectralSequenceSecondPageXIso_hom_homologyι_assoc,
+    p_opcyclesMap]
+  simp
 
 end HomologicalComplex

@@ -36,7 +36,7 @@ With trivial coefficients in a fixed `k`-module `V`, Mathlib's change-of-group m
   homology in degree `n`.
 * `TauCeti.groupHomology.functor_additive`: the functor `Hₙ(G, -)` is additive.
 * `TauCeti.groupHomology.functorZeroIso`: `H₀(G, -)` is the functor of coinvariants.
-* `TauCeti.groupHomology.map_trivial_comp`: with trivial coefficients, the maps induced by group
+* `TauCeti.groupHomology.map_trivial_comp_map`: with trivial coefficients, the maps induced by group
   homomorphisms compose.
 * `TauCeti.groupHomology.map_comp_eqToHom_subgroup`: compatible pairs into the homology of two
   equal subgroups induce the same map after transport between the targets.
@@ -235,7 +235,7 @@ def trivialFunctor (k : Type u) [CommRing k] (V : Type u) [AddCommGroup V] [Modu
 /-- With trivial coefficients in a fixed `k`-module `V`, the maps induced by two composable group
 homomorphisms compose to the map induced by their composite. -/
 @[reassoc]
-theorem map_trivial_comp {k G H K : Type u} [CommRing k] [Group G] [Group H] [Group K]
+theorem map_trivial_comp_map {k G H K : Type u} [CommRing k] [Group G] [Group H] [Group K]
     (V : Type u) [AddCommGroup V] [Module k V] (φ : G →* H) (ψ : H →* K) (n : ℕ) :
     _root_.groupHomology.map φ (Rep.isIntertwiningMap_trivial V φ).toRes n ≫
         _root_.groupHomology.map ψ (Rep.isIntertwiningMap_trivial V ψ).toRes n =
