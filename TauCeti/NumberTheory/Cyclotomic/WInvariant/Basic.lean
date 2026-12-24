@@ -14,6 +14,7 @@ import TauCeti.FieldTheory.Normal.FixedField
 import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.GroupTheory.Torsion.Decomposition
 import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.Torsion
 
 /-!
 # The groups `W_i(F)` and the numbers `w_i(F)`
@@ -54,6 +55,8 @@ closed, and `w_0(F)` then has the junk value `0`.
 * `TauCeti.WInvariant.mem_iff_forall_cyclotomicCharacter`: the description of the `ℓ`-primary part
   by the `ℓ`-adic cyclotomic character.
 * `TauCeti.WInvariant.isInternal_primary`: `W_i(F)` is the direct sum of its primary parts.
+* `TauCeti.WInvariant.natCard_primary`: the `ℓ`-primary part of a finite `W_i(F)` has order the
+  full power of `ℓ` dividing `w_i(F)`.
 * `TauCeti.WInvariant.isAddCyclic`: `W_i(F)` is cyclic when it is finite.
 * `TauCeti.wInvariant_eq_prod_primary`: `w_i(F)` is the product of the orders of the primary parts.
 
@@ -231,14 +234,19 @@ theorem isInternal_primary :
     DirectSum.IsInternal fun ℓ : Nat.Primes ↦ primary F K i ℓ :=
   (isAddTorsion F K i).primaryComponent_isInternal
 
+/-- For a prime `ℓ`, the `ℓ`-primary part of `W_i(F)` has order the full power of `ℓ` dividing
+`w_i(F)`, when `W_i(F)` is finite. -/
+theorem natCard_primary [Finite (WInvariant F K i)] {ℓ : ℕ} (hℓ : ℓ.Prime) :
+    Nat.card (primary F K i ℓ) = ℓ ^ (wInvariant F K i).factorization ℓ :=
+  AddCommGroup.natCard_primaryComponent _ hℓ
+
 /-- In characteristic `ℓ` there are no nontrivial roots of unity of `ℓ`-power order, so the
 `ℓ`-primary part of `W_i(F)` is trivial. -/
 theorem primary_eq_bot (ℓ : ℕ) [ExpChar K ℓ] : primary F K i ℓ = ⊥ := by
   refine (Submodule.eq_bot_iff _).2 fun x hx ↦ ?_
   obtain ⟨n, hn⟩ := mem_primary_iff.1 hx
-  have h : ((x : Additive (CommGroup.torsion Kˣ)).toMul : Kˣ) ∈ rootsOfUnity (ℓ ^ n) K := by
-    simpa [mem_rootsOfUnity] using congrArg
-      (fun y : WInvariant F K i ↦ ((y : Additive (CommGroup.torsion Kˣ)).toMul : Kˣ)) hn
+  have h : ((x : Additive (CommGroup.torsion Kˣ)).toMul : Kˣ) ∈ rootsOfUnity (ℓ ^ n) K :=
+    nsmul_eq_zero_iff_toMul_mem_rootsOfUnity.1 (by simpa using congrArg Subtype.val hn)
   have h1 := congrArg Subtype.val <|
     (subsingleton_rootsOfUnity_prime_pow (R := K) ℓ n).elim ⟨_, h⟩ 1
   exact Subtype.ext (Additive.toMul.injective (Subtype.ext (by simpa using h1)))
@@ -261,6 +269,6 @@ theorem wInvariant_eq_prod_primary [Finite (WInvariant F K i)] :
       ∏ ℓ ∈ (wInvariant F K i).primeFactors, Nat.card (WInvariant.primary F K i ℓ) := by
   refine (Nat.prod_primeFactors_pow_factorization Nat.card_pos.ne').trans ?_
   exact Finset.prod_congr rfl fun ℓ hℓ ↦
-    (AddCommGroup.natCard_primaryComponent _ (Nat.prime_of_mem_primeFactors hℓ)).symm
+    (WInvariant.natCard_primary F K i (Nat.prime_of_mem_primeFactors hℓ)).symm
 
 end TauCeti

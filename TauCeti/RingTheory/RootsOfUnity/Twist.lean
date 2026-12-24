@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.GroupTheory.Torsion.Map
+import TauCeti.RingTheory.RootsOfUnity.Torsion
 
 /-!
 # The integral twists of the group of roots of unity
@@ -31,6 +32,8 @@ unity of `ℓ`-power order, `g` acts as the `i`-th power of its `ℓ`-adic cyclo
 
 ## Main results
 
+* `TauCeti.exists_smul_eq_pow_of_isOfFinOrder`: a group acts on the powers of a root of unity
+  through a homomorphism to some `(ZMod n)ˣ`.
 * `TauCeti.mul_zpow_smul_of_isOfFinOrder`: `(g * h) ^ i` and `g ^ i * h ^ i` agree on roots of
   unity.
 * `TauCeti.zpow_mul_index_smul_eq_self`: a root of unity fixed by the `i`-th powers of the elements
@@ -52,10 +55,10 @@ namespace TauCeti
 
 variable {G L : Type*} [Group G] [CommRing L] [IsDomain L] [MulSemiringAction G L]
 
+variable (G) in
 /-- On the powers of a root of unity `ζ`, a group acting by ring automorphisms on a domain acts
 through a homomorphism to the units of some `ZMod n`. -/
-private theorem exists_smul_eq_pow_of_isOfFinOrder (G : Type*) [Group G] [MulSemiringAction G L]
-    {ζ : L} (hζ : IsOfFinOrder ζ) :
+theorem exists_smul_eq_pow_of_isOfFinOrder {ζ : L} (hζ : IsOfFinOrder ζ) :
     ∃ (n : ℕ) (χ : G →* (ZMod n)ˣ), ∀ g : G, g • ζ = ζ ^ (χ g).val.val := by
   obtain ⟨n, hn, hpow⟩ := isOfFinOrder_iff_pow_eq_one.1 hζ
   have : NeZero n := ⟨hn.ne'⟩
@@ -155,9 +158,8 @@ theorem rootsOfUnityTwist_apply_eq_nsmul (ℓ : ℕ) [Fact ℓ.Prime]
       (PadicInt.toZModPow n
         (cyclotomicCharacter L ℓ (MulSemiringAction.toRingAut G L g) ^ i : ℤ_[ℓ]ˣ).val).val •
           x := by
-  have hx' : ((x.toMul : Lˣ) : L) ^ ℓ ^ n = 1 := by
-    simpa using congrArg (fun y : Additive (CommGroup.torsion Lˣ) ↦ ((y.toMul : Lˣ) : L)) hx
-  have h := cyclotomicCharacter.spec ℓ (MulSemiringAction.toRingAut G L (g ^ i)) _ hx'
+  have h := cyclotomicCharacter.spec ℓ (MulSemiringAction.toRingAut G L (g ^ i)) _ <|
+    (mem_rootsOfUnity' _ _).1 (nsmul_eq_zero_iff_toMul_mem_rootsOfUnity.1 hx)
   rw [map_zpow, map_zpow] at h
   refine Additive.toMul.injective (Subtype.ext (Units.ext ?_))
   simpa only [coe_rootsOfUnityTwist_apply, toMul_nsmul, Subgroup.coe_pow, Units.val_pow_eq_pow_val,

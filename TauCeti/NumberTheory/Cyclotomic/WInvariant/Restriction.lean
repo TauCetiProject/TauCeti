@@ -22,7 +22,9 @@ multiplication by `[E : F]`.
 
 For a field extension `E / F` with separable closures that are not chosen compatibly, an embedding
 `j` of the closure of `F` into the closure of `E` induces a map `W_i(F) → W_i(E)`. It depends on
-`j`: automorphisms of the closure of `F` act nontrivially on roots of unity.
+`j`: automorphisms of the closure of `F` act nontrivially on roots of unity. An isomorphism between
+two separable closures of `F` induces in the same way an isomorphism between the two groups
+`W_i(F)`.
 
 ## Main definitions
 
@@ -30,13 +32,19 @@ For a field extension `E / F` with separable closures that are not chosen compat
 * `TauCeti.WInvariant.cor`: the corestriction `W_i(E) → W_i(F)`.
 * `TauCeti.WInvariant.map`: the map `W_i(F) → W_i(E)` attached to an embedding of the chosen
   separable closures.
+* `TauCeti.WInvariant.congr`: the isomorphism between the groups `W_i(F)` for two separable closures
+  attached to an isomorphism of the closures.
 
 ## Main results
 
 * `TauCeti.WInvariant.res_injective`: restriction is injective.
-* `TauCeti.WInvariant.cor_comp_res`: `cor ∘ res` is multiplication by `[E : F]`.
+* `TauCeti.WInvariant.cor_res_eq_finSepDegree_nsmul`, `TauCeti.WInvariant.cor_comp_res`: `cor ∘ res`
+  is multiplication by the separable degree of `E / F`, which is `[E : F]` for separable `E / F`.
+* `TauCeti.WInvariant.map_id`, `TauCeti.WInvariant.map_comp`: functoriality of `map`.
+* `TauCeti.WInvariant.map_id_eq_res`: for one closure `K` of both fields, `map` is restriction.
 * `TauCeti.wInvariant_dvd_wInvariant`: `w_i(F)` divides `w_i(E)`.
-* `TauCeti.WInvariant.le_mul_finrank`: `W_i(E) ⊆ W_{i · [E : F]}(F)`.
+* `TauCeti.WInvariant.le_mul_finSepDegree`, `TauCeti.WInvariant.le_mul_finrank`: `W_i(E)` lies in
+  `W_{i · d}(F)` for `d` the separable degree of `E / F`, and for `d = [E : F]`.
 * `TauCeti.wInvariant_eq_of_algEquiv`: `w_i(F)` does not depend on the separable closure.
 
 ## References
@@ -87,16 +95,23 @@ theorem coe_res (x : WInvariant F K i) :
 theorem res_injective : Function.Injective (res F E K i) :=
   Submodule.inclusion_injective _
 
+/-- `W_i(E) ⊆ W_{i · d}(F)` for an extension `E / F` of separable degree `d` inside a normal
+extension `K / F`. The statement is empty when `E` has infinitely many embeddings into `K` over
+`F`, as then `d = 0` in `ℕ`. -/
+theorem le_mul_finSepDegree [Normal F K] :
+    WInvariant E K i ≤ WInvariant F K (i * Field.finSepDegree F E) := by
+  intro x hx
+  rw [← invariants_comp_subtype_embeddingSubgroup F E K i, Representation.mem_invariants] at hx
+  rw [mem_iff, ← index_embeddingSubgroup_eq_finSepDegree F E K]
+  exact zpow_mul_index_smul_eq_self (Units.isOfFinOrder_val.2 x.toMul.property) fun g hg ↦
+    rootsOfUnityTwist_apply_eq_self_iff.1 (hx ⟨g, hg⟩)
+
 /-- `W_i(E) ⊆ W_{i · [E : F]}(F)` for an extension `E / F` inside a normal extension `K / F`. The
 statement is empty when `E / F` is infinite, as then `[E : F] = 0` in `ℕ`. -/
 theorem le_mul_finrank [Normal F K] :
-    WInvariant E K i ≤ WInvariant F K (i * Module.finrank F E) := by
-  refine le_trans (fun x hx ↦ ?_) <| le_of_dvd <|
-    mul_dvd_mul_left i (Int.natCast_dvd_natCast.2 (index_embeddingSubgroup_dvd_finrank F E K))
-  rw [← invariants_comp_subtype_embeddingSubgroup F E K i, Representation.mem_invariants] at hx
-  rw [mem_iff]
-  exact zpow_mul_index_smul_eq_self (Units.isOfFinOrder_val.2 x.toMul.property) fun g hg ↦
-    rootsOfUnityTwist_apply_eq_self_iff.1 (hx ⟨g, hg⟩)
+    WInvariant E K i ≤ WInvariant F K (i * Module.finrank F E) :=
+  (le_mul_finSepDegree F E K i).trans <| le_of_dvd <|
+    mul_dvd_mul_left i (Int.natCast_dvd_natCast.2 (Field.finSepDegree_dvd_finrank F E))
 
 section Corestriction
 
@@ -135,15 +150,22 @@ theorem coe_cor_eq_sum_of_bijective {ι : Type*} [Fintype ι] (σ : ι → Gal(K
     (invariants_comp_subtype_embeddingSubgroup F E K i).ge x.property
   rw [coe_cor, Representation.relNorm_apply_eq_sum_of_bijective _ σ hσ hx]
 
-variable [Normal F K] [Algebra.IsSeparable F E]
+variable [Normal F K]
+
+/-- `cor (res x) = d • x` when `E / F` has separable degree `d` and `K / F` is normal. -/
+theorem cor_res_eq_finSepDegree_nsmul (x : WInvariant F K i) :
+    cor F E K i (res F E K i x) = Field.finSepDegree F E • x := by
+  ext1
+  rw [coe_cor, coe_res, Representation.relNorm_apply_of_forall_apply_eq _
+    (mem_iff_forall_rootsOfUnityTwist_apply.1 x.property),
+    index_embeddingSubgroup_eq_finSepDegree, Submodule.coe_smul_of_tower]
+
+variable [Algebra.IsSeparable F E]
 
 /-- `cor (res x) = [E : F] • x` when `E / F` is separable and `K / F` is normal. -/
 @[simp]
 theorem cor_res (x : WInvariant F K i) : cor F E K i (res F E K i x) = Module.finrank F E • x := by
-  ext1
-  rw [coe_cor, coe_res, Representation.relNorm_apply_of_forall_apply_eq _
-    (mem_iff_forall_rootsOfUnityTwist_apply.1 x.property),
-    index_embeddingSubgroup, Submodule.coe_smul_of_tower]
+  rw [cor_res_eq_finSepDegree_nsmul, Field.finSepDegree_eq_finrank_of_isSeparable]
 
 /-- **`cor ∘ res = [E : F]`** on `W_i(F)`. -/
 theorem cor_comp_res :
@@ -181,6 +203,12 @@ private noncomputable def mapOfRestrict (j : K →ₐ[F] K')
     (WInvariant F K i).subtype).codRestrict _ fun x ↦ by
       simpa using torsionMap_mem hj x.property
 
+private theorem coe_mapOfRestrict (j : K →ₐ[F] K')
+    (hj : ∀ σ : Gal(K'/E), ∃ τ : Gal(K/F), ∀ y, j (τ y) = σ (j y)) (i : ℤ) (x : WInvariant F K i) :
+    (((mapOfRestrict j hj i x : Additive (CommGroup.torsion K'ˣ)).toMul : K'ˣ) : K') =
+      j (((x : Additive (CommGroup.torsion Kˣ)).toMul : Kˣ) : K) := by
+  simp [mapOfRestrict]
+
 private theorem mapOfRestrict_injective (j : K →ₐ[F] K')
     (hj : ∀ σ : Gal(K'/E), ∃ τ : Gal(K/F), ∀ y, j (τ y) = σ (j y)) (i : ℤ) :
     Function.Injective (mapOfRestrict j hj i) := fun _ _ h ↦
@@ -205,14 +233,90 @@ noncomputable def map (j : K →ₐ[F] K') (i : ℤ) : WInvariant F K i →ₗ[�
 @[simp]
 theorem coe_map (j : K →ₐ[F] K') (x : WInvariant F K i) :
     (((map E j i x : Additive (CommGroup.torsion K'ˣ)).toMul : K'ˣ) : K') =
-      j (((x : Additive (CommGroup.torsion Kˣ)).toMul : Kˣ) : K) := by
-  simp [map, mapOfRestrict]
+      j (((x : Additive (CommGroup.torsion Kˣ)).toMul : Kˣ) : K) :=
+  coe_mapOfRestrict j (exists_forall_apply_eq j) i x
 
 /-- The map attached to an embedding of separable closures is injective. -/
 theorem map_injective (j : K →ₐ[F] K') (i : ℤ) : Function.Injective (map E j i) :=
   mapOfRestrict_injective j (exists_forall_apply_eq j) i
 
+/-- The maps attached to embeddings `j : K → K'` over `F` and `j' : K' → K''` over `E` compose to
+the map attached to `j' ∘ j`. -/
+theorem map_comp {E' K'' : Type*} [Field E'] [Field K''] [Algebra E E'] [Algebra F E']
+    [Algebra E' K''] [Algebra E K''] [Algebra F K''] [IsScalarTower E E' K'']
+    [IsScalarTower F E' K''] [IsScalarTower F E K''] [Normal E K'] (j' : K' →ₐ[E] K'')
+    (j : K →ₐ[F] K') (i : ℤ) :
+    map E' ((j'.restrictScalars F).comp j) i = (map E' j' i).comp (map E j i) := by
+  ext x
+  simp
+
 end Map
+
+/-- For a field extension `E / F` inside a normal extension `K / F`, the map `W_i(F) → W_i(E)`
+attached to the identity of `K` is restriction. -/
+theorem map_id_eq_res (F E K : Type*) [Field F] [Field E] [Field K] [Algebra F E] [Algebra E K]
+    [Algebra F K] [IsScalarTower F E K] [Normal F K] (i : ℤ) :
+    map E (AlgHom.id F K) i = res F E K i := by
+  ext x
+  simp
+
+/-- The map attached to the identity of `K` and the trivial extension `F / F` is the identity. -/
+@[simp]
+theorem map_id (F K : Type*) [Field F] [Field K] [Algebra F K] [Normal F K] (i : ℤ) :
+    map F (AlgHom.id F K) i = LinearMap.id := by
+  ext x
+  simp
+
+section Congr
+
+variable {F K K' : Type*} [Field F] [Field K] [Field K'] [Algebra F K] [Algebra F K']
+
+/-- Conjugation by an isomorphism `e : K ≃ K'` over `F` identifies the automorphisms of `K'` over
+`F` with those of `K`. -/
+private theorem exists_forall_algEquiv_apply_eq (e : K ≃ₐ[F] K') (σ : Gal(K'/F)) :
+    ∃ τ : Gal(K/F), ∀ y, e.toAlgHom (τ y) = σ (e.toAlgHom y) :=
+  ⟨(e.trans σ).trans e.symm, by simp⟩
+
+/-- **The groups `W_i(F)` for two separable closures are isomorphic**: the isomorphism attached to
+an isomorphism `e : K ≃ K'` of extensions of `F` applies `e` to roots of unity. It depends on
+`e`. -/
+noncomputable def congr (e : K ≃ₐ[F] K') (i : ℤ) : WInvariant F K i ≃ₗ[ℤ] WInvariant F K' i :=
+  .ofLinearMap (mapOfRestrict e.toAlgHom (exists_forall_algEquiv_apply_eq e) i)
+    (mapOfRestrict e.symm.toAlgHom (exists_forall_algEquiv_apply_eq e.symm) i)
+    (by ext x; simp [coe_mapOfRestrict]) (by ext x; simp [coe_mapOfRestrict])
+
+/-- On roots of unity, `congr e i` is `e`. -/
+@[simp]
+theorem coe_congr (e : K ≃ₐ[F] K') (i : ℤ) (x : WInvariant F K i) :
+    (((congr e i x : Additive (CommGroup.torsion K'ˣ)).toMul : K'ˣ) : K') =
+      e (((x : Additive (CommGroup.torsion Kˣ)).toMul : Kˣ) : K) := by
+  simp [congr, coe_mapOfRestrict]
+
+/-- The inverse of the isomorphism attached to `e` is the one attached to `e.symm`. -/
+@[simp]
+theorem congr_symm (e : K ≃ₐ[F] K') (i : ℤ) : (congr e i).symm = congr e.symm i :=
+  (rfl)
+
+/-- The identity of `K` induces the identity. -/
+@[simp]
+theorem congr_refl (i : ℤ) :
+    congr (AlgEquiv.refl : K ≃ₐ[F] K) i = LinearEquiv.refl ℤ (WInvariant F K i) := by
+  ext x
+  simp
+
+/-- A composite of isomorphisms induces the composite of the induced isomorphisms. -/
+theorem congr_trans {K'' : Type*} [Field K''] [Algebra F K''] (e : K ≃ₐ[F] K') (e' : K' ≃ₐ[F] K'')
+    (i : ℤ) : congr (e.trans e') i = (congr e i).trans (congr e' i) := by
+  ext x
+  simp
+
+/-- For `K / F` normal, `congr e i` is the map attached to `e` as an embedding. -/
+theorem toLinearMap_congr [Normal F K] (e : K ≃ₐ[F] K') (i : ℤ) :
+    (congr e i).toLinearMap = map F e.toAlgHom i := by
+  ext x
+  simp
+
+end Congr
 
 end WInvariant
 
@@ -229,16 +333,6 @@ theorem wInvariant_dvd_wInvariant (F E K : Type*) [Field F] [Field E] [Field K] 
 give the same number. -/
 theorem wInvariant_eq_of_algEquiv {F K K' : Type*} [Field F] [Field K] [Field K'] [Algebra F K]
     [Algebra F K'] (e : K ≃ₐ[F] K') (i : ℤ) : wInvariant F K i = wInvariant F K' i := by
-  -- Conjugation by `e` identifies the automorphisms of `K` over `F` with those of `K'`.
-  have h (σ : Gal(K'/F)) : ∃ τ : Gal(K/F), ∀ y, e.toAlgHom (τ y) = σ (e.toAlgHom y) :=
-    ⟨(e.trans σ).trans e.symm, by simp⟩
-  have h' (σ : Gal(K/F)) : ∃ τ : Gal(K'/F), ∀ y, e.symm.toAlgHom (τ y) = σ (e.symm.toAlgHom y) :=
-    ⟨(e.symm.trans σ).trans e, by simp⟩
-  rw [wInvariant_def, wInvariant_def]
-  exact Nat.dvd_antisymm
-    (AddSubgroup.card_dvd_of_injective (WInvariant.mapOfRestrict _ h i).toAddMonoidHom
-      (WInvariant.mapOfRestrict_injective _ h i))
-    (AddSubgroup.card_dvd_of_injective (WInvariant.mapOfRestrict _ h' i).toAddMonoidHom
-      (WInvariant.mapOfRestrict_injective _ h' i))
+  rw [wInvariant_def, wInvariant_def, Nat.card_congr (WInvariant.congr e i).toEquiv]
 
 end TauCeti
