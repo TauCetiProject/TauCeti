@@ -12,7 +12,6 @@ import Mathlib.Tactic
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Radial
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.SquaredDistance
-import TauCeti.Geometry.Manifold.Riemannian.Laplacian.ChainRule
 import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple
 import TauCeti.MeasureTheory.Covering.NetMultiplicity
 
