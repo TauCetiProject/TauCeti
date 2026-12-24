@@ -20,30 +20,28 @@ import TauCeti.Topology.UnitInterval.PathConnected
 # Surjective loops from finite path covers
 
 A nonempty Hausdorff preconnected space covered by finitely many paths is the image of a single
-path, and hence of a single loop. This is the topological input for parametrizing a compact
-connected boundary of a noncompact surface by a loop — the `gamma` field of `TauCeti.CutOpenData`
-(`TauCeti/Topology/Retraction/CutOpen.lean`) — before cutting the surface open along a proper
-ray. The result is intended for the `gamma` field of `CutOpenData` once the boundary is known to
-be a compact connected `1`-manifold; this file does not construct that boundary or the map
-`gamma` itself. It proves the finite path-cover statement (and its path-connected version, with
-no separation assumption), records the local path-cover property `TauCeti.LocallyPathCovered`,
-and shows that spaces modelled on `Fin 1 → ℝ` (or on `EuclideanSpace ℝ (Fin 1)`, via its
-coordinate homeomorphism to `ℝ`), and open subsets of spaces modelled on a space admitting an
-open embedding into `ℝ`, are locally path-covered. In particular the loop theorem applies to
-compact, preconnected, nonempty spaces of this kind — for example a one-dimensional regular level
-(`TauCeti.regularLevelChartedSpace`), or the boundary of a regular sublevel of a surface,
-whenever it is compact, connected and nonempty. No separation assumption is needed for locally
-path-covered spaces.
+path, and hence of a single loop. The result is meant to parametrize the compact connected
+boundary in the `gamma` field of `TauCeti.CutOpenData`. It proves the finite path-cover statement
+(and its path-connected version, with no separation assumption), records the local path-cover
+property `TauCeti.LocallyPathCovered`, and shows that spaces modelled on `Fin 1 → ℝ` (or on
+`EuclideanSpace ℝ (Fin 1)`, via its coordinate homeomorphism to `ℝ`), and open subsets of spaces
+modelled on a space admitting an open embedding into `ℝ`, are locally path-covered. In
+particular the loop theorem applies to compact, preconnected, nonempty spaces of this kind — for
+example a one-dimensional regular level (`TauCeti.regularLevelChartedSpace`), or the boundary of
+a regular sublevel of a surface, whenever it is compact, connected and nonempty. No separation
+assumption is needed for locally path-covered spaces.
 
 ## Main results
 
 * `TauCeti.exists_surjective_of_finite_path_cover`: a nonempty Hausdorff preconnected space
   covered by finitely many paths is the image of a single path.
 * `TauCeti.exists_surjective_loop_of_finite_path_cover`: the same statement with a loop.
-* `TauCeti.exists_surjective_of_finite_path_cover_of_pathConnected`: the finite path-cover
+* `TauCeti.exists_surjective_of_finite_path_cover_of_pathConnectedSpace`: the finite path-cover
   statement for path-connected spaces, with no separation assumption.
-* `TauCeti.exists_surjective_loop_of_finite_path_cover_of_pathConnected`: the same statement with
-  a loop.
+* `TauCeti.exists_surjective_loop_of_finite_path_cover_of_pathConnectedSpace`: the same statement
+  with a loop.
+* `TauCeti.pathConnectedSpace_of_finite_path_cover`: a nonempty Hausdorff preconnected space
+  covered by finitely many paths is path-connected.
 * `TauCeti.LocallyPathCovered` and `TauCeti.locallyPathCovered_iff`: a space where every point has
   an open neighbourhood contained in the range of a path.
 * `TauCeti.LocallyPathCovered.of_isOpenQuotientMap`: local path coverage transfers along an open
@@ -52,25 +50,24 @@ path-covered spaces.
   space is path-connected.
 * `TauCeti.LocallyPathCovered.exists_surjective_loop`: a compact preconnected nonempty locally
   path-covered space admits a surjective loop.
+* `TauCeti.pathConnectedSpace_of_isOpen_pathComponent`: a nonempty preconnected space whose path
+  components are open is path-connected.
 * `Topology.IsOpenEmbedding.locallyPathCovered_of_chartedSpace` and
   `TauCeti.locallyPathCovered_of_chartedSpace_finOne`: a space modelled on a space admitting an
   open embedding into `ℝ`, in particular on `Fin 1 → ℝ`, is locally path-covered.
-* `IsOpen.locallyPathCovered`: an open subset of a space modelled on a space admitting an open
-  embedding into `ℝ` is locally path-covered.
+* `IsOpen.locallyPathCovered_of_chartedSpace`: an open subset of a space modelled on a space
+  admitting an open embedding into `ℝ` is locally path-covered.
 
 ## Auxiliary results
 
-* `Topology.exists_apply_eq_of_le_of_le`: a path in a set that starts at or below a point and ends
-  at or above it in an injective continuous real coordinate passes through it.
+* `TauCeti.exists_apply_eq_of_le_of_le`: a continuous map from a preconnected space that takes a
+  value at or below `y` and a value at or above `y` in an injective continuous real coordinate
+  passes through `y`.
 
 ## References
 
-* C. Anghel and R. Stan, *Uniformization of Riemann surfaces revisited*,
-  arXiv:2008.12189v2, §6 (Theorem 12). Their exhaustion proof cuts a noncompact surface along a
-  proper ray and uses a Tietze extension on the cut-open surface to construct a retraction onto a
-  compact core. The loop parametrizes the original boundary (`CutOpenData.boundary`, the boundary
-  circle) of the surface, not the boundary of the cut-open surface. The finite-path-cover lemmas
-  and the local path-cover criterion are general topology and are not taken from the paper.
+* C. Anghel and R. Stan, *Uniformization of Riemann surfaces revisited*, arXiv:2008.12189v2,
+  §6 (Theorem 12): the result is used there for the boundary parametrization.
 -/
 
 public section
@@ -78,21 +75,20 @@ public section
 open Set Topology
 open scoped unitInterval
 
-namespace Topology
-
-/-- If `g` is continuous and injective on a set `W`, and a path `γ` in `W` starts at or below `y`
-and ends at or above `y` in the coordinate `g`, then `y` lies in the range of `γ`. -/
-theorem exists_apply_eq_of_le_of_le {X : Type*} [TopologicalSpace X] {W : Set X}
-    {g : X → ℝ} {γ : C(I, X)} {y : X} (hg : ContinuousOn g W) (hinj : InjOn g W)
-    (hγW : ∀ t, γ t ∈ W) (hyW : y ∈ W) (h0 : g (γ 0) ≤ g y) (h1 : g y ≤ g (γ 1)) :
-    ∃ t : I, γ t = y := by
-  have hG : Continuous fun t : I => g (γ t) := hg.comp_continuous γ.continuous hγW
-  obtain ⟨t, ht⟩ := intermediate_value_univ (0 : I) (1 : I) hG ⟨h0, h1⟩
-  exact ⟨t, hinj (hγW t) hyW ht⟩
-
-end Topology
-
 namespace TauCeti
+
+/-- If `g` is continuous and injective on a set `W`, and a continuous map `γ` into `W` from a
+preconnected space takes a value at or below `y` and a value at or above `y` in the coordinate
+`g`, then `γ` passes through `y`. -/
+theorem exists_apply_eq_of_le_of_le {X : Type*} [TopologicalSpace X] {W : Set X}
+    {g : X → ℝ} (hg : ContinuousOn g W) (hinj : InjOn g W)
+    {Y : Type*} [TopologicalSpace Y] [PreconnectedSpace Y] {γ : Y → X}
+    (hγ : Continuous γ) {a b : Y} {y : X}
+    (hγW : ∀ t, γ t ∈ W) (hyW : y ∈ W) (h0 : g (γ a) ≤ g y) (h1 : g y ≤ g (γ b)) :
+    ∃ t, γ t = y := by
+  have hG : Continuous fun t : Y => g (γ t) := hg.comp_continuous hγ hγW
+  obtain ⟨t, ht⟩ := intermediate_value_univ a b hG ⟨h0, h1⟩
+  exact ⟨t, hinj (hγW t) hyW ht⟩
 
 section PathConnectedCover
 
@@ -164,7 +160,7 @@ private theorem exists_surjective_of_finite_path_cover_fin (n : ℕ) :
 
 /-- **Merging a finite path cover.** If a path-connected space is covered by the ranges of finitely
 many paths, then it is the range of a single path. -/
-theorem exists_surjective_of_finite_path_cover_of_pathConnected {ι : Type*} [Finite ι]
+theorem exists_surjective_of_finite_path_cover_of_pathConnectedSpace {ι : Type*} [Finite ι]
     (a : ι → C(I, X)) (hcover : ∀ x : X, ∃ i, x ∈ range (a i)) :
     ∃ f : C(I, X), Function.Surjective f := by
   have : Fintype ι := Fintype.ofFinite ι
@@ -177,10 +173,10 @@ theorem exists_surjective_of_finite_path_cover_of_pathConnected {ι : Type*} [Fi
   exact exists_surjective_of_finite_path_cover_fin (Fintype.card ι) b hcover_b
 
 /-- **A path-connected space covered by finitely many paths admits a surjective loop.** -/
-theorem exists_surjective_loop_of_finite_path_cover_of_pathConnected {ι : Type*} [Finite ι]
+theorem exists_surjective_loop_of_finite_path_cover_of_pathConnectedSpace {ι : Type*} [Finite ι]
     (a : ι → C(I, X)) (hcover : ∀ x : X, ∃ i, x ∈ range (a i)) :
     ∃ γ : C(I, X), Function.Surjective γ ∧ γ 0 = γ 1 := by
-  obtain ⟨f, hf⟩ := exists_surjective_of_finite_path_cover_of_pathConnected a hcover
+  obtain ⟨f, hf⟩ := exists_surjective_of_finite_path_cover_of_pathConnectedSpace a hcover
   let P : Path (f 0) (f 1) := ⟨f, rfl, rfl⟩
   refine ⟨(P.trans P.symm).toContinuousMap, ?_, ?_⟩
   · rw [← Set.range_eq_univ, Path.coe_toContinuousMap, Path.trans_range, Path.symm_range]
@@ -195,7 +191,7 @@ section PreconnectedPathComponent
 variable {X : Type*} [TopologicalSpace X]
 
 /-- A nonempty preconnected space whose path components are open is path-connected. -/
-private theorem pathConnectedSpace_of_isOpen_pathComponent [PreconnectedSpace X] [Nonempty X]
+theorem pathConnectedSpace_of_isOpen_pathComponent [PreconnectedSpace X] [Nonempty X]
     (h : ∀ x : X, IsOpen (pathComponent x)) : PathConnectedSpace X :=
   ⟨‹Nonempty X›, PreconnectedSpace.induction₂ Joined
     (fun x => (h x).mem_nhds (mem_pathComponent_self x)) inferInstance⟩
@@ -208,7 +204,7 @@ variable {X : Type*} [TopologicalSpace X] [T2Space X]
 
 /-- A nonempty Hausdorff preconnected space covered by the ranges of finitely many paths is
 path-connected. -/
-private theorem pathConnectedSpace_of_finite_path_cover [PreconnectedSpace X] [Nonempty X]
+theorem pathConnectedSpace_of_finite_path_cover [PreconnectedSpace X] [Nonempty X]
     {ι : Type*} [Finite ι] (a : ι → C(I, X))
     (hcover : ∀ x : X, ∃ i, x ∈ range (a i)) : PathConnectedSpace X := by
   -- The path ranges form a locally finite cover by compact, hence closed, sets. Since the space
@@ -256,7 +252,7 @@ theorem exists_surjective_of_finite_path_cover {ι : Type*} [Finite ι]
     (hcover : ∀ x : X, ∃ i, x ∈ range (a i)) :
     ∃ f : C(I, X), Function.Surjective f := by
   have : PathConnectedSpace X := pathConnectedSpace_of_finite_path_cover a hcover
-  exact exists_surjective_of_finite_path_cover_of_pathConnected a hcover
+  exact exists_surjective_of_finite_path_cover_of_pathConnectedSpace a hcover
 
 /-- **A nonempty Hausdorff preconnected space covered by finitely many paths admits a surjective
 loop.** -/
@@ -265,7 +261,7 @@ theorem exists_surjective_loop_of_finite_path_cover {ι : Type*} [Finite ι]
     (hcover : ∀ x : X, ∃ i, x ∈ range (a i)) :
     ∃ γ : C(I, X), Function.Surjective γ ∧ γ 0 = γ 1 := by
   have : PathConnectedSpace X := pathConnectedSpace_of_finite_path_cover a hcover
-  exact exists_surjective_loop_of_finite_path_cover_of_pathConnected a hcover
+  exact exists_surjective_loop_of_finite_path_cover_of_pathConnectedSpace a hcover
 
 end HausdorffPreconnectedCover
 
@@ -329,7 +325,7 @@ theorem LocallyPathCovered.exists_surjective_loop [CompactSpace X] [Preconnected
     have hy : y ∈ ⋃ x ∈ S, U x := hS (mem_univ y)
     obtain ⟨x, hxS, hyU⟩ := mem_iUnion₂.mp hy
     exact ⟨⟨x, hxS⟩, hUf x hyU⟩
-  exact exists_surjective_loop_of_finite_path_cover_of_pathConnected b hcover
+  exact exists_surjective_loop_of_finite_path_cover_of_pathConnectedSpace b hcover
 
 /-- **A space modelled on a space admitting an open embedding into `ℝ` is locally path-covered.** -/
 theorem _root_.Topology.IsOpenEmbedding.locallyPathCovered_of_chartedSpace {H : Type*}
@@ -342,10 +338,7 @@ theorem _root_.Topology.IsOpenEmbedding.locallyPathCovered_of_chartedSpace {H : 
   have hxW : x ∈ W := mem_chart_source H x
   have hg : IsOpenEmbedding (W.domRestrict g) := hφ.comp e.isOpenEmbedding_restrict
   have hgcont : ContinuousOn g W := continuousOn_iff_continuous_domRestrict.2 hg.continuous
-  have hginj : InjOn g W := by
-    intro x hx y hy hxy
-    have h : (W.domRestrict g) ⟨x, hx⟩ = (W.domRestrict g) ⟨y, hy⟩ := hxy
-    simpa using hg.isEmbedding.injective h
+  have hginj : InjOn g W := injOn_iff_injective.2 hg.isEmbedding.injective
   obtain ⟨γ, hγW, hγg⟩ := hg.exists_path_forall_lt_and_lt (K := {x})
     isCompact_singleton isPreconnected_singleton (singleton_nonempty x)
     (singleton_subset_iff.2 hxW)
@@ -356,13 +349,15 @@ theorem _root_.Topology.IsOpenEmbedding.locallyPathCovered_of_chartedSpace {H : 
   refine ⟨U, hUopen, ⟨hxW, hγx⟩, γ, ?_⟩
   intro y hy
   obtain ⟨hyW, hyIoo⟩ := hy
-  obtain ⟨t, ht⟩ := exists_apply_eq_of_le_of_le hgcont hginj hγW hyW hyIoo.1.le hyIoo.2.le
+  obtain ⟨t, ht⟩ := exists_apply_eq_of_le_of_le hgcont hginj γ.continuous (a := 0) (b := 1)
+    hγW hyW hyIoo.1.le hyIoo.2.le
   exact ⟨t, ht⟩
 
 /-- **An open subset of a space modelled on a space admitting an open embedding into `ℝ` is
 locally path-covered.** Every point of `C` has a neighbourhood open in `C` and contained in the
 range of a path in `C`. -/
-theorem _root_.IsOpen.locallyPathCovered {H : Type*} [TopologicalSpace H] [ChartedSpace H X]
+theorem _root_.IsOpen.locallyPathCovered_of_chartedSpace {H : Type*} [TopologicalSpace H]
+    [ChartedSpace H X]
     {C : Set X} (hC : IsOpen C) {φ : H → ℝ} (hφ : IsOpenEmbedding φ) :
     LocallyPathCovered C :=
   hφ.locallyPathCovered_of_chartedSpace (X := (⟨C, hC⟩ : TopologicalSpace.Opens X))
