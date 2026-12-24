@@ -241,10 +241,12 @@ theorem IsUpperHessenberg.pow_apply_zero [CommSemiring R]
 
 end Powers
 
-/-- **A left eigenvector of an upper Hessenberg matrix is determined by its first entry.** If the
-subdiagonal entries of the upper Hessenberg matrix `M` are right regular, then a vector `v` with
-`v M = θ v` and `v 0 = 0` vanishes: the entry of `v M` at column `j` is `v (j + 1) M (j + 1) j`
-plus terms in `v 0, …, v j`. -/
+/-- **Vanishing of a solution of `v M = θ v` with zero first entry.** If the subdiagonal entries
+of the upper Hessenberg matrix `M` are right regular, then `v 0 = 0` forces `v = 0`. The entry of
+`v M` at column `j` is `v (j + 1) M (j + 1) j` plus terms in `v 0, …, v j`.
+
+Over a ring, applying this result to the difference of two solutions for the same `θ` shows
+that each solution is determined by its first entry. -/
 theorem IsUpperHessenberg.eq_zero_of_vecMul_eq_smul [NonUnitalNonAssocSemiring R] {n : ℕ}
     {M : Matrix (Fin (n + 1)) (Fin (n + 1)) R} (hM : M.IsUpperHessenberg)
     (hsub : ∀ j : Fin n, IsRightRegular (M j.succ j.castSucc)) {v : Fin (n + 1) → R} {θ : R}
