@@ -34,6 +34,8 @@ algebra: the steps are arbitrary elements of a commutative ring.
 * `Matrix.sum_succ_eq_initialGain_sub_sum_gainMatrix`: the formula for `y 1 + ⋯ + y t`.
 * `Matrix.gainMatrix_sub_inv`: the gain error `Bᵗᵢ - A⁻¹` is an endpoint step product plus a sum
   of step products weighted by the differences `γ i - γ j`.
+* `Matrix.gainMatrix_const`: for a constant step `η`, `Bᵗᵢ = A⁻¹ (1 - (1 - η A) ^ (t - i))`.
+* `Matrix.gainMatrix_smul_one`: the gain matrices of a scalar matrix are scalar.
 
 ## References
 
@@ -147,6 +149,33 @@ theorem gainMatrix_sub_inv {A : Matrix n n R} (hA : IsUnit A) (γ : ℕ → R) (
       abel
   simp only [gainMatrix_def, smul_sum, sub_smul, sum_sub_distrib, hsum]
   abel
+
+/-- **The gains of a constant schedule.** For a constant step `η` and an invertible `A`, the gain
+matrix is `Bᵗᵢ = A⁻¹ (1 - (1 - η A) ^ (t - i))`; in particular it is `0` when `t ≤ i`. -/
+theorem gainMatrix_const {A : Matrix n n R} (hA : IsUnit A) (η : R) (t i : ℕ) :
+    A.gainMatrix (fun _ ↦ η) t i = A⁻¹ * (1 - (1 - η • A) ^ (t - i)) := by
+  have h := gainMatrix_sub_inv hA (fun _ ↦ η) t i
+  simp only [sub_self, zero_smul, sum_const_zero, add_zero, stepProduct_const] at h
+  rw [mul_sub, mul_one, ← neg_add_eq_sub, ← h]
+  abel
+
+/-- The step products of a scalar matrix `a • 1` are the scalar matrices of the products of the
+scalar steps `1 - γ k * a`. -/
+theorem stepProduct_smul_one (a : R) (γ : ℕ → R) (i m : ℕ) :
+    (a • 1 : Matrix n n R).stepProduct γ i m = (∏ k ∈ range m, (1 - γ (i + k) * a)) • 1 := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [stepProduct_succ, ih, prod_range_succ, smul_smul, sub_mul, one_mul, smul_mul_smul_comm,
+      mul_one, ← sub_smul]
+    congr 1
+    ring
+
+/-- The gain matrices of a scalar matrix `a • 1` are scalar matrices. -/
+theorem gainMatrix_smul_one (a : R) (γ : ℕ → R) (t i : ℕ) :
+    (a • 1 : Matrix n n R).gainMatrix γ t i =
+      (γ i * ∑ m ∈ range (t - i), ∏ k ∈ range m, (1 - γ (i + 1 + k) * a)) • 1 := by
+  simp only [gainMatrix_def, stepProduct_smul_one, ← sum_smul, smul_smul]
 
 /-- The error at time `t` in terms of the initial error and the forcing. -/
 private theorem eq_stepProduct_sub_sum {A : Matrix n n R} {γ : ℕ → R} {y u : ℕ → n → R}
