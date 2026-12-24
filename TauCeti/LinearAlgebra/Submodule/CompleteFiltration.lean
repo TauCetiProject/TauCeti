@@ -162,7 +162,7 @@ filtration `G`, with `f (F n) ⊆ G n`. If `f` is surjective on the associated g
 the sense that every element of `G n` is the image of an element of `F n` up to an element of
 `G (n + 1)`, then `f` maps `F 0` onto `G 0`. This is the analogue, for filtrations which need not
 come from the powers of an ideal, of Mathlib's `surjective_of_mkQ_comp_surjective`. -/
-theorem surjOn {S N : Type*} [Ring S] [AddCommGroup N] [Module S N] {σ : R →+* S}
+theorem surjOn_semilinear {S N : Type*} [Ring S] [AddCommGroup N] [Module S N] {σ : R →+* S}
     {G : ℕ → Submodule S N}
     (hG : ∀ y, (∀ n, y ∈ G n) → y = 0) (f : M →ₛₗ[σ] N) (hf : ∀ n, F n ≤ (G n).comap f)
     (h : ∀ n, ∀ z ∈ G n, ∃ x ∈ F n, z - f x ∈ G (n + 1)) :
@@ -181,6 +181,13 @@ theorem surjOn {S N : Type*} [Ring S] [AddCommGroup N] [Module S N] {σ : R →+
   refine ⟨L, by simpa [x] using hL 0, (sub_eq_zero.1 (hG _ fun n ↦ ?_)).symm⟩
   rw [← sub_sub_sub_cancel_right y (f L) (f (x n).val), ← map_sub]
   exact sub_mem (x n).property (hf n (hL n))
+
+/-- Linear successive approximation, using containment of the images of filtration steps. -/
+theorem surjOn {N : Type*} [AddCommGroup N] [Module R N] {G : ℕ → Submodule R N}
+    (hG : ∀ y, (∀ n, y ∈ G n) → y = 0) (f : M →ₗ[R] N) (hf : ∀ n, (F n).map f ≤ G n)
+    (h : ∀ n, ∀ z ∈ G n, ∃ x ∈ F n, z - f x ∈ G (n + 1)) :
+    Set.SurjOn f (F 0) (G 0) := by
+  exact hF.surjOn_semilinear hG f (fun n ↦ Submodule.map_le_iff_le_comap.mp (hf n)) h
 
 end IsCompleteFiltration
 
@@ -285,7 +292,7 @@ theorem isUnit_one_add : IsUnit (1 + T) := by
     -- the corrections are the terms `(-T) ^ k y` of the geometric series.
     have hle (n : ℕ) {z : M} (hz : z ∈ F n) : T z ∈ F (n + 1) := hT n ⟨z, hz, rfl⟩
     have hsurj := hF.surjOn hF.eq_zero_of_forall_mem (1 + T)
-      (fun n z hz ↦ by
+      (fun n ↦ Submodule.map_le_iff_le_comap.2 fun z hz ↦ by
         rw [Submodule.mem_comap, LinearMap.add_apply, one_apply_eq_self]
         exact add_mem hz (hF.antitone n.le_succ (hle n hz)))
       fun n z hz ↦ ⟨z, hz, by simpa using hle n hz⟩
