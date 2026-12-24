@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Area
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chern
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.UnitaryFrame
-import TauCeti.Topology.Homotopy.Extension.Cube
+import TauCeti.Topology.Homotopy.Extension.Square
 import TauCeti.Topology.VectorBundle.Complex.RectangleTrans
 import TauCeti.Topology.VectorBundle.FiberCast
 
@@ -317,39 +317,33 @@ theorem IsSmoothBasedCap.firstChernHom_homotopyClass_vsub_homotopyClass_mul_two_
 /-! ### Frames over a cap that are constant on its edges at the base point -/
 
 /-- A retraction of the plane onto the three edges `s = 1`, `t = 0`, `t = 1` of the unit square:
-clamp to the square, then apply, in the coordinates `(1 - s, t)`, a retraction of the cylinder
-`I × I` onto `{0} × I ∪ I × {0, 1}` given by the homotopy extension property of `{0, 1}`. -/
+clamp to the square, then apply the retraction `TauCeti.exists_edgeRetraction` of the square onto
+these edges. -/
 private theorem exists_capEdgeRetraction :
     ∃ ρ : ℝ × ℝ → ℝ × ℝ, Continuous ρ ∧
       (∀ z, (ρ z).1 ∈ Icc (0 : ℝ) 1 ∧ (ρ z).2 ∈ Icc (0 : ℝ) 1 ∧
         ((ρ z).1 = 1 ∨ (ρ z).2 = 0 ∨ (ρ z).2 = 1)) ∧
       ∀ s t : ℝ, s ∈ Icc (0 : ℝ) 1 → t ∈ Icc (0 : ℝ) 1 → (s = 1 ∨ t = 0 ∨ t = 1) →
         ρ (s, t) = (s, t) := by
-  obtain ⟨r, hr, hr'⟩ := hasHomotopyExtensionProperty_zero_one.exists_retraction
-  -- The point of the cylinder `I × I` with coordinates `(1 - s, t)` after clamping.
+  obtain ⟨r, hr, hrmem, hreq⟩ := exists_edgeRetraction
+  -- The point of the square after clamping.
   let q : ℝ × ℝ → unitInterval × unitInterval := fun z ↦
-    (unitInterval.symm (projIcc 0 1 zero_le_one z.1), projIcc 0 1 zero_le_one z.2)
+    (projIcc 0 1 zero_le_one z.1, projIcc 0 1 zero_le_one z.2)
   have hq : Continuous q := by
     fun_prop (disch := exact zero_le_one)
-  refine ⟨fun z ↦ (1 - ((r (q z)).1 : ℝ), ((r (q z)).2 : ℝ)),
-    by fun_prop, fun z ↦ ?_, fun s t hs ht hst ↦ ?_⟩
-  · refine ⟨⟨by linarith [unitInterval.le_one (r (q z)).1],
-      by linarith [unitInterval.nonneg (r (q z)).1]⟩, (r (q z)).2.property, ?_⟩
-    obtain h | h | h : (r (q z)).1 = 0 ∨ (r (q z)).2 = 0 ∨ (r (q z)).2 = 1 :=
-      mem_cylinderExtensionDomain_iff.1 (hr (q z))
-    · exact Or.inl (by simp [h])
-    · exact Or.inr (Or.inl (by simp [h]))
-    · exact Or.inr (Or.inr (by simp [h]))
-  · have hqst : q (s, t) = (unitInterval.symm ⟨s, hs⟩, ⟨t, ht⟩) := by
+  refine ⟨fun z ↦ (((r (q z)).1 : ℝ), ((r (q z)).2 : ℝ)), by fun_prop,
+    fun z ↦ ⟨(r (q z)).1.property, (r (q z)).2.property, ?_⟩, fun s t hs ht hst ↦ ?_⟩
+  · rcases hrmem (q z) with h | h | h <;> simp [h]
+  · have hqst : q (s, t) = (⟨s, hs⟩, ⟨t, ht⟩) := by
       simp only [q, projIcc_of_mem _ hs, projIcc_of_mem _ ht]
+    have hedge : (q (s, t)).1 = 1 ∨ (q (s, t)).2 = 0 ∨ (q (s, t)).2 = 1 := by
+      rw [hqst]
+      rcases hst with rfl | rfl | rfl
+      · exact Or.inl rfl
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inr (Or.inr rfl)
     beta_reduce
-    rw [hqst, hr' _ ?_]
-    · simp
-    rw [mem_cylinderExtensionDomain_iff]
-    rcases hst with rfl | rfl | rfl
-    · exact Or.inl (Subtype.ext (by simp))
-    · exact Or.inr (Or.inl rfl)
-    · exact Or.inr (Or.inr rfl)
+    rw [hreq _ hedge, hqst]
 
 omit [FiniteDimensional ℂ G] [Fact (finrank ℝ E = 2 * finrank ℂ G)] [T2Space M]
   [SigmaCompactSpace M] in

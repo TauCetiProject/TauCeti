@@ -7,6 +7,11 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
+public import TauCeti.Topology.Circle.Loop
+import TauCeti.Topology.Homotopy.Extension.Square
+import TauCeti.Topology.Homotopy.Path
+import TauCeti.Topology.UnitInterval.Contractible
+import TauCeti.Topology.VectorBundle.Contractible
 import TauCeti.Topology.VectorBundle.PointwiseContinuity
 
 /-!
@@ -28,10 +33,20 @@ with them: apply the construction to the lifts, and project.
 The topology is that of pointwise convergence of frames: `p ↦ p.frame v` is continuous into the
 tangent bundle for every vector `v` of `W`, and the topology is the coarsest with this property. As
 `W` is finite-dimensional, evaluation of frames is then continuous jointly in the frame and the
-vector (`TauCeti.SmoothTwoForm.SymplecticFrameSpace.continuous_mk_frame_apply`).
+vector (`TauCeti.SmoothTwoForm.SymplecticFrameSpace.continuous_totalSpaceMk_frame_apply`).
 
 Linear symplectic maps `A` of `(W, ω₀)` act on frames by precomposition
-(`TauCeti.SmoothTwoForm.SymplecticFrameSpace.twist`), continuously in the frame and in `A`.
+(`TauCeti.SmoothTwoForm.SymplecticFrameSpace.twist`), continuously in the frame and in `A`. Two
+frames `p`, `q` differ by the change of frame `q⁻¹ ∘ p`
+(`TauCeti.SmoothTwoForm.SymplecticFrameSpace.transition`), and two loops of frames over one loop in
+`M` differ by a twist by a loop of linear symplectic maps
+(`TauCeti.SmoothTwoForm.SymplecticFrameSpace.exists_eq_twist_unitToCircle`).
+
+For a nondegenerate `σ`, discs in `M`, and families of discs over a contractible paracompact R₁
+space of parameters, lift to the space of symplectic frames, with a prescribed frame on the edges
+which the discs send to the base point
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_symplecticFrameSpace_lift_eq_on_edges`,
+`TauCeti.SmoothTwoForm.IsNondegenerate.exists_symplecticFrameSpace_lift_disc`).
 
 A loop of symplectic frames along a loop `γ` in `M` gives a Conley–Zehnder index of a family of
 linear symplectic maps along `γ` (`TauCeti.SmoothTwoForm.frameConleyZehnderIndex`). It does not
@@ -44,6 +59,8 @@ the Maslov index of that loop.
 * `TauCeti.SmoothTwoForm.SymplecticFrameSpace`: the space of symplectic frames.
 * `TauCeti.SmoothTwoForm.SymplecticFrameSpace.twist`: precomposition of a frame with a linear
   symplectic map of the model.
+* `TauCeti.SmoothTwoForm.SymplecticFrameSpace.transition`: the change of frame between two
+  symplectic frames.
 
 ## Main results
 
@@ -51,6 +68,11 @@ the Maslov index of that loop.
   `TauCeti.SmoothTwoForm.IsSymplecticFrame.continuous_mk`: continuous maps into the space of
   symplectic frames are symplectic frames along maps into `M`.
 * `TauCeti.SmoothTwoForm.SymplecticFrameSpace.tendsto_twist`: twisting is continuous.
+* `TauCeti.SmoothTwoForm.SymplecticFrameSpace.exists_eq_twist_unitToCircle`: two loops of frames
+  over one loop differ by a twist.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.exists_symplecticFrameSpace_lift_eq_on_edges`,
+  `TauCeti.SmoothTwoForm.IsNondegenerate.exists_symplecticFrameSpace_lift_disc`: families of discs
+  and discs lift to the space of symplectic frames.
 * `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_of_homotopy_lift`,
   `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_of_square_lift`: homotopic loops of frames, and
   loops of frames which extend over one disc, give the same index.
@@ -68,7 +90,7 @@ public section
 noncomputable section
 
 open Bundle Filter Module
-open scoped Manifold ContDiff Topology
+open scoped Manifold ContDiff Topology Topology.Homotopy
 
 namespace TauCeti.SmoothTwoForm
 
@@ -115,29 +137,53 @@ theorem tendsto_nhds_iff {Y : Type*} {l : Filter Y} {f : Y → SymplecticFrameSp
   rfl
 
 /-- The values of symplectic frames at a vector of the model depend continuously on the frame. -/
-theorem continuous_mk_frame (v : W) :
+theorem continuous_totalSpaceMk_frame (v : W) :
     Continuous fun p : SymplecticFrameSpace σ ω₀ ↦ (⟨p.point, p.frame v⟩ : TangentBundle I M) :=
   continuous_iff_continuousAt.2 fun _ ↦ tendsto_nhds_iff.1 tendsto_id v
 
 /-- The point at which a symplectic frame is given depends continuously on the frame. -/
 theorem continuous_point : Continuous (point : SymplecticFrameSpace σ ω₀ → M) :=
-  (FiberBundle.continuous_proj E (TangentSpace I)).comp (continuous_mk_frame 0)
+  (FiberBundle.continuous_proj E (TangentSpace I)).comp (continuous_totalSpaceMk_frame 0)
+
+/-- Equal symplectic frames take equal values, read in the model space `E`. The values lie in the
+tangent spaces at the points of the two frames, which are different types; both are `E` by
+definition, and the statement compares the values there. -/
+theorem frame_apply_congr {p q : SymplecticFrameSpace σ ω₀} (h : p = q) (v : W) :
+    (p.frame v : E) = q.frame v := by
+  subst h
+  rfl
+
+/-- The **change of frame** `q⁻¹ ∘ p` from a symplectic frame `p` to a symplectic frame `q`, a
+linear automorphism of the model. The frames are at different points, and the composite is formed by
+reading both tangent spaces as the model space `E`, which they are by definition. -/
+abbrev transition (p q : SymplecticFrameSpace σ ω₀) : W ≃L[ℝ] W :=
+  ContinuousLinearEquiv.trans (M₂ := E) p.frame (ContinuousLinearEquiv.symm (M₂ := E) q.frame)
+
+theorem transition_apply (p q : SymplecticFrameSpace σ ω₀) (v : W) :
+    p.transition q v = q.frame.symm (p.frame v) :=
+  (rfl)
+
+/-- The change of frame from a frame to itself is the identity. -/
+theorem transition_self (p : SymplecticFrameSpace σ ω₀) :
+    p.transition p = ContinuousLinearEquiv.refl ℝ W := by
+  ext v
+  exact p.frame.symm_apply_apply v
 
 /-- **Evaluation of symplectic frames is jointly continuous** in the frame and the vector, for a
 finite-dimensional model. -/
-theorem continuous_mk_frame_apply [FiniteDimensional ℝ W] :
+theorem continuous_totalSpaceMk_frame_apply [FiniteDimensional ℝ W] :
     Continuous fun q : SymplecticFrameSpace σ ω₀ × W ↦
       (⟨q.1.point, q.1.frame q.2⟩ : TangentBundle I M) :=
-  continuous_mk_apply_of_forall_continuous_mk_apply (f := point)
+  continuous_totalSpaceMk_apply_of_forall (f := point)
     (φ := fun p : SymplecticFrameSpace σ ω₀ ↦ (p.frame : W →L[ℝ] TangentSpace I p.point))
-    continuous_mk_frame
+    continuous_totalSpaceMk_frame
 
 /-- A continuous map into the space of symplectic frames is a symplectic frame along the map of its
 points. -/
 theorem isSymplecticFrame [FiniteDimensional ℝ W] {Y : Type*} [TopologicalSpace Y]
     {f : Y → SymplecticFrameSpace σ ω₀} (hf : Continuous f) :
     IsSymplecticFrame σ ω₀ (fun y ↦ (f y).point) fun y ↦ (f y).frame :=
-  ⟨continuous_mk_frame_apply.comp (hf.prodMap continuous_id), fun y ↦ (f y).eval₂_frame⟩
+  ⟨continuous_totalSpaceMk_frame_apply.comp (hf.prodMap continuous_id), fun y ↦ (f y).eval₂_frame⟩
 
 variable [FiniteDimensional ℝ W]
 
@@ -162,7 +208,8 @@ theorem twist_point (p : SymplecticFrameSpace σ ω₀) (A : W →L[ℝ] W)
   (rfl)
 
 /-- The value of a twisted frame at a vector, as a point of the tangent bundle. -/
-theorem mk_twist_frame_apply (p : SymplecticFrameSpace σ ω₀) (A : W →L[ℝ] W)
+@[simp]
+theorem totalSpaceMk_twist_frame_apply (p : SymplecticFrameSpace σ ω₀) (A : W →L[ℝ] W)
     (hA : ∀ u v, ω₀ (A u) (A v) = ω₀ u v) (v : W) :
     (⟨(p.twist A hA).point, (p.twist A hA).frame v⟩ : TangentBundle I M) =
       ⟨p.point, p.frame (A v)⟩ :=
@@ -172,7 +219,15 @@ theorem mk_twist_frame_apply (p : SymplecticFrameSpace σ ω₀) (A : W →L[ℝ
 @[simp]
 theorem twist_one (p : SymplecticFrameSpace σ ω₀) (h : ∀ u v,
     ω₀ ((1 : W →L[ℝ] W) u) ((1 : W →L[ℝ] W) v) = ω₀ u v) : p.twist 1 h = p :=
-  ext fun v ↦ p.mk_twist_frame_apply 1 h v
+  ext fun v ↦ p.totalSpaceMk_twist_frame_apply 1 h v
+
+/-- Twisting by `A` and then by `B` is twisting by `A ∘ B`. -/
+@[simp]
+theorem twist_twist (p : SymplecticFrameSpace σ ω₀) (A B : W →L[ℝ] W)
+    (hA : ∀ u v, ω₀ (A u) (A v) = ω₀ u v) (hB : ∀ u v, ω₀ (B u) (B v) = ω₀ u v) :
+    (p.twist A hA).twist B hB = p.twist (A ∘L B) fun u v ↦ (hA _ _).trans (hB u v) :=
+  ext fun v ↦ ((p.twist A hA).totalSpaceMk_twist_frame_apply B hB v).trans
+    (p.totalSpaceMk_twist_frame_apply A hA (B v))
 
 /-- Equal frames twisted by equal maps are equal. -/
 theorem twist_congr {p q : SymplecticFrameSpace σ ω₀} (hpq : p = q) {A B : W →L[ℝ] W} (hAB : A = B)
@@ -188,7 +243,7 @@ theorem tendsto_twist {Y : Type*} {l : Filter Y} {f : Y → SymplecticFrameSpace
     (hA : ∀ y u v, ω₀ (A y u) (A y v) = ω₀ u v) (hB : ∀ u v, ω₀ (B u) (B v) = ω₀ u v)
     (hAB : Tendsto A l (𝓝 B)) :
     Tendsto (fun y ↦ (f y).twist (A y) (hA y)) l (𝓝 (p.twist B hB)) :=
-  tendsto_nhds_iff.2 fun v ↦ (continuous_mk_frame_apply.tendsto (p, B v)).comp
+  tendsto_nhds_iff.2 fun v ↦ (continuous_totalSpaceMk_frame_apply.tendsto (p, B v)).comp
     (hf.prodMk_nhds (((ContinuousLinearMap.apply ℝ W v).continuous.tendsto B).comp hAB))
 
 end SymplecticFrameSpace
@@ -231,18 +286,19 @@ theorem frameConleyZehnderIndex_eq_of_square_lift {Γ Γ' : 𝕀 → SymplecticF
       (SymplecticFrameSpace.isSymplecticFrame_of_point_eq (g := γ) hΓ' hγ') hΦ hΦσ =
       frameConleyZehnderIndex ω₀
         (SymplecticFrameSpace.isSymplecticFrame_of_point_eq (g := γ) hΓ hγ) hΦ hΦσ := by
-  -- The change of frame between two frames, read on the model space `E` of the tangent spaces.
-  let c (p q : SymplecticFrameSpace σ ω₀) : W ≃L[ℝ] W :=
-    ContinuousLinearEquiv.trans (M₂ := E) p.frame (ContinuousLinearEquiv.symm (M₂ := E) q.frame)
   refine frameConleyZehnderIndex_eq_of_square (g := fun z ↦ (K z).point)
     (ψ := fun z ↦ (K z).frame) (ψ' := fun z ↦ (K' z).frame) _ _
     (SymplecticFrameSpace.isSymplecticFrame hK)
     (SymplecticFrameSpace.isSymplecticFrame_of_point_eq hK' hKK') (fun t v ↦ ?_) (fun t v ↦ ?_)
     (fun s ↦ ?_) (fun t ↦ ?_) hΦ hΦσ
-  · exact congrArg (fun p : SymplecticFrameSpace σ ω₀ ↦ (p.frame v : E)) (h₀ t).symm
-  · exact congrArg (fun p : SymplecticFrameSpace σ ω₀ ↦ (p.frame v : E)) (h₀' t).symm
-  · exact congrArg₂ c (hper' s) (hper s)
-  · exact congrArg₂ c (hone' t) (hone t)
+  · exact SymplecticFrameSpace.frame_apply_congr (h₀ t).symm v
+  · exact SymplecticFrameSpace.frame_apply_congr (h₀' t).symm v
+  -- The changes of frame in the square lemma are written with the tangent spaces as the middle
+  -- spaces; `SymplecticFrameSpace.transition` reads them as `E`, which they are by definition.
+  · change (K' (s, 0)).transition (K (s, 0)) = (K' (s, 1)).transition (K (s, 1))
+    rw [hper' s, hper s]
+  · change (K' (1, t)).transition (K (1, t)) = (K' (1, 0)).transition (K (1, 0))
+    rw [hone' t, hone t]
 
 /-- **Homotopic frames give one index.** Let `K s`, for `s` in the unit interval, be a homotopy of
 lifts of a path `γ` to the space of symplectic frames, each taking the same value at the two ends
@@ -257,8 +313,6 @@ theorem frameConleyZehnderIndex_eq_of_homotopy_lift {K : 𝕀 → 𝕀 → Sympl
         (hK.comp (Continuous.prodMk_right 0)) (hγ 0)) hΦ hΦσ =
       frameConleyZehnderIndex ω₀ (SymplecticFrameSpace.isSymplecticFrame_of_point_eq (g := γ)
         (hK.comp (Continuous.prodMk_right 1)) (hγ 1)) hΦ hΦσ := by
-  let c (p q : SymplecticFrameSpace σ ω₀) : W ≃L[ℝ] W :=
-    ContinuousLinearEquiv.trans (M₂ := E) p.frame (ContinuousLinearEquiv.symm (M₂ := E) q.frame)
   -- Compare, over the square, the frames `K s` with the frame `K 1`, constant in `s`.
   refine frameConleyZehnderIndex_eq_of_square (γ := γ) (g := fun z ↦ (K 1 z.2).point)
     (ψ := fun z ↦ (K 1 z.2).frame) (ψ' := fun z ↦ (K z.1 z.2).frame) _ _
@@ -266,11 +320,12 @@ theorem frameConleyZehnderIndex_eq_of_homotopy_lift {K : 𝕀 → 𝕀 → Sympl
       (hK.comp (continuous_const.prodMk continuous_snd)))
     (SymplecticFrameSpace.isSymplecticFrame_of_point_eq hK fun z ↦
       (hγ _ _).symm.trans (hγ _ _)) (fun t v ↦ rfl) (fun t v ↦ rfl)
-    (fun s ↦ congrArg₂ c (hper s) (hper 1)) (fun t ↦ ?_) hΦ hΦσ
-  have hc (p : SymplecticFrameSpace σ ω₀) : c p p = ContinuousLinearEquiv.refl ℝ W := by
-    ext v
-    exact p.frame.symm_apply_apply v
-  exact (hc (K 1 t)).trans (hc (K 1 0)).symm
+    (fun s ↦ ?_) (fun t ↦ ?_) hΦ hΦσ
+  -- As in `frameConleyZehnderIndex_eq_of_square_lift`, the changes of frame are read in `E`.
+  · change (K s 0).transition (K 1 0) = (K s 1).transition (K 1 1)
+    rw [hper s, hper 1]
+  · change (K 1 t).transition (K 1 t) = (K 1 0).transition (K 1 0)
+    rw [SymplecticFrameSpace.transition_self, SymplecticFrameSpace.transition_self]
 
 variable {Γ Γ' : 𝕀 → SymplecticFrameSpace σ ω₀}
 
@@ -290,11 +345,8 @@ theorem frameConleyZehnderIndex_eq_add_maslovIndex_of_twist (hΓ : Continuous Γ
         hΦ hΦσ + 2 * ω₀.maslovIndex A hA := by
   -- The change of frame from `Γ` to `Γ'` is `A`.
   have hc (t : 𝕀) (v : W) : (Γ t).frame.symm ((Γ' t).frame v) = A t v := by
-    refine (Γ t).frame.symm_apply_eq.2 ?_
-    exact congrArg (fun p : SymplecticFrameSpace σ ω₀ ↦ (p.frame v : E)) (h t)
-  let c (p q : SymplecticFrameSpace σ ω₀) : W ≃L[ℝ] W :=
-    ContinuousLinearEquiv.trans (M₂ := E) p.frame (ContinuousLinearEquiv.symm (M₂ := E) q.frame)
-  have hper : c (Γ' 0) (Γ 0) = c (Γ' 1) (Γ 1) :=
+    exact (Γ t).frame.symm_apply_eq.2 (SymplecticFrameSpace.frame_apply_congr (h t) v)
+  have hper : (Γ' 0).transition (Γ 0) = (Γ' 1).transition (Γ 1) :=
     ContinuousLinearEquiv.ext <| funext fun v ↦
       (hc 0 v).trans (((by simp : A 0 v = A 1 v)).trans (hc 1 v).symm)
   have h₁ := SymplecticFrameSpace.isSymplecticFrame_of_point_eq (g := γ) hΓ hγ
@@ -305,6 +357,102 @@ theorem frameConleyZehnderIndex_eq_add_maslovIndex_of_twist (hΓ : Continuous Γ
   ext v
   exact (transitionLoop_apply h₁.continuous h₂.continuous hper t v).trans (hc t v)
 
+/-- **Two loops of frames over one loop differ by a twist.** Two loops `R`, `Γ` at one symplectic
+frame `r`, over the same loop in `M`, differ by a loop of linear symplectic maps of the model, here
+given on the circle, which starts at the identity. -/
+theorem SymplecticFrameSpace.exists_eq_twist_unitToCircle {r : SymplecticFrameSpace σ ω₀}
+    (R Γ : Path r r) (hRΓ : ∀ t, (R t).point = (Γ t).point) :
+    ∃ (L : C(Circle, W →L[ℝ] W)) (hL : ∀ w u v, ω₀ (L w u) (L w v) = ω₀ u v), L 1 = 1 ∧
+      ∀ t, Γ t = (R t).twist (L (unitToCircle t)) (hL _) := by
+  let g (t : 𝕀) : M := (R t).point
+  have h₁ := isSymplecticFrame_of_point_eq (g := g) R.continuous fun _ ↦ rfl
+  have h₂ := isSymplecticFrame_of_point_eq (g := g) Γ.continuous hRΓ
+  have hper : (Γ 0).transition (R 0) = (Γ 1).transition (R 1) := by simp
+  let A := transitionLoop (χ := fun t ↦ (R t).frame) (χ' := fun t ↦ (Γ t).frame) h₁.continuous
+    h₂.continuous hper
+  have hA (t : 𝕀) (v : W) : A t v = (R t).frame.symm ((Γ t).frame v) :=
+    transitionLoop_apply h₁.continuous h₂.continuous hper t v
+  refine ⟨A.toCircle, fun w u v ↦ ?_, ?_, fun t ↦ ext fun v ↦ ?_⟩
+  · obtain ⟨t, rfl⟩ := unitToCircle_surjective w
+    rw [A.toCircle_unitToCircle]
+    exact apply_transitionLoop_apply h₁ h₂ hper t u v
+  · rw [← unitToCircle_zero, A.toCircle_unitToCircle]
+    ext v
+    have hr : (Γ 0).transition (R 0) = r.transition r := by simp
+    exact (hA 0 v).trans (congrArg (fun e : W ≃L[ℝ] W ↦ e v) (hr.trans r.transition_self))
+  · rw [totalSpaceMk_twist_frame_apply]
+    refine TotalSpace.ext (hRΓ t).symm (heq_of_eq ?_)
+    rw [A.toCircle_unitToCircle, hA]
+    exact ((R t).frame.apply_symm_apply _).symm
+
 end ConleyZehnder
+
+/-! ### Lifting discs to the space of symplectic frames -/
+
+section Lift
+
+local notation "𝕀" => unitInterval
+
+variable [FiniteDimensional ℝ W] [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M]
+
+/-- **Frames over families of discs.** Let `h` be a continuous family of maps of the unit square
+into `M`, parametrized by a contractible paracompact R₁ space `Λ`, all with the value `x` on the
+three edges `r = 1`, `t = 0`, `t = 1`. For every symplectic frame `p` at `x`, the family lifts to a
+continuous family of maps into the space of symplectic frames, all with the value `p` on these
+edges. -/
+theorem IsNondegenerate.exists_symplecticFrameSpace_lift_eq_on_edges (hσ : σ.IsNondegenerate)
+    {Λ : Type*} [TopologicalSpace Λ] [R1Space Λ] [ParacompactSpace Λ] [ContractibleSpace Λ]
+    {h : Λ × 𝕀 × 𝕀 → M} (hh : Continuous h) (p : SymplecticFrameSpace σ ω₀)
+    (hp : ∀ μ z, (z.1 = 1 ∨ z.2 = 0 ∨ z.2 = 1) → h (μ, z) = p.point) :
+    ∃ L : Λ × 𝕀 × 𝕀 → SymplecticFrameSpace σ ω₀, Continuous L ∧ (∀ q, h q = (L q).point) ∧
+      ∀ μ z, (z.1 = 1 ∨ z.2 = 0 ∨ z.2 = 1) → L (μ, z) = p := by
+  obtain ⟨ρ, hρ, hρmem, hρeq⟩ := exists_edgeRetraction
+  obtain ⟨ψ, hψ⟩ := hσ.exists_isSymplecticFrame (ω₀ := ω₀)
+    (p.frame.toLinearEquiv.finrank_eq : finrank ℝ W = finrank ℝ E) hh
+  have hx (q : Λ × 𝕀 × 𝕀) : h (q.1, ρ q.2) = p.point := hp _ _ (hρmem _)
+  -- The change of frame from the frame at the retraction of a point to `p`.
+  let A (q : Λ × 𝕀 × 𝕀) : W ≃L[ℝ] W :=
+    ContinuousLinearEquiv.trans (M₂ := E) p.frame
+      (ContinuousLinearEquiv.symm (M₂ := E) (ψ (q.1, ρ q.2)))
+  -- `A q` composes frames at the points `p.point` and `h (q.1, ρ q.2)`, whose tangent spaces are
+  -- equal only definitionally, so `ContinuousLinearEquiv.trans_apply` does not rewrite it.
+  have hA_apply (q : Λ × 𝕀 × 𝕀) (v : W) : A q v = (ψ (q.1, ρ q.2)).symm (p.frame v) := rfl
+  have hψρ := hψ.comp (g := fun q : Λ × 𝕀 × 𝕀 ↦ (q.1, ρ q.2)) (by fun_prop)
+  have hpc : IsSymplecticFrame σ ω₀ (fun q : Λ × 𝕀 × 𝕀 ↦ h (q.1, ρ q.2)) fun _ ↦ p.frame :=
+    SymplecticFrameSpace.isSymplecticFrame_of_point_eq (f := fun _ ↦ p) continuous_const hx
+  have hA : Continuous fun q ↦ (A q : W →L[ℝ] W) :=
+    continuous_trans_symm_of_continuous_frame (f := fun q : Λ × 𝕀 × 𝕀 ↦ h (q.1, ρ q.2))
+      (φ := fun _ ↦ p.frame) (ψ := fun q ↦ ψ (q.1, ρ q.2)) hpc.continuous hψρ.continuous
+  have hAω (q u v) : ω₀ (A q u) (A q v) = ω₀ u v := hpc.apply_trans_symm_apply hψρ q u v
+  refine ⟨_, (hψ.trans_of_continuous hA hAω).continuous_mk, fun _ ↦ rfl,
+    fun μ z hz ↦ SymplecticFrameSpace.ext fun v ↦ ?_⟩
+  refine TotalSpace.ext (hp μ z hz) (heq_of_eq ?_)
+  rw [ContinuousLinearEquiv.trans_apply, hA_apply, hρeq z hz]
+  exact (ψ (μ, z)).apply_symm_apply _
+
+variable {x : M} {γ : Ω M x}
+
+/-- **Discs lift to the space of symplectic frames.** Every disc `d` bounding a loop `γ` at `x`,
+written as a path in the loop space of `M` from `γ` to the constant loop, lifts, for every
+symplectic frame `p` at `x`, to a path from a loop at `p` to the constant loop in the loop space of
+the space of symplectic frames. -/
+theorem IsNondegenerate.exists_symplecticFrameSpace_lift_disc (hσ : σ.IsNondegenerate)
+    (d : Path γ (Path.refl x)) (p : SymplecticFrameSpace σ ω₀) (hp : x = p.point) :
+    ∃ (Γ : Ω (SymplecticFrameSpace σ ω₀) p) (D : Path Γ (Path.refl p)),
+      ∀ r t, d r t = (D r t).point := by
+  have hdc : Continuous fun q : Unit × 𝕀 × 𝕀 ↦ d q.2.1 q.2.2 := by fun_prop
+  obtain ⟨L, hL, hLh, hLp⟩ := hσ.exists_symplecticFrameSpace_lift_eq_on_edges hdc p fun _ z hz ↦ by
+    rcases hz with h | h | h <;> simp [h, hp]
+  let Γ : Ω (SymplecticFrameSpace σ ω₀) p :=
+    ⟨⟨fun t ↦ L ((), 0, t), by fun_prop⟩, hLp _ _ (Or.inr (Or.inl rfl)),
+      hLp _ _ (Or.inr (Or.inr rfl))⟩
+  have h₁ (t : 𝕀) : L ((), 1, t) = Path.refl p t := hLp _ _ (Or.inl rfl)
+  refine ⟨Γ, Path.ofContinuousFamily (fun r t ↦ L ((), r, t)) (by fun_prop)
+    (fun r ↦ hLp _ _ (Or.inr (Or.inl rfl))) (fun r ↦ hLp _ _ (Or.inr (Or.inr rfl)))
+    (fun t ↦ rfl) h₁, fun r t ↦ ?_⟩
+  rw [Path.ofContinuousFamily_apply]
+  exact hLh ((), r, t)
+
+end Lift
 
 end TauCeti.SmoothTwoForm

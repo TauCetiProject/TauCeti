@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.ThricePuncturedSphere.FrameIndex
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.AsymptoticLoop
+import TauCeti.Analysis.ODE.DysonSeries.Path
 
 /-!
 # The index of a pair of pants in a symplectic manifold in terms of capped ends
@@ -28,9 +29,11 @@ expresses the index in terms of capped ends: for all cap classes `κ_q` of the `
 `ind D = μ(κ_0) + μ(κ_1) - μ(κ_∞) + 2 c₁(A) - n`
 
 (`TauCeti.Floer.IsPairOfPantsFrame.isFredholm_and_index_eq_two_mul_chern_add_grading`),
-where `μ` is the grading of capped Hamiltonian Floer theory and `A = κ_0 # u # κ_1 - κ_∞` the class
-of the sphere made of `u` and the caps. This is why the pair-of-pants product on capped Floer chains
-has degree `-n`: a rigid pair of pants in class `A` connects generators with
+where `μ` is the grading of capped Hamiltonian Floer theory, `A = κ_0 # u # κ_1 - κ_∞` the class
+of the sphere made of `u` and the caps, and `c₁` the first Chern number of `σ`, given as a
+homomorphism on `H₂(M; ℤ)` which agrees with the first Chern class on spherical classes. This is
+why the pair-of-pants product on capped Floer chains has degree `-n`: a rigid pair of pants in class
+`A` connects generators with
 `μ(κ_∞) - 2 c₁(A) = μ(κ_0) + μ(κ_1) - n`.
 
 The loops `S_q` are tied to the geometry by families `Φ_q(t) : T_(γ_q 0) M ≃ T_(γ_q t) M` of linear
@@ -94,15 +97,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
   {σ : SmoothTwoForm I M}
 
-/-- The propagator of a continuous path on `[0, 1]`, as a path from the identity to its return
-map. -/
-private def propagatorPath {S : ℝ → F →L[ℝ] F} (hS : Continuous S) :
-    Path (1 : F →L[ℝ] F) (dysonSeriesLeft S 1) where
-  toFun t := dysonSeriesLeft S t
-  continuous_toFun := (continuous_dysonSeriesLeft hS).comp continuous_subtypeVal
-  source' := by simp [dysonSeriesLeft_zero]
-  target' := by simp
-
 /-! ### Trivialized families at the inputs and at the output -/
 
 section Loop
@@ -113,8 +107,7 @@ variable {x : M} {γ : Path x x} {ρ : ∀ t, F ≃L[ℝ] TangentSpace I (γ t)}
 omit [FiniteDimensional ℂ F] [FiniteDimensional ℝ E] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] in
 /-- If a periodic frame carries the propagator of `S` to a family `Φ` along the loop and `Φ(1)`
 fixes no nonzero vector, the return map of `S` does not have the eigenvalue `1`. -/
-private theorem not_hasEigenvalue_dysonSeriesLeft_of_input
-    (hρp : ∀ v, (⟨γ 0, ρ 0 v⟩ : TangentBundle I M) = ⟨γ 1, ρ 1 v⟩)
+private theorem not_hasEigenvalue_dysonSeriesLeft_of_input (hρp : ∀ v, (ρ 0 v : E) = ρ 1 v)
     (hS : ∀ (t : 𝕀) v, ρ t (dysonSeriesLeft S t v) = Φ t (ρ 0 v)) (hΦ₁ : ∀ v, Φ 1 v = v → v = 0) :
     ¬ Module.End.HasEigenvalue ((dysonSeriesLeft S 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1 := by
   intro h
@@ -123,14 +116,13 @@ private theorem not_hasEigenvalue_dysonSeriesLeft_of_input
   refine hv.2 ((ρ 0).map_eq_zero_iff.1 (hΦ₁ _ ?_))
   have h₁ := hS 1 v
   rw [hv₁] at h₁
-  exact h₁.symm.trans (congrArg (fun p : TangentBundle I M ↦ (p.snd : E)) (hρp v)).symm
+  exact h₁.symm.trans (hρp v).symm
 
 omit [FiniteDimensional ℂ F] [FiniteDimensional ℝ E] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] in
 /-- If a periodic frame, read backwards along the loop, carries the propagator of `S` to the
 reversal of a family `Φ` which starts at the identity and whose end `Φ(1)` fixes no nonzero vector,
 the return map of `S` does not have the eigenvalue `1`. -/
-private theorem not_hasEigenvalue_dysonSeriesLeft_of_output
-    (hρp : ∀ v, (⟨γ 0, ρ 0 v⟩ : TangentBundle I M) = ⟨γ 1, ρ 1 v⟩)
+private theorem not_hasEigenvalue_dysonSeriesLeft_of_output (hρp : ∀ v, (ρ 0 v : E) = ρ 1 v)
     (hS : ∀ (t : 𝕀) v w, ρ 1 v = Φ 1 w →
       ρ (unitInterval.symm t) (dysonSeriesLeft S t v) = Φ (unitInterval.symm t) w)
     (hΦ₀ : ∀ v, Φ 0 v = v) (hΦ₁ : ∀ v, Φ 1 v = v → v = 0) :
@@ -143,7 +135,7 @@ private theorem not_hasEigenvalue_dysonSeriesLeft_of_output
   have h₁ := hS 1 v w hw
   rw [hv₁, unitInterval.symm_one, hΦ₀] at h₁
   refine hv.2 ((ρ 0).map_eq_zero_iff.1 (h₁.trans (hΦ₁ w ?_)))
-  exact (hw.symm.trans (congrArg (fun p : TangentBundle I M ↦ (p.snd : E)) (hρp v)).symm).trans h₁
+  exact (hw.symm.trans (hρp v).symm).trans h₁
 
 variable (hρ : IsSymplecticFrame σ (imInnerSymplecticForm F) γ ρ)
   (hΦ : Continuous fun p : 𝕀 × TangentSpace I (γ 0) ↦ (⟨γ p.1, Φ p.1 p.2⟩ : TangentBundle I M))
@@ -210,7 +202,9 @@ chart of every end `q` approaches the model of `∂s + i (∂t - S_q(t))`. Then 
 `2 c₁(A) + μ(κ₀) + μ(κ₁) - μ(κ) - n`,
 
 where `A` is the class of the period group by which the cap class glued from `κ₀` and `κ₁` along `u`
-differs from `κ`. -/
+(`TauCeti.Floer.SphericalCapClass.pairOfPantsGlue`) differs from `κ`, and `c₁(A)` is the value on
+`A` of a homomorphism `c` on `H₂(M; ℤ)` which is the first Chern number of `σ` on spherical classes
+(the hypothesis `hc`). -/
 theorem IsPairOfPantsFrame.isFredholm_and_index_eq_two_mul_chern_add_grading
     (hσ : σ.IsNondegenerate)
     (hc : ∀ q a, c (hurewiczIntHom M (y q) 1 a) = hσ.firstChernHom (y q) a)
@@ -243,7 +237,9 @@ theorem IsPairOfPantsFrame.isFredholm_and_index_eq_two_mul_chern_add_grading
       (H1 F thricePuncturedSphereReal cylindricalWeight).subtypeL).IsFredholm ∧
     ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) C).comp
       (H1 F thricePuncturedSphereReal cylindricalWeight).subtypeL).index =
-      2 * PeriodGroup.chern _ _ (hχ.gluedCapClass κ₀ κ₁ -ᵥ κ) +
+      2 * PeriodGroup.chern _ _ (SphericalCapClass.pairOfPantsGlue hχ.continuousOn_map
+          (hχ.tendsto_map_input (by decide)) (hχ.tendsto_map_input (by decide))
+          hχ.tendsto_map_output κ₀ κ₁ -ᵥ κ) +
         SphericalCapClass.grading hσ (hc _) (hcap .zero) (hΦ .zero) (hΦσ .zero) κ₀ +
         SphericalCapClass.grading hσ (hc _) (hcap .one) (hΦ .one) (hΦσ .one) κ₁ -
         SphericalCapClass.grading hσ (hc _) (hcap .inf) (hΦ .inf) (hΦσ .inf) κ -
@@ -251,10 +247,10 @@ theorem IsPairOfPantsFrame.isFredholm_and_index_eq_two_mul_chern_add_grading
   have hnd (q : Puncture) : ¬ Module.End.HasEigenvalue
       ((dysonSeriesLeft (S q) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1 := by
     rcases eq_or_ne q .inf with rfl | hq
-    · exact not_hasEigenvalue_dysonSeriesLeft_of_output (hχ.apply_zero_eq_apply_one _) hSo (hΦ₀ _)
-        (hΦ₁ _)
-    · exact not_hasEigenvalue_dysonSeriesLeft_of_input (hχ.apply_zero_eq_apply_one _) (hSi q hq)
-        (hΦ₁ _)
+    · exact not_hasEigenvalue_dysonSeriesLeft_of_output (hχ.apply_zero_apply_eq_apply_one_apply _)
+        hSo (hΦ₀ _) (hΦ₁ _)
+    · exact not_hasEigenvalue_dysonSeriesLeft_of_input (hχ.apply_zero_apply_eq_apply_one_apply _)
+        (hSi q hq) (hΦ₁ _)
   obtain ⟨hF, hind⟩ := isFredholm_jetOperator_comp_subtypeL_and_index_eq_sum_conleyZehnderIndex_sub
     hC hprin hSs hSp hSω hnd hend (fun q ↦ propagatorPath (hSs q).continuous)
     (fun q t ↦ imInnerSymplecticForm_dysonSeriesLeft_apply (hSs q).continuous (hSω q) t)

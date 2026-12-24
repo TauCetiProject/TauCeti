@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 public import TauCeti.Topology.Circle.Normalize
+import TauCeti.Analysis.Complex.ThricePuncturedSphere.Exchange
 
 /-!
 # Directions along the ends of the pair of pants
@@ -23,16 +24,20 @@ with the angular coordinate `t`:
 | `1` | `1` | `e^(-2πit)` |
 | `∞` | `e^(-2πit)` | `-e^(-2πit)` |
 
-Composing with a loop of automorphisms of a vector space gives an automorphism-valued map on `S`
-which realizes the loop at one input end, is asymptotically constant at the other, and carries the
-loop, up to a half turn, to the output end. This is how the asymptotic values of a frame along a
-pair of pants are changed at the inputs at the price of the same change at the output.
+The limits at the end `1` follow from those at the end `0` through the exchange `w ↦ 1 - w` of the
+two input punctures, which carries one end chart to the other.
+
+Composing the inverse of one of these directions with a loop of automorphisms of a vector space
+gives an automorphism-valued map on `S` which realizes the loop at one input end (the inverse of
+`e^(-2πit)` is `e^(2πit)`), is asymptotically constant at the other, and carries the loop, up to a
+half turn, to the output end. This is how the asymptotic values of a frame along a pair of pants
+are changed at the inputs at the price of the same change at the output.
 
 ## Main results
 
-* `TauCeti.Floer.continuousOn_circleDirection_symm`,
-  `TauCeti.Floer.continuousOn_circleDirection_one_sub_symm`: the two directions are continuous
-  on `S`.
+* `TauCeti.Floer.continuousOn_circleDirection_equivRealProdCLM_symm`,
+  `TauCeti.Floer.continuousOn_circleDirection_one_sub_equivRealProdCLM_symm`: the two directions
+  are continuous on `S`.
 * `TauCeti.Floer.tendsto_circleDirection_endChart_zero`,
   `TauCeti.Floer.tendsto_circleDirection_endChart_one`,
   `TauCeti.Floer.tendsto_circleDirection_endChart_inf`: the limits of the direction of `z`.
@@ -49,14 +54,14 @@ open Complex Filter Topology TauCeti.ThricePuncturedSphere
 namespace TauCeti.Floer
 
 /-- The direction of `z` is continuous on the pair of pants. -/
-theorem continuousOn_circleDirection_symm :
+theorem continuousOn_circleDirection_equivRealProdCLM_symm :
     ContinuousOn (fun z : ℝ × ℝ ↦ circleDirection (equivRealProdCLM.symm z))
       thricePuncturedSphereReal :=
   equivRealProdCLM.symm.continuous.continuousOn.circleDirection fun _ hz ↦
     (mem_thricePuncturedSphereReal_iff.1 hz).1
 
 /-- The direction of `1 - z` is continuous on the pair of pants. -/
-theorem continuousOn_circleDirection_one_sub_symm :
+theorem continuousOn_circleDirection_one_sub_equivRealProdCLM_symm :
     ContinuousOn (fun z : ℝ × ℝ ↦ circleDirection (1 - equivRealProdCLM.symm z))
       thricePuncturedSphereReal :=
   (continuous_const.sub equivRealProdCLM.symm.continuous).continuousOn.circleDirection fun _ hz ↦
@@ -79,14 +84,11 @@ private theorem symm_endChart_zero (z : ℝ × ℝ) : equivRealProdCLM.symm (end
   push_cast
   ring
 
+/-- The exchange `w ↦ 1 - w` carries the end chart at `1` to the end chart at `0`. -/
 private theorem one_sub_symm_endChart_one (z : ℝ × ℝ) :
-    1 - equivRealProdCLM.symm (endChart .one z) =
-      ((Real.exp (-(2 * Real.pi * z.1)) / 2 : ℝ) : ℂ) * Circle.exp (-(2 * Real.pi * z.2)) := by
-  rw [equivRealProdCLM_symm_endChart, Puncture.cylindricalEndLift_one]
-  beta_reduce
-  rw [exp_neg_two_pi_mul]
-  push_cast
-  ring
+    1 - equivRealProdCLM.symm (endChart .one z) = equivRealProdCLM.symm (endChart .zero z) := by
+  rw [equivRealProdCLM_symm_endChart, equivRealProdCLM_symm_endChart,
+    Puncture.one_sub_cylindricalEndLift_one]
 
 private theorem symm_endChart_inf (z : ℝ × ℝ) : equivRealProdCLM.symm (endChart .inf z) =
     ((2 * Real.exp (-(2 * Real.pi * z.1)) : ℝ) : ℂ) * Circle.exp (-(2 * Real.pi * z.2)) := by
@@ -108,14 +110,6 @@ theorem tendsto_circleDirection_endChart_zero (t : ℝ) :
       (𝓝 (Circle.exp (-(2 * Real.pi * t)))) :=
   (tendsto_circle_exp atTop t).congr fun z ↦ by
     rw [symm_endChart_zero, circleDirection_ofReal_mul_of_pos (by positivity), circleDirection_coe]
-
-/-- Along the end at `1`, the direction of `1 - z` converges to `e^(-2πit)`. -/
-theorem tendsto_circleDirection_one_sub_endChart_one (t : ℝ) :
-    Tendsto (fun z ↦ circleDirection (1 - equivRealProdCLM.symm (endChart .one z)))
-      (atTop ×ˢ 𝓝 t) (𝓝 (Circle.exp (-(2 * Real.pi * t)))) :=
-  (tendsto_circle_exp atTop t).congr fun z ↦ by
-    rw [one_sub_symm_endChart_one, circleDirection_ofReal_mul_of_pos (by positivity),
-      circleDirection_coe]
 
 /-- Along the end at `∞`, the direction of `z` converges to `e^(-2πit)`. -/
 theorem tendsto_circleDirection_endChart_inf (t : ℝ) :
@@ -153,13 +147,18 @@ theorem tendsto_circleDirection_one_sub_endChart_zero (t : ℝ) :
     ((tendsto_ofReal_mul_circle (tendsto_exp_div_two t) _).congr fun z ↦
       (symm_endChart_zero z).symm)
 
+/-- Along the end at `1`, the direction of `1 - z` converges to `e^(-2πit)`. -/
+theorem tendsto_circleDirection_one_sub_endChart_one (t : ℝ) :
+    Tendsto (fun z ↦ circleDirection (1 - equivRealProdCLM.symm (endChart .one z)))
+      (atTop ×ˢ 𝓝 t) (𝓝 (Circle.exp (-(2 * Real.pi * t)))) :=
+  (tendsto_circleDirection_endChart_zero t).congr fun z ↦ by rw [one_sub_symm_endChart_one]
+
 /-- Along the end at `1`, the direction of `z` converges to `1`. -/
 theorem tendsto_circleDirection_endChart_one (t : ℝ) :
     Tendsto (fun z ↦ circleDirection (equivRealProdCLM.symm (endChart .one z))) (atTop ×ˢ 𝓝 t)
       (𝓝 1) :=
-  (tendsto_circleDirection_one_sub
-    ((tendsto_ofReal_mul_circle (tendsto_exp_div_two t) _).congr fun z ↦
-      (one_sub_symm_endChart_one z).symm)).congr fun z ↦ by rw [sub_sub_cancel]
+  (tendsto_circleDirection_one_sub_endChart_zero t).congr fun z ↦ by
+    rw [← one_sub_symm_endChart_one, sub_sub_cancel]
 
 /-- Along the end at `∞`, the direction of `1 - z` converges to `-e^(-2πit)`, the direction of
 `z` turned by a half turn. -/

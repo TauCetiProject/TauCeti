@@ -19,7 +19,7 @@ frame of `E` along `f` is seen to be continuous from the continuity of its value
 
 ## Main results
 
-* `TauCeti.continuous_mk_apply_of_forall_continuous_mk_apply`: pointwise continuous families of
+* `TauCeti.continuous_totalSpaceMk_apply_of_forall`: pointwise continuous families of
   linear maps from a finite-dimensional space are jointly continuous.
 -/
 
@@ -39,7 +39,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
 /-- **Pointwise continuity is joint continuity** for families of linear maps `φ y : W → E (f y)`
 from a finite-dimensional space into the fibres of a vector bundle: if `y ↦ φ y v` is continuous
 into the total space for every `v`, so is `(y, v) ↦ φ y v`. -/
-theorem continuous_mk_apply_of_forall_continuous_mk_apply {f : B → X} {φ : ∀ y, W →L[𝕜] E (f y)}
+theorem continuous_totalSpaceMk_apply_of_forall {f : B → X} {φ : ∀ y, W →L[𝕜] E (f y)}
     (hφ : ∀ v, Continuous fun y ↦ TotalSpace.mk' F (f y) (φ y v)) :
     Continuous fun q : B × W ↦ TotalSpace.mk' F (f q.1) (φ q.1 q.2) := by
   have hf : Continuous f := (FiberBundle.continuous_proj F E).comp (hφ 0)

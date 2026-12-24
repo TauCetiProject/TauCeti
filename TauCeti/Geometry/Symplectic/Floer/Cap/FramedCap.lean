@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Grading
 public import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder.FrameSpace
-import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Geometry.Symplectic.Floer.Cap.Smoothing
 import TauCeti.Geometry.Symplectic.WittExtension
-import TauCeti.Topology.Homotopy.Extension.Cube
+import TauCeti.Topology.UnitInterval.Contractible
 
 /-!
 # The Conley–Zehnder index of a cap in a frame over a continuous disc
@@ -28,14 +27,11 @@ A symplectic frame over a disc in `M` is a disc in the space of symplectic frame
 `TauCeti.SmoothTwoForm.SymplecticFrameSpace` which projects to it. With discs written as paths in
 the loop space from `γ` to the constant loop, the condition on the edges says that the lifted disc
 is again such a path, from a loop of frames `Γ` over `γ` to the constant loop. Every disc has such a
-lift, starting at any prescribed frame at the base point (`TauCeti.Floer.exists_path_lift`), and so
-does every family of discs over a contractible space of parameters
-(`TauCeti.Floer.exists_continuous_lift_eq_on_edges`).
+lift, starting at any prescribed frame at the base point
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_symplecticFrameSpace_lift_disc`).
 
 ## Main results
 
-* `TauCeti.Floer.exists_continuous_lift_eq_on_edges`: symplectic frames over families of discs.
-* `TauCeti.Floer.exists_path_lift`: discs lift to the space of symplectic frames.
 * `TauCeti.Floer.RawCap.conleyZehnderIndex_fromPath_mk_eq`: the index of a raw cap in a frame over
   a continuous disc.
 
@@ -66,78 +62,7 @@ local notation "𝕀" => unitInterval
 
 namespace Floer
 
-/-- A retraction of the unit square onto its three edges `r = 1`, `t = 0` and `t = 1`. -/
-private theorem exists_edgeRetraction :
-    ∃ ρ : 𝕀 × 𝕀 → 𝕀 × 𝕀, Continuous ρ ∧ (∀ z, (ρ z).1 = 1 ∨ (ρ z).2 = 0 ∨ (ρ z).2 = 1) ∧
-      ∀ z, (z.1 = 1 ∨ z.2 = 0 ∨ z.2 = 1) → ρ z = z := by
-  obtain ⟨r, hr, hr'⟩ := hasHomotopyExtensionProperty_zero_one.exists_retraction
-  refine ⟨fun z ↦ (unitInterval.symm (r (unitInterval.symm z.1, z.2)).1,
-    (r (unitInterval.symm z.1, z.2)).2), by fun_prop, fun z ↦ ?_, fun z hz ↦ ?_⟩
-  · have h := mem_cylinderExtensionDomain_iff.1 (hr (unitInterval.symm z.1, z.2))
-    exact h.imp (fun h ↦ by simp [h]) id
-  · have h : (unitInterval.symm z.1, z.2) ∈ cylinderExtensionDomain ({0, 1} : Set 𝕀) :=
-      mem_cylinderExtensionDomain_iff.2 (hz.imp (fun h ↦ by simp [h]) id)
-    simp [hr' _ h]
-
-variable [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M]
-
-/-- **Frames over families of discs.** Let `h` be a continuous family of maps of the unit square
-into `M`, parametrized by a contractible space `Λ`, all with the value `x` on the three edges
-`r = 1`, `t = 0`, `t = 1`. For every symplectic frame `p` at `x`, the family lifts to a continuous
-family of maps into the space of symplectic frames, all with the value `p` on these edges. -/
-theorem exists_continuous_lift_eq_on_edges (hσ : σ.IsNondegenerate) {Λ : Type*}
-    [TopologicalSpace Λ] [R1Space Λ] [ParacompactSpace Λ]
-    [ContractibleSpace Λ] {h : Λ × 𝕀 × 𝕀 → M} (hh : Continuous h)
-    (p : SymplecticFrameSpace σ ω₀)
-    (hp : ∀ μ z, (z.1 = 1 ∨ z.2 = 0 ∨ z.2 = 1) → h (μ, z) = p.point) :
-    ∃ L : Λ × 𝕀 × 𝕀 → SymplecticFrameSpace σ ω₀, Continuous L ∧ (∀ q, h q = (L q).point) ∧
-      ∀ μ z, (z.1 = 1 ∨ z.2 = 0 ∨ z.2 = 1) → L (μ, z) = p := by
-  obtain ⟨ρ, hρ, hρmem, hρeq⟩ := exists_edgeRetraction
-  have : ContractibleSpace 𝕀 := (convex_Icc (0 : ℝ) 1).contractibleSpace ⟨0, by simp⟩
-  obtain ⟨ψ, hψ⟩ := hσ.exists_isSymplecticFrame (ω₀ := ω₀)
-    (p.frame.toLinearEquiv.finrank_eq : finrank ℝ W = finrank ℝ E) hh
-  have hx (q : Λ × 𝕀 × 𝕀) : h (q.1, ρ q.2) = p.point := hp _ _ (hρmem _)
-  -- The change of frame from the frame at the retraction of a point to `p`.
-  let A (q : Λ × 𝕀 × 𝕀) : W ≃L[ℝ] W :=
-    ContinuousLinearEquiv.trans (M₂ := E) p.frame
-      (ContinuousLinearEquiv.symm (M₂ := E) (ψ (q.1, ρ q.2)))
-  have hψρ := hψ.comp (g := fun q : Λ × 𝕀 × 𝕀 ↦ (q.1, ρ q.2)) (by fun_prop)
-  have hpc : IsSymplecticFrame σ ω₀ (fun q : Λ × 𝕀 × 𝕀 ↦ h (q.1, ρ q.2)) fun _ ↦ p.frame :=
-    SymplecticFrameSpace.isSymplecticFrame_of_point_eq (f := fun _ ↦ p) continuous_const hx
-  have hA : Continuous fun q ↦ (A q : W →L[ℝ] W) :=
-    continuous_trans_symm_of_continuous_frame (f := fun q : Λ × 𝕀 × 𝕀 ↦ h (q.1, ρ q.2))
-      (φ := fun _ ↦ p.frame) (ψ := fun q ↦ ψ (q.1, ρ q.2)) hpc.continuous hψρ.continuous
-  have hAω (q u v) : ω₀ (A q u) (A q v) = ω₀ u v := hpc.apply_trans_symm_apply hψρ q u v
-  refine ⟨_, (hψ.trans_of_continuous hA hAω).continuous_mk, fun _ ↦ rfl,
-    fun μ z hz ↦ SymplecticFrameSpace.ext fun v ↦ ?_⟩
-  refine TotalSpace.ext (hp μ z hz) (heq_of_eq ?_)
-  have h : A (μ, z) v = (ψ (μ, z)).symm (p.frame v) := by
-    change (ψ (μ, ρ z)).symm (p.frame v) = _
-    rw [hρeq z hz]
-  rw [ContinuousLinearEquiv.trans_apply, h]
-  exact (ψ (μ, z)).apply_symm_apply _
-
-variable {x : M} {γ : Ω M x}
-
-/-- **Discs lift to the space of symplectic frames.** Every path `d` in the loop space of `M` at `x`
-from a loop `γ` to the constant loop lifts, for every symplectic frame `p` at `x`, to a path from a
-loop at `p` to the constant loop in the loop space of the space of symplectic frames. -/
-theorem exists_path_lift (hσ : σ.IsNondegenerate) (d : Path γ (Path.refl x))
-    (p : SymplecticFrameSpace σ ω₀) (hp : x = p.point) :
-    ∃ (Γ : Ω (SymplecticFrameSpace σ ω₀) p) (D : Path Γ (Path.refl p)),
-      ∀ r t, d r t = (D r t).point := by
-  have hdc : Continuous fun q : Unit × 𝕀 × 𝕀 ↦ d q.2.1 q.2.2 := by fun_prop
-  obtain ⟨L, hL, hLh, hLp⟩ := exists_continuous_lift_eq_on_edges hσ hdc p fun _ z hz ↦ by
-    rcases hz with h | h | h <;> simp [h, hp]
-  let Γ : Ω (SymplecticFrameSpace σ ω₀) p :=
-    ⟨⟨fun t ↦ L ((), 0, t), by fun_prop⟩, hLp _ _ (Or.inr (Or.inl rfl)),
-      hLp _ _ (Or.inr (Or.inr rfl))⟩
-  have h₁ (t : 𝕀) : L ((), 1, t) = Path.refl p t := hLp _ _ (Or.inl rfl)
-  refine ⟨Γ, Path.ofContinuousFamily (fun r t ↦ L ((), r, t)) (by fun_prop)
-    (fun r ↦ hLp _ _ (Or.inr (Or.inl rfl))) (fun r ↦ hLp _ _ (Or.inr (Or.inr rfl)))
-    (fun t ↦ rfl) h₁, fun r t ↦ ?_⟩
-  rw [Path.ofContinuousFamily_apply]
-  exact hLh ((), r, t)
+variable [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M] {x : M} {γ : Ω M x}
 
 variable {Φ : ∀ t, TangentSpace I (γ 0) ≃L[ℝ] TangentSpace I (γ t)}
 
@@ -203,8 +128,7 @@ theorem RawCap.conleyZehnderIndex_fromPath_mk_eq (hσ : σ.IsNondegenerate)
   have hx : x = p.point := by simpa using hD 1 0
   -- A symplectic frame over the homotopy, constant on the edges.
   have hhc : Continuous fun q : 𝕀 × 𝕀 × 𝕀 ↦ h (q.1, q.2.1) q.2.2 := by fun_prop
-  have : ContractibleSpace 𝕀 := (convex_Icc (0 : ℝ) 1).contractibleSpace ⟨0, by simp⟩
-  obtain ⟨L, hL, hLh, hLp⟩ := exists_continuous_lift_eq_on_edges hσ hhc p fun s z hz ↦ by
+  obtain ⟨L, hL, hLh, hLp⟩ := hσ.exists_symplecticFrameSpace_lift_eq_on_edges hhc p fun s z hz ↦ by
     rcases hz with hz | hz | hz <;> simp [hz, hx]
   -- A symplectic frame over `u`, constant on the edges.
   obtain ⟨K, hK, hKγ, hKu, hKe, hidx⟩ := hu.exists_lift (ω₀ := ω₀) hσ
