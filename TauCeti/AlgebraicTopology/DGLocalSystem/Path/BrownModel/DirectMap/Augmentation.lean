@@ -136,24 +136,6 @@ private theorem linearCombination_comparison_ν_mem (N : BrownModel B' b' H R Q 
   linearCombination_mem_of_mem_rowFiniteTotalGrading N.comparison_mem
     (ν.ν_mem_rowFiniteTotalGrading x)
 
-/-- Two chains on the based path space of the degree `-ind x` of a generator `x` have the same
-image under the augmentation `pathFromChainAugmentationHom` as soon as they have the same
-augmentation when `x` has index zero: in every other degree both images vanish. -/
-private theorem pathFromChainAugmentationHom_eq_of_augmentation_eq {x : P}
-    {c₀ c₁ : cubicalChainModule (MoorePathFrom B' b') H R}
-    (hc₀ : c₀ ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x))
-    (hc₁ : c₁ ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x))
-    (hε : ind x = 0 → cubicalChainModuleAugmentation (MoorePathFrom B' b') H R c₀ =
-      cubicalChainModuleAugmentation (MoorePathFrom B' b') H R c₁) :
-    pathFromChainAugmentationHom B' b' H R c₀ = pathFromChainAugmentationHom B' b' H R c₁ := by
-  refine (Bimodule.of _).symm.injective ?_
-  rw [bimoduleOf_symm_pathFromChainAugmentationHom, bimoduleOf_symm_pathFromChainAugmentationHom]
-  by_cases hx : ind x = 0
-  · exact hε hx
-  · have hx' : -ind x ≠ 0 := neg_ne_zero.2 hx
-    rw [cubicalChainModuleAugmentation_eq_zero_of_mem hx' hc₀,
-      cubicalChainModuleAugmentation_eq_zero_of_mem hx' hc₁]
-
 /-- The images `g_N(ν x)` of the generators under a continuation cocycle followed by the
 comparison of `N` form a chain map, by the continuation equation of `ν`. -/
 private theorem linearCombination_comparison_ν_m (N : BrownModel B' b' H R Q indQ)
@@ -235,7 +217,7 @@ theorem exists_homotopy_of_augmentation_eq (M : BrownModel B b H R P ind)
       pathFromChainAugmentationHom_eq_of_augmentation_eq (linearCombination_comparison_ν_mem N ν x)
         (cubicalChainModuleLinearMap_mem _ (M.comparison_mem x)) fun hx ↦ by
           rw [cubicalChainModuleAugmentation_linearMap]
-          exact (hε x hx).symm
+          exact (hε x (neg_eq_zero.1 hx)).symm
 
 /-- **A lift of a based map preserves augmentations.** Let `M` and `N` be Brown models at `b` and
 `b'`, where no generator of `M` has index `-1`, as when the indices are nonnegative, for the cells
@@ -304,7 +286,7 @@ theorem nonempty_rowFiniteParametrizedCocycle_of_augmentation_eq (M : BrownModel
     (linearCombination_comparison_ν_m N ν₀) (linearCombination_comparison_ν_m N ν₁) fun x ↦
       pathFromChainAugmentationHom_eq_of_augmentation_eq
         (linearCombination_comparison_ν_mem N ν₀ x) (linearCombination_comparison_ν_mem N ν₁ x)
-        (hε x)
+        fun hx ↦ hε x (neg_eq_zero.1 hx)
   -- The homotopy from `g_N ∘ ν₀` to `g_N ∘ ν₁` joins the two cocycles, `g_N` being a
   -- quasi-isomorphism out of the semi-free `K_{m_N}`.
   exact RowFiniteContinuationCocycle.nonempty_rowFiniteParametrizedCocycle_of_homotopy
