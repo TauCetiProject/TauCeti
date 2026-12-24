@@ -27,8 +27,9 @@ using `p` to the generator which uses `p⁺` instead and agrees with `x` elsewhe
 `p⁺` are distinct (`TauCeti.HeegaardRegionSystem.alphaNext_ne_of_cornerCount_eq_two`). If `R` has
 Euler characteristic one, the domain `R` has Maslov index one, so the hat differential counts it if
 `R` contains no basepoint
-(`TauCeti.HeegaardRegionSystem.single_mem_hatDomains_of_cornerCount_eq_two`); in a diagram weakly
-admissible at the target, it is the only counted domain covering `R`
+(`TauCeti.HeegaardRegionSystem.single_mem_hatDomains_of_cornerCount_eq_two`). In a diagram weakly
+admissible at the target, it is the only domain counted between these two generators which covers
+`R`, so the coefficient is one when every domain counted between them covers `R`
 (`TauCeti.HeegaardRegionSystem.hatCoefficient_eq_one_of_cornerCount_eq_two`).
 
 **Counted domains through the bigon.** In a nice diagram, a counted domain which covers `R` and
@@ -287,8 +288,9 @@ theorem IsNice.eq_single_of_mem_hatDomains_of_cornerCount_eq_two (h : H.IsNice �
   exact ⟨eq_single_of_mem_hatDomains_of_ne_zero hW hBm hDm hDr, hx, hz'⟩
 
 /-- **The coefficients at the two ends of a bigon.** In a nice diagram weakly admissible at `y`,
-let every domain counted from `x` to `y` cover the bigon `r`, to the left of the `α`-arc and to the
-right of the `β`-arc starting at `p`, and neither of the regions across these two arcs. Then the
+let every domain counted from `x` to `y` cover the bigon `r`, which contains no basepoint, to the
+left of the `α`-arc and to the right of the `β`-arc starting at `p`, and neither of the regions
+across these two arcs. Then the
 coefficient of `y` in the hat differential of `x` is one if `x` uses `p` and `y` uses the other end
 of the two arcs instead, and zero otherwise. -/
 theorem IsNice.hatCoefficient_eq_ite_of_cornerCount_eq_two (h : H.IsNice χ)

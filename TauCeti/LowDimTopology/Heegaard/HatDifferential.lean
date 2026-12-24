@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Set.Card
 public import Mathlib.Data.ZMod.Basic
+public import TauCeti.Algebra.Order.Pi
 public import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.LinearAlgebra.Finsupp.Supported
 public import TauCeti.LowDimTopology.Heegaard.Admissibility
@@ -206,9 +207,9 @@ theorem IsNice.left_eq_of_mem_hatDomains_of_le (h : H.IsNice χ) {x' : H.Generat
 
 /-- A domain counted by the hat differential which covers the region `r` is at least `r`. -/
 theorem single_le_of_mem_hatDomains {r : Region} (hD : D ∈ H.hatDomains χ x y) (hr : D r ≠ 0) :
-    Pi.single r 1 ≤ D := by
+    Pi.single r 1 ≤ D :=
   have hD0 := (mem_hatDomains_iff.mp hD).2.2.1
-  exact update_le_iff.mpr ⟨Int.add_one_le_iff.mpr ((hD0 r).lt_of_ne' hr), fun s _ => hD0 s⟩
+  (Pi.single_le_iff_of_nonneg hD0).mpr ((hD0 r).lt_of_ne' hr)
 
 /-- In a diagram without nonzero periodic domains at most one domain is counted by the hat
 differential between two generators: two of them differ by a periodic domain. -/

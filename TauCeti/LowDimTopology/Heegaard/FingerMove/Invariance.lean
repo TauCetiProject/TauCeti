@@ -458,9 +458,10 @@ theorem WeaklyAdmissible.hatDifferential_comp_self_eq_zero_of_fingerMove :
       ((hW.fingerMoveTipContraction hP χ e hd).dN_comp_dN_eq_zero hd)
 
 /-- **A finger move is a chain homotopy equivalence of hat complexes.** For a finger leaving into a
-region which contains a basepoint, or which is a bigon when the new diagram is nice, the hat complex
-of the original, weakly admissible diagram is identified with the reduced complex of the
-cancellation of the new generators, whose inclusion is a chain homotopy equivalence. -/
+region which contains a basepoint, or which is a bigon when the new diagram is nice, and when the
+hat differential after the finger move squares to zero, the hat complex of the original, weakly
+admissible diagram is identified with the reduced complex of the cancellation of the new
+generators, whose inclusion is a chain homotopy equivalence. -/
 noncomputable def WeaklyAdmissible.hatHomotopyEquivFingerMove :
     LinearHomotopyEquiv (H.hatDifferential χ)
       ((H.fingerMove hP).hatDifferential (H.fingerMoveEuler P χ e)) :=
@@ -503,16 +504,18 @@ theorem WeaklyAdmissible.hatHomotopyEquivFingerMove_homotopyInvHomId :
         (hW.bijective_blockEliminationPivot_fingerMove hP χ e) := by
   simp [hatHomotopyEquivFingerMove]
 
-/-- **The stable object is unchanged by a finger move** leaving into a region which contains a
-basepoint, or which is a bigon when the new diagram is nice. -/
+/-- **The stable object is unchanged by a finger move** of a weakly admissible diagram, leaving
+into a region which contains a basepoint, or which is a bigon when the new diagram is nice, when the
+hat differential after the finger move squares to zero. -/
 theorem WeaklyAdmissible.hatStableObject_fingerMove [Fintype Basepoint] :
     (H.fingerMove hP).hatStableObject (H.fingerMoveEuler P χ e) hd =
       H.hatStableObject χ (hW.hatDifferential_comp_self_eq_zero_of_fingerMove hP hR hd) := by
   rw [hatStableObject_def, hatStableObject_def, eq_comm, StableObject.mk_eq_mk_iff]
   exact ⟨.ofLinearHomotopyEquiv (hW.hatHomotopyEquivFingerMove hP hR hd) _⟩
 
-/-- **The stable hat invariant is unchanged by a finger move** leaving into a region which contains
-a basepoint, or which is a bigon when the new diagram is nice. -/
+/-- **The stable hat invariant is unchanged by a finger move** of a weakly admissible diagram,
+leaving into a region which contains a basepoint, or which is a bigon when the new diagram is nice,
+when the hat differential after the finger move squares to zero. -/
 theorem WeaklyAdmissible.hatStableClass_fingerMove [Fintype Basepoint] :
     (H.fingerMove hP).hatStableClass (H.fingerMoveEuler P χ e) hd =
       H.hatStableClass χ (hW.hatDifferential_comp_self_eq_zero_of_fingerMove hP hR hd) := by
@@ -558,8 +561,9 @@ theorem WeaklyAdmissible.hatDifferential_comp_self_eq_zero_of_leftFingerMove :
       (H.hatDifferential_reverseBeta_fingerMove_comp_self_eq_zero hP hd))
 
 /-- **A finger move across a `β`-arc having the finger on its left is a chain homotopy equivalence
-of hat complexes**, for a finger leaving into a region which contains a basepoint, or which is a
-bigon when the new diagram is nice. It is the chain homotopy equivalence
+of hat complexes**, for a weakly admissible diagram and a finger leaving into a region which
+contains a basepoint, or which is a bigon when the new diagram is nice, when the hat differential
+after the finger move squares to zero. It is the chain homotopy equivalence
 `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatHomotopyEquivFingerMove` of the diagram with the
 `β`-curves reversed. -/
 noncomputable def WeaklyAdmissible.hatHomotopyEquivLeftFingerMove :
@@ -622,8 +626,9 @@ theorem WeaklyAdmissible.hatHomotopyEquivLeftFingerMove_homotopyInvHomId :
   simp [hatHomotopyEquivLeftFingerMove]
 
 /-- **The stable object is unchanged by a finger move across a `β`-arc having the finger on its
-left**, leaving into a region which contains a basepoint, or which is a bigon when the new
-diagram is nice. -/
+left** of a weakly admissible diagram, leaving into a region which contains a basepoint, or which
+is a bigon when the new diagram is nice, when the hat differential after the finger move squares
+to zero. -/
 theorem WeaklyAdmissible.hatStableObject_leftFingerMove [Fintype Basepoint] :
     (H.leftFingerMove hP).hatStableObject (H.fingerMoveEuler P χ e) hd =
       H.hatStableObject χ (hW.hatDifferential_comp_self_eq_zero_of_leftFingerMove hP hR hd) := by
@@ -631,8 +636,9 @@ theorem WeaklyAdmissible.hatStableObject_leftFingerMove [Fintype Basepoint] :
   exact ⟨.ofLinearHomotopyEquiv (hW.hatHomotopyEquivLeftFingerMove hP hR hd) _⟩
 
 /-- **The stable hat invariant is unchanged by a finger move across a `β`-arc having the finger on
-its left**, leaving into a region which contains a basepoint, or which is a bigon when the
-new diagram is nice. -/
+its left** of a weakly admissible diagram, leaving into a region which contains a basepoint, or
+which is a bigon when the new diagram is nice, when the hat differential after the finger move
+squares to zero. -/
 theorem WeaklyAdmissible.hatStableClass_leftFingerMove [Fintype Basepoint] :
     (H.leftFingerMove hP).hatStableClass (H.fingerMoveEuler P χ e) hd =
       H.hatStableClass χ (hW.hatDifferential_comp_self_eq_zero_of_leftFingerMove hP hR hd) := by

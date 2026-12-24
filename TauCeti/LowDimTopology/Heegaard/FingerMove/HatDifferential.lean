@@ -41,8 +41,12 @@ These coefficients are the part of the hat complex of the new diagram among old 
 new generators, which use the two new intersection points, are joined by the tip of the finger,
 and cancelling them is what identifies the hat homology of the two diagrams in the isotopy
 invariance of Ozsváth and Szabó and in the nice-move invariance of Ozsváth, Stipsicz and Szabó.
-This is done in the modules `TauCeti.LowDimTopology.Heegaard.FingerMove.Cancellation` and
-`TauCeti.LowDimTopology.Heegaard.FingerMove.Invariance`.
+Only part of this is formalized. The module
+`TauCeti.LowDimTopology.Heegaard.FingerMove.Cancellation` cancels the new generators for a weakly
+admissible diagram, and the module
+`TauCeti.LowDimTopology.Heegaard.FingerMove.Invariance` identifies the result with the original
+hat complex when the finger leaves into a region containing a basepoint, or into a bigon when the
+new diagram is nice.
 
 ## Main results
 
