@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Generators
 public import Mathlib.LinearAlgebra.StdBasis
 import TauCeti.LinearAlgebra.Basis.RangeSpan
 
@@ -18,6 +19,10 @@ For a ring `R` and a finite index type `ι`, the `ℤ`-span of the standard basi
 coordinatewise cast `(Int.castAddHom R).compLeft ι : (ι → ℤ) →+ (ι → R)`. For `R = ℝ` this is
 the standard lattice `ℤ^ι` in `ℝ^ι`.
 
+## Main definitions
+
+* `Module.Basis.addGenerators`: a `ℤ`-basis as a generating family of the additive group.
+
 ## Main statements
 
 * `Module.Basis.addSubgroupClosure_range_eq_top`: a `ℤ`-basis generates the additive group.
@@ -27,10 +32,24 @@ the standard lattice `ℤ^ι` in `ℝ^ι`.
 
 public section
 
+namespace Module.Basis
+
+variable {ι M : Type*} [AddCommGroup M] (b : Basis ι ℤ M)
+
 /-- A `ℤ`-basis of an abelian group generates it as an additive group. -/
-theorem Module.Basis.addSubgroupClosure_range_eq_top {ι M : Type*} [AddCommGroup M]
-    (b : Basis ι ℤ M) : AddSubgroup.closure (Set.range b) = ⊤ := by
+theorem addSubgroupClosure_range_eq_top : AddSubgroup.closure (Set.range b) = ⊤ := by
   rw [← Submodule.span_int_eq_addSubgroupClosure, b.span_eq, Submodule.top_toAddSubgroup]
+
+/-- A `ℤ`-basis of an abelian group, as a generating family. -/
+noncomputable def addGenerators : AddGroup.Generators M ι where
+  val := b
+  closure_eq_top := b.addSubgroupClosure_range_eq_top
+
+@[simp]
+theorem addGenerators_val : b.addGenerators.val = b :=
+  (rfl)
+
+end Module.Basis
 
 namespace Pi
 

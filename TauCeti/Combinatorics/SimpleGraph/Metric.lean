@@ -123,11 +123,11 @@ theorem Walk.dist_add_dist_eq_of_mem_support {u v w : V} {p : G.Walk u v}
   omega
 
 /-- If a graph is not preconnected and its graph distance satisfies the triangle inequality, then
-the graph distance vanishes. The reason is that vertices in different components are at graph
-distance `0`. -/
+the graph distance vanishes. -/
 theorem dist_eq_zero_of_not_preconnected (hG : ¬G.Preconnected)
     (htri : ∀ u v w, G.dist u w ≤ G.dist u v + G.dist v w) (x y : V) : G.dist x y = 0 := by
   obtain ⟨u, v, huv⟩ : ∃ u v, ¬G.Reachable u v := by simpa [Preconnected] using hG
+  -- Vertices in different components are at graph distance `0`.
   have hu (z : V) : G.dist z u = 0 := by
     by_cases hz : G.Reachable z u
     · have := htri z v u

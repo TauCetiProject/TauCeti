@@ -44,9 +44,8 @@ Hyperbolic groups are finitely generated and finite groups are hyperbolic, both 
 
 * C. Drutu and M. Kapovich, *Geometric Group Theory*, Definition 11.120 and Example 11.121.
 * Hang Lu Su and Katerina Hristova, *define hyperbolic groups*,
-  [mathlib4#44339](https://github.com/leanprover-community/mathlib4/pull/44339), a proposed Mathlib
-  file `Geometry/Group/Hyperbolic.lean`, for the class `Group.IsHyperbolic`, its name and its two
-  instances. The class there quantifies over families indexed by `Fin n`;
+  [mathlib4#44339](https://github.com/leanprover-community/mathlib4/pull/44339), for the class
+  `Group.IsHyperbolic`, its name and its two instances. The class there quantifies over families indexed by `Fin n`;
   `Group.isHyperbolic_iff_exists_generators_fin` shows that the two definitions agree.
 -/
 
@@ -147,13 +146,12 @@ instance [h : IsHyperbolic G] : IsMulFG G := by
   have := hfin.to_subtype
   exact (Generators.ofSet hS).fg
 
-/-- Finite groups are hyperbolic. For every generating family the diameter of the word metric is a
-constant, by `Metric.isHyperbolicWith_diam`. -/
-@[to_additive /-- Finite additive groups are hyperbolic. For every generating family the diameter of
-the word metric is a constant, by `Metric.isHyperbolicWith_diam`. -/]
+/-- Finite groups are hyperbolic. -/
+@[to_additive /-- Finite additive groups are hyperbolic. -/]
 instance [Finite G] : IsHyperbolic G := by
   obtain ⟨n, ⟨P⟩⟩ := fg_iff_nonempty_finite_generators.1 (inferInstance : IsMulFG G)
   have : Finite P.WithWordMetric := .of_equiv G P.toWithWordMetric.toEquiv
+  -- The diameter of the word metric is a hyperbolicity constant.
   exact P.isHyperbolic isHyperbolicWith_diam.isGromovHyperbolic
 
 end Group

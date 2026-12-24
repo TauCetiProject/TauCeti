@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.FreeGroup.Reduce
-public import Mathlib.LinearAlgebra.Basis.Basic
 public import TauCeti.Geometry.Group.WordMetric.Basic
+public import TauCeti.LinearAlgebra.Basis.IntSpan
 import Mathlib.Analysis.Normed.Group.Int
-import TauCeti.LinearAlgebra.Basis.IntSpan
 
 /-!
 # Word lengths in free groups and free abelian groups
@@ -18,13 +17,9 @@ For a free basis of a group, the word length is the length of the reduced word. 
 an abelian group, it is the `ℓ¹` norm `∑ |cᵢ|` of the coordinates. In particular the word length on
 `ℤⁿ` for the standard basis is the `ℓ¹` norm. The bases may be infinite.
 
-## Main definitions
-
-* `Module.Basis.addGenerators`: a `ℤ`-basis as a generating family of the additive group.
-
 ## Main results
 
-* `Group.Generators.wordLength_lift_of_injective`: word length for a free basis.
+* `Group.Generators.wordLength_lift_of_lift_injective`: word length for a free basis.
 * `Module.Basis.wordLength_addGenerators`: word length for a `ℤ`-basis.
 
 ## References
@@ -36,7 +31,7 @@ public section
 
 /-- If the elements of `P` form a free basis of the group, that is if `P.lift` is injective, then
 the word length of an element is the length of its reduced word. -/
-theorem Group.Generators.wordLength_lift_of_injective {G ι : Type*} [Group G] [DecidableEq ι]
+theorem Group.Generators.wordLength_lift_of_lift_injective {G ι : Type*} [Group G] [DecidableEq ι]
     (P : Group.Generators G ι) (hP : Function.Injective P.lift) (w : FreeGroup ι) :
     P.wordLength (P.lift w) = w.norm := by
   apply le_antisymm
@@ -49,15 +44,6 @@ theorem Group.Generators.wordLength_lift_of_injective {G ι : Type*} [Group G] [
 namespace Module.Basis
 
 variable {M ι : Type*} [AddCommGroup M] (b : Basis ι ℤ M)
-
-/-- A `ℤ`-basis of an abelian group, as a generating family. -/
-noncomputable def addGenerators : AddGroup.Generators M ι where
-  val := b
-  closure_eq_top := b.addSubgroupClosure_range_eq_top
-
-@[simp]
-theorem addGenerators_val : b.addGenerators.val = b :=
-  (rfl)
 
 /-- The word length for a `ℤ`-basis is the sum of the absolute values of the coordinates. -/
 theorem wordLength_addGenerators (x : M) :

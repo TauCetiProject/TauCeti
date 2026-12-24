@@ -25,7 +25,7 @@ generating set of `ℤ²` gives a Gromov hyperbolic word metric is not proved he
 
 ## Main results
 
-* `Group.Generators.isHyperbolicWith_zero_of_injective_lift`: the word metric of a free basis is
+* `Group.Generators.isHyperbolicWith_zero_of_lift_injective`: the word metric of a free basis is
   `0`-hyperbolic.
 * `Module.Basis.isHyperbolicWith_zero_addGenerators`: the word metric of a `ℤ`-basis with at most
   one element is `0`-hyperbolic.
@@ -59,7 +59,7 @@ theorem gromovProduct_toWithWordMetric_lift [DecidableEq ι] (hP : Function.Inje
         List.commonPrefixLength (k⁻¹ * g).toWord (k⁻¹ * h).toWord := by
   have hd (v w : FreeGroup ι) : dist (P.toWithWordMetric (P.lift v))
       (P.toWithWordMetric (P.lift w)) = (v⁻¹ * w).norm := by
-    rw [P.dist_toWithWordMetric, ← map_inv, ← map_mul, P.wordLength_lift_of_injective hP]
+    rw [P.dist_toWithWordMetric, ← map_inv, ← map_mul, P.wordLength_lift_of_lift_injective hP]
   have := FreeGroup.norm_inv_mul_add_two_mul_commonPrefixLength (k⁻¹ * g) (k⁻¹ * h)
   rw [mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel_left] at this
   rw [gromovProduct_eq, hd, hd, hd, ← Nat.cast_add, ← this]
@@ -67,7 +67,7 @@ theorem gromovProduct_toWithWordMetric_lift [DecidableEq ι] (hP : Function.Inje
   ring
 
 /-- **The word metric of a free basis is `0`-hyperbolic.** The basis may be infinite. -/
-theorem isHyperbolicWith_zero_of_injective_lift (hP : Function.Injective P.lift) :
+theorem isHyperbolicWith_zero_of_lift_injective (hP : Function.Injective P.lift) :
     IsHyperbolicWith P.WithWordMetric 0 := by
   classical
   have hsurj := P.toWithWordMetric.surjective.comp P.lift_surjective
@@ -82,7 +82,7 @@ end Group.Generators
 /-- Free groups of finite rank are hyperbolic. -/
 instance {ι : Type*} [Finite ι] : Group.IsHyperbolic (FreeGroup ι) :=
   let P := Group.Generators.ofFreeGroupHom (MonoidHom.id (FreeGroup ι)) Function.surjective_id
-  P.isHyperbolic (P.isHyperbolicWith_zero_of_injective_lift (by
+  P.isHyperbolic (P.isHyperbolicWith_zero_of_lift_injective (by
     rw [Group.Generators.ofFreeGroupHom_lift]
     exact Function.injective_id)).isGromovHyperbolic
 
@@ -108,9 +108,7 @@ theorem isHyperbolicWith_zero_addGenerators [Subsingleton ι] :
       b.wordLength_addGenerators_of_subsingleton i]
     simp [Real.dist_eq, Nat.cast_natAbs]
 
-/-- The word metric of a `ℤ`-basis with two distinct elements `b i` and `b j` is not Gromov
-hyperbolic: the squares with vertices `0`, `n • b i`, `n • b j` and `n • b i + n • b j` violate the
-four-point inequality for large `n`. -/
+/-- The word metric of a `ℤ`-basis with at least two elements is not Gromov hyperbolic. -/
 theorem not_isGromovHyperbolic_addGenerators [Nontrivial ι] :
     ¬IsGromovHyperbolic b.addGenerators.WithWordMetric := by
   rw [isGromovHyperbolic_iff]
@@ -122,6 +120,8 @@ theorem not_isGromovHyperbolic_addGenerators [Nontrivial ι] :
       show -(m • b i + n • b j) + (m' • b i + n' • b j) = (m' - m) • b i + (n' - n) • b j by module,
       b.wordLength_addGenerators_smul_add_smul hij]
     simp [Nat.cast_natAbs]
+  -- For large `n` the square with vertices `0`, `n • b i`, `n • b j` and `n • b i + n • b j`
+  -- violates the four-point inequality.
   obtain ⟨n, hn⟩ := exists_nat_gt δ
   have := isHyperbolicWith_iff_dist_add_dist_le.1 h (q 0 0) (q n n) (q n 0) (q 0 n)
   simp only [hq, Int.cast_zero, Int.cast_natCast, sub_zero, zero_sub, abs_neg, sub_self, abs_zero,
