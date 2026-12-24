@@ -262,9 +262,8 @@ norm at most `S`. -/
 theorem l2_opNorm_of_sub_le_of_hasSum {d : ℤ → 𝕜} {S : ℝ} (hd : HasSum (fun k ↦ ‖d k‖) S)
     (N : ℕ) : ‖(of fun i j : Fin N ↦ d ((j : ℕ) - (i : ℕ)) : Matrix (Fin N) (Fin N) 𝕜)‖ ≤ S := by
   -- Each row and each column evaluates `d` at distinct integers.
-  have hsum (g : Fin N → ℤ) (hg : Function.Injective g) : ∑ j, ‖d (g j)‖ ≤ S := by
-    rw [← Finset.sum_image (f := fun k ↦ ‖d k‖) hg.injOn]
-    exact sum_le_hasSum _ (fun _ _ ↦ norm_nonneg _) hd
+  have hsum (g : Fin N → ℤ) (hg : Function.Injective g) : ∑ j, ‖d (g j)‖ ≤ S :=
+    hasSum_le_inj g hg (fun _ _ ↦ norm_nonneg _) (fun _ ↦ le_rfl) (hasSum_fintype _) hd
   rw [← Real.sqrt_mul_self (hd.nonneg fun _ ↦ norm_nonneg _)]
   exact l2_opNorm_le_sqrt_mul_of_row_col_sum_le _
     (fun i ↦ hsum _ fun j₁ j₂ h ↦ Fin.ext (by simpa using h))

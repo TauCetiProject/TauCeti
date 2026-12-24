@@ -16,6 +16,7 @@ import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 import TauCeti.Analysis.Matrix.DiscreteHilbert
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.Analysis.PSeries.Shifted
+import TauCeti.Analysis.SpecialFunctions.Log.NatCastAdd
 import TauCeti.Analysis.SpecificLimits.ReciprocalSeries
 import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 import TauCeti.NumberTheory.Harmonic.Basic
@@ -157,10 +158,9 @@ theorem two_mul_log_add_one_sub_three_le_norm_of_inner_eq {n : ℕ} {v : Fin n �
 
 /-- `2 log (n + 1) - 3` tends to infinity. -/
 private theorem tendsto_two_mul_log_add_one_sub_three :
-    Tendsto (fun n : ℕ ↦ 2 * Real.log (n + 1) - 3) atTop atTop := by
-  have h : Tendsto (fun n : ℕ ↦ Real.log (n + 1)) atTop atTop :=
-    Real.tendsto_log_atTop.comp (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)
-  exact tendsto_atTop_add_const_right _ (-3) (h.const_mul_atTop two_pos)
+    Tendsto (fun n : ℕ ↦ 2 * Real.log (n + 1) - 3) atTop atTop :=
+  tendsto_atTop_add_const_right _ (-3)
+    ((Real.tendsto_log_natCast_add_atTop 1).const_mul_atTop two_pos)
 
 variable (𝕜) in
 /-- The `n × n` section of the Toeplitz matrix `1 / (|i - j| + 1)` has operator norm at least
