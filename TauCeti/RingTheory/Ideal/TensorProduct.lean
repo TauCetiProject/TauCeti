@@ -72,8 +72,8 @@ it suffices that the original inclusion `I → R` kills the tensor after tensori
 For an ideal `J` of `S` with `R → S ⧸ J` surjective, every element of `S ⊗[R] M` is `1 ⊗ m` modulo
 `J (S ⊗[R] M)` (`TensorProduct.exists_sub_one_tmul_mem_smul_top`). For an ideal `J` of `R`,
 `m ∈ J M` gives `1 ⊗ m ∈ (J S) (S ⊗[R] M)` (`TensorProduct.one_tmul_mem_map_smul_top`). The kernel
-of `S ⊗[R] M → S ⊗[R] (M ⧸ Jⁿ M)` is `(J S)ⁿ (S ⊗[R] M)`
-(`Submodule.lTensor_mkQ_pow_smul_top_eq_zero_iff`).
+of `S ⊗[R] M → S ⊗[R] (M ⧸ J M)` is `(J S) (S ⊗[R] M)`
+(`Submodule.lTensor_mkQ_smul_top_eq_zero_iff`).
 
 For a flat ideal `I` of a commutative ring `R`, a reduced commutative `R`-algebra `S`, and `t : R`,
 if every element of `I` factors as `s * k` with `k ∈ I` and `s ∈ √(t)`, then `t` is regular on
@@ -284,13 +284,13 @@ end Semiring
 
 end TauCeti
 
-/-- For an ideal `I` of `R`, a tensor in `S ⊗[R] M` vanishes in `S ⊗[R] (M ⧸ Iⁿ M)` if and only if
-it lies in `(I S)ⁿ (S ⊗[R] M)`. -/
-theorem Submodule.lTensor_mkQ_pow_smul_top_eq_zero_iff {R S M : Type*} [CommRing R] [CommRing S]
-    [Algebra R S] [AddCommGroup M] [Module R M] (I : Ideal R) (n : ℕ) (t : S ⊗[R] M) :
-    (I ^ n • ⊤ : Submodule R M).mkQ.lTensor S t = 0 ↔
-      t ∈ I.map (algebraMap R S) ^ n • (⊤ : Submodule S (S ⊗[R] M)) := by
-  rw [← Submodule.baseChange_pow_smul_top, ← LinearMap.baseChange_eq_lTensor (A := S),
+/-- For an ideal `J` of `R`, a tensor in `S ⊗[R] M` vanishes in `S ⊗[R] (M ⧸ J M)` if and only if it
+lies in `(J S) (S ⊗[R] M)`. -/
+theorem Submodule.lTensor_mkQ_smul_top_eq_zero_iff {R S M : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [AddCommGroup M] [Module R M] (J : Ideal R) (t : S ⊗[R] M) :
+    (J • ⊤ : Submodule R M).mkQ.lTensor S t = 0 ↔
+      t ∈ J.map (algebraMap R S) • (⊤ : Submodule S (S ⊗[R] M)) := by
+  rw [← Submodule.baseChange_top, ← Submodule.baseChange_smul, ← LinearMap.baseChange_eq_lTensor (A := S),
     ← LinearMap.mem_ker, LinearMap.ker_baseChange_of_surjective S _ (Submodule.mkQ_surjective _),
     Submodule.ker_mkQ]
 

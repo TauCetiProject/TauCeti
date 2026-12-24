@@ -83,11 +83,9 @@ theorem stalkToCompletedAtPrime_comp_localizationToStalk :
   refine IsLocalization.ringHom_ext (p : PrimeSpectrum A).asIdeal.primeCompl
     (RingHom.ext fun a ↦ ?_)
   let f : BasicNeighbourhood p := ⟨1, (p : PrimeSpectrum A).asIdeal.primeCompl.one_mem⟩
-  -- even `simp only [stalkToCompletedAtPrime_germ]` does not fire on this goal, while `rw` does,
-  -- so the steps up to the germ lemma stay a `rw`
-  rw [RingHom.comp_apply, RingHom.comp_apply, localizationToStalk_algebraMap p f a,
-    stalkToCompletedAtPrime_germ]
-  simp [← IsScalarTower.algebraMap_apply]
+  rw [RingHom.comp_apply, RingHom.comp_apply, ← algebraMap_stalk, ← (germAway p f).commutes a,
+    stalkToCompletedAtPrime_germAway, AlgHom.commutes, RingHom.comp_apply,
+    ← IsScalarTower.algebraMap_apply]
 
 /-- The map `𝒪_{Spf A, p} → Â_𝔭` sends the image of `x ∈ A_𝔭` in the stalk to the image of `x` in
 the completion `Â_𝔭`. -/

@@ -104,6 +104,7 @@ theorem pullback_map_val_app_pullbackUnitApp {G G' : SheafOfModules.{u} (ringCat
     (g : G ⟶ G') (U : Opens X) (m : G.val.obj (op U)) :
     ((pullback φ).map g).val.app (op ((Opens.map f).obj U)) (pullbackUnitApp φ G U m) =
       pullbackUnitApp φ G' U (g.val.app (op U) m) :=
+  -- the component of `f_* f^* g` over `U` is that of `f^* g` over `f⁻¹ U`, by definition
   congr(($((pullbackPushforwardAdjunction φ).unit.naturality g)).val.app (op U) m).symm
 
 section HomEquiv
@@ -195,6 +196,8 @@ theorem _root_.SheafOfModules.stalkPushforward_stalkFunctor_map_unit
   obtain ⟨U, hy, m, rfl⟩ := TopCat.Presheaf.exists_germ_eq G.val.presheaf t
   refine Eq.trans ?_ (toPullbackStalk_germ φ G y U hy m).symm
   refine (congrArg _ (TopCat.Presheaf.stalkFunctor_map_germ_apply U _ hy _ m)).trans ?_
+  -- the presheaf of groups underlying `f_* f^* G` is by definition the direct image of that
+  -- underlying `f^* G`
   exact ConcreteCategory.congr_hom
     (TopCat.Presheaf.stalkPushforward_germ _ f ((pullback φ).obj G).val.presheaf U y hy) _
 

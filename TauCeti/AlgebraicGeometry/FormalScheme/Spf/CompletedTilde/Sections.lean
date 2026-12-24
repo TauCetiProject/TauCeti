@@ -87,16 +87,6 @@ variable (M : ModuleCat.{u} A)
 
 open AdicRing
 
-/-- If `M` is `I`-power torsion, the stalks of `M~` vanish outside `V(I)`. -/
-private theorem subsingleton_stalk_tilde
-    (hM : (IsAdicRing.ideal A).primaryComponent M = ⊤)
-    (y : PrimeSpectrum.Top (CommRingCat.of A)) (hy : ¬ IsAdicRing.ideal A ≤ y.asIdeal) :
-    Subsingleton ((tilde (R := .of A) M).presheaf.stalk y) := by
-  refine (tilde.subsingleton_stalk_iff (R := .of A) M y).mpr fun m ↦ ?_
-  obtain ⟨n, hn⟩ := (Ideal.primaryComponent_mem _ _ _).mp (hM ▸ Submodule.mem_top : m ∈ _)
-  obtain ⟨a, ha, hay⟩ := Set.not_subset.mp fun h ↦ hy (y.isPrime.le_of_pow_le h)
-  exact ⟨a, hay, (Submodule.mem_torsionBySet_iff _ _).mp hn ⟨a, ha⟩⟩
-
 /-- If every element of `M` is killed by a power of the ideal of definition `I`, then the unit
 `M~ ⟶ i_* i^* M~` for the canonical morphism `i : Spf A ⟶ Spec A` is an isomorphism: both sides are
 supported on `V(I)`, the image of `i`, and have the same stalks there. -/
@@ -126,7 +116,7 @@ theorem isIso_unit_app_of_primaryComponent_eq_top
       (TauCeti.Topology.isZero_stalk_pushforward_of_notMem_closure_range
       (ofSpfToSpec A).hom.base F (y := y)
       (by rwa [isClosedEmbedding_ofSpfToSpec.isClosed_range.closure_eq]))
-    have h2 := subsingleton_stalk_tilde M hM y fun h ↦ hy
+    have h2 := tilde.subsingleton_stalk_of_primaryComponent_eq_top (R := .of A) M y hM fun h ↦ hy
       ⟨⟨y, (mem_carrier_iff_le (IsAdicRing.ideal_spec A).2.1).mpr h⟩, ofSpfToSpec_base_apply _⟩
     exact ⟨fun _ _ _ ↦ h2.elim _ _, fun t ↦ ⟨0, h1.elim _ _⟩⟩
 
@@ -401,7 +391,8 @@ private theorem basicOpenComparison_mem_reductionKer_iff (n : ℕ)
     (t : CompletedAway A f ⊗[A] M) : basicOpenComparison M f t ∈ reductionKer M f n ↔
       t ∈ (IsAdicRing.ideal A).map (algebraMap A (CompletedAway A f)) ^ n •
         (⊤ : Submodule (CompletedAway A f) (CompletedAway A f ⊗[A] M)) := by
-  refine Iff.trans ?_ (Submodule.lTensor_mkQ_pow_smul_top_eq_zero_iff _ n t)
+  rw [← Ideal.map_pow]
+  refine Iff.trans ?_ (Submodule.lTensor_mkQ_smul_top_eq_zero_iff _ t)
   refine Iff.trans (Eq.congr_left (basicOpenComparison_naturality f (ModuleCat.ofHom
     (IsAdicRing.ideal A ^ n • ⊤ : Submodule A M).mkQ) t)) ?_
   exact map_eq_zero_iff _ (bijective_basicOpenComparison_quotient M f n).1

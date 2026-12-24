@@ -255,6 +255,7 @@ noncomputable instance stalkAlgebra : Algebra A ((Spf A).presheaf.stalk p) :=
 
 /-- The structure map `A → 𝒪_{Spf A, 𝔭}` factors through the canonical map
 `A_𝔭 → 𝒪_{Spf A, 𝔭}`. -/
+@[simp]
 theorem algebraMap_stalk (a : A) : algebraMap A ((Spf A).presheaf.stalk p) a =
     localizationToStalk p (algebraMap A _ a) := (rfl)
 

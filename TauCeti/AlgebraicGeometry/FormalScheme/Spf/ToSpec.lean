@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.Basic
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.CompletedAtPrime.Completion
+import TauCeti.AlgebraicGeometry.FormalScheme.Spf.HomEquiv
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.GammaSpecAdjunction
 import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 
@@ -35,6 +36,7 @@ The inverse image along `i` turns quasi-coherent modules on `Spec A` into module
   `TauCeti.FormalScheme.isClosedEmbedding_ofSpfToSpec`,
   `TauCeti.FormalScheme.opensMap_ofSpfToSpec_basicOpen`: its effect on points and basic opens.
 * `TauCeti.FormalScheme.ofSpfToSpec_c_app_top`: its effect on global sections.
+* `TauCeti.FormalScheme.ofSpfMap_comp_ofSpfToSpec`: it is natural in `A`.
 * `TauCeti.FormalScheme.stalkMap_ofSpfToSpec_toStalk`,
   `TauCeti.FormalScheme.flat_stalkMap_ofSpfToSpec`,
   `TauCeti.FormalScheme.quotientMap_stalkMap_ofSpfToSpec_bijective`: its stalk maps.
@@ -112,7 +114,35 @@ theorem ofSpfToSpec_c_app_top (a : A) :
       (Spf.topSectionsIso A).inv a := by
   -- The global functions of `Spf A` are the value of `LocallyRingedSpace.Γ` at `Spf A`.
   let i : CommRingCat.of A ⟶ LocallyRingedSpace.Γ.obj (op (Spf A)) := (Spf.topSectionsIso A).inv
+  -- By definition, `ofSpfToSpec A` is `(Spf A).toΓSpec ≫ Spec.locallyRingedSpaceMap i`, `Γ.map` of
+  -- a morphism is its component at `⊤`, and `(ΓSpecIso _).inv` is `toSpecΓ`.
   exact ConcreteCategory.congr_hom ((Spf A).Γ_map_toΓSpec_comp i) a
+
+/-- The canonical morphisms `Spf A ⟶ Spec A` are natural in the adic ring `A`. -/
+@[reassoc]
+theorem ofSpfMap_comp_ofSpfToSpec {B : Type u} [CommRing B] [TopologicalSpace B]
+    [IsTopologicalRing B] [IsAdicRing B] (φ : A →+* B) (hφ : Continuous φ) :
+    ofSpfMap φ hφ ≫ ofSpfToSpec A =
+      ofSpfToSpec B ≫ ofScheme.map (Spec.map (CommRingCat.ofHom φ)) := by
+  -- a morphism into an affine scheme is determined by its effect on global sections
+  refine InducedCategory.hom_ext (LocallyRingedSpace.hom_ext_of_toSpecΓ_comp_Γ_map_eq
+    (CommRingCat.hom_ext (RingHom.ext fun a ↦ ?_)))
+  -- Both composites send `a` to the global function `φ a` of `Spf B`. Here `Γ.map` of a morphism is
+  -- by definition its component at `⊤`, and `toSpecΓ` is `(ΓSpecIso _).inv`.
+  have hs : Spf.sectionsHom (ofSpfMap φ hφ).hom = φ :=
+    (congrArg _ (forgetToLocallyRingedSpace_map_ofSpfMap φ hφ)).trans (Spf.sectionsHom_map φ hφ)
+  have h1 : (ofSpfMap φ hφ).hom.c.app (op ⊤) ((ofSpfToSpec A).hom.c.app (op ⊤)
+      ((Scheme.ΓSpecIso (.of A)).inv a)) = (Spf.topSectionsIso B).inv (φ a) := by
+    have h := ConcreteCategory.congr_hom
+      (Spf.topSectionsIso_inv_comp_c_app_top (ofSpfMap φ hφ).hom) a
+    rw [hs] at h
+    exact (congrArg _ (ofSpfToSpec_c_app_top a)).trans h
+  have h2 : (ofSpfToSpec B).hom.c.app (op ⊤) ((Spec.map (CommRingCat.ofHom φ)).appTop
+      ((Scheme.ΓSpecIso (.of A)).inv a)) = (Spf.topSectionsIso B).inv (φ a) :=
+    (congrArg _ (ConcreteCategory.congr_hom
+      (Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom φ)) a).symm).trans
+        (ofSpfToSpec_c_app_top (φ a))
+  exact h1.trans h2.symm
 
 section Stalk
 
@@ -126,9 +156,10 @@ noncomputable instance stalkAlgebraOfSpf : Algebra A ((ofSpf A).presheaf.stalk p
 /-- The structure map `A → 𝒪_{Spf A, 𝔭}` factors through the canonical map
 `A_𝔭 → 𝒪_{Spf A, 𝔭}`. This is `TauCeti.FormalScheme.Spf.algebraMap_stalk` for `Spf A` as a formal
 scheme. -/
-theorem algebraMap_stalk_ofSpf : algebraMap A ((ofSpf A).presheaf.stalk p) =
-    (Spf.localizationToStalk p).comp (algebraMap A _) :=
-  RingHom.ext (Spf.algebraMap_stalk p)
+@[simp]
+theorem algebraMap_stalk_ofSpf (a : A) : algebraMap A ((ofSpf A).presheaf.stalk p) a =
+    Spf.localizationToStalk p (algebraMap A _ a) :=
+  Spf.algebraMap_stalk p a
 
 /-- The stalk map of `Spf A ⟶ Spec A` at an open prime `𝔭` sends the germ of `a ∈ A` to the image
 of `a` under the canonical map `A_𝔭 → 𝒪_{Spf A, 𝔭}`. Since the stalk of `Spec A` is a localisation
@@ -144,6 +175,7 @@ theorem stalkMap_ofSpfToSpec_toStalk (a : A) :
   refine Eq.trans ?_ (congrArg ((Spf A).presheaf.germ (Spf.basicOpen f.elem) p
     (Spf.mem_basicOpen.mpr f.notMem)) h.symm)
   refine Eq.trans ?_ (TopCat.Presheaf.germ_res_apply (Spf A).presheaf _ p _ _).symm
+  -- as in `ofSpfToSpec_c_app_top`; moreover `Γgerm` is by definition the germ of a section over `⊤`
   exact (LocallyRingedSpace.stalkMap_toStalk_apply (R := .of A) (ofSpfToSpec A).hom p a).trans
     (congrArg ((Spf A).presheaf.germ ⊤ p trivial) (ofSpfToSpec_c_app_top a))
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Modules.Tilde
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
+public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
 public import Mathlib.RingTheory.Localization.BaseChange
 
 /-!
@@ -25,6 +26,8 @@ vanishes.
   `R → 𝒪_{Spec R, x}`.
 * `AlgebraicGeometry.tilde.subsingleton_stalk_iff`: `(M~)_x = 0` if and only if every element of `M`
   is killed by some `a ∉ x`.
+* `AlgebraicGeometry.tilde.subsingleton_stalk_of_primaryComponent_eq_top`: if every element of `M`
+  is killed by a power of an ideal `I`, then `(M~)_x = 0` for `x ∉ V(I)`.
 -/
 
 public section
@@ -81,5 +84,14 @@ theorem isBaseChange_toStalk :
 theorem subsingleton_stalk_iff :
     Subsingleton ((tilde M).presheaf.stalk x) ↔ ∀ m : M, ∃ a ∉ x.asIdeal, a • m = 0 :=
   IsLocalizedModule.subsingleton_iff x.asIdeal.primeCompl (tilde.toStalk M x).hom
+
+/-- If every element of `M` is killed by a power of the ideal `I`, then the stalks of `M~` vanish
+outside `V(I)`. -/
+theorem subsingleton_stalk_of_primaryComponent_eq_top {I : Ideal R} (hM : I.primaryComponent M = ⊤)
+    (hx : ¬ I ≤ x.asIdeal) : Subsingleton ((tilde M).presheaf.stalk x) := by
+  refine (subsingleton_stalk_iff M x).mpr fun m ↦ ?_
+  obtain ⟨n, hn⟩ := (Ideal.primaryComponent_mem _ _ _).mp (hM ▸ Submodule.mem_top : m ∈ _)
+  obtain ⟨a, ha, hax⟩ := Set.not_subset.mp fun h ↦ hx (x.isPrime.le_of_pow_le h)
+  exact ⟨a, hax, (Submodule.mem_torsionBySet_iff _ _).mp hn ⟨a, ha⟩⟩
 
 end AlgebraicGeometry.tilde
