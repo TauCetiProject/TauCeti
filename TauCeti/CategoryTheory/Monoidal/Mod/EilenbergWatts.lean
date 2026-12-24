@@ -9,6 +9,8 @@ public import TauCeti.CategoryTheory.Monoidal.Mod.RelativeTensor
 public import TauCeti.CategoryTheory.Monoidal.Mod.Colimits
 public import Mathlib.CategoryTheory.Limits.Shapes.SplitEqualizer
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Equalizers
+import TauCeti.CategoryTheory.Monoidal.Mod.Free.Monad
+import Mathlib.CategoryTheory.Monad.Coequalizer
 
 /-!
 # The Eilenberg–Watts theorem for modules in a monoidal category
@@ -105,10 +107,7 @@ variable (A : C) [MonObj A]
 evaluated. -/
 abbrev rightRegular : Mod Cᴹᵒᵖ (mop A) where
   X := mop A
-  mod :=
-    { smul := μ[A].mop
-      one_smul := Quiver.Hom.unmop_inj (MonObj.mul_one A)
-      mul_smul := Quiver.Hom.unmop_inj (MonObj.mul_assoc_flip A) }
+  mod := ModObj.regular (mop A)
 
 /-- The right regular module is Mathlib's regular module `Mod.regular (mop A)` over the monoid
 object `mop A` of `Cᴹᵒᵖ`. -/
@@ -205,50 +204,32 @@ units of `A`. -/
 noncomputable def isSplitCoequalizerRightPresentation :
     IsSplitCoequalizer (γ[mop A, M.X].unmop ⊵ₗ rightRegular A).hom
       ((αₗ (unmop M.X) A (rightRegular A)).hom ≫ unmop M.X ⊴ₗ rightRegularMulHom A).hom
-      (rightSmulHom M).hom where
-  rightSection := ((ρ_ (unmop M.X)).inv ≫ unmop M.X ◁ η[A]).mop
-  leftSection := ((ρ_ (unmop M.X ⊗ A)).inv ≫ (unmop M.X ⊗ A) ◁ η[A]).mop
-  condition := by
-    have := congrArg Mod.Hom.hom (actionHomLeft_rightSmulHom M)
-    simp only [Mod.comp_hom'] at this
-    exact this.trans (Category.assoc _ _ _).symm
-  rightSection_π := Quiver.Hom.unmop_inj (by
-    simp only [unmop_comp, Quiver.Hom.unmop_mop, rightSmulHom_hom, unmop_id, Category.assoc]
-    exact (congrArg ((ρ_ _).inv ≫ ·) ((Bimod.ofRightMod (Mon.mk A)).obj M).actRight_one).trans
-      (Iso.inv_hom_id _))
-  leftSection_bottom := Quiver.Hom.unmop_inj (by
-    simp only [Mod.comp_hom', unmop_comp, Quiver.Hom.unmop_mop, unmop_id,
-      Mod.rightModLeftAction_actionHomRight_hom, Mod.rightModLeftAction_actionAssocIso_hom_hom,
-      rightRegularMulHom_hom, Category.assoc]
-    rw [associator_naturality_right_assoc, ← whiskerLeft_comp, MonObj.mul_one]
-    monoidal)
-  leftSection_top := Quiver.Hom.unmop_inj (by
-    simp only [unmop_comp, Quiver.Hom.unmop_mop, Mod.rightModLeftAction_actionHomLeft_hom,
-      rightSmulHom_hom, Category.assoc]
-    have key {X Y : C} (f : X ⟶ Y) :
-        (ρ_ X).inv ≫ X ◁ η[A] ≫ f ▷ A = f ≫ (ρ_ Y).inv ≫ Y ◁ η[A] := by
-      rw [whisker_exchange, ← rightUnitor_inv_naturality_assoc]
-    exact key _)
+      (rightSmulHom M).hom := by
+  have h := Monad.beckSplitCoequalizer
+    ((Monad.comparison (TauCeti.freeModAdjunction (mop A))).obj M)
+  rw [TauCeti.freeModAdjunction_comparison_obj_a, TauCeti.freeModAdjunction_toMonad_μ_app] at h
+  have hf : (γ[mop A, M.X].unmop ⊵ₗ rightRegular A).hom =
+      (TauCeti.freeModAdjunction (mop A)).toMonad.map γ[mop A, M.X] :=
+    Quiver.Hom.unmop_inj (by
+      simp only [Mod.rightModLeftAction_actionHomLeft_hom]
+      rfl)
+  have hg : ((αₗ (unmop M.X) A (rightRegular A)).hom ≫ unmop M.X ⊴ₗ rightRegularMulHom A).hom =
+      (α_ (mop A) (mop A) ((Monad.comparison (TauCeti.freeModAdjunction (mop A))).obj M).A).inv ≫
+        μ[mop A] ▷ ((Monad.comparison (TauCeti.freeModAdjunction (mop A))).obj M).A :=
+    Quiver.Hom.unmop_inj (by
+      simp only [Mod.comp_hom', unmop_comp, Mod.rightModLeftAction_actionAssocIso_hom_hom,
+        Mod.rightModLeftAction_actionHomRight_hom, rightRegularMulHom_hom]
+      rfl)
+  have hπ : (rightSmulHom M).hom = γ[mop A, M.X] := rfl
+  rw [hf, hg, hπ]
+  exact h
 
 /-- The canonical presentation `M ⊗ A ⊗ A ⇉ M ⊗ A ⟶ M` of a right `A`-module is a coequalizer of
 right `A`-modules. -/
 noncomputable def isColimitRightPresentationCofork : IsColimit (rightPresentationCofork M) :=
   Mod.isColimitOfForget _ (rightPresentationCofork M)
     ((isColimitMapCoconeCoforkEquiv (Mod.forget (mop A)) _).symm
-      -- The same split coequalizer, with `Mod.forget` applied to its morphisms.
-      (IsSplitCoequalizer.isCoequalizer
-        { rightSection := (isSplitCoequalizerRightPresentation M).rightSection
-          leftSection := (isSplitCoequalizerRightPresentation M).leftSection
-          condition := by
-            simpa only [Mod.forget_map] using (isSplitCoequalizerRightPresentation M).condition
-          rightSection_π := by
-            simpa only [Mod.forget_map] using (isSplitCoequalizerRightPresentation M).rightSection_π
-          leftSection_bottom := by
-            simpa only [Mod.forget_map] using
-              (isSplitCoequalizerRightPresentation M).leftSection_bottom
-          leftSection_top := by
-            simpa only [Mod.forget_map] using
-              (isSplitCoequalizerRightPresentation M).leftSection_top }))
+      (isSplitCoequalizerRightPresentation M).isCoequalizer)
     (fun hfg ↦ by
       have : IsSplitEpi (mop A ⊴ₗ (rightSmulHom M).hom) := IsSplitEpi.mk'
         ⟨mop A ⊴ₗ (isSplitCoequalizerRightPresentation M).rightSection, by
@@ -279,6 +260,12 @@ to right `B`-modules: the lineator `A ⊗ F A ⟶ F (A ⊗ A)` followed by the i
 multiplication of `A`. -/
 noncomputable def mapActLeft : A.X ⊙ₗ F.obj (rightRegular A.X) ⟶ F.obj (rightRegular A.X) :=
   μₗ F A.X (rightRegular A.X) ≫ F.map (rightRegularMulHom A.X)
+
+/-- The left action of `A` on `F A` is the lineator followed by the image of the multiplication
+of `A`. -/
+theorem mapActLeft_def :
+    mapActLeft F = μₗ F A.X (rightRegular A.X) ≫ F.map (rightRegularMulHom A.X) :=
+  (rfl)
 
 /-- The unit of `A` acts trivially on `F A`. -/
 @[reassoc (attr := simp)]
@@ -374,6 +361,12 @@ the lineator `M ⊗ F A ⟶ F (M ⊗ A)` followed by the image of the action of 
 noncomputable def evalSmul (M : Mod Cᴹᵒᵖ (mop A.X)) :
     unmop M.X ⊙ₗ F.obj (rightRegular A.X) ⟶ F.obj M :=
   μₗ F (unmop M.X) (rightRegular A.X) ≫ F.map (rightSmulHom M)
+
+/-- The comparison `M ⊗ F A ⟶ F M` is the lineator followed by the image of the action of `A`
+on `M`. -/
+theorem evalSmul_def (M : Mod Cᴹᵒᵖ (mop A.X)) :
+    evalSmul F M = μₗ F (unmop M.X) (rightRegular A.X) ≫ F.map (rightSmulHom M) :=
+  (rfl)
 
 /-- The comparison `M ⊗ F A ⟶ F M` is balanced over `A`. -/
 @[reassoc]
@@ -553,24 +546,11 @@ private theorem map_presentation_δₗ_quotientHom (M : Mod Cᴹᵒᵖ (mop A.X)
     ← Functor.LaxLeftLinear.μₗ_naturality_right_assoc F, μₗ_comp_δₗ_assoc, mapActLeft,
     MonoidalLeftAction.actionHomRight_comp_assoc]
 
-/-- A left-linear functor preserving coequalizers carries the canonical presentation of `M` to a
-coequalizer. -/
-private noncomputable def isColimitMapPresentationCofork
-    [PreservesColimitsOfShape WalkingParallelPair F] (M : Mod Cᴹᵒᵖ (mop A.X)) :
-    IsColimit (Cofork.ofπ (F.map (rightSmulHom M)) (by
-      rw [← F.map_comp, ← F.map_comp]
-      exact congrArg F.map ((Mod.actionHomLeft_rightSmulHom M).trans (Category.assoc _ _ _).symm)) :
-      Cofork (F.map (γ[mop A.X, M.X].unmop ⊵ₗ rightRegular A.X))
-        (F.map ((αₗ (unmop M.X) A.X (rightRegular A.X)).hom ≫
-          unmop M.X ⊴ₗ rightRegularMulHom A.X))) :=
-  isColimitMapCoconeCoforkEquiv F _
-    (isColimitOfPreserves F (Mod.isColimitRightPresentationCofork M))
-
 /-- For a left-linear functor `F` preserving coequalizers, the comparison
 `M ⊗_A F A ⟶ F M` is an isomorphism. -/
 instance isIso_rightModTensorOfLeftLinear_app [PreservesColimitsOfShape WalkingParallelPair F]
     (M : Mod Cᴹᵒᵖ (mop A.X)) : IsIso ((rightModTensorOfLeftLinear F).app M) := by
-  let hc := isColimitMapPresentationCofork F M
+  let hc := isColimitCoforkMapOfIsColimit F _ (Mod.isColimitRightPresentationCofork M)
   let inv := Cofork.IsColimit.desc hc _ (map_presentation_δₗ_quotientHom F M)
   have hinv : F.map (rightSmulHom M) ≫ inv =
       δₗ F (unmop M.X) (rightRegular A.X) ≫ quotientHom F M :=
@@ -612,85 +592,49 @@ end Reconstruction
 
 section Unit
 
-section
-
-variable {A B : Mon C} (V : Bimod A B)
-
-/-- If `p : A ⊗ V ⟶ Z` is balanced, then `p` is recovered from the action of `A` on `V`
-through the unit of `A`. -/
-private theorem actLeft_unit_balanced {Z : C} (p : A.X ⊗ V.X ⟶ Z)
-    (hp : μ[A.X] ▷ V.X ≫ p = (α_ A.X A.X V.X).hom ≫ A.X ◁ V.actLeft ≫ p) :
-    V.actLeft ≫ (λ_ V.X).inv ≫ η[A.X] ▷ V.X ≫ p = p := by
-  have hp' : A.X ◁ V.actLeft ≫ p = (α_ A.X A.X V.X).inv ≫ μ[A.X] ▷ V.X ≫ p := by
-    rw [hp, Iso.inv_hom_id_assoc]
-  rw [leftUnitor_inv_naturality_assoc, whisker_exchange_assoc, hp',
-    associator_inv_naturality_left_assoc, ← comp_whiskerRight_assoc, MonObj.one_mul]
-  simp
-
-end
-
 variable [HasCoequalizers C] [∀ X : C, PreservesColimitsOfSize.{0, 0} (tensorLeft X)]
   [∀ X : C, PreservesColimitsOfSize.{0, 0} (tensorRight X)] {A B : Mon C} (V : Bimod A B)
 
 attribute [local instance] rightModTensorLaxLeftLinear
 
-/-- The morphism `A ⊗_A V ⟶ V` induced by the left action of `A` on `V`. -/
-private noncomputable def unitHom : unmop ((rightModTensor V).obj (rightRegular A.X)).X ⟶ V.X :=
-  rightModTensorDesc V V.actLeft V.left_assoc
-
-@[reassoc]
-private theorem rightModTensorπ_unitHom :
-    rightModTensorπ V (rightRegular A.X) ≫ unitHom V = V.actLeft :=
-  rightModTensorπ_rightModTensorDesc _ _ _
-
-/-- The morphism `V ⟶ A ⊗_A V` induced by the unit of `A`. -/
-private noncomputable def unitInv : V.X ⟶ unmop ((rightModTensor V).obj (rightRegular A.X)).X :=
-  (λ_ V.X).inv ≫ η[A.X] ▷ V.X ≫ rightModTensorπ V (rightRegular A.X)
-
-private theorem unitHom_unitInv : unitHom V ≫ unitInv V = 𝟙 _ := by
-  apply rightModTensor_hom_ext
-  rw [rightModTensorπ_unitHom_assoc, Category.comp_id]
-  exact actLeft_unit_balanced V _ (rightModTensorπ_condition V (rightRegular A.X))
-
-private theorem unitInv_unitHom : unitInv V ≫ unitHom V = 𝟙 _ := by
-  simp only [unitInv, Category.assoc]
-  rw [rightModTensorπ_unitHom, one_actLeft, Iso.inv_hom_id]
-
 private theorem unitHom_actLeft :
-    (ofLeftLinear (rightModTensor V)).actLeft ≫ unitHom V = A.X ◁ unitHom V ≫ V.actLeft := by
+    (ofLeftLinear (rightModTensor V)).actLeft ≫
+        ((rightModTensorObjRegularIso V).hom.hom.unmop :
+          unmop ((rightModTensor V).obj (rightRegular A.X)).X ⟶ V.X) =
+      A.X ◁ ((rightModTensorObjRegularIso V).hom.hom.unmop :
+          unmop ((rightModTensor V).obj (rightRegular A.X)).X ⟶ V.X) ≫ V.actLeft := by
+  let f : unmop ((rightModTensor V).obj (rightRegular A.X)).X ⟶ V.X :=
+    (rightModTensorObjRegularIso V).hom.hom.unmop
+  change (ofLeftLinear (rightModTensor V)).actLeft ≫ f = A.X ◁ f ≫ V.actLeft
   apply rightModTensor_whiskerLeft_hom_ext
-  simp only [mapActLeft, Mod.comp_hom', unmop_comp,
-    rightModTensorLaxLeftLinear_μₗ, Category.assoc]
+  have hπ : rightModTensorπ V (rightRegular A.X) ≫ f = V.actLeft :=
+    rightModTensorπ_rightModTensorObjRegularIso_hom_hom V
+  simp only [mapActLeft, Mod.comp_hom', unmop_comp, rightModTensorLaxLeftLinear_μₗ, Category.assoc]
   rw [whiskerLeft_rightModTensorπ_rightModTensorLineatorIso_hom_hom_assoc,
-    rightModTensorπ_map_hom_assoc, Mod.rightRegularMulHom_hom, rightModTensorπ_unitHom,
-    ← whiskerLeft_comp_assoc,
-    rightModTensorπ_unitHom, V.left_assoc, Iso.inv_hom_id_assoc]
-
-private theorem unitHom_actRight :
-    (ofLeftLinear (rightModTensor V)).actRight ≫ unitHom V = unitHom V ▷ B.X ≫ V.actRight := by
-  rw [← cancel_epi (rightModTensorπ V (rightRegular A.X) ▷ B.X),
-    rightModTensorπ_whiskerRight_smul_assoc, rightModTensorπ_unitHom, ← comp_whiskerRight_assoc,
-    rightModTensorπ_unitHom, V.middle_assoc]
+    rightModTensorπ_map_hom_assoc, Mod.rightRegularMulHom_hom, hπ,
+    ← whiskerLeft_comp_assoc, hπ, V.left_assoc, Iso.inv_hom_id_assoc]
 
 /-- The bimodule `A ⊗_A V` of the functor `- ⊗_A V` is `V`, by the isomorphism induced by the left
 action of `A` on `V`. -/
 noncomputable def ofLeftLinearRightModTensorIso : ofLeftLinear (rightModTensor V) ≅ V :=
-  isoOfIso ⟨unitHom V, unitInv V, unitHom_unitInv V, unitInv_unitHom V⟩ (unitHom_actLeft V)
-    (unitHom_actRight V)
+  isoOfIso
+    ((unmopFunctor C).mapIso ((Mod.forget (mop B.X)).mapIso (rightModTensorObjRegularIso V)))
+    (unitHom_actLeft V)
+    (((ofRightMod B).map (rightModTensorObjRegularIso V).hom).right_act_hom)
 
 /-- On representatives, `A ⊗_A V ≅ V` is the left action of `A` on `V`. -/
 @[reassoc (attr := simp)]
 theorem rightModTensorπ_ofLeftLinearRightModTensorIso_hom_hom :
     rightModTensorπ V (rightRegular A.X) ≫ (ofLeftLinearRightModTensorIso V).hom.hom =
       V.actLeft :=
-  rightModTensorπ_unitHom V
+  rightModTensorπ_rightModTensorObjRegularIso_hom_hom V
 
 /-- The inverse of `A ⊗_A V ≅ V` is induced by the unit of `A`. -/
 @[simp]
 theorem ofLeftLinearRightModTensorIso_inv_hom :
     (ofLeftLinearRightModTensorIso V).inv.hom =
       (λ_ V.X).inv ≫ η[A.X] ▷ V.X ≫ rightModTensorπ V (rightRegular A.X) :=
-  (rfl)
+  rightModTensorObjRegularIso_inv_hom V
 
 attribute [local instance] isLeftLinear_rightModTensorMap
 

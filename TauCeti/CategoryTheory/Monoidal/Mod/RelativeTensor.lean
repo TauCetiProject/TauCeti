@@ -57,8 +57,9 @@ represented by bimodules.
   morphism of bimodules `g : V ⟶ V'`, and `Bimod.rightModTensorFunctor A B`, the functor
   `V ↦ - ⊗_A V`.
 * `Bimod.rightModTensorCompIso V W : rightModTensor V ⋙ rightModTensor W ≅
-  rightModTensor (V.tensorBimod W)` and `Bimod.rightModTensorRegularIso A : rightModTensor
-  (regular A) ≅ 𝟭 _`.
+  rightModTensor (V.tensorBimod W)`, `Bimod.rightModTensorRegularIso A : rightModTensor
+  (regular A) ≅ 𝟭 _` and `Bimod.rightModTensorObjRegularIso V :
+  (rightModTensor V).obj (Mod.regular (mop A.X)) ≅ (toRightMod A B).obj V`.
 * `Bimod.rightModTensorLineatorIso V X M : X ⊙ₗ (M ⊗_A V) ≅ (X ⊙ₗ M) ⊗_A V`, and the left-linear
   structure `Bimod.rightModTensorLeftLinear V` it defines.
 
@@ -71,9 +72,11 @@ represented by bimodules.
   `Bimod.rightModTensorπ_rightModTensorMap_app_hom` describes the action of bimodule morphisms.
 * `Bimod.rightModTensorπ_whiskerRight_rightModTensorπ_rightModTensorCompIso_hom_app_hom`,
   `Bimod.whiskerLeft_tensorπ_rightModTensorπ_rightModTensorCompIso_inv_app_hom`,
-  `Bimod.rightModTensorπ_rightModTensorRegularIso_hom_app_hom` and
-  `Bimod.rightModTensorRegularIso_inv_app_hom`: the composition and unit isomorphisms and their
-  inverses on representatives.
+  `Bimod.rightModTensorπ_rightModTensorRegularIso_hom_app_hom`,
+  `Bimod.rightModTensorRegularIso_inv_app_hom`,
+  `Bimod.rightModTensorπ_rightModTensorObjRegularIso_hom_hom` and
+  `Bimod.rightModTensorObjRegularIso_inv_hom`: the composition, unit, and regular-evaluation
+  isomorphisms and their inverses on representatives.
 * `Bimod.whiskerLeft_rightModTensorπ_rightModTensorLineatorIso_hom_hom`: the lineator on
   representatives, where it is the inverse associator `X ⊗ (M ⊗ V) ≅ (X ⊗ M) ⊗ V`.
 * `Bimod.isLeftLinear_rightModTensorMap`, `Bimod.isLeftLinear_rightModTensorCompIso_hom` and
@@ -303,6 +306,32 @@ theorem rightModTensorRegularIso_inv_app_hom (M : Mod Cᴹᵒᵖ (mop A.X)) :
   -- `M ⊗_A A` only after unfolding the regular bimodule.
   erw [actRight_one_assoc ((ofRightMod A).obj M)]
   rw [Iso.inv_hom_id_assoc]
+
+/-- Evaluating `- ⊗_A V` at the regular right `A`-module gives the underlying right `B`-module
+of `V`: Mathlib's bimodule left unitor `A ⊗_A V ≅ V` (`Bimod.leftUnitorBimod`), forgetting the
+left action of `A`. -/
+noncomputable def rightModTensorObjRegularIso :
+    (rightModTensor V).obj (Mod.regular (mop A.X)) ≅ (toRightMod A B).obj V :=
+  (toRightMod A B).mapIso (leftUnitorBimod V)
+
+/-- On representatives, `A ⊗_A V ≅ V` is the left action of `A` on `V`. -/
+@[reassoc (attr := simp)]
+theorem rightModTensorπ_rightModTensorObjRegularIso_hom_hom :
+    rightModTensorπ V (Mod.regular (mop A.X)) ≫
+        (rightModTensorObjRegularIso V).hom.hom.unmop =
+      V.actLeft := by
+  have h := tensorπ_leftUnitorBimod_hom_hom V
+  rw [rightModTensorπ, tensorπ_def]
+  rw [tensorπ_def] at h
+  exact h
+
+/-- The inverse of `A ⊗_A V ≅ V` is induced by the unit of `A`. -/
+@[simp]
+theorem rightModTensorObjRegularIso_inv_hom :
+    (rightModTensorObjRegularIso V).inv.hom.unmop =
+      (λ_ V.X).inv ≫ η[A.X] ▷ V.X ≫ rightModTensorπ V (Mod.regular (mop A.X)) := by
+  rw [rightModTensorπ, tensorπ_def]
+  rfl
 
 end Composition
 
