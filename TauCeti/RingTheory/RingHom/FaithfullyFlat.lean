@@ -136,25 +136,26 @@ theorem lTensor {f : B →ₐ[R] D} (hf : f.FaithfullyFlat) :
       congr($(Algebra.IsPushout.cancelBaseChange_symm_comp_lTensor R B D A) x)
   exact Module.FaithfullyFlat.of_linearEquiv _ _ e.toLinearEquiv
 
-end lTensor
-
-/-- A tensor product of faithfully flat homomorphisms of algebras is faithfully flat. -/
-theorem tensorProductMap {R S S' T T' : Type*} [CommRing R] [CommRing S] [CommRing S'] [CommRing T]
-    [CommRing T'] [Algebra R S] [Algebra R S'] [Algebra R T] [Algebra R T'] {f : S →ₐ[R] S'}
-    {g : T →ₐ[R] T'} (hf : f.FaithfullyFlat) (hg : g.FaithfullyFlat) :
+variable {A} in
+/-- A tensor product of faithfully flat homomorphisms of algebras is faithfully flat. As in
+`RingHom.Flat.tensorProductMap`, the left factor may be linear over an `R`-algebra `S`. -/
+theorem tensorProductMap {C : Type*} [CommRing C] [Algebra R C] [Algebra S C] [IsScalarTower R S C]
+    {f : A →ₐ[S] C} {g : B →ₐ[R] D} (hf : f.FaithfullyFlat) (hg : g.FaithfullyFlat) :
     (Algebra.TensorProduct.map f g).FaithfullyFlat := by
-  have heq : Algebra.TensorProduct.map f g =
-      (Algebra.TensorProduct.comm R T' S').toAlgHom.comp
-        ((Algebra.TensorProduct.lTensor (S := R) T' f).comp
-          ((Algebra.TensorProduct.comm R S T').toAlgHom.comp
-            (Algebra.TensorProduct.lTensor (S := R) S g))) := by
+  have heq : (Algebra.TensorProduct.map f g).toRingHom =
+      (Algebra.TensorProduct.comm R D C).toRingHom.comp
+        ((Algebra.TensorProduct.lTensor (S := R) D (f.restrictScalars R)).toRingHom.comp
+          ((Algebra.TensorProduct.comm R A D).toRingHom.comp
+            (Algebra.TensorProduct.lTensor (S := R) A g).toRingHom)) := by
     ext <;> simp
-  have hS : (Algebra.TensorProduct.comm R S T').toRingHom.FaithfullyFlat :=
-    .of_bijective (Algebra.TensorProduct.comm R S T').bijective
-  have hS' : (Algebra.TensorProduct.comm R T' S').toRingHom.FaithfullyFlat :=
-    .of_bijective (Algebra.TensorProduct.comm R T' S').bijective
+  have hA : (Algebra.TensorProduct.comm R A D).toRingHom.FaithfullyFlat :=
+    .of_bijective (Algebra.TensorProduct.comm R A D).bijective
+  have hC : (Algebra.TensorProduct.comm R D C).toRingHom.FaithfullyFlat :=
+    .of_bijective (Algebra.TensorProduct.comm R D C).bijective
   rw [heq]
-  exact comp (comp (comp (lTensor (S := R) S hg) hS) (lTensor (S := R) T' hf)) hS'
+  exact comp (comp (comp (lTensor (S := R) A hg) hA) (lTensor (S := R) D hf)) hC
+
+end lTensor
 
 /-- **A flat ring homomorphism is faithfully flat as soon as every maximal ideal is contracted from
 a prime of the target.** Compared with `RingHom.FaithfullyFlat.iff_flat_and_comap_surjective`, the

@@ -26,7 +26,7 @@ needed, and properness does not come from compactness of anything in `K`: it is 
 Indeed let the points `x ∘ φ` converge to `y` along an ultrafilter. An element `b` of `B` satisfies
 a monic equation over `A`, so `x b` is a root of a monic polynomial whose coefficients converge to
 those of a monic polynomial over `K`. As this limit polynomial splits, `x b` converges to one of its
-roots (`Polynomial.Monic.exists_mem_roots_tendsto_of_ultrafilter`). The limits for all `b` together
+roots (`Polynomial.Splits.exists_mem_roots_tendsto_of_ultrafilter`). The limits for all `b` together
 form a point of `B` over `y`.
 
 A finite homomorphism to a Hopf algebra has finite kernel on points with values in a domain. If the
@@ -65,13 +65,13 @@ theorem isProperMap_comap_of_isIntegral {φ : A →ₐ[k] B} (hφ : φ.toRingHom
       have h := congrArg x hpb
       rw [map_zero, ← AlgHom.coe_toRingHom, hom_eval₂] at h
       rwa [IsRoot.def, eval_map]
-    obtain ⟨l, -, hl⟩ := (hp.map (y : A →+* K)).exists_mem_roots_tendsto_of_ultrafilter
-      (IsAlgClosed.splits _) (𝒰 := 𝒰) (F := fun x ↦ p.map (x.comp φ : A →+* K))
-      (a := fun x ↦ x b) (.of_forall fun x ↦ hp.map _)
-      (.of_forall fun x ↦ by simp [hp.natDegree_map])
-      (fun i _ ↦ by
-        simpa [Function.comp_def] using ((continuous_eval (p.coeff i)).tendsto y).comp hy)
-      (.of_forall hroot)
+    obtain ⟨l, -, hl⟩ := (IsAlgClosed.splits
+      (p.map (y : A →+* K))).exists_mem_roots_tendsto_of_ultrafilter (hp.map _).ne_zero (𝒰 := 𝒰)
+        (F := fun x ↦ p.map (x.comp φ : A →+* K)) (a := fun x ↦ x b)
+        (.of_forall fun x ↦ by simp [hp.natDegree_map])
+        (fun i _ ↦ by
+          simpa [Function.comp_def] using ((continuous_eval (p.coeff i)).tendsto y).comp hy)
+        (.of_forall hroot)
     exact ⟨l, hl⟩
   choose l hl using key
   -- the pointwise limits form a point, as the points are closed in the space of all functions
