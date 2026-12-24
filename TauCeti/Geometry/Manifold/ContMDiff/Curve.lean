@@ -44,8 +44,8 @@ smooth loop vanishes is exact, with primitive the integral along smooth curves f
 ## Main declarations
 
 * `TauCeti.curveConcat`: the concatenation of two curves `ℝ → X`.
-* `ContMDiff.curveConcat`: the concatenation of two `C^n` curves constant near the
-  junction point is `C^n`.
+* `Continuous.curveConcat`, `ContMDiff.curveConcat`: the concatenation of two continuous, or
+  `C^n`, curves constant near the junction point is continuous, or `C^n`.
 * `TauCeti.curveConcatIcc`: the concatenation of two curves parametrized by `[0, 1]`, after
   reparametrizing both by `Real.smoothTransition`.
 * `ContMDiffOn.curveConcatIcc`: the concatenation of two curves that are `C^n` on `[0, 1]` and
@@ -139,6 +139,15 @@ theorem curveConcat_eq_of_mem_Icc (h₁ : ∀ t, 1 ≤ t → γ₁ t = y) (h₂ 
   rcases le_or_gt t 2⁻¹ with h | h
   · rw [curveConcat_of_le h, h₁ _ (by linarith [ht.1])]
   · rw [curveConcat_of_lt h, h₂ _ (by linarith [ht.2])]
+
+/-- The concatenation of two continuous curves, the first resting at `y` from time `1` on and the
+second resting at `y` up to time `0`, is continuous. -/
+theorem _root_.Continuous.curveConcat [TopologicalSpace X] (hγ₁ : Continuous γ₁)
+    (hγ₂ : Continuous γ₂) (h₁ : ∀ t, 1 ≤ t → γ₁ t = y) (h₂ : ∀ t ≤ 0, γ₂ t = y) :
+    Continuous (curveConcat γ₁ γ₂) :=
+  Continuous.if_le (hγ₁.comp (by fun_prop)) (hγ₂.comp (by fun_prop)) continuous_id
+    continuous_const fun t ht ↦ by
+      rw [ht, h₁ _ (by norm_num), h₂ _ (by norm_num)]
 
 /-! ### Concatenation of curves parametrized by `[0, 1]` -/
 

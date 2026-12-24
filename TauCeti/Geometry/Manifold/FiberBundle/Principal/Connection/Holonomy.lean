@@ -30,8 +30,9 @@ transport makes it change by conjugation under change of the point of the fibre,
 through the same point of the base, the holonomies over consecutive time intervals multiply in
 the order `hol_[s,u] = hol_[t,u] hol_[s,t]`
 (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_trans`), the holonomy of the later interval
-written on the left. This order is chosen so that a law for the concatenation of loops, not proved
-here, will match Mathlib's convention `p * q = q.trans p` for paths. Running backwards gives
+written on the left. This order is chosen so that the law for the concatenation of loops
+(`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_curveConcat`) matches Mathlib's convention
+`p * q = q.trans p` for paths. Running backwards gives
 the inverse (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_symm`), and holonomy is invariant
 under reparametrization (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_comp`). Along a
 periodic path, the lift after one period is the right translate of the lift by the holonomy
@@ -135,8 +136,9 @@ theorem holonomy_eq_of_horizontalLift_eq {A : SmoothForm (IB.prod IG) (ManifoldT
 omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [PrincipalBundle G P] in
 /-- The set of **based holonomies** of `A` at a point `x₀` of the total space: the holonomies
 `hol_(x₀)(γ)` (`TauCeti.PrincipalBundle.holonomy`) of `A` along the `C²` loops `γ` of the base at
-the base point of `x₀`, from any time `s` to any time `t` with `γ t = γ s`. Only the set is defined
-here; no group structure on it is claimed. -/
+the base point of `x₀`, from any time `s` to any time `t` with `γ t = γ s`. For a connection form
+it is a subgroup of `G`, the holonomy group `TauCeti.PrincipalBundle.holonomyGroup A x₀`
+(`TauCeti.PrincipalBundle.IsConnectionForm.coe_holonomyGroup`). -/
 def holonomySet (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
     (x₀ : ManifoldTotalSpace G P) : Set G :=
   {h | ∃ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ ∧ γ s = proj G P x₀ ∧
