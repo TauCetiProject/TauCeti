@@ -173,9 +173,7 @@ theorem exists_isFundamentalClass_of_ringHom (φ : K →+* Λ) (hn : finrank ℝ
   have hg (c c' : ZerothHomotopy M) (hc : c = c') {x y : FundamentalGroupoid M} (f : x ⟶ y)
       (p : b c ⟶ x) (p' : b c' ⟶ y) : T f (T p (g c)) = T p' (g c') := by
     subst hc
-    have hf : p ≫ f = (p ≫ f ≫ inv p') ≫ p' := by simp
-    rw [← ConcreteCategory.comp_apply, ← localHomologyTransport_comp, hf,
-      localHomologyTransport_comp, ConcreteCategory.comp_apply, hT]
+    exact localHomologyTransport_localHomologyTransport_of_forall_loop _ (fun g ↦ hT _ g _) p p' f
   obtain ⟨μ, hμ, -⟩ := existsUnique_singularHomology_localHomologyRestriction_eq_of_invariant
     (ModuleCat.of Λ Λ) hn (fun y ↦ T (r y) (g (Quotient.mk _ y))) fun {x y} f ↦
       hg _ _ (Quotient.sound (Quotient.inductionOn f fun q ↦ ⟨q⟩)) f _ _

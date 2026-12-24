@@ -76,7 +76,6 @@ variable {Λ : Type w} [Ring Λ]
 /-- **A compatible family of relative classes** of degree `n` on a space `M`, with coefficients in
 a module `N`: a class in `Hₙ(M, M ∖ K; N)` for every compact `K ⊆ M`, such that the class along `L`
 restricts to the class along every compact `K ⊆ L`. -/
-@[ext]
 structure RelativeClassFamily (N : ModuleCat.{w} Λ) (M : Type w) [TopologicalSpace M]
     (n : ℕ) where
   /-- The class along a compact set. -/
@@ -93,10 +92,14 @@ variable {N : ModuleCat.{w} Λ} {M U V : Type w} [TopologicalSpace M] [Topologic
 instance : DFunLike (RelativeClassFamily N M n) (Compacts M)
     (fun K ↦ (localHomology N (K : Set M) n : ModuleCat.{w} Λ)) where
   coe := toFun
-  coe_injective _ _ h := RelativeClassFamily.ext h
+  coe_injective μ ν h := by
+    cases μ
+    cases ν
+    congr
 
 /-- Two families with the same class along every compact set are equal. -/
-theorem ext_apply {μ ν : RelativeClassFamily N M n} (h : ∀ K, μ K = ν K) : μ = ν :=
+@[ext]
+theorem ext {μ ν : RelativeClassFamily N M n} (h : ∀ K, μ K = ν K) : μ = ν :=
   DFunLike.ext _ _ h
 
 /-- The class along `L` restricts to the class along every compact `K ⊆ L`. -/
@@ -217,7 +220,7 @@ theorem eq_comap_iff {μ : RelativeClassFamily N M n} {j : C(U, M)} (hj : IsOpen
     ν = μ.comap hj ↔ ∀ K : Compacts U,
       localHomologyMap N j (T := (K.map j j.continuous : Set M))
         (hj.injective.preimage_image K).subset n (ν K) = μ (K.map j j.continuous) := by
-  refine ⟨by rintro rfl; exact μ.localHomologyMap_comap hj, fun h ↦ ext_apply fun K ↦ ?_⟩
+  refine ⟨by rintro rfl; exact μ.localHomologyMap_comap hj, fun h ↦ ext fun K ↦ ?_⟩
   have := isIso_localHomologyMap_map N n hj K
   exact (ConcreteCategory.bijective_of_isIso (localHomologyMap (A := ModuleCat.{w} Λ) N j
     (preimage_map hj K).subset n)).1 ((h K).trans (μ.localHomologyMap_comap hj K).symm)
@@ -326,7 +329,7 @@ theorem relativeClassFamily_apply (K : Compacts M) :
 /-- Reversing the orientation negates the family. -/
 @[simp]
 theorem relativeClassFamily_neg : (-o).relativeClassFamily hn = -o.relativeClassFamily hn :=
-  RelativeClassFamily.ext_apply fun K ↦ by simp
+  RelativeClassFamily.ext fun K ↦ by simp
 
 /-- The family of the pulled-back orientation is the pullback of the family. -/
 theorem relativeClassFamily_comap {U : Type} [TopologicalSpace U] [T2Space U] [ChartedSpace E U]
@@ -345,7 +348,7 @@ theorem isGenerating_relativeClassFamily : (o.relativeClassFamily hn).IsGenerati
 /-- On a compact manifold the family of an orientation is that of its fundamental class. -/
 theorem ofHomology_fundamentalClass [CompactSpace M] :
     RelativeClassFamily.ofHomology (o.fundamentalClass hn) = o.relativeClassFamily hn :=
-  RelativeClassFamily.ext_apply fun K ↦ by
+  RelativeClassFamily.ext fun K ↦ by
     rw [RelativeClassFamily.ofHomology_apply,
       o.singularHomologyπ_fundamentalClass hn isCompact_univ, relativeClassFamily_apply]
     exact o.localHomologyRestriction_fundamentalClassOn_of_subset hn isCompact_univ K.isCompact _

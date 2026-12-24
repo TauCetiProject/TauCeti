@@ -49,7 +49,9 @@ Poincaré duality. Restricted to a compact `K ⊆ U`, it says that capping along
 is the inverse of the excision isomorphism `Hᵖ(M, M ∖ j(K)) ≅ Hᵖ(U, U ∖ K)` followed by capping
 along `j(K)` (`TauCeti.RelativeClassFamily.capOn_comap_comp_singularHomologyMap`), so when `j_*` is
 bijective, capping along `K` is bijective exactly when capping along `j(K)` is
-(`TauCeti.RelativeClassFamily.bijective_capOn_comap_iff`).
+(`TauCeti.RelativeClassFamily.bijective_capOn_comap_iff`). This comparison holds for capping with
+any class of `Hₙ(U, U ∖ K; G)` and its image in `Hₙ(M, M ∖ j(K); G)`
+(`TauCeti.bijective_singularCapWith_compl_compacts_iff`).
 
 Every class with compact support comes from some `Hᵖ(M, M ∖ K; L)`, on which the duality map is
 capping with `μ_K`. Hence the duality map is bijective as soon as every compact set lies in a
@@ -182,6 +184,45 @@ universe w
 
 namespace TauCeti
 
+section OpenEmbedding
+
+variable {Λ : Type w} [CommRing Λ] [Linear Λ (ModuleCat.{w} Λ)]
+  [ModuleCat.IsStandardLinear.{w} Λ] [MonoidalLinear Λ (ModuleCat.{w} Λ)] {G : ModuleCat.{w} Λ}
+  {M U : Type w} [TopologicalSpace M] [T2Space M] [TopologicalSpace U] (L : ModuleCat.{w} Λ)
+
+/-- **Capping along a compact subset of an open subset.** For an open embedding `j : U → M` into a
+Hausdorff space inducing a bijection `j_*` on `H_q`, a compact `K ⊆ U` and a class
+`γ ∈ Hₙ(U, U ∖ K; G)`, capping with `γ` is bijective exactly when capping with its image
+`j_* γ ∈ Hₙ(M, M ∖ j(K); G)` is: by naturality of the cap product, the two maps differ by the
+excision isomorphism `Hᵖ(M, M ∖ j(K)) ≅ Hᵖ(U, U ∖ K)` and by `j_*`. -/
+theorem bijective_singularCapWith_compl_compacts_iff {j : C(U, M)} (hj : IsOpenEmbedding j)
+    {q : ℕ} (hjq : Function.Bijective
+      (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) q).obj L).map
+        (TopCat.ofHom j)))
+    (K : Compacts (TopCat.of U)) {n p : ℕ} (h : p + q = n)
+    (γ : (TopPair.ofSubset ((K : Set (TopCat.of U))ᶜ)).singularHomology
+      (C := ModuleCat.{w} Λ) G n) :
+    Function.Bijective ((TopPair.ofSubset ((K : Set (TopCat.of U))ᶜ)).singularCapWith L γ p q h) ↔
+      Function.Bijective ((TopPair.ofSubset ((K.map (TopCat.ofHom j)
+        (TopCat.ofHom j).hom.continuous : Set (TopCat.of M))ᶜ)).singularCapWith
+          L (TopPair.singularHomologyMap (TopPair.ofSubsetMap (TopCat.ofHom j)
+            (TopCat.mapsTo_compl_compacts_map hj.injective K)) G n γ) p q h) := by
+  let f := TopPair.ofSubsetMap (TopCat.ofHom j) (TopCat.mapsTo_compl_compacts_map hj.injective K)
+  have hf : Function.Bijective
+      (TopPair.singularCohomologyMap (R := G) (k := Λ) (M := L) f p) := by
+    have := ConcreteCategory.bijective_of_isIso (TopCat.singularCohomologyComplCompactsMapIso G Λ L
+      (f := TopCat.ofHom j) hj K p).hom
+    rwa [TopCat.singularCohomologyComplCompactsMapIso_hom] at this
+  have hfst : Function.Bijective (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ)
+      q).obj L).map (TopPair.Hom.fst f)) := by
+    rw [TopPair.ofSubsetMap_fst]
+    exact hjq
+  have hcap := TopPair.singularCohomologyMap_comp_singularCapWith f L γ p q h
+  rw [← hcap, ConcreteCategory.coe_comp, Function.Bijective.of_comp_iff _ hf,
+    ConcreteCategory.coe_comp, Function.Bijective.of_comp_iff' hfst]
+
+end OpenEmbedding
+
 namespace RelativeClassFamily
 
 variable {Λ : Type w} [CommRing Λ] [Linear Λ (ModuleCat.{w} Λ)]
@@ -213,7 +254,6 @@ lemma singularCohomologyMap_comp_capOn {K K' : Compacts (TopCat.of M)}
         (TopCat.mapsTo_id_compl_compacts hKK')) p ≫
         μ.capOn L K' p q h =
       μ.capOn L K p q h := by
-  ext α
   have hfst : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) q).obj L).map
       (TopPair.Hom.fst (TopPair.ofSubsetMap (𝟙 (TopCat.of M))
         (TopCat.mapsTo_id_compl_compacts hKK'))) = 𝟙 _ := by
@@ -221,15 +261,9 @@ lemma singularCohomologyMap_comp_capOn {K K' : Compacts (TopCat.of M)}
     exact CategoryTheory.Functor.map_id _ _
   have hμ := μ.localHomologyRestriction_apply hKK'
   rw [localHomologyRestriction_def] at hμ
-  have := ConcreteCategory.congr_hom (TopPair.singularCap_naturality
-    (TopPair.ofSubsetMap (𝟙 (TopCat.of M)) (TopCat.mapsTo_id_compl_compacts hKK')) Λ (ρ_ _).inv
-      (ρ_ L).hom p q n h α) (μ K')
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, hfst, hμ] at this
-  rw [ModuleCat.hom_comp, LinearMap.comp_apply, capOn_apply,
-    capOn_apply, ← this]
-  -- The source and target of the identity from `hfst` agree only after unfolding
-  -- `TopPair.ofSubset`, so `ConcreteCategory.id_apply` applies by `exact` but not by `rw`.
-  exact (ConcreteCategory.id_apply _).symm
+  have := TopPair.singularCohomologyMap_comp_singularCapWith
+    (TopPair.ofSubsetMap (𝟙 (TopCat.of M)) (TopCat.mapsTo_id_compl_compacts hKK')) L (μ K') p q h
+  rwa [hfst, hμ, Category.comp_id] at this
 
 /-- **The duality map** `D_M : Hᵖ_c(M; G, L) ⟶ H_q(M; L)` of a compatible family `μ` of relative
 classes, `p + q = n`: on a class supported in a compact set `K`, the cap product with `μ_K`.
@@ -373,19 +407,13 @@ theorem compactSupportCohomologyExtend_dualityMap {j : C(U, M)} (hj : IsOpenEmbe
   rw [TopCat.compactSupportCohomologyι_comp_extend_assoc, compactSupportCohomologyι_dualityMap,
     compactSupportCohomologyι_dualityMap_assoc, Iso.inv_comp_eq,
     TopCat.singularCohomologyComplCompactsMapIso_hom]
-  ext β
-  have := ConcreteCategory.congr_hom (TopPair.singularCap_naturality
-    (TopPair.ofSubsetMap (TopCat.ofHom j) (TopCat.mapsTo_compl_compacts_map hj.injective K)) Λ
-      (ρ_ _).inv (ρ_ L).hom p q n h β) (μ.comap hj K)
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, TopPair.ofSubsetMap_fst] at this
-  rw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_comp, LinearMap.comp_apply,
-    capOn_apply, capOn_apply]
   have hμ := μ.localHomologyMap_comap hj K
   erw [localHomologyMap_def] at hμ
-  -- `hμ` is stated for the compact set `j '' K` and the goal for `K.map j`, which agree by
-  -- definition (`Compacts.coe_map` is `rfl`). Since the set also occurs in the type of `β`, `rw`
-  -- cannot change one into the other, but `exact` identifies them.
-  exact (congrArg _ hμ.symm).trans this.symm
+  have := TopPair.singularCohomologyMap_comp_singularCapWith
+    (TopPair.ofSubsetMap (TopCat.ofHom j) (TopCat.mapsTo_compl_compacts_map hj.injective K)) L
+      (μ.comap hj K) p q h
+  rw [TopPair.ofSubsetMap_fst, hμ] at this
+  exact this.symm
 
 /-- **Naturality of the duality map for an open subset**: for an open `W ⊆ M`, with the
 restriction of `μ`, extending compactly supported classes from `W` to `M` and then applying the
@@ -479,12 +507,10 @@ theorem bijective_capOn_comap_iff
     Function.Bijective ((μ.comap hj).capOn L K p q h) ↔
       Function.Bijective (μ.capOn L
         (K.map (TopCat.ofHom j) (TopCat.ofHom j).hom.continuous) p q h) := by
-  rw [← Function.Bijective.of_comp_iff' hjq, ← Function.Bijective.of_comp_iff _
-    (ConcreteCategory.bijective_of_isIso (TopCat.singularCohomologyComplCompactsMapIso
-      G Λ L (f := TopCat.ofHom j) hj K p).inv)]
-  refine iff_of_eq (congrArg _ (funext fun α ↦ ?_))
-  simpa only [ConcreteCategory.comp_apply, Function.comp_apply] using ConcreteCategory.congr_hom
-    (μ.capOn_comap_comp_singularHomologyMap L hj h K) α
+  have hμ := μ.localHomologyMap_comap hj K
+  erw [localHomologyMap_def] at hμ
+  have := bijective_singularCapWith_compl_compacts_iff L hj hjq K h (μ.comap hj K)
+  rwa [hμ] at this
 
 end OpenEmbedding
 

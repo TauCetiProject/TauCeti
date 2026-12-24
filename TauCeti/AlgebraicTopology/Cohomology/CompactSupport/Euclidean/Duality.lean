@@ -33,7 +33,8 @@ compact subsets of `U`. Along such a preimage `K`, naturality of the cap product
 with `μ_K` to capping with its image `j_* μ_K ∈ H_d(F, F ∖ j(K); G)`. This class restricts to a
 generator of the local homology at `y`, since `μ` is generating, and `j(K)` is a nonempty compact
 set star-convex about `y`, so capping with it is bijective
-(`TauCeti.bijective_singularCapWith_of_starConvex`). The cofinality criterion
+(`TauCeti.bijective_singularCapWith_of_starConvex`), and so is capping with `μ_K`
+(`TauCeti.bijective_singularCapWith_compl_compacts_iff`). The cofinality criterion
 `TauCeti.RelativeClassFamily.bijective_dualityMap_of_cofinal` concludes.
 
 ## Main results
@@ -105,29 +106,10 @@ private theorem bijective_capOn_of_starConvex [ContractibleSpace U] {j : C(U, F)
   have hF := bijective_singularCapWith_of_starConvex e hd L
     (K.map j j.continuous).isCompact.isBounded hKy huK
       (hμ.span_localHomologyRestriction_localHomologyMap hj hu hjK huK) p q h
-  -- By naturality, capping with `j_* μ_K` is, up to the excision isomorphism and the isomorphism
-  -- `j_*` of the homology of contractible spaces, capping with `μ K`.
-  let f := TopPair.ofSubsetMap (TopCat.ofHom j) (TopCat.mapsTo_compl_compacts_map hj.injective K)
-  have hcap := TopPair.singularCohomologyMap_comp_singularCapWith f L (μ K) p q h
-  have hb : Function.Bijective (TopPair.singularCohomologyMap f p ≫
-      (TopPair.ofSubset ((K : Set (TopCat.of U))ᶜ)).singularCapWith L (μ K) p q h ≫
-        ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) q).obj L).map
-          (TopPair.Hom.fst f)) := by
-    rw [hcap]
-    simp only [localHomologyMap_def] at hF
-    exact hF
-  have hf : Function.Bijective
-      (TopPair.singularCohomologyMap (R := G) (k := Λ) (M := L) f p) := by
-    have := ConcreteCategory.bijective_of_isIso (TopCat.singularCohomologyComplCompactsMapIso G Λ L
-      (f := TopCat.ofHom j) hj K p).hom
-    rwa [TopCat.singularCohomologyComplCompactsMapIso_hom] at this
-  have hj' : Function.Bijective (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ)
-      q).obj L).map (TopPair.Hom.fst f)) := by
-    rw [TopPair.ofSubsetMap_fst]
-    exact ConcreteCategory.bijective_of_isIso (((AlgebraicTopology.singularHomologyFunctor
-      (ModuleCat.{w} Λ) q).obj L).map (TopCat.ofHom j))
-  rw [ConcreteCategory.coe_comp, Function.Bijective.of_comp_iff _ hf, ConcreteCategory.coe_comp,
-    Function.Bijective.of_comp_iff' hj'] at hb
+  simp only [localHomologyMap_def] at hF
+  -- `j_*` is bijective on the homology of the contractible spaces `U` and `F`.
+  have hb := (bijective_singularCapWith_compl_compacts_iff L hj
+    (ConcreteCategory.bijective_of_isIso _) K h (μ K)).2 hF
   exact (congrArg Function.Bijective (funext fun α ↦ (μ.capOn_apply L K p q h α).trans
     (TopPair.singularCapWith_apply _ L (μ K) p q h α).symm)).mpr hb
 

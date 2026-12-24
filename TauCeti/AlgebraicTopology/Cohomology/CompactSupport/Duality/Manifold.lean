@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClas
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.ModTwoCoefficients
 
 import TauCeti.CategoryTheory.Linear.Int
+import TauCeti.Geometry.Manifold.ModelTransport.Finrank
 
 /-!
 # Poincaré duality for manifolds with a fundamental class
@@ -105,28 +106,6 @@ namespace TauCeti
 
 universe w v
 
-/-- The copy of `n`-dimensional Euclidean space in a given universe has dimension `n`. -/
-private theorem finrank_ulift_euclideanSpace {n : ℕ} :
-    finrank ℝ (ULift.{w} (EuclideanSpace ℝ (Fin n))) = n := by
-  rw [(ULift.moduleEquiv (R := ℝ)).finrank_eq, finrank_euclideanSpace_fin]
-
-section Model
-
-variable {M : Type w} [TopologicalSpace M] {E : Type v} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [FiniteDimensional ℝ E] [ChartedSpace E M] {n : ℕ}
-
-include E in
-/-- A space charted on a real normed space of dimension `n`, in any universe, is charted on a real
-normed space of dimension `n` in its own universe. -/
-private theorem nonempty_chartedSpace_ulift (hn : finrank ℝ E = n) :
-    Nonempty (ChartedSpace (ULift.{w} (EuclideanSpace ℝ (Fin n))) M) := by
-  let f : E ≃ₜ ULift.{w} (EuclideanSpace ℝ (Fin n)) :=
-    (ContinuousLinearEquiv.ofFinrankEq (hn.trans finrank_ulift_euclideanSpace.symm)).toHomeomorph
-  let _ := f.toOpenPartialHomeomorph.singletonChartedSpace rfl
-  exact ⟨ChartedSpace.comp _ E M⟩
-
-end Model
-
 section CommRing
 
 variable {Λ : Type w} [CommRing Λ] {G : ModuleCat.{w} Λ} {M : Type w} [TopologicalSpace M]
@@ -178,14 +157,15 @@ theorem RelativeClassFamily.IsGenerating.bijective_dualityMap {μ : RelativeClas
     (hμ : μ.IsGenerating) (e : G ≃ₗ[Λ] Λ) (hn : finrank ℝ E = n) (L : ModuleCat.{w} Λ) (p q : ℕ)
     (h : p + q = n) : Function.Bijective (μ.dualityMap L p q h) := by
   -- Replace the model space by one in the universe of `M`.
-  obtain ⟨_⟩ := nonempty_chartedSpace_ulift (M := M) hn
+  let _ : ChartedSpace (ULift.{w} (EuclideanSpace ℝ (Fin n))) M :=
+    ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := E) M (by simp [hn])
   have hrange : range (Subtype.val : (⊤ : Opens M) → M) = range (id : M → M) := by
     ext x
     simp
   have := (μ.bijective_dualityMap_comap_iff_of_range_eq L h (⊤ : Opens M).isOpenEmbedding'
     IsOpenEmbedding.id hrange).1
-      (RelativeClassFamily.bijective_dualityMap_comap hμ e
-        finrank_ulift_euclideanSpace L ⊤ p q h)
+      (RelativeClassFamily.bijective_dualityMap_comap (E := ULift.{w} (EuclideanSpace ℝ (Fin n))) hμ
+        e (by rw [finrank_ulift, finrank_euclideanSpace_fin]) L ⊤ p q h)
   rwa [RelativeClassFamily.comap_id] at this
 
 /-- **Poincaré duality for a closed manifold with a fundamental class.** For a compact Hausdorff
@@ -237,9 +217,11 @@ theorem exists_bijective_singularCapLinearMap_of_two_eq_zero (h2 : (2 : Λ) = 0)
     ∃ μ : ((TopCat.toSSet.obj (TopCat.of M)).homology (ModuleCat.of Λ Λ) n : ModuleCat.{w} Λ),
       IsFundamentalClass μ ∧ ∀ (p q : ℕ) (h : p + q = n),
         Function.Bijective ((TopCat.of M).singularCapLinearMap Λ h μ) := by
-  obtain ⟨_⟩ := nonempty_chartedSpace_ulift (M := M) hn
+  let _ : ChartedSpace (ULift.{w} (EuclideanSpace ℝ (Fin n))) M :=
+    ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := E) M (by simp [hn])
   obtain ⟨μ, hμ⟩ := exists_isFundamentalClass_of_two_eq_zero (M := M)
-    (E := ULift.{w} (EuclideanSpace ℝ (Fin n))) h2 finrank_ulift_euclideanSpace
+    (E := ULift.{w} (EuclideanSpace ℝ (Fin n))) h2
+      (by rw [finrank_ulift, finrank_euclideanSpace_fin])
   exact ⟨μ, hμ, fun p q h ↦ hμ.bijective_singularCapLinearMap hn h⟩
 
 end CommRing

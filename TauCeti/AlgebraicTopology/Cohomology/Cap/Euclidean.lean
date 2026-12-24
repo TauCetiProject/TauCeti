@@ -12,7 +12,6 @@ public import TauCeti.AlgebraicTopology.Cohomology.Local.Orientation
 public import TauCeti.AlgebraicTopology.Singular.Contractible
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FundamentalClass
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
-import TauCeti.Algebra.Module.Equiv.SpanSingleton
 import TauCeti.CategoryTheory.Linear.Int
 
 /-!
@@ -37,10 +36,9 @@ equivalent complements, so `Hᵖ(F, F ∖ K; G, L)` is the local cohomology `H�
 is contractible, so `H_q(F; L)` vanishes for `q ≠ 0`. By naturality of the relative cap product,
 capping with `γ` corresponds to capping with its restriction to `y`. In the remaining degree
 `p = d`, `q = 0`, the augmentation `ε : H₀(F; L) ⟶ L` of a cap product into degree zero is the
-Kronecker pairing (`TopPair.singularCap_comp_singularHomology₀ε`). The Kronecker map identifies
-`Hᵈ(F, F ∖ {y}; G, L)` with the linear maps `H_d(F, F ∖ {y}; G) → L`, and evaluation at a generator
-of a module free of rank one identifies these with `L`
-(`LinearEquiv.bijective_apply_of_span_eq_top`).
+Kronecker pairing (`TopPair.singularCap_comp_singularHomology₀ε`), and the Kronecker pairing with a
+generator of `H_d(F, F ∖ {y}; G)` identifies `Hᵈ(F, F ∖ {y}; G, L)` with `L`
+(`TauCeti.bijective_singularKronecker_apply_of_span_eq_top`).
 
 For an orientation `ω` of `F`, of dimension `n + 1`, capping the local orientation selected by `ω`
 with the local cohomology generator selected by `ω` gives a class of augmentation one in `H₀(F; ℤ)`
@@ -95,25 +93,6 @@ universe w
 variable {Λ : Type w} [CommRing Λ] {G : ModuleCat.{w} Λ} {F : Type w} [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {d : ℕ}
 
-/-- **The Kronecker pairing with a generator of local homology** identifies the top local
-cohomology of a real normed space `F` of dimension `d` with the coefficients: for coefficients `G`
-free of rank one and a generator `g` of `H_d(F, F ∖ {y}; G)`, the map `α ↦ ⟨α, g⟩` is a bijection
-`Hᵈ(F, F ∖ {y}; G, L) → L`. -/
-private theorem bijective_singularKronecker_of_span_eq_top (e : G ≃ₗ[Λ] Λ)
-    (hd : finrank ℝ F = d) (L : ModuleCat.{w} Λ) {y : F}
-    {g : (localHomology G ({y} : Set F) d : ModuleCat.{w} Λ)} (hg : Submodule.span Λ {g} = ⊤) :
-    Function.Bijective fun α : (TopPair.ofSubset ({y}ᶜ : Set (TopCat.of F))).singularCohomology
-        G Λ L d ↦
-      ((TopPair.ofSubset ({y}ᶜ : Set (TopCat.of F))).singularKronecker Λ d α).hom g := by
-  have : Module.Projective Λ G := .of_equiv e.symm
-  have h₁ := ((singularCohomologyComplSingletonKroneckerEquiv G L (OpenPartialHomeomorph.refl F)
-    (Set.mem_univ y) d).trans ModuleCat.homLinearEquiv).bijective
-  convert ((localHomologySingletonLinearEquiv G hd e y).bijective_apply_of_span_eq_top L hg).comp
-    h₁ using 1
-  funext α
-  exact congrArg (fun φ ↦ φ.hom g) (singularCohomologyComplSingletonKroneckerEquiv_apply G L
-    (OpenPartialHomeomorph.refl F) (Set.mem_univ y) d α).symm
-
 variable [Linear Λ (ModuleCat.{w} Λ)] [ModuleCat.IsStandardLinear.{w} Λ]
   [MonoidalLinear Λ (ModuleCat.{w} Λ)]
 
@@ -161,9 +140,11 @@ theorem bijective_singularCapWith_of_starConvex (e : G ≃ₗ[Λ] Λ) (hd : finr
     obtain rfl : p = d := by omega
     let ε := asIso ((TopCat.of F).singularHomology₀ε L)
     refine (Function.Bijective.of_comp_iff' ε.toLinearEquiv.bijective _).1 ?_
-    convert bijective_singularKronecker_of_span_eq_top e hd L hγ using 1
+    subst hd
+    convert bijective_singularKronecker_apply_of_span_eq_top G L (OpenPartialHomeomorph.refl F)
+      (Set.mem_univ y) e hγ using 1
     funext β
-    exact (congrArg ε.toLinearEquiv (Q.singularCapWith_apply L g p 0 h β)).trans
+    exact (congrArg ε.toLinearEquiv (Q.singularCapWith_apply L g _ 0 h β)).trans
       (ConcreteCategory.congr_hom (Q.singularCap_comp_singularHomology₀ε Λ _ h β) g)
   · -- Otherwise both sides vanish: local cohomology is concentrated in degree `d`, and the
     -- homology of `F` in degree zero.
