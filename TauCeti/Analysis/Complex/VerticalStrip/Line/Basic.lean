@@ -5,11 +5,9 @@ Authors: Bastiaan J Braams
 -/
 module
 
-public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Analysis.Normed.Group.Bounded
-import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 
 /-!
 # Vertical lines and closed vertical strips
@@ -21,14 +19,14 @@ Facts about the points `σ + iy` of a vertical line `Re z = σ`, and about the c
 
 * `Complex.continuous_comp_ofReal_add_mul_I`: a function continuous at every point of the line
   `Re z = σ` is continuous along it.
-* `Complex.iteratedDeriv_comp_ofReal_add_mul_I`: the derivatives of `y ↦ G(σ + iy)` are
-  `iʲ G⁽ʲ⁾(σ + iy)` if `G` is holomorphic at every point of the line.
 * `Complex.tendsto_add_mul_I_cocompact_prod`: the points `x + iT` with `x` between `d` and `e`
   tend to infinity in the closed strip as `|T| → ∞`, uniformly in `x`.
 * `Complex.tendsto_ofReal_add_mul_I_cocompact`: along the line `Re z = σ` with `c ≤ σ`, `σ + iy`
   tends to infinity in the half-plane `c ≤ Re z` as `|y| → ∞`.
 * `Complex.norm_exp_ofReal_mul_le_of_re_mem_uIcc`: on the closed strip, `‖e^{tz}‖` is at most
   `e^{|t| (|d| + |e|)}`.
+* `Complex.norm_add_I_mul_le_mul_norm_sub_I_mul`: if `Re z ≠ 0`, then
+  `‖w + it‖ ≤ (1 + ‖w + z‖ / |Re z|) ‖z − it‖` for all real `t`.
 
 ## References
 
@@ -49,22 +47,6 @@ theorem continuous_comp_ofReal_add_mul_I {E : Type*} [TopologicalSpace E] {F : �
     (hF : ∀ y : ℝ, ContinuousAt F (σ + y * I)) : Continuous fun y : ℝ => F (σ + y * I) :=
   continuous_iff_continuousAt.mpr fun y => ContinuousAt.comp (g := F)
     (f := fun y : ℝ => (σ : ℂ) + y * I) (hF y) (by fun_prop)
-
-/-- If `G` is holomorphic at every point `σ + iy` of the vertical line `Re z = σ`, then the `j`-th
-derivative of `y ↦ G(σ + iy)` is `iʲ G⁽ʲ⁾(σ + iy)`. -/
-theorem iteratedDeriv_comp_ofReal_add_mul_I {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    [CompleteSpace E] {G : ℂ → E} {σ : ℝ} (hG : ∀ y : ℝ, AnalyticAt ℂ G (σ + y * I)) (j : ℕ) :
-    iteratedDeriv j (fun y : ℝ => G (σ + y * I)) =
-      fun y : ℝ => I ^ j • iteratedDeriv j G (σ + y * I) := by
-  have hs : UniqueDiffOn ℂ {z | AnalyticAt ℂ G z} := (isOpen_analyticAt ℂ G).uniqueDiffOn
-  have hd : ContDiffOn ℂ j G {z | AnalyticAt ℂ G z} :=
-    fun z hz => (AnalyticAt.contDiffAt hz).contDiffWithinAt
-  have hmem (y : ℝ) : (σ : ℂ) + y • I ∈ {z | AnalyticAt ℂ G z} := by
-    simpa only [real_smul, Set.mem_ofPred_eq] using hG y
-  funext y
-  have h := hd.iteratedDeriv_comp_add_smul hs hmem (k := j) le_rfl y
-  rw [iteratedDerivWithin_eq_iteratedDeriv hs (AnalyticAt.contDiffAt (hmem y)) (hmem y)] at h
-  simpa only [real_smul] using h
 
 /-- The points `x + iT` with `x` between `d` and `e` tend to infinity in the closed strip between
 `Re z = d` and `Re z = e` as `|T| → ∞`, uniformly in `x`. -/
@@ -102,5 +84,27 @@ theorem norm_exp_ofReal_mul_le_of_re_mem_uIcc {d e t : ℝ} {z : ℂ} (hz : z.re
       linarith [le_abs_self d, le_abs_self e, neg_abs_le d, neg_abs_le e]
   calc t * z.re ≤ |t| * |z.re| := by rw [← abs_mul]; exact le_abs_self _
     _ ≤ _ := mul_le_mul_of_nonneg_left hx (abs_nonneg t)
+
+/-- Every point on the vertical line through `z` has norm at least `|Re z|`. -/
+theorem abs_re_le_norm_sub_I_mul (z : ℂ) (t : ℝ) : |z.re| ≤ ‖z - I * t‖ := by
+  simpa using abs_re_le_norm (z - I * t)
+
+/-- The norm stays positive along a vertical line off the imaginary axis. -/
+theorem norm_sub_I_mul_pos (z : ℂ) (hz : z.re ≠ 0) (t : ℝ) : 0 < ‖z - I * t‖ :=
+  (abs_pos.mpr hz).trans_le (abs_re_le_norm_sub_I_mul z t)
+
+variable {z : ℂ}
+
+/-- For `Re z ≠ 0` and real `t`, `‖w + it‖ ≤ (1 + ‖w + z‖ / |Re z|) ‖z − it‖`: the two points add up
+to `w + z`, and `‖z − it‖ ≥ |Re z|`. -/
+theorem norm_add_I_mul_le_mul_norm_sub_I_mul (w : ℂ) (hz : z.re ≠ 0) (t : ℝ) :
+    ‖w + I * t‖ ≤ (1 + ‖w + z‖ / |z.re|) * ‖z - I * t‖ := by
+  have hsum : w + z - (z - I * t) = w + I * t := by ring
+  have h₁ : ‖w + I * t‖ ≤ ‖w + z‖ + ‖z - I * t‖ := hsum ▸ norm_sub_le (w + z) (z - I * t)
+  have h₂ := abs_re_le_norm_sub_I_mul z t
+  have h₃ : ‖w + z‖ ≤ ‖w + z‖ / |z.re| * ‖z - I * t‖ := by
+    rw [div_mul_eq_mul_div, le_div_iff₀ (abs_pos.mpr hz)]
+    gcongr
+  linarith
 
 end Complex

@@ -60,6 +60,8 @@ tori in the symmetric product is geometric and is not formalized here.
   indicator of its points.
 * `TauCeti.BorderedHeegaardIntersectionSystem.typeAIdem`,
   `TauCeti.BorderedHeegaardIntersectionSystem.typeDIdem`: the idempotents `I_A(x)` and `I_D(x)`.
+* `TauCeti.BorderedHeegaardIntersectionSystem.genusOneGeneratorEquiv`: the generators of a
+  genus-one diagram without `α`-circles are its intersection points.
 * `TauCeti.BorderedHeegaardIntersectionSystem.glue`: the intersection data of the closed diagram
   `H₁ ∪ H₂`.
 * `TauCeti.BorderedHeegaardIntersectionSystem.glueBeta`: the `β`-circles of the intersection
@@ -71,9 +73,8 @@ tori in the symmetric product is geometric and is not formalized here.
 ## Main results
 
 * `TauCeti.BorderedHeegaardIntersectionSystem.card_occupied_add_card`: `#o(x) + (g - k) = g`.
-* `TauCeti.BorderedHeegaardIntersectionSystem.occupied_eq_singleton`: a genus-one diagram with a
-  single intersection point and no `α`-circle has a unique generator, which occupies the arc
-  through that point.
+* `TauCeti.BorderedHeegaardIntersectionSystem.occupied_eq_singleton_of_alpha_eq`: in a genus-one
+  diagram without `α`-circles, a generator occupies the arc through its point.
 * `TauCeti.BorderedHeegaardIntersectionSystem.typeAIdem_mem_matchedSummand`,
   `TauCeti.BorderedHeegaardIntersectionSystem.typeDIdem_mem_matchedSummand`: both idempotents lie
   in the summand with `k` strands.
@@ -162,6 +163,43 @@ theorem card_occupied_add_card [Fintype AlphaCircle] (x : H.Generator) :
     (u := univ.map ⟨H.alpha ∘ x.point, x.alpha_comp_point_injective⟩)
   rwa [hright, card_univ, card_map, card_univ, Fintype.card_fin] at h
 
+/-! ### Genus-one diagrams without `α`-circles -/
+
+section GenusOne
+
+variable {Arc : Type u} {Point : Type w} (H : BorderedHeegaardIntersectionSystem 1 Arc Empty Point)
+
+/-- **The generators of a genus-one diagram without `α`-circles are its intersection points**: a
+generator is a single point on the only `β`-circle, and there is no `α`-circle for it to meet. -/
+def genusOneGeneratorEquiv : H.Generator ≃ Point where
+  toFun x := x.point 0
+  invFun p :=
+    { point _ := p
+      beta_point _ := Subsingleton.elim _ _
+      alpha_comp_point_injective := Function.injective_of_subsingleton _
+      exists_alpha_point_eq_inr c := c.elim }
+  left_inv x := Generator.ext (funext fun j ↦ by rw [Subsingleton.elim j 0])
+  right_inv _ := rfl
+
+@[simp]
+theorem genusOneGeneratorEquiv_apply (x : H.Generator) : H.genusOneGeneratorEquiv x = x.point 0 :=
+  (rfl)
+
+@[simp]
+theorem genusOneGeneratorEquiv_symm_apply_point (p : Point) (j : Fin 1) :
+    (H.genusOneGeneratorEquiv.symm p).point j = p :=
+  (rfl)
+
+variable {H} in
+/-- The generator of a genus-one diagram without `α`-circles whose point lies on the `α`-arc `a`
+occupies `{a}`. -/
+theorem occupied_eq_singleton_of_alpha_eq {x : H.Generator} {a : Arc}
+    (h : H.alpha (x.point 0) = .inl a) : H.occupied x = {a} := by
+  ext b
+  simp [Fin.exists_fin_one, h, eq_comm]
+
+end GenusOne
+
 /-! ### Genus-one diagrams with a single intersection point -/
 
 section OnePoint
@@ -170,21 +208,8 @@ variable {Arc : Type u} (H : BorderedHeegaardIntersectionSystem 1 Arc Empty Unit
 
 /-- **A genus-one diagram with a single intersection point and no `α`-circle has exactly one
 generator**: that intersection point. This covers the bordered diagrams of the solid torus. -/
-instance : Unique H.Generator where
-  default :=
-    { point _ := ()
-      beta_point _ := Subsingleton.elim _ _
-      alpha_comp_point_injective := Function.injective_of_subsingleton _
-      exists_alpha_point_eq_inr c := c.elim }
-  uniq _ := Generator.ext (Subsingleton.elim _ _)
-
-variable {H} in
-/-- The generator of a genus-one diagram whose single intersection point lies on the `α`-arc `a`
-occupies `{a}`. -/
-theorem occupied_eq_singleton {a : Arc} (h : H.alpha () = .inl a) (x : H.Generator) :
-    H.occupied x = {a} := by
-  ext b
-  simp [show ∀ p : Unit, H.alpha p = .inl a from fun _ ↦ h, eq_comm]
+instance : Unique H.Generator :=
+  H.genusOneGeneratorEquiv.unique
 
 end OnePoint
 
@@ -817,7 +842,7 @@ private abbrev oneArc (a : Fin 2) : BorderedHeegaardIntersectionSystem 1 (Fin 2)
 
 private theorem occupied_oneArc {a : Fin 2} (x : (oneArc a).Generator) :
     (oneArc a).occupied x = {a} :=
-  occupied_eq_singleton rfl x
+  occupied_eq_singleton_of_alpha_eq rfl
 
 /-- The numbering of the two `α`-circles of a glued genus-two diagram by the two arcs. -/
 private def twoArcs : (Empty ⊕ Empty) ⊕ Fin 2 ≃ Fin (1 + 1) :=

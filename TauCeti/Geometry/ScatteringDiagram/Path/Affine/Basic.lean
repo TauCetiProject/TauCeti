@@ -16,6 +16,7 @@ polygonal paths using Mathlib's `Prefunctor.mapPath`. Wall indices, affine
 crossing parameters and edge indices are retained, including repeated visits
 and simultaneous crossings. No finiteness, closedness, codimension or lattice
 hypothesis on the wall family is needed.
+The reindexed construction allows a wall bijection `r` with `W₂ (r a) = f '' W₁ a`.
 
 The construction uses Mathlib's affine-span transport and
 `ContinuousAffineEquiv.intrinsicFrontier_image` to transport singular support.
@@ -188,3 +189,28 @@ theorem toContinuousPath_affineMap (p : AdmissiblePLPath x y) (e : V ≃ᴬ[ℝ]
     exact (e.toAffineEquiv.apply_lineMap y.val z.val t).symm
 
 end Quiver.Path
+
+namespace ContinuousAffineEquiv
+
+open TauCeti
+
+/-- Transport paths along an affine equivalence reindexing the wall family. -/
+def wallComplementMapPrefunctor {V₁ V₂ ι₁ ι₂ : Type*}
+    [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [NormedAddCommGroup V₂] [NormedSpace ℝ V₂]
+    {W₁ : ι₁ → Set V₁} {W₂ : ι₂ → Set V₂} (f : V₁ ≃ᴬ[ℝ] V₂) (r : ι₁ ≃ ι₂)
+    (hW : ∀ a, W₂ (r a) = f '' W₁ a) : WallComplement W₁ ⥤q WallComplement W₂ :=
+  f.wallComplementPrefunctor.comp <| WallComplement.coarsenPrefunctor
+    (le_of_eq ((f.singularSupport_image r hW).trans
+      (f.singularSupport_image (W := W₁) (Equiv.refl ι₁) (fun _ => rfl)).symm))
+    (fun b _ hx => ⟨r.symm b, by rwa [← hW (r.symm b), Equiv.apply_symm_apply],
+      by rw [← hW (r.symm b), Equiv.apply_symm_apply]⟩)
+
+/-- The transported vertex has the affine image as its ambient value. -/
+@[simp] theorem wallComplementMapPrefunctor_obj_val {V₁ V₂ ι₁ ι₂ : Type*}
+    [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [NormedAddCommGroup V₂] [NormedSpace ℝ V₂]
+    {W₁ : ι₁ → Set V₁} {W₂ : ι₂ → Set V₂} (f : V₁ ≃ᴬ[ℝ] V₂) (r : ι₁ ≃ ι₂)
+    (hW : ∀ a, W₂ (r a) = f '' W₁ a) (x : WallComplement W₁) :
+    ((f.wallComplementMapPrefunctor r hW).obj x).val = f x.val := by
+  simp [wallComplementMapPrefunctor]
+
+end ContinuousAffineEquiv

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Pairing
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
 
 /-!
@@ -52,7 +53,8 @@ the nondegenerate metric obtained from the bundled Riemannian metric.
 
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.koszul`: the Koszul expression of `g`.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsMetricCompatible`: compatibility of a covariant
-  derivative on `TM` with `g`.
+  derivative on `TM` with `g`; for `k ≠ 0` such a derivative preserves the pairing `g`
+  (`TauCeti.Manifold.ContMDiffNondegenerateMetric.IsMetricCompatible.preservesPairing`).
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsMetricCompatible.two_apply_eq_koszul` and
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.isMetricCompatible_and_isTorsionFree_iff`: the
   Koszul formula for a torsion-free connection compatible with a metric of any regularity on a
@@ -235,6 +237,15 @@ theorem IsMetricCompatible.mvfderiv_eq (h : g.IsMetricCompatible cov) (hY : MDif
     (hZ : MDiffAt (T% Z) x) (v : TangentSpace I x) :
     mvfderiv I (fun y ↦ g y (Y y) (Z y)) x v = g x (cov Y x v) (Z x) + g x (Y x) (cov Z x v) :=
   h hY hZ v
+
+/-- A connection compatible with a nondegenerate metric of class `C^k`, `k ≠ 0`, preserves the
+pairing given by the metric. -/
+theorem IsMetricCompatible.preservesPairing (h : g.IsMetricCompatible cov) (hk : k ≠ 0) :
+    cov.PreservesPairing fun x ↦ (g x).toBilinForm where
+  mdifferentiableAt _ _ _ hY hZ := by
+    simpa only [ContinuousLinearMap.toBilinForm_apply] using g.mdifferentiableAt_apply hk hY hZ
+  mvfderiv_eq _ _ _ hY hZ v := by
+    simpa only [ContinuousLinearMap.toBilinForm_apply] using h.mvfderiv_eq hY hZ v
 
 /-- Compatibility with a nondegenerate metric may be tested along differentiable vector fields
 `X` rather than along arbitrary tangent vectors. -/

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.LocalField.RamificationGroup
 public import TauCeti.RingTheory.LocalRing.Herbrand.Basic
+import TauCeti.NumberTheory.LocalField.Henselian
+import TauCeti.RingTheory.Valuation.Henselian
 import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 /-!
@@ -113,6 +115,10 @@ classical `φ_{L/K}` is instead defined through a Galois closure.
   `TauCeti.LocalFieldsRamification.map_autCongr_upperRamificationGroup`: invariance of `φ` and `ψ`
   and transport of the upper filtration along valuation-preserving or base-continuous ring
   equivalences and `K`-algebra equivalences.
+* `upperRamificationGroup_eq_map_upperRamificationGroup_decompositionSubgroup`, in the namespace
+  `TauCeti.LocalFieldsRamification`: the upper ramification groups of `L/K` are those of the
+  decomposition group of any prolongation of the valuation subring of `K`, acting on that
+  prolongation.
 
 ## References
 
@@ -724,5 +730,38 @@ theorem upperRamificationGroup_eq_isLocalRing_upperRamificationGroup_integralClo
         ramificationGroup_integerRing_eq_integralClosure K₀ K L i) v
 
 end IntegralClosure
+
+section ValuationSubring
+
+open TauCeti.IsLocalRing
+
+variable {K L} {B : ValuationSubring L}
+
+/-- **The upper filtration through a prolongation of the valuation subring.** Let `L` be a finite
+Galois extension of a nonarchimedean local field `K`, and `B` a valuation subring of `L` lying over
+the valuation subring of `K` (necessarily that of `L`). Then for every `v ≥ -1` the upper
+ramification group `Gal(L/K)^v` is the image of the upper ramification group of the decomposition
+group of `B` (here all of `L ≃ₐ[K] L`) acting on `B`. -/
+theorem upperRamificationGroup_eq_map_upperRamificationGroup_decompositionSubgroup
+    (hB : B.comap (algebraMap K L) = (valuation K).valuationSubring)
+    (v : RamificationIndexDomain) :
+    upperRamificationGroup K L v =
+      (IsLocalRing.upperRamificationGroup (B.decompositionSubgroup K) B v).map
+        (B.decompositionSubgroup K).subtype := by
+  have hφ : Function.Bijective (B.decompositionSubgroup K).subtype := by
+    refine ⟨Subtype.val_injective, fun σ ↦ ⟨⟨σ, ?_⟩, rfl⟩⟩
+    rw [eq_valuationSubring_of_comap_eq hB, decompositionSubgroup_valuationSubring_eq_top]
+    exact Subgroup.mem_top σ
+  -- the lower groups of the decomposition group are the preimages of those of `L / K`
+  have he (i : ℤ) : ramificationGroup (B.decompositionSubgroup K) B i =
+      (ramificationGroup (L ≃ₐ[K] L) 𝒪[L] i).comap (B.decompositionSubgroup K).subtype := by
+    rw [← lowerRamificationGroup_def,
+      lowerRamificationGroup_eq_map_ramificationGroup_decompositionSubgroup hB,
+      Subgroup.comap_map_eq_self_of_injective hφ.1]
+  rw [upperRamificationGroup_eq_isLocalRing_upperRamificationGroup,
+    upperRamificationGroup_eq_comap_of_ramificationGroup_eq_comap hφ he,
+    Subgroup.map_comap_eq_self_of_surjective hφ.2]
+
+end ValuationSubring
 
 end TauCeti.LocalFieldsRamification

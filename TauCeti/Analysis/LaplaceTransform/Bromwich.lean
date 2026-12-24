@@ -49,11 +49,11 @@ The Bromwich integrals are written with the path `z = σ + iy`, `dz = i dy`, as
 * `TauCeti.tendsto_inverseLaplace_of_differentiableAt`: the inversion formula DLMF 2.4.3.
 * `TauCeti.tendsto_inverseLaplace_cpow_neg`: the Bromwich integral of `z^{-α}` is
   `t^{α-1}/Γ(α)` for `Re α > 0`.
+* `MeasureTheory.Integrable.tendsto_inverseLaplace`: a Bromwich integral whose integrand is
+  integrable on the line converges, to the integral over the whole line.
 * `TauCeti.tendsto_inverseLaplace_sub`: Bromwich integrals of a function tending to `0` at
   infinity in a half-plane do not depend on the line.
 * `Real.intervalIntegrable_bromwich_iff`: the Bromwich factor preserves interval integrability.
-* `MeasureTheory.Integrable.tendsto_inverseLaplace`: on a line along which the integrand is
-  integrable, the Bromwich integral is an absolutely convergent integral.
 * `TauCeti.exists_inverseLaplace_isBigO_of_one_lt`,
   `TauCeti.exists_inverseLaplace_isBigO_of_deriv`: a function with power decay of order greater
   than `1`, or of positive order together with its derivative, has a Bromwich integral
@@ -206,8 +206,9 @@ between `a` and `b`. -/
   simp only [he, intervalIntegrable_fun_smul_iff, intervalIntegrable_cexp_neg_mul_smul_iff,
     mul_ne_zero (Complex.exp_ne_zero _) I_ne_zero, false_or]
 
-/-- The truncated Bromwich integrals on a line along which the integrand is integrable tend to the
-full integral. -/
+/-- **Absolutely convergent Bromwich integrals.** If the Bromwich integrand
+`y ↦ e^{t(σ+iy)} R(σ+iy)` is integrable on `ℝ`, then the symmetric truncations of
+`(2πi)⁻¹ ∫_{σ-iη}^{σ+iη} e^{tz} R(z) dz` tend to `(2π)⁻¹ ∫ e^{t(σ+iy)} R(σ+iy) dy` as `η → ∞`. -/
 theorem _root_.MeasureTheory.Integrable.tendsto_inverseLaplace {R : ℂ → ℂ} {σ t : ℝ}
     (h : Integrable fun y : ℝ => cexp (t * (σ + y * I)) * R (σ + y * I)) :
     Tendsto (fun η : ℝ => (2 * π * I)⁻¹ *

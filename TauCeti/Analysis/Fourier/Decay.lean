@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Fourier.FourierTransformDeriv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
@@ -28,8 +29,9 @@ Schwartz function and therefore decays faster than every negative power of `‖v
 that decay in the elementary form `‖v‖ ^ k * ‖𝓕 f v‖ ≤ C`, which is the shape a Fourier transform
 is used in when it weights a comparison test. Without smoothness or compact support, integrating by
 parts `N` times gives the explicit bound `(2π ‖w‖) ^ N ‖𝓕 f w‖ ≤ ∫ ‖D^N f‖` when the
-derivatives below order `N` are differentiable and those up to order `N` are integrable. The file
-also records the angular-frequency form
+derivatives below order `N` are differentiable and those up to order `N` are integrable. On the
+real line, combined with the Riemann–Lebesgue lemma, the same hypotheses give the little-o decay
+`𝓕 g (u) = o(|u| ^ (-N))`. The file also records the angular-frequency form
 `∫ exp(-i ⟪v, ξ⟫) f v dv = 𝓕 f ((2π)⁻¹ ξ)` of the Fourier transform, whose integrand is
 integrable whenever `f` is.
 
@@ -55,17 +57,23 @@ strip around the real axis has exponentially decaying Fourier coefficients, by C
   `TauCeti.pow_mul_norm_fourier_le_integral_norm_iteratedFDeriv`: if derivatives below order `N`
   are differentiable and those up to order `N` are integrable, then
   `(2π ‖w‖) ^ N ‖𝓕 f w‖ ≤ ‖𝓕 (D^N f) w‖` and `(2π ‖w‖) ^ N ‖𝓕 f w‖ ≤ ∫ ‖D^N f‖`.
-* `TauCeti.isLittleO_fourier_of_integrable_iteratedFDeriv`,
-  `TauCeti.isLittleO_fourier_of_integrable_iteratedDeriv`: under the same hypotheses
+* `TauCeti.isLittleO_fourier_of_integrable_iteratedFDeriv`: under the same hypotheses
   `𝓕 f w = o(‖w‖ ^ (-N))` as `w → ∞`.
 * `TauCeti.one_add_norm_pow_mul_norm_fourier_le_of_tsupport_subset`: if `f` is `C^N`, its closed
   support `tsupport f` is contained in any set `S` of finite outer volume and its derivatives of
   order at most `N` are bounded by `C`, then `(1 + ‖w‖) ^ N ‖𝓕 f w‖ ≤ 2 ^ N C vol(S)`.
+* `TauCeti.integrable_norm_pow_mul_norm_fourier_of_tsupport_subset`,
+  `TauCeti.integral_norm_pow_mul_norm_fourier_le_of_tsupport_subset`: under the same hypotheses
+  with `N = r + n + 1`, `n = dim V`, the moment `‖w‖ ^ r ‖𝓕 f w‖` is integrable, with integral at
+  most `2 ^ N C vol(S) ∫ (1 + ‖w‖) ^ (-(n + 1))`.
 * `TauCeti.norm_fourier_le_of_tsupport_subset`: the same bound when the derivatives are bounded by
   `C ⟨2π w⟩ ^ m` at the frequency `w`, in the form `‖𝓕 f w‖ ≤ C' ⟨w⟩ ^ (|m| - N)`.
 * `TauCeti.exists_norm_fourier_le_of_tsupport_subset`: for a family `f i w` with closed supports
   in one set of finite volume and derivatives of every order bounded by `B_p ⟨2π w⟩ ^ m`, the
   uniform bound `‖𝓕 (f i w) w‖ ≤ C ⟨w⟩ ^ (-r)` with `r` larger than the dimension.
+* `TauCeti.isLittleO_fourier_inv_pow_cocompact`: on `ℝ`, if the derivatives of `g` below order
+  `n` are differentiable and those of order at most `n` are integrable, then
+  `𝓕 g (u) = o(|u| ^ (-n))` as `u → ±∞`.
 * `TauCeti.fourier_fderiv_apply`: the Fourier transform of the directional derivative `∂_v f` of an
   integrable differentiable function with integrable derivative is `2πi ⟪w, v⟫ 𝓕 f w`.
 * `TauCeti.integral_exp_smul_eq_fourier`: the integral `∫ exp(-i ⟪v, ξ⟫) f v dv` in angular
@@ -249,22 +257,11 @@ theorem isLittleO_fourier_of_integrable_iteratedFDeriv {N : ℕ}
   refine IsBigO.trans_isLittleO (.of_bound ((2 * π) ^ N)⁻¹ ?_) h1
   filter_upwards [(tendsto_norm_cocompact_atTop (E := V)).eventually_gt_atTop 0] with w hw
   have h := pow_mul_norm_fourier_le_norm_fourier_iteratedFDeriv hf hf' w
-  rw [norm_mul, norm_norm, Real.norm_of_nonneg (by positivity), ← mul_assoc, ← mul_inv, ← mul_pow,
-    inv_mul_eq_div, le_div_iff₀' (by positivity)]
-  exact h
-
-open Asymptotics Filter MeasureTheory in
-/-- **The Riemann–Lebesgue lemma with derivatives**, for functions of a real variable: if the
-derivatives of `f` below order `N` are differentiable and its derivatives of order at most `N` are
-integrable, then `𝓕 f w = o(|w| ^ (-N))` as `w → ±∞`. -/
-theorem isLittleO_fourier_of_integrable_iteratedDeriv {f : ℝ → E} {N : ℕ}
-    (hf : ∀ n < N, Differentiable ℝ (iteratedDeriv n f))
-    (hf' : ∀ n ≤ N, Integrable (iteratedDeriv n f)) :
-    𝓕 f =o[cocompact ℝ] fun w ↦ (‖w‖ ^ N)⁻¹ := by
-  refine isLittleO_fourier_of_integrable_iteratedFDeriv (fun n hn ↦ ?_) fun n hn ↦ ?_ <;>
-    rw [iteratedFDeriv_eq_equiv_comp]
-  · exact (LinearIsometryEquiv.differentiable _).comp (hf n hn)
-  · exact (LinearIsometryEquiv.integrable_comp_iff _).mpr (hf' n hn)
+  rw [norm_mul, norm_norm, Real.norm_of_nonneg (by positivity)]
+  calc
+    _ ≤ ((2 * π * ‖w‖) ^ N)⁻¹ * ‖𝓕 (iteratedFDeriv ℝ N f) w‖ :=
+      (le_inv_mul_iff₀ (by positivity)).mpr h
+    _ = _ := by rw [mul_pow, mul_inv, mul_assoc]
 
 open MeasureTheory Real in
 /-- **Explicit decay of the Fourier transform.** If `f` is `C^N`, its closed support `tsupport f`
@@ -351,6 +348,67 @@ theorem norm_fourier_le_of_tsupport_subset {N : ℕ} (hf : ContDiff ℝ N f) {S 
     _ = 2 ^ N * C * volume.real S * (2 * π) ^ |m| *
           ((1 + ‖w‖ ^ 2) ^ (|m| / 2) * (1 + ‖w‖ ^ 2) ^ (-(N : ℝ) / 2)) := by ring
     _ = _ := by rw [hsplit]
+
+open MeasureTheory in
+/-- The pointwise bound behind `TauCeti.integral_norm_pow_mul_norm_fourier_le_of_tsupport_subset`:
+with `r + n + 1` bounded derivatives, `n = dim V`, the weighted transform `‖w‖ ^ r ‖𝓕 f w‖` is at
+most `2 ^ (r + n + 1) C vol(S)` times the integrable weight `(1 + ‖w‖) ^ (-(n + 1))`. -/
+private theorem norm_pow_mul_norm_fourier_le_of_tsupport_subset {r : ℕ}
+    (hf : ContDiff ℝ (r + Module.finrank ℝ V + 1) f) {S : Set V} (hS' : volume S ≠ ⊤)
+    (hfS : tsupport f ⊆ S) {C : ℝ}
+    (hC : ∀ p ≤ r + Module.finrank ℝ V + 1, ∀ x, ‖iteratedFDeriv ℝ p f x‖ ≤ C) (w : V) :
+    ‖w‖ ^ r * ‖𝓕 f w‖ ≤ 2 ^ (r + Module.finrank ℝ V + 1) * (C * volume.real S) *
+      (1 + ‖w‖) ^ (-((Module.finrank ℝ V : ℝ) + 1)) := by
+  have h := one_add_norm_pow_mul_norm_fourier_le_of_tsupport_subset hf hS' hfS hC w
+  have hw : 0 < 1 + ‖w‖ := by positivity
+  have hpow : (1 + ‖w‖) ^ ((Module.finrank ℝ V : ℝ) + 1) = (1 + ‖w‖) ^ (Module.finrank ℝ V + 1) :=
+    by exact_mod_cast Real.rpow_natCast (1 + ‖w‖) (Module.finrank ℝ V + 1)
+  rw [Real.rpow_neg hw.le, hpow, ← div_eq_mul_inv, le_div_iff₀ (by positivity)]
+  calc ‖w‖ ^ r * ‖𝓕 f w‖ * (1 + ‖w‖) ^ (Module.finrank ℝ V + 1)
+      ≤ (1 + ‖w‖) ^ r * ‖𝓕 f w‖ * (1 + ‖w‖) ^ (Module.finrank ℝ V + 1) := by
+        gcongr
+        linarith
+    _ = (1 + ‖w‖) ^ (r + Module.finrank ℝ V + 1) * ‖𝓕 f w‖ := by ring
+    _ ≤ _ := h
+
+open MeasureTheory in
+/-- **Integrable moments of the Fourier transform.** If `f` is `C^(r + n + 1)`, `n = dim V`, its
+closed support is contained in a set `S` of finite outer volume and its derivatives of order at
+most `r + n + 1` are bounded, then the moment `w ↦ ‖w‖ ^ r ‖𝓕 f w‖` of its Fourier transform is
+integrable. -/
+theorem integrable_norm_pow_mul_norm_fourier_of_tsupport_subset {r : ℕ}
+    (hf : ContDiff ℝ (r + Module.finrank ℝ V + 1) f) {S : Set V} (hS' : volume S ≠ ⊤)
+    (hfS : tsupport f ⊆ S) {C : ℝ}
+    (hC : ∀ p ≤ r + Module.finrank ℝ V + 1, ∀ x, ‖iteratedFDeriv ℝ p f x‖ ≤ C) :
+    Integrable fun w : V ↦ ‖w‖ ^ r * ‖𝓕 f w‖ := by
+  have hmeas : AEStronglyMeasurable (𝓕 f) volume := by
+    by_cases hfi : Integrable f
+    · exact hfi.continuous_fourier.aestronglyMeasurable
+    · rw [Real.fourier_eq_zero_of_not_integrable hfi]
+      exact aestronglyMeasurable_const
+  refine ((integrable_one_add_norm (μ := (volume : Measure V)) (r := (Module.finrank ℝ V : ℝ) + 1)
+    (by linarith)).const_mul (2 ^ (r + Module.finrank ℝ V + 1) * (C * volume.real S))).mono'
+    ((continuous_norm.pow r).aestronglyMeasurable.mul hmeas.norm) (ae_of_all _ fun w ↦ ?_)
+  rw [Real.norm_of_nonneg (by positivity)]
+  exact norm_pow_mul_norm_fourier_le_of_tsupport_subset hf hS' hfS hC w
+
+open MeasureTheory in
+/-- **Moments of the Fourier transform.** If `f` is `C^(r + n + 1)`, `n = dim V`, its closed
+support is contained in a set `S` of finite outer volume and its derivatives of order at most
+`r + n + 1` are bounded by `C`, then
+`∫ ‖w‖ ^ r ‖𝓕 f w‖ dw ≤ 2 ^ (r + n + 1) C vol(S) ∫ (1 + ‖w‖) ^ (-(n + 1)) dw`. The constant
+depends on `f` only through `C` and `S`, so the bound is uniform over families of functions with
+common such data. -/
+theorem integral_norm_pow_mul_norm_fourier_le_of_tsupport_subset {r : ℕ}
+    (hf : ContDiff ℝ (r + Module.finrank ℝ V + 1) f) {S : Set V} (hS' : volume S ≠ ⊤)
+    (hfS : tsupport f ⊆ S) {C : ℝ}
+    (hC : ∀ p ≤ r + Module.finrank ℝ V + 1, ∀ x, ‖iteratedFDeriv ℝ p f x‖ ≤ C) :
+    ∫ w, ‖w‖ ^ r * ‖𝓕 f w‖ ≤ 2 ^ (r + Module.finrank ℝ V + 1) * (C * volume.real S) *
+      ∫ w : V, (1 + ‖w‖) ^ (-((Module.finrank ℝ V : ℝ) + 1)) := by
+  rw [← integral_const_mul]
+  exact integral_mono (integrable_norm_pow_mul_norm_fourier_of_tsupport_subset hf hS' hfS hC)
+    ((integrable_one_add_norm (by linarith)).const_mul _)
+    (norm_pow_mul_norm_fourier_le_of_tsupport_subset hf hS' hfS hC)
 
 open MeasureTheory Real in
 /-- **Uniform Fourier decay of a family.** Let `f i w` be smooth functions with closed supports in
@@ -463,6 +521,25 @@ theorem integral_exp_smul_eq_of_hasLineDerivAt {g g' : V → E} {w : V} (hg : In
     (fun v _ ↦ hasLineDerivAt_exp_neg_inner_mul_I v ξ w) (fun v _ ↦ hgd v)
   simp only [ContinuousLinearMap.lsmul_apply, mul_smul, integral_smul] at h
   rw [h, neg_smul, neg_neg]
+
+open Asymptotics Filter MeasureTheory Real in
+/-- **Riemann–Lebesgue with derivatives.** If the derivatives of `g : ℝ → E` below order `n` are
+differentiable and those of order at most `n` are integrable, then its Fourier transform is
+`o(|u| ^ (-n))` as `u → ±∞`. -/
+theorem isLittleO_fourier_inv_pow_cocompact {g : ℝ → E} {n : ℕ}
+    (hg : ∀ k < n, Differentiable ℝ (iteratedDeriv k g))
+    (hg' : ∀ k ≤ n, Integrable (iteratedDeriv k g)) :
+    𝓕 g =o[cocompact ℝ] fun u ↦ (u ^ n)⁻¹ := by
+  have h := Real.zero_at_infty_fourier (iteratedDeriv n g)
+  -- integrate by parts `n` times
+  rw [fourier_iteratedDeriv_of_differentiable hg hg'] at h
+  have hb : (fun u : ℝ ↦ ((2 * π * Complex.I * u) ^ n)⁻¹) =O[cocompact ℝ] fun u ↦ (u ^ n)⁻¹ :=
+    .of_bound ((2 * π) ^ n)⁻¹ (.of_forall fun u ↦ le_of_eq (by
+      simp [mul_pow, abs_of_pos pi_pos, mul_comm]))
+  refine ((hb.smul_isLittleO ((isLittleO_one_iff ℝ).2 h)).trans_isBigO
+    ((isBigO_refl _ _).congr_left fun u ↦ (mul_one _).symm)).congr' ?_ .rfl
+  filter_upwards [(hasBasis_cocompact.mem_iff).2 ⟨{0}, isCompact_singleton, subset_rfl⟩] with u hu
+  rw [smul_smul, inv_mul_cancel₀ (pow_ne_zero _ (by simpa [pi_ne_zero] using hu)), one_smul]
 
 section Circle
 

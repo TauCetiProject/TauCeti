@@ -30,7 +30,10 @@ not determine the map on the entire actual torus.
 
 The coroot and full-weight statements are the case of identity node map, unit coefficients and
 exponent one of `ChevalleyDatum.map_simpleCorootPoints_eq_simpleCorootPoints_pow` and
-`ChevalleyDatum.map_torusPoints_fullWeightTorusRestriction_torusPointMap_of_rootSubgroupPoints`.
+`ChevalleyDatum.map_torusPoints_fullWeightTorusRestriction_torusPointMap_of_rootSubgroupPoints`,
+and of their forms `ChevalleyDatum.map_mk_simpleCorootPoints_eq_simpleCorootPoints_pow` and
+`map_mk_torusPoints_fullWeightTorusRestriction_torusPointMap_of_rootSubgroupPoints` for
+homomorphisms on the elementary subgroup.
 
 The same coroot and full-weight statements hold for a homomorphism defined only on the
 elementary subgroup of the source (`ChevalleyDatum.map_mk_simpleCorootPoints` and
@@ -90,24 +93,9 @@ theorem map_mk_simpleCorootPoints (i : Fin t.rank)
     (s : Aˣ) :
     f ⟨D.simpleCorootPoints i A s, D.simpleCorootPoints_mem_elementarySubgroup A i s⟩ =
       E.simpleCorootPoints i A s := by
-  -- Write the coroot value as a word in root elements inside the elementary subgroup.
-  let x : Fin t.numRoots → A → D.elementarySubgroup A := fun γ u =>
-    ⟨D.rootSubgroupPoints γ A (Multiplicative.ofAdd u),
-      D.rootSubgroupPoints_mem_elementarySubgroup A γ _⟩
-  have hword : (⟨D.simpleCorootPoints i A s, D.simpleCorootPoints_mem_elementarySubgroup A i s⟩ :
-        D.elementarySubgroup A) =
-      x (t.simpleIndex ht i) s *
-          x ((t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i)
-            (t.simpleIndex ht i)) (-((s⁻¹ : Aˣ) : A)) * x (t.simpleIndex ht i) s *
-        (x (t.simpleIndex ht i) ((1 : Aˣ) : A) *
-          x ((t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i)
-            (t.simpleIndex ht i)) (-(((1 : Aˣ)⁻¹ : Aˣ) : A)) *
-          x (t.simpleIndex ht i) ((1 : Aˣ) : A))⁻¹ := by
-    apply Subtype.ext
-    simp only [D.simpleCorootPoints_eq_weylElement_mul_inv, weylElement_def, x,
-      Subgroup.coe_mul, Subgroup.coe_inv]
-  rw [hword, E.simpleCorootPoints_eq_weylElement_mul_inv, weylElement_def, weylElement_def]
-  simp only [map_mul, map_inv, x, hpos, hneg]
+  simpa only [pow_one] using map_mk_simpleCorootPoints_eq_simpleCorootPoints_pow f 1 (pow_one _)
+    (fun u => by simpa using hpos (Multiplicative.ofAdd u))
+    (fun u => by simpa using hneg (Multiplicative.ofAdd u)) s
 
 variable
   (hpos : ∀ i u, f ⟨D.rootSubgroupPoints (t.simpleIndex ht i) A u,
@@ -130,20 +118,9 @@ theorem map_mk_torusPoints_fullWeightTorusRestriction
     f ⟨D.torusPoints A (D.fullWeightTorusRestriction A u),
       D.torusPoints_mem_elementarySubgroup_of_mem_range A _ ⟨u, rfl⟩⟩ =
       E.torusPoints A (E.fullWeightTorusRestriction A u) := by
-  have hprod : (⟨D.torusPoints A (D.fullWeightTorusRestriction A u),
-      D.torusPoints_mem_elementarySubgroup_of_mem_range A _ ⟨u, rfl⟩⟩ :
-        D.elementarySubgroup A) =
-      (List.ofFn fun i => (⟨D.simpleCorootPoints i A (u i),
-        D.simpleCorootPoints_mem_elementarySubgroup A i (u i)⟩ : D.elementarySubgroup A)).prod := by
-    apply Subtype.ext
-    simp only [Subgroup.val_list_prod, List.map_ofFn]
-    rw [D.torusPoints_fullWeightTorusRestriction_eq_prod_simpleCorootPoints]
-    rfl
-  rw [hprod, map_list_prod, List.map_ofFn,
-    E.torusPoints_fullWeightTorusRestriction_eq_prod_simpleCorootPoints]
-  congr 2
-  funext i
-  exact map_mk_simpleCorootPoints f i (hpos i) (hneg i) (u i)
+  simpa using map_mk_torusPoints_fullWeightTorusRestriction_torusPointMap_of_rootSubgroupPoints f id
+    1 (fun _ => 1) (fun _ => pow_one _) (fun i u => by simpa using hpos i (Multiplicative.ofAdd u))
+    (fun i u => by simpa using hneg i (Multiplicative.ofAdd u)) 1 (fun χ i => by simp) u
 
 /-- A homomorphism on the elementary subgroup matching both signs of every simple root agrees
 with restriction of characters at every actual torus point whose parameter extends to the full
