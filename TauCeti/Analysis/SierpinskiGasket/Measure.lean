@@ -14,8 +14,9 @@ public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.WordMass
 
 Let `K` be an attractor of the Sierpiński system and `μ` a self-similar probability measure on
 the plane with positive weights `p`, that is `μ = ∑ᵢ pᵢ (Fᵢ)_* μ`. For the weights `1/3` this is
-the measure `μ` of Kigami's analysis on the gasket, whose Laplacian divides by the masses of
-cells.
+the measure `μ` of Kigami's analysis on the gasket, whose Laplacian divides by the integrals
+`∫ ψ dμ` of the piecewise harmonic tent functions; these are computed from the cell masses and the
+splitting of integrals proved here.
 
 The coding map of the gasket is not injective, since a junction point has two addresses, so the
 first-level cells are not disjoint and the general results for disjoint images do not apply.
@@ -41,19 +42,6 @@ open MeasureTheory Set
 open scoped ENNReal
 
 namespace TauCeti.SierpinskiGasket
-
-/-- No point of the plane lies in all three first-level copies of the solid triangle: two of
-them meet only at their junction, and the three junctions are different. -/
-theorem exists_notMem_cellMap_image_convexHull (x : Plane) :
-    ∃ i, x ∉ cellMap i '' convexHull ℝ (range corner) := by
-  by_contra! h
-  obtain ⟨a, ha, rfl⟩ := h 0
-  obtain ⟨b, hb, hab⟩ := h 1
-  obtain ⟨c, hc, hac⟩ := h 2
-  have h1 := ((cellMap_eq_cellMap_iff (by decide) ha hb).1 hab.symm).1
-  have h2 := ((cellMap_eq_cellMap_iff (by decide) ha hc).1 hac.symm).1
-  have h12 := congrArg (fun z : Plane ↦ z 0) (h1.symm.trans h2)
-  norm_num at h12
 
 variable {K : Set Plane} {p : Fin 3 → ℝ≥0∞} {μ : Measure Plane}
 
@@ -83,8 +71,7 @@ theorem measure_wordMap_image (hK : sierpinskiIFS.IsAttractor K)
     (hμ : sierpinskiIFS.IsSelfSimilarMeasure p μ) (hp : ∀ i, 0 < p i) (w : List (Fin 3)) :
     μ (sierpinskiIFS.wordMap w '' K) = (w.map p).prod :=
   have := nullSingletonClass_of_isSelfSimilarMeasure hK hμ hp
-  hK.measure_wordMap_image_of_aedisjoint hμ fun _ _ hu hv ↦
-    aedisjoint_wordMap_image hK (hu.trans hv.symm)
+  hK.measure_wordMap_image_of_aedisjoint hμ fun _ ↦ aedisjoint_wordMap_image hK
 
 /-- For the self-similar measure with weights `1/3`, each cell of level `m` has mass `3^(-m)`. -/
 theorem measure_wordMap_image_eq_inv_three_pow (hK : sierpinskiIFS.IsAttractor K)

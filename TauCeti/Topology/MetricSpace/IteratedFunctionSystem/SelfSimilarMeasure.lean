@@ -68,6 +68,27 @@ public section
 open Filter Function Metric MeasureTheory Set Topology
 open scoped NNReal ENNReal
 
+namespace TauCeti
+
+/-- The integral against a finite weighted sum of image measures `∑ k, q k • μ.map (f k)` is the
+weighted sum of the integrals of the compositions `g ∘ f k` against `μ`. -/
+theorem integral_sum_smul_map {κ X E : Type*} [Fintype κ] [MeasurableSpace X]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure X} {q : κ → ℝ≥0∞} {f : κ → X → X}
+    (hf : ∀ k, AEMeasurable (f k) μ) {g : X → E} (hg : Integrable g (∑ k, q k • μ.map (f k))) :
+    ∫ x, g x ∂(∑ k, q k • μ.map (f k)) = ∑ k, (q k).toReal • ∫ x, g (f k x) ∂μ := by
+  have hint := integrable_finsetSum_measure.1 hg
+  rw [integral_finsetSum_measure hint]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  rw [integral_smul_measure]
+  -- A vanishing or infinite weight kills both sides; otherwise the image measure is integrable.
+  by_cases h0 : q k = 0
+  · simp [h0]
+  by_cases htop : q k = ⊤
+  · simp [htop]
+  rw [integral_map (hf k) ((integrable_smul_measure h0 htop).1 (hint k hk)).aestronglyMeasurable]
+
+end TauCeti
+
 namespace TauCeti.IFS
 
 variable {ι X : Type*} [MetricSpace X] [MeasurableSpace X]
@@ -258,18 +279,12 @@ private theorem integral_transfer [IsProbabilityMeasure μ] (hμ : F.IsSelfSimil
       Integrable (fun x ↦ g (f x)) ν :=
     Integrable.of_bound (hgc.comp hf).aestronglyMeasurable 1
       (ae_of_all _ fun x ↦ by simpa [Real.norm_eq_abs] using hg (f x))
-  have hint' (i : ι) : Integrable g (p i • μ.map (F i)) := by
-    refine (integrable_finsetSum_measure (s := Finset.univ)
-      (μ := fun i ↦ p i • μ.map (F i))).1 ?_ i (Finset.mem_univ i)
-    rw [hμ.sum_smul_map_eq]
-    exact hint μ continuous_id (f := id)
   conv_rhs => rw [← hμ.sum_smul_map_eq]
   unfold transfer
-  rw [integral_finsetSum_measure fun i _ ↦ hint' i, integral_finsetSum _ fun i _ ↦
-    (hint μ (F.continuous i)).const_mul _]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [integral_smul_measure, integral_map (F.continuous i).aemeasurable
-    hgc.aestronglyMeasurable, integral_const_mul, smul_eq_mul]
+  rw [integral_sum_smul_map (fun i ↦ (F.continuous i).aemeasurable)
+      (by rw [hμ.sum_smul_map_eq]; exact hint μ continuous_id (f := id)),
+    integral_finsetSum _ fun i _ ↦ (hint μ (F.continuous i)).const_mul _]
+  simp_rw [integral_const_mul, smul_eq_mul]
 
 /-- Against a self-similar probability measure, the integral of a bounded `1`-Lipschitz function
 differs from its `n`-th transfer at a point `x₀` by an amount tending to `0` with `n`. -/

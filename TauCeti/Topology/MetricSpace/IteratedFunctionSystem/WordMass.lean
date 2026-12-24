@@ -27,8 +27,8 @@ images under `F.wordMap w`, weighted by the products of the letter weights
 (`TauCeti.IFS.IsSelfSimilarMeasure.sum_smul_map_wordMap_eq`), and splits integrals against `μ`
 accordingly (`TauCeti.IFS.IsSelfSimilarMeasure.integral_eq_sum`).
 
-Pieces may also overlap, provided that the overlaps are negligible. If any two pieces of the same
-length meet in a null set, the mass of each piece is still exactly the product of its letter
+Pieces may also overlap, provided that the overlaps are negligible. If a piece meets every other
+piece of the same length in a null set, its mass is still exactly the product of its letter
 weights (`TauCeti.IFS.IsAttractor.measure_wordMap_image_of_aedisjoint`). For positive weights and
 maps injective on `K`, `μ` gives every point mass zero as soon as no point lies in all the
 first-level pieces (`TauCeti.IFS.IsAttractor.nullSingletonClass`); then pieces meeting in finitely
@@ -165,18 +165,9 @@ theorem integral_eq_sum {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (hμ : F.IsSelfSimilarMeasure p μ) (n : ℕ) {g : X → E} (hg : Integrable g μ) :
     ∫ x, g x ∂μ =
       ∑ w : Fin n → ι, (∏ k, p (w k)).toReal • ∫ x, g (F.wordMap (List.ofFn w) x) ∂μ := by
-  have hint := integrable_finsetSum_measure.1 ((hμ.sum_smul_map_wordMap_eq n).symm ▸ hg)
   conv_lhs => rw [← hμ.sum_smul_map_wordMap_eq n]
-  rw [integral_finsetSum_measure hint]
-  refine Finset.sum_congr rfl fun w hw ↦ ?_
-  rw [integral_smul_measure]
-  -- A vanishing or infinite weight kills both sides; otherwise the image measure is integrable.
-  by_cases h0 : (∏ k, p (w k)) = 0
-  · simp [h0]
-  by_cases htop : (∏ k, p (w k)) = ⊤
-  · simp [htop]
-  rw [integral_map (F.lipschitzWith_wordMap _).continuous.aemeasurable
-    ((integrable_smul_measure h0 htop).1 (hint w hw)).aestronglyMeasurable]
+  exact integral_sum_smul_map (fun w ↦ (F.lipschitzWith_wordMap _).continuous.aemeasurable)
+    (by rwa [hμ.sum_smul_map_wordMap_eq n])
 
 end IsSelfSimilarMeasure
 
@@ -186,9 +177,9 @@ namespace IsAttractor
 
 variable [IsProbabilityMeasure μ] {K : Set X}
 
-/-- **Self-similar measures without atoms.** Let `K` be an attractor of `F` and `μ` a self-similar
-probability measure with positive weights. If every map is injective on `K` and no point lies in
-all the first-level images of `K`, then `μ` gives every point mass zero. -/
+/-- **Self-similar measures vanish on points.** Let `K` be an attractor of `F` and `μ` a
+self-similar probability measure with positive weights. If every map is injective on `K` and no
+point lies in all the first-level images of `K`, then `μ` gives every point mass zero. -/
 theorem nullSingletonClass (hK : F.IsAttractor K) (hμ : F.IsSelfSimilarMeasure p μ)
     (hp : ∀ i, 0 < p i) (hinj : ∀ i, InjOn (F i) K) (hcov : ∀ x, ∃ i, x ∉ F i '' K) :
     NullSingletonClass μ := by
@@ -196,9 +187,7 @@ theorem nullSingletonClass (hK : F.IsAttractor K) (hμ : F.IsSelfSimilarMeasure 
   have hKc : μ Kᶜ = 0 :=
     (prob_compl_eq_zero_iff hK.isCompact.isClosed.measurableSet).2 (hK.measure_eq_one hμ)
   have hsum := hμ.sum_eq_one
-  have : Nonempty ι := by
-    by_contra h
-    simp [not_nonempty_iff.1 h] at hsum
+  have := hK.nonempty_index
   obtain ⟨i₀, hi₀⟩ := Finite.exists_min p
   have : Nonempty X := nonempty_of_isProbabilityMeasure μ
   -- `a` is the largest mass of a point; the invariance equation shows `a + p i₀ * a ≤ a`.
@@ -207,16 +196,11 @@ theorem nullSingletonClass (hK : F.IsAttractor K) (hμ : F.IsSelfSimilarMeasure 
   have hpre (i : ι) (x : X) : μ (F i ⁻¹' {x}) ≤ a := by
     have hs : (F i ⁻¹' {x} ∩ K).Subsingleton := fun y hy z hz ↦
       hinj i hy.2 hz.2 (hy.1.trans hz.1.symm)
-    calc μ (F i ⁻¹' {x}) ≤ μ (F i ⁻¹' {x} ∩ K) + μ (F i ⁻¹' {x} \ K) :=
-          measure_le_inter_add_sdiff μ _ K
-      _ = μ (F i ⁻¹' {x} ∩ K) := by
-          rw [measure_mono_null (fun y (hy : y ∈ F i ⁻¹' {x} \ K) ↦ (hy.2 : y ∈ Kᶜ)) hKc,
-            add_zero]
-      _ ≤ a := by
-          rcases hs.eq_empty_or_singleton with he | ⟨y, he⟩
-          · simp [he]
-          · rw [he]
-            exact le_iSup (fun x ↦ μ {x}) y
+    rw [← measure_inter_conull hKc]
+    rcases hs.eq_empty_or_singleton with he | ⟨y, he⟩
+    · simp [he]
+    · rw [he]
+      exact le_iSup (fun x ↦ μ {x}) y
   have hle (x : X) : μ {x} + p i₀ * a ≤ a := by
     obtain ⟨k, hk⟩ := hcov x
     have hsub : F k ⁻¹' {x} ⊆ Kᶜ := fun y hy hyK ↦ hk ⟨y, hyK, hy⟩
@@ -242,51 +226,39 @@ theorem nullSingletonClass (hK : F.IsAttractor K) (hμ : F.IsSelfSimilarMeasure 
     simpa [(hp i₀).ne'] using this
   exact ⟨fun x ↦ le_antisymm ((le_iSup (fun x ↦ μ {x}) x).trans h0.le) bot_le⟩
 
-/-- **Mass of word images with negligible overlaps.** If any two different word images of an
-attractor of the same length as `w` meet in a set of measure zero, then the mass of the word image
-of `w` is exactly the product of its letter weights. -/
+/-- **Mass of word images with negligible overlaps.** If the word image of `w` of an attractor
+meets every other word image of the same length in a set of measure zero, then its mass is exactly
+the product of its letter weights. -/
 theorem measure_wordMap_image_of_aedisjoint (hK : F.IsAttractor K)
     (hμ : F.IsSelfSimilarMeasure p μ) {w : List ι}
-    (hd : ∀ u v : List ι, u.length = w.length → v.length = w.length → u ≠ v →
-      AEDisjoint μ (F.wordMap u '' K) (F.wordMap v '' K)) :
+    (hd : ∀ v : List ι, v.length = w.length → v ≠ w →
+      AEDisjoint μ (F.wordMap v '' K) (F.wordMap w '' K)) :
     μ (F.wordMap w '' K) = (w.map p).prod := by
-  classical
-  obtain ⟨n, hn⟩ : ∃ n, w.length = n := ⟨_, rfl⟩
-  -- Words of length `n` are the tuples `Fin n → ι`.
-  have hofFn {u : List ι} (hu : u.length = n) : ∃ v : Fin n → ι, List.ofFn v = u :=
-    ⟨fun k ↦ u.get (Fin.cast hu.symm k), by rw [← List.ofFn_congr hu, List.ofFn_get]⟩
-  set c : (Fin n → ι) → Set X := fun v ↦ F.wordMap (List.ofFn v) '' K
-  have hmass (v : Fin n → ι) : ∏ k, p (v k) ≤ μ (c v) := by
-    simpa [c, List.map_ofFn, List.prod_ofFn] using hK.prod_le_measure_wordMap_image hμ (List.ofFn v)
-  have hU : μ (⋃ v, c v) = ∑ v, μ (c v) := by
-    rw [measure_iUnion₀ (fun v v' hvv' ↦ hd _ _ (by simp [hn]) (by simp [hn])
-        (List.ofFn_injective.ne hvv'))
-      (fun v ↦ (hK.isCompact.image
-        (F.lipschitzWith_wordMap _).continuous).isClosed.measurableSet.nullMeasurableSet),
-      tsum_fintype]
-  have hunion : μ (⋃ v, c v) = 1 := by
-    refine le_antisymm prob_le_one ((hK.measure_eq_one hμ).symm.le.trans (measure_mono ?_))
-    intro x hx
-    obtain ⟨u, hu, hxu⟩ := hK.exists_mem_wordMap_image hx n
-    obtain ⟨v, rfl⟩ := hofFn hu
-    exact Set.mem_iUnion.2 ⟨v, hxu⟩
-  have hsum : ∑ v, μ (c v) = ∑ v : Fin n → ι, ∏ k, p (v k) := by
-    rw [← hU, hunion]
-    simpa [hμ.sum_eq_one] using
-      (Finset.prod_univ_sum (fun _ : Fin n ↦ (Finset.univ : Finset ι)) fun _ i ↦ p i)
-  obtain ⟨v, rfl⟩ := hofFn hn
-  suffices μ (c v) = ∏ k, p (v k) by simpa [c, List.map_ofFn, List.prod_ofFn] using this
-  refine le_antisymm ?_ (hmass v)
-  -- The other words carry at least their weights, so this one carries at most its own.
-  have hfin : ∑ v' ∈ Finset.univ.erase v, μ (c v') ≠ ⊤ :=
-    ne_top_of_le_ne_top ENNReal.one_ne_top <| by
-      rw [← hunion, hU]
-      exact Finset.sum_le_sum_of_subset (Finset.erase_subset _ _)
-  refine (ENNReal.add_le_add_iff_right hfin).1 ?_
-  rw [Finset.add_sum_erase _ (fun v' ↦ μ (c v')) (Finset.mem_univ v), hsum,
-    ← Finset.add_sum_erase _ (fun v' ↦ ∏ k, p (v' k)) (Finset.mem_univ v)]
-  gcongr with v' _
-  exact hmass v'
+  have hKc : μ Kᶜ = 0 :=
+    (prob_compl_eq_zero_iff hK.isCompact.isClosed.measurableSet).2 (hK.measure_eq_one hμ)
+  have hc (v : List ι) : IsClosed (F.wordMap v '' K) :=
+    (hK.isCompact.image (F.lipschitzWith_wordMap v).continuous).isClosed
+  rw [hμ.measure_eq_sum_wordMap w.length (hc w).measurableSet, Fintype.sum_eq_single w.get,
+    List.ofFn_get]
+  · -- The piece of `w` pulls back to a set containing `K`, which has full mass.
+    rw [le_antisymm prob_le_one ((hK.measure_eq_one hμ).symm.le.trans
+      (measure_mono (subset_preimage_image _ _))), mul_one]
+    conv_rhs => rw [← List.ofFn_get w]
+    simp
+  -- Another piece meets the piece of `w` in a null set `N`, and its share of `N` is null.
+  intro v hv
+  have hne : List.ofFn v ≠ w := fun h ↦ hv (List.ofFn_injective (h.trans (List.ofFn_get w).symm))
+  set N := F.wordMap (List.ofFn v) '' K ∩ F.wordMap w '' K
+  have hN : μ N = 0 := hd _ (List.length_ofFn ..) hne
+  have hpull : (∏ k, p (v k)) * μ (F.wordMap (List.ofFn v) ⁻¹' N) = 0 := by
+    refine nonpos_iff_eq_zero.1 (le_of_le_of_eq ?_ hN)
+    rw [hμ.measure_eq_sum_wordMap w.length ((hc _).inter (hc w)).measurableSet]
+    exact Finset.single_le_sum (f := fun u : Fin w.length → ι ↦
+      (∏ k, p (u k)) * μ (F.wordMap (List.ofFn u) ⁻¹' N)) (fun _ _ ↦ zero_le) (Finset.mem_univ v)
+  refine nonpos_iff_eq_zero.1 (hpull ▸ ?_)
+  rw [← measure_inter_conull hKc]
+  gcongr
+  exact fun x hx ↦ ⟨mem_image_of_mem _ hx.2, hx.1⟩
 
 end IsAttractor
 
