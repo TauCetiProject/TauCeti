@@ -27,10 +27,11 @@ The depth is defined for every real model with corners `I`, without reference to
 *depth* `I.depthAt y` of a point `y` of the model vector space `E` is, when `E` is
 finite-dimensional, the codimension of the largest linear subspace contained in the positive
 tangent cone of `range I` at `y`. If `E` is infinite-dimensional then `finrank ℝ E = 0` and the
-depth is identically `0`, so the results below assume finite dimensionality. For the
-quadrant model `𝓡c n` it is the number of vanishing coordinates of `y`
-(`ModelWithCorners.depthAt_modelWithCornersEuclideanQuadrant`), and for the half-space model
-`𝓡∂ n` it is `1` on the boundary hyperplane and `0` elsewhere
+depth is identically `0`. So the results that describe the depth through the cone assume finite
+dimensionality, while chart invariance and diffeomorphism invariance hold in general, both depths
+being `0` in infinite dimension. For the quadrant model `𝓡c n` the depth is the number of vanishing
+coordinates of `y` (`ModelWithCorners.depthAt_modelWithCornersEuclideanQuadrant`), and for the
+half-space model `𝓡∂ n` it is `1` on the boundary hyperplane and `0` elsewhere
 (`ModelWithCorners.depthAt_modelWithCornersEuclideanHalfSpace`).
 
 The depth `I.depth x` of a point `x` of a manifold is the depth of its image in the preferred
