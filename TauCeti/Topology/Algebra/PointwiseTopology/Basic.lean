@@ -351,11 +351,21 @@ theorem continuous_conjugacyClass :
 conjugation action of a compact group is proper. -/
 instance instT2SpaceConjugacyClass [IsTopologicalGroup H] [CompactSpace H] [T2Space H] :
     T2Space (MonoidHom.ConjugacyClass M H) := by
-  -- `ConjAct H` carries no topology, so let `H` itself act; the orbits are the same.
+  -- `ConjAct H` carries no topology, so let `H` itself act through `ConjAct.toConjAct`.
   let : MulAction H (M →* H) := .compHom _ (ConjAct.toConjAct (G := H)).toMonoidHom
-  have : ContinuousSMul H (M →* H) := ⟨continuous_conjAct_smul⟩
+  have hsmul (h : H) (ρ : M →* H) : h • ρ = ConjAct.toConjAct h • ρ :=
+    MulAction.compHom_smul_def _ h ρ
+  have : ContinuousSMul H (M →* H) := ⟨by simpa only [hsmul] using continuous_conjAct_smul⟩
   have := properSMul_of_compactSpace H (M →* H)
-  exact t2Space_quotient_mulAction_of_properSMul (G := H) (X := M →* H)
+  -- The orbits of `H` are those of `ConjAct H`, since `ConjAct.toConjAct` is surjective.
+  have hrel : MulAction.orbitRel H (M →* H) = MulAction.orbitRel (ConjAct H) (M →* H) := by
+    ext ρ σ
+    simp only [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, hsmul]
+    exact ((ConjAct.toConjAct (G := H)).surjective.exists (p := (· • σ = ρ))).symm
+  -- `MonoidHom.ConjugacyClass M H` is by definition the quotient by the `ConjAct H` orbits.
+  change T2Space (Quotient (MulAction.orbitRel (ConjAct H) (M →* H)))
+  rw [← hrel]
+  infer_instance
 
 /-- The based action `φ • ρ = ρ ∘ φ⁻¹` of an automorphism of `M` is continuous on `M →* N`. -/
 instance instContinuousConstSMulMulAut {N : Type*} [Monoid N] [TopologicalSpace N] :

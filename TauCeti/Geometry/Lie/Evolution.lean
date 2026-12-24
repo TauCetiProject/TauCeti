@@ -321,10 +321,11 @@ theorem exists_pos_forall_rightEvolution_mem [T2Space G] [BoundarylessManifold I
     ∃ δ > 0, ∀ a : ℝ → E, ContDiff ℝ 1 a → ∀ s t : ℝ,
       |∫ u in s..t, ‖a u‖| < δ → rightEvolution I G a s t ∈ U := by
   have : ContMDiffMul I 2 G := ContMDiffMul.of_le (n := ∞) (by norm_num)
+  have : ContMDiffMul I 1 G := ContMDiffMul.of_le (n := ∞) (by simp)
   -- Follow a bump function `f` at `1` with support in `U` along the evolution.
   obtain ⟨f, -, hfU⟩ := (SmoothBumpFunction.nhds_basis_support (I := I) hU).mem_iff.1 hU
-  obtain ⟨C, hC₀, hC⟩ :=
-    exists_forall_norm_mvfderiv_mulRightInvariantVectorField_le f.contMDiff f.hasCompactSupport
+  obtain ⟨C, hC₀, hC⟩ := exists_forall_norm_mvfderiv_mulRightInvariantVectorField_le
+    (f.contMDiff.of_le (by simp)) f.hasCompactSupport
   refine ⟨(C + 1)⁻¹, by positivity, fun a ha s t hδ ↦ hfU ?_⟩
   set E' : ℝ → G := rightEvolution I G a s
   set f' : ℝ → ℝ := fun u ↦
