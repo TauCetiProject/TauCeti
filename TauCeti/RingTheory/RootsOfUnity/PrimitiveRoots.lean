@@ -116,7 +116,7 @@ if `X ^ n - 1` splits over `K`.
   `n ≠ 0`, exactly `n` elements have `n`-th power `1`.
 * `IsPrimitiveRoot.pow_mul_add_one_eq_neg_one_pow`: if `q²` is a primitive `l`-th root of unity
   with `l > 0`, then `q^(l(l+1)) = (-1)^(l+1)`.
-* `IsPrimitiveRoot.neg_one_pow_mul_pow_mul_sub_one`: under the same hypotheses,
+* `IsPrimitiveRoot.neg_one_pow_mul_pow_mul_sub_one_eq_neg_one`: under the same hypotheses,
   `(-1)^l q^(l(l-1)) = -1`.
 * `IsPrimitiveRoot.prod_range_pow_eq_neg_one_pow`: for a primitive `n`-th root of unity `ζ` in a
   domain with `0 < n`, the product of the `n`-th roots of unity is
@@ -299,7 +299,7 @@ theorem _root_.IsPrimitiveRoot.pow_mul_add_one_eq_neg_one_pow {q : R} {l : ℕ}
       hq.pow_eq_one, one_pow, (show Even (2 * k + 1 + 1) from ⟨k + 1, by ring⟩).neg_one_pow]
 
 /-- If `q²` is a primitive `l`-th root of unity with `l > 0`, then `(-1)^l q^(l(l-1)) = -1`. -/
-theorem _root_.IsPrimitiveRoot.neg_one_pow_mul_pow_mul_sub_one {q : R} {l : ℕ}
+theorem _root_.IsPrimitiveRoot.neg_one_pow_mul_pow_mul_sub_one_eq_neg_one {q : R} {l : ℕ}
     (hq : IsPrimitiveRoot (q ^ 2) l) (hl : 0 < l) : (-1) ^ l * q ^ (l * (l - 1)) = -1 := by
   have h : q ^ (l * (l - 1)) = (-1) ^ (l + 1) := by
     rw [← hq.pow_mul_add_one_eq_neg_one_pow hl, show l + 1 = l - 1 + 2 by omega, mul_add, pow_add,

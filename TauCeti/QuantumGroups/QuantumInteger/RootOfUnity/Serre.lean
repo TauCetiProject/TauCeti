@@ -86,7 +86,7 @@ private theorem sum_coeff (hq : IsPrimitiveRoot (q ^ 2) l) (hl : 0 < l) (s : ℕ
     have h4 : (-1 : K) ^ s = ((-1) ^ l) ^ m := by rw [← pow_mul, mul_comm l m, ← hs, ht0, add_zero]
     have h5 : (l : ℤ) * (l - 1) = (l * (l - 1) : ℕ) := by rw [Nat.cast_mul, Nat.cast_pred hl]
     rw [h3, h4, zpow_mul, zpow_natCast, ← mul_pow, h5, zpow_natCast,
-      hq.neg_one_pow_mul_pow_mul_sub_one hl]
+      hq.neg_one_pow_mul_pow_mul_sub_one_eq_neg_one hl]
     simp
   · rw [ite_eq_right fun h => ht0 (Nat.mod_eq_zero_of_dvd h),
       sum_neg_one_pow_mul_zpow_one_sub_mul_quantumBinomial hq₀ ht0, mul_zero]
