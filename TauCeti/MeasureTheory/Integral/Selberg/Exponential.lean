@@ -9,9 +9,9 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
-import Mathlib.Data.Nat.Choose.Cast
+import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Analysis.SpecialFunctions.Gamma.Quotient
-import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedByLimit
+import TauCeti.MeasureTheory.Integral.Lebesgue.ConvergenceFromBelow
 import TauCeti.MeasureTheory.Integral.Selberg.Basic
 
 /-!
@@ -67,23 +67,16 @@ private theorem setLIntegral_pi_ofReal_prod_mul {s : Set ℝ} (hs : MeasurableSe
     (G : (Fin n → ℝ) → ℝ) :
     ∫⁻ x in Set.univ.pi fun _ : Fin n ↦ s, ENNReal.ofReal ((∏ i, w (x i)) * G x) =
       ∫⁻ x, ENNReal.ofReal ((∏ i, s.indicator w (x i)) * G x) := by
+  classical
   rw [← lintegral_indicator (MeasurableSet.univ_pi fun _ ↦ hs)]
   refine lintegral_congr fun x ↦ ?_
-  by_cases hx : x ∈ Set.univ.pi fun _ : Fin n ↦ s
-  · rw [indicator_of_mem hx, Finset.prod_congr rfl fun i _ ↦ indicator_of_mem (hx i trivial) w]
-  · obtain ⟨i, hi⟩ : ∃ i, x i ∉ s := by simpa using hx
-    rw [indicator_of_notMem hx, Finset.prod_eq_zero (Finset.mem_univ i) (indicator_of_notMem hi w),
-      zero_mul, ENNReal.ofReal_zero]
+  simp only [indicator_apply, Fintype.prod_ite_zero, Set.mem_univ_pi, ite_mul, zero_mul,
+    apply_ite ENNReal.ofReal, ENNReal.ofReal_zero]
 
 private theorem measurable_abs_det_vandermonde_rpow (n : ℕ) (β : ℝ) :
     Measurable fun x : Fin n → ℝ ↦ |(vandermonde x).det| ^ β := by
   simp only [det_vandermonde]
   fun_prop
-
-private theorem prod_eq_pow_mul_prod {f g : Fin n → ℝ} {b : ℝ} (h : ∀ i, f i = b * g i) :
-    ∏ i, f i = b ^ n * ∏ i, g i := by
-  rw [Finset.prod_congr rfl fun i _ ↦ h i, Finset.prod_mul_distrib, Finset.prod_const,
-    Finset.card_univ, Fintype.card_fin]
 
 /-- Selberg's integral over `(0, N / c)ⁿ` with weight `x ^ (α - 1) (1 - c x / N) ^ N`. -/
 private theorem setLIntegral_laguerre_approx (hc : 0 < c) (hα : 0 < α) (hγ : 0 ≤ γ) (n : ℕ)
@@ -107,7 +100,8 @@ private theorem setLIntegral_laguerre_approx (hc : 0 < c) (hα : 0 < α) (hγ : 
       rw [sub_zero, add_sub_cancel_right, Real.rpow_natCast,
         show N / c - x i = N / c * (1 - c * x i / N) by field_simp, mul_pow]
       ring
-    rw [prod_eq_pow_mul_prod hfac, ← ENNReal.ofReal_mul (by positivity), ← mul_assoc, ← mul_assoc,
+    rw [Finset.prod_congr rfl fun i _ ↦ hfac i, ← Finset.pow_card_mul_prod, Finset.card_univ,
+      Fintype.card_fin, ← ENNReal.ofReal_mul (by positivity), ← mul_assoc, ← mul_assoc,
       Real.rpow_neg hr.le, ← Nat.cast_mul, Real.rpow_natCast, ← pow_mul, mul_comm N n,
       inv_mul_cancel₀ (by positivity), one_mul]
   simp only [hint]
@@ -213,10 +207,6 @@ theorem integral_laguerre_selberg (hc : 0 < c) (hα : 0 < α) (hγ : 0 ≤ γ) (
   refine mul_nonneg (Real.rpow_nonneg hc.le _) (Finset.prod_nonneg fun j _ ↦
     div_nonneg (mul_nonneg ?_ ?_) ?_) <;> exact (Real.Gamma_pos_of_pos (by positivity)).le
 
-private theorem sum_range_natCast (n : ℕ) :
-    ∑ j ∈ Finset.range n, (j : ℝ) = n * (n - 1) / 2 := by
-  rw [← Nat.cast_sum, Finset.sum_range_id, ← Nat.choose_two_right, Nat.cast_choose_two]
-
 /-- The powers of `2` and `M` that turn Selberg's integral over a symmetric interval into a
 product of convergent factors. -/
 private theorem two_rpow_mul_rpow_eq_prod {M : ℝ} (hM : 0 < M) (K γ : ℝ) (n : ℕ) :
@@ -230,7 +220,7 @@ private theorem two_rpow_mul_rpow_eq_prod {M : ℝ} (hM : 0 < M) (K γ : ℝ) (n
     congr 2 <;> ring
   simp only [hj]
   rw [Finset.prod_mul_distrib, ← Real.rpow_sum_of_pos hM, Finset.sum_sub_distrib, ← Finset.mul_sum,
-    sum_range_natCast, Finset.prod_const, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
+    Finset.sum_range_natCast, Finset.prod_const, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
     mul_comm (n : ℝ), Real.rpow_mul_natCast two_pos.le]
   congr 2
   ring
@@ -262,7 +252,8 @@ private theorem setLIntegral_mehta_approx (hc : 0 < c) (hγ : 0 ≤ γ) (n : ℕ
         rw [show (x i - -√R) * (√R - x i) = √R ^ 2 - x i ^ 2 by ring, Real.sq_sqrt hR0.le, hR]
         field_simp
       rw [add_sub_cancel_right, Real.rpow_natCast, Real.rpow_natCast, ← mul_pow, hsq, mul_pow]
-    rw [prod_eq_pow_mul_prod hfac, ← ENNReal.ofReal_mul (by positivity), ← mul_assoc, ← mul_assoc,
+    rw [Finset.prod_congr rfl fun i _ ↦ hfac i, ← Finset.pow_card_mul_prod, Finset.card_univ,
+      Fintype.card_fin, ← ENNReal.ofReal_mul (by positivity), ← mul_assoc, ← mul_assoc,
       Real.rpow_neg hR0.le, ← Nat.cast_mul, Real.rpow_natCast, ← pow_mul, mul_comm N n,
       inv_mul_cancel₀ (by positivity), one_mul]
   -- Collect the powers of `2`, `N` and `2 / c`.
@@ -323,7 +314,7 @@ theorem lintegral_mehta (hc : 0 < c) (hγ : 0 ≤ γ) (n : ℕ) :
         ((n + j - 1) * γ)).mul_const _))))).trans ?_
   have htwo : ∏ j ∈ Finset.range n, (2 : ℝ) ^ (-(j * γ)) = 2 ^ (-(γ * (n * (n - 1) / 2))) := by
     rw [← Real.rpow_sum_of_pos two_pos, Finset.sum_neg_distrib, ← Finset.sum_mul,
-      sum_range_natCast, mul_comm]
+      Finset.sum_range_natCast, mul_comm]
   rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, htwo, Finset.prod_const, Finset.card_range,
     Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast Real.pi_pos.le, Real.div_rpow two_pos.le hc.le,
     Real.rpow_add two_pos, Real.rpow_neg hc.le, Real.rpow_neg two_pos.le,

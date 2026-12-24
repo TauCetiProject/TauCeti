@@ -12,9 +12,12 @@ import Mathlib.FieldTheory.IsRealClosed.Real
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
 import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
 import TauCeti.FieldTheory.RealClosure.IVT
+import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.LinearAlgebra.Matrix.Determinant.Cauchy
+import TauCeti.Order.Fin.Interlacing
 import TauCeti.Probability.Distributions.Dirichlet.Density
 
 /-!
@@ -71,20 +74,37 @@ private def interlacingBox (a : Fin (n + 1) → ℝ) : Set (Fin n → ℝ) :=
 private def residue (a : Fin (n + 1) → ℝ) (x : Fin n → ℝ) (j : Fin (n + 1)) : ℝ :=
   ∏ i, (a j - x i) / (a j - a (j.succAbove i))
 
-private theorem sub_mul_sub_succAbove_pos (ha : StrictMono a) (hx : x ∈ interlacingBox a)
-    (j : Fin (n + 1)) (i : Fin n) : 0 < (a j - x i) / (a j - a (j.succAbove i)) := by
-  have hxi := hx i trivial
-  rcases Fin.castSucc_lt_or_lt_succ j i with h | h
-  · rw [Fin.succAbove_of_castSucc_lt _ _ h]
-    exact div_pos (by linarith [hxi.2, ha.monotone (Fin.castSucc_lt_iff_succ_le.1 h)])
-      (sub_pos.2 (ha h))
-  · rw [Fin.succAbove_of_lt_succ _ _ h]
-    exact div_pos_of_neg_of_neg (by linarith [hxi.1, ha.monotone (Fin.le_castSucc_iff.2 h)])
-      (sub_neg.2 (ha h))
+/-- An interlacing point strictly interlaces the nodes in the reversed order of `ℝ`, the convention
+of `TauCeti.Order.Fin.Interlacing`. -/
+private theorem interlacing_toDual (hx : x ∈ interlacingBox a) (i : Fin n) :
+    OrderDual.toDual (a i.succ) < OrderDual.toDual (x i) ∧
+      OrderDual.toDual (x i) < OrderDual.toDual (a i.castSucc) :=
+  ⟨(hx i trivial).2, (hx i trivial).1⟩
 
-private theorem residue_pos (ha : StrictMono a) (hx : x ∈ interlacingBox a) (j : Fin (n + 1)) :
-    0 < residue a x j :=
-  Finset.prod_pos fun i _ ↦ sub_mul_sub_succAbove_pos ha hx j i
+private theorem strictMono_of_mem_interlacingBox (hx : x ∈ interlacingBox a) : StrictMono x :=
+  strictAnti_toDual_comp_iff.1 (strictAnti_left_of_strictInterlacing (interlacing_toDual hx))
+
+private theorem ne_of_mem_interlacingBox (hx : x ∈ interlacingBox a) (j : Fin (n + 1))
+    (i : Fin n) : a j ≠ x i :=
+  ne_of_strictInterlacing (interlacing_toDual hx) i j
+
+private theorem prod_sub_succAbove_eq_eval_derivative_nodal (a : Fin (n + 1) → ℝ)
+    (j : Fin (n + 1)) : ∏ i, (a j - a (j.succAbove i)) =
+      (derivative (Lagrange.nodal univ a)).eval (a j) := by
+  rw [Lagrange.eval_nodal_derivative_eval_node_eq (Finset.mem_univ j), Lagrange.eval_nodal,
+    ← Fin.prod_univ_succAbove_eq_erase]
+
+/-- The residues are the Lagrange weights of `∏ᵢ (X - xᵢ)` at the nodes, which are positive when `x`
+interlaces the nodes. -/
+private theorem residue_pos (hx : x ∈ interlacingBox a) (j : Fin (n + 1)) :
+    0 < residue a x j := by
+  have h := Lagrange.nodalWeight_mul_eval_nodal_pos (x := fun j ↦ -a j) (y := fun i ↦ -x i)
+    (fun i ↦ ⟨neg_lt_neg (hx i trivial).2, neg_lt_neg (hx i trivial).1⟩) j
+  rw [Lagrange.nodalWeight, ← Fin.prod_univ_succAbove_eq_erase, Lagrange.eval_nodal,
+    ← Finset.prod_mul_distrib] at h
+  refine h.trans_eq (Finset.prod_congr rfl fun i _ ↦ ?_)
+  rw [neg_sub_neg, neg_sub_neg, ← neg_sub (a j), ← neg_sub (a j), inv_neg, neg_mul_neg,
+    inv_mul_eq_div]
 
 /-- The residues sum to `1`, the leading coefficient of `∏ᵢ (X - xᵢ)`. -/
 private theorem sum_residue (ha : Function.Injective a) (x : Fin n → ℝ) :
@@ -138,22 +158,15 @@ private theorem injOn_residue (ha : StrictMono a) :
 private theorem prod_sub_succAbove_mul_neg (ha : StrictMono a) (i : Fin n) :
     (∏ l, (a i.castSucc - a (i.castSucc.succAbove l))) *
       ∏ l, (a i.succ - a (i.succ.succAbove l)) < 0 := by
-  rw [← Finset.prod_mul_distrib, ← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
-  have h1 : a i.castSucc < a i.succ := ha i.castSucc_lt_succ
-  refine mul_neg_of_neg_of_pos ?_ (Finset.prod_pos fun l hl ↦ ?_)
-  · rw [Fin.succAbove_castSucc_self, Fin.succAbove_succ_self]
-    nlinarith
-  · rcases lt_or_gt_of_ne (Finset.ne_of_mem_erase hl) with h | h
-    · rw [Fin.succAbove_of_castSucc_lt _ _ (Fin.castSucc_lt_castSucc_iff.2 h),
-        Fin.succAbove_of_castSucc_lt _ _ ((Fin.castSucc_lt_castSucc_iff.2 h).trans
-          i.castSucc_lt_succ)]
-      exact mul_pos (sub_pos.2 (ha (Fin.castSucc_lt_castSucc_iff.2 h)))
-        (sub_pos.2 (ha ((Fin.castSucc_lt_castSucc_iff.2 h).trans i.castSucc_lt_succ)))
-    · rw [Fin.succAbove_of_lt_succ _ _ (i.castSucc_lt_succ.trans (Fin.succ_lt_succ_iff.2 h)),
-        Fin.succAbove_of_lt_succ _ _ (Fin.succ_lt_succ_iff.2 h)]
-      exact mul_pos_of_neg_of_neg
-        (sub_neg.2 (ha (i.castSucc_lt_succ.trans (Fin.succ_lt_succ_iff.2 h))))
-        (sub_neg.2 (ha (Fin.succ_lt_succ_iff.2 h)))
+  rw [prod_sub_succAbove_eq_eval_derivative_nodal, prod_sub_succAbove_eq_eval_derivative_nodal]
+  have h := mul_pos (Lagrange.neg_one_pow_mul_eval_derivative_nodal_pos_of_strictMono ha i.castSucc)
+    (Lagrange.neg_one_pow_mul_eval_derivative_nodal_pos_of_strictMono ha i.succ)
+  -- The two signs are `(-1) ^ (m + 1)` and `(-1) ^ m` for `m = n - (i + 1)`.
+  have hi : n + 1 - 1 - (i.castSucc : ℕ) = n + 1 - 1 - (i.succ : ℕ) + 1 := by
+    simp only [Fin.val_castSucc, Fin.val_succ]
+    omega
+  rwa [hi, pow_succ, mul_neg_one, mul_mul_mul_comm, neg_mul, ← mul_pow, neg_one_mul, neg_neg,
+    one_pow, neg_one_mul, neg_pos] at h
 
 /-- Every point of the open simplex is the residue vector of an interlacing point. -/
 private theorem exists_residue_eq (ha : StrictMono a) {w : Fin (n + 1) → ℝ} (hw : ∀ j, 0 < w j)
@@ -180,21 +193,16 @@ private theorem exists_residue_eq (ha : StrictMono a) {w : Fin (n + 1) → ℝ} 
     exact mul_neg_of_pos_of_neg (mul_pos (hw _) (hw _)) (prod_sub_succAbove_mul_neg ha i)
   choose x hx hx0 using hroot
   refine ⟨x, fun i _ ↦ hx i, ?_⟩
-  have hxinj : Function.Injective x := by
-    refine StrictMono.injective fun i l h ↦ ?_
-    linarith [(hx i).2, (hx l).1, ha.monotone (Fin.succ_le_castSucc_iff.2 h)]
+  have hxinj : Function.Injective x :=
+    (strictMono_of_mem_interlacingBox fun i _ ↦ hx i).injective
   have hPQ : P = ∏ i, (X - C (x i)) := by
     refine Polynomial.eq_of_degree_sub_lt_of_eval_index_eq univ hxinj.injOn ?_ fun i _ ↦ ?_
-    · rw [Finset.card_univ, Fintype.card_fin, Polynomial.degree_lt_iff_coeff_zero]
-      intro m hm
-      rcases hm.eq_or_lt with rfl | hm
-      · have h := (monic_prod_X_sub_C x univ).coeff_natDegree
-        rw [natDegree_finsetProd_X_sub_C_eq_card, Finset.card_univ, Fintype.card_fin] at h
-        rw [coeff_sub, hPcoeff, h, sub_self]
-      · rw [coeff_sub, coeff_eq_zero_of_degree_lt, coeff_eq_zero_of_degree_lt, sub_zero]
-        · rw [degree_prod]; simpa using hm
-        · refine hPdeg.trans_le ?_
-          simpa using mod_cast Nat.succ_le_of_lt hm
+    · have hP : P.IsMonicOfDegree n := (isMonicOfDegree_iff P n).2
+        ⟨natDegree_le_of_degree_le ((Lagrange.degree_interpolate_le _
+          ha.injective.injOn).trans_eq (by simp)), hPcoeff⟩
+      have hQ : (∏ i, (X - C (x i))).IsMonicOfDegree n :=
+        ⟨by simp, monic_prod_X_sub_C x univ⟩
+      simpa using hP.degree_sub_lt hQ
     · rw [hx0, eval_prod, Finset.prod_eq_zero (Finset.mem_univ i) (by simp)]
   funext j
   have h := hPeval j
@@ -206,12 +214,11 @@ private theorem exists_residue_eq (ha : StrictMono a) {w : Fin (n + 1) → ℝ} 
 private def residueJacobian (a : Fin (n + 1) → ℝ) (x : Fin n → ℝ) : Matrix (Fin n) (Fin n) ℝ :=
   of fun i l ↦ -residue a x i.succ * (a i.succ + -x l)⁻¹
 
-private theorem hasFDerivAt_residue (ha : StrictMono a) (hx : x ∈ interlacingBox a) :
+private theorem hasFDerivAt_residue (hx : x ∈ interlacingBox a) :
     HasFDerivAt (fun x (i : Fin n) ↦ residue a x i.succ)
       (residueJacobian a x).mulVecLin.toContinuousLinearMap x := by
   refine hasFDerivAt_pi'' fun i ↦ ?_
-  have hne (l : Fin n) : a i.succ - x l ≠ 0 := fun h ↦ by
-    simpa [h] using (sub_mul_sub_succAbove_pos ha hx i.succ l).ne'
+  have hne (l : Fin n) : a i.succ - x l ≠ 0 := sub_ne_zero.2 (ne_of_mem_interlacingBox hx _ l)
   have h := (HasFDerivAt.finsetProd (u := univ) (x := x)
     (g := fun l (x : Fin n → ℝ) ↦ (a i.succ - x l) / (a i.succ - a (i.succ.succAbove l)))
     (g' := fun l ↦ (a i.succ - a (i.succ.succAbove l))⁻¹ •
@@ -229,11 +236,11 @@ private theorem hasFDerivAt_residue (ha : StrictMono a) (hx : x ∈ interlacingB
   field_simp [hne l]
 
 /-- The Jacobian determinant of the residues, by Cauchy's determinant formula. -/
-private theorem abs_det_residueJacobian (ha : StrictMono a) (hx : x ∈ interlacingBox a) :
+private theorem abs_det_residueJacobian (hx : x ∈ interlacingBox a) :
     |(residueJacobian a x).det| = |(vandermonde x).det| * (|(vandermonde (a ∘ Fin.succ)).det| /
       ∏ i : Fin n, ∏ l, |a i.succ - a (i.succ.succAbove l)|) := by
-  have hne (i l : Fin n) : a i.succ + -x l ≠ 0 := fun h ↦ by
-    simpa [sub_eq_add_neg, h] using (sub_mul_sub_succAbove_pos ha hx i.succ l).ne'
+  have hne (i l : Fin n) : a i.succ + -x l ≠ 0 := by
+    simpa only [← sub_eq_add_neg] using sub_ne_zero.2 (ne_of_mem_interlacingBox hx i.succ l)
   have hne' : ∏ i : Fin n, ∏ l, |a i.succ + -x l| ≠ 0 :=
     Finset.prod_ne_zero_iff.2 fun i _ ↦ Finset.prod_ne_zero_iff.2 fun l _ ↦ abs_ne_zero.2 (hne i l)
   have h1 := det_mul_column (fun i : Fin n ↦ -residue a x i.succ)
@@ -311,12 +318,12 @@ private theorem abs_det_residueJacobian_mul (ha : StrictMono a) (hx : x ∈ inte
     abs_pos.2 (sub_ne_zero.2 (ha.injective.ne (Fin.succAbove_ne j i).symm))
   have hres (j : Fin (n + 1)) : residue a x j ^ (s j - 1) =
       (∏ i, |x i - a j| ^ (s j - 1)) / (∏ l, |a j - a (j.succAbove l)|) ^ (s j - 1) := by
-    rw [← abs_of_pos (residue_pos ha hx j), residue, Finset.abs_prod]
+    rw [← abs_of_pos (residue_pos hx j), residue, Finset.abs_prod]
     simp only [abs_div, Finset.prod_div_distrib]
     rw [Real.div_rpow (Finset.prod_nonneg fun _ _ ↦ abs_nonneg _) (hD j).le,
       ← Real.finsetProd_rpow _ _ fun _ _ ↦ abs_nonneg _]
     simp only [abs_sub_comm (a j) (x _)]
-  rw [abs_det_residueJacobian ha hx, abs_det_vandermonde_succ_div ha.injective,
+  rw [abs_det_residueJacobian hx, abs_det_vandermonde_succ_div ha.injective,
     Finset.prod_congr rfl fun j _ ↦ hres j, Finset.prod_div_distrib,
     ← prod_prod_succAbove_rpow_mul_abs_det ha.injective, Finset.prod_comm, mul_inv]
   ring
@@ -381,17 +388,17 @@ theorem lintegral_dixonAnderson (ha : StrictMono a)
       {w : Fin n → ℝ | (∀ i, 0 < w i) ∧ ∑ i, w i < 1} := by
     refine Subset.antisymm ?_ fun w hw ↦ ?_
     · rintro _ ⟨x, hx, rfl⟩
-      refine ⟨fun i ↦ residue_pos ha hx _, ?_⟩
+      refine ⟨fun i ↦ residue_pos hx _, ?_⟩
       have h := sum_residue ha.injective x
       rw [Fin.sum_univ_succ] at h
-      linarith [residue_pos ha hx 0]
+      linarith [residue_pos hx 0]
     · obtain ⟨x, hx, hxw⟩ := exists_residue_eq ha (w := Fin.cons (1 - ∑ i, w i) w)
         (Fin.cases (by simpa using hw.2) fun i ↦ by simpa using hw.1 i)
         (by simp [Fin.sum_univ_succ])
       exact ⟨x, hx, funext fun i ↦ by simp [hxw]⟩
   have hdir := lintegral_prod_rpow_mul_one_sub_sum_rpow hs
   rw [← himage, lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hbox
-    (fun x hx ↦ (hasFDerivAt_residue ha hx).hasFDerivWithinAt) (injOn_residue ha)] at hdir
+    (fun x hx ↦ (hasFDerivAt_residue hx).hasFDerivWithinAt) (injOn_residue ha)] at hdir
   have hcongr : ∀ x ∈ interlacingBox a,
       ENNReal.ofReal |((residueJacobian a x).mulVecLin.toContinuousLinearMap).det| *
         ENNReal.ofReal ((∏ i : Fin n, residue a x i.succ ^ (s i.succ - 1)) *

@@ -14,7 +14,9 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 If the functions `f i` converge almost everywhere to `g` and are eventually at most `g`, then
 their integrals converge to the integral of `g`. This is Fatou's lemma for the lower bound and
 monotonicity for the upper bound. No integrability is needed, and the family need not be monotone,
-so the statement complements both the dominated and the monotone convergence theorem.
+so the statement complements both the dominated and the monotone convergence theorem. On a countable
+space `TauCeti.tendsto_lintegral_countable_of_eventually_le` gives the same conclusion along an
+arbitrary filter.
 
 ## Main statements
 

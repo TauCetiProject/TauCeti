@@ -10,12 +10,14 @@ public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
+import TauCeti.Data.Fin.Tuple.Spacing
 import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Integral.Selberg.DixonAnderson
 import TauCeti.MeasureTheory.MeasurableSpace.StrictMono
+import TauCeti.Order.Fin.Interlacing
 import TauCeti.Probability.Distributions.OrderStatistic.Joint
 import TauCeti.Probability.Independence.InfinitePi
 
@@ -87,9 +89,17 @@ private theorem measurableSet_interlacingPairs (n : ℕ) :
   unfold interlacingPairs
   measurability
 
+/-- An interlacing pair strictly interlaces in the reversed order of `ℝ`, the convention of
+`TauCeti.Order.Fin.Interlacing`. -/
+private theorem interlacing_toDual {p : (Fin (n + 1) → ℝ) × (Fin n → ℝ)}
+    (hp : p ∈ interlacingPairs n) (l : Fin n) :
+    OrderDual.toDual (p.1 l.succ) < OrderDual.toDual (p.2 l) ∧
+      OrderDual.toDual (p.2 l) < OrderDual.toDual (p.1 l.castSucc) :=
+  ⟨(hp.2 l).2, (hp.2 l).1⟩
+
 private theorem strictMono_fst_of_mem {p : (Fin (n + 1) → ℝ) × (Fin n → ℝ)}
     (hp : p ∈ interlacingPairs n) : StrictMono p.1 :=
-  Fin.strictMono_iff_lt_succ.2 fun l ↦ (hp.2 l).1.trans (hp.2 l).2
+  strictAnti_toDual_comp_iff.1 (strictAnti_right_of_strictInterlacing (interlacing_toDual hp))
 
 private theorem mem_interlacingPairs_iff_left {x : Fin (n + 1) → ℝ} {y : Fin n → ℝ} :
     (x, y) ∈ interlacingPairs n ↔ x ∈ selbergChamber (n + 1) ∧
@@ -115,30 +125,16 @@ private theorem mem_interlacingPairs_iff_right {x : Fin (n + 1) → ℝ} {y : Fi
       Fin.snoc_castSucc, Fin.snoc_last]
     tauto
   rw [hbox]
-  refine ⟨fun h ↦ ⟨⟨fun i l hil ↦ ?_, fun i ↦ ?_⟩, h⟩, fun h ↦ h.2⟩
-  · exact (h.2 i).2.trans_le (((strictMono_fst_of_mem h).monotone
-      (Fin.succ_le_castSucc_iff.2 hil)).trans (h.2 l).1.le)
-  · have hx := (mem_interlacingPairs_iff_left.1 h).1.2
-    exact ⟨(hx _).1.trans (h.2 i).1, (h.2 i).2.trans (hx _).2⟩
+  refine ⟨fun h ↦ ⟨⟨strictAnti_toDual_comp_iff.1
+    (strictAnti_left_of_strictInterlacing (interlacing_toDual h)), fun i ↦ ?_⟩, h⟩, fun h ↦ h.2⟩
+  have hx := (mem_interlacingPairs_iff_left.1 h).1.2
+  exact ⟨(hx _).1.trans (h.2 i).1, (h.2 i).2.trans (hx _).2⟩
 
 private theorem strictMono_unitNodes {y : Fin n → ℝ} (hy : y ∈ selbergChamber n) :
     StrictMono (unitNodes y) := by
-  refine Fin.strictMono_iff_lt_succ.2 fun i ↦ ?_
-  rw [unitNodes, Fin.cons_succ]
-  induction i using Fin.cases with
-  | zero =>
-    rw [Fin.castSucc_zero, Fin.cons_zero]
-    generalize (0 : Fin (n + 1)) = j
-    induction j using Fin.lastCases with
-    | last => simp
-    | cast m => simpa using (hy.2 m).1
-  | succ l =>
-    rw [← Fin.succ_castSucc, Fin.cons_succ, Fin.snoc_castSucc]
-    have hl : l.castSucc < l.succ := l.castSucc_lt_succ
-    generalize l.succ = j at hl ⊢
-    induction j using Fin.lastCases with
-    | last => simpa using (hy.2 l).2
-    | cast m => simpa using hy.1 (Fin.castSucc_lt_castSucc_iff.1 hl)
+  have h := (tupleSpacings_pos_iff 0 1 y).2
+    ⟨hy.1, fun i ↦ (hy.2 i).1, fun i ↦ (hy.2 i).2, zero_lt_one⟩
+  simpa only [unitNodes, tupleSpacings_apply, sub_pos, ← Fin.strictMono_iff_lt_succ] using h
 
 /-- Integrating out the inner configuration of an interlacing pair. -/
 private theorem setLIntegral_inner {x : Fin (n + 1) → ℝ} (hx : StrictMono x) (hγ : 0 < γ) :
@@ -454,8 +450,8 @@ private theorem selberg_integrand_comp_affine (hab : a < b) (α β γ : ℝ) {y 
       Real.mul_rpow hr.le (sub_nonneg.2 (hy i trivial).2.le), Real.rpow_add hr]
     ring
   rw [Finset.prod_congr rfl fun i _ ↦ hfac i, abs_det_vandermonde_const_mul_add_rpow,
-    abs_of_pos hr, ← ENNReal.ofReal_mul (Real.rpow_nonneg hr.le _), Finset.prod_mul_distrib,
-    Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← Real.rpow_mul_natCast hr.le,
+    abs_of_pos hr, ← ENNReal.ofReal_mul (Real.rpow_nonneg hr.le _), ← Finset.pow_card_mul_prod,
+    Finset.card_univ, Fintype.card_fin, ← Real.rpow_mul_natCast hr.le,
     show (n : ℝ) * (α - 1 + (β - 1) + (n - 1) * γ) =
       (α - 1 + (β - 1)) * n + 2 * γ * (n * (n - 1) / 2) by ring, Real.rpow_add hr, selbergWeight]
   congr 1
