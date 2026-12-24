@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.Abelian
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.OfEnd
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # The symmetric algebra of a Lie module and its invariants
@@ -177,18 +178,15 @@ end Naturality
 
 /-- The **Lie invariants** `S(M)^L`: the elements of the symmetric algebra killed by the action of
 every element of `L`. -/
-noncomputable def lieInvariants : Subalgebra R S where
-  carrier := {p | ∀ x : L, lieModuleDerivation R L M x p = 0}
-  mul_mem' {p q} hp hq x := by simp [Derivation.leibniz, hp x, hq x]
-  add_mem' {p q} hp hq x := by simp [hp x, hq x]
-  algebraMap_mem' r x := (lieModuleDerivation R L M x).map_algebraMap r
+noncomputable def lieInvariants : Subalgebra R S :=
+  ⨅ x : L, (lieModuleDerivation R L M x).kerSubalgebra
 
 variable {R L M}
 
 /-- Membership in the invariants: `p` is killed by the action of every element of `L`. -/
 theorem mem_lieInvariants {p : S} :
-    p ∈ lieInvariants R L M ↔ ∀ x : L, lieModuleDerivation R L M x p = 0 :=
-  Iff.rfl
+    p ∈ lieInvariants R L M ↔ ∀ x : L, lieModuleDerivation R L M x p = 0 := by
+  simp [lieInvariants, Algebra.mem_iInf]
 
 /-- The invariants of `S(M)` are the vectors of the Lie module `S(M)` killed by `L`. -/
 theorem mem_lieInvariants_iff_mem_maxTrivSubmodule {p : S} :
