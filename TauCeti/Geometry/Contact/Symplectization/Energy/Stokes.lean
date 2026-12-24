@@ -36,8 +36,9 @@ map of the cylinder `ℝ × S¹`. The **action** of the loop `f(s, ·)` is `A(s)
   (`TauCeti.SmoothForm.ofReal_abs_pathIntegral_sub_le`). When the ω-energy is finite, `f^*dα` is
   integrable (`TauCeti.SmoothForm.integrableOn_omegaEnergyDensity_of_abs_le`), and then the action
   converges at both ends (`TauCeti.SmoothForm.exists_tendsto_pathIntegral`).
-* **Levi-flat case.** If `α` is closed, the action is constant
-  (`TauCeti.SmoothForm.pathIntegral_eq_of_isClosed`).
+* **Levi-flat case.** If `α` is closed, the density of `f^*dα` vanishes
+  (`TauCeti.SmoothForm.omegaEnergyDensity_mextDerivₗ_eq_zero_of_isClosed`), and the action is
+  constant (`TauCeti.pathIntegral_eq_of_mextDeriv_eq_zero`, in `Integration.Homotopy`).
 
 The energies take a field of candidate differentials. The field of an actual map `(a, f)` is
 `TauCeti.cylinderMapDeriv I a f`, with components the differentials of `a` and `f`. Along it, the
@@ -289,16 +290,6 @@ end Cylinder
 theorem omegaEnergyDensity_mextDerivₗ_eq_zero_of_isClosed (hα : α.IsClosed) (z : ℝ × ℝ) :
     (mextDerivₗ I 1 α).omegaEnergyDensity f (cylinderMapDeriv I a f) z = 0 := by
   simp [omegaEnergyDensity_cylinderMapDeriv, (isClosed_def α).1 hα]
-
-/-- For a closed one-form `α`, the action of the loops `f(s, ·)` does not depend on `s`. -/
-theorem pathIntegral_eq_of_isClosed (hα : α.IsClosed) (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 f)
-    (hpf : ∀ s, f (s, 1) = f (s, 0)) (s s' : ℝ) :
-    pathIntegral α.val (fun t ↦ f (s, t)) 0 1 = pathIntegral α.val (fun t ↦ f (s', t)) 0 1 := by
-  wlog hs : s ≤ s' generalizing s s'
-  · exact (this s' s (le_of_not_ge hs)).symm
-  have h := setIntegral_omegaEnergyDensity_mextDerivₗ α 0 hf hpf hs
-  simp only [omegaEnergyDensity_mextDerivₗ_eq_zero_of_isClosed hα, integral_zero] at h
-  exact (sub_eq_zero.1 h.symm).symm
 
 end SmoothForm
 

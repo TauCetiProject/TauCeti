@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Contact.Reeb
 public import TauCeti.Geometry.Contact.Symplectization.Energy.Stokes
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Homotopy
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path.Convergence
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path.IntegralCurve
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
@@ -607,7 +608,8 @@ theorem endEnergy_eq_of_isClosed (hα : α.IsClosed) (ha : ContDiff ℝ 1 a)
       ENNReal.ofReal (pathIntegral α.val (fun t ↦ f (s, t)) 0 1) := by
   have hA (l : Filter ℝ) : Tendsto (fun s ↦ pathIntegral α.val (fun t ↦ f (s, t)) 0 1) l
       (𝓝 (pathIntegral α.val (fun t ↦ f (s, t)) 0 1)) :=
-    tendsto_const_nhds.congr fun s' ↦ pathIntegral_eq_of_isClosed hα hf hpf s s'
+    tendsto_const_nhds.congr fun s' ↦ pathIntegral_eq_of_mextDeriv_eq_zero
+      (α.isSmoothForm.of_le (by simp)) ((isClosed_def α).1 hα) hf hpf s s'
   refine endEnergy_eq_ofReal_of_tendsto_atBot_atTop ha hf hpa hpf he0
     (fun z _ ↦ (omegaEnergyDensity_mextDerivₗ_eq_zero_of_isClosed hα z).ge) habot hatop (hA _)
 
