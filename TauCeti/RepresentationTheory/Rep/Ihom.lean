@@ -26,8 +26,8 @@ a projective representation `P` is projective (`Rep.projective_tensorObj`), that
 preserves projective objects (`Rep.preservesProjectiveObjects_tensorLeft`). For instance, twisting
 a projective representation by a one-dimensional representation keeps it projective.
 
-A module `N` with trivial action is the internal hom `Homₖ(k, N)` from the trivial representation
-`k` (`Rep.trivialIhomUnitIso`); an element `x` corresponds to the linear map `r ↦ r • x`.
+Every representation `A` is the internal hom `Homₖ(k, A)` from the trivial representation `k`
+(`Rep.ihomUnitIso`); an element `x` corresponds to the linear map `r ↦ r • x`.
 
 For a group homomorphism `f : G →* H`, an equivariant map `φ : A ⟶ Rep.res f B`,
 and a module `N` with trivial action, precomposition with `φ` gives an equivariant map
@@ -160,22 +160,28 @@ theorem pre_app_hom_apply {A B : Rep.{u} k G} (f : A ⟶ B) (M : Rep.{u} k G) (�
   simpa only [LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearMap.rTensor_tmul,
     TensorProduct.uncurry_apply, LinearMap.id_apply, LinearMap.flip_apply] using! hh
 
-section TrivialUnit
+/-- Every representation `A` is the internal hom `Homₖ(k, A)` from the trivial representation
+`k`. -/
+def ihomUnitIso (A : Rep.{u} k G) : A ≅ (Rep.ihom (Rep.trivial k G k)).obj A :=
+  (MonoidalClosed.unitNatIso (C := Rep.{u} k G)).app A
 
-variable (N : Type u) [AddCommGroup N] [Module k N]
-
-variable (k G) in
-/-- A module with trivial action is the internal hom from the trivial representation `k`. -/
-def trivialIhomUnitIso :
-    Rep.trivial k G N ≅ (Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N) :=
-  (MonoidalClosed.unitNatIso (C := Rep.{u} k G)).app (Rep.trivial k G N)
-
-/-- An element `x` corresponds to the linear map `r ↦ r • x`. -/
-theorem trivialIhomUnitIso_hom_apply (x : N) (r : k) :
-    DFunLike.coe (F := k →ₗ[k] N) ((trivialIhomUnitIso k G N).hom.hom x) r = r • x :=
+/-- Under `Rep.ihomUnitIso`, an element `x` corresponds to the linear map `r ↦ r • x`. -/
+@[simp↓]
+theorem ihomUnitIso_hom_apply (A : Rep.{u} k G) (x : A) (r : k) :
+    DFunLike.coe (F := k →ₗ[k] A) (A.ihomUnitIso.hom.hom x) r = r • x :=
+  -- `rfl` unfolds `MonoidalClosed.unitNatIso`, the conjugate of the left unitor under the identity
+  -- adjunction and `ihom.adjunction`. So its `hom` is the coevaluation `x ↦ (r ↦ r ⊗ₜ x)` followed
+  -- by the left unitor `r ⊗ₜ x ↦ r • x`, and both are given by these formulas in `Rep`.
   (rfl)
 
-end TrivialUnit
+/-- The inverse of `Rep.ihomUnitIso` evaluates a linear map `k →ₗ[k] A` at `1`. -/
+@[simp↓]
+theorem ihomUnitIso_inv_apply (A : Rep.{u} k G) (f : k →ₗ[k] A) :
+    A.ihomUnitIso.inv.hom f = f 1 := by
+  have h : (A.ihomUnitIso.hom.hom (f 1) : k →ₗ[k] A) = f :=
+    LinearMap.ext_ring ((ihomUnitIso_hom_apply A (f 1) 1).trans (one_smul _ _))
+  exact (congrArg (fun y ↦ A.ihomUnitIso.inv.hom y) h).symm.trans
+    (congrArg (fun φ : A ⟶ A ↦ φ.hom (f 1)) A.ihomUnitIso.hom_inv_id)
 
 end Monoidal
 

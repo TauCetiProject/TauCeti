@@ -73,14 +73,14 @@ def trivialCochainsDualIso :
     inhomogeneousCochains (Rep.trivial k G N) ≅
       (groupHomology.inhomogeneousChains (Rep.trivial k G k)).linearYonedaObj k
         (ModuleCat.of k N) :=
-  (cochainsFunctor k G).mapIso (Rep.trivialIhomUnitIso k G N) ≪≫
+  (cochainsFunctor k G).mapIso ((Rep.trivial k G N).ihomUnitIso) ≪≫
     (Rep.trivial k G k).inhomogeneousCochainsDualIso N
 
 /-- The duality for trivial coefficients is the duality for `Homₖ(k, N)` after the identification
 `N ≅ Homₖ(k, N)` on coefficients. -/
 theorem trivialCochainsDualIso_hom :
     (trivialCochainsDualIso k G N).hom =
-      cochainsMap (A := Rep.trivial k G N) (MonoidHom.id G) (Rep.trivialIhomUnitIso k G N).hom ≫
+      cochainsMap (A := Rep.trivial k G N) (MonoidHom.id G) ((Rep.trivial k G N).ihomUnitIso).hom ≫
         ((Rep.trivial k G k).inhomogeneousCochainsDualIso N).hom :=
   (rfl)
 
@@ -92,7 +92,7 @@ theorem trivialCochainsDualIso_hom_f_apply (n : ℕ) (κ : (Fin n → G) → N)
         (Y := ModuleCat.of k N) ((trivialCochainsDualIso k G N).hom.f n κ) c =
       c.sum (fun g r ↦ r • κ g) :=
   ((Rep.trivial k G k).inhomogeneousCochainsDualIso_hom_f_apply N n _ c).trans <|
-    Finsupp.sum_congr fun g _ ↦ Rep.trivialIhomUnitIso_hom_apply N (κ g) (c g)
+    Finsupp.sum_congr fun g _ ↦ (Rep.trivial k G N).ihomUnitIso_hom_apply (κ g) (c g)
 
 variable {k G N} in
 /-- The linear form of a cochain `κ` sends `r [g]` to `r • κ g`. -/
@@ -116,7 +116,7 @@ def cohomologyEvaluation (n : ℕ) :
     groupCohomology (Rep.trivial k G N) n →ₗ[k]
       (groupHomology (Rep.trivial k G k) n ⟶ ModuleCat.of k N) :=
   ((Rep.trivial k G k).groupCohomologyKronecker N n).comp
-    (map (A := Rep.trivial k G N) (MonoidHom.id G) (Rep.trivialIhomUnitIso k G N).hom n).hom
+    (map (A := Rep.trivial k G N) (MonoidHom.id G) ((Rep.trivial k G N).ihomUnitIso).hom n).hom
 
 variable {k G N}
 
@@ -127,12 +127,14 @@ theorem cohomologyEvaluation_eq_kronecker (n : ℕ) (x : groupCohomology (Rep.tr
         (ModuleCat.of k N) n (homologyMap (trivialCochainsDualIso k G N).hom n x) := by
   have hx : homologyMap (trivialCochainsDualIso k G N).hom n x =
       homologyMap ((Rep.trivial k G k).inhomogeneousCochainsDualIso N).hom n
-        (map (A := Rep.trivial k G N) (MonoidHom.id G) (Rep.trivialIhomUnitIso k G N).hom n x) := by
+        (map (A := Rep.trivial k G N) (MonoidHom.id G)
+          ((Rep.trivial k G N).ihomUnitIso).hom n x) := by
     rw [trivialCochainsDualIso_hom, homologyMap_comp]
     exact ConcreteCategory.comp_apply _ _ _
   have he : cohomologyEvaluation k G N n x =
       (Rep.trivial k G k).groupCohomologyKronecker N n
-        (map (A := Rep.trivial k G N) (MonoidHom.id G) (Rep.trivialIhomUnitIso k G N).hom n x) := by
+        (map (A := Rep.trivial k G N) (MonoidHom.id G)
+          ((Rep.trivial k G N).ihomUnitIso).hom n x) := by
     rw [cohomologyEvaluation]
     exact LinearMap.comp_apply _ _ _
   rw [he, hx]
@@ -164,7 +166,7 @@ private theorem cohomologyEvaluation_bijective {n : ℕ}
     (h : Function.Bijective ((Rep.trivial k G k).groupCohomologyKronecker N n)) :
     Function.Bijective (cohomologyEvaluation k G N n) := by
   rw [cohomologyEvaluation, LinearMap.coe_comp]
-  exact h.comp ((functor k G n).mapIso (Rep.trivialIhomUnitIso k G N)).toLinearEquiv.bijective
+  exact h.comp ((functor k G n).mapIso ((Rep.trivial k G N).ihomUnitIso)).toLinearEquiv.bijective
 
 /-- **Degree zero**: over every commutative ring, `H⁰(G, N) ⟶ Hom(H₀(G, k), N)` is bijective. -/
 theorem cohomologyEvaluation_bijective_zero :

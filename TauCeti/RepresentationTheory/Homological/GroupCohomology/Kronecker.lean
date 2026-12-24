@@ -182,6 +182,12 @@ theorem inhomogeneousCochainsDualIso_hom_f_apply (n : ℕ)
     ConcreteCategory.hom (X := (groupHomology.inhomogeneousChains A).X n)
         (Y := ModuleCat.of k N) ((A.inhomogeneousCochainsDualIso N).hom.f n κ) c =
       c.sum (fun g a ↦ DFunLike.coe (F := A →ₗ[k] N) (κ g) a) :=
+  -- The two left sides agree by definition. The second factor of `inhomogeneousCochainsDualIso` is
+  -- `linearYonedaFunctor` applied to `(inhomogeneousChainsIso A).op`, and this functor acts on a
+  -- cochain by precomposition with the chain map
+  -- (`TauCeti.ChainComplex.linearYonedaFunctor_map_f_hom_apply`, which holds by `rfl`). So the left
+  -- side is the cochain of the first factor at the chain `(inhomogeneousChainsIso A).hom.f n c`,
+  -- which is the left side of `inhomogeneousCochainsIhomIso_hom_f_apply`.
   A.inhomogeneousCochainsIhomIso_hom_f_apply N n κ c
 
 /-- The pairing of group cohomology with group homology is the Kronecker map of the complex of
