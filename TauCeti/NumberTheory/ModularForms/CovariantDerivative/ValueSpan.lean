@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Slope
-public import Mathlib.Analysis.Calculus.FDeriv.Linear
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.NumberTheory.ModularForms.Derivative
 public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.Analysis.Calculus.Deriv.Submodule
+public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
+import Mathlib.Analysis.Calculus.FDeriv.Linear
 
 /-!
 # Covariant derivatives in the actual value span
@@ -19,8 +20,9 @@ The actual value span of a function is the complex span of its range. This file 
 universal property and shows that derivatives computed intrinsically in a closed subspace agree
 with their ambient derivatives under inclusion. For upper-half-plane functions with
 finite-dimensional value span, normalized and Serre derivatives, including changing-weight
-chains, remain in that span. A representation whose action on each value is a scalar multiple of
-another value therefore restricts to the actual span, without an ambient spanning assumption.
+chains, remain in that span. Chains over the scalar weights k, k + 2, … agree with
+`serreIter`. A representation whose action on each value is a scalar multiple of another value
+therefore restricts to the actual span, without an ambient spanning assumption.
 Coordinates in any basis of the actual span are linearly independent.
 
 ## References
@@ -49,6 +51,10 @@ variable {α V : Type*} [AddCommMonoid V] [Module ℂ V]
 /-- The smallest complex subspace containing every value of `F`. -/
 def valueSpan (F : α → V) : Submodule ℂ V :=
   Submodule.span ℂ (Set.range F)
+
+/-- The actual value span is the complex span of the range. -/
+theorem valueSpan_def (F : α → V) : valueSpan F = Submodule.span ℂ (Set.range F) := by
+  simp only [valueSpan]
 
 /-- Every value of a function belongs to its value span. -/
 @[simp]
@@ -112,73 +118,31 @@ theorem vectorSerreDerivative_eq_serreDerivative (k : ℂ) (F : ℍ → ℂ) :
   simp [vectorSerreDerivative, vectorNormalizedDerivOfComplex,
     Derivative.serreDerivative, Derivative.normalizedDerivOfComplex, smul_eq_mul]
 
-/-- A continuous linear functional commutes with the vector-valued normalized derivative at a
+/-- A continuous linear map commutes with the vector-valued normalized derivative at a
 point where the ambient function is differentiable. -/
 theorem _root_.ContinuousLinearMap.map_vectorNormalizedDerivOfComplex
-    (l : V →L[ℂ] ℂ) (F : ℍ → V) (τ : ℍ)
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+    (l : V →L[ℂ] W) (F : ℍ → V) (τ : ℍ)
     (hF : DifferentiableAt ℂ (F ∘ UpperHalfPlane.ofComplex) (τ : ℂ)) :
     l (vectorNormalizedDerivOfComplex F τ) =
-      Derivative.normalizedDerivOfComplex (l ∘ F) τ := by
+      vectorNormalizedDerivOfComplex (l ∘ F) τ := by
   have hderiv : l (deriv (F ∘ UpperHalfPlane.ofComplex) (τ : ℂ)) =
       deriv ((l ∘ F) ∘ UpperHalfPlane.ofComplex) (τ : ℂ) := by
-    change l ((fderiv ℂ (F ∘ UpperHalfPlane.ofComplex) (τ : ℂ)) 1) =
-      (fderiv ℂ (l ∘ (F ∘ UpperHalfPlane.ofComplex)) (τ : ℂ)) 1
-    rw [l.fderiv_comp_left hF]
-    rfl
-  rw [vectorNormalizedDerivOfComplex_apply, Derivative.normalizedDerivOfComplex]
-  rw [map_smul, hderiv]
-  exact smul_eq_mul _ _
+    simpa only [Function.comp_def] using
+      (l.hasFDerivAt.comp_hasDerivAt (τ : ℂ) hF.hasDerivAt).deriv.symm
+  simp only [vectorNormalizedDerivOfComplex_apply, map_smul, hderiv]
 
-/-- A continuous linear functional commutes with the vector-valued Serre derivative at a point
+/-- A continuous linear map commutes with the vector-valued Serre derivative at a point
 where the ambient function is differentiable. -/
 theorem _root_.ContinuousLinearMap.map_vectorSerreDerivative
-    (l : V →L[ℂ] ℂ) (k : ℂ) (F : ℍ → V) (τ : ℍ)
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+    (l : V →L[ℂ] W) (k : ℂ) (F : ℍ → V) (τ : ℍ)
     (hF : DifferentiableAt ℂ (F ∘ UpperHalfPlane.ofComplex) (τ : ℂ)) :
-    l (vectorSerreDerivative k F τ) = Derivative.serreDerivative k (l ∘ F) τ := by
-  rw [vectorSerreDerivative_apply, map_sub,
-    ContinuousLinearMap.map_vectorNormalizedDerivOfComplex l F τ hF]
-  simp [Derivative.serreDerivative, Function.comp_def, map_smul]
+    l (vectorSerreDerivative k F τ) = vectorSerreDerivative k (l ∘ F) τ := by
+  simp only [vectorSerreDerivative_apply, map_sub, map_smul,
+    l.map_vectorNormalizedDerivOfComplex F τ hF, Function.comp_apply]
 
 end AnalyticOperators
-
-section ClosedSubspaceDerivative
-
-variable {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-
-/-- The derivative of a function whose range lies in a closed subspace remains in that subspace. -/
-theorem deriv_mem_of_forall_mem (U : Submodule 𝕜 F) (hU : IsClosed (U : Set F))
-    {f : 𝕜 → F} (hf : ∀ x, f x ∈ U) (x : 𝕜) : deriv f x ∈ U := by
-  refine (closure_minimal ?_ hU)
-    (range_deriv_subset_closure_span_image f dense_univ (Set.mem_range_self x))
-  exact Submodule.span_le.mpr fun y ⟨z, _, hz⟩ ↦ hz ▸ hf z
-
-/-- A derivative computed in a closed subspace has the ambient derivative as its value. -/
-private theorem hasDerivAt_submodule (U : Submodule 𝕜 F) (hU : IsClosed (U : Set F))
-    (g : 𝕜 → U) (x : 𝕜)
-    (hg : DifferentiableAt 𝕜 (fun z ↦ (g z : F)) x) :
-    HasDerivAt g
-      ⟨deriv (fun z ↦ (g z : F)) x,
-        deriv_mem_of_forall_mem U hU (fun z ↦ (g z).property) x⟩ x := by
-  rw [hasDerivAt_iff_tendsto_slope, tendsto_subtype_rng]
-  refine hg.hasDerivAt.tendsto_slope.congr' ?_
-  filter_upwards with y
-  simp [slope_def_module]
-
-/-- Inclusion of a closed subspace commutes with the derivative. -/
-theorem coe_deriv_submodule (U : Submodule 𝕜 F) (hU : IsClosed (U : Set F))
-    (g : 𝕜 → U) (x : 𝕜) :
-    ((deriv g x : U) : F) = deriv (fun z ↦ (g z : F)) x := by
-  by_cases hg : DifferentiableAt 𝕜 (fun z ↦ (g z : F)) x
-  · exact congrArg Subtype.val (hasDerivAt_submodule U hU g x hg).deriv
-  · have hg' : ¬DifferentiableAt 𝕜 g x := by
-      intro h
-      apply hg
-      simpa [Function.comp_def] using U.subtypeL.comp_differentiableAt h
-    simp [deriv_zero_of_not_differentiableAt hg,
-      deriv_zero_of_not_differentiableAt hg']
-
-end ClosedSubspaceDerivative
 
 section ClosedValueSpan
 
@@ -188,41 +152,40 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 span. -/
 theorem deriv_mem_valueSpan (F : ℍ → V) [FiniteDimensional ℂ (valueSpan F)] (τ : ℍ) :
     deriv (F ∘ UpperHalfPlane.ofComplex) (τ : ℂ) ∈ valueSpan F :=
-  deriv_mem_of_forall_mem (valueSpan F) (valueSpan F).isClosed_of_finiteDimensional
+  (valueSpan F).deriv_mem_of_forall_mem (valueSpan F).isClosed_of_finiteDimensional
     (fun z ↦ mem_valueSpan F (UpperHalfPlane.ofComplex z)) τ
 
 /-- The vector-valued normalized derivative stays in every closed subspace containing the range. -/
-theorem vectorNormalizedDerivOfComplex_mem_of_forall_mem (U : Submodule ℂ V) (F : ℍ → V)
-    (hU : IsClosed (U : Set V)) (hF : ∀ τ, F τ ∈ U) (τ : ℍ) :
+theorem _root_.Submodule.vectorNormalizedDerivOfComplex_mem_of_forall_mem (U : Submodule ℂ V)
+    (F : ℍ → V) (hU : IsClosed (U : Set V)) (hF : ∀ τ, F τ ∈ U) (τ : ℍ) :
     vectorNormalizedDerivOfComplex F τ ∈ U :=
-  U.smul_mem _ (deriv_mem_of_forall_mem U hU
+  U.smul_mem _ (U.deriv_mem_of_forall_mem hU
     (fun z ↦ hF (UpperHalfPlane.ofComplex z)) τ)
 
 /-- The vector-valued Serre derivative stays in every closed subspace containing the range. -/
-theorem vectorSerreDerivative_mem_of_forall_mem (U : Submodule ℂ V) (k : ℂ) (F : ℍ → V)
-    (hU : IsClosed (U : Set V)) (hF : ∀ τ, F τ ∈ U) (τ : ℍ) :
+theorem _root_.Submodule.vectorSerreDerivative_mem_of_forall_mem (U : Submodule ℂ V)
+    (k : ℂ) (F : ℍ → V) (hU : IsClosed (U : Set V)) (hF : ∀ τ, F τ ∈ U) (τ : ℍ) :
     vectorSerreDerivative k F τ ∈ U :=
-  U.sub_mem (vectorNormalizedDerivOfComplex_mem_of_forall_mem U F hU hF τ)
+  U.sub_mem (U.vectorNormalizedDerivOfComplex_mem_of_forall_mem F hU hF τ)
     (U.smul_mem _ (hF τ))
 
 /-- The normalized derivative lies in the finite-dimensional actual value span. -/
 theorem vectorNormalizedDerivOfComplex_mem_valueSpan (F : ℍ → V)
     [FiniteDimensional ℂ (valueSpan F)] (τ : ℍ) :
     vectorNormalizedDerivOfComplex F τ ∈ valueSpan F :=
-  vectorNormalizedDerivOfComplex_mem_of_forall_mem (valueSpan F) F
+  (valueSpan F).vectorNormalizedDerivOfComplex_mem_of_forall_mem F
     (valueSpan F).isClosed_of_finiteDimensional (mem_valueSpan F) τ
 
 /-- The Serre derivative lies in the finite-dimensional actual value span. -/
 theorem vectorSerreDerivative_mem_valueSpan (k : ℂ) (F : ℍ → V)
     [FiniteDimensional ℂ (valueSpan F)] (τ : ℍ) :
     vectorSerreDerivative k F τ ∈ valueSpan F :=
-  vectorSerreDerivative_mem_of_forall_mem (valueSpan F) k F
+  (valueSpan F).vectorSerreDerivative_mem_of_forall_mem k F
     (valueSpan F).isClosed_of_finiteDimensional (mem_valueSpan F) τ
 
 /-- Iterated vector-valued Serre derivatives, allowing the weight to change at every step. -/
-def vectorSerreDerivativeChain : List ℂ → (ℍ → V) → (ℍ → V)
-  | [], F => F
-  | k :: ks, F => vectorSerreDerivativeChain ks (vectorSerreDerivative k F)
+def vectorSerreDerivativeChain (ks : List ℂ) (F : ℍ → V) : ℍ → V :=
+  ks.foldl (fun G k ↦ vectorSerreDerivative k G) F
 
 /-- The empty Serre derivative chain is the initial function. -/
 @[simp]
@@ -237,45 +200,60 @@ theorem vectorSerreDerivativeChain_cons (k : ℂ) (ks : List ℂ) (F : ℍ → V
       vectorSerreDerivativeChain ks (vectorSerreDerivative k F) := by
   simp [vectorSerreDerivativeChain]
 
+/-- A concatenated chain first applies the derivatives in the initial list of weights. -/
+theorem vectorSerreDerivativeChain_append (ks ls : List ℂ) (F : ℍ → V) :
+    vectorSerreDerivativeChain (ks ++ ls) F =
+      vectorSerreDerivativeChain ls (vectorSerreDerivativeChain ks F) := by
+  simp only [vectorSerreDerivativeChain, List.foldl_append]
+
+/-- The scalar chain whose weights increase by two agrees with the Serre derivative iterate. -/
+theorem vectorSerreDerivativeChain_eq_serreIter (k : ℤ) (j : ℕ) (F : ℍ → ℂ) :
+    vectorSerreDerivativeChain ((List.range j).map fun i : ℕ ↦ ((k + 2 * (i : ℤ) : ℤ) : ℂ)) F =
+      serreIter k j F := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    simp only [List.range_succ, List.map_append, List.map_cons, List.map_nil,
+      vectorSerreDerivativeChain_append, vectorSerreDerivativeChain_cons,
+      vectorSerreDerivativeChain_nil, ih, vectorSerreDerivative_eq_serreDerivative, serreIter_succ]
+
 /-- A changing-weight covariant derivative chain stays in every closed subspace containing the
 values of its initial function. -/
-theorem vectorSerreDerivativeChain_mem_of_forall_mem (U : Submodule ℂ V) (ks : List ℂ)
-    (F : ℍ → V) (hU : IsClosed (U : Set V)) (hF : ∀ τ, F τ ∈ U) (τ : ℍ) :
+theorem _root_.Submodule.vectorSerreDerivativeChain_mem_of_forall_mem (U : Submodule ℂ V)
+    (ks : List ℂ) (F : ℍ → V) (hU : IsClosed (U : Set V)) (hF : ∀ τ, F τ ∈ U) (τ : ℍ) :
     vectorSerreDerivativeChain ks F τ ∈ U := by
   induction ks generalizing F with
   | nil => exact hF τ
   | cons k _ ih =>
       exact ih (vectorSerreDerivative k F)
-        (vectorSerreDerivative_mem_of_forall_mem U k F hU hF)
+        (U.vectorSerreDerivative_mem_of_forall_mem k F hU hF)
 
 /-- Every changing-weight covariant derivative chain stays in the finite-dimensional actual value
 span. -/
 theorem vectorSerreDerivativeChain_mem_valueSpan (ks : List ℂ) (F : ℍ → V)
     [FiniteDimensional ℂ (valueSpan F)] (τ : ℍ) :
     vectorSerreDerivativeChain ks F τ ∈ valueSpan F :=
-  vectorSerreDerivativeChain_mem_of_forall_mem (valueSpan F) ks F
+  (valueSpan F).vectorSerreDerivativeChain_mem_of_forall_mem ks F
     (valueSpan F).isClosed_of_finiteDimensional (mem_valueSpan F) τ
 
 /-- Inclusion of a closed subspace commutes with the vector-valued normalized derivative. -/
-theorem coe_vectorNormalizedDerivOfComplex_submodule (U : Submodule ℂ V)
+theorem _root_.Submodule.coe_vectorNormalizedDerivOfComplex (U : Submodule ℂ V)
     (hU : IsClosed (U : Set V)) (G : ℍ → U) (τ : ℍ) :
     ((vectorNormalizedDerivOfComplex G τ : U) : V) =
       vectorNormalizedDerivOfComplex (fun z ↦ (G z : V)) τ := by
-  simp only [vectorNormalizedDerivOfComplex, Submodule.coe_smul_of_tower]
-  change _ = _ • deriv (fun z ↦ (G (UpperHalfPlane.ofComplex z) : V)) (τ : ℂ)
-  rw [coe_deriv_submodule U hU (G ∘ UpperHalfPlane.ofComplex) (τ : ℂ)]
-  rfl
+  simp only [vectorNormalizedDerivOfComplex, Submodule.coe_smul_of_tower,
+    U.coe_deriv hU, Function.comp_def]
 
 /-- Inclusion of a closed subspace commutes with the vector-valued Serre derivative. -/
-theorem coe_vectorSerreDerivative_submodule (U : Submodule ℂ V)
+theorem _root_.Submodule.coe_vectorSerreDerivative (U : Submodule ℂ V)
     (hU : IsClosed (U : Set V)) (k : ℂ) (G : ℍ → U) (τ : ℍ) :
     ((vectorSerreDerivative k G τ : U) : V) =
       vectorSerreDerivative k (fun z ↦ (G z : V)) τ := by
   simp only [vectorSerreDerivative, Submodule.coe_sub, Submodule.coe_smul_of_tower,
-    coe_vectorNormalizedDerivOfComplex_submodule U hU G τ]
+    U.coe_vectorNormalizedDerivOfComplex hU G τ]
 
 /-- Inclusion of a closed subspace commutes with every changing-weight Serre derivative chain. -/
-theorem coe_vectorSerreDerivativeChain_submodule (U : Submodule ℂ V)
+theorem _root_.Submodule.coe_vectorSerreDerivativeChain (U : Submodule ℂ V)
     (hU : IsClosed (U : Set V)) (ks : List ℂ) (G : ℍ → U) (τ : ℍ) :
     ((vectorSerreDerivativeChain ks G τ : U) : V) =
       vectorSerreDerivativeChain ks (fun z ↦ (G z : V)) τ := by
@@ -285,44 +263,46 @@ theorem coe_vectorSerreDerivativeChain_submodule (U : Submodule ℂ V)
       rw [vectorSerreDerivativeChain_cons, vectorSerreDerivativeChain_cons,
         ih (vectorSerreDerivative k G)]
       exact congrArg (fun H : ℍ → V ↦ vectorSerreDerivativeChain ks H τ) <| funext fun z ↦
-        coe_vectorSerreDerivative_submodule U hU k G z
+        U.coe_vectorSerreDerivative hU k G z
 
-/-- Inclusion of the actual value span commutes with the ordinary derivative. -/
+/-- Inclusion of the finite-dimensional actual value span commutes with the ordinary derivative.
+-/
 @[simp]
 theorem coe_deriv_toValueSpan (F : ℍ → V) [FiniteDimensional ℂ (valueSpan F)] (τ : ℍ) :
     ((deriv (toValueSpan F ∘ UpperHalfPlane.ofComplex) (τ : ℂ) : valueSpan F) : V) =
       deriv (F ∘ UpperHalfPlane.ofComplex) (τ : ℂ) := by
-  change _ = deriv (fun z ↦ F (UpperHalfPlane.ofComplex z)) (τ : ℂ)
-  simpa only [Function.comp_apply, coe_toValueSpan] using coe_deriv_submodule (valueSpan F)
-    (valueSpan F).isClosed_of_finiteDimensional
-    (toValueSpan F ∘ UpperHalfPlane.ofComplex) (τ : ℂ)
+  simpa only [Function.comp_def, coe_toValueSpan] using
+    (valueSpan F).coe_deriv (valueSpan F).isClosed_of_finiteDimensional
+      (toValueSpan F ∘ UpperHalfPlane.ofComplex) (τ : ℂ)
 
-/-- Inclusion of the actual value span commutes with the normalized derivative. -/
+/-- Inclusion of the finite-dimensional actual value span commutes with the normalized
+derivative. -/
 @[simp]
 theorem coe_vectorNormalizedDerivOfComplex_toValueSpan (F : ℍ → V)
     [FiniteDimensional ℂ (valueSpan F)] (τ : ℍ) :
     ((vectorNormalizedDerivOfComplex (toValueSpan F) τ : valueSpan F) : V) =
       vectorNormalizedDerivOfComplex F τ := by
-  simpa only [coe_toValueSpan] using coe_vectorNormalizedDerivOfComplex_submodule
-    (valueSpan F) (valueSpan F).isClosed_of_finiteDimensional (toValueSpan F) τ
+  simpa only [coe_toValueSpan] using (valueSpan F).coe_vectorNormalizedDerivOfComplex
+    (valueSpan F).isClosed_of_finiteDimensional (toValueSpan F) τ
 
-/-- Inclusion of the actual value span commutes with the Serre derivative. -/
+/-- Inclusion of the finite-dimensional actual value span commutes with the Serre derivative. -/
 @[simp]
 theorem coe_vectorSerreDerivative_toValueSpan (k : ℂ) (F : ℍ → V)
     [FiniteDimensional ℂ (valueSpan F)] (τ : ℍ) :
     ((vectorSerreDerivative k (toValueSpan F) τ : valueSpan F) : V) =
       vectorSerreDerivative k F τ := by
-  simpa only [coe_toValueSpan] using coe_vectorSerreDerivative_submodule
-    (valueSpan F) (valueSpan F).isClosed_of_finiteDimensional k (toValueSpan F) τ
+  simpa only [coe_toValueSpan] using (valueSpan F).coe_vectorSerreDerivative
+    (valueSpan F).isClosed_of_finiteDimensional k (toValueSpan F) τ
 
-/-- Inclusion of the actual value span commutes with a changing-weight derivative chain. -/
+/-- Inclusion of the finite-dimensional actual value span commutes with a changing-weight
+derivative chain. -/
 @[simp]
 theorem coe_vectorSerreDerivativeChain_toValueSpan (ks : List ℂ) (F : ℍ → V)
     [FiniteDimensional ℂ (valueSpan F)] (τ : ℍ) :
     ((vectorSerreDerivativeChain ks (toValueSpan F) τ : valueSpan F) : V) =
       vectorSerreDerivativeChain ks F τ := by
-  simpa only [coe_toValueSpan] using coe_vectorSerreDerivativeChain_submodule
-    (valueSpan F) (valueSpan F).isClosed_of_finiteDimensional ks (toValueSpan F) τ
+  simpa only [coe_toValueSpan] using (valueSpan F).coe_vectorSerreDerivativeChain
+    (valueSpan F).isClosed_of_finiteDimensional ks (toValueSpan F) τ
 
 end ClosedValueSpan
 
@@ -340,7 +320,7 @@ theorem span_range_toValueSpan (F : α → V) :
 
 /-- The coordinate functions associated with a basis of the actual value span are linearly
 independent. -/
-theorem linearIndependent_coordinateFunctions {I : Type*} (F : α → V)
+theorem linearIndependent_coord_toValueSpan {I : Type*} (F : α → V)
     (b : Module.Basis I ℂ (valueSpan F)) :
     LinearIndependent ℂ (fun i ↦ fun a ↦ b.coord i (toValueSpan F a)) := by
   let restrict := (LinearMap.funLeft ℂ ℂ (toValueSpan F)).comp
