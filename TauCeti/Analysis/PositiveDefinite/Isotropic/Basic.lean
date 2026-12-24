@@ -43,6 +43,7 @@ to every distance, so `φ ≡ 1`. The correlation `cos ∈ Φ_1` shows that `d �
 
 ## Main statements
 
+* `TauCeti.isotropicClass_antitone`: `Φ_n ⊆ Φ_m` for `m ≤ n`.
 * `TauCeti.mem_isotropicClass_of_completelyMonotone_sqrt`,
   `TauCeti.mem_isotropicClassInf_of_completelyMonotone_sqrt`: `φ(0) = 1` and `t ↦ φ(√t)`
   continuous completely monotone give `φ ∈ Φ_d` for every `d`, and `φ ∈ Φ_∞`.
@@ -103,6 +104,20 @@ theorem posSemidef_of_mem_isotropicClass {d : ℕ} {φ : ℝ → ℝ} (hφ : φ 
     Matrix.PosSemidef fun x y : EuclideanSpace ℝ (Fin d) ↦ φ ‖x - y‖ :=
   (isPositiveDefiniteSub_ofReal_iff_posSemidef
     (C := fun x : EuclideanSpace ℝ (Fin d) ↦ φ ‖x‖)).1 hφ.2.2
+
+/-- Membership in `Φ_d` only depends on the values on `[0, ∞)`. -/
+theorem mem_isotropicClass_congr {d : ℕ} {φ ψ : ℝ → ℝ} (h : EqOn φ ψ (Ici 0)) :
+    φ ∈ isotropicClass d ↔ ψ ∈ isotropicClass d := by
+  simp only [mem_isotropicClass, continuousOn_congr h, h self_mem_Ici,
+    h (mem_Ici.2 (norm_nonneg (_ : EuclideanSpace ℝ (Fin d))))]
+
+/-- **The classes are nested**: `Φ_n ⊆ Φ_m` for `m ≤ n`, by restriction to `ℝ^m ⊆ ℝ^n`. -/
+theorem isotropicClass_antitone : Antitone isotropicClass := by
+  intro m n hmn φ hφ
+  refine ⟨hφ.1, hφ.2.1, ?_⟩
+  let L := LinearIsometry.piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hmn)
+  simpa only [LinearIsometry.norm_map, LinearMap.toAddMonoidHom_coe, LinearIsometry.coe_toLinearMap]
+    using hφ.2.2.comp_addMonoidHom L.toLinearMap.toAddMonoidHom
 
 /-- The class `Φ_∞ = ⋂_{d ≥ 1} Φ_d` of the isotropic correlation functions valid in every
 dimension. -/
