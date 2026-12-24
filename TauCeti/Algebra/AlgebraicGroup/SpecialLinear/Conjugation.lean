@@ -121,6 +121,19 @@ theorem mem_quotientPointsSubgroup_kernelHopfIdeal_conjugationMap_iff
     ← Matrix.GeneralLinearGroup.innerAut_eq_one_iff,
     ← pointsMulEquiv_conjugationMap, MulEquiv.map_eq_one_iff]
 
+/-- Two points of `SLₙ` have the same image in `PGLₙ` exactly when they differ by a central
+matrix. -/
+theorem mapPointsFunctor_conjugationMap_app_eq_iff {R : Type u} [CommRing R] (A : CommAlgCat.{w} R)
+    (g h : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n) A) :
+    (CommHopfAlgCat.Hom.mapPointsFunctor (conjugationMap n R)).app A g =
+        (CommHopfAlgCat.Hom.mapPointsFunctor (conjugationMap n R)).app A h ↔
+      (pointsMulEquiv (R := R) (A := A) n g)⁻¹ * pointsMulEquiv (R := R) (A := A) n h ∈
+        Subgroup.center (Matrix.SpecialLinearGroup (Fin n) A) := by
+  let f := ((CommHopfAlgCat.Hom.mapPointsFunctor (conjugationMap n R)).app A).hom
+  rw [← map_inv, ← map_mul, ← mem_quotientPointsSubgroup_kernelHopfIdeal_conjugationMap_iff,
+    CommHopfAlgCat.quotientPointsSubgroup_kernelHopfIdeal_eq_ker_mapPointsFunctor, eq_comm]
+  exact f.eq_iff
+
 /-- Over a field, the kernel of `SLₙ → PGLₙ` is the represented centre of `SLₙ`.
 The equality is of defining Hopf ideals, so also detects nonreduced central subgroup schemes. -/
 theorem kernelHopfIdeal_conjugationMap {k : Type u} [Field k] :
