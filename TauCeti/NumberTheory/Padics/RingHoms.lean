@@ -58,6 +58,8 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
   difference; `PadicInt.toZModPow_succ_mul_eq_of_toZModPow_eq` lifts a congruence modulo `p ^ n` to
   `p`-multiples modulo `p ^ (n + 1)`; `PadicInt.four_dvd_sub_iff_toZModPow_two_eq` and
   `PadicInt.eight_dvd_sub_iff_toZModPow_three_eq` are its cases `p ^ n = 4` and `p ^ n = 8`.
+* `PadicInt.injective_of_toZMod_apply_eq`: a map `(ZMod p)ˣ → ℤ_[p]ˣ` lifting reduction modulo `p`,
+  such as the Teichmüller character, is injective.
 * `PadicInt.norm_le_inv_of_toZMod_eq_zero`: a `p`-adic integer reducing to `0` modulo `p` has
   norm at most `p⁻¹`.
 * `PadicInt.residueClopen`: the clopen fibre of a residue modulo `p ^ n`;
@@ -233,6 +235,12 @@ theorem continuous_toZMod : Continuous (toZMod : ℤ_[p] → ZMod p) := by
 /-- A `p`-adic integer reduces to `0` modulo `p` exactly when `p` divides it. -/
 theorem toZMod_eq_zero_iff_dvd (x : ℤ_[p]) : toZMod x = 0 ↔ (p : ℤ_[p]) ∣ x := by
   rw [← RingHom.mem_ker, ker_toZMod, maximalIdeal_eq_span_p, Ideal.mem_span_singleton]
+
+/-- A map `ω : (ZMod p)ˣ → ℤ_[p]ˣ` lifting reduction modulo `p`, such as the Teichmüller character,
+is injective. -/
+theorem injective_of_toZMod_apply_eq {ω : (ZMod p)ˣ → ℤ_[p]ˣ}
+    (hω : ∀ a, toZMod (ω a : ℤ_[p]) = (a : ZMod p)) : Function.Injective ω :=
+  fun a b h ↦ Units.ext <| by rw [← hω a, ← hω b, h]
 
 /-- A `p`-adic integer reducing to `0` modulo `p` has norm at most `p⁻¹`. -/
 theorem norm_le_inv_of_toZMod_eq_zero {x : ℤ_[p]} (hx : toZMod x = 0) : ‖x‖ ≤ (p : ℝ)⁻¹ := by

@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.Data.ZMod.RootsOfUnity
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.ClassGroupAction
 public import TauCeti.RepresentationTheory.GroupAlgebra.CharIdempotent
+import TauCeti.Data.ZMod.OrderOf
 import TauCeti.GroupTheory.Exponent
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
@@ -51,14 +52,18 @@ order, is not projected away: every Galois automorphism commutes with each `e_i`
 * `TauCeti.cyclotomicClassProjector_eq_sum`: the formula for `e_i`.
 * `TauCeti.range_cyclotomicClassProjector`, `TauCeti.cyclotomicClassProjector_apply_eq_self_iff`:
   the image of `e_i` is `A^(i)`, which is the set of vectors `e_i` fixes.
+* `TauCeti.cyclotomicClassEigenspace_def`, `TauCeti.cyclotomicClassProjector_def`: the eigenspace
+  and the projector are those of the character `ω ^ i` of the tame action, so the general
+  `Representation.charEigenspace` and `TauCeti.charIdempotent` API applies to them.
 * `TauCeti.cyclotomicClassEigenspace_eq_of_modEq`, `TauCeti.cyclotomicClassProjector_eq_of_modEq`:
   both depend only on `i` modulo `p - 1`.
 * `TauCeti.cyclotomicClassProjector_mul_of_not_modEq`,
   `TauCeti.sum_range_cyclotomicClassProjector`: for injective `ω`, the projectors are orthogonal
   and sum to the identity.
 * `TauCeti.isInternal_cyclotomicClassEigenspace`: for injective `ω`, the tame decomposition
-  `ℤ_p ⊗ Cl(K) = ⨁_{i mod p - 1} A^(i)`.
-* `TauCeti.cyclotomicClassAction_mem_cyclotomicClassEigenspace`,
+  `ℤ_p ⊗ Cl(K) = ⨁_{i mod p - 1} A^(i)`, the case of the tame action in
+  `Representation.isInternal_charEigenspace_pow`.
+* `TauCeti.cyclotomicClassAction_apply_mem_cyclotomicClassEigenspace`,
   `TauCeti.commute_cyclotomicClassProjector_cyclotomicClassAction`: the Galois action commutes
   with the projectors and preserves the eigenspaces.
 
@@ -120,6 +125,20 @@ theorem cyclotomicClassTameAction_unitsMap (a : rootsOfUnity (p - 1) (ZMod (p ^ 
   rw [← ZMod.rootsOfUnityPrimePowEquivUnits_apply, cyclotomicClassTameAction_apply,
     MulEquiv.symm_apply_apply]
 
+/-- The tame `ω^i`-eigenspace is the joint eigenspace of the character `ω ^ i` of the tame action,
+so the general `Representation.charEigenspace` API applies to it. -/
+theorem cyclotomicClassEigenspace_def (ω : (ZMod p)ˣ →* ℤ_[p]ˣ) (i : ℤ) :
+    cyclotomicClassEigenspace p r K ω i =
+      (cyclotomicClassTameAction p r K).charEigenspace (ω ^ i) :=
+  (rfl)
+
+/-- The tame projector `e_i` is the character idempotent of `ω ^ i` acting through the tame action,
+so the general `TauCeti.charIdempotent` API applies to it. -/
+theorem cyclotomicClassProjector_def (ω : (ZMod p)ˣ →* ℤ_[p]ˣ) (i : ℤ) :
+    cyclotomicClassProjector p r K ω i =
+      (cyclotomicClassTameAction p r K).asAlgebraHom (charIdempotent (ω ^ i)) :=
+  (rfl)
+
 /-- **The eigenvalue criterion.** A vector lies in the tame `ω^i`-eigenspace exactly when every
 `(p - 1)`-th root of unity `a` modulo `p ^ r` acts on it by `ω(a mod p)^i`. -/
 theorem mem_cyclotomicClassEigenspace_iff {ω : (ZMod p)ˣ →* ℤ_[p]ˣ} {i : ℤ}
@@ -160,35 +179,21 @@ private theorem isUnit_natCard_units : IsUnit (Nat.card (ZMod p)ˣ : ℤ_[p]) :=
   exact PadicInt.isUnit_natCast_of_coprime <|
     (Nat.coprime_self_sub_right hp.out.one_le).2 (Nat.coprime_one_right p)
 
-/-- The powers of a character of `(ZMod p)ˣ` depend only on the exponent modulo `p - 1`. -/
-private theorem zpow_eq_zpow_of_modEq {ω : (ZMod p)ˣ →* ℤ_[p]ˣ} {i j : ℤ}
-    (h : i ≡ j [ZMOD (p - 1 : ℕ)]) : ω ^ i = ω ^ j := by
-  have h1 : ω ^ (p - 1) = 1 := by
-    ext b
-    simp [← map_pow, ZMod.units_pow_card_sub_one_eq_one]
-  exact (zpow_eq_zpow_iff_modEq (x := ω)).2
-    (h.of_dvd (Int.natCast_dvd_natCast.2 (orderOf_dvd_of_pow_eq_one h1)))
-
-/-- The powers of an injective character of `(ZMod p)ˣ` agree exactly when the exponents agree
-modulo `p - 1`. -/
-private theorem zpow_eq_zpow_iff {ω : (ZMod p)ˣ →* ℤ_[p]ˣ} (hω : Function.Injective ω) {i j : ℤ} :
-    ω ^ i = ω ^ j ↔ i ≡ j [ZMOD (p - 1 : ℕ)] := by
-  rw [zpow_eq_zpow_iff_modEq (x := ω), MonoidHom.orderOf_eq_exponent_of_injective hω,
-    IsCyclic.exponent_eq_card, Nat.card_eq_fintype_card, ZMod.card_units]
-
 /-- **Periodicity of the eigenspaces.** The tame `ω^i`-eigenspace depends only on `i` modulo
 `p - 1`. -/
 theorem cyclotomicClassEigenspace_eq_of_modEq (ω : (ZMod p)ˣ →* ℤ_[p]ˣ) {i j : ℤ}
     (h : i ≡ j [ZMOD (p - 1 : ℕ)]) :
     cyclotomicClassEigenspace p r K ω i = cyclotomicClassEigenspace p r K ω j := by
-  rw [cyclotomicClassEigenspace, cyclotomicClassEigenspace, zpow_eq_zpow_of_modEq h]
+  rw [← ZMod.exponent_units p] at h
+  rw [cyclotomicClassEigenspace, cyclotomicClassEigenspace, ω.zpow_eq_zpow_of_modEq h]
 
 /-- **Periodicity of the projectors.** The tame projector `e_i` depends only on `i` modulo
 `p - 1`. -/
 theorem cyclotomicClassProjector_eq_of_modEq (ω : (ZMod p)ˣ →* ℤ_[p]ˣ) {i j : ℤ}
     (h : i ≡ j [ZMOD (p - 1 : ℕ)]) :
     cyclotomicClassProjector p r K ω i = cyclotomicClassProjector p r K ω j := by
-  rw [cyclotomicClassProjector, cyclotomicClassProjector, zpow_eq_zpow_of_modEq h]
+  rw [← ZMod.exponent_units p] at h
+  rw [cyclotomicClassProjector, cyclotomicClassProjector, ω.zpow_eq_zpow_of_modEq h]
 
 /-- The tame projector `e_i` takes values in the tame `ω^i`-eigenspace. -/
 theorem cyclotomicClassProjector_apply_mem (ω : (ZMod p)ˣ →* ℤ_[p]ˣ) (i : ℤ)
@@ -227,7 +232,7 @@ theorem cyclotomicClassProjector_apply_of_mem_of_not_modEq {ω : (ZMod p)ˣ →*
     {x : ℤ_[p] ⊗[ℤ] Additive (ClassGroup (𝓞 K))} (hx : x ∈ cyclotomicClassEigenspace p r K ω j) :
     cyclotomicClassProjector p r K ω i x = 0 :=
   (cyclotomicClassTameAction p r K).asAlgebraHom_charIdempotent_apply_of_mem_of_ne
-    (mt (zpow_eq_zpow_iff hω).1 hij) hx
+    (by rwa [Ne, MonoidHom.zpow_eq_zpow_iff_of_injective hω, ZMod.exponent_units]) hx
 
 /-- **Orthogonality of the tame projectors.** For an injective character `ω` and
 `i ≢ j (mod p - 1)`, `e_i e_j = 0`. -/
@@ -235,7 +240,8 @@ theorem cyclotomicClassProjector_mul_of_not_modEq {ω : (ZMod p)ˣ →* ℤ_[p]�
     (hω : Function.Injective ω) {i j : ℤ} (hij : ¬i ≡ j [ZMOD (p - 1 : ℕ)]) :
     cyclotomicClassProjector p r K ω i * cyclotomicClassProjector p r K ω j = 0 := by
   rw [cyclotomicClassProjector, cyclotomicClassProjector, ← map_mul,
-    charIdempotent_mul_charIdempotent_of_ne (mt (zpow_eq_zpow_iff hω).1 hij), map_zero]
+    charIdempotent_mul_charIdempotent_of_ne
+      (by rwa [Ne, MonoidHom.zpow_eq_zpow_iff_of_injective hω, ZMod.exponent_units]), map_zero]
 
 /-- **Completeness of the tame projectors.** For an injective character `ω`, the projectors `e_i`
 for `0 ≤ i < p - 1` sum to the identity. -/
@@ -247,22 +253,15 @@ theorem sum_range_cyclotomicClassProjector {ω : (ZMod p)ˣ →* ℤ_[p]ˣ}
   simp only [cyclotomicClassProjector, zpow_natCast (a := ω), ← map_sum, h, map_one]
 
 /-- **The tame decomposition.** For an injective character `ω`, such as the Teichmüller
-character, the `p`-adic class tensor of the `p ^ r`-th cyclotomic field is the internal direct sum
-of its tame `ω^i`-eigenspaces for `0 ≤ i < p - 1`. -/
+character (`PadicInt.injective_of_toZMod_apply_eq`), the `p`-adic class tensor of the `p ^ r`-th
+cyclotomic field is the internal direct sum of its tame `ω^i`-eigenspaces for `0 ≤ i < p - 1`. -/
 theorem isInternal_cyclotomicClassEigenspace {ω : (ZMod p)ˣ →* ℤ_[p]ˣ}
     (hω : Function.Injective ω) :
     DirectSum.IsInternal fun i : Fin (p - 1) ↦ cyclotomicClassEigenspace p r K ω i := by
-  have he : CompleteOrthogonalIdempotents
-      fun i : Fin (p - 1) ↦ cyclotomicClassProjector p r K ω i := by
-    refine ⟨⟨fun i ↦ isIdempotentElem_cyclotomicClassProjector ω i, fun i j hij ↦
-      cyclotomicClassProjector_mul_of_not_modEq hω fun h ↦ hij ?_⟩, ?_⟩
-    · have := Int.eq_zero_of_abs_lt_dvd (Int.ModEq.dvd h.symm)
-        (by rw [abs_lt]; constructor <;> omega)
-      exact Fin.ext (by omega)
-    · exact (Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ cyclotomicClassProjector p r K ω i) _).trans
-        (sum_range_cyclotomicClassProjector hω)
-  simpa only [Module.End.smul_top_eq_range, range_cyclotomicClassProjector] using
-    isInternal_smul_top (S := ℤ_[p]) (M := ℤ_[p] ⊗[ℤ] Additive (ClassGroup (𝓞 K))) he
+  have h := (cyclotomicClassTameAction p r K).isInternal_charEigenspace_pow hω isUnit_natCard_units
+  rw [Nat.card_eq_fintype_card, ZMod.card_units] at h
+  convert h using 2 with i
+  exact congrArg _ (zpow_natCast ω (i : ℕ))
 
 /-- **The Galois action commutes with the tame projectors.** -/
 theorem commute_cyclotomicClassProjector_cyclotomicClassAction (ω : (ZMod p)ˣ →* ℤ_[p]ˣ) (i : ℤ)
@@ -276,7 +275,7 @@ theorem commute_cyclotomicClassProjector_cyclotomicClassAction (ω : (ZMod p)ˣ 
 
 /-- **The tame eigenspaces are Galois stable**: every `σ_a`, including the wild part of the Galois
 group, preserves the tame `ω^i`-eigenspace. -/
-theorem cyclotomicClassAction_mem_cyclotomicClassEigenspace {ω : (ZMod p)ˣ →* ℤ_[p]ˣ} {i : ℤ}
+theorem cyclotomicClassAction_apply_mem_cyclotomicClassEigenspace {ω : (ZMod p)ˣ →* ℤ_[p]ˣ} {i : ℤ}
     (a : (ZMod (p ^ r))ˣ) {x : ℤ_[p] ⊗[ℤ] Additive (ClassGroup (𝓞 K))}
     (hx : x ∈ cyclotomicClassEigenspace p r K ω i) :
     cyclotomicClassAction ℤ_[p] (p ^ r) K a x ∈ cyclotomicClassEigenspace p r K ω i :=

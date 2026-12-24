@@ -8,8 +8,8 @@ module
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.RootsOfUnity.Basic
 public import Mathlib.RingTheory.ZMod.UnitsCyclic
-import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.Data.ZMod.PrincipalUnits
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 
 /-!
@@ -127,21 +127,9 @@ divides both `p - 1` and `p ^ (r - 1)`. -/
 private theorem eq_one_of_mem_rootsOfUnity_of_unitsMap_eq_one {a : (ZMod (p ^ r))ˣ}
     (ha : a ∈ rootsOfUnity (p - 1) (ZMod (p ^ r)))
     (h1 : unitsMap (dvd_pow_self p (NeZero.ne r)) a = 1) : a = 1 := by
-  set x : ZMod (p ^ r) := (a : ZMod (p ^ r)) - 1
-  have hx : (p : ZMod (p ^ r)) ∣ x := by
-    have h0 : (x.val : ZMod p) = 0 := by
-      have := congrArg ((↑) : (ZMod p)ˣ → ZMod p) h1
-      simp only [unitsMap_def, Units.coe_map, MonoidHom.coe_ofClass, Units.val_one] at this
-      rw [← map_natCast (castHom (dvd_pow_self p (NeZero.ne r)) (ZMod p)), natCast_zmod_val,
-        map_sub, this, map_one, sub_self]
-    obtain ⟨k, hk⟩ := (natCast_eq_zero_iff _ _).1 h0
-    exact ⟨k, by rw [← natCast_zmod_val x, hk, Nat.cast_mul]⟩
-  have hpow : a ^ p ^ (r - 1) = 1 := by
-    have := dvd_sub_pow_of_dvd_sub hx (r - 1)
-    rw [one_pow, ← Nat.cast_pow, Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 (NeZero.ne r)),
-      natCast_self, zero_dvd_iff, sub_eq_zero] at this
-    exact Units.ext (by simpa using this)
-  have hcop : (p - 1).Coprime (p ^ (r - 1)) :=
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne r)
+  have hpow : a ^ p ^ k = 1 := pow_eq_one_of_unitsMap_eq_one h1
+  have hcop : (p - 1).Coprime (p ^ k) :=
     Nat.Coprime.pow_right _ <| (Nat.coprime_self_sub_left hp.out.one_le).2 (Nat.coprime_one_left p)
   exact orderOf_eq_one_iff.1 <| (hcop.coprime_dvd_left (orderOf_dvd_of_pow_eq_one
     ((mem_rootsOfUnity _ _).1 ha))).eq_one_of_dvd (orderOf_dvd_of_pow_eq_one hpow)
