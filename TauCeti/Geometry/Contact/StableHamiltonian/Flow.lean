@@ -14,7 +14,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
 public import TauCeti.Geometry.Manifold.Flow.Monodromy
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
-import Mathlib.Geometry.Manifold.IntegralCurve.Transform
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path.IntegralCurve
 import TauCeti.Geometry.Manifold.Flow.Integral
 
 /-!
@@ -80,9 +80,7 @@ The characteristic vector field is smooth
   preserve `R` (`IsStableHamiltonian.mfderiv_characteristicFlow_apply_self`). Its closed orbits
   are studied in `TauCeti.Geometry.Contact.StableHamiltonian.ClosedOrbit.Basic`.
 * **Action.** Since `α(R) = 1`, the integral of `α` along an integral curve of `R` over `a..b` is
-  `b - a` (`IsStableHamiltonian.pathIntegral_of_isMIntegralCurve`). More generally, for an integral
-  curve `γ` of any vector field along which `α` is `1`, the action of `t ↦ γ (T t)` over `[0, 1]`
-  is `T` (`TauCeti.SmoothForm.pathIntegral_comp_const_mul`).
+  `b - a` (`IsStableHamiltonian.pathIntegral_of_isMIntegralCurve`).
 
 For a contact form `α`, the characteristic vector field of `(α, dα)` is by definition the Reeb
 vector field (`TauCeti.SmoothForm.characteristicVectorField_mextDerivₗ`). The Reeb-flow API of
@@ -698,41 +696,14 @@ time `b - a`. -/
 theorem IsStableHamiltonian.pathIntegral_of_isMIntegralCurve (h : α.IsStableHamiltonian ω)
     {γ : ℝ → M} (hγ : IsMIntegralCurve γ (α.characteristicVectorField ω)) (a b : ℝ) :
     pathIntegral α.val γ a b = b - a := by
-  rw [pathIntegral_def]
-  have hint (t : ℝ) : α.val (γ t) (fun _ ↦ Manifold.curveVelocity I γ t) = 1 := by
-    have hvel : Manifold.curveVelocity I γ t = α.characteristicVectorField ω (γ t) := by
-      simpa only [Manifold.curveVelocityWithin_univ] using
-        Manifold.curveVelocityWithin_eq_of_hasMFDerivWithinAt (hγ t).hasMFDerivWithinAt
-          uniqueDiffWithinAt_univ
-    rw [hvel, ← Matrix.vec_single_eq_const, apply_characteristicVectorField (h.isContact _)]
-  simp_rw [hint]
-  exact (intervalIntegral.integral_const (1 : ℝ)).trans (by simp)
+  simpa only [one_mul] using pathIntegral_comp_const_mul_of_isMIntegralCurve hγ
+    (fun _ ↦ apply_characteristicVectorField (h.isContact _)) 1 a b
 
 /-- The action `∫_0^T γ^* α` of a characteristic integral curve over `0..T` is `T`. -/
 theorem IsStableHamiltonian.pathIntegral_zero_of_isMIntegralCurve (h : α.IsStableHamiltonian ω)
     {γ : ℝ → M} (hγ : IsMIntegralCurve γ (α.characteristicVectorField ω)) (T : ℝ) :
     pathIntegral α.val γ 0 T = T := by
   rw [h.pathIntegral_of_isMIntegralCurve hγ, sub_zero]
-
-omit [FiniteDimensional ℝ E] [IsManifold I 2 M] in
-/-- The action over `[0, 1]` of `t ↦ γ (T t)`, for `γ` an integral curve of a vector field `R` with
-`α(R) = 1` along `γ`, such as the characteristic vector field of a stable Hamiltonian structure, is
-`T`. -/
-theorem pathIntegral_comp_const_mul [IsManifold I 1 M] {α : SmoothForm I M ℝ 1} {γ : ℝ → M}
-    {R : (x : M) → TangentSpace I x}
-    (hγ : IsMIntegralCurve γ R) (hR : ∀ t, α.val (γ t) ![R (γ t)] = 1) (T : ℝ) :
-    pathIntegral α.val (fun t ↦ γ (T * t)) 0 1 = T := by
-  have hγT : IsMIntegralCurve (fun t ↦ γ (T * t)) (T • R) := by
-    simpa only [Function.comp_def, mul_comm _ T] using hγ.comp_mul T
-  have hvel (t : ℝ) : Manifold.curveVelocity I (fun t ↦ γ (T * t)) t = T • R (γ (T * t)) :=
-    (Manifold.isMIntegralCurve_iff_curveVelocity_eq.1 hγT t).2
-  have hint (t : ℝ) : α.val (γ (T * t)) (fun _ ↦
-      Manifold.curveVelocity I (fun t ↦ γ (T * t)) t) = T := by
-    rw [hvel, ← Matrix.vec_single_eq_const, ← degreeOneEquiv_coe_apply, map_smul,
-      degreeOneEquiv_coe_apply, hR, smul_eq_mul, mul_one]
-  rw [pathIntegral_def]
-  simp_rw [hint]
-  simp
 
 end Action
 

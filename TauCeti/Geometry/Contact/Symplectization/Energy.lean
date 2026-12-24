@@ -72,6 +72,10 @@ positive parts. The two densities, `(f^*ω)(∂_s, ∂_t)` (`TauCeti.SmoothForm.
   `TauCeti.SmoothForm.omegaEnergyDensity_cylinderMapDeriv`), and they are continuous for a `C¹`
   map (`TauCeti.SmoothForm.continuous_endEnergyDensity`,
   `TauCeti.SmoothForm.continuous_omegaEnergyDensity`).
+* **Comparison of two-forms.** If `|f^*η| ≤ C f^*ω` for a second two-form `η`, then the integral of
+  `|f^*η|` is at most `C E_ω` (`TauCeti.SmoothForm.setLIntegral_eNorm_omegaEnergyDensity_le`). So
+  when `C E_ω` is finite, `f^*η` is integrable
+  (`TauCeti.SmoothForm.integrableOn_omegaEnergyDensity_of_abs_le`).
 
 ## References
 
@@ -89,7 +93,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set Module
-open scoped Manifold ENNReal
+open scoped Manifold ENNReal NNReal
 
 namespace TauCeti
 
@@ -268,6 +272,17 @@ theorem endEnergy_def (a : ℝ × ℝ → ℝ) (μ : Measure (ℝ × ℝ)) :
       ⨆ φ ∈ endEnergyTestFunctions,
         ∫⁻ z, ENNReal.ofReal (φ (a z) * α.endEnergyDensity f du z) ∂μ :=
   (rfl)
+
+/-- Where `|f^*η| ≤ C f^*ω` for two-forms `η` and `ω`, the integral of `|f^*η|` is at most `C` times
+the ω-energy. -/
+theorem setLIntegral_eNorm_omegaEnergyDensity_le {η : SmoothForm I M ℝ 2} {C : ℝ≥0}
+    {S : Set (ℝ × ℝ)} (hS : MeasurableSet S)
+    (hC : ∀ z ∈ S, |η.omegaEnergyDensity f du z| ≤ C * ω.omegaEnergyDensity f du z) :
+    ∫⁻ z in S, ‖η.omegaEnergyDensity f du z‖ₑ ≤ C * ω.omegaEnergy f du (volume.restrict S) := by
+  rw [omegaEnergy_def, ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+  refine setLIntegral_mono' hS fun z hz ↦ ?_
+  rw [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul C.coe_nonneg]
+  exact ENNReal.ofReal_le_ofReal (hC z hz)
 
 variable {a : ℝ × ℝ → ℝ}
 
@@ -508,6 +523,18 @@ theorem continuous_omegaEnergyDensity (ω : SmoothForm I M ℝ 2) (a : ℝ × �
     Continuous (ω.omegaEnergyDensity f (cylinderMapDeriv I a f)) := by
   rw [funext (omegaEnergyDensity_cylinderMapDeriv (ω := ω) (a := a) (f := f))]
   exact (ω.isSmoothForm.of_le (by simp)).continuous_apply_mfderiv hf _ _
+
+/-- **Integrability from finite ω-energy.** Let `η` and `ω` be two-forms. If `|f^*η| ≤ C f^*ω`
+pointwise on a measurable set and `C` times the ω-energy over that set is finite, then `f^*η` is
+integrable over it. -/
+theorem integrableOn_omegaEnergyDensity_of_abs_le {η : SmoothForm I M ℝ 2} {C : ℝ≥0}
+    {S : Set (ℝ × ℝ)} (hS : MeasurableSet S) (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 f)
+    (hC : ∀ z ∈ S, |η.omegaEnergyDensity f (cylinderMapDeriv I a f) z| ≤
+      C * ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z)
+    (hE : C * ω.omegaEnergy f (cylinderMapDeriv I a f) (volume.restrict S) ≠ ∞) :
+    IntegrableOn (η.omegaEnergyDensity f (cylinderMapDeriv I a f)) S :=
+  ⟨(continuous_omegaEnergyDensity η a hf).aestronglyMeasurable,
+    (setLIntegral_eNorm_omegaEnergyDensity_le hS hC).trans_lt hE.lt_top⟩
 
 end SmoothForm
 

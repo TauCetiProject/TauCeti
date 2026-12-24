@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Contact.Reeb
 public import TauCeti.Geometry.Contact.Symplectization.Energy.Stokes
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import TauCeti.Geometry.Contact.StableHamiltonian.Flow
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path.Convergence
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path.IntegralCurve
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 
 /-!
@@ -38,15 +38,16 @@ where `a → ∞` the weight `Φ(a)` is eventually `1`, and the limit is the lim
   `E_λ(u) = A₂` (`TauCeti.SmoothForm.endEnergy_eq_ofReal_of_tendsto_atBot_atTop`). If instead both
   ends are positive, then `E_λ(u) = A₂ - A₁`, the sum of the two actions for the boundary
   orientation (`TauCeti.SmoothForm.endEnergy_eq_ofReal_sub_of_tendsto_atTop`). For a plane, in polar
-  coordinates, `A₁ = 0` (`TauCeti.tendsto_pathIntegral_zero_of_tendsto_abs`) and
+  coordinates, `A₁ = 0` (`TauCeti.tendsto_pathIntegral_zero_of_tendsto_norm`) and
   `E_λ(u) = A₂` (`TauCeti.SmoothForm.endEnergy_eq_ofReal_of_tendsto_abs`), which is also `E_ω(u)`.
 * **Levi-flat case.** If `α` is closed, then `E_λ(u)` is the action of any of the loops `f(s, ·)`
   (`TauCeti.SmoothForm.endEnergy_eq_of_isClosed`).
 * **Asymptotic orbits.** If the loops `f(s, ·)` converge in `C¹` to `t ↦ γ (T t)`, for an integral
   curve `γ` of a vector field `R` with `α(R) = 1` along `γ`, such as the characteristic vector field
   of a stable Hamiltonian structure, the actions converge to `T`
-  (`TauCeti.SmoothForm.tendsto_pathIntegral_of_isMIntegralCurve`). So the periods of the asymptotic
-  orbits are at most the end energy (`TauCeti.SmoothForm.ofReal_max_le_endEnergy_of_asymptotic`),
+  (`TauCeti.IsSmoothForm.tendsto_pathIntegral_of_isMIntegralCurve`). So the periods of the
+  asymptotic orbits are at most the end energy
+  (`TauCeti.SmoothForm.ofReal_max_le_endEnergy_of_asymptotic`),
   and a holomorphic cylinder in the symplectization of a contact form from an orbit of period `T₁`
   to one of period `T₂` has `E_ω = T₂ - T₁` and `E_λ = T₂`
   (`TauCeti.SmoothForm.IsContactForm.energies_eq_of_asymptotic`).
@@ -222,25 +223,6 @@ private theorem tendsto_integral_comp_mul_of_tendsto_abs {l : Filter ℝ} (hΦ :
     ((hqc.comp (Continuous.prodMk_right s)).abs.intervalIntegrable _ _)
 
 end Strip
-
-/-! ### Loops shrinking to a point -/
-
-section Shrinking
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-
-/-- If the integrals of `|φ(∂_t f)|` over the loops `f(s, ·)` tend to zero along `l`, then so do the
-integrals of the one-form `φ` over these loops. This applies to loops shrinking to a point in
-`C¹`. -/
-theorem tendsto_pathIntegral_zero_of_tendsto_abs {φ : RoughForm I M ℝ 1} {f : ℝ × ℝ → M}
-    {l : Filter ℝ} (h : Tendsto (fun s ↦ ∫ t in 0..1,
-      |φ (f (s, t)) ![Manifold.curveVelocity I (fun t ↦ f (s, t)) t]|) l (𝓝 0)) :
-    Tendsto (fun s ↦ pathIntegral φ (fun t ↦ f (s, t)) 0 1) l (𝓝 0) := by
-  simp only [pathIntegral_def, ← Matrix.vec_single_eq_const]
-  exact squeeze_zero_norm (fun s ↦ intervalIntegral.norm_integral_le_integral_norm zero_le_one) h
-
-end Shrinking
 
 namespace SmoothForm
 
@@ -462,12 +444,12 @@ theorem endEnergy_le_ofReal_min_add (ha : ContDiff ℝ 1 a)
   by_cases hE : C * ω.omegaEnergy f (cylinderMapDeriv I a f) (volume.restrict (univ ×ˢ Icc 0 1)) = ∞
   · simp [hE]
   have hd : IntegrableOn d (univ ×ˢ Icc 0 1) :=
-    integrableOn_omegaEnergyDensity_mextDerivₗ hS (hf.of_le one_le_two) hC hE
+    integrableOn_omegaEnergyDensity_of_abs_le hS (hf.of_le one_le_two) hC hE
   have hK := setIntegral_univ_prod_omegaEnergyDensity_mextDerivₗ hf hpf hd hA₁ hA₂
   have hmin := (ofReal_max_le_endEnergy ha hf hpa hpf he0 hd habot hatop hA₁ hA₂).1
   have habs : ENNReal.ofReal (∫ z in univ ×ˢ Icc (0 : ℝ) 1, |d z|) ≤
       C * ω.omegaEnergy f (cylinderMapDeriv I a f) (volume.restrict (univ ×ˢ Icc 0 1)) := by
-    refine le_trans (le_of_eq ?_) (setLIntegral_eNorm_omegaEnergyDensity_mextDerivₗ_le hS hC)
+    refine le_trans (le_of_eq ?_) (setLIntegral_eNorm_omegaEnergyDensity_le hS hC)
     exact ofReal_integral_norm_eq_lintegral_eNorm hd
   refine le_trans ?_ (add_le_add_right habs _)
   rw [← ENNReal.ofReal_add hmin (integral_nonneg fun _ ↦ abs_nonneg _)]
@@ -489,11 +471,51 @@ theorem endEnergy_le_ofReal_min_add (ha : ContDiff ℝ 1 a)
   rw [← min_add_add_right]
   exact le_min (by linarith) (by linarith)
 
+/-- For a cylinder `(a, f)` with `a → -∞` as `s → -∞`, uniformly in `t`, and with `da ∧ f^*α ≥ 0`
+and `f^*dα ≥ 0` on the strip, the actions of the loops `f(s, ·)` are nonnegative. Indeed, for a step
+function `Φ` with `Φ(a) = 1` on the loop at `s`, the weighted Stokes formula writes the action there
+as the integral of a nonnegative function. -/
+private theorem pathIntegral_nonneg_of_tendsto_atBot (ha : ContDiff ℝ 1 a)
+    (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 f) (hpa : ∀ s, a (s, 1) = a (s, 0))
+    (hpf : ∀ s, f (s, 1) = f (s, 0))
+    (he0 : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1, 0 ≤ α.endEnergyDensity f (cylinderMapDeriv I a f) z)
+    (hd0 : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1,
+      0 ≤ (mextDerivₗ I 1 α).omegaEnergyDensity f (cylinderMapDeriv I a f) z)
+    (habot : Tendsto a (atBot ×ˢ 𝓟 (Icc 0 1)) atBot) (s : ℝ) :
+    0 ≤ pathIntegral α.val (fun t ↦ f (s, t)) 0 1 := by
+  obtain ⟨φ, hφ⟩ := endEnergyTestFunctions_nonempty
+  obtain ⟨Φ, hΦ, rfl⟩ := exists_isStep_deriv_eq hφ
+  obtain ⟨r, hr⟩ := eventually_atTop.1 hΦ.eventually_one
+  -- Translate `Φ` so that it is `1` on the values of `a` on the loop at `s`.
+  obtain ⟨m, hm⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).bddBelow_image
+    (ha.continuous.comp (Continuous.prodMk_right s)).continuousOn
+  have hΨ := hΦ.comp_add_const (r - m)
+  have hone (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : Φ (a (s, t) + (r - m)) = 1 := by
+    have hmt : m ≤ a (s, t) := hm (mem_image_of_mem _ ht)
+    exact hr _ (by linarith)
+  have hact : ∫ t in 0..1, Φ (a (s, t) + (r - m)) *
+      α.val (f (s, t)) ![Manifold.curveVelocity I (fun t ↦ f (s, t)) t] =
+        pathIntegral α.val (fun t ↦ f (s, t)) 0 1 := by
+    rw [pathIntegral_def]
+    refine intervalIntegral.integral_congr fun t ht ↦ ?_
+    rw [uIcc_of_le zero_le_one] at ht
+    simp only [hone t ht, one_mul, Matrix.vec_single_eq_const]
+  refine le_of_tendsto (tendsto_weighted_atBot (α := α) (f := f) habot _ hΨ) ?_
+  filter_upwards [eventually_le_atBot s] with s₀ hs₀
+  rw [← hact, ← sub_nonneg,
+    ← setIntegral_deriv_mul_endEnergyDensity_add α hΨ.contDiff ha hf hpa hpf hs₀]
+  refine setIntegral_nonneg (measurableSet_Icc.prod measurableSet_Icc) fun z hz ↦ ?_
+  have hz' : z ∈ univ ×ˢ Icc (0 : ℝ) 1 := ⟨mem_univ _, hz.2⟩
+  rw [deriv_comp_add_const]
+  exact add_nonneg (mul_nonneg ((mem_endEnergyTestFunctions.1 hφ).2.1 _) (he0 z hz'))
+    (mul_nonneg (hΨ.mem_Icc _).1 (hd0 z hz'))
+
 /-- **The end energy of a cylinder in a symplectization is the action at its positive end.** Let
 `(a, f)` be a cylinder in `ℝ × M` with a negative end, `a → -∞` as `s → -∞`, and a positive end,
 `a → ∞` as `s → ∞`, both uniformly in `t`, with `da ∧ f^*α ≥ 0` and `f^*dα ≥ 0` on the strip, as for
 a holomorphic map into the symplectization of a contact form. If the actions of the loops `f(s, ·)`
-converge as `s → ±∞`, then the end energy is the limit `A₂` as `s → ∞`. -/
+tend to `A₂` as `s → ∞`, then the end energy is `A₂`. The actions are nonnegative and increase with
+`s`, so they also converge as `s → -∞`, but their limit there does not enter. -/
 theorem endEnergy_eq_ofReal_of_tendsto_atBot_atTop (ha : ContDiff ℝ 1 a)
     (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 f) (hpa : ∀ s, a (s, 1) = a (s, 0))
     (hpf : ∀ s, f (s, 1) = f (s, 0))
@@ -502,10 +524,12 @@ theorem endEnergy_eq_ofReal_of_tendsto_atBot_atTop (ha : ContDiff ℝ 1 a)
       0 ≤ (mextDerivₗ I 1 α).omegaEnergyDensity f (cylinderMapDeriv I a f) z)
     (habot : Tendsto a (atBot ×ˢ 𝓟 (Icc 0 1)) atBot)
     (hatop : Tendsto a (atTop ×ˢ 𝓟 (Icc 0 1)) atTop)
-    (hA₁ : Tendsto (fun s ↦ pathIntegral α.val (fun t ↦ f (s, t)) 0 1) atBot (𝓝 A₁))
     (hA₂ : Tendsto (fun s ↦ pathIntegral α.val (fun t ↦ f (s, t)) 0 1) atTop (𝓝 A₂)) :
     α.endEnergy f (cylinderMapDeriv I a f) a (volume.restrict (univ ×ˢ Icc 0 1)) =
       ENNReal.ofReal A₂ := by
+  have hA₁ := tendsto_atBot_ciInf
+    (monotone_pathIntegral_of_omegaEnergyDensity_nonneg hf hpf hd0)
+    ⟨0, forall_mem_range.2 (pathIntegral_nonneg_of_tendsto_atBot ha hf hpa hpf he0 hd0 habot)⟩
   rw [endEnergy_eq_of_nonneg ha hf hpa hpf he0 hd0
     (integrableOn_omegaEnergyDensity_mextDerivₗ_of_nonneg hf hpf hd0 hA₁ hA₂)
     (tendsto_weighted_atBot habot) (tendsto_weighted_atTop hatop hA₂), sub_zero]
@@ -538,7 +562,7 @@ end, `a → ∞` as `s → ∞` uniformly in `t`, for which the integrals of `|�
 `exp (2π (s + i t))`, whose loops shrink to the image of the origin. If `da ∧ f^*α ≥ 0` and
 `f^*dα ≥ 0` on the strip and the actions of the loops `f(s, ·)` tend to `A₂` as `s → ∞`, then the
 end energy is `A₂`. By `TauCeti.SmoothForm.omegaEnergy_mextDerivₗ_eq_ofReal_sub` with `A₁ = 0`
-(`TauCeti.tendsto_pathIntegral_zero_of_tendsto_abs`) this is also the ω-energy for
+(`TauCeti.tendsto_pathIntegral_zero_of_tendsto_norm`) this is also the ω-energy for
 `ω = dα`. -/
 theorem endEnergy_eq_ofReal_of_tendsto_abs (ha : ContDiff ℝ 1 a)
     (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 f) (hpa : ∀ s, a (s, 1) = a (s, 0))
@@ -560,7 +584,8 @@ theorem endEnergy_eq_ofReal_of_tendsto_abs (ha : ContDiff ℝ 1 a)
       ((hf (z.1, z.2)).mdifferentiableAt two_ne_zero)]
   rw [endEnergy_eq_of_nonneg ha hf hpa hpf he0 hd0
     (integrableOn_omegaEnergyDensity_mextDerivₗ_of_nonneg hf hpf hd0
-      (tendsto_pathIntegral_zero_of_tendsto_abs hbot) hA₂)
+      (tendsto_pathIntegral_zero_of_tendsto_norm
+        (by simpa only [Matrix.vec_single_eq_const, ← Real.norm_eq_abs] using hbot)) hA₂)
     (fun Φ hΦ ↦ tendsto_integral_comp_mul_of_tendsto_abs (q := fun z ↦
       α.val (f z) ![Manifold.curveVelocity I (fun t ↦ f (z.1, t)) z.2]) hΦ hq hbot)
     (tendsto_weighted_atTop hatop hA₂), sub_zero]
@@ -584,19 +609,15 @@ theorem endEnergy_eq_of_isClosed (hα : α.IsClosed) (ha : ContDiff ℝ 1 a)
       (𝓝 (pathIntegral α.val (fun t ↦ f (s, t)) 0 1)) :=
     tendsto_const_nhds.congr fun s' ↦ pathIntegral_eq_of_isClosed hα hf hpf s s'
   refine endEnergy_eq_ofReal_of_tendsto_atBot_atTop ha hf hpa hpf he0
-    (fun z _ ↦ (omegaEnergyDensity_mextDerivₗ_eq_zero hα z).ge) habot hatop (hA _) (hA _)
+    (fun z _ ↦ (omegaEnergyDensity_mextDerivₗ_eq_zero_of_isClosed hα z).ge) habot hatop (hA _)
 
 /-! ### Cylinders asymptotic to orbits of the characteristic vector field -/
 
 section Asymptotic
 
-omit [IsManifold I 2 M] in
-/-- **The action converges to the period.** Let `γ` be an integral curve of a vector field `R` with
-`α(R) = 1` along `γ`, such as the characteristic vector field of a stable Hamiltonian structure. If
-the loops `f(s, ·)` converge in `C¹` along `l` to `t ↦ γ (T t)`, in the sense that their points and
-velocities converge in the tangent bundle, then their actions tend to `T`. -/
-theorem tendsto_pathIntegral_of_isMIntegralCurve [IsManifold I 1 M] {α : SmoothForm I M ℝ 1}
-    (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 f) {γ : ℝ → M}
+/-- The actions of the loops `f(s, ·)`, converging in `C¹` to `t ↦ γ (T t)`, tend to `T`: the case
+of `TauCeti.IsSmoothForm.tendsto_pathIntegral_of_isMIntegralCurve` used here. -/
+private theorem tendsto_pathIntegral_loop (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 f) {γ : ℝ → M}
     {R : (x : M) → TangentSpace I x} (hγ : IsMIntegralCurve γ R)
     (hR : ∀ t, α.val (γ t) ![R (γ t)] = 1) {T : ℝ} {l : Filter ℝ} [l.IsCountablyGenerated]
     (hlim : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun z : ℝ × ℝ ↦
@@ -605,10 +626,10 @@ theorem tendsto_pathIntegral_of_isMIntegralCurve [IsManifold I 1 M] {α : Smooth
       (𝓝 ⟨γ (T * t), Manifold.curveVelocity I (fun τ ↦ γ (T * τ)) t⟩)) :
     Tendsto (fun s ↦ pathIntegral α.val (fun t ↦ f (s, t)) 0 1) l (𝓝 T) := by
   rw [← uIcc_of_le zero_le_one] at hlim
-  have := (α.isSmoothForm.of_le (by simp)).tendsto_pathIntegral (γ := fun s t ↦ f (s, t))
-    (Eventually.of_forall fun s ↦ hf.comp
-      (contMDiff_iff_contDiff.2 (contDiff_const.prodMk contDiff_id))) hlim
-  rwa [pathIntegral_comp_const_mul hγ hR] at this
+  simpa only [sub_zero, mul_one] using
+    (α.isSmoothForm.of_le (by simp)).tendsto_pathIntegral_of_isMIntegralCurve hγ hR
+      (c := fun s t ↦ f (s, t)) (Eventually.of_forall fun s ↦ (hf.of_le one_le_two).comp
+        (contMDiff_iff_contDiff.2 (contDiff_const.prodMk contDiff_id))) hlim
 
 /-- **The end energy bounds the periods of the asymptotic orbits.** Let `(a, f)` be a cylinder in
 `ℝ × M` with `da ∧ f^*α ≥ 0` and `f^*dα` integrable over the strip. Suppose that, uniformly in `t`,
@@ -639,8 +660,8 @@ theorem ofReal_max_le_endEnergy_of_asymptotic
     0 ≤ min T₁ T₂ ∧ ENNReal.ofReal (max T₁ T₂) ≤
       α.endEnergy f (cylinderMapDeriv I a f) a (volume.restrict (univ ×ˢ Icc 0 1)) :=
   ofReal_max_le_endEnergy ha hf hpa hpf he0 hd habot hatop
-    (tendsto_pathIntegral_of_isMIntegralCurve (hf.of_le one_le_two) hγ₁ hR₁ hlim₁)
-    (tendsto_pathIntegral_of_isMIntegralCurve (hf.of_le one_le_two) hγ₂ hR₂ hlim₂)
+    (tendsto_pathIntegral_loop hf hγ₁ hR₁ hlim₁)
+    (tendsto_pathIntegral_loop hf hγ₂ hR₂ hlim₂)
 
 variable [FiniteDimensional ℝ E] in
 /-- **The energies of a holomorphic cylinder in a symplectization.** Let `α` be a contact form and
@@ -676,9 +697,9 @@ theorem IsContactForm.energies_eq_of_asymptotic (hα : α.IsContactForm)
   have h := hα.isStableHamiltonian
   rw [← characteristicVectorField_mextDerivₗ] at hγ₁ hγ₂
   have hR (x : M) := apply_characteristicVectorField (h.isContact x)
-  have hT₁ := tendsto_pathIntegral_of_isMIntegralCurve (hf.of_le one_le_two) hγ₁ (fun _ ↦ hR _)
+  have hT₁ := tendsto_pathIntegral_loop hf hγ₁ (fun _ ↦ hR _)
     hlim₁
-  have hT₂ := tendsto_pathIntegral_of_isMIntegralCurve (hf.of_le one_le_two) hγ₂ (fun _ ↦ hR _)
+  have hT₂ := tendsto_pathIntegral_loop hf hγ₂ (fun _ ↦ hR _)
     hlim₂
   have he0 (z : ℝ × ℝ) (hz : z ∈ univ ×ˢ Icc (0 : ℝ) 1) :=
     endEnergyDensity_nonneg (h.isContact _) (hJ z hz) (hhol z hz)
@@ -690,7 +711,7 @@ theorem IsContactForm.energies_eq_of_asymptotic (hα : α.IsContactForm)
       habot hatop hT₁ hT₂).1).1,
     (hmono.le_of_tendsto hT₁ 0).trans (hmono.ge_of_tendsto hT₂ 0),
     omegaEnergy_mextDerivₗ_eq_ofReal_sub hf hpf hd0 hT₁ hT₂,
-    endEnergy_eq_ofReal_of_tendsto_atBot_atTop ha hf hpa hpf he0 hd0 habot hatop hT₁ hT₂⟩
+    endEnergy_eq_ofReal_of_tendsto_atBot_atTop ha hf hpa hpf he0 hd0 habot hatop hT₂⟩
 
 end Asymptotic
 
