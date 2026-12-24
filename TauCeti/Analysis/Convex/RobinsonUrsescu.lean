@@ -35,20 +35,22 @@ lie at finite distance from `x₀`, so they are nonempty
    ball about `y₀`, gives one of them an interior point. As these closures are convex and `y₀`
    lies inside the range, a convex combination moves the interior point to `y₀`: some closed set
    `closure (⋃ x ∈ ball x₀ K, T x)` contains a ball about `y₀`.
-2. The closure is removed at the cost of halving the radius
-   (`TauCeti.ball_subset_biUnion_closedBall_of_ball_subset_closure`): a point of the smaller ball
-   is the sum of a series `∑ n, 2⁻¹ ^ (n + 1) • v n` of points `v n ∈ T (u n)` with
-   `u n ∈ ball x₀ K`, chosen one after another to halve the remaining error, and since `E` is
-   complete and the graph is closed and convex, the corresponding series of the `u n` converges
-   to a point `x` of `closedBall x₀ K` with `y ∈ T x`.
+2. The closure is removed
+   (`TauCeti.interior_closure_biUnion_ball_subset_biUnion_closedBall`): every interior point `y`
+   of the closure of the image of `ball x₀ K` is a value at a point of `closedBall x₀ K`. Indeed,
+   if the closure contains `ball y ρ`, then `y` is the sum of a series
+   `∑ n, 2⁻¹ ^ (n + 1) • v n` of points `v n ∈ T (u n)` with `u n ∈ ball x₀ K`, chosen one after
+   another to halve the remaining error, and since `E` is complete and the graph is closed and
+   convex, the corresponding series of the `u n` converges to a point `x` of `closedBall x₀ K`
+   with `y ∈ T x`.
 3. Once the image of a ball covers a ball about `y₀`, convexity of the graph spreads this
    covering, at a linear rate, to every graph point near `(x₀, y₀)`: this is linear openness
    (`TauCeti.linearlyOpenAt_of_ball_subset_biUnion`), which is metric regularity.
 
 ## Main results
 
-* `TauCeti.ball_subset_biUnion_closedBall_of_ball_subset_closure`: the Robinson–Ursescu lemma,
-  removing the closure from an approximate covering of a ball.
+* `TauCeti.interior_closure_biUnion_ball_subset_biUnion_closedBall`: the Robinson–Ursescu lemma,
+  removing the closure from the image of a ball, on the interior of that closure.
 * `TauCeti.linearlyOpenAt_of_ball_subset_biUnion`: a map with convex graph whose image of a ball
   about `x₀` covers a ball about `y₀ ∈ T x₀` is linearly open there, with an explicit modulus.
 * `TauCeti.mem_interior_range_iff_exists_metricallyRegularAt`: the Robinson–Ursescu theorem.
@@ -106,23 +108,21 @@ private lemma exists_ball_subset_closure_biUnion [BaireSpace F]
     refine not_isMeagre_of_isOpen isOpen_ball ⟨y₀, mem_ball_self hδ⟩
       ((isMeagre_iUnion fun n => (isClosed_closure.isNowhereDense_iff.2 (hA n)).isMeagre).mono
         fun y hy => mem_iUnion.2 (hcover y (interior_subset (hδT hy))))
-  -- A point `y₁ = y₀ + t (y₀ - z)` of the range beyond `y₀` on the ray from `z`; then `y₀` is a
-  -- convex combination of `y₁` and of the interior point `z` of a common set `A (max N M)`.
-  obtain ⟨t, ht, hy₁⟩ : ∃ t : ℝ, 0 < t ∧ y₀ + t • (y₀ - z) ∈ ball y₀ δ := by
-    have : Tendsto (fun t : ℝ => y₀ + t • (y₀ - z)) (𝓝[>] 0) (𝓝 y₀) := by
-      have := (continuous_const.add (continuous_id.smul continuous_const)).tendsto (0 : ℝ)
-        (f := fun t : ℝ => y₀ + t • (y₀ - z))
-      simpa using this.mono_left nhdsWithin_le_nhds
-    exact ((this.eventually (isOpen_ball.mem_nhds (mem_ball_self hδ))).and
-      self_mem_nhdsWithin).exists.imp fun t ht => ⟨ht.2, ht.1⟩
-  obtain ⟨x₁, hx₁⟩ := mem_iUnion.1 (interior_subset (hδT hy₁))
+  -- A point `y₁ = z + δ' (y₀ - z)`, `δ' > 1`, of the range beyond `y₀` on the ray from `z`; then
+  -- `y₀` is a convex combination of `y₁` and of the interior point `z` of a common set
+  -- `A (max N M)`.
+  obtain ⟨δ', hδ', hy₁⟩ := (eventually_homothety_mem_of_mem_interior ℝ z h).exists_gt
+  rw [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add] at hy₁
+  obtain ⟨x₁, hx₁⟩ := mem_iUnion.1 hy₁
   obtain ⟨M, hM⟩ := exists_nat_gt (dist x₁ x₀)
-  have hy₁K : y₀ + t • (y₀ - z) ∈ A (max N M) := subset_closure (mem_iUnion₂.2
+  have hy₁K : δ' • (y₀ - z) + z ∈ A (max N M) := subset_closure (mem_iUnion₂.2
     ⟨x₁, ball_subset_ball (by exact_mod_cast le_max_right N M) (mem_ball.2 hM), hx₁⟩)
   have hzK : z ∈ interior (A (max N M)) := interior_mono (hAmono (le_max_left N M)) hz
+  have hδ'0 : 0 < δ' := zero_lt_one.trans hδ'
   have hy₀ : y₀ ∈ interior (A (max N M)) := by
     have := (hAconv _).combo_interior_closure_mem_interior hzK (subset_closure hy₁K)
-      (a := t / (1 + t)) (b := 1 / (1 + t)) (by positivity) (by positivity) (by field_simp; ring)
+      (a := (δ' - 1) / δ') (b := 1 / δ') (div_pos (sub_pos.2 hδ') hδ'0) (by positivity)
+      (by field_simp; ring)
     convert this using 1
     match_scalars <;> field_simp
     ring
@@ -135,23 +135,17 @@ graph, a convex series `∑ n, c n • v n = y` of points `v n ∈ T (u n)` with
 private lemma exists_mem_closedBall_of_hasSum_smul [CompleteSpace E]
     (hcl : IsClosed {p : E × F | p.2 ∈ T p.1}) (hcv : Convex ℝ {p : E × F | p.2 ∈ T p.1})
     {K : ℝ} {c : ℕ → ℝ} (hc0 : ∀ n, 0 ≤ c n) (hc : HasSum c 1) {u : ℕ → E} {v : ℕ → F}
-    (huv : ∀ n, v n ∈ T (u n)) (hu : ∀ n, dist (u n) x₀ ≤ K) {y : F}
+    (huv : ∀ n, v n ∈ T (u n)) (hu : ∀ n, u n ∈ closedBall x₀ K) {y : F}
     (hy : HasSum (fun n => c n • v n) y) : ∃ x ∈ closedBall x₀ K, y ∈ T x := by
-  have hfb : ∀ n, ‖c n • (u n - x₀)‖ ≤ c n * K := fun n => by
-    rw [norm_smul, Real.norm_of_nonneg (hc0 n), ← dist_eq_norm]
-    exact mul_le_mul_of_nonneg_left (hu n) (hc0 n)
-  have hfs : Summable fun n => c n • (u n - x₀) :=
-    Summable.of_norm_bounded (hc.summable.mul_right K) hfb
-  have hx : HasSum (fun n => c n • u n) (x₀ + ∑' n, c n • (u n - x₀)) := by
-    have := (hc.smul_const x₀).add hfs.hasSum
-    rwa [one_smul, show (fun n => c n • x₀ + c n • (u n - x₀)) = fun n => c n • u n from
-      funext fun n => by rw [smul_sub, add_sub_cancel]] at this
-  refine ⟨_, ?_, hcv.mem_of_hasSum_smul hcl hc0 hc (w := fun n => (u n, v n)) huv (hx.prodMk hy)⟩
-  rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, ← one_mul K]
-  exact tsum_of_norm_bounded (hc.mul_right K) hfb
+  have hx : Summable fun n => c n • u n := Summable.of_norm_bounded
+    (hc.summable.mul_right (‖x₀‖ + K)) fun n => by
+      rw [norm_smul, Real.norm_of_nonneg (hc0 n)]
+      exact mul_le_mul_of_nonneg_left (norm_le_of_mem_closedBall (hu n)) (hc0 n)
+  exact ⟨_, (convex_closedBall x₀ K).mem_of_hasSum_smul isClosed_closedBall hc0 hc hu hx.hasSum,
+    hcv.mem_of_hasSum_smul hcl hc0 hc (w := fun n => (u n, v n)) huv (hx.hasSum.prodMk hy)⟩
 
 /-- The series of the closure-removal step: if the residuals `s n` stay bounded, start from
-`s 0 = 2 (y - y₀)` and are halved errors of the points `v n`, in the sense that
+`s 0 = 2 (y - y₀)` and are the doubled errors of the points `v n`, in the sense that
 `s (n + 1) = 2 (s n - (v n - y₀))`, then `∑ n, 2⁻¹ ^ (n + 1) • v n = y`. -/
 private lemma hasSum_smul_of_residual {ρ : ℝ} {y : F} {s v : ℕ → F} (hs : ∀ n, ‖s n‖ ≤ ρ)
     (hs0 : s 0 = (2 : ℝ) • (y - y₀)) (hsucc : ∀ n, s (n + 1) = (2 : ℝ) • (s n - (v n - y₀))) :
@@ -186,10 +180,12 @@ private lemma hasSum_smul_of_residual {ρ : ℝ} {y : F} {s v : ℕ → F} (hs :
   rwa [one_smul, add_sub_cancel, show (fun n => c n • y₀ + c n • (v n - y₀)) =
     fun n => c n • v n from funext fun n => by rw [smul_sub, add_sub_cancel]] at this
 
-/-- The Robinson–Ursescu lemma: let `T` have closed convex graph, with `E` complete. If every point
-of `ball y₀ ρ` is a limit of values `T x` taken at points `x ∈ ball x₀ K`, then every point of
-`ball y₀ (ρ / 2)` is a value `T x` taken at a point `x ∈ closedBall x₀ K`. -/
-theorem ball_subset_biUnion_closedBall_of_ball_subset_closure [CompleteSpace E]
+/-- The iteration of the closure removal: let `T` have closed convex graph, with `E` complete. If
+every point of `ball y₀ ρ` is a limit of values `T x` taken at points `x ∈ ball x₀ K`, then every
+point of `ball y₀ (ρ / 2)` is a value `T x` taken at a point `x ∈ closedBall x₀ K`. The halved
+radius keeps the doubled residuals of the iteration inside `ball 0 ρ`; it is no loss, as
+`TauCeti.interior_closure_biUnion_ball_subset_biUnion_closedBall` recentres at each point. -/
+private lemma ball_subset_biUnion_closedBall_of_ball_subset_closure [CompleteSpace E]
     (hcl : IsClosed {p : E × F | p.2 ∈ T p.1}) (hcv : Convex ℝ {p : E × F | p.2 ∈ T p.1})
     {K ρ : ℝ} (h : ball y₀ ρ ⊆ closure (⋃ x ∈ ball x₀ K, T x)) :
     ball y₀ (ρ / 2) ⊆ ⋃ x ∈ closedBall x₀ K, T x := by
@@ -223,8 +219,19 @@ theorem ball_subset_biUnion_closedBall_of_ball_subset_closure [CompleteSpace E]
   have hysum := hasSum_smul_of_residual (y := y) (fun n => (hs n).le) (by simp [hs_def]) hsucc
   obtain ⟨x, hx, hxy⟩ := exists_mem_closedBall_of_hasSum_smul hcl hcv
     (fun n => by positivity) (hasSum_geometric_two' 1)
-    (fun n => hPT _ (hs n)) (fun n => (hP1 _ (hs n)).le) hysum
+    (fun n => hPT _ (hs n)) (fun n => mem_closedBall.2 (hP1 _ (hs n)).le) hysum
   exact mem_iUnion₂.2 ⟨x, hx, hxy⟩
+
+/-- The Robinson–Ursescu lemma: let `T` have closed convex graph, with `E` complete. Then every
+interior point of the closure of the image `⋃ x ∈ ball x₀ K, T x` is a value `T x` taken at a point
+`x ∈ closedBall x₀ K`. -/
+theorem interior_closure_biUnion_ball_subset_biUnion_closedBall [CompleteSpace E]
+    (hcl : IsClosed {p : E × F | p.2 ∈ T p.1}) (hcv : Convex ℝ {p : E × F | p.2 ∈ T p.1})
+    {K : ℝ} : interior (closure (⋃ x ∈ ball x₀ K, T x)) ⊆ ⋃ x ∈ closedBall x₀ K, T x := by
+  intro y hy
+  obtain ⟨ρ, hρ, hball⟩ := Metric.isOpen_iff.1 isOpen_interior y hy
+  exact ball_subset_biUnion_closedBall_of_ball_subset_closure hcl hcv
+    (hball.trans interior_subset) (mem_ball_self (half_pos hρ))
 
 /-- A map with convex graph whose values at the points of `closedBall x₀ K` cover `ball y₀ r`, with
 `y₀ ∈ T x₀` and `r > 0`, is linearly open at `x₀` for `y₀` with modulus `2 (K + 1) / r`. -/
@@ -289,9 +296,11 @@ theorem mem_interior_range_iff_exists_metricallyRegularAt [CompleteSpace E] [Bai
     y₀ ∈ interior (⋃ x, T x) ↔ ∃ κ : ℝ≥0, MetricallyRegularAt T x₀ y₀ κ := by
   refine ⟨fun hint => ?_, fun ⟨κ, hκ⟩ => mem_interior_iff_mem_nhds.2 hκ.iUnion_mem_nhds⟩
   obtain ⟨K, ρ, hρ, hK⟩ := exists_ball_subset_closure_biUnion (x₀ := x₀) hcv hint
-  have hball := ball_subset_biUnion_closedBall_of_ball_subset_closure hcl hcv hK
-  refine ⟨_, (linearlyOpenAt_of_ball_subset_biUnion hcv h (K := K) (r := (ρ / 2).toNNReal)
-    (Real.toNNReal_pos.2 (by positivity)) ?_).metricallyRegularAt⟩
+  have hball : ball y₀ ρ ⊆ ⋃ x ∈ closedBall x₀ K, T x :=
+    (interior_maximal hK isOpen_ball).trans
+      (interior_closure_biUnion_ball_subset_biUnion_closedBall hcl hcv)
+  refine ⟨_, (linearlyOpenAt_of_ball_subset_biUnion hcv h (K := K) (r := ρ.toNNReal)
+    (Real.toNNReal_pos.2 hρ) ?_).metricallyRegularAt⟩
   rwa [Real.coe_toNNReal _ (by positivity), NNReal.coe_natCast]
 
 end TauCeti
