@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Descent
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.PrimitiveRoot
-import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Rank
 
@@ -40,8 +39,6 @@ problem is surjective over `Ell/B`.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.natCard_muImmersion`: over a separably closed field
-  in which `N` is invertible, there are `J₂(N)` closed immersions of group schemes `μ_N ↪ E[N]`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_isFinite_multiplicativeLevel`,
   `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_etale_multiplicativeLevel` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_surjective_multiplicativeLevel`: the
@@ -67,18 +64,6 @@ universe u
 namespace TauCeti.AlgebraicGeometry
 
 variable {N : ℕ} [NeZero N]
-
-/-- **The number of multiplicative level structures.** Over a separably closed field in which `N` is
-invertible, an elliptic curve `E` has `J₂(N) = N² ∏_{p ∣ N} (1 - p⁻²)` closed immersions of group
-schemes `μ_N ↪ E[N]`, as many as points of exact order `N`. -/
-theorem EllipticCurveGeom.natCard_muImmersion {K : Type u} [Field K] [IsSepClosed K]
-    (E : EllipticCurveGeom (Spec (.of K))) (hN : (N : K) ≠ 0) :
-    (Nat.card {α : (GroupScheme.mu (Spec (.of K)) N).X ⟶ (E.torsion N).X //
-      IsMonHom α ∧ IsClosedImmersion α.left} : ℤ) = jordanTotient 2 N := by
-  have : NeZero (N : K) := ⟨hN⟩
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K N
-  rw [Nat.card_congr (muImmersionEquivExactOrder hζ.isPrimitiveSection),
-    E.natCard_isOfExactOrder hN]
 
 namespace ModuliProblem
 

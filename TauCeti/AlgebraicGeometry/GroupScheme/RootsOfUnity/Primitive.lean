@@ -133,6 +133,11 @@ theorem mem_primitiveLocus_iff {s : S} : s ∈ primitiveLocus ζ ↔ ∀ k : ℕ
     (ζ ^ k).left s ≠ (1 : 𝟙_ (Over S) ⟶ (mu S N).X).left s :=
   Iff.rfl
 
+/-- The set of points of the primitive locus. -/
+theorem coe_primitiveLocus : (primitiveLocus ζ : Set S) = {s | ∀ k : ℕ, 0 < k → k < N →
+    (ζ ^ k).left s ≠ (1 : 𝟙_ (Over S) ⟶ (mu S N).X).left s} :=
+  (rfl)
+
 variable {ζ} in
 /-- A section is primitive exactly when its primitive locus is the whole base. -/
 @[simp]
@@ -157,15 +162,16 @@ variable {ζ} in
 `ζ`. -/
 theorem isPrimitiveSection_muSectionPullback_iff (f : S' ⟶ S) :
     IsPrimitiveSection (muSectionPullback N f ζ) ↔ Set.range f ⊆ primitiveLocus ζ := by
-  rw [← primitiveLocus_eq_top_iff, primitiveLocus_muSectionPullback, Set.range_subset_iff]
-  exact TopologicalSpace.Opens.ext_iff.trans Set.eq_univ_iff_forall
+  rw [← primitiveLocus_eq_top_iff, primitiveLocus_muSectionPullback,
+    ← TopologicalSpace.Opens.coe_eq_univ, Scheme.Hom.coe_preimage, Set.preimage_eq_univ_iff]
 
 /-- Where `N` is invertible, `μ_N` is étale and the primitive locus is closed as well as open. -/
 theorem isClosed_primitiveLocus (hN : ∀ s : S, (N : S.residueField s) ≠ 0) :
     IsClosed (primitiveLocus ζ : Set S) := by
   have : Etale (mu S N).X.hom :=
     etale_mu_iff.mpr ((Scheme.isInvertibleOn_iff_forall_residueField_ne_zero _ _).mpr hN)
-  refine (congrArg IsClosed (setOf_forall_pow_left_ne_eq ζ)).mpr <| isClosed_biInter fun k _ ↦ ?_
+  rw [coe_primitiveLocus, setOf_forall_pow_left_ne_eq]
+  refine isClosed_biInter fun k _ ↦ ?_
   exact (equalizer.ι (ζ ^ k) 1).left.isOpenEmbedding.isOpen_range.isClosed_compl
 
 end PrimitiveLocus
@@ -173,7 +179,8 @@ end PrimitiveLocus
 /-- Primitive sections are stable under base change. -/
 theorem IsPrimitiveSection.pullback {ζ : 𝟙_ (Over S) ⟶ (mu S N).X} (hζ : IsPrimitiveSection ζ)
     (f : S' ⟶ S) : IsPrimitiveSection (muSectionPullback N f ζ) := by
-  rw [isPrimitiveSection_muSectionPullback_iff, primitiveLocus_eq_top_iff.mpr hζ]
+  rw [isPrimitiveSection_muSectionPullback_iff, primitiveLocus_eq_top_iff.mpr hζ,
+    TopologicalSpace.Opens.coe_top]
   exact Set.subset_univ _
 
 section Field

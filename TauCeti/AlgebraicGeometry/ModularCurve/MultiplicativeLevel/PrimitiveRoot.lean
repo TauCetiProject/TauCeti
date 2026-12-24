@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.GroupScheme.RootsOfUnity.Primitive
 public import TauCeti.AlgebraicGeometry.ModularCurve.Comparison
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Basic
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Comparison
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
@@ -50,6 +51,8 @@ exists and is isomorphic to `Y₁(N)`.
 
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isClosedImmersion_left_iff_isOfExactOrder`: a
   homomorphism `α : μ_N ⟶ E[N]` is a closed immersion exactly when `α(ζ)` has exact order `N`.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.natCard_muImmersion`: over a separably closed field
+  in which `N` is invertible, there are `J₂(N)` closed immersions of group schemes `μ_N ↪ E[N]`.
 * `ModuliProblem.multiplicativeLevelDiamondHom_comp_multiplicativeLevelIsoGammaOne_hom`: the
   isomorphism commutes with the diamond operators, also on each object
   (`multiplicativeLevelDiamondHom_app_multiplicativeLevelIsoGammaOne_hom_app`).
@@ -145,6 +148,19 @@ theorem comp_muImmersionEquivExactOrder_symm (hζ : IsPrimitiveSection ζ)
     (P : {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap // E.IsOfExactOrder P N}) :
     ζ ≫ ((muImmersionEquivExactOrder hζ).symm P).val ≫ E.torsionι N = P.val :=
   congrArg Subtype.val ((muImmersionEquivExactOrder hζ).apply_symm_apply P)
+
+/-- **The number of multiplicative level structures.** Over a separably closed field in which `N` is
+invertible, an elliptic curve `E` has `J₂(N) = N² ∏_{p ∣ N} (1 - p⁻²)` closed immersions of group
+schemes `μ_N ↪ E[N]`, as many as points of exact order `N`. -/
+theorem natCard_muImmersion {K : Type u} [Field K] [IsSepClosed K]
+    (E : EllipticCurveGeom (Spec (.of K))) (hN : (N : K) ≠ 0) :
+    (Nat.card {α : (mu (Spec (.of K)) N).X ⟶ (E.torsion N).X //
+      IsMonHom α ∧ IsClosedImmersion α.left} : ℤ) =
+        ArithmeticFunction.jordanTotient 2 N := by
+  have : NeZero (N : K) := ⟨hN⟩
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K N
+  rw [Nat.card_congr (muImmersionEquivExactOrder hζ.isPrimitiveSection),
+    E.natCard_isOfExactOrder hN]
 
 end EllipticCurveGeom
 
