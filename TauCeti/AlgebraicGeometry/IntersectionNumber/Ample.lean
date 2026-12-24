@@ -8,8 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
+import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Finiteness
 import TauCeti.AlgebraicGeometry.Curves.Degree.Ample
 import TauCeti.AlgebraicGeometry.Fibers.Composition
+import TauCeti.AlgebraicGeometry.IntersectionNumber.CurveImage
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Finite
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.TwistingSheaf
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.ContractedCurve
@@ -48,6 +50,8 @@ globally generated, `D` is ample.
   along which some class pulls back to a class positive on curves is finite;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.intersectionNumber_pos`: an ample class has
   positive degree on every integral proper curve mapping affinely to `X`;
+* `LineBundleClass.IsAmple.intersectionNumber_pos_of_not_subsingleton_image`:
+  an ample class has positive degree along every nonconstant morphism from a proper curve;
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.IsGloballyGenerated.isAmple_mk_iff`: a globally
   generated line bundle on a proper `k`-scheme is ample exactly when it is positive on curves;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.isAmple_iff_intersectionNumber_pos_of_pow_eq_mk`: the
@@ -123,6 +127,25 @@ theorem IsAmple.intersectionNumber_pos {a : LineBundleClass X} (ha : a.IsAmple)
   have : Nontrivial C := TauCeti.nontrivial_of_topologicalKrullDim_pos (by rw [hC]; decide)
   rw [intersectionNumber_def]
   exact (ha.pullback i).eulerDegree_pos k
+
+/-- **Ample classes are positive along nonconstant curves.** Let `i : C ⟶ Y` be a morphism over `k`
+from a proper curve to a separated `k`-scheme locally of finite type, whose scheme-theoretic image
+has more than one point. Then every ample class on `Y` has positive degree along `i`. The morphism
+`i` need not be affine: it is the image curve, mapped by a closed immersion, that is tested. -/
+theorem IsAmple.intersectionNumber_pos_of_not_subsingleton_image {C Y : Scheme.{u}}
+    [C.Over (Spec (.of k))] [C.IsCurveOver k] [Y.Over (Spec (.of k))]
+    [IsSeparated (Y ↘ Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))]
+    {a : LineBundleClass Y} (ha : a.IsAmple) (i : C ⟶ Y) [i.IsOver (Spec (.of k))]
+    (hi : ¬ Subsingleton i.image) : 0 < intersectionNumber k i a := by
+  have : i.image.IsCurveOver k := i.isCurveOver_image_of_not_subsingleton hi
+  rw [intersectionNumber_eq_finrank_mul_of_not_subsingleton_image k i hi]
+  -- The image curve has the same dimension as `C`, so `C` maps onto it with positive degree.
+  have hdeg := (Scheme.RationalMap.topologicalDegree_pos_iff k i.toImage.toRationalMap).2
+    ((Scheme.IsCurveOver.topologicalKrullDim_eq_one k).trans
+      (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).symm)
+  rw [Scheme.Hom.topologicalDegree_toRationalMap] at hdeg
+  exact mul_pos (by exact_mod_cast hdeg)
+    (ha.intersectionNumber_pos i.imageι (Scheme.IsCurveOver.topologicalKrullDim_eq_one k))
 
 end LineBundleClass
 
