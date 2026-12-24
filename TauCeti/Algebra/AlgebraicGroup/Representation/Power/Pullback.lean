@@ -32,6 +32,8 @@ the restriction to the diagonal.
 * `CommHopfAlgCat.repPullbackProjective`, `CommHopfAlgCat.repPullbackProjectiveId`,
   `CommHopfAlgCat.repPullbackProjectiveComp`: the same for the representations on finite projective
   modules.
+* `TauCeti.PowerRep R H I`: the category of the representations of `G^I` on finite projective
+  modules, on which these functors are defined.
 
 ## Main results
 
@@ -457,3 +459,15 @@ theorem repPullbackProjectiveComp_id_right (f : ι → κ) :
 end Projective
 
 end CommHopfAlgCat
+
+open CommHopfAlgCat
+
+namespace TauCeti
+
+/-- The representations of the power `G^I` on finite projective modules, as comodules over the
+coordinate Hopf algebra `H^{⊗I}`. -/
+-- An abbreviation, so that the monoidal, additive and linear structures of `FullSubcategory` apply.
+abbrev PowerRep (R : Type u) [CommRing R] (H : CommHopfAlgCat.{u} R) (I : Type*) [Finite I] :=
+  (FGComoduleCat.isProjective.{u, u, u} R (tensorPower R H I)).FullSubcategory
+
+end TauCeti
