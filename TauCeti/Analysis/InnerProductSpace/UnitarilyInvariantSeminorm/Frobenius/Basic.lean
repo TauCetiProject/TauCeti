@@ -53,6 +53,7 @@ calculations: in orthonormal eigenbases, for instance, it turns the coordinate f
 * `TauCeti.UnitarilyInvariantSeminorm.frobenius`: the Frobenius seminorm.
 * `TauCeti.UnitarilyInvariantSeminorm.frobenius_apply`: `‖A‖_F = √(∑ᵢ ‖A bᵢ‖²)` for every
   orthonormal basis `(bᵢ)`.
+* `TauCeti.UnitarilyInvariantSeminorm.frobenius_apply_eq_zero_iff`: `‖A‖_F = 0 ↔ A = 0`.
 * `TauCeti.UnitarilyInvariantSeminorm.frobenius_le_frobenius_of_norm_le`: pointwise domination
   `‖A x‖ ≤ ‖B x‖` gives `‖A‖_F ≤ ‖B‖_F`.
 * `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_apply_eq_sum_norm_inner_sq`:
@@ -169,6 +170,16 @@ source. -/
 theorem sq_frobenius_apply (b : OrthonormalBasis ι 𝕜 E) (A : E →ₗ[𝕜] F) :
     frobenius 𝕜 E F A ^ 2 = ∑ i, ‖A (b i)‖ ^ 2 := by
   rw [frobenius_apply b, Real.sq_sqrt (by positivity)]
+
+/-- The Frobenius seminorm is a norm: `‖A‖_F = 0` only for `A = 0`. This is a pre-order simp lemma
+so that it fires before `frobenius 𝕜 E F A` is unfolded into singular values. -/
+@[simp↓]
+theorem frobenius_apply_eq_zero_iff {A : E →ₗ[𝕜] F} : frobenius 𝕜 E F A = 0 ↔ A = 0 := by
+  refine ⟨fun h ↦ (stdOrthonormalBasis 𝕜 E).toBasis.ext fun i ↦ ?_, fun h ↦ h ▸ map_zero _⟩
+  have hsum := sq_frobenius_apply (stdOrthonormalBasis 𝕜 E) A
+  rw [h, zero_pow two_ne_zero, eq_comm, Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _]
+    at hsum
+  simpa using hsum i (Finset.mem_univ i)
 
 /-- **Domination of Frobenius seminorms.** If `‖A x‖ ≤ ‖B x‖` for every `x`, then
 `‖A‖_F ≤ ‖B‖_F`. -/
@@ -391,16 +402,14 @@ theorem singularValues_le_frobenius (A : E →ₗ[𝕜] F) (i : ℕ) :
 /-- The singular values of the Frobenius normalization `‖A‖_F⁻¹ A` are `σᵢ(A) / ‖A‖_F`. -/
 theorem singularValues_frobenius_inv_smul (A : E →ₗ[𝕜] F) (i : ℕ) :
     ((((TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A).singularValues i =
-      A.singularValues i / TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A := by
-  rw [singularValues_smul, smul_apply, smul_eq_mul, RCLike.norm_ofReal,
-    abs_of_nonneg (inv_nonneg.2 (apply_nonneg _ A)), inv_mul_eq_div]
+      A.singularValues i / TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A :=
+  singularValues_ofReal_inv_smul (apply_nonneg _ A) A i
 
 /-- The singular values of the Frobenius normalization `‖A‖_F⁻¹ A` are at most `1`. -/
 theorem singularValues_frobenius_inv_smul_le_one (A : E →ₗ[𝕜] F) (i : ℕ) :
     ((((TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A).singularValues i ≤
-      1 := by
-  rw [singularValues_frobenius_inv_smul]
-  exact div_le_one_of_le₀ (A.singularValues_le_frobenius i) (apply_nonneg _ A)
+      1 :=
+  singularValues_ofReal_inv_smul_le_one A.singularValues_le_frobenius i
 
 end LinearMap
 

@@ -232,6 +232,17 @@ theorem quantumBinomial_mul_quantumFactorial_mul_quantumFactorial (q : K) {n k :
     rw [← ih (by omega), quantumFactorial_succ, hfac]
     linear_combination quantumFactorial q k * quantumFactorial q (n - (k + 1)) * habs
 
+/-- `[r]! [j choose r] [j - r] = [r + 1]! [j choose r + 1]`, for every `j` and `r`: the step from
+the `r`th to the `(r + 1)`st power of an operator lowering a degree `j` by `[j]`. -/
+theorem quantumFactorial_mul_quantumBinomial_mul_quantumInteger (q : K) (j r : ℕ) :
+    quantumFactorial q r * quantumBinomial q j r * quantumInteger q ((j - r : ℕ) : ℤ) =
+      quantumFactorial q (r + 1) * quantumBinomial q j (r + 1) := by
+  rcases lt_or_ge j r with h | h
+  · simp [quantumBinomial_eq_zero_of_lt q h,
+      quantumBinomial_eq_zero_of_lt q (h.trans r.lt_succ_self)]
+  rw [Nat.cast_sub h, quantumFactorial_succ]
+  linear_combination -quantumFactorial q r * quantumBinomial_succ_right_eq q j r
+
 /-- When `[n]_q! ≠ 0`, the quantum binomial coefficient is the quotient of quantum factorials
 `[n choose k]_q = [n]_q! / ([k]_q! [n - k]_q!)` for `k ≤ n`. -/
 theorem quantumBinomial_eq_div {q : K} {n k : ℕ} (hn : quantumFactorial q n ≠ 0) (hk : k ≤ n) :
@@ -289,6 +300,16 @@ theorem quantumDividedPower_def (q : K) (x : A) (n : ℕ) :
     [FunLike F A B] [AlgHomClass F K A B] (f : F) (q : K) (x : A) (n : ℕ) :
     f (quantumDividedPower q x n) = quantumDividedPower q (f x) n := by
   simp [quantumDividedPower_def]
+
+/-- A multiplicative map that is semilinear along `σ : K →+* L` sends the quantum divided powers of
+`x` at a parameter `t` to the quantum divided powers of the image of `x` at `σ t`. -/
+theorem map_quantumDividedPower_of_map_smul {L B F : Type*} [Field L] [Semiring B] [Algebra L B]
+    [FunLike F A B] [MonoidHomClass F A B] (σ : K →+* L) (f : F)
+    (hf : ∀ (c : K) (x : A), f (c • x) = σ c • f x) (t : K) (x : A) (n : ℕ) :
+    f (quantumDividedPower t x n) = quantumDividedPower (σ t) (f x) n := by
+  rw [quantumDividedPower_def, quantumDividedPower_def, hf, map_pow, map_inv₀,
+    RingHom.map_quantumFactorial]
+
 @[simp] theorem op_quantumDividedPower (q : K) (x : A) (n : ℕ) :
     MulOpposite.op (quantumDividedPower q x n) = quantumDividedPower q (MulOpposite.op x) n := by
   simp [quantumDividedPower_def, MulOpposite.op_pow]

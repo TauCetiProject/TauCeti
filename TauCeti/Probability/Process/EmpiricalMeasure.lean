@@ -14,6 +14,7 @@ public import Mathlib.Dynamics.Ergodic.EmpiricalMeasure
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+import TauCeti.Analysis.SpecificLimits.Cesaro.ENNReal
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Measure.Portmanteau
 import all Mathlib.Dynamics.Ergodic.EmpiricalMeasure
@@ -46,8 +47,10 @@ quantitative sampling arguments and, applied to eigenvalues, defines empirical s
 matrices. The sequence form is the process-level input to the empirical-measure form of de
 Finetti's theorem.
 
-When the empirical measures of a sequence converge weakly to a probability measure that charges
-every nonempty open set, the sequence has dense range (`denseRange_of_tendsto_empiricalMeasure`).
+When the empirical measures of a sequence converge weakly to a probability measure, every point of
+its support is a cluster point of the sequence (`Filter.Tendsto.mapClusterPt_of_empiricalMeasure`).
+So if the limit charges every nonempty open set, the sequence has dense range
+(`denseRange_of_tendsto_empiricalMeasure`).
 This is how a finite orbit is shown not to be equidistributed for a measure of full support.
 -/
 
@@ -635,20 +638,48 @@ theorem empiricalMeasure_apply_eq_zero {x : ℕ → α} {n : ℕ} {s : Set α} (
   refine mul_eq_zero_of_right _ (Finset.sum_eq_zero fun i hi => ?_)
   simp [hx i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))]
 
+/-- **Equidistribution reaches the support.** If the empirical measures of a sequence converge
+weakly to a probability measure `μ`, every point of the support of `μ` is a cluster point of the
+sequence: each of its neighbourhoods contains infinitely many terms.
+
+Adapted from LML (https://github.com/anhhuyalex/LML at commit
+f5adb9c714b7b0527d02aa8de8c77786ab12a332, Apache 2.0), file
+`LeanMachineLearning/ForMathlib/Probability/EmpiricalConvergence.lean`
+(`MeasureTheory.mapClusterPt_of_tendsto_empiricalMeasure`). -/
+theorem _root_.Filter.Tendsto.mapClusterPt_of_empiricalMeasure [TopologicalSpace α]
+    [OpensMeasurableSpace α] [HasOuterApproxClosed α] {x : ℕ → α} {μ : ProbabilityMeasure α}
+    (h : Filter.Tendsto (empiricalMeasure x) Filter.atTop (nhds μ)) {p : α}
+    (hp : p ∈ (μ : Measure α).support) : MapClusterPt p Filter.atTop x := by
+  refine mapClusterPt_iff_frequently.2 fun U hU ↦ by_contra fun hfreq ↦ ?_
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 (Filter.not_frequently.1 hfreq)
+  -- Only the first `N` terms lie in the open set `interior U`, so the indicators of its visits
+  -- vanish eventually and their Cesàro means, the empirical masses, tend to zero.
+  have hV : IsOpen (interior U) := isOpen_interior
+  have hu : Filter.Tendsto (fun k ↦ (interior U).indicator (1 : α → ℝ≥0∞) (x k)) Filter.atTop
+      (nhds 0) :=
+    tendsto_const_nhds.congr' <| Filter.eventually_atTop.2 ⟨N, fun k hk ↦
+      (Set.indicator_of_notMem (fun hmem ↦ hN k hk (interior_subset hmem)) _).symm⟩
+  have hzero : Filter.Tendsto (fun n ↦ (empiricalMeasure x n : Measure α) (interior U))
+      Filter.atTop (nhds 0) := by
+    have h := (ENNReal.tendsto_sum_range_div_of_tendsto (fun k ↦ by
+      by_cases hk : x k ∈ interior U <;> simp [hk]) hu).comp (Filter.tendsto_add_atTop_nat 1)
+    simpa only [Function.comp_def, empiricalMeasure_apply hV.measurableSet,
+      ENNReal.div_eq_inv_mul] using h
+  have hle := ProbabilityMeasure.le_liminf_measure_open_of_tendsto h hV
+  rw [hzero.liminf_eq] at hle
+  exact ((μ : Measure α).mem_support_iff_forall p |>.1 hp _ (interior_mem_nhds.2 hU)).ne'
+    (le_antisymm hle zero_le)
+
 /-- **Equidistribution forces dense range.** If the empirical measures of a sequence converge
 weakly to a probability measure that charges every nonempty open set, the sequence has dense
-range. -/
+range. This is `Filter.Tendsto.mapClusterPt_of_empiricalMeasure` for a measure whose support is
+the whole space. -/
 theorem denseRange_of_tendsto_empiricalMeasure [TopologicalSpace α] [OpensMeasurableSpace α]
     [HasOuterApproxClosed α] {x : ℕ → α} {μ : ProbabilityMeasure α}
     [(μ : Measure α).IsOpenPosMeasure]
-    (h : Filter.Tendsto (empiricalMeasure x) Filter.atTop (nhds μ)) : DenseRange x := by
-  refine dense_iff_inter_open.2 fun U hU hne => ?_
-  by_contra hdisj
-  have hx : ∀ i, x i ∉ U := fun i hi => hdisj ⟨x i, hi, Set.mem_range_self i⟩
-  have hle := ProbabilityMeasure.le_liminf_measure_open_of_tendsto h hU
-  simp only [empiricalMeasure_apply_eq_zero hU.measurableSet fun i _ => hx i, Filter.liminf_const,
-    nonpos_iff_eq_zero] at hle
-  exact hU.measure_ne_zero _ hne hle
+    (h : Filter.Tendsto (empiricalMeasure x) Filter.atTop (nhds μ)) : DenseRange x := fun p ↦
+  closure_mono (Set.image_subset_range x _) <| mapClusterPt_atTop_iff_forall_mem_closure.1
+    (h.mapClusterPt_of_empiricalMeasure (by simp [Measure.support_eq_univ])) 0
 
 end Probability
 

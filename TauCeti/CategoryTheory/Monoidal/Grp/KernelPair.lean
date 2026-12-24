@@ -20,6 +20,11 @@ homomorphism of group schemes.
 The kernel is specified by its pullback square over the identity, so the result also applies
 to an unbundled group object and a chosen model of its kernel. Neither commutativity nor a
 group structure on the chosen kernel or on the target is needed.
+
+For a morphism `i : K ⟶ G` to a group object and any `q : G ⟶ X`, the maps `(g, k) ↦ g` and
+`(g, k) ↦ g * i(k)` form the kernel pair of `q` exactly when `(k, g) ↦ g * i(k)⁻¹` and
+`(k, g) ↦ g` do (`TauCeti.isPullback_mul_inv_iff_isPullback_mul`). This converts a right
+translation action to a left action.
 -/
 
 public section
@@ -47,5 +52,21 @@ theorem isPullback_mul_of_isPullback_one (f : G ⟶ H) [IsMonHom f] (i : K ⟶ G
   refine PullbackCone.IsLimit.mk _ (fun s ↦ lift (k s) s.snd) (by simp [MonObj.comp_mul, hk])
     (by simp) fun s m hm₁ hm₂ ↦ hom_ext _ _ (h.hom_ext ?_ (by simp)) (by simpa using hm₂)
   simpa [hk, eq_mul_inv_iff_mul_eq, ← hm₂, MonObj.comp_mul] using hm₁
+
+/-- The square with maps `(k, g) ↦ g * i(k)⁻¹` and `(k, g) ↦ g` is a kernel pair of `q : G ⟶ X` if
+and only if the square with maps `(g, k) ↦ g` and `(g, k) ↦ g * i(k)` is one. -/
+theorem isPullback_mul_inv_iff_isPullback_mul {X : C} (i : K ⟶ G) (q : G ⟶ X) :
+    IsPullback (snd K G * (fst K G ≫ i)⁻¹) (snd K G) q q ↔
+      IsPullback (fst G K) (fst G K * (snd G K ≫ i)) q q := by
+  let e : K ⊗ G ≅ G ⊗ K :=
+    { hom := lift (snd K G * (fst K G ≫ i)⁻¹) (fst K G)
+      inv := lift (snd G K) (fst G K * (snd G K ≫ i))
+      hom_inv_id := by ext <;> simp [MonObj.comp_mul]
+      inv_hom_id := by ext <;> simp [MonObj.comp_mul, GrpObj.comp_inv] }
+  constructor <;> intro h
+  · exact h.of_iso e (.refl _) (.refl _) (.refl _) (by simp [e]) (by simp [e, MonObj.comp_mul])
+      (by simp) (by simp)
+  · exact h.of_iso e.symm (.refl _) (.refl _) (.refl _)
+      (by simp [e, MonObj.comp_mul, GrpObj.comp_inv]) (by simp [e]) (by simp) (by simp)
 
 end TauCeti

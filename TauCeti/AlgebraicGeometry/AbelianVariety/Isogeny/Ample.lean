@@ -9,13 +9,14 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Torsion
 public import TauCeti.AlgebraicGeometry.LineBundle.Cube.Finite
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
+import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 
 /-!
-# Multiplication by a nonzero integer from an ample class with trivial cube class
+# Multiplication by a nonzero integer from an ample class
 
-Let `A` be an abelian variety over a field `K` carrying an ample line-bundle class `c` whose cube
-class is trivial. Then multiplication by every nonzero integer `n` on `A` is an isogeny, in every
-characteristic of `K`. By the cube identity, `[n]` pulls back `c · (1^* c) ^ (n² - 1)`, where
+Let `A` be an abelian variety over a field `K` carrying an ample line-bundle class `c`. Then
+multiplication by every nonzero integer `n` on `A` is an isogeny, in every
+characteristic of `K`. By the theorem of the cube, `[n]` pulls back `c · (1^* c) ^ (n² - 1)`, where
 `1^* c` is the pullback of `c` along the constant map through the zero section, to
 `c ^ (n(n+1)/2) · (ι^* c) ^ (n(n-1)/2)` with `ι` the inversion. Both exponents are nonnegative and
 not both zero, so this class is ample, and a proper morphism along which some class pulls back to
@@ -24,10 +25,7 @@ isogeny.
 
 When `n` is nonzero in `K` this also follows from the tangent space
 (`TauCeti.AlgebraicGeometry.AbelianVariety.isIsogeny_mulBy_of_ne_zero`). The point here is the
-characteristic `p` of `K`, where multiplication by `p` acts as zero on the tangent space. Over a
-field, the theorem of the cube says that every line-bundle class on `A` has trivial cube class, and
-every abelian variety is projective, so it carries an ample class; with these two inputs the
-statements below hold for every abelian variety.
+characteristic `p` of `K`, where multiplication by `p` acts as zero on the tangent space.
 
 Consequences: a positive-dimensional `A` has `[n] ≠ 0` for every `n ≠ 0`, and homomorphisms out of
 `A` have no torsion, so they embed into homomorphisms with rational coefficients.
@@ -62,32 +60,32 @@ universe u
 variable {K : Type u} [Field K]
 
 /-- **Multiplication by a nonzero integer is an isogeny.** If an abelian variety `A` carries an
-ample line-bundle class with trivial cube class, then multiplication by every nonzero integer `n`
-on `A` is an isogeny, whatever the characteristic of the ground field. -/
+ample line-bundle class, then multiplication by every nonzero integer `n` on `A` is
+an isogeny, whatever the characteristic of the ground field. -/
 theorem isIsogeny_mulBy_of_isAmple (A : AbelianVariety K) {c : LineBundleClass A.toScheme}
-    (hample : c.IsAmple) (hc : LineBundleClass.cubeClass c = 1) {n : ℤ} (hn : n ≠ 0) :
-    IsIsogeny (mulBy A n) := by
+    (hample : c.IsAmple) {n : ℤ} (hn : n ≠ 0) : IsIsogeny (mulBy A n) := by
   have : IsFinite (Hom.toSchemeHom (mulBy A n)) := by
     rw [Hom.toSchemeHom, mulBy_eq_zpow, toOverHom_zpow, Hom.toOverHom_id]
-    exact LineBundleClass.isFinite_zpow_id_left_of_isAmple hample hc hn
+    exact LineBundleClass.isFinite_zpow_id_left_of_isAmple hample
+      (LineBundleClass.cubeClass_eq_one c) hn
   exact isIsogeny_of_isFinite _ le_rfl
 
-/-- On a positive-dimensional abelian variety carrying an ample line-bundle class with trivial
-cube class, multiplication by a nonzero integer is not the zero homomorphism `1`. -/
+/-- On a positive-dimensional abelian variety carrying an ample line-bundle class,
+multiplication by a nonzero integer is not the zero homomorphism `1`. -/
 theorem mulBy_ne_one_of_isAmple {A : AbelianVariety K} (hA : A.dim ≠ 0)
-    {c : LineBundleClass A.toScheme} (hample : c.IsAmple) (hc : LineBundleClass.cubeClass c = 1)
-    {n : ℤ} (hn : n ≠ 0) : mulBy A n ≠ 1 := fun h ↦
-  not_isIsogeny_one hA (h ▸ isIsogeny_mulBy_of_isAmple A hample hc hn)
+    {c : LineBundleClass A.toScheme} (hample : c.IsAmple) {n : ℤ} (hn : n ≠ 0) :
+    mulBy A n ≠ 1 := fun h ↦
+  not_isIsogeny_one hA (h ▸ isIsogeny_mulBy_of_isAmple A hample hn)
 
 namespace CoefficientHom
 
-/-- If `A` carries an ample line-bundle class with trivial cube class, integral homomorphisms out
-of `A` embed into rational homomorphisms, whatever the characteristic of the ground field. -/
+/-- If `A` carries an ample line-bundle class, integral homomorphisms out of `A` embed into
+rational homomorphisms, whatever the characteristic of the ground field. -/
 theorem ofHom_injective_of_isAmple {A B : AbelianVariety K} {c : LineBundleClass A.toScheme}
-    (hample : c.IsAmple) (hc : LineBundleClass.cubeClass c = 1) :
+    (hample : c.IsAmple) :
     Function.Injective (ofHom ℚ : (A ⟶ B) → CoefficientHom ℚ A B) :=
   ofHom_injective_of_isLocalization ℤ⁰ fun _ hs ↦
-    isIsogeny_mulBy_of_isAmple A hample hc (nonZeroDivisors.ne_zero hs)
+    isIsogeny_mulBy_of_isAmple A hample (nonZeroDivisors.ne_zero hs)
 
 end CoefficientHom
 
