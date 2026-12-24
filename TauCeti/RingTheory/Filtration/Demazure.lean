@@ -268,18 +268,15 @@ theorem nonempty_iff_of_forall_le_one (hμ : ∀ j, μ j ≤ 1) :
   constructor
   · rintro ⟨F⟩
     have h₁ : F.N 1 = ⊥ := F.N_eq_bot_of_forall_le 1 hμ
-    let e := (Submodule.subquotientEquivOfEqTop _ F.N_zero ≪≫ₗ
-      Submodule.quotEquivOfEqBot _ h₁).baseChange A (A ⧸ I)
+    let e := (Submodule.Subquotient.equivOfEqBotOfEqTop h₁ F.N_zero).baseChange A (A ⧸ I)
     refine ⟨eq_bot_iff.2 ?_, Module.Finite.equiv e, Module.Projective.of_equiv' e, fun 𝔭 ↦ ?_⟩
     · simpa [h₁] using F.pow_smul_top_le 1
     · rw [← rankAtStalk_eq_of_equiv e, F.rankAtStalk_gr]
   · rintro ⟨hI, _, _, hrank⟩
     -- The filtration `M ⊇ 0 ⊇ 0 ⊇ ⋯`; its zeroth graded piece is `M`, the later ones vanish.
-    let e := (Submodule.subquotientEquivOfEqTop _
-      (ite_eq_left rfl : (if 0 = 0 then ⊤ else ⊥ : Submodule A M) = ⊤) ≪≫ₗ
-      Submodule.quotEquivOfEqBot _
-        (ite_eq_right one_ne_zero : (if 1 = 0 then ⊤ else ⊥ : Submodule A M) = ⊥)).baseChange A
-        (A ⧸ I)
+    let e := (Submodule.Subquotient.equivOfEqBotOfEqTop
+      (ite_eq_right one_ne_zero : (if 1 = 0 then ⊤ else ⊥ : Submodule A M) = ⊥)
+      (ite_eq_left rfl : (if 0 = 0 then ⊤ else ⊥ : Submodule A M) = ⊤)).baseChange A (A ⧸ I)
     refine ⟨{
       N := fun i ↦ if i = 0 then ⊤ else ⊥
       mono := fun i ↦ by simp
@@ -782,8 +779,7 @@ theorem N_eq_pow_smul_top_of_length_eq {i : ℕ}
   rw [h, F.length_quotient_N] at hlen
   have h0 : Module.length A (↥(F.N i) ⧸ (I ^ i • ⊤ : Submodule A M).comap (F.N i).subtype) = 0 :=
     WithTop.add_right_cancel (ENat.natCast_ne_top _) (hlen.symm.trans (zero_add _).symm)
-  rwa [Module.length_eq_zero_iff, Submodule.Quotient.subsingleton_iff,
-    Submodule.comap_subtype_eq_top] at h0
+  rwa [Module.length_eq_zero_iff, Submodule.Subquotient.subsingleton_iff] at h0
 
 end DemazureFiltration
 

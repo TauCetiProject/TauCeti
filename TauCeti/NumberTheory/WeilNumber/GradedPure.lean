@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Filtration.Basic
-public import TauCeti.NumberTheory.WeilNumber.Pure
+public import TauCeti.NumberTheory.WeilNumber.Mixed
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Grading
+import TauCeti.LinearAlgebra.End.MonodromyFiltration.Primitive
 import TauCeti.LinearAlgebra.Prod
-import TauCeti.NumberTheory.WeilNumber.WeightDecomposition
 
 /-!
 # Endomorphisms pure on the graded pieces of a filtration
@@ -46,9 +46,16 @@ the graded pieces of the monodromy filtration.
 * `TauCeti.isGradedPure_of_subsingleton`: every endomorphism of the zero space is pure of every
   weight on the graded pieces of every filtration.
 * `TauCeti.isGradedPure_iff_isPure_of_eq_bot_of_eq_top`: for a filtration concentrated in
-  degree `0`, purity on the graded pieces is purity.
+  degree `c`, purity of weight `w` on the graded pieces is purity of weight `w + c`.
 * `TauCeti.IsGradedPure.unique`: on a nonzero space, for a filtration running from `0` to
   everything, the weight is unique.
+* `TauCeti.IsGradedPure.count_weightMultiset_add`: for an increasing filtration running from `0` to
+  everything, the multiplicity of the weight `w + p` is the dimension of the graded piece of
+  degree `p`.
+* `TauCeti.IsGradedPure.count_weightMultiset_add_eq_sub`: for a monodromy filtration centred at `c`,
+  the weights `w + c + j` and `w + c - j` have the same multiplicity.
+* `TauCeti.IsGradedPure.isPure_iff_eq_zero`: an endomorphism pure of weight `w` on the graded pieces
+  of a monodromy filtration of `N` centred at `c` is pure of weight `w + c` exactly when `N = 0`.
 * `TauCeti.isGradedPure_conj_iff`: purity on the graded pieces is invariant under conjugation by a
   linear equivalence carrying the filtration along.
 * `TauCeti.isGradedPure_prodMap_iff`: a product of endomorphisms is pure on the graded pieces of
@@ -92,39 +99,32 @@ theorem isGradedPure_of_subsingleton [Subsingleton V] : IsGradedPure q w F φ wh
   le_comap a x _ := by rw [Submodule.mem_comap, Subsingleton.elim x 0, map_zero]; exact zero_mem _
   isPure _ := isPure_of_subsingleton
 
-/-- For a filtration that vanishes in negative degrees and is everything in nonnegative degrees,
-such as the monodromy filtration of `N = 0`, purity of weight `w` on the graded pieces is purity
-of weight `w`: the only nonzero graded piece is `F 0 ⧸ F (-1) ≅ V`. -/
-theorem isGradedPure_iff_isPure_of_eq_bot_of_eq_top (hneg : ∀ a < 0, F a = ⊥)
-    (hnonneg : ∀ a, 0 ≤ a → F a = ⊤) : IsGradedPure q w F φ ↔ IsPure q w φ := by
+/-- For a filtration that jumps from `0` to everything at the step `c`, such as a monodromy
+filtration of `N = 0` centred at `c`, purity of weight `w` on the graded pieces is purity of weight
+`w + c`: the only nonzero graded piece is `F c ⧸ F (c - 1) ≅ V`. -/
+theorem isGradedPure_iff_isPure_of_eq_bot_of_eq_top {c : ℤ} (hbot : ∀ a < c, F a = ⊥)
+    (htop : ∀ a, c ≤ a → F a = ⊤) : IsGradedPure q w F φ ↔ IsPure q (w + c) φ := by
   have hF : ∀ a, F a ≤ (F a).comap φ := fun a x hx ↦ by
-    rcases lt_or_ge a 0 with ha | ha
-    · rw [hneg a ha, Submodule.mem_bot] at hx
-      rw [hneg a ha, Submodule.mem_comap, hx, map_zero, Submodule.mem_bot]
-    · rw [hnonneg a ha, Submodule.comap_top]
+    rcases lt_or_ge a c with ha | ha
+    · rw [hbot a ha, Submodule.mem_bot] at hx
+      rw [hbot a ha, Submodule.mem_comap, hx, map_zero, Submodule.mem_bot]
+    · rw [htop a ha, Submodule.comap_top]
       exact Submodule.mem_top
-  -- The graded piece of degree `0` is identified with `V`, compatibly with `φ`.
-  have hbot : (F (0 - 1)).comap (F 0).subtype = ⊥ := by
-    rw [hneg (0 - 1) (by norm_num), Submodule.comap_bot, Submodule.ker_subtype]
-  let e := (Submodule.quotEquivOfEqBot _ hbot).trans (LinearEquiv.ofTop _ (hnonneg 0 le_rfl))
-  have hconj : e.conj (GradedPiece.map φ hF 0) = φ := by
+  -- The graded piece of degree `c` is identified with `V`, compatibly with `φ`.
+  let e := Submodule.Subquotient.equivOfEqBotOfEqTop (hbot (c - 1) (by omega)) (htop c le_rfl)
+  have hconj : e.conj (GradedPiece.map φ hF c) = φ := by
     ext v
-    obtain ⟨x, rfl⟩ := e.surjective v
     simp [LinearEquiv.conj_apply, e]
   refine ⟨fun h ↦ ?_, fun h ↦ ⟨hF, fun a ↦ ?_⟩⟩
-  · have h0 := h.isPure 0
-    rwa [add_zero, ← isPure_conj_iff e, hconj] at h0
-  · rcases lt_trichotomy a 0 with ha | rfl | ha
-    · -- In negative degrees the graded piece is a quotient of `F a = 0`.
-      have : Subsingleton (F a) := by
-        rw [hneg a ha]
-        infer_instance
-      exact isPure_of_subsingleton
-    · rwa [add_zero, ← isPure_conj_iff e, hconj]
-    · -- In positive degrees `F (a - 1) = F a = V`, so the graded piece is zero.
-      have htop : (F (a - 1)).comap (F a).subtype = ⊤ := by
-        rw [hnonneg (a - 1) (by omega), Submodule.comap_top]
-      have : Subsingleton (GradedPiece F a) := Submodule.Quotient.subsingleton_iff.2 htop
+  · rw [← hconj, isPure_conj_iff]
+    exact h.isPure c
+  · rcases eq_or_ne a c with rfl | ha
+    · rwa [← isPure_conj_iff e, hconj]
+    · -- In the other degrees `F a ≤ F (a - 1)`, so the graded piece is zero.
+      have : Subsingleton (GradedPiece F a) := Submodule.Subquotient.subsingleton_iff.2 <| by
+        rcases lt_or_gt_of_ne ha with ha | ha
+        · exact (hbot a ha).trans_le bot_le
+        · exact le_top.trans_eq (htop _ (by omega)).symm
       exact isPure_of_subsingleton
 
 /-- **The weight of a graded-pure endomorphism is unique** on a nonzero space, for a filtration
@@ -135,12 +135,84 @@ theorem IsGradedPure.unique [Nontrivial V] {w' : ℤ} (h : IsGradedPure q w F φ
     w = w' := by
   obtain ⟨c, hc⟩ : ∃ c, Nontrivial (GradedPiece F c) := by
     by_contra! hsub
-    simp only [Submodule.Quotient.subsingleton_iff, Submodule.comap_subtype_eq_top] at hsub
+    simp only [Submodule.Subquotient.subsingleton_iff] at hsub
     -- Every step is contained in the previous one, so `⊤ = F b ≤ F a = ⊥`.
     have hanti : Antitone F := antitone_of_le_sub_one fun i _ ↦ hsub i
     exact top_ne_bot (eq_bot_iff.2 (hb ▸ ha ▸ hanti hab))
   have := (h.isPure c).unique (h'.isPure c)
   omega
+
+/-! ### The weights of a graded-pure endomorphism -/
+
+section Weights
+
+/-- An endomorphism pure on the graded pieces of an increasing filtration that runs from `F a = 0`
+to `F b = V` is mixed. -/
+theorem IsGradedPure.isMixed (h : IsGradedPure q w F φ) (hF : Monotone F) {a b : ℤ}
+    (ha : F a = ⊥) (hb : F b = ⊤) : IsMixed q φ :=
+  (isMixed_iff_forall_isMixed_gradedPiece_map hF h.le_comap ha hb).2 fun p ↦ (h.isPure p).isMixed
+
+/-- **The weights of a graded-pure endomorphism.** If `φ` is pure of weight `w` on the graded pieces
+of an increasing filtration that runs from `F a = 0` to `F b = V`, the multiplicity of `w + p` among
+the weights of `φ` is the dimension of the graded piece `F p ⧸ F (p - 1)`. -/
+theorem IsGradedPure.count_weightMultiset_add (h : IsGradedPure q w F φ) (hF : Monotone F)
+    {a b : ℤ} (ha : F a = ⊥) (hb : F b = ⊤) (p : ℤ) :
+    (weightMultiset q φ).count (w + p) = finrank K (GradedPiece F p) := by
+  rw [weightMultiset_eq_sum_weightMultiset_gradedPiece_map hF h.le_comap ha hb,
+    Multiset.count_sum', Finset.sum_congr rfl fun r _ ↦ by
+      rw [(h.isPure r).weightMultiset_eq, Multiset.count_replicate]]
+  simp only [add_right_inj, Finset.sum_ite_eq', ite_eq_left_iff]
+  intro hp
+  have := subsingleton_gradedPiece_of_notMem_Ioc hF ha hb hp
+  exact finrank_zero_of_subsingleton.symm
+
+variable {N : End K V} {c : ℤ}
+
+/-- An endomorphism pure on the graded pieces of a monodromy filtration is mixed. -/
+theorem IsGradedPure.isMixed_of_isMonodromyFiltration (h : IsGradedPure q w F φ)
+    (hF : N.IsMonodromyFiltration c F) : IsMixed q φ :=
+  h.isMixed hF.monotone hF.exists_eq_bot.choose_spec hF.exists_eq_top.choose_spec
+
+/-- If `φ` is pure of weight `w` on the graded pieces `gr_p` of a monodromy filtration, the
+multiplicity of `w + p` among the weights of `φ` is the dimension of `gr_p`. -/
+theorem IsGradedPure.count_weightMultiset_add_of_isMonodromyFiltration (h : IsGradedPure q w F φ)
+    (hF : N.IsMonodromyFiltration c F) (p : ℤ) :
+    (weightMultiset q φ).count (w + p) = finrank K (GradedPiece F p) :=
+  h.count_weightMultiset_add hF.monotone hF.exists_eq_bot.choose_spec
+    hF.exists_eq_top.choose_spec p
+
+/-- **Symmetry of the weights.** If `φ` is pure of weight `w` on the graded pieces of a monodromy
+filtration of `N` centred at `c`, the weights `w + c + j` and `w + c - j` of `φ` have the same
+multiplicity: for `j ≥ 0`, `N ^ j` induces an isomorphism from the graded piece of degree `c + j`
+to that of degree `c - j`. -/
+theorem IsGradedPure.count_weightMultiset_add_eq_sub (h : IsGradedPure q w F φ)
+    (hF : N.IsMonodromyFiltration c F) (j : ℤ) :
+    (weightMultiset q φ).count (w + c + j) = (weightMultiset q φ).count (w + c - j) := by
+  rw [add_assoc, add_sub_assoc, h.count_weightMultiset_add_of_isMonodromyFiltration hF,
+    h.count_weightMultiset_add_of_isMonodromyFiltration hF,
+    hF.finrank_gradedPiece_eq_of_add_eq (b := c - j) (by ring)]
+
+/-- **Purity detects vanishing monodromy.** If `φ` is pure of weight `w` on the graded pieces of a
+monodromy filtration of `N` centred at `c`, then `φ` itself is pure of weight `w + c` exactly when
+`N = 0`. -/
+theorem IsGradedPure.isPure_iff_eq_zero (h : IsGradedPure q w F φ)
+    (hF : N.IsMonodromyFiltration c F) : IsPure q (w + c) φ ↔ N = 0 := by
+  have hgr (p : ℤ) := h.count_weightMultiset_add_of_isMonodromyFiltration hF p
+  refine ⟨fun hφ ↦ ?_, ?_⟩
+  · -- Only `gr_c` is nonzero, so the filtration jumps from `⊥` to `⊤` at `c`; and `N` lowers it.
+    obtain ⟨hbot, htop⟩ := hF.eq_bot_and_eq_top_of_le fun p hp ↦
+      Submodule.Subquotient.subsingleton_iff.1 <| finrank_zero_iff.1 <| by
+        rw [← hgr, hφ.weightMultiset_eq, Multiset.count_replicate,
+          ite_eq_right (by simpa using hp.symm)]
+    rw [← LinearMap.range_eq_bot, LinearMap.range_eq_map, ← htop, eq_bot_iff, ← hbot]
+    exact (hF.map_le c).trans (hF.monotone (by omega))
+  · rintro rfl
+    obtain rfl := (Module.End.isMonodromyFiltration_iff .zero).1 hF
+    exact (isGradedPure_iff_isPure_of_eq_bot_of_eq_top
+      (fun _ _ ↦ Module.End.monodromyFiltration_zero_eq_bot_of_neg (by omega))
+      (fun _ _ ↦ Module.End.monodromyFiltration_zero_eq_top_of_nonneg (by omega))).1 h
+
+end Weights
 
 section Conj
 
@@ -150,20 +222,13 @@ variable {W : Type*} [AddCommGroup W] [Module K W] [FiniteDimensional K W]
 `e φ e⁻¹` is pure on the graded pieces of the image filtration. -/
 theorem IsGradedPure.conj (h : IsGradedPure q w F φ) (e : V ≃ₗ[K] W) :
     IsGradedPure q w (fun a ↦ (F a).map (e : V →ₗ[K] W)) (e.conj φ) := by
-  have hu : ∀ a, F a ≤ ((F a).map (e : V →ₗ[K] W)).comap (e : V →ₗ[K] W) :=
-    fun _ ↦ Submodule.le_comap_map _ _
-  refine ⟨fun a ↦ ?_, fun a ↦ (h.isPure a).of_surjective (π := GradedPiece.map _ hu a)
-    (fun z ↦ ?_) ?_⟩
-  · rintro _ ⟨x, hx, rfl⟩
+  have hle : ∀ a, (F a).map (e : V →ₗ[K] W) ≤
+      ((F a).map (e : V →ₗ[K] W)).comap (e.conj φ) := by
+    rintro a _ ⟨x, hx, rfl⟩
     exact ⟨φ x, h.le_comap a hx, by simp [LinearEquiv.conj_apply_apply]⟩
-  · induction z using Submodule.Quotient.induction_on with | _ y
-    obtain ⟨x, hx, hxy⟩ := y.property
-    exact ⟨Submodule.Quotient.mk ⟨x, hx⟩, by
-      rw [GradedPiece.map_mk]
-      exact congrArg _ (Subtype.ext hxy)⟩
-  · refine LinearMap.ext fun z ↦ ?_
-    induction z using Submodule.Quotient.induction_on with | _ x
-    simp [LinearEquiv.conj_apply_apply]
+  refine ⟨hle, fun a ↦ ?_⟩
+  rw [← GradedPiece.congr_conj_map e (fun _ ↦ rfl) h.le_comap, isPure_conj_iff]
+  exact h.isPure a
 
 /-- Purity on the graded pieces is invariant under conjugation by a linear equivalence, carrying
 the filtration along. -/

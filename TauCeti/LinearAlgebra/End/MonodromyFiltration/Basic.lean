@@ -526,6 +526,12 @@ theorem isMonodromyFiltration_monodromyFiltration (hN : IsNilpotent N) (c : ℤ)
       show c + r - 1 - c = r - 1 by ring]
     exact monodromyFiltration_inf_comap_pow ⟨n, hn⟩ r
 
+/-- For a nilpotent endomorphism of a finite-dimensional vector space, the kernel-image filtration
+is a monodromy filtration centred at `0`. -/
+theorem isMonodromyFiltration_zero_monodromyFiltration (hN : IsNilpotent N) :
+    N.IsMonodromyFiltration 0 N.monodromyFiltration := by
+  simpa using isMonodromyFiltration_monodromyFiltration hN 0
+
 /-- For a nilpotent endomorphism of a finite-dimensional vector space, the monodromy filtration
 centred at `c` exists and is unique: it is the kernel-image filtration shifted to `c`. -/
 theorem isMonodromyFiltration_iff (hN : IsNilpotent N) {c : ℤ} {F : ℤ → Submodule K V} :

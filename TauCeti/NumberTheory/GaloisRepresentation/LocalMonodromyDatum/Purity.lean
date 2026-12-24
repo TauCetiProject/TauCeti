@@ -218,9 +218,10 @@ theorem isWeightMonodromyPure_iff_of_isMonodromyOperator_zero
     (h0 : D.IsMonodromyOperator ρ 0) :
     D.IsWeightMonodromyPure ρ w ↔ ∀ Φ ∈ D.frobenius, IsPure (D.q : ℝ) w (ρ Φ) := by
   rw [isWeightMonodromyPure_iff_of_isMonodromyOperator h0]
-  refine forall₂_congr fun Φ _ ↦ isGradedPure_iff_isPure_of_eq_bot_of_eq_top
+  refine forall₂_congr fun Φ _ ↦ ?_
+  rw [isGradedPure_iff_isPure_of_eq_bot_of_eq_top
     (fun a ha ↦ Module.End.monodromyFiltration_zero_eq_bot_of_neg ha)
-    (fun a ha ↦ Module.End.monodromyFiltration_zero_eq_top_of_nonneg ha)
+    (fun a ha ↦ Module.End.monodromyFiltration_zero_eq_top_of_nonneg ha), add_zero]
 
 end LocalMonodromyDatum
 
