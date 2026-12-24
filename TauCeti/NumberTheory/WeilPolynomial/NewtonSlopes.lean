@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NewtonPolygon.Slopes
 public import TauCeti.NumberTheory.Padics.LogGauge
 public import TauCeti.NumberTheory.WeilPolynomial.Basic
+public import TauCeti.NumberTheory.WeilPolynomial.Supersingular
 import TauCeti.NumberTheory.WeilPolynomial.Reciprocal
 
 /-!
@@ -30,7 +31,8 @@ coefficients of `P`.
 * `TauCeti.IsWeilPolynomial.sum_newtonSlopes_reverse`: the slopes add up to `natDegree P * c / 2`.
 * `TauCeti.IsWeilPolynomial.forall_mem_newtonSlopes_reverse_eq_iff` and
   `TauCeti.IsWeilPolynomial.forall_mem_newtonSlopes_map_reverse_padicRealValuation_eq_iff`:
-  all slopes equal `c / 2` exactly when every coefficient is divisible enough.
+  all slopes equal `c / 2` exactly when every coefficient is divisible enough; over `ℚ_[p]` with
+  `q = p ^ r`, exactly when the polynomial is supersingular.
 
 ## References
 
@@ -150,13 +152,24 @@ theorem forall_mem_newtonSlopes_reverse_eq_iff (hP : IsWeilPolynomial q P) (hc :
     · rw [revAt_eq_self_of_lt hk, coeff_eq_zero_of_natDegree_lt hk, v.map_zero]
       exact le_top
 
-/-- **All `p`-adic slopes of a Weil `p ^ r`-polynomial equal `r / 2`** exactly when
-`(p ^ r) ^ (natDegree P - j)` divides `(P.coeff j) ^ 2` for every `j ≤ natDegree P`. -/
+/-- **All `p`-adic slopes of a Weil `p ^ r`-polynomial equal `r / 2`** exactly when the
+polynomial is supersingular (`TauCeti.IsSupersingular`). -/
 theorem forall_mem_newtonSlopes_map_reverse_padicRealValuation_eq_iff {p r : ℕ} [Fact p.Prime]
     (hP : IsWeilPolynomial (p ^ r) P) :
     (∀ s ∈ (P.reverse.map (Int.castRingHom ℚ_[p])).newtonSlopes (padicRealValuation p),
         s = r / 2) ↔
-      ∀ j ≤ P.natDegree, ((p : ℤ) ^ r) ^ (P.natDegree - j) ∣ P.coeff j ^ 2 := by
+      IsSupersingular (p ^ r) P := by
+  suffices h : (∀ s ∈ (P.reverse.map (Int.castRingHom ℚ_[p])).newtonSlopes (padicRealValuation p),
+      s = r / 2) ↔ ∀ j ≤ P.natDegree, ((p : ℤ) ^ r) ^ (P.natDegree - j) ∣ P.coeff j ^ 2 by
+    rcases Nat.eq_zero_or_pos r with rfl | hr
+    · exact iff_of_true (h.2 fun j _ ↦ by simp)
+        (isSupersingular_iff.2 fun j ↦ Or.inr (by simp))
+    rw [isSupersingular_iff_forall_pow_dvd_coeff_sq
+      ((Nat.Prime.isPrimePow Fact.out).pow hr.ne'), Nat.cast_pow]
+    refine h.trans ⟨fun h j ↦ ?_, fun h j _ ↦ h j⟩
+    rcases le_or_gt j P.natDegree with hj | hj
+    · exact h j hj
+    · simp [coeff_eq_zero_of_natDegree_lt hj]
   have hc : (padicRealValuation p).comap (Int.castRingHom ℚ_[p]) ((p ^ r : ℕ) : ℤ) =
       ((r : ℝ) : WithTop ℝ) := by
     rw [AddValuation.comap_apply, eq_intCast, Int.cast_natCast, Nat.cast_pow, AddValuation.map_pow,
