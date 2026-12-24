@@ -263,10 +263,10 @@ theorem natCard_preimage_map_of_le_orbitRel_of_stabilizer_le {H K : Subgroup G} 
           (TauCeti.MulAction.stabilizer_le_normalCore_iff.2 fun k ↦
             hstab (k • x) (by simp)))
 
-/-- **Each `K`-orbit consists of `[K : H]` orbits of `H`.** For an action with trivial
-stabilizers and `H ≤ K`, the fibres of the map from `H`-orbits to `K`-orbits have `[K : H]`
+/-- **Each `K`-orbit consists of `[K : H]` orbits of `H`.** For `H ≤ K` and an action whose
+stabilizers in `K` are trivial, the fibres of the map from `H`-orbits to `K`-orbits have `[K : H]`
 elements. -/
-theorem natCard_preimage_map_of_le_orbitRel [IsCancelSMul G X] {H K : Subgroup G} (h : H ≤ K)
+theorem natCard_preimage_map_of_le_orbitRel {H K : Subgroup G} [IsCancelSMul K X] (h : H ≤ K)
     (ω : orbitRel.Quotient K X) :
     Nat.card (Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := X) h) ⁻¹'
       {ω}) = H.relIndex K :=

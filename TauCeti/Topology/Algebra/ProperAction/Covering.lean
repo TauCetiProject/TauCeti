@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 public import TauCeti.Topology.Algebra.ProperAction.Orbit
 public import TauCeti.Topology.Covering.Quotient
@@ -23,8 +22,8 @@ If `N` is an open normal subgroup of `G`, of any index, which contains all stabi
 is a torsor over `X ⧸ G` for the group `G ⧸ N`. The step from normal to general subgroups `H` of `G`
 goes through the normal core `N` of `H`, which has to be open: then `X ⧸ N` is a torsor over `X ⧸ G`
 for `G ⧸ N`, of which `X ⧸ H` is an intermediate quotient. The normal core is open when `H` is open
-and of finite index and the multiplication of `G` is separately continuous
-(`OpenSubgroup.isOpen_normalCore`).
+and of finite index (`ProperSMul.isOpen_normalCore_of_stabilizer_le`). The multiplication of `G` is
+not assumed to be continuous.
 
 For subgroups `H ≤ K` of `G` only the action of `K` matters, and openness, normality and finite
 index are those of `H` in `K`: the orbit spaces of `H` and of `H.subgroupOf K` are the same
@@ -41,8 +40,7 @@ trivial subgroup, the projection `ℝ → ℝ ⧸ {1, -1}` is not a covering map
   `H` with open normal core containing all stabilizers, `X ⧸ H → X ⧸ G` is a covering map.
 * `TauCeti.isQuotientCoveringMap_map_of_le_orbitRel`, `TauCeti.isFiniteCover_map_of_le_orbitRel`:
   the versions for subgroups `H ≤ K` of `G`: a torsor for `K ⧸ H` when `H` is open and normal in
-  `K`, and a finite cover when `H` is open and of finite index in `K` and the multiplication of `K`
-  is separately continuous.
+  `K`, and a finite cover when `H` is open and of finite index in `K`.
 -/
 
 public section
@@ -86,8 +84,8 @@ theorem isQuotientCoveringMap_map_of_le_orbitRel_subgroup_le {N : Subgroup G} [N
 
 /-- **The quotient by a subgroup covers the full quotient.** Let `G` act properly on `X`, and let
 `H` be a subgroup containing the stabilizers of all points, whose normal core is open; for instance
-an open subgroup of finite index, if the multiplication of `G` is separately continuous
-(`OpenSubgroup.isOpen_normalCore`). Then the projection `X ⧸ H → X ⧸ G` is a covering map. -/
+an open subgroup of finite index (`ProperSMul.isOpen_normalCore_of_stabilizer_le`). Then the
+projection `X ⧸ H → X ⧸ G` is a covering map. -/
 theorem isCoveringMap_map_of_le_orbitRel_subgroup_le {H : Subgroup G}
     (hH : IsOpen (H.normalCore : Set G)) (hstab : ∀ x : X, stabilizer G x ≤ H) :
     IsCoveringMap (Setoid.map_of_le (orbitRel_subgroup_le (α := X) H)) := by
@@ -144,18 +142,19 @@ theorem isQuotientCoveringMap_map_of_le_orbitRel [(H.subgroupOf K).Normal] (hHK 
   exact (isQuotientCoveringMap_map_of_le_orbitRel_subgroup_le X hH hstab).comp_homeomorph e.symm
 
 /-- **The projection to the orbit space of a larger subgroup is a finite cover.** Let `H ≤ K` be
-subgroups of `G`, with `H` open and of finite index in `K`, where the multiplication of `K` is
-separately continuous. If `K` acts properly on `X` and `H` contains the stabilizers in `K` of all
-points, then the projection `X ⧸ H → X ⧸ K` is a finite cover. -/
-theorem isFiniteCover_map_of_le_orbitRel [SeparatelyContinuousMul K] [H.IsFiniteRelIndex K]
-    (hHK : H ≤ K) (hH : IsOpen (H.subgroupOf K : Set K))
-    (hstab : ∀ x : X, stabilizer K x ≤ H.subgroupOf K) :
+subgroups of `G`, with `H` open and of finite index in `K`. If `K` acts properly on `X` and `H`
+contains the stabilizers in `K` of all points, then the projection `X ⧸ H → X ⧸ K` is a finite
+cover. -/
+theorem isFiniteCover_map_of_le_orbitRel [H.IsFiniteRelIndex K] (hHK : H ≤ K)
+    (hH : IsOpen (H.subgroupOf K : Set K)) (hstab : ∀ x : X, stabilizer K x ≤ H.subgroupOf K) :
     IsFiniteCover (Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le (X := X) hHK)) where
   isCoveringMap := by
+    rcases isEmpty_or_nonempty X with _ | ⟨⟨x⟩⟩
+    · exact fun q ↦ isEmptyElim q
     rw [← MulAction.map_of_le_comp_orbitRelQuotientSubgroupOfEquiv_symm hHK,
       ← MulAction.coe_orbitRelQuotientSubgroupOfHomeomorph_symm]
     exact (isCoveringMap_map_of_le_orbitRel_subgroup_le X
-      (OpenSubgroup.isOpen_normalCore ⟨H.subgroupOf K, hH⟩) hstab).comp_homeomorph _
+      (ProperSMul.isOpen_normalCore_of_stabilizer_le hH (hstab x)) hstab).comp_homeomorph _
   surjective := Setoid.map_of_le_surjective _
   finite_fiber q := Set.finite_coe_iff.mp (finite_fiber_orbitRel_map_of_isFiniteRelIndex hHK q)
 

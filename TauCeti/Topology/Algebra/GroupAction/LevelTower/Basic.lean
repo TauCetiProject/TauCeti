@@ -27,9 +27,8 @@ Two results on the tower need further hypotheses, which are stated there:
   a neighbourhood basis of `1`.
 * `TauCeti.isFiniteCover_levelTower_map`, in
   `TauCeti.Topology.Algebra.GroupAction.LevelTower.Covering`: a transition map `X ⧸ H i → X ⧸ H j`
-  is a finite cover if `X` is Hausdorff, `H j` is compact with separately continuous multiplication
-  and acts continuously, and `H i` is open in `H j` and contains the stabilizers in `H j` of all
-  points.
+  is a finite cover if `X` is Hausdorff, `H j` is compact and acts continuously, and `H i` is open
+  in `H j` and contains the stabilizers in `H j` of all points.
 
 ## Main definitions
 
@@ -205,8 +204,8 @@ theorem levelTowerConjIso_symm (g : G) (hHK : ∀ i, ConjAct.toConjAct g • H i
 isomorphisms between the towers of the levels `H i`, `g (H i) g⁻¹` and `k g (H i) g⁻¹ k⁻¹`. -/
 @[simp]
 theorem levelTowerConjIso_trans (g k : G) (hHK : ∀ i, ConjAct.toConjAct g • H i = K i)
-    (hKL : ∀ i, ConjAct.toConjAct k • K i = L i) (hmono : Monotone H) (hmono' : Monotone K) :
-    levelTowerConjIso X g hHK hmono ≪≫ levelTowerConjIso X k hKL hmono' =
+    (hKL : ∀ i, ConjAct.toConjAct k • K i = L i) (hmono : Monotone H) :
+    levelTowerConjIso X g hHK hmono ≪≫ levelTowerConjIso X k hKL _ =
       levelTowerConjIso X (k * g) (fun i ↦ by rw [map_mul, mul_smul, hHK, hKL]) hmono := by
   ext i q
   rw [Iso.trans_hom, NatTrans.comp_app, ConcreteCategory.comp_apply]
