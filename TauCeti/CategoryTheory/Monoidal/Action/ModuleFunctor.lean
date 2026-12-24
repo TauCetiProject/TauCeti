@@ -16,7 +16,7 @@ The identity and composition retain these structures; `ModuleFunctor.forget` is 
 faithful functor to `M ⥤ N`, and `ModuleFunctor.precompose` acts by an actual module
 functor on objects and by left whiskering on equivariant transformations.
 Equivariant transformations are whiskered on either side by module functors
-(`ModuleFunctor.precompose` on morphisms, `ModuleFunctor.compWhiskerRight`), and composition is
+(`ModuleFunctor.compWhiskerLeft`, `ModuleFunctor.compWhiskerRight`), and composition is
 associative and unital up to the isomorphisms of module functors `ModuleFunctor.compAssoc`,
 `ModuleFunctor.idComp` and `ModuleFunctor.compId`, which are natural and satisfy the pentagon and
 triangle identities. `ModuleFunctor.id` and `ModuleFunctor.comp` are reducible so that `simp`
@@ -164,25 +164,35 @@ theorem comp_δₗ (F : ModuleFunctor R C M N) (G : ModuleFunctor R C N P)
 instance forget_faithful : (forget (R := R) (C := C) (M := M) (N := N)).Faithful where
   map_injective := fun h => hom_ext h
 
-/-- Precompose module functors and equivariant transformations by an actual module functor.
-The object map reduces to composition when applying coherence laws. -/
-@[expose, reducible] def precompose (F : ModuleFunctor R C L M) :
+section LeftWhiskering
+variable (F : ModuleFunctor R C L M) {G G' G'' : ModuleFunctor R C M N}
+
+/-- Whisker an equivariant transformation `σ : G ⟶ G'` on the left by a module functor `F`. -/
+def compWhiskerLeft (σ : G ⟶ G') : comp F G ⟶ comp F G' := by
+  letI := σ.property
+  exact ⟨Functor.whiskerLeft F.toFunctor σ.val,
+    NatTrans.IsLeftLinear.whiskerLeft (C := C) (F₁ := F.toFunctor) σ.val⟩
+
+/-- Left whiskering of module functors is left whiskering of the underlying transformations. -/
+@[simp] theorem compWhiskerLeft_val (σ : G ⟶ G') :
+    (compWhiskerLeft F σ).val = Functor.whiskerLeft F.toFunctor σ.val := (rfl)
+
+/-- Left whiskering preserves identities. -/
+@[simp] theorem compWhiskerLeft_id : compWhiskerLeft F (𝟙 G) = 𝟙 (comp F G) := (rfl)
+
+/-- Left whiskering preserves composition. -/
+@[simp] theorem compWhiskerLeft_comp (σ : G ⟶ G') (σ' : G' ⟶ G'') :
+    compWhiskerLeft F (σ ≫ σ') = compWhiskerLeft F σ ≫ compWhiskerLeft F σ' := (rfl)
+
+end LeftWhiskering
+
+/-- Precompose module functors and equivariant transformations by an actual module functor. -/
+@[expose] def precompose (F : ModuleFunctor R C L M) :
     ModuleFunctor R C M N ⥤ ModuleFunctor R C L N where
   obj G := comp F G
-  map τ := by
-    letI := τ.property
-    exact ⟨Functor.whiskerLeft F.toFunctor τ.val, by
-      exact NatTrans.IsLeftLinear.whiskerLeft (C := C) (F₁ := F.toFunctor) τ.val⟩
-  map_id G := by
-    apply hom_ext
-    ext x
-    rfl
-  map_comp τ σ := by
-    apply hom_ext
-    ext x
-    rfl
-
-
+  map τ := compWhiskerLeft F τ
+  map_id _ := compWhiskerLeft_id F
+  map_comp τ σ := compWhiskerLeft_comp F τ σ
 
 /-- Precomposition retains the actual composite module functor and its chosen lineators. -/
 theorem precompose_obj (F : ModuleFunctor R C L M) (G : ModuleFunctor R C M N) :
@@ -193,12 +203,6 @@ theorem precompose_obj (F : ModuleFunctor R C L M) (G : ModuleFunctor R C M N) :
 @[simp] theorem precompose_obj_toFunctor (F : ModuleFunctor R C L M)
     (G : ModuleFunctor R C M N) :
     ((precompose F).obj G).toFunctor = F.toFunctor ⋙ G.toFunctor := (rfl)
-
-/-- Precomposition sends every equivariant transformation to left whiskering. -/
-@[simp] theorem precompose_map_val (F : ModuleFunctor R C L M)
-    {G H : ModuleFunctor R C M N} (τ : G ⟶ H) :
-    ((precompose F).map τ).val =
-      Functor.whiskerLeft F.toFunctor τ.val := (rfl)
 
 section Hom
 
@@ -245,6 +249,9 @@ section Whiskering
 
 variable (F : ModuleFunctor R C L M) {G G' G'' : ModuleFunctor R C M N}
 
+/-- Precomposition by `F` acts on equivariant transformations by left whiskering. -/
+@[simp] theorem precompose_map (σ : G ⟶ G') : (precompose F).map σ = compWhiskerLeft F σ := (rfl)
+
 variable {F} {F' F'' : ModuleFunctor R C L M} (G)
 
 /-- Whisker an equivariant transformation `τ : F ⟶ F'` on the right by a module functor `G`. -/
@@ -273,9 +280,9 @@ variable {G}
 
 /-- The interchange law: whiskering by equivariant transformations in either order agrees. -/
 @[reassoc]
-theorem precompose_map_comp_compWhiskerRight (τ : F ⟶ F') (σ : G ⟶ G') :
-    (precompose F).map σ ≫ compWhiskerRight G' τ =
-      compWhiskerRight G τ ≫ (precompose F').map σ := by
+theorem compWhiskerLeft_comp_compWhiskerRight (τ : F ⟶ F') (σ : G ⟶ G') :
+    compWhiskerLeft F σ ≫ compWhiskerRight G' τ =
+      compWhiskerRight G τ ≫ compWhiskerLeft F' σ := by
   ext x
   exact (σ.val.naturality (τ.val.app x)).symm
 
@@ -330,7 +337,7 @@ variable (F : ModuleFunctor R C L M) (G : ModuleFunctor R C M N) (H : ModuleFunc
 /-- The left unit isomorphism of module functors is natural. -/
 @[reassoc (attr := simp)]
 theorem idComp_hom_naturality {G' : ModuleFunctor R C M N} (σ : G ⟶ G') :
-    (precompose id).map σ ≫ (idComp G').hom = (idComp G).hom ≫ σ := by
+    compWhiskerLeft id σ ≫ (idComp G').hom = (idComp G).hom ≫ σ := by
   ext x
   simp
 
@@ -352,16 +359,16 @@ theorem compAssoc_hom_naturality_left {F' : ModuleFunctor R C L M} (τ : F ⟶ F
 /-- The associativity isomorphism of module functors is natural in its middle variable. -/
 @[reassoc (attr := simp)]
 theorem compAssoc_hom_naturality_middle {G' : ModuleFunctor R C M N} (σ : G ⟶ G') :
-    compWhiskerRight H ((precompose F).map σ) ≫ (compAssoc F G' H).hom =
-      (compAssoc F G H).hom ≫ (precompose F).map (compWhiskerRight H σ) := by
+    compWhiskerRight H (compWhiskerLeft F σ) ≫ (compAssoc F G' H).hom =
+      (compAssoc F G H).hom ≫ compWhiskerLeft F (compWhiskerRight H σ) := by
   ext x
   simp
 
 /-- The associativity isomorphism of module functors is natural in its last variable. -/
 @[reassoc (attr := simp)]
 theorem compAssoc_hom_naturality_right {H' : ModuleFunctor R C N P} (υ : H ⟶ H') :
-    (precompose (comp F G)).map υ ≫ (compAssoc F G H').hom =
-      (compAssoc F G H).hom ≫ (precompose F).map ((precompose G).map υ) := by
+    compWhiskerLeft (comp F G) υ ≫ (compAssoc F G H').hom =
+      (compAssoc F G H).hom ≫ compWhiskerLeft F (compWhiskerLeft G υ) := by
   ext x
   simp
 
@@ -370,7 +377,7 @@ theorem compAssoc_hom_naturality_right {H' : ModuleFunctor R C N P} (υ : H ⟶ 
 theorem compAssoc_pentagon {Q : Type*} [Category* Q] [Preadditive Q] [Linear R Q]
     [MonoidalLeftAction C Q] (K : ModuleFunctor R C P Q) :
     compWhiskerRight K (compAssoc F G H).hom ≫ (compAssoc F (comp G H) K).hom ≫
-        (precompose F).map (compAssoc G H K).hom =
+        compWhiskerLeft F (compAssoc G H K).hom =
       (compAssoc (comp F G) H K).hom ≫ (compAssoc F G (comp H K)).hom := by
   ext x
   simp
@@ -379,7 +386,7 @@ theorem compAssoc_pentagon {Q : Type*} [Category* Q] [Preadditive Q] [Linear R Q
 functors. -/
 @[reassoc]
 theorem compAssoc_triangle :
-    (compAssoc F id G).hom ≫ (precompose F).map (idComp G).hom =
+    (compAssoc F id G).hom ≫ compWhiskerLeft F (idComp G).hom =
       compWhiskerRight G (compId F).hom := by
   ext x
   simp
@@ -399,7 +406,7 @@ product and the identity module functor as unit. -/
 instance monoidalCategory : MonoidalCategory (ModuleFunctor R C M M) where
   tensorObj F G := comp G F
   whiskerLeft F _ _ τ := compWhiskerRight F τ
-  whiskerRight τ G := (precompose G).map τ
+  whiskerRight τ G := compWhiskerLeft G τ
   tensorHom τ σ := homMk (σ.val ◫ τ.val)
   tensorUnit := id
   associator F G H := (compAssoc H G F).symm
