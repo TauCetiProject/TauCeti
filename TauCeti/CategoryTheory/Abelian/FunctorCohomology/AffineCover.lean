@@ -7,23 +7,24 @@ module
 
 public import TauCeti.Algebra.Category.CommAlgCat.Colimits
 public import TauCeti.Algebra.Category.CommAlgCat.Quotient
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Separated
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.WitnessCocycle
 
 /-!
 # Affine covers and equality loci of witnesses
 
-A set-valued functor `Y` on `R`-algebras is *separated* when the locus where two points agree after
-base change is cut out by an ideal (`TauCeti.IsSeparatedAlgebraFunctor`). Relative to a functor
-`ι` from a category of tests to `R`-algebras, `Y` is *affinely covered* when it is separated and has
-one point whose images exhaust its points over tests (`TauCeti.IsAffinelyCovered`). Represented
-functors are affinely covered, and so is anything isomorphic to one. For a map `q` from the points
-of `D` into a separated `Y`, the tuples of points of `D` with a common image under `q` are
-corepresented by a quotient of a finite coproduct of copies of `D`; these are the Čech objects of
-the degree induction for affine covers.
+Let `ι` be a functor from a category of tests to `R`-algebras. A set-valued functor `Y` on
+`R`-algebras is *affinely covered* relative to `ι` when it is separated
+(`CategoryTheory.Functor.IsSeparated` for the underlying rings) and has one point whose images
+exhaust its points over tests (`TauCeti.IsAffinelyCovered`). Represented functors are affinely
+covered, and so is anything isomorphic to one. For a map `q` from the points of `D` into a
+separated `Y`, the tuples of points of `D` with a common image under `q` are corepresented by a
+quotient of a finite coproduct of copies of `D`; these are the Čech objects of the degree
+induction for affine covers.
 
-* `TauCeti.IsSeparatedAlgebraFunctor`, `TauCeti.IsAffinelyCovered`: the two notions.
-* `TauCeti.isSeparatedAlgebraFunctor_coyoneda`, `TauCeti.isAffinelyCovered_coyoneda`,
-  `TauCeti.IsAffinelyCovered.of_iso`: the represented case and transport along isomorphisms.
+* `TauCeti.IsAffinelyCovered`: affine covers relative to a functor of test algebras.
+* `TauCeti.isAffinelyCovered_coyoneda`, `TauCeti.IsAffinelyCovered.of_iso`: the represented case
+  and transport along isomorphisms.
 * `TauCeti.isCorepresentable_witnessed_graph_of_separated`: corepresentability of the witnessed
   tuples.
 
@@ -44,45 +45,19 @@ namespace TauCeti
 
 variable {R : Type u} [CommRing R]
 
-/-- A functor on algebras is separated if the equality of two points after any base change is
-cut out by an ideal of their coefficient algebra. -/
-def IsSeparatedAlgebraFunctor (Y : CommAlgCat.{u} R ⥤ Type u) : Prop :=
-  ∀ (A : CommAlgCat.{u} R) (x y : Y.obj A), ∃ I : Ideal A,
-    ∀ (B : CommAlgCat.{u} R) (f : A ⟶ B),
-      Y.map f x = Y.map f y ↔ I ≤ RingHom.ker f.hom.toRingHom
-
 /-- An affine cover relative to a functor of test algebras consists of separated points and one
 point whose images exhaust all the points over tests. -/
 structure IsAffinelyCovered {C : Type v} [Category.{w} C] (ι : C ⥤ CommAlgCat.{u} R)
     (Y : CommAlgCat.{u} R ⥤ Type u) : Prop where
-  separated : IsSeparatedAlgebraFunctor Y
+  separated : Y.IsSeparated (forget₂ (CommAlgCat.{u} R) CommRingCat.{u})
   exists_cover : ∃ (A : CommAlgCat.{u} R) (x : Y.obj A),
     ∀ c : C, Function.Surjective (fun f : A ⟶ ι.obj c ↦ Y.map f x)
-
-/-- Points of an algebra are separated by the ideal of differences of their values. -/
-theorem isSeparatedAlgebraFunctor_coyoneda (A : CommAlgCat.{u} R) :
-    IsSeparatedAlgebraFunctor (coyoneda.obj (Opposite.op A)) := by
-  intro B x y
-  refine ⟨⨆ a : A, Ideal.span {x.hom a - y.hom a}, fun D f ↦ ?_⟩
-  constructor
-  · intro h
-    apply iSup_le
-    intro a
-    exact (Ideal.span_singleton_le_iff_mem _).2 <| by
-      rw [RingHom.mem_ker, _root_.map_sub, sub_eq_zero]
-      exact ConcreteCategory.congr_hom h a
-  · intro h
-    apply CommAlgCat.hom_ext
-    ext a
-    have ha := h ((le_iSup (fun a : A ↦ Ideal.span {x.hom a - y.hom a}) a)
-      (Ideal.mem_span_singleton_self _))
-    change f.hom.toRingHom (x.hom a) = f.hom.toRingHom (y.hom a)
-    simpa only [RingHom.mem_ker, _root_.map_sub, sub_eq_zero] using ha
 
 /-- The points of an algebra are affinely covered relative to any functor of test algebras. -/
 theorem isAffinelyCovered_coyoneda {C : Type v} [Category.{w} C] (ι : C ⥤ CommAlgCat.{u} R)
     (A : CommAlgCat.{u} R) : IsAffinelyCovered ι (coyoneda.obj (Opposite.op A)) :=
-  ⟨isSeparatedAlgebraFunctor_coyoneda A, A, 𝟙 A, fun _ f ↦ ⟨f, Category.id_comp f⟩⟩
+  ⟨(Functor.corepresentableByEquiv.symm (Iso.refl _)).isSeparated, A, 𝟙 A,
+    fun _ f ↦ ⟨f, Category.id_comp f⟩⟩
 
 /-- An isomorphism carries the separating ideals and a covering point from one algebra
 functor to another. -/
@@ -90,12 +65,7 @@ theorem IsAffinelyCovered.of_iso {C : Type v} [Category.{w} C] {ι : C ⥤ CommA
     {Y Z : CommAlgCat.{u} R ⥤ Type u} (hY : IsAffinelyCovered ι Y) (e : Y ≅ Z) :
     IsAffinelyCovered ι Z := by
   refine ⟨?_, ?_⟩
-  · intro A x y
-    obtain ⟨I, hI⟩ := hY.separated A (e.inv.app A x) (e.inv.app A y)
-    refine ⟨I, fun D f ↦ ?_⟩
-    rw [← (ConcreteCategory.bijective_of_isIso (e.inv.app D)).injective.eq_iff]
-    rw [NatTrans.naturality_apply e.inv f x, NatTrans.naturality_apply e.inv f y]
-    exact hI D f
+  · exact hY.separated.of_mono e.inv
   · obtain ⟨A, x, hx⟩ := hY.exists_cover
     refine ⟨A, e.hom.app A x, fun c z ↦ ?_⟩
     obtain ⟨f, hf⟩ := hx c (e.inv.app (ι.obj c) z)
@@ -107,7 +77,8 @@ theorem IsAffinelyCovered.of_iso {C : Type v} [Category.{w} C] {ι : C ⥤ CommA
 
 section Witnessed
 
-variable {Y : CommAlgCat.{u} R ⥤ Type u} (hY : IsSeparatedAlgebraFunctor Y)
+variable {Y : CommAlgCat.{u} R ⥤ Type u}
+  (hY : Y.IsSeparated (forget₂ (CommAlgCat.{u} R) CommRingCat.{u}))
   {D : CommAlgCat.{u} R}
   (q : coyoneda.obj (Opposite.op D) ⟶ Y) (m : ℕ)
 
@@ -122,7 +93,8 @@ private noncomputable abbrev witnessInclusion (i : Fin (m + 1)) :
 
 /-- The ideal cutting out the equality of the `i + 1`-st and the zeroth universal points. -/
 private noncomputable def witnessIdeal (i : Fin m) : Ideal (witnessCoproduct m (D := D)) :=
-  (hY _ (q.app _ (witnessInclusion m i.succ)) (q.app _ (witnessInclusion m 0))).choose
+  (isSeparated_iff.1 hY (q.app _ (witnessInclusion m i.succ))
+    (q.app _ (witnessInclusion m 0))).choose
 
 /-- A map out of the coproduct identifies the two points exactly when it kills `witnessIdeal`. -/
 private theorem witnessIdeal_spec (i : Fin m) {B : CommAlgCat.{u} R}
@@ -133,8 +105,8 @@ private theorem witnessIdeal_spec (i : Fin m) {B : CommAlgCat.{u} R}
       Y.map f (q.app _ (witnessInclusion m j)) :=
     NatTrans.naturality_apply q f (witnessInclusion m j)
   rw [natural, natural]
-  exact (hY _ (q.app _ (witnessInclusion m i.succ)) (q.app _ (witnessInclusion m 0))).choose_spec
-    B f
+  exact (isSeparated_iff.1 hY (q.app _ (witnessInclusion m i.succ))
+    (q.app _ (witnessInclusion m 0))).choose_spec f
 
 /-- The quotient of the coproduct by all equality ideals. -/
 private noncomputable abbrev witnessQuotient : CommAlgCat.{u} R :=

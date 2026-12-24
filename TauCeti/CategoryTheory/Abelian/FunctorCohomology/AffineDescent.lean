@@ -165,18 +165,11 @@ theorem IsAffinelyCovered.hasFlatBaseChange [HasExt.{t} (C ⥤ AddCommGrpCat.{u}
   let e₂ := ExtWithAction.precompLinearEquiv
     (moduleScalarAction (Φ ⋙ tensorLeft (ModuleCat.of S M))) e n
   have hcomp (x : M ⊗[S] ExtWithAction (moduleScalarAction Φ) L n) :
-      e₂ (extBaseChange.{t} M L Φ n x) = extBaseChange.{t} M K Φ n (e₁ x) := by
-    have hh : e₂.toLinearMap.comp (extBaseChange.{t} M L Φ n) =
-        (extBaseChange.{t} M K Φ n).comp e₁.toLinearMap := by
-      refine TensorProduct.ext' fun m y ↦ (ExtWithAction.toExt _).injective ?_
-      simp only [e₁, e₂, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        LinearEquiv.lTensor_tmul, ExtWithAction.toExt_precompLinearEquiv, extBaseChange_tmul]
-      exact (Ext.comp_assoc_of_third_deg_zero _ _ _ _).symm
-    exact LinearMap.congr_fun hh x
+      e₂ (extBaseChange.{t} M L Φ n x) = extBaseChange.{t} M K Φ n (e₁ x) :=
+    LinearMap.congr_fun (extBaseChange_comp_lTensor_precompLinearEquiv.{t} M e n) x
   refine ⟨fun hn x y hxy ↦ ?_, fun hn y ↦ ?_⟩
   · exact e₁.injective (h.injective hn ((hcomp x).symm.trans ((congrArg e₂ hxy).trans (hcomp y))))
   · obtain ⟨x, hx⟩ := h.surjective hn (e₂ y)
     exact ⟨e₁.symm x, e₂.injective ((hcomp _).trans (by simpa using hx))⟩
-
 
 end TauCeti
