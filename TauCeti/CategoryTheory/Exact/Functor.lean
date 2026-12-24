@@ -140,6 +140,7 @@ two conflations is a conflation. -/
 theorem biprod [F.Additive] [G.Additive] (hF : E.IsConflationExact E' F)
     (hG : E.IsConflationExact E' G) : E.IsConflationExact E' (F ⊞ G) :=
   .of_iso (F := (pointwiseBinaryBicone F G).pt)
+    -- The image of `S` under the pointwise biproduct is `(S.map F).biprod (S.map G)` by definition.
     ⟨fun hS ↦ E'.conflation_biprod (hF.map_conflation hS) (hG.map_conflation hS)⟩
     (biprod.uniqueUpToIso F G (pointwiseBinaryBicone.isBilimit F G))
 

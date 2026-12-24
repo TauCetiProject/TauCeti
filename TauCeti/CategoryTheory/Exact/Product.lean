@@ -300,6 +300,7 @@ for the componentwise exact structure. -/
 theorem prod' {F : C₁ ⥤ C₂} {G : C₁ ⥤ D₂} [F.Additive] [G.Additive]
     (hF : E₁.IsConflationExact E₂ F) (hG : E₁.IsConflationExact E₂' G) :
     E₁.IsConflationExact (E₂.prod E₂') (F.prod' G) :=
+  -- The composites of `F.prod' G` with the two projections are `F` and `G` by definition.
   ⟨fun hS ↦ (prod_conflation_iff E₂ E₂' _).2 ⟨hF.map_conflation hS, hG.map_conflation hS⟩⟩
 
 end IsConflationExact

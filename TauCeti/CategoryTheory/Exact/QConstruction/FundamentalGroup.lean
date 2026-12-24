@@ -246,6 +246,8 @@ theorem KGroup.map_loopClass (hF : E.IsConflationExact E' F) (X : C) :
     (E.pi1MulEquivFundamentalGroup_loopClass_eq_map_comp_inv X)
   apply HomotopyGroup.pi1MulEquivFundamentalGroup.injective
   rw [KGroup.map_def, pi1MulEquivFundamentalGroup_loopClass_eq_map_comp_inv]
+  -- In `h` the loop passes through `(QConstruction.map hF).obj (mk E X)`, which reduces to
+  -- `mk E' (F.obj X)` only by unfolding.
   exact h
 
 end Map

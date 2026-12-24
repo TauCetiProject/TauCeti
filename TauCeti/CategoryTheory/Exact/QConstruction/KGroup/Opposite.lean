@@ -71,8 +71,9 @@ noncomputable def KGroup.opEquiv : E.KGroup n ≃* E.op.KGroup n :=
       E.opZeroIso.hom) (Functor.classifyingSpaceHomotopyGroupHom_bijective _ _)).trans
     (MulEquiv.inv (E.op.KGroup n))
 
-/-- The isomorphism `KGroup.opEquiv` is the inverse of the homomorphism induced by the functor
-`Q(E) ⥤ Q(E.op)`, for any Q-morphism `f` used to move the base point. -/
+/-- The isomorphism `KGroup.opEquiv` sends `a` to the inverse, in the group `K_n(E.op)`, of the image
+of `a` under the homomorphism induced by the functor `Q(E) ⥤ Q(E.op)`, for any Q-morphism `f` used
+to move the base point. -/
 theorem KGroup.opEquiv_apply (f : (QConstruction.opFunctor E).obj (QConstruction.mk E 0) ⟶
       QConstruction.mk E.op 0) (a : E.KGroup n) :
     KGroup.opEquiv E n a =
@@ -82,8 +83,9 @@ theorem KGroup.opEquiv_apply (f : (QConstruction.opFunctor E).obj (QConstruction
   -- This is the definition of `KGroup.opEquiv`.
   rfl
 
-/-- The inverse of `KGroup.opEquiv` is the inverse of the homomorphism induced by the functor
-`Q(E.op) ⥤ Q(E)`, for any Q-morphism `f` used to move the base point. -/
+/-- The inverse isomorphism `(KGroup.opEquiv E n).symm` sends `b` to the inverse, in the group
+`K_n(E)`, of the image of `b` under the homomorphism induced by the functor `Q(E.op) ⥤ Q(E)`, for
+any Q-morphism `f` used to move the base point. -/
 theorem KGroup.opEquiv_symm_apply (f : (QConstruction.unopFunctor E).obj (QConstruction.mk E.op 0) ⟶
       QConstruction.mk E 0) (b : E.op.KGroup n) :
     (KGroup.opEquiv E n).symm b =
@@ -111,6 +113,8 @@ theorem KGroup.opEquiv_loopClass (X : C) :
   apply HomotopyGroup.pi1MulEquivFundamentalGroup.injective
   rw [KGroup.opEquiv_apply E 0 E.opZeroIso.hom, map_inv,
     pi1MulEquivFundamentalGroup_loopClass_eq_map_comp_inv]
+  -- In `h` the loop passes through `(QConstruction.opFunctor E).obj (mk E X)`, which reduces to
+  -- `mk E.op (op X)` only by unfolding.
   exact (congrArg _ h).trans (Groupoid.inv_endOf_comp_inv _ _)
 
 /-- The inverse of opposite duality on `K₀` sends the loop class of an object `X` of the opposite
@@ -122,6 +126,7 @@ theorem KGroup.opEquiv_symm_loopClass (X : Cᵒᵖ) :
 
 /-- **Naturality of opposite duality.** The isomorphisms `K_n(E) ≃* K_n(E.op)` commute with the maps
 induced by a conflation-exact functor `F` and by its opposite. -/
+@[simp]
 theorem KGroup.opEquiv_map {D : Type u} [Category.{v} D] [Preadditive D] [HasZeroObject D]
     [HasBinaryBiproducts D] {E' : ExactStructure D} {F : C ⥤ D} [F.Additive]
     (hF : E.IsConflationExact E' F) (n : ℕ) (a : E.KGroup n) :

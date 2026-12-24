@@ -79,13 +79,15 @@ theorem KGroup.prodEquiv_apply (x : (E.prod E').KGroup n) :
 @[simp]
 theorem KGroup.map_fst_prodEquiv_symm (y : E.KGroup n × E'.KGroup n) :
     KGroup.map (isConflationExact_fst_prod E E') n ((KGroup.prodEquiv E E' n).symm y) = y.1 :=
-  congrArg Prod.fst ((KGroup.prodEquiv E E' n).apply_symm_apply y)
+  congrArg Prod.fst ((KGroup.prodEquiv_apply E E' n _).symm.trans
+    ((KGroup.prodEquiv E E' n).apply_symm_apply y))
 
 /-- The second projection recovers the second component of `(KGroup.prodEquiv E E' n).symm`. -/
 @[simp]
 theorem KGroup.map_snd_prodEquiv_symm (y : E.KGroup n × E'.KGroup n) :
     KGroup.map (isConflationExact_snd_prod E E') n ((KGroup.prodEquiv E E' n).symm y) = y.2 :=
-  congrArg Prod.snd ((KGroup.prodEquiv E E' n).apply_symm_apply y)
+  congrArg Prod.snd ((KGroup.prodEquiv_apply E E' n _).symm.trans
+    ((KGroup.prodEquiv E E' n).apply_symm_apply y))
 
 /-- The functor `X ↦ (X, 0)` induces the inclusion `a ↦ (a, 1)` of the first factor. -/
 @[simp]
@@ -137,8 +139,8 @@ theorem KGroup.map_eq_map_sectL_mul_map_sectR {K : Type u} [Category.{v} K] [Pre
   rw [KGroup.map_comp (isConflationExact_sectL_prod E E') hT,
     KGroup.map_comp (isConflationExact_sectR_prod E E') hT, MonoidHom.comp_apply,
     MonoidHom.comp_apply, ← map_mul]
-  exact congrArg _ (((KGroup.prodEquiv E E' n).symm_apply_apply x).symm.trans
-    (KGroup.prodEquiv_symm_apply E E' n _))
+  conv_lhs => rw [← (KGroup.prodEquiv E E' n).symm_apply_apply x, KGroup.prodEquiv_symm_apply,
+    KGroup.prodEquiv_apply]
 
 /-- **Naturality.** The identification of the K-groups of a product commutes with the maps induced
 by a product of two conflation-exact functors. -/

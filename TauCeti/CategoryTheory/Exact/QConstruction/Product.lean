@@ -24,13 +24,17 @@ categories.
 
 * `TauCeti.ExactStructure.QConstruction.prodFunctor`: the functor `Q(E.prod E') ⥤ Q(E) × Q(E')`
   induced by the two projections.
+* `TauCeti.ExactStructure.QConstruction.prodInverse`: the functor `Q(E) × Q(E') ⥤ Q(E.prod E')` in
+  the other direction, which sends a pair of objects to the object of the pair.
 * `TauCeti.ExactStructure.QConstruction.prodIsoCat`: the isomorphism of categories
-  `Q(E.prod E') ≅ Q(E) × Q(E')` with this underlying functor.
+  `Q(E.prod E') ≅ Q(E) × Q(E')` formed by these two functors.
 
 ## Main results
 
 * `TauCeti.ExactStructure.QConstruction.prodFunctor_map_homMk`: the functor sends the Q-morphism of
   a span to the pair of Q-morphisms of its two components.
+* `TauCeti.ExactStructure.QConstruction.prodInverse_map_homMk`: the inverse sends the Q-morphisms of
+  two spans to the Q-morphism of the span of pairs.
 * `TauCeti.ExactStructure.QConstruction.map_prod_comp_prodFunctor`: the identification commutes
   with the functors induced by a product of two conflation-exact functors.
 
@@ -47,6 +51,7 @@ public section
 namespace TauCeti
 
 open _root_.CategoryTheory Limits
+open scoped _root_.CategoryTheory.Prod
 
 universe v v' u u'
 
@@ -81,9 +86,9 @@ its two components. -/
 theorem prodFunctor_map_homMk {X Y M : C × D} {p : M ⟶ X} (hp : (E.prod E').IsDeflation p)
     {i : M ⟶ Y} (hi : (E.prod E').IsInflation i) :
     (prodFunctor E E').map (homMk p hp i hi) =
-      (homMk p.1 ((prod_isDeflation_iff E E' p).1 hp).1 i.1 ((prod_isInflation_iff E E' i).1 hi).1,
+      homMk p.1 ((prod_isDeflation_iff E E' p).1 hp).1 i.1 ((prod_isInflation_iff E E' i).1 hi).1 ×ₘ
         homMk p.2 ((prod_isDeflation_iff E E' p).1 hp).2 i.2
-          ((prod_isInflation_iff E E' i).1 hi).2) :=
+          ((prod_isInflation_iff E E' i).1 hi).2 :=
   Prod.ext (map_map_homMk (isConflationExact_fst_prod E E') p hp i hi)
     (map_map_homMk (isConflationExact_snd_prod E E') p hp i hi)
 
@@ -108,14 +113,62 @@ instance isIso_prodFunctor : (prodFunctor E E').IsIso where
   bijective_obj := Function.bijective_iff_has_inverse.2
     ⟨fun Z ↦ mk (E.prod E') (Z.1.obj, Z.2.obj), fun _ ↦ rfl, fun _ ↦ rfl⟩
 
+/-- The functor `Q(E) × Q(E') ⥤ Q(E.prod E')` inverse to `prodFunctor E E'`, which sends
+`(mk E X, mk E' Y)` to `mk (E.prod E') (X, Y)`. -/
+-- Exposed for the same reason as `prodFunctor`. The two functors are inverse to each other on objects
+-- by definition, so the preimage of a morphism needs no transport.
+@[expose] noncomputable def prodInverse :
+    E.QConstruction × E'.QConstruction ⥤ (E.prod E').QConstruction where
+  obj Z := mk (E.prod E') (Z.1.obj, Z.2.obj)
+  map f := (prodFunctor E E').preimage f
+  map_id _ := (prodFunctor E E').preimage_id
+  map_comp {X Y Z} f g := (prodFunctor E E').preimage_comp (X := mk (E.prod E') (X.1.obj, X.2.obj))
+    (Y := mk (E.prod E') (Y.1.obj, Y.2.obj)) (Z := mk (E.prod E') (Z.1.obj, Z.2.obj)) f g
+
+/-- The functor `prodInverse E E'` sends a pair of objects to the object of the pair. -/
+@[simp]
+theorem prodInverse_obj_mk (X : C) (Y : D) :
+    (prodInverse E E').obj (mk E X, mk E' Y) = mk (E.prod E') (X, Y) :=
+  rfl
+
+/-- The functor `prodInverse E E'` sends the pair of the Q-morphisms of two spans to the Q-morphism
+of the span of pairs. -/
+@[simp]
+theorem prodInverse_map_homMk {X Y M : C} {X' Y' M' : D} {p : M ⟶ X} (hp : E.IsDeflation p)
+    {i : M ⟶ Y} (hi : E.IsInflation i) {p' : M' ⟶ X'} (hp' : E'.IsDeflation p') {i' : M' ⟶ Y'}
+    (hi' : E'.IsInflation i') :
+    (prodInverse E E').map (homMk p hp i hi ×ₘ homMk p' hp' i' hi') =
+      homMk (X := (X, X')) (Y := (Y, Y')) (M := (M, M')) (p, p')
+        ((prod_isDeflation_iff E E' _).2 ⟨hp, hp'⟩) (i, i')
+        ((prod_isInflation_iff E E' _).2 ⟨hi, hi'⟩) :=
+  (prodFunctor E E').map_injective
+    (((prodFunctor E E').map_preimage _).trans
+      (prodFunctor_map_homMk E E' (X := (X, X')) (Y := (Y, Y')) (M := (M, M'))
+        (p := (p, p')) (i := (i, i'))
+        ((prod_isDeflation_iff E E' _).2 ⟨hp, hp'⟩)
+        ((prod_isInflation_iff E E' _).2 ⟨hi, hi'⟩)).symm)
+
 /-- The isomorphism of categories `Q(E.prod E') ≅ Q(E) × Q(E')` given by the two projections. -/
 noncomputable def prodIsoCat :
-    IsoCat (E.prod E').QConstruction (E.QConstruction × E'.QConstruction) :=
-  (prodFunctor E E').asIsomorphism
+    IsoCat (E.prod E').QConstruction (E.QConstruction × E'.QConstruction) where
+  functor := prodFunctor E E'
+  inverse := prodInverse E E'
+  -- The composites are the identity on objects by definition, and on morphisms because `prodInverse`
+  -- takes preimages under `prodFunctor`.
+  unit_eq := Functor.hext (fun _ ↦ rfl) fun _ _ f ↦
+    heq_of_eq ((prodFunctor E E').preimage_map f).symm
+  counit_eq := Functor.hext (fun _ ↦ rfl) fun Z W f ↦
+    heq_of_eq ((prodFunctor E E').map_preimage (X := mk (E.prod E') (Z.1.obj, Z.2.obj))
+      (Y := mk (E.prod E') (W.1.obj, W.2.obj)) f)
 
 /-- The functor underlying `prodIsoCat E E'` is `prodFunctor E E'`. -/
 @[simp]
 theorem prodIsoCat_functor : (prodIsoCat E E').functor = prodFunctor E E' :=
+  (rfl)
+
+/-- The inverse of `prodIsoCat E E'` is `prodInverse E E'`. -/
+@[simp]
+theorem prodIsoCat_inverse : (prodIsoCat E E').inverse = prodInverse E E' :=
   (rfl)
 
 section Map
