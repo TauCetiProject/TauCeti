@@ -71,9 +71,9 @@ Cayley coordinates (`Matrix.unitaryGroupOf.topologicalClosure_map_eq_of_exists_s
 ## Main results
 
 * `NumberField.IsCMField.CompletionsAt.restrict_star`: restriction commutes with conjugation.
+* `NumberField.IsCMField.CompletionsAt.extendByZero_star`: so does extension by zero.
 * `NumberField.IsCMField.CompletionsAt.star_restrict_neg_mul`: the part `(-ϖz)_T` at `T` is skew for
   a purely imaginary `ϖ ∈ E` and a self-adjoint finite adele `z`.
-* `NumberField.IsCMField.CompletionsAt.extendByZero_star`: so does extension by zero.
 * `NumberField.IsCMField.CompletionsAt.extendByZero_mul_restrict`: extension by zero is linear over
   the finite adeles, `ext(y · a_T) = ext(y) · a`.
 * `NumberField.IsCMField.CompletionsAt.star_apply`: the components of a conjugate.
