@@ -133,6 +133,7 @@ theorem basicClass_def (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 
 /-- Equivariant smooth maps pull reduced classes back to reduced classes: if `f : P → M` maps
 into a level of `μ` and `e : Q → P` is smooth and equivariant, then
 `e^* [f^* σ] = [(f ∘ e)^* σ]`. -/
+@[simp]
 theorem map_basicClass (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ)
     (hσ : σ.IsClosed)
     (hσinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
