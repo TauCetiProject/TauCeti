@@ -51,6 +51,8 @@ idempotent `(2 - r - r²)/3` of `ℤ₂[C₃]`.
 
 * `TauCeti.character_mem_blockCharacters_iff`: membership of the character of an irreducible
   representation on any finite-dimensional space.
+* `TauCeti.asAlgebraHom_ne_zero_of_character_mem_blockCharacters`: a central element does not act as
+  zero on the representations whose characters belong to it.
 * `TauCeti.mem_blockCharacters_iff_sum_ne_zero`, `TauCeti.mem_blockCharacters_iff_mul_eq`: for a
   central idempotent `b`, an irreducible character `χ` lies in `blockCharacters K b` exactly when
   `χ(b) ≠ 0`, exactly when `b e_χ = e_χ`.
@@ -133,6 +135,17 @@ theorem character_mem_blockCharacters_iff [CharZero K] {V : Type*} [AddCommGroup
   refine ⟨fun ⟨n, σ, hσ, h, hb⟩ ↦ (key σ h).mp hb, fun hb ↦ ?_⟩
   obtain ⟨n, σ, hσ, h⟩ := mem_irreducibleCharacters_iff.mp (character_mem_irreducibleCharacters ρ)
   exact ⟨n, σ, hσ, h, (key σ h).mpr hb⟩
+
+/-- A central element of `O[G]` does not act as zero on a representation whose character belongs to
+it, since it acts there as the identity. -/
+theorem asAlgebraHom_ne_zero_of_character_mem_blockCharacters [CharZero K]
+    {b : Subalgebra.center O O[G]} {V : Type*} [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] {ρ : Representation K G V} [hρ : ρ.IsIrreducible]
+    (h : ρ.character ∈ blockCharacters K (b : O[G])) :
+    ρ.asAlgebraHom (centerMapRingHom G (algebraMap O K) b) ≠ 0 := by
+  have := hρ.nontrivial
+  rw [coe_centerMapRingHom, (character_mem_blockCharacters_iff ρ).mp h]
+  exact one_ne_zero
 
 /-- **Transport along an isomorphism of groups.** The characters of the image of `b` along
 `σ : G ≃* G'` are the functions on `G'` whose pullback along `σ` is a character of `b`. -/
