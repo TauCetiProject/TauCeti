@@ -72,10 +72,14 @@ composition (`Finset.neg_one_pow_card_inversions_comp`).
   with the inversion sign of the tuple with its entry at `k` deleted.
 * `Finset.inversions_univ_rev`: every increasing pair is an inversion of the reversal.
 * `Finset.card_univ_inversions_rev`: the reversal of `Fin n` has `n.choose 2` inversions.
+* `Finset.card_univ_inversions_toDual_comp`: comparing the values of an injective map on a finite
+  linear order with `N` elements in the reversed order turns `m` inversions into `C(N, 2) - m`.
 * `Finset.card_univ_inversions_single`: for `c > 0`, the indicator `Pi.single l c` on `Fin n` has
   `n - 1 - l` inversions.
 * `Finset.neg_one_pow_card_univ_inversions_comp_rev`: reversing an injective tuple of length `n`
   multiplies its inversion sign by `(-1) ^ n.choose 2`.
+* `Finset.card_univ_inversions_comp_rev`: reading an injective tuple of length `n` backwards turns
+  `m` inversions into `C(n, 2) - m`.
 * `Equiv.Perm.inversions_swap_mul_of_lt`: swapping adjacent target values in increasing
   source order inserts exactly the inversion between their preimages.
 * `Equiv.Perm.sum_inversions_inv`: inversion reindexes a weighted inversion sum by exchanging
@@ -467,6 +471,17 @@ theorem card_univ_inversions_rev (n : ℕ) : #(univ.inversions (Fin.rev : Fin n 
     n.choose 2 := by
   rw [inversions_univ_rev, Fintype.card_product_filter_lt, Fintype.card_fin]
 
+/-- **Reversing the order of the values of an injective map complements its inversions**: on a
+finite linear order with `N` elements, an injective map with `m` inversions has `C(N, 2) - m`
+inversions when its values are compared in the reversed order. -/
+theorem card_univ_inversions_toDual_comp [Fintype α] {f : α → β} (hf : Injective f) :
+    #(univ.inversions (OrderDual.toDual ∘ f)) =
+      (Fintype.card α).choose 2 - #(univ.inversions f) := by
+  rw [inversions_comp_strictAnti hf (g := OrderDual.toDual)
+      fun _ _ h ↦ OrderDual.toDual_lt_toDual.mpr h,
+    card_sdiff_of_subset (inversions_subset_filter_lt _ _), univ_product_univ,
+    Fintype.card_product_filter_lt]
+
 /-- **The inversions of an indicator.** For `c > 0`, the inversions of `Pi.single l c` are the
 pairs `(l, b)` with `l < b`, so there are `n - 1 - l` of them. -/
 theorem card_univ_inversions_single {M : Type*} [Zero M] [LinearOrder M] {c : M} (hc : 0 < c)
@@ -501,6 +516,20 @@ theorem neg_one_pow_card_univ_inversions_comp_rev {R : Type*} [Monoid R] [HasDis
   change (-1 : R) ^ #(univ.inversions (k ∘ Fin.rev)) =
     (-1) ^ #(univ.inversions (Fin.rev : Fin n → Fin n)) * _ at h
   rw [h, card_univ_inversions_rev, ← mul_assoc, ← pow_add, Even.neg_one_pow ⟨_, rfl⟩, one_mul]
+
+/-- Reading a tuple backwards turns its inversions into the inversions of the tuple compared in the
+reversed order of the values: `(i, j) ↦ (rev j, rev i)` matches them up. -/
+theorem card_univ_inversions_comp_rev_eq_toDual_comp (k : Fin n → β) :
+    #(univ.inversions (k ∘ Fin.rev)) = #(univ.inversions (OrderDual.toDual ∘ k)) := by
+  refine card_nbij' (fun p ↦ (Fin.rev p.2, Fin.rev p.1)) (fun p ↦ (Fin.rev p.2, Fin.rev p.1))
+    ?_ ?_ ?_ ?_ <;> rintro ⟨a, b⟩ <;> simp +contextual
+
+/-- **Reading an injective tuple backwards complements its inversions**: an injective tuple of
+length `n` with `m` inversions, read backwards, has `C(n, 2) - m` inversions. -/
+theorem card_univ_inversions_comp_rev {k : Fin n → β} (hk : Injective k) :
+    #(univ.inversions (k ∘ Fin.rev)) = n.choose 2 - #(univ.inversions k) := by
+  rw [card_univ_inversions_comp_rev_eq_toDual_comp, card_univ_inversions_toDual_comp hk,
+    Fintype.card_fin]
 
 end Tuple
 
