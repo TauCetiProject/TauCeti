@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Discriminant.Regular
+import TauCeti.Algebra.Algebra.Bilinear
 
 /-!
 # The regular discriminant under isomorphisms
@@ -28,9 +29,9 @@ theorem Algebra.regularDiscr_algEquiv {R S T ι : Type*} [CommRing R] [Ring S] [
   rw [regularDiscr_def, regularDiscr_def]
   congr 1
   ext i j
-  simp only [Matrix.of_apply, Function.comp_apply, regularTraceForm_apply, ← map_mul]
-  simpa only [AlgEquiv.linearEquivConj_mulLeft] using!
-    LinearMap.trace_conj' (LinearMap.mulLeft R (b i * b j)) e.toLinearEquiv
+  simp only [Matrix.of_apply, Function.comp_apply, regularTraceForm_apply, ← map_mul,
+    TauCeti.Algebra.lmul_eq_lsmul, TauCeti.Algebra.lsmul_eq_mulLeft]
+  rw [← AlgEquiv.linearEquivConj_mulLeft, LinearMap.trace_conj']
 
 /-- Isomorphic rings have equal regular discriminants in arbitrary finite integral bases,
 even when the bases have different index types. -/
