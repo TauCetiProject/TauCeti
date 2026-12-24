@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Class
-public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.MonoidScheme
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Kernel
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Translation.Basic
+import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
@@ -31,13 +32,9 @@ every point over every test scheme
 algebraically closed field `K`, the `K`-points alone suffice
 (`TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_pullback_mulLeft`).
 
-Over an arbitrary base `S`, the translation-invariant rigidified Picard functor `Pic⁰` of a proper
-monoid scheme `G` with geometrically integral fibres is defined by triviality of the Mumford class
-on the geometric fibres. Applied to these fibres, the theorem says that a rigidified class lies in
-`Pic⁰(T)` exactly when its restriction to every geometric fibre is invariant under translation by
-all geometric points of that fibre
-(`TauCeti.GroupScheme.mem_rigidifiedPicardZeroSubgroup_iff_forall_pullback_mul_eq`). For an abelian
-scheme this is the description of `Pic⁰` by translation invariance on geometric fibres.
+Applied to the geometric fibres of a proper monoid scheme over an arbitrary base, this describes
+the translation-invariant rigidified Picard functor `Pic⁰` by translation invariance on geometric
+fibres; see `TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.MonoidScheme.Translation`.
 
 One direction restricts the Mumford class to the slices `{a} × G`. For the other, the Mumford
 class restricted to the fibre of the first projection `G ×_K G ⟶ G` over a geometric point `a` is
@@ -53,9 +50,6 @@ restriction along `x ↦ (x, 1)`, which is trivial.
 * `TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_geometricPoint_mem_pairingKernel`: on a
   group scheme, the Mumford class of `c` is trivial exactly when every geometric point lies in
   `K(c)`.
-* `TauCeti.GroupScheme.mem_rigidifiedPicardZeroSubgroup_iff_forall_pullback_mul_eq`: over any base,
-  `Pic⁰` consists of the rigidified classes invariant under geometric translations on every
-  geometric fibre.
 
 ## References
 
@@ -78,9 +72,9 @@ namespace TauCeti.GroupScheme
 variable {K : Type u} [Field K] {G : Over (Spec (.of K))} [MonObj G]
 
 /-- The pullback of the Mumford class of `c` to the fibre of the first projection `G ×_K G ⟶ G`
-over a point `s : Spec Ω ⟶ G` factors through `Spec Ω ×_K G`, on which it is the pairing of `s`
-with the second projection. -/
-private lemma pullback_fst_mumfordClass_eq_one {Ω : Type u} [Field Ω] (s : Spec (.of Ω) ⟶ G.left)
+over a point `s : T ⟶ G` factors through `T ×_K G`, on which it is the pairing of `s` with the
+second projection. -/
+private lemma pullback_fst_mumfordClass_eq_one {T : Scheme.{u}} (s : T ⟶ G.left)
     {c : LineBundleClass G.left}
     (hs : LineBundleClass.pairing c
       (fst (Over.mk (s ≫ G.hom)) G ≫ (Over.homMk s rfl : Over.mk (s ≫ G.hom) ⟶ G))
@@ -88,15 +82,12 @@ private lemma pullback_fst_mumfordClass_eq_one {Ω : Type u} [Field Ω] (s : Spe
     LineBundleClass.pullback (pullback.fst (pullback.fst G.hom G.hom) s) (mumfordClass G c) =
       1 := by
   set a : Over.mk (s ≫ G.hom) ⟶ G := Over.homMk s rfl
-  -- `Spec Ω ×_K G` is also a pullback of the first projection along `s`, so the fibre maps to it.
+  -- `T ×_K G` is also a pullback of the first projection along `s`, so the fibre maps to it.
   have H := (Over.isPullback_whiskerRight a G).flip
   have hφ := H.lift_fst (pullback.fst (pullback.fst G.hom G.hom) s) (pullback.snd _ _)
     pullback.condition
-  have h : LineBundleClass.pullback (a ▷ G).left (mumfordClass G c) = 1 := by
-    rw [mumfordClass_eq_pairing, LineBundleClass.pullback_pairing, whiskerRight_fst,
-      whiskerRight_snd]
-    exact hs
-  rw [← hφ, ← LineBundleClass.pullback_comp, h, LineBundleClass.pullback_one]
+  rw [← hφ, ← LineBundleClass.pullback_comp, pullback_whiskerRight_mumfordClass, hs,
+    LineBundleClass.pullback_one]
 
 /-- **Translation-invariant classes have trivial Mumford class.** Let `G` be a proper
 geometrically integral monoid scheme over a field `K`, for instance an abelian variety. The Mumford
@@ -117,12 +108,17 @@ theorem mumfordClass_eq_one_iff_forall_pullback_mul_eq [IsProper G.hom]
     exact LineBundleClass.pairing_fst_comp_snd_eq_one_iff.mp
       (mem_ker_mumfordClass_iff_forall_pairing_eq_one.mp (MonoidHom.mem_ker.mpr h) _ _ _)
   · -- By the seesaw principle, it suffices that the Mumford class is trivial on the fibre of the
-    -- first projection over every geometric point.
-    refine mumfordClass_eq_one_of_geometrically_fiberwise_trivial fun Ω _ _ s ↦ ?_
-    have : Subsingleton (LineBundleClass (Over.mk (s ≫ G.hom)).left) :=
-      inferInstanceAs (Subsingleton (LineBundleClass (Spec (.of Ω))))
-    exact pullback_fst_mumfordClass_eq_one s
-      (LineBundleClass.pairing_fst_comp_snd_eq_one_iff.mpr (h Ω _ _))
+    -- first projection over every point, equivalently over every geometric point.
+    have hfib : ∀ s, LineBundleClass.pullback ((pullback.fst G.hom G.hom).fiberι s)
+        (mumfordClass G c) = 1 :=
+      (LineBundleClass.fiberwise_trivial_iff_geometrically_fiberwise_trivial _ _).mpr
+        fun Ω _ _ s ↦ by
+          have : Subsingleton (LineBundleClass (Over.mk (s ≫ G.hom)).left) :=
+            inferInstanceAs (Subsingleton (LineBundleClass (Spec (.of Ω))))
+          exact pullback_fst_mumfordClass_eq_one s
+            (LineBundleClass.pairing_fst_comp_snd_eq_one_iff.mpr (h Ω _ _))
+    exact mumfordClass_eq_one_of_dense_setOf_pullback_fiberι_eq_one
+      (dense_univ.mono fun s _ ↦ hfib s)
 
 /-- **`K(c)` and geometric points.** Let `G` be a proper geometrically integral group scheme over a
 field `K`, for instance an abelian variety. The Mumford class of a line-bundle class `c` on `G` is
@@ -139,44 +135,5 @@ theorem mumfordClass_eq_one_iff_forall_geometricPoint_mem_pairingKernel {G : Ove
   have : Subsingleton (LineBundleClass (Over.mk t).left) :=
     inferInstanceAs (Subsingleton (LineBundleClass (Spec (.of Ω))))
   exact LineBundleClass.mem_pairingKernel_iff_of_subsingleton.symm
-
-/-! ### The translation-invariant rigidified Picard functor -/
-
-section PicZero
-
-attribute [local instance] baseChangeMonObj
-
-variable {S : Scheme.{u}} {G : Over S} [MonObj G] [IsProper G.hom] [GeometricallyIntegral G.hom]
-
-/-- **`Pic⁰` is invariance under geometric translations.** Let `G` be a proper monoid scheme over
-`S` with geometrically integral fibres, for instance an abelian scheme. A rigidified class `ξ` on
-`G_T` lies in `Pic⁰(T)` exactly when, for every geometric point `t : Spec Ω ⟶ T`, the restriction
-`ξ_t` of `ξ` to the geometric fibre `G_t = Spec Ω ×_S G` is invariant under translation by every
-geometric point of `G_t`: for every algebraically closed field `Ω'` over `Ω` and every `Ω'`-point
-`b` of `G_t`, the translation `(ω, x) ↦ (ω, b(ω) x)` of `Spec Ω' ×_Ω G_t` fixes the pullback of
-`ξ_t`. -/
-theorem mem_rigidifiedPicardZeroSubgroup_iff_forall_pullback_mul_eq {T : Over S}
-    {ξ : RigidifiedLineBundleClass
-      (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T)} :
-    ξ ∈ rigidifiedPicardZeroSubgroup G T ↔
-      ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (t : Spec (.of Ω) ⟶ T.left)
-        (Ω' : Type u) [Field Ω'] [IsAlgClosed Ω'] (t' : Spec (.of Ω') ⟶ Spec (.of Ω))
-        (b : Over.mk t' ⟶ Over.mk (pullback.fst (t ≫ T.hom) G.hom)),
-        LineBundleClass.pullback ((fst (Over.mk t') _ ≫ b) * snd (Over.mk t') _).left
-            (LineBundleClass.pullback (fiberToBaseChange G.hom t)
-              (RigidifiedLineBundleClass.toLineBundleClass ξ)) =
-          LineBundleClass.pullback (snd (Over.mk t') _).left
-            (LineBundleClass.pullback (fiberToBaseChange G.hom t)
-              (RigidifiedLineBundleClass.toLineBundleClass ξ)) := by
-  rw [mem_rigidifiedPicardZeroSubgroup_iff]
-  refine forall_congr' fun Ω ↦ forall_congr' fun _ ↦ forall_congr' fun _ ↦ forall_congr' fun t ↦ ?_
-  -- The geometric fibre is proper and geometrically integral over `Spec Ω`.
-  have : IsProper (Over.mk (pullback.fst (t ≫ T.hom) G.hom)).hom :=
-    inferInstanceAs (IsProper (pullback.fst (t ≫ T.hom) G.hom))
-  have : GeometricallyIntegral (Over.mk (pullback.fst (t ≫ T.hom) G.hom)).hom :=
-    inferInstanceAs (GeometricallyIntegral (pullback.fst (t ≫ T.hom) G.hom))
-  exact mumfordClass_eq_one_iff_forall_pullback_mul_eq
-
-end PicZero
 
 end TauCeti.GroupScheme
