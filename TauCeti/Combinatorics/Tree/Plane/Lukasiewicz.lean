@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Tree.Plane.Address
 public import Mathlib.Data.List.Rotate
+public import Mathlib.Logic.Function.DependsOn
 public import Mathlib.Basic.Countable.Defs
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Data.List.GetD
@@ -25,6 +26,8 @@ depth-first order, tree after tree. This file defines
   `(k_1, …, k_n)` of natural numbers, an integer with `W_0 = 0`;
 * `TauCeti.forestWalk`, the Łukasiewicz path of successive prefixes of an offspring sequence;
 * `TauCeti.forestHeight`, the number of backward weak records of this walk before a vertex;
+* `TauCeti.ancestorsBefore`, for `i ≤ k`, the backward weak records through `k` before `i`;
+  indices `k < j < i` qualify vacuously;
 * `List.IsForestCode w r`, the property that the path of `w` stays above `-r` before time
   `w.length` and equals `-r` at time `w.length`;
 * `List.toPlaneForest`, the decoder from words to unlabelled plane forests.
@@ -485,6 +488,20 @@ theorem forestWalk_succ (x : ℕ → ℕ) (k : ℕ) :
     forestWalk x (k + 1) = forestWalk x k + ((x k : ℤ) - 1) := by
   simp only [forestWalk_eq_sum, sum_range_succ]
 
+/-- Restarting the Łukasiewicz walk at a cut in the offspring sequence. -/
+theorem forestWalk_add (x : ℕ → ℕ) (i k : ℕ) :
+    forestWalk x (i + k) = forestWalk x i + forestWalk (fun j ↦ x (i + j)) k := by
+  simp only [forestWalk_eq_sum, sum_range_add]
+
+/-- Only the first `n` offspring numbers enter the walk up to and including time `n`. -/
+theorem dependsOn_forestWalk {k n : ℕ} (hk : k ≤ n) :
+    DependsOn (fun x ↦ forestWalk x k) (Set.Iio n) := by
+  intro x y h
+  dsimp only
+  rw [forestWalk_eq_sum, forestWalk_eq_sum]
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  rw [h j ((Finset.mem_range.mp hj).trans_le hk)]
+
 /-- Reading a word starting at index `i` adds its Łukasiewicz path to the walk at `i`. -/
 theorem forestWalk_add_eq_lukasiewiczPath {x : ℕ → ℕ} {i k : ℕ} {w : List ℕ}
     (hx : ∀ j < k, x (i + j) = w.getD j 0) (hk : k ≤ w.length) :
@@ -520,6 +537,55 @@ theorem forestHeight_def (x : ℕ → ℕ) (k : ℕ) :
     forestHeight x k =
       ((range k).filter fun j ↦ ∀ l ∈ Icc j k, forestWalk x j ≤ forestWalk x l).card := (rfl)
 
+/-- For `i ≤ k`, the backward weak records through time `k` strictly before `i`,
+the ancestors of vertex `k` before the cut. If `i > k`, the index `k` itself qualifies,
+and each `k < j < i` qualifies vacuously because `Icc j k` is empty. -/
+def ancestorsBefore (x : ℕ → ℕ) (i k : ℕ) : Finset ℕ :=
+  (range i).filter fun j ↦ ∀ l ∈ Icc j k, forestWalk x j ≤ forestWalk x l
+
+theorem ancestorsBefore_def (x : ℕ → ℕ) (i k : ℕ) :
+    ancestorsBefore x i k =
+      (range i).filter fun j ↦ ∀ l ∈ Icc j k, forestWalk x j ≤ forestWalk x l := (rfl)
+
+@[simp] theorem mem_ancestorsBefore {x : ℕ → ℕ} {i j k : ℕ} :
+    j ∈ ancestorsBefore x i k ↔
+      j < i ∧ ∀ l, j ≤ l → l ≤ k → forestWalk x j ≤ forestWalk x l := by
+  simp [ancestorsBefore]
+
+/-- Shortening the interval preserves ancestors. Extending it does too if the walk
+stays above its value at the old endpoint. -/
+theorem ancestorsBefore_subset_of_le {x : ℕ → ℕ} {i i' k k' : ℕ}
+    (hi : i ≤ i') (hik : i ≤ k)
+    (h : ∀ l, k < l → l ≤ k' → forestWalk x k ≤ forestWalk x l) :
+    ancestorsBefore x i k ⊆ ancestorsBefore x i' k' := by
+  intro j hj
+  obtain ⟨hj, hw⟩ := mem_ancestorsBefore.mp hj
+  refine mem_ancestorsBefore.mpr ⟨hj.trans_le hi, fun l hjl hl ↦ ?_⟩
+  rcases le_or_gt l k with hlk | hkl
+  · exact hw l hjl hlk
+  · exact (hw k (hj.le.trans hik) le_rfl).trans (h l hkl hl)
+
+theorem forestHeight_eq_card_ancestorsBefore (x : ℕ → ℕ) (k : ℕ) :
+    forestHeight x k = (ancestorsBefore x k k).card := by
+  rw [forestHeight_def, ancestorsBefore]
+
+private theorem forestHeight_eq_card_of_eqOn {x : ℕ → ℕ} {w : ℕ → ℤ} {n : ℕ}
+    (hw : ∀ l ≤ n, forestWalk x l = w l) :
+    forestHeight x n = ((range n).filter fun j ↦ ∀ l ∈ Icc j n, w j ≤ w l).card := by
+  rw [forestHeight_def]
+  apply congrArg Finset.card
+  refine filter_congr fun j hj ↦ ?_
+  rw [hw j (mem_range.mp hj).le]
+  exact forall_congr' fun l ↦ forall_congr' fun hl ↦ by rw [hw l (mem_Icc.mp hl).2]
+
+/-- The height at time `n` uses only the offspring numbers strictly before `n`. -/
+theorem dependsOn_forestHeight (n : ℕ) :
+    DependsOn (fun x ↦ forestHeight x n) (Set.Iio n) := by
+  intro x y h
+  dsimp only
+  rw [forestHeight_def y]
+  exact forestHeight_eq_card_of_eqOn fun _ hl ↦ dependsOn_forestWalk hl h
+
 /-- On any word agreeing with the first `k` letters, the forest height is the backward
 weak-record count of the finite Łukasiewicz path through time `k`. -/
 theorem forestHeight_eq_card_filter_lukasiewiczPath {x : ℕ → ℕ} {k : ℕ} {w : List ℕ}
@@ -530,12 +596,7 @@ theorem forestHeight_eq_card_filter_lukasiewiczPath {x : ℕ → ℕ} {k : ℕ} 
     have h := forestWalk_add_eq_lukasiewiczPath (x := x) (i := 0)
       (fun j hj ↦ by simpa using hx j (hj.trans_le hi)) (hi.trans hk)
     simpa using h
-  rw [forestHeight_def]
-  apply congrArg Finset.card
-  apply filter_congr
-  intro j hj
-  rw [hw j (mem_range.mp hj).le]
-  exact forall_congr' fun l ↦ forall_congr' fun hl ↦ by rw [hw l (mem_Icc.mp hl).2]
+  exact forestHeight_eq_card_of_eqOn hw
 
 @[simp] theorem forestHeight_zero (x : ℕ → ℕ) : forestHeight x 0 = 0 := by
   simp [forestHeight_def]
