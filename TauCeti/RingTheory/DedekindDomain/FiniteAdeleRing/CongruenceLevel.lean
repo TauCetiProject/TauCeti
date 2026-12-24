@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.Commensurable
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CongruenceSubgroup
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal.PrimePower
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
@@ -266,6 +266,28 @@ theorem mem_principalLevel_iff_at_places {N : Ideal R} {t : 𝔸ᶠ[R, K]ˣ}
     rw [sub_apply]
     refine sub_mem hg ?_
     by_cases hij : i = j <;> simp [Matrix.one_apply, hij]
+
+/-- At a single prime power the principal level tests the reduction of the entire
+local matrix. This criterion works in every rank, including at depth zero. -/
+theorem ofAdicCompletionGL_map_mem_principalLevel_asIdeal_pow_iff
+    {v : HeightOneSpectrum R} {g : GL ι (v.adicCompletionIntegers K)} {r : ℕ} :
+    ofAdicCompletionGL K v (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype g) ∈
+      principalLevel K ι (v.asIdeal ^ r) ↔
+      g ∈ (GeneralLinearGroup.map (Ideal.Quotient.mk
+        (IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ r))).ker := by
+  have h : ofAdicCompletionGL K v (GeneralLinearGroup.map
+      (v.adicCompletionIntegers K).subtype g) ∈ (integralGL K ι).range := by
+    rw [mem_range_integralGL_iff_forall_place, forall_map_proj_ofAdicCompletionGL_mem_iff]
+    exact ⟨g, rfl⟩
+  obtain ⟨k, hk⟩ := h
+  have hv : GeneralLinearGroup.map (integralProj K v) k = g := by
+    apply GeneralLinearGroup.map_injective (ValuationSubring.subtype_injective
+      (v.adicCompletionIntegers K))
+    rw [map_subtype_map_integralProj, hk, map_proj_ofAdicCompletionGL_self]
+  rw [← hk, principalLevel_eq_map_ker, Subgroup.mem_map_iff_mem (integralGL_injective K ι)]
+  simp only [GeneralLinearGroup.mem_ker_map_quotientMk_iff, mem_completedIdeal_asIdeal_pow_iff,
+    map_sub, ← GeneralLinearGroup.map_apply, hv, Matrix.one_apply, apply_ite (integralProj K v),
+    map_one, map_zero]
 
 end
 

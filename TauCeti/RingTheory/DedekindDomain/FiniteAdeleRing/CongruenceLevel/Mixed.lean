@@ -5,14 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ProductLevel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal.PrimePower
 
 /-!
 # Mixed K₀ and K₁ levels of GL₂ over the finite adeles
@@ -25,7 +19,6 @@ lets us strengthen a K₀ condition to K₁ by adding a place to `S₁`.
 * `mem_mixedLevel_iff` describes the subgroup in terms of its local factors.
 * `map_proj_mixedLevel` identifies the entire image at each place, using extension by identity.
 * `mixedLevel_le_iff` detects inclusion on the integral local groups.
-* `comap_mixedLevel_pointsMulEquiv` identifies the subgroup with the product level on points.
 * `map_pi_mixedLevelFactor` realizes every allowed family of integral matrices.
 * `mixedLevel_insert_eq_iff_of_depth_one` detects when K₀ and K₁ coincide at depth one.
 
@@ -145,13 +138,7 @@ theorem ofAdicCompletionGL_mem_mixedLevel_iff {g : GL (Fin 2) (v.adicCompletion 
     ofAdicCompletionGL K v g ∈ mixedLevel K S₀ S₁ n ↔
       g ∈ (mixedLevelFactor K S₀ S₁ n v).map
         (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype) := by
-  rw [mem_mixedLevel_iff]
-  refine ⟨fun h ↦ by simpa using h v, fun h w ↦ ?_⟩
-  by_cases hw : w = v
-  · subst w
-    simpa using h
-  · rw [map_proj_ofAdicCompletionGL_of_ne hw]
-    exact Subgroup.one_mem _
+  rw [mem_mixedLevel_iff, forall_map_proj_ofAdicCompletionGL_mem_iff]
 
 variable (K S₀ S₁ n)
 
@@ -222,23 +209,6 @@ theorem isCompact_mixedLevel [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIde
   rw [mixedLevel_def, Subgroup.coe_inf]
   exact (isCompact_level0 K _).inter (isCompact_level1 K _)
 
-open TauCeti.GeneralLinear TauCeti.AdelicPoints
-
-/-- Under the identification of GL₂-points with matrices, the mixed level pulls back to
-the product of the prescribed local subgroups. This is the product level identified with
-the subgroup of the restricted product by
-`TauCeti.IntegralModel.SIntegerModel.comap_integralSubgroupOf_level`. -/
-theorem comap_mixedLevel_pointsMulEquiv :
-    (mixedLevel K S₀ S₁ n).comap (pointsMulEquiv (R := K) 2).toMonoidHom =
-      productLevel (R := R) (K := K) (H := coordinateHopfAlgebra K 2) fun v ↦
-        ((mixedLevelFactor K S₀ S₁ n v).map
-          (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype)).comap
-            (pointsMulEquiv (R := K) 2).toMonoidHom := by
-  ext x
-  simp only [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom,
-    mem_mixedLevel_iff, mem_productLevel, finiteLocalProjection_def, pointsMulEquiv_mapValue]
-  rfl
-
 /-! ### Assembly and extension by identity -/
 
 /-- The mixed level is exactly the image of the direct product of its integral factors
@@ -256,45 +226,20 @@ theorem map_pi_mixedLevelFactor :
     simp only [Subgroup.mem_map] at h
     choose k hk he using h
     refine ⟨k, (Subgroup.mem_pi _).mpr fun v _ ↦ hk v, generalLinearGroup_ext fun v ↦ ?_⟩
-    exact (map_proj_ofLocalIntegralGL k v).trans (he v)
+    rw [AlgHom.toRingHom_eq_coe, coe_proj_toAlgHom, map_proj_ofLocalIntegralGL, he v]
 
 variable {K S₀ S₁ n}
 
+-- Match the integral embedding before simplification pushes it through a transvection.
 /-- For an integral local matrix, extension by identity preserves and reflects membership
 in the corresponding factor. -/
+@[simp↓]
 theorem ofAdicCompletionGL_map_mem_mixedLevel_iff
     {g : GL (Fin 2) (v.adicCompletionIntegers K)} :
     ofAdicCompletionGL K v (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype g) ∈
       mixedLevel K S₀ S₁ n ↔ g ∈ mixedLevelFactor K S₀ S₁ n v := by
   rw [ofAdicCompletionGL_mem_mixedLevel_iff, Subgroup.mem_map_iff_mem
     (GeneralLinearGroup.map_injective (ValuationSubring.subtype_injective _))]
-
-/-- At a single prime power the principal level instead tests the reduction of the entire
-local matrix. This criterion works in every rank, including at depth zero. -/
-theorem ofAdicCompletionGL_map_mem_principalLevel_asIdeal_pow_iff
-    {ι : Type*} [Fintype ι] [DecidableEq ι] {g : GL ι (v.adicCompletionIntegers K)} {r : ℕ} :
-    ofAdicCompletionGL K v (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype g) ∈
-      principalLevel K ι (v.asIdeal ^ r) ↔
-      g ∈ (GeneralLinearGroup.map (Ideal.Quotient.mk
-        (IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ r))).ker := by
-  have h : ofAdicCompletionGL K v (GeneralLinearGroup.map
-      (v.adicCompletionIntegers K).subtype g) ∈ (integralGL K ι).range := by
-    refine mem_range_integralGL_iff_forall_place.mpr fun w ↦ ?_
-    by_cases hw : w = v
-    · subst w
-      rw [map_proj_ofAdicCompletionGL_self]
-      exact ⟨g, rfl⟩
-    · rw [map_proj_ofAdicCompletionGL_of_ne hw]
-      exact Subgroup.one_mem _
-  obtain ⟨k, hk⟩ := h
-  have hv : GeneralLinearGroup.map (integralProj K v) k = g := by
-    apply GeneralLinearGroup.map_injective (ValuationSubring.subtype_injective
-      (v.adicCompletionIntegers K))
-    rw [map_subtype_map_integralProj, hk, map_proj_ofAdicCompletionGL_self]
-  rw [← hk, principalLevel_eq_map_ker, Subgroup.mem_map_iff_mem (integralGL_injective K ι)]
-  simp only [GeneralLinearGroup.mem_ker_map_quotientMk_iff, mem_completedIdeal_asIdeal_pow_iff,
-    map_sub, ← GeneralLinearGroup.map_apply, hv, Matrix.one_apply, apply_ite (integralProj K v),
-    map_one, map_zero]
 
 /-! ### Elementary matrices and scalar units -/
 
