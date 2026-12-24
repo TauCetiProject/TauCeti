@@ -27,11 +27,11 @@ if `σ = id` and `τ = 0`.
 
 This file removes the two defects. There is a diffeomorphism `C` of the plane, the identity to the
 left of, below and above `R`, such that `Φ ∘ C` is the identity outside `R`
-(`TauCeti.exists_diffeomorph_family_comp_eq_self_of_notMem`). To the right of `R` it has to be the
-inverse of `(x, y) ↦ (x + τ y, σ y)`, and it depends on `σ` and `τ` only
-(`TauCeti.exists_diffeomorph_family_eq_self_and_leftInverse_of_le`). Everything is done for
-families: if `σ` and `τ` are jointly `C^n` in the point and a parameter in a Banach space, so are
-`C` and its inverse. Where the holonomy is already trivial, `C` preserves the heights, and where `Φ`
+(`TauCeti.exists_diffeomorph_family_comp_eq_self`). To the right of `R` it has to be the inverse
+of `(x, y) ↦ (x + τ y, σ y)`, and it depends on `σ` and `τ` only
+(`TauCeti.exists_diffeomorph_family_eq_self_and_leftInvOn`). Everything is done for families: if
+`σ` and `τ` are jointly `C^n` in the point and a parameter in a Banach space, so are `C` and its
+inverse. Where the holonomy is already trivial, `C` preserves the heights, and where `Φ`
 is already the identity outside `R`, `C` is the identity. So the correction of a family leaves its
 good members unchanged.
 
@@ -53,10 +53,10 @@ field. Integrating `v` gives a map `Φ`, and the correction makes it supported i
 
 ## Main results
 
-* `TauCeti.exists_diffeomorph_family_eq_self_and_leftInverse_of_le`: a smooth family of
+* `TauCeti.exists_diffeomorph_family_eq_self_and_leftInvOn`: a smooth family of
   diffeomorphisms of the plane, the identity to the left of, below and above the rectangle, and the
   inverse of `(x, y) ↦ (x + τ y, σ y)` to the right of it.
-* `TauCeti.exists_diffeomorph_family_comp_eq_self_of_notMem`: composing with these diffeomorphisms
+* `TauCeti.exists_diffeomorph_family_comp_eq_self`: composing with these diffeomorphisms
   makes a family of maps `Φ` as above the identity outside the rectangle.
 
 ## References
@@ -140,7 +140,7 @@ diffeomorphisms `C p` of the plane, jointly `C^n` with jointly `C^n` inverses, s
 * to the right of the rectangle, `C p` is inverse to `(x, y) ↦ (x + τ (p, y), σ (p, y))`;
 * `C p` preserves the heights if `σ (p, ·)` is the identity, and is the identity if moreover
   `τ (p, ·)` vanishes. -/
-theorem exists_diffeomorph_family_eq_self_and_leftInverse_of_le [CompleteSpace P] (hn : n ≠ 0)
+theorem exists_diffeomorph_family_eq_self_and_leftInvOn [CompleteSpace P] (hn : n ≠ 0)
     (hab : a < b) (hσ : ContDiff ℝ n σ) (hτ : ContDiff ℝ n τ)
     (hσ' : ∀ p y, deriv (fun y ↦ σ (p, y)) y ≠ 0) (hσself : ∀ p, ∀ y ∉ Ioo c d, σ (p, y) = y)
     (hτzero : ∀ p, ∀ y ∉ Ioo c d, τ (p, y) = 0) (hτlt : ∀ p y, τ (p, y) < b - a) :
@@ -212,7 +212,7 @@ derivatives of the functions `σ (p, ·)` vanish nowhere. Then there is a family
 * `C p` is the identity to the left of, below and above the rectangle;
 * `C p` preserves the heights if `σ (p, ·)` is the identity;
 * `C p` is the identity if `Φ p` is the identity outside the rectangle. -/
-theorem exists_diffeomorph_family_comp_eq_self_of_notMem [CompleteSpace P] (hn : n ≠ 0)
+theorem exists_diffeomorph_family_comp_eq_self [CompleteSpace P] (hn : n ≠ 0)
     (hab : a < b) {Φ : P → ℝ × ℝ → ℝ × ℝ} (hσ : ContDiff ℝ n σ) (hτ : ContDiff ℝ n τ)
     (hσ' : ∀ p y, deriv (fun y ↦ σ (p, y)) y ≠ 0)
     (hself : ∀ p z, z.1 ≤ a ∨ z.2 ∉ Ioo c d → Φ p z = z)
@@ -239,7 +239,7 @@ theorem exists_diffeomorph_family_comp_eq_self_of_notMem [CompleteSpace P] (hn :
     have : a = a + τ (p, y) := h.1
     linarith
   obtain ⟨C, hC, hCs, hCself, hCright, hCheight, hCid⟩ :=
-    exists_diffeomorph_family_eq_self_and_leftInverse_of_le hn hab hσ hτ hσ'
+    exists_diffeomorph_family_eq_self_and_leftInvOn hn hab hσ hτ hσ'
       (fun p y hy ↦ (hout p y hy).1) (fun p y hy ↦ (hout p y hy).2) hlt
   refine ⟨C, hC, hCs, fun p z hz ↦ ?_, hCself, hCheight, fun p h ↦ ?_⟩
   · by_cases hz' : z.1 ≤ a ∨ z.2 ∉ Ioo c d
