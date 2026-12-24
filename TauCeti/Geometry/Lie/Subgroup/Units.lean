@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Units.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Differential
 public import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
 public import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
+public import TauCeti.Topology.Algebra.Group.Connected
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Geometry.Lie.Exponential.LocalInverse
@@ -19,7 +20,6 @@ import TauCeti.Geometry.Lie.Subgroup.Immersed.LieAlgebra
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
-import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
 # The Lie algebra and tangent spaces of a subgroup of the units of a normed algebra
@@ -50,6 +50,8 @@ translates `g · 𝔤 = 𝔤 · g`.
 * `Subgroup.linearLieSubalgebra`: the bundled transported Lie subalgebra.
 * `Subgroup.mem_linearLieSubalgebra_iff` and `Subgroup.coe_linearLieSubalgebra`: membership and
   the carrier equation, for every subgroup.
+* `Subgroup.expUnit_mem_ambientConnectedComponentOfOne`: the exponentials of its elements lie in the
+  identity component of the subgroup.
 * `Subgroup.mem_linearLieAlgebra_comap_iff`: the exponential-line set of the preimage of a
   subgroup under a continuous homomorphism of algebras.
 * `TauCeti.Lie.forall_lieExp_unitsLieAlgebraLieEquiv_symm_smul_mem_iff`: the abstract exponential
@@ -156,6 +158,14 @@ theorem smul_mem_linearLieAlgebra (c : ℝ) (hx : x ∈ G.linearLieAlgebra) :
 theorem neg_mem_linearLieAlgebra (hx : x ∈ G.linearLieAlgebra) :
     -x ∈ G.linearLieAlgebra := by
   simpa only [neg_one_smul] using smul_mem_linearLieAlgebra (-1) hx
+
+/-- The exponential of an element of the linear Lie algebra of a subgroup lies in the identity
+component of the subgroup. -/
+theorem expUnit_mem_ambientConnectedComponentOfOne (hx : x ∈ G.linearLieAlgebra) :
+    TauCeti.expUnit x ∈ G.ambientConnectedComponentOfOne := by
+  simpa using mem_ambientConnectedComponentOfOne_of_continuous
+    (TauCeti.continuous_expUnit.comp (continuous_id.smul continuous_const))
+    (mem_linearLieAlgebra_iff.1 hx) (x₀ := 0) (by simp) 1
 
 /-- For a continuous homomorphism `f` of algebras, `y` lies in the exponential-line set of the
 preimage of `G` exactly when `f y` lies in that of `G`. -/

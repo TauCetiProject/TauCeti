@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.ConstMulAction
 public import TauCeti.Topology.Maps.OpenQuotient
 public import TauCeti.Topology.Spectral.LocallyProConstructible
 import TauCeti.Topology.Sober
@@ -54,6 +55,13 @@ be `r`-invariant — shows that `Quotient r` is locally spectral and quasisepara
 `Quotient.mk r` is locally spectral (`TauCeti.isLocallySpectralSpace_quotient_of_isOpenMap`,
 `TauCeti.quasiSeparatedSpace_quotient_of_isOpenMap`,
 `TauCeti.isLocallySpectralMap_quotientMk_of_isOpenMap`).
+
+This last case covers the orbit relation of a properly discontinuous action of a group `G`, possibly
+infinite, on a quasiseparated locally spectral space `X`: only finitely many elements of `G`
+contribute to the relation over a quasi-compact open subset of `X × X`, so it is locally
+pro-constructible (`TauCeti.isLocallyProConstructible_orbitRel`), and the orbit space is locally
+spectral and quasiseparated (`TauCeti.isLocallySpectralSpace_quotient_orbitRel`,
+`TauCeti.quasiSeparatedSpace_quotient_orbitRel`).
 
 ## References
 
@@ -469,5 +477,51 @@ theorem quasiSeparatedSpace_quotient_of_isOpenMap (hX : IsLocallySpectralSpace X
       exact ⟨⟨x₁, hx₁W, rfl⟩, ⟨x₂, hx₂W, (Quotient.sound hr).symm⟩⟩
   rw [heq]
   exact hPc.image (continuous_quot_mk.comp (continuous_fst.comp continuous_subtypeVal))
+
+/-! ### Orbit spaces of properly discontinuous actions -/
+
+section ProperlyDiscontinuousSMul
+
+variable (G : Type*) [Group G] [MulAction G X] [ContinuousConstSMul G X]
+  [ProperlyDiscontinuousSMul G X] [QuasiSeparatedSpace X]
+
+/-- The orbit relation of a properly discontinuous action on a quasiseparated locally spectral space
+is locally pro-constructible. It need not be closed in the product topology. -/
+theorem isLocallyProConstructible_orbitRel (hX : IsLocallySpectralSpace X) :
+    IsLocallyProConstructible {q : X × X | MulAction.orbitRel G X q.1 q.2} := by
+  refine .of_forall fun W hWo hWs ↦ ?_
+  have hWc : IsCompact W := isCompact_iff_compactSpace.mpr hWs.toCompactSpace
+  -- only finitely many group elements contribute to the trace of the relation on `W`
+  have hfin := ProperlyDiscontinuousSMul.finite_disjoint_inter_image (Γ := G)
+    (hWc.image continuous_snd) (hWc.image continuous_fst)
+  have hgraphs := hfin.isLocallyProConstructible_biUnion fun g _ ↦
+    (isLocallyProConstructible_diagonal hX).preimage_of_isOpenEmbedding
+      ((Homeomorph.refl X).prodCongr (Homeomorph.smul g)).isOpenEmbedding
+  convert hgraphs.isProConstructible_preimage hWo using 1
+  ext ⟨⟨x, y⟩, hxy⟩
+  simp only [mem_preimage, mem_ofPred_eq, MulAction.orbitRel_apply, MulAction.mem_orbit_iff,
+    mem_iUnion, exists_prop, Homeomorph.coe_prodCongr, Prod.map_apply, Homeomorph.refl_apply,
+    Homeomorph.smul_apply, mem_diagonal_iff]
+  refine exists_congr fun g ↦ ⟨fun hg ↦ ⟨⟨x, ?_, mem_image_of_mem Prod.fst hxy⟩, hg.symm⟩,
+    fun hg ↦ hg.2.symm⟩
+  exact hg ▸ mem_image_of_mem (g • ·) (mem_image_of_mem Prod.snd hxy)
+
+/-- The orbit space of a properly discontinuous action on a quasiseparated locally spectral space is
+locally spectral. -/
+theorem isLocallySpectralSpace_quotient_orbitRel (hX : IsLocallySpectralSpace X) :
+    IsLocallySpectralSpace (Quotient (MulAction.orbitRel G X)) :=
+  isLocallySpectralSpace_quotient_of_isOpenMap hX (isLocallyProConstructible_orbitRel G hX)
+    ((MulAction.orbitRel G X).isOpenMap_quotientMk_iff.mp
+      MulAction.isOpenQuotientMap_quotientMk.isOpenMap)
+
+/-- The orbit space of a properly discontinuous action on a quasiseparated locally spectral space is
+quasiseparated. -/
+theorem quasiSeparatedSpace_quotient_orbitRel (hX : IsLocallySpectralSpace X) :
+    QuasiSeparatedSpace (Quotient (MulAction.orbitRel G X)) :=
+  quasiSeparatedSpace_quotient_of_isOpenMap hX (isLocallyProConstructible_orbitRel G hX)
+    ((MulAction.orbitRel G X).isOpenMap_quotientMk_iff.mp
+      MulAction.isOpenQuotientMap_quotientMk.isOpenMap)
+
+end ProperlyDiscontinuousSMul
 
 end TauCeti
