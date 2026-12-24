@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Contact.Symplectization.Cylindrical
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Line
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.Determinant.Prod
@@ -32,6 +33,12 @@ with coordinates `(s, t)`:
 * the **end energy** (the `λ`-energy) `E_λ(u) = sup_φ ∫ (φ ∘ a) da ∧ f^*α`
   (`TauCeti.SmoothForm.endEnergy`), the supremum over the smooth nonnegative compactly supported
   functions `φ : ℝ → ℝ` of integral `1` (`TauCeti.endEnergyTestFunctions`).
+
+The primitive `Φ(r) = ∫_{x ≤ r} φ(x) dx` of a test function is `C¹` with values in `[0, 1]`
+(`TauCeti.contDiff_primitive_of_mem_endEnergyTestFunctions`), and for `m < m'` some test function
+has a primitive that is `0` below `m` and `1` above `m'`
+(`TauCeti.exists_mem_endEnergyTestFunctions_separating`). These primitives serve as weights when
+the end energy is compared with boundary terms by Stokes' theorem.
 
 As for `TauCeti.SmoothTwoForm.stdComplexLineEnergy`, a map is given together with a field `du` of
 candidate differentials, `du z : ℝ × ℝ → ℝ × T_{f z} V`, and integrands are read through their
@@ -55,6 +62,8 @@ positive parts. The two densities, `(f^*ω)(∂_s, ∂_t)` (`TauCeti.SmoothForm.
   (`TauCeti.SmoothForm.omegaEnergy_add_measure`). The end energy, a supremum, is only subadditive
   (`TauCeti.SmoothForm.endEnergy_add_measure_le`). Both are monotone
   (`TauCeti.SmoothForm.omegaEnergy_mono_measure`, `TauCeti.SmoothForm.endEnergy_mono_measure`).
+  Over a half-cylinder `[s₀, ∞) × [0, 1]` of finite ω-energy, the ω-energy of the tails tends to
+  `0` (`TauCeti.SmoothForm.tendsto_omegaEnergy_tail`).
 * **Trivial cylinders.** Let `γ` be an integral curve of a vector field `R` with `α(R) = 1` along
   `γ`, such as the characteristic vector field
   (`TauCeti.SmoothForm.apply_characteristicVectorField`), and `c > 0`. The cylinder
@@ -113,6 +122,49 @@ theorem comp_add_const_mem_endEnergyTestFunctions {φ : ℝ → ℝ}
   obtain ⟨h₁, h₂, h₃, h₄⟩ := hφ
   exact ⟨h₁.comp (contDiff_id.add contDiff_const), fun r ↦ h₂ _,
     h₃.comp_homeomorph (Homeomorph.addRight c), by rw [integral_add_right_eq_self φ c, h₄]⟩
+
+/-- The primitive `Φ(r) = ∫_{x ≤ r} φ(x) dx` of a test function `φ` of the end energy is `C¹`, has
+derivative `φ`, and takes values in `[0, 1]`. -/
+theorem contDiff_primitive_of_mem_endEnergyTestFunctions {φ : ℝ → ℝ}
+    (hφ : φ ∈ endEnergyTestFunctions) :
+    ContDiff ℝ 1 (fun r ↦ ∫ x in Iic r, φ x) ∧ (deriv fun r ↦ ∫ x in Iic r, φ x) = φ ∧
+      ∀ r, (∫ x in Iic r, φ x) ∈ Icc (0 : ℝ) 1 := by
+  obtain ⟨hs, h0, hc, h1⟩ := mem_endEnergyTestFunctions.1 hφ
+  have hint : Integrable φ := hs.continuous.integrable_of_hasCompactSupport hc
+  have hd (r : ℝ) : HasDerivAt (fun r ↦ ∫ x in Iic r, φ x) (φ r) r := by
+    have h := (intervalIntegral.integral_hasDerivAt_right
+      (hint.intervalIntegrable (a := 0) (b := r))
+      (hs.continuous.stronglyMeasurableAtFilter _ _) hs.continuous.continuousAt).const_add
+        (∫ x in Iic (0 : ℝ), φ x)
+    refine h.congr_of_eventuallyEq (.of_forall fun r ↦ ?_)
+    simp only [← intervalIntegral.integral_Iic_sub_Iic hint.integrableOn hint.integrableOn,
+      add_sub_cancel]
+  have hderiv : (deriv fun r ↦ ∫ x in Iic r, φ x) = φ := funext fun r ↦ (hd r).deriv
+  refine ⟨contDiff_one_iff_deriv.2
+      ⟨fun r ↦ (hd r).differentiableAt, by rw [hderiv]; exact hs.continuous⟩, hderiv,
+    fun r ↦ ⟨integral_nonneg h0, ?_⟩⟩
+  rw [← h1]
+  exact setIntegral_le_integral hint (.of_forall h0)
+
+/-- For `m < m'` there is a test function of the end energy whose primitive is `0` below `m` and `1`
+above `m'`. -/
+theorem exists_mem_endEnergyTestFunctions_separating {m m' : ℝ} (hm : m < m') :
+    ∃ φ ∈ endEnergyTestFunctions, (∀ r ≤ m, ∫ x in Iic r, φ x = 0) ∧
+      ∀ r, m' ≤ r → ∫ x in Iic r, φ x = 1 := by
+  let b : ContDiffBump ((m + m') / 2) :=
+    ⟨(m' - m) / 4, (m' - m) / 2, by linarith, by linarith⟩
+  have hrOut : b.rOut = (m' - m) / 2 := rfl
+  have hφ : b.normed volume ∈ endEnergyTestFunctions :=
+    mem_endEnergyTestFunctions.2 ⟨b.contDiff_normed (n := ⊤), b.nonneg_normed,
+      b.hasCompactSupport_normed, b.integral_normed⟩
+  have hsupp {x : ℝ} (hx : x ≤ m ∨ m' ≤ x) : b.normed volume x = 0 := by
+    rw [← Function.notMem_support, b.support_normed_eq, Real.ball_eq_Ioo, hrOut, mem_Ioo,
+      not_and_or, not_lt, not_lt]
+    exact hx.imp (fun h ↦ by linarith) fun h ↦ by linarith
+  refine ⟨_, hφ, fun r hr ↦ setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦
+    hsupp (.inl (hx.trans hr)), fun r hr ↦ ?_⟩
+  rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦
+    hsupp (.inr (hr.trans (not_le.1 hx).le)), b.integral_normed]
 
 namespace SmoothForm
 
@@ -284,6 +336,30 @@ theorem omegaEnergy_mono_measure {μ ν : Measure (ℝ × ℝ)} (h : μ ≤ ν) 
     ω.omegaEnergy f du μ ≤ ω.omegaEnergy f du ν := by
   simp only [omegaEnergy_def]
   gcongr
+
+open Filter Topology in
+/-- The tails of a finite ω-energy over a half-cylinder `[s₀, ∞) × [0, 1]` tend to zero: the
+ω-energy over `[max s₀ s, ∞) × [0, 1]` tends to `0` as `s → ∞`. -/
+theorem tendsto_omegaEnergy_tail {s₀ : ℝ}
+    (hE : ω.omegaEnergy f du (volume.restrict (Ici s₀ ×ˢ Icc (0 : ℝ) 1)) ≠ ∞) :
+    Tendsto (fun s ↦ ω.omegaEnergy f du (volume.restrict ((Ici s₀ ∩ Ici s) ×ˢ Icc (0 : ℝ) 1)))
+      atTop (𝓝 0) := by
+  have hm (s : ℝ) : MeasurableSet ((Ici s₀ ∩ Ici s) ×ˢ Icc (0 : ℝ) 1) :=
+    (measurableSet_Ici.inter measurableSet_Ici).prod measurableSet_Icc
+  let ν := volume.withDensity fun z ↦ ENNReal.ofReal (ω.omegaEnergyDensity f du z)
+  have hν (s : ℝ) : ω.omegaEnergy f du (volume.restrict ((Ici s₀ ∩ Ici s) ×ˢ Icc (0 : ℝ) 1)) =
+      ν ((Ici s₀ ∩ Ici s) ×ˢ Icc (0 : ℝ) 1) := by
+    rw [omegaEnergy_def, withDensity_apply _ (hm s)]
+  have hempty : ⋂ s : ℝ, (Ici s₀ ∩ Ici s) ×ˢ Icc (0 : ℝ) 1 = ∅ :=
+    eq_empty_of_forall_notMem fun z hz ↦ by
+      have := (mem_iInter.1 hz (z.1 + 1)).1.2
+      simp only [mem_Ici] at this
+      linarith
+  have h := tendsto_measure_iInter_atTop (μ := ν) (fun s ↦ (hm s).nullMeasurableSet)
+    (fun s s' hss' ↦ prod_mono (inter_subset_inter_right _ (Ici_subset_Ici.2 hss')) subset_rfl)
+    ⟨s₀, by rwa [← hν, inter_self]⟩
+  rw [hempty, measure_empty] at h
+  exact h.congr fun s ↦ (hν s).symm
 
 /-- The end energy is monotone in the domain measure. -/
 @[gcongr]

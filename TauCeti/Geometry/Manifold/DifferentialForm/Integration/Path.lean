@@ -71,6 +71,8 @@ Floer strip contributes to its energy when the boundary Lagrangians move.
 * `TauCeti.exists_contMDiff_loop_pathIntegral_eq_sub`: two smooth curves with common endpoints
   form a smooth loop whose line integral is the difference of theirs.
 * `TauCeti.pathIntegral_mpullback`: naturality under pullback.
+* `TauCeti.apply_curveVelocity_comp`: pointwise, the integrand along `f ∘ g` is the pullback `f^*φ`
+  on the velocity of `g`, for a map `f` from a normed space.
 * `TauCeti.movingPrimitiveTerm` and `TauCeti.pathIntegral_eq_sub_add_integral_movingPrimitiveTerm`:
   the fundamental theorem of calculus along a moving family of maps with exact pullbacks.
 
@@ -139,6 +141,18 @@ theorem _root_.Filter.EventuallyEq.apply_curveVelocity_eq
       φ (γ' t) fun _ ↦ Manifold.curveVelocity I γ' t := by
   simp only [Manifold.curveVelocity_apply, h.mfderiv_eq]
   exact RoughForm.apply_tangentSpaceCast h.eq_of_nhds.symm _
+
+/-- A `1`-form `φ` on the velocity of a curve `f ∘ g`, for a map `f` from a normed space, is the
+pullback `f^*φ` on the velocity `w` of `g`. -/
+theorem apply_curveVelocity_comp {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    {φ : RoughForm I M F 1} {f : E' → M} {g : ℝ → E'} {w : E'} {r : ℝ}
+    (hf : MDifferentiableAt 𝓘(ℝ, E') I f (g r)) (hg : HasDerivAt g w r) :
+    (φ (f (g r)) fun _ ↦ Manifold.curveVelocity I (fun r ↦ f (g r)) r) =
+      mpullback 𝓘(ℝ, E') I f φ (g r) fun _ ↦ w := by
+  have h : Manifold.curveVelocity I (fun r ↦ f (g r)) r = mfderiv 𝓘(ℝ, E') I f (g r) w :=
+    hf.curveVelocity_comp_mfderiv hg
+  rw [h]
+  exact (mpullback_apply f φ (g r) _).symm
 
 /-- Line integrals along two curves agree when the curves agree on the open interval between the
 endpoints: the velocities then agree there, and the endpoints are a null set. -/

@@ -5,17 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Contact.Symplectization.DerivBound
+public import TauCeti.Geometry.Contact.Symplectization.ExtDerivBound
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
-import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.DifferentialForm.Stokes
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
-import TauCeti.Geometry.Manifold.MFDeriv.Curve
 
 /-!
 # Action bounds for holomorphic cylinders in `ℝ × V`
@@ -32,11 +29,11 @@ This file bounds the actions `A(s)` by the two energies `E_ω` and `E_λ` of `u`
 (`TauCeti.SmoothForm.omegaEnergy`, `TauCeti.SmoothForm.endEnergy`), and bounds `E_λ` by the loops
 at the two ends of the cylinder and `E_ω`. The energies are taken over one period
 `[s₀, s₁] × [0, 1]`, and `C` is a constant with `|dα(v, J v)| ≤ C ω(v, J v)` on `ker α`
-(`TauCeti.SmoothForm.IsDerivBound`); it is `1` in the contact case `ω = dα`, and exists whenever
+(`TauCeti.SmoothForm.IsExtDerivBound`); it is `1` in the contact case `ω = dα`, and exists whenever
 `V` is compact and `J` is continuous.
 
 Everything follows from Stokes' formula for the one-form `Φ(a) f^*α` on the cylinder, where `Φ` is
-a function on `ℝ` (`TauCeti.SmoothForm.integral_deriv_mul_endEnergyDensity_add`):
+a function on `ℝ` (`TauCeti.SmoothForm.setIntegral_deriv_mul_endEnergyDensity_add`):
 
 `∫ Φ'(a) da ∧ f^*α + ∫ Φ(a) f^*dα = ∫₀¹ Φ(a) f^*α |_{s = s₁} - ∫₀¹ Φ(a) f^*α |_{s = s₀}`.
 
@@ -56,7 +53,7 @@ On a half-cylinder `[s₀, ∞) × S¹`, the neighbourhood of a puncture, these 
 
 * if `E_ω` is finite, the action `A(s)` converges as `s → ∞`
   (`TauCeti.SmoothForm.IsStableHamiltonian.exists_tendsto_pathIntegral`);
-* if `a → ∞` or `a → -∞` at the puncture, then `|A(s)| ≤ E_λ + C E_ω` for every `s`
+* if `a → ∞` or `a → -∞` at the puncture, then `|A(s)| ≤ E_λ + C E_ω` for every `s ≥ s₀`
   (`TauCeti.SmoothForm.IsStableHamiltonian.eNorm_pathIntegral_le_of_tendsto`), and the limit `T` of
   the actions satisfies the same bound
   (`TauCeti.SmoothForm.IsStableHamiltonian.eNorm_le_of_tendsto_pathIntegral`). When the loops
@@ -92,131 +89,6 @@ namespace TauCeti
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
 
-variable (I) in
-/-- The differential of a map `u = (a, f)` of the plane into `ℝ × M`, as a field of linear maps
-`ℝ × ℝ → ℝ × T_{f z} M`: its components are the differentials of `a` and of `f`. -/
-def cylinderDeriv (a : ℝ × ℝ → ℝ) (f : ℝ × ℝ → M) (z : ℝ × ℝ) :
-    (ℝ × ℝ) →ₗ[ℝ] ℝ × TangentSpace I (f z) :=
-  ((fderiv ℝ a z).prod (mfderiv 𝓘(ℝ, ℝ × ℝ) I f z) : (ℝ × ℝ) →L[ℝ] ℝ × TangentSpace I (f z))
-
-@[simp]
-theorem cylinderDeriv_apply (a : ℝ × ℝ → ℝ) (f : ℝ × ℝ → M) (z v : ℝ × ℝ) :
-    cylinderDeriv I a f z v = (fderiv ℝ a z v, mfderiv 𝓘(ℝ, ℝ × ℝ) I f z v) :=
-  (rfl)
-
-/-- `TauCeti.cylinderDeriv I a f` is the manifold derivative of the map `z ↦ (a z, f z)` into
-`ℝ × M`, where `a` and `f` are differentiable. -/
-theorem cylinderDeriv_eq_mfderiv {a : ℝ × ℝ → ℝ} {f : ℝ × ℝ → M} {z : ℝ × ℝ}
-    (ha : DifferentiableAt ℝ a z) (hf : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I f z) (v : ℝ × ℝ) :
-    cylinderDeriv I a f z v =
-      mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ, ℝ).prod I) (fun z ↦ (a z, f z)) z v := by
-  rw [mfderiv_prodMk ha.mdifferentiableAt hf, mfderiv_eq_fderiv]
-  rfl
-
-/-- The differential field of the cylinder `(s, t) ↦ (c s, γ (c t))` over an integral curve `γ` of
-`R` is `TauCeti.trivialCylinderDeriv R γ c`. -/
-theorem cylinderDeriv_trivialCylinder {R : (x : M) → TangentSpace I x} {γ : ℝ → M}
-    (hγ : IsMIntegralCurve γ R) (c : ℝ) (z : ℝ × ℝ) :
-    cylinderDeriv I (fun z ↦ c * z.1) (fun z ↦ γ (c * z.2)) z = trivialCylinderDeriv R γ c z := by
-  have ha : HasFDerivAt (fun z : ℝ × ℝ ↦ c * z.1) (c • ContinuousLinearMap.fst ℝ ℝ ℝ) z :=
-    hasFDerivAt_fst.const_mul c
-  have hc : HasFDerivAt (fun z : ℝ × ℝ ↦ c * z.2) (c • ContinuousLinearMap.snd ℝ ℝ ℝ) z :=
-    hasFDerivAt_snd.const_mul c
-  have hf : HasMFDerivAt 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ γ (c * z.2)) z
-      ((c • ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (R (γ (c * z.2)))) :=
-    ((hγ (c * z.2)).comp z hc.hasMFDerivAt).congr_mfderiv (ContinuousLinearMap.ext fun _ ↦ rfl)
-  refine LinearMap.ext fun v ↦ ?_
-  rw [cylinderDeriv_apply, ha.fderiv, hf.mfderiv, ContinuousLinearMap.coe_coe,
-    trivialCylinderDeriv_apply]
-  rfl
-
-/-! ### Primitives of test functions -/
-
-/-- The primitive `Φ(r) = ∫_{x ≤ r} φ(x) dx` of a test function `φ` of the end energy is `C¹`, has
-derivative `φ`, and takes values in `[0, 1]`. -/
-private theorem contDiff_primitive_of_mem_endEnergyTestFunctions {φ : ℝ → ℝ}
-    (hφ : φ ∈ endEnergyTestFunctions) :
-    ContDiff ℝ 1 (fun r ↦ ∫ x in Iic r, φ x) ∧ (deriv fun r ↦ ∫ x in Iic r, φ x) = φ ∧
-      ∀ r, (∫ x in Iic r, φ x) ∈ Icc (0 : ℝ) 1 := by
-  obtain ⟨hs, h0, hc, h1⟩ := mem_endEnergyTestFunctions.1 hφ
-  have hint : Integrable φ := hs.continuous.integrable_of_hasCompactSupport hc
-  have hd (r : ℝ) : HasDerivAt (fun r ↦ ∫ x in Iic r, φ x) (φ r) r := by
-    have h := (intervalIntegral.integral_hasDerivAt_right
-      (hint.intervalIntegrable (a := 0) (b := r))
-      (hs.continuous.stronglyMeasurableAtFilter _ _) hs.continuous.continuousAt).const_add
-        (∫ x in Iic (0 : ℝ), φ x)
-    refine h.congr_of_eventuallyEq (.of_forall fun r ↦ ?_)
-    simp only [← intervalIntegral.integral_Iic_sub_Iic hint.integrableOn hint.integrableOn,
-      add_sub_cancel]
-  have hderiv : (deriv fun r ↦ ∫ x in Iic r, φ x) = φ := funext fun r ↦ (hd r).deriv
-  refine ⟨contDiff_one_iff_deriv.2
-      ⟨fun r ↦ (hd r).differentiableAt, by rw [hderiv]; exact hs.continuous⟩, hderiv,
-    fun r ↦ ⟨integral_nonneg h0, ?_⟩⟩
-  rw [← h1]
-  exact setIntegral_le_integral hint (.of_forall h0)
-
-/-- For `m < m'` there is a test function of the end energy whose primitive is `0` below `m` and `1`
-above `m'`. -/
-private theorem exists_mem_endEnergyTestFunctions_separating {m m' : ℝ} (hm : m < m') :
-    ∃ φ ∈ endEnergyTestFunctions, (∀ r ≤ m, ∫ x in Iic r, φ x = 0) ∧
-      ∀ r, m' ≤ r → ∫ x in Iic r, φ x = 1 := by
-  let b : ContDiffBump ((m + m') / 2) :=
-    ⟨(m' - m) / 4, (m' - m) / 2, by linarith, by linarith⟩
-  have hφ : b.normed volume ∈ endEnergyTestFunctions :=
-    mem_endEnergyTestFunctions.2 ⟨b.contDiff_normed (n := ⊤), b.nonneg_normed,
-      b.hasCompactSupport_normed, b.integral_normed⟩
-  have hsupp {x : ℝ} (hx : x ≤ m ∨ m' ≤ x) : b.normed volume x = 0 := by
-    rw [← Function.notMem_support, b.support_normed_eq, Real.ball_eq_Ioo, mem_Ioo, not_and_or,
-      not_lt, not_lt]
-    change x ≤ (m + m') / 2 - (m' - m) / 2 ∨ (m + m') / 2 + (m' - m) / 2 ≤ x
-    exact hx.imp (fun h ↦ by linarith) fun h ↦ by linarith
-  refine ⟨_, hφ, fun r hr ↦ setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦
-    hsupp (.inl (hx.trans hr)), fun r hr ↦ ?_⟩
-  rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦
-    hsupp (.inr (hr.trans (not_le.1 hx).le)), b.integral_normed]
-
-variable (I) in
-/-- `u = (a, f)` is a **periodic `C¹ × C²` cylinder over `S`**: at the points `(s, t)` with `s ∈ S`,
-the function `a` is `C¹`, the map `f` into `M` is `C²`, and both are `1`-periodic in `t`. So `u` is
-a map of `S × S¹` into `ℝ × M`. The regularity is that of a map on a neighbourhood of the points of
-`S × ℝ`. -/
-structure IsContDiffCylinderOn (a : ℝ × ℝ → ℝ) (f : ℝ × ℝ → M) (S : Set ℝ) : Prop where
-  /-- The function `a` is `C¹`. -/
-  contDiffAt : ∀ s ∈ S, ∀ t, ContDiffAt ℝ 1 a (s, t)
-  /-- The map `f` is `C²`. -/
-  contMDiffAt : ∀ s ∈ S, ∀ t, ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 f (s, t)
-  /-- The function `a` is `1`-periodic in `t`. -/
-  periodic_fst : ∀ s ∈ S, ∀ t, a (s, t + 1) = a (s, t)
-  /-- The map `f` is `1`-periodic in `t`. -/
-  periodic_snd : ∀ s ∈ S, ∀ t, f (s, t + 1) = f (s, t)
-
-/-- A cylinder over `T` restricts to a cylinder over every subset of `T`. -/
-theorem IsContDiffCylinderOn.mono {a : ℝ × ℝ → ℝ} {f : ℝ × ℝ → M} {S T : Set ℝ}
-    (h : IsContDiffCylinderOn I a f T) (hST : S ⊆ T) : IsContDiffCylinderOn I a f S where
-  contDiffAt s hs := h.contDiffAt s (hST hs)
-  contMDiffAt s hs := h.contMDiffAt s (hST hs)
-  periodic_fst s hs := h.periodic_fst s (hST hs)
-  periodic_snd s hs := h.periodic_snd s (hST hs)
-
-variable (I) in
-/-- `u = (a, f)` is a **holomorphic cylinder over `S`** for a family `J` of complex structures on
-the spaces `ℝ × T_x M`: it is a periodic cylinder over `S` with `∂_t u = J ∂_s u` at the points
-`(s, t)` with `s ∈ S`. The family `J`, read as an almost complex structure on `ℝ × M`, does not
-depend on the `ℝ`-coordinate. -/
-structure IsHolomorphicCylinderOn (J : ∀ x : M, AlmostComplexStructure (ℝ × TangentSpace I x))
-    (a : ℝ × ℝ → ℝ) (f : ℝ × ℝ → M) (S : Set ℝ) : Prop extends IsContDiffCylinderOn I a f S where
-  /-- The Cauchy–Riemann equation `∂_t u = J ∂_s u`. -/
-  apply_imag : ∀ s ∈ S, ∀ t, cylinderDeriv I a f (s, t) stdComplexLineImag =
-    J (f (s, t)) (cylinderDeriv I a f (s, t) stdComplexLineReal)
-
-/-- A holomorphic cylinder over `T` restricts to one over every subset of `T`. -/
-theorem IsHolomorphicCylinderOn.mono {J : ∀ x : M, AlmostComplexStructure (ℝ × TangentSpace I x)}
-    {a : ℝ × ℝ → ℝ} {f : ℝ × ℝ → M} {S T : Set ℝ}
-    (h : IsHolomorphicCylinderOn I J a f T) (hST : S ⊆ T) :
-    IsHolomorphicCylinderOn I J a f S where
-  toIsContDiffCylinderOn := h.toIsContDiffCylinderOn.mono hST
-  apply_imag s hs := h.apply_imag s (hST hs)
-
 /-- One period of the cylinder over `[s₀, s₁]` is measurable. -/
 private theorem measurableSet_annulus {s₀ s₁ : ℝ} : MeasurableSet (Icc s₀ s₁ ×ˢ Icc (0 : ℝ) 1) :=
   measurableSet_Icc.prod measurableSet_Icc
@@ -238,63 +110,6 @@ namespace SmoothForm
 variable [IsManifold I 2 M] {α : SmoothForm I M ℝ 1} {ω : SmoothForm I M ℝ 2}
   {a : ℝ × ℝ → ℝ} {f : ℝ × ℝ → M} {S : Set ℝ} {s₀ s₁ : ℝ}
 
-/-! ### The densities of a map -/
-
-variable (α a f) in
-/-- The end-energy density of `(a, f)` in terms of the partial derivatives of `a` and the pullback
-`f^*α`. -/
-theorem endEnergyDensity_cylinderDeriv (z : ℝ × ℝ) :
-    α.endEnergyDensity f (cylinderDeriv I a f) z =
-      fderiv ℝ a z (1, 0) * TauCeti.mpullback 𝓘(ℝ, ℝ × ℝ) I f α.val z ![(0, 1)] -
-        fderiv ℝ a z (0, 1) * TauCeti.mpullback 𝓘(ℝ, ℝ × ℝ) I f α.val z ![(1, 0)] := by
-  have h (v : ℝ × ℝ) : TauCeti.mpullback 𝓘(ℝ, ℝ × ℝ) I f α.val z ![v] =
-      α.val (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z v] := by
-    refine (TauCeti.mpullback_apply f α.val z _).trans (congrArg (α.val (f z)) (funext fun i ↦ ?_))
-    fin_cases i
-    rfl
-  rw [endEnergyDensity_def, h, h]
-  simp only [stdComplexLineReal_eq, stdComplexLineImag_eq, cylinderDeriv_apply,
-    degreeOneEquiv_coe_apply]
-
-variable (ω a f) in
-/-- The ω-energy density of `(a, f)` is the coefficient of the pullback `f^*ω`. -/
-theorem omegaEnergyDensity_cylinderDeriv (z : ℝ × ℝ) :
-    ω.omegaEnergyDensity f (cylinderDeriv I a f) z =
-      TauCeti.mpullback 𝓘(ℝ, ℝ × ℝ) I f ω.val z ![(1, 0), (0, 1)] := by
-  rw [omegaEnergyDensity_def, bilinFormAt_apply, SmoothBundleForm.eval₂_apply]
-  refine ((TauCeti.mpullback_apply f ω.val z _).trans
-    (congrArg (ω.val (f z)) (funext fun i ↦ ?_))).symm
-  fin_cases i <;> rfl
-
-/-- The pullback `f^*α` of a smooth one-form by a `C²` map is `C¹`. -/
-private theorem contDiffAt_mpullback {z : ℝ × ℝ} (hf : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 f z) :
-    ContDiffAt ℝ (F := (ℝ × ℝ) [⋀^Fin 1]→L[ℝ] ℝ) 1 (TauCeti.mpullback 𝓘(ℝ, ℝ × ℝ) I f α.val) z :=
-  (RoughForm.contDiffWithinAt_of_contMDiffWithinAt_modelSpace (s := univ)
-    ((((α.isSmoothForm.of_le (m := 1) (by simp)).contMDiff _).mpullback_form hf
-      (by norm_num)).contMDiffWithinAt)).contDiffAt univ_mem
-
-/-- The ω-energy density of `(a, f)` is continuous where `f` is `C¹`. -/
-theorem continuousAt_omegaEnergyDensity_cylinderDeriv {z : ℝ × ℝ}
-    (hf : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 f z) :
-    ContinuousAt (ω.omegaEnergyDensity f (cylinderDeriv I a f)) z := by
-  have h := ((RoughForm.contDiffWithinAt_of_contMDiffWithinAt_modelSpace (s := univ)
-    ((((ω.isSmoothForm.of_le (m := 0) (by simp)).contMDiff _).mpullback_form hf
-      (by norm_num)).contMDiffWithinAt)).contDiffAt univ_mem).continuousAt
-  exact (h.eval_const ![(1, 0), (0, 1)]).congr
-    (.of_forall fun z ↦ (omegaEnergyDensity_cylinderDeriv ω a f z).symm)
-
-/-- The end-energy density of `(a, f)` is continuous where `a` and `f` are `C¹`. -/
-theorem continuousAt_endEnergyDensity_cylinderDeriv {z : ℝ × ℝ} (ha : ContDiffAt ℝ 1 a z)
-    (hf : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 f z) :
-    ContinuousAt (α.endEnergyDensity f (cylinderDeriv I a f)) z := by
-  have h := ((RoughForm.contDiffWithinAt_of_contMDiffWithinAt_modelSpace (s := univ)
-    ((((α.isSmoothForm.of_le (m := 0) (by simp)).contMDiff _).mpullback_form hf
-      (by norm_num)).contMDiffWithinAt)).contDiffAt univ_mem).continuousAt
-  have h' := ha.continuousAt_fderiv one_ne_zero
-  exact (((h'.clm_apply continuousAt_const).mul (h.eval_const ![(0, 1)])).sub
-    ((h'.clm_apply continuousAt_const).mul (h.eval_const ![(1, 0)]))).congr
-    (.of_forall fun z ↦ (endEnergyDensity_cylinderDeriv α a f z).symm)
-
 /-- `d(Φ(a) f^*α) = Φ'(a) da ∧ f^*α + Φ(a) f^*dα`, evaluated on `(∂_s, ∂_t)`. -/
 private theorem extDeriv_smul_mpullback {z : ℝ × ℝ} {Φ : ℝ → ℝ} (hΦ : ContDiff ℝ 1 Φ)
     (ha : ContDiffAt ℝ 1 a z) (hf : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 f z) :
@@ -315,21 +130,15 @@ private theorem extDeriv_smul_mpullback {z : ℝ × ℝ} {Φ : ℝ → ℝ} (hΦ
   have hv (v : ℝ × ℝ) : mvfderiv 𝓘(ℝ, ℝ × ℝ) (fun z ↦ Φ (a z)) z v =
       deriv Φ (a z) * fderiv ℝ a z v := by
     rw [mvfderiv_eq_fderiv, hda.fderiv]
+    -- The left side is `(Φ'(a z) • da_z) v`, read through the identification
+    -- `NormedSpace.fromTangentSpace z` of `ℝ × ℝ` with its tangent space, which is the identity.
+    -- It is typed on the `TangentSpace` synonym of `ℝ × ℝ`, where `smul_apply` does not match, so
+    -- `(c • L) v = c * L v` holds here by `rfl`.
     rfl
   rw [hv, hv]
   ring
 
 /-! ### Stokes' formula with a weight -/
-
-/-- The value of `α` on the velocity of a curve `f ∘ g` is the value of `f^*α` on that of `g`. -/
-private theorem apply_curveVelocity_comp {g : ℝ → ℝ × ℝ} {w : ℝ × ℝ} {r : ℝ}
-    (hf : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I f (g r)) (hg : HasDerivAt g w r) :
-    (α.val (f (g r)) fun _ ↦ Manifold.curveVelocity I (fun r ↦ f (g r)) r) =
-      TauCeti.mpullback 𝓘(ℝ, ℝ × ℝ) I f α.val (g r) fun _ ↦ w := by
-  have h : Manifold.curveVelocity I (fun r ↦ f (g r)) r = mfderiv 𝓘(ℝ, ℝ × ℝ) I f (g r) w :=
-    hf.curveVelocity_comp_mfderiv hg
-  rw [h]
-  exact (TauCeti.mpullback_apply f α.val (g r) _).symm
 
 variable (α a f) in
 /-- The **weighted action** `∫₀¹ Φ(a(s, t)) α(∂_t f(s, t)) dt` of the loop of `(a, f)` at `s`, for a
@@ -359,7 +168,7 @@ theorem weightedAction_of_forall_eq {Φ : ℝ → ℝ} {s c : ℝ}
 /-- **Stokes' formula with a weight.** For a cylinder `(a, f)` over `[s₀, s₁]` and a `C¹` function
 `Φ` on `ℝ`, the integral over `[s₀, s₁] × [0, 1]` of `d(Φ(a) f^*α) = Φ'(a) da ∧ f^*α + Φ(a) f^*dα`
 is the difference of the weighted actions of the loops at `s₁` and `s₀`. -/
-theorem integral_deriv_mul_endEnergyDensity_add (h : IsContDiffCylinderOn I a f (Icc s₀ s₁))
+theorem setIntegral_deriv_mul_endEnergyDensity_add (h : IsContDiffCylinderOn I a f (Icc s₀ s₁))
     (hs : s₀ ≤ s₁) {Φ : ℝ → ℝ} (hΦ : ContDiff ℝ 1 Φ) :
     ∫ z in Icc s₀ s₁ ×ˢ Icc (0 : ℝ) 1,
         (deriv Φ (a z) * α.endEnergyDensity f (cylinderDeriv I a f) z +
@@ -369,7 +178,13 @@ theorem integral_deriv_mul_endEnergyDensity_add (h : IsContDiffCylinderOn I a f 
     fun z ↦ Φ (a z) • TauCeti.mpullback 𝓘(ℝ, ℝ × ℝ) I f α.val z
   have hχ : ∀ z ∈ Icc ((s₀, 0) : ℝ × ℝ) (s₁, 1), ContDiffAt ℝ 1 χ z := fun z hz ↦
     (hΦ.contDiffAt.comp z (h.contDiffAt z.1 ⟨hz.1.1, hz.2.1⟩ z.2)).smul
-      (contDiffAt_mpullback (h.contMDiffAt z.1 ⟨hz.1.1, hz.2.1⟩ z.2))
+      ((α.isSmoothForm.of_le (m := 1) (by simp)).contDiffAt_mpullback
+        (h.contMDiffAt z.1 ⟨hz.1.1, hz.2.1⟩ z.2))
+  -- The values of `χ z` are `Φ (a z)` times those of `f^*α`, by definition of `χ` and of the
+  -- scalar multiplication of alternating maps. The pullback is typed on the `TangentSpace` synonym
+  -- of `ℝ × ℝ`, where `smul_apply` does not match, so this holds by `rfl`.
+  have hχv (z : ℝ × ℝ) (v : Fin 1 → ℝ × ℝ) :
+      χ z v = Φ (a z) * TauCeti.mpullback 𝓘(ℝ, ℝ × ℝ) I f α.val z v := rfl
   have hdiff (s : ℝ) (hs : s ∈ Icc s₀ s₁) (t : ℝ) :
       MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I f (s, t) :=
     (h.contMDiffAt s hs t).mdifferentiableAt two_ne_zero
@@ -378,15 +193,14 @@ theorem integral_deriv_mul_endEnergyDensity_add (h : IsContDiffCylinderOn I a f 
       ∫ t in (0 : ℝ)..1, χ (s, t) (fun _ ↦ (0, 1)) = α.weightedAction a f Φ s := by
     rw [weightedAction_def]
     refine intervalIntegral.integral_congr fun t _ ↦ ?_
-    simp only [apply_curveVelocity_comp (α := α) (g := fun t ↦ (s, t)) (hdiff s hs t)
-      (HasDerivAt.prodMk (hasDerivAt_const t s) (hasDerivAt_id' t))]
-    rfl
+    simp only [hχv, apply_curveVelocity_comp (φ := α.val) (g := fun t ↦ (s, t)) (hdiff s hs t)
+        (HasDerivAt.prodMk (hasDerivAt_const t s) (hasDerivAt_id' t))]
   -- The horizontal edges agree by periodicity.
   have hh : ∫ s in s₀..s₁, χ (s, 1) (fun _ ↦ (1, 0)) = ∫ s in s₀..s₁, χ (s, 0) fun _ ↦ (1, 0) := by
     refine intervalIntegral.integral_congr_uIoo fun s hs' ↦ ?_
     rw [uIoo_of_le hs] at hs'
     have hsI := Ioo_subset_Icc_self hs'
-    have key (y : ℝ) := apply_curveVelocity_comp (α := α) (g := fun s ↦ (s, y)) (hdiff s hsI y)
+    have key (y : ℝ) := apply_curveVelocity_comp (φ := α.val) (g := fun s ↦ (s, y)) (hdiff s hsI y)
       (HasDerivAt.prodMk (hasDerivAt_id' s) (hasDerivAt_const s y))
     have hloc : (fun s ↦ f (s, 1)) =ᶠ[𝓝 s] fun s ↦ f (s, 0) := by
       filter_upwards [isOpen_Ioo.mem_nhds hs'] with r hr
@@ -394,8 +208,7 @@ theorem integral_deriv_mul_endEnergyDensity_add (h : IsContDiffCylinderOn I a f 
     have ha : a (s, 1) = a (s, 0) := by simpa using h.periodic_fst s hsI 0
     have hφ := hloc.apply_curveVelocity_eq (φ := α.val)
     rw [key, key] at hφ
-    change Φ (a (s, 1)) * _ = Φ (a (s, 0)) * _
-    rw [ha]
+    rw [hχv, hχv, ha]
     exact congrArg _ hφ
   have hst := integral_extDeriv_prod_Icc (a := (s₀, 0)) (b := (s₁, 1)) ⟨hs, zero_le_one⟩ hχ
   rw [hv s₁ ⟨hs, le_rfl⟩, hv s₀ ⟨le_rfl, hs⟩, hh, sub_self, sub_zero] at hst
@@ -410,45 +223,10 @@ theorem setIntegral_omegaEnergyDensity_mextDerivₗ (h : IsContDiffCylinderOn I 
     ∫ z in Icc s₀ s₁ ×ˢ Icc (0 : ℝ) 1,
         (mextDerivₗ I 1 α).omegaEnergyDensity f (cylinderDeriv I a f) z =
       pathIntegral α.val (fun t ↦ f (s₁, t)) 0 1 - pathIntegral α.val (fun t ↦ f (s₀, t)) 0 1 := by
-  have key := integral_deriv_mul_endEnergyDensity_add (α := α) h hs (contDiff_const (c := 1))
+  have key := setIntegral_deriv_mul_endEnergyDensity_add (α := α) h hs (contDiff_const (c := 1))
   simpa [weightedAction_of_forall_eq (Φ := fun _ ↦ (1 : ℝ)) (c := 1) fun _ _ ↦ rfl] using key
 
-/-- The ω-energy density of a cylinder over `S` is continuous on `S × ℝ`. -/
-theorem continuousOn_omegaEnergyDensity_cylinderDeriv (h : IsContDiffCylinderOn I a f S) :
-    ContinuousOn (ω.omegaEnergyDensity f (cylinderDeriv I a f)) (S ×ˢ univ) := fun z hz ↦
-  (continuousAt_omegaEnergyDensity_cylinderDeriv
-    ((h.contMDiffAt z.1 hz.1 z.2).of_le one_le_two)).continuousWithinAt
-
-/-- The end-energy density of a cylinder over `S` is continuous on `S × ℝ`. -/
-theorem continuousOn_endEnergyDensity_cylinderDeriv (h : IsContDiffCylinderOn I a f S) :
-    ContinuousOn (α.endEnergyDensity f (cylinderDeriv I a f)) (S ×ˢ univ) := fun z hz ↦
-  (continuousAt_endEnergyDensity_cylinderDeriv (h.contDiffAt z.1 hz.1 z.2)
-    ((h.contMDiffAt z.1 hz.1 z.2).of_le one_le_two)).continuousWithinAt
-
 variable {J : ∀ x : M, AlmostComplexStructure (ℝ × TangentSpace I x)} {C : ℝ≥0}
-
-/-! ### Trivial cylinders -/
-
-/-- **Trivial cylinders are holomorphic.** Let `γ` be a `C²` integral curve of the characteristic
-vector field of `(α, ω)` with period `T`. Then `(s, t) ↦ (T s, γ (T t))` is a holomorphic cylinder
-over `ℝ` for every cylindrical `J`. -/
-theorem isHolomorphicCylinderOn_trivialCylinder (hJ : α.IsCylindricalComplexStructure ω J)
-    {γ : ℝ → M} (hγ : IsMIntegralCurve γ (α.characteristicVectorField ω))
-    (hγ2 : ContMDiff 𝓘(ℝ, ℝ) I 2 γ) {T : ℝ} (hT : Function.Periodic γ T) :
-    IsHolomorphicCylinderOn I J (fun z ↦ T * z.1) (fun z ↦ γ (T * z.2)) univ where
-  contDiffAt s _ t := by fun_prop
-  contMDiffAt s _ t := (hγ2.comp (ContDiff.contMDiff (by fun_prop :
-    ContDiff ℝ 2 fun z : ℝ × ℝ ↦ T * z.2))).contMDiffAt
-  periodic_fst s _ t := rfl
-  periodic_snd s _ t := by simp only [mul_add, mul_one, hT (T * t)]
-  apply_imag s _ t := by
-    have h1 : ((T, 0) : ℝ × TangentSpace I (γ (T * t))) = T • (1, 0) := by simp
-    have hJ' := (isCylindricalComplexStructure_def.1 hJ (γ (T * t))).apply_one_zero
-    rw [cylinderDeriv_trivialCylinder hγ]
-    simp only [ContinuousLinearMap.coe_coe, trivialCylinderDeriv_apply, stdComplexLineReal_eq,
-      stdComplexLineImag_eq, mul_one, mul_zero, zero_smul]
-    rw [h1, AlmostComplexStructure.apply_smul, hJ', characteristicVectorField_def, Prod.smul_mk,
-      smul_zero]
 
 /-! ### Bounds on finite cylinders -/
 
@@ -462,28 +240,6 @@ private theorem eNorm_weightedAction_le {Φ : ℝ → ℝ} (hΦ1 : ∀ r, |Φ r|
   rw [Real.eNorm_eq_ofReal_abs, Real.eNorm_eq_ofReal_abs, abs_mul]
   exact ENNReal.ofReal_le_ofReal (mul_le_of_le_one_left (abs_nonneg _) (hΦ1 _))
 
-/-- The tails of a finite ω-energy over a half-cylinder tend to zero. -/
-private theorem tendsto_omegaEnergy_tail {du : ∀ z, (ℝ × ℝ) →ₗ[ℝ] ℝ × TangentSpace I (f z)}
-    (hE : ω.omegaEnergy f du (volume.restrict (Ici s₀ ×ˢ Icc (0 : ℝ) 1)) ≠ ∞) :
-    Tendsto (fun s ↦ ω.omegaEnergy f du (volume.restrict ((Ici s₀ ∩ Ici s) ×ˢ Icc (0 : ℝ) 1)))
-      atTop (𝓝 0) := by
-  have hm (s : ℝ) : MeasurableSet ((Ici s₀ ∩ Ici s) ×ˢ Icc (0 : ℝ) 1) :=
-    (measurableSet_Ici.inter measurableSet_Ici).prod measurableSet_Icc
-  let ν := volume.withDensity fun z ↦ ENNReal.ofReal (ω.omegaEnergyDensity f du z)
-  have hν (s : ℝ) : ω.omegaEnergy f du (volume.restrict ((Ici s₀ ∩ Ici s) ×ˢ Icc (0 : ℝ) 1)) =
-      ν ((Ici s₀ ∩ Ici s) ×ˢ Icc (0 : ℝ) 1) := by
-    rw [omegaEnergy_def, withDensity_apply _ (hm s)]
-  have hempty : ⋂ s : ℝ, (Ici s₀ ∩ Ici s) ×ˢ Icc (0 : ℝ) 1 = ∅ :=
-    eq_empty_of_forall_notMem fun z hz ↦ by
-      have := (mem_iInter.1 hz (z.1 + 1)).1.2
-      simp only [mem_Ici] at this
-      linarith
-  have h := tendsto_measure_iInter_atTop (μ := ν) (fun s ↦ (hm s).nullMeasurableSet)
-    (fun s s' hss' ↦ prod_mono (inter_subset_inter_right _ (Ici_subset_Ici.2 hss')) subset_rfl)
-    ⟨s₀, by rwa [← hν, inter_self]⟩
-  rw [hempty, measure_empty] at h
-  exact h.congr fun s ↦ (hν s).symm
-
 variable [FiniteDimensional ℝ E]
 
 /-- The end-energy density of a holomorphic cylinder is nonnegative. -/
@@ -495,7 +251,7 @@ private theorem endEnergyDensity_nonneg_of_mem (h : α.IsStableHamiltonian ω)
 
 /-- For a function `g` bounded by `1`, the integral of `|g f^*dα|` is at most `C E_ω`. -/
 private theorem setLIntegral_eNorm_mul_le (h : α.IsStableHamiltonian ω)
-    (hJ : α.IsCylindricalComplexStructure ω J) (hC : α.IsDerivBound ω J C)
+    (hJ : α.IsCylindricalComplexStructure ω J) (hC : α.IsExtDerivBound ω J C)
     (hu : IsHolomorphicCylinderOn I J a f (Icc s₀ s₁)) {g : ℝ × ℝ → ℝ} (hg : ∀ z, |g z| ≤ 1) :
     ∫⁻ z in Icc s₀ s₁ ×ˢ Icc (0 : ℝ) 1,
         ‖g z * (mextDerivₗ I 1 α).omegaEnergyDensity f (cylinderDeriv I a f) z‖ₑ ≤
@@ -509,9 +265,10 @@ private theorem setLIntegral_eNorm_mul_le (h : α.IsStableHamiltonian ω)
     (h.abs_omegaEnergyDensity_mextDerivₗ_le hJ hC (hu.apply_imag z.1 hz.1 z.2)))
 
 /-- **The ω-energy bounds the variation of the action.** For a holomorphic cylinder over `[s₀, s₁]`,
-`|A(s₁) - A(s₀)| ≤ C E_ω`, where `A(s) = ∫₀¹ f(s, ·)^*α` and `C` is a derivative bound. -/
+`|A(s₁) - A(s₀)| ≤ C E_ω`, where `A(s) = ∫₀¹ f(s, ·)^*α` and `C` is an exterior derivative
+bound. -/
 theorem IsStableHamiltonian.eNorm_pathIntegral_sub_le (h : α.IsStableHamiltonian ω)
-    (hJ : α.IsCylindricalComplexStructure ω J) (hC : α.IsDerivBound ω J C)
+    (hJ : α.IsCylindricalComplexStructure ω J) (hC : α.IsExtDerivBound ω J C)
     (hu : IsHolomorphicCylinderOn I J a f (Icc s₀ s₁)) (hs : s₀ ≤ s₁) :
     ‖pathIntegral α.val (fun t ↦ f (s₁, t)) 0 1 -
         pathIntegral α.val (fun t ↦ f (s₀, t)) 0 1‖ₑ ≤
@@ -524,7 +281,7 @@ theorem IsStableHamiltonian.eNorm_pathIntegral_sub_le (h : α.IsStableHamiltonia
 /-- For a weight `Φ` with `|Φ| ≤ 1` whose derivative is a test function, the weighted actions of the
 two boundary loops differ by at most `E_λ + C E_ω`. -/
 private theorem eNorm_weightedAction_sub_le (h : α.IsStableHamiltonian ω)
-    (hJ : α.IsCylindricalComplexStructure ω J) (hC : α.IsDerivBound ω J C)
+    (hJ : α.IsCylindricalComplexStructure ω J) (hC : α.IsExtDerivBound ω J C)
     (hu : IsHolomorphicCylinderOn I J a f (Icc s₀ s₁)) (hs : s₀ ≤ s₁)
     {Φ : ℝ → ℝ} (hΦ : ContDiff ℝ 1 Φ) (hΦ' : deriv Φ ∈ endEnergyTestFunctions)
     (hΦ1 : ∀ r, |Φ r| ≤ 1) :
@@ -533,7 +290,7 @@ private theorem eNorm_weightedAction_sub_le (h : α.IsStableHamiltonian ω)
         C * ω.omegaEnergy f (cylinderDeriv I a f)
           (volume.restrict (Icc s₀ s₁ ×ˢ Icc (0 : ℝ) 1)) := by
   have hu' := hu.toIsContDiffCylinderOn
-  rw [← integral_deriv_mul_endEnergyDensity_add hu' hs hΦ]
+  rw [← setIntegral_deriv_mul_endEnergyDensity_add hu' hs hΦ]
   refine (eNorm_integral_le_lintegral_eNorm _).trans
     ((lintegral_mono fun z ↦ eNorm_add_le _ _).trans ?_)
   rw [lintegral_add_left' ((continuousOn_mul hu' hΦ.continuous_deriv_one
@@ -548,7 +305,7 @@ private theorem eNorm_weightedAction_sub_le (h : α.IsStableHamiltonian ω)
 one boundary loop and `a ≥ m'` on the other, where `m < m'`. Then the actions of both boundary loops
 are at most `E_λ + C E_ω` in absolute value. -/
 theorem IsStableHamiltonian.eNorm_pathIntegral_le (h : α.IsStableHamiltonian ω)
-    (hJ : α.IsCylindricalComplexStructure ω J) (hC : α.IsDerivBound ω J C)
+    (hJ : α.IsCylindricalComplexStructure ω J) (hC : α.IsExtDerivBound ω J C)
     (hu : IsHolomorphicCylinderOn I J a f (Icc s₀ s₁)) (hs : s₀ ≤ s₁) {m m' : ℝ} (hm : m < m')
     (hsep : (∀ t ∈ Icc (0 : ℝ) 1, a (s₀, t) ≤ m ∧ m' ≤ a (s₁, t)) ∨
       ∀ t ∈ Icc (0 : ℝ) 1, a (s₁, t) ≤ m ∧ m' ≤ a (s₀, t)) :
@@ -585,7 +342,7 @@ theorem IsStableHamiltonian.eNorm_pathIntegral_le (h : α.IsStableHamiltonian ω
 /-- **The end energy is bounded by the boundary loops and the ω-energy.** For a holomorphic cylinder
 over `[s₀, s₁]`, `E_λ ≤ ∫₀¹ |α(∂_t f(s₁, t))| dt + ∫₀¹ |α(∂_t f(s₀, t))| dt + C E_ω`. -/
 theorem IsStableHamiltonian.endEnergy_le (h : α.IsStableHamiltonian ω)
-    (hJ : α.IsCylindricalComplexStructure ω J) (hC : α.IsDerivBound ω J C)
+    (hJ : α.IsCylindricalComplexStructure ω J) (hC : α.IsExtDerivBound ω J C)
     (hu : IsHolomorphicCylinderOn I J a f (Icc s₀ s₁)) (hs : s₀ ≤ s₁) :
     α.endEnergy f (cylinderDeriv I a f) a (volume.restrict (Icc s₀ s₁ ×ˢ Icc (0 : ℝ) 1)) ≤
       (∫⁻ t in Icc (0 : ℝ) 1,
@@ -606,7 +363,7 @@ theorem IsStableHamiltonian.endEnergy_le (h : α.IsStableHamiltonian ω)
       (μ := volume) hcpt
   have hint₂ := (continuousOn_mul hu' hΦ.continuous (continuousOn_omegaEnergyDensity_cylinderDeriv
     (ω := mextDerivₗ I 1 α) hu')).integrableOn_compact (μ := volume) hcpt
-  have hst := integral_deriv_mul_endEnergyDensity_add (α := α) hu' hs hΦ
+  have hst := setIntegral_deriv_mul_endEnergyDensity_add (α := α) hu' hs hΦ
   rw [hΦ', integral_add hint₁ hint₂, ← eq_sub_iff_add_eq] at hst
   rw [← ofReal_integral_eq_lintegral_ofReal hint₁
     ((ae_restrict_iff' measurableSet_annulus).2 (.of_forall fun z hz ↦
@@ -652,7 +409,7 @@ theorem IsContactForm.monotoneOn_pathIntegral (hα : α.IsContactForm)
 /-- **The action converges at a puncture of finite ω-energy.** For a holomorphic half-cylinder over
 `[s₀, ∞)` with `E_ω < ∞`, the actions `∫₀¹ f(s, ·)^*α` converge as `s → ∞`. -/
 theorem IsStableHamiltonian.exists_tendsto_pathIntegral (h : α.IsStableHamiltonian ω)
-    (hJ : α.IsCylindricalComplexStructure ω J) (hC : α.IsDerivBound ω J C)
+    (hJ : α.IsCylindricalComplexStructure ω J) (hC : α.IsExtDerivBound ω J C)
     (hu : IsHolomorphicCylinderOn I J a f (Ici s₀))
     (hE : ω.omegaEnergy f (cylinderDeriv I a f) (volume.restrict (Ici s₀ ×ˢ Icc (0 : ℝ) 1)) ≠ ∞) :
     ∃ T : ℝ, Tendsto (fun s ↦ pathIntegral α.val (fun t ↦ f (s, t)) 0 1) atTop (𝓝 T) := by
@@ -684,7 +441,7 @@ theorem IsStableHamiltonian.exists_tendsto_pathIntegral (h : α.IsStableHamilton
 `a → -∞` as `s → ∞`, uniformly in `t`, the action of the loop at every `s ≥ s₀` is at most
 `E_λ + C E_ω` in absolute value. -/
 theorem IsStableHamiltonian.eNorm_pathIntegral_le_of_tendsto (h : α.IsStableHamiltonian ω)
-    (hJ : α.IsCylindricalComplexStructure ω J) (hC : α.IsDerivBound ω J C)
+    (hJ : α.IsCylindricalComplexStructure ω J) (hC : α.IsExtDerivBound ω J C)
     (hu : IsHolomorphicCylinderOn I J a f (Ici s₀))
     (ha : Tendsto a (atTop ×ˢ 𝓟 (Icc (0 : ℝ) 1)) atTop ∨
       Tendsto a (atTop ×ˢ 𝓟 (Icc (0 : ℝ) 1)) atBot) {s : ℝ} (hs : s₀ ≤ s) :
@@ -719,7 +476,7 @@ theorem IsStableHamiltonian.eNorm_pathIntegral_le_of_tendsto (h : α.IsStableHam
 `[s₀, ∞)` with `a → ∞` or `a → -∞` as `s → ∞`, uniformly in `t`, a limit `T` of the actions of its
 loops satisfies `|T| ≤ E_λ + C E_ω`. -/
 theorem IsStableHamiltonian.eNorm_le_of_tendsto_pathIntegral (h : α.IsStableHamiltonian ω)
-    (hJ : α.IsCylindricalComplexStructure ω J) (hC : α.IsDerivBound ω J C)
+    (hJ : α.IsCylindricalComplexStructure ω J) (hC : α.IsExtDerivBound ω J C)
     (hu : IsHolomorphicCylinderOn I J a f (Ici s₀))
     (ha : Tendsto a (atTop ×ˢ 𝓟 (Icc (0 : ℝ) 1)) atTop ∨
       Tendsto a (atTop ×ˢ 𝓟 (Icc (0 : ℝ) 1)) atBot) {T : ℝ}
@@ -736,7 +493,7 @@ theorem IsStableHamiltonian.eNorm_le_of_tendsto_pathIntegral (h : α.IsStableHam
 `E_λ ≤ K + ∫₀¹ |α(∂_t f(s₀, t))| dt + C E_ω`. In particular a half-cylinder of finite ω-energy whose
 loops converge in `C¹` has finite end energy. -/
 theorem IsStableHamiltonian.endEnergy_le_of_frequently (h : α.IsStableHamiltonian ω)
-    (hJ : α.IsCylindricalComplexStructure ω J) (hC : α.IsDerivBound ω J C)
+    (hJ : α.IsCylindricalComplexStructure ω J) (hC : α.IsExtDerivBound ω J C)
     (hu : IsHolomorphicCylinderOn I J a f (Ici s₀)) {K : ℝ≥0∞}
     (hK : ∃ᶠ s in atTop, ∫⁻ t in Icc (0 : ℝ) 1,
       ‖α.val (f (s, t)) fun _ ↦ Manifold.curveVelocity I (fun t ↦ f (s, t)) t‖ₑ ≤ K) :

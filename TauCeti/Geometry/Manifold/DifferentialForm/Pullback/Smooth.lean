@@ -61,7 +61,9 @@ stabilizer of a two-form preserves its values on pushed-forward tangent vectors
 `TauCeti.SmoothForm.eval₂_mfderiv_left_of_mem_diffeomorphStabilizer`).
 
 Evaluated on `C^m` tangent fields, the pullback of a `C^m` form along a `C^(m+1)` map is a `C^m`
-function (`ContMDiffAt.mpullback_form_apply`).
+function (`ContMDiffAt.mpullback_form_apply`). Along a map from a normed space which is `C^(m+1)`
+at a point, the pullback of a `C^m` form is a `C^m` function into alternating maps at that point
+(`TauCeti.IsSmoothForm.contDiffAt_mpullback`).
 
 Conversely, regularity descends along a local section: if `s` is a `C^n` local section of `f`
 through `x`, a form is `C^m` near `f x` exactly when its pullback along `f` is `C^m` near `x`,
@@ -282,6 +284,14 @@ theorem IsSmoothForm.contDiff_mpullback_apply {φ : RoughForm I M F k} (hφ : Is
     ContDiff ℝ m fun z ↦ TauCeti.mpullback 𝓘(ℝ, E') I u φ z v :=
   (ContinuousAlternatingMap.apply ℝ E' F v).contDiff.comp
     (isSmoothForm_modelSpace_iff.mp (hφ.mpullback hu))
+
+/-- The pullback of a `C^m` form along a map `u` from a normed space which is `C^(m+1)` at `z` is
+`C^m` at `z`, as a function into the space of alternating maps. -/
+theorem IsSmoothForm.contDiffAt_mpullback {φ : RoughForm I M F k} (hφ : IsSmoothForm I m φ)
+    {u : E' → M} {z : E'} (hu : ContMDiffAt 𝓘(ℝ, E') I (m + 1) u z) :
+    ContDiffAt ℝ (F := E' [⋀^Fin k]→L[ℝ] F) m (TauCeti.mpullback 𝓘(ℝ, E') I u φ) z :=
+  (RoughForm.contDiffWithinAt_of_contMDiffWithinAt_modelSpace (s := univ)
+    ((hφ.contMDiff _).mpullback_form hu le_rfl).contMDiffWithinAt).contDiffAt univ_mem
 
 /-- For a `C^m` one-form `φ` and a `C^(m+1)` map `u` from a normed space, the form evaluated on the
 derivative of `u` along a fixed vector, `z ↦ φ (u z) (du_z v)`, is `C^m`. These are the
