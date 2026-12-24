@@ -158,17 +158,10 @@ theorem proj_smul (n : ℕ) (U : OpenNormalSubgroup G) [Fintype (G ⧸ U.toSubgr
     letI := completedGroupAlgebraModule K p ρ hρ hc
     proj K p n (x • u) = ∑ g : G ⧸ U.toSubgroup, (completedGroupAlgebra.proj ℤ_[p] G U x).coeff g •
       principalUnitGaloisRep F (K n) p (QuotientGroup.lift U.toSubgroup (ρ n) hU g)
-        (proj K p n u) := by
-  let τ := ((principalUnitGaloisRep F (K n) p).toRepresentation).comp (ρ n)
-  -- `τ` acts through `principalUnitGaloisRep` by definition of `toRepresentation`.
-  have τ_apply (g : G) (v) : τ g v = principalUnitGaloisRep F (K n) p (ρ n g) v := rfl
-  have hτ : U.toSubgroup ≤ τ.ker := hU.trans fun g hg ↦ by simp_all [τ]
-  rw [(galoisRep K p ρ hρ).map_smul_eq_lift_proj _ _ (proj K p n) τ
-    (fun g v ↦ proj_galoisRep_apply K p ρ hρ g v n) U hτ, MonoidAlgebra.lift_apply_eq_sum,
-    LinearMap.sum_apply]
-  refine Finset.sum_congr rfl fun g _ ↦ ?_
-  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective g
-  rw [QuotientGroup.lift_mk, QuotientGroup.lift_mk, LinearMap.smul_apply, τ_apply]
+        (proj K p n u) :=
+  (galoisRep K p ρ hρ).map_smul_eq_sum_proj _ _ (proj K p n) U
+    ((principalUnitGaloisRep F (K n) p).toRepresentation.comp (QuotientGroup.lift _ (ρ n) hU))
+    (fun g v ↦ proj_galoisRep_apply K p ρ hρ g v n) x u
 
 /-! ### Coefficients in a finite free `ℤ_[p]`-algebra -/
 
@@ -259,18 +252,13 @@ theorem tensorProj_smul (n : ℕ) (U : OpenNormalSubgroup G) [Fintype (G ⧸ U.t
     tensorProj K p O n (x • u) =
       ∑ g : G ⧸ U.toSubgroup, (completedGroupAlgebra.proj O G U x).coeff g •
         Representation.baseChange O (principalUnitGaloisRep F (K n) p).toRepresentation
-          (QuotientGroup.lift U.toSubgroup (ρ n) hU g) (tensorProj K p O n u) := by
+          (QuotientGroup.lift U.toSubgroup (ρ n) hU g) (tensorProj K p O n u) :=
   have := IsModuleTopology.toContinuousAdd ℤ_[p] O
   have := Module.Finite.compactSpace ℤ_[p] O
-  let τ := (Representation.baseChange O (principalUnitGaloisRep F (K n) p).toRepresentation).comp
-    (ρ n)
-  have hτ : U.toSubgroup ≤ τ.ker := hU.trans fun g hg ↦ by simp_all [τ]
-  rw [(tensorGaloisRep K p O ρ hρ).map_smul_eq_lift_proj _ _ (tensorProj K p O n) τ
-    (fun g v ↦ tensorProj_tensorGaloisRep K p O ρ hρ n g v) U hτ,
-    MonoidAlgebra.lift_apply_eq_sum, LinearMap.sum_apply]
-  refine Finset.sum_congr rfl fun g _ ↦ ?_
-  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective g
-  rw [QuotientGroup.lift_mk, QuotientGroup.lift_mk, LinearMap.smul_apply, MonoidHom.comp_apply]
+  (tensorGaloisRep K p O ρ hρ).map_smul_eq_sum_proj _ _ (tensorProj K p O n) U
+    ((Representation.baseChange O (principalUnitGaloisRep F (K n) p).toRepresentation).comp
+      (QuotientGroup.lift _ (ρ n) hU))
+    (fun g v ↦ tensorProj_tensorGaloisRep K p O ρ hρ n g v) x u
 
 /-- **Character components are `O[[G]]`-stable.** If the image of `ι : Δ →* G` is central in `G`,
 for instance when `G` is commutative, then the `ω`-component of the norm limit with coefficients
