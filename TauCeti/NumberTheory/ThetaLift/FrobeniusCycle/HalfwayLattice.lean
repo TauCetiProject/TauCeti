@@ -124,8 +124,15 @@ theorem exists_depthScaling_mul_letterRep_eq {r : ℕ} {u : GL (Fin k) W}
   have hmono : polynomialAction D (monomial β.val 1) =
       C (T.w ^ T.depth r β.val) * monomial β.val 1 := by
     rw [polynomialAction_diagonal, rescale_monomial, T.prod_ite_pow_eq_pow_depth, C_mul_monomial]
-  rw [T.depthScaling_eq_diagonal, diagonal_mul, mul_diagonal, T.letterRep_apply, of_apply,
-    ← hscale, hmul, hmono, map_mul, algHom_C, algebraMap_eq, coeff_C_mul, mul_comm]
+  have hentry : T.w ^ T.depth r α.val * (T.twistedAction u (monomial β.val 1)).coeff α.val =
+      (polynomialAction M (monomial β.val 1)).coeff α.val * T.w ^ T.depth r β.val := by
+    calc
+      _ = (polynomialAction D (T.twistedAction u (monomial β.val 1))).coeff α.val :=
+        (hscale (T.twistedAction u (monomial β.val 1)) α.val).symm
+      _ = (C (T.w ^ T.depth r β.val) * polynomialAction M (monomial β.val 1)).coeff α.val := by
+        rw [hmul, hmono, map_mul, algHom_C, algebraMap_eq]
+      _ = _ := by rw [coeff_C_mul, mul_comm]
+  simp [T.depthScaling_eq_diagonal, T.letterRep_apply, hentry]
 
 /-- The submodule of forms in every halfway lattice. The witness `H` is the form before depth
 scaling, multiplied by a common power of `w` to clear denominators. -/

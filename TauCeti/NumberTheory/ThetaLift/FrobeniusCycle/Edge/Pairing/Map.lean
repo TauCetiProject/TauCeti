@@ -33,6 +33,8 @@ Suppose that `R'` is a left inverse of `Q'`. For `Av = 1`, the composite
 
 ## Main results
 
+* `TauCeti.FrobeniusCycle.EdgePairing.pairingMap_mul_nearInverse_apply`: the entries of
+  `B.pairingMap u Q' * B.nearInverse u Av R'` as sums over edge slices, in which `u` cancels.
 * `TauCeti.FrobeniusCycle.EdgePairing.pairingMap_mul_nearInverse_one`: if `R' * Q' = 1`, then
   `B.pairingMap u Q' * B.nearInverse u 1 R' = c • 1`.
 * `TauCeti.FrobeniusCycle.EdgePairing.pow_dvd_pairingMap_mul_nearInverse_sub`: if `R' * Q' = 1`,
@@ -93,6 +95,20 @@ theorem nearInverse_def [DecidableEq (Exponent N k n)] (u : Ed → GL H R)
         (Av * diagonal B.dualWeight)) * R'ᵀ := by
   unfold nearInverse; congr; exact Subsingleton.elim _ _
 
+/-- The `(i, j)` entry of `B.pairingMap u Q' * B.nearInverse u Av R'`: the matrices `u e` cancel,
+and the weighted pairings of the edge slices of column `i` of `Q'` and row `j` of `R'` are summed
+over `H × Ed`. -/
+theorem pairingMap_mul_nearInverse_apply [DecidableEq (Exponent N k n)] (u : Ed → GL H R)
+    (Av : Matrix (Exponent N k n) (Exponent N k n) R)
+    (Q' : Matrix ((H × Ed) × Exponent N k n) ι R) (R' : Matrix ι ((H × Ed) × Exponent N k n) R)
+    (i j : ι) :
+    (B.pairingMap u Q' * B.nearInverse u Av R') i j =
+      ∑ x : H × Ed, (fun β ↦ Q' (x, β) i) ⬝ᵥ
+        (diagonal B.weight *ᵥ (Av *ᵥ (diagonal B.dualWeight *ᵥ fun β ↦ R' j (x, β)))) := by
+  rw [B.pairingMap_def, B.nearInverse_def,
+    Matrix.mul_blockDiagonal_kronecker_mul_apply (fun e ↦ Units.mul_inv (u e))]
+  simp only [transpose_apply, ← mulVec_mulVec]
+
 /-- With `Av = 1` and a left inverse `R'` of `Q'`, `nearInverse` followed by `pairingMap` is
 scalar multiplication by the clearing scalar `c`. -/
 theorem pairingMap_mul_nearInverse_one [DecidableEq ι]
@@ -101,15 +117,12 @@ theorem pairingMap_mul_nearInverse_one [DecidableEq ι]
     B.pairingMap u Q' * B.nearInverse u 1 R' = c • (1 : Matrix ι ι R) := by
   classical
   ext i j
-  rw [B.pairingMap_def, B.nearInverse_def,
-    Matrix.mul_blockDiagonal_kronecker_mul_apply (fun e ↦ Units.mul_inv (u e))]
-  simp only [Matrix.one_mul, transpose_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
-    ← mulVec_mulVec, B.dotProduct_diagonal_dualWeight]
-  rw [← Finset.mul_sum]
-  have hsum : ∑ x : H × Ed, (fun β ↦ Q' (x, β) i) ⬝ᵥ (fun β ↦ R' j (x, β)) = (R' * Q') j i := by
-    simp only [dotProduct, Matrix.mul_apply, Fintype.sum_prod_type, mul_comm]
-  rw [hsum, hR', Matrix.one_apply]
-  simp only [eq_comm]
+  have hsum : ∑ x : H × Ed, (fun β ↦ Q' (x, β) i) ⬝ᵥ (fun β ↦ R' j (x, β)) =
+      (1 : Matrix ι ι R) i j := by
+    rw [← transpose_one, ← hR']
+    simp only [dotProduct, transpose_apply, Matrix.mul_apply, Fintype.sum_prod_type, mul_comm]
+  simp only [B.pairingMap_mul_nearInverse_apply, one_mulVec, B.dotProduct_diagonal_dualWeight,
+    ← Finset.mul_sum, hsum, Matrix.smul_apply, smul_eq_mul]
 
 /-- If the columns of `Q'` have edge slices in `allEdgesForms` and `Av` pairs against
 `allEdgesForms` as multiplication by `c` modulo `w ^ s`, then `B.nearInverse u Av R'` is a
@@ -127,13 +140,10 @@ theorem pow_dvd_pairingMap_mul_nearInverse_sub
   classical
   have hsc : c ^ 2 • (1 : Matrix ι ι R) = c • (B.pairingMap u Q' * B.nearInverse u 1 R') := by
     rw [B.pairingMap_mul_nearInverse_one u hR', sq, mul_smul]
-  rw [hsc, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, B.pairingMap_def, B.nearInverse_def,
-    B.nearInverse_def,
-    Matrix.mul_blockDiagonal_kronecker_mul_apply (fun e ↦ Units.mul_inv (u e)),
-    Matrix.mul_blockDiagonal_kronecker_mul_apply (fun e ↦ Units.mul_inv (u e)),
-    Finset.mul_sum, ← Finset.sum_sub_distrib]
+  rw [hsc, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
+  simp only [B.pairingMap_mul_nearInverse_apply, one_mulVec, Finset.mul_sum,
+    ← Finset.sum_sub_distrib]
   refine Finset.dvd_sum fun x _ ↦ ?_
-  simp only [transpose_apply, Matrix.one_mul, ← mulVec_mulVec]
   exact hAv (diagonal B.dualWeight *ᵥ fun β ↦ R' j (x, β)) (fun β ↦ Q' (x, β) i) (hQ' i x)
 
 end TauCeti.FrobeniusCycle.EdgePairing

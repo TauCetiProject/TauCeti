@@ -14,6 +14,7 @@ import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Permutation
 import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.LinearAlgebra.Dimension.Pi
 import TauCeti.LinearAlgebra.Submodule.Pi.Coordinate
 import TauCeti.Logic.Equiv.Set
 
@@ -229,8 +230,8 @@ public theorem finrank_iInf_comap_funLeft_prodMk {R M X ι : Type*} [Semiring R]
       ext; simp [LinearMap.funLeft_apply]
     simp [mem_pi, hf]
   rw [h, ((LinearEquiv.curry R M X ι).ofSubmodule' _).finrank_eq,
-    (piEquiv fun _ : X ↦ S).finrank_eq, Module.finrank, rank_fun_eq_lift_mul,
-    Cardinal.toNat_mul, Cardinal.toNat_natCast, Cardinal.toNat_lift, Module.finrank]
+    (piEquiv fun _ : X ↦ S).finrank_eq, Module.finrank_fun_eq_nat_card_mul,
+    Nat.card_eq_fintype_card]
 
 /-- Disjoint index sets give disjoint submodules of the families vanishing outside them: a family
 vanishing outside `s` and outside `t`, for `s` and `t` disjoint, is zero. -/
