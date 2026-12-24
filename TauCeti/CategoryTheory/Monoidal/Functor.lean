@@ -30,6 +30,8 @@ A lax monoidal structure transports along a natural isomorphism of functors
 (`CategoryTheory.Functor.LaxMonoidal.transport`), in the same way as Mathlib's
 `CategoryTheory.Functor.Monoidal.transport` transports a monoidal structure. This is how a
 functor isomorphic to a composite of lax monoidal functors inherits a lax monoidal structure.
+A lax monoidal structure is determined by its tensor comparisons at the objects in the image of
+an essentially surjective functor (`CategoryTheory.Functor.LaxMonoidal.ext_of_essSurj`).
 
 The unit comparison of a lax monoidal functor `F` is a split monomorphism if the unit object is a
 retract of an object `F.obj X` (`CategoryTheory.Functor.LaxMonoidal.isSplitMono_ε_of_retract`).
@@ -214,6 +216,31 @@ lemma comp_μ_congr (F : C ⥤ D) (G : D ⥤ E) [G.LaxMonoidal]
 end Composition
 
 open MonoidalCategory
+
+/-- Two lax monoidal structures on `F` coincide when they have the same tensor comparisons at all
+pairs of objects in the image of an essentially surjective functor `G`. The unit comparisons then
+agree as well, just as the unit of a monoid is determined by its multiplication. -/
+theorem ext_of_essSurj {C' : Type*} [Category* C'] (G : C' ⥤ C) [G.EssSurj] {F : C ⥤ D}
+    {L₁ L₂ : F.LaxMonoidal}
+    (hμ : ∀ X Y : C', @μ _ _ _ _ _ _ F L₁ (G.obj X) (G.obj Y) =
+      @μ _ _ _ _ _ _ F L₂ (G.obj X) (G.obj Y)) :
+    L₁ = L₂ := by
+  have hμ' (M N : C) : @μ _ _ _ _ _ _ F L₁ M N = @μ _ _ _ _ _ _ F L₂ M N := by
+    let iM := G.objObjPreimageIso M
+    let iN := G.objObjPreimageIso N
+    rw [← cancel_epi (F.map iM.hom ⊗ₘ F.map iN.hom)]
+    exact (@μ_natural _ _ _ _ _ _ F L₁ _ _ _ _ iM.hom iN.hom).trans
+      ((congrArg (· ≫ _) (hμ _ _)).trans (@μ_natural _ _ _ _ _ _ F L₂ _ _ _ _ iM.hom iN.hom).symm)
+  have h₁ := @left_unitality _ _ _ _ _ _ F L₁ (𝟙_ C)
+  have h₂ := @right_unitality _ _ _ _ _ _ F L₂ (𝟙_ C)
+  rw [← hμ'] at h₂
+  ext M N
+  · -- Both `λ_ (𝟙_ D) ≫ ε₂` and `λ_ (𝟙_ D) ≫ ε₁` equal `(ε₁ ⊗ₘ ε₂) ≫ μ₁ (𝟙_ C) (𝟙_ C)` followed
+    -- by the image of the unitor `λ_ (𝟙_ C) = ρ_ (𝟙_ C)`.
+    rw [← cancel_epi (λ_ (𝟙_ D)).hom]
+    conv_lhs => rw [unitors_equal, ← rightUnitor_naturality, h₂]
+    rw [← leftUnitor_naturality, h₁, whisker_exchange_assoc, unitors_equal]
+  · exact hμ' M N
 
 /-- Transport a lax monoidal structure along a natural isomorphism of functors. This is the lax
 analogue of Mathlib's `CategoryTheory.Functor.Monoidal.transport`. -/
