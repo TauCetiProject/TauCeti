@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Equivalence
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Neighborhood
 
+import TauCeti.Topology.Homeomorph.SetCongr
+
 /-!
 # The skeletal pair and the skeleton with the cell cores removed
 
@@ -43,6 +45,8 @@ needs.
   isomorphisms on relative cohomology with values in a local system.
 * `TauCeti.skeletonOpenNeighborhoodToPair`, `TauCeti.skeletonPairToOpenNeighborhoodHomotopy`, and
   `TauCeti.skeletonOpenNeighborhoodToPairHomotopy`: the inverse map and the two pair homotopies.
+* `TauCeti.skeletonOpenNeighborhoodHomotopyEquiv`: the resulting homotopy equivalence between the
+  `(n - 1)`-skeleton and its open neighbourhood in the `n`-skeleton.
 * `TauCeti.cellularChainGroupIsoOpenNeighborhood`: the resulting isomorphism from the cellular
   chain group.
 
@@ -116,6 +120,50 @@ def skeletonOpenNeighborhoodToPairHomotopy (n : ℕ) :
     ← TopPair.ofInclusionMap_comp, ← TopPair.ofInclusionMap_id]
   exact TopPair.ofInclusionHomotopy (skeletonNeighborhoodHomotopy C n).symm
     fun t x hx ↦ skeletonNeighborhoodHomotopy_mem_skeletonOpenNeighborhood _ x hx
+
+/-- The `(n - 1)`-skeleton `Xⁿ⁻¹ = TauCeti.skeletonObj C n` is homotopy equivalent to its open
+neighbourhood `TauCeti.skeletonOpenNeighborhood C n` inside `Xⁿ = TauCeti.skeletonObj C (n + 1)`. -/
+def skeletonOpenNeighborhoodHomotopyEquiv (n : ℕ) :
+    ContinuousMap.HomotopyEquiv (skeletonObj C n)
+      (Subtype.val ⁻¹' skeletonOpenNeighborhood C n : Set (skeletonObj C (n + 1))) :=
+  (TopPair.homotopyEquivSnd (skeletonPairToOpenNeighborhood C n)
+    (skeletonOpenNeighborhoodToPair C n)
+    ⟨skeletonPairToOpenNeighborhoodHomotopy C n⟩
+    ⟨skeletonOpenNeighborhoodToPairHomotopy C n⟩).trans
+    (Homeomorph.Set.preimageVal
+      (skeletonOpenNeighborhood_subset_skeletonLT_succ C n)).symm.toHomotopyEquiv
+
+/-- The forward map of `TauCeti.skeletonOpenNeighborhoodHomotopyEquiv` is the inclusion. -/
+lemma skeletonOpenNeighborhoodHomotopyEquiv_apply_coe (n : ℕ) (x : skeletonObj C n) :
+    ((skeletonOpenNeighborhoodHomotopyEquiv C n x).val : X) = x.val := by
+  simp only [skeletonOpenNeighborhoodHomotopyEquiv, ContinuousMap.HomotopyEquiv.trans_apply,
+    Homeomorph.coe_toHomotopyEquiv]
+  rw [Homeomorph.Set.preimageVal_symm_apply]
+  have h := congrFun (congrArg DFunLike.coe
+    (TopPair.homotopyEquivSnd_toFun (skeletonPairToOpenNeighborhood C n)
+      (skeletonOpenNeighborhoodToPair C n)
+      ⟨skeletonPairToOpenNeighborhoodHomotopy C n⟩
+      ⟨skeletonOpenNeighborhoodToPairHomotopy C n⟩)) x
+  exact (congrArg Subtype.val h).trans (skeletonPairToOpenNeighborhood_snd_apply C n x)
+
+/-- The inverse map of `TauCeti.skeletonOpenNeighborhoodHomotopyEquiv` is the radial deformation
+endpoint `TauCeti.skeletonNeighborhoodEndpoint`. -/
+lemma skeletonOpenNeighborhoodHomotopyEquiv_symm_apply_coe (n : ℕ)
+    (y : (Subtype.val ⁻¹' skeletonOpenNeighborhood C n : Set (skeletonObj C (n + 1)))) :
+    ((skeletonOpenNeighborhoodHomotopyEquiv C n).symm y : X) =
+      skeletonNeighborhoodEndpoint C n y.val := by
+  simp only [skeletonOpenNeighborhoodHomotopyEquiv, ContinuousMap.HomotopyEquiv.trans_symm_apply,
+    ← Homeomorph.symm_toHomotopyEquiv, Homeomorph.symm_symm, Homeomorph.coe_toHomotopyEquiv]
+  have h := congrFun (congrArg DFunLike.coe
+    (TopPair.homotopyEquivSnd_symm_toFun (skeletonPairToOpenNeighborhood C n)
+      (skeletonOpenNeighborhoodToPair C n)
+      ⟨skeletonPairToOpenNeighborhoodHomotopy C n⟩
+      ⟨skeletonOpenNeighborhoodToPairHomotopy C n⟩))
+    (Homeomorph.Set.preimageVal (skeletonOpenNeighborhood_subset_skeletonLT_succ C n) y)
+  have h1 := congrArg (fun z : skeletonObj C n ↦ (z : X)) h
+  exact h1.trans (by
+    rw [skeletonOpenNeighborhoodToPair, TopPair.ofInclusionMap_snd_apply,
+      Homeomorph.Set.preimageVal_apply])
 
 section
 

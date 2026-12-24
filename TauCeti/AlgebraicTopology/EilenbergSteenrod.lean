@@ -90,7 +90,7 @@ lemma H_map_eq_of_homotopy [HP.IsHomotopyInvariant] {X Y : TopCat.{u}} {f g : X 
 
 /-- A homotopy-invariant homology pretheory sends homotopy equivalences of pairs to isomorphisms on
 relative homology. -/
-lemma isIso_Hₚ_map_of_homotopy [HP.IsHomotopyInvariant] {X Y : TopPair.{u}} (f : X ⟶ Y)
+lemma isIso_Hₚ_map_of_homotopyInverse [HP.IsHomotopyInvariant] {X Y : TopPair.{u}} (f : X ⟶ Y)
     (g : Y ⟶ X) (hfg : TopPair.Homotopic (f ≫ g) (𝟙 X))
     (hgf : TopPair.Homotopic (g ≫ f) (𝟙 Y)) (i : ι) :
     IsIso ((HP.Hₚ i).map f) := by
@@ -100,24 +100,18 @@ lemma isIso_Hₚ_map_of_homotopy [HP.IsHomotopyInvariant] {X Y : TopPair.{u}} (f
   · rw [← (HP.Hₚ i).map_comp, HP.map_eq_of_homotopy F i, (HP.Hₚ i).map_id]
   · rw [← (HP.Hₚ i).map_comp, HP.map_eq_of_homotopy G i, (HP.Hₚ i).map_id]
 
-/-- A homotopy-invariant homology pretheory sends homotopy equivalences of spaces to isomorphisms
-on absolute homology. -/
-lemma isIso_H_map_of_homotopy [HP.IsHomotopyInvariant] {X Y : TopCat.{u}} (f : X ⟶ Y)
-    (g : Y ⟶ X) (hfg : Nonempty (TopCat.Homotopy (f ≫ g) (𝟙 X)))
-    (hgf : Nonempty (TopCat.Homotopy (g ≫ f) (𝟙 Y))) (i : ι) :
-    IsIso ((HP.H i).map f) := by
-  obtain ⟨F⟩ := hfg
-  obtain ⟨G⟩ := hgf
-  refine ⟨(HP.H i).map g, ?_, ?_⟩
-  · rw [← (HP.H i).map_comp, HP.H_map_eq_of_homotopy F i, (HP.H i).map_id]
-  · rw [← (HP.H i).map_comp, HP.H_map_eq_of_homotopy G i, (HP.H i).map_id]
-
 /-- A homotopy-invariant homology pretheory sends a `ContinuousMap.HomotopyEquiv` to an
 isomorphism on absolute homology. -/
 lemma isIso_H_map_of_homotopyEquiv [HP.IsHomotopyInvariant] {X Y : TopCat.{u}}
     (e : ContinuousMap.HomotopyEquiv X Y) (i : ι) :
-    IsIso ((HP.H i).map (TopCat.ofHom e.toFun)) :=
-  HP.isIso_H_map_of_homotopy (TopCat.ofHom e.toFun) (TopCat.ofHom e.invFun) e.left_inv e.right_inv i
+    IsIso ((HP.H i).map (TopCat.ofHom e.toFun)) := by
+  have h1 : TopCat.Homotopy (TopCat.ofHom e.toFun ≫ TopCat.ofHom e.invFun) (𝟙 X) :=
+    e.left_inv.some
+  have h2 : TopCat.Homotopy (TopCat.ofHom e.invFun ≫ TopCat.ofHom e.toFun) (𝟙 Y) :=
+    e.right_inv.some
+  refine ⟨(HP.H i).map (TopCat.ofHom e.invFun), ?_, ?_⟩
+  · rw [← (HP.H i).map_comp, HP.H_map_eq_of_homotopy h1 i, (HP.H i).map_id]
+  · rw [← (HP.H i).map_comp, HP.H_map_eq_of_homotopy h2 i, (HP.H i).map_id]
 
 end
 
