@@ -22,7 +22,7 @@ nonzero conductances. Until it leaves `S`, the walk of `N` moves like that of th
   and to `none` with the probabilities that the walk of `N` steps to `y` and out of `S`.
 * `wired_hitBefore_some`: from `x ∈ S`, the walk leaves `S` before it enters `A ⊆ S` with the
   hitting probability of the wired walk.
-* `markovChainLaw_dirac_hittingAfter_compl_lt_hittingAfter_one_eq_inv_weight_mul_wiredResistance`
+* `markovChainLaw_dirac_hittingAfter_compl_lt_hittingAfter_one_eq_weight_mul_wiredResistance_inv`
   is the probability `1 / (c a * R)`, for `N.wired S` preconnected, of leaving `S` before returning
   to `a ∈ S`, with `c a` the weight and `R` the wired resistance of `a`.
 
@@ -153,7 +153,7 @@ many nonzero conductances and let `N.wired S` be preconnected. From `a ∈ S`, t
 `S` before it returns to `a` with probability `1 / (c a * R)`, where `c a` is the weight and `R` the
 wired resistance of `a`. -/
 theorem
-    markovChainLaw_dirac_hittingAfter_compl_lt_hittingAfter_one_eq_inv_weight_mul_wiredResistance
+    markovChainLaw_dirac_hittingAfter_compl_lt_hittingAfter_one_eq_weight_mul_wiredResistance_inv
     {a : V} (ha : a ∈ S) (hf : ∀ x ∈ S, (support (N.cond x)).Finite)
     (hconn : (N.wired S).graph.Preconnected) :
     markovChainLaw (Measure.dirac a) N.walk
