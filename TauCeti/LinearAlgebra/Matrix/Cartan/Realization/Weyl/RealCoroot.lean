@@ -29,14 +29,16 @@ Coroot independence uses the integral root-order bound
 `TauCeti.CartanRealization.rootLE_smul_of_forall_apply_coroot_eq_natCast` on coordinate
 functionals of a basis extending the simple coroots. It needs only characteristic zero.
 The positivity and Tits-cone arguments use the ordered-field bound
-`TauCeti.CartanRealization.sub_smul_mem_root_hull`. The realization need not be minimal,
-and neither `I` nor `H` need be finite.
+`TauCeti.CartanRealization.sub_smul_mem_root_hull`. That a weight of the Tits cone is negative on
+only finitely many positive real coroots needs only a partial order on `K`. The realization need
+not be minimal, and neither `I` nor `H` need be finite.
 
 ## Main definitions
 
 * `TauCeti.CartanRealization.realCoroot`: the coroot `β^∨` of a real root `β`, and `0` for
   every other functional.
-* `TauCeti.CartanRealization.realReflection`: the Weyl reflection in a real root.
+* `TauCeti.CartanRealization.realReflection`: the Weyl reflection in a real root, whose underlying
+  linear equivalence is a `Module.reflection`.
 
 ## Main results
 
@@ -111,15 +113,29 @@ theorem exists_smul_eq_sub_apply_realCoroot {β : Dual K H} (hβ : β ∈ R.real
   refine ⟨v * R.weylSimple hA i * v⁻¹, fun lam ↦ ?_⟩
   rw [hc, ← hv, R.mul_weylSimple_mul_inv_smul]
 
-/-- The Weyl reflection in the real root `β`, acting by `λ ↦ λ - λ(β^∨) β`. -/
+/-- The Weyl reflection in the real root `β`: the `Module.reflection` in `β` along evaluation at
+`β^∨`, acting by `λ ↦ λ - λ(β^∨) β`. -/
 noncomputable def realReflection {β : Dual K H} (hβ : β ∈ R.realRoots hA) :
     R.weylGroup hA :=
-  (exists_smul_eq_sub_apply_realCoroot hβ).choose
+  ⟨Module.reflection (x := β) (f := Dual.eval K H (R.realCoroot hA β))
+    (by rw [Dual.eval_apply, apply_realCoroot_self hβ]), by
+    obtain ⟨r, hr⟩ := exists_smul_eq_sub_apply_realCoroot hβ
+    convert r.property
+    ext1 lam
+    rw [Module.reflection_apply, Dual.eval_apply, ← weylGroup_smul_def, hr]⟩
+
+/-- The reflection in a real root is the `Module.reflection` in `β` along evaluation at `β^∨`, for
+any proof of the normalization `β(β^∨) = 2`. -/
+theorem coe_realReflection {β : Dual K H} (hβ : β ∈ R.realRoots hA)
+    (hf : Dual.eval K H (R.realCoroot hA β) β = 2) :
+    (R.realReflection hβ : Dual K H ≃ₗ[K] Dual K H) = Module.reflection hf := (rfl)
 
 /-- The action of the reflection in a real root. -/
 theorem realReflection_smul {β : Dual K H} (hβ : β ∈ R.realRoots hA) (lam : Dual K H) :
-    R.realReflection hβ • lam = lam - lam (R.realCoroot hA β) • β :=
-  (exists_smul_eq_sub_apply_realCoroot hβ).choose_spec lam
+    R.realReflection hβ • lam = lam - lam (R.realCoroot hA β) • β := by
+  have hf : Dual.eval K H (R.realCoroot hA β) β = 2 := by
+    rw [Dual.eval_apply, apply_realCoroot_self hβ]
+  rw [weylGroup_smul_def, coe_realReflection hβ hf, Module.reflection_apply, Dual.eval_apply]
 
 end Definition
 
@@ -245,34 +261,27 @@ theorem realReflection_smul_root (w : W) (i : I) :
 
 end RealCoroot
 
-variable [LinearOrder K] [IsStrictOrderedRing K]
+section PartialOrder
 
-section Positivity
+variable [PartialOrder K] [IsOrderedRing K] [CharZero K]
 
 include hoff hzero in
-/-- **Dominant weights are nonnegative on positive real coroots**: if `μ` is dominant and `β` is
-a positive real root, then `μ(β^∨) ≥ 0`. Otherwise the reflection in `β` would move `μ` up by a
-positive multiple of `β`. -/
-theorem apply_realCoroot_nonneg {μ : Dual K H} (hμ : R.IsDominant μ) {β : Dual K H}
-    (hpos : β ∈ R.posRootCone) : 0 ≤ μ (ν β) := by
+/-- A dominant weight is not negative on the coroot of a positive real root. Otherwise the
+reflection in `β` would move `μ` up by a positive multiple of `β`. Over a linearly ordered field
+this is `TauCeti.CartanRealization.apply_realCoroot_nonneg`. -/
+theorem not_apply_realCoroot_lt_zero {μ : Dual K H} (hμ : R.IsDominant μ) {β : Dual K H}
+    (hpos : β ∈ R.posRootCone) : ¬ μ (ν β) < 0 := by
+  intro hneg
   by_cases hβ : β ∈ Φ
   swap
-  · simp [realCoroot_of_notMem hβ]
-  obtain ⟨r, hr⟩ := R.exists_smul_eq_sub_apply_realCoroot hβ
-  by_contra hneg
-  rw [not_le] at hneg
-  have hsub : μ - r • μ = μ (ν β) • β := by rw [hr]; abel
+  · simp [realCoroot_of_notMem hβ] at hneg
+  have hsub : μ - R.realReflection hβ • μ = μ (ν β) • β := by
+    rw [realReflection_smul, sub_sub_cancel]
   have hn : -(μ (ν β) • β) ∈ Δ := by
     simpa only [neg_smul] using
       PointedCone.smul_mem _ (neg_nonneg.mpr hneg.le) (R.posRootCone_le_hull hpos)
   exact hneg.ne (R.eq_zero_of_smul_mem_hull (R.ne_zero_of_mem_realRoots _ hβ)
-    (hsub ▸ R.sub_smul_mem_root_hull hdiag hoff hzero r hμ) hn)
-
-end Positivity
-
-/-! ### Kac's description of the Tits cone -/
-
-section TitsCone
+    (hsub ▸ R.sub_smul_mem_root_hull hdiag hoff hzero _ hμ) hn)
 
 include hoff hzero in
 /-- If `w(λ)` is dominant, every positive real root `β` with `λ(β^∨) < 0` is an inversion of
@@ -284,9 +293,10 @@ theorem setOf_apply_realCoroot_neg_subset_inversionSet {lam : Dual K H} {w : W}
   have hwβ' : w • β ∈ Φ := (R.smul_mem_realRoots_iff _ w).mpr hβ
   refine mem_inversionSet_iff.mpr ⟨hβ, hpos,
     (R.mem_posRootCone_or_neg_mem_posRootCone_of_mem_realRoots hdiag hoff hzero
-      hwβ').resolve_left fun hwβ ↦ hneg.not_ge ?_⟩
-  have h := R.apply_realCoroot_nonneg hdiag hoff hzero hw hwβ
-  rwa [R.realCoroot_smul hdiag hoff hzero w β, weylGroup_smul_def, apply_ambientAction] at h
+      hwβ').resolve_left fun hwβ ↦ ?_⟩
+  have h := R.not_apply_realCoroot_lt_zero hdiag hoff hzero hw hwβ
+  rw [R.realCoroot_smul hdiag hoff hzero w β, weylGroup_smul_def, apply_ambientAction] at h
+  exact h hneg
 
 include hoff hzero in
 /-- A weight of the Tits cone is negative on the coroots of only finitely many positive real
@@ -328,6 +338,21 @@ private theorem setOf_apply_realCoroot_neg_weylSimple_subset {lam : Dual K H} {i
   exact R.neg_notMem_posRootCone_of_mem_realRoots (diag_map_intCast hdiag)
     (R.root_mem_realRoots (diag_map_intCast hdiag) i)
     (R.root_mem_posRootCone i) (by rw [← hβi]; exact hpos)
+
+end PartialOrder
+
+variable [LinearOrder K] [IsStrictOrderedRing K]
+
+include hoff hzero in
+/-- **Dominant weights are nonnegative on positive real coroots**: if `μ` is dominant and `β` is
+a positive real root, then `μ(β^∨) ≥ 0`. -/
+theorem apply_realCoroot_nonneg {μ : Dual K H} (hμ : R.IsDominant μ) {β : Dual K H}
+    (hpos : β ∈ R.posRootCone) : 0 ≤ μ (ν β) :=
+  not_lt.mp (R.not_apply_realCoroot_lt_zero hdiag hoff hzero hμ hpos)
+
+/-! ### Kac's description of the Tits cone -/
+
+section TitsCone
 
 include hoff hzero in
 /-- **Kac's description of the Tits cone** (Kac, Proposition 3.12(c), for real roots): a weight

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Coxeter
 public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
-public import Mathlib.Geometry.Convex.Cone.Pointed
 public import Mathlib.GroupTheory.GroupAction.Quotient
 
 /-!
@@ -90,7 +89,7 @@ end TitsCone
 section Cone
 
 variable {B : Matrix I I K} (R : CartanRealization B H)
-  [PartialOrder K] [IsOrderedRing K] (hA : ∀ i, B i i = 2)
+  [Preorder K] [PosMulMono K] (hA : ∀ i, B i i = 2)
 
 /-- Nonnegative multiples of weights in the Tits cone lie in the Tits cone. -/
 theorem smul_mem_titsCone {lam : Dual K H} (hlam : lam ∈ R.titsCone hA)
