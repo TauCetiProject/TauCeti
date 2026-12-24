@@ -41,7 +41,8 @@ The file also provides:
 * the category of abelian schemes over `S`, whose morphisms are morphisms of `Over S` preserving
   the group law (`IsMonHom`), and the base-change functor `AbelianScheme.baseChangeFunctor`.
 * `AbelianScheme.baseChangeCompIsoOfEq`: base change along `g` followed by base change along `f` is
-  base change along `f ≫ g`.
+  base change along `f ≫ g`, and `AbelianScheme.baseChangeIsoOfComp` carries an isomorphism of
+  base changes along a further base change.
 
 A smooth morphism with geometrically connected fibres is geometrically integral
 (`TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral`). That instance lives in
@@ -431,6 +432,54 @@ lemma toOverHom_baseChangeCompIsoOfEq_inv {W : Scheme.{u}} (A : AbelianScheme S)
     {g : T ⟶ S} {h : W ⟶ S} (w : f ≫ g = h) :
     toOverHom (A.baseChangeCompIsoOfEq f w).inv = (Over.pullbackCompIsoOfEq w).inv.app A.toOver :=
   Over.mapGrpPullbackCompOfEq_inv_app_hom_hom_eq_pullbackCompIsoOfEq_inv_app f w (Grp.mk A.toOver)
+
+/-- An isomorphism between two base changes induces one between their base changes along a further
+morphism `r : S'' ⟶ S'`, written as base changes along the composites. -/
+noncomputable def baseChangeIsoOfComp {R S' S'' : Scheme.{u}} {A : AbelianScheme S}
+    {C : AbelianScheme R} {q : S' ⟶ S} {g : S' ⟶ R} (e : A.baseChange q ≅ C.baseChange g)
+    (r : S'' ⟶ S') {q' : S'' ⟶ S} {g' : S'' ⟶ R} (hq : r ≫ q = q') (hg : r ≫ g = g') :
+    A.baseChange q' ≅ C.baseChange g' :=
+  (A.baseChangeCompIsoOfEq r hq).symm ≪≫ (baseChangeFunctor r).mapIso e ≪≫
+    C.baseChangeCompIsoOfEq r hg
+
+/-- The morphism over `S''` underlying `baseChangeIsoOfComp` is the pullback of the morphism
+underlying `e`, conjugated by the comparisons `Over.pullbackCompIsoOfEq` of pullbacks. -/
+@[simp]
+lemma toOverHom_baseChangeIsoOfComp_hom {R S' S'' : Scheme.{u}} {A : AbelianScheme S}
+    {C : AbelianScheme R} {q : S' ⟶ S} {g : S' ⟶ R} (e : A.baseChange q ≅ C.baseChange g)
+    (r : S'' ⟶ S') {q' : S'' ⟶ S} {g' : S'' ⟶ R} (hq : r ≫ q = q') (hg : r ≫ g = g') :
+    toOverHom (baseChangeIsoOfComp e r hq hg).hom =
+      (Over.pullbackCompIsoOfEq hq).inv.app A.toOver ≫ (Over.pullback r).map (toOverHom e.hom) ≫
+        (Over.pullbackCompIsoOfEq hg).hom.app C.toOver := by
+  -- Unfold `baseChangeIsoOfComp`, `Iso.trans_hom`, `Iso.symm_hom`, `Functor.mapIso_hom`,
+  -- `toOverHom_comp` and `toOverHom_baseChangeFunctor_map`. Rewriting with these lemmas fails:
+  -- the composite is typed with `(A.baseChange q).baseChange r`, but
+  -- `(baseChangeFunctor r).mapIso e` with the definitionally equal
+  -- `(baseChangeFunctor r).obj (A.baseChange q)`, so the pattern of `Iso.trans_hom` does not match.
+  change toOverHom (A.baseChangeCompIsoOfEq r hq).inv ≫ (Over.pullback r).map (toOverHom e.hom) ≫
+    toOverHom (C.baseChangeCompIsoOfEq r hg).hom = _
+  rw [toOverHom_baseChangeCompIsoOfEq_inv, toOverHom_baseChangeCompIsoOfEq_hom]
+  -- The two sides differ only in how the implicit objects are written (`A.baseChange q'` against
+  -- `(Over.pullback q').obj A.toOver`), which agree definitionally.
+  rfl
+
+/-- The morphism over `S''` underlying the inverse of `baseChangeIsoOfComp` is the pullback of the
+morphism underlying the inverse of `e`, conjugated by the comparisons `Over.pullbackCompIsoOfEq`
+of pullbacks. -/
+@[simp]
+lemma toOverHom_baseChangeIsoOfComp_inv {R S' S'' : Scheme.{u}} {A : AbelianScheme S}
+    {C : AbelianScheme R} {q : S' ⟶ S} {g : S' ⟶ R} (e : A.baseChange q ≅ C.baseChange g)
+    (r : S'' ⟶ S') {q' : S'' ⟶ S} {g' : S'' ⟶ R} (hq : r ≫ q = q') (hg : r ≫ g = g') :
+    toOverHom (baseChangeIsoOfComp e r hq hg).inv =
+      (Over.pullbackCompIsoOfEq hg).inv.app C.toOver ≫ (Over.pullback r).map (toOverHom e.inv) ≫
+        (Over.pullbackCompIsoOfEq hq).hom.app A.toOver := by
+  -- The same unfolding as in `toOverHom_baseChangeIsoOfComp_hom`, for the inverses.
+  change (toOverHom (C.baseChangeCompIsoOfEq r hg).inv ≫ (Over.pullback r).map (toOverHom e.inv)) ≫
+    toOverHom (A.baseChangeCompIsoOfEq r hq).hom = _
+  rw [toOverHom_baseChangeCompIsoOfEq_inv, toOverHom_baseChangeCompIsoOfEq_hom]
+  -- Reassociate; `rw [Category.assoc]` fails for the same reason as above, the implicit objects
+  -- being written differently on the two sides.
+  exact Category.assoc _ _ _
 
 end
 
