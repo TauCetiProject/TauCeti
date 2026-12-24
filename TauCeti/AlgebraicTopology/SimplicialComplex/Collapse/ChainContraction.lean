@@ -159,6 +159,17 @@ def chainRetraction : (n : ℕ) → OrderedSimplicialChain K R n →ₗ[R] Order
   | n + 1 => LinearMap.id - boundary R (n + 1) ∘ₗ h.chainHomotopy R (n + 1) -
       h.chainHomotopy R n ∘ₗ boundary R n
 
+/-- In degree `0` the chain retraction is `id - ∂ h`. -/
+theorem chainRetraction_zero :
+    h.chainRetraction R 0 = LinearMap.id - boundary R 0 ∘ₗ h.chainHomotopy R 0 := by
+  simp only [chainRetraction]
+
+/-- In positive degree the chain retraction is `id - ∂ h - h ∂`. -/
+theorem chainRetraction_succ (n : ℕ) :
+    h.chainRetraction R (n + 1) = LinearMap.id - boundary R (n + 1) ∘ₗ h.chainHomotopy R (n + 1) -
+      h.chainHomotopy R n ∘ₗ boundary R n := by
+  simp only [chainRetraction]
+
 /-- **`p` is a chain map.** -/
 theorem boundary_comp_chainRetraction (n : ℕ) :
     boundary R n ∘ₗ h.chainRetraction R (n + 1) = h.chainRetraction R n ∘ₗ boundary R n := by
