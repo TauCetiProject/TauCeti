@@ -9,7 +9,6 @@ import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Nat.Squarefree
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 import Mathlib.RingTheory.ZMod
-import Mathlib.Tactic.NormNum.Prime
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.FiniteField
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.FiniteQuotient
 
