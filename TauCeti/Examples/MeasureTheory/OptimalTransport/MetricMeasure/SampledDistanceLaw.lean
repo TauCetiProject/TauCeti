@@ -8,7 +8,6 @@ module
 import TauCeti.MeasureTheory.Constructions.UnitInterval.Distance
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.LowerBounds
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.SampledDistanceLaw
-import TauCeti.Topology.UnitInterval.Distance
 
 /-!
 # Distances between points sampled from the unit interval
@@ -42,9 +41,9 @@ example :
     (∀ k, (Measure.dirac (0 : I)).toProbabilityMeasure.sampledDistanceLaw k =
         (Measure.dirac ()).toProbabilityMeasure.sampledDistanceLaw k) ∧
       ghpEDist (Measure.dirac (0 : I)) (Measure.dirac ()) = 1 := by
-  refine ⟨ProbabilityMeasure.sampledDistanceLaw_eq_of_gromovProkhorovEDist_eq_zero _ _ ?_, ?_⟩
-  · exact gromovProkhorovEDist_dirac_dirac 0 ()
-  · rw [ghpEDist_dirac_dirac_of_subsingleton, iSup_edist_zero, min_eq_left le_add_self]
+  refine ⟨ProbabilityMeasure.sampledDistanceLaw_eq_of_gromovProkhorovEDist_eq_zero _ _ ?_,
+    ghpEDist_dirac_zero_unitInterval_unit⟩
+  exact gromovProkhorovEDist_dirac_dirac 0 ()
 
 -- No point and one point: the sampled matrix is almost surely the empty, respectively zero, matrix.
 example (μ : ProbabilityMeasure I) :
