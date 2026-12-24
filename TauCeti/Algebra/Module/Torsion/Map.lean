@@ -315,7 +315,7 @@ theorem surjective_of_surjective_torsionByMap {f : M →ₗ[R] N}
       exact hk
     obtain ⟨⟨x₀, _⟩, hx₀⟩ := hf ⟨r ^ k • y, hy⟩
     obtain ⟨x₁, rfl⟩ := hrk k x₀
-    have hx : f (r ^ k • x₁) = r ^ k • y := congrArg Subtype.val hx₀
+    have hx : f (r ^ k • x₁) = r ^ k • y := by simpa using congrArg Subtype.val hx₀
     obtain ⟨x, hx'⟩ := ih (y - f x₁) (by rw [smul_sub, ← map_smul, hx, sub_self])
     exact ⟨x + x₁, by rw [map_add, hx', sub_add_cancel]⟩
 
