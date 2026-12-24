@@ -15,7 +15,6 @@ public import TauCeti.LinearAlgebra.Dimension.DirectSum
 public import TauCeti.LinearAlgebra.Pi.Decomposition
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
-import Mathlib.GroupTheory.GroupAction.Pointwise
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 
 /-!
@@ -79,8 +78,6 @@ hypothesis in the intended applications.
   `e • M` is the fixed-point condition `e • x = x`. The scalar `e` needs only a distributive
   monoid action on `M`.
 * `Module.End.smul_top_eq_range`: for an endomorphism `f`, the piece `f • M` is `range f`.
-* `TauCeti.map_smul_top_of_surjective`: a surjective `R`-linear map that admits restriction
-  of scalars to `S` carries `e • M` onto `e • N` for any scalar `e`.
 * `TauCeti.isInternal_smul_top`: **the decomposition** `M = ⨁ᵢ eᵢ M`, with the component of `x` at
   `i` being `eᵢ • x` (`TauCeti.coe_ofBijective_coeLinearMap_symm_apply_smul_top`).
 * `TauCeti.smul_coeLinearMap_smul_top`: multiplying by `eᵢ` reads off the `i`-th component of a
@@ -168,17 +165,6 @@ theorem smul_top_le_comap_smul_top (e : R) (f : M →ₗ[R] N) :
   obtain ⟨y, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
   rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, map_smul]
   exact Submodule.smul_mem_pointwise_smul _ _ _ trivial
-
-omit [SMulCommClass R S N] in
-/-- A surjective `R`-linear map that admits restriction of scalars to `S` carries `e • M`
-onto `e • N`. Commutation of the actions on `M` descends to `N` by surjectivity. -/
-theorem map_smul_top_of_surjective (e : R) (f : M →ₗ[R] N) (hf : Function.Surjective f) :
-    haveI := hf.smulCommClass (map_smul f) (map_smul (f.restrictScalars S))
-    (e • (⊤ : Submodule S M)).map (f.restrictScalars S) = e • (⊤ : Submodule S N) := by
-  have := hf.smulCommClass (map_smul f) (map_smul (f.restrictScalars S))
-  apply SetLike.coe_injective
-  simp only [Submodule.map_coe, LinearMap.coe_restrictScalars, Submodule.coe_pointwise_smul,
-    Submodule.top_coe, image_smul_set, Set.image_univ_of_surjective hf]
 
 /-- The restriction of an `R`-linear map `M → N` to the pieces cut out by `e`, an `S`-linear map
 `e • M → e • N`. This is `TauCeti.smul_top_le_comap_smul_top` promoted to the map it describes. -/

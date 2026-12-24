@@ -16,10 +16,10 @@ Let the multiplicative monoid of `A[H]` act by `S`-linear maps on a module `M` o
 The image in `A[H]` of the idempotent of an `O`-valued character cuts out an `S`-submodule
 `TauCeti.MonoidAlgebra.isotypicComponent`. It consists of the vectors fixed by the projector.
 
-Now suppose `M` is an `A[H]`-module whose action commutes with that of `S`. When restriction
-of scalars to `S` is available, `A[H]`-linear maps preserve the components and surjections
-map them onto the corresponding components. If `M` has a compatible `A`-action and
-`#H` is a unit in `O`, each component is the simultaneous eigenspace for its character.
+An `S`-linear map that commutes with the actions of `A[H]` preserves the components, and a
+surjective one maps them onto the corresponding components. Now suppose `M` is an `A[H]`-module.
+If `M` has a compatible `A`-action and `#H` is a unit in `O`, each component is the simultaneous
+eigenspace for its character.
 
 If `H` is abelian and `O` is a domain with enough roots of unity and invertible group order,
 `TauCeti.MonoidAlgebra.isotypicDecomposition` identifies `M` with the product of these
@@ -79,38 +79,40 @@ theorem mem_isotypicComponent_iff_smul_eq {χ : H →* Oˣ} {m : M} :
 
 end
 
-variable {A S M} [Module (MonoidAlgebra A H) M]
-  {N : Type*} [AddCommMonoid N] [Module S N] [Module (MonoidAlgebra A H) N]
-  [SMulCommClass (MonoidAlgebra A H) S M] [LinearMap.CompatibleSMul M N S (MonoidAlgebra A H)]
+variable {A S M} [DistribMulAction (MonoidAlgebra A H) M]
+  {N : Type*} [AddCommMonoid N] [Module S N] [DistribMulAction (MonoidAlgebra A H) N]
+  [SMulCommClass (MonoidAlgebra A H) S M]
 
-/-- When restriction of scalars to `S` is available, an `A[H]`-linear map sends each character
-component into the corresponding component of the target. -/
+/-- An `S`-linear map that commutes with the actions of `A[H]` sends each character component
+into the corresponding component of the target. -/
 theorem _root_.LinearMap.le_comap_monoidAlgebraIsotypicComponent
-    [SMulCommClass (MonoidAlgebra A H) S N]
-    (f : M →ₗ[MonoidAlgebra A H] N) (χ : H →* Oˣ) :
-    isotypicComponent A S M χ ≤ (isotypicComponent A S N χ).comap (f.restrictScalars S) := by
-  simp only [MonoidHom.monoidAlgebraIsotypicComponent_eq_smul_top]
-  exact smul_top_le_comap_smul_top S _ f
+    [SMulCommClass (MonoidAlgebra A H) S N] (f : M →ₗ[S] N)
+    (hsmul : ∀ (a : MonoidAlgebra A H) (m : M), f (a • m) = a • f m) (χ : H →* Oˣ) :
+    isotypicComponent A S M χ ≤ (isotypicComponent A S N χ).comap f := fun m hm ↦ by
+  rw [Submodule.mem_comap, mem_isotypicComponent_iff_smul_eq, ← hsmul,
+    mem_isotypicComponent_iff_smul_eq.1 hm]
 
-/-- Suppose every `A[H]`-linear map from `M` to `N` respects the `S`-actions. Then every
-surjective `A[H]`-linear map carries each character component onto the corresponding component. -/
-theorem _root_.LinearMap.map_monoidAlgebraIsotypicComponent_of_surjective
-    (f : M →ₗ[MonoidAlgebra A H] N) (hf : Function.Surjective f) (χ : H →* Oˣ) :
-    (isotypicComponent A S M χ).map (f.restrictScalars S) =
-      isotypicComponent A S N χ (comm :=
-        hf.smulCommClass (map_smul f) (map_smul (f.restrictScalars S))) := by
+/-- A surjective `S`-linear map that commutes with the actions of `A[H]` carries each character
+component onto the corresponding component. Commutation of the actions of `A[H]` and `S` on the
+target follows from surjectivity. -/
+theorem _root_.LinearMap.map_monoidAlgebraIsotypicComponent_of_surjective (f : M →ₗ[S] N)
+    (hf : Function.Surjective f)
+    (hsmul : ∀ (a : MonoidAlgebra A H) (m : M), f (a • m) = a • f m) (χ : H →* Oˣ) :
+    (isotypicComponent A S M χ).map f =
+      isotypicComponent A S N χ (comm := hf.smulCommClass hsmul (map_smul f)) := by
+  have := hf.smulCommClass hsmul (map_smul f)
   simp only [MonoidHom.monoidAlgebraIsotypicComponent_eq_smul_top]
-  exact map_smul_top_of_surjective S _ f hf
+  apply SetLike.coe_injective
+  simp only [Submodule.map_coe, Submodule.coe_pointwise_smul, Submodule.top_coe]
+  rw [Set.image_smul_comm _ _ _ (hsmul _), Set.image_univ_of_surjective hf]
 
-/-- Under compatibility of scalar restriction, an `A[H]`-linear equivalence transports
-each character component to the corresponding component. -/
-theorem _root_.LinearEquiv.map_monoidAlgebraIsotypicComponent
-    (e : M ≃ₗ[MonoidAlgebra A H] N) (χ : H →* Oˣ) :
-    (isotypicComponent A S M χ).map (e.restrictScalars S).toLinearMap =
-      isotypicComponent A S N χ (comm :=
-        e.surjective.smulCommClass (map_smul e) (map_smul (e.restrictScalars S))) := by
-  rw [LinearEquiv.restrictScalars_toLinearMap]
-  exact e.toLinearMap.map_monoidAlgebraIsotypicComponent_of_surjective e.surjective χ
+/-- An `S`-linear equivalence that commutes with the actions of `A[H]` transports each character
+component to the corresponding component. -/
+theorem _root_.LinearEquiv.map_monoidAlgebraIsotypicComponent (e : M ≃ₗ[S] N)
+    (hsmul : ∀ (a : MonoidAlgebra A H) (m : M), e (a • m) = a • e m) (χ : H →* Oˣ) :
+    (isotypicComponent A S M χ).map e.toLinearMap =
+      isotypicComponent A S N χ (comm := e.surjective.smulCommClass hsmul (map_smul e)) :=
+  e.toLinearMap.map_monoidAlgebraIsotypicComponent_of_surjective e.surjective hsmul χ
 
 end Group
 
