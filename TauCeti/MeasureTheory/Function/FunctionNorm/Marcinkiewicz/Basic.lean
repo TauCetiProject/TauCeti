@@ -120,7 +120,7 @@ theorem marcinkiewicz_anti {φ : ℝ → ℝ} (h : ∀ t, 0 < t → ψ t ≤ φ 
   rw [marcinkiewicz_apply, marcinkiewicz_apply]
   exact iSup₂_mono fun t ht ↦ ENNReal.div_le_div_left (ENNReal.ofReal_le_ofReal (h t ht)) _
 
-/-- If `μ univ ≤ b`, `φ ≤ C ψ` on `(0, b]` and `ψ(b) ≤ ψ(t)` for all `t ≥ b`, then
+/-- If `0 < C`, `μ univ ≤ b`, `φ ≤ C ψ` on `(0, b]` and `ψ(b) ≤ ψ(t)` for all `t ≥ b`, then
 `‖f‖_{M_ψ} ≤ C ‖f‖_{M_φ}`. No condition on `φ` beyond `b` is needed. -/
 theorem marcinkiewicz_le_mul_of_le_on_Ioc {φ : ℝ → ℝ} {b C : ℝ}
     (hμ : μ univ ≤ ENNReal.ofReal b) (hC : 0 < C)
