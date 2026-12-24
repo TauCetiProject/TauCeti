@@ -426,8 +426,7 @@ theorem eq_rectifiableVarifold_of_immersions {ι : Type*} [Countable ι]
         Measure.restrict_le_self.absolutelyContinuous
       have htanV : ∀ᵐ p ∂V, ∀ j, ∀ t ∈ U j, f j t = p.1 →
           (P p.1 : E →L[ℝ] E).range = (f' j t).range :=
-        ae_of_ae_map (measurable_subtypeVal.comp measurable_fst).aemeasurable
-          (weight_def V ▸ hac.ae_le htan)
+        ae_of_ae_weight (hac.ae_le htan)
       filter_upwards [hV, htanV] with p ⟨j, t, ht, htp, hpt⟩ hp
       exact grassmannian.ext_range (hpt.trans (hp j t ht htp).symm)
   · rw [Measure.eq_zero_of_isEmpty V, Measure.eq_zero_of_isEmpty (rectifiableVarifold k W _ θ)]

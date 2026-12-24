@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.NormDet.Derivative
 public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import TauCeti.Analysis.InnerProductSpace.OrthogonalLeftInverse
 
 /-!
 # The tangential divergence along an immersion
@@ -53,9 +54,12 @@ theorem normDet_mul_tangentialDivergence_eq_trace_fderiv {Y : U → U} (hψ : Co
         tangentialDivergence X (ψ t) (fderiv ℝ ψ t).range.starProjection =
       LinearMap.trace ℝ U
         (fderiv ℝ (fun s ↦ (fderiv ℝ ψ s).toLinearMap.normDet • Y s) t : U →ₗ[ℝ] U) := by
-  obtain ⟨L, hL, hLP⟩ :=
-    ContinuousLinearMap.exists_comp_eq_one_and_comp_eq_starProjection_range hi
   set A := fderiv ℝ ψ t
+  have hA : A.HasLeftInverse := .of_injective_of_finiteDimensional hi
+  set L := A.orthogonalLeftInverse
+  have hL : L ∘L A = 1 := ContinuousLinearMap.orthogonalLeftInverse_comp_self hA
+  have hLP : A ∘L L = A.range.starProjection :=
+    ContinuousLinearMap.comp_orthogonalLeftInverse_eq_starProjection hA
   set B := fderiv ℝ (fderiv ℝ ψ) t
   have hB : HasFDerivAt (fderiv ℝ ψ) B t :=
     ((hψ.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero).hasFDerivAt

@@ -75,9 +75,8 @@ theorem exists_restrict_eq_smul_of_integral_fderiv_eq_zero {E : Type*} [NormedAd
   have : IsFiniteMeasureOnCompacts (ν.comap ((↑) : O → E)) := ⟨fun K hK ↦ by
     rw [hι.comap_apply]
     exact hfin _ (hK.image continuous_subtypeVal) (Subtype.coe_image_subset _ K)⟩
-  have : IsFiniteMeasureOnCompacts (μ.comap ((↑) : O → E)) := ⟨fun K hK ↦ by
-    rw [hι.comap_apply]
-    exact (hK.image continuous_subtypeVal).measure_lt_top⟩
+  have : IsFiniteMeasureOnCompacts (μ.comap ((↑) : O → E)) :=
+    .comap' μ continuous_subtypeVal hι
   have := hΩ.locallyCompactSpace
   have hO' (φ : 𝓓(O, ℝ)) (m : Measure E) : ∫ x : O, φ x ∂m.comap (↑) = ∫ x, φ x ∂m :=
     (integral_subtype_comap hO φ).trans <| setIntegral_eq_integral_of_forall_compl_eq_zero
@@ -86,8 +85,8 @@ theorem exists_restrict_eq_smul_of_integral_fderiv_eq_zero {E : Type*} [NormedAd
     ext_of_integral_eq_on_testFunction fun φ ↦ by
       rw [integral_smul_nnreal_measure, hO', hO', hint, NNReal.smul_def, smul_eq_mul]
   refine ⟨c, ?_⟩
-  have hr (m : Measure E) : (m.comap ((↑) : O → E)).map (↑) = m.restrict Ω := by
-    rw [hι.map_comap, Subtype.range_coe]; rfl
+  have hr (m : Measure E) : (m.comap ((↑) : O → E)).map (↑) = m.restrict Ω :=
+    map_comap_subtypeVal hO m
   rw [← hr, ← hr, hcomap, Measure.map_smul _ hι.measurable.aemeasurable]
 
 /-- A measure finite on compact subsets of a bounded open interval whose distributional derivative

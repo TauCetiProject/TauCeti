@@ -50,6 +50,7 @@ basis `b` of `U`, and hence by `‖A‖ ^ Module.finrank 𝕜 U`. Equality holds
 
 * `ContinuousLinearMap.continuous_normDet`, `ContinuousLinearMap.continuous_normDet_adjoint`:
   the Jacobian `normDet` and the coarea Jacobian `A ↦ A†.normDet` are continuous.
+* `ContinuousLinearMap.normDet_eq_sqrt_det_adjoint_comp_self`: `normDet B = √(det (B† B))`.
 * `LinearMap.normDet_eq_norm_apply_one`, `LinearMap.normDet_toSpanSingleton`: for a map from an
   `RCLike` scalar field `𝕜`, the Jacobian is the norm of the image of `1`.
 * `LinearMap.normDet_adjoint`: between spaces of equal dimension, the adjoint has the same
@@ -236,6 +237,13 @@ theorem ContinuousLinearMap.continuous_normDet :
   refine Continuous.sqrt (Continuous.matrix_det (continuous_matrix fun i j => ?_))
   simp only [Matrix.gram_apply]
   fun_prop
+
+omit [FiniteDimensional ℝ V] in
+/-- The norm determinant is the square root of the Gram determinant `det (B† B)`. -/
+theorem ContinuousLinearMap.normDet_eq_sqrt_det_adjoint_comp_self [CompleteSpace V]
+    (B : U →L[ℝ] V) : B.toLinearMap.normDet = √(B.adjoint ∘L B).det := by
+  rw [← B.normDet_sq]
+  exact (Real.sqrt_sq B.toLinearMap.normDet_nonneg).symm
 
 omit [FiniteDimensional ℝ U] in
 /-- The coarea Jacobian `A ↦ A.adjoint.normDet` of a continuous linear map `U →L[ℝ] V` depends

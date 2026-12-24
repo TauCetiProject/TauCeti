@@ -172,13 +172,16 @@ theorem IsStationary.ae_range_eq_range_fderiv [IsFiniteMeasureOnCompacts V] (hV 
     ∀ᵐ q ∂V, (q.1 : E) ∈ O → (q.2 : E →L[ℝ] E).range = (fderiv ℝ ψ (ρ q.1)).range := by
   have hf : ContDiffOn ℝ 2 (fun y ↦ y - ψ (ρ y)) O :=
     contDiffOn_id.sub (h.contDiffOn.comp h.contDiffOn_retraction h.mapsTo_retraction)
-  filter_upwards [hV.ae_fderiv_comp_eq_zero h.isOpen_target hf
-    (hS.mono fun x hx hxO ↦ sub_eq_zero.2 (h.apply_retraction ⟨hx hxO, hxO⟩).symm)] with q hq hqO
+  filter_upwards [ae_of_ae_weight hS, hV.ae_fderiv_comp_eq_zero h.isOpen_target hf
+    (hS.mono fun x hx hxO ↦ sub_eq_zero.2 (h.apply_retraction ⟨hx hxO, hxO⟩).symm)]
+    with q hqS hq hqO
   have hq' := hq hqO
+  have hker := h.ker_one_sub_fderiv_comp_fderiv two_ne_zero (h.mapsTo_retraction hqO)
+  rw [h.apply_retraction ⟨hqS hqO, hqO⟩] at hker
   rw [(h.hasFDerivAt_sub_comp_retraction two_ne_zero hqO).fderiv] at hq'
   refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
   · rintro _ ⟨v, rfl⟩
-    exact ⟨fderiv ℝ ρ q.1 ((q.2 : E →L[ℝ] E) v), (sub_eq_zero.1 congr($hq' v)).symm⟩
+    exact hker.le congr($hq' v)
   · rw [grassmannian.finrank_range q.2.property, LinearMap.finrank_range_of_inj
       (h.injective_fderiv two_ne_zero (h.mapsTo_retraction hqO)), finrank_euclideanSpace_fin]
 
@@ -213,9 +216,7 @@ private theorem exists_testFunction_eq (h : IsLocalParametrization ℝ 2 ψ ρ T
       ).contDiff_smul_of_tsupport_subset h.isOpen_target (hχ.of_le (by simp)).contDiffOn hχO,
     hχc.smul_right, (tsupport_smul_subset_left _ _).trans (hχO.trans hOW)⟩,
     (tsupport_smul_subset_left _ _).trans hχO, fun t ht ↦ ?_⟩
-  -- Evaluate the test field, which is given by its values, at `ψ t`.
-  change χ (ψ t) • fderiv ℝ ψ (ρ (ψ t)) ((φ (ρ (ψ t)) / _) • v) = _
-  rw [h.leftInvOn ht]
+  simp only [TestFunction.coe_mk, h.leftInvOn ht]
   by_cases htφ : t ∈ tsupport φ
   · rw [(hχ1 _ (mem_image_of_mem ψ htφ)).self_of_nhds, one_smul]
   · simp [image_eq_zero_of_notMem_tsupport htφ]
@@ -256,6 +257,22 @@ private theorem IsStationary.integral_inv_normDet_mul_fderiv_eq_zero [IsFiniteMe
     (hg.aestronglyMeasurable hOm)), integral_congr_ae hdiv, ← firstVariation_apply,
     isStationary_iff.1 hV]
 
+/-- A weight carried by `S` over `O` is carried on `O` by `S ∩ O`. -/
+private theorem ae_restrict_mem_inter (hO : IsOpen O) (hS : ∀ᵐ x ∂weight V, x ∈ O → x ∈ S) :
+    ∀ᵐ x ∂(weight V).restrict O, x ∈ S ∩ O :=
+  (ae_restrict_iff' hO.measurableSet).2 (hS.mono fun _ hx hxO ↦ ⟨hx hxO, hxO⟩)
+
+/-- The retraction of a local parametrization is measurable for the weight on `O`. -/
+private theorem aemeasurable_retraction (h : IsLocalParametrization ℝ 2 ψ ρ T O S) :
+    AEMeasurable ρ ((weight V).restrict O) :=
+  h.contDiffOn_retraction.continuousOn.aemeasurable h.isOpen_target.measurableSet
+
+/-- The image of the weight in the coordinates is carried by the parameter domain. -/
+private theorem ae_map_retraction_mem (h : IsLocalParametrization ℝ 2 ψ ρ T O S) :
+    ∀ᵐ t ∂((weight V).restrict O).map ρ, t ∈ T :=
+  (ae_map_iff (aemeasurable_retraction h) h.isOpen_source.measurableSet).2
+    ((ae_restrict_mem h.isOpen_target.measurableSet).mono fun _ hx ↦ h.mapsTo_retraction hx)
+
 /-- The image of `w⁻¹ ‖V‖` in the coordinates of a local parametrization, `w = normDet (dψ)`, is
 finite on the compact subsets of the parameter domain. -/
 private theorem withDensity_inv_normDet_map_retraction_lt_top [IsFiniteMeasureOnCompacts V]
@@ -263,13 +280,10 @@ private theorem withDensity_inv_normDet_map_retraction_lt_top [IsFiniteMeasureOn
     {K : Set (EuclideanSpace ℝ (Fin k))} (hK : IsCompact K) (hKT : K ⊆ T) :
     (((weight V).restrict O).map ρ).withDensity
       (fun t ↦ (ENNReal.ofReal (fderiv ℝ ψ t).toLinearMap.normDet)⁻¹) K < ⊤ := by
-  have hOm := h.isOpen_target.measurableSet
   set m := (weight V).restrict O
   set w := fun t ↦ (fderiv ℝ ψ t).toLinearMap.normDet
-  have hw0 {t} (ht : t ∈ T) : 0 < w t := h.normDet_pos two_ne_zero ht
-  have hmS : ∀ᵐ x ∂m, x ∈ S ∩ O :=
-    (ae_restrict_iff' hOm).2 (hS.mono fun x hx hxO ↦ ⟨hx hxO, hxO⟩)
-  have hρm : AEMeasurable ρ m := h.contDiffOn_retraction.continuousOn.aemeasurable hOm
+  have hmS : ∀ᵐ x ∂m, x ∈ S ∩ O := ae_restrict_mem_inter h.isOpen_target hS
+  have hρm : AEMeasurable ρ m := aemeasurable_retraction h
   have hψK : IsCompact (ψ '' K) :=
     hK.image_of_continuousOn (h.contDiffOn.continuousOn.mono hKT)
   have hnK : m.map ρ K < ⊤ := calc
@@ -280,12 +294,13 @@ private theorem withDensity_inv_normDet_map_retraction_lt_top [IsFiniteMeasureOn
     _ < ⊤ := weight_lt_top_of_isCompact hψK <| image_subset_iff.2 fun t ht ↦
       hOW (h.apply_mem (hKT ht)).2
   obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn
-    (((h.continuousOn_normDet two_ne_zero).inv₀ fun t ht ↦ (hw0 ht).ne').mono hKT)
+    (((h.continuousOn_normDet two_ne_zero).inv₀ fun t ht ↦
+      (h.normDet_pos two_ne_zero ht).ne').mono hKT)
   rw [withDensity_apply _ hK.measurableSet]
   refine (setLIntegral_mono measurable_const fun t ht ↦ ?_).trans_lt
     ((setLIntegral_const K (ENNReal.ofReal C)).trans_lt
       (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hnK))
-  rw [← ENNReal.ofReal_inv_of_pos (hw0 (hKT ht))]
+  rw [← ENNReal.ofReal_inv_of_pos (h.normDet_pos two_ne_zero (hKT ht))]
   exact ENNReal.ofReal_le_ofReal ((le_abs_self _).trans (hC t ht))
 
 /-- If the image of `w⁻¹ ‖V‖` in the coordinates of a local parametrization is `c` times Lebesgue
@@ -296,23 +311,21 @@ private theorem restrict_weight_eq_smul_of_withDensity (h : IsLocalParametrizati
       fun t ↦ (ENNReal.ofReal (fderiv ℝ ψ t).toLinearMap.normDet)⁻¹).restrict T =
         c • volume.restrict T) :
     (weight V).restrict O = c • μHE[k].restrict (S ∩ O) := by
-  have hOm := h.isOpen_target.measurableSet
   have hTm := h.isOpen_source.measurableSet
   set m := (weight V).restrict O
   set w := fun t ↦ (fderiv ℝ ψ t).toLinearMap.normDet
-  have hw0 {t} (ht : t ∈ T) : 0 < w t := h.normDet_pos two_ne_zero ht
   have hwm : Measurable fun t ↦ ENNReal.ofReal (w t) := (measurable_normDet_fderiv ψ).ennreal_ofReal
-  have hmS : ∀ᵐ x ∂m, x ∈ S ∩ O :=
-    (ae_restrict_iff' hOm).2 (hS.mono fun x hx hxO ↦ ⟨hx hxO, hxO⟩)
-  have hρm : AEMeasurable ρ m := h.contDiffOn_retraction.continuousOn.aemeasurable hOm
+  have hmS : ∀ᵐ x ∂m, x ∈ S ∩ O := ae_restrict_mem_inter h.isOpen_target hS
+  have hρm : AEMeasurable ρ m := aemeasurable_retraction h
   -- `n` is the weight in the coordinates `t`, and `ν = w⁻¹ n`.
   set n := m.map ρ
-  have hnT : ∀ᵐ t ∂n, t ∈ T := (ae_map_iff hρm hTm).2 (hmS.mono fun x hx ↦ h.mapsTo_retraction hx.2)
+  have hnT : ∀ᵐ t ∂n, t ∈ T := ae_map_retraction_mem h
   set ν := n.withDensity fun t ↦ (ENNReal.ofReal (w t))⁻¹
   have hn : n = c • (volume.restrict T).withDensity fun t ↦ ENNReal.ofReal (w t) := by
     have hinv : ν.withDensity (fun t ↦ ENNReal.ofReal (w t)) = n := by
       simpa only [Pi.inv_def, inv_inv] using withDensity_inv_same (μ := n) hwm.inv
-        (ae_of_all _ fun t ↦ by simp) (hnT.mono fun t ht ↦ by simpa using hw0 ht)
+        (ae_of_all _ fun t ↦ by simp)
+        (hnT.mono fun t ht ↦ by simpa using h.normDet_pos two_ne_zero ht)
     calc n = n.restrict T := (restrict_eq_self_of_ae_mem hnT).symm
       _ = (c • volume.restrict T).withDensity fun t ↦ ENNReal.ofReal (w t) := by
           conv_lhs => rw [← hinv]
@@ -342,17 +355,13 @@ theorem IsStationary.exists_restrict_weight_eq_smul [IsFiniteMeasureOnCompacts V
     (hOW : O ⊆ W) (hS : ∀ᵐ x ∂weight V, x ∈ O → x ∈ S) :
     ∃ c : ℝ≥0, (weight V).restrict O = c • μHE[k].restrict (S ∩ O) := by
   have hOm := h.isOpen_target.measurableSet
-  have hTm := h.isOpen_source.measurableSet
   set m := (weight V).restrict O
   set w := fun t ↦ (fderiv ℝ ψ t).toLinearMap.normDet
-  have hw0 {t} (ht : t ∈ T) : 0 < w t := h.normDet_pos two_ne_zero ht
   have hwm : Measurable fun t ↦ ENNReal.ofReal (w t) := (measurable_normDet_fderiv ψ).ennreal_ofReal
-  have hmS : ∀ᵐ x ∂m, x ∈ S ∩ O :=
-    (ae_restrict_iff' hOm).2 (hS.mono fun x hx hxO ↦ ⟨hx hxO, hxO⟩)
-  have hρm : AEMeasurable ρ m := h.contDiffOn_retraction.continuousOn.aemeasurable hOm
+  have hρm : AEMeasurable ρ m := aemeasurable_retraction h
   -- `n` is the weight in the coordinates `t`, and `ν = w⁻¹ n`.
   set n := m.map ρ
-  have hnT : ∀ᵐ t ∂n, t ∈ T := (ae_map_iff hρm hTm).2 (hmS.mono fun x hx ↦ h.mapsTo_retraction hx.2)
+  have hnT : ∀ᵐ t ∂n, t ∈ T := ae_map_retraction_mem h
   set ν := n.withDensity fun t ↦ (ENNReal.ofReal (w t))⁻¹
   have hzero (φ : EuclideanSpace ℝ (Fin k) → ℝ) (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
       (hφT : tsupport φ ⊆ T) (v) : ∫ t, fderiv ℝ φ t v ∂ν = 0 := by
@@ -361,13 +370,13 @@ theorem IsStationary.exists_restrict_weight_eq_smul [IsFiniteMeasureOnCompacts V
     calc ∫ t, fderiv ℝ φ t v ∂ν
         = ∫ t, ((ENNReal.ofReal (w t))⁻¹).toReal • fderiv ℝ φ t v ∂n :=
           integral_withDensity_eq_integral_toReal_smul₀ hwm.inv.aemeasurable
-            (hnT.mono fun t ht ↦ by simpa using hw0 ht) _
+            (hnT.mono fun t ht ↦ by simpa using h.normDet_pos two_ne_zero ht) _
       _ = ∫ y in O, ((ENNReal.ofReal (w (ρ y)))⁻¹).toReal • fderiv ℝ φ (ρ y) v ∂weight V :=
           integral_map hρm (hwm.inv.ennreal_toReal.smul hφm).aestronglyMeasurable
       _ = ∫ y in O, (w (ρ y))⁻¹ * fderiv ℝ φ (ρ y) v ∂weight V :=
           setIntegral_congr_fun hOm fun y hy ↦ by
-            simp only [ENNReal.toReal_inv, smul_eq_mul,
-              ENNReal.toReal_ofReal (hw0 (h.mapsTo_retraction hy)).le]
+            have hw : 0 < w (ρ y) := h.normDet_pos two_ne_zero (h.mapsTo_retraction hy)
+            simp only [ENNReal.toReal_inv, smul_eq_mul, ENNReal.toReal_ofReal hw.le]
       _ = 0 := hV.integral_inv_normDet_mul_fderiv_eq_zero h hOW hS hφ hφc hφT v
   obtain ⟨c, hc⟩ := exists_restrict_eq_smul_of_integral_fderiv_eq_zero volume h.isOpen_source hT
     (fun K hK hKT ↦ withDensity_inv_normDet_map_retraction_lt_top h hOW hS hK hKT) hzero
@@ -382,13 +391,12 @@ theorem IsStationary.ae_coe_range_eq_tangentConeAt [IsFiniteMeasureOnCompacts V]
     (hV : IsStationary V) (hS : ∀ x ∈ S, IsEmbeddedSubmanifoldAt 𝓘(ℝ, E) 2 k S x)
     (hVS : ∀ᵐ x ∂weight V, x ∈ S) :
     ∀ᵐ q ∂V, ((q.2 : E →L[ℝ] E).range : Set E) = tangentConeAt ℝ S (q.1 : E) := by
-  obtain ⟨I, ψ, ρ, O, ε, hI, hcover, hψ⟩ := exists_countable_cover_isLocalParametrization hS
+  obtain ⟨I, ψ, ρ, O, ε, -, hI, hcover, -, hψ⟩ := exists_countable_cover_isLocalParametrization hS
   filter_upwards [ae_of_ae_weight hVS, (ae_ball_iff hI).2 fun x hx ↦
     hV.ae_range_eq_range_fderiv (hψ x hx) (hVS.mono fun y hy _ ↦ hy)] with q hqS hq
   obtain ⟨x, hx, hqx⟩ := mem_iUnion₂.1 (hcover hqS)
   have hψq := (hψ x hx).apply_retraction ⟨hqS, hqx⟩
-  rw [hq x hx hqx, (hψ x hx).coe_range_fderiv two_ne_zero ((hψ x hx).mapsTo_retraction hqx)
-    (hψq.symm ▸ hS _ hqS), hψq]
+  rw [hq x hx hqx, (hψ x hx).coe_range_fderiv two_ne_zero ((hψ x hx).mapsTo_retraction hqx), hψq]
 
 /-- **The weight of a stationary varifold carried by a connected `C²` submanifold.** Let `V` be a
 stationary `k`-varifold on `W` whose weight is carried by a preconnected set `S ⊆ W` that is near
@@ -451,7 +459,7 @@ theorem IsStationary.exists_eq_rectifiableVarifold [IsFiniteMeasureOnCompacts V]
     (hVS : ∀ᵐ x ∂weight V, x ∈ S) :
     ∃ c : ℝ≥0, V = rectifiableVarifold k W S fun _ ↦ c := by
   obtain ⟨c, hc⟩ := hV.exists_weight_eq_smul hSc hS hSW hVS
-  obtain ⟨I, ψ, ρ, O, ε, hI, hcover, hψ⟩ := exists_countable_cover_isLocalParametrization hS
+  obtain ⟨I, ψ, ρ, O, ε, -, hI, hcover, -, hψ⟩ := exists_countable_cover_isLocalParametrization hS
   have := hI.to_subtype
   have hU := IsLocalParametrization.iUnion_image_eq (fun x : I ↦ hψ x x.property)
     (by simpa using hcover)

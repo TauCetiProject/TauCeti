@@ -63,34 +63,13 @@ theorem normDet_domRestrict_eq_sqrt_det
       ((A.comp i).adjoint.comp (A.comp i)).det := by
     rw [hGram]
     exact hdet
-  rw [hGramDet, ← (A.comp i).normDet_sq]
-  exact (Real.sqrt_sq (A.toLinearMap.domRestrict S).normDet_nonneg).symm
-
-/-- A linear map `A` that is injective on a finite-dimensional space has a left inverse `L` for
-which `A ∘ L` is the orthogonal projection onto the range of `A`: the Moore–Penrose inverse
-of `A`. -/
-theorem exists_comp_eq_one_and_comp_eq_starProjection_range
-    {𝕜 U V : Type*} [RCLike 𝕜] [NormedAddCommGroup U] [NormedSpace 𝕜 U] [FiniteDimensional 𝕜 U]
-    [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] {A : U →L[𝕜] V} (hA : Function.Injective A) :
-    ∃ L : V →L[𝕜] U, L ∘L A = 1 ∧ A ∘L L = A.range.starProjection := by
-  let e : U ≃L[𝕜] A.range := (LinearEquiv.ofInjective A.toLinearMap hA).toContinuousLinearEquiv
-  have he (u : U) : (e u : V) = A u := rfl
-  refine ⟨(e.symm : A.range →L[𝕜] U) ∘L A.range.orthogonalProjectionOnto, ?_, ?_⟩
-  · ext u
-    simp [← he]
-  · ext v
-    simp [← he]
+  rw [hGramDet]
+  exact normDet_eq_sqrt_det_adjoint_comp_self (A.comp i)
 
 section NormDet
 
 variable {U V : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
-
-/-- The norm determinant is the square root of the Gram determinant `det (B† B)`. -/
-theorem normDet_eq_sqrt_det_adjoint_comp_self (B : U →L[ℝ] V) :
-    B.toLinearMap.normDet = √(B.adjoint ∘L B).det := by
-  rw [← B.normDet_sq]
-  exact (Real.sqrt_sq B.toLinearMap.normDet_nonneg).symm
 
 /-- **The norm determinant is smooth at injective maps.** -/
 theorem contDiffAt_normDet {n : ℕ∞ω} {A : U →L[ℝ] V} (hA : Function.Injective A) :

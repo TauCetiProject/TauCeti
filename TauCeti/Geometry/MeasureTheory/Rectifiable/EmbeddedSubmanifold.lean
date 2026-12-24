@@ -12,7 +12,6 @@ import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Bilipschitz
 import TauCeti.MeasureTheory.Function.AreaFormula.Basic
-import TauCeti.MeasureTheory.Function.Jacobian.Decomposition
 
 /-!
 # Hausdorff measure on an embedded submanifold of a Euclidean space
@@ -40,34 +39,38 @@ open scoped ContDiff ENNReal Manifold
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {r : ℕ∞ω} {k : ℕ} {S N O : Set E} {x : E}
-  {ψ : EuclideanSpace ℝ (Fin k) → E} {ρ : E → EuclideanSpace ℝ (Fin k)}
-  {T s : Set (EuclideanSpace ℝ (Fin k))}
+section Parametrization
+
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [NormedAddCommGroup F]
+  [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] {r : ℕ∞ω} {S O : Set E} {ψ : F → E} {ρ : E → F}
+  {T s : Set F}
 
 /-- The area formula in a local parametrization. -/
-theorem IsLocalParametrization.euclideanHausdorffMeasure_image
+theorem IsLocalParametrization.euclideanHausdorffMeasure_image [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] [MeasurableSpace F] [BorelSpace F]
     (h : IsLocalParametrization ℝ r ψ ρ T O S) (hr : r ≠ 0) (hs : MeasurableSet s) (hsT : s ⊆ T) :
-    μHE[k] (ψ '' s) = ∫⁻ t in s, ENNReal.ofReal (fderiv ℝ ψ t).toLinearMap.normDet := by
-  simpa only [finrank_euclideanSpace_fin] using
-    (lintegral_normDet_fderiv_eq_euclideanHausdorffMeasure_image hs
-      (fun t ht ↦ h.injective_fderiv hr (hsT ht)) (h.injOn.mono hsT)).symm
+    μHE[Module.finrank ℝ F] (ψ '' s) =
+      ∫⁻ t in s, ENNReal.ofReal (fderiv ℝ ψ t).toLinearMap.normDet :=
+  (lintegral_normDet_fderiv_eq_euclideanHausdorffMeasure_image hs
+    (fun _ ht ↦ h.injective_fderiv hr (hsT ht)) (h.injOn.mono hsT)).symm
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The density `normDet (dψ)` of a local parametrization is positive. -/
 theorem IsLocalParametrization.normDet_pos (h : IsLocalParametrization ℝ r ψ ρ T O S)
-    (hr : r ≠ 0) {t : EuclideanSpace ℝ (Fin k)} (ht : t ∈ T) :
-    0 < (fderiv ℝ ψ t).toLinearMap.normDet :=
+    (hr : r ≠ 0) {t : F} (ht : t ∈ T) : 0 < (fderiv ℝ ψ t).toLinearMap.normDet :=
   (LinearMap.normDet_nonneg _).lt_of_ne'
     (((fderiv ℝ ψ t).toLinearMap.normDet_ne_zero_tfae.out 1 5).2 (h.injective_fderiv hr ht))
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The density `normDet (dψ)` of a local parametrization is continuous. -/
 theorem IsLocalParametrization.continuousOn_normDet (h : IsLocalParametrization ℝ r ψ ρ T O S)
     (hr : r ≠ 0) : ContinuousOn (fun t ↦ (fderiv ℝ ψ t).toLinearMap.normDet) T :=
   ContinuousLinearMap.continuous_normDet.comp_continuousOn
     (h.contDiffOn.continuousOn_fderiv_of_isOpen h.isOpen_source
       (ENat.one_le_iff_ne_zero_withTop.2 hr))
+
+end Parametrization
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {r : ℕ∞ω} {k : ℕ} {S N : Set E} {x : E}
 
 /-- **The Hausdorff measure of a submanifold is finite near each of its points.** -/
 theorem IsEmbeddedSubmanifoldAt.exists_mem_nhds_euclideanHausdorffMeasure_inter_lt_top
@@ -87,7 +90,9 @@ theorem IsEmbeddedSubmanifoldAt.exists_mem_nhds_euclideanHausdorffMeasure_inter_
       (isOpen_interior.mem_nhds hxK)), ?_⟩
   refine (measure_mono (t := ψ '' K) fun y (hy : y ∈ S ∩ (O ∩ ρ ⁻¹' interior K)) ↦
     ⟨ρ y, interior_subset hy.2.2, hψ.apply_retraction ⟨hy.1, hy.2.1⟩⟩).trans_lt ?_
-  rw [hψ.euclideanHausdorffMeasure_image hr hK.measurableSet hKT]
+  have harea := hψ.euclideanHausdorffMeasure_image hr hK.measurableSet hKT
+  rw [finrank_euclideanSpace_fin] at harea
+  rw [harea]
   exact (setLIntegral_mono measurable_const fun t ht ↦ ENNReal.ofReal_le_ofReal
     ((le_abs_self _).trans (hC t ht))).trans_lt <| by
       rw [setLIntegral_const]
@@ -102,8 +107,9 @@ theorem IsEmbeddedSubmanifoldAt.euclideanHausdorffMeasure_inter_pos
     (isOpen_ball.measure_pos volume ⟨_, hψ.mapsTo_retraction hxO⟩).ne'
   refine lt_of_lt_of_le ?_ (measure_mono
     (hψ.image_eq.trans_subset (inter_subset_inter_right S hON)))
-  rw [hψ.euclideanHausdorffMeasure_image hr measurableSet_ball Subset.rfl,
-    setLIntegral_pos_iff (measurable_normDet_fderiv ψ).ennreal_ofReal]
+  have harea := hψ.euclideanHausdorffMeasure_image hr measurableSet_ball Subset.rfl
+  rw [finrank_euclideanSpace_fin] at harea
+  rw [harea, setLIntegral_pos_iff (measurable_normDet_fderiv ψ).ennreal_ofReal]
   refine (pos_iff_ne_zero.2 hT).trans_le (measure_mono fun t ht ↦ ⟨?_, ht⟩)
   simpa using hψ.normDet_pos hr ht
 
@@ -112,7 +118,7 @@ theorem measurableSet_of_forall_isEmbeddedSubmanifoldAt {E : Type*} [NormedAddCo
     [NormedSpace ℝ E] [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E] {r : ℕ∞ω}
     {k : ℕ} {S : Set E} (h : ∀ x ∈ S, IsEmbeddedSubmanifoldAt 𝓘(ℝ, E) r k S x) :
     MeasurableSet S := by
-  obtain ⟨I, ψ, ρ, O, ε, hI, hS, hψ⟩ := exists_countable_cover_isLocalParametrization h
+  obtain ⟨I, ψ, ρ, O, ε, -, hI, hS, -, hψ⟩ := exists_countable_cover_isLocalParametrization h
   rw [← inter_eq_left.2 hS, inter_iUnion₂]
   refine .biUnion hI fun x hx ↦ ?_
   -- `S ∩ O x` is the zero set of `y ↦ y - ψ x (ρ x y)` in `O x`, so it is closed in `O x`.
@@ -125,15 +131,14 @@ theorem measurableSet_of_forall_isEmbeddedSubmanifoldAt {E : Type*} [NormedAddCo
   ext y
   simp only [mem_inter_iff, Set.mem_sdiff, mem_preimage, mem_compl_iff, mem_singleton_iff, not_and,
     not_not, sub_eq_zero]
-  refine ⟨fun hy ↦ ⟨hy.2, fun _ ↦ ((hψ x hx).apply_retraction hy).symm⟩, fun hy ↦ ?_⟩
-  rw [hy.2 hy.1]
-  exact (hψ x hx).apply_mem ((hψ x hx).mapsTo_retraction hy.1)
+  exact ⟨fun hy ↦ ⟨hy.2, fun _ ↦ (((hψ x hx).mem_iff hy.2).1 hy.1).symm⟩,
+    fun hy ↦ ⟨((hψ x hx).mem_iff hy.1).2 (hy.2 hy.1).symm, hy.1⟩⟩
 
 /-- A set that is a `k`-dimensional embedded submanifold near each of its points is countably
 `k`-rectifiable. -/
 theorem countablyRectifiable_of_forall_isEmbeddedSubmanifoldAt (hr : r ≠ 0)
     (h : ∀ x ∈ S, IsEmbeddedSubmanifoldAt 𝓘(ℝ, E) r k S x) : CountablyRectifiable k S := by
-  obtain ⟨I, ψ, ρ, O, ε, hI, hS, hψ⟩ := exists_countable_cover_isLocalParametrization h
+  obtain ⟨I, ψ, ρ, O, ε, -, hI, hS, -, hψ⟩ := exists_countable_cover_isLocalParametrization h
   have := hI.to_subtype
   rw [← IsLocalParametrization.iUnion_image_eq (fun x : I ↦ hψ x x.property) (by simpa using hS)]
   exact .iUnion fun x ↦ .of_hasFDerivWithinAt fun t ht ↦
