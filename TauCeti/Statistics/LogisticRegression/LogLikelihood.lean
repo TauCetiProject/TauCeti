@@ -51,7 +51,8 @@ space (complete, for the gradient), which also covers the span of the sample poi
   sample points span the space.
 * `TauCeti.tendsto_logisticLogLikelihood_smul_atTop`: along a completely separating direction,
   `ℓ` tends to `0`.
-* `TauCeti.logisticLogLikelihood_le_neg_log_two`: without complete separation, `ℓ ≤ -log 2`.
+* `TauCeti.logisticLogLikelihood_le_neg_log_two`: if `w` misclassifies or is undecided on some
+  sample point, `ℓ(w) ≤ -log 2`; so without complete separation, `ℓ ≤ -log 2`.
 * `TauCeti.sSup_range_logisticLogLikelihood_eq_zero_iff`: the supremum of `ℓ` is `0` exactly
   under complete separation.
 * `TauCeti.hasFDerivAt_logisticLogLikelihood`: the derivative of `ℓ` at `w` is the inner product
@@ -196,27 +197,26 @@ theorem tendsto_logisticLogLikelihood_smul_atTop (z : κ → E × Bool) {b : E}
     simpa using ((tendsto_exp_atBot.comp hlin).const_add 1).log (by norm_num)
   simpa [logisticLogLikelihood_def] using (tendsto_finsetSum Finset.univ fun i _ => hterm i).neg
 
-/-- If no direction separates the sample completely, the logistic log-likelihood never exceeds
-`-log 2`, the log-likelihood of a single point on which the model is undecided. -/
-theorem logisticLogLikelihood_le_neg_log_two (z : κ → E × Bool)
-    (h : ¬∃ b : E, ∀ i, 0 < labelSign (z i).2 * ⟪b, (z i).1⟫) (w : E) :
+/-- If `w` misclassifies some sample point, or is undecided on it, `yᵢ ⟪w, xᵢ⟫ ≤ 0`, the logistic
+log-likelihood at `w` is at most `-log 2`, the log-likelihood of a single point on which the
+model is undecided. In particular `ℓ ≤ -log 2` everywhere when no direction separates the sample
+completely. -/
+theorem logisticLogLikelihood_le_neg_log_two (z : κ → E × Bool) {w : E} {i : κ}
+    (h : labelSign (z i).2 * ⟪w, (z i).1⟫ ≤ 0) :
     logisticLogLikelihood z w ≤ -log 2 := by
-  -- If `ℓ(w) > -log 2`, each of the nonnegative terms is below `log 2`, so `w` separates.
-  refine le_of_not_gt fun hw => h ⟨w, fun i => ?_⟩
-  set f : κ → ℝ := fun i => log (1 + exp (-(labelSign (z i).2 * ⟪w, (z i).1⟫)))
-  have hf : ∀ i, 0 ≤ f i := fun i => log_nonneg (by linarith [exp_pos (-(labelSign (z i).2 *
-    ⟪w, (z i).1⟫))])
-  have hlt : f i < log 2 := by
-    have := Finset.single_le_sum (fun j _ => hf j) (Finset.mem_univ i)
-    rw [logisticLogLikelihood_def] at hw
-    linarith
-  rw [log_lt_log_iff (by positivity) two_pos] at hlt
-  have hexp : exp (-(labelSign (z i).2 * ⟪w, (z i).1⟫)) < 1 := by linarith
-  rwa [exp_lt_one_iff, neg_lt_zero] at hexp
+  -- The `i`-th term is at least `log 2`, and the other terms are nonnegative.
+  set f : κ → ℝ := fun j => log (1 + exp (-(labelSign (z j).2 * ⟪w, (z j).1⟫)))
+  have hf : ∀ j, 0 ≤ f j := fun j => log_nonneg (by linarith [exp_pos (-(labelSign (z j).2 *
+    ⟪w, (z j).1⟫))])
+  have hi : log 2 ≤ f i := log_le_log two_pos (by linarith [one_le_exp (neg_nonneg.2 h)])
+  have := Finset.single_le_sum (fun j _ => hf j) (Finset.mem_univ i)
+  rw [logisticLogLikelihood_def]
+  linarith
 
 /-- **Complete separation.** The supremum of the logistic log-likelihood is `0` exactly when some
-direction `b` separates the sample completely, `0 < yᵢ ⟪b, xᵢ⟫` for every `i`. Otherwise it is at
-most `-log 2` (`TauCeti.logisticLogLikelihood_le_neg_log_two`). -/
+direction `b` separates the sample completely, `0 < yᵢ ⟪b, xᵢ⟫` for every `i`. Otherwise every `w`
+fails on some sample point, so the supremum is at most `-log 2`
+(`TauCeti.logisticLogLikelihood_le_neg_log_two`). -/
 theorem sSup_range_logisticLogLikelihood_eq_zero_iff (z : κ → E × Bool) :
     sSup (range (logisticLogLikelihood z)) = 0 ↔
       ∃ b : E, ∀ i, 0 < labelSign (z i).2 * ⟪b, (z i).1⟫ := by
@@ -225,7 +225,8 @@ theorem sSup_range_logisticLogLikelihood_eq_zero_iff (z : κ → E × Bool) :
     have hle : sSup (range (logisticLogLikelihood z)) ≤ -log 2 :=
       csSup_le (range_nonempty _) <| by
         rintro _ ⟨w, rfl⟩
-        exact logisticLogLikelihood_le_neg_log_two z h w
+        obtain ⟨i, hi⟩ := not_forall.1 (not_exists.1 h w)
+        exact logisticLogLikelihood_le_neg_log_two z (not_lt.1 hi)
     linarith [log_pos (one_lt_two (α := ℝ))]
   · rw [sSup_range]
     exact iSup_eq_of_forall_le_of_tendsto (F := Filter.map (fun t : ℝ => t • b) Filter.atTop)
