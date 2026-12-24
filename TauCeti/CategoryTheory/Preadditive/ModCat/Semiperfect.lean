@@ -33,11 +33,10 @@ module `Hom(-, X)`, so this is a statement about the finitely generated projecti
   (`TauCeti.ModCat.isSemiperfectCategory_tfae`).
 
 For the second characterization, a finitely generated projective module is a retract of a finite
-sum of representables, hence of a finite biproduct of modules with local endomorphism rings, and
-such retracts are again finite biproducts of modules with local endomorphism rings
-(`TauCeti.exists_iso_biproduct_of_retract`, as idempotents split in `Mod C`). When the
-representables have local endomorphism rings, `TauCeti.exists_iso_biproduct_comp_of_retract`
-expresses every finitely generated projective module as a finite sum of representables.
+sum of representables. Over a semiperfect category each representable decomposes into modules
+with local endomorphism rings. By `TauCeti.exists_iso_biproduct_comp_of_retract`, the retract
+is a finite biproduct of terms from these decompositions. When the representables themselves
+have local endomorphism rings, the same theorem gives a finite sum of representables directly.
 For the third, a finitely generated module whose simple quotients have projective covers has
 a projective cover by a finite biproduct of modules with local endomorphism rings
 (`TauCeti.ModCat.exists_isEssentialEpi_biproduct_of_isCompactElement_top`). Applied to a
@@ -105,9 +104,11 @@ theorem isSemiperfectCategory_iff_isKrullSchmidt_proj :
     obtain ⟨U, hU, ⟨r⟩⟩ := proj_iff_exists_retract_finiteFree.1 hF
     obtain ⟨m, Y, ⟨e⟩⟩ := isFiniteFree_iff_exists_iso_biproduct.1 hU
     choose n Q _ hQ φ using fun j ↦ isSemiperfectCategory_iff_forall_exists_iso_biproduct.1 h (Y j)
-    exact exists_iso_biproduct_of_retract (fun p : Σ j, Fin (n j) ↦ Q p.1 p.2)
-      (fun p ↦ hQ p.1 p.2) (r.trans (Retract.ofIso
+    obtain ⟨k, σ, ψ⟩ := exists_iso_biproduct_comp_of_retract
+      (fun p : Σ j, Fin (n j) ↦ Q p.1 p.2) (fun p ↦ hQ p.1 p.2)
+      (r.trans (Retract.ofIso
         (e ≪≫ biproduct.mapIso (fun j ↦ (φ j).some) ≪≫ biproductBiproductIso _ _)))
+    exact ⟨k, fun i ↦ Q (σ i).1 (σ i).2, fun i ↦ hQ (σ i).1 (σ i).2, ψ⟩
   · have := IsKrullSchmidt.isSemiperfectRing_end ((projYoneda C).obj X)
     exact ((Functor.FullyFaithful.ofFullyFaithful (projYoneda C)).ringEquivEnd
       X).symm.isSemiperfectRing
