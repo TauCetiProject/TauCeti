@@ -39,6 +39,8 @@ the parameter, which have derivative `1`, preserve it for every `C`. Reversing t
   `TauCeti.Manifold.IsPiecewiseC1CurveWithVelocityIn.trans` and
   `TauCeti.Manifold.IsPiecewiseC1CurveWithVelocityIn.if_le`: restriction and concatenation.
 * `TauCeti.Manifold.isPiecewiseC1CurveWithVelocityIn_comp_neg_iff`: reversal.
+* `TauCeti.Manifold.IsPiecewiseC1CurveWithVelocityIn.comp_of_derivWithin_smul_mem`: changes of
+  parameter whose one-sided derivatives scale `C` into `C'`, for arbitrary sets `C` and `C'`.
 * `TauCeti.Manifold.isPiecewiseC1CurveWithVelocityIn_comp_iff`: invariance under changes of
   parameter.
 * `TauCeti.Manifold.isPiecewiseC1CurveWithVelocityIn_comp_add_right_iff`: invariance under
@@ -191,14 +193,16 @@ theorem comp_neg (h : IsPiecewiseC1CurveWithVelocityIn C γ a b)
     rw [curveVelocityLiftWithin_apply, hv]
     exact hC _ _ hmem
 
-/-- **Changes of parameter.** If `C` is closed under multiplication by positive scalars, then
-composing a curve with velocities in `C` with an increasing piecewise `C¹` change of parameter gives
-a curve with velocities in `C`. -/
-theorem comp (h : IsPiecewiseC1CurveWithVelocityIn C γ (φ c) (φ d))
+/-- **Changes of parameter, for arbitrary velocity sets.** Let `φ` be an increasing piecewise `C¹`
+change of parameter. If multiplication by each one-sided derivative of `φ` maps `C` into `C'`, then
+composing a curve with velocities in `C` with `φ` gives a curve with velocities in `C'`. -/
+theorem comp_of_derivWithin_smul_mem (h : IsPiecewiseC1CurveWithVelocityIn C γ (φ c) (φ d))
     (hφ : IsPiecewiseC1Reparam φ c d)
-    (hC : ∀ (x : M) (v : TangentSpace I x) (r : ℝ), 0 < r →
-      TotalSpace.mk' E x v ∈ C → TotalSpace.mk' E x (r • v) ∈ C) :
-    IsPiecewiseC1CurveWithVelocityIn C (γ ∘ φ) c d := by
+    (hright : ∀ t ∈ Ico c d, ∀ (x : M) (v : TangentSpace I x),
+      TotalSpace.mk' E x v ∈ C → TotalSpace.mk' E x (derivWithin φ (Ici t) t • v) ∈ C')
+    (hleft : ∀ t ∈ Ioc c d, ∀ (x : M) (v : TangentSpace I x),
+      TotalSpace.mk' E x v ∈ C → TotalSpace.mk' E x (derivWithin φ (Iic t) t • v) ∈ C') :
+    IsPiecewiseC1CurveWithVelocityIn C' (γ ∘ φ) c d := by
   refine isPiecewiseC1CurveWithVelocityIn_iff_Icc.2 ⟨h.isPiecewiseContMDiffOn.comp_strictMonoOn
       hφ.isPiecewiseContMDiffOn hφ.strictMonoOn,
     fun t ht ↦ ?_, fun t ht ↦ ?_⟩
@@ -210,7 +214,7 @@ theorem comp (h : IsPiecewiseC1CurveWithVelocityIn C γ (φ c) (φ d))
       (hφ.strictMonoOn.monotoneOn.mapsTo_Icc_Ici (Ico_subset_Icc_self ht))
       (h.isPiecewiseContMDiffOn.mdifferentiableWithinAt_Ici one_ne_zero ht')
       (uniqueDiffOn_Icc ht.2 t (left_mem_Icc.2 ht.2.le))]
-    exact hC _ _ _ (hφ.derivWithin_Ici_pos t ht) hmem
+    exact hright t ht _ _ hmem
   · have ht' := hφ.strictMonoOn.mapsTo_Ioc ht
     have hmem := h.left_mem _ ht'
     rw [curveVelocityLiftWithin_apply] at hmem
@@ -219,7 +223,19 @@ theorem comp (h : IsPiecewiseC1CurveWithVelocityIn C γ (φ c) (φ d))
       (hφ.strictMonoOn.monotoneOn.mapsTo_Icc_Iic (Ioc_subset_Icc_self ht))
       (h.isPiecewiseContMDiffOn.mdifferentiableWithinAt_Iic one_ne_zero ht')
       (uniqueDiffOn_Icc ht.1 t (right_mem_Icc.2 ht.1.le))]
-    exact hC _ _ _ (hφ.derivWithin_Iic_pos t ht) hmem
+    exact hleft t ht _ _ hmem
+
+/-- **Changes of parameter.** If `C` is closed under multiplication by positive scalars, then
+composing a curve with velocities in `C` with an increasing piecewise `C¹` change of parameter gives
+a curve with velocities in `C`. -/
+theorem comp (h : IsPiecewiseC1CurveWithVelocityIn C γ (φ c) (φ d))
+    (hφ : IsPiecewiseC1Reparam φ c d)
+    (hC : ∀ (x : M) (v : TangentSpace I x) (r : ℝ), 0 < r →
+      TotalSpace.mk' E x v ∈ C → TotalSpace.mk' E x (r • v) ∈ C) :
+    IsPiecewiseC1CurveWithVelocityIn C (γ ∘ φ) c d :=
+  h.comp_of_derivWithin_smul_mem hφ
+    (fun t ht x v ↦ hC x v _ (hφ.derivWithin_Ici_pos t ht))
+    fun t ht x v ↦ hC x v _ (hφ.derivWithin_Iic_pos t ht)
 
 /-- **Translation of the parameter.** A translation has derivative `1`, so translating the parameter
 of a curve with velocities in `C` gives a curve with velocities in `C`, whatever `C` is. -/
@@ -228,32 +244,10 @@ theorem comp_add_right (h : IsPiecewiseC1CurveWithVelocityIn C γ (a + c) (b + c
   have hφ : IsPiecewiseC1Reparam (fun t ↦ t + c) a b := by
     simpa only [one_mul] using IsPiecewiseC1Reparam.const_mul_add_const one_pos c
       (lt_of_add_lt_add_right h.lt)
-  refine ⟨h.isPiecewiseContMDiffOn.comp_strictMonoOn hφ.isPiecewiseContMDiffOn hφ.strictMonoOn,
-    fun t ht ↦ ?_, fun t ht ↦ ?_⟩
-  · have ht' : t + c ∈ Ico (a + c) (b + c) := ⟨by linarith [ht.1], by linarith [ht.2]⟩
-    have hv : curveVelocityWithin I (fun s ↦ γ (s + c)) (Ici t) t =
-        curveVelocityWithin I γ (Ici (t + c)) (t + c) := by
-      simpa only [one_smul, Function.comp_def] using curveVelocityWithin_comp
-        ((hasDerivAt_id' t).add_const c).hasDerivWithinAt
-        (s := Ici (t + c)) (fun s hs ↦ mem_Ici.2 (by linarith [mem_Ici.1 hs]))
-        (h.isPiecewiseContMDiffOn.mdifferentiableWithinAt_Ici one_ne_zero ht')
-        (uniqueDiffWithinAt_Ici t)
-    have hmem := h.right_mem _ ht'
-    rw [curveVelocityLiftWithin_apply] at hmem
-    rw [curveVelocityLiftWithin_apply, hv]
-    exact hmem
-  · have ht' : t + c ∈ Ioc (a + c) (b + c) := ⟨by linarith [ht.1], by linarith [ht.2]⟩
-    have hv : curveVelocityWithin I (fun s ↦ γ (s + c)) (Iic t) t =
-        curveVelocityWithin I γ (Iic (t + c)) (t + c) := by
-      simpa only [one_smul, Function.comp_def] using curveVelocityWithin_comp
-        ((hasDerivAt_id' t).add_const c).hasDerivWithinAt
-        (s := Iic (t + c)) (fun s hs ↦ mem_Iic.2 (by linarith [mem_Iic.1 hs]))
-        (h.isPiecewiseContMDiffOn.mdifferentiableWithinAt_Iic one_ne_zero ht')
-        (uniqueDiffWithinAt_Iic t)
-    have hmem := h.left_mem _ ht'
-    rw [curveVelocityLiftWithin_apply] at hmem
-    rw [curveVelocityLiftWithin_apply, hv]
-    exact hmem
+  have hd (t : ℝ) : HasDerivAt (fun t ↦ t + c) 1 t := (hasDerivAt_id' t).add_const c
+  refine h.comp_of_derivWithin_smul_mem hφ (fun t _ x v hv ↦ ?_) fun t _ x v hv ↦ ?_
+  · rwa [(hd t).hasDerivWithinAt.derivWithin (uniqueDiffWithinAt_Ici t), one_smul]
+  · rwa [(hd t).hasDerivWithinAt.derivWithin (uniqueDiffWithinAt_Iic t), one_smul]
 
 variable
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']

@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 public import TauCeti.Geometry.Manifold.PiecewisePath.Velocity
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Geometry.Manifold.Curve.IntervalReparametrization
 import TauCeti.Order.Interval.Set.Piecewise
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
@@ -45,6 +46,8 @@ Translations of the parameter preserve it for every `C`.
   `TauCeti.Manifold.IsLipschitzCurveWithVelocityIn.trans` and
   `TauCeti.Manifold.IsLipschitzCurveWithVelocityIn.if_le`: restriction and concatenation.
 * `TauCeti.Manifold.isLipschitzCurveWithVelocityIn_comp_neg_iff`: reversal.
+* `TauCeti.Manifold.IsLipschitzCurveWithVelocityIn.comp_of_ae_deriv_smul_mem`: changes of parameter
+  whose derivatives scale `C` into `C'`, for arbitrary sets `C` and `C'`.
 * `TauCeti.Manifold.isLipschitzCurveWithVelocityIn_comp_iff`: invariance under changes of parameter.
 * `TauCeti.Manifold.isLipschitzCurveWithVelocityIn_comp_add_right_iff`: invariance under
   translations of the parameter, for any `C`.
@@ -121,6 +124,23 @@ theorem if_le (hγ : IsLipschitzCurveWithVelocityIn C γ a b)
   (hγ.congr fun _ ht ↦ ite_eq_left ht.2).trans
     (hδ.congr ((eqOn_ite_le_Ici hb).mono Icc_subset_Ici_self))
 
+/-- **Changes of parameter, for arbitrary velocity sets.** Let `φ` be an increasing bi-Lipschitz
+change of parameter. If multiplication by almost every derivative of `φ` maps `C` into `C'`, then
+composing a curve with velocities in `C` with `φ` gives a curve with velocities in `C'`. -/
+theorem comp_of_ae_deriv_smul_mem (h : IsLipschitzCurveWithVelocityIn C γ (φ c) (φ d))
+    (hφ : IsIncreasingBiLipschitzOn φ c d)
+    (hC : ∀ᵐ t ∂volume.restrict (Icc c d), ∀ (x : M) (v : TangentSpace I x),
+      TotalSpace.mk' E x v ∈ C → TotalSpace.mk' E x (deriv φ t • v) ∈ C') :
+    IsLipschitzCurveWithVelocityIn C' (γ ∘ φ) c d := by
+  obtain ⟨K, hK⟩ := hφ.exists_lipschitzOnWith
+  refine ⟨hφ.lt, h.isLocallyLipschitzCurveOn.comp hK.locallyLipschitzOn
+    hφ.bijOn.mapsTo, ?_⟩
+  filter_upwards [hφ.ae_comp h.ae_mem, hφ.ae_hasDerivAt, hC] with t ⟨hd, hv⟩ ⟨hφt, _⟩ hCt
+  refine ⟨hd.comp t hφt.differentiableAt.mdifferentiableAt, ?_⟩
+  rw [curveVelocityLift_apply] at hv ⊢
+  rw [curveVelocity_comp hφt hd]
+  exact hCt _ _ hv
+
 /-- **Changes of parameter.** If `C` is closed under multiplication by positive scalars, then
 composing a curve with velocities in `C` with an increasing bi-Lipschitz change of parameter gives a
 curve with velocities in `C`. -/
@@ -128,15 +148,8 @@ theorem comp (h : IsLipschitzCurveWithVelocityIn C γ (φ c) (φ d))
     (hφ : IsIncreasingBiLipschitzOn φ c d)
     (hC : ∀ (x : M) (v : TangentSpace I x) (r : ℝ), 0 < r →
       TotalSpace.mk' E x v ∈ C → TotalSpace.mk' E x (r • v) ∈ C) :
-    IsLipschitzCurveWithVelocityIn C (γ ∘ φ) c d := by
-  obtain ⟨K, hK⟩ := hφ.exists_lipschitzOnWith
-  refine ⟨hφ.lt, h.isLocallyLipschitzCurveOn.comp hK.locallyLipschitzOn
-    hφ.bijOn.mapsTo, ?_⟩
-  filter_upwards [hφ.ae_comp h.ae_mem, hφ.ae_hasDerivAt] with t ⟨hd, hv⟩ ⟨hφt, hpos⟩
-  refine ⟨hd.comp t hφt.differentiableAt.mdifferentiableAt, ?_⟩
-  rw [curveVelocityLift_apply] at hv ⊢
-  rw [curveVelocity_comp hφt hd]
-  exact hC _ _ _ hpos hv
+    IsLipschitzCurveWithVelocityIn C (γ ∘ φ) c d :=
+  h.comp_of_ae_deriv_smul_mem hφ <| hφ.ae_hasDerivAt.mono fun _ ht x v ↦ hC x v _ ht.2
 
 /-- **Reversal.** If `C'` contains the negatives of the vectors of `C`, then reversing a curve with
 velocities in `C` gives a curve with velocities in `C'`. -/
@@ -166,18 +179,11 @@ theorem comp_neg (h : IsLipschitzCurveWithVelocityIn C γ a b)
 of a curve with velocities in `C` gives a curve with velocities in `C`, whatever `C` is. -/
 theorem comp_add_right (h : IsLipschitzCurveWithVelocityIn C γ (a + c) (b + c)) :
     IsLipschitzCurveWithVelocityIn C (fun t ↦ γ (t + c)) a b := by
-  have hmaps : MapsTo (fun t : ℝ ↦ t + c) (Icc a b) (Icc (a + c) (b + c)) := fun t ht ↦
-    ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  refine ⟨lt_of_add_lt_add_right h.lt, h.isLocallyLipschitzCurveOn.comp
-    (isometry_add_right c).lipschitzWith.locallyLipschitz.locallyLipschitzOn hmaps, ?_⟩
-  have hae := h.ae_mem
-  rw [ae_restrict_iff' measurableSet_Icc] at hae ⊢
-  have hadd := (measurePreserving_add_right (volume : Measure ℝ) c).quasiMeasurePreserving
-  filter_upwards [hadd.ae hae] with t ht hmem
-  obtain ⟨hd, hv⟩ := ht (hmaps hmem)
-  refine ⟨mdifferentiableAt_comp_add_right_iff.2 hd, ?_⟩
-  rw [curveVelocityLift_apply] at hv ⊢
-  rwa [curveVelocity_comp_add_right]
+  have hφ : IsPiecewiseC1Reparam (fun t ↦ t + c) a b := by
+    simpa only [one_mul] using IsPiecewiseC1Reparam.const_mul_add_const one_pos c
+      (lt_of_add_lt_add_right h.lt)
+  refine h.comp_of_ae_deriv_smul_mem hφ.isIncreasingBiLipschitzOn (.of_forall fun t x v hv ↦ ?_)
+  rwa [((hasDerivAt_id' t).add_const c).deriv, one_smul]
 
 /-- The image of a curve with velocities in `C` under a `C¹` map whose differential maps `C` into
 `D` has velocities in `D`. -/

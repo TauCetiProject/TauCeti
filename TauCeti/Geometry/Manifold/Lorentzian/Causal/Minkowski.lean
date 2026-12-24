@@ -19,7 +19,7 @@ cone `J⁺(p) = {q | ‖q.2 - p.2‖ ≤ q.1 - p.1}`; the pasts are the reflecte
 reach every point of these cones. Conversely, along a causal curve the displacement in space is at
 most the displacement in time, and along a timelike curve it is strictly smaller
 (`TauCeti.Manifold.norm_snd_sub_le_of_isFutureCausalCurve_minkowskiTimeOrientation` and
-`TauCeti.Manifold.norm_snd_sub_lt_of_isFutureTimelikeCurve_minkowskiTimeOrientation`).
+`TauCeti.Manifold.norm_snd_sub_lt_of_isFutureTimelikeLipschitzCurve_minkowskiTimeOrientation`).
 
 ## Main results
 
@@ -49,7 +49,8 @@ theorem chronologicalFuture_minkowskiTimeOrientation (p : ℝ × E) :
   rw [mem_chronologicalFuture_iff]
   refine ⟨?_, fun hq ↦ ?_⟩
   · rintro ⟨γ, a, b, rfl, rfl, h⟩
-    exact norm_snd_sub_lt_of_isFutureTimelikeCurve_minkowskiTimeOrientation h
+    exact norm_snd_sub_lt_of_isFutureTimelikeLipschitzCurve_minkowskiTimeOrientation
+      h.isFutureTimelikeLipschitzCurve
   · have h := (isFutureTimelikeCurve_minkowskiTimeOrientation_add_smul_iff (k := k) zero_lt_one p
       (q - p)).2 (by simpa using hq)
     simpa [mem_chronologicalFuture_iff] using h.mem_chronologicalFuture
