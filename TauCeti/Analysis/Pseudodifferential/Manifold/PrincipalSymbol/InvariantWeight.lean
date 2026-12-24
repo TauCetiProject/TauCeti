@@ -17,10 +17,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Cotangent
 Let a compact Lie group `G` act smoothly on a manifold `M` modelled on `ℝⁿ`. Its elements act on
 the cotangent bundle, `g` carrying the covector `ξ ∘ dg` at `g⁻¹x` to the covector `ξ` at `x`, for
 `dg` the differential at `g⁻¹x` of the translation by `g`. This file shows that for every real
-`r ≠ 0` there is a smooth function on the cotangent bundle, positively homogeneous of degree `r` and
-positive at nonzero covectors, which is invariant under this action
+`r ≠ 0` there is a function on the cotangent bundle, smooth away from the zero section, positively
+homogeneous of degree `r` and positive at nonzero covectors, which is invariant under this action
 (`TauCeti.exists_mem_homogeneousCotangentSymbols_invariant`): the power `|ξ| ^ r` of the length of
-covectors for a `G`-invariant Riemannian metric.
+covectors for a `G`-invariant Riemannian metric, with value `0` at the zero covectors.
 
 Such functions are the weights with which symbols of equivariant operators are cut off and
 normalized. The conic cutoff `χ(q₁ / (q₁ + q₂))` on a product `M₁ × M₂`
@@ -56,9 +56,9 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 /-- **Invariant positive homogeneous functions on the cotangent bundle.** Let a compact group `G`
 that is a smooth manifold act smoothly on a σ-compact Hausdorff manifold `M` modelled on `ℝⁿ`, and
-let `r ≠ 0`. There is a smooth function `q` on the cotangent bundle of `M`, positively homogeneous
-of degree `r` and positive at nonzero covectors, with `q(g⁻¹x, ξ ∘ dg) = q(x, ξ)` for all `g ∈ G`
-and every covector `ξ` at `x`. -/
+let `r ≠ 0`. There is a function `q` on the cotangent bundle of `M`, smooth away from the zero
+section and `0` on it, positively homogeneous of degree `r` and positive at nonzero covectors, with
+`q(g⁻¹x, ξ ∘ dg) = q(x, ξ)` for all `g ∈ G` and every covector `ξ` at `x`. -/
 theorem exists_mem_homogeneousCotangentSymbols_invariant (J : ModelWithCorners ℝ E' H')
     (G : Type*) [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] [T2Space G]
     [ChartedSpace H' G] [IsManifold J ∞ G] [MulAction G M]
