@@ -53,6 +53,8 @@ posterior. The proposal `r` may vanish where `p` does not.
 
 * `MeasureTheory.Measure.iwElbo_one`: for a probability measure `q`, `L_1` is the evidence lower
   bound of the proposal.
+* `MeasureTheory.Measure.iwElbo_eq_log_of_isWeight_ae_eq`: a weight that is almost everywhere the
+  constant `c` makes every bound `L_k` with `k ≥ 1` equal to `log c`.
 * `MeasureTheory.Measure.elbo_add_toReal_klDiv_eq_log`: the evidence lower bound identity.
 * `MeasureTheory.Measure.elbo_le_log`: the evidence lower bound lies below the log-evidence.
 * `MeasureTheory.Measure.elbo_eq_log_iff`: equality holds exactly at the posterior.
@@ -151,6 +153,17 @@ theorem iwElbo_one (p q : Measure Z) [IsProbabilityMeasure q] : iwElbo p q 1 = e
   have h := (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ q) 0).hasLaw.integral_comp
     (f := fun z ↦ Real.log (isWeight p q z)) (measurable_isWeight p q).log.aestronglyMeasurable
   simpa [iwElbo_def, elbo_def, isEstimator_one] using h
+
+/-- If the importance weight is `q`-almost everywhere the constant `c`, every importance-weighted
+bound `L_k` with `k ≥ 1` is `log c`: almost surely the average of the first `k` weights is `c`. -/
+theorem iwElbo_eq_log_of_isWeight_ae_eq {p q : Measure Z} [IsProbabilityMeasure q] {c : ℝ}
+    (hw : isWeight p q =ᵐ[q] fun _ ↦ c) {k : ℕ} (hk : k ≠ 0) : iwElbo p q k = Real.log c := by
+  have h (i : ℕ) := (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ q) i).hasLaw
+  rw [iwElbo_def, integral_congr_ae (g := fun _ ↦ Real.log c), integral_const, probReal_univ,
+    one_smul]
+  filter_upwards [ae_all_iff.2 fun i ↦ (h i).ae hw] with ω hω
+  rw [isEstimator_one, Finset.sum_congr rfl fun i _ ↦ hω i, sum_const, card_range, nsmul_eq_mul,
+    inv_mul_cancel_left₀ (Nat.cast_ne_zero.2 hk)]
 
 section Identity
 
