@@ -530,6 +530,13 @@ theorem clmApply_zero (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x �
   ext x
   simp
 
+@[simp]
+theorem clmApply_const_smul (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) (c : 𝕜)
+    (s : Cₛ^n⟮I; F₁, V₁⟯) :
+    φ.clmApply (c • s) = c • φ.clmApply s := by
+  ext x
+  simp
+
 /-- The identity bundle map fixes every section. -/
 @[simp]
 theorem clmId_clmApply [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul 𝕜 (V₁ x)]

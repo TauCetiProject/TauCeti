@@ -19,7 +19,12 @@ A morphism of Lie algebroids `A₁ → A₂` over the identity of the base `M` i
 smooth sections, `φ [a, b]₁ = [φ a, φ b]₂` (`TauCeti.LieAlgebroid.Hom`). Morphisms compose and
 have identities, and the anchor of every Lie algebroid is a morphism to the tangent algebroid
 (`TauCeti.LieAlgebroid.anchorHom`). On sections a morphism is a morphism of Lie–Rinehart algebras
-over the identity of `C^∞(M)` (`TauCeti.LieAlgebroid.Hom.toLieRinehartHom`).
+over the identity of `C^∞(M)` (`TauCeti.LieAlgebroid.Hom.toLieRinehartHom`). A fibrewise injective
+bundle map `φ : V₁ → V₂` into a Lie algebroid `A`, together with an operation on the sections of
+`V₁` that `φ` carries to the bracket of `A`, induces a Lie algebroid structure on `V₁`
+(`TauCeti.LieAlgebroid.ofInjective`) for which `φ` is a morphism
+(`TauCeti.LieAlgebroid.ofInjectiveHom`), and this is the only structure with that property
+(`TauCeti.LieAlgebroid.eq_ofInjective_of_toBundleMap_eq`).
 
 Pulling back cochains along a morphism commutes with the Chevalley–Eilenberg differentials
 (`TauCeti.LieAlgebroid.Hom.extDeriv_compContinuousLinearMap`). Conversely, a smooth bundle map over
@@ -207,6 +212,67 @@ theorem coe_toLieRinehartHom_comp [ContMDiffVectorBundle ∞ F₃ V₃ I] (ψ : 
 end LieRinehart
 
 end Hom
+
+section OfInjective
+
+variable (A : LieAlgebroid I F₂ V₂) (φ : Cₛ^∞⟮I; F₁ →L[ℝ] F₂, fun x ↦ V₁ x →L[ℝ] V₂ x⟯)
+  (hφ : ∀ x, Function.Injective (φ x)) (br : Cₛ^∞⟮I; F₁, V₁⟯ → Cₛ^∞⟮I; F₁, V₁⟯ → Cₛ^∞⟮I; F₁, V₁⟯)
+  (h : ∀ a b, φ.clmApply (br a b) = A.bracket (φ.clmApply a) (φ.clmApply b))
+
+/-- The Lie algebroid structure on `V₁` induced by a fibrewise injective bundle map `φ : V₁ → V₂`
+into a Lie algebroid `A` and an operation `br` on the smooth sections of `V₁` that `φ` maps to the
+bracket of `A`: the anchor is the anchor of `A` composed with `φ`, and the bracket is `br`. Then
+`φ` is a morphism of Lie algebroids (`TauCeti.LieAlgebroid.ofInjectiveHom`). -/
+def ofInjective : LieAlgebroid I F₁ V₁ :=
+  have hinj : Function.Injective φ.clmApply := fun a b hab ↦
+    ContMDiffSection.ext fun x ↦ hφ x <| by simpa using congr($hab x)
+  { anchor := A.anchor.clmComp φ
+    bracket := LinearMap.mk₂ ℝ br (fun _ _ _ ↦ hinj <| by simp [h])
+      (fun _ _ _ ↦ hinj <| by simp [h]) (fun _ _ _ ↦ hinj <| by simp [h])
+      (fun _ _ _ ↦ hinj <| by simp [h])
+    bracket_self a := hinj <| by simp [h, A.bracket_self]
+    bracket_bracket a b c := hinj <| by
+      simp only [LinearMap.mk₂_apply, h, ContMDiffSection.clmApply_add]
+      exact A.bracket_bracket _ _ _
+    bracket_smul_apply a b f x := hφ x <| by
+      simp only [LinearMap.mk₂_apply]
+      rw [← ContMDiffSection.clmApply_apply, h, ContMDiffSection.clmApply_smul,
+        A.bracket_smul_apply, map_add, map_smul, map_smul,
+        ← ContMDiffSection.clmApply_apply φ (br a b), h]
+      simp }
+
+@[simp]
+theorem ofInjective_anchor_apply (x : M) (v : V₁ x) :
+    (A.ofInjective φ hφ br h).anchor x v = A.anchor x (φ x v) := by
+  simp [ofInjective]
+
+/-- The anchor of an induced Lie algebroid is the anchor of `A` composed with the bundle map. -/
+theorem ofInjective_anchor : (A.ofInjective φ hφ br h).anchor = A.anchor.clmComp φ := (rfl)
+
+@[simp]
+theorem ofInjective_bracket (a b : Cₛ^∞⟮I; F₁, V₁⟯) :
+    (A.ofInjective φ hφ br h).bracket a b = br a b := (rfl)
+
+/-- The bundle map inducing a Lie algebroid structure, as a morphism of Lie algebroids. -/
+def ofInjectiveHom : (A.ofInjective φ hφ br h).Hom A where
+  toBundleMap := φ
+  anchor_toBundleMap x v := by simp
+  clmApply_bracket a b := by simp [h]
+
+@[simp]
+theorem ofInjectiveHom_toBundleMap : (A.ofInjectiveHom φ hφ br h).toBundleMap = φ := (rfl)
+
+/-- **Uniqueness of the induced structure.** A Lie algebroid structure on `V₁` for which a
+fibrewise injective bundle map `φ : V₁ → V₂` underlies a morphism to `A` is the structure that
+`φ` induces with its own bracket. -/
+theorem eq_ofInjective_of_toBundleMap_eq {B : LieAlgebroid I F₁ V₁} (ψ : B.Hom A)
+    (hψ : ψ.toBundleMap = φ) :
+    B = A.ofInjective φ hφ (fun a b ↦ B.bracket a b) (fun a b ↦ hψ ▸ ψ.clmApply_bracket a b) :=
+  LieAlgebroid.ext (ContMDiffSection.ext fun x ↦ ContinuousLinearMap.ext fun v ↦ by
+    rw [ofInjective_anchor_apply, ← hψ, ψ.anchor_toBundleMap]) (LinearMap.ext fun _ ↦
+      LinearMap.ext fun _ ↦ rfl)
+
+end OfInjective
 
 section Anchor
 

@@ -122,19 +122,9 @@ private theorem coe_bracketAux_apply :
           (hW.hasLocalContMDiffSubbundleFrames.inclusionHom.clmApply b) x :=
   fun _ _ ↦ hW.hasLocalContMDiffSubbundleFrames.coe_mkSection_apply _ _
 
-private theorem clmApply_const_smul :
-    letI := subbundleTopology F (F' := ι → ℝ) W
-    letI := hW.hasLocalContMDiffSubbundleFrames.fiberBundle
-    letI := hW.hasLocalContMDiffSubbundleFrames.vectorBundle
-    ∀ (c : ℝ) (a : Cₛ^∞⟮I; ι → ℝ, fun x ↦ W x⟯),
-      hW.hasLocalContMDiffSubbundleFrames.inclusionHom.clmApply (c • a) =
-        c • hW.hasLocalContMDiffSubbundleFrames.inclusionHom.clmApply a := by
-  intro c a
-  ext x
-  simp
-
 /-- The Lie algebroid structure of a subalgebroid `W` of `A`: the anchor is the restriction of the
-anchor of `A` to `W`, and the bracket of two smooth sections of `W` is their bracket in `A`. -/
+anchor of `A` to `W`, and the bracket of two smooth sections of `W` is their bracket in `A`. It is
+the structure induced along the inclusion `W → V` (`TauCeti.LieAlgebroid.ofInjective`). -/
 def toLieAlgebroid :
     letI := subbundleTopology F (F' := ι → ℝ) W
     letI := hW.hasLocalContMDiffSubbundleFrames.fiberBundle
@@ -143,24 +133,8 @@ def toLieAlgebroid :
   letI := subbundleTopology F (F' := ι → ℝ) W
   letI := hW.hasLocalContMDiffSubbundleFrames.fiberBundle
   letI := hW.hasLocalContMDiffSubbundleFrames.vectorBundle
-  { anchor := A.anchor.clmComp hW.hasLocalContMDiffSubbundleFrames.inclusionHom
-    bracket := LinearMap.mk₂ ℝ hW.bracketAux
-      (fun _ _ _ ↦ hW.hasLocalContMDiffSubbundleFrames.clmApply_inclusionHom_injective <| by
-        simp [clmApply_bracketAux])
-      (fun _ _ _ ↦ hW.hasLocalContMDiffSubbundleFrames.clmApply_inclusionHom_injective <| by
-        simp [clmApply_bracketAux, clmApply_const_smul hW])
-      (fun _ _ _ ↦ hW.hasLocalContMDiffSubbundleFrames.clmApply_inclusionHom_injective <| by
-        simp [clmApply_bracketAux])
-      (fun _ _ _ ↦ hW.hasLocalContMDiffSubbundleFrames.clmApply_inclusionHom_injective <| by
-        simp [clmApply_bracketAux, clmApply_const_smul hW])
-    bracket_self a := hW.hasLocalContMDiffSubbundleFrames.clmApply_inclusionHom_injective <| by
-      simp [clmApply_bracketAux, A.bracket_self]
-    bracket_bracket a b c :=
-      hW.hasLocalContMDiffSubbundleFrames.clmApply_inclusionHom_injective <| by
-        simp only [LinearMap.mk₂_apply, clmApply_bracketAux, ContMDiffSection.clmApply_add]
-        exact A.bracket_bracket _ _ _
-    bracket_smul_apply a b f x := Subtype.ext <| by
-      simp [coe_bracketAux_apply] }
+  A.ofInjective hW.hasLocalContMDiffSubbundleFrames.inclusionHom
+    (fun x ↦ by simp) hW.bracketAux hW.clmApply_bracketAux
 
 @[simp]
 theorem toLieAlgebroid_anchor_apply (x : M) (v : W x) :
@@ -176,7 +150,10 @@ theorem toLieAlgebroid_anchor :
     letI := hW.hasLocalContMDiffSubbundleFrames.fiberBundle
     letI := hW.hasLocalContMDiffSubbundleFrames.vectorBundle
     hW.toLieAlgebroid.anchor = A.anchor.clmComp hW.hasLocalContMDiffSubbundleFrames.inclusionHom :=
-  (rfl)
+  letI := subbundleTopology F (F' := ι → ℝ) W
+  letI := hW.hasLocalContMDiffSubbundleFrames.fiberBundle
+  letI := hW.hasLocalContMDiffSubbundleFrames.vectorBundle
+  A.ofInjective_anchor ..
 
 /-- The inclusion maps the bracket of two sections of a subalgebroid to the bracket in `A` of
 their images. -/
@@ -188,8 +165,8 @@ theorem clmApply_inclusionHom_toLieAlgebroid_bracket :
     ∀ a b : Cₛ^∞⟮I; ι → ℝ, fun x ↦ W x⟯,
       hW.hasLocalContMDiffSubbundleFrames.inclusionHom.clmApply (hW.toLieAlgebroid.bracket a b) =
         A.bracket (hW.hasLocalContMDiffSubbundleFrames.inclusionHom.clmApply a)
-          (hW.hasLocalContMDiffSubbundleFrames.inclusionHom.clmApply b) :=
-  clmApply_bracketAux hW
+          (hW.hasLocalContMDiffSubbundleFrames.inclusionHom.clmApply b) := fun a b ↦ by
+  simpa only [toLieAlgebroid, ofInjective_bracket] using clmApply_bracketAux hW a b
 
 @[simp]
 theorem coe_toLieAlgebroid_bracket_apply :
@@ -199,8 +176,8 @@ theorem coe_toLieAlgebroid_bracket_apply :
     ∀ (a b : Cₛ^∞⟮I; ι → ℝ, fun x ↦ W x⟯) (x : M),
       (hW.toLieAlgebroid.bracket a b x : V x) =
         A.bracket (hW.hasLocalContMDiffSubbundleFrames.inclusionHom.clmApply a)
-          (hW.hasLocalContMDiffSubbundleFrames.inclusionHom.clmApply b) x :=
-  coe_bracketAux_apply hW
+          (hW.hasLocalContMDiffSubbundleFrames.inclusionHom.clmApply b) x := fun a b ↦ by
+  simpa only [toLieAlgebroid, ofInjective_bracket] using coe_bracketAux_apply hW a b
 
 /-- The inclusion of a subalgebroid, a morphism of Lie algebroids over the identity. -/
 def inclusion :
@@ -211,9 +188,7 @@ def inclusion :
   letI := subbundleTopology F (F' := ι → ℝ) W
   letI := hW.hasLocalContMDiffSubbundleFrames.fiberBundle
   letI := hW.hasLocalContMDiffSubbundleFrames.vectorBundle
-  { toBundleMap := hW.hasLocalContMDiffSubbundleFrames.inclusionHom
-    anchor_toBundleMap x v := by simp
-    clmApply_bracket a b := hW.clmApply_inclusionHom_toLieAlgebroid_bracket a b }
+  A.ofInjectiveHom ..
 
 @[simp]
 theorem inclusion_toBundleMap :
@@ -221,7 +196,10 @@ theorem inclusion_toBundleMap :
     letI := hW.hasLocalContMDiffSubbundleFrames.fiberBundle
     letI := hW.hasLocalContMDiffSubbundleFrames.vectorBundle
     hW.inclusion.toBundleMap = hW.hasLocalContMDiffSubbundleFrames.inclusionHom :=
-  (rfl)
+  letI := subbundleTopology F (F' := ι → ℝ) W
+  letI := hW.hasLocalContMDiffSubbundleFrames.fiberBundle
+  letI := hW.hasLocalContMDiffSubbundleFrames.vectorBundle
+  A.ofInjectiveHom_toBundleMap ..
 
 /-- **Uniqueness of the inherited structure.** A Lie algebroid structure on a subalgebroid `W` of
 `A` for which the inclusion `W → V` underlies a morphism to `A` is the inherited structure. -/
