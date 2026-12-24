@@ -5,28 +5,30 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Convex.Function
 import TauCeti.Analysis.Convex.Strong
 
 /-!
-# Differentiable convex functions are continuously differentiable
+# Continuity of the derivative of a convex function
 
-A real convex function on a neighbourhood of a point `x` of a real normed space, differentiable at
-every point near `x`, has a derivative that is continuous at `x`
-(`ConvexOn.continuousAt_fderiv`). So a convex function differentiable on an open set is `C¹`
-there (`ConvexOn.continuousOn_fderiv`). No finite dimensionality is needed.
+A real function `g` convex on a neighbourhood of a point `x` of a real normed space and
+differentiable at `x` has a derivative that is continuous at `x` along the points where `g` is
+differentiable (`ConvexOn.continuousWithinAt_fderiv`). So a convex function differentiable on an
+open set is `C¹` there (`ConvexOn.continuousOn_fderiv`). No finite dimensionality is needed.
 
-The proof is quantitative. The derivative `L'` at a point `x'` is a subgradient of the convex
-function `g`, so `L' (t • h) ≤ g (x' + t • h) - g x'`. If `x'` is within `r / 3` of `x`, and `g`
-is within `η ‖z - x‖` of its first-order expansion `g x + L (z - x)` on the ball of radius `r`
-about `x`, the step `t • h` of length `r / 3` gives `(L' - L) h ≤ 3 η ‖h‖`, and the same for
-`-h`.
+The estimate behind this is quantitative. Let `L` be the derivative of `g` at `x`, and suppose that
+`g` is within `η ‖z - x‖` of its first-order expansion `g x + L (z - x)` on the ball of radius `r`
+about `x`. Then every subgradient `L'` of `g` at a point within `r / 3` of `x` satisfies
+`‖L' - L‖ ≤ 3 η`.
 
 ## Main results
 
 * `TauCeti.apply_sub_apply_le_of_forall_add_le`: a subgradient at a point near a
   point of differentiability is close to the derivative there.
+* `ConvexOn.continuousWithinAt_fderiv`, `ConvexOn.continuousOn_fderiv_interior_inter`: continuity
+  of the derivative of a convex function on the set where the function is differentiable.
+* `ConvexOn.continuousOn_gradient_interior_inter`: the same for the gradient on a Hilbert space.
 * `ConvexOn.continuousAt_fderiv`, `ConvexOn.continuousOn_fderiv`: continuity of the derivative of
   a differentiable convex function.
 -/
@@ -94,25 +96,27 @@ theorem apply_sub_apply_le_of_forall_add_le
 
 end TauCeti
 
-/-- **Differentiable convex functions are continuously differentiable at a point.** If `g` is
-convex on a neighbourhood `s` of `x` and differentiable at every point near `x`, then its derivative
-is continuous at `x`. -/
-theorem ConvexOn.continuousAt_fderiv {s : Set E} (hg : ConvexOn ℝ s g) (hs : s ∈ 𝓝 x)
-    (hd : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ g y) : ContinuousAt (fderiv ℝ g) x := by
-  rw [ContinuousAt, Metric.tendsto_nhds]
+/-- **The derivative of a convex function is continuous where it exists.** If `g` is convex on a
+neighbourhood of `x` and differentiable at `x`, then the derivatives of `g` at the points where `g`
+is differentiable tend to the derivative at `x` as the points tend to `x`. Differentiability of `g`
+near `x` is not assumed. -/
+theorem ConvexOn.continuousWithinAt_fderiv {s : Set E} (hg : ConvexOn ℝ s g) (hs : s ∈ 𝓝 x)
+    (hd : DifferentiableAt ℝ g x) :
+    ContinuousWithinAt (fderiv ℝ g) {y | DifferentiableAt ℝ g y} x := by
+  rw [ContinuousWithinAt, Metric.tendsto_nhds]
   intro ε hε
-  set η := ε / 4
-  have hL := (hd.self_of_nhds).hasFDerivAt
+  set η := ε / 4 with hη
   obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1
-    (((show ∀ᶠ y in 𝓝 x, y ∈ s from hs).and hd).and
-      (hL.isLittleO.def (show 0 < η by positivity)))
+    ((show ∀ᶠ y in 𝓝 x, y ∈ s from hs).and
+      (hd.hasFDerivAt.isLittleO.def (show 0 < η by positivity)))
   have hexp : ∀ z ∈ ball x r, |g z - g x - fderiv ℝ g x (z - x)| ≤ η * ‖z - x‖ :=
     fun z hz ↦ by simpa [Real.norm_eq_abs] using (hball z hz).2
-  filter_upwards [ball_mem_nhds x (show 0 < r / 3 by positivity)] with x' hx'
+  filter_upwards [mem_nhdsWithin_of_mem_nhds (ball_mem_nhds x (show 0 < r / 3 by positivity)),
+    self_mem_nhdsWithin] with x' hx' hd'
   have hx'r : x' ∈ ball x r := ball_subset_ball (by linarith) hx'
   have hsub : ∀ z ∈ ball x r, g x' + fderiv ℝ g x' (z - x') ≤ g z := fun z hz ↦
-    hg.add_le_of_hasFDerivWithinAt (hball x' hx'r).1.1 (hball z hz).1.1
-      (hball x' hx'r).1.2.hasFDerivAt.hasFDerivWithinAt
+    hg.add_le_of_hasFDerivWithinAt (hball x' hx'r).1 (hball z hz).1
+      hd'.hasFDerivAt.hasFDerivWithinAt
   have hbound : ‖fderiv ℝ g x' - fderiv ℝ g x‖ ≤ 3 * η := by
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun h ↦ ?_
     have h₁ := TauCeti.apply_sub_apply_le_of_forall_add_le hexp hx' hsub h
@@ -121,13 +125,32 @@ theorem ConvexOn.continuousAt_fderiv {s : Set E} (hg : ConvexOn ℝ s g) (hs : s
     rw [sub_apply, Real.norm_eq_abs, abs_le]
     constructor <;> linarith
   rw [dist_eq_norm]
-  have hη : η = ε / 4 := rfl
   linarith
+
+/-- **Differentiable convex functions are continuously differentiable at a point.** If `g` is
+convex on a neighbourhood `s` of `x` and differentiable at every point near `x`, then its derivative
+is continuous at `x`. -/
+theorem ConvexOn.continuousAt_fderiv {s : Set E} (hg : ConvexOn ℝ s g) (hs : s ∈ 𝓝 x)
+    (hd : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ g y) : ContinuousAt (fderiv ℝ g) x :=
+  (hg.continuousWithinAt_fderiv hs hd.self_of_nhds).continuousAt hd
+
+/-- The derivative of a convex function on `s` is continuous on the set of interior points of `s`
+at which the function is differentiable. -/
+theorem ConvexOn.continuousOn_fderiv_interior_inter {s : Set E} (hg : ConvexOn ℝ s g) :
+    ContinuousOn (fderiv ℝ g) (interior s ∩ {x | DifferentiableAt ℝ g x}) := fun _ hx ↦
+  (hg.continuousWithinAt_fderiv (mem_interior_iff_mem_nhds.1 hx.1) hx.2).mono inter_subset_right
 
 /-- **Differentiable convex functions are `C¹`.** A function convex and differentiable on an open
 set has a derivative continuous on that set. -/
 theorem ConvexOn.continuousOn_fderiv {s : Set E} (hs : IsOpen s) (hg : ConvexOn ℝ s g)
-    (hd : DifferentiableOn ℝ g s) : ContinuousOn (fderiv ℝ g) s := fun _ hx ↦
-  (hg.continuousAt_fderiv (hs.mem_nhds hx)
-    (eventually_of_mem (hs.mem_nhds hx) fun _ hy ↦ hd.differentiableAt (hs.mem_nhds hy)))
-    |>.continuousWithinAt
+    (hd : DifferentiableOn ℝ g s) : ContinuousOn (fderiv ℝ g) s :=
+  hg.continuousOn_fderiv_interior_inter.mono fun _ hx ↦
+    ⟨hs.interior_eq.symm ▸ hx, hd.differentiableAt (hs.mem_nhds hx)⟩
+
+/-- The gradient of a convex function on a set `s` in a real Hilbert space is continuous on the set
+of interior points of `s` at which the function is differentiable. -/
+theorem ConvexOn.continuousOn_gradient_interior_inter {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H] {s : Set H} {g : H → ℝ} (hg : ConvexOn ℝ s g) :
+    ContinuousOn (gradient g) (interior s ∩ {x | DifferentiableAt ℝ g x}) :=
+  (InnerProductSpace.toDual ℝ H).symm.continuous.comp_continuousOn
+    hg.continuousOn_fderiv_interior_inter
