@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.RepresentationScheme.Basic
-import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 
 /-!
 # Base change of the representation scheme
@@ -46,7 +45,8 @@ theorem relationIdeal_baseChange :
       Algebra.TensorProduct.includeRight
   have hf : f.toRingHom =
       (baseChangeAlgEquiv (R := k) K (fun _ : S ↦ A) : _ →+* _).comp
-        (Algebra.TensorProduct.includeRightRingHom (R := k) (A := K)) := rfl
+        (Algebra.TensorProduct.includeRightRingHom (R := k) (A := K)) := by
+    exact RingHom.ext fun x ↦ by simp [f]
   rw [Ideal.map_map, ← hf, relationIdeal_eq_iSup_identityIdeal, relationIdeal_eq_iSup_identityIdeal]
   simp only [Ideal.map_iSup]
   congr 1
@@ -55,23 +55,7 @@ theorem relationIdeal_baseChange :
   funext _
   refine Eq.trans ?_ (AlgHom.map_identityIdeal f (HopfAlgebra.universalWordPoint k A w)).symm
   rw [← HopfAlgebra.baseChangePointsMulEquiv_mapValue_universalWordPoint K w]
-  let g := AlgHom.mapValue f (HopfAlgebra.universalWordPoint k A w)
-  let e := AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := A)
-    (R := ⨂[K] _ : S, K ⊗[k] A)
-  change (e g).identityIdeal = g.identityIdeal
-  apply le_antisymm
-  · rw [← Ideal.Quotient.mkₐ_ker K g.identityIdeal, identityIdeal_le_ker_iff,
-      AlgHom.mapValue_baseChangePointsMulEquiv]
-    rw [← map_one (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := A))]
-    congr 1
-    rw [← identityIdeal_le_ker_iff]
-    exact le_of_eq (Ideal.Quotient.mkₐ_ker K g.identityIdeal).symm
-  · rw [← Ideal.Quotient.mkₐ_ker K (e g).identityIdeal]
-    apply (identityIdeal_le_ker_iff (φ :=
-      (Ideal.Quotient.mkₐ K (e g).identityIdeal).restrictScalars k)).2
-    apply (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := A)).injective
-    rw [map_one, ← AlgHom.mapValue_baseChangePointsMulEquiv, ← identityIdeal_le_ker_iff,
-      Ideal.Quotient.mkₐ_ker]
+  exact AlgHom.identityIdeal_baseChangePointsMulEquiv _
 
 omit [Fintype S] in
 /-- Two homomorphisms of `K`-algebras out of the base change of the representing algebra are equal
@@ -186,9 +170,27 @@ theorem baseChangeEquiv_tmul_mk (c : K) (x : ⨂[k] _ : S, A) :
       Algebra.TensorProduct.includeRight_apply, baseChangeEquiv_tmul_mk_singleAlgHom,
       baseChangeAlgEquiv_one_tmul_singleAlgHom]
   have hx := AlgHom.congr_fun h x
-  change baseChangeEquiv K hs (1 ⊗ₜ mk k A s x) =
-    mk K (K ⊗[k] A) s (baseChangeAlgEquiv K (fun _ : S ↦ A) (1 ⊗ₜ x)) at hx
+  simp only [f, g, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgHom.restrictScalars_apply,
+    Algebra.TensorProduct.includeRight_apply] at hx
   simp only [TensorProduct.tmul_eq_smul_one_tmul (R := k) c, map_smul, hx]
+
+/-- The inverse base-change isomorphism on any class in the base-changed tensor power. -/
+theorem baseChangeEquiv_symm_mk (y : ⨂[K] _ : S, K ⊗[k] A) :
+    (baseChangeEquiv K hs).symm (mk K (K ⊗[k] A) s y) =
+      Algebra.TensorProduct.map (AlgHom.id K K) (mk k A s)
+        ((baseChangeAlgEquiv K (fun _ : S ↦ A)).symm y) := by
+  let : Algebra k (RepresentationAlgebra K (K ⊗[k] A) s) := Algebra.compHom _ (algebraMap k K)
+  have : IsScalarTower k K (RepresentationAlgebra K (K ⊗[k] A) s) := .of_algebraMap_eq' rfl
+  have h : (baseChangeEquiv K hs).toAlgHom.comp
+      (Algebra.TensorProduct.map (AlgHom.id K K) (mk k A s)) =
+      (mk K (K ⊗[k] A) s).comp (baseChangeAlgEquiv K (fun _ : S ↦ A)).toAlgHom := by
+    apply Algebra.TensorProduct.ext'
+    intro c x
+    simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, Algebra.TensorProduct.map_tmul,
+      AlgHom.id_apply] using baseChangeEquiv_tmul_mk K hs c x
+  apply (baseChangeEquiv K hs).injective
+  simpa only [AlgEquiv.apply_symm_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] using
+    (AlgHom.congr_fun h ((baseChangeAlgEquiv K (fun _ : S ↦ A)).symm y)).symm
 
 /-- The comparison of points induced by the inverse of the base-change isomorphism transports
 each value of the represented homomorphism along the base-change isomorphism of group points. -/

@@ -171,7 +171,7 @@ theorem homEquiv_pointAct (f : RepresentationAlgebra k A s →ₐ[k] R) (g : Wit
 
 /-- Functoriality in the group and affine group scheme intertwines the right conjugation
 actions on points. -/
-theorem map_pointAct {A' : Type*} [CommRing A'] [_root_.HopfAlgebra k A']
+theorem pointAct_comp_map {A' : Type*} [CommRing A'] [_root_.HopfAlgebra k A']
     {Γ' S' : Type*} [Group Γ'] [Fintype S'] [DecidableEq S'] {s' : S' → Γ'}
     (hs' : Subgroup.closure (Set.range s') = ⊤) (α : Γ' →* Γ) (φ : A' →ₐc[k] A)
     (p : RepresentationAlgebra k A s →ₐ[k] R) (g : WithConv (A →ₐ[k] R)) :
