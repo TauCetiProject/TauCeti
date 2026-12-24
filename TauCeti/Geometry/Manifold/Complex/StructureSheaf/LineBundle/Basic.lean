@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Opens
+import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.MaximalAtlas
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
@@ -67,6 +68,9 @@ vector spaces has exactly this underlying presheaf of types, which gives its she
   overlaps glue uniquely; restriction is `TauCeti.holomorphicSectionSheaf.map_apply`.
   `TauCeti.holomorphicSectionSheaf.exists_gluing_of_le` restricts the glued section to any open
   set covered by the family.
+* `TauCeti.holomorphicSectionSheaf.contMDiffOn_extendSectionByZero` and
+  `TauCeti.holomorphicSectionSheaf.contMDiffOn_real_extendSectionByZero`: a section over an open
+  set, extended by zero, is analytic on that set, and smooth there over `ℝ`.
 * `TauCeti.holomorphicSectionSheaf.ext_nhdsNE`, `TauCeti.holomorphicSectionSheaf.eq_of_forall_ne`:
   over a base without isolated points, sections over an open set that agree on a punctured
   neighbourhood of every point, or off one point, are equal.
@@ -242,6 +246,21 @@ theorem ext {U : (Opens (TopCat.of X))ᵒᵖ} {s t : (holomorphicSectionSheaf I 
 theorem contMDiff {U : (Opens (TopCat.of X))ᵒᵖ} (s : (holomorphicSectionSheaf I F V).obj.obj U) :
     ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : ↥(unop U) ↦ TotalSpace.mk' F (x : X) (s x)) :=
   s.property
+
+/-- A section of the sheaf over an open set, extended by zero, is complex analytic on that set. -/
+theorem contMDiffOn_extendSectionByZero {U : Opens X}
+    (s : (holomorphicSectionSheaf I F V).obj.obj (op U)) :
+    ContMDiffOn I (I.prod 𝓘(ℂ, F)) ω (fun x ↦ TotalSpace.mk' F x (extendSectionByZero ⇑s x)) U :=
+  fun x hx ↦ ((contMDiff_mk_iff_extendSection _).1 (contMDiff s) ⟨x, hx⟩).contMDiffWithinAt
+
+/-- A section of the sheaf over an open set of a complex manifold modelled on `E`, extended by zero,
+is `C^n` on that set, for every `n`, as a section of the underlying real bundle. -/
+theorem contMDiffOn_real_extendSectionByZero {n : ℕ∞ω} [ChartedSpace E X] {U : Opens X}
+    (s : (holomorphicSectionSheaf 𝓘(ℂ, E) F V).obj.obj (op U)) :
+    ContMDiffOn 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) n
+      (fun x ↦ TotalSpace.mk' F x (extendSectionByZero ⇑s x)) U := by
+  simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
+    ((contMDiffOn_extendSectionByZero s).of_le le_top).restrictScalars ℝ
 
 /-- Over a base without isolated points, two sections of the sheaf over an open set which agree on
 a punctured neighbourhood of every point of the set are equal: at each point both values are limits

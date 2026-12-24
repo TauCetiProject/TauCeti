@@ -26,7 +26,8 @@ resulting algebra homomorphism
 and proves that it is injective over every commutative ring, so that identities in `Λ_R ⊗ Λ_R` may
 be checked, and are usually written, as identities between power series in two alphabets. For
 instance, the Cauchy elements `∑_(λ ⊢ n) s_λ ⊗ s_λ` of `TauCeti.stableCauchy` have as images the
-series `∑_(λ ⊢ n) s_λ(x) s_λ(y)`, whose sum over `n` is the Cauchy kernel `∏_(i,j) (1 - x_i y_j)⁻¹`.
+series `∑_(λ ⊢ n) s_λ(x) s_λ(y)`, whose sum over `n` is the Cauchy kernel `∏_(i,j) (1 - x_i y_j)⁻¹`,
+defined in `TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy.Kernel`.
 
 Setting the variables outside two finite alphabets `x₀, …, x_(d-1)` and `y₀, …, y_(e-1)` to zero
 turns `κ` into the specialization `TauCeti.SymmetricFunction.splitSpecialization R d e` of

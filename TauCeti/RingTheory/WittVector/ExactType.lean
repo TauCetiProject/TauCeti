@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.Filtration.Demazure
 import TauCeti.RingTheory.Filtration.Demazure.BaseChange
 import TauCeti.RingTheory.Filtration.Demazure.ExactType
 import TauCeti.RingTheory.Perfect.Basic
-import TauCeti.RingTheory.WittVector.TensorProduct
+import TauCeti.RingTheory.WittVector.Tensor.Product
 import TauCeti.RingTheory.WittVector.Units
 
 /-!

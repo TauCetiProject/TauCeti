@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Monoidal.Cartesian.Action
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Mod
 public import TauCeti.CategoryTheory.Sites.Canonical
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Map
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Cocycle
 
 /-!
 # Torsors under a group object of a site
@@ -63,6 +64,11 @@ this is what the functoriality `NonabelianH1.map` along homomorphisms requires.
   and only if it has a global section.
 * `CategoryTheory.GrothendieckTopology.IsTorsor.mk_toTorsor_eq_mk_toTorsor_iff`: two torsors have
   the same class if and only if there is an equivariant morphism between them.
+* `CategoryTheory.GrothendieckTopology.IsTorsor.oneCocycle`: the cocycle of a family of points
+  `x i : U i ⟶ X` of a torsor `X`. By `IsTorsor.oneCocycle_def` it is the cocycle of the
+  corresponding sections of the sheaf torsor. The identity of `X` is its tautological point, and
+  the cocycles of all points are pullbacks of that of the tautological point
+  (`IsTorsor.oneCocycle_ev_eq_oneCocycle_id_ev`).
 * `CategoryTheory.GrothendieckTopology.IsTorsor.map_mk_toTorsor_eq_mk_toTorsor_iff`: the map on
   torsor classes induced by a homomorphism `φ` of group objects, computed by `φ`-equivariant
   morphisms.
@@ -93,7 +99,7 @@ public section
 open CategoryTheory Opposite MonoidalCategory CartesianMonoidalCategory
 open scoped MonObj
 
-universe w v u
+universe t w v u
 
 namespace CategoryTheory
 
@@ -436,6 +442,66 @@ lemma mk_toTorsor_eq_one_iff :
     Sheaf.NonabelianH1.mk (toTorsor.{w} h) = 1 ↔ Nonempty (𝟙_ C ⟶ X) :=
   (Sheaf.NonabelianH1.mk_eq_one_iff _).trans
     (J.nonempty_sections_uliftYoneda_obj_iff isTerminalTensorUnit)
+
+section Cocycle
+
+variable {I : Type t} {U : I → C} (x : ∀ i, U i ⟶ X)
+
+/-- The cocycle of points `x i : U i ⟶ X` of a torsor `X` under `G`. Its value on `a : T ⟶ U i` and
+`b : T ⟶ U j` is the point of `G` taking `b ≫ x j` to `a ≫ x i` (`oneCocycle_ev_smul`,
+`eq_oneCocycle_ev_iff`). For the single point `𝟙 X`, the tautological point of `X`, this is a
+cocycle on `X` itself. -/
+noncomputable def oneCocycle :
+    PresheafOfGroups.OneCocycle (J.uliftYonedaGrp.{w}.obj G).obj U :=
+  h.toTorsor.oneCocycle fun i ↦ (h.toTorsorSectionEquiv (op (U i))).symm (x i)
+
+/-- The cocycle of the points `x i` of `X` is the cocycle of the corresponding sections of the
+sheaf torsor `h.toTorsor`. -/
+lemma oneCocycle_def :
+    oneCocycle.{t, w} h x =
+      h.toTorsor.oneCocycle fun i ↦ (h.toTorsorSectionEquiv (op (U i))).symm (x i) :=
+  (rfl)
+
+/-- A point `g : T ⟶ G` is the value of the cocycle of the points `x i` on `a : T ⟶ U i` and
+`b : T ⟶ U j` if and only if it takes `b ≫ x j` to `a ≫ x i`. -/
+lemma eq_oneCocycle_ev_iff {i j : I} {T : C} {a : T ⟶ U i} {b : T ⟶ U j} {g : T ⟶ G.X} :
+    g = uliftYonedaGrpObjEquiv G (op T) ((oneCocycle.{t, w} h x).ev i j a b) ↔
+      g • (b ≫ x j) = a ≫ x i := by
+  rw [oneCocycle_def, ← MulEquiv.symm_apply_eq, Sheaf.Torsor.eq_oneCocycle_ev_iff,
+    toTorsorSectionEquiv_symm_map, toTorsorSectionEquiv_symm_map, ← toTorsorSectionEquiv_symm_smul,
+    EmbeddingLike.apply_eq_iff_eq, Quiver.Hom.unop_op, Quiver.Hom.unop_op]
+
+/-- The value of the cocycle of the points `x i` on `a : T ⟶ U i` and `b : T ⟶ U j` takes `b ≫ x j`
+to `a ≫ x i`. -/
+-- Applied before subterms are simplified: `simp` turns the type `unop (op T) ⟶ G.X` of the acting
+-- point into `T ⟶ G.X`, and the left-hand side no longer matches.
+@[simp↓]
+lemma oneCocycle_ev_smul {i j : I} {T : C} (a : T ⟶ U i) (b : T ⟶ U j) :
+    uliftYonedaGrpObjEquiv G (op T) ((oneCocycle.{t, w} h x).ev i j a b) • (b ≫ x j) = a ≫ x i :=
+  (h.eq_oneCocycle_ev_iff x).1 rfl
+
+/-- The cocycle of the points `x i` is given by the difference morphism `TauCeti.ModObj.diff` of the
+torsor `X`. -/
+lemma uliftYonedaGrpObjEquiv_oneCocycle_ev {i j : I} {T : C} (a : T ⟶ U i) (b : T ⟶ U j) :
+    haveI := h.isIso_leftSMul
+    uliftYonedaGrpObjEquiv G (op T) ((oneCocycle.{t, w} h x).ev i j a b) =
+      lift (b ≫ x j) (a ≫ x i) ≫ TauCeti.ModObj.diff G.X X :=
+  haveI := h.isIso_leftSMul
+  (TauCeti.ModObj.eq_lift_diff_iff G.X _ _ _).2 (h.oneCocycle_ev_smul x a b)
+
+/-- The cocycle of the points `x i` of `X` is the pullback along these points of the cocycle of the
+tautological point `𝟙 X`. -/
+lemma oneCocycle_ev_eq_oneCocycle_id_ev {i j : I} {T : C} (a : T ⟶ U i) (b : T ⟶ U j) :
+    (oneCocycle.{t, w} h x).ev i j a b =
+      (oneCocycle.{0, w} h fun _ : Unit ↦ 𝟙 X).ev () () (a ≫ x i) (b ≫ x j) := by
+  have hx (i : I) : (h.toTorsorSectionEquiv (op (U i))).symm (x i) =
+      h.toTorsor.sheaf.obj.map (x i).op ((h.toTorsorSectionEquiv (op X)).symm (𝟙 X)) := by
+    rw [toTorsorSectionEquiv_symm_map, Quiver.Hom.unop_op, Category.comp_id]
+  rw [oneCocycle_def, oneCocycle_def, funext hx]
+  exact h.toTorsor.oneCocycle_map_ev (fun _ : Unit ↦ (h.toTorsorSectionEquiv (op X)).symm (𝟙 X))
+    (fun _ ↦ ()) x a b
+
+end Cocycle
 
 section Functoriality
 

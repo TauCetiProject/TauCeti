@@ -9,7 +9,7 @@ public import Mathlib.Basic.PEquiv
 public import Mathlib.Basic.Opposite
 
 /-!
-# Partial equivalences: composition and opposite types
+# Partial equivalences: composition, opposite types and subtypes
 
 The composite `f.trans g` of partial equivalences sends `a` to `(f a).bind g`: to `none` when `f`
 leaves `a` unmatched, and to `g b` when `f a = some b`.
@@ -18,6 +18,9 @@ A partial equivalence `f : α ≃. β` induces the partial equivalence `f.op : �
 as `f` on the underlying elements. It is the partial bijection of vertices carried by the opposite
 of a quiver with a partial translation: there arrows are reversed, and the vertices are relabelled
 along `Opposite.op`.
+
+An equivalence `e : {a // p a} ≃ β` is the partial equivalence `e.toPEquivOfSubtype : α ≃. β`
+defined exactly on the points satisfying `p`; every point of `β` is matched.
 -/
 
 public section
@@ -88,3 +91,43 @@ theorem trans_apply_of_eq_some (f : α ≃. β) (g : β ≃. γ) {a : α} {b : �
   rw [trans_apply, h, Option.bind_some]
 
 end PEquiv
+
+namespace Equiv
+
+variable {α β : Type*} {p : α → Prop} [DecidablePred p]
+
+/-- An equivalence of a subtype `{a // p a}` with `β`, as a partial equivalence `α ≃. β`: it sends
+`a` to `e ⟨a, h⟩` when `h : p a`, and leaves the points outside the subtype unmatched. -/
+def toPEquivOfSubtype (e : {a // p a} ≃ β) : α ≃. β where
+  toFun a := if h : p a then some (e ⟨a, h⟩) else none
+  invFun b := some (e.symm b).val
+  inv a b := by
+    simp only [Option.some.injEq, Option.dite_none_right_eq_some]
+    constructor
+    · rintro rfl
+      exact ⟨(e.symm b).property, by simp⟩
+    · rintro ⟨h, rfl⟩
+      simp
+
+@[simp]
+theorem toPEquivOfSubtype_apply (e : {a // p a} ≃ β) (a : α) :
+    e.toPEquivOfSubtype a = if h : p a then some (e ⟨a, h⟩) else none :=
+  (rfl)
+
+@[simp]
+theorem symm_toPEquivOfSubtype_apply (e : {a // p a} ≃ β) (b : β) :
+    e.toPEquivOfSubtype.symm b = some (e.symm b).val :=
+  (rfl)
+
+/-- `e.toPEquivOfSubtype` sends `a` to `b` exactly when `a` lies in the subtype and `e` sends it
+to `b`. -/
+theorem toPEquivOfSubtype_eq_some_iff (e : {a // p a} ≃ β) {a : α} {b : β} :
+    e.toPEquivOfSubtype a = some b ↔ ∃ h : p a, e ⟨a, h⟩ = b := by
+  simp
+
+/-- `e.toPEquivOfSubtype` leaves `a` unmatched exactly when `a` lies outside the subtype. -/
+theorem toPEquivOfSubtype_eq_none_iff (e : {a // p a} ≃ β) {a : α} :
+    e.toPEquivOfSubtype a = none ↔ ¬p a := by
+  simp
+
+end Equiv

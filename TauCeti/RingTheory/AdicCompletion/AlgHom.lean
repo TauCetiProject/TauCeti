@@ -28,7 +28,8 @@ at a prime.
 * `AdicCompletion.toQuotient`: the projection to a quotient by an ideal containing a power
   of the completion ideal, computed using `AdicCompletion.factor_evalₐ`.
 * `AdicCompletion.mapₐ`: the map of completions induced by an algebra homomorphism, with
-  `AdicCompletion.evalₐ_mapₐ`, `AdicCompletion.mapₐ_of`, `AdicCompletion.mapₐ_congr`, the
+  `AdicCompletion.evalₐ_mapₐ`, `AdicCompletion.mapₐ_of`, its form
+  `AdicCompletion.mapₐ_comp_algebraMap` for ring homomorphisms, `AdicCompletion.mapₐ_congr`, the
   functoriality laws `AdicCompletion.mapₐ_id`, `AdicCompletion.mapₐ_comp`, and
   `AdicCompletion.mapₐ_comm`.
 * `AdicCompletion.mapₐ_injective` and `AdicCompletion.mapₐ_bijective`: the map of completions is
@@ -167,6 +168,14 @@ theorem evalₐ_mapₐ (f : S →ₐ[R] S') (hf : I ≤ I'.comap f) (n : ℕ) (x
 theorem mapₐ_of (f : S →ₐ[R] S') (hf : I ≤ I'.comap f) (x : S) :
     mapₐ f hf (of I S x) = of I' S' (f x) :=
   ext_evalₐ fun n ↦ by simp
+
+/-- The map of completions induced by `f` restricts to `f`, as an equality of ring homomorphisms
+`S → AdicCompletion I' S'`. -/
+theorem mapₐ_comp_algebraMap (f : S →ₐ[R] S') (hf : I ≤ I'.comap f) :
+    (mapₐ f hf : AdicCompletion I S →+* AdicCompletion I' S').comp
+        (algebraMap S (AdicCompletion I S)) =
+      (algebraMap S' (AdicCompletion I' S')).comp (f : S →+* S') :=
+  RingHom.ext (mapₐ_of f hf)
 
 omit [CommRing R] [Algebra R S] [Algebra R S'] in
 /-- Pointwise-equal algebra homomorphisms (possibly over distinct base rings `R₁` and `R₂`) induce
