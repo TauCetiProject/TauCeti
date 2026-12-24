@@ -40,8 +40,9 @@ floor index `⌊x / (W / n)⌋₊` at `n - 1` keeps the right endpoint `W` insid
 preserving `[k * (W / n), (k + 1) * (W / n)]` for all `x ∈ [0, W]`. Similarly, `max 1 ⌈t⌉₊` gives
 a positive cell count bounded by `t + 1` for `t ≥ 0`, and strictly below `t + 1` whenever `t > 0`.
 In an ordered ring, the integers `a ≤ k ≤ ⌊y⌋₊` number at most `(y + 1 − a)⁺`, which bounds a sum
-of terms at most `M ≥ 0` over them by `(y + 1 − a)⁺ M`. For `z ≤ y`, the natural numbers
-strictly between `⌊z⌋₊` and `⌈y⌉₊` number at most `y - z + 1`.
+of terms at most `M ≥ 0` over them by `(y + 1 − a)⁺ M`. In an ordered semiring with ordered
+subtraction, for `z ≤ y`, the natural numbers strictly between `⌊z⌋₊` and `⌈y⌉₊` number at most
+`y - z + 1`.
 In an ordered field, grouping `i < n` into blocks of length `H > 0` gives
 `∑ i < n, ⌊i / H⌋ = H (q choose 2) + ρ q` for `n = H q + ρ`, so a bound
 `c ∑ i < n, ⌊i / H⌋ ≤ n x` with `c > 0` forces `n < H (⌊2 x / c⌋₊ + 2)`. This counts the slopes
@@ -289,6 +290,26 @@ theorem natCast_max_one_ceil_le_add_one {t : R} (ht : 0 ≤ t) :
   · simp
   · exact (natCast_max_one_ceil_lt_add_one ht).le
 
+/-- For `z ≤ y`, the natural numbers strictly between `⌊z⌋₊` and `⌈y⌉₊` number at most
+`y - z + 1`. For `y ≤ 0` there are none. This holds for both ordinary and truncated subtraction. -/
+theorem card_Ioo_floor_ceil_le [Sub R] [OrderedSub R] {y z : R} (hzy : z ≤ y) :
+    ((Finset.Ioo ⌊z⌋₊ ⌈y⌉₊).card : R) ≤ y - z + 1 := by
+  rw [Nat.card_Ioo, Nat.sub_sub]
+  rcases le_or_gt ⌈y⌉₊ (⌊z⌋₊ + 1) with h | h
+  · rw [Nat.sub_eq_zero_of_le h, Nat.cast_zero]
+    exact add_nonneg (le_tsub_of_add_le_left ((add_zero z).trans_le hzy)) zero_le_one
+  · have hy : 0 ≤ y := (Nat.ceil_pos.1 (Nat.zero_lt_of_lt h)).le
+    apply (add_le_add_iff_right ((⌊z⌋₊ + 1 : ℕ) : R)).mp
+    calc
+      ((⌈y⌉₊ - (⌊z⌋₊ + 1) : ℕ) : R) + (⌊z⌋₊ + 1 : ℕ) = ⌈y⌉₊ := by
+        rw [← Nat.cast_add, Nat.sub_add_cancel h.le]
+      _ ≤ y + 1 := (Nat.ceil_lt_add_one hy).le
+      _ ≤ y - z + z + 1 := by gcongr; exact le_tsub_add
+      _ ≤ y - z + 1 + (⌊z⌋₊ + 1 : ℕ) := by
+        rw [add_right_comm, Nat.cast_add_one]
+        gcongr
+        exact (Nat.lt_floor_add_one z).le
+
 end Semiring
 
 section Ring
@@ -308,19 +329,6 @@ theorem sum_Icc_floor_le_max_mul {y M : R} (hy : 0 ≤ y) (hM : 0 ≤ M) (a : �
     exact le_max_right _ _
   · rw [Nat.cast_sub h, Nat.cast_add, Nat.cast_one]
     exact le_max_of_le_left (by gcongr; exact Nat.floor_le hy)
-
-/-- For `z ≤ y`, the natural numbers strictly between `⌊z⌋₊` and `⌈y⌉₊` number at most
-`y - z + 1`. For `y ≤ 0` there are none. -/
-theorem card_Ioo_floor_ceil_le {y z : R} (hzy : z ≤ y) :
-    ((Finset.Ioo ⌊z⌋₊ ⌈y⌉₊).card : R) ≤ y - z + 1 := by
-  rw [Nat.card_Ioo, Nat.sub_sub]
-  rcases le_or_gt ⌈y⌉₊ (⌊z⌋₊ + 1) with h | h
-  · rw [Nat.sub_eq_zero_of_le h, Nat.cast_zero]
-    exact add_nonneg (sub_nonneg.2 hzy) zero_le_one
-  · have hy : 0 ≤ y := (Nat.ceil_pos.1 (Nat.zero_lt_of_lt h)).le
-    rw [Nat.cast_sub h.le, sub_add_eq_add_sub]
-    push_cast
-    exact (sub_lt_sub (Nat.ceil_lt_add_one hy) (Nat.lt_floor_add_one z)).le
 
 end Ring
 
