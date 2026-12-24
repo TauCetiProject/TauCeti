@@ -11,7 +11,6 @@ public import TauCeti.GroupTheory.FixedSubgroup
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.GroupTheory.GroupAction.Defs
 import Mathlib.GroupTheory.OrderOfElement
-import Mathlib.Tactic.Group
 
 /-!
 # The fixed points of an inner twist of an endomorphism
@@ -85,17 +84,6 @@ theorem mem_fixedSubgroup_conj_comp_iff (F : G →* G) (x g : G) :
   rw [mem_fixedSubgroup, coe_comp, Function.comp_apply, MulEquiv.coe_toMonoidHom,
     MulAut.conj_apply]
 
-/-- For `g` fixed by `F`, the conjugate `y * g * y⁻¹` is fixed by the inner twist of `F` by `b`
-exactly when `y⁻¹ * b * F y` commutes with `g`. -/
-theorem conj_mem_fixedSubgroup_conj_comp_iff {F : G →* G} {g : G} (hg : F g = g) (b y : G) :
-    y * g * y⁻¹ ∈ fixedSubgroup ((MulAut.conj b).toMonoidHom.comp F) ↔
-      y⁻¹ * b * F y ∈ Subgroup.centralizer {g} := by
-  have h : b * (F y * g * (F y)⁻¹) * b⁻¹ =
-      y * ((y⁻¹ * b * F y) * g * (y⁻¹ * b * F y)⁻¹) * y⁻¹ := by group
-  rw [mem_fixedSubgroup_conj_comp_iff, Subgroup.mem_centralizer_singleton_iff, map_mul, map_mul,
-    map_inv, hg, h, mul_left_inj, mul_right_inj, mul_inv_eq_iff_eq_mul]
-  exact Iff.rfl
-
 /-- The stabilizer of `x` under `F`-twisted conjugation `g • x = g * x * (F g)⁻¹` is the fixed
 subgroup of the inner twist `g ↦ x * F g * x⁻¹` of `F` by `x`. -/
 theorem stabilizer_twistedConjAction (F : G →* G) (x : G) :
@@ -120,6 +108,15 @@ theorem twistedConjugate_eq_twistedConjugate_iff (F : G →* G) (x g h : G) :
       g * h⁻¹ ∈ fixedSubgroup ((MulAut.conj x).toMonoidHom.comp F) := by
   rw [← twistedConjugate_eq_self_iff, twistedConjugate_mul, inv_inv, map_inv,
     mul_inv_eq_iff_eq_mul, ← eq_inv_mul_iff_mul_eq, twistedConjugate_apply F x h, mul_assoc]
+
+/-- For `g` fixed by `F`, the conjugate `y * g * y⁻¹` is fixed by the inner twist of `F` by `b`
+exactly when `y⁻¹ * b * F y` commutes with `g`. -/
+theorem conj_mem_fixedSubgroup_conj_comp_iff {F : G →* G} {g : G} (hg : F g = g) (b y : G) :
+    y * g * y⁻¹ ∈ fixedSubgroup ((MulAut.conj b).toMonoidHom.comp F) ↔
+      y⁻¹ * b * F y ∈ Subgroup.centralizer {g} := by
+  rw [← twistedConjugate_eq_twistedConjugate_iff, twistedConjugate_mul, hg, mul_assoc,
+    inv_mul_eq_iff_eq_mul, twistedConjugate_apply, Subgroup.mem_centralizer_singleton_iff,
+    commute_iff_eq]
 
 /-- If the inner twist `g ↦ x * F g * x⁻¹` of `F` by `x` has finitely many fixed points, the
 orbit map `g ↦ g⁻¹ * x * F g` of `x` for `F`-twisted conjugation has finite fibres: each nonempty
