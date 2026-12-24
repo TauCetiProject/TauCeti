@@ -34,19 +34,19 @@ open scoped Quaternion TensorProduct
 
 namespace TauCeti.QuaternionAlgebra
 
-variable {F K : Type*} [Field F] [Field K] [Algebra F K] {a b : Fˣ}
+variable {F K : Type*} [Field F] [Field K] [Algebra F K] {a b : F}
 
 /-- **Subfields stay fields where the quaternion algebra stays a division algebra.** If a field `K`
 embeds in `ℍ[F,a,b]` and `ℍ[E,a,b]` is a division algebra for a field `E` over `F`, then `E ⊗[F] K`
 is a field. -/
-theorem isField_tensorProduct_of_forall_isUnit (f : K →ₐ[F] ℍ[F,(a : F),(b : F)])
+theorem isField_tensorProduct_of_forall_isUnit (f : K →ₐ[F] ℍ[F,a,b])
     (E : Type*) [Field E] [Algebra F E]
     (h : ∀ x : ℍ[E,algebraMap F E a,algebraMap F E b], x ≠ 0 → IsUnit x) :
     IsField (E ⊗[F] K) := by
   have : NoZeroDivisors ℍ[E,algebraMap F E a,algebraMap F E b] :=
     ⟨fun {x y} hxy ↦ (eq_or_ne x 0).imp_right fun hx ↦ (h x hx).mul_right_eq_zero.1 hxy⟩
-  let e := baseChangeTwoParams F E (a : F) (b : F)
-  have : NoZeroDivisors (E ⊗[F] ℍ[F,(a : F),(b : F)]) :=
+  let e := baseChangeTwoParams F E a b
+  have : NoZeroDivisors (E ⊗[F] ℍ[F,a,b]) :=
     e.injective.noZeroDivisors e (map_zero e) (map_mul e)
   have := isDomain_tensorProduct_of_injective_algHom f f.toRingHom.injective E
   -- `K` is finite over `F`, because it embeds in a finite-dimensional algebra
@@ -55,7 +55,7 @@ theorem isField_tensorProduct_of_forall_isUnit (f : K →ₐ[F] ℍ[F,(a : F),(b
 
 /-- If `F(√d)` embeds in `ℍ[F,a,b]` and `ℍ[E,a,b]` is a division algebra for a field `E` over `F`,
 then `d` is not a square in `E`: here `x ∈ K` is not in `F` and `x * x = d`. -/
-theorem not_isSquare_of_forall_isUnit (f : K →ₐ[F] ℍ[F,(a : F),(b : F)])
+theorem not_isSquare_of_forall_isUnit (f : K →ₐ[F] ℍ[F,a,b])
     (E : Type*) [Field E] [Algebra F E]
     (h : ∀ x : ℍ[E,algebraMap F E a,algebraMap F E b], x ≠ 0 → IsUnit x)
     {x : K} (hx : x ∉ Set.range (algebraMap F K)) {d : F} (hxd : x * x = algebraMap F K d) :

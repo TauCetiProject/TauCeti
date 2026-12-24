@@ -282,7 +282,7 @@ theorem not_isSquare_algebraMap_of_isDomain_tensorProduct {A : Type*} [Ring A] [
 /-- If `A` contains an element `a` not in the image of `K` whose square `a * a` is in the image
 of `K`, then `A ⊗[K] A` is not a domain, because the square `a * a` of an element of `A` is then
 a square in `A`. -/
-theorem not_isDomain_tensorProduct_of_mul_self_mem_range {A : Type*} [CommRing A] [Algebra K A]
+theorem not_isDomain_tensorProduct_of_mul_self_mem_range {A : Type*} [Ring A] [Algebra K A]
     {a : A} (ha : a ∉ Set.range (algebraMap K A))
     (haa : a * a ∈ Set.range (algebraMap K A)) : ¬ IsDomain (A ⊗[K] A) := by
   intro _
