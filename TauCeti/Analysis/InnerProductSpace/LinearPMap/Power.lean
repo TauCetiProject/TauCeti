@@ -19,6 +19,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Algebra.Algebra.Spectrum
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Intertwining
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Resolvent
+import TauCeti.Analysis.InnerProductSpace.NormalOperator
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
@@ -276,9 +277,7 @@ theorem negPow_apply_of_apply_eq_smul (s : ℝ≥0) (u : A.domain) {lam : ℝ}
     rw [A.greenOperator_apply_of_apply_eq_smul hA h u hu, Complex.ofReal_inv]
   have hcfc : cfc (fun x : ℝ ↦ x ^ (s : ℝ)) (A.greenOperator hA h) u =
       (((lam⁻¹) ^ (s : ℝ) : ℝ) : ℂ) • (u : H) := by
-    rw [cfc_real_eq_complex _ hG.isSelfAdjoint]
-    simpa using hG.isSelfAdjoint.isStarNormal.cfc_apply_of_apply_eq_smul
-      (fun z : ℂ ↦ ((z.re ^ (s : ℝ) : ℝ) : ℂ)) hGu (by fun_prop)
+    exact hG.isSelfAdjoint.cfc_apply_of_apply_eq_smul _ hGu (by fun_prop)
   rw [negPow_def, CFC.rpow_eq_cfc_real hG, hcfc, Real.inv_rpow hlam, Real.rpow_neg hlam]
 
 /-- The negative powers of a strictly positive operator are injective. -/
