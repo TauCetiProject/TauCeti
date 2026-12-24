@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.LinearAlgebra.Countable
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.FieldTheory.Minpoly.Lifts
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.ComplexEmbed
 import TauCeti.NumberTheory.Padics.Cardinality
 import TauCeti.NumberTheory.Padics.RatCast
@@ -15,8 +16,8 @@ import TauCeti.NumberTheory.Padics.RatCast
 /-!
 # Algebraic integers from `p`-adic embeddings of `ℂ`
 
-A complex number `z` is an algebraic integer as soon as its images under all ring homomorphisms
-`ℂ →+* PadicAlgCl p`, for all primes `p`, have norm at most `1`. The bound at one prime already
+A complex number `z` is an algebraic integer as soon as its images under all ring isomorphisms
+`ℂ ≃+* PadicAlgCl p`, for all primes `p`, have norm at most `1`. The bound at one prime already
 makes `z` algebraic (`TauCeti.isAlgebraic_of_forall_ringEquiv_norm_apply_le`). Every root of the
 minimal polynomial of `z` in `PadicAlgCl p` is such an image, since `ℚ(z)` is countable and
 `PadicAlgCl p` is algebraically closed of the cardinality of the continuum; so the minimal
@@ -25,13 +26,14 @@ denominators.
 
 ## Main results
 
-* `TauCeti.Complex.exists_ringHom_padicAlgCl_apply_eq`: every root in `PadicAlgCl p` of the minimal
-  polynomial of an algebraic `z : ℂ` is `ι z` for a ring homomorphism `ι : ℂ →+* PadicAlgCl p`.
+* `TauCeti.Complex.exists_ringEquiv_padicAlgCl_apply_eq`: every root in `PadicAlgCl p` of the
+  minimal polynomial of an algebraic `z : ℂ` is `ι z` for a ring isomorphism
+  `ι : ℂ ≃+* PadicAlgCl p`.
 * `TauCeti.Complex.norm_coeff_minpoly_le_one_of_forall_norm_padicAlgCl_le_one`: if `‖ι z‖ ≤ 1` for
-  every `ι : ℂ →+* PadicAlgCl p`, the coefficients of the minimal polynomial of `z` over `ℚ` have
+  every `ι : ℂ ≃+* PadicAlgCl p`, the coefficients of the minimal polynomial of `z` over `ℚ` have
   `p`-adic norm at most `1`.
 * `TauCeti.Complex.isIntegral_of_forall_norm_padicAlgCl_le_one`: a complex number integral under
-  every `ι : ℂ →+* PadicAlgCl p`, for every prime `p`, is an algebraic integer.
+  every `ι : ℂ ≃+* PadicAlgCl p`, for every prime `p`, is an algebraic integer.
 
 ## Provenance
 
@@ -50,10 +52,10 @@ open Polynomial
 namespace TauCeti.Complex
 
 /-- Every root in `PadicAlgCl p` of the minimal polynomial of an algebraic complex number `z` is
-the image of `z` under some ring homomorphism `ℂ →+* PadicAlgCl p`. -/
-theorem exists_ringHom_padicAlgCl_apply_eq (p : ℕ) [Fact p.Prime] {z : ℂ}
+the image of `z` under some ring isomorphism `ℂ ≃+* PadicAlgCl p`. -/
+theorem exists_ringEquiv_padicAlgCl_apply_eq (p : ℕ) [Fact p.Prime] {z : ℂ}
     (hz : IsIntegral ℚ z) {r : PadicAlgCl p} (hr : aeval r (minpoly ℚ z) = 0) :
-    ∃ ι : ℂ →+* PadicAlgCl p, ι z = r := by
+    ∃ ι : ℂ ≃+* PadicAlgCl p, ι z = r := by
   let k := IntermediateField.adjoin ℚ {z}
   have : FiniteDimensional ℚ k := IntermediateField.adjoin.finiteDimensional hz
   have : Countable k := Countable.of_moduleFinite (R := ℚ)
@@ -66,14 +68,14 @@ theorem exists_ringHom_padicAlgCl_apply_eq (p : ℕ) [Fact p.Prime] {z : ℂ}
     Padic.exists_ringEquiv_complex_apply_algebraMap p (PadicAlgCl p) (algebraMap k ℂ)
   have hgen : algebraMap k (PadicAlgCl p) (IntermediateField.AdjoinSimple.gen ℚ z) = r :=
     IntermediateField.algHomAdjoinIntegralEquiv_symm_apply_gen ℚ hz _
-  refine ⟨σ.symm.toRingHom, σ.symm_apply_eq.mpr ?_⟩
+  refine ⟨σ.symm, σ.symm_apply_eq.mpr ?_⟩
   rw [← hgen, hσ, IntermediateField.AdjoinSimple.algebraMap_gen]
 
 /-- The coefficients of the minimal polynomial over `ℚ` of a complex number `z` whose images
-under all ring homomorphisms `ℂ →+* PadicAlgCl p` have norm at most `1` have `p`-adic norm at
+under all ring isomorphisms `ℂ ≃+* PadicAlgCl p` have norm at most `1` have `p`-adic norm at
 most `1`. -/
 theorem norm_coeff_minpoly_le_one_of_forall_norm_padicAlgCl_le_one (p : ℕ) [Fact p.Prime] {z : ℂ}
-    (h : ∀ ι : ℂ →+* PadicAlgCl p, ‖ι z‖ ≤ 1) (n : ℕ) :
+    (h : ∀ ι : ℂ ≃+* PadicAlgCl p, ‖ι z‖ ≤ 1) (n : ℕ) :
     ‖((minpoly ℚ z).coeff n : ℚ_[p])‖ ≤ 1 := by
   by_cases hz : IsIntegral ℚ z
   swap
@@ -83,7 +85,7 @@ theorem norm_coeff_minpoly_le_one_of_forall_norm_padicAlgCl_le_one (p : ℕ) [Fa
   -- The roots of `f` have norm at most `1`, so `f` lifts to the closed unit ball.
   have hroot {r : PadicAlgCl p} (hr : r ∈ f.roots) : ‖r‖ ≤ 1 := by
     rw [mem_roots_map (minpoly.ne_zero hz), ← aeval_def] at hr
-    obtain ⟨ι, rfl⟩ := exists_ringHom_padicAlgCl_apply_eq p hz hr
+    obtain ⟨ι, rfl⟩ := exists_ringEquiv_padicAlgCl_apply_eq p hz hr
     exact h ι
   have hlifts : f ∈ lifts (Subring.unitClosedBall (PadicAlgCl p)).subtype :=
     (IsAlgClosed.splits f).mem_lift_of_roots_mem_range hf _ fun r hr ↦
@@ -95,21 +97,17 @@ theorem norm_coeff_minpoly_le_one_of_forall_norm_padicAlgCl_le_one (p : ℕ) [Fa
   exact Subring.mem_unitClosedBall.mp c.property
 
 /-- **Algebraic integers from `p`-adic bounds.** A complex number whose images under all ring
-homomorphisms `ℂ →+* PadicAlgCl p`, for all primes `p`, have norm at most `1` is an algebraic
+isomorphisms `ℂ ≃+* PadicAlgCl p`, for all primes `p`, have norm at most `1` is an algebraic
 integer. -/
 theorem isIntegral_of_forall_norm_padicAlgCl_le_one {z : ℂ}
-    (h : ∀ (p : ℕ) [Fact p.Prime] (ι : ℂ →+* PadicAlgCl p), ‖ι z‖ ≤ 1) : IsIntegral ℤ z := by
+    (h : ∀ (p : ℕ) [Fact p.Prime] (ι : ℂ ≃+* PadicAlgCl p), ‖ι z‖ ≤ 1) : IsIntegral ℤ z := by
   -- The bound at the prime `2` already makes `z` algebraic.
   have hz : IsIntegral ℚ z :=
-    (isAlgebraic_of_forall_ringEquiv_norm_apply_le fun ι ↦ h 2 ι.toRingHom).isIntegral
-  have hcoeff (n : ℕ) : (minpoly ℚ z).coeff n ∈ Set.range (Int.castRingHom ℚ) := by
+    (isAlgebraic_of_forall_ringEquiv_norm_apply_le (h 2)).isIntegral
+  have hcoeff (n : ℕ) : (minpoly ℚ z).coeff n ∈ Set.range (algebraMap ℤ ℚ) := by
     have hden := _root_.Padic.forall_norm_rat_le_one_iff_den_eq_one.mp fun p ↦
       norm_coeff_minpoly_le_one_of_forall_norm_padicAlgCl_le_one p (h p) n
     exact ⟨_, (Rat.den_eq_one_iff _).mp hden⟩
-  obtain ⟨Q, hQ, -, hQm⟩ := lifts_and_natDegree_eq_and_monic
-    ((lifts_iff_coeff_lifts _).mpr hcoeff) (minpoly.monic hz)
-  refine ⟨Q, hQm, ?_⟩
-  rw [IsScalarTower.algebraMap_eq ℤ ℚ ℂ, ← eval₂_map, algebraMap_int_eq, hQ]
-  exact minpoly.aeval ℚ z
+  exact hz.of_minpoly_mem_lifts ((lifts_iff_coeff_lifts _).mpr hcoeff)
 
 end TauCeti.Complex

@@ -61,7 +61,7 @@ variable {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ}
 /-- **Vacuum scales from a datum with integral, bounded values.** In the setting of
 `exists_smul_dataVacuum_eq_sum_semichar_smul`, if every finite-point theta value of `φ` has
 conjugates under the automorphisms of `ℂ` of absolute value at most `B` and is integral under
-every ring homomorphism `ℂ →+* PadicAlgCl p`, then `θ` has a vacuum scale with constants `C` and
+every ring isomorphism `ℂ ≃+* PadicAlgCl p`, then `θ` has a vacuum scale with constants `C` and
 `q₁` as soon as `N ^ r * B ≤ exp (C q₁²)`, where `r = #(InfinitePlace E × n)`. -/
 theorem exists_isVacuumScale_of_forall_norm_le
     (hθ : ReproducingModel.IsLatticeInvariant
@@ -74,7 +74,7 @@ theorem exists_isVacuumScale_of_forall_norm_le
         (W.thetaDatum n).twistedTranslate (W.realImage z) (W.entireTheta θ φ) =
           W.entireTheta θ φ)
     {B C q₁ : ℝ} (hB : ∀ (σ : ℂ ≃+* ℂ) x, ‖σ (θ (W.dataHeisenbergRep 1 (W.finVec x) φ))‖ ≤ B)
-    (hp : ∀ (p : ℕ) [Fact p.Prime] (ι : ℂ →+* PadicAlgCl p) x,
+    (hp : ∀ (p : ℕ) [Fact p.Prime] (ι : ℂ ≃+* PadicAlgCl p) x,
       ‖ι (θ (W.dataHeisenbergRep 1 (W.finVec x) φ))‖ ≤ 1)
     (hC : (N ^ Fintype.card (InfinitePlace E × n) : ℕ) * B ≤ Real.exp (C * q₁ ^ 2)) :
     ∃ c, W.IsVacuumScale θ C q₁ c := by
@@ -91,7 +91,7 @@ theorem exists_isVacuumScale_of_forall_norm_le
     simpa [hval] using h
   refine ⟨c, hc, fun x ↦ ?_, fun σ x ↦ (hnorm σ x).trans hC⟩
   refine Complex.isIntegral_of_forall_norm_padicAlgCl_le_one fun p _ ι ↦ ?_
-  have h := W.valuation_le_one_of_eq_sum_semichar_smul (Valued.v.comap ι)
+  have h := W.valuation_le_one_of_eq_sum_semichar_smul (Valued.v.comap ι.toRingHom)
     (W.dataHeisenbergRep 1) θ.toLinearMap Finset.univ a (fun _ ↦ b)
     (fun x ↦ by
       simpa [PadicAlgCl.valuation_def, ← NNReal.coe_le_coe] using hp p ι x) hsum x
