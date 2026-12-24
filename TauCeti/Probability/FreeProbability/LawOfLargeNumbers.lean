@@ -175,22 +175,25 @@ variable {A : Type*} [Ring A] [PartialOrder A] [StarRing A] [StarOrderedRing A]
   [SelfAdjointDecompose A] [Algebra ℂ A] [StarModule ℂ A]
   {φ : A →ₚ[ℂ] ℂ} {a : ℕ → A}
 
-/-- The squared GNS seminorm of the error of a selfadjoint free average with equal first and
-second moments is the variance of one summand divided by the number of summands.
-Neither faithfulness nor traciality is needed. -/
+/-- The squared GNS seminorm of the error of an average of `N` free elements around their common mean
+is the variance of one summand divided by `N`, provided that `φ 1 = 1`, that the `N` summands are
+selfadjoint and have the same first and second moments, and that `N` is nonzero. Neither
+faithfulness nor traciality is needed. -/
 theorem IsFreelyIndependentElements.norm_toPreGNS_average_sub_mean_sq
     (h : IsFreelyIndependentElements (φ : A →ₗ[ℂ] ℂ) a) (hφ : φ 1 = 1)
-    (hm₁ : ∀ j, φ (a j) = φ (a 0)) (hm₂ : ∀ j, φ (a j ^ 2) = φ (a 0 ^ 2))
-    (ha : ∀ j, IsSelfAdjoint (a j)) {N : ℕ} (hN : N ≠ 0) :
+    {N : ℕ} (hm₁ : ∀ j ∈ range N, φ (a j) = φ (a 0))
+    (hm₂ : ∀ j ∈ range N, φ (a j ^ 2) = φ (a 0 ^ 2))
+    (ha : ∀ j ∈ range N, IsSelfAdjoint (a j)) (hN : N ≠ 0) :
     ‖φ.toPreGNS ((N : ℂ)⁻¹ • ∑ j ∈ range N, a j - algebraMap ℂ A (φ (a 0)))‖ ^ 2 =
       (φ (a 0 ^ 2) - φ (a 0) ^ 2).re / N := by
   have hstar : star ((N : ℂ)⁻¹ • ∑ j ∈ range N, a j - algebraMap ℂ A (φ (a 0))) =
       (N : ℂ)⁻¹ • ∑ j ∈ range N, a j - algebraMap ℂ A (φ (a 0)) := by
-    simp [Algebra.algebraMap_eq_smul_one, ← map_star φ, (ha _).star_eq]
+    have h0 : IsSelfAdjoint (a 0) := ha 0 (mem_range.2 (Nat.pos_of_ne_zero hN))
+    simp [Algebra.algebraMap_eq_smul_one, ← map_star φ, h0.star_eq,
+      sum_congr rfl fun j hj => (ha j hj).star_eq]
   have hid := φ.preGNS_norm_sq
     (φ.toPreGNS ((N : ℂ)⁻¹ • ∑ j ∈ range N, a j - algebraMap ℂ A (φ (a 0))))
-  have hc := h.apply_average_sub_mean_sq hφ (fun j _ => hm₁ j) (fun j _ => hm₂ j)
-    (Nat.cast_ne_zero.2 hN)
+  have hc := h.apply_average_sub_mean_sq hφ hm₁ hm₂ (Nat.cast_ne_zero.2 hN)
   simp only [LinearMap.coe_ofClass] at hc
   rw [φ.ofPreGNS_toPreGNS, hstar, ← sq, hc, ← Complex.ofReal_pow] at hid
   simpa only [Complex.ofReal_re, Complex.div_natCast_re] using congrArg Complex.re hid
@@ -209,7 +212,8 @@ theorem IsFreelyIndependentElements.tendsto_norm_toPreGNS_average_sub_mean
       ‖φ.toPreGNS ((N : ℂ)⁻¹ • ∑ j ∈ range N, a j - algebraMap ℂ A (φ (a 0)))‖ ^ 2)
       =ᶠ[atTop] (fun N => (φ (a 0 ^ 2) - φ (a 0) ^ 2).re / N) := by
     filter_upwards [eventually_ne_atTop 0] with N hN
-    exact h.norm_toPreGNS_average_sub_mean_sq hφ hm₁ hm₂ ha hN
+    exact h.norm_toPreGNS_average_sub_mean_sq hφ (fun j _ => hm₁ j) (fun j _ => hm₂ j)
+      (fun j _ => ha j) hN
   have hsq := (tendsto_const_div_atTop_nhds_zero_nat
     (φ (a 0 ^ 2) - φ (a 0) ^ 2).re).congr' he.symm
   simpa only [Function.comp_def, Real.sqrt_sq (norm_nonneg _), Real.sqrt_zero] using
