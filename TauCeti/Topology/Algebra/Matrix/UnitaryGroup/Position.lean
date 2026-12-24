@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Group
-import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
@@ -108,12 +108,11 @@ theorem IsUnitaryPosition.continuous_inducedHom {m : Type*} [Fintype m] [Decidab
     (hP : IsUnitaryPosition J J' d v i₀) (hJ : J.IsHermitian) (hJu : IsUnit J.det)
     (hJ' : J'.IsHermitian) (hJ'u : IsUnit J'.det) :
     Continuous (hP.inducedHom hJ hJu hJ' hJ'u) := by
-  refine Continuous.subtype_mk (Continuous.of_coeHom_comp
-    (f := (unitaryGroupOf J').subtype.comp (hP.inducedHom hJ hJu hJ' hJ'u)) ?_) _
+  refine (MonoidHom.continuous_iff_continuous_val_subgroup _).2 ?_
   have hval : Continuous (fun g : positionGroup J v ↦ ((g.val : GL n K) : Matrix n n K)) :=
     (unitaryGroupOf.continuous_val (A := J)).comp continuous_subtypeVal
-  exact (((continuous_const (y := formAdjoint J' J i₀)).matrix_mul hval).matrix_mul
-    (continuous_const (y := i₀))).congr fun g ↦ (hP.coe_inducedHom hJ hJu hJ' hJ'u g).symm
+  simp only [hP.coe_inducedHom]
+  exact (continuous_const.matrix_mul hval).matrix_mul continuous_const
 
 end Field
 
