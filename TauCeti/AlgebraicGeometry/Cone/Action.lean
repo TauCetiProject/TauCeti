@@ -181,9 +181,7 @@ so it is a morphism of cones. -/
 instance isModHom_vadd_gradedRelativeSpecVertex :
     IsModHom (𝔸(PUnit.{u + 1}; X).asOver X)
       (𝟙 E +ᵥ (toUnit E ≫ gradedRelativeSpecVertex A)) :=
-  SMulVAddDistribClass.isModHom_vadd _ fun _ c ↦ by
-    rw [Hom.smul_def, smul_gradedRelativeSpec,
-      lift_toUnit_comp_gradedRelativeSpecVertex_comp_gradedRelativeSpecSMul]
+  SMulVAddDistribClass.isModHom_vadd _ fun _ ↦ smul_toUnit_comp_gradedRelativeSpecVertex A
 
 end Vertex
 

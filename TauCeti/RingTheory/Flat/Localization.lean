@@ -26,6 +26,10 @@ through `R_p`.
 Localization also commutes with a principal quotient, and hence preserves the flatness
 condition on that quotient.
 
+Mathlib's `Module.Flat.of_isLocalizedModule` shows that a localization `M'` of a flat `S`-module
+`M` at a submonoid `T` is flat over the localized ring; then `M'` is also flat over `S` itself,
+since the localized ring is flat over `S`.
+
 ## Main results
 
 * `Algebra.flat_localizedModule_quotient_span_singleton_iff`: the two presentations of a
@@ -42,6 +46,7 @@ condition on that quotient.
   for each prime `q ≤ m`.
 * `Module.Flat.localization_atPrime_tensorProduct`: for a prime `q` of `R' ⊗[R] S` over `q₀` in `S`
   with `S_{q₀}` flat over `R`, the local ring at `q` is flat over `R'`.
+* `IsLocalizedModule.flat`: a localization of a flat module is flat over the base ring.
 -/
 
 public section
@@ -186,3 +191,14 @@ theorem localization_atPrime_tensorProduct {R' : Type*} [CommSemiring R'] [Algeb
   exact of_isLocalization_of_le hle (Localization M) (Localization.AtPrime q)
 
 end Module.Flat
+
+namespace IsLocalizedModule
+
+/-- A localization of a flat module is flat over the same ring. -/
+theorem flat {S M M' : Type*} [CommSemiring S] [AddCommMonoid M] [Module S M] [AddCommMonoid M']
+    [Module S M'] [Module.Flat S M] (T : Submonoid S) (f : M →ₗ[S] M') [IsLocalizedModule T f] :
+    Module.Flat S M' :=
+  have : Module.Flat S (LocalizedModule T M) := .trans S (Localization T) _
+  .of_linearEquiv (IsLocalizedModule.iso T f).symm
+
+end IsLocalizedModule
