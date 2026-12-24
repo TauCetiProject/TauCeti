@@ -19,6 +19,7 @@ isomorphism identifies quotient points with their ambient points, over every com
 algebra, including nonreduced ones. Restriction to the Levi identifies each function with
 the constant coefficient of its conjugation family
 (`BialgHom.mkQuotient_leviDefiningHopfIdeal_conjugationCoeff_zero_apply`).
+A cocharacter factors through its own dynamic Levi (`BialgHom.leviDefiningHopfIdeal_le_ker`).
 
 No field, smoothness, reductivity, or finite-type hypothesis is needed. When the ambient
 coordinate algebra is of finite type, its Levi quotient is of finite type by the existing
@@ -79,6 +80,24 @@ theorem quotientPointsSubgroup_leviDefiningHopfIdeal (l : H →ₐc[R] LaurentPo
     quotientPointsSubgroup_parabolicDefiningHopfIdeal,
     quotientPointsSubgroup_parabolicDefiningHopfIdeal, parabolic_inf_oppositeCocharacter]
 
+/-- A cocharacter factors through its own dynamic Levi, so it kills every function vanishing
+there. -/
+theorem _root_.BialgHom.leviDefiningHopfIdeal_le_ker (l : H →ₐc[R] LaurentPolynomial R) :
+    (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom := by
+  have h : genericPoint R l ∈ levi (LaurentPolynomial R) l := genericPoint_mem_levi l
+  rwa [← quotientPointsSubgroup_leviDefiningHopfIdeal l (.of R (LaurentPolynomial R)),
+    CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, l.genericPoint_self,
+    ofConv_toConv] at h
+
+/-- The universal point of the closed subgroup defined by the Levi ideal lies in the dynamic
+Levi. -/
+theorem toConv_mkQuotient_mem_levi (l : H →ₐc[R] LaurentPolynomial R) :
+    toConv (CommHopfAlgCat.mkQuotient (.of R H) (leviDefiningHopfIdeal l)).hom.toAlgHom ∈
+      levi (CommHopfAlgCat.quotient (.of R H) (leviDefiningHopfIdeal l)) l := by
+  rw [← quotientPointsSubgroup_leviDefiningHopfIdeal l (.of R _),
+    CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
+  exact fun h ↦ (CommHopfAlgCat.mkQuotient_eq_zero_iff (.of R H) _ h).mpr
+
 /-- Restriction to the dynamic Levi sends the constant Laurent coefficient of a function's
 conjugation family to the restriction of the function itself. -/
 -- Simplify before the quotient morphism and the coefficient reduce separately.
@@ -88,14 +107,8 @@ theorem _root_.BialgHom.mkQuotient_leviDefiningHopfIdeal_conjugationCoeff_zero_a
     (CommHopfAlgCat.mkQuotient (.of R H) (leviDefiningHopfIdeal l)).hom
         (conjugationCoeff l 0 h) =
       (CommHopfAlgCat.mkQuotient (.of R H) (leviDefiningHopfIdeal l)).hom h := by
-  let Z := CommHopfAlgCat.quotient (.of R H) (leviDefiningHopfIdeal l)
-  let A := CommAlgCat.of R Z
   -- Evaluate the limit at the universal Levi point.
-  have hg := CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup (.of R H)
-    (leviDefiningHopfIdeal l) A (toConv (AlgHom.id R Z))
-  rw [quotientPointsSubgroup_leviDefiningHopfIdeal, CommHopfAlgCat.quotientPointsHom_apply,
-    ofConv_toConv, AlgHom.id_comp] at hg
-  have hc := congrArg (fun p : WithConv (H →ₐ[R] A) ↦ p.ofConv h) (limit_of_mem_levi hg)
+  have hc := congrArg (fun p ↦ p.ofConv h) (limit_of_mem_levi (toConv_mkQuotient_mem_levi l))
   rw [limit_apply_eq_coeff_conjugate, coeff_conjugate] at hc
   simpa only [conjugationCoeff_apply, ofConv_toConv, BialgHom.coe_toAlgHom] using hc
 

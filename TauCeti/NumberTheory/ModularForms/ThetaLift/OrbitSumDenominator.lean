@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.PairingSpace
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.ProjectionDenominator
 import TauCeti.Analysis.InnerProductSpace.Projection.FixedSubspace
 import TauCeti.NumberTheory.Padics.Basic
@@ -33,6 +34,9 @@ loss of the factor `‖place s.card‖`.
   `exp(-r * β) * ‖place (s.card * ⟪y', pr y⟫)‖ ≤ 1` for the projection `pr` to `ℂ ∙ φ`.
 * `TauCeti.ThetaLift.DenominatorLe.norm_inner_starProjection_le_exp_mul_pow`: at a place to
   `ℂ_[p]`, `‖place ⟪pr y', pr y⟫‖ ≤ exp(r * β) * p ^ v_p(s.card)`.
+* `TauCeti.ThetaLift.DenominatorLe.norm_linePairing_le_exp_mul_pow`: the same bound for the line
+  pairing `P(y', φ) P(φ, y) / P(φ, φ)` of a positive definite hermitian form `P`, read in the inner
+  product space `LinearMap.PairingSpace P`.
 
 ## References
 
@@ -101,5 +105,26 @@ theorem DenominatorLe.norm_inner_starProjection_le_exp_mul_pow {p : ℕ} [Fact p
   rw [Submodule.inner_starProjection_left_eq_right,
     (ℂ ∙ φ).starProjection_eq_self_iff.2 ((ℂ ∙ φ).starProjection_apply_mem y)]
   simpa using (inv_mul_le_iff₀ (mul_pos (Real.exp_pos _) (pow_pos hp _))).1 hbound
+
+open LinearMap LinearMap.PairingSpace in
+/-- **Denominators of line pairings.** Let `P` be a positive definite hermitian form on `W`. At a
+place to `ℂ_[p]`, let the projection to the line of `φ` in `LinearMap.PairingSpace P` have
+denominator at most `β`, and let `U i`, for `i` in a nonempty finite set `s`, be linear isometries
+fixing `φ` whose orbit sum of `y` is locally integral and admissible. Then the line pairing
+`P(y', φ) P(φ, y) / P(φ, φ)` of a globally integral `y'` has norm at most
+`exp(r * β) * p ^ v_p(s.card)`. -/
+theorem DenominatorLe.norm_linePairing_le_exp_mul_pow {W : Type*} [AddCommMonoid W]
+    [Module ℂ W] {P : W →ₗ⋆[ℂ] W →ₗ[ℂ] ℂ} [P.IsPosDef] {p : ℕ} [Fact p.Prime]
+    {place : ℂ →+* ℂ_[p]} {b : Basis ι ℂ (PairingSpace P)} {φ : W}
+    {admissible : Submodule ℂ (PairingSpace P)} {r : ℕ} {β : ℝ}
+    (h : DenominatorLe p place b (ℂ ∙ equiv P φ) admissible r β)
+    (U : κ → PairingSpace P →ₗᵢ[ℂ] PairingSpace P) {s : Finset κ} (hs : s.Nonempty)
+    (hU : ∀ i ∈ s, U i (equiv P φ) = equiv P φ) {y y' : W}
+    (hy : ∑ i ∈ s, U i (equiv P y) ∈ coordinateIntegralLattice place b)
+    (hadm : ∑ i ∈ s, U i (equiv P y) ∈ admissible)
+    (hy' : IsCoordinateIntegralEverywhere p b (equiv P y')) :
+    ‖place (linePairing P φ y' y)‖ ≤ Real.exp (r * β) * (p : ℝ) ^ padicValNat p s.card := by
+  rw [← inner_starProjection]
+  exact h.norm_inner_starProjection_le_exp_mul_pow U hs hU hy hadm hy'
 
 end TauCeti.ThetaLift

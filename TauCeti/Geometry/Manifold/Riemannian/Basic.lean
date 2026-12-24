@@ -51,6 +51,9 @@ differentiability criterion for maps whose tangent maps preserve inner products.
 * `TauCeti.injective_mfderiv_of_inner_mfderiv`, `TauCeti.mdifferentiableAt_of_inner_mfderiv`: a
   map whose tangent map preserves the inner products has injective tangent map and is
   differentiable.
+* `TauCeti.subsingleton_tangentSpace_of_inner_mfderiv_of_eventuallyEq_const`: a map which is
+  locally constant at `x` and whose tangent map preserves the inner products has a trivial tangent
+  space at `x`.
 * `TauCeti.exists_linearIsometryEquiv_eq_mfderiv_of_isInvertible`: an invertible differential
   preserving the inner products is a linear isometric equivalence of tangent spaces.
 * `ContMDiffOn.continuousOn_norm_mfderiv_apply`: the norm `‖df_z ξ‖` is jointly continuous
@@ -74,6 +77,8 @@ differentiability criterion for maps whose tangent maps preserve inner products.
   `TauCeti.Manifold.inner_mfderiv_eq_inner_mvfderiv`: the canonical identification of a tangent
   space of a real inner-product space with the model space preserves inner products, and rewrites
   inner products of `mfderiv` into `mvfderiv`.
+* `TauCeti.Manifold.fromTangentSpace_normalize`: the same identification commutes with
+  normalizing a vector.
 * `ContinuousLinearMap.norm_mfderiv_iterate_apply`: for a continuous linear map `A` of a real
   inner product space, the norm of the derivative of `Aⁿ` applied to a tangent vector is the norm
   of `Aⁿ` applied to that vector.
@@ -363,6 +368,16 @@ theorem mdifferentiableAt_of_inner_mfderiv {Φ : M → N} {x : M}
     MDifferentiableAt I I' Φ x :=
   mdifferentiableAt_of_mfderiv_injective (injective_mfderiv_of_inner_mfderiv hinner)
 
+/-- A map which is constant near `x` and whose tangent map at `x` preserves the Riemannian inner
+products has a trivial tangent space at `x`. -/
+theorem subsingleton_tangentSpace_of_inner_mfderiv_of_eventuallyEq_const {Φ : M → N} {x : M}
+    {q : N}
+    (hinner : ∀ v : TangentSpace I x, ⟪mfderiv I I' Φ x v, mfderiv I I' Φ x v⟫_ℝ = ⟪v, v⟫_ℝ)
+    (hΦ : Φ =ᶠ[nhds x] fun _ ↦ q) : Subsingleton (TangentSpace I x) := by
+  have h := injective_mfderiv_of_inner_mfderiv hinner
+  rw [hΦ.mfderiv_eq, mfderiv_const] at h
+  exact ⟨fun _ _ ↦ h rfl⟩
+
 /-- At a point where the differential of `Φ` is invertible and preserves the Riemannian inner
 products, it is a linear isometric equivalence of tangent spaces. -/
 theorem exists_linearIsometryEquiv_eq_mfderiv_of_isInvertible {Φ : M → N} {x : M}
@@ -556,6 +571,14 @@ theorem inner_tangentSpace_vectorSpace {F : Type*} [NormedAddCommGroup F]
   -- its inner product. This is the same definitional transport used by
   -- Mathlib's `norm_tangentSpace_vectorSpace`.
   rfl
+
+/-- In the standard flat metric, normalizing a tangent vector commutes with reading it in `F`. -/
+@[simp]
+theorem fromTangentSpace_normalize {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    (x : F) (v : TangentSpace 𝓘(ℝ, F) x) :
+    NormedSpace.fromTangentSpace x (NormedSpace.normalize v) =
+      NormedSpace.normalize (NormedSpace.fromTangentSpace x v) := by
+  rw [NormedSpace.normalize, map_smul, norm_tangentSpace_vectorSpace, NormedSpace.normalize]
 
 /-- For a map into a real inner product space, the inner product of `mfderiv` values in the target
 tangent space equals the inner product of `mvfderiv` values in the model space. -/

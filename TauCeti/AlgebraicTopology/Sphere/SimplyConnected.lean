@@ -14,7 +14,9 @@ public import TauCeti.AlgebraicTopology.Sphere.Puncture
 public import TauCeti.Analysis.InnerProductSpace.Sphere.Stereographic
 import Mathlib.Analysis.Convex.Combination
 import TauCeti.Analysis.SpecialFunctions.Hat
+import TauCeti.Topology.ContinuousMap.Interpolate
 import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
+import TauCeti.Topology.UnitInterval
 
 /-!
 # Spheres are simply connected above rank two
@@ -106,47 +108,13 @@ private theorem continuous_nodeHat (N k : ℕ) : Continuous (nodeHat N k) := by
   unfold nodeHat
   fun_prop
 
-/-- The hat function of the `k`-th node vanishes unless `N * t` is within `1` of `k`. -/
-private theorem abs_lt_one_of_nodeHat_ne_zero {N k : ℕ} {t : I} (h : nodeHat N k t ≠ 0) :
-    |(N : ℝ) * (t : ℝ) - (k : ℝ)| < 1 := by
-  by_contra hc
-  exact h (hatFunction_eq_zero_iff.2 (not_lt.1 hc))
-
-private theorem floor_bounds (N : ℕ) (t : I) :
-    (((⌊(N : ℝ) * (t : ℝ)⌋₊ : ℕ) : ℝ) ≤ (N : ℝ) * (t : ℝ)) ∧
-      (N : ℝ) * (t : ℝ) < ((⌊(N : ℝ) * (t : ℝ)⌋₊ : ℕ) : ℝ) + 1 := by
-  have h0 : (0 : ℝ) ≤ (N : ℝ) * (t : ℝ) :=
-    mul_nonneg (Nat.cast_nonneg N) (unitInterval.nonneg t)
-  exact ⟨Nat.floor_le h0, Nat.lt_floor_add_one _⟩
-
-/-- A node with nonzero hat weight is less than one mesh width from the parameter. -/
-private theorem dist_nodeParam_lt_of_nodeHat_ne_zero {N k : ℕ} {t : I}
-    (hN : 0 < N) (h : nodeHat N k t ≠ 0) : dist t (nodeParam N k) < 1 / (N : ℝ) := by
-  have hNR : (0 : ℝ) < N := by exact_mod_cast hN
-  have habs := abs_lt_one_of_nodeHat_ne_zero h
-  have hdiff : |(t : ℝ) - (k : ℝ) / (N : ℝ)| < 1 / (N : ℝ) := by
-    have hrw : (t : ℝ) - (k : ℝ) / (N : ℝ) =
-        ((N : ℝ) * (t : ℝ) - (k : ℝ)) / (N : ℝ) := by
-      field_simp
-    rw [hrw, abs_div, abs_of_pos hNR]
-    exact (div_lt_div_iff_of_pos_right hNR).mpr habs
-  rw [Subtype.dist_eq, Real.dist_eq]
-  calc
-    |(t : ℝ) - (nodeParam N k : ℝ)| =
-        |(Set.projIcc (0 : ℝ) 1 zero_le_one (t : ℝ) : ℝ) -
-          (Set.projIcc (0 : ℝ) 1 zero_le_one ((k : ℝ) / (N : ℝ)) : ℝ)| := by
-            rw [Set.projIcc_val]
-            rfl
-    _ ≤ |(t : ℝ) - (k : ℝ) / (N : ℝ)| :=
-      Set.abs_projIcc_sub_projIcc zero_le_one
-    _ < 1 / (N : ℝ) := hdiff
-
 /-- The only hat functions that do not vanish at `t` are those of the two nodes straddling `t`. -/
 private theorem eq_floor_or_of_nodeHat_ne_zero {N k : ℕ} {t : I}
     (h : nodeHat N k t ≠ 0) :
     k = ⌊(N : ℝ) * (t : ℝ)⌋₊ ∨ k = ⌊(N : ℝ) * (t : ℝ)⌋₊ + 1 := by
-  obtain ⟨h1, h2⟩ := floor_bounds N t
-  have habs := abs_lt.mp (abs_lt_one_of_nodeHat_ne_zero h)
+  obtain ⟨h1, h2⟩ := unitInterval.natCast_mul_mem_Ico_floor N t
+  rw [nodeHat] at h
+  have habs := abs_lt.mp (not_le.1 (mt hatFunction_eq_zero_iff.2 h))
   have hk1 : (k : ℝ) < ((⌊(N : ℝ) * (t : ℝ)⌋₊ : ℕ) : ℝ) + 2 := by linarith [habs.1]
   have hk2 : ((⌊(N : ℝ) * (t : ℝ)⌋₊ : ℕ) : ℝ) < (k : ℝ) + 1 := by linarith [habs.2]
   have hk1' : k < ⌊(N : ℝ) * (t : ℝ)⌋₊ + 2 := by exact_mod_cast hk1
@@ -158,76 +126,6 @@ private theorem floor_mul_le_nat (N : ℕ) (t : I) : ⌊(N : ℝ) * (t : ℝ)⌋
   have hrle : (N : ℝ) * (t : ℝ) ≤ N :=
     mul_le_of_le_one_right (Nat.cast_nonneg N) (unitInterval.le_one t)
   exact Nat.floor_le_of_le hrle
-
-/-- The partition of unity at a parameter whose floor is the last node. -/
-private theorem sum_nodeHat_eq_one_of_floor_eq (N : ℕ) (t : I)
-    (hmN : ⌊(N : ℝ) * (t : ℝ)⌋₊ = N) :
-    ∑ k ∈ Finset.range (N + 1), nodeHat N k t = 1 := by
-  set r : ℝ := (N : ℝ) * (t : ℝ) with hr
-  set m : ℕ := ⌊(N : ℝ) * (t : ℝ)⌋₊ with hm
-  obtain ⟨h1, -⟩ := floor_bounds N t
-  have hrle : r ≤ N := by
-    rw [hr]
-    exact mul_le_of_le_one_right (Nat.cast_nonneg N) (unitInterval.le_one t)
-  have hNr : (N : ℝ) ≤ r :=
-    calc
-      (N : ℝ) = (m : ℝ) := by rw [hmN]
-      _ = ((⌊(N : ℝ) * (t : ℝ)⌋₊ : ℕ) : ℝ) := by rw [hm]
-      _ ≤ (N : ℝ) * (t : ℝ) := h1
-      _ = r := hr.symm
-  have hrN : r = N := le_antisymm hrle hNr
-  have hhatm : nodeHat N m t = 1 := by
-    rw [nodeHat, hatFunction_def]
-    have harg : (N : ℝ) * (t : ℝ) - (m : ℝ) = 0 := by
-      rw [← hr, hrN, hmN]
-      simp
-    rw [harg]
-    norm_num
-  rw [Finset.sum_eq_single m]
-  · exact hhatm
-  · intro k hk hkm
-    by_contra hk0
-    rcases eq_floor_or_of_nodeHat_ne_zero hk0 with h | h
-    · exact hkm (by simpa [hm] using h)
-    · have hklt := Finset.mem_range.mp hk
-      omega
-  · exact fun hm' => (hm' (Finset.mem_range.mpr (Nat.lt_succ_of_le (floor_mul_le_nat N t)))).elim
-
-/-- The partition of unity at a parameter whose floor is below the last node. -/
-private theorem sum_nodeHat_eq_one_of_floor_lt (N : ℕ) (t : I)
-    (hm_lt : ⌊(N : ℝ) * (t : ℝ)⌋₊ < N) :
-    ∑ k ∈ Finset.range (N + 1), nodeHat N k t = 1 := by
-  set r : ℝ := (N : ℝ) * (t : ℝ) with hr
-  set m : ℕ := ⌊(N : ℝ) * (t : ℝ)⌋₊ with hm
-  obtain ⟨h1, h2⟩ := floor_bounds N t
-  have hsubset : ({m, m + 1} : Finset ℕ) ⊆ Finset.range (N + 1) := by
-    intro k hk
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hk
-    rcases hk with rfl | rfl <;> exact Finset.mem_range.mpr (by omega)
-  have hzero : ∀ k ∈ Finset.range (N + 1), k ∉ ({m, m + 1} : Finset ℕ) →
-      nodeHat N k t = 0 := by
-    intro k _ hk
-    by_contra hk0
-    rcases eq_floor_or_of_nodeHat_ne_zero hk0 with h | h <;>
-      exact hk (by simp [hm, h])
-  have hrestrict := Finset.sum_subset hsubset hzero
-  have hhatm : nodeHat N m t = 1 - (r - m) := by
-    rw [nodeHat, hatFunction_def]
-    rw [← hr,
-      abs_of_nonneg (by simpa [hr, hm] using h1), max_eq_right (by linarith [h2])]
-  have hhatnext : nodeHat N (m + 1) t = r - m := by
-    rw [nodeHat, hatFunction_def]
-    rw [← hr, Nat.cast_add, Nat.cast_one]
-    rw [abs_of_nonpos (by simpa [hr, hm] using h2.le), max_eq_right (by linarith [h1])]
-    ring
-  rw [← hrestrict]
-  simp [hhatm, hhatnext]
-
-/-- The hat weights form a partition of unity on the unit interval. -/
-private theorem sum_nodeHat_eq_one (N : ℕ) (t : I) :
-    ∑ k ∈ Finset.range (N + 1), nodeHat N k t = 1 :=
-  (floor_mul_le_nat N t).eq_or_lt.elim (sum_nodeHat_eq_one_of_floor_eq N t)
-    (sum_nodeHat_eq_one_of_floor_lt N t)
 
 private theorem nodeHat_zero_self (N : ℕ) : nodeHat N 0 (0 : I) = 1 := by
   simp [nodeHat]
@@ -292,7 +190,10 @@ private theorem norm_nodeInterp_sub_lt_one {N : ℕ} {node : ℕ → E} {a : E} 
   classical
   let nodes := (Finset.range (N + 1)).filter fun k => nodeHat N k t ≠ 0
   have hsum : ∑ k ∈ nodes, nodeHat N k t = 1 := by
-    simpa only [nodes, Finset.sum_filter_ne_zero] using sum_nodeHat_eq_one N t
+    rw [Finset.sum_filter_ne_zero]
+    simpa only [nodeHat] using
+      sum_range_hatFunction_sub_natCast (mul_nonneg N.cast_nonneg (unitInterval.nonneg t))
+        (mul_le_of_le_one_right N.cast_nonneg (unitInterval.le_one t))
   have hinterp : nodeInterp N node t = ∑ k ∈ nodes, nodeHat N k t • node k := by
     dsimp [nodeInterp, nodes]
     symm
@@ -330,7 +231,10 @@ private theorem exists_nodeInterp_close {x y : sphere (0 : E) 1} (γ : Path x y)
   have hclose : ∀ (t : I) (k : ℕ), nodeHat N k t ≠ 0 →
       ‖((γ t : sphere (0 : E) 1) : E) - node k‖ < 1 := by
     intro t k hk
-    have hdist := dist_nodeParam_lt_of_nodeHat_ne_zero (N := N) (Nat.succ_pos N₀) hk
+    rw [nodeHat] at hk
+    have hdist : dist t (nodeParam N k) < 1 / (N : ℝ) := by
+      rw [nodeParam]
+      exact dist_projIcc_div_lt_of_hatFunction_ne_zero (Nat.succ_pos N₀) hk
     have := hδ' (hdist.trans hNδ)
     rwa [dist_eq_norm] at this
   -- The interpolation matches the path at both ends of the interval.

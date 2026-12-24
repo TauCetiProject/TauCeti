@@ -57,6 +57,8 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   ring without zero divisors sends it to `-1`.
 * `NumberField.IsCMField.star_apply_mul_apply_eq_apply_iff`: `star x * x = a` holds in `K` if and
   only if it holds under one complex embedding.
+* `RingHom.map_star_mul_self`, `RingHom.map_star_dotProduct_self`: under a complex embedding,
+  `star z * z` and `star v ⬝ᵥ v` become squared norms.
 * `NumberField.IsCMField.im_complexEmbedding_eq_zero_of_complexConj_eq`,
   `NumberField.IsCMField.re_complexEmbedding_eq_zero_of_complexConj_eq_neg`: an element fixed
   (negated) by complex conjugation is real (purely imaginary) under every complex embedding, and
@@ -66,17 +68,22 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
 * `NumberField.IsCMField.star_eq_complexConj`: the star structure of a CM field is its complex
   conjugation, `TauCeti.NumberField.IsCMField.exists_star_ne_self`: it is not the identity, and
   `NumberField.IsCMField.complexConj_trans_complexConj`: it is an involution.
+* `NumberField.IsCMField.complexEmbedding_star`: a complex embedding sends `star x` to the complex
+  conjugate of its value at `x`.
 * `NumberField.IsCMField.mul_star_mem_maximalRealSubfield`: `x · conj x` lies in `K⁺`, and
   `TauCeti.NumberField.IsCMField.mul_complexConj_ne_neg_one`: it is never `-1`.
 * `NumberField.IsCMField.complexConj_algebraMap`: complex conjugations of CM fields are compatible
   along field extensions.
 * `NumberField.IsCMField.map_complexConj`: field homomorphisms of CM fields commute with complex
-  conjugation.
+  conjugation, and `NumberField.IsCMField.map_star` is the same statement for `star`.
 * `AlgEquiv.eq_one_or_eq_restrictScalars_complexConj`: the two automorphisms of an imaginary
   quadratic field.
 * `AlgEquiv.exists_restrictScalars_eq_or_complexConj_mul_eq`: the corresponding decomposition
   of rational automorphisms of a CM extension.
 * `NumberField.IsCMField.under_complexConj_smul`: conjugation commutes with ideal contraction.
+* `NumberField.IsCMField.starRingRingOfIntegers`: complex conjugation as a star structure on the
+  ring of integers, compatible with the star structure of `K`
+  (`NumberField.IsCMField.coe_star_ringOfIntegers`).
 * `NumberField.IsCMField.ringOfIntegersComplexConj_apply_apply`: complex conjugation of the ring of
   integers is an involution.
 * `NumberField.IsCMField.unitsComplexConj_apply_apply`: so is its action on units, and
@@ -187,6 +194,12 @@ theorem star_eq_complexConj (x : K) : star x = complexConj K x :=
   (rfl)
 
 variable {K} in
+/-- A complex embedding of a CM field sends the star of `x` to the complex conjugate of its value
+at `x`. -/
+theorem complexEmbedding_star (φ : K →+* ℂ) (x : K) : φ (star x) = star (φ x) := by
+  rw [star_eq_complexConj, complexEmbedding_complexConj, Complex.star_def]
+
+variable {K} in
 /-- `x · conj x` lies in the maximal real subfield. -/
 theorem mul_star_mem_maximalRealSubfield (x : K) : x * star x ∈ K⁺ := by
   rw [← complexConj_eq_self_iff, ← star_eq_complexConj, star_mul, star_star, mul_comm]
@@ -210,6 +223,14 @@ theorem _root_.RingHom.map_star_mul_self (φ : K →+* ℂ) (z : K) :
     φ (star z * z) = ((‖φ z‖ ^ 2 : ℝ) : ℂ) := by
   rw [map_mul, star_eq_complexConj, complexEmbedding_complexConj, Complex.conj_mul',
     Complex.ofReal_pow]
+
+variable {K} in
+open Matrix in
+/-- At a complex embedding `φ` of a CM field, `φ (star v ⬝ᵥ v)` is the sum of the `‖φ (v i)‖ ^ 2`.
+-/
+theorem _root_.RingHom.map_star_dotProduct_self (φ : K →+* ℂ) {ι : Type*} [Fintype ι]
+    (v : ι → K) : φ (star v ⬝ᵥ v) = ((∑ i, ‖φ (v i)‖ ^ 2 : ℝ) : ℂ) := by
+  simp only [dotProduct, Pi.star_apply, map_sum, RingHom.map_star_mul_self, Complex.ofReal_sum]
 
 variable {K} in
 /-- In a CM field, `x · conj x` is never `-1`: under a complex embedding `φ` it is `‖φ x‖ ^ 2`. -/
@@ -325,12 +346,39 @@ theorem map_complexConj {K' : Type*} [Field K'] [CharZero K'] [IsCMField K']
   letI := σ.toAlgebra
   (complexConj_algebraMap K K' x).symm
 
+variable {K} in
+/-- **Field homomorphisms of CM fields commute with `star`.** For a homomorphism `σ : K →+* K'` of
+CM fields, `σ (star x) = star (σ x)`. -/
+protected theorem map_star {K' : Type*} [Field K'] [CharZero K'] [IsCMField K']
+    [Algebra.IsIntegral ℚ K'] (σ : K →+* K') (x : K) : σ (star x) = star (σ x) := by
+  rw [star_eq_complexConj, star_eq_complexConj, map_complexConj]
+
 /-- Complex conjugation of the ring of integers of a CM field is an involution. -/
 @[simp]
 theorem ringOfIntegersComplexConj_apply_apply (x : 𝓞 K) :
     ringOfIntegersComplexConj K (ringOfIntegersComplexConj K x) = x := by
   refine RingOfIntegers.ext ?_
   rw [coe_ringOfIntegersComplexConj, coe_ringOfIntegersComplexConj, complexConj_apply_apply]
+
+/-- The **star structure on the ring of integers** of a CM field `K`: complex conjugation
+`NumberField.IsCMField.ringOfIntegersComplexConj`, the restriction of the star structure
+`NumberField.IsCMField.starRing` of `K`. -/
+noncomputable instance starRingRingOfIntegers : StarRing (𝓞 K) where
+  star x := ringOfIntegersComplexConj K x
+  star_involutive := ringOfIntegersComplexConj_apply_apply K
+  star_mul x y := by rw [map_mul, mul_comm]
+  star_add x y := map_add _ x y
+
+variable {K} in
+/-- The star of an integer of a CM field is its complex conjugate. -/
+@[simp]
+theorem star_eq_ringOfIntegersComplexConj (x : 𝓞 K) : star x = ringOfIntegersComplexConj K x :=
+  (rfl)
+
+variable {K} in
+/-- The star structure on the ring of integers of a CM field is that of the field. -/
+theorem coe_star_ringOfIntegers (x : 𝓞 K) : ((star x : 𝓞 K) : K) = star (x : K) := by
+  rw [star_eq_ringOfIntegersComplexConj, coe_ringOfIntegersComplexConj, star_eq_complexConj]
 
 variable {K} in
 /-- The unit map induced by complex conjugation is `unitsComplexConj K`. -/
@@ -639,9 +687,10 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {κ ι : Type*} [Fi
 /-- `w.embedding ((yᴴ * y) i i)` is the real number `∑ k, w (y k i) ^ 2`. -/
 theorem embedding_conjTranspose_mul_self_apply (y : Matrix κ ι E) (w : InfinitePlace E) (i : ι) :
     w.embedding ((yᴴ * y) i i) = ((∑ k, w (y k i) ^ 2 : ℝ) : ℂ) := by
-  rw [Matrix.mul_apply, map_sum, Complex.ofReal_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [conjTranspose_apply, RingHom.map_star_mul_self, w.norm_embedding_eq]
+  rw [Matrix.mul_apply',
+    show yᴴ i = star (fun k ↦ y k i) from funext fun k ↦ conjTranspose_apply y k i,
+    RingHom.map_star_dotProduct_self]
+  simp only [w.norm_embedding_eq]
 
 /-- At every infinite place `w`, `w ((yᴴ * y) i i)` is the squared length at `w` of the `i`-th
 column of `y`. -/
@@ -688,8 +737,8 @@ theorem sum_sq_mulVec_eq_of_conjTranspose_mul_eq_diagonal [Fintype ι] [Decidabl
     exact Finset.sum_congr rfl fun i _ ↦ by ring
   have hqi (i : ι) : q i = (yᴴ * y) i i := by rw [hq, diagonal_apply_eq]
   have h := congrArg w.embedding hdot
-  rw [dotProduct, map_sum, map_sum] at h
-  simp only [Pi.star_apply, map_mul, hqi, embedding_conjTranspose_mul_self_apply] at h
+  rw [RingHom.map_star_dotProduct_self, map_sum] at h
+  simp only [map_mul, hqi, embedding_conjTranspose_mul_self_apply] at h
   simp only [← map_mul, RingHom.map_star_mul_self, w.norm_embedding_eq] at h
   simp only [hqi, apply_conjTranspose_mul_self_apply]
   exact_mod_cast h

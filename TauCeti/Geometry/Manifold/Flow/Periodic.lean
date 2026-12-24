@@ -495,6 +495,7 @@ variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
   {s t : ℝ} {x : M}
 include hX
 
+omit [BoundarylessManifold I M] in
 /-- **The flow of a time-periodic field is invariant under translation of time by a period.** If
 `X (t + T) = X t` for all `t`, the flow from `s + T` to `t + T` is the flow from `s` to `t`. Both
 sides take the junk value outside the flow domain, which is also invariant
@@ -505,6 +506,7 @@ theorem timeDependentFlowOf_add_period_add_period (hT : Periodic X T) (s t : ℝ
   funext y
   rw [← timeDependentFlowOf_comp_add_right hX T, funext hT]
 
+omit [BoundarylessManifold I M] in
 /-- **The flow domain of a time-periodic field is invariant under translation of time by a
 period.** If `X (t + T) = X t` for all `t` and the flow from `s` to `t` is defined at `x`, then so
 is the flow from `s + T` to `t + T`, with the same value. -/
@@ -514,7 +516,7 @@ theorem timeDependentFlowOf_add_period_of_mem (hT : Periodic X T)
       timeDependentFlowOf X (s + T) (t + T) x = timeDependentFlowOf X s t x := by
   -- Shifting a `T`-periodic field by `T` does not change it.
   have h' : ((s, t), x) ∈ timeDependentFlowDomain (fun u ↦ X (u + T)) := by rwa [funext hT]
-  exact ⟨(mem_timeDependentFlowDomain_comp_add_right_iff hX T).1 h',
+  exact ⟨(mem_timeDependentFlowDomain_comp_add_right_iff T).1 h',
     congrFun (timeDependentFlowOf_add_period_add_period hX hT s t) x⟩
 
 /-- If the return map of a time-periodic field fixes `x`, so does its `k`-th iterate: the flow
