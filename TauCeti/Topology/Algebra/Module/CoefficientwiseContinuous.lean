@@ -23,6 +23,8 @@ families of maps `X → N` with coefficients in `R`, and it involves no topology
 * `TauCeti.IsCoefficientwiseContinuous.add`, `TauCeti.IsCoefficientwiseContinuous.sum`,
   `TauCeti.IsCoefficientwiseContinuous.comp`: finite sums of coefficientwise continuous maps and
   their composites with continuous maps `Y → X` are coefficientwise continuous.
+* `TauCeti.IsCoefficientwiseContinuous.map`: so are their composites with `f ⊗ g`, for a linear map
+  `f : R → R'` and a continuous linear map `g : N → N'`.
 * `TauCeti.IsCoefficientwiseContinuous.of_basis`: if `R` is finite and free over `k`, a map is
   coefficientwise continuous as soon as its coordinates in a basis of `R` are continuous.
 -/
@@ -89,6 +91,15 @@ theorem comp {Y : Type*} [TopologicalSpace Y] {σ : X → R ⊗[k] N}
     IsCoefficientwiseContinuous fun y => σ (φ y) := by
   obtain ⟨n, r, τ, hτ, h⟩ := hσ
   exact ⟨n, r, fun i => τ i ∘ φ, fun i => (hτ i).comp hφ, fun y => h (φ y)⟩
+
+/-- The composite of a coefficientwise continuous map with `f ⊗ g`, for a linear map `f` of
+coefficients and a continuous linear map `g`, is coefficientwise continuous. -/
+theorem map {R' N' : Type*} [AddCommMonoid R'] [Module k R'] [AddCommMonoid N'] [Module k N']
+    [TopologicalSpace N'] {σ : X → R ⊗[k] N} (hσ : IsCoefficientwiseContinuous σ)
+    (f : R →ₗ[k] R') {g : N →ₗ[k] N'} (hg : Continuous g) :
+    IsCoefficientwiseContinuous fun x => TensorProduct.map f g (σ x) := by
+  obtain ⟨n, r, τ, hτ, h⟩ := hσ
+  exact ⟨n, f ∘ r, fun i => g ∘ τ i, fun i => hg.comp (hτ i), fun x => by simp [h]⟩
 
 /-- If `R` is finite and free over `k`, a map to `R ⊗[k] N` is coefficientwise continuous as soon
 as its coordinates in a basis of `R` are continuous. -/

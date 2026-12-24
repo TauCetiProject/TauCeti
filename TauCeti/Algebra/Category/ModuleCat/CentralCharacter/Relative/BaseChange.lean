@@ -127,8 +127,9 @@ lemma characterFiberBaseChange_comp_ι (f : R ⟶ S) (h : f.hom.comp χ = ψ) :
 
 /-- Base change between strict character fibers is additive. -/
 instance (f : R ⟶ S) (h : f.hom.comp χ = ψ) :
-    (characterFiberBaseChange f h).Additive where
-  map_add := by intros; ext1; exact (moduleCatBaseChange Λ f).map_add
+    (characterFiberBaseChange f h).Additive :=
+  inferInstanceAs ((relativeDiscreteCentralCharacterModules ψ).lift
+    ((relativeDiscreteCentralCharacterModules χ).ι ⋙ moduleCatBaseChange Λ f) _).Additive
 
 /-- Base change between strict character fibers is semilinear along `f` on morphisms. -/
 @[simp]

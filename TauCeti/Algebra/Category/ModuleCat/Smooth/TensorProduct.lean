@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Colimits
 public import TauCeti.Algebra.Category.ModuleCat.Pseudofunctor
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Twist
-public import TauCeti.Topology.Algebra.TensorProduct.CoefficientwiseContinuous
+public import TauCeti.Topology.Algebra.Module.CoefficientwiseContinuous
 
 /-!
 # Modules with coefficients which are discrete over a topological algebra
@@ -33,6 +33,9 @@ file studies the modules over `R ⊗[k] Λ` which are discrete as `Λ`-modules
 * `TauCeti.relativeDiscreteModules_restrictScalars`: restriction of scalars along a ring
   homomorphism `R ⊗[k] Λ → S ⊗[k] Λ'` which is coefficientwise continuous on `Λ`
   (`TauCeti.IsCoefficientwiseContinuous`) preserves relative discreteness.
+* `CommAlgCat.isCoefficientwiseContinuous_symm_of_semiconj`: coefficientwise continuity on `Λ` of
+  inverses of automorphisms passes from `R ⊗[k] Λ` to `S ⊗[k] Λ` along a morphism `R ⟶ S` which
+  intertwines the automorphisms.
 * `MonoidHom.isStableUnderLeftAction_relativeDiscreteModules`: twisting by automorphisms of
   `R ⊗[k] Λ` whose inverses are coefficientwise continuous on `Λ` preserves relative discreteness.
 
@@ -99,9 +102,11 @@ instance (J : Type*) [Category* J] :
     rintro M ⟨p⟩
     -- The colimit is spanned over `Λ` by the images of its components.
     let i := (Algebra.TensorProduct.includeRight : Λ →ₐ[k] R ⊗[k] Λ).toRingHom
+    rw [relativeDiscreteModules_iff]
     refine discreteModules_of_iSup_range_eq_top
       (fun j => ((ModuleCat.restrictScalars i).map (p.ι.app j)).hom)
-      (eq_top_iff.2 fun (m : M) _ => ?_) p.prop_diag_obj
+      (eq_top_iff.2 fun (m : M) _ => ?_)
+      fun j => (relativeDiscreteModules_iff _).1 (p.prop_diag_obj j)
     have hm := (ModuleCat.iSup_range_eq_top_of_isColimit p.isColimit).ge
       (Submodule.mem_top (x := m))
     induction hm using Submodule.iSup_induction' with
@@ -163,6 +168,20 @@ theorem relativeDiscreteModules_moduleCatBaseChange (f : R ⟶ S)
   induction x using moduleCatBaseChange_obj_inductionOn with
   | tmul s m => exact Submodule.mem_iSup_of_mem s ⟨m, rfl⟩
   | add x y hx hy => exact add_mem (hx trivial) (hy trivial)
+
+/-- If `f ⊗ id` intertwines automorphisms `e` of `R ⊗[k] Λ` and `e'` of `S ⊗[k] Λ`, and the inverse
+of `e` is coefficientwise continuous on `Λ`, so is the inverse of `e'`. -/
+theorem isCoefficientwiseContinuous_symm_of_semiconj {f : R ⟶ S} {e : RingAut (R ⊗[k] Λ)}
+    {e' : RingAut (S ⊗[k] Λ)}
+    (hf : Function.Semiconj (Algebra.TensorProduct.map f.hom (AlgHom.id k Λ)) e e')
+    (he : IsCoefficientwiseContinuous fun l => e.symm ((1 : R) ⊗ₜ[k] l)) :
+    IsCoefficientwiseContinuous fun l => e'.symm ((1 : S) ⊗ₜ[k] l) := by
+  have h (l : Λ) : e'.symm ((1 : S) ⊗ₜ[k] l) =
+      Algebra.TensorProduct.map f.hom (AlgHom.id k Λ) (e.symm (1 ⊗ₜ[k] l)) := by
+    simpa using
+      (hf.inverses_right e.apply_symm_apply e'.symm_apply_apply ((1 : R) ⊗ₜ[k] l)).symm
+  simp only [h]
+  exact he.map f.hom.toLinearMap (g := LinearMap.id) continuous_id
 
 end CommAlgCat
 
