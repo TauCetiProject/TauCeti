@@ -120,7 +120,6 @@ theorem positiveProjection_apply_of_mapGroupLike_eq_pow {ψ : GroupLike k C} {n 
 
 /-- The value of a character of `G` at the positive projection of `x` is the absolute value of its
 value at `x`. -/
-@[simp]
 theorem positiveProjection_apply_mapGroupLike (χ : GroupLike k H) (x : WithConv (H →ₐ[k] K)) :
     (positiveProjection K hC hpow hker x).ofConv (f.mapGroupLike χ) =
       algebraMap ℝ K ‖x.ofConv χ‖ := by
@@ -162,7 +161,6 @@ theorem mapDomain_positiveProjection {H' C' : Type*} [Semiring H'] [HopfAlgebra 
     map_logNorm_positiveProjection, logNorm_mapDomain, toAdd_ofAdd]
 
 /-- The positive projection extends `z ↦ exp (log z)` from `Z(K)` to `G(K)`. -/
-@[simp]
 theorem positiveProjection_mapDomain (z : WithConv (C →ₐ[k] K)) :
     positiveProjection K hC hpow hker (f.mapDomain z) = expPoint K hC (logNorm k C K z) := by
   rw [positiveProjection_eq_expPoint hC hpow hker (a := (logNorm k C K z).toAdd)

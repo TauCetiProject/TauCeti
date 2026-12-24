@@ -116,7 +116,6 @@ theorem coe_centerPointsEquiv_apply [IsAlgClosed k] (H : _root_.CommHopfAlgCat.{
 
 /-- The inclusion of the points of the center sends the point corresponding to a central point `z`
 to `z`. -/
-@[simp]
 theorem mapDomain_mkQuotient_centerPointsEquiv_symm [IsAlgClosed k]
     (H : _root_.CommHopfAlgCat.{v} k) [Algebra.FiniteType k H] [IsReduced H]
     (z : Subgroup.center (WithConv (H →ₐ[k] k))) :
