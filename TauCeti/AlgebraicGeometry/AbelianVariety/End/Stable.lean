@@ -106,8 +106,9 @@ theorem isStable_iff_exists_comp_eq {E : Type w} [Semiring E] [Algebra ℚ E] {f
       one_smul]
 
 /-- The image of an endomorphism `a` of `A` whose rational image `1 ⊗ a` commutes with an action
-`ι` with rational coefficients is stable under `ι`: with a common denominator, every `ι x` is an
-integral endomorphism that `a` intertwines with itself, so it restricts to the image of `a`. -/
+`ι` with rational coefficients is stable under `ι`: for each `x`, some nonzero integer multiple
+`n • ι x` is an integral endomorphism that `a` intertwines with itself, so it restricts to the
+image of `a`. -/
 theorem isStable_imageι_of_commute {E : Type w} [Semiring E] [Algebra ℚ E] {a : A ⟶ A}
     {ι : E →ₐ[ℚ] End0 A} (h : ∀ x : E, Commute ((1 : ℚ) ⊗ₜ[ℤ] End.ofHom a) (ι x)) :
     IsStable (imageι a) ι := by

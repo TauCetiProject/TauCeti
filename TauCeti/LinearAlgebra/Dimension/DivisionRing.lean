@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import TauCeti.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Module.Submodule.Invariant
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.LinearAlgebra.End.Restrict
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -63,7 +64,6 @@ theorem AlgHom.bijective_of_finrank_le {K D E V : Type*} [Field K] [DivisionRing
   have hdvd := ρ.finrank_dvd_finrank
   have hD : Module.Finite K D :=
     Module.finite_of_finrank_pos (Nat.pos_of_ne_zero fun h ↦ hV.ne' (zero_dvd_iff.mp (h ▸ hdvd)))
-  have hinj : Function.Injective φ.toLinearMap := φ.toRingHom.injective
-  have hDE := LinearMap.finrank_le_finrank_of_injective hinj
+  have hDE := LinearMap.finrank_le_finrank_of_injective (f := φ.toLinearMap) φ.toRingHom.injective
   have hDV := Nat.le_of_dvd hV hdvd
-  exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by omega)).mp hinj⟩
+  exact φ.bijective_of_finrank_eq (by omega)

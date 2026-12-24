@@ -69,8 +69,8 @@ private lemma algHom_bijective_of_dim_le {D : Type*} [DivisionRing E] [Algebra �
   exact φ.bijective_of_finrank_le ((End.tangentSpaceAlgHom A).comp j)
     (Nat.pos_of_ne_zero (by exact_mod_cast hA0)) (by exact_mod_cast hA)
 
-/-- **The commutant of a division algebra of maximal degree consists of units.** Let a division
-`ℚ`-algebra `E` act on `A` through `ι` with `dim A ≤ [E : ℚ]`. Every nonzero rational
+/-- **Nonzero elements of the commutant of a division algebra of maximal degree are units.** Let a
+division `ℚ`-algebra `E` act on `A` through `ι` with `dim A ≤ [E : ℚ]`. Every nonzero rational
 endomorphism `x` of `A` commuting with the action is a unit of `End0 A`. -/
 theorem isUnit_of_forall_commute [DivisionRing E] [Algebra ℚ E] {ι : E →ₐ[ℚ] End0 A}
     (hA : A.dim ≤ Module.finrank ℚ E) {x : End0 A} (hx : ∀ y : E, Commute x (ι y))
