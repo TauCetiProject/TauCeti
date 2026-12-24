@@ -26,11 +26,13 @@ There is no finiteness condition on `H`, which may also live in a different univ
 reason is that `R ↦ R⸨t⸩` and `R ↦ R⟦t⟧` are themselves fpqc sheaves of algebras
 (`TauCeti.CommAlgCat.isSheaf_laurentSeries_fpqcTopology`,
 `TauCeti.CommAlgCat.isSheaf_powerSeries_fpqcTopology`), and the points of a Hopf algebra in a sheaf
-of algebras always form a sheaf. If `H` is of finite type, the loop group is moreover an increasing
-union of affine schemes (`TauCeti.HopfAlgebra.poleBoundedCoconeIsColimit`).
+of algebras always form a sheaf. If `H` is commutative and of finite type, and lies in the universe
+of `k`, the loop group is moreover an increasing union of affine schemes
+(`TauCeti.HopfAlgebra.poleBoundedCoconeIsColimit`).
 
-The statements are also given for the presheaves with values lifted to a larger universe. The lift
-of the loop group to `Type (max (u + 1) v)` is the source of the projection
+The presheaves with values lifted to a larger universe are sheaves too, by
+`CategoryTheory.Presheaf.isSheaf_comp_of_isSheaf`. The lift of the loop group to
+`Type (max (u + 1) v)` is the source of the projection
 `TauCeti.HopfAlgebra.loopGrassmannianProjection` to the loop Grassmannian. The two conditions of
 which the sheaf condition consists on affine schemes, descent along one faithfully flat map and
 compatibility with finite products, are made explicit in
@@ -41,9 +43,6 @@ compatibility with finite products, are made explicit in
 * `TauCeti.HopfAlgebra.isSheaf_loopGroup_fpqcTopology`: the loop group is an fpqc sheaf.
 * `TauCeti.HopfAlgebra.isSheaf_positiveLoopGroup_fpqcTopology`: the positive loop group is an fpqc
   sheaf.
-* `TauCeti.HopfAlgebra.isSheaf_loopGroup_comp_uliftFunctor_fpqcTopology`,
-  `TauCeti.HopfAlgebra.isSheaf_positiveLoopGroup_comp_uliftFunctor_fpqcTopology`: the same after a
-  lift of the universe.
 
 ## References
 
@@ -76,15 +75,6 @@ theorem isSheaf_loopGroup_fpqcTopology :
     ((isSheaf_iff_isSheaf_of_type _ _).mp
       (CommAlgCat.isSheaf_laurentSeries_fpqcTopology k)).comp_pointsFunctor H
 
-/-- The loop group with values lifted to a larger universe is an fpqc sheaf. For the lift
-`uliftFunctor.{u + 1}` this is the source of the projection `loopGrassmannianProjection` to the loop
-Grassmannian. -/
-theorem isSheaf_loopGroup_comp_uliftFunctor_fpqcTopology :
-    Presheaf.IsSheaf (CommAlgCat.fpqcTopology k)
-      (((unopUnop (CommAlgCat.{u} k) ⋙ loopGroup k H) ⋙ forget GrpCat) ⋙ uliftFunctor.{w}) :=
-  (isSheaf_iff_isSheaf_of_type _ _).mpr <| Presieve.isSheaf_comp_uliftFunctor _ <|
-    (isSheaf_iff_isSheaf_of_type _ _).mp (isSheaf_loopGroup_fpqcTopology k H)
-
 /-- **The positive loop group is an fpqc sheaf.** For every Hopf algebra `H` over a commutative ring
 `k`, the presheaf of sets `R ↦ L⁺G(R) = G(R⟦t⟧)` on the affine site of commutative `k`-algebras is a
 sheaf for the fpqc topology. -/
@@ -95,15 +85,15 @@ theorem isSheaf_positiveLoopGroup_fpqcTopology :
     ((isSheaf_iff_isSheaf_of_type _ _).mp
       (CommAlgCat.isSheaf_powerSeries_fpqcTopology k)).comp_pointsFunctor H
 
-/-- The positive loop group with values lifted to a larger universe is an fpqc sheaf. -/
-theorem isSheaf_positiveLoopGroup_comp_uliftFunctor_fpqcTopology :
-    Presheaf.IsSheaf (CommAlgCat.fpqcTopology k)
-      (((unopUnop (CommAlgCat.{u} k) ⋙ positiveLoopGroup k H) ⋙ forget GrpCat) ⋙
-        uliftFunctor.{w}) :=
-  (isSheaf_iff_isSheaf_of_type _ _).mpr <| Presieve.isSheaf_comp_uliftFunctor _ <|
-    (isSheaf_iff_isSheaf_of_type _ _).mp (isSheaf_positiveLoopGroup_fpqcTopology k H)
-
 section Checks
+
+/-- The loop group with values lifted to a larger universe is an fpqc sheaf. For the lift
+`uliftFunctor.{u + 1}` this is the source of the projection `loopGrassmannianProjection` to the loop
+Grassmannian. -/
+example :
+    Presheaf.IsSheaf (CommAlgCat.fpqcTopology k)
+      (((unopUnop (CommAlgCat.{u} k) ⋙ loopGroup k H) ⋙ forget GrpCat) ⋙ uliftFunctor.{w}) :=
+  Presheaf.isSheaf_comp_of_isSheaf _ _ uliftFunctor (isSheaf_loopGroup_fpqcTopology k H)
 
 /-- Over the zero algebra there is one loop, as the empty covering of the zero algebra requires. -/
 example (R : CommAlgCat.{w} k) [Subsingleton R] : Subsingleton ((loopGroup k H).obj R) :=
@@ -111,12 +101,12 @@ example (R : CommAlgCat.{w} k) [Subsingleton R] : Subsingleton ((loopGroup k H).
     AlgHom.ext fun _ ↦ HahnSeries.ext <| funext fun _ ↦ Subsingleton.elim _ _⟩
 
 /-- The loop group does not commute with infinite products. For the additive group, whose loops over
-`R` are the elements of `R⸨t⸩`, and an infinite family of nontrivial `k`-algebras `A i`, a family of
-loops over the `A i` need not come from a loop over `∀ i, A i`: its poles may be unbounded. This
-does not contradict the sheaf condition, as the projections of an infinite product do not generate
-an fpqc covering sieve. -/
-example {ι : Type*} [Infinite ι] (A : ι → Type*) [∀ i, CommRing (A i)] [∀ i, Algebra k (A i)]
-    [∀ i, Nontrivial (A i)] :
+`R` are the elements of `R⸨t⸩`, and an infinite family of nontrivial commutative `k`-algebras `A i`,
+a family of loops over the `A i` need not come from a loop over `∀ i, A i`: its poles may be
+unbounded. This does not contradict the sheaf condition, as the projections of an infinite product
+do not generate an fpqc covering sieve. -/
+example {ι : Type*} [Infinite ι] (A : ι → Type*) [∀ i, CommSemiring (A i)]
+    [∀ i, Algebra k (A i)] [∀ i, Nontrivial (A i)] :
     ¬ Function.Surjective
       (fun (g : WithConv (SymmetricAlgebra k k →ₐ[k] (∀ i, A i)⸨X⸩)) (i : ι) ↦
         AlgHom.mapValue (H := SymmetricAlgebra k k)
