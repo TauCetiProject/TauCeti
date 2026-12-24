@@ -298,9 +298,7 @@ theorem map_smul_kummerCoeff [NeZero n] {m : ℕ} (φ : KummerCoeff K n →+ Kum
   obtain ⟨k, hk⟩ := (DistribSMul.toAddMonoidHom (KummerCoeff K n) g).map_addCyclic
   have hk (z : KummerCoeff K n) : g • z = k • z := by
     rw [← hk, DistribSMul.toAddMonoidHom_apply]
-  have hx : n • x = 0 := kummerCoeffIncl_injective K n <| by
-    rw [map_nsmul, ← unitsCoeffPow_eq_nsmul, (kummerSequence_exact K n).apply_apply_eq_zero,
-      map_zero]
+  have hx : n • x = 0 := congrArg Additive.ofMul (rootsOfUnity.pow_eq_one x.toMul)
   -- `φ x` is an `n`-th root of unity `y`
   obtain ⟨y, hy⟩ := (kummerSequence_exact K n (kummerCoeffIncl K m (φ x))).1 <| by
     rw [unitsCoeffPow_eq_nsmul, ← map_nsmul, ← map_nsmul, hx, map_zero, map_zero]
