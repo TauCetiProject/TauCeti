@@ -112,17 +112,13 @@ theorem valued_det_proj_conjPlace_mul_valued_det_proj_eq_one (w : HeightOneSpect
     (g : finiteAdelicUnitaryGroup E ι) :
     Valued.v (GeneralLinearGroup.det (proj E ι w.conjPlace g) : w.conjPlace.adicCompletion E) *
       Valued.v (GeneralLinearGroup.det (proj E ι w g) : w.adicCompletion E) = 1 := by
-  have hdet (v : HeightOneSpectrum (𝓞 E)) :
-      (GeneralLinearGroup.det (proj E ι v g) : v.adicCompletion E) =
-        (GeneralLinearGroup.det (g : GL ι 𝔸ᶠ[E]) : 𝔸ᶠ[E]) v := by
-    rw [proj_eq_map, GeneralLinearGroup.val_det_map, RingHom.coe_coe, FiniteAdeleRing.proj_apply]
   have h : star (GeneralLinearGroup.det (g : GL ι 𝔸ᶠ[E]) : 𝔸ᶠ[E]) *
       (GeneralLinearGroup.det (g : GL ι 𝔸ᶠ[E]) : 𝔸ᶠ[E]) = 1 := by
     rw [GeneralLinearGroup.val_det_apply]
     exact Unitary.star_mul_self_of_mem
       (det_of_mem_unitary (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 g.property))
-  rw [hdet, hdet, ← FiniteAdeleRing.valued_star_apply, ← map_mul, ← FiniteAdeleRing.mul_apply, h,
-    FiniteAdeleRing.one_apply, map_one]
+  rw [val_det_proj, val_det_proj, ← FiniteAdeleRing.valued_star_apply, ← map_mul,
+    ← FiniteAdeleRing.mul_apply, h, FiniteAdeleRing.one_apply, map_one]
 
 section RankOne
 
