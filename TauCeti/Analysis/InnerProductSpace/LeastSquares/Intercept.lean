@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LeastSquares.Basic
 public import TauCeti.Analysis.Matrix.Scatter
 
-import TauCeti.Analysis.InnerProductSpace.Frame.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
