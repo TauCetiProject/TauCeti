@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.FreeMonoid.Content
 public import TauCeti.RingTheory.WordSeries.Filtration
 public import Mathlib.RingTheory.MvPowerSeries.Order
-import TauCeti.Order.Filter.TendstoCofinite
+import TauCeti.LinearAlgebra.Finsupp.TendstoCofinite
 
 /-!
 # The abelianization of a word series
@@ -46,7 +46,9 @@ letter to its variable.
   `NCPowerSeries.abelianize` in `EnumerativeCombinatorics/Definitions.lean`;
   `NCPowerSeries.abelianize_mul`, `NCPowerSeries.abelianize_ofLetter` and
   `NCPowerSeries.abelianizeAlgHom` in `EnumerativeCombinatorics/NoncommutativeSeries/Basic.lean`;
-  and `NCPowerSeries.constantCoeff_abelianize` in
+  `NCPowerSeries.coeff_abelianize` in
+  `EnumerativeCombinatorics/NoncommutativeSeries/Abelianization.lean`; and
+  `NCPowerSeries.constantCoeff_abelianize` in
   `EnumerativeCombinatorics/NoncommutativeSeries/Jacobian.lean`.
 -/
 
@@ -78,14 +80,19 @@ private theorem sum_wordsOfContent_mul [DecidableEq ι] (n : ι →₀ ℕ) (f g
   · simp +contextual
   · simp +contextual
 
-/-- The underlying function of `abelianize`: the coefficients are pushed forward along the content
+/-- The underlying linear map of `abelianize`: the coefficients are pushed forward along the content
 map. -/
-private def abelianizeFun (f : WordSeries ι R) : MvPowerSeries ι R :=
-  fun n => Filter.TendstoCofinite.mapDomain content (fun w => coeff w f) (ofAdd n)
+private def abelianizeLinearMap : WordSeries ι R →ₗ[R] MvPowerSeries ι R :=
+  LinearMap.funLeft R R ofAdd ∘ₗ Filter.TendstoCofinite.lmapDomain R R content ∘ₗ
+    LinearMap.pi fun w => { toFun := coeff w, map_add' := coeff_add w, map_smul' := coeff_smul w }
 
-private theorem coeff_abelianizeFun (n : ι →₀ ℕ) (f : WordSeries ι R) :
-    MvPowerSeries.coeff n (abelianizeFun f) = ∑ w ∈ wordsOfContent n, coeff w f := by
-  rw [MvPowerSeries.coeff_apply, abelianizeFun, Filter.TendstoCofinite.mapDomain_apply]
+private theorem coeff_abelianizeLinearMap (n : ι →₀ ℕ) (f : WordSeries ι R) :
+    MvPowerSeries.coeff n (abelianizeLinearMap f) = ∑ w ∈ wordsOfContent n, coeff w f := by
+  -- The left side is by definition the pushforward evaluated at `ofAdd n`, because
+  -- `MvPowerSeries ι R` is the type of functions `(ι →₀ ℕ) → R`. `LinearMap.comp_apply` does not
+  -- rewrite here: the composite has values in `MvPowerSeries ι R` instead of that function type.
+  refine (congrFun (Filter.TendstoCofinite.lmapDomain_apply content (coeff · f)) (ofAdd n)).trans ?_
+  rw [Filter.TendstoCofinite.mapDomain_apply]
   exact sum_congr (by ext w; simp) fun _ _ => rfl
 
 end Semiring
@@ -95,22 +102,19 @@ variable [CommSemiring R]
 /-- The abelianization of a word series, obtained by letting the letters commute: its coefficient at
 a monomial is the sum of the coefficients at the words of that content. -/
 def abelianize : WordSeries ι R →ₐ[R] MvPowerSeries ι R :=
-  AlgHom.ofLinearMap
-    { toFun := abelianizeFun
-      map_add' f g := MvPowerSeries.ext fun n => by simp [coeff_abelianizeFun, sum_add_distrib]
-      map_smul' r f := MvPowerSeries.ext fun n => by simp [coeff_abelianizeFun, mul_sum] }
+  AlgHom.ofLinearMap abelianizeLinearMap
     (MvPowerSeries.ext fun n => by
       classical
-      simp [coeff_abelianizeFun, MvPowerSeries.coeff_one, ← ofAdd_zero, eq_comm (a := n)])
+      simp [coeff_abelianizeLinearMap, MvPowerSeries.coeff_one, ← ofAdd_zero, eq_comm (a := n)])
     (fun f g => MvPowerSeries.ext fun n => by
       classical
-      simp [coeff_abelianizeFun, MvPowerSeries.coeff_mul, sum_wordsOfContent_mul])
+      simp [coeff_abelianizeLinearMap, MvPowerSeries.coeff_mul, sum_wordsOfContent_mul])
 
 /-- The coefficient of the abelianization at a monomial is the sum of the coefficients at the words
 of that content. -/
 @[simp] theorem coeff_abelianize (n : ι →₀ ℕ) (f : WordSeries ι R) :
     MvPowerSeries.coeff n (abelianize f) = ∑ w ∈ wordsOfContent n, coeff w f := by
-  simp [abelianize, coeff_abelianizeFun]
+  simp [abelianize, coeff_abelianizeLinearMap]
 
 /-- The coefficient of the abelianization at a monomial, as a `finsum` over the words of that
 content. -/
