@@ -10,7 +10,6 @@ public import TauCeti.CategoryTheory.Exact.Conflation
 public import TauCeti.CategoryTheory.Exact.Product
 public import TauCeti.CategoryTheory.Exact.ShortComplex
 import TauCeti.CategoryTheory.Exact.ThreeByThree
-import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 
 /-!
 # The exact category of conflations

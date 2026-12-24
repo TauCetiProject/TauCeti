@@ -5,16 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.FunctorCategory.BinaryBiproducts
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
-import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 
 /-!
 # Additivity of functors into functor categories
 
 Additivity of a functor into a functor category can be checked by evaluating at each object.
 Flipping a bifunctor twice keeps the additivity of its slices. The functor sending an object to the
-constant functor on it is additive. The biproduct of two additive functors is additive.
+constant functor on it is additive.
 -/
 
 public section
@@ -44,25 +42,5 @@ instance additive_flip_flip_obj {A B D : Type*} [Category* A] [Category* B] [Cat
 /-- The functor sending an object to the constant functor on it is additive. -/
 instance additive_const {J D : Type*} [Category* J] [Category* D] [Preadditive D] :
     (Functor.const J : D ⥤ J ⥤ D).Additive where
-
-section Biproduct
-
-open Limits
-
-variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D] (F G : C ⥤ D)
-  [F.Additive] [G.Additive]
-
-/-- The pointwise biproduct `X ↦ F X ⊞ G X` of two additive functors is additive. -/
-instance additive_pointwiseBinaryBicone_pt [HasBinaryBiproducts D] :
-    (pointwiseBinaryBicone F G).pt.Additive :=
-  (additiveFunctor C D).prop_of_isLimit (pointwiseBinaryBicone.isBilimit F G).isLimit
-    (by rintro ⟨_ | _⟩ <;> assumption)
-
-/-- The biproduct of two additive functors is additive, whenever it exists in `C ⥤ D`. -/
-instance additive_biprod [HasBinaryBiproduct F G] : (F ⊞ G).Additive :=
-  (additiveFunctor C D).prop_of_isLimit (BinaryBiproduct.isLimit F G)
-    (by rintro ⟨_ | _⟩ <;> assumption)
-
-end Biproduct
 
 end CategoryTheory.Functor

@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Homology.ShortComplex.Opposite
 public import TauCeti.CategoryTheory.Exact.Abelian
 public import TauCeti.CategoryTheory.Exact.Opposite
 public import TauCeti.CategoryTheory.Exact.Split
-public import TauCeti.CategoryTheory.Preadditive.FunctorCategory
+public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Mathlib.CategoryTheory.Abelian.ShortExact
 import TauCeti.CategoryTheory.Exact.Biproduct
