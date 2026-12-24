@@ -105,6 +105,24 @@ theorem svmObjective_of_isEmpty [IsEmpty ι] (lam : ℝ) (S : ι → X × Bool) 
     svmObjective H lam S h = lam * ‖h‖ ^ 2 := by
   simp [svmObjective_def]
 
+/-- For `λ > 0`, the support vector machine on the empty sample is `0`. -/
+@[simp]
+theorem svm_of_isEmpty [IsEmpty ι] {lam : ℝ} (hlam : 0 < lam) (S : ι → X × Bool) :
+    svm H lam S = 0 := by
+  have h0 : IsMinOn (svmObjective H lam S) univ (0 : H) :=
+    isMinOn_univ_iff.2 fun h ↦ by
+      simp only [svmObjective_of_isEmpty, norm_zero, ne_eq, OfNat.ofNat_ne_zero,
+        not_false_eq_true, zero_pow, mul_zero]
+      positivity
+  have hle : svmObjective H lam S (svm H lam S) ≤ svmObjective H lam S 0 :=
+    (Classical.epsilon_spec ⟨0, h0⟩ : IsMinOn (svmObjective H lam S) univ (svm H lam S))
+      (mem_univ _)
+  simp only [svmObjective_of_isEmpty, norm_zero, ne_eq, OfNat.ofNat_ne_zero,
+    not_false_eq_true, zero_pow, mul_zero] at hle
+  have hsq : ‖svm H lam S‖ ^ 2 ≤ 0 := nonpos_of_mul_nonpos_right hle hlam
+  rw [← norm_eq_zero]
+  exact (sq_nonpos_iff _).mp hsq
+
 end Objective
 
 variable [CompleteSpace H] [RKHS ℝ H X ℝ]
@@ -391,14 +409,6 @@ theorem isMinOn_svmObjective_iff (hlam : 0 < lam) (S : ι → X × Bool) {h : H}
   rw [svm_eq_kernelExpansion hlam S hα hmax]
   exact ⟨eq_kernelExpansion_of_isMinOn hlam S hα hmax,
     fun hh ↦ hh ▸ isMinOn_kernelExpansion hlam S hα hmax⟩
-
-/-- For `λ > 0`, the support vector machine on the empty sample is `0`. -/
-@[simp]
-theorem svm_of_isEmpty [IsEmpty ι] (hlam : 0 < lam) (S : ι → X × Bool) : svm H lam S = 0 :=
-  ((isMinOn_svmObjective_iff hlam S).1 (isMinOn_univ_iff.2 fun h ↦ by
-    simp only [svmObjective_of_isEmpty, norm_zero, ne_eq, OfNat.ofNat_ne_zero,
-      not_false_eq_true, zero_pow, mul_zero]
-    positivity)).symm
 
 /-- **The box-constrained dual without offset.** For `λ > 0` and `C = (2λn)⁻¹`, the dual
 objective has a maximizer on the box `[0, C]ⁿ`. A box point `α` is a maximizer exactly when the
