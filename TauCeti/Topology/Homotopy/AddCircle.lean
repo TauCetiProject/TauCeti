@@ -11,6 +11,7 @@ public import Mathlib.Topology.Covering.FundamentalGroupCircle
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 public import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.Basic
 public import TauCeti.Topology.Instances.AddCircle.UnitInterval
+import Mathlib.Algebra.Field.Periodic
 import Mathlib.Analysis.Convex.PathConnected
 import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.On
 import TauCeti.Topology.ContinuousMap.CompactConvergence.Postcomp
@@ -49,9 +50,10 @@ the fundamental group (`Function.Periodic.fromPath_mk_loop_nsmul`): the loop ove
 a reparametrization of the loop over `n` periods followed by the loop over one more period
 (`Function.Periodic.loop_nsmul_succ_homotopic_trans`).
 
-Null-homotopy of a loop does not depend on its constant speed: a null-homotopic loop
-`g : AddCircle T → X`, run at speed `a` (backwards when `a < 0`), is the null-homotopic loop
-`t ↦ g (t * a)` on `AddCircle (T / |a|)` (`ContinuousMap.Nullhomotopic.exists_addCircle_comp_mul`).
+Running a null-homotopic loop at any constant speed keeps it null-homotopic: if
+`g : AddCircle T → X` is null-homotopic, then so is `t ↦ g (t * a)` on `AddCircle (T / |a|)`, run
+backwards when `a < 0` and constant when `a = 0`
+(`ContinuousMap.Nullhomotopic.exists_addCircle_comp_mul`).
 
 In the other direction, the circle with one point removed contracts in the circle: lifting its
 points to the open interval of length `p` above it, they move linearly to its midpoint
@@ -166,16 +168,13 @@ theorem Nullhomotopic.exists_addCircle_comp_mul {T : ℝ} {g : C(AddCircle T, X)
     ∃ g' : C(AddCircle (T / |a|), X), g'.Nullhomotopic ∧
       ∀ t : ℝ, g' t = g ((t * a : ℝ) : AddCircle T) := by
   -- Multiplication by `a` descends to a map `ℝ/(T/|a|)ℤ → ℝ/Tℤ`, since it takes `T / |a|` to `± T`.
-  have hper : Periodic (fun t : ℝ ↦ ((t * a : ℝ) : AddCircle T)) (T / |a|) := fun t ↦ by
-    change (((t + T / |a|) * a : ℝ) : AddCircle T) = ((t * a : ℝ) : AddCircle T)
-    rcases lt_trichotomy a 0 with ha | rfl | ha
-    · rw [abs_of_neg ha, add_mul, div_neg, neg_mul, div_mul_cancel₀ _ ha.ne, AddCircle.coe_add,
-        AddCircle.coe_neg, AddCircle.coe_period, neg_zero, add_zero]
-    · simp
-    · rw [abs_of_pos ha, add_mul, div_mul_cancel₀ _ ha.ne', AddCircle.coe_add_period]
+  have h : Periodic ((↑) : ℝ → AddCircle T) T := AddCircle.coe_add_period T
+  have hper : Periodic (fun t : ℝ ↦ ((t * a : ℝ) : AddCircle T)) (T / |a|) :=
+    abs_by_cases (fun b ↦ Periodic _ (T / b)) (Periodic.mul_const' h a)
+      (by simpa only [div_neg] using (Periodic.mul_const' h a).neg)
   have hc : Continuous hper.lift :=
-    continuous_coinduced_dom.2 ((AddCircle.continuous_mk' T).comp (continuous_mul_const a))
-  exact ⟨g.comp ⟨hper.lift, hc⟩, hg.comp_left _, fun t ↦ rfl⟩
+    ((AddCircle.continuous_mk' T).comp (continuous_mul_const a)).quotient_liftOn' _
+  exact ⟨g.comp ⟨hper.lift, hc⟩, hg.comp_left _, fun t ↦ congrArg g (hper.lift_coe t)⟩
 
 end ContinuousMap
 

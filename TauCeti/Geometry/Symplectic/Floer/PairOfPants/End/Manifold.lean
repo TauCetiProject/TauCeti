@@ -695,9 +695,8 @@ theorem
       hu.continuousOn.comp
         (((contDiff_endChart q 0).continuous.comp
           ((continuous_const.mul continuous_fst).prodMk continuous_snd)).continuousOn)
-        fun w hw ↦ by
-          rw [endChart_eq_positiveEndChart]
-          exact positiveEndChart_mem_thricePuncturedSphereReal hw.1
+        fun w hw ↦ endChart_mem_thricePuncturedSphereReal
+          (by simpa only [← mul_assoc, endSign_mul_self, one_mul] using hw.1.le)
     obtain ⟨g₁, hg₁, hgg₁⟩ := ((convex_Ioi (0 : ℝ)).isPathConnected ⟨s₀, hs₀⟩)
       |>.exists_nullhomotopic_addCircle_of_periodic huc
         (fun _ _ _ ↦ by simp only [endChart_add_one]) hs₀ h₀ (ha₀.trans_lt (lt_add_one a))
