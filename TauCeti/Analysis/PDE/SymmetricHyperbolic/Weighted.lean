@@ -9,11 +9,10 @@ public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Energy
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
-import TauCeti.Analysis.Matrix.ContDiff
 import TauCeti.Analysis.ODE.Gronwall.Forcing
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.Topology.Instances.Matrix.MulVec
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Weighted energies of linear symmetric hyperbolic systems
@@ -185,7 +184,7 @@ theorem LinearSystem.IsClassicalSolution.hasDerivAt_integral_weight_mul_dotProdu
   have h := (isClassicalSolution_weight_cutoff hu χ.contDiff fun s hs x hx ↦
       hχ1 x (by_contra fun hxC ↦ hx (hφC s (Ioo_subset_Icc_self hs) x hxC))
     ).hasDerivAt_integral_dotProduct_A0 (R := R + 2) ht
-    (hφ.matrix_smul hA0) (fun j ↦ hφt.matrix_smul (hA j))
+    (hφ.smul hA0) (fun j ↦ hφt.smul (hA j))
     (fun x ↦ by simpa only [LinearSystem.weight_A0] using (hS0 x).smul _)
     (fun j x ↦ by simpa only [LinearSystem.weight_A] using (hS j x).smul _)
     (fun s _ x hx ↦ by rw [χ.zero_of_le_dist (by simpa using hx.le), zero_smul])

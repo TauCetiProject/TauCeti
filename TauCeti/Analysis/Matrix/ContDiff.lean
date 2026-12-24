@@ -14,10 +14,9 @@ import TauCeti.Analysis.Matrix.Frobenius
 # Smooth matrix products
 
 The rules for products of smooth matrix and vector families use the usual finite-product norms
-and support smooth paths assembled from elementary matrices. A smooth scalar multiple of a matrix
-family with smooth entries has smooth entries (`ContDiff.matrix_smul`). The Frobenius-norm section
-proves smoothness of rectangular matrix multiplication and of the Gram map of a fixed form, as used
-in the smoothness of the frame projector.
+and support smooth paths assembled from elementary matrices. The Frobenius-norm section proves
+smoothness of rectangular matrix multiplication and of the Gram map of a fixed form, as used in
+the smoothness of the frame projector.
 -/
 
 public section
@@ -60,16 +59,6 @@ theorem ContDiff.matrix_mulVec {f : E → Matrix m n R} {g : E → n → R}
     ContDiff 𝕜 k (fun x => f x *ᵥ g x) := by
   refine contDiff_pi' fun i => ?_
   exact (contDiff_pi.mp hf i).dotProduct hg
-
-/-- A smooth scalar function times a matrix family with smooth entries has smooth entries. The
-entries are expressed by `Matrix.of.symm`, so that the statement does not depend on a choice of
-matrix norm. -/
-theorem ContDiff.matrix_smul {𝕜' F : Type*} [NormedRing 𝕜'] [NormedAlgebra 𝕜 𝕜']
-    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [Module 𝕜' F] [IsBoundedSMul 𝕜' F]
-    [IsScalarTower 𝕜 𝕜' F] {f : E → 𝕜'} {M : E → Matrix m n F}
-    (hf : ContDiff 𝕜 k f) (hM : ContDiff 𝕜 k fun x ↦ of.symm (M x)) :
-    ContDiff 𝕜 k fun x ↦ of.symm (f x • M x) :=
-  hf.smul hM
 
 section Frobenius
 

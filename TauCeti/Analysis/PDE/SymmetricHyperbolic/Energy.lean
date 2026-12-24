@@ -17,7 +17,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.ParametricIntegral.CompactSupport
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Matrix.ContDiff
-import TauCeti.Topology.Instances.Matrix.MulVec
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # The energy identity for linear symmetric hyperbolic systems

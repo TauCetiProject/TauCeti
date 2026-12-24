@@ -11,13 +11,15 @@ public import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Analysis.PDE.Ellipticity.BilinearForm
 
 /-!
-# Uniform quadratic bounds for compact positive-definite matrix families
+# Uniform quadratic bounds for compact matrix families
 
 For a continuous family `A : X → Matrix ι ι ℝ` of positive-definite matrices, with compact
 parameter space `X` and finite index type `ι`, there are constants `a, b > 0` such that
 `a * ‖ξ‖² ≤ (A x).toQuadraticForm' ξ ≤ b * ‖ξ‖²` for every parameter `x` and vector `ξ`.
 The same constants work across all parameters and vectors, including in dimension zero.
-These uniform ellipticity bounds are used for segment-averaged inverse matrices.
+These uniform ellipticity bounds are used for segment-averaged inverse matrices. The statement for
+positive-definite families is adapted from the
+[KLS formalization](https://github.com/human-ai-mathematics/kls-lean/tree/e60bc39b18ef691263c66e2dba8d64726f18060d/formalization/FunctionalInequalities/Analysis/Matrix).
 
 For a single matrix, `Matrix.toQuadraticForm'_eq_mul_norm_sq` identifies `A.toQuadraticForm' ξ` on
 a one-dimensional index type with `A default default * ‖ξ‖²`, while
@@ -36,9 +38,6 @@ operators `(1 - t) Δ + t L` of the method of continuity.
 For a family of matrices that need not be definite, continuous on a compact set of parameters,
 there is still a common upper bound `ξᵀ A ξ ≤ κ ξᵀ ξ` with `κ ≥ 0`
 (`IsCompact.exists_forall_dotProduct_mulVec_le`).
-
-The statement is adapted from the
-[KLS formalization](https://github.com/human-ai-mathematics/kls-lean/tree/e60bc39b18ef691263c66e2dba8d64726f18060d/formalization/FunctionalInequalities/Analysis/Matrix).
 -/
 
 public section
