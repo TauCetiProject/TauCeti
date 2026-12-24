@@ -222,10 +222,15 @@ theorem memLp_two_star_mul {Ω R : Type*} [MeasurableSpace Ω] [NormedRing R]
 /-- If `Y` and `Z` are independent under a finite measure and `Y + Z` is in `Lᵖ`, then `Y` is in
 `Lᵖ`. -/
 theorem memLp_left_of_memLp_add {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
-    [MeasurableSpace E] [BorelSpace E]
+    [MeasurableSpace E] [OpensMeasurableSpace E]
     {μ : Measure Ω} [IsFiniteMeasure μ] {Y Z : Ω → E} (h : Y ⟂ᵢ[μ] Z)
     (hY : AEStronglyMeasurable Y μ) (hZ : AEStronglyMeasurable Z μ) {p : ℝ≥0∞}
     (hYZ : MemLp (Y + Z) p μ) : MemLp Y p μ := by
+  have hid : Measurable[‹MeasurableSpace E›, borel E] id :=
+    measurable_id.mono le_rfl OpensMeasurableSpace.borel_le
+  let _ : MeasurableSpace E := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  have h : IndepFun Y Z μ := h.comp hid hid
   rcases eq_zero_or_neZero μ with rfl | hμ
   · exact memLp_measure_zero
   have hne : (ae (μ.map Z)).NeBot :=
@@ -248,7 +253,7 @@ theorem memLp_left_of_memLp_add {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCo
 /-- An independent sum under a finite measure belongs to `Lᵖ` exactly when both summands do.
 No symmetry or scalar multiplication is needed, for any exponent including infinity. -/
 theorem memLp_add_iff {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
-    [MeasurableSpace E] [BorelSpace E] {μ : Measure Ω} [IsFiniteMeasure μ]
+    [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure Ω} [IsFiniteMeasure μ]
     {Y Z : Ω → E} (h : Y ⟂ᵢ[μ] Z)
     (hY : AEStronglyMeasurable Y μ) (hZ : AEStronglyMeasurable Z μ) (p : ℝ≥0∞) :
     MemLp (Y + Z) p μ ↔ MemLp Y p μ ∧ MemLp Z p μ := by

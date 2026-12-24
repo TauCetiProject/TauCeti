@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
-public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Probability.IdentDistribIndep
 public import TauCeti.Probability.Independence.Integration
-import TauCeti.Algebra.Module.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Reflection
 
 /-!
 # Deleting independent symmetric noise
@@ -68,18 +66,16 @@ theorem eLpNorm_le_eLpNorm_add (h : IndepFun Y Z μ)
     (hY : AEStronglyMeasurable Y μ) (hZ : AEStronglyMeasurable Z μ)
     (hsymm : (μ.map Z).IsNegInvariant) {p : ℝ≥0∞} (hp : 1 ≤ p) :
     eLpNorm Y p μ ≤ eLpNorm (Y + Z) p μ := by
-  have hid := h.identDistrib_add_sub hY hZ hsymm
-  have hmid : Y = (2⁻¹ : ℝ) • ((Y + Z) + (Y - Z)) := by
-    rw [smul_add, TauCeti.inv_two_smul_add_add_inv_two_smul_sub]
-  calc
-    eLpNorm Y p μ = (2⁻¹ : ℝ≥0∞) * eLpNorm ((Y + Z) + (Y - Z)) p μ := by
-      conv_lhs => rw [hmid]
-      rw [eLpNorm_const_smul]
-      simp [eNorm_inv, Real.eNorm_eq_ofReal]
-    _ ≤ 2⁻¹ * (eLpNorm (Y + Z) p μ + eLpNorm (Y - Z) p μ) :=
-      mul_le_mul_right (eLpNorm_add_le hp) _
-    _ = eLpNorm (Y + Z) p μ := by
-      rw [← hid.eLpNorm_eq p, ← two_mul, ← mul_assoc]
-      rw [ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
+  have := hsymm
+  have hfst := hY.aestronglyMeasurable_id_map.comp_fst (ν := μ.map Z)
+  have hadd := hfst.add hZ.aestronglyMeasurable_id_map.comp_snd
+  have hle := TauCeti.eLpNorm_le_eLpNorm_add_of_measurePreserving
+    (f := Prod.fst) (g := Prod.snd) hp
+    ((MeasurePreserving.id (μ.map Y)).prod (Measure.measurePreserving_neg (μ.map Z)))
+    (.of_forall fun _ ↦ rfl) (.of_forall fun _ ↦ rfl)
+  rw [← h.map_prod_eq_prod_map_map hY.aemeasurable hZ.aemeasurable] at hfst hadd hle
+  simpa only [Function.comp_def, id_eq, Pi.add_def] using
+    (eLpNorm_map_measure hfst (hY.aemeasurable.prodMk hZ.aemeasurable)).symm.trans_le
+      (hle.trans_eq (eLpNorm_map_measure hadd (hY.aemeasurable.prodMk hZ.aemeasurable)))
 
 end ProbabilityTheory.IndepFun
