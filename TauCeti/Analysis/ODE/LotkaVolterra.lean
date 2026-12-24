@@ -32,7 +32,7 @@ ends of the set of times that belong to it) enter every statement as hypotheses,
 * along a solution on any interval of times the coordinates are `x(t) = exp (∫ (α - β y)) x(t₀)`
   and `y(t) = exp (∫ (δ x - γ)) y(t₀)`, so a solution that starts in the open quadrant stays
   there, and the function `δ x - γ log x + β y - α log y` is constant along it;
-* for positive parameters this first integral has its minimum on the open quadrant at the
+* for positive parameters this first integral has its strict minimum on the open quadrant at the
   equilibrium `(γ / δ, α / β)`, and its sublevel sets in the open quadrant are compact;
 * consequently, for positive parameters, from every point of the open quadrant there is exactly
   one solution defined for all times;
@@ -56,7 +56,10 @@ produce the global solutions.
   `TauCeti.lotkaVolterra_snd_pos`.
 * `TauCeti.lotkaVolterraIntegral_eq`: the first integral is constant along every solution whose
   coordinates do not vanish at one time.
-* `TauCeti.lotkaVolterraIntegral_div_div_le`: the minimum of the first integral at the equilibrium.
+* `TauCeti.fderiv_lotkaVolterraIntegral_lotkaVolterraField`: the derivative of the first integral
+  along the field vanishes wherever both coordinates are nonzero.
+* `TauCeti.lotkaVolterraIntegral_div_div_le`: the minimum of the first integral at the equilibrium,
+  strict away from it (`TauCeti.lotkaVolterraIntegral_div_div_lt`).
 * `TauCeti.isCompact_setOf_lotkaVolterraIntegral_le`: the sublevel sets of the first integral in
   the open quadrant are compact.
 * `TauCeti.existsUnique_isIntegralCurve_lotkaVolterraField`: global existence and uniqueness from
@@ -227,6 +230,50 @@ theorem lotkaVolterraIntegral_div_div_le (hα : 0 ≤ α) (hβ : 0 < β) (hγ : 
   have hx := Real.sub_mul_log_le_sub_mul_log (div_nonneg hγ hδ.le) h1
   have hy := Real.sub_mul_log_le_sub_mul_log (div_nonneg hα hβ.le) h2
   gcongr
+
+/-- **The strict minimum of the first integral.** For `α, γ ≥ 0` and `β, δ > 0`, the first
+integral `δ x - γ log x + β y - α log y` of the Lotka–Volterra system is strictly larger at every
+point of the open quadrant other than the equilibrium `(γ / δ, α / β)` than at the equilibrium. -/
+theorem lotkaVolterraIntegral_div_div_lt (hα : 0 ≤ α) (hβ : 0 < β) (hγ : 0 ≤ γ) (hδ : 0 < δ)
+    {z : ℝ × ℝ} (h1 : 0 < z.1) (h2 : 0 < z.2) (hz : z ≠ (γ / δ, α / β)) :
+    lotkaVolterraIntegral α β γ δ (γ / δ, α / β) < lotkaVolterraIntegral α β γ δ z := by
+  rw [lotkaVolterraIntegral_split hβ.ne' hδ.ne', lotkaVolterraIntegral_split hβ.ne' hδ.ne']
+  have hρ : 0 ≤ γ / δ := div_nonneg hγ hδ.le
+  have hσ : 0 ≤ α / β := div_nonneg hα hβ.le
+  -- Each term is at least its value at the equilibrium, and one of them strictly.
+  have hx := mul_le_mul_of_nonneg_left (Real.sub_mul_log_le_sub_mul_log hρ h1) hδ.le
+  have hy := mul_le_mul_of_nonneg_left (Real.sub_mul_log_le_sub_mul_log hσ h2) hβ.le
+  by_cases h1' : z.1 = γ / δ
+  · have h2' : z.2 ≠ α / β := fun h ↦ hz (Prod.ext h1' h)
+    linarith [mul_lt_mul_of_pos_left (Real.sub_mul_log_lt_sub_mul_log hσ h2 h2') hβ]
+  · linarith [mul_lt_mul_of_pos_left (Real.sub_mul_log_lt_sub_mul_log hρ h1 h1') hδ]
+
+/-- The first integral `δ x - γ log x + β y - α log y` of the Lotka–Volterra system is
+differentiable at every point whose two coordinates are nonzero. -/
+theorem differentiableAt_lotkaVolterraIntegral {z : ℝ × ℝ} (h1 : z.1 ≠ 0) (h2 : z.2 ≠ 0) :
+    DifferentiableAt ℝ (lotkaVolterraIntegral α β γ δ) z := by
+  rw [show lotkaVolterraIntegral α β γ δ = fun z ↦
+    δ * z.1 - γ * Real.log z.1 + β * z.2 - α * Real.log z.2 from
+    funext (lotkaVolterraIntegral_def α β γ δ)]
+  fun_prop (disch := assumption)
+
+/-- **The first integral is constant along the field.** At every point whose two coordinates are
+nonzero, the derivative of the first integral `δ x - γ log x + β y - α log y` of the
+Lotka–Volterra system along the Lotka–Volterra field vanishes. -/
+theorem fderiv_lotkaVolterraIntegral_lotkaVolterraField {z : ℝ × ℝ} (h1 : z.1 ≠ 0)
+    (h2 : z.2 ≠ 0) :
+    fderiv ℝ (lotkaVolterraIntegral α β γ δ) z (lotkaVolterraField α β γ δ z) = 0 := by
+  have hx := hasFDerivAt_fst (𝕜 := ℝ) (p := z)
+  have hy := hasFDerivAt_snd (𝕜 := ℝ) (p := z)
+  rw [show lotkaVolterraIntegral α β γ δ = fun z ↦
+    δ * z.1 - γ * Real.log z.1 + β * z.2 - α * Real.log z.2 from
+    funext (lotkaVolterraIntegral_def α β γ δ)]
+  rw [((((hx.const_mul δ).fun_sub ((hx.log h1).const_mul γ)).fun_add (hy.const_mul β)).fun_sub
+    ((hy.log h2).const_mul α)).fderiv]
+  simp only [sub_apply, add_apply, smul_apply, ContinuousLinearMap.coe_fst', smul_eq_mul,
+    ContinuousLinearMap.coe_snd', lotkaVolterraField_fst, lotkaVolterraField_snd]
+  field_simp
+  ring
 
 /-- **Compact sublevel sets.** For positive parameters, every sublevel set of the first integral
 `δ x - γ log x + β y - α log y` of the Lotka–Volterra system in the open quadrant is compact. -/
