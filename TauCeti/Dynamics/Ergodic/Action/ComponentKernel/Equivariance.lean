@@ -18,11 +18,13 @@ import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Coding
 /-!
 # Exact equivariance on a conull set
 
-`exists_ae_ae_equivariant` gives a single function that recovers the translated
-component law for `μ`-almost every point and `m`-almost every element of `K`.
+`exists_ae_ae_eq_map_actionComponentKernel` gives a single function that
+recovers the translated component law for `μ`-almost every point and
+`m`-almost every element of `K`.
 Here `m` can be any s-finite measure on the group `K` that normalizes the action.
 
-For nonzero left-invariant `m`, `exists_conull_equivariant` gives one conull set.
+For nonzero left-invariant `m`, `exists_conull_forall_map_actionComponentKernel_eq` gives
+one conull set.
 If `x` and `k • x` belong to this set, their component laws are related by
 translation by `k`. This holds for every `k`.
 
@@ -50,6 +52,12 @@ variable {U K X : Type*} [Group U] [Group K] [MulAction U X] [MulAction K X]
   [MeasurableSpace X] [StandardBorelSpace X] [MeasurableSpace K] [MeasurableSMul₂ K X]
   {μ : Measure X} [IsFiniteMeasure μ]
 
+private theorem code_eq_iff_toMeasure_eq {P Q : ProbabilityMeasure X} :
+    MeasureTheory.probabilityMeasureCode P = MeasureTheory.probabilityMeasureCode Q ↔
+      (P : Measure X) = (Q : Measure X) :=
+  MeasureTheory.probabilityMeasureCode_injective.eq_iff.trans
+    ProbabilityMeasure.toMeasure_injective.eq_iff.symm
+
 private theorem ae_ae_map_swap (m : Measure K) [SFinite m]
     {F : X → ProbabilityMeasure X} (hF : Measurable F)
     (he : ∀ᵐ k ∂m, ∀ᵐ x ∂μ,
@@ -64,15 +72,11 @@ private theorem ae_ae_map_swap (m : Measure K) [SFinite m]
       (f := fun k : K ↦ fun x : X ↦ k • x) measurable_smul).comp
         (((κ.measurable_probabilityMeasure (mβ := aeSMulInvariants U μ)).comp
           (measurable_snd.mono le_rfl aeSMulInvariants_le)).prodMk measurable_fst)
-  have hm : MeasurableSet {p : K × X | P p = Q p} := by
-    simp_rw [← MeasureTheory.probabilityMeasureCode_injective.eq_iff]
+  have hm : MeasurableSet {p : K × X | (P p : Measure X) = (Q p : Measure X)} := by
+    simp_rw [← code_eq_iff_toMeasure_eq]
     exact measurableSet_eq_fun (MeasureTheory.measurable_probabilityMeasureCode.comp hp)
       (MeasureTheory.measurable_probabilityMeasureCode.comp hq)
-  have hs (k : K) (x : X) : P (k, x) = Q (k, x) ↔
-      (F (k • x) : Measure X) = (actionComponentKernel U μ x).map (k • ·) := by
-    rw [← ProbabilityMeasure.toMeasure_injective.eq_iff]
-    simp only [P, Q, κ, ProbabilityMeasure.toMeasure_map, Kernel.probabilityMeasure_toMeasure]
-  simp_rw [← hs] at he ⊢
+  simp only [P, Q, κ, ProbabilityMeasure.toMeasure_map, Kernel.probabilityMeasure_toMeasure] at hm
   exact (Measure.ae_ae_comm hm).mp he
 
 variable [TopologicalSpace X] [BorelSpace X] [PolishSpace X]
@@ -84,7 +88,8 @@ include h
 
 /-- A single selector recovers the translates of almost every component
 for almost all elements of the normalizing group. -/
-theorem exists_ae_ae_equivariant (μ : Measure X) [IsFiniteMeasure μ] [SMulInvariantMeasure U X μ]
+theorem exists_ae_ae_eq_map_actionComponentKernel (μ : Measure X)
+    [IsFiniteMeasure μ] [SMulInvariantMeasure U X μ]
     (m : Measure K) [SFinite m] :
     ∃ F : X → Measure X, ∀ᵐ x ∂μ, ∀ᵐ k ∂m,
       F (k • x) = (actionComponentKernel U μ x).map (k • ·) := by
@@ -118,12 +123,13 @@ theorem exists_ae_ae_equivariant (μ : Measure X) [IsFiniteMeasure μ] [SMulInva
 
 /-- The component map is equivariant whenever both points lie in a single
 conull set. The exceptional set is independent of the group element. -/
-theorem exists_conull_equivariant (μ : Measure X) [IsFiniteMeasure μ] [SMulInvariantMeasure U X μ]
+theorem exists_conull_forall_map_actionComponentKernel_eq (μ : Measure X)
+    [IsFiniteMeasure μ] [SMulInvariantMeasure U X μ]
     [MeasurableMul₂ K] [MeasurableInv K] (m : Measure K) [SFinite m] [NeZero m]
     [m.IsMulLeftInvariant] :
     ∃ Q : Set X, (∀ᵐ x ∂μ, x ∈ Q) ∧ ∀ x ∈ Q, ∀ k : K, k • x ∈ Q →
       (actionComponentKernel U μ x).map (k • ·) = actionComponentKernel U μ (k • x) := by
-  obtain ⟨F, hF⟩ := h.exists_ae_ae_equivariant μ m
+  obtain ⟨F, hF⟩ := h.exists_ae_ae_eq_map_actionComponentKernel μ m
   refine ⟨{x | ∀ᵐ b ∂m, F (b • x) = (actionComponentKernel U μ x).map (b • ·)},
     hF, fun x hx k hk ↦ ?_⟩
   simp only [mem_ofPred_eq] at hx hk

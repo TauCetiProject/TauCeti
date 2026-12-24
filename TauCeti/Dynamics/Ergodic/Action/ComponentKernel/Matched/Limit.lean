@@ -9,9 +9,9 @@ public import TauCeti.Dynamics.Ergodic.Action.ComponentKernel.Matched.Basic
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
-# Recovering symmetries from limits of matched endpoints
+# Recovering symmetries from limits of matched starting points
 
-For matched endpoints with a common limit, arbitrarily close approximations in a compact
+For matched starting points with a common limit, arbitrarily close approximations in a compact
 set yield an exact value of a continuous map on the stabilizer of the limit component.
 
 ## References
@@ -69,7 +69,7 @@ theorem exists_mem_smulStabilizer_of_frequently_componentMatched (hU : IsClosed 
   obtain ⟨g, hg, φ, hφ, ht⟩ := hK.tendsto_subseq hf
   have hs := hψ.comp hφ
   have hgn := hn _ hs _ g (Eventually.of_forall fun i ↦ hd (φ i)) ht
-  have hgm : ComponentMatched U μ C V x x g := (h.isClosed_componentMatched hv).mem_of_tendsto
+  have hgm : ComponentMatched U μ C V x x g := (h.isClosed_setOf_componentMatched hv).mem_of_tendsto
     ((ha.comp hs.tendsto_atTop).prodMk_nhds ((ha'.comp hs.tendsto_atTop).prodMk_nhds ht))
       (Eventually.of_forall fun i ↦ hm (φ i))
   refine ⟨q g, ⟨g, ⟨⟨hg, hgn⟩, h.mem_smulStabilizer_of_componentMatched hgm hgn⟩, rfl⟩, ?_⟩

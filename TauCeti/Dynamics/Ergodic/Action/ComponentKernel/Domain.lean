@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.ComponentKernel.Normalizer
+import all TauCeti.Dynamics.Ergodic.Action.ComponentKernel.Equivariance
 import TauCeti.MeasureTheory.Function.Lusin
 import TauCeti.Probability.Kernel.ProbabilityMeasure
 import Mathlib.MeasureTheory.Measure.RegularityCompacts
@@ -40,10 +41,10 @@ variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X]
 the normalizer, and has a closed equality relation. -/
 structure IsComponentDomain (U : Subgroup G) (μ : Measure X) [IsFiniteMeasure μ]
     (C : Set X) : Prop where
-  compact : IsCompact C
+  isCompact : IsCompact C
   smulInvariantMeasure_actionComponentKernel :
     ∀ x ∈ C, SMulInvariantMeasure U X (actionComponentKernel U μ x)
-  equivariant : ∀ x ∈ C, ∀ g ∈ Subgroup.normalizer (U : Set G),
+  map_actionComponentKernel_eq : ∀ x ∈ C, ∀ g ∈ Subgroup.normalizer (U : Set G),
     g • x ∈ C → (actionComponentKernel U μ x).map (g • ·) = actionComponentKernel U μ (g • x)
   isClosed_setOf_actionComponentKernel_eq :
     IsClosed {p : X × X | p.1 ∈ C ∧ p.2 ∈ C ∧
@@ -58,7 +59,7 @@ variable [TopologicalSpace G] [IsTopologicalGroup G]
 theorem _root_.IsClosed.exists_isComponentDomain (hU : IsClosed (U : Set G)) (μ : Measure X)
     [IsFiniteMeasure μ] [SMulInvariantMeasure U X μ] {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     ∃ C : Set X, IsComponentDomain U μ C ∧ μ Cᶜ < ε := by
-  obtain ⟨Q, hQ, he⟩ := hU.exists_conull_normalizer_equivariant μ
+  obtain ⟨Q, hQ, he⟩ := hU.exists_conull_forall_mem_normalizer_map_actionComponentKernel_eq μ
   have : SecondCountableTopology U := Topology.IsEmbedding.subtypeVal.secondCountableTopology
   have hi := ae_ergodicSMul_actionComponentKernel_of_continuousSMul (G := U) (μ := μ)
   let κ := actionComponentKernel U μ
@@ -78,10 +79,6 @@ theorem _root_.IsClosed.exists_isComponentDomain (hU : IsClosed (U : Set G)) (μ
     isClosed_diagonal
   convert h using 1
   ext p
-  simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_prod, Function.comp_apply,
-    Set.mem_preimage,
-    Set.mem_diagonal_iff, F, MeasureTheory.probabilityMeasureCode_injective.eq_iff,
-    ← ProbabilityMeasure.toMeasure_injective.eq_iff, Kernel.probabilityMeasure_toMeasure,
-    κ, and_assoc]
+  simp [F, NormalizesAction.code_eq_iff_toMeasure_eq, κ, and_assoc]
 
 end TauCeti

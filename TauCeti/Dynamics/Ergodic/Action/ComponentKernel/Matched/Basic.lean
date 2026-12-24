@@ -11,7 +11,7 @@ public import TauCeti.Dynamics.Ergodic.Action.ComponentKernel.Domain
 # Limits of two orbit segments
 
 The matched pairs record visits to translates of a component domain by
-elements of `V`. For compact `V`, `isClosed_componentMatched` gives a closed relation.
+elements of `V`. For compact `V`, `isClosed_setOf_componentMatched` gives a closed relation.
 A match at a common starting point gives a symmetry of its component law.
 The limit theorem in `Matched.Limit` applies this criterion to sequences.
 
@@ -34,8 +34,8 @@ variable {G X : Type*} [Group G]
   {U : Subgroup G} {μ : Measure X} [IsFiniteMeasure μ]
   {C : Set X} {V : Set U} {x x' : X} {b : G}
 
-/-- Both endpoints lie in `C`. There are `u, v ∈ V` and `z ∈ C` with
-`(v⁻¹ * b * u) • z ∈ C`. The components at the endpoints equal the components
+/-- Both starting points lie in `C`. There are `u, v ∈ V` and `z ∈ C` with
+`(v⁻¹ * b * u) • z ∈ C`. The components at the starting points equal the components
 at `z` and `(v⁻¹ * b * u) • z`, respectively. -/
 def ComponentMatched (U : Subgroup G) (μ : Measure X) [IsFiniteMeasure μ] (C : Set X) (V : Set U)
     (x x' : X) (b : G) : Prop :=
@@ -63,7 +63,7 @@ theorem actionComponentKernel_smul [MeasurableConstSMul U X] (hx : x ∈ C) (u :
   symm
   have := h.smulInvariantMeasure_actionComponentKernel x hx
   exact (measurePreserving_smul u (actionComponentKernel U μ x)).map_eq.symm.trans
-    (h.equivariant x hx u.val (Subgroup.le_normalizer u.property) hu)
+    (h.map_actionComponentKernel_eq x hx u.val (Subgroup.le_normalizer u.property) hu)
 
 /-- If `b` takes the visit `r • x` to `s • x'` and both visits lie in `V • C`, the pair matches. -/
 theorem componentMatched_of_smul_mem_smul [MeasurableConstSMul U X]
@@ -74,21 +74,24 @@ theorem componentMatched_of_smul_mem_smul [MeasurableConstSMul U X]
   obtain ⟨v, hv, w, hw, hvw⟩ := mem_smul.mp hs
   have hz' : (u⁻¹ * r) • x = z := by rw [mul_smul, ← huz, inv_smul_smul]
   have hw' : (v⁻¹ * s) • x' = w := by rw [mul_smul, ← hvw, inv_smul_smul]
+  rw [← huz, ← hvw] at he
   have he' : (v.val⁻¹ * b * u.val) • z = w := by
-    rw [mul_smul, mul_smul, ← Subgroup.smul_def u, huz, he, ← hvw, Subgroup.smul_def v,
-      inv_smul_smul]
+    rw [mul_smul, mul_smul, inv_smul_eq_iff]
+    exact he
+  subst z w
   apply componentMatched_iff.mpr
-  refine ⟨u, hu, v, hv, z, hz, hx, ?_, hx', he' ▸ hw, ?_⟩
-  · simpa only [hz'] using (h.actionComponentKernel_smul hx (u⁻¹ * r) (hz'.symm ▸ hz)).symm
-  · rw [he']
-    simpa only [hw'] using (h.actionComponentKernel_smul hx' (v⁻¹ * s) (hw'.symm ▸ hw)).symm
+  refine ⟨u, hu, v, hv, _, hz, hx, (h.actionComponentKernel_smul hx _ hz).symm,
+    hx', he' ▸ hw, ?_⟩
+  rw [he']
+  exact (h.actionComponentKernel_smul hx' _ hw).symm
 
 /-- For compact `V`, the triples `(x, x', b)` that match form a closed set in `X × X × G`. -/
-theorem isClosed_componentMatched [TopologicalSpace G] [IsTopologicalGroup G] [ContinuousSMul G X]
+theorem isClosed_setOf_componentMatched [TopologicalSpace G] [IsTopologicalGroup G]
+    [ContinuousSMul G X]
     (hV : IsCompact V) :
     IsClosed {p : X × X × G | ComponentMatched U μ C V p.1 p.2.1 p.2.2} := by
   have : CompactSpace V := isCompact_iff_compactSpace.mp hV
-  have : CompactSpace C := isCompact_iff_compactSpace.mp h.compact
+  have : CompactSpace C := isCompact_iff_compactSpace.mp h.isCompact
   let f : (X × X × G) × V × V × C → X × X := fun p ↦ (p.1.1, p.2.2.2.val)
   let g : (X × X × G) × V × V × C → X × X := fun p ↦
     (p.1.2.1, (p.2.2.1.val.val⁻¹ * p.1.2.2 * p.2.1.val.val) • p.2.2.2.val)
@@ -117,7 +120,7 @@ theorem mem_smulStabilizer_of_componentMatched [MeasurableConstSMul G X]
   have hU : U ≤ L :=
     Measure.le_smulStabilizer_iff.mpr (h.smulInvariantMeasure_actionComponentKernel x hx)
   have hn := Subgroup.le_normalizer (H := U)
-  have hm := h.equivariant z hz _ (Subgroup.mul_mem _
+  have hm := h.map_actionComponentKernel_eq z hz _ (Subgroup.mul_mem _
     (Subgroup.mul_mem _ (Subgroup.inv_mem _ (hn v.property)) hb) (hn u.property)) hy
   rw [← he, ← he'] at hm
   exact (L.mul_mem_cancel_left (L.inv_mem (hU v.property))).mp

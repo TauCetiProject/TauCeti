@@ -12,6 +12,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Analysis.Convex.Differentiability
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Separation
 import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Analysis.Convex.Continuous
@@ -86,6 +87,8 @@ therefore remain inside `ball x₀ δ`.
   bounded subgradients and nonempty effective domain is finite everywhere;
 * `ConvexOn.exists_forall_add_inner_le` — a real function convex on an open set has a subgradient
   relative to that set at each of its points;
+* `ConvexOn.strictConvexOn_of_forall_add_inner_le_eq` — a convex function is strictly convex on a
+  convex set over which every plane supporting it at a point of the set touches it only there;
 * `TauCeti.exists_forall_add_apply_le_of_forall_frontier` — continuous-linear-functional slopes
   below the boundary values support the function on the closure at an interior-domain point;
 * `TauCeti.exists_forall_add_inner_le_of_forall_frontier` — slopes of affine functions through a
@@ -453,6 +456,20 @@ theorem _root_.ConvexOn.exists_forall_add_inner_le {Ω : Set E} {u : E → ℝ} 
     (ite_ne_bot x) (interior_subset_intrinsicInterior (by rwa [setOf_ite_ne_top, hΩ.interior_eq]))
   exact ⟨p, by simpa only [innerₗ_apply_apply] using
     (mem_subdifferential_ite_iff (innerₗ E) hx).1 hp⟩
+
+/-- **Strict convexity from planes touching at one point.** Let `u` be convex on an open subset `Ω`
+of a finite-dimensional real inner product space, and let `s ⊆ Ω` be convex. If every plane
+supporting `u` on `Ω` at a point `x` of `s` meets the graph of `u` over `s` only at `x`, then `u` is
+strictly convex on `s`. -/
+theorem _root_.ConvexOn.strictConvexOn_of_forall_add_inner_le_eq {Ω s : Set E} {u : E → ℝ}
+    (hu : ConvexOn ℝ Ω u) (hΩ : IsOpen Ω) (hs : Convex ℝ s) (hsΩ : s ⊆ Ω)
+    (h : ∀ x ∈ s, ∀ p : E, (∀ y ∈ Ω, u x + inner ℝ (y - x) p ≤ u y) →
+      ∀ y ∈ s, u y = u x + inner ℝ (y - x) p → y = x) : StrictConvexOn ℝ s u := by
+  refine hs.strictConvexOn_of_forall_exists_add_lt fun x hx => ?_
+  obtain ⟨p, hp⟩ := hu.exists_forall_add_inner_le hΩ (hsΩ hx)
+  refine ⟨innerₗ E p, fun y hy hne => ?_⟩
+  rw [innerₗ_apply_apply, real_inner_comm]
+  exact (hp y (hsΩ hy)).lt_of_ne fun heq => hne (h x hx p hp y hy heq.symm)
 
 end OpenDomain
 
