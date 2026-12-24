@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.ReducedPhase.SquareTime
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.ODE.ExistUnique
 import TauCeti.Analysis.ODE.LocalFlow
@@ -30,6 +31,7 @@ to the native chart metric and scalar curvature of `g (T - s ^ 2)`, and carries 
 back to the manifold. The metric coefficients and actual scalar curvature are assumed jointly
 smooth on the stated open domain. The resulting manifold family has native velocity `2Z` at
 zero and is jointly smooth throughout a common open product domain.
+
 
 The coordinate regularity and flow theorems work on real normed spaces. Invertibility of the
 metric as a map to the continuous dual supplies completeness for the ODE construction.
@@ -272,34 +274,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace H M]
   [IsManifold I ∞ M]
 
-/-- The native moving metric read in a spatial chart at backward square time. -/
-def squareTimeChartMetric
-    (g : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
-    (T : ℝ) (x : M) (z : ℝ × E) : E →L[ℝ] E →L[ℝ] ℝ :=
-  (g (T - z.1 ^ 2)).toNondegenerateMetric.chartMetric x z.2
-
-omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- Evaluation of the square-time metric coefficients in the chosen spatial chart. -/
-theorem squareTimeChartMetric_apply
-    (g : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
-    (T : ℝ) (x : M) (z : ℝ × E) :
-    squareTimeChartMetric g T x z =
-      (g (T - z.1 ^ 2)).toNondegenerateMetric.chartMetric x z.2 :=
-  (rfl)
-
-/-- The scalar curvature of the native moving metric, in the same square-time chart. -/
-def squareTimeChartScalar
-    (g : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
-    (T : ℝ) (x : M) (z : ℝ × E) : ℝ :=
-  (g (T - z.1 ^ 2)).scalarCurvature ((extChartAt I x).symm z.2)
-
-/-- Evaluation of the square-time scalar coefficient at the inverse chart point. -/
-theorem squareTimeChartScalar_apply
-    (g : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
-    (T : ℝ) (x : M) (z : ℝ × E) :
-    squareTimeChartScalar g T x z =
-      (g (T - z.1 ^ 2)).scalarCurvature ((extChartAt I x).symm z.2) :=
-  (rfl)
 
 /-- A smooth family of native metric coefficients and its actual scalar curvature produces a
 normalised local reduced Euler family. Its curves start at `x` with velocity `2Z`, solve the
