@@ -20,6 +20,11 @@ point `w` in the open unit disc satisfying
 `∫ ζ : Circle, ((ζ : ℂ) - w) / (1 - conj w * (ζ : ℂ)) ∂μ = 0`.
 In particular, singular measures and measures without full support are allowed.
 
+Pushing a circle measure forward by a disc automorphism transports the interior zeros of its
+field (`MeasureTheory.Measure.circleBarycenterField_map_smul_eq_zero_iff`).
+Pushing the measure forward by circle inversion and conjugating `w` conjugates the field value
+for every complex parameter `w` (`MeasureTheory.Measure.circleBarycenterField_map_inv`).
+
 The integrand has norm at most one everywhere. Dominated convergence gives a continuous field,
 whose boundary value is `-w` for probability measures. Since the boundary values point inward,
 Brouwer's fixed-point theorem yields an interior zero via
@@ -75,6 +80,13 @@ theorem circleBarycenterField_def (μ : Measure Circle) (w : ℂ) :
     μ.circleBarycenterField w =
       ∫ ζ : Circle, ((ζ : ℂ) - w) / (1 - conj w * (ζ : ℂ)) ∂μ := by
   rfl
+
+/-- Circle inversion conjugates the conformal-barycenter field at conjugate parameters. -/
+theorem circleBarycenterField_map_inv (μ : Measure Circle) (w : ℂ) :
+    (μ.map Inv.inv).circleBarycenterField (conj w) = conj (μ.circleBarycenterField w) := by
+  rw [circleBarycenterField_def, circleBarycenterField_def, measurableEmbedding_inv.integral_map,
+    ← integral_conj]
+  simp only [Circle.coe_inv_eq_conj, map_div₀, map_sub, map_one, map_mul]
 
 end MeasureTheory.Measure
 
@@ -184,6 +196,28 @@ theorem integral_unitDiscAut_smul_circle (e : unitDiscAut) (μ : Measure Circle)
   simp only [unitDiscAut_smul_circle_def, coe_unitDiscStandardAutomorphismBoundary,
     integral_const_mul, Measure.circleBarycenterField]
 
+/-- If a disc automorphism sends `w` to the origin, its boundary mean against `μ` vanishes
+exactly when the conformal-barycenter field of `μ` vanishes at `w`. -/
+theorem integral_unitDiscAut_smul_circle_eq_zero_iff (e : unitDiscAut) (μ : Measure Circle)
+    {w : Complex.UnitDisc} (he : e • w = 0) :
+    (∫ ζ : Circle, ((e • ζ : Circle) : ℂ) ∂μ) = 0 ↔ μ.circleBarycenterField (w : ℂ) = 0 := by
+  rw [integral_unitDiscAut_smul_circle,
+    (unitDiscAutEquivProd_snd_eq_iff_smul_eq_zero e w).2 he]
+  simp only [mul_eq_zero, Circle.coe_ne_zero, false_or]
+
+/-- After pushforward by the disc automorphism `g`, the conformal-barycenter field vanishes
+at `g • w` exactly when the original field vanishes at `w`. -/
+theorem _root_.MeasureTheory.Measure.circleBarycenterField_map_smul_eq_zero_iff
+    (μ : Measure Circle) (g : unitDiscAut) (w : UnitDisc) :
+    (μ.map (g • ·)).circleBarycenterField ((g • w : UnitDisc) : ℂ) = 0 ↔
+      μ.circleBarycenterField (w : ℂ) = 0 := by
+  let f := unitDiscAutEquivProd.symm (1, g • w)
+  have hf : f • (g • w) = 0 := unitDiscAutEquivProd_symm_smul_snd (1, g • w)
+  have hfg : (f * g) • w = 0 := by simpa only [mul_smul] using hf
+  rw [← integral_unitDiscAut_smul_circle_eq_zero_iff f _ hf,
+    (measurableEmbedding_const_smul g).integral_map]
+  simpa only [mul_smul] using integral_unitDiscAut_smul_circle_eq_zero_iff (f * g) μ hfg
+
 /-- The boundary action of a disc automorphism is integrable against every finite circle
 measure. -/
 theorem integrable_unitDiscAut_smul_circle (e : unitDiscAut) (μ : Measure Circle)
@@ -243,18 +277,14 @@ theorem circleBarycenterField_eq_zero_unique (μ : Measure Circle) [IsFiniteMeas
   let e := unitDiscAutEquivProd.symm (1, a')
   let c : Complex.UnitDisc := e • b'
   let f := unitDiscAutEquivProd.symm (1, c)
-  have he : ∫ ζ : Circle, ((e • ζ : Circle) : ℂ) ∂μ = 0 := by
-    rw [integral_unitDiscAut_smul_circle]
-    simpa only [e, Equiv.apply_symm_apply, Circle.coe_one, one_mul, a',
-      Complex.UnitDisc.coe_mk] using hza
+  have he0 : e • a' = 0 := unitDiscAutEquivProd_symm_smul_snd (1, a')
+  have he : ∫ ζ : Circle, ((e • ζ : Circle) : ℂ) ∂μ = 0 :=
+    (integral_unitDiscAut_smul_circle_eq_zero_iff e μ he0).2 hza
   have hcomp0 : (f * e) • b' = 0 := by
     rw [mul_smul]
     exact unitDiscAutEquivProd_symm_smul_snd (1, c)
-  have hcenter : (unitDiscAutEquivProd (f * e)).2 = b' :=
-    (unitDiscAutEquivProd_snd_eq_iff_smul_eq_zero (f * e) b').2 hcomp0
-  have hfe : ∫ ζ : Circle, (((f * e) • ζ : Circle) : ℂ) ∂μ = 0 := by
-    rw [integral_unitDiscAut_smul_circle, hcenter]
-    simp only [b', Complex.UnitDisc.coe_mk, hzb, mul_zero]
+  have hfe : ∫ ζ : Circle, (((f * e) • ζ : Circle) : ℂ) ∂μ = 0 :=
+    (integral_unitDiscAut_smul_circle_eq_zero_iff (f * e) μ hcomp0).2 hzb
   have heq : ∀ᵐ ζ : Circle ∂μ, (f * e) • ζ = e • ζ :=
     c.ae_unitDiscAutEquivProd_symm_mul_smul_eq_of_integral_eq e μ (hfe.trans he.symm)
   have hconj : e⁻¹ * f * e = 1 :=
@@ -268,7 +298,7 @@ theorem circleBarycenterField_eq_zero_unique (μ : Measure Circle) [IsFiniteMeas
     simpa only [hf, one_smul] using h
   have hab : a' = b' := by
     apply (MulAction.injective e)
-    exact (unitDiscAutEquivProd_symm_smul_snd (1, a')).trans hc.symm
+    exact he0.trans hc.symm
   simpa only [a', b', Complex.UnitDisc.coe_mk] using
     congrArg ((↑) : Complex.UnitDisc → ℂ) hab
 
