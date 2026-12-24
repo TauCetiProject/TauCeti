@@ -112,8 +112,6 @@ leaving the Sobolev space.
 * `TauCeti.setLIntegral_Ioc_rpow_mul_ite_le`: the same bound with constant and linear weights.
 * `TauCeti.setLIntegral_comp_mul_left_mul_rpow`: the substitution `t = c s` in a lower integral
   against the weight `t ^ q`.
-* `TauCeti.sigmaFinite_restrict_pos_of_measure_lt_ne_top`: if every superlevel set
-  `{f > 1 / (n + 1)}` has finite measure, then `μ` restricted to `{f > 0}` is σ-finite.
 * `TauCeti.lintegral_lintegral_comp_eq_mul_lintegral_rpow`: integrating a monotone kernel
   `K t (f x)` with `∫₀^∞ K t y dt = C y ^ p` in the height `t` gives `C ∫ f ^ p dμ`, on an arbitrary
   measure space.
@@ -596,23 +594,6 @@ theorem setLIntegral_Ioo_mul_rpow_le_inv_two_mul_add
         gcongr
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → ℝ≥0∞} {p : ℝ}
-
-/-- If no superlevel set `{f > 1 / (n + 1)}` has infinite measure, then `μ` restricted to
-`{f > 0}` is σ-finite: these superlevel sets exhaust `{f > 0}`. -/
-theorem sigmaFinite_restrict_pos_of_measure_lt_ne_top
-    (h : ∀ n : ℕ, μ {x | ((n : ℝ≥0∞) + 1)⁻¹ < f x} ≠ ∞) :
-    SigmaFinite (μ.restrict {x | 0 < f x}) := by
-  have hlevel : {x | 0 < f x} = ⋃ n : ℕ, {x | ((n : ℝ≥0∞) + 1)⁻¹ < f x} := by
-    ext x
-    simp only [mem_ofPred_eq, mem_iUnion]
-    constructor
-    · intro hx
-      obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt hx.ne'
-      exact ⟨n, (ENNReal.inv_le_inv' le_self_add).trans_lt hn⟩
-    · rintro ⟨n, hn⟩
-      exact (ENNReal.inv_pos.2 (by simp)).trans hn
-  rw [hlevel]
-  exact μ.sigmaFinite_restrict_iUnion _ fun n ↦ (h n).lt_top
 
 /-- A function with a finite `L^p` norm is carried by a σ-finite part of the measure: the
 superlevel sets `{f > 1 / (n + 1)}` have finite measure by Chebyshev's inequality applied to

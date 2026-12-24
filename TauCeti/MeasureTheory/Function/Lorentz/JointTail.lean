@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Function.Lp.CountableFamily
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
 import TauCeti.MeasureTheory.Measure.Lebesgue.IntervalEstimates
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
