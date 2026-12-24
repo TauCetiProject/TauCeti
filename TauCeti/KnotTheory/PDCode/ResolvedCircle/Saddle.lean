@@ -237,40 +237,4 @@ theorem saddleResolvedCircleMap_eq_coarseningResolvedCircleMap :
 
 end Coarsening
 
-section EqualPairs
-
-variable {v u : Fin n → Bool} {d : Fin n}
-
-private theorem card_circlesAt_eq_one_of_subset
-    (hst : ∀ j, j ≠ c → s j = t j) (ht : #(D.circlesAt t c) = 1)
-    (h : D.circlesAt s d ⊆ D.circlesAt s c) : #(D.circlesAt t d) = 1 := by
-  apply (D.card_circlesAt_eq_one_iff t d).2
-  simpa only [saddleCircleMap_mk] using
-    (D.saddleCircleMap_eq_iff hst ht ⟦D.crossing d 0⟧ ⟦D.crossing d 2⟧).2
-      (.inr ⟨h (D.mk_crossing_mem_circlesAt s d 0), h (D.mk_crossing_mem_circlesAt s d 2)⟩)
-
-/-- When both first merges join the same pair, each remaining crossing meets one
-intermediate circle, and the two remaining crossings meet equally many circles in the
-final state. A terminal split on either route therefore forces a terminal split on the other. -/
-theorem card_circlesAt_target_eq_of_apex_pair_eq
-    (hst : ∀ j, j ≠ c → s j = t j) (hct : s c ≠ t c)
-    (hsv : ∀ j, j ≠ d → s j = v j) (hdv : s d ≠ v d)
-    (htu : ∀ j, j ≠ d → t j = u j) (hvu : ∀ j, j ≠ c → v j = u j)
-    (hc : #(D.circlesAt s c) = 2) (hpair : D.circlesAt s c = D.circlesAt s d) :
-    #(D.circlesAt t d) = 1 ∧ #(D.circlesAt v c) = 1 ∧
-      #(D.circlesAt u d) = #(D.circlesAt u c) := by
-  have hd : #(D.circlesAt s d) = 2 := hpair ▸ hc
-  have ht := D.card_circlesAt_eq_one_of_card_circlesAt_eq_two hst hct hc
-  have hv := D.card_circlesAt_eq_one_of_card_circlesAt_eq_two hsv hdv hd
-  have htd := D.card_circlesAt_eq_one_of_subset hst ht hpair.symm.subset
-  have hvc := D.card_circlesAt_eq_one_of_subset hsv hv hpair.subset
-  refine ⟨htd, hvc, ?_⟩
-  have h₁ := D.stateLoopCount_add_card_circlesAt hst
-  have h₂ := D.stateLoopCount_add_card_circlesAt hsv
-  have h₃ := D.stateLoopCount_add_card_circlesAt htu
-  have h₄ := D.stateLoopCount_add_card_circlesAt hvu
-  omega
-
-end EqualPairs
-
 end TauCeti.PDCode
