@@ -74,6 +74,11 @@ space contained in `U` (`TopologicalSpace.CompactOpens.exists_subset_preimage_su
 * `TopologicalSpace.CompactOpens.exists_subset_preimage_subtypeVal_eq`: in a prespectral space,
   every compact open subset of a subspace contained in an open set `U` is cut out by a compact open
   subset of the whole space contained in `U`.
+* `TopologicalSpace.CompactOpens.exists_finset_le_sup_of_forall_mem`: a compact open set covered
+  by compact open sets satisfying `P` is covered by finitely many of them.
+* `TopologicalSpace.CompactOpens.exists_le_subset_mem`,
+  `TopologicalSpace.CompactOpens.exists_le_and_subset_of_mem_iSup`: in a prespectral space, a
+  point of a compact open set `W` in an open set `U` lies in a compact open set inside `W ∩ U`.
 * `TopologicalSpace.CompactOpens.disjoint_coe_iff`: in a quasi-separated space, compact open sets
   are disjoint as sets exactly when they are disjoint as compact open sets.
 
@@ -306,6 +311,16 @@ theorem range_coe : range ((↑) : CompactOpens X → Set X) = {U | IsOpen U ∧
   rintro ⟨U, rfl⟩
   exact ⟨U.isOpen, U.isCompact⟩
 
+/-- If every point of a compact open set `W` lies in some compact open set satisfying `P`, then
+finitely many of them cover `W`. -/
+theorem exists_finset_le_sup_of_forall_mem {P : CompactOpens X → Prop} {W : CompactOpens X}
+    (hP : ∀ x ∈ W, ∃ V, P V ∧ x ∈ V) : ∃ t : Finset {V // P V}, W ≤ t.sup Subtype.val := by
+  obtain ⟨t, ht⟩ := W.isCompact.elim_finite_subcover (fun V : {V // P V} ↦ (V.val : Set X))
+    (fun V ↦ V.val.isOpen) fun x hx ↦ by
+      obtain ⟨V, hV, hxV⟩ := hP x hx
+      exact mem_iUnion.2 ⟨⟨V, hV⟩, hxV⟩
+  exact ⟨t, fun x hx ↦ by simpa [← SetLike.mem_coe] using ht hx⟩
+
 section Rectangle
 
 /-- If `X` is quasi-separated, every point of a compact open subset `K` of `X × Y` lies in a
@@ -388,6 +403,23 @@ theorem exists_subset_preimage_subtypeVal_eq {Z U : Set X} (hU : IsOpen U) (hZU 
     Subset.antisymm ?_ (image_subset_iff.1 hKW)⟩
   rw [← hVK]
   exact preimage_mono (hWV.trans inter_subset_left)
+
+/-- In a prespectral space, a point of a compact open set `W` and of an open set `U` lies in a
+compact open set `V ≤ W` contained in `U`. -/
+theorem exists_le_subset_mem {W : CompactOpens X} {U : Set X} (hU : IsOpen U) {x : X}
+    (hxW : x ∈ W) (hxU : x ∈ U) : ∃ V : CompactOpens X, V ≤ W ∧ (V : Set X) ⊆ U ∧ x ∈ V := by
+  obtain ⟨V, ⟨hVo, hVc⟩, hxV, hVWU⟩ := PrespectralSpace.isTopologicalBasis.exists_subset_of_mem_open
+    (show x ∈ (W : Set X) ∩ U from ⟨hxW, hxU⟩) (W.isOpen.inter hU)
+  exact ⟨⟨⟨V, hVc⟩, hVo⟩, fun y hy ↦ (hVWU hy).1, fun y hy ↦ (hVWU hy).2, hxV⟩
+
+/-- In a prespectral space, every point of a compact open set `W` inside the union of a family of
+open sets `U i` lies in a compact open set `V ≤ W` contained in some `U i`. -/
+theorem exists_le_and_subset_of_mem_iSup {ι : Type*} {U : ι → Opens X} {W : CompactOpens X}
+    (hW : (W : Set X) ⊆ (iSup U : Opens X)) {x : X} (hx : x ∈ W) :
+    ∃ V : CompactOpens X, (V ≤ W ∧ ∃ i, (V : Set X) ⊆ U i) ∧ x ∈ V := by
+  obtain ⟨i, hi⟩ := Opens.mem_iSup.1 (hW hx)
+  obtain ⟨V, hVW, hVU, hxV⟩ := exists_le_subset_mem (U i).isOpen hx hi
+  exact ⟨V, ⟨hVW, i, hVU⟩, hxV⟩
 
 end Prespectral
 
