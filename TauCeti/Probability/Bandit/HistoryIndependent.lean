@@ -15,11 +15,16 @@ public import TauCeti.Probability.Bandit.Policy
 A bandit policy *ignores the history* when it draws the arm of round `0` from a law `μ 0` and the
 arm of every round `n + 1` from a law `μ (n + 1)` fixed in advance, whatever was played and observed
 before. Its interaction with an environment `ρ` then has no feedback, and the rounds are
-independent: `TauCeti.Bandit.envLaw_eq_infinitePi` identifies `envLaw ρ π` with the product
+independent: `TauCeti.Bandit.envLaw_eq_infinitePi_of_const` identifies `envLaw ρ π` with the product
 measure `Measure.infinitePi (fun t ↦ μ t ⊗ₘ ρ t)`. Hence the arm and reward pairs of the rounds are
-independent (`TauCeti.Bandit.iIndepFun_envLaw`), and so are the arms and the rewards
-(`TauCeti.Bandit.iIndepFun_arm_envLaw`, `TauCeti.Bandit.iIndepFun_reward_envLaw`). The arm of
-round `t` has law `μ t`, and its reward the mixture `ρ t ∘ₘ μ t` of the reward laws of the arms.
+independent (`TauCeti.Bandit.iIndepFun_envLaw_of_const`), and so are the arms and the rewards
+(`TauCeti.Bandit.iIndepFun_arm_envLaw_of_const`, `TauCeti.Bandit.iIndepFun_reward_envLaw_of_const`).
+
+The arm of round `t` has law `μ t` (`TauCeti.Bandit.envLaw_map_arm_of_const`); for a round `n + 1`
+it is enough that the policy ignores the history in that round
+(`TauCeti.Bandit.envLaw_map_arm_succ_of_const`). The laws of the pair and of the reward of the round
+follow from the law of its arm, as for every policy, by `TauCeti.Bandit.envLaw_map_eval` and
+`TauCeti.Bandit.envLaw_map_reward`.
 
 With a single arm there is exactly one policy (`TauCeti.Bandit.Policy.instUnique`), and it ignores
 the history. So the rewards of a one-armed bandit are independent, the reward of round `t` with law
@@ -43,72 +48,81 @@ open MeasureTheory ProbabilityTheory
 
 namespace TauCeti.Bandit
 
-variable {ι : Type*} [MeasurableSpace ι] (ρ : ℕ → Kernel ι ℝ) [∀ t, IsMarkovKernel (ρ t)]
-  {π : Policy ι}
-
-section HistoryIndependent
+variable {ι : Type*} [MeasurableSpace ι] (ρ : ℕ → Kernel ι ℝ) {π : Policy ι}
 
 /-- If the policy draws the arm of round `n + 1` from a law `ν` that does not depend on the
 history, the joint step draws the arm and reward of round `n + 1` from `ν ⊗ₘ ρ (n + 1)`, whatever
 the history. -/
-theorem envStep_eq_const {n : ℕ} {ν : Measure ι} (hnext : π.next n = Kernel.const _ ν) :
+theorem envStep_eq_const_of_next_eq_const {n : ℕ} {ν : Measure ι}
+    (hnext : π.next n = Kernel.const _ ν) :
     envStep ρ π n = Kernel.const _ (ν ⊗ₘ ρ (n + 1)) := by
-  -- `ν` is a value of the Markov kernel `π.next n`, at any history.
-  have : IsProbabilityMeasure ν := by
-    obtain ⟨a⟩ := nonempty_of_isProbabilityMeasure π.first
-    rw [← Kernel.const_apply ν fun _ : Finset.Iic n ↦ ((a, 0) : ι × ℝ), ← hnext]
-    infer_instance
-  ext h s hs
-  rw [envStep_def, hnext, Kernel.compProd_apply hs, Kernel.const_apply, Kernel.const_apply,
-    Measure.compProd_apply hs]
-  simp only [Kernel.prodMkLeft_apply]
+  rw [envStep_def, hnext, Kernel.const_compProd_prodMkLeft]
 
-variable {μ : ℕ → Measure ι} [∀ t, IsProbabilityMeasure (μ t)]
+variable [∀ t, IsMarkovKernel (ρ t)]
 
+section HistoryIndependent
+
+/-- If the policy draws the arm of round `n + 1` from a law `ν` that does not depend on the
+history, that arm has law `ν`, whatever the policy does in the other rounds. -/
+theorem envLaw_map_arm_succ_of_const {n : ℕ} {ν : Measure ι}
+    (hnext : π.next n = Kernel.const _ ν) :
+    (envLaw ρ π).map (fun ω ↦ (ω (n + 1)).1) = ν := by
+  calc
+    _ = ((envLaw ρ π).map (fun ω ↦ (Preorder.frestrictLe n ω, (ω (n + 1)).1))).snd :=
+      (Measure.map_map measurable_snd (by fun_prop)).symm
+    _ = ν := by
+      rw [envLaw_map_history_arm_succ, Measure.snd_compProd, hnext, Measure.const_comp,
+        measure_univ, one_smul]
+
+variable {μ : ℕ → Measure ι}
 variable (hfirst : π.first = μ 0) (hnext : ∀ n, π.next n = Kernel.const _ (μ (n + 1)))
 include hfirst hnext
+
+/-- Under a policy that ignores the history, the arm of round `t` has law `μ t`. -/
+theorem envLaw_map_arm_of_const (t : ℕ) : (envLaw ρ π).map (fun ω ↦ (ω t).1) = μ t := by
+  cases t with
+  | zero => rw [envLaw_map_arm_zero, hfirst]
+  | succ n => exact envLaw_map_arm_succ_of_const ρ (hnext n)
+
+/-- The laws from which a policy that ignores the history draws its arms are probability
+measures. -/
+private theorem isProbabilityMeasure_of_const (t : ℕ) : IsProbabilityMeasure (μ t) := by
+  cases t with
+  | zero => exact hfirst ▸ π.isProbabilityMeasure_first
+  | succ n =>
+    -- `μ (n + 1)` is a value of the Markov kernel `π.next n`, at any history.
+    obtain ⟨a⟩ := nonempty_of_isProbabilityMeasure π.first
+    rw [← Kernel.const_apply (μ (n + 1)) fun _ : Finset.Iic n ↦ ((a, 0) : ι × ℝ), ← hnext]
+    infer_instance
 
 /-- **The law of a policy that ignores the history is a product measure.** If the policy draws
 the arm of round `t` from a law `μ t` fixed in advance, the law of its interaction with the
 environment `ρ` is the product of the laws `μ t ⊗ₘ ρ t` of the arm and reward of the rounds. -/
-theorem envLaw_eq_infinitePi : envLaw ρ π = Measure.infinitePi (fun t ↦ μ t ⊗ₘ ρ t) := by
+theorem envLaw_eq_infinitePi_of_const :
+    envLaw ρ π = Measure.infinitePi (fun t ↦ μ t ⊗ₘ ρ t) := by
+  have := isProbabilityMeasure_of_const hfirst hnext
   rw [envLaw_def, hfirst]
   -- The joint steps are the constant kernels of the product, so `trajMeasure_const` applies.
   rw [← Kernel.trajMeasure_const (fun t ↦ μ t ⊗ₘ ρ t)]
   congr 1
-  exact funext fun n ↦ envStep_eq_const ρ (hnext n)
+  exact funext fun n ↦ envStep_eq_const_of_next_eq_const ρ (hnext n)
 
 /-- Under a policy that ignores the history, the arm and reward pairs of the rounds are
 independent. -/
-theorem iIndepFun_envLaw : iIndepFun (fun t (ω : ℕ → ι × ℝ) ↦ ω t) (envLaw ρ π) := by
-  rw [envLaw_eq_infinitePi ρ hfirst hnext]
+theorem iIndepFun_envLaw_of_const : iIndepFun (fun t (ω : ℕ → ι × ℝ) ↦ ω t) (envLaw ρ π) := by
+  have := isProbabilityMeasure_of_const hfirst hnext
+  rw [envLaw_eq_infinitePi_of_const ρ hfirst hnext]
   exact iIndepFun_infinitePi (X := fun _ ↦ id) fun _ ↦ measurable_id
 
 /-- Under a policy that ignores the history, the arms of the rounds are independent. -/
-theorem iIndepFun_arm_envLaw : iIndepFun (fun t (ω : ℕ → ι × ℝ) ↦ (ω t).1) (envLaw ρ π) :=
-  (iIndepFun_envLaw ρ hfirst hnext).comp (fun _ ↦ Prod.fst) fun _ ↦ measurable_fst
+theorem iIndepFun_arm_envLaw_of_const :
+    iIndepFun (fun t (ω : ℕ → ι × ℝ) ↦ (ω t).1) (envLaw ρ π) :=
+  (iIndepFun_envLaw_of_const ρ hfirst hnext).comp (fun _ ↦ Prod.fst) fun _ ↦ measurable_fst
 
 /-- Under a policy that ignores the history, the rewards of the rounds are independent. -/
-theorem iIndepFun_reward_envLaw : iIndepFun (fun t (ω : ℕ → ι × ℝ) ↦ (ω t).2) (envLaw ρ π) :=
-  (iIndepFun_envLaw ρ hfirst hnext).comp (fun _ ↦ Prod.snd) fun _ ↦ measurable_snd
-
-/-- Under a policy that ignores the history, the arm and reward of round `t` have law
-`μ t ⊗ₘ ρ t`. -/
-theorem envLaw_map_eval_of_const (t : ℕ) :
-    (envLaw ρ π).map (fun ω ↦ ω t) = μ t ⊗ₘ ρ t := by
-  rw [envLaw_eq_infinitePi ρ hfirst hnext, Measure.infinitePi_map_eval]
-
-/-- Under a policy that ignores the history, the arm of round `t` has law `μ t`. -/
-theorem envLaw_map_arm_of_const (t : ℕ) : (envLaw ρ π).map (fun ω ↦ (ω t).1) = μ t := by
-  rw [← Measure.fst_compProd (μ t) (ρ t), ← envLaw_map_eval_of_const ρ hfirst hnext t,
-    Measure.fst, Measure.map_map measurable_fst (measurable_pi_apply t), Function.comp_def]
-
-/-- Under a policy that ignores the history, the reward of round `t` has law `ρ t ∘ₘ μ t`: the
-reward law of an arm drawn from `μ t`. -/
-theorem envLaw_map_reward_of_const (t : ℕ) :
-    (envLaw ρ π).map (fun ω ↦ (ω t).2) = ρ t ∘ₘ μ t := by
-  rw [← Measure.snd_compProd (μ t) (ρ t), ← envLaw_map_eval_of_const ρ hfirst hnext t,
-    Measure.snd, Measure.map_map measurable_snd (measurable_pi_apply t), Function.comp_def]
+theorem iIndepFun_reward_envLaw_of_const :
+    iIndepFun (fun t (ω : ℕ → ι × ℝ) ↦ (ω t).2) (envLaw ρ π) :=
+  (iIndepFun_envLaw_of_const ρ hfirst hnext).comp (fun _ ↦ Prod.snd) fun _ ↦ measurable_snd
 
 end HistoryIndependent
 
@@ -136,21 +150,21 @@ theorem Policy.next_eq_const_of_unique (π : Policy ι) (n : ℕ) :
 with `ρ` is the product measure of the laws `dirac default ⊗ₘ ρ t` of the rounds. -/
 theorem envLaw_eq_infinitePi_of_unique (π : Policy ι) :
     envLaw ρ π = Measure.infinitePi (fun t ↦ Measure.dirac default ⊗ₘ ρ t) :=
-  envLaw_eq_infinitePi ρ (μ := fun _ ↦ Measure.dirac default)
+  envLaw_eq_infinitePi_of_const ρ (μ := fun _ ↦ Measure.dirac default)
     (Measure.eq_dirac_of_subsingleton _ _) (π.next_eq_const_of_unique)
 
 /-- With a single arm, the rewards of the rounds are independent under every policy. -/
 theorem iIndepFun_reward_envLaw_of_unique (π : Policy ι) :
     iIndepFun (fun t (ω : ℕ → ι × ℝ) ↦ (ω t).2) (envLaw ρ π) :=
-  iIndepFun_reward_envLaw ρ (μ := fun _ ↦ Measure.dirac default)
+  iIndepFun_reward_envLaw_of_const ρ (μ := fun _ ↦ Measure.dirac default)
     (Measure.eq_dirac_of_subsingleton _ _) (π.next_eq_const_of_unique)
 
 /-- With a single arm, the reward of round `t` has the law `ρ t default` of that arm, under every
 policy. -/
+@[simp]
 theorem envLaw_map_reward_of_unique (π : Policy ι) (t : ℕ) :
     (envLaw ρ π).map (fun ω ↦ (ω t).2) = ρ t default := by
-  rw [envLaw_map_reward_of_const ρ (μ := fun _ ↦ Measure.dirac default)
-    (Measure.eq_dirac_of_subsingleton _ _) (π.next_eq_const_of_unique),
+  rw [envLaw_map_reward, Measure.eq_dirac_of_subsingleton (Measure.map _ _) default,
     Measure.dirac_bind (Kernel.measurable _)]
 
 end OneArm
