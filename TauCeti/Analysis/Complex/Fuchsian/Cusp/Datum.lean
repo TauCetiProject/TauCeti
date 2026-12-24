@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Basic
 public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup
 import Mathlib.Algebra.Order.Group.Cyclic
 import Mathlib.Topology.Algebra.Order.ArchimedeanDiscrete
-import TauCeti.Analysis.Complex.Fuchsian.Periods
+import TauCeti.Topology.Algebra.Group.ConjPeriods
 
 /-!
 # Normalized cusp data of a Fuchsian group
