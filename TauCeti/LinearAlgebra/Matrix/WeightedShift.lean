@@ -18,10 +18,9 @@ including over a noncommutative semiring. For positive `s` over a nontrivial com
 the forward shift itself represents multiplication by the root of `X ^ s - C v` in its
 power basis. For the weights of the coordinates in `ℤ/s`, the forward shift has weight `1`.
 
-If a matrix `T` satisfies `T ^ s = v`, it acts as the forward shift on the first `s` vectors of the
-orbit of a basis vector (`Matrix.mul_of_pow_apply_eq_mul_weightedShift_of_pow_eq_smul_one`) and on
-the corresponding linear forms
-(`Matrix.of_pow_apply_mul_eq_weightedShift_mul_of_pow_eq_smul_one`).
+If `T ^ s` multiplies a vector `u` by `v`, the matrix `T` acts as the forward shift on the first `s`
+vectors of the orbit of `u` (`Matrix.mul_of_pow_mulVec_eq_mul_weightedShift`), and dually for linear
+forms (`Matrix.of_vecMul_pow_mul_eq_weightedShift_mul`).
 -/
 
 public section
@@ -108,16 +107,19 @@ theorem single_mul_weightedShift {A : Type*} [Semiring A] (s : ℕ)
   · rw [Matrix.single_mul_apply_of_ne _ _ _ _ _ hk]
     simp [Matrix.single, Ne.symm hk]
 
-/-- If `T ^ s = v`, then `T` acts on the vectors `x, T x, …, T ^ (s - 1) x`, where `x` is a basis
-vector, as the weighted shift. -/
-theorem mul_of_pow_apply_eq_mul_weightedShift_of_pow_eq_smul_one {A J : Type*} [Semiring A]
-    [Fintype J] [DecidableEq J] {s : ℕ} {v : A} {T : Matrix J J A} (hT : T ^ s = v • 1) (x : J) :
-    (T * of fun z (i : Fin s) ↦ (T ^ (i : ℕ)) z x) =
-      (of fun z (i : Fin s) ↦ (T ^ (i : ℕ)) z x) * weightedShift s v := by
+/-- If `T ^ s` multiplies the vector `u` by `v`, then `T` acts on the vectors
+`u, T u, …, T ^ (s - 1) u` as the weighted shift. -/
+theorem mul_of_pow_mulVec_eq_mul_weightedShift {A J : Type*} [Semiring A] [Fintype J]
+    [DecidableEq J] {s : ℕ} {v : A} {T : Matrix J J A} {u : J → A}
+    (hu : T ^ s *ᵥ u = MulOpposite.op v • u) :
+    (T * of fun z (i : Fin s) ↦ (T ^ (i : ℕ) *ᵥ u) z) =
+      (of fun z (i : Fin s) ↦ (T ^ (i : ℕ) *ᵥ u) z) * weightedShift s v := by
   ext z i
   have : NeZero s := ⟨i.pos.ne'⟩
-  have h1 : (T * of fun z (i : Fin s) ↦ (T ^ (i : ℕ)) z x) z i = (T ^ (i + 1 : ℕ)) z x := by
-    simp only [pow_succ', Matrix.mul_apply, of_apply]
+  have h1 : (T * of fun z (i : Fin s) ↦ (T ^ (i : ℕ) *ᵥ u) z) z i =
+      (T ^ (i + 1 : ℕ) *ᵥ u) z := by
+    rw [pow_succ', ← mulVec_mulVec]
+    simp only [Matrix.mul_apply, of_apply, mulVec, dotProduct]
   simp only [h1, Matrix.mul_apply (M := of _) (N := weightedShift s v), of_apply,
     weightedShift_apply]
   rcases Nat.lt_or_eq_of_le (show (i : ℕ) + 1 ≤ s from i.isLt) with hs | hs
@@ -125,26 +127,26 @@ theorem mul_of_pow_apply_eq_mul_weightedShift_of_pow_eq_smul_one {A J : Type*} [
     · simp
     · simp [show (t : ℕ) ≠ i + 1 from fun h ↦ ht (Fin.ext h), hs.ne]
   · rw [Finset.sum_eq_single 0 (fun t _ ht ↦ ?_) (by simp)]
-    · rw [hs, hT]
-      by_cases h : z = x <;> simp [h, (NeZero.ne s).symm]
+    · simp [hs, hu, (NeZero.ne s).symm]
     · simp [show (t : ℕ) ≠ i + 1 by lia, ht]
 
-/-- If `T ^ s = v`, then `T` acts on the linear forms `y T ^ (s - 1), …, y T, y`, where `y` is a
-coordinate form, as the weighted shift. -/
-theorem of_pow_apply_mul_eq_weightedShift_mul_of_pow_eq_smul_one {A J : Type*} [Semiring A]
-    [Fintype J] [DecidableEq J] {s : ℕ} {v : A} {T : Matrix J J A} (hT : T ^ s = v • 1) (y : J) :
-    (of fun (i : Fin s) z ↦ (T ^ (s - 1 - i : ℕ)) y z) * T =
-      weightedShift s v * of fun (i : Fin s) z ↦ (T ^ (s - 1 - i : ℕ)) y z := by
+/-- If `T ^ s` multiplies the linear form `φ` by `v`, then `T` acts on the linear forms
+`φ T ^ (s - 1), …, φ T, φ` as the weighted shift. -/
+theorem of_vecMul_pow_mul_eq_weightedShift_mul {A J : Type*} [Semiring A] [Fintype J]
+    [DecidableEq J] {s : ℕ} {v : A} {T : Matrix J J A} {φ : J → A}
+    (hφ : φ ᵥ* T ^ s = v • φ) :
+    (of fun (i : Fin s) z ↦ (φ ᵥ* T ^ (s - 1 - i : ℕ)) z) * T =
+      weightedShift s v * of fun (i : Fin s) z ↦ (φ ᵥ* T ^ (s - 1 - i : ℕ)) z := by
   ext i z
   have : NeZero s := ⟨i.pos.ne'⟩
-  have h1 : ((of fun (i : Fin s) z ↦ (T ^ (s - 1 - i : ℕ)) y z) * T) i z =
-      (T ^ (s - i : ℕ)) y z := by
-    rw [show s - (i : ℕ) = s - 1 - i + 1 by lia, pow_succ]
-    simp only [Matrix.mul_apply, of_apply]
+  have h1 : ((of fun (i : Fin s) z ↦ (φ ᵥ* T ^ (s - 1 - i : ℕ)) z) * T) i z =
+      (φ ᵥ* T ^ (s - i : ℕ)) z := by
+    rw [show s - (i : ℕ) = s - 1 - i + 1 by lia, pow_succ, ← vecMul_vecMul]
+    simp only [Matrix.mul_apply, of_apply, vecMul, dotProduct]
   simp only [h1, Matrix.mul_apply (M := weightedShift s v), of_apply, weightedShift_apply]
   rcases Nat.eq_zero_or_pos (i : ℕ) with hi | hi
   · rw [Finset.sum_eq_single ⟨s - 1, by lia⟩ (fun t _ ht ↦ ?_) (by simp)]
-    · simp [hi, hT, Nat.sub_add_cancel (NeZero.one_le : 1 ≤ s), (NeZero.ne s).symm]
+    · simp [hi, hφ, Nat.sub_add_cancel (NeZero.one_le : 1 ≤ s), (NeZero.ne s).symm]
     · have : (t : ℕ) + 1 ≠ s := fun h ↦ ht (Fin.ext (by simp; lia))
       simp [hi, this]
   · rw [Finset.sum_eq_single ⟨i - 1, by lia⟩ (fun t _ ht ↦ ?_) (by simp)]

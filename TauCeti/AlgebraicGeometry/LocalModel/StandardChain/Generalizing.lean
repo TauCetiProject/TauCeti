@@ -14,8 +14,8 @@ import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Forget
 import TauCeti.AlgebraicGeometry.SpecialFiber.Flat
 import TauCeti.Data.ZMod.Basic
 import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
-import TauCeti.LinearAlgebra.Matrix.WeightSupport.CyclicBlock
-import TauCeti.LinearAlgebra.Matrix.WeightSupport.CyclicLift
+import TauCeti.LinearAlgebra.Matrix.WeightSupport.Cyclic.Block
+import TauCeti.LinearAlgebra.Matrix.WeightSupport.Cyclic.Lift
 import TauCeti.RingTheory.LocalRing.Localization
 import TauCeti.RingTheory.LocalRing.Module
 import TauCeti.Topology.Sober
@@ -98,7 +98,7 @@ private noncomputable def chainColumn (T : Matrix (Fin r × Fin q) (Fin r × Fin
 the `i`th component of `T ^ (n + 1) (y k)`, where `n` is the number of steps from `i + 1` to
 `s k`. -/
 private theorem mulVec_chainColumn {T : Matrix (Fin r × Fin q) (Fin r × Fin q) A}
-    (hT : T ∈ weightSubmodule A (cyclicBlockDegree r q) 1) (y : Fin h → Fin r × Fin q → A)
+    (hT : T ∈ weightSubmodule A (cyclicBlockDegree r (Fin q)) 1) (y : Fin h → Fin r × Fin q → A)
     (i : Fin r) (k : Fin h) (x : Fin q) :
     ((of fun x y ↦ T (i, x) (finRotate r i, y)) *ᵥ chainColumn T s y (finRotate r i) k) x =
       (T ^ ((Grid.cIco (finRotate r i) (s k)).card + 1) *ᵥ y k) (i, x) := by
@@ -108,7 +108,7 @@ private theorem mulVec_chainColumn {T : Matrix (Fin r × Fin q) (Fin r × Fin q)
 /-- If `T ^ r = π`, the columns obtained from `T` satisfy the equations of the chain. -/
 private theorem smul_chainColumn (hs : ∀ i k, k ∈ standardChainStep a i ↔ i = s k)
     {T : Matrix (Fin r × Fin q) (Fin r × Fin q) A}
-    (hT : T ∈ weightSubmodule A (cyclicBlockDegree r q) 1) (hTr : T ^ r = algebraMap O A π • 1)
+    (hT : T ∈ weightSubmodule A (cyclicBlockDegree r (Fin q)) 1) (hTr : T ^ r = algebraMap O A π • 1)
     (y : Fin h → Fin r × Fin q → A) (i : Fin r) (k : Fin h) :
     algebraMap O A (standardChainDiag π a i k) • chainColumn T s y i k =
       (of fun x y ↦ T (i, x) (finRotate r i, y)) *ᵥ chainColumn T s y (finRotate r i) k := by

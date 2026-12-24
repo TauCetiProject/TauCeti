@@ -94,7 +94,7 @@ private theorem exists_cycle (hT : T ∈ weightSubmodule k d 1) {c : k}
     not_imp_comm.1 (mem_weightSubmodule.1 (hTn _) y x) hyx
   refine ⟨d x, of fun z s ↦ (T ^ (s : ℕ)) z x,
     ((T ^ (r - 1)) y x)⁻¹ • of fun (s : Fin r) z ↦ (T ^ (r - 1 - s : ℕ)) y z, fun z s hz ↦ ?_,
-    fun s z hz ↦ ?_, ?_, mul_of_pow_apply_eq_mul_weightedShift_of_pow_eq_smul_one hTr x, ?_⟩
+    fun s z hz ↦ ?_, ?_, ?_, ?_⟩
   · exact mem_weightSubmodule.1 (hTn _) z x fun h ↦ hz (by rw [← h, add_sub_cancel])
   · refine mul_eq_zero_of_right _ (mem_weightSubmodule.1 (hTn _) y z fun h ↦ hz ?_)
     have h5 : ((r - 1 - s : ℕ) : ZMod r) + (s : ℕ) = ((r - 1 : ℕ) : ZMod r) := by
@@ -114,8 +114,13 @@ private theorem exists_cycle (hT : T ∈ weightSubmodule k d 1) {c : k}
         lia
       · rw [Nat.mod_eq_sub_mod hge, Nat.mod_eq_of_lt (by lia)] at h'
         lia
-  · rw [Matrix.smul_mul, Matrix.mul_smul,
-      of_pow_apply_mul_eq_weightedShift_mul_of_pow_eq_smul_one hTr]
+  · simpa only [mulVec_single_one, col_apply] using
+      mul_of_pow_mulVec_eq_mul_weightedShift (T := T) (v := c) (u := Pi.single x 1)
+        (by rw [hTr, smul_mulVec, one_mulVec, op_smul_eq_smul])
+  · rw [Matrix.smul_mul, Matrix.mul_smul]
+    simpa only [single_one_vecMul, row_apply] using congrArg (((T ^ (r - 1)) y x)⁻¹ • ·)
+      (of_vecMul_pow_mul_eq_weightedShift_mul (T := T) (v := c) (φ := Pi.single y 1)
+        (by rw [hTr, vecMul_smul, vecMul_one]))
 
 /-- If `T ^ r = c` and `T ^ (r - 1) ≠ 0`, then `T` is conjugate, by a matrix of weight zero, to the
 direct sum of the weighted shift of size `r` and of a matrix `S` of weight one. -/
@@ -225,9 +230,10 @@ private theorem exists_deformation (hT : T ∈ weightSubmodule k d 1) {j : ZMod 
       have h1 : ((s + 1 : ℕ) : ZMod r) = 0 := by push_cast; linear_combination -h
       exact absurd (Nat.le_of_dvd s.succ_pos ((ZMod.natCast_eq_zero_iff _ _).1 h1)) (by lia)
     rw [Matrix.mul_assoc, mul_vecMulVec, vecMulVec_mul_vecMulVec, h0, zero_smul, vecMulVec_zero]
-  refine ⟨C.mapMatrix T + (X : k[X]) • C.mapMatrix E,
-    add_mem (map_mem_weightSubmodule hT _)
-      (Submodule.smul_mem _ _ (map_mem_weightSubmodule hE _)), ?_, ?_, fun h ↦ ?_⟩
+  refine ⟨C.mapMatrix T + (X : k[X]) • C.mapMatrix E, ?_, ?_, ?_, fun h ↦ ?_⟩
+  · rw [RingHom.mapMatrix_apply, RingHom.mapMatrix_apply]
+    exact add_mem (map_mem_weightSubmodule hT _)
+      (Submodule.smul_mem _ _ (map_mem_weightSubmodule hE _))
   · rw [deformation_pow hEE le_rfl, pow_eq_zero_of_le hn.le hTn, Finset.sum_eq_zero fun s hs ↦ ?_]
     · simp
     · simp only [E, mul_vecMulVec, vecMulVec_mul]
@@ -240,8 +246,10 @@ private theorem exists_deformation (hT : T ∈ weightSubmodule k d 1) {j : ZMod 
   · -- apply the coefficient of `x` in the power `t + m + 1` to `w`
     rw [deformation_pow hEE hn.le, hTn, map_zero, zero_add] at h
     have h0 : ∑ s ∈ Finset.range (t + m + 1), T ^ (t + m + 1 - 1 - s) * E * T ^ s = 0 :=
-      Matrix.map_injective (C_injective (R := k)) <|
-        ((smul_eq_zero.1 h).resolve_left X_ne_zero).trans (map_zero C.mapMatrix).symm
+      Matrix.map_injective (C_injective (R := k)) <| by
+        beta_reduce
+        rw [← RingHom.mapMatrix_apply, ← RingHom.mapMatrix_apply, map_zero]
+        exact (smul_eq_zero.1 h).resolve_left X_ne_zero
     have h1 := congrArg (· *ᵥ w) h0
     simp only [sum_mulVec, zero_mulVec] at h1
     rw [Finset.sum_eq_single_of_mem t (by simp)] at h1
@@ -473,10 +481,11 @@ private theorem HasLift.reindex {J' : Type*} [Fintype J'] [DecidableEq J'] {d' :
     (e : J ≃ J') (he : ∀ x, d' (e x) = d x) (h : HasLift π 𝔮 d β n T) :
     HasLift π 𝔮 d' β n (T.reindex e e) := by
   obtain ⟨R, _, _, _, f, T', hf, hker, hT', hpow, rfl⟩ := h
-  refine ⟨R, _, inferInstance, _, f, T'.reindex e e, hf, hker, ?_, ?_, rfl⟩
+  refine ⟨R, _, inferInstance, _, f, T'.reindex e e, hf, hker, ?_, ?_, ?_⟩
   · refine mem_weightSubmodule.2 fun a b hab ↦ mem_weightSubmodule.1 hT' _ _ ?_
     rwa [← he, ← he, e.apply_symm_apply, e.apply_symm_apply]
   · rw [← coe_reindexAlgEquiv R R, ← map_pow, hpow, map_smul, map_one]
+  · rw [reindex_apply, reindex_apply, submatrix_map]
 
 /-- The direct sum of the weighted shift with wrap entry `π` and a matrix that lifts has a lift. -/
 private theorem HasLift.fromBlocks_weightedShift {π : A} {𝔮 : Ideal A} {r : ℕ} {d : J → ZMod r}
@@ -487,10 +496,12 @@ private theorem HasLift.fromBlocks_weightedShift {π : A} {𝔮 : Ideal A} {r : 
   refine ⟨R, _, inferInstance, _, f, fromBlocks (weightedShift r (algebraMap A R π)) 0 0 T', hf,
     hker, mem_weightSubmodule.2 ?_, ?_, ?_⟩
   · rintro (a | a) (b | b) hab
-    · exact mem_weightSubmodule.1 (weightedShift_mem_weightSubmodule _ j) a b hab
-    · rfl
-    · rfl
-    · exact mem_weightSubmodule.1 hT' a b hab
+    · rw [fromBlocks_apply₁₁]
+      exact mem_weightSubmodule.1 (weightedShift_mem_weightSubmodule _ j) a b hab
+    · rw [fromBlocks_apply₁₂, Matrix.zero_apply]
+    · rw [fromBlocks_apply₂₁, Matrix.zero_apply]
+    · rw [fromBlocks_apply₂₂]
+      exact mem_weightSubmodule.1 hT' a b hab
   · rw [fromBlocks_diagonal_pow, weightedShift_pow_card, hpow, ← fromBlocks_one, fromBlocks_smul,
       smul_zero, smul_zero, scalar_apply, ← smul_one_eq_diagonal]
   · rw [fromBlocks_map, Matrix.map_zero _ (map_zero f), Matrix.map_zero _ (map_zero f)]
@@ -549,15 +560,14 @@ private theorem hasLift_of_pow_ne_zero {k : Type u} [Field k] [Algebra A k] {J :
       obtain ⟨M, hM, hMr, rfl, hMn⟩ := exists_deformation_of_pow_eq_zero
         (fun i j ↦ (hd i).trans (hd j).symm) hT (by lia) (hm ▸ h') h
       let K := FractionRing k[X]
-      have hinj : Function.Injective ((algebraMap k[X] K).mapMatrix (m := J)) :=
-        Matrix.map_injective (IsFractionRing.injective k[X] K)
       refine .of_eval (ihm (h𝔮.trans fun x hx ↦ ?_) (map_mem_weightSubmodule hM _) ?_ ?_)
       · rw [RingHom.mem_ker] at hx ⊢
         rw [IsScalarTower.algebraMap_apply A k K, hx, map_zero]
       · rw [IsScalarTower.algebraMap_apply A k K, hπ, map_zero, zero_smul,
           ← RingHom.mapMatrix_apply, ← map_pow, hMr, map_zero]
-      · rw [← RingHom.mapMatrix_apply, ← map_pow, map_ne_zero_iff _ hinj, hm]
-        exact hMn
+      · rw [← RingHom.mapMatrix_apply, ← map_pow, hm, RingHom.mapMatrix_apply]
+        exact fun h0 ↦ hMn <| Matrix.map_injective (IsFractionRing.injective k[X] K) <|
+          h0.trans (Matrix.map_zero _ (map_zero _)).symm
     · exact ihm h𝔮 hT hTr h'
 
 private theorem liftsAll (π : A) (𝔮 : Ideal A) [𝔮.IsPrime] (r : ℕ) [NeZero r] (q : ℕ) :

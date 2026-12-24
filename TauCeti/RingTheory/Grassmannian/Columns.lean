@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Span.Pi
 public import TauCeti.RingTheory.Grassmannian.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
+import TauCeti.RingTheory.Grassmannian.Chart.Basic
 
 /-!
 # Points of the Grassmannian given by a matrix of coordinates
@@ -72,13 +73,6 @@ theorem columnMap_fun_apply_tmul_single [DecidableEq ι] (φ : A ⊗[R] (ι → 
   ((Pi.basisFun R ι).baseChange A).ext fun i ↦ by
     rw [Basis.baseChange_apply, Pi.basisFun_apply, columnMap_tmul_single, one_smul]
 
-/-- The linear map with given columns is natural in the algebra. -/
-theorem columnMap_rTensor (f : A →ₐ[R] B) (U : ι → Fin k → A) (x : A ⊗[R] (ι → R)) :
-    columnMap R (fun i ↦ f ∘ U i) (f.toLinearMap.rTensor (ι → R) x) = f ∘ columnMap R U x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul b x => ext; simp
-  | add x y hx hy => ext; simp [hx, hy]
-
 /-- The range of the linear map with columns `U` is the span of the columns. -/
 @[simp]
 theorem range_columnMap (U : ι → Fin k → A) :
@@ -110,12 +104,14 @@ theorem map_ofColumns (f : A →ₐ[R] B) (U : ι → Fin k → A)
     (hU : Submodule.span A (Set.range U) = ⊤) :
     map f (ofColumns R U hU) =
       ofColumns R (fun i ↦ f ∘ U i) (Submodule.span_range_ringHom_comp_eq_top f hU) := by
-  refine eq_of_le ?_
-  rw [map_toSubmodule_eq_span, Submodule.span_le, toSubmodule_ofColumns, toSubmodule_ofColumns]
-  rintro _ ⟨x, hx, rfl⟩
-  rw [SetLike.mem_coe, LinearMap.mem_ker, columnMap_rTensor, LinearMap.mem_ker.1 hx]
-  ext
-  simp
+  have h : f.toLinearMap.compLeft (Fin k) ∘ₗ Fintype.linearCombination R U =
+      Fintype.linearCombination R fun i ↦ f ∘ U i := by
+    ext
+    simp [Fintype.linearCombination_apply]
+  refine (map_ofSurjective_liftBaseChange f (Fintype.linearCombination R U)
+    (columnMap_surjective_iff.2 hU)).trans ?_
+  ext : 1
+  rw [toSubmodule_ofSurjective, toSubmodule_ofColumns, h, columnMap]
 
 /-- A linear map `α` carries the point with columns `V` into the point with columns `U` exactly when
 the columns of `U ∘ α` are the images of the columns of `V` under a matrix `c`. The two points

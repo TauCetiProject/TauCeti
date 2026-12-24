@@ -10,7 +10,6 @@ public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.LinearAlgebra.Matrix.WeightSupport
-import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.MulVec.Bijective
 import TauCeti.LinearAlgebra.Matrix.Rank.Idempotent
@@ -218,22 +217,12 @@ theorem exists_vecMul_eq_zero_of_mem_weightSubmodule {S : Type*} [CommRing S]
       (fun y hy ↦ by rw [hu y (by simpa using hy), mul_zero]) fun _ ↦ rfl
   obtain ⟨φ, hφN, hφ⟩ : ∃ φ, φ ᵥ* N = 0 ∧ φ ≠ 0 := by
     by_contra! h
-    have hinj := (injective_iff_map_eq_zero N.vecMulLinear).2 h
-    obtain ⟨x₀, hx₀⟩ := Function.ne_iff.1 hu0
-    have : Nontrivial S := ⟨_, _, hx₀⟩
-    -- `N` is square, so it is injective on column vectors because it is injective on row vectors
-    let e := Fintype.equivOfCardEq (hd.antisymm (card_le_of_injective S N.vecMulLinear hinj))
-    have hN : (N.submatrix e id).Nonsingular :=
-      .of_linearIndependent_row <| vecMul_injective_iff.1 fun v w hvw ↦ by
-        simp only [submatrix_vecMul_equiv, Function.comp_id] at hvw
-        exact e.symm.surjective.injective_comp_right (hinj hvw)
-    have h0 := mulVec_injective_iff.2 hN.linearIndependent_col (a₁ := fun x ↦ u x) (a₂ := 0) <| by
-      rw [mulVec_zero, ← Equiv.coe_refl, submatrix_mulVec_equiv]
-      exact congrArg (· ∘ e) hNu
-    refine hx₀ ?_
-    by_cases hx : μ x₀ = i
-    · exact congr_fun h0 ⟨x₀, hx⟩
-    · exact hu x₀ hx
+    have h0 := mulVec_injective_of_vecMul_injective hd
+      ((injective_iff_map_eq_zero N.vecMulLinear).2 h) (hNu.trans (mulVec_zero N).symm)
+    refine hu0 (funext fun x ↦ ?_)
+    by_cases hx : μ x = i
+    · exact congr_fun h0 ⟨x, hx⟩
+    · exact hu x hx
   refine ⟨fun x ↦ if h : μ x = β + i then φ ⟨x, h⟩ else 0, fun h ↦ hφ ?_,
     Set.indicator_eq_self.2 fun x hx ↦ ?_, ?_⟩
   · ext x
