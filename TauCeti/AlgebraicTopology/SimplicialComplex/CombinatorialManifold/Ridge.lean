@@ -84,6 +84,50 @@ theorem IsCombinatorialManifold.ncard_cofaces_eq_one (hK : IsCombinatorialManifo
       Set.mem_singleton_iff]
   rw [← hcard, ← ncard_setOf_singleton_mem_link, hlink, hverts, Set.ncard_singleton]
 
+omit [DecidableEq ι] in
+/-- For `n ≥ 1`, if there are finitely many faces with `n` vertices and each lies in finitely many
+faces with `n + 1` vertices, then there are finitely many faces with `n + 1` vertices: each of
+them contains a face with `n` vertices. -/
+private theorem finite_setOf_card_succ (hn : 0 < n) (hS : {σ | σ ∈ K ∧ σ.card = n}.Finite)
+    (hcof : ∀ σ ∈ {σ | σ ∈ K ∧ σ.card = n}, {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = n + 1}.Finite) :
+    {τ | τ ∈ K ∧ τ.card = n + 1}.Finite := by
+  classical
+  refine (hS.biUnion (t := fun σ => {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = n + 1}) hcof).subset ?_
+  rintro τ ⟨hτ, hτc⟩
+  obtain ⟨v, hv⟩ := Finset.card_pos.mp (by omega : 0 < τ.card)
+  have herase : (τ.erase v).card = n := by rw [Finset.card_erase_of_mem hv]; omega
+  exact Set.mem_biUnion (x := τ.erase v)
+    ⟨(K.isRelLowerSet_faces hτ).2 (Finset.erase_subset v τ) (Finset.card_pos.mp (by omega)),
+      herase⟩
+    ⟨hτ, Finset.erase_subset v τ, hτc⟩
+
+/-- The faces with `n + 1` vertices above a face `σ` with `n` vertices, read in the finsets of
+such faces. -/
+private theorem coe_bipartiteAbove_subset (hT : {τ | τ ∈ K ∧ τ.card = n + 1}.Finite)
+    (σ : Finset ι) :
+    (↑(hT.toFinset.bipartiteAbove (fun σ τ : Finset ι => σ ⊆ τ) σ) : Set (Finset ι)) =
+      {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = n + 1} := by
+  ext τ
+  simp only [Finset.mem_coe, Finset.mem_bipartiteAbove, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+  tauto
+
+/-- For `n ≥ 1`, a face with `n + 1` vertices contains exactly `n + 1` faces with `n` vertices. -/
+private theorem card_bipartiteBelow_subset (hn : 0 < n) (hS : {σ | σ ∈ K ∧ σ.card = n}.Finite)
+    (hT : {τ | τ ∈ K ∧ τ.card = n + 1}.Finite)
+    {τ : Finset ι} (hτ : τ ∈ hT.toFinset) :
+    #(hS.toFinset.bipartiteBelow (fun σ τ : Finset ι => σ ⊆ τ) τ) = n + 1 := by
+  obtain ⟨hτK, hτc⟩ := hT.mem_toFinset.mp hτ
+  have hbelow : hS.toFinset.bipartiteBelow (fun σ τ : Finset ι => σ ⊆ τ) τ = τ.powersetCard n := by
+    ext σ
+    simp only [Finset.mem_bipartiteBelow, Set.Finite.mem_toFinset, Set.mem_ofPred_eq,
+      Finset.mem_powersetCard]
+    constructor
+    · rintro ⟨⟨-, hσc⟩, hστ⟩
+      exact ⟨hστ, hσc⟩
+    · rintro ⟨hστ, hσc⟩
+      exact ⟨⟨(K.isRelLowerSet_faces hτK).2 hστ (Finset.card_pos.mp (by omega)), hσc⟩, hστ⟩
+  rw [hbelow, Finset.card_powersetCard, hτc, Nat.choose_succ_self_right]
+
 /-- In a combinatorial `n`-manifold with void boundary, `n ≥ 1`, the faces with `n` vertices are
 finite exactly when the faces with `n + 1` vertices are: every face of the first kind lies in one
 of the second kind, and every face of the second kind contains one of the first kind and has only
@@ -95,17 +139,8 @@ private theorem IsCombinatorialManifold.finite_setOf_card_iff (hK : IsCombinator
       {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = n + 1}.ncard = 2 := fun σ hσ =>
     hK.ncard_cofaces_eq_two hσ.1 hσ.2 (by rw [hb]; exact notMem_bot)
   constructor
-  · intro hS
-    refine (hS.biUnion (t := fun σ => {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = n + 1}) fun σ hσ =>
-      Set.finite_of_ncard_pos (s := {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = n + 1})
-        (by rw [htwo σ hσ]; omega)).subset ?_
-    rintro τ ⟨hτ, hτc⟩
-    obtain ⟨v, hv⟩ := Finset.card_pos.mp (by omega : 0 < τ.card)
-    have herase : (τ.erase v).card = n := by rw [Finset.card_erase_of_mem hv]; omega
-    exact Set.mem_biUnion (x := τ.erase v)
-      ⟨(K.isRelLowerSet_faces hτ).2 (Finset.erase_subset v τ)
-        (Finset.card_pos.mp (by omega)), herase⟩
-      ⟨hτ, Finset.erase_subset v τ, hτc⟩
+  · exact fun hS => finite_setOf_card_succ hn hS fun σ hσ =>
+      Set.finite_of_ncard_pos (by rw [htwo σ hσ]; omega)
   · intro hT
     refine (hT.biUnion fun τ _ => (τ.powerset : Set (Finset ι)).toFinite).subset ?_
     intro σ hσ
@@ -128,26 +163,8 @@ theorem IsCombinatorialManifold.two_mul_ncard_eq_mul_ncard (hK : IsCombinatorial
       · intro σ hσ
         obtain ⟨hσK, hσc⟩ := hS.mem_toFinset.mp hσ
         rw [← hK.ncard_cofaces_eq_two hσK hσc (by rw [hb]; exact notMem_bot),
-          ← Set.ncard_coe_finset]
-        congr 1
-        ext τ
-        simp only [Finset.mem_coe, Finset.mem_bipartiteAbove,
-          Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-        tauto
-      · intro τ hτ
-        obtain ⟨hτK, hτc⟩ := hT.mem_toFinset.mp hτ
-        have hbelow : hS.toFinset.bipartiteBelow (fun σ τ : Finset ι => σ ⊆ τ) τ =
-            τ.powersetCard n := by
-          ext σ
-          simp only [Finset.mem_bipartiteBelow, Set.Finite.mem_toFinset, Set.mem_ofPred_eq,
-            Finset.mem_powersetCard]
-          constructor
-          · rintro ⟨⟨-, hσc⟩, hστ⟩
-            exact ⟨hστ, hσc⟩
-          · rintro ⟨hστ, hσc⟩
-            exact ⟨⟨(K.isRelLowerSet_faces hτK).2 hστ (Finset.card_pos.mp (by omega)), hσc⟩,
-              hστ⟩
-        rw [hbelow, Finset.card_powersetCard, hτc, Nat.choose_succ_self_right]
+          ← Set.ncard_coe_finset, coe_bipartiteAbove_subset hT]
+      · exact fun τ hτ => card_bipartiteBelow_subset hn hS hT hτ
     exact (mul_comm _ _).trans (hcount.trans (mul_comm _ _))
   · have hT : ¬{τ | τ ∈ K ∧ τ.card = n + 1}.Finite := fun hT =>
       hS ((hK.finite_setOf_card_iff hb hn).mpr hT)
@@ -187,17 +204,8 @@ theorem IsCombinatorialManifold.two_mul_ncard_eq_mul_ncard_add_ncard_manifoldBou
     split_ifs with hb
     · exact hK.ncard_cofaces_eq_one hσ.2 hb
     · exact hK.ncard_cofaces_eq_two hσ.1 hσ.2 hb
-  have hT : {τ | τ ∈ K ∧ τ.card = n + 1}.Finite := by
-    refine (hS.biUnion (t := fun σ => {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = n + 1}) fun σ hσ =>
-      Set.finite_of_ncard_pos (s := {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = n + 1})
-        (by rw [hcof σ hσ]; split_ifs <;> omega)).subset ?_
-    rintro τ ⟨hτ, hτc⟩
-    obtain ⟨v, hv⟩ := Finset.card_pos.mp (by omega : 0 < τ.card)
-    have herase : (τ.erase v).card = n := by rw [Finset.card_erase_of_mem hv]; omega
-    exact Set.mem_biUnion (x := τ.erase v)
-      ⟨(K.isRelLowerSet_faces hτ).2 (Finset.erase_subset v τ)
-        (Finset.card_pos.mp (by omega)), herase⟩
-      ⟨hτ, Finset.erase_subset v τ, hτc⟩
+  have hT : {τ | τ ∈ K ∧ τ.card = n + 1}.Finite := finite_setOf_card_succ hn hS fun σ hσ =>
+    Set.finite_of_ncard_pos (by rw [hcof σ hσ]; split_ifs <;> omega)
   have hB : {σ | σ ∈ manifoldBoundary K ∧ σ.card = n} =
       ↑(hS.toFinset.filter (· ∈ manifoldBoundary K)) := by
     ext σ
@@ -209,30 +217,11 @@ theorem IsCombinatorialManifold.two_mul_ncard_eq_mul_ncard_add_ncard_manifoldBou
   have habove : ∀ σ ∈ hS.toFinset, #(hT.toFinset.bipartiteAbove (fun σ τ => σ ⊆ τ) σ) +
       (if σ ∈ manifoldBoundary K then 1 else 0) = 2 := by
     intro σ hσ
-    have hσ' := hS.mem_toFinset.mp hσ
-    rw [← Set.ncard_coe_finset]
-    have hset : (↑(hT.toFinset.bipartiteAbove (fun σ τ : Finset ι => σ ⊆ τ) σ) :
-        Set (Finset ι)) = {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = n + 1} := by
-      ext τ
-      simp only [Finset.mem_coe, Finset.mem_bipartiteAbove, Set.Finite.mem_toFinset,
-        Set.mem_ofPred_eq]
-      tauto
-    rw [hset, hcof σ hσ']
+    rw [← Set.ncard_coe_finset, coe_bipartiteAbove_subset hT, hcof σ (hS.mem_toFinset.mp hσ)]
     split_ifs <;> rfl
   have hbelow : ∀ τ ∈ hT.toFinset,
-      #(hS.toFinset.bipartiteBelow (fun σ τ : Finset ι => σ ⊆ τ) τ) = n + 1 := by
-    intro τ hτ
-    obtain ⟨hτK, hτc⟩ := hT.mem_toFinset.mp hτ
-    have : hS.toFinset.bipartiteBelow (fun σ τ : Finset ι => σ ⊆ τ) τ = τ.powersetCard n := by
-      ext σ
-      simp only [Finset.mem_bipartiteBelow, Set.Finite.mem_toFinset, Set.mem_ofPred_eq,
-        Finset.mem_powersetCard]
-      constructor
-      · rintro ⟨⟨-, hσc⟩, hστ⟩
-        exact ⟨hστ, hσc⟩
-      · rintro ⟨hστ, hσc⟩
-        exact ⟨⟨(K.isRelLowerSet_faces hτK).2 hστ (Finset.card_pos.mp (by omega)), hσc⟩, hστ⟩
-    rw [this, Finset.card_powersetCard, hτc, Nat.choose_succ_self_right]
+      #(hS.toFinset.bipartiteBelow (fun σ τ : Finset ι => σ ⊆ τ) τ) = n + 1 :=
+    fun τ hτ => card_bipartiteBelow_subset hn hS hT hτ
   rw [Finset.sum_congr rfl hbelow, Finset.sum_const, smul_eq_mul] at hdouble
   have hsum := Finset.sum_congr rfl habove
   rw [Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul, hdouble, ← Finset.card_filter]
