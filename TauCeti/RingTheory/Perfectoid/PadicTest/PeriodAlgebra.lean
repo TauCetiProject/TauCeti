@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Category.CommAlgCat.AdicCompletion
 public import TauCeti.Algebra.Category.CommAlgCat.WittVector
 public import TauCeti.Algebra.Category.ModuleCat.AdicCompletion
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Partitions
-import Mathlib.CategoryTheory.Preadditive.Biproducts
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Category.CommAlgCat.AdicCompletionModule
 
@@ -161,10 +160,7 @@ theorem hasPartitions_of_periodCoeff_iso {Ψ : PadicTest p R ⥤ ModuleCat.{u} K
     ModuleCat.adicCompletion ((Ideal.span {(p : WittVector p (PreTilt R p))}).map
       (algebraMap (WittVector p (PreTilt R p)) Λ)) ⋙
     ModuleCat.extendScalars (algebraMap Λ K)
-  -- `U` is additive, so it preserves binary biproducts, which are binary products of modules.
-  have := preservesBinaryBiproducts_of_preservesBiproducts U
-  have : PreservesLimitsOfShape (Discrete WalkingPair) U :=
-    preservesBinaryProducts_of_preservesBinaryBiproducts U
+  -- `U` is additive, so it preserves finite products, in particular binary ones.
   exact hW.of_moduleCat_comp_iso U <|
     (Functor.associator _ _ _).symm ≪≫
       Functor.isoWhiskerRight (Functor.isoWhiskerLeft tilt
