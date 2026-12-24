@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.ProjectiveLattice.Determinant
 public import TauCeti.Algebra.Module.ProjectiveLattice.Quotient
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Cartan
 public import TauCeti.RingTheory.Filtration.Demazure
 import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
+import TauCeti.Algebra.Order.BigOperators.Sum.Min
+import TauCeti.RingTheory.FittingIdeal.Length
 
 /-!
 # Lattices of bounded quotient type over a discrete valuation ring
@@ -43,6 +46,8 @@ closed Schubert bound `Gr_{≤μ}` of the Witt vector affine Grassmannian of `GL
 * `TauCeti.ProjectiveLattice.HasQuotientTypeLE.mono`: a lower type remains in any larger bound.
 * `TauCeti.ProjectiveLattice.hasQuotientTypeLE_zero_iff`: only the standard lattice has type at
   most zero.
+* `TauCeti.ProjectiveLattice.hasQuotientTypeLE_single_iff`: type at most `(N, 0, …, 0)` means
+  determinant `ϖ ^ N`.
 * `TauCeti.ProjectiveLattice.HasQuotientTypeLE.isBoundedBy`: if no part of `μ` exceeds `m`, then
   `Λ` contains `𝔪 ^ m R^ι`.
 * `TauCeti.ProjectiveLattice.hasQuotientTypeLE_diagonal_iff`: the lattice `diag(ϖ^ν) R^ι` has
@@ -166,6 +171,43 @@ theorem HasQuotientTypeLE.mono (h : Λ.HasQuotientTypeLE μ) {μ' : ι → ℕ}
     Λ.HasQuotientTypeLE μ' :=
   let ⟨hΛ, ν, hf, hν, hνmin⟩ := h
   ⟨hΛ, ν, hf, hν.trans hsum, fun k ↦ (hmin k).trans (hνmin k)⟩
+
+/-- **The largest type of a given total is a determinant condition.** For a uniformizer `ϖ` of `R`,
+a lattice has quotient type at most `(N, 0, …, 0)` exactly when it has determinant `ϖ ^ N`. The
+position of the part `N` does not matter. -/
+theorem hasQuotientTypeLE_single_iff [DecidableEq ι] {ϖ : R} (hϖ : Irreducible ϖ) (i : ι) {N : ℕ} :
+    Λ.HasQuotientTypeLE (Pi.single i N) ↔ Λ.HasDeterminant (ϖ ^ N) := by
+  by_cases hΛ : Λ ≤ standard R K ι
+  swap
+  · exact iff_of_false (fun h ↦ hΛ h.le_standard) (fun h ↦ hΛ h.le_standard)
+  let e : ((ι → R) ⧸ Λ.integral) ≃ₗ[R] RelQuotient (standard R K ι) Λ :=
+    Submodule.Quotient.equiv _ _ (standardEquiv R K ι) <| by
+      ext x
+      obtain ⟨v, rfl⟩ := (standardEquiv R K ι).surjective x
+      simp [Submodule.mem_map_equiv, mem_integral, Function.comp_def]
+  -- If the quotient has finite length, both sides say that its length is `N`.
+  have key (h : IsFiniteLength R (RelQuotient (standard R K ι) Λ)) :
+      Λ.HasQuotientTypeLE (Pi.single i N) ↔ Λ.HasDeterminant (ϖ ^ N) := by
+    obtain ⟨ν, ⟨f⟩⟩ := exists_linearEquiv_of_isFiniteLength Λ h
+    have hlen : Module.length R ((ι → R) ⧸ Λ.integral) = (∑ j, ν j : ℕ) :=
+      e.length_eq.trans (HasQuotientTypeLE.length_relQuotient ⟨hΛ, ν, ⟨f⟩, rfl, fun _ ↦ le_rfl⟩)
+    have hmin (k : ℕ) : ∑ j, min k ((Pi.single i N : ι → ℕ) j) = min k N := by
+      rw [Finset.sum_eq_single i] <;> simp +contextual
+    rw [hasDeterminant_iff_fittingIdeal, and_iff_right hΛ, ← Ideal.span_singleton_pow,
+      ← hϖ.maximalIdeal_eq, fittingIdeal_zero_eq_maximalIdeal_pow_of_length_eq hlen,
+      hasQuotientTypeLE_iff_sum_min_le hΛ f, (Ideal.pow_right_strictAnti _
+        (IsDiscreteValuationRing.not_a_field R) (maximalIdeal.isMaximal R).ne_top).injective.eq_iff]
+    simp only [hmin, Finset.forall_min_le_sum_min_iff, Fintype.sum_pi_single']
+    exact ⟨fun h ↦ h.1.symm, fun h ↦ ⟨h.symm, h.ge⟩⟩
+  refine ⟨fun h ↦ (key ?_).mp h, fun h ↦ (key ?_).mpr h⟩
+  · exact length_ne_top_iff.mp (h.length_relQuotient.trans_ne (ENat.natCast_ne_top _))
+  · refine length_ne_top_iff.mp (e.length_eq ▸ length_ne_top_iff.mpr ?_)
+    refine isFiniteLength_of_nonZeroDivisor_mem_annihilator
+      (Module.mem_annihilator.mpr fun x ↦ ?_)
+      (pow_mem (mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero) N)
+    obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
+    exact h.smul_mem_integral v
 
 /-- The standard lattice is the only lattice of quotient type at most zero. -/
 @[simp]

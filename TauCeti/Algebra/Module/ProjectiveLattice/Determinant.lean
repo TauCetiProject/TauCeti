@@ -42,6 +42,9 @@ that `W(k)^ι ⧸ Λ` has length `N`, so these are the points of the bounded pie
   zeroth Fitting ideal of `B^ι ⧸ Λ`.
 * `TauCeti.ProjectiveLattice.hasDeterminant_GL_smul_standard_iff`: `g • B^ι` has determinant `d`
   exactly when `g` is the image of a matrix over `B` with determinant associated to `d`.
+* `TauCeti.ProjectiveLattice.smul_standard_eq_smul_standard_iff_exists_mul_eq`: two lattices given
+  by matrices over `B` agree exactly when the matrices differ by an element of `GL ι B` on the
+  right.
 * `TauCeti.ProjectiveLattice.HasDeterminant.isBoundedBy`: a lattice of determinant `d` is bounded
   by `d`.
 * `TauCeti.ProjectiveLattice.HasDeterminant.baseChange`: base change preserves determinants.
@@ -186,6 +189,17 @@ theorem integral_GL_smul_standard (hA : A.map (algebraMap B K) = g) :
     simp [← hA, hv, RingHom.map_mulVec]
   rw [integral, toSubmodule_GL_smul, toSubmodule_standard, ← LinearMap.range_comp, hcomp,
     LinearMap.range_comp, Submodule.comap_map_eq_of_injective hinj]
+
+/-- If `g, g' ∈ GL ι K` are the images of matrices `A, A'` over `B`, the lattices `g • B^ι` and
+`g' • B^ι` agree exactly when `A * γ = A'` for some `γ ∈ GL ι B`. -/
+theorem smul_standard_eq_smul_standard_iff_exists_mul_eq {A' : Matrix ι ι B} {g' : GL ι K}
+    (hA : A.map (algebraMap B K) = g) (hA' : A'.map (algebraMap B K) = g') :
+    g • standard B K ι = g' • standard B K ι ↔ ∃ γ : GL ι B, A * γ = A' := by
+  rw [smul_standard_eq_smul_standard_iff, MonoidHom.mem_range]
+  refine exists_congr fun γ ↦ ?_
+  rw [eq_inv_mul_iff_mul_eq, Units.ext_iff, Units.val_mul, ← hA, ← hA',
+    ← (Matrix.map_injective (FaithfulSMul.algebraMap_injective B K)).eq_iff, Matrix.map_mul]
+  rfl
 
 /-- **The determinant of a free lattice.** For `g : GL ι K`, the lattice `g • B^ι` has determinant
 `d` exactly when `g` is the image of a matrix over `B` whose determinant is associated to `d`. -/
