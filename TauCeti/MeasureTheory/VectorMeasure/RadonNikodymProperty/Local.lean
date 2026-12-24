@@ -117,23 +117,27 @@ theorem HasRNP.exists_forall_setIntegral_eq_of_forall_eNorm_le (hX : HasRNP X)
     VectorMeasure.variation_le_of_forall_eNorm_le fun t ht ↦ by
       rw [VectorMeasure.restrict_apply _ (hR i) ht, smul_apply, Measure.restrict_apply ht]
       exact hνC i _ (ht.inter (hR i)) inter_subset_right
-  have hfin (i : ι) : IsFiniteMeasure ((ν i).restrict (R i)).variation :=
+  have hle' (i : ι) : (ν i).variation.restrict (R i) ≤ (C : ℝ≥0∞) • μ.restrict (R i) := by
+    rw [← VectorMeasure.variation_restrict (hR i)]
+    exact hle i
+  have hfin (i : ι) : (ν i).variation (R i) ≠ ∞ := by
     have := (μ.restrict (R i)).smul_finite (ENNReal.coe_ne_top (r := C))
-    isFiniteMeasure_of_le _ (hle i)
-  choose f hf hνf using fun i ↦ (hX.hasRNPWith (μ.restrict (R i))).exists_density _
-    ((Measure.absolutelyContinuous_of_le (hle i)).trans (.smul_left .rfl _))
-  have hfν (i : ι) (t : Set S) (ht : MeasurableSet t) (hti : t ⊆ R i) :
-      ∫ x in t, f i x ∂μ = ν i t :=
-    (VectorMeasure.apply_eq_setIntegral_of_restrict_eq_withDensityᵥ (hR i) (hνf i) (hf i) ht
-      hti).symm
-  -- The domination bounds every density almost everywhere, so the bounded gluing applies.
-  have hfC (i : ι) : ∀ᵐ x ∂μ.restrict (R i), ‖f i x‖ ≤ C := by
-    filter_upwards [(Measure.variation_withDensityᵥ_le_smul_iff (hf i)).1 (hνf i ▸ hle i)]
+    exact isFiniteMeasure_restrict.1 (isFiniteMeasure_of_le _ (hle' i))
+  obtain ⟨f, -, hf, hfν⟩ := exists_forall_setIntegral_eq_of_forall_hasRNPWith hR
+    (fun i ↦ hX.hasRNPWith (μ.restrict (R i))) hfin
+    (fun i ↦ (Measure.absolutelyContinuous_of_le (hle' i)).trans
+      (Measure.restrict_le_self.absolutelyContinuous.smul_left _)) hν
+  -- The domination bounds the common density almost everywhere on every `R i`.
+  have hfC (i : ι) : ∀ᵐ x ∂μ.restrict (R i), ‖f x‖ ≤ C := by
+    have hνf : (ν i).restrict (R i) = (μ.restrict (R i)).withDensityᵥ f := by
+      ext t ht
+      rw [VectorMeasure.restrict_apply _ (hR i) ht, withDensityᵥ_apply (hf i) ht,
+        Measure.restrict_restrict ht, hfν i _ (ht.inter (hR i)) inter_subset_right]
+    filter_upwards [(Measure.variation_withDensityᵥ_le_smul_iff (hf i)).1 (hνf ▸ hle i)]
       with x hx using by exact_mod_cast hx
-  obtain ⟨g, hg, hgC, hgf⟩ := exists_forall_setIntegral_eq_of_norm_le hR hRfin
-    (fun i ↦ (hf i).aestronglyMeasurable) C.coe_nonneg hfC fun i j t ht hts ↦ by
-      rw [hfν i t ht (hts.trans inter_subset_left), hfν j t ht (hts.trans inter_subset_right),
-        hν i j t ht hts]
+  -- Gluing the constant family `f` replaces it by a function bounded everywhere.
+  obtain ⟨g, hg, hgC, hgf⟩ := exists_forall_setIntegral_eq_of_norm_le hR hf C.coe_nonneg hfC
+    fun _ _ _ _ _ ↦ rfl
   exact ⟨g, hg, hgC, fun i t ht hti ↦ (hgf i t ht hti).trans (hfν i t ht hti)⟩
 
 end Measure

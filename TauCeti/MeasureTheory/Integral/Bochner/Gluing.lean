@@ -28,10 +28,10 @@ sets exhausting time and sample space, on which an increasing process is integra
 
 * `TauCeti.exists_stronglyMeasurable_forall_ae_eq_restrict_of_forall_setIntegral_eq`: gluing of
   functions with consistent integrals.
-* `TauCeti.exists_forall_setIntegral_eq_of_norm_le`: essentially bounded functions with consistent
-  integrals on sets of finite measure glue to one function with the same bound.
-* `TauCeti.exists_forall_setIntegral_eq_of_monotone`: the case of an increasing sequence of sets,
-  where it is enough to compare consecutive functions.
+* `TauCeti.exists_forall_setIntegral_eq_of_norm_le`: essentially bounded integrable functions with
+  consistent integrals glue to one function with the same bound.
+* `TauCeti.exists_forall_setIntegral_eq_of_monotone`: the case of an increasing sequence of sets of
+  finite measure, where it is enough to compare consecutive functions.
 
 ## References
 
@@ -69,14 +69,14 @@ theorem exists_stronglyMeasurable_forall_ae_eq_restrict_of_forall_setIntegral_eq
   exact ⟨g', hg'm, fun i ↦ (hg' i).trans (hmk i).symm, hg'0⟩
 
 /-- **Gluing bounded functions with consistent integrals.** Let `R i` be countably many measurable
-sets of finite measure and `g i` functions almost everywhere strongly measurable on `R i` and
-bounded by `C` almost everywhere on `R i`, such that `g i` and `g j` have the same integral over
-every measurable subset of `R i ∩ R j`. There is one strongly measurable function, bounded by `C`
-everywhere, which has the integrals of `g i` over the measurable subsets of `R i` for every `i`.
-The space `E` need not be complete. -/
+sets and `g i` functions integrable on `R i` and bounded by `C` almost everywhere on `R i`, such
+that `g i` and `g j` have the same integral over every measurable subset of `R i ∩ R j`. There is
+one strongly measurable function, bounded by `C` everywhere, which has the integrals of `g i` over
+the measurable subsets of `R i` for every `i`. The sets `R i` may have infinite measure, and the
+space `E` need not be complete. -/
 theorem exists_forall_setIntegral_eq_of_norm_le {ι : Type*} [Countable ι] {R : ι → Set α}
-    (hR : ∀ i, MeasurableSet (R i)) (hRfin : ∀ i, μ (R i) ≠ ⊤) {g : ι → α → E}
-    (hg : ∀ i, AEStronglyMeasurable (g i) (μ.restrict (R i))) {C : ℝ} (hC : 0 ≤ C)
+    (hR : ∀ i, MeasurableSet (R i)) {g : ι → α → E}
+    (hg : ∀ i, IntegrableOn (g i) (R i) μ) {C : ℝ} (hC : 0 ≤ C)
     (hgC : ∀ i, ∀ᵐ x ∂μ.restrict (R i), ‖g i x‖ ≤ C)
     (h : ∀ i j t, MeasurableSet t → t ⊆ R i ∩ R j → ∫ x in t, g i x ∂μ = ∫ x in t, g j x ∂μ) :
     ∃ g' : α → E, StronglyMeasurable g' ∧ (∀ x, ‖g' x‖ ≤ C) ∧
@@ -85,8 +85,7 @@ theorem exists_forall_setIntegral_eq_of_norm_le {ι : Type*} [Countable ι] {R :
   swap
   · exact ⟨0, stronglyMeasurable_zero, by simp [hC], by simp [integral_of_not_completeSpace hE]⟩
   obtain ⟨f, hfm, hf, -⟩ :=
-    exists_stronglyMeasurable_forall_ae_eq_restrict_of_forall_setIntegral_eq hR
-      (fun i ↦ .of_bound (hRfin i).lt_top (hg i) C (hgC i)) h
+    exists_stronglyMeasurable_forall_ae_eq_restrict_of_forall_setIntegral_eq hR hg h
   -- The glued function is bounded almost everywhere on the union; truncate it.
   have hfC : ∀ᵐ x ∂μ.restrict (⋃ i, R i), ‖f x‖ ≤ C := (ae_restrict_iUnion_iff _ _).2 fun i ↦ by
     filter_upwards [hf i, hgC i] with x hx hxC using hx ▸ hxC
@@ -116,7 +115,8 @@ theorem exists_forall_setIntegral_eq_of_monotone {R : ℕ → Set α} (hR : ∀ 
     induction n, hjn using Nat.le_induction with
     | base => rfl
     | succ n hjn ih => exact ih.trans (h n t ht (htj.trans (hRmono hjn)))
-  refine exists_forall_setIntegral_eq_of_norm_le hR hRfin hg hC hgC fun i j t ht hts ↦ ?_
+  refine exists_forall_setIntegral_eq_of_norm_le hR
+    (fun n ↦ .of_bound (hRfin n).lt_top (hg n) C (hgC n)) hC hgC fun i j t ht hts ↦ ?_
   rcases le_total i j with hij | hij
   · exact hle i j hij t ht (hts.trans inter_subset_left)
   · exact (hle j i hij t ht (hts.trans inter_subset_right)).symm
