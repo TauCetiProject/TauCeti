@@ -30,8 +30,8 @@ symmetry or invariance of `κ`, and follows from Poincaré duality for real coef
 exact. Every functional on `𝔤` is such a component, `κ` being nondegenerate, so `a` is exact
 (`TauCeti.mem_range_mextDerivₗ_of_forall_atiyahBottFormWith_eq_zero`).
 
-The adjoint action of a commutative group is trivial, so the curvature of every connection form
-takes values fixed by it, and the nondegeneracy of the Atiyah–Bott form on `H¹_A(Σ; ad P)` is the
+The Lie algebra of a commutative group is abelian, so the curvature of every connection form
+takes central values, and the nondegeneracy of the Atiyah–Bott form on `H¹_A(Σ; ad P)` is the
 case of `TauCeti.PrincipalBundle.adCohomologyOne.atiyahBottForm_nondegenerate` with no condition on
 the connection.
 
