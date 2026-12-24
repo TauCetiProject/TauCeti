@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.CharP.Frobenius
 public import Mathlib.Algebra.Field.Subfield.Basic
+public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.Derivation.Basic
 public import TauCeti.RingTheory.Derivation.IntermediateField
 
@@ -36,6 +37,10 @@ of `A` vanishes on `frobeniusImage R A p`, with no smoothness assumption on `A`.
   `k`-module that agree on a generating family over `k ^ p` are equal.
 * `TauCeti.apply_eq_zero_of_mem_frobeniusImage`: whenever `(p : A) = 0`, every `R`-derivation out
   of `A` vanishes on `frobeniusImage R A p`.
+* `TauCeti.toSubmodule_frobeniusImage`: the Frobenius image is the `R`-span of the `p`-th powers.
+* `TauCeti.map_frobeniusImage_of_surjective`, `TauCeti.frobeniusImage_tensorProduct`: it is
+  compatible with surjective algebra homomorphisms and, in exponential characteristic `p`, with
+  change of the base ring.
 
 ## References
 
@@ -102,6 +107,59 @@ theorem pow_mem_frobeniusImage (p : ℕ) (a : A) : a ^ p ∈ frobeniusImage R A 
 theorem frobeniusImage_le_iff (p : ℕ) {S : Subalgebra R A} :
     frobeniusImage R A p ≤ S ↔ ∀ a : A, a ^ p ∈ S := by
   simp only [frobeniusImage_def, Algebra.adjoin_le_iff, Set.range_subset_iff, SetLike.mem_coe]
+
+/-- The Frobenius image is the `R`-linear span of the `p`-th powers: since these are closed under
+multiplication, every element is a sum `∑ rᵢ • aᵢ ^ p`. -/
+theorem toSubmodule_frobeniusImage (p : ℕ) :
+    Subalgebra.toSubmodule (frobeniusImage R A p) =
+      Submodule.span R (Set.range fun a : A => a ^ p) := by
+  rw [frobeniusImage_def, Algebra.adjoin_eq_span]
+  exact congrArg (Submodule.span R ·)
+    (congrArg SetLike.coe (Submonoid.closure_eq (MonoidHom.mrange (powMonoidHom p : A →* A))))
+
+section Functoriality
+
+variable {R A} {B : Type*} [CommSemiring B] [Algebra R B]
+
+/-- An algebra homomorphism carries the Frobenius image into the Frobenius image. -/
+theorem map_frobeniusImage_le (p : ℕ) (f : A →ₐ[R] B) :
+    (frobeniusImage R A p).map f ≤ frobeniusImage R B p := by
+  rw [Subalgebra.map_le, frobeniusImage_le_iff]
+  exact fun a ↦ by simp
+
+/-- A surjective algebra homomorphism carries the Frobenius image onto the Frobenius image. -/
+theorem map_frobeniusImage_of_surjective (p : ℕ) {f : A →ₐ[R] B} (hf : Function.Surjective f) :
+    (frobeniusImage R A p).map f = frobeniusImage R B p := by
+  refine (map_frobeniusImage_le p f).antisymm ((frobeniusImage_le_iff R B p).mpr fun b ↦ ?_)
+  obtain ⟨a, rfl⟩ := hf b
+  exact ⟨a ^ p, pow_mem_frobeniusImage R A p a, map_pow f a p⟩
+
+open scoped TensorProduct in
+/-- In exponential characteristic `p`, forming the Frobenius image commutes with a change of the
+base ring. -/
+theorem frobeniusImage_tensorProduct (p : ℕ) (S : Type*) [CommSemiring S] [Algebra R S]
+    [ExpChar (S ⊗[R] A) p] :
+    frobeniusImage S (S ⊗[R] A) p = (frobeniusImage R A p).baseChange S := by
+  refine le_antisymm ((frobeniusImage_le_iff S _ p).mpr fun x ↦ ?_) ?_
+  · induction x with
+    | add x y hx hy => exact add_pow_expChar x y p ▸ add_mem hx hy
+    | tmul s a =>
+      rw [Algebra.TensorProduct.tmul_pow]
+      exact Subalgebra.tmul_mem_baseChange (pow_mem_frobeniusImage R A p a) _
+  · -- The elements `a` with `1 ⊗ a` in the Frobenius image form a subalgebra containing `a ^ p`.
+    have h : frobeniusImage R A p ≤ ((frobeniusImage S (S ⊗[R] A) p).restrictScalars R).comap
+        Algebra.TensorProduct.includeRight := (frobeniusImage_le_iff R A p).mpr fun a ↦ by
+      simpa using pow_mem_frobeniusImage S (S ⊗[R] A) p (1 ⊗ₜ[R] a)
+    rintro _ ⟨x, rfl⟩
+    induction x with
+    | add x y hx hy =>
+      rw [map_add]
+      exact add_mem hx hy
+    | tmul s a =>
+      have := Subalgebra.smul_mem (frobeniusImage S (S ⊗[R] A) p) (h a.property) s
+      simpa [TensorProduct.smul_tmul'] using this
+
+end Functoriality
 
 variable {R A}
 
