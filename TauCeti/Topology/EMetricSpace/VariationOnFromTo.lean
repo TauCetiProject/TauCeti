@@ -35,11 +35,9 @@ and on `Icc a b` the cumulative variation from `a` to `b` is the total variation
 
 On the unit interval, the cumulative variation of a path at `1` is the `toReal` of its total
 variation (`TauCeti.variationOnFromTo_unitInterval_one`), and for a finite-length path it takes
-values in `[0, L]` (`TauCeti.variationOnFromTo_unitInterval_mem_Icc`). For a finite-length path,
-`TauCeti.boundedVariationOn_Icc_unitInterval` records bounded variation on `[0, 1]` and
-`TauCeti.continuous_variationOnFromTo_unitInterval` proves that its cumulative variation is
-continuous. General continuity (`LocallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc`) is
-proved here; the image and arclength-factorization statements for ordered parameters are in
+values in `[0, L]` (`TauCeti.variationOnFromTo_unitInterval_mem_Icc`). Continuity of cumulative
+variation (`LocallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc`) is proved here; the
+image and arclength-factorization statements for ordered parameters are in
 `TauCeti/Topology/MetricSpace/Arclength/Basic.lean`.
 
 For real-parameter curves, adding the parameter to cumulative variation gives the strictly
@@ -452,37 +450,12 @@ theorem variationOnFromTo_unitInterval_mem_Icc {f : I → M}
     (hfin : eVariationOn f univ < ⊤) (t : I) :
     variationOnFromTo f univ 0 t ∈ Icc 0 (eVariationOn f univ).toReal := by
   have hbv : BoundedVariationOn f univ := ne_of_lt hfin
-  have hlbv := hbv.locallyBoundedVariationOn
-  have hv0 : variationOnFromTo f univ 0 0 = 0 := variationOnFromTo.self f univ 0
-  have hv1 : variationOnFromTo f univ 0 1 = (eVariationOn f univ).toReal :=
-    variationOnFromTo_unitInterval_one
   have hvmono : MonotoneOn (variationOnFromTo f univ 0) univ :=
-    variationOnFromTo.monotoneOn hlbv (mem_univ 0)
-  constructor
-  · calc (0 : ℝ) = variationOnFromTo f univ 0 0 := hv0.symm
-      _ ≤ variationOnFromTo f univ 0 t :=
-        hvmono (mem_univ 0) (mem_univ t) unitInterval.nonneg'
-  · calc variationOnFromTo f univ 0 t ≤ variationOnFromTo f univ 0 1 :=
+    variationOnFromTo.monotoneOn hbv.locallyBoundedVariationOn (mem_univ 0)
+  refine ⟨variationOnFromTo.nonneg_of_le f univ unitInterval.nonneg', ?_⟩
+  calc variationOnFromTo f univ 0 t ≤ variationOnFromTo f univ 0 1 :=
         hvmono (mem_univ t) (mem_univ 1) unitInterval.le_one'
-      _ = (eVariationOn f univ).toReal := hv1
-
-/-- A finite-length unit-interval path has bounded variation on `[0, 1]`. -/
-theorem boundedVariationOn_Icc_unitInterval {M : Type*} [PseudoEMetricSpace M]
-    {f : I → M} (hfin : eVariationOn f univ < ⊤) :
-    BoundedVariationOn f (Icc (0 : I) 1) := by
-  rw [← unitInterval.univ_eq_Icc]
-  exact ne_of_lt hfin
-
-/-- The cumulative variation of a finite-length unit-interval path is continuous. -/
-theorem continuous_variationOnFromTo_unitInterval {M : Type*} [PseudoEMetricSpace M]
-    {p : C(I, M)} (hfin : eVariationOn p univ < ⊤) : Continuous (variationOnFromTo p univ 0) := by
-  have hbv : BoundedVariationOn p univ := hfin.ne
-  have hcont : ContinuousOn (variationOnFromTo p univ 0) (Icc (0 : I) 1) :=
-    hbv.locallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc (mem_univ 0) (subset_univ _)
-      p.continuous.continuousOn
-  have hcont' : ContinuousOn (variationOnFromTo p univ 0) univ := by
-    simpa only [unitInterval.univ_eq_Icc] using hcont
-  simpa only [continuousOn_univ] using hcont'
+    _ = (eVariationOn f univ).toReal := variationOnFromTo_unitInterval_one
 
 end UnitIntervalVariation
 

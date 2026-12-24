@@ -73,6 +73,8 @@ The Moore free loop space `MooreFreeLoopSpace X` is homotopy equivalent to `C(SÂ
   `TauCeti.MooreFreeLoopSpace.signExponent_map`: characters of free Moore loops and their sign
   exponents are natural under free loop maps, for the family of characters pulled back along the
   map.
+* `TauCeti.exists_noncontractible_loop_of_not_simplyConnectedSpace`: a path-connected space that
+  is not simply connected has a free loop not freely homotopic to a constant loop.
 
 ## References
 

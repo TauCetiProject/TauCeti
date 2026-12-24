@@ -137,6 +137,8 @@ the chord distance induced by the ambient norm.
   at every point, for every `n`.
 * `TauCeti.isLocalDiffeomorph_circleExp_two_pi_mul`: so is the covering `t ↦ exp (2π i t)` of the
   circle by the real line.
+* `TauCeti.contMDiff_circle_iff_comp_circleExp`: a map out of the circle is `Cⁿ` exactly when its
+  composition with `Circle.exp` is `Cⁿ`.
 * `TauCeti.toSpanSingleton_deriv_comp_circleExp`,
   `TauCeti.toSpanSingleton_deriv_chart_comp_circleExp`: the chain rule for a map of the circle read
   along `Circle.exp`, into a normed space or, through a chart, into a manifold.

@@ -20,9 +20,8 @@ its real length interval and has variation equal to the parameter difference on 
 The construction collapses constant pieces; it does not require an inverse to cumulative variation.
 It also applies to constant curves, whose length interval is a singleton.
 On the unit interval, a finite-length path factors through a `1`-Lipschitz map
-(`TauCeti.exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval`); continuity of
-cumulative variation and bounded variation on `[0, 1]` are in
-`TauCeti/Topology/EMetricSpace/VariationOnFromTo.lean`.
+(`TauCeti.exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval`); cumulative
+variation itself is studied in `TauCeti/Topology/EMetricSpace/VariationOnFromTo.lean`.
 For curves injective on the interior of their parameter interval, cumulative variation induces
 an increasing homeomorphism between the original parameter interval and the length interval.
 This includes injective arcs and simple closed curves.
@@ -502,7 +501,9 @@ theorem exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval {M : T
       LipschitzOnWith 1 g (Icc 0 (eVariationOn p univ).toReal) ∧
       g 0 = p 0 ∧ g (eVariationOn p univ).toReal = p 1 ∧
       ∀ t : I, g (variationOnFromTo p univ 0 t) = p t := by
-  have hbv : BoundedVariationOn p (Icc (0 : I) 1) := boundedVariationOn_Icc_unitInterval hfin
+  have hbv : BoundedVariationOn p (Icc (0 : I) 1) := by
+    rw [← unitInterval.univ_eq_Icc]
+    exact hfin.ne
   obtain ⟨g, hgLip, hgEq, -⟩ :=
     BoundedVariationOn.exists_arclength_factorization hbv p.continuous.continuousOn (by simp)
   have hE : (eVariationOn p (Icc (0 : I) 1)).toReal = (eVariationOn p univ).toReal := by
@@ -523,4 +524,3 @@ theorem exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval {M : T
   exact h
 
 end TauCeti
-

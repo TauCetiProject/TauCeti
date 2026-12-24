@@ -13,11 +13,12 @@ public import TauCeti.Geometry.Manifold.Topology
 /-!
 # Smooth noncontractible free loops
 
-On a compact connected Hausdorff manifold without boundary that is not simply connected, there is
-a smooth free loop which is not freely homotopic to a constant loop. The loop is obtained by first
-applying the fundamental-group criterion for a noncontractible loop
+On a connected Hausdorff manifold without boundary that is not simply connected, there is a smooth
+free loop which is not freely homotopic to a constant loop. The loop is obtained by first applying
+the fundamental-group criterion for a noncontractible loop
 (`TauCeti.exists_noncontractible_loop_of_not_simplyConnectedSpace`) and then replacing it by a
-homotopic smooth loop by Whitney approximation (`ContinuousMap.exists_contMDiff_homotopic`).
+homotopic smooth loop by Whitney approximation
+(`ContinuousMap.exists_contMDiff_homotopic_of_isCompact_closure_range`).
 -/
 
 public section
@@ -29,19 +30,21 @@ noncomputable section
 
 namespace TauCeti.Manifold
 
-/-- On a compact connected Hausdorff manifold without boundary that is not simply connected,
-there is a smooth free loop not freely homotopic to a constant loop. -/
+/-- On a connected Hausdorff manifold without boundary that is not simply connected, there is a
+smooth free loop not freely homotopic to a constant loop. -/
 theorem exists_smooth_noncontractible_loop_of_not_simplyConnectedSpace
     {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
     [TopologicalSpace M] [T2Space M] [ChartedSpace H M] [IsManifold I ∞ M]
-    [ConnectedSpace M] [CompactSpace M] (h : ¬ SimplyConnectedSpace M) :
+    [ConnectedSpace M] (h : ¬ SimplyConnectedSpace M) :
     ∃ γ : C(Circle, M), ContMDiff 𝓘(ℝ) I ∞ (γ ∘ Circle.exp) ∧
       γ ∉ TauCeti.contractibleLoops M := by
   have : PathConnectedSpace M := I.pathConnectedSpace M
   obtain ⟨γ₀, hγ₀⟩ :=
     TauCeti.exists_noncontractible_loop_of_not_simplyConnectedSpace (X := M) h
-  obtain ⟨γ₁, hγ₁, hhom⟩ := γ₀.exists_contMDiff_homotopic (I := 𝓡 1) (J := I) ⊤
+  obtain ⟨γ₁, hγ₁, hhom⟩ :=
+    γ₀.exists_contMDiff_homotopic_of_isCompact_closure_range (I := 𝓡 1) (J := I) ⊤
+      (isCompact_range γ₀.continuous).closure
   have hγ₁' : ContMDiff 𝓘(ℝ) I ∞ (γ₁ ∘ Circle.exp) :=
     (TauCeti.contMDiff_circle_iff_comp_circleExp (I := I) (n := ∞)).mp hγ₁
   refine ⟨γ₁, hγ₁', ?_⟩

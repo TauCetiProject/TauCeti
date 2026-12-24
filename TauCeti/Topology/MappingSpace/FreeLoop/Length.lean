@@ -135,8 +135,10 @@ private lemma continuous_homotopyFun {p : C(I, M)} (hfin : eVariationOn p univ <
   have hAcont : Continuous fun z : I × I =>
       (1 - (z.1 : ℝ)) * ((eVariationOn p univ).toReal * (z.2 : ℝ)) +
         (z.1 : ℝ) * variationOnFromTo p univ 0 z.2 := by
+    have hbv : BoundedVariationOn p univ := hfin.ne
     have : Continuous (variationOnFromTo p univ 0) :=
-      TauCeti.continuous_variationOnFromTo_unitInterval hfin
+      continuous_iff_continuousAt.2 fun x =>
+        (hbv.continuousAt_variationOnFromTo_iff 0 x).2 p.continuous.continuousAt
     fun_prop
   have hAmaps : ∀ z : I × I,
       (1 - (z.1 : ℝ)) * ((eVariationOn p univ).toReal * (z.2 : ℝ)) +
