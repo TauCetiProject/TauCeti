@@ -72,7 +72,6 @@ the finite-rank groups `Stₙ(R)` along the index inclusions `Fin m ↪ Fin n`.
   `TauCeti.IndexedSteinbergGroup.commutatorElement_x_reverse`: the Steinberg relations and their
   consequences.
 * `TauCeti.IndexedSteinbergGroup.induction_on`: generator induction on `St_ι(R)`.
-* `TauCeti.IndexedSteinbergGroup.instSubsingleton`: the Steinberg group of the zero ring is trivial.
 * `TauCeti.IndexedSteinbergGroup.exists_list_prod_map_x_eq`: every element of `St_ι(ℤ)` is a
   product of signed unit roots `x_{ij}(±1)`.
 * `TauCeti.IndexedSteinbergGroup.mem_center_iff_forall_commute_x`: an element is central exactly
@@ -422,12 +421,6 @@ theorem map_surjective {f : R →+* S} (hf : Function.Surjective f) :
   intro i j hij b
   obtain ⟨a, rfl⟩ := hf b
   exact ⟨x hij a, map_x f hij a⟩
-
-/-- The Steinberg group of the zero ring is trivial: every generator is `x_{ij}(0) = 1`. -/
-instance instSubsingleton [Subsingleton R] : Subsingleton (IndexedSteinbergGroup ι R) := by
-  have h : MonoidHom.id (IndexedSteinbergGroup ι R) = 1 :=
-    hom_ext fun i j hij a ↦ by simp [Subsingleton.elim a 0]
-  exact ⟨fun y z ↦ (DFunLike.congr_fun h y).trans (DFunLike.congr_fun h z).symm⟩
 
 /-- A ring isomorphism induces an isomorphism of Steinberg groups. -/
 def mapEquiv (e : R ≃+* S) : IndexedSteinbergGroup ι R ≃* IndexedSteinbergGroup ι S :=
