@@ -233,7 +233,7 @@ theorem IsNondegenerate.compatiblePart_smulRight_flat_apply (u w : TangentSpace 
       smul_eq_mul]
     ring
   have h0 : σ.flat x (J₀.toEndomorphism x u) (J₀.toEndomorphism x u) = 0 := by
-    linarith [σ.flat_apply_swap x (J₀.toEndomorphism x u) (J₀.toEndomorphism x u)]
+    rw [flat_apply, SmoothBundleForm.eval₂_self]
   simp only [compatiblePart, smul_apply, add_apply, ContinuousLinearMap.comp_apply, hS, h0,
     zero_smul, zero_add, map_smul, SmoothAlmostComplexStructure.apply_apply]
   module

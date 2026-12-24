@@ -231,11 +231,7 @@ theorem exists_contMDiffSection_compatibleTangentSpace_normalClass_eq (h₀ : σ
   have hφw : mvfderiv I' φ (f x) w = c := by
     rw [(hφ x).2, normalClass_normalRepresentative]
     simp
-  -- Unfold only the coercion of the bundled section to the function defining it.
-  change f.isImmersion.normalClass x hn (sectionLinearization (F := V →L[ℝ] V)
-      (E := fun y : X ↦ TangentSpace I' y →L[ℝ] TangentSpace I' y) I' _root_.id
-      (fun y ↦ (φ y).re • S₁ y + (φ y).im • S₂ y) (f x) w (u x)) = _
-  rw [sectionLinearization_re_smul_add_im_smul (hφ x).1, hφw]
+  rw [ContMDiffSection.coeFn_mk, sectionLinearization_re_smul_add_im_smul (hφ x).1, hφw]
   -- Evaluate the endomorphism at `u x`; `rw [add_apply]` does not see through `TangentSpace`.
   change f.isImmersion.normalClass x hn (c.re • S₁ (f x) (u x) + c.im • S₂ (f x) (u x)) = _
   have hc : (a x * c + b x * conj c) • e x =
@@ -246,6 +242,6 @@ theorem exists_contMDiffSection_compatibleTangentSpace_normalClass_eq (h₀ : σ
   rw [hS₁u, hS₂u, map_add, LinearMap.map_smul, LinearMap.map_smul,
     normalClass_normalRepresentative, normalClass_normalRepresentative, hc,
     ((JN).fiberEquiv x).map_add, ((JN).fiberEquiv x).map_smul, ((JN).fiberEquiv x).map_smul]
-  rfl
+  simp only [Function.comp_apply]
 
 end TauCeti.SmoothEmbedding

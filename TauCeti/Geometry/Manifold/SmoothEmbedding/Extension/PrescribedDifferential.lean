@@ -22,8 +22,9 @@ normal directions is free. This file shows that it can be prescribed: given a `C
 
 `G (f x) = g x` and `dG (f x) = A x` for all `x`
 
-(`TauCeti.SmoothEmbedding.exists_contMDiffMap_mvfderiv_eq`). For `g = 0` and `A` injective on the
-normal spaces, `G` is a global defining function of the submanifold.
+(`TauCeti.SmoothEmbedding.exists_contMDiffMap_mvfderiv_eq`). For `g = 0`, `G` vanishes along the
+submanifold with prescribed normal differential, so `dG` is injective on the normal spaces there
+when `A` is.
 
 **Proof.** Near a point of the submanifold there is a local retraction `r` onto it. Let `ψ` be a
 chart of `N` and `Λ` the expression of `A` in it. Then `y ↦ g (r y) + Λ (r y) (ψ y - ψ (f (r y)))`
@@ -79,9 +80,9 @@ private theorem mvfderiv_comp_retraction_add {f : M → N} {r : N → M} {g : M 
     (mvfderiv_comp_apply_of_eq (f x) hψ hfr (congrArg f hrx) v).trans
       (congrArg (mvfderiv J ψ (f x)) (mfderiv_comp_apply_of_eq (f x) hf hr hrx v))
   have hsub := mvfderiv_fun_sub hψ hψr
-  rw [mvfderiv_fun_add hgr (hΛr.clm_apply hud), add_apply,
-    mvfderiv_clm_apply hΛr hud, hsub, sub_apply, hrx, sub_self, map_zero, zero_add,
-    map_sub, hΛA, hψv, hΛA, hgv, add_sub_cancel]
+  rw [mvfderiv_fun_add hgr (hΛr.clm_apply hud), add_apply, mvfderiv_clm_apply hΛr hud, hsub]
+  simp only [sub_apply, hrx, sub_self, map_zero, zero_add, map_sub, hΛA, hψv, hgv]
+  abel
 
 omit [FiniteDimensional ℝ E'] in
 /-- The local extension: with a local retraction `r` onto the image and the chart `ψ` at `f x₀`,
@@ -119,6 +120,9 @@ private theorem exists_contMDiffOn_mvfderiv_eq (f : SmoothEmbedding I J n M N) (
     have hψv : mvfderiv J ψ (f x) v =
         (trivializationAt E' (TangentSpace J) (f x₀)).continuousLinearMapAt ℝ (f x) v := by
       rw [TangentBundle.continuousLinearMapAt_trivializationAt hx]
+      -- `mvfderiv` of the model-space-valued chart `ψ` is its `mfderiv` read through the
+      -- identification of the tangent spaces of `E'` with `E'`, which is the identity; Mathlib
+      -- has no lemma stating this, so it is closed definitionally.
       rfl
     simp only [Λ, e, hom_trivializationAt_apply, ContinuousLinearMap.inCoordinates, hψv,
       ContinuousLinearMap.comp_apply, Trivialization.symmL_continuousLinearMapAt _ hT]

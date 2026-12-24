@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Linearization
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Endomorphism.Basic
 
 /-!
 # The linearization of a field of tangent endomorphisms in a chart
@@ -30,24 +30,6 @@ namespace TauCeti
 variable {𝕜 V H X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
   [TopologicalSpace H] {I : ModelWithCorners 𝕜 V H}
   [TopologicalSpace X] [ChartedSpace H X] [IsManifold I 1 X]
-
-/-- In the preferred trivialization of `End(TX)` at `p`, an endomorphism of the tangent space at `p`
-itself is its own coordinate expression. -/
-theorem Manifold.symmL_trivializationAt_endomorphism_self (p : X) (L : V →L[𝕜] V) :
-    (trivializationAt (V →L[𝕜] V)
-      (fun y : X ↦ TangentSpace I y →L[𝕜] TangentSpace I y) p).symmL 𝕜 p L = L := by
-  have hp := FiberBundle.mem_baseSet_trivializationAt (V →L[𝕜] V)
-    (fun y : X ↦ TangentSpace I y →L[𝕜] TangentSpace I y) p
-  have hL : (trivializationAt (V →L[𝕜] V)
-      (fun y : X ↦ TangentSpace I y →L[𝕜] TangentSpace I y) p).continuousLinearMapAt 𝕜 p L =
-        L := by
-    refine (Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) _ hp L).trans ?_
-    rw [hom_trivializationAt_apply]
-    ext v
-    simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply]
-    exact (Manifold.continuousLinearMapAt_trivializationAt_self p _).trans
-      (congrArg L (Manifold.symmL_trivializationAt_self p v))
-  exact (congrArg _ hL.symm).trans (Trivialization.symmL_continuousLinearMapAt (R := 𝕜) _ hp L)
 
 /-- The linearization at `p` of a field `η` of tangent endomorphisms is the derivative at the chart
 centre of `η` read in the chart at `p`. -/

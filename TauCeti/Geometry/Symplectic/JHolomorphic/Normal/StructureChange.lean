@@ -68,7 +68,7 @@ variable {E V P H H' M X : Type*}
 `J` at `f x`, the chart linearizations of `f` for `J'` and `J` in the direction of a normal section
 `ν` differ by the zeroth-order term `-(∂_w (J' - J)) (df v)`, with `w` the orthogonal representative
 of `ν x`. -/
-theorem normalChartLinearization_sub (x : M)
+theorem normalChartLinearization_sub_normalChartLinearization (x : M)
     (h : J'.toEndomorphism (f x) = J.toEndomorphism (f x))
     (ν : Π x, f.isImmersion.NormalSpace x hn) (v : TangentSpace I x) :
     f.normalChartLinearization hn j J' ν x v - f.normalChartLinearization hn j J ν x v =
@@ -100,21 +100,6 @@ theorem normalChartLinearization_sub (x : M)
   exact congrArg (fun L : V →L[ℝ] V ↦ L (mfderiv I I' f x v))
     (SmoothAlmostComplexStructure.fderiv_inChart_sub_fderiv_inChart J J' _)
 
-omit [FiniteDimensional ℝ V] [I.Boundaryless] [I'.Boundaryless] [IsManifold I ∞ M]
-  [RiemannianBundle (fun y : X ↦ TangentSpace I' y)] in
-/-- The normal complex structure at `x` depends only on the values of the almost complex structure
-at `f x`. -/
-theorem normalComplexStructureAt_congr {x : M}
-    (h : J'.toEndomorphism (f x) = J.toEndomorphism (f x))
-    (hJ' : MapsTo (J' (f x)) (f.isImmersion.tangentRange x hn) (f.isImmersion.tangentRange x hn))
-    (hJ : MapsTo (J (f x)) (f.isImmersion.tangentRange x hn) (f.isImmersion.tangentRange x hn)) :
-    f.normalComplexStructureAt hn J' x hJ' = f.normalComplexStructureAt hn J x hJ := by
-  ext ν
-  obtain ⟨v, rfl⟩ := f.isImmersion.normalClass_surjective x hn ν
-  rw [normalComplexStructureAt_normalClass, normalComplexStructureAt_normalClass]
-  exact congrArg (fun L : TangentSpace I' (f x) →L[ℝ] TangentSpace I' (f x) ↦
-    f.isImmersion.normalClass x hn (L v)) h
-
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ P]
 
 /-- **The normal operator under a change of the almost complex structure.** If `J'` agrees with `J`
@@ -142,7 +127,8 @@ theorem fiberEquiv_normalCauchyRiemannOperator_eq_sub
             (fun y ↦ J'.toEndomorphism y - J.toEndomorphism y) (f x)
             (f.normalRepresentative x hn (ν x))
             (mfderiv I I' f x v))) := by
-  have hL := sub_eq_iff_eq_add.1 (normalChartLinearization_sub (f := f) (hn := hn) (j := j) x h ν v)
+  have hL := sub_eq_iff_eq_add.1
+    (normalChartLinearization_sub_normalChartLinearization (f := f) (hn := hn) (j := j) x h ν v)
   rw [fiberEquiv_normalCauchyRiemannOperator_apply, fiberEquiv_normalCauchyRiemannOperator_apply,
     normalComplexStructureAt_congr h (hJ' x) (hJ x)]
   simp only [ContinuousLinearEquiv.apply_symm_apply]
@@ -190,8 +176,8 @@ theorem fiberEquiv_normalCauchyRiemannOperator_eq_add_of_one_add_mul_eq
   have hJL : f.isImmersion.normalClass x hn (((2 : ℝ) • (J.toEndomorphism (f x)).comp L)
       (mfderiv I I' f x v)) = (2 : ℝ) • f.normalComplexStructureAt hn J x (hJ x)
         (f.isImmersion.normalClass x hn (L (mfderiv I I' f x v))) := by
-    rw [normalComplexStructureAt_normalClass, ← map_smul]
-    rfl
+    rw [normalComplexStructureAt_normalClass, ← map_smul, smul_apply,
+      ContinuousLinearMap.comp_apply]
   rw [hJL, map_smul, normalComplexStructureAt_normalComplexStructureAt, smul_smul,
     inv_mul_cancel₀ two_ne_zero, one_smul, neg_neg]
 

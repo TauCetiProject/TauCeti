@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Linearization
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
+import TauCeti.Analysis.Calculus.FDeriv.CayleyRelation
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Linearization.Endomorphism
 
@@ -44,28 +45,6 @@ open scoped Manifold ContDiff Topology
 
 namespace TauCeti
 
-/-- Let `j` and `j'` be functions into a normed algebra, and `a` a function vanishing at `c` which
-near `c` anticommutes with `j` and satisfies `(1 + a) j' = j (1 + a)`. Then `dj' - dj = 2 j(c) da`
-at `c`. -/
-private theorem _root_.HasFDerivAt.sub_eq_two_smul_of_one_add_mul_eq {V A : Type*}
-    [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedRing A] [NormedAlgebra ℝ A]
-    {j j' a : V → A} {dj dj' da : V →L[ℝ] A} {c : V} (hj : HasFDerivAt j dj c)
-    (hj' : HasFDerivAt j' dj' c) (hda : HasFDerivAt a da c) (h0 : a c = 0)
-    (ha : ∀ᶠ z in 𝓝 c, a z * j z = -(j z * a z))
-    (h : ∀ᶠ z in 𝓝 c, (1 + a z) * j' z = j z * (1 + a z)) (w : V) :
-    dj' w - dj w = (2 : ℝ) • (j c * da w) := by
-  have hc : j' c = j c := by simpa [h0] using h.self_of_nhds
-  have h₁ := congrArg (fun L : V →L[ℝ] A ↦ L w) ((((hda.const_add 1).mul' hj').congr_of_eventuallyEq
-    (h.mono fun z hz ↦ hz.symm)).unique (hj.mul' (hda.const_add 1)))
-  have h₂ := congrArg (fun L : V →L[ℝ] A ↦ L w) (((hda.mul' hj).congr_of_eventuallyEq
-    (ha.mono fun z hz ↦ hz.symm)).unique (hj.mul' hda).neg)
-  simp only [add_apply, smul_apply, neg_apply, h0, hc, add_zero, one_smul, smul_eq_mul,
-    MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op, mul_one, zero_mul,
-    MulOpposite.op_zero, zero_smul, zero_add] at h₁ h₂
-  rw [h₂, ← sub_eq_add_neg, sub_eq_iff_eq_add] at h₁
-  rw [h₁, two_smul]
-  abel
-
 variable {V H X : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [TopologicalSpace H] {I : ModelWithCorners ℝ V H}
   [TopologicalSpace X] [ChartedSpace H X] [IsManifold I ∞ X] [I.Boundaryless]
@@ -94,7 +73,9 @@ theorem fderiv_inChart_sub_fderiv_inChart (w : TangentSpace I p) :
       ContinuousLinearMap.sub_comp, ContinuousLinearMap.comp_sub]
   rw [sectionLinearization_endomorphism_eq_fderiv_inCoordinates, hcoord,
     fderiv_sub (hd J') (hd J)]
-  rfl
+  -- `rw [sub_apply]` cannot match: `w` is a vector of `TangentSpace I p`, which is `V` only up to
+  -- unfolding, so the lemma is applied up to that identification.
+  exact (sub_apply _ _ w).symm
 
 variable {J J'}
 
@@ -156,7 +137,9 @@ theorem sectionLinearization_sub_of_one_add_mul_eq
   rw [← fderiv_inChart_sub_fderiv_inChart]
   refine key.trans ?_
   rw [J.inChart_extChartAt_self, sectionLinearization_endomorphism_eq_fderiv_inCoordinates]
-  rfl
+  -- `J.toEndomorphism p` is an endomorphism of `TangentSpace I p`, which is `V` only up to
+  -- unfolding, so the product is identified with the composition up to that identification.
+  exact congrArg _ (ContinuousLinearMap.mul_def _ _)
 
 end SmoothAlmostComplexStructure
 

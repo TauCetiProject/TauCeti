@@ -68,8 +68,8 @@ private theorem IsNondegenerate.compatiblePart_smulRight_flat_apply_eq (hσ : σ
           (2 * (σ.flat x (J.toEndomorphism x u) u)⁻¹ ^ 2 *
             σ.flat x w (J.toEndomorphism x u)) • u))) u = w := by
   have h1 : σ.flat x (J.toEndomorphism x u) (J.toEndomorphism x u) = 0 := by
-    linarith [σ.flat_apply_swap x (J.toEndomorphism x u) (J.toEndomorphism x u)]
-  have h2 : σ.flat x u u = 0 := by linarith [σ.flat_apply_swap x u u]
+    rw [flat_apply, SmoothBundleForm.eval₂_self]
+  have h2 : σ.flat x u u = 0 := by rw [flat_apply, SmoothBundleForm.eval₂_self]
   have h3 : σ.flat x u (J.toEndomorphism x u) = -σ.flat x (J.toEndomorphism x u) u :=
     σ.flat_apply_swap _ _ _
   rw [hσ.compatiblePart_smulRight_flat_apply]
@@ -134,9 +134,7 @@ theorem Compatible.exists_contMDiffSection_compatibleTangentSpace_apply_eq
   refine ⟨⟨fun y ↦ σ.compatiblePart J y (T y), (hσ.contMDiff_compatiblePart J).comp T.contMDiff⟩,
     fun y ↦ hσ.compatiblePart_mem_compatibleTangentSpace (hσ.compatible_iff.mp h₀ y).invariant _,
     fun x ↦ ?_⟩
-  -- The value of the section constructed above; the goal differs from it only by `coeFn_mk`.
-  change σ.compatiblePart J (f x) (T (f x)) (u x) = w x
-  rw [hTf x (mem_univ x)]
+  rw [ContMDiffSection.coeFn_mk, hTf x (mem_univ x)]
   exact hσ.compatiblePart_smulRight_flat_apply_eq (w x) (hc0 x)
 
 end SmoothTwoForm
