@@ -8,13 +8,15 @@ module
 public import TauCeti.MeasureTheory.Measure.Carleson.Cone
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar.UpperHalfSpace
 import Mathlib.MeasureTheory.Measure.Support
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # Integrals over nontangential cones
 
 Integrating in `x` the integrals over the cones `Γ_α(x) = {(y, t) | dist y x < α * t}` of a
 pseudometric space `X` (`TauCeti.Carleson.coneAt`) exchanges two integrals: `(y, t)` lies in
-`Γ_α(x)` exactly when `x` lies in the ball `B(y, α * t)`.
+`Γ_α(x)` exactly when `x` lies in the ball `B(y, α * t)`. The argument is that of
+`TauCeti.lintegral_setLIntegral_ball`, which integrates over balls of a fixed radius.
 
 ## Main results
 
@@ -55,27 +57,16 @@ theorem setLIntegral_setLIntegral_coneAt {ν : Measure (X × ℝ)} [SFinite μ] 
     simp only [mem_coneAt]
     exact measurableSet_lt (hd.comp (measurable_snd.fst.prodMk measurable_fst))
       (measurable_snd.snd.const_mul α)
-  have hcone (x : X) : MeasurableSet (coneAt α x) := by
-    simpa only [preimage_ofPred_eq, ofPred_mem_eq] using measurable_prodMk_left (x := x) hS
   have hball (p : X × ℝ) : MeasurableSet (ball p.1 (α * p.2)) := by
     simpa only [preimage_ofPred_eq, mem_coneAt_iff_mem_ball, ofPred_mem_eq] using
       measurable_prodMk_right (y := p) hS
-  have hjoint : AEMeasurable (Function.uncurry fun x => (coneAt α x).indicator f)
-      ((μ.restrict E).prod ν) := by
-    convert (hf.comp_snd (μ := μ.restrict E)).indicator hS using 1
-    ext ⟨x, p⟩
-    simp only [Function.uncurry_apply_pair, indicator, mem_ofPred_eq]
-  calc ∫⁻ x in E, ∫⁻ p in coneAt α x, f p ∂ν ∂μ
-      = ∫⁻ x in E, ∫⁻ p, (coneAt α x).indicator f p ∂ν ∂μ := by
-        simp_rw [lintegral_indicator (hcone _)]
-    _ = ∫⁻ p, ∫⁻ x in E, (coneAt α x).indicator f p ∂μ ∂ν := lintegral_lintegral_swap hjoint
-    _ = ∫⁻ p, ∫⁻ x in E, (ball p.1 (α * p.2)).indicator (fun _ => f p) x ∂μ ∂ν := by
-        refine lintegral_congr fun p => lintegral_congr fun x => ?_
-        by_cases h : p ∈ coneAt α x
-        · rw [indicator_of_mem h, indicator_of_mem (mem_coneAt_iff_mem_ball.1 h)]
-        · rw [indicator_of_notMem h, indicator_of_notMem (mt mem_coneAt_iff_mem_ball.2 h)]
-    _ = ∫⁻ p, f p * μ (ball p.1 (α * p.2) ∩ E) ∂ν := by
-        simp_rw [lintegral_indicator_const (hball _), Measure.restrict_apply (hball _)]
+  have h := lintegral_mul_setLIntegral_eq (κ := μ.restrict E) (R := fun x p => p ∈ coneAt α x)
+    (w := 1) hS hf measurable_one.aemeasurable
+  simp only [Pi.one_apply, one_mul, ofPred_mem_eq] at h
+  rw [h]
+  refine lintegral_congr fun p => ?_
+  simp only [mem_coneAt_iff_mem_ball, ofPred_mem_eq]
+  rw [lintegral_indicator_one (hball p), Measure.restrict_apply (hball p), mul_comm]
 
 /-- **The `T²₂` identity.** Let `X` be second countable with measurable open sets, let `μ` be finite
 on balls, and let `0 < α`. For every `f : X × ℝ → ℝ≥0∞`, measurable or not, the integrals of
