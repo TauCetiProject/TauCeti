@@ -84,7 +84,7 @@ private theorem exists_comp_yOneι_eq_SpecMap_iff_addOrderOf
       rw [projModelPointsEquiv_symm_some_projModelBaseChange, point_def,
         SpecMap_projModelAffinePoint]
       simp only [map_zero]
-    simp [P, reassoc_of% key]
+    simp [P, pointHom_def, reassoc_of% key]
   have hnaive : (curveULift.map φ).toEllipticCurveGeom.IsOfNaiveExactOrder P N ↔
       P ^ N = 1 ∧ ∀ k : ℕ, 0 < k → k < N →
         ∀ s, (P ^ k).left s ≠ (curveULift.map φ).toEllipticCurveGeom.zero s := by

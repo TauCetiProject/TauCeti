@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Defs
 public import Mathlib.Data.Nat.Factorization.Basic
 public import Mathlib.Data.Nat.Prime.Basic
 public import Mathlib.RingTheory.Coprime.Lemmas
@@ -38,6 +39,11 @@ Powers of distinct rational primes are pairwise coprime in any commutative ring,
 `Finset.prod_primes_dvd` gives only the squarefree product `∏ p ∈ P, p`. In particular a positive
 integer `n` divides `z` in any commutative ring as soon as each prime power `p ^ v_p(n)` does.
 
+An element `a` acts bijectively on every module each of whose elements is killed by some element
+coprime to `a`, for instance on a module all of whose elements are killed by powers of a fixed `b`
+coprime to `a`: if `u * a + v * b = 1`, then `u` inverts the action of `a` on the elements killed by
+`b`.
+
 An element coprime to its image under a monoid-with-zero homomorphism to itself, such as a ring
 endomorphism, is nonzero, and so is that image, in any nontrivial commutative semiring.
 
@@ -53,6 +59,8 @@ endomorphism, is nonzero, and so is that image, in any nontrivial commutative se
   coprime to `N` is coprime to `q`.
 * `IsCoprime.of_mem_closure`: if every element of `A` is coprime to every element of `B`, the
   submonoids they generate are elementwise coprime.
+* `TauCeti.bijective_smul_of_forall_exists_isCoprime_smul_eq_zero`: if every element of a
+  module is killed by an element coprime to `a`, then `a` acts bijectively on the module.
 * `IsCoprime.mul_mul_add_sq_add_mul_add_sq`: if `a` and `b` are coprime, so are `a b (a + b)` and
   `a² + a b + b²`.
 * `Finset.prod_primes_pow_dvd`: prime powers dividing `z` combine to their product.
@@ -136,6 +144,27 @@ theorem Finset.prod_primes_pow_dvd {P : Finset ℕ}
     (((Nat.coprime_primes (hP p hp) (hP q hq)).2 hpq).cast).pow) h
 
 namespace TauCeti
+
+/-- If every element of a module `M` is killed by some element coprime to `a`, then `a` acts
+bijectively on `M`. -/
+theorem bijective_smul_of_forall_exists_isCoprime_smul_eq_zero {R M : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] {a : R} (h : ∀ x : M, ∃ b, IsCoprime a b ∧ b • x = 0) :
+    Function.Bijective fun x : M ↦ a • x := by
+  have key {b : R} (hab : IsCoprime a b) : ∃ u : R, ∀ x : M, b • x = 0 → u • a • x = x := by
+    obtain ⟨u, v, huv⟩ := hab
+    refine ⟨u, fun x hx ↦ ?_⟩
+    calc u • a • x = (u * a + v * b) • x := by simp [add_smul, mul_smul, hx]
+      _ = x := by rw [huv, one_smul]
+  refine ⟨fun x y hxy ↦ ?_, fun x ↦ ?_⟩
+  · obtain ⟨b, hb, hbx⟩ := h x
+    obtain ⟨c, hc, hcy⟩ := h y
+    obtain ⟨u, hu⟩ := key (hb.mul_right hc)
+    beta_reduce at hxy
+    rw [← hu x (by rw [mul_comm, mul_smul, hbx, smul_zero]), hxy,
+      hu y (by rw [mul_smul, hcy, smul_zero])]
+  · obtain ⟨b, hb, hbx⟩ := h x
+    obtain ⟨u, hu⟩ := key hb
+    exact ⟨u • x, by beta_reduce; rw [smul_comm, hu x hbx]⟩
 
 /-- The `p`-part `p ^ v_p(n)` of a natural number `n` divides `n` in any semiring. -/
 theorem natCast_pow_multiplicity_dvd {R : Type*} [Semiring R] (p n : ℕ) :

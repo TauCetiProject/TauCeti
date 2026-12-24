@@ -71,6 +71,18 @@ theorem cutoffWeight_mem_Icc (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
     D.cutoffWeight τ ∈ Set.Icc (x * D.b / D.x₁) D.b :=
   (dvd_and_cutoffWeight_mem_Icc (τ ∈ D.bPlaces) D.x_le_x₁_and_x₁_le_b.1 D.order_mul_dvd_b).2
 
+/-- The target rank `r = 3 ^ e'` is at most every cutoff weight. -/
+theorem rank_le_cutoffWeight (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) : 3 ^ D.e' ≤ D.cutoffWeight τ := by
+  -- `r ≤ 3 x ^ 5 ≤ x ^ 6 ≤ x b / x₁`, since `x ≥ log b ≥ 64`
+  have hx64 : 64 ≤ x := by exact_mod_cast D.sixty_four_le_log_b.trans D.log_b_le_cutoff
+  have h6 : x ^ 6 ≤ x * D.b / D.x₁ := (OneSidedBound.cutoffWeight_mem_Icc (k := 6) D.x_pos
+    (D.pow_x_le_x₁_of_le (by decide)) (D.pow_x₁_le_b_of_le (by decide))).1
+  calc 3 ^ D.e' ≤ 3 * x ^ 5 := D.rank_mem.2
+    _ ≤ x * x ^ 5 := Nat.mul_le_mul_right _ (by omega)
+    _ = x ^ 6 := by ring
+    _ ≤ x * D.b / D.x₁ := h6
+    _ ≤ D.cutoffWeight τ := (D.cutoffWeight_mem_Icc τ).1
+
 /-- Every direction weight is at least `1`. -/
 theorem one_le_cutoffWeight (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) : 1 ≤ D.cutoffWeight τ :=
   (Nat.div_pos (D.x_le_x₁_and_x₁_le_b.2.trans (Nat.le_mul_of_pos_left _ D.x_pos))

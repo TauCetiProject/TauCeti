@@ -50,6 +50,9 @@ carries that description over to the weight spaces defined by `π`.
 * `TauCeti.DiagonalizableGroup.mem_weightSpace_dual_iff`: when `X` is a group, a functional has
   weight `x` in the dual if and only if it vanishes on the weight spaces of all weights other
   than `x⁻¹`.
+* `TauCeti.DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff_dual`: when `X`
+  is a group, the projection of the dual onto its `x`-weight space is the transpose of the
+  projection of `V` onto its `x⁻¹`-weight space.
 * `TauCeti.DiagonalizableGroup.weightSpaceDualEquiv`: restriction of functionals identifies the
   `x`-weight space of the dual with the dual of the `x⁻¹`-weight space.
 * `TauCeti.DiagonalizableGroup.weightSpace_dual_eq_bot_iff`: the weights of the dual are the
@@ -228,6 +231,24 @@ theorem mem_weightSpace_dual_iff {x : X} {φ : Module.Dual R V} :
   simp_rw [weightSpace_eq_comoduleWeightSpace]
   rw [Comodule.corestrict_dual]
   exact Comodule.mem_weightSpace_dual_iff
+
+variable (V) in
+/-- **Weight projections of the dual are transposes.** For a finite projective comodule `V` over a
+Hopf algebra, the projection of the dual of `V` onto its `x`-weight space is the transpose of the
+projection of `V` onto its `x⁻¹`-weight space. Both projections are written as convolution by the
+pullback along `π` of a coefficient functional.
+
+The equality of maps is the `simp` lemma here, because `TauCeti.Comodule.convolutionAction_apply`
+already rewrites a convolution evaluated at a functional. -/
+@[simp]
+theorem convolutionAction_convPrecomp_monoidCoeff_dual (x : X) :
+    Comodule.convolutionAction (M := Module.Dual R V)
+        (π.toCoalgHom.convPrecomp (toConv (Comodule.monoidCoeff R X x))) =
+      (Comodule.convolutionAction (M := V)
+        (π.toCoalgHom.convPrecomp (toConv (Comodule.monoidCoeff R X x⁻¹)))).dualMap := by
+  let _ : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict π.toCoalgHom
+  rw [convolutionAction_convPrecomp_monoidCoeff, convolutionAction_convPrecomp_monoidCoeff,
+    Comodule.corestrict_dual, Comodule.weightProj_dual]
 
 /-- **The dual has the inverse weight spaces.** Restricting functionals to the `x⁻¹`-weight space
 of `V` identifies the `x`-weight space of the dual of `V` with the dual of the `x⁻¹`-weight space

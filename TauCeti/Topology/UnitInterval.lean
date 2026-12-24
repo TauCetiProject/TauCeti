@@ -31,6 +31,8 @@ The subdivision of the unit interval into `r` equal arcs `[i/r, (i+1)/r]` is des
 `unitInterval.arcPoint r i a`, the point `(i + a) / r` at parameter `a` of the `i`-th arc, and
 conversely by `unitInterval.arcIndex r s` and `unitInterval.arcParam r s`, the arc containing a
 point `s` and the position of `s` in it, the end point `1` being counted in the last arc.
+`unitInterval.natCast_mul_mem_Ico_floor` places `n s` in `[k, k + 1)` for `k = ⌊n s⌋₊`, without
+this exception at `1`.
 
 `unitInterval.dyadicArcParam i` continuously rescales the dyadic arc
 `[1 / 2^(i+1), 1 / 2^i]` to the unit interval using `Set.projIcc`. It stays at the corresponding
@@ -216,6 +218,12 @@ theorem arcPoint_zero_zero (r : ℕ) : arcPoint r 0 0 = 0 := by
 /-- The start of the arc after the last of the `r` arcs is the end point `1`. -/
 theorem arcPoint_self_zero {r : ℕ} (hr : 0 < r) : arcPoint r r 0 = 1 := by
   simp [arcPoint, hr.ne']
+
+/-- For `s` in `[0, 1]`, the time `n s` lies in the grid interval `[k, k + 1)` with
+`k = ⌊n s⌋₊`. -/
+theorem natCast_mul_mem_Ico_floor (n : ℕ) (s : I) :
+    (n : ℝ) * s ∈ Ico (⌊(n : ℝ) * s⌋₊ : ℝ) (⌊(n : ℝ) * s⌋₊ + 1) :=
+  (Nat.floor_eq_iff (mul_nonneg n.cast_nonneg (nonneg s))).1 rfl
 
 /-- The index of the arc containing a point `s` of the unit interval, `⌊r s⌋`, except that the
 end point `1` belongs to the last arc. -/
