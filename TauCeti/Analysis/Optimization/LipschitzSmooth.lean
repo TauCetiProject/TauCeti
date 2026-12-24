@@ -16,6 +16,7 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Geometry.Euclidean.EulerQuadrilateral
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.InnerProductSpace.RelativeNormBound
+import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
 # Smooth functions
@@ -158,9 +159,9 @@ theorem LipschitzSmoothWith.of_lipschitzWith_fderiv {K : ℝ≥0} {f : E → G}
       (D := fun z ↦ g.comp (fderiv ℝ f z))
       (fun z _ ↦ (g.hasFDerivAt.comp z (hd z).hasFDerivAt).hasFDerivWithinAt) fun z _ ↦ by
         rw [← ContinuousLinearMap.comp_sub]
-        refine (g.opNorm_comp_le _).trans ?_
-        rw [← dist_eq_norm_sub, ← dist_eq_norm_sub]
-        exact (mul_le_of_le_one_left dist_nonneg hg).trans (hL.dist_le_mul z x)
+        simpa only [one_mul, dist_eq_norm_sub] using
+          (hL.lipschitzOnWith (s := Set.univ)).norm_clm_comp_sub_le hg (Set.mem_univ z)
+            (Set.mem_univ x)
     rw [add_sub_cancel, ← dist_eq_norm_sub' x y] at h
     simpa only [Function.comp_apply, ContinuousLinearMap.comp_apply, ← map_sub, hgv,
       RCLike.ofReal_real_eq_id, id_eq, abs_norm] using h
