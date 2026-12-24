@@ -179,6 +179,36 @@ theorem expand_changeRight {a b c d : O}
     ((D.transpose.expand_changeBottom hr α).trans
       (DoubleCategoryStruct.transpose_cast D.toDoubleCategoryStruct rfl hr rfl rfl α))
 
+/-- Right whiskering a canonical horizontal path comparison in an expansion yields the
+canonical comparison on the concatenated paths. -/
+private theorem hWhiskerRight_mapIso_expandHorizontalIso {a b c : O}
+    {p₁ p₂ : Edge (pathCategory O H.toQuiver) a b}
+    (q : Edge (pathCategory O H.toQuiver) b c)
+    (hp : @composePath O H _ _ p₁ = @composePath O H _ _ p₂) :
+    (D.expand.hWhiskerRight q).mapIso (D.expandHorizontalIso hp) =
+      D.expandHorizontalIso
+        (p := edgeComp (pathCategory O H.toQuiver) p₁ q)
+        (q := edgeComp (pathCategory O H.toQuiver) p₂ q)
+        (by simp [edgeComp, hp]) := by
+  apply Iso.ext
+  apply HorizontalGlobular.hom_ext
+  rw [Functor.mapIso_hom]
+  apply eq_of_heq
+  have hcell :
+      D.expandEval.map (D.expandHorizontalIso hp).hom.cell ≍
+        (eqToHom (congrArg HorizontalGlobular.mk hp) :
+          (⟨@composePath O H _ _ p₁⟩ : D.HorizontalGlobular a b) ⟶
+            ⟨@composePath O H _ _ p₂⟩).cell := by
+    rw [expandEval_map, expandHorizontalIso_hom_cell, HorizontalGlobular.eqToHom_cell]
+    exact (Cell.cast_heq _ _ _ _ _).trans (Cell.cast_heq _ _ _ _ _).symm
+  have hwh := D.expandEval.map_hWhiskerRight_cell_heq q (D.expandHorizontalIso hp).hom
+    (eqToHom (congrArg HorizontalGlobular.mk hp)) rfl rfl rfl hcell
+  rw [expandEval_map, eqToHom_map, HorizontalGlobular.eqToHom_cell] at hwh
+  rw [expandHorizontalIso_hom_cell]
+  exact hwh.trans ((Cell.cast_heq _ _ _ _ _).trans
+    ((congr_arg_heq D.vId (@composePath_comp O H _ _ _ p₁ q).symm).trans
+      (Cell.cast_heq _ _ _ _ _).symm))
+
 /-- Every recursive horizontal representation comparison in an expansion is the canonical
 comparison between the path and its evaluated singleton. -/
 theorem expandHorizontalRepresentation_repIso {a b : O}
@@ -191,51 +221,27 @@ theorem expandHorizontalRepresentation_repIso {a b : O}
         (by simp) := by
   induction p with
   | nil =>
-    rw [HorizontalRepresentation.repIso_nil, expandHorizontalRepresentation_unitIso]
-    rfl
+    apply Iso.ext
+    apply HorizontalGlobular.hom_ext
+    rw [HorizontalRepresentation.repIso_nil, expandHorizontalRepresentation_unitIso,
+      expandHorizontalIso_hom_cell, expandHorizontalIso_hom_cell]
+    exact eq_of_heq ((Cell.cast_heq _ _ _ _ _).trans (Cell.cast_heq _ _ _ _ _).symm)
   | @cons b c p f ih =>
     cases p with
     | nil =>
-      rw [HorizontalRepresentation.repIso_cons_nil]
-      apply (D.expandHorizontalEval a c).mapIso_injective
       apply Iso.ext
       apply HorizontalGlobular.hom_ext
-      -- Unfold `HorizontalGlobular` identity cells behind `mapIso_refl`.
-      erw [Functor.mapIso_refl, Iso.refl_hom, HorizontalGlobular.id_cell,
-        Functor.mapIso_hom, expandHorizontalEval_map_cell, expandHorizontalIso_hom_cell]
-      exact (DoubleCategoryStruct.cast_vId (D := D.toDoubleCategoryStruct) _).symm
+      rw [HorizontalRepresentation.repIso_cons_nil, Iso.refl_hom, HorizontalGlobular.id_cell,
+        expandHorizontalIso_hom_cell, expand_vId]
+      exact eq_of_heq (Cell.cast_heq _ _ _ _ _).symm
     | @cons d _ p g =>
-      rw [HorizontalRepresentation.repIso_cons_cons]
-      apply (D.expandHorizontalEval a c).mapIso_injective
-      apply Iso.ext
-      apply HorizontalGlobular.hom_ext
-      dsimp only [Functor.mapIso, Iso.trans, expandHorizontalEval]
-      -- Unfold `HorizontalGlobular` composition and expanded operations to evaluate cells.
-      erw [HorizontalGlobular.comp_cell, D.expand_cast,
-        StrictDoubleCategory.hWhiskerRight_map_cell,
-        ih, expandHorizontalRepresentation_mulIso, D.expand_vComp, D.expand_hComp,
-        D.expand_vId, expandHorizontalIso_hom_cell, expandHorizontalIso_hom_cell,
-        expandHorizontalIso_hom_cell]
-      simp only [DoubleCategoryStruct.Cell.cast_cast]
-      -- Remove the outer transport, then evaluate the whiskered prefix comparison and
-      -- the outer binary comparison as identity cells. Horizontal composition combines
-      -- the two vertical identities; vertical composition cancels the remaining identity.
-      apply eq_of_heq
-      refine (DoubleCategoryStruct.Cell.cast_heq _ _ _ _ (D.vComp _ _)).trans ?_
-      refine (DoubleCategoryStruct.vComp_heq rfl rfl rfl rfl rfl rfl
-        (heq_of_eq (by simp)) (heq_of_eq (by simp)) (heq_of_eq (by simp))
-        (heq_of_eq (by simp)) HEq.rfl HEq.rfl (heq_of_eq (by simp))
-        ((DoubleCategoryStruct.Cell.cast_heq _ _ _ _ (D.hComp _ _)).trans
-          (DoubleCategoryStruct.hComp_heq rfl rfl rfl rfl rfl rfl HEq.rfl HEq.rfl
-            (heq_of_eq (by simp)) HEq.rfl (heq_of_eq (by simp)) HEq.rfl HEq.rfl
-            (DoubleCategoryStruct.Cell.cast_heq _ _ _ _ (D.vId _)) HEq.rfl))
-        ((DoubleCategoryStruct.Cell.cast_heq _ _ _ _ (D.vId _)).trans
-          (congr_arg_heq D.vId (by simp)))).trans ?_
-      exact (heq_of_eq (D.vComp_vId _)).trans
-        ((DoubleCategoryStruct.Cell.cast_heq _ _ _ _ _).trans
-          ((heq_of_eq (D.vId_comp _ _).symm).trans
-            ((congr_arg_heq D.vId (by simp)).trans
-              (DoubleCategoryStruct.Cell.cast_heq _ _ _ _ (D.vId _)).symm)))
+      refine (HorizontalRepresentation.repIso_cons_cons _ p g f).trans ?_
+      have hleft := (congrArg
+          (D.expand.hWhiskerRight (@Quiver.Hom.toPath O H.toQuiver b c f)).mapIso ih).trans
+        (D.hWhiskerRight_mapIso_expandHorizontalIso (@Quiver.Hom.toPath O H.toQuiver b c f) _)
+      have hright := D.expandHorizontalRepresentation_mulIso
+        (D.expandHorizontalRepresentation.rep (@Quiver.Path.cons O H.toQuiver a d b p g)) f
+      exact (congrArg₂ Iso.trans hleft hright).trans (D.expandHorizontalIso_trans _ _)
 
 /-- Every recursive vertical representation comparison in an expansion is the canonical
 comparison in the transposed expansion between the path and its evaluated singleton. -/

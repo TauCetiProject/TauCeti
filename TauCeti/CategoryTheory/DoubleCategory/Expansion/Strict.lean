@@ -7,6 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Expansion.Evaluation
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Bicategory
+import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
+import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 
 /-!
 # Strictness of represented generators in an expansion
@@ -53,30 +55,48 @@ private theorem generatorEvaluation_map_comp
 private theorem generatorEvaluation_mapId
     (a : D.expandHorizontalRepresentation.GeneratorBicategory) :
     D.generatorEvaluation.mapId a = eqToIso (D.generatorEvaluation_map_id a) := by
-  rw [Pseudofunctor.comp_mapId]
-  simp only [BicategoryInductionData.inclusion_mapId,
-    HorizontalRepresentation.inductionData_mapUnit]
-  rw [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso]
-  -- The local action is the evaluation functor; both maps have the same cell formula.
-  change (D.expandHorizontalEval a.obj a.obj).mapIso
-    (D.expandHorizontalRepresentation.unitIso a.obj).symm ≪≫ eqToIso _ = _
-  rw [D.expandHorizontalRepresentation_unitIso]
-  erw [D.expandHorizontalIso_symm, D.expandHorizontalEval_mapIso, eqToIso_trans]
-  rfl
+  apply Iso.ext
+  apply HorizontalGlobular.hom_ext
+  rw [Pseudofunctor.comp_mapId_hom, HorizontalGlobular.comp_cell,
+    StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, eqToIso.hom, eqToIso.hom,
+    HorizontalGlobular.eqToHom_cell, HorizontalGlobular.eqToHom_cell,
+    vComp_cast_bottom, D.vComp_vId, StrictDoubleFunctor.mapHorizontalBicategory_map₂_cell,
+    D.expandEval_map, BicategoryInductionData.inclusion_mapId,
+    HorizontalRepresentation.inductionData_mapUnit, Iso.symm_hom,
+    D.expandHorizontalRepresentation_unitIso, D.expandHorizontalIso_inv_cell]
+  simp only [Cell.cast_cast]
+  have hedge :
+      @composePath O H _ _ (@Quiver.Hom.toPath O H.toQuiver a.obj a.obj (edgeId H a.obj)) =
+        (D.generatorEvaluation.map (𝟙 a)).edge := by
+    rw [Pseudofunctor.comp_map, StrictDoubleFunctor.mapHorizontalBicategory_map_edge,
+      D.expandEval_hMap, BicategoryInductionData.inclusion_map]
+    exact (@composePath_toPath O H _ _ (edgeId H a.obj)).trans
+      (@composePath_toPath O H _ _ (D.expandHorizontalRepresentation.unit a.obj)).symm
+  exact eq_of_heq ((Cell.cast_heq ..).trans ((Cell.cast_heq ..).trans ((Cell.cast_heq ..).trans
+    ((Cell.cast_heq ..).trans ((congr_arg_heq D.vId hedge).trans (Cell.cast_heq ..).symm)))))
 
 private theorem generatorEvaluation_mapComp
     {a b c : D.expandHorizontalRepresentation.GeneratorBicategory} (f : a ⟶ b) (g : b ⟶ c) :
     D.generatorEvaluation.mapComp f g = eqToIso (D.generatorEvaluation_map_comp f g) := by
-  rw [Pseudofunctor.comp_mapComp]
-  simp only [BicategoryInductionData.inclusion_mapComp,
-    HorizontalRepresentation.inductionData_mapMul]
-  rw [StrictPseudofunctor.mapComp_eq_eqToIso]
-  -- The local action is evaluation, including on the binary comparison isomorphism.
-  change (D.expandHorizontalEval a.obj c.obj).mapIso
-    (D.expandHorizontalRepresentation.mulIso f g).symm ≪≫ eqToIso _ = _
-  rw [D.expandHorizontalRepresentation_mulIso]
-  erw [D.expandHorizontalIso_symm, D.expandHorizontalEval_mapIso, eqToIso_trans]
-  rfl
+  apply Iso.ext
+  apply HorizontalGlobular.hom_ext
+  rw [Pseudofunctor.comp_mapComp_hom, HorizontalGlobular.comp_cell,
+    StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.hom,
+    HorizontalGlobular.eqToHom_cell, HorizontalGlobular.eqToHom_cell,
+    vComp_cast_bottom, D.vComp_vId, StrictDoubleFunctor.mapHorizontalBicategory_map₂_cell,
+    D.expandEval_map, BicategoryInductionData.inclusion_mapComp,
+    HorizontalRepresentation.inductionData_mapMul, Iso.symm_hom,
+    D.expandHorizontalRepresentation_mulIso, D.expandHorizontalIso_inv_cell]
+  simp only [Cell.cast_cast]
+  have hedge :
+      @composePath O H _ _ (@Quiver.Hom.toPath O H.toQuiver a.obj c.obj (edgeComp H f g)) =
+        (D.generatorEvaluation.map (f ≫ g)).edge := by
+    rw [Pseudofunctor.comp_map, StrictDoubleFunctor.mapHorizontalBicategory_map_edge,
+      D.expandEval_hMap, BicategoryInductionData.inclusion_map]
+    exact (@composePath_toPath O H _ _ (edgeComp H f g)).trans
+      (@composePath_toPath O H _ _ (D.expandHorizontalRepresentation.mul f g)).symm
+  exact eq_of_heq ((Cell.cast_heq ..).trans ((Cell.cast_heq ..).trans ((Cell.cast_heq ..).trans
+    ((Cell.cast_heq ..).trans ((congr_arg_heq D.vId hedge).trans (Cell.cast_heq ..).symm)))))
 
 /-- Evaluate represented generators as a strict pseudofunctor to the original globular
 bicategory. The derived binary and nullary comparisons evaluate to equality isomorphisms.
@@ -121,55 +141,14 @@ instance (a b : D.expandHorizontalRepresentation.GeneratorBicategory) :
     (D.expandGeneratorEval.mapFunctor a b).Faithful :=
   (D.fullyFaithfulExpandGeneratorEval a b).faithful
 
-private theorem generator_leftUnitor
-    {a b : D.expandHorizontalRepresentation.GeneratorBicategory}
-    (f : a ⟶ b) (e : 𝟙 a ≫ f = f) : λ_ f = eqToIso e := by
-  apply (D.expandGeneratorEval.mapFunctor a b).mapIso_injective
-  rw [eqToIso_map]
-  apply Iso.ext
-  erw [Functor.mapIso_hom, PrelaxFunctor.mapFunctor_map, Pseudofunctor.map₂_left_unitor]
-  rw [StrictPseudofunctor.mapComp_eq_eqToIso,
-    StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso]
-  simp only [eqToIso.hom, Bicategory.eqToHom_whiskerRight,
-    Bicategory.Strict.leftUnitor_eqToIso, eqToHom_trans]
-  rfl
-
-private theorem generator_rightUnitor
-    {a b : D.expandHorizontalRepresentation.GeneratorBicategory}
-    (f : a ⟶ b) (e : f ≫ 𝟙 b = f) : ρ_ f = eqToIso e := by
-  apply (D.expandGeneratorEval.mapFunctor a b).mapIso_injective
-  rw [eqToIso_map]
-  apply Iso.ext
-  erw [Functor.mapIso_hom, PrelaxFunctor.mapFunctor_map, Pseudofunctor.map₂_right_unitor]
-  rw [StrictPseudofunctor.mapComp_eq_eqToIso,
-    StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso]
-  simp only [eqToIso.hom, Bicategory.whiskerLeft_eqToHom,
-    Bicategory.Strict.rightUnitor_eqToIso, eqToHom_trans]
-  rfl
-
-private theorem generator_associator
-    {a b c d : D.expandHorizontalRepresentation.GeneratorBicategory}
-    (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) (e : (f ≫ g) ≫ h = f ≫ g ≫ h) :
-    α_ f g h = eqToIso e := by
-  apply (D.expandGeneratorEval.mapFunctor a d).mapIso_injective
-  rw [eqToIso_map]
-  apply Iso.ext
-  erw [Functor.mapIso_hom, PrelaxFunctor.mapFunctor_map, Pseudofunctor.map₂_associator]
-  simp only [StrictPseudofunctor.mapComp_eq_eqToIso,
-    Bicategory.eqToHom_whiskerRight, Bicategory.whiskerLeft_eqToHom,
-    Bicategory.Strict.associator_eqToIso, eqToIso, eqToHom_trans]
-  rfl
-
 /-- The bicategory induced by the horizontal representation of expansion is strict,
 including its derived unitors and associators. -/
 instance expandHorizontalRepresentation_strict :
-    Bicategory.Strict D.expandHorizontalRepresentation.GeneratorBicategory where
-  id_comp f := Category.id_comp (self := H) f
-  comp_id f := Category.comp_id (self := H) f
-  assoc f g h := Category.assoc (self := H) f g h
-  leftUnitor_eqToIso f := generator_leftUnitor D f _
-  rightUnitor_eqToIso f := generator_rightUnitor D f _
-  associator_eqToIso f g h := generator_associator D f g h _
+    Bicategory.Strict D.expandHorizontalRepresentation.GeneratorBicategory :=
+  D.expandGeneratorEval.strict_of_faithful
+    (fun f ↦ Category.id_comp (self := H) f)
+    (fun f ↦ Category.comp_id (self := H) f)
+    (fun f g h ↦ Category.assoc (self := H) f g h)
 
 /-- The horizontal part of the chosen two-directional representation has a strict
 induced bicategory. -/
