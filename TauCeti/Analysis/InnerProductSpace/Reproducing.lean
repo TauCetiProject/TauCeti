@@ -53,7 +53,8 @@ finite-dimensional problem in the coefficients `cᵢ`.
 * G. Wahba, *Spline models for observational data*, CBMS-NSF Regional Conference Series in
   Applied Mathematics 59, SIAM, 1990, Theorem 1.3.1 (the representer theorem for squared loss).
 * B. Schölkopf, R. Herbrich and A. J. Smola, *A generalized representer theorem*, COLT 2001,
-  Lecture Notes in Computer Science 2111, pp. 416–426 (arbitrary losses and regularizers).
+  Lecture Notes in Computer Science 2111, pp. 416–426 (arbitrary losses and strictly increasing
+  functions of the norm).
 -/
 
 public section
