@@ -99,8 +99,9 @@ private lemma setLIntegral_eq_of_sub_left {S₁ S₂ : Set ℝ} (hS₁ : Measura
 
 /-- If `g` is everywhere nonnegative, then `codingMin g s u ≥ 0`. -/
 theorem codingMin_nonneg {g : C(ℝ≥0, ℝ)} (hnn : ∀ u, 0 ≤ g u) (s u : ℝ≥0) :
-    0 ≤ codingMin g s u :=
-  (le_codingMin_iff g s u).mpr fun r _ ↦ hnn r
+    0 ≤ codingMin g s u := by
+  obtain ⟨r, _, hgr⟩ := exists_mem_uIcc_eq_codingMin g s u
+  exact hgr ▸ hnn r
 
 /-- For `u ≤ s`, `codingMin g s u` equals the running minimum of the past path `r ↦ g (s - r)`
 at time `s - u`. -/
@@ -111,8 +112,9 @@ theorem codingMin_eq_runMin_sub (g : C(ℝ≥0, ℝ)) {s u : ℝ≥0} (hus : u �
     rw [Set.uIcc_of_ge hus]
     exact ⟨le_tsub_of_add_le_left
       (by rw [add_comm]; exact add_le_of_le_tsub_left_of_le hus hr), tsub_le_self⟩
-  · refine (le_codingMin_iff g s u).mpr fun r hr ↦ ?_
+  · obtain ⟨r, hr, hgr⟩ := exists_mem_uIcc_eq_codingMin g s u
     rw [Set.uIcc_of_ge hus] at hr
+    rw [← hgr]
     simpa [tsub_tsub_cancel_of_le hr.2] using
       runMin_le (k := fun r ↦ g (s - r)) (continuous_past g s) (tsub_le_tsub_left hr.1 s)
 
@@ -124,8 +126,9 @@ theorem codingMin_eq_runMin_add (g : C(ℝ≥0, ℝ)) {s u : ℝ≥0} (hsu : s �
   · refine le_runMin fun r hr ↦ codingMin_le g ?_
     rw [Set.uIcc_of_le hsu]
     exact ⟨le_self_add, add_le_of_le_tsub_left_of_le hsu hr⟩
-  · refine (le_codingMin_iff g s u).mpr fun r hr ↦ ?_
+  · obtain ⟨r, hr, hgr⟩ := exists_mem_uIcc_eq_codingMin g s u
     rw [Set.uIcc_of_le hsu] at hr
+    rw [← hgr]
     simpa [add_tsub_cancel_of_le hr.1] using
       runMin_le (k := fun r ↦ g (s + r)) (continuous_future g s) (tsub_le_tsub_right hr.2 s)
 

@@ -28,9 +28,8 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
 ## Main definitions
 
 * `TauCeti.codingMin g s t`: the minimum `m_g(s, t)` of a continuous function `g : C(X, ℝ)` on
-  `Set.uIcc s t`, for any linear order `X` with a topology (with `TauCeti.le_codingMin_iff`,
-  `TauCeti.codingMin_le`, `TauCeti.exists_mem_uIcc_eq_codingMin`, `TauCeti.codingMin_self`, and
-  `TauCeti.codingMin_comm`).
+  `Set.uIcc s t`, for any linear order `X` with a topology (with `TauCeti.codingMin_le`,
+  `TauCeti.exists_mem_uIcc_eq_codingMin`, `TauCeti.codingMin_self`, and `TauCeti.codingMin_comm`).
 * `TauCeti.codingDist g s t`: `d_g(s, t) = g s + g t - 2 m_g(s, t)`.
 * `TauCeti.CodingPseudo g`: the type `I` with the pseudometric `d_g`.
 * `TauCeti.CodedTree g`: the tree `T_g` coded by `g`, the separation quotient of `CodingPseudo g`.
@@ -93,15 +92,6 @@ theorem codingMin_le {X : Type*} [TopologicalSpace X] [LinearOrder X] [CompactIc
     (g : C(X, ℝ)) {s t r : X} (hr : r ∈ uIcc s t) : codingMin g s t ≤ g r := by
   rw [codingMin_def]
   exact csInf_le (isCompact_uIcc.image g.continuous).bddBelow (mem_image_of_mem g hr)
-
-/-- `c ≤ m_g(s, t)` if and only if `c ≤ g r` for every `r ∈ Set.uIcc s t`. -/
-theorem le_codingMin_iff {X : Type*} [TopologicalSpace X] [LinearOrder X] [CompactIccSpace X]
-    (g : C(X, ℝ)) (s t : X) {c : ℝ} :
-    c ≤ codingMin g s t ↔ ∀ r ∈ uIcc s t, c ≤ g r := by
-  rw [codingMin_def]
-  refine ⟨fun hc r hr ↦ hc.trans (csInf_le (isCompact_uIcc.image g.continuous).bddBelow
-    (mem_image_of_mem g hr)),
-    fun hc ↦ le_csInf (nonempty_uIcc.image g) (by rintro _ ⟨r, hr, rfl⟩; exact hc r hr)⟩
 
 /-- `g` attains its minimum `m_g(s, t)` between `s` and `t`. -/
 theorem exists_mem_uIcc_eq_codingMin {X : Type*} [TopologicalSpace X] [LinearOrder X]
