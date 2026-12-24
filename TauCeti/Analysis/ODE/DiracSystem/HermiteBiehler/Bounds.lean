@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Bound
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 
 /-!
 # Relative bounds for finite Dirac Hermite–Biehler functions
@@ -14,7 +15,8 @@ exponential, have modulus between the exponentials of minus and plus the
 integrated norm of the potential throughout the closed upper half-plane.
 These estimates give the denominator comparison with the free Dirac
 de Branges space, and bound the quotients `E~ / E` and `E / E~` by
-`exp (2 ∫₀ᵗ |q|)` there.
+`exp (2 ∫₀ᵗ |q|)` there. Their moduli are also at most `2 e^{t Im z} |a(t, z)|`, with `a` the
+scattering function.
 
 ## References
 
@@ -101,5 +103,37 @@ theorem norm_diracHermiteBiehler_div_diracHermiteBiehlerDirichlet_le
     ← sub_neg_eq_add, Real.exp_sub]
   exact div_le_div₀ (Real.exp_nonneg _) (norm_diracHermiteBiehler_div_exp_bounds hq ht hz).2
     (Real.exp_pos _) (norm_diracHermiteBiehlerDirichlet_div_exp_bounds hq ht hz).1
+
+/-- On the closed upper half-plane `|b(t, z)| ≤ |a(t, z)|`, so a sum `a + B` with `|B| = |b|` has
+modulus at most `2 |a|`. -/
+private theorem norm_diracScatteringA_add_signedB_le
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im)
+    (B : ℂ) (hB : ‖B‖ = ‖diracScatteringB q t z‖) :
+    ‖diracScatteringA q t z + B‖ ≤ 2 * ‖diracScatteringA q t z‖ := by
+  have h := one_le_norm_diracScatteringA_sq_sub_norm_diracScatteringB_sq hq ht hz
+  have hBA : ‖B‖ ≤ ‖diracScatteringA q t z‖ := by
+    rw [hB]
+    exact le_of_sq_le_sq (by linarith) (norm_nonneg _)
+  exact (norm_add_le _ _).trans (by linarith)
+
+/-- On the closed upper half-plane, `|E(t, z)| ≤ 2 e^{t Im z} |a(t, z)|`. -/
+theorem norm_diracHermiteBiehler_le_two_mul
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
+    ‖diracHermiteBiehler q t z‖ ≤ 2 * Real.exp (t * z.im) * ‖diracScatteringA q t z‖ := by
+  rw [diracHermiteBiehler_eq_exp_mul_diracScatteringA_add (uIcc_of_le ht ▸ hq), norm_mul,
+    ← mul_assoc, norm_cexp_neg_I_mul, mul_right_comm, mul_comm]
+  gcongr
+  exact norm_diracScatteringA_add_signedB_le hq ht hz _ rfl
+
+/-- On the closed upper half-plane, `|E~(t, z)| ≤ 2 e^{t Im z} |a(t, z)|`. -/
+theorem norm_diracHermiteBiehlerDirichlet_le_two_mul
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
+    ‖diracHermiteBiehlerDirichlet q t z‖ ≤
+      2 * Real.exp (t * z.im) * ‖diracScatteringA q t z‖ := by
+  rw [diracHermiteBiehlerDirichlet_eq_neg_I_mul_exp_mul_diracScatteringA_sub
+    (uIcc_of_le ht ▸ hq), norm_mul, norm_mul, norm_neg, norm_I, one_mul, ← mul_assoc,
+    norm_cexp_neg_I_mul, mul_right_comm, mul_comm, sub_eq_add_neg]
+  gcongr
+  exact norm_diracScatteringA_add_signedB_le hq ht hz _ (norm_neg _)
 
 end TauCeti
