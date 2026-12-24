@@ -21,7 +21,7 @@ inequality holds on small spheres about the points where `f > 0`, and it is triv
 where the value is `-∞`.
 
 The logarithm of the norm, with its explicit sphere integrals, is treated in
-`TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.LogNorm`.
+`TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.Log.Norm`.
 
 ## Main results
 
