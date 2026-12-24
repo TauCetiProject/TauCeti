@@ -26,8 +26,6 @@ a pullback square of internal homs, whose maps are the precompositions.
 ## Main results
 
 * `CategoryTheory.IsPushout.isPullback_pre_app`: the pullback square above.
-* `CategoryTheory.MonoidalClosed.pre_app_comm`: a commutative square induces a commutative square of
-  internal homs; this needs no braiding.
 -/
 
 public section
@@ -54,16 +52,7 @@ namespace CategoryTheory
 
 open MonoidalClosed
 
-variable {C : Type*} [Category* C] [MonoidalCategory C]
-
-/-- A commutative square `f ≫ r = l ≫ g` of closed objects induces, by precomposition, a commutative
-square of internal homs into any object `A`. -/
-lemma MonoidalClosed.pre_app_comm {X₀ X₁ X₂ X : C} [Closed X₀] [Closed X₁] [Closed X₂] [Closed X]
-    {f : X₀ ⟶ X₁} {l : X₀ ⟶ X₂} {r : X₁ ⟶ X} {g : X₂ ⟶ X} (h : f ≫ r = l ≫ g) (A : C) :
-    (pre g).app A ≫ (pre l).app A = (pre r).app A ≫ (pre f).app A := by
-  rw [← NatTrans.comp_app, ← NatTrans.comp_app, ← pre_map, ← pre_map, h]
-
-variable [BraidedCategory C] [MonoidalClosed C]
+variable {C : Type*} [Category* C] [MonoidalCategory C] [BraidedCategory C] [MonoidalClosed C]
 
 /-- **The internal hom takes pushouts to pullbacks.** A pushout square induces, by precomposition, a
 pullback square of internal homs into any object `A`. -/

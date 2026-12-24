@@ -13,6 +13,7 @@ import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.Lifting
 import TauCeti.AlgebraicTopology.Quasicategory.Localization.Criterion
 import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Colimits
+import TauCeti.CategoryTheory.Monoidal.Closed.Basic
 import TauCeti.CategoryTheory.Monoidal.Closed.Products
 import Mathlib.AlgebraicTopology.SimplicialSet.Monomorphisms
 

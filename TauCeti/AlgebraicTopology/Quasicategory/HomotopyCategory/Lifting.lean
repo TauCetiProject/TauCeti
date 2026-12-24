@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
+import TauCeti.AlgebraicTopology.Quasicategory.InnerFibration
 
 /-!
 # Lifting edges and their classes along maps of simplicial sets
@@ -21,8 +22,6 @@ instance when functors are extended along a monomorphism.
 
 * `SSet.HomotopyCategory.exists_homMk_map_eq`, `SSet.HomotopyCategory.homMk_eq_of_homMk_map_eq`:
   fullness and faithfulness on homotopy categories, for edges.
-* `SSet.InnerFibration.exists_compStruct`: inner fibrations lift composites of edges over a given
-  `2`-simplex.
 * `SSet.InnerFibration.exists_map_eq_and_homMk_eq`: inner fibrations lift homotopies of edges.
 
 ## References
@@ -58,40 +57,6 @@ lemma exists_homMk_map_eq {X Y : SSet.{u}} [Quasicategory X] (f : X ⟶ Y)
   exact ⟨d, (mapHomotopyCategory_map_homMk f d).symm.trans hd⟩
 
 end HomotopyCategory
-
-/-- **Composites over a given triangle.** Along an inner fibration `p : X ⟶ S`, two consecutive
-edges `e` and `f` of `X` whose images are the two short edges of a `2`-simplex `τ` of `S` have a
-composite exhibited by a `2`-simplex over `τ`. -/
-lemma InnerFibration.exists_compStruct {X S : SSet.{u}} (p : X ⟶ S) [InnerFibration p]
-    (τ : S _⦋2⦌) {x y z : X _⦋0⦌} (e : Edge x y) (f : Edge y z)
-    (h₂ : S.δ 2 τ = p.app _ e.edge) (h₀ : S.δ 0 τ = p.app _ f.edge) :
-    ∃ (g : Edge x z) (c : Edge.CompStruct e f g), p.app _ c.simplex = τ := by
-  obtain ⟨σ₀, hσ₂, hσ₀⟩ := horn₂₁.isPushout.exists_desc (yonedaEquiv.symm e.edge)
-    (yonedaEquiv.symm f.edge) (by simp)
-  have sq : CommSq σ₀ Λ[2, 1].ι p (yonedaEquiv.symm τ) := ⟨by
-    apply horn₂₁.isPushout.hom_ext
-    · rw [reassoc_of% hσ₂, horn.ι_ι_assoc, stdSimplex.δ_comp_yonedaEquiv_symm, h₂,
-        yonedaEquiv_symm_comp]
-    · rw [reassoc_of% hσ₀, horn.ι_ι_assoc, stdSimplex.δ_comp_yonedaEquiv_symm, h₀,
-        yonedaEquiv_symm_comp]⟩
-  have := mem_innerFibrations p _
-    (horn_ι_mem_innerHornInclusions (n := 2) (i := 1) (by decide) (by decide))
-  obtain ⟨s, hs⟩ := yonedaEquiv.symm.surjective sq.lift
-  have hs₂ : X.δ 2 s = e.edge := yonedaEquiv.symm.injective (by
-    rw [← stdSimplex.δ_comp_yonedaEquiv_symm, hs, ← horn.ι_ι 1 2 (by decide), Category.assoc,
-      sq.fac_left, hσ₂])
-  have hs₀ : X.δ 0 s = f.edge := yonedaEquiv.symm.injective (by
-    rw [← stdSimplex.δ_comp_yonedaEquiv_symm, hs, ← horn.ι_ι 1 0 (by decide), Category.assoc,
-      sq.fac_left, hσ₀])
-  obtain ⟨x', y', z', e', f', g, c, rfl⟩ := Edge.CompStruct.exists_of_simplex s
-  rw [c.d₂] at hs₂
-  rw [c.d₀] at hs₀
-  obtain rfl : x' = x := by rw [← e.src_eq, ← e'.src_eq, hs₂]
-  obtain rfl : y' = y := by rw [← e.tgt_eq, ← e'.tgt_eq, hs₂]
-  obtain rfl : z' = z := by rw [← f.tgt_eq, ← f'.tgt_eq, hs₀]
-  obtain rfl : e' = e := Edge.ext hs₂
-  obtain rfl : f' = f := Edge.ext hs₀
-  exact ⟨g, c, yonedaEquiv.symm.injective (by rw [← yonedaEquiv_symm_comp, hs, sq.fac_right])⟩
 
 /-- **Correcting a lift within its homotopy class.** Let `p` be an inner fibration to a
 quasicategory and `e` an edge whose image under `p` is homotopic to an edge `e'` with the same
