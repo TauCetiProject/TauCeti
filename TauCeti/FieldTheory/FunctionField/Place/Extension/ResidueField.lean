@@ -56,6 +56,8 @@ for finite `F' / F` are proved in
 * `TauCeti.Place.one_le_relativeDegree`: `1 ≤ f(P' ∣ P)` when the residue extension `F'_{P'} / F_P`
   is finite-dimensional.
 * `TauCeti.Place.relativeDegree_self`: along the identity extension, `f(P ∣ P) = 1`.
+* `TauCeti.Place.degree_restrict_self`: along the identity extension, shrinking the constant field
+  from `k'` to `k` multiplies the degree of a place by `[k' : k]`.
 * `TauCeti.Place.finrank_mul_degree_eq_relativeDegree_mul_degree_restrict`:
   `[k' : k] · deg P' = f(P' ∣ P) · deg P`, the comparison of the degrees of `P'` and of the place
   it lies over.
@@ -452,6 +454,13 @@ theorem relativeDegree_self (P : Place k' F) : relativeDegree k F P = 1 := by
     Subtype.ext (by simp [coe_algebraMap_integers])
   exact ⟨IsLocalRing.residue _ ⟨y.val, hmem⟩,
     (IsLocalRing.ResidueField.algebraMap_residue _).trans (congrArg _ hmap)⟩
+
+/-- **Along the identity extension, shrinking the constant field from `k'` to `k` multiplies the
+degree by `[k' : k]`**: `deg (P|_F) = [k' : k] · deg P` for `P : Place k' F`. -/
+@[simp]
+theorem degree_restrict_self (P : Place k' F) :
+    (P.restrict k F).degree = Module.finrank k k' * P.degree := by
+  simpa using (finrank_mul_degree_eq_relativeDegree_mul_degree_restrict k F P).symm
 
 end Self
 
