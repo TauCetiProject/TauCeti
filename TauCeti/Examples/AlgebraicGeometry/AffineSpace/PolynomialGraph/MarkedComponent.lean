@@ -37,7 +37,7 @@ spectrum of a tensor product by `AlgebraicGeometry.pullbackSpecIso`, and `e` is 
 * `TauCeti.AlgebraicGeometry.MarkedComponentExample.otherBranchPoint_notMem_markedComponent`: the
   point `((0, -1), 0)` of `W` is not in the marked component through `((0, 1), 0)`.
 * `TauCeti.AlgebraicGeometry.MarkedComponentExample.not_connectedSpace_pullback`: `W` is not
-  connected, over every field.
+  connected, over every commutative ring.
 -/
 
 public section
@@ -97,7 +97,7 @@ section IsDomain
 
 /-- The ring `k[x, z][1/2z]`, isomorphic to the coordinate ring of the chart. -/
 private abbrev L (k : Type u) [CommRing k] :=
-  Localization.Away (Polynomial.C (Polynomial.C 2) * Polynomial.X : Polynomial (Polynomial k))
+  Localization.Away (2 * Polynomial.X : Polynomial (Polynomial k))
 
 /-- The coordinate `x` of `L`. -/
 private abbrev xL : L k := algebraMap (Polynomial (Polynomial k)) (L k) (Polynomial.C Polynomial.X)
@@ -118,15 +118,9 @@ private theorem hasMap_zL :
   refine ⟨?_, ?_⟩
   · simp [pair_f, RingHom.algebraMap_toAlgebra, φL]
     ring
-  · rw [pair_g]
-    convert IsLocalization.Away.algebraMap_isUnit (S := L k)
-      (Polynomial.C (Polynomial.C 2) * Polynomial.X : Polynomial (Polynomial k)) using 1
-    -- `C (C 2)` occurs in the type `L k`, so it is rewritten to `2` only under `congrArg`
-    rw [map_mul, map_mul, Polynomial.aeval_X,
-      (map_ofNat _ 2).trans ((map_ofNat (algebraMap (Polynomial (Polynomial k)) (L k)) 2).symm.trans
-        (congrArg (algebraMap (Polynomial (Polynomial k)) (L k))
-          (by rw [map_ofNat, map_ofNat] :
-            (2 : Polynomial (Polynomial k)) = Polynomial.C (Polynomial.C 2))))]
+  · rw [pair_g, map_mul, map_ofNat, Polynomial.aeval_X,
+      ← map_ofNat (algebraMap (Polynomial (Polynomial k)) (L k)) 2, ← map_mul]
+    exact IsLocalization.Away.algebraMap_isUnit _
 
 /-- The map from the coordinate ring of the chart to `L`. -/
 private def toL : (pair (k := k)).Ring →+* L k :=
@@ -144,17 +138,13 @@ private theorem toL_comp_algebraMap :
 
 /-- The map from `L` back to the coordinate ring of the chart. -/
 private def ofL : L k →+* (pair (k := k)).Ring :=
-  IsLocalization.Away.lift (S := L k)
-    (Polynomial.C (Polynomial.C 2) * Polynomial.X : Polynomial (Polynomial k))
+  IsLocalization.Away.lift (S := L k) (2 * Polynomial.X : Polynomial (Polynomial k))
     (g := Polynomial.eval₂RingHom (Polynomial.eval₂RingHom
       ((algebraMap (MvPolynomial (Fin 2) k) (pair (k := k)).Ring).comp MvPolynomial.C)
       (algebraMap (MvPolynomial (Fin 2) k) (pair (k := k)).Ring (MvPolynomial.X 0)))
       (pair (k := k)).X)
-    (by
-      rw [Polynomial.coe_eval₂RingHom, Polynomial.eval₂_mul, Polynomial.eval₂_C,
-        Polynomial.eval₂_X, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C, RingHom.comp_apply,
-        map_ofNat, map_ofNat]
-      exact isUnit_two_mul_X)
+    (by rw [map_mul, map_ofNat, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_X]
+        exact isUnit_two_mul_X)
 
 private theorem ofL_comp_toL : (ofL (k := k)).comp toL = RingHom.id _ := by
   have hcomm : ((ofL (k := k)).comp toL).comp
@@ -176,59 +166,11 @@ private theorem ofL_comp_toL : (ofL (k := k)).comp toL = RingHom.id _ := by
 in `k[x, z][1/2z]`. So `V` is integral. -/
 theorem isDomain_ring [IsDomain k] (h2 : (2 : k) ≠ 0) : IsDomain (pair (k := k)).Ring :=
   have : IsDomain (L k) := Localization.Away.isDomain
-    (mul_ne_zero (by simpa using h2) Polynomial.X_ne_zero)
+    (mul_ne_zero (by simpa [← Polynomial.C_ofNat] using h2) Polynomial.X_ne_zero)
   Function.Injective.isDomain toL
     (Function.LeftInverse.injective (g := ofL) (RingHom.congr_fun ofL_comp_toL))
 
 end IsDomain
-
-end CommRing
-
-section Field
-
-variable {k : Type u} [Field k]
-
-/-- For `s² = 1` and `2 ≠ 0`, the equations of `pair` hold at `z = s` over the origin. -/
-private theorem hasMap_point {s : k} (hs : s ^ 2 = 1) (h2 : (2 : k) ≠ 0) :
-    letI : Algebra (MvPolynomial (Fin 2) k) k := MvPolynomial.constantCoeff.toAlgebra
-    (pair (k := k)).HasMap s := by
-  let : Algebra (MvPolynomial (Fin 2) k) k := MvPolynomial.constantCoeff.toAlgebra
-  refine ⟨by simp [pair_f, hs, RingHom.algebraMap_toAlgebra], ?_⟩
-  rw [pair_g, map_mul, map_ofNat, Polynomial.aeval_X]
-  exact (mul_ne_zero h2 (by rintro rfl; simp at hs)).isUnit
-
-/-- The ring map `k[x, z, z⁻¹] → k` of the point `(0, s)`, for `s² = 1`. -/
-private def pointHom (s : k) (hs : s ^ 2 = 1) (h2 : (2 : k) ≠ 0) : (pair (k := k)).Ring →+* k :=
-  letI : Algebra (MvPolynomial (Fin 2) k) k := MvPolynomial.constantCoeff.toAlgebra
-  ((pair (k := k)).lift s (hasMap_point hs h2)).toRingHom
-
-private theorem pointHom_X (s : k) (hs : s ^ 2 = 1) (h2 : (2 : k) ≠ 0) :
-    pointHom s hs h2 (pair (k := k)).X = s :=
-  letI : Algebra (MvPolynomial (Fin 2) k) k := MvPolynomial.constantCoeff.toAlgebra
-  (pair (k := k)).lift_X s (hasMap_point hs h2)
-
-private theorem pointHom_comp_algebraMap (s : k) (hs : s ^ 2 = 1) (h2 : (2 : k) ≠ 0) :
-    (pointHom s hs h2).comp (algebraMap (MvPolynomial (Fin 2) k) (pair (k := k)).Ring) =
-      MvPolynomial.constantCoeff :=
-  letI : Algebra (MvPolynomial (Fin 2) k) k := MvPolynomial.constantCoeff.toAlgebra
-  ((pair (k := k)).lift s (hasMap_point hs h2)).comp_algebraMap
-
-/-- The `k`-point `(x, z) = (0, s)` of `V`, for `s² = 1`. -/
-def point (s : k) (hs : s ^ 2 = 1) (h2 : (2 : k) ≠ 0) :
-    Spec (.of k) ⟶ Spec (.of (pair (k := k)).Ring) :=
-  Spec.map (CommRingCat.ofHom (pointHom s hs h2))
-
-/-- The point `(0, s)` lies over the origin of the plane. -/
-theorem point_comp_chart (s : k) (hs : s ^ 2 = 1) (h2 : (2 : k) ≠ 0) :
-    point s hs h2 ≫ chart = Spec.map (CommRingCat.ofHom MvPolynomial.constantCoeff) := by
-  rw [point, chart, ← Spec.map_comp, ← CommRingCat.ofHom_comp, pointHom_comp_algebraMap]
-
-/-- The `k`-point `((0, -1), 0)` of the fibre product of the chart with the graph `T ↦ (T, T²)`,
-on the branch `z = -(T + 1)`. -/
-def otherBranchPoint (h2 : (2 : k) ≠ 0) : Spec (.of k) ⟶
-    pullback (chart (k := k)) (Spec.map (CommRingCat.ofHom (MvPolynomial.polynomialGraph k 2 2))) :=
-  pullback.lift (point (-1) (by simp) h2) (Spec.map (CommRingCat.ofHom Polynomial.constantCoeff))
-    (by rw [point_comp_chart, SpecMap_constantCoeff_comp_SpecMap_polynomialGraph two_ne_zero])
 
 /-- `k[T]` as a `k[X₀, X₁]`-algebra through the graph `T ↦ (T, T²)`. -/
 private abbrev graphAlgebra : Algebra (MvPolynomial (Fin 2) k) (Polynomial k) :=
@@ -275,43 +217,176 @@ private theorem isIdempotentElem_idem : IsIdempotentElem (idem (k := k)) := by
   unfold IsIdempotentElem idem
   linear_combination ((zT + uT) * wT) * h₁ - wT ^ 2 * h₂
 
+section Eval
+
+variable {B : Type*} [CommRing B] (ψ : k →+* B)
+
+/-- For `s² = 1` in a `k`-algebra `B` in which `2` is a unit, the equations of `pair` hold at
+`z = s` over the origin. -/
+private theorem hasMap_eval {s : B} (hs : s ^ 2 = 1) (h2 : IsUnit (2 : B)) :
+    letI : Algebra (MvPolynomial (Fin 2) k) B := (ψ.comp MvPolynomial.constantCoeff).toAlgebra
+    (pair (k := k)).HasMap s := by
+  let : Algebra (MvPolynomial (Fin 2) k) B := (ψ.comp MvPolynomial.constantCoeff).toAlgebra
+  refine ⟨by simp [pair_f, hs, RingHom.algebraMap_toAlgebra], ?_⟩
+  rw [pair_g, map_mul, map_ofNat, Polynomial.aeval_X]
+  exact h2.mul (IsUnit.of_mul_eq_one s (by rw [← sq, hs]))
+
+/-- The ring map `k[x, z, z⁻¹] → B` of the point `(0, s)`, for `s² = 1`. -/
+private def evalHom (s : B) (hs : s ^ 2 = 1) (h2 : IsUnit (2 : B)) :
+    (pair (k := k)).Ring →+* B :=
+  letI : Algebra (MvPolynomial (Fin 2) k) B := (ψ.comp MvPolynomial.constantCoeff).toAlgebra
+  ((pair (k := k)).lift s (hasMap_eval ψ hs h2)).toRingHom
+
+private theorem evalHom_X (s : B) (hs : s ^ 2 = 1) (h2 : IsUnit (2 : B)) :
+    evalHom ψ s hs h2 (pair (k := k)).X = s :=
+  letI : Algebra (MvPolynomial (Fin 2) k) B := (ψ.comp MvPolynomial.constantCoeff).toAlgebra
+  (pair (k := k)).lift_X s (hasMap_eval ψ hs h2)
+
+private theorem evalHom_comp_algebraMap (s : B) (hs : s ^ 2 = 1) (h2 : IsUnit (2 : B)) :
+    (evalHom ψ s hs h2).comp (algebraMap (MvPolynomial (Fin 2) k) (pair (k := k)).Ring) =
+      ψ.comp MvPolynomial.constantCoeff :=
+  letI : Algebra (MvPolynomial (Fin 2) k) B := (ψ.comp MvPolynomial.constantCoeff).toAlgebra
+  ((pair (k := k)).lift s (hasMap_eval ψ hs h2)).comp_algebraMap
+
 /-- The ring map of the point `((0, s), 0)` of the fibre product. -/
-private def evalTens (s : k) (hs : s ^ 2 = 1) (h2 : (2 : k) ≠ 0) :
-    (pair (k := k)).Ring ⊗[MvPolynomial (Fin 2) k] Polynomial k →+* k :=
-  letI : Algebra (MvPolynomial (Fin 2) k) k := MvPolynomial.constantCoeff.toAlgebra
+private def evalTens (s : B) (hs : s ^ 2 = 1) (h2 : IsUnit (2 : B)) :
+    (pair (k := k)).Ring ⊗[MvPolynomial (Fin 2) k] Polynomial k →+* B :=
+  letI : Algebra (MvPolynomial (Fin 2) k) B := (ψ.comp MvPolynomial.constantCoeff).toAlgebra
   (Algebra.TensorProduct.lift (S := MvPolynomial (Fin 2) k)
-    ({ toRingHom := pointHom s hs h2
-       commutes' := RingHom.congr_fun (pointHom_comp_algebraMap s hs h2) } :
-      (pair (k := k)).Ring →ₐ[MvPolynomial (Fin 2) k] k)
-    ({ toRingHom := Polynomial.constantCoeff
-       commutes' := RingHom.congr_fun
-        (MvPolynomial.constantCoeff_comp_polynomialGraph (R := k) (m := 2) two_ne_zero) } :
-      Polynomial k →ₐ[MvPolynomial (Fin 2) k] k)
+    ({ toRingHom := evalHom ψ s hs h2
+       commutes' := RingHom.congr_fun (evalHom_comp_algebraMap ψ s hs h2) } :
+      (pair (k := k)).Ring →ₐ[MvPolynomial (Fin 2) k] B)
+    ({ toRingHom := ψ.comp Polynomial.constantCoeff
+       commutes' := fun p ↦ congrArg ψ (RingHom.congr_fun
+        (MvPolynomial.constantCoeff_comp_polynomialGraph (R := k) (m := 2) two_ne_zero) p) } :
+      Polynomial k →ₐ[MvPolynomial (Fin 2) k] B)
     fun _ _ ↦ .all _ _).toRingHom
 
-private theorem evalTens_comp_includeLeftRingHom (s : k) (hs : s ^ 2 = 1) (h2 : (2 : k) ≠ 0) :
-    (evalTens s hs h2).comp Algebra.TensorProduct.includeLeftRingHom = pointHom s hs h2 := by
+private theorem evalTens_comp_includeLeftRingHom (s : B) (hs : s ^ 2 = 1) (h2 : IsUnit (2 : B)) :
+    (evalTens ψ s hs h2).comp Algebra.TensorProduct.includeLeftRingHom = evalHom ψ s hs h2 := by
   ext x
   simp [evalTens]
 
-private theorem evalTens_comp_includeRight (s : k) (hs : s ^ 2 = 1) (h2 : (2 : k) ≠ 0) :
-    (evalTens s hs h2).comp
+private theorem evalTens_comp_includeRight (s : B) (hs : s ^ 2 = 1) (h2 : IsUnit (2 : B)) :
+    (evalTens ψ s hs h2).comp
       (Algebra.TensorProduct.includeRight (R := MvPolynomial (Fin 2) k)
         (A := (pair (k := k)).Ring) (B := Polynomial k) : Polynomial k →+* _) =
-      Polynomial.constantCoeff := by
+      ψ.comp Polynomial.constantCoeff := by
   ext x <;> simp [evalTens, AlgHom.coe_mk]
 
-private theorem evalTens_idem_mul (s : k) (hs : s ^ 2 = 1) (h2 : (2 : k) ≠ 0) :
-    evalTens s hs h2 idem * (2 * s) = s + 1 := by
-  have hz : evalTens s hs h2 zT = s := by
-    rw [zT, ← RingHom.comp_apply, evalTens_comp_includeLeftRingHom, pointHom_X]
-  have hu : evalTens s hs h2 uT = 1 := by
+private theorem evalTens_idem_mul (s : B) (hs : s ^ 2 = 1) (h2 : IsUnit (2 : B)) :
+    evalTens ψ s hs h2 idem * (2 * s) = s + 1 := by
+  have hz : evalTens ψ s hs h2 zT = s := by
+    rw [zT, ← RingHom.comp_apply, evalTens_comp_includeLeftRingHom, evalHom_X]
+  have hu : evalTens ψ s hs h2 uT = 1 := by
     rw [uT, ← AlgHom.coe_toRingHom, ← RingHom.comp_apply, evalTens_comp_includeRight]
     simp
-  have hw := congrArg (evalTens s hs h2) two_mul_zT_mul_wT
+  have hw := congrArg (evalTens ψ s hs h2) two_mul_zT_mul_wT
   rw [map_mul, map_mul, map_ofNat, map_one, hz] at hw
   rw [idem, map_mul, map_add, hz, hu]
   linear_combination (s + 1) * hw
+
+end Eval
+
+/-- A point of `Spec A` coming from a field lies in `D(a)` exactly when `a` does not vanish
+there. -/
+private theorem comap_mem_basicOpen_iff {A F : Type*} [CommRing A] [Field F] (f : A →+* F)
+    (x : PrimeSpectrum F) (a : A) :
+    PrimeSpectrum.comap f x ∈ PrimeSpectrum.basicOpen a ↔ f a ≠ 0 := by
+  rw [PrimeSpectrum.mem_basicOpen, PrimeSpectrum.comap_asIdeal, Ideal.mem_comap,
+    Ideal.eq_bot_of_prime x.asIdeal, Ideal.mem_bot]
+
+/-- The fibre product of the chart with the graph `T ↦ (T, T²)` is **not connected**, over every
+commutative ring `k`, although `V` is integral when `k` is a domain with `2 ≠ 0`. When `2` is
+nilpotent the fibre product is empty, since `g = 2Z` is a unit on it. -/
+theorem not_connectedSpace_pullback :
+    ¬ ConnectedSpace (pullback (chart (k := k))
+      (Spec.map (CommRingCat.ofHom (MvPolynomial.polynomialGraph k 2 2))) : Scheme) := by
+  intro h
+  have hA : ConnectedSpace
+      (PrimeSpectrum ((pair (k := k)).Ring ⊗[MvPolynomial (Fin 2) k] Polynomial k)) :=
+    (pullbackSpecIso (MvPolynomial (Fin 2) k) (pair (k := k)).Ring
+      (Polynomial k)).hom.homeomorph.connectedSpace_iff.mp h
+  -- a residue field `K` of the fibre product, in which `2` is a unit
+  obtain ⟨p⟩ := hA.toNonempty
+  let ρ := algebraMap ((pair (k := k)).Ring ⊗[MvPolynomial (Fin 2) k] Polynomial k)
+    p.asIdeal.ResidueField
+  let ψ : k →+* p.asIdeal.ResidueField := ρ.comp (Algebra.TensorProduct.includeLeftRingHom.comp
+    ((algebraMap (MvPolynomial (Fin 2) k) (pair (k := k)).Ring).comp MvPolynomial.C))
+  have h2 : IsUnit (2 : p.asIdeal.ResidueField) := by
+    have := congrArg ρ (two_mul_zT_mul_wT (k := k))
+    rw [mul_assoc, map_mul, map_ofNat, map_one] at this
+    exact IsUnit.of_mul_eq_one _ this
+  have hS : IsClopen (SetLike.coe (PrimeSpectrum.basicOpen (idem (k := k)))) :=
+    PrimeSpectrum.isClopen_iff.mpr ⟨_, isIdempotentElem_idem, rfl⟩
+  -- the points `((0, 1), 0)` and `((0, -1), 0)` over `K` lie in and outside `D(e)`
+  rcases isClopen_iff.mp hS with hS | hS
+  · have hmem := (comap_mem_basicOpen_iff (evalTens ψ 1 (one_pow 2) h2) ⊥ idem).mpr
+      (left_ne_zero_of_mul (by rw [evalTens_idem_mul, one_add_one_eq_two]; exact h2.ne_zero))
+    rw [← SetLike.mem_coe, hS] at hmem
+    exact hmem
+  · have hmem := (comap_mem_basicOpen_iff (evalTens ψ (-1) (by simp) h2) ⊥ idem).mp
+      (by rw [← SetLike.mem_coe, hS]; exact Set.mem_univ _)
+    exact hmem (by simpa [h2.ne_zero] using evalTens_idem_mul ψ (-1) (by simp) h2)
+
+end CommRing
+
+section Field
+
+variable {k : Type u} [Field k]
+
+/-- The ring map `k[x, z, z⁻¹] → k` of the point `(0, s)`, for `s² = 1`. -/
+def pointHom (s : k) (hs : s ^ 2 = 1) (h2 : (2 : k) ≠ 0) : (pair (k := k)).Ring →+* k :=
+  evalHom (RingHom.id k) s hs h2.isUnit
+
+/-- The ring map of the point `(0, s)` sends `z` to `s`. -/
+@[simp]
+theorem pointHom_X (s : k) (hs : s ^ 2 = 1) (h2 : (2 : k) ≠ 0) :
+    pointHom s hs h2 (pair (k := k)).X = s :=
+  evalHom_X _ s hs h2.isUnit
+
+/-- The ring map of the point `(0, s)` restricts to evaluation at the origin of the plane. -/
+theorem pointHom_comp_algebraMap (s : k) (hs : s ^ 2 = 1) (h2 : (2 : k) ≠ 0) :
+    (pointHom s hs h2).comp (algebraMap (MvPolynomial (Fin 2) k) (pair (k := k)).Ring) =
+      MvPolynomial.constantCoeff :=
+  evalHom_comp_algebraMap _ s hs h2.isUnit
+
+/-- The `k`-point `(x, z) = (0, s)` of `V`, for `s² = 1`. -/
+def point (s : k) (hs : s ^ 2 = 1) (h2 : (2 : k) ≠ 0) :
+    Spec (.of k) ⟶ Spec (.of (pair (k := k)).Ring) :=
+  Spec.map (CommRingCat.ofHom (pointHom s hs h2))
+
+/-- The point `(0, s)` is the spectrum of `pointHom`. -/
+theorem point_def (s : k) (hs : s ^ 2 = 1) (h2 : (2 : k) ≠ 0) :
+    point s hs h2 = Spec.map (CommRingCat.ofHom (pointHom s hs h2)) :=
+  (rfl)
+
+/-- The point `(0, s)` lies over the origin of the plane. -/
+theorem point_comp_chart (s : k) (hs : s ^ 2 = 1) (h2 : (2 : k) ≠ 0) :
+    point s hs h2 ≫ chart = Spec.map (CommRingCat.ofHom MvPolynomial.constantCoeff) := by
+  rw [point_def, chart, ← Spec.map_comp, ← CommRingCat.ofHom_comp, pointHom_comp_algebraMap]
+
+/-- The `k`-point `((0, -1), 0)` of the fibre product of the chart with the graph `T ↦ (T, T²)`,
+on the branch `z = -(T + 1)`. -/
+def otherBranchPoint (h2 : (2 : k) ≠ 0) : Spec (.of k) ⟶
+    pullback (chart (k := k)) (Spec.map (CommRingCat.ofHom (MvPolynomial.polynomialGraph k 2 2))) :=
+  pullback.lift (point (-1) (by simp) h2) (Spec.map (CommRingCat.ofHom Polynomial.constantCoeff))
+    (by rw [point_comp_chart, SpecMap_constantCoeff_comp_SpecMap_polynomialGraph two_ne_zero])
+
+/-- The point `((0, -1), 0)` maps to the point `(0, -1)` of `V`. -/
+@[reassoc (attr := simp)]
+theorem otherBranchPoint_fst (h2 : (2 : k) ≠ 0) :
+    otherBranchPoint h2 ≫ pullback.fst _ _ = point (-1) (by simp) h2 :=
+  pullback.lift_fst ..
+
+/-- The point `((0, -1), 0)` maps to the origin of the line. -/
+@[reassoc (attr := simp)]
+theorem otherBranchPoint_snd (h2 : (2 : k) ≠ 0) :
+    otherBranchPoint h2 ≫ pullback.snd _ _ =
+      Spec.map (CommRingCat.ofHom Polynomial.constantCoeff) :=
+  pullback.lift_snd ..
+
+attribute [local instance] graphAlgebra
 
 /-- The fibre product `W` of the chart with the graph `T ↦ (T, T²)`. -/
 private abbrev W : Scheme.{u} :=
@@ -321,13 +396,13 @@ private theorem comp_pullbackSpecIso_hom {s : k} {hs : s ^ 2 = 1} {h2 : (2 : k) 
     (p : Spec (.of k) ⟶ W (k := k)) (h₁ : p ≫ pullback.fst _ _ = point s hs h2)
     (h₂ : p ≫ pullback.snd _ _ = Spec.map (CommRingCat.ofHom Polynomial.constantCoeff)) :
     p ≫ (pullbackSpecIso (MvPolynomial (Fin 2) k) (pair (k := k)).Ring (Polynomial k)).hom =
-      Spec.map (CommRingCat.ofHom (evalTens s hs h2)) := by
+      Spec.map (CommRingCat.ofHom (evalTens (RingHom.id k) s hs h2.isUnit)) := by
   rw [← Iso.eq_comp_inv]
   apply pullback.hom_ext
   · rw [h₁, Category.assoc, pullbackSpecIso_inv_fst, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
-      evalTens_comp_includeLeftRingHom, point]
+      evalTens_comp_includeLeftRingHom, point_def, pointHom]
   · rw [h₂, Category.assoc, pullbackSpecIso_inv_snd, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
-      evalTens_comp_includeRight]
+      evalTens_comp_includeRight, RingHom.id_comp]
 
 private theorem mem_preimage_basicOpen_idem_iff {s : k} {hs : s ^ 2 = 1} {h2 : (2 : k) ≠ 0}
     (p : Spec (.of k) ⟶ W (k := k)) (h₁ : p ≫ pullback.fst _ _ = point s hs h2)
@@ -335,11 +410,9 @@ private theorem mem_preimage_basicOpen_idem_iff {s : k} {hs : s ^ 2 = 1} {h2 : (
     p default ∈
         (pullbackSpecIso (MvPolynomial (Fin 2) k) (pair (k := k)).Ring (Polynomial k)).hom ⁻¹'
           SetLike.coe (PrimeSpectrum.basicOpen (idem (k := k))) ↔
-      evalTens s hs h2 idem ≠ 0 := by
+      evalTens (RingHom.id k) s hs h2.isUnit idem ≠ 0 := by
   rw [Set.mem_preimage, ← Scheme.Hom.comp_apply, comp_pullbackSpecIso_hom p h₁ h₂]
-  have key (x : PrimeSpectrum k) (a : k) : a ∈ x.asIdeal ↔ a = 0 := by
-    rw [Ideal.eq_bot_of_prime x.asIdeal, Ideal.mem_bot]
-  exact (PrimeSpectrum.mem_basicOpen _ _).trans (not_congr (Ideal.mem_comap.trans (key _ _)))
+  exact comap_mem_basicOpen_iff _ _ _
 
 /-- **The mark chooses the branch.** For a field `k` with `2 ≠ 0`, the marked component of the
 fibre product of the chart with the graph `T ↦ (T, T²)`, through the point `((0, 1), 0)`, does not
@@ -359,34 +432,10 @@ theorem otherBranchPoint_notMem_markedComponent (h2 : (2 : k) ≠ 0) :
     |>.mpr (left_ne_zero_of_mul (by rw [evalTens_idem_mul, one_add_one_eq_two]; exact h2))
   rw [← SetLike.mem_coe, Scheme.Hom.coe_markedComponent]
   intro h
-  refine (mem_preimage_basicOpen_idem_iff (otherBranchPoint h2) (pullback.lift_fst ..)
-    (pullback.lift_snd ..)).mp (hS.connectedComponent_subset ?_ h) ?_
+  refine (mem_preimage_basicOpen_idem_iff (otherBranchPoint h2) (otherBranchPoint_fst h2)
+    (otherBranchPoint_snd h2)).mp (hS.connectedComponent_subset ?_ h) ?_
   · rwa [← Scheme.Hom.comp_apply]
-  · have := evalTens_idem_mul (-1) (by simp) h2
-    rw [neg_add_cancel, mul_neg_one, mul_neg, neg_eq_zero, mul_eq_zero] at this
-    exact this.resolve_right h2
-
-/-- The fibre product of the chart with the graph `T ↦ (T, T²)` is **not connected**, over every
-field `k`, although `V` is integral when `2 ≠ 0`. When `2 = 0` the chart is empty, since `g = 2Z`
-vanishes. -/
-theorem not_connectedSpace_pullback :
-    ¬ ConnectedSpace (pullback (chart (k := k))
-      (Spec.map (CommRingCat.ofHom (MvPolynomial.polynomialGraph k 2 2))) : Scheme) := by
-  by_cases h2 : (2 : k) = 0
-  · have : Subsingleton (pair (k := k)).Ring := by
-      have h := isUnit_two_mul_X (k := k)
-      rw [← map_ofNat (algebraMap (MvPolynomial (Fin 2) k) (pair (k := k)).Ring) 2,
-        ← map_ofNat (MvPolynomial.C (σ := Fin 2)) 2, h2, map_zero, map_zero, zero_mul,
-        isUnit_zero_iff] at h
-      exact subsingleton_of_zero_eq_one h
-    intro h
-    exact IsEmpty.elim (inferInstanceAs (IsEmpty (PrimeSpectrum (pair (k := k)).Ring)))
-      (pullback.fst (chart (k := k))
-        (Spec.map (CommRingCat.ofHom (MvPolynomial.polynomialGraph k 2 2))) h.toNonempty.some)
-  rw [← (chart (k := k)).markedComponent_eq_top_iff two_ne_zero (point 1 (one_pow 2) h2)
-    (point_comp_chart 1 (one_pow 2) h2)]
-  intro h
-  exact otherBranchPoint_notMem_markedComponent h2 (h ▸ trivial)
+  · simpa [h2] using evalTens_idem_mul (RingHom.id k) (-1) (by simp) h2.isUnit
 
 end Field
 
