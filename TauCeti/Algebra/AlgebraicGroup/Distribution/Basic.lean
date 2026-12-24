@@ -323,6 +323,28 @@ theorem toConv_comp_mem_distributions (f : A →ₐ[R] B)
   mem_distributions_iff.2 fun x hx ↦
     mem_distributions_iff.1 hμ (f x) (f.apply_mem_augmentationIdeal_pow hf hx)
 
+/-- Push-forward along a counit-preserving algebra map on distributions of arbitrary order. -/
+noncomputable def distributionLinearMap (f : A →ₐ[R] B)
+    (hε : (Bialgebra.counitAlgHom R B).comp f = Bialgebra.counitAlgHom R A) :
+    distributionAlgebra R B →ₗ[R] distributionAlgebra R A :=
+  ((WithConv.linearEquiv R (Module.Dual R A)).symm.toLinearMap.comp
+    (f.toLinearMap.dualMap.comp
+      ((WithConv.linearEquiv R (Module.Dual R B)).toLinearMap.comp
+        (distributionAlgebra R B).val.toLinearMap))).codRestrict
+    (distributionAlgebra R A).toSubmodule fun μ ↦ by
+      obtain ⟨n, hn⟩ := mem_distributionAlgebra_iff.mp μ.property
+      exact mem_distributionAlgebra_iff.mpr ⟨n, f.toConv_comp_mem_distributions hε hn⟩
+
+@[simp]
+theorem ofConv_distributionLinearMap_apply (f : A →ₐ[R] B)
+    (hε : (Bialgebra.counitAlgHom R B).comp f = Bialgebra.counitAlgHom R A)
+    (μ : distributionAlgebra R B) (a : A) :
+    (f.distributionLinearMap hε μ).val.ofConv a = μ.val.ofConv (f a) := by
+  -- The restriction uses the underlying submodule of the distribution subalgebra.
+  dsimp only [distributionLinearMap]
+  erw [LinearMap.codRestrict_apply]
+  simp
+
 end AlgHom
 
 namespace BialgHom

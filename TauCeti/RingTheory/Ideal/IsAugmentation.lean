@@ -368,3 +368,25 @@ theorem smul_sub_smul_mem_smul_top {N : Type*} [AddCommGroup N] [Module A N] [Mo
 end CommRing
 
 end AlgHom
+
+namespace AlgHom
+
+variable {R A B : Type*} [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+
+/-- The map on jets at compatible augmentations, induced by an algebra homomorphism. -/
+def quotientKerPowMap (f : A →ₐ[R] B) (ε : B →ₐ[R] R) (n : ℕ) :
+    A ⧸ (RingHom.ker (ε.comp f : A →+* R) ^ (n + 1)) →ₐ[R]
+      B ⧸ (RingHom.ker (ε : B →+* R) ^ (n + 1)) :=
+  Ideal.quotientMapₐ _ f (by
+    exact Ideal.le_comap_pow f.toRingHom (K := RingHom.ker ε.toRingHom) (n + 1))
+
+/-- The jet map sends the class of an element to the class of its image. -/
+@[simp]
+theorem quotientKerPowMap_mk (f : A →ₐ[R] B) (ε : B →ₐ[R] R) (n : ℕ) (x : A) :
+    f.quotientKerPowMap ε n (Ideal.Quotient.mk (RingHom.ker (ε.comp f : A →+* R) ^ (n + 1)) x) =
+      Ideal.Quotient.mk (RingHom.ker (ε : B →+* R) ^ (n + 1)) (f x) := by
+  exact (Ideal.quotient_map_mkₐ _ f (by
+    exact Ideal.le_comap_pow f.toRingHom (K := RingHom.ker ε.toRingHom) (n + 1))).trans
+      (congrFun (Ideal.Quotient.mkₐ_eq_mk _ _) _)
+
+end AlgHom
