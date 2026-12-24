@@ -1,0 +1,331 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+public import TauCeti.Probability.InfinitelyDivisible.Stable
+import Mathlib.Probability.Independence.CharacteristicFunction
+import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
+import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.MetricSpace.Annulus
+
+/-!
+# The characteristic function at the scale of the norming constants in a stable domain
+
+Let `X 0, X 1, …` be independent identically distributed real random variables with sums `S n` and
+characteristic function `φ`, and suppose that `(S n - b n) / a n` converges in distribution to a
+stable law with index `α` and characteristic function `ψ`. Then `φ(t / a n) ^ n` is, up to a
+phase, the characteristic function of `(S n - b n) / a n`, and `‖φ(t / a n)‖ ^ n → ‖ψ(t)‖`
+uniformly for `t` in a bounded set. A local limit theorem also needs a bound by an integrable
+function of `t` on the growing interval `|t| ≤ δ |a n|`. This file proves such a bound: for every
+`θ < 1` there are `δ > 0` and `c > 0` with
+
+  `‖φ(t / a n)‖ ^ n ≤ exp (-c |t| ^ (θ α))` for `1 ≤ |t| ≤ δ |a n|` and all large `n`.
+
+It replaces the bound by a Gaussian function that a Taylor expansion of `φ` gives when the
+variance is finite. The exponent `θ α` can be any number less than `α`. The upper limit
+`δ |a n|` cannot be dropped: if the `X i` are integers, then `‖φ(2 π)‖ = 1`.
+
+## Proof
+
+Stability gives `r > 1` with `‖ψ(r t)‖ = ‖ψ(t)‖ ^ 2`, namely `r = 2 ^ (1 / α)`. For large `n` and
+`t` in a compact set without `0`, this and the uniform convergence give
+`‖φ(r u)‖ ≤ ‖φ(u)‖ ^ κ` at `u = t / a n`, for a given `κ < 2`. Since `a` is unbounded and
+`|a (n + 1)| = O(|a n|)`, one compact set of `t` is enough to reach every small `u ≠ 0`. Iterating,
+`‖φ(r ^ k u)‖ ≤ ‖φ(u)‖ ^ (κ ^ k)` as long as `|r ^ k u| ≤ δ`. A frequency `t` with
+`1 ≤ |t| ≤ δ |a n|` is `r ^ k s` with `1 ≤ |s| ≤ r`, where `‖φ(s / a n)‖ ^ n ≤ η < 1`, so
+`‖φ(t / a n)‖ ^ n ≤ η ^ (κ ^ k)`; with `κ = r ^ (θ α) = 2 ^ θ`, the exponent `κ ^ k` is at least
+`|t| ^ (θ α) / κ`.
+
+This argument needs neither the regular variation of `a` nor truncated moments of `X 0`.
+
+## Main results
+
+* `ProbabilityTheory.iIndepFun.exists_norm_charFun_pow_le_exp`: the bound above.
+
+## References
+
+* I. A. Ibragimov and Yu. V. Linnik, *Independent and Stationary Sequences of Random Variables*,
+  Wolters-Noordhoff, 1971, (4.2.7) in the proof of Theorem 4.2.1, p. 123, where the bound is
+  derived from Karamata's representation of slowly varying functions.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory Filter Metric Set
+open scoped Topology
+
+namespace TauCeti
+
+section Modulus
+
+/-! ### Powers of the modulus that converge locally uniformly
+
+The hypothesis `h` says that `‖charFun μ (t / a n)‖ ^ n → ‖charFun ν t‖` as `n → ∞`, locally
+uniformly in `t`. -/
+
+variable {μ ν : Measure ℝ} [IsProbabilityMeasure μ] {a : ℕ → ℝ}
+  (h : ∀ t, Tendsto (fun x : ℕ × ℝ ↦ ‖charFun μ (x.2 / a x.1)‖ ^ x.1) (atTop ×ˢ 𝓝 t)
+    (𝓝 ‖charFun ν t‖))
+
+include h
+
+omit [IsProbabilityMeasure μ] in
+/-- The pointwise form of the hypothesis `h`. -/
+private theorem tendsto_norm_charFun_div_pow (t : ℝ) :
+    Tendsto (fun n ↦ ‖charFun μ (t / a n)‖ ^ n) atTop (𝓝 ‖charFun ν t‖) :=
+  (h t).comp (tendsto_id.prodMk tendsto_const_nhds)
+
+/-- The norming constants are eventually nonzero. -/
+private theorem eventually_ne_zero (hν : IsStableLaw ν) :
+    ∀ᶠ n in atTop, a n ≠ 0 := by
+  filter_upwards [(tendsto_norm_charFun_div_pow h 1).eventually_ne
+    (hν.norm_charFun_lt_one one_ne_zero).ne] with n hn h0
+  simp [h0] at hn
+
+/-- The norming constants satisfy `|a (n + 1)| ≤ K |a n|` for large `n`. -/
+private theorem exists_eventually_abs_succ_le (hν : IsStableLaw ν) :
+    ∃ K ≥ 0, ∀ᶠ n in atTop, |a (n + 1)| ≤ K * |a n| := by
+  have := hν.isProbabilityMeasure
+  obtain ⟨c, hc, hc1⟩ := exists_between
+    ((Real.sqrt_lt' one_pos).2 (by simpa using hν.norm_charFun_lt_one one_ne_zero))
+  have hc0 : 0 < c := (Real.sqrt_nonneg _).trans_lt hc
+  -- `‖φ(s / a n)‖ ^ n > c` for `|s| < ε` and large `n`, while `‖φ(1 / a n)‖ ^ n < c ^ 2`.
+  obtain ⟨p, hp, q, hq, hpq⟩ := eventually_prod_iff.1
+    ((h 0).eventually (lt_mem_nhds (a := c) (by simpa using hc1)))
+  obtain ⟨ε, hε, hεq⟩ := Metric.eventually_nhds_iff_ball.1 hq
+  have h1 : ∀ᶠ n in atTop, ‖charFun μ (1 / a n)‖ ^ n < c ^ 2 :=
+    (tendsto_norm_charFun_div_pow h 1).eventually (gt_mem_nhds ((Real.sqrt_lt' hc0).1 hc))
+  refine ⟨ε⁻¹, by positivity, ?_⟩
+  filter_upwards [hp, eventually_ne_zero h hν, (tendsto_add_atTop_nat 1).eventually h1,
+    eventually_ge_atTop 1] with n hn han hn1 hn0
+  by_contra! hlt
+  have han1 : 0 < |a (n + 1)| := (by positivity : 0 ≤ ε⁻¹ * |a n|).trans_lt hlt
+  -- The frequency `1 / a (n + 1)` is `s / a n` for `s = a n / a (n + 1)`, and `|s| < ε`.
+  have hs : a n / a (n + 1) ∈ ball (0 : ℝ) ε := by
+    rw [mem_ball_zero_iff, Real.norm_eq_abs, abs_div, div_lt_iff₀ han1]
+    rwa [inv_mul_lt_iff₀ hε] at hlt
+  have hcn := hpq hn (hεq _ hs)
+  rw [div_div_cancel_left₀ han, ← one_div] at hcn
+  refine (hn1.trans (pow_lt_pow_left₀ hcn hc0.le two_ne_zero)).not_ge ?_
+  rw [← pow_mul]
+  exact pow_le_pow_of_le_one (norm_nonneg _) (norm_charFun_le_one _) (by omega)
+
+/-- The norming constants are unbounded. -/
+private theorem frequently_lt_abs (hν : IsStableLaw ν) (M : ℝ) :
+    ∃ᶠ n in atTop, M < |a n| := by
+  have := hν.isProbabilityMeasure
+  intro hM
+  simp only [not_lt] at hM
+  -- Otherwise `‖φ(v)‖ ^ n = ‖φ((v a n) / a n)‖ ^ n` stays away from `0`, so `‖φ(v)‖ = 1`.
+  have hφ (v : ℝ) : ‖charFun μ v‖ = 1 := by
+    obtain ⟨m, hm0, hm⟩ := (isCompact_closedBall (0 : ℝ) (|v| * M)).exists_forall_le'
+      (f := fun s ↦ ‖charFun ν s‖) (by fun_prop)
+      fun s _ ↦ norm_pos_iff.2 (hν.isInfinitelyDivisible.charFun_ne_zero s)
+    have hlow :=
+      (isCompact_closedBall (0 : ℝ) (|v| * M)).eventually_forall_mem_of_tendsto_prod_nhds
+        (f := fun n t ↦ ‖charFun μ (t / a n)‖ ^ n) isOpen_Ioi (fun t _ ↦ h t)
+        (fun t ht ↦ (half_lt_self hm0).trans_le (hm t ht))
+    by_contra hv
+    refine (half_pos hm0).not_ge (ge_of_tendsto (tendsto_pow_atTop_nhds_zero_of_lt_one
+      (norm_nonneg _) ((norm_charFun_le_one v).lt_of_ne hv)) ?_)
+    filter_upwards [hM, eventually_ne_zero h hν, hlow] with n hn han hnm
+    simpa [han] using (hnm (v * a n) (by
+      rw [mem_closedBall_zero_iff, Real.norm_eq_abs, abs_mul]; gcongr)).le
+  refine (hν.norm_charFun_lt_one one_ne_zero).ne
+    (tendsto_nhds_unique (tendsto_norm_charFun_div_pow h 1) ?_)
+  simp [hφ]
+
+/-- There is `K` such that every small `u ≠ 0` is `t / a n` with `1 ≤ |t| ≤ K` and `n` as large as
+prescribed. -/
+private theorem exists_forall_eventually_exists_abs_mul_mem (hν : IsStableLaw ν) :
+    ∃ K, ∀ N, ∀ᶠ u in 𝓝[≠] 0, ∃ n ≥ N, |u * a n| ∈ Icc 1 K := by
+  obtain ⟨K, hK0, hK⟩ := exists_eventually_abs_succ_le h hν
+  obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 hK
+  refine ⟨K, fun N ↦ ?_⟩
+  set N₁ := max N N₀
+  have hsmall : ∀ᶠ u in 𝓝[≠] (0 : ℝ), |u * a N₁| < 1 := by
+    refine nhdsWithin_le_nhds (ContinuousAt.eventually_lt (by fun_prop) continuousAt_const ?_)
+    simp
+  filter_upwards [hsmall, self_mem_nhdsWithin] with u hu hu0
+  -- Take the first `n ≥ N₁` with `|u a n| ≥ 1`.
+  have hex : ∃ k, 1 ≤ |u * a (N₁ + k)| := by
+    obtain ⟨n, hn, hna⟩ := frequently_atTop.1 (frequently_lt_abs h hν |u|⁻¹) N₁
+    refine ⟨n - N₁, ?_⟩
+    rw [Nat.add_sub_cancel' hn, abs_mul]
+    exact ((inv_lt_iff_one_lt_mul₀' (abs_pos.2 hu0)).1 hna).le
+  classical
+  obtain ⟨k, hk⟩ : ∃ k, Nat.find hex = k + 1 := Nat.exists_eq_succ_of_ne_zero fun h0 ↦
+    hu.not_ge ((Nat.find_eq_zero hex).1 h0)
+  have hk1 : |u * a (N₁ + k)| < 1 := not_le.1 (Nat.find_min hex (by omega))
+  have hk2 := Nat.find_spec hex
+  rw [hk] at hk2
+  have hstep := hN₀ (N₁ + k) (by omega)
+  refine ⟨N₁ + (k + 1), by omega, hk2, ?_⟩
+  calc |u * a (N₁ + (k + 1))| = |u| * |a (N₁ + k + 1)| := by rw [abs_mul, add_assoc]
+    _ ≤ |u| * (K * |a (N₁ + k)|) := by gcongr
+    _ = K * |u * a (N₁ + k)| := by rw [abs_mul]; ring
+    _ ≤ K := mul_le_of_le_one_right hK0 hk1.le
+
+/-- If `‖charFun ν (r t)‖ = ‖charFun ν t‖ ^ 2` for all `t`, then for every `κ < 2` the bound
+`‖charFun μ (r u)‖ ≤ ‖charFun μ u‖ ^ κ` holds for all small `u ≠ 0`. -/
+private theorem eventually_norm_charFun_mul_le_rpow (hν : IsStableLaw ν) {r κ : ℝ}
+    (hr : ∀ t, ‖charFun ν t‖ ^ 2 = ‖charFun ν (r * t)‖)
+    (hκ : κ < 2) :
+    ∀ᶠ u in 𝓝[≠] 0, ‖charFun μ (r * u)‖ ≤ ‖charFun μ u‖ ^ κ := by
+  have := hν.isProbabilityMeasure
+  obtain ⟨K, hK⟩ := exists_forall_eventually_exists_abs_mul_mem h hν
+  have hpos (t : ℝ) : 0 < ‖charFun ν t‖ :=
+    norm_pos_iff.2 (hν.isInfinitelyDivisible.charFun_ne_zero t)
+  have hcomp := (isCompact_annulus (0 : ℝ) 1 K).eventually_forall_mem_of_tendsto_prod_nhds
+    (f := fun n t ↦ (‖charFun μ (t / a n)‖ ^ n) ^ κ - ‖charFun μ (r * t / a n)‖ ^ n)
+    (g := fun t ↦ ‖charFun ν t‖ ^ κ - ‖charFun ν (r * t)‖) isOpen_Ioi
+    (fun t _ ↦ ((h t).rpow_const (Or.inl (hpos t).ne')).sub ((h (r * t)).comp
+      (tendsto_id.prodMap ((continuous_const_mul r).tendsto t)))) (fun t ht ↦ by
+      have ht0 : t ≠ 0 := by
+        rintro rfl
+        norm_num at ht
+      rw [mem_Ioi, sub_pos, ← hr, ← Real.rpow_natCast]
+      exact Real.rpow_lt_rpow_of_exponent_gt (hpos t) (hν.norm_charFun_lt_one ht0)
+        (by exact_mod_cast hκ))
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hcomp.and (eventually_ne_zero h hν))
+  filter_upwards [hK N] with u ⟨n, hn, hu⟩
+  obtain ⟨hn1, han⟩ := hN n hn
+  have := hn1 (u * a n) (by simpa [Real.dist_eq] using hu)
+  rw [mem_Ioi, sub_pos, ← mul_assoc, mul_div_cancel_right₀ _ han, mul_div_cancel_right₀ _ han,
+    ← Real.rpow_pow_comm (norm_nonneg _)] at this
+  exact (lt_of_pow_lt_pow_left₀ n (by positivity) this).le
+
+/-- The iterates of `eventually_norm_charFun_mul_le_rpow`:
+`‖charFun μ (r ^ k u)‖ ≤ ‖charFun μ u‖ ^ (κ ^ k)` as long as `r ^ k u` is small. -/
+private theorem exists_forall_norm_charFun_pow_mul_le_rpow (hν : IsStableLaw ν) {r κ : ℝ}
+    (hr : ∀ t, ‖charFun ν t‖ ^ 2 = ‖charFun ν (r * t)‖)
+    (hr1 : 1 < r) (hκ0 : 0 ≤ κ) (hκ : κ < 2) :
+    ∃ δ > 0, ∀ (k : ℕ) (u : ℝ), |r ^ k * u| ≤ δ →
+      ‖charFun μ (r ^ k * u)‖ ≤ ‖charFun μ u‖ ^ κ ^ k := by
+  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1
+    (eventually_nhdsWithin_iff.1 (eventually_norm_charFun_mul_le_rpow h hν hr hκ))
+  refine ⟨δ, hδ, fun k u hu ↦ ?_⟩
+  rcases eq_or_ne u 0 with rfl | hu0
+  · simp
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have hr0 : 0 < r := one_pos.trans hr1
+    have hlt : |r ^ k * u| < |r ^ (k + 1) * u| := by
+      rw [pow_succ', mul_assoc, abs_mul r, abs_of_pos hr0]
+      exact lt_mul_of_one_lt_left (by positivity) hr1
+    rw [pow_succ', mul_assoc]
+    calc ‖charFun μ (r * (r ^ k * u))‖ ≤ ‖charFun μ (r ^ k * u)‖ ^ κ :=
+          hball _ (by simpa using hlt.trans_le hu) (by simp [hu0, hr0.ne'])
+      _ ≤ (‖charFun μ u‖ ^ κ ^ k) ^ κ := by gcongr; exact ih (hlt.le.trans hu)
+      _ = ‖charFun μ u‖ ^ κ ^ (k + 1) := by rw [← Real.rpow_mul (norm_nonneg _), pow_succ]
+
+/-- The bound for an exponent `ρ ≥ 0` with `r ^ ρ < 2`, where `r > 1` is a factor with
+`‖charFun ν (r t)‖ = ‖charFun ν t‖ ^ 2`. -/
+private theorem exists_norm_charFun_pow_le_exp_of_rpow_lt_two (hν : IsStableLaw ν) {r ρ : ℝ}
+    (hr : ∀ t, ‖charFun ν t‖ ^ 2 = ‖charFun ν (r * t)‖) (hr1 : 1 < r) (hρ0 : 0 ≤ ρ)
+    (hρ : r ^ ρ < 2) :
+    ∃ δ > 0, ∃ c > 0, ∀ᶠ n in atTop, ∀ t, 1 ≤ |t| → |t| ≤ δ * |a n| →
+      ‖charFun μ (t / a n)‖ ^ n ≤ Real.exp (-(c * |t| ^ ρ)) := by
+  have := hν.isProbabilityMeasure
+  have hr0 : 0 < r := one_pos.trans hr1
+  obtain ⟨δ, hδ, hiter⟩ :=
+    exists_forall_norm_charFun_pow_mul_le_rpow h hν hr hr1 (by positivity) hρ
+  -- On `1 ≤ |s| ≤ r`, `‖charFun μ (s / a n)‖ ^ n` is less than some `η < 1` for large `n`.
+  obtain ⟨η₀, hη₀, hle⟩ :=
+    ν.exists_lt_one_norm_charFun_le_of_not_isLatticeLaw hν.not_isLatticeLaw one_pos r
+  obtain ⟨η, hη, hη1⟩ := exists_between hη₀
+  have hη0 : 0 < η := ((norm_nonneg _).trans (hle 1 (by simp) (by simpa using hr1.le))).trans_lt hη
+  have hbase := (isCompact_annulus (0 : ℝ) 1 r).eventually_forall_mem_of_tendsto_prod_nhds
+    (f := fun n s ↦ ‖charFun μ (s / a n)‖ ^ n) isOpen_Iio (fun s _ ↦ h s)
+    fun s hs ↦ (hle s (by simpa using hs.1) (by simpa using hs.2)).trans_lt hη
+  refine ⟨δ, hδ, -Real.log η / r ^ ρ,
+    div_pos (neg_pos.2 (Real.log_neg hη0 hη1)) (by positivity), ?_⟩
+  filter_upwards [hbase, eventually_ne_zero h hν] with n hn han t ht1 htδ
+  -- Write `t = r ^ k s` with `1 ≤ |s| ≤ r`.
+  obtain ⟨k, hk, hk'⟩ := exists_nat_pow_near ht1 hr1
+  have hrk : 0 < r ^ k := pow_pos hr0 k
+  have hs : t / r ^ k ∈ {s : ℝ | 1 ≤ dist s 0 ∧ dist s 0 ≤ r} := by
+    rw [mem_ofPred_eq, Real.dist_0_eq_abs, abs_div, abs_of_pos hrk, one_le_div₀ hrk,
+      div_le_iff₀ hrk, ← pow_succ']
+    exact ⟨hk, hk'.le⟩
+  have hφ : ‖charFun μ (t / a n)‖ ≤ ‖charFun μ (t / r ^ k / a n)‖ ^ (r ^ ρ) ^ k := by
+    have hfreq : t / a n = r ^ k * (t / r ^ k / a n) := by field_simp
+    rw [hfreq]
+    refine hiter k _ ?_
+    rwa [← hfreq, abs_div, div_le_iff₀ (abs_pos.2 han)]
+  have hpow : |t| ^ ρ / r ^ ρ ≤ (r ^ ρ) ^ k := by
+    rw [Real.rpow_pow_comm hr0.le, ← Real.div_rpow (abs_nonneg t) hr0.le]
+    refine Real.rpow_le_rpow (by positivity) ?_ hρ0
+    rw [div_le_iff₀ hr0, ← pow_succ]
+    exact hk'.le
+  calc ‖charFun μ (t / a n)‖ ^ n
+      ≤ (‖charFun μ (t / r ^ k / a n)‖ ^ (r ^ ρ) ^ k) ^ n := by gcongr
+    _ = (‖charFun μ (t / r ^ k / a n)‖ ^ n) ^ (r ^ ρ) ^ k := Real.rpow_pow_comm (norm_nonneg _) _ _
+    _ ≤ η ^ (r ^ ρ) ^ k := by gcongr; exact (hn _ hs).le
+    _ ≤ η ^ (|t| ^ ρ / r ^ ρ) := Real.rpow_le_rpow_of_exponent_ge hη0 hη1.le hpow
+    _ = Real.exp (-(-Real.log η / r ^ ρ * |t| ^ ρ)) := by
+        rw [Real.rpow_def_of_pos hη0]
+        ring_nf
+
+/-- The bound for a stable law `ν` with index `α`, for which `r = 2 ^ (1 / α)`. -/
+private theorem exists_norm_charFun_pow_le_exp_of_tendsto {α θ : ℝ}
+    (hν : IsStableLawWithIndex α ν) (hθ : θ < 1) :
+    ∃ δ > 0, ∃ c > 0, ∀ᶠ n in atTop, ∀ t, 1 ≤ |t| → |t| ≤ δ * |a n| →
+      ‖charFun μ (t / a n)‖ ^ n ≤ Real.exp (-(c * |t| ^ (θ * α))) := by
+  have := hν.isProbabilityMeasure
+  obtain ⟨b, hb⟩ := hν.exists_iidSumLaw_eq_map two_pos
+  rw [Nat.cast_ofNat] at hb
+  have hr1 : (1 : ℝ) < 2 ^ α⁻¹ :=
+    hν.isStableLaw.one_lt_of_iidSumLaw_eq_map one_lt_two (by positivity) hb
+  have hα : 0 < α := by simpa using (Real.one_lt_rpow_iff_of_pos two_pos).1 hr1
+  wlog hθ0 : 0 ≤ θ generalizing θ
+  · -- For `θ < 0`, the case `θ = 0` is stronger, since `|t| ^ (θ α) ≤ 1`.
+    obtain ⟨δ, hδ, c, hc, hbound⟩ := this one_pos le_rfl
+    refine ⟨δ, hδ, c, hc, hbound.mono fun n hn t ht1 htδ ↦ (hn t ht1 htδ).trans ?_⟩
+    have : |t| ^ (θ * α) ≤ |t| ^ (0 * α) :=
+      Real.rpow_le_rpow_of_exponent_le ht1 (by nlinarith)
+    gcongr
+  refine exists_norm_charFun_pow_le_exp_of_rpow_lt_two h hν.isStableLaw
+    (norm_charFun_pow_of_iidSumLaw_eq_map hb) hr1 (by positivity) ?_
+  rw [← Real.rpow_mul two_pos.le, mul_comm θ, inv_mul_cancel_left₀ hα.ne']
+  exact Real.rpow_lt_self_of_one_lt one_lt_two hθ
+
+end Modulus
+
+/-- **The characteristic function at the scale of the norming constants.** Let `X 0, X 1, …` be
+independent identically distributed real random variables with characteristic function `φ` and sums
+`S n`, such that `(S n - b n) / a n` converges in distribution to a stable law with index `α`. Then
+for every `θ < 1` there are `δ > 0` and `c > 0` such that, for all large `n`,
+`‖φ(t / a n)‖ ^ n ≤ exp (-c |t| ^ (θ α))` whenever `1 ≤ |t| ≤ δ |a n|`. Neither the signs of the
+norming constants `a n` nor the centering constants `b n` matter. -/
+theorem _root_.ProbabilityTheory.iIndepFun.exists_norm_charFun_pow_le_exp {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} {a b : ℕ → ℝ}
+    {ν : Measure ℝ} [IsProbabilityMeasure ν] {α θ : ℝ} (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hν : IsStableLawWithIndex α ν)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) (hθ : θ < 1) :
+    ∃ δ > 0, ∃ c > 0, ∀ᶠ n in atTop, ∀ t, 1 ≤ |t| → |t| ≤ δ * |a n| →
+      ‖charFun (P.map (X 0)) (t / a n)‖ ^ n ≤ Real.exp (-(c * |t| ^ (θ * α))) := by
+  have hX (i : ℕ) : AEMeasurable (X i) P := (hident i).aemeasurable_fst
+  have hφ (n : ℕ) (t : ℝ) :
+      ‖charFun (P.map fun ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) t‖ =
+        ‖charFun (P.map (X 0)) (t / a n)‖ ^ n := by
+    simp_rw [div_eq_inv_mul _ (a n)]
+    rw [charFun_map_mul_comp (by fun_prop), Measure.norm_charFun_map_sub_const,
+      (hindep.restrict _).charFun_map_fun_finsetSum_eq_prod fun i _ ↦ hX i]
+    simp [fun i ↦ (hident i).map_eq]
+  have h (t : ℝ) : Tendsto (fun x : ℕ × ℝ ↦ ‖charFun (P.map (X 0)) (x.2 / a x.1)‖ ^ x.1)
+      (atTop ×ˢ 𝓝 t) (𝓝 ‖charFun ν t‖) := by
+    have := (tendsto_charFun_apply_of_tendsto (hconv.tendsto.comp tendsto_fst)
+      (tendsto_snd (f := atTop) (g := 𝓝 t))).norm
+    simpa [hφ] using this
+  exact exists_norm_charFun_pow_le_exp_of_tendsto h hν hθ
+
+end TauCeti

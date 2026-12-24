@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.ConstantTerm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.AdelicIwasawa
@@ -56,6 +57,11 @@ strong approximation (`TauCeti.IsotropicSplitting.apply_adelicUnipotent_mul_eq`)
 * `TauCeti.IsotropicSplitting.apply_ofFinite_eq_apply_one`: `f` has the value `f 1` at the finite
   points.
 * `TauCeti.IsotropicSplitting.apply_eq_apply_one`: `f` is constant.
+* `TauCeti.IsotropicSplitting.constantTerm_eq_apply_adelicLevi`: for complex valued `f`, right
+  invariance at `S` alone makes the constant term of `f` along any splitting equal to `f` at the
+  Levi points.
+* `TauCeti.IsotropicSplitting.apply_eq_apply_one_of_constantTerm`: the same constancy, with the
+  torus hypothesis on the constant term of `f` along `D` instead of on `f`.
 
 ## References
 
@@ -70,7 +76,10 @@ Adapted from `New.Exchange.IsAutFunction.apply_closurePart_levi_eq_apply_one` an
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). There `f` is complex valued and the invariance
 under unipotent elements is used for all splittings of `V` over `V₀`; here only `D` and `D.swap`
-are used, and `f` has values in any Hausdorff space.
+are used, and `f` has values in any Hausdorff space. The two results on constant terms follow
+the last step of `New.Exchange.thetaLarge_eq_apply_one_of_even_rank` in
+`src/New/Determinant/Exchange/LargeTriple.lean` of the same repository and commit, where a theta
+integral that is invariant under the unipotent radical is shown to equal its constant term.
 -/
 
 public section
@@ -199,6 +208,49 @@ theorem apply_eq_apply_one {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h
   congrFun ((V.denseRange_mul_ofFinite ∅).equalizer hf.continuous continuous_const
     (funext fun ⟨γ, h⟩ ↦ (hf.rationalPoint_mul γ.property _).trans
       (D.apply_ofFinite_eq_apply_one hS hSne hf hfS hft hfK h₄ h₇ h))) g
+
+end IsotropicSplitting
+
+/-! ### Constancy from the constant term -/
+
+namespace IsotropicSplitting
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+  {n n₀ : Type*} [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀] {s : n → ℤˣ}
+  {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
+  {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace ⁻¹' S = S) (hSne : S.Nonempty)
+  {f : adelicUnitaryGroup E s → ℂ} (hf : V.IsAutomorphicFunction f)
+  (hfS : ∀ h ∈ finiteAdelicUnitaryGroup.supportedOn E n S, ∀ g,
+    f (g * adelicUnitaryGroup.ofFinite E s h) = f g) {j : Eˣ} (hj : star (j : E) = -j)
+
+include hS hSne hf hfS
+
+/-- **A function that is right invariant at `S` equals its constant terms.** Let `f` be automorphic
+for `V` and right invariant under the finite points supported on a nonempty conjugation-stable set
+`S` of places. Then its constant term along every splitting `D` has at each Levi point the value of
+`f` there, since `f` is left invariant under the adelic unipotent elements of `D`. -/
+theorem constantTerm_eq_apply_adelicLevi {p : Type*} [Fintype p] [DecidableEq p]
+    (D : IsotropicSplitting V.gram V₀.gram p)
+    (x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × adelicUnitaryGroup E s₀) :
+    D.constantTerm hj f x = f (D.adelicLevi x) :=
+  D.constantTerm_eq_apply_adelicLevi_of_forall hj
+    (D.apply_adelicUnipotent_mul_eq hj hS hSne hf.continuous
+      (fun _ hγ ↦ hf.rationalPoint_mul hγ) hfS) x
+
+/-- **Constancy from the constant term.** Let the CM field `E` contain a primitive fourth and a
+primitive seventh root of unity, and let `D` split a hyperbolic plane off `V` with complement `V₀`.
+Let `f` be automorphic for `V`, and right invariant under the finite points supported on a nonempty
+conjugation-stable set `S` of places and under the elements of `K₀` trivial on `S`. If the constant
+term of `f` along `D` at `m(t, g₀)` does not depend on `t ∈ GL_1(𝔸)`, then `f` is constant. -/
+theorem apply_eq_apply_one_of_constantTerm (D : IsotropicSplitting V.gram V₀.gram Unit)
+    (hfK : ∀ k ∈ integralAdelicUnitaryGroup E n ⊓ finiteAdelicUnitaryGroup.supportedOn E n Sᶜ,
+      ∀ g, f (g * adelicUnitaryGroup.ofFinite E s k) = f g)
+    (h_ct : ∀ (t : GL Unit (InfiniteAdeleRing E) × GL Unit 𝔸ᶠ[E]) (g₀ : adelicUnitaryGroup E s₀),
+      D.constantTerm hj f (t, g₀) = D.constantTerm hj f (1, g₀))
+    {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
+    (g : adelicUnitaryGroup E s) : f g = f 1 := by
+  refine D.apply_eq_apply_one hS hSne hf hfS (fun t g₀ ↦ ?_) hfK h₄ h₇ g
+  simpa only [constantTerm_eq_apply_adelicLevi hS hSne hf hfS hj] using h_ct t g₀
 
 end IsotropicSplitting
 

@@ -80,7 +80,7 @@ theorem isNondegenerateCriticalSubmanifold_scalar_comp (hφ'' : iteratedDeriv 2 
       ((hgi s ▸ hφ).differentiableAt two_ne_zero)).2 (.inl ?_)
     rwa [hgi s]
   · -- The kernel of the critical Hessian is `ker dg`, the tangent space of the hypersurface.
-    rw [ker_criticalHessian_scalar_comp_of_deriv_eq_zero (hg s) (hreg s) (hgi s ▸ hφ)
+    rw [ker_criticalHessian_scalar_comp_of_deriv_eq_zero (hg s) (hgi s ▸ hφ)
       (by rwa [hgi s]) (by rwa [hgi s])] at hv
     rw [← i.tangentRange_eq_ker_mfderiv s hn (.of_forall hgi) (hreg s)
       (by rwa [finrank_self])] at hv

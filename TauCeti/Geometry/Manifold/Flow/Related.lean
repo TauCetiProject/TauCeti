@@ -27,6 +27,15 @@ coincide (`MDifferentiable.maximalIntegralCurveInterval_eq_of_isProperMap`). Hen
 domain of `X` is the preimage of that of `Y`, the flows intertwine at every time, and
 completeness lifts from `Y` to `X` (`MDifferentiable.isCompleteVectorField_of_isProperMap`).
 
+Naturality is also local. A map that is differentiable at the points of a trajectory segment of
+a `C¹` field `X` and relates `X` to a `C¹` field `Y` there carries this segment to the trajectory
+segment of `Y` of the same length, which is therefore defined
+(`TauCeti.mem_flowDomain_and_apply_flowOf`). This rests on the fact that an integral curve of a
+`C¹` field on a closed time segment is a trajectory of its maximal flow
+(`IsMIntegralCurveOn.mem_flowDomain_and_flowOf_eq`): by uniqueness the trajectory follows the
+curve while it is defined, so it stays in a compact set and cannot escape before the end. This
+is how a time map of one flow that preserves a second field commutes with the flow of that field.
+
 The proofs use `IsMIntegralCurveOn.map_of_mfderiv_eq` and the witness and uniqueness
 characterizations of `maximalIntegralCurve`.
 
@@ -161,3 +170,35 @@ theorem isCompleteVectorField_of_isProperMap (hf : MDifferentiable I I' f) (hfp 
     hYc.maximalIntegralCurveInterval_eq_univ]
 
 end MDifferentiable
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
+  [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M']
+  {f : M → M'} {X : (x : M) → TangentSpace I x} {Y : (y : M') → TangentSpace I' y}
+
+/-- **Local naturality of maximal flows.** Let `X` and `Y` be `C¹` fields, with `Y` on a manifold
+modelled on a complete space, and let `φ` and `ψ` be their maximal flows. If `φₜ x` is defined and
+`f` is differentiable at every point `φ_τ x` with `τ ∈ [[0, t]]` and relates `X` to `Y` there, then
+`ψₜ (f x)` is defined and `f (φₜ x) = ψₜ (f x)`. -/
+theorem mem_flowDomain_and_apply_flowOf
+    (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
+    (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M'))) {t : ℝ} {x : M}
+    (ht : (t, x) ∈ flowDomain X)
+    (hf : ∀ τ ∈ uIcc 0 t, MDifferentiableAt I I' f (flowOf X τ x))
+    (hXY : ∀ τ ∈ uIcc 0 t,
+      mfderiv I I' f (flowOf X τ x) (X (flowOf X τ x)) = Y (f (flowOf X τ x))) :
+    (t, f x) ∈ flowDomain Y ∧ f (flowOf X t x) = flowOf Y t (f x) := by
+  -- The image under `f` of the trajectory segment is an integral curve of `Y` on `[[0, t]]`.
+  have h := (((isMIntegralCurveOn_flowOf hX x).mono (uIcc_subset_setOf_mem_flowDomain ht)
+      ).map_of_mfderiv_eq hf hXY).mem_flowDomain_and_flowOf_eq hY
+    (by rw [comp_apply, flowOf_zero])
+  exact ⟨h.1, h.2.symm⟩
+
+end TauCeti

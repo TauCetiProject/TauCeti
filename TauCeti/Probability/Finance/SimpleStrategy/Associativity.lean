@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Finance.SimpleStrategy.Refinement
+import TauCeti.Algebra.Order.Interval.Increment
 
 /-!
 # Associativity of elementary integration
@@ -57,14 +58,6 @@ theorem simpleHolding_mul_eq_sum (t : ι) (ω : Ω) :
   refine sum_congr rfl fun j _ ↦ sum_congr rfl fun i _ ↦ ?_
   rw [← Set.inter_indicator_mul, Set.Ioc_inter_Ioc, max_comm, min_comm]
 
-private theorem clipped_increment_increment (f : ι → ℝ) {l u c d : ι}
-    (hlu : l ≤ u) (hcd : c ≤ d) (t : ι) :
-    (f (min u (min d t)) - f (min l (min d t))) -
-        (f (min u (min c t)) - f (min l (min c t))) =
-      if max l c ≤ min u d then
-        f (min (min u d) t) - f (min (max l c) t) else 0 := by
-  grind
-
 /-- Integrating one simple strategy against another's gains gives positions
 `b j * a i` on the intersections `(max (τ i) (ρ j), min (τ (i+1)) (ρ (j+1))]`.
 Disjoint intervals contribute zero; an intersection reduced to a point also has
@@ -84,9 +77,9 @@ theorem simpleGains_simpleGains_eq_sum (hτ : MonotoneOn τ (Set.Iic n))
   refine sum_congr rfl fun j hj ↦ sum_congr rfl fun i hi ↦ ?_
   have hi := mem_range.mp hi
   have hj := mem_range.mp hj
-  have h := clipped_increment_increment (fun u ↦ X u ω)
-    (hτ hi.le hi (Nat.le_succ i)) (hρ hj.le hj (Nat.le_succ j)) t
-  rw [← mul_sub, h]
+  have h := apply_min_sub_apply_min_sub_apply_min_sub_apply_min (fun u ↦ X (min u t) ω)
+    (hτ hi.le hi (Nat.le_succ i)) (hρ hj.le hj (Nat.le_succ j))
+  rw [← mul_sub, ← min_assoc, ← min_assoc, ← min_assoc, ← min_assoc, h]
   split_ifs <;> ring
 
 /-- On one trading grid, substitution multiplies the two positions interval by

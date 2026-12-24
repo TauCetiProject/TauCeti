@@ -33,6 +33,9 @@ Mayer–Vietoris axiom.
 
 ## Main results
 
+* `CategoryTheory.ObjectProperty.prop_totalComplex_of_shifted_columns` needs the property only
+  on the shifted columns and closure under isomorphisms and extensions split in each degree at
+  each object of the diagram.
 * `CategoryTheory.ObjectProperty.prop_totalComplex`: the total complex of a diagram of double
   complexes with finitely many nonzero columns satisfying such a property satisfies it.
 
@@ -51,74 +54,74 @@ namespace CategoryTheory.ObjectProperty
 section Total
 
 variable {J C : Type*} [Category* J] [Category* C] [Abelian C]
-  (P : ObjectProperty (J ⥤ CochainComplex C ℤ)) [P.IsClosedUnderIsomorphisms] [P.ContainsZero]
-  [P.IsClosedUnderExtensions]
-  (hshift : ∀ F (n : ℤ), P F → P (F ⋙ shiftFunctor (CochainComplex C ℤ) n))
-include hshift
+  (P : ObjectProperty (J ⥤ CochainComplex C ℤ)) [P.IsClosedUnderIsomorphisms]
 
-omit [P.ContainsZero] [P.IsClosedUnderExtensions] in
-/-- A diagram of double complexes concentrated in the column `c`, which satisfies `P`, has a total
-complex satisfying `P`: the column shifted by `-c`. -/
-private theorem prop_totalComplex_of_isZero
-    (F : J ⥤ HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ))
-    [∀ j, (F.obj j).HasTotal (ComplexShape.up ℤ)] (c : ℤ)
-    (hF : ∀ j p, p ≠ c → IsZero ((F.obj j).X p))
-    (hc : P (F ⋙ HomologicalComplex.eval _ _ c)) :
-    P (F.totalComplex (ComplexShape.up ℤ)) :=
-  P.prop_of_iso (F.shiftIsoTotalComplexOfIsZero c hF) (hshift _ (-c) hc)
-
-/-- `prop_totalComplex` for the columns `[a, a + k]`, by induction on `k`. -/
-private theorem prop_totalComplex_aux (k : ℕ) :
-    ∀ (a : ℤ) (F : J ⥤ HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ))
-      [∀ j, (F.obj j).HasTotal (ComplexShape.up ℤ)],
-      (∀ j p, p < a ∨ a + k < p → IsZero ((F.obj j).X p)) →
-      (∀ p, P (F ⋙ HomologicalComplex.eval _ _ p)) →
-      P (F.totalComplex (ComplexShape.up ℤ)) := by
-  induction k with
+/-- Suppose `P` is closed under isomorphisms and short exact extensions split in each degree
+at each object of `J`. For a diagram supported on columns `[a, a + k]`, it suffices that each
+column `p` in that interval satisfy `P` after shifting by `-p` for the total to satisfy `P`. -/
+theorem prop_totalComplex_of_shifted_columns
+    (he : ∀ {S : ShortComplex (J ⥤ CochainComplex C ℤ)}, S.ShortExact →
+      (∀ j n, IsSplitMono ((S.f.app j).f n)) → P S.X₁ → P S.X₃ → P S.X₂)
+    (k : ℕ) (a : ℤ) (F : J ⥤ HomologicalComplex₂ C (.up ℤ) (.up ℤ))
+    (hF : ∀ j p, p < a ∨ a + k < p → IsZero ((F.obj j).X p))
+    (hcol : ∀ p, a ≤ p → p ≤ a + k →
+      P ((F ⋙ HomologicalComplex.eval _ _ p) ⋙ shiftFunctor _ (-p))) :
+    P (@Functor.totalComplex _ _ _ _ _ _ _ _ _ (.up ℤ) _ _ _ F
+      (fun j ↦ HomologicalComplex₂.hasTotal_of_isZero_X _ a (a + k) (hF j))) := by
+  induction k generalizing a F with
   | zero =>
-    intro a F _ hF hcol
-    exact prop_totalComplex_of_isZero P hshift F a (fun j p hp ↦ hF j p (by omega)) (hcol a)
+    have : ∀ j, (F.obj j).HasTotal (.up ℤ) := fun j ↦
+      HomologicalComplex₂.hasTotal_of_isZero_X _ _ _ (hF j)
+    exact P.prop_of_iso (F.shiftIsoTotalComplexOfIsZero a fun j p _ ↦ hF j p (by omega))
+      (hcol a le_rfl (by omega))
   | succ k ih =>
-    intro a F _ hF hcol
     -- Split off the column `a` by the short exact sequence `σ^{≥ a + 1} F ⟶ F ⟶ σ^{≤ a} F`.
-    set S : ShortComplex (J ⥤ HomologicalComplex₂ C (.up ℤ) (.up ℤ)) :=
-      F.stupidTruncShortComplex a with hS
-    -- `S.X₁.obj j`, `S.X₃.obj j` are truncations of `F.obj j` (`stupidTruncShortComplex_X₁`)
-    have h₁ : ∀ j p, p < a + 1 ∨ a + 1 + k < p → IsZero ((S.X₁.obj j).X p) := fun j p hp ↦
-      CochainComplex.isZero_stupidTrunc_embeddingUpIntGE_X_of_isZero (F.obj j) (a + 1)
+    let S : ShortComplex (J ⥤ HomologicalComplex₂ C (.up ℤ) (.up ℤ)) :=
+      F.stupidTruncShortComplex a
+    have h₁ : ∀ j p, p < a + 1 ∨ a + 1 + k < p → IsZero ((S.X₁.obj j).X p) := fun j p hp ↦ by
+      dsimp only [S, Functor.stupidTruncShortComplex_X₁, Functor.comp_obj,
+        ComplexShape.Embedding.stupidTruncFunctor_obj]
+      exact CochainComplex.isZero_stupidTrunc_embeddingUpIntGE_X_of_isZero (F.obj j) (a + 1)
         (a + 1 + k) (fun q hq ↦ hF j q (by omega)) hp
-    have h₃ : ∀ j p, p ≠ a → IsZero ((S.X₃.obj j).X p) := fun j p hp ↦
-      CochainComplex.isZero_stupidTrunc_embeddingUpIntLE_X_of_isZero (F.obj j) a a
+    have h₃ : ∀ j p, p ≠ a → IsZero ((S.X₃.obj j).X p) := fun j p hp ↦ by
+      dsimp only [S, Functor.stupidTruncShortComplex_X₃, Functor.comp_obj,
+        ComplexShape.Embedding.stupidTruncFunctor_obj]
+      exact CochainComplex.isZero_stupidTrunc_embeddingUpIntLE_X_of_isZero (F.obj j) a a
         (fun q hq ↦ hF j q (by omega)) (by omega)
     have : ∀ j, (S.X₁.obj j).HasTotal (ComplexShape.up ℤ) := fun j ↦
       HomologicalComplex₂.hasTotal_of_isZero_X _ (a + 1) (a + 1 + k) (h₁ j)
-    have : ∀ j, (S.X₂.obj j).HasTotal (ComplexShape.up ℤ) := fun j ↦
-      inferInstanceAs ((F.obj j).HasTotal _)
+    have : ∀ j, (S.X₂.obj j).HasTotal (ComplexShape.up ℤ) := fun j ↦ by
+      dsimp only [S, Functor.stupidTruncShortComplex_X₂]
+      exact HomologicalComplex₂.hasTotal_of_isZero_X _ _ _ (hF j)
     have : ∀ j, (S.X₃.obj j).HasTotal (ComplexShape.up ℤ) := fun j ↦
       HomologicalComplex₂.hasTotal_of_isZero_X _ a a fun p hp ↦ h₃ j p (by omega)
-    -- The columns `p ≥ a + 1` of `σ^{≥ a + 1} F` are those of `F`, the others vanish.
-    have hcol₁ (p : ℤ) : P (S.X₁ ⋙ HomologicalComplex.eval _ _ p) := by
-      by_cases hp : a + 1 ≤ p
-      · have : ∀ j, IsIso ((Functor.whiskerRight S.f (HomologicalComplex.eval _ _ p)).app j) :=
-          fun j ↦ by
-            dsimp [S]
-            exact (F.obj j).isIso_ιStupidTrunc_f
-              (ComplexShape.embeddingUpIntGE (a + 1)) (i := (p - (a + 1)).toNat) (by simp; omega)
-        have := NatIso.isIso_of_isIso_app (Functor.whiskerRight S.f (HomologicalComplex.eval _ _ p))
-        exact P.prop_of_iso (asIso (Functor.whiskerRight S.f _)).symm (hcol p)
-      · exact P.prop_of_isZero (Functor.isZero _ fun j ↦ h₁ j p (by omega))
-    -- The column `a` of `σ^{≤ a} F` is that of `F`.
-    have hcol₃ : P (S.X₃ ⋙ HomologicalComplex.eval _ _ a) := by
-      have : ∀ j, IsIso ((Functor.whiskerRight S.g (HomologicalComplex.eval _ _ a)).app j) :=
+    let σ (j : J) (p q : ℤ) : (((S.map ((evaluation J _).obj j)).map
+        (HomologicalComplex.eval _ _ p)).map (HomologicalComplex.eval C _ q)).Splitting := by
+      dsimp only [S, Functor.stupidTruncShortComplex_map_evaluation]
+      exact (CochainComplex.stupidTruncShortComplexSplitting (F.obj j) a p).map _
+    refine he (S.shortExact_totalComplex (.up ℤ) σ)
+      (fun j n ↦ HomologicalComplex₂.isSplitMono_total_map_f (.up ℤ) (S.f.app j) n
+        fun p q _ ↦ (σ j p q).isSplitMono_f)
+      (ih (a + 1) S.X₁ h₁ ?_) (P.prop_of_iso (S.X₃.shiftIsoTotalComplexOfIsZero a h₃) ?_)
+    · intro p hp hp'
+      have : ∀ j, IsIso ((Functor.whiskerRight S.f (HomologicalComplex.eval _ _ p)).app j) :=
+        fun j ↦ by
+          dsimp [S]
+          exact CochainComplex.isIso_ιStupidTrunc_embeddingUpIntGE_f (F.obj j) (a + 1) p hp
+      have := NatIso.isIso_of_isIso_app (Functor.whiskerRight S.f (HomologicalComplex.eval _ _ p))
+      exact P.prop_of_iso (Functor.isoWhiskerRight (asIso (Functor.whiskerRight S.f _)).symm _)
+        (hcol p (by omega) (by omega))
+    · have : ∀ j, IsIso ((Functor.whiskerRight S.g (HomologicalComplex.eval _ _ a)).app j) :=
         fun j ↦ by
           dsimp [S]
           exact (F.obj j).isIso_πStupidTrunc_f (ComplexShape.embeddingUpIntLE a) (i := 0) (by simp)
       have := NatIso.isIso_of_isIso_app (Functor.whiskerRight S.g (HomologicalComplex.eval _ _ a))
-      exact P.prop_of_iso (asIso (Functor.whiskerRight S.g _)) (hcol a)
-    refine P.prop_X₂_of_shortExact (S.shortExact_totalComplex (ComplexShape.up ℤ) fun j p q ↦ ?_)
-      (ih (a + 1) S.X₁ h₁ hcol₁) (prop_totalComplex_of_isZero P hshift S.X₃ a h₃ hcol₃)
-    rw [hS, Functor.stupidTruncShortComplex_map_evaluation]
-    exact (CochainComplex.stupidTruncShortComplexSplitting (F.obj j) a p).map _
+      exact P.prop_of_iso (Functor.isoWhiskerRight (asIso (Functor.whiskerRight S.g _)) _)
+        (hcol a le_rfl (by omega))
+
+variable [P.ContainsZero] [P.IsClosedUnderExtensions]
+  (hshift : ∀ F (n : ℤ), P F → P (F ⋙ shiftFunctor (CochainComplex C ℤ) n))
+include hshift
 
 /-- Let `P` be a property of diagrams of cochain complexes which is closed under isomorphisms and
 extensions, holds for the zero diagram, and is preserved by the shifts. Let `F` be a diagram of
@@ -128,13 +131,15 @@ cochain complexes `F_p = (F -).X p` whose adjacent maps compose to zero, and sup
 diagram of total complexes `j ↦ Tot (F j)`. -/
 theorem prop_totalComplex
     (F : J ⥤ HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ))
-    [∀ j, (F.obj j).HasTotal (ComplexShape.up ℤ)] (a b : ℤ)
+    (a b : ℤ)
     (hF : ∀ j p, p < a ∨ b < p → IsZero ((F.obj j).X p))
     (hcol : ∀ p, a ≤ p → p ≤ b → P (F ⋙ HomologicalComplex.eval _ _ p)) :
-    P (F.totalComplex (ComplexShape.up ℤ)) :=
-  prop_totalComplex_aux P hshift (b - a).toNat a F (fun j p hp ↦ hF j p (by omega)) fun p ↦
-    if hp : a ≤ p ∧ p ≤ b then hcol p hp.1 hp.2
-    else P.prop_of_isZero (Functor.isZero _ fun j ↦ hF j p (by omega))
+    P (@Functor.totalComplex _ _ _ _ _ _ _ _ _ (.up ℤ) _ _ _ F
+      (fun j ↦ HomologicalComplex₂.hasTotal_of_isZero_X _ a b (hF j))) :=
+  P.prop_totalComplex_of_shifted_columns (fun hS _ ↦ P.prop_X₂_of_shortExact hS)
+    (b - a).toNat a F (fun j p hp ↦ hF j p (by omega)) fun p hp _ ↦
+      hshift _ (-p) (if h : p ≤ b then hcol p hp h
+        else P.prop_of_isZero (Functor.isZero _ fun j ↦ hF j p (by omega)))
 
 end Total
 

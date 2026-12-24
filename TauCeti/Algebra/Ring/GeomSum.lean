@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Nat.ModEq
+import TauCeti.Algebra.BigOperators.Finset.Periodic
 
 /-!
 # Geometric sums in semirings and rings
@@ -50,6 +51,8 @@ and `[n]_x ∣ [n]_{x ^ c}` for `c` coprime to `n`.
 * `TauCeti.geom_sum_range_mul`: `[m n]_x = [m]_x [n]_{x ^ m}` in any semiring.
 * `TauCeti.geom_sum_eq_one_add_mul_of_pow_eq_zero`: if `x ^ n = 0`, then `S = 1 + x S` for
   `S = ∑_{i < n} x ^ i`, in any semiring.
+* `TauCeti.pow_mul_geom_sum_of_pow_eq_one`, `TauCeti.geom_sum_mul_pow_of_pow_eq_one`: if
+  `x ^ n = 1`, then `∑_{i < n} x ^ i` absorbs the powers of `x` on both sides, in any semiring.
 * `TauCeti.geom_sum_dvd_geom_sum_pow_sub`: `[m]_x` divides `[n]_{x ^ m} - n` in any ring.
 * `TauCeti.sq_geom_sum_dvd_geom_sum_range_mul_sub`: `[m]_x ^ 2` divides `[m n]_x - n [m]_x` in
   any ring.
@@ -57,6 +60,9 @@ and `[n]_x ∣ [n]_{x ^ c}` for `c` coprime to `n`.
   to `n`, in any ring.
 * `TauCeti.mul_pow_sub_one_dvd_pow_sub_one`: if `c ∣ ∑ i < l, x ^ i` and `∑ i < m, x ^ i` is a
   unit in a commutative ring, then `c * (x ^ m - 1) ∣ x ^ l - 1`.
+
+* `Units.pow_mul_sum_inv_pow_succ`: `t ^ n * ∑_{i < n} t⁻¹ ^ (i + 1) = ∑_{i < n} t ^ i` for a unit
+  `t` of any semiring.
 
 ## Provenance
 
@@ -110,6 +116,25 @@ theorem sum_range_pow_mul_sub_mul_pow {R : Type*} [Ring R] (x y : R) (n : ℕ) :
   rw [sum_congr rfl hterm, sum_range_sub (fun i ↦ x ^ i * y ^ (n - i))]
   simp
 
+/-! ### Geometric sums of a root of unity -/
+
+/-- If `x ^ n = 1`, then `∑ i < n, x ^ i` absorbs the powers of `x` on the left. -/
+theorem pow_mul_geom_sum_of_pow_eq_one {R : Type*} [Semiring R] {x : R} {n : ℕ} (hx : x ^ n = 1)
+    (k : ℕ) : x ^ k * ∑ i ∈ range n, x ^ i = ∑ i ∈ range n, x ^ i := by
+  have h : x * ∑ i ∈ range n, x ^ i = ∑ i ∈ range n, x ^ i :=
+    map_sum_range_eq_self_of_periodic (AddMonoidHom.mulLeft x) (fun i ↦ x ^ i) (by simp [hx])
+      fun i ↦ pow_succ' x i
+  induction k with
+  | zero => rw [pow_zero, one_mul]
+  | succ k ih => rw [pow_succ, mul_assoc, h, ih]
+
+/-- If `x ^ n = 1`, then `∑ i < n, x ^ i` absorbs the powers of `x` on the right. -/
+theorem geom_sum_mul_pow_of_pow_eq_one {R : Type*} [Semiring R] {x : R} {n : ℕ} (hx : x ^ n = 1)
+    (k : ℕ) : (∑ i ∈ range n, x ^ i) * x ^ k = ∑ i ∈ range n, x ^ i := by
+  have h : Commute (x ^ k) (∑ i ∈ range n, x ^ i) :=
+    Commute.sum_right _ _ _ fun i _ ↦ Commute.pow_pow_self x k i
+  rw [← h.eq, pow_mul_geom_sum_of_pow_eq_one hx]
+
 /-! ### Vanishing of geometric sums and cube roots of unity -/
 
 /-- In any semiring, if the `x`-integer `∑_{i < n} x ^ i` vanishes then `x ^ n = 1`. -/
@@ -123,14 +148,8 @@ theorem pow_eq_one_of_geom_sum_eq_zero {R : Type*} [Semiring R] {x : R} {n : ℕ
 `∑_{i < n} x ^ i` vanishes exactly when `x ^ n = 1`. -/
 theorem geom_sum_eq_zero_iff_pow_eq_one {R : Type*} [Semiring R] [IsRightCancelMulZero R] {x : R}
     (hx : x ≠ 1) (n : ℕ) : ∑ i ∈ range n, x ^ i = 0 ↔ x ^ n = 1 := by
-  refine ⟨pow_eq_one_of_geom_sum_eq_zero, fun h ↦ ?_⟩
-  cases n with
-  | zero => simp
-  | succ m =>
-    refine eq_zero_of_mul_eq_self_left hx ?_
-    rw [mul_sum]
-    simp_rw [← pow_succ']
-    rw [sum_range_succ, h, ← pow_zero x, ← sum_range_succ']
+  refine ⟨pow_eq_one_of_geom_sum_eq_zero, fun h ↦ eq_zero_of_mul_eq_self_left hx ?_⟩
+  simpa only [pow_one] using pow_mul_geom_sum_of_pow_eq_one h 1
 
 /-- In any semiring, a root `x` of `T² + T + 1` is a cube root of unity. -/
 theorem pow_three_eq_one_of_sq_add_add_one_eq_zero {R : Type*} [Semiring R] {x : R}
@@ -258,6 +277,16 @@ theorem geom_sum_dvd_geom_sum_pow_of_coprime {R : Type*} [Ring R] (x : R) {n c :
     exact dvd_mul_of_dvd_left
       ((Dvd.intro _ (geom_sum_mul x n)).trans (sub_one_dvd_pow_sub_one _ _)) _
   simpa [hperm] using dvd_add hdiff (dvd_refl (∑ i ∈ range n, x ^ i))
+
+/-- For a unit `t` of any semiring, multiplying `t⁻¹ + t⁻² + ⋯ + t⁻ⁿ` by `t ^ n` gives the geometric
+sum `1 + t + ⋯ + t ^ (n - 1)`. -/
+theorem _root_.Units.pow_mul_sum_inv_pow_succ {R : Type*} [Semiring R] (t : Rˣ) (n : ℕ) :
+    (t : R) ^ n * ∑ i ∈ range n, (↑t⁻¹ : R) ^ (i + 1) = ∑ i ∈ range n, (t : R) ^ i := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [sum_range_succ, mul_add, pow_mul_pow_eq_one (n + 1) t.mul_inv, pow_succ', mul_assoc, ih,
+      geom_sum_succ]
 
 /-- If `c` divides `∑ i < l, x ^ i` and `∑ i < m, x ^ i` is a unit, then
 `c * (x ^ m - 1) ∣ x ^ l - 1`. -/

@@ -21,7 +21,9 @@ Consequently, for a morphism of schemes `f : X ⟶ Spec R` that is a closed map,
 universally closed one, an open subset of `X` containing the inverse image of `V(J)`, the image
 of the base change `X ×_R (R ⧸ J) ⟶ X`, is all of `X`
 (`TauCeti.AlgebraicGeometry.eq_top_of_forall_pullback_fst_mem`). For a local ring `R` and `J`
-its maximal ideal, this inverse image is the closed fibre.
+its maximal ideal, this inverse image is the closed fibre. In the same way, for an arbitrary ring
+`R`, an open subset containing the fibres over all maximal ideals is all of `X`
+(`TauCeti.AlgebraicGeometry.eq_top_of_forall_isMaximal_pullback_fst_mem`).
 -/
 
 public section
@@ -53,5 +55,23 @@ theorem eq_top_of_forall_pullback_fst_mem {R : Type u} [CommRing R] {X : Scheme.
     rw [Scheme.Pullback.range_fst]
     exact hrange
   exact hxy.mem_open W.isOpen (hW z)
+
+/-- **An open set containing the closed fibres is everything.** Let `f : X ⟶ Spec R` be a closed
+map, for instance a universally closed morphism. An open subset of `X` containing the fibres of
+`f` over all maximal ideals of `R` is all of `X`. -/
+theorem eq_top_of_forall_isMaximal_pullback_fst_mem {R : Type u} [CommRing R] {X : Scheme.{u}}
+    (f : X ⟶ Spec (.of R)) (hf : IsClosedMap f) (W : X.Opens)
+    (hW : ∀ (m : Ideal R) [m.IsMaximal] (y),
+      Limits.pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap R m.ResidueField))) y ∈ W) :
+    W = ⊤ := by
+  refine eq_top_iff.2 fun x _ ↦ ?_
+  obtain ⟨m, hm, hle⟩ := (f x).asIdeal.exists_le_maximal (f x).isPrime.ne_top
+  obtain ⟨y, hxy, hy⟩ := hf.specializingMap
+    ((PrimeSpectrum.le_iff_specializes (f x) ⟨m, hm.isPrime⟩).1 hle)
+  obtain ⟨z, rfl⟩ : y ∈ Set.range (Limits.pullback.fst f
+      (Spec.map (CommRingCat.ofHom (algebraMap R m.ResidueField)))) := by
+    rw [Scheme.Pullback.range_fst]
+    exact (PrimeSpectrum.residueField_comap ⟨m, hm.isPrime⟩).ge hy
+  exact hxy.mem_open W.isOpen (hW m z)
 
 end TauCeti.AlgebraicGeometry

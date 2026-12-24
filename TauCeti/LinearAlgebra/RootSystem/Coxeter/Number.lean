@@ -379,7 +379,7 @@ theorem HasCartanType.orderOf_wordProd [Finite ι] [CharZero R] [IsDomain R] [P.
     {b : P.Base} {t : DynkinType} (h : HasCartanType P b t) (ht : t.Valid) {l : List b.support}
     (hnd : l.Nodup) (hall : ∀ i, i ∈ l) : orderOf (wordProd P b l) = t.coxeterNumber := by
   cases t with
-  | A n => exact Coxeter.orderOf_wordProd_of_hasCartanType_A (DynkinType.valid_A.mp ht) h hnd hall
+  | A n => exact Coxeter.orderOf_wordProd_of_hasCartanType_A h hnd hall
   | B n =>
     exact Coxeter.orderOf_wordProd_of_hasCartanType_B (by have := DynkinType.valid_B.mp ht; omega)
       h hnd hall
@@ -465,12 +465,8 @@ theorem HasCartanType.roots_charpoly_of_actsBy [DecidableEq ι] [CharZero R] [Is
         Complex.exp (2 * Real.pi * Complex.I * ((e : ℂ) / (t.coxeterNumber : ℂ)))) := by
   cases t with
   | A n => rw [Coxeter.roots_charpoly_of_hasCartanType_A_of_actsBy h hnd hall hW]; simp
-  | B n =>
-    rw [Coxeter.roots_charpoly_of_hasCartanType_B_of_actsBy
-      (by have := DynkinType.valid_B.mp ht; omega) h hnd hall hW]; simp
-  | C n =>
-    rw [Coxeter.roots_charpoly_of_hasCartanType_C_of_actsBy
-      (by have := DynkinType.valid_C.mp ht; omega) h hnd hall hW]; simp
+  | B n => rw [Coxeter.roots_charpoly_of_hasCartanType_B_of_actsBy h hnd hall hW]; simp
+  | C n => rw [Coxeter.roots_charpoly_of_hasCartanType_C_of_actsBy h hnd hall hW]; simp
   | D n =>
     have hn := DynkinType.valid_D.mp ht
     rw [Coxeter.roots_charpoly_of_hasCartanType_D_of_actsBy (by omega) h hnd hall hW]

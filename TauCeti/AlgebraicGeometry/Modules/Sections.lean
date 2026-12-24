@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 import TauCeti.CategoryTheory.Thin
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 
@@ -55,9 +56,10 @@ and so are the morphisms `𝒪_X ⟶ M` out of the structure sheaf (`Scheme.Modu
 The morphism out of a free module defined by a family of global sections sends the generators to
 these sections (`Scheme.Modules.app_freeHomEquiv_symm_freeSection`).
 Over an open `V`, the image of a morphism `φ : F ⟶ M` is closed under taking spans
-(`Scheme.Modules.Hom.exists_app_eq_of_mem_span`). On an irreducible scheme, a morphism which is
-injective on sections near the generic point, out of a module whose restriction maps to opens
-containing the generic point are injective, is a monomorphism
+(`Scheme.Modules.Hom.exists_app_eq_of_mem_span`), and a morphism killing a set of sections kills
+its span (`Scheme.Modules.Hom.app_eq_zero_of_mem_span`). On an irreducible scheme, a morphism
+which is injective on sections near the generic point, out of a module whose restriction maps to
+opens containing the generic point are injective, is a monomorphism
 (`Scheme.Modules.Hom.mono_of_injective_app_of_genericPoint_mem`).
 -/
 
@@ -617,6 +619,15 @@ theorem Hom.exists_app_eq_of_mem_span {F M : X.Modules} (φ : F ⟶ M) {V : X.Op
     (hy : y ∈ Submodule.span Γ(X, V) s) : ∃ z, φ.app V z = y :=
   (Submodule.span_le (p := LinearMap.range (φ.val.app (op V)).hom)).mpr hs hy
 
+/-- A morphism of `𝒪_X`-modules which kills a set of sections over an open `V` kills its
+`Γ(V, 𝒪_X)`-span. -/
+theorem Hom.app_eq_zero_of_mem_span {F M : X.Modules} (φ : F ⟶ M) {V : X.Opens}
+    {s : Set Γ(F, V)} (hs : ∀ x ∈ s, φ.app V x = 0) {y : Γ(F, V)}
+    (hy : y ∈ Submodule.span Γ(X, V) s) : φ.app V y = 0 := by
+  have h := LinearMap.eqOn_span (f := φ.appₗ V) (g := 0)
+    (fun x hx ↦ by rw [Hom.appₗ_apply, hs x hx, LinearMap.zero_apply]) hy
+  rwa [Hom.appₗ_apply, LinearMap.zero_apply] at h
+
 end Span
 
 section EqToHom
@@ -703,6 +714,15 @@ lemma unitHomEquivTop_symm_val_app (t : Γ(M, ⊤)) (U : X.Opens) (r : Γ(X, U))
     dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
     ((M.unitHomEquivTop.symm t).val.app (op U) r = r • M.presheaf.map U.leTop.op t) :=
   (rfl)
+
+/-- The morphism from the structure sheaf defined by a global section is an isomorphism
+if scalar multiplication by its restriction is bijective on every open. -/
+theorem isIso_unitHomEquivTop_symm_of_bijective (s : Γ(M, ⊤))
+    (h : ∀ U : X.Opens, Function.Bijective fun r : Γ(X, U) ↦ r • M.presheaf.map U.leTop.op s) :
+    IsIso (M.unitHomEquivTop.symm s) := by
+  exact TauCeti.SheafOfModules.isIso_unitHomEquiv_symm (M.sectionsEquivTop.symm s) fun W ↦ by
+    rw [PresheafOfModules.sections.eval, sectionsEquivTop_symm_val]
+    exact h W.unop
 
 /-- Composing a morphism `𝒪_X ⟶ M` with `p : M ⟶ N` applies `p` to the corresponding global
 section. -/
