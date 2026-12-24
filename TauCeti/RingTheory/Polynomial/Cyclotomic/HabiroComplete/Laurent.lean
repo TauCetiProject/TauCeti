@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.CompletedBaseChange
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.HabiroComplete.RestrictScalars
+import TauCeti.CategoryTheory.Equivalence.Trans
 
 /-!
 # Habiro-complete objects over polynomials and over Laurent polynomials
@@ -85,16 +86,9 @@ theorem habiroCompleteEquivalenceLaurent_unitIso_hom_app_hom
       ((completedBaseChangeAtAdj (toLaurent : R[X] →+* R[T;T⁻¹])
         (map_toLaurent_xPowSubOneSubmonoid R).ge).unit.app
           ((ObjectProperty.ιOfLE (habiroComplete_eq_derivedCompleteAt R).le).obj M)).hom := by
-  simp only [habiroCompleteEquivalenceLaurent, ObjectProperty.ιOfLE, Functor.id_obj,
-    Functor.comp_obj, Equivalence.trans_functor, Equivalence.trans_inverse,
-    ObjectProperty.fullSubcategoryCongr_functor, ObjectProperty.fullSubcategoryCongr_inverse,
-    Equivalence.trans_unitIso, ObjectProperty.fullSubcategoryCongr_unitIso,
-    Functor.isoWhiskerRight_trans, Iso.trans_assoc, Iso.refl_trans, Iso.trans_hom,
-    Functor.isoWhiskerRight_hom, Iso.symm_hom, Functor.isoWhiskerLeft_hom, NatTrans.comp_app,
-    Functor.whiskerRight_app, Functor.rightUnitor_inv_app, ObjectProperty.FullSubcategory.id_hom,
-    Functor.whiskerLeft_app, Functor.associator_inv_app, Functor.associator_hom_app,
-    Category.comp_id, ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
-    Category.id_comp, ObjectProperty.ι_obj]
+  refine (congrArg InducedCategory.Hom.hom (Equivalence.trans_unit_app _ _ M)).trans ?_
+  -- The unit of `fullSubcategoryCongr` is the identity by definition.
+  refine (Category.id_comp _).trans ?_
   -- `toLaurent` is by definition the structure map `algebraMap R[X] R[T;T⁻¹]`.
   exact congrArg InducedCategory.Hom.hom
     (derivedCompleteAtEquivalence_unitIso_hom_app (B := R[T;T⁻¹]) (.powers (X : R[X])) _ _ _)
@@ -108,15 +102,10 @@ theorem habiroCompleteEquivalenceLaurent_counitIso_hom_app
     (habiroCompleteEquivalenceLaurent.{w, w'} R).counitIso.hom.app N =
       (completedBaseChangeAtAdj (toLaurent : R[X] →+* R[T;T⁻¹])
         (map_toLaurent_xPowSubOneSubmonoid R).ge).counit.app N := by
-  simp only [habiroCompleteEquivalenceLaurent, Equivalence.trans_counitIso, Iso.trans_hom,
-    NatTrans.comp_app]
-  simp only [ObjectProperty.ιOfLE, Functor.id_obj, Functor.comp_obj, Equivalence.trans_functor,
-    Equivalence.trans_inverse, ObjectProperty.fullSubcategoryCongr_functor,
-    ObjectProperty.fullSubcategoryCongr_inverse, ObjectProperty.fullSubcategoryCongr_counitIso,
-    Functor.isoWhiskerLeft_refl, Iso.refl_trans, Functor.isoWhiskerRight_trans, Iso.trans_hom,
-    Iso.symm_hom, Functor.isoWhiskerRight_hom, NatTrans.comp_app, Functor.whiskerRight_app,
-    Functor.associator_inv_app, Functor.associator_hom_app, CategoryTheory.Functor.map_id,
-    Functor.rightUnitor_hom_app, Category.comp_id, Category.id_comp]
+  refine (Equivalence.trans_counit_app _ _ N).trans ?_
+  -- The counit of `fullSubcategoryCongr` is the identity by definition.
+  refine (congrArg (· ≫ _) (CategoryTheory.Functor.map_id _ _)).trans ?_
+  refine (Category.id_comp _).trans ?_
   -- `toLaurent` is by definition the structure map `algebraMap R[X] R[T;T⁻¹]`.
   exact derivedCompleteAtEquivalence_counitIso_hom_app (B := R[T;T⁻¹]) (.powers (X : R[X])) _ _ N
 

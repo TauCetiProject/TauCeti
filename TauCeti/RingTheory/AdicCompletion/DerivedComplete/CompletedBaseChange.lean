@@ -32,13 +32,13 @@ we deduce that completed base change
 * sends the completion of `A` to the completion of `B`
   (`TauCeti.completedBaseChangeAtReflectorSelfIso`);
 * along the identity is the identity (`TauCeti.completedBaseChangeAtId`);
-* along a composite `A → B → C` is the composite of the completed base changes
-  (`TauCeti.completedBaseChangeAtComp`).
+* along a composite `A → B → C` is the composite of the completed base changes, for a multiplicative
+  subset of `C` contained in the image of `T` (`TauCeti.completedBaseChangeAtComp`).
 
-If `B` is the localization of `A` at a multiplicative subset `U` whose elements act invertibly on
-every derived `S`-complete object, then completed base change and restriction of scalars are inverse
-equivalences (`TauCeti.derivedCompleteAtEquivalence`): the derived complete objects over `A` and
-over `B` are the same.
+If `T = f(S)` and `B` is the localization of `A` at a multiplicative subset `U` whose elements act
+invertibly on every derived `S`-complete object, then completed base change and restriction of
+scalars are inverse equivalences (`TauCeti.derivedCompleteAtEquivalence`): the derived `S`-complete
+objects over `A` and the derived `T`-complete objects over `B` are the same.
 
 ## References
 
@@ -172,9 +172,11 @@ theorem completedBaseChangeAtId_hom_app (S : Submonoid A)
 variable (f : A →+* B) (g : B →+* C) (S : Submonoid A) {T : Submonoid B} {W : Submonoid C}
   (h : W ≤ T.map g)
 
-/-- **Completed base changes compose.** Completed base change along `A → B → C` is completed base
-change along `A → B` followed by completed base change along `B → C`: completing `M ⊗^L_A B` before
-the second base change makes no difference. -/
+/-- **Completed base changes compose.** Let `S`, `T` and `W` be multiplicative subsets of `A`, `B`
+and `C`, with `W` contained in the image of `T` under `g`. Completed base change along `A → B → C`
+from `S` to `W` is completed base change along `f : A → B` from `S` to `T` followed by completed
+base change along `g : B → C` from `T` to `W`: completing `M ⊗^L_A B` at `T` before the second base
+change makes no difference. -/
 def completedBaseChangeAtComp :
     completedBaseChangeAt.{w, w''} (g.comp f) S W ≅
       completedBaseChangeAt.{w, w'} f S T ⋙ completedBaseChangeAt.{w', w''} g T W :=
@@ -203,9 +205,10 @@ variable [Algebra A B] (U : Submonoid A) [IsLocalization U B] {S : Submonoid A} 
     derivedCompleteAt S M → ∀ s ∈ U, IsIso (s • 𝟙 M))
 
 include U hU in
-/-- Let `B` be the localization of `A` at `U`. If every element of `U` acts invertibly on every
-derived `S`-complete object of `D(A)`, then restriction of scalars from the derived complete objects
-of `D(B)` to those of `D(A)` is an equivalence. -/
+/-- Let `B` be the localization of `A` at `U` and `T` the image of `S` in `B`. If every element of
+`U` acts invertibly on every derived `S`-complete object of `D(A)`, then restriction of scalars from
+the derived `T`-complete objects of `D(B)` to the derived `S`-complete objects of `D(A)` is an
+equivalence. -/
 theorem isEquivalence_restrictScalarsDerivedCompleteAt :
     (restrictScalarsDerivedCompleteAt.{w, w'} (algebraMap A B) h.ge).IsEquivalence := by
   have := IsLocalization.flat B U
@@ -217,11 +220,12 @@ theorem isEquivalence_restrictScalarsDerivedCompleteAt :
       ((derivedCompleteAt S).prop_of_iso e.symm M.property)⟩, ⟨ObjectProperty.isoMk _ e⟩⟩⟩
   exact {}
 
-/-- **Derived complete objects over a localization.** Let `B` be the localization of `A` at `U`. If
-every element of `U` acts invertibly on every derived `S`-complete object of `D(A)`, then completed
-base change and restriction of scalars are inverse equivalences between the derived complete objects
-of `D(A)` and of `D(B)`. It is exposed because its unit and counit, which are those of
-`completedBaseChangeAtAdj`, have the expected types only after unfolding it. -/
+/-- **Derived complete objects over a localization.** Let `B` be the localization of `A` at `U` and
+`T` the image of `S` in `B`. If every element of `U` acts invertibly on every derived `S`-complete
+object of `D(A)`, then completed base change and restriction of scalars are inverse equivalences
+between the derived `S`-complete objects of `D(A)` and the derived `T`-complete objects of `D(B)`.
+It is exposed because its unit and counit, which are those of `completedBaseChangeAtAdj`, have the
+expected types only after unfolding it. -/
 @[expose]
 def derivedCompleteAtEquivalence :
     (derivedCompleteAt.{w} S).FullSubcategory ≌ (derivedCompleteAt.{w'} T).FullSubcategory :=
