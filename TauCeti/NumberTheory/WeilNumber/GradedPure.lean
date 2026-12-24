@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Filtration.Basic
+public import TauCeti.NumberTheory.WeilNumber.Mixed
 public import TauCeti.NumberTheory.WeilNumber.Pure
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Grading
+public import TauCeti.LinearAlgebra.Eigenspace.Weight.Filtration
+import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.Prod
 import TauCeti.NumberTheory.WeilNumber.WeightDecomposition
 
@@ -49,6 +52,11 @@ the graded pieces of the monodromy filtration.
   degree `0`, purity on the graded pieces is purity.
 * `TauCeti.IsGradedPure.unique`: on a nonzero space, for a filtration running from `0` to
   everything, the weight is unique.
+* `TauCeti.IsGradedPure.isMixed`: for such a filtration, an endomorphism that is pure on the graded
+  pieces is mixed.
+* `TauCeti.IsGradedPure.eq_weightFiltration`: if the generalized eigenspaces span, for instance over
+  an algebraically closed field, then an increasing filtration running from `0` to everything with
+  pure graded pieces is the filtration by the weights of the generalized eigenspaces.
 * `TauCeti.isGradedPure_conj_iff`: purity on the graded pieces is invariant under conjugation by a
   linear equivalence carrying the filtration along.
 * `TauCeti.isGradedPure_prodMap_iff`: a product of endomorphisms is pure on the graded pieces of
@@ -141,6 +149,90 @@ theorem IsGradedPure.unique [Nontrivial V] {w' : ℤ} (h : IsGradedPure q w F φ
     exact top_ne_bot (eq_bot_iff.2 (hb ▸ ha ▸ hanti hab))
   have := (h.isPure c).unique (h'.isPure c)
   omega
+
+/-- An endomorphism that is pure on the graded pieces of a filtration running from `0` to everything
+is mixed. -/
+theorem IsGradedPure.isMixed (h : IsGradedPure q w F φ) {a b : ℤ} (hab : a ≤ b) (ha : F a = ⊥)
+    (hb : F b = ⊤) : IsMixed q φ := by
+  have key : IsMixed q (φ.restrict (h.le_comap b)) := by
+    clear hb
+    induction b, hab using Int.leInduction with
+    | base =>
+      have : Subsingleton (F a) := by
+        rw [ha]
+        infer_instance
+      exact isMixed_of_subsingleton
+    | succ b _ ih =>
+      -- `F (b + 1)` is an extension of its graded piece by a subspace of `F b`.
+      let N := (F (b + 1 - 1)).comap (F (b + 1)).subtype
+      have hNb (x : N) : (x : V) ∈ F b := by simpa [N] using x.property
+      have hN : N ≤ N.comap (φ.restrict (h.le_comap (b + 1))) := fun x hx ↦ h.le_comap _ hx
+      let i : N →ₗ[K] F b := LinearMap.codRestrict (F b) ((F (b + 1)).subtype ∘ₗ N.subtype) hNb
+      have hi : Function.Injective i := (LinearMap.injective_codRestrict_iff _).mpr
+        ((F (b + 1)).injective_subtype.comp N.injective_subtype)
+      exact (isMixed_iff_of_exact N.injective_subtype N.mkQ_surjective
+        (LinearMap.exact_subtype_mkQ N) (F₁ := (φ.restrict (h.le_comap (b + 1))).restrict hN)
+        (LinearMap.ext fun _ ↦ rfl)
+        (LinearMap.ext fun x ↦ (GradedPiece.map_mk φ h.le_comap (b + 1) x).symm)).mpr
+        ⟨ih.of_injective hi (LinearMap.ext fun _ ↦ rfl), (h.isPure (b + 1)).isMixed⟩
+  exact key.of_surjective (π := (F b).subtype)
+    (LinearMap.range_eq_top.mp ((F b).range_subtype.trans hb)) (LinearMap.ext fun _ ↦ rfl)
+
+section WeightFiltration
+
+/-- On `F a`, the generalized eigenvectors of a graded-pure endomorphism whose eigenvalue is not a
+Weil number of weight `w + a` lie in `F (a - 1)`. -/
+private theorem IsGradedPure.maxGenEigenspace_inf_le (h : IsGradedPure q w F φ) {a : ℤ} {μ : K}
+    (hμ : ¬IsWeilNumber q (w + a) μ) : φ.maxGenEigenspace μ ⊓ F a ≤ F (a - 1) := by
+  rintro x ⟨hx, hxa⟩
+  have hbot : Module.End.maxGenEigenspace (GradedPiece.map φ h.le_comap a) μ = ⊥ := by
+    by_contra hne
+    exact hμ ((h.isPure a).isWeilNumber_of_hasEigenvalue
+      (Module.End.maxGenEigenspace_ne_bot_iff.mp hne))
+  have hx' : (⟨x, hxa⟩ : F a) ∈ Module.End.maxGenEigenspace (φ.restrict (h.le_comap a)) μ := by
+    rw [Module.End.maxGenEigenspace, Module.End.genEigenspace_restrict]
+    exact hx
+  have hmk := Module.End.map_genEigenspace_le (g := GradedPiece.map φ h.le_comap a)
+    (f := φ.restrict (h.le_comap a)) ((F (a - 1)).comap (F a).subtype).mkQ
+    (LinearMap.ext fun y ↦ GradedPiece.map_mk φ h.le_comap a y) μ ⊤ (Submodule.mem_map_of_mem hx')
+  exact (Submodule.Subquotient.mk_eq_zero_iff _).mp (hbot.le hmk)
+
+/-- On `F b`, the generalized eigenvectors of a graded-pure endomorphism whose eigenvalue is not a
+Weil number of any weight `w + d` with `a < d ≤ b` lie in `F a`. -/
+theorem IsGradedPure.maxGenEigenspace_inf_le_of_le (h : IsGradedPure q w F φ) {μ : K} {a b : ℤ}
+    (hab : a ≤ b) (hμ : ∀ d, a < d → d ≤ b → ¬IsWeilNumber q (w + d) μ) :
+    φ.maxGenEigenspace μ ⊓ F b ≤ F a := by
+  induction b, hab using Int.leInduction with
+  | base => exact inf_le_right
+  | succ b hb ih =>
+    refine le_trans (le_inf inf_le_left ?_) (ih fun d hd hdb ↦ hμ d hd (by omega))
+    simpa using h.maxGenEigenspace_inf_le (hμ (b + 1) (by omega) le_rfl)
+
+/-- **A filtration with pure graded pieces is the weight filtration.** Let the generalized
+eigenspaces of `φ` span, as they do over an algebraically closed field, and let `φ` be pure of
+weight `w` on the graded pieces of an increasing filtration `F` running from `0` to everything.
+Then `F a` is the sum of the generalized eigenspaces of `φ` for the eigenvalues of weight at most
+`w + a`. In particular `F` is determined by `φ` and `w`. -/
+theorem IsGradedPure.eq_weightFiltration (h : IsGradedPure q w F φ)
+    (hφ : ⨆ μ, φ.maxGenEigenspace μ = ⊤) (hF : Monotone F) {a₀ b₀ : ℤ} (ha₀ : F a₀ = ⊥)
+    (hb₀ : F b₀ = ⊤) (a : ℤ) :
+    F a = φ.weightFiltration (weilWeight q) (w + a) := by
+  refine le_antisymm ?_ (Module.End.weightFiltration_le_iff.mpr fun μ hμ x hx ↦ ?_)
+  · rw [Submodule.eq_iSup_inf_genEigenspace ⊤ (h.le_comap a) hφ]
+    refine iSup_le fun μ ↦ ?_
+    by_cases hμ : weilWeight q μ ≤ w + a
+    · exact inf_le_right.trans (Module.End.maxGenEigenspace_le_weightFiltration hμ)
+    · -- The weight of `μ` exceeds `w + a`, so generalized eigenvectors in `F a` descend to `0`.
+      have hle := h.maxGenEigenspace_inf_le_of_le (min_le_left a a₀) fun d _ hd hW ↦
+        hμ (by rw [hW.weilWeight_eq]; omega)
+      rw [inf_comm]
+      exact hle.trans ((hF (min_le_right a a₀)).trans (ha₀.le.trans bot_le))
+  · refine h.maxGenEigenspace_inf_le_of_le (le_max_left a b₀) (fun d hd _ hW ↦ ?_)
+      ⟨hx, hF (le_max_right a b₀) (hb₀ ▸ Submodule.mem_top)⟩
+    rw [hW.weilWeight_eq] at hμ
+    omega
+
+end WeightFiltration
 
 section Conj
 
