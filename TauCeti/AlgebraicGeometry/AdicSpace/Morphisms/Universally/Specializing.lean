@@ -37,11 +37,15 @@ is closed exactly when it is specializing
 (`TauCeti.AdicSpace.QuasiCompact.isClosedMap_iff_specializingMap`). Hence every quasi-compact base
 change of a universally specializing morphism along an adic morphism from a locally stably sheafy
 adic space is a closed map
-(`TauCeti.AdicSpace.UniversallySpecializing.isClosedMap_of_isPullback`). This is the topological
-input of Huber's comparison of proper morphisms with quasi-compact partially proper ones (Huber
-1996, Lemma 1.3.4). Universal specialization is the specialization-lifting clause of partial
-properness (Huber 1996, Definition 1.3.3(ii)), and over analytic adic spaces it has a valuative
-characterisation (Huber 1996, Proposition 1.3.8).
+(`TauCeti.AdicSpace.UniversallySpecializing.isClosedMap_of_isPullback`). Since quasi-compactness
+is stable under these base changes (`TauCeti.AdicSpace.QuasiCompact.of_isPullback`), a
+quasi-compact universally specializing morphism is universally closed, so for quasi-compact
+morphisms the two notions agree
+(`TauCeti.AdicSpace.QuasiCompact.universallyClosed_iff_universallySpecializing`). This is the
+comparison behind Huber's characterisation of proper morphisms as the quasi-compact partially
+proper ones (Huber 1996, Lemma 1.3.4). Universal specialization is the specialization-lifting
+clause of partial properness (Huber 1996, Definition 1.3.3(ii)), and over analytic adic spaces it
+has a valuative characterisation (Huber 1996, Proposition 1.3.8).
 
 ## Main definitions
 
@@ -73,6 +77,9 @@ characterisation (Huber 1996, Proposition 1.3.8).
   universally specializing morphism along adic morphisms from locally stably sheafy spaces are
   closed maps, and so is the morphism itself when it is quasi-compact and its target is locally
   stably sheafy.
+* `TauCeti.AdicSpace.UniversallySpecializing.universallyClosed`,
+  `TauCeti.AdicSpace.QuasiCompact.universallyClosed_iff_universallySpecializing`: a quasi-compact
+  morphism is universally closed exactly when it is universally specializing.
 
 ## References
 
@@ -325,5 +332,23 @@ map of `f` is closed. -/
 theorem UniversallySpecializing.isClosedMap {f : X ⟶ Y} (hf : UniversallySpecializing f)
     (hY : Y.IsLocallyStablySheafy) (hqc : QuasiCompact f) : IsClosedMap f.hom.base :=
   (hqc.isClosedMap_iff_specializingMap hf.isAdic).mpr (hf.specializingMap hY)
+
+/-- **A quasi-compact universally specializing morphism is universally closed**, the key step of
+Huber 1996, Lemma 1.3.4: the base changes tested by universal closedness are again quasi-compact
+(`TauCeti.AdicSpace.QuasiCompact.of_isPullback`), and a quasi-compact base change of a universally
+specializing morphism is a closed map. -/
+theorem UniversallySpecializing.universallyClosed {f : X ⟶ Y} (hf : UniversallySpecializing f)
+    (hqc : QuasiCompact f) : UniversallyClosed f :=
+  (universallyClosed_iff_forall_isPullback f).mpr ⟨hf.locallyOfWeaklyFiniteType,
+    fun _ _ _ _ _ hs hg hY' ↦ hf.isClosedMap_of_isPullback hs hg hY'
+      (hqc.of_isPullback hs hf.locallyOfWeaklyFiniteType hg hY')⟩
+
+/-- **Universal closedness of quasi-compact morphisms is universal specialization** (Huber 1996,
+§1.3, proof of Lemma 1.3.4): a quasi-compact morphism of adic spaces is universally closed if and
+only if it is universally specializing. This is the adic analogue of Mathlib's
+`AlgebraicGeometry.universallyClosed_eq_universallySpecializing` for schemes. -/
+theorem QuasiCompact.universallyClosed_iff_universallySpecializing {f : X ⟶ Y}
+    (hqc : QuasiCompact f) : UniversallyClosed f ↔ UniversallySpecializing f :=
+  ⟨UniversallyClosed.universallySpecializing, fun hf ↦ hf.universallyClosed hqc⟩
 
 end TauCeti.AdicSpace
