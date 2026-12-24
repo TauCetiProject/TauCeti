@@ -169,7 +169,7 @@ theorem exists_enorm_integral_schrodingerPropagator_neg_le_of_endpoint {r' : ℝ
   · -- `F(s) = S(s) (S(-s) F(s))` is integrable, since `S(s)` is unitary.
     have hF : Integrable F := (integrable_phasePropagator_apply_iff laplacianSymbol
       continuous_neg.aestronglyMeasurable).1 hSF
-    refine enorm_integral_le_sqrt_mul_of_enorm_integral_inner_le (𝕜 := ℂ) hSF ?_
+    refine enorm_integral_le_sqrt_mul_of_enorm_integral_inner_le (𝕜 := ℂ) ?_
     have h := hC Set.univ MeasurableSet.univ F F hF hF
     simp_rw [inner_schrodingerPropagator_sub_apply, Measure.restrict_univ] at h
     exact h

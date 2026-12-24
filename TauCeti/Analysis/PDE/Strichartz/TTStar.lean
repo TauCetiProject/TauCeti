@@ -255,14 +255,19 @@ theorem integrable_adjoint_apply {U : ℝ → H →L[𝕜] Lp E 2 μ} {M : ℝ�
 
 variable [NormedSpace ℝ H]
 
-omit [CompleteSpace E] in
+omit [CompleteSpace E] [CompleteSpace H] in
 /-- **`TT*` for a time integral.** For an integrable `u : ℝ → H`, `‖∫ u‖²` is the integral of the
 pairings `⟪u(s), u(t)⟫` over the plane, so a bound `|∫∫ ⟪u(s), u(t)⟫ ds dt| ≤ C a²` gives
-`‖∫ u‖ ≤ √C a`. -/
-theorem enorm_integral_le_sqrt_mul_of_enorm_integral_inner_le {u : ℝ → H} (hu : Integrable u)
-    {C : ℝ≥0} {a : ℝ≥0∞}
+`‖∫ u‖ ≤ √C a`. If `u` is not integrable or `H` is not complete, `∫ u` is `0` by convention. -/
+theorem enorm_integral_le_sqrt_mul_of_enorm_integral_inner_le {u : ℝ → H} {C : ℝ≥0} {a : ℝ≥0∞}
     (h : ‖∫ z, ⟪u z.1, u z.2⟫_𝕜 ∂(volume.prod volume)‖ₑ ≤ C * a * a) :
     ‖∫ t, u t‖ₑ ≤ NNReal.sqrt C * a := by
+  by_cases hH : CompleteSpace H
+  swap
+  · simp [integral_of_not_completeSpace hH]
+  by_cases hu : Integrable u
+  swap
+  · simp [integral_undef hu]
   have hsq : ‖∫ t, u t‖ₑ ^ (2 : ℝ) ≤ C * a * a := by
     calc ‖∫ t, u t‖ₑ ^ (2 : ℝ) = ‖⟪∫ s, u s, ∫ t, u t⟫_𝕜‖ₑ := by
           rw [inner_self_eq_norm_sq_to_K, eNorm_pow, ← ENNReal.rpow_natCast]
@@ -305,7 +310,7 @@ theorem exists_enorm_integral_adjoint_le {p q : ℝ≥0} (hq : 2 < q) (hpq : p.H
     norm_num
   -- `TT*`, with `A ^ (1 / 2) a` in place of `a`.
   rw [mul_assoc]
-  refine enorm_integral_le_sqrt_mul_of_enorm_integral_inner_le (𝕜 := 𝕜) hUF ?_
+  refine enorm_integral_le_sqrt_mul_of_enorm_integral_inner_le (𝕜 := 𝕜) ?_
   calc _ ≤ ∫⁻ z, ‖⟪((U z.1)†) (F z.1), ((U z.2)†) (F z.2)⟫_𝕜‖ₑ ∂(volume.prod volume) :=
         eNorm_integral_le_lintegral_eNorm _
     _ = ∫⁻ s, ∫⁻ t, ‖⟪((U s)†) (F s), ((U t)†) (F t)⟫_𝕜‖ₑ :=
