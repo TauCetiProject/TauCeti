@@ -11,6 +11,7 @@ public import TauCeti.Statistics.Learning.Risk.Basic
 
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 import TauCeti.Analysis.Convex.Separation
+import TauCeti.Combinatorics.Optimization.QuadraticBinary.Exp
 import TauCeti.MeasureTheory.Measure.Support
 
 /-!
@@ -89,12 +90,10 @@ instance (x : κ → E) : IsFiniteMeasure (logisticBaseMeasure x) := by
   rw [logisticBaseMeasure_def]
   infer_instance
 
-instance (x : κ → E) : NeZero (logisticBaseMeasure x) := by
-  refine ⟨fun h ↦ ?_⟩
-  have h0 := congrArg (· univ) h
-  simp only [logisticBaseMeasure_def, Measure.map_apply (measurable_sum_cond x) MeasurableSet.univ,
-    preimage_univ, Measure.count_univ] at h0
-  simp at h0
+instance (x : κ → E) : NeZero (logisticBaseMeasure x) :=
+  ⟨by
+    rw [logisticBaseMeasure_def]
+    exact (Measure.map_ne_zero_iff (measurable_sum_cond x).aemeasurable).2 (NeZero.ne _)⟩
 
 variable [TopologicalSpace E] [T1Space E] [BorelSpace E]
 
@@ -151,13 +150,11 @@ theorem logPartition_logisticBaseMeasure (x : κ → E) (w : E) :
     logPartition (logisticBaseMeasure x) id w = ∑ i, log (1 + exp ⟪w, x i⟫) := by
   classical
   rw [logisticBaseMeasure_def, logPartition_map (measurable_sum_cond x).aemeasurable,
-    logPartition_def, integral_count, ← log_prod fun i _ ↦ by positivity]
-  congr 1
-  have h (i : κ) : 1 + exp ⟪w, x i⟫ = ∑ b : Bool, exp (cond b ⟪w, x i⟫ 0) := by
-    simp [add_comm]
-  simp_rw [h, Fintype.prod_sum, inner_sum, ← exp_sum]
-  refine Fintype.sum_congr _ _ fun s ↦ congrArg exp (Fintype.sum_congr _ _ fun i ↦ ?_)
-  cases s i <;> simp
+    logPartition_def, integral_count, ← log_prod fun i _ ↦ by positivity,
+    ← sum_exp_sum_bit_mul fun i ↦ ⟪w, x i⟫]
+  refine congrArg log (Fintype.sum_congr _ _ fun s ↦ congrArg exp ?_)
+  rw [inner_sum]
+  exact Fintype.sum_congr _ _ fun i ↦ by cases h : s i <;> simp [h]
 
 /-- **The logistic log-likelihood is an exponential-family log likelihood.** For a labelled sample
 `zᵢ = (xᵢ, bᵢ)` and the observation `t = ∑ i, [bᵢ] xᵢ`, the log likelihood
