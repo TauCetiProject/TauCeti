@@ -74,6 +74,8 @@ with integral coefficients, follows from metric completeness.
   `TauCeti.NormedRing.IsTate.isTateRing`: comparison with the topological notions.
 * `TauCeti.NormedRing.PseudoUniformizer.ofAlgebraMap`: small nonzero scalars of a normed field
   are multiplicative pseudo-uniformisers of norm-one algebras.
+* `TauCeti.NormedRing.PseudoUniformizer.mem_span_toUnitClosedBall_iff`: `ϖ R°` is the closed ball
+  of radius `‖ϖ‖`.
 * `TauCeti.NormedRing.PseudoUniformizer.mem_span_toUnitClosedBall_pow_iff`: `(ϖ R°) ^ n` is the
   closed ball of radius `‖ϖ‖ ^ n` in `R°`.
 * `TauCeti.NormedRing.PseudoUniformizer.isAdic_span_toUnitClosedBall` and
@@ -333,6 +335,12 @@ theorem coe_unit_ofAlgebraMap {K A : Type*} [NormedField K] [SeminormedRing A]
     [NormedAlgebra K A] [NormOneClass A] {c : K} (hc : c ≠ 0) (hc1 : ‖c‖ < 1) :
     (((ofAlgebraMap hc hc1 : PseudoUniformizer A).unit : Aˣ) : A) = algebraMap K A c := (rfl)
 
+/-- The unit of `ofAlgebraMap hc hc1` has the norm of `c`. -/
+theorem norm_unit_ofAlgebraMap {K A : Type*} [NormedField K] [SeminormedRing A]
+    [NormedAlgebra K A] [NormOneClass A] {c : K} (hc : c ≠ 0) (hc1 : ‖c‖ < 1) :
+    ‖(((ofAlgebraMap hc hc1 : PseudoUniformizer A).unit : Aˣ) : A)‖ = ‖c‖ := by
+  simp
+
 section SpectralSeminorm
 
 variable {R : Type*} [SeminormedCommRing R] (ϖ : PseudoUniformizer R)
@@ -383,6 +391,12 @@ theorem mem_span_toUnitClosedBall_pow_iff (n : ℕ) {x : Subring.unitClosedBall 
     · rw [← zpow_natCast, ← zpow_neg, hpow, zpow_neg, zpow_natCast]
       exact inv_mul_le_one_of_le₀ hx (by positivity)
     · rw [smul_eq_mul, ← Units.val_pow_eq_pow_val, Units.mul_inv_cancel_left]
+
+/-- An element of the closed unit ball `R°` lies in `ϖ R°` exactly when its norm is at most
+`‖ϖ‖`. -/
+theorem mem_span_toUnitClosedBall_iff {x : Subring.unitClosedBall R} :
+    x ∈ Ideal.span {ϖ.toUnitClosedBall} ↔ ‖(x : R)‖ ≤ ‖(ϖ.unit : R)‖ := by
+  simpa using ϖ.mem_span_toUnitClosedBall_pow_iff 1 (x := x)
 
 /-- **The closed unit ball is `ϖ`-adic**: its norm topology is the `ϖ R°`-adic topology. -/
 theorem isAdic_span_toUnitClosedBall : IsAdic (Ideal.span {ϖ.toUnitClosedBall}) :=

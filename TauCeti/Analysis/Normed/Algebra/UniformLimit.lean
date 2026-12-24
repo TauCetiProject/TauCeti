@@ -98,11 +98,16 @@ theorem mem_uniformLimit {a : lp A ∞} :
     a ∈ uniformLimit φ ↔ ∀ ⦃i j : ι⦄ (h : i ≤ j), φ h (a j) = a i := Iff.rfl
 
 variable (φ) in
+/-- The underlying set of the uniform limit is the set of compatible bounded families. -/
+theorem coe_uniformLimit :
+    (uniformLimit φ : Set (lp A ∞)) = {a | ∀ ⦃i j : ι⦄ (h : i ≤ j), φ h (a j) = a i} :=
+  Set.ext fun _ ↦ mem_uniformLimit
+
+variable (φ) in
 /-- The uniform limit is closed in the algebra of bounded families. -/
 theorem isClosed_uniformLimit : IsClosed (uniformLimit φ : Set (lp A ∞)) := by
   have hc (i : ι) : Continuous fun a : lp A ∞ ↦ a i := (lp.lipschitzWith_one_eval ∞ i).continuous
-  change IsClosed {a : lp A ∞ | ∀ i j (h : i ≤ j), φ h (a j) = a i}
-  rw [Set.ofPred_forall]
+  rw [coe_uniformLimit, Set.ofPred_forall]
   exact isClosed_iInter fun i ↦
     isClosed_forall₂_eq (fun j h ↦ (φ h).continuous.comp (hc j)) fun _ _ ↦ hc i
 
@@ -132,7 +137,7 @@ theorem ext {a b : uniformLimit φ} (h : ∀ i, proj φ i a = proj φ i b) : a =
 /-- The projections are compatible with the transition maps. -/
 @[simp]
 theorem apply_proj {i j : ι} (h : i ≤ j) (a : uniformLimit φ) : φ h (proj φ j a) = proj φ i a :=
-  a.property h
+  mem_uniformLimit.mp a.property h
 
 /-- The projections are compatible with the transition maps. -/
 @[simp]
@@ -140,24 +145,28 @@ theorem comp_proj {i j : ι} (h : i ≤ j) : (φ h).comp (proj φ j) = proj φ i
   ContinuousAlgHom.ext (apply_proj h)
 
 /-- The norm of the uniform limit is the supremum of the norms of the components. -/
-theorem norm_eq_ciSup (a : uniformLimit φ) : ‖a‖ = ⨆ i, ‖proj φ i a‖ :=
-  lp.norm_eq_ciSup (a : lp A ∞)
+theorem norm_eq_ciSup (a : uniformLimit φ) : ‖a‖ = ⨆ i, ‖proj φ i a‖ := by
+  simpa only [AddSubgroupClass.coe_norm, coe_apply] using lp.norm_eq_ciSup (a : lp A ∞)
 
 /-- The projections are contractive. -/
-theorem norm_proj_le (i : ι) (a : uniformLimit φ) : ‖proj φ i a‖ ≤ ‖a‖ :=
-  lp.norm_apply_le_norm ENNReal.top_ne_zero (a : lp A ∞) i
+theorem norm_proj_le (i : ι) (a : uniformLimit φ) : ‖proj φ i a‖ ≤ ‖a‖ := by
+  simpa only [AddSubgroupClass.coe_norm, coe_apply] using
+    lp.norm_apply_le_norm ENNReal.top_ne_zero (a : lp A ∞) i
 
 /-- An element of the uniform limit has norm at most `C ≥ 0` exactly when each component has. -/
 theorem norm_le_iff {C : ℝ} (hC : 0 ≤ C) {a : uniformLimit φ} :
     ‖a‖ ≤ C ↔ ∀ i, ‖proj φ i a‖ ≤ C :=
-  ⟨fun h i ↦ (norm_proj_le i a).trans h, lp.norm_le_of_forall_le (f := (a : lp A ∞)) hC⟩
+  ⟨fun h i ↦ (norm_proj_le i a).trans h, fun h ↦ by
+    rw [AddSubgroupClass.coe_norm]
+    exact lp.norm_le_of_forall_le hC fun i ↦ by simpa only [coe_apply] using h i⟩
 
 variable (φ) in
 /-- The norm of the uniform limit is power-multiplicative if the norm of each algebra of the system
 is. -/
 theorem isPowMul_norm (hA : ∀ i, IsPowMul (norm : A i → ℝ)) :
-    IsPowMul (norm : uniformLimit φ → ℝ) :=
-  fun a _ hn ↦ lp.isPowMul_norm_infty hA (a : lp A ∞) hn
+    IsPowMul (norm : uniformLimit φ → ℝ) := fun a _ hn ↦ by
+  simpa only [AddSubgroupClass.coe_norm, SubmonoidClass.coe_pow] using
+    lp.isPowMul_norm_infty hA (a : lp A ∞) hn
 
 /-- A family `x` is an element of the uniform limit of norm at most `C ≥ 0` exactly when it is
 compatible and each component has norm at most `C`. If the transition maps are contractive, they
@@ -172,8 +181,11 @@ theorem exists_norm_le_and_proj_eq_iff {C : ℝ} (hC : 0 ≤ C) {x : ∀ i, A i}
     exact ⟨fun _ _ h ↦ apply_proj h a, (norm_le_iff hC).mp ha⟩
   · rintro ⟨hx, hxC⟩
     let b : lp A ∞ := ⟨x, memℓp_infty ⟨C, Set.forall_mem_range.mpr hxC⟩⟩
-    have hb : b ∈ uniformLimit φ := hx
-    exact ⟨⟨b, hb⟩, (norm_le_iff hC).mpr fun i ↦ (proj_mk b hb i).symm ▸ hxC i, proj_mk b hb⟩
+    have hbx (i : ι) : b i = x i := rfl
+    have hb : b ∈ uniformLimit φ := mem_uniformLimit.mpr fun _ _ h ↦ by
+      simpa only [hbx] using hx h
+    exact ⟨⟨b, hb⟩, (norm_le_iff hC).mpr fun i ↦ by simpa [hbx] using hxC i,
+      fun i ↦ by simp [hbx]⟩
 
 section Lift
 
@@ -187,13 +199,14 @@ def lift (f : ∀ i, B →A[𝕜] A i) (hf : ∀ ⦃i j : ι⦄ (h : i ≤ j), (
       memℓp_infty (by
         obtain ⟨C, hC⟩ := hb
         exact ⟨C * ‖b‖, Set.forall_mem_range.mpr fun i ↦ hC i b⟩)).codRestrict
-    (uniformLimit φ) fun b _ _ h ↦ by simpa using DFunLike.congr_fun (hf h) b
+    (uniformLimit φ) fun b ↦ mem_uniformLimit.mpr fun _ _ h ↦ by
+      simpa using DFunLike.congr_fun (hf h) b
   cont := by
     obtain ⟨C, hC⟩ := hb
     refine AddMonoidHomClass.continuous_of_bound (AlgHom.codRestrict _ _ _) (max C 0) fun b ↦ ?_
-    exact lp.norm_le_of_forall_le (by positivity) fun i ↦
-      (congrArg norm (lp.piAlgHom_apply _ _ b i)).trans_le <| (hC i b).trans <|
-        mul_le_mul_of_nonneg_right (le_max_left C 0) (norm_nonneg b)
+    refine (norm_le_iff (by positivity)).mpr fun i ↦ ?_
+    rw [← coe_apply, AlgHom.coe_codRestrict, lp.piAlgHom_apply]
+    exact (hC i b).trans <| mul_le_mul_of_nonneg_right (le_max_left C 0) (norm_nonneg b)
 
 variable (f : ∀ i, B →A[𝕜] A i) (hf : ∀ ⦃i j : ι⦄ (h : i ≤ j), (φ h).comp (f j) = f i)
   (hb : ∃ C : ℝ, ∀ i b, ‖f i b‖ ≤ C * ‖b‖)
@@ -412,14 +425,6 @@ variable {A : ι → Type*} [∀ i, NormedCommRing (A i)] [∀ i, NormOneClass (
   [∀ i, NormedAlgebra 𝕜 (A i)] [∀ i, IsUltrametricDist (A i)]
   {φ : ∀ ⦃i j : ι⦄, i ≤ j → A j →A[𝕜] A i} {ϖ : 𝕜} (hϖ : ϖ ≠ 0) (hϖ1 : ‖ϖ‖ < 1)
 
-/-- Divisibility by a scalar `ϖ` in the closed unit ball is a bound of the norm. -/
-private theorem mem_span_toUnitClosedBall_iff_norm_le {R : Type*} [NormedCommRing R]
-    [NormOneClass R] [NormedAlgebra 𝕜 R] [IsUltrametricDist R] {a : Subring.unitClosedBall R} :
-    a ∈ Ideal.span {(PseudoUniformizer.ofAlgebraMap (A := R) hϖ hϖ1).toUnitClosedBall} ↔
-      ‖(a : R)‖ ≤ ‖ϖ‖ := by
-  simpa using
-    (PseudoUniformizer.ofAlgebraMap (A := R) hϖ hϖ1).mem_span_toUnitClosedBall_pow_iff 1 (x := a)
-
 section Limit
 
 variable (hφ : ∀ ⦃i j : ι⦄ (h : i ≤ j) (a : A j), ‖φ h a‖ ≤ ‖a‖)
@@ -432,8 +437,11 @@ def unitClosedBallQuotientTransition {i j : ι} (h : i ≤ j) :
       Subring.unitClosedBall (A i) ⧸ Ideal.span
         {(PseudoUniformizer.ofAlgebraMap (A := A i) hϖ hϖ1).toUnitClosedBall} :=
   Ideal.quotientMap _ (unitClosedBallTransition φ hφ h) fun a ha ↦ by
-    rw [Ideal.mem_comap, mem_span_toUnitClosedBall_iff_norm_le, coe_unitClosedBallTransition]
-    exact (hφ h a).trans ((mem_span_toUnitClosedBall_iff_norm_le hϖ hϖ1).mp ha)
+    rw [PseudoUniformizer.mem_span_toUnitClosedBall_iff,
+      PseudoUniformizer.norm_unit_ofAlgebraMap] at ha
+    rw [Ideal.mem_comap, PseudoUniformizer.mem_span_toUnitClosedBall_iff,
+      PseudoUniformizer.norm_unit_ofAlgebraMap, coe_unitClosedBallTransition]
+    exact (hφ h a).trans ha
 
 @[simp]
 theorem unitClosedBallQuotientTransition_mk {i j : ι} (h : i ≤ j)
@@ -458,8 +466,8 @@ theorem mem_unitClosedBallQuotientLimit {x : ∀ i, Subring.unitClosedBall (A i)
       {(PseudoUniformizer.ofAlgebraMap (A := A i) hϖ hϖ1).toUnitClosedBall}} :
     x ∈ unitClosedBallQuotientLimit φ hϖ hϖ1 hφ ↔
       ∀ ⦃i j : ι⦄ (h : i ≤ j), unitClosedBallQuotientTransition φ hϖ hϖ1 hφ h (x j) = x i := by
-  simp only [unitClosedBallQuotientLimit, Subring.mem_iInf]
-  rfl
+  simp only [unitClosedBallQuotientLimit, Subring.mem_iInf, RingHom.mem_eqLocus,
+    RingHom.comp_apply, Pi.evalRingHom_apply]
 
 end Limit
 
@@ -472,7 +480,8 @@ theorem mem_span_toUnitClosedBall_iff {a : Subring.unitClosedBall (uniformLimit 
         {(PseudoUniformizer.ofAlgebraMap (A := uniformLimit φ) hϖ hϖ1).toUnitClosedBall} ↔
       ∀ i, unitClosedBallProj φ i a ∈
         Ideal.span {(PseudoUniformizer.ofAlgebraMap (A := A i) hϖ hϖ1).toUnitClosedBall} := by
-  simp only [mem_span_toUnitClosedBall_iff_norm_le, coe_unitClosedBallProj]
+  simp only [PseudoUniformizer.mem_span_toUnitClosedBall_iff,
+    PseudoUniformizer.norm_unit_ofAlgebraMap, coe_unitClosedBallProj]
   exact norm_le_iff (norm_nonneg ϖ)
 
 variable (φ) in
