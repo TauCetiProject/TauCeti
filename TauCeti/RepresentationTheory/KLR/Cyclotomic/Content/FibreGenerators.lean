@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.CoefficientGrading
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.HomogeneousFibre
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.HomogeneousFibre.Grading
@@ -15,7 +16,8 @@ import TauCeti.Algebra.Module.GradedModule.Span
 # Lifting generators from the homogeneous cyclotomic fibre
 
 A homogeneous element of the universal homogeneous cyclotomic block admits a lift of the
-same total degree in the universal filtered block. Any such lifts of a generating family
+same total degree in the universal filtered block. The total-degree pieces give an internal
+grading over the homogeneous coefficients. Any such lifts of a generating family
 generate the filtered block over the filtered coefficient ring, by graded Nakayama.
 This supplies the surjectivity argument for obtaining the filtered family by scalar
 extension from its homogeneous fibre.
@@ -56,6 +58,31 @@ private local instance : Fact ((Parameters.universalFiltered A).IsHomogeneousOve
 private local instance : Fact (Parameters.universalHomogeneous A).IsHomogeneous :=
   ⟨Parameters.isHomogeneous_universalHomogeneous A⟩
 
+/-- The total-degree grading of the universal filtered block as a module over the
+homogeneous coefficients, which act in degree zero. -/
+def contentTotalInternalGrading : InternalGrading H M ℤ where
+  piece d :=
+    { (F d).toAddSubmonoid with
+      smul_mem' := fun c z hz => by
+        have hc := SetLike.algebraMap_mem_graded (FilteredCoefficients.integerGradedPiece A) c
+        have h := SetLike.GradedSMul.smul_mem (A := FilteredCoefficients.integerGradedPiece A)
+          (B := F) hc hz
+        rwa [vadd_eq_add, zero_add, IsScalarTower.algebraMap_smul 𝔅 c z] at h }
+  isInternal := isInternal_contentTotalGradedPiece _ _ _ ν
+
+/-- The internal grading over homogeneous coefficients has the usual total-degree pieces. -/
+@[simp]
+theorem mem_contentTotalInternalGrading_piece {d : ℤ} {x : M} :
+    x ∈ (contentTotalInternalGrading A n Λ ν).piece d ↔ x ∈ F d :=
+  Iff.rfl
+
+/-- A filtered coefficient of degree `i` raises the degree in the internal grading by `i`. -/
+instance :
+    SetLike.GradedSMul (FilteredCoefficients.integerGradedPiece A)
+      (contentTotalInternalGrading A n Λ ν).piece where
+  smul_mem i d _ _ hc hz :=
+    SetLike.GradedSMul.smul_mem (B := F) (i := i) (j := d) hc hz
+
 /-- Every homogeneous element in the fibre of a fixed-content cyclotomic block has a lift of
 the same total degree in the universal filtered block. -/
 theorem exists_mem_contentTotalGradedPiece_contentHomogeneousFiberEquiv_mk_eq
@@ -69,24 +96,18 @@ theorem exists_mem_contentTotalGradedPiece_contentHomogeneousFiberEquiv_mk_eq
   rw [LinearEquiv.symm_apply_apply, ← contentHomogeneousFiberEquiv_symm_compress_map, hzy,
     IsIdempotentElem.compress_val]
 
-private theorem sup_positiveIdeal_smul_top_eq_top_of_span_fibre {ι : Type*}
+private theorem sup_positiveIdeal_smul_top_eq_top_of_span_fiber {ι : Type*}
     (x : ι → M)
     (hspan : Submodule.span H (Set.range fun i =>
       contentHomogeneousFiberEquiv A n Λ ν (Submodule.Quotient.mk (x i))) = ⊤) :
     (L).restrictScalars H ⊔ (Submodule.span 𝔅 (Set.range x)).restrictScalars H = ⊤ := by
-  let f : M →ₗ[H] N :=
-    (contentHomogeneousFiberEquiv A n Λ ν).toLinearMap.comp ((L).mkQ.restrictScalars H)
-  have hf : Submodule.map f (Submodule.span H (Set.range x)) = ⊤ := by
-    rw [Submodule.map_span, ← Set.range_comp]
+  have hf : Submodule.span H (Set.range fun i => (L).mkQ (x i)) = ⊤ := by
+    rw [← Submodule.map_eq_top_iff (e := contentHomogeneousFiberEquiv A n Λ ν),
+      Submodule.map_span, ← Set.range_comp]
     exact hspan
-  rw [← Submodule.map_mkQ_eq_top]
-  apply top_unique
-  intro z _
-  have hz := (Submodule.eq_top_iff'.mp hf) (contentHomogeneousFiberEquiv A n Λ ν z)
-  obtain ⟨w, hw, heq⟩ := Submodule.mem_map.mp hz
-  exact Submodule.mem_map.mpr
-    ⟨w, Submodule.span_le_restrictScalars H 𝔅 _ hw,
-      (contentHomogeneousFiberEquiv A n Λ ν).injective heq⟩
+  rw [← Submodule.restrictScalars_sup, Submodule.restrictScalars_eq_top_iff,
+    ← Submodule.map_mkQ_eq_top, Submodule.map_span, ← Set.range_comp]
+  exact Submodule.span_eq_top_of_span_eq_top H 𝔅 _ hf
 
 /-- Any total-homogeneous lifts of a generating family of the homogeneous cyclotomic block
 generate the universal filtered block over the filtered coefficient ring. -/
@@ -95,24 +116,6 @@ theorem span_eq_top_of_span_contentHomogeneousFiberEquiv {ι : Type*} (x : ι �
     (hspan : Submodule.span H (Set.range fun i =>
       contentHomogeneousFiberEquiv A n Λ ν (Submodule.Quotient.mk (x i))) = ⊤) :
     Submodule.span 𝔅 (Set.range x) = ⊤ := by
-  -- The degree-zero inclusion makes each total-degree piece a module over H.
-  let G : InternalGrading H M ℤ := {
-    piece d :=
-      { (F d).toAddSubmonoid with
-        smul_mem' := fun c z hz => by
-          have hc : algebraMap H 𝔅 c ∈ FilteredCoefficients.integerGradedPiece A 0 := by
-            rw [HomogeneousCoefficients.algebraMap_eq_embed,
-              FilteredCoefficients.integerGradedPiece, ← Int.ofNat_zero,
-              Graded.extendByZero_natCast]
-            exact FilteredCoefficients.embed_mem_gradedPiece_zero A c
-          have h := SetLike.GradedSMul.smul_mem (A := FilteredCoefficients.integerGradedPiece A)
-            (B := F) hc hz
-          rw [vadd_eq_add, zero_add, IsScalarTower.algebraMap_smul 𝔅 c z] at h
-          exact h }
-    isInternal := isInternal_contentTotalGradedPiece _ _ _ ν }
-  let : SetLike.GradedSMul (FilteredCoefficients.integerGradedPiece A) G.piece :=
-    ⟨fun i d c z hc hz => SetLike.GradedSMul.smul_mem (A :=
-      FilteredCoefficients.integerGradedPiece A) (B := F) (i := i) (j := d) hc hz⟩
   obtain ⟨b, hb⟩ := exists_forall_lt_contentTotalGradedPiece_eq_bot
     (Parameters.universalFiltered A) (FilteredCoefficients.integerGradedPiece A) Λ (n := n) ν
     (fun d hd z hz => by
@@ -120,19 +123,19 @@ theorem span_eq_top_of_span_contentHomogeneousFiberEquiv {ι : Type*} (x : ι �
         Submodule.mem_bot] at hz
       exact hz)
   refine InternalGrading.eq_top_of_piece_le_sup_positive_smul_top
-    (G := G) (FilteredCoefficients.integerGradedPiece A) _
-    (InternalGrading.isHomogeneous_span_of_gradedSMul (G := G)
+    (G := contentTotalInternalGrading A n Λ ν) (FilteredCoefficients.integerGradedPiece A) _
+    (InternalGrading.isHomogeneous_span_of_gradedSMul
       (FilteredCoefficients.integerGradedPiece A) _ (Set.forall_mem_range.mpr hx))
-    b (fun d hd => (Submodule.eq_bot_iff _).mpr fun z hz =>
-      (AddSubgroup.eq_bot_iff_forall _).mp (hb d hd) z hz) ?_
+    b (fun d hd => Submodule.toAddSubgroup_eq_bot.mp (hb d hd)) ?_
   intro d
-  rw [← FilteredCoefficients.restrictScalars_positiveIdeal_smul_top, sup_comm,
-    sup_positiveIdeal_smul_top_eq_top_of_span_fibre A n Λ ν x hspan]
+  rw [← Graded.restrictScalars_irrelevant_smul_top (FilteredCoefficients.gradedPiece A),
+    ← FilteredCoefficients.positiveIdeal_eq_irrelevant, sup_comm,
+    sup_positiveIdeal_smul_top_eq_top_of_span_fiber A n Λ ν x hspan]
   exact le_top
 
 /-- A homogeneous generating family of a universal homogeneous cyclotomic block lifts to
 a generating family of the filtered block, with the same degrees and index set. -/
-theorem exists_contentTotalGradedPiece_generators_of_homogeneousFibre {ι : Type*}
+theorem exists_contentTotalGradedPiece_generators_of_homogeneousFiber {ι : Type*}
     (d : ι → ℤ) (y : ι → N)
     (hdegree : ∀ i, y i ∈ contentGradedPiece (Parameters.universalHomogeneous A) Λ (n := n) ν
       (d i))

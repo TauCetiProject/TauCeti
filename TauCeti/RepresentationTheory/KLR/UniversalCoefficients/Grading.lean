@@ -207,40 +207,6 @@ abbrev integerGradedPiece :
     ℤ → Submodule (HomogeneousCoefficients A) (FilteredCoefficients A) :=
   Graded.extendByZero (gradedPiece A)
 
-open scoped Pointwise in
-/-- The action of the positive coefficient ideal, restricted to homogeneous scalars, is the
-action of the positive part of the integer coefficient grading. -/
-theorem restrictScalars_positiveIdeal_smul_top {M : Type*} [AddCommMonoid M]
-    [Module (HomogeneousCoefficients A) M] [Module (FilteredCoefficients A) M]
-    [IsScalarTower (HomogeneousCoefficients A) (FilteredCoefficients A) M] :
-    Submodule.restrictScalars (HomogeneousCoefficients A)
-        (HomogeneousCoefficients.positiveIdeal A • (⊤ : Submodule (FilteredCoefficients A) M)) =
-      (⨆ (d : ℤ) (_ : 0 < d), integerGradedPiece A d) •
-        (⊤ : Submodule (HomogeneousCoefficients A) M) := by
-  apply le_antisymm
-  · rw [positiveIdeal_eq_span_gradedPiece, Submodule.span_smul_eq, Submodule.set_smul_eq_iSup,
-      Submodule.restrictScalars_iSup]
-    refine iSup_le fun a => ?_
-    rw [Submodule.restrictScalars_iSup]
-    refine iSup_le fun ⟨d, hd, ha⟩ z hz => ?_
-    obtain ⟨x, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hz
-    have ha' : a ∈ integerGradedPiece A (d : ℤ) := by
-      rwa [integerGradedPiece, Graded.extendByZero_natCast]
-    exact Submodule.smul_mem_smul
-      (Submodule.mem_iSup_of_mem (d : ℤ) (Submodule.mem_iSup_of_mem (by exact_mod_cast hd) ha'))
-      Submodule.mem_top
-  · refine Submodule.smul_le.mpr fun a ha x _ => ?_
-    have hp : (⨆ (d : ℤ) (_ : 0 < d), integerGradedPiece A d) ≤
-        (HomogeneousCoefficients.positiveIdeal A).restrictScalars
-          (HomogeneousCoefficients A) := by
-      refine iSup₂_le fun d hd z hz => ?_
-      lift d to ℕ using hd.le
-      rw [integerGradedPiece, Graded.extendByZero_natCast] at hz
-      exact (positiveIdeal_eq_span_gradedPiece A).symm ▸
-        Ideal.subset_span ⟨d, by exact_mod_cast hd, hz⟩
-    exact (Submodule.restrictScalars_mem _ _ _).mpr
-      (Submodule.smul_mem_smul (hp ha) Submodule.mem_top)
-
 /-- Homogeneous reduction preserves the integer grading when homogeneous coefficients carry
 the trivial grading. -/
 theorem project_mem_trivialGrading {d : ℤ} {x : FilteredCoefficients A}
