@@ -70,9 +70,11 @@ the gluing uses that `f` is affine.
 * `AlgebraicGeometry.Scheme.Hom.comap_pullbackFst_grassmannianUniversalIdeal`: over an affine
   open `U` of `X`, the universal quotient closed subscheme is the one of the construction over the
   affine base `Spec Γ(X, U)`, through the chart map.
-* `AlgebraicGeometry.Scheme.Hom.isPullback_subschemeMap_grassmannianUniversalIdeal` and
-  `AlgebraicGeometry.Scheme.Hom.isPullback_subschemeMap_schemeUniversalIdeal`: the same, as
-  cartesian squares of closed subschemes.
+* `AlgebraicGeometry.Scheme.Hom.isPullback_subschemeMap_grassmannianUniversalIdeal`: over an
+  affine open `U` of `X`, the part of the universal quotient closed subscheme over `U` is its base
+  change along `G(k, Γ(f_* 𝒪_Y, U)) ⟶ G(k, f_* 𝒪_Y)`.
+* `AlgebraicGeometry.Scheme.Hom.isPullback_subschemeMap_schemeUniversalIdeal`: the identification
+  of `comap_pullbackFst_grassmannianUniversalIdeal`, as a cartesian square of closed subschemes.
 * `AlgebraicGeometry.Scheme.Hom.eq_grassmannianUniversalIdeal_iff`: an ideal sheaf is the
   universal quotient one exactly when, over every affine open `U` of `X`, it is the one of the
   construction over the affine base `Spec Γ(X, U)`.
