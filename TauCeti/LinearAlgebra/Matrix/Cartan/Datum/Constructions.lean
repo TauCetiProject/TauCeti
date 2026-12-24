@@ -21,11 +21,11 @@ lattice, paired with `Y` by evaluation:
   indefinite types.
 * `TauCeti.CartanDatum.rankOne α h`: the rank-one datum with a single root `α ∈ Hom(Y, ℤ)` and
   coroot `h ∈ Y` with `α h = 2`, on an arbitrary reflexive lattice `Y`. It records the simply
-  connected and adjoint forms of `A₁`, and `GL₂` with its central direction
-  (`TauCeti.CartanDatum.glTwo`).
+  connected and adjoint forms of `A₁`, and `GL₂` with its central direction.
 * `TauCeti.CartanDatum.typeB₂`: the simply connected datum of type `B₂`, with symmetrizer `(1, 2)`.
 * `TauCeti.CartanDatum.typeAffineA₁`: a datum of affine type `A₁⁽¹⁾`, on a coweight lattice of rank
   `3`.
+* `TauCeti.CartanDatum.glTwo`: the datum of `GL₂`, on `Y = ℤ²`.
 
 The last section checks the conventions on small examples: the full lattice keeps central and
 isogeny directions, the coreflection is `y ↦ y − ⟨α, y⟩ h` and not `y ↦ y + ⟨α, y⟩ h`, the
@@ -151,6 +151,10 @@ lemma coreflection_rankOne_apply (i : Unit) (y : Y) :
     (rankOne α h hα).coreflection i y = y - α y • h := by
   simp [coreflection_apply]
 
+end RankOne
+
+/-! ### The datum of `GL₂` -/
+
 /-- The **Cartan datum of `GL₂`**: the coweight lattice is `ℤ²`, the weight lattice is its dual, the
 simple root is `e₁* - e₂*` and the simple coroot is `e₁ - e₂`. -/
 noncomputable def glTwo : CartanDatum Unit (Dual ℤ (Fin 2 → ℤ)) (Fin 2 → ℤ) :=
@@ -177,8 +181,6 @@ lemma glTwo_coroot (i : Unit) : glTwo.coroot i = Pi.single 0 1 - Pi.single 1 1 :
 @[simp]
 lemma glTwo_symmetrizer (i : Unit) : glTwo.symmetrizer i = 1 := by
   simp [glTwo]
-
-end RankOne
 
 /-! ### Two data of rank two -/
 
