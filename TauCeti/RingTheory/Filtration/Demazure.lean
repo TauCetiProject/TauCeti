@@ -121,6 +121,8 @@ itself.
 * `Ideal.DemazureFiltration.N_sup_eq_bot`: the filtration vanishes at the largest part of `μ`.
 * `Ideal.DemazureFiltration.hasFiniteProjectiveGradedPieces`: the graded pieces are finite
   projective over `A ⧸ I`, as an instance of `Ideal.Filtration.HasFiniteProjectiveGradedPieces`.
+* `Ideal.DemazureFiltration.isTorsion'_powers`: every vector of `M` is killed by a power of each
+  element of `I`.
 * `Ideal.DemazureFiltration.finite_projective_rankAtStalk_gradedPiece`: the graded pieces are finite
   projective of rank `#{j | i < μ j}` over every `A`-algebra in which `I` becomes zero.
 * `Ideal.DemazureFiltration.toGrassmannian_eq_iff`: the first step is `x` exactly when
@@ -214,6 +216,15 @@ theorem pow_smul_top_le (i : ℕ) : I ^ i • (⊤ : Submodule A M) ≤ F.N i :=
 /-- A Demazure filtration of type `μ` vanishes at the largest part of `μ`. -/
 theorem N_sup_eq_bot : F.N (univ.sup μ) = ⊥ :=
   F.N_eq_bot_of_forall_le _ fun j ↦ le_sup (mem_univ j)
+
+include F in
+/-- If `M` carries a Demazure filtration for `I`, every vector of `M` is killed by a power of each
+element of `I`. -/
+theorem isTorsion'_powers {x : A} (hx : x ∈ I) : Module.IsTorsion' M (Submonoid.powers x) := by
+  refine (Submodule.isTorsion'_powers_iff x).mpr fun m ↦
+    ⟨Finset.univ.sup μ, (Submodule.mem_bot A).mp ?_⟩
+  rw [← F.N_eq_bot_of_forall_le _ fun j ↦ Finset.le_sup (Finset.mem_univ j)]
+  exact F.pow_smul_top_le _ (Submodule.smul_mem_smul (Ideal.pow_mem_pow hx _) trivial)
 
 /-- **The graded pieces over an algebra killed by `I`.** For every commutative `A`-algebra `S` in
 which `I` becomes zero, the base change to `S` of the `i`-th graded piece of a Demazure filtration

@@ -44,6 +44,9 @@ group of automorphisms partitioned by subgroups.
   a subgroup whose order is not `1`, such as one of prime order, has a nontrivial element.
 * `Subgroup.sum_card_inf_add_one_eq`: if every nonidentity element of `K` lies in exactly one
   `H i`, then `∑ i, |H i ⊓ K| + 1 = |K| + |ι|`.
+* `Subgroup.map_eq_of_injective_of_le_of_card_eq`,
+  `AddSubgroup.map_eq_of_injective_of_le_of_card_eq`: an injective homomorphism carrying `H` into
+  a finite subgroup `K` of the same order carries `H` onto `K`.
 * `MonoidHom.finite_range_comp`: a homomorphism which factors through a finite group has finite
   range.
 -/
@@ -108,6 +111,15 @@ theorem sum_card_inf_add_one_eq {ι : Type*} [Fintype ι] (H : ι → Subgroup G
   simp [Finset.sum_ite, Finset.filter_eq', Finset.filter_ne', Finset.card_erase_of_mem]
   have := Fintype.card_pos (α := K)
   omega
+
+/-- An injective homomorphism `f` carrying a subgroup `H` into a finite subgroup `K` of the same
+order carries `H` onto `K`. -/
+@[to_additive /-- An injective homomorphism `f` carrying an additive subgroup `H` into a finite
+additive subgroup `K` of the same order carries `H` onto `K`. -/]
+theorem map_eq_of_injective_of_le_of_card_eq {G' : Type*} [Group G'] {f : G →* G'}
+    (hf : Function.Injective f) {H : Subgroup G} {K : Subgroup G'} [Finite K] (hle : H.map f ≤ K)
+    (hcard : Nat.card H = Nat.card K) : H.map f = K :=
+  eq_of_le_of_card_ge hle (by rw [card_map_of_injective hf, hcard])
 
 end Subgroup
 

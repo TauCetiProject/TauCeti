@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Group.LowerCentralSeries
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Procyclic
+import TauCeti.Data.ZMod.PrincipalUnits
 
 /-!
 # Pro-`p` groups and the unit group `ℤ_pˣ`
@@ -46,6 +47,7 @@ a topological group isomorphism `Multiplicative ℤ_[p] ≃ₜ* U^(f)`. Its inve
 ## Main results
 
 * `TauCeti.isProP_units_padicInt_two`: `ℤ_2ˣ` is a pro-`2` group.
+* `TauCeti.isProP_units_padicInt_iff`: `ℤ_pˣ` is a pro-`p` group exactly when `p = 2`.
 * `TauCeti.neg_one_padicPow`, `TauCeti.two_dvd_of_padicPow_mul_padicPow_eq_one`: `(-1) ^ s` is
   `(-1) ^ (s mod 2)`, and a relation `v ^ s u ^ t = 1` with `-v, u ∈ 1 + 4ℤ_2` has `s` even.
 * `TauCeti.exists_padicPow_eq_sq_of_neg_mem_unitsPrincipal`: if `-v ∈ U^(f)` and `u` has exact
@@ -111,6 +113,17 @@ theorem isProP_units_padicInt_two : IsProP 2 ℤ_[2]ˣ := by
   refine IsPGroup.of_card_dvd_pow (n := f - 1) ?_
   rw [← Subgroup.index_eq_card, ← index_unitsPrincipal_two f]
   exact Subgroup.index_dvd_of_le hf
+
+/-- **`ℤ_pˣ` is pro-`p` exactly for `p = 2`**: its quotient `(ℤ/pℤ)ˣ` has order `p - 1`, which is
+prime to `p`. -/
+theorem isProP_units_padicInt_iff : IsProP p ℤ_[p]ˣ ↔ p = 2 := by
+  constructor
+  · intro h
+    rw [← ZMod.isPGroup_units_prime_pow_iff one_ne_zero, ← isProP_iff_isPGroup]
+    exact h.of_surjective (PadicInt.unitsToZModPow 1).toMonoidHom
+      (PadicInt.unitsToZModPow 1).continuous (PadicInt.unitsToZModPow_surjective 1)
+  · rintro rfl
+    exact isProP_units_padicInt_two
 
 /-! ### `2`-adic powers in `ℤ_2ˣ` -/
 
