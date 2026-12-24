@@ -13,6 +13,9 @@ import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisDescent
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Norm.BaseChange
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
+import TauCeti.RingTheory.Norm.Quadratic
 import TauCeti.NumberTheory.QuadraticForm.Global.QuinaryIsotropy
 
 /-!
@@ -32,9 +35,11 @@ orthogonal complement of `u` carries a vector `v` with `q = v* K v ≠ 0`, the b
 (`QuadraticForm.not_anisotropic_weightedSumSquares_neg_one_five_of_isTotallyPositive`), so
 `⟨p, p δ, q, q δ⟩` represents `1` (`TauCeti.not_anisotropic_presentedForm_succ_iff`). Otherwise
 `p K = (K u)(K u)*` (`Matrix.smul_eq_vecMulVec_of_forall`), so `z` gives a finite adele `t` with
-`conj t * t = p`. The finite adeles `a = (t + conj t) / 2` and `b = (t - conj t) / (2θ)` are fixed
-by conjugation, so they come from finite adeles of `E⁺`
-(`TauCeti.GlobalNumberFields.mem_range_finiteAdeleExtension_iff`), and `p = a² - θ² b²`. The
+`conj t * t = p`. So `p` is the finite adele norm of `t`
+(`TauCeti.GlobalNumberFields.finiteAdeleExtension_finiteAdeleNorm_eq_mul_star`), hence a norm from
+the base change of the finite adeles of `E⁺` to `E`
+(`TauCeti.GlobalNumberFields.finiteAdeleNorm_finiteAdeleBaseChangeAlgEquiv`), and such norms are
+values `a² - θ² b²` (`TauCeti.Algebra.mem_range_normUnits_baseChange_iff_exists_sq_sub_mul_sq`). The
 local-global principle for the norm form `⟨1, -θ²⟩` over `E⁺`
 (`QuadraticForm.represents_weightedSumSquares_one_neg_iff_locallyRepresentsScalar`) then makes `p`
 a norm `z₀ conj z₀` from `E`, and `z₀⁻¹ u` has value `1`.
@@ -140,6 +145,7 @@ end IsCMField
 namespace IsCMField
 
 open TauCeti.GlobalNumberFields
+open scoped FiniteAdeleExtension
 
 section Adelic
 
@@ -147,49 +153,39 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : Type*} [Fintyp
 
 local notation3 "E⁺" => maximalRealSubfield E
 
-/-- At a finite place `v` of `E⁺`, an element `p = conj t * t` of `E⁺`, for a finite adele `t` of
-`E`, is a value of `x² - θ² y²` over the completion `E⁺_v`, where `conj θ = -θ ≠ 0`: the finite
-adeles `(t + conj t) / 2` and `(t - conj t) / (2θ)` are fixed by conjugation, so they come from
-finite adeles of `E⁺`. -/
+/-- At a finite place `v` of `E⁺`, a nonzero element `p = conj t * t` of `E⁺`, for a finite adele
+`t` of `E`, is a value of `x² - θ² y²` over the completion `E⁺_v`, where `conj θ = -θ ≠ 0`: `p` is
+the finite adele norm of `t`, and norms from the base change of the finite adeles of `E⁺` to `E`
+are the unit values of `x² - θ² y²`. -/
 private theorem exists_eq_sq_sub_mul_sq_adicCompletion {θ : E} (hθ : complexConj E θ = -θ)
-    (hθ0 : θ ≠ 0) {p d : E⁺} (hd : (d : E) = θ ^ 2) {t : 𝔸ᶠ[E]}
+    (hθ0 : θ ≠ 0) {p d : E⁺} (hp0 : p ≠ 0) (hd : (d : E) = θ ^ 2) {t : 𝔸ᶠ[E]}
     (ht : algebraMap E 𝔸ᶠ[E] p = star t * t) (v : HeightOneSpectrum (𝓞 E⁺)) :
     ∃ x y : v.adicCompletion E⁺, algebraMap E⁺ (v.adicCompletion E⁺) p =
       x ^ 2 - algebraMap E⁺ (v.adicCompletion E⁺) d * y ^ 2 := by
-  set A := algebraMap E 𝔸ᶠ[E] 2⁻¹
-  set C := algebraMap E 𝔸ᶠ[E] (2 * θ)⁻¹
-  have hA : star A = A := by
-    rw [← FiniteAdeleRing.algebraMap_complexConj]
-    simp [A, map_ofNat]
-  have hC : star C = -C := by
-    rw [← FiniteAdeleRing.algebraMap_complexConj, ← map_neg]
-    simp [hθ, map_ofNat]
-  have hdesc (x : 𝔸ᶠ[E]) (hx : star x = x) :
-      ∃ y, finiteAdeleExtension (𝓞 E⁺) E⁺ (𝓞 E) E y = x :=
-    (mem_range_finiteAdeleExtension_iff E⁺ E).2 fun σ ↦ by
-      rcases eq_one_or_eq_complexConj σ with rfl | rfl
-      · simp
-      · simpa using hx
-  obtain ⟨a, ha⟩ := hdesc (A * (t + star t)) (by simp [hA, add_comm])
-  obtain ⟨b, hb⟩ := hdesc (C * (t - star t)) (by simp [hC]; ring)
-  -- `p = a² - d b²` over the finite adeles of `E⁺`, as `conj t * t = A² (t + conj t)² - A² (t -
-  -- conj t)²` and `θ² C² = A²`.
-  have hab : algebraMap E⁺ 𝔸ᶠ[E⁺] p = a ^ 2 - algebraMap E⁺ 𝔸ᶠ[E⁺] d * b ^ 2 := by
+  have hθ' : θ ∉ Set.range (algebraMap E⁺ E) := by
+    rintro ⟨x, hx⟩
+    have hx' : complexConj E θ = θ := by
+      rw [← hx, Algebra.algebraMap_ofSubsemiring_apply, complexConj_eq_self_iff E _ |>.2 x.prop]
+    exact hθ0 (by linear_combination (hx'.symm.trans hθ) / 2)
+  -- `t` is a unit, as `star t * t = p ≠ 0`.
+  have hu : IsUnit ((finiteAdeleBaseChangeAlgEquiv E⁺ E).symm t) := by
+    refine (isUnit_of_mul_isUnit_right (x := star t) ?_).map _
+    rw [← ht]
+    exact (Ne.isUnit (by simpa using hp0)).map _
+  -- The norm of `t` is `p`.
+  have hN : (TauCeti.Algebra.normUnits 𝔸ᶠ[E⁺] hu.unit : 𝔸ᶠ[E⁺]) = algebraMap E⁺ 𝔸ᶠ[E⁺] p := by
+    rw [TauCeti.Algebra.coe_normUnits, IsUnit.unit_spec,
+      ← finiteAdeleNorm_finiteAdeleBaseChangeAlgEquiv, AlgEquiv.apply_symm_apply]
     apply finiteAdeleExtension_injective E⁺ E
-    rw [map_sub, map_mul, map_pow, map_pow, ha, hb, finiteAdeleExtension_algebraMap,
-      finiteAdeleExtension_algebraMap, Algebra.algebraMap_ofSubsemiring_apply,
-      Algebra.algebraMap_ofSubsemiring_apply, ht, hd]
-    have hc : algebraMap E 𝔸ᶠ[E] (θ ^ 2) * C ^ 2 = A ^ 2 := by
-      simp only [A, C, ← map_pow, ← map_mul]
-      congr 1
-      field_simp
-    have h2 : A * 2 = 1 := by
-      rw [← map_ofNat (algebraMap E 𝔸ᶠ[E]) 2, ← map_mul, inv_mul_cancel₀ two_ne_zero, map_one]
-    linear_combination (t - star t) ^ 2 * hc - t * star t * (A * 2 + 1) * h2
+    rw [finiteAdeleExtension_finiteAdeleNorm_eq_mul_star, finiteAdeleExtension_algebraMap,
+      Algebra.algebraMap_ofSubsemiring_apply, ht, mul_comm]
+  obtain ⟨x, y, hxy⟩ := (TauCeti.Algebra.mem_range_normUnits_baseChange_iff_exists_sq_sub_mul_sq
+    𝔸ᶠ[E⁺] hθ' (by rw [Algebra.algebraMap_ofSubsemiring_apply, hd]) _).1 ⟨_, rfl⟩
+  rw [hN] at hxy
   -- Evaluation at `v` is a ring homomorphism, and the component at `v` of
   -- `algebraMap E⁺ 𝔸ᶠ[E⁺] x` is `algebraMap E⁺ E⁺_v x` by definition
   -- (`FiniteAdeleRing.algebraMap_apply`).
-  exact ⟨a v, b v, congrArg (fun x : 𝔸ᶠ[E⁺] ↦ x v) hab⟩
+  exact ⟨x v, y v, congrArg (fun x : 𝔸ᶠ[E⁺] ↦ x v) hxy⟩
 
 /-- **A norm from the finite adeles is a norm from `E`.** Let `p ∈ E⁺` be totally positive. If
 `p = conj t * t` for a finite adele `t` of `E`, then `p = z₀ * conj z₀` for some `z₀ ∈ E`. Writing
@@ -215,7 +211,7 @@ private theorem exists_mul_complexConj_eq_of_star_mul_self {p : E⁺} (hp : IsTo
     QuadraticForm.represents_weightedSumSquares_one_neg_iff_locallyRepresentsScalar,
     QuadraticForm.locallyRepresentsScalar_iff]
   refine ⟨fun v ↦ (QuadraticForm.represents_atFinitePlace_weightedSumSquares_one_neg_iff v d p).2
-    (exists_eq_sq_sub_mul_sq_adicCompletion hθ hθ0 rfl ht v), fun w ↦ ?_⟩
+    (exists_eq_sq_sub_mul_sq_adicCompletion hθ hθ0 hp.ne_zero rfl ht v), fun w ↦ ?_⟩
   have hpos := isTotallyPositive_iff.1 hp w w.property
   refine (QuadraticForm.represents_atRealPlace_weightedSumSquares_one_neg_iff w d p).2
     ⟨√(InfinitePlace.embedding_of_isReal w.property p), 0, ?_⟩

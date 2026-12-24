@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Algebra.Ring.Int.Units
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
@@ -62,8 +63,8 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
 * `TauCeti.isUnit_of_star_mul_map_mul_eq_diagonal`,
   `TauCeti.isHermitian_of_star_mul_map_mul_eq_diagonal`: a matrix `J` over a field with
   `X* J X = diag(s)` over a nontrivial commutative ring is invertible, and hermitian when the map
-  commutes with `star`; `TauCeti.isHermitian_of_star_mul_map_mul_eq` gives the hermitian statement
-  for any invertible hermitian matrix in place of `diag(s)`.
+  commutes with `star`. The hermitian statement is the case `D = diag(s)` of
+  `TauCeti.isHermitian_of_star_mul_map_mul_eq` in `TauCeti.LinearAlgebra.Matrix.ConjTranspose`.
 * `TauCeti.diagonal_vec2_one_mul_mul_diagonal_vec2_one_inv`: conjugating a `2 × 2` matrix by
   `diag(1, c⁻¹)` multiplies its upper right entry by `c⁻¹` and its lower left entry by `c`.
 * `Matrix.range_mulVecLin_mul_diagonal_mul`: for `V` invertible, the image of `U * diagonal d * V`
@@ -220,19 +221,6 @@ theorem isUnit_of_star_mul_map_mul_eq_diagonal {K R : Type*} [Field K] [CommRing
   rw [← h, isUnit_iff_isUnit_det, det_mul, det_mul] at hu
   exact (Matrix.isUnit_map_iff f J).1
     ((isUnit_iff_isUnit_det _).2 (IsUnit.mul_iff.1 (IsUnit.mul_iff.1 hu).1).2)
-
-/-- **A matrix pulled back to an invertible hermitian matrix is hermitian.** If `X* J X = D` over
-`R` for a square matrix `J` over a star field `K`, a ring homomorphism `f : K → R` to a nontrivial
-commutative star ring that commutes with `star`, and an invertible hermitian `D`, then `J` is
-hermitian. -/
-theorem isHermitian_of_star_mul_map_mul_eq {K R : Type*} [Field K] [StarRing K]
-    [CommRing R] [StarRing R] [Nontrivial R] (f : K →+* R) (hf : ∀ k, f (star k) = star (f k))
-    {J : Matrix m m K} {X D : Matrix m m R} (hD : D.IsHermitian) (hDu : IsUnit D)
-    (h : star X * J.map f * X = D) : J.IsHermitian := by
-  have hX : IsUnit X := isUnit_of_mul_isUnit_right (h ▸ hDu)
-  refine (isHermitian_map_iff hf f.injective).1 (hX.isSelfAdjoint_conjugate_iff'.1 ?_)
-  rw [h]
-  exact hD
 
 /-- **A matrix pulled back to a sign matrix is hermitian.** If `X* J X = diag(s)` over `R` for a
 square matrix `J` over a star field `K`, a ring homomorphism `f : K → R` to a nontrivial
