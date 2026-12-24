@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Connection.Flat
-import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 
 /-!
 # Quotient connections on horizontal submodules
@@ -15,7 +14,7 @@ Let `c : ModuleConnection d M` be a connection over `d : Derivation R A Ω`, and
 `N : Submodule A M` be a submodule whose image under `c` is annihilated by `N.mkQ.rTensor Ω`.
 This is equivalent to `N` being horizontal in the usual sense, that `c` maps `N` into the range of
 `N.subtype.rTensor Ω : N ⊗[A] Ω → M ⊗[A] Ω`
-(`TauCeti.ModuleConnection.mkQ_rTensor_eq_zero_iff_mem_range`).
+(`Submodule.mkQ_rTensor_eq_zero_iff_mem_range`, applied to `c n` for `n ∈ N`).
 
 Then `(N.mkQ.rTensor Ω) ∘ c` descends via `QuotientAddGroup.lift` to a connection
 `c.quotient N hN : ModuleConnection d (M ⧸ N)` such that `N.mkQ` is horizontal, contraction
@@ -28,8 +27,6 @@ commutes with `N.mkQ`, and (for `d = KaehlerDifferential.D R A`) covariant deriv
 
 ## Main results
 
-* `TauCeti.ModuleConnection.mkQ_rTensor_eq_zero_iff_mem_range`: the horizontality condition on `N`
-  used here agrees pointwise with `c n ∈ LinearMap.range (N.subtype.rTensor Ω)`.
 * `TauCeti.ModuleConnection.quotient_mk`:
   `c.quotient N hN (Submodule.Quotient.mk m) = N.mkQ.rTensor Ω (c m)`.
 * `TauCeti.ModuleConnection.isHorizontal_mkQ`: `N.mkQ` is horizontal from `c` to `c.quotient N hN`.
@@ -95,15 +92,6 @@ theorem quotient_mk {d : Derivation R A Ω} (c : ModuleConnection d M) (N : Subm
     (hN : ∀ n ∈ N, N.mkQ.rTensor Ω (c n) = 0) (m : M) :
     c.quotient N hN (Submodule.Quotient.mk m) = N.mkQ.rTensor Ω (c m) :=
   quotientHom_mk c N hN m
-
-/-- The horizontality condition `N.mkQ.rTensor Ω (c n) = 0` used by `c.quotient N hN` says that
-`c n` lies in the range of `N ⊗[A] Ω → M ⊗[A] Ω`. -/
-theorem mkQ_rTensor_eq_zero_iff_mem_range {d : Derivation R A Ω} (c : ModuleConnection d M)
-    (N : Submodule A M) (n : M) :
-    N.mkQ.rTensor Ω (c n) = 0 ↔ c n ∈ LinearMap.range (N.subtype.rTensor Ω) := by
-  -- `Ω` is a module over the ring `A`, so it has the negation that `rTensor_mkQ` asks for.
-  let _ : AddCommGroup Ω := Module.addCommMonoidToAddCommGroup A
-  exact LinearMap.mem_ker.symm.trans (SetLike.ext_iff.mp (rTensor_mkQ Ω N) (c n))
 
 /-- The quotient map `N.mkQ : M →ₗ[A] M ⧸ N` is horizontal from `c` to `c.quotient N hN`. -/
 theorem isHorizontal_mkQ {d : Derivation R A Ω} (c : ModuleConnection d M) (N : Submodule A M)
