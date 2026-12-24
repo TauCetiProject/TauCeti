@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.EVariationComparison
 import TauCeti.Geometry.Manifold.Riemannian.ArcLength
 public import TauCeti.Topology.Circle.Loop
 public import TauCeti.Topology.MappingSpace.FreeLoop.Length
-import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
@@ -21,9 +20,9 @@ length over a full turn in the angular parameter.
 
 ## Main results
 
-* `TauCeti.Manifold.freeLoopLength_lt_top_of_contMDiff`: for a loop with `γ ∘ Circle.exp` of
-  class C¹, the total variation of its unit-interval representative is finite, by identifying it
-  with the Riemannian path length `pathELength I (γ ∘ Circle.exp) (-π) π` of one period.
+* `TauCeti.Manifold.freeLoopLength_lt_top_of_contMDiff`: for a loop `γ` of class C¹, the total
+  variation of its unit-interval representative is finite, by identifying it with the Riemannian
+  path length `pathELength I (γ ∘ Circle.exp) (-π) π` of one period.
 
 ## References
 
@@ -76,18 +75,17 @@ theorem eVariationOn_comp_unitToCircle_eq_pathELength {γ : Circle → M}
   rw [hi, eVariationOn.comp_eq_of_monotoneOn q p (hm.monotoneOn univ), hp, ← hturn]
   exact eVariationOn_eq_pathELength hq.contMDiffOn
 
-/-- For a loop with `γ ∘ Circle.exp` of class C¹, the total variation of its unit-interval
-representative is finite. -/
+/-- For a loop `γ` of class C¹, the total variation of its unit-interval representative is
+finite. -/
 theorem freeLoopLength_lt_top_of_contMDiff {γ : C(Circle, M)}
-    (hγ : ContMDiff 𝓘(ℝ) I 1 (γ ∘ Circle.exp)) : freeLoopLength γ < ⊤ := by
-  have hγsmooth : ContMDiff (𝓡 1) I 1 (γ : Circle → M) :=
-    (TauCeti.contMDiff_circle_iff_comp_circleExp (I := I) (n := 1)).mpr hγ
+    (hγ : ContMDiff (𝓡 1) I 1 (γ : Circle → M)) : freeLoopLength γ < ⊤ := by
+  have hγexp : ContMDiff 𝓘(ℝ) I 1 (γ ∘ Circle.exp) := hγ.comp (contMDiff_circleExp (m := 1))
   have hlen : freeLoopLength γ =
       Manifold.pathELength I (γ ∘ Circle.exp) (-Real.pi) Real.pi := by
     simpa [freeLoopLength_def, Function.comp_def] using
-      (eVariationOn_comp_unitToCircle_eq_pathELength (I := I) hγsmooth)
+      (eVariationOn_comp_unitToCircle_eq_pathELength (I := I) hγ)
   rw [hlen,
-    ((hγ.contMDiffOn).mono (subset_univ _)).pathELength_eq_ofReal_integral_norm_curveVelocityWithin
+    ((hγexp.contMDiffOn).mono (subset_univ _)).pathELength_eq_ofReal_integral_norm_curveVelocityWithin
       subset_rfl]
   exact ENNReal.ofReal_lt_top
 

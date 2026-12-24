@@ -134,10 +134,8 @@ lemma exists_mem_pathComponent_freeLoopLength_lt_top
   obtain ⟨γ, hγ, hhom⟩ :=
     γ₀.exists_contMDiff_homotopic_of_isCompact_closure_range (I := 𝓡 1) (J := IM) ⊤
       (isCompact_range γ₀.continuous).closure
-  have hγ' : ContMDiff 𝓘(ℝ) IM ∞ (γ ∘ Circle.exp) :=
-    (TauCeti.contMDiff_circle_iff_comp_circleExp (I := IM) (n := ∞)).mp hγ
   refine ⟨γ, mem_pathComponent_iff.mpr (ContinuousMap.homotopic_iff_joined.mp hhom), ?_⟩
-  exact freeLoopLength_lt_top_of_contMDiff (hγ'.of_le (by simp))
+  exact freeLoopLength_lt_top_of_contMDiff (hγ.of_le (by simp))
 
 end FiniteLengthRepresentative
 
