@@ -31,8 +31,8 @@ the exponential `ĝ(n) = (b - a)⁻¹ ∫_a^b e^{-2πinx/(b-a)} g(x) dx`
 (`TauCeti.norm_fourierCoeffOn_le_integral_norm`), hence by an almost everywhere bound on `(a, b]`
 (`TauCeti.norm_fourierCoeffOn_le_of_ae_le`) and by a pointwise one
 (`TauCeti.norm_fourierCoeffOn_le`), supplies a reusable coordinatewise divisor bound for finite
-complex families (`TauCeti.pi_norm_le_div_of_forall_mul_norm_le`), and computes the coefficients of the
-Fourier monomials themselves (`TauCeti.fourierCoeffOn_fourier`), the interval counterpart of
+complex families (`TauCeti.pi_norm_le_div_of_forall_mul_norm_le`), and computes the coefficients
+of the Fourier monomials themselves (`TauCeti.fourierCoeffOn_fourier`), the interval counterpart of
 Mathlib's `fourierCoeff_fourier`, in particular for a circle `c + w e^{2πimt/(b-a)}`
 (`TauCeti.fourierCoeffOn_const_add_mul_fourier`). Conversely, a function continuous on `[a, b]`
 with values in a complete normed complex space is determined there by its Fourier coefficients
