@@ -25,8 +25,9 @@ pullback of sections `TauCeti.sectionPullback` along `e`
 map `f : M → N`, tangent forms pull back by precomposition with the derivative
 (`TauCeti.formPullback`), and the pullback along a smooth map of a form which is `Cⁿ` at `f x` is
 `Cⁿ` at `x` (`TauCeti.contMDiffAt_formPullback`). Along a smooth diffeomorphism these
-identifications preserve `Cⁿ` regularity of sections on a set
-(`Diffeomorph.contMDiffOn_sectionPullbackEquiv_iff`) and of tangent forms at a point and everywhere
+identifications preserve `Cⁿ` regularity of sections on a set and everywhere
+(`Diffeomorph.contMDiffOn_sectionPullbackEquiv_iff`,
+`Diffeomorph.contMDiff_sectionPullbackEquiv_iff`) and of tangent forms at a point and everywhere
 (`Diffeomorph.contMDiffAt_formPullback_iff`, `Diffeomorph.contMDiff_formPullback_iff`);
 differentiability of a pulled-back section at a point gives differentiability of the original
 section at the image point. They give real-linear equivalences of tangent form fields and of their
@@ -245,6 +246,16 @@ theorem contMDiffOn_sectionPullbackEquiv_iff (hn : n ≤ ∞) (σ : ∀ y, V y) 
   refine forall₂_congr fun x _ ↦ ?_
   rw [Pullback.contMDiffWithinAt_iff φ (hφ x)]
   exact and_iff_right contMDiffWithinAt_id
+
+omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, AddCommGroup (V y)]
+  [∀ y, Module ℝ (V y)] in
+/-- A section is of class `Cⁿ` exactly when its pullback is of class `Cⁿ`. -/
+theorem contMDiff_sectionPullbackEquiv_iff (hn : n ≤ ∞) (σ : ∀ y, V y) :
+    ContMDiff I (I.prod 𝓘(ℝ, F)) n
+        (fun x ↦ TotalSpace.mk' F (E := PB) x (φ.toEquiv.sectionPullbackEquiv σ x)) ↔
+      ContMDiff J (J.prod 𝓘(ℝ, F)) n (T% σ) := by
+  simpa only [Set.preimage_univ, contMDiffOn_univ] using
+    φ.contMDiffOn_sectionPullbackEquiv_iff hn σ (s := Set.univ)
 
 omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, AddCommGroup (V y)]
   [∀ y, Module ℝ (V y)] in
