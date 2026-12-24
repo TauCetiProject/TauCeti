@@ -79,6 +79,18 @@ instance liesOver_hostPadicPrime (P : Parameters) (s : ℕ) (ι : ℂ →+* F)
   rw [hostPadicPrime_def]
   infer_instance
 
+/-- Multiplying a label by `v` moves the induced prime by the inverse of the automorphism of the
+host attached to `v`. -/
+theorem asIdeal_hostPadicPrime_mul (P : Parameters) (s : ℕ) (ι : ℂ →+* F)
+    (u v : (ZMod (P.q₁ s))ˣ) :
+    (P.hostPadicPrime s p ι (u * v)).asIdeal =
+      ((autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).symm v)⁻¹ •
+        (P.hostPadicPrime s p ι u).asIdeal := by
+  ext z
+  rw [Ideal.mem_inv_pointwise_smul_iff, mem_hostPadicPrime_iff]
+  simp only [mem_hostPadicPrime_iff, P.hostEmbedding_apply, map_mul, AlgEquiv.mul_apply,
+    RingOfIntegers.coe_eq_algebraMap, NumberField.algebraMap_smul_eq_apply]
+
 /-- At a prime inert in the base, signed multiplication of the label by `−p^j`, with `j` odd,
 induces the complex conjugate prime. Inertness is expressed by the Legendre symbol `−1`;
 it also forces `p` to be prime to the cyclotomic level. -/
@@ -112,21 +124,14 @@ theorem hostPadicPrime_mul_placeOfInt_neg_pow_of_odd (P : Parameters) (s : ℕ) 
     have hdiv := (P.isPrimitiveRoot_hostRoot s).natCast_dvd_pow_sub_smul_complexConj_of_inert
       (P.inertiaDeg_span_natCast_baseField_of_legendreSym_eq_neg_one hp) hj σ hroot z
     simpa only [neg_sub] using Q.neg_mem (Ideal.mem_of_dvd Q hdiv hpQ)
-  have hpartner : (σ.restrictScalars ℚ)⁻¹ • Q = c • Q := by
-    calc
-      _ = (σ.restrictScalars ℚ)⁻¹ • ((σ.restrictScalars ℚ * c) • Q) := by rw [hstable]
-      _ = _ := by rw [mul_smul, inv_smul_smul]
+  have hpartner : σ⁻¹ • Q = c • Q := by
+    rw [inv_smul_eq_iff, ← AlgEquiv.restrictScalars_smul_ideal (R := ℚ) σ, ← mul_smul, hstable]
   apply asIdeal_injective
   rw [asIdeal_smul]
   -- Fold the signed integer into `a`, restricted conjugation into `c`, and the ideal into `Q`
   -- to use the equality `hpartner` proved for these abbreviations.
   change (P.hostPadicPrime s p ι (u * P.placeOfInt s a)).asIdeal = c • Q
-  rw [← hpartner]
-  ext z
-  rw [Ideal.mem_inv_pointwise_smul_iff, mem_hostPadicPrime_iff]
-  simp only [Q, mem_hostPadicPrime_iff, P.hostEmbedding_apply, map_mul, AlgEquiv.mul_apply,
-    RingOfIntegers.coe_eq_algebraMap, NumberField.algebraMap_smul_eq_apply,
-    AlgEquiv.restrictScalars_apply, σ, E]
+  rw [← hpartner, asIdeal_hostPadicPrime_mul]
 
 /-- At a prime inert in the quadratic base, two cyclotomic labels induce the same prime or
 conjugate primes if and only if they differ by a power of the signed label `u(-p)`. -/
@@ -144,12 +149,7 @@ theorem hostPadicPrime_eq_or_conjPlace_iff (P : Parameters) (s : ℕ) (ι : ℂ 
     ((P.hostPadicPrime s p ι τ).conjPlace_eq_complexConjugationAt_smul v hv)
   rw [asIdeal_smul] at hconj
   have hshift : (P.hostPadicPrime s p ι σ).asIdeal = e.symm (τ / σ) • Q := by
-    have hinv : e.symm (τ / σ) = (e.symm (σ / τ))⁻¹ := by rw [← map_inv, inv_div]
-    rw [hinv]
-    ext z
-    rw [Ideal.mem_inv_pointwise_smul_iff, mem_hostPadicPrime_iff]
-    simp only [Q, mem_hostPadicPrime_iff, P.hostEmbedding_apply, RingOfIntegers.coe_eq_algebraMap,
-      NumberField.algebraMap_smul_eq_apply, ← AlgEquiv.mul_apply, ← map_mul, mul_div_cancel, e, E]
+    rw [← inv_div σ τ, map_inv, ← asIdeal_hostPadicPrime_mul, mul_div_cancel]
   have hiff := P.mem_zpowers_placeOfInt_neg_iff Q hp v hv (τ / σ)
   constructor
   · intro h
