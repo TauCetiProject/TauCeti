@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicTopology.FundamentalGroupoid.FundamentalGroup
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.InducedMaps
 public import TauCeti.Algebra.Group.Conj
 public import TauCeti.Algebra.Group.NormalizerQuotient.Conjugation
+public import TauCeti.Topology.Homeomorph.Cast
 import Mathlib.Tactic.Group
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Basic
@@ -47,6 +48,10 @@ rules, subgroup, and normalizer-quotient bookkeeping built on it.
   by the path in the path quotient.
 * `FundamentalGroup.fundamentalGroupMulEquivOfPath_trans`: basepoint change along a
   concatenated path is the composite of the basepoint changes.
+* `FundamentalGroup.fundamentalGroupMulEquivOfPath_congr`: basepoint change depends only on the
+  homotopy class of the path.
+* `FundamentalGroup.mulEquivCast_apply_eq_mapOfEq`: transport along an equality of indices of a
+  family of pointed spaces is induced by the cast homeomorphism.
 * `FundamentalGroup.fundamentalGroupMulEquivOfPath_eq_conj`,
   `FundamentalGroup.fundamentalGroupMulEquivOfPath_loop_apply`: basepoint change along a loop is
   conjugation by its class.
@@ -207,6 +212,24 @@ lemma fundamentalGroupMulEquivOfPath_refl
       MulEquiv.refl (FundamentalGroup X x) := by
   ext g
   simp
+
+/-- **Basepoint change depends only on the homotopy class of the path.** -/
+lemma fundamentalGroupMulEquivOfPath_congr {X : Type*} [TopologicalSpace X] {x₀ x₁ : X}
+    {γ γ' : Path x₀ x₁} (h : γ.Homotopic γ') :
+    fundamentalGroupMulEquivOfPath γ = fundamentalGroupMulEquivOfPath γ' := by
+  have hq : Path.Homotopic.Quotient.mk γ = Path.Homotopic.Quotient.mk γ' := Quotient.sound h
+  ext g
+  simp only [fundamentalGroupMulEquivOfPath_apply, hq]
+
+/-- For a family of pointed spaces, transporting a fundamental group along an equality of indices
+is the map induced by the homeomorphism `Homeomorph.cast` between the members. -/
+lemma mulEquivCast_apply_eq_mapOfEq {ι : Type*} (Z : ι → Type*) [∀ i, TopologicalSpace (Z i)]
+    (z : ∀ i, Z i) {i j : ι} (h : i = j) (g : FundamentalGroup (Z i) (z i)) :
+    MulEquiv.cast (M := fun i => FundamentalGroup (Z i) (z i)) h g =
+      mapOfEq (Homeomorph.cast Z h).toContinuousMap (by subst h; simp) g := by
+  subst h
+  exact ((mapOfEq_congr (f₂ := ContinuousMap.id _) (by ext; simp) _ rfl g).trans
+    (mapOfEq_id rfl g)).symm
 
 open CategoryTheory in
 /-- **Induced maps commute with basepoint change.** Changing basepoint along `γ` and then applying
