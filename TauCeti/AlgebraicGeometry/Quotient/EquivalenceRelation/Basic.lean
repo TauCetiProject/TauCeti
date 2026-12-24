@@ -61,11 +61,15 @@ given by morphisms of affine schemes which are not presented as spectra of ring 
   `AlgebraicGeometry.Scheme.Hom.isColimitAffineCoequalizerCofork` and
   `AlgebraicGeometry.Scheme.Hom.isColimitFppfYonedaAffineCoequalizerCofork`: the quotient of an
   affine scheme by a finite locally free equivalence relation of schemes.
+* `AlgHom.exists_affineCoequalizerπ_comp_hom_eq_SpecMap_algebraMap_equalizer`: for algebra maps
+  `φ ψ : A →ₐ[R] B`, the projection to the affine coequalizer of their spectra is, up to an
+  isomorphism of the target, the spectrum of the inclusion of `AlgHom.equalizer φ ψ` into `A`.
 
 ## References
 
 * M. Demazure and A. Grothendieck, *Schémas en groupes (SGA 3)*, Exposé V, Théorème 4.1.
 * The Stacks Project, Chapter *Groupoid Schemes*, Section *Finite flat groupoids, affine case*.
+* The Stacks Project, Proposition 39.23.9 (Tag 03BM).
 -/
 
 public section
@@ -321,3 +325,40 @@ noncomputable def isColimitFppfYonedaAffineCoequalizerCofork :
 end Quotient
 
 end AlgebraicGeometry.Scheme.Hom
+
+/-! ### The spectrum of the equalizer of two algebra maps -/
+
+namespace AlgHom
+
+variable {R : Type*} {A B : Type u} [CommRing R] [CommRing A] [CommRing B] [Algebra R A]
+  [Algebra R B] (φ ψ : A →ₐ[R] B)
+
+/-- The projection to the affine coequalizer of `Spec φ` and `Spec ψ` is the spectrum of the
+inclusion of the equalizer `AlgHom.equalizer φ ψ` into `A`, up to an isomorphism of the
+targets. -/
+theorem exists_affineCoequalizerπ_comp_hom_eq_SpecMap_algebraMap_equalizer :
+    ∃ e : (Spec.map (CommRingCat.ofHom φ.toRingHom)).affineCoequalizer
+        (Spec.map (CommRingCat.ofHom ψ.toRingHom)) ≅ Spec (.of (equalizer φ ψ)),
+      (Spec.map (CommRingCat.ofHom φ.toRingHom)).affineCoequalizerπ
+          (Spec.map (CommRingCat.ofHom ψ.toRingHom)) ≫ e.hom =
+        Spec.map (CommRingCat.ofHom (algebraMap (equalizer φ ψ) A)) := by
+  let eA := (Scheme.ΓSpecIso (.of A)).symm.commRingCatIsoToRingEquiv
+  let eB := (Scheme.ΓSpecIso (.of B)).symm.commRingCatIsoToRingEquiv
+  -- on global sections, `Spec.map f` is `f` up to `ΓSpecIso`, which identifies the two rings of
+  -- invariants
+  have key (f : A →+* B) (a : A) :
+      (Spec.map (CommRingCat.ofHom f)).appTop.hom (eA a) = eB (f a) :=
+    congr($(Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom f)).hom a).symm
+  let e := eA.restrict (equalizer φ ψ)
+    ((Spec.map (CommRingCat.ofHom φ.toRingHom)).appTop.hom.eqLocus
+      (Spec.map (CommRingCat.ofHom ψ.toRingHom)).appTop.hom) fun a ↦ by
+    simp [mem_equalizer, RingHom.mem_eqLocus, key]
+  refine ⟨asIso (Spec.map e.toCommRingCatIso.hom), ?_⟩
+  rw [asIso_hom, Scheme.Hom.affineCoequalizerπ_def, ← SpecMap_ΓSpecIso_hom, ← Spec.map_comp,
+    ← Spec.map_comp]
+  congr 1
+  ext a
+  -- `e` sends `a` to `(ΓSpecIso A).inv a`, regarded in the subring of invariant sections
+  exact (Scheme.ΓSpecIso (.of A)).inv_hom_id_apply (a : A)
+
+end AlgHom

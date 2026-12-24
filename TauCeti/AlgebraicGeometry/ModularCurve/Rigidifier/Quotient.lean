@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.MorphismProperty.Descent
 public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.EquivalenceRelation
-public import TauCeti.AlgebraicGeometry.Quotient.EquivalenceRelation
+public import TauCeti.AlgebraicGeometry.Quotient.EquivalenceRelation.Basic
 
 /-!
 # The quotient of a rigidified moduli scheme by the scheme of two rigidifications
