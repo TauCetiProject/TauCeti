@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.CompressibleEuler.Barotropic.Basic
 public import TauCeti.Analysis.PDE.CompressibleEuler.Symmetrizer
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
 # The barotropic Euler equations as a symmetric hyperbolic system
@@ -335,25 +336,6 @@ private theorem normalForm_eq_zero_iff {U : ℝ × EuclideanSpace ℝ (Fin n)} (
   simp [Prod.ext_iff, Prod.fst_sum, Prod.snd_sum, EquationOfState.pressureVariation_def,
     e.soundSpeed_sq hU]
 
-/-- The classical solutions of the full symmetric hyperbolic system are the fields solving its
-normal form. -/
-private theorem isClassicalSolution_toEquationOfState_iff
-    {D : Set (ℝ × EuclideanSpace ℝ (Fin n))}
-    {V : ℝ × EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin (n + 2))} :
-    (e.toEquationOfState.quasilinearSystem n).IsClassicalSolution D V ↔
-      UniqueDiffOn ℝ D ∧ ContDiffOn ℝ 1 V D ∧ MapsTo V D (e.toEquationOfState.stateDomain n) ∧
-        ∀ z ∈ D, (fderivWithin ℝ V D z (1, 0)).ofLp + ∑ i,
-          e.toEquationOfState.materialCoefficient i ((stateEquiv n).symm (V z)) *ᵥ
-            (fderivWithin ℝ V D z (0, EuclideanSpace.single i 1)).ofLp = 0 := by
-  rw [← EquationOfState.quasilinearSystem_domain]
-  refine QuasilinearSystem.isClassicalSolution_iff_of_factor _
-    (M := fun i u ↦ e.toEquationOfState.materialCoefficient i ((stateEquiv n).symm u))
-    (f := fun _ ↦ 0) (fun i u hu ↦ ?_) fun u _ ↦ by simp
-  obtain ⟨W, rfl⟩ := (stateEquiv n).surjective u
-  have hW : (W.1, W.2.2) ∈ e.toEquationOfState.domain := by simpa using hu
-  rw [EquationOfState.quasilinearSystem_spaceCoefficient i hW,
-    EquationOfState.quasilinearSystem_timeCoefficient hW, ContinuousLinearEquiv.symm_apply_apply]
-
 /-- The classical solutions of the symmetric hyperbolic barotropic system are the classical
 solutions of the barotropic Euler equations. -/
 theorem isClassicalSolution_quasilinearSystem_iff {D : Set (ℝ × EuclideanSpace ℝ (Fin n))}
@@ -363,7 +345,7 @@ theorem isClassicalSolution_quasilinearSystem_iff {D : Set (ℝ × EuclideanSpac
   -- Both sides are compared with the full system for the field `(ρ, v, 0)`.
   rw [← isSolution_toEquationOfState_iff 0,
     ← EquationOfState.isClassicalSolution_quasilinearSystem_iff,
-    isClassicalSolution_toEquationOfState_iff, quasilinearSystem,
+    EquationOfState.isClassicalSolution_quasilinearSystem_iff_normalForm, quasilinearSystem,
     QuasilinearSystem.ofSymmetrizer_isClassicalSolution_iff]
   have hC : ContDiffOn ℝ 1 (fun q ↦ consEquivL ℝ n (U q)) D ↔ ContDiffOn ℝ 1 U D :=
     (consEquivL ℝ n).comp_contDiffOn_iff
