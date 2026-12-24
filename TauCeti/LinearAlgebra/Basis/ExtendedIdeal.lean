@@ -441,15 +441,14 @@ theorem exists_basis_mk_eq_of_section (b : Basis ι (R ⧸ J) (M ⧸ J • (⊤ 
   let s : (M ⧸ J • (⊤ : Submodule R M)) →ₛₗ[σ] M := e₀.semilinearMap σ e
   have hs (k) : s (e₀ k) = e k := e₀.semilinearMap_apply_self σ e k
   have hmk (z) : Submodule.Quotient.mk (s z) = z := by
-    let p : (M ⧸ J • (⊤ : Submodule R M)) →ₗ[R ⧸ J] M ⧸ J • (⊤ : Submodule R M) :=
-      { toFun := fun z ↦ Submodule.Quotient.mk (s z)
-        map_add' := fun x y ↦ by rw [map_add, Submodule.Quotient.mk_add]
-        map_smul' := fun a x ↦ by
-          rw [map_smulₛₗ, ← Module.Quotient.mk_smul_mk, hσ, RingHom.id_apply] }
-    have hp : p = LinearMap.id := e₀.ext fun k ↦ by
-      simpa only [p, LinearMap.coe_mk, AddHom.coe_mk, hs, LinearMap.id_apply] using (he₀ k).symm
-    simpa only [p, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.id_apply] using
-      LinearMap.congr_fun hp z
+    have : RingHomCompTriple σ (Ideal.Quotient.mk J) (RingHom.id _) := ⟨RingHom.ext hσ⟩
+    let q : M →ₛₗ[Ideal.Quotient.mk J] M ⧸ J • (⊤ : Submodule R M) :=
+      (Module.isTorsionBySet_quotient_ideal_smul M J).semilinearMap.comp (Submodule.mkQ _)
+    -- `semilinearMap` acts as the identity, so `q` is the quotient map by definition.
+    have hq (x) : q x = Submodule.Quotient.mk x := rfl
+    have hqs : q.comp s = LinearMap.id := e₀.ext fun k ↦ by
+      rw [LinearMap.comp_apply, hs, hq, he₀, LinearMap.id_apply]
+    rw [← hq, ← LinearMap.comp_apply, hqs, LinearMap.id_apply]
   -- `M` is the extension of scalars of `M ⧸ J M` along `σ`, with `1 ⊗ z` corresponding to `s z`.
   let E : TauCeti.BalancedExtension σ (M ⧸ J • (⊤ : Submodule R M)) ≃ₗ[R] M :=
     (TauCeti.BalancedExtension.basis σ e₀).equiv e (.refl _)
