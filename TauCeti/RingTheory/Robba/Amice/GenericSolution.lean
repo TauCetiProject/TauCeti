@@ -169,11 +169,11 @@ theorem openDiscSolutions_logDifferential :
     PowerSeries.onOpenDisc_of_bddAbove_norm_coeff
       ⟨‖a‖, Set.forall_mem_range.2 (norm_coeff_genericTaylor_le a)⟩
   have h₂ : (f (0, 1)).OnOpenDisc 1 :=
-    PowerSeries.onOpenDisc_one_of_norm_coeff_le_norm_mul (PowerSeries.constantCoeff (f (1, 0)))
+    PowerSeries.onOpenDisc_one_of_norm_coeff_le_mul ‖PowerSeries.constantCoeff (f (1, 0))‖
       fun n hn ↦ by
         obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
         have hn' : ‖((n + 1 : ℕ) : K)‖ ≠ 0 := norm_ne_zero_iff.2 (Nat.cast_ne_zero.2 hn)
-        rw [norm_mul, norm_inv, norm_natCast,
+        rw [norm_inv, norm_natCast,
           ← norm_coeff_mul_norm_natCast_of_mem_genericSolutions hf n, mul_inv_cancel_right₀ hn']
   have hv : v = v.1 • ((1, 0) : AmiceField K × AmiceField K) + v.2 • (0, 1) := by ext <;> simp
   rw [hv, map_add, LinearMap.map_smulₛₗ, LinearMap.map_smulₛₗ, smul_eq_mul, smul_eq_mul,

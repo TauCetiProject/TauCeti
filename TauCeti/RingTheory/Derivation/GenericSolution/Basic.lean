@@ -128,26 +128,20 @@ theorem mem_genericSolutions_iff_top {f : M →ₛₗ[genericTaylor B] B⟦X⟧}
 theorem genericSolutions_mono (h : S ≤ T) : genericSolutions S D ≤ genericSolutions T D :=
   fun _ hf m ↦ ⟨h (hf m).1, (hf m).2⟩
 
+/-- Multiplying the `n`-th coefficient of `f m` by `n!` gives the constant term of `f (Dⁿ m)`. -/
+theorem factorial_nsmul_coeff_apply_of_mem_genericSolutions {f : M →ₛₗ[genericTaylor B] B⟦X⟧}
+    (hf : f ∈ genericSolutions S D) (m : M) (n : ℕ) :
+    n ! • coeff n (f m) = constantCoeff (f (D^[n] m)) := by
+  have h : Function.Semiconj f D (derivative (R := B)) := fun m ↦ (hf m).2.symm
+  rw [(h.iterate_right n).eq, constantCoeff_iterate_derivative, nsmul_eq_mul]
+
 /-- The coefficients of the value of a generic solution `f` are the constant terms of its values
 at the iterated derivatives: `f m = ∑ₙ (f(Dⁿ m)(0) / n!) Xⁿ`. -/
 theorem coeff_apply_of_mem_genericSolutions {f : M →ₛₗ[genericTaylor B] B⟦X⟧}
     (hf : f ∈ genericSolutions S D) (m : M) (n : ℕ) :
     coeff n (f m) = (n ! : ℚ)⁻¹ • constantCoeff (f (D^[n] m)) := by
-  induction n generalizing m with
-  | zero => simp
-  | succ n ih =>
-    have h := congr_arg (coeff n) (hf m).2
-    rw [coeff_derivative, ih, ← Function.iterate_succ_apply, mul_comm, ← Nat.cast_succ,
-      ← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul ℚ] at h
-    rw [Nat.factorial_succ, Nat.cast_mul, mul_inv, mul_smul, ← h, smul_smul,
-      inv_mul_cancel₀ (Nat.cast_ne_zero.2 n.succ_ne_zero), one_smul]
-
-/-- Multiplying the `n`-th coefficient of `f m` by `n!` gives the constant term of `f (Dⁿ m)`. -/
-theorem factorial_nsmul_coeff_apply_of_mem_genericSolutions {f : M →ₛₗ[genericTaylor B] B⟦X⟧}
-    (hf : f ∈ genericSolutions S D) (m : M) (n : ℕ) :
-    n ! • coeff n (f m) = constantCoeff (f (D^[n] m)) := by
-  rw [coeff_apply_of_mem_genericSolutions hf, ← Nat.cast_smul_eq_nsmul ℚ, smul_smul,
-    mul_inv_cancel₀ (Nat.cast_ne_zero.2 n.factorial_ne_zero), one_smul]
+  rw [← factorial_nsmul_coeff_apply_of_mem_genericSolutions hf, ← Nat.cast_smul_eq_nsmul ℚ,
+    smul_smul, inv_mul_cancel₀ (Nat.cast_ne_zero.2 n.factorial_ne_zero), one_smul]
 
 /-! ### Initial values -/
 
