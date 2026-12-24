@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftMap
+public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.BaseChange
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Umkehr
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.DirectMap
@@ -468,14 +468,12 @@ theorem fibrationUmkehrMap_id_of_augment_eq
     {M₀ : BrownModel Y y₀ K₀ R (criticalPoints 𝓘(ℝ, E) (-f))
       (fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E) (-f) x : ℤ))}
     (hM₀ : M₀.cocycle = (hX.negBarraudCorneaCocycle hf hdense hθ hc S).toRowFinite)
-    [QuasiIso (M₀.projFibrationComparisonCochainMap p)]
-    (hk : DGRightModuleCat.IsQuasiIso (fibrationLocalSystemSquareMap R (.id Z) (.id Y)
-      (p := p) (p' := p) (by rw [ContinuousMap.comp_id, ContinuousMap.id_comp])
-      (ContinuousMap.id_apply y₀))) (j : ℕ) :
+    [QuasiIso (M₀.projFibrationComparisonCochainMap p)] (j : ℕ) :
     hX.fibrationUmkehrMap (ContinuousMap.id M) hX h h hf hf hc hc hdense hdense hθ hθ hθ
-        (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T hM₀ hM₀ hk j j rfl = 𝟙 _ := by
+        (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T hM₀ hM₀
+        (isQuasiIso_fibrationLocalSystemSquareMap_id_id R (p := p) (b := y₀)) j j rfl = 𝟙 _ := by
   rw [fibrationUmkehrMap_def (hθφ := hθ)]
-  refine BrownModel.fibrationUmkehrMap_id hM₀ hk (sub_self _) _ j ?_
+  refine BrownModel.fibrationUmkehrMap_id hM₀ (sub_self _) _ j ?_
   rw [rowFiniteMorseUmkehrHom_def (hθφ := hθ)]
   exact CochainComplex.homologyMap_conj_eq_of_shiftFunctorZero' _ _ (sub_self _) _ _ _
     ((hX.negBarraudCorneaCocycle hf hdense hθ hc S)

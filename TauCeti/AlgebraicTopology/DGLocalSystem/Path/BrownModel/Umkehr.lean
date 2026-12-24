@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftMap
+public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.DirectMap.Augmentation
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Pullback
 public import TauCeti.CategoryTheory.Shift.ShiftMap
@@ -228,10 +228,8 @@ variable {M : BrownModel B b H R P ind} (hm : M.cocycle = m)
 cochain map `u` which in homology is the identification `C_*(F'_p) ≅ id^* C_*(F'_p)` of
 `TauCeti.DGLocalSystem.pullbackId`, up to the identification of the shift by `s = 0` with the
 identity, gives the identity of `H_n(Z)`. -/
-theorem fibrationUmkehrMap_id [QuasiIso (M.projFibrationComparisonCochainMap p)]
-    (hk : DGRightModuleCat.IsQuasiIso (fibrationLocalSystemSquareMap R (b := b) (.id Z) (.id B)
-      (p := p) (p' := p) (by rw [ContinuousMap.comp_id, ContinuousMap.id_comp])
-      (ContinuousMap.id_apply b))) {s : ℤ} (hs : s = 0)
+theorem fibrationUmkehrMap_id [QuasiIso (M.projFibrationComparisonCochainMap p)] {s : ℤ}
+    (hs : s = 0)
     (u : m.coefficientCochainComplex (fibrationLocalSystem R p b).isDGRightModule ⟶
       (m.coefficientCochainComplex
         ((DGLocalSystem.pullback R (.id B) (ContinuousMap.id_apply b)).obj
@@ -239,67 +237,18 @@ theorem fibrationUmkehrMap_id [QuasiIso (M.projFibrationComparisonCochainMap p)]
     (hu : homologyMap u (-n) = homologyMap (m.coefficientCochainComplexMap _ _
         ((DGLocalSystem.pullbackId R).inv.app (fibrationLocalSystem R p b)) ≫
       (shiftFunctorZero' (CochainComplex (ModuleCat R) ℤ) s hs).inv.app _) (-n)) :
-    fibrationUmkehrMap hm hm hk u n n (by omega) = 𝟙 _ := by
-  have hsq : fibrationLocalSystemSquareMap R (b := b) (.id Z) (.id B) (p := p) (p' := p)
-      (by rw [ContinuousMap.comp_id, ContinuousMap.id_comp]) (ContinuousMap.id_apply b) =
-        (DGLocalSystem.pullbackId R).inv.app (fibrationLocalSystem R p b) := by
-    rw [← cancel_mono ((DGLocalSystem.pullbackId R).hom.app (fibrationLocalSystem R p b)),
-      fibrationLocalSystemSquareMap_id R (.id Z) (ContinuousMap.comp_id p),
-      fibrationLocalSystemMap_id, Iso.inv_hom_id_app]
-    rfl
-  rw [fibrationUmkehrMap_congr hm hm hk n n _ hu, ← cancel_epi
+    fibrationUmkehrMap hm hm (isQuasiIso_fibrationLocalSystemSquareMap_id_id R) u n n (by omega) =
+      𝟙 _ := by
+  rw [fibrationUmkehrMap_congr hm hm _ n n _ hu, ← cancel_epi
     (fibrationHomologyIsoOfCocycleEq hm p n).hom,
     fibrationHomologyIsoOfCocycleEq_hom_fibrationUmkehrMap,
     Functor.shiftMap_eq_map_comp_shiftFunctorZero' _ _ hs, Category.assoc,
-    ← NatTrans.comp_app, Iso.inv_hom_id, NatTrans.id_app, ← hsq,
-    CochainComplex.homologyFunctor_shift_map]
+    ← NatTrans.comp_app, Iso.inv_hom_id, NatTrans.id_app,
+    ← fibrationLocalSystemSquareMap_id_id, CochainComplex.homologyFunctor_shift_map]
   simp only [Functor.id_obj, Category.comp_id]
-  exact homologyMap_coefficientCochainComplexMap_squareFibrationHomologyIso_hom hm hk n
+  exact homologyMap_coefficientCochainComplexMap_squareFibrationHomologyIso_hom hm _ n
 
 end Identity
-
-section DirectMap
-
-variable {Z Z' B B' : Type} [TopologicalSpace Z] [TopologicalSpace Z'] [TopologicalSpace B]
-  [TopologicalSpace B'] {b : B} {b' : B'} {H : Type*} {R : Type} [CommRing R] {P Q : Type}
-  {ind : P → ℤ} {indQ : Q → ℤ} {p : C(Z, B)} {p' : C(Z', B')}
-  {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
-    (cubicalChainGrading (MooreLoopSpace B b) R) (cubicalChainDifferential (MooreLoopSpace B b) R)
-    P ind}
-  {m' : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B' b' R)
-    (cubicalChainGrading (MooreLoopSpace B' b') R)
-    (cubicalChainDifferential (MooreLoopSpace B' b') R) Q indQ}
-  {M : BrownModel B b H R P ind} (hm : M.cocycle = m) {N : BrownModel B' b' H R Q indQ}
-  (hm' : N.cocycle = m')
-
-/-- **Direct maps preserving augmentations are maps of total spaces**, for cocycles equal to those
-of the models: for a continuation cocycle `ν` over `g : (B, b) → (B', b')` preserving the
-augmentations of the generators of index zero, the map induced by a commutative square
-`p' ∘ k = g ∘ p` on the coefficients, followed by the direct map of `ν`, is `k_*` under Brown's
-isomorphisms. This is
-`TauCeti.BrownModel.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom_of_augmentation_eq`,
-and it provides the hypothesis `hd` of
-`TauCeti.BrownModel.fibrationUmkehrMap_comp_homologyMap_eq_smul`. -/
-theorem homologyMap_directMap_fibrationHomologyIsoOfCocycleEq_hom_of_augmentation_eq
-    {g : C(B, B')} {hg : g b = b'}
-    (ν : RowFiniteContinuationCocycle (m.map (loopChainMap R g hg)) m')
-    (hε : ∀ x, ind x = 0 →
-      cubicalChainModuleAugmentation (MoorePathFrom B b) H R (M.comparison x) =
-        cubicalChainModuleAugmentation (MoorePathFrom B' b') H R
-          (Finsupp.linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x)))
-    (k : C(Z, Z')) (hsq : p'.comp k = g.comp p) [QuasiIso (M.projFibrationComparisonCochainMap p)]
-    [QuasiIso (N.projFibrationComparisonCochainMap p')] (n : ℕ) :
-    homologyMap (m.coefficientCochainComplexMap _ _ (fibrationLocalSystemSquareMap R k g hsq hg) ≫
-        ν.directMap (fibrationLocalSystem R p' b')) (-n) ≫
-        (fibrationHomologyIsoOfCocycleEq hm' p' n).hom =
-      (fibrationHomologyIsoOfCocycleEq hm p n).hom ≫
-        homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom k)) n := by
-  subst hm hm'
-  rw [fibrationHomologyIsoOfCocycleEq_rfl, fibrationHomologyIsoOfCocycleEq_rfl,
-    ← RowFiniteContinuationCocycle.fibrationDirectMap_eq_comp_directMap]
-  exact M.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom_of_augmentation_eq N ν hε k hsq n
-
-end DirectMap
 
 end BrownModel
 

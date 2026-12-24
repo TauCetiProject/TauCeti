@@ -48,6 +48,9 @@ homology are computed from those of the original fibration.
 * `TauCeti.fibrationLocalSystemSquareMap_id`, `TauCeti.fibrationLocalSystemSquareMap_comp`:
   over the identity of the base it is `TauCeti.fibrationLocalSystemMap`, and pasting squares
   composes the induced morphisms.
+* `TauCeti.fibrationLocalSystemSquareMap_id_id`,
+  `TauCeti.isQuasiIso_fibrationLocalSystemSquareMap_id_id`: the identity square induces the
+  identification with the pullback along the identity, a quasi-isomorphism.
 * `TauCeti.fibrationLocalSystemSquareMap_comp_pullback_map`: it is natural in maps over the two
   bases.
 * `TauCeti.fibrationLocalSystemPullbackSndMap_comp_pullbackComp_hom_app`: the base-change square
@@ -126,6 +129,26 @@ theorem fibrationLocalSystemSquareMap_id {q : C(E', B)} (h : C(E, E')) (hh : q.c
     DGRightModuleCat.restrictScalarsEquiv_eqToHom_apply (loopChainMap_id R),
     restrictScalarsEquiv_fibrationLocalSystemSquareMap_apply, fibrationLocalSystemMap_apply,
     MooreReplacement.Fiber.squareMap_id h hh]
+
+/-- **The identity square** of `p : E → B` induces the identification
+`C_*(F'_p) ≅ id^* C_*(F'_p)` of `TauCeti.DGLocalSystem.pullbackId`. -/
+theorem fibrationLocalSystemSquareMap_id_id :
+    fibrationLocalSystemSquareMap R (b := b) (.id E) (.id B) (p := p) (p' := p)
+        (by rw [ContinuousMap.comp_id, ContinuousMap.id_comp]) (ContinuousMap.id_apply b) =
+      (DGLocalSystem.pullbackId R).inv.app (fibrationLocalSystem R p b) := by
+  rw [← cancel_mono ((DGLocalSystem.pullbackId R).hom.app (fibrationLocalSystem R p b)),
+    fibrationLocalSystemSquareMap_id R (.id E) (ContinuousMap.comp_id p),
+    fibrationLocalSystemMap_id, Iso.inv_hom_id_app]
+  rfl
+
+/-- The morphism of DG local systems induced by the identity square of `p : E → B` is a
+quasi-isomorphism, being an isomorphism (`TauCeti.fibrationLocalSystemSquareMap_id_id`). -/
+theorem isQuasiIso_fibrationLocalSystemSquareMap_id_id :
+    DGRightModuleCat.IsQuasiIso (fibrationLocalSystemSquareMap R (b := b) (.id E) (.id B)
+      (p := p) (p' := p) (by rw [ContinuousMap.comp_id, ContinuousMap.id_comp])
+      (ContinuousMap.id_apply b)) := by
+  rw [fibrationLocalSystemSquareMap_id_id]
+  exact DGRightModuleCat.isQuasiIso_of_isIso _
 
 /-- **Pasting two commutative squares** induces the composite of the induced morphisms, read
 through the identification of the pullback along a composite with the composite of the pullbacks.
