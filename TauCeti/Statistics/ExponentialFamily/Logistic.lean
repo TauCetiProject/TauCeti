@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Convex.Parallelepiped
 public import TauCeti.Statistics.ExponentialFamily.MaximumLikelihood
 public import TauCeti.Statistics.Learning.Risk.Basic
 
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 import TauCeti.Analysis.Convex.Separation
 import TauCeti.Combinatorics.Optimization.QuadraticBinary.Exp
@@ -62,7 +63,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set Real
-open scoped RealInnerProductSpace Topology
+open scoped RealInnerProductSpace
 
 namespace TauCeti
 
@@ -172,6 +173,21 @@ theorem inner_sub_logPartition_logisticBaseMeasure (z : κ → E × Bool) (w : E
       rw [mul_add, mul_one, ← exp_add, add_neg_cancel, exp_zero, add_comm]
     simp [h, log_mul (exp_pos _).ne' (by positivity : (1 + exp (-⟪w, (z i).1⟫)) ≠ 0)]
 
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- Finitely many points span the space exactly when `0` is the only vector orthogonal to all of
+them. -/
+private theorem span_range_eq_top_iff_forall_inner_eq_zero {ι : Type*} [Finite ι]
+    (x : ι → E) :
+    Submodule.span ℝ (range x) = ⊤ ↔ ∀ u, (∀ i, ⟪u, x i⟫ = 0) → u = 0 := by
+  have : FiniteDimensional ℝ (Submodule.span ℝ (range x)) :=
+    FiniteDimensional.span_of_finite ℝ (finite_range x)
+  rw [← Submodule.orthogonal_eq_bot_iff, Submodule.eq_bot_iff]
+  refine forall_congr' fun u ↦ imp_congr_left ⟨fun hu i ↦ (Submodule.mem_orthogonal' _ _).1 hu _
+    (Submodule.subset_span (mem_range_self i)), fun h ↦ ?_⟩
+  refine (Submodule.isOrtho_span.2 ?_).le (Submodule.mem_span_singleton_self u)
+  rintro _ rfl _ ⟨i, rfl⟩
+  exact h i
+
 /-- The logistic family is minimal exactly when the points span the space. -/
 @[simp]
 theorem isMinimalExponentialFamily_logisticBaseMeasure_iff (x : κ → E) :
@@ -191,20 +207,16 @@ theorem isMinimalExponentialFamily_logisticBaseMeasure_iff (x : κ → E) :
         h0] at hi
     · rw [hc]
       exact Finset.sum_eq_zero fun i _ ↦ by cases s i <;> simp [h i]
-  have : FiniteDimensional ℝ (Submodule.span ℝ (range x)) :=
-    FiniteDimensional.span_of_finite ℝ (finite_range x)
-  simp only [isMinimalExponentialFamily_iff, key, not_and, not_forall]
-  rw [← Submodule.orthogonal_eq_bot_iff, Submodule.eq_bot_iff]
+  simp only [isMinimalExponentialFamily_iff, key, not_and, not_forall,
+    span_range_eq_top_iff_forall_inner_eq_zero]
   constructor
   · intro h u hu
     by_contra hu0
     obtain ⟨i, hi⟩ := h u hu0 0 rfl
-    exact hi ((Submodule.mem_orthogonal' _ _).1 hu _ (Submodule.subset_span (mem_range_self i)))
+    exact hi (hu i)
   · intro h u hu0 c _
     by_contra! hall
-    refine hu0 (h u ((Submodule.isOrtho_span.2 ?_).le (Submodule.mem_span_singleton_self u)))
-    rintro _ rfl _ ⟨i, rfl⟩
-    exact hall i
+    exact hu0 (h u hall)
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- At a direction `u` that classifies every point correctly or on the boundary, no point of the
@@ -237,13 +249,9 @@ have `yᵢ ⟪u, xᵢ⟫ = 0` for all `i`. -/
 theorem span_range_eq_top_of_overlap [Finite κ] (z : κ → E × Bool)
     (hov : ¬∃ u : E, u ≠ 0 ∧ ∀ i, 0 ≤ labelSign (z i).2 * ⟪u, (z i).1⟫) :
     Submodule.span ℝ (range fun i ↦ (z i).1) = ⊤ := by
-  have : FiniteDimensional ℝ (Submodule.span ℝ (range fun i ↦ (z i).1)) :=
-    FiniteDimensional.span_of_finite ℝ (finite_range _)
-  rw [← Submodule.orthogonal_eq_bot_iff, Submodule.eq_bot_iff]
-  intro u hu
+  refine (span_range_eq_top_iff_forall_inner_eq_zero _).2 fun u hu ↦ ?_
   by_contra hu0
-  refine hov ⟨u, hu0, fun i ↦ ?_⟩
-  rw [(Submodule.mem_orthogonal' _ _).1 hu _ (Submodule.subset_span (mem_range_self i)), mul_zero]
+  exact hov ⟨u, hu0, fun i ↦ by rw [hu i, mul_zero]⟩
 
 /-- **The observation is interior exactly under overlap.** The observation `t = ∑ i, [bᵢ] xᵢ` of
 a labelled sample `zᵢ = (xᵢ, bᵢ)` lies in the interior of the convex hull of the support of the
@@ -255,19 +263,15 @@ theorem mem_interior_convexHull_support_logisticBaseMeasure_iff (z : κ → E ×
       ¬∃ u : E, u ≠ 0 ∧ ∀ i, 0 ≤ labelSign (z i).2 * ⟪u, (z i).1⟫ := by
   rw [convexHull_support_logisticBaseMeasure]
   constructor
-  · -- moving the observation a little along `u` stays in the zonotope and raises `⟪u, ·⟫`
+  · -- `⟪u, ·⟫` is maximal over the zonotope at the interior point `t`, so it vanishes
     rintro ht ⟨u, hu0, hu⟩
-    have hlim : Filter.Tendsto (fun δ : ℝ ↦ ∑ i, cond (z i).2 (z i).1 0 + δ • u) (𝓝[>] 0)
-        (𝓝 (∑ i, cond (z i).2 (z i).1 0)) :=
-      ((by fun_prop : Continuous fun δ : ℝ ↦ ∑ i, cond (z i).2 (z i).1 0 + δ • u).tendsto' 0 _
-        (by simp only [zero_smul, add_zero])).mono_left nhdsWithin_le_nhds
-    obtain ⟨δ, ⟨c, hc, hcδ⟩, hδ⟩ :=
-      ((hlim.eventually_mem (mem_interior_iff_mem_nhds.1 ht)).and self_mem_nhdsWithin).exists
-    have hle := inner_sum_smul_le_inner_sum_cond z hu hc
-    rw [show ∑ i, c i • (z i).1 = _ from hcδ, inner_add_right, real_inner_smul_right,
-      real_inner_self_eq_norm_sq] at hle
-    have := mul_pos (mem_Ioi.1 hδ) (pow_pos (norm_pos_iff.2 hu0) 2)
-    linarith
+    have hmax : IsMaxOn (innerSL ℝ u) (parallelepiped ℝ fun i ↦ (z i).1)
+        (∑ i, cond (z i).2 (z i).1 0) := by
+      rintro _ ⟨c, hc, rfl⟩
+      exact inner_sum_smul_le_inner_sum_cond z hu hc
+    have h0 := (hmax.isLocalMax (mem_interior_iff_mem_nhds.1 ht)).hasFDerivAt_eq_zero
+      (innerSL ℝ u).hasFDerivAt
+    exact hu0 (by simpa using congr($h0 u))
   · -- a supporting hyperplane at the observation gives a direction classifying every point
     -- correctly or on the boundary
     intro hov
