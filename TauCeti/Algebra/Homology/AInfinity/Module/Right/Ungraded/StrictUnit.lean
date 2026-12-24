@@ -46,6 +46,8 @@ module.
 
 ## Main results
 
+* `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.of_forall_mem_span`: strict unitality
+  passes to families in the linear span of the units.
 * `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.act_contractNth_castSucc_castSucc`: the
   products of a unit with its two neighbours give the same operation.
 * `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.act_act_one`: moving a unit off the first
@@ -70,6 +72,24 @@ namespace UngradedAInfinityRightModule
 
 variable {R A M : Type*} [CommRing R] [Ring A] [Algebra R A] [AddCommGroup M] [Module R M]
   {d : A →ₗ[R] A} {Mm : UngradedAInfinityRightModule d M} {S : Type*} {ι : S → A}
+
+/-! ### Changing the family of units -/
+
+/-- Strict unitality for a family passes to every family in its linear span. For example, a module
+strictly unital for idempotents with sum `1` is strictly unital for `1`. -/
+theorem IsStrictlyUnital.of_forall_mem_span (hMm : Mm.IsStrictlyUnital ι) {T : Type*} {κ : T → A}
+    (hκ : ∀ t, κ t ∈ Submodule.span R (Set.range ι)) : Mm.IsStrictlyUnital κ := by
+  refine (isStrictlyUnital_iff _).2 fun n hn a i t h => ?_
+  suffices h' : ∀ x ∈ Submodule.span R (Set.range ι), Mm.act n (Function.update a i x) = 0 by
+    simpa [← h] using h' _ (hκ t)
+  intro x hx
+  induction hx using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨s, rfl⟩ := hx
+    exact hMm.act_eq_zero hn (i := i) (s := s) (Function.update_self _ _ _)
+  | zero => exact MultilinearMap.map_update_zero _ _ _
+  | add x y _ _ hx hy => rw [MultilinearMap.map_update_add, hx, hy, add_zero]
+  | smul c x _ hx => rw [MultilinearMap.map_update_smul, hx, smul_zero]
 
 /-! ### Terms of the relations with a unit among the inputs -/
 

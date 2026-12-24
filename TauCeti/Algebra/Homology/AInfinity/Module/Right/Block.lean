@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded
 public import TauCeti.Data.Nat.SeqBlock
+import TauCeti.LinearAlgebra.Multilinear.Family
 
 /-!
 # The terms of ungraded `A∞` relations on blocks of a sequence
@@ -26,6 +27,8 @@ sequence `TauCeti.seqContract b (i + l)` (`TauCeti.ungradedStasheffMul_seqBlock`
 
 * `TauCeti.ungradedStasheffDiff_seqBlock` and `TauCeti.ungradedStasheffMul_seqBlock`: the
   differential and product terms of a relation on a block.
+* `TauCeti.multilinearFamily_congr_seqBlock`: a family of multilinear maps on two blocks with equal
+  entries.
 -/
 
 public section
@@ -33,6 +36,15 @@ public section
 open Finset
 
 namespace TauCeti
+
+/-- A family of multilinear maps takes the same value on two blocks of equal lengths with equal
+entries. The two lengths need not be syntactically equal. -/
+theorem multilinearFamily_congr_seqBlock {R A V : Type*} [CommSemiring R] [AddCommMonoid A]
+    [Module R A] [AddCommMonoid V] [Module R V]
+    (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) V) {b b' : ℕ → A}
+    {i i' p q : ℕ} (h : p = q) (hb : ∀ l < p, b (i + l) = b' (i' + l)) :
+    φ p (seqBlock b i p) = φ q (seqBlock b' i' q) :=
+  multilinearFamily_congr φ h fun l => by simpa using hb l l.isLt
 
 variable {R A V : Type*} [CommRing R] [Ring A] [Algebra R A] [AddCommGroup V] [Module R V]
   (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) V)
