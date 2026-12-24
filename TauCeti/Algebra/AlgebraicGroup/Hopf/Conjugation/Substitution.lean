@@ -136,8 +136,8 @@ theorem reindexInvariants_substituteInvariants (ζ : κ → ι) (t : τ → Free
       substituteInvariants (FreeGroup.lift (FreeGroup.of ∘ ζ) ∘ t) f := by
   rw [← substituteInvariants_of_comp, substituteInvariants_substituteInvariants]
 
-/-- The substitution of words after the multiplication of the last two coordinates is the
-substitution of the words in which the last two letters are multiplied. -/
+/-- The pullback along the words `s` after the multiplication of the last two coordinates is the
+pullback along the family `s` with its last two words multiplied. -/
 @[simp]
 theorem substituteInvariants_mergeInvariants {n : ℕ} (s : Fin (n + 2) → FreeGroup ι)
     (f : tupleInvariants O C (Fin (n + 1))) :
@@ -145,8 +145,9 @@ theorem substituteInvariants_mergeInvariants {n : ℕ} (s : Fin (n + 2) → Free
       substituteInvariants (FreeGroup.lift s ∘ FreeGroup.mulLast n) f := by
   rw [← substituteInvariants_mulLast, substituteInvariants_substituteInvariants]
 
-/-- The multiplication of the last two coordinates after a substitution of words is the
-substitution of the words with the product of the last two letters. -/
+/-- The multiplication of the last two coordinates after the pullback along the words `t` is the
+pullback along the words `t` in which the last letter is replaced by the product of the last two
+letters of `Fin (n + 2)`. -/
 @[simp]
 theorem mergeInvariants_substituteInvariants {n : ℕ} (t : τ → FreeGroup (Fin (n + 1)))
     (f : tupleInvariants O C τ) :

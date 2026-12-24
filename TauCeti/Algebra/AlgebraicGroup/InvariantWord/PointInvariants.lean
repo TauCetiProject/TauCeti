@@ -58,6 +58,12 @@ abbrev pointInvariants (n : ℕ) :=
 
 variable {O C Q} {n : ℕ}
 
+/-- For the trivial action, conjugation by an element of `N` changes only the coordinate in `N`. -/
+private theorem conj_inl_mk_one {N Q : Type*} [Group N] [Group Q] (g n : N) (s : Q) :
+    MulAut.conj (SemidirectProduct.inl g) (⟨n, s⟩ : N ⋊[(1 : Q →* MulAut N)] Q) =
+      ⟨g * n * g⁻¹, s⟩ := by
+  rw [SemidirectProduct.conj_inl_mk, one_apply, MulAut.one_apply]
+
 /-- A homomorphism of coefficient algebras acts on the component in `H`. -/
 private theorem map_mk {R S : CommAlgCat.{max u v} O} (a : R ⟶ S) (x : WithConv (C →ₐ[O] R))
     (s : Q) :
@@ -78,7 +84,7 @@ def toPointInvariants : tupleInvariants O C (Fin n) →ₐ[O] pointInvariants O 
         funext fun i ↦ (congrArg SemidirectProduct.left (map_mk a (x i).left (x i).right)).symm,
       fun _ g x ↦ (congrArg (tupleEval · f.val) <| funext fun i ↦
         congrArg SemidirectProduct.left
-          (SemidirectProduct.conj_inl_mk g (x i).left (x i).right)).trans <|
+          (conj_inl_mk_one g (x i).left (x i).right)).trans <|
             tupleEval_conj f.property g _⟩
 
 /-- The natural function of `f` has at a tuple the value of `f` at the components in `H`. -/
@@ -110,7 +116,7 @@ private theorem apply_univTuple_mem (F : pointInvariants O C Q n) (s : Fin n →
     refine (tupleEval_apply_univTuple F s R fun i ↦ g * x i * g⁻¹).trans <| Eq.trans ?_ <|
       ((InvariantWordAlgebra.mem_invariants.mp F.property).2 R g _).trans
         (tupleEval_apply_univTuple F s R x).symm
-    exact congrArg (F.val R) (funext fun i ↦ (SemidirectProduct.conj_inl_mk g (x i) (s i)).symm)
+    exact congrArg (F.val R) (funext fun i ↦ (conj_inl_mk_one g (x i) (s i)).symm)
 
 /-- A natural function on tuples of points of `H × Q` gives an invariant function in the tensor
 power of `C` for each tuple `s` in `Q`: its value at the universal tuple of points of `H` with the
