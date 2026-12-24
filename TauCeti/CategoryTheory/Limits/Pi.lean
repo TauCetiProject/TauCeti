@@ -21,7 +21,8 @@ Consequently, each `Pi.eval C i` preserves epimorphisms and limits of arbitrary 
 universe restrictions on the index type or diagram category (complementing
 `Mathlib.CategoryTheory.Limits.Pi`), the evaluation functors are jointly faithful
 (`CategoryTheory.Pi.jointlyFaithful_eval`), and epimorphisms in `∀ i, C i` are characterized
-componentwise (`CategoryTheory.Pi.epi_iff`).
+componentwise (`CategoryTheory.Pi.epi_iff`). The evaluation functors also jointly reflect colimits,
+again without universe restrictions (`CategoryTheory.Limits.Cocone.isColimitOfPiEval`).
 -/
 
 public section
@@ -76,5 +77,20 @@ instance preservesLimitsOfSize_eval (i : I) : PreservesLimitsOfSize.{v', u'} (Pi
   preservesLimits_of_natIso (evalIso i)
 
 end Pi
+
+/-- The evaluation functors `Pi.eval C i` jointly reflect colimits: a cocone in an indexed product
+of categories is a colimit as soon as each of its components is.
+
+This follows Mathlib's `CategoryTheory.pi.coconeOfCoconeEvalIsColimit`, which assembles a colimit
+cocone from a family of colimit cocones and puts the index type, the diagram category and the
+morphisms in one universe. Here these universes are independent, and the hypothesis is about the
+components `(Pi.eval C i).mapCocone c` of a given cocone `c`. -/
+def Limits.Cocone.isColimitOfPiEval {I : Type w} {C : I → Type u} [∀ i, Category.{v} (C i)]
+    {J : Type*} [Category* J] {F : J ⥤ ∀ i, C i} (c : Cocone F)
+    (t : ∀ i, IsColimit ((Pi.eval C i).mapCocone c)) : IsColimit c where
+  desc s i := (t i).desc ((Pi.eval C i).mapCocone s)
+  fac s j := funext fun i ↦ (t i).fac ((Pi.eval C i).mapCocone s) j
+  uniq s m w := funext fun i ↦
+    (t i).uniq ((Pi.eval C i).mapCocone s) (m i) fun j ↦ congrFun (w j) i
 
 end CategoryTheory
