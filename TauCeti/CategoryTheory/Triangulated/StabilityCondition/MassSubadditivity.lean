@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.PreStability
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.CategoryTheory.GrothendieckGroup.Triangulated.Heart
 import TauCeti.CategoryTheory.Triangulated.Slicing.TStructure
 import TauCeti.Data.Fin.PartialProd
@@ -38,7 +37,7 @@ the t-structure of the slicing at `θ`, whose heart is `P((θ, θ + 1])`.
 
 * `h_θ(E) ≤ h_θ(X) + h_θ(Y)` for a distinguished triangle `X ⟶ E ⟶ Y ⟶ X⟦1⟧` (`height_le_add`).
 * `h_θ(E)` is the sum of `|Z(v[Aᵢ])| · sin (π(φᵢ - θ))` over the Harder–Narasimhan factors `Aᵢ` of
-  `E` whose phase `φᵢ` lies in `(θ, θ + 1]` (`height_eq_sum`).
+  `E` whose phase `φᵢ` lies in `(θ, θ + 1]` (`height_eq_sum` and `height_of_mem`).
 * `∫ h_θ(E) dθ = (2/π) · m_σ(E)` (`integral_height`).
 
 ## References
@@ -133,25 +132,23 @@ private lemma height_le_add (θ : ℝ) (T : Triangle C) (hT : T ∈ distTriang C
   AbelianK0.map_le_add_of_exact (σ.heartHeight θ) (σ.heartHeight_nonneg θ)
     ((σ.slicing.tStructure θ).homologyZero.map_distinguished_exact T hT)
 
-/-- The function `sin (πu)` on `(0, 1]`, extended by zero: the value `h_θ(A) / |Z(v[A])|` for a
-semistable object `A` of phase `θ + u`. -/
-private noncomputable def weight : ℝ → ℝ := (Ioc 0 1).indicator fun u ↦ Real.sin (Real.pi * u)
-
-/-- The value of `h_θ` on an object of a slice. -/
-private lemma height_of_mem {θ φ : ℝ} {A : C} (hA : σ.slicing.P φ A) :
-    σ.height θ A = ‖σ.Z (v (TriangulatedK0.of A))‖ * weight (φ - θ) := by
-  have hw : φ - θ ∈ Ioc 0 1 ↔ φ ∈ Ioc θ (θ + 1) := by
-    simp [add_comm θ 1]
+/-- The value of `h_θ` on an object `A` of the slice `P(φ)`, as a function of `θ`: it is
+`|Z(v[A])| · sin (π(φ - θ))` when `A` lies in the heart `P((θ, θ + 1])`, and zero otherwise. -/
+private lemma height_of_mem {φ : ℝ} {A : C} (hA : σ.slicing.P φ A) (θ : ℝ) :
+    σ.height θ A = (Ico (φ - 1) φ).indicator
+      (fun θ ↦ ‖σ.Z (v (TriangulatedK0.of A))‖ * Real.sin (Real.pi * (φ - θ))) θ := by
+  have hθ : θ ∈ Ico (φ - 1) φ ↔ φ ∈ Ioc θ (θ + 1) := by
+    rw [mem_Ico, mem_Ioc, sub_le_iff_le_add, and_comm]
   by_cases hφ : φ ∈ Ioc θ (θ + 1)
   · -- `A` lies in the heart, so it is its own zeroth cohomology.
     let X : (σ.slicing.tStructure θ).heart.FullSubcategory :=
       ⟨A, σ.slicing.P_le_heart_tStructure θ hφ _ hA⟩
     have e : (σ.slicing.tStructure θ).homologyZero.obj A ≅ X :=
       (σ.slicing.tStructure θ).heartιCompHomologyZeroIso.app X
-    rw [height, AbelianK0.of_congr e, heartHeight_of]
-    rw [σ.im_Z_mul_exp_of_mem hA, weight, indicator_of_mem (hw.2 hφ)]
+    rw [indicator_of_mem (hθ.2 hφ), height, AbelianK0.of_congr e, heartHeight_of]
+    exact σ.im_Z_mul_exp_of_mem hA θ
   · -- Otherwise the zeroth cohomology of `A` vanishes.
-    rw [weight, indicator_of_notMem (hw.not.2 hφ), mul_zero]
+    rw [indicator_of_notMem (hθ.not.2 hφ)]
     exact σ.height_eq_zero (σ.slicing.isZero_homologyZero_of_interval ((le_or_gt φ θ).imp
       (fun h ↦ σ.slicing.P_le_interval (mem_Iic.2 h) _ hA)
       fun h ↦ σ.slicing.P_le_interval (mem_Ioi.2 (lt_of_not_ge fun h' ↦ hφ ⟨h, h'⟩)) _ hA))
@@ -184,10 +181,9 @@ private lemma height_add {θ φ : ℝ} (T : Triangle C) (hT : T ∈ distTriang C
 
 /-- `h_θ(E)` is the sum of the values of `h_θ` on the Harder–Narasimhan factors of `E`. -/
 private lemma height_eq_sum (θ : ℝ) (F : HNFiltration σ.slicing.P E) :
-    σ.height θ E = ∑ i, ‖σ.Z (v (TriangulatedK0.of (F.factor i)))‖ * weight (F.phase i - θ) := by
+    σ.height θ E = ∑ i, σ.height θ (F.factor i) := by
   suffices h : ∀ i, σ.height θ (F.obj i) = Fin.partialSum (fun j ↦ σ.height θ (F.factor j)) i by
     rw [← σ.height_congr θ F.isoTop, h, Fin.partialSum_last]
-    exact Finset.sum_congr rfl fun i _ ↦ σ.height_of_mem (F.mem_factor i)
   intro i
   induction i using Fin.induction with
   | zero =>
@@ -200,25 +196,28 @@ private lemma height_eq_sum (θ : ℝ) (F : HNFiltration σ.slicing.P E) :
       σ.slicing.P_le_interval (mem_Ioi.2 (F.phase_strictAnti hj)) _ (F.mem_factor j))
       (F.mem_factor i)
 
-private lemma integrable_weight : Integrable weight :=
-  (Continuous.integrableOn_Ioc (by fun_prop)).integrable_indicator measurableSet_Ioc
-
-private lemma integral_weight : ∫ u, weight u = 2 / Real.pi := by
-  rw [weight, integral_indicator measurableSet_Ioc, ← intervalIntegral.integral_of_le zero_le_one]
-  simp [intervalIntegral.integral_comp_mul_left (fun x ↦ Real.sin x) Real.pi_ne_zero,
-    one_add_one_eq_two, div_eq_inv_mul]
-
 private lemma integrable_height (E : C) : Integrable fun θ ↦ σ.height θ E := by
-  simp_rw [σ.height_eq_sum _ (σ.slicing.hnFiltration E)]
-  exact integrable_finsetSum _ fun i _ ↦ (integrable_weight.comp_sub_left _).const_mul _
+  let F := σ.slicing.hnFiltration E
+  simp_rw [σ.height_eq_sum _ F, σ.height_of_mem (F.mem_factor _)]
+  exact integrable_finsetSum _ fun i _ ↦ ((Continuous.integrableOn_Icc (by fun_prop)).mono_set
+    Ico_subset_Icc_self).integrable_indicator measurableSet_Ico
+
+/-- The integral of `h_θ(A)` over `θ` is `(2/π) · |Z(v[A])|` for an object `A` of a slice. -/
+private lemma integral_height_of_mem {φ : ℝ} {A : C} (hA : σ.slicing.P φ A) :
+    ∫ θ, σ.height θ A = ‖σ.Z (v (TriangulatedK0.of A))‖ * (2 / Real.pi) := by
+  simp_rw [σ.height_of_mem hA]
+  rw [integral_indicator measurableSet_Ico, integral_Ico_eq_integral_Ioc,
+    ← intervalIntegral.integral_of_le (sub_le_self φ zero_le_one)]
+  simp [intervalIntegral.integral_comp_sub_left (fun u ↦ Real.sin (Real.pi * u)),
+    intervalIntegral.integral_comp_mul_left Real.sin Real.pi_ne_zero, one_add_one_eq_two,
+    div_eq_inv_mul]
 
 /-- The integral of `h_θ(E)` over `θ` is `(2/π) · m_σ(E)`. -/
 private lemma integral_height (E : C) : ∫ θ, σ.height θ E = σ.mass E * (2 / Real.pi) := by
   let F := σ.slicing.hnFiltration E
   simp_rw [σ.height_eq_sum _ F, σ.mass_eq_sum_factor F, Finset.sum_mul]
-  rw [integral_finsetSum _ fun i _ ↦ (integrable_weight.comp_sub_left _).const_mul _]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [integral_const_mul, integral_sub_left_eq_self weight, integral_weight]
+  rw [integral_finsetSum _ fun i _ ↦ σ.integrable_height _]
+  exact Finset.sum_congr rfl fun i _ ↦ σ.integral_height_of_mem (F.mem_factor i)
 
 /-- **The mass is subadditive on distinguished triangles** (Ikeda, Proposition 3.3, at `t = 0`):
 `m_σ(E) ≤ m_σ(X) + m_σ(Y)` for a distinguished triangle `X ⟶ E ⟶ Y ⟶ X⟦1⟧`. -/
