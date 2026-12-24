@@ -409,7 +409,7 @@ private theorem smulMap_val (hε : 0 < ε) (x : EuclideanHalfSpace m) :
 
 private theorem contMDiff_smulMap (hε : 0 < ε) :
     ContMDiff (𝓡∂ m) (𝓡∂ m) k (smulMap (m := m) hε) :=
-  (𝓡∂ m).contMDiff_comp_iff.1 <|
+  (𝓡∂ m).comp_contMDiff_iff.1 <|
     ((contDiff_const_smul ε).contMDiff.comp (𝓡∂ m).contMDiff).congr fun x ↦ by
       simp only [comp_apply, modelWithCornersEuclideanHalfSpace_apply, smulMap_val]
 
@@ -469,7 +469,7 @@ private theorem translateMap_val (hw : w 0 = 0) (x : EuclideanHalfSpace m) :
 
 private theorem contMDiff_translateMap (hw : w 0 = 0) :
     ContMDiff (𝓡∂ m) (𝓡∂ m) k (translateMap hw) :=
-  (𝓡∂ m).contMDiff_comp_iff.1 <|
+  (𝓡∂ m).comp_contMDiff_iff.1 <|
     ((contDiff_id.add (contDiff_const (c := w))).contMDiff.comp (𝓡∂ m).contMDiff).congr fun x ↦ by
       simp only [comp_apply, modelWithCornersEuclideanHalfSpace_apply, translateMap_val, id_eq]
 

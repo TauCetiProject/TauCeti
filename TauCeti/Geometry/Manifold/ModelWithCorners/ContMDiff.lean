@@ -18,7 +18,7 @@ a map into a Euclidean half-space is `C^n` when it is `C^n` as a map into the am
 
 ## Main results
 
-* `ModelWithCorners.contMDiff_comp_iff`: `I ∘ f` is `C^n` if and only if `f` is.
+* `ModelWithCorners.comp_contMDiff_iff`: `I ∘ f` is `C^n` if and only if `f` is.
 -/
 
 public section
@@ -34,7 +34,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 /-- A map into the model space of `I` is `C^n` if and only if its composition with `I` is `C^n` as
 a map into the model vector space. -/
-theorem ModelWithCorners.contMDiff_comp_iff {f : M → H} :
+theorem ModelWithCorners.comp_contMDiff_iff {f : M → H} :
     ContMDiff J 𝓘(𝕜, E) n (I ∘ f) ↔ ContMDiff J I n f :=
   ⟨fun hf ↦ (I.contMDiffOn_symm.comp_contMDiff hf fun x ↦ mem_range_self (f x)).congr fun x ↦
     (I.left_inv (f x)).symm, fun hf ↦ I.contMDiff.comp hf⟩
