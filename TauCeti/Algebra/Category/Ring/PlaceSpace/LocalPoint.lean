@@ -35,6 +35,9 @@ after restricting `φ` to any valuation subring `O ≤ O'` of `κ(q)` containing
 * `TauCeti.ResiduePlace.exists_isLocalHom_eq_projHom_comp`: a local-ring point of
   `placeSpace Z α z` factors through a single residue place `(q, O')` via a local homomorphism
   `φ : O' →+* R`, simultaneously for every valuation subring `O ≤ O'` over `D`.
+* `TauCeti.ResiduePlace.exists_valuationSubring_eq_finiteValueSubring`: when `P` has Krull
+  dimension zero, a local-ring point killing a maximal ideal `q` is finite exactly on a valuation
+  ring `V` of `κ(q)` and comes from the place `(q, O)` for every valuation ring `O ⊆ V` over `D`.
 
 ## Provenance
 
@@ -44,8 +47,9 @@ base change: P. Scholze, *Étale cohomology of diamonds*, Lemma 19.4, after R. H
 Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit
 `cf8d57980d503952316f62ee86a46790e7d60e8c`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/Cohomology/ProperBaseChange/PlaceSpace.lean` (`placeSpace_mk_eq_projHom_comp`,
-`exists_isLocalHom_eq_projHom_comp`). Generalized to arbitrary universes `u, v` and unbundled
-from `IsProperOver`/`ValuativeLift` to the exact injectivity and compatibility hypotheses.
+`exists_isLocalHom_eq_projHom_comp`, `exists_valuationSubring_eq_finiteValueSubring`). Generalized
+to arbitrary universes `u, v` and unbundled from `IsProperOver`/`ValuativeLift` to the exact
+injectivity and compatibility hypotheses.
 -/
 
 public section
@@ -269,5 +273,56 @@ theorem exists_isLocalHom_eq_projHom_comp {Z : CommRingCat.{u} ⥤ Type v} {α :
       rw [RingHom.restrict_eq_comp_inclusion l.hom U O h_le]; ext a
       simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply]
     simpa [hψ_comp, Category.assoc, hcomp] using hpush
+
+/-- Let `P` have Krull dimension zero (for instance, be absolutely flat) and algebraically closed
+residue fields, let `Z(U) → Z(L)` be injective for every valuation ring `U` of an algebraically
+closed field `L`, and let `z` agree with `ξ ∈ Z(P)` over the product of the residue fields. Let `q`
+be a maximal ideal of `P` and `x` a point of the space of places in a local ring `R` that kills
+`q`. There are a valuation ring `V` of `κ(q)` over `D` and a ring map `φ : V → R` such that `V` is
+the subring of `κ(q)` on which `x` is finite, and `x` is the class of
+`prodValuationRing α → O ⊆ V → R` for every valuation ring `O ⊆ V` over `D`. -/
+theorem exists_valuationSubring_eq_finiteValueSubring {Z : CommRingCat.{u} ⥤ Type v}
+    {α : D →+* P} {z : Z.obj (prodValuationRing α)} {ξ : Z.obj (CommRingCat.of P)}
+    [∀ q : PrimeSpectrum P, IsAlgClosed q.asIdeal.ResidueField] [Ring.KrullDimLE 0 P]
+    (hZ : ∀ {L : Type u} [Field L] [IsAlgClosed L] (U : ValuationSubring L),
+      Function.Injective (Z.map (CommRingCat.ofHom U.subtype)))
+    (hmap : Z.map (toFieldProd α) z =
+      Z.map (CommRingCat.ofHom (RingHom.pi fun j : ResiduePlace α ↦
+        algebraMap P j.prime.asIdeal.ResidueField)) ξ)
+    (q : Ideal P) [hq_max : q.IsMaximal]
+    {R : Type u} [CommRing R] [IsLocalRing R] {x : (placeSpace Z α z).obj (CommRingCat.of R)}
+    (hq : x ∈ (killingPlaces Z α z q).obj _) :
+    ∃ (V : ValuationSubring q.ResidueField)
+      (_ : ∀ d : D, algebraMap P q.ResidueField (α d) ∈ V) (φ : V →+* R),
+      finiteValueSubring Z α z q ⟨x, hq⟩ = V.toSubring ∧
+      ∀ (O : ValuationSubring q.ResidueField) (hO : ∀ d : D, algebraMap P q.ResidueField (α d) ∈ O)
+        (h_le : O ≤ V), x = Quotient.mk (placeSpaceSetoid Z α z (CommRingCat.of R))
+          (projHom ⟨⟨q, hq_max.isPrime⟩, O, hO⟩ ≫
+            CommRingCat.ofHom (φ.comp (O.inclusion V h_le))) := by
+  obtain ⟨⟨⟨q', hq'⟩, V, hV⟩, φ, hφ, hx⟩ := exists_isLocalHom_eq_projHom_comp hZ hmap x
+  have h_kill : x ∈ (killingPlaces Z α z q').obj (CommRingCat.of R) := by
+    rw [hx V hV le_rfl]
+    exact projHom_mem_killingPlaces Z α z ⟨⟨q', hq'⟩, V, hV⟩ _
+  -- `q'` is `q`, as `q` is maximal
+  obtain rfl : q = q' :=
+    hq_max.eq_of_le hq'.ne_top (le_of_mem_killingPlaces Z α z hq'.isMaximal' hq h_kill)
+  refine ⟨V, hV, φ, ?_, hx⟩
+  obtain rfl := hx V hV le_rfl
+  refine Subring.ext (q.algebraMap_residueField_surjective.forall.mpr fun t ↦ ?_)
+  rw [mem_finiteValueSubring_iff]
+  by_cases ht : algebraMap P q.ResidueField t ∈ V
+  · simp [denominator, ht]
+  · -- `φ` is local, and `t⁻¹` is not a unit of `V` when `t ∉ V`
+    have h_nonunit : ¬IsUnit (V.denominator (algebraMap P q.ResidueField t)) := by
+      intro h
+      have h1 := (V.valuation_eq_one_iff _).1 h
+      rw [ValuationSubring.coe_denominator_of_notMem V ht, map_inv₀, inv_eq_one] at h1
+      exact ht ((V.valuation_le_one_iff _).1 h1.le)
+    simp only [ValuationSubring.mem_toSubring, ht, iff_false]
+    intro h
+    have h2 :
+        IsUnit (φ (V.inclusion V le_rfl (V.denominator (algebraMap P q.ResidueField t)))) := by
+      simpa [denominator, projHom] using h
+    exact h_nonunit ((isUnit_map_iff φ _).mp h2)
 
 end TauCeti.ResiduePlace

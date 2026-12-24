@@ -54,20 +54,17 @@ namespace TauCeti.TestRingCat
 
 variable (Λ : Type w) [AddCommGroup Λ]
 
-/-- The corepresentation of the functor `Hom(R, -)` on rings by `R`. -/
-private abbrev uliftCoyonedaCorepresentableBy (R : CommRingCat.{u}) :
-    (uliftCoyoneda.{w}.obj (op R)).CorepresentableBy R :=
-  Functor.corepresentableByUliftFunctorEquiv.{w}.symm (Functor.CorepresentableBy.coyoneda (op R))
-
 /-- The map `ℤ[Hom(R, -)|_Test] ⟶ LC_Λ` of a locally constant function `g` on `Spec R`: it sends
-the generator of `φ : R ⟶ A` to the pull-back of `g` along `Spec A → Spec R`. -/
+the generator of `φ : R ⟶ A` to the pull-back of `g` along `Spec A → Spec R`. It is defined by the
+additive Yoneda lemma for the corepresentation of `Hom(R, -)` on rings by `R`. -/
 def locallyConstantFreeHom (R : CommRingCat.{u}) :
     LocallyConstant (PrimeSpectrum R) Λ →+
       ((CommRingCat.isTestRing.ι ⋙ uliftCoyoneda.{w}.obj (op R)) ⋙ AddCommGrpCat.free ⟶
         locallyConstant Λ) where
   toFun g := Functor.whiskerLeft CommRingCat.isTestRing.ι
-    (((uliftCoyonedaCorepresentableBy R).freeHomAddEquiv
-      (CommRingCat.locallyConstantSpec Λ)).symm g)
+    (((Functor.corepresentableByUliftFunctorEquiv.{w}.symm
+      (Functor.CorepresentableBy.coyoneda (op R))).freeHomAddEquiv
+        (CommRingCat.locallyConstantSpec Λ)).symm g)
   map_zero' := by
     rw [map_zero]
     rfl
@@ -130,15 +127,21 @@ theorem cohomologyMap_locallyConstantClass {Y Y' : CommRingCat.{u} ⥤ Type (max
   -- no rewrite lemma for the non-exposed `locallyConstantFreeHom` reaches inside the whiskering
   change Functor.whiskerLeft CommRingCat.isTestRing.ι
       (Functor.whiskerRight (uliftCoyoneda.{w}.map φ.op) AddCommGrpCat.free ≫
-        ((uliftCoyonedaCorepresentableBy R).freeHomAddEquiv
-          (CommRingCat.locallyConstantSpec Λ)).symm g) =
+        ((Functor.corepresentableByUliftFunctorEquiv.{w}.symm
+          (Functor.CorepresentableBy.coyoneda (op R))).freeHomAddEquiv
+            (CommRingCat.locallyConstantSpec Λ)).symm g) =
     Functor.whiskerLeft CommRingCat.isTestRing.ι
-      (((uliftCoyonedaCorepresentableBy R').freeHomAddEquiv
-        (CommRingCat.locallyConstantSpec Λ)).symm ((CommRingCat.locallyConstantSpec Λ).map φ g))
+      (((Functor.corepresentableByUliftFunctorEquiv.{w}.symm
+        (Functor.CorepresentableBy.coyoneda (op R'))).freeHomAddEquiv
+          (CommRingCat.locallyConstantSpec Λ)).symm ((CommRingCat.locallyConstantSpec Λ).map φ g))
   congr 1
-  apply ((uliftCoyonedaCorepresentableBy R').freeHomAddEquiv _).injective
+  apply ((Functor.corepresentableByUliftFunctorEquiv.{w}.symm
+    (Functor.CorepresentableBy.coyoneda (op R'))).freeHomAddEquiv _).injective
   rw [AddEquiv.apply_symm_apply, Functor.CorepresentableBy.freeHomAddEquiv_whiskerRight_comp
-    (uliftCoyonedaCorepresentableBy R) (uliftCoyonedaCorepresentableBy R'),
+    (Functor.corepresentableByUliftFunctorEquiv.{w}.symm
+      (Functor.CorepresentableBy.coyoneda (op R)))
+    (Functor.corepresentableByUliftFunctorEquiv.{w}.symm
+      (Functor.CorepresentableBy.coyoneda (op R'))),
     AddEquiv.apply_symm_apply]
   -- the left side is the map of `homEquiv.symm (Hom(φ, -) (homEquiv (𝟙 R')))`, which is
   -- `φ ≫ 𝟙 R'`, that is `φ`, by the definition of the corepresentation by `ULift.up`

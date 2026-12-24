@@ -28,10 +28,12 @@ preimage in `P` of each element of `B`. Such a place `x` with values in `C` give
 value map `valueMap Z α z q J B` to the functor corepresented by `B / J B`, for `B` absolutely
 integrally closed and containing the image of `D`.
 
-When `P` is absolutely flat with algebraically closed residue fields, `q` is maximal, `z` agrees
+When `P` has Krull dimension zero (for instance, is absolutely flat) and algebraically closed
+residue fields, `q` is maximal, `z` agrees
 with a point `ξ ∈ Z(P)` over the product of the residue fields, `Z` is separated and `B` is a
 valuation ring of `κ(q)`, the value map is bijective at every ring. A point in a local ring killing
-`q` comes from a single place `(q, V)` (`exists_valuationSubring_eq_finiteValueSubring`), and
+`q` comes from a single place `(q, V)` (`exists_valuationSubring_eq_finiteValueSubring`, in
+`TauCeti.Algebra.Category.Ring.PlaceSpace.LocalPoint`), and
 points are separated by the localizations at maximal ideals (`placeSpace_ext`). If moreover `D` is
 absolutely integrally closed and `J` is radical, then `B / J B` is a test ring
 (`TauCeti.absolutelyIntegrallyClosedSubrings.isTestRing_quotient_extendedIdeal`). For `q` maximal,
@@ -43,9 +45,6 @@ locally constant functions on its spectrum in degree `0`, and nothing in positiv
 
 ## Main definitions and results
 
-* `TauCeti.ResiduePlace.exists_valuationSubring_eq_finiteValueSubring`: a point in a local ring
-  killing the maximal ideal `q` is finite exactly on a valuation ring `V` of `κ(q)` and comes from
-  the place `(q, O)` for every valuation ring `O ⊆ V` over `D`.
 * `TauCeti.ResiduePlace.placesFiniteOn`, `placesFiniteOn_anti`, `placesFiniteOn_sup`: the
   places finite on `B`, antitone in `B`, and finite on `B₁ ⊔ B₂` exactly when finite on both.
 * `TauCeti.ResiduePlace.relativelyRepresentable_killingPlaces`,
@@ -55,8 +54,8 @@ locally constant functions on its spectrum in degree `0`, and nothing in positiv
 * `TauCeti.ResiduePlace.placeSpace_ext`: points of the space of places of a separated functor
   are determined in the localizations at maximal ideals.
 * `TauCeti.ResiduePlace.bijective_valueMap`: the value map is bijective when `B` is a valuation
-  ring, `Z` is separated, `P` is absolutely flat with algebraically closed residue fields, `q` is
-  maximal and `z` agrees with a point `ξ ∈ Z(P)` over the product of the residue fields.
+  ring, `Z` is separated, `P` has Krull dimension zero and algebraically closed residue fields, `q`
+  is maximal and `z` agrees with a point `ξ ∈ Z(P)` over the product of the residue fields.
 * `TauCeti.ResiduePlace.isAcyclicOver_uliftValueMap`: under the same hypotheses, and for `D`
   absolutely integrally closed and `J` radical, the value map of the places finite on a valuation
   ring `B` is acyclic.
@@ -68,13 +67,12 @@ Mathematically follows the reduction of proper base change to spaces of places: 
 
 Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit
 `cf8d57980d503952316f62ee86a46790e7d60e8c`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
-`src/Lib/Cohomology/ProperBaseChange/PlaceSpace.lean` (`le_of_mem_killingPlaces`,
-`exists_valuationSubring_eq_finiteValueSubring`, `mem_fractionGraph_projHom`,
-`placesFiniteOn`) and file `src/Lib/Cohomology/ProperBaseChange/Theorem.lean` (`residueValue`,
-`valueMap`, `baseRingMap_valueMap_mk`, `placesFiniteOn_eq_inf_of_isSplitting`, and the
-bijectivity step of `isAcyclicOver_of_mem_or_inv_mem`). Here "kills `J`" is read
-off the graph of the place instead of its structure map, which removes `Z`'s map to the base, and
-separation uses the localizations at maximal ideals directly.
+`src/Lib/Cohomology/ProperBaseChange/PlaceSpace.lean` (`placesFiniteOn`) and file
+`src/Lib/Cohomology/ProperBaseChange/Theorem.lean` (`residueValue`, `valueMap`,
+`baseRingMap_valueMap_mk`, `placesFiniteOn_eq_inf_of_isSplitting`, and the bijectivity step of
+`isAcyclicOver_of_mem_or_inv_mem`). Here "kills `J`" is read off the graph of the place instead of
+its structure map, which removes `Z`'s map to the base, and separation uses the localizations at
+maximal ideals directly.
 -/
 
 public section
@@ -89,86 +87,6 @@ namespace TauCeti.ResiduePlace
 
 variable {D P : Type u} [CommRing D] [CommRing P] {Z : CommRingCat.{u} ⥤ Type v} {α : D →+* P}
   {z : Z.obj (prodValuationRing α)}
-
-/-- If `P` is absolutely flat and a point `x` of the space of places over a nontrivial ring kills
-an ideal `q` and a prime ideal `q'` of `P`, then `q ≤ q'`. -/
-theorem le_of_mem_killingPlaces (h_flat : ∀ t : P, ∃ y, y * t * t = t) {q q' : Ideal P}
-    (hq' : q'.IsPrime) {C : CommRingCat.{u}} [Nontrivial C] {x : (placeSpace Z α z).obj C}
-    (hq : x ∈ (killingPlaces Z α z q).obj C) (h_kill : x ∈ (killingPlaces Z α z q').obj C) :
-    q ≤ q' := by
-  -- for `t ∈ q` with `y * t * t = t`, either `t ∈ q'` or `1 - y * t ∈ q'`; in the second case `x`
-  -- kills `y * t` and `1 - y * t`, so it gives `1` the value `0`
-  intro t ht
-  obtain ⟨y, hy⟩ := h_flat t
-  have h_prod : (1 - y * t) * t ∈ q' := by simp [sub_mul, hy]
-  refine (hq'.mem_or_mem h_prod).resolve_left fun hmem ↦ ?_
-  have h_one : ((1 : P), (0 : C)) ∈ placeGraph Z α z x := by
-    simpa using add_mem ((mem_killingPlaces_obj_iff Z α z).1 hq _ (q.mul_mem_left y ht))
-      ((mem_killingPlaces_obj_iff Z α z).1 h_kill _ hmem)
-  exact one_ne_zero (placeGraph_unique Z α z (one_mem _) h_one)
-
-/-- The class of `projHom j ≫ φ` gives an element `t` with residue in the valuation ring of `j` the
-value `φ t`. -/
-theorem mem_placeGraph_projHom (j : ResiduePlace α) {C : CommRingCat.{u}}
-    (φ : CommRingCat.of j.valuationSubring ⟶ C) {t : P}
-    (ht : algebraMap P j.prime.asIdeal.ResidueField t ∈ j.valuationSubring) :
-    (t, φ ⟨_, ht⟩) ∈ placeGraph Z α z (Quotient.mk (placeSpaceSetoid Z α z C) (projHom j ≫ φ)) := by
-  rw [mem_placeGraph_mk_iff]
-  exact (ValuationSubring.mem_fractionGraph_iff _ _).1
-    (ValuationSubring.mem_fractionGraph_comp_evalRingHom
-      (fun j : ResiduePlace α ↦ j.valuationSubring) (F := fun j ↦ j.prime.asIdeal.ResidueField)
-      j φ.hom ht)
-
-section LocalPoint
-
-variable {ξ : Z.obj (CommRingCat.of P)} [∀ q : PrimeSpectrum P, IsAlgClosed q.asIdeal.ResidueField]
-
-/-- Let `q` be a maximal ideal of the absolutely flat ring `P` and `x` a point of the space of
-places in a local ring `R` that kills `q`. There are a valuation ring `V` of `κ(q)` over `D` and a
-local map `φ : V → R` such that `V` is the subring of `κ(q)` on which `x` is finite, and `x` is the
-class of `prodValuationRing α → O ⊆ V → R` for every valuation ring `O ⊆ V` over `D`. -/
-theorem exists_valuationSubring_eq_finiteValueSubring
-    (hZ : ∀ {L : Type u} [Field L] [IsAlgClosed L] (U : ValuationSubring L),
-      Function.Injective (Z.map (CommRingCat.ofHom U.subtype)))
-    (hmap : Z.map (toFieldProd α) z =
-      Z.map (CommRingCat.ofHom (RingHom.pi fun j : ResiduePlace α ↦
-        algebraMap P j.prime.asIdeal.ResidueField)) ξ)
-    (h_flat : ∀ t : P, ∃ y, y * t * t = t) (q : Ideal P) [hq_max : q.IsMaximal]
-    {R : Type u} [CommRing R] [IsLocalRing R] {x : (placeSpace Z α z).obj (CommRingCat.of R)}
-    (hq : x ∈ (killingPlaces Z α z q).obj _) :
-    ∃ (V : ValuationSubring q.ResidueField)
-      (_ : ∀ d : D, algebraMap P q.ResidueField (α d) ∈ V) (φ : V →+* R),
-      finiteValueSubring Z α z q ⟨x, hq⟩ = V.toSubring ∧
-      ∀ (O : ValuationSubring q.ResidueField) (hO : ∀ d : D, algebraMap P q.ResidueField (α d) ∈ O)
-        (h_le : O ≤ V), x = Quotient.mk (placeSpaceSetoid Z α z (CommRingCat.of R))
-          (projHom ⟨⟨q, hq_max.isPrime⟩, O, hO⟩ ≫
-            CommRingCat.ofHom (φ.comp (O.inclusion V h_le))) := by
-  obtain ⟨⟨⟨q', hq'⟩, V, hV⟩, φ, hφ, hx⟩ := exists_isLocalHom_eq_projHom_comp hZ hmap x
-  have h_kill : x ∈ (killingPlaces Z α z q').obj (CommRingCat.of R) := by
-    rw [hx V hV le_rfl]
-    exact projHom_mem_killingPlaces Z α z ⟨⟨q', hq'⟩, V, hV⟩ _
-  -- `q'` is `q`, as `q` is maximal
-  obtain rfl : q = q' := hq_max.eq_of_le hq'.ne_top (le_of_mem_killingPlaces h_flat hq' hq h_kill)
-  refine ⟨V, hV, φ, ?_, hx⟩
-  obtain rfl := hx V hV le_rfl
-  refine Subring.ext (q.algebraMap_residueField_surjective.forall.mpr fun t ↦ ?_)
-  rw [mem_finiteValueSubring_iff]
-  by_cases ht : algebraMap P q.ResidueField t ∈ V
-  · simp [denominator, ht]
-  · -- `φ` is local, and `t⁻¹` is not a unit of `V` when `t ∉ V`
-    have h_nonunit : ¬IsUnit (V.denominator (algebraMap P q.ResidueField t)) := by
-      intro h
-      have h1 := (V.valuation_eq_one_iff _).1 h
-      rw [ValuationSubring.coe_denominator_of_notMem V ht, map_inv₀, inv_eq_one] at h1
-      exact ht ((V.valuation_le_one_iff _).1 h1.le)
-    simp only [ValuationSubring.mem_toSubring, ht, iff_false]
-    intro h
-    have h2 :
-        IsUnit (φ (V.inclusion V le_rfl (V.denominator (algebraMap P q.ResidueField t)))) := by
-      simpa [denominator, projHom] using h
-    exact h_nonunit ((isUnit_map_iff φ _).mp h2)
-
-end LocalPoint
 
 section ValueMap
 
@@ -293,8 +211,9 @@ theorem valueMap_app_mk {J : Ideal D}
 
 end ValueMap
 
-/-- The class of `prodValuationRing α → V → C`, for a valuation ring `V ⊇ B` of `κ(q)` over `D`, is
-a place killing `q` and finite on `B`; it kills `J` when `φ` kills the images of `J`. -/
+/-- For `q` maximal, the class of `prodValuationRing α → V → C`, for a valuation ring `V ⊇ B` of
+`κ(q)` over `D`, is a place killing `q` and finite on `B`; it kills `J` when `φ` kills the images of
+`J`. -/
 theorem mk_projHom_mem_placesFiniteOn (q : Ideal P) [hq : q.IsMaximal] {J : Ideal D}
     {B : Subring q.ResidueField} (V : ValuationSubring q.ResidueField)
     (hV : ∀ d : D, algebraMap P q.ResidueField (α d) ∈ V) (hBV : B ≤ V.toSubring)
@@ -302,9 +221,9 @@ theorem mk_projHom_mem_placesFiniteOn (q : Ideal P) [hq : q.IsMaximal] {J : Idea
     Quotient.mk (placeSpaceSetoid Z α z C) (projHom ⟨⟨q, hq.isPrime⟩, V, hV⟩ ≫ φ) ∈
       (placesFiniteOn Z α z q J B).obj C := by
   refine ⟨projHom_mem_killingPlaces Z α z ⟨⟨q, hq.isPrime⟩, V, hV⟩ φ, fun d hd ↦ ?_, fun b hb ↦ ?_⟩
-  · simpa [hφ d hd] using mem_placeGraph_projHom (Z := Z) (z := z) ⟨⟨q, hq.isPrime⟩, V, hV⟩ φ (hV d)
+  · simpa [hφ d hd] using mem_placeGraph_projHom Z α z ⟨⟨q, hq.isPrime⟩, V, hV⟩ φ (hV d)
   · obtain ⟨t, rfl⟩ := q.algebraMap_residueField_surjective b
-    exact ⟨t, _, mem_placeGraph_projHom (Z := Z) (z := z) ⟨⟨q, hq.isPrime⟩, V, hV⟩ φ (hBV hb),
+    exact ⟨t, _, mem_placeGraph_projHom Z α z ⟨⟨q, hq.isPrime⟩, V, hV⟩ φ (hBV hb),
       rfl⟩
 
 section Representable
@@ -312,6 +231,7 @@ section Representable
 /-- For `q` maximal, a place `⟦f⟧` lies in `placesFiniteOn` exactly when `f` kills the numerators of
 the elements of `q` and of the image of `J`, and inverts the denominators of the elements with
 residue in `B`. -/
+@[simp high]
 theorem mk_mem_placesFiniteOn_iff (q : Ideal P) [q.IsMaximal] (J : Ideal D)
     (B : Subring q.ResidueField) {C : CommRingCat.{u}} (f : prodValuationRing α ⟶ C) :
     (Quotient.mk (placeSpaceSetoid Z α z C) f : (placeSpace Z α z).obj C) ∈
@@ -405,17 +325,17 @@ theorem placeSpace_ext (hZ : Z.IsSeparated (𝟭 CommRingCat.{u})) {C : CommRing
     simp [this]
 
 open absolutelyIntegrallyClosedSubrings in
-/-- Let `B` be a valuation ring of the residue field of a maximal ideal `q` of the absolutely flat
-ring `P`, whose residue fields are algebraically closed, and let `z` agree with `ξ ∈ Z(P)` over the
-product of the residue fields, for a separated `Z`. Then the value map identifies the places that
-kill `q` and `J` and are finite on `B` with the functor corepresented by `B / J B`. -/
+/-- Let `B` be a valuation ring of the residue field of a maximal ideal `q` of a ring `P` of Krull
+dimension zero, whose residue fields are algebraically closed, and let `z` agree with `ξ ∈ Z(P)`
+over the product of the residue fields, for a separated `Z`. Then the value map identifies the
+places that kill `q` and `J` and are finite on `B` with the functor corepresented by `B / J B`. -/
 theorem bijective_valueMap {ξ : Z.obj (CommRingCat.of P)}
-    [∀ q : PrimeSpectrum P, IsAlgClosed q.asIdeal.ResidueField]
+    [∀ q : PrimeSpectrum P, IsAlgClosed q.asIdeal.ResidueField] [Ring.KrullDimLE 0 P]
     (hZ : Z.IsSeparated (𝟭 CommRingCat.{u}))
     (hmap : Z.map (toFieldProd α) z =
       Z.map (CommRingCat.ofHom (RingHom.pi fun j : ResiduePlace α ↦
         algebraMap P j.prime.asIdeal.ResidueField)) ξ)
-    (h_flat : ∀ t : P, ∃ y, y * t * t = t) (q : Ideal P) [hq : q.IsMaximal] (J : Ideal D)
+    (q : Ideal P) [hq : q.IsMaximal] (J : Ideal D)
     (B : absolutelyIntegrallyClosedSubrings ((algebraMap P q.ResidueField).comp α))
     (hB : ∀ x : q.ResidueField, x ∈ B.val ∨ x⁻¹ ∈ B.val) (C : CommRingCat.{u}) :
     Function.Bijective ((valueMap Z α z q J B).app C) := by
@@ -433,7 +353,7 @@ theorem bijective_valueMap {ξ : Z.obj (CommRingCat.of P)}
     obtain ⟨t, rfl⟩ := q.algebraMap_residueField_surjective b
     refine valueMap_app_mk x ?_ hb
     rw [hx]
-    exact mem_placeGraph_projHom j φ hb
+    exact mem_placeGraph_projHom Z α z j φ hb
   let x₀ : U.toFunctor.obj R := ⟨_, mk_projHom_mem_placesFiniteOn q V j.base_mem le_rfl π
     fun d hd ↦ Ideal.Quotient.eq_zero_iff_mem.2
       ((Subtype.ext (coe_toRingHom_apply B d).symm : (⟨_, j.base_mem d⟩ : B.val) = _) ▸
@@ -450,15 +370,15 @@ theorem bijective_valueMap {ξ : Z.obj (CommRingCat.of P)}
       (forall_exists_mem_placeGraph_iff y.property.1).1 y.property.2.2
     obtain ⟨V', -, φ', h_eq, hx'⟩ :=
       exists_valuationSubring_eq_finiteValueSubring
-        (fun _ ↦ hZ.map_injective_of_injective _ Subtype.val_injective) hmap h_flat q y.property.1
+        (fun _ ↦ hZ.map_injective_of_injective _ Subtype.val_injective) hmap q y.property.1
     have hy := hx' V j.base_mem fun b hb ↦ by simpa [h_eq] using hy_fin hb
     have h1 := h_val (x := y) hy
     have h2 : (valueMap Z α z q J B).app _ y = (valueMap Z α z q J B).app C x ≫ loc := by
       -- the naturality square of `valueMap` at `loc`; `coyoneda` acts by postcomposition
       rw [show y = U.toFunctor.map loc x from rfl, NatTrans.naturality_apply]
       rfl
-    -- unfold `U.toFunctor.map` on the underlying places: the left side is the image of `x₀` under
-    -- `σ(x)` and then `loc`; `Subfunctor.toFunctor` has no lemma for the underlying value of a map
+    -- unfold `x₀`, `y` and `U.toFunctor.map` on the underlying places: the left side is the image
+    -- of `⟦projHom j ≫ π⟧` under `σ(x)` and then `loc`
     change (placeSpace Z α z).map loc ((placeSpace Z α z).map ((valueMap Z α z q J B).app C x)
       (Quotient.mk _ (projHom j ≫ π))) = y.val
     rw [placeSpace_map_mk, placeSpace_map_mk, hy, ← h1, h2]
@@ -500,19 +420,20 @@ theorem uliftValueMap_app_down (q : Ideal P) [q.IsPrime] (J : Ideal D)
   rfl
 
 variable {ξ : Z.obj (CommRingCat.of P)} [∀ q : PrimeSpectrum P, IsAlgClosed q.asIdeal.ResidueField]
+  [Ring.KrullDimLE 0 P]
 
 /-- The lifted value map is bijective at every ring, under the hypotheses of `bijective_valueMap`:
-`B` is a valuation ring, `Z` is separated, `P` is absolutely flat with algebraically closed residue
-fields, `q` is maximal and `z` agrees with `ξ` over the product of the residue fields. -/
+`B` is a valuation ring, `Z` is separated, `P` has Krull dimension zero and algebraically closed
+residue fields, `q` is maximal and `z` agrees with `ξ` over the product of the residue fields. -/
 theorem bijective_uliftValueMap_app (hZ : Z.IsSeparated (𝟭 CommRingCat.{u}))
     (hmap : Z.map (toFieldProd α) z =
       Z.map (CommRingCat.ofHom (RingHom.pi fun j : ResiduePlace α ↦
         algebraMap P j.prime.asIdeal.ResidueField)) ξ)
-    (h_flat : ∀ t : P, ∃ y, y * t * t = t) (q : Ideal P) [q.IsMaximal] (J : Ideal D)
+    (q : Ideal P) [q.IsMaximal] (J : Ideal D)
     (B : absolutelyIntegrallyClosedSubrings ((algebraMap P q.ResidueField).comp α))
     (hB : ∀ x : q.ResidueField, x ∈ B.val ∨ x⁻¹ ∈ B.val) (C : CommRingCat.{u}) :
     Function.Bijective ((uliftValueMap.{w} Z α z q J B).app C) :=
-  Equiv.ulift.symm.bijective.comp ((bijective_valueMap hZ hmap h_flat q J B hB C).comp
+  Equiv.ulift.symm.bijective.comp ((bijective_valueMap hZ hmap q J B hB C).comp
     ⟨fun _ _ h ↦ Subtype.ext (ULift.ext congr(($h).val)), fun x ↦ ⟨⟨⟨x.val⟩, x.property⟩, rfl⟩⟩)
 
 variable (Λ : Type w) [AddCommGroup Λ] [HasExt.{t} (TestRingCat.{u} ⥤ AddCommGrpCat.{max w u})]
@@ -526,14 +447,14 @@ theorem isAcyclicOver_uliftValueMap (hZ : Z.IsSeparated (𝟭 CommRingCat.{u}))
     (hmap : Z.map (toFieldProd α) z =
       Z.map (CommRingCat.ofHom (RingHom.pi fun j : ResiduePlace α ↦
         algebraMap P j.prime.asIdeal.ResidueField)) ξ)
-    (h_flat : ∀ t : P, ∃ y, y * t * t = t) (q : Ideal P) [q.IsMaximal] {J : Ideal D}
+    (q : Ideal P) [q.IsMaximal] {J : Ideal D}
     (hJ : J.IsRadical)
     (B : absolutelyIntegrallyClosedSubrings ((algebraMap P q.ResidueField).comp α))
     (hB : ∀ x : q.ResidueField, x ∈ B.val ∨ x⁻¹ ∈ B.val) :
     TestRingCat.IsAcyclicOver.{t} Λ (uliftValueMap.{w} Z α z q J B) :=
   TestRingCat.isAcyclicOver_of_bijective Λ (quotientTestRing hJ B hB)
     (uliftValueMap.{w} Z α z q J B)
-    (fun A ↦ bijective_uliftValueMap_app hZ hmap h_flat q J B hB A.obj)
+    (fun A ↦ bijective_uliftValueMap_app hZ hmap q J B hB A.obj)
 
 end Cohomology
 
