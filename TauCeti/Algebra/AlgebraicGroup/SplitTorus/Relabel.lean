@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Scheme
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.CoordinateIso
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.CoordinateIso
 
 /-!
 # Relabelling the coordinates of a split torus
@@ -153,6 +153,12 @@ noncomputable def relabelCoordinateMap (τ : Equiv.Perm sigma) :
     (DiagonalizableGroup.coordinateRing R (characterGroup sigma)).obj ⟶
       (DiagonalizableGroup.coordinateRing R (characterGroup sigma)).obj :=
   (characterCoordinateRingIso R (Finsupp.domCongr τ)).hom
+
+/-- Coordinate relabelling is the coordinate isomorphism of the reindexing of the character
+lattice. -/
+theorem relabelCoordinateMap_def (τ : Equiv.Perm sigma) :
+    relabelCoordinateMap R τ = (characterCoordinateRingIso R (Finsupp.domCongr τ)).hom :=
+  (rfl)
 
 /-- Coordinate relabelling is the coordinate map of the relabelling of character groups. -/
 theorem relabelCoordinateMap_eq_coordinateMap (τ : Equiv.Perm sigma) :

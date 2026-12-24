@@ -58,6 +58,7 @@ variable [Module.Projective R (Bialgebra.CotangentSpace R H)] (T : SplitMaximalT
 
 /-- The weight space at `α` for the reparametrized torus is the original weight space at
 `φ.symm α`. -/
+@[simp↓]
 theorem adjointWeightSpace_reindex (α : ULift.{u} (Fin r) →₀ ℤ) :
     Derivation.adjointWeightSpace (T.reindex φ).coordinateMap.hom (Multiplicative.ofAdd α) =
       Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (φ.symm α)) := by

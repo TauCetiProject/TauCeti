@@ -81,10 +81,8 @@ theorem characterCoordinateRingIso_hom_single (φ : (σ →₀ ℤ) ≃+ (τ →
 theorem hom_characterCoordinateRingIso_hom (φ : (σ →₀ ℤ) ≃+ (τ →₀ ℤ)) :
     (characterCoordinateRingIso R φ).hom.hom =
       (MonoidAlgebra.domCongrBialgEquiv R R (AddEquiv.toMultiplicative φ)).toBialgHom := by
-  apply BialgHom.coe_toAlgHom_injective
-  refine MonoidAlgebra.algHom_ext (R := R) (A := R) (M := Multiplicative (σ →₀ ℤ))
-    (fun χ ↦ ?_) (Subsingleton.elim _ _)
-  rw [BialgHom.coe_toAlgHom, BialgHom.coe_toAlgHom, BialgEquiv.coe_toBialgHom,
+  refine MonoidAlgebra.bialgHom_ext (fun χ ↦ ?_) (Subsingleton.elim _ _)
+  rw [BialgEquiv.coe_toBialgHom,
     MonoidAlgebra.domCongrBialgEquiv_single]
   exact characterCoordinateRingIso_hom_single R φ χ 1
 
