@@ -12,7 +12,6 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Pushout
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
-import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Terminal
 import TauCeti.AlgebraicTopology.Quasicategory.Isom
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Slice
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
@@ -49,14 +48,15 @@ initial vertex `x` has a cone with cone point `x` (`SSet.IsInitialVertex.exists_
 Terminal vertices of `X` are the initial vertices of `Xᵒᵖ`
 (`SSet.isInitialVertex_op_iff`). Since the nerve of `Cᵒᵖ` is the opposite of the nerve of `C`
 (`CategoryTheory.nerve.opIso`), a vertex of the nerve of a category is initial exactly when it is
-an initial object (`CategoryTheory.nerve.isInitialVertex_iff`), also after lifting the nerve to a
-larger universe (`CategoryTheory.nerve.isInitialVertex_uliftFunctorObjEquiv_iff`), and the first
-vertex of `Δ[n]` is initial (`SSet.stdSimplex.isInitialVertex_zero`). Every vertex of a
-terminal simplicial set, such as `Δ[0]`, is initial (`SSet.isInitialVertex_of_isTerminal`). A
-simplicial set with an initial vertex or a terminal vertex is weakly contractible
-(`SSet.IsInitialVertex.isWeaklyContractible`,
-`SSet.IsTerminalVertex.isWeaklyContractible`). Trivial fibrations preserve and reflect initial
-vertices and terminal vertices (`SSet.isInitialVertex_app_iff_of_rlp_monomorphisms`,
+an initial object (`CategoryTheory.nerve.isInitialVertex_iff`), and the first vertex of `Δ[n]` is
+initial (`SSet.stdSimplex.isInitialVertex_zero`). Initiality is invariant under universe lifts
+(`SSet.isInitialVertex_uliftFunctorObjEquiv_iff`), in particular for nerves
+(`CategoryTheory.nerve.isInitialVertex_uliftFunctorObjEquiv_iff`). Every vertex of a terminal
+simplicial set, such as `Δ[0]`, is initial (`SSet.isInitialVertex_of_isTerminal`). A simplicial set
+with an initial vertex or a terminal vertex is weakly contractible
+(`SSet.IsInitialVertex.isWeaklyContractible`, `SSet.IsTerminalVertex.isWeaklyContractible`).
+Trivial fibrations preserve and reflect initial vertices and terminal vertices
+(`SSet.isInitialVertex_app_iff_of_rlp_monomorphisms`,
 `SSet.isTerminalVertex_app_iff_of_rlp_monomorphisms`), so a simplicial set has an initial vertex
 exactly when the target of a trivial fibration out of it does
 (`SSet.exists_isInitialVertex_iff_of_rlp`). Through two pairs of trivial fibrations out of a common
@@ -162,6 +162,22 @@ end IsInitialVertex
 lemma isInitialVertex_iff_of_iso (e : X ≅ Y) (x : X _⦋0⦌) :
     Y.IsInitialVertex (e.hom.app _ x) ↔ X.IsInitialVertex x :=
   isTerminalVertex_iff_of_iso (opFunctor.mapIso e) _
+
+/-- Initiality of a vertex is invariant under universe lifts: a vertex of the universe lift of a
+simplicial set `X` is initial exactly when the corresponding vertex of `X` is. -/
+theorem isInitialVertex_uliftFunctorObjEquiv_iff (x : X _⦋0⦌) :
+    (uliftFunctor.{w}.obj X).IsInitialVertex (X.uliftFunctorObjEquiv _ x) ↔
+      X.IsInitialVertex x := by
+  -- The universe lift of `Xᵒᵖ` is the opposite of the universe lift of `X`.
+  have h : (opFunctorCompUliftFunctorIso.{u, w}.hom.app X).app _
+      (X.op.uliftFunctorObjEquiv _ (X.opObjEquiv.symm x)) =
+        (uliftFunctor.{w}.obj X).opObjEquiv.symm (X.uliftFunctorObjEquiv _ x) := by
+    rw [opFunctorCompUliftFunctorIso_hom_app_app_apply, uliftFunctorObjEquiv_down,
+      Equiv.apply_symm_apply]
+    exact congrArg _ (ULift.ext (X.uliftFunctorObjEquiv_down _ x).symm)
+  rw [isInitialVertex_iff_isTerminalVertex_op, isInitialVertex_iff_isTerminalVertex_op, ← h]
+  exact (isTerminalVertex_iff_of_iso (opFunctorCompUliftFunctorIso.{u, w}.app X) _).trans
+    (isTerminalVertex_uliftFunctorObjEquiv_iff _)
 
 open MorphismProperty in
 /-- **A vertex `x` is initial exactly when the projection `X_{x/} ⟶ X` from the coslice under `x`
@@ -511,11 +527,8 @@ theorem isInitialVertex_iff {C : Type u} [Category.{v} C] (x : C) :
 initial object of the category. -/
 theorem isInitialVertex_uliftFunctorObjEquiv_iff {C : Type u} [Category.{v} C] (x : C) :
     (SSet.uliftFunctor.{w}.obj (nerve C)).IsInitialVertex
-      ((nerve C).uliftFunctorObjEquiv _ (nerveEquiv.symm x)) ↔ Nonempty (IsInitial x) := by
-  -- The universe lift of the nerve of `C` is the nerve of `AsSmall C`, which is equivalent to `C`.
-  rw [← isInitialVertex_iff_of_iso (asSmallIso.{w} C).symm, Iso.symm_hom,
-    asSmallIso_inv_app_ulift_nerveEquiv_symm, isInitialVertex_iff]
-  exact (IsInitial.isInitialIffObj (AsSmall.equiv.{v, u, w}).functor x).nonempty_congr.symm
+      ((nerve C).uliftFunctorObjEquiv _ (nerveEquiv.symm x)) ↔ Nonempty (IsInitial x) :=
+  (SSet.isInitialVertex_uliftFunctorObjEquiv_iff _).trans (isInitialVertex_iff x)
 
 end CategoryTheory.nerve
 

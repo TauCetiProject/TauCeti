@@ -8,9 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Quasicategory.Final.Nerve
 public import TauCeti.AlgebraicTopology.Quasicategory.InitialVertex
 public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving.Adjunction
-import Mathlib.CategoryTheory.Adjunction.Limits
 import Mathlib.CategoryTheory.Adjunction.Opposites
-import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Terminal
 
 /-!
 # The indexing map for split augmented simplicial objects
@@ -62,12 +60,6 @@ theorem isFinal_opFunctor_map_uliftFunctor_map_nerveMap_inclusion_comp_adjoinBot
       (opFunctor.map (SSet.uliftFunctor.{u}.map (nerveMap (inclusion ⋙ adjoinBot)))) := by
   have := adjoinBotInclusionAdjunction.isLeftAdjoint
   exact Functor.isFinal_opFunctor_map_uliftFunctor_map_nerveMap_of_isLeftAdjoint.{u} _
-
-/-- The one-element ordinal, obtained by adjoining a bottom element to the empty ordinal, is an
-initial object of the category of bottom-preserving maps. -/
-noncomputable def isInitialAdjoinBotObjStar : IsInitial (adjoinBot.obj .star) :=
-  have := adjoinBotAdjunction.isLeftAdjoint
-  IsInitial.isInitialObj adjoinBot _ WithInitial.starInitial
 
 /-- The augmentation index of a split augmented simplicial object is terminal. -/
 theorem isTerminalVertex_adjoinBot_obj_star :

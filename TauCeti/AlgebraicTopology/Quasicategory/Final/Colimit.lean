@@ -50,7 +50,7 @@ Finality cannot be dropped: the inclusion of the vertex `0` into `Δ[1]` is not 
 of `Δ[1]` has a colimit cocone (`SSet.stdSimplex.exists_isColimit_id_one`), and its restriction to
 the vertex `0` is not a colimit cocone (`SSet.stdSimplex.not_isColimit_map_const_zero`). In the same
 way, no cocone under this inclusion with cone point the terminal vertex `1` is a colimit cocone
-(`SSet.stdSimplex.not_isColimit_const_zero_of_π_app_eq`).
+(`SSet.stdSimplex.not_isColimit_const_zero_of_π_app_eq_one`).
 
 ## References
 
@@ -392,7 +392,7 @@ theorem not_isColimit_map_const_zero (c : (coslice (𝟙 (Δ[1] : SSet.{u}))) _�
 /-- Finality cannot be dropped in `SSet.IsTerminalVertex.isColimit_of_isFinal`: a cocone under the
 inclusion of the vertex `0` into `Δ[1]`, which is not final, is not a colimit cocone if its cone
 point is the terminal vertex `1`. -/
-theorem not_isColimit_const_zero_of_π_app_eq
+theorem not_isColimit_const_zero_of_π_app_eq_one
     {c : (coslice (SSet.const (obj₀Equiv.symm 0) : Δ[0] ⟶ (Δ[1] : SSet.{u}))) _⦋0⦌}
     (hc : (coslice.π _).app _ c = obj₀Equiv.symm 1) : ¬ coslice.IsColimit _ c := by
   intro h

@@ -22,15 +22,16 @@ quasicategory `C` is split if it extends along `adjoinBot.op` to a map `X` from 
 A split augmented simplicial object is a colimit diagram: the image under `X` of a cocone in the
 nerve of `BotPreservingᵒᵖ` under the inclusion of the simplicial indices, with cone point the
 augmentation index, is a colimit cocone
-(`TauCeti.AugmentedSimplexCategory.isColimit_map_of_π_app_eq`). So the augmentation object is a
-colimit of the simplicial object
+(`TauCeti.AugmentedSimplexCategory.isColimit_map_inclusion_comp_adjoinBot_op`). So the augmentation
+object is a colimit of the simplicial object
 (`TauCeti.AugmentedSimplexCategory.exists_isColimit_inclusion_comp_adjoinBot_op`), and every map of
 quasicategories preserves this colimit
-(`TauCeti.AugmentedSimplexCategory.isColimit_map_map_of_π_app_eq`). Dually, a split coaugmented
-cosimplicial object, that is a map to `C` from the nerve of `BotPreserving`, is a limit diagram that
-every map of quasicategories preserves (`TauCeti.AugmentedSimplexCategory.isLimit_map_of_π_app_eq`,
+(`TauCeti.AugmentedSimplexCategory.isColimit_map_map_inclusion_comp_adjoinBot_op`). Dually, a split
+coaugmented cosimplicial object, that is a map to `C` from the nerve of `BotPreserving`, is a limit
+diagram that every map of quasicategories preserves
+(`TauCeti.AugmentedSimplexCategory.isLimit_map_inclusion_comp_adjoinBot`,
 `TauCeti.AugmentedSimplexCategory.exists_isLimit_inclusion_comp_adjoinBot`,
-`TauCeti.AugmentedSimplexCategory.isLimit_map_map_of_π_app_eq`).
+`TauCeti.AugmentedSimplexCategory.isLimit_map_map_inclusion_comp_adjoinBot`).
 
 Bar resolutions of adjunctions become split after applying the right adjoint, and the
 Barr–Beck–Lurie theorem characterizes monadic functors through the simplicial objects that they
@@ -70,7 +71,7 @@ include hc in
 map from the nerve of `BotPreservingᵒᵖ` to a quasicategory `C`. The image under `X` of a cocone
 under the inclusion of the simplicial indices, with cone point the augmentation index, is a colimit
 cocone under the simplicial object underlying `X`. -/
-theorem isColimit_map_of_π_app_eq [C.Quasicategory]
+theorem isColimit_map_inclusion_comp_adjoinBot_op [C.Quasicategory]
     {r : SSet.uliftFunctor.{u}.obj (nerve SimplexCategoryᵒᵖ) ⟶ C}
     (h : 𝟙 _ ≫ SSet.uliftFunctor.{u}.map (nerveMap (inclusion ⋙ adjoinBot).op) ≫ X = r) :
     coslice.IsColimit r ((coslice.map (𝟙 _) X h).app _ c) :=
@@ -80,8 +81,8 @@ theorem isColimit_map_of_π_app_eq [C.Quasicategory]
 include hc in
 /-- **Every map of quasicategories preserves the colimit of a split augmented simplicial object**
 (HA Remark 4.7.2.4): the image under `G : C ⟶ D` of the colimit cocone of
-`TauCeti.AugmentedSimplexCategory.isColimit_map_of_π_app_eq` is a colimit cocone. -/
-theorem isColimit_map_map_of_π_app_eq [D.Quasicategory]
+`TauCeti.AugmentedSimplexCategory.isColimit_map_inclusion_comp_adjoinBot_op` is a colimit cocone. -/
+theorem isColimit_map_map_inclusion_comp_adjoinBot_op [D.Quasicategory]
     {r : SSet.uliftFunctor.{u}.obj (nerve SimplexCategoryᵒᵖ) ⟶ C}
     (h : 𝟙 _ ≫ SSet.uliftFunctor.{u}.map (nerveMap (inclusion ⋙ adjoinBot).op) ≫ X = r)
     (G : C ⟶ D) {s : SSet.uliftFunctor.{u}.obj (nerve SimplexCategoryᵒᵖ) ⟶ D}
@@ -90,7 +91,7 @@ theorem isColimit_map_map_of_π_app_eq [D.Quasicategory]
       ((coslice.map (𝟙 _) G h').app _ ((coslice.map (𝟙 _) X h).app _ c)) := by
   rw [← NatTrans.comp_app_apply, coslice.map_comp_map_eq h h' (Category.id_comp _) rfl
     (by simp [← h', ← h])]
-  exact isColimit_map_of_π_app_eq (X ≫ G) hc _
+  exact isColimit_map_inclusion_comp_adjoinBot_op (X ≫ G) hc _
 
 /-- The augmentation object of a split augmented simplicial object, the value of
 `X : nerve BotPreservingᵒᵖ ⟶ C` at the augmentation index, is a colimit of its underlying simplicial
@@ -117,7 +118,7 @@ include hc in
 of `BotPreserving` to a quasicategory `C`. The image under `X` of a cone over the inclusion of the
 cosimplicial indices, with cone point the coaugmentation index, is a limit cone over the
 cosimplicial object underlying `X`. -/
-theorem isLimit_map_of_π_app_eq [C.Quasicategory]
+theorem isLimit_map_inclusion_comp_adjoinBot [C.Quasicategory]
     {r : SSet.uliftFunctor.{u}.obj (nerve SimplexCategory) ⟶ C}
     (h : 𝟙 _ ≫ SSet.uliftFunctor.{u}.map (nerveMap (inclusion ⋙ adjoinBot)) ≫ X = r) :
     slice.IsLimit r ((slice.map (𝟙 _) X h).app _ c) :=
@@ -127,15 +128,15 @@ theorem isLimit_map_of_π_app_eq [C.Quasicategory]
 include hc in
 /-- **Every map of quasicategories preserves the limit of a split coaugmented cosimplicial
 object**: the image under `G : C ⟶ D` of the limit cone of
-`TauCeti.AugmentedSimplexCategory.isLimit_map_of_π_app_eq` is a limit cone. -/
-theorem isLimit_map_map_of_π_app_eq [D.Quasicategory]
+`TauCeti.AugmentedSimplexCategory.isLimit_map_inclusion_comp_adjoinBot` is a limit cone. -/
+theorem isLimit_map_map_inclusion_comp_adjoinBot [D.Quasicategory]
     {r : SSet.uliftFunctor.{u}.obj (nerve SimplexCategory) ⟶ C}
     (h : 𝟙 _ ≫ SSet.uliftFunctor.{u}.map (nerveMap (inclusion ⋙ adjoinBot)) ≫ X = r)
     (G : C ⟶ D) {s : SSet.uliftFunctor.{u}.obj (nerve SimplexCategory) ⟶ D}
     (h' : 𝟙 _ ≫ r ≫ G = s) :
     slice.IsLimit s ((slice.map (𝟙 _) G h').app _ ((slice.map (𝟙 _) X h).app _ c)) := by
   rw [← NatTrans.comp_app_apply, slice.map_comp]
-  simpa using isLimit_map_of_π_app_eq (X ≫ G) hc (r := s) (by simp [← h', ← h])
+  simpa using isLimit_map_inclusion_comp_adjoinBot (X ≫ G) hc (r := s) (by simp [← h', ← h])
 
 /-- The coaugmentation object of a split coaugmented cosimplicial object, the value of
 `X : nerve BotPreserving ⟶ C` at the coaugmentation index, is a limit of its underlying cosimplicial
