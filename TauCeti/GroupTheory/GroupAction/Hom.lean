@@ -13,10 +13,12 @@ public import Mathlib.GroupTheory.GroupAction.Hom
 public import Mathlib.GroupTheory.GroupAction.Pointwise
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.GroupTheory.Perm.ViaEmbedding
+public import Mathlib.Logic.Equiv.Fin.Rotate
 import Mathlib.Algebra.Group.Action.Sum
 import Mathlib.GroupTheory.GroupAction.Blocks
 import Mathlib.GroupTheory.GroupAction.Quotient
 import Mathlib.Logic.Embedding.Set
+import TauCeti.Data.Fin.Mk
 
 /-!
 # Elementary equivariant maps and the existence of equivariant maps
@@ -221,6 +223,29 @@ theorem iterate_mul_apply_eq_pow_smul {R F M : Type*} {σ : R → R} [Monoid R] 
   | succ m ih =>
     rw [Nat.mul_succ, Function.iterate_add_apply, hx, iterate_map_smulₛₗ, Function.iterate_fixed hc,
       ih, smul_smul, pow_succ']
+
+/-- If a map compatible with a twisted scalar action permutes `n` points cyclically, up to a factor
+`c` at the wraparound which is fixed by the twist, then its `n`-th iterate multiplies each of them
+by `c`. -/
+theorem iterate_apply_eq_smul_of_finRotate {R F M : Type*} {σ : R → R} [Monoid R] [MulAction R M]
+    [FunLike F M M] [MulActionSemiHomClass F σ M M] (f : F) {n : ℕ} {c : R} (hc : σ c = c)
+    {v : Fin n → M}
+    (hv : ∀ j, f (v j) = (if (j : ℕ) + 1 = n then c else 1) • v (finRotate n j)) (j : Fin n) :
+    f^[n] (v j) = c • v j := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero j.pos.ne'
+  have h0 (k : ℕ) (hk : k < n + 1) : f^[k] (v 0) = v ⟨k, hk⟩ := by
+    induction k with
+    | zero => rw [Function.iterate_zero_apply, Fin.mk_zero]
+    | succ k ih =>
+      rw [Function.iterate_succ_apply', ih (by omega), hv, ite_eq_right (by simpa using hk.ne),
+        one_smul, Fin.finRotate_mk hk]
+  have hn : f^[n + 1] (v 0) = c • v 0 := by
+    rw [Function.iterate_succ_apply', h0 n n.lt_succ_self, hv, ite_eq_left rfl,
+      Fin.finRotate_mk_of_eq rfl, Fin.mk_zero]
+  have hj := h0 j j.isLt
+  rw [Fin.eta] at hj
+  rw [← hj, ← Function.iterate_add_apply, add_comm, Function.iterate_add_apply, hn,
+    iterate_map_smulₛₗ, Function.iterate_fixed hc]
 
 open MulAction
 

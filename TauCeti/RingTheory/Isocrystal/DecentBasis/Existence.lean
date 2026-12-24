@@ -45,8 +45,9 @@ would contain such a vector `y ≠ 0` (`LinearMap.exists_ne_zero_iterate_eq_zpow
 with `Φ ^ r x = π ^ c • x`.
 
 The Newton slopes also determine `(V, Φ)` up to isomorphism, by
-`TauCeti.RingTheory.Isocrystal.DecentBasis.Classification`. The two parts together classify the
-twisted conjugacy classes of invertible matrices over `L`, in
+`TauCeti.RingTheory.Isocrystal.DecentBasis.Classification`. The two parts together decompose
+`(V, Φ)` into standard blocks, in `TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes`, and
+classify the twisted conjugacy classes of invertible matrices over `L`, in
 `TauCeti.RingTheory.Isocrystal.DecentBasis.GeneralLinearGroup`.
 
 ## Main results
@@ -179,15 +180,7 @@ theorem exists_hasNewtonSlopes [FiniteDimensional L V]
   obtain ⟨e, he⟩ := (finBasisOfFinrankEq L V hn).exists_forall_mem_of_span_eq_top
     (span_iterate_eq_zpow_smul_eq_top hσ hf hφ hπ hφπ hΦ)
   choose r c hr he using he
-  -- the product of the periods is a common period
-  refine ⟨fun i => c i / r i, hasNewtonSlopes_iff.2 ⟨e, ∏ i, r i,
-    fun i => c i * ∏ j ∈ univ.erase i, r j, prod_pos fun i _ => hr i, fun i => ?_, fun i => ?_⟩⟩
-  · have := (hr i).ne'
-    rw [← mul_prod_erase univ r (mem_univ i)]
-    push_cast
-    field_simp
-  · rw [← mul_prod_erase univ r (mem_univ i), TauCeti.iterate_mul_apply_eq_pow_smul Φ
-      (by rw [map_zpow₀, hσ, hφπ]) (he i), ← zpow_natCast, ← zpow_mul]
+  exact ⟨_, hasNewtonSlopes_of_forall_iterate_eq (by rw [hσ, hφπ]) e hr he⟩
 
 /-- **The Newton vector of an isocrystal.** Let `O` be a complete discrete valuation ring with
 algebraically closed residue field of characteristic `p`, let `φ` be an endomorphism of `O` which

@@ -38,7 +38,8 @@ coprime. Under the functor from isocrystals to vector bundles on the Fargues–F
 
 ## Main results
 
-* `TauCeti.standardBlockFrobenius_single_castSucc`, `TauCeti.standardBlockFrobenius_single_last`:
+* `TauCeti.standardBlockFrobenius_single`, `TauCeti.standardBlockFrobenius_single_castSucc`,
+  `TauCeti.standardBlockFrobenius_single_last`:
   the Frobenius on the standard basis, including the `π ^ s` wraparound.
 * `TauCeti.standardBlockFrobenius_bijective`: the Frobenius is bijective when `π ≠ 0`, so `D(s, r)`
   is an isocrystal.
@@ -112,24 +113,32 @@ theorem standardBlockFrobenius_apply_finRotate (x : Fin r → L) (i : Fin r) :
   rw [standardBlockFrobenius_apply, Equiv.symm_apply_apply, Fin.coe_finRotate_eq_ite]
   split_ifs <;> simp_all
 
+/-- The Frobenius of `D(s, r)` moves the basis vector `e_i` to its cyclic successor `e_(i+1)`, times
+`π ^ s` at the wraparound `i = r - 1`. -/
+theorem standardBlockFrobenius_single (i : Fin r) (c : L) :
+    standardBlockFrobenius σ π s r (Pi.single i c) =
+      Pi.single (finRotate r i) ((if (i : ℕ) + 1 = r then π ^ s else 1) * σ c) := by
+  ext j
+  obtain ⟨j, rfl⟩ := (finRotate r).surjective j
+  rw [standardBlockFrobenius_apply_finRotate]
+  obtain rfl | hj := eq_or_ne j i
+  · simp
+  · rw [Pi.single_eq_of_ne hj, Pi.single_eq_of_ne ((finRotate r).injective.ne hj), map_zero,
+      mul_zero]
+
 /-- The Frobenius of `D(s, r)` moves the basis vector `e_i` to `e_(i+1)` below the last index. -/
 @[simp]
 theorem standardBlockFrobenius_single_castSucc {n : ℕ} (i : Fin n) (c : L) :
     standardBlockFrobenius σ π s (n + 1) (Pi.single i.castSucc c) = Pi.single i.succ (σ c) := by
-  ext j
-  refine Fin.cases ?_ (fun j => ?_) j
-  · simp [Fin.castSucc_ne_last, (Fin.succ_ne_zero i).symm]
-  · simp [Pi.single_apply, Fin.castSucc_inj, Fin.succ_inj, apply_ite σ]
+  rw [standardBlockFrobenius_single, finRotate_apply, Fin.coeSucc_eq_succ,
+    ite_eq_right (by simpa using i.isLt.ne), one_mul]
 
 /-- The Frobenius of `D(s, r)` sends the last basis vector to `π ^ s` times the first one. -/
 @[simp]
 theorem standardBlockFrobenius_single_last {n : ℕ} (c : L) :
     standardBlockFrobenius σ π s (n + 1) (Pi.single (Fin.last n) c) =
       Pi.single 0 (π ^ s * σ c) := by
-  ext j
-  refine Fin.cases ?_ (fun j => ?_) j
-  · simp
-  · simp [Fin.castSucc_ne_last, Fin.succ_ne_zero]
+  rw [standardBlockFrobenius_single, finRotate_last, Fin.val_last, ite_eq_left rfl]
 
 /-- The standard basis vectors of `D(s, r)` are the iterates of the Frobenius on `e_0`:
 `Φ^i e_0 = e_i` for `i < r`. -/

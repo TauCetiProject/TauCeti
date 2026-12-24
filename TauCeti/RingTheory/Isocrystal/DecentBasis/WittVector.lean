@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.Realization
 public import TauCeti.RingTheory.Isocrystal.Equiv
 public import TauCeti.RingTheory.Isocrystal.GeneralLinearGroup
@@ -26,7 +27,9 @@ is algebraically closed, then every finite-dimensional isocrystal over `K(p, k)`
 by `TauCeti.RingTheory.Isocrystal.DecentBasis.Existence`, and `φ` has elements of every minimal
 period. So the results of `TauCeti.RingTheory.Isocrystal.DecentBasis.Classification` apply too, and
 finite-dimensional isocrystals over `K(p, k)` are classified up to isomorphism by their Newton
-slopes. In terms of matrices, the `φ`-conjugacy classes in `GL_n(K(p, k))` correspond to the Newton
+slopes. Each of them is a direct sum of blocks `D(s, r)` with `s` and `r` coprime, and the multiset
+of the slopes of the blocks is unique, by `TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes`.
+In terms of matrices, the `φ`-conjugacy classes in `GL_n(K(p, k))` correspond to the Newton
 vectors of length `n`.
 
 ## Main definitions
@@ -47,6 +50,8 @@ vectors of length `n`.
   of bijective Frobenius-semilinear maps on `K(p, k) ^ n`.
 * `WittVector.existsUnique_isNewtonVector_hasNewtonSlopes`: over an algebraically closed field, a
   finite-dimensional isocrystal has exactly one Newton vector of Newton slopes.
+* `WittVector.existsUnique_hasBlockSlopes`: over an algebraically closed field, the Frobenius of a
+  finite-dimensional isocrystal is a direct sum of coprime blocks with a unique multiset of slopes.
 * `WittVector.nonempty_isocrystalEquiv_of_hasNewtonSlopes`: over an algebraically closed field,
   isocrystals with the same Newton slopes are isomorphic.
 * `WittVector.nonempty_isocrystalEquiv_iff_card_filter_eq` and
@@ -191,6 +196,20 @@ theorem existsUnique_isNewtonVector_hasNewtonSlopes (V : Type*) [AddCommGroup V]
     (fun x => by rw [residue_frobenius, pow_one])
     (WittVector.irreducible p) (map_natCast _ p)
     (Isocrystal.frobenius p k (V := V)).injective hn
+  simpa using h
+
+/-- **The Dieudonné–Manin classification over Witt vectors.** Over an algebraically closed field `k`
+of characteristic `p`, the Frobenius of a finite-dimensional isocrystal over `K(p, k)` is a direct
+sum of blocks `D(s, r)` with `s` and `r` coprime, with respect to `p`, and the multiset of the
+slopes `s / r` is unique. -/
+theorem existsUnique_hasBlockSlopes (V : Type*) [AddCommGroup V] [Isocrystal p k V]
+    [FiniteDimensional K(p, k) V] :
+    ∃! S : Multiset ℚ,
+      (Isocrystal.frobenius p k (V := V)).toLinearMap.HasBlockSlopes (p : K(p, k)) S := by
+  have h := LinearMap.existsUnique_hasBlockSlopes (O := WittVector p k)
+    (φ := WittVector.frobenius) (f := 1) (FractionRing.frobenius_algebraMap p k) one_ne_zero
+    (fun x => by rw [residue_frobenius, pow_one])
+    (WittVector.irreducible p) (map_natCast _ p) (Isocrystal.frobenius p k (V := V)).injective
   simpa using h
 
 end IsAlgClosed
