@@ -43,7 +43,9 @@ glued-distance bound by the Lévy–Prokhorov edistance in their common space
 are measurable, the glued distance for a composite coupling is at most the sum of those for the
 two couplings (`TauCeti.IsMetricCoupling.levyProkhorovEDist_map_inl_inr_comp_le`). The distance
 coupling of a space with itself makes the glued Lévy–Prokhorov edistance equal to the original one
-(`TauCeti.levyProkhorovEDist_map_inl_inr_isMetricCoupling_edist`).
+(`TauCeti.levyProkhorovEDist_map_inl_inr_isMetricCoupling_edist`), so on a single space the
+Lévy–Prokhorov edistance is at most the mass that a coupling of the measures gives to the pairs of
+distinct points (`TauCeti.IsCoupling.levyProkhorovEDist_le_measure_compl_diagonal`).
 
 * The distance is symmetric (`TauCeti.gromovProkhorovEDist_comm`), at most the Lévy–Prokhorov
   distance on a single space (`TauCeti.gromovProkhorovEDist_le_levyProkhorovEDist`), and at most the
@@ -460,6 +462,18 @@ theorem levyProkhorovEDist_map_inl_inr_le_of_isCoupling
   levyProkhorovEDist_map_inl_inr_le_of_isMetricCoupling hf
     (fun _ ↦ hπ.measure_le_of_measure_setOf_le h)
     (fun _ ↦ hπ.measure_le_of_measure_setOf_le_right h)
+
+/-- On a single space, the Lévy–Prokhorov edistance of two measures is at most the outer mass that
+any coupling of them gives to the pairs of distinct points. -/
+theorem IsCoupling.levyProkhorovEDist_le_measure_compl_diagonal {μ ν : Measure X}
+    {π : Measure (X × X)} (hπ : IsCoupling π μ ν) : levyProkhorovEDist μ ν ≤ π (diagonal X)ᶜ := by
+  refine le_of_forall_gt_imp_ge_of_dense fun δ hδ ↦ ?_
+  have hsub : {z : X × X | δ ≤ edist z.1 z.2} ⊆ (diagonal X)ᶜ := fun z hz hzd ↦ by
+    rw [mem_ofPred_eq, mem_diagonal_iff.1 hzd, edist_self] at hz
+    exact hδ.not_ge (hz.trans zero_le)
+  rw [← levyProkhorovEDist_map_inl_inr_isMetricCoupling_edist]
+  exact levyProkhorovEDist_map_inl_inr_le_of_isCoupling isMetricCoupling_edist hπ
+    ((measure_mono hsub).trans hδ.le)
 
 /-- **Couplings bound the Gromov–Prokhorov distance.** If, for a metric coupling `f`, some coupling
 of the measures gives mass at most `δ` to the pairs at cross distance at least `δ`, then the
