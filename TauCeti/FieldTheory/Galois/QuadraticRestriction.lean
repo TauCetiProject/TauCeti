@@ -135,9 +135,8 @@ theorem restrictScalarsRetraction_mul_of_mem {g : Gal(Ω/F)}
   refine restrictScalarsHom_injective F ?_
   -- `g⁻¹` fixes the trivial coset, so the cocycle law of the transversal word applies
   have hg' : g⁻¹ • QuotientGroup.mk 1 =
-      (QuotientGroup.mk 1 : Gal(Ω/F) ⧸ (restrictScalarsHom F : Gal(Ω/E) →* Gal(Ω/F)).range) := by
-    rw [MulAction.Quotient.smul_mk, smul_eq_mul, mul_one, QuotientGroup.eq, inv_inv, mul_one]
-    exact hg
+      (QuotientGroup.mk 1 : Gal(Ω/F) ⧸ (restrictScalarsHom F : Gal(Ω/E) →* Gal(Ω/F)).range) :=
+    MulAction.mem_stabilizer_iff.1 ((MulAction.stabilizer_quotient _).ge (inv_mem hg))
   rw [map_mul]
   simp only [restrictScalarsHom_restrictScalarsRetraction hc]
   rw [← TauCeti.lWord_mul_lWord, hg']
@@ -160,16 +159,13 @@ theorem restrictScalarsRetraction_mul_self (σ : Gal(Ω/F)) :
     restrictScalarsRetraction hc (σ * c) = restrictScalarsRetraction hc σ := by
   have hU := index_range_restrictScalarsHom_eq_two_of_notMem hc
   refine restrictScalarsHom_injective F ?_
-  simp only [restrictScalarsHom_restrictScalarsRetraction hc]
-  -- the transversal word of `c` at the coset of `σ⁻¹` is `1`
-  rw [← TauCeti.lWord_mul_lWord]
   by_cases hσ : σ ∈ (restrictScalarsHom F : Gal(Ω/E) →* Gal(Ω/F)).range
-  · have hσ' : σ⁻¹ • QuotientGroup.mk 1 =
-      (QuotientGroup.mk 1 : Gal(Ω/F) ⧸ (restrictScalarsHom F : Gal(Ω/E) →* Gal(Ω/F)).range) := by
-      rw [MulAction.Quotient.smul_mk, smul_eq_mul, mul_one, QuotientGroup.eq, inv_inv, mul_one]
-      exact hσ
-    rw [hσ', TauCeti.lWord_indexTwoTransversal_mk_one_of_notMem c hc, hcc, mul_one]
-  · rw [TauCeti.smul_mk_one_of_notMem_of_index_two hU hc (mt (Subgroup.inv_mem_iff _).1 hσ),
+  · rw [restrictScalarsRetraction_mul_of_mem hc hσ, map_mul,
+      restrictScalarsHom_restrictScalarsRetraction_of_notMem hc hc, hcc, mul_one]
+  · -- the transversal word of `c` at the coset of `σ⁻¹` is `1`
+    simp only [restrictScalarsHom_restrictScalarsRetraction hc]
+    rw [← TauCeti.lWord_mul_lWord,
+      TauCeti.smul_mk_one_of_notMem_of_index_two hU hc (mt (Subgroup.inv_mem_iff _).1 hσ),
       TauCeti.lWord_indexTwoTransversal_mk_of_notMem hU hc hc, inv_mul_cancel, mul_one]
 
 /-- For `c * c = 1`, the retraction sends `τ c` to `τ ∈ Gal(Ω/E)`. -/

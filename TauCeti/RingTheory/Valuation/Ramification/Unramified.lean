@@ -58,6 +58,8 @@ theorem apply_algebraMap_of_mem_map_inertiaSubgroup [IsScalarTower R S Ω]
   let _ : Algebra S A := ((algebraMap S Ω).codRestrict A.toSubring hA.algebraMap_mem).toAlgebra
   let _ : Algebra R A := ((algebraMap S A).comp (algebraMap R S)).toAlgebra
   have : IsScalarTower R S A := .of_algebraMap_eq fun _ ↦ rfl
+  have hR (r : R) : (algebraMap R A r : Ω) = algebraMap F Ω (algebraMap R F r) :=
+    (IsScalarTower.algebraMap_apply R S Ω r).symm.trans (IsScalarTower.algebraMap_apply R F Ω r)
   have hu (m : w.primeCompl) : IsUnit (Algebra.ofId S A m) :=
     (A.valuation_eq_one_iff _).2 ((hA.valuation_algebraMap_eq_one_iff _).2 m.property)
   -- `f` is the inclusion of the localization at `w` in `A`, and `γ` is the action of `g` on `A`
@@ -65,11 +67,8 @@ theorem apply_algebraMap_of_mem_map_inertiaSubgroup [IsScalarTower R S Ω]
     (IsLocalization.liftAlgHom (M := w.primeCompl) (f := Algebra.ofId S A) hu).restrictScalars R
   let γ : A →ₐ[R] A :=
     { MulSemiringAction.toRingHom (A.decompositionSubgroup F) A g with
-      commutes' := fun r ↦ Subtype.ext <| by
-        change (g : Gal(Ω/F)) (algebraMap S Ω (algebraMap R S r)) =
-          algebraMap S Ω (algebraMap R S r)
-        rw [← IsScalarTower.algebraMap_apply R S Ω, IsScalarTower.algebraMap_apply R F Ω,
-          AlgEquiv.commutes] }
+      commutes' := fun r ↦ Subtype.ext <|
+        (coe_decompositionSubgroup_smul A g _).trans <| by rw [hR, AlgEquiv.commutes] }
   have h : γ.comp f = f :=
     TauCeti.Algebra.FormallyUnramified.ext_of_quotient_eq R (Localization.AtPrime w)
       (IsLocalRing.maximalIdeal A) (IsLocalRing.ringJacobson_eq_maximalIdeal A).ge
