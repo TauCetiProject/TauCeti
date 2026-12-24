@@ -17,7 +17,8 @@ import TauCeti.Analysis.Calculus.Jet.Realization
 Every smooth map on a closed real interval with values in a complete real
 normed space admits a globally smooth extension (`TauCeti.exists_smooth_extension_Icc`). The proof
 realizes arbitrary infinite endpoint jets by shrinking polynomial cutoffs
-(`TauCeti.exists_smooth_endpoint_jets`), then pastes matching derivatives
+(`TauCeti.exists_contDiff_iteratedDeriv_eq_ite_norm_iteratedFDeriv_le`,
+`TauCeti.exists_smooth_endpoint_jets`), then pastes matching derivatives
 (`TauCeti.smooth_pasting_of_matching_endpoint_jets`). For any finite order `n : ℕ`, finite jet
 realization (`TauCeti.exists_contDiff_finite_endpoint_jets`) and finite-order pasting
 (`TauCeti.contDiff_pasting_of_matching_endpoint_jets`) give a globally `C^n` extension without
@@ -84,58 +85,69 @@ private theorem endpointJetBase_eventually_eq (k : ℕ) (A : E) :
   filter_upwards [endpointJetCutoff.eventuallyEq_one] with x hx
   simp only [endpointJetBase, hx, Pi.one_apply, one_smul]
 
-/-- A single jet can be made uniformly small in every strictly lower derivative. -/
-private theorem exists_small_endpointJet (k : ℕ) (A : E) {ε : ℝ} (hε : 0 < ε) :
-    ∃ f : ℝ → E, ContDiff ℝ ∞ f ∧ HasCompactSupport f ∧
+/-- Shrinking the cutoff in the variable leaves the germ at the origin of a jet unchanged. -/
+private theorem endpointJetBase_rescale_eventually_eq (k : ℕ) (A : E) {r : ℝ} (hr : r ≠ 0) :
+    (fun x : ℝ ↦ r ^ k • endpointJetBase k A (r⁻¹ • x)) =ᶠ[𝓝 0] endpointJetPolynomial k A := by
+  have hc : Tendsto (fun x : ℝ ↦ r⁻¹ • x) (𝓝 0) (𝓝 0) := by
+    simpa only [ContinuousAt, smul_zero] using
+      (continuous_const_smul r⁻¹).continuousAt (x := (0 : ℝ))
+  filter_upwards [hc.eventually (endpointJetBase_eventually_eq k A)] with x hx
+  rw [hx]
+  unfold endpointJetPolynomial
+  rw [smul_eq_mul, smul_smul, mul_pow, ← mul_div_assoc, ← mul_assoc, ← mul_pow,
+    mul_inv_cancel₀ hr, one_pow, one_mul]
+
+/-- The rescaling `r ^ k • φ (r⁻¹ • x)` multiplies the derivatives of order less than `k` by at
+most `r`. -/
+private theorem norm_iteratedFDeriv_rescale_le {φ : ℝ → E} (hφ : ContDiff ℝ ∞ φ) {k m : ℕ}
+    (hm : m < k) {C r : ℝ} (hC : ∀ x, ‖iteratedFDeriv ℝ m φ x‖ ≤ C) (hr : 0 < r) (hr1 : r ≤ 1)
+    (x : ℝ) : ‖iteratedFDeriv ℝ m (fun x : ℝ ↦ r ^ k • φ (r⁻¹ • x)) x‖ ≤ r * C := by
+  have hm' : (m : ℕ∞ω) ≤ ∞ := WithTop.coe_le_coe.mpr le_top
+  have hc : ContDiff ℝ ∞ (fun y : ℝ ↦ φ (r⁻¹ • y)) :=
+    hφ.comp ((contDiff_id : ContDiff ℝ ∞ (id : ℝ → ℝ)).const_smul r⁻¹)
+  have hfactor : r ^ k * (r⁻¹) ^ m = r ^ (k - m) := by
+    rw [pow_sub₀ r hr.ne' hm.le, inv_pow]
+  have hpow : r ^ (k - m) ≤ r := by
+    simpa only [pow_one] using
+      pow_le_pow_of_le_one hr.le hr1 (Nat.succ_le_of_lt (Nat.sub_pos_of_lt hm))
+  rw [iteratedFDeriv_const_smul_apply' (i := m) (a := r ^ k) (hc.of_le hm').contDiffAt,
+    iteratedFDeriv_comp_const_smul r⁻¹ (hφ.of_le hm')]
+  simp only [smul_smul, smul_eq_mul]
+  rw [hfactor, norm_smul, Real.norm_eq_abs, abs_of_nonneg (pow_nonneg hr.le _)]
+  exact mul_le_mul hpow (hC _) (norm_nonneg _) hr.le
+
+/-- **A small function with a single prescribed derivative.** For every order `k` there is a smooth
+function on `ℝ`, supported in any prescribed neighbourhood of `0`, whose derivatives at `0` vanish
+except for that of order `k`, which is `A`, and whose derivatives of orders less than `k` are
+uniformly as small as desired. -/
+theorem exists_contDiff_iteratedDeriv_eq_ite_norm_iteratedFDeriv_le (k : ℕ) (A : E) {δ ε : ℝ}
+    (hδ : 0 < δ) (hε : 0 < ε) :
+    ∃ f : ℝ → E, ContDiff ℝ ∞ f ∧ HasCompactSupport f ∧ (∀ x, δ ≤ |x| → f x = 0) ∧
       (∀ m < k, ∀ x, ‖iteratedFDeriv ℝ m f x‖ ≤ ε) ∧
       (∀ m, iteratedDeriv m f 0 = if m = k then A else 0) := by
-  let φ := endpointJetBase k A
-  have hφ : ContDiff ℝ ∞ φ := endpointJetBase_contDiff k A
-  have hsupp : HasCompactSupport φ := endpointJetBase_hasCompactSupport k A
+  have hφ : ContDiff ℝ ∞ (endpointJetBase k A) := endpointJetBase_contDiff k A
+  have hsupp : HasCompactSupport (endpointJetBase k A) := endpointJetBase_hasCompactSupport k A
   obtain ⟨B, hB0, hB⟩ := hsupp.exists_bound_iteratedFDeriv hφ k
-  let C := 1 + B
-  have hC : 0 < C := by dsimp only [C]; linarith
-  let r := min 1 (ε / C)
-  have hr : 0 < r := lt_min zero_lt_one (div_pos hε hC)
-  have hr1 : r ≤ 1 := min_le_left _ _
-  have hrC : r * C ≤ ε := (le_div_iff₀ hC).mp (min_le_right 1 (ε / C))
-  let f : ℝ → E := fun x ↦ r ^ k • φ (r⁻¹ • x)
-  have hf : ContDiff ℝ ∞ f :=
-    (hφ.comp ((contDiff_id : ContDiff ℝ ∞ (id : ℝ → ℝ)).const_smul r⁻¹)).const_smul (r ^ k)
-  have hfsupp : HasCompactSupport f := (hsupp.comp_smul (inv_ne_zero hr.ne')).smul_left
-  have hderiv (m : ℕ) (x : ℝ) :
-      iteratedFDeriv ℝ m f x = (r ^ k * (r⁻¹) ^ m) • iteratedFDeriv ℝ m φ (r⁻¹ • x) := by
-    have hm : (m : ℕ∞ω) ≤ ∞ := WithTop.coe_le_coe.mpr le_top
-    have hc : ContDiff ℝ ∞ (fun y : ℝ ↦ φ (r⁻¹ • y)) :=
-      hφ.comp ((contDiff_id : ContDiff ℝ ∞ (id : ℝ → ℝ)).const_smul r⁻¹)
-    rw [iteratedFDeriv_const_smul_apply' (i := m) (a := r ^ k) (hc.of_le hm).contDiffAt,
-      iteratedFDeriv_comp_const_smul r⁻¹ (hφ.of_le hm)]
-    simp only [smul_smul, smul_eq_mul]
-  have hsmall (m : ℕ) (hm : m < k) (x : ℝ) : ‖iteratedFDeriv ℝ m f x‖ ≤ ε := by
-    have hfactor : r ^ k * (r⁻¹) ^ m = r ^ (k - m) := by
-      rw [pow_sub₀ r hr.ne' hm.le, inv_pow]
-    have hkm : 1 ≤ k - m := Nat.succ_le_of_lt (Nat.sub_pos_of_lt hm)
-    have hpow : r ^ (k - m) ≤ r := by
-      simpa only [pow_one] using pow_le_pow_of_le_one hr.le hr1 hkm
-    rw [hderiv, hfactor, norm_smul, Real.norm_eq_abs, abs_of_nonneg (pow_nonneg hr.le _)]
-    calc
-      r ^ (k - m) * ‖iteratedFDeriv ℝ m φ (r⁻¹ • x)‖ ≤ r ^ (k - m) * C :=
-        mul_le_mul_of_nonneg_left
-          ((hB m hm.le _).trans (by dsimp only [C]; linarith)) (pow_nonneg hr.le _)
-      _ ≤ r * C := mul_le_mul_of_nonneg_right hpow hC.le
-      _ ≤ ε := hrC
-  have hnear : f =ᶠ[𝓝 0] endpointJetPolynomial k A := by
-    have hc : Tendsto (fun x : ℝ ↦ r⁻¹ • x) (𝓝 0) (𝓝 0) := by
-      simpa only [ContinuousAt, smul_zero] using
-        (continuous_const_smul r⁻¹).continuousAt (x := (0 : ℝ))
-    filter_upwards [hc.eventually (endpointJetBase_eventually_eq k A)] with x hx
-    dsimp only [f, φ]
-    rw [hx]
-    unfold endpointJetPolynomial
-    rw [smul_eq_mul, smul_smul, mul_pow, ← mul_div_assoc, ← mul_assoc, ← mul_pow,
-      mul_inv_cancel₀ hr.ne', one_pow, one_mul]
-  exact ⟨f, hf, hfsupp, hsmall, fun m ↦
-    (hnear.iteratedDeriv_eq m).trans (endpointJetPolynomial_deriv k m A)⟩
+  have hC : 0 < 1 + B := by linarith
+  let r := min 1 (min (ε / (1 + B)) (δ / endpointJetCutoff.rOut))
+  have hr : 0 < r := lt_min zero_lt_one (lt_min (div_pos hε hC)
+    (div_pos hδ endpointJetCutoff.rOut_pos))
+  have hrC : r * (1 + B) ≤ ε :=
+    (le_div_iff₀ hC).mp ((min_le_right _ _).trans (min_le_left _ _))
+  have hrδ : endpointJetCutoff.rOut * r ≤ δ :=
+    (le_div_iff₀' endpointJetCutoff.rOut_pos).mp ((min_le_right _ _).trans (min_le_right _ _))
+  refine ⟨fun x ↦ r ^ k • endpointJetBase k A (r⁻¹ • x),
+    (hφ.comp ((contDiff_id : ContDiff ℝ ∞ (id : ℝ → ℝ)).const_smul r⁻¹)).const_smul (r ^ k),
+    (hsupp.comp_smul (inv_ne_zero hr.ne')).smul_left, fun x hx ↦ ?_, fun m hm x ↦ ?_, fun m ↦ ?_⟩
+  · have h : endpointJetCutoff.rOut ≤ dist (r⁻¹ • x) 0 := by
+      rw [dist_zero_right, norm_smul, norm_inv, Real.norm_eq_abs, Real.norm_eq_abs,
+        abs_of_pos hr, inv_mul_eq_div, le_div_iff₀ hr]
+      exact hrδ.trans hx
+    simp only [endpointJetBase, endpointJetCutoff.zero_of_le_dist h, zero_smul, smul_zero]
+  · exact (norm_iteratedFDeriv_rescale_le hφ hm (fun x ↦ (hB m hm.le x).trans (by linarith)) hr
+      (min_le_left _ _) x).trans hrC
+  · exact ((endpointJetBase_rescale_eventually_eq k A hr.ne').iteratedDeriv_eq m).trans
+      (endpointJetPolynomial_deriv k m A)
 
 /-- Any prescribed derivatives up to order `n` at `0` are realized by a smooth function on `ℝ`,
 without requiring completeness of `E`. -/
@@ -156,8 +168,9 @@ variable [CompleteSpace E]
 /-- Endpoint jets have a genuine smooth representative on the real line. -/
 theorem exists_smooth_endpoint_jets (A : ℕ → E) :
     ∃ f : ℝ → E, ContDiff ℝ ∞ f ∧ ∀ m, iteratedDeriv m f 0 = A m := by
-  choose f hf hsupp hsmall hjet using fun k : ℕ ↦
-    exists_small_endpointJet k (A k) (ε := (1 / 2 : ℝ) ^ k) (by positivity)
+  choose f hf hsupp _ hsmall hjet using fun k : ℕ ↦
+    exists_contDiff_iteratedDeriv_eq_ite_norm_iteratedFDeriv_le k (A k) one_pos
+      (ε := (1 / 2 : ℝ) ^ k) (by positivity)
   have hgeom : Summable (fun k : ℕ ↦ (1 / 2 : ℝ) ^ k) :=
     summable_geometric_of_lt_one (by norm_num) (by norm_num)
   choose B _ hB using fun m k : ℕ ↦

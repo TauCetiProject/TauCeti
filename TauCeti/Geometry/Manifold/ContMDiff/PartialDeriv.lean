@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Geometry.Manifold.ContMDiff.Defs
-
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
 /-!
 # Partial derivatives of maps with a manifold parameter
@@ -28,6 +29,9 @@ Joint continuity of the partial derivatives is the hypothesis under which deriva
 an integral over a compact parameter space
 (`TauCeti.contDiffOn_integral_smul_of_continuousOn_iteratedFDeriv`), for instance an average over
 a compact Lie group acting smoothly.
+
+When `E = 𝕜` and `Φ` is smooth, the iterated partial derivatives are themselves smooth functions of
+both variables (`ContMDiff.contMDiff_iteratedDeriv_prodMk`, stated with the scalar variable last).
 -/
 
 public section
@@ -76,3 +80,21 @@ theorem ContMDiffOn.continuousOn_iteratedFDeriv_partial {Φ : E × G → F} {W :
   simp only [comp_apply, j, ψ, (extChartAt IG p.2).left_inv hq]
 
 end PartialDerivatives
+
+section Scalar
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E F H M : Type*} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace H]
+  {I : ModelWithCorners 𝕜 E H} [I.Boundaryless] [TopologicalSpace M] [ChartedSpace H M]
+
+/-- **The iterated derivatives along `𝕜` of a smooth function on `M × 𝕜` are smooth**, as functions
+on `M × 𝕜`, for a boundaryless manifold `M`. -/
+theorem ContMDiff.contMDiff_iteratedDeriv_prodMk {f : M × 𝕜 → F}
+    (hf : ContMDiff (I.prod 𝓘(𝕜)) 𝓘(𝕜, F) ∞ f) (k : ℕ) :
+    ContMDiff (I.prod 𝓘(𝕜)) 𝓘(𝕜, F) ∞
+      fun z : M × 𝕜 ↦ iteratedDeriv k (fun s ↦ f (z.1, s)) z.2 := by
+  induction k with
+  | zero => simpa using hf
+  | succ k ih => simpa only [iteratedDeriv_succ] using ih.contMDiff_deriv_prodMk (n := ∞)
+
+end Scalar
