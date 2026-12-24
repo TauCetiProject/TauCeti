@@ -6,19 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
-import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Topology.MetricSpace.Cauchy
+import TauCeti.MeasureTheory.Measure.SetwiseLimit
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Limits in total variation
 
 The finite measures on a measurable space are complete for the total variation distance: a
-sequence `μ n` of finite measures whose distances `tvDist (μ m) (μ n)` are bounded, for `m ≤ n`,
-by a sequence `b m` tending to `0` converges in total variation to a finite measure `ν`, with
-`tvDist (μ m) ν ≤ b m`. The limit is built setwise: on each measurable set the masses
-`(μ n).real s` form a Cauchy sequence, they converge uniformly in `s`, and the uniform
-convergence lets countable additivity pass to the limit.
+family `μ i` of finite measures, indexed by a nonempty join-semilattice, whose distances
+`tvDist (μ i) (μ j)` are bounded, for `i ≤ j`, by a quantity `b i` tending to `0` converges in
+total variation to a finite measure `ν`, with `tvDist (μ i) ν ≤ b i`. The limit is built setwise:
+on each measurable set the masses `(μ i).real s` are Cauchy, they converge uniformly in `s`, and
+a uniform limit of the masses of finite measures is the mass function of a finite measure
+(`MeasureTheory.exists_isFiniteMeasure_measureReal_eq_of_tendstoUniformlyOn`).
 
 The main consequence is that a sequence of finite measures whose consecutive distances
 `tvDist (μ n) (μ (n + 1))` are summable converges in total variation, with distance to the limit
@@ -30,8 +32,6 @@ strong ergodicity).
 ## Main statements
 
 * `MeasureTheory.tvDist_le_Ico_sum_tvDist`: the polygon inequality for total variation;
-* `MeasureTheory.exists_isFiniteMeasure_measureReal_eq_of_tendstoUniformlyOn`: a uniform limit, on
-  the measurable sets, of the masses of finite measures is the mass function of a finite measure;
 * `MeasureTheory.exists_isFiniteMeasure_forall_tvDist_le`: completeness of the finite measures for
   the total variation distance, with an explicit rate;
 * `MeasureTheory.exists_isFiniteMeasure_forall_tvDist_le_tsum`: summable consecutive distances give
@@ -51,8 +51,7 @@ strong ergodicity).
 
 public section
 
-open Filter Function Set Topology
-open scoped ENNReal
+open Filter Set Topology
 
 namespace MeasureTheory
 
@@ -91,104 +90,45 @@ theorem eq_of_tendsto_tvDist {ι : Type*} {l : Filter ι} [l.NeBot] {μ : ι →
     exact tvDist_triangle _ _ _
   exact (tvDist_eq_zero_iff).1 (le_antisymm hle tvDist_nonneg)
 
-/-- Countable additivity passes to a uniform limit, on the measurable sets, of the masses of
-finite measures. -/
-private theorem hasSum_of_tendstoUniformlyOn {ι : Type*} {l : Filter ι} [l.NeBot]
-    {μ : ι → Measure α} [∀ i, IsFiniteMeasure (μ i)] {f : Set α → ℝ}
-    (h : TendstoUniformlyOn (fun i s ↦ (μ i).real s) f l {s | MeasurableSet s})
-    {A : ℕ → Set α} (hA : ∀ n, MeasurableSet (A n)) (hd : Pairwise (Disjoint on A)) :
-    HasSum (fun n ↦ f (A n)) (f (⋃ n, A n)) := by
-  set C : ℕ → Set α := fun N ↦ ⋃ n ∈ Finset.range N, A n
-  have hC (N : ℕ) : MeasurableSet (C N) := Finset.measurableSet_biUnion _ fun n _ ↦ hA n
-  have hCU : ⋃ N, C N = ⋃ n, A n := by
-    ext x
-    simp only [C, mem_iUnion, Finset.mem_range, exists_prop]
-    exact ⟨fun ⟨_, n, _, hx⟩ ↦ ⟨n, hx⟩, fun ⟨n, hx⟩ ↦ ⟨n + 1, n, n.lt_succ_self, hx⟩⟩
-  -- Finite additivity: the partial sums are the values of `f` on the partial unions.
-  have hsum (N : ℕ) : ∑ n ∈ Finset.range N, f (A n) = f (C N) := by
-    refine tendsto_nhds_unique (tendsto_finsetSum _ fun n _ ↦ h.tendsto_at (hA n)) ?_
-    have hμsum (i : ι) : (μ i).real (C N) = ∑ n ∈ Finset.range N, (μ i).real (A n) :=
-      measureReal_biUnion_finset (hd.set_pairwise _) fun n _ ↦ hA n
-    simpa only [hμsum] using h.tendsto_at (hC N)
-  have hf_nonneg (n : ℕ) : 0 ≤ f (A n) :=
-    ge_of_tendsto' (h.tendsto_at (hA n)) fun _ ↦ measureReal_nonneg
-  rw [hasSum_iff_tendsto_nat_of_nonneg hf_nonneg, funext hsum, Metric.tendsto_atTop]
-  intro ε hε
-  -- Compare with one measure `μ i` that is uniformly `ε / 3`-close to `f`, and use its
-  -- continuity from below.
-  obtain ⟨i, hi⟩ :=
-    (Metric.tendstoUniformlyOn_iff.1 h (ε / 3) (div_pos hε three_pos)).exists
-  have hμC : Tendsto (fun N ↦ (μ i).real (C N)) atTop (𝓝 ((μ i).real (⋃ n, A n))) := by
-    rw [← hCU]
-    refine (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp
-      (tendsto_measure_iUnion_atTop fun N N' hNN' ↦ biUnion_subset_biUnion_left fun n hn ↦ ?_)
-    simp only [Finset.coe_range, mem_Iio] at hn ⊢
-    omega
-  obtain ⟨N₀, hN₀⟩ := Metric.tendsto_atTop.1 hμC (ε / 3) (div_pos hε three_pos)
-  refine ⟨N₀, fun N hN ↦ ?_⟩
-  have h1 := hi (C N) (hC N)
-  have h2 := hi (⋃ n, A n) (MeasurableSet.iUnion hA)
-  have h3 := hN₀ N hN
-  rw [Real.dist_eq, abs_lt] at h1 h2 h3 ⊢
-  constructor <;> linarith
-
-/-- A set function that is the uniform limit, on the measurable sets, of the masses of finite
-measures along a nontrivial filter is the mass function of a finite measure. -/
-theorem exists_isFiniteMeasure_measureReal_eq_of_tendstoUniformlyOn {ι : Type*} {l : Filter ι}
-    [l.NeBot] {μ : ι → Measure α} [∀ i, IsFiniteMeasure (μ i)] {f : Set α → ℝ}
-    (h : TendstoUniformlyOn (fun i s ↦ (μ i).real s) f l {s | MeasurableSet s}) :
-    ∃ ν : Measure α, IsFiniteMeasure ν ∧ ∀ s, MeasurableSet s → ν.real s = f s := by
-  have hf_nonneg {s : Set α} (hs : MeasurableSet s) : 0 ≤ f s :=
-    ge_of_tendsto' (h.tendsto_at hs) fun _ ↦ measureReal_nonneg
-  let ν : Measure α := Measure.ofMeasurable (fun s _ ↦ ENNReal.ofReal (f s))
-    (by
-      have : f ∅ = 0 := tendsto_nhds_unique (h.tendsto_at MeasurableSet.empty) (by simp)
-      simp [this])
-    (fun A hA hd ↦ by
-      rw [← (hasSum_of_tendstoUniformlyOn h hA hd).tsum_eq, ENNReal.ofReal_tsum_of_nonneg
-        (fun n ↦ hf_nonneg (hA n)) (hasSum_of_tendstoUniformlyOn h hA hd).summable])
-  refine ⟨ν, ⟨by simp [ν, Measure.ofMeasurable_apply univ MeasurableSet.univ]⟩, fun s hs ↦ ?_⟩
-  rw [measureReal_def, Measure.ofMeasurable_apply s hs, ENNReal.toReal_ofReal (hf_nonneg hs)]
-
 /-- The finite measures are complete for the total variation distance. If the distances between
-the terms of a sequence of finite measures are bounded by `tvDist (μ m) (μ n) ≤ b m` for
-`m ≤ n`, where `b m → 0`, then there is a finite measure `ν` with `tvDist (μ m) ν ≤ b m` for
-every `m`. -/
-theorem exists_isFiniteMeasure_forall_tvDist_le {μ : ℕ → Measure α} [∀ n, IsFiniteMeasure (μ n)]
-    {b : ℕ → ℝ} (hμ : ∀ m n, m ≤ n → tvDist (μ m) (μ n) ≤ b m) (hb : Tendsto b atTop (𝓝 0)) :
-    ∃ ν : Measure α, IsFiniteMeasure ν ∧ ∀ m, tvDist (μ m) ν ≤ b m := by
-  -- On each measurable set the masses form a Cauchy sequence; `f` collects their limits.
-  set f : Set α → ℝ := fun s ↦ limUnder atTop fun n ↦ (μ n).real s
+the members of a family of finite measures, indexed by a nonempty join-semilattice, are bounded by
+`tvDist (μ i) (μ j) ≤ b i` for `i ≤ j`, where `b i → 0`, then there is a finite measure `ν` with
+`tvDist (μ i) ν ≤ b i` for every `i`. -/
+theorem exists_isFiniteMeasure_forall_tvDist_le {ι : Type*} [Nonempty ι] [SemilatticeSup ι]
+    {μ : ι → Measure α} [∀ i, IsFiniteMeasure (μ i)] {b : ι → ℝ}
+    (hμ : ∀ i j, i ≤ j → tvDist (μ i) (μ j) ≤ b i) (hb : Tendsto b atTop (𝓝 0)) :
+    ∃ ν : Measure α, IsFiniteMeasure ν ∧ ∀ i, tvDist (μ i) ν ≤ b i := by
+  -- On each measurable set the masses are Cauchy; `f` collects their limits.
+  set f : Set α → ℝ := fun s ↦ limUnder atTop fun i ↦ (μ i).real s
   have hf {s : Set α} (hs : MeasurableSet s) :
-      Tendsto (fun n ↦ (μ n).real s) atTop (𝓝 (f s)) :=
-    (cauchySeq_of_le_tendsto_0' b (fun m n hmn ↦ by
+      Tendsto (fun i ↦ (μ i).real s) atTop (𝓝 (f s)) :=
+    (cauchySeq_of_le_tendsto_0' b (fun i j hij ↦ by
       rw [Real.dist_eq]
-      exact (abs_measureReal_sub_le_tvDist hs).trans (hμ m n hmn)) hb).tendsto_limUnder
+      exact (abs_measureReal_sub_le_tvDist hs).trans (hμ i j hij)) hb).tendsto_limUnder
   -- The convergence is uniform in the set, at rate `b`, so `f` is the mass function of a
   -- finite measure `ν`.
-  have hf_le {s : Set α} (hs : MeasurableSet s) (m : ℕ) : |(μ m).real s - f s| ≤ b m := by
+  have hf_le {s : Set α} (hs : MeasurableSet s) (i : ι) : |(μ i).real s - f s| ≤ b i := by
     refine le_of_tendsto ((tendsto_const_nhds.sub (hf hs)).abs) ?_
-    filter_upwards [eventually_ge_atTop m] with n hn
-    exact (abs_measureReal_sub_le_tvDist hs).trans (hμ m n hn)
+    filter_upwards [eventually_ge_atTop i] with j hj
+    exact (abs_measureReal_sub_le_tvDist hs).trans (hμ i j hj)
   obtain ⟨ν, hν, hνf⟩ := exists_isFiniteMeasure_measureReal_eq_of_tendstoUniformlyOn
-    (Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ (hb.eventually (gt_mem_nhds hε)).mono
-      fun m hm s hs ↦ by
-        rw [dist_comm, Real.dist_eq]
-        exact (hf_le hs m).trans_lt hm) (l := atTop)
-  refine ⟨ν, hν, fun m ↦ ENNReal.toReal_le_of_le_ofReal (tvDist_nonneg.trans (hμ m m le_rfl)) ?_⟩
+    (TauCeti.tendstoUniformlyOn_of_dist_le hb (.of_forall fun i s hs ↦ by
+      rw [Real.dist_eq]
+      exact hf_le hs i))
+  refine ⟨ν, hν, fun i ↦ ENNReal.toReal_le_of_le_ofReal (tvDist_nonneg.trans (hμ i i le_rfl)) ?_⟩
   -- Every partition sum in the formula of `etvDist` passes to the limit.
   rw [etvDist_eq_iSup_finPartition_eNorm]
   refine iSup_le fun P ↦ ?_
-  have hP : ∑ p ∈ P.parts, |(μ m).real p - ν.real p| ≤ b m := by
+  have hP : ∑ p ∈ P.parts, |(μ i).real p - ν.real p| ≤ b i := by
     refine le_of_tendsto (tendsto_finsetSum _ fun p _ ↦
       (tendsto_const_nhds.sub ((hνf _ p.property).symm ▸ hf p.property)).abs) ?_
-    filter_upwards [eventually_ge_atTop m] with n hn
-    exact (sum_abs_measureReal_sub_le_tvDist P).trans (hμ m n hn)
-  calc ∑ p ∈ P.parts, ‖(μ m).real p - ν.real p‖ₑ
-      = ENNReal.ofReal (∑ p ∈ P.parts, |(μ m).real p - ν.real p|) := by
+    filter_upwards [eventually_ge_atTop i] with j hj
+    exact (sum_abs_measureReal_sub_le_tvDist P).trans (hμ i j hj)
+  calc ∑ p ∈ P.parts, ‖(μ i).real p - ν.real p‖ₑ
+      = ENNReal.ofReal (∑ p ∈ P.parts, |(μ i).real p - ν.real p|) := by
         rw [ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ abs_nonneg _]
         simp only [Real.eNorm_eq_ofReal_abs]
-    _ ≤ ENNReal.ofReal (b m) := ENNReal.ofReal_le_ofReal hP
+    _ ≤ ENNReal.ofReal (b i) := ENNReal.ofReal_le_ofReal hP
 
 /-- A sequence of finite measures whose consecutive total variation distances are summable
 converges in total variation to a finite measure `ν`, and the distance from `μ n` to `ν` is at
