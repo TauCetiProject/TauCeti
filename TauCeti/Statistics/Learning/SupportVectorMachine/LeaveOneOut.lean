@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Statistics.Learning.SupportVectorMachine.Basic
 
+import TauCeti.Data.Fintype.Card.FilterOrder
+
 /-!
 # The Jaakkola–Haussler leave-one-out inequality
 
@@ -15,11 +17,11 @@ Let `H` be a real reproducing-kernel Hilbert space of functions on `X`, with sca
 points `xᵢ = (S i).1` and labels `yᵢ = labelSign (S i).2`. The objective with a fixed weight `C`
 per sample point is
 `cObjective H C S h = ‖h‖² / 2 + C ∑ᵢ max(0, 1 - yᵢ h(xᵢ))`;
-for `C = (2λn)⁻¹` it is `svmObjective H λ S` divided by `2λ`. Deleting the point `t` from the
-sample and minimizing the objective with the *same* weight `C` on the remaining points gives the
-leave-one-out machine `h'`. The Jaakkola–Haussler inequality bounds its margin at the deleted
-point from below by a quantity read off any maximizer `α` of the dual objective of the whole
-sample on the box `[0, C]ⁿ`:
+for `λ ≠ 0` and `C = (2λn)⁻¹` it is `svmObjective H λ S` divided by `2λ`. Deleting the point
+`t` from the sample and minimizing the objective with the *same* weight `C` on the remaining
+points gives the leave-one-out machine `h'`. The Jaakkola–Haussler inequality bounds its margin
+at the deleted point from below by a quantity read off any maximizer `α` of the dual objective
+of the whole sample on the box `[0, C]ⁿ`:
 `y_t ∑_{i ≠ t} αᵢ yᵢ K(x_t, xᵢ) ≤ y_t h'(x_t)`.
 Consequently the number of points that their leave-one-out machine misclassifies is at most a
 count computed from one dual maximizer, without retraining.
@@ -79,6 +81,7 @@ theorem cObjective_def (C : ℝ) (S : ι → X × Bool) (h : H) :
 
 /-- The objective with a fixed weight per sample point does not depend on how the sample is
 indexed. -/
+@[simp]
 theorem cObjective_comp_equiv {κ : Type*} [Fintype κ] (C : ℝ) (S : ι → X × Bool) (e : κ ≃ ι) :
     cObjective H C (S ∘ e) = cObjective H C S := by
   ext h
@@ -142,15 +145,18 @@ theorem kernelDual_eq_kernelDual_subtype_ne [DecidableEq ι] (S : ι → X × Bo
       α t * (labelSign (S t).2 *
         kernelExpansion H (fun i : {i // i ≠ t} ↦ S i) (fun i ↦ α i) (S t).1) -
       α t ^ 2 * ‖RKHS.kerFun H (S t).1 1‖ ^ 2 / 2 := by
-  have hsplit : kernelExpansion H S α = (α t * labelSign (S t).2) • RKHS.kerFun H (S t).1 1 +
+  -- Zeroing the coordinate `t` of `α` gives the restriction of `α` to the sample without `t`.
+  have hexp : kernelExpansion H S (α - Pi.single t (α t)) =
       kernelExpansion H (fun i : {i // i ≠ t} ↦ S i) (fun i ↦ α i) := by
     rw [kernelExpansion_def, kernelExpansion_def, Fintype.sum_eq_add_sum_subtype_ne _ t]
-  have hn : ‖(α t * labelSign (S t).2) • RKHS.kerFun H (S t).1 1‖ ^ 2 =
-      α t ^ 2 * ‖RKHS.kerFun H (S t).1 1‖ ^ 2 := by
-    simp [norm_smul, mul_pow, abs_labelSign]
-  rw [kernelDual_eq_sum_sub_norm_sq, kernelDual_eq_sum_sub_norm_sq, hsplit,
-    Fintype.sum_eq_add_sum_subtype_ne _ t, norm_add_sq_real, hn, real_inner_comm,
-    real_inner_smul_right, RKHS.inner_kerFun, Real.inner_apply]
+    simp [fun i : {i // i ≠ t} ↦ i.property]
+  have hdual : kernelDual H S (α - Pi.single t (α t)) =
+      kernelDual H (fun i : {i // i ≠ t} ↦ S i) (fun i ↦ α i) := by
+    rw [kernelDual_eq_sum_sub_norm_sq, kernelDual_eq_sum_sub_norm_sq, hexp,
+      Fintype.sum_eq_add_sum_subtype_ne _ t]
+    simp [fun i : {i // i ≠ t} ↦ i.property]
+  rw [← sub_add_cancel α (Pi.single t (α t)), kernelDual_add_single, hdual, hexp]
+  simp only [Pi.add_apply, Pi.sub_apply, Pi.single_eq_same, sub_add_cancel]
   ring
 
 /-- The dual objective at the extension by `a` at `t` of a dual point `β` of the sample without
@@ -239,8 +245,8 @@ theorem card_filter_loo_nonpos_le [DecidableEq ι] (S : ι → X × Bool) {C : �
     #{t | labelSign (S t).2 * h' t (S t).1 ≤ 0} ≤
       #{t | labelSign (S t).2 *
         ∑ i ∈ univ.erase t, α i * labelSign (S i).2 * RKHS.kernel H (S t).1 (S i).1 1 ≤ 0} :=
-  card_le_card fun t ↦ by
-    simpa only [mem_filter, Finset.mem_univ, true_and] using
-      fun ht ↦ (labelSign_mul_sum_le_loo S hα hmax t (hh' t)).trans ht
+  card_filter_le_card_filter_of_le (p := fun x : ℝ ↦ x ≤ 0)
+    (fun t ↦ labelSign_mul_sum_le_loo S hα hmax t (hh' t))
+    fun _ _ hab hb ↦ hab.trans hb
 
 end TauCeti
