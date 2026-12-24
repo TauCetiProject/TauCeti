@@ -35,9 +35,8 @@ namespace TauCeti
 
 variable {K : Type*} [Field K] {ℓ : ℕ} [Fact ℓ.Prime]
 
-/-- **A pro-`ℓ` subgroup of `G_K` fixes the `ℓ`-th roots of unity**, for a prime `ℓ`. If `ℓ` is
-invertible in `K`, they form a group of order `ℓ`, on which a pro-`ℓ` group acts trivially; if
-`ℓ = 0` in `K`, the only `ℓ`-th root of unity is `1`. -/
+/-- **A pro-`ℓ` subgroup of `G_K` fixes the `ℓ`-th roots of unity**, for a prime `ℓ`. The prime
+`ℓ` need not be invertible in `K`. -/
 theorem smul_kummerCoeff_eq_self_of_isProP {P : Subgroup (AbsoluteGaloisGroup K)}
     (hP : IsProP ℓ P) (g : P) (x : KummerCoeff K ℓ) : g • x = x := by
   rcases eq_or_ne (ℓ : K) 0 with h0 | h0

@@ -121,9 +121,7 @@ theorem exists_addSubgroup_natCard_eq_invariant_of_isProP (hG : IsProP p G) [Non
 end FixedPoints
 
 /-- **A pro-`p` group acts trivially on a group of order `p`.** A continuous action of a pro-`p`
-group `G` on a discrete additive group of order `p` by additive automorphisms is trivial: the
-`G`-stable subgroup of order `p` with trivial action given by
-`exists_addSubgroup_natCard_eq_invariant_of_isProP` is the whole group. -/
+group `G` on a discrete additive group of order `p` by additive automorphisms is trivial. -/
 theorem IsProP.smul_eq_self_of_natCard_eq {G : Type*} [Group G] [TopologicalSpace G]
     (hG : IsProP p G) {M : Type*} [AddGroup M] [DistribMulAction G M] [TopologicalSpace M]
     [DiscreteTopology M] [ContinuousSMul G M] (hM : Nat.card M = p) (g : G) (m : M) :
@@ -132,6 +130,7 @@ theorem IsProP.smul_eq_self_of_natCard_eq {G : Type*} [Group G] [TopologicalSpac
   have : Nontrivial M := Finite.one_lt_card_iff_nontrivial.1 (hM ▸ hp.out.one_lt)
   obtain ⟨N, hN, hfix⟩ := exists_addSubgroup_natCard_eq_invariant_of_isProP (M := M) hG
     (IsAddPGroup.iff_card.mpr ⟨1, by simp [hM]⟩)
+  -- The `G`-stable subgroup of order `p` with trivial action is the whole group.
   have hNtop : N = ⊤ := AddSubgroup.eq_top_of_card_eq N (hN.trans hM.symm)
   exact hfix g m (hNtop ▸ AddSubgroup.mem_top m)
 

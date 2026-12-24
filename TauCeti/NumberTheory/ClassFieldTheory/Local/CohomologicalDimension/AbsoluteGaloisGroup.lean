@@ -29,10 +29,9 @@ extension of some `ℚ_p` (`cohomologicalDimensionAt_absoluteGaloisGroup_eq_two`
 * **`cd_ℓ G_K ≤ 2`.** By the Sylow equality `TauCeti.IsProPSylow.cohomologicalDimensionAt_eq`, it
   suffices to bound a Sylow pro-`ℓ` subgroup `P` of `G_K`, and by the pro-`ℓ` test
   `TauCeti.IsProP.cohomologicalDimensionAt_le_iff_subsingleton_cohomFp` it suffices that
-  `H³(P, ℤ/ℓ) = 0`. The group `P` acts trivially on `μ_ℓ`: its image under the cyclotomic
-  character `G_K → (ℤ/ℓ)ˣ` is an `ℓ`-group in a group of order `ℓ - 1`
-  (`TauCeti.smul_kummerCoeff_eq_self_of_isProP`). So `μ_ℓ` is a trivial `P`-module of order `ℓ`, and
-  `H³(P, ℤ/ℓ) ≅ H³(P, μ_ℓ)`, which vanishes because `P` is closed
+  `H³(P, ℤ/ℓ) = 0`. The group `P` acts trivially on `μ_ℓ`, since a pro-`ℓ` group acts trivially
+  on a discrete group of order `ℓ` (`TauCeti.smul_kummerCoeff_eq_self_of_isProP`). So `μ_ℓ` is a
+  trivial `P`-module of order `ℓ`, and `H³(P, ℤ/ℓ) ≅ H³(P, μ_ℓ)`, which vanishes because `P` is closed
   (`TauCeti.ClassFieldTheory.subsingleton_h3_kummerCoeff_of_isClosed`).
 * **`cd_ℓ G_K ≥ 2`.** The group `H²(G_K, μ_ℓ) ≅ ℤ/ℓ` is nonzero
   (`TauCeti.ClassFieldTheory.nontrivial_h2_kummerCoeff`), and `μ_ℓ` is `ℓ`-primary.
