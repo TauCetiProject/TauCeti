@@ -16,9 +16,10 @@ surjection `R ⧸ I ^ (n + 1) → R ⧸ I ^ n` is a composite of finitely many s
 into `J`: if `f₁, …, fᵣ` generate `I ^ n`, take `J = I ^ (n + 1) ⊔ (f₁, …, fᵢ₋₁)` and `f = fᵢ`.
 When `I` is the maximal ideal of a local ring and `f ∉ J`, these are the small extensions of
 deformation theory: the kernel `(f)` is a nonzero principal ideal killed by the maximal ideal. For
-Artinian local algebras with a fixed residue field, the factorization of an arbitrary surjection
-into small extensions is `TauCeti.Deformation.ArtinLocalAlg.multiplicativeClosure_smallExtension`;
-here the ring need be neither local nor Artinian, and the intermediate ideals are explicit.
+Artinian local algebras with a fixed residue field, the factorization of a surjection with nonzero
+kernel into small extensions is
+`TauCeti.Deformation.ArtinLocalAlg.multiplicativeClosure_smallExtension`; here the ring need be
+neither local nor Artinian, and the intermediate ideals are explicit.
 
 Consequently a property of ideals which holds for `I` and passes from `J ⊔ (f)` to `J` along each
 such step holds for every positive power of `I` (`Ideal.pow_induction_of_sup_span_singleton`).

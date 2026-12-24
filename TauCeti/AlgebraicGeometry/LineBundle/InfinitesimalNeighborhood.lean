@@ -64,7 +64,7 @@ In the namespace `TauCeti.AlgebraicGeometry.LineBundleClass`, for `π : X ⟶ S`
 * `pullback_fst_eq_one_of_lift_smallExtension`: a class trivial on `X ×_S Spec (R ⧸ I)` whose
   triviality lifts along small extensions is trivial on `X ×_S Spec R`;
 * `pullback_fst_fromSpecStalk_eq_one_of_lift_smallExtension`: the case of the local ring of a
-  point of a locally Noetherian base, from the fibre to the local scheme.
+  point with Noetherian local ring, from the fibre to the local scheme.
 
 ## References
 
@@ -218,13 +218,14 @@ theorem pullback_fst_eq_one_of_lift_smallExtension (hI : I ≤ Ring.jacobson R)
 end Noetherian
 
 /-- **Triviality over the local scheme of a fibre by lifting along small extensions.** Let
-`π : X ⟶ S` be proper and flat over a locally Noetherian scheme, `s` a point of `S` with local ring
-`𝒪 = 𝒪_{S,s}` and maximal ideal `𝔪`, and `c` a line-bundle class on `X` which is trivial on the
-fibre `X_s`. If triviality on `X ×_S Spec (𝒪 ⧸ (J ⊔ (f)))` implies triviality on
-`X ×_S Spec (𝒪 ⧸ J)` whenever `𝔪 ^ n ≤ J ≤ 𝔪`, `f ∈ 𝔪`, `f ∉ J` and `𝔪 f ⊆ J`, then `c` is
-trivial over the local scheme `X ×_S Spec 𝒪`. -/
-theorem pullback_fst_fromSpecStalk_eq_one_of_lift_smallExtension [IsLocallyNoetherian S] (s : S)
-    (c : LineBundleClass X) (hs : pullback (π.fiberι s) c = 1)
+`π : X ⟶ S` be proper and flat, `s` a point of `S` whose local ring `𝒪 = 𝒪_{S,s}` is Noetherian,
+with maximal ideal `𝔪`, and `c` a line-bundle class on `X` which is trivial on the fibre `X_s`.
+If triviality on `X ×_S Spec (𝒪 ⧸ (J ⊔ (f)))` implies triviality on `X ×_S Spec (𝒪 ⧸ J)` whenever
+`𝔪 ^ n ≤ J ≤ 𝔪`, `f ∈ 𝔪`, `f ∉ J` and `𝔪 f ⊆ J`, then `c` is trivial over the local scheme
+`X ×_S Spec 𝒪`. -/
+theorem pullback_fst_fromSpecStalk_eq_one_of_lift_smallExtension (s : S)
+    [IsNoetherianRing (S.presheaf.stalk s)] (c : LineBundleClass X)
+    (hs : pullback (π.fiberι s) c = 1)
     (step : ∀ (n : ℕ) (J : Ideal (S.presheaf.stalk s)) (f : S.presheaf.stalk s),
       IsLocalRing.maximalIdeal _ ^ n ≤ J → J ≤ IsLocalRing.maximalIdeal _ →
       f ∈ IsLocalRing.maximalIdeal _ → f ∉ J → (∀ x ∈ IsLocalRing.maximalIdeal _, x * f ∈ J) →
