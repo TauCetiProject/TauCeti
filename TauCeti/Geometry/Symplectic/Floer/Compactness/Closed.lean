@@ -201,7 +201,7 @@ private theorem IsNondegenerate.exists_pos_forall_exists_chart_mean_value
   -- the compact set `S α` of its points which are coordinates of points of `Q`, the mean-value
   -- inequality in the chart at `α` holds.
   choose ρ hρ hρt hS using
-    exists_pos_closedBall_subset_target_and_isCompact_inter (I := I) hQ.isClosed
+    hQ.isClosed.exists_pos_closedBall_subset_extChartAt_target_and_isCompact_inter (I := I)
   set S : M → Set E := fun α ↦
     closedBall (extChartAt I α α) (ρ α) ∩ (extChartAt I α).symm ⁻¹' Q
   have hSt (α : M) : S α ⊆ (extChartAt I α).target := inter_subset_left.trans (hρt α)
