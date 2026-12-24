@@ -82,7 +82,7 @@ lemma kashiwaraExponent_add (μ ν : ι →₀ ℕ) :
     (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) μ)
   have hν := D.toSymmetrizableDatum.two_dvd_braidedAntipodeSquareExponent
     (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)
-  rw [kashiwaraExponent_def, kashiwaraExponent_def, kashiwaraExponent_def, map_add,
+  simp only [kashiwaraExponent_def, map_add,
     D.toSymmetrizableDatum.braidedAntipodeSquareExponent_add,
     ← D.linearCombination_root_mapRange_natCast, D.pairing_linearCombination_root_degreeTorus]
   omega
@@ -102,8 +102,8 @@ lemma two_mul_kashiwaraExponent (ν : ι →₀ ℕ) :
         D.pairing (D.degreeWeight ν) (D.degreeTorus ν) := by
   have hdvd := D.toSymmetrizableDatum.two_dvd_braidedAntipodeSquareExponent
     (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)
-  rw [kashiwaraExponent_def, mul_neg, Int.mul_ediv_cancel' hdvd,
-    SymmetrizableDatum.braidedAntipodeSquareExponent_def,
+  rw [kashiwaraExponent_def, mul_neg, Int.mul_ediv_cancel' hdvd]
+  simp only [SymmetrizableDatum.braidedAntipodeSquareExponent_def,
     ← D.linearCombination_root_mapRange_natCast, D.pairing_linearCombination_root_degreeTorus,
     toSymmetrizableDatum_symmetrizer]
   have hmap : Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν =

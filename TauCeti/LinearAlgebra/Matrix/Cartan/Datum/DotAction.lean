@@ -321,9 +321,7 @@ theorem IsDominant.dotAction_left_injective (hlam : D.IsDominant lam) :
   intro w w' h
   beta_reduce at h
   obtain ⟨c, hc, hcw⟩ := hlam.exists_dotAction_add_eq (w'⁻¹ * w)
-  have h1 : D.dotAction (w'⁻¹ * w) lam = lam := by
-    rw [map_mul, Equiv.Perm.mul_apply, h, ← Equiv.Perm.mul_apply, ← map_mul, inv_mul_cancel,
-      map_one, Equiv.Perm.one_apply]
+  have h1 : D.dotAction (w'⁻¹ * w) lam = lam := by simp [h]
   rw [h1, add_eq_left] at hcw
   have hc0 : c = 0 := D.degreeWeight_injective (hcw.trans (map_zero _).symm)
   rw [hc0, map_zero, Nat.le_zero, D.weylCoxeterSystem.length_eq_zero_iff] at hc
@@ -348,7 +346,7 @@ theorem exists_forall_neg_one_le_coweight_dotAction {μ : X}
       ← natCast_zsmul, hm]
     module
   have hcs := hc (D.weylCoxeterSystem.simple i * w)
-  rw [hs, add_assoc, ← D.degreeWeight_single, ← map_add, ← hc w, add_right_inj] at hcs
+  rw [hs, ← hc w, add_assoc, add_right_inj, ← D.degreeWeight_single, ← map_add] at hcs
   have heq := congrArg Finsupp.degree (D.degreeWeight_injective hcs)
   rw [map_add, Finsupp.degree_single] at heq
   have hmin := hw (j := D.weylCoxeterSystem.simple i * w) trivial

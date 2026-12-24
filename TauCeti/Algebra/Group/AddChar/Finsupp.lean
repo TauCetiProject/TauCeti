@@ -32,10 +32,7 @@ theorem map_linearCombination_eq_zpow {χ : AddChar A M} {a : ι → A} {n : ι 
     χ (Finsupp.linearCombination ℕ a ν) = ↑(u ^ Finsupp.linearCombination ℕ n ν) := by
   induction ν using Finsupp.induction_linear with
   | zero => simp
-  | add ν ν' hν hν' =>
-    rw [map_add, map_add_eq_mul, map_add, hν, hν', zpow_add, Units.val_mul]
-  | single i m =>
-    rw [Finsupp.linearCombination_single, Finsupp.linearCombination_single, map_nsmul_eq_pow, h,
-      ← Units.val_pow_eq_pow_val, nsmul_eq_mul, mul_comm, zpow_mul, zpow_natCast]
+  | add ν ν' hν hν' => simp [map_add_eq_mul, hν, hν', zpow_add]
+  | single i m => simp [map_nsmul_eq_pow, h, zpow_mul']
 
 end AddChar

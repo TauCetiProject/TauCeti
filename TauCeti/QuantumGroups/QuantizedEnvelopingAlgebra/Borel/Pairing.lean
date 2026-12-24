@@ -443,8 +443,7 @@ private theorem mul'_comp_map_extRight_negativeBorelComul (x : H) (y : Y) {n : �
       q ^ D.pairing (D.degreeWeight i) (D.degreeTorus j) •
         negativeBorelMap D q (a₁ ⊗ₜ AddMonoidAlgebra.single (-D.degreeTorus j + w) 1) := by
     rw [k_mul_of_mem_gradedPiece _ (negativeHalf_mem_gradedPiece ha₁),
-      map_neg (Finsupp.linearCombination ℤ D.root), D.linearCombination_root_mapRange_natCast,
-      map_neg D.pairing, LinearMap.neg_apply, map_neg, neg_neg]
+      map_neg (Finsupp.linearCombination ℤ D.root), D.linearCombination_root_mapRange_natCast]
     simp [mul_assoc]
   have h₂ : negativeHalf D q a₂ * k D q w =
       negativeBorelMap D q (a₂ ⊗ₜ AddMonoidAlgebra.single w 1) := by

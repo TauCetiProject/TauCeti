@@ -100,11 +100,9 @@ private theorem twist_commute (hq : q ≠ 0) ⦃μ ν : ι →₀ ℕ⦄ {a : Ha
     {b : Half χ hχ} (hb : b ∈ ℋ ν) :
     positiveTwist D q b * (positiveHalf D q a ⊗ₜ[K] (1 : U)) =
       ψ ν μ • ((positiveHalf D q a ⊗ₜ[K] (1 : U)) * positiveTwist D q b) := by
-  rw [positiveTwist_apply_of_mem D q hb, Algebra.TensorProduct.tmul_mul_tmul,
-    Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul,
-    k_mul_of_mem_gradedPiece _ (positiveHalf_mem_gradedPiece ha),
-    bicharacter_eq_zpow_pairing D q hq ψ hψ, D.linearCombination_root_mapRange_natCast]
-  exact (TensorProduct.smul_tmul' _ _ _).symm
+  rw [positiveTwist_apply_of_mem D q hb, bicharacter_eq_zpow_pairing D q hq ψ hψ,
+    ← D.linearCombination_root_mapRange_natCast]
+  simp [k_mul_of_mem_gradedPiece _ (positiveHalf_mem_gradedPiece ha), TensorProduct.smul_tmul']
 
 include hψ in
 /-- **The positive Borel coproduct on the braided tensor square of `f`.** The algebra map

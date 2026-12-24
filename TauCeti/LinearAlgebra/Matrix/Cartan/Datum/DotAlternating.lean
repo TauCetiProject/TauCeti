@@ -117,10 +117,8 @@ private theorem eq_zero_of_finsum_eq_zero {i : ι} {g d : X → S} {lam : X}
       γ'.mapRange (algebraMap ℕ ℤ) (map_zero _) =
         γ.mapRange (algebraMap ℕ ℤ) (map_zero _) + Finsupp.single i (m - n) := by
     refine D.linearIndependent_root ?_
-    rw [map_add, map_add, Finsupp.linearCombination_mapRange_algebraMap,
-      Finsupp.linearCombination_mapRange_algebraMap, Finsupp.linearCombination_mapRange_algebraMap,
-      Finsupp.linearCombination_single, ← D.degreeWeight_def, ← D.degreeWeight_def,
-      ← D.degreeWeight_def, hδ]
+    simp only [map_add, Finsupp.linearCombination_mapRange_algebraMap,
+      Finsupp.linearCombination_single, ← D.degreeWeight_def, hδ]
     linear_combination (norm := module) hm - hn
   have hj (j : ι) (hji : j ≠ i) : δ j + γ' j = γ j := by
     have := DFunLike.congr_fun hrel j
@@ -131,7 +129,7 @@ private theorem eq_zero_of_finsum_eq_zero {i : ι} {g d : X → S} {lam : X}
     ext j
     obtain rfl | hji := eq_or_ne j i
     · simp [hγi, hγ'i]
-    · rw [add_apply, Finsupp.erase_ne hji, ← hj j hji, add_comm]
+    · simp [Finsupp.erase_ne hji, ← hj j hji, add_comm]
   have hdeg := hmin (j := γ') ⟨hγ'i, κ, left_ne_zero_of_mul h0, m, hm⟩
   rw [hγ, map_add] at hdeg
   have he : δ.erase i = 0 := by rw [← Finsupp.degree_eq_zero_iff]; omega
@@ -184,8 +182,8 @@ private theorem finsum_add_mul_eq_zero {i : ι} {g c ch : X → S} {lam : X}
     have h2 (κ : X) : g (D.reflection i κ - ν) = g (κ - D.reflection i ν) := by
       rw [← hgs (κ - D.reflection i ν), map_sub, reflection_reflection]
     simp only [h2]
-    rw [hF, hinv, ← hinv (D.reflection i ν + D.root i), map_add, reflection_reflection,
-      reflection_root_self, sub_eq_add_neg ν]
+    rw [hF, hinv, ← hinv (D.reflection i ν + D.root i)]
+    simp [sub_eq_add_neg]
   have hsum2 : ∑ᶠ κ, c (κ - D.root i) * g (κ - ν) = ch (ν - D.root i) - ch ν := by
     rw [← finsum_comp_equiv (Equiv.addRight (D.root i))]
     simp only [Equiv.coe_addRight, add_sub_cancel_right]

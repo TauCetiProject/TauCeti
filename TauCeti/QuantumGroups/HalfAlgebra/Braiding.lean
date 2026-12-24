@@ -90,8 +90,7 @@ theorem bicharacter_eq_zpow_pairing (hq : q ≠ 0)
   induction ν using Finsupp.induction_linear with
   | zero => simp [AddChar.map_zero_eq_one]
   | add ν ν' hν hν' =>
-    rw [AddChar.map_add_eq_mul, mul_apply, hν, hν', CartanDatum.degreeTorus_add, map_add,
-      zpow_add₀ hq]
+    simp [AddChar.map_add_eq_mul, hν, hν', CartanDatum.degreeTorus_add, zpow_add₀ hq]
   | single i k =>
     induction μ using Finsupp.induction_linear with
     | zero => simp [AddChar.map_zero_eq_one]
