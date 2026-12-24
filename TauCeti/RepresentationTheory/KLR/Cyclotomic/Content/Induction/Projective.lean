@@ -51,24 +51,6 @@ open MulOpposite QuiverHeckeAlgebra
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (Λ : I → ℕ) (n m : ℕ) (β ν : I →₀ ℕ)
 
-/-- The block projection `e(β,ν)` commutes with every element placed on the initial strands. -/
-theorem commute_concatIdempotent_initialBlockMap (w : CyclotomicQuiverHeckeAlgebra P n Λ) :
-    Commute (concatIdempotent P Λ n m β ν) (initialBlockMap P Λ n (n + m) (by omega) w) := by
-  rw [concatIdempotent_def]
-  exact (((isMulCentral_mkAlgHom_contentIdempotent β).comm w).map _).mul_left
-    (commute_initialBlockMap_finalBlockMap P Λ n m w _).symm
-
-/-- The block projection `e(β,ν)` absorbs the initial-block image of the content projection
-`e(β)`. -/
-@[simp]
-theorem concatIdempotent_mul_mkAlgHom_blockMap_contentIdempotent :
-    concatIdempotent P Λ n m β ν *
-        mkAlgHom (blockMap P 0 n (n + m) (by omega) (contentIdempotent β)) =
-      concatIdempotent P Λ n m β ν := by
-  rw [← initialBlockMap_mkAlgHom (by omega),
-    (commute_concatIdempotent_initialBlockMap P Λ n m β ν _).eq, concatIdempotent_def,
-    ← mul_assoc, ← map_mul, (isIdempotentElem_mkAlgHom_contentIdempotent β).eq]
-
 variable {P Λ n m β ν}
 
 /-- Elements of the induction bimodule `R^Λ(β + ν)e(β,ν)` are fixed by right multiplication by
@@ -171,7 +153,12 @@ instance projective_inductionBimodule :
       (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) β).Cornerᵐᵒᵖ
       ((isIdempotentElem_contentConcatIdempotent P Λ n m β ν).InductionBimodule
         (RingHomClass.toRingHom (contentInductionMap P Λ n m β ν))) :=
-  IsIdempotentElem.projective_op_corner_of_projective_compHom _
-    (isMulCentral_mkAlgHom_contentIdempotent β) _ projective_compHom_inductionBimodule
+  Module.Projective.of_compHom_surjective
+    ((isIdempotentElem_mkAlgHom_contentIdempotent β).compressAlgHom ℕ
+      (isMulCentral_mkAlgHom_contentIdempotent β)).toRingHom.op
+    (fun x => ⟨op x.unop.val, congrArg op
+      ((isIdempotentElem_mkAlgHom_contentIdempotent β).compressAlgHom_val ℕ
+        (isMulCentral_mkAlgHom_contentIdempotent β) x.unop)⟩)
+    projective_compHom_inductionBimodule
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
