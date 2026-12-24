@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.CompactSet
 public import TauCeti.Geometry.Symplectic.Liouville.Floer.NoEscape
 
 /-!

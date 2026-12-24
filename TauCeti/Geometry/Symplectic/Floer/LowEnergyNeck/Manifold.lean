@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Manifold
 import TauCeti.Analysis.ODE.PeriodicOrbitLimit.Convergence
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
@@ -62,7 +62,7 @@ tame with respect to `e`: `c ‖d e v‖² ≤ ω(v, J_t v)` with `c > 0`.
   (`IsNondegenerate.exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer`).
   The constants depend neither on `u` nor on the length of the window.
 
-As in `TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`, the structures and the Hamiltonian
+As in `TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`, the structures and the Hamiltonian
 vector fields are assumed `C²` in the charts of `M`. The results are in the namespace
 `TauCeti.SmoothTwoForm`.
 

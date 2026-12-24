@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Manifold
 import TauCeti.Analysis.Hofer
 import TauCeti.Analysis.Normed.Module.Ball.Rescale
@@ -40,7 +40,7 @@ first step of the removal of the puncture, the manifold counterpart of
 squares for its sup norm, and `|z - z₀|` is the sup distance.
 
 The proof has two steps, each local in the target through the closed-manifold estimates of
-`TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`.
+`TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`.
 
 * **Boundedness.** `|z - z₀| √ρ(z)` stays bounded near `z₀`. Otherwise Hofer's lemma
   (`TauCeti.hofer_of_continuousOn_closedBall`), applied to `√ρ` on the disc of radius

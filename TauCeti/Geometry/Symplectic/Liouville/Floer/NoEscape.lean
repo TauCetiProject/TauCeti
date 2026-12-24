@@ -371,10 +371,12 @@ theorem liouvilleRadialCoordinate_le_of_isComplexLinearMap_perturbedMFDeriv
     (huq : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto u (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 (q t))) (z : ℝ × ℝ) :
     liouvilleRadialCoordinate Z W (u z) ≤ R := by
   -- Read the cylinder and its data in the complex coordinate `s + i t`.
-  let c : ℂ →L[ℝ] ℝ × ℝ := Complex.equivRealProdCLM
-  have hc1 : c 1 = stdComplexLineReal := equivRealProdCLM_one
-  have hcI : c Complex.I = stdComplexLineImag := equivRealProdCLM_I
-  have hcz (s : ℝ × ℝ) : c (s.1 + s.2 * Complex.I) = s := by ext <;> simp [c]
+  set c : ℂ →L[ℝ] ℝ × ℝ := ↑Complex.equivRealProdCLM with hc
+  have hc1 : c 1 = stdComplexLineReal := by
+    rw [hc, ContinuousLinearEquiv.coe_coe, equivRealProdCLM_one]
+  have hcI : c Complex.I = stdComplexLineImag := by
+    rw [hc, ContinuousLinearEquiv.coe_coe, equivRealProdCLM_I]
+  have hcz (s : ℝ × ℝ) : c (s.1 + s.2 * Complex.I) = s := by ext <;> simp [hc]
   have hmf (w : ℂ) (v : ℂ) : mfderiv 𝓘(ℝ, ℂ) I (u ∘ c) w v =
       mfderiv 𝓘(ℝ, ℝ × ℝ) I u (c w) (c v) :=
     (mfderiv_comp_apply w ((hu (c w)).mdifferentiableAt (by norm_num)) c.mdifferentiableAt v).trans
@@ -383,7 +385,12 @@ theorem liouvilleRadialCoordinate_le_of_isComplexLinearMap_perturbedMFDeriv
       J (c w) (u (c w)) (mfderiv 𝓘(ℝ, ℂ) I (u ∘ c) w (1 : ℂ)) +
         ω.hamiltonianVectorField (K (c w)) (u (c w)) := by
     rw [hmf, hmf, hc1, hcI, ← sub_eq_iff_eq_add]
-    simpa using (isComplexLinearMap_stdComplexLine_iff _).1 (hfl (c w))
+    simpa only [ContinuousLinearMap.coe_coe,
+      SmoothTwoForm.perturbedMFDeriv_apply_stdComplexLineReal,
+      SmoothTwoForm.perturbedMFDeriv_apply_stdComplexLineImag,
+      SmoothAlmostComplexStructure.almostComplexStructureAt_toLinearMap,
+      SmoothTwoForm.hamiltonianVectorField_const, Pi.zero_apply, sub_zero]
+      using (isComplexLinearMap_stdComplexLine_iff _).1 (hfl (c w))
   have hbound := h.liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends (u := u ∘ c)
     (J := J ∘ c) (K := K ∘ c) (a := a ∘ c) (b := b ∘ c) hZ hR (fun w ↦ hK (c w))
     (fun w ↦ hJ (c w)) (fun w ↦ hJt (c w)) (fun w ↦ ?_)
@@ -392,11 +399,11 @@ theorem liouvilleRadialCoordinate_le_of_isComplexLinearMap_perturbedMFDeriv
     (fun w _ ↦ (ha _).comp w c.differentiableAt) (fun w _ ↦ ?_) hp hq
     (fun t ht ↦ ?_) (fun t ht ↦ ?_) (z.1 + z.2 * Complex.I)
   · simpa only [Function.comp_apply, hcz] using hbound
-  · simpa [c] using hper w.re w.im
+  · simpa [hc] using hper w.re w.im
   · have hd : HasDerivAt (fun s ↦ a (s, w.im)) (fderiv ℝ (a ∘ c) w 1) w.re := by
-      rw [ContinuousLinearEquiv.coe_coe, fderiv_comp_equivRealProdCLM_one a w,
+      rw [hc, ContinuousLinearEquiv.coe_coe, fderiv_comp_equivRealProdCLM_one a w,
         stdComplexLineReal_eq]
-      exact (ha (c w)).hasFDerivAt.comp_hasDerivAt w.re
+      exact (ha (Complex.equivRealProdCLM w)).hasFDerivAt.comp_hasDerivAt w.re
         ((hasDerivAt_id w.re).prodMk (hasDerivAt_const w.re w.im))
     exact hd.deriv ▸ (has w.im).deriv_nonneg
   · simpa only [Function.comp_apply, hcz] using hup t ht

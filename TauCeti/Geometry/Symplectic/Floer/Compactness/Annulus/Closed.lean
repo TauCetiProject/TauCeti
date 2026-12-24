@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Annulus.Energy
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Geometry.Manifold.ExtChartAt.Image
@@ -28,9 +28,9 @@ into one chart, and from there the neck estimates in a closed manifold, for solu
 Floer equation `(du - X_K)^{0,1} = 0` for perturbations `K = K_s ds + K_t dt` and domain-dependent
 structures `J(z, x)`, with the Floer energy density `ρ = ω(∂ₛu - X_{K_s}, ∂ₜu - X_{K_t})`.
 
-As in `TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`, sizes in `M` are measured through an
-injective differentiable map `e : M → F`, such as a Whitney embedding, with the structures uniformly
-tame with respect to `e`, `c ‖d e v‖² ≤ ω(v, J v)` with `c > 0`, and the pushforwards
+As in `TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`, sizes in `M` are measured through
+an injective differentiable map `e : M → F`, such as a Whitney embedding, with the structures
+uniformly tame with respect to `e`, `c ‖d e v‖² ≤ ω(v, J v)` with `c > 0`, and the pushforwards
 `d e (X_{K_s})`, `d e (X_{K_t})` at most `B`, on a compact window `D` of the domain. In the first
 two results the data may also depend on a parameter in a compact window.
 

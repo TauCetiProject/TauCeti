@@ -26,6 +26,10 @@ domain, an a priori bound such as a maximum principle provides `Q`. The compactn
 one chart. This file removes that condition: a sequence of solutions of bounded energy, with
 arbitrary images in `Q`, converges off finitely many bubbling points.
 
+`TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling` has the variant for a single datum in which
+the data are `C²` only in the charts at the points of the compact set, but the structures are tame
+on all of `M` and the energy densities are continuous.
+
 Sizes in `M` are measured through a map `e : M → F` into a normed space which is differentiable at
 the points of `Q` and injective on `Q`, such as the Whitney embedding of a closed manifold
 (`TauCeti.SmoothEmbedding.exists_nonempty_euclidean_of_compact`), as in
