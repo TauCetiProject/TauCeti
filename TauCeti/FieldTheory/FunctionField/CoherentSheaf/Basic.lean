@@ -95,6 +95,9 @@ variable (E E' : StalkFamily k F) (P : Place k F)
 def toGeneric : E.left P →ₛₗ[algebraMap P.integers F] E.right :=
   (ModuleCat.semilinearMapAddEquiv _ _ _).symm (E.hom P)
 
+/-- The map to the generic stalk is the structure morphism of the comma category. -/
+theorem toGeneric_apply (x : E.left P) : E.toGeneric P x = (E.hom P).hom x := (rfl)
+
 /-- The stalk family with given stalks, generic stalk and maps between them. -/
 abbrev of (M : ∀ P : Place k F, ModuleCat.{u} P.integers) (V : ModuleCat.{u} F)
     (φ : ∀ P, M P →ₛₗ[algebraMap P.integers F] V) : StalkFamily k F where
@@ -130,6 +133,28 @@ theorem homMk_left_hom (f : ∀ P : Place k F, E.left P →ₗ[P.integers] E'.le
 @[simp]
 theorem homMk_right_hom (f : ∀ P : Place k F, E.left P →ₗ[P.integers] E'.left P)
     (g : E.right →ₗ[F] E'.right) (h) : (homMk f g h).right.hom = g := (rfl)
+
+section
+
+variable {E'' : StalkFamily k F}
+
+/-- Composition of morphisms of stalk families, on the stalk at a place. -/
+theorem comp_left_hom_apply (f : E ⟶ E') (g : E' ⟶ E'') (P : Place k F) (x : E.left P) :
+    ((f ≫ g).left P).hom x = (g.left P).hom ((f.left P).hom x) := by simp
+
+/-- Composition of morphisms of stalk families, on the generic stalk. -/
+theorem comp_right_hom_apply (f : E ⟶ E') (g : E' ⟶ E'') (v : E.right) :
+    (f ≫ g).right.hom v = g.right.hom (f.right.hom v) := by simp
+
+/-- Addition of morphisms of stalk families, on the stalk at a place. -/
+theorem add_left_hom_apply (f g : E ⟶ E') (P : Place k F) (x : E.left P) :
+    ((f + g).left P).hom x = (f.left P).hom x + (g.left P).hom x := by simp
+
+/-- Addition of morphisms of stalk families, on the generic stalk. -/
+theorem add_right_hom_apply (f g : E ⟶ E') (v : E.right) :
+    (f + g).right.hom v = f.right.hom v + g.right.hom v := by simp
+
+end
 
 /-- Morphisms of stalk families are equal when they agree on all stalks. -/
 theorem hom_ext {f g : E ⟶ E'} (hl : ∀ P x, (f.left P).hom x = (g.left P).hom x)
@@ -432,21 +457,31 @@ variable (E E') in
 /-- The identity `fst ≫ inl + snd ≫ inr = 𝟙` on the stalk at a place. -/
 private theorem biprod_total_left (P : Place k F) (x : (E ⊞ E').left P) :
     ((biprod.inl : E ⟶ E ⊞ E').left P).hom (((biprod.fst : E ⊞ E' ⟶ E).left P).hom x) +
-      ((biprod.inr : E' ⟶ E ⊞ E').left P).hom (((biprod.snd : E ⊞ E' ⟶ E').left P).hom x) = x :=
-  by simpa [-biprod.total] using congr(($(biprod.total (X := E) (Y := E')).left P).hom x)
+      ((biprod.inr : E' ⟶ E ⊞ E').left P).hom (((biprod.snd : E ⊞ E' ⟶ E').left P).hom x) = x := by
+  rw [← comp_left_hom_apply, ← comp_left_hom_apply, ← add_left_hom_apply, biprod.total]
+  simp
 
 variable (E E') in
 /-- The identity `fst ≫ inl + snd ≫ inr = 𝟙` on the generic stalk. -/
 private theorem biprod_total_right (v : (E ⊞ E').right) :
     (biprod.inl : E ⟶ E ⊞ E').right.hom ((biprod.fst : E ⊞ E' ⟶ E).right.hom v) +
-      (biprod.inr : E' ⟶ E ⊞ E').right.hom ((biprod.snd : E ⊞ E' ⟶ E').right.hom v) = v :=
-  by simpa [-biprod.total] using congr($(biprod.total (X := E) (Y := E')).right.hom v)
+      (biprod.inr : E' ⟶ E ⊞ E').right.hom ((biprod.snd : E ⊞ E' ⟶ E').right.hom v) = v := by
+  rw [← comp_right_hom_apply, ← comp_right_hom_apply, ← add_right_hom_apply, biprod.total]
+  simp
 
 variable (E E') in
 /-- The identity `inr ≫ snd = 𝟙` on the stalk at a place. -/
 private theorem biprod_inr_snd_left (P : Place k F) (x : E'.left P) :
     ((biprod.snd : E ⊞ E' ⟶ E').left P).hom (((biprod.inr : E' ⟶ E ⊞ E').left P).hom x) = x := by
-  simpa [-BinaryBicone.inr_snd] using congr(($(biprod.inr_snd (X := E) (Y := E')).left P).hom x)
+  rw [← comp_left_hom_apply, biprod.inr_snd]
+  simp
+
+variable (E E') in
+/-- The identity `inl ≫ fst = 𝟙` on the generic stalk. -/
+private theorem biprod_inl_fst_right (v : E.right) :
+    (biprod.fst : E ⊞ E' ⟶ E).right.hom ((biprod.inl : E ⟶ E ⊞ E').right.hom v) = v := by
+  rw [← comp_right_hom_apply, biprod.inl_fst]
+  simp
 
 /-- Adding a torsion family does not change the lattices. -/
 theorem HasLatticeDegree.biprod_ofTorsion {r : ℕ} {d : ℤ} (h : E.HasLatticeDegree r d)
@@ -458,7 +493,7 @@ theorem HasLatticeDegree.biprod_ofTorsion {r : ℕ} {d : ℤ} (h : E.HasLatticeD
   refine h.of_hom (biprod.inl : E ⟶ E ⊞ E') (bijective_iff_has_inverse.mpr
     ⟨(biprod.fst : E ⊞ E' ⟶ E).right.hom, fun v ↦ ?_, fun v ↦ ?_⟩) fun P y ↦
       ⟨((biprod.fst : E ⊞ E' ⟶ E).left P).hom y, ?_⟩
-  · simpa [-BinaryBicone.inl_fst] using congr($(biprod.inl_fst (X := E) (Y := E')).right.hom v)
+  · exact biprod_inl_fst_right E E' v
   · simpa only [h0, add_zero] using biprod_total_right E E' v
   · conv_rhs => rw [← biprod_total_left E E' P y, map_add, ← right_toGeneric biprod.inr, h0,
       add_zero]

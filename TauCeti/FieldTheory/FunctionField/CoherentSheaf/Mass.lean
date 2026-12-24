@@ -24,7 +24,10 @@ complete regular curve with function field `F`. The coherent sheaves on `X` of r
 `∑ 1 / |Aut E|` over isomorphism classes, in `ℝ≥0∞` (`TauCeti.groupoidEMass`). Sorting the coherent
 sheaves by the degree `l` of their torsion gives
 
-`vol(Coh_{r,d}) = ∑_{l ≥ 0} q ^ (-r l) * vol(Bun_{r,d-l}) * vol(Coh_{0,l})`.
+`vol(Coh_{r,d}) = ∑_{l ≥ 0} q ^ (-r l) * vol(Bun_{r,d-l}) * vol(Tor_l)`,
+
+where `Bun_{r,d}` consists of the vector bundles (`TauCeti.vectorBundleOfDegree`) and `Tor_l` of the
+torsion sheaves of degree `l`, as families of torsion modules (`TauCeti.torsionSheafOfDegree`).
 
 Indeed a coherent sheaf is a sum `B ⊕ T` of a vector bundle and a torsion sheaf, both determined up
 to isomorphism. Since `Hom(T, B) = 0`, its automorphisms are triangular, so their number is
@@ -159,7 +162,8 @@ private theorem inv_card_aut_biprod_ofTorsion {r l : ℕ} {d : ℤ} {B : StalkFa
   | inr h => simp [ENNReal.mul_top, ENNReal.top_mul]
 
 /-- **The mass of coherent sheaves in terms of vector bundles and torsion sheaves**:
-`vol(Coh_{r,d}) = ∑_{l ≥ 0} q ^ (-r l) * vol(Bun_{r,d-l}) * vol(Coh_{0,l})`. The degree of the
+`vol(Coh_{r,d}) = ∑_{l ≥ 0} q ^ (-r l) * vol(Bun_{r,d-l}) * vol(Tor_l)`, where `Tor_l` consists of
+the torsion sheaves of degree `l` (`TauCeti.torsionSheafOfDegree`). The degree of the
 torsion is `l`, and `q ^ (r l)` is the number of morphisms from the vector bundle quotient to the
 torsion. The case of interest is that of a function field over a finite field `k` with `q` elements.
 In general an object with infinitely many automorphisms contributes `0`, and the formula still
