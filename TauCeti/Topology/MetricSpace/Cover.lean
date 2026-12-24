@@ -12,10 +12,16 @@ import TauCeti.Basic.Rel.Separated
 # Existence of maximal separated covers
 
 This file proves, via `SetRel.IsSeparated.exists_le_maximal` and
-`Metric.IsCover.of_maximal_isSeparated`, that every subset `s` of a pseudo-emetric space admits an
-`ε`-separated subset `N ⊆ s` which is also an `ε`-cover of `s`. This is the standard maximal
-separated net ingredient used to construct dyadic systems on spaces of homogeneous type
-(Christ 1990, Theorem 11; Hytönen–Kairema 2012, Theorem 2.2).
+`Metric.IsCover.of_maximal_isSeparated`, two forms of the maximal separated net. The first,
+`exists_isSeparated_isCover`, says that every subset `s` of a pseudo-emetric space admits an
+`ε`-separated subset `N ⊆ s` which is also an `ε`-cover of `s`, in Mathlib's `IsSeparated` and
+`IsCover` convention. The second, `exists_separated_forall_exists_dist_lt`, has the opposite
+convention, not strict separation and strict covering: for `r > 0`, every subset `s` of a
+pseudometric space contains a subset `N ⊆ s` whose distinct points are at distance at least `r`
+and such that every point of `s` is at distance less than `r` from `N` (proved via
+`SetRel.IsCover.of_maximal_isSeparated`). This second form, the Hytönen–Kairema convention, is
+the one used to construct dyadic systems on spaces of homogeneous type (Christ 1990, Theorem 11;
+Hytönen–Kairema 2012, Theorem 2.2).
 
 ## Main results
 
