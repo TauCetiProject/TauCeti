@@ -72,8 +72,8 @@ variable {k L H V : Type*} [CommRing k] [CommRing L] [IsDomain L] [Algebra k L] 
   [Comodule k H V] (hsplit : SplitsOver k L H) {σ : L ≃ₐ[k] L} {o : Lˣ →* Multiplicative ℤ}
 
 /-- Let `o : Lˣ → ℤ` be a `σ`-invariant homomorphism. On the weight space of `χ`, the `i`-th iterate
-of `b ∘ (σ ⊗ id)` is `w ↦ N • σⁱ w` for a scalar `N` such that `o N` is the sum of the values of the cocharacter of `b` at the `σʲ χ` for
-`1 ≤ j ≤ i`. -/
+of `b ∘ (σ ⊗ id)` is `w ↦ N • σⁱ w` for a scalar `N` such that `o N` is the sum of the values of the
+cocharacter of `b` at the `σʲ χ` for `1 ≤ j ≤ i`. -/
 theorem exists_iterate_endOfPoint_semilinearMap_eq_smul
     (ho : o.comp (Units.map (σ : L →* L)) = o) (b : WithConv (H →ₐ[k] L))
     (χ : CharacterGroup k L H) (i : ℕ) :
