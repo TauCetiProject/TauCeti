@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Bandit.HalvingSchedule
 public import TauCeti.Probability.Bandit.Policy
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+import Mathlib.Data.Finset.CastCard
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Probability.Concentration.SubsetSelection
@@ -272,6 +273,7 @@ theorem integrable_pullCount {μ : Measure (ℕ → ι × ℝ)} [IsFiniteMeasure
 
 /-- With finitely many arms, under a probability measure on trajectories, the expected pull counts
 before round `t` add up to `t`. -/
+@[simp]
 theorem _root_.MeasureTheory.Measure.sum_integral_pullCount [Fintype ι]
     (μ : Measure (ℕ → ι × ℝ)) [IsProbabilityMeasure μ] (t : ℕ) :
     ∑ a, ∫ ω, (pullCount a t ω : ℝ) ∂μ = t := by
@@ -285,12 +287,11 @@ is the number of arms. -/
 theorem _root_.MeasureTheory.Measure.exists_ne_mul_integral_pullCount_le [Fintype ι]
     [Nontrivial ι] (μ : Measure (ℕ → ι × ℝ)) [IsProbabilityMeasure μ] (a : ι) (t : ℕ) :
     ∃ b ≠ a, ((Fintype.card ι : ℝ) - 1) * ∫ ω, (pullCount b t ω : ℝ) ∂μ ≤ t := by
-  obtain ⟨c, hc⟩ := exists_ne a
   obtain ⟨b, hb, hmin⟩ := (univ.erase a).exists_min_image
-    (fun b ↦ ∫ ω, (pullCount b t ω : ℝ) ∂μ) ⟨c, mem_erase.2 ⟨hc, mem_univ c⟩⟩
+    (fun b ↦ ∫ ω, (pullCount b t ω : ℝ) ∂μ) univ_nontrivial.erase_nonempty
   refine ⟨b, ne_of_mem_erase hb, ?_⟩
   have hcard : ((Fintype.card ι : ℝ) - 1) = #(univ.erase a) := by
-    rw [card_erase_of_mem (mem_univ a), card_univ, Nat.cast_sub Fintype.card_pos, Nat.cast_one]
+    rw [cast_card_erase_of_mem (mem_univ a), card_univ]
   rw [hcard, ← nsmul_eq_mul, ← μ.sum_integral_pullCount t]
   exact (card_nsmul_le_sum _ _ _ hmin).trans
     (sum_le_univ_sum_of_nonneg fun b ↦ integral_nonneg fun ω ↦ Nat.cast_nonneg _)
@@ -427,8 +428,8 @@ theorem mul_sub_integral_pullCount_le_regret [DecidableEq ι]
     d * (n - ∫ ω, (pullCount a n ω : ℝ) ∂banditLaw ν π) ≤ regret ν π n := by
   have hE (b : ι) : 0 ≤ ∫ ω, (pullCount b n ω : ℝ) ∂banditLaw ν π :=
     integral_nonneg fun ω ↦ Nat.cast_nonneg _
-  rw [← (banditLaw ν π).sum_integral_pullCount n, ← add_sum_erase _ _ (mem_univ a),
-    add_sub_cancel_left, mul_sum, regret_eq_sum_gap_mul_integral_pullCount π hν]
+  rw [← (banditLaw ν π).sum_integral_pullCount n, ← sum_erase_eq_sub (mem_univ a), mul_sum,
+    regret_eq_sum_gap_mul_integral_pullCount π hν]
   calc ∑ b ∈ univ.erase a, d * ∫ ω, (pullCount b n ω : ℝ) ∂banditLaw ν π
       ≤ ∑ b ∈ univ.erase a, gap ν b * ∫ ω, (pullCount b n ω : ℝ) ∂banditLaw ν π :=
         sum_le_sum fun b hb ↦ mul_le_mul_of_nonneg_right (hd b (ne_of_mem_erase hb)) (hE b)

@@ -21,7 +21,7 @@ arm `a` from the real Gaussian law `gaussianReal (μ a) v`, with mean `μ a` and
 common to all arms. It is the standard family of bandits on which minimax lower bounds on the
 regret are proved: its arms are sub-Gaussian with variance proxy `v`, so the regret upper bounds
 for sub-Gaussian bandits apply to it, and the relative entropy between two of its arms of the
-same variance is explicit, `(m - m') ^ 2 / (2 v)`.
+same nonzero variance `v` is explicit, `(m - m') ^ 2 / (2 v)`.
 
 ## Main definitions
 
