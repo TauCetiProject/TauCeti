@@ -21,8 +21,9 @@ Let `X` be a locally Noetherian scheme. The projection of the cube `𝔸ⁿ⁺¹
 coordinate `i` is a relative affine line, so it pulls a cycle on the smaller cube back to a cycle on
 the larger one, of dimension one more. This file shows that the pullback of a face-admissible cycle
 is face-admissible, and so defines the degeneracy maps
-`σ_i : cubicalCycles X j n →+ cubicalCycles X j (n + 1)` (`Chow.cubicalDegen`). The cycles in their
-images are the degenerate cycles, by which one divides to obtain the cubical higher Chow groups.
+`σ_i : cubicalCycles X j n →+ cubicalCycles X j (n + 1)` (`Chow.cubicalCyclesDegen`). The cycles in
+their images are the degenerate cycles, by which one divides to obtain the cubical higher Chow
+groups.
 
 Admissibility holds because the faces of an inverse image `π_i⁻¹(Z)` are `Z` itself, for the two
 faces in the coordinate `i`, and the inverse images of the faces of `Z` for the others. The fibres
@@ -36,13 +37,16 @@ a fibre of `π_i`.
   coordinate projection is admissible exactly when the support is.
 * `Chow.mem_admissibleCubePoints_succ_iff_of_isFiberGenericPoint`: the integral generators in
   degree `n + 1` that are inverse images come from the integral generators in degree `n`.
-* `Chow.cubicalDegen`: the degeneracy maps on cubical cycles.
-* `Chow.cubicalDegen_single`: the degeneracy of an integral generator is an integral generator.
-* `Chow.cubicalDegen_comp_cubicalDegen`: the cubical identity `σ_i σ_l = σ_{l'} σ_{i'}`, where `l'`
-  is `i.succAbove l` and `i'` is `l.predAbove i`, in the indexing of `TauCeti.CubicalModule`.
-* `Chow.cubicalCyclesPullback_cubicalDegen`, `Chow.cubicalCyclesRestrict_cubicalDegen` and
-  `Chow.cubicalCyclesMap_cubicalDegen`: the degeneracies commute with pullback, open
-  restriction and pushforward along universally closed morphisms.
+* `Chow.cubicalCyclesDegen`: the degeneracy maps on cubical cycles.
+* `Chow.cubicalCyclesDegen_single`: the degeneracy of an integral generator is an integral
+  generator.
+* `Chow.cubicalCyclesDegen_comp_cubicalCyclesDegen`: the cubical identity
+  `σ_i σ_l = σ_{l'} σ_{i'}`, where `l'` is `i.succAbove l` and `i'` is `l.predAbove i`, in the
+  indexing of `TauCeti.CubicalModule`.
+* `Chow.cubicalCyclesPullback_cubicalCyclesDegen`,
+  `Chow.cubicalCyclesRestrict_cubicalCyclesDegen` and `Chow.cubicalCyclesMap_cubicalCyclesDegen`:
+  the degeneracies commute with pullback, open restriction and pushforward along universally closed
+  morphisms.
 
 ## References
 
@@ -131,7 +135,8 @@ lemma mem_admissibleCubePoints_succ_iff_of_isFiberGenericPoint {i : Fin (n + 1)}
 
 /-- The degeneracy `σ_i` on cubical cycles over a locally Noetherian scheme: the pullback of a cycle
 along the projection of the cube forgetting the coordinate `i`. -/
-def cubicalDegen (j : ℤ) (i : Fin (n + 1)) : cubicalCycles X j n →+ cubicalCycles X j (n + 1) :=
+def cubicalCyclesDegen (j : ℤ) (i : Fin (n + 1)) :
+    cubicalCycles X j n →+ cubicalCycles X j (n + 1) :=
   haveI := LocallyOfFiniteType.isLocallyNoetherian (𝔸(ULift.{u} (Fin (n + 1)); X) ↘ X)
   ((AlgebraicCycle.pullback (cubeForget X i)).comp (cubicalCycles X j n).subtype).codRestrict _
     fun α ↦ pullback_mem_cubicalCycles _ (e := 1)
@@ -142,9 +147,9 @@ def cubicalDegen (j : ℤ) (i : Fin (n + 1)) : cubicalCycles X j n →+ cubicalC
 projection, times the multiplicity of the fibre. The multiplicity is one at the generic points of
 the fibres and zero elsewhere. -/
 @[simp]
-lemma cubicalDegen_apply (i : Fin (n + 1)) (α : cubicalCycles X j n)
+lemma cubicalCyclesDegen_apply (i : Fin (n + 1)) (α : cubicalCycles X j n)
     (y : 𝔸(ULift.{u} (Fin (n + 1)); X)) :
-    (cubicalDegen j i α : AlgebraicCycle _ ℤ) y =
+    (cubicalCyclesDegen j i α : AlgebraicCycle _ ℤ) y =
       (α : AlgebraicCycle _ ℤ) (cubeForget X i y) *
         AlgebraicCycle.pullbackMultiplicity (cubeForget X i) y :=
   letI := LocallyOfFiniteType.isLocallyNoetherian (𝔸(ULift.{u} (Fin (n + 1)); X) ↘ X)
@@ -152,73 +157,77 @@ lemma cubicalDegen_apply (i : Fin (n + 1)) (α : cubicalCycles X j n)
 
 /-- Forgetting face admissibility, a degeneracy is the pullback of algebraic cycles along the
 coordinate projection. -/
-lemma coe_cubicalDegen [IsLocallyNoetherian 𝔸(ULift.{u} (Fin (n + 1)); X)] (i : Fin (n + 1))
+lemma coe_cubicalCyclesDegen [IsLocallyNoetherian 𝔸(ULift.{u} (Fin (n + 1)); X)] (i : Fin (n + 1))
     (α : cubicalCycles X j n) :
-    (cubicalDegen j i α : AlgebraicCycle _ ℤ) =
+    (cubicalCyclesDegen j i α : AlgebraicCycle _ ℤ) =
       AlgebraicCycle.pullback (cubeForget X i) α.val :=
   (rfl)
 
 /-- At the generic point of a fibre of the coordinate projection, a degenerate cycle has the
 coefficient of the original cycle at the projected point. -/
-lemma cubicalDegen_apply_of_isFiberGenericPoint (i : Fin (n + 1)) (α : cubicalCycles X j n)
+lemma cubicalCyclesDegen_apply_of_isFiberGenericPoint (i : Fin (n + 1)) (α : cubicalCycles X j n)
     {y : 𝔸(ULift.{u} (Fin (n + 1)); X)} (hy : (cubeForget X i).IsFiberGenericPoint y) :
-    (cubicalDegen j i α : AlgebraicCycle _ ℤ) y = (α : AlgebraicCycle _ ℤ) (cubeForget X i y) := by
-  rw [cubicalDegen_apply, AlgebraicCycle.pullbackMultiplicity_eq_one_of_isReduced_fiber _ hy,
+    (cubicalCyclesDegen j i α : AlgebraicCycle _ ℤ) y =
+      (α : AlgebraicCycle _ ℤ) (cubeForget X i y) := by
+  rw [cubicalCyclesDegen_apply, AlgebraicCycle.pullbackMultiplicity_eq_one_of_isReduced_fiber _ hy,
     Nat.cast_one, mul_one]
 
 /-- A degenerate cycle has coefficient zero at the points that are not generic in their fibre under
 the coordinate projection. -/
-lemma cubicalDegen_apply_of_not_isFiberGenericPoint (i : Fin (n + 1)) (α : cubicalCycles X j n)
-    {y : 𝔸(ULift.{u} (Fin (n + 1)); X)} (hy : ¬ (cubeForget X i).IsFiberGenericPoint y) :
-    (cubicalDegen j i α : AlgebraicCycle _ ℤ) y = 0 := by
-  rw [cubicalDegen_apply, AlgebraicCycle.pullbackMultiplicity_of_not_isFiberGenericPoint _ hy,
+lemma cubicalCyclesDegen_apply_of_not_isFiberGenericPoint (i : Fin (n + 1))
+    (α : cubicalCycles X j n) {y : 𝔸(ULift.{u} (Fin (n + 1)); X)}
+    (hy : ¬ (cubeForget X i).IsFiberGenericPoint y) :
+    (cubicalCyclesDegen j i α : AlgebraicCycle _ ℤ) y = 0 := by
+  rw [cubicalCyclesDegen_apply, AlgebraicCycle.pullbackMultiplicity_of_not_isFiberGenericPoint _ hy,
     Nat.cast_zero, mul_zero]
 
 /-- The degeneracy of an integral generator is an integral generator: for `v` the generic point of
 its fibre under the coordinate projection `π`, the degeneracy of `c [π v]` is `c [v]`. -/
-lemma cubicalDegen_single [DecidableEq 𝔸(ULift.{u} (Fin n); X)]
+lemma cubicalCyclesDegen_single [DecidableEq 𝔸(ULift.{u} (Fin n); X)]
     [DecidableEq 𝔸(ULift.{u} (Fin (n + 1)); X)] (i : Fin (n + 1))
     {v : 𝔸(ULift.{u} (Fin (n + 1)); X)} (hv : (cubeForget X i).IsFiberGenericPoint v) (c : ℤ)
     (h : Function.locallyFinsuppWithin.single (cubeForget X i v) c ∈ cubicalCycles X j n) :
-    (cubicalDegen j i ⟨_, h⟩ : AlgebraicCycle _ ℤ) = Function.locallyFinsuppWithin.single v c := by
+    (cubicalCyclesDegen j i ⟨_, h⟩ : AlgebraicCycle _ ℤ) =
+      Function.locallyFinsuppWithin.single v c := by
   have := LocallyOfFiniteType.isLocallyNoetherian (𝔸(ULift.{u} (Fin (n + 1)); X) ↘ X)
-  rw [coe_cubicalDegen, AlgebraicCycle.pullback_single_of_isFiberGenericPoint _ hv]
+  rw [coe_cubicalCyclesDegen, AlgebraicCycle.pullback_single_of_isFiberGenericPoint _ hv]
 
 /-- The degeneracies are injective. -/
-lemma cubicalDegen_injective (i : Fin (n + 1)) :
-    Function.Injective (cubicalDegen (X := X) j i) := by
+lemma cubicalCyclesDegen_injective (i : Fin (n + 1)) :
+    Function.Injective (cubicalCyclesDegen (X := X) j i) := by
   intro α β h
   ext x
   -- Compare the coefficients at the generic point of the fibre over `x`.
   have hv := (cubeForget X i).isFiberGenericPoint_fiberι_genericPoint x.val
-  simpa only [cubicalDegen_apply_of_isFiberGenericPoint i _ hv, (cubeForget X i).apply_fiberι] using
+  simpa only [cubicalCyclesDegen_apply_of_isFiberGenericPoint i _ hv,
+    (cubeForget X i).apply_fiberι] using
     congr($(h).val ((cubeForget X i).fiberι x.val (genericPoint _)))
 
 /-- **The cubical identity for degeneracies.** Inserting dummy coordinates at `i` and
 `i.succAbove l` in either order gives the same cycle. -/
-theorem cubicalDegen_comp_cubicalDegen (i : Fin (n + 2)) (l : Fin (n + 1)) :
-    (cubicalDegen (X := X) j i).comp (cubicalDegen j l) =
-      (cubicalDegen j (i.succAbove l)).comp (cubicalDegen j (l.predAbove i)) := by
+theorem cubicalCyclesDegen_comp_cubicalCyclesDegen (i : Fin (n + 2)) (l : Fin (n + 1)) :
+    (cubicalCyclesDegen (X := X) j i).comp (cubicalCyclesDegen j l) =
+      (cubicalCyclesDegen j (i.succAbove l)).comp (cubicalCyclesDegen j (l.predAbove i)) := by
   have hN (m : ℕ) : IsLocallyNoetherian 𝔸(ULift.{u} (Fin m); X) :=
     LocallyOfFiniteType.isLocallyNoetherian (𝔸(ULift.{u} (Fin m); X) ↘ X)
   refine AddMonoidHom.ext fun α ↦ Subtype.ext ?_
-  simp only [AddMonoidHom.comp_apply, coe_cubicalDegen]
+  simp only [AddMonoidHom.comp_apply, coe_cubicalCyclesDegen]
   simp only [← AddMonoidHom.comp_apply, ← AlgebraicCycle.pullback_comp, cubeForget_cubeForget i l]
 
 end Degen
 
 /-- The degeneracies commute with restriction of cubical cycles to an open subscheme. -/
-theorem cubicalCyclesRestrict_cubicalDegen (k : Type u) [Field k] [X.Over (Spec (.of k))]
+theorem cubicalCyclesRestrict_cubicalCyclesDegen (k : Type u) [Field k] [X.Over (Spec (.of k))]
     [LocallyOfFiniteType (X ↘ Spec (.of k))] [IsLocallyNoetherian X] [IsLocallyNoetherian Y]
     (f : Y ⟶ X) [IsOpenImmersion f] (i : Fin (n + 1)) (α : cubicalCycles X j n) :
-    cubicalCyclesRestrict k f j (n + 1) (cubicalDegen j i α) =
-      cubicalDegen j i (cubicalCyclesRestrict k f j n α) := by
+    cubicalCyclesRestrict k f j (n + 1) (cubicalCyclesDegen j i α) =
+      cubicalCyclesDegen j i (cubicalCyclesRestrict k f j n α) := by
   have : IsOpenImmersion (AffineSpace.map (ULift.{u} (Fin n)) f) :=
     MorphismProperty.of_isPullback (isPullback_map f).flip inferInstance
   ext y
   have hp := congr($(map_cubeForget i f) y)
   simp only [Scheme.Hom.comp_apply] at hp
-  simp only [cubicalCyclesRestrict_apply, cubicalDegen_apply, hp,
+  simp only [cubicalCyclesRestrict_apply, cubicalCyclesDegen_apply, hp,
     AlgebraicCycle.pullbackMultiplicity_of_isPullback (isPullback_map_cubeForget i f)]
 
 section OverField
@@ -228,23 +237,24 @@ variable (k : Type u) [Field k] [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))]
   [IsLocallyNoetherian X] [IsLocallyNoetherian Y]
 
 /-- The degeneracies commute with pullback of cubical cycles, in particular with flat pullback. -/
-theorem cubicalCyclesPullback_cubicalDegen (f : Y ⟶ X) [f.IsOver (Spec (.of k))] (e : ℕ)
+theorem cubicalCyclesPullback_cubicalCyclesDegen (f : Y ⟶ X) [f.IsOver (Spec (.of k))] (e : ℕ)
     [PureRelativeDimension e f] (i : Fin (n + 1)) (α : cubicalCycles X j n) :
-    cubicalCyclesPullback k f e j (n + 1) (cubicalDegen j i α) =
-      cubicalDegen (j + e) i (cubicalCyclesPullback k f e j n α) := by
+    cubicalCyclesPullback k f e j (n + 1) (cubicalCyclesDegen j i α) =
+      cubicalCyclesDegen (j + e) i (cubicalCyclesPullback k f e j n α) := by
   have hN (S : Scheme.{u}) [IsLocallyNoetherian S] (m : ℕ) :
       IsLocallyNoetherian 𝔸(ULift.{u} (Fin m); S) :=
     LocallyOfFiniteType.isLocallyNoetherian (𝔸(ULift.{u} (Fin m); S) ↘ S)
   apply Subtype.ext
-  rw [coe_cubicalCyclesPullback, coe_cubicalDegen, coe_cubicalDegen, coe_cubicalCyclesPullback]
+  rw [coe_cubicalCyclesPullback, coe_cubicalCyclesDegen, coe_cubicalCyclesDegen,
+    coe_cubicalCyclesPullback]
   exact AlgebraicCycle.pullback_pullback_of_isPullback (isPullback_map_cubeForget i f) _
 
 /-- The degeneracies commute with pushforward of cubical cycles along universally closed
 morphisms. -/
-theorem cubicalCyclesMap_cubicalDegen (f : Y ⟶ X) [UniversallyClosed f] [f.IsOver (Spec (.of k))]
-    (i : Fin (n + 1)) (α : cubicalCycles Y j n) :
-    cubicalCyclesMap f j (n + 1) (cubicalDegen j i α) =
-      cubicalDegen j i (cubicalCyclesMap f j n α) := by
+theorem cubicalCyclesMap_cubicalCyclesDegen (f : Y ⟶ X) [UniversallyClosed f]
+    [f.IsOver (Spec (.of k))] (i : Fin (n + 1)) (α : cubicalCycles Y j n) :
+    cubicalCyclesMap f j (n + 1) (cubicalCyclesDegen j i α) =
+      cubicalCyclesDegen j i (cubicalCyclesMap f j n α) := by
   have hN (S : Scheme.{u}) [IsLocallyNoetherian S] (m : ℕ) :
       IsLocallyNoetherian 𝔸(ULift.{u} (Fin m); S) :=
     LocallyOfFiniteType.isLocallyNoetherian (𝔸(ULift.{u} (Fin m); S) ↘ S)
@@ -252,7 +262,7 @@ theorem cubicalCyclesMap_cubicalDegen (f : Y ⟶ X) [UniversallyClosed f] [f.IsO
       (m : ℕ) : LocallyOfFiniteType (𝔸(ULift.{u} (Fin m); S) ↘ Spec (.of k)) :=
     inferInstanceAs (LocallyOfFiniteType ((𝔸(ULift.{u} (Fin m); S) ↘ S) ≫ S ↘ Spec (.of k)))
   apply Subtype.ext
-  rw [coe_cubicalCyclesMap, coe_cubicalDegen, coe_cubicalDegen, coe_cubicalCyclesMap]
+  rw [coe_cubicalCyclesMap, coe_cubicalCyclesDegen, coe_cubicalCyclesDegen, coe_cubicalCyclesMap]
   exact AlgebraicCycle.map_height_pullback_of_isPullback k (isPullback_map_cubeForget i f) 1 _
 
 end OverField

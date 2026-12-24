@@ -32,9 +32,9 @@ defined.
 
 * `AlgebraicGeometry.AlgebraicCycle.pullbackMultiplicity_of_isPullback`: multiplicities under base
   change along a preimmersion.
-* `AlgebraicGeometry.AlgebraicCycle.pullbackMultiplicity_mul_comm_of_isPullback` and
+* `AlgebraicGeometry.AlgebraicCycle.pullbackMultiplicity_mul_eq_of_isPullback` and
   `AlgebraicGeometry.AlgebraicCycle.pullback_pullback_of_isPullback`: in an arbitrary cartesian
-  square, the pullbacks of cycles along the two ways round agree, by restriction to the fibres.
+  square, the pullbacks of cycles along the two ways round agree.
 * `AlgebraicGeometry.AlgebraicCycle.map_height_pullback_of_isClosedImmersion`: pullback commutes
   with pushforward along closed immersions.
 * `AlgebraicGeometry.AlgebraicCycle.pullbackMultiplicity_eq_one_of_isReduced_fiber`: the
@@ -86,16 +86,16 @@ theorem pullbackMultiplicity_of_isPullback [IsPreimmersion g] (H : IsPullback g'
 
 /-- **Multiplicities in a cartesian square.** In a cartesian square with `f' : X' ⟶ Y'` the base
 change of `f : X ⟶ Y` along `g : Y' ⟶ Y`, and `g' : X' ⟶ X`, the products of the multiplicities
-along the two ways round the square agree. No flatness is needed: the multiplicities are those of
-the fibres over a point of `Y`, and all morphisms are flat after base change to its residue
-field. -/
-theorem pullbackMultiplicity_mul_comm_of_isPullback (H : IsPullback g' f' f g) (x' : X') :
+along the two ways round the square agree. No flatness is needed. -/
+theorem pullbackMultiplicity_mul_eq_of_isPullback (H : IsPullback g' f' f g) (x' : X') :
     pullbackMultiplicity f (g' x') * pullbackMultiplicity g' x' =
       pullbackMultiplicity g (f' x') * pullbackMultiplicity f' x' := by
+  -- The multiplicities do not change on restricting to the fibres over the point `f (g' x')`, and
+  -- there `pullbackMultiplicity_comp` applies to both ways round the square.
   let s := Y.fromSpecResidueField (f (g' x'))
   have HA : IsPullback (pullback.fst f s) (pullback.snd f s) f s := .of_hasPullback f s
   have HB : IsPullback (pullback.fst g s) (pullback.snd g s) g s := .of_hasPullback g s
-  -- Restrict the square to the fibres over `f (g' x')`, starting with `g'`.
+  -- Restrict the square to these fibres, starting with `g'`.
   let a := pullback.fst g' (pullback.fst f s)
   let p := pullback.snd g' (pullback.fst f s)
   have H₁ : IsPullback a p g' (pullback.fst f s) := .of_hasPullback _ _
@@ -107,7 +107,7 @@ theorem pullbackMultiplicity_mul_comm_of_isPullback (H : IsPullback g' f' f g) (
     IsPullback.of_right (by rw [hq₁, ← HA.w]; exact H₁.paste_horiz H.flip) hq₂ HB
   have H₂ : IsPullback a q f' (pullback.fst g s) :=
     IsPullback.of_right (by rw [H₁.w, HB.w]; exact Hq.flip.paste_horiz HA) hq₁.symm H
-  -- The fibres lie over the spectrum of a field, so `p` and `q` are flat.
+  -- `p` and `q` are base changes of morphisms to the spectrum of a field, so they are flat.
   have : Flat p := MorphismProperty.of_isPullback Hq inferInstance
   have : Flat q := MorphismProperty.of_isPullback Hq.flip inferInstance
   obtain ⟨z, hz, -⟩ := Scheme.exists_preimage_of_isPullback HA (g' x') (IsLocalRing.closedPoint _)
@@ -131,7 +131,7 @@ theorem pullback_pullback_of_isPullback {R : Type*} [Semiring R] [IsLocallyNoeth
     (α : AlgebraicCycle Y R) : pullback g' (pullback f α) = pullback f' (pullback g α) := by
   ext x'
   simp only [pullback_apply, mul_assoc, ← Nat.cast_mul,
-    pullbackMultiplicity_mul_comm_of_isPullback H, ← Scheme.Hom.comp_apply, H.w]
+    pullbackMultiplicity_mul_eq_of_isPullback H, ← Scheme.Hom.comp_apply, H.w]
 
 /-- **Pullback of cycles commutes with pushforward along closed immersions.** In a cartesian
 square with `g : Y' ⟶ Y` a closed immersion, `g'_* (f'^* β) = f^* (g_* β)` for every cycle `β`

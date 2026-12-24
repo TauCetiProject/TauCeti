@@ -199,11 +199,11 @@ lemma disjoint_range_cubeFace (S : Scheme.{u}) (i : Fin (n + 1)) :
   have hx : cubeFace S i 0 x ∉ 𝔸(ULift.{u} (Fin (n + 1)); S).basicOpen (coord S (ULift.up i)) := by
     rw [← Scheme.Hom.mem_preimage, Scheme.preimage_basicOpen_top, cubeFace_appTop_coord_self,
       map_zero, Scheme.basicOpen_zero]
-    exact fun h ↦ h
+    exact TopologicalSpace.Opens.mem_bot.mp
   refine hx (hy ▸ ?_)
   rw [← Scheme.Hom.mem_preimage, Scheme.preimage_basicOpen_top, cubeFace_appTop_coord_self,
     map_one, Scheme.basicOpen_of_isUnit _ isUnit_one]
-  trivial
+  exact TopologicalSpace.Opens.mem_top _
 
 /-- Keeping all but coordinate `i` and keeping just `i` exhibits the cube as a product over `S`
 with an affine line. -/

@@ -21,8 +21,7 @@ over a field. Pulling back cycles along the induced maps of cubes sends the raw 
 `X` in dimension grading `j` to those of `Y` in grading `j + e`, in every cube degree
 (`Chow.cubicalCyclesPullback`). The inverse image of an admissible support is admissible, because
 the faces of the cube commute with change of base and every map of cubes raises the dimensions of
-point closures by at most `e`. For equidimensional schemes the grading `j` corresponds to the
-codimension `dim X - j`, which the pullback therefore preserves.
+point closures by at most `e`.
 
 The multiplicities are those of `AlgebraicGeometry.AlgebraicCycle.pullback`. As for
 `Chow.cyclesPullback`, flatness is not needed to define the map; for `f` flat it is the flat
@@ -167,9 +166,11 @@ lemma coe_cubicalCyclesPullback_comp [Z.Over (Spec (.of k))]
     [PureRelativeDimension e' g] [PureRelativeDimension d (f ≫ g)] (α : cubicalCycles Z j n) :
     (cubicalCyclesPullback k (f ≫ g) d j n α : AlgebraicCycle _ ℤ) =
       (cubicalCyclesPullback k f e _ n (cubicalCyclesPullback k g e' j n α)).val := by
-  ext y
-  simp only [cubicalCyclesPullback_apply, AffineSpace.map_comp, Scheme.Hom.comp_apply,
-    AlgebraicCycle.pullbackMultiplicity_comp, Nat.cast_mul, mul_assoc]
+  have hN (S : Scheme.{u}) [S.Over (Spec (.of k))] [LocallyOfFiniteType (S ↘ Spec (.of k))] :
+      IsLocallyNoetherian 𝔸(ULift.{u} (Fin n); S) :=
+    LocallyOfFiniteType.isLocallyNoetherian ((𝔸(ULift.{u} (Fin n); S) ↘ S) ≫ S ↘ Spec (.of k))
+  rw [coe_cubicalCyclesPullback, coe_cubicalCyclesPullback, coe_cubicalCyclesPullback,
+    AffineSpace.map_comp, AlgebraicCycle.pullback_comp, AddMonoidHom.comp_apply]
 
 /-- **Pushforward of cubical cycles commutes with pullback.** For a cartesian square of schemes
 locally of finite type over a field `k`, with `f' : Y' ⟶ Z` the base change of `f : Y ⟶ X`, of pure
@@ -196,7 +197,7 @@ theorem cubicalCyclesMap_cubicalCyclesPullback_of_isPullback {Y' : Scheme.{u}}
   apply Subtype.ext
   rw [coe_cubicalCyclesMap, coe_cubicalCyclesPullback, coe_cubicalCyclesPullback,
     coe_cubicalCyclesMap]
-  exact AlgebraicCycle.map_height_pullback_of_isPullback k (isPullback_map_map _ H) e _
+  exact AlgebraicCycle.map_height_pullback_of_isPullback k (isPullback_map_of_isPullback _ H) e _
 
 /-- In cube degree zero, the pullback of cubical cycles is the pullback `Chow.cyclesPullback` of
 cycles on the base. -/

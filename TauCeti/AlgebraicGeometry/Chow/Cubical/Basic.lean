@@ -327,9 +327,13 @@ lemma IsAdmissibleCubeSupport.preimage_of_height_le {Z : Set 𝔸(ULift.{u} (Fin
     obtain ⟨b, hb, hc⟩ := h
     exact ⟨b + e, by push_cast; exact (hdim m y).trans (by gcongr), by push_cast; omega⟩
   induction n with
-  | zero => exact fun y hy ↦ hbound (hZ _ hy)
+  | zero =>
+    exact isAdmissibleCubeSupport_zero_iff.mpr fun y hy ↦
+      hbound (isAdmissibleCubeSupport_zero_iff.mp hZ _ hy)
   | succ n ih =>
-    refine ⟨fun y hy ↦ add_right_comm j (e : ℤ) _ ▸ hbound (hZ.1 _ hy), fun i ε ↦ ?_⟩
+    rw [isAdmissibleCubeSupport_succ_iff] at hZ
+    refine isAdmissibleCubeSupport_succ_iff.mpr
+      ⟨fun y hy ↦ add_right_comm j (e : ℤ) _ ▸ hbound (hZ.1 _ hy), fun i ε ↦ ?_⟩
     have h := ih (hZ.2 i ε)
     have w := map_cubeFace i (if ε then 1 else 0) f
     have he : f.appTop (if ε then 1 else 0) = (if ε then 1 else 0) := by cases ε <;> simp

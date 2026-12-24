@@ -22,7 +22,7 @@ field, `AlgebraicGeometry.AffineSpace.fiberIso : (𝔸(n; X) ↘ X).fiber x ≅ 
 
 The map `𝔸(n; T) ⟶ 𝔸(n; S)` induced by `g` inherits properties stable under base change from `g`,
 and cartesian squares of bases induce cartesian squares of affine spaces
-(`AlgebraicGeometry.AffineSpace.isPullback_map_map`).
+(`AlgebraicGeometry.AffineSpace.isPullback_map_of_isPullback`).
 -/
 
 public section
@@ -42,8 +42,8 @@ instance (g : T ⟶ S) [UniversallyClosed g] : UniversallyClosed (map n g) :=
   MorphismProperty.of_isPullback (isPullback_map g).flip inferInstance
 
 /-- A cartesian square of bases induces a cartesian square of affine spaces. -/
-theorem isPullback_map_map {X' X Y' Y : Scheme.{u}} {g' : X' ⟶ X} {f' : X' ⟶ Y'} {f : X ⟶ Y}
-    {g : Y' ⟶ Y} (H : IsPullback g' f' f g) :
+theorem isPullback_map_of_isPullback {X' X Y' Y : Scheme.{u}} {g' : X' ⟶ X} {f' : X' ⟶ Y'}
+    {f : X ⟶ Y} {g : Y' ⟶ Y} (H : IsPullback g' f' f g) :
     IsPullback (map n g') (map n f') (map n f) (map n g) :=
   .of_bot (by simpa only [map_over] using (isPullback_map (n := n) g').paste_vert H)
     (by rw [← map_comp, ← map_comp, H.w]) (isPullback_map g)
