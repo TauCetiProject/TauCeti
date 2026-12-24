@@ -16,18 +16,19 @@ import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Sym
 # The tame product formula
 
 Let `L` be a number field containing a primitive `m`-th root of unity `ζ`, `Ω` an algebraic
-closure of `L` and `χ` a locally constant character of `Gal(Ω/L)` killed by `m` and trivial at the
-complex conjugations of `Ω`, the elements acting as complex conjugation for some embedding
-`Ω → ℂ` (there are none if `L` is totally complex). Let `w i` be distinct places of `L` prime to
-`m`, with places `A i` of `Ω` above them, arithmetic Frobenius elements `φ i` and inertia elements
-`γ i` moving an `m`-th root of a uniformizer by `ζ`. Let `y ∈ Lˣ` be a unit at every `w i`, whose
-`m`-th roots are moved by `φ i` by `ζ ^ b i`. If at every other place `χ` is trivial on the
-decomposition group, or on the inertia group with `y` a unit there, then
-`∑ i, b i • χ (γ i) = 0`.
+closure of `L` and `χ` a locally constant character of `Gal(Ω/L)` killed by `m`. Let `w i` be
+distinct places of `L` prime to `m`, with places `A i` of `Ω` above them, arithmetic Frobenius
+elements `φ i` and inertia elements `γ i` moving an `m`-th root of a uniformizer by `ζ`. Let
+`y ∈ Lˣ` be a unit at every `w i`, whose `m`-th roots are moved by `φ i` by `ζ ^ b i`. Suppose
+that `χ` is trivial at every element acting as complex conjugation for an embedding `σ : Ω → ℂ`
+with `σ y < 0` (there are none if `L` is totally complex or `y` is totally positive), and that at
+every other finite place `χ` is trivial on the decomposition group, or on the inertia group with
+`y` a unit there. Then `∑ i, b i • χ (γ i) = 0`.
 
 The proof reads `χ` on the global Artin symbol of `y`, which is trivial, as a product of local
-factors. The factors at the real places vanish: the Artin symbol of `-1` there is a complex
-conjugation (`NumberField.InfinitePlace.IsReal.isComplexConjugation_mapOfAlgebra`).
+factors. Only the real places where `y` is negative contribute, and there the factors vanish:
+the Artin symbol of `-1` is a complex conjugation above the place
+(`NumberField.InfinitePlace.IsReal.isComplexConjugation_mapOfAlgebra`).
 Outside the `w i` the factors vanish. At `w i` the local Artin symbol `g` of `y` lies in inertia
 and moves an `m`-th root of a uniformizer by `ζ ^ b i`
 (`TauCeti.PadicAlgCl.apply_eq_mul_of_geometricArtinMap_eq`); since `χ` and the Kummer
@@ -142,14 +143,15 @@ theorem lift_finiteIdeleArtinMap_eq_pow_of_liesOver [DiscreteTopology G] {m : �
   exact PadicAlgCl.lift_finiteIdeleArtinMap_eq_pow K e χ ψ hχm hm hζ hγ hπ hr hγr hφ y hy hs
     (hφs s hs)
 
-/-- **The product of the tame local factors is trivial.** Let `χ` be a continuous character of
-`Gal(Ω/K)` with values in a `T1` abelian group, trivial at every element acting as complex
-conjugation for some embedding `Ω → ℂ`, and let `y ∈ Kˣ`. If at every place `v` outside
-a finite set `S₀` and every place `B` of `Ω` above it, `χ` is trivial on `D_B`, or on `I_B` with
-`y` a unit at `v`, then the product over `S₀` of the global Artin symbols of the ideles
+/-- **The product of the tame local factors is trivial.** Let `y ∈ Kˣ` and let `χ` be a
+continuous character of `Gal(Ω/K)` with values in a `T1` abelian group, trivial at every element
+acting as complex conjugation for an embedding `σ : Ω → ℂ` with `σ y < 0`. If at every place `v`
+outside a finite set `S₀` and every place `B` of `Ω` above it, `χ` is trivial on `D_B`, or on
+`I_B` with `y` a unit at `v`, then the product over `S₀` of the global Artin symbols of the ideles
 concentrated at `v` with component `y`, read by `χ`, is `1`. -/
-theorem prod_lift_finiteIdeleArtinMap_eq_one [T1Space G]
-    (hreal : ∀ g : Ω ≃ₐ[K] Ω, ∀ σ : Ω →+* ℂ, (∀ x, σ (g x) = conj (σ x)) → χ g = 1) (y : Kˣ)
+theorem prod_lift_finiteIdeleArtinMap_eq_one [T1Space G] (y : Kˣ)
+    (hreal : ∀ g : Ω ≃ₐ[K] Ω, ∀ σ : Ω →+* ℂ, (∀ x, σ (g x) = conj (σ x)) →
+      (σ (algebraMap K Ω y)).re < 0 → χ g = 1)
     (S₀ : Finset (HeightOneSpectrum (𝓞 K)))
     (hoff : ∀ v ∉ S₀, ∀ B : ValuationSubring Ω, B.LiesOver v →
       (∀ g ∈ B.decompositionGroup (Ω ≃ₐ[K] Ω), χ g = 1) ∨
@@ -166,9 +168,19 @@ theorem prod_lift_finiteIdeleArtinMap_eq_one [T1Space G]
     (TopologicalAbelianization.lift χ').comp
       ⟨finiteIdeleArtinMap K, continuous_finiteIdeleArtinMap K⟩
   have hθ (x) : θ x = TopologicalAbelianization.lift χ' (finiteIdeleArtinMap K x) := rfl
-  have hθK : θ (FiniteAdeleRing.unitEmbedding (𝓞 K) K y) = 1 :=
-    map_finiteIdeleArtinMap_unitEmbedding_eq_one _ (fun _ hw ↦
-      lift_absoluteGlobalArtinMap_ofCompletion_neg_one_eq_one χ ψ hreal hw) y
+  -- only the real places where `y` is negative contribute to the Artin symbol of `y`
+  have hθK : θ (FiniteAdeleRing.unitEmbedding (𝓞 K) K y) = 1 := by
+    rw [hθ, finiteIdeleArtinMap_unitEmbedding, map_prod]
+    refine Finset.prod_eq_one fun w hw ↦ ?_
+    obtain ⟨hwr, hneg⟩ := mem_negativeRealPlaces.mp hw
+    refine lift_absoluteGlobalArtinMap_ofCompletion_neg_one_eq_one χ ψ hwr
+      fun g σ hσw hσ ↦ hreal g σ hσ ?_
+    -- `σ` restricts on `K` to the real embedding of `w`
+    subst hσw
+    have h := InfinitePlace.embedding_of_isReal_apply hwr (y : K)
+    rw [InfinitePlace.embedding_mk_eq_of_isReal (InfinitePlace.isReal_mk_iff.mp hwr)] at h
+    rw [← RingHom.comp_apply σ (algebraMap K Ω), ← h, Complex.ofReal_re]
+    exact hneg
   have h := FiniteAdeleRing.map_eq_prod_unitsOfAdicCompletion_unitsProj θ
     (FiniteAdeleRing.unitEmbedding (𝓞 K) K y) S₀
   simp only [hθK, hθ, FiniteAdeleRing.unitsProj_unitEmbedding, RingHom.toMonoidHom_eq_coe] at h
@@ -187,21 +199,22 @@ open ClassFieldTheory
 
 /-- **The tame product formula.** Let `L` be a number field containing a primitive `m`-th root of
 unity `ζ`, `Ω` an algebraic closure of `L` and `χ` a locally constant character of `Gal(Ω/L)` with
-values in an abelian group, killed by `m` and trivial at every element acting as complex conjugation
-for some embedding `Ω → ℂ` (automatic for `L` totally complex,
-`AlgEquiv.not_forall_apply_eq_conj_of_isTotallyComplex`). Let `w i` be distinct places of `L` prime
-to `m`, with places `A i` of `Ω` above them, arithmetic Frobenius elements `φ i` and inertia
-elements `γ i` moving an `m`-th root of a uniformizer by `ζ`. Let `y ∈ L` be a unit at every `w i`
-whose `m`-th roots are moved by `φ i` by `ζ ^ b i`. If at every other place `χ` is trivial on the
-decomposition group, or on the inertia group with `y` a unit there, then
-`∑ i, b i • χ (γ i) = 0`. -/
+values in an abelian group, killed by `m`. Let `w i` be distinct places of `L` prime to `m`, with
+places `A i` of `Ω` above them, arithmetic Frobenius elements `φ i` and inertia elements `γ i`
+moving an `m`-th root of a uniformizer by `ζ`. Let `y ∈ L` be a unit at every `w i` whose `m`-th
+roots are moved by `φ i` by `ζ ^ b i`. Suppose that `χ` is trivial at every element acting as
+complex conjugation for an embedding `σ : Ω → ℂ` with `σ y < 0` (automatic for `L` totally
+complex, `AlgEquiv.not_forall_apply_eq_conj_of_isTotallyComplex`, or `y` totally positive), and
+that at every other finite place `χ` is trivial on the decomposition group, or on the inertia group
+with `y` a unit there. Then `∑ i, b i • χ (γ i) = 0`. -/
 theorem tameProductFormula {L : Type} {Ω : Type*} [Field L] [NumberField L] [Field Ω]
     [Algebra L Ω] [Normal L Ω] [IsAlgClosed Ω] {m : ℕ} {ζ : L} (hζ : IsPrimitiveRoot ζ m)
     {ι : Type*} [Fintype ι] (w : ι → HeightOneSpectrum (𝓞 L))
     (A : ι → ValuationSubring Ω) (φ γ : ι → Ω ≃ₐ[L] Ω) {M : Type*} [AddCommGroup M]
     (χ : (Ω ≃ₐ[L] Ω) →* Multiplicative M) (y : L) (b : ι → ZMod m)
     (hχ : IsLocallyConstant χ) (hχm : ∀ g, χ g ^ m = 1)
-    (hreal : ∀ g : Ω ≃ₐ[L] Ω, ∀ σ : Ω →+* ℂ, (∀ x, σ (g x) = conj (σ x)) → χ g = 1)
+    (hreal : ∀ g : Ω ≃ₐ[L] Ω, ∀ σ : Ω →+* ℂ, (∀ x, σ (g x) = conj (σ x)) →
+      (σ (algebraMap L Ω y)).re < 0 → χ g = 1)
     (hw : Function.Injective w)
     (hm : ∀ i, (m : 𝓞 L) ∉ (w i).asIdeal) (hA : ∀ i, (A i).LiesOver (w i))
     (hφ : ∀ i, (A i).IsFrob (Ω ≃ₐ[L] Ω) (Nat.card (𝓞 L ⧸ (w i).asIdeal)) (φ i))
@@ -225,7 +238,7 @@ theorem tameProductFormula {L : Type} {Ω : Type*} [Field L] [NumberField L] [Fi
   let χc : (Ω ≃ₐ[L] Ω) →ₜ* Multiplicative M := ⟨χ, hχ.continuous⟩
   have : IsAlgClosure L Ω := ⟨inferInstance, inferInstance⟩
   let ψ : Ω ≃ₐ[L] AlgebraicClosure L := IsAlgClosure.equiv L Ω (AlgebraicClosure L)
-  have h := prod_lift_finiteIdeleArtinMap_eq_one χc ψ hreal (Units.mk0 y hy0) (Finset.univ.image w)
+  have h := prod_lift_finiteIdeleArtinMap_eq_one χc ψ (Units.mk0 y hy0) hreal (Finset.univ.image w)
     fun v hv B hB ↦ hoff v (by simpa using hv) B hB
   rw [Finset.prod_image fun i _ j _ hij ↦ hw hij] at h
   have hfac (i : ι) : TopologicalAbelianization.lift
