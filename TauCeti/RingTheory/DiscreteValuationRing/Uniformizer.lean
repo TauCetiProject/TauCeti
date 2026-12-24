@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Star.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.Algebra.Star.Subring
 
 /-!
 # Uniformizer coordinates on maximal-ideal graded pieces
@@ -33,6 +35,8 @@ change-of-uniformizer formula.
   field with a maximal-ideal graded piece determined by a uniformizer.
 * `TauCeti.residueFieldEquivMaximalIdealGradedOfUniformizer_change`: changing the uniformizer
   scales the residue coordinate by the residue of the `m`th power of the change unit.
+* `TauCeti.exists_unit_star_coe_eq_of_irreducible`: an involution preserving a discrete
+  valuation subring sends a uniformizer to a unit multiple of itself.
 
 ## References
 
@@ -78,6 +82,24 @@ theorem uniformizerChangeUnit_mul (π₁ π₂ π₃ : R) (h₁ : Irreducible π
   apply mul_left_cancel₀ h₁.ne_zero
   rw [Units.val_mul, ← mul_assoc, mul_uniformizerChangeUnit, mul_uniformizerChangeUnit,
     mul_uniformizerChangeUnit]
+
+section Star
+
+variable {K : Type*} [CommRing K] [StarRing K] {O : Subring K} [IsDomain O]
+  [IsDiscreteValuationRing O]
+
+/-- An involution of `K` preserving a discrete valuation subring `O` sends a uniformizer `ϖ` of
+`O` to a unit multiple `w ϖ` of itself, since it restricts to a ring automorphism of `O`. -/
+theorem exists_unit_star_coe_eq_of_irreducible (hO : ∀ ⦃a : K⦄, a ∈ O → star a ∈ O) {ϖ : O}
+    (hϖ : Irreducible ϖ) : ∃ w : Oˣ, star (ϖ : K) = ((w * ϖ : O) : K) := by
+  let : StarRing O := (O.toStarSubsemiring fun _ ha ↦ hO ha).starRing
+  obtain ⟨w, hw⟩ :=
+    IsDiscreteValuationRing.associated_of_irreducible O hϖ (hϖ.map (starMulAut : O ≃* O))
+  refine ⟨w, ?_⟩
+  rw [mul_comm]
+  exact (congrArg Subtype.val hw).symm
+
+end Star
 
 end TauCeti
 

@@ -63,11 +63,7 @@ def jumpPath (c : ℝ) (s : ℝ≥0) : Cadlag ℝ := Cadlag.finStepPath ![s] ![0
 
 @[simp]
 theorem jumpPath_apply (c : ℝ) (s t : ℝ≥0) : jumpPath c s t = if s ≤ t then c else 0 := by
-  rw [jumpPath]
-  split_ifs with h
-  · exact Cadlag.finStepPath_eq_last fun j ↦ by simpa [Fin.fin_one_eq_zero j] using h
-  · exact Cadlag.finStepPath_eq_castSucc (i := 0) (fun j hj ↦ by simp at hj)
-      fun j _ ↦ by simpa [Fin.fin_one_eq_zero j] using h
+  simp only [jumpPath, Cadlag.coe_finStepPath_one, ← not_le, ite_not]
 
 /-- Between two times, a single-jump path moves by the height of its jump if the jump occurs after
 the first time and not after the second one, and does not move otherwise. -/

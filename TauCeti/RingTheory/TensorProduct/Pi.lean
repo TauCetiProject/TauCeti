@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.TensorProduct.Maps
 public import Mathlib.RingTheory.IsTensorProduct
 
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
+import TauCeti.LinearAlgebra.TensorProduct.Pi.TensorPi
 
 /-!
 # Tensor products of algebras and products
@@ -39,6 +40,8 @@ both legs, is computed in `A j ⊗[R] A j`.
 * `Algebra.TensorProduct.piScalarRight_symm_single`: the inverse of Mathlib's
   `Algebra.TensorProduct.piScalarRight` on `Pi.single i x`.
 * `Algebra.TensorProduct.piLeft`: `(∀ i, A i) ⊗[R] B ≃ₐ[R] ∀ i, A i ⊗[R] B` for finite `ι`.
+* `Algebra.TensorProduct.bijective_pi_map_evalAlgHom`: for finite `ι` and `κ`, the coordinate
+  projections identify `(∀ i, A i) ⊗[R] (∀ j, B j)` with the product of the `A i ⊗[R] B j`.
 * `Algebra.TensorProduct.mul_map_single_single`, `Algebra.TensorProduct.map_single_single_mul`:
   in `(∀ i, A i) ⊗[R] (∀ i, A i)`, a product with an element of `A j ⊗[R] A j` placed in the
   `j`-th components only sees the `j`-th components of the other factor.
@@ -202,6 +205,22 @@ theorem piLeft_map {C : Type*} [Semiring C] [Algebra R C]
   simp only [piLeft_apply, ← AlgHom.comp_apply, ← map_comp, AlgHom.comp_id, AlgHom.id_comp]
 
 end piLeft
+
+/-- The tensor product of two finite products of algebras is the product of the tensor products of
+the factors, by the tensor products of the coordinate projections. -/
+theorem bijective_pi_map_evalAlgHom (R : Type*) [CommSemiring R] {ι κ : Type*} [Finite ι]
+    [Finite κ] (A : ι → Type*) (B : κ → Type*) [∀ i, Semiring (A i)] [∀ i, Algebra R (A i)]
+    [∀ j, Semiring (B j)] [∀ j, Algebra R (B j)] :
+    Function.Bijective (RingHom.pi fun ij : ι × κ ↦
+      (map (Pi.evalAlgHom R A ij.1) (Pi.evalAlgHom R B ij.2)).toRingHom) := by
+  classical
+  -- As a linear map, this is `TauCeti.piTensorPi` for the identity indexing of the pairs.
+  convert (TauCeti.piTensorPi R A B (l := Prod.fst) (r := Prod.snd) Function.bijective_id).bijective
+    using 1
+  funext x
+  induction x with
+  | tmul a b => funext ij; simp
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 section single
 

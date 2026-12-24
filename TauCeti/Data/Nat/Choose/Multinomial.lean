@@ -34,9 +34,13 @@ import TauCeti.Data.Fintype.Fiber
   of length `∑ i, D i` into consecutive blocks of lengths `D i` along `finSigmaFinEquiv`, the same
   sum over the words with a fixed count vector `d i` in each block `i` factors over the blocks
   (`TauCeti.sum_filter_card_filter_finSigmaFinEquiv_prod_eq`).
-* The number of lists representing a multiset `s`, its orderings, is `s.countPerms`
-  (`Multiset.natCard_coe_eq_countPerms`): through `List.ofFn` they are the arrangements of `s` along
-  `Fin s.card`, counted by `Nat.card_subtype_map_univ_eq_mul_prod_factorial`.
+* Multiplied by the factorials of the multiplicities of a multiset `s`, `s.countPerms` is
+  `(card s)!` (`Multiset.countPerms_mul_prod_factorial`). It is the number of functions on a finite
+  type with `card s` elements whose multiset of values is `s`
+  (`Nat.card_subtype_map_univ_eq_countPerms`), and so, through `List.ofFn`, the number of lists
+  representing `s`, its orderings (`Multiset.natCard_coe_eq_countPerms`). Adding `k` copies of a
+  new element to `s` multiplies it by `(card s + k).choose k`
+  (`Multiset.countPerms_add_replicate`).
 * Repeating every part `f i` once for each element of a finite type `κ` multiplies the
   multinomial coefficient of the total over `κ` by the `card κ`-th power of the original
   coefficient (`Nat.multinomial_univ_comp_fst`). For two copies this is the count
@@ -111,6 +115,30 @@ end Finset
 
 namespace Multiset
 
+/-- **The number of arrangements of a multiset**, with denominators cleared: multiplied by the
+factorials of the multiplicities, it is the factorial of the cardinality. -/
+theorem countPerms_mul_prod_factorial {α : Type*} [DecidableEq α] (s : Multiset α) :
+    s.countPerms * ∏ a ∈ s.toFinset, (s.count a).factorial = (card s).factorial := by
+  rw [countPerms, Finsupp.multinomial_eq, toFinsupp_support, Nat.mul_comm]
+  simpa using Nat.multinomial_spec s.toFinset s.toFinsupp
+
+/-- To arrange a multiset together with `k` copies of a new element, choose the places of the new
+element and arrange the multiset on the others. This is Mathlib's
+`Sym.countPerms_coe_fill_of_notMem` for multisets. -/
+theorem countPerms_add_replicate {α : Type*} [DecidableEq α] {s : Multiset α} {a : α}
+    (ha : a ∉ s) (k : ℕ) :
+    (s + replicate k a).countPerms = (card s + k).choose k * s.countPerms := by
+  simpa [Sym.coe_fill, Sym.coe_replicate] using Sym.countPerms_coe_fill_of_notMem (n := card s + k)
+    (m := ⟨k, by omega⟩) (s := Sym.mk s (by simp)) (x := a) (by simpa using ha)
+
+/-- **The arrangements of a multiset along a finite type**: if `s` has as many elements as `X`, the
+functions on `X` whose multiset of values is `s` number `s.countPerms`. -/
+theorem _root_.Nat.card_subtype_map_univ_eq_countPerms {X S : Type*} [Fintype X] [DecidableEq S]
+    {s : Multiset S} (hs : card s = Fintype.card X) :
+    Nat.card {u : X → S // Finset.univ.val.map u = s} = s.countPerms := by
+  refine Nat.eq_of_mul_eq_mul_right (Nat.prod_factorial_pos s.toFinset fun y ↦ s.count y) ?_
+  rw [Nat.card_subtype_map_univ_eq_mul_prod_factorial hs, s.countPerms_mul_prod_factorial, hs]
+
 /-- The number of lists `l` with `(l : Multiset α) = s`, that is, of the orderings of the
 elements of the multiset `s`, is `s.countPerms`, the multinomial coefficient of the multiplicities
 of `s`. -/
@@ -124,17 +152,7 @@ theorem natCard_coe_eq_countPerms {α : Type*} [DecidableEq α] (s : Multiset α
       rfl).trans
       (Equiv.subtypeSubtypeEquivSubtype fun h ↦ by
         rw [← Multiset.coe_card, h])
-  have hcard := Nat.card_subtype_map_univ_eq_mul_prod_factorial
-    (X := Fin s.card) (σ := s) (by simp)
-  rw [Fintype.card_fin, ← Nat.card_congr e.symm] at hcard
-  have hmult : s.countPerms * (∏ y ∈ s.toFinset, Nat.factorial (s.count y)) =
-      Nat.factorial s.card := by
-    rw [Multiset.countPerms, Finsupp.multinomial_eq, Nat.mul_comm]
-    simp only [← Multiset.toFinsupp_apply]
-    rw [← Multiset.toFinsupp_support, Nat.multinomial_spec]
-    exact congrArg Nat.factorial (Multiset.toFinsupp_sum_eq s)
-  exact Nat.eq_of_mul_eq_mul_right (Nat.prod_factorial_pos s.toFinset fun y ↦ s.count y)
-    (hcard.trans hmult.symm)
+  rw [← Nat.card_congr e, Nat.card_subtype_map_univ_eq_countPerms (by simp)]
 
 end Multiset
 

@@ -10,7 +10,7 @@ public import Mathlib.Topology.Homeomorph.Lemmas
 /-!
 # The universe-lift homeomorphism
 
-Evaluate the inverse of the homeomorphism from a lifted topological space.
+Evaluate the homeomorphism from a lifted topological space and its inverse.
 -/
 
 public section
@@ -18,6 +18,10 @@ public section
 universe u v
 
 variable {T : Type v} [TopologicalSpace T]
+
+/-- The universe-lift homeomorphism is the projection `ULift.down`. -/
+@[simp]
+theorem Homeomorph.ulift_apply (t : ULift.{u, v} T) : Homeomorph.ulift t = t.down := (rfl)
 
 /-- The inverse of the universe-lift homeomorphism is the constructor of `ULift`. -/
 @[simp]

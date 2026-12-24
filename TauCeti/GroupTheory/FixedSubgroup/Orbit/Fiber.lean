@@ -245,8 +245,9 @@ private theorem pointMap_toPoint_of_map_eq (hg : σ g = g) :
 private theorem mem_fixedSubgroup_iff_toPoint_mem (x : G) :
     x ∈ fixedSubgroup ((MulAut.conj b).toMonoidHom.comp σ) ↔
       toPoint x ∈ ((σ.conjPointMap).innerTwist b).fixedPoints := by
-  rw [mem_fixedSubgroup_conj_comp_iff, MulActionHom.mem_fixedPoints,
-    MulActionHom.innerTwist_apply, conjPointMap_toPoint, smul_toPoint, toPoint.apply_eq_iff_eq]
+  refine (mem_fixedSubgroup_conj_comp_iff σ b x).trans ?_
+  rw [MulActionHom.mem_fixedPoints, MulActionHom.innerTwist_apply, conjPointMap_toPoint,
+    smul_toPoint, toPoint.apply_eq_iff_eq]
 
 /-- The conjugacy classes of the twisted centralizer of `b` are its orbits on the points fixed by
 `x ↦ b * σ x * b⁻¹`. -/

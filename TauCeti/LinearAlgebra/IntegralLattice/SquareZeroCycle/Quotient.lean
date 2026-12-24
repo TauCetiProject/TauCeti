@@ -228,6 +228,13 @@ instance instIsNondegenerateRestrictIsotropicQuotientOrthogonal :
     C.isotropicQuotientCycle).mpr
     C.instIsNondegenerateRestrictIsotropicQuotientCycle
 
+/-- The orthogonal complement of the projected cycle embeds primitively in the quotient. -/
+theorem isPrimitiveEmbedding_isotropicQuotientOrthogonal :
+    IsPrimitiveEmbedding ((E).restrict C.isotropicQuotientOrthogonal) E
+      ((E).restrictMap C.isotropicQuotientOrthogonal) := by
+  rw [C.isotropicQuotientOrthogonal_eq_orthogonal]
+  exact (E).isPrimitiveEmbedding_restrictMap_orthogonal _
+
 /-- Projecting the cycle to the ambient quotient preserves the saturation index. -/
 theorem natCard_torsion_isotropicQuotientCycle [L.IsNondegenerate] :
     Nat.card (Submodule.torsion ℤ (E ⧸ C.isotropicQuotientCycle)) =
