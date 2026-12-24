@@ -198,18 +198,19 @@ theorem contDiffOn_seeleySlabExtension [HasContDiffBump E] {U : Set E} (hU : IsO
     (fun w hw ↦ ⟨hw.1.1, mem_univ _⟩)).congr fun w hw ↦ ?_
   simp only [χ.one_of_mem_closedBall (ball_subset_closedBall hw.2.2), one_smul]
 
-/-- The ambient space-time jet at the initial face is the one-sided jet of the input.
-This includes mixed spatial and temporal derivatives. -/
-theorem iteratedFDeriv_seeleySlabExtension_zero [HasContDiffBump E] {U : Set E}
-    (hU : IsOpen U) {f : ℝ × E → F} (hT : 0 < T) (hf : ContDiffOn ℝ n f (Icc 0 T ×ˢ U))
-    {x : E} (hx : x ∈ U) {m : ℕ} (hm : (m : ℕ∞) ≤ n) :
+/-- At every time in `[0,T)`, the ambient space-time jet agrees with the jet of the input
+within the slab. At time zero this includes all one-sided mixed derivatives up to order `n`. -/
+theorem iteratedFDeriv_seeleySlabExtension_of_mem_Ico [HasContDiffBump E] {U : Set E}
+    (hU : IsOpen U) {f : ℝ × E → F} (hf : ContDiffOn ℝ n f (Icc 0 T ×ˢ U))
+    (ht : t ∈ Ico 0 T) {x : E} (hx : x ∈ U) {m : ℕ} (hm : (m : ℕ∞) ≤ n) :
     iteratedFDeriv ℝ m (fun z : ℝ × E ↦ seeleySlabExtension T (fun s ↦ f (s, z.2)) z.1)
-      (0, x) = iteratedFDerivWithin ℝ m f (Icc 0 T ×ˢ U) (0, x) := by
+      (t, x) = iteratedFDerivWithin ℝ m f (Icc 0 T ×ˢ U) (t, x) := by
+  have hT := ht.1.trans_lt ht.2
   have he : EqOn (fun z : ℝ × E ↦ seeleySlabExtension T (fun s ↦ f (s, z.2)) z.1)
       f (Icc 0 T ×ˢ U) := fun z hz ↦ seeleySlabExtension_of_nonneg _ hz.1.1
-  have hx' : (0, x) ∈ Icc 0 T ×ˢ U := ⟨left_mem_Icc.mpr hT.le, hx⟩
+  have hx' : (t, x) ∈ Icc 0 T ×ˢ U := ⟨⟨ht.1, ht.2.le⟩, hx⟩
   have hd := (contDiffOn_seeleySlabExtension hU hT hf).contDiffAt
-    (prod_mem_nhds (Iic_mem_nhds hT) (hU.mem_nhds hx))
+    (prod_mem_nhds (Iic_mem_nhds ht.2) (hU.mem_nhds hx))
   rw [← iteratedFDerivWithin_congr he hx',
     iteratedFDerivWithin_eq_iteratedFDeriv ((uniqueDiffOn_Icc hT).prod hU.uniqueDiffOn)
       (hd.of_le (by exact_mod_cast hm)) hx']
