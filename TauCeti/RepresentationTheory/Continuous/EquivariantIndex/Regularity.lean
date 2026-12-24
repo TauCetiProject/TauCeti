@@ -91,11 +91,12 @@ theorem equivariantIndex_eq_sub_of_regularity (hcomm : ∀ a, T (i a) = j (P a))
     induction y using Submodule.Quotient.induction_on with
     | H b =>
       obtain ⟨b', hb'⟩ := hB g b
-      rw [LinearMap.cokerEquivOfRegularity_mk, cokerRepresentation_apply_mk, ← hb',
-        ← LinearMap.cokerEquivOfRegularity_mk hcomm hj hreg hsup,
-        ← LinearMap.cokerEquivOfRegularity_mk hcomm hj hreg hsup, LinearEquiv.trans_apply,
-        LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply]
-      exact he' g b b' hb'
+      have hmk : T.cokerRepresentation g
+          (LinearMap.cokerEquivOfRegularity hcomm hj hreg hsup (Submodule.Quotient.mk b)) =
+          LinearMap.cokerEquivOfRegularity hcomm hj hreg hsup (Submodule.Quotient.mk b') := by
+        simp only [LinearMap.cokerEquivOfRegularity_mk, cokerRepresentation_apply_mk, hb']
+      simpa only [LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply, hmk] using
+        he' g b b' hb'
 
 include hT hπ hρ in
 /-- **The kernel and the cokernel on regular vectors are continuous representations.** Let `T` be an

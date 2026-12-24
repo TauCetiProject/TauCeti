@@ -22,11 +22,13 @@ metrics, the order `m`, and the charts, trivializations and cutoffs defining the
 This file shows that the equivariant index is the class `[ker P] - [coker P]` of the kernel and
 the cokernel of `P` **on smooth sections**, and so depends on none of these choices.
 
-* **Elliptic regularity.** If the realization of `P` sends `f ∈ H^m(M; E)` to the class of a smooth
-  section, then `f` is the class of a smooth section
+* **Elliptic regularity.** By elliptic regularity, if the realization of `P` sends
+  `f ∈ H^m(M; E)` to the class of a smooth section, then `f` is the class of a smooth section
   (`TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_of_sectionChartSobolevRealization_eq_toLp`).
   Smooth sections are dense in `L²(F, μ)`, so the kernel and the cokernel of the realization are
-  those of `P : Γ(E) → Γ(F)`, compatibly with the actions of `G`.
+  those of `P : Γ(E) → Γ(F)`, compatibly with the actions of `G`; on smooth sections, the action
+  on classes in `L²` is recognised by
+  `TauCeti.IsometricBundleAction.toLp_eq_lpSectionRepresentation_toLp_iff`.
 * **The smooth kernel and cokernel.** The spaces `ker P ⊆ Γ(E)` and `Γ(F) ⧸ P Γ(E)` are
   finite-dimensional continuous representations of `G`
   (`TauCeti.IsSectionClassicalElliptic.exists_linearEquiv_ker_coker`). If they are equivariantly
@@ -99,50 +101,11 @@ variable {n : ℕ} {M : Type uM} [TopologicalSpace M] [ChartedSpace (CoordinateS
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
   {m : ℝ} (hm : 0 ≤ m)
 
-/-! ### Elliptic regularity for smooth right-hand sides -/
-
-/-- **Elliptic regularity in `L²` for smooth right-hand sides.** On a compact manifold, let
-`P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m ≥ 0`. If the
-realization of `P` in `L²`, with domain `H^m(M; E)`, sends `f` to the class of a smooth section of
-`F`, then `f` is the class of a smooth section of `E`. -/
-theorem IsSectionClassicalElliptic.exists_toLp_eq_of_sectionChartSobolevRealization_eq_toLp
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hPe : IsSectionClassicalElliptic m P)
-    {f : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
-      hm).domain}
-    {h : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-    (hf : sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
-      hm f = ContMDiffSection.toLp 2 μ h) :
-    ∃ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ContMDiffSection.toLp 2 μ u = f :=
-  (exists_toLp_eq_iff_forall_mem_range_sectionChartSobolevToLpSection he ψ t ρ hρ b hμ hψ hρψ
-    _).2 fun s hs ↦ range_sectionChartSobolevToLpSection_subset he ψ t ρ hρ b hμ hψ hρψ hs
-      (le_add_of_nonneg_right hm)
-      ((hPe.sectionChartSobolevRealization_apply_mem_range_iff hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ
-        b' hφ hχφ hm hP hs f).1 ⟨toSectionChartSobolevSpace he' φ t' χ hχ b' s h, by
-          rw [sectionChartSobolevToLpSection_toSectionChartSobolevSpace, hf]⟩)
-
 /-! ### The kernel and the cokernel on smooth sections -/
 
 variable {G : Type*} [Group G] [MulAction G M] (Φ : IsometricBundleAction ℂ V E G)
   (Ψ : IsometricBundleAction ℂ W F G) (hμG : ∀ g : G, MeasurePreserving (g • ·) μ μ)
-
-omit [FiniteDimensional ℂ V] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
-include hμ in
-/-- If a smooth section `u` moved by `g` is smooth, then the class of a smooth section `v` is the
-class of `u` moved by `g` exactly when `v` is `u` moved by `g`. -/
-private theorem toLp_eq_lpSectionRepresentation_toLp_iff {g : G}
-    {u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-    (hu : ∃ w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∀ y, w y = Φ g y (u (g⁻¹ • y))) :
-    ContMDiffSection.toLp 2 μ v =
-        Φ.lpSectionRepresentation hμG 2 g (ContMDiffSection.toLp 2 μ u) ↔
-      ∀ y, v y = Φ g y (u (g⁻¹ • y)) := by
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  refine ⟨fun h ↦ ?_, fun h ↦ (Φ.lpSectionRepresentation_apply_toLp hμG h).symm⟩
-  obtain ⟨w, hw⟩ := hu
-  rw [Φ.lpSectionRepresentation_apply_toLp hμG hw] at h
-  rwa [ContMDiffSection.toLp_injective 2 μ h]
-
-variable [TopologicalSpace G]
+  [TopologicalSpace G]
 
 /-- The equivariant index of `P` is that of an equivariant Fredholm operator `T` into `L²(F, μ)`
 which is a regular realization of `P`: smooth sections of `E` embed into the source of `T`
@@ -199,7 +162,7 @@ private theorem exists_equivariantIndex_eq_and_regular
       hψ hρψ he' φ t' χ hχ b' hφ hχφ hm hP
       ((R.graphSnd_apply_eq_apply_toGraphSpace_symm x).symm.trans ((hsnd x).symm.trans hx))
     exact ⟨u, R.toGraphSpace.eq_symm_apply.1 (Subtype.ext hu)⟩
-  · rw [← toLp_eq_lpSectionRepresentation_toLp_iff hμ Φ hμG (hΦ g u), ← hi, ← hi,
+  · rw [← Φ.toLp_eq_lpSectionRepresentation_toLp_iff hμG (p := 2) (hΦ g u), ← hi, ← hi,
       ← LinearPMap.graphFst_graphSpaceRepresentation_apply hR, R.graphFst_injective.eq_iff]
 
 include hμ hm in
@@ -290,7 +253,7 @@ theorem sectionChartSobolevEquivariantIndex_eq_sub_of_linearEquiv
     (fun g u ↦ (hΨ g u).imp fun _ hv ↦ (Ψ.lpSectionRepresentation_apply_toLp hμG hv).symm)
     σ σ' hσ hσ' eK (fun g u v h ↦ heK g u v ((hact g u v).1 h)) eC
     fun g u v h ↦ heC g u v
-      ((toLp_eq_lpSectionRepresentation_toLp_iff hμ Ψ hμG (hΨ g u)).1 h)
+      ((Ψ.toLp_eq_lpSectionRepresentation_toLp_iff hμG (hΨ g u)).1 h)
 
 /-! ### Independence of the choices -/
 
@@ -397,7 +360,7 @@ theorem sectionChartSobolevEquivariantIndex_eq_of_linearEquiv
     (fun g u ↦ (hΨ g u).imp fun _ hv ↦ (Ψ.lpSectionRepresentation_apply_toLp hμG hv).symm)
     (fun g u v h ↦ (hact₂ g _ _).2 (hS g u v ((hact g u v).1 h)))
     fun g u v h ↦ (Ψ₂.lpSectionRepresentation_apply_toLp hμG₂ (hR g u v
-      ((toLp_eq_lpSectionRepresentation_toLp_iff hμ Ψ hμG (hΨ g u)).1 h))).symm
+      ((Ψ.toLp_eq_lpSectionRepresentation_toLp_iff hμG (hΨ g u)).1 h))).symm
   obtain ⟨u, rfl⟩ := hreg₂ x _ hx
   exact ⟨S.symm u, congrArg i₂ (S.apply_symm_apply u)⟩
 
@@ -525,8 +488,9 @@ theorem sectionChartSobolevEquivariantIndex_eq_sub_ker_of_forall_integral_inner_
 /-- **The equivariant index of a formal adjoint is the negative.** Let `P : Γ(E) → Γ(F)` and
 `Q : Γ(F) → Γ(E)` be equivariant elliptic classical pseudodifferential operators of order `m ≥ 0`
 between bundles with smooth invariant Hermitian metrics over a compact manifold. If `Q` is a formal
-adjoint of `P`, then `ind_G Q = -ind_G P`. The equivariance `hQG` of `Q` follows from that of `P`,
-by `TauCeti.IsometricBundleAction.formalAdjoint_apply_eq`. -/
+adjoint of `P`, then `ind_G Q = -ind_G P`. The equivariance of `Q`, needed to define its
+equivariant index, follows from that of `P`
+(`TauCeti.IsometricBundleAction.formalAdjoint_apply_eq`). -/
 theorem sectionChartSobolevEquivariantIndex_eq_neg_of_forall_integral_inner_eq
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPe : IsSectionClassicalElliptic m P)
@@ -539,13 +503,16 @@ theorem sectionChartSobolevEquivariantIndex_eq_neg_of_forall_integral_inner_eq
     (hcE : ∀ f, Continuous fun g ↦ Φ.lpSectionRepresentation hμG 2 g f)
     (hcF : ∀ f, Continuous fun g ↦ Ψ.lpSectionRepresentation hμG 2 g f)
     (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
-    (hQe : IsSectionClassicalElliptic m Q)
-    (hQG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯),
-      (∀ y, v y = Ψ g y (u (g⁻¹ • y))) → ∀ y, Q v y = Φ g y (Q u (g⁻¹ • y))) :
+    (hQe : IsSectionClassicalElliptic m Q) :
     sectionChartSobolevEquivariantIndex hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ hm Ψ Φ hμG
-        hQ hQe hΨ hQG hcF hcE =
+        hQ hQe hΨ (fun _ _ _ h ↦ have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+          Φ.formalAdjoint_apply_eq Ψ hμG hPQ hΦ hPG h) hcF hcE =
       -sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
           hμG hP hPe hΦ hPG hcE hcF := by
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  have hQG (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+      (h : ∀ y, v y = Ψ g y (u (g⁻¹ • y))) :=
+    Φ.formalAdjoint_apply_eq Ψ hμG hPQ hΦ hPG h
   obtain ⟨⟨K, _, _, _, σ, hσ, eK, heK⟩, -⟩ := hPe.exists_linearEquiv_ker_coker hμ hm Φ Ψ hμG hP hΦ
     hPG hcE hcF
   obtain ⟨⟨K', _, _, _, σ', hσ', eK', heK'⟩, -⟩ := hQe.exists_linearEquiv_ker_coker hμ hm Ψ Φ hμG hQ
