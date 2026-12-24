@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.End.GroupInverse
+import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.LinearAlgebra.Submodule.Compl
 
 /-!
@@ -43,9 +44,9 @@ The same arguments split `M₂` by a pair `P : M₁ → M₂`, `P' : M₂ → M�
 kernel of `P' ∘ P` span `M₁`, as for a formally self-adjoint elliptic operator `P' ∘ P` with `P`
 itself not elliptic. If the range of `P` meets `ker P'` trivially, then `ker (P' ∘ P) = ker P`
 (`LinearMap.ker_comp_eq_ker_of_disjoint`); if moreover the range of `P'` meets `ker P` trivially,
-then `range P' ≤ range (P' ∘ P)` (`LinearMap.range_le_range_comp_of_codisjoint`), and hence
-`M₂ = range P ⊕ ker P'` (`LinearMap.codisjoint_range_ker_of_range_le_range_comp`,
-`LinearMap.isCompl_range_ker_of_codisjoint`).
+then `range P' ≤ range (P' ∘ P)` (`LinearMap.range_le_range_comp_of_codisjoint`). So `P'` maps
+`range P` onto its range, that is `range P` and `ker P'` span (`Submodule.map_eq_range_iff`), and
+hence `M₂ = range P ⊕ ker P'` (`LinearMap.isCompl_range_ker_of_codisjoint`).
 
 ## Main results
 
@@ -228,24 +229,6 @@ theorem apply_groupInverse_comp_add_comp_apply_of_mem_range
 
 /-! ### Splittings from a composite -/
 
-/-- If the range of `f` meets the kernel of `g` trivially, then `g ∘ f` has the kernel of `f`. -/
-theorem ker_comp_eq_ker_of_disjoint {R₁ R₂ R₃ N₁ N₂ N₃ : Type*} [Semiring R₁] [Semiring R₂]
-    [Semiring R₃] [AddCommMonoid N₁] [Module R₁ N₁] [AddCommMonoid N₂] [Module R₂ N₂]
-    [AddCommMonoid N₃] [Module R₃ N₃] {σ₁₂ : R₁ →+* R₂} [RingHomSurjective σ₁₂] {σ₂₃ : R₂ →+* R₃}
-    {σ₁₃ : R₁ →+* R₃} [RingHomCompTriple σ₁₂ σ₂₃ σ₁₃] {f : N₁ →ₛₗ[σ₁₂] N₂} {g : N₂ →ₛₗ[σ₂₃] N₃}
-    (h : Disjoint (range f) (ker g)) :
-    ker (g.comp f : N₁ →ₛₗ[σ₁₃] N₃) = ker f :=
-  le_antisymm (fun v hv ↦ Submodule.disjoint_def.1 h (f v) ⟨v, rfl⟩ hv) (ker_le_ker_comp f g)
-
-/-- If the range of `Q` is contained in that of `Q ∘ P`, then the range of `P` and the kernel of
-`Q` span: `w = P v + (w - P v)` for `Q w = Q (P v)`. -/
-theorem codisjoint_range_ker_of_range_le_range_comp (h : range Q ≤ range (Q ∘ₗ P)) :
-    Codisjoint (range P) (ker Q) := by
-  refine codisjoint_iff.2 (eq_top_iff.2 fun w _ ↦ ?_)
-  obtain ⟨v, hv⟩ := h ⟨w, rfl⟩
-  exact Submodule.mem_sup.2 ⟨P v, ⟨v, rfl⟩, w - P v,
-    by rw [mem_ker, map_sub, ← hv, comp_apply, sub_self], add_sub_cancel _ _⟩
-
 /-- If the range and the kernel of `P' ∘ P` span, the range of `P` meets the kernel of `P'`
 trivially and the range of `P'` meets the kernel of `P` trivially, then the range of `P'` is
 contained in that of `P' ∘ P`. -/
@@ -267,6 +250,7 @@ trivially, then the range of `P` and the kernel of `P'` are complementary. -/
 theorem isCompl_range_ker_of_codisjoint (hc : Codisjoint (range (P' ∘ₗ P)) (ker (P' ∘ₗ P)))
     (hP : Disjoint (range P) (ker P')) (hP' : Disjoint (range P') (ker P)) :
     IsCompl (range P) (ker P') :=
-  ⟨hP, codisjoint_range_ker_of_range_le_range_comp (range_le_range_comp_of_codisjoint hc hP hP')⟩
+  ⟨hP, Submodule.map_eq_range_iff.1 (le_antisymm map_le_range
+    ((range_le_range_comp_of_codisjoint hc hP hP').trans_eq (range_comp P P')))⟩
 
 end LinearMap

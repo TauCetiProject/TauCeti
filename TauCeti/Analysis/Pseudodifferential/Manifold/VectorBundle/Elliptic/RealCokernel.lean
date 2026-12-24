@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Cokernel
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Complexification
 public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Basic
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Fredholm
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rellich
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.RealComplexification
 import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -33,7 +34,9 @@ finite-dimensional (`TauCeti.IsSectionElliptic.finiteDimensional_ker_of_isFormal
 cokernel `Γ(W) ⧸ D Γ(V)` of `D` is represented by the smooth solutions of `D' v = 0`, and has
 their dimension
 (`TauCeti.IsSectionElliptic.finrank_ker_eq_finrank_quotient_range_of_isFormalAdjoint`).
-The kernel of `D` is finite-dimensional as well (`TauCeti.IsSectionElliptic.finiteDimensional_ker`).
+The kernel of `D` is finite-dimensional as well (`TauCeti.IsSectionElliptic.finiteDimensional_ker`),
+and so is its cokernel `Γ(W) ⧸ D Γ(V)` for any real elliptic `D`, with no measure, metric or formal
+adjoint (`TauCeti.IsSectionElliptic.finiteDimensional_coker`).
 The same splitting `Γ(W) = D Γ(V) ⊕ ker D'` holds when only `D' ∘ D` is elliptic and formally
 self-adjoint, provided the range of `D` meets `ker D'` trivially and the range of `D'` meets
 `ker D` trivially (`TauCeti.IsSectionElliptic.isCompl_range_ker_of_disjoint`), for instance for a
@@ -101,6 +104,7 @@ instances of the linear algebra of `TauCeti.LinearAlgebra.LinearMap.HodgeDecompo
 * `TauCeti.IsSectionElliptic.finrank_ker_eq_finrank_quotient_range_of_isFormalAdjoint`: `ker D'`
   has the dimension of the cokernel of `D`.
 * `TauCeti.IsSectionElliptic.finiteDimensional_ker`: `ker D` is finite-dimensional.
+* `TauCeti.IsSectionElliptic.finiteDimensional_coker`: `Γ(W) ⧸ D Γ(V)` is finite-dimensional.
 * `TauCeti.IsSectionElliptic.isCompl_range_ker_of_disjoint`: `Γ(W) = D Γ(V) ⊕ ker D'` when only
   `D' ∘ D` is elliptic.
 * `TauCeti.IsSectionElliptic.isCompl_range_comp_add_comp_ker_inf_ker`: the Laplacian of a real
@@ -161,6 +165,22 @@ theorem IsSectionElliptic.finiteDimensional_ker
     ((isSectionClassicalElliptic_complexifyLinearMap_iff hD).2
       hDe).finiteDimensional_ker_restrictScalars
       (complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators hD)
+
+/-- **The cokernel of a real elliptic operator is finite-dimensional.** On a compact manifold, the
+cokernel `Γ(W) ⧸ D Γ(V)` of a real elliptic differential operator `D : Γ(V) → Γ(W)` acting on
+smooth sections is finite-dimensional. This is the real form of
+`TauCeti.IsSectionClassicalElliptic.finiteDimensional_coker`, and involves no measure, metric or
+formal adjoint. -/
+theorem IsSectionElliptic.finiteDimensional_coker
+    (hD : D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ k)
+    (hDe : IsSectionElliptic ⟨D, hD⟩) :
+    FiniteDimensional ℝ (Cₛ^∞⟮I₀; G, W⟯ ⧸ LinearMap.range D) := by
+  have := ((isSectionClassicalElliptic_complexifyLinearMap_iff hD).2 hDe).finiteDimensional_coker
+    (complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators hD)
+  have : FiniteDimensional ℝ (_ ⧸ LinearMap.range (complexifyLinearMap D)) :=
+    Module.Finite.trans ℂ _
+  exact finiteDimensional_quotient_range_of_complexifyLinearMap
+    (Submodule.Quotient.restrictScalarsEquiv ℝ _).symm.finiteDimensional
 
 end Kernel
 

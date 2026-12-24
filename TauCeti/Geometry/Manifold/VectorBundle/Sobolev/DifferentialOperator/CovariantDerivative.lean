@@ -34,8 +34,9 @@ that the same splitting holds on smooth one-forms. The connection is not ellipti
 the connection Laplacian `∇*∇` is, so this is an instance of the splitting for operators `D` with
 `D' ∘ D` elliptic
 (`TauCeti.IsSectionElliptic.isTopCompl_range_ker_sobolevDifferentialOperatorCLM_of_disjoint`). In
-addition `∇*∇ : H^(s + 1)(V) → H^(s - 1)(V)` is Fredholm of index zero, and the solutions of
-`∇ u = 0` in any Sobolev space are the smooth parallel sections.
+addition `∇*∇ : H^(s + 1)(V) → H^(s - 1)(V)` is Fredholm for every smooth connection `∇`, with no
+metric on `V`, and of index zero when `∇` is metric. The solutions of `∇ u = 0` in any Sobolev space
+are the smooth parallel sections.
 
 The splitting for the connection induced by a principal connection on an associated bundle, the
 linear Coulomb slice, is in
@@ -53,9 +54,10 @@ linear Coulomb slice, is in
   `Γ(T*M ⊗ V) = ∇ Γ(V) ⊕ ker ∇*`.
 * `CovariantDerivative.IsMetricCompatible.isTopCompl_range_ker_sobolevCovariantDerivativeCLM`:
   `H^s(T*M ⊗ V) = ∇ H^(s + 1)(V) ⊕ ker ∇*`.
-* `CovariantDerivative.IsMetricCompatible.isFredholm_sobolevFormalAdjointCLM_comp`,
-  `CovariantDerivative.IsMetricCompatible.index_sobolevFormalAdjointCLM_comp`:
-  `∇*∇ : H^(s + 1)(V) → H^(s - 1)(V)` is Fredholm of index zero.
+* `CovariantDerivative.isFredholm_sobolevFormalAdjointCLM_comp`:
+  `∇*∇ : H^(s + 1)(V) → H^(s - 1)(V)` is Fredholm.
+* `CovariantDerivative.IsMetricCompatible.index_sobolevFormalAdjointCLM_comp`: for a metric
+  connection, its index is zero.
 * `CovariantDerivative.ker_sobolevCovariantDerivativeCLM`: parallel Sobolev sections are smooth.
 
 ## References
@@ -196,6 +198,60 @@ theorem inclusion_sobolevFormalAdjointCLM (h : t + 1 ≤ s) (hrt : r ≤ t) (α 
 
 end Operators
 
+/-! ### The connection Laplacian -/
+
+section Laplacian
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)]
+  (cov : _root_.CovariantDerivative 𝓘(ℝ, CoordinateSpace n) F V)
+  [ContMDiffCovariantDerivative cov ∞]
+  (covT : _root_.CovariantDerivative 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n)
+    (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _))
+  [ContMDiffCovariantDerivative covT ∞]
+  (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (F →L[ℝ] ℝ)
+    (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
+  (B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n) ((CoordinateSpace n →L[ℝ] F) →L[ℝ] ℝ)
+    (fun x : M ↦ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] V x) →L[ℝ]
+      DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)) (s : ℝ)
+
+local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
+
+/-- The composite `∇* ∘ ∇ : H^(s + 1)(V) → H^(s - 1)(V)` is the operator on Sobolev spaces of the
+differential operator `∇* ∘ ∇` of order at most two. -/
+private theorem sobolevFormalAdjointCLM_comp_sobolevCovariantDerivativeCLM
+    (hL : cov.smoothFormalAdjoint covT ∘ₗ cov.smoothCovariantDerivative ∈
+      differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; F, V⟯ 2)
+    (h : s - 1 + (2 : ℕ) = s + 1) :
+    (cov.sobolevFormalAdjointCLM A B covT (sub_add_cancel s 1).le).comp
+      (cov.sobolevCovariantDerivativeCLM A B (le_refl (s + 1))) =
+      A.sobolevDifferentialOperatorCLM A hL h.le := by
+  rw [sobolevFormalAdjointCLM_def, sobolevCovariantDerivativeCLM_def,
+    A.sobolevDifferentialOperatorCLM_comp B A _ _ hL _ _ h.le]
+
+/-- **The connection Laplacian is Fredholm on Sobolev spaces.** For a smooth connection `∇` on a
+vector bundle `V` over a compact Riemannian manifold and a smooth connection on its tangent bundle,
+`∇*∇ : H^(s + 1)(V) → H^(s - 1)(V)` is Fredholm for every real `s`, since `∇*∇` is elliptic. No
+metric on `V` is involved. -/
+theorem isFredholm_sobolevFormalAdjointCLM_comp :
+    ((cov.sobolevFormalAdjointCLM A B covT (sub_add_cancel s 1).le).comp
+      (cov.sobolevCovariantDerivativeCLM A B (le_refl (s + 1)))).IsFredholm := by
+  have hLe := (cov.isSectionLaplaceType_smoothRoughLaplacian covT).isSectionElliptic
+  simp only [smoothRoughLaplacian_eq_smoothFormalAdjoint_comp] at hLe
+  have h : s - 1 + (2 : ℕ) = s + 1 := by push_cast; ring
+  rw [sobolevFormalAdjointCLM_comp_sobolevCovariantDerivativeCLM cov covT A B s _ h]
+  exact hLe.isFredholm_sobolevDifferentialOperatorCLM A A h
+
+end Laplacian
+
 section Splitting
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
@@ -303,33 +359,10 @@ theorem isTopCompl_range_ker_sobolevCovariantDerivativeCLM (hcov : cov.IsMetricC
     hasSmoothPositiveDensity_riemannianVolume hLL hcov.disjoint_range_ker.1
     hcov.disjoint_range_ker.2 _ _ (by push_cast; ring)
 
-omit [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F V] in
-/-- The composite `∇* ∘ ∇ : H^(s + 1)(V) → H^(s - 1)(V)` is the operator on Sobolev spaces of the
-differential operator `∇* ∘ ∇` of order at most two. -/
-private theorem sobolevFormalAdjointCLM_comp_sobolevCovariantDerivativeCLM
-    (hL : cov.smoothFormalAdjoint (leviCivitaConnection I₀ M) ∘ₗ cov.smoothCovariantDerivative ∈
-      differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; F, V⟯ 2)
-    (h : s - 1 + (2 : ℕ) = s + 1) :
-    (cov.sobolevFormalAdjointCLM A B (leviCivitaConnection I₀ M) (sub_add_cancel s 1).le).comp
-      (cov.sobolevCovariantDerivativeCLM A B (le_refl (s + 1))) =
-      A.sobolevDifferentialOperatorCLM A hL h.le := by
-  rw [sobolevFormalAdjointCLM_def, sobolevCovariantDerivativeCLM_def,
-    A.sobolevDifferentialOperatorCLM_comp B A _ _ hL _ _ h.le]
-
-/-- **The connection Laplacian is Fredholm on Sobolev spaces.** For a metric connection `∇` over a
-compact Riemannian manifold, `∇*∇ : H^(s + 1)(V) → H^(s - 1)(V)` is Fredholm for every real `s`. -/
-theorem isFredholm_sobolevFormalAdjointCLM_comp (hcov : cov.IsMetricCompatible) :
-    ((cov.sobolevFormalAdjointCLM A B (leviCivitaConnection I₀ M) (sub_add_cancel s 1).le).comp
-      (cov.sobolevCovariantDerivativeCLM A B (le_refl (s + 1)))).IsFredholm := by
-  let : MeasurableSpace M := borel M
-  have : BorelSpace M := ⟨rfl⟩
-  obtain ⟨hL, hLe, hLL⟩ := hcov.isSectionElliptic_and_isFormalAdjoint_comp
-  have h : s - 1 + (2 : ℕ) = s + 1 := by push_cast; ring
-  rw [sobolevFormalAdjointCLM_comp_sobolevCovariantDerivativeCLM A B s hL h]
-  exact hLe.isFredholm_sobolevDifferentialOperatorCLM A A
-    hasSmoothPositiveDensity_riemannianVolume hLL h
-
-/-- **The connection Laplacian has index zero on Sobolev spaces**, being formally self-adjoint. -/
+/-- **The connection Laplacian has index zero on Sobolev spaces.** For a metric connection `∇` over
+a compact Riemannian manifold, `∇*∇ : H^(s + 1)(V) → H^(s - 1)(V)`, which is Fredholm
+(`CovariantDerivative.isFredholm_sobolevFormalAdjointCLM_comp`), has index zero, being formally
+self-adjoint. -/
 theorem index_sobolevFormalAdjointCLM_comp (hcov : cov.IsMetricCompatible) :
     ((cov.sobolevFormalAdjointCLM A B (leviCivitaConnection I₀ M) (sub_add_cancel s 1).le).comp
       (cov.sobolevCovariantDerivativeCLM A B (le_refl (s + 1)))).index = 0 := by
@@ -337,7 +370,7 @@ theorem index_sobolevFormalAdjointCLM_comp (hcov : cov.IsMetricCompatible) :
   have : BorelSpace M := ⟨rfl⟩
   obtain ⟨hL, hLe, hLL⟩ := hcov.isSectionElliptic_and_isFormalAdjoint_comp
   have h : s - 1 + (2 : ℕ) = s + 1 := by push_cast; ring
-  rw [sobolevFormalAdjointCLM_comp_sobolevCovariantDerivativeCLM A B s hL h,
+  rw [sobolevFormalAdjointCLM_comp_sobolevCovariantDerivativeCLM cov _ A B s hL h,
     hLe.index_sobolevDifferentialOperatorCLM A A hasSmoothPositiveDensity_riemannianVolume hLL h,
     sub_self]
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.DifferentialOperator
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
 import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Geometry.Manifold.DifferentialOperator.WaveFrontSet
 
 /-!
 # Differential operators on the Sobolev spaces of distributional sections
