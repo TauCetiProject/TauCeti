@@ -10,13 +10,13 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Sum
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import TauCeti.AlgebraicGeometry.LineBundle.Power
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback.Dual
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 
 /-!
@@ -34,8 +34,8 @@ then the pullback of `𝒪(n s)` to `X'` is `𝒪(n s')`
 (`TauCeti.AlgebraicGeometry.pullbackSectionDivisorLineBundleIso`).
 
 On every nonempty base change `Y = X ×_S T`, the pullback of `𝒪(s)` has a nonzero global section
-vanishing exactly on the pullback of the image of `s`, the canonical section of the divisor
-(`TauCeti.AlgebraicGeometry.exists_section_nonvanishingLocus_pullback_sectionDivisorLineBundle`).
+whose zero scheme is the pullback of the image of `s`, the canonical section of the divisor
+(`TauCeti.AlgebraicGeometry.exists_zeroIdealSheaf_eq_pullback_sectionDivisorLineBundle`).
 On every proper fibre over a field `k`, the pullback of `𝒪(n s)` has degree `n`
 (`TauCeti.AlgebraicGeometry.eulerDegree_pullback_sectionDivisorLineBundle_of_isPullback`): the
 divisor `n s` is finite of rank `n` over the base, and degree is computed by Euler
@@ -140,12 +140,16 @@ theorem pullbackSectionDivisorLineBundleIso_def (H : IsPullback g π' π t)
 
 end BaseChange
 
-/-- On a nonempty base change `Y` of a separated smooth curve, the pullback of `𝒪(s)` has a
-nonzero global section vanishing exactly on the pullback of the image of `s`. -/
-theorem exists_section_nonvanishingLocus_pullback_sectionDivisorLineBundle
+/-- **The canonical section of `𝒪(s)`.** On a nonempty base change `Y` of a separated smooth curve,
+the pullback of `𝒪(s)` has a nonzero global section whose zero scheme is the pullback of the image
+of `s`: its zero ideal sheaf is the pullback of the ideal sheaf of `s`. In particular it vanishes
+exactly on the preimage of the image of `s`. -/
+theorem exists_zeroIdealSheaf_eq_pullback_sectionDivisorLineBundle
     {Y T : Scheme.{u}} [Nonempty Y] {g : Y ⟶ X} {f : Y ⟶ T} {t : T ⟶ S}
     (H : IsPullback g f π t) :
     ∃ z : Γ(((InvertibleSheaf.pullback g).obj (sectionDivisorLineBundle hs 1)).obj, ⊤), z ≠ 0 ∧
+      ((InvertibleSheaf.pullback g).obj (sectionDivisorLineBundle hs 1)).zeroIdealSheaf z =
+        s.ker.comap g ∧
       ((InvertibleSheaf.pullback g).obj (sectionDivisorLineBundle hs 1)).obj.nonvanishingLocus z =
         g ⁻¹ᵁ s.ker.support.compl := by
   have hD := Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension s hs
@@ -155,13 +159,12 @@ theorem exists_section_nonvanishingLocus_pullback_sectionDivisorLineBundle
     rw [hLdef, ← LineBundleClass.pullback_mk, mk_sectionDivisorLineBundle_eq_inv_pow, pow_one,
       LineBundleClass.pullback_inv, inv_inv,
       hD.isEffectiveCartier.pullback_mk_toInvertibleSheaf hD']
-  -- The canonical section: its zero ideal is the pulled-back ideal of the image of `s`.
   obtain ⟨z, hz⟩ := L.exists_zeroIdealSheaf_eq hD' hL
   have hlocus : L.obj.nonvanishingLocus z = g ⁻¹ᵁ s.ker.support.compl := by
     ext x
     rw [SetLike.mem_coe, ← L.notMem_support_zeroIdealSheaf_iff, hz, s.ker.support_comap]
     simp [← SetLike.mem_coe]
-  refine ⟨z, fun h ↦ ?_, hlocus⟩
+  refine ⟨z, fun h ↦ ?_, hz, hlocus⟩
   -- The complement of the divisor is dense, so it is not empty.
   obtain ⟨p, hp⟩ := hD'.dense_support_compl.nonempty
   rw [← hz] at hp
