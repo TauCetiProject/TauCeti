@@ -35,6 +35,8 @@ a homomorphism into the source algebra (`Subalgebra.codRestrictOfInjective`).
 An injective algebra homomorphism is an equivalence onto any subalgebra equal to its range
 (`AlgHom.equivOfRangeEq`). Two algebra homomorphisms agree on the range of a homomorphism `f`
 exactly when they agree after composition with `f` (`AlgHom.comp_val_range_eq_iff`).
+The range of an algebra homomorphism is the same whether it is taken as a linear map or as an
+algebra homomorphism (`AlgHom.range_toLinearMap`).
 
 Right translates of a basis of a subalgebra `O` span the right translate of `O`.
 
@@ -58,6 +60,8 @@ Right translates of a basis of a subalgebra `O` span the right translate of `O`.
   algebra is regular in the subalgebra.
 * `Subalgebra.codRestrictOfInjective`: lift a subalgebra contained in the range of an injective
   algebra homomorphism into the source algebra.
+* `AlgHom.range_toLinearMap`: the range of the underlying linear map of an algebra homomorphism is
+  the submodule underlying its range.
 * `AlgHom.equivOfRangeEq`: an injective homomorphism gives an equivalence with a specified
   subalgebra equal to its range.
 * `AlgHom.comp_val_range_eq_iff`: two homomorphisms agree on the range of `f` exactly when
@@ -235,6 +239,13 @@ end Subalgebra
 namespace AlgHom
 
 variable {R A B : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
+
+/-- The range of an algebra homomorphism as a linear map is the submodule underlying its range as a
+subalgebra. -/
+theorem range_toLinearMap (f : A →ₐ[R] B) :
+    LinearMap.range f.toLinearMap = Subalgebra.toSubmodule f.range := by
+  ext x
+  simp only [LinearMap.mem_range, toLinearMap_apply, Subalgebra.mem_toSubmodule, mem_range]
 
 /-- An injective algebra homomorphism identifies its domain with any subalgebra equal to its
 range. -/
