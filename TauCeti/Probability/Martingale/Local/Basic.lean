@@ -17,6 +17,7 @@ import TauCeti.Probability.Martingale.Continuity
 import TauCeti.Probability.Martingale.Local.Centering
 import TauCeti.Probability.Martingale.Local.Congruence
 import TauCeti.Probability.Process.LocalProperty
+import TauCeti.Probability.Process.LocalProperty.Path
 import TauCeti.Probability.Process.Progressive
 import TauCeti.Probability.Process.StopIndicator
 import TauCeti.Topology.Order.Cadlag
