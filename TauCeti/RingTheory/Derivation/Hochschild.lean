@@ -49,7 +49,8 @@ is injective, extend `D.mapCoeffsToPolynomial` to the localization, pull both id
 * [Kat70] N. M. Katz, *Nilpotent connections and the monodromy theorem*, Publ. Math. IHÉS **39**
   (1970), Proposition 5.3. The displayed formula has the wrong sign in front of the coefficient of
   `D`; see [Kat70Err].
-* [Kat70Err] N. M. Katz, *Erratum to "Nilpotent connections and the monodromy theorem"*,
+* [Kat70Err] N. M. Katz, *Erratum to "Nilpotent connections and the monodromy theorem:
+  applications of a result of Turrittin"*,
   <https://web.math.princeton.edu/~nmk/nilpconnErratum.pdf>.
 * [Kat72] N. M. Katz, *Algebraic solutions of differential equations (`p`-curvature and the Hodge
   filtration)*, Invent. Math. **18** (1972), (3.5.2.4)–(3.5.2.6).
@@ -202,7 +203,8 @@ theorem smul_iterate_pred_self (p : ℕ) [Fact p.Prime] [CharP A p] (D : Derivat
 /-- Rewriting `Derivation.pPow_smul` with Deligne's coefficient ([Kat70, Proposition 5.3], with the
 sign corrected in [Kat70Err]):
 `(g • D).pPow p = g ^ p • D.pPow p + (-(g * D^[p - 1] (g ^ (p - 1)))) • D`. -/
-theorem pPow_smul_eq_add_neg_smul (p : ℕ) [Fact p.Prime] [CharP A p] (D : Derivation R A A) (g : A) :
+theorem pPow_smul_eq_add_neg_smul (p : ℕ) [Fact p.Prime] [CharP A p] (D : Derivation R A A)
+    (g : A) :
     (g • D).pPow p = g ^ p • D.pPow p + (-(g * D^[p - 1] (g ^ (p - 1)))) • D := by
   rw [pPow_smul, smul_iterate_pred_self, neg_mul]
 
