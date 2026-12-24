@@ -319,9 +319,8 @@ noncomputable def glueEquiv : V ≃ₗ[R] V' :=
 theorem glueEquiv_pow_apply (r a : ℕ) (x : N.gradedPrimitivePart c G r) :
     h.glueEquiv h' e ((N ^ a) x) = (N' ^ a) (e r x) := by
   by_cases ha : a ≤ r
-  · rw [glueEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-      h.primitiveEquiv_symm_pow_apply ha, coe_congrLinearEquiv, lmap_lof, primitiveEquiv_lof,
-      LinearEquiv.coe_toLinearMap]
+  · simpa [glueEquiv, ha, coe_congrLinearEquiv] using
+      h'.primitiveEquiv_lof ⟨(r, a), ha⟩ (e r x)
   · -- Both sides vanish past the end of the string.
     rw [pow_map_zero_of_le (by omega) (mem_gradedPrimitivePart.1 x.property).2, map_zero,
       pow_map_zero_of_le (by omega) (mem_gradedPrimitivePart.1 (e r x).property).2]

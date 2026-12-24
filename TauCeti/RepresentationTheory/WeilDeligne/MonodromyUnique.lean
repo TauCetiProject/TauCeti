@@ -102,9 +102,6 @@ theorem IsPure.nonempty_iso_iff (h : D.IsPure w) (h' : D'.IsPure w')
   obtain ⟨a, ha⟩ := h.exists_equiv_apply_N ((D'.transportIso e.toLinearEquiv.symm).isPure_iff.1 h')
     (transport_toLinearEquiv_symm_r e) hI hΦ
   refine ⟨⟨a.trans e, LinearMap.ext fun v ↦ ?_⟩⟩
-  have hv := congrArg e (ha v)
-  rw [transport_N_apply, LinearEquiv.symm_symm, Representation.Equiv.coe_symm,
-    Representation.Equiv.apply_symm_apply] at hv
-  simpa using hv
+  simp [ha, transport_N_apply, Representation.Equiv.coe_invFun]
 
 end TauCeti.WeilDeligneParameter

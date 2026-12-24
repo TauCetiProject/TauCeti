@@ -112,14 +112,15 @@ theorem exists_equiv_apply_eq_of_isMonodromyGrading (hV : IsFiniteLength R V)
   let E : V ≃ₗ[R] V := h.glueEquiv h' fun r ↦ (e r).toLinearEquiv
   -- The glued equivalence is equivariant, because it is so on the strings.
   refine ⟨Equiv.mk E fun g ↦ h.linearMap_ext fun r a x hx ↦ ?_, h.glueEquiv_map_end h' _⟩
-  have hE (a : ℕ) (y : N.gradedPrimitivePart c G r) : E ((N ^ a) y) = (N' ^ a) (e r y) :=
-    h.glueEquiv_pow_apply h' _ r a y
+  have hE {y : V} (hy : y ∈ N.gradedPrimitivePart c G r) :
+      E ((N ^ a) y) = (N' ^ a) (e r ⟨y, hy⟩) :=
+    h.glueEquiv_pow_apply h' _ r a ⟨y, hy⟩
   have he : (e r ⟨ρ g x, hP hN r g hx⟩ : V) = ρ g (e r ⟨x, hx⟩) :=
     congrArg Subtype.val (LinearMap.congr_fun ((e r).isIntertwining' g) ⟨x, hx⟩)
   have hpow := LinearMap.congr_fun (TauCeti.mul_pow_of_mul_eq_smul_mul (hN g) a) x
   have hpow' := LinearMap.congr_fun (TauCeti.mul_pow_of_mul_eq_smul_mul (hN' g) a) (e r ⟨x, hx⟩)
   simp only [mul_apply_eq_comp, LinearMap.smul_apply] at hpow hpow'
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  rw [hpow, map_smul, hE a ⟨x, hx⟩, hE a ⟨ρ g x, hP hN r g hx⟩, he, hpow']
+  rw [hpow, map_smul, hE hx, hE (hP hN r g hx), he, hpow']
 
 end Representation
