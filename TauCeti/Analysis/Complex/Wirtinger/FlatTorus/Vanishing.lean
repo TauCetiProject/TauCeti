@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 import TauCeti.Analysis.Complex.Wirtinger.FlatTorus.Inverse
+import TauCeti.MeasureTheory.Integral.Rectangle
 
 /-!
 # Vanishing for Cauchy–Riemann equations with a dominant conjugate-linear term
@@ -146,12 +147,9 @@ theorem _root_.ContDiff.eq_zero_of_norm_conjWirtingerDeriv_add_mul_conj_lt (hu :
       hrc.norm.integrableOn_comp_ofReal_fst_mul_add_ofReal_snd_mul, integral_const_mul]
     exact sub_nonpos.2 hle
   -- So the defect vanishes on the fundamental domain, in particular at `0`.
-  have h0 := Measure.eqOn_of_ae_eq
-    ((setIntegral_eq_zero_iff_of_nonneg_ae (ae_of_all _ fun p ↦ hnonneg _)
-      hgc.integrableOn_comp_ofReal_fst_mul_add_ofReal_snd_mul).1 hgint)
-    (hgc.comp continuous_ofReal_fst_mul_add_ofReal_snd_mul).continuousOn continuousOn_const
-    (by rw [interior_prod_eq, closure_prod_eq, interior_Icc, closure_Ioo zero_ne_one])
-    (show ((0 : ℝ), (0 : ℝ)) ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1 by simp)
+  have h0 := eqOn_zero_of_setIntegral_rect_eq_zero zero_lt_one zero_lt_one
+    (hgc.comp continuous_ofReal_fst_mul_add_ofReal_snd_mul).continuousOn
+    (fun _ _ ↦ hnonneg _) hgint (show ((0 : ℝ), (0 : ℝ)) ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1 by simp)
   exact (hpos hz₀).ne' (by simpa using h0)
 
 end TauCeti
