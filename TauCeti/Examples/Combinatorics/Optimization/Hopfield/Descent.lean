@@ -24,10 +24,10 @@ Recall that the spin of a unit is `1` when its bit is `false` and `-1` when it i
 * *Integer weights.* If the weights and thresholds are integers, then the spin times the field
   of a unit is an integer, so an update that changes a configuration, which happens exactly
   when that product is negative, lowers the energy by at least `2`
-  (`hopfieldEnergy_asyncUpdate_add_two_le`). The energy change of such an update is
-  `2 sᵢ hᵢ - 2 Wᵢᵢ` (`Matrix.IsSymm.hopfieldEnergy_bitFlip_sub`). For every number of units,
-  this gives the outcome of an exhaustive search over networks with small integer weights and
-  thresholds.
+  (`Matrix.IsSymm.hopfieldEnergy_asyncUpdate_add_two_le`, in the imported energy file). The
+  energy change of such an update is `2 sᵢ hᵢ - 2 Wᵢᵢ`
+  (`Matrix.IsSymm.hopfieldEnergy_bitFlip_sub`). For every number of units, this gives the
+  outcome of an exhaustive search over networks with small integer weights and thresholds.
 
 ## References
 
@@ -64,44 +64,5 @@ theorem not_forall_hopfieldEnergy_update_decide_lt :
     intro hx
     simpa using congrFun hx 0
   simp at hlt
-
-/-! ### Integer weights -/
-
-variable {ι : Type*} [Fintype ι]
-
-/-- With integer weights and thresholds, the spin of a unit times its local field is an
-integer. -/
-theorem exists_spin_mul_localField_eq_intCast (W : Matrix ι ι ℤ) (θ : ι → ℤ)
-    (x : ι → Bool) (i : ι) :
-    ∃ n : ℤ, spin x i * (W.map ((↑) : ℤ → ℝ)).localField (fun j ↦ (θ j : ℝ)) x i = n := by
-  have hs (j : ι) : spin x j = ((if x j then -1 else 1 : ℤ) : ℝ) := by
-    rw [spin_def]
-    split <;> simp
-  refine ⟨(if x i then -1 else 1) *
-    (∑ j, W i j * (if x j then -1 else 1) + θ i), ?_⟩
-  simp only [localField_def, mulVec, dotProduct, map_apply, hs]
-  norm_cast
-
-variable [DecidableEq ι]
-
-/-- With integer weights and thresholds, symmetric weights and a nonnegative self-coupling at
-`i`, an update of unit `i` that changes the configuration lowers the energy by at least `2`. -/
-theorem hopfieldEnergy_asyncUpdate_add_two_le {W : Matrix ι ι ℤ} (hW : W.IsSymm) (θ : ι → ℤ)
-    (i : ι) (hdiag : 0 ≤ W i i) (x : ι → Bool)
-    (hx : (W.map ((↑) : ℤ → ℝ)).asyncUpdate (fun j ↦ (θ j : ℝ)) i x ≠ x) :
-    (W.map ((↑) : ℤ → ℝ)).hopfieldEnergy (fun j ↦ (θ j : ℝ))
-        ((W.map ((↑) : ℤ → ℝ)).asyncUpdate (fun j ↦ (θ j : ℝ)) i x) + 2 ≤
-      (W.map ((↑) : ℤ → ℝ)).hopfieldEnergy (fun j ↦ (θ j : ℝ)) x := by
-  have hneg := lt_of_not_ge (mt (asyncUpdate_eq_self_iff _ _ i x).mpr hx)
-  have hflip := (hW.map ((↑) : ℤ → ℝ)).hopfieldEnergy_bitFlip_sub (fun j ↦ (θ j : ℝ)) i x
-  rw [asyncUpdate_eq_bitFlip_of_mul_localField_neg _ _ i x hneg]
-  obtain ⟨n, hn⟩ := exists_spin_mul_localField_eq_intCast W θ x i
-  rw [hn] at hneg
-  have hn1 : (n : ℝ) ≤ -1 := by
-    have : n < 0 := by exact_mod_cast hneg
-    exact_mod_cast (by omega : n ≤ -1)
-  have hdiag' : (0 : ℝ) ≤ W i i := by exact_mod_cast hdiag
-  rw [mul_assoc, hn, map_apply] at hflip
-  linarith
 
 end TauCeti.Examples.HopfieldDescent
