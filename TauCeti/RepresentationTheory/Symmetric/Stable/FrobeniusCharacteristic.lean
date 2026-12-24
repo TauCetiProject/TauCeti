@@ -63,8 +63,8 @@ functions of degree `n` having integer Schur coordinates, the `ℤ`-span of the 
   form `TauCeti.stableFrobeniusCharacteristic_symm_stableSchur`.
 * `TauCeti.stableSchurBasis_repr_stableFrobeniusCharacteristic`: the Schur coordinates of `ch_n(f)`
   are the character pairings `⟨χ^μ, f⟩`; for the character of a representation `ρ`
-  (`TauCeti.stableSchurBasis_repr_stableFrobeniusCharacteristic_ofCharacter`), the dimensions of the
-  spaces of intertwining maps `S^μ → ρ`.
+  (`Representation.stableSchurBasis_repr_stableFrobeniusCharacteristic_ofCharacter`), the dimensions
+  of the spaces of intertwining maps `S^μ → ρ`.
 * `TauCeti.stableSymmetricProj_stableFrobeniusCharacteristic`: in `d ≥ n` variables, `ch_n` is the
   finite-variable Frobenius characteristic.
 * `TauCeti.stableFrobeniusCharacteristic_eq_sum_stablePsumPart`: the cycle-type formula
@@ -142,9 +142,9 @@ finite-dimensional complex representation `ρ` of `Sₙ`, the coefficient of `s_
 the dimension of the space of intertwining maps from the Specht module `S^μ` to `ρ`. Not a `simp`
 lemma: `TauCeti.stableSchurBasis_repr_stableFrobeniusCharacteristic` rewrites the left side to a
 character pairing. -/
-theorem stableSchurBasis_repr_stableFrobeniusCharacteristic_ofCharacter {V : Type*}
-    [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V] (ρ : Representation ℂ (Perm (Fin n)) V)
-    (μ : n.Partition) :
+theorem _root_.Representation.stableSchurBasis_repr_stableFrobeniusCharacteristic_ofCharacter
+    {V : Type*} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
+    (ρ : Representation ℂ (Perm (Fin n)) V) (μ : n.Partition) :
     (stableSchurBasis ℂ n).repr
         (stableFrobeniusCharacteristic n (ClassFunction.ofCharacter ρ)) μ =
       Module.finrank ℂ (Representation.IntertwiningMap (spechtModuleℂ μ).ρ ρ) := by

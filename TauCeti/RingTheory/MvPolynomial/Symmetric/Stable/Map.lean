@@ -56,6 +56,9 @@ characteristic.
 * `TauCeti.SymmetricFunction.map_injective`: the change of coefficients is injective when `f` is.
 * `TauCeti.SymmetricFunction.map_surjective`: over commutative rings, the change of coefficients is
   surjective when `f` is.
+* `TauCeti.SymmetricFunction.schurBasis_repr_nonneg_of_map_eq_of`: a symmetric function over `ℤ` is
+  Schur positive when its image over a commutative ring of characteristic zero is homogeneous with
+  natural Schur coordinates.
 * `TauCeti.SymmetricFunction.map_aeval`, `TauCeti.SymmetricFunction.map_esymmAlgHom`: the change
   of coefficients commutes with polynomial evaluation, in particular at the elementary symmetric
   functions.
@@ -350,6 +353,25 @@ namespace SymmetricFunction
 theorem map_surjective (hf : Function.Surjective f) : Function.Surjective (map f) := by
   rw [coe_map]
   exact (DirectSum.map_surjective _).2 fun _ => stableSymmetricMap_surjective f hf
+
+/-- **Schur positivity over `ℤ` can be checked after a change of coefficients**: if the image of a
+symmetric function `F` with integer coefficients over a commutative ring `S` of characteristic zero
+is homogeneous and its Schur coordinates are natural numbers, then the Schur coordinates of `F` are
+nonnegative. -/
+theorem schurBasis_repr_nonneg_of_map_eq_of [CharZero S] {F : SymmetricFunction ℤ}
+    {y : stableSymmetricSubmodule S n} (hF : map (Int.castRingHom S) F = DirectSum.of _ n y)
+    (hy : ∀ μ, ∃ m : ℕ, (stableSchurBasis S n).repr y μ = m) (κ : Σ n : ℕ, n.Partition) :
+    0 ≤ (schurBasis ℤ).repr F κ := by
+  obtain ⟨k, μ⟩ := κ
+  have h : ((schurBasis ℤ).repr F ⟨k, μ⟩ : S) =
+      (stableSchurBasis S k).repr (map (Int.castRingHom S) F k) μ := by simp
+  obtain ⟨m, hm⟩ : ∃ m : ℕ, ((schurBasis ℤ).repr F ⟨k, μ⟩ : S) = m := by
+    rw [h, hF]
+    obtain rfl | hk := eq_or_ne n k
+    · simpa only [DirectSum.of_eq_same] using hy μ
+    · exact ⟨0, by simp [DirectSum.of_eq_of_ne _ _ _ hk.symm]⟩
+  have hm' : (schurBasis ℤ).repr F ⟨k, μ⟩ = m := by exact_mod_cast hm
+  exact hm' ▸ Int.natCast_nonneg m
 
 /-- **Changing coefficients commutes with the inverse of the free generation by the elementary
 symmetric functions**: the polynomial in the `e_r` representing the image of `x` is the image of the
