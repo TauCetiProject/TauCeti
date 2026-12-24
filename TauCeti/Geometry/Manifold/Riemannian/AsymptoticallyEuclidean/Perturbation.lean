@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Infinity
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Flux
+public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Coordinate
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Matrix
@@ -258,7 +259,7 @@ section Pullback
 
 open scoped Matrix.Norms.Operator
 
-variable {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ}
+variable {g : EuclideanSpace ℝ (Fin n) → Matrix (Fin n) (Fin n) ℝ}
   {ψ : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
 
 /-- The matrix of the derivative of the displacement `ψ - id` at `x`: its `(a, b)` entry is
@@ -271,34 +272,29 @@ private theorem dispJac_apply (x : EuclideanSpace ℝ (Fin n)) (a b : Fin n) :
     dispJac ψ x a b = fderiv ℝ (fun y ↦ ψ y - y) x (EuclideanSpace.single b 1) a := by
   rw [dispJac, Matrix.of_apply, derivMatrix_apply]
 
-private theorem pullback_apply_eq {x : EuclideanSpace ℝ (Fin n)}
-    (hη : DifferentiableAt ℝ (fun y ↦ ψ y - y) x) (i j : Fin n) :
-    ∑ k, ∑ l, fderiv ℝ ψ x (EuclideanSpace.single i 1) k * g (ψ x) k l *
-        fderiv ℝ ψ x (EuclideanSpace.single j 1) l =
-      ((1 + dispJac ψ x)ᵀ * Matrix.of (g (ψ x)) * (1 + dispJac ψ x) :
-        Matrix (Fin n) (Fin n) ℝ) i j := by
+private theorem coordinatePullback_eq {x : EuclideanSpace ℝ (Fin n)}
+    (hη : DifferentiableAt ℝ (fun y ↦ ψ y - y) x) :
+    coordinatePullback ψ g x = (1 + dispJac ψ x)ᵀ * g (ψ x) * (1 + dispJac ψ x) := by
   have hψx : HasFDerivAt ψ (fderiv ℝ (fun y ↦ ψ y - y) x + ContinuousLinearMap.id ℝ _) x :=
     (hη.hasFDerivAt.add (hasFDerivAt_id x)).congr_of_eventuallyEq (.of_forall fun y ↦ by simp)
-  have hv (a b : Fin n) : fderiv ℝ ψ x (EuclideanSpace.single b 1) a =
-      (1 + dispJac ψ x) a b := by
-    rw [hψx.fderiv]
+  have hJ : Matrix.of (derivMatrix ψ x) = 1 + dispJac ψ x := by
+    ext a b
+    rw [Matrix.of_apply, derivMatrix_apply, hψx.fderiv]
     simp [dispJac_apply, Matrix.one_apply, add_comm]
-  simp only [hv, Matrix.mul_apply, Matrix.transpose_apply, Finset.sum_mul, Matrix.of_apply]
-  rw [Finset.sum_comm]
+  rw [coordinatePullback_def, hJ]
 
 /-- **The remainder of a pulled-back metric.** If `g - δ = O₂(‖x‖ ^ (-t))` and
 `ψ - id = O₂(‖x‖ ^ σ)` with `σ < 1`, then with `J` the matrix of `D(ψ - id)`, the pulled-back
 coefficients `(1 + J)ᵀ g(ψ x) (1 + J)` differ from `g + J + Jᵀ` by `O₁(‖x‖ ^ ν)`, with
 `ν = max (σ - 1 - t) (2 σ - 2)`. -/
 private theorem isSymbolAtInfinity_pullback_remainder {t σ : ℝ}
-    (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
+    (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ (g x - 1) i j)
     (hψ : IsSymbolAtInfinity 2 σ fun x ↦ ψ x - x) (hσ : σ < 1) :
     IsSymbolAtInfinity 1 (max (σ - 1 - t) (2 * σ - 2)) fun x ↦
-      (1 + dispJac ψ x)ᵀ * Matrix.of (g (ψ x)) * (1 + dispJac ψ x) - Matrix.of (g x) -
+      (1 + dispJac ψ x)ᵀ * g (ψ x) * (1 + dispJac ψ x) - g x -
         (dispJac ψ x + (dispJac ψ x)ᵀ) := by
-  set H : EuclideanSpace ℝ (Fin n) → Matrix (Fin n) (Fin n) ℝ := fun x ↦ Matrix.of (g x) - 1
-  have hH : IsSymbolAtInfinity 2 (-t) H := isSymbolAlong_matrix_iff.2 fun i j ↦
-    (hg i j).congr (.of_forall fun x ↦ by simp [H])
+  set H : EuclideanSpace ℝ (Fin n) → Matrix (Fin n) (Fin n) ℝ := fun x ↦ g x - 1
+  have hH : IsSymbolAtInfinity 2 (-t) H := isSymbolAlong_matrix_iff.2 hg
   have hJ : IsSymbolAtInfinity 1 (σ - 1) (dispJac ψ) := IsSymbolAlong.derivMatrix (r := 1) hψ
   have hJt : IsSymbolAtInfinity 1 (σ - 1) fun x ↦ (dispJac ψ x)ᵀ :=
     isSymbolAlong_matrix_iff.2 fun a b ↦ by simpa using isSymbolAlong_matrix_iff.1 hJ b a
@@ -316,8 +312,8 @@ private theorem isSymbolAtInfinity_pullback_remainder {t σ : ℝ}
     (hm (hK.mul hJ) (le_max_of_le_left (by linarith)))).add
     (hm (hJt.mul hJ) (le_max_of_le_right (by linarith)))).add
     (hm ((hJt.mul hK).mul hJ) (le_max_of_le_left (by linarith)))) (.of_forall fun x ↦ ?_)
-  have hg₁ : Matrix.of (g (ψ x)) = 1 + H (ψ x) := by simp [H]
-  have hg₀ : Matrix.of (g x) = 1 + H x := by simp [H]
+  have hg₁ : g (ψ x) = 1 + H (ψ x) := by simp [H]
+  have hg₀ : g x = 1 + H x := by simp [H]
   simp only [hg₁, hg₀, Matrix.transpose_add, Matrix.transpose_one]
   noncomm_ring
 
@@ -333,15 +329,13 @@ private theorem isSymbolAtInfinity_fderiv_add_fderiv_transpose {σ : ℝ}
     (isSymbolAlong_matrix_iff.1 hJ i j)) (.of_forall fun y ↦ by simp [dispJac_apply])
 
 /-- **The flux density of a pulled-back metric.** If `g - δ = O₂(‖x‖ ^ (-t))` and
-`ψ - id = O₂(‖x‖ ^ σ)` with `σ < 1`, then the flux density of the pulled-back coefficients
-`Σₖₗ (Dψ eᵢ)ₖ gₖₗ(ψ x) (Dψ eⱼ)ₗ` differs from those of `g` and of the symmetric derivative of
-`ψ - id` by `O(‖x‖ ^ (ν - 1))`, with `ν = max (σ - 1 - t) (2 σ - 2)`. -/
+`ψ - id = O₂(‖x‖ ^ σ)` with `σ < 1`, then the flux density of `TauCeti.coordinatePullback ψ g`
+differs from those of `g` and of the symmetric derivative of `ψ - id` by `O(‖x‖ ^ (ν - 1))`, with
+`ν = max (σ - 1 - t) (2 σ - 2)`. -/
 private theorem isBigO_coordinateFluxIntegrand_pullback_sub {t σ : ℝ}
-    (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
+    (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ (g x - 1) i j)
     (hψ : IsSymbolAtInfinity 2 σ fun x ↦ ψ x - x) (hσ : σ < 1) :
-    (fun x ↦ coordinateFluxIntegrand (fun x i j ↦ ∑ k, ∑ l,
-        fderiv ℝ ψ x (EuclideanSpace.single i 1) k * g (ψ x) k l *
-          fderiv ℝ ψ x (EuclideanSpace.single j 1) l) x - coordinateFluxIntegrand g x -
+    (fun x ↦ coordinateFluxIntegrand (coordinatePullback ψ g) x - coordinateFluxIntegrand g x -
       coordinateFluxIntegrand (fun z i j ↦
         fderiv ℝ (fun y ↦ ψ y - y) z (EuclideanSpace.single i 1) j +
           fderiv ℝ (fun y ↦ ψ y - y) z (EuclideanSpace.single j 1) i) x) =O[cobounded _]
@@ -350,25 +344,23 @@ private theorem isBigO_coordinateFluxIntegrand_pullback_sub {t σ : ℝ}
     fderiv ℝ (fun y ↦ ψ y - y) z (EuclideanSpace.single i 1) j +
       fderiv ℝ (fun y ↦ ψ y - y) z (EuclideanSpace.single j 1) i
   set D : EuclideanSpace ℝ (Fin n) → Matrix (Fin n) (Fin n) ℝ := fun x ↦
-    (1 + dispJac ψ x)ᵀ * Matrix.of (g (ψ x)) * (1 + dispJac ψ x) - Matrix.of (g x) -
-      (dispJac ψ x + (dispJac ψ x)ᵀ)
+    (1 + dispJac ψ x)ᵀ * g (ψ x) * (1 + dispJac ψ x) - g x - (dispJac ψ x + (dispJac ψ x)ᵀ)
   have hD : IsSymbolAtInfinity 1 _ D := isSymbolAtInfinity_pullback_remainder hg hψ hσ
   -- Near infinity, the pulled-back coefficients are `g + S + D`, all differentiable.
-  have hev : ∀ᶠ x in cobounded _, (fun x i j ↦ ∑ k, ∑ l,
-      fderiv ℝ ψ x (EuclideanSpace.single i 1) k * g (ψ x) k l *
-        fderiv ℝ ψ x (EuclideanSpace.single j 1) l) =ᶠ[𝓝 x] g + S + fun z i j ↦ D z i j := by
+  have hev : ∀ᶠ x in cobounded _, coordinatePullback ψ g =ᶠ[𝓝 x]
+      (fun z i j ↦ g z i j) + S + fun z i j ↦ D z i j := by
     filter_upwards [Metric.eventually_cobounded_eventually_nhds.2
       (hψ.eventually_differentiableAt (by norm_num))] with x hx
     filter_upwards [hx] with z hz
     funext i j
-    rw [pullback_apply_eq hz]
+    rw [coordinatePullback_eq hz]
     simp only [D, S, Pi.add_apply, Matrix.sub_apply, Matrix.add_apply, Matrix.transpose_apply,
-      Matrix.of_apply, dispJac_apply]
+      dispJac_apply]
     ring
   have hgd : ∀ᶠ x in cobounded _, ∀ i j, DifferentiableAt ℝ (fun y ↦ g y i j) x :=
     eventually_all.2 fun i ↦ eventually_all.2 fun j ↦
       ((hg i j).eventually_differentiableAt (by norm_num)).mono fun x hx ↦ by
-        simpa using hx.add_const ((1 : Matrix (Fin n) (Fin n) ℝ) i j)
+        simpa [Matrix.sub_apply] using hx.add_const ((1 : Matrix (Fin n) (Fin n) ℝ) i j)
   have hSd : ∀ᶠ x in cobounded _, ∀ i j, DifferentiableAt ℝ (fun y ↦ S y i j) x :=
     eventually_all.2 fun i ↦ eventually_all.2 fun j ↦
       (isSymbolAtInfinity_fderiv_add_fderiv_transpose hψ i j).eventually_differentiableAt le_rfl
@@ -380,7 +372,7 @@ private theorem isBigO_coordinateFluxIntegrand_pullback_sub {t σ : ℝ}
     (isSymbolAlong_matrix_iff.1 hD i j)).isBigO).congr' ?_ EventuallyEq.rfl
   filter_upwards [hev, hgd, hSd, hDd] with x hx hgx hSx hDx
   rw [coordinateFluxIntegrand_congr_of_eventuallyEq hx,
-    coordinateFluxIntegrand_add (g := g + S) (h := fun z i j ↦ D z i j)
+    coordinateFluxIntegrand_add (g := (fun z i j ↦ g z i j) + S) (h := fun z i j ↦ D z i j)
       (fun i j ↦ (hgx i j).add (hSx i j)) hDx,
     coordinateFluxIntegrand_add hgx hSx]
   ring
@@ -388,22 +380,19 @@ private theorem isBigO_coordinateFluxIntegrand_pullback_sub {t σ : ℝ}
 /-- **The flux under a change of coordinates close to the identity.** Let `g` be metric
 coefficients with `g - δ = O₂(‖x‖ ^ (-t))`, and let `ψ` be a change of coordinates with
 `ψ - id = O₂(‖x‖ ^ σ)`, where `n + σ < t + 3` and `n + 2 σ < 4`. Then the normalized ADM fluxes
-of the pulled-back coefficients `Σₖₗ (Dψ eᵢ)ₖ gₖₗ(ψ x) (Dψ eⱼ)ₗ` and of `g` at radius `r` differ
-by a quantity tending to `0` as `r → ∞`. -/
+of `TauCeti.coordinatePullback ψ g` and of `g` at radius `r` differ by a quantity tending to `0`
+as `r → ∞`. -/
 theorem tendsto_normalizedCoordinateFlux_pullback_sub {t σ : ℝ}
-    (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
+    (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ (g x - 1) i j)
     (hψ : IsSymbolAtInfinity 2 σ fun x ↦ ψ x - x) (hσt : (n : ℝ) + σ < t + 3)
     (hσ : (n : ℝ) + 2 * σ < 4) :
-    Tendsto (fun r ↦ normalizedCoordinateFlux (fun x i j ↦ ∑ k, ∑ l,
-        fderiv ℝ ψ x (EuclideanSpace.single i 1) k * g (ψ x) k l *
-          fderiv ℝ ψ x (EuclideanSpace.single j 1) l) r - normalizedCoordinateFlux g r)
-      atTop (𝓝 0) := by
+    Tendsto (fun r ↦ normalizedCoordinateFlux (coordinatePullback ψ g) r -
+        normalizedCoordinateFlux g r) atTop (𝓝 0) := by
   -- In dimension at most one both fluxes vanish.
   rcases le_or_gt n 1 with hn | hn
-  · simp [normalizedCoordinateFlux_eq_zero_of_le_one hn]
-  set g' : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ := fun x i j ↦ ∑ k, ∑ l,
-    fderiv ℝ ψ x (EuclideanSpace.single i 1) k * g (ψ x) k l *
-      fderiv ℝ ψ x (EuclideanSpace.single j 1) l
+  · refine tendsto_const_nhds.congr fun r ↦ ?_
+    rw [normalizedCoordinateFlux_eq_zero_of_le_one hn (coordinatePullback ψ g) r,
+      normalizedCoordinateFlux_eq_zero_of_le_one hn g r, sub_self]
   have hn2 : (2 : ℝ) ≤ n := by exact_mod_cast hn
   have hE : finrank ℝ (EuclideanSpace ℝ (Fin n)) = n - 1 + 1 := by
     rw [finrank_euclideanSpace_fin]
@@ -422,7 +411,8 @@ theorem tendsto_normalizedCoordinateFlux_pullback_sub {t σ : ℝ}
       (hh : coordinateFluxIntegrand h =O[cobounded _] fun x ↦ ‖x‖ ^ p) :=
     eventually_integrableOn_sphere_of_isBigO_rpow hE
       (measurable_coordinateFluxIntegrand h).aestronglyMeasurable hh
-  have hFg := isBigO_coordinateFluxIntegrand fun i j ↦ ((hg i j).fderiv_of_sub (k := 1)).isBigO
+  have hFg := isBigO_coordinateFluxIntegrand fun i j ↦
+    ((hg i j).fderiv_of_sub (k := 1)).isBigO
   have hFS := isBigO_coordinateFluxIntegrand fun i j ↦
     ((isSymbolAtInfinity_fderiv_add_fderiv_transpose hψ i j).fderiv (k := 0)).isBigO
   have hΦi := eventually_integrableOn_sphere_of_isBigO_rpow hE
@@ -437,25 +427,23 @@ theorem tendsto_normalizedCoordinateFlux_pullback_sub {t σ : ℝ}
   have hS0 := setIntegral_sphere_coordinateFluxIntegrand_fderiv_add_fderiv_transpose_eq_zero
     (ξ := fun y ↦ ψ y - y) (r := r) fun x hx ↦ by
       simpa using hR (show R ≤ ‖x‖ by rw [mem_sphere_zero_iff_norm.1 hx]; exact hRr)
-  have hig' : IntegrableOn (coordinateFluxIntegrand g') (sphere 0 r) μHE[n - 1] :=
+  have hig' : IntegrableOn (coordinateFluxIntegrand (coordinatePullback ψ g))
+      (sphere 0 r) μHE[n - 1] :=
     ((hiΦ.add hig).add hiS).congr_fun (fun x _ ↦ by simp only [Pi.add_apply, Pi.sub_apply]; ring)
       isClosed_sphere.measurableSet
-  rw [normalizedCoordinateFlux_def, normalizedCoordinateFlux_def, ← sub_div,
-    integral_sub (f := fun x ↦ coordinateFluxIntegrand g' x - coordinateFluxIntegrand g x)
-      (hig'.sub hig) hiS, integral_sub hig' hig, hS0, sub_zero]
+  rw [normalizedCoordinateFlux_def (coordinatePullback ψ g), normalizedCoordinateFlux_def g,
+    ← sub_div, integral_sub (f := fun x ↦ coordinateFluxIntegrand (coordinatePullback ψ g) x -
+      coordinateFluxIntegrand g x) (hig'.sub hig) hiS, integral_sub hig' hig, hS0, sub_zero]
 
 /-- **The mass under a change of coordinates close to the identity.** Let `g` be metric
 coefficients with `g - δ = O₂(‖x‖ ^ (-t))`, and let `ψ` be a change of coordinates with
 `ψ - id = O₂(‖x‖ ^ σ)`, where `n + σ < t + 3` and `n + 2 σ < 4`. Then the normalized ADM flux of
-the pulled-back coefficients `Σₖₗ (Dψ eᵢ)ₖ gₖₗ(ψ x) (Dψ eⱼ)ₗ` converges to `m` exactly when that
-of `g` does. -/
+`TauCeti.coordinatePullback ψ g` converges to `m` exactly when that of `g` does. -/
 theorem tendsto_normalizedCoordinateFlux_pullback_iff {t σ : ℝ}
-    (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
+    (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ (g x - 1) i j)
     (hψ : IsSymbolAtInfinity 2 σ fun x ↦ ψ x - x) (hσt : (n : ℝ) + σ < t + 3)
     (hσ : (n : ℝ) + 2 * σ < 4) {m : ℝ} :
-    Tendsto (normalizedCoordinateFlux fun x i j ↦ ∑ k, ∑ l,
-        fderiv ℝ ψ x (EuclideanSpace.single i 1) k * g (ψ x) k l *
-          fderiv ℝ ψ x (EuclideanSpace.single j 1) l) atTop (𝓝 m) ↔
+    Tendsto (normalizedCoordinateFlux (coordinatePullback ψ g)) atTop (𝓝 m) ↔
       Tendsto (normalizedCoordinateFlux g) atTop (𝓝 m) := by
   have h := tendsto_normalizedCoordinateFlux_pullback_sub hg hψ hσt hσ
   exact ⟨fun h' ↦ by simpa using h'.sub h, fun h' ↦ by simpa using h'.add h⟩
@@ -495,14 +483,12 @@ theorem tendsto_normalizedCoordinateFlux_comp_iff_of_isSymbolAtInfinity_sub
   -- coefficients of `φ ∘ ψ` are the coefficients of `φ` pulled back along `ψ`.
   have hlim : Tendsto ψ (cobounded _) (cobounded _) :=
     tendsto_cobounded_of_isLittleO_sub (isLittleO_norm_of_isBigO_norm_rpow hσ1 hψ.isBigO)
-  have hev : ∀ᶠ x in cobounded _, pullbackMetricCoeff I (φ ∘ ψ) x = fun i j ↦ ∑ k, ∑ l,
-      fderiv ℝ ψ x (EuclideanSpace.single i 1) k * pullbackMetricCoeff I φ (ψ x) k l *
-        fderiv ℝ ψ x (EuclideanSpace.single j 1) l := by
+  have hev : ∀ᶠ x in cobounded _,
+      pullbackMetricCoeff I (φ ∘ ψ) x = coordinatePullback ψ (pullbackMetricCoeff I φ) x := by
     filter_upwards [hlim.eventually (isBounded_def.1 (isBounded_closedBall (x := 0) (r := R))),
       hψ.eventually_differentiableAt (by norm_num)] with x hx hd
-    ext i j
-    exact pullbackMetricCoeff_comp_of_differentiableAt (h.mdifferentiableAt hx)
-      (by simpa using hd.add differentiableAt_id) i j
+    exact pullbackMetricCoeff_comp_eq_coordinatePullback (h.mdifferentiableAt hx)
+      (by simpa using hd.add differentiableAt_id)
   obtain ⟨R', -, hR'⟩ := hasBasis_cobounded_norm.eventually_iff.1 hev
   rw [tendsto_congr' (normalizedCoordinateFlux_eventuallyEq_of_eqOn (R := R')
     fun x (hx : R' < ‖x‖) ↦ hR' hx.le)]

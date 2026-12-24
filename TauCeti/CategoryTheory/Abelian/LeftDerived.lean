@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.LeftDerived
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+public import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 public import TauCeti.Algebra.Homology.ShortComplex.Resolution
 public import TauCeti.CategoryTheory.ObjectProperty.Homology
 
@@ -34,7 +35,7 @@ Over a principal ideal domain every module has such a presentation, by a free mo
 kernel, which is again free; applied to the tensor product, this computes `Tor₁` in the Künneth
 and universal coefficient theorems.
 
-The file also records five general facts. The natural transformation `LₙF ⟶ LₙG` induced by
+The file also records six general facts. The natural transformation `LₙF ⟶ LₙG` induced by
 `α : F ⟶ G` is additive in `α` (`CategoryTheory.NatTrans.leftDerived_add`), so that a derived
 functor depending on a parameter through a natural transformation, such as `Tor` in its underived
 variable, is an additive functor of that parameter. In degree zero it is compatible with the
@@ -43,6 +44,8 @@ comparison maps `L₀F ⟶ F` and `L₀G ⟶ G`
 resolution `P` of `X` the comparison `L₀F(X) ⟶ F(X)` sends the class of a degree `0` cycle of
 `F(P)` to its image under `F(P₀ ⟶ X)`
 (`CategoryTheory.ProjectiveResolution.homologyπ_isoLeftDerivedObj_inv_fromLeftDerivedZero_app`).
+If `F` sends the differentials of `P` adjacent to degree `n` to zero, then `LₙF(X) ≅ F(Pₙ)`
+(`CategoryTheory.ProjectiveResolution.leftDerivedObjIsoOfMapDEqZero`).
 An exact additive functor has no positive left derived functors
 (`CategoryTheory.Functor.isZero_leftDerived_succ`). If an additive functor sends projective objects
 into a class closed under subobjects and quotients, for instance a Serre class, all its left
@@ -323,6 +326,29 @@ lemma ProjectiveResolution.homologyπ_isoLeftDerivedObj_inv_fromLeftDerivedZero_
       ((F.mapHomologicalComplex _).obj P.complex).iCycles 0 ≫ F.map (P.π.f 0) := by
   rw [P.fromLeftDerivedZero_eq F, Iso.inv_hom_id_assoc, HomologicalComplex.isoHomologyι_hom,
     HomologicalComplex.homology_π_ι_assoc, pOpcycles_comp_fromLeftDerivedZero']
+
+/-- If an additive functor `F` sends the differentials of a projective resolution `P` of `X` into
+and out of degree `n` to zero, then the `n`-th left derived functor of `F` at `X` is `F(Pₙ)`. -/
+def ProjectiveResolution.leftDerivedObjIsoOfMapDEqZero {X : C} (P : ProjectiveResolution X)
+    (F : C ⥤ D) [F.Additive] (n : ℕ) (h₁ : F.map (P.complex.d (n + 1) n) = 0)
+    (h₂ : F.map (P.complex.d n ((ComplexShape.down ℕ).next n)) = 0) :
+    (F.leftDerived n).obj X ≅ F.obj (P.complex.X n) :=
+  P.isoLeftDerivedObj F n ≪≫
+    (((F.mapHomologicalComplex _).obj P.complex).XIsoHomologyOfDEqZero n
+      (by rwa [ChainComplex.prev]) h₂).symm
+
+/-- `ProjectiveResolution.leftDerivedObjIsoOfMapDEqZero` sends the class of a cycle of `F(P)` to
+that cycle, viewed in `F(Pₙ)`. -/
+@[reassoc]
+lemma ProjectiveResolution.homologyπ_isoLeftDerivedObj_inv_leftDerivedObjIsoOfMapDEqZero_hom
+    {X : C} (P : ProjectiveResolution X) (F : C ⥤ D) [F.Additive] (n : ℕ)
+    (h₁ : F.map (P.complex.d (n + 1) n) = 0)
+    (h₂ : F.map (P.complex.d n ((ComplexShape.down ℕ).next n)) = 0) :
+    ((F.mapHomologicalComplex _).obj P.complex).homologyπ n ≫ (P.isoLeftDerivedObj F n).inv ≫
+        (P.leftDerivedObjIsoOfMapDEqZero F n h₁ h₂).hom =
+      ((F.mapHomologicalComplex _).obj P.complex).iCycles n := by
+  rw [leftDerivedObjIsoOfMapDEqZero, Iso.trans_hom, Iso.inv_hom_id_assoc, Iso.symm_hom,
+    Iso.comp_inv_eq, HomologicalComplex.iCycles_XIsoHomologyOfDEqZero_hom]
 
 /-- An exact additive functor has no positive left derived functors. -/
 theorem Functor.isZero_leftDerived_succ (F : C ⥤ D) [F.Additive] [F.PreservesHomology]

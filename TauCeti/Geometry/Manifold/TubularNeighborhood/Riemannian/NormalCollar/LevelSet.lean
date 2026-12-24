@@ -39,7 +39,7 @@ The tube with a constant radius for a compact level set is
 The tube statement holds for the normal exponential of any two-sided hypersurface
 (`Manifold.IsSmoothEmbedding.exists_partialDiffeomorph_riemannianExpAlong`), and `ν` is a smooth
 unit normal field along `Σ` (`TauCeti.contMDiff_normalize_mgradient_regularLevel`,
-`TauCeti.norm_normalize_mgradient_regularLevel` and
+`TauCeti.IsRegularValue.norm_normalize_mgradient` and
 `TauCeti.normalize_mgradient_regularLevel_mem_orthogonalNormalSpace`). The sign statement
 needs no further shrinking of the tube: `E` is injective there, so a normal geodesic does not return
 to `Σ` inside the tube, while `f` increases along it at `r = 0`.
@@ -148,8 +148,8 @@ theorem norm_mfderiv_riemannianExpAlong_inr_regularLevel {n : ℕ} (hf : ContMDi
           fun q ↦ NormedSpace.normalize (mgradient J f q)) (q, r) (0, (1 : ℝ))‖ = 1 := by
   let := regularLevelChartedSpace (fun x _ ↦ (hf x).of_le (by simp)) hreg hn
   exact (norm_mfderiv_riemannianExpAlong_inr
-    ((contMDiff_normalize_mgradient_regularLevel hf hreg hn).of_le (by simp)) hqr).trans
-      (norm_normalize_mgradient_regularLevel hreg q)
+    ((contMDiff_normalize_mgradient_regularLevel hf hreg hn q).of_le (by simp)) hqr).trans
+      (hreg.norm_normalize_mgradient q.property)
 
 /-- **The Gauss lemma for a regular level set.** For the normal exponential
 `E (q, r) = exp_q (r grad f q / |grad f q|)` of a regular level set `Σ` of `f`, the vector
@@ -169,7 +169,7 @@ theorem inner_mfderiv_riemannianExpAlong_regularLevel_eq_zero {n : ℕ} (hf : Co
             fun q ↦ NormedSpace.normalize (mgradient J f q)) (q, r) (u, (0 : ℝ))⟫_ℝ = 0 := by
   let := regularLevelChartedSpace (fun x _ ↦ (hf x).of_le (by simp)) hreg hn
   have := isManifold_regularLevel (by simp) (fun x _ ↦ hf x) hreg hn
-  have hν := norm_normalize_mgradient_regularLevel hreg
+  have hν (q : {x : N // f x = a}) := hreg.norm_normalize_mgradient q.property
   exact inner_mfderiv_riemannianExpAlong_eq_zero BoundarylessManifold.isInteriorPoint
     ((contMDiff_normalize_mgradient_regularLevel hf hreg hn).of_le (by simp))
     (.of_forall fun q' ↦ (hν q').trans (hν q).symm)
@@ -209,7 +209,7 @@ theorem exists_partialDiffeomorph_riemannianExpAlong_coe_regularLevel {n : ℕ}
       hn).exists_partialDiffeomorph_riemannianExpAlong hdim
       (fun q ↦ NormedSpace.normalize (mgradient J f q))
       (contMDiff_normalize_mgradient_regularLevel hf hreg hn)
-      (fun q ↦ ⟨norm_normalize_mgradient_regularLevel hreg q,
+      (fun q ↦ ⟨hreg.norm_normalize_mgradient q.property,
         normalize_mgradient_regularLevel_mem_orthogonalNormalSpace hf hreg hn q⟩) hO
       (Subtype.range_val.trans_subset hfO)
   refine ⟨ε, c, hε, hsource, fun x hx ↦ hrange ⟨⟨x, hx⟩, rfl⟩, htarget, hdom, hc,

@@ -547,6 +547,14 @@ theorem piIsoPiPi_hom_hom_single (hn : n = g * k) (j : Fin n) (x : D) :
   rw [h, Pi.single_comp_equiv e j x, Pi.curry_single]
   rfl
 
+/-- The coordinate `j` of the image of `y` under the inverse of `piIsoPiPi` is the coordinate
+`j % k` in the group `j / k` of `y`. -/
+@[simp]
+theorem piIsoPiPi_inv_hom_apply (hn : n = g * k) (y : Fin g → Fin k → D) (j : Fin n) :
+    (piIsoPiPi D hn).inv.hom y j = y (Fin.cast hn j).divNat (Fin.cast hn j).modNat := by
+  rw [piIsoPiPi, isoMk_inv_hom]
+  rfl
+
 variable {D}
 
 /-- The direct sum of `g` copies of an isomorphism. -/
@@ -571,6 +579,24 @@ theorem piMapIso_hom_hom_single (R : D ≅ D') (i : Fin g) (x : D) :
       R.hom ≫ piι (fun _ : Fin g => D') i := by
     simp [piMapIso]
   simpa using congrArg (fun f => f.hom x) h
+
+/-- The inverse of `piMapIso g R` applies the inverse of `R` in each coordinate. -/
+@[simp]
+theorem piMapIso_inv_hom_apply (R : D ≅ D') (y : Fin g → D') (i : Fin g) :
+    (piMapIso g R).inv.hom y i = R.inv.hom (y i) := by
+  have h : (piMapIso g R).inv ≫ piπ (fun _ : Fin g => D) i =
+      piπ (fun _ : Fin g => D') i ≫ R.inv := by
+    simp [piMapIso]
+  simpa using congrArg (fun f => f.hom y) h
+
+/-- The inverse of `piMapIso g R` applies the inverse of `R` in each summand. -/
+@[simp]
+theorem piMapIso_inv_hom_single (R : D ≅ D') (i : Fin g) (y : D') :
+    (piMapIso g R).inv.hom (Pi.single i y) = Pi.single i (R.inv.hom y) := by
+  have h : piι (fun _ : Fin g => D') i ≫ (piMapIso g R).inv =
+      R.inv ≫ piι (fun _ : Fin g => D) i := by
+    simp [piMapIso]
+  simpa using congrArg (fun f => f.hom y) h
 
 end Regroup
 

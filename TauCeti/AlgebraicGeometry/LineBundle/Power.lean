@@ -66,6 +66,8 @@ Ported from `roed-math/TauCeti-w2-fresh`, branch
   commute with pullback of line bundles.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_tensorPow`: the class of `L^{⊗n}` is the `n`-th
   power of the class of `L` in the Picard group.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.mk_pow_eq_mk_iff`: a power relation in the
+  Picard group is equivalent to the existence of an isomorphism of line bundles.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.nonempty_tensorPow_obj_iso`: tensor powers of
   isomorphic line bundles are isomorphic, via `TauCeti.tensorPowMapIso`.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.tensorPowTrivialIso X n`: the isomorphism
@@ -269,6 +271,14 @@ lemma mk_objTensorPow (L : InvertibleSheaf X) (n : ℕ) : mk (L.objTensorPow n) 
 end LineBundleClass
 
 namespace InvertibleSheaf
+
+/-- The class of `M` raised to the `n`-th power is the class of `L` exactly when
+the `n`-th tensor power of `M` is isomorphic to `L`. -/
+theorem mk_pow_eq_mk_iff {n : ℕ} (M L : InvertibleSheaf X) :
+    LineBundleClass.mk M ^ n = LineBundleClass.mk L ↔ Nonempty (tensorPow M n ≅ L) := by
+  rw [← LineBundleClass.mk_tensorPow, LineBundleClass.mk_eq_mk_iff]
+  exact ((SheafOfModules.isInvertible X).fullyFaithfulι.isoEquiv
+    (X := tensorPow M n) (Y := L)).symm.nonempty_congr
 
 /-- The underlying sheaves of `L^{⊗n}` and `K^{⊗n}` are isomorphic whenever the underlying sheaves
 of `L` and `K` are. -/
