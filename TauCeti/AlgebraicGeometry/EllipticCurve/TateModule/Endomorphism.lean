@@ -20,8 +20,9 @@ For curves `W₁` and `W₂` over `F` and an extension `K / F`, the morphisms `f
 commute with the Galois actions on `T_ℓ (W₁⁄K)` and `T_ℓ (W₂⁄K)`; instead the action of an
 automorphism `σ` intertwines `T_ℓ f` with `T_ℓ (f^σ)` for the conjugate morphism
 (`TauCeti.Isogeny.Hom.tateModuleMap_galoisConj_comp_tateModuleGaloisRepresentation`). In
-particular `T_ℓ f` commutes with `σ` whenever `σ` fixes `f`, for instance when `f` is defined
-over `F`.
+particular `T_ℓ f` commutes with `σ` whenever `σ` fixes `f`
+(`TauCeti.Isogeny.Hom.tateModuleMap_comp_tateModuleGaloisRepresentation`), for instance when `f` is
+defined over `F`.
 
 ## Main definitions
 
@@ -36,6 +37,8 @@ over `F`.
   is additive and functorial.
 * `TauCeti.Isogeny.Hom.tateModuleMap_galoisConj_comp_tateModuleGaloisRepresentation`:
   `T_ℓ (f^σ) ∘ σ = σ ∘ T_ℓ f` as maps `T_ℓ (W₁⁄K) → T_ℓ (W₂⁄K)`.
+* `TauCeti.Isogeny.Hom.tateModuleMap_comp_tateModuleGaloisRepresentation`: `T_ℓ f ∘ σ = σ ∘ T_ℓ f`
+  when `σ` fixes `f`.
 
 ## References
 
@@ -161,6 +164,14 @@ theorem tateModuleMap_galoisConj_comp_tateModuleGaloisRepresentation
   LinearMap.ext fun x ↦ TateModule.ext fun n ↦ Subtype.ext <| by
     simp only [LinearMap.comp_apply, coe_proj_tateModuleMap,
       coe_proj_tateModuleGaloisRepresentation, pointMap_galoisConj]
+
+/-- **A morphism fixed by an automorphism commutes with it on Tate modules**: if `f^σ = f`, then
+`T_ℓ f ∘ σ = σ ∘ T_ℓ f` as maps `T_ℓ (W₁⁄K) → T_ℓ (W₂⁄K)`. -/
+theorem tateModuleMap_comp_tateModuleGaloisRepresentation
+    {f : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine} {σ : K ≃ₐ[F] K} (hf : f.galoisConj W₁ W₂ σ = f) :
+    f.tateModuleMap ℓ ∘ₗ W₁.tateModuleGaloisRepresentation ℓ σ =
+      W₂.tateModuleGaloisRepresentation ℓ σ ∘ₗ f.tateModuleMap ℓ := by
+  rw [← tateModuleMap_galoisConj_comp_tateModuleGaloisRepresentation, hf]
 
 end Galois
 
