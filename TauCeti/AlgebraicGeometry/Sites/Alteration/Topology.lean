@@ -77,6 +77,44 @@ theorem generate_singleton_mem_alterationTopology (f : Y ⟶ X)
 
 -- The small-family reduction adapts the proof of finiteTypeHTopology_le_iff in
 -- TauCeti.AlgebraicGeometry.Sites.H at 60d20a3f9e61779462285003ca03dae654693043.
+/-- Induction on covering sieves for the alteration topology, starting from decomposed
+étale families indexed in the universe of scheme points and proper
+surjective maximally `P`-finite maps. -/
+@[elab_as_elim]
+theorem alterationTopology_induction {R : Sieve X} (hR : R ∈ S.alterationTopology P X)
+    {motive : ∀ X : S.Alt, Sieve X → Prop}
+    (etale : ∀ (X : S.Alt) {ι : Type u} {U : ι → S.Alt} (f : ∀ i, U i ⟶ X),
+      IsPDecomposedEtaleCovering P (fun i ↦ (f i).hom.left) → motive X (Sieve.ofArrows U f))
+    (proper : ∀ (X Y : S.Alt) (f : Y ⟶ X), IsProper f.hom.left → Surjective f.hom.left →
+      f.hom.left.IsMaximallyPFinite P → motive X (Sieve.generate (Presieve.singleton f)))
+    (top : ∀ X, motive X ⊤)
+    (pullback : ∀ X R, R ∈ S.alterationTopology P X → ∀ (Y : S.Alt) (g : Y ⟶ X),
+      motive X R → motive Y (R.pullback g))
+    (transitive : ∀ X R T, R ∈ S.alterationTopology P X →
+      (∀ ⦃Y : S.Alt⦄ ⦃f : Y ⟶ X⦄, R f → T.pullback f ∈ S.alterationTopology P Y) →
+      motive X R → (∀ ⦃Y : S.Alt⦄ ⦃f : Y ⟶ X⦄, R f → motive Y (T.pullback f)) →
+      motive X T) : motive X R := by
+  rw [alterationTopology, Precoverage.mem_toGrothendieck_iff] at hR
+  induction hR with
+  | of X R h =>
+    rcases h with ⟨het, hlift⟩ | ⟨Y, f, rfl, hp, hs, hd⟩
+    · choose U f hf y hy hdeg using hlift
+      have hcov : IsPDecomposedEtaleCovering P (fun x ↦ (f x).hom.left) :=
+        ⟨fun x ↦ het _ (hf x), fun x ↦ ⟨x, y x, hy x, hdeg x⟩⟩
+      have hle : Sieve.ofArrows U f ≤ Sieve.generate R :=
+        Sieve.generate_mono (Presieve.ofArrows_le_iff.mpr hf)
+      refine transitive X _ _ (ofArrows_mem_alterationTopology f hcov) ?_ (etale X f hcov) ?_
+      · intro Y g hg
+        exact (S.alterationTopology P).covering_of_eq_top
+          ((Sieve.generate R).pullback_eq_top_of_mem (hle g hg))
+      · intro Y g hg
+        rw [(Sieve.generate R).pullback_eq_top_of_mem (hle g hg)]
+        exact top Y
+    · exact proper X Y f hp hs hd
+  | top X => exact top X
+  | pullback X R h Y g ih => exact pullback X R h Y g ih
+  | transitive X R T h ht ih iht => exact transitive X R T h ht ih iht
+
 /-- A topology contains the alteration topology exactly when it covers both kinds of
 generators. It suffices to test small étale families, by choosing one lift per point. -/
 theorem alterationTopology_le_iff (S : Scheme.{u}) (P : Set ℕ)
@@ -94,15 +132,11 @@ theorem alterationTopology_le_iff (S : Scheme.{u}) (P : Set ℕ)
     · intro X Y f hp hs hf
       exact h _ (generate_singleton_mem_alterationTopology f hf)
   · rintro ⟨he, hp⟩
-    unfold alterationTopology
-    rw [Precoverage.toGrothendieck_le_iff_le_toPrecoverage]
     intro X R hR
-    rw [GrothendieckTopology.mem_toPrecoverage_iff]
-    rcases hR with ⟨het, hlift⟩ | ⟨Y, f, rfl, hpr, hs, hd⟩
-    · choose U f hf y hy hdeg using hlift
-      exact J.superset_covering (Sieve.generate_mono (Presieve.ofArrows_le_iff.mpr hf))
-        (he f ⟨fun x ↦ het _ (hf x), fun x ↦ ⟨x, y x, hy x, hdeg x⟩⟩)
-    · exact hp f hpr hs hd
+    exact alterationTopology_induction hR (motive := fun X R ↦ R ∈ J X)
+      (fun _ _ _ f hf ↦ he f hf) (fun _ _ f ↦ hp f) J.top_mem
+      (fun _ _ _ _ g ih ↦ J.pullback_stable g ih)
+      (fun _ _ T _ _ ih iht ↦ J.transitive ih T iht)
 
 /-- Enlarging the allowed set of prime factors makes the topology finer. -/
 theorem alterationTopology_mono (S : Scheme.{u}) {Q : Set ℕ} (h : P ⊆ Q) :
@@ -135,35 +169,6 @@ theorem generate_singleton_mem_alterationTopology_univ (f : Y ⟶ X)
   generate_singleton_mem_alterationTopology f
     ((f.hom.left.isMaximallyPFinite_iff_of_setOf_prime_subset (Set.subset_univ _)).mpr
       fun _ hx ↦ Alt.residueDegree_pos f hx)
-
-/-- Induction on covering sieves for the alteration topology, starting from decomposed
-étale families and proper surjective maximally `P`-finite maps. -/
-@[elab_as_elim]
-theorem alterationTopology_induction {R : Sieve X} (hR : R ∈ S.alterationTopology P X)
-    {motive : ∀ X : S.Alt, Sieve X → Prop}
-    (etale : ∀ (X : S.Alt) {ι : Type (u + 1)} {U : ι → S.Alt} (f : ∀ i, U i ⟶ X),
-      IsPDecomposedEtaleCovering P (fun i ↦ (f i).hom.left) → motive X (Sieve.ofArrows U f))
-    (proper : ∀ (X Y : S.Alt) (f : Y ⟶ X), IsProper f.hom.left → Surjective f.hom.left →
-      f.hom.left.IsMaximallyPFinite P → motive X (Sieve.generate (Presieve.singleton f)))
-    (top : ∀ X, motive X ⊤)
-    (pullback : ∀ X R, R ∈ S.alterationTopology P X → ∀ (Y : S.Alt) (g : Y ⟶ X),
-      motive X R → motive Y (R.pullback g))
-    (transitive : ∀ X R T, R ∈ S.alterationTopology P X →
-      (∀ ⦃Y : S.Alt⦄ ⦃f : Y ⟶ X⦄, R f → T.pullback f ∈ S.alterationTopology P Y) →
-      motive X R → (∀ ⦃Y : S.Alt⦄ ⦃f : Y ⟶ X⦄, R f → motive Y (T.pullback f)) →
-      motive X T) : motive X R := by
-  rw [alterationTopology, Precoverage.mem_toGrothendieck_iff] at hR
-  induction hR with
-  | of X R h =>
-    rcases h with ⟨het, hlift⟩ | ⟨Y, f, rfl, hp, hs, hd⟩
-    · obtain ⟨ι, U, f, rfl⟩ := R.exists_eq_ofArrows
-      refine etale X f ⟨fun i ↦ het _ (.mk i), fun x ↦ ?_⟩
-      obtain ⟨_, _, ⟨i⟩, y, hy, hd⟩ := hlift x
-      exact ⟨i, y, hy, hd⟩
-    · exact proper X Y f hp hs hd
-  | top X => exact top X
-  | pullback X R h Y g ih => exact pullback X R h Y g ih
-  | transitive X R T h ht ih iht => exact transitive X R T h ht ih iht
 
 variable [IsLocallyNoetherian S]
 
