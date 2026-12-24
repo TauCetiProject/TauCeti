@@ -119,15 +119,6 @@ private theorem exists_basis_mfderiv_eq (hx : Injective (mfderiv I J f x))
     ((LinearEquiv.coe_ofEq_apply (range_snd_immersionLift I J hx).symm _).symm.trans
       (congrArg Subtype.val (e.apply_symm_apply (b i))))
 
-variable [IsManifold J 1 N]
-
-/-- The lift is continuous for a `C¹` immersion. -/
-theorem continuous_immersionLift [IsManifold I 1 M]
-    [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
-    (hf : ∀ x, Injective (mfderiv I J f x)) (hC : ContMDiff I J 1 f) :
-    Continuous fun x ↦ immersionLift I J (hf x) :=
-  (hC.starProjection_range_mfderiv (n := 0) (by norm_num) hf).continuous.subtype_mk _
-
 /-- If a field `W` along `f` agrees near `x` with an ambient field `X`, the tangential divergence
 of `X` at the lift is the sum of the diagonal covariant derivatives of `W` along a source basis
 whose image under the differential is orthonormal. -/
@@ -158,9 +149,6 @@ private theorem exists_basis_tangentialDivergence_immersionLift_eq_sum [IsManifo
   -- The lift has base point f x by definition, so both sides use the same tangent space.
   rfl
 
-variable [MeasurableSpace M]
-
-omit [MeasurableSpace M] in
 /-- If an ambient field vanishes along a map near a point where the differential of the map is
 injective, its tangential divergence vanishes on the lifted tangent plane there. -/
 theorem tangentialDivergence_immersionLift_eq_zero_of_eventuallyEq_zero [IsManifold J 2 N]
@@ -183,7 +171,6 @@ theorem tangentialDivergence_immersionLift_eq_zero_of_eventuallyEq_zero [IsManif
   simpa only [CovariantDerivative.alongMap_zero, zero_apply, inner_zero_left,
     Finset.sum_const_zero] using hsum
 
-omit [MeasurableSpace M] in
 /-- If the maps of a family near `t₀` all agree outside a closed set `K`, and an ambient field
 extends the velocity of the family at `t₀` near a point outside `K`, then the tangential divergence
 of the field vanishes on the lifted tangent plane at that point. -/
@@ -197,6 +184,17 @@ theorem tangentialDivergence_immersionLift_eq_zero_of_notMem [IsManifold J 2 N]
   refine tangentialDivergence_immersionLift_eq_zero_of_eventuallyEq_zero I J hx hX ?_
   filter_upwards [hvel, hK.isOpen_compl.mem_nhds hxK] with y hy hyK
   rw [← hy, familyVariationField_eq_zero (hΦK.mono fun t ht ↦ ht y hyK)]
+
+variable [IsManifold J 1 N]
+
+/-- The lift is continuous for a `C¹` immersion. -/
+theorem continuous_immersionLift [IsManifold I 1 M]
+    [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
+    (hf : ∀ x, Injective (mfderiv I J f x)) (hC : ContMDiff I J 1 f) :
+    Continuous fun x ↦ immersionLift I J (hf x) :=
+  (hC.starProjection_range_mfderiv (n := 0) (by norm_num) hf).continuous.subtype_mk _
+
+variable [MeasurableSpace M]
 
 /-- The measure of an immersed sheet with a source measure and a constant natural
 multiplicity `m`: the pushforward of the source measure by the lift, scaled by `m`.
