@@ -55,6 +55,8 @@ The conditional law of the reward of a round given the earlier rounds and its ar
 `TauCeti.Bandit.condDistrib_reward_zero` for round `0` and `TauCeti.Bandit.condDistrib_reward_succ`
 for the later rounds, both for the reward kernel, and the expectations of the
 reward of one round are `TauCeti.Bandit.integral_ite_arm` and `TauCeti.Bandit.integral_arm_reward`.
+When the policy plays a fixed arm `a` in round `0`, the arm and reward of round `0` have the law of
+`(a, x)` with `x` drawn from `ν a` (`TauCeti.Bandit.banditLaw_map_eval_zero_of_first_eq_dirac`).
 
 ## References
 
@@ -109,6 +111,26 @@ instance [MeasurableSpace ι] [Countable ι] [MeasurableSingletonClass ι]
     (ν : ι → ProbabilityMeasure ℝ) (π : Policy ι) : IsProbabilityMeasure (banditLaw ν π) := by
   rw [banditLaw_def]
   infer_instance
+
+/-- If the policy plays `a` in round `0`, the arm and reward of round `0` have the law of the pair
+`(a, x)` with `x` drawn from `ν a`. -/
+theorem banditLaw_map_eval_zero_of_first_eq_dirac [MeasurableSpace ι] [Countable ι]
+    [MeasurableSingletonClass ι] {ν : ι → ProbabilityMeasure ℝ} {π : Policy ι} {a : ι}
+    (hπ : π.first = Measure.dirac a) :
+    (banditLaw ν π).map (fun ω ↦ ω 0) = (ν a : Measure ℝ).map (Prod.mk a) := by
+  rw [banditLaw_def, envLaw_map_eval_zero, hπ, Measure.dirac_compProd, rewardKernel_apply]
+
+/-- If the policy plays `a` in round `0`, a property of the rewards that holds almost surely for
+`ν a` holds almost surely for the reward of round `0`, which is played at `a`. -/
+theorem ae_banditLaw_eval_zero_of_first_eq_dirac [MeasurableSpace ι] [Countable ι]
+    [MeasurableSingletonClass ι] {ν : ι → ProbabilityMeasure ℝ} {π : Policy ι} {a : ι}
+    (hπ : π.first = Measure.dirac a) {p : ℝ → Prop} (hp : ∀ᵐ x ∂(ν a : Measure ℝ), p x) :
+    ∀ᵐ ω ∂banditLaw ν π, (ω 0).1 = a ∧ p (ω 0).2 := by
+  have h : ∀ᵐ q ∂(banditLaw ν π).map (fun ω ↦ ω 0), q.1 = a ∧ p q.2 := by
+    rw [banditLaw_map_eval_zero_of_first_eq_dirac hπ,
+      (measurableEmbedding_prodMk_left a).ae_map_iff]
+    simpa using hp
+  exact ae_of_ae_map (measurable_pi_apply 0).aemeasurable h
 
 /-- The mean reward `∫ x ∂(ν a)` of the arm `a`. It is `0` when `ν a` has no finite mean. -/
 def mean (ν : ι → ProbabilityMeasure ℝ) (a : ι) : ℝ :=
