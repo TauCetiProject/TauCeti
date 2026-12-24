@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 public import TauCeti.AlgebraicGeometry.Modules.SmulImage
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Subscheme
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Basic
 import TauCeti.RingTheory.Flat.Ideal
 
 /-!
