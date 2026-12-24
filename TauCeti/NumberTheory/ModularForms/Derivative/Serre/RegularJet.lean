@@ -21,8 +21,7 @@ For a positive-order scalar equation, the companion operator assembles the succe
 derivative identities and the final monic relation into a homogeneous first-order system.
 The operator is defined for arbitrary scale, drift and scalar equation coefficients.
 
-AI assistance: aided by Muse Spark and Codex. The reused normalized-jet suppliers and the original
-Claude review are credited.
+AI assistance: aided by Muse Spark and Codex, with Claude review assistance.
 
 ## References
 

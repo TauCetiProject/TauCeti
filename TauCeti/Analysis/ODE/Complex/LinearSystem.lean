@@ -447,7 +447,7 @@ theorem analyticAt_of_isUnit_det_solutionMatrix {s : ℕ}
     {vF : Fin s → ℂ → Fin s → ℂ} {U : Set ℂ} {z₀ : ℂ}
     (hU : IsOpen U) (hz₀ : z₀ ∈ U)
     (hodeF : ∀ j z, z ∈ U → HasDerivAt (vF j) (A z (vF j z)) z)
-    (hdet : IsUnit (Matrix.det fun i j ↦ vF j z₀ i)) : AnalyticAt ℂ A z₀ := by
+    (hdet : IsUnit (Matrix.of fun i j ↦ vF j z₀ i).det) : AnalyticAt ℂ A z₀ := by
   let B : ℂ → (Fin s → ℂ) →L[ℂ] Fin s → ℂ := fun z ↦
     ∑ j, solutionColumnOperator j (vF j z)
   have hBode (z : ℂ) (hz : z ∈ U) : HasDerivAt B ((A z).comp (B z)) z := by
@@ -464,7 +464,7 @@ theorem analyticAt_of_isUnit_det_solutionMatrix {s : ℕ}
     (hBode z hz).differentiableAt.differentiableWithinAt
   have hBanalytic : AnalyticAt ℂ B z₀ := hBdiff.analyticAt (hU.mem_nhds hz₀)
   have hBunit : IsUnit (B z₀) := by
-    let Mz : Matrix (Fin s) (Fin s) ℂ := fun i j ↦ vF j z₀ i
+    let Mz : Matrix (Fin s) (Fin s) ℂ := Matrix.of fun i j ↦ vF j z₀ i
     rw [ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap]
     rw [show (B z₀).toLinearMap = Mz.mulVecLin by
       apply LinearMap.ext
@@ -493,11 +493,11 @@ theorem existsUnique_eq_sum_of_isUnit_det_solutionMatrix {s : ℕ}
     (hU : IsOpen U) (hU_conn : IsPreconnected U) (hz₀ : z₀ ∈ U)
     (hode : ∀ z ∈ U, HasDerivAt v (A z (v z)) z)
     (hodeF : ∀ j z, z ∈ U → HasDerivAt (vF j) (A z (vF j z)) z)
-    (hdet : IsUnit (Matrix.det fun i j ↦ vF j z₀ i)) :
+    (hdet : IsUnit (Matrix.of fun i j ↦ vF j z₀ i).det) :
     ∃! c : Fin s → ℂ,
-      (fun i j ↦ vF j z₀ i) *ᵥ c = v z₀ ∧
+      (Matrix.of fun i j ↦ vF j z₀ i) *ᵥ c = v z₀ ∧
         ∀ z ∈ U, v z = ∑ j, c j • vF j z := by
-  let M : Matrix (Fin s) (Fin s) ℂ := fun i j ↦ vF j z₀ i
+  let M : Matrix (Fin s) (Fin s) ℂ := Matrix.of fun i j ↦ vF j z₀ i
   let c : Fin s → ℂ := M⁻¹ *ᵥ v z₀
   let w : ℂ → Fin s → ℂ := fun z ↦ ∑ j, c j • vF j z
   have hc : M *ᵥ c = v z₀ := by
