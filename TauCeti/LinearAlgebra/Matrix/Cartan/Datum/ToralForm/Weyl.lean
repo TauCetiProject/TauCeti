@@ -19,6 +19,7 @@ and there may be infinitely many simple roots.
 ## Main results
 
 * `TauCeti.CartanDatum.ToralForm.form_coreflection`: `B(sᵢ y, sᵢ z) = B(y, z)`.
+* `TauCeti.CartanDatum.ToralForm.form_coreflection_left`: `B(sᵢ y, z) = B(y, sᵢ z)`.
 * `TauCeti.CartanDatum.ToralForm.form_weylGroup`: `B(w y, w z) = B(y, z)` for `w` in the Weyl group.
 -/
 
@@ -41,6 +42,11 @@ theorem form_coreflection (i : ι) (y z : Y) :
   linear_combination (-D.pairing (D.root i) y) * T.symmetrizer_mul_form_coroot i z -
     D.pairing (D.root i) z * T.symmetrizer_mul_form_coroot i y +
     D.pairing (D.root i) y * D.pairing (D.root i) z * T.symmetrizer_mul_form_coroot_self i
+
+/-- The simple reflections of the coweight lattice are self-adjoint for every toral form. -/
+theorem form_coreflection_left (i : ι) (y z : Y) :
+    T.form (D.coreflection i y) z = T.form y (D.coreflection i z) := by
+  rw [← T.form_coreflection i y, D.coreflection_coreflection]
 
 /-- **The Weyl group preserves every toral form.** -/
 @[simp]

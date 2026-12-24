@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Symmetrizer
-import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.ToralForm
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.ToralForm.Weyl
 
 /-!
 # Root lengths of a Cartan datum of finite type
