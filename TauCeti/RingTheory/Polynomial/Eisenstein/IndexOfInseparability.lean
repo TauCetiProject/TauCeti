@@ -282,7 +282,7 @@ theorem indexOfInseparability_X_pow_sub_C {π : R} (hπ : Irreducible π) {n : �
   have hdeg : (X ^ n - C π).natDegree = n := natDegree_X_pow_sub_C π
   refine le_antisymm ?_ (le_indexOfInseparability_iff.mpr fun j' hjj' hj' ↦ ?_)
   · have hat := indexOfInseparabilityAt_factorization
-      (isEisensteinAt_X_pow_sub_C_of_irreducible hπ hn) (hn.trans_eq hdeg.symm)
+      (isEisensteinAt_X_pow_sub_C_of_irreducible hπ n) (hn.trans_eq hdeg.symm)
     rw [hdeg] at hat
     refine (indexOfInseparability_le hj (by rw [hdeg])).trans (le_of_eq ?_)
     rw [hdeg, hat, zero_add]

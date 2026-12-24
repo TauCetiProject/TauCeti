@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import Mathlib.LinearAlgebra.Matrix.SemiringInverse
+import TauCeti.Algebra.Star.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -51,7 +52,8 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
 * `Matrix.mem_unitaryGroupOf_iff`: membership is the equation `star g * A * g = A`, and
   `Matrix.mem_unitaryGroupOf_iff_forall_dotProduct`: membership is preservation of the form,
   `⟨g x, g y⟩ = ⟨x, y⟩`.
-* `Matrix.mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf`: `A * g⁻¹ = star g * A`, and
+* `Matrix.mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf`: `A * g⁻¹ = star g * A`,
+  `Matrix.mul_val_eq_star_val_inv_mul_of_mem_unitaryGroupOf`: `A * g = star g⁻¹ * A`, and
   `Matrix.conjTranspose_mul_mul_mulVec_of_mem_unitaryGroupOf`: `(A g P)ᴴ v = (A P)ᴴ g⁻¹ v`.
 * `Matrix.mul_conjTranspose_val_inv_eq_val_mul_of_mem_unitaryGroupOf`: for `A * A = 1`,
   `A * (g⁻¹)ᴴ = g * A`.
@@ -69,6 +71,9 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
   right multiplication by `unitaryGroupOf B`.
 * `Matrix.map_mem_unitaryGroupOf`: a ring homomorphism commuting with the involutions maps
   `unitaryGroupOf A` into `unitaryGroupOf (A.map f)`.
+* `Matrix.inv_mul_map_mul_mem_unitaryGroupOf`: if `x` and `y` carry the images of the forms `A`
+  and `B` to the same form `C`, and `star a * B * a = A`, then `y⁻¹ * a * x` is in
+  `unitaryGroupOf C`.
 * `Matrix.val_inv_of_mem_unitaryGroupOf`: the inverse of `g` is `A⁻¹ * star g * A`.
 * `Matrix.star_inv_mem_unitaryGroupOf`: for `S * K = 1` over a commutative star semiring,
   `g ∈ unitaryGroupOf S` implies `star g⁻¹ ∈ unitaryGroupOf K`.
@@ -146,13 +151,16 @@ theorem mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf {g : GL n R} (hg : g ∈ u
     _ = star (g : Matrix n n R) * A := by
         rw [Matrix.mul_assoc _ (g : Matrix n n R), Units.mul_inv, Matrix.mul_one]
 
+/-- For an element `g` of `unitaryGroupOf A`, `A * g = star g⁻¹ * A`. -/
+theorem mul_val_eq_star_val_inv_mul_of_mem_unitaryGroupOf {g : GL n R}
+    (hg : g ∈ unitaryGroupOf A) : A * (g : Matrix n n R) = star (↑g⁻¹ : Matrix n n R) * A := by
+  simpa using mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf (inv_mem hg)
+
 /-- For an involution `A` (`A * A = 1`) and an element `g` of `unitaryGroupOf A`,
 `A * (g⁻¹)ᴴ = g * A`. -/
 theorem mul_conjTranspose_val_inv_eq_val_mul_of_mem_unitaryGroupOf (hA : A * A = 1) {g : GL n R}
     (hg : g ∈ unitaryGroupOf A) : A * (↑g⁻¹ : Matrix n n R)ᴴ = (g : Matrix n n R) * A := by
-  -- `A g = (g⁻¹)ᴴ A`, as `g⁻¹ ∈ unitaryGroupOf A`.
-  have h := mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf (inv_mem hg)
-  rw [inv_inv] at h
+  have h := mul_val_eq_star_val_inv_mul_of_mem_unitaryGroupOf hg
   rw [← star_eq_conjTranspose, ← Matrix.mul_one (A * _), ← hA, ← Matrix.mul_assoc,
     Matrix.mul_assoc A, ← h, ← Matrix.mul_assoc, hA, Matrix.one_mul]
 
@@ -196,6 +204,15 @@ theorem unitaryGroupOf.conjTranspose_mul_mul_mul_cancel (g : unitaryGroupOf A) {
     ((g : GL n R) : Matrix n n R)ᴴ * (A * (((g : GL n R) : Matrix n n R) * X)) = A * X := by
   rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, Matrix.mul_assoc _ A,
     unitaryGroupOf.conjTranspose_mul_mul_cancel]
+
+/-- An element `g` of `unitaryGroupOf A` preserves the Gram matrix of any family `X` for `A`:
+`(g X)ᴴ A (g X) = Xᴴ A X`. -/
+theorem unitaryGroupOf.conjTranspose_mul_mul_mul_self (g : unitaryGroupOf A) {m : Type*}
+    (X : Matrix n m R) :
+    (((g : GL n R) : Matrix n n R) * X)ᴴ * A * (((g : GL n R) : Matrix n n R) * X) =
+      Xᴴ * A * X := by
+  rw [conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_assoc,
+    unitaryGroupOf.conjTranspose_mul_mul_mul_cancel, ← Matrix.mul_assoc]
 
 /-- **The unitary group of the identity form is the unitary subgroup** of `GL n R`: both consist
 of the invertible matrices `g` with `star g * g = 1`, which for an invertible `g` also gives
@@ -367,6 +384,24 @@ theorem map_mem_unitaryGroupOf {S : Type*} [CommRing S] [StarRing S] {f : R →+
   have h := congrArg (fun M ↦ M.map f) (mem_unitaryGroupOf_iff.1 hg)
   simp only [Matrix.map_mul, star_eq_conjTranspose, conjTranspose_map f hf] at h
   rw [mem_unitaryGroupOf_iff, GeneralLinearGroup.val_map_apply, star_eq_conjTranspose, h]
+
+/-- If `x` and `y` carry the images under `f` of the forms `A` and `B` to the same form `C`, and `a`
+satisfies `star a * B * a = A`, then `y⁻¹ * a * x` preserves the form `C`. -/
+theorem inv_mul_map_mul_mem_unitaryGroupOf {S : Type*} [CommRing S] [StarRing S] {f : R →+* S}
+    (hf : ∀ r, f (star r) = star (f r)) {x y : GL n S} {a : GL n R} {B : Matrix n n R}
+    {C : Matrix n n S} (hx : star (x : Matrix n n S) * A.map f * x = C)
+    (hy : star (y : Matrix n n S) * B.map f * y = C)
+    (ha : star (a : Matrix n n R) * B * a = A) :
+    y⁻¹ * GeneralLinearGroup.map f a * x ∈ unitaryGroupOf C := by
+  have hax : star (↑(GeneralLinearGroup.map f a * x) : Matrix n n S) * B.map f *
+      (↑(GeneralLinearGroup.map f a * x) : Matrix n n S) = C := by
+    rw [← hx, ← ha, star_eq_conjTranspose (a : Matrix n n R), ← conjTranspose_map_mul_mul hf]
+    simp only [Units.val_mul, GeneralLinearGroup.val_map_apply, star_eq_conjTranspose,
+      conjTranspose_mul, Matrix.mul_assoc]
+  -- `y⁻¹ a x` is the conjugate by `y` of the isometry `a x y⁻¹` of the form `B`.
+  have h := inv_mul_mul_mem_unitaryGroupOf hy
+    (mem_unitaryGroupOf_iff.mpr (Units.star_mul_inv_mul_eq_of_star_mul_mul_eq hax hy))
+  simpa only [mul_assoc, inv_mul_cancel, mul_one] using h
 
 namespace unitaryGroupOf
 

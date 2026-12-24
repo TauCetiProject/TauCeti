@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Dual
 import TauCeti.AlgebraicGeometry.IdealSheaf.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Section
-import TauCeti.AlgebraicGeometry.IdealSheaf.TensorSequence
+import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Sequence
 
 /-!
 # Subtracting a rational point from an invertible sheaf

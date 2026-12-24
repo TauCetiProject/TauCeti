@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Finsupp.Span
 import Mathlib.LinearAlgebra.Quotient.Pi
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import Mathlib.RingTheory.Finiteness.Ideal
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RingTheory.AdicCompletion.Exactness
 import TauCeti.RingTheory.Ideal.Operations
@@ -82,9 +83,8 @@ theorem length_quotient_smul_eq_length_quotient_smul_top_add (I : Ideal A) (N : 
 theorem length_quotient_smul_top_congr {N : Type*} [AddCommGroup N] [Module A N] (e : M ≃ₗ[A] N)
     (I : Ideal A) :
     Module.length A (M ⧸ I • (⊤ : Submodule A M)) =
-      Module.length A (N ⧸ I • (⊤ : Submodule A N)) := by
-  refine (Submodule.Quotient.equiv _ _ e ?_).length_eq
-  rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range]
+      Module.length A (N ⧸ I • (⊤ : Submodule A N)) :=
+  (e.quotientSMulTopCongr I).length_eq
 
 end Ring
 

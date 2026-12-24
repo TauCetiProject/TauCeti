@@ -44,6 +44,7 @@ A numbering `e : D ≃ Fin n` of the darts turns a map into a permutation triple
 * `TauCeti.CombinatorialMap`: a map on a type of darts, with `facePerm`, the cell types `Vertex`,
   `Edge`, `Face`, the projections `vertexOf`, `edgeOf`, `faceOf`, the counts `vertexCount`,
   `edgeCount`, `faceCount` and the degrees `vertexDegree`, `faceDegree`.
+* `TauCeti.CombinatorialMap.ofFacePerm`: the map with a given face permutation and edge involution.
 * `TauCeti.CombinatorialMap.multigraph`: the underlying multigraph on the vertices and edges.
 * `TauCeti.CombinatorialMap.toPermutationTriple`: the permutation triple of a map through a
   numbering of its darts, and `TauCeti.CombinatorialMap.equivMapTriple`, the equivalence between
@@ -51,6 +52,7 @@ A numbering `e : D ≃ Fin n` of the darts turns a map into a permutation triple
 
 ## Main statements
 
+* `TauCeti.CombinatorialMap.ext_facePerm`: a map is determined by `φ` and `α`.
 * `TauCeti.CombinatorialMap.two_mul_edgeCount`: every edge has two darts.
 * `TauCeti.CombinatorialMap.sum_vertexDegree`, `TauCeti.CombinatorialMap.sum_faceDegree`: the
   vertex degrees and the face degrees both sum to the number of darts.
@@ -121,6 +123,19 @@ theorem isPerfectMatching_α : IsPerfectMatching M.α :=
 @[simp]
 theorem α_α (d : D) : M.α (M.α d) = d := M.α_involutive d
 
+/-- The edge involution is its own inverse. -/
+@[simp]
+theorem α_symm : M.α.symm = M.α := M.α_involutive.symm_eq_self_of_involutive
+
+/-- The edge involution is its own inverse in the group of permutations of the darts. -/
+@[simp]
+theorem α_inv : M.α⁻¹ = M.α := by rw [Perm.inv_def, α_symm]
+
+/-- There are finitely many maps on a finite type of darts. -/
+instance [Finite D] : Finite (CombinatorialMap D) :=
+  Finite.of_injective (fun M ↦ (M.σ, M.α)) fun _ _ h ↦
+    CombinatorialMap.ext (congrArg Prod.fst h) (congrArg Prod.snd h)
+
 /-! ### Faces and cells -/
 
 /-- The face permutation `φ = σ * α`: from `d`, cross the edge of `d`, then turn around the
@@ -133,6 +148,43 @@ theorem facePerm_def : M.facePerm = M.σ * M.α := (rfl)
 /-- The face permutation sends `d` to `σ (α d)`. -/
 @[simp]
 theorem facePerm_apply (d : D) : M.facePerm d = M.σ (M.α d) := (rfl)
+
+/-- The rotation is the product `φ * α` of the face permutation and the edge involution. -/
+@[simp]
+theorem facePerm_mul_α : M.facePerm * M.α = M.σ := by
+  ext d
+  simp
+
+variable {M} in
+/-- A map is determined by its face permutation and its edge involution. -/
+theorem ext_facePerm {M' : CombinatorialMap D} (hφ : M.facePerm = M'.facePerm)
+    (hα : M.α = M'.α) : M = M' :=
+  CombinatorialMap.ext (by rw [← M.facePerm_mul_α, hφ, hα, M'.facePerm_mul_α]) hα
+
+/-- The map with face permutation `φ` and edge involution `α`, for a perfect matching `α` of the
+darts: its rotation is `φ * α`. -/
+def ofFacePerm (φ α : Perm D) (hα : IsPerfectMatching α) : CombinatorialMap D where
+  σ := φ * α
+  α := α
+  α_involutive := hα.involutive
+  α_free := (isPerfectMatching_iff.1 hα).2
+
+/-- The rotation of the map with face permutation `φ` and edge involution `α` is `φ * α`. -/
+@[simp]
+theorem ofFacePerm_σ (φ : Perm D) {α : Perm D} (hα : IsPerfectMatching α) :
+    (ofFacePerm φ α hα).σ = φ * α := (rfl)
+
+/-- The edge involution of the map with face permutation `φ` and edge involution `α` is `α`. -/
+@[simp]
+theorem ofFacePerm_α (φ : Perm D) {α : Perm D} (hα : IsPerfectMatching α) :
+    (ofFacePerm φ α hα).α = α := (rfl)
+
+/-- The face permutation of the map with face permutation `φ` and edge involution `α` is `φ`. -/
+@[simp]
+theorem facePerm_ofFacePerm (φ : Perm D) {α : Perm D} (hα : IsPerfectMatching α) :
+    (ofFacePerm φ α hα).facePerm = φ := by
+  ext d
+  simp [hα.involutive d]
 
 /-- The vertices: the cycles of the rotation `σ`, fixed points included. -/
 abbrev Vertex : Type _ := Quotient (Perm.SameCycle.setoid M.σ)
@@ -151,6 +203,15 @@ def edgeOf (d : D) : M.Edge := Quotient.mk _ d
 
 /-- The face in which a dart lies. -/
 def faceOf (d : D) : M.Face := Quotient.mk _ d
+
+/-- The vertex of a dart is its class in the quotient by the cycles of the rotation. -/
+theorem vertexOf_def (d : D) : M.vertexOf d = Quotient.mk _ d := (rfl)
+
+/-- The edge of a dart is its class in the quotient by the cycles of the edge involution. -/
+theorem edgeOf_def (d : D) : M.edgeOf d = Quotient.mk _ d := (rfl)
+
+/-- The face of a dart is its class in the quotient by the cycles of the face permutation. -/
+theorem faceOf_def (d : D) : M.faceOf d = Quotient.mk _ d := (rfl)
 
 /-- Two darts start at the same vertex iff they lie in one cycle of the rotation. -/
 theorem vertexOf_eq_vertexOf_iff {d d' : D} :
@@ -259,10 +320,23 @@ infinite. -/
 theorem natCard_face : Nat.card M.Face = M.faceCount := by
   rw [faceCount_def, orbitCount_def]
 
+/-- A map with at least one dart and finitely many faces has at least one face. -/
+theorem faceCount_pos [Nonempty D] [Finite M.Face] : 0 < M.faceCount := by
+  have : Nonempty M.Face := .map M.faceOf inferInstance
+  rw [← M.natCard_face]
+  exact Nat.card_pos
+
 /-- **Every edge has two darts.** If `D` is infinite, then both sides are `0`. -/
 theorem two_mul_edgeCount : 2 * M.edgeCount = Nat.card D := by
   rw [edgeCount_def]
   exact M.isPerfectMatching_α.two_mul_orbitCount
+
+/-- A map on `2 * n` darts has `n` edges. -/
+@[simp]
+theorem edgeCount_fin {n : ℕ} (M : CombinatorialMap (Fin (2 * n))) : M.edgeCount = n := by
+  have := M.two_mul_edgeCount
+  rw [Nat.card_fin] at this
+  omega
 
 /-- The degree of the vertex of a dart: the length of its cycle under `σ`. It is `0` when this
 cycle is infinite. -/

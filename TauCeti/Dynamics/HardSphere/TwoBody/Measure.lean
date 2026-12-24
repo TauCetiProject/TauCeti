@@ -22,7 +22,8 @@ into itself (`TauCeti.HardSphere.mapsTo_twoBodyMap`) and preserves every additiv
 incoming contact states `{‖a‖ = ε, ⟪a, u⟫ < 0}` (`TauCeti.HardSphere.injOn_twoBodyMap`), its image
 contains every state off the sphere `‖a‖ = ε` (`TauCeti.HardSphere.surjOn_twoBodyMap`), and it
 preserves the measure of every set of states off the sphere, measurable or not
-(`TauCeti.HardSphere.addHaar_image_twoBodyMap`).
+(`TauCeti.HardSphere.addHaar_image_twoBodyMap`). The image of a measurable set of states on which it
+is injective is measurable (`TauCeti.HardSphere.measurableSet_image_twoBodyMap`).
 
 The proof has two halves.
 
@@ -181,6 +182,15 @@ theorem measurable_twoBodyMap (ε s : ℝ) :
   exact Measurable.piecewise (measurableSet_hasCollisionBy (E := E) ε s)
     ((hC.fst.add (measurable_const.smul hC.snd)).prodMk hC.snd)
     ((measurable_fst.add (measurable_const.smul measurable_snd)).prodMk measurable_snd)
+
+/-- **The two-body map sends measurable sets of injectivity to measurable sets.** For a diameter
+`0 ≤ ε` and a time `s`, the image under the two-body map of a measurable set of states with
+`ε ≤ ‖a‖`, avoiding the incoming contact states `{‖a‖ = ε, ⟪a, u⟫ < 0}`, is measurable. -/
+theorem measurableSet_image_twoBodyMap {ε s : ℝ} (hε : 0 ≤ ε) {A : Set (E × E)}
+    (hA : MeasurableSet A)
+    (hAε : A ⊆ {p | ε ≤ ‖p.1‖} \ {p | ‖p.1‖ = ε ∧ ⟪p.1, p.2⟫_ℝ < 0}) :
+    MeasurableSet ((fun p : E × E ↦ twoBodyMap ε s p.1 p.2) '' A) :=
+  hA.image_of_measurable_injOn (measurable_twoBodyMap ε s) ((injOn_twoBodyMap hε).mono hAε)
 
 end Measurability
 

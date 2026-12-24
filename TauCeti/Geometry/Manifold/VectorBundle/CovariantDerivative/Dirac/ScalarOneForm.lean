@@ -79,7 +79,8 @@ remains, and for every compactly supported smooth section `σ`
 
 (`IsMetricCompatible.integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq`, in the
 namespace `CovariantDerivative`), where `D'` and `B'_T` are the Dirac and transverse Dirac
-operators of `∇'`.
+operators of `∇'`. The energy identities only need `J` to be parallel along the section `σ`, not to
+be a parallel field.
 
 For the spinor bundle of a `Spinᶜ` structure on `S¹ × Y`, changing the connection on the
 determinant line by an imaginary one-form `i b` changes the spin connection by the twist with
@@ -346,10 +347,10 @@ namespace IsMetricCompatible
 metric connection compatible with a smooth Clifford multiplication `c` by skew-adjoint
 endomorphisms satisfying the Clifford relation `c(v) c(v) = -⟪v, v⟫`, and with the Levi-Civita
 connection. Let `J` be a smooth field of skew-adjoint endomorphisms commuting with Clifford
-multiplication and parallel for `∇`, let `θ` be a smooth real one-form, and let `T` be a parallel
-unit vector field completed to an orthonormal frame by smooth fields `e₁, …, eₖ` commuting with
-`T`. Then the Dirac operator `D'` and the transverse Dirac operator `B'_T` of `∇' = ∇ + θ ⊗ J`
-satisfy, for every compactly supported smooth section `σ`,
+multiplication, let `θ` be a smooth real one-form, and let `T` be a parallel unit vector field
+completed to an orthonormal frame by smooth fields `e₁, …, eₖ` commuting with `T`. Let `σ` be a
+compactly supported smooth section along which `J` is parallel. Then the Dirac operator `D'` and the
+transverse Dirac operator `B'_T` of `∇' = ∇ + θ ⊗ J` satisfy
 
 `∫ ‖D' σ‖² dV = ∫ ‖∇'_T σ‖² dV + ∫ ‖B'_T σ‖² dV`
 `    + ∫ ⟪σ, c(T) (∑ᵢ c(eᵢ) R^∇(T, eᵢ) σ + c(∑ᵢ dθ(T, eᵢ) eᵢ) J σ)⟫ dV`
@@ -369,15 +370,13 @@ theorem integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq_sum (θ : 
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (J x)))
     (hJskew : ∀ x (s t : V x), ⟪J x s, t⟫ = -⟪s, J x t⟫)
     (hJc : ∀ x (v : TangentSpace I x) (s : V x), J x (c x v s) = c x v (J x s))
-    (hJpar : ∀ τ : Π y : M, V y, CMDiff ∞ (T% τ) →
-      ∀ x v, cov (fun y ↦ J y (τ y)) x v = J x (cov τ x v))
+    {σ : Π y : M, V y} (hJpar : ∀ x v, cov (fun y ↦ J y (σ y)) x v = J x (cov σ x v))
     (hTs : CMDiff ∞ (T% T)) (hTpar : ∀ x, leviCivitaConnection I M T x = 0)
-    (hT1 : ∀ x, ‖T x‖ = 1) {ι : Type*} [Fintype ι] (e : ι → Π y : M, TangentSpace I y)
-    (he : ∀ i, CMDiff ∞ (T% (e i)))
+    {ι : Type*} [Fintype ι] (e : ι → Π y : M, TangentSpace I y) (he : ∀ i, CMDiff ∞ (T% (e i)))
     (hframe : ∀ x, ∃ b : OrthonormalBasis (Option ι) ℝ (TangentSpace I x),
       b none = T x ∧ ∀ i, b (some i) = e i x)
     (hbr : ∀ i x, VectorField.mlieBracket I T (e i) x = 0)
-    {σ : Π y : M, V y} (hσ : CMDiff ∞ (T% σ)) (hσc : IsCompact (closure {x | σ x ≠ 0})) :
+    (hσ : CMDiff ∞ (T% σ)) (hσc : IsCompact (closure {x | σ x ≠ 0})) :
     ∫ x, ‖(cov.addOneForm (smulRightOneForm θ J)).diracOperator c σ x‖ ^ 2
         ∂riemannianVolume I M =
       ∫ x, ‖cov.addOneForm (smulRightOneForm θ J) σ x (T x)‖ ^ 2 ∂riemannianVolume I M +
@@ -390,7 +389,7 @@ theorem integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq_sum (θ : 
     (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
   rw [integral_norm_diracOperator_sq_eq_sum_curvatureOperator hc hskew
     (fun Y τ hY hτ x u ↦ addOneForm_smulRightOneForm_clifford_apply θ (hJc x) (hcomp Y τ hY hτ x u))
-    (hcov.addOneForm_smulRightOneForm θ hJskew) hcl hTs hTpar hT1 e he hframe hbr hσ hσc]
+    (hcov.addOneForm_smulRightOneForm θ hJskew) hcl hTs hTpar e he hframe hbr hσ hσc]
   congr 1
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   have hσ' : CMDiff (∞ + 1) (T% σ) := by simpa using hσ
@@ -399,7 +398,7 @@ theorem integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq_sum (θ : 
     (hTs.mdifferentiableAt (by simp)) (fun i ↦ (he i).mdifferentiableAt (by simp))
     ((cov.contMDiff_apply hTs hσ').mdifferentiableAt (by simp))
     (fun i ↦ (cov.contMDiff_apply (he i) hσ').mdifferentiableAt (by simp))
-    ((hJs.clm_bundle_apply hσ).mdifferentiableAt (by simp)) (hJpar σ hσ x)]
+    ((hJs.clm_bundle_apply hσ).mdifferentiableAt (by simp)) (hJpar x)]
 
 /-- **The energy identity of a Dirac operator twisted by a scalar one-form, on a product.** Under
 the hypotheses of
@@ -423,15 +422,13 @@ theorem integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq (θ : Smoo
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (J x)))
     (hJskew : ∀ x (s t : V x), ⟪J x s, t⟫ = -⟪s, J x t⟫)
     (hJc : ∀ x (v : TangentSpace I x) (s : V x), J x (c x v s) = c x v (J x s))
-    (hJpar : ∀ τ : Π y : M, V y, CMDiff ∞ (T% τ) →
-      ∀ x v, cov (fun y ↦ J y (τ y)) x v = J x (cov τ x v))
+    {σ : Π y : M, V y} (hJpar : ∀ x v, cov (fun y ↦ J y (σ y)) x v = J x (cov σ x v))
     (hTs : CMDiff ∞ (T% T)) (hTpar : ∀ x, leviCivitaConnection I M T x = 0)
-    (hT1 : ∀ x, ‖T x‖ = 1) {ι : Type*} [Fintype ι] (e : ι → Π y : M, TangentSpace I y)
-    (he : ∀ i, CMDiff ∞ (T% (e i)))
+    {ι : Type*} [Fintype ι] (e : ι → Π y : M, TangentSpace I y) (he : ∀ i, CMDiff ∞ (T% (e i)))
     (hframe : ∀ x, ∃ b : OrthonormalBasis (Option ι) ℝ (TangentSpace I x),
       b none = T x ∧ ∀ i, b (some i) = e i x)
     (hbr : ∀ i x, VectorField.mlieBracket I T (e i) x = 0)
-    {σ : Π y : M, V y} (hσ : CMDiff ∞ (T% σ)) (hσc : IsCompact (closure {x | σ x ≠ 0}))
+    (hσ : CMDiff ∞ (T% σ)) (hσc : IsCompact (closure {x | σ x ≠ 0}))
     (hR : ∀ i x, curvatureOperator cov T (e i) σ x = 0) :
     ∫ x, ‖(cov.addOneForm (smulRightOneForm θ J)).diracOperator c σ x‖ ^ 2
         ∂riemannianVolume I M =
@@ -441,7 +438,7 @@ theorem integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq (θ : Smoo
           ∫ x, ⟪σ x, c x (T x) (c x (∑ i, mextDeriv θ.val x ![T x, e i x] • e i x)
             (J x (σ x)))⟫ ∂riemannianVolume I M := by
   rw [integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq_sum θ hc hskew hcomp hcov hcl
-    hJs hJskew hJc hJpar hTs hTpar hT1 e he hframe hbr hσ hσc]
+    hJs hJskew hJc hJpar hTs hTpar e he hframe hbr hσ hσc]
   simp only [hR, map_zero, Finset.sum_const_zero, zero_add]
 
 end IsMetricCompatible

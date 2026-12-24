@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovProkhorov
+import TauCeti.MeasureTheory.MeasurableSpace.Sum
+import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric.Dirac
 
 /-!
 # The Gromov–Hausdorff–Prokhorov cost of a metric coupling
@@ -23,6 +25,8 @@ Lévy–Prokhorov edistance between the two pushed measures, both computed for t
 sum; Miermont takes the maximum, within a factor `2`. Points outside the supports of the measures
 count through the Hausdorff term.
 
+* For Dirac measures, the measure term is the cross distance of the two atoms truncated at one
+  (`TauCeti.ghpCost_dirac_dirac`).
 * Between pseudometric spaces, a coupling of finite cost has only finite cross distances
   (`TauCeti.IsMetricCoupling.ne_top_of_ghpCost_ne_top`).
 * The Hausdorff term of a composite coupling is at most the sum of those for the two couplings
@@ -38,6 +42,10 @@ count through the Hausdorff term.
 * Exchanging the two spaces does not change the cost (`TauCeti.ghpCost_swap`), and placing two
   nonempty spaces with measures of equal mass at a constant distance `c`, at least half of each
   diameter, costs at most `2 * c` (`TauCeti.ghpCost_isMetricCoupling_const_le`).
+* An isometric bijection pushing one measure to the other induces a coupling of cost `0`
+  (`IsometryEquiv.ghpCost_eq_zero`), and gluing two spaces with unit point masses at the two atoms
+  costs the larger of the two radii about the atoms
+  (`TauCeti.ghpCost_isMetricCoupling_edist_add_edist_dirac`).
 * Gluing two couplings along a middle space whose open sets are measurable has cost at most the
   sum of their costs (`TauCeti.ghpCost_comp_le`).
 
@@ -94,6 +102,18 @@ theorem ghpCost_def [PseudoEMetricSpace X] [MeasurableSpace X] [PseudoEMetricSpa
       hausdorffEDist (range (Sum.inl : X → X ⊕ Y)) (range Sum.inr) +
         levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr) :=
   (rfl)
+
+/-- For Dirac laws the measure term in a metric coupling is the cross distance of the two
+atoms truncated at one. -/
+theorem ghpCost_dirac_dirac [PseudoEMetricSpace X] [MeasurableSpace X] [MeasurableSingletonClass X]
+    [PseudoEMetricSpace Y] [MeasurableSpace Y] [MeasurableSingletonClass Y] {f : X → Y → ℝ≥0∞}
+    (hf : IsMetricCoupling f) (x : X) (y : Y) :
+    ghpCost hf (Measure.dirac x) (Measure.dirac y) =
+      letI := hf.pseudoEMetricSpace
+      hausdorffEDist (range (Sum.inl : X → X ⊕ Y)) (range Sum.inr) + min (f x y) 1 := by
+  let := hf.pseudoEMetricSpace
+  rw [ghpCost_def, Measure.map_dirac, Measure.map_dirac, levyProkhorovEDist_dirac_dirac,
+    hf.pseudoEMetricSpace_edist_inl_inr]
 
 /-- **A coupling of finite cost has finite cross distances.** Between pseudometric spaces, a
 finite cost forces a finite Hausdorff term, hence a finite cross distance from each point of `X`,
@@ -168,6 +188,47 @@ theorem ghpCost_isMetricCoupling_const_le [PseudoEMetricSpace X] [MeasurableSpac
     refine (measure_mono (subset_univ C)).trans
       (h.symm.trans_le ((measure_mono ?_).trans le_self_add))
     exact fun _ _ ↦ ⟨y, hy, hδ⟩
+
+/-- **A measure-preserving isometry of the whole carriers has cost zero**: an isometric bijection
+`e` of `X` onto `Y` pushing `μ` to `ν` places each `x` on top of `e x`. The σ-algebras need not
+contain the open sets. -/
+theorem _root_.IsometryEquiv.ghpCost_eq_zero [PseudoEMetricSpace X] [MeasurableSpace X]
+    [PseudoEMetricSpace Y] [MeasurableSpace Y] (e : X ≃ᵢ Y) {μ : Measure X} {ν : Measure Y}
+    (he : MeasurePreserving e μ ν) :
+    ghpCost (IsMetricCoupling.of_isometry e.isometry isometry_id) μ ν = 0 := by
+  have hf := IsMetricCoupling.of_isometry e.isometry (isometry_id (X := Y))
+  let := hf.pseudoEMetricSpace
+  have hLP : levyProkhorovEDist (μ.map (Sum.inl : X → X ⊕ Y)) (ν.map Sum.inr) = 0 := by
+    rw [← he.map_eq, Measure.map_map measurable_inr he.measurable]
+    exact nonpos_iff_eq_zero.1 <| μ.levyProkhorovEDist_map_le_of_edist_le
+      measurable_inl.aemeasurable (measurable_inr.comp he.measurable).aemeasurable
+      (.of_forall fun x ↦ by simp)
+  rw [ghpCost_def, hLP, add_zero, IsMetricCoupling.hausdorffEDist_range_inl_inr,
+    ← hausdorffEDist_range_eq_max, e.surjective.range_eq, range_id, hausdorffEDist_self]
+
+/-- **Gluing two point masses at their atoms.** When `X` and `Y` carry unit masses at `x₀` and
+`y₀` and are glued at these two points, the Lévy–Prokhorov term vanishes and the cost is the larger
+of the radii of `X` about `x₀` and of `Y` about `y₀`. -/
+@[simp]
+theorem ghpCost_isMetricCoupling_edist_add_edist_dirac [PseudoEMetricSpace X] [MeasurableSpace X]
+    [PseudoEMetricSpace Y] [MeasurableSpace Y] (x₀ : X) (y₀ : Y) :
+    ghpCost (isMetricCoupling_edist_add_edist x₀ y₀) (.dirac x₀) (.dirac y₀) =
+      max (⨆ x, edist x₀ x) (⨆ y, edist y₀ y) := by
+  have hf := isMetricCoupling_edist_add_edist x₀ y₀
+  let := hf.pseudoEMetricSpace
+  have hLP : levyProkhorovEDist ((Measure.dirac x₀).map (Sum.inl : X → X ⊕ Y))
+      ((Measure.dirac y₀).map Sum.inr) = 0 := by
+    rw [Measure.map_dirac' measurable_inl, Measure.map_dirac' measurable_inr]
+    -- Both point masses are images of the unit mass on a point.
+    simpa using (Measure.dirac ()).levyProkhorovEDist_map_le_of_edist_le
+      (F := fun _ ↦ (Sum.inl x₀ : X ⊕ Y)) (G := fun _ ↦ .inr y₀) (δ := 0)
+      measurable_const.aemeasurable measurable_const.aemeasurable (.of_forall fun _ ↦ by simp)
+  have hX (x : X) : ⨅ y, edist x₀ x + edist y₀ y = edist x₀ x :=
+    le_antisymm (iInf_le_of_le y₀ (by simp)) (le_iInf fun _ ↦ le_self_add)
+  have hY (y : Y) : ⨅ x, edist x₀ x + edist y₀ y = edist y₀ y :=
+    le_antisymm (iInf_le_of_le x₀ (by simp)) (le_iInf fun _ ↦ le_add_self)
+  rw [ghpCost_def, hLP, add_zero, IsMetricCoupling.hausdorffEDist_range_inl_inr]
+  simp only [hX, hY]
 
 /-- Gluing two metric couplings along a middle space whose open sets are measurable has
 Gromov–Hausdorff–Prokhorov cost at most the sum of their costs

@@ -11,7 +11,8 @@ public import TauCeti.Algebra.Lie.Submodule.LocallyFinite
 -- Non-public: `LieSubmodule.inf_iSup_weightSpace` and the weight-space transport lemmas, used only
 -- in the closure proofs.
 import TauCeti.Algebra.Lie.Weights.Basic
--- Non-public: finite generation of Lie submodules, used only in the closure under submodules.
+-- Non-public: finite generation of Lie submodules and the ascending chain condition, used only in
+-- the closure under submodules and in `TauCeti.IsCategoryO.wellFoundedGT`.
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Noetherian.Basic
 
 /-!
@@ -50,6 +51,7 @@ by Orlik and Strauch; its first objects, the Verma modules and their quotients, 
   (`LieModuleHom.exists_finset_lieSpan_eq_top_of_injective`), and the weight decomposition does
   because a Lie submodule meets the sum of the weight spaces in the sum of its own
   (`LieSubmodule.inf_iSup_weightSpace`).
+* `TauCeti.IsCategoryO.wellFoundedGT`: objects of `O` are Noetherian.
 * `TauCeti.IsCategoryO.of_iSup_range_eq_top`: a module that is the sum of the images of finitely
   many modules of `O` lies in `O`.
 * `TauCeti.IsCategoryO.prod` and `TauCeti.IsCategoryO.directSum`: `O` is closed under finite direct
@@ -213,6 +215,11 @@ theorem of_injective (hM : IsCategoryO 𝔥 𝔟 M) {f : M₁ →ₗ⁅K,L⁆ M}
 /-- **`O` is closed under submodules**: a Lie submodule of a module of `O` lies in `O`. -/
 theorem lieSubmodule (hM : IsCategoryO 𝔥 𝔟 M) (N : LieSubmodule K L M) : IsCategoryO 𝔥 𝔟 N :=
   hM.of_injective N.injective_incl
+
+/-- **Objects of `O` are Noetherian**: the Lie submodules of a module of `O` satisfy the ascending
+chain condition, since the module is finitely generated over the Noetherian ring `U(L)`. -/
+theorem wellFoundedGT (hM : IsCategoryO 𝔥 𝔟 M) : WellFoundedGT (LieSubmodule K L M) :=
+  wellFoundedGT_lieSubmodule_of_exists_finset_lieSpan_eq_top hM.exists_finset_lieSpan_eq_top
 
 end IsCategoryO
 

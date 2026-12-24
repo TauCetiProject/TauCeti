@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
+public import Mathlib.Algebra.Category.ModuleCat.AB
+public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Basic
 public import Mathlib.CategoryTheory.Adjunction.Triple
 public import Mathlib.CategoryTheory.Linear.Yoneda
 public import Mathlib.CategoryTheory.Monad.Limits
@@ -61,6 +63,9 @@ elements become `N ↦ Hom_V(m~, N)` and `M_!` becomes the inclusion of firm mod
 * `TauCeti.Almost.Module.hasLimits`, `TauCeti.Almost.Module.hasColimits` and
   `TauCeti.Almost.Module.enoughInjectives`: almost modules form a complete and cocomplete category
   with enough injectives.
+* `TauCeti.Almost.Module.isSeparator_toAlmost_self` and
+  `TauCeti.Almost.Module.isGrothendieckAbelian`: `V^a` is a generator, and almost modules form a
+  Grothendieck abelian category.
 
 ## References
 
@@ -461,5 +466,17 @@ instance : (toAlmost S).PreservesInjectiveObjects :=
 /-- **Almost modules have enough injectives** (Gabber–Ramero, Corollary 2.2.15). -/
 instance enoughInjectives : EnoughInjectives (Module S) :=
   EnoughInjectives.of_adjunction (adjShriek S)
+
+/-- **`V^a` is a generator of almost modules**, because the functor of almost elements
+`Hom(V^a, -)` is faithful (Gabber–Ramero, Corollary 2.2.15). -/
+theorem isSeparator_toAlmost_self : IsSeparator ((toAlmost S).obj (ModuleCat.of V V)) :=
+  (isSeparator_iff_faithful_coyoneda_obj _).2
+    (inferInstanceAs (elements S ⋙ forget (ModuleCat.{u} V)).Faithful)
+
+/-- **Almost modules form a Grothendieck abelian category** (Gabber–Ramero, Corollary 2.2.15):
+filtered colimits are exact, since `M ↦ M_!` is exact, fully faithful and preserves colimits. -/
+instance isGrothendieckAbelian : IsGrothendieckAbelian.{u} (Module S) where
+  hasSeparator := ⟨_, isSeparator_toAlmost_self S⟩
+  ab5OfSize := ⟨fun J _ _ ↦ HasExactColimitsOfShape.domain_of_functor J (shriek S)⟩
 
 end TauCeti.Almost.Module
