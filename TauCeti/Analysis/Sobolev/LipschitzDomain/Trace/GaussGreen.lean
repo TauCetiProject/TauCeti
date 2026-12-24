@@ -12,9 +12,10 @@ import TauCeti.Analysis.BoundedVariation.LipschitzDomain.OuterUnitNormal
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
+import TauCeti.Analysis.Sobolev.LipschitzDomain.Coordinates
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.IntegrationByParts
-import TauCeti.Analysis.Sobolev.WeakDeriv.DifferentiableAt
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Topology.Algebra.Module.Trace
 
@@ -72,8 +73,7 @@ namespace TauCeti
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
   [MeasurableSpace F] [BorelSpace F] [Nontrivial F]
-  {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {Ω : Opens F} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- The Gauss–Green formula for a compactly supported `C¹` field, by density of the restrictions of
@@ -95,7 +95,7 @@ private theorem W1p.setIntegral_trace_fderiv_mul_value_add_inner_gradient_of_has
   have hR := (W1p.frontierTraceOfIsLipschitzDomain (mu := volume) hp hΩ hb
     ).continuous_integral_apply_mul (g := fun x ↦ ⟪φ x, (Ω : Set F).outerUnitNormal x⟫_ℝ) (by
       have : IsFiniteMeasure ((μHE[finrank ℝ F - 1] : Measure F).restrict (frontier (Ω : Set F))) :=
-        ⟨by simpa using hΩ.euclideanHausdorffMeasure_frontier_lt_top hb⟩
+        ⟨by simpa using hΩ.euclideanSpace.euclideanHausdorffMeasure_frontier_lt_top hb⟩
       obtain ⟨C, hC⟩ := hφ.continuous.bounded_above_of_compact_support hφc
       refine .of_bound (hφ.continuous.aestronglyMeasurable.inner
         hΩ.aestronglyMeasurable_outerUnitNormal) C ?_
@@ -181,11 +181,9 @@ theorem W1p.setIntegral_inner_gradient_eq_of_harmonicOnNhd {q : ℝ≥0∞} [Fac
   simp only [mul_comm ⟪_, _⟫_ℝ]
   rw [← W1p.setIntegral_laplacian_mul_value_add_inner_gradient hp hΩ hb w hf']
   apply integral_congr_ae
-  filter_upwards [((W1p.hasWeakFDerivOn u).congr_ae hu).ae_eq_fderiv_of_differentiableAt,
+  filter_upwards [W1p.gradient_ae_eq_of_contDiffOn u
+      (fun x hx ↦ ((hfΩ x hx).1.of_le one_le_two).contDiffWithinAt) hu,
     ae_restrict_mem Ω.isOpen.measurableSet] with x hx hxΩ
-  have hg : W1p.gradient u x = ∇ f x := by
-    rw [_root_.gradient, ← hx ((hfΩ x hxΩ).1.differentiableAt two_ne_zero)]
-    exact ((toDual ℝ F).symm_apply_apply _).symm
-  rw [hg, (hfΩ x hxΩ).2.self_of_nhds, Pi.zero_apply, zero_mul, zero_add]
+  rw [hx, (hfΩ x hxΩ).2.self_of_nhds, Pi.zero_apply, zero_mul, zero_add]
 
 end TauCeti

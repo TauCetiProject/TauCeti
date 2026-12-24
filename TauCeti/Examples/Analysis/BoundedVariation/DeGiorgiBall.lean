@@ -22,8 +22,7 @@ product space of dimension `n`. The reduced boundary of `B` is the sphere
 * `Dχ_B = −((x − c) / r) Hⁿ⁻¹⌊sphere c r`, in the form of the Gauss–Green formula
   `∫_B div φ = ∫_{sphere c r} ⟪φ, (x − c) / r⟫ dHⁿ⁻¹`
   (`integral_trace_fderiv_mul_indicator_ball_eq_setIntegral_inner`);
-* `P(B) = Hⁿ⁻¹(sphere c r)` for `n ≥ 2`
-  (`perimeter_ball_eq_euclideanHausdorffMeasure_sphere`), which is
+* `P(B) = Hⁿ⁻¹(sphere c r)` (`perimeter_ball_eq_euclideanHausdorffMeasure_sphere`), which is
   `n ω_n r ^ (n − 1)` by `TauCeti.euclideanHausdorffMeasure_sphere`, where `ω_n` is the volume of
   the unit ball. The closing example checks that this agrees with `TauCeti.perimeter_ball`.
 -/
@@ -60,19 +59,18 @@ theorem integral_trace_fderiv_mul_indicator_ball_eq_setIntegral_inner
 
 /-- **The perimeter of a ball is the area of its sphere**: `P(B) = Hⁿ⁻¹(sphere c r)`. By
 `TauCeti.euclideanHausdorffMeasure_sphere` both are `n ω_n r ^ (n − 1)`. -/
-theorem perimeter_ball_eq_euclideanHausdorffMeasure_sphere (hn : 2 ≤ finrank ℝ E)
-    (hr : 0 < r) :
+theorem perimeter_ball_eq_euclideanHausdorffMeasure_sphere (hr : 0 < r) :
     perimeter volume ⊤ (ball c r) = μHE[finrank ℝ E - 1] (sphere c r) := by
-  rw [perimeter_eq_euclideanHausdorffMeasure_reducedBoundary hn
+  rw [perimeter_eq_euclideanHausdorffMeasure_reducedBoundary
     (locallyIntegrableOn_indicator_const measurableSet_ball.nullMeasurableSet 1)
     forall_isCompact_exists_totalVariationOn_indicator_ball_ne_top,
     reducedBoundary_ball hr]
 
 /-- The two formulas agree: `TauCeti.perimeter_ball` computes the same perimeter as
 `n r ^ (n − 1) ω_n`. -/
-example (hn : 2 ≤ finrank ℝ E) (hr : 0 < r) :
+example (hr : 0 < r) :
     finrank ℝ E * ENNReal.ofReal (r ^ (finrank ℝ E - 1)) * volume (ball (0 : E) 1) =
       μHE[finrank ℝ E - 1] (sphere c r) := by
-  rw [← perimeter_ball hr, perimeter_ball_eq_euclideanHausdorffMeasure_sphere hn hr]
+  rw [← perimeter_ball hr, perimeter_ball_eq_euclideanHausdorffMeasure_sphere hr]
 
 end TauCeti.Examples.DeGiorgiBall

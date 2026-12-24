@@ -10,14 +10,12 @@ public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
 public import TauCeti.Analysis.Normed.Lp.GraphDomain
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.BoundedVariation.BlowUp
 import TauCeti.Analysis.BoundedVariation.DeGiorgi
 import TauCeti.Analysis.BoundedVariation.LipschitzDomain.Perimeter
 import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Ball
-import TauCeti.Analysis.BoundedVariation.ReducedBoundary.LowDimension
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.SphereChart
@@ -63,12 +61,10 @@ regular point (`HasFDerivAt.tendsto_measure_preimage_add_smul_symmDiff_setOf_lt_
 also in the reduced boundary of `s`, the blow-up theorem gives the limit `{z | ⟪z, ν_s(x)⟫ < 0}`;
 a half-space through the origin determines its unit normal, so `ν_s(x)` is the classical normal
 (`TauCeti.outerNormal_eq_of_hasGradientAt`). In dimension one, where the blow-up theorem is not
-available, the set is near `x` a half-line, hence an open ball with `x` on its sphere, and there the
-outer normal depends only on the set near `x`: test the Gauss–Green formula with a bump at `x` times
-a fixed vector `v`; for a bump supported in a small ball around `x` the boundary term is a multiple
-of `⟪v, ν_s(x)⟫`, and the volume term only sees `s` in that ball. Rademacher's theorem and the
-comparison of tangential Lebesgue measure with surface measure in a chart then give the
-almost-everywhere statement.
+available, the set is near `x` a half-line, hence an open ball with `x` on its sphere, and the
+outer normal depends only on the set near `x` (`TauCeti.outerNormal_eq_of_le`,
+`TauCeti.outerNormal_congr_ae`). Rademacher's theorem and the comparison of tangential Lebesgue
+measure with surface measure in a chart then give the almost-everywhere statement.
 At a point near which `s` is an open half-space `{z | ⟪z - x, ν⟫ < 0}`, as on a facet of a convex
 polytope, the outer normal is `ν` (`TauCeti.outerNormal_eq_of_eventually_mem_iff_inner_sub_lt`).
 
@@ -148,84 +144,6 @@ theorem tendsto_measure_preimage_add_smul_symmDiff_setOf_lt_fst_inter {s : Set F
 
 end Epigraph
 
-section DimensionOne
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {s : Set E} {x : E}
-
-/-- In dimension one, let `x` be a point of the reduced boundary of `s` in `U` and let the field `φ`
-vanish at every other point of the reduced boundary. Then the boundary term of the Gauss–Green
-formula for `φ` is `c ⟪φ x, ν_s x⟫`, where `μ = c • volume`. -/
-private theorem integral_inner_outerNormal_of_finrank_eq_one (hn : finrank ℝ E = 1)
-    {U : Opens E} (hx : x ∈ reducedBoundary μ U s) {φ : E → E}
-    (hφ : ∀ y ∈ reducedBoundary μ U s, y ≠ x → φ y = 0) :
-    ∫ y : U, ⟪φ y, outerNormal μ U s y⟫ ∂variationMeasure μ U (s.indicator 1) =
-      (μ.addHaarScalarFactor volume : ℝ) * ⟪φ x, outerNormal μ U s x⟫ := by
-  obtain ⟨-, hfin⟩ := locallyIntegrableOn_and_totalVariationOn_ne_top_of_mem_reducedBoundary hx
-  simp only [← perimeter_def] at hfin
-  have hs := nullMeasurableSet_restrict_of_mem_reducedBoundary hx
-  have hxU := reducedBoundary_subset hx
-  rw [← setIntegral_eq_integral_of_ae_compl_eq_zero (s := {⟨x, hxU⟩}), integral_singleton,
-    measureReal_def, variationMeasure_singleton_of_finrank_eq_one hn hs hfin
-      (reducedBoundary_subset_essentialBoundary_of_finrank_le_one hn.le hx) hxU,
-    ENNReal.coe_toReal, smul_eq_mul]
-  filter_upwards [ae_mem_reducedBoundary] with y hy hyx
-  rw [hφ y hy fun h ↦ hyx (Subtype.ext h), inner_zero_left]
-
-/-- In dimension one the points of the reduced boundary are isolated from each other. -/
-private theorem eventually_eq_of_mem_reducedBoundary_of_finrank_eq_one (hn : finrank ℝ E = 1)
-    {U : Opens E} (hx : x ∈ reducedBoundary μ U s) :
-    ∀ᶠ y in 𝓝 x, y ∈ U ∧ (y ∈ reducedBoundary μ U s → y = x) := by
-  obtain ⟨-, hfin⟩ := locallyIntegrableOn_and_totalVariationOn_ne_top_of_mem_reducedBoundary hx
-  simp only [← perimeter_def] at hfin
-  obtain ⟨ρ, hρ, hball, hF⟩ := exists_ball_essentialBoundary_inter_subset_of_finrank_eq_one hn
-    (nullMeasurableSet_restrict_of_mem_reducedBoundary hx) hfin (reducedBoundary_subset hx)
-  filter_upwards [ball_mem_nhds x hρ] with y hy
-  exact ⟨hball hy, fun h ↦ hF
-    ⟨reducedBoundary_subset_essentialBoundary_of_finrank_le_one hn.le h, hy⟩⟩
-
-/-- **The outer normal is local in dimension one.** Let `E` have dimension one. If `x` lies in the
-reduced boundary of `s` in `U` and in that of `t` in `V`, and `s` and `t` agree near `x`, then they
-have the same outer normal at `x`. -/
-private theorem outerNormal_eq_of_eventually_mem_iff_of_finrank_eq_one (hn : finrank ℝ E = 1)
-    {U V : Opens E} {t : Set E} (hs : x ∈ reducedBoundary μ U s)
-    (ht : x ∈ reducedBoundary μ V t) (h : ∀ᶠ z in 𝓝 x, z ∈ s ↔ z ∈ t) :
-    outerNormal μ U s x = outerNormal μ V t x := by
-  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 (h.and
-    ((eventually_eq_of_mem_reducedBoundary_of_finrank_eq_one hn hs).and
-      (eventually_eq_of_mem_reducedBoundary_of_finrank_eq_one hn ht)))
-  -- Test the Gauss–Green formulas of `s` and `t` with a bump at `x` times a vector `v`.
-  refine ext_inner_left ℝ fun v ↦ ?_
-  let b : ContDiffBump x := ⟨δ / 4, δ / 2, by positivity, by linarith⟩
-  set φ : E → E := fun y ↦ b y • v
-  have hφ : ContDiff ℝ 1 φ := b.contDiff.smul contDiff_const
-  have hφc : HasCompactSupport φ := b.hasCompactSupport.smul_right
-  have hφs : tsupport φ ⊆ ball x δ :=
-    (tsupport_smul_subset_left _ _).trans
-      (b.tsupport_eq.trans_subset (closedBall_subset_ball (half_lt_self hδ)))
-  have hφ0 {y : E} (hy : y ∉ ball x δ) : φ y = 0 :=
-    image_eq_zero_of_notMem_tsupport (mt (@hφs y) hy)
-  have hφx : φ x = v := by
-    simp only [φ, b.one_of_mem_closedBall (mem_closedBall_self b.rIn_pos.le), one_smul]
-  have hGs := locallyIntegrableOn_and_totalVariationOn_ne_top_of_mem_reducedBoundary hs
-  have hGt := locallyIntegrableOn_and_totalVariationOn_ne_top_of_mem_reducedBoundary ht
-  have h1 := integral_trace_fderiv_mul_indicator_eq_integral_inner_outerNormal hGs.1 hGs.2 hφ hφc
-    (hφs.trans fun z hz ↦ (hball z hz).2.1.1)
-  have h2 := integral_trace_fderiv_mul_indicator_eq_integral_inner_outerNormal hGt.1 hGt.2 hφ hφc
-    (hφs.trans fun z hz ↦ (hball z hz).2.2.1)
-  rw [integral_inner_outerNormal_of_finrank_eq_one hn hs fun y hy hyx ↦
-    hφ0 fun hyb ↦ hyx ((hball y hyb).2.1.2 hy), hφx] at h1
-  rw [integral_inner_outerNormal_of_finrank_eq_one hn ht fun y hy hyx ↦
-    hφ0 fun hyb ↦ hyx ((hball y hyb).2.2.2 hy), hφx] at h2
-  refine mul_left_cancel₀ (NNReal.coe_ne_zero.2
-    (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure μ volume).ne')
-    (h1.symm.trans (Eq.trans (integral_congr_ae (.of_forall fun y ↦ ?_)) h2))
-  by_cases hy : y ∈ ball x δ
-  · by_cases hyt : y ∈ t <;> simp [(hball y hy).1, hyt]
-  · simp [fderiv_of_notMem_tsupport ℝ (mt (@hφs y) hy)]
-
-end DimensionOne
-
 section OuterNormal
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
@@ -258,9 +176,21 @@ private theorem outerNormal_eq_of_finrank_eq_one (hn : finrank ℝ F = 1) {U : O
       ring
     rw [mem_ball, ← e.dist_map, dist_eq_norm, h, WithLp.norm_toLp_fst, Real.norm_eq_abs]
   -- Near `x`, the set `s` is the ball of radius one centred at `x - n`.
-  rw [outerNormal_eq_of_eventually_mem_iff_of_finrank_eq_one hn hxs
-    (mem_reducedBoundary_ball (c := x - n) one_pos (by simp [hn1])),
-    outerNormal_ball one_pos (by simp [hn1]), inv_one, one_smul, sub_sub_cancel]
+  have hxb : x ∈ sphere (x - n) 1 := by simp [hn1]
+  suffices h : ∀ᶠ z in 𝓝 x, z ∈ s ↔ z ∈ ball (x - n) 1 by
+    -- The outer normal only sees the set in a small ball `V` around `x`.
+    obtain ⟨δ, hδ, hV⟩ := Metric.eventually_nhds_iff_ball.1
+      ((U.isOpen.eventually_mem (reducedBoundary_subset hxs)).and h)
+    let V : Opens F := ⟨ball x δ, isOpen_ball⟩
+    have hs := locallyIntegrableOn_and_totalVariationOn_ne_top_of_mem_reducedBoundary hxs
+    have hb := locallyIntegrableOn_and_totalVariationOn_ne_top_of_mem_reducedBoundary
+      (mem_reducedBoundary_ball (μ := μ) one_pos hxb)
+    have hsb : s =ᵐ[μ.restrict V] ball (x - n) 1 :=
+      eventuallyEqSet_iff.2 (ae_restrict_of_forall_mem isOpen_ball.measurableSet
+        fun z hz ↦ (hV z hz).2)
+    rw [← outerNormal_eq_of_le (Ω' := V) hs.1 hs.2 (fun z hz ↦ (hV z hz).1) (mem_ball_self hδ),
+      outerNormal_congr_ae hsb, outerNormal_eq_of_le hb.1 hb.2 le_top (mem_ball_self hδ),
+      outerNormal_ball one_pos hxb, inv_one, one_smul, sub_sub_cancel]
   have hfst : Continuous fun z ↦ (e z).fst := (WithLp.continuous_fst _ _ _).comp e.continuous
   filter_upwards [hs, hfst.continuousAt.eventually_lt_const
     (show (e x).fst < (e x).fst + 2 by linarith)] with z hz hz2

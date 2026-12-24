@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.BoundedVariation.LipschitzDomain.Perimeter
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
+import TauCeti.Analysis.Sobolev.LipschitzDomain.Coordinates
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic
 
 /-!
@@ -70,8 +71,7 @@ open scoped NNReal RealInnerProductSpace Gradient
 
 namespace Set.IsLipschitzDomain
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
   [MeasurableSpace F] [BorelSpace F] {Ω : Set F}
 
@@ -88,6 +88,12 @@ theorem ae_exists_isLipschitzChartWith_differentiableAt (hΩ : Ω.IsLipschitzDom
   obtain ⟨hxΩ, -⟩ := Classical.not_imp.1 hx
   obtain ⟨L, hL⟩ := isLipschitzDomain_iff_forall_exists_isLipschitzDomainAtWith.1 hΩ x hxΩ
   obtain ⟨e, φ, a, b, hex, hc⟩ := (Ω.isLipschitzDomainAtWith_iff L x).1 hL
+  -- Give `E` the inner product, finite dimension and Borel structure of its image in `F`.
+  let A := e.linearIsometryEquiv
+  let _ : InnerProductSpace ℝ E := .ofLinearIsometry A.symmInr
+  have _ : FiniteDimensional ℝ E := A.finiteDimensional_snd
+  let _ : MeasurableSpace E := borel E
+  have _ : BorelSpace E := ⟨rfl⟩
   have hd := hc.ae_restrict_frontier_inter_iff.2 (ae_restrict_of_ae
     (hc.lipschitzWith.ae_differentiableAt (μ := volume)))
   rw [ae_restrict_iff' (measurableSet_frontier_inter_preimage_normalCylinder Ω e a b), ae_iff,
@@ -110,6 +116,9 @@ theorem ae_isOuterUnitNormalAt_iff (hΩ : Ω.IsLipschitzDomain E) :
       ∀ n, Ω.IsOuterUnitNormalAt x n ↔ n = Ω.outerUnitNormal x := by
   filter_upwards [hΩ.ae_exists_isLipschitzChartWith_differentiableAt,
     ae_restrict_mem isClosed_frontier.measurableSet] with x ⟨K, e, γ, a, b, hc, hxC, hd⟩ hx n
+  let A := e.linearIsometryEquiv
+  let _ : InnerProductSpace ℝ E := .ofLinearIsometry A.symmInr
+  have _ : FiniteDimensional ℝ E := A.finiteDimensional_snd
   have h := fun n ↦ isOuterUnitNormalAt_iff_of_symm_mem_iff (n := n) hc.lipschitzWith.continuous
     (fun z hz ↦ hc.symm_mem_iff hz) hxC hx hd
   rw [outerUnitNormal_eq_of_iff h, h]
@@ -134,11 +143,14 @@ theorem ae_outerUnitNormal_eq_outerNormal (hΩ : Ω.IsLipschitzDomain E) (μ : M
     [μ.IsAddHaarMeasure] (U : Opens F) :
     ∀ᵐ x ∂μHE[finrank ℝ F - 1].restrict (frontier Ω ∩ U),
       Ω.outerUnitNormal x = outerNormal μ U Ω x := by
-  have hred := (hΩ.frontier_inter_ae_eq_reducedBoundary (μ := μ) U).mem_iff
+  have hred := (hΩ.euclideanSpace.frontier_inter_ae_eq_reducedBoundary (μ := μ) U).mem_iff
   filter_upwards [ae_restrict_of_ae_restrict_of_subset inter_subset_left
       hΩ.ae_exists_isLipschitzChartWith_differentiableAt,
     ae_restrict_mem (isClosed_frontier.measurableSet.inter U.isOpen.measurableSet),
     ae_restrict_of_ae hred] with x ⟨K, e, γ, a, b, hc, hxC, hd⟩ hx hxr
+  let A := e.linearIsometryEquiv
+  let _ : InnerProductSpace ℝ E := .ofLinearIsometry A.symmInr
+  have _ : FiniteDimensional ℝ E := A.finiteDimensional_snd
   rw [outerUnitNormal_eq_of_symm_mem_iff hc.lipschitzWith.continuous
       (fun z hz ↦ hc.symm_mem_iff hz) hxC hx.1 hd,
     outerNormal_eq_of_hasGradientAt (hxr.1 hx) hd.hasGradientAt]
@@ -164,7 +176,7 @@ theorem setIntegral_trace_fderiv_eq_setIntegral_inner_outerUnitNormal
     ∫ x in Ω, LinearMap.trace ℝ F (fderiv ℝ φ x : F →ₗ[ℝ] F) =
       ∫ x in frontier Ω, ⟪φ x, Ω.outerUnitNormal x⟫ ∂μHE[finrank ℝ F - 1] := by
   have h := hΩ.ae_outerUnitNormal_eq_outerNormal volume ⊤
-  have hdiv := hΩ.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal ⊤ hφ hφc
+  have hdiv := hΩ.euclideanSpace.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal ⊤ hφ hφc
     (subset_univ _)
   rw [Opens.coe_top, inter_univ] at h hdiv
   rw [hdiv]
@@ -183,7 +195,8 @@ theorem setIntegral_trace_fderiv_eq_setIntegral_inner_outerUnitNormal_of_isBound
       ∫ x in frontier Ω, ⟪φ x, Ω.outerUnitNormal x⟫ ∂μHE[finrank ℝ F - 1] := by
   have h := hΩ.ae_outerUnitNormal_eq_outerNormal volume ⊤
   rw [Opens.coe_top, inter_univ] at h
-  rw [hΩ.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal_of_isBounded hb hφ]
+  rw [hΩ.euclideanSpace.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal_of_isBounded
+    hb hφ]
   exact integral_congr_ae (h.mono fun x hx ↦ by simp only [hx])
 
 end Set.IsLipschitzDomain

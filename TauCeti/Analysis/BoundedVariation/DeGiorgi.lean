@@ -30,8 +30,7 @@ as measures on `Ω` (`TauCeti.variationMeasure_eq_comap_restrict_reducedBoundary
 dimension. For `n ≥ 2`, in fact `|Dχ_s|(B) = Hⁿ⁻¹(B)` for every subset `B` of the reduced boundary,
 measurable or not (`TauCeti.variationMeasure_eq_euclideanHausdorffMeasure_image`). Consequently:
 
-* `TauCeti.perimeter_eq_euclideanHausdorffMeasure_reducedBoundary`: `P(s; Ω) = Hⁿ⁻¹(∂*s)`, for
-  `n ≥ 2`;
+* `TauCeti.perimeter_eq_euclideanHausdorffMeasure_reducedBoundary`: `P(s; Ω) = Hⁿ⁻¹(∂*s)`;
 * `TauCeti.integral_trace_fderiv_mul_indicator_eq_setIntegral_inner_outerNormal`: the
   Gauss–Green formula with surface measure, `∫_s div φ = ∫_{∂*s} ⟪φ, ν_s⟫ dHⁿ⁻¹`, that is,
   `Dχ_s = -ν_s Hⁿ⁻¹ ⌊ ∂*s`.
@@ -489,9 +488,9 @@ theorem restrict_reducedBoundary_apply {A : Set E}
   ext y
   exact ⟨fun h ↦ ⟨⟨h.1, reducedBoundary_subset h.2⟩, h.2⟩, fun h ↦ ⟨h.1.1, h.2⟩⟩
 
-/-- **The perimeter is the Hausdorff measure of the reduced boundary.** In dimension `n ≥ 2`, a set
-`s` of locally finite perimeter in `Ω` has `P(s; Ω) = Hⁿ⁻¹(∂*s)`. -/
-theorem perimeter_eq_euclideanHausdorffMeasure_reducedBoundary (hn : 2 ≤ finrank ℝ E)
+/-- **The perimeter is the Hausdorff measure of the reduced boundary.** A set `s` of locally
+finite perimeter in `Ω` has `P(s; Ω) = Hⁿ⁻¹(∂*s)`. -/
+theorem perimeter_eq_euclideanHausdorffMeasure_reducedBoundary
     (hu : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) Ω volume)
     (hfin : ∀ K, IsCompact K → K ⊆ Ω →
       ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn volume U (s.indicator 1) ≠ ∞) :
@@ -499,8 +498,8 @@ theorem perimeter_eq_euclideanHausdorffMeasure_reducedBoundary (hn : 2 ≤ finra
   have hemb : MeasurableEmbedding ((↑) : Ω → E) :=
     MeasurableEmbedding.subtypeVal Ω.isOpen.measurableSet
   rw [perimeter_def, ← variationMeasure_univ hu hfin,
-    variationMeasure_eq_comap_restrict_reducedBoundary_of_two_le_finrank hn, hemb.comap_apply,
-    image_univ, Subtype.range_coe, Measure.restrict_apply Ω.isOpen.measurableSet,
+    variationMeasure_eq_comap_restrict_reducedBoundary, hemb.comap_apply, image_univ,
+    Subtype.range_coe, Measure.restrict_apply Ω.isOpen.measurableSet,
     inter_eq_right.2 reducedBoundary_subset]
 
 /-- **The Gauss–Green formula with surface measure, `Dχ_s = -ν_s Hⁿ⁻¹ ⌊ ∂*s`.** For a set

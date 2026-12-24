@@ -24,17 +24,16 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 Let `E` be a finite-dimensional real inner product space of dimension `n`, and write
 `Hⁿ⁻¹ = μHE[n - 1]` for the normalized `(n - 1)`-dimensional Euclidean Hausdorff measure. For
-`n ≥ 2` and a convex set `K ⊆ E` with nonempty interior, bounded or not, the perimeter of `K` is
-the Hausdorff measure of its topological frontier:
+a convex set `K ⊆ E` with nonempty interior, bounded or not, the perimeter of `K` is the Hausdorff
+measure of its topological frontier:
 
 `P(K; Ω) = Hⁿ⁻¹(frontier K ∩ Ω)` for every open `Ω`, and `P(K) = Hⁿ⁻¹(frontier K)`
 
 (`Convex.perimeter_eq_euclideanHausdorffMeasure_frontier_inter`,
-`Convex.perimeter_eq_euclideanHausdorffMeasure_frontier_of_two_le_finrank`). So the surface area of
+`Convex.perimeter_eq_euclideanHausdorffMeasure_frontier`). So the surface area of
 a convex set, defined measure-theoretically as its perimeter, agrees with the Hausdorff area of its
-boundary. For bounded `K` in any dimension, the global identity and the right derivative
-`Hⁿ⁻¹(frontier K)` of the outer parallel volume `volume (K + t • closedBall 0 1)` at `t = 0` are
-`Convex.perimeter_eq_euclideanHausdorffMeasure_frontier` and
+boundary. For bounded `K` it is also the right derivative at `t = 0` of the outer parallel volume
+`volume (K + t • closedBall 0 1)`, see
 `Convex.hasDerivWithinAt_volume_real_add_smul_closedBall`.
 
 The nonempty interior is needed: a compact convex set `K` with empty interior lies in a
@@ -64,7 +63,7 @@ parts on the cells of a finite element mesh.
 
 * `Convex.perimeter_eq_euclideanHausdorffMeasure_frontier_inter`:
   `P(K; Ω) = Hⁿ⁻¹(frontier K ∩ Ω)`.
-* `Convex.perimeter_eq_euclideanHausdorffMeasure_frontier_of_two_le_finrank`:
+* `Convex.perimeter_eq_euclideanHausdorffMeasure_frontier`:
   `P(K) = Hⁿ⁻¹(frontier K)`, with `K` bounded or not.
 * `Convex.frontier_inter_ae_eq_reducedBoundary`: `Hⁿ⁻¹`-almost every frontier point is a
   reduced-boundary point, in every dimension.
@@ -93,16 +92,16 @@ namespace Convex
 
 open TauCeti
 
-/-- **The perimeter of a convex set is the Hausdorff measure of its frontier.** In dimension
-`n ≥ 2`, a convex set `K` with nonempty interior has `P(K; Ω) = Hⁿ⁻¹(frontier K ∩ Ω)` in every
+/-- **The perimeter of a convex set is the Hausdorff measure of its frontier.** A convex
+set `K` with nonempty interior has `P(K; Ω) = Hⁿ⁻¹(frontier K ∩ Ω)` in every
 open set `Ω`. No boundedness of `K` is needed. -/
-theorem perimeter_eq_euclideanHausdorffMeasure_frontier_inter (hn : 2 ≤ finrank ℝ E)
+theorem perimeter_eq_euclideanHausdorffMeasure_frontier_inter
     (hK : Convex ℝ K) (hKi : (interior K).Nonempty) (Ω : Opens E) :
     perimeter volume Ω K = μHE[finrank ℝ E - 1] (frontier K ∩ Ω) := by
   have hu := hK.locallyIntegrableOn_indicator (μ := volume) Ω
   have hfin := fun (C : Set E) (hC : IsCompact C) (_ : C ⊆ (Ω : Set E)) =>
     hK.exists_opens_totalVariationOn_indicator_ne_top (μ := volume) hC.isBounded
-  rw [perimeter_eq_euclideanHausdorffMeasure_reducedBoundary hn hu hfin,
+  rw [perimeter_eq_euclideanHausdorffMeasure_reducedBoundary hu hfin,
     ← measure_congr (essentialBoundary_inter_ae_eq_reducedBoundary hu hfin),
     hK.essentialBoundary_eq_frontier hKi]
 
@@ -171,13 +170,13 @@ theorem integrableOn_frontier_inter_inner_outerNormal (hK : Convex ℝ K)
         _ ≤ M := hM x
   · rw [image_eq_zero_of_notMem_tsupport fun h => hx.2 ⟨hx.1, hr h⟩, inner_zero_left]
 
-/-- **The perimeter of a convex set is the Hausdorff measure of its frontier.** In dimension
-`n ≥ 2`, a convex set `K` with nonempty interior has `P(K) = Hⁿ⁻¹(frontier K)`: its surface area,
+/-- **The perimeter of a convex set is the Hausdorff measure of its frontier.** A convex
+set `K` with nonempty interior has `P(K) = Hⁿ⁻¹(frontier K)`: its surface area,
 defined as its perimeter, is the Hausdorff area of its boundary. No boundedness of `K` is needed;
 for unbounded `K` both sides may be infinite. -/
-theorem perimeter_eq_euclideanHausdorffMeasure_frontier_of_two_le_finrank (hn : 2 ≤ finrank ℝ E)
-    (hK : Convex ℝ K) (hKi : (interior K).Nonempty) :
+theorem perimeter_eq_euclideanHausdorffMeasure_frontier (hK : Convex ℝ K)
+    (hKi : (interior K).Nonempty) :
     perimeter volume ⊤ K = μHE[finrank ℝ E - 1] (frontier K) := by
-  simpa using hK.perimeter_eq_euclideanHausdorffMeasure_frontier_inter hn hKi ⊤
+  simpa using hK.perimeter_eq_euclideanHausdorffMeasure_frontier_inter hKi ⊤
 
 end Convex

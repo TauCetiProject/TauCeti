@@ -184,15 +184,14 @@ theorem W1p.continuous_setIntegral_mul_value_add_inner_gradient {a : E → ℝ} 
   let B := (innerSL ℝ).lpPairing _ p.conjExponent p (hb.toLp b)
   refine ((A.comp (W1p.value (p := p))) + (B.comp (W1p.gradient (p := p)))).continuous.congr
     fun w ↦ ?_
-  simp only [A, B, add_apply, ContinuousLinearMap.comp_apply,
+  rw [add_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.lpPairing_mul_toLp_left_eq_integral,
     ContinuousLinearMap.lpPairing_eq_integral]
   refine Eq.trans ?_ (integral_add (ha.integrable_mul (Lp.memLp (W1p.value w)))
     (MemLp.integrable_inner_of_holderConjugate (𝕜 := ℝ) hb (Lp.memLp (W1p.gradient w)))).symm
-  congr 1 <;> apply integral_congr_ae
-  · filter_upwards [ha.coeFn_toLp] with x hx
-    rw [ContinuousLinearMap.mul_apply', hx, Pi.mul_apply]
-  · filter_upwards [hb.coeFn_toLp] with x hx
-    rw [innerSL_apply_apply, hx]
+  refine congrArg _ (integral_congr_ae ?_)
+  filter_upwards [hb.coeFn_toLp] with x hx
+  rw [innerSL_apply_apply, hx]
 
 omit [FiniteDimensional ℝ E] in
 /-- The bulk side of the Gauss–Green formula is continuous in `w ∈ W^{1,p}(Ω)`. It pairs

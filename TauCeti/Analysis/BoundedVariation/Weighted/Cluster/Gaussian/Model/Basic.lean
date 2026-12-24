@@ -371,27 +371,12 @@ private theorem volume_compl_iUnion_translatedModelCell {q : ℕ} (hq : 0 < q)
   exact sub_eq_sub_iff_sub_eq_sub.mp heq
 
 /-- Every translated model cell has finite Gaussian perimeter. -/
-theorem gaussianPerimeter_translatedModelCell_lt_top {q : ℕ} (hq : 2 ≤ q)
+theorem gaussianPerimeter_translatedModelCell_lt_top {q : ℕ}
     (x : simplexTangent (Fin q)) (i : Fin q) : gaussianPerimeter (translatedModelCell x i) < ∞ := by
   classical
-  -- The frontier bound `weightedPerimeter_le_setLIntegral_frontier_inter` needs ambient dimension
-  -- at least `2`; for `q = 2` the tangent space is a line and the cell is a single half-space.
-  by_cases h2 : q = 2
-  · subst q
-    let j : Fin 2 := i.succAbove 0
-    have hs : translatedModelCell x i =
-        {z | ⟪z, modelCellNormal i j⟫ < ⟪x, modelCellNormal i j⟫} := by
-      rw [translatedModelCell_eq_iInter, ← (finSuccAboveEquiv i).surjective.iInter_comp]
-      ext z
-      simp [finSuccAboveEquiv_apply, Fin.forall_fin_one, j]
-    rw [hs, gaussianPerimeter_setOf_inner_lt_of_ne_zero
-      (modelCellNormal_ne_zero (i.succAbove_ne 0))]
-    exact ENNReal.ofReal_lt_top
-  have hn : 2 ≤ finrank ℝ (simplexTangent (Fin q)) :=
-    two_le_finrank_simplexTangent (by rw [Fintype.card_fin]; omega)
   rw [gaussianPerimeter_def, translatedModelCell_eq_iInter]
   refine (weightedPerimeter_le_setLIntegral_frontier_inter
-    contDiff_gaussianWeight hn ⊤ _).trans_lt ?_
+    contDiff_gaussianWeight ⊤ _).trans_lt ?_
   simp only [Opens.coe_top, inter_univ]
   refine (lintegral_mono_set (frontier_iInter_lt_subset_iUnion_eq (fun _ ↦ by fun_prop)
     fun _ ↦ continuous_const)).trans_lt ?_
@@ -409,7 +394,7 @@ def modelCluster {q : ℕ} (hq : 2 ≤ q) (x : simplexTangent (Fin q)) :
   volume_compl_iUnion := volume_compl_iUnion_translatedModelCell (by omega) x
   weightedPerimeter_lt_top i := by
     rw [← gaussianPerimeter_def]
-    exact gaussianPerimeter_translatedModelCell_lt_top hq x i
+    exact gaussianPerimeter_translatedModelCell_lt_top x i
 
 @[simp]
 theorem modelCluster_cell {q : ℕ} (hq : 2 ≤ q) (x : simplexTangent (Fin q)) (i : Fin q) :

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.LastCoordinate
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry.OfFinrankEq
+import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 
 /-!
 # Lipschitz domains in rigid coordinates
@@ -26,6 +28,10 @@ form into exactly this statement, with `L` a linear isometry of `ℝⁿ⁺¹` it
 `Set.IsLipschitzDomain`, modelled on `ℝⁿ`, is the classical notion of a Lipschitz domain in
 `ℝⁿ⁺¹`.
 
+In a finite-dimensional inner product space `F` of dimension `n` the model space is no choice: a
+chart embeds it isometrically in `F`, so it is a copy of `ℝⁿ⁻¹`, and every Lipschitz domain is one
+modelled on `ℝⁿ⁻¹`.
+
 ## Main declarations
 
 * `Set.isLipschitzDomain_iff_forall_exists_linearIsometryEquiv`: a set is a Lipschitz domain
@@ -34,6 +40,8 @@ form into exactly this statement, with `L` a linear isometry of `ℝⁿ⁺¹` it
 * `Set.isLipschitzDomain_euclideanSpace_iff`: a set `Ω ⊆ ℝⁿ⁺¹` is a Lipschitz domain modelled on
   `ℝⁿ` exactly when, after a translation and a linear isometry of `ℝⁿ⁺¹`, it is near each
   frontier point the region above the graph of a Lipschitz function of the first `n` coordinates.
+* `Set.IsLipschitzDomain.euclideanSpace`: a Lipschitz domain of an `n`-dimensional inner product
+  space, for any model space, is a Lipschitz domain modelled on `ℝⁿ⁻¹`.
 
 ## References
 
@@ -42,7 +50,7 @@ form into exactly this statement, with `L` a linear isometry of `ℝⁿ⁺¹` it
 
 public section
 
-open Metric Set TauCeti
+open Metric Module Set TauCeti
 open scoped NNReal
 
 namespace Set
@@ -115,5 +123,23 @@ theorem isLipschitzDomain_euclideanSpace_iff {n : ℕ} {Ω : Set (EuclideanSpace
     simpa only [LinearIsometryEquiv.trans_apply,
       EuclideanSpace.snocLinearIsometryEquiv_symm_apply_fst,
       EuclideanSpace.snocLinearIsometryEquiv_symm_apply_snd] using hmem z
+
+/-- **The model space may be taken Euclidean.** A Lipschitz domain of an inner product space `F` of
+dimension `n`, modelled on `ℝ × E` for some normed space `E`, is a Lipschitz domain modelled on
+`ℝ × ℝⁿ⁻¹`. -/
+theorem IsLipschitzDomain.euclideanSpace {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] {Ω : Set F} (hΩ : Ω.IsLipschitzDomain E) :
+    Ω.IsLipschitzDomain (EuclideanSpace ℝ (Fin (finrank ℝ F - 1))) := by
+  rw [isLipschitzDomain_iff_forall_exists_linearIsometryEquiv] at hΩ ⊢
+  intro x hx
+  obtain ⟨L, r, h, K, γ, hr, hh, hγ, hmem⟩ := hΩ x hx
+  -- `L` embeds `E` isometrically in `F`, so `E` is isometric to `ℝⁿ⁻¹`.
+  let _ : InnerProductSpace ℝ E := .ofLinearIsometry L.symmInr
+  have _ : FiniteDimensional ℝ E := L.finiteDimensional_snd
+  let g : E ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ F - 1)) :=
+    LinearIsometryEquiv.ofFinrankEq (by rw [L.finrank_snd, finrank_euclideanSpace_fin])
+  refine ⟨L.trans (.withLpProdCongr 2 (.refl ℝ ℝ) g), r, h, K, γ ∘ g.symm, hr, hh,
+    by simpa using hγ.comp g.symm.lipschitzWith, fun z hzr hzh ↦ ?_⟩
+  simpa using hmem z (by rw [← g.norm_map]; simpa using hzr) (by simpa using hzh)
 
 end Set

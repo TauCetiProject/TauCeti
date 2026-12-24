@@ -234,7 +234,7 @@ theorem hasDerivAt_modelMeasureMap_apply (x w : simplexTangent (Fin q)) (i : Fin
   rw [← integral_reducedBoundary_translatedModelCell hq]
   exact hasDerivAt_measureReal_stdGaussian_smul_vadd
     (isOpen_translatedModelCell x i).measurableSet.nullMeasurableSet
-    (gaussianPerimeter_translatedModelCell_lt_top (Nat.le_of_succ_le hq) x i).ne w
+    (gaussianPerimeter_translatedModelCell_lt_top x i).ne w
 
 /-- **The derivative of the measure map.** The derivative of `Ψ` at `x` is `−L_{A^m(x)}/√2`, with
 `L_A` the interface operator and `A^m_ij(x)` the model interface areas. -/
