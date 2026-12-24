@@ -163,7 +163,7 @@ variable {K} in
 /-- **A homomorphism from the local Weil group is continuous exactly when its restriction to
 inertia is continuous.** -/
 theorem continuous_iff_continuous_comp_inertiaToWeil {M : Type*} [MulOneClass M]
-    [TopologicalSpace M] [ContinuousMul M] (ψ : WeilGroup K →* M) :
+    [TopologicalSpace M] [ContinuousConstSMul M M] (ψ : WeilGroup K →* M) :
     Continuous ψ ↔ Continuous (ψ.comp (inertiaToWeil K)) :=
   ψ.continuous_iff_continuous_comp_of_isOpenEmbedding (isOpenEmbedding_inertiaToWeil K)
 

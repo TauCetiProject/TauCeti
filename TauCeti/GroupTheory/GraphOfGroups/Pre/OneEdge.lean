@@ -307,13 +307,10 @@ private def ofSemidirect :
   SemidirectProduct.lift
     (of (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) ∅ ())
     (zpowersHom _ (edge ∅ ((), false)))
-    fun g => MonoidHom.ext fun c => by
-      simp only [zpowersHom_apply]
-      change of (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) ∅ () ((ψ ^ g.toAdd) c) =
-        edge ∅ ((), false) ^ g.toAdd * of ∅ () c * (edge ∅ ((), false) ^ g.toAdd)⁻¹
-      exact MonoidHom.map_mulAut_zpow_apply_eq_conj (N := G)
-        (of (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) ∅ ())
-        (fun x ↦ (edge_false_mul_of_semidirect ψ x).symm) g.toAdd c
+    (MonoidHom.comp_mulAut_eq_conj_comp (N := G)
+      (of (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) ∅ ()) fun c => by
+        rw [zpowersHom_apply, toAdd_ofAdd, zpow_one]
+        exact (edge_false_mul_of_semidirect ψ c).symm)
 
 private theorem toSemidirect_of (g : G) :
     toSemidirect ψ (of ∅ () g) = SemidirectProduct.inl g :=

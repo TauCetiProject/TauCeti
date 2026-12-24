@@ -476,15 +476,8 @@ private theorem lift_compat {H : Type*} [Group H] (f : GL2Iwahori ℓ →* H) (M
         M * f u * M⁻¹)
     (n : Multiplicative ℤ) :
     f.comp (atkinLehnerConj ℓ n).toMonoidHom =
-      (MulAut.conj (zpowersHom H M n)).toMonoidHom.comp f := by
-  have hn : atkinLehnerConj ℓ n = atkinLehnerConj ℓ (.ofAdd 1) ^ n.toAdd := by
-    rw [← map_zpow, ← ofAdd_zsmul, smul_eq_mul, mul_one, ofAdd_toAdd]
-  ext u
-  have h := f.map_mulAut_zpow_apply_eq_conj (α := atkinLehnerConj ℓ (.ofAdd 1))
-    (fun u ↦ by rw [atkinLehnerConj_ofAdd_one_apply, hf]) n.toAdd u
-  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, zpowersHom_apply]
-  rw [hn]
-  exact h
+      (MulAut.conj (zpowersHom H M n)).toMonoidHom.comp f :=
+  f.comp_mulAut_eq_conj_comp (fun u ↦ by rw [atkinLehnerConj_ofAdd_one_apply, hf]) n
 
 /-- **The universal property of `N(U₀(ℓ))`**: a homomorphism `f` out of `U₀(ℓ)` and an element `M`
 with `f (w_ℓ u w_ℓ⁻¹) = M f(u) M⁻¹` extend to a homomorphism out of `N(U₀(ℓ))` sending `w_ℓ` to `M`

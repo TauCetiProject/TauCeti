@@ -34,14 +34,13 @@ coefficients.
 ## Main results
 
 * `TauCeti.ClassFieldTheory.tameUnipotentParameter_inertiaToWeil`,
-  `TauCeti.ClassFieldTheory.coe_tameUnipotentParameter_apply_self`: the values on inertia and at
-  `f`.
+  `TauCeti.ClassFieldTheory.tameUnipotentParameter_apply_self`: the values on inertia and at `f`.
 * `TauCeti.ClassFieldTheory.infinite_range_tameUnipotentParameter_comp_inertiaToWeil`: the image of
   inertia is infinite.
 * `TauCeti.ClassFieldTheory.not_isOpen_ker_tameUnipotentParameter_comp_inertiaToWeil`: the kernel
   on inertia is not open.
-* `TauCeti.ClassFieldTheory.not_continuous_bot_rng_tameUnipotentParameter`: `ρ` is not continuous
-  for the discrete topology of `GL₂(ℚ_ℓ)`.
+* `TauCeti.ClassFieldTheory.not_continuous_discrete_rng_tameUnipotentParameter`: `ρ` is not
+  continuous for the discrete topology of `GL₂(ℚ_ℓ)`.
 
 ## References
 
@@ -106,11 +105,16 @@ theorem tameUnipotentParameter_inertiaToWeil (σ : inertiaSubgroup K) :
 
 /-- The unipotent tame parameter at the chosen arithmetic Frobenius lift: `ρ(f) = diag(q, 1)`. -/
 @[simp]
+theorem tameUnipotentParameter_apply_self :
+    tameUnipotentParameter hℓ e c hf f = GeneralLinearGroup.diagonal
+      ![Units.mk0 (Nat.card 𝓀[K] : ℚ_[ℓ]) (Nat.cast_ne_zero.2 Nat.card_pos.ne'), 1] :=
+  weilGroupLift_apply_self hf _ _ _
+
+/-- The matrix of the unipotent tame parameter at the chosen arithmetic Frobenius lift. -/
 theorem coe_tameUnipotentParameter_apply_self :
     (tameUnipotentParameter hℓ e c hf f : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]) =
       !![(Nat.card 𝓀[K] : ℚ_[ℓ]), 0; 0, 1] := by
-  refine (congrArg Units.val (weilGroupLift_apply_self hf _ _ _)).trans ?_
-  rw [coe_diagonal_apply, Matrix.diagonal_fin_two]
+  rw [tameUnipotentParameter_apply_self, coe_diagonal_apply, Matrix.diagonal_fin_two]
   simp
 
 /-- On inertia, the unipotent tame parameter is the matrix form of the tame monodromy
@@ -165,7 +169,7 @@ theorem not_isOpen_ker_tameUnipotentParameter_comp_inertiaToWeil (hc : c ≠ 0) 
 
 /-- **The unipotent tame parameter is not continuous for the discrete topology** of `GL₂(ℚ_ℓ)`, for
 `c ≠ 0`. -/
-theorem not_continuous_bot_rng_tameUnipotentParameter (hc : c ≠ 0) :
+theorem not_continuous_discrete_rng_tameUnipotentParameter (hc : c ≠ 0) :
     ¬ Continuous[inferInstance, ⊥] (tameUnipotentParameter hℓ e c hf) := fun h ↦ by
   refine not_isOpen_ker_tameUnipotentParameter_comp_inertiaToWeil hℓ e hf hc ?_
   let _ : TopologicalSpace (GL (Fin 2) ℚ_[ℓ]) := ⊥

@@ -637,7 +637,7 @@ theorem continuous_includeComplex : Continuous includeComplex :=
 
 /-- **A homomorphism out of `W_ℝ` is continuous exactly when it is continuous on `ℂˣ`.** -/
 theorem continuous_iff_continuous_comp_includeComplex {G : Type*} [MulOneClass G]
-    [TopologicalSpace G] [ContinuousMul G] (φ : WeilGroupReal →* G) :
+    [TopologicalSpace G] [ContinuousConstSMul G G] (φ : WeilGroupReal →* G) :
     Continuous φ ↔ Continuous (φ.comp includeComplex) := by
   exact φ.continuous_iff_continuous_comp_of_isOpenEmbedding isOpenEmbedding_includeComplex
 

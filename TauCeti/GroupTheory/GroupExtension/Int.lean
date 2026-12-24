@@ -66,11 +66,8 @@ variable {H : Type*} [Group H] (φ : N →* H) (h : H)
 `φ : N →* H` and an element `h : H` with `φ (t n t⁻¹) = h * φ n * h⁻¹` give a homomorphism
 `E →* H` that restricts to `φ` and sends `t` to `h`. -/
 def liftOfInt : E →* H :=
-  (SemidirectProduct.lift φ (zpowersHom H h) fun k ↦ by
-    ext n
-    have hk := φ.map_mulAut_zpow_apply_eq_conj hφ k.toAdd n
-    rw [← MulAut.conj_apply, map_zpow] at hk
-    simpa using hk).comp
+  (SemidirectProduct.lift φ (zpowersHom H h) (φ.comp_mulAut_eq_conj_comp fun n ↦ by
+    simpa using hφ n)).comp
     (S.splittingOfInt ht).semidirectProductMulEquiv.symm.toMonoidHom
 
 @[simp]
