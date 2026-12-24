@@ -263,8 +263,7 @@ theorem sharesFacet_iff_exists_neighborFacet_eq_some {i j : Fin M.numCells} :
     obtain ⟨b, hb⟩ := exists_range_faceOpposite_points_eq_of_subset hsub
     exact ⟨a, b, M.neighborFacet_eq_some_iff.2 ⟨hne, hb⟩⟩
   · -- The vertices of `i` other than `a` are common, and `a` is not.
-    have hsub := ((M.neighbor_eq_some_iff).1
-      ((M.neighbor_def i a).trans (congrArg (Option.map Prod.fst) h))).2
+    have hsub := (M.neighbor_eq_some_iff.1 (M.neighbor_eq_some_of_neighborFacet_eq_some h)).2
     suffices M.cellVertices i \ M.cellVertices j = {(M.cell i).points a} by
       rw [this, Finset.card_singleton] at hcard
       omega
