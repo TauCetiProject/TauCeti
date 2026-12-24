@@ -25,6 +25,9 @@ semisimple limits of `ρ`, along two cocharacters, are conjugate by a rational p
 
 ## Main results
 
+* `TauCeti.GeneralLinear.map_toLaurent_pointsMulEquiv_extend`: over the Laurent polynomials, the
+  polynomial extension of a point is a conjugate of the point.
+* `TauCeti.GeneralLinear.pointsMulEquiv_limit`: the limit is the value of the extension at zero.
 * `BialgHom.charpoly_limit`: the limit keeps the characteristic polynomial.
 * `TauCeti.GeneralLinear.nonempty_equiv_semisimplification_of_limit`: a representation and its limit
   have equivalent semisimplifications.
@@ -51,6 +54,29 @@ section Charpoly
 
 variable {R : Type u} {A : Type v} [CommRing R] [CommRing A] [Algebra R A] {n : ℕ}
 
+/-- Over the Laurent polynomials, the polynomial extension of a point `g` of the dynamic parabolic
+is the conjugate of the matrix of `g` by the generic point of the cocharacter. -/
+theorem map_toLaurent_pointsMulEquiv_extend
+    (l : coordinateHopfAlgebra R n →ₐc[R] LaurentPolynomial R) (g : parabolic A l) :
+    Matrix.GeneralLinearGroup.map Polynomial.toLaurent (pointsMulEquiv n (extend A l g)) =
+      pointsMulEquiv n (genericPoint A l) *
+        Matrix.GeneralLinearGroup.map LaurentPolynomial.C (pointsMulEquiv n g.val) *
+          (pointsMulEquiv n (genericPoint A l))⁻¹ := by
+  have h := congrArg (pointsMulEquiv n) (ofPolyPoint_extend (A := A) (l := l) g)
+  rw [Dynamic.pointsMulEquiv_ofPolyPoint, conjugate_apply, constPoint_apply,
+    ← AlgHom.mapValue_apply] at h
+  simp only [map_mul, map_inv, pointsMulEquiv_mapValue] at h
+  exact h
+
+/-- The matrix of the limit is the value at zero of the matrix of the polynomial extension. -/
+theorem pointsMulEquiv_limit (l : coordinateHopfAlgebra R n →ₐc[R] LaurentPolynomial R)
+    (g : parabolic A l) :
+    pointsMulEquiv n (limit A l g) =
+      Matrix.GeneralLinearGroup.map (Polynomial.evalRingHom 0)
+        (pointsMulEquiv n (extend A l g)) := by
+  rw [limit_apply, Dynamic.pointsMulEquiv_evalZeroPoint]
+  exact Matrix.GeneralLinearGroup.ext fun i j ↦ by simp
+
 /-- **The limit keeps the characteristic polynomial.** -/
 @[simp↓]
 theorem _root_.BialgHom.charpoly_limit (l : coordinateHopfAlgebra R n →ₐc[R] LaurentPolynomial R)
@@ -59,21 +85,15 @@ theorem _root_.BialgHom.charpoly_limit (l : coordinateHopfAlgebra R n →ₐc[R]
   -- Over the Laurent polynomials, the polynomial extension of `g` is a conjugate of `g`.
   have h1 : (pointsMulEquiv n (extend A l ⟨g, hg⟩)).val.charpoly =
       ((pointsMulEquiv n g).val.map Polynomial.C).charpoly := by
-    have h2 := congrArg (pointsMulEquiv n) (ofPolyPoint_extend (A := A) (l := l) ⟨g, hg⟩)
-    rw [Dynamic.pointsMulEquiv_ofPolyPoint, conjugate_apply, constPoint_apply,
-      ← AlgHom.mapValue_apply] at h2
-    simp only [map_mul, map_inv, pointsMulEquiv_mapValue] at h2
     refine Matrix.charpoly_eq_of_map_eq_conj Polynomial.toLaurent_injective
       (P := pointsMulEquiv n (genericPoint A l)) (Matrix.ext fun i j ↦ ?_)
-    simpa [Matrix.mul_apply, LaurentPolynomial.algebraMap_apply] using
-      congrArg (fun M ↦ M.val i j) h2
-  -- The limit is the value of the extension at zero.
-  have h3 : (pointsMulEquiv n (limit A l ⟨g, hg⟩)).val =
+    simpa [Matrix.mul_apply] using
+      congrArg (fun M ↦ M.val i j) (map_toLaurent_pointsMulEquiv_extend l ⟨g, hg⟩)
+  have h2 : (pointsMulEquiv n (limit A l ⟨g, hg⟩)).val =
       (pointsMulEquiv n (extend A l ⟨g, hg⟩)).val.map (Polynomial.evalRingHom 0) := by
-    ext i j
-    rw [limit_apply, Dynamic.pointsMulEquiv_evalZeroPoint, Matrix.GeneralLinearGroup.map_apply]
-    simp
-  rw [h3, Matrix.charpoly_map, h1, Matrix.charpoly_map, Polynomial.map_map]
+    rw [pointsMulEquiv_limit]
+    exact Matrix.ext fun i j ↦ Matrix.GeneralLinearGroup.map_apply _ i j _
+  rw [h2, Matrix.charpoly_map, h1, Matrix.charpoly_map, Polynomial.map_map]
   convert Polynomial.map_id
   ext a
   simp

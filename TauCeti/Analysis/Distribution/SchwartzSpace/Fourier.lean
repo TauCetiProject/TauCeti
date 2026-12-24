@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import Mathlib.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
@@ -36,6 +37,12 @@ these into the identity
 so the Laplacian controls the whole Hessian of `u` in `L²`. This is the `p = 2` case of the
 Calderón–Zygmund estimate `‖D²u‖_{Lᵖ} ≤ C ‖Δu‖_{Lᵖ}`, and the `L²` input to elliptic regularity
 for the Laplacian on `ℝⁿ`.
+
+On the line, `𝓕 (f^{(n)}) ξ = (2πiξ) ^ n 𝓕 f ξ` for the operator `SchwartzMap.derivCLM ^ n`. The
+resulting decay `‖𝓕 f ξ‖ = O(|ξ| ^ (-n))` is stated for all compositions `L ∘ f` with a continuous
+linear map `L` into a complex space, with a constant proportional to `‖L‖`. This is the form needed
+to estimate a function with values in a real Banach space, which has no Fourier transform of its
+own, by testing it against continuous linear forms.
 
 Fourier multipliers are additive in their symbol and commute with the Laplacian. For every
 bilinear pairing `∫ M (f x) (h x)` of Schwartz functions, the transpose of the multiplier with
@@ -94,6 +101,10 @@ at every finite exponent at least one, providing test inputs for sharp frequency
   pairings.
 
 * `SchwartzMap.fourier_lineDerivOp_apply`: the Fourier transform of a directional derivative.
+* `SchwartzMap.fourier_derivCLM_apply`, `SchwartzMap.fourier_derivCLM_pow_apply`: on the line,
+  `𝓕 f' ξ = 2πiξ 𝓕 f ξ` and `𝓕 (f^{(n)}) ξ = (2πiξ) ^ n 𝓕 f ξ`.
+* `SchwartzMap.one_add_pow_mul_norm_fourier_postcompCLM_le`: on the line,
+  `(1 + |ξ| ^ n) ‖𝓕 (L ∘ f) ξ‖ ≤ ‖L‖ (∫ ‖f‖ + (2π) ^ (-n) ∫ ‖f^{(n)}‖)`.
 * `SchwartzMap.support_fourier_lineDerivOp_subset`,
   `SchwartzMap.support_fourier_iteratedLineDerivOp_subset`: differentiation does not enlarge the
   support of the Fourier transform.
@@ -411,6 +422,42 @@ theorem fourier_iteratedLineDerivOp_apply (u : 𝓢(E, F)) {k : ℕ} (v : Fin k 
     rw [LineDeriv.iteratedLineDerivOp_succ_left, fourier_lineDerivOp_apply, ih,
       smul_smul, Fin.prod_univ_succ]
     simp only [Fin.tail_def]
+
+/-- The Fourier transform of the `n`-th derivative of a Schwartz function on the line is
+`(2πiξ) ^ n` times its Fourier transform. -/
+theorem fourier_derivCLM_pow_apply (f : 𝓢(ℝ, F)) (n : ℕ) (ξ : ℝ) :
+    𝓕 ((derivCLM ℂ F ^ n) f) ξ = (2 * π * Complex.I * ξ) ^ n • 𝓕 f ξ := by
+  have h := Real.fourier_iteratedDeriv (N := ⊤) (f.smooth ⊤)
+    (fun k _ ↦ f.coe_derivCLM_pow (𝕜 := ℂ) k ▸ SchwartzMap.integrable _) (le_top (a := (n : ℕ∞)))
+  rw [fourier_coe, coe_derivCLM_pow, h, fourier_coe]
+
+/-- The Fourier transform of the derivative of a Schwartz function on the line is `2πiξ` times its
+Fourier transform. -/
+theorem fourier_derivCLM_apply (f : 𝓢(ℝ, F)) (ξ : ℝ) :
+    𝓕 (derivCLM ℂ F f) ξ = (2 * π * Complex.I * ξ) • 𝓕 f ξ := by
+  simpa only [pow_one] using f.fourier_derivCLM_pow_apply 1 ξ
+
+/-- **Decay of the Fourier transform of `L ∘ f`, uniformly in `L`.** For a Schwartz function `f` on
+the line with values in a real normed space and a continuous linear map `L` into a complex normed
+space, `𝓕 (L ∘ f)` decays like `|ξ| ^ (-n)`, with a constant proportional to `‖L‖`. -/
+theorem one_add_pow_mul_norm_fourier_postcompCLM_le {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] (f : 𝓢(ℝ, G)) (L : G →L[ℝ] F) (n : ℕ) (ξ : ℝ) :
+    (1 + |ξ| ^ n) * ‖𝓕 (f.postcompCLM L) ξ‖ ≤
+      ‖L‖ * ((∫ x, ‖f x‖) + ((2 * π) ^ n)⁻¹ * ∫ x, ‖iteratedDeriv n f x‖) := by
+  have hb (k : ℕ) : ∫ x, ‖iteratedDeriv k (f.postcompCLM L) x‖ ≤
+      ‖L‖ * ∫ x, ‖iteratedDeriv k f x‖ := by
+    rw [coe_postcompCLM]
+    simpa only [norm_iteratedFDeriv_eq_norm_iteratedDeriv] using
+      f.integral_norm_iteratedFDeriv_comp_left_le (μ := volume) L k
+  have h := Real.one_add_pow_mul_norm_fourier_le (n := n) ((f.postcompCLM L).smooth n)
+    (fun k _ ↦ (f.postcompCLM L).coe_derivCLM_pow (𝕜 := ℝ) k ▸ SchwartzMap.integrable _) ξ
+  rw [fourier_coe]
+  calc _ ≤ _ := h
+    _ ≤ ‖L‖ * (∫ x, ‖f x‖) + ((2 * π) ^ n)⁻¹ * (‖L‖ * ∫ x, ‖iteratedDeriv n f x‖) := by
+        gcongr
+        · simpa only [iteratedDeriv_zero] using hb 0
+        · exact hb n
+    _ = _ := by ring
 
 /-- The frequencies of a directional derivative of a Schwartz function are among those of the
 function. -/
