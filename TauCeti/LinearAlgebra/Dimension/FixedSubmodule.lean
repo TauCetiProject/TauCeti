@@ -36,6 +36,8 @@ codimension the rank of `f - 1`.
 * `LinearMap.finrank_quotient_fixedSubmodule_dualMap`: the quotients by the fixed spaces of an
   endomorphism and of its transpose have the same `finrank`; in finite dimension, the two fixed
   spaces have the same codimension.
+* `LinearMap.finrank_quotient_fixedSubmodule_of_basis`: the fixed space of a diagonal endomorphism
+  has codimension the number of diagonal entries different from `1`.
 -/
 
 public section
@@ -196,3 +198,29 @@ theorem LinearMap.finrank_quotient_fixedSubmodule_dualMap {K V : Type*} [Field K
   rw [LinearMap.fixedSubmodule_eq_ker, LinearMap.fixedSubmodule_eq_ker, h,
     (LinearMap.quotKerEquivRange _).finrank_eq, (LinearMap.quotKerEquivRange _).finrank_eq,
     LinearMap.finrank_range_dualMap_eq_finrank_range]
+
+/-- **The codimension of the fixed space of a diagonal map.** If an endomorphism `f` multiplies each
+vector `b i` of a basis by a scalar `c i`, then the quotient by its fixed space has `finrank` the
+number of indices `i` with `c i ≠ 1`. If there are infinitely many such indices, both sides
+are `0`. -/
+theorem LinearMap.finrank_quotient_fixedSubmodule_of_basis {K V ι : Type*} [Field K]
+    [AddCommGroup V] [Module K V] (b : Basis ι K V) {f : V →ₗ[K] V} {c : ι → K}
+    (hf : ∀ i, f (b i) = c i • b i) :
+    finrank K (V ⧸ f.fixedSubmodule) = Nat.card {i // c i ≠ 1} := by
+  have hb (i : ι) : (f - LinearMap.id : V →ₗ[K] V) (b i) = (c i - 1) • b i := by simp [hf, sub_smul]
+  have hrange : LinearMap.range (f - LinearMap.id) =
+      Submodule.span K (Set.range fun i : {i // c i ≠ 1} ↦ b i) := by
+    rw [LinearMap.range_eq_map, ← b.span_eq, Submodule.map_span, ← Set.range_comp]
+    refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
+    · rintro _ ⟨i, rfl⟩
+      rw [Function.comp_apply, hb]
+      by_cases hi : c i = 1
+      · simp [hi]
+      · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨i, hi⟩, rfl⟩)
+    · rintro _ ⟨i, rfl⟩
+      rw [SetLike.mem_coe, ← Submodule.smul_mem_iff _ (sub_ne_zero.2 i.property), ← hb]
+      exact Submodule.subset_span ⟨i, rfl⟩
+  have hli : LinearIndependent K fun i : {i // c i ≠ 1} ↦ b i :=
+    b.linearIndependent.comp _ Subtype.val_injective
+  rw [LinearMap.fixedSubmodule_eq_ker, (LinearMap.quotKerEquivRange _).finrank_eq, hrange,
+    finrank_eq_nat_card_basis (Basis.span hli)]
