@@ -57,14 +57,14 @@ every edge contains every vertex.
   graph with an infinite connected component, and adding any, leaves an infinite component.
 * `SimpleGraph.ConnectedComponent.funEquiv`: the functions on the connected components are the
   functions on the vertices that are constant along the edges.
+* `SimpleGraph.natCard_subtype_forall_adj_eq`: with finitely many components, those functions
+  number `Nat.card β` raised to the number of components.
+* `SimpleGraph.natCard_connectedComponent_bot`: the graph without edges has one component for
+  each vertex.
 * `SimpleGraph.natCard_subtype_forall_adj_eq_and_forall_apply_eq`: given values at some vertices,
   equal at vertices of the same component, the functions constant along the edges that take these
   values number `Nat.card β` raised to the number of components containing none of these vertices,
   if there are finitely many such components.
-* `SimpleGraph.natCard_subtype_forall_adj_eq`: with finitely many components, all functions constant
-  along the edges number `Nat.card β` raised to the number of components.
-* `SimpleGraph.natCard_connectedComponent_bot`: the graph without edges has one component for
-  each vertex.
 * `SimpleGraph.numComponents`: the number of components of the graph on all of `V` with a given
   edge set, and `SimpleGraph.numComponents_empty`: with no edges it is the number of vertices.
 * `SimpleGraph.connected_of_exists_adj_lt`: a graph on a type with a well-founded `<`, in which
@@ -409,13 +409,6 @@ theorem ConnectedComponent.funEquiv_apply_coe {V : Type*} (G : SimpleGraph V) {�
     (g : G.ConnectedComponent → β) (v : V) :
     (ConnectedComponent.funEquiv G β g).val v = g (G.connectedComponentMk v) := (rfl)
 
-/-- The inverse of `ConnectedComponent.funEquiv` takes at the component of a vertex the value at
-that vertex. -/
-@[simp]
-theorem ConnectedComponent.funEquiv_symm_apply_mk {V : Type*} (G : SimpleGraph V) {β : Type*}
-    (f : {f : V → β // ∀ ⦃v w : V⦄, G.Adj v w → f v = f w}) (v : V) :
-    (ConnectedComponent.funEquiv G β).symm f (G.connectedComponentMk v) = f.val v := (rfl)
-
 /-- **Counting the extensions that are constant along the edges.** Prescribe a value `o x` at the
 vertex `i x` of a graph for each `x`, the same value at any two of these vertices joined by a walk,
 and suppose that only finitely many connected components contain none of these vertices. The
@@ -447,6 +440,13 @@ theorem natCard_subtype_forall_adj_eq_and_forall_apply_eq {V ι β : Type*} (G :
       fun hy ↦ hy y rfl
     exact (congrFun h ⟨_, hy⟩).trans (ho (ConnectedComponent.exact (hx ⟨_, hy⟩)))
   · rw [Function.comp_apply, Function.comp_apply, ← hx C, h]
+
+/-- The inverse of `ConnectedComponent.funEquiv` takes at the component of a vertex the value at
+that vertex. -/
+@[simp]
+theorem ConnectedComponent.funEquiv_symm_apply_mk {V : Type*} (G : SimpleGraph V) {β : Type*}
+    (f : {f : V → β // ∀ ⦃v w : V⦄, G.Adj v w → f v = f w}) (v : V) :
+    (ConnectedComponent.funEquiv G β).symm f (G.connectedComponentMk v) = f.val v := (rfl)
 
 /-- If a graph has finitely many connected components, the functions on its vertices that are
 constant along its edges number `Nat.card β` raised to the number of components. -/
