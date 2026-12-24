@@ -39,7 +39,8 @@ If moreover `υ` is a splitting character and `ν` has weight `e` and a tame par
 at the norm-one ideles with trivial finite part
 (`HasWeightTamePart.coe_inv_mul_normOneAutomorphicRestriction_pow_apply_of_toFiniteIdele_eq_one`).
 
-They are instances of the group identities of `TauCeti.Algebra.Group.Hom.SplittingTwist`.
+The rank-twist identities are instances of the group identities of
+`TauCeti.Algebra.Group.Hom.SplittingTwist`.
 
 ## Provenance
 
@@ -170,8 +171,8 @@ namespace TauCeti.CMType.HasWeightTamePart
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {υ : HeckeCharacter E}
 
-/-- The character `ν⁻¹ υ₁^k` has weight `k - e` if `ν` has weight `e` and `υ` is a splitting
-character. -/
+/-- If `ν` has weight `e` and a tame part and `υ` is a splitting character, then `ν⁻¹ υ₁^k` agrees
+with the weight character of `k - e` at every norm-one idele with trivial finite part. -/
 theorem coe_inv_mul_normOneAutomorphicRestriction_pow_apply_of_toFiniteIdele_eq_one
     (hυ : υ.IsSplitting Φ)
     {e : InfinitePlace E → ℤ} {S : Finset (HeightOneSpectrum (𝓞 E))}
