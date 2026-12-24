@@ -32,6 +32,8 @@ the open cluster of the origin is infinite, and the critical probability `p_c(d)
 
 ## Main results
 
+* `SimpleGraph.map_fromEdgeSet_setBernoulli_ae_le` — in bond percolation on any countable graph,
+  almost every configuration is a subgraph of the graph;
 * `TauCeti.bondPercolation_ae_le` — almost every configuration is a subgraph of the lattice;
 * `TauCeti.bondPercolation_setOf_subset_edgeSet`, `TauCeti.bondPercolation_setOf_disjoint_edgeSet`
   — `k` distinct lattice edges are all open with probability `p ^ k` and all closed with
@@ -57,6 +59,14 @@ public section
 
 open MeasureTheory Measure ProbabilityTheory unitInterval SimpleGraph
 open scoped ENNReal Finset
+
+/-- In bond percolation on any countable graph `G`, almost every configuration is a subgraph of
+`G`. -/
+theorem SimpleGraph.map_fromEdgeSet_setBernoulli_ae_le {V : Type*} [Countable V]
+    (G : SimpleGraph V) (p : I) : ∀ᵐ H ∂setBer(G.edgeSet, p).map fromEdgeSet, H ≤ G := by
+  rw [ae_map_iff measurable_fromEdgeSet.aemeasurable (measurableSet_Iic _)]
+  filter_upwards [setBernoulli_ae_subset] with s hs
+  exact (fromEdgeSet_mono hs).trans_eq (fromEdgeSet_edgeSet _)
 
 namespace TauCeti
 
@@ -90,10 +100,8 @@ theorem bondPercolation_one (d : ℕ) : bondPercolation d 1 = dirac (latticeGrap
   rw [bondPercolation, setBernoulli_one, map_dirac' measurable_fromEdgeSet, fromEdgeSet_edgeSet]
 
 /-- Almost every configuration of bond percolation is a subgraph of the lattice. -/
-theorem bondPercolation_ae_le (p : I) : ∀ᵐ G ∂bondPercolation d p, G ≤ latticeGraph d := by
-  rw [bondPercolation, ae_map_iff measurable_fromEdgeSet.aemeasurable (measurableSet_Iic _)]
-  filter_upwards [setBernoulli_ae_subset] with s hs
-  exact (fromEdgeSet_mono hs).trans_eq (fromEdgeSet_edgeSet _)
+theorem bondPercolation_ae_le (p : I) : ∀ᵐ G ∂bondPercolation d p, G ≤ latticeGraph d :=
+  (latticeGraph d).map_fromEdgeSet_setBernoulli_ae_le p
 
 /-- An event read off the open edges, which does not change when an edge set is replaced by the
 edge set of the graph it spans, has the probability of the same event for the Bernoulli random set

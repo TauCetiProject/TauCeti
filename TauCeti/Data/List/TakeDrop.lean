@@ -40,7 +40,9 @@ are at least `r` (`List.val_lt_of_mem_take_finRange`, `List.le_val_of_mem_drop_f
 
 The values of a function `f` into a preorder at the prefixes of `l ++ [a]` are monotone in the
 prefix length exactly when those at the prefixes of `l` are and `f l ≤ f (l ++ [a])`
-(`List.monotone_take_append_singleton_iff`).
+(`List.monotone_take_append_singleton_iff`). Likewise, a relation holds between all consecutive
+prefixes of `l ++ [a]` exactly when it holds between those of `l` and between `l` and `l ++ [a]`
+(`List.forall_rel_take_take_succ_append_singleton_iff`).
 -/
 
 public section
@@ -180,5 +182,25 @@ theorem monotone_take_append_singleton_iff {γ : Type*} [Preorder γ] {f : List 
       exact hf (Nat.le_succ n)
     · rwa [hlow _ le_rfl, hhigh _ (Nat.lt_succ_self _), take_length]
     · rw [hhigh _ hn, hhigh _ (Nat.lt_succ_of_lt hn)]
+
+/-- A relation `R` holds between all consecutive prefixes of `l ++ [a]` exactly when it holds
+between all consecutive prefixes of `l` and between `l` and `l ++ [a]`. -/
+theorem forall_rel_take_take_succ_append_singleton_iff {R : List α → List α → Prop}
+    {l : List α} {a : α} :
+    (∀ j < (l ++ [a]).length, R ((l ++ [a]).take j) ((l ++ [a]).take (j + 1))) ↔
+      (∀ j < l.length, R (l.take j) (l.take (j + 1))) ∧ R l (l ++ [a]) := by
+  simp only [length_append, length_singleton]
+  constructor
+  · intro h
+    refine ⟨fun j hj ↦ ?_, ?_⟩
+    · have := h j (by omega)
+      rwa [take_append_of_le_length hj.le, take_append_of_le_length hj] at this
+    · have := h l.length (by omega)
+      rwa [take_append_of_le_length le_rfl, take_length, take_of_length_le (by simp)] at this
+  · rintro ⟨h, hl⟩ j hj
+    rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | rfl
+    · rw [take_append_of_le_length hj.le, take_append_of_le_length hj]
+      exact h j hj
+    · rwa [take_append_of_le_length le_rfl, take_length, take_of_length_le (by simp)]
 
 end List

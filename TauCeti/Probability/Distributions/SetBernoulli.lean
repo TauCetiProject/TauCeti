@@ -12,6 +12,7 @@ public import TauCeti.Probability.Distributions.Bernoulli.Uniform
 public import TauCeti.Probability.StochasticOrder.UpperSets
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.Probability.Independence.Map
 import TauCeti.Probability.Process.Tail.InfinitePi
 
 /-!
@@ -23,7 +24,9 @@ pulled-back eligible set. For a finite set `F ⊆ u` this file computes the prob
 element of `F` belongs to the random set, `p ^ #F`, and the probability that none of them does,
 `(1 - p) ^ #F`. More generally, for disjoint finite `A, B ⊆ u`, all of `A` and none of `B`
 belong to it with probability `p ^ #A * (1 - p) ^ #B`. These are the cylinder events read off
-finitely many coordinates of the product measure behind `setBer(u, p)`.
+finitely many coordinates of the product measure behind `setBer(u, p)`. The parts of the random set
+in two disjoint sets are independent, and its number of elements in a finite set `F` has the
+binomial law `Bin((u ∩ F).ncard, p)`.
 
 The random sets `setBer(u, p)` for all parameters `p` are coupled monotonically: if `U` is a family
 of independent uniform random variables on `[0, 1]` indexed by `ι`, then `{i ∈ u | U i < p}` has law
@@ -46,6 +49,11 @@ has probability `0` or `1`.
 * `ProbabilityTheory.setBernoulli_setOf_subset_and_disjoint` — for disjoint `A, B ⊆ u`, every
   element of `A` and no element of `B` belongs to the random set with probability
   `p ^ #A * (1 - p) ^ #B`;
+* `ProbabilityTheory.indepFun_inter_setBernoulli` — the parts of the random set in two disjoint
+  sets are independent;
+* `ProbabilityTheory.map_ncard_setBernoulli`, `ProbabilityTheory.map_ncard_inter_setBernoulli` —
+  the number of elements of the random set, for finite `u`, has law `Bin(u.ncard, p)`, and its
+  number of elements in a finite set `F` has law `Bin((u ∩ F).ncard, p)`;
 * `ProbabilityTheory.map_infinitePi_volume_eq_setBernoulli` — the monotone coupling: the image of
   the product of uniform laws on `[0, 1]` under `U ↦ {i | i ∈ u ∧ U i < p}` is `setBer(u, p)`;
 * `ProbabilityTheory.setBernoulli_eq_zero_or_one` — Kolmogorov's zero–one law: an event
@@ -194,32 +202,14 @@ theorem indepFun_inter_setBernoulli (p : I) {D F : Set ι} (hDF : Disjoint D F) 
   have h := (TauCeti.Probability.indepFun_domRestrict_infinitePi
     (fun i : ι ↦ Ber(i ∈ u, False, p)) hDF).comp (hψ D) (hψ F)
   rw [hcomp, hcomp] at h
-  rw [indepFun_iff_measure_inter_preimage_eq_mul] at h ⊢
-  intro A B hA hB
-  have hmeas (D : Set ι) {A : Set (Set ι)} (hA : MeasurableSet A) :
-      MeasurableSet ((· ∩ D) ⁻¹' A) :=
-    (measurable_id.inter measurable_const) hA
-  rw [setBernoulli_eq_map, map_apply measurable_setOfPred ((hmeas D hA).inter (hmeas F hB)),
-    map_apply measurable_setOfPred (hmeas D hA), map_apply measurable_setOfPred (hmeas F hB)]
-  exact h A B hA hB
-
-section Countable
-
-variable [Countable ι]
-
-/-- An event that depends only on the part of a set in a finite set `F` is measurable. -/
-theorem _root_.Set.Finite.measurableSet_setOf_inter {F : Set ι} (hF : F.Finite)
-    {P : Set ι → Prop} (hP : ∀ s, P (s ∩ F) ↔ P s) : MeasurableSet {s : Set ι | P s} := by
-  have heq : {s : Set ι | P s} = (· ∩ F) ⁻¹' {t | t ⊆ F ∧ P t} := by
-    ext s
-    simp [hP]
-  rw [heq]
-  exact (measurable_id.inter measurable_const)
-    (hF.finite_subsets.subset (t := {t | t ⊆ F ∧ P t}) fun _ ht ↦ ht.1).measurableSet
+  rw [setBernoulli_eq_map]
+  exact (indepFun_map_iff_comp measurable_setOfPred.aemeasurable
+    (measurable_id.inter measurable_const).aemeasurable
+    (measurable_id.inter measurable_const).aemeasurable).2 h
 
 /-- The number of elements of the random set of `setBer(u, p)`, for a finite set `u`, has the
 binomial law `Bin(u.ncard, p)`. -/
-theorem map_ncard_setBernoulli {u : Set ι} (hu : u.Finite) (p : I) :
+theorem map_ncard_setBernoulli [Countable ι] {u : Set ι} (hu : u.Finite) (p : I) :
     setBer(u, p).map Set.ncard = Bin(u.ncard, p) :=
   Measure.ext_of_singleton fun k ↦ by
     rw [map_ncard_setBernoulli_singleton hu, binomial_singleton]
@@ -243,8 +233,6 @@ theorem map_ncard_inter_setBernoulli {F : Set ι} (hF : F.Finite) (p : I) :
   rw [hcomp, ← map_map (measurable_of_countable _) hpre, hlaw,
     map_ncard_setBernoulli (Set.toFinite _)]
   simp [hval]
-
-end Countable
 
 /-! ### The monotone coupling -/
 

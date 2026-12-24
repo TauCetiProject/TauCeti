@@ -17,7 +17,8 @@ one it is `{n}`. These descriptions also cover zero trials.
 
 For a cast law, the support is the image of this finite set of counts. In particular, its real
 support is a finite set of integers, rather than the interval between its extreme points.
-We also characterize positive singleton masses, including both parameter boundaries.
+We also characterize positive singleton masses, including both parameter boundaries, and the
+binomial laws that are the point mass at `1`.
 -/
 
 /-
@@ -50,6 +51,25 @@ theorem binomial_singleton_pos_iff (n k : ℕ) (p : unitInterval) :
     exact Set.Icc.coe_eq_one
   rw [hp0, hp1]
   grind
+
+/-- `Bin(n, p)` is the point mass at `1` exactly when `n = 1` and `p = 1`. -/
+theorem binomial_singleton_one_eq_one_iff {n : ℕ} {p : unitInterval} :
+    binomial n p {1} = 1 ↔ n = 1 ∧ p = 1 := by
+  constructor
+  · intro h
+    -- No mass is left outside `1`.
+    have hnull (k : ℕ) (hk : k ≠ 1) : binomial n p {k} = 0 :=
+      measure_mono_null (show {k} ⊆ ({1} : Set ℕ)ᶜ by simpa using hk.symm)
+        (by rw [prob_compl_eq_one_sub (measurableSet_singleton 1), h, tsub_self])
+    have hp : p = 1 := by
+      have h0 := (binomial_singleton_pos_iff n 0 p).not.1 (hnull 0 zero_ne_one).not_gt
+      simp only [zero_le, ne_eq, or_true, true_and, not_or, not_not] at h0
+      exact h0.1
+    subst hp
+    refine ⟨by_contra fun hn ↦ ?_, rfl⟩
+    exact ((binomial_singleton_pos_iff n n 1).2 ⟨le_rfl, by simp, .inr rfl⟩).ne' (hnull n hn)
+  · rintro ⟨rfl, rfl⟩
+    simp
 
 /-- The exact native support of the binomial law, including probabilities zero and one and
 zero trials. -/

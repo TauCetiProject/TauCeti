@@ -9,10 +9,15 @@ public import Mathlib.MeasureTheory.Constructions.SimpleGraph
 public import TauCeti.Combinatorics.SimpleGraph.KAryTree
 public import TauCeti.Probability.Distributions.SetBernoulli
 public import TauCeti.Probability.GaltonWatson.Extinction
+import Mathlib.MeasureTheory.MeasurableSpace.NCard
 import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Data.List.TakeDrop
+import TauCeti.MeasureTheory.MeasurableSpace.Set
 import TauCeti.MeasureTheory.MeasurableSpace.SimpleGraph
 import TauCeti.Probability.Distributions.Binomial.ConvolutionPower
+import TauCeti.Probability.Distributions.Binomial.Support
 import TauCeti.Probability.GaltonWatson.Thinning
+import TauCeti.Probability.Percolation.Basic
 
 /-!
 # Bernoulli bond percolation on the `b`-ary tree
@@ -49,10 +54,10 @@ probability of the `b`-ary tree is `1 / b` for `b ≥ 2`.
 
 * `TauCeti.isGaltonWatson_treeGeneration`: under `treePercolation b p`, the generation sizes of
   the open cluster of the root form a Galton–Watson process with offspring law `Bin(b, p)`.
-* `TauCeti.treePercolation_real_supp_infinite`: the open cluster of the root is infinite with
-  probability `1 - q`, where `q` is the extinction probability of offspring law `Bin(b, p)`.
-* `TauCeti.treePercolation_real_supp_infinite_pos_iff`: this probability is positive exactly when
-  `b p > 1`, or `b = 1` and `p = 1`.
+* `TauCeti.treePercolation_real_setOf_supp_infinite`: the open cluster of the root is infinite
+  with probability `1 - q`, where `q` is the extinction probability of offspring law `Bin(b, p)`.
+* `TauCeti.treePercolation_real_setOf_supp_infinite_pos_iff`: this probability is positive exactly
+  when `b p > 1`, or `b = 1` and `p = 1`.
 
 ## References
 
@@ -82,15 +87,17 @@ instance (b : ℕ) (p : I) : IsProbabilityMeasure (treePercolation b p) :=
   inferInstanceAs (IsProbabilityMeasure (setBer((kAryTree b).edgeSet, p).map fromEdgeSet))
 
 /-- Almost every configuration of percolation on the `b`-ary tree is a subgraph of the tree. -/
-theorem treePercolation_ae_le (b : ℕ) (p : I) : ∀ᵐ G ∂treePercolation b p, G ≤ kAryTree b := by
-  rw [treePercolation, ae_map_iff measurable_fromEdgeSet.aemeasurable (measurableSet_Iic _)]
-  filter_upwards [setBernoulli_ae_subset] with s hs
-  exact (fromEdgeSet_mono hs).trans_eq (fromEdgeSet_edgeSet _)
+theorem treePercolation_ae_le (b : ℕ) (p : I) : ∀ᵐ G ∂treePercolation b p, G ≤ kAryTree b :=
+  (kAryTree b).map_fromEdgeSet_setBernoulli_ae_le p
 
 /-- The number of words of length `n` joined to the root `[]` by a walk of open edges, the size of
 generation `n` of the open cluster of the root. -/
 noncomputable def treeGeneration (b n : ℕ) (G : SimpleGraph (List (Fin b))) : ℕ :=
   Set.ncard {w : List (Fin b) | w.length = n ∧ G.Reachable [] w}
+
+theorem treeGeneration_def (b n : ℕ) (G : SimpleGraph (List (Fin b))) :
+    treeGeneration b n G = {w : List (Fin b) | w.length = n ∧ G.Reachable [] w}.ncard :=
+  (rfl)
 
 /-- The words of length `n`. -/
 private noncomputable def level (b n : ℕ) : Finset (List (Fin b)) :=
@@ -146,22 +153,8 @@ private def JoinedToRoot (S : Set (Sym2 (List (Fin b)))) (w : List (Fin b)) : Pr
   ∀ j < w.length, s(w.take j, w.take (j + 1)) ∈ S
 
 private theorem joinedToRoot_append_singleton {u : List (Fin b)} {i : Fin b} :
-    JoinedToRoot S (u ++ [i]) ↔ JoinedToRoot S u ∧ s(u, u ++ [i]) ∈ S := by
-  simp only [JoinedToRoot, List.length_append, List.length_singleton]
-  constructor
-  · intro h
-    refine ⟨fun j hj ↦ ?_, ?_⟩
-    · have := h j (by omega)
-      rwa [List.take_append_of_le_length hj.le, List.take_append_of_le_length hj] at this
-    · have := h u.length (by omega)
-      rwa [List.take_append_of_le_length le_rfl, List.take_length,
-        List.take_of_length_le (by simp)] at this
-  · rintro ⟨h, hu⟩ j hj
-    rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | rfl
-    · rw [List.take_append_of_le_length hj.le, List.take_append_of_le_length hj]
-      exact h j hj
-    · rwa [List.take_append_of_le_length le_rfl, List.take_length,
-        List.take_of_length_le (by simp)]
+    JoinedToRoot S (u ++ [i]) ↔ JoinedToRoot S u ∧ s(u, u ++ [i]) ∈ S :=
+  List.forall_rel_take_take_succ_append_singleton_iff (R := fun v w ↦ s(v, w) ∈ S)
 
 /-- For a set of tree edges, the graph they span reaches `w` from the root exactly when `w` is
 joined to the root by edges of the set. -/
@@ -201,6 +194,9 @@ private theorem mem_openLevel {w : List (Fin b)} :
     w ∈ openLevel S n ↔ w.length = n ∧ JoinedToRoot S w := by
   classical
   simp [openLevel, mem_level]
+
+private theorem openLevel_subset_level : openLevel S n ⊆ level b n :=
+  fun _ hw ↦ mem_level.2 (mem_openLevel.1 hw).1
 
 private theorem openLevel_inter_depthEdges {k : ℕ} (hk : k ≤ n) :
     openLevel (S ∩ depthEdges b n) k = openLevel S k := by
@@ -295,13 +291,6 @@ section GaltonWatson
 
 variable {S : Set (Sym2 (List (Fin b)))}
 
-/-- The number of edges of the random set in a finite set `F` is a measurable function of the
-random set. -/
-private theorem measurable_ncard_inter {F : Set (Sym2 (List (Fin b)))} (hF : F.Finite) :
-    Measurable fun S : Set (Sym2 (List (Fin b))) ↦ (S ∩ F).ncard :=
-  measurable_to_countable' fun k ↦ hF.measurableSet_setOf_inter (P := fun S ↦ (S ∩ F).ncard = k)
-    fun S ↦ by rw [Set.inter_assoc, Set.inter_self]
-
 /-- **One step of the exploration.** Let `H` be an event depending only on the edges from the
 words of length less than `n`, and let `A` be a set of words of length `n`. Then `H` together with
 `m` open edges from the words of `A` to their children has the probability of `H` times
@@ -309,19 +298,22 @@ words of length less than `n`, and let `A` be a set of words of length `n`. Then
 open with probability `p`, independently. -/
 private theorem setBernoulli_inter_setOf_ncard_inter_childEdges_eq (p : I) {n m : ℕ}
     {A : Finset (List (Fin b))} (hA : A ⊆ level b n) {H : Set (Set (Sym2 (List (Fin b))))}
-    (hH : (· ∩ depthEdges b n) ⁻¹' H = H) (hHmeas : MeasurableSet H) :
+    (hH : (· ∩ depthEdges b n) ⁻¹' H = H) :
     setBer((kAryTree b).edgeSet, p) (H ∩ {S | (S ∩ childEdges A).ncard = m}) =
       setBer((kAryTree b).edgeSet, p) H * binomial (b * #A) p {m} := by
+  have hHmeas : MeasurableSet H :=
+    (finite_depthEdges b n).measurableSet_setOf_of_forall_inter_iff fun S ↦ Set.ext_iff.1 hH S
+  have hcard : Measurable fun S : Set (Sym2 (List (Fin b))) ↦ (S ∩ childEdges A).ncard :=
+    measurable_ncard.comp (measurable_id.inter measurable_const)
   set N := {S : Set (Sym2 (List (Fin b))) | (S ∩ childEdges A).ncard = m}
   have hN : (· ∩ childEdges A) ⁻¹' N = N := by
     ext S
     simp [N]
-  have hNmeas : MeasurableSet N :=
-    measurable_ncard_inter (finite_childEdges A) (measurableSet_singleton m)
+  have hNmeas : MeasurableSet N := hcard (measurableSet_singleton m)
   have hlaw : setBer((kAryTree b).edgeSet, p) N = binomial (b * #A) p {m} := by
     have h := map_ncard_inter_setBernoulli (u := (kAryTree b).edgeSet) (finite_childEdges A) p
     rw [Set.inter_eq_right.2 (childEdges_subset_edgeSet A), ncard_childEdges] at h
-    rw [← h, map_apply (measurable_ncard_inter (finite_childEdges A)) (measurableSet_singleton m)]
+    rw [← h, map_apply hcard (measurableSet_singleton m)]
     rfl
   have hind := (indepFun_inter_setBernoulli (u := (kAryTree b).edgeSet) p
     (disjoint_depthEdges_childEdges hA)).measure_inter_preimage_eq_mul H N hHmeas hNmeas
@@ -345,14 +337,14 @@ private theorem setBernoulli_setOf_and_card_openLevel_succ_eq (p : I) {n k m : �
     ext S
     simp [H, hP, openLevel_inter_depthEdges le_rfl]
   have hHmeas (A : Finset (List (Fin b))) : MeasurableSet (H A) :=
-    (finite_depthEdges b n).measurableSet_setOf_inter fun S ↦ by
+    (finite_depthEdges b n).measurableSet_setOf_of_forall_inter_iff fun S ↦ by
       rw [hP, openLevel_inter_depthEdges le_rfl]
   have hpiece (A : Finset (List (Fin b))) (hA : A ⊆ level b n) :
       setBer((kAryTree b).edgeSet, p) (H A ∩ {S | (S ∩ childEdges A).ncard = m}) =
         setBer((kAryTree b).edgeSet, p) (H A) * binomial (b * k) p {m} := by
     by_cases hAk : #A = k
     · rw [← hAk]
-      exact setBernoulli_inter_setOf_ncard_inter_childEdges_eq p hA (hH A) (hHmeas A)
+      exact setBernoulli_inter_setOf_ncard_inter_childEdges_eq p hA (hH A)
     · have hempty : H A = ∅ := Set.eq_empty_of_forall_notMem fun S hS ↦ hAk (hS.2 ▸ hk S hS.1)
       simp [hempty]
   have hdisj : ((level b n).powerset : Set (Finset (List (Fin b)))).PairwiseDisjoint H :=
@@ -360,7 +352,7 @@ private theorem setBernoulli_setOf_and_card_openLevel_succ_eq (p : I) {n k m : �
   have hsplit : {S | P S} = ⋃ A ∈ (level b n).powerset, H A := by
     ext S
     simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Finset.mem_powerset, exists_prop, H]
-    exact ⟨fun h ↦ ⟨_, Finset.filter_subset _ _, h, rfl⟩, fun ⟨_, _, h, _⟩ ↦ h⟩
+    exact ⟨fun h ↦ ⟨_, openLevel_subset_level, h, rfl⟩, fun ⟨_, _, h, _⟩ ↦ h⟩
   -- By `card_openLevel_succ`, generation `n + 1` counts the open edges below `A`.
   have hsplit' : {S | P S ∧ #(openLevel S (n + 1)) = m} =
       ⋃ A ∈ (level b n).powerset, H A ∩ {S | (S ∩ childEdges A).ncard = m} := by
@@ -369,13 +361,14 @@ private theorem setBernoulli_setOf_and_card_openLevel_succ_eq (p : I) {n k m : �
       exists_prop, H, card_openLevel_succ]
     constructor
     · rintro ⟨hPS, hm⟩
-      exact ⟨_, Finset.filter_subset _ _, ⟨hPS, rfl⟩, hm⟩
+      exact ⟨_, openLevel_subset_level, ⟨hPS, rfl⟩, hm⟩
     · rintro ⟨A, -, ⟨hPS, rfl⟩, hm⟩
       exact ⟨hPS, hm⟩
   rw [hsplit', hsplit,
     measure_biUnion_finset (f := fun A ↦ H A ∩ {S | (S ∩ childEdges A).ncard = m})
       (hdisj.mono fun _ ↦ Set.inter_subset_left) fun A _ ↦ (hHmeas A).inter
-        (measurable_ncard_inter (finite_childEdges A) (measurableSet_singleton m)),
+        (measurable_ncard.comp (measurable_id.inter measurable_const)
+          (measurableSet_singleton m)),
     measure_biUnion_finset hdisj fun A _ ↦ hHmeas A, Finset.sum_mul]
   exact Finset.sum_congr rfl fun A hA ↦ hpiece A (Finset.mem_powerset.1 hA)
 
@@ -428,7 +421,7 @@ end GaltonWatson
 
 /-- The open cluster of the root is infinite with probability `1 - q`, where `q` is the extinction
 probability of the Galton–Watson process with offspring law `Bin(b, p)`. -/
-theorem treePercolation_real_supp_infinite (b : ℕ) (p : I) :
+theorem treePercolation_real_setOf_supp_infinite (b : ℕ) (p : I) :
     (treePercolation b p).real {G | (G.connectedComponentMk []).supp.Infinite} =
       1 - (binomial b p).extinctionProb := by
   have hae : {G : SimpleGraph (List (Fin b)) | (G.connectedComponentMk []).supp.Infinite} =ᵐ[
@@ -442,37 +435,15 @@ theorem treePercolation_real_supp_infinite (b : ℕ) (p : I) :
   rw [measureReal_congr hae, probReal_compl_eq_one_sub hmeas,
     (isGaltonWatson_treeGeneration b p).measureReal_exists_eq_zero]
 
-/-- `Bin(b, p)` is the point mass at `1` exactly when `b = 1` and `p = 1`. -/
-private theorem binomial_singleton_one_eq_one_iff {p : I} :
-    binomial b p {1} = 1 ↔ b = 1 ∧ p = 1 := by
-  constructor
-  · intro h
-    -- No mass is left for `0`, so `(1 - p) ^ b = 0`, which forces `p = 1`.
-    have h0 : binomial b p {0} = 0 := measure_mono_null (show ({0} : Set ℕ) ⊆ {1}ᶜ by simp)
-      (by rw [prob_compl_eq_one_sub (measurableSet_singleton 1), h, tsub_self])
-    rw [binomial_singleton, ENNReal.ofReal_eq_zero] at h0
-    have hp : (1 - p : ℝ) ^ b = 0 :=
-      le_antisymm (by simpa using h0) (pow_nonneg (unitInterval.one_sub_nonneg p) _)
-    have hp : p = 1 := Subtype.ext (by
-      rw [Set.Icc.coe_one]
-      linarith [sub_eq_zero.1 (pow_eq_zero_iff'.1 hp).1])
-    subst hp
-    rw [binomial_one_right, dirac_apply' _ (measurableSet_singleton 1), Set.indicator_apply] at h
-    split_ifs at h with hb
-    · exact ⟨hb, rfl⟩
-    · simp at h
-  · rintro ⟨rfl, rfl⟩
-    simp
-
 /-- **The critical value of the `b`-ary tree.** The open cluster of the root is infinite with
 positive probability exactly when `b p > 1`, or `b = 1` and `p = 1`. -/
-theorem treePercolation_real_supp_infinite_pos_iff (b : ℕ) (p : I) :
+theorem treePercolation_real_setOf_supp_infinite_pos_iff (b : ℕ) (p : I) :
     0 < (treePercolation b p).real {G | (G.connectedComponentMk []).supp.Infinite} ↔
       1 < (b : ℝ) * p ∨ (b = 1 ∧ p = 1) := by
   have hmean : (b : ENNReal) * ENNReal.ofReal p ≤ 1 ↔ (b : ℝ) * p ≤ 1 := by
     rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _),
       ENNReal.ofReal_le_one]
-  rw [treePercolation_real_supp_infinite, sub_pos, extinctionProb_le_one.lt_iff_ne, Ne,
+  rw [treePercolation_real_setOf_supp_infinite, sub_pos, extinctionProb_le_one.lt_iff_ne, Ne,
     extinctionProb_eq_one_iff, offspringMean_binomial, hmean, not_and_or, not_le, not_not,
     binomial_singleton_one_eq_one_iff]
 
@@ -484,7 +455,8 @@ section Checks
 probability of an infinite cluster is `0`. -/
 example (p : I) :
     (treePercolation 0 p).real {G | (G.connectedComponentMk []).supp.Infinite} = 0 :=
-  le_antisymm (not_lt.1 ((treePercolation_real_supp_infinite_pos_iff 0 p).not.2 (by simp)))
+  le_antisymm
+    (not_lt.1 ((treePercolation_real_setOf_supp_infinite_pos_iff 0 p).not.2 (by simp)))
     measureReal_nonneg
 
 /-- With `b = 2` and `p = 2/3`, the generating function `(1/3 + 2s/3)²` of `Bin(2, 2/3)` has the
@@ -497,7 +469,7 @@ example {p : I} (hp : (p : ℝ) = 2 / 3) :
     hleast ⟨by norm_num, by norm_num, by rw [pgf_binomial, hp]; norm_num⟩
   rw [pgf_binomial, hp] at hfix
   have : (binomial 2 p).extinctionProb = 1 / 4 := by nlinarith
-  rw [treePercolation_real_supp_infinite, this]
+  rw [treePercolation_real_setOf_supp_infinite, this]
   norm_num
 
 end Checks

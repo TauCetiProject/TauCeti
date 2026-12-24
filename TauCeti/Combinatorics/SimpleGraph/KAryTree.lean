@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Data.Set.Finite.List
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.Data.List.TakeDrop
 
 /-!
 # The rooted `b`-ary tree
@@ -113,18 +115,8 @@ theorem reachable_nil_iff_of_le_kAryTree {H : SimpleGraph (List (Fin b))} (hH : 
     | refl => simp
     | @tail v v' _ hadj ih =>
       rcases kAryTree_adj.1 (hH hadj) with ⟨i, rfl⟩ | ⟨i, rfl⟩
-      · intro j hj
-        rw [List.length_append, List.length_singleton] at hj
-        rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | rfl
-        · rw [List.take_append_of_le_length hj.le, List.take_append_of_le_length hj]
-          exact ih j hj
-        · rw [List.take_append_of_le_length le_rfl, List.take_length]
-          simpa [List.take_of_length_le] using hadj
-      · intro j hj
-        have hj' : j + 1 ≤ v'.length := Nat.succ_le_of_lt hj
-        rw [← List.take_append_of_le_length (l₂ := [i]) hj.le,
-          ← List.take_append_of_le_length (l₂ := [i]) hj']
-        exact ih j (by simp; omega)
+      · exact List.forall_rel_take_take_succ_append_singleton_iff.2 ⟨ih, hadj⟩
+      · exact (List.forall_rel_take_take_succ_append_singleton_iff.1 ih).1
   · intro h
     have key : ∀ k ≤ w.length, H.Reachable [] (w.take k) := by
       intro k hk
@@ -150,22 +142,19 @@ theorem supp_infinite_iff_of_le_kAryTree {H : SimpleGraph (List (Fin b))}
     (hH : H ≤ kAryTree b) :
     (H.connectedComponentMk []).supp.Infinite ↔
       ∀ n, ∃ w : List (Fin b), w.length = n ∧ H.Reachable [] w := by
-  have hmem (w : List (Fin b)) : w ∈ (H.connectedComponentMk []).supp ↔ H.Reachable [] w := by
-    rw [ConnectedComponent.mem_supp_iff, ConnectedComponent.eq]
-    exact ⟨Reachable.symm, Reachable.symm⟩
   constructor
   · intro hinf n
     by_contra hn
     push Not at hn
     refine hinf ((List.finite_length_lt (Fin b) n).subset fun w hw ↦ ?_)
-    rw [hmem] at hw
+    rw [ConnectedComponent.mem_supp_connectedComponentMk_iff] at hw
     by_contra hlt
     have hle : n ≤ w.length := not_lt.1 hlt
     exact hn _ (by simp [hle]) (hw.take_of_le_kAryTree hH n)
   · intro h
     choose f hlen hf using h
     refine Set.infinite_of_injective_forall_mem (f := f) (fun m n hmn ↦ ?_)
-      fun n ↦ (hmem _).2 (hf n)
+      fun n ↦ ConnectedComponent.mem_supp_connectedComponentMk_iff.2 (hf n)
     rw [← hlen m, ← hlen n, hmn]
 
 end TauCeti
