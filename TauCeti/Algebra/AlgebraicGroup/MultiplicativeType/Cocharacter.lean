@@ -374,6 +374,11 @@ noncomputable def cocharacterLatticeLinearEquivDual (T : MultiplicativeTypeCommH
     { cocharacterLatticeEquivDual T with
       map_add' := fun _ _ ↦ (cocharacterLatticeEquivDual T).apply_symm_apply _ }
 
+/-- The linear comparison has `cocharacterLatticeEquivDual` as its underlying function. -/
+theorem coe_cocharacterLatticeLinearEquivDual (T : MultiplicativeTypeCommHopfAlgCat k) :
+    ⇑(cocharacterLatticeLinearEquivDual T) = cocharacterLatticeEquivDual T :=
+  (rfl)
+
 /-- The geometric cocharacter lattice is torsion-free, as the integral dual of the characters. -/
 instance instCocharacterLatticeIsTorsionFree (T : MultiplicativeTypeCommHopfAlgCat k) :
     Module.IsTorsionFree ℤ (cocharacterLattice T) :=
@@ -438,9 +443,7 @@ theorem cocharacter_comp_geometricCharacterGroupSchemeMap
       DiagonalizableGroup.powEndGroupSchemeMap (R := AlgebraicClosure k)
         (characterCocharacterPairing T x f) := by
   rw [comp_geometricCharacterGroupSchemeMap_eq_powEndGroupSchemeMap,
-    characterCocharacterPairing_apply]
-  -- The linear equivalence has `cocharacterLatticeEquivDual` as underlying function by definition.
-  rfl
+    characterCocharacterPairing_apply, coe_cocharacterLatticeLinearEquivDual]
 
 /-- The pairing is the unique exponent whose power map is the composite of the corresponding
 geometric cocharacter and character. -/

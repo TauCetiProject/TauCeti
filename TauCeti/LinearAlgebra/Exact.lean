@@ -752,10 +752,9 @@ theorem shortExact_dualMap_iff [IsReflexive R M] [IsReflexive R N] [Module.Proje
     (Function.Injective g.dualMap ∧ Function.Exact g.dualMap f.dualMap ∧
         Function.Surjective f.dualMap) ↔
       Function.Injective f ∧ Function.Exact f g ∧ Function.Surjective g := by
-  refine ⟨fun ⟨hg, h, hf⟩ ↦ ?_, fun ⟨hf, h, hg⟩ ↦ ⟨dualMap_injective_of_surjective hg, ?_, ?_⟩⟩
-  rotate_left
-  · simpa only [dualMap_eq_lcomp] using h.lcomp_of_surjective R hg
-  · simpa only [dualMap_eq_lcomp] using lcomp_surjective_of_exact_of_projective R hf h hg
+  refine ⟨fun ⟨hg, h, hf⟩ ↦ ?_, fun ⟨hf, h, hg⟩ ↦ ⟨dualMap_injective_of_surjective hg,
+    by simpa only [dualMap_eq_lcomp] using h.lcomp_of_surjective R hg,
+    by simpa only [dualMap_eq_lcomp] using lcomp_surjective_of_exact_of_projective R hf h hg⟩⟩
   -- Dualize once more, and map each module to its double dual.
   have hM := bijective_dual_eval R M
   have hN := bijective_dual_eval R N

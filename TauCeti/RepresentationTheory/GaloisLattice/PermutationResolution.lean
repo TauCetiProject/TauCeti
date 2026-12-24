@@ -95,20 +95,22 @@ theorem exists_isPermutation_exact (M : GaloisLatticeCat k) :
     -- The scalar action is that of the `ℤ`-module structure stored in `M.obj`. Instance search
     -- would find `AddCommGroup.toIntModule` instead.
     exact @one_smul ℤ M.obj _ M.obj.hV2.toMulAction v
+  have hsub : ⇑(Rep.subtype P _ hf).hom = Subtype.val :=
+    funext fun x ↦ Rep.subtype_hom_toFun P _ hf x
   have : Module.Free ℤ P := inferInstanceAs (Module.Free ℤ (MonoidAlgebra ℤ S))
   have : Module.Finite ℤ P := inferInstanceAs (Module.Finite ℤ (MonoidAlgebra ℤ S))
   let N := Rep.subrepresentation P (LinearMap.ker f.hom.toLinearMap) hf
   have hP : galoisLatticeProperty k P := (galoisLatticeProperty_iff_isOpen_ker k P).2
     ⟨⟨‹_›, ‹_›⟩, Subgroup.isOpen_mono hker (isOpen_ker_ρ M)⟩
   have hkerN : M.obj.ρ.ker ≤ N.ρ.ker :=
-    hker.trans ((Rep.subtype P _ hf).hom.ker_le_ker_of_injective Subtype.val_injective)
+    hker.trans ((Rep.subtype P _ hf).hom.ker_le_ker_of_injective (hsub ▸ Subtype.val_injective))
   have hN : galoisLatticeProperty k N := (galoisLatticeProperty_iff_isOpen_ker k N).2
     ⟨⟨inferInstanceAs (Module.Free ℤ (LinearMap.ker f.hom.toLinearMap)),
       inferInstanceAs (Module.Finite ℤ (LinearMap.ker f.hom.toLinearMap))⟩,
       Subgroup.isOpen_mono hkerN (isOpen_ker_ρ M)⟩
   exact ⟨⟨P, hP⟩, ⟨N, hN⟩, ObjectProperty.homMk (Rep.subtype P _ hf), ObjectProperty.homMk f,
-    Representation.isPermutation_ofMulAction S, hker, Subtype.val_injective,
-    LinearMap.exact_subtype_ker_map f.hom.toLinearMap, hsurj⟩
+    Representation.isPermutation_ofMulAction S, hker, hsub ▸ Subtype.val_injective,
+    hsub ▸ LinearMap.exact_subtype_ker_map f.hom.toLinearMap, hsurj⟩
 
 end GaloisLatticeCat
 

@@ -46,18 +46,21 @@ open MultiplicativeTypeCommHopfAlgCat
 
 variable {k : Type u} [Field k]
 
-/-- A morphism of tori inducing `g : B ⟶ A` on cocharacters, up to identifications of `A` and `B`
-with cocharacter lattices, gives a commutative square of linear maps. -/
-private theorem comp_equivOfIso_toLinearMap {S S' : TorusCommHopfAlgCat k}
+/-- For a morphism of tori inducing `g : B ⟶ A` on cocharacters, up to identifications of `A` and
+`B` with cocharacter lattices, the linear map on cocharacters is `g` between these
+identifications. -/
+private theorem cocharacterMap_eq_comp_equivOfIso {S S' : TorusCommHopfAlgCat k}
     {A B : Rep.{u} ℤ (Field.absoluteGaloisGroup k)} (e : cocharacterLatticeRepresentation S ≅ A)
     (e' : cocharacterLatticeRepresentation S' ≅ B) (f : S ⟶ S') (g : B ⟶ A)
     (h : cocharacterLatticeRepresentationMap f = e'.hom ≫ g ≫ e.inv) :
-    g.hom.toLinearMap ∘ₗ (Representation.equivOfIso e').toLinearEquiv.toLinearMap =
-      (Representation.equivOfIso e).toLinearEquiv.toLinearMap ∘ₗ
-        cocharacterMap (toMultiplicativeTypeMap f) := by
-  have h' : e'.hom ≫ g = cocharacterLatticeRepresentationMap f ≫ e.hom := by simp [h]
-  exact LinearMap.ext fun y ↦ (congrArg (fun q ↦ q.hom y) h').trans
-    (congrArg e.hom.hom (cocharacterLatticeRepresentationMap_hom_apply f y))
+    cocharacterMap (toMultiplicativeTypeMap f) =
+      (Representation.equivOfIso e).toLinearEquiv.symm.toLinearMap ∘ₗ g.hom.toLinearMap ∘ₗ
+        (Representation.equivOfIso e').toLinearEquiv.toLinearMap := by
+  refine LinearMap.ext fun y ↦ ?_
+  rw [← cocharacterLatticeRepresentationMap_hom_apply, h, Rep.comp_apply, Rep.comp_apply]
+  -- `Representation.equivOfIso` is given by the maps `e'.hom` and `e.inv`, and a morphism of `Rep`
+  -- acts on elements by its underlying linear map, both by definition.
+  rfl
 
 /-- **Resolution of a torus by an induced torus.** Every torus `T` over a field lies in a short
 exact sequence of tori `1 → Z → R → T → 1` with `R` induced, such that every element of the
@@ -83,19 +86,18 @@ theorem exists_isShortExact_isInduced (T : TorusCommHopfAlgCat k) :
   let lT := Representation.equivOfIso eT
   let lR := Representation.equivOfIso eR
   let lZ := Representation.equivOfIso eZ
-  have hp' := comp_equivOfIso_toLinearMap eT eR p f.hom hp
-  have hi' := comp_equivOfIso_toLinearMap eR eZ i j.hom hi
+  have hp' := cocharacterMap_eq_comp_equivOfIso eT eR p f.hom hp
+  have hi' := cocharacterMap_eq_comp_equivOfIso eR eZ i j.hom hi
   refine ⟨R, Z, p, i, (isShortExact_iff_cocharacterMap p i).2 ⟨?_, ?_, ?_⟩,
     isInduced_iff_isPermutation_cocharacterGaloisRepresentation.2 (hP.of_equiv lR.symm),
     fun σ hσ ↦ (forall_smul_cocharacter_eq_iff R σ).1 fun y ↦ ?_⟩
-  · have h : lR.toLinearEquiv ∘ cocharacterMap (toMultiplicativeTypeMap i) =
-        j.hom.hom ∘ lZ.toLinearEquiv := congrArg DFunLike.coe hi'.symm
-    exact .of_comp (f := lR.toLinearEquiv) (h ▸ hj.comp lZ.toLinearEquiv.injective)
-  · exact (Function.Exact.iff_of_ladder_linearEquiv hi' hp').1 hjf
-  · have h : lT.toLinearEquiv ∘ cocharacterMap (toMultiplicativeTypeMap p) =
-        f.hom.hom ∘ lR.toLinearEquiv := congrArg DFunLike.coe hp'.symm
-    exact .of_comp_left (f := lT.toLinearEquiv) (h ▸ hf.comp lR.toLinearEquiv.surjective)
-      lT.toLinearEquiv.injective
+  · rw [hi']
+    exact lR.toLinearEquiv.symm.injective.comp (hj.comp lZ.toLinearEquiv.injective)
+  · exact (Function.Exact.iff_of_ladder_linearEquiv
+      ((LinearEquiv.eq_toLinearMap_symm_comp _ _).1 hi').symm
+      ((LinearEquiv.eq_toLinearMap_symm_comp _ _).1 hp').symm).1 hjf
+  · rw [hp']
+    exact lT.toLinearEquiv.symm.surjective.comp (hf.comp lR.toLinearEquiv.surjective)
   · have hT : σ ∈ (cocharacterGaloisRepresentation (toMultiplicativeTypeCommHopfAlgCat T)).ker :=
       LinearMap.ext fun z ↦ (cocharacterLattice_smul_def _ σ z).symm.trans
         ((forall_smul_cocharacter_eq_iff T σ).2 hσ z)
