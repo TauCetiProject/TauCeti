@@ -34,7 +34,7 @@ estimate in the state.
   (`sinProblem`), the standing assumptions hold (`assumptions_sinProblem`) and
   `H(x, p) = |p(e)| |sin x|` (`hamiltonian_sinProblem`). The estimate in the state with the factor
   `1 + ‖p‖` holds (`abs_hamiltonian_sinProblem_sub_le`), but `|H(x, p) - H(0, p)| = |p(e)| |sin x|`
-  is unbounded in `p` (`abs_hamiltonian_sinProblem_sub_zero`), so no bound
+  is unbounded in `p` (`abs_hamiltonian_sinProblem_sub_hamiltonian_zero`), so no bound
   `|H(x, p) - H(y, p)| ≤ ω(‖x - y‖)` uniform in `p` holds, for any function `ω`
   (`not_exists_abs_hamiltonian_sinProblem_sub_le`). So a hypothesis of the form
   `|H(x, p) - H(y, p)| ≤ ω(‖x - y‖)` would exclude Hamiltonians of control problems that satisfy
@@ -269,7 +269,7 @@ theorem abs_hamiltonian_sinProblem_sub_le (p : EuclideanSpace ℝ (Fin 1) →L[�
 
 /-- For `sinProblem`, `|H(x, p) - H(0, p)| = |p(e)| |sin x|`, which is unbounded in `p` when
 `sin x ≠ 0`. -/
-theorem abs_hamiltonian_sinProblem_sub_zero (p : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ) :
+theorem abs_hamiltonian_sinProblem_sub_hamiltonian_zero (p : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ) :
     |(sinProblem T).hamiltonian x p - (sinProblem T).hamiltonian 0 p| =
       |p (EuclideanSpace.single 0 1)| * |Real.sin (x 0)| := by
   simp [hamiltonian_sinProblem]
@@ -285,7 +285,7 @@ theorem not_exists_abs_hamiltonian_sinProblem_sub_le :
   have hsin : 0 < Real.sin 1 := Real.sin_pos_of_pos_of_le_one one_pos le_rfl
   obtain ⟨k, hk⟩ := exists_gt (ω ‖x - 0‖ / Real.sin 1)
   have h := hω x 0 (k • EuclideanSpace.proj 0)
-  rw [abs_hamiltonian_sinProblem_sub_zero] at h
+  rw [abs_hamiltonian_sinProblem_sub_hamiltonian_zero] at h
   rw [div_lt_iff₀ hsin] at hk
   simp [x, abs_of_pos hsin] at h hk
   nlinarith [le_abs_self k]
