@@ -214,7 +214,10 @@ lemma homComplexConstantIntegersIsoΓ_hom_f_naturality
       CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n)
           (z.comp (.ofHom g) (add_zero n)) =
         CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n) z ≫ g.f n := by
-    simp [CochainComplex.HomComplex.Cochain.fromSingleEquiv]
+    have h := CochainComplex.HomComplex.Cochain.fromSingleMk_postcomp
+      (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n) z) (zero_add n) g
+    simpa using
+      (congrArg (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n)) h).symm
   have hAdj :
       (((constantSheafΓAdj J AddCommGrpCat.{w}).homEquiv _ _
           (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n) z)) ≫
