@@ -126,27 +126,23 @@ theorem tensorLeftAction_actionHomRight_hom (M : ModuleCat.{u} A) {X Y : ModuleC
 /-- A morphism `f` of `A`-modules acts on `X ⊗[A] M` by `x ⊗ m ↦ x ⊗ f m`. -/
 @[simp]
 theorem tensorLeftAction_actionHomLeft_tmul {M N : ModuleCat.{u} A} (f : M ⟶ N)
-    (X : ModuleCat.{u} B) (x : X)
-    (m : M) : (f ⊵ₗ X).hom (x ⊗ₜ[A] m) = x ⊗ₜ[A] f.hom m :=
+    (X : ModuleCat.{u} B) (x : X) (m : M) : (f ⊵ₗ X).hom (x ⊗ₜ[A] m) = x ⊗ₜ[A] f.hom m :=
   congr($(tensorLeftAction_actionHomLeft_hom f X) (x ⊗ₜ[A] m))
 
 /-- An `A`-module `M` acts on a morphism `g` of `B`-modules by `x ⊗ m ↦ g x ⊗ m`. -/
 @[simp]
 theorem tensorLeftAction_actionHomRight_tmul (M : ModuleCat.{u} A) {X Y : ModuleCat.{u} B}
-    (g : X ⟶ Y) (x : X)
-    (m : M) : (M ⊴ₗ g).hom (x ⊗ₜ[A] m) = g.hom x ⊗ₜ[A] m :=
+    (g : X ⟶ Y) (x : X) (m : M) : (M ⊴ₗ g).hom (x ⊗ₜ[A] m) = g.hom x ⊗ₜ[A] m :=
   congr($(tensorLeftAction_actionHomRight_hom M g) (x ⊗ₜ[A] m))
 
 @[simp]
 theorem tensorLeftAction_actionAssocIso_hom_tmul (M N : ModuleCat.{u} A) (X : ModuleCat.{u} B)
-    (x : X) (m : M)
-    (n : N) : (αₗ M N X).hom.hom (x ⊗ₜ[A] (m ⊗ₜ[A] n)) = (x ⊗ₜ[A] n) ⊗ₜ[A] m :=
+    (x : X) (m : M) (n : N) : (αₗ M N X).hom.hom (x ⊗ₜ[A] (m ⊗ₜ[A] n)) = (x ⊗ₜ[A] n) ⊗ₜ[A] m :=
   rfl
 
 @[simp]
 theorem tensorLeftAction_actionAssocIso_inv_tmul (M N : ModuleCat.{u} A) (X : ModuleCat.{u} B)
-    (x : X) (m : M)
-    (n : N) : (αₗ M N X).inv.hom ((x ⊗ₜ[A] n) ⊗ₜ[A] m) = x ⊗ₜ[A] (m ⊗ₜ[A] n) :=
+    (x : X) (m : M) (n : N) : (αₗ M N X).inv.hom ((x ⊗ₜ[A] n) ⊗ₜ[A] m) = x ⊗ₜ[A] (m ⊗ₜ[A] n) :=
   rfl
 
 @[simp]
@@ -244,9 +240,9 @@ The component lemmas are not `@[simp]`: their left-hand sides mention composite 
 Each naturality proof applies the naturality of the underlying equivalence. A module `M` acts on a
 morphism `g` as `AlgebraTensorModule.rTensor A M g.hom`
 (`ModuleCat.tensorLeftAction_actionHomRight_hom`), and a composite of morphisms is a composite of
-maps. Both hold by definition and are used by unfolding:
-the sources and targets of the components are values of composite functors only up to unfolding, so
-`rw` and `simp` do not apply these equations. -/
+maps. Both hold by definition and are used by unfolding: the sources and targets of the components
+are values of composite functors only up to unfolding, so `rw` and `simp` do not apply these
+equations. -/
 
 variable {A}
 

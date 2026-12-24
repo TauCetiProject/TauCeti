@@ -122,20 +122,17 @@ theorem splitK0_of_smul_of_basis {ι : Type*} [Fintype ι]
       (b.reindex (Fintype.equivFin ι)).equivFun (.refl _ _),
     FiniteProjectiveModules.splitK0_of_finiteProjectiveModulesRegular, smul_assoc, one_smul]
 
-/-- A property of classes in `K₁(B)` can be checked on the images of classes in Bass's `K₁`. -/
-private theorem induction_bassK1 {motive : Additive (AlgebraicK1 B) → Prop}
-    (h : ∀ x, motive (FiniteProjectiveRight.bassK1Equiv B x)) (x : Additive (AlgebraicK1 B)) :
-    motive x :=
-  (FiniteProjectiveRight.bassK1Equiv B).surjective.forall.2 h x
-
 /-- **The map on `K₁` induced by a homomorphism of `A`-algebras is `K₀(A)`-linear.** -/
 theorem toAdditive_map_smul {C : Type u} [Ring C] [Algebra A C] (f : B →ₐ[A] C)
     (r : SplitK0.{u} (finiteProjectiveModules A).FullSubcategory) (x : Additive (AlgebraicK1 B)) :
     (AlgebraicK1.map (f : B →+* C)).toAdditive (r • x) =
       r • (AlgebraicK1.map (f : B →+* C)).toAdditive x := by
-  induction x using induction_bassK1 with | _ x
+  obtain ⟨x, rfl⟩ := (FiniteProjectiveRight.bassK1Equiv B).surjective x
   rw [← FiniteProjectiveRight.bassK1Equiv_smul, ← FiniteProjectiveRight.bassK1Equiv_bassK1Map,
     ← FiniteProjectiveRight.bassK1Equiv_bassK1Map, ← FiniteProjectiveRight.bassK1Equiv_smul]
+  -- The ring homomorphism underlying `AlgHom.op f` is `RingHom.op f` by definition
+  -- (`AlgHom.toRingHom_op`). The isomorphism is used through this identity: rewriting would have to
+  -- transport it between the functors that depend on the homomorphism.
   exact congrArg _ <| BassK1.map_smul_eq_smul_map (AddMonoidHom.id _) _
     (fun P ↦ ⟨P, rfl, ⟨FiniteProjectiveModules.actionLeftCompExtendScalarsIso (AlgHom.op f) P⟩⟩) r x
 
@@ -145,7 +142,7 @@ theorem finiteProjectiveModulesSplitK0Extend_smul {A' : Type u} [CommRing A'] [A
     [Algebra A' B] [IsScalarTower A A' B]
     (r : SplitK0.{u} (finiteProjectiveModules A).FullSubcategory) (x : Additive (AlgebraicK1 B)) :
     (algebraMap A A').finiteProjectiveModulesSplitK0Extend r • x = r • x := by
-  induction x using induction_bassK1 with | _ x
+  obtain ⟨x, rfl⟩ := (FiniteProjectiveRight.bassK1Equiv B).surjective x
   have h := BassK1.map_smul_eq_smul_map
     (algebraMap A A').finiteProjectiveModulesSplitK0Extend.toAddMonoidHom
     (𝟭 (FiniteProjectiveRight B)) (fun P ↦ ⟨_, RingHom.finiteProjectiveModulesSplitK0Extend_of _ P,
@@ -173,11 +170,10 @@ theorem algebraicK1Transfer_smul (r : SplitK0.{u} (finiteProjectiveModules A).Fu
     ((f : B →+* C).algebraicK1Transfer hfin hproj).toAdditive (r • x) =
       r • ((f : B →+* C).algebraicK1Transfer hfin hproj).toAdditive x := by
   obtain ⟨x, rfl⟩ := (FiniteProjectiveRight.bassK1Equiv C).surjective x
-  have h (y : BassK1 (FiniteProjectiveRight C)) :=
-    ((f : B →+* C).bassK1Equiv_bassK1Map_restrictScalars hfin hproj y).symm
-  rw [← FiniteProjectiveRight.bassK1Equiv_smul]
-  refine (h _).trans (.trans ?_ (congrArg (r • ·) (h x)).symm)
-  rw [← FiniteProjectiveRight.bassK1Equiv_smul]
+  rw [← FiniteProjectiveRight.bassK1Equiv_smul, ← RingHom.bassK1Equiv_bassK1Map_restrictScalars,
+    ← RingHom.bassK1Equiv_bassK1Map_restrictScalars, ← FiniteProjectiveRight.bassK1Equiv_smul]
+  -- As for `f^*`, the ring homomorphism underlying `AlgHom.op f` is `RingHom.op f` by definition
+  -- (`AlgHom.toRingHom_op`).
   exact congrArg _ <| BassK1.map_smul_eq_smul_map (AddMonoidHom.id _)
     ((RingHom.op (f : B →+* C)).finiteProjectiveModulesRestrictScalars hfin hproj)
     (fun P ↦ ⟨P, rfl, ⟨FiniteProjectiveModules.actionLeftCompRestrictScalarsIso (AlgHom.op f) P
@@ -200,9 +196,8 @@ theorem algebraicK1Transfer_map [Module.Finite A B] [Module.Projective A B]
           ((AlgebraicK1.map (algebraMap A B)).toAdditive x) =
       SplitK0.of.{u} (FiniteProjectiveModules.of A B) • x := by
   obtain ⟨x, rfl⟩ := (FiniteProjectiveRight.bassK1Equiv A).surjective x
-  rw [← FiniteProjectiveRight.bassK1Equiv_bassK1Map, ← FiniteProjectiveRight.bassK1Equiv_smul]
-  refine ((algebraMap A B).bassK1Equiv_bassK1Map_restrictScalars _ _ _).symm.trans (congrArg _ ?_)
-  rw [BassK1.of_smul, ← AddMonoidHom.comp_apply, ← BassK1.map_comp,
+  rw [← FiniteProjectiveRight.bassK1Equiv_bassK1Map, ← FiniteProjectiveRight.bassK1Equiv_smul,
+    ← bassK1Equiv_bassK1Map_restrictScalars, BassK1.of_smul, ← AddMonoidHom.comp_apply, ← BassK1.map_comp,
     BassK1.map_congr _ (FiniteProjectiveModules.extendScalarsCompRestrictScalarsIso A B)]
 
 /-- **Transfer after extension of scalars along a free algebra.** If an algebra `B` over a
@@ -215,8 +210,9 @@ theorem algebraicK1Transfer_map_of_basis {ι : Type*} [Fintype ι] (b : Module.B
       x ^ Fintype.card ι := by
   have : Module.Finite A B := .of_basis b
   have : Module.Projective A B := .of_basis b
-  exact congrArg Additive.toMul <| (algebraicK1Transfer_map (.ofMul x)).trans
-    (AlgebraicK1.splitK0_of_smul_of_basis (P := FiniteProjectiveModules.of A B) b _)
+  simpa only [MonoidHom.toAdditive_apply_apply, toMul_ofMul, toMul_nsmul] using
+    congrArg Additive.toMul <| (algebraicK1Transfer_map (.ofMul x)).trans
+      (AlgebraicK1.splitK0_of_smul_of_basis (P := FiniteProjectiveModules.of A B) b _)
 
 end Projection
 
@@ -234,6 +230,8 @@ theorem algebraicK1Transfer_finiteProjectiveModulesSplitK0Extend_smul
         ((algebraMap A B).finiteProjectiveModulesSplitK0Extend r • x) =
       r • ((algebraMap A B).algebraicK1Transfer hfin hproj).toAdditive x := by
   rw [AlgebraicK1.finiteProjectiveModulesSplitK0Extend_smul]
+  -- The ring homomorphism underlying `Algebra.ofId A B` is `algebraMap A B` by definition
+  -- (`Algebra.toRingHom_ofId`); the transfer depends on it, so `rw` cannot replace it.
   exact (Algebra.ofId A B).algebraicK1Transfer_smul hfin hproj r x
 
 /-- **The projection formula, for classes extended from `K₁(A)`.** For a commutative finite
@@ -248,8 +246,7 @@ theorem algebraicK1Transfer_smul_map [Module.Finite A B] [Module.Projective A B]
         (by rwa [RingHom.toModule_algebraMap]) y • x := by
   obtain ⟨x, rfl⟩ := (FiniteProjectiveRight.bassK1Equiv A).surjective x
   rw [← FiniteProjectiveRight.bassK1Equiv_bassK1Map, ← FiniteProjectiveRight.bassK1Equiv_smul,
-    ← FiniteProjectiveRight.bassK1Equiv_smul]
-  refine ((algebraMap A B).bassK1Equiv_bassK1Map_restrictScalars _ _ _).symm.trans (congrArg _ ?_)
+    ← FiniteProjectiveRight.bassK1Equiv_smul, ← bassK1Equiv_bassK1Map_restrictScalars]
   have h := BassK1.map_smul_map_eq_smul_map
     ((algebraMap A B).finiteProjectiveModulesK0Restrict (by rwa [RingHom.toModule_algebraMap])
       (by rwa [RingHom.toModule_algebraMap]))
@@ -259,7 +256,8 @@ theorem algebraicK1Transfer_smul_map [Module.Finite A B] [Module.Projective A B]
     (𝟭 (FiniteProjectiveRight A)) (fun Q ↦ ⟨_, finiteProjectiveModulesK0Restrict_of _ _ _ Q,
       ⟨FiniteProjectiveModules.extendScalarsCompActionLeftCompRestrictScalarsIso A B Q ≪≫
         (Functor.leftUnitor _).symm⟩⟩) y x
-  rwa [BassK1.map_id, AddMonoidHom.id_apply] at h
+  rw [BassK1.map_id, AddMonoidHom.id_apply] at h
+  rw [h]
 
 end ProjectionComm
 
