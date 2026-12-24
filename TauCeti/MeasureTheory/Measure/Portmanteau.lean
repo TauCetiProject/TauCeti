@@ -12,7 +12,6 @@ public import Mathlib.MeasureTheory.Measure.Support
 
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
-import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.Basic
 import TauCeti.MeasureTheory.Measure.SmallPartition
 import TauCeti.Topology.Instances.ENNReal
@@ -30,10 +29,9 @@ of arbitrarily small probability.
 Weak convergence of finite measures also implies convergence of their masses on sets with
 null boundary, including when the limit measure is zero. This extends the probability-measure
 portmanteau API and is useful when localizing locally finite measures. In the other direction, the
-open-set half of the portmanteau theorem holds for finite measures along any filter: lower bounds on
-the masses of open sets and an upper bound on the total mass give convergence of the integrals of
-bounded continuous functions. In particular, the closed-set criterion for weak convergence of
-probability measures holds along any filter.
+open-set half of the portmanteau theorem holds for finite measures along any countably generated
+filter: lower bounds on the masses of open sets and an upper bound on the total mass give
+convergence of the integrals of bounded continuous functions.
 
 ## Main statements
 
@@ -41,13 +39,11 @@ probability measures holds along any filter.
   of finite measures implies convergence on every continuity set of the limit measure.
 
 * `MeasureTheory.Measure.tendsto_integral_of_forall_isOpen_le_liminf_of_limsup_measure_univ_le` —
-  the open-set portmanteau criterion for a finite limit measure along any filter: lower
-  bounds on open sets and an upper bound on the total mass give convergence of the integrals of
-  bounded continuous functions; the measures need not be probability measures.
+  the open-set portmanteau criterion for a finite limit measure along a countably generated
+  filter: lower bounds on open sets and an upper bound on the total mass give convergence of the
+  integrals of bounded continuous functions; the measures need not be probability measures.
 * `MeasureTheory.Measure.lintegral_le_liminf_lintegral_of_forall_isOpen_le_liminf` — Fatou's lemma
-  for the integrals of positive parts of continuous functions, along any filter.
-* `MeasureTheory.ProbabilityMeasure.tendsto_of_forall_isClosed_limsup_le` — the closed-set
-  criterion for weak convergence of probability measures, along any filter.
+  in the layer-cake form along a countably generated filter.
 * `MeasureTheory.Measure.integral_eq_toReal_lintegral_add_norm_sub` — the integral of a bounded
   continuous function `f` against a finite measure, as a lower Lebesgue integral of `f + ‖f‖`.
 * `MeasureTheory.Measure.exists_forall_null_frontier_thickening` — for countably many sets, some
@@ -216,73 +212,30 @@ namespace MeasureTheory.Measure
 
 open scoped BoundedContinuousFunction
 
-/-- The integral of the largest multiple of `d` strictly below `f` (or `0` if `f ≤ d`), as a sum
-over the superlevel sets of `f` at the positive multiples of `d`. For `d ≤ 0` both sides are `0`. -/
-private theorem lintegral_natCeil_sub_one_mul {X : Type*} [MeasurableSpace X] (ν : Measure X)
-    {f : X → ℝ} (hf : Measurable f) (d : ℝ) :
-    ∫⁻ x, ENNReal.ofReal ((⌈f x / d⌉₊ - 1 : ℕ) * d) ∂ν =
-      ∑' k : ℕ, ENNReal.ofReal d * ν {x | (k + 1) * d < f x} := by
-  rcases le_or_gt d 0 with hd | hd
-  · simp [ENNReal.ofReal_of_nonpos hd,
-      ENNReal.ofReal_of_nonpos (mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _) hd)]
-  have hmem (k : ℕ) (x : X) : (k + 1) * d < f x ↔ k < ⌈f x / d⌉₊ - 1 := by
-    rw [Nat.lt_sub_iff_add_lt, Nat.lt_ceil, lt_div_iff₀ hd, Nat.cast_add_one]
-  have htail := lintegral_enat_eq_tsum ν (f := fun x ↦ ((⌈f x / d⌉₊ - 1 : ℕ) : ℕ∞)) fun k ↦ by
-    simpa only [Nat.cast_lt, ← hmem] using measurableSet_lt measurable_const hf
-  simp only [ENat.toENNReal_coe, Nat.cast_lt, ← hmem] at htail
-  simp_rw [mul_comm _ d, ENNReal.ofReal_mul hd.le, ENNReal.ofReal_natCast]
-  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, htail, ENNReal.tsum_mul_left]
-  simp_rw [mul_comm d]
-
 section OpenLowerBound
 
 variable {X ι : Type*} [MeasurableSpace X] [TopologicalSpace X] [OpensMeasurableSpace X]
   {l : Filter ι} {μs : ι → Measure X} {μ : Measure X}
 
-/-- **Fatou's lemma for the portmanteau criterion, along any filter.** If `μ G ≤ liminf μs i G` for
-every open set `G`, then the same lower bound holds for the integrals of the positive part of every
-continuous real function. -/
-theorem lintegral_le_liminf_lintegral_of_forall_isOpen_le_liminf
+/-- **Fatou's lemma for the portmanteau criterion, along a countably generated filter.** If
+`μ G ≤ liminf μs i G` for every open set `G`, then the same lower bound holds for the integrals of
+the positive part of every continuous real function. -/
+theorem lintegral_le_liminf_lintegral_of_forall_isOpen_le_liminf [l.IsCountablyGenerated]
     (h_open : ∀ G, IsOpen G → μ G ≤ liminf (fun i ↦ μs i G) l) {f : X → ℝ}
     (hf : Continuous f) :
     ∫⁻ x, ENNReal.ofReal (f x) ∂μ ≤ liminf (fun i ↦ ∫⁻ x, ENNReal.ofReal (f x) ∂μs i) l := by
-  -- Fatou's lemma for integrals fails along general filters, but the lower limit is superadditive
-  -- along any filter, so the bound passes to sums over the superlevel sets at multiples of `d`.
-  have key {d : ℝ} (hd : 0 < d) : ∫⁻ x, ENNReal.ofReal (f x - d) ∂μ ≤
-      liminf (fun i ↦ ∫⁻ x, ENNReal.ofReal (f x) ∂μs i) l := by
-    have hd' : ENNReal.ofReal d ≠ 0 := by simpa using hd
-    calc ∫⁻ x, ENNReal.ofReal (f x - d) ∂μ
-        ≤ ∫⁻ x, ENNReal.ofReal ((⌈f x / d⌉₊ - 1 : ℕ) * d) ∂μ := by
-          refine lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal ?_
-          have h1 := (div_le_iff₀ hd).1 (Nat.le_ceil (f x / d))
-          have h2 : (⌈f x / d⌉₊ : ℝ) ≤ (⌈f x / d⌉₊ - 1 : ℕ) + 1 := by
-            exact_mod_cast Nat.sub_le_iff_le_add.1 le_rfl
-          nlinarith
-      _ = ∑' k : ℕ, ENNReal.ofReal d * μ {x | (k + 1) * d < f x} :=
-          lintegral_natCeil_sub_one_mul μ hf.measurable d
-      _ ≤ liminf (fun i ↦ ∑' k : ℕ, ENNReal.ofReal d * μs i {x | (k + 1) * d < f x}) l := by
-          rw [tsum_eq_iSup_sum]
-          refine iSup_le fun s ↦ ((Finset.sum_le_sum fun k _ ↦ ?_).trans
-            (ENNReal.sum_liminf_le_liminf_sum s _)).trans
-            (liminf_le_liminf (.of_forall fun i ↦ sum_le_tsum s))
-          rw [ENNReal.liminf_const_mul_of_ne_zero_of_ne_top hd' ENNReal.ofReal_ne_top]
-          gcongr
-          exact h_open _ (isOpen_lt continuous_const hf)
-      _ ≤ _ := by
-          simp_rw [← lintegral_natCeil_sub_one_mul _ hf.measurable d]
-          refine liminf_le_liminf (.of_forall fun i ↦ lintegral_mono fun x ↦ ?_)
-          rcases Nat.eq_zero_or_pos (⌈f x / d⌉₊ - 1) with h0 | h0
-          · simp [h0]
-          · refine ENNReal.ofReal_le_ofReal ((le_div_iff₀ hd).1 (Nat.lt_ceil.1 ?_).le)
-            lia
-  have hmono : Monotone fun (n : ℕ) (x : X) ↦ ENNReal.ofReal (f x - 1 / (n + 1)) :=
-    fun m n hmn x ↦ ENNReal.ofReal_le_ofReal
-      (sub_le_sub_left (Nat.one_div_le_one_div hmn) _)
-  refine le_of_tendsto' (lintegral_tendsto_of_tendsto_of_monotone (fun n ↦ by fun_prop)
-    (.of_forall fun x m n hmn ↦ hmono hmn x) (.of_forall fun x ↦ ?_))
-    fun n : ℕ ↦ key n.one_div_pos_of_nat
-  simpa using ENNReal.tendsto_ofReal
-    (tendsto_const_nhds.sub (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)))
+  rcases l.eq_or_neBot with rfl | hl
+  · simp
+  obtain ⟨u, hu, hul⟩ : ∃ u : ℕ → ι, Tendsto (fun n ↦ ∫⁻ x, ENNReal.ofReal (f x) ∂μs (u n))
+      atTop (𝓝 (liminf (fun i ↦ ∫⁻ x, ENNReal.ofReal (f x) ∂μs i) l)) ∧ Tendsto u atTop l :=
+    exists_seq_tendsto_liminf
+  rw [← hu.liminf_eq]
+  -- Mathlib's sequential version applies to the positive part `max f 0`.
+  have hpos (x : X) : ENNReal.ofReal (max (f x) 0) = ENNReal.ofReal (f x) := by
+    rw [ENNReal.ofReal_max, ENNReal.ofReal_zero, max_zero]
+  simpa only [hpos] using lintegral_le_liminf_lintegral_of_forall_isOpen_measure_le_liminf_measure
+    (hf.max continuous_const) (fun x ↦ le_max_right (f x) 0)
+    fun G hG ↦ (h_open G hG).trans (liminf_le_liminf_of_le hul)
 
 /-- For a finite measure, the integral of a bounded continuous function `f` is the integral of the
 nonnegative function `f + ‖f‖`, computed as a lower Lebesgue integral, minus `‖f‖` times the total
@@ -297,13 +250,13 @@ theorem integral_eq_toReal_lintegral_add_norm_sub (ν : Measure X) [IsFiniteMeas
     add_sub_cancel_right]
 
 /-- **The open-set portmanteau criterion for finite measures.** Let `μ` be a finite measure and
-let `μs i` be measures indexed along any filter. If `μ G ≤ liminf μs i G` for every open set `G`
-and `limsup μs i univ ≤ μ univ`, then `∫ f ∂μs i → ∫ f ∂μ` for every bounded continuous
-real function `f`. For probability measures along a countably generated filter this is
+let `μs i` be measures along a countably generated filter. If `μ G ≤ liminf μs i G` for every open
+set `G` and `limsup μs i univ ≤ μ univ`, then `∫ f ∂μs i → ∫ f ∂μ` for every bounded continuous
+real function `f`. For probability measures this is
 `MeasureTheory.tendsto_of_forall_isOpen_le_liminf`; here the total masses need not be fixed in
 advance. -/
 theorem tendsto_integral_of_forall_isOpen_le_liminf_of_limsup_measure_univ_le
-    [IsFiniteMeasure μ]
+    [l.IsCountablyGenerated] [IsFiniteMeasure μ]
     (h_open : ∀ G, IsOpen G → μ G ≤ liminf (fun i ↦ μs i G) l)
     (h_univ : limsup (fun i ↦ μs i univ) l ≤ μ univ) (f : X →ᵇ ℝ) :
     Tendsto (fun i ↦ ∫ x, f x ∂μs i) l (𝓝 (∫ x, f x ∂μ)) := by
@@ -346,25 +299,6 @@ theorem tendsto_integral_of_forall_isOpen_le_liminf_of_limsup_measure_univ_le
 end OpenLowerBound
 
 end MeasureTheory.Measure
-
-namespace MeasureTheory.ProbabilityMeasure
-
-/-- **The closed-set portmanteau criterion along any filter.** If `limsup μs i F ≤ μ F` for every
-closed set `F`, then the probability measures `μs i` converge weakly to `μ`. Mathlib's
-`MeasureTheory.tendsto_of_forall_isClosed_limsup_le'` assumes that the filter is countably
-generated. -/
-theorem tendsto_of_forall_isClosed_limsup_le {X ι : Type*} [MeasurableSpace X]
-    [TopologicalSpace X] [OpensMeasurableSpace X] {l : Filter ι} {μs : ι → ProbabilityMeasure X}
-    {μ : ProbabilityMeasure X}
-    (h : ∀ F, IsClosed F → limsup (fun i ↦ (μs i : Measure X) F) l ≤ (μ : Measure X) F) :
-    Tendsto μs l (𝓝 μ) :=
-  tendsto_iff_forall_integral_tendsto.2 <|
-    Measure.tendsto_integral_of_forall_isOpen_le_liminf_of_limsup_measure_univ_le
-      (fun _ hG ↦ le_measure_liminf_of_limsup_measure_compl_le hG.measurableSet
-        (h _ hG.isClosed_compl))
-      (h _ isClosed_univ)
-
-end MeasureTheory.ProbabilityMeasure
 
 namespace MeasureTheory.Measure
 

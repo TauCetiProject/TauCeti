@@ -51,8 +51,8 @@ continuous function of the random variables.
 * `MeasureTheory.tendstoInDistribution_iff_forall_seq_tendsto` — along a countably generated filter,
   convergence in distribution is equivalent to convergence in distribution along every sequence
   tending to the filter.
-* `MeasureTheory.TendstoInDistribution.comp_of_ae_continuousAt` — the mapping theorem: along any
-  filter, `g ∘ Xᵢ → g ∘ Z` in distribution when `g` is almost everywhere
+* `MeasureTheory.TendstoInDistribution.comp_of_ae_continuousAt` — the mapping theorem: along a
+  countably generated filter, `g ∘ Xᵢ → g ∘ Z` in distribution when `g` is almost everywhere
   measurable for the laws of the `Xᵢ` and continuous at almost every point for the law of `Z`.
 * `MeasureTheory.TendstoInDistribution.tendsto_measure_preimage_of_null_frontier` — the
   portmanteau theorem: `μᵢ {Xᵢ ∈ s} → μ' {Z ∈ s}` when `Z` almost surely avoids the frontier of
@@ -238,14 +238,15 @@ theorem tendstoInDistribution_iff_forall_seq_tendsto {l : Filter ι} [l.IsCounta
       aemeasurable_limit := hZ
       tendsto := tendsto_iff_seq_tendsto.2 fun u hu ↦ (h u hu).tendsto }
 
-/-- **The mapping theorem for convergence in distribution.** Along any filter, if
+/-- **The mapping theorem for convergence in distribution.** Along a countably generated filter, if
 `X i` converges in distribution to `Z` and `g` is almost everywhere measurable for the law of every
 `X i` and continuous at almost every point for the law of `Z`, then `g ∘ X i` converges in
 distribution to `g ∘ Z`. This is an almost-everywhere-continuous analogue of Mathlib's
 `MeasureTheory.TendstoInDistribution.continuous_comp`, for maps with discontinuities that the limit
-law does not charge, under the additional assumption that `E` has `HasOuterApproxClosed`. -/
+law does not charge, under the additional assumptions that `E` has `HasOuterApproxClosed` and that
+`l` is countably generated. -/
 theorem TendstoInDistribution.comp_of_ae_continuousAt [HasOuterApproxClosed E] {F : Type*}
-    [TopologicalSpace F] [MeasurableSpace F] [BorelSpace F] {l : Filter ι}
+    [TopologicalSpace F] [MeasurableSpace F] [BorelSpace F] {l : Filter ι} [l.IsCountablyGenerated]
     {X : (i : ι) → Ω i → E} {Z : Ω' → E} {g : E → F} (h : TendstoInDistribution X l Z μ μ')
     (hmeas : ∀ i, AEMeasurable g ((μ i).map (X i)))
     (hcont : ∀ᵐ x ∂μ'.map Z, ContinuousAt g x) :
