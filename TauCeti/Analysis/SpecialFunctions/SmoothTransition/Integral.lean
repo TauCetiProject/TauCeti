@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Convex.Deriv
-public import TauCeti.Analysis.SpecialFunctions.ConcaveTruncation
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
 /-!
@@ -125,27 +124,6 @@ theorem smoothTransitionIntegral_one : smoothTransitionIntegral 1 = 1 / 2 := by
   simp only [intervalIntegral.integral_const, sub_zero, smul_eq_mul, mul_one] at hreflect
   rw [smoothTransitionIntegral_def]
   linarith
-
-/-- Express the concave truncation using the primitive of the smooth transition. -/
-theorem concaveTruncation_eq_sub_smoothTransitionIntegral (a b t : ℝ) :
-    concaveTruncation a b t = t - (b - a) * smoothTransitionIntegral ((t - a) / (b - a)) := by
-  have h : Continuous fun x : ℝ ↦ Real.smoothTransition ((x - a) / (b - a)) := by fun_prop
-  rw [concaveTruncation_def, intervalIntegral.integral_sub intervalIntegrable_const
-    (h.intervalIntegrable _ _), intervalIntegral.integral_const, smul_eq_mul, mul_one]
-  by_cases hab : b - a = 0
-  · simp [hab, Real.smoothTransition.zero]
-  rw [intervalIntegral.integral_comp_sub_right
-    (f := fun x ↦ Real.smoothTransition (x / (b - a))) a,
-    intervalIntegral.integral_comp_div Real.smoothTransition hab, sub_self, zero_div,
-    smul_eq_mul, ← smoothTransitionIntegral_def]
-  ring
-
-/-- The constant value of the concave truncation after the transition is the midpoint. -/
-theorem concaveTruncation_right {a b : ℝ} (hab : a < b) :
-    concaveTruncation a b b = (a + b) / 2 := by
-  rw [concaveTruncation_eq_sub_smoothTransitionIntegral, div_self (sub_ne_zero.mpr hab.ne'),
-    smoothTransitionIntegral_one]
-  ring
 
 /-- The primitive is nondecreasing, since `ψ ≥ 0`. -/
 theorem monotone_smoothTransitionIntegral : Monotone smoothTransitionIntegral :=
