@@ -33,7 +33,8 @@ linear equations need not cut out `U`, and no geometric meaning is claimed. Over
 zero locus of `J(u, a)` in `Kᵐ × K` is the set of `(z, y)` with `z - u ∈ U` and `y^N = a^N`
 (`Submodule.waldschmidtCosetIdeal_le_ker_eval_iff`); for `N = 0` this is `(u + U) × K`. When `K`
 is moreover algebraically closed of characteristic zero and `a ≠ 0`, `J(u, a)` is the vanishing
-ideal of the coset `(u, a) · (U × μ_N)` (not proved here), and intersections of these ideals are
+ideal of the coset `(u, a) · (U × μ_N)`
+(`Submodule.vanishingIdeal_zeroLocus_waldschmidtCosetIdeal`), and intersections of these ideals are
 the ideals `J = I(Σ + G*)` of the finite unions of translates of an algebraic subgroup `G*` to which
 Wüstholz's lemma (W00, Theorem 8.18) is applied. Pullback by translation by a grid point
 `(s · y, α^s)` (`TauCeti.waldschmidtTranslate`) maps `J(u, a)` onto `J(u - s · y, α^(-s) a)`.
