@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.MeanValue
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.BoundedDensity
 import TauCeti.Analysis.Hofer
+import TauCeti.Geometry.Manifold.ExtChartAt.ClosedBall
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.Topology.MetricSpace.Lebesgue
 
@@ -67,10 +68,10 @@ the energy density of a `C¹` map for one member of the family is continuous
   energy at most `E₀` has a subsequence converging off a finite set `Z ⊆ Ω` of bubbling points with
   `#Z * δ ≤ E₀`: energy at least `δ` concentrates at every point of `Z`, the energy densities are
   bounded on compact subsets of `Ω \ Z`, and the solutions converge there to a continuous map,
-  locally uniformly after applying `e` and pointwise in `M`
-  (`IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_of_mapsTo`,
-  and, for a closed manifold,
-  `IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset`).
+  locally uniformly after applying `e` and pointwise in `M`. This is
+  `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_forall_mem_tames_of_mapsTo`
+  in the namespace `IsNondegenerate`, and, for a closed manifold,
+  `IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset`.
   The counting argument is `TauCeti.exists_strictMono_finset_forall_le_of_concentration`, and the
   convergence where the densities are bounded is
   `IsNondegenerate.exists_strictMono_tendstoLocallyUniformlyOn_comp`.
@@ -80,8 +81,8 @@ parameters `p` in a finite-dimensional normed space `P`, for data `J_p`, `K_{s,p
 are jointly `C²` in the parameter, the domain point and the chart coordinate: one threshold `δ`
 serves every parameter of `C`, and the subsequence can be chosen so that its parameters converge
 in `C`
-(`IsNondegenerate.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_of_mapsTo`,
-and, for a closed manifold,
+(`exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_mapsTo`,
+in the namespace `IsNondegenerate`, and, for a closed manifold,
 `IsNondegenerate.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset`).
 The constants of the mean-value inequality in each chart are uniform over the window
 (`IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_le_of_small_energy_parametric`), and
@@ -161,20 +162,6 @@ variable {E H M F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteD
   [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   {ω : SmoothTwoForm I M} {Ks Kt : P → ℝ × ℝ → M → ℝ}
   {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-
-omit [IsManifold I (⊤ : ℕ∞) M] [T2Space M] in
-/-- About the chart point of `α`, a closed ball of chart coordinates in the chart target, whose
-points that are coordinates of points of a closed set `Q` form a compact set. -/
-private theorem exists_pos_closedBall_subset_target_and_isCompact_inter {Q : Set M}
-    (hQ : IsClosed Q) (α : M) :
-    ∃ ρ > 0, closedBall (extChartAt I α α) ρ ⊆ (extChartAt I α).target ∧
-      IsCompact (closedBall (extChartAt I α α) ρ ∩ (extChartAt I α).symm ⁻¹' Q) := by
-  obtain ⟨ρ, hρ, hsub⟩ := Metric.isOpen_iff.1 (isOpen_extChartAt_target (I := I) α) _
-    (mem_extChartAt_target (I := I) α)
-  have hρt := (closedBall_subset_ball (half_lt_self hρ)).trans hsub
-  exact ⟨ρ / 2, half_pos hρ, hρt, (isCompact_closedBall _ _).of_isClosed_subset
-    (((continuousOn_extChartAt_symm α).mono hρt).preimage_isClosed_of_isClosed
-      isClosed_closedBall hQ) inter_subset_left⟩
 
 /-- A finite atlas adapted to the mean-value inequality over a compact parameter window: there are
 `l > 0` and constants `δ`, `C` such that for every `x ∈ Q` the points of `Q` whose images under `e`
@@ -812,6 +799,8 @@ theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_sq_add
   exact sq_mul_lt_of_mul_sq_mul_le hlam hC' (add_nonneg (sq_nonneg s) hE0)
     (by rw [← hrl]; exact h) (add_le_add hr2 hIr) (hEδ'.trans_le (min_le_right _ _))
 
+namespace IsNondegenerate
+
 /-- **Gromov–Floer compactness in a compact set off finitely many points, over a compact parameter
 window.** Let `ω` be a nondegenerate two-form on a boundaryless Hausdorff manifold `M`, and let
 `Q ⊆ M` be compact, such as a sublevel set in the completion of a Liouville domain. Let the
@@ -838,7 +827,7 @@ Then there are a subsequence `φ`, a limit `p₀ ∈ C` of the parameters `p_{φ
 The threshold `δ` does not depend on the parameters, and no condition is put on the images of the
 solutions beyond their lying in `Q`. For a closed manifold `M` and `Q = M` this is
 `IsNondegenerate.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset`. -/
-theorem IsNondegenerate.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_of_mapsTo
+theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_mapsTo
     (hω : ω.IsNondegenerate) {Q : Set M} (hQ : IsCompact Q) {e : M → F}
     (he : ∀ x ∈ Q, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : InjOn e Q)
     {W : Set (P × (ℝ × ℝ))} {C : Set P} {D : Set (ℝ × ℝ)} (hW : IsOpen W)
@@ -929,8 +918,9 @@ with `#Z * δ ≤ E₀` such that, along `φ`,
 Unlike the compactness theorems in one chart
 (`TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold`), no condition is put on the images of the
 solutions beyond their lying in `Q`. This is the case of a one-point parameter window of
-`IsNondegenerate.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_of_mapsTo`. -/
-theorem IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_of_mapsTo
+`exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_mapsTo`. -/
+theorem
+    exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_forall_mem_tames_of_mapsTo
     {Ks Kt : ℝ × ℝ → M → ℝ} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hω : ω.IsNondegenerate) {Q : Set M} (hQ : IsCompact Q) {e : M → F}
     (he : ∀ x ∈ Q, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : InjOn e Q)
@@ -964,7 +954,7 @@ theorem IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_
       ((univ ×ˢ U) ×ˢ (extChartAt I α).target) (U ×ˢ (extChartAt I α).target) :=
     fun q hq ↦ ⟨hq.1.2, hq.2⟩
   obtain ⟨δ, hδ, h⟩ :=
-    hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_of_mapsTo
+    hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_mapsTo
       (J := fun _ ↦ J) (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt) (C := univ) hQ he he_inj
       (isOpen_univ.prod hU) isCompact_univ hD (prod_mono subset_rfl hDU)
       (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) (hπ α))
@@ -976,6 +966,8 @@ theorem IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_
   obtain ⟨φ, hφ, -, -, -, Z, hZΩ, hcard, hZ, hbd, v, hv, hvQ, hconv, hpt⟩ :=
     h (p := fun _ ↦ ()) hΩ hΩD (fun _ ↦ mem_univ _) huQ hu hfl hint hE
   exact ⟨φ, hφ, Z, hZΩ, hcard, hZ, hbd, v, hv, hvQ, hconv, hpt⟩
+
+end IsNondegenerate
 
 section CompactSpace
 
@@ -1006,7 +998,7 @@ points with `#Z * δ ≤ E₀` such that, along `φ`,
 
 The threshold `δ` does not depend on the parameters, and no condition is put on the images of the
 solutions. This is the case `Q = M` of
-`IsNondegenerate.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_of_mapsTo`. -/
+`exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_mapsTo`. -/
 theorem IsNondegenerate.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset
     (hω : ω.IsNondegenerate) {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
     (he_inj : Injective e) {W : Set (P × (ℝ × ℝ))} {C : Set P} {D : Set (ℝ × ℝ)} (hW : IsOpen W)
@@ -1041,7 +1033,7 @@ theorem IsNondegenerate.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp
   have : T2Space M := .of_injective_continuous he_inj
     (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt)
   obtain ⟨δ, hδ, h⟩ :=
-    hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_of_mapsTo
+    hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_mapsTo
       isCompact_univ (fun x _ ↦ he x) he_inj.injOn hW hC hD hCDW hJ hXs hXt
       (fun p hp z hz x _ ↦ hJt p hp z hz x) hc (fun p hp z hz x _ ↦ hJc p hp z hz x)
       (fun p hp z hz x _ ↦ hBs p hp z hz x) fun p hp z hz x _ ↦ hBt p hp z hz x
@@ -1050,6 +1042,7 @@ theorem IsNondegenerate.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp
     h hΩ hΩD hpC (fun _ ↦ mapsTo_univ _ _) hu hfl hint hE
   exact ⟨φ, hφ, p₀, hp₀, hlim, Z, hZΩ, hcard, hZ, hbd, v, hv, hconv, hpt⟩
 
+open IsNondegenerate in
 omit [T2Space M] in
 /-- **Gromov–Floer compactness in a closed manifold off finitely many points.** Let `ω` be a
 nondegenerate two-form on a compact boundaryless manifold `M`, such as a closed symplectic
@@ -1072,8 +1065,9 @@ an open set `Ω ⊆ D`, with integrable Floer energy densities `ρₖ` and Floer
 
 Unlike the compactness theorems in one chart
 (`TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold`), no condition is put on the images of the
-solutions. This is the case `Q = M` of
-`IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_of_mapsTo`. -/
+solutions. This is
+`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_forall_mem_tames_of_mapsTo`
+for `Q = M`. -/
 theorem IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset
     {Ks Kt : ℝ × ℝ → M → ℝ} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hω : ω.IsNondegenerate) {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
@@ -1105,8 +1099,8 @@ theorem IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_
   have : T2Space M := .of_injective_continuous he_inj
     (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt)
   obtain ⟨δ, hδ, h⟩ :=
-    hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_of_mapsTo
-      isCompact_univ (fun x _ ↦ he x) he_inj.injOn hU hD hDU hJ hXs hXt
+    exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_forall_mem_tames_of_mapsTo
+      hω isCompact_univ (fun x _ ↦ he x) he_inj.injOn hU hD hDU hJ hXs hXt
       (fun z hz x _ ↦ hJt z hz x) hc (fun z hz x _ ↦ hJc z hz x) (fun z hz x _ ↦ hBs z hz x)
       fun z hz x _ ↦ hBt z hz x
   refine ⟨δ, hδ, fun Ω u E₀ hΩ hΩD hu hfl hint hE ↦ ?_⟩

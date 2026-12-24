@@ -110,9 +110,11 @@ variable [I.Boundaryless] [CompactSpace M] {P : Type*} [NormedAddCommGroup P] [N
   {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
 /-- **Small energy on an annulus bounds the scaled energy density of Floer solutions in its
-middle.** Under the hypotheses of
+middle.** Let `M` be compact. Under the hypotheses of
 `IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_sq_add_setIntegral_lt` in the
-namespace `TauCeti.SmoothTwoForm`, for every `η > 0` there is `δ > 0` with the following property.
+namespace `TauCeti.SmoothTwoForm` with `Q = M`, so that `e` is differentiable and injective on all
+of `M` and the tameness and the bounds hold at every point, for every `η > 0` there is `δ > 0` with
+the following property.
 Let `u` be a `C³` solution of the Floer equation `(du - X_{K_p})^{0,1} = 0` for `J_p(z, u)` on an
 open set `Ω ⊆ D`, for a parameter `p ∈ C`, and let `Ω` contain the annulus
 `a / 4 ≤ |w - w₀| ≤ 2b`, read in the complex coordinate `w`. If the energy of the annulus is less

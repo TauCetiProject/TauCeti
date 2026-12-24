@@ -31,16 +31,16 @@ the ends of a pair of pants.
 
 Compactness off finitely many bubbling points is known on one compact window of the domain at a
 time, with a threshold depending on the window
-(`IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_of_mapsTo`, in the
-namespace `TauCeti.SmoothTwoForm`). This file proves it on the whole cylinder with a single
-threshold `δ`, for data invariant under the translations of the domain by the integer points
-`(m, n)`, and for data of period one in `t` which are independent of `s` for `s ≤ a` and for
-`s ≥ b`, such as the data of continuation cylinders: there is a subsequence converging off the
-translates `Z + (0, n)` of a finite set `Z` in the strip with `#Z * δ ≤ E`. As there, sizes in `M`
-are measured through a differentiable map `e : M → F` into a normed space, injective on `Q`, such as
-the Whitney embedding of a closed manifold, with respect to which the structures are uniformly tame
-and the Hamiltonian vector fields are bounded; the solutions converge locally uniformly after
-applying `e`, and pointwise in `M`. This is the counterpart for manifolds of
+(`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_forall_mem_tames_of_mapsTo`
+in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). This file proves it on the whole
+cylinder with a single threshold `δ`, for data invariant under the translations of the domain by
+the integer points `(m, n)`, and for data of period one in `t` which are independent of `s` for
+`s ≤ a` and for `s ≥ b`, such as the data of continuation cylinders: there is a subsequence
+converging off the translates `Z + (0, n)` of a finite set `Z` in the strip with `#Z * δ ≤ E`. As
+there, sizes in `M` are measured through a differentiable map `e : M → F` into a normed space,
+injective on `Q`, such as the Whitney embedding of a closed manifold, with respect to which the
+structures are uniformly tame and the Hamiltonian vector fields are bounded; the solutions converge
+locally uniformly after applying `e`, and pointwise in `M`. This is the counterpart for manifolds of
 `TauCeti.SymplecticForm.exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_of_periodic`
 for a symplectic vector space.
 
@@ -78,9 +78,10 @@ The results, in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, are:
   structures `J` of period one in `t` and independent of `s` for `s ≤ a` and for `s ≥ b`; the
   constants come from the compactness of `M` and of the closed unit discs. Its case of continuation
   cylinders is in `TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Closed`.
-* `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_translates_of_ends_of_mapsTo` and
-  `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_translates_of_ends_Icc_of_mapsTo`: the
-  previous and the next result for solutions with values in a compact set `Q ⊆ M`, without
+* `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends_of_mapsTo`
+  and
+  `exists_pos_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends_Icc_of_mapsTo`:
+  the previous and the next result for solutions with values in a compact set `Q ⊆ M`, without
   compactness of `M`; the closed manifolds are the case `Q = M`.
 * `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends_Icc`: the
   same for solutions on bands `σₖ ≤ s ≤ τₖ` with `σₖ → -∞` and `τₖ → ∞`; the result on the whole
@@ -216,21 +217,22 @@ private theorem exists_pos_forall_subseq_ball_of_eqOn_comp_add (hω : ω.IsNonde
     fun p hp ↦ ⟨mem_univ _, hp.2⟩
   have hmem {z : ℝ × ℝ} (hz : z ∈ closedBall (0 : ℝ × ℝ) 1) : z + w ∈ closedBall w 1 := by
     simpa [mem_closedBall, dist_eq_norm] using hz
-  obtain ⟨δ, hδ, hconv⟩ := hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_of_mapsTo
-    (Ks := fun z ↦ Ks (z + w)) (Kt := fun z ↦ Kt (z + w)) (J := fun z ↦ J (z + w)) hQ
-    (fun x _ ↦ he x) he_inj
-    isOpen_univ (isCompact_closedBall (0 : ℝ × ℝ) 1) (subset_univ _)
-    (fun α ↦ by
-      rw [funext (Floer.almostComplexInChartAt_comp (I := I) (α := α) (J := J) (· + w))]
-      exact (hJ α).comp (hT.mono (subset_univ _)) (hTm α))
-    (fun α ↦ by
-      rw [funext (ω.hamiltonianVectorFieldInChartAt_comp α Ks (· + w))]
-      exact (hXs α).comp (hT.mono (subset_univ _)) (hTm α))
-    (fun α ↦ by
-      rw [funext (ω.hamiltonianVectorFieldInChartAt_comp α Kt (· + w))]
-      exact (hXt α).comp (hT.mono (subset_univ _)) (hTm α))
-    (fun z _ ↦ hJt _) hc (fun z hz x hx ↦ (hcB _ (hmem hz) x hx).1)
-    (fun z hz x hx ↦ (hcB _ (hmem hz) x hx).2.1) fun z hz x hx ↦ (hcB _ (hmem hz) x hx).2.2
+  obtain ⟨δ, hδ, hconv⟩ :=
+    exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_forall_mem_tames_of_mapsTo
+      hω (Ks := fun z ↦ Ks (z + w)) (Kt := fun z ↦ Kt (z + w)) (J := fun z ↦ J (z + w)) hQ
+      (fun x _ ↦ he x) he_inj
+      isOpen_univ (isCompact_closedBall (0 : ℝ × ℝ) 1) (subset_univ _)
+      (fun α ↦ by
+        rw [funext (Floer.almostComplexInChartAt_comp (I := I) (α := α) (J := J) (· + w))]
+        exact (hJ α).comp (hT.mono (subset_univ _)) (hTm α))
+      (fun α ↦ by
+        rw [funext (ω.hamiltonianVectorFieldInChartAt_comp α Ks (· + w))]
+        exact (hXs α).comp (hT.mono (subset_univ _)) (hTm α))
+      (fun α ↦ by
+        rw [funext (ω.hamiltonianVectorFieldInChartAt_comp α Kt (· + w))]
+        exact (hXt α).comp (hT.mono (subset_univ _)) (hTm α))
+      (fun z _ ↦ hJt _) hc (fun z hz x hx ↦ (hcB _ (hmem hz) x hx).1)
+      (fun z hz x hx ↦ (hcB _ (hmem hz) x hx).2.1) fun z hz x hx ↦ (hcB _ (hmem hz) x hx).2.2
   refine ⟨δ, hδ, fun Ks' Kt' J' u E₀ hdat huQ hu hfl hint hE ↦ ?_⟩
   -- On the open unit disc the data `K'`, `J'` are the translates, and so are the densities.
   have hf (k : ℕ) (y : ℝ × ℝ) (hy : y ∈ ball (0 : ℝ × ℝ) 1) :
@@ -711,7 +713,7 @@ translates `Z + (0, n)` of `Z`, such that along `φ` every disc about a point of
 carries Floer energy at least `δ`, the energy densities are uniformly bounded on every compact set
 disjoint from the translates of `Z`, and the solutions converge to `v` off the translates of `Z`,
 locally uniformly after applying `e` and pointwise in `M`. -/
-theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_translates_of_ends_Icc_of_mapsTo
+theorem exists_pos_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends_Icc_of_mapsTo
     (hω : ω.IsNondegenerate) {Q : Set M} (hQ : IsCompact Q)
     (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry Ks))
     (hKt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry Kt))
@@ -773,12 +775,13 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_translates_of_en
 
 /-- **Floer cylinders with values in a compact set, with data independent of `s` near the ends,
 converge off finitely many bubbling points.** This is
-`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_translates_of_ends_Icc_of_mapsTo` for
+`exists_pos_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends_Icc_of_mapsTo` for
 solutions `uₖ : ℝ × ℝ → M` on the whole cylinder, with values in the compact set `Q ⊆ M`, integrable
 Floer energy density over the strip `ℝ × [0, 1)` and Floer energy over it at most `E₀`. The manifold
 `M` need not be compact: an a priori bound on the cylinders, such as the maximum principle on the
 completion of a Liouville domain, provides `Q`. -/
-theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_translates_of_ends_of_mapsTo
+theorem
+    exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends_of_mapsTo
     (hω : ω.IsNondegenerate) {Q : Set M} (hQ : IsCompact Q)
     (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry Ks))
     (hKt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry Kt))
@@ -812,7 +815,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_translates_of_en
         ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z},
           Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
   obtain ⟨δ, hδ, hconv⟩ :=
-    hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_translates_of_ends_Icc_of_mapsTo
+    hω.exists_pos_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends_Icc_of_mapsTo
       hQ hKs hKt hJ hJt hKsper hKtper hJper hKsa hKta hJa hKsb hKtb hJb he he_inj
   refine ⟨δ, hδ, fun u E₀ huQ hu hper hfl hint hE ↦ ?_⟩
   -- Solutions on the whole cylinder are solutions on the bands `-k ≤ s ≤ k`.
@@ -843,7 +846,7 @@ locally uniformly after applying `e` and pointwise in `M`.
 Such sequences arise when the necks of a family of Floer data stretch: a solution on a neck
 `0 ≤ s ≤ Lₖ`, read at a height `Rₖ` with `Rₖ → ∞` and `Lₖ - Rₖ → ∞`, is a solution on the band
 `-Rₖ ≤ s ≤ Lₖ - Rₖ`. Only the values of the maps on the bands matter. This is the case `Q = M` of
-`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_translates_of_ends_Icc_of_mapsTo`. -/
+`exists_pos_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends_Icc_of_mapsTo`. -/
 theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends_Icc
     [CompactSpace M] (hω : ω.IsNondegenerate)
     (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry Ks))
@@ -878,7 +881,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_trans
           Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
   have : T2Space M := .of_injective_continuous he_inj he.continuous
   obtain ⟨δ, hδ, hconv⟩ :=
-    hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_translates_of_ends_Icc_of_mapsTo
+    hω.exists_pos_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends_Icc_of_mapsTo
       isCompact_univ hKs hKt hJ (fun z x _ ↦ hJt z x) hKsper hKtper hJper hKsa hKta hJa hKsb hKtb
       hJb he he_inj.injOn
   refine ⟨δ, hδ, fun σ τ u E₀ hσ hτ hu hper hfl hint hE ↦ ?_⟩
@@ -961,7 +964,9 @@ subsequence `φ`, a finite set `Z` in the strip with `#Z * δ ≤ E₀`, and a m
 `t`, continuous off the translates `Z + (0, n)` of `Z`, such that along `φ` every disc about a point
 of `Z` eventually carries Floer energy at least `δ`, the energy densities are uniformly bounded on
 every compact set disjoint from the translates of `Z`, and the solutions converge to `v` off the
-translates of `Z`, locally uniformly after applying `e` and pointwise in `M`. -/
+translates of `Z`, locally uniformly after applying `e` and pointwise in `M`. This is
+`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends_of_mapsTo`
+for `Q = M`. -/
 theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends
     [CompactSpace M] (hω : ω.IsNondegenerate)
     (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry Ks))
@@ -993,17 +998,15 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_trans
           {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
         ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z},
           Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
+  have : T2Space M := .of_injective_continuous he_inj he.continuous
   obtain ⟨δ, hδ, hconv⟩ :=
-    hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends_Icc
-      hKs hKt hJ hJt hKsper hKtper hJper hKsa hKta hJa hKsb hKtb hJb he he_inj
+    exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends_of_mapsTo
+      hω isCompact_univ hKs hKt hJ (fun z x _ ↦ hJt z x) hKsper hKtper hJper hKsa hKta hJa hKsb hKtb
+      hJb he he_inj.injOn
   refine ⟨δ, hδ, fun u E₀ hu hper hfl hint hE ↦ ?_⟩
-  -- Solutions on the whole cylinder are solutions on the bands `-k ≤ s ≤ k`.
-  have hband (k : ℕ) := integrableOn_and_setIntegral_prod_le_of_subset hω
-    (fun z _ ↦ hJt z _) MeasurableSet.univ (subset_univ (Icc (-(k : ℝ)) k))
-    (fun z _ ↦ hfl k z) (hint k) (hE k)
-  exact hconv (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop)
-    tendsto_natCast_atTop_atTop hu hper (fun k z _ ↦ hfl k z) (fun k ↦ (hband k).1)
-    fun k ↦ (hband k).2
+  obtain ⟨φ, Z, v, hφ, hZ, hcard, hconc, hbd, hv, -, h⟩ :=
+    hconv (fun _ _ ↦ mem_univ _) hu hper hfl hint hE
+  exact ⟨φ, Z, v, hφ, hZ, hcard, hconc, hbd, hv, h⟩
 
 omit [T2Space M] in
 /-- **Floer trajectories in a closed manifold converge off finitely many bubbling points.** Let `ω`

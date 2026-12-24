@@ -26,13 +26,12 @@ By the maximum principle
 cylinders lie in the sublevel set `{r ≤ R}`. This set is compact
 (`TauCeti.IsLiouvilleCompletion.isCompact_setOf_liouvilleRadialCoordinate_le`), so compactness for
 Floer cylinders with values in a compact set applies
-(`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_translates_of_ends_of_mapsTo`, in the
-namespace `TauCeti.SmoothTwoForm.IsNondegenerate`).
-
-The maximum principle is stated for maps of the complex coordinate `s + i t`, and compactness for
-maps of the real coordinates `(s, t)`. The first theorem below is the maximum principle in the real
-coordinates, with the Floer equation in the form used for compactness: the perturbed derivative
-`du - X_K dt` is complex linear.
+(`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends_of_mapsTo`,
+in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). The maximum principle is used in the
+real coordinates `(s, t)` of compactness, with the Floer equation in the form used there: the
+perturbed derivative `du - X_K dt` is complex linear
+(`liouvilleRadialCoordinate_le_of_isComplexLinearMap_perturbedMFDeriv`, in the namespace
+`TauCeti.IsLiouvilleCompletion`).
 
 As for closed manifolds, sizes in `M` are measured through a `C¹` map `e : M → F` into a normed
 space, here injective on `{r ≤ R}`. The convergence is locally uniform. Neither the exclusion of
@@ -43,15 +42,14 @@ treated here.
 
 The results are in the namespace `TauCeti.IsLiouvilleCompletion`.
 
-* `liouvilleRadialCoordinate_le_of_isComplexLinearMap_perturbedMFDeriv`: a Floer cylinder
-  `ℝ × ℝ → M` of Hamiltonians linear at infinity, with slope nondecreasing in `s`, whose ends
-  converge to loops in `{r ≤ R}`, lies in `{r ≤ R}`.
-* `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_translates_of_ends`: compactness off
-  finitely many bubbling points for such cylinders, when the data are independent of `s` near the
-  two ends. These are the continuation cylinders from a smaller slope to a larger one.
-* `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_translates_cylindrical`: the same when
-  the data depend on `t` only. These are the cylinders counted by the Floer differential of a
-  Hamiltonian linear at infinity.
+* `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends`:
+  compactness off finitely many bubbling points for Floer cylinders `ℝ × ℝ → M` of Hamiltonians
+  linear at infinity, with slope nondecreasing in `s`, whose ends converge to loops in `{r ≤ R}`,
+  when the data are independent of `s` near the two ends. These are the continuation cylinders from
+  a smaller slope to a larger one.
+* `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_cylindrical`: the
+  same when the data depend on `t` only. These are the cylinders counted by the Floer differential
+  of a Hamiltonian linear at infinity.
 
 ## References
 
@@ -77,70 +75,7 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {W : Set M} {Z : (x : M) → TangentSpace I x}
   {R : ℝ}
 
-/-- **No escape for Floer cylinders in real coordinates.** Let `r` be the radial coordinate of a
-completion of the Liouville domain `W`, let `R ≥ 1`, and let `K_z` be Hamiltonians with
-`K_z = a(z) r + b(z)` on `{r > R}`, for a differentiable slope `a` which at every `t` is
-nondecreasing in `s`. Let `J_z` be almost complex structures which on `{r > R}` are of contact type,
-`dr ∘ J_z = -α`, and satisfy `ω(v, J_z v) ≥ 0`. Let `u : ℝ × ℝ → M` be a `C²` map of period one in
-`t`, with `du - X_K dt` complex linear for `J_z(u)`, that is, `∂ₛu + J_z(u) (∂ₜu - X_{K_z}(u)) = 0`.
-If, as `s → -∞` and `s → +∞`, the loops `t ↦ u (s, t)` converge, jointly in `s` and `t ∈ [0, 1]`, to
-loops lying in `{r ≤ R}`, then `u` maps the whole cylinder into `{r ≤ R}`.
-
-This is `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends` for
-maps of the real coordinates `(s, t)` instead of `s + i t`. -/
-theorem liouvilleRadialCoordinate_le_of_isComplexLinearMap_perturbedMFDeriv
-    (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val) (hR : 1 ≤ R)
-    {K : ℝ × ℝ → M → ℝ} {J : ℝ × ℝ → SmoothAlmostComplexStructure I M} {a b : ℝ × ℝ → ℝ}
-    {u : ℝ × ℝ → M} {p q : ℝ → M}
-    (hK : ∀ z x, R < liouvilleRadialCoordinate Z W x →
-      K z x = a z * liouvilleRadialCoordinate Z W x + b z)
-    (ha : Differentiable ℝ a) (has : ∀ t, Monotone fun s ↦ a (s, t))
-    (hJ : ∀ z x, R < liouvilleRadialCoordinate Z W x → ∀ v,
-      mvfderiv I (liouvilleRadialCoordinate Z W) x (J z x v) = -α.val x ![v])
-    (hJt : ∀ z x, R < liouvilleRadialCoordinate Z W x → ∀ v, 0 ≤ ω.eval₂ x v (J z x v))
-    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u) (hper : ∀ s t, u (s, t + 1) = u (s, t))
-    (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      ((J z).almostComplexStructureAt (u z))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) K u z).toLinearMap)
-    (hp : ∀ t ∈ Icc (0 : ℝ) 1, liouvilleRadialCoordinate Z W (p t) ≤ R)
-    (hq : ∀ t ∈ Icc (0 : ℝ) 1, liouvilleRadialCoordinate Z W (q t) ≤ R)
-    (hup : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto u (atBot ×ˢ 𝓝[Icc 0 1] t) (𝓝 (p t)))
-    (huq : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto u (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 (q t))) (z : ℝ × ℝ) :
-    liouvilleRadialCoordinate Z W (u z) ≤ R := by
-  -- Read the cylinder and its data in the complex coordinate `s + i t`.
-  let c : ℂ →L[ℝ] ℝ × ℝ := Complex.equivRealProdCLM
-  have hc1 : c 1 = stdComplexLineReal := by simp [c, stdComplexLineReal_eq]
-  have hcI : c Complex.I = stdComplexLineImag := by simp [c, stdComplexLineImag_eq]
-  have hcz (s : ℝ × ℝ) : c (s.1 + s.2 * Complex.I) = s := by ext <;> simp [c]
-  have hmf (w : ℂ) (v : ℂ) : mfderiv 𝓘(ℝ, ℂ) I (u ∘ c) w v =
-      mfderiv 𝓘(ℝ, ℝ × ℝ) I u (c w) (c v) := by
-    have hd := ((hu (c w)).mdifferentiableAt (by norm_num)).hasMFDerivAt.comp w c.hasMFDerivAt
-    rw [hd.mfderiv]
-    -- The composite of the two derivatives is evaluated by definition.
-    rfl
-  have hF (w : ℂ) : mfderiv 𝓘(ℝ, ℂ) I (u ∘ c) w (Complex.I : ℂ) =
-      J (c w) (u (c w)) (mfderiv 𝓘(ℝ, ℂ) I (u ∘ c) w (1 : ℂ)) +
-        ω.hamiltonianVectorField (K (c w)) (u (c w)) := by
-    rw [hmf, hmf, hc1, hcI, ← sub_eq_iff_eq_add]
-    simpa using (isComplexLinearMap_stdComplexLine_iff _).1 (hfl (c w))
-  have hbound := h.liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends (u := u ∘ c)
-    (J := J ∘ c) (K := K ∘ c) (a := a ∘ c) (b := b ∘ c) hZ hR (fun w ↦ hK (c w))
-    (fun w ↦ hJ (c w)) (fun w ↦ hJt (c w)) (fun w ↦ ?_)
-    ((h.continuous_liouvilleRadialCoordinate hZ).comp (hu.continuous.comp c.continuous))
-    (fun w _ ↦ (hu.comp c.contMDiff) w) (fun w _ ↦ hF w)
-    (fun w _ ↦ (ha _).comp w c.differentiableAt) (fun w _ ↦ ?_) hp hq
-    (fun t ht ↦ ?_) (fun t ht ↦ ?_) (z.1 + z.2 * Complex.I)
-  · simpa only [comp_apply, hcz] using hbound
-  · simpa [c] using hper w.re w.im
-  · have hd : HasDerivAt (fun s ↦ a (s, w.im)) (fderiv ℝ (a ∘ c) w 1) w.re := by
-      rw [fderiv_comp w (ha _) c.differentiableAt, c.fderiv, ContinuousLinearMap.comp_apply, hc1,
-        stdComplexLineReal_eq]
-      exact (ha (c w)).hasFDerivAt.comp_hasDerivAt w.re
-        ((hasDerivAt_id w.re).prodMk (hasDerivAt_const w.re w.im))
-    exact hd.deriv ▸ (has w.im).deriv_nonneg
-  · simpa only [comp_apply, hcz] using hup t ht
-  · simpa only [comp_apply, hcz] using huq t ht
-
+open SmoothTwoForm.IsNondegenerate in
 /-- **Floer cylinders of Hamiltonians linear at infinity on a Liouville completion converge off
 finitely many bubbling points.** Let `r` be the radial coordinate of a completion of the Liouville
 domain `W`, and let `R ≥ 1`. Let `K_z` be `C³` Hamiltonians with `K_z = a(z) r + b(z)` on `{r > R}`,
@@ -158,7 +93,7 @@ translates `S + (0, n)` of `S`, such that along `φ` every disc about a point of
 carries Floer energy at least `δ`, the energy densities are uniformly bounded on every compact set
 disjoint from the translates of `S`, and the solutions converge to `v` off the translates of `S`,
 locally uniformly after applying `e` and pointwise in `M`. -/
-theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_translates_of_ends
+theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends
     (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val) (hR : 1 ≤ R)
     {K : ℝ × ℝ → M → ℝ} {J : ℝ × ℝ → SmoothAlmostComplexStructure I M} {a b : ℝ × ℝ → ℝ}
     (hK : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry K))
@@ -204,8 +139,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_translates_of_en
           Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
   have hω := h.isNondegenerate
   obtain ⟨δ, hδ, hconv⟩ :=
-    hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_translates_of_ends_of_mapsTo
-      (h.isCompact_setOf_liouvilleRadialCoordinate_le hZ R) (Ks := fun _ _ ↦ 0)
+    exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends_of_mapsTo
+      hω (h.isCompact_setOf_liouvilleRadialCoordinate_le hZ R) (Ks := fun _ _ ↦ 0)
       contMDiff_const hK hJ (fun z x _ ↦ hω.tames_iff.1 (hJt z) x) (fun _ _ ↦ rfl) hKper
       (fun s t ↦ congrArg SmoothAlmostComplexStructure.almostComplexStructureAt (hJper s t))
       (fun _ _ _ ↦ rfl) hK₀
@@ -222,11 +157,11 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_translates_of_en
 
 /-- **Floer trajectories of a Hamiltonian linear at infinity on a Liouville completion converge off
 finitely many bubbling points.** This is
-`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_translates_of_ends` for data independent
-of `s`: a `C³` Hamiltonian `G_t` of period one in `t` with `G_t = a r + b(t)` on `{r > R}` for a
-constant slope `a`, and almost complex structures `J_t` of period one in `t`, tamed by `ω`, `C²` in
-the charts of `M`, and of contact type on `{r > R}`. -/
-theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_translates_cylindrical
+`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends` for data
+independent of `s`: a `C³` Hamiltonian `G_t` of period one in `t` with `G_t = a r + b(t)` on
+`{r > R}` for a constant slope `a`, and almost complex structures `J_t` of period one in `t`, tamed
+by `ω`, `C²` in the charts of `M`, and of contact type on `{r > R}`. -/
+theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_cylindrical
     (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val) (hR : 1 ≤ R)
     {G : ℝ → M → ℝ} {J : ℝ → SmoothAlmostComplexStructure I M} {a : ℝ} {b : ℝ → ℝ}
     (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry G)) (hGper : Periodic G 1)
@@ -269,7 +204,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_translates_cylin
           {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ S} ∧
         ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ S},
           Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) :=
-  h.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_translates_of_ends hZ hR
+  h.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends hZ hR
     (K := fun z ↦ G z.2) (J := fun z ↦ J z.2) (a := fun _ ↦ a) (b := fun z ↦ b z.2)
     (hG.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd))
     (fun z ↦ hGlin z.2) (differentiable_const a) (fun _ ↦ monotone_const)

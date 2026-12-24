@@ -53,11 +53,11 @@ read in the charts as a family over the strip, as the end structures of the Floe
 and for smooth structures `J_t` which are jointly smooth in `t` and `x`, continuity in the charts
 is automatic
 (`IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_almostComplexStructureAt_of_periodic`).
-On a compact manifold `M`, the constant of uniform tameness over a compact set of parameters comes
-with a bound on the pushforwards through `e` of the Hamiltonian vector fields of the two components
-of a perturbation datum, as the compactness theorems for Floer solutions in a closed manifold take
-them (`IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le`, in the same
-namespace).
+Over a compact set of parameters and a compact set `Q ⊆ M`, such as `M` itself when it is compact,
+the constant of uniform tameness at the points of `Q` comes with a bound there on the pushforwards
+through `e` of the Hamiltonian vector fields of the two components of a perturbation datum, as the
+compactness theorems for Floer solutions with values in `Q` take them
+(`IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le`, in the same namespace).
 Conversely, when `d e` is injective at `x`, uniform tameness through `e` at `x` implies tameness
 (`TauCeti.SmoothTwoForm.IsNondegenerate.tames_of_mul_norm_sq_le`).
 
