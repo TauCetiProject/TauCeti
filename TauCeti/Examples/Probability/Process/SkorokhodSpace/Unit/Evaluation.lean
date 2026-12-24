@@ -35,6 +35,9 @@ namespace TauCeti.Examples.SkorokhodUnitEvaluation
 /-- The path `1_{{1}}` of the unit interval, which is `0` before the final time and `1` there. -/
 def finalStep : CadlagUnit ℝ := restrictUnit 1 (unitStep 1)
 
+/-- The path `1_{{1}}` is the restriction of `1_{[1, ∞)}` to `[0, 1]`. -/
+theorem finalStep_eq_restrictUnit : finalStep = restrictUnit 1 (unitStep 1) := by rfl
+
 /-- The values of `1_{{1}}`. -/
 theorem finalStep_apply (t : I) : finalStep t = if t = 1 then 1 else 0 := by
   have h1 : 1 ≤ t ↔ t = 1 := (unitInterval.le_one' (t := t)).ge_iff_eq
