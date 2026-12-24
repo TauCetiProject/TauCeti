@@ -81,7 +81,7 @@ theorem slopeSpace_eq_of_irreducible (hπ : Irreducible π) (hϖ : Irreducible �
   exact LinearMap.slopeSpace_eq_of_irreducible (O := 𝒪[Breve E])
     (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
     (σ := (frobenius E : Breve E →+* Breve E))
-    frobenius_algebraMap_integer hf hφ
+    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hf hφ
     hπ.algebraMap_integer_breve hϖ.algebraMap_integer_breve q
 
 end TauCeti.MaxUnramifiedCompletion
