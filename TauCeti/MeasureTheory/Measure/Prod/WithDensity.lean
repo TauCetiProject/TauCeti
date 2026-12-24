@@ -88,6 +88,7 @@ theorem snd_withDensity_prod [SFinite μ] (hf : AEMeasurable f (μ.prod ν)) :
     ((μ.prod ν).withDensity f).snd = ν.withDensity fun y ↦ ∫⁻ x, f (x, y) ∂μ := by
   ext s hs
   rw [snd_apply hs, withDensity_prod_apply hf (measurable_snd hs), withDensity_apply _ hs]
+  simp only [← Set.preimage_comp, Prod.snd_comp_mk, Set.preimage_id]
   have hfs := hf.restrict (s := Set.univ ×ˢ s)
   rw [← prod_restrict, restrict_univ] at hfs
   -- `Function.uncurry fun x y ↦ f (x, y)` is `f` up to eta for pairs
@@ -127,14 +128,9 @@ variable (ν) in
 is quasi-measure-preserving from `μ.prod ν` to `ν`: each of its sections is a translation. -/
 theorem quasiMeasurePreserving_sub_comp_fst [MeasurableAdd G] [MeasurableSub₂ G] (μ : Measure α)
     {f : α → G} (hf : Measurable f) :
-    QuasiMeasurePreserving (fun p : α × G ↦ p.2 - f p.1) (μ.prod ν) ν := by
-  have hq : Measurable fun p : α × G ↦ p.2 - f p.1 := measurable_snd.sub (hf.comp measurable_fst)
-  refine ⟨hq.aemeasurable, AbsolutelyContinuous.mk fun s hs hs0 ↦ ?_⟩
-  have hx (x : α) : ν (Prod.mk x ⁻¹' ((fun p : α × G ↦ p.2 - f p.1) ⁻¹' s)) = 0 := by
-    simpa only [Set.preimage_preimage, sub_eq_add_neg] using
-      (measure_preimage_add_right ν (-f x) s).trans hs0
-  rw [map_apply hq hs, prod_apply (hq hs)]
-  simp [hx]
+    QuasiMeasurePreserving (fun p : α × G ↦ p.2 - f p.1) (μ.prod ν) ν :=
+  QuasiMeasurePreserving.prod_of_right (measurable_snd.sub (hf.comp measurable_fst)).aemeasurable
+    (ae_of_all _ fun x ↦ (measurePreserving_sub_right ν (f x)).quasiMeasurePreserving)
 
 /-- An almost everywhere measurable `ρ` on `G` gives an almost everywhere measurable joint function
 `(x, y) ↦ ρ (y - f x)` for `μ.prod ν`. -/

@@ -112,13 +112,15 @@ theorem bayesPosterior_def (μ₀ : Measure X) (Φ : X → Y → ℝ) (y : Y) :
     bayesPosterior μ₀ Φ y = (evidence μ₀ Φ y)⁻¹ • μ₀.withDensity (likelihood Φ y) :=
   (rfl)
 
-/-- The evidence is positive for a nonzero prior and a measurable potential `Φ(·; y)`, since the
-likelihood is positive everywhere. -/
+/-- The evidence is positive for a nonzero prior and an almost everywhere measurable
+likelihood, since the likelihood is positive everywhere. -/
 theorem evidence_pos {μ₀ : Measure X} (hμ₀ : μ₀ ≠ 0) {Φ : X → Y → ℝ} {y : Y}
-    (hm : Measurable fun u ↦ Φ u y) : 0 < evidence μ₀ Φ y := by
-  rw [evidence_def, lintegral_pos_iff_support (measurable_likelihood hm),
-    Function.support_eq_univ fun u ↦ (likelihood_pos Φ y u).ne']
-  exact Measure.measure_univ_pos.2 hμ₀
+    (hm : AEMeasurable (likelihood Φ y) μ₀) : 0 < evidence μ₀ Φ y := by
+  have : NeZero μ₀ := ⟨hμ₀⟩
+  rw [pos_iff_ne_zero, evidence_def, Ne, lintegral_eq_zero_iff' hm]
+  intro h
+  obtain ⟨u, hu⟩ := h.exists
+  exact (likelihood_pos Φ y u).ne' hu
 
 /-- The posterior mass `Z(y)⁻¹ ∫_s exp(-Φ(u; y)) dμ₀(u)` of a measurable set `s`. -/
 theorem bayesPosterior_apply (μ₀ : Measure X) (Φ : X → Y → ℝ) (y : Y) {s : Set X}
@@ -168,7 +170,7 @@ theorem bayesPosterior_eq_tilted {μ₀ : Measure X} {Φ : X → Y → ℝ} {y :
   · simp [bayesPosterior_def]
   have hZr := evidence_eq_ofReal_integral hm hZ
   have hpos : 0 < ∫ u, Real.exp (-Φ u y) ∂μ₀ :=
-    ENNReal.ofReal_pos.1 (hZr ▸ evidence_pos hμ₀ hm)
+    ENNReal.ofReal_pos.1 (hZr ▸ evidence_pos hμ₀ (measurable_likelihood hm).aemeasurable)
   ext s hs
   rw [bayesPosterior_apply _ _ _ hs, tilted_apply' _ _ hs, hZr,
     ← lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hpos).ne')]
@@ -197,7 +199,7 @@ theorem bayesPosterior_isProbabilityMeasure [NormedAddCommGroup X] (μ₀ : Meas
     (Φ : X → Y → ℝ) (y : Y) (hm : Measurable fun u ↦ Φ u y)
     (hlow : ∀ ε > 0, ∃ M, ∀ u, M - ε * ‖u‖ ^ 2 ≤ Φ u y) :
     0 < evidence μ₀ Φ y ∧ evidence μ₀ Φ y ≠ ∞ ∧ IsProbabilityMeasure (bayesPosterior μ₀ Φ y) := by
-  have hpos := evidence_pos (NeZero.ne μ₀) hm
+  have hpos := evidence_pos (NeZero.ne μ₀) (measurable_likelihood hm).aemeasurable
   obtain ⟨α, hα, hint⟩ := hμ₀
   obtain ⟨M, hM⟩ := hlow α hα
   -- `Z(y) ≤ e^{-M} ∫ exp(α ‖u‖²) dμ₀`

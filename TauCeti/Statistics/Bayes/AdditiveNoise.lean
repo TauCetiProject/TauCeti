@@ -72,87 +72,89 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-section AdditiveNoise
+section ScaledLikelihood
 
-variable {X E : Type*} [MeasurableSpace X] [AddCommGroup E]
-  {μ₀ : Measure X} {Φ : X → E → ℝ} {G : X → E} {ρ : E → ℝ≥0∞} {y : E} {c : ℝ≥0∞}
+variable {X Y : Type*} [MeasurableSpace X] {μ₀ : Measure X} {Φ : X → Y → ℝ}
+  {y : Y} {c : ℝ≥0∞} {w : X → ℝ≥0∞}
 
 omit [MeasurableSpace X] in
-/-- If the likelihood is `c * ρ (y - G u)` at some unknown `u`, then `c` is positive and finite,
+/-- If the likelihood is `c * w u` at some unknown `u`, then `c` is positive and finite,
 since the likelihood is. -/
-private theorem ne_zero_ne_top_of_likelihood_eq (hΦρ : ∀ u, likelihood Φ y u = c * ρ (y - G u))
+private theorem ne_zero_ne_top_of_likelihood_eq (hΦw : ∀ u, likelihood Φ y u = c * w u)
     (u : X) : c ≠ 0 ∧ c ≠ ∞ := by
-  have h := hΦρ u
+  have h := hΦw u
   refine ⟨fun hc ↦ (likelihood_pos Φ y u).ne' (by rw [h, hc, zero_mul]), fun hc ↦ ?_⟩
-  rcases eq_or_ne (ρ (y - G u)) 0 with h0 | h0
+  rcases eq_or_ne (w u) 0 with h0 | h0
   · exact (likelihood_pos Φ y u).ne' (by rw [h, h0, mul_zero])
   · exact likelihood_ne_top Φ y u (by rw [h, hc, ENNReal.top_mul h0])
 
-/-- If the likelihood is `c * ρ (y - G u)`, the evidence is `c * ∫ ρ (y - G u) dμ₀(u)`. -/
+/-- If the likelihood is `c * w u`, the evidence is `c * ∫ w u dμ₀(u)`. -/
 theorem evidence_eq_mul_lintegral_of_likelihood_eq
-    (hΦρ : ∀ u, likelihood Φ y u = c * ρ (y - G u)) :
-    evidence μ₀ Φ y = c * ∫⁻ u, ρ (y - G u) ∂μ₀ := by
+    (hΦw : ∀ u, likelihood Φ y u = c * w u) :
+    evidence μ₀ Φ y = c * ∫⁻ u, w u ∂μ₀ := by
   rcases isEmpty_or_nonempty X with hX | ⟨⟨u⟩⟩
   · simp [evidence_def, Measure.eq_zero_of_isEmpty μ₀]
-  rw [evidence_def, ← lintegral_const_mul' _ _ (ne_zero_ne_top_of_likelihood_eq hΦρ u).2]
-  exact lintegral_congr hΦρ
+  rw [evidence_def, ← lintegral_const_mul' _ _ (ne_zero_ne_top_of_likelihood_eq hΦw u).2]
+  exact lintegral_congr hΦw
 
-/-- If the likelihood is `c * ρ (y - G u)`, the evidence is finite exactly when
-`∫ ρ (y - G u) dμ₀(u)` is. -/
-theorem evidence_ne_top_iff_of_likelihood_eq (hΦρ : ∀ u, likelihood Φ y u = c * ρ (y - G u)) :
-    evidence μ₀ Φ y ≠ ∞ ↔ ∫⁻ u, ρ (y - G u) ∂μ₀ ≠ ∞ := by
+/-- If the likelihood is `c * w u`, the evidence is finite exactly when
+`∫ w u dμ₀(u)` is. -/
+theorem evidence_ne_top_iff_of_likelihood_eq (hΦw : ∀ u, likelihood Φ y u = c * w u) :
+    evidence μ₀ Φ y ≠ ∞ ↔ ∫⁻ u, w u ∂μ₀ ≠ ∞ := by
   rcases isEmpty_or_nonempty X with hX | ⟨⟨u⟩⟩
   · simp [evidence_def, Measure.eq_zero_of_isEmpty μ₀]
-  obtain ⟨h0, htop⟩ := ne_zero_ne_top_of_likelihood_eq hΦρ u
-  simp [evidence_eq_mul_lintegral_of_likelihood_eq hΦρ, ENNReal.mul_eq_top, h0, htop]
+  obtain ⟨h0, htop⟩ := ne_zero_ne_top_of_likelihood_eq hΦw u
+  simp [evidence_eq_mul_lintegral_of_likelihood_eq hΦw, ENNReal.mul_eq_top, h0, htop]
 
-/-- If the likelihood is `c * ρ (y - G u)` with `u ↦ ρ (y - G u)` almost everywhere measurable,
+/-- If the likelihood is `c * w u` with `u ↦ w u` almost everywhere measurable,
 the evidence of a nonzero prior is positive. -/
-theorem evidence_pos_of_likelihood_eq [NeZero μ₀] (hm : AEMeasurable (fun u ↦ ρ (y - G u)) μ₀)
-    (hΦρ : ∀ u, likelihood Φ y u = c * ρ (y - G u)) : 0 < evidence μ₀ Φ y := by
-  have hlik : AEMeasurable (likelihood Φ y) μ₀ := by
-    rw [show likelihood Φ y = fun u ↦ c * ρ (y - G u) from funext hΦρ]
-    exact hm.const_mul c
-  rw [pos_iff_ne_zero, evidence_def, Ne, lintegral_eq_zero_iff' hlik]
-  intro h
-  obtain ⟨u, hu⟩ := h.exists
-  exact (likelihood_pos Φ y u).ne' hu
+theorem evidence_pos_of_likelihood_eq [NeZero μ₀] (hm : AEMeasurable w μ₀)
+    (hΦw : ∀ u, likelihood Φ y u = c * w u) : 0 < evidence μ₀ Φ y := by
+  apply evidence_pos (NeZero.ne μ₀)
+  rw [show likelihood Φ y = fun u ↦ c * w u from funext hΦw]
+  exact hm.const_mul c
 
-/-- If the likelihood is `c * ρ (y - G u)` with `ρ (y - G u)` bounded for `μ₀`-almost every `u`,
+/-- If the likelihood is `c * w u` with `w u` bounded for `μ₀`-almost every `u`,
 the evidence of a finite prior is finite. -/
 theorem evidence_ne_top_of_likelihood_eq [IsFiniteMeasure μ₀]
-    (hΦρ : ∀ u, likelihood Φ y u = c * ρ (y - G u)) {M : ℝ≥0∞} (hM : M ≠ ∞)
-    (hρM : ∀ᵐ u ∂μ₀, ρ (y - G u) ≤ M) : evidence μ₀ Φ y ≠ ∞ := by
-  rw [evidence_ne_top_iff_of_likelihood_eq hΦρ]
-  refine ne_top_of_le_ne_top ?_ (lintegral_mono_ae hρM)
+    (hΦw : ∀ u, likelihood Φ y u = c * w u) {M : ℝ≥0∞} (hM : M ≠ ∞)
+    (hwM : ∀ᵐ u ∂μ₀, w u ≤ M) : evidence μ₀ Φ y ≠ ∞ := by
+  rw [evidence_ne_top_iff_of_likelihood_eq hΦw]
+  refine ne_top_of_le_ne_top ?_ (lintegral_mono_ae hwM)
   rw [lintegral_const]
   exact ENNReal.mul_ne_top hM (measure_ne_top μ₀ _)
 
-/-- **The posterior for additive noise.** If the likelihood is `c * ρ (y - G u)`, the posterior is
-the prior weighted by `ρ (y - G u)` and normalized by `∫ ρ (y - G u) dμ₀(u)`; it does not depend
+/-- **The posterior for a scaled weight.** If the likelihood is `c * w u`, the posterior is
+the prior weighted by `w u` and normalized by `∫ w u dμ₀(u)`; it does not depend
 on `c`. When this integral is `0` or `∞` both sides are the zero measure. -/
 theorem bayesPosterior_eq_smul_withDensity_of_likelihood_eq
-    (hΦρ : ∀ u, likelihood Φ y u = c * ρ (y - G u)) :
-    bayesPosterior μ₀ Φ y = (∫⁻ u, ρ (y - G u) ∂μ₀)⁻¹ • μ₀.withDensity fun u ↦ ρ (y - G u) := by
+    (hΦw : ∀ u, likelihood Φ y u = c * w u) :
+    bayesPosterior μ₀ Φ y = (∫⁻ u, w u ∂μ₀)⁻¹ • μ₀.withDensity w := by
   rcases isEmpty_or_nonempty X with hX | ⟨⟨u⟩⟩
   · simp [bayesPosterior_def, Measure.eq_zero_of_isEmpty μ₀]
-  obtain ⟨h0, htop⟩ := ne_zero_ne_top_of_likelihood_eq hΦρ u
-  have hlik : likelihood Φ y = c • fun u ↦ ρ (y - G u) := by
+  obtain ⟨h0, htop⟩ := ne_zero_ne_top_of_likelihood_eq hΦw u
+  have hlik : likelihood Φ y = c • w := by
     ext u
-    rw [hΦρ, Pi.smul_apply, smul_eq_mul]
-  rw [bayesPosterior_def, evidence_eq_mul_lintegral_of_likelihood_eq hΦρ, hlik,
+    rw [hΦw, Pi.smul_apply, smul_eq_mul]
+  rw [bayesPosterior_def, evidence_eq_mul_lintegral_of_likelihood_eq hΦw, hlik,
     withDensity_smul' _ _ htop, smul_smul, ENNReal.mul_inv (.inl h0) (.inl htop),
     mul_right_comm, ENNReal.inv_mul_cancel h0 htop, one_mul]
 
-/-- The posterior mass `p(y)⁻¹ ∫_A ρ (y - G u) dμ₀(u)` of a measurable set `A` when the
-likelihood is `c * ρ (y - G u)`, with `p(y) = ∫ ρ (y - G u) dμ₀(u)`. -/
-theorem bayesPosterior_apply_of_likelihood_eq (hΦρ : ∀ u, likelihood Φ y u = c * ρ (y - G u))
+/-- The posterior mass `p(y)⁻¹ ∫_A w u dμ₀(u)` of a measurable set `A` when the
+likelihood is `c * w u`, with `p(y) = ∫ w u dμ₀(u)`. -/
+theorem bayesPosterior_apply_of_likelihood_eq (hΦw : ∀ u, likelihood Φ y u = c * w u)
     {A : Set X} (hA : MeasurableSet A) :
     bayesPosterior μ₀ Φ y A =
-      (∫⁻ u, ρ (y - G u) ∂μ₀)⁻¹ * ∫⁻ u in A, ρ (y - G u) ∂μ₀ := by
-  rw [bayesPosterior_eq_smul_withDensity_of_likelihood_eq hΦρ, smul_apply,
+      (∫⁻ u, w u ∂μ₀)⁻¹ * ∫⁻ u in A, w u ∂μ₀ := by
+  rw [bayesPosterior_eq_smul_withDensity_of_likelihood_eq hΦw, smul_apply,
     withDensity_apply _ hA, smul_eq_mul]
 
+end ScaledLikelihood
+
+section AdditiveNoise
+
+variable {X E : Type*} [MeasurableSpace X] [AddCommGroup E]
+  {μ₀ : Measure X} {Φ : X → E → ℝ} {G : X → E} {ρ : E → ℝ≥0∞}
 variable [MeasurableSpace E] [MeasurableSub₂ E]
 
 /-- If the likelihood is `c(y) ρ(y - G u)` for every `u` and `y`, with `G` and `ρ` measurable, the
@@ -273,7 +275,8 @@ theorem bayes_gaussianNoise [MeasurableSpace X] (μ₀ : Measure X) [IsProbabili
   have hle (y : EuclideanSpace ℝ κ) : evidence μ₀ (gaussianPotential Γ G) y ≤ 1 :=
     (evidence_le_measure_univ fun u ↦ gaussianPotential_nonneg G u y hΓ.posSemidef).trans_eq
       measure_univ
-  refine ⟨fun y ↦ ⟨evidence_pos (NeZero.ne μ₀) (hm y), hle y⟩, fun y ↦
+  refine ⟨fun y ↦ ⟨evidence_pos (NeZero.ne μ₀) (measurable_likelihood (hm y)).aemeasurable,
+    hle y⟩, fun y ↦
     (isProbabilityMeasure_bayesPosterior_iff (NeZero.ne μ₀) (hm y)).2
       (ne_top_of_le_ne_top ENNReal.one_ne_top (hle y)), fun A B hA hB ↦ ?_⟩
   rw [multivariateGaussian_eq_withDensity hΓ 0]
