@@ -36,7 +36,7 @@ monodromy, the q-expansion, the differential equation and the Wronskian of this 
   unipotent with nilpotent part of exact index `k + 1` when `w ≠ 0`, and so is every cusp
   conjugate `g Tʷ g⁻¹`. The signed cusp monodromy `-g Tʷ g⁻¹` is unipotent iff `(-1) ^ k = 1`,
   and its square always is.
-* Continuation space. For nonzero holomorphic `h`, the functions `τ ^ i h` are linearly
+* Continuation space. For nonzero continuous `h`, the functions `τ ^ i h` are linearly
   independent, so their span has dimension `k + 1`; for a modular form of weight `k` on a
   finite-index `Γ` it equals the span of the automorphy translates.
 * Differential equation. Read in the complex coordinate through Mathlib's extension
@@ -59,7 +59,7 @@ monodromy, the q-expansion, the differential equation and the Wronskian of this 
   coefficients actually have a pole at the zero.
 
 Holomorphy suffices for the Wronskian and the meromorphic coefficient results. Linear
-independence and the dimension formula also require `h ≠ 0`; the local solution basis assumes
+independence and the dimension formula require only continuity and `h ≠ 0`; the local basis assumes
 nonvanishing on its connected open domain. The transformation law and translate-span inclusion
 use `SlashInvariantFormClass`; the span equality uses `ModularFormClass` and `[Γ.FiniteIndex]`.
 The q-expansion terms need only `FunLike`; convergence uses `ModularFormClass` at the GL subgroup
@@ -431,9 +431,9 @@ namespace TauCeti.ModularForm.PositiveWeightPolynomialContinuation
 
 open _root_.ModularForm
 
-/-- For a nonzero holomorphic function `h` on the upper half-plane, the functions `τ ^ i h(τ)`,
+/-- For a nonzero continuous function `h` on the upper half-plane, the functions `τ ^ i h(τ)`,
 `i ∈ ℕ`, are linearly independent over `ℂ`. -/
-theorem linearIndependent_continuationFunction {h : ℍ → ℂ} (hh : MDiff h) (h0 : h ≠ 0) :
+theorem linearIndependent_continuationFunction {h : ℍ → ℂ} (hh : Continuous h) (h0 : h ≠ 0) :
     LinearIndependent ℂ (continuationFunction h) := by
   rw [linearIndependent_iff']
   intro s c hc i hi
@@ -445,24 +445,23 @@ theorem linearIndependent_continuationFunction {h : ℍ → ℂ} (hh : MDiff h) 
       Pi.zero_apply] at hτ
     simp only [Pi.mul_apply, Pi.zero_apply, p, eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X,
       Finset.sum_mul, mul_assoc, hτ]
-  have hpeval : MDiff (fun τ : ℍ ↦ p.eval (τ : ℂ)) := by
-    simpa [Function.comp_def] using
-      p.differentiable.mdifferentiable.comp UpperHalfPlane.mdifferentiable_coe
-  have hp : ∀ τ : ℍ, p.eval (τ : ℂ) = 0 := by
-    rcases (UpperHalfPlane.mul_eq_zero_iff hpeval hh).mp hprod with hp | hzero
-    · exact fun τ ↦ congrFun hp τ
-    · exact absurd hzero h0
+  obtain ⟨τ₀, hτ₀⟩ := Function.ne_iff.mp h0
+  have hopen : IsOpen (UpperHalfPlane.coe '' Function.support h) :=
+    UpperHalfPlane.isOpenEmbedding_coe.isOpenMap _ hh.isOpen_support
   have hpoly : p = 0 := by
     apply eq_zero_of_infinite_isRoot
-    refine (infinite_of_mem_nhds Complex.I
-      (isOpen_upperHalfPlaneSet.mem_nhds (by simp))).mono fun z hz ↦ ?_
-    exact hp ⟨z, hz⟩
+    refine (infinite_of_mem_nhds (τ₀ : ℂ)
+      (hopen.mem_nhds ⟨τ₀, hτ₀, rfl⟩)).mono ?_
+    rintro _ ⟨τ, hτ, rfl⟩
+    have hτprod : p.eval (τ : ℂ) * h τ = 0 := by
+      simpa only [Pi.mul_apply, Pi.zero_apply] using congrFun hprod τ
+    exact (mul_eq_zero.mp hτprod).resolve_right hτ
   have hcoeff := congrArg (fun q : Polynomial ℂ ↦ q.coeff i) hpoly
   simpa [p, finsetSum_coeff, coeff_C_mul_X_pow, hi] using hcoeff
 
-/-- For a nonzero holomorphic function `h`, the functions `τ ^ i h(τ)`, `0 ≤ i ≤ k`, are linearly
+/-- For a nonzero continuous function `h`, the functions `τ ^ i h(τ)`, `0 ≤ i ≤ k`, are linearly
 independent over `ℂ`. -/
-theorem linearIndependent_continuationFunction_fin {h : ℍ → ℂ} (hh : MDiff h) (h0 : h ≠ 0)
+theorem linearIndependent_continuationFunction_fin {h : ℍ → ℂ} (hh : Continuous h) (h0 : h ≠ 0)
     (k : ℕ) : LinearIndependent ℂ (fun i : Fin (k + 1) ↦ continuationFunction h i) :=
   (linearIndependent_continuationFunction hh h0).comp _ Fin.val_injective
 
@@ -480,8 +479,8 @@ theorem continuationFunction_mem_continuationSpace (k : ℕ) (h : ℍ → ℂ) (
     continuationFunction h i ∈ continuationSpace k h :=
   Submodule.subset_span ⟨i, rfl⟩
 
-/-- For a nonzero holomorphic function `h`, the continuation space has dimension `k + 1`. -/
-theorem finrank_continuationSpace (k : ℕ) {h : ℍ → ℂ} (hh : MDiff h) (h0 : h ≠ 0) :
+/-- For a nonzero continuous function `h`, the continuation space has dimension `k + 1`. -/
+theorem finrank_continuationSpace (k : ℕ) {h : ℍ → ℂ} (hh : Continuous h) (h0 : h ≠ 0) :
     Module.finrank ℂ (continuationSpace k h) = k + 1 := by
   have hrank := finrank_span_eq_card (linearIndependent_continuationFunction_fin hh h0 k)
   rw [Fintype.card_fin] at hrank
@@ -603,7 +602,7 @@ private theorem exists_linearIndependent_automorphyTranslate {F : Type*} [FunLik
       smul_eq_mul] using htr
   have hinj : Function.Injective L := by
     simpa [hL] using
-      (linearIndependent_continuationFunction_fin (ModularFormClass.holo h)
+      (linearIndependent_continuationFunction_fin (ModularFormClass.continuous h)
         hh k).fintypeLinearCombination_injective
   have hrows : (fun r ↦ (h : ℍ → ℂ) ∣[(0 : ℤ)] (γ r : SL(2, ℤ))) = L ∘ A.row := funext ht
   rw [hrows]
@@ -632,7 +631,7 @@ theorem automorphyTranslateSpace_eq_continuationSpace {F : Type*} [FunLike F ℍ
     simpa [hW] using finrank_span_eq_card hγ
   have hW_eq : W = continuationSpace k h :=
     Submodule.eq_of_le_of_finrank_eq hW_le (hfinW.trans (finrank_continuationSpace k
-      (ModularFormClass.holo h) hh).symm)
+      (ModularFormClass.continuous h) hh).symm)
   exact hW_eq ▸ hW_le_translate
 
 end ModularForm
