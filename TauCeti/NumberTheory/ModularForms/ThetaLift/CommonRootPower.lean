@@ -20,12 +20,15 @@ an element `y` of the algebraic closure of `k` form a *common root power* of `c`
 * `y ^ x = 1` forces `N ∣ j * x`.
 
 In the application `c` is a label of a descent pair after its roots have been scaled by a root of
-unity (`Polynomial.scaleRoots`), and the roots of `c` are the reductions of eigenvalues of inertia
-on a Galois representation with coefficients in a field of residue characteristic `l`. The second
-condition says that these eigenvalues stay distinct after any `l ^ u`-th power, so that their lifts
-are pairwise incongruent. The common power `y` is the reduction of a determinant, and the third
-condition bounds from below the order of that determinant: `N` is the order to be detected and `j`
-an exponent by which it was multiplied.
+unity (`Polynomial.scaleRoots`). The eigenvalues of inertia on a Galois representation are the
+images of powers of the roots of `c` under a fixed injective multiplicative character of
+`(AlgebraicClosure k)ˣ` into a field of characteristic zero, and `y` corresponds in the same way to
+a determinant, the scalar by which the `e`-th power acts. There `l` is the residue characteristic
+of the coefficient field of the representation, different from the characteristic of `k`. The
+second condition says that the roots stay distinct after any `l ^ u`-th power, which removes the
+`l`-parts, so that their images are pairwise incongruent modulo `l`. The third condition bounds
+from below the order of `y`: `N` is the order to be detected and `j` an exponent by which it was
+multiplied.
 
 ## Main definitions
 
@@ -57,13 +60,13 @@ open Polynomial
 
 namespace TauCeti.ThetaLift
 
-variable {k : Type*} [Field k] [Finite k]
+variable {k : Type*} [Field k]
 
 /-- The roots `ξ` of `c` in the algebraic closure of the finite field `k` (with `q` elements) have
 the common `e`-th power `y`; each is fixed by `ξ ↦ ξ ^ q ^ deg c`; for each `u` the
-`(ξ ^ q ^ a) ^ l ^ u`, `a < deg c`, are distinct; and `y ^ x = 1` forces `N ∣ j * x`. Here `l` is a
-prime (the residue characteristic of the coefficients), `N` an order to be detected in `y` and `j`
-a multiplier of the exponent. -/
+`(ξ ^ q ^ a) ^ l ^ u`, `a < deg c`, are distinct; and `y ^ x = 1` forces `N ∣ j * x`. Here `N` is
+an order to be detected in `y` and `j` a multiplier of the exponent; in the application `l` is a
+prime, the residue characteristic of the coefficient field of the representation. -/
 structure IsCommonRootPower (c : k[X]) (l N j e : ℕ) (y : AlgebraicClosure k) : Prop where
   /-- Each root `ξ` has `ξ ^ e = y`. -/
   pow_eq : ∀ ξ ∈ c.aroots (AlgebraicClosure k), ξ ^ e = y
@@ -75,6 +78,8 @@ structure IsCommonRootPower (c : k[X]) (l N j e : ℕ) (y : AlgebraicClosure k) 
     (Set.Iio c.natDegree).InjOn fun a ↦ (ξ ^ Nat.card k ^ a) ^ l ^ u
   /-- `y ^ x = 1` forces `N ∣ j * x`. -/
   dvd_of_pow_eq_one : ∀ x : ℕ, y ^ x = 1 → N ∣ j * x
+
+variable [Finite k]
 
 /-- For a primitive polynomial `c` over `k` (with `q` elements), the exponent
 `1 + q + ⋯ + q ^ (deg c - 1)` and the product of the roots of `c` form a common root power, if
