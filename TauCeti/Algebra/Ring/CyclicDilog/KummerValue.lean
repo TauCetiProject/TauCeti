@@ -36,6 +36,8 @@ agreement with the convention `P(1) = 1`. At `x = 0` the value is the class of `
 
 * `TauCeti.kummerValue n ζ x`: the class of `D_ζ(x) / D_ζ(1)` in `Eˣ ⧸ (Eˣ) ^ n`, and `1` where
   this quotient vanishes.
+* `TauCeti.kummerValueOfPow n ζ X`: for `X` in a field `F` with an algebra structure `F → E`, the
+  Kummer value at an `n`-th root of `X` in `E`, and `1` if there is no such root.
 
 ## Main results
 
@@ -54,6 +56,14 @@ agreement with the convention `P(1) = 1`. At `x = 0` the value is the class of `
   the inverse of `a` modulo `n`.
 * `TauCeti.powerClassMap_kummerValue_eq_self`, `TauCeti.powerClassMap_kummerValue_eq_pow`: the
   action of field endomorphisms fixing `ζ` and `X`, and of those fixing `X` but moving `ζ`.
+* `TauCeti.kummerValueOfPow_eq_kummerValue`: the Kummer value of `X ∈ F` is the Kummer value at
+  every `n`-th root of `X`, if `1 - X` has an `n`-th root in `E`.
+* `TauCeti.kummerValueOfPow_mul_kummerValueOfPow_inv_sq`,
+  `TauCeti.kummerValueOfPow_mul_kummerValueOfPow_inv_of_odd`: its inversion law, up to squares at
+  every order and exactly at odd orders.
+* `TauCeti.powerClassMap_kummerValueOfPow`,
+  `TauCeti.kummerValueOfPow_pow_eq_pow_of_mul_modEq_one`: its naturality in `F` and `E`, and the
+  effect of changing `ζ`.
 
 ## References
 
@@ -335,5 +345,128 @@ theorem powerClassMap_kummerValue_eq_pow (hζ : ζ ^ n = 1) {σ : E →+* E} {a 
   have hζa : (ζ ^ a) ^ n = 1 := by rw [← pow_mul, mul_comm, pow_mul, hζ, one_pow]
   rw [powerClassMap_kummerValue, hσζ, kummerValue_eq_of_pow_eq hζa hσx w hw,
     kummerValue_pow_eq_pow_of_mul_modEq_one hζ hab]
+
+/-! ### Kummer values of elements of a base field -/
+
+section BaseField
+
+variable {F : Type*} [Field F] [Algebra F E]
+
+open scoped Classical in
+/-- The *Kummer value* `P_ζ(X)` of an element `X` of `F`: the value of `TauCeti.kummerValue` at an
+`n`-th root of `X` in the extension `E` of `F`, and `1` if there is no such root. If `ζ ^ n = 1` and
+`1 - X` has an `n`-th root in `E` as well, it does not depend on the choice of the root of `X`
+(`TauCeti.kummerValueOfPow_eq_kummerValue`). -/
+noncomputable def kummerValueOfPow (n : ℕ) (ζ : E) (X : F) : powerClassQuotient Eˣ n :=
+  if h : ∃ x : E, x ^ n = algebraMap F E X then kummerValue n ζ h.choose else 1
+
+/-- If `X` has an `n`-th root in `E`, its Kummer value is the value of `TauCeti.kummerValue` at the
+chosen root. No root of `1 - X` is needed here; with one, `TauCeti.kummerValueOfPow_eq_kummerValue`
+allows any root of `X`. -/
+theorem kummerValueOfPow_eq_kummerValue_choose {X : F} (h : ∃ x : E, x ^ n = algebraMap F E X) :
+    kummerValueOfPow n ζ X = kummerValue n ζ h.choose := by
+  rw [kummerValueOfPow, dite_eq_left_of_eq_true (eq_true h)]
+
+/-- If `X` and `1 - X` have `n`-th roots `x` and `w` in `E`, the Kummer value of `X` is the value of
+`TauCeti.kummerValue` at `x`. -/
+theorem kummerValueOfPow_eq_kummerValue (hζ : ζ ^ n = 1) {X : F} {x w : E}
+    (hx : x ^ n = algebraMap F E X) (hw : w ^ n = algebraMap F E (1 - X)) :
+    kummerValueOfPow n ζ X = kummerValue n ζ x := by
+  have h : ∃ x : E, x ^ n = algebraMap F E X := ⟨x, hx⟩
+  rw [kummerValueOfPow_eq_kummerValue_choose h]
+  exact kummerValue_eq_of_pow_eq hζ (h.choose_spec.trans hx.symm) w
+    (by rw [hw, hx, map_sub, map_one])
+
+/-- The Kummer value of an element with no `n`-th root in `E` is `1`, by convention. -/
+theorem kummerValueOfPow_eq_one_of_not_exists {X : F} (h : ¬∃ x : E, x ^ n = algebraMap F E X) :
+    kummerValueOfPow n ζ X = 1 := by
+  rw [kummerValueOfPow, dite_eq_right_of_eq_false (eq_false h)]
+
+/-- The Kummer value of `0` is the value of `TauCeti.kummerValue` at `0`. For primitive `ζ` this is
+the class of `D_ζ(1)⁻¹`, by `TauCeti.kummerValue_zero`. -/
+@[simp]
+theorem kummerValueOfPow_zero : kummerValueOfPow n ζ (0 : F) = kummerValue n ζ 0 := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- `0` has no zeroth root, and `D_ζ` is `1` at order zero, so both sides are `1`.
+    simp [kummerValueOfPow, kummerValue_eq_powerClassHom (n := 0) (ζ := ζ) (x := 0) 1 (by simp)]
+  have h : ∃ x : E, x ^ n = algebraMap F E 0 := ⟨0, by rw [map_zero, zero_pow hn]⟩
+  rw [kummerValueOfPow_eq_kummerValue_choose h,
+    (pow_eq_zero_iff hn).1 (h.choose_spec.trans (map_zero _))]
+
+/-- At an `n`-th root of unity `ζ`, the Kummer value of `1` is trivial. -/
+@[simp]
+theorem kummerValueOfPow_one (hζ : ζ ^ n = 1) : kummerValueOfPow n ζ (1 : F) = 1 := by
+  have h : ∃ x : E, x ^ n = algebraMap F E 1 := ⟨1, by simp⟩
+  rw [kummerValueOfPow_eq_kummerValue_choose h]
+  exact kummerValue_eq_one_of_pow_eq_one hζ (h.choose_spec.trans (map_one _))
+
+/-- For `X ≠ 0` such that `1 - X` has an `n`-th root in `E`, the Kummer values of `X` and `X⁻¹` are
+the Kummer values at `x` and `x⁻¹` for one unit `x`. If `X` has no `n`-th root in `E`, both are `1`,
+and `x = 1` will do. -/
+private theorem exists_kummerValueOfPow_eq_and_kummerValueOfPow_inv_eq (hζ : ζ ^ n = 1) {X : F}
+    (hX : X ≠ 0) {w : E} (hw : w ^ n = algebraMap F E (1 - X)) :
+    ∃ x : Eˣ, kummerValueOfPow n ζ X = kummerValue n ζ x ∧
+      kummerValueOfPow n ζ X⁻¹ = kummerValue n ζ ↑x⁻¹ := by
+  have hroot {u : E} {Y : F} (hu : u ^ n = algebraMap F E Y) :
+      u⁻¹ ^ n = algebraMap F E Y⁻¹ := by rw [inv_pow, hu, map_inv₀]
+  by_cases h : ∃ u : E, u ^ n = algebraMap F E X⁻¹
+  · have hn : n ≠ 0 := by rintro rfl; exact hX (by simpa using hw.symm)
+    have hu0 : h.choose ≠ 0 := by
+      refine ne_zero_pow hn ?_
+      rw [h.choose_spec]
+      exact (map_ne_zero _).2 (inv_ne_zero hX)
+    refine ⟨(Units.mk0 _ hu0)⁻¹, ?_, ?_⟩
+    · rw [Units.val_inv_eq_inv_val, Units.val_mk0]
+      exact kummerValueOfPow_eq_kummerValue hζ (by simpa using hroot h.choose_spec) hw
+    · rw [inv_inv, Units.val_mk0, kummerValueOfPow_eq_kummerValue_choose h]
+  · refine ⟨1, ?_, ?_⟩
+    · rw [kummerValueOfPow_eq_one_of_not_exists fun ⟨x, hx⟩ ↦ h ⟨x⁻¹, hroot hx⟩, Units.val_one,
+        kummerValue_one]
+    · rw [kummerValueOfPow_eq_one_of_not_exists h, inv_one, Units.val_one, kummerValue_one]
+
+/-- **The inversion law of Kummer values up to squares**, `(P_ζ(X) * P_ζ(X⁻¹)) ^ 2 = 1`, for
+`X ≠ 0` such that `1 - X` has an `n`-th root in `E`. The order `n` may be even. -/
+theorem kummerValueOfPow_mul_kummerValueOfPow_inv_sq (hζ : ζ ^ n = 1) {X : F} (hX : X ≠ 0) {w : E}
+    (hw : w ^ n = algebraMap F E (1 - X)) :
+    (kummerValueOfPow n ζ X * kummerValueOfPow n ζ X⁻¹) ^ 2 = 1 := by
+  obtain ⟨x, hx, hx'⟩ := exists_kummerValueOfPow_eq_and_kummerValueOfPow_inv_eq hζ hX hw
+  rw [hx, hx', kummerValue_mul_kummerValue_inv_sq hζ]
+
+/-- **The inversion law of Kummer values at odd orders**, `P_ζ(X) * P_ζ(X⁻¹) = 1`, for `X ≠ 0` such
+that `1 - X` has an `n`-th root in `E`. -/
+theorem kummerValueOfPow_mul_kummerValueOfPow_inv_of_odd (hζ : ζ ^ n = 1) (hn : Odd n) {X : F}
+    (hX : X ≠ 0) {w : E} (hw : w ^ n = algebraMap F E (1 - X)) :
+    kummerValueOfPow n ζ X * kummerValueOfPow n ζ X⁻¹ = 1 := by
+  obtain ⟨x, hx, hx'⟩ := exists_kummerValueOfPow_eq_and_kummerValueOfPow_inv_eq hζ hX hw
+  rw [hx, hx', kummerValue_mul_kummerValue_inv_of_odd hζ hn]
+
+/-- **Naturality of Kummer values.** For a commutative square of fields formed by `f : F →+* F'`
+and `g : E →+* E'`, the homomorphism `g` carries `P_ζ(X)` to `P_{g ζ}(f X)`, for `X` such that `X`
+and `1 - X` have `n`-th roots in `E`. -/
+theorem powerClassMap_kummerValueOfPow {F' E' : Type*} [Field F'] [Field E'] [Algebra F' E']
+    (hζ : ζ ^ n = 1) {f : F →+* F'} {g : E →+* E'}
+    (hfg : g.comp (algebraMap F E) = (algebraMap F' E').comp f) {X : F} {x w : E}
+    (hx : x ^ n = algebraMap F E X) (hw : w ^ n = algebraMap F E (1 - X)) :
+    powerClassMap n (Units.map (g : E →* E')) (kummerValueOfPow n ζ X) =
+      kummerValueOfPow n (g ζ) (f X) := by
+  have hroot {a : F} {u : E} (hu : u ^ n = algebraMap F E a) :
+      g u ^ n = algebraMap F' E' (f a) := by
+    rw [← map_pow, hu]
+    exact congr($hfg a)
+  rw [kummerValueOfPow_eq_kummerValue hζ hx hw, powerClassMap_kummerValue,
+    kummerValueOfPow_eq_kummerValue (by rw [← map_pow, hζ, map_one]) (hroot hx)
+      (by rw [hroot hw, map_sub, map_one])]
+
+/-- **Changing the root of unity.** For `a * b ≡ 1 [MOD n]`, the Kummer value at `ζ ^ a` is the
+`b`-th power of the Kummer value at `ζ`. -/
+theorem kummerValueOfPow_pow_eq_pow_of_mul_modEq_one (hζ : ζ ^ n = 1) {a b : ℕ}
+    (hab : a * b ≡ 1 [MOD n]) (X : F) :
+    kummerValueOfPow n (ζ ^ a) X = kummerValueOfPow n ζ X ^ b := by
+  by_cases h : ∃ x : E, x ^ n = algebraMap F E X
+  · simp only [kummerValueOfPow_eq_kummerValue_choose h]
+    exact kummerValue_pow_eq_pow_of_mul_modEq_one hζ hab _
+  · rw [kummerValueOfPow_eq_one_of_not_exists h, kummerValueOfPow_eq_one_of_not_exists h, one_pow]
+
+end BaseField
 
 end TauCeti

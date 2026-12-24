@@ -665,8 +665,7 @@ theorem liftOfFiveTerm_preBlochSymbol_of_ne_zero {F : Type*} [Field F] (g : F �
       g x - g y + g (y * x⁻¹ʳ) - g ((1 - x⁻¹ʳ) * (1 - y⁻¹ʳ)⁻¹ʳ) + g ((1 - x) * (1 - y)⁻¹ʳ) = 0)
     (h1 : g 1 = 0) {x : F} (hx : x ≠ 0) : liftOfFiveTerm g h₅ (preBlochSymbol x) = g x := by
   rcases eq_or_ne x 1 with rfl | hx1
-  · rw [preBlochSymbol_eq_zero_of_notMem_exceptionalUnits
-      (fun h => (mem_exceptionalUnits_iff_ne.1 h).2 rfl), map_zero, h1]
+  · rw [preBlochSymbol_one, map_zero, h1]
   · exact liftOfFiveTerm_preBlochSymbol g h₅ (mem_exceptionalUnits_iff_ne.2 ⟨hx, hx1⟩)
 
 /-- Over a field, a function `f` vanishing at `0` and `1` induces a homomorphism out of the

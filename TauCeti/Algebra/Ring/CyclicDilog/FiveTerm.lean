@@ -43,7 +43,9 @@ cancel as well. So the relation holds at every order `n`, and it holds for every
 ## Main results
 
 * `TauCeti.kummerValue_fiveTerm`: the five-term relation.
-* `TauCeti.kummerValue_mul_kummerValue_of_pow_add_pow_eq_one`: the reflection law.
+* `TauCeti.kummerValue_mul_kummerValue_of_pow_add_pow_eq_one`,
+  `TauCeti.kummerValueOfPow_mul_kummerValueOfPow_one_sub`: the reflection law, for the Kummer values
+  at points of `E` and for those of elements of a base field.
 
 ## References
 
@@ -132,6 +134,17 @@ theorem kummerValue_mul_kummerValue_of_pow_add_pow_eq_one (hζ : ζ ^ n = 1)
   simp only [Units.val_mul, Units.val_mk0, Units.val_inv_eq_inv_val]
   field_simp
   linear_combination hcd
+
+/-- **The reflection law of Kummer values**, `P_ζ(X) * P_ζ(1 - X) = P_ζ(0)`, for `X` such that `X`
+and `1 - X` have `n`-th roots in `E`. -/
+theorem kummerValueOfPow_mul_kummerValueOfPow_one_sub {F : Type*} [Field F] [Algebra F E]
+    (hζ : ζ ^ n = 1) {X : F} {x w : E}
+    (hx : x ^ n = algebraMap F E X) (hw : w ^ n = algebraMap F E (1 - X)) :
+    kummerValueOfPow n ζ X * kummerValueOfPow n ζ (1 - X) = kummerValue n ζ 0 := by
+  rw [kummerValueOfPow_eq_kummerValue hζ hx hw,
+    kummerValueOfPow_eq_kummerValue hζ hw (by rw [sub_sub_cancel, hx])]
+  exact kummerValue_mul_kummerValue_of_pow_add_pow_eq_one hζ
+    (by rw [hx, hw, ← map_add, add_sub_cancel, map_one])
 
 /-- The Kashaev–Mangazeev–Stroganov identity with the shifts by `ζ` removed from the arguments by
 quasi-periodicity. The remaining factors are `n`-th powers, except for `y ^ (n (n - 1) / 2)`. -/
