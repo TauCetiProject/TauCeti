@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import TauCeti.Analysis.Calculus.ImplicitFunction.Contracting
 public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 public import TauCeti.Analysis.Optimization.LipschitzSmooth
-import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -75,10 +75,12 @@ noncomputable def innerStep (ξ : ℝ) (p : ℝ × ℝ) : ℝ :=
   gradientStep (fun v ↦ trainingLoss (p.1, v)) ξ p.2
 
 /-- The validation loss at `(α, w)` is `α w - 2 α + 1`. -/
+@[simp]
 theorem validationLoss_apply (l w : ℝ) : validationLoss (l, w) = l * w - 2 * l + 1 :=
   (rfl)
 
 /-- The slices of the training loss are the squares `(w - α)²`. -/
+@[simp]
 theorem trainingLoss_apply (l w : ℝ) : trainingLoss (l, w) = (w - l) ^ 2 := by
   rw [trainingLoss]
   ring
@@ -86,16 +88,16 @@ theorem trainingLoss_apply (l w : ℝ) : trainingLoss (l, w) = (w - l) ^ 2 := by
 /-- The derivative of the training loss in the weight is `2 (w - α)`. -/
 theorem hasDerivAt_trainingLoss (l w : ℝ) :
     HasDerivAt (fun v ↦ trainingLoss (l, v)) (2 * (w - l)) w := by
-  have h := ((hasDerivAt_pow 2 w).sub ((hasDerivAt_id w).const_mul (2 * l))).add_const (l ^ 2)
-  refine (h.congr_deriv (by norm_num; ring)).congr_of_eventuallyEq
-    (Filter.Eventually.of_forall fun v ↦ ?_)
-  simp [trainingLoss]
+  have h := (hasGradientAt_norm_sq_sub l w).hasDerivAt'
+  simp only [Real.norm_eq_abs, sq_abs, smul_eq_mul] at h
+  simpa only [trainingLoss_apply] using h
 
 /-- The gradient of the training loss in the weight is `2 (w - α)`. -/
 theorem gradient_trainingLoss (l w : ℝ) : ∇ (fun v ↦ trainingLoss (l, v)) w = 2 * (w - l) := by
   rw [gradient_eq_deriv', (hasDerivAt_trainingLoss l w).deriv]
 
 /-- The gradient step on the training loss is the affine map `w ↦ (1 - 2 ξ) w + 2 ξ α`. -/
+@[simp]
 theorem innerStep_apply (ξ l w : ℝ) : innerStep ξ (l, w) = (1 - 2 * ξ) * w + 2 * ξ * l := by
   rw [innerStep, gradientStep_def, gradient_trainingLoss, smul_eq_mul]
   ring
@@ -201,16 +203,17 @@ theorem spatialFDeriv_innerStep (ξ l w : ℝ) :
   ext
   simp
 
-/-- For `ξ ≠ 0` the inverse of `1 - ∂_w Φ (α, w)`, which is multiplication by `2 ξ`, is
-multiplication by `(2 ξ)⁻¹`. -/
-theorem inverse_one_sub_spatialFDeriv_innerStep {ξ : ℝ} (hξ : ξ ≠ 0) (l w : ℝ) :
+/-- The inverse of `1 - ∂_w Φ (α, w)`, which is multiplication by `2 ξ`, is multiplication by
+`(2 ξ)⁻¹`. -/
+theorem inverse_one_sub_spatialFDeriv_innerStep (ξ l w : ℝ) :
     (1 - spatialFDeriv (𝕜 := ℝ) (innerStep ξ) w l).inverse = toSpanSingleton ℝ (2 * ξ)⁻¹ := by
-  have h : 1 - spatialFDeriv (𝕜 := ℝ) (innerStep ξ) w l = toSpanSingleton ℝ (2 * ξ) := by
+  have h : 1 - spatialFDeriv (𝕜 := ℝ) (innerStep ξ) w l = (2 * ξ) • .id ℝ ℝ := by
     rw [spatialFDeriv_innerStep]
     ext
     simp
-  rw [h]
-  exact inverse_eq (by ext; simp; field_simp) (by ext; simp; field_simp)
+  rw [h, inverse_smul, inverse_id]
+  ext
+  simp
 
 /-- The mixed second derivative `∂²_{α w} g` of the training loss is `-2`. -/
 theorem hasDerivAt_deriv_trainingLoss (l w : ℝ) :
@@ -230,7 +233,7 @@ theorem hasDerivAt_validationLoss_comp_innerStep (ξ l w : ℝ) :
     ((1 - 2 * ξ) * w))).sub ((hasDerivAt_id l).const_mul (2 : ℝ))).add_const (1 : ℝ)
   refine (h.congr_deriv (by simp; ring)).congr_of_eventuallyEq
     (Filter.Eventually.of_forall fun x ↦ ?_)
-  simp [validationLoss_apply, innerStep_apply]
+  simp
 
 /-- The one-step gradient is the chain-rule expansion
 `∂_α E (α, w') - ξ ∂²_{α w} g (α, w) ∂_w E (α, w')` at the stepped weight `w' = Φ (α, w)`
@@ -253,6 +256,7 @@ variable {ξ : ℝ} {q : ℝ≥0} (hc : ∀ l, ContractingWith q fun v ↦ inner
 include hc
 
 /-- The fixed point of the gradient step is the minimizer `w (α) = α` of the training loss. -/
+@[simp]
 theorem fixedPointMap_innerStep (l : ℝ) : fixedPointMap (innerStep ξ) hc l = l := by
   refine ((eq_fixedPointMap_iff (innerStep ξ) hc).mpr ?_).symm
   rw [innerStep_apply]
@@ -268,7 +272,7 @@ theorem hasDerivAt_validationLoss_comp_fixedPointMap (l : ℝ) :
     (hasFDerivAt_innerStep ξ l (fixedPointMap (innerStep ξ) hc l)).differentiableAt
     (hasFDerivAt_validationLoss l (fixedPointMap (innerStep ξ) hc l)).differentiableAt
   rw [fderiv_validationLoss_comp_inl, spatialFDeriv_validationLoss,
-    inverse_one_sub_spatialFDeriv_innerStep hξ, fderiv_innerStep_comp_inl,
+    inverse_one_sub_spatialFDeriv_innerStep, fderiv_innerStep_comp_inl,
     fixedPointMap_innerStep hc] at h
   refine hasDerivAt_iff_hasFDerivAt.mpr (h.congr_fderiv ?_)
   ext
@@ -305,7 +309,7 @@ example (l : ℝ) :
     fun h ↦ by rw [h]; ring⟩, ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩⟩
 
 /-- The first-order gradient is at distance `|α|` from the architecture gradient. -/
-theorem norm_fderiv_comp_inl_sub_fderiv_comp_fixedPointMap (l : ℝ) :
+theorem norm_fderiv_validationLoss_comp_inl_sub_fderiv_comp_fixedPointMap (l : ℝ) :
     ‖fderiv ℝ validationLoss (l, fixedPointMap (innerStep ξ) hc l) ∘L .inl ℝ ℝ ℝ -
         fderiv ℝ (fun x ↦ validationLoss (x, fixedPointMap (innerStep ξ) hc x)) l‖ = |l| := by
   rw [(hasDerivAt_iff_hasFDerivAt.mp (hasDerivAt_validationLoss_comp_fixedPointMap hc l)).fderiv,
@@ -313,7 +317,7 @@ theorem norm_fderiv_comp_inl_sub_fderiv_comp_fixedPointMap (l : ℝ) :
     norm_toSpanSingleton, Real.norm_eq_abs, show l - 2 - (2 * l - 2) = -l by ring, abs_neg]
 
 /-- The one-step gradient is at distance `|1 - 2 ξ| |α|` from the architecture gradient. -/
-theorem norm_fderiv_comp_apply_fixedPointMap_sub_fderiv_comp_fixedPointMap (l : ℝ) :
+theorem norm_fderiv_validationLoss_comp_innerStep_sub_fderiv_comp_fixedPointMap (l : ℝ) :
     ‖fderiv ℝ (fun x ↦ validationLoss (x, innerStep ξ (x, fixedPointMap (innerStep ξ) hc l))) l -
         fderiv ℝ (fun x ↦ validationLoss (x, fixedPointMap (innerStep ξ) hc x)) l‖ =
       |1 - 2 * ξ| * |l| := by
@@ -328,6 +332,14 @@ end ArchitectureGradient
 
 /-! ### The error bounds are attained -/
 
+/-- For `0 ≤ ξ ≤ 1 / 2` the norm `2 ξ` of `∂_α Φ (α, w)` is `1 - q` for `q = |1 - 2 ξ|`: this is
+what makes the error bounds attained. -/
+theorem norm_fderiv_innerStep_comp_inl {ξ : ℝ} (h0 : 0 ≤ ξ) (h1 : ξ ≤ 1 / 2) (l w : ℝ) :
+    ‖fderiv ℝ (innerStep ξ) (l, w) ∘L .inl ℝ ℝ ℝ‖ = 1 - ‖1 - 2 * ξ‖₊ := by
+  rw [fderiv_innerStep_comp_inl, norm_toSpanSingleton, coe_nnNorm, Real.norm_eq_abs,
+    Real.norm_eq_abs, abs_of_nonneg (by linarith), abs_of_nonneg (by linarith)]
+  ring
+
 section Sharpness
 
 variable {ξ : ℝ} (hc : ∀ l, ContractingWith ‖1 - 2 * ξ‖₊ fun v ↦ innerStep ξ (l, v))
@@ -336,74 +348,80 @@ include hc
 /-- **The bound on the first-order gradient is attained.** For `ξ ≤ 1 / 2` and the contraction
 constant `q = |1 - 2 ξ|`, the first-order gradient is exactly `‖∂_w E‖ ‖∂_α Φ‖ / (1 - q)` away
 from the architecture gradient, all partial derivatives being taken at `(α, w (α))`. -/
-theorem norm_fderiv_comp_inl_sub_fderiv_comp_fixedPointMap_eq (hξ : ξ ≤ 1 / 2) (l : ℝ) :
+theorem norm_fderiv_validationLoss_comp_inl_sub_fderiv_comp_fixedPointMap_eq_div_one_sub
+    (hξ : ξ ≤ 1 / 2) (l : ℝ) :
     ‖fderiv ℝ validationLoss (l, fixedPointMap (innerStep ξ) hc l) ∘L .inl ℝ ℝ ℝ -
         fderiv ℝ (fun x ↦ validationLoss (x, fixedPointMap (innerStep ξ) hc x)) l‖ =
       ‖spatialFDeriv (𝕜 := ℝ) validationLoss (fixedPointMap (innerStep ξ) hc l) l‖ *
         ‖fderiv ℝ (innerStep ξ) (l, fixedPointMap (innerStep ξ) hc l) ∘L .inl ℝ ℝ ℝ‖ /
           (1 - ‖1 - 2 * ξ‖₊) := by
-  have h0 := (pos_and_lt_one_of_contractingWith_innerStep (hc l)).1
-  rw [norm_fderiv_comp_inl_sub_fderiv_comp_fixedPointMap hc, spatialFDeriv_validationLoss,
-    fderiv_innerStep_comp_inl, norm_toSpanSingleton, norm_toSpanSingleton, coe_nnNorm,
-    Real.norm_eq_abs, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos (by positivity : 0 < 2 * ξ),
-    abs_of_nonneg (by linarith : 0 ≤ 1 - 2 * ξ), sub_sub_cancel, mul_div_assoc,
-    div_self (by positivity), mul_one]
+  have hq : (1 : ℝ) - ‖1 - 2 * ξ‖₊ ≠ 0 := (sub_pos.mpr (by exact_mod_cast (hc l).1)).ne'
+  rw [norm_fderiv_validationLoss_comp_inl_sub_fderiv_comp_fixedPointMap hc,
+    spatialFDeriv_validationLoss, norm_toSpanSingleton, Real.norm_eq_abs,
+    norm_fderiv_innerStep_comp_inl (pos_and_lt_one_of_contractingWith_innerStep (hc l)).1.le hξ,
+    mul_div_cancel_right₀ _ hq]
 
 /-- **The bound on the one-step gradient is attained.** For `ξ ≤ 1 / 2` and the contraction
 constant `q = |1 - 2 ξ|`, the one-step gradient is exactly `‖∂_w E‖ q ‖∂_α Φ‖ / (1 - q)` away
 from the architecture gradient, all partial derivatives being taken at `(α, w (α))`. -/
-theorem norm_fderiv_comp_apply_fixedPointMap_sub_fderiv_comp_fixedPointMap_eq (hξ : ξ ≤ 1 / 2)
-    (l : ℝ) :
+theorem norm_fderiv_validationLoss_comp_innerStep_sub_fderiv_comp_fixedPointMap_eq_div_one_sub
+    (hξ : ξ ≤ 1 / 2) (l : ℝ) :
     ‖fderiv ℝ (fun x ↦ validationLoss (x, innerStep ξ (x, fixedPointMap (innerStep ξ) hc l))) l -
         fderiv ℝ (fun x ↦ validationLoss (x, fixedPointMap (innerStep ξ) hc x)) l‖ =
       ‖spatialFDeriv (𝕜 := ℝ) validationLoss (fixedPointMap (innerStep ξ) hc l) l‖ *
         ‖1 - 2 * ξ‖₊ *
           ‖fderiv ℝ (innerStep ξ) (l, fixedPointMap (innerStep ξ) hc l) ∘L .inl ℝ ℝ ℝ‖ /
             (1 - ‖1 - 2 * ξ‖₊) := by
-  have h0 := (pos_and_lt_one_of_contractingWith_innerStep (hc l)).1
-  rw [norm_fderiv_comp_apply_fixedPointMap_sub_fderiv_comp_fixedPointMap hc,
-    spatialFDeriv_validationLoss, fderiv_innerStep_comp_inl, norm_toSpanSingleton,
-    norm_toSpanSingleton, coe_nnNorm, Real.norm_eq_abs, Real.norm_eq_abs, Real.norm_eq_abs,
-    abs_of_pos (by positivity : 0 < 2 * ξ), abs_of_nonneg (by linarith : 0 ≤ 1 - 2 * ξ),
-    sub_sub_cancel, mul_div_assoc, div_self (by positivity), mul_one, mul_comm]
+  have hq : (1 : ℝ) - ‖1 - 2 * ξ‖₊ ≠ 0 := (sub_pos.mpr (by exact_mod_cast (hc l).1)).ne'
+  rw [norm_fderiv_validationLoss_comp_innerStep_sub_fderiv_comp_fixedPointMap hc,
+    spatialFDeriv_validationLoss, norm_toSpanSingleton,
+    norm_fderiv_innerStep_comp_inl (pos_and_lt_one_of_contractingWith_innerStep (hc l)).1.le hξ,
+    mul_div_cancel_right₀ _ hq, coe_nnNorm, Real.norm_eq_abs, Real.norm_eq_abs, mul_comm]
 
 end Sharpness
 
 /-! ### Numerical values at `α = 3` -/
 
 /-- At `α = 3` and `ξ = 1 / 4`, the first-order error is `3` and the one-step error `3 / 2`. -/
-example (hc : ∀ l, ContractingWith ‖1 - 2 * (1 / 4 : ℝ)‖₊ fun v ↦ innerStep (1 / 4) (l, v)) :
+example :
+    have hc := contractingWith_innerStep (ξ := 1 / 4) (by norm_num) (by norm_num)
     ‖fderiv ℝ validationLoss (3, fixedPointMap (innerStep (1 / 4)) hc 3) ∘L .inl ℝ ℝ ℝ -
         fderiv ℝ (fun x ↦ validationLoss (x, fixedPointMap (innerStep (1 / 4)) hc x)) 3‖ = 3 ∧
       ‖fderiv ℝ (fun x ↦ validationLoss
           (x, innerStep (1 / 4) (x, fixedPointMap (innerStep (1 / 4)) hc 3))) 3 -
         fderiv ℝ (fun x ↦ validationLoss (x, fixedPointMap (innerStep (1 / 4)) hc x)) 3‖ =
         3 / 2 := by
-  rw [norm_fderiv_comp_inl_sub_fderiv_comp_fixedPointMap hc,
-    norm_fderiv_comp_apply_fixedPointMap_sub_fderiv_comp_fixedPointMap hc]
+  intro hc
+  rw [norm_fderiv_validationLoss_comp_inl_sub_fderiv_comp_fixedPointMap hc,
+    norm_fderiv_validationLoss_comp_innerStep_sub_fderiv_comp_fixedPointMap hc]
   norm_num [abs_of_pos]
 
 /-- At `α = 3` the one-step error is `1` for `ξ = 1 / 3`. -/
-example (hc : ∀ l, ContractingWith ‖1 - 2 * (1 / 3 : ℝ)‖₊ fun v ↦ innerStep (1 / 3) (l, v)) :
+example :
+    have hc := contractingWith_innerStep (ξ := 1 / 3) (by norm_num) (by norm_num)
     ‖fderiv ℝ (fun x ↦ validationLoss
           (x, innerStep (1 / 3) (x, fixedPointMap (innerStep (1 / 3)) hc 3))) 3 -
         fderiv ℝ (fun x ↦ validationLoss (x, fixedPointMap (innerStep (1 / 3)) hc x)) 3‖ = 1 := by
-  rw [norm_fderiv_comp_apply_fixedPointMap_sub_fderiv_comp_fixedPointMap hc]
+  intro hc
+  rw [norm_fderiv_validationLoss_comp_innerStep_sub_fderiv_comp_fixedPointMap hc]
   norm_num [abs_of_pos]
 
 /-- At `α = 3` the one-step error is `0` for `ξ = 1 / 2`, where a single gradient step reaches
 the minimizer and `q = 0`. -/
-example (hc : ∀ l, ContractingWith ‖1 - 2 * (1 / 2 : ℝ)‖₊ fun v ↦ innerStep (1 / 2) (l, v)) :
+example :
+    have hc := contractingWith_innerStep (ξ := 1 / 2) (by norm_num) (by norm_num)
     ‖fderiv ℝ (fun x ↦ validationLoss
           (x, innerStep (1 / 2) (x, fixedPointMap (innerStep (1 / 2)) hc 3))) 3 -
         fderiv ℝ (fun x ↦ validationLoss (x, fixedPointMap (innerStep (1 / 2)) hc x)) 3‖ = 0 := by
-  rw [norm_fderiv_comp_apply_fixedPointMap_sub_fderiv_comp_fixedPointMap hc]
+  intro hc
+  rw [norm_fderiv_validationLoss_comp_innerStep_sub_fderiv_comp_fixedPointMap hc]
   norm_num
 
 /-- For `ξ = 3 / 4`, where `q = 1 / 2`, the bounds are not attained: at `α = 3` the first-order
 and one-step errors are `3` and `3 / 2`, while the bounds `‖∂_w E‖ ‖∂_α Φ‖ / (1 - q)` and
 `‖∂_w E‖ q ‖∂_α Φ‖ / (1 - q)` are `9` and `9 / 2`. -/
-example (hc : ∀ l, ContractingWith ‖1 - 2 * (3 / 4 : ℝ)‖₊ fun v ↦ innerStep (3 / 4) (l, v)) :
+example :
+    have hc := contractingWith_innerStep (ξ := 3 / 4) (by norm_num) (by norm_num)
     ‖fderiv ℝ validationLoss (3, fixedPointMap (innerStep (3 / 4)) hc 3) ∘L .inl ℝ ℝ ℝ -
         fderiv ℝ (fun x ↦ validationLoss (x, fixedPointMap (innerStep (3 / 4)) hc x)) 3‖ = 3 ∧
       ‖spatialFDeriv (𝕜 := ℝ) validationLoss (fixedPointMap (innerStep (3 / 4)) hc 3) 3‖ *
@@ -417,8 +435,9 @@ example (hc : ∀ l, ContractingWith ‖1 - 2 * (3 / 4 : ℝ)‖₊ fun v ↦ in
           ‖1 - 2 * (3 / 4 : ℝ)‖₊ *
           ‖fderiv ℝ (innerStep (3 / 4)) (3, fixedPointMap (innerStep (3 / 4)) hc 3) ∘L
             .inl ℝ ℝ ℝ‖ / (1 - ‖1 - 2 * (3 / 4 : ℝ)‖₊) = 9 / 2 := by
-  rw [norm_fderiv_comp_inl_sub_fderiv_comp_fixedPointMap hc,
-    norm_fderiv_comp_apply_fixedPointMap_sub_fderiv_comp_fixedPointMap hc,
+  intro hc
+  rw [norm_fderiv_validationLoss_comp_inl_sub_fderiv_comp_fixedPointMap hc,
+    norm_fderiv_validationLoss_comp_innerStep_sub_fderiv_comp_fixedPointMap hc,
     spatialFDeriv_validationLoss, fderiv_innerStep_comp_inl, norm_toSpanSingleton,
     norm_toSpanSingleton, coe_nnNorm]
   norm_num [abs_of_pos, abs_of_neg]
