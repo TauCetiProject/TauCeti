@@ -23,10 +23,10 @@ connected manifold a diffeomorphism does one of the two everywhere
 `M` is connected and `Φ^* φ'` is a positive multiple of `φ` at one point, it is a positive multiple
 of `φ` at every point (`Diffeomorph.exists_pos_mpullback_eq_smul`).
 
-This is the form in which orientation preservation is used for differential forms: for instance a
-diffeomorphism of a connected symplectic manifold `(X, ω)` that pulls `ω` back to itself at one
-point pulls the volume form `ωⁿ / n!` back to a positive multiple of itself everywhere
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_wedgePow_mpullback_eq_smul`).
+This is the form in which orientation preservation is used for differential forms: for instance,
+along the identity, the top powers `ωⁿ` and `τⁿ` of two nondegenerate two-forms on a connected
+manifold which agree at one point are positive multiples of each other everywhere
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_wedgePow_eq_smul`).
 
 ## Main results
 
