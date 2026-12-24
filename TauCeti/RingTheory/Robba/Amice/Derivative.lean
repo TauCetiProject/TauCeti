@@ -56,22 +56,19 @@ noncomputable instance : Differential (AmiceField K) where
 theorem ofAbs_deriv (f : AmiceField K) : ofAbs f′ = AmiceRing.derivative K (ofAbs f) :=
   (rfl)
 
+/-- The iterated derivatives in the Amice field are those in the Amice ring. -/
+@[simp]
+theorem ofAbs_iterate_deriv (f : AmiceField K) (n : ℕ) :
+    ofAbs ((⇑(Differential.deriv : Derivation ℤ (AmiceField K) (AmiceField K)))^[n] f) =
+      (AmiceRing.derivative K)^[n] (ofAbs f) :=
+  Function.Semiconj.iterate_right ofAbs_deriv n f
+
 /-- The coefficients of `(d/dt)ⁿ f` are `(m + 1) ⋯ (m + n) aₘ₊ₙ`. -/
 theorem ofAbs_iterate_deriv_apply (f : AmiceField K) (n : ℕ) (m : ℤ) :
     ((ofAbs ((⇑(Differential.deriv : Derivation ℤ (AmiceField K) (AmiceField K)))^[n] f) :
       AmiceRing K) : ℤ → K) m =
       (∏ i ∈ Finset.range n, (m + 1 + i)) • ((ofAbs f : AmiceRing K) : ℤ → K) (m + n) := by
-  induction n generalizing m with
-  | zero => simp
-  | succ n ih =>
-    have hprod : ∏ i ∈ Finset.range (n + 1), (m + 1 + i) =
-        (m + 1) * ∏ i ∈ Finset.range n, (m + 1 + 1 + i) := by
-      rw [Finset.prod_range_succ', mul_comm]
-      congr 1
-      · simp
-      · exact Finset.prod_congr rfl fun i _ ↦ by push_cast; ring
-    rw [Function.iterate_succ_apply', ofAbs_deriv, coe_derivative, laurentDerivative_apply, ih,
-      smul_smul, hprod, Nat.cast_succ, add_assoc m 1 n, add_comm (1 : ℤ) n]
+  rw [ofAbs_iterate_deriv, coe_iterate_derivative, iterate_laurentDerivative_apply]
 
 /-- The derivation `d/dt` does not increase the Gauss norm. -/
 theorem norm_deriv_le (f : AmiceField K) : ‖f′‖ ≤ ‖f‖ := by
@@ -98,14 +95,7 @@ theorem ofAbs_invT : ofAbs (invT K) = monomial (-1) 1 :=
 theorem ofAbs_iterate_deriv_invT (n : ℕ) :
     ofAbs ((⇑(Differential.deriv : Derivation ℤ (AmiceField K) (AmiceField K)))^[n] (invT K)) =
       (monomial (-1 - n) ((-1) ^ n * (n ! : K)) : AmiceRing K) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', ofAbs_deriv, ih, derivative_monomial, Nat.factorial_succ,
-      zsmul_eq_mul]
-    congr 1
-    · push_cast; ring
-    · push_cast; ring
+  rw [ofAbs_iterate_deriv, ofAbs_invT, iterate_derivative_monomial_neg_one, mul_one]
 
 /-- The norm of `(d/dt)ⁿ t⁻¹` is `‖n!‖`. -/
 theorem norm_iterate_deriv_invT (n : ℕ) :
