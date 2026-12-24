@@ -68,7 +68,9 @@ variable {F τ : Type*} [Field F] [CharZero F] {κ κ' : ℕ} {H H' : ℝ} {t : 
 
 /-- A point `t ∈ F^τ` *has a relation of degree `κ` and height `H`* if it is a zero of a nonzero
 polynomial over `F` in the variables `τ`, of total degree at most `κ`, each of whose nonzero
-coefficients has absolute logarithmic height at most `H`. -/
+coefficients has absolute logarithmic height at most `H`. The notion is meant for fields
+algebraic over `ℚ`, such as number fields: Mathlib's `NumberField.absLogHeight₁` takes the value
+`0` at transcendental elements. -/
 def HasRelationOfDegreeHeight (κ : ℕ) (H : ℝ) (t : τ → F) : Prop :=
   ∃ P : MvPolynomial τ F, P ≠ 0 ∧ P.totalDegree ≤ κ ∧
     (∀ m ∈ P.support, absLogHeight₁ (P.coeff m) ≤ H) ∧ eval t P = 0
