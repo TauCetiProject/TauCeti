@@ -47,6 +47,9 @@ the shape of the root groups of the unitary group `SU₃`.
 * `mul_structureConstant_eq_neg_of_map_ofAdd`: if moreover `F (x_γ(u)) = x_γ(ε_γ φ(u))` for a
   scalar `ε_γ`, then `ε_γ N = -ε_α ε_β N`.
 * `map_heisenbergHom`: `F (Θ (x, y, z)) = Θ (ε_β φ(y), ε_α φ(x), ε_α ε_β (φ(x) φ(y) - φ(z)))`.
+* `exists_map_list_prod_map_rootSubgroupPoints_eq_of_root_eq_add`: if `N` is invertible in `A`,
+  `F` maps each ordered product `x_β(u_β) * x_α(u_α) * x_γ(u_γ)` to an ordered product of this
+  form.
 * `heisenbergHom_mem_fixedSubgroup_iff`: if `N` is not a zero divisor in `A`, `Θ (x, y, z)` is
   fixed by `F` if and only if `x = ε_β φ(y)`, `y = ε_α φ(x)` and
   `z = ε_α ε_β (φ(x) φ(y) - φ(z))`.
@@ -138,6 +141,22 @@ theorem map_heisenbergHom (a : HeisenbergGroup A) :
   congr 1
   ext <;> simp
   ring
+
+/-- **An endomorphism exchanging two root subgroups preserves the ordered products along their
+class.** Let `F (x_α(u)) = x_β(ε_α φ(u))` and `F (x_β(u)) = x_α(ε_β φ(u))`, where `γ = α + β` is a
+root while `2α + β` and `α + 2β` are not, and let the structure constant `N_{α,β}` be invertible.
+Then `F` maps each ordered product `x_β(u_β) * x_α(u_α) * x_γ(u_γ)` to an ordered product of this
+form. This is the hypothesis on the class `{α, β, γ}` in
+`TauCeti.DynkinType.ChevalleyDatum.fixedSubgroup_inf_positivePoints_eq_iSup_setoid`. -/
+theorem exists_map_list_prod_map_rootSubgroupPoints_eq_of_root_eq_add
+    (hN : IsUnit ((t.structureConstant ht α β : ℤ) : A)) (u : Fin t.numRoots → A) :
+    ∃ v : Fin t.numRoots → A,
+      F ([β, α, γ].map fun δ => D.rootSubgroupPoints δ A (ofAdd (u δ))).prod =
+        ([β, α, γ].map fun δ => D.rootSubgroupPoints δ A (ofAdd (v δ))).prod := by
+  obtain ⟨a, ha⟩ := (D.mem_range_heisenbergHom_iff_exists_list_prod hγ hα hβ A hN).mpr ⟨u, rfl⟩
+  obtain ⟨v, hv⟩ := (D.mem_range_heisenbergHom_iff_exists_list_prod hγ hα hβ A hN).mp
+    ⟨_, (D.map_heisenbergHom hFα hFβ hγ hα hβ a).symm⟩
+  exact ⟨v, by rw [← ha, hv]⟩
 
 variable (hN : IsLeftRegular ((t.structureConstant ht α β : ℤ) : A))
 include hN

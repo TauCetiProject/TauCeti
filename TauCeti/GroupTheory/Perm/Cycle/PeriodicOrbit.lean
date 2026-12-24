@@ -8,6 +8,7 @@ module
 public import Mathlib.Dynamics.PeriodicPts.Lemmas
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 import Mathlib.GroupTheory.GroupAction.Period
+import TauCeti.Data.Setoid.ClassList
 
 /-!
 # The periodic orbit of a point under a permutation of a finite type
@@ -25,11 +26,13 @@ by the iterates of `a` below its minimal period.
   a finite type consists of the points on the cycle of `a`.
 * `Equiv.Perm.mem_map_iterate_range_minimalPeriod_iff`: for a permutation `σ` of a finite type,
   the members of the list `[a, σ a, …, σ^(k - 1) a]` are the points on the cycle of `a`.
+* `Equiv.Perm.SameCycle.mem_of_forall_apply_mem`: a set mapped into itself by a permutation of
+  a finite type contains the cycle of each of its elements.
 * `Equiv.Perm.exists_nodup_flatten_forall_mem_iff_sameCycle`: a set mapped into itself by a
   permutation of a finite type is enumerated without repetitions by a list of lists, one for
   each cycle meeting it. This turns a statement about the cycles of `σ` in the set into one
   about an ordered partition of the set, as needed for ordered products in a noncommutative
-  group.
+  group. It is the case of the cycle relation of `Setoid.exists_nodup_flatten_forall_mem_iff`.
 * `Equiv.Perm.exists_minimalPeriod_eq_succ`,
   `Equiv.Perm.pow_apply_ne_self_of_pos_of_lt_minimalPeriod`: under a permutation of a finite
   type every point has positive minimal period, and does not return to itself before it.
@@ -75,6 +78,14 @@ theorem mem_map_iterate_range_minimalPeriod_iff :
     x ∈ (List.range (minimalPeriod σ a)).map (fun i => (⇑σ)^[i] a) ↔ σ.SameCycle a x := by
   rw [← mem_periodicOrbit_iff_sameCycle, periodicOrbit_def, Cycle.mem_coe_iff]
 
+/-- A set mapped into itself by a permutation of a finite type contains the cycle of each of
+its elements. -/
+theorem SameCycle.mem_of_forall_apply_mem {s : Set α} (hs : ∀ a ∈ s, σ a ∈ s)
+    (h : σ.SameCycle a x) (ha : a ∈ s) : x ∈ s := by
+  obtain ⟨i, rfl⟩ := h.exists_nat_pow_eq
+  rw [← iterate_eq_pow]
+  exact Set.MapsTo.iterate hs i ha
+
 /-- **Enumeration of the cycles meeting a stable set.** Let `σ` be a permutation of a finite type
 and `s` a set mapped into itself by `σ`. There is a list of lists `L` whose concatenation
 enumerates the elements of `s` without repetitions and each of whose members enumerates the cycle
@@ -85,36 +96,13 @@ theorem exists_nodup_flatten_forall_mem_iff_sameCycle (σ : Perm α) {s : Set α
       ∀ l ∈ L, ∃ a ∈ s, ∀ b, b ∈ l ↔ σ.SameCycle a b := by
   classical
   cases nonempty_fintype α
-  -- One block for each class of the cycle relation that meets `s`.
-  let q : α → Quotient (SameCycle.setoid σ) := Quotient.mk _
-  let blk : Quotient (SameCycle.setoid σ) → List α := fun c =>
-    (Finset.univ.filter fun b => q b = c).toList
-  have hblk (c : Quotient (SameCycle.setoid σ)) (b : α) : b ∈ blk c ↔ q b = c := by
-    simp [blk]
-  have hq (a b : α) : q a = q b ↔ σ.SameCycle a b := Quotient.eq
-  -- A cycle through an element of `s` lies in `s`.
-  have hpow {a : α} (ha : a ∈ s) (i : ℕ) : (σ ^ i) a ∈ s := by
-    induction i with
-    | zero => simpa using ha
-    | succ i ih => simpa [pow_succ'] using hs _ ih
-  have hmem {a b : α} (h : σ.SameCycle a b) (ha : a ∈ s) : b ∈ s := by
-    obtain ⟨i, rfl⟩ := h.exists_nat_pow_eq
-    exact hpow ha i
-  refine ⟨((Finset.univ.filter (· ∈ s)).image q).toList.map blk, ?_, fun a => ?_, fun l hl => ?_⟩
-  · refine List.nodup_flatten.mpr ⟨fun l hl => ?_, ?_⟩
-    · obtain ⟨c, -, rfl⟩ := List.mem_map.mp hl
-      exact Finset.nodup_toList _
-    · refine List.pairwise_map.mpr ((Finset.nodup_toList _).imp fun {c d} hcd => ?_)
-      exact List.disjoint_left.mpr fun b hb hb' =>
-        hcd (((hblk c b).mp hb).symm.trans ((hblk d b).mp hb'))
-  · simp only [List.mem_flatten, List.mem_map, Finset.mem_toList, Finset.mem_image,
-      Finset.mem_filter, Finset.mem_univ, true_and]
-    constructor
-    · rintro ⟨_, ⟨_, ⟨b, hb, rfl⟩, rfl⟩, ha⟩
-      exact hmem ((hq b a).mp ((hblk _ a).mp ha).symm) hb
-    · exact fun ha => ⟨blk (q a), ⟨q a, ⟨a, ha, rfl⟩, rfl⟩, (hblk _ a).mpr rfl⟩
-  · obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hl
-    obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp (Finset.mem_toList.mp hc)
-    exact ⟨a, (Finset.mem_filter.mp ha).2, fun b => by rw [hblk, eq_comm, hq]⟩
+  -- Enumerate `s` class by class for the cycle relation.
+  obtain ⟨L, hL, hLs, hLenum⟩ := (SameCycle.setoid σ).exists_nodup_flatten_forall_mem_iff
+    (s := s) (enum := fun a => (Finset.univ.filter (σ.SameCycle a)).toList)
+    (fun a ha b h => SameCycle.mem_of_forall_apply_mem hs h ha) (fun a _ => Finset.nodup_toList _)
+    (fun a _ b => Finset.mem_toList.trans (Finset.mem_filter_univ b))
+  refine ⟨L, hL, hLs, fun l hl => ?_⟩
+  obtain ⟨a, ha, rfl⟩ := hLenum l hl
+  exact ⟨a, ha, fun b => by simp⟩
 
 end Equiv.Perm
