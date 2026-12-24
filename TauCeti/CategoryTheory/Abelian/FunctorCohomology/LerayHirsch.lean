@@ -9,12 +9,16 @@ public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import TauCeti.Algebra.Homology.Ext.LerayHirsch
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Devissage
 
+import Mathlib.Algebra.Category.Grp.AB
+import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
+import TauCeti.CategoryTheory.Abelian.GrothendieckCategory.FunctorCategory
+
 /-!
 # The Leray–Hirsch theorem for functors
 
 Let `φ : C ⥤ A` be a functor and `θᵢ ∈ Ext^{dᵢ}(φ ⋙ L, F)` a family of classes with finitely
 many summands `(i, m)` in each total degree `n = m + dᵢ`, for functors `L : A ⥤ AddCommGrpCat`
-and `F : C ⥤ AddCommGrpCat`, where both functor categories have enough injectives. For
+and `F : C ⥤ AddCommGrpCat`, where `C ⥤ AddCommGrpCat` has enough injectives. For
 restriction `φ* = (whiskeringLeft C A AddCommGrpCat).obj φ`, the Leray–Hirsch map at
 `S : A ⥤ AddCommGrpCat` is `⨁ᵢ H*(S, L) ⟶ H*(φ ⋙ S, F)`, `(wᵢ) ↦ ∑ᵢ φ*(wᵢ) · θᵢ`.
 
@@ -48,14 +52,13 @@ namespace CategoryTheory.Abelian.TotalExt
 
 variable {C : Type u} [Category.{v} C] {A : Type u'} [Category.{v'} A]
   [HasExt.{t} (A ⥤ AddCommGrpCat.{max u' v' w})] [HasExt.{t'} (C ⥤ AddCommGrpCat.{max u' v' w})]
-  [EnoughInjectives (A ⥤ AddCommGrpCat.{max u' v' w})]
   [EnoughInjectives (C ⥤ AddCommGrpCat.{max u' v' w})]
   {L : A ⥤ AddCommGrpCat.{max u' v' w}} {F : C ⥤ AddCommGrpCat.{max u' v' w}} {I : Type*}
   {d : I → ℕ} [∀ n, Finite (LerayHirschIndex d n)]
 
 /-- **The Leray–Hirsch theorem for functors.** Let `φ : C ⥤ A` be a functor and
 `θᵢ ∈ Ext^{dᵢ}(φ ⋙ L, F)` classes with finitely many summands `(i, m)` in each total degree
-`n = m + dᵢ`, where both functor categories have enough injectives. If the `θᵢ` form a
+`n = m + dᵢ`, where `C ⥤ AddCommGrpCat` has enough injectives. If the `θᵢ` form a
 Leray–Hirsch basis for restriction along `φ` at the free abelian functor `ℤ[h_a]` of every object
 `a` of `A`, that is, if `(wᵢ) ↦ ∑ᵢ φ*(wᵢ) · θᵢ` is a bijection
 `⨁ᵢ H*(ℤ[h_a], L) ≃ H*(φ ⋙ ℤ[h_a], F)`, then they form a Leray–Hirsch basis at every functor
