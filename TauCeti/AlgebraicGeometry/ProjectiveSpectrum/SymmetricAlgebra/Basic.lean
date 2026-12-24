@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.KrullDimension
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.KrullDimension
 
@@ -30,9 +31,10 @@ lines in a finite locally free representation `V`, use `M = V∨`.
 `Proj(Sym M)` a scheme over `Spec R`. Its properness and
 quasi-compactness instances require only `Module.Finite R M`; its Noetherianity instance
 also requires `IsNoetherianRing R`. The chart formula describes this morphism on the
-standard affine charts, and the standard opens of a spanning family of linear forms cover
-the projective spectrum; for `M` free of rank one the standard open of the coordinate is
-already everything. Its source is Jacobson whenever `Spec R` is Jacobson. The morphism
+standard affine charts. Nonempty finite intersections of the standard opens of linear forms
+are affine. The opens of a spanning family cover the projective spectrum; for `M` free of
+rank one the standard open of the coordinate is already everything. Its source is Jacobson
+whenever `Spec R` is Jacobson. The morphism
 `Proj(Sym M) ⟶ Proj(Sym N)` induced by a graded lift `Sym N → Sym M` lies over `Spec R`.
 
 For an arbitrary family of coordinate modules, projection onto a block `M i` induces the
@@ -45,6 +47,7 @@ coproducts of projective schemes in the projective spectrum of a finite coordina
 For a nonzero free module `M` over a domain, `Proj(Sym M)` is integral. Over a field `k` it is
 the projective space of lines in `M∨`, of Krull dimension at most `dim M - 1`. These are the
 ambient facts needed to recognize a dense subset of a projective space by its dimension.
+For `M = 0`, the scheme `Proj(Sym M)` is empty.
 
 ## References
 
@@ -108,11 +111,26 @@ theorem iSup_basicOpen_ι_eq_top {κ : Type*} (v : κ → M)
     ⨆ j, Proj.basicOpen (homogeneousSubmodule R M) (_root_.SymmetricAlgebra.ι R M (v j)) = ⊤ :=
   Proj.iSup_basicOpen_eq_top _ _ (irrelevant_eq_span_ι v hv).le
 
+/-- A nonempty finite intersection of standard opens of linear forms is affine. -/
+theorem isAffineOpen_finset_inf_basicOpen_ι {κ : Type*} (v : κ → M)
+    (s : Finset κ) (hs : s.Nonempty) :
+    IsAffineOpen (s.inf fun i ↦
+      Proj.basicOpen (homogeneousSubmodule R M) (_root_.SymmetricAlgebra.ι R M (v i))) :=
+  IsAffineOpen.finset_inf s hs fun i _ ↦
+    Proj.isAffineOpen_basicOpen _ _ (ι_mem_homogeneousSubmodule R M (v i)) Nat.one_pos
+
 /-- If a single element `x` spans `M` (for instance the coordinate of projective space of
 dimension zero), the standard open `D₊(x)` is the whole of `Proj (Sym M)`. -/
 theorem basicOpen_ι_eq_top {x : M} (hx : Submodule.span R {x} = ⊤) :
     Proj.basicOpen (homogeneousSubmodule R M) (_root_.SymmetricAlgebra.ι R M x) = ⊤ := by
   simpa using iSup_basicOpen_ι_eq_top R M (fun _ : Unit ↦ x) (by simpa using hx)
+
+/-- For `M = 0`, that is with no homogeneous coordinates, `Proj (Sym M)` is empty. -/
+instance instIsEmptyProj [Subsingleton M] :
+    IsEmpty (Proj (homogeneousSubmodule R M)) := by
+  have htop : (⊤ : (Proj (homogeneousSubmodule R M)).Opens) = ⊥ := by
+    simpa using (iSup_basicOpen_ι_eq_top R M (fun x : Empty ↦ x.elim) (Subsingleton.elim _ _)).symm
+  exact ⟨fun x ↦ TopologicalSpace.Opens.mem_bot.mp (htop ▸ TopologicalSpace.Opens.mem_top x)⟩
 
 /-- The projective spectrum of a finite module is proper over the coefficient ring.
 Freeness and projectivity are not required. -/

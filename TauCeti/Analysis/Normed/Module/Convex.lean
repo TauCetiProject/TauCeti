@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Topology.Algebra.Module.Basic
 import Mathlib.Analysis.Normed.Affine.AddTorsor
+import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import TauCeti.Analysis.Convex.Topology
 
 /-!
@@ -43,6 +44,10 @@ and ratio `r / R`, for `‖z - x‖ + ρ ≤ R` and `0 ≤ r ≤ R`, sends `ball
 not interior the homothety with the opposite ratio sends it into `sᶜ ∩ ball x r`
 (`Convex.ball_sub_smul_sub_subset_compl_inter_ball`).
 
+For a convex set `C` containing `ball 0 w`, `w > 0`, its open `h`-thickening is contained in
+`(1 + h / w) • C` (`Convex.thickening_subset_smul`). Its closed `h`-thickening is contained in
+`(1 + h' / w) • C` whenever `h' > max h 0` (`Convex.cthickening_subset_smul`).
+
 Similarly, in a proper real normed space, if a set `Ω` is star-convex about every point of
 `Metric.ball x₀ ρ`, then for every strictly smaller radius `r < ρ` and every `x ∈ Ω`, the closed
 convex hull `closure (convexHull ℝ (insert x (Metric.closedBall x₀ r)))` is contained in `Ω`
@@ -52,6 +57,9 @@ A function compared at nearby points of a closed ball is compared at any two of 
 `φ w ≤ C * φ w'` for `w, w' ∈ closedBall x₀ r` at distance at most `2 r / m`, then
 `φ z ≤ C ^ m * φ z'` for all `z, z' ∈ closedBall x₀ r`, by convexity of the ball
 (`TauCeti.le_pow_mul_of_forall_mem_closedBall`).
+
+The convex hull of a nonempty finite family is compact, so it has a point nearest to the origin
+(`TauCeti.exists_mem_convexHull_norm_eq_infDist`).
 
 In a nontrivial real seminormed space a punctured ball `ball c r \ {c}`, `r > 0`, is not convex
 (`TauCeti.not_convex_ball_sdiff_singleton`), so it is neither an open nor a closed ball
@@ -230,6 +238,15 @@ theorem le_pow_mul_of_forall_mem_closedBall {φ : E → ℝ} {x₀ : E} {r C : �
   have := key m le_rfl
   rwa [div_self hm'.ne', AffineMap.lineMap_apply_one] at this
 
+/-- The convex hull of a nonempty finite family has a point `c` nearest to the origin:
+`‖c‖ = infDist 0 (convexHull ℝ (range a))`. -/
+theorem exists_mem_convexHull_norm_eq_infDist {ι : Type*} [Finite ι] [Nonempty ι] (a : ι → E) :
+    ∃ c ∈ convexHull ℝ (range a), ‖c‖ = infDist 0 (convexHull ℝ (range a)) := by
+  obtain ⟨c, hc, hdist⟩ :=
+    ((finite_range a).isCompact_convexHull (𝕜 := ℝ)).exists_infDist_eq_dist
+      (range_nonempty a).convexHull 0
+  exact ⟨c, hc, by rw [hdist, dist_zero_left]⟩
+
 end TauCeti
 
 /-- A norm bound `‖T x‖ ≤ r` for a continuous linear map on a set `s` extends to the closed real
@@ -394,3 +411,29 @@ theorem ball_sdiff_singleton_ne_closedBall (c : E) (hr : 0 < r) (c' : E) (r' : �
   fun h => not_convex_ball_sdiff_singleton c hr (h ▸ convex_closedBall c' r')
 
 end TauCeti
+
+open Metric Set in
+open scoped Pointwise in
+/-- A convex set containing the ball of radius `w > 0` about the origin contains its open
+`h`-thickening after dilation by `1 + h / w`. -/
+theorem Convex.thickening_subset_smul {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {C : Set E} {w : ℝ} (hC : Convex ℝ C) (hw : 0 < w) (hball : ball (0 : E) w ⊆ C)
+    (h : ℝ) : Metric.thickening h C ⊆ (1 + h / w) • C := by
+  rcases le_or_gt h 0 with hh | hh
+  · simp [thickening_of_nonpos hh]
+  rw [← add_ball_zero, hC.add_smul zero_le_one (div_nonneg hh.le hw.le), one_smul]
+  have hball_eq : (h / w) • ball (0 : E) w = ball 0 h := by
+    rw [smul_ball (div_pos hh hw).ne', smul_zero, Real.norm_of_nonneg (by positivity),
+      div_mul_cancel₀ _ hw.ne']
+  rw [← hball_eq]
+  exact add_subset_add Subset.rfl (smul_set_mono hball)
+
+open Metric Set in
+open scoped Pointwise in
+/-- A convex set containing the ball of radius `w > 0` about the origin contains its closed
+`h`-thickening after dilation by `1 + h' / w`, whenever `h' > 0` and `h' > h`. -/
+theorem Convex.cthickening_subset_smul {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {C : Set E} {w : ℝ} (hC : Convex ℝ C) (hw : 0 < w) (hball : ball (0 : E) w ⊆ C)
+    {h h' : ℝ} (hh'pos : 0 < h') (hh' : h < h') : Metric.cthickening h C ⊆ (1 + h' / w) • C :=
+  (cthickening_subset_thickening' hh'pos hh' C).trans
+    (hC.thickening_subset_smul hw hball h')

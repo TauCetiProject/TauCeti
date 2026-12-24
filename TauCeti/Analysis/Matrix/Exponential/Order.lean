@@ -110,11 +110,11 @@ theorem IsHermitian.one_add_le_exp {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
   exact cfc_mono fun x _ ↦ by linarith [Real.add_one_le_exp x]
 
 /-- **The Bernstein bound on the matrix exponential** (Tropp 2012, Lemma 6.7). If every
-eigenvalue of the Hermitian matrix `A` is at most `b`, with `0 ≤ b`, `0 ≤ θ` and `θ * b < 3`, then
+eigenvalue of the Hermitian matrix `A` is at most `b`, with `0 ≤ θ` and `θ * b < 3`, then
 `exp (θ A) ≤ 1 + θ A + (θ² / (2 (1 - θ b / 3))) A²` in the Loewner order. This is the transfer of
 the scalar bound `Real.exp_mul_le_one_add_mul_add_mul_sq_of_le`. -/
 theorem IsHermitian.exp_smul_le_one_add_smul_add_smul_sq {A : Matrix n n 𝕜} (hA : A.IsHermitian)
-    {b θ : ℝ} (hAb : ∀ x ∈ spectrum ℝ A, x ≤ b) (hb : 0 ≤ b) (hθ : 0 ≤ θ) (hθb : θ * b < 3) :
+    {b θ : ℝ} (hAb : ∀ x ∈ spectrum ℝ A, x ≤ b) (hθ : 0 ≤ θ) (hθb : θ * b < 3) :
     NormedSpace.exp (θ • A) ≤ 1 + θ • A + (θ ^ 2 / (2 * (1 - θ * b / 3))) • (A * A) := by
   let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
   have hsa : IsSelfAdjoint A := hA.isSelfAdjoint
@@ -128,7 +128,7 @@ theorem IsHermitian.exp_smul_le_one_add_smul_add_smul_sq {A : Matrix n n 𝕜} (
       cfc_const_add 1 (fun x : ℝ ↦ θ * x) A, cfc_const_mul_id θ A,
       cfc_const_mul _ (fun x : ℝ ↦ x ^ 2) A, cfc_pow_id A 2, map_one, pow_two A]
   rw [h1, h2]
-  exact cfc_mono fun x hx ↦ Real.exp_mul_le_one_add_mul_add_mul_sq_of_le (hAb x hx) hb hθ hθb
+  exact cfc_mono fun x hx ↦ Real.exp_mul_le_one_add_mul_add_mul_sq_of_le (hAb x hx) hθ hθb
 
 /-- If every eigenvalue of the Hermitian matrix `A` is at most `r`, then `‖exp A‖ ≤ e^r` in the
 Euclidean operator norm. -/
