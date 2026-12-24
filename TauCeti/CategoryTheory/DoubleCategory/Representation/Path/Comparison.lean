@@ -51,72 +51,75 @@ theorem singletonPseudofunctor_comp_repPseudofunctor :
     R.singletonPseudofunctor.comp R.repPseudofunctor =
       Pseudofunctor.id R.GeneratorBicategory := by
   refine Pseudofunctor.hext ?_ ?_ ?_
-  · refine PrelaxFunctor.hext (fun a ↦ rfl) (fun f ↦ HEq.rfl) ?_
-    intro a b f g α
+  · refine PrelaxFunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) ?_
+    rintro ⟨a⟩ ⟨b⟩ f g α
     apply heq_of_eq
     apply InducedCategory.hom_ext
-    -- The inherited prelax projection has semireducible object and induced-hom wrappers;
-    -- the projection simp lemmas cannot match until these carriers are re-elaborated.
-    change ((R.repFunctor a.obj b.obj).map α.hom).hom = α.hom
-    erw [R.repFunctor_map_hom]
-    simp only [inductionData, Quiver.Hom.toPath, R.repIso_cons_nil, Iso.refl_hom,
-      Iso.refl_inv]
+    rw [Pseudofunctor.comp_map₂, R.repPseudofunctor_map₂_hom,
+      BicategoryInductionData.inclusion_map₂]
+    have hf : R.repIso (R.singletonPseudofunctor.map f).edge = Iso.refl _ :=
+      R.repIso_cons_nil f
+    have hg : R.repIso (R.singletonPseudofunctor.map g).edge = Iso.refl _ :=
+      R.repIso_cons_nil g
+    rw [hf, hg, Iso.refl_inv, Iso.refl_hom]
     exact (Category.id_comp _).trans (Category.comp_id α.hom)
-  · intro a
+  · rintro ⟨a⟩
     apply heq_of_eq
-    rw [Pseudofunctor.comp_mapId]
     apply Iso.ext
     apply InducedCategory.hom_ext
-    -- The composite hom-category is definitionally induced on generators; rewriting
-    -- its object map would require transporting the surrounding dependent hom types.
-    change ((R.repIso (R.unit a.obj).toPath).inv ≫ (R.unitIso a.obj).inv ≫
-      (R.repIso Quiver.Path.nil).hom) ≫ 𝟙 _ = 𝟙 _
-    simp only [Quiver.Hom.toPath, R.repIso_cons_nil, R.repIso_nil,
-      Iso.refl_inv, Category.comp_id]
-    exact (Category.id_comp _).trans (R.unitIso a.obj).inv_hom_id
-  · intro a b c f g
+    rw [Pseudofunctor.comp_mapId_hom, Pseudofunctor.id_mapId, Iso.refl_hom,
+      InducedCategory.comp_hom, R.repPseudofunctor_map₂_hom, R.repPseudofunctor_mapId,
+      Iso.refl_hom, InducedCategory.id_hom, BicategoryInductionData.inclusion_mapId,
+      inductionData_mapUnit]
+    have hnil : R.repIso (HorizontalGlobular.edge (𝟙 (R.singletonPseudofunctor.obj ⟨a⟩))) =
+        R.unitIso a :=
+      R.repIso_nil a
+    have hunit : R.repIso (R.singletonPseudofunctor.map (𝟙 ⟨a⟩)).edge = Iso.refl _ :=
+      R.repIso_cons_nil (R.unit a)
+    rw [hnil, hunit, Iso.refl_inv, Iso.symm_hom]
+    exact (Category.comp_id _).trans ((Category.id_comp _).trans (R.unitIso a).inv_hom_id)
+  · rintro ⟨a⟩ ⟨b⟩ ⟨c⟩ f g
     apply heq_of_eq
-    rw [Pseudofunctor.comp_mapComp]
     apply Iso.ext
     apply InducedCategory.hom_ext
-    -- Normalize the same induced-hom carriers for the binary constraint. The singleton
-    -- projection lemmas alone do not rewrite the nested map₂Iso and its category instance.
-    let fp := @Quiver.Hom.toPath O H a.obj b.obj f
-    let gp := @Quiver.Hom.toPath O H b.obj c.obj g
-    change ((R.repIso (@Quiver.Hom.toPath O H a.obj c.obj (R.mul f g))).inv ≫
-      (R.mulIso f g).inv ≫ (R.repIso (fp.comp gp)).hom) ≫
-        (R.repCompIso (⟨fp⟩ : D.HorizontalGlobular a.obj b.obj)
-          (⟨gp⟩ : D.HorizontalGlobular b.obj c.obj)).hom.hom =
-            𝟙 (⟨@Quiver.Hom.toPath O H a.obj c.obj (R.mul f g)⟩ : D.HorizontalGlobular a.obj c.obj)
-    rw [R.repCompIso_singleton]
-    dsimp only [fp, gp, Quiver.Hom.toPath, InducedCategory.id_hom]
-    erw [R.repIso_cons_nil, R.repIso_cons_cons_nil]
-    simp only [Iso.refl_inv]
-    -- The induced identity cell is the globular identity after removing the wrapper.
-    change (𝟙 _ ≫ (R.mulIso f g).inv ≫ (R.mulIso f g).hom) ≫ 𝟙 _ = 𝟙 _
-    exact (Category.comp_id _).trans
-      ((Category.id_comp _).trans (R.mulIso f g).inv_hom_id)
+    rw [Pseudofunctor.comp_mapComp_hom, Pseudofunctor.id_mapComp, Iso.refl_hom,
+      InducedCategory.comp_hom, R.repPseudofunctor_map₂_hom, R.repPseudofunctor_mapComp,
+      BicategoryInductionData.inclusion_mapComp, inductionData_mapMul]
+    have hmul : R.repIso (R.singletonPseudofunctor.map (f ≫ g)).edge = Iso.refl _ :=
+      R.repIso_cons_nil (R.mul f g)
+    have hpair : R.repIso (R.singletonPseudofunctor.map f ≫ R.singletonPseudofunctor.map g).edge =
+        R.mulIso f g :=
+      R.repIso_cons_cons_nil f g
+    have hcomp : R.repCompIso (R.singletonPseudofunctor.map f) (R.singletonPseudofunctor.map g) =
+        Iso.refl _ :=
+      R.repCompIso_singleton f g
+    rw [hmul, hpair, hcomp, Iso.refl_inv, Iso.refl_hom, Iso.symm_hom, InducedCategory.id_hom]
+    exact (Category.comp_id _).trans ((Category.id_comp _).trans (R.mulIso f g).inv_hom_id)
 
 private theorem rep_singleton_mapId_hom (a : D.HorizontalBicategory) :
     ((R.repPseudofunctor.comp R.singletonPseudofunctor).mapId a).hom =
       (R.unitIso a.obj).inv := by
-  rw [Pseudofunctor.comp_mapId, R.repPseudofunctor_mapId]
-  -- Singleton inclusion maps the induced identity to the identity globular cell.
-  exact Category.id_comp _
+  rcases a with ⟨a⟩
+  rw [Pseudofunctor.comp_mapId_hom, R.repPseudofunctor_mapId, Iso.refl_hom,
+    BicategoryInductionData.inclusion_mapId, inductionData_mapUnit, Iso.symm_hom]
+  exact (congrArg (· ≫ (R.unitIso a).inv) (R.singletonPseudofunctor.map₂_id _)).trans
+    (Category.id_comp _)
 
 private theorem rep_singleton_mapComp_hom {a b c : D.HorizontalBicategory}
     (p : a ⟶ b) (q : b ⟶ c) :
     ((R.repPseudofunctor.comp R.singletonPseudofunctor).mapComp p q).hom =
       (R.repIso (p ≫ q).edge).inv ≫
         (D.hCompIso (R.repIso p.edge) (R.repIso q.edge)).hom := by
-  rw [Pseudofunctor.comp_mapComp, R.repPseudofunctor_mapComp]
-  -- Singleton inclusion forgets the induced hom wrapper and uses the inverse binary comparison.
-  change (R.repCompIso p q).hom.hom ≫ (R.mulIso (R.rep p.edge) (R.rep q.edge)).inv = _
-  rw [R.repCompIso_hom_hom]
-  simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id]
-  -- HorizontalBicategory composition wraps edgeComp; both remaining pastings have
-  -- the same underlying paths after this wrapper is unfolded.
-  rfl
+  rcases a with ⟨a⟩
+  rcases b with ⟨b⟩
+  rcases c with ⟨c⟩
+  rw [Pseudofunctor.comp_mapComp_hom, R.repPseudofunctor_mapComp,
+    BicategoryInductionData.inclusion_map₂, R.repCompIso_hom_hom,
+    BicategoryInductionData.inclusion_mapComp, inductionData_mapMul, Iso.symm_hom]
+  exact (Category.assoc _ _ _).trans <| congrArg ((R.repIso (p ≫ q).edge).inv ≫ ·) <|
+    (Category.assoc _ _ _).trans <|
+      (congrArg ((D.hCompIso (R.repIso p.edge) (R.repIso q.edge)).hom ≫ ·)
+        (R.mulIso (R.rep p.edge) (R.rep q.edge)).hom_inv_id).trans (Category.comp_id _)
 
 /-- The recursive path comparison with the unitors required for identity object components.
 Its explicit path endpoints let it be used independently of the strong transformation. -/
@@ -146,36 +149,46 @@ private theorem repComparisonStrongTrans_naturality_naturality
     α ▷ 𝟙 b ≫ (R.repComparisonNaturality q).hom =
       (R.repComparisonNaturality p).hom ≫
         𝟙 a ◁ (R.repPseudofunctor.comp R.singletonPseudofunctor).map₂ α := by
-  -- Singleton inclusion projects the reduced 2-cell's induced-hom wrapper.
-  change α ▷ 𝟙 b ≫ (R.repComparisonNaturality q).hom =
-    (R.repComparisonNaturality p).hom ≫
-      𝟙 a ◁ (R.repPseudofunctor.map₂ α).hom
-  rw [R.repPseudofunctor_map₂_hom]
-  -- Normalize the composite's object wrappers before applying bicategorical naturality.
-  change α ▷ 𝟙 b ≫ (R.repComparisonNaturality q).hom =
-    (R.repComparisonNaturality p).hom ≫
-      𝟙 a ◁ ((R.repIso p.edge).inv ≫ α ≫ (R.repIso q.edge).hom)
-  simp only [repComparisonNaturality_hom, Category.assoc]
-  simp only [rightUnitor_naturality_assoc, leftUnitor_inv_naturality]
-  simp
+  rcases a with ⟨a⟩
+  rcases b with ⟨b⟩
+  rw [Pseudofunctor.comp_map₂, BicategoryInductionData.inclusion_map₂,
+    R.repPseudofunctor_map₂_hom]
+  simp only [repComparisonNaturality_hom, Category.assoc, rightUnitor_naturality_assoc]
+  refine congrArg ((ρ_ p).hom ≫ ·) ?_
+  let p' : (⟨a⟩ : D.HorizontalBicategory) ⟶ ⟨b⟩ := ⟨(R.rep p.edge).toPath⟩
+  let q' : (⟨a⟩ : D.HorizontalBicategory) ⟶ ⟨b⟩ := ⟨(R.rep q.edge).toPath⟩
+  calc α ≫ (R.repIso q.edge).hom ≫ (λ_ q').inv
+      = (R.repIso p.edge).hom ≫ ((R.repIso p.edge).inv ≫ α ≫ (R.repIso q.edge).hom) ≫
+          (λ_ q').inv := by simp only [Iso.hom_inv_id_assoc, Category.assoc]
+    _ = (R.repIso p.edge).hom ≫ (λ_ p').inv ≫
+          𝟙 (⟨a⟩ : D.HorizontalBicategory) ◁
+            ((R.repIso p.edge).inv ≫ α ≫ (R.repIso q.edge).hom) := by
+        exact congrArg ((R.repIso p.edge).hom ≫ ·)
+          (leftUnitor_inv_naturality (B := D.HorizontalBicategory)
+            (f := p') (g := q') ((R.repIso p.edge).inv ≫ α ≫ (R.repIso q.edge).hom))
 
 private theorem repComparisonStrongTrans_naturality_id (a : D.HorizontalBicategory) :
     (R.repComparisonNaturality (𝟙 a)).hom ≫
         𝟙 a ◁ ((R.repPseudofunctor.comp R.singletonPseudofunctor).mapId a).hom =
       𝟙 (𝟙 a) ▷ 𝟙 a ≫ (λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv := by
+  rcases a with ⟨a⟩
   rw [R.rep_singleton_mapId_hom]
-  -- The object map is the identity, but its wrappers prevent unitor rewriting.
-  change (R.repComparisonNaturality (𝟙 a)).hom ≫ 𝟙 a ◁ (R.unitIso a.obj).inv =
-    𝟙 (𝟙 a) ▷ 𝟙 a ≫ (λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv
-  simp only [repComparisonNaturality_hom, HorizontalBicategory.id_edge]
-  -- repIso_nil uses the explicit path category; this goal uses bicategory identity edges.
-  erw [R.repIso_nil]
-  simp only [Category.assoc, leftUnitor_inv_naturality]
-  -- Whiskering sees the composite object map, which is definitionally the same object.
-  erw [← whiskerLeft_comp, Iso.hom_inv_id, whiskerLeft_id]
-  simpa only [Iso.trans_hom, Iso.symm_hom, whiskerLeft_id, Category.assoc] using
-    (rightUnitor_trans_leftUnitor_symm_naturality_id (B := D.HorizontalBicategory)
-      (𝟙 (𝟙 a)) (𝟙 (𝟙 a)) rfl rfl)
+  simp only [repComparisonNaturality_hom, HorizontalBicategory.id_edge,
+    Quiver.pathCategory_id, R.repIso_nil, Category.assoc]
+  let u : (⟨a⟩ : D.HorizontalBicategory) ⟶ ⟨a⟩ := ⟨(R.unit a).toPath⟩
+  have hnat : (λ_ u).inv ≫ 𝟙 (⟨a⟩ : D.HorizontalBicategory) ◁ (R.unitIso a).inv =
+      (R.unitIso a).inv ≫ (λ_ (𝟙 (⟨a⟩ : D.HorizontalBicategory))).inv :=
+    (leftUnitor_inv_naturality (B := D.HorizontalBicategory) (f := u)
+      (g := 𝟙 (⟨a⟩ : D.HorizontalBicategory)) (R.unitIso a).inv).symm
+  have hc : (R.unitIso a).hom ≫ (λ_ u).inv ≫
+      𝟙 (⟨a⟩ : D.HorizontalBicategory) ◁ (R.unitIso a).inv =
+      (λ_ (𝟙 (⟨a⟩ : D.HorizontalBicategory))).inv := by
+    rw [hnat, Iso.hom_inv_id_assoc]
+  have hid := rightUnitor_trans_leftUnitor_symm_naturality_id (B := D.HorizontalBicategory)
+    (a := (⟨a⟩ : D.HorizontalBicategory))
+    (𝟙 (𝟙 (⟨a⟩ : D.HorizontalBicategory))) (𝟙 (𝟙 (⟨a⟩ : D.HorizontalBicategory))) rfl rfl
+  simp only [Iso.trans_hom, Iso.symm_hom, whiskerLeft_id, Category.comp_id] at hid
+  exact (congrArg ((ρ_ (𝟙 (⟨a⟩ : D.HorizontalBicategory))).hom ≫ ·) hc).trans hid
 
 private theorem repComparisonStrongTrans_naturality_comp
     {a b c : D.HorizontalBicategory} (p : a ⟶ b) (q : b ⟶ c) :
@@ -188,39 +201,32 @@ private theorem repComparisonStrongTrans_naturality_comp
               (⟨(R.rep q.edge).toPath⟩ : D.HorizontalGlobular b.obj c.obj) ≫
                 (α_ (𝟙 a) (⟨(R.rep p.edge).toPath⟩ : D.HorizontalGlobular a.obj b.obj)
                   (⟨(R.rep q.edge).toPath⟩ : D.HorizontalGlobular b.obj c.obj)).hom := by
+  rcases a with ⟨a⟩
+  rcases b with ⟨b⟩
+  rcases c with ⟨c⟩
   rw [R.rep_singleton_mapComp_hom]
-  -- Re-elaborate at the unchanged objects: the composite retains semireducible wrappers.
-  change (R.repComparisonNaturality (p ≫ q)).hom ≫
-      𝟙 a ◁ ((R.repIso (p ≫ q).edge).inv ≫
-        (D.hCompIso (R.repIso p.edge) (R.repIso q.edge)).hom) =
-    𝟙 (p ≫ q) ▷ 𝟙 c ≫ (α_ p q (𝟙 c)).hom ≫
-      p ◁ (R.repComparisonNaturality q).hom ≫
-        (α_ p (𝟙 b) (⟨(R.rep q.edge).toPath⟩ : D.HorizontalGlobular b.obj c.obj)).inv ≫
-          (R.repComparisonNaturality p).hom ▷
-            (⟨(R.rep q.edge).toPath⟩ : D.HorizontalGlobular b.obj c.obj) ≫
-              (α_ (𝟙 a) (⟨(R.rep p.edge).toPath⟩ : D.HorizontalGlobular a.obj b.obj)
-                (⟨(R.rep q.edge).toPath⟩ : D.HorizontalGlobular b.obj c.obj)).hom
-  simp only [repComparisonNaturality_hom, Category.assoc, leftUnitor_inv_naturality]
-  simp only [whiskerLeft_comp, Category.assoc, whiskerLeft_hom_inv_assoc]
-  rw [D.hCompIso_hom_eq_whisker]
-  -- Cancel the comparison of the concatenation, then move the unitors through
-  -- whiskering. The remaining equation is the exchange law for the two comparisons.
-  simp only [Quiver.pathCategory_comp, Quiver.Path.comp_toPath_eq_cons,
-    HorizontalBicategory.comp_edge, whiskerRight_id, Category.id_comp, Iso.hom_inv_id,
-    whiskerLeft_rightUnitor, id_whiskerLeft, whiskerLeft_comp, Iso.inv_hom_id_assoc,
+  let p' : (⟨a⟩ : D.HorizontalBicategory) ⟶ ⟨b⟩ := ⟨(R.rep p.edge).toPath⟩
+  let q' : (⟨b⟩ : D.HorizontalBicategory) ⟶ ⟨c⟩ := ⟨(R.rep q.edge).toPath⟩
+  let pq' : (⟨a⟩ : D.HorizontalBicategory) ⟶ ⟨c⟩ := ⟨(R.rep (p ≫ q).edge).toPath⟩
+  have hnat : (λ_ pq').inv ≫ 𝟙 (⟨a⟩ : D.HorizontalBicategory) ◁
+      ((R.repIso (p ≫ q).edge).inv ≫ (D.hCompIso (R.repIso p.edge) (R.repIso q.edge)).hom) =
+      ((R.repIso (p ≫ q).edge).inv ≫ (D.hCompIso (R.repIso p.edge) (R.repIso q.edge)).hom) ≫
+        (λ_ (p' ≫ q')).inv :=
+    (leftUnitor_inv_naturality (B := D.HorizontalBicategory) (f := pq') (g := p' ≫ q')
+      ((R.repIso (p ≫ q).edge).inv ≫ (D.hCompIso (R.repIso p.edge) (R.repIso q.edge)).hom)).symm
+  have hlhs : (R.repIso (p ≫ q).edge).hom ≫ (λ_ pq').inv ≫
+      𝟙 (⟨a⟩ : D.HorizontalBicategory) ◁
+        ((R.repIso (p ≫ q).edge).inv ≫ (D.hCompIso (R.repIso p.edge) (R.repIso q.edge)).hom) =
+      p ◁ (R.repIso q.edge).hom ≫ (R.repIso p.edge).hom ▷ q' ≫ (λ_ (p' ≫ q')).inv := by
+    rw [hnat, ← Category.assoc, Iso.hom_inv_id_assoc, D.hCompIso_hom_eq_whisker,
+      ← whisker_exchange, Category.assoc]
+    rfl
+  simp only [repComparisonNaturality_hom, whiskerRight_id, Category.id_comp,
+    whiskerLeft_rightUnitor, whiskerLeft_comp, Iso.inv_hom_id_assoc,
     comp_whiskerRight, leftUnitor_inv_whiskerRight, Category.assoc, Iso.inv_hom_id,
     Category.comp_id, triangle_assoc_comp_right_assoc, whiskerLeft_inv_hom_assoc,
     Iso.hom_inv_id_assoc]
-  -- The unitor's carrier is the same horizontal hom-category through two wrappers;
-  -- ordinary rw cannot match it at reducible transparency.
-  erw [← leftUnitor_inv_naturality]
-  have h := congrArg (fun η ↦ η ≫
-    (@leftUnitor D.HorizontalBicategory _ a c
-      ((⟨(R.rep p.edge).toPath⟩ : D.HorizontalGlobular a.obj b.obj) ≫
-        (⟨(R.rep q.edge).toPath⟩ : D.HorizontalGlobular b.obj c.obj))).inv)
-    (whisker_exchange (B := D.HorizontalBicategory)
-      (R.repIso p.edge).hom (R.repIso q.edge).hom).symm
-  exact congrArg ((ρ_ (p ≫ q)).hom ≫ ·) (h.trans (Category.assoc _ _ _))
+  exact congrArg ((ρ_ (p ≫ q)).hom ≫ ·) hlhs
 
 /-- Recursive path comparisons form a strong transformation from the identity
 to reduction followed by singleton inclusion, with identity object components.
@@ -325,16 +331,18 @@ theorem pathBiequivalence_unitEquiv_inv_naturality {a b : R.GeneratorBicategory}
 theorem pathBiequivalence_unitEquiv_inv_naturality_eq {a b : R.GeneratorBicategory}
     (f : a ⟶ b) :
     R.pathBiequivalence.unitEquiv.inv.naturality f = (ρ_ f) ≪≫ (λ_ f).symm := by
-  rw [R.pathBiequivalence_unitEquiv_inv_naturality]
-  have h : (ρ_ f) ≪≫ (λ_ f).symm = ρ_ f ≪≫ Iso.refl f ≪≫ (λ_ f).symm := by
+  have h1 : (ρ_ f) ≪≫ (λ_ f).symm = ρ_ f ≪≫ Iso.refl f ≪≫ (λ_ f).symm := by
     apply Iso.ext
     simp
-  -- `(Bicategory.Equivalence.id _).hom` is definitionally `𝟙 _` at default transparency.
-  erw [h, Bicategory.Equivalence.mateIsoEquiv_id_rightUnitor_trans_iso_trans_leftUnitor_symm]
-  -- Identify the composite pseudofunctor endpoints before reversing the isomorphisms.
-  change (λ_ f ≪≫ Iso.refl f ≪≫ (ρ_ f).symm).symm =
-    ρ_ f ≪≫ Iso.refl f ≪≫ (λ_ f).symm
-  simp only [Iso.trans_symm, Iso.symm_symm_eq, Iso.refl_trans]
+  have h2 := congrArg Iso.symm
+    (Bicategory.Equivalence.mateIsoEquiv_id_rightUnitor_trans_iso_trans_leftUnitor_symm
+      (Iso.refl f))
+  have h3 : (λ_ f ≪≫ Iso.refl f ≪≫ (ρ_ f).symm).symm = ρ_ f ≪≫ (λ_ f).symm := by
+    simp
+  exact (R.pathBiequivalence_unitEquiv_inv_naturality f).trans <|
+    (congrArg (fun e : f ≫ 𝟙 b ≅ 𝟙 a ≫ f ↦
+      ((Bicategory.Equivalence.id a).mateIsoEquiv (Bicategory.Equivalence.id b) e).symm)
+      h1).trans (h2.trans h3)
 
 /-- The unit modification of `R.pathBiequivalence.unitEquiv` has inverse right-unitor components. -/
 @[simp]
@@ -406,15 +414,14 @@ theorem pathBiequivalence_counitEquiv_hom_naturality_eq {a b : D.HorizontalBicat
       ρ_ (⟨(R.rep p.edge).toPath⟩ : D.HorizontalGlobular a.obj b.obj) ≪≫
         (R.repIso p.edge).symm ≪≫ (λ_ p).symm := by
   rw [R.pathBiequivalence_counitEquiv_hom_naturality,
-    R.repComparisonStrongTrans_naturality]
-  dsimp only [repComparisonNaturality]
-  -- `(Bicategory.Equivalence.id _).hom` is definitionally `𝟙 _` at default transparency.
-  erw [Bicategory.Equivalence.mateIsoEquiv_id_rightUnitor_trans_iso_trans_leftUnitor_symm]
-  -- Identify the composite pseudofunctor endpoints before reversing the isomorphisms.
-  change (λ_ p ≪≫ R.repIso p.edge ≪≫
-      (@rightUnitor D.HorizontalBicategory _ a b
-        (⟨(R.rep p.edge).toPath⟩ : D.HorizontalGlobular a.obj b.obj)).symm).symm = _
-  simp only [Iso.trans_symm, Iso.symm_symm_eq, Iso.trans_assoc]
+    R.repComparisonStrongTrans_naturality, R.repComparisonNaturality_def]
+  let p' : a ⟶ b := ⟨(R.rep p.edge).toPath⟩
+  let e : p ≅ p' := R.repIso p.edge
+  have h1 := congrArg Iso.symm
+    (Bicategory.Equivalence.mateIsoEquiv_id_rightUnitor_trans_iso_trans_leftUnitor_symm e)
+  have h2 : (λ_ p ≪≫ e ≪≫ (ρ_ p').symm).symm = ρ_ p' ≪≫ e.symm ≪≫ (λ_ p).symm := by
+    simp only [Iso.trans_symm, Iso.symm_symm_eq, Iso.trans_assoc]
+  exact h1.trans h2
 
 /-- The unit modification of `R.pathBiequivalence.counitEquiv` has inverse right-unitor
 components. -/

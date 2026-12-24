@@ -158,14 +158,11 @@ theorem repPseudofunctor_mapIso_repIso {x y : D.HorizontalBicategory}
       Iso.refl (R.repPseudofunctor.map p) := by
   apply Iso.ext
   apply InducedCategory.hom_ext
-  -- Project the local functor and induced-hom wrappers to the conjugation formula.
-  change (R.repPseudofunctor.map₂ (R.repIso p.edge).hom).hom = 𝟙 _
-  rw [R.repPseudofunctor_map₂_hom]
-  -- The target of the comparison is a singleton path, whose comparison is reflexive.
+  rw [Functor.mapIso_hom, PrelaxFunctor.mapFunctor_map, R.repPseudofunctor_map₂_hom,
+    Iso.refl_hom, InducedCategory.id_hom]
   simp only [Quiver.Hom.toPath, repIso_cons_nil, Iso.refl_hom]
-  -- Compute composition in the path hom-category after removing the singleton wrapper.
-  change (R.repIso p.edge).inv ≫ ((R.repIso p.edge).hom ≫ 𝟙 _) = 𝟙 _
-  rw [Category.comp_id, Iso.inv_hom_id]
+  exact (congrArg ((R.repIso p.edge).inv ≫ ·) (Category.comp_id _)).trans
+    (R.repIso p.edge).inv_hom_id
 
 instance (a b : D.HorizontalBicategory) : (R.repPseudofunctor.mapFunctor a b).Full :=
   inferInstanceAs (R.repFunctor a.obj b.obj).Full
