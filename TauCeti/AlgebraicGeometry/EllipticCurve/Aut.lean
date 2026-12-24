@@ -24,10 +24,12 @@ and that in general the automorphism group is finite, over any integral domain.
 ## Main definitions and statements
 
 * `WeierstrassCurve.u_pow_six_eq_one_of_smul_eq`: an automorphism of a curve with `c₆ ≠ 0` over
-  an integral domain has scaling `u` with `u⁶ = 1`, so that in characteristic other than `2` no
+  a commutative ring without zero divisors has scaling `u` with `u⁶ = 1`, so that when `2 ≠ 0` no
   ring endomorphism negates `u` (`WeierstrassCurve.map_u_ne_neg_u_of_smul_eq`).
 * `WeierstrassCurve.eq_one_or_eq_negVariableChange_of_smul_eq`: if `j(E) ∉ {0, 1728}` then any
   `C : VariableChange K` with `C • E = E` equals `1` or `negVariableChange E`.
+* `WeierstrassCurve.map_ne_negVariableChange_mul_of_smul_eq`: if `j(E) ≠ 1728` then no ring
+  endomorphism, applied to the coefficients of an automorphism `C` of `E`, turns `C` into `[-1] C`.
 * `WeierstrassCurve.eq_one_or_eq_negVariableChange_map`: the same dichotomy for the image of `E`
   under any injective ring map, with the `j`-hypotheses still read on `E` itself.
 * `WeierstrassCurve.autGroup E`: the automorphism group of `E`, as the stabiliser of `E` under
@@ -75,7 +77,8 @@ namespace WeierstrassCurve
 
 section Scaling
 
-variable {A : Type*} [CommRing A] [IsDomain A] (E : WeierstrassCurve A) {C : VariableChange A}
+variable {A : Type*} [CommRing A] [NoZeroDivisors A] (E : WeierstrassCurve A)
+  {C : VariableChange A}
 
 /-- An automorphism `C` of a curve with `c₆ ≠ 0` has scaling `u` with `u⁶ = 1`. -/
 theorem u_pow_six_eq_one_of_smul_eq (hc6 : E.c₆ ≠ 0) (hC : C • E = E) : (C.u : A) ^ 6 = 1 := by
@@ -94,6 +97,7 @@ theorem map_u_ne_neg_u_of_smul_eq (h2 : (2 : A) ≠ 0) (hc6 : E.c₆ ≠ 0) (hC 
       linear_combination E.u_pow_six_eq_one_of_smul_eq hc6 hC) with h | h <;> simp [h]
   rw [map_pow, hσ] at h3
   have h0 : 2 * (C.u : A) ^ 3 = 0 := by linear_combination -h3
+  have : Nontrivial A := ⟨⟨2, 0, h2⟩⟩
   exact pow_ne_zero 3 C.u.ne_zero ((mul_eq_zero.1 h0).resolve_left h2)
 
 end Scaling
@@ -218,6 +222,23 @@ theorem eq_one_or_eq_negVariableChange_of_smul_eq [E.IsElliptic] (hj₀ : E.j �
     C = 1 ∨ C = E.negVariableChange :=
   E.eq_one_or_eq_negVariableChange_of_c₄_ne_zero_of_c₆_ne_zero_of_smul_eq
     (E.j_eq_zero_iff.not.mp hj₀) (E.j_eq_1728_iff.not.mp hj₁₇₂₈) hC
+
+/-- If `j(E) ≠ 1728`, no ring endomorphism `σ` sends an automorphism `C` of `E` to its product with
+`[-1]`. When `2 ≠ 0` it would negate the scaling of `C`; when `2 = 0` also `j(E) ≠ 0`, so `C` is `1`
+or `[-1]`. For `j(E) = 0` this holds although `E` can have automorphisms other than `±1`. -/
+theorem map_ne_negVariableChange_mul_of_smul_eq [E.IsElliptic] (hj₁₇₂₈ : E.j ≠ 1728)
+    {C : VariableChange A} (hC : C • E = E) (σ : A →+* A) :
+    C.map σ ≠ E.negVariableChange * C := by
+  intro hσ
+  by_cases h2 : (2 : A) = 0
+  · have hj₀ : E.j ≠ 0 := by rwa [show (1728 : A) = 2 * 864 by norm_num, h2, zero_mul] at hj₁₇₂₈
+    rcases E.eq_one_or_eq_negVariableChange_of_smul_eq hj₀ hj₁₇₂₈ hC with rfl | rfl
+    · rw [VariableChange.map_one, mul_one] at hσ
+      exact E.negVariableChange_ne_one hσ.symm
+    · rw [negVariableChange_mul_self, ← negVariableChange_map] at hσ
+      exact (E.map σ).negVariableChange_ne_one hσ
+  · exact E.map_u_ne_neg_u_of_smul_eq h2 (E.j_eq_1728_iff.not.mp hj₁₇₂₈) hC σ <| by
+      simpa [VariableChange.mul_def] using congrArg (fun C ↦ (VariableChange.u C : A)) hσ
 
 omit [IsDomain A] in
 variable {B : Type*} [CommRing B] [IsDomain B] in

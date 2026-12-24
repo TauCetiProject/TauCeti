@@ -93,9 +93,6 @@ the closure of `H`.
   Galois extension.
 * `InfiniteGalois.fixingSubgroup_injective`: in a Galois extension, possibly infinite, an
   intermediate field is determined by its fixing subgroup.
-* `IntermediateField.exists_mem_fixingSubgroup_notMem_of_ne`: in a Galois extension, of two
-  distinct intermediate fields of the same degree, some automorphism fixes the first pointwise but
-  not the second.
 * `IntermediateField.fixingSubgroup_fixedField_of_finite`
 * `IntermediateField.finiteDimensional_fixedField` and `IntermediateField.isGalois_fixedField`:
   Artin's theorem on the fixed field of a finite subgroup, with no hypothesis on `M / K`
@@ -685,18 +682,6 @@ instance normal_fixedField [Normal K M] (H : Subgroup (M ≃ₐ[K] M)) [hH : H.N
   normal_iff_forall_map_le'.mpr <| by
     rintro σ _ ⟨x, hx, rfl⟩ τ
     exact (AlgEquiv.symm_apply_eq σ).mp (hx ⟨σ⁻¹ * τ * σ, hH.conj_mem' τ.val τ.property σ⟩)
-
-/-- In a Galois extension, possibly infinite, let `L` and `L'` be distinct intermediate fields of
-the same degree, with `L` finite-dimensional. Then some automorphism fixes `L` pointwise but not
-`L'`. -/
-theorem exists_mem_fixingSubgroup_notMem_of_ne [IsGalois K M] {L L' : IntermediateField K M}
-    [FiniteDimensional K L] (h : Module.finrank K L' = Module.finrank K L) (hne : L ≠ L') :
-    ∃ σ ∈ L.fixingSubgroup, σ ∉ L'.fixingSubgroup := by
-  by_contra! hle
-  have hL'L : L' ≤ L := by
-    rw [← InfiniteGalois.fixedField_fixingSubgroup L]
-    exact (le_fixedField_iff_le_fixingSubgroup _ _).mpr fun σ hσ ↦ hle σ hσ
-  exact hne (eq_of_le_of_finrank_eq hL'L h).symm
 
 end IntermediateField
 
