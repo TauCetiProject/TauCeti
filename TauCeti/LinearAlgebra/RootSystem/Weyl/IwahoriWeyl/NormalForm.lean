@@ -424,7 +424,8 @@ theorem
 /-! ### Double cosets -/
 
 /-- **The cocharacter of the normal form is the dominant element of the orbit** of the translation
-part `f 0`. -/
+part `f 0`. The dominant representative for `P.flip` is defined under `[P.flip.IsReduced]`, which
+follows from `[P.IsReduced]` by `RootPairing.flip_isReduced` but is not found by instance search. -/
 theorem normalFormCocharacter_eq_dominantRepresentative [P.flip.IsReduced]
     (f : P.extendedAffineWeylGroup) :
     b.normalFormCocharacter f = P.flip.dominantRepresentative b.flip (f.val 0) := by

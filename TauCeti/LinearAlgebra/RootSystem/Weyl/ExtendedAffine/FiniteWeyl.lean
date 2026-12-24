@@ -55,12 +55,6 @@ theorem coe_weylGroupToExtendedAffine (w : P.weylGroup) :
     (P.weylGroupToExtendedAffine w : N ≃ᵃ[R] N) = P.coweightAffineHom w :=
   (rfl)
 
-/-- The Weyl-group reflection in `αᵢ` acts by the coreflection in `αᵢ^∨`. -/
-theorem coe_weylGroupToExtendedAffine_ofIdx (i : ι) :
-    (P.weylGroupToExtendedAffine (weylGroup.ofIdx P i) : N ≃ᵃ[R] N) =
-      (P.coreflection i).toAffineEquiv := by
-  rw [coe_weylGroupToExtendedAffine, weylGroup.coe_ofIdx, coweightAffineHom_reflection]
-
 /-- The Weyl group embeds in the extended affine Weyl group. -/
 theorem weylGroupToExtendedAffine_injective : Injective P.weylGroupToExtendedAffine :=
   fun _ _ h ↦ Subtype.val_injective (P.coweightAffineHom_injective congr(($h).val))

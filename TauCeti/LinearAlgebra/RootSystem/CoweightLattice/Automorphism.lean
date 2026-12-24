@@ -160,12 +160,9 @@ elements are the contragredients `w.coweightEquiv.symm` of the elements `w` of t
 theorem mem_closure_range_coreflection_iff {f : N ≃ₗ[R] N} :
     f ∈ Subgroup.closure (range P.coreflection) ↔
       ∃ w ∈ P.weylGroup, (Equiv.coweightEquiv w).symm = f := by
-  have h : P.weylGroup.map (AffineEquiv.linearHom.comp P.coweightAffineHom) =
-      Subgroup.closure (range P.coreflection) := by
-    rw [weylGroup, MonoidHom.map_closure, ← range_comp]
-    exact congr(Subgroup.closure (range $(funext fun i ↦ by
-      simp [LinearEquiv.toAffineEquiv])))
-  simp [← h, Subgroup.mem_map]
+  rw [← range_domRestrict_weylGroup (f := AffineEquiv.linearHom.comp P.coweightAffineHom)
+    (g := P.coreflection) fun i ↦ by simp [LinearEquiv.toAffineEquiv]]
+  simp
 
 /-! ### The action on `P∨ / Q∨` -/
 
