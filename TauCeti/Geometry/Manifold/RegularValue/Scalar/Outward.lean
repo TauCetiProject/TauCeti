@@ -144,8 +144,7 @@ theorem mvfderiv_mfderiv_subtypeVal_scalarRegularSublevel_eq_zero_iff
       v ∈ boundaryTangentSpace q := by
   let := scalarRegularSublevelChartedSpace hf hreg hn
   have := isManifold_scalarRegularSublevel hreg hn le_rfl hf
-  have hq : f q = a :=
-    (Set.ext_iff.1 (boundary_scalarRegularSublevel hreg hn le_rfl hf) q).1 q.property
+  have hq : f q = a := apply_eq_of_mem_boundary_scalarRegularSublevel hreg hn le_rfl hf q
   rw [mem_boundaryTangentSpace_iff_not_isOutwardPointing_and_not_isOutwardPointing_neg,
     isOutwardPointing_scalarRegularSublevel_iff_mfderiv hf hn hreg hq,
     isOutwardPointing_scalarRegularSublevel_iff_mfderiv hf hn hreg hq, map_neg, map_neg,

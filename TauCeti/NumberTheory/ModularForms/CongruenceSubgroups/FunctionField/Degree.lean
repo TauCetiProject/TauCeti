@@ -17,7 +17,8 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 For every subfield `K` of `ℂ`, the meromorphic functions on `X(N)` whose Laurent expansion at
 `∞` has coefficients in `K` form a finite extension of `K(j)`. Its degree is bounded by the
 order of the image of the complex `SL(2, ℤ/Nℤ)` action. In particular this applies to the
-arithmetic modular function field `F_N`, by taking `K = ℚ(ζ_N)`.
+arithmetic modular function field `F_N`, by taking `K = ℚ(ζ_N)`. That the degree
+equals this order is shown in the file `FunctionField/Rational.lean`.
 
 The upper bound combines two facts: the complex function field is finite over its fixed field
 `ℂ(j)` by Artin's theorem, and linear disjointness of the coefficient field from `ℂ` preserves
@@ -156,15 +157,5 @@ instance finiteDimensional_adjoin_modularFunctionJ :
       (coeffIntermediateField (cuspDatumInftyGamma N) K) :=
   IsNoetherian.iff_fg.mp <| IsNoetherian.iff_rank_lt_aleph0.mpr
     ((rank_adjoin_modularFunctionJ_le N K).trans_lt Cardinal.natCast_lt_aleph0)
-
-/-- The degree of the functions with coefficients in `K` over `K(j)` is at most the complex
-modular degree. In particular this bounds `[F_N : ℚ(ζ_N)(j)]` without assuming arithmetic
-stability under the modular action. -/
-theorem finrank_adjoin_modularFunctionJ_le :
-    Module.finrank (K⟮modularFunctionJ N K⟯)
-        (coeffIntermediateField (cuspDatumInftyGamma N) K) ≤
-      Nat.card (modularFunctionActionZMod N).range.unop := by
-  rw [← Nat.cast_le (α := Cardinal), Module.finrank_eq_rank]
-  exact rank_adjoin_modularFunctionJ_le N K
 
 end TauCeti
