@@ -177,7 +177,8 @@ open Functor.LaxMonoidal Functor.OplaxMonoidal
     Center.actionFunctor_map_val, Center.ofBraided_μ_f]
   -- Congruence uses default transparency for the centre-action object wrappers.
   exact (congrArg (fun f =>
-    ((μ (Center.actionFunctor R B M) (Center.ofBraidedObj X) (Center.ofBraidedObj Y)).val ≫ f).app m)
+    ((μ (Center.actionFunctor R B M)
+      (Center.ofBraidedObj X) (Center.ofBraidedObj Y)).val ≫ f).app m)
     ((curriedAction B M).map_id (X ⊗ Y))).trans
       ((Category.comp_id _).trans
         (Center.actionFunctor_μ_val_app R (Center.ofBraidedObj X) (Center.ofBraidedObj Y) m))
@@ -203,7 +204,8 @@ open Functor.LaxMonoidal Functor.OplaxMonoidal
     Center.actionFunctor_map_val, Center.ofBraided_δ_f]
   -- Congruence uses default transparency for the centre-action object wrappers.
   exact (congrArg (fun f =>
-    (f ≫ (δ (Center.actionFunctor R B M) (Center.ofBraidedObj X) (Center.ofBraidedObj Y)).val).app m)
+    (f ≫ (δ (Center.actionFunctor R B M)
+      (Center.ofBraidedObj X) (Center.ofBraidedObj Y)).val).app m)
     ((curriedAction B M).map_id (X ⊗ Y))).trans
       ((Category.id_comp _).trans
         (Center.actionFunctor_δ_val_app R (Center.ofBraidedObj X) (Center.ofBraidedObj Y) m))
@@ -259,7 +261,8 @@ variable {B M}
     Center.actionFunctor_map_val, Center.ofBraided_μ_f]
   -- Congruence uses default transparency for the centre-action object wrappers.
   exact (congrArg (fun f =>
-    ((μ (Center.actionFunctor R B M) (Center.ofBraidedObj X) (Center.ofBraidedObj Y)).val ≫ f).app m)
+    ((μ (Center.actionFunctor R B M)
+      (Center.ofBraidedObj X) (Center.ofBraidedObj Y)).val ≫ f).app m)
     ((curriedAction B M).map_id (X ⊗ Y))).trans
       ((Category.comp_id _).trans
         (Center.actionFunctor_μ_val_app R (Center.ofBraidedObj X) (Center.ofBraidedObj Y) m))
@@ -283,7 +286,8 @@ variable {B M}
     Center.actionFunctor_map_val, Center.ofBraided_δ_f]
   -- Congruence uses default transparency for the centre-action object wrappers.
   exact (congrArg (fun f =>
-    (f ≫ (δ (Center.actionFunctor R B M) (Center.ofBraidedObj X) (Center.ofBraidedObj Y)).val).app m)
+    (f ≫ (δ (Center.actionFunctor R B M)
+      (Center.ofBraidedObj X) (Center.ofBraidedObj Y)).val).app m)
     ((curriedAction B M).map_id (X ⊗ Y))).trans
       ((Category.id_comp _).trans
         (Center.actionFunctor_δ_val_app R (Center.ofBraidedObj X) (Center.ofBraidedObj Y) m))
