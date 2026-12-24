@@ -56,7 +56,7 @@ and the inner product together.
   `Matrix.frobenius_inner_conjTranspose_right` — `⟪A, Bᴴ⟫ = conj ⟪Aᴴ, B⟫`.
 * `Matrix.frobenius_inner_conjTranspose_mul_self` — `⟪Sᴴ * S, Yᴴ * Y⟫ = ‖S * Yᴴ‖ ^ 2`, so the
   inner product of two positive matrices has non-negative real part.
-* `Matrix.frobenius_inner_mul_conjTranspose_self_conjTranspose` —
+* `Matrix.frobenius_inner_self_conjTranspose_mul_comm` —
   `⟪G * Xᴴ, (G * Xᴴ)ᴴ⟫ = ⟪Xᴴ * G, (Xᴴ * G)ᴴ⟫`.
 * `Matrix.frobenius_norm_half_smul_add_conjTranspose_sq` and
   `Matrix.frobenius_norm_half_smul_sub_conjTranspose_sq` — the squared norms of the Hermitian and
@@ -433,7 +433,7 @@ theorem frobenius_norm_mul_of_mul_conjTranspose_self_eq_one {p : Type*} [Fintype
 
 /-- Moving a factor across the Frobenius inner product of a matrix with its conjugate transpose:
 `⟪G * Xᴴ, (G * Xᴴ)ᴴ⟫ = ⟪Xᴴ * G, (Xᴴ * G)ᴴ⟫`, both being `⟪G, X * Gᴴ * X⟫`. -/
-theorem frobenius_inner_mul_conjTranspose_self_conjTranspose (G X : Matrix m n 𝕜) :
+theorem frobenius_inner_self_conjTranspose_mul_comm (G X : Matrix m n 𝕜) :
     ⟪G * Xᴴ, (G * Xᴴ)ᴴ⟫_𝕜 = ⟪Xᴴ * G, (Xᴴ * G)ᴴ⟫_𝕜 := by
   rw [frobenius_inner_mul_conjTranspose_left, frobenius_inner_conjTranspose_mul_left,
     conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]

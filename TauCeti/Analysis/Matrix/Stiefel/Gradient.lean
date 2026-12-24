@@ -101,7 +101,7 @@ theorem frobenius_norm_skew_mul_transpose_sq (hX : Xᵀ * X = 1) :
   have hXc : Xᴴ * X = 1 := by rwa [conjTranspose_eq_transpose_of_trivial]
   have hN : ‖G * Xᵀ‖ = ‖G‖ := frobenius_norm_mul_of_mul_conjTranspose_self_eq_one
     (by rwa [conjTranspose_eq_transpose_of_trivial, transpose_transpose]) G
-  have hI := frobenius_inner_mul_conjTranspose_self_conjTranspose G X
+  have hI := frobenius_inner_self_conjTranspose_mul_comm G X
   have hL := frobenius_norm_half_smul_sub_conjTranspose_sq (G * Xᵀ)
   have hK := frobenius_norm_half_smul_sub_conjTranspose_sq (Xᵀ * G)
   have hP := frobenius_norm_sq_eq_add_of_conjTranspose_mul_self_eq_one hXc G
