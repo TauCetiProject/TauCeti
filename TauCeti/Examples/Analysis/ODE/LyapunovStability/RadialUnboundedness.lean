@@ -41,9 +41,13 @@ hyperbola `x₁ x₂ = 2`: there its derivative along `f` is
 `(8 + 6 x₁ ^ 4) / (x₁ ^ 2 (1 + x₁ ^ 2) ^ 2)`.
 So a solution starting with `x₁ x₂ > 2` keeps `x₁ x₂ > 2` at all later times
 (`TauCeti.LyapunovStabilityExample.two_lt_mul_of_mem_forwardSolutions_saturatingField`), and
-stays outside the unit ball, since `|x₁ x₂| ≤ ‖(x₁, x₂)‖ ^ 2` for the sup norm.
+stays outside the unit ball, since `|x₁ x₂| ≤ ‖(x₁, x₂)‖ ^ 2` for the sup norm. The textbook
+argument uses a shifted branch of a hyperbola as the barrier; the hyperbola `x₁ x₂ = 2` used here is
+a variant of it.
 
-This is the third Check of section 3.4 of the `LyapunovStabilityOfODEs` roadmap.
+## References
+
+* H. K. Khalil, *Nonlinear Systems*, third edition, Prentice Hall, 2002, Exercise 4.8.
 -/
 
 public section
@@ -63,6 +67,22 @@ noncomputable def saturatingField (p : ℝ × ℝ) : ℝ × ℝ :=
 first term stays below `1`, so it is not radially unbounded. -/
 noncomputable def saturatingLyapunov (p : ℝ × ℝ) : ℝ :=
   p.1 ^ 2 / (1 + p.1 ^ 2) + p.2 ^ 2
+
+/-- The formula defining `saturatingField`. -/
+theorem saturatingField_apply (p : ℝ × ℝ) :
+    saturatingField p =
+      (-6 * p.1 / (1 + p.1 ^ 2) ^ 2 + 2 * p.2, -2 * (p.1 + p.2) / (1 + p.1 ^ 2) ^ 2) :=
+  (rfl)
+
+/-- The formula defining `saturatingLyapunov`. -/
+theorem saturatingLyapunov_apply (p : ℝ × ℝ) :
+    saturatingLyapunov p = p.1 ^ 2 / (1 + p.1 ^ 2) + p.2 ^ 2 :=
+  (rfl)
+
+/-- The function `saturatingLyapunov` vanishes at the origin. -/
+@[simp]
+theorem saturatingLyapunov_zero : saturatingLyapunov 0 = 0 := by
+  simp [saturatingLyapunov_apply]
 
 /-- The field `saturatingField` is continuously differentiable. -/
 theorem contDiff_saturatingField : ContDiff ℝ 1 saturatingField := by
@@ -122,7 +142,7 @@ asymptotic stability theorem with the function `saturatingLyapunov`. -/
 theorem isAsymptoticallyStable_saturatingField : IsAsymptoticallyStable saturatingField 0 := by
   refine isAsymptoticallyStable_of_lyapunov (V := saturatingLyapunov) (r := 1)
     contDiff_saturatingField one_pos differentiable_saturatingLyapunov.differentiableOn
-    (by simp [saturatingLyapunov]) (fun p _ hp ↦ saturatingLyapunov_pos hp) fun p _ hp ↦ ?_
+    saturatingLyapunov_zero (fun p _ hp ↦ saturatingLyapunov_pos hp) fun p _ hp ↦ ?_
   rw [fderiv_saturatingLyapunov_saturatingField, neg_neg_iff_pos]
   obtain ⟨a, b⟩ := p
   dsimp only
