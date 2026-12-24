@@ -43,6 +43,8 @@ characterization of Mathlib's binomial measure.  The native law remains
 * `TauCeti.Probability.binomial_add_one` and `TauCeti.Probability.binomial_add_one_real_apply`
   give Pascal's rule: `Bin(n + 1, p)` is the mixture of `Bin(n, p).map (· + 1)` with weight `p`
   and of `Bin(n, p)` with weight `1 - p`;
+* `TauCeti.Probability.lintegral_natCast_binomial` computes the mean `p n` of the native law as a
+  lower Lebesgue integral;
 * `TauCeti.Probability.iIndepFun.hasLaw_sum_bernoulli` identifies a finite sum of independent
   Bernoulli variables with a binomial law.
 * `TauCeti.Probability.map_sum_range_infinitePi_bernoulliMeasure` gives the law `Bin(n, p)` of the
@@ -186,6 +188,23 @@ theorem binomial_add_one_real_apply (n : ℕ) (p : unitInterval) (s : Set ℕ) :
       p * Bin(n, p).real ((· + 1) ⁻¹' s) + (1 - p) * Bin(n, p).real s := by
   rw [binomial_add_one, measureReal_add_apply]
   simp [measureReal_nnreal_smul_apply, map_measureReal_apply, Measurable.of_discrete]
+
+/-- The mean of the native binomial law as a lower Lebesgue integral:
+`∫⁻ k, k ∂Bin(n, p) = p n`. -/
+theorem lintegral_natCast_binomial (n : ℕ) (p : unitInterval) :
+    ∫⁻ k, (k : ℝ≥0∞) ∂Bin(n, p) = ENNReal.ofReal p * n := by
+  have hp : (0 : ℝ) ≤ p := unitInterval.nonneg p
+  have hq : (0 : ℝ) ≤ 1 - p := unitInterval.one_sub_nonneg p
+  -- The real mean `p n` of the cast law, written as a finite sum over the atoms.
+  have hreal : ∑ k ∈ Finset.Iic n, ((n.choose k : ℝ) * p ^ k * (1 - p) ^ (n - k)) * k = p * n := by
+    simpa [smul_eq_mul] using (integral_map_cast_binomial (R := ℝ) (n := n) (p := p) id).symm.trans
+      (integral_of_hasLaw_binomial (HasLaw.id (μ := Bin(ℝ, n, p))))
+  rw [binomial_eq_sum_dirac, lintegral_finsetSum_measure]
+  simp only [lintegral_smul_measure, lintegral_dirac, smul_eq_mul]
+  rw [← ENNReal.ofReal_natCast n, ← ENNReal.ofReal_mul hp, ← hreal,
+    ENNReal.ofReal_sum_of_nonneg fun k _ ↦ by positivity]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [eq_comm, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_natCast]
 
 /-- A finite sum of independent Bernoulli variables with common success probability `p` has the
 native binomial law, with as many trials as the index type has elements. -/

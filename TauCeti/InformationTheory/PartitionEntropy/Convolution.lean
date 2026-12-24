@@ -22,13 +22,17 @@ for the Shannon entropy of a probability measure in natural units, with `H(0) = 
   subadditivity along convolution powers of a probability measure or the zero measure.
   For a probability measure this says that the entropy of the position of a random walk
   started at the identity is subadditive in time, even when the step entropy is infinite.
+* `MeasureTheory.Measure.countablePartitionEntropy_mconvolutionPower_mul_le` iterates it:
+  `H(μ^{*(q m)}) ≤ q H(μ^{*m})`.
 * `MeasureTheory.Measure.countablePartitionEntropy_le_countablePartitionEntropy_mconv_left`
   gives `H(ν) ≤ H(μ ∗ₘ ν)` on a left-cancellative monoid, for a probability measure `μ` and
   a probability measure or zero `ν`: `μ ∗ₘ ν` is the mixture over `g ∼ μ` of the left
   translates of `ν`, each of entropy `H(ν)`, and entropy is concave.
 * `MeasureTheory.Measure.monotone_countablePartitionEntropy_mconvolutionPower` deduces that
   the entropies of the convolution powers of a probability measure or the zero measure are
-  nondecreasing.
+  nondecreasing. With the previous bound this gives
+  `H(μ^{*k}) ≤ (k / m + 1) H(μ^{*m})` for `m ≥ 1`
+  (`MeasureTheory.Measure.countablePartitionEntropy_mconvolutionPower_le_div_add_one_mul`).
 
 These bounds also hold for additive convolution on countable discrete additive monoids.
 For walks on groups, subadditivity and monotonicity underlie the limit formula for Avez
@@ -45,7 +49,7 @@ entropy, the second one taking care of steps of infinite entropy.
 public section
 
 open TauCeti ProbabilityTheory
-open scoped MeasureTheory
+open scoped MeasureTheory ENNReal
 
 namespace MeasureTheory.Measure
 
@@ -90,6 +94,21 @@ theorem countablePartitionEntropy_mconvolutionPower_add_le (μ : Measure M)
   rw [mconvolutionPower_add]
   exact countablePartitionEntropy_mconv_le_add _ _
 
+/-- On a countable discrete monoid, the entropy of the convolution power of order `q m` of a
+probability measure or the zero measure is at most `q` times that of order `m`. -/
+@[to_additive countablePartitionEntropy_convolutionPower_mul_le
+  /-- On a countable discrete additive monoid, the entropy of the convolution power of order
+  `q m` of a probability measure or the zero measure is at most `q` times that of order `m`. -/]
+theorem countablePartitionEntropy_mconvolutionPower_mul_le (μ : Measure M)
+    [IsZeroOrProbabilityMeasure μ] (q m : ℕ) :
+    countablePartitionEntropy (μ.mconvolutionPower (q * m)) id ≤
+      q * countablePartitionEntropy (μ.mconvolutionPower m) id := by
+  induction q with
+  | zero => simp [countablePartitionEntropy_dirac]
+  | succ q ih =>
+    rw [add_mul, one_mul, Nat.cast_succ, add_mul, one_mul]
+    exact (countablePartitionEntropy_mconvolutionPower_add_le μ _ _).trans (by gcongr)
+
 /-- On a countable discrete left-cancellative monoid, convolving on the left with a probability
 measure does not decrease entropy: `H(ν) ≤ H(μ ∗ₘ ν)` when `ν` is a probability measure or the
 zero measure. -/
@@ -131,5 +150,26 @@ theorem monotone_countablePartitionEntropy_mconvolutionPower [IsLeftCancelMul M]
   refine monotone_nat_of_le_succ fun n ↦ ?_
   rw [mconvolutionPower_succ']
   exact countablePartitionEntropy_le_countablePartitionEntropy_mconv_left _ _
+
+/-- On a countable discrete left-cancellative monoid, the entropy of every convolution power of a
+probability measure or the zero measure is controlled by that of a fixed positive order `m`:
+`H(μ^{*k}) ≤ (k / m + 1) H(μ^{*m})`. -/
+@[to_additive countablePartitionEntropy_convolutionPower_le_div_add_one_mul
+  /-- On a countable discrete left-cancellative additive monoid, the entropy of every convolution
+  power of a probability measure or the zero measure is controlled by that of a fixed positive
+  order `m`: `H(μ^{*k}) ≤ (k / m + 1) H(μ^{*m})`. -/]
+theorem countablePartitionEntropy_mconvolutionPower_le_div_add_one_mul [IsLeftCancelMul M]
+    (μ : Measure M) [IsZeroOrProbabilityMeasure μ] {m : ℕ} (hm : 0 < m) (k : ℕ) :
+    countablePartitionEntropy (μ.mconvolutionPower k) id ≤
+      ((k : ℝ≥0∞) / m + 1) * countablePartitionEntropy (μ.mconvolutionPower m) id := by
+  -- `k ≤ (k / m + 1) m`, and the entropies are nondecreasing and subadditive.
+  have hmono := monotone_countablePartitionEntropy_mconvolutionPower μ
+    (Nat.lt_div_mul_add (a := k) hm).le
+  rw [← Nat.succ_mul] at hmono
+  refine hmono.trans <| (countablePartitionEntropy_mconvolutionPower_mul_le μ _ m).trans ?_
+  push_cast
+  gcongr
+  rw [ENNReal.le_div_iff_mul_le (by simp [hm.ne']) (by simp)]
+  exact_mod_cast Nat.div_mul_le_self k m
 
 end MeasureTheory.Measure

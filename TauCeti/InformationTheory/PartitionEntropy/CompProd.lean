@@ -12,7 +12,11 @@ public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 # Entropy after one kernel step
 
 The entropy of the joint law of a countable state and an outcome sampled by a Markov kernel
-is the state entropy plus the average entropy of the kernel.
+is the state entropy plus the average entropy of the kernel. Forgetting the state, the entropy
+of the mixture `κ ∘ₘ μ` of the laws `κ x` is at most the entropy of `μ` plus the average entropy
+of the kernel; together with the concavity bound
+`TauCeti.lintegral_countablePartitionEntropy_le_countablePartitionEntropy_comp`, this pins the
+entropy of a mixture down to within the entropy of the mixing law.
 -/
 
 public section
@@ -58,5 +62,18 @@ theorem countablePartitionEntropy_id_compProd [Countable α] [Countable β]
   simp only [measureReal_def, preimage_id]
   rw [cond_apply (measurable_fst (measurableSet_singleton _)), hm, hset, hmass,
     ← mul_assoc, ENNReal.inv_mul_cancel hx (measure_ne_top _ _), one_mul]
+
+/-- **Entropy of a mixture.** The entropy of the mixture `κ ∘ₘ μ` of the laws `κ x` is at most
+the entropy of the mixing law `μ` plus the average entropy of the kernel. -/
+theorem countablePartitionEntropy_comp_le_add_lintegral [Countable α] [Countable β]
+    (μ : Measure α) [IsProbabilityMeasure μ] (κ : Kernel α β) [IsMarkovKernel κ] :
+    countablePartitionEntropy (κ ∘ₘ μ) id ≤
+      countablePartitionEntropy μ id + ∫⁻ x, countablePartitionEntropy (κ x) id ∂μ := by
+  -- The mixture is the second marginal of `μ ⊗ₘ κ`, and a coordinate has at most the entropy of
+  -- the pair.
+  rw [← countablePartitionEntropy_id_compProd, ← Measure.snd_compProd, Measure.snd,
+    ← countablePartitionEntropy_comp_of_measurePreserving
+      (measurable_snd.measurePreserving _) measurable_id]
+  exact countablePartitionEntropy_comp_le (μ := μ ⊗ₘ κ) id Prod.snd
 
 end TauCeti
