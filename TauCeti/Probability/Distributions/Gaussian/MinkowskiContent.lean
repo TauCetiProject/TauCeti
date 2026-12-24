@@ -11,15 +11,17 @@ import TauCeti.Analysis.Convex.Deriv
 import TauCeti.Analysis.Normed.Module.Convex
 import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Thickening
 import TauCeti.Probability.Distributions.Gaussian.PrekopaLeindler
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Existence of outer Gaussian Minkowski content
 
-For a closed convex set containing a ball about the origin, the mass of its closed
+For a convex set containing a ball about the origin, the mass of its closed
 neighborhood has a finite right derivative at radius zero. This supplies a well-defined
-outer Gaussian Minkowski content without requiring smoothness or boundedness of the set.
-The content is nonnegative, and each such ball radius times the content is bounded by the
-derivative of the mass under dilation.
+outer Gaussian Minkowski content without requiring closedness, smoothness or boundedness of
+the set. The content is nonnegative by `MonotoneOn.derivWithin_nonneg`, and each such ball
+radius times the content is bounded by the derivative of the mass under dilation by
+`Convex.mul_le_integral_of_hasDerivWithinAt_stdGaussian_cthickening`.
 
 Log-concavity of neighborhood mass makes its logarithmic secant slopes monotone.
 The dilation comparison bounds these slopes from above, giving a finite limit.
@@ -38,11 +40,16 @@ open scoped Pointwise
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {C : Set E} {w : ℝ}
 
-/-- The standard Gaussian mass of the closed neighborhoods of a closed convex set containing
+/-- The standard Gaussian mass of the closed neighborhoods of a convex set containing
 a ball about the origin has a finite right derivative at radius zero. -/
 theorem Convex.differentiableWithinAt_measureReal_stdGaussian_cthickening
-    (hC : Convex ℝ C) (hclosed : IsClosed C) (hw : 0 < w) (hball : ball (0 : E) w ⊆ C) :
+    (hC : Convex ℝ C) (hw : 0 < w) (hball : ball (0 : E) w ⊆ C) :
     DifferentiableWithinAt ℝ (fun r ↦ (stdGaussian E).real (Metric.cthickening r C)) (Ici 0) 0 := by
+  simp_rw [← cthickening_closure (s := C)]
+  have hclosed : IsClosed (closure C) := isClosed_closure
+  replace hball := hball.trans subset_closure
+  replace hC := hC.closure
+  generalize closure C = C at hC hclosed hball ⊢
   have hne : C.Nonempty := ⟨0, hball (mem_ball_self hw)⟩
   have hpos : 0 < stdGaussian E C :=
     (measure_ball_pos (stdGaussian E) (0 : E) hw).trans_le (measure_mono hball)
@@ -50,7 +57,7 @@ theorem Convex.differentiableWithinAt_measureReal_stdGaussian_cthickening
     ENNReal.toReal_pos hpos.ne' (measure_ne_top _ _)
   have heq (r : ℝ) (hr : 0 ≤ r) : Metric.cthickening r C = {x | infDist x C ≤ r} := by
     ext x
-    exact ENNReal.le_ofReal_iff_toReal_le (infEDist_ne_top hne) hr
+    exact TauCeti.mem_cthickening_iff_infDist_le hne hr
   have hzero : {x | infDist x C ≤ 0} = C := by
     rw [← heq 0 le_rfl, cthickening_zero, hclosed.closure_eq]
   have hc := hC.concaveOn_log_measureReal_infDist
@@ -76,18 +83,3 @@ theorem Convex.differentiableWithinAt_measureReal_stdGaussian_cthickening
   apply hf.exp.congr_of_eventuallyEq_of_mem _ (by simp)
   filter_upwards [self_mem_nhdsWithin] with r (hr : 0 ≤ r)
   rw [← heq r hr, Real.exp_log (hm r)]
-
-/-- The outer Gaussian Minkowski content of a closed convex set containing a centered ball
-exists, is nonnegative, and is bounded by its dilation derivative divided by the ball radius. -/
-theorem Convex.exists_hasDerivWithinAt_measureReal_stdGaussian_cthickening
-    (hC : Convex ℝ C) (hclosed : IsClosed C) (hw : 0 < w) (hball : ball (0 : E) w ⊆ C) :
-    ∃ D : ℝ, HasDerivWithinAt (fun r ↦ (stdGaussian E).real (Metric.cthickening r C)) D (Ici 0) 0 ∧
-      0 ≤ D ∧ w * D ≤ ∫ y in C, ((Module.finrank ℝ E : ℝ) - ‖y‖ ^ 2) ∂stdGaussian E := by
-  have hd := (hC.differentiableWithinAt_measureReal_stdGaussian_cthickening
-    hclosed hw hball).hasDerivWithinAt
-  refine ⟨_, hd, ?_, hC.mul_le_integral_of_hasDerivWithinAt_stdGaussian_cthickening hw hball hd⟩
-  apply ge_of_tendsto ((hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi).1
-    (hasDerivWithinAt_Ioi_iff_Ici.2 hd))
-  filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
-  simp only [slope_def_field, sub_zero, cthickening_zero, hclosed.closure_eq]
-  exact div_nonneg (sub_nonneg.2 (measureReal_mono (self_subset_cthickening C))) hr.le

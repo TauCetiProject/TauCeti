@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Convex.Distance
 public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
-import Mathlib.Analysis.SpecialFunctions.Log.Monotone
 
 /-!
 # Log-concavity of the masses of parallel sets

@@ -42,4 +42,4 @@ theorem Convex.convexOn_infDist {E : Type*} [SeminormedAddCommGroup E] [NormedSp
     _ ≤ a * (infDist x s + ε) + b * (infDist y s + ε) := by gcongr
     _ = a • infDist x s + b • infDist y s + ε := by
       simp only [smul_eq_mul]
-      nlinarith
+      linear_combination ε * hab
