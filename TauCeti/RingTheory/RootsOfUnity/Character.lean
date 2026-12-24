@@ -21,6 +21,8 @@ The main case is the character `ζ ↦ e(r)` with values in the circle, for `r �
 
 ## Main declarations
 
+* `IsPrimitiveRoot.rootsOfUnity_monoidHom_ext`: a homomorphism on `μ_k` is determined by its value
+  at `ζ`.
 * `IsPrimitiveRoot.rootsOfUnityLift`: the continuous homomorphism on `μ_k` with `ζ ↦ a`.
 * `IsPrimitiveRoot.eq_rootsOfUnityLift`: it is the only one with this value.
 * `IsPrimitiveRoot.rootsOfUnityExpCircle`: the character of `μ_k` with `ζ ↦ e(r)`.
@@ -44,6 +46,17 @@ theorem discreteTopology_rootsOfUnity (h : IsPrimitiveRoot ζ k) :
     DiscreteTopology (rootsOfUnity k M) :=
   have := (coe_submonoidClass_iff.2 h).finite_rootsOfUnity_of_isCyclic
   inferInstance
+
+omit [TopologicalSpace M] [T2Space M] in
+/-- **A homomorphism on a cyclic `μ_k` is determined by its value at a primitive root.** This
+applies to monoid homomorphisms and to continuous ones. -/
+theorem rootsOfUnity_monoidHom_ext {A F : Type*} [Monoid A] [FunLike F (rootsOfUnity k M) A]
+    [MonoidHomClass F (rootsOfUnity k M) A] (h : IsPrimitiveRoot ζ k) {f g : F} (hfg : f ζ = g ζ) :
+    f = g :=
+  have := (coe_submonoidClass_iff.2 h).finite_rootsOfUnity_of_isCyclic
+  DFunLike.ext _ _ fun u ↦ by
+    obtain ⟨i, rfl⟩ := mem_powers_iff_mem_zpowers.2 (h.mem_zpowers_rootsOfUnity u)
+    exact (map_pow f ζ i).trans ((congrArg (· ^ i) hfg).trans (map_pow g ζ i).symm)
 
 section Lift
 
@@ -69,9 +82,7 @@ theorem rootsOfUnityLift_apply_self (h : IsPrimitiveRoot ζ k) (ha : a ^ k = 1) 
 /-- A continuous homomorphism on `μ_k` with the value `a` at `ζ` is `rootsOfUnityLift`. -/
 theorem eq_rootsOfUnityLift (h : IsPrimitiveRoot ζ k) (ha : a ^ k = 1)
     {f : rootsOfUnity k M →ₜ* A} (hf : f ζ = a) : f = h.rootsOfUnityLift ha :=
-  ContinuousMonoidHom.toMonoidHom_injective <|
-    (MonoidHom.eq_iff_eq_on_generator h.mem_zpowers_rootsOfUnity f.toMonoidHom
-      (h.rootsOfUnityLift ha).toMonoidHom).2 (hf.trans (h.rootsOfUnityLift_apply_self ha).symm)
+  h.rootsOfUnity_monoidHom_ext (hf.trans (h.rootsOfUnityLift_apply_self ha).symm)
 
 end Lift
 
@@ -79,31 +90,24 @@ section ExpCircle
 
 variable {r : AddCircle (1 : ℚ)}
 
-omit [NeZero k] in
-/-- If `k • r = 0`, then `e(r)` is a `k`-th root of unity in the circle. -/
-private theorem expCirclePoint_pow_eq_one (hr : k • r = 0) : expCirclePoint r ^ k = 1 :=
-  Circle.ext <| by
-    rw [Circle.coe_pow, coe_expCirclePoint, ← AddChar.map_nsmul_eq_pow, hr,
-      AddChar.map_zero_eq_one, Circle.coe_one]
-
 /-- The continuous character of `μ_k` that sends the primitive `k`-th root of unity `ζ` to `e(r)`,
 for `r ∈ ℚ/ℤ` with `k • r = 0`. Its value at `ζ` is given by
 `IsPrimitiveRoot.coe_rootsOfUnityExpCircle_apply_self`. -/
 noncomputable def rootsOfUnityExpCircle (h : IsPrimitiveRoot ζ k) (hr : k • r = 0) :
     rootsOfUnity k M →ₜ* Circle :=
-  h.rootsOfUnityLift (expCirclePoint_pow_eq_one hr)
+  h.rootsOfUnityLift (expCircleToCircle_pow_eq_one hr)
 
 /-- The value of `rootsOfUnityExpCircle` at the chosen primitive root is `e(r)`. -/
 @[simp]
 theorem coe_rootsOfUnityExpCircle_apply_self (h : IsPrimitiveRoot ζ k) (hr : k • r = 0) :
     (h.rootsOfUnityExpCircle hr ζ : ℂ) = expCircle r := by
-  rw [rootsOfUnityExpCircle, rootsOfUnityLift_apply_self, coe_expCirclePoint]
+  rw [rootsOfUnityExpCircle, rootsOfUnityLift_apply_self, coe_expCircleToCircle]
 
 /-- A continuous character of `μ_k` whose value at `ζ` is `e(r)` is `rootsOfUnityExpCircle`. -/
 theorem eq_rootsOfUnityExpCircle (h : IsPrimitiveRoot ζ k) (hr : k • r = 0)
     {f : rootsOfUnity k M →ₜ* Circle} (hf : (f ζ : ℂ) = expCircle r) :
     f = h.rootsOfUnityExpCircle hr :=
-  h.eq_rootsOfUnityLift _ (Circle.ext (hf.trans (coe_expCirclePoint r).symm))
+  h.eq_rootsOfUnityLift _ (Circle.ext (hf.trans (coe_expCircleToCircle r).symm))
 
 end ExpCircle
 

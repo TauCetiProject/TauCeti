@@ -40,8 +40,8 @@ For `K = ℚ`, `n = 2` and the class `b` of the Hamilton quaternions, the invari
   the local components of `ζ`.
 * `TauCeti.ClassFieldTheory.existsUnique_rootsOfUnity_continuousMonoidHom_eq_expCircle`: `ω` is the
   only continuous character with these values.
-* `TauCeti.ClassFieldTheory.brauerRootsOfUnityCharacter_eq_one_of_mem_principalSubgroup`: `ω` is
-  trivial on the principal ideles.
+* `TauCeti.ClassFieldTheory.brauerRootsOfUnityCharacter_apply_eq_one_of_mem_principalSubgroup`: `ω`
+  is trivial on the principal ideles.
 * `TauCeti.ClassFieldTheory.brauerRootsOfUnityCharacter_apply_ofCompletion_eq_one_of_isComplex`: `ω`
   is trivial at the complex places.
 
@@ -93,11 +93,9 @@ private theorem coe_finiteCharacter (hζ : IsPrimitiveRoot ζ n) (hb : n • b =
 private theorem finiteCharacter_eq_one (hζ : IsPrimitiveRoot ζ n) (hb : n • b = 0)
     {v : HeightOneSpectrum (𝓞 K)} (hv : v ∉ brauerSupport K b)
     (u : rootsOfUnity n (v.adicCompletion K)) : finiteCharacter hζ hb v u = 1 := by
-  refine DFunLike.congr_fun ((MonoidHom.eq_iff_eq_on_generator
-    (hζ.restrictRootsOfUnity (f := algebraMap K (v.adicCompletion K))
-      (algebraMap K (v.adicCompletion K)).injective).mem_zpowers_rootsOfUnity
-    (finiteCharacter hζ hb v).toMonoidHom 1).2
-      (Circle.coe_eq_one.1 ?_)) u
+  refine DFunLike.congr_fun ((hζ.restrictRootsOfUnity (f := algebraMap K (v.adicCompletion K))
+    (algebraMap K (v.adicCompletion K)).injective).rootsOfUnity_monoidHom_ext
+      (f := (finiteCharacter hζ hb v).toMonoidHom) (g := 1) (Circle.coe_eq_one.1 ?_)) u
   refine (coe_finiteCharacter hζ hb v).trans ?_
   rw [finiteInvAt_eq_zero_of_notMem_brauerSupport K hv, AddChar.map_zero_eq_one]
 
@@ -144,9 +142,9 @@ theorem coe_brauerRootsOfUnityCharacter_apply_ofAdicCompletion (hζ : IsPrimitiv
 
 /-- The character attached to `b` is trivial on `μ_n(K_v)` for every finite place `v` outside the
 support of `b`. -/
-theorem brauerRootsOfUnityCharacter_apply_ofAdicCompletion_eq_one (hζ : IsPrimitiveRoot ζ n)
-    (hb : n • b = 0) {v : HeightOneSpectrum (𝓞 K)} (hv : v ∉ brauerSupport K b)
-    (u : rootsOfUnity n (v.adicCompletion K)) :
+theorem brauerRootsOfUnityCharacter_apply_ofAdicCompletion_eq_one_of_notMem_brauerSupport
+    (hζ : IsPrimitiveRoot ζ n) (hb : n • b = 0) {v : HeightOneSpectrum (𝓞 K)}
+    (hv : v ∉ brauerSupport K b) (u : rootsOfUnity n (v.adicCompletion K)) :
     brauerRootsOfUnityCharacter hζ hb
       (restrictRootsOfUnity (AdeleRing.ofAdicCompletion (𝓞 K) K v) n u) = 1 := by
   rw [brauerRootsOfUnityCharacter,
@@ -167,20 +165,17 @@ theorem eq_brauerRootsOfUnityCharacter (hζ : IsPrimitiveRoot ζ n) (hb : n • 
     ω = brauerRootsOfUnityCharacter hζ hb := by
   refine IdeleGroup.rootsOfUnity_continuousMonoidHom_ext (fun w u ↦ ?_) fun v u ↦ ?_
   · let ρ := restrictRootsOfUnity (AdeleRing.ofCompletion (𝓞 K) K w) n
-    exact DFunLike.congr_fun ((MonoidHom.eq_iff_eq_on_generator
-      (hζ.restrictRootsOfUnity (f := algebraMap K w.Completion)
-        (algebraMap K w.Completion).injective).mem_zpowers_rootsOfUnity (ω.toMonoidHom.comp ρ)
-      ((brauerRootsOfUnityCharacter hζ hb).toMonoidHom.comp ρ)).2
-        (Circle.ext ((hinf w).trans
-          (coe_brauerRootsOfUnityCharacter_apply_ofCompletion hζ hb w).symm))) u
+    exact DFunLike.congr_fun ((hζ.restrictRootsOfUnity (f := algebraMap K w.Completion)
+      (algebraMap K w.Completion).injective).rootsOfUnity_monoidHom_ext
+        (f := ω.toMonoidHom.comp ρ) (g := (brauerRootsOfUnityCharacter hζ hb).toMonoidHom.comp ρ)
+        (Circle.ext ((hinf w).trans (
+          coe_brauerRootsOfUnityCharacter_apply_ofCompletion hζ hb w).symm))) u
   · let ρ := restrictRootsOfUnity (AdeleRing.ofAdicCompletion (𝓞 K) K v) n
-    exact DFunLike.congr_fun ((MonoidHom.eq_iff_eq_on_generator
-      (hζ.restrictRootsOfUnity (f := algebraMap K (v.adicCompletion K))
-        (algebraMap K (v.adicCompletion K)).injective).mem_zpowers_rootsOfUnity (ω.toMonoidHom.comp
-          ρ)
-      ((brauerRootsOfUnityCharacter hζ hb).toMonoidHom.comp ρ)).2
-        (Circle.ext ((hfin v).trans
-          (coe_brauerRootsOfUnityCharacter_apply_ofAdicCompletion hζ hb v).symm))) u
+    exact DFunLike.congr_fun ((hζ.restrictRootsOfUnity (f := algebraMap K (v.adicCompletion K))
+      (algebraMap K (v.adicCompletion K)).injective).rootsOfUnity_monoidHom_ext
+        (f := ω.toMonoidHom.comp ρ) (g := (brauerRootsOfUnityCharacter hζ hb).toMonoidHom.comp ρ)
+        (Circle.ext ((hfin v).trans (
+          coe_brauerRootsOfUnityCharacter_apply_ofAdicCompletion hζ hb v).symm))) u
 
 /-- There is exactly one continuous character `ω` of the group `μ_n(𝔸_K)` of `n`-torsion ideles with
 the value `e(inv_v b)` at the idele that is `ζ` at `v` and `1` elsewhere, for every infinite and
@@ -202,7 +197,7 @@ theorem existsUnique_rootsOfUnity_continuousMonoidHom_eq_expCircle (hζ : IsPrim
 
 /-- **The character attached to a Brauer class is trivial on the principal ideles**, because the
 local invariants of `b` have the sum zero. -/
-theorem brauerRootsOfUnityCharacter_eq_one_of_mem_principalSubgroup (hζ : IsPrimitiveRoot ζ n)
+theorem brauerRootsOfUnityCharacter_apply_eq_one_of_mem_principalSubgroup (hζ : IsPrimitiveRoot ζ n)
     (hb : n • b = 0) {ξ : rootsOfUnity n 𝔸[K]}
     (hξ : (ξ : IdeleGroup (𝓞 K) K) ∈ IdeleGroup.principalSubgroup (𝓞 K) K) :
     brauerRootsOfUnityCharacter hζ hb ξ = 1 := by
@@ -213,8 +208,8 @@ theorem brauerRootsOfUnityCharacter_eq_one_of_mem_principalSubgroup (hζ : IsPri
   have hζω : (brauerRootsOfUnityCharacter hζ hb
       (restrictRootsOfUnity (algebraMap K 𝔸[K]) n ζ) : ℂ) = 1 := by
     rw [IdeleGroup.rootsOfUnity_continuousMonoidHom_apply_algebraMap _
-      (fun _ ↦ brauerRootsOfUnityCharacter_apply_ofAdicCompletion_eq_one hζ hb) ζ, Circle.coe_mul,
-      Circle.coe_prod, Circle.coe_prod]
+      (fun _ ↦ brauerRootsOfUnityCharacter_apply_ofAdicCompletion_eq_one_of_notMem_brauerSupport
+        hζ hb) ζ, Circle.coe_mul, Circle.coe_prod, Circle.coe_prod]
     simp only [coe_brauerRootsOfUnityCharacter_apply_ofCompletion,
       coe_brauerRootsOfUnityCharacter_apply_ofAdicCompletion]
     rw [← AddChar.map_sum_eq_prod, ← AddChar.map_sum_eq_prod, ← AddChar.map_add_eq_mul, hsum,
@@ -226,10 +221,9 @@ theorem brauerRootsOfUnityCharacter_eq_one_of_mem_principalSubgroup (hζ : IsPri
       exact (mem_rootsOfUnity n _).1 ξ.property
   obtain rfl : restrictRootsOfUnity (algebraMap K 𝔸[K]) n ⟨x, hxn⟩ = ξ :=
     Subtype.ext ((IdeleGroup.coe_restrictRootsOfUnity_algebraMap _).trans hx)
-  exact DFunLike.congr_fun ((MonoidHom.eq_iff_eq_on_generator hζ.mem_zpowers_rootsOfUnity
-    ((brauerRootsOfUnityCharacter hζ hb).toMonoidHom.comp
-      (restrictRootsOfUnity (algebraMap K 𝔸[K]) n)) 1).2
-      (Circle.coe_eq_one.1 hζω)) ⟨x, hxn⟩
+  exact DFunLike.congr_fun (hζ.rootsOfUnity_monoidHom_ext
+    (f := (brauerRootsOfUnityCharacter hζ hb).toMonoidHom.comp
+      (restrictRootsOfUnity (algebraMap K 𝔸[K]) n)) (g := 1) (Circle.coe_eq_one.1 hζω)) ⟨x, hxn⟩
 
 /-- **The character attached to a Brauer class is trivial at the complex places**: for a complex
 place `w` it is trivial on `μ_n(K_w)`, because `inv_w b = 0`. -/
@@ -238,11 +232,10 @@ theorem brauerRootsOfUnityCharacter_apply_ofCompletion_eq_one_of_isComplex
     (u : rootsOfUnity n w.Completion) :
     brauerRootsOfUnityCharacter hζ hb
       (restrictRootsOfUnity (AdeleRing.ofCompletion (𝓞 K) K w) n u) = 1 := by
-  refine DFunLike.congr_fun ((MonoidHom.eq_iff_eq_on_generator
-    (hζ.restrictRootsOfUnity (f := algebraMap K w.Completion)
-      (algebraMap K w.Completion).injective).mem_zpowers_rootsOfUnity
-    ((brauerRootsOfUnityCharacter hζ hb).toMonoidHom.comp
-      (restrictRootsOfUnity (AdeleRing.ofCompletion (𝓞 K) K w) n)) 1).2
+  refine DFunLike.congr_fun ((hζ.restrictRootsOfUnity (f := algebraMap K w.Completion)
+    (algebraMap K w.Completion).injective).rootsOfUnity_monoidHom_ext
+      (f := (brauerRootsOfUnityCharacter hζ hb).toMonoidHom.comp
+        (restrictRootsOfUnity (AdeleRing.ofCompletion (𝓞 K) K w) n)) (g := 1)
       (Circle.coe_eq_one.1 ?_)) u
   refine (coe_brauerRootsOfUnityCharacter_apply_ofCompletion hζ hb w).trans ?_
   rw [infiniteInvAt_eq_zero_of_isComplex K w hw, AddChar.map_zero_eq_one]

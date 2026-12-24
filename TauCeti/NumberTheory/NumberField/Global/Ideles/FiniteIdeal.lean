@@ -38,8 +38,6 @@ for `T` stable under the Galois group.
 * `NumberField.IdeleGroup.mem_principalSubgroup_iff_exists_mem_unit`: `Kˣ ∩ I_{K,T} = U_T`.
 * `NumberField.IdeleClassGroup.exists_valued_ideleFiniteCoord_eq_one_and_mk_eq`: every idele class
   is the class of an element of `I_{K,T}`.
-* `NumberField.IdeleGroup.mem_of_forall_ofCompletion_mem_of_forall_ofAdicCompletion_mem`: a closed
-  subgroup of the idele group contains an idele if it contains the local components of the idele.
 
 ## References
 
@@ -91,36 +89,6 @@ theorem toFiniteIdele_ofAdicCompletion (v : HeightOneSpectrum R) (u : (v.adicCom
       unitsOfAdicCompletion K v u :=
   Units.ext (by
     simp only [coe_toFiniteIdele, val_ofAdicCompletion_apply, coe_unitsOfAdicCompletion_apply])
-
-/-- The idele concentrated at a finite place `v` is the finite idele concentrated at `v`,
-extended by `1` at the infinite places. -/
-theorem _root_.IsDedekindDomain.HeightOneSpectrum.ofAdicCompletion_eq_ofFiniteIdele
-    (v : HeightOneSpectrum R) (u : (v.adicCompletion K)ˣ) :
-    IdeleGroup.ofAdicCompletion R K v u = ofFiniteIdele R K (unitsOfAdicCompletion K v u) :=
-  Units.ext (by
-    rw [val_ofAdicCompletion_apply, coe_ofFiniteIdele, coe_unitsOfAdicCompletion_apply])
-
-/-- A closed subgroup of the idele group contains an idele if it contains the local components of
-that idele, each extended by `1` at the other places. -/
-theorem mem_of_forall_ofCompletion_mem_of_forall_ofAdicCompletion_mem [NumberField K]
-    {U : Subgroup (IdeleGroup R K)} (hU : IsClosed (U : Set (IdeleGroup R K))) {x : IdeleGroup R K}
-    (hinf : ∀ w : InfinitePlace K, ofCompletion R K w (w.ideleInfiniteCoord x) ∈ U)
-    (hfin : ∀ v : HeightOneSpectrum R, ofAdicCompletion R K v (v.ideleFiniteCoord x) ∈ U) :
-    x ∈ U := by
-  classical
-  rw [← prod_ofCompletion_mul_ofFiniteIdele x]
-  refine U.mul_mem (U.prod_mem fun w _ ↦ hinf w) ?_
-  refine Subgroup.mem_comap.1 <|
-    FiniteAdeleRing.mem_of_forall_unitsOfAdicCompletion_unitsProj_mem
-      (U := U.comap (ofFiniteIdele R K)) (x := toFiniteIdele R K x)
-      (hU.preimage (continuous_ofFiniteIdele R K)) fun v ↦ ?_
-  have h : FiniteAdeleRing.unitsProj K v (toFiniteIdele R K x) = v.ideleFiniteCoord x :=
-    Units.ext (by
-      rw [FiniteAdeleRing.coe_unitsProj_apply, coe_toFiniteIdele,
-        HeightOneSpectrum.coe_ideleFiniteCoord])
-  rw [h]
-  exact Subgroup.mem_comap.2
-    ((congrArg (· ∈ U) (v.ofAdicCompletion_eq_ofFiniteIdele _)).mp (hfin v))
 
 end NumberField.IdeleGroup
 

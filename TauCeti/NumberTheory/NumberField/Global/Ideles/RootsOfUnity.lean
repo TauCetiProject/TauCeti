@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
-import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 
 /-!
 # Characters of the idelic roots of unity from local characters
@@ -26,8 +25,10 @@ fraction field `K`.
 
 ## Main declarations
 
-* `NumberField.IdeleGroup.infiniteComponent`, `NumberField.IdeleGroup.finiteComponent`: the
-  components of an `n`-torsion idele.
+* `NumberField.IdeleGroup.rootsOfUnityInfiniteCoord`,
+  `NumberField.IdeleGroup.rootsOfUnityFiniteCoord`: the coordinates of an `n`-torsion idele. Their
+  values at ideles concentrated at one place and at principal ideles are given by lemmas such as
+  `NumberField.IdeleGroup.rootsOfUnityInfiniteCoord_restrictRootsOfUnity_ofCompletion_self`.
 * `NumberField.IdeleGroup.rootsOfUnityContinuousMonoidHomOfLocal_apply`: the value of the
   character with given local components at any `n`-torsion idele.
 * `NumberField.IdeleGroup.rootsOfUnity_continuousMonoidHom_ext`: a continuous character of
@@ -83,40 +84,123 @@ theorem coe_restrictRootsOfUnity_ofAdicCompletion {n : ℕ} (v : HeightOneSpectr
   Units.ext ((restrictRootsOfUnity_coe_apply _ _).trans (Units.coe_map _ _).symm)
 
 /-- The component of an `n`-torsion idele at an infinite place. -/
-noncomputable def infiniteComponent (n : ℕ) (w : InfinitePlace K) :
+noncomputable def rootsOfUnityInfiniteCoord (n : ℕ) (w : InfinitePlace K) :
     rootsOfUnity n 𝔸[R, K] →ₜ* rootsOfUnity n w.Completion where
-  toMonoidHom := ((w.ideleInfiniteCoord (R := R) (K := K)).comp
-    (rootsOfUnity n 𝔸[R, K]).subtype).codRestrict (rootsOfUnity n w.Completion) fun ζ ↦
-      (mem_rootsOfUnity n _).2 <| by
-        rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ← map_pow,
-          (mem_rootsOfUnity n _).1 ζ.property, map_one]
-  continuous_toFun :=
-    (w.continuous_ideleInfiniteCoord.comp continuous_subtypeVal).subtype_mk _
+  toMonoidHom := restrictRootsOfUnity
+    ((Pi.evalMonoidHom _ w).comp (MonoidHom.fst (InfiniteAdeleRing K) (FiniteAdeleRing R K))) n
+  continuous_toFun := continuous_induced_rng.2 <|
+    (w.continuous_ideleInfiniteCoord.comp continuous_subtypeVal).congr fun _ ↦
+      Units.ext (w.coe_ideleInfiniteCoord _)
 
 omit [NumberField K] in
 /-- The component at an infinite place is the coordinate of the idele. -/
 @[simp]
-theorem coe_infiniteComponent {n : ℕ} (w : InfinitePlace K) (ζ : rootsOfUnity n 𝔸[R, K]) :
-    (infiniteComponent n w ζ : w.Completionˣ) = w.ideleInfiniteCoord (ζ : IdeleGroup R K) :=
-  (rfl)
+theorem coe_rootsOfUnityInfiniteCoord {n : ℕ} (w : InfinitePlace K) (ζ : rootsOfUnity n 𝔸[R, K]) :
+    (rootsOfUnityInfiniteCoord n w ζ : w.Completionˣ) = w.ideleInfiniteCoord (ζ : IdeleGroup R K) :=
+  Units.ext (w.coe_ideleInfiniteCoord _).symm
 
 /-- The component of an `n`-torsion idele at a finite place. -/
-noncomputable def finiteComponent (n : ℕ) (v : HeightOneSpectrum R) :
+noncomputable def rootsOfUnityFiniteCoord (n : ℕ) (v : HeightOneSpectrum R) :
     rootsOfUnity n 𝔸[R, K] →ₜ* rootsOfUnity n (v.adicCompletion K) where
-  toMonoidHom := ((v.ideleFiniteCoord (K := K)).comp
-    (rootsOfUnity n 𝔸[R, K]).subtype).codRestrict (rootsOfUnity n (v.adicCompletion K)) fun ζ ↦
-      (mem_rootsOfUnity n _).2 <| by
-        rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ← map_pow,
-          (mem_rootsOfUnity n _).1 ζ.property, map_one]
-  continuous_toFun :=
-    (v.continuous_ideleFiniteCoord.comp continuous_subtypeVal).subtype_mk _
+  toMonoidHom := restrictRootsOfUnity ((RestrictedProduct.evalMonoidHom _ v).comp
+    (MonoidHom.snd (InfiniteAdeleRing K) (FiniteAdeleRing R K))) n
+  continuous_toFun := continuous_induced_rng.2 <|
+    (v.continuous_ideleFiniteCoord.comp continuous_subtypeVal).congr fun _ ↦
+      Units.ext (v.coe_ideleFiniteCoord _)
 
 omit [NumberField K] in
 /-- The component at a finite place is the coordinate of the idele. -/
 @[simp]
-theorem coe_finiteComponent {n : ℕ} (v : HeightOneSpectrum R) (ζ : rootsOfUnity n 𝔸[R, K]) :
-    (finiteComponent n v ζ : (v.adicCompletion K)ˣ) = v.ideleFiniteCoord (ζ : IdeleGroup R K) :=
-  (rfl)
+theorem coe_rootsOfUnityFiniteCoord {n : ℕ} (v : HeightOneSpectrum R) (ζ : rootsOfUnity n 𝔸[R, K]) :
+    (rootsOfUnityFiniteCoord n v ζ : (v.adicCompletion K)ˣ) =
+      v.ideleFiniteCoord (ζ : IdeleGroup R K) :=
+  Units.ext (v.coe_ideleFiniteCoord _).symm
+
+omit [NumberField K] in
+/-- The coordinate at `w` of a torsion idele concentrated at the infinite place `w`. -/
+@[simp]
+theorem rootsOfUnityInfiniteCoord_restrictRootsOfUnity_ofCompletion_self {n : ℕ}
+    (w : InfinitePlace K) (u : rootsOfUnity n w.Completion) :
+    rootsOfUnityInfiniteCoord n w (restrictRootsOfUnity (AdeleRing.ofCompletion R K w) n u) = u :=
+  Subtype.ext <| (coe_rootsOfUnityInfiniteCoord w _).trans <|
+    (congrArg w.ideleInfiniteCoord (coe_restrictRootsOfUnity_ofCompletion w u)).trans <|
+      w.ideleInfiniteCoord_ofCompletion_self _
+
+omit [NumberField K] in
+/-- The other infinite coordinates of a torsion idele concentrated at the infinite place `w`. -/
+@[simp]
+theorem rootsOfUnityInfiniteCoord_restrictRootsOfUnity_ofCompletion_of_ne {n : ℕ}
+    {w w' : InfinitePlace K} (h : w' ≠ w) (u : rootsOfUnity n w.Completion) :
+    rootsOfUnityInfiniteCoord n w' (restrictRootsOfUnity (AdeleRing.ofCompletion R K w) n u) = 1 :=
+  Subtype.ext <| (coe_rootsOfUnityInfiniteCoord w' _).trans <|
+    (congrArg w'.ideleInfiniteCoord (coe_restrictRootsOfUnity_ofCompletion w u)).trans <|
+      w'.ideleInfiniteCoord_ofCompletion_of_ne h _
+
+omit [NumberField K] in
+/-- The finite coordinates of a torsion idele concentrated at an infinite place. -/
+@[simp]
+theorem rootsOfUnityFiniteCoord_restrictRootsOfUnity_ofCompletion {n : ℕ}
+    (v : HeightOneSpectrum R) (w : InfinitePlace K) (u : rootsOfUnity n w.Completion) :
+    rootsOfUnityFiniteCoord n v (restrictRootsOfUnity (AdeleRing.ofCompletion R K w) n u) = 1 :=
+  Subtype.ext <| (coe_rootsOfUnityFiniteCoord v _).trans <|
+    (congrArg v.ideleFiniteCoord (coe_restrictRootsOfUnity_ofCompletion w u)).trans <|
+      v.ideleFiniteCoord_ofCompletion w _
+
+omit [NumberField K] in
+/-- The coordinate at `v` of a torsion idele concentrated at the finite place `v`. -/
+@[simp]
+theorem rootsOfUnityFiniteCoord_restrictRootsOfUnity_ofAdicCompletion_self {n : ℕ}
+    (v : HeightOneSpectrum R) (u : rootsOfUnity n (v.adicCompletion K)) :
+    rootsOfUnityFiniteCoord n v (restrictRootsOfUnity (AdeleRing.ofAdicCompletion R K v) n u) = u :=
+  Subtype.ext <| (coe_rootsOfUnityFiniteCoord v _).trans <|
+    (congrArg v.ideleFiniteCoord (coe_restrictRootsOfUnity_ofAdicCompletion v u)).trans <|
+      v.ideleFiniteCoord_ofAdicCompletion_self _
+
+omit [NumberField K] in
+/-- The other finite coordinates of a torsion idele concentrated at the finite place `v`. -/
+@[simp]
+theorem rootsOfUnityFiniteCoord_restrictRootsOfUnity_ofAdicCompletion_of_ne {n : ℕ}
+    {v v' : HeightOneSpectrum R} (h : v' ≠ v) (u : rootsOfUnity n (v.adicCompletion K)) :
+    rootsOfUnityFiniteCoord n v' (restrictRootsOfUnity (AdeleRing.ofAdicCompletion R K v) n u) =
+      1 :=
+  Subtype.ext <| (coe_rootsOfUnityFiniteCoord v' _).trans <|
+    (congrArg v'.ideleFiniteCoord (coe_restrictRootsOfUnity_ofAdicCompletion v u)).trans <|
+      v'.ideleFiniteCoord_ofAdicCompletion_of_ne h _
+
+omit [NumberField K] in
+/-- The infinite coordinates of a torsion idele concentrated at a finite place. -/
+@[simp]
+theorem rootsOfUnityInfiniteCoord_restrictRootsOfUnity_ofAdicCompletion {n : ℕ}
+    (w : InfinitePlace K) (v : HeightOneSpectrum R) (u : rootsOfUnity n (v.adicCompletion K)) :
+    rootsOfUnityInfiniteCoord n w (restrictRootsOfUnity (AdeleRing.ofAdicCompletion R K v) n u) =
+      1 :=
+  Subtype.ext <| (coe_rootsOfUnityInfiniteCoord w _).trans <|
+    (congrArg w.ideleInfiniteCoord (coe_restrictRootsOfUnity_ofAdicCompletion v u)).trans <|
+      w.ideleInfiniteCoord_ofAdicCompletion v _
+
+omit [NumberField K] in
+/-- The coordinate of a principal torsion idele at an infinite place. -/
+@[simp]
+theorem rootsOfUnityInfiniteCoord_restrictRootsOfUnity_algebraMap {n : ℕ} (w : InfinitePlace K)
+    (x : rootsOfUnity n K) :
+    rootsOfUnityInfiniteCoord n w (restrictRootsOfUnity (algebraMap K 𝔸[R, K]) n x) =
+      restrictRootsOfUnity (algebraMap K w.Completion) n x :=
+  Subtype.ext <| (coe_rootsOfUnityInfiniteCoord w _).trans <|
+    (congrArg w.ideleInfiniteCoord (coe_restrictRootsOfUnity_algebraMap x)).trans <|
+      (w.ideleInfiniteCoord_unitEmbedding (x : Kˣ)).trans <| Units.ext <| (Units.coe_map _ _).trans
+        (restrictRootsOfUnity_coe_apply (algebraMap K w.Completion) x).symm
+
+omit [NumberField K] in
+/-- The coordinate of a principal torsion idele at a finite place. -/
+@[simp]
+theorem rootsOfUnityFiniteCoord_restrictRootsOfUnity_algebraMap {n : ℕ} (v : HeightOneSpectrum R)
+    (x : rootsOfUnity n K) :
+    rootsOfUnityFiniteCoord n v (restrictRootsOfUnity (algebraMap K 𝔸[R, K]) n x) =
+      restrictRootsOfUnity (algebraMap K (v.adicCompletion K)) n x :=
+  Subtype.ext <| (coe_rootsOfUnityFiniteCoord v _).trans <|
+    (congrArg v.ideleFiniteCoord (coe_restrictRootsOfUnity_algebraMap x)).trans <|
+      (v.ideleFiniteCoord_unitEmbedding (x : Kˣ)).trans <| Units.ext <| (Units.coe_map _ _).trans
+        (restrictRootsOfUnity_coe_apply (algebraMap K (v.adicCompletion K)) x).symm
 
 /-- **Uniqueness.** Two continuous homomorphisms from the group `μ_n(𝔸_K)` of `n`-torsion ideles to
 a Hausdorff monoid are equal if they agree on `μ_n(K_v)` for every place `v`. -/
@@ -139,11 +223,12 @@ theorem rootsOfUnity_continuousMonoidHom_ext {A : Type*} [Monoid A] [Topological
   refine DFunLike.ext _ _ fun ζ ↦ ?_
   obtain ⟨ξ, hξ, h⟩ := mem_of_forall_ofCompletion_mem_of_forall_ofAdicCompletion_mem hmap
     (x := (ζ : IdeleGroup R K))
-    (fun w ↦ ⟨_, hinf w (infiniteComponent n w ζ), (coe_restrictRootsOfUnity_ofCompletion w _).trans
-      (congrArg (ofCompletion R K w) (coe_infiniteComponent w ζ))⟩)
-    (fun v ↦ ⟨_, hfin v (finiteComponent n v ζ), (coe_restrictRootsOfUnity_ofAdicCompletion v
-      _).trans
-      (congrArg (ofAdicCompletion R K v) (coe_finiteComponent v ζ))⟩)
+    (fun w ↦ ⟨_, hinf w (rootsOfUnityInfiniteCoord n w ζ),
+      (coe_restrictRootsOfUnity_ofCompletion w _).trans
+        (congrArg (ofCompletion R K w) (coe_rootsOfUnityInfiniteCoord w ζ))⟩)
+    (fun v ↦ ⟨_, hfin v (rootsOfUnityFiniteCoord n v ζ),
+      (coe_restrictRootsOfUnity_ofAdicCompletion v _).trans
+        (congrArg (ofAdicCompletion R K v) (coe_rootsOfUnityFiniteCoord v ζ))⟩)
   obtain rfl : ξ = ζ := Subtype.ext h
   exact hξ
 
@@ -156,16 +241,17 @@ places. -/
 private noncomputable def prodLocal (χ : ∀ w : InfinitePlace K, rootsOfUnity n w.Completion →ₜ* A)
     (ψ : ∀ v : HeightOneSpectrum R, rootsOfUnity n (v.adicCompletion K) →ₜ* A)
     (S : Finset (HeightOneSpectrum R)) : rootsOfUnity n 𝔸[R, K] →ₜ* A where
-  toFun ζ := (∏ w, χ w (infiniteComponent n w ζ)) * ∏ v ∈ S, ψ v (finiteComponent n v ζ)
+  toFun ζ := (∏ w, χ w (rootsOfUnityInfiniteCoord n w ζ)) *
+    ∏ v ∈ S, ψ v (rootsOfUnityFiniteCoord n v ζ)
   map_one' := by simp only [map_one, Finset.prod_const_one, mul_one]
   map_mul' ζ ξ := by
     simp only [map_mul, Finset.prod_mul_distrib]
     exact mul_mul_mul_comm _ _ _ _
   continuous_toFun :=
     (continuous_finsetProd _ fun w _ ↦
-      (map_continuous (χ w)).comp (map_continuous (infiniteComponent n w))).mul
+      (map_continuous (χ w)).comp (map_continuous (rootsOfUnityInfiniteCoord n w))).mul
     (continuous_finsetProd _ fun v _ ↦
-      (map_continuous (ψ v)).comp (map_continuous (finiteComponent n v)))
+      (map_continuous (ψ v)).comp (map_continuous (rootsOfUnityFiniteCoord n v)))
 
 variable (χ : ∀ w : InfinitePlace K, rootsOfUnity n w.Completion →ₜ* A)
   (ψ : ∀ v : HeightOneSpectrum R, rootsOfUnity n (v.adicCompletion K) →ₜ* A)
@@ -173,61 +259,32 @@ variable (χ : ∀ w : InfinitePlace K, rootsOfUnity n w.Completion →ₜ* A)
 
 /-- The value of `prodLocal` is the product of the local values. -/
 private theorem prodLocal_apply (ζ : rootsOfUnity n 𝔸[R, K]) : prodLocal χ ψ S ζ =
-    (∏ w, χ w (infiniteComponent n w ζ)) * ∏ v ∈ S, ψ v (finiteComponent n v ζ) := rfl
+    (∏ w, χ w (rootsOfUnityInfiniteCoord n w ζ)) *
+      ∏ v ∈ S, ψ v (rootsOfUnityFiniteCoord n v ζ) := rfl
 
 /-- The restriction of `prodLocal` to an infinite place is the given local character. -/
 private theorem prodLocal_ofCompletion (w : InfinitePlace K) (u : rootsOfUnity n w.Completion) :
     prodLocal χ ψ S (restrictRootsOfUnity (AdeleRing.ofCompletion R K w) n u) = χ w u := by
-  have h₁ : infiniteComponent n w (restrictRootsOfUnity (AdeleRing.ofCompletion R K w) n u) = u :=
-    Subtype.ext <|
-      (coe_infiniteComponent w _).trans <| (congrArg w.ideleInfiniteCoord
-        (coe_restrictRootsOfUnity_ofCompletion w u)).trans (w.ideleInfiniteCoord_ofCompletion_self
-          _)
-  have h₂ (w' : InfinitePlace K) (h : w' ≠ w) :
-      infiniteComponent n w' (restrictRootsOfUnity (AdeleRing.ofCompletion R K w) n u) = 1 :=
-    Subtype.ext <|
-      (coe_infiniteComponent w' _).trans <| (congrArg w'.ideleInfiniteCoord
-        (coe_restrictRootsOfUnity_ofCompletion w u)).trans (w'.ideleInfiniteCoord_ofCompletion_of_ne
-          h _)
-  have h₃ (v : HeightOneSpectrum R) :
-      finiteComponent n v (restrictRootsOfUnity (AdeleRing.ofCompletion R K w) n u) = 1 :=
-    Subtype.ext <|
-      (coe_finiteComponent v _).trans <| (congrArg v.ideleFiniteCoord
-        (coe_restrictRootsOfUnity_ofCompletion w u)).trans (v.ideleFiniteCoord_ofCompletion w _)
   rw [prodLocal_apply]
   refine (congrArg₂ (· * ·) (Finset.prod_eq_single_of_mem w (Finset.mem_univ w)
-    fun w' _ h ↦ by rw [h₂ w' h, map_one])
-    (Finset.prod_eq_one fun v _ ↦ by rw [h₃, map_one])).trans ?_
-  rw [h₁, mul_one]
+    fun w' _ h ↦ by
+      rw [rootsOfUnityInfiniteCoord_restrictRootsOfUnity_ofCompletion_of_ne h, map_one])
+    (Finset.prod_eq_one fun v _ ↦ by
+      rw [rootsOfUnityFiniteCoord_restrictRootsOfUnity_ofCompletion, map_one])).trans ?_
+  rw [rootsOfUnityInfiniteCoord_restrictRootsOfUnity_ofCompletion_self, mul_one]
 
 /-- The restriction of `prodLocal` to a finite place is the given local character, if that
 character is trivial outside `S`. -/
 private theorem prodLocal_ofAdicCompletion {v : HeightOneSpectrum R}
     (hv : v ∉ S → ∀ u, ψ v u = 1) (u : rootsOfUnity n (v.adicCompletion K)) :
     prodLocal χ ψ S (restrictRootsOfUnity (AdeleRing.ofAdicCompletion R K v) n u) = ψ v u := by
-  have h₁ : finiteComponent n v
-      (restrictRootsOfUnity (AdeleRing.ofAdicCompletion R K v) n u) = u :=
-    Subtype.ext <|
-      (coe_finiteComponent v _).trans <| (congrArg v.ideleFiniteCoord
-        (coe_restrictRootsOfUnity_ofAdicCompletion v u)).trans
-          (v.ideleFiniteCoord_ofAdicCompletion_self _)
-  have h₂ (v' : HeightOneSpectrum R) (h : v' ≠ v) : finiteComponent n v'
-      (restrictRootsOfUnity (AdeleRing.ofAdicCompletion R K v) n u) = 1 :=
-    Subtype.ext <|
-      (coe_finiteComponent v' _).trans <| (congrArg v'.ideleFiniteCoord
-        (coe_restrictRootsOfUnity_ofAdicCompletion v u)).trans
-        (v'.ideleFiniteCoord_ofAdicCompletion_of_ne h _)
-  have h₃ (w : InfinitePlace K) : infiniteComponent n w
-      (restrictRootsOfUnity (AdeleRing.ofAdicCompletion R K v) n u) = 1 :=
-    Subtype.ext <|
-      (coe_infiniteComponent w _).trans <| (congrArg w.ideleInfiniteCoord
-        (coe_restrictRootsOfUnity_ofAdicCompletion v u)).trans
-          (w.ideleInfiniteCoord_ofAdicCompletion v _)
   rw [prodLocal_apply]
-  refine (congrArg₂ (· * ·) (Finset.prod_eq_one fun w _ ↦ by rw [h₃, map_one])
-    (Finset.prod_eq_single v (fun v' _ h ↦ by rw [h₂ v' h, map_one])
-      fun h ↦ by rw [h₁, hv h])).trans ?_
-  rw [h₁, one_mul]
+  refine (congrArg₂ (· * ·) (Finset.prod_eq_one fun w _ ↦ by
+      rw [rootsOfUnityInfiniteCoord_restrictRootsOfUnity_ofAdicCompletion, map_one])
+    (Finset.prod_eq_single v (fun v' _ h ↦ by
+      rw [rootsOfUnityFiniteCoord_restrictRootsOfUnity_ofAdicCompletion_of_ne h, map_one])
+      fun h ↦ hv h _)).trans ?_
+  rw [rootsOfUnityFiniteCoord_restrictRootsOfUnity_ofAdicCompletion_self, one_mul]
 
 /-- **The character of `μ_n(𝔸_K)` with given local components.** Let `χ_w` and `ψ_v` be continuous
 characters of the groups `μ_n(K_w)` and `μ_n(K_v)` for the infinite places `w` and the finite places
@@ -245,7 +302,8 @@ theorem rootsOfUnityContinuousMonoidHomOfLocal_apply (hψ : ∀ᶠ v in cofinite
     {S : Finset (HeightOneSpectrum R)} (hS : ∀ v ∉ S, ∀ u, ψ v u = 1)
     (ζ : rootsOfUnity n 𝔸[R, K]) :
     rootsOfUnityContinuousMonoidHomOfLocal χ ψ hψ ζ =
-      (∏ w, χ w (infiniteComponent n w ζ)) * ∏ v ∈ S, ψ v (finiteComponent n v ζ) := by
+      (∏ w, χ w (rootsOfUnityInfiniteCoord n w ζ)) *
+        ∏ v ∈ S, ψ v (rootsOfUnityFiniteCoord n v ζ) := by
   classical
   have hT : ∀ v ∉ (eventually_cofinite.1 hψ).toFinset, ∀ u, ψ v u = 1 := fun v hv ↦ by
     simpa using hv
@@ -313,25 +371,10 @@ theorem rootsOfUnity_continuousMonoidHom_apply_algebraMap (ω : rootsOfUnity n �
   have hω : ω = prodLocal χ ψ S := rootsOfUnity_continuousMonoidHom_ext
     (fun w u ↦ (prodLocal_ofCompletion χ ψ S w u).symm)
     (fun v u ↦ (prodLocal_ofAdicCompletion χ ψ S (hS v) u).symm)
-  have hinf (w : InfinitePlace K) :
-      infiniteComponent n w (restrictRootsOfUnity (algebraMap K 𝔸[R, K]) n x) =
-        restrictRootsOfUnity (algebraMap K w.Completion) n x :=
-    Subtype.ext <|
-      (coe_infiniteComponent w _).trans <| (congrArg w.ideleInfiniteCoord
-        (coe_restrictRootsOfUnity_algebraMap x)).trans <|
-      (w.ideleInfiniteCoord_unitEmbedding (x : Kˣ)).trans <| Units.ext <| (Units.coe_map _ _).trans
-        (restrictRootsOfUnity_coe_apply (algebraMap K w.Completion) x).symm
-  have hfin (v : HeightOneSpectrum R) :
-      finiteComponent n v (restrictRootsOfUnity (algebraMap K 𝔸[R, K]) n x) =
-        restrictRootsOfUnity (algebraMap K (v.adicCompletion K)) n x :=
-    Subtype.ext <|
-      (coe_finiteComponent v _).trans <| (congrArg v.ideleFiniteCoord
-        (coe_restrictRootsOfUnity_algebraMap x)).trans <|
-      (v.ideleFiniteCoord_unitEmbedding (x : Kˣ)).trans <| Units.ext <| (Units.coe_map _ _).trans
-        (restrictRootsOfUnity_coe_apply (algebraMap K (v.adicCompletion K)) x).symm
-  exact (DFunLike.congr_fun hω _).trans <| (prodLocal_apply χ ψ S _).trans <| congrArg₂ (· * ·)
-    (Finset.prod_congr rfl fun w _ ↦ congrArg (χ w) (hinf w))
-    (Finset.prod_congr rfl fun v _ ↦ congrArg (ψ v) (hfin v))
+  refine (DFunLike.congr_fun hω _).trans <| (prodLocal_apply χ ψ S _).trans ?_
+  simp only [rootsOfUnityInfiniteCoord_restrictRootsOfUnity_algebraMap,
+    rootsOfUnityFiniteCoord_restrictRootsOfUnity_algebraMap]
+  rfl
 
 /-- The value at `x ∈ μ_n(K)` of the character with given local components is the product of the
 local values at the images of `x`, if the local characters are trivial at the finite places outside
