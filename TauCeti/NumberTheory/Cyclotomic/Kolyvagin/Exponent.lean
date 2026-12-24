@@ -10,14 +10,17 @@ public import TauCeti.Algebra.AddCircle
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
-import TauCeti.NumberTheory.Cyclotomic.Kolyvagin.DerivativeSum
+import TauCeti.Algebra.BigOperators.GroupWithZero.Units
+import TauCeti.Data.ZMod.Pow
+import TauCeti.NumberTheory.Cyclotomic.Kolyvagin.Derivative.Sum
 import TauCeti.NumberTheory.Cyclotomic.PlaceFrobenius
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.AboveLevel
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.CyclotomicInertia
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Generator
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum
+import TauCeti.RingTheory.RootsOfUnity.ZMod
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
-import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 
 /-!
 # Exponents of roots of unity for Kolyvagin's cocycles
@@ -59,7 +62,7 @@ structures; here the action is `Units.map` written additively and places are val
 
 public section
 
-open IsDedekindDomain NumberField
+open IsDedekindDomain NumberField Rat.HeightOneSpectrum
 
 namespace TauCeti.GaloisRep.Kolyvagin
 
@@ -104,24 +107,24 @@ theorem unitsAct_conj {m : ℕ} [NeZero m] (γ g : Gal(Ω/ℚ)) {u : Additive Ω
   rw [unitsAct_eq_nsmul γ hu, unitsAct_eq_nsmul (g * γ * g⁻¹) hu, map_mul, map_mul, map_inv,
     mul_comm (cycMod m g), mul_assoc, mul_inv_cancel, mul_one]
 
-variable {m : ℕ} {ζ : Ωˣ} (hζ : IsPrimitiveRoot ζ m)
+variable {m : ℕ} [NeZero m] {ζ : Ωˣ} (hζ : IsPrimitiveRoot ζ m)
 
 /-- `t ↦ ζᵗ` from `ℤ/m` to `Ωˣ`, written additively. -/
 noncomputable def rootHom : ZMod m →+ Additive Ωˣ :=
-  (Subgroup.zpowers ζ).subtype.toAdditive.comp hζ.zmodEquivZPowers.toAddMonoidHom
+  (rootsOfUnity m Ω).subtype.toAdditive.comp hζ.zmodEquivRootsOfUnity.toAddMonoidHom
 
 include hζ in
 theorem rootHom_injective : Function.Injective (rootHom hζ) :=
-  Subtype.val_injective.comp hζ.zmodEquivZPowers.injective
+  Subtype.val_injective.comp hζ.zmodEquivRootsOfUnity.injective
 
 include hζ in
 /-- The `m`-torsion of `Ωˣ` is the image of `t ↦ ζᵗ`. -/
-theorem exists_rootHom_eq [NeZero m] {u : Additive Ωˣ} (hu : m • u = 0) :
+theorem exists_rootHom_eq {u : Additive Ωˣ} (hu : m • u = 0) :
     ∃ t, rootHom hζ t = u := by
-  have hmem : u.toMul ∈ Subgroup.zpowers ζ := by
-    rw [hζ.zpowers_eq, mem_rootsOfUnity, ← toMul_nsmul, hu, toMul_zero]
-  exact ⟨hζ.zmodEquivZPowers.symm (Additive.ofMul ⟨u.toMul, hmem⟩), by
-    simp [rootHom, AddEquiv.apply_symm_apply]⟩
+  have hmem : u.toMul ∈ rootsOfUnity m Ω := by
+    rw [mem_rootsOfUnity, ← toMul_nsmul, hu, toMul_zero]
+  obtain ⟨t, ht⟩ := hζ.zmodEquivRootsOfUnity.surjective (Additive.ofMul ⟨u.toMul, hmem⟩)
+  exact ⟨t, by simp [rootHom, ht]⟩
 
 include hζ in
 theorem nsmul_rootHom (t : ZMod m) : m • rootHom hζ t = 0 := by
@@ -132,7 +135,7 @@ theorem nsmul_rootHom (t : ZMod m) : m • rootHom hζ t = 0 := by
 noncomputable def commutatorLog (γ : Gal(Ω/ℚ)) (y : Additive Ωˣ) (g : Gal(Ω/ℚ)) : ZMod m :=
   Function.invFun (rootHom hζ) (unitsAct γ y - unitsAct (g * γ * g⁻¹) y)
 
-theorem rootHom_commutatorLog [NeZero m] {γ g : Gal(Ω/ℚ)} {y : Additive Ωˣ}
+theorem rootHom_commutatorLog {γ g : Gal(Ω/ℚ)} {y : Additive Ωˣ}
     (h : m • (unitsAct γ y - unitsAct (g * γ * g⁻¹) y) = 0) :
     rootHom hζ (commutatorLog hζ γ y g) = unitsAct γ y - unitsAct (g * γ * g⁻¹) y :=
   Function.invFun_eq (exists_rootHom_eq hζ h)
@@ -155,16 +158,10 @@ theorem isLocallyConstant_commutatorLog (γ : Gal(Ω/ℚ)) (y : Additive Ωˣ) :
       Additive.toMul.injective (Units.ext h)
   exact h_orbit.comp fun z ↦ Function.invFun (rootHom hζ) (unitsAct γ y - z)
 
-/-- On the `m`-torsion, `(k mod m) • u = k • u`. -/
-theorem val_natCast_nsmul {u : Additive Ωˣ} (hu : m • u = 0) (k : ℕ) :
-    (k : ZMod m).val • u = k • u := by
-  conv_rhs => rw [← Nat.mod_add_div k m, add_nsmul, mul_nsmul, hu, nsmul_zero, add_zero]
-  rw [ZMod.val_natCast]
-
 /-- **The cocycle rule** for the exponents. Let `g` act on the `m`-th roots of unity by `a`, and let
 `g y / y'` be an `m`-th root of unity. If `ζᵗ = γ y / (g' γ g'⁻¹) y`,
 `ζˢ = γ y' / (g g' γ (g g')⁻¹) y'` and `ζ^{s'} = γ y' / (g γ g⁻¹) y'`, then `a t = s - s'`. -/
-theorem nsmul_exponent_eq_sub [NeZero m] {γ g g' : Gal(Ω/ℚ)} {y y' : Additive Ωˣ}
+theorem nsmul_exponent_eq_sub {γ g g' : Gal(Ω/ℚ)} {y y' : Additive Ωˣ}
     {a : ℕ} {t s s' : ZMod m} (hg : (cycMod m g : ZMod m) = a)
     (hgy : m • (unitsAct g y - y') = 0)
     (ht : rootHom hζ t = unitsAct γ y - unitsAct (g' * γ * g'⁻¹) y)
@@ -248,25 +245,13 @@ theorem cycMod_mul_eq_one_of_mem_inertiaGroup {A : ValuationSubring Ω} {g : Gal
   rw [ZMod.val_one_eq_one_mod, ← pow_eq_pow_mod _ hζ', pow_one]
   exact h
 
-theorem cycMod_apply (M : ℕ) [NeZero M] (σ : Gal(Ω/ℚ)) :
-    cycMod M σ = modularCyclotomicCharacter Ω (HasEnoughRootsOfUnity.natCard_rootsOfUnity Ω M)
-      (MulSemiringAction.toRingEquiv Gal(Ω/ℚ) Ω σ) :=
-  localModularCyclotomicCharacter_apply ℚ M σ
-
 /-- A Frobenius element for `q` at a place `A` where `M` is a unit acts on the `M`-th roots of
 unity as the power `q`. -/
 theorem coe_cycMod_eq_of_isFrob {A : ValuationSubring Ω} {q M : ℕ} [NeZero M]
     {σ : Gal(Ω/ℚ)} (h : A.IsFrob Gal(Ω/ℚ) q σ) (hM : A.valuation (M : Ω) = 1) :
     (cycMod M σ : ZMod M) = q := by
-  rw [cycMod_apply]
-  exact h.coe_modularCyclotomicCharacter_eq (HasEnoughRootsOfUnity.natCard_rootsOfUnity Ω M) hM
-
-theorem toZModPow_cyclotomicCharacter (q : ℕ) [Fact q.Prime] (k : ℕ) (σ : Gal(Ω/ℚ)) :
-    PadicInt.toZModPow k (cyclotomicCharacter Ω q σ.toRingEquiv : ℤ_[q]) =
-      (cycMod (q ^ k) σ : ZMod (q ^ k)) :=
-  (congrArg (fun z : ℤ_[q]ˣ ↦ PadicInt.toZModPow k (z : ℤ_[q]))
-    (localCyclotomicCharacter_apply q ℚ σ)).symm.trans
-    (toZModPow_localCyclotomicCharacter (p := q) ℚ (k := k) σ)
+  exact (congrArg Units.val (localModularCyclotomicCharacter_apply ℚ M σ)).trans
+    (h.coe_modularCyclotomicCharacter_eq (HasEnoughRootsOfUnity.natCard_rootsOfUnity Ω M) hM)
 
 /-- Reducing the cyclotomic character mod `M` to a divisor `N` of `M`. -/
 theorem coe_cycMod_eq_of_dvd {M N : ℕ} [NeZero M] [NeZero N] (h : N ∣ M)
@@ -295,13 +280,15 @@ theorem exists_mem_inertiaGroup_nsmul_add_eq {A : ValuationSubring Ω} {q : ℕ}
   obtain ⟨b, rfl⟩ := ZMod.exists_toRatAddCircle_eq_of_nsmul_eq_zero _ hx
   -- the character of `τ` is `1` mod `M` and `v⁻¹` mod `q`
   have cyc_M : (cycMod M τ : ZMod M) = (1 : ℕ) := by
-    rw [Nat.cast_one, cycMod_apply]
-    exact congrArg Units.val
+    rw [Nat.cast_one]
+    exact congrArg Units.val ((localModularCyclotomicCharacter_apply ℚ M τ).trans
       (ValuationSubring.modularCyclotomicCharacter_eq_one_of_mem_inertiaGroup hτ
-        (HasEnoughRootsOfUnity.natCard_rootsOfUnity Ω M) hM)
+        (HasEnoughRootsOfUnity.natCard_rootsOfUnity Ω M) hM))
   have cyc_q : (cycMod q τ : ZMod q) = ((v⁻¹ : (ZMod q)ˣ) : ZMod q).val := by
     have h1 : (cycMod (q ^ 1) τ : ZMod (q ^ 1)) = ((v⁻¹ : (ZMod q)ˣ) : ZMod q).val := by
-      rw [← toZModPow_cyclotomicCharacter, hτc, map_intCast, Int.cast_natCast]
+      have hc := (congrArg Units.val (localCyclotomicCharacter_apply q ℚ τ)).trans hτc
+      refine (toZModPow_localCyclotomicCharacter ℚ (k := 1) τ).symm.trans ?_
+      exact (congrArg _ hc).trans (by rw [map_intCast, Int.cast_natCast])
     exact coe_cycMod_eq_of_dvd (dvd_pow_self q one_ne_zero) h1
   set c := (cycMod (q * M) τ : ZMod (q * M)).val
   have hcM : (c : ZMod M) = 1 := by
@@ -338,14 +325,6 @@ theorem mem_principal_smul_iff {A : ValuationSubring Ω} {δ : Gal(Ω/ℚ)}
   rw [mem_principal, mem_principal, ← A.mem_nonunits_iff, ← (δ • A).mem_nonunits_iff, e,
     ValuationSubring.smul_mem_nonunits_pointwise_smul_iff]
 
-open scoped Pointwise in
-/-- A natural number `n` is a nonunit at `δ • A` exactly when it is one at `A`. -/
-theorem valuation_natCast_smul_lt_one_iff {A : ValuationSubring Ω} {δ : Gal(Ω/ℚ)}
-    {n : ℕ} : (δ • A).valuation (n : Ω) < 1 ↔ A.valuation (n : Ω) < 1 := by
-  rw [← A.mem_nonunits_iff, ← (δ • A).mem_nonunits_iff,
-    ← ValuationSubring.smul_mem_nonunits_pointwise_smul_iff (g := δ) (A := A), AlgEquiv.smul_def,
-    map_natCast]
-
 section Telescoping
 
 variable {q : ℕ} [Fact q.Prime] {A : ValuationSubring Ω} {τ φ : Gal(Ω/ℚ)}
@@ -355,7 +334,7 @@ variable {q : ℕ} [Fact q.Prime] {A : ValuationSubring Ω} {τ φ : Gal(Ω/ℚ)
 `m`-th powers that are units at `A` and congruent to each other modulo `A`, and let
 `lg (v u) ≡ lg u + 1 mod m`. Then `∏_b Y b / φ (Y 0) · ∏_u (τ Y(v u) / Y u) ^ lg u` is a principal
 unit at `A`. -/
-theorem telescoping_mem_principal [NeZero m] (hτ : A.IsFrob Gal(Ω/ℚ) 1 τ)
+theorem telescoping_mem_principal (hτ : A.IsFrob Gal(Ω/ℚ) 1 τ)
     (hφ : A.IsFrob Gal(Ω/ℚ) q φ) (h_unit : ∀ b, A.valuation ((m • Y b).toMul : Ω) = 1)
     (h_cong : ∀ b, m • (Y b - Y 0) ∈ principal A)
     (hlg : ∀ u : (ZMod q)ˣ, (m : ℤ) ∣ lg (v * u) - lg u - 1) :
@@ -379,7 +358,7 @@ theorem telescoping_mem_principal [NeZero m] (hτ : A.IsFrob Gal(Ω/ℚ) 1 τ)
   have hcard : Fintype.card (ZMod q)ˣ = q - 1 := ZMod.card_units q
   have hq1 : 1 ≤ q := (Fact.out : q.Prime).one_le
   simp only [hk', one_smul, smul_sub, sub_smul, Finset.sum_sub_distrib,
-    sum_eq_add_sum_units (fun b ↦ Y b)]
+    Fintype.sum_eq_add_sum_units (fun b ↦ Y b)]
   have r1 : ∑ x : (ZMod q)ˣ, lg (v * x) • Y (↑v * ↑x) = ∑ x, lg x • Y x := by
     simpa only [Units.val_mul] using hre fun u ↦ lg u • Y u
   have r2 : ∑ x : (ZMod q)ˣ, Y (↑v * ↑x) = ∑ x : (ZMod q)ˣ, Y x := by
@@ -399,7 +378,7 @@ private noncomputable def telescopingQuotient (δ : Gal(Ω/ℚ)) : Additive Ωˣ
 open scoped Pointwise in
 /-- For every `δ`, `δ⁻¹ (W δ)` is a principal unit at `A`, for the telescoping product `W δ` of
 `τ` and `φ` conjugated by `δ`. -/
-private theorem unitsAct_inv_telescopingQuotient_mem [NeZero m] (hq : A.valuation (q : Ω) < 1)
+private theorem unitsAct_inv_telescopingQuotient_mem (hq : A.valuation (q : Ω) < 1)
     (hτ : A.IsFrob Gal(Ω/ℚ) 1 τ) (hφ : A.IsFrob Gal(Ω/ℚ) q φ)
     (h_unit : ∀ A' : ValuationSubring Ω, A'.valuation (q : Ω) < 1 →
       ∀ b, A'.valuation ((m • Y b).toMul : Ω) = 1)
@@ -407,7 +386,8 @@ private theorem unitsAct_inv_telescopingQuotient_mem [NeZero m] (hq : A.valuatio
       ∀ b, m • (Y b - Y 0) ∈ principal A')
     (hlg : ∀ u : (ZMod q)ˣ, (m : ℤ) ∣ lg (v * u) - lg u - 1) (δ : Gal(Ω/ℚ)) :
     unitsAct δ⁻¹ (telescopingQuotient τ φ Y v lg δ) ∈ principal A := by
-  have hqδ : (δ • A).valuation (q : Ω) < 1 := valuation_natCast_smul_lt_one_iff.mpr hq
+  have hqδ : (δ • A).valuation (q : Ω) < 1 :=
+    isAboveLevel_iff.mp ((isAboveLevel_smul_iff δ).mpr (isAboveLevel_iff.mpr hq))
   exact mem_principal_smul_iff.mp (telescoping_mem_principal
     (ValuationSubring.IsFrob.conj _ A hτ δ) (ValuationSubring.IsFrob.conj _ A hφ δ)
     (h_unit _ hqδ) (h_cong _ hqδ) hlg)
@@ -415,7 +395,7 @@ private theorem unitsAct_inv_telescopingQuotient_mem [NeZero m] (hq : A.valuatio
 /-- If `φ (Y 0) / y` and `τ Y(v u) / Y u` are `m`-th roots of unity, conjugating by `φ` and `τ`
 does not change how `γ` acts on them, which gives
 `∏_u (γ Y u / τγτ⁻¹ Y u) ^ lg u / (γ y / φγφ⁻¹ y) = γ (W 1) / γ (W γ⁻¹)`. -/
-private theorem sum_sub_eq_sub_telescopingQuotient [NeZero m] (γ : Gal(Ω/ℚ)) {y : Additive Ωˣ}
+private theorem sum_sub_eq_sub_telescopingQuotient (γ : Gal(Ω/ℚ)) {y : Additive Ωˣ}
     (hφY : m • (unitsAct φ (Y 0) - y) = 0)
     (hτY : ∀ u : ZMod q, m • (unitsAct τ (Y (v * u)) - Y u) = 0) :
     ∑ u : (ZMod q)ˣ, lg u • (unitsAct γ (Y u) - unitsAct (τ * γ * τ⁻¹) (Y u)) -
@@ -451,7 +431,7 @@ private theorem sum_sub_eq_sub_telescopingQuotient [NeZero m] (γ : Gal(Ω/ℚ))
 logarithm for `τ` on the roots `Y`. If moreover `φ (Y 0) / y` and `τ Y(v u) / Y u` are `m`-th roots
 of unity and `(∏_b Y b / y) ^ m` is a root of unity, then
 `∏_u (γ Y u / τγτ⁻¹ Y u) ^ lg u / (γ y / φγφ⁻¹ y)` is a principal unit at `A`. -/
-theorem sum_sub_mem_principal [NeZero m] (γ : Gal(Ω/ℚ)) (hq : A.valuation (q : Ω) < 1)
+theorem sum_sub_mem_principal (γ : Gal(Ω/ℚ)) (hq : A.valuation (q : Ω) < 1)
     (hτ : A.IsFrob Gal(Ω/ℚ) 1 τ) (hφ : A.IsFrob Gal(Ω/ℚ) q φ)
     (h_unit : ∀ A' : ValuationSubring Ω, A'.valuation (q : Ω) < 1 →
       ∀ b, A'.valuation ((m • Y b).toMul : Ω) = 1)
@@ -486,39 +466,9 @@ theorem sum_sub_mem_principal [NeZero m] (γ : Gal(Ω/ℚ)) (hq : A.valuation (q
 
 end Telescoping
 
-/-- A natural number prime to `p` is a unit at a place above `p`. -/
-theorem valuation_natCast_eq_one_of_coprime {A : ValuationSubring Ω} {p n : ℕ}
-    (hp : p.Prime) (hpA : A.valuation (p : Ω) < 1) (hn : p.Coprime n) :
-    A.valuation (n : Ω) = 1 := by
-  rw [A.valuation_natCast_eq_one_iff]
-  intro hdvd
-  have hp' : ringChar (IsLocalRing.ResidueField A) ∣ p := by
-    by_contra h
-    rw [← A.valuation_natCast_eq_one_iff] at h
-    exact hpA.ne h
-  rcases (Nat.dvd_prime hp).mp hp' with h | h
-  · exact CharP.ringChar_ne_one h
-  · exact hp.ne_one (hn.eq_one_of_dvd (h ▸ hdvd))
-
-/-- At a prime `v` of `𝓞 ℚ` containing the rational prime `p`, `p` is a uniformiser. -/
-theorem valuation_natCast_eq_exp_neg_one {v : HeightOneSpectrum (𝓞 ℚ)} {p : ℕ}
-    (hp : p.Prime) (hpv : (p : 𝓞 ℚ) ∈ v.asIdeal) :
-    v.valuation ℚ (p : ℚ) = WithZero.exp (-1) := by
-  have hmax : (Ideal.span {(p : ℤ)}).IsMaximal :=
-    PrincipalIdealRing.isMaximal_of_irreducible (Nat.prime_iff_prime_int.mp hp).irreducible
-  have : v.asIdeal.LiesOver (Ideal.span {(p : ℤ)}) :=
-    ⟨hmax.eq_of_le (Ideal.IsPrime.ne_top inferInstance) (by
-      rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, Ideal.under, Ideal.mem_comap,
-        map_natCast]
-      exact hpv)⟩
-  have : Algebra.IsUnramifiedAt ℤ v.asIdeal :=
-    (Ideal.isUnramifiedAt_ringOfIntegers_rat_iff v.asIdeal).mp inferInstance
-  rw [← map_natCast (algebraMap (𝓞 ℚ) ℚ), HeightOneSpectrum.valuation_of_algebraMap]
-  exact v.intValuation_natCast_of_isUnramifiedAt
-
 /-- **A tame generator at a place above `p`.** Let `B` lie above the prime `p`, with `m` a unit at
 `B`. Some `m`-th root `r` of `p` and some `τ` in the inertia group of `B` have `τ r = ζ r`. -/
-theorem exists_mem_inertiaGroup_unitsAct_sub_eq [NeZero m] {B : ValuationSubring Ω}
+theorem exists_mem_inertiaGroup_unitsAct_sub_eq {B : ValuationSubring Ω}
     {p : ℕ} (hp : p.Prime) (hpB : B.valuation (p : Ω) < 1) (hm : B.valuation (m : Ω) = 1) :
     ∃ r : Additive Ωˣ, ((m • r).toMul : Ω) = p ∧ ∃ τ ∈ B.inertiaGroup Gal(Ω/ℚ),
       unitsAct τ r - r = rootHom hζ 1 := by
@@ -527,6 +477,15 @@ theorem exists_mem_inertiaGroup_unitsAct_sub_eq [NeZero m] {B : ValuationSubring
   have hpv : (p : 𝓞 ℚ) ∈ v.asIdeal := by
     rw [← (B.liesOver_iff.mp hv p), ValuationSubring.mem_nonunits_iff, map_natCast]
     exact hpB
+  -- `p` is the rational prime of `v`, so it is a uniformiser at `v`
+  have hp_unif : v.valuation ℚ (p : ℚ) = WithZero.exp (-1) := by
+    have hvp : natGenerator v = p := by
+      refine (Nat.prime_dvd_prime_iff_eq (prime_natGenerator v) hp).mp ?_
+      rw [asIdeal_eq_span_natGenerator, Ideal.mem_span_singleton] at hpv
+      simpa [← map_dvd_iff (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)), Int.natCast_dvd_natCast]
+        using hpv
+    rw [← hvp]
+    exact valuation_natGenerator v
   have hmv : (m : 𝓞 ℚ) ∉ v.asIdeal := by
     rw [← (B.liesOver_iff.mp hv m), ValuationSubring.mem_nonunits_iff, map_natCast, hm]
     exact lt_irrefl 1
@@ -536,14 +495,14 @@ theorem exists_mem_inertiaGroup_unitsAct_sub_eq [NeZero m] {B : ValuationSubring
     rw [zero_pow (NeZero.ne m), map_natCast] at hy
     exact Nat.cast_ne_zero.mpr hp.ne_zero hy.symm
   obtain ⟨τ, hτ, hτy⟩ := hv.exists_mem_inertiaSubgroup_apply_eq_mul hmv
-    (valuation_natCast_eq_exp_neg_one hp hpv) hy (ζ := (ζ : Ω))
+    hp_unif hy (ζ := (ζ : Ω))
     (by rw [← Units.val_pow_eq_pow_val, hζ.pow_eq_one, Units.val_one])
   rw [← ValuationSubring.inertiaGroup_algEquiv_eq_map_inertiaSubgroup] at hτ
   refine ⟨Additive.ofMul (Units.mk0 y hy0), ?_, τ, hτ, ?_⟩
   · rw [toMul_nsmul, toMul_ofMul, Units.val_pow_eq_pow_val, Units.val_mk0, hy, map_natCast]
   have h1 : rootHom hζ 1 = Additive.ofMul ζ := by
-    have := hζ.zmodEquivZPowers_apply_natCast 1
-    simp only [Nat.cast_one] at this
+    have := hζ.coe_zmodEquivRootsOfUnity_apply_natCast 1
+    rw [Nat.cast_one, pow_one] at this
     simp [rootHom, this]
   rw [h1]
   refine Additive.toMul.injective (Units.ext ?_)
@@ -551,14 +510,5 @@ theorem exists_mem_inertiaGroup_unitsAct_sub_eq [NeZero m] {B : ValuationSubring
     Units.val_mk0]
   change τ y / y = (ζ : Ω)
   rw [hτy, mul_div_cancel_right₀ _ hy0]
-
-/-- A natural number outside the prime `v` of `𝓞 ℚ` is a unit at the places above `v`. -/
-theorem valuation_natCast_eq_one_of_liesOver {A : ValuationSubring Ω}
-    {v : HeightOneSpectrum (𝓞 ℚ)} (hv : A.LiesOver v) {n : ℕ} (hn : (n : 𝓞 ℚ) ∉ v.asIdeal) :
-    A.valuation (n : Ω) = 1 := by
-  have h := (A.liesOver_iff.mp hv n).not.mpr hn
-  rw [ValuationSubring.mem_nonunits_iff, map_natCast, not_lt] at h
-  exact le_antisymm ((A.valuation_le_one_iff _).mpr (natCast_mem A n)) h
-
 
 end TauCeti.GaloisRep.Kolyvagin

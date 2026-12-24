@@ -10,6 +10,7 @@ public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.AddCircle
 public import TauCeti.Data.Nat.Prime.Basic
 import Mathlib.Algebra.Field.ZMod
+import TauCeti.Algebra.BigOperators.GroupWithZero.Units
 
 /-!
 # Kolyvagin's derivative sums
@@ -210,16 +211,6 @@ theorem natCast_pow_succ_mul_sub_one_mul_sum_eq_zero (hM : K ∣ M) (hN : N ∣ 
         ring
     _ = _ := h_equiv
 
-omit [CommRing R] [Algebra (ZMod k) R] in
-/-- A sum over `ℤ/q` for a prime `q` splits into the term at `0` and the sum over the units. -/
-theorem sum_eq_add_sum_units {A : Type*} [AddCommMonoid A] {q : ℕ} [Fact q.Prime]
-    (g : ZMod q → A) : ∑ b, g b = g 0 + ∑ u : (ZMod q)ˣ, g u := by
-  classical
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ 0)]
-  congr 1
-  refine Finset.sum_bij' (fun b hb ↦ Units.mk0 b (Finset.ne_of_mem_erase hb))
-    (fun u _ ↦ (u : ZMod q)) ?_ ?_ ?_ ?_ ?_ <;> simp
-
 /-- **Shift independence.** Let `K ∣ M`, `N ∣ K` and `k ∣ K`, let every prime of `I` divide `M`
 and be `≡ 1 mod K`, and let `F : ℚ/ℤ → ℤ/k` satisfy the distribution relation
 `∑_{b mod q} F (x + b / q) = F (q x)` for every `q ∈ I` and every `x` in the `M`-torsion. For
@@ -263,7 +254,7 @@ theorem kolyvaginDerivativeSum_eq_of_sum_eq (hM : K ∣ M) (hN : N ∣ K) (hk : 
               (fun q hq ↦ by simp [Finset.ne_of_mem_erase hq]) fun _ ↦ by
                 simp only [G₁, H, Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul,
                   Finset.piecewise_insert_self, Finset.piecewise_eq_of_notMem _ _ _ hrT,
-                  sum_eq_add_sum_units (fun b : ZMod r ↦ F (_ + ZMod.toRatAddCircle r b)),
+                  Fintype.sum_eq_add_sum_units (fun b : ZMod r ↦ F (_ + ZMod.toRatAddCircle r b)),
                   map_zero, add_zero, add_sub_cancel_left, Finset.mul_sum, ← Finset.sum_add_distrib]
                 refine Finset.sum_congr rfl fun u _ ↦ ?_
                 ring

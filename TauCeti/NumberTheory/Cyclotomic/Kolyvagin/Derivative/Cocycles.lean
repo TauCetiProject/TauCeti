@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
-public import TauCeti.NumberTheory.Cyclotomic.Kolyvagin.DerivativeSum
+public import TauCeti.NumberTheory.Cyclotomic.Kolyvagin.Derivative.Sum
 public import TauCeti.NumberTheory.Cyclotomic.Kolyvagin.Exponent
 public import TauCeti.NumberTheory.DirichletCharacter.GaloisCharacter
 public import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Family
@@ -15,8 +15,10 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 import Mathlib.Tactic.Module
+import TauCeti.Data.ZMod.Pow
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.DiscreteLog
 import TauCeti.NumberTheory.Cyclotomic.Place.Decomposition
+import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
 
 /-!
@@ -86,12 +88,10 @@ theorem cyclotomicPowDirichlet_smul {g : Field.absoluteGaloisGroup ℚ} {n a : �
     (hg : (localModularCyclotomicCharacter ℚ (N * l ^ n) g : ZMod (N * l ^ n)) = a) {V : Type*}
     [AddCommGroup V] [Module O V] {x : V} (hx : l ^ n • x = 0) :
     (cyclotomicPowDirichlet l e ψ g : O) • x = ((a ^ e : ℕ) * ψ a : O) • x := by
-  have hl : (localModularCyclotomicCharacter ℚ (l ^ n) g : ZMod (l ^ n)) = a := by
-    rw [← unitsMap_localModularCyclotomicCharacter ℚ (dvd_mul_left (l ^ n) N) g,
-      ZMod.unitsMap_val, hg, ZMod.cast_natCast (dvd_mul_left (l ^ n) N)]
-  have hN : (localModularCyclotomicCharacter ℚ N g : ZMod N) = a := by
-    rw [← unitsMap_localModularCyclotomicCharacter ℚ (dvd_mul_right N (l ^ n)) g,
-      ZMod.unitsMap_val, hg, ZMod.cast_natCast (dvd_mul_right N (l ^ n))]
+  have hl : (localModularCyclotomicCharacter ℚ (l ^ n) g : ZMod (l ^ n)) = a :=
+    Kolyvagin.coe_cycMod_eq_of_dvd (dvd_mul_left (l ^ n) N) hg
+  have hN : (localModularCyclotomicCharacter ℚ N g : ZMod N) = a :=
+    Kolyvagin.coe_cycMod_eq_of_dvd (dvd_mul_right N (l ^ n)) hg
   have h_adic : ((l : ℤ_[l]) ^ n) ∣ (localCyclotomicCharacter l ℚ g : ℤ_[l]) - a := by
     rw [← Ideal.mem_span_singleton, ← PadicInt.ker_toZModPow, RingHom.mem_ker, map_sub,
       toZModPow_localCyclotomicCharacter, hl, map_natCast, sub_self]
@@ -283,13 +283,13 @@ private theorem natCast_pow_succ_mul_sub_one_mul_sum_floorDiff_eq_zero [NeZero m
         (((u : ZMod K).val ^ e : ℕ) * ψ (u : ZMod K).val) = 0 := by
   have hpK' : p.Coprime K := by simpa using hpK.gcd_eq
   have hmB : B.valuation (m : Ω) = 1 :=
-    valuation_natCast_eq_one_of_coprime hp hpB (hpK'.coprime_dvd_right hm)
+    B.valuation.map_natCast_eq_one_of_coprime (hpK'.coprime_dvd_right hm).symm hpB
   obtain ⟨r, hr, τ, hτ, hτr⟩ := exists_mem_inertiaGroup_unitsAct_sub_eq hζ hp hpB hmB
-  have hτ_cyc : cycMod K τ = 1 := by
-    rw [cycMod_apply]
-    exact ValuationSubring.modularCyclotomicCharacter_eq_one_of_mem_decompositionGroup hp hpB
-      ((Nat.modEq_iff_dvd' hp.one_le).mp hpK.symm) _
-      (ValuationSubring.inertiaGroup_le_decompositionGroup _ _ hτ)
+  have hτ_cyc : cycMod K τ = 1 :=
+    (localModularCyclotomicCharacter_apply ℚ K τ).trans
+      (ValuationSubring.modularCyclotomicCharacter_eq_one_of_mem_decompositionGroup hp hpB
+        ((Nat.modEq_iff_dvd' hp.one_le).mp hpK.symm) _
+        (ValuationSubring.inertiaGroup_le_decompositionGroup _ _ hτ))
   have hp0 : B.valuation (p : Ω) ≠ 0 :=
     (map_ne_zero _).mpr (Nat.cast_ne_zero.mpr hp.ne_zero)
   have h_unit {x : AddCircle (1 : ℚ)} (hx : K • x = 0) :
@@ -344,15 +344,6 @@ private theorem kolyvaginDerivativeSum_commutatorLog_mul_eq_of_isJacobiFamily [N
   push_cast
   ring
 
-/-- A prime `q` dividing `p - 1`, for a prime `p`, is prime to `p`. -/
-private theorem coprime_of_dvd_sub_one {q p : ℕ} (hq : q.Prime) (hp : p.Prime) (h : q ∣ p - 1) :
-    q.Coprime p :=
-  (Nat.coprime_primes hq hp).mpr fun hqp ↦ by
-    have h2 := hp.two_le
-    rw [← hqp] at h h2
-    have := Nat.le_of_dvd (by omega) h
-    omega
-
 /-- **Frobenius and inertia for the exponents.** Let `m • y` be a Jacobi family at levels `M` and
 `q M`, with `m ∣ M`, `q` prime to `M`, `c` prime to `q` and `q ∣ p - 1`, and let `L v = 1`. Let
 `φ` be a Frobenius at a place `A` above `q`, and `τ` an element of the inertia group of `A` acting
@@ -373,10 +364,11 @@ private theorem sum_mul_commutatorLog_eq_of_isJacobiFamily [NeZero m] [NeZero M]
       commutatorLog hζ γ (y (q • x)) φ := by
   choose lg hlg using fun u : (ZMod q)ˣ ↦ ZMod.intCast_surjective (L u).toAdd
   set Y : ZMod q → Additive Ωˣ := fun b ↦ y (x + ZMod.toRatAddCircle q b)
-  have hqp' : q.Coprime p := coprime_of_dvd_sub_one hq.out hp hqp
-  have hMA : A.valuation (M : Ω) = 1 := valuation_natCast_eq_one_of_coprime hq.out hqA hq_cop
+  have hpq : p.Coprime q :=
+    ((Nat.coprime_self_sub_right hp.one_le).mpr p.coprime_one_right).coprime_dvd_right hqp
+  have hMA : A.valuation (M : Ω) = 1 := A.valuation.map_natCast_eq_one_of_coprime hq_cop.symm hqA
   have hmA : A.valuation (m : Ω) = 1 :=
-    valuation_natCast_eq_one_of_coprime hq.out hqA (hq_cop.coprime_dvd_right hM)
+    A.valuation.map_natCast_eq_one_of_coprime (hq_cop.coprime_dvd_right hM).symm hqA
   have h_level (b : ZMod q) : (q * M) • (x + ZMod.toRatAddCircle q b) = 0 := by
     rw [nsmul_add, nsmul_toRatAddCircle, Nat.cast_mul, ZMod.natCast_self, zero_mul, zero_mul,
       map_zero, add_zero, mul_comm, mul_nsmul, hx, nsmul_zero]
@@ -384,7 +376,7 @@ private theorem sum_mul_commutatorLog_eq_of_isJacobiFamily [NeZero m] [NeZero M]
   have hY0 : Y 0 = y x := by simp [Y]
   have h_unit (A' : ValuationSubring Ω) (hqA' : A'.valuation (q : Ω) < 1) (b : ZMod q) :
       A'.valuation ((m • Y b).toMul : Ω) = 1 :=
-    hJ_q.valuation_eq_one (h_level b) A' (valuation_natCast_eq_one_of_coprime hq.out hqA' hqp')
+    hJ_q.valuation_eq_one (h_level b) A' (A'.valuation.map_natCast_eq_one_of_coprime hpq hqA')
   have h_cong (A' : ValuationSubring Ω) (hqA' : A'.valuation (q : Ω) < 1) (b : ZMod q) :
       m • (Y b - Y 0) ∈ principal A' := by
     have h := hJ.valuation_div_sub_one_lt_one hx hq.out hqp (b := ZMod.toRatAddCircle q b)
@@ -448,7 +440,7 @@ private theorem exists_mem_inertiaGroup_kolyvaginDerivativeSum_insert_eq [NeZero
     refine Nat.Coprime.mul_right (by simpa using (hq_one.of_mul_left c).gcd_eq)
       (Nat.Coprime.prod_right fun r hr ↦ (Nat.coprime_primes q.prop r.prop).mpr fun h ↦ hqI ?_)
     rwa [Subtype.ext h]
-  have hMA : A.valuation (M : Ω) = 1 := valuation_natCast_eq_one_of_coprime q.prop hqA hq_cop
+  have hMA : A.valuation (M : Ω) = 1 := A.valuation.map_natCast_eq_one_of_coprime hq_cop.symm hqA
   obtain ⟨τ, hτ, hτ_cyc⟩ := exists_mem_inertiaGroup_nsmul_add_eq hqA hMA v
   refine ⟨τ, hτ, ?_⟩
   rw [kolyvaginDerivativeSum_insert hqI]
@@ -547,11 +539,11 @@ private theorem kolyvaginDerivativeSum_commutatorLog_eq_zero_of_mem_inertiaAbove
   have : NeZero (N * l ^ n * ∏ q ∈ S, (q : ℕ)) := ⟨hM ▸ NeZero.ne _⟩
   obtain ⟨v, ⟨hlv, hpv, hSv⟩, A, hA, hgA⟩ := mem_inertiaAbove_iff.mp hgI
   rw [← ValuationSubring.inertiaGroup_algEquiv_eq_map_inertiaSubgroup] at hgA
-  have hlA : A.valuation (l : Ω) = 1 := valuation_natCast_eq_one_of_liesOver hA hlv
+  have hlA : A.valuation (l : Ω) = 1 := (hA.valuation_natCast_eq_one_iff _).mpr hlv
   have hcof : A.valuation ((l ^ n * ∏ q ∈ S, (q : ℕ) : ℕ) : Ω) = 1 := by
     rw [Nat.cast_mul, map_mul, Nat.cast_pow, map_pow, hlA, one_pow, one_mul, Nat.cast_prod,
       map_prod]
-    exact Finset.prod_eq_one fun q hq ↦ valuation_natCast_eq_one_of_liesOver hA (hSv q hq)
+    exact Finset.prod_eq_one fun q hq ↦ (hA.valuation_natCast_eq_one_iff q).mpr (hSv q hq)
   -- `g` fixes the `M`-th roots of unity
   have key (M' : ℕ) [NeZero M'] (h : M' = N * (l ^ n * ∏ q ∈ S, (q : ℕ))) : cycMod M' g = 1 := by
     subst h
@@ -561,7 +553,7 @@ private theorem kolyvaginDerivativeSum_commutatorLog_eq_zero_of_mem_inertiaAbove
     (dvd_mul_left _ N) (fun q hq ↦ dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem _ hq) _)
     (fun _ _ ↦ rfl) fun hx ↦ ?_).trans (map_zero _)
   exact commutatorLog_eq_zero_of_mem_inertiaGroup hζ hJ (dvd_mul_left _ N |>.trans
-    (dvd_mul_right _ _)) hgA (key _ hM) hmA (valuation_natCast_eq_one_of_liesOver hA hpv) γ hx
+    (dvd_mul_right _ _)) hgA (key _ hM) hmA ((hA.valuation_natCast_eq_one_iff p).mpr hpv) γ hx
 
 /-- **Kolyvagin's cocycles are cocycles.** Let `lⁿ • y` be a Jacobi family at level
 `M = N lⁿ ∏_{q ∈ S} q`, with the primes of `S` `≡ 1 mod c N lⁿ`. Then `g ↦` the derivative sum over
