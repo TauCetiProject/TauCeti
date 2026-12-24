@@ -10,34 +10,48 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.MeasureTheory.Integral.Asymptotics
-import TauCeti.Analysis.Contour.HorizontalLineShift
-import TauCeti.MeasureTheory.Integral.Exp.Decay
-import TauCeti.Analysis.SpecialFunctions.Beta.Trigonometric
-import TauCeti.Analysis.SpecialFunctions.Beta.Basic
-import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.Complex.HorizontalStrip
+import TauCeti.Analysis.Complex.VerticalStrip.PoissonKernel.Basic
+import TauCeti.Analysis.Contour.HorizontalLineShift
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic.Bounds
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
-# Strip integrals with subcritical exponential growth
+# Boundary integrals on a horizontal strip
 
-The two boundary integrals recover the value at the center. The real exponential
-weight must have rate strictly between `-π` and `π`. The centered identity also
-permits functions growing at any exponential rate strictly below `π`.
+Let `F` be continuous on `|Im z| ≤ 1/2` and holomorphic in the interior.
+Suppose `‖F(z)‖ ≤ M exp(b |Re z|)` on the closed strip. For real `θ` with `|θ| + b < π`,
+the boundary values recover the central value by the formula
+
+`F(0) = ∫ exp(-θt) (exp(-iθ/2) F(t+i/2) + exp(iθ/2) F(t-i/2)) / (2 cosh(πt)) dt`
+
+over the real line. For bounded functions (`b = 0`) this gives the scalar matrix
+coefficient integral in the bounded operator approach to Tomita–Takesaki theory.
+
+## Main results
+
+* `TauCeti.Contour.integral_boundary_strip_sub_center_eq_zero` gives a vanishing
+  integral after subtracting `F(0)` from each edge value when `b < π`.
+* `TauCeti.Contour.integral_weighted_boundary_strip_eq_center` gives the weighted
+  formula above. Both results include absolute integrability.
+
+## Proof
 
 Shift the horizontal contour for `(F z - F 0) / (2 sinh (π z))`.
 The singularity at zero is removable. The horizontal edges give a sum
 weighted by the hyperbolic secant, while the integrals on the vertical
-sides decay exponentially as their distance from the origin grows.
-
-Adapted from Bora Basa's `integral_centered_strip_eq_zero` in
-`ModularTheory.TomitaTakesaki.Commutation`. A bound by `M exp(b |Re z|)`
-for `b < π` suffices on the closed strip. For bounded F, applying this identity to
-`exp (-θ z) F(z)` reproduces `F 0` from the two edges for `|θ| < π`.
+sides decay exponentially. Applying this identity to `exp(-θ z) F(z)` gives
+the two phases. The Poisson kernel at the midpoint of the unit strip has
+mass `1/2` on each edge, which fixes the normalization.
 
 ## References
 
 * M. A. Rieffel and A. van Daele, *A bounded operator approach to Tomita–Takesaki theory*,
   Pacific J. Math. 69 (1977), 187–221, Lemma 4.6.
+* The contour argument adapts Bora Basa's earlier unpublished Lean proof of
+  the unweighted boundary identity.
 -/
 
 namespace TauCeti.Contour
@@ -54,7 +68,7 @@ private abbrev k : ℂ := (Real.pi : ℂ)
 private def closedStrip : Set ℂ := {z | -a ≤ z.im ∧ z.im ≤ a}
 private def openStrip : Set ℂ := {z | -a < z.im ∧ z.im < a}
 
-private def denom : ℂ → ℂ := fun z => Complex.exp (k * z) - Complex.exp (-(k * z))
+private def denom (z : ℂ) : ℂ := 2 * Complex.sinh (k * z)
 
 /-- The two slopes fill in the quotient at its removable singularity. -/
 private def regularized (F : ℂ → ℂ) (z : ℂ) : ℂ := dslope F 0 z / dslope denom 0 z
@@ -66,32 +80,12 @@ private def weight (t : ℝ) : ℂ := (Real.cosh (π * t) : ℂ)
 private def edgeSum (F : ℂ → ℂ) : ℝ → ℂ :=
   fun t => (F (zline t a) + F (zline t (-a)) - (F 0 + F 0)) / weight t
 
-private theorem twice_pi_ne : k + k ≠ 0 := by
-  rw [← two_mul]
-  exact mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_pos.ne')
-
-private theorem hasDerivAt_denom (z : ℂ) : HasDerivAt denom
-    (Complex.exp (k * z) * k - Complex.exp (-(k * z)) * (-k)) z := by
-  have hlin := (hasDerivAt_id z).const_mul k
+private theorem hasDerivAt_denom (z : ℂ) :
+    HasDerivAt denom (2 * (Complex.cosh (k * z) * k)) z := by
   unfold denom
-  simpa [Function.comp_def, Pi.neg_def, Pi.sub_def] using
-    ((Complex.hasDerivAt_exp _).comp z hlin).sub
-    ((Complex.hasDerivAt_exp _).comp z hlin.neg)
+  simpa only [id_eq, mul_one] using (((hasDerivAt_id z).const_mul k).csinh).const_mul 2
 
 private theorem denom_zero : denom 0 = 0 := by simp [denom]
-
-private theorem denom_ne : ∀ z ∈ closedStrip, z ≠ 0 → denom z ≠ 0 := by
-  intro z hz hz0 hZ
-  have he : Complex.exp (k * z) = Complex.exp (-(k * z)) := sub_eq_zero.mp hZ
-  have hb : -(π / 2) ≤ (k * z).im ∧ (k * z).im ≤ π / 2 := by
-    simp only [k, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero]
-    simp only [closedStrip, Set.mem_ofPred_eq, a] at hz
-    constructor <;> nlinarith [Real.pi_pos, hz.1, hz.2]
-  have eq := Complex.exp_inj_of_neg_pi_lt_of_le_pi
-    (by linarith [hb.1, Real.pi_pos]) (by linarith [hb.2, Real.pi_pos])
-    (by rw [Complex.neg_im]; linarith [hb.2, Real.pi_pos])
-    (by rw [Complex.neg_im]; linarith [hb.1, Real.pi_pos]) he
-  exact (mul_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_pos.ne') hz0) (neg_eq_self.mp eq.symm)
 
 private theorem regularized_of_ne (F : ℂ → ℂ) {z : ℂ} (hz : z ≠ 0) :
     regularized F z = (F z - F 0) / denom z := by
@@ -99,12 +93,17 @@ private theorem regularized_of_ne (F : ℂ → ℂ) {z : ℂ} (hz : z ≠ 0) :
     slope_def_field, sub_zero, denom_zero, sub_zero, div_div_div_cancel_right₀ hz]
 
 private theorem dslope_denom_ne (z : ℂ) (hz : z ∈ closedStrip) : dslope denom 0 z ≠ 0 := by
+  have hk : k ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
   by_cases h : z = 0
-  · have hd : HasDerivAt denom (k + k) 0 := by simpa using hasDerivAt_denom 0
-    rw [h, dslope_same, hd.deriv]
-    exact twice_pi_ne
-  rw [dslope_of_ne _ h, slope_def_field, sub_zero, denom_zero, sub_zero]
-  exact div_ne_zero (denom_ne z hz h) h
+  · rw [h, dslope_same, (hasDerivAt_denom 0).deriv]
+    simp [hk]
+  have him : |z.im| ≤ 1 / 2 := abs_le.mpr hz
+  have hπ : |(k * z).im| < π := by
+    simpa [k, Complex.mul_im, abs_mul, abs_of_pos Real.pi_pos] using
+      mul_lt_of_lt_one_right Real.pi_pos (him.trans_lt one_half_lt_one)
+  rw [dslope_of_ne _ h, slope_def_field, sub_zero, denom_zero, sub_zero, denom]
+  exact div_ne_zero (mul_ne_zero two_ne_zero
+    (Complex.sinh_ne_zero_of_abs_im_lt_pi (mul_ne_zero hk h) hπ)) h
 
 private theorem regularized_on_strip {F : ℂ → ℂ} (hc : ContinuousOn F closedStrip)
     (hd : DifferentiableOn ℂ F openStrip) :
@@ -139,7 +138,6 @@ private theorem weight_ne (t : ℝ) : weight t ≠ 0 := Complex.ofReal_ne_zero.m
 private theorem denominator_edges (t : ℝ) :
     denom (zline t a) = Complex.I * (weight t + weight t) ∧
       denom (zline t (-a)) = -Complex.I * (weight t + weight t) := by
-  have h (z : ℂ) : denom z = 2 * Complex.sinh (k * z) := (Complex.two_sinh _).symm
   have hp : k * zline t a = k * t + k * Complex.I / 2 := by
     unfold zline a
     push_cast
@@ -149,7 +147,7 @@ private theorem denominator_edges (t : ℝ) :
     unfold zline a
     push_cast
     ring
-  rw [h, h, hm, Complex.sinh_sub_pi_mul_I, hp, Complex.sinh_add_pi_mul_I_div_two,
+  rw [denom, denom, hm, Complex.sinh_sub_pi_mul_I, hp, Complex.sinh_add_pi_mul_I_div_two,
     weight, Complex.ofReal_cosh, Complex.ofReal_mul]
   unfold k
   constructor <;> ring
@@ -196,16 +194,6 @@ private theorem growth_max (z : ℂ) (hz : z ∈ closedStrip) :
     (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (le_max_right _ _) (abs_nonneg _)))
     ((norm_nonneg _).trans (bound_zero hM)))
 
-private theorem norm_denom (t y : ℝ) : Real.exp (Real.pi * |t|) - Real.exp (-(Real.pi * |t|)) ≤
-    ‖denom (zline t y)‖ := by
-  have hr : (k * zline t y).re = Real.pi * t := by simp [k, Complex.mul_re, zline_re]
-  rcases le_total 0 t with ht | ht
-  · simpa [denom, abs_of_nonneg ht, Complex.norm_exp, Complex.neg_re, hr] using
-      norm_sub_norm_le (Complex.exp (k * zline t y)) (Complex.exp (-(k * zline t y)))
-  · simpa [denom, abs_of_nonpos ht, mul_neg, Complex.norm_exp, Complex.neg_re, hr,
-      norm_sub_rev] using
-      norm_sub_norm_le (Complex.exp (-(k * zline t y))) (Complex.exp (k * zline t y))
-
 include hb0 hM in
 private theorem norm_regularized_le (t y : ℝ) (ht : 1 / Real.pi ≤ |t|) (hy : y ∈ Set.Icc (-a) a) :
     ‖regularized F (zline t y)‖ ≤ (4 * M) * Real.exp (-((Real.pi - b) * |t|)) := by
@@ -216,7 +204,11 @@ private theorem norm_regularized_le (t y : ℝ) (ht : 1 / Real.pi ≤ |t|) (hy :
   have hsmall : Real.exp (-(Real.pi * |t|)) ≤ 1 :=
     Real.exp_le_one_iff.mpr (by linarith)
   have hDlb : Real.exp (Real.pi * |t|) / 2 ≤ ‖denom (zline t y)‖ := by
-    linarith [norm_denom t y]
+    have hs := Complex.abs_sinh_re_le_norm_sinh (k * zline t y)
+    have hr : (k * zline t y).re = π * t := by simp [k, Complex.mul_re, zline_re]
+    rw [hr, Real.abs_sinh, abs_mul, abs_of_pos Real.pi_pos, Real.sinh_eq] at hs
+    rw [denom, norm_mul, Complex.norm_two]
+    linarith only [hs, hbig, hsmall]
   have hDp : 0 < ‖denom (zline t y)‖ :=
     (half_pos (Real.exp_pos _)).trans_le hDlb
   have hne : zline t y ≠ 0 := by
@@ -256,11 +248,8 @@ private theorem edge_identity (hc : ContinuousOn F closedStrip)
   have lo := integrable_horizontal hb0 hM cc hb ⟨le_rfl, ha⟩
   have hi := integrable_horizontal hb0 hM cc hb ⟨ha, le_rfl⟩
   let B (t : ℝ) := (4 * M) * Real.exp (-((π - b) * |t|))
-  have lim : Tendsto B atTop (𝓝 0) := by
-    have he : Tendsto (fun t : ℝ => Real.exp (-((π - b) * |t|))) atTop (𝓝 0) :=
-      Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp
-        (tendsto_abs_atTop_atTop.const_mul_atTop (sub_pos.mpr hb)))
-    simpa [B] using he.const_mul (4 * M)
+  have lim : Tendsto B atTop (𝓝 0) :=
+    (Real.tendsto_const_mul_exp_neg_mul_atTop (4 * M) (sub_pos.mpr hb)).comp tendsto_abs_atTop_atTop
   have eq := integral_horizontal_eq_of_norm_le ha cc cd lo hi lim (by
     filter_upwards [tendsto_abs_atTop_atTop.eventually (eventually_ge_atTop (1 / π))]
       with t ht y hy
@@ -282,9 +271,10 @@ end CenteredStrip
 
 open CenteredStrip
 
-/-- Integrate the two horizontal edges against the hyperbolic secant, allowing
-exponential growth strictly below that of the denominator. -/
-public theorem integral_centered_strip_eq_zero (F : ℂ → ℂ)
+/-- If `F` is continuous on `|Im z| ≤ 1/2`, holomorphic in the interior, and bounded by
+`M exp(b |Re z|)` on the closed strip for `b < π`, then
+`(F(t+i/2) + F(t-i/2) - 2 F(0)) / cosh(πt)` is integrable over `ℝ` with integral zero. -/
+public theorem integral_boundary_strip_sub_center_eq_zero (F : ℂ → ℂ)
     (hc : ContinuousOn F {z : ℂ | -(1 / 2 : ℝ) ≤ z.im ∧ z.im ≤ 1 / 2})
     (hd : DifferentiableOn ℂ F {z : ℂ | -(1 / 2 : ℝ) < z.im ∧ z.im < 1 / 2})
     {b : ℝ} (hb : b < π)
@@ -306,15 +296,18 @@ public theorem integral_centered_strip_eq_zero (F : ℂ → ℂ)
 
 section
 
+open TauCeti.Complex.HadamardThreeLines
+
 variable (F : ℂ → ℂ)
     (hc : ContinuousOn F {z : ℂ | -(1 / 2 : ℝ) ≤ z.im ∧ z.im ≤ 1 / 2})
-    (hb : Bornology.IsBounded (F '' {z : ℂ | -(1 / 2 : ℝ) ≤ z.im ∧ z.im ≤ 1 / 2}))
     (hd : DifferentiableOn ℂ F {z : ℂ | -(1 / 2 : ℝ) < z.im ∧ z.im < 1 / 2})
-    (θ : ℝ) (hθ : |θ| < π)
+    (θ : ℝ) {b : ℝ} (hbθ : |θ| + b < π)
+    (hbound : ∃ M : ℝ, ∀ z : ℂ, -(1 / 2 : ℝ) ≤ z.im ∧ z.im ≤ 1 / 2 →
+      ‖F z‖ ≤ M * Real.exp (b * |z.re|))
 
-include hc hb hd hθ
+include hc hd hbθ hbound
 
-private theorem integral_weighted_strip_sub_center_eq_zero :
+private theorem integral_weighted_boundary_strip_sub_center_eq_zero :
     let f := fun t : ℝ => (Complex.exp (-(θ : ℂ) * t) *
       (Complex.exp (-(θ : ℂ) * Complex.I / 2) * F ((t : ℂ) + Complex.I / 2) +
         Complex.exp ((θ : ℂ) * Complex.I / 2) * F ((t : ℂ) - Complex.I / 2)) -
@@ -326,17 +319,13 @@ private theorem integral_weighted_strip_sub_center_eq_zero :
   have hGd : DifferentiableOn ℂ G {z : ℂ | -(1 / 2 : ℝ) < z.im ∧ z.im < 1 / 2} :=
     (differentiableOn_id.const_mul (-(θ : ℂ))).cexp.mul hd
   have hgrowth : ∃ M : ℝ, ∀ z : ℂ, -(1 / 2 : ℝ) ≤ z.im ∧ z.im ≤ 1 / 2 →
-      ‖G z‖ ≤ M * Real.exp (|θ| * |z.re|) := by
-    obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.mp hb
+      ‖G z‖ ≤ M * Real.exp ((|θ| + b) * |z.re|) := by
+    obtain ⟨M, hM⟩ := hbound
     refine ⟨M, fun z hz => ?_⟩
-    have hF : ‖F z‖ ≤ M := hM _ ⟨z, hz, rfl⟩
-    have h0 : 0 ≤ M := (norm_nonneg _).trans hF
     unfold G
-    rw [norm_mul, mul_comm, Complex.norm_exp]
-    refine mul_le_mul hF (Real.exp_le_exp.mpr ?_) (Real.exp_pos _).le h0
-    simp only [Complex.mul_re, Complex.neg_re, Complex.ofReal_re, Complex.neg_im,
-      Complex.ofReal_im, neg_zero, zero_mul, sub_zero]
-    simpa only [abs_mul, abs_neg] using le_abs_self (-θ * z.re)
+    rw [norm_mul, Complex.norm_exp, add_mul, Real.exp_add, mul_left_comm M]
+    refine mul_le_mul (Real.exp_le_exp.mpr ?_) (hM z hz) (norm_nonneg _) (Real.exp_pos _).le
+    simpa [Complex.mul_re, abs_mul] using le_abs_self (-θ * z.re)
   have htop (t : ℝ) : G ((t : ℂ) + Complex.I / 2) = Complex.exp (-(θ : ℂ) * t) *
       (Complex.exp (-(θ : ℂ) * Complex.I / 2) * F ((t : ℂ) + Complex.I / 2)) := by
     unfold G
@@ -348,45 +337,42 @@ private theorem integral_weighted_strip_sub_center_eq_zero :
       Complex.exp_add, mul_assoc]
   have hzero : G 0 = F 0 := by simp [G]
   simpa only [htop, hbot, hzero, ← mul_add, ← two_mul] using
-    integral_centered_strip_eq_zero G hGc hGd hθ hgrowth
+    integral_boundary_strip_sub_center_eq_zero G hGc hGd hbθ hgrowth
 
-/-- For a bounded holomorphic function continuous up to both edges of the strip,
-the weighted boundary integral converges absolutely and gives the central value. -/
-public theorem integral_weighted_strip_eq_center :
+/-- Suppose `F` is continuous on `|Im z| ≤ 1/2`, holomorphic in the interior, and bounded
+by `M exp(b |Re z|)` on the closed strip. When `|θ| + b < π` the weighted boundary integral
+converges absolutely and equals `F(0)`. For bounded `F`, take `b = 0`. -/
+public theorem integral_weighted_boundary_strip_eq_center :
     let f := fun t : ℝ => Complex.exp (-(θ : ℂ) * t) *
       (Complex.exp (-(θ : ℂ) * Complex.I / 2) * F ((t : ℂ) + Complex.I / 2) +
         Complex.exp ((θ : ℂ) * Complex.I / 2) * F ((t : ℂ) - Complex.I / 2)) /
       (2 * (Real.cosh (π * t) : ℂ))
     Integrable f ∧ (∫ t : ℝ, f t) = F 0 := by
-  let s (t : ℝ) : ℂ := ((Real.cosh (π * t))⁻¹ : ℝ)
-  have hsi : (∫ t, s t) = 1 := by
-    -- With p = 1 the beta integral gives the mass of the unscaled kernel.
-    have mass : (∫ t : ℝ, (Real.cosh t)⁻¹) = π := by
-      simpa only [Real.rpow_neg_one, ProbabilityTheory.beta_one_half_one_half] using
-        TauCeti.integral_cosh_rpow_neg (p := 1) one_pos
-    unfold s
-    rw [integral_complex_ofReal, Measure.integral_comp_mul_left (fun t => (Real.cosh t)⁻¹) π,
-      mass, abs_of_pos (inv_pos.mpr Real.pi_pos), smul_eq_mul, inv_mul_cancel₀ Real.pi_pos.ne',
-      Complex.ofReal_one]
-  have hs : Integrable s := Integrable.of_integral_ne_zero (hsi.trans_ne one_ne_zero)
-  let g (t : ℝ) := Complex.exp (-(θ : ℂ) * t) *
+  intro f
+  let p (t : ℝ) : ℂ := stripPoissonKernel (1 / 2) t
+  have hp : Integrable p := (integrable_stripPoissonKernel (1 / 2)).ofReal
+  have mass : (∫ t, p t) = 1 / 2 := by
+    unfold p
+    rw [integral_complex_ofReal,
+      integral_stripPoissonKernel (u := 1 / 2) ⟨by norm_num, by norm_num⟩]
+    norm_num
+  let c (t : ℝ) := (Complex.exp (-(θ : ℂ) * t) *
       (Complex.exp (-(θ : ℂ) * Complex.I / 2) * F ((t : ℂ) + Complex.I / 2) +
-        Complex.exp ((θ : ℂ) * Complex.I / 2) * F ((t : ℂ) - Complex.I / 2))
-  let c (t : ℝ) := (g t - 2 * F 0) / (Real.cosh (π * t) : ℂ)
+        Complex.exp ((θ : ℂ) * Complex.I / 2) * F ((t : ℂ) - Complex.I / 2)) -
+      2 * F 0) / (Real.cosh (π * t) : ℂ)
   have hc' : Integrable c ∧ (∫ t, c t) = 0 :=
-    integral_weighted_strip_sub_center_eq_zero F hc hb hd θ hθ
-  have hfun : (fun t : ℝ => g t / (2 * (Real.cosh (π * t) : ℂ))) =
-      (fun t => (c t + (2 * F 0) * s t) / 2) := by
+    integral_weighted_boundary_strip_sub_center_eq_zero F hc hd θ hbθ hbound
+  have hfun : f = fun t => c t / 2 + 2 * F 0 * p t := by
     funext t
-    unfold c s
-    rw [Complex.ofReal_inv, div_eq_mul_inv, mul_inv_rev]
+    unfold f c p
+    rw [stripPoissonKernel_def, mul_one_div, Real.sin_pi_div_two, Real.cos_pi_div_two, sub_zero]
+    push_cast
+    simp only [div_eq_mul_inv, mul_inv_rev]
     ring
-  -- Use the common numerator to compare the two kernel normalizations.
-  change Integrable (fun t => g t / (2 * (Real.cosh (π * t) : ℂ))) ∧
-    (∫ t, g t / (2 * (Real.cosh (π * t) : ℂ))) = F 0
   rw [hfun]
-  refine ⟨(hc'.1.add (hs.const_mul _)).div_const _, ?_⟩
-  rw [integral_div, integral_add hc'.1 (hs.const_mul _), hc'.2, integral_const_mul, hsi]
+  refine ⟨(hc'.1.div_const _).add (hp.const_mul _), ?_⟩
+  rw [integral_add (hc'.1.div_const _) (hp.const_mul _), integral_div, hc'.2,
+    integral_const_mul, mass]
   ring
 
 end
