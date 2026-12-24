@@ -140,16 +140,10 @@ theorem scatterMatrix_eq_sum_scatterMatrix_fiber_add_vecMulVec (g : ι → Bool)
               finiteMean ℝ (fun i : {i // g i = false} ↦ x i)).ofLp
             (finiteMean ℝ (fun i : {i // g i = true} ↦ x i) -
               finiteMean ℝ (fun i : {i // g i = false} ↦ x i)).ofLp := by
-  have hr (v : EuclideanSpace ℝ d) :
-      (toEuclideanCLM (𝕜 := ℝ)).symm (rankOne ℝ v v) = vecMulVec v.ofLp v.ofLp := by
-    rw [StarAlgEquiv.symm_apply_eq]
-    apply ContinuousLinearMap.coe_injective
-    rw [coe_toEuclideanCLM_eq_toEuclideanLin, ← star_trivial v.ofLp,
-      ← InnerProductSpace.symm_toEuclideanLin_rankOne, LinearEquiv.apply_symm_apply, star_trivial,
-      WithLp.toLp_ofLp]
   have h := congrArg (toEuclideanCLM (𝕜 := ℝ)).symm
     (centeredScatter_eq_sum_centeredScatter_fiber_add_rankOne (𝕜 := ℝ) g x)
-  simpa only [map_add, map_sum, map_smul, hr, ← scatterMatrix_def] using h
+  simpa only [map_add, map_sum, map_smul, toEuclideanCLM_symm_rankOne, star_trivial,
+    ← scatterMatrix_def] using h
 
 end Fiber
 
