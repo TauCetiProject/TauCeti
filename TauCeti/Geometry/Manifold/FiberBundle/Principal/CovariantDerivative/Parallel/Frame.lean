@@ -185,15 +185,14 @@ private theorem sum_baseFormSMul_mapCoeff_apply {k : ℕ} {W : Submodule ℝ EG}
         SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val x v =
       evalAdTensorialForms IB IG x
         (Z (p (φ.val (proj G P x) fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)))) := by
-  set w := p (φ.val (proj G P x) fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i))
+  set w := p (φ.val (proj G P x) fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)) with hw
   have h := congrArg (evalAdTensorialForms IB IG x ∘ₗ Z ∘ₗ W.subtype) (e.sum_repr w)
   simp only [map_sum, map_smul, LinearMap.comp_apply, Submodule.subtype_apply] at h
   rw [← h]
   simp only [AddSubmonoidClass.coe_finsetSum, Finset.sum_apply, _root_.sum_apply,
     baseFormSMul_apply, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
-    evalAdTensorialForms_apply]
-  -- The coefficients agree: `e.coord j (p y)` is the `j`-th coordinate of `p y` by definition.
-  rfl
+    evalAdTensorialForms_apply, ContinuousLinearMap.comp_apply,
+    LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply, ← hw]
 
 /-- **Central one-forms with a prescribed derivative.** Let `ζ_v` be the frame sections of `ad P`
 with `ζ_v(s b · g) = Ad(g⁻¹) v` over an open set `U`, for the preferred local section `s` at `b₀`,

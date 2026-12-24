@@ -66,8 +66,9 @@ All in the namespace `TauCeti.PrincipalBundle`. For every connection form `A`:
 
 * `adDerivedCohomologyZero_eq_bot_of_range_adCovariantExtDeriv_eq`: if `A` is a regular point of the
   curvature map into the central-curvature level, then `H⁰_A(𝔨_ss, P) = 0`.
-* `finiteIndex_subgroupOf_gaugeStabilizer_of_range_adCovariantExtDeriv_eq`: if `A` is a regular
-  point and the surface is connected, then the residual stabilizer of `A` is finite.
+* `finiteIndex_gaugeIneffectiveKernel_subgroupOf_gaugeStabilizer_of_range_adCovariantExtDeriv_eq`:
+  if `A` is a regular point and the surface is connected, then the residual stabilizer of `A` is
+  finite.
 
 For a connection form `A` with central curvature:
 
@@ -203,7 +204,8 @@ include o in
 closed connected oriented surface. If `A` is a regular point of the curvature map into the
 central-curvature level, then the ineffective kernel `I_P` of the gauge action has finite index in
 the stabilizer `Stab(A)`. -/
-theorem finiteIndex_subgroupOf_gaugeStabilizer_of_range_adCovariantExtDeriv_eq
+theorem
+    finiteIndex_gaugeIneffectiveKernel_subgroupOf_gaugeStabilizer_of_range_adCovariantExtDeriv_eq
     [ConnectedSpace B] (hA : IsConnectionForm A)
     (h : LinearMap.range (adCovariantExtDeriv hβ hA) =
       (adCenterExactForms G P IB IG 2).comap (adCenterProjection G P IB IG 2)) :
@@ -218,7 +220,7 @@ include o in
 connection form `A` whose curvature takes central values is a regular point of the curvature map
 into the central-curvature level if and only if the ineffective kernel `I_P` of the gauge action has
 finite index in the stabilizer `Stab(A)`. The forward direction holds for every connection form
-(`finiteIndex_subgroupOf_gaugeStabilizer_of_range_adCovariantExtDeriv_eq`, in
+(`finiteIndex_gaugeIneffectiveKernel_subgroupOf_gaugeStabilizer_of_range_adCovariantExtDeriv_eq`, in
 the namespace `TauCeti.PrincipalBundle`). -/
 theorem range_adCovariantExtDeriv_eq_comap_adCenterExactForms_iff_finiteIndex
     [ConnectedSpace B] (hA : IsConnectionForm A)
