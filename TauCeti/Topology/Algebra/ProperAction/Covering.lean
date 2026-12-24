@@ -126,17 +126,18 @@ theorem isQuotientCoveringMap_map_of_le_orbitRel [(H.subgroupOf K).Normal] (hHK 
       (K ⧸ H.subgroupOf K) := by
   let e := MulAction.orbitRelQuotientSubgroupOfHomeomorph (X := X) hHK
   -- The action of `K ⧸ H` on `X ⧸ H` is the one transported along `e` from the orbit space of
-  -- `H.subgroupOf K`: both translate representatives.
+  -- `H.subgroupOf K`, as `e` is equivariant.
   have hact : MulAction.orbitRelQuotientSubgroupOfMulAction hHK =
       e.symm.toEquiv.mulAction (K ⧸ H.subgroupOf K) := by
     ext γ q
-    obtain ⟨k, rfl⟩ := QuotientGroup.mk_surjective γ
-    induction q using Quotient.inductionOn with | h x => ?_
-    refine (MulAction.orbitRelQuotientSubgroupOf_smul_mk hHK k x).trans (.symm ?_)
-    refine (Equiv.smul_def e.symm.toEquiv (k : K ⧸ H.subgroupOf K) (Quotient.mk'' x)).trans ?_
+    refine .trans ?_ (Equiv.smul_def e.symm.toEquiv γ q).symm
     simp only [e, Homeomorph.coe_toEquiv, Homeomorph.coe_symm_toEquiv, Homeomorph.symm_symm,
-      MulAction.orbitRelQuotientSubgroupOfHomeomorph_symm_mk,
-      MulAction.orbitRelQuotientSubgroupOfHomeomorph_mk, MulAction.orbitRel.Quotient.mk_smul_mk]
+      MulAction.coe_orbitRelQuotientSubgroupOfHomeomorph,
+      MulAction.coe_orbitRelQuotientSubgroupOfHomeomorph_symm]
+    refine .trans ?_ (MulAction.orbitRelQuotientSubgroupOfEquiv_smul hHK γ _).symm
+    rw [Equiv.apply_symm_apply]
+    -- `MulAction.ext` states the actions with `SMul.smul` instead of `•`.
+    rfl
   rw [hact, ← MulAction.map_of_le_comp_orbitRelQuotientSubgroupOfEquiv_symm hHK,
     ← MulAction.coe_orbitRelQuotientSubgroupOfHomeomorph_symm]
   exact (isQuotientCoveringMap_map_of_le_orbitRel_subgroup_le X hH hstab).comp_homeomorph e.symm

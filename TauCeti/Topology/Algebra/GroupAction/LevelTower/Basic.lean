@@ -180,8 +180,8 @@ theorem levelTowerCone_π_app_comp_levelTowerConjIso_hom_app (g : G)
 
 /-- Translation by `1` is the identity of the tower of orbit spaces. -/
 @[simp]
-theorem levelTowerConjIso_one (hH : ∀ i, ConjAct.toConjAct (1 : G) • H i = H i)
-    (hmono : Monotone H) : levelTowerConjIso X 1 hH hmono = Iso.refl _ := by
+theorem levelTowerConjIso_one (hmono : Monotone H) :
+    levelTowerConjIso X (1 : G) (fun i ↦ by rw [map_one, one_smul]) hmono = Iso.refl _ := by
   ext i q
   rw [Iso.refl_hom, NatTrans.id_app, ConcreteCategory.id_apply]
   -- The points of the level `i` are orbits, by `levelTower_obj`.

@@ -33,7 +33,8 @@ on `X ⧸ N`, as the orbits of the image of `H` in `G ⧸ N`.
   (`TauCeti.MulAction.map_of_le_comp_orbitRelQuotientSubgroupOfEquiv_symm`).
 * `TauCeti.MulAction.orbitRelQuotientSubgroupOfMulAction`: for `H ≤ K` with `H` normal in `K`, the
   action of `K ⧸ H` on the space of `H`-orbits by translating representatives
-  (`TauCeti.MulAction.orbitRelQuotientSubgroupOf_smul_mk`).
+  (`TauCeti.MulAction.orbitRelQuotientSubgroupOf_smul_mk`). The identification with the orbit space
+  of `H.subgroupOf K` is equivariant (`TauCeti.MulAction.orbitRelQuotientSubgroupOfEquiv_smul`).
 * `Subgroup.mk_mem_orbit_map_mk'_iff`: two `N`-orbits lie in one orbit of the image of `H` in
   `G ⧸ N` exactly when their representatives lie in one `H`-orbit.
 -/
@@ -120,6 +121,18 @@ theorem MulAction.orbitRelQuotientSubgroupOf_smul_mk (hHK : H ≤ K) [(H.subgrou
   -- By definition of `MulAction.compHom`, the class of `k` acts as its image in `N(H) / H`.
   MulAction.normalizerQuotientOrbitRelQuotient_smul_mk H
     (Subgroup.inclusion (Subgroup.le_normalizer_of_normal_subgroupOf hHK) k) x
+
+/-- The identification of the orbit space of `H.subgroupOf K` with that of `H` is equivariant for the
+actions of `K ⧸ H`. -/
+theorem MulAction.orbitRelQuotientSubgroupOfEquiv_smul (hHK : H ≤ K) [(H.subgroupOf K).Normal]
+    (γ : K ⧸ H.subgroupOf K) (q : MulAction.orbitRel.Quotient (H.subgroupOf K) X) :
+    letI := MulAction.orbitRelQuotientSubgroupOfMulAction (X := X) hHK
+    MulAction.orbitRelQuotientSubgroupOfEquiv hHK (γ • q) =
+      γ • MulAction.orbitRelQuotientSubgroupOfEquiv hHK q := by
+  obtain ⟨k, rfl⟩ := QuotientGroup.mk_surjective γ
+  induction q using Quotient.inductionOn with | h x => ?_
+  rw [MulAction.orbitRel.Quotient.mk_smul_mk, MulAction.orbitRelQuotientSubgroupOfEquiv_mk,
+    MulAction.orbitRelQuotientSubgroupOfEquiv_mk, MulAction.orbitRelQuotientSubgroupOf_smul_mk]
 
 end TauCeti
 

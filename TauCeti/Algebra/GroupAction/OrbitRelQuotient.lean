@@ -529,6 +529,10 @@ theorem MulAction.stabilizer_smul_le_iff_of_normal {N : Subgroup G} [N.Normal] {
 /-- **Containment of a stabilizer in the normal core.** The stabilizer of `g • x` is the conjugate
 by `g` of that of `x`, so the normal core of `H` contains the stabilizer of `x` exactly when `H`
 contains the stabilizers of all points in the orbit of `x`. -/
+@[to_additive AddAction.stabilizer_le_normalCore_iff
+/-- **Containment of a stabilizer in the normal core.** The stabilizer of `g +ᵥ x` is
+the conjugate by `g` of that of `x`, so the normal core of `H` contains the stabilizer of `x`
+exactly when `H` contains the stabilizers of all points in the orbit of `x`. -/]
 theorem MulAction.stabilizer_le_normalCore_iff {H : Subgroup G} {x : X} :
     _root_.MulAction.stabilizer G x ≤ H.normalCore ↔
       ∀ g : G, _root_.MulAction.stabilizer G (g • x) ≤ H :=

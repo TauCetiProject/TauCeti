@@ -736,11 +736,12 @@ theorem MulAction.orbitRelQuotientSMulHomeomorph_symm_mk (g : G)
 
 /-- Translation by `1` is the identity homeomorphism on the orbit space of a subgroup. -/
 @[simp]
-theorem MulAction.orbitRelQuotientSMulHomeomorph_one (hH : ConjAct.toConjAct (1 : G) • H = H) :
-    MulAction.orbitRelQuotientSMulHomeomorph (X := X) 1 hH = Homeomorph.refl _ :=
+theorem MulAction.orbitRelQuotientSMulHomeomorph_one :
+    MulAction.orbitRelQuotientSMulHomeomorph (X := X) (H := H) (1 : G)
+      (by rw [map_one, one_smul]) = Homeomorph.refl _ :=
   Homeomorph.toEquiv_injective <|
-    (MulAction.orbitRelQuotientSMulHomeomorph_toEquiv _ hH).trans
-      (MulAction.orbitRelQuotientSMulEquiv_one hH)
+    (MulAction.orbitRelQuotientSMulHomeomorph_toEquiv _ _).trans
+      (MulAction.orbitRelQuotientSMulEquiv_one _)
 
 /-- The inverse of the homeomorphism given by translation by `g` is translation by `g⁻¹`. -/
 @[simp]
