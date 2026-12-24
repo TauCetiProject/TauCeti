@@ -9,9 +9,7 @@ public import TauCeti.Algebra.Module.Filtration.Basic
 public import TauCeti.NumberTheory.WeilNumber.Mixed
 public import TauCeti.NumberTheory.WeilNumber.Pure
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Grading
-public import TauCeti.LinearAlgebra.Eigenspace.WeightFiltration
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
-import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+public import TauCeti.LinearAlgebra.Eigenspace.Weight.Filtration
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.Prod
 import TauCeti.NumberTheory.WeilNumber.WeightDecomposition
@@ -56,9 +54,9 @@ the graded pieces of the monodromy filtration.
   everything, the weight is unique.
 * `TauCeti.IsGradedPure.isMixed`: for such a filtration, an endomorphism that is pure on the graded
   pieces is mixed.
-* `TauCeti.IsGradedPure.eq_weightFiltration`: over an algebraically closed field, an increasing
-  filtration running from `0` to everything with pure graded pieces is the filtration by the weights
-  of the generalized eigenspaces.
+* `TauCeti.IsGradedPure.eq_weightFiltration`: if the generalized eigenspaces span, for instance over
+  an algebraically closed field, then an increasing filtration running from `0` to everything with
+  pure graded pieces is the filtration by the weights of the generalized eigenspaces.
 * `TauCeti.isGradedPure_conj_iff`: purity on the graded pieces is invariant under conjugation by a
   linear equivalence carrying the filtration along.
 * `TauCeti.isGradedPure_prodMap_iff`: a product of endomorphisms is pure on the graded pieces of
@@ -210,15 +208,17 @@ theorem IsGradedPure.maxGenEigenspace_inf_le_of_le (h : IsGradedPure q w F φ) {
     refine le_trans (le_inf inf_le_left ?_) (ih fun d hd hdb ↦ hμ d hd (by omega))
     simpa using h.maxGenEigenspace_inf_le (hμ (b + 1) (by omega) le_rfl)
 
-/-- **A filtration with pure graded pieces is the weight filtration.** Over an algebraically closed
-field, let `φ` be pure of weight `w` on the graded pieces of an increasing filtration `F` running
-from `0` to everything. Then `F a` is the sum of the generalized eigenspaces of `φ` for the
-eigenvalues of weight at most `w + a`. In particular `F` is determined by `φ` and `w`. -/
-theorem IsGradedPure.eq_weightFiltration [IsAlgClosed K] (h : IsGradedPure q w F φ)
-    (hF : Monotone F) {a₀ b₀ : ℤ} (ha₀ : F a₀ = ⊥) (hb₀ : F b₀ = ⊤) (a : ℤ) :
+/-- **A filtration with pure graded pieces is the weight filtration.** Let the generalized
+eigenspaces of `φ` span, as they do over an algebraically closed field, and let `φ` be pure of
+weight `w` on the graded pieces of an increasing filtration `F` running from `0` to everything.
+Then `F a` is the sum of the generalized eigenspaces of `φ` for the eigenvalues of weight at most
+`w + a`. In particular `F` is determined by `φ` and `w`. -/
+theorem IsGradedPure.eq_weightFiltration (h : IsGradedPure q w F φ)
+    (hφ : ⨆ μ, φ.maxGenEigenspace μ = ⊤) (hF : Monotone F) {a₀ b₀ : ℤ} (ha₀ : F a₀ = ⊥)
+    (hb₀ : F b₀ = ⊤) (a : ℤ) :
     F a = φ.weightFiltration (weilWeight q) (w + a) := by
   refine le_antisymm ?_ (Module.End.weightFiltration_le_iff.mpr fun μ hμ x hx ↦ ?_)
-  · rw [Submodule.eq_iSup_inf_genEigenspace ⊤ (h.le_comap a) φ.iSup_maxGenEigenspace_eq_top]
+  · rw [Submodule.eq_iSup_inf_genEigenspace ⊤ (h.le_comap a) hφ]
     refine iSup_le fun μ ↦ ?_
     by_cases hμ : weilWeight q μ ≤ w + a
     · exact inf_le_right.trans (Module.End.maxGenEigenspace_le_weightFiltration hμ)

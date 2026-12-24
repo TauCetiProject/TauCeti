@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
-public import TauCeti.LinearAlgebra.Eigenspace.WeightFiltration
+public import TauCeti.LinearAlgebra.Eigenspace.Weight.Filtration
 import TauCeti.LinearAlgebra.Eigenspace.Range
 
 /-!

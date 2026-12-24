@@ -12,7 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.EigenvalueGroup
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Basic
-public import TauCeti.LinearAlgebra.Eigenspace.WeightFiltration
+public import TauCeti.LinearAlgebra.Eigenspace.Weight.Filtration
 public import TauCeti.NumberTheory.WeilNumber.GradedPure
 public import TauCeti.NumberTheory.WeilNumber.IotaWeight
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
@@ -25,6 +25,7 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.MixedPoint
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Diagonalizable
 import TauCeti.Algebra.Group.Hom.Rational
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
+import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 
 /-!
 # Purity for points of affine groups preserving a weight filtration
@@ -381,7 +382,7 @@ private theorem isWeilNumber_and_mapsTo_weightFiltration_of_isGradedPure [Finite
   · obtain ⟨M, hM⟩ := exists_hasEigenvalue_of_mem_eigenvalueSubgroup hz
     exact isMixed_iff_forall_hasEigenvalue.mp ((Comodule.isMixed_basePointsRepresentation_iff γ).mpr
       (hmixed.isMixed_endOfPoint M)) _ hM
-  · have h := hγ.eq_weightFiltration hF ha₀ hb₀ (r - w)
+  · have h := hγ.eq_weightFiltration (Module.End.iSup_maxGenEigenspace_eq_top _) hF ha₀ hb₀ (r - w)
     rw [add_sub_cancel] at h
     exact h ▸ hΓ g hg (r - w)
 
