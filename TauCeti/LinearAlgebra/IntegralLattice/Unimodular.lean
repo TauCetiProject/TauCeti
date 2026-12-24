@@ -250,6 +250,12 @@ theorem isUnimodular_iff_isUnit_gramDet {ι : Type v} [Fintype ι] [DecidableEq 
 
 end DeterminantCriteria
 
+/-- A unimodular lattice has null index zero: its determinant is a unit, hence nonzero. -/
+theorem IsUnimodular.sigNull_eq_zero {L : IntegralLattice V} (hL : L.IsUnimodular) :
+    L.sigNull = 0 :=
+  L.sigNull_eq_zero_iff_determinant_ne_zero.mpr
+    (L.isUnimodular_iff_isUnit_determinant.mp hL).ne_zero
+
 /-- The hyperbolic plane is unimodular. -/
 theorem isUnimodular_hyperbolicPlane : hyperbolicPlane.IsUnimodular :=
   hyperbolicPlane.isUnimodular_iff_discriminant_eq_one.mpr hyperbolicPlane_discriminant

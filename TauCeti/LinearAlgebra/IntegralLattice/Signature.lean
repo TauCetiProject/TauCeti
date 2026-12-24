@@ -158,6 +158,12 @@ def IsDegenerate : Prop := L.radical ≠ ⊥
 /-- An integral lattice is indefinite when both its positive and negative indices are nonzero. -/
 def IsIndefinite : Prop := 0 < L.sigPos ∧ 0 < L.sigNeg
 
+/-- An integral lattice is indefinite exactly when both its positive and negative indices are
+nonzero. -/
+theorem isIndefinite_iff_sigPos_pos_and_sigNeg_pos :
+    L.IsIndefinite ↔ 0 < L.sigPos ∧ 0 < L.sigNeg :=
+  Iff.rfl
+
 /-- The radical of an integral lattice is trivial if and only if its null index vanishes. -/
 theorem radical_eq_bot_iff_sigNull_eq_zero : L.radical = ⊥ ↔ L.sigNull = 0 := by
   have := L.finiteDimensional
