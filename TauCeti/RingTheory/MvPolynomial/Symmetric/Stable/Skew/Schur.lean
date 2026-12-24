@@ -64,7 +64,9 @@ coefficients of the coproduct of a Schur function in the Schur basis:
 
 ## Main results
 
-* `TauCeti.SymmetricFunction.hallInner_skewSchur`: `⟨s_(λ/μ), f⟩ = ⟨s_λ, s_μ f⟩`.
+* `TauCeti.SymmetricFunction.hallInner_skewSchur`: `⟨s_(λ/μ), f⟩ = ⟨s_λ, s_μ f⟩`;
+  `Nat.Partition.stableSchurBasis_repr_of_stableSchur_mul_apply`: the Schur coordinate of `s_ν f`
+  at `s_λ` is `⟨f, s_(λ/ν)⟩`.
 * `TauCeti.SymmetricFunction.skewSchur_eq_sum`,
   `TauCeti.SymmetricFunction.skewSchur_eq_sum_natCard_lrTableau`: for `n + |μ| = |λ|`,
   `s_(λ/μ) = ∑_ν ⟨s_λ, s_μ s_ν⟩ s_ν = ∑_ν c^λ_(μν) s_ν` over the partitions `ν` of `n`.
@@ -156,6 +158,15 @@ theorem hallInner_skewSchur (inner outer : YoungDiagram) (f : SymmetricFunction 
       hallInner R (of _ outer.card (stableSchur R (shapePartition outer)))
         (of _ inner.card (stableSchur R (shapePartition inner)) * f) :=
   hallInner_skew _ _ _
+
+/-- **The Schur coordinates of a product `s_ν f` are Hall pairings with skew Schur functions**: the
+coordinate of `s_ν f` at `s_λ` is `⟨f, s_(λ/ν)⟩`, for every symmetric function `f` and partitions
+`ν` and `λ` of any sizes. -/
+theorem _root_.Nat.Partition.stableSchurBasis_repr_of_stableSchur_mul_apply {m k : ℕ}
+    (ν : m.Partition) (f : SymmetricFunction R) (lam : k.Partition) :
+    (stableSchurBasis R k).repr ((of _ m (stableSchur R ν) * f : SymmetricFunction R) k) lam =
+      hallInner R f (skewSchur R (ofPartition ν) (ofPartition lam)) := by
+  rw [← hallInner_of_stableSchur_left, ← hallInner_skew, ← skewSchur_ofPartition, hallInner_comm]
 
 /-- **The Schur expansion of a skew Schur function**: if `n + |μ| = |λ|`, then
 `s_(λ/μ) = ∑_ν ⟨s_λ, s_μ s_ν⟩ s_ν`, the sum running over the partitions `ν` of `n`. -/

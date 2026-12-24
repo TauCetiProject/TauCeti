@@ -37,12 +37,15 @@ seminormal crystals inducing a bijection `B₁ ⊔ {0} → B₂ ⊔ {0}` is a st
 ## Main results
 
 * `TauCeti.KashiwaraCrystal.isSeminormal_iff`: the local characterization of seminormality.
+* `TauCeti.KashiwaraCrystal.isSeminormal_trivial`: the trivial crystal is seminormal.
 * `TauCeti.KashiwaraCrystal.not_isSeminormal_ofWeight`,
   `TauCeti.KashiwaraCrystal.not_isSeminormal_elementary`: `T_λ` and `Bᵢ` are not seminormal.
 * `TauCeti.KashiwaraCrystal.tensor_e_eq_none_iff`, `TauCeti.KashiwaraCrystal.tensor_f_eq_none_iff`:
   the vanishing of the root operators on a tensor product of seminormal crystals.
 * `TauCeti.KashiwaraCrystal.IsSeminormal.tensor`: the tensor product of seminormal crystals is
   seminormal.
+* `TauCeti.KashiwaraCrystal.IsSeminormal.transport`: the transport of a seminormal crystal along a
+  bijection is seminormal.
 * `TauCeti.KashiwaraCrystal.Hom.isStrict_of_isSeminormal`: a morphism of seminormal crystals
   sending no element to `0` is strict.
 
@@ -102,6 +105,15 @@ theorem e_eq_none_iff : c.e i x = none ↔ c.ε i x = 0 := (isSeminormal_iff.1 h
 theorem f_eq_none_iff : c.f i x = none ↔ c.φ i x = 0 := (isSeminormal_iff.1 hc i x).2.2.2
 
 end IsSeminormal
+
+/-- The transport of a seminormal crystal along a bijection is seminormal. -/
+theorem IsSeminormal.transport {B' : Type*} {c : KashiwaraCrystal D B} (hc : c.IsSeminormal)
+    (σ : B ≃ B') : (c.transport σ).IsSeminormal :=
+  isSeminormal_iff.2 fun i x => by simpa using isSeminormal_iff.1 hc i (σ.symm x)
+
+/-- The trivial crystal is seminormal. -/
+theorem isSeminormal_trivial : (trivial D).IsSeminormal :=
+  isSeminormal_iff.2 (by simp)
 
 /-- The crystal `T_λ` is not seminormal (over a nonempty index set): its string functions are
 `−∞`. -/

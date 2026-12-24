@@ -1,0 +1,288 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.ExteriorPower.ExtensionFiltration
+public import TauCeti.RingTheory.DeRham.Pullback
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+
+/-!
+# The Koszul filtration of the de Rham complex of a tower
+
+For a tower of commutative rings `R → A → S`, the forms `Ωⁿ_(S/R)` carry the decreasing
+**Koszul filtration** `Kʳ Ωⁿ_(S/R)`: the span of the wedges `ω₁ ∧ ⋯ ∧ ωₙ` at least `r` of whose
+factors lie in the image of `S ⊗[A] Ω[A⁄R] → Ω[S⁄R]`, i.e. are combinations of differentials of
+elements of `A`. It is the exterior-power extension filtration
+`Submodule.exteriorPowerFiltration` of that image, so it starts at `K⁰ = Ωⁿ`, vanishes for
+`r > n`, and is multiplicative, `Kʳ ∧ Kˢ ⊆ Kʳ⁺ˢ` (`Submodule.wedge_mem_exteriorPowerFiltration`).
+
+This file proves that the Koszul filtration is a filtration of the de Rham complex `Ω•_(S/R)` by
+subcomplexes, and computes the differential on its graded pieces. The graded piece `Kʳ ⧸ Kʳ⁺¹` of
+`Ωʳ⁺ʲ_(S/R)` is the image of the canonical map
+
+`Ωʳ_(A/R) ⊗[A] Ωʲ_(S/A) → Ωʳ⁺ʲ_(S/R) ⧸ Kʳ⁺¹`, `α ⊗ η ↦ α ∧ ξ`,
+
+where `α` is pulled back to `S` and `ξ` is any lift of `η` along `Ω•_(S/R) → Ω•_(S/A)`. Under
+this map the de Rham differential becomes `(-1)ʳ (id ⊗ d_(S/A))`. The map is injective as soon as
+the cotangent sequence `0 → S ⊗[A] Ω[A⁄R] → Ω[S⁄R] → Ω[S⁄A] → 0` is exact on the left and
+`Ω[S⁄A]` is projective, both of which hold when `S` is smooth over `A`. In that case the graded
+complex `grʳ_K Ω•_(S/R)` is `Ωʳ_(A/R) ⊗[A] Ω•_(S/A)` shifted by `r`, with differential
+`(-1)ʳ (id ⊗ d)`. This is the affine form of the Koszul filtration from which Katz and Oda
+construct the Gauss–Manin connection.
+
+## Main definitions
+
+* `TauCeti.DeRham.koszulFiltration R A S n r`: the Koszul filtration `Kʳ Ωⁿ_(S/R)`.
+* `TauCeti.DeRham.koszulQuotientD R A S n r`: the de Rham differential induced on
+  `Ωⁿ_(S/R) ⧸ Kʳ`.
+* `TauCeti.DeRham.koszulGradedMap R A S r j`: the comparison
+  `Ωʳ_(A/R) ⊗[A] Ωʲ_(S/A) → Ωʳ⁺ʲ_(S/R) ⧸ Kʳ⁺¹`.
+* `TauCeti.DeRham.koszulGradedEquiv R A S r j`: for a left exact cotangent sequence with
+  `Ω[S⁄A]` projective, the isomorphism of `Ωʳ_(A/R) ⊗[A] Ωʲ_(S/A)` with the graded piece
+  `Kʳ ⧸ Kʳ⁺¹` of `Ωʳ⁺ʲ_(S/R)`.
+
+## Main results
+
+* `TauCeti.DeRham.pullback_mem_koszulFiltration`: an `r`-form pulled back from `A` lies in
+  `Kʳ Ωʳ_(S/R)`.
+* `TauCeti.DeRham.d_mem_koszulFiltration`: the de Rham differential preserves `Kʳ`.
+* `TauCeti.DeRham.koszulGradedMap_tmul_map`: the comparison map sends `α ⊗ η` to the class of
+  `α ∧ ξ`, for any lift `ξ` of `η`.
+* `TauCeti.DeRham.range_koszulGradedMap` and `TauCeti.DeRham.koszulGradedMap_injective`: its
+  range is the image of `Kʳ`, and it is injective for a left exact cotangent sequence with
+  `Ω[S⁄A]` projective.
+* `TauCeti.DeRham.koszulQuotientD_koszulQuotientD`: the induced differential squares to zero.
+* `TauCeti.DeRham.koszulQuotientD_koszulGradedMap`: the differential of the graded pieces is
+  `(-1)ʳ (id ⊗ d_(S/A))`, using that `Ω•_(S/R) → Ω•_(S/A)` commutes with `d`
+  (`TauCeti.DeRham.exteriorPower_map_map_d`).
+
+## References
+
+* N. M. Katz and T. Oda, *On the differentiation of de Rham cohomology classes with respect to
+  parameters*, J. Math. Kyoto Univ. **8** (1968), 199–213, §2.
+* N. M. Katz, *Nilpotent connections and the monodromy theorem: applications of a result of
+  Turrittin*, Publ. Math. IHÉS **39** (1970), (3.1)–(3.2).
+* The Stacks Project, Tag 0FMK.
+-/
+
+public section
+
+noncomputable section
+
+open KaehlerDifferential TensorProduct Submodule
+
+namespace TauCeti.DeRham
+
+variable (R A S : Type*) [CommRing R] [CommRing A] [CommRing S] [Algebra R A] [Algebra R S]
+  [Algebra A S] [IsScalarTower R A S]
+
+/-! ### The Koszul filtration -/
+
+/-- The **Koszul filtration** `Kʳ Ωⁿ_(S/R)` of a tower `R → A → S`: the `S`-submodule of
+`Ωⁿ_(S/R)` spanned by the wedges `ω₁ ∧ ⋯ ∧ ωₙ` at least `r` of whose factors lie in the image of
+`S ⊗[A] Ω[A⁄R] → Ω[S⁄R]`, the `S`-span of the differentials of elements of `A`. It is the
+exterior-power extension filtration of that image, so the general API of
+`Submodule.exteriorPowerFiltration` (`K⁰ = Ωⁿ`, `Kʳ = 0` for `r > n`, monotonicity and
+multiplicativity) applies to it. -/
+abbrev koszulFiltration (n r : ℕ) : Submodule S (Forms R S n) :=
+  (LinearMap.range (mapBaseChange R A S)).exteriorPowerFiltration n r
+
+/-- An `r`-form pulled back from the base `A` lies in `Kʳ Ωʳ_(S/R)`. -/
+theorem pullback_mem_koszulFiltration {r : ℕ} (α : Forms R A r) :
+    pullback (IsScalarTower.toAlgHom R A S) r α ∈ koszulFiltration R A S r r := by
+  rw [← exteriorPower_map_mapBaseChange_baseChangeEquiv]
+  exact (mapBaseChange R A S).map_mem_exteriorPowerFiltration_range _
+
+/-- The wedge of the image of `1 ⊗ α` in `Ωʳ_(S/R)` with `η` is the wedge of the pullback of `α`
+with `η`. -/
+private theorem exteriorPowerWedge_baseChangeEquiv_one_tmul {r j : ℕ} (α : Forms R A r)
+    (η : Forms R S j) :
+    (mapBaseChange R A S).exteriorPowerWedge r j
+        (exteriorPower.baseChangeEquiv A Ω[A⁄R] S r (1 ⊗ₜ α) ⊗ₜ η) =
+      exteriorPower.wedge S Ω[S⁄R] r j (pullback (IsScalarTower.toAlgHom R A S) r α) η :=
+  Subtype.ext (by rw [LinearMap.coe_exteriorPowerWedge_tmul, exteriorPower.coe_wedge,
+    ← exteriorPower_map_mapBaseChange_baseChangeEquiv, exteriorPower.coe_map])
+
+/-- For an `r`-form `α` on `A` and a `j`-form `η` on `S`, the de Rham differential of `α ∧ η`
+is `(-1)ʳ α ∧ dη` modulo `Kʳ⁺¹`: by the Leibniz rule, the difference is `dα ∧ η`, and `dα` is
+pulled back from `A`. -/
+private theorem d_wedge_pullback_sub_mem {r j : ℕ} (α : Forms R A r) (η : Forms R S j) :
+    d R S (r + j)
+        (exteriorPower.wedge S Ω[S⁄R] r j (pullback (IsScalarTower.toAlgHom R A S) r α) η) -
+      (-1 : ℤ) ^ r • exteriorPower.wedge S Ω[S⁄R] r (j + 1)
+        (pullback (IsScalarTower.toAlgHom R A S) r α) (d R S j η) ∈
+      koszulFiltration R A S (r + j + 1) (r + 1) := by
+  rw [← add_zero (r + 1)]
+  refine mem_exteriorPowerFiltration_of_coe_eq_mul
+    (pullback_mem_koszulFiltration R A S (d R A r α))
+    (by simp : η ∈ koszulFiltration R A S j 0) ?_
+  rw [Submodule.coe_sub, d_leibniz, Submodule.coe_smul_of_tower, exteriorPower.coe_wedge,
+    pullback_d]
+  abel
+
+/-- For `a ∈ ⋀ʳ (S ⊗[A] Ω[A⁄R])` and `b ∈ Ωʲ_(S/R)`, the de Rham differential of the wedge of
+the image of `a` in `Ωʳ_(S/R)` with `b` lies in `Kʳ Ωʳ⁺ʲ⁺¹_(S/R)`. -/
+private theorem d_exteriorPowerWedge_tmul_mem {r j : ℕ} (a : ⋀[S]^r (S ⊗[A] Ω[A⁄R]))
+    (b : Forms R S j) :
+    d R S (r + j) ((mapBaseChange R A S).exteriorPowerWedge r j (a ⊗ₜ b)) ∈
+      koszulFiltration R A S (r + j + 1) r := by
+  obtain ⟨t, rfl⟩ := (exteriorPower.baseChangeEquiv A Ω[A⁄R] S r).surjective a
+  induction t using TensorProduct.inductionOn with
+  | add x y hx hy => rw [map_add, add_tmul, map_add, map_add]; exact add_mem hx hy
+  | tmul s α =>
+    set x := exteriorPower.baseChangeEquiv A Ω[A⁄R] S r (1 ⊗ₜ α)
+    rw [tmul_eq_smul_one_tmul s α, map_smul, ← smul_tmul', map_smul, d_smul]
+    refine add_mem ?_ (smul_mem _ s ?_)
+    · have hω : (mapBaseChange R A S).exteriorPowerWedge r j (x ⊗ₜ b) ∈
+          koszulFiltration R A S (r + j) r := by
+        rw [koszulFiltration, exteriorPowerFiltration_range_eq_range]
+        exact LinearMap.mem_range_self _ _
+      have := mem_exteriorPowerFiltration_of_coe_eq_mul
+        (x := ⟨ExteriorAlgebra.ι S (D R S s), ExteriorAlgebra.ι_mem_exteriorPower_one _⟩)
+        (by simp : _ ∈ koszulFiltration R A S 1 0) hω
+        (TauCeti.ExteriorAlgebra.coe_wedgeLeft_apply _ _ _)
+      rwa [zero_add] at this
+    -- The image of `x` is the pullback of `α`, and `d (α ∧ b) = (-1)ʳ α ∧ db` modulo `Kʳ⁺¹`.
+    have hw := wedge_mem_exteriorPowerFiltration (pullback_mem_koszulFiltration R A S α)
+      (by simp : d R S j b ∈ koszulFiltration R A S (j + 1) 0)
+    rw [add_zero] at hw
+    rw [exteriorPowerWedge_baseChangeEquiv_one_tmul, ← sub_add_cancel (d R S (r + j) _)]
+    exact add_mem (exteriorPowerFiltration_antitone _ _ r.le_succ
+      (d_wedge_pullback_sub_mem R A S α b)) (zsmul_mem hw _)
+
+/-- **The Koszul filtration is a filtration by subcomplexes**: the de Rham differential carries
+`Kʳ Ωⁿ_(S/R)` into `Kʳ Ωⁿ⁺¹_(S/R)`. -/
+theorem d_mem_koszulFiltration {n r : ℕ} {ω : Forms R S n}
+    (hω : ω ∈ koszulFiltration R A S n r) :
+    d R S n ω ∈ koszulFiltration R A S (n + 1) r := by
+  obtain h | ⟨j, rfl⟩ : n < r ∨ ∃ j, n = r + j :=
+    (lt_or_ge n r).imp_right Nat.exists_eq_add_of_le
+  · rw [koszulFiltration, exteriorPowerFiltration_eq_bot_of_lt _ h, mem_bot] at hω
+    simp [hω]
+  rw [koszulFiltration, exteriorPowerFiltration_range_eq_range] at hω
+  obtain ⟨t, rfl⟩ := hω
+  induction t using TensorProduct.inductionOn with
+  | add x y hx hy => rw [map_add, map_add]; exact add_mem hx hy
+  | tmul a b => exact d_exteriorPowerWedge_tmul_mem R A S a b
+
+/-- The de Rham differential `Ωⁿ_(S/R) ⧸ Kʳ → Ωⁿ⁺¹_(S/R) ⧸ Kʳ` induced on the quotients by the
+Koszul filtration (`d_mem_koszulFiltration`). -/
+def koszulQuotientD (n r : ℕ) :
+    Forms R S n ⧸ koszulFiltration R A S n r →ₗ[R]
+      Forms R S (n + 1) ⧸ koszulFiltration R A S (n + 1) r :=
+  (Quotient.restrictScalarsEquiv R _).toLinearMap ∘ₗ
+    ((koszulFiltration R A S n r).restrictScalars R).mapQ
+      ((koszulFiltration R A S (n + 1) r).restrictScalars R) (d R S n)
+      (fun _ h ↦ d_mem_koszulFiltration R A S h) ∘ₗ
+    (Quotient.restrictScalarsEquiv R _).symm.toLinearMap
+
+/-- The induced differential sends the class of `ω` to the class of `d ω`. -/
+@[simp]
+theorem koszulQuotientD_mk {n r : ℕ} (ω : Forms R S n) :
+    koszulQuotientD R A S n r (Submodule.Quotient.mk ω) = Submodule.Quotient.mk (d R S n ω) :=
+  (rfl)
+
+/-- The induced differential squares to zero. -/
+@[simp]
+theorem koszulQuotientD_koszulQuotientD {n r : ℕ} (x : Forms R S n ⧸ koszulFiltration R A S n r) :
+    koszulQuotientD R A S (n + 1) r (koszulQuotientD R A S n r x) = 0 := by
+  induction x using Submodule.Quotient.induction_on with
+  | H ω => rw [koszulQuotientD_mk, koszulQuotientD_mk, d_d, Submodule.Quotient.mk_zero]
+
+/-- The induced differential squares to zero, as a composite of linear maps. -/
+@[simp]
+theorem koszulQuotientD_comp_koszulQuotientD (n r : ℕ) :
+    koszulQuotientD R A S (n + 1) r ∘ₗ koszulQuotientD R A S n r = 0 :=
+  LinearMap.ext (koszulQuotientD_koszulQuotientD R A S)
+
+/-! ### The graded pieces -/
+
+/-- The canonical map `Ωʳ_(A/R) ⊗[A] Ωʲ_(S/A) → Ωʳ⁺ʲ_(S/R) ⧸ Kʳ⁺¹` onto the graded piece
+`Kʳ ⧸ Kʳ⁺¹` of the Koszul filtration. It sends `α ⊗ η` to the class of `α ∧ ξ`, where `α` is
+pulled back to `S` and `ξ` is any lift of `η` along `Ω•_(S/R) → Ω•_(S/A)`
+(`koszulGradedMap_tmul_map`). Its range is the image of `Kʳ` (`range_koszulGradedMap`), and it is
+injective when `S ⊗[A] Ω[A⁄R] → Ω[S⁄R]` is injective and `Ω[S⁄A]` is projective
+(`koszulGradedMap_injective`). It intertwines `(-1)ʳ (id ⊗ d)` with the de Rham differential
+(`koszulQuotientD_koszulGradedMap`). -/
+def koszulGradedMap (r j : ℕ) :
+    Forms R A r ⊗[A] Forms A S j →ₗ[A]
+      Forms R S (r + j) ⧸ koszulFiltration R A S (r + j) (r + 1) :=
+  ((exact_mapBaseChange_map R A S).exteriorPowerGradedMap (map_surjective R A S) r j ∘ₗ
+      (exteriorPower.baseChangeEquiv A Ω[A⁄R] S r).toLinearMap.rTensor
+        (Forms A S j)).restrictScalars A ∘ₗ
+    (cancelBaseChangeLeft A S (Forms R A r) (Forms A S j)).symm.toLinearMap
+
+/-- The comparison map sends `α ⊗ η` to the class of the wedge of the pullback of `α` with any
+lift `ξ` of `η`. -/
+@[simp]
+theorem koszulGradedMap_tmul_map {r j : ℕ} (α : Forms R A r) (η : Forms R S j) :
+    koszulGradedMap R A S r j (α ⊗ₜ exteriorPower.map j (map R A S S) η) =
+      Submodule.Quotient.mk (exteriorPower.wedge S Ω[S⁄R] r j
+        (pullback (IsScalarTower.toAlgHom R A S) r α) η) := by
+  simp only [koszulGradedMap, LinearMap.coe_comp, LinearMap.coe_restrictScalars,
+    Function.comp_apply, LinearEquiv.coe_toLinearMap, cancelBaseChangeLeft_symm_tmul,
+    LinearMap.rTensor_tmul, Function.Exact.exteriorPowerGradedMap_tmul_map]
+  rw [exteriorPowerWedge_baseChangeEquiv_one_tmul]
+
+/-- The range of the comparison map is the image of `Kʳ Ωʳ⁺ʲ_(S/R)` in `Ωʳ⁺ʲ_(S/R) ⧸ Kʳ⁺¹`. -/
+theorem range_koszulGradedMap (r j : ℕ) :
+    LinearMap.range (koszulGradedMap R A S r j) =
+      ((koszulFiltration R A S (r + j) r).map (mkQ _)).restrictScalars A := by
+  rw [koszulGradedMap, LinearMap.range_comp_of_range_eq_top _
+      (LinearMap.range_eq_top.mpr (LinearEquiv.surjective _)), LinearMap.range_restrictScalars,
+    LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr
+      (LinearMap.rTensor_surjective _ (LinearEquiv.surjective _))),
+    Function.Exact.range_exteriorPowerGradedMap]
+
+/-- If `S ⊗[A] Ω[A⁄R] → Ω[S⁄R]` is injective and `Ω[S⁄A]` is projective, as for `S` smooth
+over `A`, the comparison map
+`Ωʳ_(A/R) ⊗[A] Ωʲ_(S/A) → Ωʳ⁺ʲ_(S/R) ⧸ Kʳ⁺¹` is injective. -/
+theorem koszulGradedMap_injective [Module.Projective S Ω[S⁄A]]
+    (hf : Function.Injective (mapBaseChange R A S)) (r j : ℕ) :
+    Function.Injective (koszulGradedMap R A S r j) := by
+  rw [koszulGradedMap, LinearMap.coe_comp, LinearMap.coe_restrictScalars, LinearMap.coe_comp]
+  exact ((exact_mapBaseChange_map R A S).exteriorPowerGradedMap_injective hf
+    (map_surjective R A S) r j).comp
+      ((LinearEquiv.rTensor _ _).injective.comp (LinearEquiv.injective _))
+
+/-- **The graded pieces of the Koszul filtration.** If `S ⊗[A] Ω[A⁄R] → Ω[S⁄R]` is injective and
+`Ω[S⁄A]` is projective (both hold when `S` is smooth over `A`), then `Ωʳ_(A/R) ⊗[A] Ωʲ_(S/A)` is
+isomorphic to the graded piece `Kʳ ⧸ Kʳ⁺¹` of `Ωʳ⁺ʲ_(S/R)`, realized as the image of `Kʳ` in
+`Ωʳ⁺ʲ_(S/R) ⧸ Kʳ⁺¹`. It sends `α ⊗ η` to the class of `α ∧ ξ`, for any lift `ξ` of `η`
+(`koszulGradedMap_tmul_map`). -/
+def koszulGradedEquiv [Module.Projective S Ω[S⁄A]]
+    (hf : Function.Injective (mapBaseChange R A S)) (r j : ℕ) :
+    Forms R A r ⊗[A] Forms A S j ≃ₗ[A]
+      ((koszulFiltration R A S (r + j) r).map
+        (koszulFiltration R A S (r + j) (r + 1)).mkQ).restrictScalars A :=
+  (LinearEquiv.ofInjective _ (koszulGradedMap_injective R A S hf r j)).trans
+    (LinearEquiv.ofEq _ _ (range_koszulGradedMap R A S r j))
+
+/-- The graded-piece isomorphism is the comparison map `koszulGradedMap`. -/
+@[simp]
+theorem coe_koszulGradedEquiv_apply [Module.Projective S Ω[S⁄A]]
+    (hf : Function.Injective (mapBaseChange R A S)) {r j : ℕ} (t : Forms R A r ⊗[A] Forms A S j) :
+    (koszulGradedEquiv R A S hf r j t :
+        Forms R S (r + j) ⧸ koszulFiltration R A S (r + j) (r + 1)) =
+      koszulGradedMap R A S r j t :=
+  (rfl)
+
+/-- The differential of the graded pieces of the Koszul filtration is `(-1)ʳ (id ⊗ d_(S/A))`:
+for `α ⊗ η` and a lift `ξ` of `η`, the de Rham differential of `α ∧ ξ` is `(-1)ʳ α ∧ dξ`
+modulo `Kʳ⁺¹`. -/
+theorem koszulQuotientD_koszulGradedMap {r j : ℕ} (t : Forms R A r ⊗[A] Forms A S j) :
+    koszulQuotientD R A S (r + j) (r + 1) (koszulGradedMap R A S r j t) =
+      (-1 : ℤ) ^ r • koszulGradedMap R A S r (j + 1) ((d A S j).lTensor (Forms R A r) t) := by
+  induction t using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy, smul_add]
+  | tmul α η =>
+    obtain ⟨η, rfl⟩ := exteriorPower.map_surjective (n := j) (map_surjective R A S) η
+    rw [LinearMap.lTensor_tmul, ← exteriorPower_map_map_d, koszulGradedMap_tmul_map,
+      koszulGradedMap_tmul_map, koszulQuotientD_mk, ← Submodule.Quotient.mk_smul,
+      Submodule.Quotient.eq]
+    exact d_wedge_pullback_sub_mem R A S α η
+
+end TauCeti.DeRham
