@@ -165,6 +165,11 @@ definition, and are evaluated by `isomApply`. -/
         exact congrArg (fun k ↦ k x) ((isomSheaf P P).obj.map_comp f g) }
   property := Presheaf.isSheaf_of_isSheaf_comp J _ (forget GrpCat.{w}) (isomSheaf P P).property
 
+/-- Sections of `Aut(P)` restrict like those of `Isom(P, P)`. -/
+lemma autSheaf_map_apply {U V : Cᵒᵖ} (f : U ⟶ V) (x : P.autSheaf.obj.obj U) :
+    P.autSheaf.obj.map f x = (isomSheaf P P).obj.map f x :=
+  rfl
+
 /-- The sheaf underlying the `G`-torsor `P`, as a torsor under the sheaf of groups `Aut(P)`, which
 acts on it by evaluation. The body is exposed because its sheaf is that of `P` by definition. -/
 @[expose, implicit_reducible] def autTorsor : Torsor P.autSheaf where
@@ -180,6 +185,11 @@ acts on it by evaluation. The body is exposed because its sheaf is that of `P` b
     · obtain ⟨h₁, rfl⟩ := Prod.ext_iff.1 h
       exact Prod.ext (((isomApply_eq_iff.1 h₁).trans (isomMk_isomApply y p))) rfl
     · exact Prod.ext (isomApply_isomMk p q) rfl
+
+/-- The torsor under `Aut(P)` given by `P` has the same underlying sheaf as `P`. It is not a `simp`
+lemma, because it would rewrite the types of the sections in the lemmas about `P.autTorsor`. -/
+lemma autTorsor_sheaf : P.autTorsor.sheaf = P.sheaf :=
+  rfl
 
 /-- A section `x` of `Aut(P)` sends `p` to its value at `p`. -/
 @[simp]
@@ -252,10 +262,10 @@ def isoAutSheafOfSection : G ≅ P.autSheaf :=
   (fullyFaithfulSheafToPresheaf J _).preimageIso <| NatIso.ofComponents
     (fun U ↦ (P.mulEquivOfSection U (s.val U)).toGrpIso) fun {U V} f ↦ by
       ext (g : G.obj.obj U)
-      -- `Aut(P)` restricts sections like `isomSheaf P P`, by definition.
+      -- Both sides are values of composites, by definition.
       change P.mulEquivOfSection V (s.val V) (G.obj.map f g) =
-        (isomSheaf P P).obj.map f (P.mulEquivOfSection U (s.val U) g)
-      rw [mulEquivOfSection_apply, mulEquivOfSection_apply, map_isomMk, P.map_smul, s.property f]
+        P.autSheaf.obj.map f (P.mulEquivOfSection U (s.val U) g)
+      rw [autSheaf_map_apply, mulEquivOfSection_apply, mulEquivOfSection_apply, map_isomMk, P.map_smul, s.property f]
 
 /-- The automorphism of `P` given by a section `g` of `G` sends `g • s` to `s`. -/
 @[simp]

@@ -154,6 +154,7 @@ def twistSMul {U : Cᵒᵖ} (h : H.obj.obj U) (x : (isomSheaf S B.left).obj.obj 
   (B.twistAct S).hom.app U (h, x)
 
 /-- The value of `h • x` at `s` is the image under `h` of the value of `x` at `s`. -/
+@[simp]
 lemma isomApply_twistSMul {U : Cᵒᵖ} (h : H.obj.obj U)
     (x : (isomSheaf S B.left).obj.obj U) (s : S.sheaf.obj.obj U) :
     isomApply (B.twistSMul S h x) s =
@@ -209,11 +210,11 @@ evaluated by `isomApply`. It is implicitly reducible so that `rw` and `simp` can
       -- The action is only being defined, so the goals are restated in terms of `twistSMul`.
       one_smul x := isom_ext fun V f s ↦ by
         change isomApply ((isomSheaf S B.left).obj.map f (B.twistSMul S 1 x)) s = _
-        simp [map_twistSMul, isomApply_twistSMul]
+        simp
       mul_smul h k x := isom_ext fun V f s ↦ by
         change isomApply ((isomSheaf S B.left).obj.map f (B.twistSMul S (h * k) x)) s =
           isomApply ((isomSheaf S B.left).obj.map f (B.twistSMul S h (B.twistSMul S k x))) s
-        simp [map_twistSMul, isomApply_twistSMul, mul_smul] }
+        simp [mul_smul] }
   map_smul _ _ f h x := B.map_twistSMul S f h x
   coversTop X := J.superset_covering (by
       rintro W a ⟨⟨⟨V, ⟨s⟩⟩, ⟨b⟩⟩, ⟨⟨V', ⟨p⟩⟩, ⟨b'⟩⟩⟩
@@ -248,8 +249,8 @@ private lemma isomSheafMap_twistSMul (φ : S ⟶ S') {U : Cᵒᵖ} (h : H.obj.ob
     (isomSheafMap φ (𝟙 B.left)).hom.app U (B.twistSMul S h x) =
       B.twistSMul S' h ((isomSheafMap φ (𝟙 B.left)).hom.app U x) :=
   isom_ext_of_hom φ fun V f s ↦ by
-    simp [← NatTrans.naturality_apply (isomSheafMap φ (𝟙 B.left)).hom, map_twistSMul,
-      isomApply_twistSMul, -NatTrans.naturality_apply]
+    simp [← NatTrans.naturality_apply (isomSheafMap φ (𝟙 B.left)).hom,
+      -NatTrans.naturality_apply]
 
 /-- The morphism of twists induced by a morphism of `G`-torsors `φ : S ⟶ S'`: the inverse
 precomposition `x ↦ x ∘ φ⁻¹`, see `isomApply_twistMap`. -/
@@ -334,6 +335,7 @@ def evalTwist : S ⟶ B.swap.twist (B.twist S) where
   map_smul _ g s := B.evalSheafHom_smul S g s
 
 /-- The image of `s` in the double twist has value `x s` at a section `x` of `Isom(S, B)`. -/
+@[simp]
 lemma isomApply_evalTwist {U : Cᵒᵖ} (s : S.sheaf.obj.obj U)
     (x : (B.twist S).sheaf.obj.obj U) :
     isomApply (P := B.twist S) (Q := B.right) ((B.evalTwist S).hom.hom.app U s) x =
@@ -413,7 +415,7 @@ def trivialIsoTwistLeft : trivial H ≅ B.twist B.left :=
 
 /-- The trivialization of the twist of `B` sends a section `h` of `H` to its action on `B`. -/
 @[simp]
-lemma isomApply_trivialIsoTwistLeft {U : Cᵒᵖ} (h : H.obj.obj U) (p : B.left.sheaf.obj.obj U) :
+lemma isomApply_trivialIsoTwistLeft_hom {U : Cᵒᵖ} (h : H.obj.obj U) (p : B.left.sheaf.obj.obj U) :
     isomApply (P := B.left) (Q := B.left) (B.trivialIsoTwistLeft.hom.hom.hom.app U h) p =
       B.iso.inv.hom.app U (h • B.iso.hom.hom.app U p) := by
   rw [trivialIsoTwistLeft, asIso_hom, trivialHomEquiv_symm_apply_hom_app, isomApply_twist_smul,

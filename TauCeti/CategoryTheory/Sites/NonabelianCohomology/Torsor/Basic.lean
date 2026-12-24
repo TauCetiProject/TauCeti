@@ -445,23 +445,6 @@ lemma nonempty_sections_of_isTerminal_of_id_mem (P : Torsor G) {T : C} (hT : IsT
   obtain ⟨⟨i, ⟨p⟩⟩, ⟨f⟩⟩ := hJ _ (P.coversTop T)
   exact P.sheaf.obj.nonempty_sections_of_isInitial (initialOpOfTerminal hT) (P.sheaf.obj.map f.op p)
 
-/-- A `G`-invariant morphism from a torsor `P` to a sheaf of sets `F` is constant: its values
-are those of a global section of `F`. -/
-lemma exists_sections_eq_of_smul_invariant (P : Torsor G) {F : Sheaf J (Type w)}
-    (f : P.sheaf ⟶ F) (hf : ∀ (U : Cᵒᵖ) (g : G.obj.obj U) (p : P.sheaf.obj.obj U),
-      f.hom.app U (g • p) = f.hom.app U p) :
-    ∃ s : F.obj.sections, ∀ (U : Cᵒᵖ) (p : P.sheaf.obj.obj U), f.hom.app U p = s.val U := by
-  have key {U : Cᵒᵖ} (p p' : P.sheaf.obj.obj U) : f.hom.app U p = f.hom.app U p' := by
-    obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq (G.obj.obj U) p' p
-    exact hf U g p'
-  obtain ⟨s, hs, -⟩ := Presheaf.FamilyOfElementsOnObjects.IsCompatible.existsUnique_section
-    (x := fun j : {U : C // Nonempty (P.sheaf.obj.obj (op U))} ↦ f.hom.app _ j.property.some)
-    (fun Z j k a b ↦ by
-      rw [← NatTrans.naturality_apply, ← NatTrans.naturality_apply]
-      exact key _ _)
-    P.coversTop F.property
-  exact ⟨s, fun ⟨U⟩ p ↦ (key p _).trans (hs ⟨U, ⟨p⟩⟩).symm⟩
-
 section DescOfSMulInvariant
 
 variable (P : Torsor G) {X Y : Sheaf J (Type w)} (u : P.sheaf ⊗ X ⟶ Y)
@@ -526,6 +509,22 @@ lemma eq_descOfSMulInvariant (f : X ⟶ Y)
     ← NatTrans.naturality_apply, hf _ p, descOfSMulInvariant_hom_app _ _ _ p]
 
 end DescOfSMulInvariant
+
+/-- A `G`-invariant morphism from a torsor `P` to a sheaf of sets `F` is constant: its values
+are those of a global section of `F`. -/
+lemma exists_sections_eq_of_smul_invariant (P : Torsor G) {F : Sheaf J (Type w)}
+    (f : P.sheaf ⟶ F) (hf : ∀ (U : Cᵒᵖ) (g : G.obj.obj U) (p : P.sheaf.obj.obj U),
+      f.hom.app U (g • p) = f.hom.app U p) :
+    ∃ s : F.obj.sections, ∀ (U : Cᵒᵖ) (p : P.sheaf.obj.obj U), f.hom.app U p = s.val U := by
+  -- `f` descends to a morphism from the terminal sheaf, whose value at the point is `s`.
+  let u : P.sheaf ⊗ Sheaf.terminal J Types.isTerminalPUnit ⟶ F :=
+    CartesianMonoidalCategory.fst _ _ ≫ f
+  have hu (U : Cᵒᵖ) (g : G.obj.obj U) (p : P.sheaf.obj.obj U) (x : PUnit) :
+      u.hom.app U (g • p, x) = u.hom.app U (p, x) := hf U g p
+  let k := P.descOfSMulInvariant u hu
+  exact ⟨⟨fun U ↦ k.hom.app U PUnit.unit, fun a ↦
+      (NatTrans.naturality_apply k.hom a PUnit.unit).symm⟩,
+    fun U p ↦ (P.descOfSMulInvariant_hom_app u hu p PUnit.unit).symm⟩
 
 /-- A morphism of sheaves of sets which is bijective on sections over every object over which a
 `G`-torsor `P` has a section is an isomorphism, because these objects cover the site. -/
