@@ -352,12 +352,10 @@ private theorem isClosed_and_exists_equivariantIndex_eq_of_eq_arrowCongr
       hχφ zero_le_one Φ Ψ hμG hP hΦ hPG)
     (hQe.isEquivariant_sectionChartSobolevRealization hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂ t₂' χ₂
       hχ₂ b₂' hφ₂ hχφ₂ zero_le_one Φ₂ Ψ₂ hνH hQ hΦ₂ hQH)
-  have hKcl := HilbertBasis.isClosed_lpSectionExternalProductBlock
-    (LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hPd hv)
-    (LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hQd hw)
-  have hKF := HilbertBasis.isFredholm_graphSnd_lpSectionExternalProductBlock
-    (LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hPd hv)
-    (LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hQd hw)
+  have hv' := LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hPd hv
+  have hw' := LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hQd hw
+  have hKcl := HilbertBasis.isClosed_lpSectionExternalProductBlock hv' hw'
+  have hKF := HilbertBasis.isFredholm_graphSnd_lpSectionExternalProductBlock hv' hw'
     (hPe.isFredholm_graphSnd_gradedTensorSum_hermitianDilation hv hw hE hP hP' hP'e hPP' one_pos hE₂
       hQ hQe hQ' hQ'e hQQ' one_pos)
   have hKF' : (LinearPMap.graphSndIntertwiningMap hK).toContinuousLinearMap.IsFredholm := by
@@ -370,30 +368,26 @@ private theorem isClosed_and_exists_equivariantIndex_eq_of_eq_arrowCongr
     ← LinearIsometryEquiv.toContinuousLinearEquiv_toLinearEquiv,
     ← LinearIsometryEquiv.toContinuousLinearEquiv_toLinearEquiv] at hfK'
   have hF : (LinearPMap.graphSndIntertwiningMap hf).toContinuousLinearMap.IsFredholm := by
-    rw [LinearPMap.toContinuousLinearMap_graphSndIntertwiningMap, hfK',
+    rwa [LinearPMap.toContinuousLinearMap_graphSndIntertwiningMap, hfK',
       LinearPMap.isFredholm_graphSnd_arrowCongr_iff]
-    exact hKF
   refine ⟨?_, hf, hF, fun hc _ ↦ ?_⟩
-  · rw [hfK', LinearPMap.isClosed_arrowCongr_iff]
-    exact hKcl
-  · exact (IsometricBundleAction.equivariantIndex_eq_of_eq_arrowCongr_hermitianSumEquiv_symm hK hKF'
-      (LinearPMap.continuous_graphSpaceRepresentation_apply hK
-        (ContRepresentation.continuous_withLpProd_apply
-          (IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Φ
-            Φ₂ hcE hcE₂)
-          (IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Ψ
-            Ψ₂ hcF hcF₂))
-        (ContRepresentation.continuous_withLpProd_apply
-          (IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Ψ
-            Φ₂ hcF hcE₂)
-          (IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Φ
-            Ψ₂ hcE hcF₂)))
-      (IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Ψ Φ₂
-        hcF hcE₂)
-      (IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Φ Ψ₂
-        hcE hcF₂) hfK hf hF hc).trans
-      (hPe.equivariantIndex_graphSndIntertwiningMap_lpSectionExternalProductBlock hv hw hcE hcF hcE₂
-        hcF₂ hE hP hP' hP'e hPP' one_pos hΦ hPG hE₂ hQ hQe hQ' hQ'e hQQ' one_pos hΦ₂ hQH hK hKF')
+  · rwa [hfK', LinearPMap.isClosed_arrowCongr_iff]
+  -- Strong continuity of the representations on the `L²` sections of the external tensors.
+  have hEE₂ := IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH
+    Φ Φ₂ hcE hcE₂
+  have hFF₂ := IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH
+    Ψ Ψ₂ hcF hcF₂
+  have hFE₂ := IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH
+    Ψ Φ₂ hcF hcE₂
+  have hEF₂ := IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH
+    Φ Ψ₂ hcE hcF₂
+  exact (IsometricBundleAction.equivariantIndex_eq_of_eq_arrowCongr_hermitianSumEquiv_symm hK hKF'
+    (LinearPMap.continuous_graphSpaceRepresentation_apply hK
+      (ContRepresentation.continuous_withLpProd_apply hEE₂ hFF₂)
+      (ContRepresentation.continuous_withLpProd_apply hFE₂ hEF₂))
+    hFE₂ hEF₂ hfK hf hF hc).trans
+    (hPe.equivariantIndex_graphSndIntertwiningMap_lpSectionExternalProductBlock hv hw hcE hcF hcE₂
+      hcF₂ hE hP hP' hP'e hPP' one_pos hΦ hPG hE₂ hQ hQe hQ' hQ'e hQQ' one_pos hΦ₂ hQH hK hKF')
 
 include hcE hcF hcE₂ hcF₂ in
 /-- **The even-to-odd block of `D_P ⊗ 1 + Γ ⊗ D_Q` between orthogonal sums of bundles.** Let `E` and
@@ -476,22 +470,20 @@ theorem IsSectionClassicalElliptic.exists_hermitianSum_equivariantIndex_eq
             (sectionChartSobolevEquivariantIndex hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂ t₂' χ₂ hχ₂
               b₂' hφ₂ hχφ₂ zero_le_one Φ₂ Ψ₂ hνH hQ hQe hΦ₂ hQH hcE₂ hcF₂) := by
   -- Hilbert bases of eigenvectors of the Hermitian dilations of the realizations.
-  have hPD := hasCompactResolvent_hermitianDilation_sectionChartSobolevRealization hμ he ψ t ρ hρ b
-    hψ hρψ he' φ t' χ hχ b' hφ hχφ hE hP hPe hP' hP'e hPP' one_pos
-  have hQD := hasCompactResolvent_hermitianDilation_sectionChartSobolevRealization hν he₂ ψ₂ t₂ ρ₂
-    hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂' hφ₂ hχφ₂ hE₂ hQ hQe hQ' hQ'e hQQ' one_pos
-  obtain ⟨ιv, v, lam, hv⟩ := (hPe.isSelfAdjoint_hermitianDilation_sectionChartSobolevRealization hμ
-    he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ zero_le_one
-      hP).exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent hPD
-  obtain ⟨ιw, w, mu, hw⟩ := (hQe.isSelfAdjoint_hermitianDilation_sectionChartSobolevRealization hν
-    he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂' hφ₂ hχφ₂ zero_le_one
-      hQ).exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent hQD
+  obtain ⟨ιv, v, _, _, lam, hv, -⟩ :=
+    hPe.exists_hilbertBasis_hermitianDilation_sectionChartSobolevRealization_toLp_eq hμ he ψ t ρ hρ
+      b hψ hρψ he' φ t' χ hχ b' hφ hχφ hE hP hP' hP'e hPP' one_pos
+  obtain ⟨ιw, w, _, _, mu, hw, -⟩ :=
+    hQe.exists_hilbertBasis_hermitianDilation_sectionChartSobolevRealization_toLp_eq hν he₂ ψ₂ t₂
+      ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂' hφ₂ hχφ₂ hE₂ hQ hQ' hQ'e hQQ' one_pos
+  replace hv := fun k ↦ (hv k).1
+  replace hw := fun k ↦ (hw k).1
   have H := exists_forall_mem_graph_lpSectionExternalProductBlock_iff_hermitianSumEquiv hψ₀ hρψ₀ hv
     hw (hc₀ := hc₀) (T₀ := T₀) (hρ₀ := hρ₀) (b₀ := b₀) hE hP hPe hP' hP'e hPP' hE₂ hQ hQe hQ' hQ'e
       hQQ'
   exact H.elim fun T h ↦ ⟨T, h.2, isClosed_and_exists_equivariantIndex_eq_of_eq_arrowCongr hv hw hcE
     hcF hcE₂ hcF₂ hE hP hPe hP' hP'e hPP' hΦ hPG hE₂ hQ hQe hQ' hQ'e hQQ' hΦ₂ hQH
-    (LinearMap.domainOperator_eq_arrowCongr _ _ _ h.1)⟩
+    (LinearMap.domainOperator_eq_arrowCongr _ _ _ _ _ h.1)⟩
 
 end Equivariant
 

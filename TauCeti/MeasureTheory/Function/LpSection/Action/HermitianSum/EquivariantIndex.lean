@@ -124,7 +124,7 @@ theorem equivariantIndex_eq_of_eq_arrowCongr_hermitianSumEquiv_symm [Topological
         (continuous_lpSectionRepresentation_hermitianSum_apply hμ Ψ₁ Ψ₂ hΨ₁ hΨ₂) =
       (LinearPMap.graphSndIntertwiningMap hK).equivariantIndex hKF hσK
         (ContRepresentation.continuous_withLpProd_apply hΨ₁ hΨ₂) :=
-  LinearPMap.equivariantIndex_graphSndIntertwiningMap_of_eq_arrowCongr
+  LinearPMap.equivariantIndex_graphSndIntertwiningMap_of_eq_arrowCongr K
     (lpSectionHermitianSumEquiv hμ Φ₁ Φ₂).symm (lpSectionHermitianSumEquiv hμ Ψ₁ Ψ₂).symm
     (hfK.trans arrowCongr_hermitianSumEquiv_symm_eq) hK hKF hf hF hσK
     (ContRepresentation.continuous_withLpProd_apply hΨ₁ hΨ₂) hσ

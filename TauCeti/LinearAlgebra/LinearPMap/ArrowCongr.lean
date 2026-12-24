@@ -195,8 +195,8 @@ variable {R D X X' Y Y' : Type*} [Ring R] [AddCommMonoid D] [Module R D] [AddCom
 /-- A partial linear map `K` whose graph consists of the pairs `(a (ι x), c (A x))` is, transported
 back along `a` and `c`, the operator `ι x ↦ A x` on the common domain `D`
 (`LinearMap.domainOperator`). -/
-theorem domainOperator_eq_arrowCongr {K : X' →ₗ.[R] Y'} {ι : D →ₗ[R] X}
-    (hι : Function.Injective ι) {A : D →ₗ[R] Y} (a : X ≃ₗ[R] X') (c : Y ≃ₗ[R] Y')
+theorem domainOperator_eq_arrowCongr (ι : D →ₗ[R] X) (A : D →ₗ[R] Y) (hι : Function.Injective ι)
+    {K : X' →ₗ.[R] Y'} (a : X ≃ₗ[R] X') (c : Y ≃ₗ[R] Y')
     (hK : ∀ z w, (z, w) ∈ K.graph ↔ ∃ x, a (ι x) = z ∧ c (A x) = w) :
     ι.domainOperator A hι = K.arrowCongr a.symm c.symm := by
   refine LinearPMap.eq_of_eq_graph (SetLike.ext fun p ↦ ?_)

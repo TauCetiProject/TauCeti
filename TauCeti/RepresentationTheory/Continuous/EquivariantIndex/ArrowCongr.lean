@@ -36,7 +36,7 @@ namespace LinearPMap
 variable {𝕜 G E F E' F' : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [Monoid G]
   [TopologicalSpace G] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
   [NormedSpace 𝕜 F] [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F']
-  [NormedSpace 𝕜 F'] {f : E →ₗ.[𝕜] F} {f' : E' →ₗ.[𝕜] F'} {π : ContRepresentation 𝕜 G E}
+  [NormedSpace 𝕜 F'] {f' : E' →ₗ.[𝕜] F'} {π : ContRepresentation 𝕜 G E}
   {ρ : ContRepresentation 𝕜 G F} {π' : ContRepresentation 𝕜 G E'} {ρ' : ContRepresentation 𝕜 G F'}
 
 /-- **Transport along equivalences of representations keeps the equivariant index.** Let `f`
@@ -48,7 +48,8 @@ on the graph spaces of `f` and `f'` and on the codomains are strongly continuous
 `LinearPMap.IsEquivariant.arrowCongr` and `LinearPMap.isFredholm_graphSnd_arrowCongr_iff`; they are
 hypotheses so that a caller passes its own proofs. Strong continuity of `π` and `ρ` gives that of
 the graph space representation, by `LinearPMap.continuous_graphSpaceRepresentation_apply`. -/
-theorem equivariantIndex_graphSndIntertwiningMap_of_eq_arrowCongr (a : π.Equiv π') (c : ρ.Equiv ρ')
+theorem equivariantIndex_graphSndIntertwiningMap_of_eq_arrowCongr (f : E →ₗ.[𝕜] F)
+    (a : π.Equiv π') (c : ρ.Equiv ρ')
     (h : f' = f.arrowCongr (a.toContinuousLinearEquiv : E ≃ₗ[𝕜] E')
       (c.toContinuousLinearEquiv : F ≃ₗ[𝕜] F'))
     (hf : f.IsEquivariant π ρ) (hF : (graphSndIntertwiningMap hf).toContinuousLinearMap.IsFredholm)
