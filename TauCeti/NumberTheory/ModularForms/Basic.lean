@@ -53,6 +53,7 @@ AINTLIB `LeanModularForms` project
   bundled as a linear map in the same way as Mathlib's `ModularForm.restrictₗ`.
 * `ModularForm.ofSlashInvariant`, `CuspForm.ofSlashInvariant`: a `Γ'`-form which is slash
   invariant under a group `Γ` all of whose cusps are cusps of `Γ'`, read as a form for `Γ`.
+* `ModularForm.normalizerSlashₗ`: slash by a positive-determinant normalizer as an endomorphism.
 * `ModularForm.translateₗ`: translation by a positive-determinant element of `GL₂(ℝ)` as a
   `ℂ`-linear map.
 
@@ -464,7 +465,7 @@ theorem _root_.SlashInvariantForm.slash_action_eqn_of_det_pos {F : Type*} [FunLi
     ← _root_.zpow_neg, ← _root_.zpow_neg, neg_neg, neg_sub]
   ring
 
-/-! ### Translation by positive-determinant matrices -/
+/-! ### Translation and slash endomorphisms by positive-determinant matrices -/
 
 namespace ModularForm
 
@@ -489,6 +490,21 @@ noncomputable def translateₗ [Γ.HasDetOne] (g : GL (Fin 2) ℝ) (hg : 0 < g.d
 lemma translateₗ_apply [Γ.HasDetOne] (g : GL (Fin 2) ℝ) (hg : 0 < g.det.val)
     (f : ModularForm Γ k) :
     translateₗ g hg f = translate f g := (rfl)
+
+/-- Slashing by a positive-determinant element of the normalizer of `Γ` defines a
+`ℂ`-linear endomorphism of `M_k(Γ)`. -/
+noncomputable def normalizerSlashₗ [Γ.HasDetOne] {g : GL (Fin 2) ℝ} (hdet : 0 < g.det.val)
+    (hn : g ∈ Subgroup.normalizer (Γ : Set (GL (Fin 2) ℝ))) :
+    Module.End ℂ (ModularForm Γ k) :=
+  (restrictₗ k ℂ (Subgroup.conjAct_pointwise_smul_eq_self (inv_mem hn)).ge).comp (translateₗ g hdet)
+
+/-- The normalizer slash endomorphism acts on the underlying function by the weight-`k` slash. -/
+@[simp]
+theorem coe_normalizerSlashₗ [Γ.HasDetOne] {g : GL (Fin 2) ℝ} (hdet : 0 < g.det.val)
+    (hn : g ∈ Subgroup.normalizer (Γ : Set (GL (Fin 2) ℝ))) (f : ModularForm Γ k) :
+    ⇑(normalizerSlashₗ hdet hn f) = ⇑f ∣[k] g := by
+  rw [normalizerSlashₗ, LinearMap.comp_apply, restrictₗ_apply, coe_restrict, translateₗ_apply]
+  exact coe_translate f g
 
 end ModularForm
 

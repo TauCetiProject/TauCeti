@@ -89,6 +89,7 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
 * `Submodule.map_cancelBaseChange_baseChange`: along the same tower, for a `K`-submodule `N` of
   `K ⊗[R] M`, it carries `N_A` onto the `A`-span of the image of `N` in `A ⊗[R] M`.
 * `LinearMap.baseChange_leftInverse`: base change preserves left inverses.
+* `LinearEquiv.baseChange_refl`: the base change of the identity equivalence is the identity.
 * `TensorProduct.AlgebraTensorModule.lTensor_comp_lTensor_eq_smul_id`,
   `TensorProduct.AlgebraTensorModule.lTensorEquivOfCompEqSmul`: if `S`-linear maps `f`, `g`
   compose to `s • id` in both orders, their base changes along `K` compose to
@@ -102,6 +103,10 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
   `AddMonoidHom.liftBaseChangeSemilinear_mk_one`: semilinear extensions out of `S ⊗[R] M`,
   generalizing Mathlib's linear construction `LinearMap.liftBaseChangeEquiv`, together with their
   universal property and compatibility with linear forms.
+* `LinearMap.liftBaseChangeSemilinear_zero`, `LinearMap.liftBaseChangeSemilinear_add`,
+  `LinearMap.liftBaseChangeSemilinear_smul`: the semilinear extension is linear in the map.
+* `LinearMap.liftBaseChangeSemilinear_comp`: the semilinear extension is natural in the source
+  module.
 
 ## References
 
@@ -120,6 +125,13 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
 public section
 
 open TensorProduct
+
+/-- The scalar extension of the identity equivalence is the identity. -/
+@[simp]
+theorem LinearEquiv.baseChange_refl (R A M : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] :
+    (refl R M).baseChange R A M M = refl A (A ⊗[R] M) := by
+  rw [← one_eq_refl, baseChange_one, one_eq_refl]
 
 section DistribBaseChangeTriple
 
@@ -632,6 +644,25 @@ theorem LinearMap.eq_liftBaseChangeSemilinear_iff {f : M →ₛₗ[σ.comp (alge
     g = f.liftBaseChangeSemilinear ↔ ∀ m : M, g (1 ⊗ₜ[R] m) = f m :=
   ⟨fun hg m ↦ by simp [hg], fun h ↦ LinearMap.ext_one_tmul fun m ↦ by simp [h]⟩
 
+/-- The semilinear extension of `0` is `0`. -/
+@[simp]
+theorem LinearMap.liftBaseChangeSemilinear_zero :
+    (0 : M →ₛₗ[σ.comp (algebraMap R S)] V).liftBaseChangeSemilinear = 0 :=
+  (LinearMap.eq_liftBaseChangeSemilinear_iff.mpr fun _ ↦ by simp).symm
+
+/-- The semilinear extension is additive. -/
+@[simp]
+theorem LinearMap.liftBaseChangeSemilinear_add (f g : M →ₛₗ[σ.comp (algebraMap R S)] V) :
+    (f + g).liftBaseChangeSemilinear = f.liftBaseChangeSemilinear + g.liftBaseChangeSemilinear :=
+  (LinearMap.eq_liftBaseChangeSemilinear_iff.mpr fun m ↦ by simp).symm
+
+/-- The semilinear extension of `f ∘ l` is the extension of `f` composed with the scalar extension
+of `l`. -/
+theorem LinearMap.liftBaseChangeSemilinear_comp {N : Type*} [AddCommMonoid N] [Module R N]
+    (f : M →ₛₗ[σ.comp (algebraMap R S)] V) (l : N →ₗ[R] M) :
+    (f ∘ₛₗ l).liftBaseChangeSemilinear = f.liftBaseChangeSemilinear ∘ₛₗ l.baseChange S :=
+  (LinearMap.eq_liftBaseChangeSemilinear_iff.mpr fun m ↦ by simp).symm
+
 /-- Evaluating `F : V →ₗ[T] T` on `f.liftBaseChangeSemilinear z` agrees with `σ (φ z)` whenever
 they agree on every `1 ⊗ₜ[R] m`. -/
 theorem LinearMap.apply_liftBaseChangeSemilinear (f : M →ₛₗ[σ.comp (algebraMap R S)] V)
@@ -644,6 +675,14 @@ theorem LinearMap.apply_liftBaseChangeSemilinear (f : M →ₛₗ[σ.comp (algeb
     simpa [g₁, g₂] using hF m) z
 
 end Semilinear
+
+/-- The semilinear extension commutes with scalars of a commutative target ring. -/
+@[simp]
+theorem LinearMap.liftBaseChangeSemilinear_smul {R S T M V : Type*} [CommSemiring R] [Semiring S]
+    [Algebra R S] [CommSemiring T] {σ : S →+* T} [AddCommMonoid M] [Module R M] [AddCommMonoid V]
+    [Module T V] (c : T) (f : M →ₛₗ[σ.comp (algebraMap R S)] V) :
+    (c • f).liftBaseChangeSemilinear = c • f.liftBaseChangeSemilinear :=
+  (LinearMap.eq_liftBaseChangeSemilinear_iff.mpr fun m ↦ by simp).symm
 
 /-- Two maps `S ⊗[R] M → S ⊗[R] N → P`, semilinear in the first variable and linear in the
 second, are equal if they agree on all pairs `1 ⊗ m`, `1 ⊗ n`. -/

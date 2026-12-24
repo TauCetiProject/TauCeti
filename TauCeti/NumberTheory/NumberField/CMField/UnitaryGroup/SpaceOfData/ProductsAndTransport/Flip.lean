@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVacuum
 public import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 public import TauCeti.LinearAlgebra.Matrix.Diagonal
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.Flip
+public import TauCeti.Analysis.HeisenbergModel.Fock.Moment
 
 /-!
 # Flipping a dual pair
@@ -43,6 +44,9 @@ ideles: `φ(g⁻ y h⁻¹) = h φ(y) g⁻¹` since `g` and `h` are unitary, and 
 
 * `TauCeti.WeilData.pairFlip_realEquiv_apply`, `TauCeti.WeilData.pairFlip_finEquiv_apply`: the
   real and finite parts of the flip.
+* `TauCeti.WeilData.moment_pairFlip_realMap`,
+  `TauCeti.Fock.HasFiniteMoments.pairFlip_realMap`: the real part of the flip keeps every moment of
+  a Fock vector, and so finite moments.
 * `TauCeti.WeilData.pairFlip_finEquiv_smul`: the finite part is conjugate-linear over the finite
   adeles.
 * `TauCeti.WeilData.star_pairFlipScalar_mul_self`: `conj κ · κ = -1`.
@@ -155,6 +159,32 @@ def pairFlip : W.CoordChange (pairSigns (-s) s') (pairSigns s' s) (RingHom.id �
 theorem pairFlip_realEquiv_apply (y : InfinitePlace E × n × n' → ℂ) :
     (W.pairFlip hc s s').realEquiv y = Fock.pairFlipCoords s' s (InfinitePlace E) y :=
   (rfl)
+
+/-- The real part of the flip keeps every moment, since the adjoint of the real coordinates keeps
+the sup norm and the measure. -/
+@[simp]
+theorem moment_pairFlip_realMap (N : ℕ)
+    (y : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s))) :
+    Fock.moment N ((W.pairFlip hc s s').realMap y) = Fock.moment N y := by
+  have h_mp := ReproducingModel.measurePreserving_of_vacuum
+    (β := Fock.heisenbergDatum (Fock.blockSign (InfinitePlace E) (pairSigns s' s)))
+    (β' := Fock.heisenbergDatum (Fock.blockSign (InfinitePlace E) (pairSigns (-s) s')))
+    (Fock.measure (InfinitePlace E × n' × n)) (Fock.measure (InfinitePlace E × n × n'))
+    (W.pairFlip hc s s').gaussian_realEquiv
+  have h_norm (x : InfinitePlace E × n × n' → ℂ) : ‖x‖ = ‖(W.pairFlip hc s s').realEquiv x‖ := by
+    rw [pairFlip_realEquiv_apply, Fock.norm_pairFlipCoords]
+  simp only [Fock.moment_eq_lintegral_ofReal, CoordChange.realMap_apply, RingHom.id_apply, h_norm]
+  exact h_mp.lintegral_comp_emb (W.pairFlip hc s s').realEquiv.toHomeomorph.measurableEmbedding
+    fun x ↦ ENNReal.ofReal ((1 + ‖x‖) ^ N * ‖y x‖)
+
+/-- The real part of the flip keeps finite moments. -/
+theorem _root_.TauCeti.Fock.HasFiniteMoments.pairFlip_realMap
+    {y : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s))}
+    (hy : Fock.HasFiniteMoments y) :
+    Fock.HasFiniteMoments ((W.pairFlip hc s s').realMap y) :=
+  Fock.hasFiniteMoments_iff.2 fun N ↦ by
+    rw [moment_pairFlip_realMap]
+    exact hy.moment_ne_top N
 
 /-- The finite part of the flip is `z ↦ c · z*`. -/
 @[simp]

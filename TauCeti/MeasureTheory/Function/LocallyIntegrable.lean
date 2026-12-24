@@ -134,6 +134,9 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   locally integrable operator-valued map on the normalized vectors are locally integrable.
 * `MeasureTheory.LocallyIntegrableOn.exists_integrable_eqOn_add_of_isCompact`: localization to
   a compact set and its small translates by a globally integrable function.
+* `MeasureTheory.locallyIntegrableOn_Ici_of_integrableOn_Icc` gives local integrability on
+  `[a, ∞)` from integrability on every `[a, b]` with `a ≤ b` when each point of the ray has
+  a relative neighbourhood bounded above.
 * `MeasureTheory.LocallyIntegrableOn.integrableOn_Icc_of_Ici`: local integrability on `[a, ∞)`
   gives integrability on every `[a, b]`, hence
   `MeasureTheory.LocallyIntegrableOn.integrableOn_Ioc_of_Ici` on every `(a, b]`, and
@@ -609,6 +612,22 @@ theorem exists_integrable_eqOn_add_of_isCompact (hu : LocallyIntegrableOn u s μ
 end CompactLocalization
 
 section OrderIntervals
+
+open Topology in
+/-- If each point of `[a, ∞)` has a neighborhood within the ray bounded above, a function
+integrable on every `[a, b]` with `a ≤ b` is locally integrable on the ray. -/
+theorem _root_.MeasureTheory.locallyIntegrableOn_Ici_of_integrableOn_Icc {X E : Type*} [Preorder X]
+    [TopologicalSpace X] [MeasurableSpace X]
+    [TopologicalSpace E] [ContinuousENorm E] {f : X → E} {μ : Measure X} {a : X}
+    (hf : ∀ b, a ≤ b → IntegrableOn f (Icc a b) μ)
+    (h : ∀ x ∈ Ici a, (𝓝[Ici a] x).IsBounded (· ≤ ·) := by
+      exact fun x _ ↦ (isBounded_le_nhds x).mono nhdsWithin_le_nhds) :
+    LocallyIntegrableOn f (Ici a) μ := by
+  intro x hx
+  obtain ⟨b, hb⟩ := h x hx
+  refine ⟨Icc a b, ?_, hf b ((mem_Ici.mp hx).trans (hb.self_of_nhdsWithin hx))⟩
+  rw [← Ici_inter_Iic]
+  exact Filter.inter_mem self_mem_nhdsWithin hb
 
 variable {X ε : Type*} [MeasurableSpace X] [TopologicalSpace X] [Preorder X] [CompactIccSpace X]
   [TopologicalSpace ε] [ContinuousENorm ε] [PseudoMetrizableSpace ε] {μ : Measure X} {f : X → ε}
