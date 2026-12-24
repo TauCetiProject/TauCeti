@@ -58,8 +58,8 @@ over `h : H`. Its dual objective is
 * `TauCeti.mul_norm_svm_sq_le_one`: the machine satisfies `λ ‖svm H λ S‖² ≤ 1`.
 * `TauCeti.svm_eq_kernelExpansion_of_margin`: for `λ > 0`, a box point satisfying the
   complementary slackness conditions certifies `svm H λ S = h_α` and the least objective value.
-* `TauCeti.svm_singleton`: for `λ > 0` and one point `x` with label sign `y` and
-  `2λ ≤ K(x, x)`, the machine is `(y / K(x, x)) • K(·, x)`.
+* `TauCeti.svm_singleton`: for `λ > 0` and one point `x` with label sign `y`, the machine is
+  `(y / max (K(x, x)) (2λ)) • K(·, x)`.
 
 The proof is self-contained: the duality identity for `cObjective H C S` gives weak duality and
 identifies `h_α` as the unique minimizer at a dual point satisfying the complementary slackness
@@ -539,25 +539,35 @@ theorem svm_eq_kernelExpansion_of_margin (hlam : 0 < lam) (S : ι → X × Bool)
     ((isMaxOn_kernelDual_iff_of_mem_Icc S hα).2 hs)
   rwa [← kernelExpansion_def] at h
 
-/-- **The one-point machine.** For `λ > 0` and one point `x` with label `b` (of sign `y`) whose
-kernel value satisfies `0 < 2λ ≤ K(x, x)`, the machine is `(y / K(x, x)) • K(·, x)`. Its dual
-point is `1 / K(x, x)`, which lies in the box `[0, (2λ)⁻¹]` exactly when `2λ ≤ K(x, x)`. -/
-theorem svm_singleton (hlam : 0 < lam) {x : X} (hlam' : lam ≤ RKHS.kernel H x x 1 / 2)
-    (b : Bool) :
-    svm H lam ![(x, b)] = (labelSign b / RKHS.kernel H x x 1) • RKHS.kerFun H x 1 := by
-  have hk : 0 < RKHS.kernel H x x 1 := by linarith
+/-- **The one-point machine.** For `λ > 0` and one point `x` with label `b` (of sign `y`), the
+machine is `(y / max (K(x, x)) (2λ)) • K(·, x)`. Its dual point is `1 / max (K(x, x)) (2λ)`, which
+is the upper end `(2λ)⁻¹` of the box exactly when `K(x, x) ≤ 2λ`. -/
+theorem svm_singleton (hlam : 0 < lam) (x : X) (b : Bool) :
+    svm H lam ![(x, b)] =
+      (labelSign b / max (RKHS.kernel H x x 1) (2 * lam)) • RKHS.kerFun H x 1 := by
+  set k := RKHS.kernel H x x 1
+  set M := max k (2 * lam)
+  have hM : 0 < M := lt_max_of_lt_right (by positivity)
   have hb := labelSign_mul_self b
-  have hC : (RKHS.kernel H x x 1)⁻¹ ≤ (2 * lam * Fintype.card (Fin 1))⁻¹ := by
+  have hC : M⁻¹ ≤ (2 * lam * Fintype.card (Fin 1))⁻¹ := by
     rw [Fintype.card_fin, Nat.cast_one, mul_one]
-    exact inv_anti₀ (by positivity) (by linarith)
-  have hm : labelSign b * kernelExpansion H ![(x, b)] ![(RKHS.kernel H x x 1)⁻¹] x = 1 := by
+    exact inv_anti₀ (by positivity) (le_max_right _ _)
+  have hm : labelSign b * kernelExpansion H ![(x, b)] ![M⁻¹] x = k / M := by
     simp only [kernelExpansion_apply, Finset.univ_unique, Finset.sum_singleton,
       Fin.default_eq_zero, Matrix.cons_val_zero]
     field_simp
-    linear_combination hb
-  rw [(svm_eq_kernelExpansion_of_margin hlam ![(x, b)] (α := ![(RKHS.kernel H x x 1)⁻¹])
-    ⟨fun i ↦ by fin_cases i; exact (inv_pos.2 hk).le, fun i ↦ by fin_cases i; exact hC⟩
-    fun i ↦ by fin_cases i; exact ⟨fun _ ↦ hm.le, fun _ ↦ hm.ge⟩).1, kernelExpansion_def]
+    linear_combination k * hb
+  have hM' : 2 * lam < M → M = k := fun h ↦
+    max_eq_left ((lt_max_iff.1 h).resolve_right (lt_irrefl _)).le
+  rw [(svm_eq_kernelExpansion_of_margin hlam ![(x, b)] (α := ![M⁻¹])
+    ⟨fun i ↦ by fin_cases i; exact (inv_pos.2 hM).le, fun i ↦ by fin_cases i; exact hC⟩
+    fun i ↦ by
+      fin_cases i
+      refine ⟨fun _ ↦ hm.trans_le (div_le_one_of_le₀ (le_max_left _ _) hM.le), fun h ↦ ?_⟩
+      rw [Fintype.card_fin, Nat.cast_one, mul_one] at h
+      have hkM := hM' ((inv_lt_inv₀ hM (by positivity)).1 h)
+      exact (hm.trans (by rw [← hkM, div_self hM.ne'])).ge).1,
+    kernelExpansion_def]
   simp only [Finset.univ_unique, Finset.sum_singleton, Fin.default_eq_zero, Matrix.cons_val_zero]
   congr 1
   field_simp

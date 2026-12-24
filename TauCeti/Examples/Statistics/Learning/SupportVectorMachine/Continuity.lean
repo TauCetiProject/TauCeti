@@ -97,7 +97,7 @@ private theorem kernelExpansion_eq_smul_kerFun_one (hK : ∀ x y : ℝ, kernel H
 
 /-- For the linear kernel on `ℝ`, a point `x` with label `b` (of sign `y`) and `0 < λ ≤ x²/2`,
 the machine is `(y/x) • K(·, 1)`, the function `z ↦ y z / x`. This is `TauCeti.svm_singleton`
-with `K(x, x) = x²` and `K(·, x) = x • K(·, 1)`. -/
+with `K(x, x) = x² ≥ 2λ` and `K(·, x) = x • K(·, 1)`. -/
 theorem svm_singleton_of_kernel_eq_mul (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = x * y) {lam : ℝ}
     (hlam : 0 < lam) {x : ℝ} (hlam' : lam ≤ x ^ 2 / 2) (b : Bool) :
     svm H lam ![(x, b)] = (labelSign b / x) • RKHS.kerFun H 1 1 := by
@@ -106,7 +106,8 @@ theorem svm_singleton_of_kernel_eq_mul (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 
     rintro rfl
     norm_num at hlam'
     linarith
-  rw [svm_singleton hlam (hxx ▸ hlam') b, hxx, kerFun_eq_smul_kerFun_one hK x, smul_smul]
+  rw [svm_singleton hlam x b, hxx, max_eq_left (by linarith), kerFun_eq_smul_kerFun_one hK x,
+    smul_smul]
   congr 1
   field_simp
 
