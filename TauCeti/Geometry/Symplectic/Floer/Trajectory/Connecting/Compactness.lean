@@ -175,6 +175,17 @@ theorem tendstoUniformly_of_tendstoLocallyUniformly
     linarith [norm_sub_le_norm_sub_add_norm_sub (w n (s, t)) (x₀ t) (g (s, t))]
   · exact hm (s, t) ⟨⟨hs'.le, hs.le⟩, ht⟩
 
+/-- A chain of `ℓ + 1` steps, each of which raises the value by at least one, has only one step if
+the value rises by less than two in total. -/
+private theorem eq_zero_of_forall_add_one_le {ℓ : ℕ} {m : Fin (ℓ + 2) → ℝ}
+    (h : ∀ j : Fin (ℓ + 1), m j.castSucc + 1 ≤ m j.succ) (hm : m (Fin.last (ℓ + 1)) < m 0 + 2) :
+    ℓ = 0 := by
+  have hsum := Finset.sum_le_sum fun j (_ : j ∈ Finset.univ) ↦ h j
+  simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+    nsmul_eq_mul, Nat.cast_add, Nat.cast_one, mul_one] at hsum
+  have hlt : (ℓ : ℝ) < 1 := by linarith [Fin.sum_univ_succ m, Fin.sum_univ_castSucc m]
+  exact Nat.lt_one_iff.1 (mod_cast hlt)
+
 /-- **Compactness of connecting trajectories that cannot break.** Let `H` and `J` be smooth and
 one-periodic in time, let all one-periodic orbits in the compact set `K` be nondegenerate, and let
 `μ` be a function of loops with `μ y₀ + 1 ≤ μ y₁` whenever there is a nonstationary connecting
@@ -235,19 +246,8 @@ theorem exists_subseq_tendstoUniformly_comp_add
       tendstoUniformly_atBot := (hends j).1
       tendstoUniformly_atTop := (hends j).2 }
   -- The index increases by at least one along every level, so there is only one level.
-  have hℓ : ℓ = 0 := by
-    have hsum : ∑ _j : Fin (ℓ + 1), (1 : ℝ) ≤
-        ∑ j : Fin (ℓ + 1), (μ (y j.succ) - μ (y j.castSucc)) :=
-      Finset.sum_le_sum fun j _ ↦ by
-        linarith [hμ _ _ (hy j.castSucc).2 (hy j.succ).2 _ (hlevel j) (hg j).2.2]
-    have h₀ := Fin.sum_univ_succ fun i ↦ μ (y i)
-    have h₁ := Fin.sum_univ_castSucc fun i ↦ μ (y i)
-    rw [hy₀] at h₀
-    rw [hy₁] at h₁
-    simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      nsmul_eq_mul, Nat.cast_add, Nat.cast_one, mul_one] at hsum
-    have : (ℓ : ℝ) < 1 := by linarith
-    exact_mod_cast Nat.lt_one_iff.1 (mod_cast this)
+  have hℓ : ℓ = 0 := eq_zero_of_forall_add_one_le (m := fun i ↦ μ (y i))
+    (fun j ↦ hμ _ _ (hy j.castSucc).2 (hy j.succ).2 _ (hlevel j) (hg j).2.2) (by rwa [hy₀, hy₁])
   subst hℓ
   have hg0 : ω.IsConnectingTrajectory H J K x₀ x₁ (g 0) := by
     have h0 := hlevel 0
