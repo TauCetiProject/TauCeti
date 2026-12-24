@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Bounded
 import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.MeasureTheory.Integral.Dilation
+import TauCeti.MeasureTheory.Integral.Kernel.Pairing
 
 /-!
 # The endpoint Strichartz estimate for the frequency-localized wave equation
