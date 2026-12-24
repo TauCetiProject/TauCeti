@@ -25,6 +25,8 @@ whole sum is even; this is `Finset.even_sum_sum_erase`, proved by induction on `
 antisymmetric the two contributions cancel, so the whole sum vanishes; this is
 `Finset.sum_sum_erase_eq_zero`, proved by pairing each ordered pair with its transpose. If the
 diagonal terms vanish too, then so does the full double sum (`Finset.sum_sum_eq_zero_of_diag`).
+More generally, when every transposed couple contributes the same total `c`, the off-diagonal
+sum is `#s.choose 2 • c` (`Finset.sum_sum_erase_eq_choose_two_nsmul`).
 A function equal to `1` on the diagonal has the same product over the off-diagonal pairs of `s`
 as over `s ×ˢ s` (`Finset.prod_offDiag_eq_prod_product`), since the two index sets differ only by
 the diagonal. Each element of `s` is the first coordinate of `#s - 1` off-diagonal pairs, and
@@ -39,6 +41,9 @@ expands the square of a sum.
   set vanishes.
 * `Finset.sum_sum_eq_zero_of_diag`: the full double sum of an antisymmetric function vanishing on
   the diagonal vanishes.
+* `Finset.prod_prod_erase_eq_pow_choose_two`: if `f i j * f j i = c` for distinct `i, j ∈ s`,
+  the off-diagonal product is `c ^ (#s.choose 2)` (`Finset.sum_sum_erase_eq_choose_two_nsmul`
+  additively).
 * `Finset.prod_offDiag_eq_prod_product`: a function equal to `1` on the diagonal has the same
   product over the off-diagonal pairs as over `s ×ˢ s` (`Finset.sum_offDiag_eq_sum_product`
   additively).
@@ -118,6 +123,33 @@ theorem prod_prod_eq_one_of_diag {α M : Type*} [CommMonoid M] {f : α → α �
   classical
   rw [← s.prod_prod_erase_eq_one hf]
   exact prod_congr rfl fun i hi ↦ by rw [← mul_prod_erase s _ hi, hdiag i hi, one_mul]
+
+/-- **The off-diagonal product of a function with constant transposed pairs.** If
+`f i j * f j i = c` for all distinct `i, j ∈ s`, then the product of `f i j` over the ordered pairs
+of distinct elements of `s` is `c ^ (#s.choose 2)`: each of the `#s.choose 2` unordered pairs
+contributes one factor `c`. The case `c = 1` is `Finset.prod_prod_erase_eq_one`. -/
+@[to_additive sum_sum_erase_eq_choose_two_nsmul
+/-- **The off-diagonal sum of a function with constant transposed pairs.** If
+`f i j + f j i = c` for all distinct `i, j ∈ s`, then the sum of `f i j` over the ordered pairs of
+distinct elements of `s` is `#s.choose 2 • c`: each of the `#s.choose 2` unordered pairs
+contributes one term `c`. The case `c = 0` is `Finset.sum_sum_erase_eq_zero`. -/]
+theorem prod_prod_erase_eq_pow_choose_two {α M : Type*} [DecidableEq α] [CommMonoid M]
+    {f : α → α → M} {c : M} (s : Finset α) (hf : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → f i j * f j i = c) :
+    ∏ i ∈ s, ∏ j ∈ s.erase i, f i j = c ^ (#s).choose 2 := by
+  induction s using Finset.induction with
+  | empty => simp
+  | insert a s ha ih =>
+    have hstep : ∀ i ∈ s, ∏ j ∈ (insert a s).erase i, f i j = f i a * ∏ j ∈ s.erase i, f i j := by
+      intro i hi
+      have hai : a ≠ i := fun h ↦ ha (h ▸ hi)
+      rw [erase_insert_of_ne hai, prod_insert (fun h ↦ ha (mem_of_mem_erase h))]
+    have hpair : ∏ i ∈ s, f a i * f i a = c ^ #s := by
+      rw [prod_congr rfl fun i hi ↦ hf a (mem_insert_self a s) i (mem_insert_of_mem hi)
+        fun h ↦ ha (h ▸ hi), prod_const]
+    rw [prod_insert ha, erase_insert ha, prod_congr rfl hstep, prod_mul_distrib, ← mul_assoc,
+      ← prod_mul_distrib, hpair, ih fun i hi j hj ↦ hf i (mem_insert_of_mem hi) j
+        (mem_insert_of_mem hj), card_insert_of_notMem ha, Nat.choose_succ_succ',
+      Nat.choose_one_right, pow_add]
 
 /-- A function equal to `1` on the diagonal of `s` has the same product over the off-diagonal
 pairs of `s` as over `s ×ˢ s`. -/
