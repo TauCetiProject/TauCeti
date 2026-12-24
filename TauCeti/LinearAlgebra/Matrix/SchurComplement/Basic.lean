@@ -323,8 +323,8 @@ theorem inv_add_vecMulVec (A : Matrix n n R) (hA : IsUnit A) (u v : n → R)
 `(1 + vᵀ A⁻¹ u) u`. -/
 theorem add_vecMulVec_mulVec_inv_mulVec {A : Matrix n n R} (hA : IsUnit A) (u v : n → R) :
     (A + vecMulVec u v) *ᵥ (A⁻¹ *ᵥ u) = (1 + v ⬝ᵥ (A⁻¹ *ᵥ u)) • u := by
-  rw [add_mulVec, mulVec_mulVec, mul_nonsing_inv A ((isUnit_iff_isUnit_det A).1 hA), one_mulVec,
-    vecMulVec_mulVec, add_smul, one_smul, op_smul_eq_smul]
+  rw [add_mulVec, mulVec_nonsing_inv_mulVec ((isUnit_iff_isUnit_det A).1 hA), vecMulVec_mulVec,
+    add_smul, one_smul, op_smul_eq_smul]
 
 /-- **Sherman–Morrison applied to the update column.** For invertible `A`, the inverse of the
 rank-one update `A + u vᵀ` sends `u` to the multiple `A⁻¹ u / (1 + vᵀ A⁻¹ u)` of `A⁻¹ u`, where
@@ -335,9 +335,8 @@ theorem inv_add_vecMulVec_mulVec {A : Matrix n n R} (hA : IsUnit A) (u v : n →
   by_cases hd : IsUnit (1 + v ⬝ᵥ (A⁻¹ *ᵥ u))
   · have hB : IsUnit (A + vecMulVec u v).det :=
       (isUnit_iff_isUnit_det _).1 ((isUnit_add_vecMulVec_iff A hA u v).2 hd)
-    have h := congrArg ((A + vecMulVec u v)⁻¹ *ᵥ ·) (add_vecMulVec_mulVec_inv_mulVec hA u v)
-    simp only [mulVec_mulVec, ← Matrix.mul_assoc, nonsing_inv_mul _ hB, Matrix.one_mul,
-      mulVec_smul] at h
+    have h : A⁻¹ *ᵥ u = (1 + v ⬝ᵥ (A⁻¹ *ᵥ u)) • ((A + vecMulVec u v)⁻¹ *ᵥ u) := by
+      rw [← mulVec_smul, ← add_vecMulVec_mulVec_inv_mulVec hA u v, nonsing_inv_mulVec_mulVec hB]
     calc (A + vecMulVec u v)⁻¹ *ᵥ u
         = Ring.inverse (1 + v ⬝ᵥ (A⁻¹ *ᵥ u)) •
             (1 + v ⬝ᵥ (A⁻¹ *ᵥ u)) • ((A + vecMulVec u v)⁻¹ *ᵥ u) := by
