@@ -12,12 +12,12 @@ public import TauCeti.Probability.Process.SkorokhodSpace.TimeChange
 
 import TauCeti.Data.Fin.Crossing
 import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Interpolation
+import TauCeti.Topology.EMetricSpace.Basic
 import TauCeti.Topology.Instances.NNReal.UniformGrid
 import TauCeti.Topology.Instances.NNReal.OrderIso
 import TauCeti.Topology.Order.Cadlag.Jumps
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
-import TauCeti.Topology.UniformSpace.UniformConvergence.ENorm
 
 /-!
 # J1 convergence by uniformly small time changes

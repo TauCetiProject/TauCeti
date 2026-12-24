@@ -9,8 +9,8 @@ public import Mathlib.Topology.UniformSpace.CompactConvergence
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 import Mathlib.Topology.UniformSpace.UniformApproximation
 import TauCeti.Probability.Process.SkorokhodSpace.Convergence
+import TauCeti.Topology.EMetricSpace.Basic
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
-import TauCeti.Topology.UniformSpace.UniformConvergence.ENorm
 
 /-!
 # Continuous paths in the half-line Skorokhod space
