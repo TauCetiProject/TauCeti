@@ -109,7 +109,7 @@ theorem injOn_grade (hc : c ∈ P.parts) : Set.InjOn (grade ℕ) (c : Set α) :=
 grade goes up by exactly one at each step of a saturated chain. -/
 theorem exists_mem_grade_eq (hc : c ∈ P.parts) (hx : x ∈ c) (hy : y ∈ c) (hxy : x ≤ y)
     (hxk : grade ℕ x ≤ k) (hky : k ≤ grade ℕ y) : ∃ z ∈ c, grade ℕ z = k :=
-  exists_mem_grade_eq_of_covBy (hP.covBy c hc) hx hy hxy hxk hky
+  Set.exists_mem_grade_eq_of_covBy (c := (c : Set α)) (hP.covBy c hc) hx hy hxy hxk hky
 
 /-- The least and greatest elements of a part have grades `r` and `R - r`. -/
 theorem grade_eq_sub (hc : c ∈ P.parts) (hx : IsLeast (c : Set α) x)

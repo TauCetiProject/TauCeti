@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Order.Grade
-import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Order.LatticeIntervals
-import Mathlib.Order.Zorn
 import TauCeti.Order.Chain
 
 /-!
@@ -16,15 +14,13 @@ import TauCeti.Order.Chain
 
 In an order graded by `ℕ`, a flag has exactly one element of each grade between the grades of two of
 its elements. In particular a flag of a closed interval `[a, b]` with `a ≤ b` has exactly one
-element of each grade between those of `a` and `b`, and the interval has elements of all these
-grades.
+element of each grade between those of `a` and `b`.
 
 ## Main results
 
 * `Flag.exists_mem_grade_eq`, `Flag.injOn_grade`: a flag has an element of each intermediate grade,
   and distinct elements of a flag have distinct grades.
 * `Flag.existsUnique_mem_Icc_grade_eq`: the form for flags of a closed interval.
-* `TauCeti.exists_mem_Icc_grade_eq`: a closed interval has an element of each intermediate grade.
 
 ## References
 
@@ -56,27 +52,15 @@ elements. -/
 theorem exists_mem_grade_eq (F : Flag α) {a b : α} (ha : a ∈ F) (hb : b ∈ F) {k : ℕ}
     (hak : grade ℕ a ≤ k) (hkb : k ≤ grade ℕ b) : ∃ c ∈ F, grade ℕ c = k := by
   rcases F.le_or_le ha hb with hab | hba
-  · have hmaps : MapsTo (grade ℕ) (↑F ∩ Icc a b) (Icc (grade ℕ a) (grade ℕ b)) :=
-      fun c hc ↦ ⟨grade_mono hc.2.1, grade_mono hc.2.2⟩
-    have hfin := (finite_Icc _ _).of_injOn hmaps (F.injOn_grade.mono inter_subset_left)
-    -- An element of `F` strictly between two elements of `F ∩ [a, b]` also lies in `[a, b]`.
-    have hsat : ∀ x ∈ hfin.toFinset, ∀ y ∈ hfin.toFinset, x < y →
-        (∀ z ∈ hfin.toFinset, x < z → ¬z < y) → x ⋖ y := by
-      simp only [hfin.mem_toFinset]
-      intro x hx y hy hxy hbtw
-      refine (Flag.coe_covBy_coe (s := F) (a := ⟨x, hx.1⟩) (b := ⟨y, hy.1⟩)).2
-        ⟨hxy, fun z hxz hzy ↦ ?_⟩
-      rw [← Subtype.coe_lt_coe] at hxz hzy
-      exact hbtw z ⟨z.property, hx.2.1.trans hxz.le, hzy.le.trans hy.2.2⟩ hxz hzy
-    obtain ⟨c, hc, hck⟩ := Finset.exists_mem_grade_eq_of_covBy hsat
-      (hfin.mem_toFinset.2 ⟨ha, left_mem_Icc.2 hab⟩) (hfin.mem_toFinset.2 ⟨hb, right_mem_Icc.2 hab⟩)
-      hab hak hkb
-    exact ⟨c, (hfin.mem_toFinset.1 hc).1, hck⟩
+  · -- The flag is itself an order graded by `ℕ`, with the grade of `α`.
+    obtain ⟨c, -, hc⟩ :=
+      LE.le.exists_mem_Icc_grade_eq (a := (⟨a, ha⟩ : F)) (b := ⟨b, hb⟩) hab hak hkb
+    exact ⟨c, c.property, hc⟩
   · exact ⟨a, ha, hak.antisymm (hkb.trans (grade_mono hba))⟩
 
 /-- For `a ≤ b` in an order graded by `ℕ`, a flag of `[a, b]` has exactly one element of each grade
 between the grades of `a` and `b`. -/
-theorem existsUnique_mem_Icc_grade_eq {a b : α} (hab : a ≤ b) (F : Flag (Icc a b)) {k : ℕ}
+theorem existsUnique_mem_Icc_grade_eq {a b : α} (F : Flag (Icc a b)) (hab : a ≤ b) {k : ℕ}
     (hak : grade ℕ a ≤ k) (hkb : k ≤ grade ℕ b) : ∃! u, u ∈ F ∧ grade ℕ (u : α) = k := by
   let : GradeOrder ℕ (Icc a b) := .liftRight Subtype.val (Subtype.val_strictMono _) fun x y h ↦
     (OrdConnected.apply_covBy_apply_iff (OrderEmbedding.subtype (· ∈ Icc a b))
@@ -90,11 +74,3 @@ theorem existsUnique_mem_Icc_grade_eq {a b : α} (hab : a ≤ b) (F : Flag (Icc 
   exact ⟨u, ⟨hu, huk⟩, fun v hv ↦ F.injOn_grade hv.1 hu (hv.2.trans huk.symm)⟩
 
 end Flag
-
-/-- For `a ≤ b` in an order graded by `ℕ`, the interval `[a, b]` has an element of each grade
-between the grades of `a` and `b`. -/
-theorem TauCeti.exists_mem_Icc_grade_eq [GradeOrder ℕ α] {a b : α} (hab : a ≤ b) {k : ℕ}
-    (hak : grade ℕ a ≤ k) (hkb : k ≤ grade ℕ b) : ∃ u ∈ Icc a b, grade ℕ u = k := by
-  obtain ⟨F⟩ : Nonempty (Flag (Icc a b)) := inferInstance
-  obtain ⟨u, ⟨-, hu⟩, -⟩ := F.existsUnique_mem_Icc_grade_eq hab hak hkb
-  exact ⟨u, u.property, hu⟩

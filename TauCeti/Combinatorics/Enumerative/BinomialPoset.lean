@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.Order.Flag.Basic
 public import TauCeti.Order.Flag.Grade
@@ -19,8 +18,9 @@ Let `P` be a locally finite poset with a least element, graded by `ℕ`. An `n`-
 closed interval `[s, t]` with `s ≤ t` whose length `grade ℕ t - grade ℕ s` is `n`. The poset is
 *binomial*, with *factorial function* `B : ℕ → ℕ`, if it contains an infinite chain and every
 `n`-interval has exactly `B n` maximal chains. For the finite subsets of an infinite set `B n` is
-`n!`, and in general `B n` plays the role of `n!`: the number of elements of rank `i` in an
-`n`-interval is `B n / (B i * B (n - i))`.
+`n!`, and in general `B n` plays the role of `n!`: for `i ≤ n`, the number of elements `u` of an
+`n`-interval `[s, t]` of rank `i` relative to `s`, that is, with `grade ℕ u - grade ℕ s = i`, is
+`B n / (B i * B (n - i))`.
 
 ## Main definitions
 
@@ -28,8 +28,9 @@ closed interval `[s, t]` with `s ≤ t` whose length `grade ℕ t - grade ℕ s`
 
 ## Main results
 
-* `TauCeti.IsBinomialPoset.card_grade_mul`, `TauCeti.IsBinomialPoset.card_grade_eq_div`: the number
-  of elements of rank `i` in an `n`-interval.
+* `TauCeti.IsBinomialPoset.card_grade_mul`, `TauCeti.IsBinomialPoset.card_grade_eq_div`: for
+  `i ≤ n`, an `n`-interval `[s, t]` has `B n / (B i * B (n - i))` elements of rank `i` relative to
+  `s`.
 * `TauCeti.IsBinomialPoset.factorial_mul_factorial_dvd_factorial_add`: `B i * B j` divides
   `B (i + j)`.
 * `TauCeti.IsBinomialPoset.factorial_eq_prod`, `TauCeti.IsBinomialPoset.card_atoms_eq_div`: `B n` is
@@ -81,7 +82,7 @@ variable {P : Type*} [PartialOrder P] [OrderBot P] [LocallyFiniteOrder P] [Grade
 /-- A binomial poset has elements of every grade. -/
 theorem exists_grade_eq (h : IsBinomialPoset P B) (n : ℕ) : ∃ t : P, grade ℕ t = n := by
   obtain ⟨e⟩ := h.infinite_chain
-  obtain ⟨t, -, ht⟩ := exists_mem_Icc_grade_eq (bot_le (a := e n)) (k := n) (by simp)
+  obtain ⟨t, -, ht⟩ := (bot_le (a := e n)).exists_mem_Icc_grade_eq (k := n) (by simp)
     ((grade_strictMono.comp e.strictMono).le_apply)
   exact ⟨t, ht⟩
 
@@ -190,8 +191,8 @@ theorem factorial_eq_prod (h : IsBinomialPoset P B) (n : ℕ) :
   (prod_range_induction _ _ h.factorial_zero n fun i _ ↦
     (Nat.mul_div_cancel' (h.factorial_dvd_factorial i.le_succ)).symm).symm
 
-/-- For the factorial function `B` of a binomial poset, the product of the values `B (f i)` divides
-`B (∑ i, f i)`. -/
+/-- For the factorial function `B` of a binomial poset, the product of the values `B (f i)` for
+`i ∈ s` divides `B (∑ i ∈ s, f i)`. -/
 theorem prod_factorial_dvd_factorial_sum (h : IsBinomialPoset P B) {ι : Type*} (s : Finset ι)
     (f : ι → ℕ) : ∏ i ∈ s, B (f i) ∣ B (∑ i ∈ s, f i) := by
   induction s using Finset.cons_induction_on with

@@ -38,7 +38,7 @@ theorem iicOrderIso_apply (u : Icc a b) (x : Iic u) :
     iicOrderIso u x = ⟨x, x.val.property.1, x.property⟩ := (rfl)
 
 @[simp]
-theorem coe_iicOrderIso_symm (u : Icc a b) (x : Icc a (u : α)) :
+theorem coe_iicOrderIso_symm_apply (u : Icc a b) (x : Icc a (u : α)) :
     ((iicOrderIso u).symm x : Icc a b) = inclusion (Icc_subset_Icc_right u.property.2) x := (rfl)
 
 /-- The elements of `[a, b]` above `u` form the interval `[u, b]`. -/
@@ -52,7 +52,7 @@ theorem iciOrderIso_apply (u : Icc a b) (x : Ici u) :
     iciOrderIso u x = ⟨x, x.property, x.val.property.2⟩ := (rfl)
 
 @[simp]
-theorem coe_iciOrderIso_symm (u : Icc a b) (x : Icc (u : α) b) :
+theorem coe_iciOrderIso_symm_apply (u : Icc a b) (x : Icc (u : α) b) :
     ((iciOrderIso u).symm x : Icc a b) = inclusion (Icc_subset_Icc_left u.property.1) x := (rfl)
 
 end Set.Icc

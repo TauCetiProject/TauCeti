@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.Cover
-public import Mathlib.Order.Preorder.Chain
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Order.Interval.Set.OrderIso
-import Mathlib.Order.Zorn
+import Mathlib.Order.LatticeIntervals
 
 /-!
 # Flags through a given element
@@ -22,6 +20,7 @@ pairs of a flag of `[a, u]` and a flag of `[u, b]`.
 ## Main definitions
 
 * `Flag.ofIsChain`: a chain that contains every element comparable to all its elements, as a flag.
+* `Flag.restrict F s h`: the trace of a flag `F` on a set `s`, as a flag of `s`.
 * `Flag.memEquiv a : {F : Flag α // a ∈ F} ≃ Flag (Iic a) × Flag (Ici a)`.
 * `Flag.memIccEquiv u : {F : Flag (Icc a b) // u ∈ F} ≃ Flag (Icc a u) × Flag (Icc u b)`.
 
@@ -49,21 +48,16 @@ open Set
 
 namespace Flag
 
-section Preorder
+section LE
 
-variable {α : Type*} [Preorder α]
+variable {α : Type*} [LE α]
 
-@[simp]
-theorem mem_map {β : Type*} [Preorder β] {e : α ≃o β} {F : Flag α} {x : β} :
-    x ∈ map e F ↔ e.symm x ∈ F := by
-  rw [← SetLike.mem_coe, coe_map, OrderIso.image_eq_preimage_symm, mem_preimage, SetLike.mem_coe]
-
-/-- A chain that contains every element comparable to all its elements, as a flag. Conversely every
-flag contains these elements, by `Flag.mem_iff_forall_le_or_ge`. -/
+/-- A chain that contains every element comparable to all its elements, as a flag. Conversely, in a
+preorder every flag contains these elements, by `Flag.mem_iff_forall_le_or_ge`. -/
 def ofIsChain (s : Set α) (hs : IsChain (· ≤ ·) s)
     (h : ∀ a, (∀ b ∈ s, a ≤ b ∨ b ≤ a) → a ∈ s) : Flag α :=
-  ofIsMaxChain s
-    ⟨hs, fun _ hD hsub ↦ hsub.antisymm fun a ha ↦ h a fun _ hb ↦ hD.total ha (hsub hb)⟩
+  ofIsMaxChain s ⟨hs, fun _ hD hsub ↦ hsub.antisymm fun a ha ↦ by_contra fun has ↦
+    has (h a fun _ hb ↦ hD ha (hsub hb) (ne_of_mem_of_not_mem hb has).symm)⟩
 
 @[simp, norm_cast]
 theorem coe_ofIsChain (s : Set α) (hs h) : (ofIsChain s hs h : Set α) = s :=
@@ -75,34 +69,52 @@ theorem mem_ofIsChain {s : Set α} {hs h} {a : α} : a ∈ ofIsChain s hs h ↔ 
 
 /-- The trace of a flag `F` on a set `s` is a flag of `s`, if every element of `s` is comparable to
 every element of `F` outside `s`. -/
-private def restrict (F : Flag α) (s : Set α)
-    (h : ∀ x ∈ s, ∀ b ∈ F, b ∉ s → x ≤ b ∨ b ≤ x) : Flag s :=
-  ofIsChain (Subtype.val ⁻¹' F) (fun _ hx _ hy _ ↦ F.le_or_le hx hy) fun x hx ↦ by
-    refine mem_iff_forall_le_or_ge.2 fun b hb ↦ ?_
-    by_cases hbs : b ∈ s
-    · exact hx ⟨b, hbs⟩ hb
-    · exact h x x.property b hb hbs
+def restrict (F : Flag α) (s : Set α) (h : ∀ x ∈ s, ∀ b ∈ F, b ∉ s → x ≤ b ∨ b ≤ x) : Flag s :=
+  ofIsChain (Subtype.val ⁻¹' F) ((isChain_preimage_subtypeVal s F).2
+    (F.chain_le.mono inter_subset_right)) fun x hx ↦ by
+    -- `F` is maximal and `F ∪ {x}` is a chain.
+    have hF : (F : Set α) = insert ↑x ↑F := by
+      refine F.maxChain.2 (F.chain_le.insert fun b hb _ ↦ ?_) (subset_insert _ _)
+      by_cases hbs : b ∈ s
+      · exact hx ⟨b, hbs⟩ hb
+      · exact h x x.property b hb hbs
+    rw [mem_preimage, hF]
+    exact mem_insert _ _
 
-private theorem mem_restrict {F : Flag α} {s : Set α}
-    {h : ∀ x ∈ s, ∀ b ∈ F, b ∉ s → x ≤ b ∨ b ≤ x} {x : s} : x ∈ F.restrict s h ↔ (x : α) ∈ F :=
+@[simp, norm_cast]
+theorem coe_restrict (F : Flag α) (s : Set α) (h) :
+    (F.restrict s h : Set s) = Subtype.val ⁻¹' (F : Set α) :=
+  (rfl)
+
+@[simp]
+theorem mem_restrict {F : Flag α} {s : Set α} {h} {x : s} : x ∈ F.restrict s h ↔ (x : α) ∈ F :=
   Iff.rfl
+
+end LE
+
+section Preorder
+
+variable {α : Type*} [Preorder α]
+
+@[simp]
+theorem mem_map {β : Type*} [Preorder β] {e : α ≃o β} {F : Flag α} {x : β} :
+    x ∈ map e F ↔ e.symm x ∈ F := by
+  rw [← SetLike.mem_coe, coe_map, OrderIso.image_eq_preimage_symm, mem_preimage, SetLike.mem_coe]
 
 /-- The union of a flag of `Set.Iic a` and a flag of `Set.Ici a`, as a flag. -/
 private def glue {a : α} (F : Flag (Iic a)) (G : Flag (Ici a)) : Flag α := by
-  refine ofIsChain {x | (∃ h, ⟨x, h⟩ ∈ F) ∨ ∃ h, ⟨x, h⟩ ∈ G} ?_ fun x h ↦ ?_
-  · rintro x (⟨hx, hxF⟩ | ⟨hx, hxG⟩) y (⟨hy, hyF⟩ | ⟨hy, hyG⟩) -
-    · exact F.le_or_le hxF hyF
-    · exact .inl (hx.trans hy)
-    · exact .inr (hy.trans hx)
-    · exact G.le_or_le hxG hyG
-  · have ha : (⟨a, le_rfl⟩ : Iic a) ∈ F := mem_iff_forall_le_or_ge.2 fun b _ ↦ .inr b.property
-    rcases h a (.inl ⟨le_rfl, ha⟩) with hx | hx
-    · exact .inl ⟨hx, mem_iff_forall_le_or_ge.2 fun b hb ↦ h b (.inl ⟨b.property, hb⟩)⟩
-    · exact .inr ⟨hx, mem_iff_forall_le_or_ge.2 fun b hb ↦ h b (.inr ⟨b.property, hb⟩)⟩
+  refine ofIsChain (Subtype.val '' (F : Set (Iic a)) ∪ Subtype.val '' (G : Set (Ici a)))
+    (isChain_union.2 ⟨(Subtype.val_monotone _).isChain_image F.chain_le,
+      (Subtype.val_monotone _).isChain_image G.chain_le, ?_⟩) fun x h ↦ ?_
+  · rintro _ ⟨x, -, rfl⟩ _ ⟨y, -, rfl⟩ -
+    exact .inl (x.property.trans y.property)
+  · rcases h a (.inl ⟨⊤, F.top_mem, rfl⟩) with hx | hx
+    · exact .inl ⟨⟨x, hx⟩, mem_iff_forall_le_or_ge.2 fun b hb ↦ h b (.inl ⟨b, hb, rfl⟩), rfl⟩
+    · exact .inr ⟨⟨x, hx⟩, mem_iff_forall_le_or_ge.2 fun b hb ↦ h b (.inr ⟨b, hb, rfl⟩), rfl⟩
 
 private theorem mem_glue {a : α} {F : Flag (Iic a)} {G : Flag (Ici a)} {x : α} :
-    x ∈ glue F G ↔ (∃ h, ⟨x, h⟩ ∈ F) ∨ ∃ h, ⟨x, h⟩ ∈ G :=
-  Iff.rfl
+    x ∈ glue F G ↔ (∃ h, ⟨x, h⟩ ∈ F) ∨ ∃ h, ⟨x, h⟩ ∈ G := by
+  simp [glue]
 
 /-- The flags through `a` correspond to the pairs of a flag of `Set.Iic a` and a flag of
 `Set.Ici a`: a flag goes to its parts below and above `a`, and a pair goes to its union. -/
@@ -112,23 +124,20 @@ def memEquiv (a : α) : {F : Flag α // a ∈ F} ≃ Flag (Iic a) × Flag (Ici a
       .inl (hx.trans ((F.val.le_or_le hb F.property).resolve_left hba)),
     F.val.restrict (Ici a) fun _ hx _ hb hab ↦
       .inr (((F.val.le_or_le hb F.property).resolve_right hab).trans hx))
-  invFun p := ⟨glue p.1 p.2, .inl ⟨le_rfl, mem_iff_forall_le_or_ge.2 fun b _ ↦ .inr b.property⟩⟩
+  invFun p := ⟨glue p.1 p.2, mem_glue.2 (.inl ⟨le_rfl, p.1.top_mem⟩)⟩
   left_inv F := by
     refine Subtype.ext (SetLike.ext fun x ↦ ?_)
     simp only [mem_glue, mem_restrict, mem_Iic, mem_Ici, exists_prop, ← or_and_right,
       and_iff_right_iff_imp]
     exact fun hx ↦ F.val.le_or_le hx F.property
   right_inv p := by
-    refine Prod.ext (SetLike.ext fun x ↦ ?_) (SetLike.ext fun x ↦ ?_) <;>
-      simp only [mem_glue, mem_restrict, Subtype.coe_eta]
-    · refine ⟨?_, fun hx ↦ .inl ⟨x.property, hx⟩⟩
-      rintro (⟨-, hx⟩ | ⟨hax, -⟩)
-      · exact hx
-      · exact mem_iff_forall_le_or_ge.2 fun b _ ↦ .inr (b.property.trans hax)
-    · refine ⟨?_, fun hx ↦ .inr ⟨x.property, hx⟩⟩
-      rintro (⟨hxa, -⟩ | ⟨-, hx⟩)
-      · exact mem_iff_forall_le_or_ge.2 fun b _ ↦ .inl (hxa.trans b.property)
-      · exact hx
+    -- Each restriction of the union contains the given flag, which is maximal.
+    refine Prod.ext (ext (p.1.maxChain.2 (chain_le _) fun x hx ↦ ?_).symm)
+      (ext (p.2.maxChain.2 (chain_le _) fun x hx ↦ ?_).symm)
+    · rw [SetLike.mem_coe, mem_restrict, mem_glue]
+      exact .inl ⟨x.property, hx⟩
+    · rw [SetLike.mem_coe, mem_restrict, mem_glue]
+      exact .inr ⟨x.property, hx⟩
 
 @[simp]
 theorem mem_memEquiv_fst {a : α} {F : {F : Flag α // a ∈ F}} {x : Iic a} :
@@ -143,7 +152,7 @@ theorem mem_memEquiv_snd {a : α} {F : {F : Flag α // a ∈ F}} {x : Ici a} :
 @[simp]
 theorem mem_memEquiv_symm {a : α} {p : Flag (Iic a) × Flag (Ici a)} {x : α} :
     x ∈ ((memEquiv a).symm p).val ↔ (∃ h, ⟨x, h⟩ ∈ p.1) ∨ ∃ h, ⟨x, h⟩ ∈ p.2 :=
-  Iff.rfl
+  mem_glue
 
 /-- The flags of `[a, b]` through `u` correspond to the pairs of a flag of `[a, u]` and a flag of
 `[u, b]`. -/
