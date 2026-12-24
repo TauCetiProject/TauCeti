@@ -8,7 +8,6 @@ module
 public import Mathlib.Probability.Kernel.Invariance
 public import Mathlib.Probability.Kernel.Posterior
 public import TauCeti.MeasureTheory.Measure.Mixture.Basic
-import Mathlib.Probability.Kernel.Composition.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Kernel.Disintegration.WithDensity
 
@@ -129,80 +128,78 @@ section LikelihoodDensity
 
 variable {ν : Measure X} [SFinite ν] {ℓ : Ω → X → ℝ≥0∞}
 
-/-- **Bayes' formula with a likelihood density.** Let each likelihood `κ z` have density `ℓ z`
-with respect to an s-finite measure `ν` on the observations, with `ℓ` jointly measurable. For
-`(κ ∘ₘ μ)`-almost every observation `x`, the prior weighted by the likelihood of `x`, the joint
-measure `μ.withDensity (ℓ · x)`, has positive finite total mass `∫⁻ z, ℓ z x ∂μ` (the evidence of
-`x`, which is the density of `κ ∘ₘ μ` with respect to `ν` by `Measure.bind_withDensity`), and the
-posterior at `x` is this joint measure normalized by its mass.
+/-- **Bayes' formula with a likelihood density.** Let almost every likelihood `κ z` have density
+`ℓ z` with respect to an s-finite measure `ν` on the observations, with `ℓ` jointly almost
+everywhere measurable. For `(κ ∘ₘ μ)`-almost every observation `x`, the prior weighted by the
+likelihood of `x`, the joint measure `μ.withDensity (ℓ · x)`, has positive finite total mass
+`∫⁻ z, ℓ z x ∂μ` (the evidence of `x`, which is the density of `κ ∘ₘ μ` with respect to `ν` by
+`Measure.bind_withDensity`), and the posterior at `x` is this joint measure normalized by its mass.
 
 The statement holds only almost everywhere: at an observation where `ℓ · x` vanishes identically
 the joint measure is `0`, while `(κ†μ) x` is a probability measure. Unlike Mathlib's
 `posterior_eq_withDensity`, it needs neither absolute continuity of `κ z` with respect to
 `κ ∘ₘ μ` nor a countability hypothesis on the parameter or observation space. -/
-theorem posterior_ae_eq_smul_withDensity (hℓ : Measurable (Function.uncurry ℓ))
-    (hκ : ∀ z, κ z = ν.withDensity (ℓ z)) :
+theorem posterior_ae_eq_smul_withDensity (hℓ : AEMeasurable (Function.uncurry ℓ) (μ.prod ν))
+    (hκ : ∀ᵐ z ∂μ, κ z = ν.withDensity (ℓ z)) :
     ∀ᵐ x ∂(κ ∘ₘ μ), 0 < μ.withDensity (ℓ · x) Set.univ ∧ μ.withDensity (ℓ · x) Set.univ < ∞ ∧
       (κ†μ) x = (μ.withDensity (ℓ · x) Set.univ)⁻¹ • μ.withDensity (ℓ · x) := by
   set m : X → ℝ≥0∞ := fun x ↦ ∫⁻ z, ℓ z x ∂μ
-  have hm : Measurable m := hℓ.lintegral_prod_left'
+  have hm : AEMeasurable m ν := hℓ.lintegral_prod_left
   have hmass (x : X) : μ.withDensity (ℓ · x) Set.univ = m x := by
     rw [withDensity_apply _ .univ, Measure.restrict_univ]
-  -- The reversed joint law has density `ℓ` with respect to `ν.prod μ`, so its disintegration
-  -- normalizes the sections `ℓ · x` by the evidence.
-  have hκk : κ = (Kernel.const Ω ν).withDensity ℓ := by
-    ext1 z
-    rw [hκ, Kernel.withDensity_apply _ hℓ, Kernel.const_apply]
-  have : IsSFiniteKernel ((Kernel.const Ω ν).withDensity ℓ) := hκk ▸ inferInstance
-  have hjoint : (μ ⊗ₘ κ).map Prod.swap = (ν.prod μ).withDensity fun p ↦ ℓ p.2 p.1 := by
-    have h : ((μ.prod ν).withDensity (Function.uncurry ℓ)).map Prod.swap =
-        ((μ.prod ν).map Prod.swap).withDensity fun p ↦ ℓ p.2 p.1 :=
-      MeasurableEquiv.prodComm.measurableEmbedding.map_withDensity_comp fun p ↦ ℓ p.2 p.1
-    rw [Measure.prod_swap] at h
-    rw [hκk, Measure.compProd_withDensity hℓ, Measure.compProd_const, ← h]
-    rfl
-  have hpost := Measure.condKernel_ae_eq_withDensity_of_eq_withDensity_prod hjoint
-    (hℓ.comp measurable_swap).aemeasurable
+  -- The joint law has density `ℓ` with respect to `μ.prod ν`, so the reversed joint law has the
+  -- swapped density, and its disintegration normalizes the sections `ℓ · x` by the evidence.
+  have hjoint : μ ⊗ₘ κ = (μ.prod ν).withDensity (Function.uncurry ℓ) := by
+    ext s hs
+    rw [Measure.compProd_apply hs, Measure.withDensity_prod_apply hℓ hs]
+    refine lintegral_congr_ae (hκ.mono fun z hz ↦ ?_)
+    simp only [hz, withDensity_apply _ (measurable_prodMk_left hs), Function.uncurry_apply_pair]
+  have hℓs : AEMeasurable (fun p : X × Ω ↦ ℓ p.2 p.1) (ν.prod μ) :=
+    hℓ.comp_quasiMeasurePreserving Measure.measurePreserving_swap.quasiMeasurePreserving
+  have hswap : (μ ⊗ₘ κ).map Prod.swap = (ν.prod μ).withDensity fun p ↦ ℓ p.2 p.1 := by
+    rw [hjoint]
+    exact (Measure.measurePreserving_swap.withDensity_comp hℓs).map_eq
+  have hpost := Measure.condKernel_ae_eq_withDensity_of_eq_withDensity_prod hswap hℓs
   rw [Measure.fst_map_swap, Measure.snd_compProd] at hpost
   -- The evidence is the density of `κ ∘ₘ μ` with respect to `ν`, so it is positive almost
   -- everywhere for `κ ∘ₘ μ`, and finite almost everywhere for `ν`, hence for `κ ∘ₘ μ`.
-  have hcomp : κ ∘ₘ μ = ν.withDensity m :=
-    Measure.bind_eq_withDensity_of_ae_eq μ ν hℓ.aemeasurable (ae_of_all μ hκ)
+  have hcomp : κ ∘ₘ μ = ν.withDensity m := Measure.bind_eq_withDensity_of_ae_eq μ ν hℓ hκ
   have hpos : ∀ᵐ x ∂(κ ∘ₘ μ), 0 < m x := by
     rw [hcomp]
-    exact (ae_withDensity_iff hm).2 (.of_forall fun x hx ↦ pos_iff_ne_zero.2 hx)
+    exact (ae_withDensity_iff' hm).2 (.of_forall fun x hx ↦ pos_iff_ne_zero.2 hx)
   have hfin : ∀ᵐ x ∂(κ ∘ₘ μ), m x < ∞ := by
-    have hν : ∫⁻ x, m x ∂ν ≠ ∞ := by
-      rw [← setLIntegral_univ, ← withDensity_apply _ .univ, ← hcomp]
-      exact measure_ne_top _ _
+    have : IsFiniteMeasure (ν.withDensity m) := hcomp ▸ inferInstance
     rw [hcomp]
-    exact (withDensity_absolutelyContinuous ν m).ae_le (ae_lt_top hm hν)
+    exact (withDensity_absolutelyContinuous ν m).ae_le
+      (ae_lt_top' hm (isFiniteMeasure_withDensity_iff.mp this))
   filter_upwards [hpost, hpos, hfin] with x hx hpx hfx
-  have hℓx : Measurable (ℓ · x) := hℓ.comp measurable_prodMk_right
-  rw [hmass, posterior, hx, ← withDensity_smul _ hℓx]
+  rw [hmass, posterior, hx, ← withDensity_smul' _ _ (ENNReal.inv_ne_top.2 hpx.ne')]
   refine ⟨hpx, hfx, congrArg _ (funext fun z ↦ ?_)⟩
   rw [Pi.smul_apply, smul_eq_mul, div_eq_mul_inv, mul_comm]
 
 end LikelihoodDensity
 
 /-- **Bayes' formula from densities.** Let the prior `μ` have density `p` with respect to `ν`,
-each likelihood `κ θ` have density `L θ` with respect to `ρ`, and a Markov kernel `η` have density
-`f x` with respect to `ν` at each observation `x`. If, at every observation `x`, prior times
-likelihood is `ν`-almost everywhere a multiple `q x` of `f x`, then `η` is the posterior `κ†μ`
-for almost every observation under the marginal law `κ ∘ₘ μ`. -/
+almost every likelihood `κ θ` have density `L θ` with respect to `ρ`, and a Markov kernel `η` have
+density `f x` with respect to `ν` at almost every observation `x`. If, at almost every observation
+`x`, prior times likelihood is `ν`-almost everywhere a multiple `q x` of `f x`, then `η` is the
+posterior `κ†μ` for almost every observation; all these almost-everywhere statements in the
+observation are for the marginal law `κ ∘ₘ μ`. -/
 theorem ae_eq_posterior_of_mul_eq_mul {η : Kernel X Ω} [IsMarkovKernel η]
     {ν : Measure Ω} {ρ : Measure X} [SFinite ρ]
     {p : Ω → ℝ≥0∞} {L : Ω → X → ℝ≥0∞} {f : X → Ω → ℝ≥0∞} {q : X → ℝ≥0∞}
-    (hp : Measurable p) (hL : Measurable (Function.uncurry L)) (hf : ∀ x, Measurable (f x))
-    (hμ : μ = ν.withDensity p) (hκ : ∀ θ, κ θ = ρ.withDensity (L θ))
-    (hη : ∀ x, η x = ν.withDensity (f x)) (h : ∀ x, ∀ᵐ θ ∂ν, p θ * L θ x = q x * f x θ) :
+    (hp : Measurable p) (hL : Measurable (Function.uncurry L))
+    (hf : ∀ᵐ x ∂(κ ∘ₘ μ), Measurable (f x)) (hμ : μ = ν.withDensity p)
+    (hκ : ∀ᵐ θ ∂μ, κ θ = ρ.withDensity (L θ)) (hη : ∀ᵐ x ∂(κ ∘ₘ μ), η x = ν.withDensity (f x))
+    (h : ∀ᵐ x ∂(κ ∘ₘ μ), ∀ᵐ θ ∂ν, p θ * L θ x = q x * f x θ) :
     η =ᵐ[κ ∘ₘ μ] κ†μ := by
-  filter_upwards [posterior_ae_eq_smul_withDensity hL hκ] with x ⟨hpos, hfin, hx⟩
+  filter_upwards [posterior_ae_eq_smul_withDensity hL.aemeasurable hκ, hf, hη, h]
+    with x ⟨hpos, hfin, hx⟩ hfx hηx hpL
   -- Prior times likelihood of `x` is `q x • η x`, so `q x` is the evidence of `x`.
   have hLx : Measurable (L · x) := hL.comp measurable_prodMk_right
   have hjoint : μ.withDensity (L · x) = q x • η x := by
-    rw [hμ, ← withDensity_mul _ hp hLx, hη, ← withDensity_smul _ (hf x)]
-    exact withDensity_congr_ae (h x)
+    rw [hμ, ← withDensity_mul _ hp hLx, hηx, ← withDensity_smul _ hfx]
+    exact withDensity_congr_ae hpL
   have hq : μ.withDensity (L · x) Set.univ = q x := by
     rw [hjoint, smul_apply, measure_univ, smul_eq_mul, mul_one]
   rw [hq] at hpos hfin
