@@ -81,39 +81,6 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-/-! ### Naturality of continuation maps followed by restricted coefficients -/
-
-section RestrictedCoefficients
-
-universe uR uA uB uM uP
-
-variable {R : Type uR} {A : Type uA} {B : Type uB}
-  [CommRing R] [Ring A] [Ring B] [Algebra R A] [Algebra R B]
-  {𝒜 : ℤ → Submodule R A} {ℬ : ℤ → Submodule R B} [GradedAlgebra 𝒜] [GradedAlgebra ℬ]
-  {dA : A →ₗ[R] A} {dB : B →ₗ[R] B} {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlgebra ℬ dB}
-  {P Q : Type uP} [Fintype P] [Fintype Q] {ind : P → ℤ} {indQ : Q → ℤ} {f : DGAlgHom hA hB}
-  {mP : TwistingCocycle ℬ dB P ind} {m : TwistingCocycle ℬ dB Q indQ}
-
-/-- The continuation maps of `ν` and of `μ`, followed by the identification of the twisted complex
-of `f ∘ mQ` with that of `mQ` with coefficients restricted along `f`, are natural in the
-coefficients: this is the shape of the cochain pullbacks of pairs, for which `μ` matches the
-restriction of the pushed-forward cocycle with the pushed-forward restriction. -/
-private theorem twistedCochainComplexMap_comp_continuationHom_comp_restrictScalarsObjIso_inv
-    (mQ : TwistingCocycle 𝒜 dA Q indQ) (ν : ContinuationCocycle mP m)
-    (μ : ContinuationCocycle m (mQ.map f)) {M N : DGRightModuleCat.{uR, uB, uM} hB} (ψ : M ⟶ N) :
-    mP.twistedCochainComplexMap M.isDGRightModule N.isDGRightModule ψ ≫
-        ν.continuationHom N.isDGRightModule ≫ μ.continuationHom N.isDGRightModule ≫
-          (mQ.twistedCochainComplexRestrictScalarsObjIso f N).inv =
-      (ν.continuationHom M.isDGRightModule ≫ μ.continuationHom M.isDGRightModule ≫
-          (mQ.twistedCochainComplexRestrictScalarsObjIso f M).inv) ≫
-        mQ.twistedCochainComplexMap _ _ ((DGRightModuleCat.restrictScalars f).map ψ) := by
-  simp only [Category.assoc,
-    ← TwistingCocycle.twistedCochainComplexRestrictScalarsObjIso_inv_naturality]
-  rw [← ContinuationCocycle.continuationHom_twistedCochainComplexMap_assoc,
-    ← ContinuationCocycle.continuationHom_twistedCochainComplexMap_assoc]
-
-end RestrictedCoefficients
-
 namespace IsAdaptedPseudoGradient
 
 section Pullback
@@ -161,6 +128,7 @@ variable {R : Type v} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
 
 /-! ### Naturality in the coefficients -/
 
+open ContinuationCocycle in
 /-- **The cochain pullback relative to the sublevels is natural in the coefficients**: for a
 morphism `ψ : 𝓕 ⟶ 𝓖` of DG local systems on `(Y, y₀)`, it commutes with the morphisms of cochain
 complexes induced by `ψ` on the source and by its pullback `g^* ψ` on the target. -/
@@ -175,7 +143,10 @@ theorem dgMorseStrictSuperlevelCochainPullbackHom_naturality {𝓕 𝓖 : DGLoca
       (hX₀.dgMorseStrictSuperlevelCochainComplexFunctor hf₀ hdense₀ hθ₀ hc₀ S₀ a).map
         ((DGLocalSystem.pullback R g hg).map ψ) := by
   rw [dgMorseStrictSuperlevelCochainPullbackHom_def, dgMorseStrictSuperlevelCochainPullbackHom_def]
-  exact twistedCochainComplexMap_comp_continuationHom_comp_restrictScalarsObjIso_inv _ _ _ ψ
+  refine (continuationHom_twistedCochainComplexMap_assoc _ _ _ ψ _).symm.trans
+    ((whisker_eq _ (continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv_naturality
+      _ _ ψ)).trans ?_)
+  exact ((Category.assoc _ _ _).trans (whisker_eq _ (Category.assoc _ _ _))).symm
 
 /-- **The cochain pullbacks relative to the sublevels as a natural transformation** between the
 functors of the coefficients `C^*(M', {f₁ ≤ b}; ·)`, the target one precomposed with the pullback
@@ -197,6 +168,7 @@ theorem dgMorseStrictSuperlevelCochainComplexFunctorPullbackHom_app (𝓕 : DGLo
         hθφ hθ g hg H Tm T hφ 𝓕 :=
   (rfl)
 
+open ContinuationCocycle in
 /-- **The cochain pullback of the sublevels is natural in the coefficients**: for a morphism
 `ψ : 𝓕 ⟶ 𝓖` of DG local systems on `(Y, y₀)`, it commutes with the morphisms of cochain complexes
 induced by `ψ` on the source and by its pullback `g^* ψ` on the target. -/
@@ -210,7 +182,10 @@ theorem dgMorseSublevelCochainPullbackHom_naturality {𝓕 𝓖 : DGLocalSystem 
       (hX₀.dgMorseSublevelCochainComplexFunctor hf₀ hdense₀ hθ₀ hc₀ S₀ a).map
         ((DGLocalSystem.pullback R g hg).map ψ) := by
   rw [dgMorseSublevelCochainPullbackHom_def, dgMorseSublevelCochainPullbackHom_def]
-  exact twistedCochainComplexMap_comp_continuationHom_comp_restrictScalarsObjIso_inv _ _ _ ψ
+  refine (continuationHom_twistedCochainComplexMap_assoc _ _ _ ψ _).symm.trans
+    ((whisker_eq _ (continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv_naturality
+      _ _ ψ)).trans ?_)
+  exact ((Category.assoc _ _ _).trans (whisker_eq _ (Category.assoc _ _ _))).symm
 
 /-- **The cochain pullbacks of the sublevels as a natural transformation** between the functors of
 the coefficients `C^*({f₁ ≤ b}; ·)`, the target one precomposed with the pullback along `g`. -/
@@ -297,6 +272,7 @@ def dgMorseStrictSuperlevelCochainPullbackHomHomotopy (𝓕 : DGLocalSystem Y y�
 /-- The components of the chain homotopy between the cochain pullbacks relative to the sublevels of
 `T'` and of `T` are those of the homotopy of the restricted parametrized cochain cocycle, followed
 by the identification of the pulled-back coefficients. -/
+@[simp]
 theorem dgMorseStrictSuperlevelCochainPullbackHomHomotopy_hom (𝓕 : DGLocalSystem Y y₀ R) (i j : ℤ) :
     (hX₀.dgMorseStrictSuperlevelCochainPullbackHomHomotopy φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
         hdense₁ hθ₀ hθφ hθ g hg H Tm hφ η 𝓕).hom i j =
@@ -304,13 +280,15 @@ theorem dgMorseStrictSuperlevelCochainPullbackHomHomotopy_hom (𝓕 : DGLocalSys
           hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm hφ η).homotopy 𝓕.isDGRightModule).hom i j ≫
         ((ContinuationCocycle.ofEq (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero
             ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).restrict_map
-              (loopChainMap R g hg) {x | a < f₀ x} _)).continuationHom 𝓕.isDGRightModule ≫
+              (loopChainMap R g hg) {x | a < f₀ x} _)).continuationHom 𝓕.isDGRightModule).f j ≫
           (((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).restrict {x | a < f₀ x}
             ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).mul_eq_zero_of_forall_eq_zero
               (hX₀.barraudCorneaCochainCocycle_m_eq_zero_of_mem_setOf_lt hf₀ hdense₀ hθ₀ hc₀ S₀
-                a))).twistedCochainComplexRestrictScalarsObjIso (loopChainMap R g hg) 𝓕).inv).f j :=
+                a))).twistedCochainComplexRestrictScalarsObjIso
+            (loopChainMap R g hg) 𝓕).inv.f j := by
   -- The two equalities unfolding the pullbacks contribute zero homotopies.
-  (add_zero _).trans (zero_add _)
+  rw [← HomologicalComplex.comp_f]
+  exact (add_zero _).trans (zero_add _)
 
 include η in
 /-- **The cochain pullback relative to the sublevels does not depend on the continuation chain
@@ -377,6 +355,7 @@ def dgMorseSublevelCochainPullbackHomHomotopy (𝓕 : DGLocalSystem Y y₀ R) :
 /-- The components of the chain homotopy between the cochain pullbacks of the sublevels of `T'` and
 of `T` are those of the homotopy of the restricted parametrized cochain cocycle, followed by the
 identification of the pulled-back coefficients. -/
+@[simp]
 theorem dgMorseSublevelCochainPullbackHomHomotopy_hom (𝓕 : DGLocalSystem Y y₀ R) (i j : ℤ) :
     (hX₀.dgMorseSublevelCochainPullbackHomHomotopy φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
         hθ₀ hθφ hθ g hg H Tm hφ η 𝓕).hom i j =
@@ -384,13 +363,15 @@ theorem dgMorseSublevelCochainPullbackHomHomotopy_hom (𝓕 : DGLocalSystem Y y�
           hdense₁ hθ₀ hθφ hθ g hg H Tm hφ η).homotopy 𝓕.isDGRightModule).hom i j ≫
         ((ContinuationCocycle.ofEq (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero
             ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).restrict_map
-              (loopChainMap R g hg) {x | f₀ x ≤ a} _)).continuationHom 𝓕.isDGRightModule ≫
+              (loopChainMap R g hg) {x | f₀ x ≤ a} _)).continuationHom 𝓕.isDGRightModule).f j ≫
           (((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).restrict {x | f₀ x ≤ a}
             ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).mul_eq_zero_of_forall_eq_zero'
               (hX₀.barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le hf₀ hdense₀ hθ₀ hc₀ S₀
-                a))).twistedCochainComplexRestrictScalarsObjIso (loopChainMap R g hg) 𝓕).inv).f j :=
+                a))).twistedCochainComplexRestrictScalarsObjIso
+            (loopChainMap R g hg) 𝓕).inv.f j := by
   -- The two equalities unfolding the pullbacks contribute zero homotopies.
-  (add_zero _).trans (zero_add _)
+  rw [← HomologicalComplex.comp_f]
+  exact (add_zero _).trans (zero_add _)
 
 include η in
 /-- **The cochain pullback of the sublevels does not depend on the continuation chain system in

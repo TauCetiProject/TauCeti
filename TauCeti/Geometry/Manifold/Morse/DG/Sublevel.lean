@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DG.Twisted.Functor
 public import TauCeti.Algebra.Homology.DG.Twisted.Restrict
 public import TauCeti.Geometry.Manifold.Morse.DG.Cochain
 public import TauCeti.Geometry.Manifold.Morse.DG.TwistedComplex
