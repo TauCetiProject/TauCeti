@@ -11,6 +11,7 @@ public import TauCeti.Analysis.SpecialFunctions.Lame.Basic
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.RealDeriv
+import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.RingTheory.Polynomial.DegreeLT
 import Mathlib.RingTheory.Polynomial.Wronskian
 import Mathlib.Tactic.ComputeDegree
@@ -73,9 +74,17 @@ exactly the eigenvectors of fixed degree, with eigenvalue `h`.
   `isLamePolynomial_jacobiDn`).
 * `TauCeti.lameTypeFactor_neg`, `TauCeti.lameTypeFactor_two_mul_legendreK_sub`: the type factor is
   even or odd in `z` according to `s`, and even or odd about `K = legendreK k` according to `c`.
+* `TauCeti.lameTypeFactor_mul_eval_neg`, `TauCeti.lameTypeFactor_mul_eval_two_mul_legendreK_sub`,
+  `TauCeti.lameTypeFactor_mul_eval_add_two_mul_legendreK`: hence `sn^s cn^c dn^d P(sn²)` is even
+  or odd according to `s`, even or odd about `K` according to `c`, and has period or antiperiod
+  `2K` according to whether `s = c`.
 * `TauCeti.IsLamePolynomial.type_eq`, `TauCeti.disjoint_setOf_isLamePolynomial`: for `k ≠ 0` and
   `k² < 1`, Lamé polynomials of the same order and eigenvalue have the same type, so the
   eigenvalues of the eight types are pairwise disjoint (Whittaker–Watson §23.47).
+* `TauCeti.ncard_setOf_exists_isLamePolynomial`,
+  `TauCeti.exists_strictMono_range_eq_setOf_exists_isLamePolynomial`: for `k ≠ 0` and `k² < 1`,
+  the Lamé polynomials of order `n`, over all eight types, have exactly `2n + 1` distinct
+  eigenvalues.
 
 ## Implementation notes
 
@@ -758,6 +767,36 @@ theorem lameTypeFactor_two_mul_legendreK_sub {k : ℝ} (hk : k ^ 2 < 1) (s c d :
     simp [lameTypeFactor_def, Real.jacobiSn_two_mul_legendreK_sub hk,
       Real.jacobiCn_two_mul_legendreK_sub hk, Real.jacobiDn_two_mul_legendreK_sub hk]
 
+/-- Under `z ↦ -z` the function `sn^s cn^c dn^d P(sn²)` is multiplied by `(-1)^s`: it is even
+for `s = 0` and odd for `s = 1`. -/
+theorem lameTypeFactor_mul_eval_neg (k : ℝ) (s c d : Bool) (P : ℝ[X]) (z : ℝ) :
+    lameTypeFactor k s c d (-z) * P.eval (jacobiSn k (-z) ^ 2) =
+      (if s then -1 else 1) * (lameTypeFactor k s c d z * P.eval (jacobiSn k z ^ 2)) := by
+  rw [lameTypeFactor_neg, Real.jacobiSn_neg, neg_sq, mul_assoc]
+
+/-- For `k² < 1`, under the reflection `z ↦ 2K - z` about `K = legendreK k` the function
+`sn^s cn^c dn^d P(sn²)` is multiplied by `(-1)^c`: it is even about `K` for `c = 0` and odd about
+`K` for `c = 1`. -/
+theorem lameTypeFactor_mul_eval_two_mul_legendreK_sub {k : ℝ} (hk : k ^ 2 < 1) (s c d : Bool)
+    (P : ℝ[X]) (z : ℝ) :
+    lameTypeFactor k s c d (2 * legendreK k - z) *
+        P.eval (jacobiSn k (2 * legendreK k - z) ^ 2) =
+      (if c then -1 else 1) * (lameTypeFactor k s c d z * P.eval (jacobiSn k z ^ 2)) := by
+  rw [lameTypeFactor_two_mul_legendreK_sub hk, Real.jacobiSn_two_mul_legendreK_sub hk, mul_assoc]
+
+/-- For `k² < 1`, under the shift `z ↦ z + 2K` by twice `K = legendreK k` the function
+`sn^s cn^c dn^d P(sn²)` is multiplied by `(-1)^s (-1)^c`: it has period `2K` when `s = c` and
+antiperiod `2K` otherwise. -/
+theorem lameTypeFactor_mul_eval_add_two_mul_legendreK {k : ℝ} (hk : k ^ 2 < 1) (s c d : Bool)
+    (P : ℝ[X]) (z : ℝ) :
+    lameTypeFactor k s c d (z + 2 * legendreK k) *
+        P.eval (jacobiSn k (z + 2 * legendreK k) ^ 2) =
+      (if s then -1 else 1) * (if c then -1 else 1) *
+        (lameTypeFactor k s c d z * P.eval (jacobiSn k z ^ 2)) := by
+  rw [show z + 2 * legendreK k = 2 * legendreK k - -z by ring,
+    lameTypeFactor_mul_eval_two_mul_legendreK_sub hk, lameTypeFactor_mul_eval_neg]
+  ring
+
 /-- The polynomial `ξ^s (1 - ξ)^c (1 - k²ξ)^d`, whose value at `ξ = sn² z` is the square of the
 type factor `sn^s cn^c dn^d` at `z`. -/
 private def typeFactorSq (k : ℝ) (s c d : Bool) : ℝ[X] :=
@@ -818,7 +857,7 @@ private theorem mul_deriv_lameTypeFactor_mul_eval {k : ℝ} (hk : k ^ 2 < 1) (s 
 
 /-- For `k² < 1`, the solution `sn^s cn^c dn^d P(sn²)` of Lamé's equation attached to a nonzero
 `P` is not identically zero. -/
-private theorem ofReal_lameTypeFactor_mul_eval_ne_zero {k : ℝ} (hk : k ^ 2 < 1) {s c d : Bool}
+theorem ofReal_lameTypeFactor_mul_eval_ne_zero {k : ℝ} (hk : k ^ 2 < 1) {s c d : Bool}
     {P : ℝ[X]} (hP : P ≠ 0) :
     (fun z ↦ ((lameTypeFactor k s c d z * P.eval (jacobiSn k z ^ 2) : ℝ) : ℂ)) ≠ 0 := fun h ↦
   hP (eq_zero_of_forall_lameTypeFactor_mul_eval_eq_zero hk fun z ↦ by
@@ -925,14 +964,14 @@ theorem IsLamePolynomial.type_eq {k : ℝ} (hk₀ : k ≠ 0) (hk : k ^ 2 < 1) {n
       ((lameTypeFactor k s c d (-z) * P.eval (jacobiSn k (-z) ^ 2) : ℝ) : ℂ) =
         (if s then -1 else 1) *
           ((lameTypeFactor k s c d z * P.eval (jacobiSn k z ^ 2) : ℝ) : ℂ) := by
-    rw [lameTypeFactor_neg, Real.jacobiSn_neg, neg_sq]
+    rw [lameTypeFactor_mul_eval_neg]
     split_ifs <;> push_cast <;> ring
   have hrefl {s c d : Bool} {P : ℝ[X]} (z : ℝ) :
       ((lameTypeFactor k s c d (2 * legendreK k - z) *
           P.eval (jacobiSn k (2 * legendreK k - z) ^ 2) : ℝ) : ℂ) =
         (if c then -1 else 1) *
           ((lameTypeFactor k s c d z * P.eval (jacobiSn k z ^ 2) : ℝ) : ℂ) := by
-    rw [lameTypeFactor_two_mul_legendreK_sub hk, Real.jacobiSn_two_mul_legendreK_sub hk]
+    rw [lameTypeFactor_mul_eval_two_mul_legendreK_sub hk]
     split_ifs <;> push_cast <;> ring
   have hs : (if s then -1 else 1 : ℂ) = if s' then -1 else 1 := by_contra fun hne ↦
     hP.isHillSolution.wronskian_ne_zero_of_ne (continuous_lamePotential _ _) hP'.isHillSolution
@@ -958,5 +997,69 @@ theorem disjoint_setOf_isLamePolynomial {k : ℝ} (hk₀ : k ≠ 0) (hk : k ^ 2 
   refine Set.disjoint_left.2 fun h ⟨P, hP⟩ ⟨P', hP'⟩ ↦ hne ?_
   obtain ⟨rfl, rfl, rfl⟩ := hP.type_eq hk₀ hk hP'
   rfl
+
+/-! ### The `2n + 1` eigenvalues of the Lamé polynomials of order `n` -/
+
+section Total
+
+variable {k : ℝ}
+
+/-- The number of eigenvalues of each type, in a form valid for every type: for `k ≠ 0` and
+`k² < 1`, it is `(n + 2 − (s + c + d))/2` when `s + c + d ≡ n (mod 2)` and `0` otherwise. -/
+private theorem ncard_setOf_isLamePolynomial_eq_ite (hk₀ : k ≠ 0) (hk : k ^ 2 < 1) (n : ℕ)
+    (s c d : Bool) :
+    {h : ℝ | ∃ P, IsLamePolynomial n k h s c d P}.ncard =
+      if lameTypeDegree s c d % 2 = n % 2 then (n + 2 - lameTypeDegree s c d) / 2 else 0 := by
+  by_cases hm : ∃ m, 2 * m + lameTypeDegree s c d = n
+  · obtain ⟨m, hm⟩ := hm
+    rw [ncard_setOf_isLamePolynomial hk₀ hk hm]
+    split_ifs <;> omega
+  · simp only [not_exists] at hm
+    have hempty : {h : ℝ | ∃ P, IsLamePolynomial n k h s c d P} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun h ⟨P, hP⟩ ↦
+        hm _ hP.two_mul_natDegree_add_lameTypeDegree
+    rw [hempty, Set.ncard_empty]
+    split_ifs with hpar
+    · -- The parity matches, so `s + c + d > n`, and `n + 2 − (s + c + d) < 2`.
+      have : n < lameTypeDegree s c d := by
+        by_contra hlt
+        exact hm ((n - lameTypeDegree s c d) / 2) (by omega)
+      omega
+    · rfl
+
+/-- **The `2n + 1` Lamé eigenvalues** (Whittaker–Watson §§23.41, 23.47; DLMF §29.12(i)): for
+`k ≠ 0` and `k² < 1`, exactly `2n + 1` values `h` admit a Lamé polynomial of order `n` of some
+type. No value is shared by two types (`TauCeti.IsLamePolynomial.type_eq`), and by
+`TauCeti.ncard_setOf_isLamePolynomial` the types contribute `n/2 + 1` values (type `u`) and `n/2`
+values (each of `sc`, `sd`, `cd`) when `n` is even, and `(n + 1)/2` values (each of `s`, `c`, `d`)
+and `(n − 1)/2` values (type `scd`) when `n` is odd. -/
+theorem ncard_setOf_exists_isLamePolynomial (hk₀ : k ≠ 0) (hk : k ^ 2 < 1) (n : ℕ) :
+    {h : ℝ | ∃ s c d P, IsLamePolynomial n k h s c d P}.ncard = 2 * n + 1 := by
+  have hU : {h : ℝ | ∃ s c d P, IsLamePolynomial n k h s c d P} =
+      ⋃ t : Bool × Bool × Bool, {h : ℝ | ∃ P, IsLamePolynomial n k h t.1 t.2.1 t.2.2 P} := by
+    ext h
+    simp [Prod.exists]
+  rw [hU, Set.ncard_iUnion_of_finite (fun t ↦ finite_setOf_isLamePolynomial hk n _ _ _)
+      (fun t t' htt' ↦ disjoint_setOf_isLamePolynomial hk₀ hk n htt'),
+    finsum_eq_sum_of_fintype]
+  simp only [ncard_setOf_isLamePolynomial_eq_ite hk₀ hk, Fintype.sum_prod_type, Fintype.sum_bool,
+    lameTypeDegree_def, Bool.toNat_true, Bool.toNat_false]
+  rcases Nat.mod_two_eq_zero_or_one n with hn | hn <;> simp [hn] <;> omega
+
+/-- **The `2n + 1` Lamé eigenvalues, enumerated**: for `k ≠ 0` and `k² < 1`, the values `h` for
+which Lamé's equation with `ν = n` has a Lamé polynomial of some type are exactly `2n + 1`
+distinct reals `e₀ < ⋯ < e_{2n}`. -/
+theorem exists_strictMono_range_eq_setOf_exists_isLamePolynomial (hk₀ : k ≠ 0) (hk : k ^ 2 < 1)
+    (n : ℕ) :
+    ∃ e : Fin (2 * n + 1) → ℝ, StrictMono e ∧
+      Set.range e = {h : ℝ | ∃ s c d P, IsLamePolynomial n k h s c d P} := by
+  have hfin : {h : ℝ | ∃ s c d P, IsLamePolynomial n k h s c d P}.Finite :=
+    Set.finite_of_ncard_ne_zero (by rw [ncard_setOf_exists_isLamePolynomial hk₀ hk]; omega)
+  have hcard : hfin.toFinset.card = 2 * n + 1 := by
+    rw [← Set.ncard_eq_toFinset_card _ hfin, ncard_setOf_exists_isLamePolynomial hk₀ hk]
+  refine ⟨hfin.toFinset.orderEmbOfFin hcard, (hfin.toFinset.orderEmbOfFin hcard).strictMono, ?_⟩
+  rw [Finset.range_orderEmbOfFin, Set.Finite.coe_toFinset]
+
+end Total
 
 end TauCeti
