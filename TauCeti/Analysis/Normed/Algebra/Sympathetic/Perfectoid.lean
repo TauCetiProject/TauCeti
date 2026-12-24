@@ -115,32 +115,40 @@ theorem powerBoundedMap_comp [IsTateRing Λ'] [IsUltrametricDist Λ''] (f : Λ �
 
 end Map
 
+section AlgebraMap
+
+variable [IsUltrametricDist C] (Λ : SympatheticAlgebra.{u, v} p C)
+  {Λ' : SympatheticAlgebra.{u, v} p C}
+
+/-- The structure map `C° →+* Λ°` from the ring of integers of `C` to the power-bounded subring of a
+sympathetic algebra. -/
+noncomputable def powerBoundedAlgebraMap : powerBoundedSubring C →+* powerBoundedSubring Λ :=
+  (algebraMap C Λ).restrict _ _ fun x hx ↦ mem_powerBoundedSubring.mpr <| .of_norm_le_one <| by
+    rw [norm_algebraMap']
+    exact TauCeti.Huber.isPowerBounded_iff_norm_le_one.mp (mem_powerBoundedSubring.mp hx)
+
+@[simp]
+theorem coe_powerBoundedAlgebraMap (x : powerBoundedSubring C) :
+    (powerBoundedAlgebraMap Λ x : Λ) = algebraMap C Λ x := (rfl)
+
+variable {Λ} in
+/-- Morphisms of sympathetic algebras are compatible with the structure maps `C° →+* Λ°`. -/
+@[simp]
+theorem powerBoundedMap_comp_powerBoundedAlgebraMap [IsTateRing Λ] (f : Λ ⟶ Λ') :
+    (powerBoundedMap f).comp (powerBoundedAlgebraMap Λ) = powerBoundedAlgebraMap Λ' :=
+  RingHom.ext fun x ↦ Subtype.ext (by simpa using AlgHomClass.commutes f.hom (x : C))
+
+end AlgebraMap
+
 end NormedField
 
 section NontriviallyNormedField
 
 variable {C : Type u} [NontriviallyNormedField C] [IsUltrametricDist C]
-  (Λ : SympatheticAlgebra.{u, v} p C) {Λ' : SympatheticAlgebra.{u, v} p C}
+  (Λ : SympatheticAlgebra.{u, v} p C)
 
 /-- Sympathetic algebras over a nontrivially normed ultrametric field are Tate rings. -/
 instance isTateRing : IsTateRing Λ := .of_normedAlgebra C Λ
-
-/-- The structure map `C° →+* Λ°` from the ring of integers of `C` to the closed unit ball of a
-sympathetic algebra. -/
-noncomputable def powerBoundedAlgebraMap : powerBoundedSubring C →+* powerBoundedSubring Λ :=
-  (algebraMap C Λ).powerBoundedSubringMap (continuous_algebraMap C Λ)
-
-@[simp]
-theorem coe_powerBoundedAlgebraMap (x : powerBoundedSubring C) :
-    (powerBoundedAlgebraMap Λ x : Λ) = algebraMap C Λ x :=
-  RingHom.coe_powerBoundedSubringMap _ _ x
-
-variable {Λ} in
-/-- Morphisms of sympathetic algebras are compatible with the structure maps `C° →+* Λ°`. -/
-@[simp]
-theorem powerBoundedMap_comp_powerBoundedAlgebraMap (f : Λ ⟶ Λ') :
-    (powerBoundedMap f).comp (powerBoundedAlgebraMap Λ) = powerBoundedAlgebraMap Λ' :=
-  RingHom.ext fun x ↦ Subtype.ext (by simpa using AlgHomClass.commutes f.hom (x : C))
 
 end NontriviallyNormedField
 

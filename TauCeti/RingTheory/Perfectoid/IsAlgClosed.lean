@@ -93,8 +93,11 @@ theorem isPerfectoidTateRing_of_isAlgClosed {K : Type*} [NontriviallyNormedField
 /-- A complete algebraically closed ultrametric normed extension of `ℚ_p`, such as `ℂ_p`, is a
 perfectoid Tate ring at `p`. -/
 instance isPerfectoidTateRing_of_isAlgClosed_of_normedAlgebra_padic {K : Type*}
-    [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K] [IsAlgClosed K]
+    [NormedField K] [IsUltrametricDist K] [IsTateRing K] [CompleteSpace K] [IsAlgClosed K]
     {p : ℕ} [Fact p.Prime] [NormedAlgebra ℚ_[p] K] : IsPerfectoidTateRing p K :=
+  letI : NontriviallyNormedField K := .ofNormNeOne
+    ⟨p, by simpa using (map_ne_zero (algebraMap ℚ_[p] K)).mpr (NeZero.ne (p : ℚ_[p])),
+      norm_natCast_p_lt_one.ne⟩
   isPerfectoidTateRing_of_isAlgClosed norm_natCast_p_lt_one
 
 end TauCeti.Perfectoid
