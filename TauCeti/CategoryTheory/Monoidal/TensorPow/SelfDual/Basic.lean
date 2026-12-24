@@ -30,6 +30,14 @@ Temperley–Lieb algebra `TemperleyLieb R δ n` to the endomorphisms of `tensorP
 * `TauCeti.tlGen`: the endomorphism cap-then-cup at the factors `i` and `i + 1`.
 * `TauCeti.tensorPowTLHom`: the action of the Temperley–Lieb algebra on a tensor power.
 
+## Main results
+
+* `TauCeti.epi_tensorPowCap`: the caps are epimorphisms if the evaluation of the self-duality is.
+* `TauCeti.tlGen_comp_tensorPowTLHom`: a generator followed by the action of `x` is the action of
+  `x * e δ i`.
+* `TauCeti.tensorPowTLHom_comp_eq_aug_smul`: on a morphism out of a tensor power which kills the
+  generators, the Temperley–Lieb algebra acts through its augmentation.
+
 ## References
 
 * V. G. Turaev, *Quantum Invariants of Knots and 3-Manifolds*, Chapter XII.
@@ -106,6 +114,17 @@ theorem whiskerLeft_tensorPowCup_comp_tensorPowCap (n : ℕ) :
     V ◁ tensorPowCup V n ≫ tensorPowCap V (n + 1) = 𝟙 (tensorPow V (n + 1)) := by
   rw [tensorPowCup_eq_unit, tensorPowCap_eq_counit]
   exact (tensorLeftAdjunction V V).left_triangle_components (tensorPow V n)
+
+/-- The cap at the first two factors of each tensor power is an epimorphism if the evaluation of the
+self-duality is. -/
+theorem epi_tensorPowCap [Epi (ε_ V V)] : ∀ n, Epi (tensorPowCap V n)
+  | 0 => by
+    -- The cap on two factors is the evaluation up to unitors and an associator.
+    have : Epi (ε_ V V ▷ 𝟙_ C) := by rw [MonoidalCategory.whiskerRight_id]; infer_instance
+    rw [tensorPowCap_def]
+    -- The tensor power with exponent zero is the unit object.
+    exact inferInstanceAs (Epi ((α_ V V (𝟙_ C)).inv ≫ ε_ V V ▷ 𝟙_ C ≫ (λ_ (𝟙_ C)).hom))
+  | n + 1 => epi_of_epi_fac (whiskerLeft_tensorPowCup_comp_tensorPowCap V n)
 
 /-- The endomorphism cap-then-cup at the factors `i` and `i + 1` of the `n`-th tensor power of a
 self-dual object. It is the identity when `n ≤ i + 1`, so that there are no such factors. -/
@@ -234,6 +253,32 @@ def tensorPowTLHom (hδ : η_ V V ≫ ε_ V V = δ • 𝟙 (𝟙_ C)) (n : ℕ)
 theorem tensorPowTLHom_e (hδ : η_ V V ≫ ε_ V V = δ • 𝟙 (𝟙_ C)) {n : ℕ} (i : Fin (n - 1)) :
     tensorPowTLHom V hδ n (TemperleyLieb.e δ i) = End.of (tlGen V n i) :=
   TemperleyLieb.lift_e _ _ _ _ i
+
+variable {V}
+
+/-- A generator followed by the action of `x` is the action of `x * e δ i`. In particular it is zero
+if `x * e δ i = 0`. -/
+theorem tlGen_comp_tensorPowTLHom (hδ : η_ V V ≫ ε_ V V = δ • 𝟙 (𝟙_ C)) {n : ℕ}
+    (x : TemperleyLieb R δ n) (i : Fin (n - 1)) :
+    tlGen V n i ≫ (tensorPowTLHom V hδ n x).asHom =
+      (tensorPowTLHom V hδ n (x * TemperleyLieb.e δ i)).asHom := by
+  rw [map_mul, tensorPowTLHom_e, End.mul_asHom]
+
+/-- On a morphism out of a tensor power which kills the generators, the Temperley–Lieb algebra acts
+through its augmentation. -/
+theorem tensorPowTLHom_comp_eq_aug_smul (hδ : η_ V V ≫ ε_ V V = δ • 𝟙 (𝟙_ C)) {n : ℕ} {W : C}
+    {r : tensorPow V n ⟶ W} (hr : ∀ i, i + 1 < n → tlGen V n i ≫ r = 0)
+    (x : TemperleyLieb R δ n) :
+    (tensorPowTLHom V hδ n x).asHom ≫ r = TemperleyLieb.aug x • r := by
+  induction x using TemperleyLieb.induction with
+  | e i => rw [tensorPowTLHom_e, TemperleyLieb.aug_e, zero_smul]; exact hr i (by omega)
+  | algebraMap c =>
+    rw [AlgHom.commutes, AlgHom.commutes, End.algebraMap_asHom, Linear.smul_comp, Category.id_comp,
+      Algebra.algebraMap_self_apply]
+  | add x y hx hy =>
+    rw [map_add, map_add, add_smul, ← hx, ← hy, End.add_asHom, Preadditive.add_comp]
+  | mul x y hx hy =>
+    rw [map_mul, map_mul, End.mul_asHom, Category.assoc, hx, Linear.comp_smul, hy, smul_smul]
 
 end Linear
 
