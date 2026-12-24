@@ -72,6 +72,11 @@ private def planeParamDeriv (a : ℝ) : ℝ × ℝ →L[ℝ] ℂ :=
   Complex.ofRealCLM.comp (ContinuousLinearMap.fst ℝ ℝ ℝ) +
     (a • ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight Complex.I
 
+/-- `planeParamDeriv a` sends `(x, y)` to `x + a y i`. -/
+private theorem planeParamDeriv_apply (a : ℝ) (v : ℝ × ℝ) :
+    planeParamDeriv a v = v.1 + a * v.2 * Complex.I := by
+  simp [planeParamDeriv]
+
 /-- The derivative of `(s, t) ↦ s + ψ(t) i`. -/
 private theorem hasFDerivAt_planeParam {ψ : ℝ → ℝ} (hψ : Differentiable ℝ ψ) (z : ℝ × ℝ) :
     HasFDerivAt (fun z : ℝ × ℝ ↦ (z.1 + ψ z.2 * Complex.I : ℂ)) (planeParamDeriv (deriv ψ z.2))
@@ -175,7 +180,9 @@ private theorem exists_contDiff_eq_deriv :
   · simp only [comp_apply, P, (hψ1 t ht).1]
   · filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz
     rw [(hD z).fderiv]
-    simp [planeParamDeriv, (hψ1 z.2 hz.2).2]
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
+      ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul, planeParamDeriv_apply,
+      (hψ1 z.2 hz.2).2, Complex.ofReal_one, Complex.ofReal_zero]
     linear_combination deriv (deriv u) (P z) * Complex.I_mul_I
   · simpa only [comp_apply, hPre] using hlow _ (hPmem z)
   · refine (hup _ (hPmem z)).trans ?_
@@ -289,8 +296,8 @@ theorem exists_bounds_deriv_tanh (hθ : θ ∈ Ioo 0 π) :
     ring
   have hre (z : ℂ) : (θ / 2 * z : ℂ).re = θ / 2 * z.re := by simp
   have him (z : ℂ) : (θ / 2 * z : ℂ).im = θ / 2 * z.im := by simp
-  have hexp (z : ℂ) : rexp |(θ / 2 * z : ℂ).re| ^ 2 = (rexp (min (θ * z.re) (-(θ * z.re))))⁻¹ := by
-    rw [min_mul_neg_mul hθ₀, ← exp_neg, neg_neg, ← exp_natCast_mul, hre, abs_mul,
+  have hexp (z : ℂ) : rexp (min (θ * z.re) (-(θ * z.re))) = (rexp |(θ / 2 * z : ℂ).re| ^ 2)⁻¹ := by
+    rw [min_mul_neg_mul hθ₀, ← exp_natCast_mul, ← exp_neg, hre, abs_mul,
       abs_of_pos (half_pos hθ₀)]
     congr 1
     push_cast
@@ -313,15 +320,18 @@ theorem exists_bounds_deriv_tanh (hθ : θ ∈ Ioo 0 π) :
   have hn : ‖(θ / 2 : ℂ)‖ = θ / 2 := by
     rw [← Complex.ofReal_ofNat, ← Complex.ofReal_div, Complex.norm_real,
       norm_of_nonneg (half_pos hθ₀).le]
-  rw [(hderiv z hz).deriv, norm_div, norm_pow, hn, ← inv_inv (rexp (min _ _)), ← hexp,
-    ← div_eq_mul_inv, ← div_eq_mul_inv, div_div (θ / 2) ((cos y / 2) ^ 2), ← mul_pow]
+  rw [(hderiv z hz).deriv, norm_div, norm_pow, hn, hexp]
   have hpos : 0 < cos y / 2 * rexp |(θ / 2 * z : ℂ).re| := by positivity
   constructor
-  · gcongr
+  · rw [← div_eq_mul_inv]
+    gcongr
     · exact pow_pos (hpos.trans_le (hcosh z hz)) 2
     · exact Complex.norm_cosh_le_exp_abs_re _
-  · gcongr
-    exact hcosh z hz
+  · calc θ / 2 / ‖Complex.cosh (θ / 2 * z)‖ ^ 2 ≤
+          θ / 2 / (cos y / 2 * rexp |(θ / 2 * z : ℂ).re|) ^ 2 := by
+          gcongr
+          exact hcosh z hz
+      _ = θ / 2 / (cos y / 2) ^ 2 * (rexp |(θ / 2 * z : ℂ).re| ^ 2)⁻¹ := by ring
 
 /-- **The lens is regular**: the linearization of the Cauchy–Riemann equation at the strip
 `z ↦ tanh (θ z / 2)`, for `θ ∈ (0, π)`, is onto. -/

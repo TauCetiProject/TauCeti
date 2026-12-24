@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.ShiftPath
+public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.Shift.Path
 import TauCeti.Analysis.Fredholm.Spectral.CommonDomain.Shift
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
@@ -73,6 +73,8 @@ multiplicity (`index_familyDomainTrajectoryOperator_sub_smul_eq_sub_finrank_atTo
 
 In the namespace `TauCeti.WeakDerivStep`:
 
+* `exists_ae_eq_const_sub_smul`: a path of shifts `a - λ(s) • b` with `λ` continuous with limits
+  at `±∞` has an `L∞` class.
 * `isFredholm_familyDomainTrajectoryOperator_sub_smul`: the trajectory operator of the path of
   shifts `B - λ(s) ι` is Fredholm.
 * `index_familyDomainTrajectoryOperator_sub_smul_eq_finsum_sub_finsum`: the index of the
@@ -196,16 +198,15 @@ private theorem exists_ae_eq_sub_smul {A : ℝ → D →L[ℝ] H} {lam mu : ℝ 
   rw [h₁, Pi.sub_apply, h₂, h₃, sub_smul]
   abel
 
-omit [CompleteSpace D] in
-/-- A path of shifts `B - μ(s) • ι` of a fixed operator, with `μ` continuous with limits at `±∞`,
-has an `L∞` class. -/
-private theorem exists_ae_eq_const_sub_smul (B : D →L[ℝ] H) {mu : ℝ → ℝ} (hmu : Continuous mu)
-    {a b : ℝ} (hbot : Tendsto mu atBot (𝓝 a)) (htop : Tendsto mu atTop (𝓝 b)) :
-    ∃ AL : Lp (D →L[ℝ] H) ∞ μ₀, AL =ᵐ[μ₀] fun s ↦ B - mu s • ι :=
-  exists_ae_eq_sub_smul (A := fun _ ↦ B) (lam := fun _ ↦ 0)
-    (AL := (memLp_top_const (μ := μ₀) B).toLp _)
-    ((memLp_top_const (μ := μ₀) B).coeFn_toLp.mono fun s hs ↦ by rw [hs]; simp)
-    (hmu.sub continuous_const) (hbot.sub_const 0) (htop.sub_const 0)
+/-- **The `L∞` class of a path of shifts.** If `λ` is continuous with limits at `±∞`, the path
+`s ↦ a - λ(s) • b` in a real normed space has an `L∞` class, for every measure on `ℝ`. -/
+theorem exists_ae_eq_const_sub_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {lam : ℝ → ℝ} (hlam : Continuous lam) {cbot ctop : ℝ} (hbot : Tendsto lam atBot (𝓝 cbot))
+    (htop : Tendsto lam atTop (𝓝 ctop)) (a b : E) (μ : Measure ℝ) :
+    ∃ A : Lp E ∞ μ, A =ᵐ[μ] fun s ↦ a - lam s • b :=
+  ⟨_, ((continuous_const.sub (hlam.smul continuous_const)).memLp_top_of_tendsto
+    (tendsto_const_nhds.sub (hbot.smul_const b)) (tendsto_const_nhds.sub (htop.smul_const b))
+    μ).coeFn_toLp⟩
 
 variable [CompleteSpace H]
 
@@ -325,7 +326,7 @@ theorem index_familyDomainTrajectoryOperator_sub_smul_eq_add_finsum_sub_finsum_a
     simpa [mu] using (hlbot'.sub hlbot).add_const ctop
   have hmutop : Tendsto mu atTop (𝓝 ctop') := by
     simpa [mu] using (hltop'.sub hltop).add_const ctop
-  obtain ⟨PL, hPL⟩ := exists_ae_eq_const_sub_smul (ι := ι) Btop hmu hmubot hmutop
+  obtain ⟨PL, hPL⟩ := exists_ae_eq_const_sub_smul hmu hmubot hmutop Btop ι μ₀
   rw [index_familyDomainTrajectoryOperator_eq_add hι (inner_sub_smul_apply_comm hSymmbot cbot)
       hBbot (inner_sub_smul_apply_comm hSymmtop ctop) hBtop
       (inner_sub_smul_apply_comm hSymmtop ctop') hBtop'
@@ -374,7 +375,7 @@ theorem index_familyDomainTrajectoryOperator_sub_smul_eq_add_finsum_sub_finsum_a
     simpa [mu] using (hlbot'.sub hlbot).add_const cbot
   have hmutop : Tendsto mu atTop (𝓝 cbot) := by
     simpa [mu] using (hltop'.sub hltop).add_const cbot
-  obtain ⟨PL, hPL⟩ := exists_ae_eq_const_sub_smul (ι := ι) Bbot hmu hmubot hmutop
+  obtain ⟨PL, hPL⟩ := exists_ae_eq_const_sub_smul hmu hmubot hmutop Bbot ι μ₀
   obtain ⟨C, hC⟩ := hB
   have h₁₂ : ∃ C, ∀ x, ‖((Bbot - cbot • ι) - (Btop - ctop • ι)) x‖ ≤ C * ‖ι x‖ :=
     ⟨_, norm_sub_smul_sub_sub_smul_apply_le hC cbot ctop⟩

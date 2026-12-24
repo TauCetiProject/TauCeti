@@ -46,9 +46,8 @@ eigenvalue are the `ι x`, and `ι u(s)` is orthogonal to its kernel; so by the 
 (`TauCeti.WeakDerivStep.orthogonal_range_familyDomainTrajectoryOperator_eq_map_ker`), whose
 slope runs from `-c₋` to `-c₊`. It is zero when `c₊ ≤ c₋`, by the first case.
 
-For a real Cauchy–Riemann operator in a line bundle over a strip or a cylinder this is the
-automatic transversality of the linearized operator: its kernel or its cokernel is zero, whichever
-the index allows.
+This is a model case of automatic transversality: for a path of scalar shifts of a fixed operator,
+the kernel or the cokernel is zero, whichever the index allows.
 
 ## Main results
 
@@ -76,29 +75,6 @@ open ContinuousLinearMap Filter Function MeasureTheory Module Set TopologicalSpa
 open scoped ENNReal InnerProductSpace Topology
 
 local notation "μ₀" => (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))
-
-/-! ### Square-integrable solutions of the scalar equation -/
-
-/-- A square-integrable solution of `φ' = μ φ` vanishes if `μ` has a positive limit at `∞`. -/
-private theorem eq_zero_of_hasDerivAt_of_memLp_of_tendsto_atTop {φ μ : ℝ → ℝ} (hμ : Continuous μ)
-    (hφ : ∀ s, HasDerivAt φ (μ s • φ s) s) (hφ2 : MemLp φ 2) {a : ℝ} (ha : 0 < a)
-    (hlim : Tendsto μ atTop (𝓝 a)) : φ = 0 := by
-  obtain ⟨T, hT⟩ := eventually_atTop.1 (hlim.eventually (lt_mem_nhds ha))
-  exact eq_zero_of_hasDerivAt_of_integrableOn_Ioi hμ hφ (fun s hs ↦ (hT s hs).le)
-    (hφ2.integrable_norm_pow two_ne_zero).integrableOn
-
-/-- A square-integrable solution of `φ' = μ φ` vanishes if `μ` has a negative limit at `-∞`. -/
-private theorem eq_zero_of_hasDerivAt_of_memLp_of_tendsto_atBot {φ μ : ℝ → ℝ} (hμ : Continuous μ)
-    (hφ : ∀ s, HasDerivAt φ (μ s • φ s) s) (hφ2 : MemLp φ 2) {a : ℝ} (ha : a < 0)
-    (hlim : Tendsto μ atBot (𝓝 a)) : φ = 0 := by
-  -- Reflect time: `s ↦ φ (-s)` solves the equation with coefficient `-μ (-s)`.
-  have h : (fun s ↦ φ (-s)) = 0 :=
-    eq_zero_of_hasDerivAt_of_memLp_of_tendsto_atTop (μ := fun s ↦ -μ (-s)) (by fun_prop)
-      (fun s ↦ by simpa [Function.comp_def] using (hφ (-s)).scomp s (hasDerivAt_neg s))
-      (hφ2.comp_measurePreserving (Measure.measurePreserving_neg _)) (neg_pos.2 ha)
-      (hlim.comp tendsto_neg_atTop_atBot).neg
-  funext s
-  simpa using congrFun h (-s)
 
 variable {D H : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] [NormedAddCommGroup H]
   [InnerProductSpace ℝ H] {ι B : D →L[ℝ] H} {lam : ℝ → ℝ} {cbot ctop : ℝ}

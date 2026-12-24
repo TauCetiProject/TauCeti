@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.MovingBoundary
 public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Inv
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Sobolev.Strip.Frame
@@ -171,6 +172,11 @@ private theorem norm_fderiv_unitFrame_le (hh : ContDiff ℝ 2 h)
 /-- Multiplication by a `C²` function, as a frame. -/
 private def mulFrame (g : ℝ × ℝ → ℂ) (z : ℝ × ℝ) : ℂ →L[ℝ] ℂ := ContinuousLinearMap.mul ℝ ℂ (g z)
 
+/-- The frame `mulFrame g` at `z` multiplies by `g z`. -/
+private theorem mulFrame_apply (g : ℝ × ℝ → ℂ) (z : ℝ × ℝ) (v : ℂ) :
+    mulFrame g z v = g z * v := by
+  simp [mulFrame]
+
 /-- Multiplication by a `C²` function is a `C²` frame. -/
 private theorem contDiff_mulFrame {g : ℝ × ℝ → ℂ} (hg : ContDiff ℝ 2 g) :
     ContDiff ℝ 2 (mulFrame g) :=
@@ -197,19 +203,7 @@ private theorem norm_fderiv_mulFrame_le {g : ℝ × ℝ → ℂ} (hg : ContDiff 
 private theorem mulFrame_comp_mulFrame {g g' : ℝ × ℝ → ℂ} {z : ℝ × ℝ} (h : g z * g' z = 1) :
     (mulFrame g z).comp (mulFrame g' z) = ContinuousLinearMap.id ℝ ℂ := by
   refine ContinuousLinearMap.ext fun v ↦ ?_
-  simp [mulFrame, ← mul_assoc, h]
-
-/-- A lower bound on `g` and a bound on `dg` bound the derivative of `g⁻¹`. -/
-private theorem norm_fderiv_inv_le {g : ℝ × ℝ → ℂ} (hg : ContDiff ℝ 2 g) {B : ℝ} (hc : 0 < c)
-    (hlow : ∀ z, c ≤ ‖g z‖) (hB : ∀ z, ‖fderiv ℝ g z‖ ≤ B) (z : ℝ × ℝ) :
-    ‖fderiv ℝ (fun z ↦ (g z)⁻¹) z‖ ≤ (c ^ 2)⁻¹ * B := by
-  have hne : g z ≠ 0 := norm_pos_iff.1 (hc.trans_le (hlow z))
-  have hd := (hasDerivAt_inv hne).comp_hasFDerivAt z
-    (((hg.differentiable two_ne_zero) z).hasFDerivAt)
-  rw [show (fun z ↦ (g z)⁻¹) = Inv.inv ∘ g from rfl, hd.fderiv, norm_smul, norm_neg, norm_inv,
-    norm_pow]
-  gcongr
-  exacts [hlow z, hB z]
+  simp [mulFrame_apply, ← mul_assoc, h]
 
 /-- In the frame `h exp(-w)`, the operator `∂s + i ∂t` reads as `∂s + i ∂t - w'(s)` where `h`
 solves `∂s h + i ∂t h = 0`. -/
@@ -224,7 +218,11 @@ private theorem cauchyRiemannJetCoeff_comp_frameJetCoeff_mulFrame (hh : ContDiff
   simp only [ContinuousLinearMap.comp_apply, frameJetCoeff_apply, cauchyRiemannJetCoeff_apply,
     firstOrderJetCoeff_apply, fderiv_mulFrame (contDiff_unitFrame hh hw2),
     (hasFDerivAt_unitFrame hh hw z).fderiv]
-  simp [mulFrame, unitFrame]
+  simp only [mulFrame_apply, unitFrame, Complex.real_smul, Complex.ofReal_exp, Complex.ofReal_neg,
+    smul_apply, sub_apply, ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.coe_fst',
+    smul_eq_mul, mul_one, ContinuousLinearMap.mul_apply', mul_zero, zero_smul, sub_zero,
+    AlmostComplexStructure.apply_add, AlmostComplexStructure.ofComplexModule_apply,
+    LinearMap.coe_toContinuousLinearMap', ContinuousLinearMap.id_apply, neg_smul]
   linear_combination (Complex.exp (-(w z.1 : ℂ)) * v.1) * hCR
 
 /-- Multiplication by `h exp(-w)` carries the real line to the line spanned by `h`. -/
@@ -232,7 +230,8 @@ private theorem mapsTo_mulFrame_unitFrame (h : ℝ × ℝ → ℂ) (w : ℝ → 
     MapsTo (mulFrame (unitFrame h w) z) ℓ (ℝ ∙ h z) := fun v hv ↦ by
   obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hv
   refine Submodule.mem_span_singleton.2 ⟨a * rexp (-w z.1), ?_⟩
-  simp [mulFrame, unitFrame]
+  simp only [Complex.real_smul, Complex.ofReal_mul, Complex.ofReal_exp, Complex.ofReal_neg,
+    mul_one, mulFrame_apply, unitFrame]
   ring
 
 /-- Division by `h exp(-w)` carries the line spanned by `h` to the real line. -/
@@ -241,7 +240,8 @@ private theorem mapsTo_mulFrame_inv_unitFrame {h : ℝ × ℝ → ℂ} (w : ℝ 
     MapsTo (mulFrame (fun z ↦ (unitFrame h w z)⁻¹) z) (ℝ ∙ h z) ℓ := fun v hv ↦ by
   obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hv
   refine Submodule.mem_span_singleton.2 ⟨a * rexp (w z.1), ?_⟩
-  simp [mulFrame, unitFrame, Complex.exp_neg]
+  simp only [Complex.real_smul, Complex.ofReal_mul, Complex.ofReal_exp, mul_one, unitFrame,
+    Complex.ofReal_neg, Complex.exp_neg, mul_inv_rev, inv_inv, mulFrame_apply]
   field_simp
 
 /-- Multiplication by `h exp(-w)` carries test sections with real boundary values to test sections
@@ -302,7 +302,7 @@ private theorem exists_equiv_movingCauchyRiemann_comp_eq :
     rw [norm_mulFrame, norm_inv]
     exact inv_anti₀ hc (hgc z)
   have hΨ'B (z : ℝ × ℝ) := (norm_fderiv_mulFrame_le hg' z).trans
-    (norm_fderiv_inv_le hg hc hgc (norm_fderiv_unitFrame_le hh hw hK hup hd) z)
+    (norm_fderiv_inv_le hc (hgc z) (norm_fderiv_unitFrame_le hh hw hK hup hd z))
   have hΨΦ (z : ℝ × ℝ) : (mulFrame (fun z ↦ (g z)⁻¹) z).comp (mulFrame g z) =
     ContinuousLinearMap.id ℝ ℂ := mulFrame_comp_mulFrame (inv_mul_cancel₀ (hg0 z))
   have hΦΨ (z : ℝ × ℝ) : (mulFrame g z).comp (mulFrame (fun z ↦ (g z)⁻¹) z) =
@@ -317,18 +317,17 @@ private theorem exists_equiv_movingCauchyRiemann_comp_eq :
     rw [← funext fun s ↦ (hw s).deriv]
     exact hw2.continuous_deriv (by norm_num)
   refine ⟨frameEquiv (contDiff_mulFrame hg) hST hΦB hΦ'B (contDiff_mulFrame hg') hTS hΨB hΨ'B
-    hΨΦ hΦΨ, _, Lp.isInvertible_operatorMultiplication_of_comp_eq_id hΦm hΨm (ae_of_all _ hΨΦ)
+    hΨΦ hΦΨ, Lp.operatorMultiplication 2 (hΦm.toLp _),
+    Lp.isInvertible_operatorMultiplication_of_comp_eq_id hΦm hΨm (ae_of_all _ hΨΦ)
     (ae_of_all _ hΦΨ), ?_, fun x ↦ ?_⟩
   · rw [coe_frameEquiv, movingCauchyRiemann_def, jetOperator_comp_subtypeL_comp_frameL
       (contDiff_mulFrame hg) hST hΦB hΦ'B (memLp_top_const _), jetOperator_congr_ae
         (hCR.mono fun z hz ↦ cauchyRiemannJetCoeff_comp_frameJetCoeff_mulFrame hh hw2 hw hz),
       jetOperator_comp_eq_operatorMultiplication_comp hΦm
-        (memLp_firstOrderJetCoeff_neg_smul (Jℂ) hlam hK)]
-    rfl
+        (memLp_top_firstOrderJetCoeff_neg_smul _ hlam hK), ContinuousLinearMap.comp_assoc]
   · filter_upwards [coeFn_jetOperator (memLp_frameJetCoeff ((contDiff_mulFrame hg).of_le
       one_le_two) hΦB hΦ'B) (x : Lp (ℂ × ℂ × ℂ) 2 stripMeasure), coeFn_valueL x] with z h₁ h₂
-    rw [coe_frameEquiv_apply, h₁, h₂, frameJetCoeff_apply]
-    rfl
+    rw [coe_frameEquiv_apply, h₁, h₂, frameJetCoeff_apply, mulFrame_apply]
 
 end Frame
 
@@ -369,6 +368,16 @@ private theorem tendsto_bigonRate_atBot : Tendsto (bigonRate θ₁ θ₂) atBot 
 private theorem tendsto_bigonRate_atTop : Tendsto (bigonRate θ₁ θ₂) atTop (𝓝 (-θ₂)) := by
   have h := (tendsto_tanh_atTop.const_mul ((θ₁ + θ₂) / 2)).const_sub ((θ₁ - θ₂) / 2)
   rwa [show (θ₁ - θ₂) / 2 - (θ₁ + θ₂) / 2 * 1 = -θ₂ by ring] at h
+
+/-- The transversality hypotheses of the model operator for the slope `bigonRate θ₁ θ₂`: the real
+line is transverse to its rotations by the limits `θ₁` and `-θ₂` of the slope, and `-θ₂ ≤ θ₁`. -/
+private theorem disjoint_span_one_map_rotation_bigonRate (hθ₁ : θ₁ ∈ Ioo 0 π)
+    (hθ₂ : θ₂ ∈ Ioo 0 π) :
+    Disjoint ℓ ((ℓ).map ((Jℂ).rotation (cos θ₁, sin θ₁) : ℂ →ₗ[ℝ] ℂ)) ∧
+      Disjoint ℓ ((ℓ).map ((Jℂ).rotation (cos (-θ₂), sin (-θ₂)) : ℂ →ₗ[ℝ] ℂ)) ∧ -θ₂ ≤ θ₁ :=
+  ⟨disjoint_span_one_map_rotation (sin_pos_of_mem_Ioo hθ₁).ne',
+    disjoint_span_one_map_rotation (by simpa using (sin_pos_of_mem_Ioo hθ₂).ne'),
+    by linarith [hθ₁.1, hθ₂.1]⟩
 
 /-- `min (θ₁ s) (-θ₂ s)` in terms of `|s|`. -/
 private theorem min_eq_sub_abs (h₁ : 0 < θ₁) (h₂ : 0 < θ₂) (s : ℝ) :
@@ -463,12 +472,11 @@ theorem surjective_movingCauchyRiemann_span :
       fun s ↦ ℝ ∙ h (s, 1)) := by
   obtain ⟨e, G, hG, he, -⟩ :=
     exists_equiv_movingCauchyRiemann_comp_eq_bigonRate hθ₁ hθ₂ hh hCR hc hlow hup hd
+  obtain ⟨hbot, htop, hle⟩ := disjoint_span_one_map_rotation_bigonRate hθ₁ hθ₂
   have hD := surjective_jetOperator_firstOrderJetCoeff_neg_smul_comp_subtypeL
     stdComplexSymplecticForm_apply_ofComplexModule_eq_inner isLagrangian_span_one
     isLagrangian_span_one (continuous_bigonRate (θ₁ := θ₁) (θ₂ := θ₂)) tendsto_bigonRate_atBot
-    tendsto_bigonRate_atTop (disjoint_span_one_map_rotation (sin_pos_of_mem_Ioo hθ₁).ne')
-    (disjoint_span_one_map_rotation (by simpa using (sin_pos_of_mem_Ioo hθ₂).ne'))
-    (by linarith [hθ₁.1, hθ₂.1])
+    tendsto_bigonRate_atTop hbot htop hle
   have h := (ContinuousLinearMap.isInvertible_iff_bijective.1 hG).2.comp hD
   rw [← ContinuousLinearMap.coe_comp, ← he, ContinuousLinearMap.coe_comp] at h
   exact h.of_comp
@@ -480,12 +488,11 @@ theorem finrank_ker_movingCauchyRiemann_span :
       fun s ↦ ℝ ∙ h (s, 1)).ker = 1 := by
   obtain ⟨e, G, hG, he, -⟩ :=
     exists_equiv_movingCauchyRiemann_comp_eq_bigonRate hθ₁ hθ₂ hh hCR hc hlow hup hd
+  obtain ⟨hbot, htop, hle⟩ := disjoint_span_one_map_rotation_bigonRate hθ₁ hθ₂
   have hD := finrank_ker_jetOperator_firstOrderJetCoeff_neg_smul_comp_subtypeL_eq_finsum
     stdComplexSymplecticForm_apply_ofComplexModule_eq_inner isLagrangian_span_one
     isLagrangian_span_one (continuous_bigonRate (θ₁ := θ₁) (θ₂ := θ₂)) tendsto_bigonRate_atBot
-    tendsto_bigonRate_atTop (disjoint_span_one_map_rotation (sin_pos_of_mem_Ioo hθ₁).ne')
-    (disjoint_span_one_map_rotation (by simpa using (sin_pos_of_mem_Ioo hθ₂).ne'))
-    (by linarith [hθ₁.1, hθ₂.1])
+    tendsto_bigonRate_atTop hbot htop hle
   have hsum := finsum_finrank_span_one_inf_map_rotation (a := -θ₂) (b := θ₁)
     ⟨neg_lt_neg hθ₂.2, neg_neg_iff_pos.2 hθ₂.1⟩ hθ₁
   rw [← LinearMap.map_ker_eq_ker_of_comp_eq _ e.toLinearEquiv.surjective hG.injective
@@ -511,7 +518,7 @@ theorem exists_ker_movingCauchyRiemann_span_eq_span :
   have hx : (fun z ↦ ((e y : Lp (ℂ × ℂ × ℂ) 2 stripMeasure) z).1) =ᵐ[stripMeasure] h := by
     filter_upwards [hev y, hyv] with z h₁ h₂
     rw [h₁, h₂, unitFrame]
-    simp [Complex.exp_neg]
+    simp only [Complex.real_smul, Complex.ofReal_exp, Complex.ofReal_neg, Complex.exp_neg, mul_one]
     field_simp
   refine ⟨e y, eq_span_singleton_of_mem_of_finrank_eq_one
     (finrank_ker_movingCauchyRiemann_span hθ₁ hθ₂ hh hCR hc hlow hup hd) ?_ ?_, hx⟩

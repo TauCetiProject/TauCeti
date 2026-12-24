@@ -248,6 +248,11 @@ theorem isInvertible_toContinuousLinearMap (J : AlmostComplexStructure V) :
     J.toLinearMap.toContinuousLinearMap.IsInvertible := by
   simpa using J.isInvertible_smul_id_add_smul (a := 0) (b := 1) (by norm_num)
 
+/-- The inverse of an almost complex structure `J` as a bounded operator is `-J`. -/
+theorem inverse_toContinuousLinearMap (J : AlmostComplexStructure V) :
+    J.toLinearMap.toContinuousLinearMap.inverse = -J.toLinearMap.toContinuousLinearMap := by
+  refine ContinuousLinearMap.inverse_eq ?_ ?_ <;> ext v <;> simp [J.apply_apply]
+
 /-! ### Rotations by unit vectors -/
 
 /-- The **rotation** `a + b J` of `V` by a vector `c = (a, b)` of the plane, for an almost complex
