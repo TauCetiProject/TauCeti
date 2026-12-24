@@ -82,7 +82,7 @@ variable {Λ : Type u} [CommRing Λ] {k : Type v} [Field k] [Algebra Λ k]
 open ArtinLocalAlg
 
 /-- Local constancy of a base character over an Artinian algebra persists under pushforward. -/
-theorem isLocallyConstant_map_algebraMap {A B : ArtinLocalAlg Λ k} {χ : G →* Λˣ}
+theorem _root_.IsLocallyConstant.map_algebraMap {A B : ArtinLocalAlg Λ k} {χ : G →* Λˣ}
     (hχ : IsLocallyConstant ((Units.map (algebraMap Λ A.obj.left : Λ →* A.obj.left)).comp χ))
     (f : A ⟶ B) :
     IsLocallyConstant ((Units.map (algebraMap Λ B.obj.left : Λ →* B.obj.left)).comp χ) := by

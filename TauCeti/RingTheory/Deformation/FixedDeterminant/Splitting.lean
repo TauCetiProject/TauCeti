@@ -210,7 +210,7 @@ variable (f : A ⟶ B)
 /-- The decomposition of a lift is natural in the Artinian coefficient algebra. -/
 theorem fixedDetLiftTwistEquiv_symm_map (ρ : Lift ρbar A) :
     let x := (fixedDetLiftTwistEquiv hn hχ hred).symm ρ
-    (fixedDetLiftTwistEquiv hn (isLocallyConstant_map_algebraMap hχ f) hred).symm (ρ.map f) =
+    (fixedDetLiftTwistEquiv hn (hχ.map_algebraMap f) hred).symm (ρ.map f) =
       (⟨x.1.val.map f, Lift.map_mem_fixedDetLifts f x.1.property⟩, x.2.map f) := by
   obtain ⟨x, rfl⟩ := (fixedDetLiftTwistEquiv hn hχ hred).surjective ρ
   dsimp only
@@ -221,7 +221,7 @@ theorem fixedDetLiftTwistEquiv_symm_map (ρ : Lift ρbar A) :
 /-- The decomposition of a strict class is natural in the Artinian coefficient algebra. -/
 theorem fixedDetStrictClassTwistEquiv_symm_map (c : StrictClass ρbar A) :
     let x := (fixedDetStrictClassTwistEquiv hn hχ hred).symm c
-    (fixedDetStrictClassTwistEquiv hn (isLocallyConstant_map_algebraMap hχ f) hred).symm (c.map f) =
+    (fixedDetStrictClassTwistEquiv hn (hχ.map_algebraMap f) hred).symm (c.map f) =
       (⟨StrictClass.map f x.1.val, (fixedDetStrictClassFunctor Λ ρbar χ).map f x.1.property⟩,
         x.2.map f) := by
   obtain ⟨ρ, rfl⟩ := StrictClass.mk_surjective c
