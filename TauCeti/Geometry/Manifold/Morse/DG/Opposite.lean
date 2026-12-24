@@ -78,6 +78,8 @@ of `-f`. That complex is the twisted complex of the cocycle of `negTwistingChain
   trajectory spaces of `-X` obtained by reading a twisting chain system of `X` backwards.
 * `TauCeti.IsAdaptedPseudoGradient.negMorseTwistingChainSystem`: the same chains, graded by the
   Morse index of `-f`.
+* `TauCeti.IsAdaptedPseudoGradient.negBarraudCorneaCocycle`: the Barraud–Cornea cocycle of
+  `negMorseTwistingChainSystem`, on the critical points of `-f`.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexNegIso`: the DG Morse complex of `-f` of
   `negMorseTwistingChainSystem` is the twisted complex of the cocycle of `negTwistingChainSystem`,
   shifted by the dimension.
@@ -259,6 +261,25 @@ theorem negMorseTwistingChainSystem_chain
       (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R) :
     (hX.negMorseTwistingChainSystem hf hc S).chain = (hX.negTwistingChainSystem hf hc S).chain :=
   TwistingChainSystem.regrade_chain _ _ _
+
+/-- The **Barraud–Cornea cocycle of `-f` for the backward chain system**: the twisting cocycle over
+the chains on the Moore loops of `(Y, y₀)` which the backward reading
+`negMorseTwistingChainSystem S` of a twisting chain system `S` of `f` gives on the critical points
+of `-f`, graded by the Morse index of `-f`. Its twisted complexes are the DG Morse complexes of
+`-f` of `negMorseTwistingChainSystem S`. -/
+noncomputable abbrev negBarraudCorneaCocycle
+    (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+      (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R) :
+    TwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
+      (cubicalChainGrading (MooreLoopSpace Y y₀) R)
+      (cubicalChainDifferential (MooreLoopSpace Y y₀) R) (criticalPoints 𝓘(ℝ, E) (-f))
+      (fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E) (-f) x : ℤ)) :=
+  (hX.neg hf).barraudCorneaCocycle hf.neg
+    (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
+      (Set.equivOfEq criticalPoints_neg x) y :
+      Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
+    (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+    (neg_apply_ne_of_forall_criticalPoints_ne hc) (hX.negMorseTwistingChainSystem hf hc S)
 
 /-- **The Barraud–Cornea cocycle of `negMorseTwistingChainSystem`** is the Barraud–Cornea cocycle of
 `negTwistingChainSystem`, regraded by the dimension of `M`: the two chain systems have the same

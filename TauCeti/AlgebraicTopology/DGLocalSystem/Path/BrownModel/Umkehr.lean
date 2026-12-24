@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftMap
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.DirectMap.Augmentation
+public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Pullback
 public import TauCeti.CategoryTheory.Shift.ShiftMap
 
 /-!
@@ -48,12 +50,9 @@ defined on the complexes of the Barraud–Cornea cocycles.
 
 ## Main definitions
 
-In the namespace `TauCeti.BrownModel`:
-
-* `fibrationHomologyIsoOfCocycleEq`: Brown's isomorphism `H^{-n}(B; C_*(F'_p)) ≅ H_n(Z)`, for a
-  cocycle equal to that of the model.
-* `squareFibrationHomologyIso`: Brown's isomorphism `H^{-n}(B; g^* C_*(F'_{p'})) ≅ H_n(Z)`.
-* `fibrationUmkehrMap`: the map `H_n(Z') → H_{n'}(Z)` of a cochain map of degree `n - n'`.
+* `TauCeti.BrownModel.fibrationUmkehrMap`: the map `H_n(Z') → H_{n'}(Z)` of a cochain map of
+  degree `n - n'`, through Brown's isomorphisms `TauCeti.BrownModel.fibrationHomologyIsoOfCocycleEq`
+  and `TauCeti.BrownModel.squareFibrationHomologyIso`.
 
 ## Main results
 
@@ -92,103 +91,6 @@ variable {Z Z' W W' B B' : Type u} [TopologicalSpace Z] [TopologicalSpace Z']
   {m' : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B' b' R)
     (cubicalChainGrading (MooreLoopSpace B' b') R)
     (cubicalChainDifferential (MooreLoopSpace B' b') R) Q indQ}
-
-/-! ### Brown's theorem for a cocycle equal to that of the model -/
-
-section CocycleEq
-
-variable {M : BrownModel B b H R P ind} (hm : M.cocycle = m)
-
-/-- **Brown's isomorphism for a cocycle equal to that of the model**: for a Brown model `M` whose
-cocycle is `m`, the homology in degree `-n` of the twisted complex of `m` with coefficients in the
-DG local system `C_*(F'_p)` of `p : Z → B` is the homology `H_n(Z)` of the total space. It is
-`TauCeti.BrownModel.fibrationHomologyIso`, transported along the equation `M.cocycle = m`. -/
-def fibrationHomologyIsoOfCocycleEq (p : C(Z, B))
-    [QuasiIso (M.projFibrationComparisonCochainMap p)] (n : ℕ) :
-    (m.coefficientCochainComplex (fibrationLocalSystem R p b).isDGRightModule).homology (-n) ≅
-      ((normalizedCubicalChainComplex R).obj (TopCat.of Z)).homology n :=
-  eqToIso (by rw [hm]) ≪≫ M.fibrationHomologyIso p n
-
-/-- For the cocycle of the model itself, the isomorphism is that of Brown's theorem. -/
-@[simp]
-theorem fibrationHomologyIsoOfCocycleEq_rfl (p : C(Z, B))
-    [QuasiIso (M.projFibrationComparisonCochainMap p)] (n : ℕ) :
-    fibrationHomologyIsoOfCocycleEq (M := M) rfl p n = M.fibrationHomologyIso p n := by
-  simp [fibrationHomologyIsoOfCocycleEq]
-
-/-- **Naturality of Brown's isomorphism in maps over `B`**, for a cocycle equal to that of the
-model: the map induced in homology by the morphism of DG local systems of a map `l : Z → W` over `B`
-is `l_*` on the total spaces. -/
-@[reassoc]
-theorem homologyMap_coefficientCochainComplexMap_fibrationHomologyIsoOfCocycleEq_hom
-    (l : C(Z, W)) (hl : q.comp l = p) [QuasiIso (M.projFibrationComparisonCochainMap p)]
-    [QuasiIso (M.projFibrationComparisonCochainMap q)] (n : ℕ) :
-    homologyMap (m.coefficientCochainComplexMap _ _ (fibrationLocalSystemMap R l hl)) (-n) ≫
-        (fibrationHomologyIsoOfCocycleEq hm q n).hom =
-      (fibrationHomologyIsoOfCocycleEq hm p n).hom ≫
-        homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom l)) n := by
-  subst hm
-  rw [fibrationHomologyIsoOfCocycleEq_rfl, fibrationHomologyIsoOfCocycleEq_rfl]
-  exact M.homologyMap_coefficientCochainComplexMap_fibrationHomologyIso_hom l hl n
-
-variable {g : C(B, B')} {hg : g b = b'} {k : C(Z, Z')} {hsq : p'.comp k = g.comp p}
-  (hk : DGRightModuleCat.IsQuasiIso (fibrationLocalSystemSquareMap R k g hsq hg))
-
-/-- **Brown's isomorphism with pulled-back coefficients.** For a commutative square `p' ∘ k = g ∘ p`
-whose morphism of DG local systems `C_*(F'_p) → g^* C_*(F'_{p'})` is a quasi-isomorphism, as for the
-base change of a Hurewicz fibration, the homology in degree `-n` of the twisted complex with
-coefficients in the pullback `g^* C_*(F'_{p'})` is the homology `H_n(Z)` of the total space of `p`:
-the inverse of the map induced by the square, followed by Brown's isomorphism for `p`. For any map
-`p'` and its homotopy pullback along `g`, see `TauCeti.BrownModel.pullbackFibrationHomologyIso`. -/
-def squareFibrationHomologyIso [QuasiIso (M.projFibrationComparisonCochainMap p)] (n : ℕ) :
-    (m.coefficientCochainComplex ((DGLocalSystem.pullback R g hg).obj
-        (fibrationLocalSystem R p' b')).isDGRightModule).homology (-n) ≅
-      ((normalizedCubicalChainComplex R).obj (TopCat.of Z)).homology n :=
-  haveI := m.quasiIso_coefficientCochainComplexMap _ _ (hm ▸ M.wellFounded) hk
-  (isoOfQuasiIsoAt (m.coefficientCochainComplexMap _ _
-    (fibrationLocalSystemSquareMap R k g hsq hg)) (-n)).symm ≪≫
-      fibrationHomologyIsoOfCocycleEq hm p n
-
-/-- The map induced by the square on coefficients, followed by Brown's isomorphism with pulled-back
-coefficients, is Brown's isomorphism for `p`. -/
-@[reassoc (attr := simp)]
-theorem homologyMap_coefficientCochainComplexMap_squareFibrationHomologyIso_hom
-    [QuasiIso (M.projFibrationComparisonCochainMap p)] (n : ℕ) :
-    homologyMap (m.coefficientCochainComplexMap _ _
-        (fibrationLocalSystemSquareMap R k g hsq hg)) (-n) ≫
-      (squareFibrationHomologyIso hm hk n).hom = (fibrationHomologyIsoOfCocycleEq hm p n).hom := by
-  have := m.quasiIso_coefficientCochainComplexMap _ _ (hm ▸ M.wellFounded) hk
-  rw [squareFibrationHomologyIso, Iso.trans_hom, Iso.symm_hom]
-  exact isoOfQuasiIsoAt_hom_inv_id_assoc _ _ _
-
-/-- **Naturality of Brown's isomorphism with pulled-back coefficients.** For a map of squares over
-`g`, given by `l : Z → W` over `B` and `l' : Z' → W'` over `B'`, the map induced by the pullback
-along `g` of the morphism of DG local systems of `l'` is `l_*` on the total spaces over `B`. -/
-@[reassoc]
-theorem homologyMap_pullback_map_squareFibrationHomologyIso_hom
-    {h : C(W, W')} {hsq' : q'.comp h = g.comp q}
-    (hh : DGRightModuleCat.IsQuasiIso (fibrationLocalSystemSquareMap R h g hsq' hg))
-    (l : C(Z, W)) (hl : q.comp l = p) (l' : C(Z', W')) (hl' : q'.comp l' = p')
-    (hll' : h.comp l = l'.comp k) [QuasiIso (M.projFibrationComparisonCochainMap p)]
-    [QuasiIso (M.projFibrationComparisonCochainMap q)] (n : ℕ) :
-    homologyMap (m.coefficientCochainComplexMap _ _
-        ((DGLocalSystem.pullback R g hg).map (fibrationLocalSystemMap R l' hl'))) (-n) ≫
-      (squareFibrationHomologyIso hm hh n).hom =
-    (squareFibrationHomologyIso hm hk n).hom ≫
-      homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom l)) n := by
-  have := m.quasiIso_coefficientCochainComplexMap _ _ (hm ▸ M.wellFounded) hk
-  rw [← cancel_epi (homologyMap (m.coefficientCochainComplexMap _ _
-    (fibrationLocalSystemSquareMap R k g hsq hg)) (-n)),
-    homologyMap_coefficientCochainComplexMap_squareFibrationHomologyIso_hom_assoc,
-    ← homologyMap_coefficientCochainComplexMap_fibrationHomologyIsoOfCocycleEq_hom hm l hl,
-    ← homologyMap_coefficientCochainComplexMap_squareFibrationHomologyIso_hom hm hh,
-    ← Category.assoc, ← Category.assoc,
-    ← RowFiniteTwistingCocycle.homologyMap_coefficientCochainComplexMap_comp,
-    ← RowFiniteTwistingCocycle.homologyMap_coefficientCochainComplexMap_comp,
-    ← DGRightModuleCat.comp_eq_comp, ← DGRightModuleCat.comp_eq_comp,
-    fibrationLocalSystemSquareMap_comp_pullback_map R k g hsq hg h hsq' l hl l' hl' hll']
-
-end CocycleEq
 
 /-! ### The Umkehr map on total spaces -/
 
@@ -243,8 +145,8 @@ theorem fibrationUmkehrMap_congr
         (fibrationLocalSystem R p' b')).isDGRightModule)⟦s⟧}
     (n n' : ℕ) (hn : (n' : ℤ) + s = n) (huv : homologyMap u (-n) = homologyMap v (-n)) :
     fibrationUmkehrMap hm hm' hk u n n' hn = fibrationUmkehrMap hm hm' hk v n n' hn := by
-  rw [fibrationUmkehrMap, fibrationUmkehrMap]
-  exact congrArg (fun w ↦ _ ≫ (w ≫ _) ≫ _) huv
+  rw [fibrationUmkehrMap, fibrationUmkehrMap, CochainComplex.homologyFunctor_shiftMap_eq,
+    CochainComplex.homologyFunctor_shiftMap_eq, huv]
 
 /-- **The Umkehr map on total spaces is natural in maps of squares over `g`.** Let `l : Z → W` over
 `B` and `l' : Z' → W'` over `B'` form a map from the square `p' ∘ k = g ∘ p` to the square
@@ -273,13 +175,14 @@ theorem fibrationUmkehrMap_naturality (n n' : ℕ) (hn : (n' : ℤ) + s = n)
   have hS := congrArg (fun w ↦ (homologyFunctor (ModuleCat R) (ComplexShape.up ℤ) 0).shiftMap w
     (-n : ℤ) (-n' : ℤ) (by omega)) huv
   dsimp only at hS
-  rw [Functor.shiftMap_comp, Functor.shiftMap_comp'] at hS
+  rw [Functor.shiftMap_comp, Functor.shiftMap_comp', CochainComplex.homologyFunctor_shift_map,
+    CochainComplex.homologyFunctor_shift_map] at hS
   rw [← cancel_epi (fibrationHomologyIsoOfCocycleEq hm' p' n).hom,
     fibrationHomologyIsoOfCocycleEq_hom_fibrationUmkehrMap_assoc,
     ← homologyMap_coefficientCochainComplexMap_fibrationHomologyIsoOfCocycleEq_hom_assoc hm' l' hl',
     fibrationHomologyIsoOfCocycleEq_hom_fibrationUmkehrMap,
-    ← homologyMap_pullback_map_squareFibrationHomologyIso_hom hm hk hh l hl l' hl' hll']
-  exact (Category.assoc _ _ _).symm.trans ((eq_whisker hS _).trans (Category.assoc _ _ _))
+    ← homologyMap_pullback_map_squareFibrationHomologyIso_hom hm hk hh l hl l' hl' hll',
+    reassoc_of% hS]
 
 /-- **The transfer law.** Suppose that `u` has degree `s = 0`, that `d` is a cochain map back, from
 the twisted complex over `B` with coefficients in `g^* C_*(F'_{p'})` to the one over `B'` with
@@ -311,10 +214,9 @@ theorem fibrationUmkehrMap_comp_homologyMap_eq_smul (n : ℕ) (hs : s = 0)
       homologyMap_comp, Category.assoc]
   rw [← cancel_epi (fibrationHomologyIsoOfCocycleEq hm' p' n).hom,
     fibrationHomologyIsoOfCocycleEq_hom_fibrationUmkehrMap_assoc, hd',
-    Functor.shiftMap_eq_map_comp_shiftFunctorZero' _ _ hs]
-  rw [← Category.assoc u, homologyMap_comp] at hr
-  refine (Category.assoc _ _ _).symm.trans ((eq_whisker hr _).trans ?_)
-  rw [Linear.smul_comp, Category.id_comp, Linear.comp_smul, Category.comp_id]
+    Functor.shiftMap_eq_map_comp_shiftFunctorZero' _ _ hs,
+    CochainComplex.homologyFunctor_shift_map, ← homologyMap_comp_assoc, Category.assoc, hr,
+    Linear.smul_comp, Category.id_comp, Linear.comp_smul, Category.comp_id]
 
 end Umkehr
 
@@ -349,10 +251,10 @@ theorem fibrationUmkehrMap_id [QuasiIso (M.projFibrationComparisonCochainMap p)]
     (fibrationHomologyIsoOfCocycleEq hm p n).hom,
     fibrationHomologyIsoOfCocycleEq_hom_fibrationUmkehrMap,
     Functor.shiftMap_eq_map_comp_shiftFunctorZero' _ _ hs, Category.assoc,
-    ← NatTrans.comp_app, Iso.inv_hom_id, NatTrans.id_app, ← hsq]
-  refine Eq.trans ?_ ((homologyMap_coefficientCochainComplexMap_squareFibrationHomologyIso_hom
-    hm hk n).trans (Category.comp_id _).symm)
-  exact congrArg (homologyMap · (-n : ℤ) ≫ _) (Category.comp_id _)
+    ← NatTrans.comp_app, Iso.inv_hom_id, NatTrans.id_app, ← hsq,
+    CochainComplex.homologyFunctor_shift_map]
+  simp only [Functor.id_obj, Category.comp_id]
+  exact homologyMap_coefficientCochainComplexMap_squareFibrationHomologyIso_hom hm hk n
 
 end Identity
 

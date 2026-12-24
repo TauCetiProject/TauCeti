@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftMap
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.BaseChange
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Umkehr
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.DirectMap
@@ -46,8 +47,6 @@ local systems of `M` and `M'`.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `negBarraudCorneaCocycle`: the Barraud–Cornea cocycle of `-f` for the backward reading of a chain
-  system of `f`.
 * `rowFiniteMorseUmkehrHom`: the DG Morse Umkehr map between the row-finite twisted complexes.
 * `fibrationUmkehrMap`: the Umkehr map `H_j(Z') → H_{j'}(Z)` of a square, `j' + dim M' = j + dim M`.
 * `pullbackFibrationUmkehrMap`: the Umkehr map of the base change of a Hurewicz fibration.
@@ -90,89 +89,7 @@ namespace IsAdaptedPseudoGradient
 
 universe u
 
-/-! ### Conjugating maps of degree zero -/
-
-section Conjugation
-
-/-- For cochain complexes, the two identifications of the shift by `s = 0` with the identity, the
-one given degreewise and the one of a general shift, agree. -/
-private theorem shiftFunctorZero'_eq {C : Type*} [Category* C] [Preadditive C] {s : ℤ}
-    (hs : s = 0) : CochainComplex.shiftFunctorZero' C s hs =
-      shiftFunctorZero' (CochainComplex C ℤ) s hs := by
-  subst hs
-  rw [shiftFunctorZero'_eq_shiftFunctorZero, CochainComplex.shiftFunctorZero_eq]
-
-variable {R : Type*} [CommRing R] {A A' B B' : CochainComplex (ModuleCat R) ℤ} (e₁ : A ≅ A')
-  (e₀ : B ≅ B') {s : ℤ} (hs : s = 0) (U : A ⟶ B⟦s⟧)
-
-/-- If `U : A ⟶ B⟦s⟧`, with `s = 0`, is in homology a morphism `a : A ⟶ B`, then its conjugate by
-isomorphisms `A ≅ A'` and `B ≅ B'` is in homology the conjugate `a'` of `a`. -/
-private theorem homologyMap_conj_eq (a : A ⟶ B) (a' : A' ⟶ B') (ha : e₁.hom ≫ a' = a ≫ e₀.hom)
-    (n : ℤ) (hU : homologyMap U n = homologyMap (a ≫
-      (shiftFunctorZero' (CochainComplex (ModuleCat R) ℤ) s hs).inv.app B) n) :
-    homologyMap (e₁.inv ≫ U ≫ e₀.hom⟦s⟧') n = homologyMap (a' ≫
-      (shiftFunctorZero' (CochainComplex (ModuleCat R) ℤ) s hs).inv.app B') n := by
-  rw [homologyMap_comp, homologyMap_comp, hU, ← homologyMap_comp, ← homologyMap_comp]
-  congr 1
-  rw [Iso.inv_comp_eq, reassoc_of% ha, Category.assoc]
-  exact congrArg (a ≫ ·) ((shiftFunctorZero' _ s hs).inv.naturality e₀.hom).symm
-
-/-- If `U : A ⟶ B⟦s⟧`, with `s = 0`, followed by `d : B ⟶ A` is multiplication by `r` in homology,
-then so is the conjugate of `U` by isomorphisms `A ≅ A'` and `B ≅ B'` followed by that of `d`. -/
-private theorem homologyMap_conj_comp_eq_smul (d : B ⟶ A) (d' : B' ⟶ A')
-    (hd : d ≫ e₁.hom = e₀.hom ≫ d') (r : R) (n : ℤ)
-    (hr : homologyMap (U ≫ (CochainComplex.shiftFunctorZero' (ModuleCat R) s hs).hom.app B ≫ d) n =
-      r • 𝟙 _) :
-    homologyMap ((e₁.inv ≫ U ≫ e₀.hom⟦s⟧') ≫
-      (shiftFunctorZero' (CochainComplex (ModuleCat R) ℤ) s hs).hom.app B' ≫ d') n = r • 𝟙 _ := by
-  have h : (e₁.inv ≫ U ≫ e₀.hom⟦s⟧') ≫
-      (shiftFunctorZero' (CochainComplex (ModuleCat R) ℤ) s hs).hom.app B' ≫ d' =
-      e₁.inv ≫ (U ≫ (CochainComplex.shiftFunctorZero' (ModuleCat R) s hs).hom.app B ≫ d) ≫
-        e₁.hom := by
-    rw [shiftFunctorZero'_eq]
-    simp only [Category.assoc, hd]
-    exact congrArg (e₁.inv ≫ U ≫ ·) ((shiftFunctorZero' _ s hs).hom.naturality_assoc e₀.hom d')
-  rw [h, homologyMap_comp, homologyMap_comp, hr, Linear.smul_comp, Linear.comp_smul,
-    Category.id_comp, ← homologyMap_comp, e₁.inv_hom_id, homologyMap_id]
-
-end Conjugation
-
 /-! ### The Umkehr map between the row-finite complexes -/
-
-section Cocycle
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
-  [CompactSpace M] [T2Space M]
-  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type*} [Countable ι]
-  (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
-  (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-  (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-  {Y : Type*} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
-  (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
-  {R : Type*} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
-  [Fintype (criticalPoints 𝓘(ℝ, E) (-f))]
-
-/-- The **Barraud–Cornea cocycle of `-f` for the backward chain system**: the twisting cocycle over
-the chains on the Moore loops of `(Y, y₀)` which the backward reading
-`negMorseTwistingChainSystem S` of a twisting chain system `S` of `f` gives on the critical points
-of `-f`. Its twisted complexes are the DG Morse complexes between which the Umkehr map
-`dgMorseComplexUmkehrHom` runs. -/
-abbrev negBarraudCorneaCocycle
-    (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
-      (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R) :
-    TwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
-      (cubicalChainGrading (MooreLoopSpace Y y₀) R)
-      (cubicalChainDifferential (MooreLoopSpace Y y₀) R) (criticalPoints 𝓘(ℝ, E) (-f))
-      (fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E) (-f) x : ℤ)) :=
-  (hX.neg hf).barraudCorneaCocycle hf.neg
-    (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
-      (Set.equivOfEq criticalPoints_neg x) y :
-      Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
-    (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
-    (neg_apply_ne_of_forall_criticalPoints_ne hc) (hX.negMorseTwistingChainSystem hf hc S)
-
-end Cocycle
 
 section Umkehr
 
@@ -219,16 +136,16 @@ variable (hX₀ : IsAdaptedPseudoGradient f₀ X₀) (φ : C(M, M')) (hX₁ : Is
 with the row-finite twisted complexes of their Barraud–Cornea cocycles, the form of the complexes in
 which Brown's theorem is stated. -/
 def rowFiniteMorseUmkehrHom (𝓕 : DGLocalSystem.{u} Y y₀ R) :
-    (hX₁.negBarraudCorneaCocycle hf₁ hc₁ hdense₁ hθ S₁).toRowFinite.coefficientCochainComplex
+    (hX₁.negBarraudCorneaCocycle hf₁ hdense₁ hθ hc₁ S₁).toRowFinite.coefficientCochainComplex
         𝓕.isDGRightModule ⟶
-      ((hX₀.negBarraudCorneaCocycle hf₀ hc₀ hdense₀ hθ₀ S₀).toRowFinite.coefficientCochainComplex
+      ((hX₀.negBarraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).toRowFinite.coefficientCochainComplex
         ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule)⟦(Module.finrank ℝ E' : ℤ) -
           Module.finrank ℝ E⟧ :=
-  ((hX₁.negBarraudCorneaCocycle hf₁ hc₁ hdense₁ hθ S₁).twistedCochainComplexIsoToRowFinite
+  ((hX₁.negBarraudCorneaCocycle hf₁ hdense₁ hθ hc₁ S₁).twistedCochainComplexIsoToRowFinite
       𝓕.isDGRightModule).inv ≫
     hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T
       𝓕 ≫
-    ((hX₀.negBarraudCorneaCocycle hf₀ hc₀ hdense₀ hθ₀ S₀).twistedCochainComplexIsoToRowFinite
+    ((hX₀.negBarraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).twistedCochainComplexIsoToRowFinite
       ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule).hom⟦(Module.finrank ℝ E' : ℤ) -
         Module.finrank ℝ E⟧'
 
@@ -237,11 +154,11 @@ map by the identifications with the DG Morse complexes. -/
 theorem rowFiniteMorseUmkehrHom_def (𝓕 : DGLocalSystem.{u} Y y₀ R) :
     hX₀.rowFiniteMorseUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T
         𝓕 =
-      ((hX₁.negBarraudCorneaCocycle hf₁ hc₁ hdense₁ hθ S₁).twistedCochainComplexIsoToRowFinite
+      ((hX₁.negBarraudCorneaCocycle hf₁ hdense₁ hθ hc₁ S₁).twistedCochainComplexIsoToRowFinite
           𝓕.isDGRightModule).inv ≫
         hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
           Tm T 𝓕 ≫
-        ((hX₀.negBarraudCorneaCocycle hf₀ hc₀ hdense₀ hθ₀ S₀).twistedCochainComplexIsoToRowFinite
+        ((hX₀.negBarraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).twistedCochainComplexIsoToRowFinite
           ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule).hom⟦(Module.finrank ℝ E' : ℤ) -
             Module.finrank ℝ E⟧' :=
   (rfl)
@@ -252,19 +169,19 @@ commutes with the coefficient maps of a morphism `ψ : 𝓕 ⟶ 𝓖` of DG loca
 @[reassoc]
 theorem coefficientCochainComplexMap_comp_rowFiniteMorseUmkehrHom {𝓕 𝓖 : DGLocalSystem.{u} Y y₀ R}
     (ψ : 𝓕 ⟶ 𝓖) :
-    (hX₁.negBarraudCorneaCocycle hf₁ hc₁ hdense₁ hθ S₁).toRowFinite.coefficientCochainComplexMap
+    (hX₁.negBarraudCorneaCocycle hf₁ hdense₁ hθ hc₁ S₁).toRowFinite.coefficientCochainComplexMap
         _ _ ψ ≫
       hX₀.rowFiniteMorseUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
         T 𝓖 =
     hX₀.rowFiniteMorseUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T
         𝓕 ≫
-      ((hX₀.negBarraudCorneaCocycle hf₀ hc₀ hdense₀ hθ₀ S₀).toRowFinite.coefficientCochainComplexMap
+      ((hX₀.negBarraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).toRowFinite.coefficientCochainComplexMap
         _ _ ((DGLocalSystem.pullback R g hg).map ψ))⟦(Module.finrank ℝ E' : ℤ) -
           Module.finrank ℝ E⟧' := by
-  have h1 := (hX₁.negBarraudCorneaCocycle hf₁ hc₁ hdense₁ hθ S₁)
+  have h1 := (hX₁.negBarraudCorneaCocycle hf₁ hdense₁ hθ hc₁ S₁)
     |>.twistedCochainComplexIsoToRowFinite_hom_coefficientCochainComplexMap
       𝓕.isDGRightModule 𝓖.isDGRightModule ψ
-  have h0 := (hX₀.negBarraudCorneaCocycle hf₀ hc₀ hdense₀ hθ₀ S₀)
+  have h0 := (hX₀.negBarraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀ S₀)
     |>.twistedCochainComplexIsoToRowFinite_hom_coefficientCochainComplexMap
       ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule
       ((DGLocalSystem.pullback R g hg).obj 𝓖).isDGRightModule
@@ -287,8 +204,8 @@ variable {K₀ K₁ : Type*} {Z Z' : Type u} [TopologicalSpace Z] [TopologicalSp
     (fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E) (-f₀) x : ℤ))}
   {M₁ : BrownModel Y y₀ K₁ R (criticalPoints 𝓘(ℝ, E') (-f₁))
     (fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E') (-f₁) x : ℤ))}
-  (hM₀ : M₀.cocycle = (hX₀.negBarraudCorneaCocycle hf₀ hc₀ hdense₀ hθ₀ S₀).toRowFinite)
-  (hM₁ : M₁.cocycle = (hX₁.negBarraudCorneaCocycle hf₁ hc₁ hdense₁ hθ S₁).toRowFinite)
+  (hM₀ : M₀.cocycle = (hX₀.negBarraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).toRowFinite)
+  (hM₁ : M₁.cocycle = (hX₁.negBarraudCorneaCocycle hf₁ hdense₁ hθ hc₁ S₁).toRowFinite)
   [QuasiIso (M₀.projFibrationComparisonCochainMap p)]
   [QuasiIso (M₁.projFibrationComparisonCochainMap p')]
   {k : C(Z, Z')} {hsq : p'.comp k = g.comp p}
@@ -325,7 +242,7 @@ DG Morse complexes with the row-finite twisted complexes and Brown's isomorphism
 fibre. -/
 @[reassoc]
 theorem homologyMap_twistedCochainComplexIsoToRowFinite_hom_fibrationUmkehrMap :
-    homologyMap ((hX₁.negBarraudCorneaCocycle hf₁ hc₁ hdense₁ hθ
+    homologyMap ((hX₁.negBarraudCorneaCocycle hf₁ hdense₁ hθ hc₁
           S₁).twistedCochainComplexIsoToRowFinite
             (fibrationLocalSystem R p' y₀).isDGRightModule).hom (-j) ≫
       (BrownModel.fibrationHomologyIsoOfCocycleEq hM₁ p' j).hom ≫
@@ -334,17 +251,16 @@ theorem homologyMap_twistedCochainComplexIsoToRowFinite_hom_fibrationUmkehrMap :
     (homologyFunctor (ModuleCat R) (ComplexShape.up ℤ) 0).shiftMap
         (hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
           Tm T (fibrationLocalSystem R p' y₀)) (-j) (-j') (by omega) ≫
-      homologyMap ((hX₀.negBarraudCorneaCocycle hf₀ hc₀ hdense₀ hθ₀
+      homologyMap ((hX₀.negBarraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀
           S₀).twistedCochainComplexIsoToRowFinite ((DGLocalSystem.pullback R g hg).obj
             (fibrationLocalSystem R p' y₀)).isDGRightModule).hom (-j') ≫
         (BrownModel.squareFibrationHomologyIso hM₀ hk j').hom := by
-  rw [fibrationUmkehrMap_def, BrownModel.fibrationHomologyIsoOfCocycleEq_hom_fibrationUmkehrMap]
-  refine (Category.assoc _ _ _).symm.trans ((eq_whisker ?_ _).trans (Category.assoc _ _ _))
-  refine ((homologyFunctor (ModuleCat R) (ComplexShape.up ℤ) 0).shiftMap_comp' _ _ _ _ _).symm.trans
-    (Eq.trans ?_ ((homologyFunctor (ModuleCat R) (ComplexShape.up ℤ) 0).shiftMap_comp _ _ _ _ _))
-  rw [rowFiniteMorseUmkehrHom_def]
-  exact congrArg (fun u ↦ (homologyFunctor (ModuleCat R) (ComplexShape.up ℤ) 0).shiftMap u
-    (-j : ℤ) (-j' : ℤ) (by omega)) (Iso.hom_inv_id_assoc _ _)
+  rw [fibrationUmkehrMap_def, BrownModel.fibrationHomologyIsoOfCocycleEq_hom_fibrationUmkehrMap,
+    ← CochainComplex.homologyFunctor_shift_map, ← CochainComplex.homologyFunctor_shift_map,
+    ← Functor.shiftMap_comp'_assoc, rowFiniteMorseUmkehrHom_def, Iso.hom_inv_id_assoc]
+  -- The DG Morse complex of `-f₀` and the twisted complex it unfolds to agree only up to
+  -- unfolding, so `Functor.shiftMap_comp` is applied as a term rather than rewritten with.
+  exact Functor.shiftMap_comp_assoc ..
 
 /-- **The base-induced Umkehr map is natural in maps of fibrations**
 (Barraud–Damian–Humilière–Oancea, Proposition 2.12): for a map of squares over `g`, given by
@@ -394,9 +310,11 @@ theorem fibrationUmkehrMap_eq {T' : ContinuationChainSystem
   refine BrownModel.fibrationUmkehrMap_congr hM₀ hM₁ hk j j' _ ?_
   have hη := hX₀.homologyMap_dgMorseComplexUmkehrHom_eq φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
     hθ₀ hθφ hθ g hg H Tm η (fibrationLocalSystem R p' y₀) (-j)
-  rw [rowFiniteMorseUmkehrHom_def, rowFiniteMorseUmkehrHom_def]
-  exact (homologyMap_comp _ _ _).trans ((whisker_eq _ ((homologyMap_comp _ _ _).trans
-    ((eq_whisker hη _).trans (homologyMap_comp _ _ _).symm))).trans (homologyMap_comp _ _ _).symm)
+  rw [rowFiniteMorseUmkehrHom_def, rowFiniteMorseUmkehrHom_def, homologyMap_comp, homologyMap_comp]
+  -- The DG Morse complex of `-f₀` and the twisted complex it unfolds to agree only up to
+  -- unfolding, so `homologyMap_comp` splits the remaining composites as a term.
+  exact whisker_eq _
+    ((homologyMap_comp ..).trans ((eq_whisker hη _).trans (homologyMap_comp ..).symm))
 
 end TotalSpace
 
@@ -446,8 +364,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
     (fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E) (-f₀) x : ℤ))}
   {M₁ : BrownModel Y y₀ K₁ R (criticalPoints 𝓘(ℝ, E') (-f₁))
     (fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E') (-f₁) x : ℤ))}
-  (hM₀ : M₀.cocycle = (hX₀.negBarraudCorneaCocycle hf₀ hc₀ hdense₀ hθ₀ S₀).toRowFinite)
-  (hM₁ : M₁.cocycle = (hX₁.negBarraudCorneaCocycle hf₁ hc₁ hdense₁ hθ S₁).toRowFinite)
+  (hM₀ : M₀.cocycle = (hX₀.negBarraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).toRowFinite)
+  (hM₁ : M₁.cocycle = (hX₁.negBarraudCorneaCocycle hf₁ hdense₁ hθ hc₁ S₁).toRowFinite)
   {p' : C(Z', Y)} (hp' : IsHurewiczFibration.{0} p')
   (j j' : ℕ) (hj : j' + Module.finrank ℝ E' = j + Module.finrank ℝ E)
 
@@ -549,7 +467,7 @@ theorem fibrationUmkehrMap_id_of_augment_eq
     {K₀ : Type*} {Z : Type} [TopologicalSpace Z] {p : C(Z, Y)}
     {M₀ : BrownModel Y y₀ K₀ R (criticalPoints 𝓘(ℝ, E) (-f))
       (fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E) (-f) x : ℤ))}
-    (hM₀ : M₀.cocycle = (hX.negBarraudCorneaCocycle hf hc hdense hθ S).toRowFinite)
+    (hM₀ : M₀.cocycle = (hX.negBarraudCorneaCocycle hf hdense hθ hc S).toRowFinite)
     [QuasiIso (M₀.projFibrationComparisonCochainMap p)]
     (hk : DGRightModuleCat.IsQuasiIso (fibrationLocalSystemSquareMap R (.id Z) (.id Y)
       (p := p) (p' := p) (by rw [ContinuousMap.comp_id, ContinuousMap.id_comp])
@@ -559,8 +477,8 @@ theorem fibrationUmkehrMap_id_of_augment_eq
   rw [fibrationUmkehrMap_def (hθφ := hθ)]
   refine BrownModel.fibrationUmkehrMap_id hM₀ hk (sub_self _) _ j ?_
   rw [rowFiniteMorseUmkehrHom_def (hθφ := hθ)]
-  exact homologyMap_conj_eq _ _ (sub_self _) _ _ _
-    ((hX.negBarraudCorneaCocycle hf hc hdense hθ S)
+  exact CochainComplex.homologyMap_conj_eq_of_shiftFunctorZero' _ _ (sub_self _) _ _ _
+    ((hX.negBarraudCorneaCocycle hf hdense hθ hc S)
       |>.twistedCochainComplexIsoToRowFinite_hom_coefficientCochainComplexMap _ _
         ((DGLocalSystem.pullbackId R).inv.app (fibrationLocalSystem R p y₀))) (-j)
     (homologyMap_dgMorseComplexUmkehrHom_id_of_augment_eq h hf hc hdense hθ H Tm T K Γ hε hnorm
@@ -628,8 +546,8 @@ variable {E E' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
     (fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E) (-f₀) x : ℤ))}
   {M₁ : BrownModel Y y₀ K R (criticalPoints 𝓘(ℝ, E') (-f₁))
     (fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E') (-f₁) x : ℤ))}
-  (hM₀ : M₀.cocycle = (hX₀.negBarraudCorneaCocycle hf₀ hc₀ hdense₀ hθ₀ S₀).toRowFinite)
-  (hM₁ : M₁.cocycle = (hX₁.negBarraudCorneaCocycle hf₁ hc₁ hdense₁ hθ S₁).toRowFinite)
+  (hM₀ : M₀.cocycle = (hX₀.negBarraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).toRowFinite)
+  (hM₁ : M₁.cocycle = (hX₁.negBarraudCorneaCocycle hf₁ hdense₁ hθ hc₁ S₁).toRowFinite)
   [QuasiIso (M₀.projFibrationComparisonCochainMap p)]
   [QuasiIso (M₁.projFibrationComparisonCochainMap p')]
   {k : C(Z, Z')} {hsq : p'.comp k = g.comp p}
@@ -703,7 +621,7 @@ theorem fibrationUmkehrMap_comp_homologyMap_eq_smul
         (loopChainAugmentation_morseContinuationCocycle_ν ..))).symm)
   · -- Conjugate `hr` by the identification with the row-finite twisted complex.
     rw [rowFiniteMorseUmkehrHom_def]
-    exact homologyMap_conj_comp_eq_smul _ _ _ _ _ _ ((hX₀.neg
+    exact CochainComplex.homologyMap_conj_comp_eq_smul_of_shiftFunctorZero' _ _ _ _ _ _ ((hX₀.neg
       hf₀).dgMorseComplexDirectHom_twistedCochainComplexIsoToRowFinite_hom φ (hX₁.neg hf₁) _ _ _ _ _
         _ _ _ _ _ _ g hg H Tm' T' (fibrationLocalSystem R p' y₀)) r (-j) hr
 
