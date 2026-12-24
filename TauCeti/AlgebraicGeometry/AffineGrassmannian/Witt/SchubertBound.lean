@@ -8,8 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Incidence
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.QuotientType
 public import TauCeti.RingTheory.WittVector.TypeLocus
-import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
-import TauCeti.Algebra.Order.BigOperators.Sum.Min
+import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.RelativePosition
 import TauCeti.RingTheory.Filtration.Demazure.BaseChange
 import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.Perfect.Basic
@@ -115,37 +114,13 @@ theorem hasQuotientTypeLE_awayNatCastBaseChange_iff [DecidableEq ι] {μ : ι �
         wittTypeLeIdeal p A (RelQuotient Λ
           (diagonal (fun _ ↦ (m : ℤ)) (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 A))))
             (fun _ : Unit ↦ Fintype.card ι * m - ∑ i, μ i) ≤ RingHom.ker ψ := by
-  let := (WittVector.map (p := p) ψ).toAlgebra
-  have huK := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)
+  obtain ⟨ν, ⟨f⟩⟩ := exists_linearEquiv_relQuotient_standard (Submonoid.powers (p : 𝕎 K))
+    (Λ.awayNatCastBaseChange (WittVector.map ψ))
   have hΛK := awayNatCastBaseChange_mono (WittVector.map ψ) hΛ
-  have hmK := awayNatCastBaseChange_mono (WittVector.map ψ) hm
-  have e₁ := relQuotientAwayNatCastBaseChangeEquiv (WittVector.map ψ) hΛ
-  have e₂ := relQuotientAwayNatCastBaseChangeEquiv (WittVector.map ψ) hm
-  rw [awayNatCastBaseChange_standard] at hΛK e₁
-  rw [awayNatCastBaseChange_diagonal _ _ _ huK] at hmK e₂
-  set ΛK := Λ.awayNatCastBaseChange (WittVector.map ψ)
-  -- The types of `W(K)^ι ⧸ Λ_K` and `Λ_K ⧸ p ^ m W(K)^ι`.
-  obtain ⟨ν, ⟨f⟩⟩ := exists_linearEquiv_relQuotient_standard (Submonoid.powers (p : 𝕎 K)) ΛK
-  obtain ⟨ν', -, ⟨f'⟩⟩ := IsDiscreteValuationRing.exists_monotone_linearEquiv_pi_quotient_pow
-    (isFiniteLength_relQuotient (Submonoid.powers (p : 𝕎 K)) ΛK (diagonal (fun _ ↦ (m : ℤ)) huK))
-    le_rfl
-  -- Their lengths add up to that of `W(K)^ι ⧸ p ^ m W(K)^ι`.
-  have hsum : Fintype.card ι * m = ∑ l, ν' l + ∑ i, ν i := by
-    have h := length_relQuotient_eq_add hmK hΛK
-    have hd : Module.length (𝕎 K) (RelQuotient (standard (𝕎 K) (Localization.Away (p : 𝕎 K)) ι)
-        (diagonal (fun _ ↦ (m : ℤ)) huK)) = (Fintype.card ι * m : ℕ) := by
-      simpa using (hasQuotientTypeLE_diagonal (WittVector.irreducible p) huK
-        (fun _ : ι ↦ m)).length_relQuotient
-    rw [hd, f.length_eq, f'.length_eq, IsDiscreteValuationRing.length_pi_quotient_pow_maximalIdeal,
-      IsDiscreteValuationRing.length_pi_quotient_pow_maximalIdeal] at h
-    exact_mod_cast h
-  rw [hasQuotientTypeLE_iff_sum_min_le hΛK f, sup_le_iff,
-    wittTypeLeIdeal_le_ker_iff ψ rfl (e₁.trans f), wittTypeLeIdeal_le_ker_iff ψ rfl (e₂.trans f'),
-    and_comm]
-  simp only [Finset.univ_unique, Finset.sum_singleton, Finset.forall_min_le_sum_min_iff]
-  refine and_congr_right fun h ↦ ?_
-  have := Finset.sum_le_sum_of_forall_sum_min_le h
-  omega
+  rw [awayNatCastBaseChange_standard] at hΛK
+  rw [hasQuotientTypeLE_iff_sum_min_le hΛK f]
+  rw [← awayNatCastBaseChange_standard (WittVector.map ψ)] at f
+  exact (wittTypeLeIdeal_relQuotient_sup_le_ker_iff hΛ hm (diagonal_const _ _) ψ f).symm
 
 /-- **Demazure filtrations bound the quotient type.** If the quotient `W(A)^ι ⧸ Λ` of a lattice
 `Λ ⊆ W(A)^ι` carries a Demazure filtration of type `μ` for the ideal `(p)`, then the base change of

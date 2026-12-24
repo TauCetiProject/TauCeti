@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Order.BigOperators.Sum.MaxSubsetSum
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Data.Fintype.Order
+import Mathlib.Data.Pi.Interval
 
 /-!
 # Majorization and weak majorization of vectors
@@ -64,7 +65,14 @@ with the same total is majorized by every vector.
   rearranging.
 * `TauCeti.weaklyMajorizes_iff_forall_sum_max_sub_le`: in an ordered additive group, the
   stop-loss form of weak majorization, `∑ᵢ max (aᵢ - c) 0 ≤ ∑ᵢ max (bᵢ - c) 0` for every level `c`.
+* `TauCeti.majorizes_add_const_iff`: in an ordered additive group, majorization is invariant
+  under adding the same constant to both vectors.
+* `TauCeti.majorizes_natCast_iff_forall_sum_min_le`: for natural-number vectors, majorization of
+  their integer casts is equality of totals together with `∑ᵢ min k bᵢ ≤ ∑ᵢ min k aᵢ` for all `k`.
+* `TauCeti.finite_setOf_majorizes`: in a locally finite ordered additive group, only finitely
+  many vectors are majorized by a given one.
 * `TauCeti.majorizes_both_iff_exists_perm`: in an ordered cancellative additive monoid, `a ≺ b`
+
   and `b ≺ a` exactly when `a` is a permutation of `b`.
 * `TauCeti.majorizes_const_sum_div_card`: over a linearly ordered semifield, the constant vector
   with the total of `b` is majorized by `b`.
@@ -344,6 +352,62 @@ theorem weaklyMajorizes_iff_forall_sum_max_sub_le {M : Type*} [AddCommGroup M] [
           maxSubsetSum_le_sum_max_sub_add k x c
       _ ≤ ∑ j, max (y j - c) 0 + (k : ℕ) • c := add_le_add_left (h c) _
       _ = maxSubsetSum k y := hc
+
+/-- Adding the same constant to all coordinates of both vectors does not affect majorization. -/
+@[simp]
+theorem majorizes_add_const_iff {M : Type*} [AddCommGroup M] [LinearOrder M]
+    [IsOrderedAddMonoid M] {x y : ι → M} (c : M) :
+    Majorizes (fun i ↦ x i + c) (fun i ↦ y i + c) ↔ Majorizes x y := by
+  simp only [majorizes_iff_weaklyMajorizes, weaklyMajorizes_iff_forall_sum_max_sub_le,
+    sum_add_distrib, add_left_inj]
+  refine and_congr_left' ⟨fun h d ↦ ?_, fun h d ↦ ?_⟩
+  · simpa using h (d + c)
+  · simpa [add_sub_assoc, sub_sub_eq_add_sub] using h (d - c)
+
+/-- For vectors of natural numbers, majorization of the associated integer vectors is equality of
+the totals together with `∑ᵢ min k yᵢ ≤ ∑ᵢ min k xᵢ` for every natural number `k`. -/
+theorem majorizes_natCast_iff_forall_sum_min_le {x y : ι → ℕ} :
+    Majorizes (fun i ↦ (x i : ℤ)) (fun i ↦ (y i : ℤ)) ↔
+      ∑ i, x i = ∑ i, y i ∧ ∀ k, ∑ i, min k (y i) ≤ ∑ i, min k (x i) := by
+  have key (z : ι → ℕ) (k : ℕ) :
+      ∑ i, max ((z i : ℤ) - k) 0 = (∑ i, z i : ℕ) - (∑ i, min k (z i) : ℕ) := by
+    push_cast
+    rw [← sum_sub_distrib]
+    exact sum_congr rfl fun i _ ↦ by omega
+  rw [majorizes_iff_weaklyMajorizes, weaklyMajorizes_iff_forall_sum_max_sub_le, and_comm]
+  refine (and_congr_left' (by norm_cast)).trans (and_congr_right fun hsum ↦
+    ⟨fun h k ↦ ?_, fun h c ↦ ?_⟩)
+  · have := h k
+    rw [key, key] at this
+    omega
+  · obtain ⟨k, rfl⟩ | hc := em (∃ k : ℕ, (k : ℤ) = c)
+    · rw [key, key]
+      have := h k
+      omega
+    · -- Below zero the truncation has no effect.
+      have hc' (z : ι → ℕ) : ∑ i, max ((z i : ℤ) - c) 0 = ∑ i, ((z i : ℤ) - c) :=
+        sum_max_sub_eq_of_le fun i _ ↦ by
+          by_contra! hi
+          exact hc ⟨c.toNat, by omega⟩
+      rw [hc', hc', sum_sub_distrib, sum_sub_distrib, ← Nat.cast_sum, ← Nat.cast_sum, hsum]
+
+/-- Over a locally finite ordered group such as `ℤ`, only finitely many vectors are majorized by a
+given one. -/
+theorem finite_setOf_majorizes {M : Type*} [AddCommGroup M] [LinearOrder M] [IsOrderedAddMonoid M]
+    [LocallyFiniteOrder M] (y : ι → M) : {x : ι → M | Majorizes x y}.Finite := by
+  classical
+  obtain ⟨c, hc⟩ := Finite.exists_le y
+  have hle {x : ι → M} (hx : Majorizes x y) (i : ι) : x i ≤ c := by
+    have h := weaklyMajorizes_iff_forall_sum_max_sub_le x y |>.mp hx.weaklyMajorizes c
+    rw [sum_eq_zero fun i _ ↦ max_eq_right (sub_nonpos.2 (hc i))] at h
+    exact sub_nonpos.1 ((le_max_left _ _).trans
+      ((single_le_sum (f := fun i ↦ max (x i - c) 0) (fun i _ ↦ le_max_right _ _)
+        (mem_univ i)).trans h))
+  refine (Set.finite_Icc (fun i : ι ↦ ∑ j, y j - ∑ _j ∈ univ.erase i, c) fun _ ↦ c).subset
+    fun x hx ↦ ⟨fun i ↦ ?_, hle hx⟩
+  rw [← hx.sum, ← add_sum_erase _ _ (mem_univ i), sub_le_iff_le_add]
+  gcongr
+  exact hle hx _
 
 /-- Two vectors majorize each other exactly when one is a permutation of the other. -/
 theorem majorizes_both_iff_exists_perm [IsOrderedCancelAddMonoid M] {x y : ι → M} :
