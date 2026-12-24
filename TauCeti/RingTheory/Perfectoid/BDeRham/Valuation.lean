@@ -38,10 +38,11 @@ injective (`algebraMap_bDeRhamPlus_injective`).
 
 For a `p`-adically complete valuation ring of an algebraically closed characteristic-zero field,
 Mathlib's `BDeRhamPlus` is a discrete valuation domain whose maximal ideal is the kernel of `θ`
-(`maximalIdeal_bDeRhamPlus_of_isAlgClosed`), and `BDeRham` is a field. In particular,
-this applies to the valuation ring of any complete algebraically closed field over `ℚ_p`.
-The residue
-map is obtained by extending the localized Fontaine map through its kernel-adic completion.
+(`maximalIdeal_bDeRhamPlus_of_isAlgClosed`), and `BDeRham` is a field, in which every generator of
+the kernel of `θ` is a unit (`isUnit_algebraMap_of_ker_fontaineThetaBDeRhamPlus_eq_span`).
+In particular, this applies to the valuation ring of any complete algebraically closed field over
+`ℚ_p`. The residue map is
+obtained by extending the localized Fontaine map through its kernel-adic completion.
 The argument uses a regular generator of the integral Fontaine kernel; no choice of
 cyclotomic roots is needed.
 
@@ -573,6 +574,19 @@ theorem maximalIdeal_bDeRhamPlus_of_isAlgClosed :
   rw [← ker_bDeRhamPlusResidue p C R]
   exact (IsLocalRing.eq_maximalIdeal
     (RingHom.ker_isMaximal_of_surjective _ (surjective_bDeRhamPlusResidue p C R))).symm
+
+variable {p C R} in
+/-- For a `p`-adically complete valuation subring `R` of an algebraically closed
+characteristic-zero field, a generator `t` of the kernel of `θ` on `BDeRhamPlus R p` becomes a unit
+in `BDeRham R p`. -/
+theorem isUnit_algebraMap_of_ker_fontaineThetaBDeRhamPlus_eq_span {t : BDeRhamPlus R p}
+    (htker : RingHom.ker (fontaineThetaBDeRhamPlus R p) = span {t}) :
+    IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p) t) := by
+  have : IsFractionRing (BDeRhamPlus R p) (BDeRham R p) := bDeRham_isFractionRing p C R
+  refine IsLocalization.map_units (BDeRham R p)
+    (⟨t, mem_nonZeroDivisors_of_ne_zero fun h ↦
+      IsDiscreteValuationRing.not_a_field (BDeRhamPlus R p) ?_⟩ : (BDeRhamPlus R p)⁰)
+  rw [maximalIdeal_bDeRhamPlus_of_isAlgClosed p C R, htker, h, span_singleton_eq_bot]
 
 end AlgebraicallyClosed
 

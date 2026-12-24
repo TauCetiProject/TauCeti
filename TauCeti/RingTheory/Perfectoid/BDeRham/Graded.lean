@@ -40,8 +40,6 @@ of `B_dR` is the Tate twist `ℂ_p(i)`. For instance the kernel `t B_dR⁺ ⧸ t
 
 ## Main results
 
-* `TauCeti.isUnit_algebraMap_of_ker_fontaineThetaBDeRhamPlus_eq_span`: a generator `t` of the
-  kernel of `θ` becomes a unit in `B_dR`.
 * `TauCeti.bDeRhamGrEquiv_smul`: the identification of the graded pieces is semilinear over `θ`.
 * `TauCeti.PadicComplexInt.ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamLogarithm`: `t = log [ε]`
   generates the kernel of `θ` on the de Rham plus ring of `ℂ_p`.
@@ -117,16 +115,6 @@ theorem bDeRhamPlusQuotientEquiv_mk
     (htker : RingHom.ker (fontaineThetaBDeRhamPlus R p) = span {t}) (b : B) :
     bDeRhamPlusQuotientEquiv htker (Ideal.Quotient.mk _ b) = bDeRhamPlusResidue p C R b :=
   (rfl)
-
-/-- A generator `t` of the kernel of `θ` becomes a unit in `B_dR`. -/
-theorem isUnit_algebraMap_of_ker_fontaineThetaBDeRhamPlus_eq_span
-    (htker : RingHom.ker (fontaineThetaBDeRhamPlus R p) = span {t}) :
-    IsUnit (algebraMap B (BDeRham R p) t) := by
-  have : IsFractionRing B (BDeRham R p) := bDeRham_isFractionRing p C R
-  refine IsLocalization.map_units (BDeRham R p)
-    (⟨t, mem_nonZeroDivisors_of_ne_zero fun h ↦ IsDiscreteValuationRing.not_a_field B ?_⟩ :
-      nonZeroDivisors B)
-  rw [maximalIdeal_bDeRhamPlus_of_isAlgClosed p C R, htker, h, span_singleton_eq_bot]
 
 variable (ht : IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p) t))
 
@@ -228,14 +216,11 @@ theorem ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamLogarithm :
     RingHom.ker (fontaineThetaBDeRhamPlus O p) =
       span {PreTilt.bDeRhamLogarithm ε hε.untilt_eq_one} := by
   rw [ker_fontaineThetaBDeRhamPlus_eq_span O p (ker_fontaineTheta_eq_span_xi hε)]
-  refine span_singleton_eq_span_singleton.mpr ?_
-  -- `[ε] - 1 = ξ φ⁻¹([ε] - 1)`, and `φ⁻¹([ε] - 1)` is a unit of `B_dR⁺`.
-  have hunit := PreTilt.isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu ε
-    (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
-    (maximalIdeal_bDeRhamPlus_of_isAlgClosed p ℂ_[p] O) hε.untilt_frobeniusEquiv_symm_ne_one
-  refine Associated.trans ?_ (PreTilt.associated_bDeRhamLogarithm_mu ε hε.untilt_eq_one).symm
-  rw [mu_eq_xi_mul_frobeniusEquiv_symm, map_mul]
-  exact associated_mul_unit_right _ _ hunit
+  exact span_singleton_eq_span_singleton.mpr
+    (PreTilt.associated_bDeRhamLogarithm_xi_of_untilt_ne_one ε hε.untilt_eq_one
+      (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
+      (maximalIdeal_bDeRhamPlus_of_isAlgClosed p ℂ_[p] O)
+      hε.untilt_frobeniusEquiv_symm_ne_one).symm
 
 include hε in
 /-- The de Rham logarithm of a primitive compatible system of `p`-power roots of unity becomes a

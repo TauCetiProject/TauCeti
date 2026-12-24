@@ -164,6 +164,22 @@ theorem isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu (ε : PreTilt R p) (hp : (p 
   exact fun h ↦ PreTilt.fontaineTheta_frobeniusEquiv_symm_mu_ne_zero ε hζ
     (hinj (by simpa only [map_zero] using h))
 
+/-- Let `R` be a domain with `p ≠ 0`, and let `B_dR⁺` be a local ring whose maximal ideal is the
+kernel of `θ` and which is complete for that kernel. If `ε` untilts to `1` and the sharp of
+`ε ^ (1 / p)` is not `1`, then `t = log [ε]` is associated to the image of `ξ`. -/
+theorem associated_bDeRhamLogarithm_xi_of_untilt_ne_one
+    [IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus R p)) (BDeRhamPlus R p)]
+    (ε : PreTilt R p) (h1 : ε.untilt = 1) (hp : (p : R) ≠ 0)
+    (hmax : IsLocalRing.maximalIdeal (BDeRhamPlus R p) =
+      RingHom.ker (fontaineThetaBDeRhamPlus R p))
+    (hζ : PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt R p) p).symm ε) ≠ 1) :
+    Associated (bDeRhamLogarithm ε h1) (toBDeRhamPlus R p (Perfectoid.xi p ε)) := by
+  -- `[ε] - 1 = ξ φ⁻¹([ε] - 1)`, and `φ⁻¹([ε] - 1)` is a unit of `B_dR⁺`.
+  refine (associated_bDeRhamLogarithm_mu ε h1).trans ?_
+  rw [mu_eq_xi_mul_frobeniusEquiv_symm, map_mul]
+  exact associated_mul_unit_left _ _
+    (isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu ε hp hmax hζ)
+
 end LocalRing
 
 section PerfectoidField
@@ -184,13 +200,10 @@ variable [CharZero C]
 /-- The logarithmic period is associated to the cyclotomic Fontaine-kernel generator. -/
 theorem associated_bDeRhamLogarithm_xi :
     Associated (bDeRhamLogarithm ε (untilt_eq_one_of_isPrimitiveRoot ε hε))
-      (toBDeRhamPlus (𝒪[C]) p ξ) := by
-  apply (associated_bDeRhamLogarithm_mu ε (untilt_eq_one_of_isPrimitiveRoot ε hε)).trans
-  rw [mu_eq_xi_mul_frobeniusEquiv_symm, map_mul]
-  exact (associated_mul_unit_right _ _
-    (isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu ε
-      (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) maximalIdeal_bDeRhamPlus_integer
-      (hε.ne_one (Fact.out : p.Prime).one_lt))).symm
+      (toBDeRhamPlus (𝒪[C]) p ξ) :=
+  associated_bDeRhamLogarithm_xi_of_untilt_ne_one ε (untilt_eq_one_of_isPrimitiveRoot ε hε)
+    (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) maximalIdeal_bDeRhamPlus_integer
+    (hε.ne_one (Fact.out : p.Prime).one_lt)
 
 /-- The logarithmic period generates Fontaine's kernel on the native plus ring. -/
 theorem ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamLogarithm :
