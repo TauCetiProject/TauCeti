@@ -23,6 +23,9 @@ This file supplements `Mathlib.CategoryTheory.ObjectProperty.ContainsZero`.
 * `CategoryTheory.ObjectProperty.prop_of_mem_or_isZero`: if `P` contains zero and is closed under
   isomorphisms, a family of objects lying in `P` on a finite set `s` and zero outside `s` lies in
   `P` everywhere.
+* `CategoryTheory.ObjectProperty.forall_prop_iff_of_isZero` and
+  `CategoryTheory.ObjectProperty.forall_prop_iff_of_isZero₂`: a family of objects which is zero
+  except at one index, or at two, lies in `P` exactly when the remaining objects do.
 -/
 
 public section
@@ -44,6 +47,24 @@ lemma prop_of_mem_or_isZero [P.ContainsZero] [P.IsClosedUnderIsomorphisms]
     P (X i) := by
   classical
   exact if hi : i ∈ s then hsP i hi else P.prop_of_isZero (hs i hi)
+
+/-- If `P` contains zero and is closed under isomorphisms, a family `X : ι → C` consisting of zero
+objects except at `i₀` and `i₁`, where it is isomorphic to `Y₀` and `Y₁`, lies in `P` exactly when
+`Y₀` and `Y₁` do. -/
+lemma forall_prop_iff_of_isZero₂ [P.ContainsZero] [P.IsClosedUnderIsomorphisms]
+    {ι : Type*} {X : ι → C} {i₀ i₁ : ι} {Y₀ Y₁ : C} (e₀ : X i₀ ≅ Y₀) (e₁ : X i₁ ≅ Y₁)
+    (h : ∀ i, i ≠ i₀ → i ≠ i₁ → IsZero (X i)) : (∀ i, P (X i)) ↔ P Y₀ ∧ P Y₁ := by
+  classical
+  rw [← P.prop_iff_of_iso e₀, ← P.prop_iff_of_iso e₁]
+  exact ⟨fun hX ↦ ⟨hX i₀, hX i₁⟩, fun hX ↦ P.prop_of_mem_or_isZero (s := {i₀, i₁})
+    (fun i hi ↦ by simp_all) (by simpa using hX)⟩
+
+/-- If `P` contains zero and is closed under isomorphisms, a family `X : ι → C` consisting of zero
+objects except at `i₀`, where it is isomorphic to `Y`, lies in `P` exactly when `Y` does. -/
+lemma forall_prop_iff_of_isZero [P.ContainsZero] [P.IsClosedUnderIsomorphisms]
+    {ι : Type*} {X : ι → C} {i₀ : ι} {Y : C} (e : X i₀ ≅ Y) (h : ∀ i, i ≠ i₀ → IsZero (X i)) :
+    (∀ i, P (X i)) ↔ P Y :=
+  (P.forall_prop_iff_of_isZero₂ e e fun i hi _ ↦ h i hi).trans and_self_iff
 
 /-- The objects of `P` are nonzero. This is `¬ P.ContainsZero`
 (`ObjectProperty.notIsZero_iff_not_containsZero`), stated as a class so that it can be an instance

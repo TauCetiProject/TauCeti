@@ -114,14 +114,13 @@ theorem map_mem_iInf_domainPow_of_intertwines (A : E →ₗ.[R] E) (B : F →ₗ
   (Submodule.mem_iInf _).mpr fun n =>
     map_mem_domainPow_of_intertwines A B T hD hT ((Submodule.mem_iInf _).mp hx n)
 
-/-- The intersection of all natural iterated domains is invariant under the original action. -/
+/-- The intersection of all natural iterated domains is invariant under `A`. -/
 theorem isInvariant_iInf_domainPow (A : E →ₗ.[R] E) :
     A.IsInvariant (⨅ n : ℕ, A.domainPow n) := by
   rw [isInvariant_iff]
   intro x hx
   exact (Submodule.mem_iInf _).mpr fun n =>
     apply_mem_domainPow (A := A) ((Submodule.mem_iInf _).mp hx (n + 1))
-
 end LinearPMap
 
 end

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Semisimple
 
 import Mathlib.FieldTheory.Finite.GaloisField
+import TauCeti.Algebra.Polynomial.Module.AEval
 
 /-!
 # Conjugacy of endomorphisms annihilated by an irreducible polynomial over finite fields
@@ -60,8 +61,8 @@ theorem exists_conj_lmul_eq_of_aeval_eq_zero {k L W : Type*} [Field k] [Field L]
   have : Module.Finite k (AdjoinRoot P) := (AdjoinRoot.powerBasis hP.ne_zero).finite
   have : Module.Finite k V := Module.Finite.equiv e₀
   have hfin : finrank k V = finrank k L := e₀.finrank_eq.symm.trans hdim
-  let _ : Module (AdjoinRoot P) V := IsTorsionBy.module (LinearMap.congr_fun h_aeval)
-  have : IsScalarTower k (AdjoinRoot P) V := IsTorsionBySet.isScalarTower _
+  let _ : Module (AdjoinRoot P) V := AEval'.adjoinRootModule h_aeval
+  have : IsScalarTower k (AdjoinRoot P) V := AEval'.isScalarTower_adjoinRoot h_aeval
   let φ : AdjoinRoot P →ₐ[k] L :=
     (FiniteField.nonempty_algHom_of_finrank_dvd (L := L)
       (hfin ▸ finrank_dvd_finrank_right k (AdjoinRoot P) V)).some
@@ -73,10 +74,7 @@ theorem exists_conj_lmul_eq_of_aeval_eq_zero {k L W : Type*} [Field k] [Field L]
   have : Module.Finite (AdjoinRoot P) V := Module.Finite.of_restrictScalars_finite k _ _
   have : Module.Finite (AdjoinRoot P) L := Module.Finite.of_restrictScalars_finite k _ _
   let t : V ≃ₗ[AdjoinRoot P] L := LinearEquiv.ofFinrankEq _ _ hdim_eq
-  have h_root_V (w : W) : AdjoinRoot.root P • e₀ w = e₀ (g w) := by
-    -- `AdjoinRoot.root P` is `Ideal.Quotient.mk (span {P}) X`, whose `IsTorsionBy.module`
-    -- action on `AEval' g` agrees with `X • e₀ w = e₀ (g w)`.
-    exact AEval'.X_smul_of g w
+  have h_root_V (w : W) : AdjoinRoot.root P • e₀ w = e₀ (g w) := AEval'.root_smul_of h_aeval w
   have h_root_L (x : L) : AdjoinRoot.root P • x = φ (AdjoinRoot.root P) * x := by
     simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra]
   refine ⟨(t.symm.restrictScalars k).trans e₀.symm, φ (AdjoinRoot.root P), LinearMap.ext fun w ↦ ?_⟩
