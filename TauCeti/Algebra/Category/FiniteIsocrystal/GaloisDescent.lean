@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Linearization
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.GaloisDescent.Equivalence
+import TauCeti.CategoryTheory.Equivalence.Trans
 
 /-!
 # Finite Galois descent of isocrystals
@@ -49,18 +50,6 @@ private theorem counitIso_inv_app_comp_functor_map_trans (X : A) :
     e.counitIso.inv.app (f.inverse.obj (f.functor.obj (e.functor.obj X))) ≫
         e.functor.map ((e.trans f).unitIso.inv.app X) =
       f.unitIso.inv.app (e.functor.obj X) := by
-  simp
-
-/-- The counit of a composite equivalence in terms of the two counits. -/
-private theorem trans_counitIso_hom_app (Z : C) :
-    (e.trans f).counitIso.hom.app Z =
-      f.functor.map (e.counitIso.hom.app (f.inverse.obj Z)) ≫ f.counitIso.hom.app Z := by
-  simp
-
-/-- The inverse counit of a composite equivalence in terms of the two inverse counits. -/
-private theorem trans_counitIso_inv_app (Z : C) :
-    (e.trans f).counitIso.inv.app Z =
-      f.counitIso.inv.app Z ≫ f.functor.map (e.counitIso.inv.app (f.inverse.obj Z)) := by
   simp
 
 end Trans
@@ -221,7 +210,7 @@ scalar extension of `linearizationGaloisDescentInverseIso`. -/
       (hτ := algAutCongr_smul_apply σ σ' h)]
   -- The right side is the underlying map of a composite of equivariant maps, where the functor
   -- acts on morphisms by `finiteGaloisDescentEquivalence_functor_map_hom`.
-  exact congrArg (·.hom.hom) (trans_counitIso_hom_app (linearizationEquivalence σ)
+  exact congrArg (·.hom.hom) (Equivalence.trans_counit_app (linearizationEquivalence σ)
     (differenceModuleGaloisDescentEquivalence σ σ' h) M)
 
 /-- The inverse of the counit of finite Galois descent of isocrystals is the inverse of the
@@ -236,7 +225,7 @@ comparison `L ⊗ Mᴳ ≅ M`, before the scalar extension of `linearizationGalo
     ← FrobeniusModuleCat.finiteGaloisDescentEquivalence_counitIso_inv_app_hom_hom
       (hτ := algAutCongr_smul_apply σ σ' h)]
   -- As for the counit: the right side is the underlying map of a composite of equivariant maps.
-  exact congrArg (·.hom.hom) (trans_counitIso_inv_app (linearizationEquivalence σ)
+  exact congrArg (·.hom.hom) (Equivalence.trans_counitInv_app (linearizationEquivalence σ)
     (differenceModuleGaloisDescentEquivalence σ σ' h) M)
 
 end TauCeti.FiniteIsocrystal
