@@ -280,13 +280,10 @@ theorem eq_generalizedInverse_of_reflexive [ContinuousSub F] {S : F →L[R] E}
   generalize_proofs _ hT hC hQ
   ext y
   -- `S` vanishes on the component of `y` in its kernel, and `S y` lies in `C = S.range`.
-  have hy : S (T.range.projectionL S.ker hQ.symm y) = S y := by
-    conv_rhs => rw [← Submodule.projectionL_add_projectionL_eq_self hQ.symm y]
-    rw [map_add, left_eq_add]
-    exact Submodule.projectionL_apply_mem hQ y
   rw [HasGeneralizedInverse.generalizedInverse_apply,
     HasGeneralizedInverse.coreEquiv_symm_apply hT hC hTS,
-    Submodule.coe_projectionOntoL_apply, Submodule.coe_projectionOntoL_apply, hy]
+    Submodule.coe_projectionOntoL_apply, Submodule.coe_projectionOntoL_apply,
+    S.apply_projectionL_ker hQ.symm]
   exact ((Submodule.projectionL_eq_self_iff hC.symm _).2
     (LinearMap.mem_range_self (S : F →ₗ[R] E) y)).symm
 
