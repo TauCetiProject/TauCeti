@@ -10,10 +10,11 @@ import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Geometry.Manifold.Algebra.LieGroup
 
 /-!
-# Lowering a function on disjoint open sets
+# Lowering a function on open sets
 
-Given pairwise disjoint sets `U i` and functions `g i`, the function `TauCeti.lowerOn U g f` is
-`f - g i` on `U i` and `f` outside the `U i`. When each `g i` is smooth on the open set `U i` and
+Given finitely many sets `U i` and functions `g i`, the function `TauCeti.lowerOn U g f` is
+`f - ∑ i, (U i).indicator (g i)`; when the `U i` are pairwise disjoint it equals `f - g i` on
+`U i`, and it equals `f` outside the `U i`. When each `g i` is smooth on the open set `U i` and
 vanishes on `U i` outside a closed set `K i ⊆ U i`, the lowered function is smooth and agrees
 with `f` near every point outside the `K i`.
 
