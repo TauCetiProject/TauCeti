@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Basic
 import TauCeti.Probability.Distributions.Gaussian.Transforms
+import TauCeti.Probability.Moments.IntegrableExpMul
 import TauCeti.Probability.Moments.SubExponential
 import TauCeti.Probability.Moments.SubGaussian.Vector
 
@@ -22,8 +23,8 @@ import TauCeti.Probability.Moments.SubGaussian.Vector
 
 We develop squared-variable exponential moment bounds for
 `ProbabilityTheory.HasSubgaussianMGF` (`integrable_exp_mul_sq`, `integral_exp_mul_sq_le`,
-`mgf_sq_sub_integral_le`), the fourth-moment bound `E X⁴ ≤ 32 √2 c²` they imply
-(`integral_pow_four_le`), complex directional sub-Gaussianity, and
+`integrable_exp_mul_add_sq`, `mgf_sq_sub_integral_le`), the fourth-moment bound
+`E X⁴ ≤ 32 √2 c²` they imply (`integral_pow_four_le`), complex directional sub-Gaussianity, and
 Gaussianization and decoupled bilinear MGF bounds for jointly sub-Gaussian vectors
 (`TauCeti.integral_exp_half_mul_sum_mulVec_sq_le`,
 `TauCeti.mgf_dotProduct_mulVec_prod_le`; Vershynin 2018, §2.5–2.7, §6.2; Rudelson–Vershynin 2013).
@@ -110,6 +111,21 @@ theorem integral_exp_mul_sq_le (h : HasSubgaussianMGF X c μ) {s : ℝ}
     ofReal_integral_eq_lintegral_ofReal (h.integrable_exp_mul_sq hs)
       (.of_forall fun _ ↦ (exp_pos _).le)]
   exact h.lintegral_ofReal_exp_mul_sq_le hs0 hs
+
+/-- For `c`-sub-Gaussian `X` and every shift `m`, `exp (s * (X + m) ^ 2)` is integrable whenever
+`2 * c * s < 1`, as for `X` itself (`ProbabilityTheory.HasSubgaussianMGF.integrable_exp_mul_sq`):
+for `ε > 0`, `s (x + m)² ≤ (s + ε) x² + s m² + ε⁻¹ (s m)²`, so the shift costs a constant factor
+and a slightly larger exponent. -/
+theorem integrable_exp_mul_add_sq (h : HasSubgaussianMGF X c μ) (m : ℝ) {s : ℝ}
+    (hs : 2 * (c : ℝ) * s < 1) :
+    Integrable (fun ω ↦ exp (s * (X ω + m) ^ 2)) μ := by
+  -- A slightly larger exponent `s + ε` with `2 c (s + ε) < 1` absorbs the cross term.
+  obtain ⟨ε, hε, hεs⟩ := exists_pos_mul_lt (sub_pos.mpr hs) (2 * (c : ℝ))
+  have hs' : 2 * (c : ℝ) * (s + ε) < 1 := by linarith
+  refine TauCeti.integrable_exp_of_ae_le_add
+    (((h.aemeasurable.add_const m).pow_const 2).const_mul s) (h.integrable_exp_mul_sq hs')
+    (s * m ^ 2 + ε⁻¹ * (s * m) ^ 2) (.of_forall fun ω ↦ ?_)
+  nlinarith [two_mul_le_add_mul_sq (a := X ω) (b := s * m) hε]
 
 /-- **Fourth moment of a sub-Gaussian variable.** For `c`-sub-Gaussian `X`,
 `E X⁴ ≤ 32 √2 c²`. -/

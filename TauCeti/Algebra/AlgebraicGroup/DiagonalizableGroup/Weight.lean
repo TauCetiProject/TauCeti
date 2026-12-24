@@ -58,7 +58,8 @@ specialization to the adjoint representation.
   the comodule, then every other weight submodule is zero.
 * `TauCeti.DiagonalizableGroup.eq_of_mem_weightSpace`: a nonzero vector has at most one weight.
 * `TauCeti.DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp`: pushing the characters forward
-  along `q : X →* Y` sums the weight submodules over the fibres of `q`.
+  along `q : X →* Y` sums the weight submodules over the fibres of `q`; for injective `q` it
+  preserves them (`TauCeti.DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp_of_injective`).
 * `TauCeti.DiagonalizableGroup.orthogonalIdempotents_convPrecomp_monoidCoeff`: the coefficient
   functionals of `R[X]`, pulled back along `π`, are orthogonal idempotents for convolution.
 * `TauCeti.DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff`: convolution by the
@@ -247,6 +248,15 @@ theorem weightSpace_mapDomainBialgHom_comp [Monoid X] {Y : Type*} [Monoid Y]
   exact Submodule.sum_mem _ fun x _ ↦ by
     rw [Comodule.weightDecomposition_apply]
     exact hcomp x
+
+/-- Pushing the characters forward along an injective homomorphism `q` preserves the weight
+submodules: the vectors of weight `q x` for `R[q] ∘ π` are the vectors of weight `x` for `π`. -/
+theorem weightSpace_mapDomainBialgHom_comp_of_injective [Monoid X] {Y : Type*} [Monoid Y]
+    (π : C →ₗc[R] MonoidAlgebra R X) {q : X →* Y} (hq : Function.Injective q) (x : X) :
+    weightSpace V ((MonoidAlgebra.mapDomainBialgHom R q).toCoalgHom.comp π) (q x) =
+      weightSpace V π x := by
+  rw [weightSpace_mapDomainBialgHom_comp, ← Set.image_singleton, Set.preimage_image_eq _ hq,
+    iSup_singleton]
 
 end Decomposition
 

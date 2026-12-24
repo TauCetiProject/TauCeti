@@ -135,8 +135,8 @@ theorem exists_seq_inclusionInDoubleDualWeak_eq_of_mem_closure {K : Set E}
       exact (N.restrictScalars ℝ).convex.mem_of_tendsto_weak hNclosed
         (fun n ↦ hJu (σ n)) hlim
     exact L.sub_mem hΦ hxN
-  have hψ : ψ = 0 := ψ.eq_zero_of_mem_topologicalClosure_iSup_of_norming hMmono
-    (by norm_num) (fun n ↦ ht (p n).1) (fun n ↦ hnorm (p n).1) hL hzero
+  have hψ : ψ = 0 := ψ.eq_zero_of_mem_topologicalClosure_iSup_of_norming hMmono.directed_le
+    (fun n ↦ ht (p n).1) (fun n ↦ hnorm (p n).1) hL hzero
   have hJ : NormedSpace.inclusionInDoubleDual 𝕜 E x = WeakDual.toStrongDual φ :=
     (sub_eq_zero.mp hψ).symm
   simpa only [NormedSpace.inclusionInDoubleDualWeak_apply, LinearEquiv.symm_apply_apply,
