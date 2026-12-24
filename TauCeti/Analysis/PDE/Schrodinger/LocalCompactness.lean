@@ -9,10 +9,9 @@ public import TauCeti.Analysis.Normed.Operator.LinearPMap.Relative.Compact
 public import TauCeti.Analysis.PDE.Schrodinger.BoundedPotential
 public import TauCeti.Analysis.PDE.Schrodinger.FreeHamiltonian.Resolvent
 public import TauCeti.MeasureTheory.Function.VanishesAtInfinity
-import Mathlib.Analysis.InnerProductSpace.Spectrum
+import Mathlib.Analysis.Real.Cardinality
 import TauCeti.Analysis.Fourier.L2Multiplier.HilbertSchmidt
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.RelativeCompact
-import TauCeti.Analysis.PDE.Schrodinger.FreeHamiltonian.SpectralType
+import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
 
 /-!
 # Local compactness for the free Hamiltonian
@@ -28,7 +27,8 @@ Fourier multiplier. For `c = 1` the resolvent is `(H₀ + 1)⁻¹`, where `H₀ 
 Hence multiplication by `V` is compact relative to the free Hamiltonian, in the sense of
 `LinearPMap.IsRelativelyCompact`, which does not refer to a point of the resolvent set. For a real
 potential the resolvents of `-Δ + V` and `-Δ` therefore differ by a compact operator at every
-nonreal point, the input of Weyl's theorem for the essential spectrum of `-Δ + V`.
+common point of their resolvent sets, in particular at every nonreal point. This is the input of
+Weyl's theorem for the essential spectrum of `-Δ + V`.
 
 The decay of `V` cannot be dropped: for `V = 1` the operator is the resolvent `(c - Δ)⁻¹`, which is
 not compact when `E` and `F` are nonzero.
@@ -53,7 +53,7 @@ public section
 
 noncomputable section
 
-open Filter MeasureTheory Module
+open Filter MeasureTheory
 open scoped ENNReal FourierTransform Topology
 
 namespace TauCeti
@@ -120,21 +120,22 @@ theorem isRelativelyCompact_maximalMultiplication_freeHamiltonian (hm : m ≠ 0)
     nlinarith [norm_nonneg (2 * m : ℂ), norm_nonneg (u : Lp F 2 (volume : Measure E)),
       norm_nonneg (freeHamiltonian F m u)]
 
-/-- **The resolvents of `-Δ + V` and `-Δ` differ by a compact operator** at every nonreal point,
-for an essentially bounded real potential `V` vanishing at infinity. -/
+/-- **The resolvents of `-Δ + V` and `-Δ` differ by a compact operator** at every common point of
+the resolvent sets, for an essentially bounded real potential `V` vanishing at infinity. Both
+operators are self-adjoint, so every nonreal `z` is such a point
+(`IsSelfAdjoint.mem_continuousResolventSet_of_im_ne_zero`). -/
 theorem isCompactOperator_resolvent_schrodingerOperator_sub {V : E → ℝ} (hV : MemLp V ∞ volume)
-    (hV₀ : VanishesAtInfinity V volume) {z : ℂ} (hz : z.im ≠ 0) :
+    (hV₀ : VanishesAtInfinity V volume) {z : ℂ}
+    (hz : z ∈ (freeHamiltonian (E := E) F (1 / 2)).continuousResolventSet)
+    (hz' : z ∈ (schrodingerOperator F V).continuousResolventSet) :
     IsCompactOperator
       ((schrodingerOperator F V).resolvent z -
         (freeHamiltonian (E := E) F (1 / 2)).resolvent z) := by
   have hV₀' : VanishesAtInfinity (fun x ↦ (V x : ℂ)) volume :=
     hV₀.mono (.of_forall fun x ↦ (Complex.norm_real _).le)
-  have hsymm := (Lp.isSelfAdjoint_maximalMultiplication (E := F) hV.ofReal.aestronglyMeasurable
-    (.of_forall fun x ↦ Complex.conj_ofReal _)).isFormalAdjoint
-  rw [schrodingerOperator_def]
-  exact (isSelfAdjoint_freeHamiltonian (1 / 2)
-    ).isCompactOperator_resolvent_add_sub_of_isRelativelyCompact hsymm
-      (isRelativelyCompact_maximalMultiplication_freeHamiltonian one_half_pos.ne' hV.ofReal hV₀') hz
+  rw [schrodingerOperator_def] at hz' ⊢
+  exact (isRelativelyCompact_maximalMultiplication_freeHamiltonian one_half_pos.ne' hV.ofReal
+    hV₀').isCompactOperator_resolvent_add_sub hz hz'
 
 end Compact
 
@@ -145,34 +146,17 @@ that `V` vanishes at infinity cannot be dropped from
 theorem not_isCompactOperator_laplacianResolventCLM [Nontrivial E] [Nontrivial F] (hc : 0 < c) :
     ¬ IsCompactOperator (Lp.laplacianResolventCLM (E := E) F hc) := by
   intro hK
-  have hsymm := (Lp.isSelfAdjoint_laplacianResolventCLM (E := E) (F := F) hc).isSymmetric
-  -- An eigenvector of the resolvent would be one of the free Hamiltonian, which has none.
-  have hbot (z : ℂ) :
-      End.eigenspace (Lp.laplacianResolventCLM (E := E) F hc).toLinearMap z = ⊥ := by
-    refine (Submodule.eq_bot_iff _).2 fun u hu ↦ ?_
-    by_contra hu₀
-    obtain ⟨t, rfl⟩ := Complex.conj_eq_iff_real.1
-      (hsymm.conj_eigenvalue_eq_self (End.hasEigenvalue_of_hasEigenvector ⟨hu, hu₀⟩))
-    rw [End.mem_eigenspace_iff, ContinuousLinearMap.coe_coe] at hu
-    have ht : (t : ℂ) ≠ 0 := fun ht ↦ hu₀ <| Lp.laplacianResolventCLM_injective hc <| by
-      rw [hu, ht, zero_smul, map_zero]
-    have hgraph := (freeHamiltonian F (1 / 2)).graph.smul_mem (t : ℂ)⁻¹
-      (laplacianResolventCLM_mem_graph_freeHamiltonian (by norm_num) hc u)
-    obtain ⟨w, hw, hAw⟩ := (LinearPMap.mem_graph_iff _).1 hgraph
-    simp only [hu, Prod.smul_fst, Prod.smul_snd, inv_smul_smul₀ ht] at hw hAw
-    have hpp := (isSelfAdjoint_freeHamiltonian (E := E) (F := F) (1 / 2)
-      ).mem_ppSubspace_of_apply_eq_smul w (r := t⁻¹ - c) (by
-        rw [hAw, hw]
-        push_cast
-        rw [mul_one_div_cancel two_ne_zero, inv_one, one_smul, smul_sub, smul_smul, smul_smul,
-          mul_assoc, mul_left_comm, inv_mul_cancel₀ ht, mul_one, sub_smul])
-    rw [ppSubspace_spectralPVM_freeHamiltonian_eq_bot (by norm_num), Submodule.mem_bot, hw] at hpp
-    exact hu₀ hpp
-  have h := ContinuousLinearMap.orthogonalComplement_iSup_eigenspaces_eq_bot hK hsymm
-  have : Nontrivial (Lp F 2 (volume : Measure E)) :=
-    (nontrivial_Lp_iff ENNReal.ofNat_ne_top).2 ⟨‹_›, _, measurableSet_ball,
-      (Metric.measure_ball_pos _ (0 : E) one_pos).ne', measure_ball_lt_top.ne⟩
-  simp only [hbot, iSup_bot, Submodule.bot_orthogonal_eq_top] at h
-  exact top_ne_bot h
+  -- `(c - Δ)⁻¹` is the resolvent of `-Δ` at `-c` up to sign, and the spectrum `[0, ∞)` of `-Δ` is
+  -- uncountable.
+  obtain ⟨c, rfl⟩ : ∃ c', c = 2 * (1 / 2) * c' := ⟨c, by ring⟩
+  have h := isResolventAt_freeHamiltonian (E := E) (F := F) one_half_pos (c := c) (by linarith)
+  have hcount := (LinearPMap.HasCompactResolvent.of_isCompactOperator_resolvent
+    h.mem_continuousResolventSet <| by
+      rw [LinearPMap.resolvent_eq_of_isResolventAt h, FunLike.coe_smul]
+      exact hK.smul _).countable_spectrum
+  rw [spectrum_freeHamiltonian one_half_pos] at hcount
+  exact zero_lt_one.not_ge (Cardinal.Real.Ioo_countable_iff.1
+    ((Set.countable_of_injective_of_countable_image Complex.ofReal_injective.injOn hcount).mono
+      fun _ hx ↦ hx.1.le))
 
 end TauCeti

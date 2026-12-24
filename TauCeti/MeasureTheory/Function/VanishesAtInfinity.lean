@@ -144,8 +144,11 @@ end Bornology
 
 section Normed
 
-variable {E F : Type*} [SeminormedAddCommGroup E] [MeasurableSpace E] [NormedAddCommGroup F]
-  {f : E → F} {μ : Measure E}
+variable {E F : Type*} [SeminormedAddCommGroup E] [MeasurableSpace E] {μ : Measure E}
+
+section Seminormed
+
+variable [SeminormedAddCommGroup F] {f : E → F}
 
 /-- **Vanishing at infinity in terms of balls**: for every `ε > 0` there is an `R` with `‖f‖ ≤ ε`
 almost everywhere outside the ball of radius `R`. -/
@@ -179,6 +182,10 @@ theorem _root_.Continuous.vanishesAtInfinity_iff_tendsto [μ.IsOpenPosMeasure] (
   filter_upwards [tendsto_norm_cobounded_atTop.eventually_gt_atTop R] with x hx
   refine lt_of_le_of_lt (not_lt.1 fun h ↦ ?_) (half_lt_self hε)
   exact (hempty ▸ (⟨hx, h⟩ : x ∈ {x | R < ‖x‖ ∧ ε / 2 < ‖f x‖}) : x ∈ (∅ : Set E))
+
+end Seminormed
+
+variable [NormedAddCommGroup F]
 
 /-- **The truncations of an `L^∞` class vanishing at infinity to balls converge to it in `L^∞`.** -/
 theorem VanishesAtInfinity.tendsto_toLp_indicator_closedBall [OpensMeasurableSpace E]

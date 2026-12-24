@@ -36,7 +36,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory
-open scoped FourierTransform
+open scoped SchwartzMap
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
@@ -48,23 +48,15 @@ theorem laplacianResolventCLM_smul_add_smul_freeHamiltonian (hm : m ≠ 0) (hc :
     (u : (freeHamiltonian (E := E) F m).domain) :
     Lp.laplacianResolventCLM F hc
       ((c : ℂ) • (u : Lp F 2 (volume : Measure E)) + (2 * m : ℂ) • freeHamiltonian F m u) = u := by
-  refine (Lp.fourierTransformₗᵢ E F).injective (Lp.ext ?_)
-  rw [Lp.fourierTransformₗᵢ_apply, Lp.fourierTransformₗᵢ_apply]
-  refine (Lp.coeFn_fourier_laplacianResolventCLM hc _).trans ?_
-  rw [FourierTransform.fourier_add, FourierTransform.fourier_smul, FourierTransform.fourier_smul]
-  filter_upwards [Lp.coeFn_add ((c : ℂ) • 𝓕 (u : Lp F 2 (volume : Measure E)))
-      ((2 * m : ℂ) • 𝓕 (freeHamiltonian F m u)),
-    Lp.coeFn_smul (c : ℂ) (𝓕 (u : Lp F 2 (volume : Measure E))),
-    Lp.coeFn_smul (2 * m : ℂ) (𝓕 (freeHamiltonian F m u)),
-    coeFn_fourier_freeHamiltonian u] with ξ h₁ h₂ h₃ h₄
-  rw [h₁, Pi.add_apply, h₂, h₃, Pi.smul_apply, Pi.smul_apply, h₄, smul_smul, ← add_smul, smul_smul]
-  have hm' : (m : ℂ) ≠ 0 := by exact_mod_cast hm
-  have hne : (c + 4 * Real.pi ^ 2 * ‖ξ‖ ^ 2 : ℂ) ≠ 0 := by
-    exact_mod_cast (by positivity : (0 : ℝ) < c + 4 * Real.pi ^ 2 * ‖ξ‖ ^ 2).ne'
-  rw [laplacianResolventSymbol_apply]
-  convert one_smul ℂ _
-  push_cast
-  field_simp
+  apply Lp.toTemperedDistribution_injective
+  beta_reduce
+  rw [← Lp.laplacianResolvent_toTemperedDistribution_eq hc]
+  convert TemperedDistribution.laplacianResolvent_neg_laplacian_add_smul hc
+    ((u : Lp F 2 (volume : Measure E)) : 𝓢'(E, F)) using 2
+  rw [laplacian_toTemperedDistribution_eq_freeHamiltonian hm u, Lp.toTemperedDistribution_add,
+    Lp.toTemperedDistribution_smul, Lp.toTemperedDistribution_smul,
+    Lp.toTemperedDistribution_smul, Complex.coe_smul]
+  module
 
 /-- The resolvent `(c - Δ)⁻¹` maps `L²` into the domain of `H₀ = -Δ / (2m)`, with
 `2m H₀ (c - Δ)⁻¹ = 1 - c (c - Δ)⁻¹`. -/
@@ -92,9 +84,8 @@ theorem isResolventAt_freeHamiltonian (hm : 0 < m) (hc : 0 < c) :
     rw [Prod.smul_mk, neg_smul, neg_smul, smul_inv_smul₀ hm', neg_sub] at h
     rw [FunLike.coe_smul, Pi.smul_apply, neg_smul]
     convert h using 2
-    rw [smul_neg, neg_smul, neg_neg, smul_smul]
     push_cast
-    rw [mul_comm (c : ℂ)]
+    module
   · obtain ⟨u, hu, hAu⟩ := (LinearPMap.mem_graph_iff _).1 hp
     have h := laplacianResolventCLM_smul_add_smul_freeHamiltonian hm.ne'
       (by positivity : 0 < 2 * m * c) u
@@ -102,8 +93,8 @@ theorem isResolventAt_freeHamiltonian (hm : 0 < m) (hc : 0 < c) :
     refine Eq.trans ?_ h
     rw [FunLike.coe_smul, Pi.smul_apply, ← map_smul]
     congr 1
-    simp only [smul_sub, smul_smul, Complex.ofReal_mul, Complex.ofReal_ofNat, neg_mul_neg]
-    rw [neg_smul, sub_neg_eq_add]
+    push_cast
+    module
 
 /-- **The resolvent `(H₀ + 1)⁻¹` of `H₀ = -Δ`** is `(1 - Δ)⁻¹`; the resolvent of a partial linear
 map `A` at `z` is `(z - A)⁻¹`, whence the sign. -/

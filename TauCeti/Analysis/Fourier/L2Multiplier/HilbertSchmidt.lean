@@ -16,6 +16,7 @@ import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Map
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Columns
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.HilbertAdjoint
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
@@ -148,17 +149,13 @@ theorem hilbertSchmidtEnergy_multiplicationOperator_comp_fourierMultiplierCLM
   have := FiniteDimensional.proper ℂ F
   have : Fact ((2 : ℝ≥0∞) ≠ ∞) := ⟨ENNReal.ofNat_ne_top⟩
   have : Countable ι := b.orthonormal.countable_of_separableSpace
-  have hsq (f : Lp F 2 (volume : Measure E)) : ‖f‖ₑ ^ 2 = ∫⁻ x, ‖f x‖ₑ ^ 2 := by
-    simpa [Lp.eNorm_def] using
-      eLpNorm_nnreal_pow_eq_lintegral (p := 2) two_ne_zero (Lp.aestronglyMeasurable f)
-  have hsqV : eLpNorm V 2 volume ^ 2 = ∫⁻ x, ‖V x‖ₑ ^ 2 := by
-    simpa using eLpNorm_nnreal_pow_eq_lintegral (p := 2) two_ne_zero (Lp.aestronglyMeasurable V)
   calc (multiplicationOperator (E := F) (p := 2) V ∘L
         fourierMultiplierCLM F m).hilbertSchmidtEnergy b
       = ∑' i, ∫⁻ x, ‖V x‖ₑ ^ 2 * ‖fourierMultiplierCLM F m (b i) x‖ₑ ^ 2 := by
         rw [hilbertSchmidtEnergy_def]
         refine tsum_congr fun i ↦ ?_
-        rw [hsq, ContinuousLinearMap.comp_apply]
+        rw [ContinuousLinearMap.comp_apply, Lp.eNorm_def,
+          TauCeti.eLpNorm_two_sq_eq_lintegral (Lp.aestronglyMeasurable _)]
         refine lintegral_congr_ae ?_
         filter_upwards [multiplicationOperator_ae V (fourierMultiplierCLM F m (b i))] with x hx
         rw [hx, eNorm_smul, mul_pow]
@@ -173,7 +170,7 @@ theorem hilbertSchmidtEnergy_multiplicationOperator_comp_fourierMultiplierCLM
         rw [ENNReal.tsum_mul_left, hx]
     _ = finrank ℂ F * (eLpNorm V 2 volume ^ 2 * eLpNorm m 2 volume ^ 2) := by
         rw [lintegral_mul_const'' _ ((Lp.aestronglyMeasurable V).eNorm.pow_const 2),
-          ← hsqV]
+          ← TauCeti.eLpNorm_two_sq_eq_lintegral (Lp.aestronglyMeasurable V)]
         ring
 
 /-- For square-integrable `V` and `m` the operator `M_V T_m` is Hilbert–Schmidt, hence compact. -/
