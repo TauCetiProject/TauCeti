@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Poly
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Evaluation
-public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.RCLike.Basic
 import TauCeti.Analysis.Matrix.Determinant.FixedColumns
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.ShortEvaluation
 
@@ -63,26 +63,26 @@ bound.** Let `μ` have one column, of height `h ≤ n`, `Z` a matrix of fixed co
 determinant of `((0; X) | Z)`, with `X` the first `h` columns of an `N × n` matrix `x` and the
 columns ordered by `e`, is the Gram polynomial of a vector `ξ` whose squared norm for the
 invariant form is at most the product of the squared column norms of `Z`. -/
-theorem exists_eval_gramPoly_eq_det_and_le {b c : Type*}
+theorem exists_eval_gramPoly_eq_det_and_le {𝕜 : Type*} [RCLike 𝕜] {b c : Type*}
     [Fintype b] [DecidableEq b] [Fintype c] (hμ : μ.colLen 0 ≤ n) (hrow : μ.rowLen 0 = 1)
-    (e : b ⊕ Fin N ≃ Fin (μ.colLen 0) ⊕ c) (Z : Matrix (b ⊕ Fin N) c ℂ) :
-    ∃ ξ : BoundedSSYT N μ → ℂ,
-      (∀ x : Matrix (Fin N) (Fin n) ℂ, eval (fun p ↦ x p.1 p.2) (gramPoly ℂ N μ hμ ξ) =
+    (e : b ⊕ Fin N ≃ Fin (μ.colLen 0) ⊕ c) (Z : Matrix (b ⊕ Fin N) c 𝕜) :
+    ∃ ξ : BoundedSSYT N μ → 𝕜,
+      (∀ x : Matrix (Fin N) (Fin n) 𝕜, eval (fun p ↦ x p.1 p.2) (gramPoly 𝕜 N μ hμ ξ) =
         ((fromCols (fromRows 0 (x.submatrix id (Fin.castLE hμ))) Z).submatrix id e).det) ∧
-      (star ξ ⬝ᵥ gramMatrix ℂ N μ *ᵥ ξ).re ≤ ∏ j, ∑ i, ‖Z i j‖ ^ 2 := by
+      RCLike.re (star ξ ⬝ᵥ gramMatrix 𝕜 N μ *ᵥ ξ) ≤ ∏ j, ∑ i, ‖Z i j‖ ^ 2 := by
   obtain ⟨d, A, hA, hdet, hd⟩ :=
     exists_det_fromCols_fromRows_zero_submatrix_eq_mul_det_and_norm_sq_le e Z
   -- The rows of `A`, padded by zero to `n` columns, give the evaluation vector.
-  let y : Matrix (Fin N) (Fin n) ℂ := fun u k ↦
+  let y : Matrix (Fin N) (Fin n) 𝕜 := fun u k ↦
     if hk : (k : ℕ) < μ.colLen 0 then A ⟨k, hk⟩ u else 0
-  have hy (x : Matrix (Fin N) (Fin n) ℂ) :
+  have hy (x : Matrix (Fin N) (Fin n) 𝕜) :
       (yᵀ * x).submatrix (Fin.castLE hμ) (Fin.castLE hμ) = A * x.submatrix id (Fin.castLE hμ) := by
     ext i k
     rw [submatrix_apply, Matrix.mul_apply, Matrix.mul_apply]
     refine Finset.sum_congr rfl fun u _ ↦ ?_
     rw [transpose_apply]
     simp [y, i.isLt]
-  have hconj : (y.map (starRingEnd ℂ)).submatrix id (Fin.castLE hμ) = Aᴴ := by
+  have hconj : (y.map (starRingEnd 𝕜)).submatrix id (Fin.castLE hμ) = Aᴴ := by
     ext u k
     rw [submatrix_apply, Matrix.map_apply, conjTranspose_apply]
     simp [y, k.isLt]
@@ -93,8 +93,9 @@ theorem exists_eval_gramPoly_eq_det_and_le {b c : Type*}
       star_evalVector_dotProduct_gramMatrix_mulVec_eq_weylKernel,
       weylKernel_of_rowLen_zero_eq_one hμ hrow, hy,
       hconj, smul_eq_mul, smul_eq_mul, ← mul_assoc]
-    have h_norm : star d * d = (Complex.normSq d : ℂ) := (Complex.normSq_eq_conj_mul_self).symm
-    rw [h_norm, Complex.re_ofReal_mul, Complex.normSq_eq_norm_sq]
+    have h_norm : star d * d = ((‖d‖ ^ 2 : ℝ) : 𝕜) := by
+      rw [RCLike.star_def, RCLike.conj_mul, RCLike.ofReal_pow]
+    rw [h_norm, RCLike.re_ofReal_mul]
     exact (mul_le_of_le_one_right (by positivity) hA).trans hd
 
 end TauCeti.DualWeylModule

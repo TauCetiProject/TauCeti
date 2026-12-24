@@ -33,10 +33,10 @@ stacked over fixed rows.
   `det (X | Z) = γ * det (Y * X)` for every `X`.
 * `Matrix.exists_det_fromRows_submatrix_eq_mul_det`: the version for a matrix stacked over fixed
   rows, with columns selected by any map.
-* `Matrix.det_fromRows_fromCols_submatrix_eq_det_fromCols_fromRows_zero`: unit rows stacked over
-  `(x | z)` clear the columns of `x` under their units, so the determinant is that of `x` cut to
-  its first columns, with zero rows under the unit rows, next to fixed columns. The columns are
-  regrouped by `Matrix.colSplitEquiv`.
+* `Matrix.det_fromRows_fromCols_submatrix_eq_det_fromCols_fromRows_zero`: unit rows `M` stacked
+  over `(x | z)` clear the columns of `x` under their units, so the determinant is that of
+  `((0; x') | (M'; (0 | z)))`, where `x'` is the first `h` columns of `x` and `M'` is `M` without
+  its first `h` columns. The columns are regrouped by `Matrix.colSplitEquiv`.
 
 ## References
 
@@ -174,7 +174,7 @@ variable [Fintype n'] [DecidableEq n']
 first `p` columns, the indicator of the column `h + a`, and which vanishes on `K` in the rows with
 `h + a < p`. If `h ≤ p ≤ h + q`, the determinant of `M` stacked over `(x | z)`, with columns
 matched by `e`, is that of the matrix with the first `h` columns of `x` in its first `h` columns
-(and `0` in the rows of `M`), and the columns of `M` and of `(0 | z)` after them. -/
+(and `0` in the rows of `M`), and the remaining columns of `M` and of `(0 | z)` after them. -/
 theorem det_fromRows_fromCols_submatrix_eq_det_fromCols_fromRows_zero (hhp : h ≤ p)
     (hp : p ≤ h + q) (M : Matrix (Fin q) (Fin p ⊕ K) R)
     (hcol : ∀ (a : Fin q) (s : Fin p), M a (.inl s) = if (s : ℕ) = h + a then 1 else 0)
