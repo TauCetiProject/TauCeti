@@ -231,22 +231,8 @@ theorem isUnit_diagonalCLM_iff {ϖ : R} (hϖ : TauCeti.Huber.IsPseudoUniformizer
   rintro ⟨u, hu⟩
   -- the inverse family is the diagonal of the matrix of the inverse operator
   let v : C₀(I, R) →L[R] C₀(I, R) := ↑u⁻¹
-  -- by continuity, `v` maps every `single i (ϖ ^ n)` into the unit ball for a suitable `n`
-  obtain ⟨δ, hδ, hv⟩ := Metric.continuousAt_iff.1 (v.continuous.continuousAt (x := 0)) 1 one_pos
-  obtain ⟨n, hn⟩ := (NormedAddGroup.tendsto_nhds_zero.1 hϖ.isTopologicallyNilpotent δ hδ).exists
-  obtain ⟨w, hw⟩ := hϖ.isUnit.pow n
-  have hbound (i : I) : ‖v.matrixCoeff i i‖ ≤ ‖(↑w⁻¹ : R)‖ := by
-    have hsmall : ‖v (single i (w : R))‖ < 1 := by
-      simpa using @hv (single i (w : R)) (by simpa [hw] using hn)
-    have h : v (single i (w : R)) i = w * v.matrixCoeff i i := by
-      rw [← smul_single_one i (w : R), map_smul]
-      simp [ContinuousLinearMap.matrixCoeff_apply]
-    calc ‖v.matrixCoeff i i‖ = ‖↑w⁻¹ * v (single i (w : R)) i‖ := by
-          rw [h, Units.inv_mul_cancel_left]
-      _ ≤ ‖(↑w⁻¹ : R)‖ * 1 :=
-        norm_mul_le_of_le le_rfl ((norm_coe_le_norm _ i).trans hsmall.le)
-      _ = ‖(↑w⁻¹ : R)‖ := mul_one _
-  let e : I →ᵇ R := .ofNormedAddCommGroupDiscrete (fun i ↦ v.matrixCoeff i i) ‖(↑w⁻¹ : R)‖ hbound
+  obtain ⟨C, hC⟩ := v.exists_forall_norm_matrixCoeff_le hϖ
+  let e : I →ᵇ R := .ofNormedAddCommGroupDiscrete (fun i ↦ v.matrixCoeff i i) C fun i ↦ hC i i
   have h₁ (i : I) : d i * v.matrixCoeff i i = 1 := by
     have h : v (diagonalCLM d (single i 1)) = single i 1 := by
       rw [← hu]

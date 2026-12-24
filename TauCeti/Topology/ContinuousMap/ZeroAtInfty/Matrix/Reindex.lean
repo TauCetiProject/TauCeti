@@ -25,8 +25,7 @@ normed ring an operator is determined by its matrix.
 
 ## Main results
 
-* `ContinuousLinearMap.matrixCoeff_congrLeft`, `ContinuousLinearMap.matrixCoeff_congrLeft_apply`:
-  the matrix of a reindexing isometry.
+* `ContinuousLinearMap.matrixCoeff_congrLeft`: the matrix of a reindexing isometry.
 * `ContinuousLinearMap.matrixCoeff_congrLeft_symm`: the matrix of the inverse is the transpose.
 * `ContinuousLinearMap.matrixCoeff_congrLeft_comp`,
   `ContinuousLinearMap.matrixCoeff_comp_congrLeft`: reindexing the output permutes the rows, and
@@ -67,19 +66,14 @@ theorem matrixCoeff_comp_congrLeft [DiscreteTopology K] [DecidableEq K] (e : K �
   simp [matrixCoeff_apply]
 
 /-- **The matrix of a reindexing isometry**: reindexing along `e : J ≃ₜ I` has the matrix of the
-inverse bijection `e.symm : I ≃ J`, because rows are indexed by output coordinates. -/
+inverse bijection `e.symm : I ≃ J`, because rows are indexed by output coordinates. Thus it has
+the entry `1` at the positions `(e j, j)` and zeros elsewhere. -/
+@[simp]
 theorem matrixCoeff_congrLeft (e : J ≃ₜ I) :
     (congrLeft R R e : C₀(J, R) →L[R] C₀(I, R)).matrixCoeff =
       e.symm.toEquiv.toPEquiv.toMatrix := by
   ext i j
   simp [matrixCoeff_apply, Pi.single_apply]
-
-/-- The matrix of the reindexing isometry along `e` has the entry `1` at the positions `(e j, j)`
-and zeros elsewhere. -/
-@[simp]
-theorem matrixCoeff_congrLeft_apply [DecidableEq I] (e : J ≃ₜ I) (i : I) (j : J) :
-    (congrLeft R R e : C₀(J, R) →L[R] C₀(I, R)).matrixCoeff i j = if i = e j then 1 else 0 := by
-  simp [matrixCoeff_apply, Pi.single_apply, e.symm_apply_eq]
 
 /-- The matrix of the inverse of a reindexing isometry is the transposed matrix. -/
 theorem matrixCoeff_congrLeft_symm [DiscreteTopology I] [DecidableEq I] (e : J ≃ₜ I) :

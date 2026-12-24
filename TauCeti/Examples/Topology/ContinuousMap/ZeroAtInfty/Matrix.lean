@@ -43,9 +43,11 @@ example : congrLeft R R (finRotate 3).toHomeomorphOfDiscrete (single 0 1) = sing
 theorem matrixCoeff_congrLeft_finRotate_three :
     (congrLeft R R (finRotate 3).toHomeomorphOfDiscrete :
       C₀(Fin 3, R) →L[R] C₀(Fin 3, R)).matrixCoeff = !![0, 0, 1; 1, 0, 0; 0, 1, 0] := by
+  rw [ContinuousLinearMap.matrixCoeff_congrLeft]
   ext i j
-  rw [ContinuousLinearMap.matrixCoeff_congrLeft_apply]
-  fin_cases i <;> fin_cases j <;> simp [Equiv.toHomeomorphOfDiscrete]
+  fin_cases i <;> fin_cases j <;>
+    simp [Equiv.toHomeomorphOfDiscrete, PEquiv.toMatrix_apply, Fin.ext_iff,
+      Fin.val_neg]
 
 /-- The inverse reindexing has the transposed matrix. -/
 example : ((congrLeft R R (finRotate 3).toHomeomorphOfDiscrete).symm :
