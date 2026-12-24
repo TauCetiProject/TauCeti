@@ -203,6 +203,7 @@ theorem restrictScalars_kerPeriodMatrixGroupMapArtinHom
 
 /-- **The relative action is the multiplication-matrix action**: on `K_(N')`, the automorphism
 `kerPeriodMatrixGroupMapArtinHom e h M` over `K_(N)` is `periodMatrixArtinHom e N' M`. -/
+@[simp]
 theorem kerPeriodMatrixGroupMapArtinHom_apply
     [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K N'))]
     [IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K N'))]
