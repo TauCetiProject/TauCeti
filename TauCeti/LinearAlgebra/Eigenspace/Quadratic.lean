@@ -8,8 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 -- Proof-only: kernels of coprime polynomials in an endomorphism.
 import Mathlib.Algebra.Polynomial.RingDivision
-import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.Tactic.Module
+import TauCeti.LinearAlgebra.End.Aeval
 
 /-!
 # Endomorphisms annihilated by a split quadratic
@@ -130,8 +130,6 @@ theorem isCompl_eigenspace_of_sub_smul_one_mul_eq_zero (h : (f - ρ₁ • 1) * 
   have haeval (ρ : R) : Polynomial.aeval f (Polynomial.X - Polynomial.C ρ) = f - ρ • 1 := by
     simp [Algebra.algebraMap_eq_smul_one]
   rw [eigenspace_def, eigenspace_def, ← haeval, ← haeval]
-  refine ⟨Polynomial.disjoint_ker_aeval_of_isCoprime f hc, codisjoint_iff.mpr ?_⟩
-  rw [Polynomial.sup_ker_aeval_eq_ker_aeval_mul_of_coprime f hc, map_mul, haeval, haeval, h,
-    LinearMap.ker_zero]
+  exact isCompl_ker_aeval_of_isCoprime hc (by rw [map_mul, haeval, haeval, h])
 
 end Module.End

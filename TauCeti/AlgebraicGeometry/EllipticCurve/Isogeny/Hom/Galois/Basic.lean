@@ -58,7 +58,7 @@ variable {F K : Type*} [Field F] [Field K] [Algebra F K]
 
 section Transport
 
-variable {V₁ V₂ V₃ V₁' V₂' V₃' : WeierstrassCurve.Affine K}
+variable {V₁ V₂ V₁' V₂' : WeierstrassCurve.Affine K}
 
 /-- Zero morphisms between equal pairs of curves are heterogeneously equal. -/
 private theorem heq_zero (e₁ : V₁ = V₁') (e₂ : V₂ = V₂') :
@@ -78,15 +78,6 @@ private theorem degree_eq_of_heq (e₁ : V₁ = V₁') (e₂ : V₂ = V₂') {f 
     {f' : Hom V₁' V₂'} (h : HEq f f') : f.degree = f'.degree := by
   subst e₁ e₂
   cases eq_of_heq h
-  rfl
-
-/-- Heterogeneously equal morphisms have heterogeneously equal composites. -/
-private theorem heq_comp (e₁ : V₁ = V₁') (e₂ : V₂ = V₂') (e₃ : V₃ = V₃') {f : Hom V₁ V₂}
-    {f' : Hom V₁' V₂'} {g : Hom V₂ V₃} {g' : Hom V₂' V₃'} (hf : HEq f f') (hg : HEq g g') :
-    HEq (g.comp f) (g'.comp f') := by
-  subst e₁ e₂ e₃
-  cases eq_of_heq hf
-  cases eq_of_heq hg
   rfl
 
 /-- Heterogeneously equal morphisms have heterogeneously equal sums. -/

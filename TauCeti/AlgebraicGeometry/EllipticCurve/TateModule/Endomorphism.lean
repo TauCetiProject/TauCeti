@@ -16,9 +16,9 @@ map `T_ℓ f : T_ℓ W₁ → T_ℓ W₂` of Tate modules, applying `f` to every
 construction is additive and functorial, so the endomorphism ring of `W` acts on `T_ℓ W` through
 the ring homomorphism `TauCeti.Isogeny.Hom.tateModuleRepresentation`.
 
-For a curve `W` over `F` and an extension `K / F`, the endomorphisms of `W⁄K` need not commute
-with the Galois action on `T_ℓ (W⁄K)`; instead the action of an automorphism `σ` intertwines `T_ℓ f`
-with `T_ℓ (f^σ)` for the conjugate morphism
+For curves `W₁` and `W₂` over `F` and an extension `K / F`, the morphisms `f : W₁⁄K → W₂⁄K` need not
+commute with the Galois actions on `T_ℓ (W₁⁄K)` and `T_ℓ (W₂⁄K)`; instead the action of an
+automorphism `σ` intertwines `T_ℓ f` with `T_ℓ (f^σ)` for the conjugate morphism
 (`TauCeti.Isogeny.Hom.tateModuleMap_galoisConj_comp_tateModuleGaloisRepresentation`). In
 particular `T_ℓ f` commutes with `σ` whenever `σ` fixes `f`, for instance when `f` is defined
 over `F`.
@@ -35,7 +35,7 @@ over `F`.
 * `TauCeti.Isogeny.Hom.add_tateModuleMap` and `TauCeti.Isogeny.Hom.comp_tateModuleMap`: the action
   is additive and functorial.
 * `TauCeti.Isogeny.Hom.tateModuleMap_galoisConj_comp_tateModuleGaloisRepresentation`:
-  `T_ℓ (f^σ) ∘ σ = σ ∘ T_ℓ f` on `T_ℓ (W⁄K)`.
+  `T_ℓ (f^σ) ∘ σ = σ ∘ T_ℓ f` as maps `T_ℓ (W₁⁄K) → T_ℓ (W₂⁄K)`.
 
 ## References
 
@@ -79,8 +79,8 @@ theorem zero_tateModuleMap : (0 : Hom W₁ W₂).tateModuleMap ℓ = 0 :=
 
 /-- The identity morphism induces the identity of the Tate module. -/
 @[simp]
-theorem id_tateModuleMap : (id W₁).tateModuleMap ℓ = LinearMap.id :=
-  LinearMap.ext fun x ↦ TateModule.ext fun n ↦ Subtype.ext <| by simp
+theorem id_tateModuleMap : (id W₁).tateModuleMap ℓ = LinearMap.id := by
+  rw [tateModuleMap, id_pointMapHom, TateModule.mapLinearMap_id]
 
 /-- **The action on Tate modules is additive** in the morphism. -/
 @[simp]
@@ -126,8 +126,9 @@ theorem nsmul_tateModuleMap (n : ℕ) (f : Hom W₁ W₂) :
 /-- **The action on Tate modules is functorial.** -/
 @[simp]
 theorem comp_tateModuleMap [W₃.IsElliptic] (g : Hom W₂ W₃) (f : Hom W₁ W₂) :
-    (g.comp f).tateModuleMap ℓ = g.tateModuleMap ℓ ∘ₗ f.tateModuleMap ℓ :=
-  LinearMap.ext fun x ↦ TateModule.ext fun n ↦ Subtype.ext <| by simp
+    (g.comp f).tateModuleMap ℓ = g.tateModuleMap ℓ ∘ₗ f.tateModuleMap ℓ := by
+  rw [tateModuleMap, comp_pointMapHom, AddMonoidHom.tateModuleMapLinearMap_comp, tateModuleMap,
+    tateModuleMap]
 
 /-- **The action of the endomorphism ring on the Tate module**, `f ↦ T_ℓ f`. -/
 def tateModuleRepresentation (W : WeierstrassCurve.Affine K) [W.IsElliptic] :
@@ -147,15 +148,16 @@ end Field
 
 section Galois
 
-variable {F K : Type*} [Field F] [Field K] [DecidableEq K] [Algebra F K] (W : WeierstrassCurve F)
-  [W.IsElliptic]
+variable {F K : Type*} [Field F] [Field K] [DecidableEq K] [Algebra F K]
+  (W₁ W₂ : WeierstrassCurve F) [W₁.IsElliptic] [W₂.IsElliptic]
 
-/-- **The Galois action on the Tate module intertwines a morphism with its conjugate**:
-`T_ℓ (f^σ) ∘ σ = σ ∘ T_ℓ f` on `T_ℓ (W⁄K)`, for every `F`-automorphism `σ` of `K`. -/
+/-- **The Galois actions on Tate modules intertwine a morphism with its conjugate**:
+`T_ℓ (f^σ) ∘ σ = σ ∘ T_ℓ f` as maps `T_ℓ (W₁⁄K) → T_ℓ (W₂⁄K)`, for every `F`-automorphism `σ` of
+`K`. -/
 theorem tateModuleMap_galoisConj_comp_tateModuleGaloisRepresentation
-    (f : Hom (W⁄K).toAffine (W⁄K).toAffine) (σ : K ≃ₐ[F] K) :
-    (f.galoisConj W W σ).tateModuleMap ℓ ∘ₗ W.tateModuleGaloisRepresentation ℓ σ =
-      W.tateModuleGaloisRepresentation ℓ σ ∘ₗ f.tateModuleMap ℓ :=
+    (f : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine) (σ : K ≃ₐ[F] K) :
+    (f.galoisConj W₁ W₂ σ).tateModuleMap ℓ ∘ₗ W₁.tateModuleGaloisRepresentation ℓ σ =
+      W₂.tateModuleGaloisRepresentation ℓ σ ∘ₗ f.tateModuleMap ℓ :=
   LinearMap.ext fun x ↦ TateModule.ext fun n ↦ Subtype.ext <| by
     simp only [LinearMap.comp_apply, coe_proj_tateModuleMap,
       coe_proj_tateModuleGaloisRepresentation, pointMap_galoisConj]

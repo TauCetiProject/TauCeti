@@ -100,12 +100,13 @@ theorem nonempty_equiv_ind_of_iSup_map_eq_top [H.FiniteIndex] [FiniteDimensional
 
 /-- **Induction from a subgroup of index two.** If `H` has index two and an `H`-stable subspace
 `W` is complementary to one of its translates `ρ g W`, then `ρ` is induced from the representation
-of `H` on `W`: the two translates span `V`, and `dim V = 2 · dim W`. -/
+of `H` on `W`. -/
 theorem nonempty_equiv_ind_of_isCompl_map [FiniteDimensional k V] (hH : H.index = 2)
     (W : Subrepresentation (ρ.comp H.subtype)) {g : G}
     (hW : IsCompl W.toSubmodule (W.toSubmodule.map (ρ g))) :
     Nonempty (ρ.Equiv (ind H.subtype W.toRepresentation)) := by
   have : H.FiniteIndex := ⟨by rw [hH]; exact two_ne_zero⟩
+  -- the two translates span `V`, and `dim V = 2 · dim W`
   refine nonempty_equiv_ind_of_iSup_map_eq_top W (eq_top_iff.mpr ?_) ?_
   · rw [← hW.sup_eq_top]
     refine sup_le ?_ (le_iSup (fun g ↦ W.toSubmodule.map (ρ g)) g)

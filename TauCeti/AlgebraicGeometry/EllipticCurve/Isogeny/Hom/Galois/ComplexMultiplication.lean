@@ -94,8 +94,7 @@ theorem galoisConj_eq_self_iff {f : Hom (W⁄K).toAffine (W⁄K).toAffine} {σ :
   have : CharZero K := charZero_of_injective_algebraMap (algebraMap F K).injective
   rw [← endDifferentialRingHom_galoisConj, (endDifferentialRingHom_injective (W⁄K)).eq_iff]
 
-/-- **Every conjugate of an endomorphism is itself or its dual**, in characteristic zero: `[f^σ]`
-and `[f]` are roots of the same quadratic `X² - t X + deg f`, whose other root is `[f̂]`. -/
+/-- **Every conjugate of an endomorphism is itself or its dual**, in characteristic zero. -/
 theorem galoisConj_eq_or_eq_dual (f : Hom (W⁄K).toAffine (W⁄K).toAffine) (σ : K ≃ₐ[F] K) :
     f.galoisConj W W σ = f ∨ f.galoisConj W W σ = f.dual := by
   have : CharZero K := charZero_of_injective_algebraMap (algebraMap F K).injective
@@ -104,7 +103,7 @@ theorem galoisConj_eq_or_eq_dual (f : Hom (W⁄K).toAffine (W⁄K).toAffine) (σ
   have hdual := congrArg (endDifferentialRingHom (W⁄K)) (dual_eq_polar_smul_one_sub f)
   rw [_root_.map_mul, _root_.map_sub, _root_.map_zsmul, _root_.map_zsmul, _root_.map_one] at hroot
   rw [_root_.map_sub, _root_.map_zsmul, _root_.map_one] at hdual
-  -- `σ [f]` is a root of the same quadratic, and `[f] + [f̂] = t`
+  -- `σ [f]` is a root of the same quadratic `X² - t X + deg f` as `[f]`, and `[f] + [f̂] = t`
   have hσ := congrArg σ hroot
   simp only [_root_.map_mul, _root_.map_sub, _root_.map_zsmul, _root_.map_one] at hσ
   have h : (σ (endDifferentialRingHom (W⁄K) f) - endDifferentialRingHom (W⁄K) f) *
@@ -118,11 +117,11 @@ theorem galoisConj_eq_or_eq_dual (f : Hom (W⁄K).toAffine (W⁄K).toAffine) (σ
   · exact .inr (endDifferentialRingHom_injective _ (sub_eq_zero.mp h))
 
 /-- **An automorphism fixes every endomorphism or sends every endomorphism to its dual**, in
-characteristic zero. If `f^σ = f̂ ≠ f` and `g^σ = g ≠ ĝ`, then `(f + g)^σ = f̂ + g` is neither
-`f + g` nor `f̂ + ĝ`. -/
+characteristic zero. -/
 theorem forall_galoisConj_eq_or_forall_galoisConj_eq_dual (σ : K ≃ₐ[F] K) :
     (∀ f : Hom (W⁄K).toAffine (W⁄K).toAffine, f.galoisConj W W σ = f) ∨
       ∀ f : Hom (W⁄K).toAffine (W⁄K).toAffine, f.galoisConj W W σ = f.dual := by
+  -- if `f^σ = f̂ ≠ f` and `g^σ = g ≠ ĝ`, then `(f + g)^σ = f̂ + g` is neither `f + g` nor `f̂ + ĝ`
   by_contra! ⟨⟨f, hf⟩, ⟨g, hg⟩⟩
   have hf' := (galoisConj_eq_or_eq_dual W f σ).resolve_left hf
   have hg' := (galoisConj_eq_or_eq_dual W g σ).resolve_right hg
