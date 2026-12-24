@@ -17,8 +17,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 -- Non-public: the count `#R = #(R ⧸ 𝔪) · #𝔪` is used only inside the proofs.
 import Mathlib.LinearAlgebra.Quotient.Card
 -- Non-public: a field is finite if its group of units is.
-import Mathlib.Algebra.GroupWithZero.WithZero
-import Mathlib.Data.Fintype.Option
+import TauCeti.Algebra.GroupWithZero.Units.Basic
 
 /-!
 # Counting units and unimodular vectors over a finite local ring
@@ -81,7 +80,6 @@ private theorem mul_eq_of_add_eq {q u m r : ℕ} (hr : r = m * q) (h : u + m = r
 field of `R` is finite: units with different residues act differently on it. -/
 theorem finite_residueField_of_finite_linearEquiv (M : Type*) [AddCommGroup M] [Module R M]
     [Nontrivial M] [Finite (M ≃ₗ[R] M)] : Finite (ResidueField R) := by
-  classical
   obtain ⟨m, hm⟩ := exists_ne (0 : M)
   have hsurj := surjective_units_map_of_local_ringHom (residue R) residue_surjective inferInstance
   let f : Rˣ →* (M ≃ₗ[R] M) := DistribMulAction.toModuleAut R M
@@ -95,7 +93,7 @@ theorem finite_residueField_of_finite_linearEquiv (M : Type*) [AddCommGroup M] [
     .of_injective (fun a ↦ f (Function.surjInv hsurj a)) fun a b h ↦ by
       rw [← Function.surjInv_eq hsurj a, ← Function.surjInv_eq hsurj b]
       exact Units.ext (hf _ _ h)
-  exact .of_equiv (Option (ResidueField R)ˣ) WithZero.withZeroUnitsEquiv.toEquiv
+  exact not_infinite_iff_finite.mp fun _ ↦ not_finite (ResidueField R)ˣ
 
 variable (R) in
 /-- The maximal ideal has index `q` in `R`: `#R = #𝔪 · q`, as `R ⧸ 𝔪` is the residue field

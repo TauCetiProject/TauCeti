@@ -154,6 +154,18 @@ theorem add_left_hom_apply (f g : E ⟶ E') (P : Place k F) (x : E.left P) :
 theorem add_right_hom_apply (f g : E ⟶ E') (v : E.right) :
     (f + g).right.hom v = f.right.hom v + g.right.hom v := by simp
 
+/-- An isomorphism of stalk families followed by its inverse, on the stalk at a place. -/
+theorem inv_left_hom_left_apply (e : E ≅ E') (P : Place k F) (x : E.left P) :
+    (e.inv.left P).hom ((e.hom.left P).hom x) = x := by
+  rw [← comp_left_hom_apply, e.hom_inv_id]
+  simp
+
+/-- An isomorphism of stalk families followed by its inverse, on the generic stalk. -/
+theorem inv_right_hom_right_apply (e : E ≅ E') (v : E.right) :
+    e.inv.right.hom (e.hom.right.hom v) = v := by
+  rw [← comp_right_hom_apply, e.hom_inv_id]
+  simp
+
 end
 
 /-- Morphisms of stalk families are equal when they agree on all stalks. -/
@@ -247,14 +259,15 @@ theorem HasLatticeDegree.of_hom {r : ℕ} {d : ℤ} (h : E.HasLatticeDegree r d)
     E'.HasLatticeDegree r d := by
   obtain ⟨b, c, hbc, hc, hd⟩ := h
   let e := LinearEquiv.ofBijective f.right.hom hf
+  have he (v) : e v = f.right.hom v := LinearEquiv.ofBijective_apply _
   refine ⟨b.map e, fun P ↦ (c P).map e, hbc.mono fun P hP ↦ congrArg (·.map e) hP, fun P v ↦ ?_, ?_⟩
   · have : v ∈ Set.range (E'.toGeneric P) ↔ e.symm v ∈ Set.range (E.toGeneric P) := by
       constructor
       · rintro ⟨y, rfl⟩
         obtain ⟨x, hx⟩ := hr P y
-        exact ⟨x, by rw [← hx, ← right_toGeneric]; exact (e.symm_apply_apply _).symm⟩
+        exact ⟨x, by rw [← hx, ← right_toGeneric, ← he, e.symm_apply_apply]⟩
       · rintro ⟨x, hx⟩
-        exact ⟨(f.left P).hom x, by rw [← right_toGeneric, hx]; exact e.apply_symm_apply v⟩
+        exact ⟨(f.left P).hom x, by rw [← right_toGeneric, hx, ← he, e.apply_symm_apply]⟩
     rw [this, hc P]
     simp
   · simpa [Basis.det_map, Function.comp_def] using hd
@@ -333,6 +346,12 @@ theorem toGeneric_ofBases_injective {r : ℕ} (V : ModuleCat.{u} F)
   rw [toGeneric_of]
   exact latticeMap_injective _
 
+/-- The rank and degree of the family defined by bases `c P`, almost all equal to a basis `b`. -/
+theorem hasLatticeDegree_ofBases {r : ℕ} {V : ModuleCat.{u} F} {b : Basis (Fin r) F V}
+    {c : Place k F → Basis (Fin r) F V} (hbc : ∀ᶠ P in cofinite, c P = b) :
+    (ofBases V c).HasLatticeDegree r (-∑ᶠ P : Place k F, P.ord (b.det (c P)) * P.degree) :=
+  hasLatticeDegree_iff.mpr ⟨b, c, hbc, isLocalBasis_ofBases V c, rfl⟩
+
 /-- The integral coordinates of an element of the stalk in a local basis. -/
 def IsLocalBasis.coord {r : ℕ} {c : Basis (Fin r) F E.right} (hc : E.IsLocalBasis P c) :
     E.left P →ₗ[P.integers] (Fin r → P.integers) where
@@ -347,6 +366,7 @@ theorem IsLocalBasis.coe_coord_apply {r : ℕ} {c : Basis (Fin r) F E.right}
 
 /-- The image of an element of the stalk is the combination of the local basis with its integral
 coordinates. -/
+@[simp]
 theorem IsLocalBasis.latticeMap_coord {r : ℕ} {c : Basis (Fin r) F E.right}
     (hc : E.IsLocalBasis P c) (x : E.left P) : latticeMap P c (hc.coord x) = E.toGeneric P x :=
   c.ext_elem fun i ↦ by rw [repr_latticeMap, hc.coe_coord_apply]
@@ -358,6 +378,7 @@ theorem IsLocalBasis.coord_surjective {r : ℕ} {c : Basis (Fin r) F E.right}
   exact ⟨x, latticeMap_injective c (by rw [hc.latticeMap_coord, hx])⟩
 
 /-- The elements of the stalk with coordinates zero are the torsion elements. -/
+@[simp]
 theorem IsLocalBasis.coord_eq_zero_iff {r : ℕ} {c : Basis (Fin r) F E.right}
     (hc : E.IsLocalBasis P c) {x : E.left P} : hc.coord x = 0 ↔ E.toGeneric P x = 0 := by
   rw [← hc.latticeMap_coord, ← map_zero (latticeMap P c), (latticeMap_injective c).eq_iff]
@@ -498,8 +519,8 @@ theorem HasLatticeDegree.biprod_ofTorsion {r : ℕ} {d : ℤ} (h : E.HasLatticeD
   · conv_rhs => rw [← biprod_total_left E E' P y, map_add, ← right_toGeneric biprod.inr, h0,
       add_zero]
 
-/-- The torsion of the sum of a torsion-free family and a torsion family is isomorphic to the torsion
-family. -/
+/-- The torsion of the sum of a torsion-free family and a torsion family is isomorphic to the
+torsion family. -/
 theorem nonempty_iso_torsion_biprod_ofTorsion (hE : ∀ P, Injective (E.toGeneric P))
     (T : ∀ P : Place k F, ModuleCat.{u} P.integers) :
     Nonempty ((torsion k F).obj (E ⊞ (ofTorsion k F).obj T) ≅ T) := by
@@ -542,6 +563,14 @@ variable {r : ℕ} {d : ℤ}
 theorem vectorBundleOfDegree_iff {E : StalkFamily k F} : vectorBundleOfDegree k F r d E ↔
     (∀ P, Injective (E.toGeneric P)) ∧ E.HasLatticeDegree r d := (Iff.rfl)
 
+/-- A family defined by bases `c P`, almost all equal to a basis `b`, is a vector bundle. -/
+theorem vectorBundleOfDegree_ofBases {V : ModuleCat.{u} F} {b : Basis (Fin r) F V}
+    {c : Place k F → Basis (Fin r) F V} (hbc : ∀ᶠ P in cofinite, c P = b) :
+    vectorBundleOfDegree k F r (-∑ᶠ P : Place k F, P.ord (b.det (c P)) * P.degree)
+      (StalkFamily.ofBases V c) :=
+  vectorBundleOfDegree_iff.mpr
+    ⟨StalkFamily.toGeneric_ofBases_injective V c, StalkFamily.hasLatticeDegree_ofBases hbc⟩
+
 /-- The defining condition of a coherent sheaf of rank `r` and degree `d`. -/
 theorem coherentSheafOfDegree_iff {E : StalkFamily k F} : coherentSheafOfDegree k F r d E ↔
     ∃ l : ℕ, torsionSheafOfDegree k F l ((StalkFamily.torsion k F).obj E) ∧
@@ -552,15 +581,15 @@ namespace StalkFamily
 /-- The rank and degree of the torsion-free quotient are invariant under isomorphism. -/
 theorem HasLatticeDegree.of_iso {E E' : StalkFamily k F} (h : E.HasLatticeDegree r d)
     (e : E ≅ E') : E'.HasLatticeDegree r d :=
-  h.of_hom e.hom ((Comma.snd _ _).mapIso e).toLinearEquiv.bijective fun P y ↦
-    ⟨(e.inv.left P).hom y, congrArg _
-      (((Comma.fst _ _ ⋙ Pi.eval _ P).mapIso e).toLinearEquiv.apply_symm_apply y)⟩
+  h.of_hom e.hom (bijective_iff_has_inverse.mpr ⟨e.inv.right.hom, inv_right_hom_right_apply e,
+    inv_right_hom_right_apply e.symm⟩) fun P y ↦
+      ⟨(e.inv.left P).hom y, congrArg _ (inv_left_hom_left_apply e.symm P y)⟩
 
 end StalkFamily
 
 instance : (vectorBundleOfDegree k F r d).IsClosedUnderIsomorphisms where
   of_iso e h := ⟨fun P x y hxy ↦
-    ((Comma.fst _ _ ⋙ Pi.eval _ P).mapIso e).toLinearEquiv.symm.injective
+    (LeftInverse.injective (StalkFamily.inv_left_hom_left_apply e.symm P))
     (h.1 P ((StalkFamily.right_toGeneric e.inv x).symm.trans
       ((congrArg _ hxy).trans (StalkFamily.right_toGeneric e.inv y)))), h.2.of_iso e⟩
 
@@ -588,8 +617,7 @@ theorem coherentSheafOfDegree_iff_exists_iso {E : StalkFamily k F} :
           Nonempty (E ≅ B ⊞ (StalkFamily.ofTorsion k F).obj T) := by
   constructor
   · rintro ⟨l, hl, b, c, hbc, hc, hd⟩
-    exact ⟨l, _, _, ⟨StalkFamily.toGeneric_ofBases_injective _ _, b, c, hbc,
-      StalkFamily.isLocalBasis_ofBases _ _, hd⟩, hl,
+    exact ⟨l, _, _, hd ▸ vectorBundleOfDegree_ofBases hbc, hl,
       StalkFamily.nonempty_iso_ofBases_biprod_ofTorsion hc⟩
   · rintro ⟨l, B, T, hB, hT, ⟨e⟩⟩
     obtain ⟨e'⟩ := StalkFamily.nonempty_iso_torsion_biprod_ofTorsion hB.1 T
