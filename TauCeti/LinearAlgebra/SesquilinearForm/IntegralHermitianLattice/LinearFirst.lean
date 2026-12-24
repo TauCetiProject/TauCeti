@@ -19,8 +19,9 @@ swapping the arguments, `H(x, y) = h(y, x)` (Mathlib's `LinearMap.flip`), and an
 for `h` is the integral hermitian lattice `L : IntegralHermitianLattice R h.flip`. This file
 checks that the lattice invariants read off in the linear-first convention are those of `L`:
 
-* `L` is integral for `h.flip` exactly when `h(L, L) ⊆ R` and `h(y, x) = conj h(x, y)`
-  (`TauCeti.IntegralHermitianLattice.ofLinearFirst`), and the norms `h(x, x) = h.flip x x` agree;
+* a full lattice `L` is integral for `h.flip` exactly when `h(L, L) ⊆ R` and
+  `h(y, x) = conj h(x, y)`, so `TauCeti.IntegralHermitianLattice.ofCarrier` builds it from
+  linear-first data (see the first example below), and the norms `h(x, x) = h.flip x x` agree;
 * the dual `L^∨ = {x | h(x, L) ⊆ R}` of the linear-first convention is the dual of `L`: since
   `h.flip y x = h x y` by definition, this is `TauCeti.IntegralHermitianLattice.mem_dual_iff_right`
   for `h.flip`, and testing `h(L, x) ⊆ R` instead is
@@ -54,20 +55,12 @@ section CommRing
 variable {K V : Type*} [CommRing K] [StarRing K] [AddCommGroup V] [Module K V] {R : Subring K}
   {h : V →ₗ[K] V →ₛₗ[starRingEnd K] K}
 
-/-- The integral hermitian lattice with carrier `M` for the form `H(x, y) = h(y, x)`, built from a
-form `h` that is linear in its first argument, hermitian in the sense `h(y, x) = conj h(x, y)`, and
-`R`-valued on `M`. -/
-def ofLinearFirst (M : Submodule R V) [M.IsFullLattice K] (hR : ∀ ⦃a : K⦄, a ∈ R → star a ∈ R)
+/-- A full lattice `M` on which a linear-first hermitian form `h` is `R`-valued is an integral
+hermitian lattice for `H(x, y) = h(y, x)`, by `TauCeti.IntegralHermitianLattice.ofCarrier`. -/
+example (M : Submodule R V) [M.IsFullLattice K] (hR : ∀ ⦃a : K⦄, a ∈ R → star a ∈ R)
     (hh : ∀ x y, h y x = star (h x y)) (hM : ∀ x ∈ M, ∀ y ∈ M, h x y ∈ R) :
     IntegralHermitianLattice R h.flip :=
   ofCarrier M hR (LinearMap.isSymm_iff_eq_star.2 hh) fun x hx y hy ↦ hM y hy x hx
-
-/-- The lattice built from linear-first data on `M` has carrier `M`. -/
-@[simp]
-theorem carrier_ofLinearFirst (M : Submodule R V) [M.IsFullLattice K]
-    (hR : ∀ ⦃a : K⦄, a ∈ R → star a ∈ R) (hh : ∀ x y, h y x = star (h x y))
-    (hM : ∀ x ∈ M, ∀ y ∈ M, h x y ∈ R) : (ofLinearFirst M hR hh hM).carrier = M :=
-  (rfl)
 
 end CommRing
 
