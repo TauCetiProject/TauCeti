@@ -67,7 +67,7 @@ abbrev SeparationMatrix (α : Type*) := α → α → ℝ≥0∞
 
 namespace SeparationMatrix
 
-variable {α β : Type*} {w : SeparationMatrix α} {s t u : ℝ≥0}
+variable {α β : Type*} {w : SeparationMatrix α} {s t : ℝ≥0} {u : ℝ≥0∞}
 
 /-- A separation matrix *describes a path* of partitions when each label is never apart from
 itself, the matrix is symmetric, and it satisfies the ultrametric inequality: two labels that
@@ -97,20 +97,12 @@ separated form an equivalence relation. -/
 theorem isPath_iff_forall_equivalence :
     w.IsPath ↔ ∀ t : ℝ≥0, Equivalence fun i j => (t : ℝ≥0∞) < w i j := by
   refine ⟨IsPath.equivalence, fun h => ⟨fun i => ?_, fun i j => ?_, fun i j k => ?_⟩⟩
-  -- In each case a finite entry is itself a time at which the relation fails its axiom.
-  · by_contra hne
-    exact ((h (w i i).toNNReal).refl i).ne (ENNReal.coe_toNNReal hne)
-  · have key : ∀ i j, w i j ≤ w j i := fun i j => by
-      by_contra hlt
-      have ht := ENNReal.coe_toNNReal (not_le.1 hlt).ne_top
-      have hlt' : ((w j i).toNNReal : ℝ≥0∞) < w i j := by rw [ht]; exact not_le.1 hlt
-      exact ((h _).symm hlt').ne ht
-    exact le_antisymm (key i j) (key j i)
-  · by_contra hlt
-    have ht := ENNReal.coe_toNNReal (not_le.1 hlt).ne_top
-    have hlt' : ((w i k).toNNReal : ℝ≥0∞) < min (w i j) (w j k) := by
-      rw [ht]; exact not_le.1 hlt
-    exact ((h _).trans (lt_min_iff.1 hlt').1 (lt_min_iff.1 hlt').2).ne ht
+  -- Each inequality is tested at the finite times below its left-hand side.
+  · exact top_unique (ENNReal.le_of_forall_nnreal_lt fun r _ => ((h r).refl i).le)
+  · exact le_antisymm (ENNReal.le_of_forall_nnreal_lt fun r hr => ((h r).symm hr).le)
+      (ENNReal.le_of_forall_nnreal_lt fun r hr => ((h r).symm hr).le)
+  · exact ENNReal.le_of_forall_nnreal_lt fun r hr =>
+      ((h r).trans (lt_min_iff.1 hr).1 (lt_min_iff.1 hr).2).le
 
 open scoped Classical in
 /-- The partition at time `t`: two labels are related when they are not yet separated at `t`.
@@ -305,6 +297,20 @@ theorem measurable_atTime_val (t : ℝ≥0) :
   exact measurableSet_setOfPred.1 (measurableSet_lt measurable_const
     ((measurable_pi_apply j).comp ((measurable_pi_apply i).comp measurable_subtypeVal)))
 
+/-- Each map in a family is measurable for the supremum of the σ-algebras it pulls back. -/
+private theorem measurable_iSup_comap {ι X : Type*} {Y : ι → Type*} [∀ i, MeasurableSpace (Y i)]
+    {f : (i : ι) → X → Y i} (i : ι) :
+    Measurable[⨆ i, MeasurableSpace.comap (f i) inferInstance] (f i) :=
+  (comap_measurable _).mono (le_iSup (fun i => MeasurableSpace.comap (f i) inferInstance) i) le_rfl
+
+/-- Each map in a doubly indexed family is measurable for the supremum of the σ-algebras it
+pulls back. -/
+private theorem measurable_iSup₂_comap {ι X : Type*} {κ : ι → Sort*} {Y : (i : ι) → κ i → Type*}
+    [∀ i j, MeasurableSpace (Y i j)] {f : (i : ι) → (j : κ i) → X → Y i j} (i : ι) (j : κ i) :
+    Measurable[⨆ (i) (j), MeasurableSpace.comap (f i j) inferInstance] (f i j) :=
+  (comap_measurable _).mono
+    (le_iSup₂ (f := fun i j => MeasurableSpace.comap (f i j) inferInstance) i j) le_rfl
+
 /-- For any σ-algebra `m` on the separation matrices describing paths for which the states at
 the rational times before `c` are measurable, each entry truncated at `c` is measurable: its
 strict superlevel set at a rational time `q < c` is the event that the pair is together at `q`. -/
@@ -332,11 +338,12 @@ theorem measurableSpace_eq_iSup_comap_atTime :
   -- The subtype σ-algebra is by definition the one pulled back along `Subtype.val`, so it
   -- suffices that every entry is measurable for the σ-algebra of the rational-time states.
   refine (measurable_iff_comap_le.1 ?_ : MeasurableSpace.comap Subtype.val _ ≤ _)
-  refine (@measurable_pi_iff _ _ _ (_) _ _).2 fun i =>
-    (@measurable_pi_iff _ _ _ (_) _ _).2 fun j => ?_
-  simpa only [min_top_right] using measurable_min_apply ⊤ (fun q _ => (comap_measurable _).mono
-    (le_iSup (fun q : ℚ≥0 => MeasurableSpace.comap
-      (fun w : {w : SeparationMatrix α // w.IsPath} => w.val.atTime q) inferInstance) q) le_rfl) i j
+  rw [@measurable_pi_iff]
+  intro i
+  rw [@measurable_pi_iff]
+  intro j
+  simpa only [min_top_right] using
+    measurable_min_apply ⊤ (fun q _ => measurable_iSup_comap q) i j
 
 /-- **The product σ-algebra on separation matrices of paths of partitions of `ℕ` is generated
 by the restrictions to finitely many labels at nonnegative rational times.** -/
@@ -349,73 +356,71 @@ theorem measurableSpace_eq_iSup_comap_val_atTime :
   apply le_antisymm
   · refine iSup_le fun q => (Setoid.measurable_iff_rel.2 fun i j => ?_).comap_le
     -- A pair `i, j` is read off the restriction to the first `i + j + 1` labels.
-    have hr := (comap_measurable fun w : {w : SeparationMatrix ℕ // w.IsPath} =>
-        (w.val.atTime q).comap (Fin.val : Fin (i + j + 1) → ℕ)).mono
-      (le_iSup₂ (f := fun (n : ℕ) (q : ℚ≥0) => MeasurableSpace.comap
-        (fun w : {w : SeparationMatrix ℕ // w.IsPath} => (w.val.atTime q).comap
-          (Fin.val : Fin n → ℕ)) inferInstance) (i + j + 1) q) le_rfl
-    simpa only [Setoid.comap_rel] using Setoid.measurable_iff_rel.1 hr ⟨i, by omega⟩ ⟨j, by omega⟩
-  · refine iSup₂_le fun n q => ?_
-    have hq := (comap_measurable fun w : {w : SeparationMatrix ℕ // w.IsPath} =>
-        w.val.atTime q).mono (le_iSup (fun q : ℚ≥0 => MeasurableSpace.comap
-          (fun w : {w : SeparationMatrix ℕ // w.IsPath} => w.val.atTime q) inferInstance) q) le_rfl
-    exact ((Setoid.measurable_comap _).comp hq).comap_le
+    simpa only [Setoid.comap_rel] using Setoid.measurable_iff_rel.1
+      (measurable_iSup₂_comap (f := fun (n : ℕ) (q : ℚ≥0)
+        (w : {w : SeparationMatrix ℕ // w.IsPath}) => (w.val.atTime q).comap (Fin.val : Fin n → ℕ))
+        (i + j + 1) q) ⟨i, by omega⟩ ⟨j, by omega⟩
+  · exact iSup₂_le fun n q => ((Setoid.measurable_comap _).comp (measurable_iSup_comap
+      (f := fun (q : ℚ≥0) (w : {w : SeparationMatrix ℕ // w.IsPath}) => w.val.atTime q) q)).comap_le
 
 /-! ### The observed past and the residual future -/
 
 /-- The separations observed by time `u`: each separation time up to `u` is kept, and each later
 one is replaced by `∞`. -/
-noncomputable def observed (w : SeparationMatrix α) (u : ℝ≥0) : SeparationMatrix α :=
+noncomputable def observed (w : SeparationMatrix α) (u : ℝ≥0∞) : SeparationMatrix α :=
   fun i j => if w i j ≤ u then w i j else ⊤
 
 /-- An observed entry is the separation time if it is at most `u`, and `∞` otherwise. -/
 @[simp]
-theorem observed_apply (w : SeparationMatrix α) (u : ℝ≥0) (i j : α) :
+theorem observed_apply (w : SeparationMatrix α) (u : ℝ≥0∞) (i j : α) :
     w.observed u i j = if w i j ≤ u then w i j else ⊤ :=
   (rfl)
 
 /-- Up to the observation horizon `u`, the observed separations decide which pairs are still
 together. -/
-theorem coe_lt_observed_apply_iff (hs : s ≤ u) (i j : α) :
+theorem coe_lt_observed_apply_iff (hs : (s : ℝ≥0∞) ≤ u) (i j : α) :
     (s : ℝ≥0∞) < w.observed u i j ↔ (s : ℝ≥0∞) < w i j := by
   rw [observed_apply]
   split_ifs with h
   · rfl
-  · exact iff_of_true ENNReal.coe_lt_top ((ENNReal.coe_le_coe.2 hs).trans_lt (not_le.1 h))
+  · exact iff_of_true ENNReal.coe_lt_top (hs.trans_lt (not_le.1 h))
 
 /-- After the observation horizon `u`, the pairs still together are those not yet separated at
 `u`. -/
 theorem coe_lt_observed_apply_iff_of_le (hus : u ≤ s) (i j : α) :
-    (s : ℝ≥0∞) < w.observed u i j ↔ (u : ℝ≥0∞) < w i j := by
+    (s : ℝ≥0∞) < w.observed u i j ↔ u < w i j := by
   rw [observed_apply]
   split_ifs with h
-  · exact iff_of_false (fun h' => (h'.trans_le h).not_ge (ENNReal.coe_le_coe.2 hus)) h.not_gt
+  · exact iff_of_false (fun h' => (h'.trans_le h).not_ge hus) h.not_gt
   · exact iff_of_true ENNReal.coe_lt_top (not_le.1 h)
 
 /-- The observed separations describe a path. -/
-theorem IsPath.observed (hw : w.IsPath) (u : ℝ≥0) : (w.observed u).IsPath :=
+theorem IsPath.observed (hw : w.IsPath) (u : ℝ≥0∞) : (w.observed u).IsPath :=
   isPath_iff_forall_equivalence.2 fun s => by
-    rcases le_total s u with hs | hs
+    rcases le_total (s : ℝ≥0∞) u with hs | hs
     · simpa only [coe_lt_observed_apply_iff hs] using hw.equivalence s
-    · simpa only [coe_lt_observed_apply_iff_of_le hs] using hw.equivalence u
+    · -- A horizon before the finite time `s` is itself finite.
+      lift u to ℝ≥0 using ne_top_of_le_ne_top ENNReal.coe_ne_top hs
+      simpa only [coe_lt_observed_apply_iff_of_le hs] using hw.equivalence u
 
 /-- Up to the observation horizon, the observed separations give the same partitions. -/
-theorem IsPath.atTime_observed (hw : w.IsPath) (hs : s ≤ u) :
+theorem IsPath.atTime_observed (hw : w.IsPath) (hs : (s : ℝ≥0∞) ≤ u) :
     (w.observed u).atTime s = w.atTime s := by
   ext i j
   rw [(hw.observed u).atTime_apply, hw.atTime_apply, coe_lt_observed_apply_iff hs]
 
 /-- After the observation horizon, the observed separations freeze the partition at the
 horizon. -/
-theorem IsPath.atTime_observed_of_le (hw : w.IsPath) (hus : u ≤ s) :
+theorem IsPath.atTime_observed_of_le (hw : w.IsPath) {u : ℝ≥0} (hus : u ≤ s) :
     (w.observed u).atTime s = w.atTime u := by
   ext i j
-  rw [(hw.observed u).atTime_apply, hw.atTime_apply, coe_lt_observed_apply_iff_of_le hus]
+  rw [(hw.observed u).atTime_apply, hw.atTime_apply,
+    coe_lt_observed_apply_iff_of_le (ENNReal.coe_le_coe.2 hus)]
 
 /-- The observed separations are jointly measurable in the matrix and the horizon. -/
 @[fun_prop]
 theorem measurable_observed :
-    Measurable fun z : SeparationMatrix α × ℝ≥0 => z.1.observed z.2 := by
+    Measurable fun z : SeparationMatrix α × ℝ≥0∞ => z.1.observed z.2 := by
   refine measurable_pi_iff.2 fun i => measurable_pi_iff.2 fun j => ?_
   simp only [observed_apply]
   exact Measurable.ite (measurableSet_le (by fun_prop) (by fun_prop)) (by fun_prop)
@@ -436,11 +441,11 @@ theorem comap_observed_eq_iSup_comap_atTime (u : ℝ≥0) :
       (fun w : {w : SeparationMatrix α // w.IsPath} => w.val.atTime s) inferInstance
     have hm : ∀ s ≤ u,
         Measurable[m] fun w : {w : SeparationMatrix α // w.IsPath} => w.val.atTime s :=
-      fun s hs => (comap_measurable _).mono ((le_iSup₂ (f := fun (s : ℝ≥0) (_ : s ≤ u) =>
-        MeasurableSpace.comap (fun w : {w : SeparationMatrix α // w.IsPath} => w.val.atTime s)
-          inferInstance) s hs)) le_rfl
-    refine (@measurable_pi_iff _ _ _ m _ _).2 fun i =>
-      (@measurable_pi_iff _ _ _ m _ _).2 fun j => ?_
+      measurable_iSup₂_comap
+    rw [@measurable_pi_iff]
+    intro i
+    rw [@measurable_pi_iff]
+    intro j
     have hobs : (fun w : {w : SeparationMatrix α // w.IsPath} => w.val.observed u i j) =
         fun w : {w : SeparationMatrix α // w.IsPath} =>
           if (u : ℝ≥0∞) < w.val i j then ⊤ else min (w.val i j) (u : ℝ≥0∞) := by
@@ -459,7 +464,7 @@ theorem comap_observed_eq_iSup_comap_atTime (u : ℝ≥0) :
     have hobs : (fun w : {w : SeparationMatrix α // w.IsPath} => w.val.atTime s i j) =
         fun w => (s : ℝ≥0∞) < w.val.observed u i j := by
       ext w
-      rw [w.property.atTime_apply, coe_lt_observed_apply_iff hs]
+      rw [w.property.atTime_apply, coe_lt_observed_apply_iff (ENNReal.coe_le_coe.2 hs)]
     rw [hobs]
     have hval := comap_measurable (m := (inferInstance : MeasurableSpace (SeparationMatrix α)))
       fun w : {w : SeparationMatrix α // w.IsPath} => w.val.observed u
