@@ -304,9 +304,9 @@ theorem mem_admissible_iff_gaussNorm_amiceTransform_le :
         rw [Nat.cast_add_one, mul_add, mul_one, Real.rpow_add natCast_p_pos]
         ring
 
-/-- In a normed `ℚ_p`-algebra `p ≠ 0`, so the transpose derivative is defined without assuming
-characteristic zero separately. -/
-local instance neZero_natCast_p : NeZero (p : K) := ⟨natCast_p_ne_zero⟩
+-- In a normed `ℚ_p`-algebra `p ≠ 0`, so the transpose derivative is defined without assuming
+-- characteristic zero separately.
+attribute [local instance] neZero_natCast_p
 
 /-- **The transpose derivative raises the order by one**: `d μ` is `(r + 1)`-admissible when `μ`
 is `r`-admissible, since `d` multiplies the stage seminorm of level `h` by at most `pʰ`. -/
