@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Weighted Euclidean realizations of families
@@ -23,6 +24,7 @@ the weights are nonnegative, the Euclidean inner product and squared norm equal
   `(α → 𝕜) →ₗ[𝕜] EuclideanSpace 𝕜 α` for any type `α`.
 * `TauCeti.weightedToLp_injective`: injectivity when every weight is strictly positive (for any
   `α`).
+* `TauCeti.weightedToLpEquiv`: the linear equivalence for strictly positive weights.
 * `TauCeti.inner_weightedToLp`, `TauCeti.norm_sq_weightedToLp`: inner product and squared norm of
   `TauCeti.weightedToLp` when `[Fintype α]` and weights are nonnegative.
 -/
@@ -54,6 +56,28 @@ theorem weightedToLp_injective {w : α → ℝ} (hw : ∀ a, 0 < w a) :
   exact (WithLp.linearEquiv 2 𝕜 (α → 𝕜)).symm.injective.comp
     (Function.Injective.piMap fun a ↦ mul_right_injective₀
       (RCLike.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr (hw a))))
+
+/-- Weighted Euclidean realization as a linear equivalence when every weight is positive. -/
+noncomputable def weightedToLpEquiv {w : α → ℝ} (hw : ∀ a, 0 < w a) :
+    (α → 𝕜) ≃ₗ[𝕜] EuclideanSpace 𝕜 α :=
+  (LinearEquiv.piCongrRight fun a ↦ LinearEquiv.smulOfUnit
+    (Units.map (algebraMap ℝ 𝕜).toMonoidHom (Real.sqrtUnit (hw a)))).trans
+      (WithLp.linearEquiv 2 𝕜 _).symm
+
+/-- The positive-weight equivalence has the original weighted realization as its linear map. -/
+@[simp]
+theorem weightedToLpEquiv_toLinearMap {w : α → ℝ} (hw : ∀ a, 0 < w a) :
+    (weightedToLpEquiv (𝕜 := 𝕜) hw).toLinearMap = weightedToLp w := by
+  ext x a
+  simp [weightedToLpEquiv, weightedToLp, LinearEquiv.smulOfUnit,
+    Units.smul_def, Real.val_sqrtUnit]
+
+/-- Coordinates of the inverse positive-weight realization. -/
+@[simp]
+theorem weightedToLpEquiv_symm_apply {w : α → ℝ} (hw : ∀ a, 0 < w a)
+    (u : EuclideanSpace 𝕜 α) (a : α) :
+    (weightedToLpEquiv hw).symm u a = (Real.sqrt (w a) : 𝕜)⁻¹ * u a := by
+  simp [weightedToLpEquiv, LinearEquiv.smulOfUnit, Units.smul_def, Real.val_sqrtUnit]
 
 /-- Inner product of two weighted Euclidean realizations over a finite coordinate type `α` when the
 weights `w` are nonnegative. -/

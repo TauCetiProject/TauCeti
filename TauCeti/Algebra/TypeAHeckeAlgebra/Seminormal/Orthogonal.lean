@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.ConformalLinearMap
 public import Mathlib.Analysis.InnerProductSpace.l2Space
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.Weighted
 public import TauCeti.Algebra.TypeAHeckeAlgebra.InnerProduct
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Decomposition
@@ -79,33 +80,33 @@ functions on the standard tableaux of shape `μ` to the Euclidean space on them,
 the inner product (`TauCeti.TypeAHeckeAlgebra.inner_seminormalOrthonormalEquiv`). -/
 noncomputable def seminormalOrthonormalEquiv :
     (StandardYoungTableau μ → ℝ) ≃ₗ[ℝ] EuclideanSpace ℝ (StandardYoungTableau μ) :=
-  (LinearEquiv.piCongrRight fun U => LinearEquiv.smulOfUnit
-      (Units.mk0 (√(seminormalGamma Q U))
-        (Real.sqrt_pos.mpr (seminormalGamma_pos hQ U)).ne')).trans
-    (WithLp.linearEquiv 2 ℝ _).symm
+  weightedToLpEquiv (seminormalGamma_pos hQ)
 
 @[simp]
 theorem seminormalOrthonormalEquiv_apply (φ : StandardYoungTableau μ → ℝ)
     (U : StandardYoungTableau μ) :
-    seminormalOrthonormalEquiv hQ μ φ U = √(seminormalGamma Q U) * φ U :=
-  (rfl)
+    seminormalOrthonormalEquiv hQ μ φ U = √(seminormalGamma Q U) * φ U := by
+  change ((weightedToLpEquiv (seminormalGamma_pos hQ)).toLinearMap φ).ofLp U = _
+  rw [weightedToLpEquiv_toLinearMap, weightedToLp_ofLp]
+  rfl
 
 @[simp]
 theorem seminormalOrthonormalEquiv_symm_apply
     (u : EuclideanSpace ℝ (StandardYoungTableau μ)) (U : StandardYoungTableau μ) :
     (seminormalOrthonormalEquiv hQ μ).symm u U = (√(seminormalGamma Q U))⁻¹ * u U :=
-  (rfl)
+  weightedToLpEquiv_symm_apply (seminormalGamma_pos hQ) u U
 
 /-- The orthonormal rescaling carries the seminormal form to the inner product. -/
 @[simp]
 theorem inner_seminormalOrthonormalEquiv (φ ψ : StandardYoungTableau μ → ℝ) :
     ⟪seminormalOrthonormalEquiv hQ μ φ, seminormalOrthonormalEquiv hQ μ ψ⟫_ℝ =
       seminormalForm Q μ φ ψ := by
-  rw [seminormalForm_apply, PiLp.inner_apply]
-  refine Finset.sum_congr rfl fun U _ => ?_
-  have h := Real.mul_self_sqrt (seminormalGamma_pos hQ U).le
-  simp only [seminormalOrthonormalEquiv_apply, RCLike.inner_apply, conj_trivial]
-  linear_combination (φ U * ψ U) * h
+  change ⟪(weightedToLpEquiv (seminormalGamma_pos hQ)).toLinearMap φ,
+    (weightedToLpEquiv (seminormalGamma_pos hQ)).toLinearMap ψ⟫_ℝ = _
+  rw [weightedToLpEquiv_toLinearMap, inner_weightedToLp (fun U =>
+    (seminormalGamma_pos hQ U).le), seminormalForm_apply]
+  simp only [RCLike.inner_apply, conj_trivial, RCLike.ofReal_real_eq_id, id_eq]
+  exact Finset.sum_congr rfl fun _ _ => by ring
 
 end Rescale
 
