@@ -45,7 +45,8 @@ theorem pathCoords_apply (x : pathAlgebra k Q) :
   rw [pathCoords, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Finsupp.lsubtypeDomain_apply]
 
-/-- Extending the coefficients by zero gives a preimage under restriction. -/
+/-- The coefficients at the paths in `s` can be prescribed: the restriction of path coordinates to
+`s` is surjective. -/
 theorem pathCoords_surjective : Function.Surjective (pathCoords k s) :=
   (pathAlgebraBasis k Q).lsubtypeDomain_comp_repr_surjective s
 

@@ -60,7 +60,10 @@ regular toric chart.
   ideal to the monomial ideal with the same exponents.
 * `AddMonoidAlgebra.quotientSpanOf'ImageBasis`: the basis of the quotient by a translation-stable
   monomial ideal given by the monomials off `D`, with `quotientSpanOf'ImageBasis_apply` and
-  `quotientSpanOf'ImageBasis_repr_mk`.
+  `quotientSpanOf'ImageBasis_repr_mk`. It is the case of `Module.Basis.quotientSpanImage` for the
+  basis of monomials. The monomial basis `TauCeti.Toric.boundaryQuotientBasis` of the boundary of a
+  regular toric chart is the case where `D` is the set of exponents with every ray coordinate
+  nonzero.
 * `AddMonoidAlgebra.quotientSpanOf'ImageBasis_repr_quotientMap`: the basis is natural in the
   coefficient ring.
 
@@ -68,9 +71,6 @@ regular toric chart.
 
 * D. Cox, J. Little and D. O'Shea, *Ideals, Varieties, and Algorithms*, Chapter 2, §4, for monomial
   ideals of polynomial rings.
-* The construction by restricting coefficients to the exponents off `D` follows the monomial basis
-  `TauCeti.Toric.boundaryQuotientBasis` of the boundary of a regular toric chart, which is the case
-  where `D` is the set of exponents with every ray coordinate nonzero.
 -/
 
 public section

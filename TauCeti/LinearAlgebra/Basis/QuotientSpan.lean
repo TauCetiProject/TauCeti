@@ -22,15 +22,14 @@ This is the quotient by the kernel of the map that keeps the coordinates outside
 
 Let `A` be a semiring that acts on `M` through `R`, and let `L` be the `A`-span of `b`. The image of
 `L` in the quotient is the `A`-span of the quotient basis. The `A`-span of the `b i` with `i ∈ s` is
-the intersection of `L` with their `R`-span, by `Module.Basis.span_range_inf_span_image`, and a
+the intersection of `L` with their `R`-span, by `LinearIndependent.span_range_inf_span_image`, and a
 direct summand of `L`, by `LinearIndependent.isCompl_submoduleOf_span_image`.
 
 These are the statements on lattices behind the quotient of a based module of a quantum group by a
 based submodule: there `R = ℚ(v)`, `A` is `ℤ[v, v⁻¹]`, and `L` is the integral form of the module.
 
-The construction generalizes two earlier ones in this library, which are now cases of it:
-`AddMonoidAlgebra.quotientSpanOf'ImageBasis`, for the monomials of an additive monoid algebra, and
-`TauCeti.pathQuotientBasis`, for the paths of a path algebra.
+Special cases are `AddMonoidAlgebra.quotientSpanOf'ImageBasis`, for the monomials of an additive
+monoid algebra, and `TauCeti.pathQuotientBasis`, for the paths of a path algebra.
 
 ## Main definitions
 
