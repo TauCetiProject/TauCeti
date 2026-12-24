@@ -28,9 +28,7 @@ For an open immersion `j : U ⟶ X`, this file compares the total direct image
 * `Scheme.Hom.derivedRestrictAdjunction`: derived restriction is left adjoint to total direct image.
 * `Scheme.Hom.totalDirectImageCompDerivedRestrictIso`: the derived counit `(Rj_* K)|_U ≅ K`, induced
   by the counit isomorphism `(j_* M)|_U ≅ M` of module sheaves.
-* `Scheme.Hom.eq_zero_of_isZero_derivedRestrict`: an object whose restriction to `U` is zero has no
-  nonzero morphism to a total direct image `Rj_* M`; and
-  `Scheme.Hom.isZero_derivedRestrict_of_distinguished`: the fibre of the unit `K ⟶ Rj_* (K|_U)`
+* `Scheme.Hom.isZero_derivedRestrict_of_distinguished`: the fibre of the unit `K ⟶ Rj_* (K|_U)`
   restricts to zero on `U`.
 * `Scheme.Hom.totalDirectImageRestrict`: for open immersions `i : W ⟶ U` and `j : U ⟶ X` with
   composite `k`, the restriction map `Rj_* K ⟶ Rk_* (K|_W)`, induced by the restriction map
@@ -257,16 +255,6 @@ restriction to the open subscheme. -/
 instance isIso_derivedRestrict_map_unit (K : DerivedCategory X.Modules) :
     IsIso (j.derivedRestrict.map (j.derivedRestrictAdjunction.unit.app K)) :=
   inferInstanceAs (IsIso ((whiskerRight j.derivedRestrictAdjunction.unit j.derivedRestrict).app K))
-
-/-- An object of `D(𝒪_X)` whose restriction along the open immersion `j : U ⟶ X` is zero has only
-the zero morphism to a total direct image `Rj_* M`: by the adjunction `j^* ⊣ Rj_*`, such morphisms
-are morphisms out of the restriction. -/
-theorem eq_zero_of_isZero_derivedRestrict {E : DerivedCategory X.Modules}
-    (hE : IsZero (j.derivedRestrict.obj E)) {M : DerivedCategory U.Modules}
-    (f : E ⟶ j.totalDirectImage.obj M) : f = 0 := by
-  rw [← (j.derivedRestrictAdjunction.homEquiv E M).apply_symm_apply f,
-    hE.eq_of_src ((j.derivedRestrictAdjunction.homEquiv E M).symm f) 0,
-    Adjunction.homEquiv_unit, Functor.map_zero, comp_zero]
 
 /-- The fibre of the unit `K ⟶ Rj_* (K|_U)` restricts to zero on `U`: if `F ⟶ K ⟶ Rj_* (K|_U)` is
 part of a distinguished triangle of `D(𝒪_X)`, then `F|_U` is zero, as the restriction of the unit

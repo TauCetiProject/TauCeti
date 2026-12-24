@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Support.Adjunction
 public import TauCeti.AlgebraicGeometry.Modules.Derived.OpenImmersion
+public import TauCeti.CategoryTheory.Adjunction.IsZero
 
 /-!
 # The localization triangle of cohomology with supports
@@ -36,12 +37,10 @@ supported in `Z` (`Scheme.Modules.supportedDerivedHomEquiv`), and the factorizat
 an object `E` supported in `Z` composition with `F ⟶ K` and with `RH_Z(K) ⟶ K` are both bijections
 onto the morphisms `E ⟶ K`: for `F` this is the long exact sequence of morphisms out of `E`, since
 there are no nonzero morphisms from `E` to `Rj_* (K|_U)` or to its shifts
-(`Scheme.Hom.eq_zero_of_isZero_derivedRestrict`).
+(`CategoryTheory.Adjunction.eq_zero_of_isZero_obj`).
 
 ## Main declarations
 
-* `Scheme.Modules.isZero_derivedRestrict_rightDerivedFunctor_supportedSubsheafFunctor_obj`:
-  `RH_Z(K)` restricts to zero on every open disjoint from `Z`.
 * `Scheme.Modules.isIso_supportedDerivedHomEquiv_symm_of_distinguished`: the fibre of the unit
   `K ⟶ Rj_* (K|_U)` is `RH_Z(K)`.
 * `Scheme.Modules.exists_distinguished_triangle_supportedDerivedι`: the distinguished triangle
@@ -65,27 +64,7 @@ universe w w' u
 namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X : Scheme.{u}} (Z : Closeds X) [HasDerivedCategory.{w} X.Modules]
-
-/-- The derived sections with supports `RH_Z(K)` are supported in `Z`: their restriction to an
-open disjoint from `Z` is zero. Termwise, `RH_Z(K)` is `H_Z` applied to a K-injective replacement
-of `K`, and `H_Z(M)` restricts to zero on such an open for every `𝒪_X`-module `M`. -/
-theorem isZero_derivedRestrict_rightDerivedFunctor_supportedSubsheafFunctor_obj {V : X.Opens}
-    (hV : V ≤ Z.compl) [HasDerivedCategory.{w'} V.toScheme.Modules]
-    (K : DerivedCategory X.Modules) :
-    IsZero (V.ι.derivedRestrict.obj ((supportedSubsheafFunctor Z).rightDerivedFunctor.obj K)) := by
-  -- `RH_Z(K)` is the image in `D(𝒪_X)` of the complex `H_Z(I)` for a K-injective replacement `I`.
-  let L := ((supportedSubsheafFunctor Z).mapHomologicalComplex (.up ℤ)).obj
-    ((TauCeti.kInjectiveReplacement X.Modules).obj K).as
-  have hL : IsZero (((restrictFunctor V.ι).mapHomologicalComplex (.up ℤ)).obj L) := by
-    rw [IsZero.iff_id_eq_zero]
-    ext n : 1
-    exact (isZero_restrict_supportedKernel _ _ (by rwa [Scheme.Opens.opensRange_ι])).eq_of_src _ _
-  exact ((Q.map_isZero hL).of_iso ((restrictFunctor V.ι).mapDerivedCategoryFactors.app L)).of_iso
-    (V.ι.derivedRestrict.mapIso
-      ((supportedSubsheafFunctor Z).rightDerivedFunctorIsoKInjectiveReplacement.app K ≪≫
-        (quotientCompQhIso X.Modules).app L))
-
-variable [HasDerivedCategory.{w'} (Scheme.Opens.toScheme Z.compl).Modules]
+  [HasDerivedCategory.{w'} (Scheme.Opens.toScheme Z.compl).Modules]
 
 /-- **`RH_Z(K)` is the fibre of the unit `K ⟶ Rj_* (K|_U)`.** For the inclusion `j` of the
 complement of `Z` and a distinguished triangle `F ⟶ K ⟶ Rj_* (K|_U) ⟶ F[1]` whose second map is
@@ -113,13 +92,13 @@ theorem isIso_supportedDerivedHomEquiv_symm_of_distinguished {K F : DerivedCateg
     have hc0 : c = 0 := by
       rw [← cancel_mono (((Scheme.Opens.ι Z.compl).totalDirectImage.commShiftIso
         (-1 : ℤ)).app _).inv, zero_comp]
-      exact (Scheme.Opens.ι Z.compl).eq_zero_of_isZero_derivedRestrict hE _
+      exact (Scheme.Opens.ι Z.compl).derivedRestrictAdjunction.eq_zero_of_isZero_obj hE _
     rw [hc, hc0, zero_comp]
   -- The map `RH_Z(K) ⟶ K` lifts along `a`, as it vanishes followed by the unit. The ascription
   -- only reads the first morphism of `Triangle.mk a _ b` as `a`.
   obtain ⟨ψ, hψ : (supportedDerivedι Z).app K = ψ ≫ a⟩ :=
     Triangle.coyoneda_exact₂ _ hT ((supportedDerivedι Z).app K)
-    ((Scheme.Opens.ι Z.compl).eq_zero_of_isZero_derivedRestrict hR _)
+    ((Scheme.Opens.ι Z.compl).derivedRestrictAdjunction.eq_zero_of_isZero_obj hR _)
   refine ⟨ψ, inj hF _ _ ?_, (supportedDerivedHomEquiv Z hR K).injective ?_⟩
   · rw [Category.assoc, ← hψ, hφ, Category.id_comp]
   · rw [supportedDerivedHomEquiv_apply, supportedDerivedHomEquiv_apply, Category.assoc, hφ, ← hψ,
