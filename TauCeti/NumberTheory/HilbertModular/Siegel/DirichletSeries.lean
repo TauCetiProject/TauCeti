@@ -11,6 +11,7 @@ public import Mathlib.Data.ZMod.Basic
 public import TauCeti.NumberTheory.HilbertModular.Siegel.Sum
 import TauCeti.Analysis.SpecialFunctions.Integrals.TruncatedParabola
 import TauCeti.MeasureTheory.Integral.Lebesgue.ResidueClass
+import TauCeti.NumberTheory.BinaryQuadraticForm.OfMatrix
 import TauCeti.NumberTheory.HilbertModular.Siegel.ZagierSum
 import TauCeti.NumberTheory.QuadraticOrder.CyclicQuotient
 
@@ -76,20 +77,14 @@ private theorem lintegral_ofReal_parabola (D n : ℕ) (β : ℝ) :
   field_simp
   ring
 
-/-- If the integral form `f` has discriminant `b² + 4 a`, then `b - f.b` is even, and its half `r`
-satisfies `r² - b r - a = f.a * f.c`. -/
+/-- If the integral form `f` has discriminant `b² + 4 a`, then the half `r` of the even number
+`b - f.b` satisfies `r² - b r - a = f.a * f.c`. -/
 private theorem half_sub_of_discrim_eq {a b : ℤ} {f : BinaryQuadraticForm ℤ}
-    (hf : f.discrim = QuadraticAlgebra.discr a b) :
-    2 * ((b - f.b) / 2) = b - f.b ∧
-      ((b - f.b) / 2) ^ 2 - b * ((b - f.b) / 2) - a = f.a * f.c := by
-  -- `b` has the parity of `b² + 4 a`, the discriminant of `x² + b x y - a y²`
-  have hb := (⟨1, b, -a⟩ : BinaryQuadraticForm ℤ).discrim_emod_two
-  have hfb := f.discrim_emod_two
-  rw [QuadraticAlgebra.discr_def] at hf
-  rw [BinaryQuadraticForm.discrim_def, discrim] at hb hf hfb
-  dsimp only at hb
-  have h : 2 * ((b - f.b) / 2) = b - f.b := by omega
-  refine ⟨h, mul_left_cancel₀ (four_ne_zero (α := ℤ)) ?_⟩
+    (hf : f.discrim = b ^ 2 - 4 * -a) :
+    ((b - f.b) / 2) ^ 2 - b * ((b - f.b) / 2) - a = f.a * f.c := by
+  have h := BinaryQuadraticForm.two_mul_ediv_two_of_discrim_eq hf
+  rw [BinaryQuadraticForm.discrim_def, discrim] at hf
+  refine mul_left_cancel₀ (four_ne_zero (α := ℤ)) ?_
   linear_combination (2 * ((b - f.b) / 2) - b - f.b) * h + hf
 
 /-- Let `D = b² + 4 a`. The integral forms of discriminant `D` with negative leading coefficient are
@@ -103,15 +98,18 @@ private def rootEquivForm {a b : ℤ} {D : ℕ} (hab : QuadraticAlgebra.discr a 
     dsimp only
     linear_combination -4 * Int.mul_ediv_cancel' p.property, by simp⟩
   invFun f := ⟨(⟨f.val.a.natAbs, by have := f.property.2; omega⟩, (b - f.val.b) / 2), by
-    simp [(half_sub_of_discrim_eq (f.property.1.trans hab.symm)).2]⟩
+    have hf : f.val.discrim = b ^ 2 - 4 * -a := by
+      rw [f.property.1, ← hab, QuadraticAlgebra.discr_def]; ring
+    simp [half_sub_of_discrim_eq hf]⟩
   left_inv p := Subtype.ext (Prod.ext (PNat.eq (by simp)) (by simp))
   right_inv f := by
-    obtain ⟨h₁, h₂⟩ := half_sub_of_discrim_eq (f.property.1.trans hab.symm)
+    have hf : f.val.discrim = b ^ 2 - 4 * -a := by
+      rw [f.property.1, ← hab, QuadraticAlgebra.discr_def]; ring
     have ha := f.property.2
     ext
     · simp [abs_of_neg ha]
-    · simp [h₁]
-    · simp [h₂, abs_of_neg ha, ha.ne]
+    · simp [BinaryQuadraticForm.two_mul_ediv_two_of_discrim_eq hf]
+    · simp [half_sub_of_discrim_eq hf, abs_of_neg ha, ha.ne]
 
 /-- At `(x, 1)` the form attached to `(n, r)` by `rootEquivForm` takes the value
 `(D - (2 n (x + r / n) - b)²) / (4 n)`, which depends on `r` only through `x + r / n`. -/
