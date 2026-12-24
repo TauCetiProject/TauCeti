@@ -10,10 +10,12 @@ public import TauCeti.RingTheory.CohenMacaulay.Big
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.CofinalLimit
 import TauCeti.RingTheory.AdicCompletion.Extended
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.AdicCompletion.Regular.Sequence
+import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
@@ -133,19 +135,15 @@ private lemma ringKrullDim_quotient_ofList_le_one {x : R} {xs : List R}
     (ne_top_of_le_ne_top (maximalIdeal.isMaximal R).ne_top
       (le_trans (by rw [ofList_cons]; exact le_sup_right) hxs.ofList_le_maximalIdeal))
   have : IsLocalRing S := IsLocalRing.of_surjective' mk Ideal.Quotient.mk_surjective
-  have hrad : (span {mk x}).radical = maximalIdeal S := by
-    have hmap : (ofList (x :: xs)).map mk = span {mk x} := by
-      rw [ofList_cons, Ideal.map_sup, map_quotient_self, sup_bot_eq, Ideal.map_span,
-        Set.image_singleton]
-    rw [← hmap, ← map_radical_of_surjective Ideal.Quotient.mk_surjective
-      (by rw [Ideal.mk_ker, ofList_cons]; exact le_sup_right),
-      hxs.radical_ofList_eq, map_maximalIdeal_of_surjective mk Ideal.Quotient.mk_surjective]
-  have hminS : maximalIdeal S ∈ (span {mk x}).minimalPrimes := by
-    rw [← Ideal.radical_minimalPrimes, hrad, Ideal.minimalPrimes_eq_subsingleton_self]
+  have hmin : maximalIdeal R ∈ (I ⊔ span {x}).minimalPrimes := by
+    rw [sup_comm, ← ofList_cons, ← Ideal.radical_minimalPrimes, hxs.radical_ofList_eq,
+      Ideal.minimalPrimes_eq_subsingleton_self]
     exact Set.mem_singleton _
+  have hht : ((maximalIdeal R).map mk).height ≤ 1 :=
+    Ideal.map_height_le_one_of_mem_minimalPrimes hmin
+  rw [map_maximalIdeal_of_surjective mk Ideal.Quotient.mk_surjective] at hht
   rw [← maximalIdeal_height_eq_ringKrullDim]
-  exact_mod_cast (Ideal.height_le_encard_of_mem_minimalPrimes_span hminS).trans
-    (by simp : ({mk x} : Set S).encard ≤ 1)
+  exact_mod_cast hht
 
 /-- If `x :: xs` is a system of parameters and `z ∈ 𝔪` avoids every minimal prime of `(xs)`, then
 `z :: xs` is also a system of parameters. -/
@@ -173,34 +171,20 @@ private lemma cons_of_notMem_minimalPrimes {x z : R} {xs : List R}
   have hzQ : z ∈ Q :=
     hQle (by rw [ofList_cons]; exact Submodule.mem_sup_left (mem_span_singleton_self z))
   have hPlt : P < Q := lt_of_le_of_ne hPQ fun h ↦ hnot P hPmin (h ▸ hzQ)
-  -- The images of `P < Q < 𝔪` in `R ⧸ (xs)` form a chain of length `2`, contradicting `dim ≤ 1`.
-  let I := ofList xs
-  let S := R ⧸ I
-  let mk := Ideal.Quotient.mk I
-  have hmap_lt {A B : Ideal R} (hIA : I ≤ A) (hIB : I ≤ B) (hAB : A < B) :
-      A.map mk < B.map mk := by
-    refine lt_of_le_of_ne (Ideal.map_mono hAB.le) fun heq ↦ hAB.ne ?_
-    have := congrArg (Ideal.comap mk) heq
-    rw [Ideal.comap_map_of_surjective' mk Ideal.Quotient.mk_surjective,
-      Ideal.comap_map_of_surjective' mk Ideal.Quotient.mk_surjective,
-      Ideal.mk_ker, sup_eq_left.mpr hIA, sup_eq_left.mpr hIB] at this
-    exact this
-  let pS : PrimeSpectrum S := ⟨P.map mk, Ideal.map_isPrime_of_surjective
-    Ideal.Quotient.mk_surjective (by rw [Ideal.mk_ker]; exact hPmin.1.2)⟩
-  let qS : PrimeSpectrum S := ⟨Q.map mk, Ideal.map_isPrime_of_surjective
-    Ideal.Quotient.mk_surjective (by rw [Ideal.mk_ker]; exact hxs_le)⟩
-  let mS : PrimeSpectrum S := ⟨(maximalIdeal R).map mk, Ideal.map_isPrime_of_surjective
-    Ideal.Quotient.mk_surjective (by rw [Ideal.mk_ker]; exact hxs_le.trans hQlt.le)⟩
-  let chain : LTSeries (PrimeSpectrum S) :=
-    { length := 2
-      toFun := ![pS, qS, mS]
-      step := fun i ↦ by
-        fin_cases i
-        · exact hmap_lt hPmin.1.2 hxs_le hPlt
-        · exact hmap_lt hxs_le (hxs_le.trans hQlt.le) hQlt }
-  have h2 : (2 : WithBot ℕ∞) ≤ ringKrullDim S := Order.LTSeries.length_le_krullDim chain
-  exact not_lt_of_ge (ringKrullDim_quotient_ofList_le_one hxs)
-    (lt_of_lt_of_le (by norm_num) h2)
+  have : P.IsPrime := hPprime
+  have : Q.IsPrime := hQprime
+  have : Nontrivial (R ⧸ maximalIdeal R) :=
+    Ideal.Quotient.nontrivial_iff.mpr (maximalIdeal.isMaximal R).ne_top
+  have h2 : (2 : WithBot ℕ∞) ≤ ringKrullDim (R ⧸ ofList xs) := calc
+    (2 : WithBot ℕ∞) = 0 + 1 + 1 := by norm_num
+    _ ≤ ringKrullDim (R ⧸ maximalIdeal R) + 1 + 1 :=
+        add_le_add_left (add_le_add_left ringKrullDim_nonneg_of_nontrivial 1) 1
+    _ ≤ ringKrullDim (R ⧸ Q) + 1 :=
+        add_le_add_left (TauCeti.ringKrullDim_quotient_add_one_le_of_lt hQlt) 1
+    _ ≤ ringKrullDim (R ⧸ P) := TauCeti.ringKrullDim_quotient_add_one_le_of_lt hPlt
+    _ ≤ ringKrullDim (R ⧸ ofList xs) :=
+        ringKrullDim_le_of_surjective _ (Ideal.Quotient.factor_surjective hPmin.1.2)
+  exact not_lt_of_ge (ringKrullDim_quotient_ofList_le_one hxs) (lt_of_lt_of_le (by norm_num) h2)
 
 /-- **Common head replacement for two systems of parameters.** Given systems of parameters
 `x :: xs` and `y :: ys` of a Noetherian local ring `(R, 𝔪)`, there exists `z ∈ 𝔪` such that both
@@ -343,25 +327,9 @@ theorem isBalancedBigCohenMacaulay_adicCompletion
     AdicCompletion.isAdicComplete (IsNoetherian.noetherian _)
   have htop : (⊤ : Submodule R (AdicCompletion (maximalIdeal R) M)) ≠ maximalIdeal R • ⊤ := by
     intro heq
-    have hzero : ∀ z ∈ (maximalIdeal R • ⊤ : Submodule R (AdicCompletion (maximalIdeal R) M)),
-        AdicCompletion.eval (maximalIdeal R) M 1 z = 0 := fun z hz ↦
-      Submodule.smul_induction_on hz
-        (fun r hr w _ ↦ by
-          rw [map_smul]
-          induction AdicCompletion.eval (maximalIdeal R) M 1 w using Submodule.Quotient.induction_on
-            with | H m =>
-          rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, pow_one]
-          exact Submodule.smul_mem_smul hr Submodule.mem_top)
-        (fun _ _ ha hb ↦ by rw [map_add, ha, hb, add_zero])
-    have hMsub : (⊤ : Submodule R M) = maximalIdeal R • ⊤ := by
-      refine le_antisymm (fun m _ ↦ ?_) le_top
-      obtain ⟨z, hz⟩ :=
-        AdicCompletion.eval_surjective (maximalIdeal R) M 1 (Submodule.Quotient.mk m)
-      have hz0 : Submodule.Quotient.mk (p := maximalIdeal R ^ 1 • ⊤) m = 0 :=
-        hz ▸ hzero z (heq ▸ Submodule.mem_top)
-      rw [Submodule.Quotient.mk_eq_zero, pow_one] at hz0
-      exact hz0
-    exact (hxs.isRegular_iff.mp hreg).2 hMsub
+    refine (hxs.isRegular_iff.mp hreg).2 (eq_top_iff.mpr fun m _ ↦ ?_).symm
+    exact AdicCompletion.comap_of_smul_top_le (IsNoetherian.noetherian _) M
+      (by rw [Submodule.mem_comap, ← heq]; exact Submodule.mem_top)
   have hxs_hat : IsWeaklyRegular (AdicCompletion (maximalIdeal R) M) xs := by
     obtain ⟨k, hk⟩ := hxs.exists_pow_le
     let e := AdicCompletion.linearEquivOfPowLe (M := M) (I := maximalIdeal R) (J := ofList xs)

@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Ideal.AssociatedGraded
 public import TauCeti.RingTheory.Regular.RegularSequence
 
 import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
+import TauCeti.RingTheory.Regular.QuasiRegular
 
 /-!
 # The associated graded ring of a weakly regular sequence
@@ -63,92 +64,6 @@ namespace RingTheory.Sequence.IsWeaklyRegular
 
 open Ideal
 
-/-- The inductive step of quasi-regularity: if the first `n` entries of `a` are quasi-regular and
-the last entry `x` is a nonzerodivisor modulo the ideal `J` they generate, then `a` is
-quasi-regular. -/
-private theorem coeff_mem_of_eval_mem_pow_succ_of_castSucc {n : ℕ} {a : Fin (n + 1) → R}
-    (hQ : ∀ {ν : ℕ} {F : MvPolynomial (Fin n) R}, F.IsHomogeneous ν →
-      F.eval (fun i : Fin n ↦ a i.castSucc) ∈
-        span (Set.range fun i : Fin n ↦ a i.castSucc) ^ (ν + 1) →
-      ∀ e, F.coeff e ∈ span (Set.range fun i : Fin n ↦ a i.castSucc))
-    (hx : ∀ y, a (Fin.last n) * y ∈ span (Set.range fun i : Fin n ↦ a i.castSucc) →
-      y ∈ span (Set.range fun i : Fin n ↦ a i.castSucc))
-    {ν : ℕ} {F : MvPolynomial (Fin (n + 1)) R} (hF : F.IsHomogeneous ν)
-    (hFa : F.eval a ∈ span (Set.range a) ^ (ν + 1)) (e : Fin (n + 1) →₀ ℕ) :
-    F.coeff e ∈ span (Set.range a) := by
-  set a' : Fin n → R := fun i : Fin n ↦ a i.castSucc
-  set x := a (Fin.last n)
-  have hJI : span (Set.range a') ≤ span (Set.range a) :=
-    span_mono (Set.range_comp_subset_range Fin.castSucc a)
-  have hxI : x ∈ span (Set.range a) := subset_span ⟨_, rfl⟩
-  induction ν generalizing F e with
-  | zero =>
-    rw [totalDegree_eq_zero_iff_eq_C.mp (Nat.le_zero.mp hF.totalDegree_le)] at hFa ⊢
-    rw [coeff_C]
-    split_ifs
-    · simpa using hFa
-    · exact zero_mem _
-  | succ ν ih =>
-    -- Subtracting a form with coefficients in `I` and the same value reduces to `F(a) = 0`.
-    obtain ⟨F', hF', hF'I, hF'a⟩ :=
-      (mem_mul_span_pow_iff_exists_isHomogeneous _ a (ν + 1) _).mp (by rwa [← pow_succ'])
-    suffices hD : ∀ e, (F - F').coeff e ∈ span (Set.range a) by
-      simpa using add_mem (hD e) (hF'I e)
-    obtain ⟨G, hG, H, hH, hGH⟩ :=
-      (hF.sub hF').exists_eq_rename_castSucc_add_mul_X_last
-    have h0 : G.eval a' + x * H.eval a = 0 := by
-      have := congrArg (eval a) hGH
-      rw [map_sub, hF'a, sub_self, map_add, eval_rename, map_mul, eval_X] at this
-      rw [mul_comm]
-      exact this.symm
-    -- `x H(a) = -G(a') ∈ Jᵛ⁺¹`, hence `H(a) ∈ Jᵛ⁺¹`.
-    have hHJ : H.eval a ∈ span (Set.range a') ^ (ν + 1) :=
-      mem_span_pow_of_mul_mem_span_pow hQ hx _ <| by
-        rw [eq_neg_of_add_eq_zero_right h0]
-        exact neg_mem ((mem_span_pow_iff_exists_isHomogeneous a' _).mpr ⟨G, hG, rfl⟩)
-    have hHI : ∀ e, H.coeff e ∈ span (Set.range a) := ih hH (pow_right_mono hJI _ hHJ)
-    -- Writing `H(a) = K(a')`, the form `G + x K` vanishes at `a'`.
-    obtain ⟨K, hK, hKa⟩ := (mem_span_pow_iff_exists_isHomogeneous a' _).mp hHJ
-    have hGK := hQ (hG.add (hK.C_mul x)) (by simp [hKa, h0])
-    have hGI (e) : G.coeff e ∈ span (Set.range a) := by
-      simpa [coeff_C_mul] using sub_mem (hJI (hGK e)) (mul_mem_right (K.coeff e) _ hxI)
-    simp only [← Ideal.Quotient.eq_zero_iff_mem, ← coeff_map] at hGI hHI ⊢
-    have hG0 : G.map (Ideal.Quotient.mk _) = 0 := MvPolynomial.ext _ _ hGI
-    have hH0 : H.map (Ideal.Quotient.mk _) = 0 := MvPolynomial.ext _ _ hHI
-    simp [hGH, map_rename, hG0, hH0]
-
-/-- If `a : Fin n → R` is weakly regular and a homogeneous polynomial `F` of degree `ν`
-satisfies `F(a) ∈ (a)ᵛ⁺¹`, then every coefficient of `F` belongs to `(a)`. -/
-private theorem coeff_mem_of_eval_mem_pow_succ_aux :
-    ∀ {n : ℕ} {a : Fin n → R}, IsWeaklyRegular R (List.ofFn a) →
-      ∀ {ν : ℕ} {F : MvPolynomial (Fin n) R}, F.IsHomogeneous ν →
-        F.eval a ∈ span (Set.range a) ^ (ν + 1) → ∀ e, F.coeff e ∈ span (Set.range a) := by
-  /- Induct on the length of the sequence. Write `J` for the ideal of the first `n - 1`
-  elements and `x = aₙ`. Since the first `n - 1` elements are quasi-regular and `x` is a
-  nonzerodivisor modulo `J`, multiplication by `x` is injective modulo every power `Jᵘ`.
-  Splitting `F = G + H Xₙ`, with `G` free of `Xₙ`, a form with `F(a) = 0` then has
-  `H(a) ∈ Jᵛ`; the coefficients of `H` lie in `I` by induction on the degree, and those of
-  `G` by quasi-regularity of the first `n - 1` elements. -/
-  intro n
-  induction n with
-  | zero =>
-    intro a _ ν F _ hFa e
-    have hI : span (Set.range a) = ⊥ := by simp [Set.range_eq_empty]
-    rw [hI, ← Ideal.zero_eq_bot, zero_pow (Nat.succ_ne_zero ν), Ideal.zero_eq_bot,
-      eq_C_of_isEmpty F, eval_C] at hFa
-    rw [hI, eq_C_of_isEmpty F, Subsingleton.elim e 0, coeff_zero_C]
-    exact hFa
-  | succ n ih =>
-    intro a h
-    rw [List.ofFn_succ', List.concat_eq_append] at h
-    have hx := isLeftRegular_mk_ofList h
-    rw [Ideal.ofList_ofFn] at hx
-    rw [isWeaklyRegular_append_iff, Ideal.ofList_ofFn] at h
-    intro ν F
-    refine coeff_mem_of_eval_mem_pow_succ_of_castSucc (ih h.1) fun y hy ↦ ?_
-    rw [← Ideal.Quotient.eq_zero_iff_mem] at hy ⊢
-    exact hx.mul_left_eq_zero_iff.mp (by rwa [← map_mul])
-
 /-- **A weakly regular sequence is quasi-regular.** If `rs` is weakly regular on `R` and `F` is a
 homogeneous polynomial of degree `ν` whose value at `rs` lies in `(rs)ᵛ⁺¹`, then every coefficient
 of `F` lies in `(rs)`. -/
@@ -156,9 +71,17 @@ theorem coeff_mem_of_eval_mem_pow_succ {rs : List R} (h : IsWeaklyRegular R rs) 
     {F : MvPolynomial (Fin rs.length) R} (hF : F.IsHomogeneous ν)
     (hFa : F.eval (fun i ↦ rs[i]) ∈ ofList rs ^ (ν + 1)) (e : Fin rs.length →₀ ℕ) :
     F.coeff e ∈ ofList rs := by
-  rw [← List.ofFn_getElem (xs := rs)] at h
-  rw [ofList_eq_span_range_getElem] at hFa ⊢
-  exact coeff_mem_of_eval_mem_pow_succ_aux h hF hFa e
+  have hc : ∀ d ∈ F.coeff.support, d.sum (fun _ k ↦ k) = ν := fun d hd ↦ by
+    rw [show d.sum (fun _ k ↦ k) = d.degree from (Finsupp.degree_apply d).symm,
+      Finsupp.degree_eq_weight_one]
+    exact hF (Finsupp.mem_support_iff.mp hd)
+  have hsum : (F.coeff.sum fun d r ↦ (∏ i : Fin rs.length, rs[i] ^ d i) • r) =
+      F.eval (fun i ↦ rs[i]) := by
+    rw [MvPolynomial.eval_eq', Finsupp.sum]
+    exact Finset.sum_congr rfl fun d _ ↦ by rw [smul_eq_mul, mul_comm]
+  have hmem := h.mem_ofList_smul_top_of_sum_smul_mem_pow_succ (c := F.coeff) hc
+    (by rwa [hsum, Ideal.smul_eq_mul, Ideal.mul_top]) e
+  rwa [Ideal.smul_eq_mul, Ideal.mul_top] at hmem
 
 /-- For a weakly regular sequence `rs` generating `I`, the map `(R ⧸ I)[X₁, …, Xₙ] → gr_I R`
 sending `Xᵢ` to the degree-one class of `rsᵢ` is injective. -/
