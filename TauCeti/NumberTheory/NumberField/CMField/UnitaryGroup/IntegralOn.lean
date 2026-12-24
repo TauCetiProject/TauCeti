@@ -188,72 +188,6 @@ theorem integralOn_pair_eq_comap_proj (w : HeightOneSpectrum (𝓞 E)) :
   · exact h
   · exact (proj_conjPlace_mem_range_iff g w).mpr h
 
-/-- **Rank-one level at a place fixed by conjugation.** In rank one (`Unique ι`), every element of
-`G_f` is integral at every finite place `w` with `conj w = w`: `integralOn E ι {w, conj w} = ⊤`. -/
-theorem integralOn_pair_eq_top_of_conjPlace_eq [Unique ι] {w : HeightOneSpectrum (𝓞 E)}
-    (hw : conjPlace w = w) :
-    integralOn E ι {w, conjPlace w} = ⊤ := by
-  rw [eq_top_iff]
-  intro g _
-  rw [integralOn_pair_eq_comap_proj, Subgroup.mem_comap]
-  -- In rank one, the `(default, default)` entry `u` of `g_w` satisfies `v(u) * v(u) = 1`, hence
-  -- has valuation `1`.
-  set u := (((proj E ι w g : GL ι (w.adicCompletion E)) :
-    Matrix ι ι (w.adicCompletion E)) default default)
-  have h1 : (((proj E ι w g)⁻¹ : GL ι (w.adicCompletion E)) :
-      Matrix ι ι (w.adicCompletion E)) *
-      ((proj E ι w g : GL ι (w.adicCompletion E)) :
-        Matrix ι ι (w.adicCompletion E)) = 1 :=
-    congrArg Units.val (inv_mul_cancel (proj E ι w g))
-  have hmul_inv : (((proj E ι w g)⁻¹ : GL ι (w.adicCompletion E)) :
-      Matrix ι ι (w.adicCompletion E)) default default * u = 1 := by
-    simpa [Matrix.mul_apply, u] using congrFun (congrFun h1 default) default
-  have hval : Valued.v u = 1 := by
-    have h_entry := congrArg (fun M : GL ι ((conjPlace w).adicCompletion E) ↦
-      Valued.v ((M : Matrix ι ι ((conjPlace w).adicCompletion E)) default default))
-      (proj_conjPlace g w)
-    have h_lhs : Valued.v (((proj E ι w.conjPlace g : GL ι (w.conjPlace.adicCompletion E)) :
-        Matrix ι ι (w.conjPlace.adicCompletion E)) default default) = Valued.v u := by
-      generalize hw' : w.conjPlace = v
-      rw [hw] at hw'; subst hw'; rfl
-    have h_rhs : Valued.v (((GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map
-        (adicCompletionCongr w w.conjPlace (complexConj E).toRingEquiv (valuation_conjPlace w) :
-          w.adicCompletion E →+* w.conjPlace.adicCompletion E) (proj E ι w g)) :
-        GL ι (w.conjPlace.adicCompletion E)) :
-        Matrix ι ι (w.conjPlace.adicCompletion E)) default default) =
-        Valued.v ((((proj E ι w g)⁻¹ : GL ι (w.adicCompletion E)) :
-          Matrix ι ι (w.adicCompletion E)) default default) := by
-      simp only [GeneralLinearGroup.coe_inverseTranspose, Matrix.transpose_apply,
-        ← map_inv, GeneralLinearGroup.map_apply]
-      exact valued_adicCompletionCongr (valuation_conjPlace w) _
-    have hv_eq : Valued.v u = Valued.v ((((proj E ι w g)⁻¹ : GL ι (w.adicCompletion E)) :
-        Matrix ι ι (w.adicCompletion E)) default default) :=
-      h_lhs.symm.trans (h_entry.trans h_rhs)
-    have hv_sq : Valued.v u * Valued.v u = 1 := by
-      have h := congrArg Valued.v hmul_inv
-      rw [map_mul, ← hv_eq, map_one] at h
-      exact h
-    have hv_ne : Valued.v u ≠ 0 := fun h ↦ by simp [h] at hv_sq
-    obtain ⟨k, hk⟩ := WithZero.ne_zero_iff_exists.1 hv_ne
-    rw [← hk] at hv_sq ⊢
-    have h0 : Multiplicative.toAdd k + Multiplicative.toAdd k = 0 := by
-      have : WithZero.exp (Multiplicative.toAdd k + Multiplicative.toAdd k) = WithZero.exp 0 := by
-        simpa [WithZero.exp, ← WithZero.coe_mul] using hv_sq
-      exact WithZero.exp_injective this
-    have hk0 : Multiplicative.toAdd k = 0 := by omega
-    simpa [WithZero.exp] using congrArg WithZero.exp hk0
-  have hval_inv : Valued.v ((((proj E ι w g)⁻¹ : GL ι (w.adicCompletion E)) :
-      Matrix ι ι (w.adicCompletion E)) default default) = 1 := by
-    have := congrArg Valued.v hmul_inv
-    rw [map_mul, hval, mul_one, map_one] at this
-    exact this
-  refine (GeneralLinearGroup.mem_range_map_subtype_iff (w.adicCompletionIntegers E).toSubring).2
-    ⟨fun i j ↦ ?_, fun i j ↦ ?_⟩
-  · rw [Unique.eq_default i, Unique.eq_default j]
-    exact le_of_eq hval
-  · rw [Unique.eq_default i, Unique.eq_default j]
-    exact le_of_eq hval_inv
-
 /-- The level at any set of places is open, as it contains the open subgroup `K₀`. -/
 theorem isOpen_integralOn (A : Set (HeightOneSpectrum (𝓞 E))) :
     IsOpen (integralOn E ι A : Set (finiteAdelicUnitaryGroup E ι)) :=
@@ -482,6 +416,8 @@ theorem exists_finset_mk_cosetRep_inter_eq
     exact (GeneralLinearGroup.mem_range_map_subtype_iff (w.adicCompletionIntegers E).toSubring).2
       ⟨fun i j ↦ by simpa [proj_apply] using (hnot i j).1,
        fun i j ↦ by simpa [← map_inv, proj_apply] using (hnot i j).2⟩
+  -- Take `S₀` to be that finite bad set. For any `S ⊇ S₀`, the representative of `q`
+  -- itself, read modulo the finer level `K_{A ∩ S}`, serves as the required `qS`.
   refine ⟨hfin.toFinset, fun S hS ↦ ?_⟩
   let qS : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι (A ∩ (S : Set _)) :=
     ((cosetRep q : finiteAdelicUnitaryGroup E ι) :
@@ -489,6 +425,10 @@ theorem exists_finset_mk_cosetRep_inter_eq
   refine ⟨qS, ?_⟩
   rw [← mk_cosetRep q]
   refine QuotientGroup.eq.2 (mem_integralOn_iff.2 fun w hwA ↦ ?_)
+  -- Integrality at `w ∈ A` is checked by cases: if `w ∈ S` it is immediate from
+  -- `mk_cosetRep qS`; if `conjPlace w ∈ A ∩ S` it follows by conjugation symmetry;
+  -- otherwise `cosetRep qS` is trivial at `w` and `cosetRep q` is integral at `w`
+  -- because `w ∉ S₀ ⊆ S`.
   by_cases hwS : w ∈ S
   · have hmk : (cosetRep qS)⁻¹ * cosetRep q ∈ integralOn E ι (A ∩ (S : Set _)) :=
       QuotientGroup.eq.1 (mk_cosetRep qS)
@@ -505,7 +445,7 @@ theorem exists_finset_mk_cosetRep_inter_eq
         by_contra hbad
         exact hwS (hS (hfin.mem_toFinset.2 hbad))
       simpa [map_mul, map_inv, hqS1] using hq_int
- (feat(UnitaryGroup/Vacuum): vacuumSum, Euler product assembly and rank-one local factors)
+
 
 /-! ### Cosets at two disjoint sets of places -/
 

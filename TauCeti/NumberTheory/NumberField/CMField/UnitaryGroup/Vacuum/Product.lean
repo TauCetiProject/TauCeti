@@ -289,6 +289,9 @@ theorem vacuumSum_eq_of_hasProd [DecidableEq (HeightOneSpectrum (𝓞 E))]
       simp [hS, hc₁]
     | succ n ih =>
       intro S hcard hS_conj
+      -- Successor step: peel off the conjugation orbit `O = {w, conjPlace w}` of a chosen
+      -- `w ∈ S`; the remainder `S' = S \ O` is conjugation-closed of smaller cardinality,
+      -- so the induction hypothesis applies to it.
       rcases S.eq_empty_or_nonempty with rfl | ⟨w, hwS⟩
       · simp [hc₁]
       · let O : Finset (HeightOneSpectrum (𝓞 E)) := {w, conjPlace w}
@@ -318,6 +321,7 @@ theorem vacuumSum_eq_of_hasProd [DecidableEq (HeightOneSpectrum (𝓞 E))]
         have hprod : ∏ u ∈ S, ℓ u = (∏ u ∈ O, ℓ u) * ∏ u ∈ S', ℓ u := by
           rw [← hS_union, Finset.prod_union hdisj_fin]
         rw [hprod, ← h_ih]
+        -- Case split on whether the peeled orbit lies in `A`.
         by_cases hwA : w ∈ A
         · have hcwA : conjPlace w ∈ A := Set.mem_preimage.1 (hA.symm ▸ hwA)
           have hset : A ∩ (S : Set _) = ({w, conjPlace w} : Set _) ∪ (A ∩ (S' : Set _)) := by
@@ -377,7 +381,9 @@ theorem vacuumSum_eq_of_hasProd [DecidableEq (HeightOneSpectrum (𝓞 E))]
             (summable_norm_cosetRep_of_subset hO_sub_A hc_right' hc)
             (summable_norm_cosetRep_of_subset Set.inter_subset_left hc_right' hc),
             hℓ_pair w hwA]
-        · have hcwA : conjPlace w ∉ A := fun hmem ↦ hwA (by
+        · -- Case `w ∉ A`: then `conjPlace w ∉ A` as well, so the orbit contributes
+          -- nothing to `A ∩ S`, and its `ℓ`-product is `1` by `hℓ_out`.
+          have hcwA : conjPlace w ∉ A := fun hmem ↦ hwA (by
             have : conjPlace (conjPlace w) ∈ A := Set.mem_preimage.1 (hA.symm ▸ hmem)
             rwa [conjPlace_conjPlace] at this)
           have hset : A ∩ (S : Set _) = A ∩ (S' : Set _) := by
@@ -465,7 +471,9 @@ theorem vacuumSum_pair_of_conjPlace_ne [Unique ι] {c : finiteAdelicUnitaryGroup
       finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι {w, conjPlace w})
   have hφ_bij : Function.Bijective φ := by
     constructor
-    · intro z₁ z₂ hq
+    · -- Injectivity: if `g_w ^ (z₂ - z₁) ∈ K_{{w, conj w}}`, the diagonal entries of both
+      -- it and its inverse have valuation `≤ 1`, forcing `z₂ - z₁ = 0`.
+      intro z₁ z₂ hq
       have hmem : g_w ^ (z₂ - z₁) ∈ integralOn E ι {w, conjPlace w} := by
         have h0 := QuotientGroup.eq.1 hq
         rwa [← _root_.zpow_neg, ← _root_.zpow_add, neg_add_eq_sub] at h0
@@ -484,7 +492,9 @@ theorem vacuumSum_pair_of_conjPlace_ne [Unique ι] {c : finiteAdelicUnitaryGroup
       have h1 : -(z₂ - z₁) ≤ 0 := by simpa [zsmul_eq_mul] using WithZero.exp_le_exp.1 hle1
       have h2 : z₂ - z₁ ≤ 0 := by simpa [zsmul_eq_mul] using WithZero.exp_le_exp.1 hle2
       omega
-    · intro q
+    · -- Surjectivity: the diagonal entry of `proj E ι w g` is nonzero of valuation
+      -- `ϖ ^ m` for a unique `m : ℤ`, and then `g_w ^ (-m) * g ∈ K_{{w, conj w}}`.
+      intro q
       induction q using QuotientGroup.induction_on with | H g => ?_
       set u := (((proj E ι w g : GL ι (w.adicCompletion E)) :
         Matrix ι ι (w.adicCompletion E)) default default)
@@ -555,6 +565,7 @@ theorem vacuumSum_pair_of_conjPlace_ne [Unique ι] {c : finiteAdelicUnitaryGroup
     (summable_geometric_of_norm_lt_one hb).comp_injective Nat.succ_injective
   have hc_neg' (n : ℕ) : c (g_w ^ (-(n + 1 : ℤ))) = b ^ (n + 1) := by
     simpa [g_w, d] using hc_neg (n + 1)
+  -- Split the sum over `ℤ` at `0` into the two geometric series in `a` and `b`.
   have h_eval : ∑' z : ℤ, c (g_w ^ z) = (∑' n : ℕ, a ^ n) + ∑' n : ℕ, b ^ (n + 1) := by
     rw [tsum_of_nat_of_neg_add_one (h_sum_pos.congr fun n ↦ (hc_pos n).symm)
       (h_sum_neg.congr fun n ↦ (hc_neg' n).symm)]
@@ -563,6 +574,8 @@ theorem vacuumSum_pair_of_conjPlace_ne [Unique ι] {c : finiteAdelicUnitaryGroup
     · exact tsum_congr hc_neg'
   have ha1 : 1 - a ≠ 0 := sub_ne_zero.2 fun h ↦ by linarith [h ▸ norm_one (α := ℂ) ▸ ha]
   have hb1 : 1 - b ≠ 0 := sub_ne_zero.2 fun h ↦ by linarith [h ▸ norm_one (α := ℂ) ▸ hb]
+  -- Rewrite `vacuumSum` along the bijection `φ`, evaluate both geometric series, and
+  -- simplify to the closed form.
   rw [vacuumSum_def, ← (Equiv.ofBijective φ hφ_bij).tsum_eq,
     tsum_congr fun z ↦ by rw [Equiv.ofBijective_apply, hc_term], h_eval,
     tsum_geometric_of_norm_lt_one ha]
