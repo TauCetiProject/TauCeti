@@ -75,8 +75,8 @@ direct sums, and under submodules.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.exists_forall_list_prod_smul_eq_zero`:
   if long words in a family of elements of `U` kill every weight vector of a type-1 weight module,
   they kill every vector of it.
-* `TauCeti.QuantizedEnvelopingAlgebra.comap_weightSpace_of_injective`: the preimage of a weight
-  space under an injective `U`-linear map is the weight space.
+* `LinearMap.comap_weightSpace_of_injective`: the preimage of a weight space under an injective
+  `U`-linear map is the weight space.
 * `TauCeti.QuantizedEnvelopingAlgebra.map_weightSpace_of_surjective`: a surjective `U`-linear map
   out of a type-1 weight module maps weight spaces onto weight spaces, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.of_iSup_range`,
@@ -489,7 +489,7 @@ theorem map_mem_weightSpace (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) {la
   rw [← map_smul, hm y, g.map_smul_of_tower]
 
 /-- An injective `U`-linear map `g` identifies weight spaces: `g⁻¹(M_λ) = N_λ`. -/
-theorem comap_weightSpace_of_injective (g : N →ₗ[QuantizedEnvelopingAlgebra D q] M)
+theorem _root_.LinearMap.comap_weightSpace_of_injective (g : N →ₗ[QuantizedEnvelopingAlgebra D q] M)
     (hg : Function.Injective g) (lam : X) :
     (weightSpace D q M lam).comap (g.restrictScalars K) = weightSpace D q N lam := by
   ext n
