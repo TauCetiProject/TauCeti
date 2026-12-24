@@ -31,9 +31,6 @@ the derivatives of `J` being taken at `t = t₀`. The integrands vanish outside 
 
 ## Main results
 
-* `Bundle.ContMDiffRiemannianMetric.relativeVolume_eq_sub_of_isCompact`: the relative volume
-  is the difference of the two volumes of a compact set outside which the density is one.
-
 * `Bundle.ContMDiffRiemannianMetric.continuousOn_integral_riemannianVolume_of_isCompact`:
   continuity of compactly supported integrals against an evolving volume.
 * `TauCeti.IsSmoothMetricFamilyOn.continuousOn_riemannianTotalVolume`: continuity of total volume
@@ -70,30 +67,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {g₀ : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)}
   {g : ℝ → ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x)} {t₀ : ℝ}
   {K : Set M}
-
-/-- If the relative volume density is one outside a compact set, the relative volume is the
-difference of the two volumes of that set. -/
-theorem relativeVolume_eq_sub_of_isCompact [T2Space M] [MeasurableSpace M] [BorelSpace M]
-    (g₀ : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
-    (g₁ : ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x))
-    (hK : IsCompact K) (hJ : ∀ x ∉ K, relativeVolumeDensity g₀ g₁ x = 1) :
-    relativeVolume g₀ g₁ =
-      (riemannianVolume I (WithMetric g₁)).real (WithMetric.ofWithMetric ⁻¹' K) -
-        (riemannianVolume I (WithMetric g₀)).real (WithMetric.ofWithMetric ⁻¹' K) := by
-  let K₀ : Set (WithMetric g₀) := WithMetric.ofWithMetric ⁻¹' K
-  let μ₀ := riemannianVolume I (WithMetric g₀)
-  let F (x : WithMetric g₀) := relativeVolumeDensity g₀ g₁ x.ofWithMetric
-  have hK₀ : IsCompact K₀ := (WithMetric.isCompact_preimage_ofWithMetric g₀).mpr hK
-  have hF : IntegrableOn F K₀ μ₀ := ContinuousOn.integrableOn_compact hK₀
-    ((g₀.continuous_relativeVolumeDensity g₁).comp WithMetric.continuous_ofWithMetric).continuousOn
-  have hzero (x : WithMetric g₀) (hx : x ∉ K₀) : F x - 1 = 0 :=
-    sub_eq_zero.mpr (hJ x.ofWithMetric hx)
-  rw [relativeVolume_def, ← setIntegral_eq_integral_of_forall_compl_eq_zero hzero,
-    riemannianVolume_real_eq_setIntegral_relativeVolumeDensity g₀ g₁ hK.measurableSet]
-  change ∫ x in K₀, (F x - 1) ∂μ₀ = (∫ x in K₀, F x ∂μ₀) - μ₀.real K₀
-  have h₁ : IntegrableOn (fun _ : WithMetric g₀ ↦ (1 : ℝ)) K₀ μ₀ :=
-    integrableOn_const hK₀.measure_lt_top.ne
-  simp [integral_sub hF h₁, measureReal_def]
 
 /-- Compactly supported integration against an evolving Riemannian volume is continuous
 when the integrand weighted by the relative volume density is jointly continuous. -/

@@ -245,6 +245,13 @@ def pullbackCLM (Φ : E → E') (hΦ : ContDiffOn ℝ (⊤ : ℕ∞) Φ Ω)
     (fun K hK ↦ ofSupportedInCLM ℝ inter_subset_left ∘L pullbackSupportedInCLM hΦ hΦp K hK)
     (fun _ _ _ ↦ rfl)
 
+/-- A proper map satisfies the properness condition of `TestFunction.pullbackCLM` on the whole
+source: the preimages of compact sets, intersected with the whole space, are compact. -/
+theorem _root_.IsProperMap.isCompact_inter_preimage_top {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {f : X → Y} (hf : IsProperMap f) {s : Set Y} :
+    ∀ K : Set Y, IsCompact K → K ⊆ s → IsCompact (((⊤ : Opens X) : Set X) ∩ f ⁻¹' K) :=
+  fun K hK _ ↦ by simpa using hf.isCompact_preimage hK
+
 variable {hΦ : ContDiffOn ℝ (⊤ : ℕ∞) Φ Ω}
   {hΦp : ∀ K : Set E', IsCompact K → K ⊆ Ω' → IsCompact ((Ω : Set E) ∩ Φ ⁻¹' K)}
 

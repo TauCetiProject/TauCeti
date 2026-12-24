@@ -54,7 +54,7 @@ private theorem exists_comp_pullbackCLM_eq
     (hi : InjOn (G ∘ f) s) (hD : ∀ x ∈ s, Injective (fderiv ℝ (G ∘ f) x)) :
     ∃ S : C, IsIntegerRectifiable S ∧ mass S = μHE[k] ((G ∘ f) '' s) ∧
       T ∘L pullbackCLM G hG.contDiffOn
-        (fun K hK _ ↦ by simpa using hp.isCompact_preimage hK) = S := by
+        hp.isCompact_inter_preimage_top = S := by
   have hC : ContDiffOn ℝ 1 (G ∘ f) U := (hG.of_le (by simp)).comp_contDiffOn hf
   obtain ⟨S, hS, hmass, hSapply⟩ :=
     exists_isIntegerRectifiable_massMeasure_of_contDiffOn (Ω := ⊤) hs hU hsU hC hi hD
@@ -82,7 +82,7 @@ theorem isIntegerRectifiable_comp_pullbackCLM
     {G : V → V} (hG : ContDiff ℝ ∞ G) (hp : IsProperMap G)
     (hi : InjOn (G ∘ f) s) (hD : ∀ x ∈ s, Injective (fderiv ℝ (G ∘ f) x)) :
     IsIntegerRectifiable (T ∘L pullbackCLM G hG.contDiffOn
-      (fun K hK _ ↦ by simpa using hp.isCompact_preimage hK) : C) := by
+      hp.isCompact_inter_preimage_top : C) := by
   obtain ⟨S, hS, -, hTS⟩ := exists_comp_pullbackCLM_eq hs hU hsU hf hT hG hp hi hD
   exact hTS ▸ hS
 
@@ -97,7 +97,7 @@ theorem mass_comp_pullbackCLM_eq_euclideanHausdorffMeasure
     {G : V → V} (hG : ContDiff ℝ ∞ G) (hp : IsProperMap G)
     (hi : InjOn (G ∘ f) s) (hD : ∀ x ∈ s, Injective (fderiv ℝ (G ∘ f) x)) :
     mass (T ∘L pullbackCLM G hG.contDiffOn
-      (fun K hK _ ↦ by simpa using hp.isCompact_preimage hK) : C) = μHE[k] ((G ∘ f) '' s) := by
+      hp.isCompact_inter_preimage_top : C) = μHE[k] ((G ∘ f) '' s) := by
   obtain ⟨S, -, hmass, hTS⟩ := exists_comp_pullbackCLM_eq hs hU hsU hf hT hG hp hi hD
   rw [hTS, hmass]
 
