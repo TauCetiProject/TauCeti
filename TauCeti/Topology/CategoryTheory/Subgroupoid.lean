@@ -56,6 +56,13 @@ theorem mapTotal_totalHomeomorph_symm (S : Subgroupoid C)
 theorem isEmbedding_mapTotal_hom (S : Subgroupoid C) : IsEmbedding S.hom.toPrefunctor.mapTotal :=
   IsEmbedding.subtypeVal.comp S.totalHomeomorph.isEmbedding
 
+/-- A subgroupoid whose arrows form an open subset of the ambient arrow space is an open
+subgroupoid: inclusion is an open embedding of its total arrows. -/
+theorem isOpenEmbedding_mapTotal_hom (S : Subgroupoid C)
+    (hS : IsOpen {a : Quiver.Total C | a.hom ∈ S.arrows a.left a.right}) :
+    IsOpenEmbedding S.hom.toPrefunctor.mapTotal :=
+  hS.isOpenEmbedding_subtypeVal.comp S.totalHomeomorph.isOpenEmbedding
+
 omit [TopologicalSpace (Quiver.Total C)] in
 /-- The image of a subgroupoid's source fibre is its source slice in the ambient arrows. -/
 theorem image_sourceFiber (S : Subgroupoid C) (x : S.objs) :
