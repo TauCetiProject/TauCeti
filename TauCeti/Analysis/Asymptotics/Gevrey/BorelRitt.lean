@@ -55,6 +55,20 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-! ### The truncated Laplace integral of the Borel series -/
 
+/-- If `‖cₙ‖ ≤ C Bⁿ` and `0 ≤ σ ≤ (2B)⁻¹`, then `‖σⁿ cₙ‖ ≤ C (1 / 2)ⁿ`. -/
+private theorem norm_pow_smul_le_half_pow {C B σ : ℝ} {c : ℕ → E}
+    (hc : ∀ n, ‖c n‖ ≤ C * B ^ n) (hσ₀ : 0 ≤ σ) (hσ : σ ≤ (2 * B)⁻¹) (n : ℕ) :
+    ‖σ ^ n • c n‖ ≤ C * (1 / 2) ^ n := by
+  have h2B : 0 ≤ (2 * B)⁻¹ := hσ₀.trans hσ
+  have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hc 0)
+  rw [norm_smul, Real.norm_of_nonneg (pow_nonneg hσ₀ n)]
+  calc σ ^ n * ‖c n‖ ≤ (2 * B)⁻¹ ^ n * (C * B ^ n) := by gcongr; exact hc n
+    _ = C * ((2 * B)⁻¹ * B) ^ n := by ring
+    _ ≤ C * (1 / 2) ^ n := by
+        rcases eq_or_ne B 0 with rfl | hB
+        · gcongr; norm_num
+        · rw [mul_inv, mul_assoc, inv_mul_cancel₀ hB, mul_one, one_div]
+
 /-- If `‖cₙ‖ ≤ C Bⁿ` with `B > 0` and `k > 0`, the Borel series `s ↦ ∑ (s ^ (1 / k))ⁿ cₙ` agrees on
 `(0, R]`, `R = (2B) ^ (-k)`, with a continuous function. -/
 private theorem exists_continuous_eqOn_tsum [CompleteSpace E] {k C B : ℝ} {c : ℕ → E}
@@ -67,16 +81,8 @@ private theorem exists_continuous_eqOn_tsum [CompleteSpace E] {k C B : ℝ} {c :
     (summable_geometric_two.mul_left C) fun n s ↦ ?_, fun s hs ↦ ?_⟩
   · exact (((Real.continuous_rpow_const (by positivity)).comp
       (continuous_abs.min continuous_const)).pow n).smul continuous_const
-  · have h₁ : (min |s| R) ^ k⁻¹ ≤ (2 * B)⁻¹ :=
-      hRk ▸ Real.rpow_le_rpow (by positivity) (min_le_right _ _) (by positivity)
-    rw [norm_smul, Real.norm_of_nonneg (by positivity)]
-    calc ((min |s| R) ^ k⁻¹) ^ n * ‖c n‖ ≤ (2 * B)⁻¹ ^ n * (C * B ^ n) := by
-          gcongr
-          exact hc n
-      _ = C * ((2 * B)⁻¹ * B) ^ n := by ring
-      _ = C * (1 / 2) ^ n := by
-          congr 2
-          field_simp
+  · exact norm_pow_smul_le_half_pow hc (by positivity)
+      (hRk ▸ Real.rpow_le_rpow (by positivity) (min_le_right _ _) (by positivity)) n
   · simp only [abs_of_pos hs.1, min_eq_left hs.2]
 
 /-- If `‖cₙ‖ ≤ C Bⁿ` with `B > 0` and `k > 0`, the Borel series `∑ (s ^ (1 / k))ⁿ cₙ`, cut off at
@@ -97,12 +103,8 @@ private theorem norm_indicator_tsum_sub_sum_le [CompleteSpace E] {k C B : ℝ} {
       rw [Real.norm_of_nonneg hB.le, Real.norm_of_nonneg (by positivity)]
       exact (le_inv_comm₀ hσ₀ h2B).mp hσ
     have hterm (n : ℕ) : ‖((s ^ k⁻¹)⁻¹ ^ n)⁻¹ • c n‖ ≤ C * (1 / 2) ^ n := by
-      rw [inv_pow, inv_inv, norm_smul, Real.norm_of_nonneg (by positivity)]
-      calc (s ^ k⁻¹) ^ n * ‖c n‖ ≤ (2 * B)⁻¹ ^ n * (C * B ^ n) := by gcongr; exact hc n
-        _ = C * ((2 * B)⁻¹ * B) ^ n := by ring
-        _ = C * (1 / 2) ^ n := by
-            congr 2
-            field_simp
+      rw [inv_pow, inv_inv]
+      exact norm_pow_smul_le_half_pow hc hσ₀.le hσ n
     have h := Asymptotics.norm_sub_sum_le_of_hasSum (hB.trans_eq (Real.norm_of_nonneg hB.le).symm)
       hz hcB (Summable.of_norm_bounded (summable_geometric_two.mul_left C) hterm).hasSum N
     simp only [inv_pow, inv_inv, Real.norm_of_nonneg hB.le, norm_pow,

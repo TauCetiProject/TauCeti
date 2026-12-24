@@ -18,6 +18,8 @@ import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Polar
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.Analysis.SpecialFunctions.Integrals.Log.Power
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!
 # The Gamma integral with a complex rate
@@ -161,11 +163,9 @@ private theorem Real.rpow_inv_pow_eq {k t : ℝ} (ht : 0 ≤ t) (n : ℕ) :
 /-- For `k ≥ 0` and `r > 0`, `t ↦ (t ^ (1 / k))ⁿ e^{-rt}` is integrable on `(0, ∞)`. -/
 theorem Real.integrableOn_rpow_inv_pow_mul_exp_neg_mul_Ioi {k r : ℝ} (hk : 0 ≤ k) (hr : 0 < r)
     (n : ℕ) :
-    IntegrableOn (fun t : ℝ => (t ^ k⁻¹) ^ n * Real.exp (-(r * t))) (Ioi 0) := by
-  have hn : -1 < 1 + n / k - 1 := by linarith [show 0 ≤ (n : ℝ) / k by positivity]
-  refine (integrableOn_rpow_mul_exp_neg_mul_rpow hn one_pos hr).congr_fun (fun t ht => ?_)
-    measurableSet_Ioi
-  simp only [Real.rpow_inv_pow_eq (le_of_lt ht), Real.rpow_one, neg_mul]
+    IntegrableOn (fun t : ℝ => (t ^ k⁻¹) ^ n * Real.exp (-(r * t))) (Ioi 0) :=
+  (TauCeti.integrableOn_rpow_mul_exp_neg_mul_Ioi (a := 1 + n / k) (by positivity) hr).congr_fun
+    (fun t ht => by simp only [Real.rpow_inv_pow_eq (le_of_lt ht)]) measurableSet_Ioi
 
 /-- The Laplace integral of level `k` of a monomial at a real rate: for `k ≥ 0` and `r > 0`,
 `∫₀^∞ (t ^ (1 / k))ⁿ e^{-rt} dt = (1 / r) ^ (1 + n / k) Γ(1 + n / k)`. -/
@@ -408,8 +408,8 @@ theorem integral_exp_mul_rpow_inv_pow_mul_exp_neg_mul_Ioi {k : ℝ} (hk : 0 ≤ 
   have hΓ : (Real.Gamma (1 + n / k) : ℂ) = Gamma (1 + n / k) := by
     rw [← Gamma_ofReal, ofReal_add, ofReal_one, ofReal_div, ofReal_natCast]
   rw [hΓ, integral_const_mul, integral_rpow_inv_pow_mul_exp_neg_mul_Ioi hk (exp_re_pos hu),
-    cpow_def_of_ne_zero (exp_ne_zero u),
-    log_exp (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos]), mul_left_comm, ← exp_add]
+    TauCeti.exp_cpow (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos]), mul_left_comm,
+    ← exp_add]
   congr 2
   ring
 
