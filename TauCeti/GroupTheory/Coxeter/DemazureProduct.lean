@@ -604,18 +604,16 @@ Demazure product of a word to the Demazure product of its image under `f`. -/
 @[simp]
 theorem parabolicHom_demazureProd (ω : List B) :
     cs.parabolicHom cs' hf (cs.demazureProd ω) = cs'.demazureProd (ω.map f) := by
-  have hd (w : W) (i : B) :
-      cs'.IsLeftDescent (cs.parabolicHom cs' hf w) (f i) ↔ cs.IsLeftDescent w i := by
-    rw [IsLeftDescent, IsLeftDescent, ← parabolicHom_simple cs hf, ← map_mul,
-      length_parabolicHom, length_parabolicHom]
   induction ω with
   | nil => simp
   | cons i ω ih =>
     rw [List.map_cons]
     by_cases h : cs.IsLeftDescent (cs.demazureProd ω) i
-    · have h' : cs'.IsLeftDescent (cs'.demazureProd (ω.map f)) (f i) := by rwa [← ih, hd]
+    · have h' : cs'.IsLeftDescent (cs'.demazureProd (ω.map f)) (f i) := by
+        rwa [← ih, isLeftDescent_parabolicHom_iff]
       rw [cs.demazureProd_cons_of_isLeftDescent h, cs'.demazureProd_cons_of_isLeftDescent h', ih]
-    · have h' : ¬cs'.IsLeftDescent (cs'.demazureProd (ω.map f)) (f i) := by rwa [← ih, hd]
+    · have h' : ¬cs'.IsLeftDescent (cs'.demazureProd (ω.map f)) (f i) := by
+        rwa [← ih, isLeftDescent_parabolicHom_iff]
       rw [cs.demazureProd_cons_of_not_isLeftDescent h,
         cs'.demazureProd_cons_of_not_isLeftDescent h', map_mul, parabolicHom_simple, ih]
 
