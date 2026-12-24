@@ -28,9 +28,9 @@ identifies its conormal module as `I C/(I C)² ≃ B ⊗[A] I/I²`.
 
 Over a domain `A`, a quotient `S` of a standard étale `A`-algebra `R` that admits a map to
 a domain `V` with `FaithfulSMul A V` becomes étale over `A` after inverting some element `g : S`
-whose image in `V` is a unit, provided that for every standard étale presentation of `R` the
-minimal polynomial over `A` of the image of the generator in `V` generates the kernel of
-evaluation at that image (`TauCeti.exists_etale_away_of_surjective_of_isStandardEtale`).
+whose image in `V` is a unit, provided that for every standard étale presentation `P` of `R`
+and every `y : V` to which `P` maps, the minimal polynomial of `y` over `A` generates the
+kernel of evaluation at `y` (`TauCeti.exists_etale_away_of_surjective_of_isStandardEtale`).
 
 ## References
 
