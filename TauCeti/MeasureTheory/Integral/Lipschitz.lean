@@ -8,16 +8,20 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 
+import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 
 /-!
-# Mean square bounds for Lipschitz images
+# Integral bounds for Lipschitz images
 
 For a `K`-Lipschitz map `φ` and functions `X`, `Y` on a measure space, this file bounds the second
 moment and the mean of `φ ∘ X - φ ∘ Y` by the second moment of `X - Y`. Second moments are lower
 Lebesgue integrals of squared extended norms, so no integrability hypothesis is needed.
+
+For a finite measure supported on the nonnegative ray, the first moment controls the
+Lipschitz constant of the integral of a dilated function.
 
 ## Main results
 
@@ -143,3 +147,53 @@ theorem integral_sub_sq_le (hφ : LipschitzWith K φ) {S X Y : Ω → E}
 end Real
 
 end LipschitzWith
+
+namespace LipschitzOnWith
+
+open Set
+
+variable {E : Type*} [NormedAddCommGroup E] {K : ℝ≥0}
+
+/-- A Lipschitz function on a measurable set of full measure is integrable if the measure
+has finite first moment. -/
+theorem integrable_of_ae_mem {X : Type*} [NormedAddCommGroup X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] {μ : Measure X} [IsFiniteMeasure μ] {f : X → E} {s : Set X}
+    (hf : LipschitzOnWith K f s) (hs : MeasurableSet s)
+    (hμ : ∀ᵐ x ∂μ, x ∈ s) (hid : Integrable (fun x ↦ x) μ) : Integrable f μ := by
+  by_cases h : μ = 0
+  · simp [h]
+  have : NeZero μ := ⟨h⟩
+  obtain ⟨y, hy⟩ := hμ.exists
+  have hmeas : AEStronglyMeasurable f μ := by
+    obtain ⟨t, ht, hmem⟩ := hid.aestronglyMeasurable.isSeparable_ae_range
+    have hfull : ∀ᵐ x ∂μ, x ∈ s ∩ closure t :=
+      hμ.and (hmem.mono fun _ hx ↦ subset_closure hx)
+    rw [← Measure.restrict_eq_self_of_ae_mem hfull]
+    exact (hf.continuousOn.mono inter_subset_left).aestronglyMeasurable_of_isSeparable
+      (hs.inter isClosed_closure.measurableSet) (ht.closure.mono inter_subset_right)
+  refine (((hid.sub (integrable_const y)).norm.const_mul (K : ℝ)).add
+    (integrable_const ‖f y‖)).mono' hmeas ?_
+  filter_upwards [hμ] with x hx
+  exact (norm_le_norm_sub_add _ (f y)).trans (add_le_add_left (hf.norm_sub_le hx hy) _)
+
+/-- The first moment bounds the Lipschitz constant of the integral of dilations of a
+Lipschitz function on the nonnegative ray. -/
+theorem norm_integral_comp_mul_sub_le [NormedSpace ℝ E] {μ : Measure ℝ} [IsFiniteMeasure μ]
+    {f : ℝ → E} (hf : LipschitzOnWith K f (Ici 0))
+    (hμ : ∀ᵐ x ∂μ, 0 ≤ x) (hid : Integrable (fun x ↦ x) μ)
+    {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) :
+    ‖(∫ x, f (t * x) ∂μ) - ∫ x, f (s * x) ∂μ‖ ≤ K * (∫ x, x ∂μ) * |t - s| := by
+  have hint (u : ℝ) (hu : 0 ≤ u) : Integrable (fun x ↦ f (u * x)) μ := by
+    have huLip := (u • ContinuousLinearMap.id ℝ ℝ).lipschitzWith.lipschitzOnWith (s := Ici 0)
+    exact (hf.comp huLip fun _ hx ↦ mul_nonneg hu hx).integrable_of_ae_mem
+      measurableSet_Ici hμ hid
+  rw [← integral_sub (hint t ht) (hint s hs)]
+  calc
+    _ ≤ ∫ x, K * |t - s| * x ∂μ := by
+      refine norm_integral_le_of_norm_le (hid.const_mul _) ?_
+      filter_upwards [hμ] with x hx
+      have h := hf.norm_sub_le (mul_nonneg ht hx) (mul_nonneg hs hx)
+      rwa [← sub_mul, norm_mul, Real.norm_eq_abs, Real.norm_of_nonneg hx, ← mul_assoc] at h
+    _ = _ := by rw [integral_const_mul, mul_right_comm]
+
+end LipschitzOnWith

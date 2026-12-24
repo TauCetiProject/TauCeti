@@ -289,8 +289,9 @@ theorem lipschitzOnWith_of_widderNorm_le [CompleteSpace E] {K₀ K : ℝ≥0}
     (LipschitzOnWith.of_dist_le_mul fun s hs t ht ↦ ?_)
   rw [dist_eq_norm, dist_eq_norm]
   have hpos := hΦ.mono Ioi_subset_Ici_self
-  refine le_of_tendsto' ((Probability.tendsto_integral_gammaMeasure_comp_mul hpos hs).sub
-    (Probability.tendsto_integral_gammaMeasure_comp_mul hpos ht)).norm fun n ↦ ?_
+  have hshape := (tendsto_natCast_atTop_atTop (R := ℝ)).comp (tendsto_add_atTop_nat 1)
+  refine le_of_tendsto' (((Probability.tendsto_integral_gammaMeasure_comp_mul hpos hs).sub
+    (Probability.tendsto_integral_gammaMeasure_comp_mul hpos ht)).norm.comp hshape) fun n ↦ ?_
   have hn : (0 : ℝ) < (n + 1 : ℕ) := by positivity
   -- The average of shape `n + 1` is `(n + 1) * K`-Lipschitz in the dilation factor.
   have h := (convex_Ioi (0 : ℝ)).norm_image_sub_le_of_norm_hasDerivWithin_le

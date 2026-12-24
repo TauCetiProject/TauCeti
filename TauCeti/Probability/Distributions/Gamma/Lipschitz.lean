@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Gamma.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.MeasureTheory.Integral.Lipschitz
 
 /-!
 # Lipschitz tests of a Gamma law
@@ -25,7 +26,7 @@ the constant of `f` multiplied by the mean `a / r`.
 * `TauCeti.Probability.norm_integral_gammaMeasure_comp_mul_sub_le`: the averages of the dilations
   depend on the dilation factor in a Lipschitz way.
 * `TauCeti.Probability.tendsto_integral_gammaMeasure_comp_mul`: the averages of
-  `y ↦ f (t / (n + 1) * y)` against the Gamma laws of shape `n + 1` and rate `1` tend to `f t`.
+  `y ↦ f (t / a * y)` against the Gamma laws of shape `a` and rate `1` tend to `f t` as `a → ∞`.
 -/
 
 public section
@@ -44,9 +45,6 @@ theorem norm_integral_gammaMeasure_sub_le {E : Type*} [NormedAddCommGroup E] [No
   set μ := gammaMeasure a r
   have : IsProbabilityMeasure μ := isProbabilityMeasure_gammaMeasure ha hr
   have hμ : ∀ᵐ x ∂μ, x ∈ Ioi (0 : ℝ) := ae_pos_gammaMeasure a r
-  have hmeas : AEStronglyMeasurable f μ := by
-    rw [← Measure.restrict_eq_self_of_ae_mem hμ]
-    exact hf.continuousOn.aestronglyMeasurable measurableSet_Ioi
   have hX : MemLp id 2 μ := memLp_id_gammaMeasure ha hr
   have hY : MemLp (fun x ↦ x - a / r) 2 μ := hX.sub (memLp_const _)
   have hbound : ∀ᵐ x ∂μ, ‖f x - f (a / r)‖ ≤ (K : ℝ) * ‖x - a / r‖ := by
@@ -54,10 +52,7 @@ theorem norm_integral_gammaMeasure_sub_le {E : Type*} [NormedAddCommGroup E] [No
     simpa only [dist_eq_norm] using hf.dist_le_mul x hx (a / r) (div_pos ha hr)
   have hdom := hY.norm.integrable (by norm_num : (1 : ℝ≥0∞) ≤ 2)
   have hdom' := hdom.const_mul (K : ℝ)
-  have hdiff : Integrable (fun x ↦ f x - f (a / r)) μ :=
-    hdom'.mono' (hmeas.sub aestronglyMeasurable_const) hbound
-  have hfInt : Integrable f μ := (hdiff.add (integrable_const (f (a / r)))).congr
-    (.of_forall fun _ ↦ sub_add_cancel _ _)
+  have hfInt := hf.integrable_of_ae_mem measurableSet_Ioi hμ (hX.integrable (by norm_num))
   have hmean : (∫ x, x ∂μ) = a / r := integral_id_gammaMeasure ha hr
   have hvar : (∫ x, ‖x - a / r‖ ^ 2 ∂μ) = a / r ^ 2 := by
     simpa only [id_eq, Real.norm_eq_abs, sq_abs, hmean] using
@@ -82,59 +77,31 @@ theorem norm_integral_gammaMeasure_comp_mul_sub_le {E : Type*} [NormedAddCommGro
     (hf : LipschitzOnWith K f (Ici 0)) {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) :
     ‖(∫ x, f (t * x) ∂gammaMeasure a r) - ∫ x, f (s * x) ∂gammaMeasure a r‖ ≤
       K * (a / r) * |t - s| := by
-  -- The Gamma law is the zero measure when one of its parameters is zero.
   rcases ha.eq_or_lt with rfl | ha
-  · have h0 : gammaPDF 0 r = 0 := by ext; simp [gammaPDF, gammaPDFReal]
-    simp [gammaMeasure, h0]
+  · simp
   rcases hr.eq_or_lt with rfl | hr
-  · have h0 : gammaPDF a 0 = 0 := by ext; simp [gammaPDF, gammaPDFReal, ha.ne']
-    simp [gammaMeasure, h0]
+  · simp
   have : IsProbabilityMeasure (gammaMeasure a r) := isProbabilityMeasure_gammaMeasure ha hr
-  have hμ : ∀ᵐ x ∂gammaMeasure a r, x ∈ Ioi (0 : ℝ) := ae_pos_gammaMeasure a r
-  have hid : Integrable (fun x : ℝ ↦ x) (gammaMeasure a r) :=
-    (memLp_id_gammaMeasure ha hr).integrable (by norm_num)
-  have hint : ∀ u : ℝ, 0 ≤ u → Integrable (fun x ↦ f (u * x)) (gammaMeasure a r) := by
-    intro u hu
-    have hmeas : AEStronglyMeasurable (fun x ↦ f (u * x)) (gammaMeasure a r) := by
-      rw [← Measure.restrict_eq_self_of_ae_mem hμ]
-      exact (hf.continuousOn.comp (by fun_prop) fun x hx ↦
-        mul_nonneg hu (mem_Ioi.mp hx).le).aestronglyMeasurable measurableSet_Ioi
-    refine ((hid.const_mul (K * u)).add (integrable_const ‖f 0‖)).mono' hmeas ?_
-    filter_upwards [hμ] with x hx
-    have hux : 0 ≤ u * x := mul_nonneg hu (mem_Ioi.mp hx).le
-    have h := hf.norm_sub_le hux self_mem_Ici
-    rw [sub_zero, Real.norm_of_nonneg hux, ← mul_assoc] at h
-    exact (norm_le_norm_sub_add _ (f 0)).trans (add_le_add_left h _)
-  rw [← integral_sub (hint t ht) (hint s hs)]
-  calc
-    _ ≤ ∫ x, K * |t - s| * x ∂gammaMeasure a r := by
-      refine norm_integral_le_of_norm_le (hid.const_mul _) ?_
-      filter_upwards [hμ] with x (hx : 0 < x)
-      have h := hf.norm_sub_le (mul_nonneg ht hx.le) (mul_nonneg hs hx.le)
-      rwa [← sub_mul, norm_mul, Real.norm_eq_abs, Real.norm_of_nonneg hx.le, ← mul_assoc] at h
-    _ = _ := by
-      rw [integral_const_mul, integral_id_gammaMeasure ha hr]
-      ring
+  rw [← integral_id_gammaMeasure ha hr]
+  exact hf.norm_integral_comp_mul_sub_le ((ae_pos_gammaMeasure a r).mono fun _ hx ↦ hx.le)
+    ((memLp_id_gammaMeasure ha hr).integrable (by norm_num)) hs ht
 
-
-/-- If `f` is Lipschitz on `(0, ∞)`, then for `t > 0` the averages of `y ↦ f (t / (n + 1) * y)`
-against the Gamma laws of shape `n + 1` and rate `1` tend to `f t`. -/
+/-- If `f` is Lipschitz on `(0, ∞)`, then for `t > 0` the averages of `y ↦ f (t / a * y)`
+against the Gamma laws of shape `a` and rate `1` tend to `f t` as `a → ∞`. -/
 theorem tendsto_integral_gammaMeasure_comp_mul {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {K : ℝ≥0} (hf : LipschitzOnWith K f (Ioi 0))
     {t : ℝ} (ht : 0 < t) :
-    Tendsto (fun n : ℕ ↦ ∫ y, f (t / (n + 1 : ℕ) * y) ∂gammaMeasure (n + 1 : ℕ) 1) atTop
-      (𝓝 (f t)) := by
+    Tendsto (fun a : ℝ ↦ ∫ y, f (t / a * y) ∂gammaMeasure a 1) atTop (𝓝 (f t)) := by
   rw [tendsto_iff_norm_sub_tendsto_zero]
-  have hlim : Tendsto (fun n : ℕ ↦ K * t * (√(n + 1 : ℕ))⁻¹) atTop (𝓝 0) := by
-    simpa using (Real.tendsto_sqrt_atTop.comp ((tendsto_natCast_atTop_atTop (R := ℝ)).comp
-      (tendsto_add_atTop_nat 1))).inv_tendsto_atTop.const_mul (K * t : ℝ)
-  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) hlim
-  have hn : (0 : ℝ) < (n + 1 : ℕ) := by positivity
-  have hu : 0 < t / (n + 1 : ℕ) := by positivity
+  have hlim : Tendsto (fun a : ℝ ↦ K * t * (√a)⁻¹) atTop (𝓝 0) := by
+    simpa using Real.tendsto_sqrt_atTop.inv_tendsto_atTop.const_mul (K * t : ℝ)
+  refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_ hlim
+  filter_upwards [eventually_gt_atTop 0] with a ha
+  have hu := div_pos ht ha
   rw [← (measurableEmbedding_mulLeft₀ hu.ne').integral_map, gammaMeasure_map_const_mul hu,
     one_div_div]
-  have h := norm_integral_gammaMeasure_sub_le hn (div_pos hn ht) hf
-  rw [div_div_cancel₀ hn.ne'] at h
+  have h := norm_integral_gammaMeasure_sub_le ha (div_pos ha ht) hf
+  rw [div_div_cancel₀ ha.ne'] at h
   refine h.trans_eq ?_
   rw [div_div_eq_mul_div, mul_right_comm, mul_div_assoc, Real.sqrt_div_self', one_div]
 
