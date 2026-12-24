@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Reproducing
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Linear
+public import TauCeti.Analysis.PositiveDefinite.Kernel.Polynomial
 public import TauCeti.Statistics.Learning.SupportVectorMachine.Basic
 
 /-!
@@ -41,6 +42,17 @@ empty-sample check is `TauCeti.svmObjective_of_isEmpty` and `TauCeti.svm_of_isEm
   `⟪(3/4, 1/4), ·⟫`, the largest dual value is `27/16` and the least value of the objective is
   `27/32 = 2λ · 27/16`. Uniqueness of the maximizer comes from
   `TauCeti.isMaxOn_kernelDual_iff_eq_of_margin_lt_one`, since every margin is less than `1`.
+* With the quadratic kernel `(1 + xy)²` on the points `-1, 0, 1 ∈ ℝ`, labelled
+  `true, false, true` (a sample that is not linearly separable), at `λ = 1, 1/4, 1/16` the dual
+  maximizers are `(1/6, 1/6, 1/6)`, `(5/12, 2/3, 5/12)` and `(11/12, 8/3, 11/12)`, the machines
+  are `1/6 + x²/3`, `1/6 + 5x²/6` and `-5/6 + 11x²/6`, and strong duality reads
+  `31/36 = 2 · 31/72`, `41/72 = (1/2) · 41/36` and `89/288 = (1/8) · 89/36`.
+
+The kernel hypotheses are met by the Kolmogorov space `Matrix.PosSemidef.KolmogorovSpace` of the
+polynomial kernel `TauCeti.polynomialKernel` (linear for offset `0` and degree `1`, quadratic for
+offset `1` and degree `2`); the last section instantiates some of the examples there. The linear
+kernel on `ℝ` vanishes at the origin, so a sample of copies of the origin is an instance of the
+vanishing case.
 
 ## References
 
@@ -359,5 +371,152 @@ theorem svmObjective_svm_planeSample :
   norm_num
 
 end Linear
+
+/-! ### Certifying a dual maximizer -/
+
+section Certificate
+
+/-- For `λ > 0`, a point `α` of the box `[0, C]ⁿ`, `C = (2λn)⁻¹`, whose margins satisfy
+complementary slackness maximizes the dual objective on the box; the machine is then its kernel
+expansion, and the least value of the objective is `2λ` times its dual value. This packages
+`TauCeti.isMaxOn_kernelDual_iff_of_mem_Icc` and `TauCeti.svm_eq_kernelExpansion_of_margin` for
+the computations below. -/
+private theorem isMaxOn_kernelDual_of_margins (S : ι → X × Bool) (lam C : ℝ) (α : ι → ℝ)
+    (hlam : 0 < lam) (hC : (2 * lam * Fintype.card ι)⁻¹ = C) (hα : α ∈ Icc 0 fun _ ↦ C)
+    (hs : ∀ i, (0 < α i → labelSign (S i).2 * kernelExpansion H S α (S i).1 ≤ 1) ∧
+      (α i < C → 1 ≤ labelSign (S i).2 * kernelExpansion H S α (S i).1)) :
+    IsMaxOn (kernelDual H S) (Icc 0 fun _ ↦ C) α ∧ svm H lam S = kernelExpansion H S α ∧
+      svmObjective H lam S (svm H lam S) = 2 * lam * kernelDual H S α := by
+  subst hC
+  exact ⟨(isMaxOn_kernelDual_iff_of_mem_Icc S hα).2 hs,
+    svm_eq_kernelExpansion_of_margin hlam S hα hs⟩
+
+end Certificate
+
+/-! ### Strong duality for the quadratic kernel -/
+
+section Quadratic
+
+variable [RKHS ℝ H ℝ ℝ]
+
+/-- The sample of the points `-1, 0, 1 ∈ ℝ` labelled `true, false, true`. -/
+abbrev threePoints : Fin 3 → ℝ × Bool := ![(-1, true), (0, false), (1, true)]
+
+/-- For the quadratic kernel `(1 + xy)²`, the kernel expansion of the symmetric coefficients
+`(a, b, a)` on `threePoints` is `2a - b + 2az²`. -/
+private theorem kernelExpansion_threePoints (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = (1 + x * y) ^ 2)
+    (a b z : ℝ) : kernelExpansion H threePoints ![a, b, a] z = 2 * a - b + 2 * a * z ^ 2 := by
+  simp only [kernelExpansion_apply, hK, Fin.sum_univ_three, threePoints]
+  simp [labelSign_true, labelSign_false]
+  ring
+
+/-- For the quadratic kernel `(1 + xy)²`, the dual objective at the symmetric coefficients
+`(a, b, a)` on `threePoints` is `2a + b - ((2a - b)² + 4a²)/2`. -/
+private theorem kernelDual_threePoints (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = (1 + x * y) ^ 2)
+    (a b : ℝ) :
+    kernelDual H threePoints ![a, b, a] = 2 * a + b - ((2 * a - b) ^ 2 + 4 * a ^ 2) / 2 := by
+  rw [kernelDual_eq_sum_sub_norm_sq, ← real_inner_self_eq_norm_sq, inner_kernelExpansion]
+  simp [Fin.sum_univ_three, kernelExpansion_threePoints hK, labelSign_true, labelSign_false]
+  ring
+
+/-- For the quadratic kernel `(1 + xy)²` and the sample `threePoints`, at `λ = 1` (so `C = 1/6`)
+the corner `(1/6, 1/6, 1/6)` maximizes the dual objective on the box, with value `31/72`; the
+machine is `1/6 + x²/3`, and the least value of the objective is `31/36 = 2λ · 31/72`. -/
+theorem svm_threePoints_one (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = (1 + x * y) ^ 2) :
+    IsMaxOn (kernelDual H threePoints) (Icc 0 fun _ ↦ 1 / 6) (fun _ ↦ 1 / 6) ∧
+      kernelDual H threePoints (fun _ ↦ 1 / 6) = 31 / 72 ∧
+      (∀ z, svm H 1 threePoints z = 1 / 6 + z ^ 2 / 3) ∧
+      svmObjective H 1 threePoints (svm H 1 threePoints) = 31 / 36 := by
+  have hα : (fun _ ↦ 1 / 6 : Fin 3 → ℝ) = ![1 / 6, 1 / 6, 1 / 6] := by
+    funext i; fin_cases i <;> rfl
+  have hexp : ∀ z, kernelExpansion H threePoints (fun _ ↦ 1 / 6) z = 1 / 6 + z ^ 2 / 3 :=
+    fun z ↦ by rw [hα, kernelExpansion_threePoints hK]; ring
+  have hdual : kernelDual H threePoints (fun _ ↦ 1 / 6) = 31 / 72 := by
+    rw [hα, kernelDual_threePoints hK]; norm_num
+  obtain ⟨hmax, hsvm, hval⟩ := isMaxOn_kernelDual_of_margins (H := H) threePoints 1 (1 / 6)
+    (fun _ ↦ 1 / 6) one_pos (by norm_num) ⟨fun _ ↦ by norm_num, fun _ ↦ le_rfl⟩ fun i ↦ by
+      refine ⟨fun _ ↦ ?_, fun h ↦ absurd h (lt_irrefl _)⟩
+      rw [hexp]
+      fin_cases i <;> simp [labelSign_true, labelSign_false] <;> norm_num
+  exact ⟨hmax, hdual, fun z ↦ by rw [hsvm, hexp], by rw [hval, hdual]; norm_num⟩
+
+/-- For the quadratic kernel `(1 + xy)²` and the sample `threePoints`, at `λ = 1/4` (so
+`C = 2/3`) the point `(5/12, 2/3, 5/12)` maximizes the dual objective on the box, with value
+`41/36`; the machine is `1/6 + 5x²/6`, and the least value of the objective is
+`41/72 = 2λ · 41/36`. -/
+theorem svm_threePoints_one_div_four
+    (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = (1 + x * y) ^ 2) :
+    IsMaxOn (kernelDual H threePoints) (Icc 0 fun _ ↦ 2 / 3) ![5 / 12, 2 / 3, 5 / 12] ∧
+      kernelDual H threePoints ![5 / 12, 2 / 3, 5 / 12] = 41 / 36 ∧
+      (∀ z, svm H (1 / 4) threePoints z = 1 / 6 + 5 * z ^ 2 / 6) ∧
+      svmObjective H (1 / 4) threePoints (svm H (1 / 4) threePoints) = 41 / 72 := by
+  have hexp : ∀ z, kernelExpansion H threePoints ![5 / 12, 2 / 3, 5 / 12] z =
+      1 / 6 + 5 * z ^ 2 / 6 := fun z ↦ by rw [kernelExpansion_threePoints hK]; ring
+  have hdual : kernelDual H threePoints ![5 / 12, 2 / 3, 5 / 12] = 41 / 36 := by
+    rw [kernelDual_threePoints hK]; norm_num
+  obtain ⟨hmax, hsvm, hval⟩ := isMaxOn_kernelDual_of_margins (H := H) threePoints (1 / 4) (2 / 3)
+    ![5 / 12, 2 / 3, 5 / 12] (by norm_num) (by norm_num)
+    ⟨fun i ↦ by fin_cases i <;> norm_num, fun i ↦ by fin_cases i <;> norm_num⟩ fun i ↦ by
+      rw [hexp]
+      fin_cases i <;> norm_num [labelSign_true, labelSign_false]
+  exact ⟨hmax, hdual, fun z ↦ by rw [hsvm, hexp], by rw [hval, hdual]; norm_num⟩
+
+/-- For the quadratic kernel `(1 + xy)²` and the sample `threePoints`, at `λ = 1/16` (so
+`C = 8/3`) the point `(11/12, 8/3, 11/12)` maximizes the dual objective on the box, with value
+`89/36`; the machine is `-5/6 + 11x²/6`, and the least value of the objective is
+`89/288 = 2λ · 89/36`. -/
+theorem svm_threePoints_one_div_sixteen
+    (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = (1 + x * y) ^ 2) :
+    IsMaxOn (kernelDual H threePoints) (Icc 0 fun _ ↦ 8 / 3) ![11 / 12, 8 / 3, 11 / 12] ∧
+      kernelDual H threePoints ![11 / 12, 8 / 3, 11 / 12] = 89 / 36 ∧
+      (∀ z, svm H (1 / 16) threePoints z = -5 / 6 + 11 * z ^ 2 / 6) ∧
+      svmObjective H (1 / 16) threePoints (svm H (1 / 16) threePoints) = 89 / 288 := by
+  have hexp : ∀ z, kernelExpansion H threePoints ![11 / 12, 8 / 3, 11 / 12] z =
+      -5 / 6 + 11 * z ^ 2 / 6 := fun z ↦ by rw [kernelExpansion_threePoints hK]; ring
+  have hdual : kernelDual H threePoints ![11 / 12, 8 / 3, 11 / 12] = 89 / 36 := by
+    rw [kernelDual_threePoints hK]; norm_num
+  obtain ⟨hmax, hsvm, hval⟩ := isMaxOn_kernelDual_of_margins (H := H) threePoints (1 / 16) (8 / 3)
+    ![11 / 12, 8 / 3, 11 / 12] (by norm_num) (by norm_num)
+    ⟨fun i ↦ by fin_cases i <;> norm_num, fun i ↦ by fin_cases i <;> norm_num⟩ fun i ↦ by
+      rw [hexp]
+      fin_cases i <;> norm_num [labelSign_true, labelSign_false]
+  exact ⟨hmax, hdual, fun z ↦ by rw [hsvm, hexp], by rw [hval, hdual]; norm_num⟩
+
+end Quadratic
+
+/-! ### The examples in the Kolmogorov spaces of the kernels -/
+
+section Kolmogorov
+
+/-- The machine of `svm_pair`, in the Kolmogorov space of the linear kernel on `ℝ`. -/
+example : svm (posSemidef_polynomialKernel (E := ℝ) le_rfl 1).KolmogorovSpace (1 / 4)
+      (fun _ : Fin 2 ↦ ((1 : ℝ), true)) =
+    RKHS.kerFun (posSemidef_polynomialKernel (E := ℝ) le_rfl 1).KolmogorovSpace 1 1 := by
+  simpa using svm_pair (by simp) true
+
+/-- The least value of `svm_threePoints_one_div_sixteen`, in the Kolmogorov space of the quadratic
+kernel on `ℝ`. -/
+example :
+    svmObjective (posSemidef_polynomialKernel (E := ℝ) zero_le_one 2).KolmogorovSpace (1 / 16)
+      threePoints
+      (svm (posSemidef_polynomialKernel (E := ℝ) zero_le_one 2).KolmogorovSpace (1 / 16)
+        threePoints) = 89 / 288 :=
+  (svm_threePoints_one_div_sixteen fun x y ↦ by simp [polynomialKernel_def, mul_comm]).2.2.2
+
+/-- The machine of `svm_single_one`, trained on the point `1 ∈ ℝ` of the input space, in the
+Kolmogorov space of the linear kernel on `ℝ`. -/
+example : svm (posSemidef_polynomialKernel (E := ℝ) le_rfl 1).KolmogorovSpace 1
+      (fun _ : Fin 1 ↦ ((1 : ℝ), true)) =
+    (1 / 2 : ℝ) • RKHS.kerFun (posSemidef_polynomialKernel (E := ℝ) le_rfl 1).KolmogorovSpace 1 1 :=
+  (svm_single_one (by simp)).1
+
+/-- The machine of `svm_eq_zero_of_kernel_eq_zero`, in the Kolmogorov space of the linear kernel
+on `ℝ`, which vanishes at the origin, for a sample all of whose points are the origin. -/
+example {ι : Type*} [Fintype ι] (S : ι → ℝ × Bool) (hS : ∀ i, (S i).1 = 0) {lam : ℝ}
+    (hlam : 0 < lam) :
+    svm (posSemidef_polynomialKernel (E := ℝ) le_rfl 1).KolmogorovSpace lam S = 0 :=
+  svm_eq_zero_of_kernel_eq_zero (fun i ↦ by simp [hS i]) hlam
+
+end Kolmogorov
 
 end TauCeti.Examples.SupportVectorMachine
