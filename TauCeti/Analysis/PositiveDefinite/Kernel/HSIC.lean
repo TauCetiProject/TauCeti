@@ -121,7 +121,7 @@ private theorem kernelMeanEmbedding_sub_eq_sum_centeringMatrix (hk : Matrix.PosS
         (hk.kronecker hl).kolmogorovFeature ((z a).1, (z b).2) := by
   rw [Measure.fst, Measure.snd, ← FiniteMeasure.toMeasure_map, ← FiniteMeasure.toMeasure_map,
     map_empiricalFiniteMeasure measurable_fst, map_empiricalFiniteMeasure measurable_snd,
-    ← FiniteMeasure.toMeasure_prod, empiricalFiniteMeasure_prod,
+    ← FiniteMeasure.toMeasure_prod, empiricalFiniteMeasure_prod_empiricalFiniteMeasure,
     (hk.kronecker hl).kernelMeanEmbedding_empiricalFiniteMeasure,
     (hk.kronecker hl).kernelMeanEmbedding_empiricalFiniteMeasure, Fintype.card_prod, Nat.cast_mul,
     mul_inv, Fintype.sum_prod_type]

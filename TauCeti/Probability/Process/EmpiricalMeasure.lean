@@ -206,7 +206,8 @@ theorem map_empiricalFiniteMeasure {β : Type*} [MeasurableSpace β] {f : α →
 /-- The product of two empirical finite measures is the empirical finite measure of all pairs,
 indexed by the product of the two index types. -/
 @[simp]
-theorem empiricalFiniteMeasure_prod {β : Type*} [MeasurableSpace β] (x : κ → α) (y : κ' → β) :
+theorem empiricalFiniteMeasure_prod_empiricalFiniteMeasure {β : Type*} [MeasurableSpace β]
+    (x : κ → α) (y : κ' → β) :
     (empiricalFiniteMeasure x).prod (empiricalFiniteMeasure y) =
       empiricalFiniteMeasure (fun p : κ × κ' ↦ (x p.1, y p.2)) := by
   apply FiniteMeasure.toMeasure_injective
