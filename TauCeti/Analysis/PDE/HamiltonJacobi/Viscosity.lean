@@ -44,6 +44,8 @@ transported along this bridge.
 * `TauCeti.IsViscositySubsolution.isHamiltonJacobiViscositySubsolution` and its supersolution and
   solution counterparts: on an open set, a viscosity sub- (super-) solution of the general
   first-order equation with the evolution operator is one of `-∂ₜu + H(x, Dₓu) = 0`.
+* `TauCeti.IsHamiltonJacobiViscositySolution.congr` and its sub- and supersolution counterparts:
+  the predicates only depend on the values of `u` on `Ω`.
 * `TauCeti.IsHamiltonJacobiViscositySubsolution.neg_timeFDeriv_add_le_zero` and its
   supersolution counterpart: a `C¹` viscosity subsolution (supersolution) is a classical one.
 * `TauCeti.isHamiltonJacobiViscositySubsolution_of_differentiableOn` and its supersolution
@@ -124,6 +126,28 @@ theorem IsHamiltonJacobiViscositySolution.mono (h : IsHamiltonJacobiViscositySol
       h.toIsHamiltonJacobiViscositySubsolution.mono hΩ' hΩ'Ω
     toIsHamiltonJacobiViscositySupersolution :=
       h.toIsHamiltonJacobiViscositySupersolution.mono hΩ' hΩ'Ω }
+
+/-- Being a viscosity subsolution on `Ω` only depends on the values of `u` on `Ω`. -/
+theorem IsHamiltonJacobiViscositySubsolution.congr
+    (h : IsHamiltonJacobiViscositySubsolution H Ω u) {v : ℝ × E → ℝ} (huv : Set.EqOn u v Ω) :
+    IsHamiltonJacobiViscositySubsolution H Ω v :=
+  ⟨fun _ hφ _ hz hmax ↦ h.le_zero hφ hz
+    (hmax.congr (eventuallyEq_nhdsWithin_of_eqOn fun w hw ↦ by simp [huv hw]) hz)⟩
+
+/-- Being a viscosity supersolution on `Ω` only depends on the values of `u` on `Ω`. -/
+theorem IsHamiltonJacobiViscositySupersolution.congr
+    (h : IsHamiltonJacobiViscositySupersolution H Ω u) {v : ℝ × E → ℝ} (huv : Set.EqOn u v Ω) :
+    IsHamiltonJacobiViscositySupersolution H Ω v :=
+  ⟨fun _ hφ _ hz hmin ↦ h.zero_le hφ hz
+    (hmin.congr (eventuallyEq_nhdsWithin_of_eqOn fun w hw ↦ by simp [huv hw]) hz)⟩
+
+/-- Being a viscosity solution on `Ω` only depends on the values of `u` on `Ω`. -/
+theorem IsHamiltonJacobiViscositySolution.congr (h : IsHamiltonJacobiViscositySolution H Ω u)
+    {v : ℝ × E → ℝ} (huv : Set.EqOn u v Ω) : IsHamiltonJacobiViscositySolution H Ω v :=
+  { toIsHamiltonJacobiViscositySubsolution :=
+      h.toIsHamiltonJacobiViscositySubsolution.congr huv
+    toIsHamiltonJacobiViscositySupersolution :=
+      h.toIsHamiltonJacobiViscositySupersolution.congr huv }
 
 /-! ### Classical solutions -/
 
