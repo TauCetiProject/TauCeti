@@ -27,6 +27,8 @@ the circle, and maps out of the circle as loops.
 * `AddCircle.surjective_ofUnitInterval`: for `0 < p` the map is surjective.
 * `AddCircle.ofUnitInterval_eq_ofUnitInterval_iff`: for `0 < p` two points have the same image
   exactly when they are equal or are the two endpoints.
+- `AddCircle.ofUnitInterval_eq_zero_iff`, `AddCircle.ofUnitInterval_injOn_nonzero`: for `0 < p`
+  the winding map vanishes exactly at the two endpoints and is injective off its zero fibre.
 -/
 
 public section
@@ -95,5 +97,20 @@ theorem ofUnitInterval_eq_ofUnitInterval_iff [hp : Fact (0 < p)] {s t : I} :
           linarith
   · rintro (rfl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;>
       simp only [ofUnitInterval_zero, ofUnitInterval_one]
+
+/-- For a positive period, the winding map vanishes exactly at the two endpoints of `I`. -/
+theorem ofUnitInterval_eq_zero_iff [hp : Fact (0 < p)] {t : I} :
+    ofUnitInterval p t = 0 ↔ t = 0 ∨ t = 1 := by
+  rw [← ofUnitInterval_zero (p := p), ofUnitInterval_eq_ofUnitInterval_iff]
+  simp
+
+/-- For a positive period, the winding map is injective off its zero fibre. -/
+theorem ofUnitInterval_injOn_nonzero [hp : Fact (0 < p)] :
+    Set.InjOn (ofUnitInterval p) {t : I | ofUnitInterval p t ≠ 0} := by
+  intro s hs t ht hst
+  rcases (ofUnitInterval_eq_ofUnitInterval_iff.mp hst) with rfl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · rfl
+  · exact absurd ofUnitInterval_zero hs
+  · exact absurd ofUnitInterval_zero ht
 
 end AddCircle

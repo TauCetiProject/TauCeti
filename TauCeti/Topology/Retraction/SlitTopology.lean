@@ -12,19 +12,20 @@ public import TauCeti.Topology.Retraction.RaySlit
 /-!
 # Slit topology: gluing data, boundary coordinates, and local half-disc models
 
-The cut-open retraction interface `TauCeti.CutOpenData` mixes two kinds of data:
+The cut-open retraction interface `TauCeti.CutOpenData` has two layers:
 
 * the **slit topology** — a quotient map `q : Y → X` gluing the two banks of a cut, with cut
   boundary `B ⊆ Y` such that no fibre meets both `B` and its complement and `q` is injective off
-  `B`;
+  `B`; this is `TauCeti.CutGluing` (defined in `TauCeti.Topology.Retraction.CutOpen`), which
+  `TauCeti.CutOpenData` extends;
 * the **boundary coordinates** — a boundary parametrization `gamma : C(Z, boundary)` and a
   compatible cut-open coordinate `theta : C(B, Z)`.
 
-This file separates these two layers. `TauCeti.CutGluing` records the slit-topology part,
-`TauCeti.BoundaryCoordinateData` the boundary-coordinate part, and
-`TauCeti.CutGluing.toCutOpenData` reassembles `TauCeti.CutOpenData`. The constructors
-`TauCeti.CutGluing.toIntervalRaySlitModel`/`TauCeti.CutGluing.toRaySlitModel` additionally take
-the base point, the simple proper ray, and the proofs that the cut follows that ray.
+This file adds the boundary-coordinate layer `TauCeti.BoundaryCoordinateData` for a fixed gluing
+`G`, and `TauCeti.CutGluing.toCutOpenData` reassembles `TauCeti.CutOpenData` from the two layers.
+The constructors `TauCeti.CutGluing.toIntervalRaySlitModel`/`TauCeti.CutGluing.toRaySlitModel`
+additionally take the base point, the simple proper ray, and the proofs that the cut follows that
+ray.
 
 It also constructs the two **local slit models** needed to glue a global slit topology along a
 proper embedded ray:
@@ -44,8 +45,8 @@ these local models along a proper embedded ray is the remaining L3 construction.
 
 ## Main results
 
-* `TauCeti.CutGluing`, `TauCeti.BoundaryCoordinateData`: the two layers of a cut-open
-  presentation.
+* `TauCeti.BoundaryCoordinateData`: the boundary-coordinate layer for a fixed `TauCeti.CutGluing`
+  (the slit-topology layer is `TauCeti.CutGluing` from `TauCeti.Topology.Retraction.CutOpen`).
 * `TauCeti.CutGluing.toCutOpenData`: reassembly into `TauCeti.CutOpenData`.
 * `TauCeti.CutGluing.toIntervalRaySlitModel`, `TauCeti.CutGluing.toRaySlitModel`: the ray-slit
   models from gluing data, boundary coordinates, a simple proper ray and the conditions tying the
@@ -66,23 +67,6 @@ open scoped OnePoint unitInterval
 universe u v w
 
 namespace TauCeti
-
-/-- The slit-topology part of a cut-open presentation: a quotient map `q : Y → X` gluing the two
-banks of a cut, with cut boundary `B ⊆ Y` such that no fibre of `q` meets both `B` and its
-complement and `q` is injective off `B`. -/
-structure CutGluing (X : Type u) (Y : Type v) [TopologicalSpace X] [TopologicalSpace Y] where
-  /-- The gluing map from the cut space back to the original space. -/
-  q : C(Y, X)
-  /-- The gluing map is a quotient map. -/
-  isQuotientMap_q : IsQuotientMap (q : Y → X)
-  /-- The boundary of the cut space. -/
-  B : Set Y
-  /-- The boundary of the cut space is closed. -/
-  isClosed_B : IsClosed B
-  /-- Every point in `q '' B` has all of its preimages in `B`. -/
-  preimage_image_B_subset : (q : Y → X) ⁻¹' ((q : Y → X) '' B) ⊆ B
-  /-- The gluing map is injective away from the boundary of the cut space. -/
-  injOn_compl_B : Set.InjOn (q : Y → X) Bᶜ
 
 /-- The boundary-coordinate part of a cut-open presentation for a fixed gluing `G`: the
 parametrization `gamma` of the original boundary, the cut-open boundary coordinate `theta` on
@@ -113,25 +97,13 @@ variable {X : Type u} {Y : Type v} {Z : Type w}
 part `C`. -/
 @[expose]
 def toCutOpenData (G : CutGluing X Y) (C : BoundaryCoordinateData G Z) : CutOpenData X Y Z where
-  q := G.q
-  isQuotientMap_q := G.isQuotientMap_q
-  B := G.B
-  isClosed_B := G.isClosed_B
+  toCutGluing := G
   boundary := C.boundary
-  preimage_image_B_subset := G.preimage_image_B_subset
-  injOn_compl_B := G.injOn_compl_B
   gamma := C.gamma
   theta := C.theta
   image_boundary := C.image_boundary
   compatible_boundary := C.compatible_boundary
   factorsThrough_q := C.factorsThrough_q
-
-/-- The retraction of `X` onto `boundary` from slit gluing data and boundary coordinates, when the
-cut space is normal and the coordinate space is a Tietze extension space. -/
-theorem exists_retraction (G : CutGluing X Y) (C : BoundaryCoordinateData G Z)
-    [NormalSpace Y] [TietzeExtension.{v, w} Z] :
-    ∃ r : C(X, C.boundary), ∀ x : C.boundary, r x = x :=
-  (G.toCutOpenData C).exists_retraction
 
 /-- Assemble an `IntervalRaySlitModel` from cut gluing data, boundary coordinate data in `I`, the
 base point and a simple proper ray, supplied with the conditions that tie the cut to the ray: the
@@ -196,28 +168,8 @@ theorem isQuotientMap_sumElim_subtypeVal {X : Type u} [TopologicalSpace X] {A B 
     rcases hcover x with hx | hx
     · exact ⟨Sum.inl ⟨x, hx⟩, rfl⟩
     · exact ⟨Sum.inr ⟨x, hx⟩, rfl⟩
-  have hclosed : IsClosedMap (Sum.elim (Subtype.val : A → X) (Subtype.val : B → X)) := by
-    intro s hs
-    have hSA : IsClosed (Sum.inl ⁻¹' s : Set A) := hs.preimage continuous_inl
-    have hSB : IsClosed (Sum.inr ⁻¹' s : Set B) := hs.preimage continuous_inr
-    have h1 : IsClosed ((Subtype.val : A → X) '' (Sum.inl ⁻¹' s : Set A)) :=
-      hA.isClosedMap_subtypeVal _ hSA
-    have h2 : IsClosed ((Subtype.val : B → X) '' (Sum.inr ⁻¹' s : Set B)) :=
-      hB.isClosedMap_subtypeVal _ hSB
-    have himg : (Sum.elim (Subtype.val : A → X) (Subtype.val : B → X)) '' s =
-        (Subtype.val : A → X) '' (Sum.inl ⁻¹' s : Set A) ∪
-          (Subtype.val : B → X) '' (Sum.inr ⁻¹' s : Set B) := by
-      ext x
-      constructor
-      · rintro ⟨y, hy, rfl⟩
-        cases y with
-        | inl a => exact Or.inl ⟨a, hy, rfl⟩
-        | inr b => exact Or.inr ⟨b, hy, rfl⟩
-      · rintro (⟨a, ha, rfl⟩ | ⟨b, hb, rfl⟩)
-        · exact ⟨Sum.inl a, ha, rfl⟩
-        · exact ⟨Sum.inr b, hb, rfl⟩
-    rw [himg]
-    exact h1.union h2
+  have hclosed : IsClosedMap (Sum.elim (Subtype.val : A → X) (Subtype.val : B → X)) :=
+    hA.isClosedMap_subtypeVal.sumElim hB.isClosedMap_subtypeVal
   exact hclosed.isQuotientMap hcont hsurj
 
 section LocalModels

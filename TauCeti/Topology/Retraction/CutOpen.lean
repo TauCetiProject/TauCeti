@@ -15,13 +15,14 @@ retraction of a surface onto its boundary circle. The surface is cut open along 
 the resulting space `Y` carries a quotient map `q : Y → X` gluing the two banks of the cut, and
 its boundary `B` contains both banks and the cut-open original boundary.
 
-`TauCeti.CutOpenData X Y Z` collects the data of such a cut-open presentation with coordinate
-space `Z`: a distinguished subset `boundary` of `X` (the intended original boundary), maps
-`theta : C(B, Z)` and `gamma : C(Z, boundary)` recording the cut-open boundary coordinate and its
-parametrization of the boundary, and the conditions that `q` is a quotient map, is injective off
-`B`, no fibre meets both `B` and its complement, every point of `boundary` is hit by the boundary
-part of `B`, the boundary parametrization agrees with `q` over `boundary`, and it is constant on
-fibres of `q` inside `B`.
+The interface has two layers. `TauCeti.CutGluing X Y` records the **slit topology**: a quotient
+map `q : Y → X` gluing the two banks of a cut, with cut boundary `B ⊆ Y` such that no fibre meets
+both `B` and its complement and `q` is injective off `B`. `TauCeti.CutOpenData X Y Z` extends it
+with the **boundary coordinates** for coordinate space `Z`: a distinguished subset `boundary` of
+`X` (the intended original boundary), maps `theta : C(B, Z)` and `gamma : C(Z, boundary)`
+recording the cut-open boundary coordinate and its parametrization of the boundary, and the
+conditions that every point of `boundary` is hit by the boundary part of `B`, the boundary
+parametrization agrees with `q` over `boundary`, and it is constant on fibres of `q` inside `B`.
 
 If `Y` is normal and `Z` is a Tietze extension space, Tietze extension of `theta` along the
 closed set `B` and descent along the quotient `q` produce a continuous retraction of `X` onto
@@ -55,8 +56,26 @@ universe u v w
 
 namespace TauCeti
 
+/-- The slit-topology part of a cut-open presentation: a quotient map `q : Y → X` gluing the two
+banks of a cut, with cut boundary `B ⊆ Y` such that no fibre of `q` meets both `B` and its
+complement and `q` is injective off `B`. -/
+structure CutGluing (X : Type u) (Y : Type v) [TopologicalSpace X] [TopologicalSpace Y] where
+  /-- The gluing map from the cut space back to the original space. -/
+  q : C(Y, X)
+  /-- The gluing map is a quotient map. -/
+  isQuotientMap_q : IsQuotientMap (q : Y → X)
+  /-- The boundary of the cut space. -/
+  B : Set Y
+  /-- The boundary of the cut space is closed. -/
+  isClosed_B : IsClosed B
+  /-- Every point in `q '' B` has all of its preimages in `B`. -/
+  preimage_image_B_subset : (q : Y → X) ⁻¹' ((q : Y → X) '' B) ⊆ B
+  /-- The gluing map is injective away from the boundary of the cut space. -/
+  injOn_compl_B : Set.InjOn (q : Y → X) Bᶜ
+
 /-- A cut-open presentation of a space `X` along a distinguished subset `boundary`, with cut
-space `Y` and coordinate space `Z`.
+space `Y` and coordinate space `Z`: the slit topology `CutGluing X Y` together with boundary
+coordinates.
 
 `Y` is intended to be the result of cutting `X` along a proper arc, `q : Y → X` the quotient
 map gluing the two banks of the cut, `B` the boundary of `Y` (the two banks together with the
@@ -73,21 +92,10 @@ with `q` over `boundary` and that it is constant on fibres of `q` inside `B`.
 This is the interface consumed by `TauCeti.CutOpenData.exists_retraction`; constructing the
 cut space and the quotient map from a proper embedded arc is a separate topological task. -/
 structure CutOpenData (X : Type u) (Y : Type v) (Z : Type w)
-    [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z] where
-  /-- The gluing map from the cut space back to the original space. -/
-  q : C(Y, X)
-  /-- The gluing map is a quotient map. -/
-  isQuotientMap_q : IsQuotientMap (q : Y → X)
-  /-- The boundary of the cut space. -/
-  B : Set Y
-  /-- The boundary of the cut space is closed. -/
-  isClosed_B : IsClosed B
+    [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
+    extends CutGluing X Y where
   /-- The original boundary, the target of the retraction. -/
   boundary : Set X
-  /-- Every point in `q '' B` has all of its preimages in `B`. -/
-  preimage_image_B_subset : (q : Y → X) ⁻¹' ((q : Y → X) '' B) ⊆ B
-  /-- The gluing map is injective away from the boundary of the cut space. -/
-  injOn_compl_B : Set.InjOn (q : Y → X) Bᶜ
   /-- A parametrization of the original boundary by the coordinate space. -/
   gamma : C(Z, boundary)
   /-- The cut-open boundary coordinate. -/

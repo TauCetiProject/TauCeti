@@ -287,19 +287,20 @@ theorem cylinderSlitMap_doubled_iff (z : SlitCylinder) :
     apply hne
     have hyy : cylinderSlitMap y₁ = cylinderSlitMap y₂ := hy₁.trans hy₂.symm
     have hsnd : y₁.2 = y₂.2 := congrArg (fun z : SlitCylinder => z.2) hyy
-    have hfst : slitCircleMap y₁.1 = slitCircleMap y₂.1 :=
+    have hfst : AddCircle.ofUnitInterval (2 * Real.pi) y₁.1 =
+        AddCircle.ofUnitInterval (2 * Real.pi) y₂.1 :=
       congrArg (fun z : SlitCylinder => z.1) hyy
-    have hz₁ : slitCircleMap y₁.1 ≠ 0 := by
-      rw [show slitCircleMap y₁.1 = z.1 from congrArg Prod.fst hy₁]
+    have hz₁ : AddCircle.ofUnitInterval (2 * Real.pi) y₁.1 ≠ 0 := by
+      rw [show AddCircle.ofUnitInterval (2 * Real.pi) y₁.1 = z.1 from congrArg Prod.fst hy₁]
       exact hz0
-    have hz₂ : slitCircleMap y₂.1 ≠ 0 := by
-      rw [show slitCircleMap y₂.1 = z.1 from congrArg Prod.fst hy₂]
+    have hz₂ : AddCircle.ofUnitInterval (2 * Real.pi) y₂.1 ≠ 0 := by
+      rw [show AddCircle.ofUnitInterval (2 * Real.pi) y₂.1 = z.1 from congrArg Prod.fst hy₂]
       exact hz0
-    exact Prod.ext (slitCircleMap_injOn_nonzero hz₁ hz₂ hfst) hsnd
+    exact Prod.ext (AddCircle.ofUnitInterval_injOn_nonzero hz₁ hz₂ hfst) hsnd
   · intro hz
     refine ⟨(0, z.2), (1, z.2), fun h => zero_ne_one (congrArg Prod.fst h),
-      Prod.ext (slitCircleMap_zero.trans hz.symm) rfl,
-      Prod.ext (slitCircleMap_one.trans hz.symm) rfl⟩
+      Prod.ext (AddCircle.ofUnitInterval_zero.trans hz.symm) rfl,
+      Prod.ext (AddCircle.ofUnitInterval_one.trans hz.symm) rfl⟩
 
 /-- The cut-open boundary coordinate of the cylinder is a bank value (`0` or `1`) exactly over the
 cylinder ray. -/
@@ -309,15 +310,15 @@ theorem cylinderSlitTheta_bank_iff (b : cylinderSlitGluing.B) :
   rw [mem_finiteRay_slitRayPath_iff]
   constructor
   · rintro (h0 | h1)
-    · change slitCircleMap (b : SlitStrip).1 = 0
-      rw [show ((b : SlitStrip).1 : I) = 0 from h0, slitCircleMap_zero]
-    · change slitCircleMap (b : SlitStrip).1 = 0
-      rw [show ((b : SlitStrip).1 : I) = 1 from h1, slitCircleMap_one]
+    · change AddCircle.ofUnitInterval (2 * Real.pi) (b : SlitStrip).1 = 0
+      rw [show ((b : SlitStrip).1 : I) = 0 from h0, AddCircle.ofUnitInterval_zero]
+    · change AddCircle.ofUnitInterval (2 * Real.pi) (b : SlitStrip).1 = 0
+      rw [show ((b : SlitStrip).1 : I) = 1 from h1, AddCircle.ofUnitInterval_one]
   · intro h
-    have h' : slitCircleMap (cylinderSlitTheta b) = 0 := h
-    rcases slitCircleMap_eq_zero_iff.mp h' with h0 | h1
-    · exact Or.inl (Subtype.ext h0)
-    · exact Or.inr (Subtype.ext h1)
+    have h' : AddCircle.ofUnitInterval (2 * Real.pi) (cylinderSlitTheta b) = 0 := h
+    rcases (AddCircle.ofUnitInterval_eq_zero_iff (p := 2 * Real.pi)).mp h' with h0 | h1
+    · exact Or.inl h0
+    · exact Or.inr h1
 
 /-- Both bank values occur over every point of the cylinder ray. -/
 theorem cylinderSlitTheta_bank_mem : ∀ x ∈ finiteRay slitRayPath, ∀ w ∈ ({0, 1} : Set I),
@@ -331,17 +332,20 @@ theorem cylinderSlitTheta_bank_mem : ∀ x ∈ finiteRay slitRayPath, ∀ w ∈ 
     · exact Or.inr (Or.inl rfl)
   have hw' : w = 0 ∨ w = 1 := hw
   rcases hw' with rfl | rfl
-  · exact ⟨⟨(0, z.2), hb 0 (Or.inl rfl)⟩, Prod.ext (slitCircleMap_zero.trans hz0.symm) rfl, rfl⟩
-  · exact ⟨⟨(1, z.2), hb 1 (Or.inr rfl)⟩, Prod.ext (slitCircleMap_one.trans hz0.symm) rfl, rfl⟩
+  · exact ⟨⟨(0, z.2), hb 0 (Or.inl rfl)⟩,
+      Prod.ext (AddCircle.ofUnitInterval_zero.trans hz0.symm) rfl, rfl⟩
+  · exact ⟨⟨(1, z.2), hb 1 (Or.inr rfl)⟩,
+      Prod.ext (AddCircle.ofUnitInterval_one.trans hz0.symm) rfl, rfl⟩
 
 /-- The boundary loop of the cylinder starts at the base point of the cylinder ray. -/
 theorem cylinderSlitGamma_zero : (cylinderSlitGamma 0 : SlitCylinder) = slitCylinderBasePoint := by
-  rw [cylinderSlitGamma_coe, slitCircleMap_zero]
+  rw [cylinderSlitGamma_coe, AddCircle.ofUnitInterval_zero]
   rfl
 
 /-- The boundary loop of the cylinder has equal endpoints: both are `(0, 0)`. -/
 theorem cylinderSlitGamma_loop : (cylinderSlitGamma 0 : SlitCylinder) = cylinderSlitGamma 1 := by
-  rw [cylinderSlitGamma_coe, cylinderSlitGamma_coe, slitCircleMap_zero, slitCircleMap_one]
+  rw [cylinderSlitGamma_coe, cylinderSlitGamma_coe, AddCircle.ofUnitInterval_zero,
+    AddCircle.ofUnitInterval_one]
 
 /-- **Complete global interval ray-slit model of the infinite cylinder** cut along the proper ray
 `t ↦ (0, t / (1 - t))`. The doubled fibres of the gluing map are exactly that ray, with the bank

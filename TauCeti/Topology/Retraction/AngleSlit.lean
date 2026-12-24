@@ -18,8 +18,9 @@ chart-by-chart gluing along a proper embedded ray:
 * the slit locus is the fibre `θ ⁻¹' {0}` (when `ray` is a slit ray in the sense of
   `TauCeti.AngleSlitData.IsSlitRay`, this fibre is the finite part of the ray);
 * the cut space is the closed subspace
-  `angleCutSpace X θ = {(x, t) ∈ X × I : θ x = slitCircleMap t}` of `X × I` — the graph of the
-  multivalued argument of `θ`, where `slitCircleMap : I → S¹` wraps `[0, 1]` onto the circle;
+  `angleCutSpace X θ = {(x, t) ∈ X × I : θ x = AddCircle.ofUnitInterval (2 * Real.pi) t}` of
+  `X × I` — the graph of the multivalued argument of `θ`, where
+  `AddCircle.ofUnitInterval (2 * Real.pi) : I → S¹` wraps `[0, 1]` onto the circle;
 * the gluing map `q : AngleCut X θ → X` is projection onto the first factor. Since `I` is compact,
   `q` is a closed surjective map, hence a quotient map. Its fibres are determined by the angle
   alone: the fibres with two distinct points are exactly those over the slit locus, where the two
@@ -28,8 +29,9 @@ chart-by-chart gluing along a proper embedded ray:
   (`TauCeti.angleCutMap_injectiveOn`);
 * the cut boundary is `B = q ⁻¹' (θ ⁻¹' {0} ∪ boundary)`, and the cut-open boundary coordinate
   `theta : B → I` is simply the interval coordinate `t`. When a boundary loop `γ : C(I, boundary)`
-  satisfies `θ ∘ γ = slitCircleMap`, the boundary data `AngleSlitData.boundaryData` of
-  `TauCeti.BoundaryCoordinateData` is assembled, giving an `IntervalRaySlitModel`.
+  satisfies `θ ∘ γ = AddCircle.ofUnitInterval (2 * Real.pi)`, the boundary data
+  `AngleSlitData.boundaryData` of `TauCeti.BoundaryCoordinateData` is assembled, giving an
+  `IntervalRaySlitModel`.
 
 Only this fibre structure of the cut is established here in general. The local topology of the cut
 space is *not* identified with the local slit models: fibre counts alone do not determine the local
@@ -104,22 +106,25 @@ def angleCutLocus (X : Type*) [TopologicalSpace X]
   θ ⁻¹' ({0} : Set (AddCircle (2 * Real.pi))) ∪ bd
 
 /-- The angle cut space of `X` along the slit locus `θ ⁻¹' {0}`: the closed subspace of `X × I`
-of pairs `(x, t)` with `θ x = slitCircleMap t`. -/
+of pairs `(x, t)` with `θ x = AddCircle.ofUnitInterval (2 * Real.pi) t`. -/
 @[expose]
 def angleCutSpace (X : Type*) [TopologicalSpace X]
     (θ : C(X, AddCircle (2 * Real.pi))) : Set (X × I) :=
-  {y | θ y.1 = slitCircleMap y.2}
+  {y | θ y.1 = AddCircle.ofUnitInterval (2 * Real.pi) y.2}
 
 lemma mem_angleCutSpace {X : Type*} [TopologicalSpace X]
     {θ : C(X, AddCircle (2 * Real.pi))} {y : X × I} :
-    y ∈ angleCutSpace X θ ↔ θ y.1 = slitCircleMap y.2 := Iff.rfl
+    y ∈ angleCutSpace X θ ↔ θ y.1 = AddCircle.ofUnitInterval (2 * Real.pi) y.2 := Iff.rfl
 
 /-- The angle cut space is closed in `X × I`. -/
 theorem isClosed_angleCutSpace (X : Type*) [TopologicalSpace X]
     (θ : C(X, AddCircle (2 * Real.pi))) : IsClosed (angleCutSpace X θ) := by
-  have hcont : Continuous fun y : X × I => θ y.1 - slitCircleMap y.2 :=
-    (θ.continuous.comp continuous_fst).sub (slitCircleMap.continuous.comp continuous_snd)
-  have hset : angleCutSpace X θ = (fun y : X × I => θ y.1 - slitCircleMap y.2) ⁻¹' {0} := by
+  have hcont : Continuous fun y : X × I =>
+      θ y.1 - AddCircle.ofUnitInterval (2 * Real.pi) y.2 :=
+    (θ.continuous.comp continuous_fst).sub
+      ((AddCircle.ofUnitInterval (2 * Real.pi)).continuous.comp continuous_snd)
+  have hset : angleCutSpace X θ =
+      (fun y : X × I => θ y.1 - AddCircle.ofUnitInterval (2 * Real.pi) y.2) ⁻¹' {0} := by
     ext y
     simp [angleCutSpace, sub_eq_zero]
   rw [hset]
@@ -141,11 +146,11 @@ lemma angleCutMap_apply (X : Type*) [TopologicalSpace X] (θ : C(X, AddCircle (2
     (y : AngleCut X θ) : angleCutMap X θ y = (y : X × I).1 := rfl
 
 /-- The gluing map of the angle cut space is surjective: every `x : X` has a lift to a pair
-`(x, t)` with `slitCircleMap t = θ x`. -/
+`(x, t)` with `AddCircle.ofUnitInterval (2 * Real.pi) t = θ x`. -/
 theorem angleCutMap_surjective (X : Type*) [TopologicalSpace X]
     (θ : C(X, AddCircle (2 * Real.pi))) : Function.Surjective (angleCutMap X θ) := by
   intro x
-  obtain ⟨t, ht⟩ := slitCircleMap_surjective (θ x)
+  obtain ⟨t, ht⟩ := AddCircle.surjective_ofUnitInterval (p := 2 * Real.pi) (θ x)
   exact ⟨⟨(x, t), ht.symm⟩, rfl⟩
 
 /-- The gluing map of the angle cut space is a quotient map: `q` is continuous and surjective, and
@@ -169,13 +174,18 @@ theorem angleCutMap_injectiveOn (X : Type*) [TopologicalSpace X]
   have hy' : (y₁ : X × I).1 = (y₂ : X × I).1 := hy
   have hθ₁ : θ (y₁ : X × I).1 ≠ 0 := hθ
   have hθ₂ : θ (y₂ : X × I).1 ≠ 0 := by rw [← hy']; exact hθ
-  have hmem₁ : θ (y₁ : X × I).1 = slitCircleMap (y₁ : X × I).2 := y₁.property
-  have hmem₂ : θ (y₂ : X × I).1 = slitCircleMap (y₂ : X × I).2 := y₂.property
-  have h1 : slitCircleMap (y₁ : X × I).2 ≠ 0 := by rw [← hmem₁]; exact hθ₁
-  have h2 : slitCircleMap (y₂ : X × I).2 ≠ 0 := by rw [← hmem₂]; exact hθ₂
-  have hEq : slitCircleMap (y₁ : X × I).2 = slitCircleMap (y₂ : X × I).2 := by
+  have hmem₁ : θ (y₁ : X × I).1 = AddCircle.ofUnitInterval (2 * Real.pi) (y₁ : X × I).2 :=
+    y₁.property
+  have hmem₂ : θ (y₂ : X × I).1 = AddCircle.ofUnitInterval (2 * Real.pi) (y₂ : X × I).2 :=
+    y₂.property
+  have h1 : AddCircle.ofUnitInterval (2 * Real.pi) (y₁ : X × I).2 ≠ 0 := by
+    rw [← hmem₁]; exact hθ₁
+  have h2 : AddCircle.ofUnitInterval (2 * Real.pi) (y₂ : X × I).2 ≠ 0 := by
+    rw [← hmem₂]; exact hθ₂
+  have hEq : AddCircle.ofUnitInterval (2 * Real.pi) (y₁ : X × I).2 =
+      AddCircle.ofUnitInterval (2 * Real.pi) (y₂ : X × I).2 := by
     rw [← hmem₁, ← hmem₂, hy']
-  exact Subtype.ext (Prod.ext hy' (slitCircleMap_injOn_nonzero h1 h2 hEq))
+  exact Subtype.ext (Prod.ext hy' (AddCircle.ofUnitInterval_injOn_nonzero h1 h2 hEq))
 
 /-- **The doubled fibres of the angle cut space are exactly the slit locus.** A point of `X` has
 two distinct preimages under the gluing map iff its angle is zero; then the two preimages are the
@@ -189,7 +199,8 @@ theorem angleCutMap_doubled_iff (X : Type*) [TopologicalSpace X]
     by_contra hθ
     exact hne (angleCutMap_injectiveOn X θ (hy₁.trans hy₂.symm) (by rw [hy₁]; exact hθ))
   · intro hθ
-    refine ⟨⟨(x, 0), hθ.trans slitCircleMap_zero.symm⟩, ⟨(x, 1), hθ.trans slitCircleMap_one.symm⟩,
+    refine ⟨⟨(x, 0), hθ.trans AddCircle.ofUnitInterval_zero.symm⟩,
+      ⟨(x, 1), hθ.trans AddCircle.ofUnitInterval_one.symm⟩,
       fun h => zero_ne_one (congrArg Prod.snd (congrArg Subtype.val h)), rfl, rfl⟩
 
 /-- The angle cut space is normal whenever `X × I` is normal. -/
@@ -224,26 +235,8 @@ def angleCutGluing (X : Type*) [TopologicalSpace X] (θ : C(X, AddCircle (2 * Re
       (angleCutLocus X θ bd)) at hy
     rw [hqB] at hy
     exact hy
-  injOn_compl_B := by
-    intro y₁ hy₁ y₂ _hy₂ hq
-    have hq' : (y₁ : X × I).1 = (y₂ : X × I).1 := hq
-    have hS₁ : (y₁ : X × I).1 ∉ angleCutLocus X θ bd := hy₁
-    have hθz : θ (y₁ : X × I).1 ≠ 0 := by
-      intro h
-      exact hS₁ (Or.inl h)
-    have hmem₁ : θ (y₁ : X × I).1 = slitCircleMap (y₁ : X × I).2 := y₁.property
-    have hmem₂ : θ (y₂ : X × I).1 = slitCircleMap (y₂ : X × I).2 := y₂.property
-    have h1 : slitCircleMap (y₁ : X × I).2 ≠ 0 := by
-      rw [← hmem₁]
-      exact hθz
-    have h2 : slitCircleMap (y₂ : X × I).2 ≠ 0 := by
-      rw [← hmem₂, ← hq']
-      exact hθz
-    have hEq : slitCircleMap (y₁ : X × I).2 = slitCircleMap (y₂ : X × I).2 := by
-      rw [← hmem₁, ← hmem₂, hq']
-    have ht : (y₁ : X × I).2 = (y₂ : X × I).2 :=
-      slitCircleMap_injOn_nonzero h1 h2 hEq
-    exact Subtype.ext (Prod.ext hq' ht)
+  injOn_compl_B := fun y₁ hy₁ y₂ _ hq =>
+    angleCutMap_injectiveOn X θ hq fun h => hy₁ (Or.inl h)
 
 /-! ### Boundary coordinates and the boundary loop -/
 
@@ -261,67 +254,42 @@ lemma angleCutTheta_apply (X : Type*) [TopologicalSpace X]
     (b : (angleCutGluing X θ bd hbd).B) : angleCutTheta X θ bd hbd b = (b.val.val).2 := rfl
 
 /-- A boundary point whose angle equals the wrapping coordinate of `t` is the image of `γ t`,
-provided `γ` is a surjective loop with `θ ∘ γ = slitCircleMap`. -/
+provided `γ` is a surjective loop with `θ ∘ γ = AddCircle.ofUnitInterval (2 * Real.pi)`. -/
 private lemma angleCut_gamma_eq_of_angle_eq {X : Type*} [TopologicalSpace X]
     {θ : C(X, AddCircle (2 * Real.pi))} {bd : Set X} {γ : C(I, bd)}
     (hγloop : γ 0 = γ 1) (hγsurj : Function.Surjective γ)
-    (hγθ : ∀ t : I, θ (γ t : X) = slitCircleMap t)
-    {z : X} {t : I} (hθz : θ z = slitCircleMap t) (hz : z ∈ bd) :
+    (hγθ : ∀ t : I, θ (γ t : X) = AddCircle.ofUnitInterval (2 * Real.pi) t)
+    {z : X} {t : I} (hθz : θ z = AddCircle.ofUnitInterval (2 * Real.pi) t) (hz : z ∈ bd) :
     (γ t : X) = z := by
   obtain ⟨u, hu⟩ := hγsurj ⟨z, hz⟩
   have hz' : z = (γ u : X) := (congrArg Subtype.val hu).symm
-  have hEq : slitCircleMap t = slitCircleMap u := by
+  have hEq : AddCircle.ofUnitInterval (2 * Real.pi) t =
+      AddCircle.ofUnitInterval (2 * Real.pi) u := by
     rw [← hθz, hz', hγθ u]
   rw [hz']
-  by_cases hzero : slitCircleMap t = 0
-  · have hu0 : slitCircleMap u = 0 := by rw [← hEq]; exact hzero
-    have htu : γ t = γ u := by
-      rcases slitCircleMap_eq_zero_iff.mp hzero with h | h
-      · rcases slitCircleMap_eq_zero_iff.mp hu0 with h' | h'
-        · have ht : t = 0 := Subtype.ext h
-          have hu : u = 0 := Subtype.ext h'
-          rw [ht, hu]
-        · have ht : t = 0 := Subtype.ext h
-          have hu : u = 1 := Subtype.ext h'
-          rw [ht, hu, hγloop]
-      · rcases slitCircleMap_eq_zero_iff.mp hu0 with h' | h'
-        · have ht : t = 1 := Subtype.ext h
-          have hu : u = 0 := Subtype.ext h'
-          rw [ht, hu, hγloop]
-        · have ht : t = 1 := Subtype.ext h
-          have hu : u = 1 := Subtype.ext h'
-          rw [ht, hu]
-    exact congrArg Subtype.val htu
-  · have hu0 : slitCircleMap u ≠ 0 := by rw [← hEq]; exact hzero
-    have htu : t = u := slitCircleMap_injOn_nonzero hzero hu0 hEq
-    rw [htu]
+  rcases (AddCircle.ofUnitInterval_eq_ofUnitInterval_iff (p := 2 * Real.pi)).mp hEq with
+    htu | ⟨ht, hu⟩ | ⟨ht, hu⟩
+  · rw [htu]
+  · rw [ht, hu, hγloop]
+  · rw [ht, hu, hγloop]
 
 /-- If the wrapping coordinate of `t` is zero, then `γ t` is the base point `γ 0`. -/
 private lemma angleCut_gamma_eq_base_of_circle_eq_zero {X : Type*} [TopologicalSpace X]
     {bd : Set X} {γ : C(I, bd)} (hγloop : γ 0 = γ 1) {t : I}
-    (ht : slitCircleMap t = 0) : γ t = γ 0 := by
-  rcases slitCircleMap_eq_zero_iff.mp ht with h | h
-  · have ht' : t = 0 := Subtype.ext h
-    rw [ht']
-  · have ht' : t = 1 := Subtype.ext h
-    rw [ht', hγloop]
+    (ht : AddCircle.ofUnitInterval (2 * Real.pi) t = 0) : γ t = γ 0 := by
+  rcases (AddCircle.ofUnitInterval_eq_zero_iff (p := 2 * Real.pi)).mp ht with h | h
+  · rw [h]
+  · rw [h, hγloop]
 
 /-! ### Boundary parametrizations and the boundary angle -/
 
-/-- A boundary loop parametrization `γ : I → bd` is a quotient map from the compact interval onto
-the boundary, for instance when it is injective on `[0, 1)`; compactness and Hausdorffness give
-the quotient property. -/
-theorem boundaryParam_isQuotientMap {X : Type*} [TopologicalSpace X] [T2Space X] {bd : Set X}
-    (P : BoundaryParametrization X bd) : IsQuotientMap (P.gamma : I → bd) := by
-  have hproper : IsProperMap (P.gamma : I → bd) := P.gamma.continuous.isProperMap
-  exact hproper.isClosedMap.isQuotientMap P.gamma.continuous P.surjective
-
-/-- The wrapping map `slitCircleMap` factors through a boundary loop that is injective on
-`[0, 1)` and closed. -/
+/-- The wrapping map `AddCircle.ofUnitInterval (2 * Real.pi)` factors through a boundary loop that
+is injective on `[0, 1)` and closed. -/
 theorem boundaryParam_factorsThrough {X : Type*} [TopologicalSpace X] {bd : Set X}
     (P : BoundaryParametrization X bd)
     (hinj : ∀ s t : I, (s : ℝ) < 1 → (t : ℝ) < 1 → P.gamma s = P.gamma t → s = t) :
-    Function.FactorsThrough (fun t : I => slitCircleMap t) (fun t : I => P.gamma t) := by
+    Function.FactorsThrough (fun t : I => AddCircle.ofUnitInterval (2 * Real.pi) t)
+      (fun t : I => P.gamma t) := by
   have hloop : P.gamma 0 = P.gamma 1 := Subtype.ext P.gamma_zero_eq_one
   intro s t hst
   by_cases hs : (s : ℝ) < 1
@@ -332,8 +300,9 @@ theorem boundaryParam_factorsThrough {X : Type*} [TopologicalSpace X] {bd : Set 
         have h0 : P.gamma s = P.gamma (0 : I) := hst.trans (by rw [ht1]; exact hloop.symm)
         exact hinj s 0 hs (by norm_num) h0
       rw [hs0, ht1]
-      change slitCircleMap (0 : I) = slitCircleMap (1 : I)
-      rw [slitCircleMap_zero, slitCircleMap_one]
+      change AddCircle.ofUnitInterval (2 * Real.pi) (0 : I) =
+        AddCircle.ofUnitInterval (2 * Real.pi) (1 : I)
+      rw [AddCircle.ofUnitInterval_zero, AddCircle.ofUnitInterval_one]
   · have hs1 : s = 1 := Subtype.ext (le_antisymm s.property.2 (le_of_not_gt hs))
     by_cases ht : (t : ℝ) < 1
     · have ht0 : t = 0 := by
@@ -341,35 +310,40 @@ theorem boundaryParam_factorsThrough {X : Type*} [TopologicalSpace X] {bd : Set 
           hst.symm.trans (by rw [hs1]; exact hloop.symm)
         exact hinj t 0 ht (by norm_num) h0
       rw [hs1, ht0]
-      change slitCircleMap (1 : I) = slitCircleMap (0 : I)
-      rw [slitCircleMap_zero, slitCircleMap_one]
+      change AddCircle.ofUnitInterval (2 * Real.pi) (1 : I) =
+        AddCircle.ofUnitInterval (2 * Real.pi) (0 : I)
+      rw [AddCircle.ofUnitInterval_zero, AddCircle.ofUnitInterval_one]
     · have ht1 : t = 1 := Subtype.ext (le_antisymm t.property.2 (le_of_not_gt ht))
       rw [hs1, ht1]
 
 /-- The boundary angle of a parametrized boundary loop: the continuous map `bd → S¹` whose
-composition with `γ` is the wrapping map `slitCircleMap`. It exists because `γ` is a quotient map
-from the compact interval and `slitCircleMap` is constant on its fibres. -/
+composition with `γ` is the wrapping map `AddCircle.ofUnitInterval (2 * Real.pi)`. It exists
+because `γ` is a quotient map from the compact interval to the Hausdorff boundary and the wrapping
+map is constant on its fibres. -/
 @[expose]
 def boundaryAngle {X : Type*} [TopologicalSpace X] [T2Space X] {bd : Set X}
     (P : BoundaryParametrization X bd)
     (hinj : ∀ s t : I, (s : ℝ) < 1 → (t : ℝ) < 1 → P.gamma s = P.gamma t → s = t) :
     C(bd, AddCircle (2 * Real.pi)) :=
-  (boundaryParam_isQuotientMap P).lift slitCircleMap (boundaryParam_factorsThrough P hinj)
+  (Topology.IsQuotientMap.of_surjective_continuous P.surjective P.gamma.continuous).lift
+    (AddCircle.ofUnitInterval (2 * Real.pi)) (boundaryParam_factorsThrough P hinj)
 
 /-- The boundary angle composed with the boundary loop is the wrapping map. -/
 theorem boundaryAngle_comp_gamma {X : Type*} [TopologicalSpace X] [T2Space X] {bd : Set X}
     (P : BoundaryParametrization X bd)
     (hinj : ∀ s t : I, (s : ℝ) < 1 → (t : ℝ) < 1 → P.gamma s = P.gamma t → s = t) :
-    (boundaryAngle P hinj).comp P.gamma = slitCircleMap :=
-  (boundaryParam_isQuotientMap P).lift_comp slitCircleMap (boundaryParam_factorsThrough P hinj)
+    (boundaryAngle P hinj).comp P.gamma = AddCircle.ofUnitInterval (2 * Real.pi) :=
+  (Topology.IsQuotientMap.of_surjective_continuous P.surjective P.gamma.continuous).lift_comp
+    (AddCircle.ofUnitInterval (2 * Real.pi)) (boundaryParam_factorsThrough P hinj)
 
 /-- The angle slit gluing together with a compatible boundary loop: the boundary loop
-`γ : C(I, boundary)` is surjective, closed (`γ 0 = γ 1`), and `θ ∘ γ = slitCircleMap`. For a
-boundary parametrized by a simple loop in a Hausdorff space, such a datum is equivalent to a
-boundary retraction: it directly determines the retraction `φ⁻¹ ∘ θ` (`exists_retraction`, with no
-normality assumption), and conversely a retraction onto a simple boundary loop in a Hausdorff space
-determines a datum (`ofRetraction`). Thus the angle map is not weaker geometric input than the
-retraction; producing it from a proper embedded ray and surface charts is a separate task. -/
+`γ : C(I, boundary)` is surjective, closed (`γ 0 = γ 1`), and
+`θ ∘ γ = AddCircle.ofUnitInterval (2 * Real.pi)`. For a boundary parametrized by a simple loop in
+a Hausdorff space, such a datum is equivalent to a boundary retraction: it directly determines the
+retraction `φ⁻¹ ∘ θ` (`exists_retraction`, with no normality assumption), and conversely a
+retraction onto a simple boundary loop in a Hausdorff space determines a datum (`ofRetraction`).
+Thus the angle map is not weaker geometric input than the retraction; producing it from a proper
+embedded ray and surface charts is a separate task. -/
 structure AngleSlitData (X : Type*) [TopologicalSpace X] where
   /-- The original boundary set. -/
   boundary : Set X
@@ -384,16 +358,17 @@ structure AngleSlitData (X : Type*) [TopologicalSpace X] where
   /-- The loop covers the boundary. -/
   gamma_surjective : Function.Surjective gamma
   /-- The angle map restricted to the boundary is the wrapping map. -/
-  angle_gamma : ∀ t : I, angle (gamma t : X) = slitCircleMap t
+  angle_gamma : ∀ t : I, angle (gamma t : X) = AddCircle.ofUnitInterval (2 * Real.pi) t
 
 namespace AngleSlitData
 
 /-- Build an angle slit datum from a continuous angle map that extends a boundary
-parametrization, i.e. satisfies `θ ∘ γ = slitCircleMap`. -/
+parametrization, i.e. satisfies `θ ∘ γ = AddCircle.ofUnitInterval (2 * Real.pi)`. -/
 def ofBoundaryParametrization {X : Type*} [TopologicalSpace X]
     (θ : C(X, AddCircle (2 * Real.pi))) {bd : Set X} (hbd : IsClosed bd)
     (P : BoundaryParametrization X bd)
-    (hθ : ∀ t : I, θ (P.gamma t : X) = slitCircleMap t) : AngleSlitData X where
+    (hθ : ∀ t : I, θ (P.gamma t : X) = AddCircle.ofUnitInterval (2 * Real.pi) t) :
+    AngleSlitData X where
   boundary := bd
   isClosed_boundary := hbd
   angle := θ
@@ -448,14 +423,12 @@ theorem IsSlitRay.mem_boundary_iff {ray : Path (D.basePoint : OnePoint X) ∞}
   · intro hxbd
     obtain ⟨u, hu⟩ := D.gamma_surjective ⟨x, hxbd⟩
     have hxu : x = (D.gamma u : X) := (congrArg Subtype.val hu).symm
-    have hzero : slitCircleMap u = 0 := by
+    have hzero : AddCircle.ofUnitInterval (2 * Real.pi) u = 0 := by
       rw [← D.angle_gamma u, ← hxu]
       exact IsSlitRay.angle_eq_zero D h ht hx
-    rcases slitCircleMap_eq_zero_iff.mp hzero with hu0 | hu1
-    · have hu' : u = 0 := Subtype.ext hu0
-      rw [hxu, hu']
-    · have hu' : u = 1 := Subtype.ext hu1
-      rw [hxu, hu']
+    rcases (AddCircle.ofUnitInterval_eq_zero_iff (p := 2 * Real.pi)).mp hzero with hu0 | hu1
+    · rw [hxu, hu0]
+    · rw [hxu, hu1]
       exact D.gamma_zero_eq_gamma_one.symm
   · rintro rfl
     exact D.basePoint_mem
@@ -497,7 +470,8 @@ part of a slit ray. -/
 theorem IsSlitRay.theta_bank_iff {ray : Path (D.basePoint : OnePoint X) ∞}
     (h : D.IsSlitRay ray) (b : D.gluing.B) :
     (D.theta b = 0 ∨ D.theta b = 1) ↔ (D.gluing.q : _ → X) b ∈ finiteRay ray := by
-  have hmem : D.angle ((b : X × I).1) = slitCircleMap (b : X × I).2 :=
+  have hmem : D.angle ((b : X × I).1) =
+      AddCircle.ofUnitInterval (2 * Real.pi) (b : X × I).2 :=
     (b : AngleCut X D.angle).property
   constructor
   · intro hbank
@@ -505,16 +479,16 @@ theorem IsSlitRay.theta_bank_iff {ray : Path (D.basePoint : OnePoint X) ∞}
       rw [hmem]
       rcases hbank with h0 | h1
       · have h0' : (b : X × I).2 = (0 : I) := h0
-        rw [h0', slitCircleMap_zero]
+        rw [h0', AddCircle.ofUnitInterval_zero]
       · have h1' : (b : X × I).2 = (1 : I) := h1
-        rw [h1', slitCircleMap_one]
+        rw [h1', AddCircle.ofUnitInterval_one]
     exact (IsSlitRay.angle_eq_zero_iff D h _).mp hz
   · intro hray
     have hz : D.angle ((b : X × I).1) = 0 := (IsSlitRay.angle_eq_zero_iff D h _).mpr hray
     rw [hmem] at hz
-    rcases slitCircleMap_eq_zero_iff.mp hz with h0 | h1
-    · exact Or.inl (Subtype.ext h0)
-    · exact Or.inr (Subtype.ext h1)
+    rcases (AddCircle.ofUnitInterval_eq_zero_iff (p := 2 * Real.pi)).mp hz with h0 | h1
+    · exact Or.inl h0
+    · exact Or.inr h1
 
 /-- Both bank values occur over every point of the finite part of a slit ray. -/
 theorem IsSlitRay.theta_bank_mem {ray : Path (D.basePoint : OnePoint X) ∞}
@@ -525,13 +499,14 @@ theorem IsSlitRay.theta_bank_mem {ray : Path (D.basePoint : OnePoint X) ∞}
   have hw' : w = 0 ∨ w = 1 := hw
   rcases hw' with h0 | h1
   · subst h0
-    exact ⟨⟨⟨(x, 0), hz.trans slitCircleMap_zero.symm⟩, Or.inl hz⟩, rfl, rfl⟩
+    exact ⟨⟨⟨(x, 0), hz.trans AddCircle.ofUnitInterval_zero.symm⟩, Or.inl hz⟩, rfl, rfl⟩
   · subst h1
-    exact ⟨⟨⟨(x, 1), hz.trans slitCircleMap_one.symm⟩, Or.inl hz⟩, rfl, rfl⟩
+    exact ⟨⟨⟨(x, 1), hz.trans AddCircle.ofUnitInterval_one.symm⟩, Or.inl hz⟩, rfl, rfl⟩
 
 /-- The compatibility on the boundary part of the cut boundary: over the boundary the interval
 coordinate `theta` parametrizes the boundary by `γ`. -/
-theorem compatible_boundary_apply {z : X} {t : I} (hθz : D.angle z = slitCircleMap t)
+theorem compatible_boundary_apply {z : X} {t : I}
+    (hθz : D.angle z = AddCircle.ofUnitInterval (2 * Real.pi) t)
     (hz : z ∈ D.boundary) : (D.gamma t : X) = z :=
   angleCut_gamma_eq_of_angle_eq D.gamma_loop D.gamma_surjective D.angle_gamma hθz hz
 
@@ -572,8 +547,8 @@ def boundaryData : BoundaryCoordinateData D.gluing I where
         rcases hzS with h | h
         · exact h
         · exact absurd h hbd
-      have h1 : slitCircleMap t₁ = 0 := by rw [← hm₁, hθ0]
-      have h2 : slitCircleMap t₂ = 0 := by rw [← hm₂, hθ0]
+      have h1 : AddCircle.ofUnitInterval (2 * Real.pi) t₁ = 0 := by rw [← hm₁, hθ0]
+      have h2 : AddCircle.ofUnitInterval (2 * Real.pi) t₂ = 0 := by rw [← hm₂, hθ0]
       rw [angleCut_gamma_eq_base_of_circle_eq_zero D.gamma_loop h1,
         angleCut_gamma_eq_base_of_circle_eq_zero D.gamma_loop h2]
 
@@ -603,41 +578,35 @@ def intervalRaySlitModel {ray : Path (D.basePoint : OnePoint X) ∞} (h : D.IsSl
 /-- The boundary angle of an angle slit datum: the restriction of the global angle map `θ` to the
 original boundary. -/
 @[expose]
-def boundaryAngleMap : C(D.boundary, AddCircle (2 * Real.pi)) where
-  toFun b := D.angle (b : X)
-  continuous_toFun := D.angle.continuous.comp continuous_subtypeVal
+def boundaryAngleMap : C(D.boundary, AddCircle (2 * Real.pi)) :=
+  D.angle.restrict D.boundary
 
 @[simp]
 lemma boundaryAngleMap_apply (b : D.boundary) : D.boundaryAngleMap b = D.angle (b : X) := rfl
 
 /-- The boundary angle of an angle slit datum is a bijection onto the circle: it is surjective
-because `θ ∘ γ = slitCircleMap` and `γ` covers the boundary, and injective because `θ` is
-compatible with the boundary loop (`compatible_boundary_apply`). -/
+because `θ ∘ γ = AddCircle.ofUnitInterval (2 * Real.pi)` and `γ` covers the boundary, and
+injective because `θ` is compatible with the boundary loop (`compatible_boundary_apply`). -/
 theorem boundaryAngleMap_bijective : Function.Bijective D.boundaryAngleMap := by
   constructor
   · intro b₁ b₂ h
     have h' : D.angle (b₁ : X) = D.angle (b₂ : X) := h
-    obtain ⟨t, ht⟩ := slitCircleMap_surjective (D.angle (b₁ : X))
+    obtain ⟨t, ht⟩ := AddCircle.surjective_ofUnitInterval (p := 2 * Real.pi) (D.angle (b₁ : X))
     have hb₁ : (D.gamma t : X) = (b₁ : X) :=
       D.compatible_boundary_apply ht.symm b₁.property
     have hb₂ : (D.gamma t : X) = (b₂ : X) :=
       D.compatible_boundary_apply (by rw [← h']; exact ht.symm) b₂.property
     exact Subtype.ext (hb₁.symm.trans hb₂)
   · intro z
-    obtain ⟨t, rfl⟩ := slitCircleMap_surjective z
+    obtain ⟨t, rfl⟩ := AddCircle.surjective_ofUnitInterval (p := 2 * Real.pi) z
     exact ⟨D.gamma t, D.angle_gamma t⟩
 
 /-- The boundary angle of an angle slit datum is a homeomorphism onto the circle: it is a
 continuous bijection from the compact boundary (a continuous image of `I` under `γ`) to the
 Hausdorff circle. -/
 def boundaryAngleHomeomorph : D.boundary ≃ₜ AddCircle (2 * Real.pi) := by
-  haveI : CompactSpace D.boundary := by
-    have hrange : Set.range (D.gamma : I → D.boundary) = Set.univ :=
-      Set.range_eq_univ.mpr D.gamma_surjective
-    have hcompact : IsCompact (Set.univ : Set D.boundary) := by
-      rw [← hrange]
-      exact isCompact_range D.gamma.continuous
-    exact isCompact_univ_iff.mp hcompact
+  haveI : CompactSpace D.boundary :=
+    Function.Surjective.compactSpace D.gamma.continuous D.gamma_surjective
   exact Continuous.homeoOfEquivCompactToT2
     (f := Equiv.ofBijective D.boundaryAngleMap D.boundaryAngleMap_bijective)
     D.boundaryAngleMap.continuous
@@ -678,9 +647,9 @@ the boundary angle composed with the retraction. This is the converse direction 
 `TauCeti.AngleSlitData.exists_retraction`, which needs no extra hypotheses beyond the datum.
 The hypotheses here are those of the construction: `[T2Space X]` makes the boundary
 parametrization a quotient map (used in `TauCeti.boundaryAngle`) and ensures that the compact
-boundary is closed, while `hinj` says the loop is injective on `[0, 1)` so that `slitCircleMap`
-factors through it. Thus, for a simple boundary loop in a Hausdorff space, the angle-map datum
-and the boundary retraction are equivalent. -/
+boundary is closed, while `hinj` says the loop is injective on `[0, 1)` so that
+`AddCircle.ofUnitInterval (2 * Real.pi)` factors through it. Thus, for a simple boundary loop in
+a Hausdorff space, the angle-map datum and the boundary retraction are equivalent. -/
 def ofRetraction {X : Type*} [TopologicalSpace X] [T2Space X] {bd : Set X}
     (P : BoundaryParametrization X bd)
     (hinj : ∀ s t : I, (s : ℝ) < 1 → (t : ℝ) < 1 → P.gamma s = P.gamma t → s = t)
@@ -703,7 +672,7 @@ def ofRetraction {X : Type*} [TopologicalSpace X] [T2Space X] {bd : Set X}
   gamma_surjective := P.surjective
   angle_gamma := by
     intro t
-    change boundaryAngle P hinj (r (P.gamma t)) = slitCircleMap t
+    change boundaryAngle P hinj (r (P.gamma t)) = AddCircle.ofUnitInterval (2 * Real.pi) t
     rw [hr (P.gamma t)]
     exact DFunLike.congr_fun (boundaryAngle_comp_gamma P hinj) t
 
@@ -734,7 +703,8 @@ lemma cylinderAngleMap_apply (z : SlitCylinder) : cylinderAngleMap z = z.1 := rf
 
 /-- The cylinder boundary loop is compatible with the cylinder angle map. -/
 theorem cylinderAngleMap_gamma (t : I) :
-    cylinderAngleMap (cylinderSlitGamma t : SlitCylinder) = slitCircleMap t := by
+    cylinderAngleMap (cylinderSlitGamma t : SlitCylinder) =
+      AddCircle.ofUnitInterval (2 * Real.pi) t := by
   rw [cylinderSlitGamma_coe]
   rfl
 
@@ -742,7 +712,7 @@ theorem cylinderAngleMap_gamma (t : I) :
 theorem cylinderSlitGamma_surjective : Function.Surjective cylinderSlitGamma := by
   intro x
   have hx : (x : SlitCylinder).2.val = 0 := x.property
-  obtain ⟨t, ht⟩ := slitCircleMap_surjective (x : SlitCylinder).1
+  obtain ⟨t, ht⟩ := AddCircle.surjective_ofUnitInterval (p := 2 * Real.pi) (x : SlitCylinder).1
   refine ⟨t, ?_⟩
   apply Subtype.ext
   rw [cylinderSlitGamma_coe]
@@ -770,7 +740,7 @@ abbrev cylinderSlitData : AngleSlitData SlitCylinder where
 
 /-- The cylinder cut space is homeomorphic to the strip model `SlitStrip = I × [0, ∞)`. -/
 def cylinderCutStripHomeomorph : SlitStrip ≃ₜ AngleCut SlitCylinder cylinderAngleMap where
-  toFun y := ⟨((slitCircleMap y.1, y.2), y.1), rfl⟩
+  toFun y := ⟨((AddCircle.ofUnitInterval (2 * Real.pi) y.1, y.2), y.1), rfl⟩
   invFun y := (y.val.2, y.val.1.2)
   left_inv y := rfl
   right_inv y := by
@@ -782,11 +752,14 @@ def cylinderCutStripHomeomorph : SlitStrip ≃ₜ AngleCut SlitCylinder cylinder
       · rfl
     · rfl
   continuous_toFun := by
-    have hcirc : Continuous fun y : SlitStrip => slitCircleMap y.1 :=
-      slitCircleMap.continuous.comp continuous_fst
-    have hpair : Continuous fun y : SlitStrip => (slitCircleMap y.1, y.2) :=
+    have hcirc : Continuous fun y : SlitStrip =>
+        AddCircle.ofUnitInterval (2 * Real.pi) y.1 :=
+      (AddCircle.ofUnitInterval (2 * Real.pi)).continuous.comp continuous_fst
+    have hpair : Continuous fun y : SlitStrip =>
+        (AddCircle.ofUnitInterval (2 * Real.pi) y.1, y.2) :=
       hcirc.prodMk (continuous_snd : Continuous fun y : SlitStrip => y.2)
-    have hfull : Continuous fun y : SlitStrip => ((slitCircleMap y.1, y.2), y.1) :=
+    have hfull : Continuous fun y : SlitStrip =>
+        ((AddCircle.ofUnitInterval (2 * Real.pi) y.1, y.2), y.1) :=
       hpair.prodMk (continuous_fst : Continuous fun y : SlitStrip => y.1)
     exact hfull.subtype_mk fun y => rfl
   continuous_invFun := by
@@ -806,7 +779,7 @@ instance cylinderAngleCut_normalSpace : NormalSpace (AngleCut SlitCylinder cylin
 private lemma cylinderSlitData_basePoint_eq :
     cylinderSlitData.basePoint = slitCylinderBasePoint := by
   change (cylinderSlitGamma 0 : SlitCylinder) = slitCylinderBasePoint
-  rw [cylinderSlitGamma_coe, slitCircleMap_zero]
+  rw [cylinderSlitGamma_coe, AddCircle.ofUnitInterval_zero]
   exact slitCylinderBasePoint_eq.symm
 
 /-- The cylinder ray, rebased at the base point of the cylinder boundary loop. -/

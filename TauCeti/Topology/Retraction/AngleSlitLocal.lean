@@ -17,7 +17,7 @@ lower half-planes. This file realizes it as an exact instance of the global angl
 
 * `TauCeti.planeAngleMap : C(ℝ × ℝ, AddCircle (2π))` is the local angle map
   `(x, y) ↦ exp (2π i · y / (2 (1 + |y|)))`, whose zero fibre is the `x`-axis;
-* `TauCeti.planeAngleMap_eq_slitCircleMap_iff` classifies the fibres of the cut space: over the
+* `TauCeti.planeAngleMap_eq_ofUnitInterval_iff` classifies the fibres of the cut space: over the
   upper half-plane the interval coordinate is `y / (2 (1 + y)) ∈ [0, 1/2)`, over the lower
   half-plane it is `1 + y / (2 (1 - y)) ∈ (1/2, 1]`, and over the `x`-axis the two points have
   coordinates `0` and `1`;
@@ -30,7 +30,7 @@ lower half-planes. This file realizes it as an exact instance of the global angl
 ## Main results
 
 * `TauCeti.planeAngleMap`: the local interior angle map on the plane.
-* `TauCeti.planeAngleMap_eq_slitCircleMap_iff`: the fibre classification of its cut space.
+* `TauCeti.planeAngleMap_eq_ofUnitInterval_iff`: the fibre classification of its cut space.
 * `TauCeti.planeSlitHomeomorph`: the local model homeomorphism onto the angle cut space.
 * `TauCeti.planeSlitHomeomorph_q`, `TauCeti.planeSlitHomeomorph_mem_B`: compatibility of the
   homeomorphism with the gluing map and the cut boundary.
@@ -157,33 +157,35 @@ lemma planeAngleMap_apply (p : ℝ × ℝ) :
 the interval coordinate `t = y / (2 (1 + y))` on the upper half-plane and
 `t = 1 + y / (2 (1 - y))` on the lower half-plane; on the `x`-axis both endpoints `0` and `1`
 occur. -/
-theorem planeAngleMap_eq_slitCircleMap_iff {p : ℝ × ℝ} {t : I} :
-    planeAngleMap p = slitCircleMap t ↔
+theorem planeAngleMap_eq_ofUnitInterval_iff {p : ℝ × ℝ} {t : I} :
+    planeAngleMap p = AddCircle.ofUnitInterval (2 * Real.pi) t ↔
       (0 ≤ p.2 ∧ (t : ℝ) = p.2 / (2 * (1 + p.2))) ∨
         (p.2 ≤ 0 ∧ (t : ℝ) = 1 + p.2 / (2 * (1 - p.2))) := by
   have hp : 0 < 2 * Real.pi := by positivity
-  have hiff : planeAngleMap p = slitCircleMap t ↔
+  have hiff : planeAngleMap p = AddCircle.ofUnitInterval (2 * Real.pi) t ↔
       ∃ n : ℤ, (n : ℝ) * (2 * Real.pi) =
-        2 * Real.pi * planePhase p.2 - 2 * Real.pi * (t : ℝ) := by
+        2 * Real.pi * planePhase p.2 - (t : ℝ) * (2 * Real.pi) := by
     constructor
     · intro h
-      have h0 : ((2 * Real.pi * planePhase p.2 - 2 * Real.pi * (t : ℝ) : ℝ) :
+      have h0 : ((2 * Real.pi * planePhase p.2 - (t : ℝ) * (2 * Real.pi) : ℝ) :
           AddCircle (2 * Real.pi)) = 0 := by
         rw [AddCircle.coe_sub]
-        change planeAngleMap p - slitCircleMap t = 0
-        rw [h, sub_self]
+        have h' : ((2 * Real.pi * planePhase p.2 : ℝ) : AddCircle (2 * Real.pi)) =
+            AddCircle.ofUnitInterval (2 * Real.pi) t := by
+          simpa only [planeAngleMap_apply] using h
+        rw [h', ← AddCircle.ofUnitInterval_apply, sub_self]
       obtain ⟨n, hn⟩ := (AddCircle.coe_eq_zero_iff (p := 2 * Real.pi)).mp h0
       refine ⟨n, ?_⟩
       rw [zsmul_eq_mul] at hn
       exact hn
     · rintro ⟨n, hn⟩
-      have h0 : ((2 * Real.pi * planePhase p.2 - 2 * Real.pi * (t : ℝ) : ℝ) :
+      have h0 : ((2 * Real.pi * planePhase p.2 - (t : ℝ) * (2 * Real.pi) : ℝ) :
           AddCircle (2 * Real.pi)) = 0 := by
         refine (AddCircle.coe_eq_zero_iff (p := 2 * Real.pi)).mpr ⟨n, ?_⟩
         rw [zsmul_eq_mul]
         exact hn
       rw [AddCircle.coe_sub, sub_eq_zero] at h0
-      exact h0
+      simpa only [planeAngleMap_apply, AddCircle.ofUnitInterval_apply] using h0
   rw [hiff]
   constructor
   · rintro ⟨n, hn⟩
@@ -229,8 +231,9 @@ theorem planeAngleMap_eq_slitCircleMap_iff {p : ℝ × ℝ} {t : I} :
 
 /-- The local interior angle map vanishes exactly on the `x`-axis. -/
 theorem planeAngleMap_eq_zero_iff (p : ℝ × ℝ) : planeAngleMap p = 0 ↔ p.2 = 0 := by
-  have h0 : (0 : AddCircle (2 * Real.pi)) = slitCircleMap 0 := slitCircleMap_zero.symm
-  rw [h0, planeAngleMap_eq_slitCircleMap_iff]
+  have h0 : (0 : AddCircle (2 * Real.pi)) = AddCircle.ofUnitInterval (2 * Real.pi) 0 :=
+    AddCircle.ofUnitInterval_zero.symm
+  rw [h0, planeAngleMap_eq_ofUnitInterval_iff]
   constructor
   · rintro (⟨hy, ht⟩ | ⟨hy, ht⟩)
     · have hψ : planePhase p.2 = 0 := by
@@ -279,24 +282,32 @@ def planeLowerAngle : C(↥SlitLowerHalfPlane, I) where
         have := (planePhase_nonpos_iff _).mpr p.property
         linarith⟩
 
-private lemma planeAngleMap_eq_slitCircleMap_upper (p : ↥SlitUpperHalfPlane) :
-    planeAngleMap p.val = slitCircleMap (planeUpperAngle p) := rfl
-
-private lemma planeAngleMap_eq_slitCircleMap_lower (p : ↥SlitLowerHalfPlane) :
-    planeAngleMap p.val = slitCircleMap (planeLowerAngle p) := by
+private lemma planeAngleMap_eq_ofUnitInterval_upper (p : ↥SlitUpperHalfPlane) :
+    planeAngleMap p.val = AddCircle.ofUnitInterval (2 * Real.pi) (planeUpperAngle p) := by
+  rw [AddCircle.ofUnitInterval_apply, planeAngleMap_apply]
   change ((2 * Real.pi * planePhase p.val.2 : ℝ) : AddCircle (2 * Real.pi)) =
-    ((2 * Real.pi * (1 + planePhase p.val.2) : ℝ) : AddCircle (2 * Real.pi))
-  rw [mul_add, mul_one, AddCircle.coe_add, AddCircle.coe_period, zero_add]
+    ((planePhase p.val.2 * (2 * Real.pi) : ℝ) : AddCircle (2 * Real.pi))
+  exact congrArg (fun x : ℝ => ((x : ℝ) : AddCircle (2 * Real.pi)))
+    (mul_comm (2 * Real.pi) (planePhase p.val.2))
+
+private lemma planeAngleMap_eq_ofUnitInterval_lower (p : ↥SlitLowerHalfPlane) :
+    planeAngleMap p.val = AddCircle.ofUnitInterval (2 * Real.pi) (planeLowerAngle p) := by
+  rw [AddCircle.ofUnitInterval_apply, planeAngleMap_apply]
+  change ((2 * Real.pi * planePhase p.val.2 : ℝ) : AddCircle (2 * Real.pi)) =
+    (((1 + planePhase p.val.2 : ℝ) * (2 * Real.pi) : ℝ) : AddCircle (2 * Real.pi))
+  rw [add_mul, one_mul, AddCircle.coe_add, AddCircle.coe_period, zero_add]
+  exact congrArg (fun x : ℝ => ((x : ℝ) : AddCircle (2 * Real.pi)))
+    (mul_comm (2 * Real.pi) (planePhase p.val.2))
 
 /-- The forward map of the local interior model: the upper and lower half-planes map to the two
 branches `t ∈ [0, 1/2)` and `t ∈ (1/2, 1]` of the angle cut space. -/
 def planeCutToFun : (↥SlitUpperHalfPlane ⊕ ↥SlitLowerHalfPlane) → AngleCut (ℝ × ℝ) planeAngleMap
-  | Sum.inl p => ⟨(p.val, planeUpperAngle p), planeAngleMap_eq_slitCircleMap_upper p⟩
-  | Sum.inr p => ⟨(p.val, planeLowerAngle p), planeAngleMap_eq_slitCircleMap_lower p⟩
+  | Sum.inl p => ⟨(p.val, planeUpperAngle p), planeAngleMap_eq_ofUnitInterval_upper p⟩
+  | Sum.inr p => ⟨(p.val, planeLowerAngle p), planeAngleMap_eq_ofUnitInterval_lower p⟩
 
 private lemma upper_of_lt {y : AngleCut (ℝ × ℝ) planeAngleMap}
     (h : (y.val.2 : ℝ) < 1 / 2) : 0 ≤ y.val.1.2 := by
-  rcases planeAngleMap_eq_slitCircleMap_iff.mp y.property with h1 | h2
+  rcases planeAngleMap_eq_ofUnitInterval_iff.mp y.property with h1 | h2
   · exact h1.1
   · exfalso
     have hψ := (abs_lt.mp (planePhase_abs_lt y.val.1.2)).1
@@ -308,7 +319,7 @@ private lemma upper_of_lt {y : AngleCut (ℝ × ℝ) planeAngleMap}
 
 private lemma lower_of_not_lt {y : AngleCut (ℝ × ℝ) planeAngleMap}
     (h : ¬ (y.val.2 : ℝ) < 1 / 2) : y.val.1.2 ≤ 0 := by
-  rcases planeAngleMap_eq_slitCircleMap_iff.mp y.property with h1 | h2
+  rcases planeAngleMap_eq_ofUnitInterval_iff.mp y.property with h1 | h2
   · exfalso
     have hψ := (abs_lt.mp (planePhase_abs_lt y.val.1.2)).2
     have hpp := planePhase_eq_of_nonneg h1.1
@@ -332,17 +343,17 @@ private lemma continuous_planeCutToFun : Continuous planeCutToFun := by
     have hcont : Continuous fun p : ↥SlitUpperHalfPlane =>
         ((p.val, planeUpperAngle p) : (ℝ × ℝ) × I) :=
       continuous_subtypeVal.prodMk planeUpperAngle.continuous
-    exact hcont.subtype_mk fun p => planeAngleMap_eq_slitCircleMap_upper p
+    exact hcont.subtype_mk fun p => planeAngleMap_eq_ofUnitInterval_upper p
   have hright : Continuous fun p : ↥SlitLowerHalfPlane => planeCutToFun (Sum.inr p) := by
     have hcont : Continuous fun p : ↥SlitLowerHalfPlane =>
         ((p.val, planeLowerAngle p) : (ℝ × ℝ) × I) :=
       continuous_subtypeVal.prodMk planeLowerAngle.continuous
-    exact hcont.subtype_mk fun p => planeAngleMap_eq_slitCircleMap_lower p
+    exact hcont.subtype_mk fun p => planeAngleMap_eq_ofUnitInterval_lower p
   exact (continuous_sumElim.mpr ⟨hleft, hright⟩).congr (by rintro (p | p) <;> rfl)
 
 private lemma planeAngleMap_t_ne_half {y : AngleCut (ℝ × ℝ) planeAngleMap} :
     (y.val.2 : ℝ) ≠ 1 / 2 := by
-  rcases planeAngleMap_eq_slitCircleMap_iff.mp y.property with h1 | h2
+  rcases planeAngleMap_eq_ofUnitInterval_iff.mp y.property with h1 | h2
   · have hψ := (abs_lt.mp (planePhase_abs_lt y.val.1.2)).2
     have hpp := planePhase_eq_of_nonneg h1.1
     rw [h1.2, ← hpp]
@@ -426,7 +437,7 @@ private lemma planeCut_left_inv : Function.LeftInverse planeCutInvFun planeCutTo
 
 private lemma planeCut_right_inv : Function.RightInverse planeCutInvFun planeCutToFun := by
   rintro ⟨⟨p, t⟩, hmem⟩
-  have hcases := planeAngleMap_eq_slitCircleMap_iff.mp hmem
+  have hcases := planeAngleMap_eq_ofUnitInterval_iff.mp hmem
   by_cases h : (t : ℝ) < 1 / 2
   · have hup : 0 ≤ p.2 ∧ (t : ℝ) = p.2 / (2 * (1 + p.2)) := by
       rcases hcases with h1 | h2
