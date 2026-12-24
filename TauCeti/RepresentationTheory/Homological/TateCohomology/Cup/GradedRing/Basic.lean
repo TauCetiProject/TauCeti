@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Operations
+public import Mathlib.Algebra.DirectSum.Algebra
 public import TauCeti.Algebra.DirectSum.Ring
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.RingCoefficients
 import TauCeti.Algebra.Ring.Action.Invariant
@@ -20,25 +21,32 @@ associative, so they make the direct sum of the Tate groups over all integer deg
 
 `Ĥ*(G, R) = ⨁ r : ℤ, Ĥʳ(G, R)` (`TauCeti.TateCohomology.TateRing`).
 
-It is graded commutative when `R` is commutative, but in general it is not a commutative ring.
+It is graded commutative when `R` is commutative, but in general it is not a commutative ring. The
+products are `k`-bilinear, so `Ĥ*(G, R)` is a graded `k`-algebra, in which the scalar `c` is the
+class `c • 1` of degree zero.
 
-An isomorphism `G ≃* H` of finite groups, paired with the identity of `R`, induces a ring
-homomorphism `Ĥ*(G, R) → Ĥ*(H, R)`, functorially. In particular the group `MulAut G` acts on
-`Ĥ*(G, R)` by ring automorphisms that preserve the degree. A class is fixed by this action exactly
-when each of its homogeneous components is (`TauCeti.TateCohomology.mem_fixedPoints_tateRing_iff`).
+An isomorphism `G ≃* H` of finite groups, paired with the identity of `R`, induces a
+homomorphism of `k`-algebras `Ĥ*(G, R) → Ĥ*(H, R)`, functorially. In particular the group `MulAut G`
+acts on `Ĥ*(G, R)` by `k`-algebra automorphisms that preserve the degree. A class is fixed by this
+action exactly when each of its homogeneous components is
+(`TauCeti.TateCohomology.mem_fixedPoints_tateRing_iff`).
 If `G` is a subgroup of a larger group, the normalizer of `G` acts on `Ĥ*(G, R)` through its action
 on `G` by conjugation.
 
 ## Main definitions
 
 * `TauCeti.TateCohomology.trivialGRing`: the graded ring structure on `r ↦ Ĥʳ(G, R)`.
+* `TauCeti.TateCohomology.trivialGAlgebra`: its graded `k`-algebra structure.
 * `TauCeti.TateCohomology.TateRing`: the Tate cohomology ring `⨁ r, Ĥʳ(G, R)`.
-* `TauCeti.TateCohomology.mapTateRing`: the ring homomorphism induced by an isomorphism of groups.
+* `TauCeti.TateCohomology.mapTateRing`: the algebra homomorphism induced by an isomorphism of
+  groups.
 
 ## Main results
 
 * `TauCeti.TateCohomology.TateRing.of_cupMul`: the product of homogeneous classes is `cupMul`.
 * `TauCeti.TateCohomology.TateRing.of_mul_comm`: graded commutativity.
+* `TauCeti.TateCohomology.TateRing.natCast_eq_zero`: a natural number that is zero in `R` is zero in
+  `Ĥ*(G, R)`.
 * `TauCeti.TateCohomology.mem_fixedPoints_tateRing_iff`: the invariants of `MulAut G`, degree by
   degree.
 
@@ -62,7 +70,7 @@ degrees is written. -/
 private theorem mk_cupMul {p q r : ℤ} (h : p + q = r) (x : tateCohomology (Rep.trivial k G R) p)
     (y : tateCohomology (Rep.trivial k G R) q) :
     GradedMonoid.mk (A := fun r : ℤ ↦ tateCohomology (Rep.trivial k G R) r) (p + q)
-      (cupMul R p q (p + q) rfl x y) = ⟨r, cupMul R p q r h x y⟩ := by
+      (cupMul R p q (p + q) rfl x y) = GradedMonoid.mk r (cupMul R p q r h x y) := by
   subst h
   rfl
 
@@ -126,6 +134,56 @@ theorem TateRing.of_mul_comm {R : Type u} [CommRing R] [Algebra k R] {p q : ℤ}
   rw [← TateRing.of_cupMul rfl, ← TateRing.of_cupMul (add_comm q p), cupMul_comm, Units.smul_def,
     Units.smul_def, map_zsmul]
 
+/-! ### The algebra structure -/
+
+/-- Left multiplication by the class of a scalar `c` is multiplication by `c`. -/
+private theorem mk_smul_trivialOne_mul (c : k) {q : ℤ} (x : tateCohomology (Rep.trivial k G R) q) :
+    GradedMonoid.mk (A := fun r : ℤ ↦ tateCohomology (Rep.trivial k G R) r) 0 (c • trivialOne R) *
+      GradedMonoid.mk q x = GradedMonoid.mk q (c • x) := by
+  rw [GradedMonoid.mk_mul_mk, trivialGRing_mul, mk_cupMul (zero_add q), map_smul,
+    LinearMap.smul_apply, trivialOne_cupMul]
+
+/-- Right multiplication by the class of a scalar `c` is multiplication by `c`. -/
+private theorem mk_mul_smul_trivialOne (c : k) {q : ℤ} (x : tateCohomology (Rep.trivial k G R) q) :
+    GradedMonoid.mk q x * GradedMonoid.mk (A := fun r : ℤ ↦ tateCohomology (Rep.trivial k G R) r) 0
+      (c • trivialOne R) = GradedMonoid.mk q (c • x) := by
+  rw [GradedMonoid.mk_mul_mk, trivialGRing_mul, mk_cupMul (add_zero q), map_smul,
+    cupMul_trivialOne]
+
+variable (k G R) in
+/-- **The Tate cohomology ring is a graded `k`-algebra**: the scalar `c` is the class `c • 1` of
+degree zero. -/
+instance trivialGAlgebra :
+    DirectSum.GAlgebra k fun r : ℤ ↦ tateCohomology (Rep.trivial k G R) r where
+  toFun := (LinearMap.toSpanSingleton k _ (trivialOne R)).toAddMonoidHom
+  map_one := (one_smul k (trivialOne R)).trans trivialGRing_one.symm
+  map_mul c d := by
+    exact (congrArg (GradedMonoid.mk 0) (mul_smul c d (trivialOne R))).trans
+      (mk_smul_trivialOne_mul c _).symm
+  commutes c := fun ⟨_, x⟩ ↦ by
+    exact (mk_smul_trivialOne_mul c x).trans (mk_mul_smul_trivialOne c x).symm
+  smul_def c := fun ⟨_, x⟩ ↦ by exact (mk_smul_trivialOne_mul c x).symm
+
+/-- The scalar `c` of the graded algebra `TauCeti.TateCohomology.trivialGAlgebra` is `c • 1`. -/
+@[simp]
+theorem trivialGAlgebra_toFun (c : k) :
+    DirectSum.GAlgebra.toFun (A := fun r : ℤ ↦ (tateCohomology (Rep.trivial k G R) r : Type u)) c =
+      c • trivialOne R :=
+  (rfl)
+
+/-- The scalar `c` in the Tate cohomology ring is the class `c • 1` of degree zero. -/
+theorem TateRing.algebraMap_apply (c : k) :
+    algebraMap k (TateRing k G R) c = TateRing.of 0 (c • trivialOne R) := by
+  rw [DirectSum.algebraMap_apply, trivialGAlgebra_toFun]
+
+/-- A natural number that is zero in the coefficients `R` is zero in the Tate cohomology ring. In
+particular `Ĥ*(G, 𝔽_p)` is killed by `p`. -/
+theorem TateRing.natCast_eq_zero {n : ℕ} (hn : (n : R) = 0) : (n : TateRing k G R) = 0 := by
+  have h : n • (⟨1, fun _ ↦ rfl⟩ : (Rep.trivial k G R).ρ.invariants) = 0 :=
+    Subtype.ext (by simpa using hn)
+  rw [← nsmul_one, ← TateRing.of_trivialOne, ← map_nsmul, trivialOne_def, ← map_nsmul, h, map_zero,
+    map_zero]
+
 /-! ### Functoriality along isomorphisms of groups -/
 
 section Map
@@ -133,15 +191,19 @@ section Map
 variable {H K : Type u} [Group H] [Fintype H] [Group K] [Fintype K]
 
 variable (k R) in
-/-- **The ring homomorphism `Ĥ*(G, R) → Ĥ*(H, R)` induced by an isomorphism `e : G ≃* H` of finite
-groups**, paired with the identity of `R`. -/
-def mapTateRing (e : G ≃* H) : TateRing k G R →+* TateRing k H R where
+/-- **The algebra homomorphism `Ĥ*(G, R) → Ĥ*(H, R)` induced by an isomorphism `e : G ≃* H` of
+finite groups**, paired with the identity of `R`. -/
+def mapTateRing (e : G ≃* H) : TateRing k G R →ₐ[k] TateRing k H R where
   __ := DirectSum.map fun r ↦ (TateCohomology.map e
     (Rep.isIntertwiningMap_trivial (R := k) R (e : G →* H)).toRes r).hom.toAddMonoidHom
   map_one' := by
     rw [DirectSum.one_def, DirectSum.one_def, trivialGRing_one, trivialGRing_one]
     exact (DirectSum.map_of _ _ _).trans (congrArg _ (map_trivialOne e))
   map_mul' := TauCeti.DirectSum.map_mul_of_forall_gMul _ fun x y ↦ map_cupMul e rfl x y
+  commutes' c := by
+    rw [TateRing.algebraMap_apply, TateRing.algebraMap_apply]
+    refine (DirectSum.map_of _ _ _).trans (congrArg _ ?_)
+    exact (map_smul (TateCohomology.map e _ 0).hom c _).trans (congrArg _ (map_trivialOne e))
 
 /-- On homogeneous classes `mapTateRing` is the map of Tate groups. -/
 @[simp]
@@ -160,16 +222,16 @@ theorem mapTateRing_apply (e : G ≃* H) (x : TateRing k G R) (r : ℤ) :
 
 /-- The identity of `G` induces the identity of the Tate cohomology ring. -/
 @[simp]
-theorem mapTateRing_refl : mapTateRing k R (MulEquiv.refl G) = RingHom.id _ := by
-  refine RingHom.ext fun x ↦ DFinsupp.ext fun r ↦ (mapTateRing_apply _ x r).trans ?_
+theorem mapTateRing_refl : mapTateRing k R (MulEquiv.refl G) = AlgHom.id k _ := by
+  refine AlgHom.ext fun x ↦ DFinsupp.ext fun r ↦ (mapTateRing_apply _ x r).trans ?_
   rw [TateCohomology.map_congr rfl (ψ := 𝟙 (Rep.trivial k G R)) (by simp) r,
-    TateCohomology.map_id, ModuleCat.id_apply, RingHom.id_apply]
+    TateCohomology.map_id, ModuleCat.id_apply, AlgHom.id_apply]
 
-/-- A composite of isomorphisms of groups induces the composite of the ring homomorphisms. -/
+/-- A composite of isomorphisms of groups induces the composite of the algebra homomorphisms. -/
 theorem mapTateRing_trans (e : G ≃* H) (f : H ≃* K) :
     mapTateRing k R (e.trans f) = (mapTateRing k R f).comp (mapTateRing k R e) := by
-  refine RingHom.ext fun x ↦ DFinsupp.ext fun r ↦ (mapTateRing_apply _ x r).trans ?_
-  rw [RingHom.comp_apply, mapTateRing_apply, mapTateRing_apply, ← ModuleCat.comp_apply,
+  refine AlgHom.ext fun x ↦ DFinsupp.ext fun r ↦ (mapTateRing_apply _ x r).trans ?_
+  rw [AlgHom.comp_apply, mapTateRing_apply, mapTateRing_apply, ← ModuleCat.comp_apply,
     ← TateCohomology.map_comp]
   exact ConcreteCategory.congr_hom (TateCohomology.map_congr rfl (by simp) r) (x r)
 
@@ -178,12 +240,14 @@ end Map
 /-! ### The action of the automorphism group -/
 
 /-- **The automorphism group of `G` acts on `Ĥ*(G, R)` by ring automorphisms**, each automorphism
-being paired with the identity of `R`. -/
+being paired with the identity of `R`. They are `k`-linear
+(`TauCeti.TateCohomology.mulAutSMulCommClass`). -/
 instance mulAutMulSemiringAction : MulSemiringAction (MulAut G) (TateRing k G R) :=
   .compHom _
-    ({ toFun α := mapTateRing k R α
-       map_one' := mapTateRing_refl
-       map_mul' α β := mapTateRing_trans β α } : MulAut G →* (TateRing k G R →+* TateRing k G R))
+    ({ toFun α := (mapTateRing k R α : TateRing k G R →+* TateRing k G R)
+       map_one' := congrArg _ mapTateRing_refl
+       map_mul' α β := congrArg _ (mapTateRing_trans β α) } :
+      MulAut G →* (TateRing k G R →+* TateRing k G R))
 
 /-- An automorphism of `G` acts on the Tate cohomology ring by `TauCeti.TateCohomology.mapTateRing`.
 -/
@@ -191,6 +255,10 @@ instance mulAutMulSemiringAction : MulSemiringAction (MulAut G) (TateRing k G R)
 theorem mulAut_smul_tateRing (α : MulAut G) (x : TateRing k G R) :
     α • x = mapTateRing k R α x :=
   (rfl)
+
+/-- The automorphism group of `G` acts on the Tate cohomology ring by `k`-linear maps. -/
+instance mulAutSMulCommClass : SMulCommClass (MulAut G) k (TateRing k G R) where
+  smul_comm α c x := by rw [mulAut_smul_tateRing, mulAut_smul_tateRing, map_smul]
 
 /-- **The invariants of the automorphism group, degree by degree**: an element of `Ĥ*(G, R)` is
 fixed by `MulAut G` if and only if its components are. -/

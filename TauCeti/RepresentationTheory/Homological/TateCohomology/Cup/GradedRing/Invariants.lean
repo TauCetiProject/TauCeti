@@ -13,6 +13,7 @@ import Mathlib.Algebra.Module.ZMod
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Power.Basic
 import TauCeti.Algebra.Ring.Action.Invariant
+import TauCeti.FieldTheory.Finite.PowNeOne
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.MulAut
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Automorphism
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Restriction.AllDegrees
@@ -132,25 +133,14 @@ theorem mem_fixedPoints_tateRing_iff_mem_range (x : TateRing ℤ G (ZMod p)) :
     rw [FixedPoints.mem_subring]
     refine ⟨fun h d ↦ ?_, fun h α ↦ ?_⟩
     · obtain ⟨c, rfl⟩ := ZMod.unitsMap_surjective hn d
-      let α : MulAut G :=
-        { powCoprime (ZMod.val_coe_unit_coprime c).symm with map_mul' := fun x y ↦ mul_pow x y _ }
-      rw [← zmodTateRingEquiv_smul hg hn hodd α c rfl, h]
+      obtain ⟨α, hα⟩ := MulEquiv.exists_forall_apply_eq_pow_val c
+      rw [← zmodTateRingEquiv_smul hg hn hodd α c (hα g), h]
     · obtain ⟨c, hc⟩ := MulEquiv.exists_units_apply_eq_pow_val α hg
       apply (zmodTateRingEquiv hg hn hodd).injective
       rw [zmodTateRingEquiv_smul hg hn hodd α c hc, h]
-  -- The group of units of `ℤ/p` is cyclic of order `p - 1`.
-  have hcard : ((p - 1 : ℕ) : ℤ) = (p : ℤ) - 1 := Nat.cast_pred (Fact.out : p.Prime).pos
   have key (m : ℤ) (a : ZMod p) :
       a = 0 ∨ (p : ℤ) - 1 ∣ m ↔ ∀ d : (ZMod p)ˣ, ((d ^ m : (ZMod p)ˣ) : ZMod p) * a = a := by
-    refine ⟨?_, fun h ↦ or_iff_not_imp_left.2 fun ha ↦ ?_⟩
-    · rintro (rfl | ⟨k, rfl⟩) d
-      · exact mul_zero _
-      · rw [zpow_mul, ← hcard, zpow_natCast, ZMod.units_pow_card_sub_one_eq_one, one_zpow,
-          Units.val_one, one_mul]
-    · obtain ⟨d, hd⟩ := IsCyclic.exists_generator (α := (ZMod p)ˣ)
-      have hdm : d ^ m = 1 := Units.val_eq_one.1 ((mul_eq_right₀ ha).1 (h d))
-      rwa [← orderOf_dvd_iff_zpow_eq_one, orderOf_eq_card_of_forall_mem_zpowers hd,
-        Nat.card_eq_fintype_card, ZMod.card_units, hcard] at hdm
+    simpa [Units.smul_def] using (FiniteField.forall_zpow_smul_eq_self_iff (F := ZMod p) m a).symm
   rw [hfix, AlgHom.mem_range_dualNumberMap,
     LaurentPolynomial.mem_range_mapDomainAlgHom_mulRight_iff,
     LaurentPolynomial.mem_range_mapDomainAlgHom_mulRight_iff]
@@ -217,13 +207,9 @@ theorem TateRing.of_zmodPeriodicityClassInv_pow_eq_of_generators {g' : G}
     (hg' : ∀ x, x ∈ Subgroup.zpowers g') :
     TateRing.of (-2) (zmodPeriodicityClassInv (n := p) hg) ^ (p - 1) =
       TateRing.of (-2) (zmodPeriodicityClassInv (n := p) hg') ^ (p - 1) := by
-  -- The class of `1 ∈ 𝔽_p` is the unit of the Tate ring, so the Tate ring is an `𝔽_p`-vector space.
-  have hone : p • (1 : TateRing ℤ G (ZMod p)) = 0 := by
-    rw [← TateRing.of_trivialOne, ← map_nsmul, trivialOne_def, ← map_nsmul,
-      show p • (⟨1, fun _ ↦ rfl⟩ : (Rep.trivial ℤ G (ZMod p)).ρ.invariants) = 0 from
-        Subtype.ext (by simp), map_zero, map_zero]
+  -- `p` is zero in the Tate ring, which is therefore an `𝔽_p`-vector space.
   let := AddCommGroup.zmodModule (n := p) (G := TateRing ℤ G (ZMod p)) fun x ↦ by
-    rw [← one_mul x, ← smul_mul_assoc, hone, zero_mul]
+    rw [nsmul_eq_mul, TateRing.natCast_eq_zero (CharP.cast_eq_zero _ p), zero_mul]
   by_cases hn : p ∣ Nat.card G
   · -- `g' = g ^ c` for a unit `c`, so the class of `g'` is `c t`, and `c ^ (p - 1) = 1`.
     obtain ⟨c, hc⟩ := (mulEquivOfOrderOfEq hg hg' (by
@@ -257,17 +243,19 @@ theorem fixedPointsTateRingEquiv_eq_of_generators {g' : G}
       ((fixedPointsTateRingEquiv hg hn hodd).symm ε) = ε := by
     rw [eq_comm, ← RingEquiv.symm_apply_eq, Subtype.ext_iff,
       coe_fixedPointsTateRingEquiv_symm_eps, coe_fixedPointsTateRingEquiv_symm_eps]
-  -- A ring homomorphism out of `𝔽_p[T;T⁻¹][ε]` is determined by the images of `T` and `ε`.
-  have h : ((fixedPointsTateRingEquiv hg hn hodd).symm.trans
-      (fixedPointsTateRingEquiv hg' hn hodd)).toRingHom = RingHom.id _ :=
-    DualNumber.ringHom_ext (AddMonoidAlgebra.ringHom_ext' (Subsingleton.elim _ _)
-      (MonoidHom.ext_mint (by
-        simpa only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, RingHom.comp_apply,
-          RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.trans_apply, RingHom.id_apply,
-          TrivSqZeroExt.algebraMap_eq_inl, AddMonoidAlgebra.of_apply, toAdd_ofAdd,
-          LaurentPolynomial.T] using hT))) (by simpa using hε)
+  -- The change of coordinates is a ring homomorphism, hence `𝔽_p`-linear, so it is determined by the
+  -- images of `T` and `ε`.
+  let e := (fixedPointsTateRingEquiv hg hn hodd).symm.trans (fixedPointsTateRingEquiv hg' hn hodd)
+  let f : (ZMod p)[T;T⁻¹][ε] →ₐ[ZMod p] (ZMod p)[T;T⁻¹][ε] :=
+    { e.toRingHom with
+      commutes' := RingHom.congr_fun
+        (Subsingleton.elim (e.toRingHom.comp (algebraMap (ZMod p) _)) (algebraMap (ZMod p) _)) }
+  have hinl : f.comp (inlAlgHom _ _ _) = inlAlgHom _ _ _ :=
+    LaurentPolynomial.algHom_ext (by simpa [f, e] using hT)
+  have h : f.toRingHom = RingHom.id _ :=
+    DualNumber.ringHom_ext (congrArg AlgHom.toRingHom hinl) (by simpa [f, e] using hε)
   refine RingEquiv.ext fun x ↦ ?_
-  simpa using (RingHom.congr_fun h (fixedPointsTateRingEquiv hg hn hodd x)).symm
+  simpa [f, e] using (RingHom.congr_fun h (fixedPointsTateRingEquiv hg hn hodd x)).symm
 
 end Prime
 

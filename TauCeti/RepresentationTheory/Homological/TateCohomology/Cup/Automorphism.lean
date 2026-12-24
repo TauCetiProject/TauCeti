@@ -8,10 +8,10 @@ module
 public import Mathlib.Data.ZMod.Units
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Functoriality
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.LaurentExterior
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Module.ZMod
-import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.RingTheory.ZMod.UnitsCyclic
 import TauCeti.Algebra.Module.ZMod.Val
+import TauCeti.FieldTheory.Finite.PowNeOne
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.MulAut
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Restriction.AllDegrees
 
@@ -369,39 +369,24 @@ theorem forall_map_trivial_eq_self_iff {p : ℕ} [Fact p.Prime] (hG : Nat.card G
   let := IsCyclic.commGroup (α := G)
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := G)
   let := AddCommGroup.zmodModule (natCard_nsmul_eq_zero (A := Rep.trivial ℤ G A) (n := r))
-  -- The weight of `g ↦ g ^ c` is `c⁻¹ ^ k`, and `(ℤ/p)ˣ` is cyclic of order `p - 1`.
+  -- The weight of `g ↦ g ^ c` is `c⁻¹ ^ k`.
   have hw : ∀ (α : G ≃* G) (c : (ZMod (Nat.card G))ˣ), α g = g ^ (c : ZMod (Nat.card G)).val →
       TateCohomology.map _ (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)).toRes r x =
         ((c⁻¹ ^ ((r + 1) / 2) : (ZMod (Nat.card G))ˣ) : ZMod (Nat.card G)) • x := fun α c hα ↦ by
     rw [map_trivial_eq_nsmul hg A α c hα, ← Nat.cast_smul_eq_nsmul (ZMod (Nat.card G)),
       ZMod.natCast_zmod_val]
-  have hcard : ((Nat.card G - 1 : ℕ) : ℤ) = (Nat.card G : ℤ) - 1 :=
-    Nat.cast_pred Nat.card_pos
-  constructor
-  · intro hfix
-    rw [or_iff_not_imp_left]
-    intro hx
-    obtain ⟨c, hc⟩ := IsCyclic.exists_generator (α := (ZMod (Nat.card G))ˣ)
-    let α : G ≃* G :=
-      { powCoprime (ZMod.val_coe_unit_coprime c).symm with map_mul' := fun x y ↦ mul_pow x y _ }
-    have h := hfix α
-    rw [hw α c rfl] at h
-    -- A nonzero vector over the field `ℤ/p` fixed by a scalar forces the scalar to be `1`.
-    have ha : ((c⁻¹ ^ ((r + 1) / 2) : (ZMod (Nat.card G))ˣ) : ZMod (Nat.card G)) = 1 := by
-      have h2 : (((c⁻¹ ^ ((r + 1) / 2) : (ZMod (Nat.card G))ˣ) : ZMod (Nat.card G)) - 1) • x =
-          0 := by
-        rw [sub_smul, one_smul, h, sub_self]
-      by_contra hne
-      exact hx ((isUnit_iff_ne_zero.2 (sub_ne_zero.2 hne)).smul_eq_zero.1 h2)
-    rw [Units.val_eq_one, ← orderOf_dvd_iff_zpow_eq_one, orderOf_inv,
-      orderOf_eq_card_of_forall_mem_zpowers hc, Nat.card_eq_fintype_card, ZMod.card_units,
-      hcard] at ha
-    exact ha
-  · rintro (rfl | ⟨m, hm⟩) α
-    · exact map_zero _
-    obtain ⟨c, hc⟩ := α.exists_units_apply_eq_pow_val hg
-    rw [hw α c hc, hm, zpow_mul, ← hcard, zpow_natCast, ZMod.units_pow_card_sub_one_eq_one,
-      one_zpow, Units.val_one, one_smul]
+  -- Every unit `c` is the exponent of an automorphism, so the fixed classes are the vectors fixed by
+  -- all the scalars `c⁻¹ ^ k`.
+  have hfix : (∀ α : G ≃* G, TateCohomology.map α
+      (Rep.isIntertwiningMap_trivial (R := ℤ) A (α : G →* G)).toRes r x = x) ↔
+        ∀ c : (ZMod (Nat.card G))ˣ, c⁻¹ ^ ((r + 1) / 2) • x = x := by
+    refine ⟨fun h c ↦ ?_, fun h α ↦ ?_⟩
+    · obtain ⟨α, hα⟩ := MulEquiv.exists_forall_apply_eq_pow_val c
+      rw [Units.smul_def, ← hw α c (hα g), h]
+    · obtain ⟨c, hc⟩ := α.exists_units_apply_eq_pow_val hg
+      rw [hw α c hc, ← Units.smul_def, h]
+  rw [hfix, (Equiv.inv _).forall_congr_left]
+  simpa using FiniteField.forall_zpow_smul_eq_self_iff (F := ZMod (Nat.card G)) ((r + 1) / 2) x
 
 end Prime
 
