@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Schrodinger.Semilinear.Forcing
 public import TauCeti.Analysis.PDE.Schrodinger.DualForcing
+import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 
 /-!
 # Duhamel's formula for the nonlinear Schrödinger equation
@@ -152,23 +153,35 @@ end Dual
 /-! ### The retarded estimate in the exponents of the nonlinear Schrödinger equation -/
 
 /-- **The retarded Strichartz estimate in the exponents of the nonlinear Schrödinger equation.**
-For `α > 0`, `d ≥ 1` and `(d - 2)α ≤ 4`, the pair `(q, α + 2)` is admissible, and the retarded
-integral of a forcing in the Strichartz space dual to `(q, α + 2)` lies in `L^q(ℝ; L^{α + 2})`,
-with a bound uniform in the time set. -/
-theorem exists_eLpNorm_eLpNorm_schrodingerRetardedL_strichartzExponent_le (hα : 0 < α)
-    (hE : 0 < finrank ℝ E) (hαd : ((finrank ℝ E : ℝ) - 2) * α ≤ 4) :
+For `(d - 2)α ≤ 4` there is `C` such that for every time set `I` and every forcing `Φ` in the
+Strichartz space on `I` dual to `(q, α + 2)`, with `q = 4(α + 2)/(dα)`,
+
+`‖t ↦ ∫_{s < t} S(t - s) (1_I Φ)(s) ds‖_{L^q(ℝ; L^{α+2})} ≤ C ‖Φ‖`.
+
+For `α > 0` and `d ≥ 1` this is the estimate at the admissible pair `(q, α + 2)`; otherwise one of
+the exponents is `0` and the left-hand side vanishes. -/
+theorem exists_eLpNorm_eLpNorm_schrodingerRetardedL_strichartzExponent_le
+    (hαd : ((finrank ℝ E : ℝ) - 2) * α ≤ 4) :
     ∃ C : ℝ≥0, ∀ {I : Set ℝ}, MeasurableSet I →
       ∀ Φ : Lp (Lp ℂ (R).conjExponent (volume : Measure E)) (Q).conjExponent (volume.restrict I),
         eLpNorm (fun t ↦ eLpNorm (schrodingerRetardedL (Q).conjExponent (R).conjExponent I Φ t)
           R volume) Q volume ≤ C * ‖Φ‖ₑ := by
-  have hq := two_le_ofReal_strichartzExponent hα hE hαd
-  have hn := two_lt_finrank_of_ofReal_strichartzExponent_eq_two hα hE
-  have hqr := two_mul_toReal_inv_ofReal_strichartzExponent_add (E := E) hα.le
-  have : (Q).conjExponent.HolderConjugate Q :=
-    (ENNReal.HolderConjugate.conjExponent (one_le_two.trans hq)).symm
-  have : (R).conjExponent.HolderConjugate R :=
-    (ENNReal.HolderConjugate.conjExponent (one_le_two.trans (two_lt_ofReal_add_two hα).le)).symm
-  exact exists_eLpNorm_eLpNorm_schrodingerRetardedL_le hE hq hn hqr hq hn hqr
+  by_cases h : 0 < α ∧ 0 < finrank ℝ E
+  · obtain ⟨hα, hE⟩ := h
+    have hq := two_le_ofReal_strichartzExponent hα hE hαd
+    have hn := two_lt_finrank_of_ofReal_strichartzExponent_eq_two (E := E) hα
+    have hqr := two_mul_toReal_inv_ofReal_strichartzExponent_add (E := E) hα.le
+    have : (Q).conjExponent.HolderConjugate Q :=
+      (ENNReal.HolderConjugate.conjExponent (one_le_two.trans hq)).symm
+    have : (R).conjExponent.HolderConjugate R :=
+      (ENNReal.HolderConjugate.conjExponent (one_le_two.trans (two_lt_ofReal_add_two hα).le)).symm
+    exact exists_eLpNorm_eLpNorm_schrodingerRetardedL_le hE hq hn hqr hq hn hqr
+  · refine ⟨0, fun _ Φ ↦ le_of_eq_of_le ?_ zero_le⟩
+    rcases ofReal_strichartzExponent_eq_zero_or h with hq | hr
+    · exact (congrArg (eLpNorm _ · volume) hq).trans (eLpNorm_exponent_zero
+        (((schrodingerRetardedL _ _ _ Φ).continuous.aestronglyMeasurable).aemeasurable_eLpNorm_Lp
+          .rfl _).aestronglyMeasurable)
+    · simp [hr, eLpNorm_exponent_zero (Lp.aestronglyMeasurable _)]
 
 /-! ### The mass-subcritical and mass-critical cases -/
 

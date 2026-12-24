@@ -216,8 +216,8 @@ theorem IsNLSSolution.eqOn_of_mul_le_four (hα : 0 < α) (hE : 0 < finrank ℝ E
     (hd : finrank ℝ E * α ≤ 4) (hu : IsNLSSolution μ α T u) (hv : IsNLSSolution μ α T v)
     (h0 : u 0 = v 0) : EqOn u v (Ico 0 T) := by
   intro t ht
-  obtain ⟨C, hC⟩ := exists_eLpNorm_eLpNorm_schrodingerRetardedL_strichartzExponent_le hα hE
-    (by nlinarith)
+  obtain ⟨C, hC⟩ := exists_eLpNorm_eLpNorm_schrodingerRetardedL_strichartzExponent_le
+    (E := E) (α := α) (by nlinarith)
   -- A bound `ε` on the Strichartz norms over a short interval that makes the step apply.
   set K := (C : ℝ≥0∞) * ENNReal.ofReal (|μ| * (α + 1))
   have hlim : Filter.Tendsto (fun ε : ℝ≥0∞ ↦ K * (ε + ε) ^ α) (𝓝 0) (𝓝 0) := by
