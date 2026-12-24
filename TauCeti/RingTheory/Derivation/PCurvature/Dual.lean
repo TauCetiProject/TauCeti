@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Connection.Dual
 public import TauCeti.RingTheory.Derivation.PCurvature.Basic
-import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.Data.Nat.Choose.Dvd
 
 /-!
 # `p`-curvature of the dual connection
@@ -48,7 +48,7 @@ theorem add_pCurvature_dual_apply [Module.Projective A M] [Module.Finite A M]
   · simp
   · have : CharP A p := (expChar_prime_iff A hp).mp ‹ExpChar A p›
     have hpow := iterate_apply_dual c D p f m
-    rw [p.sum_range_choose_nsmul_eq_add hp (fun j ↦ by
+    rw [hp.sum_range_choose_nsmul_eq_add (fun j ↦ by
       rw [← Nat.cast_smul_eq_nsmul A p, CharP.cast_eq_zero A p, zero_smul])] at hpow
     have hDpow : (D.pPow p) (f m) =
         f ((c.evalDerivation D ^ p) m) + (c.dual.evalDerivation D ^ p) f m := by

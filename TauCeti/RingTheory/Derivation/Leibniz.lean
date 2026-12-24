@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.Data.Nat.Prime.Defs
-import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.Data.Nat.Choose.Dvd
 
 /-!
 # The general Leibniz rule for Leibniz endomorphisms
@@ -67,8 +67,7 @@ theorem pow_leibniz_of_nsmul_eq_zero {f : Module.End R A}
     (f ^ p) (x * y) = (f ^ p) x * y + x * (f ^ p) y := by
   rw [pow_apply_mul_of_leibniz hf, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
       (fun i j ↦ p.choose i • ((f ^ i) x * (f ^ j) y)),
-    Nat.sum_range_choose_nsmul_eq_add p hp.out (f := fun i ↦ (f ^ i) x * (f ^ (p - i)) y)
-      fun _ ↦ hA _]
+    hp.out.sum_range_choose_nsmul_eq_add (f := fun i ↦ (f ^ i) x * (f ^ (p - i)) y) fun _ ↦ hA _]
   simp [add_comm]
 
 end Module.End
