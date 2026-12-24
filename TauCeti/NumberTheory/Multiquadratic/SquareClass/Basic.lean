@@ -16,7 +16,7 @@ For a sequence of chosen square roots `root : ℕ → L` over a base field `K`, 
 `n` roots. This file proves **square-class descent** in characteristic not two: if an
 element `y` whose square is `r : K` lies in `sqrtTower root n`, then `r` is a square times
 a subset product of the corresponding radicands. The descent is proved for the roots indexed
-by an arbitrary finite set, and specialized to the tower and to a finite index type. The
+by an arbitrary finite set, specialized to the tower, and extended to an arbitrary index type. The
 rational-real specialization only requires `0 ≤ r`, with no sign hypothesis on the radicands
 `c j`, since `Real.sqrt` sends negative inputs to `0`.
 
