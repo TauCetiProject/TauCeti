@@ -93,17 +93,15 @@ theorem lt_smoothMaximalFunction_iff {μ : Measure E} {φ : E → 𝕜} {f : E �
   simp only [smoothMaximalFunction, ENNReal.mul_iSup]
   exact iSup_congr fun _ => iSup_congr fun _ => eNorm_convolution_smul (lsmul 𝕜 𝕜) μ _ c f x
 
-/-- The smooth maximal function is subadditive whenever the dilated convolutions of `f` and `g`
-exist at `x` for every `t > 0`. -/
+/-- The smooth maximal function is subadditive whenever the dilated convolutions of `f` exist
+at `x` for every `t > 0`. -/
 theorem smoothMaximalFunction_add_le {μ : Measure E} {φ : E → 𝕜} {f g : E → F} {x : E}
     (hf : ∀ t : ℝ, 0 < t →
-      ConvolutionExistsAt (fun y => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • y)) f x (lsmul 𝕜 𝕜) μ)
-    (hg : ∀ t : ℝ, 0 < t →
-      ConvolutionExistsAt (fun y => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • y)) g x (lsmul 𝕜 𝕜) μ) :
+      ConvolutionExistsAt (fun y => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • y)) f x (lsmul 𝕜 𝕜) μ) :
     smoothMaximalFunction μ φ (f + g) x ≤
       smoothMaximalFunction μ φ f x + smoothMaximalFunction μ φ g x :=
   smoothMaximalFunction_le fun t ht =>
-    (eNorm_convolution_add_le (hf t ht) (hg t ht)).trans <| add_le_add
+    (eNorm_convolution_add_le (hf t ht)).trans <| add_le_add
       (eNorm_convolution_le_smoothMaximalFunction μ φ f x ht)
       (eNorm_convolution_le_smoothMaximalFunction μ φ g x ht)
 
@@ -229,18 +227,16 @@ theorem nontangentialSmoothMaximalFunction_const_smul (μ : Measure E) (α : ℝ
     eNorm_convolution_smul (lsmul 𝕜 𝕜) μ _ c f y
 
 /-- The nontangential smooth maximal function is subadditive whenever the dilated convolutions of
-`f` and `g` exist at every `(t, y)` with `0 < t` and `dist y x < α * t`. -/
+`f` exist at every `(t, y)` with `0 < t` and `dist y x < α * t`. -/
 theorem nontangentialSmoothMaximalFunction_add_le {μ : Measure E} {α : ℝ} {φ : E → 𝕜}
     {f g : E → F} {x : E}
     (hf : ∀ t : ℝ, 0 < t → ∀ y : E, dist y x < α * t →
-      ConvolutionExistsAt (fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) f y (lsmul 𝕜 𝕜) μ)
-    (hg : ∀ t : ℝ, 0 < t → ∀ y : E, dist y x < α * t →
-      ConvolutionExistsAt (fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) g y (lsmul 𝕜 𝕜) μ) :
+      ConvolutionExistsAt (fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) f y (lsmul 𝕜 𝕜) μ) :
     nontangentialSmoothMaximalFunction μ α φ (f + g) x ≤
       nontangentialSmoothMaximalFunction μ α φ f x +
         nontangentialSmoothMaximalFunction μ α φ g x :=
   nontangentialSmoothMaximalFunction_le_iff.2 fun t ht y hy =>
-    (eNorm_convolution_add_le (hf t ht y hy) (hg t ht y hy)).trans <| add_le_add
+    (eNorm_convolution_add_le (hf t ht y hy)).trans <| add_le_add
       (eNorm_convolution_le_nontangentialSmoothMaximalFunction μ φ f ht hy)
       (eNorm_convolution_le_nontangentialSmoothMaximalFunction μ φ g ht hy)
 

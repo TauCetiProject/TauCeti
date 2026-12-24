@@ -49,15 +49,17 @@ theorem eNorm_convolution_smul (L : E →L[𝕜] E' →L[𝕜] F) (μ : Measure 
   have : SMulCommClass ℝ 𝕜 F := (ContinuousConstSMul.smulCommClass_real 𝕜 F).symm
   simp only [convolution_def, Pi.smul_apply, map_smul, integral_smul, eNorm_smul]
 
-/-- The extended norm of a convolution is subadditive in the right argument wherever both
-convolutions exist. -/
+/-- The extended norm of a convolution is subadditive in the right argument wherever the
+convolution with one of the two summands exists. -/
 theorem eNorm_convolution_add_le {L : E →L[𝕜] E' →L[𝕜] F} {μ : Measure G} {f : G → E}
-    {g₁ g₂ : G → E'} {x : G} (hg₁ : ConvolutionExistsAt f g₁ x L μ)
-    (hg₂ : ConvolutionExistsAt f g₂ x L μ) :
+    {g₁ g₂ : G → E'} {x : G} (hg₁ : ConvolutionExistsAt f g₁ x L μ) :
     ‖(f ⋆[L, μ] (g₁ + g₂)) x‖ₑ ≤ ‖(f ⋆[L, μ] g₁) x‖ₑ + ‖(f ⋆[L, μ] g₂) x‖ₑ := by
   simp only [convolution_def, Pi.add_apply, map_add]
-  rw [integral_add hg₁ hg₂]
-  exact eNorm_add_le _ _
+  by_cases hg₂ : ConvolutionExistsAt f g₂ x L μ
+  · rw [integral_add hg₁ hg₂]
+    exact eNorm_add_le _ _
+  · rw [integral_undef fun h => hg₂ ((integrable_add_iff_integrable_right' hg₁).1 h)]
+    simp
 
 end Sub
 

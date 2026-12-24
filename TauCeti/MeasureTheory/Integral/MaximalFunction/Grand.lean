@@ -92,19 +92,16 @@ theorem grandMaximalFunction_const_smul (μ : Measure E) (N : ℕ) (c : 𝕜) (f
     grandMaximalFunction 𝕜 μ N (c • f) x = ‖c‖ₑ * grandMaximalFunction 𝕜 μ N f x := by
   simp [grandMaximalFunction_def, ENNReal.mul_iSup]
 
-/-- The grand maximal function is subadditive whenever the dilated convolutions of `f` and `g`
+/-- The grand maximal function is subadditive whenever the dilated convolutions of `f`
 exist for every `φ ∈ schwartzUnitClosedBall E 𝕜 N`, `0 < t`, and `dist y x < t`. -/
 theorem grandMaximalFunction_add_le {μ : Measure E} {N : ℕ} {f g : E → F} {x : E}
     (hf : ∀ φ ∈ schwartzUnitClosedBall E 𝕜 N, ∀ t : ℝ, 0 < t → ∀ y : E, dist y x < t →
-      ConvolutionExistsAt (fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) f y (lsmul 𝕜 𝕜) μ)
-    (hg : ∀ φ ∈ schwartzUnitClosedBall E 𝕜 N, ∀ t : ℝ, 0 < t → ∀ y : E, dist y x < t →
-      ConvolutionExistsAt (fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) g y (lsmul 𝕜 𝕜) μ) :
+      ConvolutionExistsAt (fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) f y (lsmul 𝕜 𝕜) μ) :
     grandMaximalFunction 𝕜 μ N (f + g) x ≤
       grandMaximalFunction 𝕜 μ N f x + grandMaximalFunction 𝕜 μ N g x :=
   (grandMaximalFunction_le_iff 𝕜).2 fun φ hφ =>
     (nontangentialSmoothMaximalFunction_add_le
-      (fun t ht y hy => hf φ hφ t ht y (one_mul t ▸ hy))
-      (fun t ht y hy => hg φ hφ t ht y (one_mul t ▸ hy))).trans <|
+      (fun t ht y hy => hf φ hφ t ht y (one_mul t ▸ hy))).trans <|
       add_le_add (nontangentialSmoothMaximalFunction_le_grandMaximalFunction 𝕜 hφ f x)
         (nontangentialSmoothMaximalFunction_le_grandMaximalFunction 𝕜 hφ g x)
 
