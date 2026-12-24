@@ -17,8 +17,8 @@ not containing them in one point. This file gives the count as a value of cohomo
 fundamental class. The compact complex manifold of dimension `2 n + 3` on which it takes place is
 the pointed line incidence correspondence `TauCeti.ComplexProjectiveSpace.pointedLineIncidence`, of
 the planes `W` of `ℂⁿ⁺²` with three points of the line `ℙ(W)`. With `ev₀`, `ev₁`, `ev₂` the
-evaluations at the three points (`TauCeti.ComplexProjectiveSpace.pointedLineEvalAt`), `x` the
-hyperplane class of `ℙⁿ⁺¹` (`Projectivization.hyperplaneClass`) and the complex orientation,
+evaluations at the three points (`TauCeti.ComplexProjectiveSpace.pointedLineIncidenceEvalAt`), `x`
+the hyperplane class of `ℙⁿ⁺¹` (`Projectivization.hyperplaneClass`) and the complex orientation,
 `⟨ev₀^* x ⌣ (ev₁^* xⁿ⁺¹ ⌣ ev₂^* xⁿ⁺¹), [M]⟩ = 1`
 (`TauCeti.ComplexProjectiveSpace.evalFundamentalClass_pointedLineIncidence_hyperplaneClass`). The
 class `x` is dual to a hyperplane and `xⁿ⁺¹` to a point.
@@ -31,7 +31,7 @@ at the second and the coordinates other than `u₁` at the third. Their common z
 lines with first point on `H = {u₀ + u₁ = 0}`, second point `[e₀]` and third point `[e₁]`. There is
 one of these (`TauCeti.ComplexProjectiveSpace.existsUnique_mem_pointedLineIncidence`), and the
 sections are transverse there because the evaluation is transverse to `H × {[e₀]} × {[e₁]}`
-(`TauCeti.ComplexProjectiveSpace.comap_mfderiv_pointedLineEval_eq_bot`).
+(`TauCeti.ComplexProjectiveSpace.comap_mfderiv_pointedLineIncidenceEval_eq_bot`).
 
 The manifold is not the space of three-pointed stable maps of degree one, which is its blow-up along
 the locus where the three points coincide; the comparison of the two is not made here.
@@ -111,7 +111,7 @@ private def formSection (k : Fin (n + 1 + n + 1 + 1)) :
 private def evalAt (l : Fin 3) :
     C^1⟮𝓘(ℂ, Fin (2 * n + Fintype.card (Fin 3)) → ℂ), pointedLineIncidence n (Fin 3);
       𝓘(ℂ, Fin (n + 1) → ℂ), ℙ ℂ (Fin (n + 1 + 1) → ℂ)⟯ :=
-  ⟨pointedLineEvalAt l, contMDiff_pointedLineEvalAt
+  ⟨pointedLineIncidenceEvalAt l, contMDiff_pointedLineIncidenceEvalAt
     (isSmoothEmbedding_subtypeVal_pointedLineIncidence n (Fin 3) 1).contMDiff l⟩
 
 /-- The section of the pull-back of `𝒪(1)` along the evaluation at the point of the `k`-th
@@ -122,19 +122,20 @@ private def conditionSection (k : Fin (n + 1 + n + 1 + 1)) :=
 private theorem conditionSection_apply (k : Fin (n + 1 + n + 1 + 1))
     (y : pointedLineIncidence n (Fin 3)) :
     conditionSection k y =
-      homogeneousSection 1 (conditionForm n k) (pointedLineEvalAt (conditionLabel n k) y) :=
+      homogeneousSection 1 (conditionForm n k)
+        (pointedLineIncidenceEvalAt (conditionLabel n k) y) :=
   (formSection k).pullback_apply (evalAt (conditionLabel n k)) y
 
 /-- The common zeros of the sections are the lines whose first point lies on the hyperplane
 `u₀ + u₁ = 0`, and whose second and third points are `[e₀]` and `[e₁]`. -/
 private theorem conditionSection_eq_zero_iff (y : pointedLineIncidence n (Fin 3)) :
     (∀ k, conditionSection k y = 0) ↔
-      homogeneousSection 1 (X 0 + X 1) (pointedLineEvalAt 0 y) = 0 ∧
-      pointedLineEvalAt 1 y = Projectivization.mk ℂ (Pi.single 0 1) (by simp) ∧
-      pointedLineEvalAt 2 y = Projectivization.mk ℂ (Pi.single 1 1) (by simp) := by
+      homogeneousSection 1 (X 0 + X 1) (pointedLineIncidenceEvalAt 0 y) = 0 ∧
+      pointedLineIncidenceEvalAt 1 y = Projectivization.mk ℂ (Pi.single 0 1) (by simp) ∧
+      pointedLineIncidenceEvalAt 2 y = Projectivization.mk ℂ (Pi.single 1 1) (by simp) := by
   refine (forall_congr' fun k ↦ Eq.congr_left (conditionSection_apply k y)).trans
     ((forall_condition_iff
-      (p := fun l P ↦ homogeneousSection 1 P (pointedLineEvalAt l y) = 0)).trans ?_)
+      (p := fun l P ↦ homogeneousSection 1 P (pointedLineIncidenceEvalAt l y) = 0)).trans ?_)
   rw [forall_homogeneousSection_X_eq_zero_iff, forall_homogeneousSection_X_eq_zero_iff]
 
 /-- The linearization of a condition is that of the form, at the image of the tangent vector under
@@ -146,9 +147,9 @@ private theorem sectionLinearization_conditionSection (k : Fin (n + 1 + n + 1 + 
         (conditionSection (n := n) k) y v =
       sectionLinearization (F := ℂ) (E := (twistCore (𝕜 := ℂ) (n := n + 1) ((1 : ℕ) : ℤ)).Fiber)
         𝓘(ℂ, Fin (n + 1) → ℂ) id (homogeneousSection 1 (conditionForm n k))
-        (pointedLineEvalAt (conditionLabel n k) y)
+        (pointedLineIncidenceEvalAt (conditionLabel n k) y)
         (mfderiv 𝓘(ℂ, Fin (2 * n + Fintype.card (Fin 3)) → ℂ) 𝓘(ℂ, Fin (n + 1) → ℂ)
-          (pointedLineEvalAt (conditionLabel n k)) y v) := by
+          (pointedLineIncidenceEvalAt (conditionLabel n k)) y v) := by
   have h₁ := sectionLinearization_pullback (formSection k) (evalAt (conditionLabel n k)) y
   have h₂ := sectionLinearization_comp (F := ℂ) (b := id) (s := formSection (n := n) k)
     (g := evalAt (conditionLabel n k)) (y := y)
@@ -201,9 +202,9 @@ private theorem eq_zero_of_forall_sectionLinearization_conditionSection
   -- The linearizations vanish on the images of the tangent vector under the three evaluations.
   obtain ⟨hv₀, hv₁, hv₂⟩ := (forall_condition_iff (p := fun l P ↦
     sectionLinearization (F := ℂ) (E := (twistCore (𝕜 := ℂ) (n := n + 1) ((1 : ℕ) : ℤ)).Fiber)
-      𝓘(ℂ, Fin (n + 1) → ℂ) id (homogeneousSection 1 P) (pointedLineEvalAt l y)
+      𝓘(ℂ, Fin (n + 1) → ℂ) id (homogeneousSection 1 P) (pointedLineIncidenceEvalAt l y)
       (mfderiv 𝓘(ℂ, Fin (2 * n + Fintype.card (Fin 3)) → ℂ) 𝓘(ℂ, Fin (n + 1) → ℂ)
-        (pointedLineEvalAt l) y v) = 0)).1 fun k ↦
+        (pointedLineIncidenceEvalAt l) y v) = 0)).1 fun k ↦
       (sectionLinearization_conditionSection k y v).symm.trans (hv k)
   have hw₁ := eq_zero_of_forall_sectionLinearization_homogeneousSection_X
     (forall_homogeneousSection_X_eq_zero_iff.2 h₁) hv₁
@@ -214,7 +215,7 @@ private theorem eq_zero_of_forall_sectionLinearization_conditionSection
   have hq := mk_single_notMem_projectivization (n := n) (.inr rfl)
   obtain ⟨y, hyI⟩ := y
   have hy' := And.intro h₀ (And.intro h₁ h₂)
-  simp only [pointedLineEvalAt_apply] at hy'
+  simp only [pointedLineIncidenceEvalAt_apply] at hy'
   obtain ⟨v₀, hv₀', hA, hx₀, rfl⟩ := exists_eq_markedLinePoint_of_mem_pointedLineIncidence
     (mk_single_injective.ne zero_ne_one) hp hq hyI
     (mem_projectivization_ker_hyperplaneForm_iff.2 hy'.1) hy'.2.1 hy'.2.2
@@ -223,16 +224,17 @@ private theorem eq_zero_of_forall_sectionLinearization_conditionSection
   rw [Submodule.mem_projectivization_iff_rep_mem, LinearMap.mem_ker] at hp hq
   have hinj := (mk_mem_markedLineSpace_iff hv₀').1 hx₀
   have hu := markedLine_ne_zero hind hp hq (t := Pi.single 1 1) (by simp)
-  have hx : pointedLineEvalAt 0 ⟨markedLinePoint ⟨_, hx₀⟩, hyI⟩ = Projectivization.mk ℂ _ hu := by
-    rw [pointedLineEvalAt_apply, homeomorphProjectivization_markedLinePoint_snd_zero,
+  have hx : pointedLineIncidenceEvalAt 0 ⟨markedLinePoint ⟨_, hx₀⟩, hyI⟩ =
+      Projectivization.mk ℂ _ hu := by
+    rw [pointedLineIncidenceEvalAt_apply, homeomorphProjectivization_markedLinePoint_snd_zero,
       markedLineEval_mk hv₀' hinj, Projectivization.map_mk]
     simp only [hA]
   -- So the derivative of the evaluation at three points sends the vector into the tangent space of
   -- `H × {[e₀]} × {[e₁]}`, to which it is transverse.
-  have hbot := comap_mfderiv_pointedLineEval_eq_bot (n := n) (by simp)
+  have hbot := comap_mfderiv_pointedLineIncidenceEval_eq_bot (n := n) (by simp)
     (isSmoothEmbedding_subtypeVal_pointedLineIncidence n (Fin 3) 1) one_ne_zero hind hp hq hv₀' hA
   refine (Submodule.eq_bot_iff _).1 hbot v (Submodule.mem_comap.2 ?_)
-  rw [ContinuousLinearMap.coe_coe, mfderiv_pointedLineEval_apply
+  rw [ContinuousLinearMap.coe_coe, mfderiv_pointedLineIncidenceEval_apply
     (isSmoothEmbedding_subtypeVal_pointedLineIncidence n (Fin 3) 1).contMDiff one_ne_zero]
   exact ⟨mem_map_mfderivMk_ker_hyperplaneForm hu hx h₀ hv₀, Prod.ext hw₁ hw₂⟩
 
@@ -244,11 +246,11 @@ private theorem exists_setOf_conditionSection_eq_singleton :
       (mk_single_notMem_projectivization (.inr rfl))
   refine ⟨⟨y, hy⟩, Set.ext fun z ↦ (conditionSection_eq_zero_iff z).trans ⟨?_, ?_⟩⟩
   · rintro ⟨hz₀, hz₁, hz₂⟩
-    rw [pointedLineEvalAt_apply] at hz₀ hz₁ hz₂
+    rw [pointedLineIncidenceEvalAt_apply] at hz₀ hz₁ hz₂
     exact Subtype.ext (huniq z.val
       ⟨z.property, mem_projectivization_ker_hyperplaneForm_iff.2 hz₀, hz₁, hz₂⟩)
   · rintro rfl
-    simp only [pointedLineEvalAt_apply]
+    simp only [pointedLineIncidenceEvalAt_apply]
     exact ⟨mem_projectivization_ker_hyperplaneForm_iff.1 h₀, h₁, h₂⟩
 
 /-! ### The count -/
@@ -261,21 +263,22 @@ private theorem degreeTwoCupMultilinear_firstChernClass_condition :
       (TopCat.of (pointedLineIncidence n (Fin 3))).singularCup ℤ
         (ModuleCat.uliftTensorSelfIso ℤ).inv (ModuleCat.uliftTensorSelfIso ℤ).hom
         2 (2 * (n + 1 + n) + 2) (2 * (n + 1 + n + 1) + 2) (by ring)
-        (TopCat.singularCohomologyMap (TopCat.ofHom (pointedLineEvalAt 0)) 2
+        (TopCat.singularCohomologyMap (TopCat.ofHom (pointedLineIncidenceEvalAt 0)) 2
           (hyperplaneClass (n + 1)))
         ((TopCat.of (pointedLineIncidence n (Fin 3))).singularCup ℤ
           (ModuleCat.uliftTensorSelfIso ℤ).inv (ModuleCat.uliftTensorSelfIso ℤ).hom
           (2 * n + 2) (2 * n + 2) (2 * (n + 1 + n) + 2) (by ring)
-          (TopCat.singularCohomologyMap (TopCat.ofHom (pointedLineEvalAt 1)) (2 * n + 2)
+          (TopCat.singularCohomologyMap (TopCat.ofHom (pointedLineIncidenceEvalAt 1)) (2 * n + 2)
             ((TopCat.of (ℙ ℂ (Fin (n + 1 + 1) → ℂ))).degreeTwoCupMultilinear n
               fun _ ↦ hyperplaneClass (n + 1)))
-          (TopCat.singularCohomologyMap (TopCat.ofHom (pointedLineEvalAt 2)) (2 * n + 2)
+          (TopCat.singularCohomologyMap (TopCat.ofHom (pointedLineIncidenceEvalAt 2)) (2 * n + 2)
             ((TopCat.of (ℙ ℂ (Fin (n + 1 + 1) → ℂ))).degreeTwoCupMultilinear n
               fun _ ↦ hyperplaneClass (n + 1)))) := by
   have hc : (fun k ↦ firstChernClass ℂ (⇑(ContinuousMap.ofClass (evalAt (conditionLabel n k))) *ᵖ
         (twistCore (𝕜 := ℂ) (n := n + 1) ((1 : ℕ) : ℤ)).Fiber)) =
-      fun k ↦ TopCat.singularCohomologyMap (TopCat.ofHom (pointedLineEvalAt (conditionLabel n k)))
-        2 (hyperplaneClass (n + 1)) :=
+      fun k ↦ TopCat.singularCohomologyMap
+        (TopCat.ofHom (pointedLineIncidenceEvalAt (conditionLabel n k))) 2
+          (hyperplaneClass (n + 1)) :=
     funext fun k ↦ (firstChernClass_pullback _).trans
       (congrArg _ (hyperplaneClass_eq_firstChernClass_natCast (n + 1)).symm)
   rw [hc, TopCat.degreeTwoCupMultilinear_succ_apply,
@@ -303,15 +306,15 @@ theorem evalFundamentalClass_pointedLineIncidence_hyperplaneClass (n : ℕ) :
         ((TopCat.of (pointedLineIncidence n (Fin 3))).singularCup ℤ
           (ModuleCat.uliftTensorSelfIso ℤ).inv (ModuleCat.uliftTensorSelfIso ℤ).hom
           2 (2 * (n + 1 + n) + 2) (2 * (n + 1 + n + 1) + 2) (by ring)
-          (TopCat.singularCohomologyMap (TopCat.ofHom (pointedLineEvalAt 0)) 2
+          (TopCat.singularCohomologyMap (TopCat.ofHom (pointedLineIncidenceEvalAt 0)) 2
             (hyperplaneClass (n + 1)))
           ((TopCat.of (pointedLineIncidence n (Fin 3))).singularCup ℤ
             (ModuleCat.uliftTensorSelfIso ℤ).inv (ModuleCat.uliftTensorSelfIso ℤ).hom
             (2 * n + 2) (2 * n + 2) (2 * (n + 1 + n) + 2) (by ring)
-            (TopCat.singularCohomologyMap (TopCat.ofHom (pointedLineEvalAt 1)) (2 * n + 2)
+            (TopCat.singularCohomologyMap (TopCat.ofHom (pointedLineIncidenceEvalAt 1)) (2 * n + 2)
               ((TopCat.of (ℙ ℂ (Fin (n + 1 + 1) → ℂ))).degreeTwoCupMultilinear n
                 fun _ ↦ hyperplaneClass (n + 1)))
-            (TopCat.singularCohomologyMap (TopCat.ofHom (pointedLineEvalAt 2)) (2 * n + 2)
+            (TopCat.singularCohomologyMap (TopCat.ofHom (pointedLineIncidenceEvalAt 2)) (2 * n + 2)
               ((TopCat.of (ℙ ℂ (Fin (n + 1 + 1) → ℂ))).degreeTwoCupMultilinear n
                 fun _ ↦ hyperplaneClass (n + 1)))))).down = 1 := by
   obtain ⟨y, hZ⟩ := exists_setOf_conditionSection_eq_singleton (n := n)

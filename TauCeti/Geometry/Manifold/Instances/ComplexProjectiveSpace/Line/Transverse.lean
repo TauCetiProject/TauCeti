@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Instances.Grassmannian
 public import TauCeti.Geometry.Manifold.IsManifold.Pi
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Projectivization
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # Transverse evaluation of the pointed line incidence manifold
@@ -67,7 +68,11 @@ from the open subset injective, hence bijective between tangent spaces of the sa
   `TauCeti.ComplexProjectiveSpace.bijective_mfderiv_of_eventually_eq_markedLinePoint`: its
   derivative followed by that of the evaluation is the derivative of `TauCeti.markedLineEval`, and
   it is bijective where the latter is injective.
-* `TauCeti.ComplexProjectiveSpace.contMDiff_pointedLineIncidenceEval`: the evaluation is `C^k`.
+* `TauCeti.ComplexProjectiveSpace.contMDiff_pointedLineIncidenceEvalAt`,
+  `TauCeti.ComplexProjectiveSpace.contMDiff_pointedLineIncidenceEval`: the evaluations at one point
+  and at the three points are `C^k`.
+* `TauCeti.ComplexProjectiveSpace.mfderiv_pointedLineIncidenceEval_apply`: the derivative of the
+  evaluation at the three points is the family of the derivatives of the evaluations at each.
 * `range_mfderiv_pointedLineIncidenceEval_sup_range_mfderiv_map_eq_top`: it is transverse to
   `H × {p} × {q}`.
 * `comap_mfderiv_pointedLineIncidenceEval_range_mfderiv_map_eq_bot`: it meets `H × {p} × {q}` in
@@ -174,7 +179,22 @@ end Point
 section Evaluation
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℂ E H} [ChartedSpace H (pointedLineIncidence n (Fin 3))] {k : ℕ∞ω}
+  {I : ModelWithCorners ℂ E H} {k : ℕ∞ω}
+
+/-- **The evaluation at a marked point is smooth**: for a manifold structure on the incidence
+correspondence whose inclusion into `Gr(2, n + 2) × (CPⁿ⁺¹)ᴸ` is `C^k`, the evaluation at the point
+labelled `l` is `C^k`. -/
+theorem contMDiff_pointedLineIncidenceEvalAt {L : Type*} [Fintype L]
+    [ChartedSpace H (pointedLineIncidence n L)]
+    (hι : ContMDiff I ((𝓘(ℂ, Fin 2 → Fin (n + 2 - 2) → ℂ)).prod
+      (ModelWithCorners.pi fun _ : L ↦ 𝓘(ℂ, Fin (n + 1) → ℂ))) k
+      (Subtype.val : pointedLineIncidence n L → _)) (l : L) :
+    ContMDiff I 𝓘(ℂ, Fin (n + 1) → ℂ) k (pointedLineIncidenceEvalAt (n := n) l) :=
+  ((contMDiff_homeomorphProjectivization (n := n + 1) k).comp
+    ((contMDiff_apply (i := l)).comp (contMDiff_snd.comp hι))).congr
+      (pointedLineIncidenceEvalAt_apply l)
+
+variable [ChartedSpace H (pointedLineIncidence n (Fin 3))]
 
 /-- For a `C^k` manifold structure on the incidence correspondence with `C^k` inclusion into
 `Gr(2, n + 2) × (CPⁿ⁺¹)³`, its evaluation is `C^k`. -/
@@ -183,12 +203,27 @@ theorem contMDiff_pointedLineIncidenceEval
       (ModelWithCorners.pi fun _ : Fin 3 ↦ 𝓘(ℂ, Fin (n + 1) → ℂ))) k
       (Subtype.val : pointedLineIncidence n (Fin 3) → _)) :
     ContMDiff I (𝓘(ℂ, Fin (n + 1) → ℂ).prod (𝓘(ℂ, Fin (n + 1) → ℂ).prod 𝓘(ℂ, Fin (n + 1) → ℂ))) k
-      (pointedLineIncidenceEval n) := by
-  have h (i : Fin 3) : ContMDiff I 𝓘(ℂ, Fin (n + 1) → ℂ) k
-      fun y : pointedLineIncidence n (Fin 3) ↦ homeomorphProjectivization (n + 1) (y.val.2 i) :=
-    (contMDiff_homeomorphProjectivization k).comp ((contMDiff_apply (i := i)).comp
-      (contMDiff_snd.comp hι))
-  exact ((h 0).prodMk ((h 1).prodMk (h 2))).congr pointedLineIncidenceEval_apply
+      (pointedLineIncidenceEval n) :=
+  ((contMDiff_pointedLineIncidenceEvalAt hι 0).prodMk
+    ((contMDiff_pointedLineIncidenceEvalAt hι 1).prodMk
+      (contMDiff_pointedLineIncidenceEvalAt hι 2))).congr pointedLineIncidenceEval_apply
+
+/-- The derivative of the evaluation at the three points is the family of the derivatives of the
+evaluations at each of them. -/
+theorem mfderiv_pointedLineIncidenceEval_apply
+    (hι : ContMDiff I ((𝓘(ℂ, Fin 2 → Fin (n + 2 - 2) → ℂ)).prod
+      (ModelWithCorners.pi fun _ : Fin 3 ↦ 𝓘(ℂ, Fin (n + 1) → ℂ))) k
+      (Subtype.val : pointedLineIncidence n (Fin 3) → _)) (hk : k ≠ 0)
+    (y : pointedLineIncidence n (Fin 3)) (v : TangentSpace I y) :
+    mfderiv I ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod
+        ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod 𝓘(ℂ, Fin (n + 1) → ℂ))) (pointedLineIncidenceEval n) y v =
+      (mfderiv I 𝓘(ℂ, Fin (n + 1) → ℂ) (pointedLineIncidenceEvalAt 0) y v,
+        mfderiv I 𝓘(ℂ, Fin (n + 1) → ℂ) (pointedLineIncidenceEvalAt 1) y v,
+        mfderiv I 𝓘(ℂ, Fin (n + 1) → ℂ) (pointedLineIncidenceEvalAt 2) y v) := by
+  have hd (l : Fin 3) := (contMDiff_pointedLineIncidenceEvalAt hι l y).mdifferentiableAt hk
+  rw [funext (pointedLineIncidenceEval_apply (n := n))]
+  exact ((hd 0).mfderiv_prodMk_apply ((hd 1).prodMk (hd 2)) v).trans
+    (congrArg _ ((hd 1).mfderiv_prodMk_apply (hd 2) v))
 
 variable {g : ℙ ℂ (Fin (2 * (n + 1) + 1 + 1) → ℂ) → pointedLineIncidence n (Fin 3)}
   {x₀ : markedLineSpace ℂ (n + 1)}
@@ -283,12 +318,13 @@ private theorem exists_eq_markedLinePointExt (hpq : p ≠ q)
       (hx₀ : Projectivization.mk ℂ v₀ hv₀ ∈ markedLineSpace ℂ (n + 1)),
       y = markedLinePointExt ⟨_, hx₀⟩ (Projectivization.mk ℂ v₀ hv₀) ∧
         map f hf x = (markedLineEval ℂ (n + 1) (Projectivization.mk ℂ v₀ hv₀)).1 := by
-  rw [pointedLineIncidenceEval_apply] at hy
+  simp only [pointedLineIncidenceEval_apply, pointedLineIncidenceEvalAt_apply] at hy
   obtain ⟨v₀, hv₀, h₀, hx₀, hy₀⟩ := exists_eq_markedLinePoint_of_mem_pointedLineIncidence hpq hp hq
     y.property hy.1 hy.2.1 hy.2.2
   obtain rfl : markedLinePointExt ⟨_, hx₀⟩ (Projectivization.mk ℂ v₀ hv₀) = y :=
     Subtype.ext ((markedLinePointExt_of_mem _ hx₀).trans hy₀.symm)
-  rw [pointedLineIncidenceEval_apply, markedLinePointExt_of_mem _ hx₀] at hx
+  rw [pointedLineIncidenceEval_apply, pointedLineIncidenceEvalAt_apply,
+    markedLinePointExt_of_mem _ hx₀] at hx
   exact ⟨v₀, hv₀, h₀, hx₀, rfl, by simpa using hx⟩
 
 /-- **The evaluation of the incidence manifold is transverse to `H × {p} × {q}`.** Let

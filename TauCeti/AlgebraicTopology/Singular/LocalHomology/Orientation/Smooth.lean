@@ -1086,21 +1086,9 @@ theorem localHomologyMap_chartAt_transHomeomorph_toHomologicalOrientation
   let L : X ≃L[ℝ] EuclideanSpace ℝ (Fin (n + 1)) := .ofFinrankEq (hX.trans hK.symm)
   let ψ := (chartAt X z).transHomeomorph ((𝓘(ℝ, X)).toHomeomorph.trans L.toHomeomorph)
   have hzψ : z ∈ ψ.source := mem_chart_source X z
-  -- The centred chart, as the composite in the oriented-chart lemma for the identity of `K`.
-  have hσ : ((ContinuousMap.ofClass (ContinuousLinearEquiv.refl ℝ (EuclideanSpace ℝ
-      (Fin (n + 1))) : _ →L[ℝ] EuclideanSpace ℝ (Fin (n + 1)))).comp
-      ((⟨fun y ↦ y - ψ z, by fun_prop⟩ : C(_, _)).comp ψ.sourceRestrict)) =
-      (⟨fun y : ψ.source ↦ ψ y - ψ z, ψ.continuousOn.domRestrict.sub continuous_const⟩ :
-        C(ψ.source, EuclideanSpace ℝ (Fin (n + 1)))) :=
-    ContinuousMap.ext fun y ↦ congrArg (fun w ↦ w - ψ z) (ψ.sourceRestrict_apply y)
-  have hψ := ψ.localHomologyMap_chart_localOrientationOfOrientedChart hzψ
-    (ContinuousLinearEquiv.refl ℝ _) (ν.map _ L.toLinearEquiv) hK hK
-    (hσ ▸ ψ.preimage_sub_zero_subset hzψ)
-  simp only [hσ] at hψ
-  have hid : (ContinuousLinearEquiv.refl ℝ (EuclideanSpace ℝ (Fin (n + 1)))).toLinearEquiv =
-    LinearEquiv.refl ℝ _ := (rfl)
-  rw [hid, Orientation.map_refl, Equiv.refl_apply,
-    ← localOrientationOfManifoldOrientation_eq_localOrientationOfOrientedChart_transHomeomorph
+  have hψ := ψ.localHomologyMap_chart_sub_localOrientationOfOrientedChart hzψ
+    (ν.map _ L.toLinearEquiv) hK
+  rw [← localOrientationOfManifoldOrientation_eq_localOrientationOfOrientedChart_transHomeomorph
       oM hX z hν L hK, ← Manifold.Orientation.toHomologicalOrientation_apply] at hψ
   -- The chart followed by `Λ` is `ψ` followed by the linear equivalence `L⁻¹ Λ`.
   have h := ψ.localHomologyMap_of_eqOn_continuousLinearEquiv_comp hzψ (L.symm.trans Λ) _ _ hK hF hψ
