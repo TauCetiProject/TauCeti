@@ -189,15 +189,19 @@ end Blocks
 
 /-- The entries of a product of three matrices whose middle factor is block diagonal with blocks
 `1 ⊗ M i`. -/
-theorem mul_blockDiagonal'_one_kronecker_mul_apply {R ι l l' : Type*} [Semiring R] [Fintype ι]
-    [DecidableEq ι] {m p q : ι → Type*} [∀ i, Fintype (m i)] [∀ i, DecidableEq (m i)]
+theorem mul_blockDiagonal'_one_kronecker_mul_apply {R ι l l' : Type*} [NonAssocSemiring R]
+    [Fintype ι] [DecidableEq ι] {m p q : ι → Type*} [∀ i, Fintype (m i)] [∀ i, DecidableEq (m i)]
     [∀ i, Fintype (p i)] [∀ i, Fintype (q i)] (A : Matrix l (Σ i, m i × p i) R)
     (M : ∀ i, Matrix (p i) (q i) R) (B : Matrix (Σ i, m i × q i) l' R) (x : l) (y : l') :
     (A * (blockDiagonal' fun i ↦ (1 : Matrix (m i) (m i) R) ⊗ₖ M i) * B) x y =
       ∑ i, ∑ k, ∑ r, ∑ s, A x ⟨i, k, r⟩ * M i r s * B ⟨i, k, s⟩ y := by
-  rw [mul_mul_apply, dotProduct_blockDiagonal'_mulVec]
-  refine Fintype.sum_congr _ _ fun i ↦ (dotProduct_one_kronecker_mulVec ..).trans ?_
-  simp only [dotProduct, mulVec, transpose_apply, Finset.mul_sum, mul_assoc]
+  rw [Matrix.mul_apply, Fintype.sum_sigma]
+  refine Fintype.sum_congr _ _ fun i ↦ ?_
+  rw [Fintype.sum_prod_type]
+  refine Fintype.sum_congr _ _ fun k ↦ ?_
+  rw [Finset.sum_comm]
+  refine Fintype.sum_congr _ _ fun s ↦ ?_
+  rw [mul_blockDiagonal'_one_kronecker_apply, Finset.sum_mul]
 
 /-- The entries of a product of three matrices whose outer factors are block diagonal with blocks
 `M i ⊗ 1` and `L i ⊗ 1`. -/
@@ -217,7 +221,7 @@ theorem blockDiagonal'_kronecker_one_mul_mul_blockDiagonal'_kronecker_one_apply 
 /-- Relations `M' i * V i = U i * M i` and `L' i * W i = T i * L i` between the two factors in each
 block give the same relation between the block diagonal matrices with blocks `M' i ⊗ L' i` and
 `M i ⊗ L i`, through the block diagonal matrices with blocks `U i ⊗ T i` and `V i ⊗ W i`. -/
-theorem blockDiagonal'_kronecker_mul_eq_mul {R ι : Type*} [CommSemiring R] [Fintype ι]
+theorem blockDiagonal'_kronecker_mul_eq_mul {R ι : Type*} [NonUnitalCommSemiring R] [Fintype ι]
     [DecidableEq ι] {m m' n n' p p' q q' : ι → Type*} [∀ i, Fintype (m i)] [∀ i, Fintype (n' i)]
     [∀ i, Fintype (p i)] [∀ i, Fintype (q' i)] {M : ∀ i, Matrix (m i) (n i) R}
     {M' : ∀ i, Matrix (m' i) (n' i) R} {L : ∀ i, Matrix (p i) (q i) R}
@@ -227,6 +231,9 @@ theorem blockDiagonal'_kronecker_mul_eq_mul {R ι : Type*} [CommSemiring R] [Fin
     (hL : ∀ i, L' i * W i = T i * L i) :
     (blockDiagonal' fun i ↦ M' i ⊗ₖ L' i) * (blockDiagonal' fun i ↦ V i ⊗ₖ W i) =
       (blockDiagonal' fun i ↦ U i ⊗ₖ T i) * blockDiagonal' fun i ↦ M i ⊗ₖ L i := by
-  simp only [← blockDiagonal'_mul, ← mul_kronecker_mul, hM, hL]
+  simp only [← blockDiagonal'_mul]
+  refine congrArg _ (funext fun i ↦ ?_)
+  rw [← mul_kronecker_mul_of_commute _ _ _ _ fun _ _ _ _ ↦ Commute.all _ _, hM, hL,
+    mul_kronecker_mul_of_commute _ _ _ _ fun _ _ _ _ ↦ Commute.all _ _]
 
 end Matrix

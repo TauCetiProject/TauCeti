@@ -353,23 +353,24 @@ section NonUnitalSemiring
 
 variable {R ν₁ ν₂ ν₃ : Type*} [NonUnitalSemiring R]
 
-/-- A product of matrices intertwining square matrices intertwines them: if `D₁ * X = X * D₂` and
-`D₂ * Y = Y * D₃`, then `D₁ * (X * Y) = X * Y * D₃`. This is the analogue of `SemiconjBy.mul_left`
-for rectangular matrices. -/
-theorem mul_mul_eq_mul_mul_of_mul_eq_mul [Fintype ν₁] [Fintype ν₂] [Fintype ν₃]
-    {D₁ : Matrix ν₁ ν₁ R} {D₂ : Matrix ν₂ ν₂ R} {D₃ : Matrix ν₃ ν₃ R} {X : Matrix ν₁ ν₂ R}
-    {Y : Matrix ν₂ ν₃ R} (hX : D₁ * X = X * D₂) (hY : D₂ * Y = Y * D₃) :
-    D₁ * (X * Y) = X * Y * D₃ := by
-  rw [← Matrix.mul_assoc, hX, Matrix.mul_assoc, hY, Matrix.mul_assoc]
-
-/-- If `A' * V = U * A` and `B' * W = V * B`, then `A' * B' * W = U * (A * B)`. The case `A' = A`,
-`B' = B` is `Matrix.mul_mul_eq_mul_mul_of_mul_eq_mul`, for matrices intertwining square matrices. -/
+/-- If `A' * V = U * A` and `B' * W = V * B`, then `A' * B' * W = U * (A * B)`. This is how
+relations between rectangular matrices compose along a product. -/
 theorem mul_mul_eq_mul_mul_of_mul_eq_mul_of_mul_eq_mul {l l' m m' n n' : Type*}
     [Fintype l] [Fintype m] [Fintype m'] [Fintype n'] {A : Matrix l m R}
     {A' : Matrix l' m' R} {B : Matrix m n R} {B' : Matrix m' n' R} {U : Matrix l' l R}
     {V : Matrix m' m R} {W : Matrix n' n R} (hA : A' * V = U * A) (hB : B' * W = V * B) :
     A' * B' * W = U * (A * B) := by
   rw [Matrix.mul_assoc, hB, ← Matrix.mul_assoc, hA, Matrix.mul_assoc]
+
+/-- A product of matrices intertwining square matrices intertwines them: if `D₁ * X = X * D₂` and
+`D₂ * Y = Y * D₃`, then `D₁ * (X * Y) = X * Y * D₃`. This is the analogue of `SemiconjBy.mul_left`
+for rectangular matrices, and the case `A' = A`, `B' = B` of
+`Matrix.mul_mul_eq_mul_mul_of_mul_eq_mul_of_mul_eq_mul`. -/
+theorem mul_mul_eq_mul_mul_of_mul_eq_mul [Fintype ν₁] [Fintype ν₂] [Fintype ν₃]
+    {D₁ : Matrix ν₁ ν₁ R} {D₂ : Matrix ν₂ ν₂ R} {D₃ : Matrix ν₃ ν₃ R} {X : Matrix ν₁ ν₂ R}
+    {Y : Matrix ν₂ ν₃ R} (hX : D₁ * X = X * D₂) (hY : D₂ * Y = Y * D₃) :
+    D₁ * (X * Y) = X * Y * D₃ :=
+  (mul_mul_eq_mul_mul_of_mul_eq_mul_of_mul_eq_mul hX.symm hY.symm).symm
 
 /-- If `A' * V = U * A`, `B' * W = V * B` and `C' * T = W * C`, then
 `A' * B' * C' * T = U * (A * B * C)`. This is

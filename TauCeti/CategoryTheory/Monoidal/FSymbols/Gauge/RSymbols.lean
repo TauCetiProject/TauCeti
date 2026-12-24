@@ -78,6 +78,7 @@ theorem changeGauge_Rinv (a b c : ι) :
     (X.changeGauge g).Rinv a b c = (g.val b a c).val * X.Rinv a b c * (g.val a b c).inv := (rfl)
 
 /-- The identity gauge does not change the R-matrices. -/
+@[simp]
 theorem changeGauge_one_R : (X.changeGauge 1).R = X.R := by
   funext a b c
   simp only [changeGauge_R, Units.inv_eq_val_inv, OneMemClass.coe_one, Pi.one_apply, inv_one,
