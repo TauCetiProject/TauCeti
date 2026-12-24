@@ -63,6 +63,8 @@ element (`TauCeti.diagGL_const`).
 
 * `TauCeti.diagGL_coe_fin_two`: the matrix underlying `GeneralLinearGroup.diagonal ![a, b]` is
   `diagonal ![a, b]`.
+* `TauCeti.map_diagonal_eq_diagGL`, `TauCeti.map_diagonal_mulSingle`: a diagonal matrix whose
+  entries map to units maps to the corresponding element `GeneralLinearGroup.diagonal t`.
 * `TauCeti.diagGL_mul_mul_inv_apply`: conjugation by `GeneralLinearGroup.diagonal t` acts on the
   `(i, j)` entry by
   `x ↦ tᵢ x tⱼ⁻¹`, and `TauCeti.diagGL_inv_mul_mul_apply` conjugation by its inverse;
@@ -183,6 +185,26 @@ theorem _root_.RingHom.unitsMap_mapMatrix_diagGL {S : Type*} [Semiring S] (f : k
       GeneralLinearGroup.diagonal fun i ↦ Units.map (f : k →* S) (t i) := by
   ext i j
   simp [Matrix.diagonal_apply, apply_ite f]
+
+/-- A diagonal matrix `diagonal d` whose entries `d i` map to the units `t i` under `f` maps to
+`GeneralLinearGroup.diagonal t`. -/
+theorem map_diagonal_eq_diagGL {R : Type*} [Semiring R] (f : R →+* k) {d : ι → R} {t : ι → kˣ}
+    (h : ∀ i, f (d i) = t i) :
+    (diagonal d).map f = (GeneralLinearGroup.diagonal t : Matrix ι ι k) := by
+  rw [GeneralLinearGroup.coe_diagonal_apply, diagonal_map (map_zero f)]
+  exact congrArg diagonal (funext h)
+
+/-- If `f ϖ = π`, the diagonal matrix with `ϖ` at the place `r` and `1` elsewhere maps to
+`GeneralLinearGroup.diagonal (Pi.mulSingle r π)`. -/
+theorem map_diagonal_mulSingle {R : Type*} [Semiring R] (f : R →+* k) {ϖ : R} {π : kˣ}
+    (h : f ϖ = π) (r : ι) :
+    (diagonal (Pi.mulSingle r ϖ)).map f =
+      (GeneralLinearGroup.diagonal (Pi.mulSingle r π) : Matrix ι ι k) :=
+  map_diagonal_eq_diagGL f fun i ↦ by
+    by_cases hi : i = r
+    · subst hi
+      simp [h]
+    · simp [hi]
 
 /-- **A constant family of units embeds as the corresponding scalar element** of the general linear
 group. Together with `TauCeti.notMem_range_scalar_diagGL` this says that the diagonal embedding is
