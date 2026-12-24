@@ -170,6 +170,29 @@ theorem polynomialHomeomorph_symm_apply [IsTopologicalSemiring R] (r : R) :
     (polynomialHomeomorph k R).symm r = Polynomial.aeval r :=
   (rfl)
 
+/-- If the family `a` generates `A` as a `k`-algebra, then evaluation at `a` embeds the points
+`A →ₐ[k] R` in `ι → R`. -/
+theorem isEmbedding_eval_generators [IsTopologicalSemiring R] {ι : Type*} {a : ι → A}
+    (ha : Algebra.adjoin k (Set.range a) = ⊤) :
+    IsEmbedding fun (x : A →ₐ[k] R) (i : ι) ↦ x (a i) := by
+  refine ⟨(isInducing_iff _).2 (le_antisymm
+    (continuous_pi fun i ↦ continuous_eval (a i)).le_induced ?_), fun x y h ↦
+      AlgHom.ext_of_adjoin_eq_top ha (Set.forall_mem_range.2 (congr_fun h))⟩
+  -- For the topology induced by the values on the generators, the elements of `A` at which
+  -- evaluation is continuous form a subalgebra.
+  let _ : TopologicalSpace (A →ₐ[k] R) := .induced (fun x i ↦ x (a i)) Pi.topologicalSpace
+  have hgen : Continuous fun (x : A →ₐ[k] R) (i : ι) ↦ x (a i) := continuous_induced_dom
+  rw [← continuous_id_iff_le, continuous_iff]
+  intro b
+  have hb : b ∈ Algebra.adjoin k (Set.range a) := ha ▸ Algebra.mem_top
+  induction hb using Algebra.adjoin_induction with
+  | mem _ h =>
+    obtain ⟨i, rfl⟩ := h
+    exact continuous_pi_iff.1 hgen i
+  | algebraMap r => simpa using continuous_const
+  | add _ _ _ _ h₁ h₂ => simpa using h₁.fun_add h₂
+  | mul _ _ _ _ h₁ h₂ => simpa using h₁.fun_mul h₂
+
 end Semiring
 
 section CommSemiring
@@ -245,23 +268,6 @@ theorem mvPolynomialTowerHomeomorph_apply_snd {ι : Type*} (x : MvPolynomial ι 
 @[simp]
 theorem mvPolynomialTowerHomeomorph_symm_apply {ι : Type*} (z : (A →ₐ[k] R) × (ι → R)) :
     (mvPolynomialTowerHomeomorph k A R ι).symm z = MvPolynomial.aevalTower z.1 z.2 := (rfl)
-
-/-- If the family `a` generates `A` as a `k`-algebra, then evaluation at `a` embeds the points
-`A →ₐ[k] R` in `ι → R`. -/
-theorem isEmbedding_eval_generators {ι : Type*} {a : ι → A}
-    (ha : Algebra.adjoin k (Set.range a) = ⊤) :
-    IsEmbedding fun (x : A →ₐ[k] R) (i : ι) ↦ x (a i) := by
-  -- Write every element of `A` as a polynomial in the generators; then every evaluation of a
-  -- point is a polynomial function of its values on the generators.
-  have hp (b : A) : ∃ p : MvPolynomial ι k, MvPolynomial.aeval a p = b := by
-    have hb : b ∈ Algebra.adjoin k (Set.range a) := ha ▸ Algebra.mem_top
-    rwa [Algebra.adjoin_range_eq_range_aeval, AlgHom.mem_range] at hb
-  choose p hp using hp
-  refine .of_comp (continuous_pi fun i ↦ continuous_eval (a i))
-    (continuous_pi fun b ↦ (p b).continuous_aeval) ?_
-  convert (isEmbedding_coeFn (k := k) (A := A) (R := R)) using 1
-  ext x b
-  rw [Function.comp_apply, ← MvPolynomial.comp_aeval_apply, hp]
 
 omit [IsTopologicalSemiring R] in
 /-- Points of a finite type algebra over a discrete coefficient ring form a discrete space. -/

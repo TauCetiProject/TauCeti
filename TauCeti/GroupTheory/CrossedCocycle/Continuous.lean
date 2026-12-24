@@ -7,17 +7,18 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.Topology.Algebra.OpenSubgroup
-public import TauCeti.GroupTheory.CrossedCocycle.Basic
+public import TauCeti.GroupTheory.CrossedCocycle.CentralTwist
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Continuity of crossed cocycles
 
 The continuous crossed cocycles are the subtype cut out by continuity of the underlying map.
-Restriction along a continuous homomorphism and continuous equivariant change of coefficients
-preserve this subtype. When every action orbit map on the coefficient group is continuous,
-the subtype is stable under gauge and inherits the gauge action. If the action factors through a
-discrete group, gauge also preserves the crossed cocycles that are trivial on an open subgroup.
+Restriction along a continuous homomorphism, continuous equivariant change of coefficients and
+continuous central twists preserve this subtype. When every action orbit map on the coefficient
+group is continuous, the subtype is stable under gauge and inherits the gauge action. If the action
+factors through a discrete group, gauge also preserves the crossed cocycles that are trivial on an
+open subgroup.
 -/
 
 public section
@@ -39,6 +40,12 @@ theorem continuous_map {K : Type*} [Group K] [TopologicalSpace K] {β : Γ →* 
     (hc : Continuous c) (hu' : Continuous u) : Continuous (c.map u hu) := by
   convert hu'.comp hc using 1
   exact funext (map_apply u hu c)
+
+/-- A continuous central twist of a continuous crossed cocycle is continuous. -/
+theorem continuous_centralTwist [ContinuousMul H] {a : CrossedCocycle α.centerAction}
+    (hc : Continuous c) (ha : Continuous a) : Continuous (c.centralTwist a) := by
+  rw [funext (centralTwist_apply c a)]
+  exact (continuous_subtypeVal.comp ha).mul hc
 
 section Gauge
 
