@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.IsConnected
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import Mathlib.CategoryTheory.Limits.Preserves.Limits
 
@@ -32,20 +32,25 @@ namespace CategoryTheory.Over
 variable {C : Type u} [Category.{v} C] [HasPullbacks C] (S : C)
 
 /-- The fibre product over `S` as a functor of both factors: it sends `X` and `T` to `T ×_S X`. -/
-@[expose, simps! obj_obj obj_map map_app]
+@[expose, simps! obj_obj obj_map]
 noncomputable def fiberProduct : Over S ⥤ Over S ⥤ C where
-  obj X := Over.pullback X.hom ⋙ Over.forget X.left
-  map f :=
-    { app T := pullback.map T.hom _ T.hom _ (𝟙 _) f.left (𝟙 _) (by simp) (by simp)
-      naturality _ _ g := by
-        apply pullback.hom_ext <;> simp }
+  obj X := (Over.pullback X.hom ⋙ Over.map X.hom) ⋙ Over.forget S
+  map f := Functor.whiskerRight (Over.pullbackCompMapNatTrans f.left (Over.w f)) (Over.forget S)
 
 variable {S}
 
 /-- The fibre product with `X` is base change along `X ⟶ S`, viewed in `C`. -/
 lemma fiberProduct_obj (X : Over S) :
     (fiberProduct S).obj X = Over.pullback X.hom ⋙ Over.forget X.left :=
-  (rfl)
+  (Functor.assoc _ _ _).trans
+    (congrArg (Over.pullback X.hom ⋙ ·) (Over.mapForget_eq X.hom))
+
+/-- A morphism `f : X ⟶ Y` over `S` acts on `T ×_S X` as the identity of `T` times `f`. -/
+@[simp]
+lemma fiberProduct_map_app {X Y : Over S} (f : X ⟶ Y) (T : Over S) :
+    ((fiberProduct S).map f).app T =
+      pullback.map T.hom X.hom T.hom Y.hom (𝟙 _) f.left (𝟙 _) (by simp) (by simp) :=
+  Over.pullbackCompMapNatTrans_app_left f.left (Over.w f) T
 
 /-- The fibre product with a fixed object over `S` preserves connected limits, for instance
 pullbacks. -/

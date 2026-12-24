@@ -12,11 +12,12 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 # The fpqc stack of vector bundles of fixed rank
 
 A module over a scheme is a vector bundle of rank `n` if it is finite locally free and its rank is
-`n` at every point. This property is stable under pullback and can be checked on an fpqc cover, so
-the vector bundles of rank `n`, with all their morphisms, form a full substack
-`TauCeti.AlgebraicGeometry.Descent.vectorBundlePseudofunctor n` of the fpqc stack of quasi-coherent
-modules. Its core is the stack of vector bundles of rank `n` and their isomorphisms, which is the
-classifying stack of `GL_n`.
+`n` at every point (`TauCeti.AlgebraicGeometry.isVectorBundleOfRank`). This property is stable under
+pullback and can be checked on an fpqc cover, so the vector bundles of rank `n`, with all their
+morphisms, form a full substack `TauCeti.AlgebraicGeometry.Descent.vectorBundlePseudofunctor n` of
+the fpqc stack of quasi-coherent modules. Its core is the stack of vector bundles of rank `n` and
+their isomorphisms. Classically this is the classifying stack of `GL_n`; the comparison with
+`GL_n`-torsors is not formalised here.
 
 The fibre over a scheme `X` is the category `FiniteLocallyFreeSheaf.FixedRank X n`
 (`TauCeti.AlgebraicGeometry.Descent.vectorBundlePseudofunctorEquiv`), and the pullback functors are
@@ -44,50 +45,11 @@ namespace TauCeti.AlgebraicGeometry
 
 universe u
 
-section Module
-
-/-- A module over a scheme is a vector bundle of rank `n` if it is finite locally free and its rank
-is `n` at every point. -/
-@[expose]
-def isVectorBundleOfRank (X : Scheme.{u}) (n : ℕ) : ObjectProperty X.Modules :=
-  fun M ↦ ∃ h : Scheme.Modules.isFiniteLocallyFree X M,
-    FiniteLocallyFreeSheaf.isConstantRank X n ⟨M, h⟩
-
-variable {X Y : Scheme.{u}} {n : ℕ}
-
-instance (X : Scheme.{u}) (n : ℕ) : (isVectorBundleOfRank X n).IsClosedUnderIsomorphisms where
-  of_iso {M M'} e := fun ⟨h, hn⟩ ↦
-    have h' := (Scheme.Modules.isFiniteLocallyFree X).prop_of_iso e h
-    ⟨h', (FiniteLocallyFreeSheaf.isConstantRank X n).prop_of_iso
-      (ObjectProperty.isoMk _ e : (⟨M, h⟩ : FiniteLocallyFreeSheaf X) ≅ ⟨M', h'⟩) hn⟩
-
-/-- The pullback of a vector bundle of rank `n` is a vector bundle of rank `n`. -/
-lemma isVectorBundleOfRank_pullback (f : X ⟶ Y) {M : Y.Modules}
-    (hM : isVectorBundleOfRank Y n M) :
-    isVectorBundleOfRank X n ((Scheme.Modules.pullback f).obj M) :=
-  let E := FiniteLocallyFreeSheaf.pullbackFixedRank f ⟨M, hM.1⟩ fun x ↦
-    (FiniteLocallyFreeSheaf.isConstantRank_iff _ n).1 hM.2 (f x)
-  ⟨E.obj.property, E.property⟩
-
-/-- The vector bundles of rank one are the invertible modules. -/
-@[simp]
-lemma isVectorBundleOfRank_one : isVectorBundleOfRank X 1 = SheafOfModules.isInvertible X := by
-  ext M
-  refine ⟨fun ⟨h, hM⟩ ↦ (FiniteLocallyFreeSheaf.isInvertible_iff_forall_rank_eq_one ⟨M, h⟩).2
-    ((FiniteLocallyFreeSheaf.isConstantRank_iff _ 1).1 hM), fun h ↦ ?_⟩
-  have h' : Scheme.Modules.isFiniteLocallyFree X M :=
-    ((InvertibleSheaf.toFiniteLocallyFree X).obj ⟨M, h⟩).property
-  exact ⟨h', (FiniteLocallyFreeSheaf.isConstantRank_iff _ 1).2
-    ((FiniteLocallyFreeSheaf.isInvertible_iff_forall_rank_eq_one ⟨M, h'⟩).1 h)⟩
-
-end Module
-
 namespace Descent
 
 variable (n : ℕ)
 
 /-- Being a vector bundle of rank `n`, as a pullback-stable property of quasi-coherent modules. -/
-@[expose]
 def isVectorBundle : qcohPseudofunctor.{u}.ObjectProperty where
   prop T := (isVectorBundleOfRank T.as.unop n).inverseImage (isQuasicoherent.prop T).ι
 
@@ -135,25 +97,24 @@ rank `n` if its pullback along every arrow of an fpqc covering sieve is one. -/
 instance isLocal_isVectorBundle : (isVectorBundle.{u} n).IsLocal Scheme.fpqcTopology where
   prop_of_covering {X M R} hR h := by
     have : M.obj.IsQuasicoherent := M.property
-    have h' (Y : Scheme.{u}) (f : Y ⟶ X) (hf : R f) :
-        isVectorBundleOfRank Y n ((Scheme.Modules.pullback f).obj M.obj) :=
-      (isVectorBundle_prop_iff n _ _).1 (h f hf)
-    have hfin := Scheme.Modules.isFiniteLocallyFree_of_mem_fpqcTopology M.obj hR
-      fun Y f hf ↦ (h' Y f hf).1
-    refine (isVectorBundle_prop_iff n _ _).2 ⟨hfin,
+    choose h₁ h₂ using fun (Y : Scheme.{u}) (f : Y ⟶ X) (hf : R f) ↦
+      isVectorBundleOfRank_iff.1 ((isVectorBundle_prop_iff n _ _).1 (h f hf))
+    have hfin := Scheme.Modules.isFiniteLocallyFree_of_mem_fpqcTopology M.obj hR h₁
+    refine (isVectorBundle_prop_iff n _ _).2 <| isVectorBundleOfRank_iff.2 ⟨hfin,
       (FiniteLocallyFreeSheaf.isConstantRank_iff _ n).2 <|
         (FiniteLocallyFreeSheaf.forall_rank_eq_iff_forall_pullback_of_mem_fpqcTopology
           (fun g : R.arrows.category ↦ g.obj.hom) (by rwa [Sieve.ofArrows_category])
           ⟨M.obj, hfin⟩ n).2 fun g y ↦ ?_⟩
     rw [FiniteLocallyFreeSheaf.rank_pullback_apply,
       ← FiniteLocallyFreeSheaf.rank_mk_pullback_obj_apply g.obj.hom ⟨M.obj, hfin⟩
-        (h' _ _ g.property).1 y]
-    exact (FiniteLocallyFreeSheaf.isConstantRank_iff _ n).1 (h' _ _ g.property).2 y
+        (h₁ _ _ g.property) y]
+    exact (FiniteLocallyFreeSheaf.isConstantRank_iff _ n).1 (h₂ _ _ g.property) y
 
 /-- **Vector bundles of rank `n` form an fpqc stack.** -/
 instance vectorBundlePseudofunctor_isStack_fpqcTopology :
-    (vectorBundlePseudofunctor.{u} n).IsStack Scheme.fpqcTopology :=
-  inferInstanceAs ((isVectorBundle n).fullsubcategory.IsStack Scheme.fpqcTopology)
+    (vectorBundlePseudofunctor.{u} n).IsStack Scheme.fpqcTopology := by
+  rw [vectorBundlePseudofunctor]
+  infer_instance
 
 /-- Vector bundles of rank `n` form an fppf stack. -/
 instance vectorBundlePseudofunctor_isStack_fppfTopology :
@@ -174,17 +135,51 @@ lemma vectorBundlePseudofunctor_one :
 
 /-- The fibre over `X` of the pseudofunctor of vector bundles of rank `n` is the category of finite
 locally free sheaves of rank `n` on `X`. The equivalence is the identity on underlying modules. -/
-@[expose, simps! functor_obj_obj_obj functor_map_hom_hom inverse_obj_obj_obj inverse_map_hom_hom]
 noncomputable def vectorBundlePseudofunctorEquiv (X : Scheme.{u}) :
     (vectorBundlePseudofunctor n).obj (.mk (op X)) ≌ FiniteLocallyFreeSheaf.FixedRank X n where
   functor :=
-    { obj M := ⟨⟨M.obj.obj, M.property.1⟩, M.property.2⟩
+    { obj M :=
+        have h := isVectorBundleOfRank_iff.1 ((isVectorBundle_prop_iff n _ _).1 M.property)
+        ⟨⟨M.obj.obj, h.1⟩, h.2⟩
       map φ := ObjectProperty.homMk (ObjectProperty.homMk φ.hom.hom) }
   inverse :=
-    { obj E := ⟨(FiniteLocallyFreeSheaf.toQuasicoherent X).obj E.obj, E.obj.property, E.property⟩
+    { obj E := ⟨(FiniteLocallyFreeSheaf.toQuasicoherent X).obj E.obj,
+        (isVectorBundle_prop_iff n _ _).2 E.isVectorBundleOfRank_obj_obj⟩
       map φ := ObjectProperty.homMk ((FiniteLocallyFreeSheaf.toQuasicoherent X).map φ.hom) }
   unitIso := Iso.refl _
   counitIso := Iso.refl _
+
+/-- The fibre equivalence does not change the underlying module. -/
+@[simp]
+lemma vectorBundlePseudofunctorEquiv_functor_obj_obj_obj (X : Scheme.{u})
+    (M : (vectorBundlePseudofunctor n).obj (.mk (op X))) :
+    ((vectorBundlePseudofunctorEquiv n X).functor.obj M).obj.obj = M.obj.obj :=
+  (rfl)
+
+/-- The fibre equivalence does not change the underlying morphism of modules. -/
+@[simp]
+lemma vectorBundlePseudofunctorEquiv_functor_map_hom_hom (X : Scheme.{u})
+    {M N : (vectorBundlePseudofunctor n).obj (.mk (op X))} (φ : M ⟶ N) :
+    ((vectorBundlePseudofunctorEquiv n X).functor.map φ).hom.hom =
+      eqToHom (vectorBundlePseudofunctorEquiv_functor_obj_obj_obj n X M) ≫ φ.hom.hom ≫
+        eqToHom (vectorBundlePseudofunctorEquiv_functor_obj_obj_obj n X N).symm :=
+  ((Category.id_comp _).trans (Category.comp_id _)).symm
+
+/-- The inverse fibre equivalence does not change the underlying module. -/
+@[simp]
+lemma vectorBundlePseudofunctorEquiv_inverse_obj_obj_obj (X : Scheme.{u})
+    (E : FiniteLocallyFreeSheaf.FixedRank X n) :
+    ((vectorBundlePseudofunctorEquiv n X).inverse.obj E).obj.obj = E.obj.obj :=
+  (rfl)
+
+/-- The inverse fibre equivalence does not change the underlying morphism of modules. -/
+@[simp]
+lemma vectorBundlePseudofunctorEquiv_inverse_map_hom_hom (X : Scheme.{u})
+    {E E' : FiniteLocallyFreeSheaf.FixedRank X n} (φ : E ⟶ E') :
+    ((vectorBundlePseudofunctorEquiv n X).inverse.map φ).hom.hom =
+      eqToHom (vectorBundlePseudofunctorEquiv_inverse_obj_obj_obj n X E) ≫ φ.hom.hom ≫
+        eqToHom (vectorBundlePseudofunctorEquiv_inverse_obj_obj_obj n X E').symm :=
+  ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 /-- The fibre equivalences take pullback in the pseudofunctor to pullback of finite locally free
 sheaves of rank `n`, on objects. -/

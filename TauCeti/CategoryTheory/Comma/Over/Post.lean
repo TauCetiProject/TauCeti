@@ -126,8 +126,9 @@ representably flat. -/
 instance representablyFlat_post [HasPullbacks D] [PreservesLimitsOfShape WalkingCospan P] :
     RepresentablyFlat (Over.post (X := S) P) := by
   have : HasFiniteLimits (Over S) := hasFiniteLimits_of_hasTerminal_and_pullbacks
-  have : PreservesLimitsOfShape WalkingCospan (Over.post (X := S) P ⋙ Over.forget _) :=
-    inferInstanceAs (PreservesLimitsOfShape WalkingCospan (Over.forget S ⋙ P))
+  have : PreservesLimitsOfShape WalkingCospan (Over.post (X := S) P ⋙ Over.forget _) := by
+    rw [Over.post_forget_eq_forget_comp]
+    infer_instance
   have := preservesLimitsOfShape_of_reflects_of_preserves (J := WalkingCospan)
     (Over.post (X := S) P) (Over.forget _)
   -- The final object `S` of `Over S` is sent to the final object `P.obj S` of `Over (P.obj S)`.

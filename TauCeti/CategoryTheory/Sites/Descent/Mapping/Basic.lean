@@ -13,27 +13,29 @@ public import TauCeti.CategoryTheory.Comma.Over.FiberProduct
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
 import TauCeti.CategoryTheory.Comma.Over.Post
 import TauCeti.CategoryTheory.Sites.Descent.Precomposition
+import TauCeti.CategoryTheory.Sites.Over.Pullback
 
 /-!
 # Mapping stacks out of an object over a base
 
 Let `C` be a category with pullbacks, `B : C`, and let `F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat` be a
-pseudofunctor. For an object `X` over `B`, the pseudofunctor `TauCeti.Stack.mapping F X` on
-`Over B` has as fibre over `T` the fibre of `F` over the fibre product `T ×_B X`. By the 2-Yoneda
-lemma, it parametrizes the families, over `T`, of morphisms from `X` to `F`. For instance, if `F` is
-the stack of vector bundles of rank `n` and `X` is a curve over `B`, it is the stack of vector
-bundles of rank `n` on `X`.
+pseudofunctor. For an object `X` over `B`, the pseudofunctor
+`CategoryTheory.Pseudofunctor.mapping F X` on `Over B` has as fibre over `T` the fibre of `F` over
+the fibre product `T ×_B X`. By the 2-Yoneda lemma, which is not used here, this is the category of
+morphisms from `T ×_B X` to `F`. For instance, if `F` is the stack of vector bundles of rank `n` and
+`X` is a curve over `B`, it is the stack of vector bundles of rank `n` on `X`.
 
 If `F` is a stack for a topology `J` on `C`, then `mapping F X` is a stack for the topology that
-`J` induces on `Over B` (`TauCeti.Stack.mapping.isStack`). Base change `T ↦ T ×_B X` is not an
-equivalence on slices, but it preserves covers and pullbacks, which is enough for a stack to
-restrict along it.
+`J` induces on `Over B` (`CategoryTheory.Pseudofunctor.mapping_isStack`). Base change
+`T ↦ T ×_B X` is not an equivalence on slices, but it preserves covers and pullbacks, which is
+enough for a stack to restrict along it.
 
 A morphism `i : N ⟶ X` over `B` gives the restriction
-`TauCeti.Stack.mappingRestrict F i : mapping F X ⟶ mapping F N`, by pulling back along
-`T ×_B N ⟶ T ×_B X`. Restrictions are functorial up to the isomorphisms
-`TauCeti.Stack.mappingRestrictId` and `TauCeti.Stack.mappingRestrictComp`, which are the unit and
-composition comparisons of `F`.
+`CategoryTheory.Pseudofunctor.mappingRestrict F i : mapping F X ⟶ mapping F N`, by pulling back
+along `T ×_B N ⟶ T ×_B X`. Restrictions are functorial up to the isomorphisms
+`CategoryTheory.Pseudofunctor.mappingRestrictId` and
+`CategoryTheory.Pseudofunctor.mappingRestrictComp`, which are the unit and composition comparisons
+of `F`.
 
 ## References
 
@@ -47,7 +49,7 @@ open scoped Pseudofunctor.StrongTrans
 
 universe v' v u' u
 
-namespace TauCeti.Stack
+namespace CategoryTheory.Pseudofunctor
 
 variable {C : Type u} [Category.{v} C] [HasPullbacks C] {B : C}
   (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'})
@@ -90,28 +92,24 @@ lemma mapping_mapComp (X : Over B) {T T' T'' : LocallyDiscrete (Over B)ᵒᵖ} (
 
 /-- The fibres of the mapping pseudofunctor into a pseudofunctor in groupoids are groupoids. -/
 instance isGroupoid_mapping_obj [∀ U, IsGroupoid (F.obj U)] (X : Over B)
-    (T : LocallyDiscrete (Over B)ᵒᵖ) : IsGroupoid ((mapping F X).obj T) :=
-  inferInstanceAs (IsGroupoid (F.obj _))
+    (T : LocallyDiscrete (Over B)ᵒᵖ) : IsGroupoid ((mapping F X).obj T) := by
+  rw [mapping_obj]
+  infer_instance
 
-namespace mapping
+section Stack
 
 variable (J : GrothendieckTopology C)
 
-/-- Base change `T ↦ T ×_B X`, as a functor to `C`, preserves covers. -/
-private lemma coverPreserving_fiberProduct_obj (X : Over B) :
-    CoverPreserving (J.over B) J ((Over.fiberProduct B).obj X) := by
-  rw [Over.fiberProduct_obj]
-  exact .comp _ _ (J.coverPreserving_overPullback X.hom) (J.over_forget_coverPreserving X.left)
-
 /-- The mapping pseudofunctor into a prestack is a prestack. -/
-instance isPrestack [F.IsPrestack J] (X : Over B) : (mapping F X).IsPrestack (J.over B) :=
-  Pseudofunctor.isPrestack_comp_of_flat_post F (coverPreserving_fiberProduct_obj J X)
+instance mapping_isPrestack [F.IsPrestack J] (X : Over B) :
+    (mapping F X).IsPrestack (J.over B) :=
+  isPrestack_comp_of_flat_post F (J.coverPreserving_fiberProduct_obj X)
 
 /-- **Mapping stacks.** The mapping pseudofunctor into a stack is a stack. -/
-instance isStack [F.IsStack J] (X : Over B) : (mapping F X).IsStack (J.over B) :=
-  Pseudofunctor.isStack_comp F (coverPreserving_fiberProduct_obj J X)
+instance mapping_isStack [F.IsStack J] (X : Over B) : (mapping F X).IsStack (J.over B) :=
+  isStack_comp F (J.coverPreserving_fiberProduct_obj X)
 
-end mapping
+end Stack
 
 section Restrict
 
@@ -197,4 +195,4 @@ lemma mappingRestrictComp_inv_as_app (j : N' ⟶ N) (i : N ⟶ X) (k : N' ⟶ X)
 
 end Restrict
 
-end TauCeti.Stack
+end CategoryTheory.Pseudofunctor
