@@ -57,7 +57,9 @@ A numbering `e : D ≃ Fin n` of the darts turns a map into a permutation triple
 * `TauCeti.CombinatorialMap.sum_vertexDegree`, `TauCeti.CombinatorialMap.sum_faceDegree`: the
   vertex degrees and the face degrees both sum to the number of darts.
 * `TauCeti.CombinatorialMap.mul_faceCount_eq_two_mul_edgeCount`: if every face has degree `k`, then
-  `k` times the number of faces is twice the number of edges.
+  `k` times the number of faces is twice the number of edges;
+  `TauCeti.CombinatorialMap.faceDegree_add_mul_faceCount` is the version in which one face can have
+  another degree.
 * `TauCeti.CombinatorialMap.edgeOf_eq_edgeOf_iff`: two darts give the same edge iff they agree or
   are opposite; `TauCeti.CombinatorialMap.isLink_edgeOf` and
   `TauCeti.CombinatorialMap.isLoopAt_edgeOf_iff` describe the multigraph.
@@ -225,6 +227,12 @@ theorem faceOf_eq_faceOf_iff {d d' : D} :
     M.faceOf d = M.faceOf d' ↔ M.facePerm.SameCycle d d' :=
   Quotient.eq
 
+/-- The darts of the face of `d` are those on the cycle of `d` under the face permutation. -/
+theorem preimage_faceOf_singleton (d : D) :
+    M.faceOf ⁻¹' {M.faceOf d} = {d' | M.facePerm.SameCycle d d'} := by
+  ext d'
+  rw [Set.mem_preimage, Set.mem_singleton_iff, eq_comm, faceOf_eq_faceOf_iff, Set.mem_ofPred_eq]
+
 /-- Two darts give the same edge iff they agree or are opposite. -/
 theorem edgeOf_eq_edgeOf_iff {d d' : D} : M.edgeOf d = M.edgeOf d' ↔ d' = d ∨ d' = M.α d :=
   Quotient.eq.trans (Perm.sameCycle_comm.trans (M.α_involutive.sameCycle_iff d' d))
@@ -283,6 +291,10 @@ theorem faceOf_facePerm (d : D) : M.faceOf (M.facePerm d) = M.faceOf d :=
 /-- The dart `σ (α d)`, the next dart of the face of `d`, lies in the face of `d`. -/
 @[simp]
 theorem faceOf_σ_α (d : D) : M.faceOf (M.σ (M.α d)) = M.faceOf d := M.faceOf_facePerm d
+
+/-- The dart `σ d` lies in the face of the opposite dart `α d`: it is the next dart of this face. -/
+theorem faceOf_σ (d : D) : M.faceOf (M.σ d) = M.faceOf (M.α d) := by
+  simpa using M.faceOf_σ_α (M.α d)
 
 /-- The inverse face permutation does not change the face of a dart. -/
 @[simp]
@@ -375,6 +387,12 @@ theorem faceDegree_eq_of_faceOf_eq {d d' : D} (h : M.faceOf d = M.faceOf d') :
     M.faceDegree d = M.faceDegree d' :=
   (M.faceOf_eq_faceOf_iff.1 h).minimalPeriod_eq
 
+/-- The number of darts of the face of `d` is the degree of this face. If the face is infinite, then
+both sides are `0`. -/
+theorem ncard_preimage_faceOf (d : D) :
+    (M.faceOf ⁻¹' {M.faceOf d}).ncard = M.faceDegree d := by
+  rw [preimage_faceOf_singleton, faceDegree_def, Perm.ncard_setOf_sameCycle]
+
 /-- The rotation does not change the vertex degree of a dart. -/
 @[simp]
 theorem vertexDegree_σ (d : D) : M.vertexDegree (M.σ d) = M.vertexDegree d :=
@@ -407,6 +425,30 @@ theorem mul_faceCount_eq_two_mul_edgeCount {k : ℕ} (h : ∀ d, M.faceDegree d 
   rw [two_mul_edgeCount, faceCount_def]
   exact M.facePerm.mul_orbitCount_of_forall_minimalPeriod_eq fun d ↦
     (M.faceDegree_def d).symm.trans (h d)
+
+variable {M} in
+/-- If all the faces of a finite map other than the face of `r` have degree `k`, then the degree of
+the face of `r` plus `k` times the number of the other faces is twice the number of edges. The
+number of the other faces is `M.faceCount - 1`; the subtraction is avoided by adding `k` to both
+sides. -/
+theorem faceDegree_add_mul_faceCount [Finite D] {k : ℕ} {r : D}
+    (h : ∀ d, M.faceOf d ≠ M.faceOf r → M.faceDegree d = k) :
+    M.faceDegree r + k * M.faceCount = 2 * M.edgeCount + k := by
+  classical
+  have := Fintype.ofFinite D
+  have := Fintype.ofFinite M.Face
+  have hother : ∀ f ∈ ({M.faceOf r} : Finset M.Face)ᶜ, M.faceDegree f.out = k := fun f hf ↦
+    h _ (by simpa using hf)
+  have hroot : M.faceDegree (M.faceOf r).out = M.faceDegree r :=
+    M.faceDegree_eq_of_faceOf_eq (M.faceOf_out _)
+  have hcard : ({M.faceOf r} : Finset M.Face)ᶜ.card + 1 = M.faceCount := by
+    rw [← natCard_face, Nat.card_eq_fintype_card, ← Finset.card_compl_add_card {M.faceOf r},
+      Finset.card_singleton]
+  have hsum : Nat.card D = M.faceDegree r + ({M.faceOf r} : Finset M.Face)ᶜ.card * k := by
+    rw [Nat.card_eq_fintype_card, ← M.sum_faceDegree,
+      Fintype.sum_eq_add_sum_compl (M.faceOf r), hroot, Finset.sum_const_nat hother]
+  rw [two_mul_edgeCount, hsum, ← hcard]
+  ring
 
 /-! ### The underlying multigraph -/
 

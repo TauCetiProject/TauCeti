@@ -8,9 +8,11 @@ module
 public import Mathlib.Dynamics.PeriodicPts.Lemmas
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 import Mathlib.GroupTheory.GroupAction.Period
+import Mathlib.Order.Interval.Set.Nat
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
-# The periodic orbit of a point under a permutation of a finite type
+# The periodic orbit of a point under a permutation
 
 For a self-map `f` and a point `a`, Mathlib's `Function.periodicOrbit f a` is the cycle
 `[a, f a, …, f^(k - 1) a]`, where `k` is the minimal period `Function.minimalPeriod f a` of `a`.
@@ -25,6 +27,9 @@ by the iterates of `a` below its minimal period.
   a finite type consists of the points on the cycle of `a`.
 * `Equiv.Perm.mem_map_iterate_range_minimalPeriod_iff`: for a permutation `σ` of a finite type,
   the members of the list `[a, σ a, …, σ^(k - 1) a]` are the points on the cycle of `a`.
+* `Equiv.Perm.image_iterate_Iio_minimalPeriod`: for a permutation of any type and a periodic point
+  `a`, the points `a, σ a, …, σ^(k - 1) a` are those on the cycle of `a`, which is therefore finite
+  (`Equiv.Perm.finite_setOf_sameCycle_of_mem_periodicPts`).
 * `Equiv.Perm.exists_nodup_flatten_forall_mem_iff_sameCycle`: a set mapped into itself by a
   permutation of a finite type is enumerated without repetitions by a list of lists, one for
   each cycle meeting it. This turns a statement about the cycles of `σ` in the set into one
@@ -60,6 +65,23 @@ theorem pow_apply_ne_self_of_pos_of_lt_minimalPeriod {α : Type*} {σ : Perm α}
     {j : ℕ} (hj : j ≠ 0) (hjp : j < minimalPeriod σ i) : (σ ^ j) i ≠ i := fun h ↦
   not_isPeriodicPt_of_pos_of_lt_minimalPeriod hj hjp <| by
     rwa [IsPeriodicPt, IsFixedPt, iterate_eq_pow]
+
+/-- The cycle of a permutation through a periodic point is finite. -/
+theorem finite_setOf_sameCycle_of_mem_periodicPts {α : Type*} {σ : Perm α} {a : α}
+    (ha : a ∈ periodicPts σ) : {x | σ.SameCycle a x}.Finite := by
+  refine Set.finite_of_ncard_ne_zero ?_
+  rw [ncard_setOf_sameCycle]
+  exact (minimalPeriod_pos_of_mem_periodicPts ha).ne'
+
+/-- The iterates of a periodic point `a` below its minimal period are the points on the cycle of
+`a`. The type can be infinite. -/
+theorem image_iterate_Iio_minimalPeriod {α : Type*} {σ : Perm α} {a : α}
+    (ha : a ∈ periodicPts σ) :
+    (σ^[·] a) '' Set.Iio (minimalPeriod σ a) = {x | σ.SameCycle a x} := by
+  refine Set.eq_of_subset_of_ncard_le ?_ ?_ (finite_setOf_sameCycle_of_mem_periodicPts ha)
+  · rintro _ ⟨i, -, rfl⟩
+    simpa only [Set.mem_ofPred_eq, iterate_eq_pow] using (SameCycle.refl σ a).pow_right
+  · rw [ncard_setOf_sameCycle, iterate_injOn_Iio_minimalPeriod.ncard_image, Set.ncard_Iio_nat]
 
 variable {α : Type*} [Finite α] {σ : Perm α} {a x : α}
 
