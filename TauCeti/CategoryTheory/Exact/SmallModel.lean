@@ -24,11 +24,13 @@ transported along it.
 
 Constructions on models are compared through the exact equivalences of the models. For the
 Q-construction, this is done for arbitrary exact equivalences in
-`TauCeti/CategoryTheory/Exact/QConstruction/Equivalence.lean`.
+`TauCeti/CategoryTheory/Exact/QConstruction/Equivalence.lean`, and for the K-groups in
+`TauCeti/CategoryTheory/Exact/QConstruction/KGroup/Equivalence.lean`.
 
 ## Main definitions
 
 * `TauCeti.SmallExactModel`: a small exact model of an exact category.
+* `TauCeti.SmallExactModel.self`: a small exact category as a model of itself.
 * `TauCeti.SmallExactModel.ofEssentiallySmall`: the model of an essentially small exact category
   on Mathlib's small model.
 
@@ -72,6 +74,19 @@ structure SmallExactModel (E : ExactStructure C) where
 namespace SmallExactModel
 
 attribute [instance] category preadditive hasZeroObject hasBinaryBiproducts
+
+/-- A small exact category is a small exact model of itself, through the identity. -/
+@[expose, simps carrier exactStructure exactEquiv]
+def self {C : Type w} [SmallCategory C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
+    (E : ExactStructure C) : SmallExactModel.{w} E where
+  carrier := C
+  exactStructure := E
+  exactEquiv := ExactEquiv.refl E
+
+/-- Every object of a small exact model of a zero exact category is zero. -/
+theorem isZero_carrier {E : ExactStructure C} (M : SmallExactModel.{w} E)
+    (h : ∀ X : C, IsZero X) (Y : M.carrier) : IsZero Y :=
+  (M.exactEquiv.equiv.functor.map_isZero (h _)).of_iso (M.exactEquiv.equiv.counitIso.app Y).symm
 
 open scoped CategoryTheory.SmallModel in
 /-- **The small exact model of an essentially small exact category**: Mathlib's small model
