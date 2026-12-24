@@ -11,10 +11,13 @@ public import TauCeti.Geometry.Symplectic.Manifold.LiouvilleMeasure.Integral
 public import TauCeti.Geometry.Toric.WeightedCircle.Area
 public import TauCeti.Geometry.Toric.WeightedCircle.Slice.Groupoid
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.Sum
+public import TauCeti.MeasureTheory.Group.Action.SliceSum
 
 import Mathlib.Analysis.Complex.Isometry
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Geometry.Manifold.Groupoid.Cutoff
+import TauCeti.MeasureTheory.Measure.Subtype
+import TauCeti.Topology.CategoryTheory.IsomorphismClasses
 
 /-!
 # The orbifold area of the weighted projective line
@@ -75,74 +78,12 @@ public section
 noncomputable section
 
 open Complex MeasureTheory Set TopologicalSpace
+open TauCeti.MulAction (sliceSum sliceSum_mk measurable_sliceSum)
 open scoped ENNReal Manifold ContDiff
 
 namespace TauCeti.Toric
 
 variable {a b d n : ℕ} {ε : ℝ}
-
-/-! ### Sums over the arrows into a slice -/
-
-section SliceSum
-
-variable {G M X : Type*} [Group G] [MulAction G M]
-
-/-- The sum of the values of `f` over the arrows into a slice. For a map `s : X → M` and a function
-`f` on `X`, its value at the orbit of `z` is the sum of `f x` over the pairs `(g, x)` with
-`g • z = s x`. Replacing `z` by `g₀ • z` multiplies the elements `g` by `g₀` on the right, so the
-sum depends only on the orbit. -/
-private def sliceSum (s : X → M) (f : X → ℝ≥0∞) : MulAction.orbitRel.Quotient G M → ℝ≥0∞ :=
-  Quotient.lift (fun z ↦ ∑' p : {p : G × X // p.1 • z = s p.2}, f p.val.2) <| by
-    rintro _ z ⟨g, rfl⟩
-    let e : {p : G × X // p.1 • g • z = s p.2} ≃ {p : G × X // p.1 • z = s p.2} :=
-      ((Equiv.mulRight g).prodCongr (Equiv.refl X)).subtypeEquiv fun p ↦ by
-        simp [mul_smul]
-    exact e.tsum_eq fun p ↦ f p.val.2
-
-/-- The sum over the arrows into a slice, at the orbit of `z`. -/
-private theorem sliceSum_mk (s : X → M) (f : X → ℝ≥0∞) (z : M) :
-    sliceSum (G := G) s f (Quotient.mk _ z) =
-      ∑' p : {p : G × X // p.1 • z = s p.2}, f p.val.2 :=
-  rfl
-
-/-- The sum over the arrows into a slice vanishes at the orbits which do not meet the slice. -/
-private theorem sliceSum_eq_zero {s : X → M} (f : X → ℝ≥0∞) {q : MulAction.orbitRel.Quotient G M}
-    (hq : q ∉ range fun x ↦ Quotient.mk (MulAction.orbitRel G M) (s x)) : sliceSum s f q = 0 := by
-  induction q using Quotient.inductionOn with | _ z
-  rw [sliceSum_mk]
-  have : IsEmpty {p : G × X // p.1 • z = s p.2} :=
-    ⟨fun p ↦ hq ⟨p.val.2, Quotient.sound ⟨p.val.1, p.property⟩⟩⟩
-  exact tsum_empty
-
-/-- If the slice maps openly to the orbit space, and the sum over the arrows into it is continuous
-on the slice, then the sum is a measurable function on the orbit space. -/
-private theorem measurable_sliceSum [TopologicalSpace X] [TopologicalSpace M]
-    [MeasurableSpace (MulAction.orbitRel.Quotient G M)]
-    [OpensMeasurableSpace (MulAction.orbitRel.Quotient G M)] {s : X → M} {f : X → ℝ≥0∞}
-    (hs : IsOpenMap fun x ↦ Quotient.mk (MulAction.orbitRel G M) (s x))
-    (hf : Continuous fun x ↦ sliceSum (G := G) s f (Quotient.mk _ (s x))) :
-    Measurable (sliceSum (G := G) s f) := by
-  refine measurable_of_isOpen fun U hU ↦ ?_
-  -- On the open set of orbits meeting the slice the sum is continuous, and it vanishes elsewhere.
-  have : sliceSum (G := G) s f ⁻¹' U =
-      (fun x ↦ Quotient.mk (MulAction.orbitRel G M) (s x)) ''
-          ((fun x ↦ sliceSum (G := G) s f (Quotient.mk _ (s x))) ⁻¹' U) ∪
-        ((range fun x ↦ Quotient.mk (MulAction.orbitRel G M) (s x))ᶜ ∩ {_q | (0 : ℝ≥0∞) ∈ U}) := by
-    ext q
-    by_cases hq : q ∈ range fun x ↦ Quotient.mk (MulAction.orbitRel G M) (s x)
-    · obtain ⟨x, rfl⟩ := hq
-      simp only [mem_preimage, mem_union, mem_image, mem_inter_iff, mem_compl_iff, mem_range_self,
-        not_true, false_and, or_false]
-      exact ⟨fun h ↦ ⟨x, h, rfl⟩, fun ⟨_, hy, hyx⟩ ↦ hyx ▸ hy⟩
-    · simp only [mem_preimage, sliceSum_eq_zero f hq, mem_union, mem_inter_iff, mem_compl_iff, hq,
-        not_false_iff, true_and, mem_ofPred_eq, iff_or_self]
-      rintro ⟨x, -, rfl⟩
-      exact (hq (mem_range_self x)).elim
-  rw [this]
-  exact (hs _ (hU.preimage hf)).measurableSet.union
-    (hs.isOpen_range.measurableSet.compl.inter (.const _))
-
-end SliceSum
 
 /-! ### Averaging over the residual group of a slice -/
 
@@ -159,26 +100,17 @@ private theorem continuous_discRotation (ζ : Circle) : Continuous (discRotation
 private theorem measurePreserving_discRotation (ζ : Circle) :
     MeasurePreserving (discRotation d ε ζ) (volume.comap Subtype.val)
       (volume.comap Subtype.val) := by
-  have hme := MeasurableEmbedding.subtypeVal (weightedSliceDisc d ε).isOpen.measurableSet
-  have hcont := continuous_discRotation (d := d) (ε := ε) ζ
-  refine ⟨hcont.measurable, Measure.ext fun S hS ↦ ?_⟩
-  rw [Measure.map_apply hcont.measurable hS]
-  refine (hme.comap_apply _ _).trans (Eq.trans ?_ (hme.comap_apply _ _).symm)
-  have himage : (Subtype.val '' (discRotation d ε ζ ⁻¹' S) : Set ℂ) =
-      rotation ζ ⁻¹' (Subtype.val '' S) := by
+  have hD := (weightedSliceDisc d ε).isOpen.measurableSet
+  have hι : MeasurableEmbedding (Subtype.val : weightedSliceDisc d ε → ℂ) := .subtypeVal hD
+  refine .of_comp_eq_comp hι.measurable hι (F := rotation ζ) ?_ rfl
+  have hmap : (volume.comap Subtype.val).map (Subtype.val : weightedSliceDisc d ε → ℂ) =
+      volume.restrict (weightedSliceDisc d ε) :=
+    map_comap_subtypeVal hD _
+  rw [hmap]
+  have hpre : rotation ζ ⁻¹' (weightedSliceDisc d ε : Set ℂ) = weightedSliceDisc d ε := by
     ext w
-    simp only [mem_image, mem_preimage, rotation_apply]
-    constructor
-    · rintro ⟨w, hw, rfl⟩
-      exact ⟨_, hw, rfl⟩
-    · rintro ⟨v, hv, hvw⟩
-      have hw : w ∈ weightedSliceDisc d ε := by
-        simpa [hvw, -SetLike.coe_mem] using mem_weightedSliceDisc.1 v.property
-      exact ⟨⟨w, hw⟩, by
-        rwa [show discRotation d ε ζ ⟨w, hw⟩ = v from Subtype.ext hvw.symm], rfl⟩
-  refine (congrArg volume himage).trans ?_
-  exact (rotation ζ).measurePreserving.measure_preimage
-    (hme.measurableSet_image' hS).nullMeasurableSet
+    simp [-SetLike.coe_mem]
+  simpa only [hpre] using (rotation ζ).measurePreserving.restrict_preimage hD
 
 section Slice
 
@@ -316,7 +248,8 @@ private theorem sliceSum_add_sliceSum {c : weightedSliceDisc b ε ⊕ weightedSl
         | ⟨.inr w, f⟩ => .inr ⟨(weightedSliceGroupoidHomEquiv x' (.inr w) f, w),
             (weightedSliceGroupoidHomEquiv x' (.inr w) f).property⟩
       left_inv := by rintro (p | p) <;> simp
-      right_inv := by rintro ⟨w | w, f⟩ <;> simp }
+      right_inv := by
+        rintro ⟨w | w, f⟩ <;> simp [-coe_weightedSliceGroupoidHomEquiv_apply] }
   rw [← h1, ← e.tsum_eq, CompleteLattice.summable.tsum_sum CompleteLattice.summable]
   rfl
 
@@ -389,60 +322,6 @@ theorem integral_smul_liouvilleMeasure_weightedSliceForm
   exact integral_congr_ae (.of_forall fun x ↦ by
     simp only [ENNReal.toReal_ofReal (hc.nonneg x)])
 
-omit [NeZero a] [NeZero b] in
-/-- The points of the disc `d |w|² < 2 ε` with `d |w|² ≤ ε` form a compact set. -/
-private theorem isCompact_setOf_mul_norm_sq_le (hd : 0 < d) :
-    IsCompact {w : weightedSliceDisc d ε | d * ‖(w : ℂ)‖ ^ 2 ≤ ε} := by
-  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
-  rw [Subtype.isCompact_iff]
-  have himage : ((↑) '' {w : weightedSliceDisc d ε | d * ‖(w : ℂ)‖ ^ 2 ≤ ε} : Set ℂ) =
-      {w | d * ‖w‖ ^ 2 ≤ ε} := by
-    refine Subset.antisymm (by rintro _ ⟨w, hw, rfl⟩; exact hw) fun w hw ↦ ?_
-    have h₀ : 0 ≤ d * ‖w‖ ^ 2 := by positivity
-    have hε : 0 < ε := lt_of_le_of_ne (h₀.trans hw) (NeZero.ne ε).symm
-    exact ⟨⟨w, mem_weightedSliceDisc.2 (by linarith [show d * ‖w‖ ^ 2 ≤ ε from hw])⟩, hw, rfl⟩
-  rw [himage]
-  refine (isCompact_closedBall (0 : ℂ) √(ε / d)).of_isClosed_subset
-    (isClosed_le (by fun_prop) continuous_const) fun w hw ↦ ?_
-  rw [mem_closedBall_zero_iff]
-  exact Real.le_sqrt_of_sq_le ((le_div_iff₀' hd').2 hw)
-
-/-- **The coarse space is compact**: there is a compact set of objects meeting every isomorphism
-class of the groupoid of the two slice charts, the points `w` and `v` with `b |w|² ≤ ε` and
-`a |v|² ≤ ε`. -/
-private theorem exists_isCompact_forall_exists_hom :
-    ∃ K : Set (WeightedSliceGroupoid a b ε), IsCompact K ∧
-      Quiver.Total.right '' (Quiver.Total.left ⁻¹' K) = univ := by
-  refine ⟨Sum.inl '' {w : weightedSliceDisc b ε | b * ‖(w : ℂ)‖ ^ 2 ≤ ε} ∪
-      Sum.inr '' {v : weightedSliceDisc a ε | a * ‖(v : ℂ)‖ ^ 2 ≤ ε},
-    ((isCompact_setOf_mul_norm_sq_le (NeZero.pos b)).image continuous_inl).union
-      ((isCompact_setOf_mul_norm_sq_le (NeZero.pos a)).image continuous_inr),
-    eq_univ_of_forall fun x ↦ ?_⟩
-  -- It suffices to rotate the slice point of `x` to a slice point over the compact set.
-  suffices h : ∃ y ∈ Sum.inl '' {w : weightedSliceDisc b ε | b * ‖(w : ℂ)‖ ^ 2 ≤ ε} ∪
-      Sum.inr '' {v : weightedSliceDisc a ε | a * ‖(v : ℂ)‖ ^ 2 ≤ ε},
-      ∃ u : Circle, u • weightedSlice a b ε x = weightedSlice a b ε y by
-    obtain ⟨y, hy, u, hu⟩ := h
-    exact ⟨⟨y, x, (weightedSliceGroupoidHomEquiv y x).symm ⟨u⁻¹, by rw [← hu, inv_smul_smul]⟩⟩,
-      hy, rfl⟩
-  have hz := (weightedSlice a b ε x).property
-  have hsum := mem_weightedEllipsoid.1 hz
-  have h₁ : 0 ≤ a * ‖(weightedSlice a b ε x : ℂ × ℂ).1‖ ^ 2 := by positivity
-  have h₂ : 0 ≤ b * ‖(weightedSlice a b ε x : ℂ × ℂ).2‖ ^ 2 := by positivity
-  have hε : 0 < ε := lt_of_le_of_ne (by linarith) (NeZero.ne ε).symm
-  rcases le_or_gt (b * ‖(weightedSlice a b ε x : ℂ × ℂ).2‖ ^ 2) ε with h | h
-  · obtain ⟨u, hu⟩ := exists_weightedRotation_eq_weightedSliceFst (NeZero.pos a) hz
-    have hw : b * ‖(u : ℂ) ^ b * (weightedSlice a b ε x : ℂ × ℂ).2‖ ^ 2 ≤ ε := by
-      simpa [norm_pow] using h
-    exact ⟨.inl ⟨_, mem_weightedSliceDisc.2 (by linarith)⟩, .inl ⟨_, hw, rfl⟩, u,
-      Subtype.ext (by rw [coe_smul_weightedEllipsoid, hu, coe_weightedSlice_inl])⟩
-  · obtain ⟨u, hu⟩ := exists_weightedRotation_eq_weightedSliceSnd (NeZero.pos b) hz
-    have hv : a * ‖(u : ℂ) ^ a * (weightedSlice a b ε x : ℂ × ℂ).1‖ ^ 2 ≤ ε := by
-      have : a * ‖(weightedSlice a b ε x : ℂ × ℂ).1‖ ^ 2 ≤ ε := by linarith
-      simpa [norm_pow] using this
-    exact ⟨.inr ⟨_, mem_weightedSliceDisc.2 (by linarith)⟩, .inr ⟨_, hv, rfl⟩, u,
-      Subtype.ext (by rw [coe_smul_weightedEllipsoid, hu, coe_weightedSlice_inr])⟩
-
 /-- **Integration on the weighted projective line.** For a continuous function `h` on the orbit
 space `E / S¹`, the weighted integral of `h • ω` over the groupoid of the two slice charts, for the
 reduced form `ω` and its symplectic orientation, is the integral of `h` against the weighted area
@@ -465,7 +344,15 @@ theorem weightedIntegral_smul_weightedSliceForm
     IsProperEtaleGroupoid.isLocalDiffeomorph_source ht
   refine Quiver.weightedIntegral_eq_of_forall_isCutoff _ ⟨c₀, hc₀, hc₀s.continuous⟩
     fun c hc hcc ↦ ?_
-  obtain ⟨K, hK, hKuniv⟩ := exists_isCompact_forall_exists_hom (a := a) (b := b) (ε := ε)
+  -- The coarse space is the orbit space of the compact ellipsoid, so it is compact.
+  have : CompactSpace (weightedEllipsoid a b ε) :=
+    isCompact_iff_compactSpace.1 (isCompact_weightedEllipsoid (NeZero.pos a) (NeZero.pos b))
+  obtain ⟨e, -⟩ := exists_homeomorph_isomorphismClasses_weightedSliceGroupoid a b ε
+  have : CompactSpace
+      (Quotient (CategoryTheory.isIsomorphicSetoid (WeightedSliceGroupoid a b ε))) :=
+    e.symm.compactSpace
+  obtain ⟨K, hK, hKuniv⟩ := exists_isCompact_image_right_preimage_left_eq_univ
+    (isLocalHomeomorph_source_weightedSliceGroupoid a b ε).continuous ht.isLocalHomeomorph.isOpenMap
   have hcomp : HasCompactSupport fun x ↦ c x • h (Quotient.mk _ (weightedSlice a b ε x)) :=
     hc.isCompact_tsupport_smul ht.contMDiff.continuous hK (hKuniv ▸ subset_univ _)
   have hcont : Continuous fun x ↦ c x • h (Quotient.mk _ (weightedSlice a b ε x)) :=

@@ -134,10 +134,7 @@ theorem mk_weightedSlice_inr (u : weightedSliceDisc a ε) :
 theorem exists_smul_weightedSlice_eq [NeZero ε] (z : weightedEllipsoid a b ε) :
     ∃ (u : Circle) (x : weightedSliceDisc b ε ⊕ weightedSliceDisc a ε),
       u • weightedSlice a b ε x = z := by
-  have hε : 0 < ε := by
-    have hz := mem_weightedEllipsoid.1 z.property
-    have : (0 : ℝ) ≤ a * ‖(z : ℂ × ℂ).1‖ ^ 2 + b * ‖(z : ℂ × ℂ).2‖ ^ 2 := by positivity
-    exact lt_of_le_of_ne (by linarith) (NeZero.ne ε).symm
+  have hε : 0 < ε := pos_of_mem_weightedEllipsoid z.property (NeZero.ne ε)
   suffices h : ∃ x, Quotient.mk (MulAction.orbitRel Circle (weightedEllipsoid a b ε)) z =
       Quotient.mk _ (weightedSlice a b ε x) by
     obtain ⟨x, hx⟩ := h
@@ -168,8 +165,9 @@ theorem smul_weightedSlice_inr_eq_inr_iff {u : Circle} {v v' : weightedSliceDisc
 
 /-- **The changes of charts.** The circle element `u` carries the point of the first slice over `w`
 to the point of the second slice over `v` exactly when `u ^ b` rotates `w` onto the nonnegative
-real axis and `v = u ^ a √((2 ε - b |w|²) / a)`. For `w ≠ 0` there are `b` such `u`, one for each
-element of the residual group of the second slice. -/
+real axis and `v = u ^ a √((2 ε - b |w|²) / a)`. For `w ≠ 0` there are `b` elements `u` satisfying
+the first condition, each determining its own `v`; between given `w` and `v` there are either no
+such `u` or `gcd(a, b)` of them. -/
 theorem smul_weightedSlice_inl_eq_inr_iff {u : Circle} {w : weightedSliceDisc b ε}
     {v : weightedSliceDisc a ε} :
     u • weightedSlice a b ε (.inl w) = weightedSlice a b ε (.inr v) ↔
@@ -252,12 +250,8 @@ omit [NeZero a] [NeZero b] [NeZero ε] in
 variable (a b ε) in
 /-- The inclusions of the two slice discs into `ℂ` together form a local diffeomorphism. -/
 theorem isLocalDiffeomorph_sumElim_weightedSliceDisc : IsLocalDiffeomorph 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞
-    (Sum.elim (↑) (↑) : weightedSliceDisc b ε ⊕ weightedSliceDisc a ε → ℂ) := by
-  rintro (w | u)
-  · exact IsLocalDiffeomorphAt.of_comp_right (e := Sum.inl) (f := Sum.elim Subtype.val Subtype.val)
-      (isLocalDiffeomorph_subtype_val w) (isLocalDiffeomorph_sumInl w)
-  · exact IsLocalDiffeomorphAt.of_comp_right (e := Sum.inr) (f := Sum.elim Subtype.val Subtype.val)
-      (isLocalDiffeomorph_subtype_val u) (isLocalDiffeomorph_sumInr u)
+    (Sum.elim (↑) (↑) : weightedSliceDisc b ε ⊕ weightedSliceDisc a ε → ℂ) :=
+  isLocalDiffeomorph_subtype_val.sumElim isLocalDiffeomorph_subtype_val
 
 /-- **The reduced form is the area form** `dx ∧ dy` of each of the two slice discs. -/
 theorem weightedSliceForm_eq_mpullback :
@@ -308,6 +302,22 @@ theorem weightedSliceForm_eq_mpullback :
     ← SymplecticForm.prod_apply]
   exact hω _ _
 
+/-- **The reduced form is symplectic** on the two slice discs. -/
+theorem isSymplectic_weightedSliceForm : (weightedSliceForm a b ε).IsSymplectic := by
+  rw [weightedSliceForm_eq_mpullback]
+  exact ⟨(SymplecticForm.isSymplectic_constSmooth _).isClosed.mpullback _ _,
+    (SymplecticForm.isNondegenerate_constSmooth _).isNondegenerate_mpullback_of_isLocalDiffeomorph
+      (isLocalDiffeomorph_sumElim_weightedSliceDisc a b ε)⟩
+
+/-- The reduced form is the pullback along the two slices of the form on the ellipsoid. -/
+private theorem mpullback_weightedSlice_eq_weightedSliceForm :
+    SmoothForm.mpullback _ contMDiff_weightedSlice
+        (SmoothForm.mpullback _ contMDiff_equivProd_symm_coe
+          (WeightedPlane.symplecticForm a b).constSmooth) =
+      weightedSliceForm a b ε := by
+  rw [SmoothForm.mpullback_mpullback, weightedSliceForm_def]
+  rfl
+
 /-! ### The slice map is a local diffeomorphism -/
 
 /-- **The two slices sweep out the ellipsoid.** The slice map `(u, x) ↦ u • s x` is a smooth local
@@ -327,23 +337,12 @@ theorem isLocalDiffeomorph_smul_weightedSlice :
     exact hμ.mpullback_apply_eq_zero_of_mem_orbitTangent hf equivProd_symm_smul_coe
       momentMap_equivProd_symm_coe _ _ 0 hu
   · -- The stabilizers on the ellipsoid are finite, so the isotropy algebras vanish.
-    have hε : 0 < ε := by
-      rcases x with w | u
-      · have := mem_weightedSliceDisc.1 w.property
-        have : (0 : ℝ) ≤ b * ‖(w : ℂ)‖ ^ 2 := by positivity
-        linarith
-      · have := mem_weightedSliceDisc.1 u.property
-        have : (0 : ℝ) ≤ a * ‖(u : ℂ)‖ ^ 2 := by positivity
-        linarith
+    have hε : 0 < ε := pos_of_mem_weightedEllipsoid (weightedSlice a b ε x).property (NeZero.ne ε)
     have := finite_stabilizer_weightedEllipsoid (NeZero.pos a) (NeZero.pos b) hε
       (weightedSlice a b ε x)
     exact (Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot (I := 𝓡 1)).1 inferInstance
-  · rw [SmoothForm.mpullback_mpullback]
-    change SmoothTwoForm.IsNondegenerate (weightedSliceForm a b ε)
-    rw [weightedSliceForm_eq_mpullback]
-    exact (SymplecticForm.isNondegenerate_constSmooth
-      _).isNondegenerate_mpullback_of_isLocalDiffeomorph
-      (isLocalDiffeomorph_sumElim_weightedSliceDisc a b ε)
+  · rw [mpullback_weightedSlice_eq_weightedSliceForm]
+    exact isSymplectic_weightedSliceForm.isNondegenerate
 
 /-! ### The groupoid -/
 
@@ -390,6 +389,33 @@ def weightedSliceGroupoidHomEquiv (x y : WeightedSliceGroupoid a b ε) :
     (x ⟶ y) ≃ {u : Circle // u • weightedSlice a b ε x = weightedSlice a b ε y} where
   toFun f := ⟨f.hom.hom, ActionCategory.hom_smul f.hom⟩
   invFun u := InducedCategory.homMk (Functor.Elements.homMk (u : Circle) u.property)
+
+omit [NeZero ε] in
+@[simp]
+theorem coe_weightedSliceGroupoidHomEquiv_apply {x y : WeightedSliceGroupoid a b ε} (f : x ⟶ y) :
+    (weightedSliceGroupoidHomEquiv x y f : Circle) = f.hom.hom :=
+  (rfl)
+
+omit [NeZero ε] in
+@[simp]
+theorem weightedSliceGroupoidHomEquiv_symm_apply_hom_hom {x y : WeightedSliceGroupoid a b ε}
+    (u : {u : Circle // u • weightedSlice a b ε x = weightedSlice a b ε y}) :
+    ((weightedSliceGroupoidHomEquiv x y).symm u).hom.hom = u :=
+  (rfl)
+
+omit [NeZero ε] in
+/-- The identity arrow of the groupoid of the two slice charts is the identity of the circle. -/
+theorem coe_weightedSliceGroupoidHomEquiv_id (x : WeightedSliceGroupoid a b ε) :
+    (weightedSliceGroupoidHomEquiv x x (𝟙 x) : Circle) = 1 :=
+  (rfl)
+
+omit [NeZero ε] in
+/-- Composing arrows of the groupoid of the two slice charts multiplies their circle elements. -/
+theorem coe_weightedSliceGroupoidHomEquiv_comp {x y z : WeightedSliceGroupoid a b ε} (f : x ⟶ y)
+    (g : y ⟶ z) :
+    (weightedSliceGroupoidHomEquiv x z (f ≫ g) : Circle) =
+      weightedSliceGroupoidHomEquiv y z g * weightedSliceGroupoidHomEquiv x y f :=
+  (rfl)
 
 /-! ### Isotropy groups and coarse space -/
 
@@ -442,13 +468,6 @@ theorem exists_homeomorph_isomorphismClasses_weightedSliceGroupoid :
     fun v ↦ (he _).trans (mk_weightedSlice_inr v)⟩
 
 /-! ### The reduced form on the groupoid -/
-
-/-- **The reduced form is symplectic** on the two slice discs. -/
-theorem isSymplectic_weightedSliceForm : (weightedSliceForm a b ε).IsSymplectic := by
-  rw [weightedSliceForm_eq_mpullback]
-  exact ⟨(SymplecticForm.isSymplectic_constSmooth _).isClosed.mpullback _ _,
-    (SymplecticForm.isNondegenerate_constSmooth _).isNondegenerate_mpullback_of_isLocalDiffeomorph
-      (isLocalDiffeomorph_sumElim_weightedSliceDisc a b ε)⟩
 
 /-- **The reduced form is an invariant form of the groupoid**: its pullbacks along the source and
 the target agree, so it is preserved by the residual groups and by the changes of charts. -/

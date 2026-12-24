@@ -18,7 +18,7 @@ so the Liouville measure of the constant area form it defines on `ℂ` is Lebesg
 ## References
 
 * A. Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
-  Springer, 2001, Section 2.2 (the symplectic volume form).
+  Springer, 2001, Chapter 1 (the symplectic volume and orientation).
 -/
 
 public section
