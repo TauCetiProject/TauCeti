@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.AInfinity.Basic
 public import TauCeti.CategoryTheory.Graded.AdditiveEnlargement
-public import TauCeti.LinearAlgebra.LinearMap.ComposeFin
+public import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.Algebra.Homology.AInfinity.Algebra.Map
 import TauCeti.Algebra.Homology.AInfinity.Algebra.TensorProduct
 import TauCeti.LinearAlgebra.Multilinear.Span
@@ -227,7 +227,7 @@ private theorem ambient_m_inclusion {n : ℕ} (X Y : Fin n → AdditiveEnlargeme
         (List.ofFn fun k ↦ extend (X k, s k) (Y k, t k) (f k)).prod := by
   refine (congrArg ((ambientAlgebra A).m n)
     (funext fun k ↦ embed_inclusion (X k) (Y k) (s k) (t k) (f k) (a k))).trans ?_
-  exact A.toAInfinityAlgebra.tensorDGAlgebra_trivial_m_apply
+  exact A.toAInfinityAlgebra.tensorDGAlgebra_trivialGrading_m_apply
     (fun k ↦ homInclusion _ _ (a k)) (fun k ↦ extend (X k, s k) (Y k, t k) (f k))
 
 section
@@ -443,7 +443,7 @@ private theorem embed_comp {i j j' k : C} (g : Y.obj j' →ₗ[R] Z.obj k)
       (extend (Y, j') (Z, k) g * extend (X, i) (Y, j) f) := by
   rw [AInfinityCategory.homInclusion_comp, AInfinityCategory.additiveEnlargement,
     AInfinityAlgebra.map_m_comap]
-  have h := A.toAInfinityAlgebra.tensorDGAlgebra_trivial_m_apply
+  have h := A.toAInfinityAlgebra.tensorDGAlgebra_trivialGrading_m_apply
     ![homInclusion j' k b, homInclusion i j a] ![extend (Y, j') (Z, k) g, extend (X, i) (Y, j) f]
   simp only [List.ofFn_succ, List.ofFn_zero, List.prod_cons, List.prod_nil, mul_one,
     Matrix.cons_val_zero, Matrix.cons_val_succ] at h

@@ -61,6 +61,10 @@ instance : GradedLinearQuiver R (AdditiveEnlargement.{u, w, z} R C) where
   homModule X Y := ModuleCat.of R (⨁ p, Component X Y p)
   grading X Y := InternalGrading.directSum (componentGrading X Y)
 
+/-- The morphism module is the direct sum over pairs of indices. -/
+theorem homModule_eq (X Y : AdditiveEnlargement.{u, w, z} R C) :
+    homModule (R := R) X Y = ModuleCat.of R (⨁ p, Component X Y p) := (rfl)
+
 /-- The grading of a morphism is the direct sum of the component gradings. -/
 theorem grading_eq (X Y : AdditiveEnlargement.{u, w, z} R C) :
     grading (R := R) X Y = InternalGrading.directSum (componentGrading X Y) := (rfl)
@@ -84,6 +88,18 @@ def projection (X Y : AdditiveEnlargement.{u, w, z} R C) (i j : C) :
   DirectSum.component R _ (Component X Y) (i, j)
 
 variable (X Y : AdditiveEnlargement.{u, w, z} R C)
+
+/-- Projection reads the corresponding direct sum component. -/
+theorem projection_eq_component (i j : C) :
+    projection X Y i j = DirectSum.component R _ (Component X Y) (i, j) := (rfl)
+
+open scoped Classical in
+/-- A morphism is the sum of its finitely many nonzero components. -/
+theorem sum_support_inclusion_projection (x : homModule (R := R) X Y) :
+    (∑ p ∈ (show ⨁ p, Component X Y p from x).support,
+      inclusion X Y p.1 p.2 (projection X Y p.1 p.2 x)) = x := by
+  simp only [inclusion_eq_lof, projection_eq_component]
+  exact DirectSum.sum_support_of (show ⨁ p, Component X Y p from x)
 
 /-- Reading an included component returns its value. -/
 @[simp]

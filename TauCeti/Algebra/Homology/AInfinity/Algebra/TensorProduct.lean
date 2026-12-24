@@ -738,7 +738,7 @@ theorem tensorDGAlgebra_m_apply (hB : IsDGAlgebra ℬ dB) {n : ℕ} (hn : n ≠ 
 
 end TensorDGAlgebra
 
-private theorem tensorDGAlgebra_trivial_m_of_mem (𝒜 : AInfinityAlgebra R A) {n : ℕ}
+private theorem tensorDGAlgebra_trivialGrading_m_of_mem (𝒜 : AInfinityAlgebra R A) {n : ℕ}
     (x : Fin n → A) (b : Fin n → B) (p : Fin n → ℤ)
     (hp : ∀ i, x i ∈ 𝒜.grading.piece (p i)) :
     (𝒜.tensorDGAlgebra (isDGAlgebra_zero (trivialGrading R B))).m n (fun i ↦ x i ⊗ₜ[R] b i) =
@@ -767,7 +767,7 @@ private theorem tensorDGAlgebra_trivial_m_of_mem (𝒜 : AInfinityAlgebra R A) {
 
 /-- Tensoring with an ordinary algebra in degree zero acts on pure tensors by multiplying
 the second factors in input order. No homogeneity assumption on the first factors is needed. -/
-theorem tensorDGAlgebra_trivial_m_apply (𝒜 : AInfinityAlgebra R A) {n : ℕ} (a : Fin n → A)
+theorem tensorDGAlgebra_trivialGrading_m_apply (𝒜 : AInfinityAlgebra R A) {n : ℕ} (a : Fin n → A)
     (b : Fin n → B) :
     (𝒜.tensorDGAlgebra (isDGAlgebra_zero (trivialGrading R B))).m n (fun i ↦ a i ⊗ₜ[R] b i) =
       𝒜.m n a ⊗ₜ[R] (List.ofFn b).prod := by
@@ -781,7 +781,7 @@ theorem tensorDGAlgebra_trivial_m_apply (𝒜 : AInfinityAlgebra R A) {n : ℕ} 
   simp only [t, MultilinearMap.compLinearMap_apply, LinearMap.compMultilinearMap_apply,
     LinearMap.flip_apply, TensorProduct.mk_apply]
   choose p hp using hx
-  exact 𝒜.tensorDGAlgebra_trivial_m_of_mem x b p hp
+  exact 𝒜.tensorDGAlgebra_trivialGrading_m_of_mem x b p hp
 
 end AInfinityAlgebra
 
