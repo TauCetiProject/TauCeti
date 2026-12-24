@@ -8,12 +8,14 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.NumberTheory.Harmonic.Defs
-import Mathlib.Analysis.PSeries
 import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.Fourier.HausdorffYoung.AddCircle
+import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 import TauCeti.Analysis.Matrix.DiscreteHilbert
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
+import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.SpecificLimits.ReciprocalSeries
 import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 import TauCeti.NumberTheory.Harmonic.Basic
@@ -24,9 +26,9 @@ import TauCeti.NumberTheory.Harmonic.Basic
 A Toeplitz matrix has entries `c_{j - i}` depending only on the difference of the indices. It
 defines a bounded operator on `ℓ²(ℕ)` exactly when `c` is the Fourier coefficient sequence of an
 essentially bounded function on the circle, so boundedness depends on cancellation in the
-coefficients, not on their size alone. This file works out two square-summable sequences of the
-same size `1 / (|k| + 1)`: the sections of the first are unbounded, while those of the second are
-uniformly bounded.
+coefficients, not on their size alone. This file works out two square-summable sequences with
+`|c_k| = 1 / (|k| + 1)` for `k ≠ 0`: the sections of the first are unbounded, while those of the
+second are uniformly bounded.
 
 The even sequence `c_k = 1 / (|k| + 1)` has positive coefficients. The entries of its `n × n`
 section add up to `2 (n + 1) H_n - 3n`, where `H_n` is the `n`-th harmonic number, so testing the
@@ -80,15 +82,14 @@ section Even
 kernel `1 / (|k| + 1)` above the diagonal add up to `H_{n+1} - 1`. -/
 private theorem sum_range_inv_sub_add_one {K : Type*} [DivisionRing K] [CharZero K] (n : ℕ) :
     ∑ i ∈ range n, ((|(i : ℤ) - n| + 1 : ℤ) : K)⁻¹ = harmonic (n + 1) - 1 := by
-  rw [cast_harmonic_eq_sum_range, sum_range_succ', ← sum_range_reflect]
-  simp only [zero_add, Nat.cast_one, inv_one, add_sub_cancel_right]
+  have h : (harmonic (n + 1) : K) - 1 = ∑ i ∈ range n, (((n + 1 : ℕ) : K) - i)⁻¹ := by
+    rw [cast_harmonic_eq_sum_range_succ_inv_sub]
+    simp [sum_range_succ]
+  rw [h]
   refine sum_congr rfl fun i hi ↦ ?_
-  rw [mem_range] at hi
-  congr 1
-  have h : |((n - 1 - i : ℕ) : ℤ) - n| + 1 = ((i + 1 + 1 : ℕ) : ℤ) := by
-    rw [abs_sub_comm, abs_of_nonneg (by omega)]
-    omega
-  rw [h, Int.cast_natCast]
+  rw [abs_sub_comm, abs_of_nonneg (by have := mem_range.1 hi; omega)]
+  push_cast
+  rw [sub_add_eq_add_sub]
 
 /-- The identity `TauCeti.sum_range_sum_range_inv_abs_sub_add_one` over `ℚ`. -/
 private theorem sum_range_sum_range_inv_abs_sub_add_one_rat (n : ℕ) :
@@ -135,12 +136,9 @@ theorem two_mul_log_add_one_sub_three_le_norm_of_inner_eq {n : ℕ} {v : Fin n �
     linarith [norm_nonneg T]
   -- Test `T` against the sum `u` of the family, of squared norm `n`.
   set u := ∑ i, v i
-  have hu : ‖u‖ ^ 2 = n := by
-    have h := hv.inner_sum (fun _ ↦ (1 : 𝕜)) (fun _ ↦ 1) univ
-    simp only [one_smul, map_one, mul_one, sum_const, card_univ, Fintype.card_fin,
-      nsmul_eq_mul] at h
-    rw [← RCLike.ofReal_inj (K := 𝕜), RCLike.ofReal_pow, ← inner_self_eq_norm_sq_to_K, h,
-      RCLike.ofReal_natCast]
+  have hu : ‖u‖ ^ 2 = n :=
+    (norm_sum_sq_eq_sum_norm_sq_of_pairwise_inner_eq_zero (𝕜 := 𝕜)
+      fun i _ j _ hij ↦ hv.2 hij).trans (by simp [hv.1])
   have hinner : ⟪u, T u⟫_𝕜 = ((2 * (n + 1) * harmonic n - 3 * n : ℝ) : 𝕜) := by
     simp only [u, map_sum, sum_inner, inner_sum, hT]
     rw [sum_comm, Fin.sum_univ_eq_sum_range
@@ -219,23 +217,16 @@ theorem exists_fourierCoeff_eq_inv_abs_add_one :
     ∃ f : Lp ℂ 2 (AddCircle.haarAddCircle (T := T)),
       ∀ n : ℤ, AddCircle.fourierCoeff f n = ((|n| + 1 : ℤ) : ℂ)⁻¹ := by
   have hsum : Summable fun n : ℤ ↦ ‖((|n| + 1 : ℤ) : ℂ)⁻¹‖ ^ (2 : ℝ≥0∞).toReal := by
-    refine (Real.summable_one_div_int_pow.2 one_lt_two).of_norm_bounded_eventually ?_
-    filter_upwards [(Set.finite_singleton (0 : ℤ)).compl_mem_cofinite] with n hn
-    have hn : (0 : ℝ) < |(n : ℝ)| := abs_pos.2 (Int.cast_ne_zero.2 hn)
-    have e : ‖((|n| + 1 : ℤ) : ℂ)⁻¹‖ = (|(n : ℝ)| + 1)⁻¹ := by
-      rw [norm_inv, Complex.norm_intCast]
+    refine (summable_one_add_abs_int_rpow (r := -2) (by norm_num)).congr fun n ↦ ?_
+    have h : (0 : ℝ) ≤ 1 + |(n : ℝ)| := by positivity
+    have e : ‖((|n| + 1 : ℤ) : ℂ)⁻¹‖ = (1 + |(n : ℝ)|)⁻¹ := by
+      rw [norm_inv, Complex.norm_intCast, add_comm |n|]
       push_cast
-      rw [abs_of_pos (by positivity)]
-    have hle : ((|(n : ℝ)| + 1)⁻¹) ^ 2 ≤ 1 / (n : ℝ) ^ 2 := by
-      rw [one_div, ← sq_abs (n : ℝ), ← inv_pow]
-      gcongr
-      linarith
-    simpa only [ENNReal.toReal_ofNat, Real.rpow_two, e, norm_pow, norm_inv, norm_div, norm_one,
-      Real.norm_eq_abs, abs_abs, abs_of_pos (by positivity : (0 : ℝ) < |(n : ℝ)| + 1)] using hle
-  let c : lp (fun _ : ℤ ↦ ℂ) 2 := ⟨fun n ↦ ((|n| + 1 : ℤ) : ℂ)⁻¹, memℓp_gen hsum⟩
-  refine ⟨(AddCircle.fourierBasis (T := T)).repr.symm c, fun n ↦ ?_⟩
-  rw [← AddCircle.fourierBasis_repr, LinearIsometryEquiv.apply_symm_apply]
-  simp [c]
+      rw [abs_of_nonneg h]
+    rw [e, ENNReal.toReal_ofNat, Real.inv_rpow h, Real.rpow_neg h]
+  obtain ⟨f, hf, hc, -⟩ := (memℓp_gen hsum).exists_memLp_and_fourierCoeff_eq_and_eLpNorm_le
+    (T := T) one_le_two le_rfl
+  exact ⟨hf.toLp f, fun n ↦ by rw [AddCircle.fourierCoeff_congr_ae hf.coeFn_toLp, hc]⟩
 
 end Even
 
@@ -313,7 +304,8 @@ theorem norm_toEuclideanCLM_sign_sub_div_abs_sub_add_one_le (n : ℕ) :
     rw [← neg_sub ((i : ℕ) : 𝕜), inv_neg]
     ring
   rw [hsplit, map_sub, add_comm]
-  exact (norm_sub_le _ _).trans (add_le_add hD (norm_toEuclideanCLM_inv_sub_le n))
+  exact (norm_sub_le _ _).trans
+    (add_le_add ((l2_opNorm_toEuclideanCLM D).trans_le hD) (norm_toEuclideanCLM_inv_sub_le n))
 
 end Odd
 

@@ -258,9 +258,10 @@ theorem norm_toEuclideanLin_apply_le_sqrt_mul_of_row_col_sum_le (A : Matrix m n 
 
 /-- **Schur's test for Toeplitz sections.** If the kernel `d : ℤ → 𝕜` is absolutely summable,
 with `∑ₖ ‖d k‖ = S`, then every `N × N` section with entries `d (j - i)` has Euclidean operator
-norm at most `S`: each of its rows and columns picks distinct values of `d`. -/
+norm at most `S`. -/
 theorem l2_opNorm_of_sub_le_of_hasSum {d : ℤ → 𝕜} {S : ℝ} (hd : HasSum (fun k ↦ ‖d k‖) S)
     (N : ℕ) : ‖(of fun i j : Fin N ↦ d ((j : ℕ) - (i : ℕ)) : Matrix (Fin N) (Fin N) 𝕜)‖ ≤ S := by
+  -- Each row and each column evaluates `d` at distinct integers.
   have hsum (g : Fin N → ℤ) (hg : Function.Injective g) : ∑ j, ‖d (g j)‖ ≤ S := by
     rw [← Finset.sum_image (f := fun k ↦ ‖d k‖) hg.injOn]
     exact sum_le_hasSum _ (fun _ _ ↦ norm_nonneg _) hd
