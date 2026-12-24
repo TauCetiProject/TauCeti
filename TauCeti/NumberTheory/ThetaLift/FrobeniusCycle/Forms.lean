@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Parahoric
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import Mathlib.Data.Finsupp.Multiset
 import Mathlib.Data.Sym.NatCard
+import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.RingTheory.MvPolynomial.GaussFiltration
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
@@ -448,19 +449,7 @@ theorem totalDegree_blockLetterRep_le [NeZero N] {σ : Type*} {D : ℕ} (n : ℕ
         split_ifs
         · simpa only [mul_one] using hM xs yb xb
         · simp
-      have hpow : ∀ m : ℕ, ∀ η,
-          ((polynomialAction (blockDiagonal M) (X x) ^ m).coeff η).totalDegree ≤ m * D := by
-        intro m
-        induction m with
-        | zero => intro η; by_cases hη : η = 0 <;> simp [hη, coeff_one]
-        | succ m ihm =>
-          intro η
-          rw [pow_succ, coeff_mul, Nat.succ_mul]
-          refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun p _ ↦ ?_)
-          exact (totalDegree_mul _ _).trans (Nat.add_le_add (ihm p.1) (hX p.2))
-      rw [coeff_mul]
-      refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun p _ ↦ ?_)
-      exact (totalDegree_mul _ _).trans (Nat.add_le_add (hpow e p.1) (ih p.2))
+      exact totalDegree_coeff_mul_le (totalDegree_coeff_pow_le hX e) ih δ
   have hsum : β.val.sum (fun _ e ↦ e) = N * n := by
     rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fintype.sum_prod_type_right]
     simp [β.property, ZMod.card]

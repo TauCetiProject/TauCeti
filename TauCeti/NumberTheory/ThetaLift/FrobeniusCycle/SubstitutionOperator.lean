@@ -20,6 +20,15 @@ where `m = ℓ + 1` if `(b, s)` is deep for `r` and `m = ℓ` otherwise. Acting 
 of degree `n` in each letter via `blockLetterRep` produces the substitution operator
 `T.substitutionOperator r ℓ n ψ`.
 
+The case of interest is `ψ = T.frobGenericMatrix`. Take `N` independent generic `k × k` matrices,
+one for each `j : ZMod N`; the matrix with index `j` is called the copy `j`, and its entries are the
+variables `X (j, b, c)`. The factor `T.frobGenericMatrix s d` is the copy `s - d` with every entry
+raised to the power `T.P ^ d`, so applying the operator to a form gives a form whose coefficients
+are polynomials in the entries of the `N` copies. One can then average over each copy separately,
+which serves to remove the terms of large defect from a form. The degree bound limits the
+monomials that such an average has to handle in each copy, and Levi conjugation carries statements
+about a form to its translates by the two-block Levi subgroup.
+
 ## Main definitions
 
 * `TauCeti.FrobeniusCycle.substitutionLetterMatrix`: the letter matrix of `ψ` at `(r, ℓ, s)`.
@@ -32,9 +41,9 @@ of degree `n` in each letter via `blockLetterRep` produces the substitution oper
 
 * `TauCeti.FrobeniusCycle.substitutionOperator_one`,
   `TauCeti.FrobeniusCycle.substitutionOperator_map`: identity and base-change properties.
-* `TauCeti.FrobeniusCycle.substitutionOperator_conj`: conjugating each factor `ψ s d` by a
-  two-block Levi element `h` through `T.ι s` conjugates `T.substitutionOperator r ℓ n ψ` by
-  `T.letterRep n h`.
+* `TauCeti.FrobeniusCycle.substitutionOperator_conj`: for a ring homomorphism `f : R →+* S` and a
+  two-block Levi element `h`, conjugating each factor `ψ s d` by the image of `h` under
+  `f ∘ T.ι s` conjugates `T.substitutionOperator r ℓ n ψ` by `(T.letterRep n h).map f`.
 * `TauCeti.FrobeniusCycle.totalDegree_substitutionOperator_frobGenericMatrix_le` and
   `TauCeti.FrobeniusCycle.sum_le_of_coeff_substitutionOperator_frobGenericMatrix_ne_zero`: every
   monomial occurring in an entry of `T.substitutionOperator r ℓ n T.frobGenericMatrix` has total
@@ -126,7 +135,7 @@ theorem substitutionOperator_map {S' : Type*} [CommRing S'] (f : S →+* S') (r 
       (((List.range m).map (ψ s)).reverse.prod).map f =
         ((List.range m).map fun d ↦ (ψ s d).map f).reverse.prod := by
     rw [← RingHom.mapMatrix_apply, map_list_prod, List.map_reverse, List.map_map]
-    rfl
+    simp only [Function.comp_def, RingHom.mapMatrix_apply]
   simp only [Matrix.map_apply, substitutionLetterMatrix_apply]
   cases hs : T.isEven s
   · simp only [Bool.false_eq_true, ↓reduceIte, Matrix.transpose_apply]
@@ -160,8 +169,9 @@ theorem letterMatrix_map_mul_substitutionLetterMatrix (f : R →+* S) {r ℓ : �
     · ext b c
       simp only [substitutionLetterMatrix_apply, Matrix.of_apply, hL]
 
-/-- **Levi conjugation of the substitution operator.** For `h` in the two-block Levi subgroup at
-`r`, conjugating each factor `ψ s d` by `ι_s(h)` conjugates `𝒯_{r,ℓ,n}(ψ)` by `ρ_n(h)`. -/
+/-- **Levi conjugation of the substitution operator.** For a ring homomorphism `f : R →+* S` and
+`h` in the two-block Levi subgroup at `r`, conjugating each factor `ψ s d` by the image of `h` under
+`f ∘ T.ι s` conjugates `T.substitutionOperator r ℓ n ψ` by `(T.letterRep n h).map f`. -/
 theorem substitutionOperator_conj (f : R →+* S) {r ℓ n : ℕ}
     {h : GL (Fin k) W} (hh : h ∈ leviSubgroup (twoBlockLabel r) W)
     (ψ : ZMod N → ℕ → Matrix (Fin k) (Fin k) S) :
@@ -224,34 +234,17 @@ theorem totalDegree_substitutionLetterMatrix_frobGenericMatrix_le (r ℓ : ℕ) 
       _ ≤ T.P ^ d * 1 := Nat.mul_le_mul_left _ (TauCeti.totalDegree_X_le _)
       _ = T.P ^ d := Nat.mul_one _
       _ ≤ T.P ^ ℓ := Nat.pow_le_pow_right T.P_pos hd'
-  have hlist : ∀ L' : List (Matrix (Fin k) (Fin k) (MvPolynomial (ZMod N × Fin k × Fin k) R)),
-      (∀ M ∈ L', ∀ i j, (M i j).totalDegree ≤ T.P ^ ℓ) →
-      ∀ i j, (L'.prod i j).totalDegree ≤ L'.length * T.P ^ ℓ := by
-    intro L'
-    induction L' with
-    | nil => intro _ i j; by_cases hij : i = j <;> simp [hij]
-    | cons M L' ih =>
-      intro hM i j
-      rw [List.prod_cons, Matrix.mul_apply, List.length_cons, Nat.add_mul, Nat.one_mul,
-        Nat.add_comm]
-      refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun x _ ↦ ?_)
-      exact (totalDegree_mul _ _).trans (Nat.add_le_add (hM M (List.mem_cons_self ..) i x)
-        (ih (fun M' hM' ↦ hM M' (List.mem_cons_of_mem _ hM')) x j))
   have hprod : ∀ i j, (L.prod i j).totalDegree ≤ (ℓ + 1) * T.P ^ ℓ := fun i j ↦
-    (hlist L hL i j).trans <| Nat.mul_le_mul_right _ <| by
+    (totalDegree_listProd_apply_le hL i j).trans <| Nat.mul_le_mul_right _ <| by
       simp only [L, List.length_reverse, List.length_map, List.length_range, m]
       split_ifs <;> omega
   rw [substitutionLetterMatrix_apply]
   dsimp only
   cases hs : T.isEven s
-  · simp only [Bool.false_eq_true, ↓reduceIte, Matrix.transpose_apply, Matrix.adjugate_apply]
-    have hupd :
-        ∀ i j, (L.prod.updateRow b (Pi.single c 1) i j).totalDegree ≤ (ℓ + 1) * T.P ^ ℓ := by
-      intro i j
-      by_cases hi : i = b
-      · subst hi; rw [Matrix.updateRow_self]; by_cases hj : j = c <;> simp [hj]
-      · rw [Matrix.updateRow_ne hi]; exact hprod i j
-    simpa only [Fintype.card_fin, Nat.mul_assoc] using totalDegree_det_le hupd
+  · simp only [Bool.false_eq_true, ↓reduceIte, Matrix.transpose_apply]
+    refine (totalDegree_adjugate_apply_le hprod c b).trans ?_
+    rw [Fintype.card_fin, Nat.mul_assoc]
+    exact Nat.mul_le_mul_right _ (Nat.sub_le k 1)
   · simp only [↓reduceIte]
     exact (hprod b c).trans (by
       rw [Nat.mul_assoc]; exact Nat.le_mul_of_pos_left _ (Nat.pos_of_ne_zero (Fin.pos b).ne'))

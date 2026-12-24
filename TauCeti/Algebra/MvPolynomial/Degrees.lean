@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Variables
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.RingTheory.MvPolynomial.Homogeneous
@@ -32,6 +32,10 @@ Substituting polynomials of total degree at most `D` for the variables occurring
 most `D`. This bounds the degrees of polynomial expressions after a change of generators of a
 finitely generated algebra.
 
+For a polynomial whose coefficients are themselves polynomials, bounds on the total degrees of the
+coefficients add under multiplication. Entrywise bounds on matrices of polynomials likewise add
+under matrix multiplication, and give bounds for determinants and adjugates.
+
 Over a semiring without zero divisors the total degree is additive on products of nonzero
 polynomials, so it is invariant under association and defines a degree on classes of associated
 polynomials.
@@ -52,8 +56,15 @@ polynomials.
 * `MvPolynomial.totalDegree_eval₂_C_comp_le`: if every `f i` with `i ∈ p.vars` has total degree
   at most `D`, then `p.eval₂ (C.comp φ) f` has total degree at most `p.totalDegree * D`.
 * `MvPolynomial.totalDegree_aeval_le`: the same bound for `aeval f p`.
+* `MvPolynomial.totalDegree_coeff_mul_le` and `MvPolynomial.totalDegree_coeff_pow_le`: if the
+  coefficients of `p` and `q` have total degree at most `a` and `b`, then those of `p * q` have
+  total degree at most `a + b`, and those of `p ^ m` at most `m * a`.
+* `MvPolynomial.totalDegree_listProd_apply_le`: the entries of a product of `l` matrices of
+  polynomials of total degree at most `d` have total degree at most `l * d`.
 * `MvPolynomial.totalDegree_det_le`: a determinant of polynomials of total degree at most `d` has
   total degree at most `d` times the size of the matrix.
+* `MvPolynomial.totalDegree_adjugate_apply_le`: the entries of the adjugate of such a matrix have
+  total degree at most `d` times one less than the size of the matrix.
 * `MvPolynomial.totalDegree_X_sub_X`: the difference of two distinct variables has total degree `1`.
 * `Associated.totalDegree_eq`: associated polynomials have the same total degree.
 * `MvPolynomial.totalDegree_multiset_prod_of_ne_zero`: the total degree of a product of nonzero
@@ -132,6 +143,41 @@ theorem totalDegree_aeval_le {σ τ R S : Type*} [CommSemiring R] [CommSemiring 
   rw [aeval_def, IsScalarTower.algebraMap_eq R S (MvPolynomial τ S), algebraMap_eq]
   exact totalDegree_eval₂_C_comp_le p (algebraMap R S) hf
 
+/-- If all coefficients of `p` have total degree at most `a` and all coefficients of `q` have total
+degree at most `b`, then all coefficients of `p * q` have total degree at most `a + b`. -/
+theorem totalDegree_coeff_mul_le {σ τ R : Type*} [CommSemiring R]
+    {p q : MvPolynomial τ (MvPolynomial σ R)} {a b : ℕ} (hp : ∀ m, (p.coeff m).totalDegree ≤ a)
+    (hq : ∀ m, (q.coeff m).totalDegree ≤ b) (m : τ →₀ ℕ) :
+    ((p * q).coeff m).totalDegree ≤ a + b := by
+  classical
+  rw [coeff_mul]
+  exact totalDegree_finsetSum_le fun x _ ↦
+    (totalDegree_mul _ _).trans (Nat.add_le_add (hp x.1) (hq x.2))
+
+/-- If all coefficients of `p` have total degree at most `a`, then all coefficients of `p ^ n` have
+total degree at most `n * a`. -/
+theorem totalDegree_coeff_pow_le {σ τ R : Type*} [CommSemiring R]
+    {p : MvPolynomial τ (MvPolynomial σ R)} {a : ℕ} (hp : ∀ m, (p.coeff m).totalDegree ≤ a)
+    (n : ℕ) (m : τ →₀ ℕ) : ((p ^ n).coeff m).totalDegree ≤ n * a := by
+  classical
+  induction n generalizing m with
+  | zero => rw [pow_zero, coeff_one]; split_ifs <;> simp
+  | succ n ih => rw [pow_succ, Nat.succ_mul]; exact totalDegree_coeff_mul_le ih hp m
+
+/-- If every entry of every matrix in the list `L` has total degree at most `d`, then every entry
+of `L.prod` has total degree at most `d` times the length of `L`. -/
+theorem totalDegree_listProd_apply_le {R σ ι : Type*} [CommSemiring R] [Fintype ι] [DecidableEq ι]
+    {L : List (Matrix ι ι (MvPolynomial σ R))} {d : ℕ}
+    (h : ∀ M ∈ L, ∀ i j, (M i j).totalDegree ≤ d) (i j : ι) :
+    (L.prod i j).totalDegree ≤ L.length * d := by
+  induction L generalizing i j with
+  | nil => rw [List.prod_nil, Matrix.one_apply]; split_ifs <;> simp
+  | cons M L ih =>
+    rw [List.forall_mem_cons] at h
+    rw [List.prod_cons, Matrix.mul_apply, List.length_cons, Nat.succ_mul, Nat.add_comm]
+    exact totalDegree_finsetSum_le fun x _ ↦
+      (totalDegree_mul _ _).trans (Nat.add_le_add (h.1 i x) (ih h.2 x j))
+
 /-- The determinant of a square matrix of polynomials of total degree at most `d` has total
 degree at most `d` times the size of the matrix. -/
 theorem totalDegree_det_le {R σ ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
@@ -142,6 +188,28 @@ theorem totalDegree_det_le {R σ ι : Type*} [CommRing R] [Fintype ι] [Decidabl
   refine (totalDegree_smul_le _ _).trans ((totalDegree_finsetProd _ _).trans ?_)
   calc ∑ i, (M (τ i) i).totalDegree ≤ ∑ _i : ι, d := Finset.sum_le_sum fun i _ ↦ h _ _
     _ = Fintype.card ι * d := by simp
+
+/-- The entries of the adjugate of a square matrix of polynomials of total degree at most `d` have
+total degree at most `d` times one less than the size of the matrix. -/
+theorem totalDegree_adjugate_apply_le {R σ ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
+    {M : Matrix ι ι (MvPolynomial σ R)} {d : ℕ} (h : ∀ i j, (M i j).totalDegree ≤ d) (i j : ι) :
+    (M.adjugate i j).totalDegree ≤ (Fintype.card ι - 1) * d := by
+  -- the entry is the determinant of `M` with row `j` replaced by a row of constants
+  have hrow (x y : ι) :
+      (M.updateRow j (Pi.single i 1) x y).totalDegree ≤ if x = j then 0 else d := by
+    split_ifs with hx
+    · rw [hx, Matrix.updateRow_self, Pi.single_apply]
+      split_ifs <;> simp
+    · rw [Matrix.updateRow_ne hx]
+      exact h x y
+  rw [Matrix.adjugate_apply, Matrix.det_apply]
+  refine totalDegree_finsetSum_le fun τ _ ↦ ?_
+  refine (totalDegree_smul_le _ _).trans ((totalDegree_finsetProd _ _).trans ?_)
+  calc ∑ y, (M.updateRow j (Pi.single i 1) (τ y) y).totalDegree
+      ≤ ∑ y, if τ y = j then 0 else d := Finset.sum_le_sum fun y _ ↦ hrow _ _
+    _ = ∑ x, if x = j then 0 else d := Equiv.sum_comp τ fun x ↦ if x = j then 0 else d
+    _ = (Fintype.card ι - 1) * d := by
+      simp [Finset.sum_ite, Finset.filter_ne', Finset.card_erase_of_mem]
 
 /-- A linear form `∑ k ∈ s, c k X (f k)` has degree at most one in every variable. -/
 theorem degreeOf_sum_C_mul_X_le {σ R κ : Type*} [CommSemiring R] (s : Finset κ) (c : κ → R)
