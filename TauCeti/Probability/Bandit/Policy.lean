@@ -496,6 +496,48 @@ theorem deterministic_playsIn_iff [MeasurableSingletonClass ι] {S : ℕ → (�
   · by_contra hω
     simpa [Kernel.deterministic_apply, Measure.dirac_apply, hω] using h.2 n ω
 
+/-- With countably many arms, some policy plays in the sets `S` if every `S t ω` is nonempty, has
+measurable membership and depends only on the rounds before `t`. The policy is deterministic: in
+each round it plays the arm of least code in `S t ω` for an encoding of the arms. -/
+theorem exists_playsIn [Countable ι] [Nonempty ι] {S : ℕ → (ℕ → ι × ℝ) → Set ι}
+    (hne : ∀ t ω, (S t ω).Nonempty) (hmeas : ∀ t a, MeasurableSet {ω | a ∈ S t ω})
+    (hdep : ∀ t a, DependsOn (fun ω ↦ a ∈ S t ω) (Set.Iio t)) :
+    ∃ π : Policy ι, π.PlaysIn S := by
+  classical
+  let _ := Encodable.ofCountable ι
+  obtain ⟨a₀⟩ := ‹Nonempty ι›
+  -- A measurable choice of a point in nonempty sets of arms with measurable membership: the arm
+  -- of least code.
+  have hsel {n : ℕ} (T : ((_ : Iic n) → ι × ℝ) → Set ι) (hT : ∀ x, (T x).Nonempty)
+      (hm : ∀ a, MeasurableSet {x | a ∈ T x}) :
+      ∃ g : ((_ : Iic n) → ι × ℝ) → ι, Measurable g ∧ ∀ x, g x ∈ T x := by
+    have hp (x : (_ : Iic n) → ι × ℝ) : ∃ k, ∃ a ∈ T x, Encodable.encode a = k :=
+      ⟨_, (hT x).some, (hT x).some_mem, rfl⟩
+    refine ⟨fun x ↦ (Encodable.decode₂ ι (Nat.find (hp x))).getD a₀,
+      (measurable_from_nat (f := fun k ↦ (Encodable.decode₂ ι k).getD a₀)).comp
+        (measurable_find hp fun k ↦ ?_), fun x ↦ ?_⟩
+    · simp only [Set.ofPred_exists, Set.ofPred_and]
+      exact MeasurableSet.iUnion fun a ↦ (hm a).inter (.const _)
+    · obtain ⟨a, ha, hak⟩ := Nat.find_spec (hp x)
+      dsimp only
+      rwa [← hak, Encodable.encodek₂, Option.getD_some]
+  -- Extend a history through round `n` to a trajectory by a fixed arm and reward.
+  let ext (n : ℕ) (h : (_ : Iic n) → ι × ℝ) : ℕ → ι × ℝ :=
+    fun s ↦ if hs : s ≤ n then h ⟨s, mem_Iic.2 hs⟩ else (a₀, 0)
+  have hext_meas (n : ℕ) : Measurable (ext n) := by
+    refine Measurable.of_eval fun s ↦ ?_
+    by_cases hs : s ≤ n
+    · simpa only [ext, hs, ↓reduceDIte] using measurable_pi_apply _
+    · simpa only [ext, hs, ↓reduceDIte] using measurable_const
+  have hext (n : ℕ) (ω : ℕ → ι × ℝ) : ∀ s ∈ Set.Iio (n + 1), ext n (frestrictLe n ω) s = ω s :=
+    fun s hs ↦ by simp [ext, Nat.lt_succ_iff.1 hs]
+  choose f hf hfS using fun n ↦ hsel (fun h ↦ S (n + 1) (ext n h)) (fun _ ↦ hne _ _)
+    fun a ↦ (hmeas (n + 1) a).preimage (hext_meas n)
+  obtain ⟨b₀, hb₀⟩ := hne 0 fun _ ↦ (a₀, 0)
+  refine ⟨deterministic b₀ f hf, deterministic_playsIn (fun ω ↦ ?_) fun n ω ↦ ?_⟩
+  · exact (hdep 0 b₀ fun s hs ↦ absurd hs (Nat.not_lt_zero s)).mp hb₀
+  · exact (hdep (n + 1) _ (hext n ω)).mp (hfS n _)
+
 end Policy
 
 variable [Countable ι] [MeasurableSingletonClass ι]
