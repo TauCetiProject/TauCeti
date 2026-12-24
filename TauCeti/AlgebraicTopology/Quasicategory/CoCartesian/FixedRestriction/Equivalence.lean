@@ -85,7 +85,7 @@ lemma exists_isEquivalence_compVertex {hj : j ≫ q = i ≫ p} {hk : k ≫ r = j
     ∃ e : Edge (compVertex F G) (compVertex F' G'), e.IsEquivalence := by
   obtain ⟨e, he⟩ := hF
   obtain ⟨e', he'⟩ := hG
-  rw [compVertex_eq, compVertex_eq]
+  rw [compVertex_def, compVertex_def]
   refine ⟨(e.tensor e').map (comp i ⟨j, hj⟩ ⟨k, hk⟩),
     ((Edge.isEquivalence_tensor_iff _).2 ⟨?_, ?_⟩).map _⟩
   -- The projections of a product of simplicial sets evaluate a pair to its components.

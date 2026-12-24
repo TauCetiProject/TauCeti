@@ -393,7 +393,7 @@ noncomputable def idVertex : (coCartesianFunctors (p := p) (q := p) i ⟨i, rfl�
 
 variable (p i) in
 /-- The identity vertex is the value of the simplicial identity at the point. -/
-lemma idVertex_eq : idVertex p i = unitHomEquiv _ (id i) :=
+lemma idVertex_def : idVertex p i = unitHomEquiv _ (id i) :=
   (rfl)
 
 /-- The coCartesian functor of the identity vertex is the identity. -/
@@ -411,7 +411,7 @@ noncomputable def compVertex {hj : j ≫ q = i ≫ p} {hk : k ≫ r = j ≫ q}
   (comp i ⟨j, hj⟩ ⟨k, hk⟩).app _ (F, G)
 
 /-- The composite of two vertices is the value of the simplicial composition at their pair. -/
-lemma compVertex_eq {hj : j ≫ q = i ≫ p} {hk : k ≫ r = j ≫ q}
+lemma compVertex_def {hj : j ≫ q = i ≫ p} {hk : k ≫ r = j ≫ q}
     (F : (coCartesianFunctors i ⟨j, hj⟩ : SSet) _⦋0⦌)
     (G : (coCartesianFunctors j ⟨k, hk⟩ : SSet) _⦋0⦌) :
     compVertex F G = (comp i ⟨j, hj⟩ ⟨k, hk⟩).app _ (F, G) :=

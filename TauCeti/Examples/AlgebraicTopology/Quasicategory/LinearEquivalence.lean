@@ -30,11 +30,11 @@ file does not prove that `proj` is a left-tensored quasicategory.
 
 * Exchanging the marked and the unmarked letters of color `m` is an automorphism of `proj` that
   fixes the algebra part, hence a linear equivalence
-  (`TauCeti.LM.twoPointModule.isLinearEquivalence_swap`).
+  (`TauCeti.LM.twoPointModule.isEquivalence_ofIso_swapIso`).
 * The map `proj` itself is a linear functor from the module with two objects to the module with one
   object. It sends the two objects, between which there is no morphism, to one object, so its
   underlying functor is no categorical equivalence and it is no linear equivalence
-  (`TauCeti.LM.twoPointModule.not_isLinearEquivalence_projVertex`).
+  (`TauCeti.LM.twoPointModule.not_isEquivalence_projVertex`).
 
 ## References
 
@@ -190,7 +190,7 @@ lemma algebraSection_comp_swapIso_hom :
   rw [swapIso_hom, ← Functor.nerveMap_comp, eq_comp_algebraSection h, Functor.id_comp]
 
 /-- **The exchange of the two objects is a linear equivalence** of the module with two objects. -/
-lemma isLinearEquivalence_swap :
+lemma isEquivalence_ofIso_swapIso :
     IsEquivalence (ofIso swapIso.{u} swapIso_hom_comp_proj algebraSection_comp_swapIso_hom) :=
   isEquivalence_ofIso _ _ _
 
@@ -238,7 +238,7 @@ lemma isEmpty_edge_moduleVertex :
 
 /-- **The projection to the module with one object is no linear equivalence**: its underlying
 functor sends the two objects, between which there is no morphism, to one object. -/
-theorem not_isLinearEquivalence_projVertex :
+theorem not_isEquivalence_projVertex :
     ¬ IsEquivalence projVertex.{u} := by
   intro hF
   have := (linearFunctors.isCategoricalEquivalence_underlying hF).isEquivalence_mapHomotopyCategory
