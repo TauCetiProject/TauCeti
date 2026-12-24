@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Sigma
-public import TauCeti.RepresentationTheory.Crystal.Kashiwara.String
+public import TauCeti.RepresentationTheory.Crystal.Kashiwara.String.Basic
 
 /-!
 # The tensor product of two finite strings
@@ -26,7 +26,8 @@ For `n = 1` this is `B(m) ⊗ B(1) = B(m + 1) ⊔ B(m - 1)` for `m ≥ 1`, with 
 * `TauCeti.KashiwaraCrystal.stringTensorPair`: the `j`-th element of the `k`-th string.
 * `TauCeti.KashiwaraCrystal.stringTensorHom`: the `k`-th string in `B(m) ⊗ B(n)`, as a morphism.
 * `TauCeti.KashiwaraCrystal.stringTensorIso`: the strict isomorphism from the direct sum of the
-  strings `B(m + n - 2k)` to `B(m) ⊗ B(n)`.
+  strings `B(m + n - 2k)` to `B(m) ⊗ B(n)`, with inverse given by
+  `TauCeti.KashiwaraCrystal.stringTensorIso_symm_apply`.
 
 ## Main results
 
@@ -63,6 +64,7 @@ theorem val_stringTensorPair_snd (hm : k ≤ m) (hn : k ≤ n) (hl : l + 2 * k =
     (j : Fin (l + 1)) : ((stringTensorPair hm hn hl j).2 : ℕ) = k + (j - (m - k)) := (rfl)
 
 /-- The highest element of the `k`-th string is `b₀ ⊗ bₖ`. -/
+@[simp]
 theorem stringTensorPair_zero (hm : k ≤ m) (hn : k ≤ n) (hl : l + 2 * k = m + n) :
     stringTensorPair hm hn hl 0 = (0, ⟨k, by omega⟩) :=
   Prod.ext (Fin.ext (by simp)) (Fin.ext (by simp))
@@ -74,32 +76,37 @@ theorem stringTensorPair_injective (hm : k ≤ m) (hn : k ≤ n) (hl : l + 2 * k
   simp only [val_stringTensorPair_fst, val_stringTensorPair_snd] at h1 h2
   exact Fin.ext (by omega)
 
-/-- **Every element of `B(m) ⊗ B(n)` is in exactly one of the strings, at exactly one place**:
-`bₐ ⊗ b_c` is in the string with `k = min(c, m - a)`. -/
+/-- The element `bₐ ⊗ b_c` is in the string with `k = min(c, m - a)`, at the place `a + (c - k)`. -/
+theorem stringTensorPair_min (x : Fin (m + 1) × Fin (n + 1)) :
+    stringTensorPair (m := m) (n := n) (k := min (x.2 : ℕ) (m - x.1))
+      (l := m + n - 2 * min (x.2 : ℕ) (m - x.1)) (by omega) (by omega) (by omega)
+      ⟨x.1 + (x.2 - min (x.2 : ℕ) (m - x.1)), by omega⟩ = x := by
+  refine Prod.ext (Fin.ext ?_) (Fin.ext ?_)
+  · rw [val_stringTensorPair_fst]
+    dsimp only
+    omega
+  · rw [val_stringTensorPair_snd]
+    dsimp only
+    omega
+
+/-- **Every element of `B(m) ⊗ B(n)` is in exactly one of the strings, at exactly one place.** -/
 theorem stringTensorPair_sigma_bijective :
     Function.Bijective fun x : Σ k : Fin (min m n + 1), Fin (m + n - 2 * k + 1) =>
       stringTensorPair (m := m) (n := n) (k := x.1) (by omega) (by omega) (by omega) x.2 := by
-  constructor
-  · rintro ⟨k, i⟩ ⟨k', j⟩ h
-    have h1 := congrArg (fun x => (x.1 : ℕ)) h
-    have h2 := congrArg (fun x => (x.2 : ℕ)) h
-    simp only [val_stringTensorPair_fst, val_stringTensorPair_snd] at h1 h2
-    obtain rfl : k = k' := Fin.ext (by omega)
-    obtain rfl : i = j := Fin.ext (by omega)
-    rfl
-  · rintro ⟨a, c⟩
-    refine ⟨⟨⟨min (c : ℕ) (m - a), by omega⟩,
-      ⟨(a : ℕ) + (c - min (c : ℕ) (m - a)), by dsimp only; omega⟩⟩, ?_⟩
-    refine Prod.ext (Fin.ext ?_) (Fin.ext ?_)
-    · simp only [val_stringTensorPair_fst]
-      omega
-    · simp only [val_stringTensorPair_snd]
-      omega
+  refine ⟨?_, fun x => ⟨⟨⟨min (x.2 : ℕ) (m - x.1), by omega⟩, _⟩, stringTensorPair_min x⟩⟩
+  rintro ⟨k, i⟩ ⟨k', j⟩ h
+  have h1 := congrArg (fun x => (x.1 : ℕ)) h
+  have h2 := congrArg (fun x => (x.2 : ℕ)) h
+  simp only [val_stringTensorPair_fst, val_stringTensorPair_snd] at h1 h2
+  obtain rfl : k = k' := Fin.ext (by omega)
+  obtain rfl : i = j := Fin.ext (by omega)
+  rfl
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [Unique ι] (D : CartanDatum ι X Y)
   (μ ν : X) (hμ : D.pairing μ (D.coroot default) = m) (hν : D.pairing ν (D.coroot default) = n)
 
 /-- The highest elements of `B(m) ⊗ B(n)` are the `b₀ ⊗ bₖ` with `k ≤ m`. -/
+@[simp]
 theorem string_tensor_string_e_eq_none_iff (i : ι) (x : Fin (m + 1) × Fin (n + 1)) :
     ((string D μ hμ).tensor (string D ν hν)).e i x = none ↔ x.1 = 0 ∧ (x.2 : ℕ) ≤ m := by
   rw [← Prod.mk.eta (p := x),
@@ -140,17 +147,10 @@ theorem tensor_f_stringTensorPair (hm : k ≤ m) (hn : k ≤ n) (hl : l + 2 * k 
     · simp only [val_stringTensorPair_snd]
       omega
 
-include hμ hν in
-/-- The weight `μ + ν - kα` takes the value `m + n - 2k` at the simple coroot. -/
-theorem pairing_add_sub_nsmul_root (hl : l + 2 * k = m + n) :
-    D.pairing (μ + ν - k • D.root default) (D.coroot default) = l := by
-  rw [D.pairing_sub_nsmul_root_coroot_self, map_add, LinearMap.add_apply, hμ, hν]
-  omega
-
 /-- **The `k`-th string in `B(m) ⊗ B(n)`**, for `k ≤ min(m, n)`: a morphism from the string
 `B(m + n - 2k)` with highest weight `μ + ν - kα`. -/
 def stringTensorHom (hm : k ≤ m) (hn : k ≤ n) (hl : l + 2 * k = m + n) :
-    Hom (string D (μ + ν - k • D.root default) (pairing_add_sub_nsmul_root D μ ν hμ hν hl))
+    Hom (string D (μ + ν - k • D.root default) (D.pairing_add_sub_nsmul_root_coroot_self hμ hν hl))
       ((string D μ hμ).tensor (string D ν hν)) where
   toFun j := some (stringTensorPair hm hn hl j)
   wt_of_toFun_eq_some {j y} h := by
@@ -203,28 +203,33 @@ theorem isEmbedding_stringTensorHom (hm : k ≤ m) (hn : k ≤ n) (hl : l + 2 * 
 noncomputable def stringTensorIso :
     StrictIso
       (sigma fun k : Fin (min m n + 1) => string D (μ + ν - (k : ℕ) • D.root default)
-        (pairing_add_sub_nsmul_root (l := m + n - 2 * k) D μ ν hμ hν (by omega)))
-      ((string D μ hμ).tensor (string D ν hν)) where
-  toEquiv := Equiv.ofBijective _ stringTensorPair_sigma_bijective
-  wt_toFun x := by
-    rw [sigma_wt]
-    exact (stringTensorHom D μ ν hμ hν (k := x.1) (l := m + n - 2 * x.1)
-      (by omega) (by omega) (by omega)).wt_of_apply_eq_some (stringTensorHom_apply ..)
-  ε_toFun i x := by
-    rw [sigma_ε]
-    exact (stringTensorHom D μ ν hμ hν (k := x.1) (l := m + n - 2 * x.1)
-      (by omega) (by omega) (by omega)).ε_of_apply_eq_some (stringTensorHom_apply ..)
-  e_toFun i x := by
-    have h := (isStrict_stringTensorHom D μ ν hμ hν (k := x.1) (l := m + n - 2 * x.1)
-      (by omega) (by omega) (by omega)).map_e i x.2
-    rw [stringTensorHom_apply, Option.bind_some] at h
-    rw [sigma_e, Option.map_map, Option.map_eq_bind]
-    exact h.symm
+        (D.pairing_add_sub_nsmul_root_coroot_self (l := m + n - 2 * k) hμ hν (by omega)))
+      ((string D μ hμ).tensor (string D ν hν)) :=
+  .ofBijective
+    (Hom.sigmaElim fun k => stringTensorHom D μ ν hμ hν (by omega) (by omega) (by omega))
+    (Hom.IsStrict.sigmaElim fun _ => isStrict_stringTensorHom D μ ν hμ hν _ _ _) <| by
+      convert (Equiv.ofBijective _ stringTensorPair_sigma_bijective).optionCongr.bijective
+        using 1
+      funext o
+      cases o <;> simp
 
 @[simp]
 theorem stringTensorIso_apply (x : Σ k : Fin (min m n + 1), Fin (m + n - 2 * k + 1)) :
     stringTensorIso D μ ν hμ hν x =
-      stringTensorPair (k := x.1) (by omega) (by omega) (by omega) x.2 := (rfl)
+      stringTensorPair (k := x.1) (by omega) (by omega) (by omega) x.2 :=
+  Option.some_injective _ <| by
+    rw [stringTensorIso, StrictIso.some_ofBijective_apply, Hom.sigmaElim_apply,
+      stringTensorHom_apply]
+
+/-- The element `bₐ ⊗ b_c` is in the string with `k = min(c, m - a)`, at the place `a + (c - k)`. -/
+@[simp]
+theorem stringTensorIso_symm_apply (x : Fin (m + 1) × Fin (n + 1)) :
+    (stringTensorIso D μ ν hμ hν).symm x =
+      ⟨⟨min (x.2 : ℕ) (m - x.1), by omega⟩,
+        ⟨x.1 + (x.2 - min (x.2 : ℕ) (m - x.1)), by dsimp only; omega⟩⟩ :=
+  EquivLike.injective (stringTensorIso D μ ν hμ hν) <| by
+    rw [StrictIso.apply_symm_apply, stringTensorIso_apply]
+    exact (stringTensorPair_min x).symm
 
 /-! ### Checks -/
 

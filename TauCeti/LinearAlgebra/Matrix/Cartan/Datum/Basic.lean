@@ -142,6 +142,14 @@ lemma pairing_sub_nsmul_root_coroot_self (x : X) (i : ι) (n : ℕ) :
     D.pairing (x - n • D.root i) (D.coroot i) = D.pairing x (D.coroot i) - 2 * n := by
   simp [D.pairing_root_coroot, mul_comm]
 
+/-- If `⟨x, hᵢ⟩ = m` and `⟨y, hᵢ⟩ = n`, then the pairing of `x + y - kαᵢ` with `hᵢ` is
+`m + n - 2k`. -/
+lemma pairing_add_sub_nsmul_root_coroot_self {x y : X} {i : ι} {m n k l : ℕ}
+    (hx : D.pairing x (D.coroot i) = m) (hy : D.pairing y (D.coroot i) = n)
+    (hl : l + 2 * k = m + n) : D.pairing (x + y - k • D.root i) (D.coroot i) = l := by
+  rw [D.pairing_sub_nsmul_root_coroot_self, map_add, LinearMap.add_apply, hx, hy]
+  omega
+
 lemma cartan_nonpos {i j : ι} (hij : i ≠ j) : D.cartan i j ≤ 0 := by
   rw [cartan_apply]
   exact D.pairing_root_coroot_nonpos hij
