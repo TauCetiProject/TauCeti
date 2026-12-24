@@ -93,7 +93,8 @@ end Ring
 /-- Graded modules over a commutative ring form a monoidal category under convolution. This is
 `CategoryTheory.GradedObject.monoidalCategory`; the search for its hypotheses on tensor products and
 colimits of modules is long enough to fail inside larger problems, so its result is recorded. -/
-noncomputable instance [CommRing R] : MonoidalCategory (GradedObject ℕ (ModuleCat.{u} R)) :=
+noncomputable instance instMonoidalCategoryNatModuleCat [CommRing R] :
+    MonoidalCategory (GradedObject ℕ (ModuleCat.{u} R)) :=
   GradedObject.monoidalCategory
 
 variable [AddMonoid I] [CommRing R]
