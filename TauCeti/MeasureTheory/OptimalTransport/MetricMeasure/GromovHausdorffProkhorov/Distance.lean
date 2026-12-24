@@ -136,6 +136,12 @@ theorem ghpEDist_le_levyProkhorovEDist (μ ν : Measure X) :
     ghpEDist μ ν ≤ levyProkhorovEDist μ ν :=
   (ghpEDist_le_ghpCost isMetricCoupling_edist μ ν).trans_eq (ghpCost_isMetricCoupling_edist μ ν)
 
+/-- On a single space, the real distance is at most the real Lévy–Prokhorov distance, when the
+Lévy–Prokhorov edistance is finite, for instance for finite measures. -/
+theorem ghpDist_le_levyProkhorovDist {μ ν : Measure X} (h : levyProkhorovEDist μ ν ≠ ∞) :
+    ghpDist μ ν ≤ levyProkhorovDist μ ν :=
+  ENNReal.toReal_mono h (ghpEDist_le_levyProkhorovEDist μ ν)
+
 /-- The distance from a measure to itself vanishes. -/
 @[simp]
 theorem ghpEDist_self (μ : Measure X) : ghpEDist μ μ = 0 :=
