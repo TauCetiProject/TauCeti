@@ -80,21 +80,6 @@ theorem isIsotrivial_iff {A : AbelianScheme S} :
         Nonempty (A.baseChange q ≅ (ofAbelianVariety B).baseChange (q ≫ S ↘ Spec (.of k))) :=
   Iff.rfl
 
-/-- An isomorphism between two base changes induces one between their base changes along a further
-morphism `r : S'' ⟶ S'`, written as base changes along the composites. -/
-private noncomputable def baseChangeIsoOfComp {R S' S'' : Scheme.{u}} {A : AbelianScheme S}
-    {C : AbelianScheme R} {q : S' ⟶ S} {g : S' ⟶ R} (e : A.baseChange q ≅ C.baseChange g)
-    (r : S'' ⟶ S') {q' : S'' ⟶ S} {g' : S'' ⟶ R} (hq : r ≫ q = q') (hg : r ≫ g = g') :
-    A.baseChange q' ≅ C.baseChange g' :=
-  (A.baseChangeCompIsoOfEq r hq).symm ≪≫ (baseChangeFunctor r).mapIso e ≪≫
-    C.baseChangeCompIsoOfEq r hg
-
-/-- Isomorphisms of the factors induce an isomorphism of the fibre products of abelian schemes. -/
-private noncomputable def prodIsoOfIso {A A' B B' : AbelianScheme S} (e : A ≅ B) (e' : A' ≅ B') :
-    A.prod A' ≅ B.prod B' :=
-  (prod.isLimit A A').conePointUniqueUpToIso (prodIsProd A A') ≪≫ Limits.prod.mapIso e e' ≪≫
-    (prodIsProd B B').conePointUniqueUpToIso (prod.isLimit B B')
-
 /-- The constant family `B ×_k S` of an abelian variety `B` over `k` is isotrivial over `k`, with
 the identity of `S` as finite étale surjective cover. -/
 theorem isIsotrivial_baseChange_ofAbelianVariety (B : AbelianVariety k) :
@@ -138,18 +123,19 @@ theorem isIsotrivial_prod {A A' : AbelianScheme S} (h : A.IsIsotrivial k)
   refine ⟨pullback q₁ q₂, r, inferInstance, inferInstance, inferInstance, C.toAbelianVariety, ?_⟩
   rw [ofAbelianVariety_toAbelianVariety]
   exact ⟨baseChangeProdIso r A A' ≪≫
-    prodIsoOfIso (baseChangeIsoOfComp e (pullback.fst q₁ q₂) rfl
+    prodMapIso (baseChangeIsoOfComp e (pullback.fst q₁ q₂) rfl
         (by simp only [p, r, Category.assoc]))
       (baseChangeIsoOfComp e' (pullback.snd q₁ q₂) pullback.condition.symm
         (by simp only [p, r, Category.assoc, pullback.condition_assoc])) ≪≫
     (baseChangeProdIso p (ofAbelianVariety B) (ofAbelianVariety B')).symm⟩
 
+omit [S.Over (Spec (.of k))] in
 /-- If the base change of `A` along a surjective morphism `q : S' ⟶ S` is isomorphic to the base
-change of an abelian variety `B` over `k`, then `A` has relative dimension `dim B` at every point of
-`S`. -/
+change of an abelian variety `B` over `k` along some `g : S' ⟶ Spec k`, then `A` has relative
+dimension `dim B` at every point of `S`. -/
 theorem relativeDimension_eq_dim_of_baseChange_iso {S' : Scheme.{u}} {A : AbelianScheme S}
-    (q : S' ⟶ S) [Surjective q] (B : AbelianVariety k)
-    (e : A.baseChange q ≅ (ofAbelianVariety B).baseChange (q ≫ S ↘ Spec (.of k))) (s : S) :
+    (q : S' ⟶ S) [Surjective q] (B : AbelianVariety k) {g : S' ⟶ Spec (.of k)}
+    (e : A.baseChange q ≅ (ofAbelianVariety B).baseChange g) (s : S) :
     (A.relativeDimension s : WithBot ℕ∞) = B.dim := by
   obtain ⟨s', rfl⟩ := q.surjective s
   rw [← relativeDimension_baseChange, relativeDimension_eq_of_iso (toOverFunctor.mapIso e),
