@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.DiscreteSeries.BumpFunctions
 public import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.Representation
+import TauCeti.RepresentationTheory.Continuous.Integrated.Basic
 
 /-!
 # Smearings of an orbit and the derived action
@@ -66,10 +67,9 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
 theorem smear_orbit_apply {x : X} (hx : Continuous fun g ↦ π g x) (β : bumps J)
     (g : Matrix.unitaryGroupOf J) :
     smear μ (fun y ↦ π y x) hx β g = π g (smear μ (fun y ↦ π y x) hx β 1) := by
-  -- `π g` is invertible, so it commutes with the Bochner integral on any normed space
-  have h := (ContinuousLinearEquiv.unitsEquiv ℂ X (π.toHomUnits g)).integral_comp_comm
-    (μ := μ) fun y ↦ β.val.val y⁻¹ • π y x
-  simp only [ContinuousLinearEquiv.unitsEquiv_apply, MonoidHom.coe_toHomUnits, map_smul] at h
+  have h : ∫ y, π g (β.val.val y⁻¹ • π y x) ∂μ = π g (∫ y, β.val.val y⁻¹ • π y x ∂μ) :=
+    (ContRepresentation.ofMonoidHom π).integral_comp_comm g _
+  simp only [map_smul] at h
   simp only [smear_apply, one_mul, map_mul, ContinuousLinearMap.mul_def,
     ContinuousLinearMap.comp_apply, h]
 
@@ -111,7 +111,7 @@ theorem mem_smearPreimage {ι : M →ₗ[ℂ] X} {x : X} (hx : Continuous fun g 
 function. -/
 theorem ker_le_smearPreimage (ι : M →ₗ[ℂ] X) {x : X} (hx : Continuous fun g ↦ π g x) :
     LinearMap.ker ι ≤ smearPreimage μ π ι hx :=
-  fun _ hv ↦ (mem_smearPreimage μ hx).2 ⟨0, by simp [LinearMap.mem_ker.1 hv]⟩
+  LinearMap.ker_le_comap ι
 
 /-- For `Jᴴ = J`, `J * J = 1` and `μ` left invariant, `smearPreimage` is stable under the derived
 action. -/
