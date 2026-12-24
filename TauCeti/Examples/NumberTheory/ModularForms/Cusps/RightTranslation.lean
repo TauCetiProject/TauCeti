@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.NumberTheory.ModularForms.Cusps.ConstantTerm
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.NumberTheory.ModularForms.ModularLambda.QExpansion
@@ -35,30 +36,20 @@ example {k : ℤ} (f : ModularForm ((CongruenceSubgroup.Gamma 2).map (mapGL ℝ)
     (γ : SL(2, ℤ)) :
     ModularForm.qExpansionAt (γ * T) f = PowerSeries.rescale (-1) (ModularForm.qExpansionAt γ f) ∧
       ModularForm.qExpansionAt (γ * T ^ 2) f = ModularForm.qExpansionAt γ f := by
-  have hΓ : ConjAct.toConjAct (mapGL ℝ γ)⁻¹ • (CongruenceSubgroup.Gamma 2).map (mapGL ℝ) =
-      (CongruenceSubgroup.Gamma 2).map (mapGL ℝ) :=
-    Subgroup.conjAct_pointwise_smul_eq_self (Subgroup.inv_mem _
-      (Subgroup.le_normalizer_map (H := CongruenceSubgroup.Gamma 2) (mapGL ℝ)
-        (Subgroup.mem_map.mpr ⟨γ, by
-          rw [Subgroup.normalizer_eq_top_iff.mpr inferInstance]; exact Subgroup.mem_top γ, rfl⟩)))
   have hw : (ConjAct.toConjAct (mapGL ℝ γ)⁻¹ •
       (CongruenceSubgroup.Gamma 2).map (mapGL ℝ)).strictWidthInfty = 2 := by
-    rw [hΓ]
+    rw [CongruenceSubgroup.Gamma_map_inv_conjAct_eq 2 γ]
     exact_mod_cast CongruenceSubgroup.strictWidthInfty_Gamma 2
   have h1 := ModularForm.qExpansionAt_mul_T_zpow γ 1 f
   have h2 := ModularForm.qExpansionAt_mul_T_zpow γ 2 f
   rw [zpow_one] at h1
   rw [hw] at h1 h2
   have hq1 : Function.Periodic.qParam 2 ((1 : ℤ) : ℂ) = -1 := by
-    rw [Function.Periodic.qParam]
-    push_cast
-    rw [show 2 * (Real.pi : ℂ) * Complex.I * 1 / 2 = Real.pi * Complex.I by ring,
+    rw [Int.cast_one, ← TauCeti.Periodic.exp_pi_mul_I_mul_eq_qParam_two, mul_one,
       Complex.exp_pi_mul_I]
   have hq2 : Function.Periodic.qParam 2 ((2 : ℤ) : ℂ) = 1 := by
-    rw [Function.Periodic.qParam]
-    push_cast
-    rw [show 2 * (Real.pi : ℂ) * Complex.I * 2 / 2 = 2 * Real.pi * Complex.I by ring,
-      Complex.exp_two_pi_mul_I]
+    rw [Int.cast_ofNat, ← TauCeti.Periodic.exp_pi_mul_I_mul_eq_qParam_two,
+      mul_comm _ (2 : ℂ), ← mul_assoc, Complex.exp_two_pi_mul_I]
   rw [hq1] at h1
   rw [hq2, PowerSeries.rescale_one, RingHom.id_apply] at h2
   exact ⟨h1, by exact_mod_cast h2⟩
@@ -82,10 +73,7 @@ example :
   rw [TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt han,
     ← TauCeti.ModularForm.modularLambdaCoordinate_map_eq_qExpansion] at h
   have hq : Function.Periodic.qParam 2 (1 : ℂ) = -1 := by
-    rw [Function.Periodic.qParam]
-    push_cast
-    rw [show 2 * (Real.pi : ℂ) * Complex.I * 1 / 2 = Real.pi * Complex.I by ring,
-      Complex.exp_pi_mul_I]
+    rw [← TauCeti.Periodic.exp_pi_mul_I_mul_eq_qParam_two, mul_one, Complex.exp_pi_mul_I]
   refine ⟨?_, ?_⟩ <;> rw [h, TauCeti.LaurentSeries.coeff_rescale, PowerSeries.coeff_coe] <;>
     simp [hq]
 
