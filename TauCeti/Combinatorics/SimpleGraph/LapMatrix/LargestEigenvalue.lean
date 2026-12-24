@@ -103,16 +103,8 @@ theorem exists_adj_le_degree_add_degree_of_lapMatrix_mulVec_eq_smul (hG : G ≠ 
 an edge `xy` with `ν₁ ≤ d(x) + d(y)`. -/
 theorem exists_adj_largestLapEigenvalue_le [Nonempty V] (hG : G ≠ ⊥) :
     ∃ x y, G.Adj x y ∧ G.largestLapEigenvalue ≤ G.degree x + G.degree y := by
-  obtain ⟨u, hu⟩ :=
-    (G.isHermitian_lapMatrix ℝ).exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul
-  let j : Fin (Fintype.card V) := ⟨0, Fintype.card_pos⟩
-  refine G.exists_adj_le_degree_add_degree_of_lapMatrix_mulVec_eq_smul hG (ψ := (u j).ofLp) ?_ ?_
-  · intro h
-    apply u.orthonormal.ne_zero j
-    ext i
-    simpa using congrFun h i
-  · rw [largestLapEigenvalue_def, lapEigenvalues_def]
-    simpa only [RCLike.ofReal_real_eq_id, id] using hu j
+  obtain ⟨u, hu0, hu⟩ := G.exists_lapMatrix_mulVec_eq_largestLapEigenvalue_smul
+  exact G.exists_adj_le_degree_add_degree_of_lapMatrix_mulVec_eq_smul hG hu0 hu
 
 /-! ### The Grone–Merris bound -/
 

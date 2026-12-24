@@ -20,6 +20,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # The signless Laplacian of a graph
@@ -72,9 +73,8 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
   ring.
 * `SimpleGraph.dotProduct_mulVec_signlessLapMatrix_abs`: the identity
   `|u|ᵀ Q |u| = uᵀ L u + 2 ∑_{xy ∈ E} (|u_x u_y| + u_x u_y)`.
-* `SimpleGraph.dotProduct_mulVec_lapMatrix_le_signlessLapMatrix_abs`: `uᵀ L u ≤ |u|ᵀ Q |u|`.
-* `SimpleGraph.dotProduct_mulVec_lapMatrix_eq_signlessLapMatrix_abs_iff`: equality holds exactly
-  when `u_x u_y ≤ 0` along every edge `xy`.
+* `SimpleGraph.dotProduct_mulVec_lapMatrix_eq_signlessLapMatrix_abs_iff`: the two forms
+  agree exactly when `u_x u_y ≤ 0` along every edge `xy`.
 * `SimpleGraph.posSemidef_signlessLapMatrix`: `Q` is positive semidefinite over a linearly
   ordered ring with trivial star.
 * `SimpleGraph.signlessLapMatrix_mulVec_eq_zero_iff`: over a linearly and strictly ordered ring,
@@ -374,13 +374,6 @@ private theorem lift_abs_mul_add_mul_nonneg (u : V → R) (e : Sym2 V) :
   induction e using Sym2.ind with | _ x y =>
     exact neg_le_iff_add_nonneg'.mp (neg_abs_le _)
 
-/-- The Laplacian form is at most the signless Laplacian form at the entrywise absolute value:
-`uᵀ L u ≤ |u|ᵀ Q |u|`. -/
-theorem dotProduct_mulVec_lapMatrix_le_signlessLapMatrix_abs (u : V → R) :
-    u ⬝ᵥ (G.lapMatrix R *ᵥ u) ≤ |u| ⬝ᵥ (G.signlessLapMatrix R *ᵥ |u|) := by
-  rw [dotProduct_mulVec_signlessLapMatrix_abs, le_add_iff_nonneg_right]
-  exact mul_nonneg zero_le_two (sum_nonneg fun e _ ↦ lift_abs_mul_add_mul_nonneg u e)
-
 /-- `uᵀ L u = |u|ᵀ Q |u|` exactly when `u_x u_y ≤ 0` along every
 edge `xy`. -/
 theorem dotProduct_mulVec_lapMatrix_eq_signlessLapMatrix_abs_iff (u : V → R) :
@@ -504,10 +497,11 @@ theorem IsBipartite.charpoly_lapMatrix_eq_charpoly_signlessLapMatrix (hG : G.IsB
   let c' : G.Coloring Bool := G.recolorOfEquiv finTwoEquiv c
   have hS : diagonal (fun x ↦ if c' x then (-1 : R) else 1) *
       diagonal (fun x ↦ if c' x then (-1 : R) else 1) = 1 := by
-    rw [diagonal_mul_diagonal, ← diagonal_one]
-    congr 1
-    funext x
-    split_ifs <;> norm_num
+    let ε : V → ℤˣ := fun x ↦ if c' x then -1 else 1
+    have hε (x : V) : (ε x : R) = if c' x then -1 else 1 := by
+      unfold ε
+      split <;> simp
+    simpa only [hε] using TauCeti.diagonal_intCast_units_mul_self (R := R) ε
   rw [← G.signDiagonal_mul_lapMatrix_mul_signDiagonal R c', charpoly_mul_comm,
     ← Matrix.mul_assoc, hS, Matrix.one_mul]
 

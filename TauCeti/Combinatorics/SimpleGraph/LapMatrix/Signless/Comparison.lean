@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Irreducible
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible
 
 /-!
@@ -78,19 +79,15 @@ theorem largestLapEigenvalue_le_signlessLapEigenvalues [Nonempty V] :
     G.largestLapEigenvalue ≤ G.signlessLapEigenvalues ⟨0, Fintype.card_pos⟩ ∧
     (G.Connected → (G.largestLapEigenvalue = G.signlessLapEigenvalues ⟨0, Fintype.card_pos⟩ ↔
       G.IsBipartite)) := by
-  -- A nonzero eigenvector `u` of `L` for `ν₁`.
-  obtain ⟨b, hb⟩ := (G.isHermitian_lapMatrix ℝ).exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul
-  set u : V → ℝ := (b ⟨0, Fintype.card_pos⟩).ofLp
-  have hu0 : u ≠ 0 := fun h ↦ b.orthonormal.ne_zero _ (by ext i; simpa using congrFun h i)
+  obtain ⟨u, hu0, hu⟩ := G.exists_lapMatrix_mulVec_eq_largestLapEigenvalue_smul
   have hform : u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u) = G.largestLapEigenvalue * (u ⬝ᵥ u) := by
-    have hu := hb ⟨0, Fintype.card_pos⟩
-    simp only [RCLike.ofReal_real_eq_id, id] at hu
-    rw [hu, largestLapEigenvalue_def, lapEigenvalues_def, dotProduct_smul, smul_eq_mul]
+    rw [hu, dotProduct_smul, smul_eq_mul]
   have habs : |u| ⬝ᵥ |u| = u ⬝ᵥ u := sum_congr rfl fun x _ ↦ abs_mul_abs_self (u x)
-  have hpos : 0 < u ⬝ᵥ u := (sum_nonneg fun x _ ↦ mul_self_nonneg (u x)).lt_of_ne
-    (Ne.symm (dotProduct_self_eq_zero.not.2 hu0))
+  have hpos : 0 < u ⬝ᵥ u := dotProduct_self_pos_iff.2 hu0
   -- The chain `ν₁ uᵀu = uᵀLu ≤ |u|ᵀQ|u| ≤ q₁ uᵀu`.
-  have h₁ := G.dotProduct_mulVec_lapMatrix_le_signlessLapMatrix_abs u
+  have h₁ : u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u) ≤ |u| ⬝ᵥ (G.signlessLapMatrix ℝ *ᵥ |u|) :=
+    (le_abs_self _).trans ((G.lapMatrix ℝ).abs_dotProduct_mulVec_le_of_abs_le
+      (fun i j ↦ (G.abs_lapMatrix_apply i j).le) u u)
   have h₂ := G.dotProduct_mulVec_signlessLapMatrix_le |u|
   rw [habs] at h₂
   refine ⟨le_of_mul_le_mul_right (hform ▸ h₁.trans h₂) hpos,

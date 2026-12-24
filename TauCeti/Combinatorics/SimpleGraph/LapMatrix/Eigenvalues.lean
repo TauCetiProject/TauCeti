@@ -271,6 +271,15 @@ noncomputable def largestLapEigenvalue [Nonempty V] : ℝ :=
 theorem largestLapEigenvalue_def [Nonempty V] :
     G.largestLapEigenvalue = G.lapEigenvalues ⟨0, Fintype.card_pos⟩ := (rfl)
 
+/-- The largest Laplacian eigenvalue has a nonzero real eigenvector. -/
+theorem exists_lapMatrix_mulVec_eq_largestLapEigenvalue_smul [Nonempty V] :
+    ∃ u : V → ℝ, u ≠ 0 ∧ G.lapMatrix ℝ *ᵥ u = G.largestLapEigenvalue • u := by
+  obtain ⟨b, hb⟩ := (G.isHermitian_lapMatrix ℝ).exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul
+  let j : Fin (Fintype.card V) := ⟨0, Fintype.card_pos⟩
+  refine ⟨(b j).ofLp, fun h ↦ b.orthonormal.ne_zero j (by ext i; simpa using congrFun h i), ?_⟩
+  rw [largestLapEigenvalue_def, lapEigenvalues_def]
+  simpa only [RCLike.ofReal_real_eq_id, id] using hb j
+
 /-- Every Laplacian eigenvalue is at most the largest one. -/
 theorem lapEigenvalues_le_largestLapEigenvalue [Nonempty V] (i : Fin (Fintype.card V)) :
     G.lapEigenvalues i ≤ G.largestLapEigenvalue :=
