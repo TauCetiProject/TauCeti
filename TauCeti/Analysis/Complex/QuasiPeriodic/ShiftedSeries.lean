@@ -21,6 +21,8 @@ vector-valued modular forms written in a basis diagonalising the translation `τ
 This file proves the explicit estimates that turn a bound for the function along one horizontal
 line into bounds for its coefficients and for its truncation errors at greater heights:
 
+* `TauCeti.norm_mul_cexp`: the modulus of a term.
+* `TauCeti.hasSum_ite_le_exp`: the geometric sum of `exp(-ε(n + r))` over the integers `n ≥ N`.
 * `TauCeti.summable_norm_mul_exp_of_summable_mul_cexp`: a series with coefficients vanishing
   below some index that converges at one point converges absolutely at every height at least
   as large.
@@ -48,14 +50,15 @@ namespace TauCeti
 variable {a : ℤ → ℂ} {r : ℝ}
 
 /-- The modulus of a term of a shifted exponential series. -/
-private lemma norm_mul_cexp (n : ℤ) (z : ℂ) :
+theorem norm_mul_cexp (n : ℤ) (z : ℂ) :
     ‖a n * cexp (2 * π * I * (n + r) * z)‖ = ‖a n‖ * Real.exp (-(2 * π * (n + r) * z.im)) := by
   rw [norm_mul, Complex.norm_exp]
   congr 2
   simp [Complex.mul_re, Complex.mul_im]
 
-/-- The geometric sum of `exp(-ε(n + r))` over the integers `n ≥ N`. -/
-private lemma hasSum_ite_le_exp (N : ℤ) (r : ℝ) {ε : ℝ} (hε : 0 < ε) :
+/-- The geometric sum of `exp(-ε(n + r))` over the integers `n ≥ N` is
+`exp(-ε(N + r)) / (1 - exp(-ε))`. -/
+theorem hasSum_ite_le_exp (N : ℤ) (r : ℝ) {ε : ℝ} (hε : 0 < ε) :
     HasSum (fun n : ℤ ↦ if N ≤ n then Real.exp (-(ε * (n + r))) else 0)
       (Real.exp (-(ε * (N + r))) / (1 - Real.exp (-ε))) := by
   have hinj : Function.Injective fun m : ℕ ↦ N + (m : ℤ) := fun m₁ m₂ h ↦ by simpa using h
@@ -66,8 +69,9 @@ private lemma hasSum_ite_le_exp (N : ℤ) (r : ℝ) {ε : ℝ} (hε : 0 < ε) :
     · funext m
       simp only [Function.comp_apply, le_add_iff_nonneg_right, Nat.cast_nonneg, ↓reduceIte]
       rw [← Real.exp_natCast_mul, ← Real.exp_add]
+      congr 1
       push_cast
-      ring_nf
+      ring
     · rw [div_eq_mul_inv]
   · intro n hn
     rw [ite_eq_right]
@@ -93,7 +97,8 @@ theorem summable_norm_mul_exp_of_summable_mul_cexp {n₀ : ℤ} (ha : ∀ n < n�
         = ‖a n‖ * Real.exp (-(2 * π * (n + r) * τ.im)) *
             Real.exp (-(2 * π * (y - τ.im) * (n + r))) := by
           rw [mul_assoc ‖a n‖, ← Real.exp_add]
-          ring_nf
+          congr 2
+          ring
       _ ≤ C * Real.exp (-(2 * π * (y - τ.im) * (n + r))) := by gcongr
   · rw [ha n (not_le.mp hn)]
     simp
@@ -144,13 +149,11 @@ theorem norm_le_mul_exp_of_hasSum_mul_cexp {f : ℂ → ℂ} {y M c : ℝ}
       congr 2
       push_cast
       linear_combination (-(2 * π * (m + r) * y)) * I_sq
-    rw [hsum, norm_mul, Complex.norm_exp, ← norm_apply_add_intCast_eq hf t ⌈c - t⌉]
-    simp only [neg_re, mul_re, re_ofNat, ofReal_re, im_ofNat, ofReal_im, I_re, I_im]
-    norm_num
-    have hx := hM (t + ⌈c - t⌉)
+    have hgauge : (-(2 * π * I * r * t)).re = 0 := by simp
+    rw [hsum, norm_mul, Complex.norm_exp, hgauge, Real.exp_zero, one_mul,
+      ← norm_apply_add_intCast_eq hf t ⌈c - t⌉]
+    exact hM (t + ⌈c - t⌉)
       ⟨by linarith [Int.le_ceil (c - t)], by linarith [Int.ceil_lt_add_one (c - t)]⟩
-    push_cast at hx
-    exact hx
   calc ‖a n‖ = ‖b n‖ * Real.exp (2 * π * (n + r) * y) := by
         rw [hbn, mul_assoc ‖a n‖, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
     _ ≤ M * Real.exp (2 * π * (n + r) * y) := by gcongr
@@ -195,12 +198,13 @@ theorem norm_sub_sum_Ico_mul_cexp_le {n₀ N : ℤ} (ha : ∀ n < n₀, a n = 0)
             exact hM n hn
         _ = M * Real.exp (-(2 * π * (n + r) * (z.im - y))) := by
             rw [mul_assoc M, ← Real.exp_add]
-            ring_nf
+            congr 2
+            ring
         _ ≤ M * Real.exp (-(2 * π * (h - y) * (n + r))) :=
             mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by
               nlinarith [mul_nonneg (mul_nonneg hnr (sub_nonneg.2 hz)) Real.pi_pos.le])) hM₀
     · simp
-  · ring_nf
+  · rw [mul_right_comm (2 * π) (h - y)]
 
 /-- **Uniform convergence above the coefficient height.** Let the coefficients vanish below `n₀`
 and satisfy `‖aₙ‖ ≤ M exp(2π(n + r)y)`, and let the shifted exponential series sum to `F` on the
@@ -258,7 +262,8 @@ theorem norm_sum_mul_cexp_le (s : Finset ℤ) {y' U h₁ h₂ : ℝ} {z : ℂ} (
       = ‖a n‖ * Real.exp (-(2 * π * (n + r) * y')) *
           Real.exp (-(2 * π * (n + r) * (z.im - y'))) := by
         rw [mul_assoc ‖a n‖, ← Real.exp_add]
-        ring_nf
+        congr 2
+        ring
     _ ≤ U * max (Real.exp (-(2 * π * (n + r) * (h₁ - y'))))
           (Real.exp (-(2 * π * (n + r) * (h₂ - y')))) :=
         mul_le_mul hUn hmax (Real.exp_pos _).le hU₀
