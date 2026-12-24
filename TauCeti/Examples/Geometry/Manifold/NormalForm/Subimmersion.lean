@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.NormalForm.Subimmersion
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import TauCeti.Examples.Analysis.Normed.Operator.GeneralizedInverse.Characterization
+import TauCeti.Geometry.Manifold.Immersion.Basic
 import TauCeti.Geometry.Manifold.NormalForm.Theorem
 import TauCeti.Geometry.Manifold.Submersion.Basic
 
@@ -111,20 +112,13 @@ private theorem exists_ne_mk_mem {p : ℝ × ℝ} {U : Set (ℝ × ℝ)} (hU : U
 /-- `(x, y) ↦ (x, 0)` is not an immersion at any point: it is not injective near any point. -/
 theorem not_isImmersionAt_firstAxis (p : ℝ × ℝ) :
     ¬ IsImmersionAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) n firstAxis p := fun h ↦ by
-  obtain ⟨t, ht, htU⟩ := exists_ne_mk_mem (h.domChart.open_source.mem_nhds h.mem_domChart_source)
-  let φ := h.domChart.extend 𝓘(ℝ, ℝ × ℝ)
-  -- In the charts, `f` reads as `u ↦ L (u, 0)` with `L` injective.
-  have hread (q : ℝ × ℝ) (hq : q ∈ φ.source) :
-      h.codChart.extend 𝓘(ℝ, ℝ × ℝ) (firstAxis q) = h.equiv (φ q, 0) := by
-    simpa only [Function.comp_apply, φ, PartialEquiv.left_inv _ hq] using
-      h.writtenInCharts (φ.map_source hq)
-  have hp : p ∈ φ.source := by
-    rw [h.domChart.extend_source]
-    exact h.mem_domChart_source
-  have hq : (p.1, t) ∈ φ.source := by rwa [h.domChart.extend_source]
-  have heq : h.equiv (φ (p.1, t), 0) = h.equiv (φ p, 0) := by
+  -- In charts, an immersion reads as an injective linear map `L`.
+  obtain ⟨c, -, -, -, φ, L, -, -, hp, hL, -, hread⟩ :=
+    h.exists_chart_eq_linearMap firstAxis.continuous isOpen_univ (mem_univ _)
+  obtain ⟨t, ht, hq⟩ := exists_ne_mk_mem (φ.open_source.mem_nhds hp)
+  have heq : L (φ (p.1, t)) = L (φ p) := by
     rw [← hread _ hq, ← hread _ hp, firstAxis_apply, firstAxis_apply]
-  exact ht (congrArg Prod.snd (φ.injOn hq hp (congrArg Prod.fst (h.equiv.injective heq))))
+  exact ht (congrArg Prod.snd (φ.injOn hq hp (hL heq)))
 
 /-- `(x, y) ↦ (x, 0)` is not a submersion at any point: it is not open near any point. -/
 theorem not_isSubmersionAt_firstAxis (p : ℝ × ℝ) :
