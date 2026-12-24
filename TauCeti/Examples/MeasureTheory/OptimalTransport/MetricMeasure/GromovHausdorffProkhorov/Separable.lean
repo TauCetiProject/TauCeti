@@ -63,9 +63,8 @@ example (n : ℕ) :
     exact ⟨|(i : ℚ) / n - j / n|, by simp [Subtype.dist_eq, Real.dist_eq]⟩
   · have hcard : Fintype.card (range (unitInterval.closedGridPoint n)) = n + 1 := by
       simp [card_range_of_injective (unitInterval.closedGridPoint_injective n)]
-    rw [Measure.coe_toProbabilityMeasure, measureReal_def, uniformOn_univ, hcard,
-      Measure.count_singleton, ENNReal.toReal_div, ENNReal.toReal_natCast]
-    simp
+    rw [Measure.coe_toProbabilityMeasure]
+    simpa [hcard] using Finset.uniformOn_univ_real_finset {x}
 
 /-- These spaces converge to `[0, 1]` with Lebesgue measure. -/
 example :

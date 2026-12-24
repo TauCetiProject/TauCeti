@@ -28,9 +28,8 @@ theorem exists_rat_weights_of_sum_eq_one {α K : Type*} [Fintype α] [Field K] [
     [IsStrictOrderedRing K] [Archimedean K] {c : α → K} (hc : ∀ x, 0 ≤ c x) (hc1 : ∑ x, c x = 1)
     {ε : K} (hε : 0 < ε) :
     ∃ w : α → ℚ, (∀ x, 0 < w x) ∧ ∑ x, w x = 1 ∧ ∀ x, (1 - ε) * c x ≤ w x := by
-  have : Nonempty α := by
-    by_contra h
-    simp [not_nonempty_iff.1 h] at hc1
+  have : Nonempty α :=
+    Finset.univ_nonempty_iff.1 (Finset.nonempty_of_sum_ne_zero (hc1.trans_ne one_ne_zero))
   -- Increase each weight to a rational number, by less than `ε / card α`, and normalize.
   have hδ : 0 < ε / Fintype.card α := by positivity
   choose q hq hq' using fun x ↦ exists_rat_btwn (lt_add_of_pos_right (c x) hδ)
