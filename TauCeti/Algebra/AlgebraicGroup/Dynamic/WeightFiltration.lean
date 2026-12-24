@@ -44,6 +44,8 @@ consequences.
 * `U(l)` fixes the vectors of highest weight. If `v` has weight `n` and no weight of `V` is above
   `n`, then `g v = v` for `g` in `U(l)`
   (`BialgHom.lTensor_coact_eq_tmul_map_one_of_forall_cocharacterWeightSpace_eq_bot`).
+* Over a field, `U(l)` fixes the vectors of its stable lines: compare the components of lowest
+  weight in `g v = χ(g) v` (`BialgHom.lTensor_coact_eq_tmul_map_one_of_eq_tmul`).
 
 The results apply to linear maps `q` out of `H` that vanish on the defining ideal of `P(l)`
 or of `U(l)`. These include the maps restricting functions to any of their subgroups.
@@ -209,5 +211,45 @@ theorem lTensor_coact_eq_tmul_map_one_of_forall_cocharacterWeightSpace_eq_bot
     have h₀ : l.cocharacterWeightProj V m = 0 := by
       rw [← LinearMap.range_eq_bot, range_cocharacterWeightProj, htop m hmn]
     simp [h₀]
+
+/-- **The dynamic unipotent subgroup fixes the vectors of its stable lines.** Let `v` be a vector of
+a representation over a field, with coaction `∑ v₀ ⊗ v₁`, and let `q` be a linear map vanishing on
+the defining ideal of the dynamic unipotent subgroup `U(l)`, such as the restriction of functions to
+a subgroup of `U(l)`. If `∑ v₀ ⊗ q(v₁) = v ⊗ d` for some `d`, then `∑ v₀ ⊗ q(v₁) = v ⊗ q(1)`.
+
+This fails over a ring with nilpotent elements: over `k[ε]`, the matrix `[[1, x], [0, 1]]` sends
+`(1, ε)` to `(1 + ε x) (1, ε)`. -/
+theorem lTensor_coact_eq_tmul_map_one_of_eq_tmul {k H V N : Type*} [Field k] [CommRing H]
+    [HopfAlgebra k H] [AddCommGroup V] [Module k V] [Comodule k H V] [AddCommMonoid N] [Module k N]
+    (l : H →ₐc[k] LaurentPolynomial k) {q : H →ₗ[k] N}
+    (hq : ∀ h ∈ l.unipotentDefiningHopfIdeal, q h = 0) {v : V} {d : N}
+    (hd : q.lTensor V (Comodule.coact v) = v ⊗ₜ[k] d) :
+    q.lTensor V (Comodule.coact v) = v ⊗ₜ[k] q 1 := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  -- Let `n` be the lowest weight at which `v` has a nonzero component.
+  obtain ⟨s, hs⟩ := (l.eventually_sum_cocharacterWeightProj v).exists
+  have hsupp (m : ℤ) (hm : l.cocharacterWeightProj V m v ≠ 0) : m ∈ s := by
+    by_contra hms
+    refine hm ?_
+    rw [← hs, map_sum]
+    exact Finset.sum_eq_zero fun a ha ↦
+      l.cocharacterWeightProj_cocharacterWeightProj_of_ne (ne_of_mem_of_not_mem ha hms).symm v
+  obtain ⟨m, hm⟩ : ∃ m, l.cocharacterWeightProj V m v ≠ 0 := by
+    by_contra! h
+    exact hv (by rw [← hs]; exact Finset.sum_eq_zero fun a _ ↦ h a)
+  obtain ⟨b, hb⟩ := s.bddBelow
+  obtain ⟨n, hn, hmin⟩ := Int.exists_least_of_bdd
+    (P := fun m ↦ l.cocharacterWeightProj V m v ≠ 0) ⟨b, fun m hm ↦ hb (hsupp m hm)⟩ ⟨m, hm⟩
+  -- `U(l)` raises weights, so it fixes the component of weight `n`; compare with `v ⊗ d`.
+  have h := l.map_cocharacterWeightProj_coact_of_mem_weightFiltration
+    (fun h hh ↦ hq h (parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal l hh))
+    (l.mem_weightFiltration_iff.mpr fun m hm ↦ by_contra fun h ↦ (hmin m h).not_gt hm)
+  rw [l.lTensor_comp_conjugationCoeff_zero_coact hq, ← LinearMap.rTensor_comp_lTensor,
+    LinearMap.comp_apply, hd, LinearMap.rTensor_tmul] at h
+  obtain ⟨φ, hφ⟩ := Module.Projective.exists_dual_eq_one k hn
+  have hdq : d = q 1 := by
+    simpa [hφ] using congrArg (TensorProduct.lid k N ∘ φ.rTensor N) h
+  rw [hd, hdq]
 
 end BialgHom
