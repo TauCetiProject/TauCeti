@@ -24,7 +24,8 @@ uses Čech descent along the acyclic cover of `b`, whose image has the cohomolog
 `b` by the v-descent statement.
 
 * `TauCeti.PadicTest.perfectTilt`: the tilt functor into perfect algebras.
-* `TauCeti.PadicTest.isTiltAcyclic_iff_perfect`: acyclicity as a comparison for perfect algebras.
+* `TauCeti.PadicTest.isTiltAcyclic_iff_isExtComparisonBijective_perfectTilt`: acyclicity as the
+  comparison along `perfectTilt` for perfect algebras.
 * `TauCeti.PadicTest.isTiltAcyclic_almostCoeff`: acyclicity of almost coefficients.
 
 ## References
@@ -67,7 +68,7 @@ variable [HasExt.{t} (CommAlgCat.{u} (PreTilt R p) ⥤ AddCommGrpCat.{u})]
 omit [Perfectoid.IsIntegralPerfectoid p R] in
 /-- Acyclicity of a perfect algebra `A` in the tilts of tests is the bijectivity of the comparison
 for perfect algebras: both comparisons are computed with the same points in tests. -/
-theorem isTiltAcyclic_iff_perfect
+theorem isTiltAcyclic_iff_isExtComparisonBijective_perfectTilt
     [HasExt.{s} (PerfectAlgCat p (PreTilt R p) ⥤ AddCommGrpCat.{u})]
     (F : CommAlgCat.{u} B ⥤ AddCommGrpCat.{u}) (A : P) :
     IsTiltAcyclic.{u, t, t'} F A.obj ↔
@@ -128,7 +129,7 @@ theorem isTiltAcyclic_almostCoeff (N : ModuleCat.{u} B)
   let AA : P := ⟨A, CommAlgCat.isPerfectFpAlgebra_iff.2
     ⟨inferInstance, natCast_eq_zero_of_algebra (CharP.cast_eq_zero B p) _⟩⟩
   -- `ObjectProperty.ι _ ⋙ F₀` is `F[N]` by definition
-  apply (isTiltAcyclic_iff_perfect F₀ AA).2
+  apply (isTiltAcyclic_iff_isExtComparisonBijective_perfectTilt F₀ AA).2
   let _ (m : ℕ) : HasColimitsOfShape (WidePushoutShape (Fin (m + 1))) P :=
     PerfectAlgCat.hasColimitsOfShape _
   have hAll (r : ℕ) (C : P) : BijectiveUpTo (fun n ↦ (extComparison φ (𝟙 (φ ⋙ F[N]))
@@ -149,7 +150,7 @@ theorem isTiltAcyclic_almostCoeff (N : ModuleCat.{u} B)
         (fun c f ↦ by
           obtain ⟨g, hg⟩ := hcover c (⟨CommAlgCat.ofHom f⟩ : C ⟶ φ.obj c)
           exact ⟨g.hom.hom, congrArg (fun g : C ⟶ φ.obj c ↦ g.hom.hom) hg⟩)
-      have hcmp' := (isTiltAcyclic_iff_perfect F₀ DD).1 hacyc
+      have hcmp' := (isTiltAcyclic_iff_isExtComparisonBijective_perfectTilt F₀ DD).1 hacyc
       exact bijectiveUpTo_extComparison_coyoneda_of_isCoverFor φ F[N] z hU hcover
         (forall_bijective_iff_forall_bijectiveUpTo.mp hcmp'.bijective (r + 1))
         (fun m ↦ ih (widePushout C (fun _ : Fin (m + 1) ↦ DD) (fun _ ↦ z)))

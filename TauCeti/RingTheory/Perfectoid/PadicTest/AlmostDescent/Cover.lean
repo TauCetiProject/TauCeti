@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Basic
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Covering
-public import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Coefficients
+public import TauCeti.Algebra.Category.CommAlgCat.TensorModule
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.Corepresentable
 /-!

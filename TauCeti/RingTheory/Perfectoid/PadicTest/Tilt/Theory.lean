@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.PadicTest.AlmostDescent.Acyclic
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.ZariskiDescent
+public import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Support
 
 /-!
 # The tilted coefficient theory

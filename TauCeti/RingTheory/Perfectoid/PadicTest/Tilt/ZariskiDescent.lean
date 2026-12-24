@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Support
+public import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Coefficients
+public import TauCeti.RingTheory.Perfectoid.PadicTest.NearZeros
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.PartitionDescent
 
 /-!

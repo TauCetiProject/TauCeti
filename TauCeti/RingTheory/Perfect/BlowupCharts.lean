@@ -281,12 +281,8 @@ theorem exists_perfect_blowup_charts (hp : (p : S) = 0) [PerfectRing S p] (B : P
   obtain ⟨B₁, E₁, lift₁, -, rel₁, root₁⟩ := exists_perfection_quotient hp _ (C f - C g * X)
   obtain ⟨B₂, E₂, lift₂, -, rel₂, root₂⟩ := exists_perfection_quotient hp _ (C g - C f * X)
   obtain ⟨B₀, E₀, -, ker₀, rel₀, root₀⟩ := exists_perfection_quotient hp _ (C f - C g * X).toLaurent
-  -- The algebra maps below are `E₀` composed with hand-built wrappers of `toLaurent` and of
-  -- `invert ∘ toLaurent`; applying `AlgHom.comp` to such a wrapper unfolds by definition to
-  -- applying `E₀` to the image, which is how `rel₀`, the `show` and `AlgHom.congr_fun` match.
-  obtain ⟨j₁, hj₁'⟩ := lift₁ (E₀.comp { toRingHom := toLaurent, commutes' := by simp }) rel₀
-  obtain ⟨j₂, hj₂'⟩ := lift₂
-    (E₀.comp { toRingHom := invert.toRingHom.comp toLaurent, commutes' := by simp })
+  obtain ⟨j₁, hj₁'⟩ := lift₁ (E₀.comp (toLaurentAlg.restrictScalars S)) rel₀
+  obtain ⟨j₂, hj₂'⟩ := lift₂ (E₀.comp ((invert.toAlgHom.comp toLaurentAlg).restrictScalars S))
     (show E₀ (invert (C g - C f * X).toLaurent) = 0 by
       simp [invert_toLaurent_C_sub_C_mul_X, rel₀, -map_sub])
   have hj₁ : ∀ P : B.obj[X], j₁ (E₁ P) = E₀ P.toLaurent := AlgHom.congr_fun hj₁'

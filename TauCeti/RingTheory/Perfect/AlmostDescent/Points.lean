@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.CommAlgCat.Perfect.RestrictScalars
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange.Relative.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Elements
-import TauCeti.Algebra.Homology.Ext.EquivFor
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.Adjunction
 import TauCeti.CategoryTheory.Subfunctor.Image
 import TauCeti.CategoryTheory.Limits.Shapes.IsTerminal
@@ -127,17 +126,11 @@ theorem subsingleton_ext_relativeFreeOfHom_of_over
     hI.corepresentableByConstPUnit.toIso
   let V' := V.whiskerLeft ψ
   -- the relative functor of `i` is the restriction along `ψ` of the cokernel `W`
-  have h₁ := (subsingleton_ext_cokernel_congr (range_coyoneda_map_eq_preimage y hI i kI.hom) n).mp h
-  let kQ : cokernel (Functor.whiskerRight (V'.preimage kI.hom).ι AddCommGrpCat.free) ≅
-      cokernel (Functor.whiskerRight V'.ι AddCommGrpCat.free) :=
-    cokernel.mapIso _ _
-      (Functor.isoWhiskerRight (asIso (V'.fromPreimage kI.hom)) AddCommGrpCat.free)
-      (Functor.isoWhiskerRight kI AddCommGrpCat.free) (by
-        simp only [Functor.isoWhiskerRight_hom, asIso_hom, ← Functor.whiskerRight_comp,
-          V'.fromPreimage_ι])
-  let iW := V.whiskerLeftCokernelFreeIso ψ ≪≫ kQ.symm
+  let iW := V.whiskerLeftCokernelFreeIso ψ ≪≫
+    (Subfunctor.relativeFreeIso (Subfunctor.range (coyoneda.map i.op)) V' kI
+      (range_coyoneda_map_eq_preimage y hI i kI.hom)).symm
   have h₂ : Subsingleton (Ext.{t'} (ψ ⋙ W) (ψ ⋙ (Elements.π X ⋙ G)) n) :=
-    ⟨fun a b ↦ (extAddEquivOfIso iW (Iso.refl _) n).injective (h₁.elim _ _)⟩
+    ⟨fun a b ↦ (extAddEquivOfIso iW (Iso.refl _) n).injective (h.elim _ _)⟩
   -- the equivalence `e` moves the `Ext` groups to the category of elements of `X`
   let := HasExt.standard (X.Elements ⥤ AddCommGrpCat.{u})
   let adj := e.symm.toAdjunction
