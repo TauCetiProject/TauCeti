@@ -76,8 +76,10 @@ theorem exists_mem_weightedLattice [Finite ι] (S : Type*) [Semiring S] [Module 
   obtain ⟨a, ha⟩ := exists_forall_mem_lattice S x
   obtain ⟨b, hb⟩ := Finite.bddBelow_range w
   refine ⟨(a : Γ) + b, (mem_weightedLattice_iff_forall_mem_lattice ..).mpr fun i ↦ ?_⟩
-  exact lattice_antitone (Int.ceil_le.mpr (sub_le_iff_le_add.mpr
-    (add_le_add_right (hb (Set.mem_range_self i)) _))) (ha i)
+  apply lattice_antitone _ (ha i)
+  apply Int.ceil_le.mpr
+  rw [sub_le_iff_le_add, add_le_add_iff_left]
+  exact hb (Set.mem_range_self i)
 
 /-- A bijection on each filtration step with a fixed offset is globally bijective
 when the index type is finite. -/
@@ -117,8 +119,8 @@ theorem _root_.Equiv.Perm.bijOn_weightedLattice_of_coeff
     intro k
     have bound : ((k + e i : ℤ) : Γ) + w (σ i) < c + d ↔ (k : Γ) + w i < c := by
       push_cast
-      have shift : (k : Γ) + e i + w (σ i) = (k : Γ) + w i + d :=
-        (add_assoc _ _ _).trans ((congrArg ((k : Γ) + ·) (hw i)).trans (add_assoc _ _ _).symm)
+      have shift : (k : Γ) + e i + w (σ i) = (k : Γ) + w i + d := by
+        rw [add_assoc, hw i, ← add_assoc]
       rw [shift, add_lt_add_iff_right]
     rw [Equiv.coe_addRight, bound, hu]
   exact U.bijOn he
@@ -142,8 +144,9 @@ theorem isCompleteFiltration_weightedLattice {A : Type*} [Ring A] [Module A V]
     rw [nsmul_eq_mul, sub_lt_iff_lt_add'] at hn
     refine TauCeti.IsCompleteFiltration.of_eq_bot ?_ (N := n) (ite_eq_left hn)
     intro a b hab
-    have h : c + a * d ≤ c + b * d :=
-      by simpa only [nsmul_eq_mul] using add_le_add_right (nsmul_le_nsmul_left hd.le hab) c
+    have h : c + a * d ≤ c + b * d := by
+      rw [add_le_add_iff_left, ← nsmul_eq_mul, ← nsmul_eq_mul]
+      exact nsmul_le_nsmul_left hd.le hab
     by_cases ha : (k : Γ) + w i < c + a * d
     · simp [L, ha, ha.trans_le h]
     · simp [L, ha]

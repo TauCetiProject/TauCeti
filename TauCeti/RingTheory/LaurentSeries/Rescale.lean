@@ -262,6 +262,9 @@ theorem zpowersRescaleAction_smul (q : Rˣ) (a : Multiplicative ℤ) (f : R⸨X�
       MulSemiringAction.toRingEquiv_algEquiv] using h.symm
   rw [hpow, AlgEquiv.coe_toRingEquiv]
 
+theorem rescale_inv_rescale (q : Rˣ) (f : R⸨X⸩) : rescale q⁻¹ (rescale q f) = f := by
+  rw [map_inv, AlgEquiv.aut_inv, AlgEquiv.symm_apply_apply]
+
 end TauCeti.LaurentSeries
 
 namespace Equiv.Perm
@@ -301,7 +304,7 @@ theorem monomialRescaleEquiv_apply (σ : Equiv.Perm ι) (e : ι → ℤ) (a q : 
   obtain ⟨x, rfl⟩ := (monomialRescaleEquiv σ e a q).surjective y
   have hc : single (-e i) (↑(a i)⁻¹ : R) * single (e i) (↑(a i) : R) = 1 := by
     rw [single_mul_single, neg_add_cancel, Units.inv_mul, single_zero_one]
-  rw [LinearEquiv.symm_apply_apply, monomialRescaleEquiv_apply_apply, ← mul_assoc, hc,
-    one_mul, map_inv, AlgEquiv.aut_inv, AlgEquiv.symm_apply_apply]
+  simp only [LinearEquiv.symm_apply_apply, monomialRescaleEquiv_apply_apply, ← mul_assoc,
+    hc, one_mul, rescale_inv_rescale]
 
 end Equiv.Perm
