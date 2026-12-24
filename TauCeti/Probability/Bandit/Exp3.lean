@@ -415,7 +415,7 @@ theorem Policy.SamplesFrom.lintegral_envLaw [Fintype ι] (hπ : π.SamplesFrom p
     rw [lintegral_fintype]
     simp_rw [hπ.2 n ω, mul_comm]
 
-variable [DecidableEq ι] [Finite ι]
+variable [DecidableEq ι]
 
 /-- **Importance weighting.** For a policy sampling from `p` with `p t ω a > 0`, a nonnegative
 function `φ` of the reward of round `t`, on the event that round `t` plays the arm `a` and divided
@@ -424,28 +424,42 @@ theorem Policy.SamplesFrom.lintegral_ite_arm_mul (hπ : π.SamplesFrom p) {t : �
     (hp : ∀ ω, 0 < p t ω a) {φ : ℝ → ℝ≥0∞} (hφ : Measurable φ) :
     ∫⁻ ω, (if (ω t).1 = a then ENNReal.ofReal (p t ω a)⁻¹ * φ (ω t).2 else 0) ∂envLaw ρ π =
       ∫⁻ x, φ x ∂ρ t a := by
-  have := Fintype.ofFinite ι
+  -- For an arm law `μ` charging `a`, the arm average of the weighted reward integral is the
+  -- reward integral at `a`.
+  have hstep (μ : Measure ι) [IsFiniteMeasure μ] (hμ : μ {a} ≠ 0) :
+      ∫⁻ b, ∫⁻ x, (if b = a then (μ {a})⁻¹ * φ x else 0) ∂ρ t b ∂μ = ∫⁻ x, φ x ∂ρ t a := by
+    have h : (fun b ↦ ∫⁻ x, (if b = a then (μ {a})⁻¹ * φ x else 0) ∂ρ t b) =
+        Set.indicator {a} fun _ ↦ (μ {a})⁻¹ * ∫⁻ x, φ x ∂ρ t a := by
+      ext b
+      by_cases hb : b = a
+      · subst hb
+        simp [lintegral_const_mul _ hφ]
+      · simp [hb]
+    rw [h, lintegral_indicator_const (measurableSet_singleton a), mul_right_comm,
+      ENNReal.inv_mul_cancel hμ (measure_ne_top μ _), one_mul]
   have hinv (ω : ℕ → ι × ℝ) : ENNReal.ofReal (p t ω a)⁻¹ = (ENNReal.ofReal (p t ω a))⁻¹ :=
     ENNReal.ofReal_inv_of_pos (hp ω)
-  have hf : Measurable (Function.uncurry fun (ω : ℕ → ι × ℝ) (q : ι × ℝ) ↦
-      if q.1 = a then (ENNReal.ofReal (p t ω a))⁻¹ * φ q.2 else 0) :=
-    Measurable.ite (measurable_snd.fst (measurableSet_singleton a))
-      (((hπ.measurable_ofReal t a).inv.comp measurable_fst).mul (hφ.comp measurable_snd.snd))
-      measurable_const
   simp_rw [hinv]
-  rw [hπ.lintegral_envLaw ρ t hf fun q ω ω' h ↦ by
-    simp only [show ENNReal.ofReal (p t ω a) = ENNReal.ofReal (p t ω' a) from
-      hπ.dependsOn_ofReal t a h]]
-  have hconst (ω : ℕ → ι × ℝ) :
-      ∑ b, ENNReal.ofReal (p t ω b) *
-        ∫⁻ x, (if b = a then (ENNReal.ofReal (p t ω a))⁻¹ * φ x else 0) ∂ρ t b =
-      ∫⁻ x, φ x ∂ρ t a := by
-    rw [sum_eq_single_of_mem a (mem_univ a) fun b _ hb ↦ by simp [hb]]
-    simp only [↓reduceIte]
-    rw [lintegral_const_mul _ hφ, ← mul_assoc,
-      ENNReal.mul_inv_cancel (ENNReal.ofReal_pos.2 (hp ω)).ne' ENNReal.ofReal_ne_top, one_mul]
-  simp_rw [hconst]
-  rw [lintegral_const, measure_univ, mul_one]
+  cases t with
+  | zero =>
+    obtain ⟨ω₀⟩ := nonempty_of_isProbabilityMeasure (envLaw ρ π)
+    simp_rw [← hπ.1 _ a]
+    exact (lintegral_envLaw_zero ρ π
+      (f := fun q ↦ if q.1 = a then (π.first {a})⁻¹ * φ q.2 else 0)
+      (Measurable.ite (measurable_fst (measurableSet_singleton a))
+        (measurable_const.mul (hφ.comp measurable_snd)) measurable_const)).trans
+      (hstep π.first (by rw [hπ.1 ω₀ a]; exact (ENNReal.ofReal_pos.2 (hp ω₀)).ne'))
+  | succ n =>
+    simp_rw [← hπ.2 n _ a]
+    refine (lintegral_envLaw_succ ρ π n
+      (f := fun h q ↦ if q.1 = a then (π.next n h {a})⁻¹ * φ q.2 else 0)
+      (Measurable.ite (measurable_snd.fst (measurableSet_singleton a))
+        ((((π.next n).measurable_coe (measurableSet_singleton a)).comp measurable_fst).inv.mul
+          (hφ.comp measurable_snd.snd)) measurable_const)).trans ?_
+    refine (lintegral_congr fun ω ↦ hstep _ ?_).trans ?_
+    · rw [hπ.2 n ω a]
+      exact (ENNReal.ofReal_pos.2 (hp ω)).ne'
+    · rw [lintegral_const, measure_univ, mul_one]
 
 /-- The importance weight of the arm `a` in round `t` for the sampling probabilities `p`: the
 inverse of the probability of `a` on the event that round `t` plays `a`, and `0` otherwise. -/
@@ -453,7 +467,6 @@ private def importanceWeight (p : ℕ → (ℕ → ι × ℝ) → ι → ℝ) (t
     (ω : ℕ → ι × ℝ) : ℝ≥0∞ :=
   if (ω t).1 = a then ENNReal.ofReal (p t ω a)⁻¹ else 0
 
-omit [Finite ι] in
 private theorem Policy.SamplesFrom.measurable_importanceWeight (hπ : π.SamplesFrom p) {t : ℕ}
     {a : ι} (hp : ∀ ω, 0 < p t ω a) : Measurable (importanceWeight p t a) := by
   have h : importanceWeight p t a =
@@ -475,7 +488,7 @@ private theorem Policy.SamplesFrom.map_withDensity_envLaw (hπ : π.SamplesFrom 
     ← hπ.lintegral_ite_arm_mul ρ hp hφ]
   simp only [importanceWeight, Pi.mul_apply, ite_zero_mul]
 
-omit [MeasurableSpace ι] [MeasurableSingletonClass ι] [Finite ι] in
+omit [MeasurableSpace ι] [MeasurableSingletonClass ι] in
 private theorem toReal_importanceWeight_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {t : ℕ} {a : ι} (hp : ∀ ω, 0 < p t ω a) (f : ℝ → E) (ω : ℕ → ι × ℝ) :
     (importanceWeight p t a ω).toReal • f (ω t).2 =
@@ -537,7 +550,6 @@ theorem Policy.SamplesFrom.integral_importanceWeightedEstimate (hπ : π.Samples
     integral_sub (integrable_const 1) hρ]
   simp
 
-omit [Finite ι] in
 /-- For a policy sampling from `p` with positive probabilities in round `t`, the expectation of the
 sum over the arms of `1` minus their importance-weighted estimates in round `t` is
 `∑ a, (1 - ∫ x, x ∂ρ t a)`. For rewards in `[0, 1]` it is at most the number of arms. -/
