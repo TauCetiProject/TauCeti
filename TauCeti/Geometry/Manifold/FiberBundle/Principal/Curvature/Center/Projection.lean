@@ -90,6 +90,8 @@ form `A`, a tensorial two-form with central values.
 * `TauCeti.PrincipalBundle.coe_adCenterProjection_adCurvature`: `F^𝔷_A = d(p_𝔷 ∘ A)`.
 * `TauCeti.PrincipalBundle.adCenterProjection_adCurvature_add`:
   `F^𝔷_(A + a) = F^𝔷_A + d^𝔷 a_𝔷`.
+* `TauCeti.PrincipalBundle.adCenterProjection_adCurvature_eq_self_iff`: `F^𝔷_A = F_A` exactly when
+  the curvature brackets to zero with `𝔨`.
 * `TauCeti.PrincipalBundle.apply_gaugeCurvature_eq_zero_of_adCurvature_eq_baseFormSMul`: a
   curvature `F_A = (π^* c) ξ`, for a section `ξ` with central values, brackets to zero with `𝔨`.
 * `TauCeti.PrincipalBundle.adCenterProjection_adCurvature_mpullback_gaugeMap`:
@@ -381,6 +383,14 @@ theorem adCenterProjection_adCurvature_eq_add (hA : IsConnectionForm A)
       coe_adCenterProjection_adCurvature, coe_adCenterProjection_adCurvature, ← map_add, ← map_add,
       add_sub_cancel]
 
+/-- **A curvature equal to its central part**: `F^𝔷_A = F_A` if and only if the curvature of `A`
+takes central values, `[F_A(v, w), z] = 0` for all `z`. -/
+theorem adCenterProjection_adCurvature_eq_self_iff (hA : IsConnectionForm A) :
+    adCenterProjection G P IB IG 2 (adCurvature hβ hA) = adCurvature hβ hA ↔
+      ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0 := by
+  rw [adCenterProjection_eq_self_iff, coe_adCurvature]
+  exact forall₂_congr fun _ _ ↦ Lie.mem_center_iff_of_eq_lie hβ
+
 /-- **A curvature `(π^* c) ξ` with `ξ` central has central values.** If the curvature of `A` is
 `F_A = (π^* c) ξ` for a real two-form `c` on the base and a section `ξ` of `ad P` with central
 values, then `[F_A(v, w), z] = 0` for all `z`. -/
@@ -388,12 +398,9 @@ theorem apply_gaugeCurvature_eq_zero_of_adCurvature_eq_baseFormSMul (hA : IsConn
     {c : SmoothForm IB B ℝ 2} {ξ : adTensorialForms G P IB IG 0}
     (hξ : adCenterProjection G P IB IG 0 ξ = ξ) (h : adCurvature hβ hA = baseFormSMul c ξ)
     (x : ManifoldTotalSpace G P) (v : Fin 2 → TangentSpace (IB.prod IG) x) (z : EG) :
-    β ((gaugeCurvature β A).val x v) z = 0 := by
-  have hF : adCenterProjection G P IB IG 2 (adCurvature hβ hA) = adCurvature hβ hA := by
-    rw [h, adCenterProjection_baseFormSMul, hξ]
-  have hx := adCenterProjection_eq_self_iff.1 hF x v
-  rw [coe_adCurvature] at hx
-  exact (Lie.mem_center_iff_of_eq_lie hβ).1 hx z
+    β ((gaugeCurvature β A).val x v) z = 0 :=
+  (adCenterProjection_adCurvature_eq_self_iff hβ hA).1
+    (by rw [h, adCenterProjection_baseFormSMul, hξ]) x v z
 
 /-- **The central curvature under gauge transformations**: `F^𝔷_(Φ_u^* A) = Φ_u^* F^𝔷_A`. -/
 theorem adCenterProjection_adCurvature_mpullback_gaugeMap (hA : IsConnectionForm A)
