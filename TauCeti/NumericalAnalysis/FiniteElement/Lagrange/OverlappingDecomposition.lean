@@ -6,11 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.NodalProduct
-import Mathlib.Algebra.Order.Chebyshev
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
-import TauCeti.Analysis.Convex.Combination
-import TauCeti.Analysis.Convex.Measure
-import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.NumericalAnalysis.FiniteElement.CellwiseEnergy
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.BoundaryValues
 
 /-!
@@ -32,10 +28,12 @@ This file proves the properties of this splitting that involve only the fine mes
   mesh with `h_K ≤ σ ρ_K`, every `u ∈ V_h` is a sum of functions `u_j ∈ V_j` with
   `∑_j ‖∇u_j‖² ≤ C N (‖∇u‖² + L² ‖u‖²)`
   (`TauCeti.SimplicialMesh.exists_sum_eq_and_sum_norm_gradient_sq_le`). The functions `u_j` are the
-  nodal interpolants of `θ_j u`, and `C` depends only on the dimension, the degree and `σ`. When
-  neighbouring subdomains overlap by a width `δ`, one can take `L` proportional to `1/δ`.
-* Conversely `‖∇ ∑_j u_j‖² ≤ N ∑_j ‖∇u_j‖²` for all `u_j ∈ V_j`
-  (`TauCeti.SimplicialMesh.norm_gradient_sum_sq_le`).
+  nodal interpolants of `θ_j u`, so that only the values of `θ_j` at the nodes inside `Ω` matter,
+  and `C` depends only on the dimension, the degree and `σ`. When neighbouring subdomains overlap by
+  a width `δ`, one can take `L` proportional to `1/δ`.
+
+Conversely `‖∇ ∑_j u_j‖² ≤ N ∑_j ‖∇u_j‖²` for all `u_j ∈ V_j`, by the general estimate
+`TauCeti.SimplicialMesh.norm_gradient_sum_sq_le` for functions on the mesh.
 
 In the abstract theory of additive Schwarz preconditioners the last two estimates bound the
 spectrum of the preconditioned operator from below and from above. For the two-level method the
@@ -103,27 +101,33 @@ theorem localLagrangeSubmoduleW1p0_univ :
   ext u
   simp
 
-/-- The Sobolev version of a Lagrange function lies in the local space of `S` if and only if the
-function vanishes on the closed cells outside `S`. -/
-theorem mk_lagrangeEquivW1p_mem_localLagrangeSubmoduleW1p0_iff {S : Set (Fin M.numCells)}
-    {v : M.lagrangeSpace k} (hv : (M.lagrangeEquivW1p k p v : W1p volume M.domainOpens p) ∈
-      w1p0Submodule volume M.domainOpens p) :
-    (⟨M.lagrangeEquivW1p k p v, hv⟩ : W1p0 volume M.domainOpens p) ∈
-        M.localLagrangeSubmoduleW1p0 k p S ↔
-      ∀ i ∉ S, EqOn v.val 0 (M.cell i).closedInterior := by
-  simp
+/-- The local spaces are finite-dimensional. -/
+instance finiteDimensional_localLagrangeSubmoduleW1p0 (S : Set (Fin M.numCells)) :
+    FiniteDimensional ℝ (M.localLagrangeSubmoduleW1p0 k p S) :=
+  Submodule.finiteDimensional_of_le (M.localLagrangeSubmoduleW1p0_le S)
 
 /-! ### Splitting by nodal cutoffs -/
 
+/-- A point of the mesh region where a function with zero boundary values is not zero lies inside
+the mesh domain. -/
+private theorem mem_domainOpens_of_apply_ne_zero {v : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hv : EqOn v 0 (frontier M.domain)) {a : EuclideanSpace ℝ (Fin d)} (ha : a ∈ M.domain)
+    (h : v a ≠ 0) : a ∈ M.domainOpens := by
+  by_contra hint
+  refine h (hv ?_)
+  rw [M.isClosed_domain.frontier_eq]
+  exact ⟨ha, by rwa [← M.coe_domainOpens]⟩
+
 /-- **Splitting a finite element function by nodal cutoffs.** Let `v` be a Lagrange function of
 positive degree representing `u ∈ W^{1,p}_0`, `p < ∞`, and let `θ_j` be finitely many functions
-that sum to `1` at the global nodes inside the mesh domain. If `θ_j` vanishes at the global nodes
-of the cells outside `S j`, then the nodal interpolants of `θ_j v` represent functions in the
-local spaces of the `S j` with sum `u`. -/
+that sum to `1` at the global nodes inside the mesh domain. If `θ_j` vanishes at those of these
+nodes that lie in a closed cell outside `S j`, then the nodal interpolants of `θ_j v` represent
+functions in the local spaces of the `S j` with sum `u`. -/
 theorem exists_mem_localLagrangeSubmoduleW1p0_eq_nodalMul {ι : Type*} [Fintype ι] (hp : p ≠ ∞)
     (hk : 0 < k) {S : ι → Set (Fin M.numCells)} {θ : ι → EuclideanSpace ℝ (Fin d) → ℝ}
     (hθ : ∀ a ∈ M.globalNodes k ∩ M.domainOpens, ∑ j, θ j a = 1)
-    (hS : ∀ j, ∀ i ∉ S j, ∀ a ∈ M.globalNodes k ∩ (M.cell i).closedInterior, θ j a = 0)
+    (hS : ∀ j, ∀ i ∉ S j, ∀ a ∈ M.globalNodes k ∩ M.domainOpens ∩ (M.cell i).closedInterior,
+      θ j a = 0)
     {v : M.lagrangeSpace k} {u : W1p0 volume M.domainOpens p}
     (hu : (M.lagrangeEquivW1p k p v : W1p volume M.domainOpens p) = u) :
     ∃ w : ι → W1p0 volume M.domainOpens p, (∀ j, w j ∈ M.localLagrangeSubmoduleW1p0 k p (S j)) ∧
@@ -131,21 +135,24 @@ theorem exists_mem_localLagrangeSubmoduleW1p0_eq_nodalMul {ι : Type*} [Fintype 
         M.lagrangeEquivW1p k p (M.nodalMul hk (θ j) v)) ∧ ∑ j, w j = u := by
   have hv : EqOn v.val 0 (frontier M.domain) :=
     M.eqOn_zero_frontier_of_mem_w1p0Submodule (p := p) v (hu ▸ u.property)
+  have hint {a} (ha : a ∈ M.globalNodes k) (h : v.val a ≠ 0) : a ∈ M.domainOpens :=
+    M.mem_domainOpens_of_apply_ne_zero hv (M.globalNodes_subset_domain k hk ha) h
   have hmem (j : ι) := M.coe_lagrangeEquivW1p_mem_w1p0Submodule hp (M.nodalMul hk (θ j) v)
     (M.eqOn_nodalMul_zero_frontier hk (θ j) hv)
   refine ⟨fun j ↦ ⟨_, hmem j⟩, fun j ↦ ?_, fun j ↦ rfl, Subtype.ext ?_⟩
-  · refine (M.mk_lagrangeEquivW1p_mem_localLagrangeSubmoduleW1p0_iff (hmem j)).2 fun i hi ↦ ?_
-    exact M.eqOn_nodalMul_zero_closedInterior hk fun a ha ↦ by rw [hS j i hi a ha, zero_mul]
+  · simp only [mem_localLagrangeSubmoduleW1p0_iff, mem_lagrangeSubmoduleW1p0_iff, SetLike.coe_mem,
+      restrictL_lagrangeEquivW1p_eq_zero_iff, true_and]
+    refine fun i hi ↦ M.eqOn_nodalMul_zero_closedInterior hk fun a ha ↦ ?_
+    by_cases h : v.val a = 0
+    · rw [h, mul_zero]
+    · rw [hS j i hi a ⟨⟨ha.1, hint ha.1 h⟩, ha.2⟩, zero_mul]
   · -- The interpolants sum to `v`, whose values at the nodes on the frontier are zero.
     have hsum : ∑ j, M.nodalMul hk (θ j) v = v := by
-      rw [← M.nodalMul_sum hk, nodalMul_eq_iff]
+      rw [← LinearMap.sum_apply, ← map_sum, nodalMul_eq_iff]
       intro a ha
-      by_cases hint : a ∈ M.domainOpens
-      · rw [Finset.sum_apply, hθ a ⟨ha, hint⟩, one_mul]
-      · have hfr : a ∈ frontier M.domain := by
-          rw [M.isClosed_domain.frontier_eq]
-          exact ⟨M.globalNodes_subset_domain k hk ha, by rwa [← M.coe_domainOpens]⟩
-        rw [hv hfr, Pi.zero_apply, mul_zero]
+      by_cases h : v.val a = 0
+      · rw [h, mul_zero]
+      · rw [Finset.sum_apply, hθ a ⟨ha, hint ha h⟩, one_mul]
     rw [← hu]
     conv_rhs => rw [← hsum]
     simp [map_sum]
@@ -180,87 +187,41 @@ theorem iSup_localLagrangeSubmoduleW1p0 {ι : Type*} (hp : p ≠ ∞) (hk : 0 < 
 
 /-! ### Energy estimates -/
 
-section CellSums
-
-variable [NeZero d]
-
-/-- The squared `L²` norm of a function on the mesh domain is the sum of those of its restrictions
-to the open cells. -/
-private theorem norm_sq_eq_sum_of_ae_eq {F : Type*} [NormedAddCommGroup F]
-    (f : Lp F 2 (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d)))))
-    (g : ∀ i, Lp F 2 (volume.restrict ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d)))))
-    (hg : ∀ i, g i =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f) :
-    ‖f‖ ^ 2 = ∑ i, ‖g i‖ ^ 2 := by
-  have hμ := M.restrict_domainOpens.trans M.restrict_domain
-  have hi := (Lp.memLp f).integrable_norm_pow two_ne_zero
-  rw [← Lp.integral_norm_sq_eq_norm_sq]
-  simp only [hμ] at hi ⊢
-  rw [integral_sum_measure hi, tsum_fintype]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
-    ← (M.cell i).coe_cellOpen, ← Lp.integral_norm_sq_eq_norm_sq]
-  exact integral_congr_ae ((hg i).symm.fun_comp fun y ↦ ‖y‖ ^ 2)
-
-private theorem norm_gradient_sq_eq_sum (u : W1p volume M.domainOpens 2) :
-    ‖W1p.gradient u‖ ^ 2 =
-      ∑ i, ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) u)‖ ^ 2 :=
-  M.norm_sq_eq_sum_of_ae_eq _ _ fun i ↦ W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) u
-
-private theorem norm_value_sq_eq_sum (u : W1p volume M.domainOpens 2) :
-    ‖W1p.value u‖ ^ 2 = ∑ i, ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) u)‖ ^ 2 :=
-  M.norm_sq_eq_sum_of_ae_eq _ _ fun i ↦ W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) u
-
-end CellSums
-
-/-- **Energy of a sum of locally supported functions.** Let `u_j ∈ W^{1,2}` of the open mesh
-domain vanish on the cells outside `S j`, where every cell belongs to at most `N` of the sets
-`S j`. Then `‖∇ ∑_j u_j‖² ≤ N ∑_j ‖∇u_j‖²`. -/
-theorem norm_gradient_sum_sq_le {ι : Type*} [Fintype ι] {S : ι → Set (Fin M.numCells)} {N : ℕ}
-    (hN : ∀ i, {j | i ∈ S j}.ncard ≤ N) {u : ι → W1p volume M.domainOpens 2}
-    (hu : ∀ j, ∀ i ∉ S j, W1p.restrictL (M.cellOpen_le_domainOpens i) (u j) = 0) :
-    ‖W1p.gradient (∑ j, u j)‖ ^ 2 ≤ N * ∑ j, ‖W1p.gradient (u j)‖ ^ 2 := by
-  classical
-  rcases eq_zero_or_neZero d with rfl | _
-  · -- In dimension zero every gradient is zero.
-    have h0 : W1p.gradient (∑ j, u j) = 0 := Lp.ext (ae_of_all _ fun _ ↦ Subsingleton.elim _ _)
-    rw [h0, norm_zero, zero_pow two_ne_zero]
-    positivity
-  simp only [M.norm_gradient_sq_eq_sum]
-  rw [Finset.sum_comm, Finset.mul_sum]
-  refine Finset.sum_le_sum fun i _ ↦ ?_
-  set g : ι → _ := fun j ↦ W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) (u j)) with hg
-  have h0 (j : ι) (hj : j ∉ Finset.univ.filter fun j ↦ i ∈ S j) : g j = 0 := by
-    rw [hg]
-    simp only [hu j i (by simpa using hj), map_zero]
-  have hcard : ((Finset.univ.filter fun j ↦ i ∈ S j).card : ℝ) ≤ N := by
-    exact_mod_cast (ncard_coe_finset _).symm.trans_le (by simpa using hN i)
-  calc ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) (∑ j, u j))‖ ^ 2
-      = ‖∑ j with i ∈ S j, g j‖ ^ 2 := by
-        rw [map_sum, map_sum, Finset.sum_subset (Finset.subset_univ _) fun j _ hj ↦ h0 j hj]
-    _ ≤ (∑ j with i ∈ S j, ‖g j‖) ^ 2 := by gcongr; exact norm_sum_le _ _
-    _ ≤ (Finset.univ.filter fun j ↦ i ∈ S j).card * ∑ j with i ∈ S j, ‖g j‖ ^ 2 :=
-        sq_sum_le_card_mul_sum_sq
-    _ ≤ N * ∑ j, ‖g j‖ ^ 2 := by
-        gcongr
-        exact Finset.subset_univ _
+/-- If `θ` is `L`-Lipschitz and bounded by `1` at the global nodes of a closed cell inside the mesh
+domain, then there is `c` with `|c| ≤ 1` such that `|θ a - c| ≤ L h_K` at these nodes. -/
+private theorem exists_abs_le_one_and_forall_abs_sub_le {i : Fin M.numCells}
+    {θ : EuclideanSpace ℝ (Fin d) → ℝ} {L : ℝ≥0}
+    (hL : LipschitzOnWith L θ (M.globalNodes k ∩ M.domainOpens ∩ (M.cell i).closedInterior))
+    (hθ : ∀ a ∈ M.globalNodes k ∩ M.domainOpens ∩ (M.cell i).closedInterior, |θ a| ≤ 1) :
+    ∃ c : ℝ, |c| ≤ 1 ∧ ∀ a ∈ M.globalNodes k ∩ M.domainOpens ∩ (M.cell i).closedInterior,
+      |θ a - c| ≤ L * (M.cell i).cellDiam := by
+  rcases (M.globalNodes k ∩ M.domainOpens ∩ (M.cell i).closedInterior).eq_empty_or_nonempty with
+    h | ⟨x, hx⟩
+  · exact ⟨0, by simp, fun a ha ↦ (h.subset ha).elim⟩
+  · exact ⟨θ x, hθ x hx, fun a ha ↦ (hL.dist_le_mul a ha x hx).trans
+      (mul_le_mul_of_nonneg_left ((M.cell i).dist_le_cellDiam ha.2 hx.2) L.coe_nonneg)⟩
 
 /-- **Stability of the overlapping decomposition.** For `0 < k` and every real `σ` there is `C ≥ 0`
 with the following property. Consider a mesh of `ℝᵈ` with `h_K ≤ σ ρ_K` for every cell, finitely
 many sets `S j` of cells such that every cell belongs to at most `N` of them, and functions `θ_j`
-with sum `1` on the open mesh domain, such that `θ_j` vanishes on the closed cells outside `S j`,
-and is `L`-Lipschitz and bounded by `1` in absolute value on each closed cell in `S j`. Then every
-Lagrange function `u` of degree `k` in `W^{1,2}_0` is the sum of functions `u_j` in the local
-spaces of the `S j` with `∑_j ‖∇u_j‖² ≤ C N (‖∇u‖² + L² ‖u‖²)`. -/
+with sum `1` at the global nodes inside the mesh domain. Among these nodes, let `θ_j` vanish at
+those in a closed cell outside `S j`, and be `L`-Lipschitz and bounded by `1` in absolute value on
+those in each closed cell in `S j`. Then every Lagrange function `u` of degree `k` in `W^{1,2}_0`
+is the sum of functions `u_j` in the local spaces of the `S j` with
+`∑_j ‖∇u_j‖² ≤ C N (‖∇u‖² + L² ‖u‖²)`. -/
 theorem exists_sum_eq_and_sum_norm_gradient_sq_le [NeZero d] (hk : 0 < k) (σ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (M : SimplicialMesh d),
       (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
       ∀ {ι : Type*} [Fintype ι] (S : ι → Set (Fin M.numCells)) (N : ℕ),
         (∀ i, {j | i ∈ S j}.ncard ≤ N) →
       ∀ (θ : ι → EuclideanSpace ℝ (Fin d) → ℝ) (L : ℝ≥0),
-        (∀ x ∈ M.domainOpens, ∑ j, θ j x = 1) →
-        (∀ j, ∀ i ∉ S j, ∀ x ∈ (M.cell i).closedInterior, θ j x = 0) →
-        (∀ j, ∀ i ∈ S j, LipschitzOnWith L (θ j) (M.cell i).closedInterior) →
-        (∀ j, ∀ i ∈ S j, ∀ x ∈ (M.cell i).closedInterior, |θ j x| ≤ 1) →
+        (∀ a ∈ M.globalNodes k ∩ M.domainOpens, ∑ j, θ j a = 1) →
+        (∀ j, ∀ i ∉ S j, ∀ a ∈ M.globalNodes k ∩ M.domainOpens ∩ (M.cell i).closedInterior,
+          θ j a = 0) →
+        (∀ j, ∀ i ∈ S j, LipschitzOnWith L (θ j)
+          (M.globalNodes k ∩ M.domainOpens ∩ (M.cell i).closedInterior)) →
+        (∀ j, ∀ i ∈ S j, ∀ a ∈ M.globalNodes k ∩ M.domainOpens ∩ (M.cell i).closedInterior,
+          |θ j a| ≤ 1) →
       ∀ u ∈ M.lagrangeSubmoduleW1p0 k M.domainOpens 2,
         ∃ w : ι → W1p0 volume M.domainOpens 2,
           (∀ j, w j ∈ M.localLagrangeSubmoduleW1p0 k 2 (S j)) ∧ ∑ j, w j = u ∧
@@ -268,13 +229,16 @@ theorem exists_sum_eq_and_sum_norm_gradient_sq_le [NeZero d] (hk : 0 < k) (σ : 
             C * N * (‖W1p.gradient (u : W1p volume M.domainOpens 2)‖ ^ 2 +
               L ^ 2 * ‖W1p.value (u : W1p volume M.domainOpens 2)‖ ^ 2) := by
   classical
-  obtain ⟨C, _, hcell⟩ := exists_norm_gradient_nodalMul_le (d := d) (p := 2) hk σ
+  obtain ⟨C, _, hcell⟩ :=
+    exists_norm_gradient_nodalMul_le_of_forall_abs_sub_le (d := d) (p := 2) hk σ
   refine ⟨2 * (1 + C ^ 2), by positivity, fun M hM ι _ S N hN θ L hθ hS hL hθ₁ u hu ↦ ?_⟩
   obtain ⟨v, hv⟩ := (M.lagrangeEquivW1p k 2).surjective
     ⟨u, M.mem_lagrangeSubmoduleW1p0_iff.1 hu⟩
   have hvu : (M.lagrangeEquivW1p k 2 v : W1p volume M.domainOpens 2) = u := congrArg Subtype.val hv
   obtain ⟨w, hw, hwθ, hsum⟩ := M.exists_mem_localLagrangeSubmoduleW1p0_eq_nodalMul (by simp) hk
-    (fun a ha ↦ hθ a ha.2) (fun j i hi a ha ↦ hS j i hi a ha.2) hvu
+    hθ hS hvu
+  have hv₀ : EqOn v.val 0 (frontier M.domain) :=
+    M.eqOn_zero_frontier_of_mem_w1p0Submodule (p := 2) v (hvu ▸ u.property)
   refine ⟨w, hw, hsum, ?_⟩
   -- The gradient and value norms of `u` on a cell.
   set G : Fin M.numCells → ℝ := fun i ↦
@@ -285,9 +249,10 @@ theorem exists_sum_eq_and_sum_norm_gradient_sq_le [NeZero d] (hk : 0 < k) (σ : 
       ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) (w j : W1p volume _ 2))‖ ^ 2 ≤
         if i ∈ S j then 2 * (1 + C ^ 2) * (G i ^ 2 + L ^ 2 * V i ^ 2) else 0 := by
     split_ifs with hi
-    · obtain ⟨x, hx⟩ := (M.cell i).nonempty_closedInterior
-      have h := (hcell M i (hM i) (θ j) L (hL j i hi) x hx v).trans (add_le_add_left
-        (mul_le_of_le_one_left (norm_nonneg _) (hθ₁ j i hi x hx)) _)
+    · obtain ⟨c, hc, hθc⟩ := M.exists_abs_le_one_and_forall_abs_sub_le (hL j i hi) (hθ₁ j i hi)
+      have h := (hcell M i (hM i) (θ j) c L v fun a ha h ↦ hθc a ⟨⟨ha.1,
+        M.mem_domainOpens_of_apply_ne_zero hv₀ (M.closedInterior_subset_domain i ha.2) h⟩,
+          ha.2⟩).trans (add_le_add_left (mul_le_of_le_one_left (norm_nonneg _) hc) _)
       rw [← hwθ, hvu] at h
       refine (pow_le_pow_left₀ (norm_nonneg _) h 2).trans ?_
       nlinarith [sq_nonneg (G i - C * L * V i), sq_nonneg (C * G i), sq_nonneg (L * V i)]
