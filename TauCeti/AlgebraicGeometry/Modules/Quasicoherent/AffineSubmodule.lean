@@ -14,7 +14,9 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 import Mathlib.Algebra.Module.LocalizedModule.Away
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Submodule
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
+import TauCeti.AlgebraicGeometry.Modules.Epi
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.RingTheory.Flat.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
@@ -109,6 +111,8 @@ the sheaf inclusion induced by `SheafOfModules.Submodule.homOfLE` gives the shor
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.isIso_desc`: an epimorphism out of `M`
   onto a quasi-coherent module whose kernel over the members of an affine open cover is the given
   submodule induces an isomorphism from the quotient.
+* `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.exact_ι_of_ker_appₗ_eq`: a morphism
+  `f : M ⟶ P` whose kernel over every affine open is the given submodule makes `N ⟶ M ⟶ P` exact.
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.sections_inf` and
   `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.toSubmodule_submoduleSheaf_inf`: the
   submodule determined by `D₁ ⊓ D₂` is the intersection of those determined by `D₁` and `D₂`.
@@ -465,6 +469,10 @@ theorem hom_ext {P : X.Modules} {g h : D.quotient ⟶ P} (e : D.π ≫ g = D.π 
 instance : Epi D.π :=
   inferInstanceAs (Epi (cokernel.π D.ι))
 
+/-- The sequence `0 ⟶ N ⟶ M ⟶ M / N ⟶ 0` is short exact. -/
+theorem shortExact_ι_π : (ShortComplex.mk D.ι D.π D.ι_π).ShortExact :=
+  ⟨D.exact_ι_π⟩
+
 /-- The quotient by the submodule determined by `D` is quasi-coherent. -/
 instance isQuasicoherent_quotient : D.quotient.IsQuasicoherent :=
   inferInstanceAs (cokernel D.ι).IsQuasicoherent
@@ -516,6 +524,27 @@ theorem comp_π_eq_zero_iff {G : X.Modules} (g : G ⟶ M) :
     refine hom_ext_of_isAffineOpen fun W hW ↦ ?_
     ext s
     exact (key ⟨W, hW⟩ s).mpr (he ⟨W, hW⟩ s)
+
+/-- A morphism out of `M` kills the submodule exactly when its kernel contains the given
+submodule on every affine open. -/
+theorem ι_comp_eq_zero_iff {P : X.Modules} (f : M ⟶ P) :
+    U.ι ≫ f = 0 ↔ ∀ W : X.affineOpens, U.submodule W ≤ LinearMap.ker (f.appₗ W) := by
+  have h : U.ι ≫ f = 0 ↔ ∃ r, U.π ≫ r = f :=
+    ⟨fun h ↦ ⟨U.desc f h, U.π_desc f h⟩, by rintro ⟨r, rfl⟩; rw [ι_π_assoc, zero_comp]⟩
+  rw [h, Hom.exists_comp_eq_iff_ker_appₗ_le_of_isBasis _ _ X.isBasis_range_affineOpens]
+  simp [IsMemLE.le_iff_mem_imp_mem]
+
+/-- **Recognising the submodule as a kernel.** If the kernel of `f : M ⟶ P` on every affine open
+is the given submodule, then `N ⟶ M ⟶ P` is exact. The module `P` need not be quasi-coherent. -/
+theorem exact_ι_of_ker_appₗ_eq {P : X.Modules} {f : M ⟶ P} (hf : U.ι ≫ f = 0)
+    (h : ∀ W : X.affineOpens, LinearMap.ker (f.appₗ W) = U.submodule W) :
+    (ShortComplex.mk U.ι f hf).Exact :=
+  ShortComplex.exact_of_f_is_kernel _ (KernelFork.IsLimit.ofι' _ hf fun k hk ↦
+    have hk' : k ≫ U.π = 0 := (U.comp_π_eq_zero_iff k).mpr fun W s ↦ by
+      have hs := ConcreteCategory.congr_hom (congrArg (Hom.app · W) hk) s
+      rw [← h]
+      simpa using hs
+    ⟨U.exact_ι_π.lift k hk', U.exact_ι_π.lift_f k hk'⟩)
 
 /-- If the submodule is the whole module on each affine open, its inclusion is an isomorphism. -/
 theorem isIso_ι_of_top (ht : ∀ W, U.submodule W = ⊤) : IsIso U.ι := by
