@@ -5,9 +5,10 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.ReducedPhase
+public import TauCeti.Geometry.Manifold.Riemannian.ReducedPhase.Basic
 public import TauCeti.Geometry.RicciFlow.ReducedGeometry.Distance
 import TauCeti.Analysis.Calculus.IntervalIntegral.ParametricPrimitive
+import TauCeti.Geometry.RicciFlow.ReducedAction.Chart.Density
 
 /-!
 # Short-time action of the local reduced Euler family
@@ -50,29 +51,19 @@ private theorem contDiffOn_reducedEulerFamily_density
     ContDiffOn ℝ ∞ (fun z : E × ℝ ↦ regularizedReducedActionDensity g T (Γ z.1) z.2)
       (W ×ˢ Ioo a b) := by
   let P (z : E × ℝ) : ℝ × E := (z.2, (β z.1 z.2).1)
-  let V (z : E × ℝ) : E := (β z.1 z.2).2
   have hP : MapsTo P (W ×ˢ Ioo a b) U := fun z hz ↦ (hphase _ hz.1 _ hz.2).1
-  have hcP : ContDiffOn ℝ ∞ P (W ×ˢ Ioo a b) := contDiffOn_snd.prodMk hβ.fst
-  have hcV : ContDiffOn ℝ ∞ V (W ×ˢ Ioo a b) := hβ.snd
-  have hp : ContDiffOn ℝ ∞ (fun z : E × ℝ ↦ 2 * z.2 ^ 2) (W ×ˢ Ioo a b) :=
-    contDiffOn_const.mul (contDiffOn_snd.pow 2)
-  refine (((((hG.comp hcP hP).clm_apply hcV).clm_apply hcV).div_const 2).add
-    (hp.mul (hR.comp hcP hP))).congr ?_
+  have hcomp : ContDiffOn ℝ ∞ (fun z : E × ℝ ↦ (z.2, β z.1 z.2)) (W ×ˢ Ioo a b) :=
+    contDiffOn_snd.prodMk hβ
+  refine ((contDiffOn_regularizedReducedActionChartDensity x hG hR).comp hcomp
+    (fun z hz ↦ hP hz)).congr ?_
   intro z hz
   have hcoord : HasDerivAt (fun r ↦ (β z.1 r).1) (β z.1 z.2).2 z.2 := by
     simpa only [Function.comp_def, ContinuousLinearMap.coe_fst', reducedPhase_fst] using
       (ContinuousLinearMap.fst ℝ E E).hasFDerivAt.comp_hasDerivAt z.2 (hphase _ hz.1 _ hz.2).2
-  have hrange : ∀ᶠ r in 𝓝 z.2, (β z.1 r).1 ∈ range I :=
-    mem_of_superset (Ioo_mem_nhds hz.2.1 hz.2.2) fun r hr ↦
-      extChartAt_target_subset_range x (hchart _ (hphase _ hz.1 r hr).1)
-  have hv := hcoord.curveVelocity_extChartAt_symm_comp (hchart _ (hP hz)) hrange
   have heq : Γ z.1 = (extChartAt I x).symm ∘ fun r ↦ (β z.1 r).1 := funext (hΓβ z.1)
-  dsimp only [P, V, Function.comp_apply]
-  simp only [heq, regularizedReducedActionDensity_def]
-  rw [hv, squareTimeChartMetric_apply, squareTimeChartScalar_apply,
-    (g (T - z.2 ^ 2)).toNondegenerateMetric.chartMetric_apply (hchart _ (hP hz)),
-    ContMDiffRiemannianMetric.toNondegenerateMetric_apply]
-  -- The remaining equality is the definition of applying the metric pairing twice.
+  rw [regularizedReducedActionDensity_eq_regularizedReducedActionChartDensity
+    (mem_of_superset (Ioo_mem_nhds hz.2.1 hz.2.2) fun r hr ↦ hchart _ (hphase _ hz.1 r hr).1)
+    (.of_eq heq), hcoord.deriv]
   rfl
 
 /-- The actual local reduced Euler family has a smooth action normalized by twice the signed
