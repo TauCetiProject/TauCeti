@@ -37,10 +37,10 @@ def serreDerivativeInBasis (b : Module.Basis ι ℂ V) (k : ℂ) (F : ℍ → V)
 /-- Each coordinate of the vector-valued Serre derivative is the scalar Serre derivative of that
 coordinate. -/
 @[simp]
-theorem coord_serreDerivativeInBasis (b : Module.Basis ι ℂ V) (k : ℂ)
+theorem repr_serreDerivativeInBasis (b : Module.Basis ι ℂ V) (k : ℂ)
     (F : ℍ → V) (z : ℍ) (i : ι) :
-    b.coord i (serreDerivativeInBasis b k F z) = serreDerivative k (b.coord i ∘ F) z := by
-  rw [serreDerivativeInBasis, Module.Basis.coord_apply, ← Module.Basis.equivFun_apply]
+    b.repr (serreDerivativeInBasis b k F z) i = serreDerivative k (b.coord i ∘ F) z := by
+  rw [serreDerivativeInBasis, ← Module.Basis.equivFun_apply]
   exact congrFun (b.equivFun.apply_symm_apply _) i
 
 /-- The vector-valued Serre derivative commutes with multiplication by a constant scalar. -/
@@ -49,9 +49,7 @@ theorem serreDerivativeInBasis_const_smul (b : Module.Basis ι ℂ V) (k a : ℂ
   funext z
   apply b.ext_elem
   intro i
-  -- Read the extensionality goal using the coordinate linear map.
-  change b.coord i _ = b.coord i _
-  simp only [coord_serreDerivativeInBasis, Pi.smul_apply, map_smul]
+  simp only [repr_serreDerivativeInBasis, Pi.smul_apply, map_smul, smul_apply]
   have h : b.coord i ∘ (a • F) = a • (b.coord i ∘ F) := by
     funext x
     simp only [Function.comp_apply, Pi.smul_apply, map_smul]
@@ -85,7 +83,7 @@ theorem serreDerivative_comp_linearFunctional (b : Module.Basis ι ℂ V) (k : �
   funext z
   simp only [Function.comp_apply, Finset.sum_apply, Pi.smul_apply]
   rw [expand (serreDerivativeInBasis b k F z)]
-  simp only [coord_serreDerivativeInBasis]
+  simp only [Module.Basis.coord_apply, repr_serreDerivativeInBasis]
 
 /-- The vector-valued Serre derivative commutes with a constant complex linear map. In particular
 the map can be a noninvertible intertwiner or a projection. -/
@@ -95,9 +93,7 @@ theorem serreDerivativeInBasis_comp_linearMap [AddCommGroup W] [Module ℂ W]
   funext z
   apply c.ext_elem
   intro j
-  -- Read the extensionality goal using the coordinate linear map.
-  change c.coord j _ = c.coord j _
-  simp only [coord_serreDerivativeInBasis, Function.comp_apply]
+  rw [repr_serreDerivativeInBasis, ← Module.Basis.coord_apply]
   exact congrFun (serreDerivative_comp_linearFunctional b k ((c.coord j).comp P) hF) z
 
 /-- A holomorphic vector-valued function has the same Serre derivative in any finite basis. -/
@@ -114,9 +110,7 @@ theorem serreDerivativeInBasis_add (b : Module.Basis ι ℂ V) (k : ℂ) {F G : 
   funext z
   apply b.ext_elem
   intro i
-  -- Read the extensionality goal using the coordinate linear map.
-  change b.coord i _ = b.coord i _
-  simp only [coord_serreDerivativeInBasis, Pi.add_apply, map_add]
+  simp only [repr_serreDerivativeInBasis, Pi.add_apply, map_add, add_apply]
   have h : b.coord i ∘ (F + G) = (b.coord i ∘ F) + (b.coord i ∘ G) := by
     funext x
     simp only [Function.comp_apply, Pi.add_apply, map_add]
@@ -134,15 +128,13 @@ theorem serreDerivativeInBasis_smul (b : Module.Basis ι ℂ V) (a k : ℂ)
   funext z
   apply b.ext_elem
   intro i
-  -- Read the extensionality goal using the coordinate linear map.
-  change b.coord i _ = b.coord i _
-  simp only [coord_serreDerivativeInBasis, Pi.add_apply,
-    Pi.smul_apply', map_add, map_smul, smul_eq_mul]
+  simp only [repr_serreDerivativeInBasis, Pi.add_apply,
+    Pi.smul_apply', map_add, map_smul, add_apply, smul_apply, smul_eq_mul]
   have h : b.coord i ∘ (f • F) = f * (b.coord i ∘ F) := by
     funext x
     simp only [Function.comp_apply, Pi.smul_apply', map_smul, Pi.mul_apply, smul_eq_mul]
   rw [h]
-  simpa only [Pi.add_apply, Pi.mul_apply, Function.comp_apply] using
+  simpa only [Pi.add_apply, Pi.mul_apply, Function.comp_apply, Module.Basis.coord_apply] using
     congrFun (serreDerivative_mul a k hf (mdifferentiable_coord b hF i)) z
 
 end TauCeti
