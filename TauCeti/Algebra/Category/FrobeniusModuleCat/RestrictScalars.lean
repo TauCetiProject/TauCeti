@@ -605,7 +605,11 @@ private theorem restrictExtendScalarsAdj_counit_app_hom_f (M : FrobeniusModuleCa
     ((restrictExtendScalarsAdj hστ t ht).counit.app M).hom.f =
       (ModuleCat.restrictExtendScalarsAdj t).counit.app M.carrier := by
   rw [← Adjunction.homEquiv_symm_id, ← Adjunction.homEquiv_symm_id]
-  exact restrictExtendScalarsAdj_homEquiv_symm_hom_f' hστ t ht _ M _
+  refine (restrictExtendScalarsAdj_homEquiv_symm_hom_f' hστ t ht _ M _).trans ?_
+  rw [id_hom_f]
+  -- The carrier of `(extendScalars _ hστ).obj M` is `(ModuleCat.extendScalars _).obj M.carrier` by
+  -- definition, so the two identities agree.
+  rfl
 
 /-- The counit of the adjunction along `t` sends `s ⊗ m` to `t s • m`. -/
 @[simp]
@@ -669,7 +673,10 @@ theorem extendRestrictScalarsAdj_unit_app_comp_restrictExtendScalarsAdj_counit_a
       (restrictExtendScalarsAdj hστ t ht).counit.app M).hom.f m = t 1 • m := by
   rw [comp_hom_f, ← Adjunction.homEquiv_id]
   have h := extendRestrictScalarsAdj_homEquiv_apply (algebraMap R S) hστ M _ (𝟙 _) m
-  rw [restrictScalarsCompForgetIso_hom_app_apply] at h
+  rw [restrictScalarsCompForgetIso_hom_app_apply, id_hom_f] at h
+  -- `ModuleCat.id_apply` is chained because `1 ⊗ₜ m` lies in the extended module, which is the
+  -- carrier of the extended difference module only after unfolding.
+  replace h := h.trans (ModuleCat.id_apply ((extendScalars (algebraMap R S) hστ).obj M).carrier _)
   refine (ModuleCat.comp_apply _ _ m).trans ((congrArg _ h).trans ?_)
   exact congr($(restrictExtendScalarsAdj_counit_app_hom_f hστ t ht M)
     ((1 : S) ⊗ₜ[R, algebraMap R S] m)).trans
