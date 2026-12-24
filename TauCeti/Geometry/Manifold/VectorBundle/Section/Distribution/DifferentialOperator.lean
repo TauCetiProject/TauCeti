@@ -180,10 +180,11 @@ theorem differentialOperatorCLM_ofSection
     (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
       Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m) (u : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) :
     differentialOperatorCLM hD (ofSection 𝓘(ℝ, E) F u) = ofSection 𝓘(ℝ, E) G (D u) := by
-  ext φ
-  rw [differentialOperatorCLM_apply,
-    ofSection_apply (u.contMDiff.continuous.locallyIntegrableSection 𝓘(ℝ, E)),
-    ofSection_apply ((D u).contMDiff.continuous.locallyIntegrableSection 𝓘(ℝ, E))]
+  rw [differentialOperatorCLM]
+  refine ContinuousLinearMap.extendBundleDistributionCLM_ofSection_of_integralDensity_eq
+    (u.contMDiff.continuous.locallyIntegrableSection _)
+    ((D u).contMDiff.continuous.locallyIntegrableSection _) fun φ ↦ ?_
+  rw [(BundleTest.isDensityTranspose_localOperatorCLM_densityTranspose hD).densityTranspose_eq]
   simp only [BundleTest.localOperatorCLM_apply]
   exact ((LinearMap.isDensityTranspose_densityTranspose_of_mem_differentialOperators
     hD).integralDensity_eq u _ (.inr (ContMDiffSection.mem_compactlySupported.1

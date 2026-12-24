@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Smooth
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.CovariantDerivative
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.BesselPotential
 
 /-!
 # The linear Coulomb slice at a smooth principal connection
@@ -17,7 +17,7 @@ Let `M` be a compact Riemannian manifold modelled on `ℝⁿ`, `P → M` a princ
 connection form `Θ`, and `F` a representation of `G` by linear isometries of an inner product
 space. The induced connection `d_Θ` on the associated bundle `P ×_G F` is a metric connection, so
 the Coulomb splitting of
-`TauCeti/Geometry/Manifold/VectorBundle/Sobolev/DifferentialOperator/CovariantDerivative.lean`
+`TauCeti/Geometry/Manifold/VectorBundle/Sobolev/CovariantDerivative/BesselPotential.lean`
 applies to it: for every real `s`
 
 `H^s(T*M ⊗ P ×_G F) = d_Θ H^(s + 1)(P ×_G F) ⊕ ker d_Θ*`
