@@ -26,8 +26,7 @@ The embeddings of CM sign `1` form the CM type `hostCMType`, whose member above 
 the embedding of the place label (`embedding_hostCMType`), so its members are indexed by the
 labels (`hostCMTypeEquiv`). For every primitive `q₁`-th root of unity `z` of the host, the powers
 `z ^ k`, `k < q₁`, form a tight frame of bound `q₁` for the embeddings of this CM type
-(`sum_embedding_pow_mul_conj_of_isPrimitiveRoot`, and `sum_embedding_hostRoot_pow_mul_conj` for
-`z = ζ`).
+(`sum_embedding_pow_mul_conj_of_isPrimitiveRoot`).
 
 The normalization follows `New.Parameters.placeMulEquiv` in
 `New/Reduction/Data/FieldsAndPlaces.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean)
@@ -315,15 +314,6 @@ theorem sum_embedding_pow_mul_conj_of_isPrimitiveRoot
   simp only [embedding_hostCMType, RingHom.coe_coe]
   rw [eq_comm (a := w₁), ← h]
   exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
-
-open Classical ComplexConjugate in
-/-- The powers `ζ ^ k`, `k < q₁`, of the root of unity of the host form a tight frame for the
-embeddings of the host CM type. -/
-theorem sum_embedding_hostRoot_pow_mul_conj (w₁ w₂ : InfinitePlace (P.hostField s)) :
-    ∑ k : Fin (P.q₁ s), (P.hostCMType s).embedding w₁ (P.hostRoot s ^ (k : ℕ)) *
-        conj ((P.hostCMType s).embedding w₂ (P.hostRoot s ^ (k : ℕ))) =
-      if w₁ = w₂ then (P.q₁ s : ℂ) else 0 :=
-  P.sum_embedding_pow_mul_conj_of_isPrimitiveRoot s (P.isPrimitiveRoot_hostRoot s) w₁ w₂
 
 /-- The members of the host CM type, indexed by the labels of the places they induce. -/
 def hostCMTypeEquiv : P.hostCMType s ≃ (ZMod (P.q₁ s))ˣ :=

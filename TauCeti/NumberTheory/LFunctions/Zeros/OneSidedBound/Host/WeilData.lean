@@ -60,8 +60,9 @@ For the frame of the powers of `ζ` these data satisfy:
   `(j, k)` with `w j` and `γ k` in `𝔞₀`, that row of the frame matrix sends the real image of
   `star δ • γ` into every subgroup of `ℂ` stable under the integers of `ℚ(√-d)` that contains
   `b * conj δ` (the host case of `TauCeti.WeilData.frameMatrix_mulVec_realImage_star_smul_mem`).
-The tight frame of the powers of `ζ` is
-`TauCeti.OneSidedBound.Parameters.sum_embedding_hostRoot_pow_mul_conj` in `Place/Host.lean`.
+The tight frame of the powers of `ζ` is the case `z = ζ` of
+`TauCeti.OneSidedBound.Parameters.sum_embedding_pow_mul_conj_of_isPrimitiveRoot` in
+`Place/Host.lean`.
 
 ## Provenance
 
