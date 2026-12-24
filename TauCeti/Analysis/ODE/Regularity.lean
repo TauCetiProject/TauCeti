@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Calculus.ContDiff.DifferentialEquation
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 
 /-!
 # Regularity of solutions to first-order ODEs
@@ -107,12 +108,9 @@ theorem contDiffOn_acceleration (hy : IsIntegralCurveOn y f s)
   have h : ContDiffOn ℝ n (uncurry f) ((fun t ↦ (t, y t)) '' s) := by
     rintro _ ⟨t, ht, rfl⟩
     exact ((hf t ht).of_le le_self_add).contDiffWithinAt
-  have hg := contDiffOn_id.prodMk (hy.contDiffOn_succ h).of_succ
-  have hd : ContDiffOn ℝ n (fderiv ℝ (uncurry f)) ((fun t ↦ (t, y t)) '' s) := by
-    rintro _ ⟨t, ht, rfl⟩
-    exact (hf t ht).fderiv_right_succ.contDiffWithinAt
-  exact (hd.comp hg (mapsTo_image _ _)).clm_apply
-    (contDiffOn_const.prodMk (hy.contDiffOn_velocity h))
+  have hd := TauCeti.contDiffOn_comp_graph (J := fun t x ↦ fderiv ℝ (uncurry f) (t, x))
+    (fun t ht ↦ (hf t ht).fderiv_right_succ) (hy.contDiffOn_succ h).of_succ
+  exact hd.clm_apply (contDiffOn_const.prodMk (hy.contDiffOn_velocity h))
 
 /-- On a compact convex time set, a field of class `C²` on the solution graph
 gives a Lipschitz velocity with a Lipschitz derivative. The same constants work for all
