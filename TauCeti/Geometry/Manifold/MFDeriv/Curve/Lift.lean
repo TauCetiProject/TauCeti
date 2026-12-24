@@ -118,6 +118,26 @@ theorem curveVelocityLift_snd (γ : 𝕜 → M) (t : 𝕜) :
     (curveVelocityLift I γ t).snd = curveVelocity I γ t := by
   rw [curveVelocityLift_apply]
 
+/-- On a parameter set which is a neighbourhood of `t`, the restricted velocity lift is the
+unrestricted one. -/
+theorem curveVelocityLiftWithin_of_mem_nhds (hs : s ∈ 𝓝 t) :
+    curveVelocityLiftWithin I γ s t = curveVelocityLift I γ t := by
+  rw [curveVelocityLiftWithin_apply, curveVelocityLift_apply, curveVelocityWithin_of_mem_nhds hs]
+
+/-- The velocity lift of a constant curve within any parameter set is the zero vector at its
+value. -/
+@[simp]
+theorem curveVelocityLiftWithin_const (x : M) :
+    curveVelocityLiftWithin I (fun _ : 𝕜 ↦ x) s t = TotalSpace.mk' E x (0 : TangentSpace I x) := by
+  rw [curveVelocityLiftWithin_apply, curveVelocityWithin_const]
+
+/-- The velocity lift of a constant curve is the zero vector at its value. This is the
+unrestricted case of `TauCeti.Manifold.curveVelocityLiftWithin_const`. -/
+@[simp]
+theorem curveVelocityLift_const (x : M) :
+    curveVelocityLift I (fun _ : 𝕜 ↦ x) t = TotalSpace.mk' E x (0 : TangentSpace I x) :=
+  curveVelocityLiftWithin_const x
+
 /-- Velocity matching at any two parameter values from equality of their velocity lifts. -/
 theorem curveVelocity_cast_eq_of_curveVelocityLift_eq {s t : 𝕜} (h : γ t = γ s)
     (hvel : curveVelocityLift I γ s = curveVelocityLift I γ t) :
@@ -136,8 +156,8 @@ theorem _root_.Filter.EventuallyEq.curveVelocityLiftWithin_eq {δ : 𝕜 → M}
     curveVelocityLiftWithin I γ s t = curveVelocityLiftWithin I δ s t := by
   have hv : curveVelocityWithin I γ s t =
       tangentSpaceCast I (δ t) (γ t) (curveVelocityWithin I δ s t) := by
-    rw [curveVelocityWithin_apply, curveVelocityWithin_apply, h.mfderivWithin_eq ht]
-    rfl
+    -- The cast is the identity on the model space.
+    exact h.curveVelocityWithin_eq (I := I) ht
   refine TotalSpace.ext ht ?_
   rw [curveVelocityLiftWithin_snd, curveVelocityLiftWithin_snd, hv]
   exact TauCeti.heq_tangentSpaceCast ht.symm _

@@ -15,6 +15,11 @@ For minimal complexes of finite modules over a commutative ring, a homotopy equi
 preserves a periodic tail with exactly the same period and preperiod. In particular,
 eventual periodicity is independent of the chosen minimal projective resolution.
 
+The unfolding of a minimal periodic complex in degrees at most `j` is minimal
+(`TauCeti.PeriodicComplex.isMinimal_resolutionComplex`), so the periodic projective resolutions
+of `TauCeti.PeriodicComplex.projectiveResolution` built from minimal periodic complexes are
+minimal.
+
 Minimality is essential: adjoining contractible disks can change the terms in arbitrarily
 high degrees without changing the homotopy type. We do not assert that strict periodicity
 of an arbitrary projective resolution is a homotopy invariant. The result applies to local
@@ -47,6 +52,21 @@ theorem hasPeriodicTail_iff_of_isMinimal (e : HomotopyEquiv K L)
   exact ⟨fun h ↦ h.of_iso (asIso e.hom), fun h ↦ h.of_iso (asIso e.hom).symm⟩
 
 end HomotopyEquiv
+
+namespace TauCeti.PeriodicComplex
+
+variable {R : Type u} [CommRing R] {n : ℕ}
+
+/-- The unfolding `⋯ ⟶ Q^(j-1) ⟶ Q^j` of a minimal periodic complex `Q` is minimal. -/
+theorem isMinimal_resolutionComplex
+    {Q : HomologicalComplex (ModuleCat.{v} R) (ComplexShape.up (ZMod n))} (hQ : Q.IsMinimal)
+    (j : ℤ) : (resolutionComplex Q j).IsMinimal := by
+  rw [ChainComplex.isMinimal_iff_range_d_succ_le]
+  intro k
+  rw [resolutionComplex_d]
+  exact HomologicalComplex.isMinimal_iff.1 hQ _ _
+
+end TauCeti.PeriodicComplex
 
 namespace CategoryTheory.ProjectiveResolution
 

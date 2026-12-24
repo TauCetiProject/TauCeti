@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.ShortExact
 public import TauCeti.Algebra.Homology.DerivedCategory.Perfect
 public import TauCeti.Algebra.Homology.TotallyAcyclic.Abelian.Frobenius.Basic
 public import TauCeti.CategoryTheory.ObjectProperty.Syzygy
-public import TauCeti.CategoryTheory.Triangulated.TriangleIso
+public import TauCeti.CategoryTheory.Triangulated.Triangle.Iso
 public import TauCeti.CategoryTheory.Triangulated.VerdierLocalization
 
 import TauCeti.Algebra.Homology.DerivedCategory.Singularity.Syzygy

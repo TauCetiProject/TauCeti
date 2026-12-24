@@ -162,7 +162,6 @@ theorem hasGradientAt_mul_norm_sub (r : ℝ) (hx : x ≠ a) :
 
 /-- Away from its vertex, the gradient of the cone `x ↦ r * ‖x - a‖` is
 `(r / ‖x - a‖) • (x - a)`. -/
-@[simp]
 theorem gradient_mul_norm_sub (r : ℝ) (hx : x ≠ a) :
     ∇ (fun x => r * ‖x - a‖) x = (r / ‖x - a‖) • (x - a) :=
   (hasGradientAt_mul_norm_sub r hx).gradient

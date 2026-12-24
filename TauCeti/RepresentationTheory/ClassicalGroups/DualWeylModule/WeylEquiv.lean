@@ -44,6 +44,8 @@ particular `Representation.ofGL (schurRep (R := ℂ) (N := N) μ e)` is irreduci
 * `TauCeti.DualWeylModule.nonempty_equiv_ofGL_schurRep_rationalWeylRep`: equivalence of
   `Representation.ofGL (schurRep (R := ℂ) (N := N) μ e)` with
   `rationalWeylRep ℂ N ((weightOfShape N μ).shift e)` whenever `μ.colLen 0 ≤ N`.
+* `TauCeti.DominantWeight.nonempty_equiv_ofGL_schurRep_rationalWeylRep`: the same for a dominant
+  weight `l`, with the shape `l.detShiftShape` and the twist `l.detShift`.
 * `TauCeti.DualWeylModule.nonempty_equiv_ofGL_schurRep_weylRepOfShape`: equivalence of
   `Representation.ofGL (schurRep (R := ℂ) (N := N) μ 0)` with `weylRepOfShape ℂ N μ`.
 * `TauCeti.DualWeylModule.isIrreducible_ofGL_schurRep`:
@@ -115,6 +117,18 @@ theorem nonempty_equiv_ofGL_schurRep_rationalWeylRep (hμ : μ.colLen 0 ≤ N) (
   rw [Representation.character_ofGL_apply,
     char_rationalWeylRep_shift_weightOfShape_diagonal ℂ N hμ]
   simp [trace_schurMatrix_diagonal]
+
+open scoped Classical in
+/-- **Comparison with the rational Weyl module of a dominant weight.** For a dominant weight `l`,
+the Schur representation of its polynomial part `l.detShiftShape` twisted by `det ^ l.detShift` is
+equivalent to `rationalWeylRep ℂ N l`. -/
+theorem _root_.TauCeti.DominantWeight.nonempty_equiv_ofGL_schurRep_rationalWeylRep {N : ℕ}
+    (l : DominantWeight N) :
+    Nonempty ((Representation.ofGL (schurRep (R := ℂ) (N := N) l.detShiftShape l.detShift)).Equiv
+      (rationalWeylRep ℂ N l)) := by
+  have h := DualWeylModule.nonempty_equiv_ofGL_schurRep_rationalWeylRep N l.detShiftShape
+    l.colLen_zero_detShiftShape_le l.detShift
+  rwa [l.shift_weightOfShape_detShiftShape] at h
 
 /-- **Comparison with the polynomial Weyl module.** For any Young diagram `μ`,
 `Representation.ofGL (schurRep μ 0)` is equivalent as a `GL (Fin N) ℂ`-representation to

@@ -6,10 +6,12 @@ Authors: OpenAI Codex
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Gamma.LogDeriv
+public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 import TauCeti.Analysis.Calculus.LogDeriv.Symmetry
+import TauCeti.NumberTheory.LSeries.RiemannZeta.EvenValues
 
 /-!
 # Uncompleted forms of the zeta functional equation
@@ -39,6 +41,8 @@ The functional equation also reflects zeros: if `ζ(s) = 0` and `s` is not a tri
 * `TauCeti.logDeriv_riemannZeta_add_one_sub` and
   `TauCeti.logDeriv_riemannZeta_add_one_sub_eq_digamma`: the symmetric functional equation for
   `ζ'/ζ`, with gamma or digamma terms.
+* `TauCeti.deriv_riemannZeta_neg_one_eq_add_deriv_riemannZeta_two`: its case `s = 2`,
+  `ζ'(-1) = (1 - γ - log (2π)) / 12 + ζ'(2) / (2π²)`.
 
 ## References
 
@@ -140,5 +144,31 @@ theorem logDeriv_riemannZeta_add_one_sub_eq_digamma {s : ℂ} (hs₀ : s ≠ 0) 
     logDeriv_Gammaℝ (hp s hs₀ hζ),
     logDeriv_Gammaℝ (hp (1 - s) (sub_ne_zero.mpr hs₁.symm) hζ')]
   ring
+
+/-- The derivative of `ζ` at `-1` in terms of the derivative at `2`:
+`ζ'(-1) = (1 - γ - log (2π)) / 12 + ζ'(2) / (2π²)`. -/
+theorem deriv_riemannZeta_neg_one_eq_add_deriv_riemannZeta_two :
+    deriv riemannZeta (-1) =
+      (1 - Real.eulerMascheroniConstant - Real.log (2 * Real.pi)) / 12 +
+        deriv riemannZeta 2 / (2 * Real.pi ^ 2) := by
+  have hpi : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
+  have h2 : riemannZeta 2 ≠ 0 := by
+    rw [riemannZeta_two]
+    positivity
+  have hψ : digamma (-1 / 2) = digamma (1 / 2) + 2 := by
+    have h := digamma_apply_add_one (-1 / 2) fun m hm ↦ by
+      have hm' : (1 : ℂ) = ((2 * m : ℕ) : ℂ) := by push_cast; linear_combination -2 * hm
+      have := Nat.cast_injective (R := ℂ) ((Nat.cast_one (R := ℂ)).trans hm')
+      omega
+    norm_num at h ⊢
+    linear_combination -h
+  have h := logDeriv_riemannZeta_add_one_sub_eq_digamma (s := 2) two_ne_zero (by norm_num) h2
+    (by norm_num [riemannZeta_neg_one])
+  rw [show (1 : ℂ) - 2 = -1 by norm_num, div_self two_ne_zero, digamma_one,
+    hψ, digamma_one_half, logDeriv_apply, logDeriv_apply, riemannZeta_neg_one,
+    riemannZeta_two] at h
+  rw [Real.log_mul two_ne_zero Real.pi_ne_zero, ofReal_add, ofReal_log zero_le_two, ofReal_ofNat]
+  field_simp at h ⊢
+  linear_combination -h
 
 end TauCeti

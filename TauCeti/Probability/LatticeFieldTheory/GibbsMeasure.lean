@@ -37,7 +37,9 @@ admissible single-site measure makes every coupling stable, with
 
 * `TauCeti.LatticeFieldTheory.hamiltonian J φ`: the pair Hamiltonian, a sum over the
   non-diagonal unordered pairs; `hamiltonian_eq_sum_sum` writes it as minus one half of the sum
-  over ordered pairs of distinct sites.
+  over ordered pairs of distinct sites. The Hamiltonian, the partition function and the Gibbs
+  measure depend only on the coupling between distinct sites (`hamiltonian_congr`,
+  `partitionFunction_congr`, `gibbsMeasure_congr`).
 * `TauCeti.LatticeFieldTheory.partitionFunction J ρ`: the partition function, in `ℝ≥0∞`.
   It is positive for a nonzero σ-finite `ρ` (`partitionFunction_pos`), finite exactly when
   `exp (-H)` is integrable (`partitionFunction_ne_top_iff`), and its real part is the Bochner
@@ -103,6 +105,17 @@ theorem hamiltonian_eq_sum_sum (J : Sym2 V → ℝ) (φ : V → ℝ) :
   simp only [Sym2.map_mk, Sym2.mul_mk, sym2_univ, nsmul_eq_mul, Nat.cast_ofNat] at h
   rw [hamiltonian_def, h]
   ring
+
+/-- The Hamiltonian depends only on the coupling between distinct sites. -/
+theorem hamiltonian_congr {J J' : Sym2 V → ℝ} (h : ∀ x y, x ≠ y → J s(x, y) = J' s(x, y)) :
+    hamiltonian J = hamiltonian J' := by
+  ext φ
+  simp_rw [hamiltonian_eq_sum_sum]
+  congr 2
+  refine sum_congr rfl fun x _ ↦ sum_congr rfl fun y _ ↦ ?_
+  split_ifs with hxy
+  · rfl
+  · rw [h x y hxy]
 
 /-- Without coupling, the Hamiltonian vanishes. -/
 @[simp]
@@ -286,6 +299,11 @@ theorem partitionFunction_of_isEmpty [IsEmpty V] (J : Sym2 V → ℝ) (ρ : Meas
     partitionFunction J ρ = 1 := by
   simp [partitionFunction_def]
 
+/-- The partition function depends only on the coupling between distinct sites. -/
+theorem partitionFunction_congr {J J' : Sym2 V → ℝ} (h : ∀ x y, x ≠ y → J s(x, y) = J' s(x, y)) :
+    partitionFunction J ρ = partitionFunction J' ρ := by
+  rw [partitionFunction_def, partitionFunction_def, hamiltonian_congr h]
+
 /-- Relabelling the sites along a bijection `e : W ≃ V` does not change the partition function. -/
 theorem partitionFunction_comp_equiv (e : W ≃ V) (J : Sym2 V → ℝ) :
     partitionFunction (J ∘ Sym2.map e) ρ = partitionFunction J ρ := by
@@ -322,6 +340,11 @@ theorem gibbsMeasure_eq_withDensity (J : Sym2 V → ℝ) (ρ : Measure ℝ) :
   rw [gibbsMeasure_def, Measure.tilted, ← toReal_partitionFunction]
   congr with φ
   rw [ENNReal.ofReal_div_of_pos (ENNReal.toReal_pos hZ0 hZ), ENNReal.ofReal_toReal hZ]
+
+/-- The Gibbs measure depends only on the coupling between distinct sites. -/
+theorem gibbsMeasure_congr {J J' : Sym2 V → ℝ} (h : ∀ x y, x ≠ y → J s(x, y) = J' s(x, y)) :
+    gibbsMeasure J ρ = gibbsMeasure J' ρ := by
+  rw [gibbsMeasure_def, gibbsMeasure_def, hamiltonian_congr h]
 
 /-- The mass of a measurable set under the Gibbs measure. -/
 theorem gibbsMeasure_apply (J : Sym2 V → ℝ) (ρ : Measure ℝ) {s : Set (V → ℝ)}
@@ -368,7 +391,7 @@ theorem IsAdmissible.gibbsMeasure_tilted_mul_sq (hρ : IsAdmissible ρ) (J : Sym
     gibbsMeasure J (ρ.tilted fun φ ↦ a * φ ^ 2) =
       (gibbsMeasure J ρ).tilted fun φ ↦ a * ∑ x, φ x ^ 2 := by
   have := hρ.isFiniteMeasure
-  rw [gibbsMeasure_def, gibbsMeasure_def, Measure.pi_tilted _ fun _ ↦ by fun_prop,
+  rw [gibbsMeasure_def, gibbsMeasure_def, Measure.pi_tilted,
     tilted_tilted (by simpa [mul_sum] using hρ.integrable_exp_mul_sum_sq a),
     tilted_tilted (partitionFunction_ne_top_iff.mp (hρ.partitionFunction_ne_top J))]
   congr 1
