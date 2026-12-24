@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import TauCeti.Analysis.OptimalControl.Basic
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Analysis.OptimalControl.Trajectory
 import TauCeti.Analysis.OptimalControl.VariationalEquation
 
@@ -32,8 +33,8 @@ expansion of the trajectories in their initial state
 (`TauCeti.ControlProblem.IsAdmissiblePair.exists_pos_norm_sub_sub_le`) carries this separation
 forward. This is the first-order expansion behind Pontryagin's maximum principle.
 
-The dynamics is assumed bounded and globally Lipschitz in the state, uniformly over the control
-values, and differentiable in the state on an open set containing the trajectory.
+The dynamics is assumed globally Lipschitz in the state, uniformly over the control values, and
+differentiable in the state on an open set containing the trajectory after `s`.
 
 ## Main definitions
 
@@ -103,35 +104,47 @@ theorem needle_apply_of_le (hr : r ≤ s - ε) : needle α s ε u r = α r :=
 end Needle
 
 variable {n m : ℕ} {P : ControlProblem n m} {t : ℝ} {x : EuclideanSpace ℝ (Fin n)}
-  {α : ℝ → EuclideanSpace ℝ (Fin m)} {y : ℝ → EuclideanSpace ℝ (Fin n)} {K : ℝ≥0} {M : ℝ}
+  {α : ℝ → EuclideanSpace ℝ (Fin m)} {y : ℝ → EuclideanSpace ℝ (Fin n)} {K : ℝ≥0}
   {O : Set (EuclideanSpace ℝ (Fin n))}
   {D : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin m) →
     EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)}
 
 namespace IsAdmissiblePair
 
-/-- On the needle: if `f` is bounded by `M` and `K`-Lipschitz in the state, and the trajectories
-`y` of `α` and `z` of its needle variation of width `ε ≥ 0` at `s` start from the same state at
-`s - ε`, then `∫ r in s - ε..s, f(z r, u)` is within `2 K M ε²` of `ε f(y s, u)`. -/
+/-- On the needle: if `f` is `K`-Lipschitz in the state and `z` is the trajectory from `x₀` at
+time `s - ε` of the needle variation of width `ε ≥ 0` at `s`, then for every state `w`, the integral
+`∫ r in s - ε..s, f(z r, u)` is within `K (‖x₀ - w‖ + ‖f(w, u)‖ ε) exp (K ε) ε` of `ε f(w, u)`. -/
 private theorem norm_integral_sub_smul_le (hK : ∀ u ∈ P.U, LipschitzWith K (fun x ↦ P.f x u))
-    (hM : ∀ x, ∀ u ∈ P.U, ‖P.f x u‖ ≤ M) {u : EuclideanSpace ℝ (Fin m)} (hu : u ∈ P.U)
-    {s ε : ℝ} (hε : 0 ≤ ε) (hsT : s ≤ P.T) {x₀ : EuclideanSpace ℝ (Fin n)}
-    {z : ℝ → EuclideanSpace ℝ (Fin n)} (h : P.IsAdmissiblePair (s - ε) x₀ α y)
+    {u : EuclideanSpace ℝ (Fin m)} (hu : u ∈ P.U) {s ε : ℝ} (hε : 0 ≤ ε) (hsT : s ≤ P.T)
+    {x₀ w : EuclideanSpace ℝ (Fin n)} {z : ℝ → EuclideanSpace ℝ (Fin n)}
     (hz : P.IsAdmissiblePair (s - ε) x₀ (needle α s ε u) z) :
-    ‖(∫ r in (s - ε)..s, P.f (z r) (needle α s ε u r)) - ε • P.f (y s) u‖ ≤
-      K * (2 * M * ε) * ε := by
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM x₀ u hu)
+    ‖(∫ r in (s - ε)..s, P.f (z r) (needle α s ε u r)) - ε • P.f w u‖ ≤
+      K * ((‖x₀ - w‖ + ‖P.f w u‖ * ε) * exp (K * ε)) * ε := by
   have hs : s ∈ Icc (s - ε) P.T := ⟨by linarith, hsT⟩
-  -- On the needle, `z` stays within `2 M ε` of `y s`, since both move at speed at most `M`.
-  have hzr : ∀ r ∈ Icc (s - ε) s, ‖z r - y s‖ ≤ 2 * M * ε := fun r hr ↦ by
-    have h₁ := hz.norm_sub_le_mul hM ⟨hr.1, hr.2.trans hsT⟩
-    have h₂ := h.norm_sub_le_mul hM hs
-    calc ‖z r - y s‖ ≤ ‖z r - x₀‖ + ‖y s - x₀‖ := by
-          rw [← norm_neg (y s - _)]; exact (norm_add_le _ _).trans_eq' (by abel_nf)
-      _ ≤ M * (r - (s - ε)) + M * (s - (s - ε)) := add_le_add h₁ h₂
-      _ ≤ 2 * M * ε := by nlinarith [hr.2]
+  have hsub : Icc (s - ε) s ⊆ Icc (s - ε) P.T := Icc_subset_Icc_right hsT
+  have hz₀ : z (s - ε) = x₀ := hz.apply_initial (by linarith)
+  -- On the needle, `z` moves at speed at most `‖f(w, u)‖ + K ‖z - w‖`, so by Grönwall it stays
+  -- within `(‖x₀ - w‖ + ‖f(w, u)‖ ε) exp (K ε)` of `w`.
+  have hzr : ∀ r ∈ Icc (s - ε) s,
+      ‖z r - w‖ ≤ (‖x₀ - w‖ + ‖P.f w u‖ * ε) * exp (K * ε) := fun r hr ↦ by
+    have hgr := TauCeti.norm_le_add_mul_mul_exp_of_eq_add_integral (e := fun r ↦ z r - w)
+      (g := fun r ↦ P.f (z r) (needle α s ε u r)) (norm_nonneg (P.f w u)) K.coe_nonneg
+      ((hz.continuousOn.mono hsub).sub continuousOn_const)
+      (fun q hq ↦ by
+        change z q - w = z (s - ε) - w + _
+        rw [hz₀, hz.eq_integral q (hsub hq)]
+        abel)
+      (fun q hq ↦ by
+        change ‖P.f (z q) (needle α s ε u q)‖ ≤ _ + K * ‖z q - w‖
+        rw [needle_apply_of_mem hq]
+        exact (norm_le_norm_add_norm_sub' _ (P.f w u)).trans
+          (add_le_add_right ((hK u hu).norm_sub_le _ _) _)) hr
+    rw [hz₀] at hgr
+    refine hgr.trans ?_
+    gcongr <;> linarith [hr.2]
   have := intervalIntegral.norm_integral_le_of_norm_le_const (a := s - ε) (b := s)
-    (f := fun r ↦ P.f (z r) (needle α s ε u r) - P.f (y s) u) (C := K * (2 * M * ε))
+    (f := fun r ↦ P.f (z r) (needle α s ε u r) - P.f w u)
+    (C := K * ((‖x₀ - w‖ + ‖P.f w u‖ * ε) * exp (K * ε)))
     fun r hr ↦ by
       rw [uIoc_of_le (by linarith)] at hr
       rw [needle_apply_of_mem hr]
@@ -141,65 +154,77 @@ private theorem norm_integral_sub_smul_le (hK : ∀ u ∈ P.U, LipschitzWith K (
     intervalIntegrable_const, intervalIntegral.integral_const, sub_sub_cancel,
     abs_of_nonneg hε] at this
 
-/-- The trajectory of a needle variation at the needle time: if `f` is bounded by `M` and
-`K`-Lipschitz in the state, and `y` has the left derivative `f(y s, α s)` at `s`, then the
-trajectory `z` of the needle variation of width `ε` satisfies
+/-- The trajectory of a needle variation at the needle time: if `f` is `K`-Lipschitz in the
+state, and `y` has the left derivative `f(y s, α s)` at `s`, then the trajectory `z` of the needle
+variation of width `ε` satisfies
 `z s = y s + ε (f(y s, u) - f(y s, α s)) + o(ε)`. -/
 private theorem exists_pos_norm_sub_sub_smul_le_of_eq
-    (hK : ∀ u ∈ P.U, LipschitzWith K (fun x ↦ P.f x u)) (hM : ∀ x, ∀ u ∈ P.U, ‖P.f x u‖ ≤ M)
-    (h : P.IsAdmissiblePair t x α y) {s : ℝ} (hts : t < s) (hsT : s ≤ P.T)
+    (hK : ∀ u ∈ P.U, LipschitzWith K (fun x ↦ P.f x u)) (h : P.IsAdmissiblePair t x α y) {s : ℝ}
+    (hts : t < s) (hsT : s ≤ P.T)
     (hys : HasDerivWithinAt y (P.f (y s) (α s)) (Iic s) s) {u : EuclideanSpace ℝ (Fin m)}
     (hu : u ∈ P.U) {η : ℝ} (hη : 0 < η) :
     ∃ δ > 0, ∀ ε ∈ Ioo 0 δ, ∀ z, P.IsAdmissiblePair t x (needle α s ε u) z →
       ‖z s - y s - ε • (P.f (y s) u - P.f (y s) (α s))‖ ≤ η * ε := by
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM x u hu)
   obtain ⟨δ₀, hδ₀, hd⟩ := Metric.mem_nhdsWithin_iff.1
     ((hasDerivWithinAt_iff_isLittleO.1 hys).def (half_pos hη))
-  set δ₂ := η / (4 * K * M + 1)
+  set a := ‖P.f (y s) (α s)‖ + η / 2 + ‖P.f (y s) u‖
+  set L := K * a * exp K
+  set δ₂ := η / (2 * L + 1)
   have hδ₂ : 0 < δ₂ := by positivity
-  refine ⟨min (min δ₀ (s - t)) δ₂, by simp [hδ₀, hts, hδ₂], fun ε hε z hz ↦ ?_⟩
+  refine ⟨min (min δ₀ (s - t)) (min δ₂ 1), by simp [hδ₀, hts, hδ₂], fun ε hε z hz ↦ ?_⟩
   obtain ⟨hε0, hεδ⟩ := hε
   simp only [lt_min_iff] at hεδ
-  obtain ⟨⟨hεδ₀, hεs⟩, hεδ₂⟩ := hεδ
+  obtain ⟨⟨hεδ₀, hεs⟩, hεδ₂, hε1⟩ := hεδ
   have hse : t ≤ s - ε := by linarith
   -- Before the needle the two trajectories agree.
   have hagree : y (s - ε) = z (s - ε) :=
     eqOn_of_isAdmissiblePair_of_eqOn hK h hz (by linarith) (fun r hr ↦
       (needle_apply_of_le hr.2).symm) ⟨hse, le_rfl⟩
   have hzs := (hz.restrict hse).eq_integral s ⟨by linarith, hsT⟩
-  have hI := norm_integral_sub_smul_le hK hM hu hε0.le hsT (h.restrict hse)
-    (by rw [hagree]; exact hz.restrict hse)
+  have hI := norm_integral_sub_smul_le hK hu hε0.le hsT (w := y s) (hz.restrict hse)
   -- `y` is differentiable from the left at `s`.
   have hY : ‖y (s - ε) - y s - (s - ε - s) • P.f (y s) (α s)‖ ≤ η / 2 * ‖s - ε - s‖ :=
     hd ⟨by simpa [Real.dist_eq, abs_of_pos hε0] using hεδ₀, by simp [hε0.le]⟩
   rw [sub_sub_cancel_left, norm_neg, Real.norm_of_nonneg hε0.le, neg_smul] at hY
-  have hKMε : K * (2 * M * ε) ≤ η / 2 := by
+  -- So `y (s - ε)`, where the needle starts, is within `(‖f(y s, α s)‖ + η / 2) ε` of `y s`.
+  have hys' : ‖z (s - ε) - y s‖ + ‖P.f (y s) u‖ * ε ≤ a * ε := by
+    have := norm_le_norm_sub_add (y (s - ε) - y s) (-(ε • P.f (y s) (α s)))
+    rw [norm_neg, norm_smul, Real.norm_of_nonneg hε0.le] at this
+    rw [← hagree]
+    simp only [a]
+    linarith
+  have hKMε : K * ((‖z (s - ε) - y s‖ + ‖P.f (y s) u‖ * ε) * exp (K * ε)) ≤ η / 2 := by
     rw [lt_div_iff₀ (by positivity)] at hεδ₂
-    nlinarith [K.coe_nonneg]
+    calc K * ((‖z (s - ε) - y s‖ + ‖P.f (y s) u‖ * ε) * exp (K * ε)) ≤ K * (a * ε * exp K) := by
+          gcongr
+          exact mul_le_of_le_one_right K.coe_nonneg hε1.le
+      _ = L * ε := by ring
+      _ ≤ η / 2 := by nlinarith
   calc ‖z s - y s - ε • (P.f (y s) u - P.f (y s) (α s))‖ =
         ‖((∫ r in (s - ε)..s, P.f (z r) (needle α s ε u r)) - ε • P.f (y s) u) +
           (y (s - ε) - y s - -(ε • P.f (y s) (α s)))‖ := by
         rw [hzs, ← hagree, smul_sub]
         congr 1
         abel
-    _ ≤ K * (2 * M * ε) * ε + η / 2 * ε := (norm_add_le _ _).trans (add_le_add hI hY)
+    _ ≤ K * ((‖z (s - ε) - y s‖ + ‖P.f (y s) u‖ * ε) * exp (K * ε)) * ε + η / 2 * ε :=
+        (norm_add_le _ _).trans (add_le_add hI hY)
     _ ≤ η / 2 * ε + η / 2 * ε := by gcongr
     _ = η * ε := by ring
 
 /-- **The first-order expansion of a needle variation.** Let `U` be compact, let `f(·, u)` be
-bounded by `M` and `K`-Lipschitz for every `u ∈ U`, and let it have derivative `D(x, u)` at every
-point `x` of an open set `O`, with `D` continuous on `O × U`. Let `(α, y)` be admissible from
-`(t, x)` with trajectory in `O` on `[t, T]`, let `t < s ≤ T` be a time at which `y` has the left
-derivative `f(y s, α s)`, and let `u ∈ U`. Let `ξ` be the solution of the variational equation
-along `(α, y)` from `ξ(s) = f(y s, u) - f(y s, α s)`. Then the trajectory `z` of the needle
+`K`-Lipschitz for every `u ∈ U`, and let it have derivative `D(x, u)` at every point `x` of an open
+set `O`, with `D` continuous on `O × U`. Let `(α, y)` be admissible from `(t, x)`, let
+`t < s ≤ T` be a time at which `y` has the left derivative `f(y s, α s)`, with the trajectory in
+`O` on `[s, T]`, and let `u ∈ U`. Let `ξ` be the solution of the variational equation along
+`(α, y)` from `ξ(s) = f(y s, u) - f(y s, α s)`. Then the trajectory `z` of the needle
 variation of `α` at `s` of width `ε` and value `u` satisfies `z τ = y τ + ε ξ τ + o(ε)` uniformly
 for `τ ∈ [s, T]`: for every `η > 0` there is `δ > 0` such that `‖z τ - y τ - ε ξ τ‖ ≤ η ε` for all
 `ε ∈ (0, δ)` and `τ ∈ [s, T]`. -/
 theorem exists_pos_norm_sub_sub_smul_le (hU : IsCompact P.U)
-    (hK : ∀ u ∈ P.U, LipschitzWith K (fun x ↦ P.f x u)) (hM : ∀ x, ∀ u ∈ P.U, ‖P.f x u‖ ≤ M)
-    (hO : IsOpen O) (hfD : ∀ u ∈ P.U, ∀ x ∈ O, HasFDerivAt (fun x ↦ P.f x u) (D x u) x)
+    (hK : ∀ u ∈ P.U, LipschitzWith K (fun x ↦ P.f x u)) (hO : IsOpen O)
+    (hfD : ∀ u ∈ P.U, ∀ x ∈ O, HasFDerivAt (fun x ↦ P.f x u) (D x u) x)
     (hD : ContinuousOn (uncurry D) (O ×ˢ P.U)) (h : P.IsAdmissiblePair t x α y)
-    (hyO : MapsTo y (Icc t P.T) O) {s : ℝ} (hts : t < s) (hsT : s ≤ P.T)
+    {s : ℝ} (hyO : MapsTo y (Icc s P.T) O) (hts : t < s) (hsT : s ≤ P.T)
     (hys : HasDerivWithinAt y (P.f (y s) (α s)) (Iic s) s) {u : EuclideanSpace ℝ (Fin m)}
     (hu : u ∈ P.U) {ξ : ℝ → EuclideanSpace ℝ (Fin n)} (hξc : ContinuousOn ξ (Icc s P.T))
     (hξ : ∀ τ ∈ Icc s P.T,
@@ -214,9 +239,9 @@ theorem exists_pos_norm_sub_sub_smul_le (hU : IsCompact P.U)
   set η₂ := min 1 (η / (2 * C))
   -- After `s` the needle trajectory is a trajectory of `α` from a nearby state.
   obtain ⟨δ₁, hδ₁, hvar⟩ := (h.restrict hts.le).exists_pos_norm_sub_sub_le hU hK hO hfD hD
-    (hyO.mono_left (Icc_subset_Icc_left hts.le)) (ε := η₁) (by positivity)
+    hyO (ε := η₁) (by positivity)
   -- At `s` the needle trajectory is `y s + ε v + o(ε)`.
-  obtain ⟨δ₂, hδ₂, hat⟩ := h.exists_pos_norm_sub_sub_smul_le_of_eq hK hM hts hsT hys hu
+  obtain ⟨δ₂, hδ₂, hat⟩ := h.exists_pos_norm_sub_sub_smul_le_of_eq hK hts hsT hys hu
     (η := η₂) (by positivity)
   refine ⟨min δ₂ (δ₁ / (‖v‖ + 1)), by positivity, fun ε hε z hz τ hτ ↦ ?_⟩
   obtain ⟨hε0, hεδ⟩ := hε

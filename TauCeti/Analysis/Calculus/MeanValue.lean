@@ -378,33 +378,39 @@ open Metric
 `G · u` have derivative `G' x u` at every point `x` of an open set `O`, for every parameter `u` of a
 compact set `U`, with `(x, u) ↦ G' x u` continuous on `O × U`. Then for every compact `S ⊆ O` and
 every `c > 0` there is `δ > 0` such that `‖G x' u - G x u - G' x u (x' - x)‖ ≤ c ‖x' - x‖`
-whenever `x ∈ S`, `u ∈ U` and `‖x' - x‖ < δ`. -/
-theorem exists_pos_norm_image_sub_sub_le_of_hasFDerivAt {X Y Z : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [ProperSpace X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
-    [PseudoMetricSpace Z] {G : X → Z → Y} {G' : X → Z → X →L[ℝ] Y} {S O : Set X} {U : Set Z}
-    (hS : IsCompact S) (hU : IsCompact U) (hO : IsOpen O) (hSO : S ⊆ O)
-    (hG : ∀ u ∈ U, ∀ x ∈ O, HasFDerivAt (G · u) (G' x u) x)
+whenever `x ∈ S`, `u ∈ U` and `‖x' - x‖ < δ`. Derivatives may be taken over a real or complex
+scalar field. -/
+theorem exists_pos_norm_image_sub_sub_le_of_hasFDerivAt {𝕜 X Y Z : Type*}
+    [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+    [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [PseudoMetricSpace Z] {G : X → Z → Y}
+    {G' : X → Z → X →L[𝕜] Y} {S O : Set X} {U : Set Z} (hS : IsCompact S) (hU : IsCompact U)
+    (hO : IsOpen O) (hSO : S ⊆ O) (hG : ∀ u ∈ U, ∀ x ∈ O, HasFDerivAt (G · u) (G' x u) x)
     (hG' : ContinuousOn (Function.uncurry G') (O ×ˢ U)) {c : ℝ} (hc : 0 < c) :
     ∃ δ > 0, ∀ x ∈ S, ∀ u ∈ U, ∀ x', ‖x' - x‖ < δ →
       ‖G x' u - G x u - G' x u (x' - x)‖ ≤ c * ‖x' - x‖ := by
-  obtain ⟨r, hr, hrO⟩ := hS.exists_cthickening_subset_open hO hSO
-  -- The derivatives `G' · u`, `u ∈ U`, are uniformly equicontinuous on the compact
-  -- `cthickening r S`, since `G'` is uniformly continuous on `cthickening r S × U`.
-  have huc : UniformContinuousOn (Function.uncurry G') (cthickening r S ×ˢ U) :=
-    (hS.cthickening.prod hU).uniformContinuousOn_of_continuous
-      (hG'.mono (prod_mono hrO subset_rfl))
-  have hequi : UniformEquicontinuousOn (fun u : U ↦ (G' · u)) (cthickening r S) := by
-    refine Metric.uniformEquicontinuousOn_iff.2 fun ε hε ↦ ?_
-    obtain ⟨η, hη, h⟩ := Metric.uniformContinuousOn_iff.1 huc ε hε
-    exact ⟨η, hη, fun x hx x' hx' hxx' u ↦
-      h (x, u) ⟨hx, u.property⟩ (x', u) ⟨hx', u.property⟩ (by simpa [Prod.dist_eq] using hxx')⟩
-  obtain ⟨η, hη, hrem⟩ := UniformEquicontinuousOn.exists_pos_norm_image_sub_sub_le_of_hasFDerivAt
-    (G := fun (u : U) x ↦ G x u) hequi (fun u x hx ↦ hG u u.property x (hrO hx)) hc
-  refine ⟨min η r, lt_min hη hr, fun x hx u hu x' hx' ↦ ?_⟩
-  have hball : ball x (min η r) ⊆ cthickening r S := fun z hz ↦
-    mem_cthickening_of_dist_le z x r S hx ((mem_ball.1 hz).le.trans (min_le_right _ _))
-  exact hrem ⟨u, hu⟩ x (min η r) (min_le_left _ _) hball x' (mem_ball_iff_norm.2 hx') x
-    (mem_ball_self (lt_min hη hr))
+  let _ : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  let _ : NormedSpace ℝ X := .restrictScalars ℝ 𝕜 X
+  obtain ⟨r, hr, hrO⟩ := hS.exists_thickening_subset_open hO hSO
+  -- On `X × U`, the map `(x, u) ↦ G' x u` is continuous at every point of the compact `S × U`,
+  -- so one radius `δ` controls its oscillation around all of them.
+  let F : X × U → X →L[𝕜] Y := fun p ↦ G' p.1 p.2
+  have hFO : ContinuousOn F (O ×ˢ univ) :=
+    hG'.comp (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)).continuousOn
+      fun q hq ↦ ⟨hq.1, q.2.property⟩
+  have hF : ∀ p ∈ S ×ˢ (univ : Set U), ContinuousAt F p := fun p hp ↦
+    hFO.continuousAt ((hO.prod isOpen_univ).mem_nhds ⟨hSO hp.1, trivial⟩)
+  obtain ⟨δ, hδ, hδF⟩ := Metric.mem_uniformity_dist.1
+    ((hS.prod (isCompact_iff_isCompact_univ.1 hU)).uniformContinuousAt_of_continuousAt F hF
+      (Metric.dist_mem_uniformity hc))
+  refine ⟨min δ r, lt_min hδ hr, fun x hx u hu x' hx' ↦ ?_⟩
+  have hball : ball x (min δ r) ⊆ O := fun z hz ↦
+    hrO (mem_thickening_iff.2 ⟨x, hx, (mem_ball.1 hz).trans_le (min_le_right _ _)⟩)
+  refine (convex_ball x (min δ r)).norm_image_sub_le_of_norm_hasFDerivWithin_le' (f := (G · u))
+    (fun z hz ↦ (hG u hu z (hball hz)).hasFDerivWithinAt) (fun z hz ↦ ?_)
+    (mem_ball_self (lt_min hδ hr)) (mem_ball_iff_norm.2 hx')
+  rw [← dist_eq_norm, dist_comm]
+  refine (hδF (a := (x, ⟨u, hu⟩)) (b := (z, ⟨u, hu⟩)) ?_ ⟨hx, trivial⟩).le
+  simpa [Prod.dist_eq, dist_comm] using (mem_ball.1 hz).trans_le (min_le_left _ _)
 
 end IsCompact
 
