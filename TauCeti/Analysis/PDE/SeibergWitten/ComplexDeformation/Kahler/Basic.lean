@@ -79,6 +79,8 @@ connected one, `b₂⁺` is odd
   `TauCeti.SeibergWitten.finrank_ker_complexDeformationOperator`,
   `TauCeti.SeibergWitten.ker_complexDeformationFormalAdjoint_eq_prod_harmonicForms`: the kernels of
   `δ_ω` and `δ_ω*` are `H¹` and `H⁰ × H⁺`.
+* `TauCeti.SeibergWitten.deformationTargetComplexStructure_mem_prod_harmonicForms`: `H⁰ × H⁺` is
+  stable under `J′`.
 * `TauCeti.SeibergWitten.even_finrank_ker_complexDeformationOperator`,
   `TauCeti.SeibergWitten.even_finrank_ker_complexDeformationFormalAdjoint`: the kernels of `δ_ω` and
   `δ_ω*` have even dimension.
@@ -309,6 +311,22 @@ theorem ker_complexDeformationFormalAdjoint_eq_prod_harmonicForms :
           (SmoothForm.selfDualForms o).subtype) := by
   rw [complexDeformationFormalAdjoint_eq_asdDeformationFormalAdjoint hJo hω hN,
     ker_asdDeformationFormalAdjoint_eq_prod_harmonicForms]
+
+/-- **`H⁰ × H⁺` is a complex subspace on a closed Kähler surface**: the pairs of a harmonic function
+and a harmonic self-dual two-form are stable under `J′`, since they form the kernel of the
+complex-linear operator `δ_ω*`. -/
+theorem deformationTargetComplexStructure_mem_prod_harmonicForms
+    {p : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0 × SmoothForm.selfDualForms o}
+    (hp : p ∈ (harmonicForms o (show 0 + (2 + 2) = 2 + 2 from rfl)).prod
+      ((harmonicForms o (show 2 + 2 = 2 + 2 from rfl)).comap
+        (SmoothForm.selfDualForms o).subtype)) :
+    deformationTargetComplexStructure o J hJo p ∈
+      (harmonicForms o (show 0 + (2 + 2) = 2 + 2 from rfl)).prod
+        ((harmonicForms o (show 2 + 2 = 2 + 2 from rfl)).comap
+          (SmoothForm.selfDualForms o).subtype) := by
+  rw [← ker_complexDeformationFormalAdjoint_eq_prod_harmonicForms hJo hω hN] at hp ⊢
+  exact (isComplexLinearMap_complexDeformationFormalAdjoint o J
+    hJo).apply_apply_eq_zero_of_apply_eq_zero hp
 
 /-- **The first Betti number of a closed Kähler surface is even.** -/
 theorem even_finrank_deRhamCohomology_one_of_nijenhuis_eq_zero :
