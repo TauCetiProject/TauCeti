@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.LocalizedModule.Basic
 public import Mathlib.Algebra.Polynomial.Module.AEval
-public import Mathlib.Algebra.Module.Submodule.Pointwise
-import Mathlib.Algebra.Polynomial.Div
+public import TauCeti.Algebra.Module.LocalizedModule.Coprime
+import Mathlib.RingTheory.Coprime.Lemmas
+import TauCeti.Algebra.Polynomial.RingDivision
 
 /-!
 # Localizing polynomial modules at separated evaluation points
@@ -19,6 +19,9 @@ must be killed by a denominator. The projection to the chosen module, when surje
 is then a localization map. Its kernel is the image of multiplication by the corresponding
 linear polynomial. Away from all the points, the localized module vanishes.
 
+For a higher order jet, a product annihilator criterion identifies the localization with
+the quotient by a power of the linear factor, without assuming a diagonal action.
+
 These criteria apply to finite quotients of lattices with a diagonal coordinate action.
 Over a field, localization at a rational point selects its summand. Over a general base
 ring, unit differences suffice even in the presence of nilpotents.
@@ -28,6 +31,24 @@ public section
 
 open Polynomial
 open scoped Pointwise
+
+namespace Polynomial
+
+variable {R : Type*} [CommRing R] {r : R} {p : R[X]}
+
+/-- If denominators evaluate to units at `r`, reduction to the order-`n` jet realizes
+localization precisely when every vector is killed by the product of the jet factor
+and some denominator. This allows nilpotent action of `X - C r` on the localized module. -/
+theorem isLocalizedModule_mkQ_X_sub_C_pow_smul_top_iff
+    {M : Type*} [AddCommGroup M] [Module R[X] M] (S : Submonoid R[X])
+    (hu : ∀ p ∈ S, IsUnit (p.eval r)) (n : ℕ) :
+    IsLocalizedModule S ((X - C r) ^ n • (⊤ : Submodule R[X] M)).mkQ ↔
+      ∀ x : M, ∃ s ∈ S, (s * (X - C r) ^ n) • x = 0 :=
+  IsLocalizedModule.mkQ_smul_top_iff_of_isCoprime S fun _ hs ↦
+    ((isCoprime_X_sub_C_iff_isUnit_eval _).mpr (hu _ hs)).symm.pow_right
+
+end Polynomial
+
 
 namespace Module.AEval
 
@@ -127,18 +148,11 @@ theorem ker_eq_X_sub_C_smul_top {V : Type*} [AddCommGroup V] [Module R V] {r : R
     (g : M →ₗ[R[X]] AEval R V r) [IsLocalizedModule S g]
     (hu : ∀ p ∈ S, IsUnit (p.eval r)) :
     LinearMap.ker g = (X - C r) • (⊤ : Submodule R[X] M) := by
-  apply le_antisymm
-  · intro x hx
-    obtain ⟨p, hp, he⟩ := (IsLocalizedModule.mem_ker_iff S).mp hx
-    obtain ⟨q, hq⟩ := X_sub_C_dvd_sub_C_eval (a := r) (p := p)
-    apply (Submodule.smul_mem_iff_of_isUnit _ (isUnit_C.mpr (hu p hp))).mp
-    rw [Submodule.mem_smul_pointwise_iff_exists]
-    refine ⟨-(q • x), Submodule.mem_top, ?_⟩
-    rw [smul_neg, ← mul_smul, ← hq, sub_smul, he, zero_sub, neg_neg]
-  · intro x hx
-    obtain ⟨y, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists ..).mp hx
-    rw [LinearMap.mem_ker, map_smul, smul_eq_eval_smul, eval_sub, eval_X, eval_C,
-      sub_self, zero_smul]
+  refine IsLocalizedModule.ker_eq_smul_top_of_isCoprime S g
+    (fun p hp ↦ ((Polynomial.isCoprime_X_sub_C_iff_isUnit_eval p).mpr (hu p hp)).symm)
+    ?_
+  intro y
+  rw [smul_eq_eval_smul, eval_sub, eval_X, eval_C, sub_self, zero_smul]
 
 end Ring
 
