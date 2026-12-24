@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 public import Mathlib.CategoryTheory.Functor.TwoSquare
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 
+import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
 import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 
 /-!
@@ -29,6 +30,9 @@ A lax monoidal structure transports along a natural isomorphism of functors
 (`CategoryTheory.Functor.LaxMonoidal.transport`), in the same way as Mathlib's
 `CategoryTheory.Functor.Monoidal.transport` transports a monoidal structure. This is how a
 functor isomorphic to a composite of lax monoidal functors inherits a lax monoidal structure.
+
+The unit comparison of a lax monoidal functor `F` is a split monomorphism if the unit object is a
+retract of an object `F.obj X` (`CategoryTheory.Functor.LaxMonoidal.isSplitMono_ε_of_retract`).
 
 An oplax monoidal structure passes to a retract `G` of an oplax monoidal functor `F` whose
 idempotent does not change the counit and the comultiplication followed by the retraction
@@ -63,9 +67,19 @@ the tensor comparison of `CategoryTheory.Adjunction.leftAdjointOplaxMonoidal`. T
 left adjoint that is lax monoidal for an independent reason, such as restriction of sheaves to an
 open subset, is shown to have invertible oplax tensor comparisons.
 
+For a monoidal functor `F`, the tensorators and the unit comparison are natural isomorphisms
+`CategoryTheory.Functor.Monoidal.μPiNatIso`, between functors on families indexed by `Fin 2`, and
+`CategoryTheory.Functor.Monoidal.εConstNatIso`, between constant functors. In this form they are the
+naturality isomorphisms of addition and zero on a pseudofunctor with monoidal fibres.
+
 For a fully faithful monoidal functor `F`, morphisms `X ⊗ Y ⟶ Z` correspond to morphisms
 `F.obj X ⊗ F.obj Y ⟶ F.obj Z` (`CategoryTheory.Functor.FullyFaithful.tensorHomEquiv`), by
 `e ↦ μ F X Y ≫ F.map e`. This is how a monoidal equivalence transports pairings `X ⊗ Y ⟶ Z`.
+
+A strong monoidal functor carries the morphism that inserts `𝟙_ C ⟶ Y ⊗ Z` to the right of an object
+and moves the object past `Y` to the morphism of the same shape in the target
+(`CategoryTheory.Functor.Monoidal.map_insert_comp_δ_comp_whiskerLeft_δ`). This compares the units
+of induction into the centre of a category and into the centre of a functor.
 
 An adjunction from a strong monoidal functor to a lax monoidal functor is monoidal as soon as its
 unit is a monoidal natural transformation
@@ -251,6 +265,15 @@ lemma transport_μ {F G : C ⥤ D} [F.LaxMonoidal] (i : F ≅ G) (X Y : C) : let
     μ G X Y = (i.inv.app X ⊗ₘ i.inv.app Y) ≫ μ F X Y ≫ i.hom.app (X ⊗ Y) :=
   (rfl)
 
+/-- The unit comparison `𝟙_ D ⟶ F.obj (𝟙_ C)` of a lax monoidal functor `F` is a split monomorphism
+if the unit object is a retract of an object `F.obj X`. The unit law of `F` gives the retraction. -/
+theorem isSplitMono_ε_of_retract (F : C ⥤ D) [F.LaxMonoidal] {X : C}
+    (r : Retract (𝟙_ D) (F.obj X)) : IsSplitMono (ε F) :=
+  .mk' ⟨(λ_ _).inv ≫ r.i ▷ _ ≫ μ F X (𝟙_ C) ≫ F.map (ρ_ X).hom ≫ r.r, by
+    rw [leftUnitor_inv_naturality_assoc, whisker_exchange_assoc,
+      ← reassoc_of% (right_unitality F X), rightUnitor_naturality_assoc, r.retract,
+      Category.comp_id, ← unitors_equal, Iso.inv_hom_id]⟩
+
 end LaxMonoidal
 
 namespace OplaxMonoidal
@@ -329,6 +352,63 @@ lemma ofRetract_δ (X Y : C) : letI := ofRetract e hδ hη
 end Retract
 
 end OplaxMonoidal
+
+section Pi
+
+universe v₃ u₃
+
+open MonoidalCategory
+
+variable (C) in
+/-- The tensor product of a monoidal category, as a functor on pairs of objects written as families
+indexed by `Fin 2`. This is `MonoidalCategory.tensor` with `Fin 2 → C` in place of `C × C`. -/
+abbrev _root_.CategoryTheory.MonoidalCategory.piTensor : (∀ _ : Fin 2, C) ⥤ C where
+  obj x := x 0 ⊗ x 1
+  map φ := φ 0 ⊗ₘ φ 1
+  map_id _ := id_tensorHom_id _ _
+  map_comp _ _ := (tensorHom_comp_tensorHom _ _ _ _).symm
+
+variable (F : C ⥤ D) [F.Monoidal]
+
+/-- The tensorators `μ` of a monoidal functor, as a natural isomorphism of functors on families
+indexed by `Fin 2`. This is `Functor.Monoidal.μNatIso` with `Fin 2 → C` in place of `C × C`. -/
+-- The body is exposed so that the components reduce to those of `F`: the coherence equations of a
+-- pseudofunctor with monoidal fibres are stated in terms of the latter.
+@[expose, simps!]
+def Monoidal.μPiNatIso : Functor.pi (fun _ : Fin 2 ↦ F) ⋙ piTensor D ≅ piTensor C ⋙ F :=
+  NatIso.ofComponents (fun x ↦ Monoidal.μIso F (x 0) (x 1))
+    (fun φ ↦ LaxMonoidal.μ_natural F (φ 0) (φ 1))
+
+/-- The unit comparison `ε` of a monoidal functor, as an isomorphism of constant functors. -/
+-- The body is exposed for the same reason as that of `μPiNatIso`.
+@[expose, simps!]
+def Monoidal.εConstNatIso (S : Type u₃) [Category.{v₃} S] :
+    (Functor.const S).obj (𝟙_ D) ≅ (Functor.const S).obj (𝟙_ C) ⋙ F :=
+  NatIso.ofComponents (fun _ ↦ Monoidal.εIso F) (fun _ ↦ by simp)
+
+end Pi
+
+namespace Monoidal
+
+open MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
+
+/-- A strong monoidal functor `F` carries the morphism `X ⟶ Y' ⊗ X' ⊗ Z` that inserts
+`c : 𝟙_ C ⟶ Y ⊗ Z` to the right of `X` and applies `b : X ⊗ Y ⟶ Y' ⊗ X'` to the morphism of the
+same shape built from the images of `c` and `b`, conjugated by the unit and tensorators of `F`. For
+`c` a coevaluation and `b` a half-braiding this is the component of the unit of induction into the
+centre. -/
+theorem map_insert_comp_δ_comp_whiskerLeft_δ (F : C ⥤ D) [F.Monoidal] {X X' Y Y' Z : C}
+    (c : 𝟙_ C ⟶ Y ⊗ Z) (b : X ⊗ Y ⟶ Y' ⊗ X') :
+    F.map ((ρ_ X).inv ≫ X ◁ c ≫ (α_ X Y Z).inv ≫ b ▷ Z ≫ (α_ Y' X' Z).hom) ≫
+        δ F Y' (X' ⊗ Z) ≫ F.obj Y' ◁ δ F X' Z =
+      (ρ_ (F.obj X)).inv ≫ F.obj X ◁ (ε F ≫ F.map c ≫ δ F Y Z) ≫
+        (α_ (F.obj X) (F.obj Y) (F.obj Z)).inv ≫
+          (μ F X Y ≫ F.map b ≫ δ F Y' X') ▷ F.obj Z ≫ (α_ _ _ _).hom := by
+  simp only [Functor.map_comp, map_rightUnitor_inv, map_whiskerLeft, map_associator_inv,
+    map_whiskerRight, map_associator, Category.assoc, μ_δ_assoc, whiskerLeft_μ_δ,
+    Category.comp_id, MonoidalCategory.whiskerLeft_comp, comp_whiskerRight]
+
+end Monoidal
 
 section FullyFaithful
 

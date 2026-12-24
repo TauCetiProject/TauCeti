@@ -39,6 +39,8 @@ surjective, so `K₀(I) ⧸ K₁(I) ≃* (R ⧸ I)ˣ` and `[K_H(I) : K₁(I)] = 
 
 * `TauCeti.lineCongruenceSubgroup i I`: the subgroup `K₀(I)` of `GL_n(R)`.
 * `TauCeti.mem_lineCongruenceSubgroup_iff`: membership through column `i`.
+* `TauCeti.inv_mul_mem_lineCongruenceSubgroup_iff`: the left cosets of `K₀(I)`, through the
+  reductions of the `i`-th columns.
 * `TauCeti.lineCongruenceSubgroup_zero_eq_upperTriangularCongruenceSubgroup`: for `n = 2` and
   `i = 0`, `K₀(I)` is the upper-triangular congruence subgroup.
 * `TauCeti.center_le_lineCongruenceSubgroup`: `K₀(I)` contains the scalar matrices.
@@ -97,6 +99,29 @@ theorem mem_lineCongruenceSubgroup_iff {i : n} {g : GL n R} :
     exact absurd hjk (not_lt.mpr (Bool.le_true _))
   subst hk
   exact h j fun hj ↦ by simp [hj] at hjk
+
+/-- **Cosets of the line congruence subgroup**: `g` and `g'` lie in the same left coset exactly
+when, modulo `I`, the `i`-th column of `g'` is a multiple of that of `g`. -/
+theorem inv_mul_mem_lineCongruenceSubgroup_iff {i : n} {g g' : GL n R} :
+    g⁻¹ * g' ∈ lineCongruenceSubgroup i I ↔
+      ∃ r : R, ∀ k, (g' : Matrix n n R) k i - r * (g : Matrix n n R) k i ∈ I := by
+  rw [mem_lineCongruenceSubgroup_iff]
+  refine ⟨fun h ↦ ⟨((g⁻¹ * g' : GL n R) : Matrix n n R) i i, fun k ↦ ?_⟩, fun ⟨r, hr⟩ k hk ↦ ?_⟩
+  · have hk : (g' : Matrix n n R) k i =
+        ∑ m, (g : Matrix n n R) k m * ((g⁻¹ * g' : GL n R) : Matrix n n R) m i := by
+      rw [← Matrix.mul_apply, ← Units.val_mul, mul_inv_cancel_left]
+    rw [hk, ← Finset.add_sum_erase _ _ (Finset.mem_univ i), mul_comm, add_sub_cancel_left]
+    exact Ideal.sum_mem _ fun m hm ↦ I.mul_mem_left _ (h m (Finset.ne_of_mem_erase hm))
+  · -- The `(k, i)` entry of `g⁻¹ g'` is that of `g⁻¹ (g' - r g)`, because `k ≠ i`.
+    have h₁ : ∑ m, ((g⁻¹ : GL n R) : Matrix n n R) k m * (g : Matrix n n R) m i = 0 := by
+      rw [← Matrix.mul_apply, ← Units.val_mul, inv_mul_cancel, Units.val_one,
+        Matrix.one_apply_ne hk]
+    have h₂ : ((g⁻¹ * g' : GL n R) : Matrix n n R) k i = ∑ m, ((g⁻¹ : GL n R) : Matrix n n R) k m *
+        ((g' : Matrix n n R) m i - r * (g : Matrix n n R) m i) := by
+      simp_rw [mul_sub, Finset.sum_sub_distrib, mul_left_comm _ r, ← Finset.mul_sum, h₁]
+      rw [mul_zero, sub_zero, Units.val_mul, Matrix.mul_apply]
+    rw [h₂]
+    exact Ideal.sum_mem _ fun m _ ↦ I.mul_mem_left _ (hr m)
 
 /-- The line congruence subgroup grows with the ideal. -/
 theorem lineCongruenceSubgroup_mono {J : Ideal R} (h : I ≤ J) (i : n) :

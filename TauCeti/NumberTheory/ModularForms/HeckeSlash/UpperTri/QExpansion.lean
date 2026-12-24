@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.ModularForms.HeckeSlash.UpperTri.Holomorphic
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.UpperTri.Infty
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.UpperTri.Periodic
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # The `q`-expansion of the upper-triangular Hecke sum
@@ -212,7 +213,7 @@ theorem hasSum_qExpansion_sum_slash_of_coe_eq_upperTri {N : ℕ} (hp : 0 < p) (h
   -- Reindex along `j ↦ p * j`: the discarded indices are exactly the vanishing terms.
   have hbase : 𝕢 (p * N : ℝ) (τ : ℂ) ^ p = 𝕢 N (τ : ℂ) :=
     TauCeti.Periodic.qParam_nat_mul_pow hp.ne' (τ : ℂ)
-  refine ((TauCeti.hasSum_mul_ite_iff hp.ne' _ _).mpr hsum).congr_fun fun j ↦ ?_
+  refine ((TauCeti.hasSum_ite_dvd_iff hp.ne' _ _).mpr hsum).congr_fun fun j ↦ ?_
   simp only [pow_mul, hbase, smul_eq_mul]
 
 /-- **The upper-triangular Hecke sum has the `q`-expansion of `f` along the progression `p ℕ`.**

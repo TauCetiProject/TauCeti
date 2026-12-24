@@ -234,6 +234,15 @@ lemma eqToHom_comp_cubeComplexι {r : ℤ} {S T : Finset ι} (h : S = T) (hT : (
   subst h
   simp
 
+/-- An edge map followed by the inclusion of its target vertex only depends on the target vertex
+up to equality. -/
+lemma map_homOfLE_comp_cubeComplexι_congr {r : ℤ} {S U U' : Finset ι} (e : U = U') (h : S ⊆ U)
+    (hU : (#U : ℤ) = r) :
+    F.map (homOfLE h) ≫ F.cubeComplexι ⟨U, hU⟩ =
+      F.map (homOfLE (e ▸ h)) ≫ F.cubeComplexι ⟨U', e ▸ hU⟩ := by
+  subst e
+  rfl
+
 /-- The morphism out of the degree `r` term of the cube complex given on each vertex. -/
 def cubeComplexDesc {r : ℤ} {A : C} (f : ∀ S : {S : Finset ι // (#S : ℤ) = r}, F.obj S.val ⟶ A) :
     F.cubeComplex.X r ⟶ A :=

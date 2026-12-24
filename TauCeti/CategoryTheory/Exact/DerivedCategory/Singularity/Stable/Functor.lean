@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Exact.DerivedCategory.Singularity.Functor
 public import TauCeti.CategoryTheory.Exact.DerivedCategory.Singularity.Triangulated
 public import TauCeti.CategoryTheory.Exact.Stable.Functor.Shift
-public import TauCeti.CategoryTheory.Shift.CommShift
+public import TauCeti.CategoryTheory.Shift.CommShift.Basic
 
 /-!
 # Stable functors and the Keller–Vossieck functors

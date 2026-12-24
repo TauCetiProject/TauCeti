@@ -7,9 +7,8 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Degeneracy
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Diagonal.Basic
-import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
-
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # The `q`-expansion of a rational diagonal slash
@@ -88,7 +87,7 @@ theorem hasSum_slash_natDiagGL_d_one [NeZero d] (k : ℤ) {N : ℕ} (hN : 0 < N)
   have hs := (UpperHalfPlane.hasSum_qExpansion hN' hfper hfhol hfbdd (scaleGL d • τ)).mul_left
     ((d : ℂ) ^ (k - 1))
   rw [qParam_scaleGL_smul] at hs
-  have h := (TauCeti.hasSum_mul_ite_iff hd.ne'
+  have h := (TauCeti.hasSum_ite_dvd_iff hd.ne'
     (fun m ↦ ((d : ℂ) ^ (k - 1) * (qExpansion N f).coeff (m / d)) *
       Function.Periodic.qParam N (τ : ℂ) ^ m) _).mp (hs.congr_fun fun j ↦ by
         simp [pow_mul, hd.ne', mul_assoc, smul_eq_mul])

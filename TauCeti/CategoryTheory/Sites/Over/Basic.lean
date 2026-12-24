@@ -35,6 +35,8 @@ presheaves on the category of all schemes.
 ## Main declarations
 
 * `CategoryTheory.Over.sigmaPresheaf`: the presheaf `T ↦ Σ (h : T ⟶ S), P (T, h)` on `C`.
+* `CategoryTheory.Over.sigmaPresheafMap`, `CategoryTheory.Over.sigmaPresheafMapIso`: the action of
+  `sigmaPresheaf` on morphisms and isomorphisms of presheaves on `Over S`.
 * `CategoryTheory.Over.isSheafFor_sigmaPresheaf`: the sheaf condition for `sigmaPresheaf P` with
   respect to a sieve on `T`, from the sheaf conditions for `S` and for `P` over every `h : T ⟶ S`.
 * `CategoryTheory.Over.isSheafFor_of_isSheafFor_sigmaPresheaf`: conversely, the sheaf condition
@@ -141,6 +143,53 @@ lemma sigmaPresheaf_map_left_mk {Y Z : Over S} (f : Z ⟶ Y) (s : P.obj (op Y)) 
   refine congrArg (Sigma.mk _) ?_
   rw [← Functor.map_comp_apply, ← op_comp]
   exact congrArg (fun g ↦ P.map g s) (congrArg Quiver.Hom.op (by ext; simp))
+
+/-- A morphism `φ : P ⟶ Q` of presheaves on `Over S` induces the morphism of presheaves of pairs
+sending `⟨h, s⟩` to `⟨h, φ s⟩`. -/
+def sigmaPresheafMap {Q : (Over S)ᵒᵖ ⥤ Type w} (φ : P ⟶ Q) : sigmaPresheaf P ⟶ sigmaPresheaf Q where
+  app T := ↾fun x ↦ ⟨x.1, φ.app (op (mk x.1)) x.2⟩
+  naturality {T T'} g := by
+    ext ⟨h, s⟩
+    exact congrArg (Sigma.mk _) (NatTrans.naturality_apply φ
+      (homMk g.unop rfl : mk (g.unop ≫ h) ⟶ mk h).op s)
+
+/-- The morphism of presheaves of pairs induced by `φ` applies `φ` to the second component. -/
+@[simp]
+lemma sigmaPresheafMap_app_apply {Q : (Over S)ᵒᵖ ⥤ Type w} (φ : P ⟶ Q) (T : Cᵒᵖ)
+    (x : (sigmaPresheaf P).obj T) :
+    (sigmaPresheafMap φ).app T x = ⟨x.1, φ.app (op (mk x.1)) x.2⟩ :=
+  (rfl)
+
+/-- The identity of `P` induces the identity of `sigmaPresheaf P`. -/
+@[simp]
+lemma sigmaPresheafMap_id : sigmaPresheafMap (𝟙 P) = 𝟙 (sigmaPresheaf P) :=
+  (rfl)
+
+/-- A composite induces the composite of the morphisms of presheaves of pairs. -/
+@[simp]
+lemma sigmaPresheafMap_comp {Q R : (Over S)ᵒᵖ ⥤ Type w} (φ : P ⟶ Q) (ψ : Q ⟶ R) :
+    sigmaPresheafMap (φ ≫ ψ) = sigmaPresheafMap φ ≫ sigmaPresheafMap ψ :=
+  (rfl)
+
+/-- Isomorphic presheaves on `Over S` have isomorphic presheaves of pairs. -/
+def sigmaPresheafMapIso {Q : (Over S)ᵒᵖ ⥤ Type w} (e : P ≅ Q) :
+    sigmaPresheaf P ≅ sigmaPresheaf Q where
+  hom := sigmaPresheafMap e.hom
+  inv := sigmaPresheafMap e.inv
+  hom_inv_id := by rw [← sigmaPresheafMap_comp, e.hom_inv_id, sigmaPresheafMap_id]
+  inv_hom_id := by rw [← sigmaPresheafMap_comp, e.inv_hom_id, sigmaPresheafMap_id]
+
+/-- The forward map of `sigmaPresheafMapIso e` is induced by `e.hom`. -/
+@[simp]
+lemma sigmaPresheafMapIso_hom {Q : (Over S)ᵒᵖ ⥤ Type w} (e : P ≅ Q) :
+    (sigmaPresheafMapIso e).hom = sigmaPresheafMap e.hom :=
+  (rfl)
+
+/-- The inverse map of `sigmaPresheafMapIso e` is induced by `e.inv`. -/
+@[simp]
+lemma sigmaPresheafMapIso_inv {Q : (Over S)ᵒᵖ ⥤ Type w} (e : P ≅ Q) :
+    (sigmaPresheafMapIso e).inv = sigmaPresheafMap e.inv :=
+  (rfl)
 
 /-- If the presheaf of pairs `sigmaPresheaf P` is represented by an object `Y` of `C`, then
 `P` is represented over `S` by the structure morphism given by the universal pair on `Y`. -/
