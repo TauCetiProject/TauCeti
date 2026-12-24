@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 public import Mathlib.Geometry.Manifold.VectorField.LieBracket
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Related
 
@@ -361,9 +362,7 @@ theorem contMDiff_mulRightInvariantVectorFieldEquiv_symm {m n : ℕ∞ω} [LieGr
   have h := Trivialization.continuousLinearMapAt_apply_of_mem 𝕜
     (trivializationAt E (TangentSpace I) (1 : G)) (mem_baseSet_trivializationAt E _ (1 : G))
     ((mulRightInvariantVectorFieldEquiv I v.proj).symm v.snd)
-  rw [TangentBundle.continuousLinearMapAt_trivializationAt_eq_core
-    (mem_chart_source H (1 : G))] at h
-  exact ((tangentBundleCore I G).coordChange_self _ _ (mem_chart_source H (1 : G)) _).symm.trans h
+  exact (Manifold.continuousLinearMapAt_trivializationAt_self (1 : G) _).symm.trans h
 
 end TauCeti
 
