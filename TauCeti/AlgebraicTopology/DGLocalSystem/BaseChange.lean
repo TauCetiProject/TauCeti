@@ -48,6 +48,8 @@ homology are computed from those of the original fibration.
 * `TauCeti.fibrationLocalSystemSquareMap_id`, `TauCeti.fibrationLocalSystemSquareMap_comp`:
   over the identity of the base it is `TauCeti.fibrationLocalSystemMap`, and pasting squares
   composes the induced morphisms.
+* `TauCeti.fibrationLocalSystemSquareMap_comp_pullback_map`: it is natural in maps over the two
+  bases.
 * `TauCeti.fibrationLocalSystemPullbackSndMap_comp_pullbackComp_hom_app`: the base-change square
   along a composite is the paste of a square over the first map and the base-change square along
   the second.
@@ -151,6 +153,33 @@ theorem fibrationLocalSystemSquareMap_comp {E'' B'' : Type u} [TopologicalSpace 
     restrictScalarsEquiv_fibrationLocalSystemSquareMap_apply,
     MooreReplacement.Fiber.squareMap_comp h g h' g' hsq hsq' hg hg',
     cubicalChainModuleLinearMap_comp, LinearMap.comp_apply]
+
+/-- **Naturality of the morphism of a commutative square in maps over the two bases.** Let
+`p' ∘ h = g ∘ p` and `q' ∘ h' = g ∘ q` be commutative squares over the same map `g : B → B'`, and
+let `l : E → D` over `B` and `l' : E' → D'` over `B'` satisfy `h' ∘ l = l' ∘ h`. Then the morphism
+induced by the first square followed by the pullback along `g` of the morphism induced by `l'` is
+the morphism induced by `l` followed by the one induced by the second square. -/
+theorem fibrationLocalSystemSquareMap_comp_pullback_map {D D' : Type u} [TopologicalSpace D]
+    [TopologicalSpace D'] {q : C(D, B)} {q' : C(D', B')} (h : C(E, E')) (g : C(B, B'))
+    (hsq : p'.comp h = g.comp p) (hg : g b = b') (h' : C(D, D')) (hsq' : q'.comp h' = g.comp q)
+    (l : C(E, D)) (hl : q.comp l = p) (l' : C(E', D')) (hl' : q'.comp l' = p')
+    (hll' : h'.comp l = l'.comp h) :
+    fibrationLocalSystemSquareMap R h g hsq hg ≫
+        (DGLocalSystem.pullback R g hg).map (fibrationLocalSystemMap R l' hl') =
+      fibrationLocalSystemMap R l hl ≫ fibrationLocalSystemSquareMap R h' g hsq' hg := by
+  have hF : (MooreReplacement.Fiber.map (b := b') l' hl').comp
+      (MooreReplacement.Fiber.squareMap h g hsq hg) =
+        (MooreReplacement.Fiber.squareMap h' g hsq' hg).comp
+          (MooreReplacement.Fiber.map l hl) :=
+    ContinuousMap.ext fun x ↦ MooreReplacement.Fiber.ext (MooreReplacement.ext
+      (by simpa using (DFunLike.congr_fun hll' x.val.point).symm) (by simp))
+  ext x
+  apply (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) _).injective
+  rw [DGRightModuleCat.comp_apply, DGRightModuleCat.restrictScalars_map_apply,
+    DGRightModuleCat.comp_apply, restrictScalarsEquiv_fibrationLocalSystemSquareMap_apply,
+    restrictScalarsEquiv_fibrationLocalSystemSquareMap_apply, fibrationLocalSystemMap_apply,
+    fibrationLocalSystemMap_apply, ← LinearMap.comp_apply, ← LinearMap.comp_apply,
+    ← cubicalChainModuleLinearMap_comp, ← cubicalChainModuleLinearMap_comp, hF]
 
 /-- The morphism of DG local systems induced by the **base change square** of `p' : E' → B'`
 along `g : B → B'`, from the DG local system at `b` of the base change `B ×_{B'} E' → B` to the
