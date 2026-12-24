@@ -11,7 +11,8 @@ public import TauCeti.RepresentationTheory.KLR.Cyclotomic.DotNilpotence
 /-!
 # Nilpotence of fixed-content cyclotomic dots
 
-For homogeneous parameters, every dot in the fixed-content cyclotomic quotient is nilpotent.
+For parameters homogeneous on the support of the content, every dot in the fixed-content
+cyclotomic quotient is nilpotent.
 Restricting to the support of the content and compressing the dots gives the result for
 arbitrary colour types. In type A this nilpotence allows evaluation of power series in the
 dots in the reverse direction of the Brundan–Kleshchev isomorphism.
@@ -26,16 +27,18 @@ open QuiverHeckeAlgebra CyclotomicQuiverHeckeAlgebra
 variable {I k : Type*} [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} {P : Parameters A k} {Λ : I → ℕ} {ν : I →₀ ℕ}
 
-/-- Every dot of the fixed-content cyclotomic algebra with homogeneous parameters is
-nilpotent, even for an infinite colour type. -/
-theorem isNilpotent_compress_mkAlgHom_y (hP : P.IsHomogeneous) (r : Fin ν.degree) :
+/-- Every dot of the fixed-content cyclotomic algebra is nilpotent when the parameters are
+homogeneous on the support of the content, even for an infinite colour type. -/
+theorem isNilpotent_compress_mkAlgHom_y
+    (hP : (P.restrict (Function.Embedding.subtype (· ∈ ν.support))).IsHomogeneous)
+    (r : Fin ν.degree) :
     IsNilpotent (((isIdempotentElem_mkAlgHom_contentIdempotent
       (P := P.restrict (Function.Embedding.subtype (· ∈ ν.support)))
       (Λ := fun c => Λ c) (ν.subtypeDomain (· ∈ ν.support))).compress
         (mkAlgHom (y r))) : ContentCyclotomicQuiverHeckeAlgebra P Λ ν) := by
   simpa only [IsIdempotentElem.compressAlgHom_apply] using
     (isNilpotent_mkAlgHom_y_of_isHomogeneous
-      (hP.restrict (Function.Embedding.subtype (· ∈ ν.support))) r).map
+      hP r).map
         ((isIdempotentElem_mkAlgHom_contentIdempotent _).compressAlgHom k
           (isMulCentral_mkAlgHom_contentIdempotent _))
 

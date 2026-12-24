@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Finite
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Grading
 import TauCeti.Algebra.Module.GradedModule.Internal
+import TauCeti.LinearAlgebra.Graded.Nilpotent
 
 /-!
 # Nilpotence of cyclotomic dots
@@ -34,48 +35,33 @@ namespace CyclotomicQuiverHeckeAlgebra
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} {P : Parameters A k} {Λ : I → ℕ} {n : ℕ}
 
-/-- For homogeneous parameters a single positive exponent kills every dot in the
-cyclotomic quotient. -/
-theorem exists_pos_pow_mkAlgHom_y_eq_zero (hP : P.IsHomogeneous) :
-    ∃ N : ℕ, 0 < N ∧ ∀ r : Fin n, (mkAlgHom (Λ := Λ) (y (P := P) r)) ^ N = 0 := by
+/-- Every dot in a cyclotomic quotient with homogeneous parameters is nilpotent. -/
+theorem isNilpotent_mkAlgHom_y_of_isHomogeneous (hP : P.IsHomogeneous) (r : Fin n) :
+    IsNilpotent (mkAlgHom (Λ := Λ) (y (P := P) r)) := by
   let : Fact P.IsHomogeneous := ⟨hP⟩
   have hfinite : {d | gradedPiece P n Λ d ≠ ⊥}.Finite := by
     simpa only [InternalGrading.ofDecomposition_piece] using
       (InternalGrading.ofDecomposition (gradedPiece P n Λ)).finite_piece_ne_bot
-  obtain ⟨b, hb⟩ := hfinite.bddAbove
-  let N := b.toNat + 1
-  have hN : 0 < N := by dsimp [N]; omega
-  have hbN : b < (N : ℤ) := by dsimp [N]; omega
-  refine ⟨N, hN, fun r => ?_⟩
-  -- On each sequence, the dot power has degree at least N, beyond the support.
-  have hcolour (i : Fin n → I) :
-      (mkAlgHom (Λ := Λ) (y (P := P) r)) ^ N * mkAlgHom (e i) = 0 := by
-    have hdeg : (1 : ℤ) ≤ 2 * A.symmetrizer (i r) := by
-      have := A.symmetrizer_pos (i r)
-      omega
-    have hbig : b < N • (2 * (A.symmetrizer (i r) : ℤ)) := by
-      rw [nsmul_eq_mul]
-      calc
-        b < (N : ℤ) := hbN
-        _ = (N : ℤ) * 1 := (mul_one _).symm
-        _ ≤ _ := mul_le_mul_of_nonneg_left hdeg (Int.natCast_nonneg _)
-    have hz : gradedPiece P n Λ (N • (2 * (A.symmetrizer (i r) : ℤ))) = ⊥ :=
-      of_not_not fun h => hbig.not_ge (hb h)
-    have hp := SetLike.pow_mem_graded N
-      (mkAlgHom_y_mul_mkAlgHom_e_mem_gradedPiece (P := P) (Λ := Λ) r i)
-    rw [hz, Submodule.mem_bot] at hp
-    rwa [((commute_y_e (P := P) r i).map (mkAlgHom (Λ := Λ))).mul_pow,
-      ((isIdempotentElem_e P n i).map (mkAlgHom (Λ := Λ))).pow_eq hN.ne'] at hp
-  -- The sum of the sequence idempotents is the unit.
-  rw [← mul_one ((mkAlgHom (Λ := Λ) (y (P := P) r)) ^ N), ← map_one (mkAlgHom (Λ := Λ)),
+  apply Submodule.isNilpotent_of_mem_iSup_pos (E := gradedPiece P n Λ)
+    (fun _ _ => Submodule.mul_le.mpr fun _ ha _ hb => SetLike.mul_mem_graded ha hb) hfinite
+  -- Expand the dot into its positive-degree coloured components.
+  rw [← mul_one (mkAlgHom (Λ := Λ) (y (P := P) r)), ← map_one (mkAlgHom (Λ := Λ)),
     ← sum_e, map_sum, Finset.mul_sum]
-  exact Finset.sum_eq_zero fun i _ => hcolour i
+  apply Submodule.sum_mem
+  intro i _
+  refine Submodule.mem_iSup_of_mem (2 * A.symmetrizer (i r)) ?_
+  refine Submodule.mem_iSup_of_mem (by have := A.symmetrizer_pos (i r); omega) ?_
+  exact mkAlgHom_y_mul_mkAlgHom_e_mem_gradedPiece r i
 
-/-- Every dot in a cyclotomic quotient with homogeneous parameters is nilpotent. -/
-theorem isNilpotent_mkAlgHom_y_of_isHomogeneous (hP : P.IsHomogeneous) (r : Fin n) :
-    IsNilpotent (mkAlgHom (Λ := Λ) (y (P := P) r)) :=
-  let ⟨N, _, hN⟩ := exists_pos_pow_mkAlgHom_y_eq_zero (Λ := Λ) (n := n) hP
-  ⟨N, hN r⟩
+/-- For homogeneous parameters a single positive exponent kills every dot in the
+cyclotomic quotient. -/
+theorem exists_pos_pow_mkAlgHom_y_eq_zero (hP : P.IsHomogeneous) :
+    ∃ N : ℕ, 0 < N ∧ ∀ r : Fin n, (mkAlgHom (Λ := Λ) (y (P := P) r)) ^ N = 0 := by
+  let c := fun r : Fin n => nilpotencyClass (mkAlgHom (Λ := Λ) (y (P := P) r))
+  refine ⟨Finset.univ.sup c + 1, Nat.succ_pos _, fun r => ?_⟩
+  exact pow_eq_zero_of_le
+    ((Finset.le_sup (f := c) (Finset.mem_univ r)).trans (Nat.le_succ _))
+    (pow_nilpotencyClass (isNilpotent_mkAlgHom_y_of_isHomogeneous hP r))
 
 end CyclotomicQuiverHeckeAlgebra
 
