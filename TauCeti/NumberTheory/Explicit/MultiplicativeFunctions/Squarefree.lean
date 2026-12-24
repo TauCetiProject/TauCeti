@@ -45,6 +45,10 @@ finite Mertens sum gives the squarefree remainder.
 These proofs adapt `integral_M_sqrt_div` and `mobius_lemma_1` from the
 [Axiom Math mirror of the same project][PNT-mobius-integral].
 
+The first identity also gives an explicit bound on the remainder: with `T = ⌊√x⌋`, comparing
+`∑_{d ≤ T} μ(d) ⌊x / d²⌋` with `x ∑_d μ(d) / d² = 6x/π²` leaves at most `T` from the fractional
+parts and at most `x / (T + 1/2)` from the tail, so `|R(x)| ≤ 2√x + 5/3`.
+
 ## Main declarations
 
 * `TauCeti.squarefreeCount`: the squarefree count `Q`.
@@ -60,6 +64,8 @@ These proofs adapt `integral_M_sqrt_div` and `mobius_lemma_1` from the
 * `TauCeti.integral_moebiusSum_sqrt_div`: the integral of `M(√(x/u))` from `0` to `x`.
 * `TauCeti.squarefreeRemainder_eq_sum_moebiusSum_sub_integral`: the squarefree remainder through
   the finite Mertens sum and integral.
+* `TauCeti.tsum_moebius_div_sq`: `∑ μ(n) / n² = 6 / π²`.
+* `TauCeti.abs_squarefreeRemainder_le`: the explicit bound `|R(x)| ≤ 2√x + 5/3` for `x ≥ 0`.
 
 [PNT-mobius-integral]: https://github.com/AxiomMath/PrimeNumberTheoremAnd/blob/d71f7b41560c1487cc6b9fbbe6914b55fd8aac13/PrimeNumberTheoremAnd/IEANTN/MobiusLemma.lean#L245-L399
 [PNT-mobius-lemma]: https://github.com/AlexKontorovich/PrimeNumberTheoremAnd/blob/471f10c8164d59ed782680c5cd5d884e632e43c9/PrimeNumberTheoremAnd/IEANTN/MobiusLemma.lean#L30-L243
@@ -249,9 +255,15 @@ private theorem integral_moebiusSum_sqrt_div_eq_mul_tsum {x : ℝ} (hx : 0 ≤ x
       ring
     _ = _ := tsum_mul_left
 
-/-- The integral of `M(√(x/u))` from `0` to `x` is the main term of the squarefree count. -/
-theorem integral_moebiusSum_sqrt_div (x : ℝ) :
-    ∫ u in 0..x, moebiusSum √(x / u) = 6 * x / Real.pi ^ 2 := by
+/-- The series `∑ μ(n) / n²` converges absolutely, by comparison with `∑ 1 / n²`. -/
+theorem summable_moebius_div_sq : Summable fun n : ℕ ↦ (μ n : ℝ) / (n : ℝ) ^ 2 := by
+  refine (Real.summable_one_div_nat_pow.2 one_lt_two).of_norm_bounded fun n ↦ ?_
+  rw [Real.norm_eq_abs, abs_div, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (n : ℝ) ^ 2)]
+  gcongr
+  exact_mod_cast ArithmeticFunction.abs_moebius_le_one
+
+/-- `∑ μ(n) / n² = 6 / π²`, the reciprocal of `ζ(2) = π² / 6`. -/
+theorem tsum_moebius_div_sq : ∑' n : ℕ, (μ n : ℝ) / (n : ℝ) ^ 2 = 6 / Real.pi ^ 2 := by
   have hre : 1 < (2 : ℂ).re := by norm_num
   have h := ArithmeticFunction.LSeries_zeta_mul_Lseries_moebius hre
   rw [ArithmeticFunction.LSeries_zeta_eq_riemannZeta hre, riemannZeta_two] at h
@@ -265,11 +277,14 @@ theorem integral_moebiusSum_sqrt_div (x : ℝ) :
   rw [hsum] at h
   have hreal : (Real.pi ^ 2 / 6) * (∑' n : ℕ, (μ n : ℝ) / (n : ℝ) ^ 2) = 1 := by
     exact_mod_cast h
-  have hζ : (∑' n : ℕ, (μ n : ℝ) / (n : ℝ) ^ 2) = 6 / Real.pi ^ 2 :=
-    (eq_div_iff (pow_ne_zero _ Real.pi_ne_zero)).2 (by linarith)
+  exact (eq_div_iff (pow_ne_zero _ Real.pi_ne_zero)).2 (by linarith)
+
+/-- The integral of `M(√(x/u))` from `0` to `x` is the main term of the squarefree count. -/
+theorem integral_moebiusSum_sqrt_div (x : ℝ) :
+    ∫ u in 0..x, moebiusSum √(x / u) = 6 * x / Real.pi ^ 2 := by
   have hnonneg (y : ℝ) (hy : 0 ≤ y) :
       ∫ u in 0..y, moebiusSum √(y / u) = 6 * y / Real.pi ^ 2 := by
-    rw [integral_moebiusSum_sqrt_div_eq_mul_tsum hy, hζ]
+    rw [integral_moebiusSum_sqrt_div_eq_mul_tsum hy, tsum_moebius_div_sq]
     ring
   by_cases hx : 0 ≤ x
   · exact hnonneg x hx
@@ -285,5 +300,103 @@ theorem squarefreeRemainder_eq_sum_moebiusSum_sub_integral (x : ℝ) :
       ∫ u in 0..x, moebiusSum √(x / u) := by
   rw [squarefreeRemainder_def, squarefreeCount_eq_sum_moebiusSum,
     integral_moebiusSum_sqrt_div]
+
+/-! ### An explicit bound for the remainder -/
+
+/-- The tail `∑_{d > T} 1 / d²` is at most `1 / (T + 1/2)`: each term is at most
+`1 / (d - 1/2) - 1 / (d + 1/2) = 1 / (d² - 1/4)`, and these telescope. -/
+private theorem tsum_one_div_nat_add_sq_le (T : ℕ) :
+    ∑' k : ℕ, 1 / ((k + (T + 1) : ℕ) : ℝ) ^ 2 ≤ 1 / ((T : ℝ) + 1 / 2) := by
+  refine Real.tsum_le_of_sum_range_le (fun k ↦ by positivity) fun K ↦ ?_
+  set a : ℕ → ℝ := fun k ↦ 1 / ((k : ℝ) + T + 1 / 2) with ha
+  have hterm (k : ℕ) : 1 / ((k + (T + 1) : ℕ) : ℝ) ^ 2 ≤ a k - a (k + 1) := by
+    simp only [ha]
+    push_cast
+    rw [div_sub_div _ _ (by positivity) (by positivity),
+      div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith
+  calc ∑ k ∈ range K, 1 / ((k + (T + 1) : ℕ) : ℝ) ^ 2
+      ≤ ∑ k ∈ range K, (a k - a (k + 1)) := sum_le_sum fun k _ ↦ hterm k
+    _ = a 0 - a K := sum_range_sub' a K
+    _ ≤ 1 / ((T : ℝ) + 1 / 2) := by
+        have : 0 ≤ a K := by positivity
+        simp only [ha, Nat.cast_zero, zero_add] at this ⊢
+        linarith
+
+/-- The fractional parts of the `x / d²` with `d ≤ T`, weighted by `μ(d)`, sum to at most `T`
+in absolute value. -/
+private theorem abs_sum_moebius_mul_natFloor_sub_le (hx : 0 ≤ x) (T : ℕ) :
+    |∑ d ∈ Icc 1 T, (μ d : ℝ) * ((⌊x / d ^ 2⌋₊ : ℝ) - x / d ^ 2)| ≤ T := by
+  refine (abs_sum_le_sum_abs _ _).trans ?_
+  calc ∑ d ∈ Icc 1 T, |(μ d : ℝ) * ((⌊x / d ^ 2⌋₊ : ℝ) - x / d ^ 2)|
+      ≤ ∑ _d ∈ Icc 1 T, (1 : ℝ) := sum_le_sum fun d _ ↦ by
+        have hμ : |(μ d : ℝ)| ≤ 1 := by exact_mod_cast ArithmeticFunction.abs_moebius_le_one
+        have h1 := Nat.floor_le (by positivity : 0 ≤ x / (d : ℝ) ^ 2)
+        have h2 := Nat.lt_floor_add_one (x / (d : ℝ) ^ 2)
+        have hfl : |(⌊x / (d : ℝ) ^ 2⌋₊ : ℝ) - x / d ^ 2| ≤ 1 := by
+          rw [abs_le]
+          constructor <;> linarith
+        rw [abs_mul]
+        calc |(μ d : ℝ)| * |(⌊x / (d : ℝ) ^ 2⌋₊ : ℝ) - x / d ^ 2| ≤ 1 * 1 := by gcongr
+          _ = 1 := one_mul 1
+    _ = T := by simp
+
+/-- **An explicit bound for the squarefree remainder.** For every real `x ≥ 0`,
+`|Q(x) - 6x/π²| ≤ 2√x + 5/3`. With `T = ⌊√x⌋`, the identity `Q(x) = ∑_{d ≤ T} μ(d) ⌊x / d²⌋`
+and `6x/π² = x ∑_d μ(d) / d²` leave the fractional parts of the `x / d²`, at most `T` in total,
+and the tail `x ∑_{d > T} μ(d) / d²`, at most `x / (T + 1/2) < T + 5/3`. -/
+theorem abs_squarefreeRemainder_le (hx : 0 ≤ x) :
+    |squarefreeRemainder x| ≤ 2 * √x + 5 / 3 := by
+  have hπ : (4 : ℝ) ≤ Real.pi ^ 2 := by nlinarith [Real.two_le_pi]
+  rcases lt_or_ge x 1 with hx1 | hx1
+  · rw [squarefreeRemainder_of_lt_one hx1, abs_neg, abs_of_nonneg (by positivity)]
+    have : 6 * x / Real.pi ^ 2 ≤ 3 / 2 := by
+      rw [div_le_iff₀ (by positivity)]
+      nlinarith
+    nlinarith [Real.sqrt_nonneg x]
+  set T := ⌊x⌋₊.sqrt with hTdef
+  have hTx : ⌊√x⌋₊ = T := Real.nat_floor_real_sqrt_eq_nat_sqrt_floor x
+  have hTle : (T : ℝ) ≤ √x := hTx ▸ Nat.floor_le (Real.sqrt_nonneg x)
+  have hTlt : √x < T + 1 := hTx ▸ Nat.lt_floor_add_one √x
+  have hT1 : (1 : ℝ) ≤ T := by
+    rw [← hTx]
+    exact_mod_cast Nat.le_floor (by simpa using Real.one_le_sqrt.2 hx1)
+  have hxlt : x < ((T : ℝ) + 1) ^ 2 := by
+    rw [← Real.sq_sqrt hx]
+    gcongr
+  -- the series `6 / π² = ∑ μ(d) / d²`, split after `d = T`
+  have hsplit := summable_moebius_div_sq.sum_add_tsum_nat_add (T + 1)
+  rw [tsum_moebius_div_sq, sum_range_succ', Nat.cast_zero, zero_pow two_ne_zero, div_zero,
+    add_zero, range_eq_Ico, sum_Ico_add' (fun d : ℕ ↦ (μ d : ℝ) / (d : ℝ) ^ 2) 0 T 1, zero_add,
+    Ico_add_one_right_eq_Icc] at hsplit
+  set tail := ∑' k : ℕ, (μ (k + (T + 1)) : ℝ) / ((k + (T + 1) : ℕ) : ℝ) ^ 2
+  have hR : squarefreeRemainder x =
+      ∑ d ∈ Icc 1 T, (μ d : ℝ) * ((⌊x / d ^ 2⌋₊ : ℝ) - x / d ^ 2) - x * tail := by
+    rw [squarefreeRemainder_def, squarefreeCount_eq_sum_moebius_mul_natFloor, ← hTdef,
+      mul_comm 6 x, mul_div_assoc, ← hsplit, mul_add, mul_sum]
+    simp only [mul_sub, sub_sub, sum_sub_distrib]
+    congr 2
+    refine sum_congr rfl fun d _ ↦ ?_
+    ring
+  have hfrac := abs_sum_moebius_mul_natFloor_sub_le hx T
+  -- the tail
+  have htail_le : |tail| ≤ 1 / ((T : ℝ) + 1 / 2) := by
+    have hs : Summable fun k : ℕ ↦ 1 / ((k + (T + 1) : ℕ) : ℝ) ^ 2 :=
+      (summable_nat_add_iff (T + 1)).2 (Real.summable_one_div_nat_pow.2 one_lt_two)
+    rw [← Real.norm_eq_abs]
+    refine (tsum_of_norm_bounded hs.hasSum fun k ↦ ?_).trans (tsum_one_div_nat_add_sq_le T)
+    rw [Real.norm_eq_abs, abs_div, abs_of_nonneg (by positivity : (0 : ℝ) ≤ _ ^ 2)]
+    gcongr
+    exact_mod_cast ArithmeticFunction.abs_moebius_le_one
+  have hxT : x * (1 / ((T : ℝ) + 1 / 2)) ≤ T + 5 / 3 := by
+    rw [mul_one_div, div_le_iff₀ (by positivity)]
+    nlinarith
+  rw [hR]
+  calc |∑ d ∈ Icc 1 T, (μ d : ℝ) * ((⌊x / d ^ 2⌋₊ : ℝ) - x / d ^ 2) - x * tail|
+      ≤ |∑ d ∈ Icc 1 T, (μ d : ℝ) * ((⌊x / d ^ 2⌋₊ : ℝ) - x / d ^ 2)| + x * |tail| := by
+        refine (abs_sub _ _).trans_eq ?_
+        rw [abs_mul, abs_of_nonneg hx]
+    _ ≤ T + x * (1 / ((T : ℝ) + 1 / 2)) := by gcongr
+    _ ≤ 2 * √x + 5 / 3 := by linarith
 
 end TauCeti
