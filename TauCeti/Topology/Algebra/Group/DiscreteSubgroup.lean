@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.LocalAtTarget
 public import Mathlib.Topology.LocallyFinite
 import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.Topology.Algebra.ConstMulAction.Support
 
 /-!
 # Discrete subgroups and their traces
@@ -83,15 +84,9 @@ discrete subgroup. -/
 each right coset of a discrete subgroup. -/]
 theorem exists_forall_encard_smul_mem_le [IsTopologicalGroup G] {K : Set G} (hK : IsCompact K) :
     ∃ N : ℕ, ∀ x : G, {g : Γ | g • x ∈ K}.encard ≤ N := by
-  have hfin := Γ.finite_preimage_coe_of_isCompact (hK.mul hK.inv)
-  refine ⟨hfin.toFinset.card, fun x ↦ ?_⟩
-  rw [← Set.encard_coe_eq_coe_finsetCard, hfin.coe_toFinset]
-  rcases Set.eq_empty_or_nonempty {g : Γ | g • x ∈ K} with h | ⟨g₀, hg₀⟩
-  · simp [h]
-  · refine Set.encard_le_encard_of_injOn (f := (· * g₀⁻¹)) (fun g hg ↦ ?_)
-      (mul_left_injective g₀⁻¹).injOn
-    refine Set.mem_mul.2 ⟨g • x, hg, (g₀ • x)⁻¹, Set.inv_mem_inv.2 hg₀, ?_⟩
-    simp [Subgroup.smul_def, mul_assoc]
+  have := Γ.properlyDiscontinuousSMul_of_tendsto_cofinite
+    (Γ.tendsto_coe_cofinite_of_isDiscrete (isDiscrete_iff_discreteTopology.mpr ‹_›))
+  exact MulAction.exists_forall_encard_smul_mem_le hK
 
 /-- A discrete subgroup of a σ-compact `T₁` topological group is countable. -/
 @[to_additive /-- A discrete additive subgroup of a σ-compact `T₁` topological additive group is

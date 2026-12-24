@@ -27,6 +27,9 @@ These operator families give the ranges whose quotients are the intrinsic normal
 fibres of an embedding. Their regularity on one chart overlap permits a single
 smooth family of fixed complementary coordinates for that normal bundle.
 
+At order zero, the differential of a map that is `C¹` at `x₀` is continuous at `x₀` in the
+coordinates of the two tangent bundles (`ContMDiffAt.continuousAt_inCoordinates_mfderiv`).
+
 Pointwise, `MDifferentiableAt.trivializationAt_mfderiv_apply` reads the differential at `x`
 in the target tangent trivialization at `f x₀` as the Fréchet derivative of the coordinate
 expression `writtenInExtChartAt I I' x₀ f` at the chart image of `x`, and
@@ -131,6 +134,15 @@ theorem ContMDiff.mfderiv_inTangentCoordinates (hf : ContMDiff I I' n f)
       (inTangentCoordinates I I' id f (mfderiv I I' f) x₀)
       ((chartAt H x₀).source ∩ f ⁻¹' (chartAt H' (f x₀)).source) := by
   simpa using hf.contMDiffOn.mfderiv_inTangentCoordinates hmn isOpen_univ x₀
+
+/-- The differential of a map that is `C¹` at `x₀` is continuous at `x₀` when read in the tangent
+trivializations at `x₀` and `f x₀`. This is `ContMDiffAt.mfderiv_const` at order `0`, stated with
+`ContinuousLinearMap.inCoordinates`, the form taken by lemmas on maps of vector bundles. -/
+theorem ContMDiffAt.continuousAt_inCoordinates_mfderiv [IsManifold I 1 M] [IsManifold I' 1 M']
+    (hf : ContMDiffAt I I' 1 f x₀) :
+    ContinuousAt (fun x ↦ ContinuousLinearMap.inCoordinates E (TangentSpace I) E' (TangentSpace I')
+      x₀ x (f x₀) (f x) (mfderiv I I' f x)) x₀ :=
+  (hf.mfderiv_const (m := 0) (by simp)).continuousAt
 
 /-- Away from the chart centre `x₀`, the tangent trivialization at `f x₀` reads `mfderiv f x w`
 as the Fréchet derivative of the coordinate expression `writtenInExtChartAt I I' x₀ f` at the chart

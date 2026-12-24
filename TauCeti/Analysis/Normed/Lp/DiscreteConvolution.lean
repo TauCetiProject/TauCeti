@@ -14,6 +14,7 @@ import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Normed.Lp.WeightedSum
 import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Young's inequality and weighted `ℓ²` estimates for discrete convolution
@@ -65,6 +66,9 @@ hypotheses, and then transferred to real sums.
 * `DiscreteConvolution.tsum_ringConvolution_mul_eq_tsum_mul_ringConvolution`: for summable
   symmetric `μ` (`μ g⁻¹ = μ g`), convolution by `μ` is symmetric for the `ℓ²` pairing,
   `∑' x, (μ ⋆ᵣ f) x * h x = ∑' x, f x * (μ ⋆ᵣ h) x`.
+* `DiscreteConvolution.l2Norm_ringConvolution_le_of_forall_abs_tsum_mul_le`: for summable
+  symmetric `μ`, a bound `|⟨μ ⋆ᵣ φ, φ⟩| ≤ c ‖φ‖₂²` on the finitely supported `φ` gives
+  `‖μ ⋆ᵣ f‖₂ ≤ c ‖f‖₂` on `ℓ²`.
 * `DiscreteConvolution.mul_sum_le_addRingConvolution`: a weighted sum of almost orthogonal pieces
   is dominated by a convolution with a kernel supported near the origin.
 * `DiscreteConvolution.tsum_sq_mul_addRingConvolution_le`: the weighted (tame) estimate
@@ -321,13 +325,9 @@ omit [Group G] in
 Young's inequality gives square-summability of `u` and the same bound in `ℝ`. -/
 private theorem summable_sq_and_tsum_sq_le_of_tsum_ofReal_le {u : G → ℝ}
     (h : ∑' x, ENNReal.ofReal (u x ^ 2) ≤ ENNReal.ofReal ((∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2)) :
-    (Summable fun x ↦ u x ^ 2) ∧ ∑' x, u x ^ 2 ≤ (∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2 := by
-  have hs : Summable fun x ↦ u x ^ 2 := by
-    simpa only [ENNReal.toReal_ofReal (sq_nonneg _)] using
-      ENNReal.summable_toReal (h.trans_lt ENNReal.ofReal_lt_top).ne
-  refine ⟨hs, ?_⟩
-  rwa [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ sq_nonneg _) hs, ENNReal.ofReal_le_ofReal_iff
-    (mul_nonneg (sq_nonneg _) (tsum_nonneg fun _ ↦ sq_nonneg _))] at h
+    (Summable fun x ↦ u x ^ 2) ∧ ∑' x, u x ^ 2 ≤ (∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2 :=
+  ENNReal.summable_and_tsum_le_of_tsum_ofReal_le (fun _ ↦ sq_nonneg _)
+    (mul_nonneg (sq_nonneg _) (tsum_nonneg fun _ ↦ sq_nonneg _)) h
 
 omit [Group G] in
 /-- The `ℝ≥0∞` form `∑' x, ofReal (u x ^ 2) ≤ ofReal ((∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2)` of
@@ -527,6 +527,103 @@ theorem tsum_ringConvolution_mul_eq_tsum_mul_ringConvolution (hμ : Summable μ)
         refine tsum_congr fun t ↦ ?_
         simp only [hE_def, he_apply, inv_inv, mul_inv_cancel_left, hs]
         ring
+
+/-- **Polarization** for a symmetric convolution: for summable symmetric `μ` and square-summable
+`a` and `b`, `⟨μ ⋆ᵣ (a + b), a + b⟩ - ⟨μ ⋆ᵣ (a - b), a - b⟩ = 4 ⟨μ ⋆ᵣ a, b⟩`. -/
+private theorem polarization_ringConvolution (hμ : Summable μ) (hs : ∀ g, μ g⁻¹ = μ g)
+    {a b : G → ℝ} (ha : Summable fun x ↦ a x ^ 2) (hb : Summable fun x ↦ b x ^ 2) :
+    ∑' x, (μ ⋆ᵣ (a + b)) x * (a + b) x - ∑' x, (μ ⋆ᵣ (a - b)) x * (a - b) x =
+      4 * ∑' x, (μ ⋆ᵣ a) x * b x := by
+  have hab : Summable fun x ↦ (a + b) x ^ 2 := memℓp_two_iff_summable_sq.1
+    ((memℓp_two_iff_summable_sq.2 ha).add (memℓp_two_iff_summable_sq.2 hb))
+  have hd : Summable fun x ↦ (a - b) x ^ 2 := memℓp_two_iff_summable_sq.1
+    ((memℓp_two_iff_summable_sq.2 ha).sub (memℓp_two_iff_summable_sq.2 hb))
+  have hadd : μ ⋆ᵣ (a + b) = μ ⋆ᵣ a + μ ⋆ᵣ b :=
+    ringConvolution_add _ _ _ (convolutionExists_of_summable_of_summable_sq hμ ha)
+      (convolutionExists_of_summable_of_summable_sq hμ hb)
+  have hsub : μ ⋆ᵣ (a - b) = μ ⋆ᵣ a - μ ⋆ᵣ b := by
+    rw [eq_sub_iff_add_eq, ← ringConvolution_add _ _ _
+      (convolutionExists_of_summable_of_summable_sq hμ hd)
+      (convolutionExists_of_summable_of_summable_sq hμ hb), sub_add_cancel]
+  have hAb := summable_mul_of_summable_sq (summable_ringConvolution_sq hμ ha) hb
+  have hBa := summable_mul_of_summable_sq (summable_ringConvolution_sq hμ hb) ha
+  have hsym : ∑' x, (μ ⋆ᵣ b) x * a x = ∑' x, (μ ⋆ᵣ a) x * b x := by
+    rw [tsum_ringConvolution_mul_eq_tsum_mul_ringConvolution hμ hs ha hb]
+    exact tsum_congr fun x ↦ mul_comm _ _
+  rw [← (summable_mul_of_summable_sq (summable_ringConvolution_sq hμ hab) hab).tsum_sub
+    (summable_mul_of_summable_sq (summable_ringConvolution_sq hμ hd) hd)]
+  calc ∑' x, ((μ ⋆ᵣ (a + b)) x * (a + b) x - (μ ⋆ᵣ (a - b)) x * (a - b) x)
+      = ∑' x, (2 * ((μ ⋆ᵣ a) x * b x) + 2 * ((μ ⋆ᵣ b) x * a x)) := by
+        refine tsum_congr fun x ↦ ?_
+        simp only [hadd, hsub, Pi.add_apply, Pi.sub_apply]
+        ring
+    _ = 4 * ∑' x, (μ ⋆ᵣ a) x * b x := by
+        rw [(hAb.mul_left 2).tsum_add (hBa.mul_left 2), tsum_mul_left, tsum_mul_left, hsym]
+        ring
+
+/-- For summable symmetric `μ` on a group, a bound `|⟨μ ⋆ᵣ φ, φ⟩| ≤ c ‖φ‖₂²` on the quadratic
+form gives `2 ⟨μ ⋆ᵣ a, b⟩ ≤ c (‖a‖₂² + ‖b‖₂²)` for finitely supported `a` and `b`. -/
+private theorem two_mul_tsum_ringConvolution_mul_le (hμ : Summable μ) (hs : ∀ g, μ g⁻¹ = μ g)
+    {c : ℝ} (hc : ∀ φ : G →₀ ℝ, |∑' x, (μ ⋆ᵣ ⇑φ) x * φ x| ≤ c * l2Norm ⇑φ ^ 2)
+    (a b : G →₀ ℝ) :
+    2 * ∑' x, (μ ⋆ᵣ ⇑a) x * b x ≤ c * (l2Norm ⇑a ^ 2 + l2Norm ⇑b ^ 2) := by
+  have hpol := polarization_ringConvolution hμ hs a.summable_sq b.summable_sq
+  have hpar := parallelogram_law_with_l2Norm a.summable_sq b.summable_sq
+  have h1 := (le_abs_self _).trans (hc (a + b))
+  have h2 := (neg_le_abs _).trans (hc (a - b))
+  rw [FunLike.coe_add] at h1
+  rw [FunLike.coe_sub] at h2
+  have h3 := congrArg (c * ·) hpar
+  simp only [mul_add] at h3
+  linarith
+
+/-- **A symmetric convolution operator is bounded by its quadratic form.** Let `μ` be summable
+and symmetric (`μ g⁻¹ = μ g`) on a group. If `|⟨μ ⋆ᵣ φ, φ⟩| ≤ c ‖φ‖₂²` for every
+finitely supported `φ`, then `‖μ ⋆ᵣ f‖₂ ≤ c ‖f‖₂` for every square-summable `f`. This is the
+counterpart, for convolution on real functions and a test only on finitely supported functions, of
+`ContinuousLinearMap.norm_eq_iSup_rayleighQuotient` for symmetric operators. -/
+theorem l2Norm_ringConvolution_le_of_forall_abs_tsum_mul_le (hμ : Summable μ)
+    (hs : ∀ g, μ g⁻¹ = μ g) {c : ℝ}
+    (hc : ∀ φ : G →₀ ℝ, |∑' x, (μ ⋆ᵣ ⇑φ) x * φ x| ≤ c * l2Norm ⇑φ ^ 2)
+    (hf : Summable fun x ↦ f x ^ 2) : l2Norm (μ ⋆ᵣ f) ≤ c * l2Norm f := by
+  classical
+  have hc0 : 0 ≤ c := by
+    have h := (abs_nonneg _).trans (hc (Finsupp.single 1 1))
+    rwa [Finsupp.coe_single, l2Norm_pi_single, abs_one, one_pow, mul_one] at h
+  refine l2Norm_ringConvolution_le_of_forall_finsupp hμ (fun φ ↦ ?_) hf
+  set u := μ ⋆ᵣ ⇑φ
+  -- Pair `φ` with the restriction `t • u` of `u = μ ⋆ᵣ φ` to a finite set `S`: this bounds every
+  -- partial sum `A = ∑ x ∈ S, u x ^ 2` by `c² ‖φ‖₂²`.
+  have hS (S : Finset G) : ∑ x ∈ S, u x ^ 2 ≤ c ^ 2 * l2Norm ⇑φ ^ 2 := by
+    have key (t : ℝ) : 2 * t * ∑ x ∈ S, u x ^ 2 ≤
+        c * (l2Norm ⇑φ ^ 2 + t ^ 2 * ∑ x ∈ S, u x ^ 2) := by
+      set b : G →₀ ℝ := Finsupp.ofSupportFinite ((S : Set G).indicator (t • u))
+        (S.finite_toSet.subset Set.support_indicator_subset)
+      have hb (x : G) : b x = (S : Set G).indicator (t • u) x := by
+        simp only [b, Finsupp.ofSupportFinite_coe]
+      have hzero {F : G → ℝ} (hF : ∀ x, x ∉ S → F x = 0) : ∑' x, F x = ∑ x ∈ S, F x :=
+        tsum_eq_sum fun x hx ↦ hF x hx
+      have hpair : ∑' x, u x * b x = t * ∑ x ∈ S, u x ^ 2 := by
+        rw [hzero fun x hx ↦ by simp [hb, hx], Finset.mul_sum]
+        exact Finset.sum_congr rfl fun x hx ↦ by simp [hb, hx]; ring
+      have hnorm : l2Norm ⇑b ^ 2 = t ^ 2 * ∑ x ∈ S, u x ^ 2 := by
+        rw [sq_l2Norm, hzero fun x hx ↦ by simp [hb, hx], Finset.mul_sum]
+        exact Finset.sum_congr rfl fun x hx ↦ by simp [hb, hx]; ring
+      have h := two_mul_tsum_ringConvolution_mul_le hμ hs hc φ b
+      rw [hpair, hnorm] at h
+      linarith
+    rcases hc0.eq_or_lt with hc0 | hc0
+    · have h := key 1
+      rw [← hc0] at h ⊢
+      nlinarith
+    · -- `key c⁻¹` is `c⁻¹ A ≤ c ‖φ‖₂²`, with `A = ∑ x ∈ S, u x ^ 2`
+      have hcc : c * c⁻¹ = 1 := mul_inv_cancel₀ hc0.ne'
+      have h : c⁻¹ * ∑ x ∈ S, u x ^ 2 ≤ c * l2Norm ⇑φ ^ 2 := by
+        linear_combination key c⁻¹ + c⁻¹ * (∑ x ∈ S, u x ^ 2) * hcc
+      exact ((inv_mul_le_iff₀ hc0).1 h).trans_eq (by ring)
+  refine le_of_pow_le_pow_left₀ two_ne_zero (mul_nonneg hc0 (l2Norm_nonneg _)) ?_
+  rw [sq_l2Norm, mul_pow]
+  exact Real.tsum_le_of_sum_le (fun _ ↦ sq_nonneg _) hS
 
 end Real
 
