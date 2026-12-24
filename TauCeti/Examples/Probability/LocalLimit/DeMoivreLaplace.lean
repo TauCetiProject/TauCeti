@@ -90,25 +90,35 @@ theorem binomial_real_self_div_gaussianPDFReal (p : I) (n : ℕ) :
   field_simp
   ring
 
+/-- At the extreme point `k = n`, the ratio of `P(Bin(n, p) = n) = pⁿ` to the normal density with
+mean `n p` and variance `n p (1 - p)` tends to `0` whenever `r = p exp ((1 - p) / (2 p)) < 1`: it
+is `√(2π p (1 - p) n) · rⁿ`. -/
+theorem tendsto_binomial_real_self_div_gaussianPDFReal_of_lt_one {p : I}
+    (hr : (p : ℝ) * exp ((1 - p) / (2 * p)) < 1) :
+    Tendsto (fun n : ℕ ↦ Bin(n, p).real {n} /
+      gaussianPDFReal (n * p) (n * p * (1 - p) : ℝ).toNNReal n) atTop (𝓝 0) := by
+  simp_rw [binomial_real_self_div_gaussianPDFReal]
+  have hc : (0 : ℝ) ≤ 2 * π * p * (1 - p) :=
+    mul_nonneg (mul_nonneg (by positivity) (nonneg p)) (one_sub_nonneg p)
+  simp_rw [Real.sqrt_mul hc, mul_assoc √_]
+  simpa only [mul_zero] using
+    (tendsto_sqrt_mul_pow_of_lt_one (mul_nonneg (nonneg p) (exp_pos _).le) hr).const_mul
+      √(2 * π * p * (1 - p))
+
 /-- For a fair coin, the ratio of `P(Bin(n, 1/2) = n) = 2⁻ⁿ` to the normal density with mean `n / 2`
 and variance `n / 4` at `n` tends to `0`: it is `√(π n / 2) · (e^(1/2) / 2)ⁿ`, and `e^(1/2) < 2`. -/
 theorem tendsto_binomial_real_self_div_gaussianPDFReal_half :
     Tendsto (fun n : ℕ ↦ Bin(n, half).real {n} /
       gaussianPDFReal (n * half) (n * half * (1 - half) : ℝ).toNNReal n) atTop (𝓝 0) := by
-  simp_rw [binomial_real_self_div_gaussianPDFReal]
+  refine tendsto_binomial_real_self_div_gaussianPDFReal_of_lt_one ?_
   -- The geometric ratio is `e^(1/2) / 2 < 1`, since `(e^(1/2))² = e < 4`.
   have hr : (half : ℝ) * exp ((1 - half) / (2 * half)) = exp (1 / 2) / 2 := by
     rw [coe_half, show (1 - 1 / 2 : ℝ) / (2 * (1 / 2)) = 1 / 2 by norm_num]
     ring
   have hsq : exp (1 / 2) * exp (1 / 2) = exp 1 := by
     rw [← Real.exp_add, add_halves]
-  have hlt : exp (1 / 2) / 2 < 1 := by
-    nlinarith [Real.exp_pos (1 / 2), Real.exp_one_lt_three]
-  have hc : (0 : ℝ) ≤ 2 * π * half * (1 - half) :=
-    mul_nonneg (mul_nonneg (by positivity) (nonneg half)) (one_sub_nonneg half)
-  simp_rw [hr, Real.sqrt_mul hc, mul_assoc √_]
-  simpa only [mul_zero] using
-    (tendsto_sqrt_mul_pow_of_lt_one (by positivity) hlt).const_mul √(2 * π * half * (1 - half))
+  rw [hr]
+  nlinarith [Real.exp_pos (1 / 2), Real.exp_one_lt_three]
 
 /-- For every `p`, the ratio of `P(Bin(n, p) = n)` to the normal density with mean `n p` and
 variance `n p (1 - p)` at `n` does not tend to `1`. Writing it as `√(2π p (1 - p) n) · rⁿ`, it is
@@ -117,16 +127,13 @@ identically `0` when `p = 0` or `p = 1`, and otherwise tends to `0` if `r < 1` a
 theorem not_tendsto_binomial_real_self_div_gaussianPDFReal_nhds_one (p : I) :
     ¬ Tendsto (fun n : ℕ ↦ Bin(n, p).real {n} /
       gaussianPDFReal (n * p) (n * p * (1 - p) : ℝ).toNNReal n) atTop (𝓝 1) := by
-  simp_rw [binomial_real_self_div_gaussianPDFReal]
-  set c := 2 * π * p * (1 - p)
-  set r := (p : ℝ) * exp ((1 - p) / (2 * p))
-  have hc₀ : 0 ≤ c := mul_nonneg (mul_nonneg (by positivity) (nonneg p)) (one_sub_nonneg p)
   intro h
-  rcases lt_or_ge r 1 with hr | hr
-  · have h₀ := (tendsto_sqrt_mul_pow_of_lt_one
-      (mul_nonneg (nonneg p) (exp_pos _).le) hr).const_mul √c
-    simp_rw [← mul_assoc, ← Real.sqrt_mul hc₀, mul_zero] at h₀
-    exact zero_ne_one (tendsto_nhds_unique h₀ h)
+  rcases lt_or_ge ((p : ℝ) * exp ((1 - p) / (2 * p))) 1 with hr | hr
+  · exact zero_ne_one
+      (tendsto_nhds_unique (tendsto_binomial_real_self_div_gaussianPDFReal_of_lt_one hr) h)
+  simp_rw [binomial_real_self_div_gaussianPDFReal] at h
+  set c := 2 * π * p * (1 - p)
+  have hc₀ : 0 ≤ c := mul_nonneg (mul_nonneg (by positivity) (nonneg p)) (one_sub_nonneg p)
   -- For `c = 0` the sequence vanishes; for `c > 0` it is at least `√(c n) → ∞`.
   have hc : 0 < c := by
     refine lt_of_le_of_ne hc₀ fun hc ↦ ?_
