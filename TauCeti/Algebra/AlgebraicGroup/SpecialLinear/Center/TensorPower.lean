@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Comodule.ScalarPoint
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Center.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.FiberFunctor
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
+public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarPoint
+import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
 
 /-!
 # The centre of `SLₙ` on tensor powers of the standard representation
@@ -21,8 +24,8 @@ ring, also if `n` is zero in it.
 
 ## Main declarations
 
-* `TauCeti.SpecialLinear.endOfPoint_eq_smul_id`: the action of a scalar matrix on the standard
-  representation.
+* `TauCeti.SpecialLinear.endOfPoint_rootsOfUnityScalarPoints`: the action of the scalar matrix of a
+  root of unity on the standard representation.
 * `TauCeti.SpecialLinear.tensorPow_hom_eq_zero`: the vanishing of morphisms between tensor powers.
 -/
 
@@ -38,22 +41,6 @@ universe u
 attribute [local instance] standardComodule
 
 variable {R : Type u} [CommRing R]
-
-/-- A point of `SLₙ` whose matrix is the scalar matrix `c` acts on the standard representation by
-`c`. -/
-theorem endOfPoint_eq_smul_id {n : ℕ} {A : Type*} [CommRing A] [Algebra R A]
-    {g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)} {c : A}
-    (hg : (pointsMulEquiv (R := R) (A := A) n g : Matrix (Fin n) (Fin n) A) =
-      Matrix.scalar (Fin n) c) :
-    Comodule.endOfPoint (Fin n → R) g.ofConv = c • LinearMap.id := by
-  have h := piScalarRight_comp_endOfPoint R n g
-  rw [Matrix.GeneralLinearGroup.coe_toLin, Matrix.SpecialLinearGroup.coe_GL_coe_matrix, hg,
-    Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal, ← Matrix.toLin'_apply', map_smul,
-    Matrix.toLin'_apply', Matrix.mulVecLin_one, LinearMap.smul_comp, LinearMap.id_comp] at h
-  refine (LinearMap.cancel_left (LinearEquiv.injective
-    (TensorProduct.piScalarRight R A A (Fin n)))).mp ?_
-  rw [LinearMap.comp_smul, LinearMap.comp_id]
-  exact h
 
 /-- The scalar matrix attached to a root of unity acts on the standard representation by this root
 of unity. -/
@@ -76,14 +63,6 @@ theorem tensorPow_hom_eq_zero {n a b : ℕ} (hab : ¬ a ≡ b [MOD n])
       MonoidAlgebra.single (RootsOfUnityGroup.generator n) (1 : R) • LinearMap.id := by
     rw [endOfPoint_rootsOfUnityScalarPoints, RootsOfUnityGroup.pointsMulEquiv_apply, ofConv_toConv,
       AlgHom.id_apply]
-  -- The coefficient at the `a`-th power of the generator.
-  let φ : MonoidAlgebra R (Multiplicative (ZMod n)) →ₗ[R] R :=
-    FunLike.evalLinearMap R (Multiplicative (ZMod n) →₀ R) (RootsOfUnityGroup.generator n ^ a) ∘ₗ
-      (MonoidAlgebra.coeffLinearEquiv R).toLinearMap
-  have hφ (c : ℕ) : φ (MonoidAlgebra.single (RootsOfUnityGroup.generator n ^ c) 1) =
-      Finsupp.single (RootsOfUnityGroup.generator n ^ c) 1 (RootsOfUnityGroup.generator n ^ a) := by
-    simp only [φ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      MonoidAlgebra.coeffLinearEquiv_apply, MonoidAlgebra.coeff_single, FunLike.evalLinearMap_apply]
   have hne : RootsOfUnityGroup.generator n ^ b ≠ RootsOfUnityGroup.generator n ^ a := fun h ↦ by
     rw [RootsOfUnityGroup.generator, ← ofAdd_nsmul, ← ofAdd_nsmul, nsmul_one, nsmul_one] at h
     exact hab ((ZMod.natCast_eq_natCast_iff _ _ _).mp (Multiplicative.ofAdd.injective h)).symm
@@ -91,9 +70,13 @@ theorem tensorPow_hom_eq_zero {n a b : ℕ} (hab : ¬ a ≡ b [MOD n])
   have h := f.hom.tmul_apply_eq_tmul_apply (FGComoduleCat.endOfPoint_tensorPow_eq_smul_id _ hg a)
     (FGComoduleCat.endOfPoint_tensorPow_eq_smul_id _ hg b) v
   rw [MonoidAlgebra.single_pow, MonoidAlgebra.single_pow, one_pow, one_pow] at h
-  have h' := congrArg (fun t ↦ TensorProduct.lid R _ (φ.rTensor _ t)) h
-  simp only [LinearMap.rTensor_tmul, TensorProduct.lid_tmul, hφ, Finsupp.single_eq_same,
-    Finsupp.single_eq_of_ne hne.symm, one_smul, zero_smul] at h'
+  -- Compare the coefficients at the `a`-th power of the generator.
+  have h' := congrArg (fun t ↦ TensorProduct.lid R _
+    ((Comodule.monoidCoeff R _ (RootsOfUnityGroup.generator n ^ a)).rTensor _ t)) h
+  simp only [LinearMap.rTensor_tmul, TensorProduct.lid_tmul, Comodule.monoidCoeff_apply,
+    MonoidAlgebra.coeff_single, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hne.symm, one_smul,
+    zero_smul] at h'
+  rw [FGComoduleCat.zero_apply]
   exact h'
 
 end TauCeti.SpecialLinear
