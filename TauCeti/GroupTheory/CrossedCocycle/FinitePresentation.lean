@@ -14,6 +14,7 @@ import TauCeti.Algebra.Category.CommAlgCat.HasColimits
 import TauCeti.Algebra.Category.CommAlgCat.IndexedTensorProduct
 import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Functor
 import TauCeti.GroupTheory.CrossedCocycle.Inflation
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.FiniteType.EqualizerIdeal
 
 /-!
@@ -197,30 +198,26 @@ private theorem relatorIdeal_le_ker_iff_exists_comap_eq {X : CommAlgCat.{v} k} (
   exact (relatorIdeal_le_ker_iff P _ _ e E rels g).trans
     ((h (E.homEquiv g)).trans (exists_congr fun z ↦ (Equiv.symm_apply_eq E.homEquiv).symm))
 
-/-- The morphism out of the quotient by the relator ideal that classifies a crossed cocycle. -/
-private noncomputable def classify (X : CommAlgCat.{v} k)
-    (z : (crossedCocycleFunctor P φ hφ).obj X) :
-    CommAlgCat.of k (T ⧸ relatorIdeal P _ _ e E rels) ⟶ X :=
-  CommAlgCat.quotientLift (E.homEquiv.symm (CrossedCocycle.comap (α := φ X) z f)) fun _ ha ↦
-    (relatorIdeal_le_ker_iff_exists_comap_eq P φ hφ e hf E hrels _).2 ⟨z, rfl⟩ ha
+/-- The crossed cocycles of `Γ` are the morphisms out of the quotient by the relator ideal: they are
+the morphisms out of `T` that vanish on the ideal. -/
+private noncomputable def classify (X : CommAlgCat.{v} k) :
+    (crossedCocycleFunctor P φ hφ).obj X ≃
+      (CommAlgCat.of k (T ⧸ relatorIdeal P _ _ e E rels) ⟶ X) :=
+  (Equiv.ofInjective (fun z : CrossedCocycle (φ X) ↦ E.homEquiv.symm (z.comap f))
+      (E.homEquiv.symm.injective.comp (CrossedCocycle.comap_injective hf))).trans <|
+    (Equiv.subtypeEquiv ConcreteCategory.homEquiv fun g ↦
+        (relatorIdeal_le_ker_iff_exists_comap_eq P φ hφ e hf E hrels g).symm).trans <|
+      (Ideal.Quotient.liftₐEquiv k _).trans
+        (ConcreteCategory.homEquiv (X := CommAlgCat.of k (T ⧸ relatorIdeal P _ _ e E rels))).symm
 
 /-- The quotient map followed by `classify z` classifies the restriction of `z` to `Δ`. -/
 private theorem quotientMk_comp_classify (X : CommAlgCat.{v} k) (z : CrossedCocycle (φ X)) :
     CommAlgCat.quotientMk _ ≫ classify P φ hφ e hf E hrels X z = E.homEquiv.symm (z.comap f) :=
-  CommAlgCat.quotientMk_comp_quotientLift _ _
-
-/-- Each morphism out of the quotient classifies exactly one crossed cocycle of `Γ`. -/
-private theorem classify_bijective (X : CommAlgCat.{v} k) :
-    Function.Bijective (classify P φ hφ e hf E hrels X) := by
-  refine ⟨fun z z' h ↦ CrossedCocycle.comap_injective hf (E.homEquiv.symm.injective ?_), fun g ↦ ?_⟩
-  · exact (quotientMk_comp_classify P φ hφ e hf E hrels X z).symm.trans
-      ((congrArg (CommAlgCat.quotientMk _ ≫ ·) h).trans
-        (quotientMk_comp_classify P φ hφ e hf E hrels X z'))
-  · obtain ⟨z, hz⟩ := (relatorIdeal_le_ker_iff_exists_comap_eq P φ hφ e hf E hrels
-      (CommAlgCat.quotientMk _ ≫ g)).1 fun a ha ↦
-        RingHom.mem_ker.2 (by simpa using congrArg g.hom (Ideal.Quotient.eq_zero_iff_mem.2 ha))
-    exact ⟨z, (cancel_epi (CommAlgCat.quotientMk _)).1
-      ((quotientMk_comp_classify P φ hφ e hf E hrels X z).trans hz)⟩
+  CommAlgCat.hom_ext (AlgHom.ext fun x ↦ by
+    rw [CommAlgCat.hom_comp, AlgHom.comp_apply, CommAlgCat.quotientMk_apply]
+    exact Ideal.Quotient.liftₐEquiv_apply_mk k _
+      ⟨(E.homEquiv.symm (z.comap f)).hom,
+        (relatorIdeal_le_ker_iff_exists_comap_eq P φ hφ e hf E hrels _).2 ⟨z, rfl⟩⟩ x)
 
 /-- **Crossed cocycles by generators and relators.** Let `f : Δ →* Γ` be a surjective homomorphism
 whose kernel is the normal closure of `rels`, and let `T` corepresent the crossed cocycles of `Δ`
@@ -229,9 +226,9 @@ of `Γ` with values in `P`. -/
 noncomputable def corepresentableByRelatorQuotient :
     (crossedCocycleFunctor P φ hφ).CorepresentableBy
       (CommAlgCat.of k (T ⧸ relatorIdeal P _ _ e E rels)) where
-  homEquiv {X} := (Equiv.ofBijective _ (classify_bijective P φ hφ e hf E hrels X)).symm
+  homEquiv {X} := (classify P φ hφ e hf E hrels X).symm
   homEquiv_comp {X Y} g h := by
-    obtain ⟨z, rfl⟩ := (Equiv.ofBijective _ (classify_bijective P φ hφ e hf E hrels X)).surjective h
+    obtain ⟨z, rfl⟩ := (classify P φ hφ e hf E hrels X).surjective h
     rw [Equiv.symm_apply_apply]
     refine (Equiv.symm_apply_eq _).2 ((cancel_epi (CommAlgCat.quotientMk _)).1 ?_)
     refine .trans ?_ (quotientMk_comp_classify P φ hφ e hf E hrels Y _).symm
@@ -273,11 +270,11 @@ end Corepresentable
 
 section Finiteness
 
-variable {k : Type v} [CommRing k] {Γ : Type w} [Group Γ]
-  {P : CommAlgCat.{max u v} k ⥤ _root_.GrpCat.{u₁}} {φ : ∀ X, Γ →* MulAut (P.obj X)}
-  {hφ : ∀ ⦃X Y : CommAlgCat.{max u v} k⦄ (g : X ⟶ Y) (γ : Γ) (n : P.obj X),
+variable {k : Type v} [CommRing k] [Small.{u} k] {Γ : Type w} [Group Γ]
+  {P : CommAlgCat.{u} k ⥤ _root_.GrpCat.{u₁}} {φ : ∀ X, Γ →* MulAut (P.obj X)}
+  {hφ : ∀ ⦃X Y : CommAlgCat.{u} k⦄ (g : X ⟶ Y) (γ : Γ) (n : P.obj X),
     P.map g (φ X γ n) = φ Y γ (P.map g n)}
-  {A B : CommAlgCat.{max u v} k} (E : (crossedCocycleFunctor P φ hφ).CorepresentableBy A)
+  {A B : CommAlgCat.{u} k} (E : (crossedCocycleFunctor P φ hφ).CorepresentableBy A)
   (e : (P ⋙ forget _root_.GrpCat).CorepresentableBy B)
 
 include E e
@@ -288,8 +285,7 @@ and `B` is of finite type, then `A` is of finite type. -/
 theorem finiteType_of_corepresentableBy [Group.FG Γ] [Algebra.FiniteType k B] :
     Algebra.FiniteType k A := by
   obtain ⟨I, _, f, hf⟩ := Group.fg_iff_exists_freeGroup_hom_surjective_finite.1 ‹Group.FG Γ›
-  have : Small.{max u v} k := small_max.{u} k
-  have : Algebra.FiniteType k (∐ fun _ : I ↦ B : CommAlgCat.{max u v} k) :=
+  have : Algebra.FiniteType k (∐ fun _ : I ↦ B : CommAlgCat.{u} k) :=
     (coproductIsCoproduct fun _ : I ↦ B).finiteType_pt
   let E₀ := corepresentableBySigma P (fun X ↦ (φ X).comp f) (fun _ _ g δ n ↦ hφ g (f δ) n) e
   exact .equiv inferInstance <| CommAlgCat.algEquivOfIso <|
@@ -303,8 +299,7 @@ theorem finitePresentation_of_corepresentableBy [Group.IsFinitelyPresented Γ]
     [Algebra.FinitePresentation k B] : Algebra.FinitePresentation k A := by
   obtain ⟨n, f, hf, rels, hfin, hrels⟩ := Group.IsFinitelyPresented.out (G := Γ)
   have := hfin.to_subtype
-  have : Small.{max u v} k := small_max.{u} k
-  have : Algebra.FinitePresentation k (∐ fun _ : Fin n ↦ B : CommAlgCat.{max u v} k) :=
+  have : Algebra.FinitePresentation k (∐ fun _ : Fin n ↦ B : CommAlgCat.{u} k) :=
     (coproductIsCoproduct fun _ : Fin n ↦ B).finitePresentation_pt
   let E₀ := corepresentableBySigma P (fun X ↦ (φ X).comp f) (fun _ _ g δ n ↦ hφ g (f δ) n) e
   have := finitePresentation_quotient_relatorIdeal P _ _ e E₀ rels

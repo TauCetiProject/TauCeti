@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Shrink
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
-public import Mathlib.CategoryTheory.Limits.Shapes.Products
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.RingTheory.FinitePresentation
 public import TauCeti.RingTheory.PiTensorProduct.Map
@@ -19,8 +19,9 @@ import TauCeti.Algebra.Category.CommAlgCat.HasColimits
 The tensor product of a finite family of commutative algebras is its categorical
 coproduct. The inclusions are the maps inserting a single element among units.
 
-For algebras in each universe above that of `R`, the tensor product of two algebras is their binary
-coproduct, and the lifted base ring is initial.
+The tensor product of two algebras is their binary coproduct, also for algebras in a universe
+other than that of `R`. If `R` is small in the universe of the algebras, then its small model is
+initial.
 
 A finite coproduct of algebras of finite type is of finite type, and a finite coproduct of finitely
 presented algebras is finitely presented.
@@ -61,20 +62,22 @@ def isColimitTensorCofan [Finite ι] : IsColimit (tensorCofan A) :=
 
 section Finiteness
 
-variable (R)
+variable {R : Type v} [CommRing R]
 
-/-- The base ring, lifted to the universe of the algebras, is an initial commutative algebra. -/
-def isInitialULift : IsInitial (of R (ULift.{u} R)) :=
+variable (R) in
+/-- The small model of the base ring in the universe of the algebras is an initial commutative
+algebra. -/
+def isInitialShrink [Small.{u} R] : IsInitial (of R (Shrink.{u} R)) :=
   .ofUniqueHom
-    (fun A ↦ ofHom ((Algebra.ofId R A).comp (ULift.algEquiv : ULift.{u} R ≃ₐ[R] R).toAlgHom))
-    -- Each element `x` of `ULift R` is the image of `x.down` under the structure map.
-    fun _ g ↦ hom_ext (AlgHom.ext fun x ↦ g.hom.commutes x.down)
+    (fun A ↦ ofHom ((Algebra.ofId R A).comp (Shrink.algEquiv R R).toAlgHom))
+    -- Two maps out of `Shrink R` agree, since they agree after `R ≃ Shrink R`.
+    fun _ _ ↦ hom_ext ((AlgHom.cancel_right (f := (Shrink.algEquiv R R).symm.toAlgHom)
+      (Shrink.algEquiv R R).symm.surjective).1
+      (Subsingleton.elim _ _))
 
-variable {R}
-
-/-- The tensor product of two commutative algebras is their coproduct, for algebras in a universe
-above that of `R`. Mathlib's `CommAlgCat.binaryCofanIsColimit` is the case of one universe. -/
-def isColimitBinaryTensorCofan (A B : CommAlgCat.{max u v} R) :
+/-- The tensor product of two commutative algebras is their coproduct, for algebras in any
+universe. Mathlib's `CommAlgCat.binaryCofanIsColimit` is the case of the universe of `R`. -/
+def isColimitBinaryTensorCofan (A B : CommAlgCat.{u} R) :
     IsColimit (BinaryCofan.mk (P := of R (A ⊗[R] B)) (ofHom Algebra.TensorProduct.includeLeft)
       (ofHom Algebra.TensorProduct.includeRight)) :=
   BinaryCofan.IsColimit.mk _
@@ -85,28 +88,37 @@ def isColimitBinaryTensorCofan (A B : CommAlgCat.{max u v} R) :
       subst h₁ h₂
       simp [← map_mul]))
 
+end Finiteness
+
+end CommAlgCat
+
+namespace CategoryTheory.ObjectProperty
+
+open CommAlgCat
+
+universe u v
+
+variable {R : Type v} [CommRing R] [Small.{u} R]
+
 /-- A property of commutative algebras that holds for the base ring and is stable under isomorphisms
 and under tensor products of two algebras is stable under finite coproducts. -/
-theorem isClosedUnderFiniteCoproducts (P : ObjectProperty (CommAlgCat.{max u v} R))
-    [P.IsClosedUnderIsomorphisms] (h₀ : P (of R (ULift.{u} R)))
-    (h₂ : ∀ A B : CommAlgCat.{max u v} R, P A → P B → P (of R (A ⊗[R] B))) :
+theorem isClosedUnderFiniteCoproducts_of_tensorProduct (P : ObjectProperty (CommAlgCat.{u} R))
+    [P.IsClosedUnderIsomorphisms] (h₀ : P (of R (Shrink.{u} R)))
+    (h₂ : ∀ A B : CommAlgCat.{u} R, P A → P B → P (of R (A ⊗[R] B))) :
     P.IsClosedUnderFiniteCoproducts := by
   have : P.IsClosedUnderColimitsOfShape (Discrete.{0} PEmpty) := ⟨by
     rintro X ⟨p⟩
     -- As in `Mathlib.CategoryTheory.ObjectProperty.FiniteProducts` (J. Riou), a colimit of an
     -- empty diagram is an initial object.
     have hX : IsInitial X := isColimitEquivIsInitialOfIsEmpty _ _ p.isColimit
-    exact P.prop_of_iso ((isInitialULift R).uniqueUpToIso hX) h₀⟩
+    exact P.prop_of_iso ((isInitialShrink R).uniqueUpToIso hX) h₀⟩
   have : P.IsClosedUnderBinaryCoproducts := ⟨by
     rintro X ⟨p⟩
     exact P.prop_of_iso ((isColimitBinaryTensorCofan _ _).coconePointsIsoOfNatIso p.isColimit
       (diagramIsoPair p.diag).symm) (h₂ _ _ (p.prop_diag_obj _) (p.prop_diag_obj _))⟩
-  have : Small.{max u v} R := small_max.{u} R
   exact .mk'
 
-end Finiteness
-
-end CommAlgCat
+end CategoryTheory.ObjectProperty
 
 namespace CategoryTheory.Limits.IsColimit
 
@@ -114,16 +126,17 @@ open CommAlgCat
 
 universe u v
 
-variable {R : Type v} [CommRing R] {κ : Type*} [Finite κ] {A : κ → CommAlgCat.{max u v} R}
+variable {R : Type v} [CommRing R] [Small.{u} R] {κ : Type*} [Finite κ] {A : κ → CommAlgCat.{u} R}
   {c : Cofan A}
 
 /-- A finite coproduct of commutative algebras of finite type is of finite type. -/
 theorem finiteType_pt [∀ i, Algebra.FiniteType R (A i)] (hc : IsColimit c) :
     Algebra.FiniteType R c.pt := by
-  let P : ObjectProperty (CommAlgCat.{max u v} R) := fun B ↦ Algebra.FiniteType R B
+  let P : ObjectProperty (CommAlgCat.{u} R) := fun B ↦ Algebra.FiniteType R B
   have : P.IsClosedUnderIsomorphisms := ⟨fun e h ↦ Algebra.FiniteType.equiv h (algEquivOfIso e)⟩
   have : P.IsClosedUnderFiniteCoproducts :=
-    isClosedUnderFiniteCoproducts.{u} P (.equiv inferInstance ULift.algEquiv.symm)
+    P.isClosedUnderFiniteCoproducts_of_tensorProduct
+      (.equiv inferInstance (Shrink.algEquiv R R).symm)
       fun B C hB (_ : Algebra.FiniteType R C) ↦
         Algebra.FiniteType.trans (S := B) (A := B ⊗[R] C) hB inferInstance
   exact P.prop_of_isColimit_cofan hc fun i ↦ ‹∀ i, Algebra.FiniteType R (A i)› i
@@ -131,12 +144,13 @@ theorem finiteType_pt [∀ i, Algebra.FiniteType R (A i)] (hc : IsColimit c) :
 /-- A finite coproduct of finitely presented commutative algebras is finitely presented. -/
 theorem finitePresentation_pt [∀ i, Algebra.FinitePresentation R (A i)]
     (hc : IsColimit c) : Algebra.FinitePresentation R c.pt := by
-  let P : ObjectProperty (CommAlgCat.{max u v} R) := fun B ↦ Algebra.FinitePresentation R B
+  let P : ObjectProperty (CommAlgCat.{u} R) := fun B ↦ Algebra.FinitePresentation R B
   have : P.IsClosedUnderIsomorphisms :=
     ⟨fun e (_ : Algebra.FinitePresentation R _) ↦
       Algebra.FinitePresentation.equiv (algEquivOfIso e)⟩
   have : P.IsClosedUnderFiniteCoproducts :=
-    isClosedUnderFiniteCoproducts.{u} P (.equiv ULift.algEquiv.symm)
+    P.isClosedUnderFiniteCoproducts_of_tensorProduct
+      (.equiv (Shrink.algEquiv R R).symm)
       fun B C (_ : Algebra.FinitePresentation R B) (_ : Algebra.FinitePresentation R C) ↦
         Algebra.FinitePresentation.trans R B (B ⊗[R] C)
   exact P.prop_of_isColimit_cofan hc fun i ↦ ‹∀ i, Algebra.FinitePresentation R (A i)› i
