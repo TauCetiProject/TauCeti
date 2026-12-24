@@ -53,10 +53,7 @@ value of the section. -/
 private theorem apply_eq_of_fiber_eq_section (f : X ⟶ Y) (e : 𝟙_ (Over S) ⟶ Y) {s : S}
     (hs : X.hom.fiberι s ≫ f.left = X.hom.fiberι s ≫ X.hom ≫ e.left) {x : X.left}
     (hx : X.hom x = s) : f.left x = e.left s := by
-  obtain ⟨y, rfl⟩ : x ∈ Set.range (X.hom.fiberι s) := by
-    rw [X.hom.range_fiberι]
-    exact hx
-  simpa only [Scheme.Hom.comp_apply, hx] using congrArg (fun g : X.hom.fiber s ⟶ Y.left ↦ g y) hs
+  simpa only [Scheme.Hom.comp_apply, hx] using X.hom.apply_eq_apply_of_fiberι_comp_eq hs hx
 
 variable [UniversallyClosed X.hom] [GeometricallyReduced X.hom] [GeometricallyConnected X.hom]
 
