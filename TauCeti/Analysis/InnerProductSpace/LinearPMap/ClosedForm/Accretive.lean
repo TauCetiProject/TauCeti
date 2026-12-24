@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.MaximalAccretive
-import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # The maximal accretive operator of an accretive form
@@ -79,17 +78,11 @@ theorem existsUnique_maximalAccretive_of_closed_form (j : V →L[𝕜] H) (hj : 
     {ω c : ℝ} (hc : 0 < c) (hcoercive : ∀ u, c * ‖u‖ ^ 2 ≤ RCLike.re (q u u) + ω * ‖j u‖ ^ 2) :
     ∃! A : H →ₗ.[𝕜] H, A.IsMaximalAccretive ∧
       ∀ x : A.domain, ∃ u : V, j u = (x : H) ∧ ∀ v : V, q u v = ⟪A x, j v⟫_𝕜 := by
-  have hunit := isUnit_continuousLinearMapOfBilin_scalarShiftedForm_of_neg_lt_re j (z := 1)
-    (γ := 0) hc hcoercive (by simpa only [zero_mul] using hq) (by simp)
   refine ⟨closedFormOperator j hj hdense q,
     ⟨isMaximalAccretive_closedFormOperator j hj hdense q hq hc hcoercive,
       (le_closedFormOperator_iff j hj hdense q).1 le_rfl⟩, ?_⟩
   rintro A ⟨hA, hrep⟩
-  -- `A` restricts the represented operator `B`; `A + 1` is onto and `B + 1` is injective.
-  exact LinearPMap.eq_of_le_of_smul_sub_surjective_of_injective
+  exact hA.eq_of_le (re_inner_closedFormOperator_nonneg j hj hdense q hq)
     ((le_closedFormOperator_iff j hj hdense q).2 hrep)
-    ((A.surjective_neg_smul_sub_iff_surjective_add_smul (1 : 𝕜)).2
-      (by simpa only [one_smul] using hA.surjective_add_self))
-    (isResolventAt_closedFormOperator_neg j hj hdense q hunit).smul_sub_injective
 
 end ContinuousLinearMap
