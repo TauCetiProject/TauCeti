@@ -26,10 +26,13 @@ lies outside the special fibre, the special fibre is the effective Cartier divis
 `AlgebraicGeometry.Scheme.Hom.specialFiberCycle` is the corresponding one-cycle `[X_s]` when the
 components are curves. On a
 proper regular model of dimension at most two, the pairing with `[X_s]` is the degree on the
-special fibre itself, `(a · [X_s]) = Σᵢ mᵢ (a · Cᵢ) = deg_κ (a|_{X_s})`. Hence:
+special fibre itself, `(a · [X_s]) = Σᵢ mᵢ (a · Cᵢ) = deg_κ (a|_{X_s})`
+(`AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber_specialFiberCycle`), and a vertical
+prime divisor `C` has `(C · [X_s]) = 0` when `X` is flat over `R`, since the special fibre is the
+principal divisor of `π`
+(`AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber_specialFiberCycle_eq_zero`); both
+are in `TauCeti.AlgebraicGeometry.IntersectionNumber.ComponentCycles`. Hence:
 
-* a vertical prime divisor `C` has `(C · [X_s]) = 0` when `X` is flat over `R`, since the special
-  fibre is the principal divisor of `π`;
 * over a discrete valuation ring, a horizontal prime divisor `H` has
   `(H · [X_s]) = Σᵢ mᵢ (H · Cᵢ) = (H · X_K)`, its degree on the fibre `X_K` over any field `K`
   over `R`, such as the fraction field, on which `X_K` is a curve with finite-dimensional `H⁰` and
@@ -42,10 +45,6 @@ special fibre itself, `(a · [X_s]) = Σᵢ mᵢ (a · Cᵢ) = deg_κ (a|_{X_s})
 * `AlgebraicGeometry.Scheme.Hom.weilCycleIntersectionNumber`: the pairing of Weil divisors with
   vertical one-cycles, with `weilCycleIntersectionNumber_single` on prime divisors and
   `weilCycleIntersectionNumber_principalDivisor` for principal divisors.
-* `AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber_specialFiberCycle`:
-  `(a · [X_s]) = deg_κ (a|_{X_s})`.
-* `AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber_specialFiberCycle_eq_zero`:
-  vertical prime divisors pair to zero with `[X_s]`.
 * `AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber_specialFiberCycle_eq_genericFiberι`
   and `verticalCycleIntersectionNumber_specialFiberCycle_eq_finrank`: a horizontal prime divisor
   pairs with `[X_s]` to its degree on any fibre, which is its rank over `R`.
@@ -71,8 +70,6 @@ open TauCeti.AlgebraicGeometry.LineBundleClass (intersectionNumber)
 open TauCeti.AlgebraicGeometry.Scheme.CartierDivisor (weilToLineBundleClassHom)
 open AlgebraicGeometry.Scheme.IdealSheafData (vanishingIdeal
   isEffectiveCartier_vanishingIdeal_closure_singleton)
-open scoped Matrix
-
 universe u
 
 namespace AlgebraicGeometry.Scheme.Hom
@@ -115,86 +112,6 @@ theorem weilCycleIntersectionNumber_principalDivisor (g : Additive X.functionFie
     Scheme.CartierDivisor.weilToLineBundleClassHom_principalDivisor, map_zero]
 
 end Pairing
-
-section FundamentalCycle
-
-variable {R : Type u} [CommRing R] [IsLocalRing R] [Ring.DimensionLEOne R]
-  {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) [IsIntegral X] [IsNoetherian X]
-  (hη : toBase (genericPoint X) ≠ closedPoint R)
-  (hdim : ∀ i : (toBase.finite_setOf_base_eq_closedPoint
-    (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
-    topologicalKrullDim (vanishingIdeal
-      ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩).subscheme = 1)
-
-/-- The **fundamental cycle** `[X_s] = Σᵢ mᵢ [Cᵢ]` of the special fibre: the one-cycle of its
-components `Cᵢ` weighted by their multiplicities `mᵢ`, the orders of vanishing of `π` along them.
--/
-def specialFiberCycle (π : R) : cyclesOfDimension (specialFiber R toBase).left 1 :=
-  toBase.specialFiberComponentCycleLinear hη hdim fun i ↦ (toBase.specialFiberMultiplicity π i : ℤ)
-
-/-- The fundamental cycle of the special fibre is `Σᵢ mᵢ [Cᵢ]`. -/
-theorem specialFiberCycle_eq_sum (π : R) :
-    toBase.specialFiberCycle hη hdim π =
-      ∑ i : (toBase.finite_setOf_base_eq_closedPoint
-          (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
-        (toBase.specialFiberMultiplicity π i : ℤ) •
-        toBase.specialFiberComponentCycle hη i (hdim i) := by
-  rw [specialFiberCycle, specialFiberComponentCycleLinear_apply]
-
-/-- The coefficient of the fundamental cycle at a component is its multiplicity. -/
-theorem specialFiberCycle_coeff (π : R)
-    (i : (toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset) :
-    (toBase.specialFiberCycle hη hdim π : AlgebraicCycle (specialFiber R toBase).left ℤ)
-      (subschemeToSpecialFiber (toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton
-        ((Set.Finite.mem_toFinset _).mp i.property))
-        (genericPoint (vanishingIdeal
-          ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩).subscheme)) =
-      toBase.specialFiberMultiplicity π i := by
-  rw [specialFiberCycle, specialFiberComponentCycleLinear_coeff]
-
-variable [IsProper toBase] [TauCeti.AlgebraicGeometry.IsRegular X] (hX : ∀ x : X, coheight x ≤ 2)
-  {π : R} (hπ : maximalIdeal R = Ideal.span {π})
-include hX hπ
-
-/-- **The pairing with the special fibre is the degree on the special fibre.** Let `X` be a regular
-Noetherian integral scheme, proper over a local ring `R` of dimension at most one whose maximal
-ideal is generated by `π`, with all points of codimension at most two, generic point away from the
-closed point, and one-dimensional special-fibre components. Then a line-bundle class `a` pairs with
-the fundamental cycle `[X_s]` to its degree over the residue field on the special fibre:
-`(a · [X_s]) = Σᵢ mᵢ (a · Cᵢ) = deg_κ (a|_{X_s})`. -/
-theorem verticalCycleIntersectionNumber_specialFiberCycle (a : LineBundleClass X) :
-    toBase.verticalCycleIntersectionNumber (Additive.ofMul a) (toBase.specialFiberCycle hη hdim π) =
-      intersectionNumber (ResidueField R) (specialFiberι R toBase) a := by
-  rw [specialFiberCycle_eq_sum, map_sum, toBase.intersectionNumber_specialFiberι_eq_sum hX hη hπ a]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [map_zsmul, verticalCycleIntersectionNumber_specialFiberComponentCycle, smul_eq_mul]
-
-/-- **Vertical divisors do not meet the special fibre.** Under the hypotheses of
-`AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber_specialFiberCycle`, if `X` is
-moreover flat over `R`, then every vertical prime divisor `C`, a component of the special fibre,
-has `(C · [X_s]) = Σᵢ mᵢ (C · Cᵢ) = 0`. -/
-theorem verticalCycleIntersectionNumber_specialFiberCycle_eq_zero [Flat toBase]
-    {η : CodimensionOnePoint X} (hc : toBase η = closedPoint R) :
-    toBase.verticalCycleIntersectionNumber (Additive.ofMul (LineBundleClass.mk
-        (isEffectiveCartier_vanishingIdeal_closure_singleton η.property).toInvertibleSheaf)⁻¹)
-      (toBase.specialFiberCycle hη hdim π) = 0 := by
-  have h₁ := toBase.finiteDimensional_cohomology_one_subscheme_closure_singleton hX
-  let j : (toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset :=
-    ⟨η, (Set.Finite.mem_toFinset _).mpr hc⟩
-  -- By symmetry of the intersection matrix `A`, the pairing is the `j`-th entry of `A m = 0`.
-  have hA : (toBase.specialFiberIntersectionMatrix hη *ᵥ
-      fun i ↦ (toBase.specialFiberMultiplicity π i : ℤ)) j = 0 := by
-    rw [toBase.specialFiberIntersectionMatrix_mulVec_specialFiberMultiplicity hX hη h₁ hπ,
-      Pi.zero_apply]
-  have hsymm := toBase.specialFiberIntersectionMatrix_isSymm hX hη h₁
-  rw [verticalCycleIntersectionNumber_specialFiberCycle toBase hη hdim hX hπ,
-    toBase.intersectionNumber_specialFiberι_eq_sum hX hη hπ, ← hA, Matrix.mulVec, dotProduct]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [hsymm.apply i j, specialFiberIntersectionMatrix_apply, mul_comm]
-
-end FundamentalCycle
 
 section Horizontal
 
@@ -255,7 +172,7 @@ open scoped Classical in
 /-- **The pairing of a Weil divisor with the special fibre.** Under the hypotheses of
 `AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber_specialFiberCycle_eq_finrank`, a Weil
 divisor `D = Σ_P n_P P` pairs with the fundamental cycle `[X_s]` to `Σ_P n_P · rank_R P` over its
-horizontal prime divisors `P`: its vertical part does not meet the special fibre. -/
+horizontal prime divisors `P`: its vertical part pairs to zero with `[X_s]`. -/
 theorem weilCycleIntersectionNumber_specialFiberCycle (D : SchemeWeilDivisor X) :
     toBase.weilCycleIntersectionNumber D (toBase.specialFiberCycle hη hdim π) =
       D.sum fun P n ↦ if toBase P = closedPoint R then 0 else

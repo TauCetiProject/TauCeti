@@ -66,11 +66,12 @@ theorem relativeDimensionLE_subscheme_vanishingIdeal_closure_singleton {d : ℕ}
     IdealSheafData.range_subschemeι, IdealSheafData.coe_support_vanishingIdeal]
   exact topologicalKrullDim_closure_singleton_le_of_not_isMax hX hmax
 
-/-- **The special fibre is a curve.** If all points of `X` have codimension at most `d + 1` and no
-point of the special fibre is a generic point of an irreducible component of `X`, as when `X` is
-integral with generic point away from the closed point, then the special fibre has relative
-dimension at most `d` over the residue field: the closure of each of its points, of dimension the
-height of the point, is the closure of a non-generic point of `X`. -/
+/-- **The special fibre has dimension at most `d`.** If all points of `X` have codimension at most
+`d + 1` and no point of the special fibre is a generic point of an irreducible component of `X`, as
+when `X` is integral with generic point away from the closed point, then the special fibre has
+relative dimension at most `d` over the residue field: the closure of each of its points, of
+dimension the height of the point, is the closure of a non-generic point of `X`. For `d = 1`, as
+for a regular model of a curve, the special fibre is a curve. -/
 theorem relativeDimensionLE_specialFiber {d : ℕ} (hX : ∀ x : X, coheight x ≤ d + 1)
     (hmax : ∀ x : X, toBase x = closedPoint R → ¬IsMax x) :
     TauCeti.AlgebraicGeometry.RelativeDimensionLE d
