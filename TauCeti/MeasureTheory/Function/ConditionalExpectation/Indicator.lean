@@ -10,7 +10,6 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Integrating conditional probabilities
@@ -146,17 +145,10 @@ theorem integral_indicator_sq_le_of_condExp_mul_le (hm : m ≤ mΩ) [SigmaFinite
     filter_upwards [h_le, condExp_nonneg (μ := μ) (m := m) (ae_of_all _
       (indicator_nonneg (s := B) fun ω _ ↦ zero_le_one (α := ℝ)))] with ω h1 h2
     exact (mul_nonneg h2 (sq_nonneg _)).trans h1
-  have h_lin := lintegral_indicator_sq_le_of_condExp_mul_le hm hB hμB hζ h_le
-  have hint : Integrable (fun ω ↦ ‖B.indicator ζ ω‖ ^ 2) μ :=
-    ⟨by simpa only [Pi.pow_def, toReal_eNorm] using
-        ((hζ.mono hm).indicator₀ hB).eNorm.ennreal_toReal.aestronglyMeasurable.pow 2,
-      (hasFiniteIntegral_iff_ofReal (.of_forall fun _ ↦ sq_nonneg _)).2 <| by
-        simpa only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm] using
-          h_lin.trans_lt hh.lintegral_lt_top⟩
-  rw [← ENNReal.ofReal_le_ofReal_iff (integral_nonneg_of_ae hh_nonneg),
-    hint.lintegral_enorm_pow_eq_ofReal_integral.symm,
-    ofReal_integral_eq_lintegral_ofReal hh hh_nonneg]
-  exact h_lin
+  rw [integral_norm_sq_eq_toReal_lintegral_enorm ((hζ.mono hm).indicator₀ hB),
+    integral_eq_lintegral_of_nonneg_ae hh_nonneg hh.aestronglyMeasurable]
+  exact ENNReal.toReal_mono hh.lintegral_lt_top.ne
+    (lintegral_indicator_sq_le_of_condExp_mul_le hm hB hμB hζ h_le)
 
 end SecondMoment
 
