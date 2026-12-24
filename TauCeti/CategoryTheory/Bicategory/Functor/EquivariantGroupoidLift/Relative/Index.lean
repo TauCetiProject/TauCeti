@@ -1,0 +1,216 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.SingleObj
+public import Mathlib.CategoryTheory.Widesubcategory
+public import TauCeti.CategoryTheory.Grothendieck.Basic
+
+/-!
+# The index category of a relative equivariant family
+
+Let `A` be a category, for instance of coefficient algebras. A functor `Γ : A ⥤ Cat` gives for each
+`R : A` a category of parameters (a gauge groupoid, say), and a functor `H : A ⥤ MonCat` gives a
+monoid `H R` acting on the objects attached to these parameters (a loop group, say). This file
+assembles the products `Γ R × SingleObj (H R)` into one category, the Grothendieck construction
+`RelativeParameters Γ H`. An arrow from `(R, p)` to `(S, q)` is an arrow `u : R ⟶ S` together with
+an arrow `u p ⟶ q` of `Γ S` and an element of `H S`.
+
+Its arrows whose component in `Γ S` is an identity, up to the equality of the endpoints, form the
+wide subcategory `PrescribedParameters Γ H`. It contains the elements of the monoids `H R`, included
+by `loopInclusion`, and the transport arrows `(R, p) ⟶ (S, u p)`, which form the natural
+transformations `loopInclusionBaseChange`; each of its arrows is a transport arrow followed by an
+element of a monoid. A pseudofunctor on it is therefore a family of
+categories with actions of the monoids `H R` and with base change functors, but with no functors
+attached to the nontrivial arrows of `Γ R`. Such functors are what a relative lift adds; see
+`TauCeti.RelativeEquivariantLift`.
+
+## Main declarations
+
+* `TauCeti.equivariantParameters`: the functor `R ↦ Γ R × SingleObj (H R)`;
+* `TauCeti.RelativeParameters`: its Grothendieck construction;
+* `TauCeti.gaugeTrivial`, `TauCeti.PrescribedParameters`: the arrows with trivial component in
+  `Γ`, and the wide subcategory they form;
+* `TauCeti.loopInclusion`, `TauCeti.loopInclusionBaseChange`: the inclusion of `H R` at a
+  parameter, and its compatibility with the arrows of `A`;
+* `TauCeti.gaugeInclusion`, `TauCeti.gaugeInclusionBaseChange`: the inclusion of `Γ R`, and its
+  compatibility with the arrows of `A`.
+
+## References
+
+* Edward Frenkel,
+  [Langlands Correspondence for Loop Groups](https://math.berkeley.edu/~frenkel/loop.pdf),
+  Cambridge Studies in Advanced Mathematics 103 (2007), §1.3 and §10: categories attached to
+  local parameters, with loop group actions and gauge equivalences.
+-/
+
+public section
+
+universe u₂ v₁ u₁ v u
+
+open CategoryTheory CategoryTheory.Prod
+
+namespace TauCeti
+
+variable {A : Type u} [Category.{v} A]
+
+/-- The functor sending `R` to the product of the parameter category `Γ R` with the one-object
+category of the monoid `H R`. An arrow `u` acts by `(g, a) ↦ (u g, u a)`. -/
+-- The body is exposed: objects and arrows of the fibres of `RelativeParameters Γ H` are pairs only
+-- after unfolding `obj`.
+@[expose, simps]
+def equivariantParameters (Γ : A ⥤ Cat.{v₁, u₁}) (H : A ⥤ MonCat.{u₂}) :
+    A ⥤ Cat.{max v₁ u₂, u₁} where
+  obj R := Cat.of (Γ.obj R × SingleObj (H.obj R))
+  map u := ((Γ.map u).toFunctor.prod (H.map u).hom.toFunctor).toCatHom
+  map_id R := by
+    simp only [CategoryTheory.Functor.map_id, Cat.Hom.id_toFunctor, MonCat.hom_id,
+      MonoidHom.id_toFunctor]
+    -- A product of identity functors is the identity functor, by definition.
+    rfl
+  map_comp u v := by
+    simp only [Functor.map_comp, Cat.Hom.comp_toFunctor, MonCat.hom_comp,
+      MonoidHom.comp_toFunctor]
+    -- Products of functors commute with composition, by definition.
+    rfl
+
+variable (Γ : A ⥤ Cat.{v₁, u₁}) (H : A ⥤ MonCat.{u₂})
+
+/-- The total index category of a relative equivariant family: its objects are triples of `R : A`, a
+parameter in `Γ R` and the unique object of `SingleObj (H R)`. -/
+abbrev RelativeParameters := Grothendieck (equivariantParameters Γ H)
+
+variable {Γ H} in
+/-- The projection of the fibre over `R` to the parameter category `Γ R`. -/
+abbrev gaugeProj (R : A) : (equivariantParameters Γ H).obj R ⥤ Γ.obj R :=
+  CategoryTheory.Prod.fst (Γ.obj R) (SingleObj (H.obj R))
+
+variable {Γ H} in
+/-- The projections to the parameter categories commute with the arrows of `A`. -/
+theorem gaugeProj_map {R S : A} (u : R ⟶ S) {x y : (equivariantParameters Γ H).obj R}
+    (f : x ⟶ y) :
+    (gaugeProj S).map (((equivariantParameters Γ H).map u).toFunctor.map f) =
+      (Γ.map u).toFunctor.map ((gaugeProj R).map f) :=
+  rfl
+
+/-- The arrows of `RelativeParameters Γ H` whose component in `Γ S` is an identity, up to the
+equality of its endpoints. Their components in `A` and in the monoid `H S` are arbitrary. -/
+def gaugeTrivial : MorphismProperty (RelativeParameters Γ H) :=
+  fun X Y φ ↦ ∃ h : (Γ.map φ.base).toFunctor.obj ((gaugeProj _).obj X.fiber) =
+    (gaugeProj _).obj Y.fiber, (gaugeProj _).map φ.fiber = eqToHom h
+
+variable {Γ H} in
+theorem gaugeTrivial_iff {X Y : RelativeParameters Γ H} (φ : X ⟶ Y) :
+    gaugeTrivial Γ H φ ↔ ∃ h : (Γ.map φ.base).toFunctor.obj ((gaugeProj _).obj X.fiber) =
+      (gaugeProj _).obj Y.fiber, (gaugeProj _).map φ.fiber = eqToHom h :=
+  Iff.rfl
+
+instance : (gaugeTrivial Γ H).IsMultiplicative where
+  id_mem X := by
+    refine ⟨by simp, ?_⟩
+    rw [Grothendieck.id_fiber, eqToHom_map]
+    rfl
+  comp_mem {X Y Z} φ ψ := by
+    rintro ⟨h, hφ⟩ ⟨h', hψ⟩
+    refine ⟨by rw [← h', ← h, Grothendieck.comp_base, Γ.map_comp]; rfl, ?_⟩
+    rw [Grothendieck.comp_fiber, Functor.map_comp, Functor.map_comp, gaugeProj_map, hφ, hψ,
+      eqToHom_map]
+    -- What remains is a composite of `eqToHom`s in `Γ Z.base`, with objects written through
+    -- `equivariantParameters`, so the `eqToHom` lemmas are applied as terms.
+    refine (congrArg (_ ≫ · ≫ _) (eqToHom_map (Γ.map ψ.base).toFunctor h)).trans ?_
+    exact (congrArg (_ ≫ ·) (eqToHom_trans _ _)).trans (eqToHom_trans _ _)
+
+variable {Γ H} in
+/-- Transport arrows over the arrows of `A` have trivial component in `Γ`. -/
+theorem gaugeTrivial_homOfEq {X Y : RelativeParameters Γ H} (u : X.base ⟶ Y.base)
+    (h : ((equivariantParameters Γ H).map u).toFunctor.obj X.fiber = Y.fiber) :
+    gaugeTrivial Γ H (Grothendieck.homOfEq u h) :=
+  ⟨congrArg _root_.Prod.fst h, eqToHom_map (gaugeProj Y.base) h⟩
+
+variable {Γ H} in
+/-- Elements of the monoid `H R` have trivial component in `Γ`. -/
+theorem gaugeTrivial_ι_map (R : A) {p : Γ.obj R}
+    (a : SingleObj.star (H.obj R) ⟶ SingleObj.star (H.obj R)) :
+    gaugeTrivial Γ H ((Grothendieck.ι (equivariantParameters Γ H) R).map (𝟙 p ×ₘ a)) := by
+  refine ⟨congrArg (fun F ↦ F.toFunctor.obj p) (Γ.map_id R), ?_⟩
+  refine ((gaugeProj (H := H) R).map_comp (eqToHom _) (𝟙 p ×ₘ a)).trans ?_
+  exact (Category.comp_id _).trans (eqToHom_map (gaugeProj (H := H) R) _)
+
+/-- The wide subcategory of `RelativeParameters Γ H` on the arrows with trivial component in `Γ`:
+the index category of a family of categories with actions of the monoids `H R` and base change
+along the arrows of `A`. -/
+abbrev PrescribedParameters := WideSubcategory (gaugeTrivial Γ H)
+
+variable {Γ H}
+
+/-- The one-object category of `H R`, included in the prescribed index category at the parameter
+`p`. -/
+-- The body is exposed so that `loopInclusion_comp_inclusion` holds by definition, which the types
+-- of the fibre comparisons of a relative lift use.
+@[expose] def loopInclusion (R : A) (p : Γ.obj R) :
+    SingleObj (H.obj R) ⥤ PrescribedParameters Γ H :=
+  letI K := Prod.sectR p (SingleObj (H.obj R)) ⋙ Grothendieck.ι (equivariantParameters Γ H) R
+  { obj x := ⟨K.obj x⟩
+    map a := ⟨K.map a, gaugeTrivial_ι_map R a⟩
+    map_id x := WideSubcategory.hom_ext _ (K.map_id x)
+    map_comp a b := WideSubcategory.hom_ext _ (K.map_comp a b) }
+
+/-- In the total index category, `loopInclusion R p` is the inclusion of `{p} × SingleObj (H R)` in
+the fibre over `R`. -/
+theorem loopInclusion_comp_inclusion (R : A) (p : Γ.obj R) :
+    loopInclusion (H := H) R p ⋙ wideSubcategoryInclusion _ =
+      Prod.sectR p (SingleObj (H.obj R)) ⋙ Grothendieck.ι (equivariantParameters Γ H) R :=
+  rfl
+
+/-- The transport arrow from `(R, p)` to `(S, q)` over `u : R ⟶ S`, for `u p = q`, as an arrow of
+the prescribed index category. -/
+-- The body is exposed so that its image in the total index category unfolds to `homOfEq`.
+@[expose] def prescribedTransport {R S : A} (u : R ⟶ S) {p : Γ.obj R} {q : Γ.obj S}
+    (h : (Γ.map u).toFunctor.obj p = q) :
+    (loopInclusion (H := H) R p).obj (SingleObj.star _) ⟶
+      (loopInclusion S q).obj (SingleObj.star _) :=
+  ⟨Grothendieck.homOfEq u (congrArg (·, SingleObj.star (H.obj S)) h), gaugeTrivial_homOfEq ..⟩
+
+@[simp]
+theorem prescribedTransport_hom {R S : A} (u : R ⟶ S) {p : Γ.obj R} {q : Γ.obj S}
+    (h : (Γ.map u).toFunctor.obj p = q) :
+    (prescribedTransport (H := H) u h).hom =
+      Grothendieck.homOfEq u (congrArg (·, SingleObj.star (H.obj S)) h) :=
+  rfl
+
+/-- The transport arrows are natural for the monoids: an element `a : H R` followed by the transport
+arrow over `u` is the transport arrow followed by `u a : H S`. -/
+-- The body is exposed so that the components unfold to `prescribedTransport`.
+@[expose, simps] def loopInclusionBaseChange {R S : A} (u : R ⟶ S) (p : Γ.obj R) (q : Γ.obj S)
+    (h : (Γ.map u).toFunctor.obj p = q) :
+    loopInclusion (H := H) R p ⟶ (H.map u).hom.toFunctor ⋙ loopInclusion S q where
+  app _ := prescribedTransport u h
+  naturality a b f := WideSubcategory.hom_ext _ (by
+    subst h
+    refine ((Grothendieck.ιNatTrans (F := equivariantParameters Γ H) u).naturality
+      (𝟙 p ×ₘ f)).trans (congrArg (_ ≫ (Grothendieck.ι (equivariantParameters Γ H) S).map ·) ?_)
+    exact Prod.hom_ext ((Γ.map u).toFunctor.map_id p) rfl)
+
+/-- The parameter category `Γ R`, included in the total index category by the arrows with
+trivial component in `H R`. -/
+-- The body is exposed so that the transport functors of the lift over `R` unfold to values of the
+-- total pseudofunctor of a relative lift along this inclusion.
+@[expose] def gaugeInclusion (R : A) : Γ.obj R ⥤ RelativeParameters Γ H :=
+  Prod.sectL (Γ.obj R) (SingleObj.star (H.obj R)) ⋙ Grothendieck.ι (equivariantParameters Γ H) R
+
+/-- The transport arrows are natural for the parameter categories: an arrow `g` of `Γ R` followed by
+the transport arrow over `u` is the transport arrow followed by `u g`. -/
+-- The body is exposed so that the components unfold to `prescribedTransport`.
+@[expose, simps] def gaugeInclusionBaseChange {R S : A} (u : R ⟶ S) :
+    gaugeInclusion (H := H) R ⟶ (Γ.map u).toFunctor ⋙ gaugeInclusion S where
+  app p := (prescribedTransport u (rfl : (Γ.map u).toFunctor.obj p = _)).hom
+  naturality _ _ g :=
+    ((Grothendieck.ιNatTrans (F := equivariantParameters Γ H) u).naturality
+      (g ×ₘ 𝟙 (SingleObj.star (H.obj R)))).trans
+    (congrArg (_ ≫ (Grothendieck.ι (equivariantParameters Γ H) S).map ·)
+      (Prod.hom_ext rfl ((H.map u).hom.toFunctor.map_id _)))
+
+end TauCeti
