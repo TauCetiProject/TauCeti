@@ -568,6 +568,7 @@ theorem bialgHomOfFunctor_matrixCoefficient (M : FGComoduleCat.{u, u, u} k H₁)
   rw [LinearEquiv.symm_apply_apply]
   have h := Comodule.matrixCoefficient_map ((fiberIsoCorestrict U e).hom.app M).hom φ x
   rw [← Comodule.Hom.coe_toLinearMap, fiberIsoCorestrict_hom_app_toLinearMap] at h
+  -- Corestriction does not change the carrier, so `φ` is also a functional on the corestriction.
   exact ((bialgHomOfFunctor U e).toCoalgHom.matrixCoefficient_corestrict φ _).symm.trans h
 
 variable {U e} in

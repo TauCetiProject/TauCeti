@@ -108,6 +108,9 @@ private theorem liftFiberIso_hom_app_hom (X : C) :
   simp only [liftFiberIso, Iso.trans_hom, NatTrans.comp_app, associator_hom_app,
     isoWhiskerLeft_hom, whiskerLeft_app, Iso.symm_hom, associator_inv_app, isoWhiskerRight_hom,
     whiskerRight_app, Category.id_comp, SemimoduleCat.hom_comp, LinearMap.comp_apply]
+  -- What remains is the composite of `α` with the two comparisons `reconstructionFiberIso`, whose
+  -- components are identities on elements. `ModuleCat.equivalenceSemimoduleCat.functor.map f` has
+  -- the underlying linear map `f.hom`.
   exact (ω.reconstructionFiberIso_inv_app_hom_apply X _).trans <|
     congrArg (α.hom.app X).hom (ω'.reconstructionFiberIso_hom_app_hom_apply (U.obj X) x)
 
@@ -123,8 +126,9 @@ private theorem map_unitIso_comp_comoduleFiberIso (X : C) :
       (ω.liftFiberIso U α).hom.app
           (ω.reconstructionEquivalence.inverse.obj (ω.toReconstructionComodule.obj X)) ≫
         (forget₂ _ (SemimoduleCat.{u} K)).map
-          (ω.reconstructionEquivalence.counitIso.hom.app (ω.toReconstructionComodule.obj X)) :=
-    (Category.id_comp _).trans (Iso.inverseCompIso_hom_app _ _)
+          (ω.reconstructionEquivalence.counitIso.hom.app (ω.toReconstructionComodule.obj X)) := by
+    rw [comoduleFiberIso, Iso.trans_hom, NatTrans.comp_app, associator_hom_app, Category.id_comp]
+    exact Iso.inverseCompIso_hom_app _ _
   rw [h]
   -- Slide the unit past `liftFiberIso` and cancel it against the counit by the triangle identity.
   -- The functor of `ω.reconstructionEquivalence` is `ω.toReconstructionComodule`.
@@ -192,23 +196,37 @@ instance isMonoidal_compToReconstructionComoduleIso_hom :
 @[simp]
 theorem compToReconstructionComoduleIso_hom_app_toLinearMap (X : C) :
     ((ω.compToReconstructionComoduleIso U α).hom.app X).hom.toLinearMap = (α.hom.app X).hom := by
-  rw [← liftFiberIso_hom_app_hom, ← map_unitIso_comp_comoduleFiberIso]
-  refine LinearMap.ext fun x ↦ ?_
+  -- The inverse counit of `ω.reconstructionEquivalence.symm` is the unit of
+  -- `ω.reconstructionEquivalence`, and its inverse functor is `ω.toReconstructionComodule`.
   have h : (ω.compToReconstructionComoduleIso U α).hom.app X =
       ω'.toReconstructionComodule.map (U.map (ω.reconstructionEquivalence.unitIso.hom.app X)) ≫
         (Tannaka.fiberIsoCorestrict _ (ω.comoduleFiberIso U α)).hom.app
           (ω.toReconstructionComodule.obj X) :=
     Iso.isoInverseComp_hom_app (G := ω.reconstructionEquivalence.symm) _ X
-  rw [h]
-  exact (LinearMap.congr_fun (Tannaka.fiberIsoCorestrict_hom_app_toLinearMap _
-    (ω.comoduleFiberIso U α) (ω.toReconstructionComodule.obj X)) _).trans
-      (Tannaka.fiberLinearEquiv_apply _ _ _ _)
+  have hf : ((Tannaka.fiberIsoCorestrict _ (ω.comoduleFiberIso U α)).hom.app
+      (ω.toReconstructionComodule.obj X)).hom.toLinearMap =
+        ((ω.comoduleFiberIso U α).hom.app (ω.toReconstructionComodule.obj X)).hom := by
+    rw [Tannaka.fiberIsoCorestrict_hom_app_toLinearMap, Tannaka.fiberLinearEquiv_toLinearMap]
+  have hg : (ω'.toReconstructionComodule.map
+      (U.map (ω.reconstructionEquivalence.unitIso.hom.app X))).hom.toLinearMap =
+        ((forget₂ _ (SemimoduleCat.{u} K)).map (ω'.toReconstructionComodule.map
+          (U.map (ω.reconstructionEquivalence.unitIso.hom.app X)))).hom := by
+    rw [FGComoduleCat.forget₂_semimoduleCat_map, ComoduleCat.forget₂_map, SemimoduleCat.hom_ofHom]
+  rw [h, ← liftFiberIso_hom_app_hom, ← map_unitIso_comp_comoduleFiberIso]
+  -- The source of the component of `fiberIsoCorestrict` is the value of the composite functor
+  -- `E⁻¹ ⋙ U ⋙ E'`, equal to the target of the first map only by unfolding the composite. So the
+  -- two composites are computed by terms, as `rw` does not match them.
+  exact (FGComoduleCat.toLinearMap_comp _ _).trans <|
+    (congrArg₂ (· ∘ₗ ·) hf hg).trans (SemimoduleCat.hom_comp _ _).symm
 
 /-- On underlying vector spaces, the inverse components of `compToReconstructionComoduleIso` are
 those of `α`. -/
 @[simp]
 theorem compToReconstructionComoduleIso_inv_app_toLinearMap (X : C) :
     ((ω.compToReconstructionComoduleIso U α).inv.app X).hom.toLinearMap = (α.inv.app X).hom :=
+  -- `(forget₂ _ _).map f` has the underlying linear map `f.hom.toLinearMap`
+  -- (`FGComoduleCat.forget₂_semimoduleCat_map` and `ComoduleCat.forget₂_map`), and the carrier of
+  -- `ω'.toReconstructionComodule.obj (U.obj X)` is `ω'.obj (U.obj X)`.
   SemimoduleCat.inv_hom_eq_symm_toLinearMap
     ((forget₂ _ (SemimoduleCat.{u} K)).mapIso ((ω.compToReconstructionComoduleIso U α).app X))
     (f := (α.app X).toLinearEquiv)
@@ -231,10 +249,13 @@ theorem reconstructionBialgHom_matrixCoefficient (X : C)
   have hx : ((ω.compToReconstructionComoduleIso U α).hom.app X).hom.toLinearMap
       ((α.inv.app X).hom x) = x := by
     rw [compToReconstructionComoduleIso_hom_app_toLinearMap]
+    -- The carrier of `ω.toReconstructionComodule.obj X` is `ω.obj X`.
     exact LinearMap.congr_fun (congrArg ModuleCat.Hom.hom (α.inv_hom_id_app X)) x
   have h := Comodule.matrixCoefficient_map ((ω.compToReconstructionComoduleIso U α).hom.app X).hom
     φ ((α.inv.app X).hom x)
   rw [compToReconstructionComoduleIso_hom_app_toLinearMap] at h
+  -- Corestriction does not change the carrier, so `φ` and `x` are also a functional and a vector of
+  -- the corestricted comodule.
   refine ((ω.reconstructionBialgHom U α).toCoalgHom.matrixCoefficient_corestrict φ x).symm.trans
     (Eq.trans ?_ h)
   exact congrArg _ hx.symm
@@ -275,6 +296,8 @@ theorem reconstructionBialgHom_eq_bialgHomOfFunctor
   refine ((ω.eq_reconstructionBialgHom_iff U α _).2 fun X φ x ↦ ?_).symm
   obtain ⟨y, rfl⟩ := (Tannaka.fiberLinearEquiv F e _).surjective x
   rw [Tannaka.bialgHomOfFunctor_matrixCoefficient, LinearEquiv.symm_apply_apply]
+  -- The carrier of `ω'.toReconstructionComodule.obj (U.obj X)` is `ω'.obj (U.obj X)`, so `α` acts
+  -- on the values of `(i.app X).hom`, here and in the last step.
   have hy : (α.inv.app X).hom (Tannaka.fiberLinearEquiv F e _ y) = (i.app X).hom y := by
     rw [Tannaka.fiberLinearEquiv_apply]
     exact (congrArg _ (h X y).symm).trans
@@ -293,11 +316,14 @@ theorem reconstructionBialgHom_congr {U' : C ⥤ D} [U'.LaxMonoidal] {α' : U' �
     [NatTrans.IsMonoidal α'.hom] (i : U ⟶ U') (h : whiskerRight i ω' ≫ α'.hom = α.hom) :
     ω.reconstructionBialgHom U α = ω.reconstructionBialgHom U' α' := by
   refine (ω.eq_reconstructionBialgHom_iff U' α' _).2 fun X φ x ↦ ?_
-  have hX : (α'.hom.app X).hom ∘ₗ (ω'.map (i.app X)).hom = (α.hom.app X).hom :=
-    congrArg ModuleCat.Hom.hom (NatTrans.congr_app h X)
-  have hx : (ω'.map (i.app X)).hom ((α.inv.app X).hom x) = (α'.inv.app X).hom x := by
+  have hX : (α'.hom.app X).hom ∘ₗ (ω'.map (i.app X)).hom = (α.hom.app X).hom := by
+    rw [← h, NatTrans.comp_app, whiskerRight_app, ModuleCat.hom_comp]
+  have hinv : (ω'.map (i.app X)).hom ∘ₗ (α.inv.app X).hom = (α'.inv.app X).hom := by
     have h' : α.inv ≫ whiskerRight i ω' = α'.inv := by rw [Iso.inv_comp_eq, ← h]; simp
-    exact LinearMap.congr_fun (congrArg ModuleCat.Hom.hom (NatTrans.congr_app h' X)) x
+    rw [← h', NatTrans.comp_app, whiskerRight_app, ModuleCat.hom_comp]
+  -- The carrier of `ω.toReconstructionComodule.obj X` is `ω.obj X`.
+  have hx : (ω'.map (i.app X)).hom ((α.inv.app X).hom x) = (α'.inv.app X).hom x :=
+    LinearMap.congr_fun hinv x
   rw [reconstructionBialgHom_matrixCoefficient, ← hX, ← hx]
   -- `ω'.toReconstructionComodule.map` acts as `ω'.map` on elements.
   exact (Comodule.matrixCoefficient_map (ω'.toReconstructionComodule.map (i.app X)).hom
@@ -329,10 +355,13 @@ theorem reconstructionBialgHom_comp :
       (ω'.reconstructionBialgHom V β).comp (ω.reconstructionBialgHom U α) :=
   ((ω.eq_reconstructionBialgHom_iff _ _ _).2 fun X φ x ↦ by
     have h₁ : (associator U V ω'' ≪≫ isoWhiskerLeft U β ≪≫ α).hom.app X =
-        β.hom.app (U.obj X) ≫ α.hom.app X := Category.id_comp _
+        β.hom.app (U.obj X) ≫ α.hom.app X := by simp
     have h₂ : (associator U V ω'' ≪≫ isoWhiskerLeft U β ≪≫ α).inv.app X =
         α.inv.app X ≫ β.inv.app (U.obj X) := by simp
-    rw [h₁, h₂, BialgHom.comp_apply, reconstructionBialgHom_matrixCoefficient]
+    rw [h₁, h₂, BialgHom.comp_apply, reconstructionBialgHom_matrixCoefficient, ModuleCat.hom_comp,
+      ModuleCat.hom_comp]
+    -- The two sides differ by `LinearMap.comp_assoc` and `LinearMap.comp_apply`, which hold by
+    -- definition. The carrier of `ω'.toReconstructionComodule.obj (U.obj X)` is `ω'.obj (U.obj X)`.
     exact ω'.reconstructionBialgHom_matrixCoefficient V β (U.obj X) _ _).symm
 
 end Comp

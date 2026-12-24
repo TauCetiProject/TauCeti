@@ -572,6 +572,9 @@ theorem reconstructionCoalgebra_linearMap_ext {P : Type*} [AddCommMonoid P] [Mod
         g (Comodule.matrixCoefficient (C := ω.ReconstructionCoalgebra) φ x)) : f = g := by
   refine LinearMap.eqLocus_eq_top.1 (top_le_iff.1 ?_)
   rw [← ω.iSup_matrixCoefficientSubmodule_reconstructionComodule_eq_top]
+  -- `ω.toReconstructionComodule.obj X` is `FGComoduleCat.of (ω.obj X)` with the coaction
+  -- `ω.reconstructionComodule X` (`coact_toReconstructionComodule_obj`), so the matrix coefficients
+  -- of `h X` are by definition those of `ω.obj X` with this comodule structure.
   exact iSup_le fun X ↦
     letI := ω.reconstructionComodule X
     Comodule.matrixCoefficientSubmodule_le (h X)
