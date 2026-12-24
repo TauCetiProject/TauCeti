@@ -38,6 +38,8 @@ maximalIdeal ℤ_[p]` typechecks against the expected `Ideal ↥(PadicInt.subrin
   The ring of definition is pinned down by an equation, the ideal of definition by the
   membership form `‖x‖ < 1` — see the note on that lemma for why.
 * `TauCeti.Huber.Padic.isPseudoUniformizer_p`: `p` is a pseudouniformiser of `ℚ_[p]`.
+* `TauCeti.Huber.Padic.fact_not_isUnit_natCast_powerBoundedSubring`: `p` is not a unit of `C°` for
+  an ultrametric normed extension `C` of `ℚ_[p]`.
 * `TauCeti.Huber.Padic.isAdicHom_algebraMap`: the inclusion `ℤ_[p] → ℚ_[p]` is adic although
   its source is not Tate.
 
@@ -117,6 +119,15 @@ instance isAdicHom_algebraMap : IsAdicHom (algebraMap ℤ_[p] ℚ_[p]) := by
     (Ideal.map_eq_bot_iff_of_injective (IsFractionRing.injective ℤ_[p] ℚ_[p])).not.mpr hI0
   rw [(Ideal.eq_bot_or_top (I.map (algebraMap ℤ_[p] ℚ_[p]))).resolve_left hmap]
   exact isOpen_univ
+
+/-- `p` is not a unit of the power-bounded subring `C°` of an ultrametric normed extension `C` of
+`ℚ_[p]`. This is the standing hypothesis of Mathlib's `PreTilt` and `WittVector.fontaineTheta`. -/
+instance fact_not_isUnit_natCast_powerBoundedSubring {C : Type*} [NormedField C]
+    [IsUltrametricDist C] [NormedAlgebra ℚ_[p] C] : Fact ¬IsUnit (p : powerBoundedSubring C) where
+  out h := by
+    have h1 := powerBoundedSubring.isUnit_iff_norm_eq_one.mp h
+    rw [SubringClass.coe_natCast, ← map_natCast (algebraMap ℚ_[p] C), norm_algebraMap'] at h1
+    exact Padic.norm_p_lt_one.ne h1
 
 end Padic
 

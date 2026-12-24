@@ -169,8 +169,7 @@ theorem fontaineThickeningMap_bDeRhamPlusQuotientPowAlgEquiv
     (z : BDeRhamPlus R p ⧸ RingHom.ker (fontaineThetaBDeRhamPlus R p) ^ n) :
     fontaineThickeningMap p n f (bDeRhamPlusQuotientPowAlgEquiv R p hfgR n z) =
       bDeRhamPlusQuotientPowAlgEquiv S p hfgS n
-        (Ideal.quotientMap _ (bDeRhamPlusMap p f)
-          (ker_fontaineThetaBDeRhamPlus_pow_le_comap p n f) z) := by
+        (bDeRhamPlusQuotientPowMapₐ p n f z) := by
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
   simp [evalₐ_bDeRhamPlusMap]
 

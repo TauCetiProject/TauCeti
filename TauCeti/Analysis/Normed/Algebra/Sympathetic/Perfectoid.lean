@@ -69,8 +69,7 @@ section NormedField
 
 variable {C : Type u} [NormedField C]
 
-/-- **Sympathetic algebras over an ultrametric field are ultrametric**: their norm is
-power-multiplicative and extends the norm of `C`, so it is at most `1` on the integers. -/
+/-- **Sympathetic algebras over an ultrametric field are ultrametric.** -/
 instance isUltrametricDist [IsUltrametricDist C] (Λ : SympatheticAlgebra.{u, v} p C) :
     IsUltrametricDist Λ :=
   IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm <|
@@ -146,8 +145,7 @@ section Padic
 variable [Fact p.Prime] {C : Type u} [NormedField C] [NormedAlgebra ℚ_[p] C]
   (Λ : SympatheticAlgebra.{u, v} p C)
 
-/-- Sympathetic algebras over a normed extension of `ℚ_p` are ultrametric, since such an extension
-is. -/
+/-- Sympathetic algebras over a normed extension of `ℚ_p` are ultrametric. -/
 instance isUltrametricDist_of_normedAlgebra_padic : IsUltrametricDist Λ :=
   have : IsUltrametricDist C := .of_normedAlgebra ℚ_[p]
   isUltrametricDist Λ
@@ -172,14 +170,14 @@ theorem isPseudoUniformizer_natCast : IsPseudoUniformizer (p : Λ) :=
 instance isTateRing_of_normedAlgebra_padic : IsTateRing Λ :=
   .of_isUnit_norm_lt_one (isUnit_natCast_prime Λ) (norm_natCast_prime_lt_one Λ)
 
-/-- A sympathetic algebra is recovered from its closed unit ball `Λ°` by inverting `p`. -/
+/-- A sympathetic algebra over a normed extension of `ℚ_p` is recovered from its closed unit ball
+`Λ°` by inverting `p`. -/
 instance isLocalization_away_natCast : IsLocalization.Away (p : powerBoundedSubring Λ) Λ :=
   (powerBoundedSubring Λ).isLocalizationAway_of_isOpen (isOpen_powerBoundedSubring _) _
     (by simpa using (isPseudoUniformizer_natCast Λ).isTopologicallyNilpotent)
     (by simpa using isUnit_natCast_prime Λ)
 
-/-- **Sympathetic algebras are perfectoid**: the elements at distance less than `1` from `1` have
-`p`-th roots. -/
+/-- **Sympathetic algebras over a normed extension of `ℚ_p` are perfectoid Tate rings at `p`.** -/
 instance isPerfectoidTateRing : IsPerfectoidTateRing p Λ :=
   isPerfectoidTateRing_of_isPowMul Λ.isSympathetic.isPowMul_norm (norm_natCast_prime_lt_one Λ)
     Λ.isSympathetic.exists_pow_eq

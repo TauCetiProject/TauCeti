@@ -87,15 +87,14 @@ private theorem exists_pow_dvd_of_dvd_natCast [CompleteSpace A] (hO : ∀ x : A,
     rw [mul_right_comm]
     exact (norm_mul_le _ _).trans_lt <|
       (mul_le_of_le_one_left (norm_nonneg _) ((hO _).mp (q * r).property)).trans_lt hz
-  refine ⟨z, hzu, hz, ⟨_, (hO _).mpr (norm_inverse_one_sub hw).le⟩, Subtype.ext ?_⟩
-  have h : (x : A) * (1 - (q * z * r : O)) = z ^ p := by simpa using congrArg Subtype.val hxz
-  simp only [Subring.coe_mul, SubmonoidClass.coe_pow, ← h, mul_assoc]
-  rw [← Subring.coe_mul, ← Subring.coe_mul, ← mul_assoc q,
-    Ring.mul_inverse_cancel _ (isUnit_one_sub_of_norm_lt_one hw), mul_one]
+  exact ⟨z, hzu, hz, ⟨_, (hO _).mpr (norm_inverse_one_sub hw).le⟩, Subtype.ext <|
+    (Ring.eq_mul_inverse_iff_mul_eq _ _ _ (isUnit_one_sub_of_norm_lt_one hw)).mpr
+      (congrArg Subtype.val hxz)⟩
 
+open Polynomial in
 /-- If some unit `x` of `A` with `‖x‖ < 1` divides a power of `p` in the closed unit ball `O`, then
 some unit `z` of `A` with `‖z‖ < 1` divides `p` in `O`. -/
-private theorem exists_dvd_natCast (hO : ∀ x : A, x ∈ O ↔ ‖x‖ ≤ 1)
+private theorem exists_dvd_natCast [IsIntegrallyClosedIn O A] (hO : ∀ x : A, x ∈ O ↔ ‖x‖ ≤ 1)
     (hA : IsPowMul (‖·‖ : A → ℝ)) (hpA : ‖(p : A)‖ < 1)
     (hroot : ∀ x : A, ‖x - 1‖ < 1 → ∃ y, y ^ p = x) (n : ℕ) {x : O} (hx : ‖(x : A)‖ < 1)
     (hxu : IsUnit (x : A)) (hxp : x ∣ (p : O) ^ (n + 1)) :
@@ -128,17 +127,13 @@ private theorem exists_dvd_natCast (hO : ∀ x : A, x ∈ O ↔ ‖x‖ ≤ 1)
           rw [← pow_mul, hm, show n + 2 + m = n + 1 + 1 + m by ring, pow_add _ (n + 1 + 1), hq',
             mul_pow]
           ring
-    have hun : ‖u‖ ≤ 1 := by
-      by_contra! h
-      have h1 : ‖((p ^ m * q : O) : A)‖ ≤ 1 := (hO _).mp (p ^ m * q : O).property
-      have h2 : ‖((r * q : O) : A)‖ ≤ 1 := (hO _).mp (r * q).property
-      have hle : ‖u‖ ^ p ≤ max 1 (‖u‖ ^ (p - 1)) := by
-        rw [← hA u hp.one_le, ← hA u (Nat.sub_pos_of_lt hp.one_lt), hup]
-        refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le_max (by simpa using h1) ?_)
-        exact (norm_mul_le _ _).trans (mul_le_of_le_one_left (norm_nonneg _) (by simpa using h2))
-      exact hle.not_gt (max_lt (one_lt_pow₀ h hp.ne_zero)
-        (pow_lt_pow_right₀ h (Nat.sub_lt hp.pos one_pos)))
-    exact ih hz hzu ⟨⟨u, (hO u).mpr hun⟩, Subtype.ext (by simpa using hu)⟩
+    have hui : IsIntegral O u := by
+      refine ⟨X ^ p - (C (p ^ m * q) + C (r * q) * X ^ (p - 1)), monic_X_pow_sub ?_, ?_⟩
+      · compute_degree!
+        exact hp.pos
+      · simp [hup, Algebra.algebraMap_ofSubsemiring_apply]
+    obtain ⟨u, rfl⟩ := IsIntegrallyClosedIn.algebraMap_eq_of_integral hui
+    exact ih hz hzu ⟨u, Subtype.ext (by simpa [Algebra.algebraMap_ofSubsemiring_apply] using hu)⟩
 
 end Root
 

@@ -310,7 +310,7 @@ theorem bDeRhamPlusResidue_apply (x : BDeRhamPlus R p) :
 /-- On Witt vectors, the residue map is Fontaine's integral map followed by the structure map
 `R → C`. -/
 @[simp]
-theorem bDeRhamPlusResidue_of (x : WittVector p (PreTilt R p)) :
+theorem bDeRhamPlusResidue_toBDeRhamPlus (x : WittVector p (PreTilt R p)) :
     bDeRhamPlusResidue R p C (toBDeRhamPlus R p x) = algebraMap R C (fontaineTheta R p x) := by
   rw [bDeRhamPlusResidue_apply, fontaineThetaBDeRhamPlus_toBDeRhamPlus, AlgEquiv.commutes]
 
@@ -525,14 +525,6 @@ section AlgebraicallyClosed
 variable (p : ℕ) [Fact p.Prime]
     (C : Type*) [Field C] [CharZero C] (R : ValuationSubring C)
     [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
-
-/-- The ambient field `C` of the `p`-adically complete valuation subring `R` is `R[1/p]`. This is
-the localization through which `bDeRhamPlusResidue R p C` takes values in `C`. -/
-instance isLocalization_away_natCast_valuationSubring : IsLocalization.Away (p : R) C := by
-  apply PreValuationRing.isLocalization_away_of_isFractionRing
-  intro h
-  exact (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
-    (congrArg Subtype.val h : (p : C) = 0)
 
 variable [IsAlgClosed C]
 

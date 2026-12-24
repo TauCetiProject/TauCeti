@@ -111,11 +111,12 @@ theorem map_add_pow_le_of_forall_map_pow_le (μ : RingSeminorm R) {x y : R} {Cx 
     _ = Cx * Cy * (a + b) ^ n := by rw [← add_pow]
 
 /-- **A power-multiplicative ring seminorm on a commutative ring that is at most `1` on the natural
-numbers is nonarchimedean.** The binomial expansion bounds `μ (x + y) ^ n` by `(n + 1) max (μ x) (μ y) ^ n`,
-and a linear factor does not affect the limit of the `n`-th roots. For multiplicative norms on
-division rings this is `IsUltrametricDist.isUltrametricDist_of_forall_norm_natCast_le_one`. -/
+numbers is nonarchimedean.** For multiplicative norms on division rings this is
+`IsUltrametricDist.isUltrametricDist_of_forall_norm_natCast_le_one`. -/
 theorem isNonarchimedean_of_isPowMul (μ : RingSeminorm R) (hμ : IsPowMul μ)
     (hn : ∀ n : ℕ, μ n ≤ 1) : IsNonarchimedean μ := by
+  -- The binomial expansion bounds `μ (x + y) ^ n` by `(n + 1) * max (μ x) (μ y) ^ n`, and a linear
+  -- factor does not affect the limit of the `n`-th roots.
   intro x y
   set M := max (μ x) (μ y)
   have hM0 : 0 ≤ M := (apply_nonneg μ x).trans (le_max_left _ _)

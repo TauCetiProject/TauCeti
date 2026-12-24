@@ -30,8 +30,8 @@ Both characteristics are covered: when `p = 0` in `K` the condition `‖p‖ < 1
   `p`-power roots.
 * `TauCeti.Perfectoid.isPerfectoidTateRing_of_isAlgClosed`: a complete algebraically closed
   ultrametric nontrivially normed field with `‖p‖ < 1` is a perfectoid Tate ring at `p`.
-* `TauCeti.Perfectoid.isPerfectoidTateRing_of_normedAlgebra_padic`: in particular a complete
-  algebraically closed ultrametric normed extension of `ℚ_p` is perfectoid.
+* `TauCeti.Perfectoid.isPerfectoidTateRing_of_isAlgClosed_of_normedAlgebra_padic`: in
+  particular a complete algebraically closed ultrametric normed extension of `ℚ_p` is perfectoid.
 
 ## References
 
@@ -91,9 +91,9 @@ theorem isPerfectoidTateRing_of_isAlgClosed {K : Type*} [NontriviallyNormedField
 
 /-- A complete algebraically closed ultrametric normed extension of `ℚ_p`, such as `ℂ_p`, is a
 perfectoid Tate ring at `p`. -/
-instance isPerfectoidTateRing_of_normedAlgebra_padic {K : Type*} [NontriviallyNormedField K]
-    [IsUltrametricDist K] [CompleteSpace K] [IsAlgClosed K] {p : ℕ} [Fact p.Prime]
-    [NormedAlgebra ℚ_[p] K] : IsPerfectoidTateRing p K :=
+instance isPerfectoidTateRing_of_isAlgClosed_of_normedAlgebra_padic {K : Type*}
+    [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K] [IsAlgClosed K]
+    {p : ℕ} [Fact p.Prime] [NormedAlgebra ℚ_[p] K] : IsPerfectoidTateRing p K :=
   isPerfectoidTateRing_of_isAlgClosed <| by
     rw [← map_natCast (algebraMap ℚ_[p] K), norm_algebraMap']
     exact Padic.norm_p_lt_one

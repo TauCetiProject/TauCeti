@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Algebra.Sympathetic.Perfectoid
 public import TauCeti.Analysis.Normed.Algebra.Sympathetic.VectorSpace
+public import TauCeti.RingTheory.Huber.Padic.Field
 public import TauCeti.RingTheory.Perfectoid.BDeRham.QuotientPow
 
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
@@ -27,9 +28,11 @@ Vector Spaces
 
 and Fontaine's map gives a morphism `θ : B_dR⁺ ⟶ 𝕍¹`.
 
-Suppose moreover that `C` is itself perfectoid, for instance complete and algebraically closed
-(`TauCeti.Perfectoid.isPerfectoidTateRing_of_normedAlgebra_padic`). Then the ring `B_dR⁺(C)` acts on
-`B_dR⁺` and `B_m` by natural endomorphisms. The kernel of `θ` on `B_dR⁺(C)` has a generator `t`
+If the closed unit ball `C°` of `C` is `p`-adically complete, then the ring `B_dR⁺(C)` is defined
+and acts on `B_dR⁺` and `B_m` by natural endomorphisms. Suppose moreover that `C` is
+itself perfectoid, for instance complete and algebraically closed
+(`TauCeti.Perfectoid.isPerfectoidTateRing_of_isAlgClosed_of_normedAlgebra_padic`). Then the kernel
+of `θ` on `B_dR⁺(C)` has a generator `t`
 (`TauCeti.Perfectoid.IsIntegralPerfectoid.exists_isDistinguished_ker_fontaineTheta_eq_span`,
 `TauCeti.ker_fontaineThetaBDeRhamPlus_eq_span`). Its image in every `B_dR⁺(Λ°)` is a nonzerodivisor
 generating the kernel of `θ`, which yields short exact sequences of Vector Spaces
@@ -42,7 +45,6 @@ As `B_1 ≅ 𝕍¹`, the last sequence exhibits `B_m` as an iterated extension o
 
 ## Main definitions
 
-* `TauCeti.SympatheticAlgebra.bDeRhamTheta`: the surjection `θ : B_dR⁺(Λ°) → Λ`.
 * `TauCeti.SympatheticVectorSpace.bDeRhamPlus`,
   `TauCeti.SympatheticVectorSpace.bDeRhamPlusQuotientPow`,
   `TauCeti.SympatheticVectorSpace.bDeRham`: the Vector Spaces `B_dR⁺`, `B_m` and `B_dR`.
@@ -60,6 +62,8 @@ As `B_1 ≅ 𝕍¹`, the last sequence exhibits `B_m` as an iterated extension o
 
 ## Main results
 
+* `TauCeti.SympatheticAlgebra.bDeRhamPlusResidue_integersMap`: the surjection
+  `θ : B_dR⁺(Λ°) → Λ` (`TauCeti.bDeRhamPlusResidue`) is natural in `Λ`.
 * `TauCeti.SympatheticVectorSpace.mono_bDeRhamPlusToBDeRham`: `B_dR⁺ ⟶ B_dR` is a monomorphism.
 * `TauCeti.SympatheticVectorSpace.isZero_bDeRhamPlusQuotientPow_zero`,
   `TauCeti.SympatheticVectorSpace.isIso_bDeRhamPlusQuotientPowTheta_one`: `B_0 = 0` and
@@ -119,7 +123,7 @@ theorem bDeRhamPlusResidue_algebraMap_padic (x : ℚ_[p]) :
   have h : (bDeRhamPlusResidue (powerBoundedSubring Λ) p Λ).comp (algebraMap ℚ_[p] _) = c :=
     IsLocalization.ringHom_ext (nonZeroDivisors ℤ_[p]) <| RingHom.ext fun y ↦ by
       simp only [RingHom.comp_apply, PadicInt.algebraMap_apply, algebraMap_bDeRhamPlus_padicInt,
-        bDeRhamPlusResidue_of]
+        bDeRhamPlusResidue_toBDeRhamPlus]
       exact congr(($h₀ y : Λ))
   exact congr($h x)
 
@@ -179,6 +183,13 @@ theorem bDeRhamPlusToQuotientPow_app (m : ℕ) (Λ : SympatheticAlgebra.{u, v} p
     (bDeRhamPlusToQuotientPow p C m).app Λ =
       ModuleCat.ofHom (Ideal.Quotient.mkₐ ℚ_[p] _).toLinearMap := (rfl)
 
+/-- `B_dR⁺ ⟶ B_m` is an epimorphism. -/
+instance epi_bDeRhamPlusToQuotientPow (m : ℕ) : Epi (bDeRhamPlusToQuotientPow.{u, v} p C m) :=
+  have (Λ : SympatheticAlgebra.{u, v} p C) : Epi ((bDeRhamPlusToQuotientPow p C m).app Λ) :=
+    (ModuleCat.epi_iff_surjective _).mpr <| by
+      simpa using Submodule.Quotient.mk_surjective _
+  NatTrans.epi_of_epi_app _
+
 /-- The projection `B_n ⟶ B_m` for `m ≤ n`. -/
 noncomputable def bDeRhamPlusQuotientPowFactor {m n : ℕ} (h : m ≤ n) :
     bDeRhamPlusQuotientPow.{u, v} p C n ⟶ bDeRhamPlusQuotientPow p C m where
@@ -200,6 +211,14 @@ theorem bDeRhamPlusToQuotientPow_comp_factor {m n : ℕ} (h : m ≤ n) :
       bDeRhamPlusToQuotientPow p C m := by
   ext Λ x
   simp
+
+/-- The projection `B_n ⟶ B_m` is an epimorphism. -/
+instance epi_bDeRhamPlusQuotientPowFactor {m n : ℕ} (h : m ≤ n) :
+    Epi (bDeRhamPlusQuotientPowFactor.{u, v} p C h) :=
+  have : Epi (bDeRhamPlusToQuotientPow.{u, v} p C n ≫ bDeRhamPlusQuotientPowFactor p C h) := by
+    rw [bDeRhamPlusToQuotientPow_comp_factor]
+    infer_instance
+  epi_of_epi (bDeRhamPlusToQuotientPow p C n) _
 
 /-- The projection `B_m ⟶ B_m` is the identity. -/
 @[simp]
@@ -231,9 +250,10 @@ noncomputable def bDeRhamPlusTheta : bDeRhamPlus.{u, v} p C ⟶ affine p C 1 whe
     { toFun x _ := bDeRhamPlusResidue (powerBoundedSubring Λ) p Λ x
       map_add' x y := funext fun _ ↦ map_add _ x y
       map_smul' a x := funext fun _ ↦ bDeRhamPlusResidue_smul Λ a x }
+  -- Both sides send `x` to a constant tuple by definition, so the values are compared.
   naturality _ Λ' f := ModuleCat.hom_ext <| LinearMap.ext fun x ↦ funext fun _ ↦
-    (congrArg (bDeRhamPlusResidue (powerBoundedSubring Λ') p Λ') (bDeRhamPlusMapₐ_apply p _ x)).trans
-      (bDeRhamPlusResidue_integersMap f x)
+    (congrArg (bDeRhamPlusResidue (powerBoundedSubring Λ') p Λ')
+      (bDeRhamPlusMapₐ_apply p _ x)).trans (bDeRhamPlusResidue_integersMap f x)
 
 -- The functors reduce to structure instances, whose values `simp` cannot index, hence `no_index`.
 /-- On every sympathetic algebra `Λ`, the map `θ : B_dR⁺ ⟶ 𝕍¹` is Fontaine's map to `Λ`. -/
@@ -248,7 +268,14 @@ theorem bDeRhamPlusTheta_app_surjective (Λ : SympatheticAlgebra.{u, v} p C) :
     Function.Surjective ((bDeRhamPlusTheta p C).app Λ) := fun y ↦
   let ⟨x, hx⟩ := surjective_bDeRhamPlusResidue (powerBoundedSubring Λ) p Λ
     IsIntegralPerfectoid.surjective_fontaineTheta (y 0)
-  ⟨x, funext fun i ↦ Subsingleton.elim 0 i ▸ hx⟩
+  ⟨x, (bDeRhamPlusTheta_app_apply p C Λ x).trans <|
+    funext fun i ↦ hx.trans (congrArg y (Subsingleton.elim 0 i))⟩
+
+/-- `θ : B_dR⁺ ⟶ 𝕍¹` is an epimorphism. -/
+instance epi_bDeRhamPlusTheta : Epi (bDeRhamPlusTheta.{u, v} p C) :=
+  have (Λ : SympatheticAlgebra.{u, v} p C) : Epi ((bDeRhamPlusTheta p C).app Λ) :=
+    (ModuleCat.epi_iff_surjective _).mpr (bDeRhamPlusTheta_app_surjective p C Λ)
+  NatTrans.epi_of_epi_app _
 
 /-- `θ : B_m ⟶ 𝕍¹` for `m ≠ 0`, induced by `θ : B_dR⁺ ⟶ 𝕍¹`. -/
 noncomputable def bDeRhamPlusQuotientPowTheta (m : ℕ) (hm : m ≠ 0) :
@@ -260,10 +287,13 @@ noncomputable def bDeRhamPlusQuotientPowTheta (m : ℕ) (hm : m ≠ 0) :
       map_add' x y := funext fun _ ↦ map_add _ x y
       map_smul' a x := funext fun _ ↦ by
         obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+        -- `Ideal.Quotient.lift` sends the class of `x` to its residue by definition.
         exact bDeRhamPlusResidue_smul Λ a x }
+  -- Both sides send the class of `x` to a constant tuple by definition; the values are compared.
   naturality Λ Λ' f := ModuleCat.hom_ext <| LinearMap.ext <|
     Ideal.Quotient.mk_surjective.forall.mpr fun x ↦ funext fun _ ↦
-      (congrArg _ (bDeRhamPlusQuotientPowMapₐ_mk p m _ x)).trans (bDeRhamPlusResidue_integersMap f x)
+      (congrArg _ (bDeRhamPlusQuotientPowMapₐ_mk p m _ x)).trans
+        (bDeRhamPlusResidue_integersMap f x)
 
 /-- `θ : B_m ⟶ 𝕍¹` sends the class of `x` to `θ(x)`. -/
 @[simp]
@@ -275,10 +305,18 @@ theorem bDeRhamPlusQuotientPowTheta_app_mk (m : ℕ) (hm : m ≠ 0)
 
 /-- `B_dR⁺ ⟶ B_m ⟶ 𝕍¹` is `θ`. -/
 @[reassoc (attr := simp)]
-theorem bDeRhamPlusToQuotientPow_theta (m : ℕ) (hm : m ≠ 0) :
+theorem bDeRhamPlusToQuotientPow_comp_theta (m : ℕ) (hm : m ≠ 0) :
     bDeRhamPlusToQuotientPow.{u, v} p C m ≫ bDeRhamPlusQuotientPowTheta p C m hm =
       bDeRhamPlusTheta p C :=
   NatTrans.ext <| funext fun _ ↦ ModuleCat.hom_ext <| LinearMap.ext fun x ↦ funext fun i ↦ by simp
+
+/-- `B_n ⟶ B_m ⟶ 𝕍¹` is `θ`. -/
+@[reassoc (attr := simp)]
+theorem bDeRhamPlusQuotientPowFactor_comp_theta {m n : ℕ} (h : m ≤ n) (hm : m ≠ 0) :
+    bDeRhamPlusQuotientPowFactor.{u, v} p C h ≫ bDeRhamPlusQuotientPowTheta p C m hm =
+      bDeRhamPlusQuotientPowTheta p C n (Nat.ne_zero_of_lt (hm.bot_lt.trans_le h)) := by
+  rw [← cancel_epi (bDeRhamPlusToQuotientPow p C n)]
+  simp
 
 /-- **`B_1 ≅ 𝕍¹`**, through `θ`. -/
 instance isIso_bDeRhamPlusQuotientPowTheta_one :
@@ -287,9 +325,10 @@ instance isIso_bDeRhamPlusQuotientPowTheta_one :
     (ConcreteCategory.isIso_iff_bijective _).mpr ⟨?_, fun y ↦ ?_⟩
   · refine (injective_iff_map_eq_zero _).mpr <| Ideal.Quotient.mk_surjective.forall.mpr fun x h ↦ ?_
     rw [Ideal.Quotient.eq_zero_iff_mem, pow_one, ← ker_bDeRhamPlusResidue _ p Λ]
-    exact congrFun h 0
+    exact congrFun ((bDeRhamPlusQuotientPowTheta_app_mk p C 1 one_ne_zero Λ x).symm.trans h) 0
   · obtain ⟨x, hx⟩ := bDeRhamPlusTheta_app_surjective p C Λ y
-    exact ⟨Ideal.Quotient.mk _ x, hx⟩
+    exact ⟨Ideal.Quotient.mk _ x, (bDeRhamPlusQuotientPowTheta_app_mk p C 1 one_ne_zero Λ x).trans
+      ((bDeRhamPlusTheta_app_apply p C Λ x).symm.trans hx)⟩
 
 /-- `B_0` is the zero Vector Space. -/
 theorem isZero_bDeRhamPlusQuotientPow_zero : Limits.IsZero (bDeRhamPlusQuotientPow.{u, v} p C 0) :=
@@ -317,7 +356,7 @@ open SympatheticAlgebra
 section Constants
 
 variable {p : ℕ} [Fact p.Prime] {C : Type u} [NontriviallyNormedField C] [IsUltrametricDist C]
-  [NormedAlgebra ℚ_[p] C] [Fact ¬IsUnit (p : powerBoundedSubring C)]
+  [NormedAlgebra ℚ_[p] C]
   [IsAdicComplete (span {(p : powerBoundedSubring C)}) (powerBoundedSubring C)]
 
 /-- `B_dR⁺(C) → B_dR⁺(Λ)` is compatible with morphisms of sympathetic algebras. -/
@@ -385,6 +424,15 @@ theorem bDeRhamPlusAction_comp_toQuotientPow (m : ℕ)
   ext Λ x
   simp
 
+/-- The projection `B_n ⟶ B_m` commutes with the actions of `B_dR⁺(C)`. -/
+@[reassoc]
+theorem bDeRhamPlusQuotientPowAction_comp_factor {m n : ℕ} (h : m ≤ n)
+    (b : BDeRhamPlus (powerBoundedSubring C) p) :
+    (bDeRhamPlusQuotientPowAction.{u, v} p C n b).asHom ≫ bDeRhamPlusQuotientPowFactor p C h =
+      bDeRhamPlusQuotientPowFactor p C h ≫ (bDeRhamPlusQuotientPowAction p C m b).asHom :=
+  NatTrans.ext <| funext fun _ ↦ ModuleCat.hom_ext <| LinearMap.ext <|
+    Ideal.Quotient.mk_surjective.forall.mpr fun x ↦ by simp
+
 /-- The image in `B_n(Λ)` of an element of the `n`-th power of the kernel of `θ` on `B_dR⁺(C)`
 vanishes. -/
 private theorem mk_bDeRhamPlusMap_eq_zero {n : ℕ} {b : BDeRhamPlus (powerBoundedSubring C) p}
@@ -409,7 +457,7 @@ theorem bDeRhamPlusAction_comp_toQuotientPow_eq_zero {n : ℕ}
 theorem bDeRhamPlusAction_comp_theta_eq_zero {b : BDeRhamPlus (powerBoundedSubring C) p}
     (hb : b ∈ RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring C) p)) :
     (bDeRhamPlusAction.{u, v} p C b).asHom ≫ bDeRhamPlusTheta p C = 0 := by
-  rw [← bDeRhamPlusToQuotientPow_theta p C 1 one_ne_zero,
+  rw [← bDeRhamPlusToQuotientPow_comp_theta p C 1 one_ne_zero,
     bDeRhamPlusAction_comp_toQuotientPow_eq_zero_assoc (by rwa [pow_one]), Limits.zero_comp]
 
 /-- For `b` in the `n`-th power of the kernel of `θ` on `B_dR⁺(C)`, the map `B_m ⟶ B_{n + m}`
@@ -452,7 +500,8 @@ theorem bDeRhamPlusToQuotientPow_comp_mul {n : ℕ} {b : BDeRhamPlus (powerBound
 
 /-- The composite `B_m ⟶ B_{n + m} ⟶ B_n` is zero. -/
 @[reassoc]
-theorem bDeRhamPlusQuotientPowMul_comp_factor {n : ℕ} {b : BDeRhamPlus (powerBoundedSubring C) p}
+theorem bDeRhamPlusQuotientPowMul_comp_factor_eq_zero {n : ℕ}
+    {b : BDeRhamPlus (powerBoundedSubring C) p}
     (hb : b ∈ RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring C) p) ^ n) (m : ℕ) :
     bDeRhamPlusQuotientPowMul.{u, v} b hb m ≫
       bDeRhamPlusQuotientPowFactor p C (Nat.le_add_right n m) = 0 :=
@@ -490,6 +539,7 @@ theorem shortExact_bDeRhamPlusAction_toQuotientPow (n : ℕ) :
     (ShortComplex.mk (bDeRhamPlusAction.{u, v} p C (t ^ n)).asHom (bDeRhamPlusToQuotientPow p C n)
       (bDeRhamPlusAction_comp_toQuotientPow_eq_zero
         (pow_mem_pow (ht ▸ mem_span_singleton_self t) n))).ShortExact := by
+  -- On `Λ`, the maps of the complex are the two linear maps below by definition.
   refine (ShortComplex.shortExact_iff_forall_evaluation _).mpr fun Λ ↦
     ModuleCat.shortComplex_shortExact _ ?_ (isRegular_map_pow ht Λ n).left
       (Ideal.Quotient.mk_surjective (I := RingHom.ker (fontaineThetaBDeRhamPlus _ p) ^ n))
@@ -513,8 +563,9 @@ theorem shortExact_bDeRhamPlusQuotientPowMul_factor (n m : ℕ) :
       (bDeRhamPlusQuotientPowMul.{u, v} (t ^ n)
         (pow_mem_pow (ht ▸ mem_span_singleton_self t) n) m)
       (bDeRhamPlusQuotientPowFactor p C (Nat.le_add_right n m))
-      (bDeRhamPlusQuotientPowMul_comp_factor
+      (bDeRhamPlusQuotientPowMul_comp_factor_eq_zero
         (pow_mem_pow (ht ▸ mem_span_singleton_self t) n) m)).ShortExact := by
+  -- On `Λ`, the maps of the complex are `Submodule.mapQ` and `Ideal.Quotient.factor` by definition.
   refine (ShortComplex.shortExact_iff_forall_evaluation _).mpr fun Λ ↦
     ModuleCat.shortComplex_shortExact _ (exact_mapQ_mulLeft_pow_add (ker_pow_eq_span ht Λ n) m)
       (mapQ_mulLeft_pow_add_injective (isRegular_map_pow ht Λ n).left (ker_pow_eq_span ht Λ n) m)

@@ -148,11 +148,11 @@ theorem pow_dvd_pow_iff {n : ℕ} (hn : n ≠ 0) {a b : R} (ha : IsUnit (algebra
 
 /-- Let `R` be integrally closed in `A` and let `b ∈ R` be a unit in `A` such that the prime `p` is
 divisible by `b ^ (2 * p)` in `R`. If `1 + b ^ p x` has a `p`-th root `z + 1` in `R`, then `x` is a
-`p`-th power modulo `b ^ p`: modulo `p z` the equation reads `z ^ p = b ^ p x`, so `b` divides `z`,
-and `x ≡ (z / b) ^ p`. -/
+`p`-th power modulo `b ^ p`. -/
 theorem exists_pow_dvd_sub_pow_of_add_one_pow_eq {p : ℕ} (hp : p.Prime) {b x z : R}
     (hb : IsUnit (algebraMap R A b)) (hbp : b ^ (2 * p) ∣ (p : R))
     (hz : (z + 1) ^ p = 1 + b ^ p * x) : ∃ w, b ^ p ∣ x - w ^ p := by
+  -- Modulo `p z` the equation reads `z ^ p = b ^ p x`, so `b` divides `z`, and `x ≡ (z / b) ^ p`.
   obtain ⟨e, he⟩ := hbp
   obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp z 1
   have hzr : z ^ p = b ^ p * (x - b ^ p * e * z * r) := by

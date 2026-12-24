@@ -23,10 +23,10 @@ import TauCeti.RingTheory.Perfectoid.UniformTilt.IsAlgClosed
 
 The `p`-adic complex numbers `ℂ_p` form a perfectoid Tate ring, being a complete algebraically
 closed nonarchimedean field with `‖p‖ < 1`
-(`TauCeti.Perfectoid.isPerfectoidTateRing_of_normedAlgebra_padic`). The `p`-adic numbers `ℚ_p` do
-not, even though Frobenius on `ℤ_p ⧸ p = 𝔽_p` is bijective: no pseudouniformiser `ϖ` of `ℚ_p` has
-`ϖ ^ p ∣ p` in `ℤ_p`. In particular `ℚ_p` has no pseudouniformiser with compatible `p`-power
-roots.
+(`TauCeti.Perfectoid.isPerfectoidTateRing_of_isAlgClosed_of_normedAlgebra_padic`). The `p`-adic
+numbers `ℚ_p` do not, even though Frobenius on `ℤ_p ⧸ p = 𝔽_p` is bijective: no pseudouniformiser
+`ϖ` of `ℚ_p` has `ϖ ^ p ∣ p` in `ℤ_p`. In particular `ℚ_p` has no
+pseudouniformiser with compatible `p`-power roots.
 
 We also record two basic structural properties of the ring of integers `𝓞_ℂ_[p]` of `ℂ_p`:
 its pre-tilt `PreTilt 𝓞_ℂ_[p] p` is absolutely integrally closed
