@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Analysis.Asymptotics.Theta
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
-import Mathlib.Analysis.SpecificLimits.RCLike
+import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Remainder
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
@@ -34,7 +33,7 @@ horizontal estimates of Paris–Kaminski, *Asymptotics and Mellin–Barnes Integ
 
 public section
 
-open Asymptotics Filter Bornology
+open Asymptotics Filter
 open scoped Real
 
 namespace Complex
@@ -44,11 +43,7 @@ variable in the logarithm. -/
 private theorem isTheta_Gamma_add_mul_ofReal_of_pos (a : ℂ) {b : ℝ} (hb : 0 < b) :
     (fun t : ℝ => Gamma (a + b * (t : ℂ))) =Θ[atTop] fun t =>
       Real.exp (b * t * Real.log t + b * (Real.log b - 1) * t + (a.re - 1 / 2) * Real.log t) := by
-  have ht : Tendsto (fun x : ℝ => (x : ℂ)) atTop
-      (cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ π - π / 2}) := by
-    refine tendsto_inf.2 ⟨RCLike.tendsto_ofReal_atTop_cobounded ℂ, tendsto_principal.2 ?_⟩
-    filter_upwards [eventually_ge_atTop 0] with x hx
-    simp [arg_ofReal_of_nonneg hx, Real.pi_nonneg]
+  have ht := tendsto_ofReal_atTop_cobounded_sector (half_le_self Real.pi_nonneg)
   have hs := (isEquivalent_Gamma_add_cobounded_sector a (half_pos Real.pi_pos)).comp_tendsto
     (ht.comp (tendsto_id.const_mul_atTop hb))
   have he := hs.congr_left (w := fun t : ℝ => Gamma (a + b * (t : ℂ)))
@@ -79,28 +74,13 @@ private theorem inv_Gamma_reflection_eventually (a : ℂ) {b : ℝ} (hb : b < 0)
     show 1 - a + -((b : ℝ) : ℂ) * t = 1 - (a + b * (t : ℂ)) by ring,
     mul_assoc, inv_mul_cancel₀ (Gamma_ne_zero_of_re_pos h), mul_one]
 
-private theorem isBigO_sin_pi_mul_add_mul_ofReal (a : ℂ) (b : ℝ) :
-    (fun t : ℝ => sin (π * (a + b * (t : ℂ))) / π) =O[atTop] fun _ => (1 : ℝ) := by
-  refine isBigO_iff.mpr ⟨Real.exp |π * a.im| / π, Eventually.of_forall fun t => ?_⟩
-  rw [norm_div, norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos, norm_one, mul_one]
-  apply div_le_div_of_nonneg_right _ Real.pi_pos.le
-  simpa using norm_sin_le_exp_abs_im (π * (a + b * (t : ℂ)))
-
 /-- Two-sided horizontal Stirling estimate for a nonzero signed slope. Only the
 negative direction requires a nonreal shift to avoid the poles. -/
 theorem isTheta_Gamma_add_mul_ofReal {a : ℂ} {b : ℝ} (hb : b ≠ 0) (ha : b < 0 → a.im ≠ 0) :
     (fun t : ℝ => Gamma (a + b * (t : ℂ))) =Θ[atTop] fun t =>
       Real.exp (b * t * Real.log t + b * (Real.log b - 1) * t + (a.re - 1 / 2) * Real.log t) := by
   rcases hb.lt_or_gt with h | h
-  · have hp := abs_pos.mpr (Real.sinh_ne_zero.mpr (mul_ne_zero Real.pi_pos.ne' (ha h)))
-    have hs : (fun t : ℝ => sin (π * (a + b * (t : ℂ))) / π) =Θ[atTop] fun _ => (1 : ℝ) := by
-      refine ⟨isBigO_sin_pi_mul_add_mul_ofReal a b,
-        isBigO_iff.mpr ⟨π / |Real.sinh (π * a.im)|, Eventually.of_forall fun t => ?_⟩⟩
-      rw [norm_one, norm_div, norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos]
-      have hl : |Real.sinh (π * a.im)| ≤ ‖sin (π * (a + b * (t : ℂ)))‖ := by
-        simpa using abs_sinh_im_le_norm_sin (π * (a + b * (t : ℂ)))
-      field_simp
-      exact hl
+  · have hs := isTheta_sin_pi_mul_add_mul_ofReal (l := atTop) (ha h) b
     have hr := (hs.mul (isTheta_Gamma_add_mul_ofReal_of_pos (1 - a) (neg_pos.mpr h))).inv
     refine (IsTheta.of_norm_eventuallyEq_norm ?_).trans (hr.trans
       (IsTheta.of_norm_eventuallyEq ?_))
@@ -118,7 +98,7 @@ theorem isBigO_inv_Gamma_add_mul_ofReal (a : ℂ) {b : ℝ} (hb : b ≠ 0) :
       Real.exp (-(b * t * Real.log t + b * (Real.log b - 1) * t +
         (a.re - 1 / 2) * Real.log t)) := by
   rcases hb.lt_or_gt with h | h
-  · have hr := (isBigO_sin_pi_mul_add_mul_ofReal a b).mul
+  · have hr := (isBigO_sin_pi_mul_add_mul_ofReal (l := atTop) a b).mul
       (isTheta_Gamma_add_mul_ofReal_of_pos (1 - a) (neg_pos.mpr h)).1
     refine hr.congr' (inv_Gamma_reflection_eventually a h).symm ?_
     filter_upwards with t

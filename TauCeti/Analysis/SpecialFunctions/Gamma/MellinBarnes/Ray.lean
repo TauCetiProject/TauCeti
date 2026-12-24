@@ -12,12 +12,13 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.Asymptotics
+import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Horizontal
 
 /-!
 # Absolute convergence of horizontal Mellin–Barnes integrals
 
-`TauCeti.integrableOn_prod_Gamma_mul_prod_inv_Gamma_mul_cexp` treats lists of affine
+`List.integrableOn_prod_Gamma_mul_prod_inv_Gamma_mul_cexp` treats lists of affine
 arguments `a + b t` with complex shifts and signed real slopes. For a horizontal ray
 `s = -t + η i`, absorb the height into the shifts. For instance `Γ(u + β s)` contributes
 `(u + β η i, -β)`. Multiplicities are retained and denominator poles are allowed.
@@ -33,18 +34,6 @@ public section
 open Asymptotics Complex Filter MeasureTheory Set
 
 namespace TauCeti
-
-private theorem im_ne_zero_of_Gamma_ray {a : ℂ} {b c : ℝ} (hb : b < 0)
-    (h : ∀ t ∈ Ici c, ∀ n : ℕ, a + b * (t : ℂ) ≠ -n) : a.im ≠ 0 := by
-  intro ha
-  obtain ⟨n, hn⟩ := exists_nat_gt (-(a.re + b * c))
-  have hc : c ≤ (-(n : ℝ) - a.re) / b := (le_div_iff_of_neg hb).mpr (by linarith)
-  apply h _ hc n
-  apply Complex.ext
-  · simp only [add_re, mul_re, ofReal_re, ofReal_im, neg_re, natCast_re, zero_mul, sub_zero]
-    rw [mul_div_cancel₀ _ hb.ne]
-    ring
-  · simp [ha]
 
 -- The sign is positive for numerator factors and negative for reciprocal factors.
 private noncomputable def gammaRayBound (L : List (ℂ × ℝ)) (r : ℝ) (p : ℂ × ℝ → ℝ)
@@ -106,7 +95,7 @@ private theorem integrableAtFilter_Gamma_ray_bound (N D : List (ℂ × ℝ)) (w 
 It suffices that the sum of numerator slopes be smaller than the sum of denominator slopes, or
 equal with strictly negative net linear growth. Only numerator arguments have to
 avoid nonpositive integers. -/
-theorem integrableOn_prod_Gamma_mul_prod_inv_Gamma_mul_cexp
+theorem _root_.List.integrableOn_prod_Gamma_mul_prod_inv_Gamma_mul_cexp
     (N D : List (ℂ × ℝ)) (w : ℂ) (c : ℝ)
     (hp : ∀ x ∈ N, ∀ t ∈ Ici c, ∀ n : ℕ, x.1 + x.2 * (t : ℂ) ≠ -n)
     (hd : (N.map Prod.snd).sum < (D.map Prod.snd).sum ∨
@@ -122,7 +111,8 @@ theorem integrableOn_prod_Gamma_mul_prod_inv_Gamma_mul_cexp
     by_cases h : x.2 = 0
     · simp [p, h, isBoundedUnder_const]
     simpa only [one_mul, p, ite_eq_right h] using
-      (isTheta_Gamma_add_mul_ofReal h (fun h' => im_ne_zero_of_Gamma_ray h' (hp x hx))).1)
+      (isTheta_Gamma_add_mul_ofReal h (fun h' =>
+        im_ne_zero_of_left_ray_avoids_neg_natCast h' (hp x hx))).1)
   have he := isBigO_Gamma_ray_list D (-1) (fun x t => (Gamma (x.1 + x.2 * (t : ℂ)))⁻¹) p (by
     intro x _
     by_cases h : x.2 = 0
