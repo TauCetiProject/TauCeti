@@ -153,20 +153,6 @@ theorem realize_partial_fin (h : L.IsSaturated κ M) (hκ : ℵ₀ ≤ κ)
     exact ⟨y, fun φ hφ => Theory.CompleteType.formula_mem_typeOf.mp
       (hy ▸ Theory.CompleteType.formula_mem_typeOf.mpr (hx φ hφ))⟩
 
-/-- A sentence of a complete one-type over the parameters `a`, read as an `L`-formula in the
-parameters and one variable, holds at `a` and an element exactly when the sentence belongs to the
-type of that element. -/
-private theorem realize_constantsVarsEquiv_iff_mem_typeOf [Nonempty M] {ι : Type*} (a : ι → M)
-    (σ : L[[ι]][[Unit]].Sentence) (x : Unit → M) :
-    letI : (constantsOn ι).Structure M := constantsOn.structure a
-    Formula.Realize (BoundedFormula.constantsVarsEquiv (Formula.equivSentence.symm σ))
-      (Sum.elim a x) ↔
-      σ ∈ (L[[ι]].completeTheory M).typeOf x := by
-  let : (constantsOn ι).Structure M := constantsOn.structure a
-  rw [Theory.CompleteType.mem_typeOf]
-  exact BoundedFormula.realize_constantsVarsEquiv (φ := Formula.equivSentence.symm σ) (v := x)
-    (xs := default)
-
 /-- A `κ`-saturated structure realizes every finitely satisfiable set of formulas in one variable
 with fewer than `κ` parameters. -/
 theorem exists_realize (h : L.IsSaturated κ M) {ι : Type w} (a : ι → M)
@@ -191,12 +177,14 @@ theorem exists_realize (h : L.IsSaturated κ M) {ι : Type w} (a : ι → M)
       obtain ⟨σ, hσ, rfl⟩ := Finset.mem_image.1 hψ
       obtain ⟨φ, hφ, rfl⟩ := Finset.mem_image.1 hσ
       exact Theory.CompleteType.mem_typeOf.1
-        ((realize_constantsVarsEquiv_iff_mem_typeOf a _ _).1 (by simpa [E] using hx φ hφ))
+        ((Theory.CompleteType.mem_typeOf_iff_realize_constantsVarsEquiv a _ _).2
+          (by simpa [E] using hx φ hφ))
   obtain ⟨_, v, hv⟩ := h.realize a hι (T.typeOf z)
   refine ⟨v (), fun φ hφ => ?_⟩
   have hmem : E.symm φ ∈ T.typeOf v :=
     hv ▸ Theory.CompleteType.mem_typeOf.2 (hz _ ⟨_, ⟨φ, hφ, rfl⟩, rfl⟩)
-  simpa [E] using (realize_constantsVarsEquiv_iff_mem_typeOf a (E.symm φ) v).2 hmem
+  simpa [E] using
+    (Theory.CompleteType.mem_typeOf_iff_realize_constantsVarsEquiv a (E.symm φ) v).1 hmem
 
 /-- **Saturation from realization of partial types.** A nonempty structure is `κ`-saturated if
 every set of formulas in one variable with fewer than `κ` parameters that is finitely satisfiable
@@ -219,8 +207,9 @@ theorem of_forall_exists_realize [Nonempty M]
     obtain ⟨x, hx⟩ := p.exists_forall_mem_typeOf t ht
     refine ⟨x (), fun φ hφ => ?_⟩
     obtain ⟨σ, hσ, rfl⟩ := Finset.mem_image.1 hφ
-    exact (realize_constantsVarsEquiv_iff_mem_typeOf a σ x).2 (hx σ hσ)
+    exact (Theory.CompleteType.mem_typeOf_iff_realize_constantsVarsEquiv a σ x).1 (hx σ hσ)
   exact ⟨fun _ => y, (Theory.CompleteType.eq_of_subset fun σ hσ =>
-    (realize_constantsVarsEquiv_iff_mem_typeOf a σ _).1 (hy _ ⟨σ, hσ, rfl⟩)).symm⟩
+    (Theory.CompleteType.mem_typeOf_iff_realize_constantsVarsEquiv a σ _).2
+      (hy _ ⟨σ, hσ, rfl⟩)).symm⟩
 
 end FirstOrder.Language.IsSaturated
