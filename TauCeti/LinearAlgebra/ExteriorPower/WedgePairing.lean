@@ -149,6 +149,14 @@ theorem wedgePairing_apply_eq_of_coe_mul_eq (vol : ⋀[R]^(Module.finrank R M) M
     exact congrArg f (Subtype.ext hw)
   exact key _ _ _ _ (by simpa using h)
 
+/-- The wedge pairing of `x` and `y` is `vol` of their wedge product, transported from degree
+`k + l` to degree `finrank R M`. -/
+theorem wedgePairing_apply_eq_apply_ofEq (vol : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R)
+    (hkl : k + l = Module.finrank R M) (x : ⋀[R]^k M) (y : ⋀[R]^l M) :
+    wedgePairing vol hkl x y =
+      vol (LinearEquiv.ofEq _ _ (congrArg (fun n ↦ ⋀[R]^n M) hkl) (wedge R M k l x y)) :=
+  wedgePairing_apply_eq_of_coe_mul_eq vol hkl x y _ (by simp)
+
 /-- In complementary degrees `k + l = finrank R M`, the exterior-algebra product of `x` and `y`
 lies in the top exterior power. -/
 private theorem coe_mul_mem_finrank (hkl : k + l = Module.finrank R M) (x : ⋀[R]^k M)

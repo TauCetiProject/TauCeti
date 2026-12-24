@@ -164,6 +164,7 @@ by vectors of that submodule does not change the product.
 * `exteriorPower.coe_eq_algebraMap_zeroEquiv`: the scalar empty-product coordinate in degree zero.
 * `exteriorPower.ι_oneEquiv`: applying `ExteriorAlgebra.ι` to `exteriorPower.oneEquiv R M x`
   recovers `x` in `ExteriorAlgebra R M`.
+* `exteriorPower.map_oneEquiv_symm`: the identification of `M` with `⋀[R]^1 M` is natural.
 
 ## References
 
@@ -713,6 +714,15 @@ theorem ι_oneEquiv [CommRing R] [AddCommGroup M] [Module R M] (x : ⋀[R]^1 M) 
     _root_.ExteriorAlgebra.ι R (oneEquiv R M x) = (x : _root_.ExteriorAlgebra R M) := by
   obtain ⟨m, rfl⟩ := (oneEquiv R M).symm.surjective x
   simp [oneEquiv_symm_apply, _root_.ExteriorAlgebra.ιMulti_apply]
+
+/-- Naturality of the identification of a module with its first exterior power: a linear map `f`
+carries the degree-one element of `x` to the degree-one element of `f x`. -/
+@[simp]
+theorem map_oneEquiv_symm [CommRing R] [AddCommGroup M] [Module R M] {N : Type*} [AddCommGroup N]
+    [Module R N] (f : M →ₗ[R] N) (x : M) :
+    map 1 f ((oneEquiv R M).symm x) = (oneEquiv R N).symm (f x) := by
+  rw [oneEquiv_symm_apply, oneEquiv_symm_apply, map_apply_ιMulti]
+  rfl
 
 end exteriorPower
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.Decomposable
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Square
 
 /-!
@@ -82,21 +83,12 @@ private noncomputable def volTwo (hkl : 1 + 1 = finrank R M)
     (vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R) : ⋀[R]^2 M ≃ₗ[R] R :=
   (LinearEquiv.ofEq _ _ (congrArg (fun n ↦ ⋀[R]^n M) hkl)).trans vol
 
-omit [Module.Free R M] [Module.Finite R M] in
-private theorem wedgePairing_eq_volTwo (hkl : 1 + 1 = finrank R M)
-    (vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R) (x y : ⋀[R]^1 M) :
-    wedgePairing vol hkl x y = volTwo hkl vol (wedge R M 1 1 x y) := by
-  simpa only [volTwo, LinearEquiv.trans_apply] using
-    wedgePairing_apply_eq_of_coe_mul_eq vol hkl x y
-      ((LinearEquiv.ofEq _ _ (congrArg (fun n ↦ ⋀[R]^n M) hkl))
-        (wedge R M 1 1 x y)) (by simp)
-
 private theorem contraction_pairing_identity (hkl : 1 + 1 = finrank R M)
     (vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R) (f : Dual R M) :
     wpEquiv hkl vol (contract R M 1 ((oneEquiv R (Dual R M)).symm f)
       ((volTwo hkl vol).symm 1)) = f := by
   ext v
-  rw [wpEquiv_apply, wedgePairing_eq_volTwo]
+  rw [wpEquiv_apply, wedgePairing_apply_eq_apply_ofEq]
   exact contraction_pairing_coordinate hkl.symm (volTwo hkl vol) f v
 
 /-- Contraction with the volume element identifies the dual of a free rank-two module with
@@ -113,6 +105,25 @@ theorem contractTwoEquiv_apply (hkl : 1 + 1 = finrank R M)
   apply (wpEquiv hkl vol).injective
   rw [contractTwoEquiv, LinearEquiv.apply_symm_apply]
   simpa only [volTwo] using (contraction_pairing_identity hkl vol f).symm
+
+/-- **Coordinates of the volume contraction.** For the volume of a basis `b₀, b₁`, contraction sends
+a covector `f` to `f(b₀) b₁ - f(b₁) b₀`. In particular it sends the dual basis to `b₁` and
+`-b₀`. -/
+theorem contractTwoEquiv_exteriorPowerFinrankEquiv (hkl : 1 + 1 = finrank R M)
+    (b : Basis (Fin 2) R M) (f : Dual R M) :
+    contractTwoEquiv hkl b.exteriorPowerFinrankEquiv f = f (b 0) • b 1 - f (b 1) • b 0 := by
+  -- In the transported top degree, `b₀ ∧ b₁` is the exterior-power basis vector.
+  have key {n : ℕ} (hn : 1 + 1 = n) : ∃ s : Set.powersetCard (Fin 2) n,
+      LinearEquiv.ofEq _ _ (congrArg (fun n ↦ ⋀[R]^n M) hn) (ιMulti R 2 b) =
+        ιMulti_family R n b s := by
+    subst hn
+    exact ⟨⟨Finset.univ, by simp⟩, (ιMulti_family_eq_ιMulti _ _).symm⟩
+  obtain ⟨s, hs⟩ := key hkl
+  have hvol : ((LinearEquiv.ofEq _ _ (congrArg (fun n ↦ ⋀[R]^n M) hkl)).trans
+      b.exteriorPowerFinrankEquiv).symm 1 = ιMulti R 2 b := by
+    rw [LinearEquiv.symm_apply_eq, LinearEquiv.trans_apply, hs,
+      b.exteriorPowerFinrankEquiv_apply_ιMulti_family]
+  rw [contractTwoEquiv_apply, hvol, contract_oneEquiv_symm_ιMulti_two]
 
 /-- Inverse contraction pairs a vector with another vector by their wedge. -/
 @[simp]
@@ -146,18 +157,13 @@ theorem dualMap_contractTwoEquiv_symm (g : M ≃ₗ[R] N) (hM : 1 + 1 = finrank 
       (y : ExteriorAlgebra R N) = ExteriorAlgebra.map (g : M →ₗ[R] N) x → volN y = volM x)
     (x : M) :
     g.dualMap ((contractTwoEquiv hN volN).symm (g x)) = (contractTwoEquiv hM volM).symm x := by
-  have hone (w : M) : (((oneEquiv R N).symm (g w) : ⋀[R]^1 N) : ExteriorAlgebra R N) =
-      ExteriorAlgebra.map (g : M →ₗ[R] N) ((oneEquiv R M).symm w : ⋀[R]^1 M) := by
-    simp [oneEquiv_symm_apply, ExteriorAlgebra.ιMulti_apply]
+  have hone (w : M) : (oneEquiv R N).symm (g w) = map 1 (g : M →ₗ[R] N) ((oneEquiv R M).symm w) :=
+    (map_oneEquiv_symm (g : M →ₗ[R] N) w).symm
   ext v
-  let z := wedge R M 1 1 ((oneEquiv R M).symm v) ((oneEquiv R M).symm x)
   rw [LinearEquiv.dualMap_apply, contractTwoEquiv_symm_apply, contractTwoEquiv_symm_apply,
-    wedgePairing_apply_eq_of_coe_mul_eq volM hM _ _
-      (LinearEquiv.ofEq _ _ (congrArg (fun n ↦ ⋀[R]^n M) hM) z) (by simp [z]),
-    wedgePairing_apply_eq_of_coe_mul_eq volN hN _ _
-      (LinearEquiv.ofEq _ _ (congrArg (fun n ↦ ⋀[R]^n N) hN) (map 2 (g : M →ₗ[R] N) z))
-      (by simp [z, coe_map, hone])]
-  exact hvol _ _ (by simp [coe_map])
+    wedgePairing_apply_eq_apply_ofEq, wedgePairing_apply_eq_apply_ofEq, hone, hone,
+    wedge_map_apply]
+  exact hvol _ _ (by simp only [LinearEquiv.coe_ofEq_apply, coe_map])
 
 /-- Volume contraction is natural for linear equivalences that preserve the volume: contracting
 after pulling a covector back along `g` agrees with contracting first and then applying `g`. -/
