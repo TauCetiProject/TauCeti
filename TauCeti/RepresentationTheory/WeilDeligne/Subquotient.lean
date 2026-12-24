@@ -41,7 +41,7 @@ its monodromy, and its graded pieces are the local parameters of the pure consti
   (`TauCeti.WeilDeligneParameter.Hom.liftGradedPiece`). Filtered morphisms and isomorphisms induce
   `TauCeti.WeilDeligneParameter.Hom.gradedPieceMap` and
   `TauCeti.WeilDeligneParameter.Iso.gradedPieceCongr`.
-* `TauCeti.WeilDeligneParameter.isoGradedPiece`: a filtration that jumps from `0` to `V` at the step
+* `TauCeti.WeilDeligneParameter.gradedPieceIso`: a filtration that jumps from `0` to `V` at the step
   `i` has graded piece `D` in degree `i`.
 
 ## References
@@ -407,22 +407,22 @@ variable {Fil i}
 
 /-- If a stable filtration jumps from `0` to `V` at the step `i`, the graded piece of degree `i` of
 a parameter `D` on `V` is `D` itself. -/
-def isoGradedPiece (h₀ : Fil (i - 1) = ⊥) (h₁ : Fil i = ⊤) :
+def gradedPieceIso (h₀ : Fil (i - 1) = ⊥) (h₁ : Fil i = ⊤) :
     Iso D (D.gradedPiece Fil hr hN i) where
   toLinearEquiv := (Submodule.Subquotient.equivOfEqBotOfEqTop h₀ h₁).symm
   isIntertwining' w := LinearMap.ext fun v ↦ by simp
   comp_N := LinearMap.ext fun v ↦ by simp
 
 @[simp]
-theorem isoGradedPiece_toLinearEquiv (h₀ : Fil (i - 1) = ⊥) (h₁ : Fil i = ⊤) :
-    (D.isoGradedPiece hr hN h₀ h₁).toLinearEquiv =
+theorem gradedPieceIso_toLinearEquiv (h₀ : Fil (i - 1) = ⊥) (h₁ : Fil i = ⊤) :
+    (D.gradedPieceIso hr hN h₀ h₁).toLinearEquiv =
       (Submodule.Subquotient.equivOfEqBotOfEqTop h₀ h₁).symm :=
   (rfl)
 
-/-- The isomorphism `isoGradedPiece` sends a vector to its class. -/
+/-- The isomorphism `gradedPieceIso` sends a vector to its class. -/
 @[simp]
-theorem isoGradedPiece_apply (h₀ : Fil (i - 1) = ⊥) (h₁ : Fil i = ⊤) (v : V) :
-    D.isoGradedPiece hr hN h₀ h₁ v = Submodule.Quotient.mk ⟨v, h₁ ▸ Submodule.mem_top⟩ :=
+theorem gradedPieceIso_apply (h₀ : Fil (i - 1) = ⊥) (h₁ : Fil i = ⊤) (v : V) :
+    D.gradedPieceIso hr hN h₀ h₁ v = Submodule.Quotient.mk ⟨v, h₁ ▸ Submodule.mem_top⟩ :=
   Submodule.Subquotient.equivOfEqBotOfEqTop_symm_apply h₀ h₁ v
 
 end GradedPiece
