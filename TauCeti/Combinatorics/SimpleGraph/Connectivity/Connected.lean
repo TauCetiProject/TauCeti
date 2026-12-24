@@ -158,7 +158,7 @@ theorem nontrivial_supp_connectedComponentMk_iff {V : Type*} {G : SimpleGraph V}
     ⟨v, rfl, w, (ConnectedComponent.connectedComponentMk_eq_of_adj hw).symm, hw.ne⟩⟩
   have : Nontrivial (G.connectedComponentMk v) := h.coe_sort
   obtain ⟨w, hw⟩ := (G.connectedComponentMk v).exists_adj_toSimpleGraph ⟨v, rfl⟩
-  exact ⟨w, hw⟩
+  exact ⟨w, (ConnectedComponent.toSimpleGraph_adj _ rfl w.property).mp hw⟩
 
 /-! ### Supports of components under graph homomorphisms -/
 

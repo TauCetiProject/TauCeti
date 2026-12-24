@@ -217,7 +217,7 @@ theorem Connected.isRegularOfDegree_one_iff {V : Type*} {G : SimpleGraph V} [G.L
   · intro h v
     have : Finite V := Nat.finite_of_card_ne_zero (by omega)
     have : Nontrivial V := Finite.one_lt_card_iff_nontrivial.mp (by omega)
-    have h1 := (G.degree_pos_iff_exists_adj v).mpr (hG.preconnected.exists_adj_of_nontrivial v)
+    have h1 := hG.preconnected.degree_pos_of_nontrivial v
     have h2 := ncard_lt_card (s := G.neighborSet v) fun hv ↦
       G.irrefl ((G.mem_neighborSet v v).mp (hv ▸ mem_univ v))
     rw [ncard_neighborSet, h] at h2

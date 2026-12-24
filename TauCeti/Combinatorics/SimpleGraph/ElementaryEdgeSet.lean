@@ -129,7 +129,8 @@ theorem edgeDegree_eq_degree_toSimpleGraph {F : Finset (Sym2 V)} (hF : ∀ e ∈
   -- The neighbours of `v` in the spanning graph all lie in `C`.
   have : Fintype ((fromEdgeSet (F : Set (Sym2 V))).neighborSet v) :=
     (((C.toSimpleGraph.neighborSet v).toFinite.image Subtype.val).subset fun w hw ↦
-      ⟨⟨w, (C.mem_supp_congr_adj hw).mp v.property⟩, hw, rfl⟩).fintype
+      ⟨⟨w, (C.mem_supp_congr_adj hw).mp v.property⟩,
+        (C.toSimpleGraph_adj v.property _).mpr hw, rfl⟩).fintype
   -- `C.toSimpleGraph` is by definition the graph induced on the support of `C`.
   let : Fintype (((fromEdgeSet (F : Set (Sym2 V))).induce C.supp).neighborSet v) :=
     inferInstanceAs (Fintype (C.toSimpleGraph.neighborSet v))
@@ -140,13 +141,8 @@ theorem edgeDegree_eq_degree_toSimpleGraph {F : Finset (Sym2 V)} (hF : ∀ e ∈
 theorem coe_edgeSupport {F : Finset (Sym2 V)} (hF : ∀ e ∈ F, ¬ e.IsDiag) :
     (edgeSupport F : Set V) = (fromEdgeSet (F : Set (Sym2 V))).support := by
   ext x
-  simp only [mem_coe, mem_edgeSupport_iff, mem_support, fromEdgeSet_adj]
-  constructor
-  · rintro ⟨e, he, hx⟩
-    obtain ⟨w, rfl⟩ := Sym2.mem_iff_exists.mp hx
-    exact ⟨w, he, fun h ↦ hF _ he (Sym2.mk_isDiag_iff.mpr h)⟩
-  · rintro ⟨w, hw, -⟩
-    exact ⟨_, hw, Sym2.mem_mk_left x w⟩
+  simp only [mem_coe, mem_edgeSupport_iff, mem_support_iff_not_isIsolated,
+    not_isIsolated_iff_exists_edgeSet_mem, edgeSet_fromEdgeSet_of_forall_not_isDiag hF]
 
 /-! ### Component counts -/
 
