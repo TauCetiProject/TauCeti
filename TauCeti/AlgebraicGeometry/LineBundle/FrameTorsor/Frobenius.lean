@@ -183,8 +183,12 @@ lemma frameSheafFrobenius_hom_app_smul (T : (Over S)ᵒᵖ) (g : (GmGrp S J hJ).
   simp only [Iso.trans_hom, asIso_hom, frobeniusFrameIso_hom]
   rw [frobeniusFrameHom_globalSectionsSmul_comp, ← inv_pow, Units.val_pow_eq_pow_val]
 
-variable (hJ) (hZ : zariskiTopology ≤ J) [HasWeakSheafify (J.over S) (Type u)]
-  [(J.over S).WEqualsLocallyBijective (Type u)]
+end Torsor
+
+section Invertible
+
+variable {J : GrothendieckTopology Scheme.{u}} (hJ : J ≤ fpqcTopology) (hZ : zariskiTopology ≤ J)
+  [HasWeakSheafify (J.over S) (Type u)] [(J.over S).WEqualsLocallyBijective (Type u)]
   [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible S M]
 
 /-- **The frame torsor of `F_S^* M`.** Extending the frame torsor of an invertible sheaf `M` along
@@ -223,7 +227,7 @@ lemma frameSheafFrobenius_comp_frameTorsorFrobeniusIso_inv :
   rw [← toMap_frameTorsorFrobeniusIso_hom hS M hJ hZ, Category.assoc, ← Sheaf.Torsor.comp_hom,
     Iso.hom_inv_id, Sheaf.Torsor.id_hom, Category.comp_id]
 
-end Torsor
+end Invertible
 
 end AlgebraicGeometry.Scheme.Modules
 
