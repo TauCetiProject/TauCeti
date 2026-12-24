@@ -27,9 +27,10 @@ addition and subtraction when translations on both sides preserve the extended d
 that the variation is unchanged by postcomposition with a map that preserves the distances between
 the values of the function, bounds the variation of a nonnegative nondecreasing real function by
 the supremum of its norm, and computes the variation of constant extensions from closed
-intervals. Along a monotone sequence, the distances between consecutive values of a function of
-bounded variation form a summable series. A function of locally bounded variation with values in
-a complete space has a left limit at every point.
+intervals and of functions stopped at a point. Along a monotone sequence, the distances between
+consecutive values of a function of bounded variation form a summable series. A function of locally
+bounded variation with values in a complete space has a left limit at every point, and on a locally
+finite order every function has locally bounded variation.
 Total variation on continuous maps is lower semicontinuous for the compact-open topology,
 allowing measurable path-space applications. Nested finite subsets recover the full extended
 variation, while containing any prescribed sequence of finite subsets. The variation is also the
@@ -62,6 +63,9 @@ by an integer multiple of the period, so it is the same on every interval of per
   function is at most the supremum of its norm.
 * `TauCeti.eVariationOn_IccExtend` and `TauCeti.boundedVariationOn_IccExtend_iff`: constant
   extension from a closed interval does not change the variation.
+* `eVariationOn.comp_min_Icc` and `LocallyBoundedVariationOn.boundedVariationOn_comp_min`: the
+  variation of a function stopped at a point, which is finite if the function has locally bounded
+  variation and the order has a bottom element.
 * `TauCeti.eVariationOn_id_unitInterval` and `LipschitzOnWith.eVariationOn_unitInterval_le`: the
   identity of the unit interval has total variation `1`, so a map that is `C`-Lipschitz on a
   subset of the unit interval has total variation at most `C` there.
@@ -72,14 +76,20 @@ by an integer multiple of the period, so it is the same on every interval of per
 
 ## Provenance
 
-Two results come from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+The following results come from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0:
 
 * the statement of `eVariationOn.eq_iSup_fin` follows `eVariationOn_eq_iSup_fin` in
   `BrownianMotion/Auxiliary/EVariationOn.lean` by Yongxi Lin; no code was copied from that file;
 * `MonotoneOn.eVariationOn_le_iSup_eNorm` is adapted from
   `eVariationOn_univ_le_iSup_enorm_of_monotone` in `BrownianMotion/FiniteVariation/Process.lean`,
-  Copyright (c) 2026 Rémy Degenne, by Rémy Degenne.
+  Copyright (c) 2026 Rémy Degenne, by Rémy Degenne;
+* `eVariationOn.comp_min_Icc` and `LocallyBoundedVariationOn.boundedVariationOn_comp_min` are
+  adapted from `eVariationOn_comp_min_Icc` and
+  `LocallyBoundedVariationOn.boundedVariationOn_comp_min` in
+  `BrownianMotion/FiniteVariation/StieltjesIntegral.lean`, Copyright (c) 2026 Rémy Degenne, by
+  Rémy Degenne.
 -/
 
 public section
@@ -223,6 +233,42 @@ end IccExtend
 
 end TauCeti
 
+/-- On a locally finite order, such as `ℕ` or `ℤ`, every function with values in a pseudometric
+space has locally bounded variation. -/
+theorem TauCeti.locallyBoundedVariationOn_of_locallyFiniteOrder {α E : Type*} [LinearOrder α]
+    [LocallyFiniteOrder α] [PseudoMetricSpace E] (f : α → E) (s : Set α) :
+    LocallyBoundedVariationOn f s :=
+  fun a b _ _ ↦
+    have : Finite ↑(s ∩ Icc a b) := (finite_Icc a b).subset inter_subset_right
+    .of_finite f _
+
+section Stopping
+
+variable {α E : Type*} [LinearOrder α] [TopologicalSpace E] [WeakPseudoEMetricSpace E]
+  {f : α → E}
+
+/-- The variation on `[a, b]` of a function stopped at `t` is the variation of the function on
+`[min a t, min b t]`. -/
+theorem eVariationOn.comp_min_Icc (f : α → E) (t a b : α) :
+    eVariationOn (fun s ↦ f (min s t)) (Icc a b) = eVariationOn f (Icc (min a t) (min b t)) := by
+  have h := eVariationOn.comp_inter_Icc_eq_of_monotoneOn f (fun s ↦ min s t)
+    ((monotone_id.min monotone_const).monotoneOn univ) (mem_univ a) (mem_univ b)
+  rw [univ_inter] at h
+  refine h.trans (congrArg _ (inter_eq_right.2 fun y hy ↦ ⟨y, mem_univ y, ?_⟩))
+  exact min_eq_left (hy.2.trans (min_le_right b t))
+
+/-- A function of locally bounded variation on an order with a bottom element has bounded variation
+once stopped at `t`. -/
+theorem LocallyBoundedVariationOn.boundedVariationOn_comp_min [OrderBot α]
+    (hf : LocallyBoundedVariationOn f univ) (t : α) :
+    BoundedVariationOn (fun s ↦ f (min s t)) univ :=
+  ne_top_of_le_ne_top (hf ⊥ t (mem_univ _) (mem_univ _)) <|
+    eVariationOn.comp_le_of_monotoneOn f (fun s ↦ min s t)
+      ((monotone_id.min monotone_const).monotoneOn univ)
+      fun _ _ ↦ ⟨mem_univ _, bot_le, min_le_right _ _⟩
+
+end Stopping
+
 section Congruence
 
 variable {α E : Type*} [LinearOrder α] [TopologicalSpace E] [WeakPseudoEMetricSpace E]
@@ -307,6 +353,15 @@ variable [AddGroup E] [IsIsometricVAdd E E] [IsIsometricVAdd Eᵃᵒᵖ E]
 /-- Negation does not change the variation of a function. -/
 @[simp] theorem eVariationOn.neg : eVariationOn (-f) s = eVariationOn f s :=
   eVariationOn.comp_eq_of_edist_eq (g := fun x : E ↦ -x) fun _ _ _ _ ↦ edist_neg_neg _ _
+
+/-- The negation of a bounded-variation function has bounded variation. -/
+theorem BoundedVariationOn.neg (hf : BoundedVariationOn f s) : BoundedVariationOn (-f) s := by
+  rwa [BoundedVariationOn, eVariationOn.neg]
+
+/-- Local bounded variation is stable under negation. -/
+theorem LocallyBoundedVariationOn.neg (hf : LocallyBoundedVariationOn f s) :
+    LocallyBoundedVariationOn (-f) s :=
+  fun a b ha hb ↦ (hf a b ha hb).neg
 
 /-- The variation of a difference is at most the sum of the variations. -/
 theorem eVariationOn.sub_le :

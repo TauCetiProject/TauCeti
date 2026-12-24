@@ -686,6 +686,13 @@ theorem Iic_ae_eq_Ioc_bot_stieltjesMeasureOfMono [OrderBot R] (f : R → ℝ) (b
     Iic b =ᵐ[stieltjesMeasureOfMono f] Ioc ⊥ b := by
   simpa only [Icc_bot] using (Ioc_ae_eq_Icc' (b := b) (stieltjesMeasureOfMono_singleton_bot f)).symm
 
+/-- The Stieltjes measure of a function is finite on `Iic b`, when closed intervals are compact and
+there is a bottom element. -/
+instance isFiniteMeasure_restrict_Iic_stieltjesMeasureOfMono [OrderBot R] [CompactIccSpace R]
+    (f : R → ℝ) (b : R) : IsFiniteMeasure ((stieltjesMeasureOfMono f).restrict (Iic b)) := by
+  rw [isFiniteMeasure_restrict, ← Icc_bot]
+  exact isCompact_Icc.measure_ne_top
+
 end TauCeti
 
 open TauCeti

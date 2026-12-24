@@ -7,10 +7,12 @@ module
 
 public import Mathlib.MeasureTheory.VectorMeasure.BoundedVariation
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
+public import TauCeti.Topology.EMetricSpace.BoundedVariation
 import Mathlib.MeasureTheory.VectorMeasure.AddContent
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.VectorMeasure.DistributionFunction
 import TauCeti.Topology.EMetricSpace.VariationOnFromTo
+import TauCeti.Topology.Order.Cadlag
 
 /-!
 # Stieltjes vector measures on linear orders with gaps
@@ -39,6 +41,9 @@ measure on `(a, b]` is the variation of `f.rightLim` on the closed interval `[a,
   a bottom element, which has a predecessor, or neither.
 * `BoundedVariationOn.eq_stieltjesMeasure_of_apply_Ioc`: the Stieltjes vector measure is the only
   vector measure with these masses on the intervals `(a, b]` and on a bottom element.
+* `BoundedVariationOn.stieltjesMeasure_add`, `BoundedVariationOn.stieltjesMeasure_neg`,
+  `BoundedVariationOn.stieltjesMeasure_const_smul`, `BoundedVariationOn.stieltjesMeasure_const`:
+  linearity of the measure in the function.
 * `BoundedVariationOn.variation_stieltjesMeasure_Ioc`: the variation of the measure on `(a, b]`.
 * `BoundedVariationOn.variation_stieltjesMeasure_restrict_compl_botSet`: away from a bottom
   element, the variation of the measure is the Stieltjes measure of the cumulative variation of
@@ -76,7 +81,7 @@ open scoped ENNReal Topology
 namespace BoundedVariationOn
 
 variable {α : Type*} [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
-  {E : Type*} [NormedAddCommGroup E] {f : α → E} {a b : α}
+  {E : Type*} [NormedAddCommGroup E] {f g : α → E} {a b : α}
 
 variable [CompleteSpace E] [SecondCountableTopology α] [mα : MeasurableSpace α] [BorelSpace α]
 
@@ -214,6 +219,46 @@ theorem eq_stieltjesMeasure_of_apply_Ioc (hf : BoundedVariationOn f univ) {μ : 
   rcases (botSet : Set α).eq_empty_or_nonempty with h | ⟨a, ha⟩
   · simp [h]
   · rw [botSet_eq_singleton_of_isBot ha, hbot a ha, hf.stieltjesMeasure_singleton_of_isBot ha]
+
+/-- The Stieltjes vector measure is additive in the function. -/
+theorem stieltjesMeasure_add (hf : BoundedVariationOn f univ) (hg : BoundedVariationOn g univ) :
+    (hf.add hg).stieltjesMeasure = hf.stieltjesMeasure + hg.stieltjesMeasure := by
+  have h (a : α) : (f + g).rightLim a = f.rightLim a + g.rightLim a := by
+    rcases eq_or_neBot (𝓝[>] a) with ha | ha
+    · simp only [rightLim_eq_of_eq_bot _ ha, Pi.add_apply]
+    · exact rightLim_eq_of_tendsto ((hf.tendsto_rightLim a).add (hg.tendsto_rightLim a))
+  refine ((hf.add hg).eq_stieltjesMeasure_of_apply_Ioc (fun a b hab ↦ ?_) fun a ha ↦ ?_).symm
+  · rw [add_apply, hf.stieltjesMeasure_Ioc hab, hg.stieltjesMeasure_Ioc hab, h, h]
+    abel
+  · rw [add_apply, hf.stieltjesMeasure_singleton_of_isBot ha,
+      hg.stieltjesMeasure_singleton_of_isBot ha, h, Pi.add_apply]
+    abel
+
+/-- The Stieltjes vector measure of a scalar multiple of `f` is the multiple of the Stieltjes vector
+measure of `f`. -/
+theorem stieltjesMeasure_const_smul {𝕜 : Type*} [Semiring 𝕜] [DistribMulAction 𝕜 E]
+    [ContinuousConstSMul 𝕜 E] {c : 𝕜} (hf : BoundedVariationOn f univ)
+    (hcf : BoundedVariationOn (c • f) univ) :
+    hcf.stieltjesMeasure = c • hf.stieltjesMeasure := by
+  have h (a : α) : (c • f).rightLim a = c • f.rightLim a := by
+    rcases eq_or_neBot (𝓝[>] a) with ha | ha
+    · simp only [rightLim_eq_of_eq_bot _ ha, Pi.smul_apply]
+    · exact rightLim_eq_of_tendsto ((hf.tendsto_rightLim a).const_smul c)
+  refine (hcf.eq_stieltjesMeasure_of_apply_Ioc (fun a b hab ↦ ?_) fun a ha ↦ ?_).symm
+  · rw [smul_apply, hf.stieltjesMeasure_Ioc hab, h, h, smul_sub]
+  · rw [smul_apply, hf.stieltjesMeasure_singleton_of_isBot ha, h, Pi.smul_apply, smul_sub]
+
+/-- The Stieltjes vector measure of `-f` is the opposite of the Stieltjes vector measure of `f`. -/
+theorem stieltjesMeasure_neg (hf : BoundedVariationOn f univ) :
+    hf.neg.stieltjesMeasure = -hf.stieltjesMeasure := by
+  have hcf : BoundedVariationOn ((-1 : ℤ) • f) univ := by simpa using hf.neg
+  simpa using hf.stieltjesMeasure_const_smul hcf
+
+/-- The Stieltjes vector measure of a constant function is zero. -/
+theorem stieltjesMeasure_const {c : E} (hc : BoundedVariationOn (fun _ : α ↦ c) univ) :
+    hc.stieltjesMeasure = 0 := by
+  have h : (fun _ : α ↦ c).rightLim = fun _ ↦ c := IsRightContinuous.const.rightLim_eq
+  exact (hc.eq_stieltjesMeasure_of_apply_Ioc (fun _ _ _ ↦ by simp [h]) fun _ _ ↦ by simp [h]).symm
 
 /-- The variation of the Stieltjes vector measure of `f` is finite. -/
 instance isFiniteMeasure_variation_stieltjesMeasure (hf : BoundedVariationOn f univ) :
