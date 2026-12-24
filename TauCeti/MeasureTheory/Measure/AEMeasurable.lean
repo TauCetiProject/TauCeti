@@ -69,15 +69,16 @@ Mathlib's `aemeasurable_comap_iff`. -/
 theorem aemeasurable_comp_iff_of_eq_comap {α β γ : Type*} [mα : MeasurableSpace α]
     [mβ : MeasurableSpace β] [MeasurableSpace γ] {μ : Measure γ} {f : α → β}
     (hf : mα = mβ.comap f) {g : γ → α} : AEMeasurable (f ∘ g) μ ↔ AEMeasurable g μ := by
-  have key (k : γ → α) : Measurable (f ∘ k) ↔ Measurable k := by
-    rw [measurable_iff_comap_le, measurable_iff_comap_le, ← MeasurableSpace.comap_comp, hf]
+  have key (k : γ → α) : Measurable k ↔ Measurable (f ∘ k) := by
+    subst hf
+    exact measurable_comap_iff
   refine ⟨fun h ↦ ?_, (measurable_iff_comap_le.2 hf.ge).comp_aemeasurable⟩
   rcases isEmpty_or_nonempty γ with _ | ⟨⟨c⟩⟩
   · exact (measurable_of_empty g).aemeasurable
   classical
   -- On a measurable conull set `t`, the map `f ∘ g` agrees with a measurable map.
   obtain ⟨t, htμ, htm, ht⟩ := h.ae_eq_mk.exists_measurable_mem
-  refine ⟨t.piecewise g fun _ ↦ g c, (key _).1 ?_, ?_⟩
+  refine ⟨t.piecewise g fun _ ↦ g c, (key _).2 ?_, ?_⟩
   · have : f ∘ t.piecewise g (fun _ ↦ g c) = t.piecewise (h.mk _) fun _ ↦ f (g c) := by
       ext a
       by_cases ha : a ∈ t

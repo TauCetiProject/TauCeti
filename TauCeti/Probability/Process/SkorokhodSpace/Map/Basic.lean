@@ -150,7 +150,7 @@ theorem _root_.Homeomorph.coe_cadlagMap (e : E ≃ₜ F) : ⇑e.cadlagMap = map 
   rw [e.coe_cadlagMap, map_apply x e.continuous]
 
 /-- The inverse of the homeomorphism of path spaces given by `e` is the one given by `e.symm`. -/
-theorem _root_.Homeomorph.cadlagMap_symm (e : E ≃ₜ F) : e.cadlagMap.symm = e.symm.cadlagMap :=
-  (rfl)
+@[simp] theorem _root_.Homeomorph.cadlagMap_symm (e : E ≃ₜ F) :
+    e.cadlagMap.symm = e.symm.cadlagMap := (rfl)
 
 end TauCeti.Cadlag

@@ -18,6 +18,7 @@ import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Probability.Process.SkorokhodSpace.FixedJumps
+import TauCeti.Probability.Process.SkorokhodSpace.Map.Basic
 import TauCeti.Probability.Process.SkorokhodSpace.Measurable
 import TauCeti.Probability.Process.SkorokhodSpace.Separable
 import TauCeti.Topology.Separation.Regular
@@ -165,33 +166,49 @@ theorem eq_of_tendsto_of_tendsto_map_eval [L.NeBot] [L.IsCountablyGenerated]
     hjoint.tendsto_of_forall_tendsto' hfst
   simpa using congrArg ProbabilityMeasure.toMeasure (tendsto_nhds_unique hlim hsnd)
 
-end Pseudo
-
-section Tight
-
-variable [EMetricSpace E] [SecondCountableTopology E] [BorelSpace E]
-
 /-- **Weak convergence from tightness and finite-dimensional laws**, for laws of càdlàg paths. If
 the laws `P i` form a tight set and their finite-dimensional laws at the times of a dense set `S`
 converge to those of `Q`, then `P i → Q` weakly. -/
 theorem tendsto_of_isTightMeasureSet [L.IsCountablyGenerated]
-    {P : ι → ProbabilityMeasure (Cadlag E)} {Q : ProbabilityMeasure (Cadlag E)}
     (htight : IsTightMeasureSet (range fun i ↦ (P i : Measure (Cadlag E))))
     {S : Set ℝ≥0} (hS : Dense S)
     (hfdd : ∀ J : Finset ℝ≥0, ↑J ⊆ S → Tendsto (fun i ↦ (P i).map fun x (t : J) ↦ x t) L
       (𝓝 (Q.map fun x (t : J) ↦ x t))) :
     Tendsto P L (𝓝 Q) := by
-  have hK : IsCompact (closure (range P)) := by
-    refine isCompact_closure_of_isTightMeasureSet (htight.subset ?_)
+  -- Prokhorov's theorem needs a separated space: pass to paths in the separation quotient of `E`.
+  borelize (SeparationQuotient E)
+  have : SecondCountableTopology (SeparationQuotient E) :=
+    Topology.IsOpenQuotientMap.secondCountableTopology SeparationQuotient.isOpenQuotientMap_mk
+  have hmk : Continuous (SeparationQuotient.mk : E → SeparationQuotient E) :=
+    SeparationQuotient.continuous_mk
+  let p : Cadlag E → Cadlag (SeparationQuotient E) := map SeparationQuotient.mk
+  have hp : Topology.IsInducing p := SeparationQuotient.isInducing_mk.cadlagMap
+  refine hp.tendsto_probabilityMeasure_map_iff.1 ?_
+  have hK : IsCompact (closure (range fun i ↦ (P i).map p)) := by
+    refine isCompact_closure_of_isTightMeasureSet ((htight.map hp.continuous).subset ?_)
     rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
-    exact mem_range_self i
+    exact ⟨_, mem_range_self i, (ProbabilityMeasure.toMeasure_map ..).symm⟩
+  have hmap (J : Finset ℝ≥0) (μ : ProbabilityMeasure (Cadlag E)) :
+      (μ.map p).map (fun x (t : J) ↦ x t) =
+        (μ.map fun x (t : J) ↦ x t).map fun y t ↦ SeparationQuotient.mk (y t) := by
+    refine ProbabilityMeasure.toMeasure_injective ?_
+    simp only [ProbabilityMeasure.toMeasure_map]
+    rw [Measure.map_map (measurable_finsetRestrict_eval J) hp.continuous.measurable,
+      Measure.map_map (Pi.continuous_postcomp' fun _ ↦ hmk).measurable
+        (measurable_finsetRestrict_eval J)]
+    simp only [comp_def, p, map_apply _ hmk]
+  have hfdd' (J : Finset ℝ≥0) (hJ : ↑J ⊆ S) :
+      Tendsto (fun i ↦ ((P i).map p).map fun x (t : J) ↦ x t) L
+        (𝓝 ((Q.map p).map fun x (t : J) ↦ x t)) := by
+    simpa only [hmap, comp_def] using ((ProbabilityMeasure.continuous_map
+      (Pi.continuous_postcomp' fun _ ↦ hmk)).tendsto _).comp (hfdd J hJ)
   refine tendsto_of_subseq_tendsto fun n hn ↦ ?_
   obtain ⟨R, -, φ, hφ, hR⟩ := hK.tendsto_subseq fun k ↦ subset_closure (mem_range_self (n k))
   refine ⟨φ, ?_⟩
   rwa [← eq_of_tendsto_of_tendsto_map_eval hR hS fun J hJ ↦
-    (hfdd J hJ).comp (hn.comp hφ.tendsto_atTop)]
+    (hfdd' J hJ).comp (hn.comp hφ.tendsto_atTop)]
 
-end Tight
+end Pseudo
 
 section RandomPaths
 
@@ -218,7 +235,7 @@ theorem _root_.MeasureTheory.TendstoInDistribution.cadlag_eval [PseudoEMetricSpa
 whose laws are tight, and whose finite-dimensional laws at the times of a dense set `S` converge to
 those of `Z`, converge in distribution to `Z`. The convergence `hfdd` contains the almost
 everywhere measurability of the finite-dimensional evaluations, hence that of the random paths. -/
-theorem tendstoInDistribution_of_isTight [EMetricSpace E] [SecondCountableTopology E]
+theorem tendstoInDistribution_of_isTight [PseudoEMetricSpace E] [SecondCountableTopology E]
     [BorelSpace E] {X : ∀ i, Ω i → Cadlag E} {Z : Ω' → Cadlag E}
     (htight : IsTightMeasureSet (range fun i ↦ (μ i).map (X i))) {S : Set ℝ≥0} (hS : Dense S)
     (hfdd : ∀ J : Finset ℝ≥0, ↑J ⊆ S →

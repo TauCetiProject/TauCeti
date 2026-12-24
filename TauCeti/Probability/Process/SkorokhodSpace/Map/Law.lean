@@ -54,7 +54,7 @@ distribution. Here `E` and `F` are second countable and the index filter is coun
 compact containment condition in `E` is assumed. -/
 theorem Topology.IsInducing.tendstoInDistribution_of_isTight_cadlagMap {E F ι : Type*}
     [PseudoEMetricSpace E] [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E]
-    [EMetricSpace F] [SecondCountableTopology F]
+    [PseudoEMetricSpace F] [SecondCountableTopology F]
     {L : Filter ι} [L.IsCountablyGenerated]
     {Ω : ι → Type*} {m : ∀ i, MeasurableSpace (Ω i)} {μ : ∀ i, Measure (Ω i)}
     [∀ i, IsProbabilityMeasure (μ i)] {Ω' : Type*} {m' : MeasurableSpace Ω'} {μ' : Measure Ω'}
