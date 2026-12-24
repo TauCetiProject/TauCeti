@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.SymmetricPower.TensorPow
 public import TauCeti.AlgebraicGeometry.LineBundle.Power
-public import TauCeti.AlgebraicGeometry.LineBundle.SectionAlgebra
 import TauCeti.AlgebraicGeometry.LineBundle.Epimorphism
 import TauCeti.AlgebraicGeometry.VectorBundle.SymmetricPower.Basic
 
@@ -31,15 +30,13 @@ to endofunctors of invertible sheaves (`TauCeti.AlgebraicGeometry.InvertibleShea
 and the tensor power `L^{⊗n}` of an invertible sheaf `L` is its `n`-th symmetric power
 (`TauCeti.AlgebraicGeometry.InvertibleSheaf.objTensorPowIsoSymmetricPower`), naturally in `L`.
 
-Consequently the section algebra `⨁ₙ f_* Symⁿ L` of an invertible sheaf `L` relative to
-`f : X ⟶ S` (`TauCeti.AlgebraicGeometry.InvertibleSheaf.sectionAlgebra`) has the direct images
-`f_* L^{⊗n}` of the tensor powers of `L` as homogeneous components, naturally in `L`
-(`TauCeti.AlgebraicGeometry.InvertibleSheaf.sectionAlgebraObjXIso`). On `X`, the multiplication
-`Symⁱ L ⊗ Symʲ L ⟶ Symⁱ⁺ʲ L` of symmetric powers corresponds to the block decomposition of tensor
-powers (`SheafOfModules.tensorPowAddIso_hom_comp_tensorPowToSymmetricPower`). This compares the
-relatively ample line bundles of `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple`,
-defined through sections of tensor powers, with the graded algebra whose relative `Proj` recovers a
-polarised scheme (SGA 1, Exposé VIII, §7).
+On `X`, the multiplication `Symⁱ L ⊗ Symʲ L ⟶ Symⁱ⁺ʲ L` of symmetric powers corresponds to the
+block decomposition of tensor powers
+(`SheafOfModules.tensorPowAddIso_hom_comp_tensorPowToSymmetricPower`). This compares the relatively
+ample line bundles of `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple`, defined
+through sections of tensor powers, with the section algebra
+`TauCeti.AlgebraicGeometry.InvertibleSheaf.sectionAlgebra`, built from symmetric powers, whose
+relative `Proj` recovers a polarised scheme (SGA 1, Exposé VIII, §7).
 
 ## Main declarations
 
@@ -51,9 +48,6 @@ polarised scheme (SGA 1, Exposé VIII, §7).
   invertible sheaves.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.objTensorPowIsoSymmetricPower`: the isomorphism
   `L^{⊗n} ≅ Symⁿ L`, natural in `L` (`objTensorPowIsoSymmetricPower_hom_hom_naturality`).
-* `TauCeti.AlgebraicGeometry.InvertibleSheaf.sectionAlgebraObjXIso`: the degree-`n` component of
-  the section algebra of `L` is `f_* L^{⊗n}`, naturally in `L`
-  (`sectionAlgebraObjXIso_hom_naturality`).
 
 ## References
 
@@ -145,49 +139,6 @@ theorem objTensorPowIsoSymmetricPower_hom_hom_naturality {L L' : InvertibleSheaf
     TauCeti.tensorPowMap φ.hom n ≫ (L'.objTensorPowIsoSymmetricPower n).hom.hom =
       (L.objTensorPowIsoSymmetricPower n).hom.hom ≫ ((symmetricPower X n).map φ).hom :=
   SheafOfModules.tensorPowToSymmetricPower_naturality (R := X.sheaf) φ.hom n
-
-/-- The degree-`n` component of the section algebra `⨁ₙ f_* Symⁿ L` of an invertible sheaf `L` is
-the direct image `f_* L^{⊗n}` of its `n`-th tensor power. -/
-noncomputable def sectionAlgebraObjXIso {S : Scheme.{u}} (f : X ⟶ S) [QuasiCompact f]
-    [QuasiSeparated f] (L : InvertibleSheaf X) (n : ℕ) :
-    (Scheme.Modules.pushforward f).obj (TauCeti.tensorPow L.obj n) ≅
-      ((sectionAlgebra f).obj L).obj.X n :=
-  (Scheme.Modules.pushforward f).mapIso
-      ((SheafOfModules.isInvertible X).ι.mapIso (L.objTensorPowIsoSymmetricPower n)) ≪≫
-    eqToIso (sectionAlgebra_obj_obj_X f L n).symm
-
-/-- The identification of `f_* L^{⊗n}` with the degree-`n` component of the section algebra is
-the direct image of the multiplication `L^{⊗n} ⟶ Symⁿ L`. -/
-@[simp]
-theorem sectionAlgebraObjXIso_hom {S : Scheme.{u}} (f : X ⟶ S) [QuasiCompact f]
-    [QuasiSeparated f] (L : InvertibleSheaf X) (n : ℕ) :
-    (sectionAlgebraObjXIso f L n).hom =
-      (Scheme.Modules.pushforward f).map
-          (SheafOfModules.tensorPowToSymmetricPower (R := X.sheaf) L.obj n) ≫
-        eqToHom (sectionAlgebra_obj_obj_X f L n).symm :=
-  (rfl)
-
-/-- The identification of `f_* L^{⊗n}` with the degree-`n` component of the section algebra is
-natural in `L`. -/
-@[reassoc]
-theorem sectionAlgebraObjXIso_hom_naturality {S : Scheme.{u}} (f : X ⟶ S) [QuasiCompact f]
-    [QuasiSeparated f] {L L' : InvertibleSheaf X} (φ : L ⟶ L') (n : ℕ) :
-    (Scheme.Modules.pushforward f).map (TauCeti.tensorPowMap φ.hom n) ≫
-        (sectionAlgebraObjXIso f L' n).hom =
-      (sectionAlgebraObjXIso f L n).hom ≫ ((sectionAlgebra f).map φ).hom.hom.hom n := by
-  rw [sectionAlgebra_map_hom_hom_hom]
-  dsimp only [sectionAlgebraObjXIso, Iso.trans_hom, Functor.mapIso_hom, eqToIso.hom,
-    ObjectProperty.ι_map]
-  rw [← Functor.map_comp_assoc, objTensorPowIsoSymmetricPower_hom_hom_naturality,
-    symmetricPower_map_hom]
-  -- The two changes of degree in the middle cancel. The goal mixes `Symⁿ L` as an object of
-  -- `InvertibleSheaf X` and of `SheafOfModules`, which agree only after unfolding, so the
-  -- cancellation is an `erw` whose side goal is the identification `sectionAlgebra_obj_obj_X`.
-  erw [eqToIso.hom, Functor.map_comp_assoc, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
-    Category.id_comp]
-  · -- The two sides now agree up to the proofs inside `eqToHom` and the category instances.
-    rfl
-  · exact (sectionAlgebra_obj_obj_X f L n).symm
 
 end InvertibleSheaf
 
