@@ -55,8 +55,6 @@ hence σ-compact, and `G(s)` is second countable with measurable multiplication,
 
 * `TauCeti.infiniteAdelicUnitaryGroup.ext_proj`: elements of `G_∞(s)` with the same components at
   every infinite place are equal.
-* `TauCeti.infiniteAdelicUnitaryGroup.placeEquiv_negEquiv`: the components of `x⁻` are those of
-  `x`.
 * `TauCeti.adelicUnitaryGroup.archMatrixAt_eq_coe_proj_infinitePart`: the complex matrix of
   `g ∈ G(s)` at `w` is the matrix of the component at `w` of `g_∞`.
 * `TauCeti.infiniteAdelicUnitaryGroup.one_le_norm_proj`,
@@ -303,15 +301,6 @@ theorem placeEquiv_symm_apply
     (p : InfinitePlace E → unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))) :
     (placeEquiv E s).symm p = ofPlaces s p :=
   (rfl)
-
-/-- The components of `x⁻` are those of `x`, read in `U(diag(-s)) = U(diag s)`. -/
-theorem placeEquiv_negEquiv (g : infiniteAdelicUnitaryGroup E s) :
-    placeEquiv E (-s) (negEquiv E s g) = fun w ↦ MulEquiv.subgroupCongr (by
-      simp only [Pi.neg_apply, Units.val_neg, Int.cast_neg, ← diagonal_neg, unitaryGroupOf_neg])
-      (placeEquiv E s g w) := by
-  funext w
-  ext : 2
-  simp [coe_proj]
 
 end infiniteAdelicUnitaryGroup
 
