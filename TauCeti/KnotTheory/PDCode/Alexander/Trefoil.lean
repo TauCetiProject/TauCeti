@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.KnotTheory.PDCode.Alexander.Basic
+public import TauCeti.KnotTheory.PDCode.Alexander.Reverse
 public import TauCeti.KnotTheory.PDCode.Trefoil
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
@@ -33,6 +33,8 @@ the Alexander module and `ℤ[T;T⁻¹] ⧸ (Δ) × ℤ[T;T⁻¹]`: Fitting idea
 * `TauCeti.OrientedPDCode.elementaryIdeal_rightHandedTrefoilPDCode_one`: `E₁ = (t - 1 + t⁻¹)`.
 * `TauCeti.OrientedPDCode.elementaryIdeal_rightHandedTrefoilPDCode_of_two_le`: `E_k` is the unit
   ideal for `k ≥ 2`.
+* `TauCeti.OrientedPDCode.elementaryIdeal_reverse_rightHandedTrefoilPDCode_one`: the reversed
+  trefoil has the same `E₁`.
 
 ## References
 
@@ -225,6 +227,17 @@ theorem elementaryIdeal_rightHandedTrefoilPDCode_one :
   have hidx : 1 = 0 + finrank ℤ[T;T⁻¹] ℤ[T;T⁻¹] := by simp
   rw [elementaryIdeal_rightHandedTrefoilPDCode_eq_fittingIdeal, hidx,
     fittingIdeal_prod_add_finrank, fittingIdeal_quotient_zero]
+
+/-- **Reversing the trefoil keeps its first elementary ideal**: reversal replaces `t` by `t⁻¹`
+(`TauCeti.OrientedPDCode.elementaryIdeal_reverse`), and `t - 1 + t⁻¹` is symmetric. -/
+theorem elementaryIdeal_reverse_rightHandedTrefoilPDCode_one :
+    rightHandedTrefoilPDCode.reverse.elementaryIdeal 1 =
+      Ideal.span {(T 1 - 1 + T (-1) : ℤ[T;T⁻¹])} := by
+  rw [elementaryIdeal_reverse, elementaryIdeal_rightHandedTrefoilPDCode_one, Ideal.map_span,
+    Set.image_singleton]
+  congr 2
+  simp only [map_add, map_sub, map_one, RingHom.coe_coe, invert_T]
+  ring
 
 /-- The elementary ideals `E_k` of the right-handed trefoil diagram with `k ≥ 2` are the unit
 ideal. -/
