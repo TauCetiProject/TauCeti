@@ -14,6 +14,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.LagrangeProjection
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Automorphism
 import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.ThreeForms
 import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.AssociationScheme
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
@@ -103,7 +104,7 @@ theorem IsWeightedAdjMatrix.lovaszTheta_mul_le_of_rowSum {B : Matrix V V ℝ}
       ((IsHermitian.ext fun _ _ ↦ by simp).sub (hB.isHermitian.smul (.all _)))
   · have h := mul_le_mul_of_nonneg_left (hQ x) (div_pos hn (sub_pos.2 hlt)).le
     have hJ : x ⬝ᵥ (of (fun _ _ ↦ 1) : Matrix V V ℝ) *ᵥ x = (1 ⬝ᵥ x) ^ 2 := by
-      simp [mulVec, dotProduct, ← sum_mul, sq]
+      rw [of_const_mulVec, TauCeti.dotProduct_const, one_dotProduct, one_mul, sq]
     simp only [star_trivial, sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub, dotProduct_smul,
       smul_eq_mul, hJ]
     have hc : Fintype.card V / (b - θ) * ((b - θ) / Fintype.card V * (1 ⬝ᵥ x) ^ 2) =
@@ -139,11 +140,10 @@ private theorem card_mul_le_lovaszTheta_mul [Nonempty V] {k : ℕ} (hG : G.IsReg
   -- The trace of `A E` counts the constant `c` once for every ordered pair of adjacent vertices.
   have hc' : Fintype.card V * (k * c) = θ * E.trace := by
     rw [← smul_eq_mul θ, ← trace_smul, ← hAE, trace]
-    simp only [diag_apply, Matrix.mul_apply, adjMatrix_apply, ite_mul, one_mul, zero_mul]
-    have h (i : V) : ∑ j, (if G.Adj i j then E j i else 0) = k * c := by
-      rw [← hG.degree_eq i, ← sum_filter, ← nsmul_eq_mul, ← G.card_neighborFinset_eq_degree,
-        ← sum_const, G.neighborFinset_eq_filter]
-      exact sum_congr rfl fun j hj ↦ hc j i (by simpa using (mem_filter.1 hj).2.symm)
+    have h (i : V) : (G.adjMatrix ℝ * E) i i = k * c := by
+      rw [adjMatrix_mul_apply,
+        sum_congr rfl fun j hj ↦ hc j i ((G.mem_neighborFinset i j).1 hj).symm,
+        sum_const, card_neighborFinset_eq_degree, hG.degree_eq, nsmul_eq_mul]
     simp [h]
   have hc0 : c ≤ 0 := by
     by_contra! h
