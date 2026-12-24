@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Kernel.CondDistrib
 public import TauCeti.Probability.PointProcess.Marking.Optional
 public import TauCeti.Probability.RandomMeasure.Intensity
@@ -43,6 +44,8 @@ an enumerated point process that are conditionally independent given the points
   an enumeration of `N`, is that of independent marks is a marking of `N`.
 * `TauCeti.Probability.isMarking_compProd_optionalTupleMarking`,
   `TauCeti.Probability.isMarking_of_condDistrib`: the two constructions.
+* `TauCeti.Probability.IsMarking.of_identDistrib`, `TauCeti.Probability.IsMarking.congr`: being a
+  marking depends only on the joint law of `N` and `M`.
 * `TauCeti.Probability.IsMarking.laplaceFunctional_eq`: the Laplace functional of a marking.
 * `TauCeti.Probability.IsMarking.intensity_eq`: the intensity of a marking is `𝔼 N ⊗ K`.
 
@@ -96,6 +99,21 @@ theorem coe_expNeg_markExponent [IsZeroOrMarkovKernel K] (g : X × Y → ℝ≥0
   rw [markExponent_def]
   exact ENNReal.coe_expNeg_toENNReal_neg_log (lintegral_coe_expNeg_le_one fun y ↦ g (x, y))
 
+/-- For deterministic marks `K(x) = δ_{h(x)}`, the exponent of a mark is `g(x, h(x))`. -/
+@[simp]
+theorem markExponent_deterministic {h : X → Y} (hh : Measurable h) {g : X × Y → ℝ≥0∞}
+    (hg : Measurable g) (x : X) :
+    markExponent (Kernel.deterministic h hh) g x = g (x, h x) := by
+  rw [markExponent_def, Kernel.deterministic_apply, lintegral_dirac' _ (by fun_prop),
+    ENNReal.log_coe_expNeg, neg_neg, EReal.toENNReal_coe]
+
+/-- For a test that ignores the mark, the exponent of a mark is the test itself. -/
+@[simp]
+theorem markExponent_comp_fst [IsMarkovKernel K] (f : X → ℝ≥0∞) (x : X) :
+    markExponent K (fun z ↦ f z.1) x = f x := by
+  simp only [markExponent_def, lintegral_const, measure_univ, mul_one, ENNReal.log_coe_expNeg,
+    neg_neg, EReal.toENNReal_coe]
+
 /-! ### Markings -/
 
 /-- `M` is a **`K`-marking** of the random measure `N` under `P`: both are measurable, and on every
@@ -129,6 +147,47 @@ theorem IsMarking.setLIntegral_expNeg_eq (hM : IsMarking P N M K) {C : Set (Meas
     ∫⁻ ω in N ⁻¹' C, (ENNReal.expNeg (∫⁻ z, g z ∂M ω) : ℝ≥0∞) ∂P =
       ∫⁻ ω in N ⁻¹' C, (ENNReal.expNeg (∫⁻ x, markExponent K g x ∂N ω) : ℝ≥0∞) ∂P :=
   hM.2.2 C hC g hg
+
+/-- A set integral over `{N ∈ C}` is the integral of a function of the pair `(N, M)`. -/
+private theorem setLIntegral_preimage_eq_lintegral_indicator (hN : Measurable N)
+    {C : Set (Measure X)} (hC : MeasurableSet C) (F : Measure X × Measure (X × Y) → ℝ≥0∞) :
+    ∫⁻ ω in N ⁻¹' C, F (N ω, M ω) ∂P = ∫⁻ ω, (C ×ˢ univ).indicator F (N ω, M ω) ∂P := by
+  rw [← lintegral_indicator (hN hC)]
+  refine lintegral_congr fun ω ↦ ?_
+  by_cases hω : N ω ∈ C <;> simp [hω]
+
+/-- **Being a marking is a property of the joint law** of `N` and `M`: it passes to random
+measures `N'`, `M'` on another probability space with the same joint law. -/
+theorem IsMarking.of_identDistrib [IsSFiniteKernel K] {Ω' : Type*} [MeasurableSpace Ω']
+    {P' : Measure Ω'} {N' : Ω' → Measure X} {M' : Ω' → Measure (X × Y)}
+    (hM : IsMarking P N M K) (hN' : Measurable N') (hM' : Measurable M')
+    (h : IdentDistrib (fun ω ↦ (N ω, M ω)) (fun ω ↦ (N' ω, M' ω)) P P') :
+    IsMarking P' N' M' K := by
+  refine ⟨hN', hM', fun C hC g hg ↦ ?_⟩
+  have key (F : Measure X × Measure (X × Y) → ℝ≥0∞) (hF : Measurable F) :
+      ∫⁻ ω in N' ⁻¹' C, F (N' ω, M' ω) ∂P' = ∫⁻ ω in N ⁻¹' C, F (N ω, M ω) ∂P := by
+    rw [setLIntegral_preimage_eq_lintegral_indicator hN' hC,
+      setLIntegral_preimage_eq_lintegral_indicator hM.measurable_left hC]
+    exact (h.comp (hF.indicator (hC.prod .univ))).lintegral_eq.symm
+  calc _ = ∫⁻ ω in N ⁻¹' C, (ENNReal.expNeg (∫⁻ z, g z ∂M ω) : ℝ≥0∞) ∂P :=
+        key (fun p ↦ ENNReal.expNeg (∫⁻ z, g z ∂p.2)) (by fun_prop)
+    _ = _ := hM.setLIntegral_expNeg_eq hC hg
+    _ = _ := (key (fun p ↦ ENNReal.expNeg (∫⁻ x, markExponent K g x ∂p.1)) (by fun_prop)).symm
+
+/-- A marking stays a marking when `N` and `M` are replaced by measurable versions that agree with
+them almost surely. -/
+theorem IsMarking.congr {N' : Ω → Measure X} {M' : Ω → Measure (X × Y)} (hM : IsMarking P N M K)
+    (hN' : Measurable N') (hM' : Measurable M') (hN : N =ᵐ[P] N') (hMM : M =ᵐ[P] M') :
+    IsMarking P N' M' K := by
+  refine ⟨hN', hM', fun C hC g hg ↦ ?_⟩
+  have hs : N' ⁻¹' C =ᵐ[P] N ⁻¹' C := by
+    filter_upwards [hN] with ω hω
+    exact iff_of_eq (congrArg (· ∈ C) hω.symm)
+  rw [setLIntegral_congr hs, setLIntegral_congr hs]
+  calc _ = ∫⁻ ω in N ⁻¹' C, (ENNReal.expNeg (∫⁻ z, g z ∂M ω) : ℝ≥0∞) ∂P :=
+        lintegral_congr_ae (ae_restrict_of_ae (hMM.mono fun ω h ↦ by dsimp only; rw [h]))
+    _ = _ := hM.setLIntegral_expNeg_eq hC hg
+    _ = _ := lintegral_congr_ae (ae_restrict_of_ae (hN.mono fun ω h ↦ by dsimp only; rw [h]))
 
 /-- **The Laplace functional of a marking** of `N` at `g` is that of `N` at the exponent `m_g`. -/
 theorem IsMarking.laplaceFunctional_eq (hM : IsMarking P N M K) {g : X × Y → ℝ≥0∞}
