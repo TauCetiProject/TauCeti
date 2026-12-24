@@ -160,7 +160,7 @@ omit hchain in
 submodule are exactly those with exponent at least its length. -/
 @[simp] theorem _root_.Submodule.jacobson_pow_smul_eq_bot_iff_length_le
     {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
-    [IsSemisimpleRing (R ⧸ Ring.jacobson R)] (U : Submodule R M)
+    [IsSemilocalRing R] (U : Submodule R M)
     [Std.Total (α := Submodule R U) (· ≤ ·)] (n : ℕ) :
     (Ring.jacobson R) ^ n • U = ⊥ ↔ Module.length R U ≤ (n : ℕ∞) := by
   rw [← radicalPower_eq_bot_iff, radicalPower_eq_jacobson_pow_smul_top,

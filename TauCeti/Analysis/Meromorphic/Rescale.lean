@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Data.Matrix.Basic
+public import Mathlib.LinearAlgebra.Matrix.Defs
 import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.Analysis.Meromorphic.LaurentSeries
 public import TauCeti.Analysis.Meromorphic.Pullback
@@ -96,6 +98,13 @@ theorem laurentSeries_rescale (q : 𝕜ˣ) (φ : meromorphicGerms 𝕜 0) :
     taylorSeries_mul analyticAt_const hhq, taylorSeries_comp_mul_left hc]
   simp [-single_zero_mul_eq_smul, ← mul_assoc, single_mul_single]
 
+/-- Entrywise Laurent expansion at zero intertwines analytic and formal rescaling of matrices. -/
+theorem map_laurentSeries_map_rescale {m n : Type*}
+    (q : 𝕜ˣ) (M : Matrix m n (meromorphicGerms 𝕜 0)) :
+    (M.map (rescale q)).map (laurentSeries 0) =
+      (M.map (laurentSeries 0)).map (LaurentSeries.rescale q) :=
+  Matrix.map_comm M (laurentSeries_rescale q)
+
 /-- Rescaling preserves the meromorphic order, including for the zero germ. -/
 @[simp]
 theorem order_rescale (q : 𝕜ˣ) (φ : meromorphicGerms 𝕜 0) : order (rescale q φ) = order φ := by
@@ -114,5 +123,36 @@ theorem rescale_eq_self_iff_mem_range_algebraMap {q : 𝕜ˣ} (hq : ¬ IsOfFinOr
       rwa [AlgHom.commutes, _root_.LaurentSeries.algebraMap_apply])⟩
   · rintro ⟨c, rfl⟩
     exact (rescale q).commutes c
+
+/-- Rescaling preserves the principal part precisely when it fixes each exponent
+in the negative support. -/
+theorem order_rescale_sub_nonneg_iff (q : 𝕜ˣ) (F : meromorphicGerms 𝕜 0) :
+    0 ≤ order (rescale q F - F) ↔
+      ∀ n : ℤ, n < 0 → (laurentSeries 0 F).coeff n ≠ 0 → q ^ n = 1 := by
+  rw [← orderTop_laurentSeries, map_sub, laurentSeries_rescale, HahnSeries.le_orderTop_iff_forall]
+  refine forall_congr' fun n ↦ ?_
+  rw [HahnSeries.coeff_sub, LaurentSeries.coeff_rescale, ← sub_one_mul,
+    mul_eq_zero, sub_eq_zero, Units.val_eq_one]
+  simp only [WithTop.coe_lt_zero, Ne, imp_iff_or_not, not_not, or_comm]
+
+/-- At infinite order the additive difference detects every pole. -/
+theorem order_rescale_sub_nonneg_iff_of_not_isOfFinOrder {q : 𝕜ˣ} (hq : ¬ IsOfFinOrder q)
+    (F : meromorphicGerms 𝕜 0) : 0 ≤ order (rescale q F - F) ↔ 0 ≤ order F := by
+  rw [order_rescale_sub_nonneg_iff, ← orderTop_laurentSeries, HahnSeries.le_orderTop_iff_forall]
+  simp only [WithTop.coe_lt_zero]
+  exact ⟨fun h n hn ↦ by
+    by_contra hne
+    exact hq (isOfFinOrder_iff_zpow_eq_one.mpr ⟨n, hn.ne, h n hn hne⟩),
+    fun h n hn hne ↦ (hne (h n hn)).elim⟩
+
+/-- A rescaling eigenvector has zero Laurent coefficients outside its eigencharacter. -/
+theorem coeff_eq_zero_of_rescale_eq_smul {p : 𝕜ˣ} {g : meromorphicGerms 𝕜 0} {u : 𝕜} {k : ℤ}
+    (h : rescale p g = u • g) (hne : ↑(p ^ k) ≠ u) :
+    (laurentSeries (0 : 𝕜) g).coeff k = 0 := by
+  apply LaurentSeries.coeff_eq_zero_of_rescale_eq_smul (p := p) (u := u)
+  · rw [← laurentSeries_rescale, h]
+    ext n
+    rw [coeff_laurentSeries_smul, HahnSeries.coeff_smul, smul_eq_mul]
+  · exact hne
 
 end TauCeti.meromorphicGerms

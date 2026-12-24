@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.RationalSlices
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Fourier
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec.Uncurry
 
 /-!
 # The rational slices sum to the theta value, and slices of a moved vacuum
@@ -24,8 +25,13 @@ Superposing translates of the vacuum gives the slices of `ω(g) f` for every `f`
 
 * `TauCeti.IsotropicSplitting.hasSum_apply_slice_rationalVectors`:
   `θ(f) = ∑_{ξ ∈ E^p} θ₀(f[ξ])`.
+* `TauCeti.IsotropicSplitting.hasSum_apply_slice_adelicUncurry_map`: for a splitting along
+  `q × p`, the same expansion over the rational `q × p` matrices,
+  `θ(f) = ∑_{ξ ∈ M_{q×p}(E)} θ₀(f[ξ])`.
 * `TauCeti.IsotropicSplitting.IsAdapted.exists_ne_zero_slice_dataWeilRep_dataVacuum`: for `g`
   adapted to `t` and `θ ≠ 0` there is `c ≠ 0` with `(ω(g) vac)[x] = c |vac(t* x)|² vac₀`.
+* `TauCeti.IsotropicSplitting.IsAdapted.exists_ne_zero_zeroTerm_dataVacuum`: for `D` adapted to
+  `1` and `t`, and `θ ≠ 0`, the zero term of the vacuum is `c vac₀` with `c ≠ 0`.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.eq_slice_iff_hasSum`: the theta sum on a single vector
   with nonzero theta value characterizes the slices among families satisfying the mixed law.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.exists_eq_smul_slice`: for `θ ≠ 0`, every family with the
@@ -117,6 +123,26 @@ theorem IsAdapted.exists_ne_zero_slice_dataWeilRep_dataVacuum {g : adelicUnitary
     (by rw [slice_zero]; exact D.zeroTerm_ne_zero W μ hθ h₄ h₇ hθ₀ h_ne) hc, hc⟩
 
 include hθ h₄ h₇ hθ₀ in
+/-- **The zero term of the vacuum.** Let `D` be adapted to `1` and some `t`, as a base-adapted
+splitting is (with `t = 1`), and `θ ≠ 0`. There is `c ≠ 0` with `ev_D(vac) = c vac₀`, for the
+zero term `ev_D` of `D`: this is the slice at `0` of
+`IsAdapted.exists_ne_zero_slice_dataWeilRep_dataVacuum`. Here `E` contains
+primitive fourth and seventh roots of unity, `θ` is invariant under the rational vectors of `V`,
+`θ₀` is a theta functional of `V₀` for a right-invariant probability measure on the core
+quotient, and the zero term is taken against a right-invariant probability measure `μ` on
+`𝔸^p / E^p`. -/
+theorem IsAdapted.exists_ne_zero_zeroTerm_dataVacuum
+    {t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]} (hg : D.IsAdapted 1 t) (h_ne : θ ≠ 0) :
+    ∃ c ≠ (0 : ℂ), D.zeroTerm W μ θ θ₀ (W.dataVacuum s) = c • W.dataVacuum s₀ := by
+  obtain ⟨c, hc, h⟩ :=
+    IsAdapted.exists_ne_zero_slice_dataWeilRep_dataVacuum D W μ hθ h₄ h₇ hθ₀ hg h_ne
+  refine ⟨c, hc, ?_⟩
+  have h0 := h 0
+  rwa [map_one, one_apply_eq_self, slice_zero, map_zero,
+    (W.isVacuum_adelicVacuum (1 : p → ℤˣ)).apply_zero, norm_one, Complex.ofReal_one, one_pow,
+    mul_one] at h0
+
+include hθ h₄ h₇ hθ₀ in
 /-- **The slices of a moved vector.** Let `g` be adapted to `t`, `θ ≠ 0`, and write
 `g y = x⁻¹(l a_y + ι x₀ w_y + k b_y)` in the coordinates `lCoordVec`, `ιCoordVec` and
 `kCoordVec` of the splitting. There is `c ≠ 0` with
@@ -175,6 +201,43 @@ theorem IsMixedLaw.eq_slice_iff_hasSum
   simp only [Pi.smul_apply, _root_.smul_apply, map_smul] at h
   have hc : c = 1 := mul_right_cancel₀ hf ((hs.const_smul c).unique h |>.trans (one_mul _).symm)
   rw [hc, one_smul]
+
+end IsotropicSplitting
+
+/-! ### The theta expansion along matrices -/
+
+namespace IsotropicSplitting
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p q : Type*} [Fintype n]
+  [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p] [Fintype q]
+  [DecidableEq q] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s}
+  {V₀ : FramedHermitianSpace E s₀} (D : IsotropicSplitting V.gram V₀.gram (q × p))
+  {Φ : CMType E} (W : WeilData Φ)
+  (μ : Measure (((q × p → InfiniteAdeleRing E) × (q × p → 𝔸ᶠ[E])) ⧸
+    (FramedHermitianSpace.standard E (q × p)).rationalVectors.range))
+  [IsProbabilityMeasure μ] [μ.IsAddRightInvariant]
+  {θ : W.spaceOfData s →L[ℂ] ℂ} {θ₀ : W.spaceOfData s₀ →L[ℂ] ℂ}
+  (hθ : IsLatticeInvariant V.rationalVectors θ)
+  {ν₀ : Measure (((n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) ⧸ V₀.rationalVectors.range)}
+  [IsProbabilityMeasure ν₀] [ν₀.IsAddRightInvariant] {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+  (h₇ : IsPrimitiveRoot ζ₇ 7) (hθ₀ : IsThetaFunctional V₀.rationalVectors ν₀ θ₀)
+
+include hθ h₄ h₇ hθ₀ in
+/-- **The theta expansion along rational matrices**: for a splitting along `q × p`,
+`θ(f) = ∑_{ξ ∈ M_{q×p}(E)} θ₀(f[ξ])`, the slice at `ξ` being taken at the adelic vector of `ξ`.
+Here `E` contains primitive fourth and seventh roots of unity, `θ` is invariant under the rational
+vectors of `V`, `θ₀` is a theta functional of `V₀` for a right-invariant probability measure on the
+core quotient, and the slices are taken against a right-invariant probability measure `μ` on
+`𝔸^{q × p} / E^{q × p}`. -/
+theorem hasSum_apply_slice_adelicUncurry_map (f : W.spaceOfData s) :
+    HasSum (fun ξ : Matrix q p E ↦ θ₀ (D.slice W μ θ θ₀
+      (adelicUncurry E q p (ξ.map (algebraMap E _), ξ.map (algebraMap E _))) f)) (θ f) := by
+  -- Reindex the expansion over `q × p → E` by the bijection `ξ ↦ vec ξᵀ`.
+  have h := (Equiv.ofBijective _
+    (vec_bijective.comp (transposeAddEquiv q p E).bijective)).hasSum_iff.2
+      (D.hasSum_apply_slice_rationalVectors W μ hθ h₄ h₇ hθ₀ f)
+  simpa only [Function.comp_def, Equiv.ofBijective_apply, transposeAddEquiv_apply,
+    adelicUncurry_map, FramedHermitianSpace.rationalVectors_standard] using h
 
 end IsotropicSplitting
 

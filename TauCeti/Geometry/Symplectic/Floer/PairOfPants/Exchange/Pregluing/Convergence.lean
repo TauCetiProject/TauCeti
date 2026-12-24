@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Translate
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Convergence
-import TauCeti.Analysis.Calculus.ContDiff.TendstoAt
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
+import TauCeti.Geometry.Symplectic.Floer.Pregluing.Convergence.BandChart
 
 /-!
 # Orthonormal jets near a broken member of the input-exchange family
@@ -51,10 +51,12 @@ The proof splits `S` into the truncation `S₂` and the parts of the three ends 
   the recentred output end. There the conformal factor `r √ρ` of the cylindrical metric read in the
   translated band chart of `ψ` lies between `π` and `13π`, so the `Lᵖ(S)` norm of an orthonormal
   jet is at most `13π (13π + 2)` times the `Lᵖ` norm on the strip of the jet read in `ψ`
-  (`TauCeti.Floer.eLpNorm_indicator_orthonormalJet_le_positiveEndChart_inf_add`). In `ψ` the
+  (`TauCeti.ConformalBandChart.eLpNorm_indicator_orthonormalJet_le`). In `ψ` the
   pre-glued map is the pre-glued cylinder `TauCeti.Floer.preglue x (u ∘ ψ) v R_k` translated by
   `R_k`, and the jets of the differences tend to zero in `Lᵖ` of the strip as on a glued end of the
-  pair of pants (`TauCeti.Floer.tendsto_eLpNorm_indicator_jet_sub_preglue`).
+  pair of pants (`TauCeti.Floer.tendsto_eLpNorm_indicator_jet_sub_preglue`). The two steps are
+  combined for any conformal band chart in `TauCeti.ConformalBandChart.`
+  `tendsto_eLpNorm_indicator_orthonormalJet_sub_of_comp_chart_eq_preglue`.
 
 The exponential bounds are assumed here; for Floer solutions they are the decay estimates of
 half-cylinders of small energy near a nondegenerate orbit. The target is a normed space `V`.
@@ -64,8 +66,6 @@ half-cylinders of small energy near a nondegenerate orbit. The target is a norme
 * `TauCeti.Floer.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueAffineEnd`: the
   orthonormal jets of `w_k - w_{R_k}` at the recentred output end eventually lie in
   `Lᵖ(S, ρ ds dt)`, and their norms tend to zero.
-* `TauCeti.Floer.eLpNorm_indicator_orthonormalJet_le_positiveEndChart_inf_add`: `Lᵖ` norms of
-  orthonormal jets far out on the recentred output end, from the strip.
 
 ## References
 
@@ -104,39 +104,6 @@ private theorem one_lt_fst_positiveEndCoord_inf_sub {c : ℝ} (hc : |c| ≤ 1) {
     (ζ := endBandCoord inf z) (by rw [endBandCoord_apply]; linarith)
   rw [positiveEndChart_endBandCoord inf hz0] at h
   rwa [h, add_sub_cancel_right, fst_positiveEndCoord_positiveEndChart]
-
-/-! ### `Lᵖ` norms on the recentred output end -/
-
-/-- **`Lᵖ` norms on the recentred output end, from the strip.** For `0 ≤ c ≤ 1`, far out on the
-output end recentred at `c`, beyond the height `T ≥ 0` of the chart `ψ(ζ) = φ'_∞(ζ) + (c, 0)`, the
-`Lᵖ(S, ρ ds dt)` norm of the orthonormal jet of `f` is at most `13π (13π + 2)` times the `Lᵖ` norm
-on the strip of the jet of `f ∘ ψ` beyond the same height, for `1 ≤ p < ∞`. -/
-theorem eLpNorm_indicator_orthonormalJet_le_positiveEndChart_inf_add {c : ℝ} (hc₀ : 0 ≤ c)
-    (hc₁ : c ≤ 1) {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) {T : ℝ} (hT : 0 ≤ T) {f : ℝ × ℝ → V}
-    (hfm : AEStronglyMeasurable (orthonormalJet cylindricalWeight f)
-      (areaMeasure thricePuncturedSphereReal cylindricalWeight))
-    (hf : ∀ ζ : ℝ × ℝ, T < ζ.1 → DifferentiableAt ℝ f (positiveEndChart inf ζ + (c, 0))) :
-    eLpNorm ({z | T < (positiveEndCoord inf (z - (c, 0))).1}.indicator
-        (orthonormalJet cylindricalWeight f)) p
-        (areaMeasure thricePuncturedSphereReal cylindricalWeight) ≤
-      ENNReal.ofReal (13 * π * (13 * π + 2)) *
-        eLpNorm ({ζ : ℝ × ℝ | T < ζ.1}.indicator
-          (jet fun ζ ↦ f (positiveEndChart inf ζ + (c, 0)))) p stripMeasure := by
-  have hc : |c| ≤ 1 := (abs_of_nonneg hc₀).trans_le hc₁
-  have hΦ := positiveEndBandChart_translate_chart inf (c, 0)
-  have h := ((positiveEndBandChart inf).translate (c, 0)).eLpNorm_indicator_orthonormalJet_le
-    isWeight_cylindricalWeight hp (E := {z | T < (positiveEndCoord inf (z - (c, 0))).1})
-    (measurableSet_lt measurable_const
-      ((measurable_positiveEndCoord inf).comp (measurable_id.sub_const _)).fst)
-    (fun ζ ↦ by simp only [hΦ, mem_ofPred_eq, add_sub_cancel_right,
-      fst_positiveEndCoord_positiveEndChart])
-    (fun ζ hζ ↦ ⟨(by linarith [two_le_pi] : (1 : ℝ) ≤ π).trans
-        (pi_le_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight hc
-          (hT.trans (le_of_lt hζ))),
-      positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight_le_thirteen_mul_pi hc₀ hc₁
-        (hT.trans (le_of_lt hζ))⟩)
-    hfm (fun ζ hζ ↦ by rw [hΦ]; exact hf ζ hζ)
-  rwa [hΦ] at h
 
 /-! ### The orthonormal jets near a broken member -/
 
@@ -178,52 +145,32 @@ private theorem tendsto_eLpNorm_indicator_orthonormalJet_sub_preglueAffineEnd_in
     Tendsto (fun k ↦ eLpNorm ({z | 1 < (positiveEndCoord inf (z - (c, 0))).1}.indicator
       (orthonormalJet cylindricalWeight (w k - preglueAffineEnd c 1 inf x u v (R k)))) p
       (areaMeasure thricePuncturedSphereReal cylindricalWeight)) l (𝓝 0) := by
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hc : |c| ≤ 1 := (abs_of_nonneg hc₀).trans_le hc₁
-  set ψ : ℝ × ℝ → ℝ × ℝ := fun ζ ↦ positiveEndChart inf ζ + (c, 0)
-  have hψd : ContDiff ℝ 1 ψ := (contDiff_positiveEndChart inf 1).add contDiff_const
-  have hψS (ζ : ℝ × ℝ) (hζ : 0 < ζ.1) : ψ ζ ∈ thricePuncturedSphereReal :=
-    positiveEndChart_inf_add_mem_thricePuncturedSphereReal hc hζ
-  have hdS {f : ℝ × ℝ → V} (hf : ContDiffOn ℝ 1 f thricePuncturedSphereReal) (ζ : ℝ × ℝ)
-      (hζ : 1 < ζ.1) : DifferentiableAt ℝ f (ψ ζ) :=
-    (hf.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
-      (hψS ζ (one_pos.trans hζ)))).differentiableAt one_ne_zero
-  have hdψ {f : ℝ × ℝ → V} (hf : ContDiffOn ℝ 1 f thricePuncturedSphereReal) (ζ : ℝ × ℝ)
-      (hζ : 1 < ζ.1) : DifferentiableAt ℝ (f ∘ ψ) ζ :=
-    (hdS hf ζ hζ).comp ζ (hψd.differentiable one_ne_zero ζ)
-  -- Read in `ψ`, the pre-glued map is the pre-glued cylinder translated by `R_k`.
-  have he : ∀ᶠ k in l, (w k - preglueAffineEnd c 1 inf x u v (R k)) ∘ ψ =
-      (w k ∘ ψ) - fun ζ ↦ preglue x (u ∘ ψ) v (R k) (ζ - (R k, 0)) :=
-    (hR.eventually (eventually_ge_atTop 1)).mono fun k hk ↦ by
-      have h := preglueAffineEnd_comp_realChart_add_mul_comp_positiveEndChart (c := (c : ℂ))
-        (q := inf) (u := u) one_ne_zero hxp hvp hk
-      rw [show TauCeti.Complex.realChart (fun w ↦ (c : ℂ) + 1 * w) ∘ positiveEndChart inf = ψ from
-        funext fun ζ ↦ TauCeti.Complex.realChart_ofReal_add_one_mul c _] at h
-      rw [← h, Pi.sub_comp]
-  have hfψ : ∀ᶠ k in l, AEStronglyMeasurable ({ζ : ℝ × ℝ | 1 < ζ.1}.indicator
-      (jet ((w k - preglueAffineEnd c 1 inf x u v (R k)) ∘ ψ))) stripMeasure :=
-    hfc.mono fun k hk ↦ aestronglyMeasurable_indicator_jet
-      (isOpen_lt continuous_const continuous_fst)
-      (hk.comp hψd.contDiffOn fun ζ hζ ↦ hψS ζ (one_pos.trans hζ))
-  have hlim := tendsto_eLpNorm_indicator_jet_sub_preglue p hp₀ hκ zero_le_one hR
-    (hx.differentiable one_ne_zero) (fun ζ hζ ↦ hdψ hu ζ hζ) (hv.differentiable one_ne_zero)
-    (fun k ζ hζ ↦ hdψ (hw k) ζ hζ) (hfψ.congr (he.mono fun k hk ↦ by rw [hk]))
-    (fun T ε hε ↦ eventually_forall_norm_comp_sub_add_norm_fderiv_comp_sub_le
-      isOpen_thricePuncturedSphereReal (fun k ↦ (hw k).differentiableOn one_ne_zero)
-      (hu.differentiableOn one_ne_zero) hψd hwu hdwu (isCompact_Icc.prod isCompact_Icc)
-      (fun ζ hζ ↦ hψS ζ (one_pos.trans_le hζ.1.1)) hε)
-    hwv hdwv hux hvx hvxp hwx hwxp
-  have hlim' : Tendsto (fun k ↦ eLpNorm ({ζ : ℝ × ℝ | 1 < ζ.1}.indicator
-      (jet ((w k - preglueAffineEnd c 1 inf x u v (R k)) ∘ ψ))) p stripMeasure) l (𝓝 0) :=
-    hlim.congr' (he.mono fun k hk ↦
-      congrArg (fun G ↦ eLpNorm ({ζ : ℝ × ℝ | 1 < ζ.1}.indicator (jet G)) p stripMeasure) hk.symm)
-  have hM := ENNReal.Tendsto.const_mul hlim'
-    (Or.inr (ENNReal.ofReal_ne_top (r := 13 * π * (13 * π + 2))))
-  rw [mul_zero] at hM
-  refine tendsto_nhds_bot_mono hM ?_
-  filter_upwards [hfc] with k hk
-  exact eLpNorm_indicator_orthonormalJet_le_positiveEndChart_inf_add hc₀ hc₁ hp zero_le_one
-    (ConformalSobolev.aestronglyMeasurable_orthonormalJet isWeight_cylindricalWeight hk) (hdS hk)
+  set Φ := (positiveEndBandChart inf).translate (c, 0)
+  have hΦ : Φ.chart = fun ζ ↦ positiveEndChart inf ζ + (c, 0) :=
+    positiveEndBandChart_translate_chart inf (c, 0)
+  -- Read in the translated band chart, the pre-glued map is the translated pre-glued cylinder,
+  -- and the conformal factor lies between `π` and `13π`.
+  refine ConformalBandChart.tendsto_eLpNorm_indicator_orthonormalJet_sub_of_comp_chart_eq_preglue
+    Φ isWeight_cylindricalWeight hp (measurableSet_lt measurable_const
+      ((measurable_positiveEndCoord inf).comp (measurable_id.sub_const _)).fst) zero_le_one
+    (fun ζ ↦ by simp only [hΦ, mem_ofPred_eq, add_sub_cancel_right,
+      fst_positiveEndCoord_positiveEndChart])
+    (fun ζ (hζ : 1 ≤ ζ.1) ↦ hΦ ▸ positiveEndChart_inf_add_mem_thricePuncturedSphereReal hc
+      (one_pos.trans_le hζ))
+    (fun ζ hζ ↦ ⟨(by linarith [two_le_pi] : (1 : ℝ) ≤ π).trans
+        (pi_le_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight hc
+          (zero_le_one.trans hζ.le)),
+      positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight_le_thirteen_mul_pi hc₀ hc₁
+        (zero_le_one.trans hζ.le)⟩)
+    hκ hR (hx.differentiable one_ne_zero) hu (hv.differentiable one_ne_zero) hw hfc ?_
+    hwu hdwu (by rw [hΦ]; exact hwv) (by rw [hΦ]; exact hdwv) (by rw [hΦ]; exact hux) hvx hvxp
+    (by rw [hΦ]; exact hwx) (by rw [hΦ]; exact hwxp)
+  refine (hR.eventually (eventually_ge_atTop 1)).mono fun k hk ↦ ?_
+  have h := preglueAffineEnd_comp_realChart_add_mul_comp_positiveEndChart (c := (c : ℂ))
+    (q := inf) (u := u) one_ne_zero hxp hvp hk
+  rwa [show TauCeti.Complex.realChart (fun w ↦ (c : ℂ) + 1 * w) ∘ positiveEndChart inf = Φ.chart
+    from hΦ ▸ funext fun ζ ↦ TauCeti.Complex.realChart_ofReal_add_one_mul c _] at h
 
 /-- **Near a broken member of the input-exchange family, the orthonormal jets of `w_k - w_{R_k}`
 tend to zero in `Lᵖ(S, ρ ds dt)`.** Let `0 ≤ c ≤ 1` and read the output end recentred at `c` in the

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Matrix
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.Calculus.FDeriv.Add
 public import Mathlib.LinearAlgebra.Matrix.Trace
@@ -41,7 +42,8 @@ differentiability of a rectangular matrix field `M : E → Matrix κ ι 𝕜` al
 differentiability of the induced continuous-linear-map family `x ↦ (M x).mulVecCLM`
 (`Matrix.differentiableWithinAt_mulVecCLM`, `Matrix.differentiableAt_mulVecCLM`,
 `Matrix.differentiableOn_mulVecCLM`, `Matrix.differentiable_mulVecCLM`), and hence of the
-matrix-vector product with a differentiable vector field (`Matrix.differentiableAt_mulVec`),
+matrix-vector product with a differentiable vector field
+(`Matrix.differentiableWithinAt_mulVec`, `Matrix.differentiableAt_mulVec`),
 whose derivative in any direction obeys the product rule (`Matrix.fderiv_mulVec_apply`).
 Differentiability of a matrix-valued function of two variables at a point gives
 differentiability of its entries in each variable separately
@@ -125,13 +127,24 @@ theorem differentiableAt_mulVecCLM {κ : Type*} [Finite κ]
     differentiableWithinAt_mulVecCLM fun i j ↦ (hM i j).differentiableWithinAt
 
 /-- If every entry of `M : E → Matrix κ ι 𝕜` and every component of `v : E → ι → 𝕜` is
+differentiable within `s` at `x`, then `y ↦ M y *ᵥ v y` is differentiable within `s` at `x`. -/
+theorem differentiableWithinAt_mulVec {κ : Type*} [Finite κ]
+    {M : E → Matrix κ ι 𝕜} {v : E → ι → 𝕜} {s : Set E} {x : E}
+    (hM : ∀ i j, DifferentiableWithinAt 𝕜 (fun y ↦ M y i j) s x)
+    (hv : DifferentiableWithinAt 𝕜 v s x) :
+    DifferentiableWithinAt 𝕜 (fun y ↦ M y *ᵥ v y) s x := by
+  cases nonempty_fintype κ
+  simpa only [mulVecCLM_apply] using (differentiableWithinAt_mulVecCLM hM).clm_apply hv
+
+/-- If every entry of `M : E → Matrix κ ι 𝕜` and every component of `v : E → ι → 𝕜` is
 differentiable at `x`, then `y ↦ M y *ᵥ v y` is differentiable at `x`. -/
 theorem differentiableAt_mulVec {κ : Type*} [Finite κ]
     {M : E → Matrix κ ι 𝕜} {v : E → ι → 𝕜} {x : E}
     (hM : ∀ i j, DifferentiableAt 𝕜 (fun y ↦ M y i j) x) (hv : DifferentiableAt 𝕜 v x) :
-    DifferentiableAt 𝕜 (fun y ↦ M y *ᵥ v y) x := by
-  cases nonempty_fintype κ
-  simpa only [mulVecCLM_apply] using (differentiableAt_mulVecCLM hM).clm_apply hv
+    DifferentiableAt 𝕜 (fun y ↦ M y *ᵥ v y) x :=
+  differentiableWithinAt_univ.mp <|
+    differentiableWithinAt_mulVec (fun i j ↦ (hM i j).differentiableWithinAt)
+      hv.differentiableWithinAt
 
 /-- **Directional product rule for `mulVec`.** If every entry of `M : E → Matrix κ ι 𝕜` and the
 vector field `v` are differentiable at `x`, then the derivative of `y ↦ M y *ᵥ v y` in the
@@ -455,6 +468,19 @@ theorem exists_eq_mulVec_add_of_forall_exists_fderiv_eq (hDo : IsOpen D) (hD : I
 
 end TauCeti
 
+/-- For a matrix-valued family differentiable at `s`, the entries of its Fréchet derivative
+applied to `v` are the corresponding entrywise derivatives applied to `v`. -/
+theorem DifferentiableAt.matrixOf_fderiv_apply {𝕜 E R : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul 𝕜 E]
+    [AddCommGroup R] [Module 𝕜 R] [TopologicalSpace R] [ContinuousAdd R] [ContinuousSMul 𝕜 R]
+    [T2Space R]
+    {ι κ : Type*} {P : E → Matrix ι κ R} {s : E} (hP : DifferentiableAt 𝕜 P s) (v : E) :
+    (Matrix.of fun i j ↦ fderiv 𝕜 (fun t ↦ P t i j) s v) = fderiv 𝕜 P s v := by
+  ext i j
+  let L := Matrix.entryContinuousLinearMap 𝕜 R i j
+  simpa [L, Function.comp_def] using
+    congrArg (fun T : E →L[𝕜] R ↦ T v) (L.fderiv_comp_left hP)
+
 /-- The product of two differentiable rectangular matrix families is differentiable. -/
 @[fun_prop]
 theorem DifferentiableAt.matrix_mul {𝕜 R E : Type*} [NontriviallyNormedField 𝕜]
@@ -479,3 +505,21 @@ theorem DifferentiableAt.matrix_mul {𝕜 R E : Type*} [NontriviallyNormedField 
   refine (Asymptotics.isLittleOTVS_pi (𝕜 := 𝕜)).mpr fun i ↦
     (Asymptotics.isLittleOTVS_pi (𝕜 := 𝕜)).mpr fun j ↦ ?_
   exact hasFDerivAt_iff_isLittleOTVS.mp (hcomp i j).hasFDerivAt
+
+/-- Each entry of a matrix product is differentiable on the common domain. -/
+theorem TauCeti.differentiableOn_matrix_mul_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E R : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedRing R] [NormedAlgebra 𝕜 R]
+    {s : Set E} {I J K : Type*} [Fintype J]
+    {M : E → Matrix I J R} {N : E → Matrix J K R}
+    (hM : ∀ i j, DifferentiableOn 𝕜 (fun z ↦ M z i j) s)
+    (hN : ∀ j k, DifferentiableOn 𝕜 (fun z ↦ N z j k) s) (i : I) (k : K) :
+    DifferentiableOn 𝕜 (fun z ↦ (M z * N z) i k) s := by
+  simp_rw [Matrix.mul_apply]
+  exact DifferentiableOn.fun_sum fun j _ ↦ (hM i j).mul (hN j k)
+
+/-- Precomposing matrix entries with nonzero scaling preserves differentiability off zero. -/
+theorem TauCeti.differentiableOn_matrix_apply_const_mul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {R : Type*} [NormedAddCommGroup R] [NormedSpace 𝕜 R] {I J : Type*} {M : 𝕜 → Matrix I J R}
+    (q : 𝕜ˣ) (hM : ∀ i j, DifferentiableOn 𝕜 (fun z ↦ M z i j) {0}ᶜ) (i : I) (j : J) :
+    DifferentiableOn 𝕜 (fun z ↦ M ((q : 𝕜) * z) i j) {0}ᶜ :=
+  (hM i j).comp (differentiableOn_id.const_mul _) (fun _ hz ↦ mul_ne_zero (Units.ne_zero q) hz)

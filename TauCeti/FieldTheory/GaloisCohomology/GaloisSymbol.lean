@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.FieldTheory.GaloisCohomology.Steinberg
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coefficients.TensorPower
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Unit
-public import TauCeti.RingTheory.MilnorK.Homogeneous
+public import TauCeti.RingTheory.MilnorK.Grading
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
 
 /-!
@@ -67,6 +67,9 @@ All cohomology here is Mathlib's continuous cohomology of `G_K`, on which the cu
 * `TauCeti.galoisSymbol_one`: in degree one the Galois symbol is the Kummer map.
 * `TauCeti.nsmul_galoisSymbol_eq_zero`, `TauCeti.galoisSymbolMod_mk`: the factorization through
   `K_hᴹ(K)/n`.
+* `TauCeti.galoisSymbol_degreeTwoEquiv_symm_symbol`,
+  `TauCeti.galoisSymbol_degreeTwoEquiv_symm_symbol_eq_explicitCup11`: on the Matsumoto presentation
+  of `K₂(K)`, `h_K {a, b} = (a) ⌣ (b)`, in canonical and in explicit continuous cohomology.
 
 ## References
 
@@ -172,7 +175,7 @@ open CategoryTheory in
 carried along the identification `μₙ ≅ μₙ^{⊗1}`. -/
 theorem kummerCupProduct_one (a : Fin 1 → Kˣ) :
     kummerCupProduct K n hn a =
-      ContinuousCohomology.coeffMap (oneIso (AbsoluteGaloisGroup K) (KummerCoeff K n)).hom 1
+      (continuousCohomologyFunctor _ _ 1).map (oneIso (AbsoluteGaloisGroup K) (KummerCoeff K n)).hom
         (kummerMapCanonical K n hn (a 0)).toAdd := by
   -- concatenation with the empty tensor is the identity of `μₙ^{⊗1}`
   have hunit : mulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) 0 1
@@ -196,7 +199,7 @@ theorem kummerCupProduct_one (a : Fin 1 → Kˣ) :
     (mulTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) 0 1)
     (oneIso (AbsoluteGaloisGroup K) (KummerCoeff K n)).hom (𝟙 _) hcompat 0 1
     (kummerCupProduct K n hn (Fin.init a)) (kummerMapCanonical K n hn (a 0)).toAdd
-  rw [ContinuousCohomology.coeffMap_id, id_apply] at hcup
+  rw [CategoryTheory.Functor.map_id, id_apply] at hcup
   rw [kummerCupProduct_succ]
   refine hcup.trans ?_
   rw [kummerCupProduct_zero]
@@ -234,7 +237,7 @@ theorem kummerCupProduct_two (a : Fin 2 → Kˣ) :
         (congrArg (fun t ↦ (snocTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) 1).bil t y)
           (oneIso_hom_apply x).symm)) 1 1
     (kummerMapCanonical K n hn (a 0)).toAdd (kummerMapCanonical K n hn (a 1)).toAdd
-  rw [ContinuousCohomology.coeffMap_id, ContinuousCohomology.coeffMap_id, id_apply,
+  rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, id_apply,
     id_apply] at hcup
   rw [hcup, kummerCupProduct_succ, kummerCupProduct_one]
   -- `Fin.init a 0` and `Fin.last 1` are `a 0` and `1` by definition
@@ -263,7 +266,7 @@ theorem galoisSymbol_symbol {h : ℕ} (a : Fin h → Kˣ) :
 identification `μₙ ≅ μₙ^{⊗1}`. -/
 theorem galoisSymbol_one (a : Fin 1 → Kˣ) :
     galoisSymbol hn 1 ⟨MilnorK.symbol (List.ofFn a), MilnorK.symbol_ofFn_mem_degree a⟩ =
-      ContinuousCohomology.coeffMap (oneIso (AbsoluteGaloisGroup K) (KummerCoeff K n)).hom 1
+      (continuousCohomologyFunctor _ _ 1).map (oneIso (AbsoluteGaloisGroup K) (KummerCoeff K n)).hom
         (kummerMapCanonical K n hn (a 0)).toAdd := by
   rw [galoisSymbol_symbol, kummerCupProduct_one]
 
@@ -274,8 +277,8 @@ theorem nsmul_galoisSymbol_eq_zero {h : ℕ} (hh : h ≠ 0) (x : MilnorK.degree 
   have hzero : n • galoisSymbol hn (h + 1) = 0 :=
     AddMonoidHom.toIntLinearMap_injective <| MilnorK.degree_linearMap_ext fun a ↦ by
       rw [AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_toIntLinearMap,
-        AddMonoidHom.nsmul_apply, galoisSymbol_symbol, nsmul_kummerCupProduct_eq_zero,
-        AddMonoidHom.zero_apply]
+        smul_apply, galoisSymbol_symbol, nsmul_kummerCupProduct_eq_zero,
+        zero_apply]
   exact DFunLike.congr_fun hzero x
 
 /-- **The Galois symbol on `K_hᴹ(K)/n`** in positive degree `h`: the factorization of
@@ -298,5 +301,35 @@ noncomputable def galoisSymbolMod {h : ℕ} (hh : h ≠ 0) :
 theorem galoisSymbolMod_mk {h : ℕ} (hh : h ≠ 0) (x : MilnorK.degree K h) :
     galoisSymbolMod hn hh (Submodule.Quotient.mk x) = galoisSymbol hn h x :=
   (rfl)
+
+/-! ### The Galois symbol on `K₂` -/
+
+/-- **The Galois symbol on `K₂` is the ordered cup product**: read on the Matsumoto presentation
+`SymbolGroup K` of `K₂(K)`, the degree-two Galois symbol sends `{a, b}` to `(a) ⌣ (b)`, the cup
+product of the Kummer classes along `μₙ × μₙ → μₙ^{⊗2}`, `(x, y) ↦ x ⊗ y`. -/
+@[simp]
+theorem galoisSymbol_degreeTwoEquiv_symm_symbol (a b : Kˣ) :
+    galoisSymbol hn 2 ((MilnorK.degreeTwoEquiv K).symm (SymbolGroup.symbol a b)) =
+      (tmulTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K n)).cup 1 1
+        (kummerMapCanonical K n hn a).toAdd (kummerMapCanonical K n hn b).toAdd := by
+  have h : (MilnorK.degreeTwoEquiv K).symm (SymbolGroup.symbol a b) =
+      ⟨MilnorK.symbol (List.ofFn ![a, b]), MilnorK.symbol_ofFn_mem_degree ![a, b]⟩ :=
+    Subtype.ext (by simp)
+  rw [h, galoisSymbol_symbol, kummerCupProduct_two]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+
+/-- **The Galois symbol on `K₂` by explicit cocycles**: the degree-two Galois symbol sends `{a, b}`
+to the class of the explicit cup product `(g, h) ↦ κ(a)(g) ⊗ g κ(b)(h)` of the Kummer classes of
+`a` and `b`, in this order. -/
+theorem galoisSymbol_degreeTwoEquiv_symm_symbol_eq_explicitCup11 (a b : Kˣ) :
+    galoisSymbol hn 2 ((MilnorK.degreeTwoEquiv K).symm (SymbolGroup.symbol a b)) =
+      explicitH2AddEquivContinuousCohomology (AbsoluteGaloisGroup K)
+        (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2)
+        (explicitCup11 (AbsoluteGaloisGroup K) (KummerCoeff K n) (KummerCoeff K n)
+          (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2)
+          (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n)) continuous_of_discreteTopology
+          smul_tmulPairing (kummerMap K n hn a).toAdd (kummerMap K n hn b).toAdd) := by
+  rw [galoisSymbol_degreeTwoEquiv_symm_symbol, explicitIso_kummerMap, explicitIso_kummerMap,
+    tmulTopPairing_def, explicitAddEquiv_cup11]
 
 end TauCeti

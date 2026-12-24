@@ -40,6 +40,7 @@ successor of `k < n` to the rotation of `k`, read through `Fin.castSucc`
   backward rotation and conversely.
 * `Fin.finRotate_rev_finRotate_rev`: negation modulo `n`, written as `i ↦ finRotate n i.rev`, is
   an involution.
+* `Fin.coe_finRotate_rev`: negation modulo `n` fixes `0` and sends `i ≠ 0` to `n - i`.
 * `Fin.finRotate_neg_finRotate`: negation modulo `n` reverses the rotation, `-(i + 1) + 1 = -i`.
 * `Fin.coe_finRotate_pow`: a power of the rotation `finRotate n` adds its exponent modulo `n`;
   `Fin.coe_finRotate_of_add_one_lt` is the step away from the last index, where no wrapping occurs.
@@ -70,6 +71,8 @@ successor of `k < n` to the rotation of `k`, read through `Fin.castSucc`
   cases.
 * `Fin.swap_zero_last_succ` and `Fin.swap_zero_last_castSucc`: the transposition of the endpoints
   `0` and `last n` of `Fin (n + 1)` against `Fin.succ`, `Fin.castSucc` and the rotation.
+The rotation of a tuple indexed by `Fin (n + 1)` moves its first entry to the end
+(`Fin.comp_finRotate_eq_snoc`).
 -/
 
 public section
@@ -125,6 +128,12 @@ theorem coe_finRotate_pow {n : ℕ} (k : ℕ) (c : Fin n) :
     rw [pow_succ', Equiv.Perm.mul_apply, finRotate_apply, val_add, ih, val_one',
       ← Nat.add_mod, ← add_assoc]
 
+/-- The `n`-th power of the cyclic permutation `finRotate n` is the identity. -/
+@[simp]
+theorem finRotate_pow_self (n : ℕ) : finRotate n ^ n = 1 :=
+  Equiv.ext fun c ↦ Fin.ext <| by
+    rw [coe_finRotate_pow, Nat.add_mod_right, Nat.mod_eq_of_lt c.isLt, Equiv.Perm.one_apply]
+
 /-- Iterating the cyclic rotation `finRotate n` `k` times adds `k` modulo `n`. -/
 theorem iterate_finRotate_apply {n : ℕ} (k : ℕ) (c : Fin n) :
     (finRotate n)^[k] c = ⟨(c + k) % n, Nat.mod_lt _ c.pos⟩ :=
@@ -177,6 +186,14 @@ theorem coe_finRotate_eq_ite {n : ℕ} (i : Fin n) :
   | succ m =>
     rw [coe_finRotate]
     simp [Fin.ext_iff]
+
+/-- The value of the negation `finRotate n i.rev` of `i` modulo `n`: it is `0` for `i = 0` and
+`n - i` otherwise. -/
+theorem coe_finRotate_rev {n : ℕ} (i : Fin n) :
+    (finRotate n i.rev : ℕ) = if (i : ℕ) = 0 then 0 else n - i := by
+  rw [coe_finRotate_eq_ite, val_rev]
+  have := i.isLt
+  split_ifs <;> omega
 
 /-- Transport along an equality of lengths commutes with cyclic rotation. -/
 theorem finCongr_finRotate {m n : ℕ} (i : Fin m) (h : m = n) :
@@ -259,6 +276,11 @@ theorem succAbove_adjacent_cases {n : ℕ} {p : Fin (n + 1)} {i : Fin n}
 theorem castSucc_finRotate_of_ne_last {n : ℕ} {i : Fin (n + 1)} (hi : i ≠ last n) :
     (finRotate (n + 1) i).castSucc = i.succ :=
   Fin.ext (by rw [val_succ, val_castSucc, coe_finRotate_of_ne_last hi])
+
+/-- Rotating a tuple moves its first entry to the end. -/
+theorem comp_finRotate_eq_snoc {α : Type*} {n : ℕ} (g : Fin (n + 1) → α) :
+    g ∘ finRotate (n + 1) = snoc (tail g) (g 0) :=
+  funext fun i ↦ by rw [Function.comp_apply, snoc_eq_cons_rotate, cons_self_tail]
 
 /-- The position within its block of the index `finProdFinEquiv (b, i)` is `i`. -/
 @[simp]

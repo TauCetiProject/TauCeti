@@ -11,8 +11,9 @@ public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import TauCeti.Topology.MetricSpace.Holder
--- Private: the derivative sum and scalar rules, the symmetry of second derivatives and the local
--- Lipschitz property of `C¹` maps are used only inside the proofs below.
+-- Private: the derivative sum and scalar rules, the symmetry of second derivatives, the norm of
+-- iterated gradients, the local Lipschitz property of `C¹` maps, the `PiLp` projection norm
+-- bounds and the `Lᵖ` postcomposition bounds are used only inside the proofs below.
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Complex.Inner
 import Mathlib.Analysis.Calculus.FDeriv.Add
@@ -21,6 +22,10 @@ import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
+import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # The gradient is an isometric conjugate-linear image of the Fréchet derivative
@@ -55,7 +60,8 @@ chain rule for the gradient of a real profile composed with a real function.
   wherever `‖v‖ ≥ C` has gradient `t a` at every `w` with `‖w‖ > C`.
 * `TauCeti.hasGradientAt_euclideanSpace_apply` and `TauCeti.gradient_euclideanSpace_apply`: on
   `EuclideanSpace 𝕜 ι`, the coordinate `y ↦ y i` has gradient `eᵢ`.
-* `TauCeti.gradient_const_smul`: `∇ (c • f) x = conj c • ∇ f x`.
+* `TauCeti.gradient_const_smul` and `TauCeti.gradient_const_mul`: `∇ (c • f) x = conj c • ∇ f x`
+  and `∇ (fun y ↦ c * f y) x = conj c • ∇ f x`.
 * `TauCeti.gradient_neg` and `TauCeti.gradient_sub`: the gradient of a negative and of a
   difference.
 * `TauCeti.gradient_fun_mul`: the Leibniz rule `∇ (f g) = conj f ∇ g + conj g ∇ f`.
@@ -82,15 +88,22 @@ chain rule for the gradient of a real profile composed with a real function.
   supported `C¹` function is in `Lᵖ(μ)` for every measure `μ` finite on compact sets;
   `ContDiffAt.continuousAt_fderiv_gradient` and
   `ContDiffAt.eventually_differentiableAt_gradient`: the Hessian of a function `C²` at `x` is
-  continuous at `x`, and its gradient is differentiable near `x`.
+  continuous at `x`, and its gradient is differentiable near `x`;
+  `ContDiff.continuous_fderiv_gradient`: the Hessian of a `C²` function is continuous.
 * `TauCeti.hasGradientAt_mul_norm_sq_add` and `TauCeti.gradient_mul_norm_sq_add`: over `ℝ`, the
   quadratic `y ↦ (a / 2) ‖y‖² + c` has gradient `a • y` at `y`.
+* `TauCeti.gradient_sq_div_two`: the gradient of the half square `x ↦ x ^ 2 / 2` on `ℝ` is the
+  identity.
 * `TauCeti.hasGradientAt_norm_sq_sub` and `TauCeti.gradient_norm_sq_sub`: over `ℝ`, the function
   `y ↦ ‖y - x₀‖ ^ 2` has gradient `2 • (x - x₀)` at `x`.
 * `HasDerivAt.comp_hasGradientAt`: over `ℝ`, the chain rule for the gradient of `f ∘ g`, namely
   `f' • g'` when `f` has derivative `f'` at `g x` and `g` has gradient `g'` at `x`.
 * `TauCeti.inner_fderiv_gradient`: over `ℝ`,
   `⟪fderiv ℝ (∇ f) x v, w⟫ = iteratedFDeriv ℝ 2 f x ![v, w]`.
+* `TauCeti.norm_fderiv_gradient`: over `ℝ`, `‖fderiv ℝ (∇ f) x‖ = ‖iteratedFDeriv ℝ 2 f x‖`.
+* `ContDiff.exists_norm_gradient_le_and_norm_fderiv_gradient_le`: over `ℝ`, a polynomial bound
+  on the second derivative of a `C²` function bounds its gradient and its Hessian polynomially,
+  with a common constant and exponent.
 * `TauCeti.fderiv_apply_neg_gradient`: over `ℝ`, `fderiv ℝ f x (-∇ f x) = -‖∇ f x‖ ^ 2`, with
   `TauCeti.fderiv_apply_neg_gradient_nonpos` and `TauCeti.mul_norm_neg_gradient_le_neg_fderiv`:
   `f` is nonincreasing along `-∇ f`, and decreases at a rate at least `c ‖-∇ f x‖` where
@@ -112,6 +125,17 @@ chain rule for the gradient of a real profile composed with a real function.
   the sum, over an orthonormal basis `(bᵢ)`, of `‖∇ (∂_{bᵢ} f) x - ∇ (∂_{bᵢ} f) y‖`.
 * `OrthonormalBasis.holderOnWith_iteratedFDeriv_two_of_dist_gradient_le`: if the gradients of the
   directional derivatives along an orthonormal basis are `α`-Hölder, so is `D²f`.
+* `ContinuousLinearMap.norm_gradient_comp_left_le` and
+  `ContinuousLinearMap.eLpNorm_gradient_comp_left_le`: composing a map `u` with
+  a continuous linear functional `L` gives `‖∇ (L ∘ u) x‖ ≤ ‖L‖ * ‖fderiv 𝕜 u x‖` when `u` is
+  differentiable at `x`, and `eLpNorm (∇ (L ∘ u)) p μ ≤ ‖L‖ₑ * eLpNorm (fderiv 𝕜 u) p μ` when
+  `u` is `μ`-a.e. differentiable.
+* `TauCeti.norm_gradient_piLp_apply_le_norm_fderiv` and
+  `TauCeti.eLpNorm_gradient_piLp_apply_le_eLpNorm_fderiv`: the coordinate specializations for a
+  `PiLp`-valued (in particular, `EuclideanSpace`-valued) map `u`, giving
+  `‖∇ (fun y => u y i) x‖ ≤ ‖fderiv 𝕜 u x‖` when `u` is differentiable at `x` and
+  `eLpNorm (∇ (fun y => u y i)) p μ ≤ eLpNorm (fderiv 𝕜 u) p μ` when `u` is `μ`-a.e.
+  differentiable.
 -/
 
 public section
@@ -215,6 +239,13 @@ theorem gradient_const_smul (c : 𝕜) :
   apply (toDual 𝕜 F).injective
   simp only [toDual_gradient, map_smulₛₗ, RingHomCompTriple.comp_apply, RingHom.id_apply,
     fderiv_const_smul_field, Pi.smul_apply]
+
+/-- The gradient of `y ↦ c * f y` is `conj c • ∇ f x`. Over `ℝ` the conjugation is the
+identity. No differentiability hypothesis is needed. -/
+@[simp]
+theorem gradient_const_mul (c : 𝕜) (f : F → 𝕜) (x : F) :
+    ∇ (fun y ↦ c * f y) x = conj c • ∇ f x :=
+  gradient_const_smul (f := f) (x := x) c
 
 /-- The gradient of the negative of a function is the negative of its gradient. -/
 @[simp]
@@ -354,6 +385,12 @@ theorem _root_.ContDiffAt.continuousAt_fderiv_gradient {E : Type*} [NormedAddCom
     (hf : ContDiffAt ℝ n f x) (hn : 2 ≤ n) : ContinuousAt (fderiv ℝ (∇ f)) x :=
   (hf.gradient_right (m := 1) hn).continuousAt_fderiv one_ne_zero
 
+/-- Over `ℝ`, the Hessian `fderiv ℝ (∇ f)` of a `Cⁿ` function with `2 ≤ n` is continuous. -/
+theorem _root_.ContDiff.continuous_fderiv_gradient {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] {n : WithTop ℕ∞} {f : E → ℝ} (hf : ContDiff ℝ n f)
+    (hn : 2 ≤ n) : Continuous (fderiv ℝ (∇ f)) :=
+  (hf.gradient_right (m := 1) hn).continuous_fderiv one_ne_zero
+
 /-- Over `ℝ`, the gradient of a function that is `C²` at `x` is differentiable near `x`. -/
 theorem _root_.ContDiffAt.eventually_differentiableAt_gradient {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [CompleteSpace E] {n : WithTop ℕ∞} {f : E → ℝ} {x : E}
@@ -378,6 +415,16 @@ theorem hasGradientAt_mul_norm_sq_add {E : Type*} [NormedAddCommGroup E] [InnerP
 theorem gradient_mul_norm_sq_add {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [CompleteSpace E] (a c : ℝ) (y : E) : ∇ (fun y : E => a / 2 * ‖y‖ ^ 2 + c) y = a • y :=
   (hasGradientAt_mul_norm_sq_add a c y).gradient
+
+/-- The gradient of the half square `x ↦ x ^ 2 / 2` on `ℝ` is the identity. -/
+@[simp]
+theorem gradient_sq_div_two : ∇ (fun x : ℝ ↦ x ^ 2 / 2) = id := by
+  funext y
+  have hf : (fun x : ℝ ↦ x ^ 2 / 2) = fun x : ℝ ↦ 1 / 2 * ‖x‖ ^ 2 + 0 := by
+    funext x
+    rw [Real.norm_eq_abs, sq_abs]
+    ring
+  rw [hf, gradient_mul_norm_sq_add, one_smul, id]
 
 /-- **The Hessian is symmetric.** If a real function `f` is differentiable near `x` and its
 gradient has derivative `H` at `x`, then `H` is a symmetric operator:
@@ -545,6 +592,33 @@ theorem inner_fderiv_gradient {E : Type*} [NormedAddCommGroup E] [InnerProductSp
   rw [iteratedFDeriv_two_apply, ← toDual_comp_gradient, LinearIsometryEquiv.comp_fderiv]
   simpa using (toDual_apply_apply (𝕜 := ℝ)).symm
 
+/-- Over `ℝ`, the derivative of the gradient has the norm of the second Fréchet derivative:
+`‖fderiv ℝ (∇ f) x‖ = ‖iteratedFDeriv ℝ 2 f x‖`. No differentiability assumption is needed. -/
+theorem norm_fderiv_gradient {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [CompleteSpace E] (f : E → ℝ) (x : E) :
+    ‖fderiv ℝ (∇ f) x‖ = ‖iteratedFDeriv ℝ 2 f x‖ := by
+  simpa only [iteratedGradientChain_succ, iteratedGradientChain_zero] using
+    norm_iteratedGradientChain f 1 x
+
+/-- Over `ℝ`, if the second derivative of a `Cⁿ` function `f` with `2 ≤ n` satisfies
+`‖D²f(x)‖ ≤ C (1 + ‖x‖) ^ m`, then its gradient and its Hessian `fderiv ℝ (∇ f)` are bounded by
+`K (1 + ‖x‖) ^ k`, with a common constant `K` and exponent `k`. -/
+theorem _root_.ContDiff.exists_norm_gradient_le_and_norm_fderiv_gradient_le {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {n : WithTop ℕ∞}
+    {f : E → ℝ} (hf : ContDiff ℝ n f) (hn : 2 ≤ n) {C : ℝ} {m : ℕ}
+    (hC : ∀ x, ‖iteratedFDeriv ℝ 2 f x‖ ≤ C * (1 + ‖x‖) ^ m) :
+    ∃ (K : ℝ) (k : ℕ), (∀ x, ‖∇ f x‖ ≤ K * (1 + ‖x‖) ^ k) ∧
+      ∀ x, ‖fderiv ℝ (∇ f) x‖ ≤ K * (1 + ‖x‖) ^ k := by
+  have hd : Differentiable ℝ (fderiv ℝ f) :=
+    (hf.fderiv_right (m := 1) hn).differentiable one_ne_zero
+  have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
+  refine ⟨‖fderiv ℝ f 0‖ + C, m + 1, fun x ↦ ?_, fun x ↦ ?_⟩
+  · rw [norm_gradient_eq_norm_fderiv]
+    exact hd.norm_fderiv_le_mul_one_add_norm_pow_succ hC x
+  · rw [norm_fderiv_gradient]
+    exact (hC x).trans (mul_le_mul (le_add_of_nonneg_left (norm_nonneg _))
+      (pow_le_pow_right₀ (by simp) (by omega)) (by positivity) (by positivity))
+
 /-- For a C² real function, differentiating its gradient in a fixed direction gives the
 gradient of the derivative in that direction. -/
 theorem _root_.ContDiffAt.fderiv_gradient_apply {E : Type*} [NormedAddCommGroup E]
@@ -641,5 +715,70 @@ theorem norm_smul_gradient_add_smul_gradient_le {E : Type*} [NormedAddCommGroup 
         gcongr
         exacts [hζN x, hgradP x, (abs_nonneg _).trans (hφP x), hφP x, hgradN x]
     _ = 2 * N * P := by ring
+
+/-- Composing a map `u` differentiable at `x` with a continuous linear functional `L` bounds the
+norm of its gradient at `x` by `‖L‖ * ‖fderiv 𝕜 u x‖`. -/
+theorem _root_.ContinuousLinearMap.norm_gradient_comp_left_le {G : Type*}
+    [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] (L : G →L[𝕜] 𝕜) {u : F → G}
+    (hu : DifferentiableAt 𝕜 u x) :
+    ‖∇ (L ∘ u) x‖ ≤ ‖L‖ * ‖fderiv 𝕜 u x‖ := by
+  rw [norm_gradient_eq_norm_fderiv, L.fderiv_comp_left hu]
+  exact L.opNorm_comp_le _
+
+/-- The gradient of any coordinate `y ↦ u y i` of a `PiLp`-valued (in particular,
+`EuclideanSpace`-valued) map differentiable at `x` has norm at most `‖fderiv 𝕜 u x‖`. -/
+theorem norm_gradient_piLp_apply_le_norm_fderiv {ι : Type*} [Fintype ι] {q : ENNReal} [Fact (1 ≤ q)]
+    {u : F → PiLp q (fun _ : ι => 𝕜)} (hu : DifferentiableAt 𝕜 u x) (i : ι) :
+    ‖∇ (fun y => u y i) x‖ ≤ ‖fderiv 𝕜 u x‖ := by
+  let L : PiLp q (fun _ : ι => 𝕜) →L[𝕜] 𝕜 := PiLp.proj q (fun _ : ι => 𝕜) i
+  rw [show (fun y => u y i) = L ∘ u from funext fun y => (PiLp.proj_apply q _ i (u y)).symm]
+  calc ‖∇ (L ∘ u) x‖
+      ≤ ‖L‖ * ‖fderiv 𝕜 u x‖ := L.norm_gradient_comp_left_le hu
+    _ ≤ 1 * ‖fderiv 𝕜 u x‖ := by
+        gcongr
+        exact PiLp.norm_proj_le_one i
+    _ = ‖fderiv 𝕜 u x‖ := one_mul _
+
+/-- Composing a `μ`-a.e. differentiable map `u` with a continuous linear functional `L` bounds
+the `Lᵖ` seminorm of `∇ (L ∘ u)` by `‖L‖ₑ * eLpNorm (fderiv 𝕜 u) p μ`. -/
+theorem _root_.ContinuousLinearMap.eLpNorm_gradient_comp_left_le {G : Type*}
+    [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] [MeasurableSpace F] (L : G →L[𝕜] 𝕜)
+    {μ : MeasureTheory.Measure F} {u : F → G} (hu : ∀ᵐ x ∂μ, DifferentiableAt 𝕜 u x)
+    (p : ENNReal) :
+    MeasureTheory.eLpNorm (∇ (L ∘ u)) p μ ≤ ‖L‖ₑ * MeasureTheory.eLpNorm (fderiv 𝕜 u) p μ := by
+  let T : (F →L[𝕜] G) →L[𝕜] (F →L[𝕜] 𝕜) := L.postcomp F
+  have hgrad_ae : ∇ (L ∘ u) =ᵐ[μ] fun x => (toDual 𝕜 F).symm (T (fderiv 𝕜 u x)) :=
+    hu.mono fun x hx => by
+      dsimp only [T]
+      rw [gradient_eq_toDual_symm_comp_fderiv, Function.comp_apply, L.fderiv_comp_left hx,
+        ContinuousLinearMap.postcomp_apply]
+  calc MeasureTheory.eLpNorm (∇ (L ∘ u)) p μ
+      = MeasureTheory.eLpNorm (fun x => (toDual 𝕜 F).symm (T (fderiv 𝕜 u x))) p μ :=
+          MeasureTheory.eLpNorm_congr_ae hgrad_ae
+    _ = MeasureTheory.eLpNorm (fun x => T (fderiv 𝕜 u x)) p μ :=
+          (toDual 𝕜 F).symm.eLpNorm_comp _ p μ
+    _ ≤ ‖T‖ₑ * MeasureTheory.eLpNorm (fderiv 𝕜 u) p μ := T.eLpNorm_comp_le
+    _ ≤ ‖L‖ₑ * MeasureTheory.eLpNorm (fderiv 𝕜 u) p μ := by
+          gcongr
+          rw [← ofReal_norm, ← ofReal_norm]
+          exact ENNReal.ofReal_le_ofReal L.norm_postcomp_le
+
+/-- The `Lᵖ` seminorm of the gradient of any coordinate `y ↦ u y i` of a `μ`-a.e.
+differentiable `PiLp`-valued (in particular, `EuclideanSpace`-valued) map `u` is at most the
+`Lᵖ` seminorm of `fderiv 𝕜 u`. -/
+theorem eLpNorm_gradient_piLp_apply_le_eLpNorm_fderiv {ι : Type*} [Fintype ι] {q : ENNReal}
+    [Fact (1 ≤ q)] [MeasurableSpace F] {μ : MeasureTheory.Measure F}
+    {u : F → PiLp q (fun _ : ι => 𝕜)} (hu : ∀ᵐ x ∂μ, DifferentiableAt 𝕜 u x)
+    (p : ENNReal) (i : ι) :
+    MeasureTheory.eLpNorm (∇ (fun y => u y i)) p μ ≤ MeasureTheory.eLpNorm (fderiv 𝕜 u) p μ := by
+  let L : PiLp q (fun _ : ι => 𝕜) →L[𝕜] 𝕜 := PiLp.proj q (fun _ : ι => 𝕜) i
+  rw [show (fun y => u y i) = L ∘ u from funext fun y => (PiLp.proj_apply q _ i (u y)).symm]
+  calc MeasureTheory.eLpNorm (∇ (L ∘ u)) p μ
+      ≤ ‖L‖ₑ * MeasureTheory.eLpNorm (fderiv 𝕜 u) p μ :=
+          L.eLpNorm_gradient_comp_left_le hu p
+    _ ≤ 1 * MeasureTheory.eLpNorm (fderiv 𝕜 u) p μ := by
+        gcongr
+        exact PiLp.eNorm_proj_le_one i
+    _ = MeasureTheory.eLpNorm (fderiv 𝕜 u) p μ := one_mul _
 
 end TauCeti
