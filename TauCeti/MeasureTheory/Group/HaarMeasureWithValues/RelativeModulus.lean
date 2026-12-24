@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Module
-public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.CompactOpenSubgroup
+public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
+public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 
 /-!
 # The relative modulus of a closed subgroup
@@ -15,8 +16,8 @@ Let `G` be a locally profinite group with a compact open subgroup `U₀` whose p
 invertible in a commutative semiring `A`, and let `H` be a closed subgroup of `G`. The trace
 `U₀ ∩ H` is a compact open subgroup of `H` whose pro-order is invertible in `A`, so both groups
 have a character of right translation on their `A`-valued Haar measures. Write
-`δ_G(g) = μ(g U g⁻¹) / μ(U)` for the modular character of `G`, which is the inverse of the character
-of right translation. The **relative modulus** is the character
+`δ_G(g) = μ(g U₀ g⁻¹) / μ(U₀)` for the modular character of `G`, where `μ` is normalised on `U₀`;
+it is the inverse of the character of right translation. The **relative modulus** is the character
 
 `δ_H / δ_G : H →* Aˣ`
 
@@ -32,8 +33,8 @@ unimodular it is the modular character of `H`, and then
 ## Main results
 
 * `TauCeti.HaarMeasureWithValues.relativeModulus_eq`: it does not depend on `U₀`.
-* `TauCeti.HaarMeasureWithValues.relativeModulus_apply_of_mem`: it is trivial on every compact
-  open subgroup of `G` of invertible pro-order.
+* `TauCeti.HaarMeasureWithValues.relativeModulus_apply_of_mem`: it is trivial on `H ∩ U` for every
+  compact open subgroup `U` of `G` of invertible pro-order.
 * `TauCeti.HaarMeasureWithValues.coe_relativeModulus_apply_eq_relIndex`: the index formula when
   `G` is unimodular.
 * `TauCeti.HaarMeasureWithValues.isSmoothCharacter_relativeModulus`: it is a smooth character.
@@ -62,8 +63,8 @@ variable [IsTopologicalGroup G] [TotallyDisconnectedSpace G] [CommSemiring A]
 variable (A) in
 /-- The **relative modulus** `δ_H / δ_G` of a closed subgroup `H` of `G`, a character of `H` with
 values in the units of `A`: the character of right translation of `G`, restricted to `H`, divided
-by that of `H`. Here `δ_G(g) = μ(g U g⁻¹) / μ(U)`, the inverse of the character of right
-translation. -/
+by that of `H`. Here `δ_G(g) = μ(g U₀ g⁻¹) / μ(U₀)` for `μ` normalised on `U₀`, the inverse of the
+character of right translation. -/
 noncomputable def relativeModulus : H →* Aˣ :=
   (rightTranslationCharacter A hU₀ h).comp H.subtype *
     (rightTranslationCharacter A (OpenSubgroup.isCompact_comap_subtype hU₀ hH)

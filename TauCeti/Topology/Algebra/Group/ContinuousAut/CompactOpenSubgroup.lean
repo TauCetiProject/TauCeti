@@ -158,8 +158,7 @@ theorem conj_smul_compactOpenSubgroup_eq_self_of_mem {g : G} {U : CompactOpenSub
 
 /-- As a compact open set, the conjugate `g U g⁻¹` is the translate of `U` by `g` on the left and by
 `g⁻¹` on the right. -/
-theorem toCompactOpens_conj_smul_compactOpenSubgroup [ContinuousConstSMul G G]
-    [ContinuousConstSMul Gᵐᵒᵖ G] (g : G) (U : CompactOpenSubgroup G) :
+theorem toCompactOpens_conj_smul_compactOpenSubgroup (g : G) (U : CompactOpenSubgroup G) :
     (conj g • U).toOpenSubgroup.toCompactOpens (conj g • U).isCompact =
       MulOpposite.op g⁻¹ • g • U.toOpenSubgroup.toCompactOpens U.isCompact := by
   refine TopologicalSpace.CompactOpens.ext (Set.ext fun x ↦ ?_)

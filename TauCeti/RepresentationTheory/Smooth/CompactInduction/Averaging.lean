@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution
-public import TauCeti.RepresentationTheory.Smooth.CompactInduction
-import Mathlib.Topology.Separation.Connected
+public import TauCeti.RepresentationTheory.Smooth.Induction.Invariants
 
 /-!
 # Averaging vectors into a compact induction
 
 Let `H` be a closed subgroup of a totally disconnected topological group `G`, let `σ` be a smooth
-representation of `H` over a commutative ring `A`, and let `μ` be an `A`-valued Haar measure on `H`.
+representation of `H` over a commutative semiring `A`, and let `μ` be an `A`-valued Haar measure
+on `H`.
 A compact open subset `S` of `G` and a vector `v` of `σ` give the function
 
 `x ↦ ∫_H 1_S(h⁻¹ x) σ(h) v dμ(h)`,
@@ -22,18 +22,23 @@ which is a vector of `c-Ind_H^G σ`. This file records its dependence on `S`, on
 
 ## Main definitions
 
+* `Representation.averageIntegrand`: the function `h ↦ 1_S(h⁻¹ x) σ(h) v` on `H`.
 * `Representation.averageToCompactInduction`: the averaging map from `σ` to `c-Ind_H^G σ`, linear
   over `A`.
 
 ## Main results
 
-* `Representation.averageToCompactInduction_apply`: the value at `x` as an integral over `H`.
+* `Representation.averageToCompactInduction_apply`: the value at `x` is the integral of
+  `Representation.averageIntegrand`.
 * `Representation.averageToCompactInduction_apply_of_forall_apply_eq`: the value at `x` is a volume
   times `v` if the relevant elements of `H` fix `v`.
 * `Representation.compactInduction_apply_averageToCompactInduction`: the action of `G`.
-* `Representation.averageToCompactInduction_smul`: translating `S` by `h ∈ H` gives the character of
-  right translation of `H`.
+* `Representation.averageToCompactInduction_smul`: for the character `χ` of right translation of
+  `H`, `avg(h S, v) = χ(h)⁻¹ • avg(S, σ(h⁻¹) v)`.
 * `Representation.averageToCompactInduction_eq_sum`: additivity in `S`.
+* `Representation.averageToCompactInduction_mem_invariants` and
+  `Representation.invariantsCompactInductionEquiv_averageToCompactInduction`: the average over `g K`
+  is fixed by `K`, and its coordinates over the double cosets `H \ G / K`.
 * `Representation.compactInductionMap_averageToCompactInduction`: naturality in `σ`.
 
 ## References
@@ -51,54 +56,47 @@ open scoped Pointwise
 
 namespace Representation
 
-variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [TotallyDisconnectedSpace G] [AddCommGroup V] [Module A V] {H : Subgroup G}
+variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [T2Space G] [AddCommMonoid V] [Module A V] {H : Subgroup G}
   (σ : Representation A H V) [IsSmooth σ]
 
 variable (hH : IsClosed (H : Set G)) (μ : HaarMeasureWithValues A H)
 
-/-- The compact open set of the `h ∈ H` with `h⁻¹ x ∈ S`. -/
-private def transporter (S : CompactOpens G) (x : G) : CompactOpens H where
-  carrier := {h | (h : G)⁻¹ * x ∈ S}
-  isCompact' := by
-    convert hH.isClosedEmbedding_subtypeVal.isCompact_preimage
-      (S.isCompact.image (f := fun s ↦ x * s⁻¹) (by fun_prop)) using 1
-    ext h
-    simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_image, SetLike.mem_coe]
-    refine ⟨fun hs ↦ ⟨_, hs, by group⟩, ?_⟩
-    rintro ⟨s, hs, e⟩
-    rw [← e]
-    simpa using hs
-  isOpen' := S.isOpen.preimage (by fun_prop)
-
-private theorem isClopen_transporter (S : CompactOpens G) (x : G) :
-    IsClopen (transporter hH S x : Set H) :=
-  ⟨(transporter hH S x).isCompact.isClosed, (transporter hH S x).isOpen⟩
-
 open Classical in
 /-- The test function `h ↦ 1_S(h⁻¹ x) σ(h) v` on `H`, linear in `v`. -/
-private noncomputable def testFunction (S : CompactOpens G) (x : G) :
+noncomputable def averageIntegrand (S : CompactOpens G) (x : G) :
     V →ₗ[A] compactlySupported A H V where
-  toFun v := ⟨(σ.orbitLocallyConstant v).indicator (isClopen_transporter hH S x),
-    LocallyConstant.indicator_mem_compactlySupported _ _ (transporter hH S x).isCompact⟩
+  toFun v := ⟨(σ.orbitLocallyConstant v).indicator
+        (CompactOpens.subgroupTransporter hH S x).toClopens.isClopen,
+    LocallyConstant.indicator_mem_compactlySupported _ _
+        (CompactOpens.subgroupTransporter hH S x).isCompact⟩
   map_add' v w := LocallyConstant.compactlySupported.ext fun h ↦ by
-    by_cases hh : h ∈ (transporter hH S x : Set H) <;>
+    by_cases hh : h ∈ (CompactOpens.subgroupTransporter hH S x : Set H) <;>
       simp [hh]
   map_smul' a v := LocallyConstant.compactlySupported.ext fun h ↦ by
-    by_cases hh : h ∈ (transporter hH S x : Set H) <;>
+    by_cases hh : h ∈ (CompactOpens.subgroupTransporter hH S x : Set H) <;>
       simp [hh]
 
 open Classical in
-private theorem testFunction_apply (S : CompactOpens G) (x : G) (v : V) (h : H) :
-    (testFunction σ hH S x v : LocallyConstant H V) h =
+private theorem averageIntegrand_apply_ite (S : CompactOpens G) (x : G) (v : V) (h : H) :
+    (averageIntegrand σ hH S x v : LocallyConstant H V) h =
       if (h : G)⁻¹ * x ∈ S then σ h v else 0 :=
-  (LocallyConstant.indicator_apply_eq_if _ _ (isClopen_transporter hH S x)).trans <| by
+  (LocallyConstant.indicator_apply_eq_if _ _
+    (CompactOpens.subgroupTransporter hH S x).toClopens.isClopen).trans <| by
     rw [orbitLocallyConstant_apply]
-    rfl
+    exact if_congr (CompactOpens.mem_subgroupTransporter hH) rfl rfl
+
+open Classical in
+/-- The value of the test function at `h`. -/
+theorem averageIntegrand_apply (S : CompactOpens G) (x : G) (v : V) (h : H) :
+    (averageIntegrand σ hH S x v : LocallyConstant H V) h =
+      (S : Set G).indicator (fun _ ↦ σ h v) ((h : G)⁻¹ * x) := by
+  rw [averageIntegrand_apply_ite, Set.indicator_apply]
+  rfl
 
 /-- The integral `∫_H 1_S(h⁻¹ x) σ(h) v dμ(h)`. -/
 private noncomputable def averageFun (S : CompactOpens G) (v : V) (x : G) : V :=
-  μ.integral (testFunction σ hH S x v)
+  μ.integral (averageIntegrand σ hH S x v)
 
 private theorem averageFun_mul_left (S : CompactOpens G) (v : V) (h : H) (x : G) :
     averageFun σ hH μ S v (h * x) = σ h (averageFun σ hH μ S v x) := by
@@ -109,7 +107,7 @@ private theorem averageFun_mul_left (S : CompactOpens G) (v : V) (h : H) (x : G)
   refine LocallyConstant.compactlySupported.ext fun y ↦ ?_
   have e : ((h⁻¹ * y : H) : G)⁻¹ * x = (y : G)⁻¹ * (h * x) := by simp [mul_assoc]
   rw [compactlySupportedRep_apply_coe, LocallyConstant.compactlySupported.map_apply,
-    testFunction_apply, testFunction_apply, smul_eq_mul, e]
+    averageIntegrand_apply_ite, averageIntegrand_apply_ite, smul_eq_mul, e]
   split_ifs
   · rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
   · rw [map_zero]
@@ -120,15 +118,15 @@ private theorem averageFun_mul_right (S : CompactOpens G) (v : V) (x y : G) :
   rw [averageFun, averageFun]
   congr 1
   refine LocallyConstant.compactlySupported.ext fun h ↦ ?_
-  rw [testFunction_apply, testFunction_apply]
+  rw [averageIntegrand_apply_ite, averageIntegrand_apply_ite]
   simp only [CompactOpens.mem_smul_iff_inv_smul_mem, ← op_inv, inv_inv, op_smul_eq_mul, mul_assoc]
 
 private theorem averageFun_of_forall_notMem {S : CompactOpens G} {x : G}
     (hx : ∀ h : H, (h : G)⁻¹ * x ∉ S) (v : V) : averageFun σ hH μ S v x = 0 := by
   classical
-  have : testFunction σ hH S x v = 0 :=
+  have : averageIntegrand σ hH S x v = 0 :=
     LocallyConstant.compactlySupported.ext fun h ↦ by
-      rw [testFunction_apply, ite_eq_right (hx h)]
+      rw [averageIntegrand_apply_ite, ite_eq_right (hx h)]
       rfl
   rw [averageFun, this, map_zero]
 
@@ -139,7 +137,7 @@ private theorem averageFun_of_forall_apply_eq {S : CompactOpens G} {x : G} {v : 
   rw [← μ.integral_compactOpenIndicator, averageFun]
   congr 1
   refine LocallyConstant.compactlySupported.ext fun h ↦ ?_
-  rw [testFunction_apply]
+  rw [averageIntegrand_apply_ite]
   split_ifs with hh
   · rw [hv h ((hT h).2 hh)]
     exact (LocallyConstant.compactOpenIndicator_of_mem ((hT h).2 hh) v).symm
@@ -188,14 +186,10 @@ private theorem averageToCompactInduction_val (S : CompactOpens G) (v : V) (x : 
 
 /-- The value of the average at `x` is the integral over `H` of the test function
 `h ↦ 1_S(h⁻¹ x) σ(h) v`. -/
-theorem averageToCompactInduction_apply {S : CompactOpens G} {v : V} {x : G}
-    {f : compactlySupported A H V}
-    (hf : ∀ h : H, f.val h = (S : Set G).indicator (fun _ ↦ σ h v) ((h : G)⁻¹ * x)) :
-    (averageToCompactInduction σ hH μ S v).val.val x = μ.integral f := by
-  classical
-  refine congrArg μ.integral (LocallyConstant.compactlySupported.ext fun h ↦ ?_)
-  rw [testFunction_apply, hf, Set.indicator_apply]
-  rfl
+theorem averageToCompactInduction_apply (S : CompactOpens G) (v : V) (x : G) :
+    (averageToCompactInduction σ hH μ S v).val.val x =
+      μ.integral (averageIntegrand σ hH S x v) :=
+  (rfl)
 
 /-- The average over `S` vanishes at `x` if `x ∉ H S`. -/
 theorem averageToCompactInduction_apply_of_forall_notMem {S : CompactOpens G} {x : G}
@@ -233,20 +227,20 @@ theorem averageToCompactInduction_eq_sum {ι : Type*} [Fintype ι] {S : CompactO
   rw [← map_sum]
   congr 1
   refine LocallyConstant.compactlySupported.ext fun h ↦ ?_
-  have hsum' : (∑ i, testFunction σ hH (T i) x v : compactlySupported A H V).val h =
-      ∑ i, (testFunction σ hH (T i) x v).val h := by
+  have hsum' : (∑ i, averageIntegrand σ hH (T i) x v : compactlySupported A H V).val h =
+      ∑ i, (averageIntegrand σ hH (T i) x v).val h := by
     simp only [Submodule.coe_sum]
     exact map_sum (FunLike.evalLinearMap A (LocallyConstant H V) h) _ _
   refine Eq.trans ?_ hsum'.symm
-  simp only [testFunction_apply]
+  simp only [averageIntegrand_apply_ite]
   by_cases hx : (h : G)⁻¹ * x ∈ S
   · obtain ⟨i, hi, hu⟩ := hS _ hx
     rw [ite_eq_left hx, Finset.sum_eq_single i (fun j _ hj ↦ ite_eq_right fun hj' ↦ hj (hu j hj'))
       (by simp), ite_eq_left hi]
   · rw [ite_eq_right hx, Finset.sum_eq_zero fun i _ ↦ ite_eq_right fun hi ↦ hx (hT i _ hi)]
 
-/-- Translating the set on the left by `h ∈ H` scales the average by the character of right
-translation of `H`. -/
+/-- For the character `χ` of right translation of `H` and `h ∈ H`, the average of `v` over `h S` is
+`χ(h)⁻¹` times the average of `σ(h⁻¹) v` over `S`. -/
 theorem averageToCompactInduction_smul {U₁ : OpenSubgroup H} (hU₁ : IsCompact (U₁ : Set H))
     (h₁ : HasUnitProOrder A U₁) (S : CompactOpens G) (v : V) (h : H) :
     averageToCompactInduction σ hH μ ((h : G) • S) v =
@@ -257,13 +251,13 @@ theorem averageToCompactInduction_smul {U₁ : OpenSubgroup H} (hU₁ : IsCompac
   -- `averageFun` is the underlying function
   change averageFun σ hH μ ((h : G) • S) v x =
     ((rightTranslationCharacter A hU₁ h₁ h)⁻¹ : Aˣ) • averageFun σ hH μ S (σ h⁻¹ v) x
-  have key : testFunction σ hH ((h : G) • S) x v =
-      compactlySupportedRep A Hᵐᵒᵖ H V (op h⁻¹) (testFunction σ hH S x (σ h⁻¹ v)) := by
+  have key : averageIntegrand σ hH ((h : G) • S) x v =
+      compactlySupportedRep A Hᵐᵒᵖ H V (op h⁻¹) (averageIntegrand σ hH S x (σ h⁻¹ v)) := by
     refine LocallyConstant.compactlySupported.ext fun y ↦ ?_
-    rw [compactlySupportedRep_apply_coe, testFunction_apply]
+    rw [compactlySupportedRep_apply_coe, averageIntegrand_apply_ite]
     -- the action on a function is the translation of its argument
-    change _ = (testFunction σ hH S x (σ h⁻¹ v) : LocallyConstant H V) ((op h⁻¹)⁻¹ • y)
-    rw [testFunction_apply, ← op_inv, inv_inv, op_smul_eq_mul]
+    change _ = (averageIntegrand σ hH S x (σ h⁻¹ v) : LocallyConstant H V) ((op h⁻¹)⁻¹ • y)
+    rw [averageIntegrand_apply_ite, ← op_inv, inv_inv, op_smul_eq_mul]
     have e : ((y * h : H) : G)⁻¹ * x = (h : G)⁻¹ • ((y : G)⁻¹ * x) := by simp [mul_assoc]
     rw [e, ← CompactOpens.mem_smul_iff_inv_smul_mem]
     split_ifs
@@ -273,9 +267,37 @@ theorem averageToCompactInduction_smul {U₁ : OpenSubgroup H} (hU₁ : IsCompac
     rightTranslation_apply_eq_smul hU₁ h₁, toCompactOpensAddContent_smul,
     CompactOpensAddContent.integral_smul_measure, map_inv, Units.smul_def]
 
+/-- The average over `g K` is the sum of the averages over the translates of `g K'` by the
+representatives of `K / K'`. -/
+theorem averageToCompactInduction_smul_toCompactOpens_eq_sum {K K' : OpenSubgroup G}
+    (hK : IsCompact (K : Set G)) (hK' : IsCompact (K' : Set G)) (hKK' : K' ≤ K) (g : G) (v : V)
+    [Fintype (K ⧸ (K' : Subgroup G).subgroupOf K)] :
+    averageToCompactInduction σ hH μ (g • K.toCompactOpens hK) v =
+      ∑ i : K ⧸ (K' : Subgroup G).subgroupOf K,
+        averageToCompactInduction σ hH μ
+          (op ((i.out : K) : G)⁻¹ • g • K'.toCompactOpens hK') v := by
+  have hS (x : G) : x ∈ g • K.toCompactOpens hK ↔ g⁻¹ * x ∈ K := by
+    simp only [CompactOpens.mem_smul_iff_inv_smul_mem, smul_eq_mul,
+      OpenSubgroup.mem_toCompactOpens]
+  have hT (i : K ⧸ (K' : Subgroup G).subgroupOf K) (x : G) :
+      x ∈ op ((i.out : K) : G)⁻¹ • g • K'.toCompactOpens hK' ↔
+        g⁻¹ * x * ((i.out : K) : G) ∈ K' := by
+    simp only [CompactOpens.mem_smul_iff_inv_smul_mem, ← op_inv, inv_inv, op_smul_eq_mul,
+      smul_eq_mul, OpenSubgroup.mem_toCompactOpens, mul_assoc]
+  refine averageToCompactInduction_eq_sum σ hH _ (fun i x hx ↦ (hS x).2 ?_) (fun x hx ↦ ?_) v
+  · simpa using mul_mem (hKK' ((hT i x).1 hx)) (inv_mem (i.out : K).property)
+  · let z : K := ⟨g⁻¹ * x, (hS x).1 hx⟩
+    have hz (i : K ⧸ (K' : Subgroup G).subgroupOf K) :
+        x ∈ op ((i.out : K) : G)⁻¹ • g • K'.toCompactOpens hK' ↔
+          ((z⁻¹ : K) : K ⧸ (K' : Subgroup G).subgroupOf K) = i := by
+      conv_rhs => rw [← QuotientGroup.out_eq' i]
+      rw [hT, QuotientGroup.eq, inv_inv, Subgroup.mem_subgroupOf]
+      rfl
+    exact ⟨_, (hz _).2 rfl, fun j hj ↦ ((hz j).1 hj).symm⟩
+
 /-- **Naturality in `σ`.** The map on compact inductions given by an intertwining map `t` carries
 the average of `v` to the average of `t v`. -/
-theorem compactInductionMap_averageToCompactInduction {W : Type*} [AddCommGroup W] [Module A W]
+theorem compactInductionMap_averageToCompactInduction {W : Type*} [AddCommMonoid W] [Module A W]
     {τ : Representation A H W} [IsSmooth τ] (t : σ.IntertwiningMap τ) (S : CompactOpens G) (v : V) :
     compactInductionMap t (averageToCompactInduction σ hH μ S v) =
       averageToCompactInduction τ hH μ S (t v) := by
@@ -286,9 +308,62 @@ theorem compactInductionMap_averageToCompactInduction {W : Type*} [AddCommGroup 
   refine (CompactOpensAddContent.integral_comp_comm _ t.toLinearMap _).symm.trans ?_
   congr 1
   refine LocallyConstant.compactlySupported.ext fun h ↦ ?_
-  rw [LocallyConstant.compactlySupported.map_apply, testFunction_apply, testFunction_apply]
+  rw [LocallyConstant.compactlySupported.map_apply, averageIntegrand_apply_ite,
+    averageIntegrand_apply_ite]
   split_ifs
   · exact t.isIntertwining _ _ _ _
   · exact map_zero t
+
+section Coordinates
+
+variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [T2Space G] [AddCommGroup V] [Module A V] {H : Subgroup G}
+  (σ : Representation A H V) [IsSmooth σ] (hH : IsClosed (H : Set G))
+  (μ : HaarMeasureWithValues A H) {K : OpenSubgroup G} (hK : IsCompact (K : Set G))
+  {c : DoubleCoset.Quotient (H : Set G) (K : Subgroup G) → G}
+  (hc : ∀ q, DoubleCoset.mk H (K : Subgroup G) (c q) = q)
+
+/-- The average over `g K` is fixed by the compact open subgroup `K`. -/
+theorem averageToCompactInduction_mem_invariants {K : OpenSubgroup G} (hK : IsCompact (K : Set G))
+    (g : G) (v : V) :
+    averageToCompactInduction σ hH μ (g • K.toCompactOpens hK) v ∈
+      invariants (V := σ.compactInduction.toSubmodule)
+        (σ.compactInduction.toRepresentation.comp K.toSubgroup.subtype) := fun k ↦ by
+  -- unfold the restriction of the representation to `K`
+  change σ.compactInduction.toRepresentation (k : G) _ = _
+  rw [compactInduction_apply_averageToCompactInduction, smul_comm (op (k : G)⁻¹) g,
+    OpenSubgroup.op_smul_toCompactOpens hK (inv_mem k.property)]
+
+open Classical in
+/-- In the double coset coordinates, the average over `c q K` of a vector `w` fixed by
+`H ∩ c q K (c q)⁻¹` is `μ(H ∩ c q K (c q)⁻¹) w` at `q` and vanishes elsewhere. -/
+theorem invariantsCompactInductionEquiv_averageToCompactInduction
+    (q : DoubleCoset.Quotient (H : Set G) (K : Subgroup G))
+    (w : invariants (σ.comp ((mackeySubgroup (c q) (K : Subgroup G) H).subgroupOf H).subtype)) :
+    σ.invariantsCompactInductionEquiv K K.isOpen hK hc
+        ⟨_, averageToCompactInduction_mem_invariants σ hH μ hK (c q) (w : V)⟩ =
+      DFinsupp.single q
+        (μ (CompactOpens.subgroupTransporter hH (c q • K.toCompactOpens hK) (c q)) • w) := by
+  refine DFinsupp.ext fun q' ↦ Subtype.ext ?_
+  rw [coe_invariantsCompactInductionEquiv_apply]
+  -- the underlying function of the fixed vector is the average
+  change (averageToCompactInduction σ hH μ (c q • K.toCompactOpens hK) (w : V)).val.val (c q') = _
+  by_cases hq : q = q'
+  · subst hq
+    rw [DFinsupp.single_eq_same, averageToCompactInduction_apply_of_forall_apply_eq σ hH _
+      (fun _ ↦ CompactOpens.mem_subgroupTransporter hH) fun h hh ↦ ?_]
+    · rfl
+    · exact w.property ⟨h, Subgroup.mem_subgroupOf.2 <| mem_mackeySubgroup_iff.2
+        ⟨h.property, (CompactOpens.mem_subgroupTransporter_smul_toCompactOpens hH hK).1 hh⟩⟩
+  · rw [DFinsupp.single_eq_of_ne (Ne.symm hq),
+      averageToCompactInduction_apply_of_forall_notMem]
+    · rfl
+    · intro h hh
+      rw [CompactOpens.mem_smul_iff_inv_smul_mem, OpenSubgroup.mem_toCompactOpens] at hh
+      refine hq ?_
+      rw [← hc q, ← hc q', DoubleCoset.eq]
+      exact ⟨h, h.property, _, hh, by simp [mul_assoc]⟩
+
+end Coordinates
 
 end Representation

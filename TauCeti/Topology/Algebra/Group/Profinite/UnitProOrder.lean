@@ -67,6 +67,8 @@ non-discrete totally disconnected topological group admitting a compact open pro
   (in particular to every closed subgroup).
 * `TauCeti.HasUnitProOrder.of_isEmbedding`: inheritance along an embedding of topological groups
   into a profinite group.
+* `TauCeti.HasUnitProOrder.comap`, `TauCeti.HasUnitProOrder.comap_subtype`: the preimage of a
+  compact open subgroup under an embedding of topological groups, and its trace on a subgroup.
 * `TauCeti.IsProP.hasUnitProOrder`, `TauCeti.IsProP.hasUnitProOrder_iff`: invertible pro-order for
   compact pro-`p` groups when `IsUnit (p : A)`, and the exact criterion for nontrivial profinite
   pro-`p` groups.
@@ -475,6 +477,26 @@ theorem HasUnitProOrder.of_isEmbedding {A U V : Type*} [Semiring A] [Group U] [T
     HasUnitProOrder A V :=
   (hU.subgroup f.range).of_equiv
     (ContinuousMonoidHom.equivRangeOfIsEmbedding ⟨f, hf.continuous⟩ hf).symm
+
+/-- The preimage of a compact open subgroup of invertible pro-order under an embedding of
+topological groups has invertible pro-order. -/
+theorem HasUnitProOrder.comap {A G Γ : Type*} [Semiring A] [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [TotallyDisconnectedSpace G] [Group Γ] [TopologicalSpace Γ]
+    {U₀ : OpenSubgroup G} (h : HasUnitProOrder A U₀) (hU₀ : IsCompact (U₀ : Set G))
+    {f : Γ →* G} (hf : Topology.IsEmbedding f) :
+    HasUnitProOrder A (U₀.comap f hf.continuous) := by
+  have : CompactSpace U₀ := isCompact_iff_compactSpace.mp hU₀
+  have : IsTopologicalGroup U₀ := inferInstanceAs (IsTopologicalGroup (U₀ : Subgroup G))
+  exact h.of_isEmbedding (f := f.subgroupComap U₀.toSubgroup)
+    ((hf.comp .subtypeVal).codRestrict _ fun x ↦ x.property)
+
+/-- The trace of a compact open subgroup of invertible pro-order on any subgroup has invertible
+pro-order. -/
+theorem HasUnitProOrder.comap_subtype {A G : Type*} [Semiring A] [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [TotallyDisconnectedSpace G] {U₀ : OpenSubgroup G}
+    (h : HasUnitProOrder A U₀) (hU₀ : IsCompact (U₀ : Set G)) (H : Subgroup G) :
+    HasUnitProOrder A (U₀.comap H.subtype continuous_subtypeVal) :=
+  h.comap hU₀ (f := H.subtype) .subtypeVal
 
 end Subgroups
 

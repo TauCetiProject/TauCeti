@@ -43,15 +43,29 @@ variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [Separately
   [AddCommGroup V] [Module A V] (ρ : Representation A G V) [IsSmooth ρ]
 
 omit [IsSmooth ρ] in
+/-- A smooth vector is fixed by a compact open subgroup of invertible pro-order, as soon as one
+compact open subgroup of invertible pro-order exists. -/
+theorem exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors {A G V : Type*} [Semiring A]
+    [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] [AddCommMonoid V] [Module A V]
+    (ρ : Representation A G V) {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
+    (hA : TauCeti.HasUnitProOrder A U₀) {v : V} (hv : v ∈ ρ.smoothVectors) :
+    ∃ (K : OpenSubgroup G) (_ : IsCompact (K : Set G)), TauCeti.HasUnitProOrder A K ∧
+      ∀ k ∈ K, ρ k v = v :=
+  have ⟨W, hW⟩ := mem_smoothVectors_iff_exists_openSubgroup.1 hv
+  ⟨U₀ ⊓ W, hU₀.inter_right W.isClosed, hA.mono_openSubgroup hU₀ inf_le_left,
+    fun _ hk ↦ mem_stabilizer.1 (hW hk.2)⟩
+
 /-- If some compact open subgroup `U₀` has invertible pro-order, then every smooth functional is
 fixed by a compact open subgroup of invertible pro-order. -/
-theorem exists_openSubgroup_forall_apply_eq {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
+theorem exists_openSubgroup_forall_apply_eq {A G V : Type*} [CommSemiring A] [Group G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] [AddCommMonoid V] [Module A V]
+    (ρ : Representation A G V) {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
     (hA : TauCeti.HasUnitProOrder A U₀) (l : ρ.dual.smoothVectors.toSubmodule) :
     ∃ (K : OpenSubgroup G) (_ : IsCompact (K : Set G)), TauCeti.HasUnitProOrder A K ∧
       ∀ k ∈ K, ∀ v, l.val (ρ k v) = l.val v :=
-  have ⟨W, hW⟩ := mem_smoothVectors_iff_exists_openSubgroup.1 l.property
-  ⟨U₀ ⊓ W, hU₀.inter_right W.isClosed, hA.mono_openSubgroup hU₀ inf_le_left,
-    fun _ hk ↦ mem_stabilizer_dual_iff.1 (hW hk.2)⟩
+  have ⟨K, hK, hKA, hl⟩ :=
+    exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors ρ.dual hU₀ hA l.property
+  ⟨K, hK, hKA, fun k hk ↦ mem_stabilizer_dual_iff.1 (mem_stabilizer.2 (hl k hk))⟩
 
 section Invariants
 
