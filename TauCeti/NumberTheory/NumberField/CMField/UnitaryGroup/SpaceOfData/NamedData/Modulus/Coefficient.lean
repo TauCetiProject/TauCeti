@@ -106,8 +106,8 @@ theorem innerSL_modDatum_dataHeisenbergRep_modDatum
     have h0 : ((0, z.2) : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) =
         W.finVec (W.α⁻¹ • z.2) := by
       rw [finVec_apply, smul_inv_smul]
-    rw [h0, dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp]
-    exact Submodule.smul_mem _ _ (W.finHeisenbergOp_mem_finitePart ε _ (hF Ψ'))
+    rw [h0]
+    exact W.dataHeisenbergRep_finVec_mem_finitePart ε _ (hF Ψ')
   have hΨ := hF Ψ
   rw [modDatum_vacuum] at hΨ hz
   rw [W.modDatum_def h𝔪 Ψ v, W.modDatum_def h𝔪 Ψ' w, dataHeisenbergRep_realIntegrated,

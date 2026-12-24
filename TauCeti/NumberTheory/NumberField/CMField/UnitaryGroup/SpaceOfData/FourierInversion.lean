@@ -157,9 +157,8 @@ theorem exists_mem_finitePart_entireTheta_eq
   refine ⟨(((m * m) ^ Fintype.card (InfinitePlace E × n) : ℕ) : ℂ)⁻¹ •
       ∑ i, c i • W.dataHeisenbergRep 1 (W.finVec (W.finImage (y i : n → E))) (W.dataVacuum 1),
     ?_, ?_⟩
-  · refine Submodule.smul_mem _ _ (Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ ?_)
-    rw [W.dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp]
-    exact Submodule.smul_mem _ _ (W.finHeisenbergOp_vacuum_mem_finitePart 1 _)
+  · exact Submodule.smul_mem _ _ (Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _
+      (W.dataHeisenbergRep_finVec_mem_finitePart 1 _ (W.dataVacuum_mem_finitePart 1)))
   · rw [← entireThetaHom_apply, map_smul, map_sum]
     simp only [map_smul, entireThetaHom_apply, W.entireTheta_dataHeisenbergRep_finVec_finImage hθ]
     simpa only [map_neg, inv_smul_smul₀ hpow] using congrArg
