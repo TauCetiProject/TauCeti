@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.Category.Monoidal
+public import TauCeti.Analysis.CStarAlgebra.Category.Monoidal.Basic
 public import TauCeti.Analysis.Complex.Sqrt.OfReal
 public import TauCeti.CategoryTheory.Dagger.QSystem.Rescale
 
