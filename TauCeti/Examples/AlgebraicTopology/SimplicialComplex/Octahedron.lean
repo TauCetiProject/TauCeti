@@ -27,31 +27,34 @@ open PreAbstractSimplicialComplex
 namespace TauCeti.Octahedron
 
 /-- The `8` triangles of the boundary of the octahedron. -/
-abbrev triangles : Finset (Finset (Fin 6)) :=
+def triangles : Finset (Finset (Fin 6)) :=
   {{0, 2, 4}, {0, 2, 5}, {0, 3, 4}, {0, 3, 5}, {1, 2, 4}, {1, 2, 5}, {1, 3, 4}, {1, 3, 5}}
 
+/-- The explicit eight-triangle presentation of the octahedron boundary. -/
+theorem triangles_def : triangles =
+    {{0, 2, 4}, {0, 2, 5}, {0, 3, 4}, {0, 3, 5},
+      {1, 2, 4}, {1, 2, 5}, {1, 3, 4}, {1, 3, 5}} := by
+  simp [triangles]
+
 /-- The boundary of the octahedron. -/
-abbrev octahedron : _root_.PreAbstractSimplicialComplex (Fin 6) :=
+def octahedron : _root_.PreAbstractSimplicialComplex (Fin 6) :=
   TauCeti.PreAbstractSimplicialComplex.ofGenerators (triangles : Set (Finset (Fin 6)))
 
+@[simp]
 theorem mem_octahedron {τ : Finset (Fin 6)} :
     τ ∈ octahedron ↔ τ.Nonempty ∧ ∃ t ∈ triangles, τ ⊆ t := by
+  unfold octahedron
   rw [TauCeti.PreAbstractSimplicialComplex.mem_ofGenerators]
   simp only [Finset.mem_coe]
 
-/-- The boundary of the tetrahedron on `{0, 1, 2, 3}`. -/
-abbrev tetrahedronBoundary : _root_.PreAbstractSimplicialComplex (Fin 6) :=
-  simplexBoundary {0, 1, 2, 3}
-
-/-- The boundary of the tetrahedron with the edge `{0, 1}` starred at the vertex `4`. -/
-abbrev step₁ : _root_.PreAbstractSimplicialComplex (Fin 6) :=
-  stellarSubdivision tetrahedronBoundary {0, 1} 4
-
 /-- **Two stellar moves turn the boundary of the tetrahedron into that of the octahedron.** -/
-theorem stellarSubdivision_eq_octahedron : stellarSubdivision step₁ {2, 3} 5 = octahedron := by
+theorem stellarSubdivision_eq_octahedron :
+    stellarSubdivision
+      (stellarSubdivision (simplexBoundary ({0, 1, 2, 3} : Finset (Fin 6))) {0, 1} 4)
+      {2, 3} 5 = octahedron := by
   refine SetLike.ext fun τ => ?_
   simp only [mem_stellarSubdivision_iff, mem_simplexBoundary,
-    mem_octahedron]
+    mem_octahedron, triangles_def]
   revert τ
   decide
 
@@ -72,17 +75,18 @@ theorem manifoldBoundary_octahedron : manifoldBoundary octahedron = ⊥ :=
   isCombinatorialSphere_octahedron.manifoldBoundary_eq_bot
 
 /-- **Every vertex link of the boundary of the octahedron is a combinatorial `1`-sphere.** -/
-theorem isCombinatorialSphere_link (v : Fin 6) : IsCombinatorialSphere (link octahedron {v}) 1 :=
+theorem isCombinatorialSphere_link_singleton (v : Fin 6) :
+    IsCombinatorialSphere (link octahedron {v}) 1 :=
   isCombinatorialSphere_octahedron.isCombinatorialSphere_link_singleton
     (mem_octahedron.mpr (by revert v; decide))
 
 /-- The link of the vertex `0` is the square `2 4 3 5`. -/
-theorem link_zero :
+theorem link_singleton_zero :
     link octahedron {0} = TauCeti.PreAbstractSimplicialComplex.ofGenerators
       (({{2, 4}, {4, 3}, {3, 5}, {5, 2}} : Finset (Finset (Fin 6))) : Set (Finset (Fin 6))) := by
   refine SetLike.ext fun τ => ?_
-  simp only [mem_link, TauCeti.PreAbstractSimplicialComplex.mem_ofGenerators,
-    Finset.mem_coe]
+  simp only [mem_link, mem_octahedron, triangles_def,
+    TauCeti.PreAbstractSimplicialComplex.mem_ofGenerators, Finset.mem_coe]
   revert τ
   decide
 
