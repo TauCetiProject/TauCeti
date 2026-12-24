@@ -63,7 +63,8 @@ noncomputable def cotangentSpaceTensorProductEquiv :
 
 /-- The components of `cotangentSpaceTensorProductEquiv` are the pullbacks along the inclusions of
 the two factors. -/
-@[simp]
+-- This and the next lemma are not simp lemmas, so that `simp` can cancel the equivalence with its
+-- inverse.
 theorem cotangentSpaceTensorProductEquiv_apply (z : CotangentSpace R (H₁ ⊗[R] H₂)) :
     cotangentSpaceTensorProductEquiv z =
       (cotangentSpaceMap TensorProduct.projectLeft z,
@@ -72,7 +73,6 @@ theorem cotangentSpaceTensorProductEquiv_apply (z : CotangentSpace R (H₁ ⊗[R
 
 /-- The inverse of `cotangentSpaceTensorProductEquiv` adds the pullbacks along the two
 projections. -/
-@[simp]
 theorem cotangentSpaceTensorProductEquiv_symm_apply
     (p : CotangentSpace R H₁ × CotangentSpace R H₂) :
     cotangentSpaceTensorProductEquiv.symm p =
@@ -107,6 +107,6 @@ theorem Derivation.dualCotangentMap_includeLeft_prod_includeRight_bijective :
     refine LinearMap.ext fun φ ↦ ?_
     rw [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, LinearEquiv.eq_symm_apply]
     refine LinearMap.ext fun p ↦ ?_
-    simp [dualCotangentMap_eq_dualMap]
+    simp [dualCotangentMap_eq_dualMap, Bialgebra.cotangentSpaceTensorProductEquiv_symm_apply]
   rw [he]
   exact e.bijective

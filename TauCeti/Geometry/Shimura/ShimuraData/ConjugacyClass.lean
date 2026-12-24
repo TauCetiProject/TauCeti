@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Basic
 
 import Mathlib.GroupTheory.GroupAction.Basic
 import TauCeti.Algebra.AlgebraicGroup.Product
+import TauCeti.Algebra.GroupAction.Prod
 
 /-!
 # Deligne torus conjugacy classes
@@ -178,6 +179,7 @@ theorem subsingleton_orbit [Coalgebra.IsCocomm ℝ H] (X : ConjugacyClass H) :
 section Prod
 
 open TensorProduct
+open scoped TauCeti.IndependentProd
 open _root_.CommHopfAlgCat (includeLeft includeRight tensorProductDesc)
 
 /-- The conjugation action on homomorphisms into a product group. This local instance lets instance
@@ -188,60 +190,65 @@ noncomputable local instance :
   CommHopfAlgCat.instMulActionHom (H := CommHopfAlgCat.of ℝ (H ⊗[ℝ] K))
     (L := CommHopfAlgCat.of ℝ DeligneTorus.S)
 
+/-- Conjugacy classes of homomorphisms to a product group are pairs of conjugacy classes. -/
+noncomputable def prodEquiv :
+    ConjugacyClass (CommHopfAlgCat.of ℝ (H ⊗[ℝ] K)) ≃ ConjugacyClass H × ConjugacyClass K :=
+  (MulAction.orbitRelQuotientCongr AffineGroup.Product.pointsMulEquiv
+    { toFun z := (includeLeft H K ≫ z, includeRight H K ≫ z)
+      invFun p := tensorProductDesc p.1 p.2
+      left_inv z := by apply CommHopfAlgCat.tensorProduct_hom_ext <;> simp
+      right_inv p := by simp } fun g z ↦ by
+        rw [AffineGroup.Product.pointsMulEquiv_apply]
+        exact Prod.ext ((includeLeft H K).comp_smul g z) ((includeRight H K).comp_smul g z)).trans
+    MulAction.orbitRelQuotientProdEquiv
+
+/-- The components of a class under `prodEquiv`. -/
+@[simp]
+theorem prodEquiv_apply (Z : ConjugacyClass (CommHopfAlgCat.of ℝ (H ⊗[ℝ] K))) :
+    prodEquiv Z = (map (includeLeft H K) Z, map (includeRight H K) Z) := by
+  obtain ⟨z, hz⟩ := Z.nonempty_orbit
+  rw [← mem_orbit_iff.mp hz, map_ofHom, map_ofHom, prodEquiv, Equiv.trans_apply]
+  exact (congrArg _ (MulAction.orbitRelQuotientCongr_mk _ _ _ z)).trans
+    (MulAction.orbitRelQuotientProdEquiv_mk _)
+
 /-- The conjugacy class of homomorphisms to a product group whose components lie in two given
 classes. -/
 noncomputable def prod (X : ConjugacyClass H) (Y : ConjugacyClass K) :
     ConjugacyClass (CommHopfAlgCat.of ℝ (H ⊗[ℝ] K)) :=
-  Quotient.map₂ (fun h k ↦ tensorProductDesc h k) (by
-    intro h h' hh' k k' hk'
-    obtain ⟨a, rfl⟩ := MulAction.orbitRel_apply.mp hh'
-    obtain ⟨b, rfl⟩ := MulAction.orbitRel_apply.mp hk'
-    refine MulAction.orbitRel_apply.mpr
-      ⟨AffineGroup.Product.pointsMulEquiv.symm (a, b), ?_⟩
-    have hab := AffineGroup.Product.pointsMulEquiv.apply_symm_apply (a, b)
-    rw [AffineGroup.Product.pointsMulEquiv_apply, Prod.mk_inj] at hab
-    apply CommHopfAlgCat.tensorProduct_hom_ext
-    · refine ((includeLeft H K).comp_smul _ _).trans ?_
-      rw [CommHopfAlgCat.includeLeft_tensorProductDesc,
-        CommHopfAlgCat.includeLeft_tensorProductDesc]
-      exact congrArg (· • h') hab.1
-    · refine ((includeRight H K).comp_smul _ _).trans ?_
-      rw [CommHopfAlgCat.includeRight_tensorProductDesc,
-        CommHopfAlgCat.includeRight_tensorProductDesc]
-      exact congrArg (· • k') hab.2) X Y
+  prodEquiv.symm (X, Y)
+
+/-- The inverse of `prodEquiv` is the product of classes. -/
+@[simp]
+theorem prodEquiv_symm_apply (P : ConjugacyClass H × ConjugacyClass K) :
+    prodEquiv.symm P = prod P.1 P.2 :=
+  (rfl)
 
 /-- The product class is represented by the pair of any two representatives. -/
 @[simp]
 theorem prod_ofHom (h : H ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S)
     (k : K ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S) :
-    prod (ofHom h) (ofHom k) = ofHom (tensorProductDesc h k) :=
-  (rfl)
+    prod (ofHom h) (ofHom k) = ofHom (tensorProductDesc h k) := by
+  rw [prod, Equiv.symm_apply_eq, prodEquiv_apply, map_ofHom, map_ofHom,
+    CommHopfAlgCat.includeLeft_tensorProductDesc, CommHopfAlgCat.includeRight_tensorProductDesc]
 
 /-- The left component of a product class. -/
 @[simp]
 theorem map_includeLeft_prod (X : ConjugacyClass H) (Y : ConjugacyClass K) :
-    map (includeLeft H K) (prod X Y) = X := by
-  obtain ⟨⟨h, hh⟩, ⟨k, hk⟩⟩ := And.intro X.nonempty_orbit Y.nonempty_orbit
-  rw [← mem_orbit_iff.mp hh, ← mem_orbit_iff.mp hk, prod_ofHom, map_ofHom,
-    CommHopfAlgCat.includeLeft_tensorProductDesc]
+    map (includeLeft H K) (prod X Y) = X :=
+  congrArg Prod.fst ((prodEquiv_apply _).symm.trans (prodEquiv.apply_symm_apply (X, Y)))
 
 /-- The right component of a product class. -/
 @[simp]
 theorem map_includeRight_prod (X : ConjugacyClass H) (Y : ConjugacyClass K) :
-    map (includeRight H K) (prod X Y) = Y := by
-  obtain ⟨⟨h, hh⟩, ⟨k, hk⟩⟩ := And.intro X.nonempty_orbit Y.nonempty_orbit
-  rw [← mem_orbit_iff.mp hh, ← mem_orbit_iff.mp hk, prod_ofHom, map_ofHom,
-    CommHopfAlgCat.includeRight_tensorProductDesc]
+    map (includeRight H K) (prod X Y) = Y :=
+  congrArg Prod.snd ((prodEquiv_apply _).symm.trans (prodEquiv.apply_symm_apply (X, Y)))
 
 /-- Every conjugacy class of homomorphisms to a product is the product of its components. -/
 @[simp]
 theorem prod_map_includeLeft_map_includeRight
     (Z : ConjugacyClass (CommHopfAlgCat.of ℝ (H ⊗[ℝ] K))) :
     prod (map (includeLeft H K) Z) (map (includeRight H K) Z) = Z := by
-  obtain ⟨z, hz⟩ := Z.nonempty_orbit
-  rw [← mem_orbit_iff.mp hz, map_ofHom, map_ofHom, prod_ofHom]
-  congr 1
-  apply CommHopfAlgCat.tensorProduct_hom_ext <;> simp
+  rw [prod, ← prodEquiv_apply, Equiv.symm_apply_apply]
 
 /-- The image of a class under the homomorphism to a product group with given components is the
 product of its images under the components. -/
@@ -251,26 +258,6 @@ theorem map_tensorProductDesc (f : H ⟶ L) (g : K ⟶ L) (X : ConjugacyClass L)
   rw [← prod_map_includeLeft_map_includeRight (map (tensorProductDesc f g) X), ← map_comp,
     ← map_comp, CommHopfAlgCat.includeLeft_tensorProductDesc,
     CommHopfAlgCat.includeRight_tensorProductDesc]
-
-/-- Conjugacy classes of homomorphisms to a product group are pairs of conjugacy classes. -/
-noncomputable def prodEquiv :
-    ConjugacyClass (CommHopfAlgCat.of ℝ (H ⊗[ℝ] K)) ≃ ConjugacyClass H × ConjugacyClass K where
-  toFun Z := (map (includeLeft H K) Z, map (includeRight H K) Z)
-  invFun P := prod P.1 P.2
-  left_inv := prod_map_includeLeft_map_includeRight
-  right_inv P := Prod.ext (map_includeLeft_prod P.1 P.2) (map_includeRight_prod P.1 P.2)
-
-/-- The components of a class under `prodEquiv`. -/
-@[simp]
-theorem prodEquiv_apply (Z : ConjugacyClass (CommHopfAlgCat.of ℝ (H ⊗[ℝ] K))) :
-    prodEquiv Z = (map (includeLeft H K) Z, map (includeRight H K) Z) :=
-  (rfl)
-
-/-- The inverse of `prodEquiv` is the product of classes. -/
-@[simp]
-theorem prodEquiv_symm_apply (P : ConjugacyClass H × ConjugacyClass K) :
-    prodEquiv.symm P = prod P.1 P.2 :=
-  (rfl)
 
 /-- A homomorphism to a product group lies in a product class exactly when its two components lie
 in the respective classes. -/

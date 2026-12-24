@@ -425,7 +425,7 @@ def prodPointEquiv : (prod D E).Point ≃ D.Point × E.Point where
   right_inv x := Prod.ext (prodFst_mapPoint_pairPoint x.1 x.2) (prodSnd_mapPoint_pairPoint x.1 x.2)
 
 /-- The components of a point of a product are its images under the projections. -/
-@[simp]
+-- Not a simp lemma, so that `Equiv.symm_apply_apply` applies to `prodPointEquiv`.
 theorem prodPointEquiv_apply (x : (prod D E).Point) :
     prodPointEquiv x = ((prodFst D E).mapPoint x, (prodSnd D E).mapPoint x) :=
   (rfl)
