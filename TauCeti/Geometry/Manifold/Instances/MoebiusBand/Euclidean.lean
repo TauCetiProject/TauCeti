@@ -122,8 +122,8 @@ theorem stripMap_apply_one (t s : ℝ) :
 theorem stripMap_apply_two (t s : ℝ) : stripMap t s 2 = s * Real.sin (π * t) := by
   simp [stripMap, coreCircle, coreWidth]
 
-/-- The strip on the covering plane is smooth. -/
-theorem contDiff_stripMap : ContDiff ℝ ∞ (fun p : ℝ × ℝ ↦ stripMap p.1 p.2) := by
+/-- The strip on the covering plane is `C^n` for every `n`, including the analytic case `n = ω`. -/
+theorem contDiff_stripMap {n : ℕ∞ω} : ContDiff ℝ n (fun p : ℝ × ℝ ↦ stripMap p.1 p.2) := by
   refine contDiff_piLp' _ fun i ↦ ?_
   fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, stripMap_apply_zero,
     stripMap_apply_one, stripMap_apply_two] <;> fun_prop
@@ -204,15 +204,18 @@ private theorem two_add_mul_cos_pos {t s : ℝ} (hs : |s| ≤ 1) : 0 < 2 + s * R
     abs_mul_le_of_abs_le_one hs (Real.abs_cos_le_one _)
   linarith [neg_abs_le (s * Real.cos (π * t))]
 
+private theorem sq_eq_mul_cos_sq_add_mul_sin_sq (a θ : ℝ) :
+    a ^ 2 = (a * Real.cos θ) ^ 2 + (a * Real.sin θ) ^ 2 := by
+  rw [mul_pow, mul_pow, ← mul_add, Real.cos_sq_add_sin_sq, mul_one]
+
 private theorem radial_eq_of_stripMap_eq {t u s v : ℝ} (hs : |s| ≤ 1) (hv : |v| ≤ 1)
     (h : stripMap t s = stripMap u v) : 2 + s * Real.cos (π * t) = 2 + v * Real.cos (π * u) := by
   have h0 := congrArg (· 0) h
   have h1 := congrArg (· 1) h
   simp only [stripMap_apply_zero, stripMap_apply_one] at h0 h1
-  have hsq (a θ : ℝ) : a ^ 2 = (a * Real.cos θ) ^ 2 + (a * Real.sin θ) ^ 2 := by
-    rw [mul_pow, mul_pow, ← mul_add, Real.cos_sq_add_sin_sq, mul_one]
   refine (pow_left_inj₀ (two_add_mul_cos_pos hs).le (two_add_mul_cos_pos hv).le two_ne_zero).1 ?_
-  rw [hsq _ (2 * π * t), hsq (2 + v * Real.cos (π * u)) (2 * π * u), h0, h1]
+  rw [sq_eq_mul_cos_sq_add_mul_sin_sq _ (2 * π * t),
+    sq_eq_mul_cos_sq_add_mul_sin_sq (2 + v * Real.cos (π * u)) (2 * π * u), h0, h1]
 
 private theorem exists_intCast_of_stripMap_eq {t u s v : ℝ} (hs : |s| ≤ 1) (hv : |v| ≤ 1)
     (h : stripMap t s = stripMap u v) : ∃ k : ℤ, t = u + k := by
@@ -314,21 +317,14 @@ theorem stripMap_one_notMem_range_toEuclidean (t : ℝ) : stripMap t 1 ∉ range
   rintro ⟨z, hz⟩
   obtain ⟨⟨u, v⟩, rfl⟩ := SmoothMappingTorus.uncurry_mk_surjective _ z
   simp only [uncurry_apply_pair, toEuclidean_mk] at hz
-  have hv := Real.abs_tanh_lt_one v
   have hcos : Real.tanh v * Real.cos (π * u) = Real.cos (π * t) := by
-    have hr := radial_eq_of_stripMap_eq hv.le (by norm_num) hz
+    have hr := radial_eq_of_stripMap_eq (Real.abs_tanh_lt_one v).le (by norm_num) hz
     linarith
   have hsin := congrArg (· (2 : Fin 3)) hz
   simp only [stripMap_apply_two, one_mul] at hsin
-  have hsq : (Real.tanh v) ^ 2 = 1 := by
-    calc
-      (Real.tanh v) ^ 2 =
-          (Real.tanh v * Real.cos (π * u)) ^ 2 + (Real.tanh v * Real.sin (π * u)) ^ 2 := by
-        rw [mul_pow, mul_pow, ← mul_add, Real.cos_sq_add_sin_sq, mul_one]
-      _ = 1 := by rw [hcos, hsin, Real.cos_sq_add_sin_sq]
-  have habs : |Real.tanh v| ^ 2 = 1 := by simpa only [sq_abs] using hsq
-  nlinarith [abs_nonneg (Real.tanh v), mul_pos (sub_pos.mpr hv)
-    (show 0 < 1 + |Real.tanh v| by positivity)]
+  have hsq : Real.tanh v ^ 2 = 1 := by
+    rw [sq_eq_mul_cos_sq_add_mul_sin_sq _ (π * u), hcos, hsin, Real.cos_sq_add_sin_sq]
+  exact (Real.tanh_sq_lt_one v).ne hsq
 
 /-- The edge point `(3, 0, 0)` lies outside the image of the open Möbius band. -/
 theorem edgePoint_notMem_range_toEuclidean : !₂[3, 0, 0] ∉ range toEuclidean := by
