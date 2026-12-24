@@ -384,32 +384,15 @@ theorem sum_hahn_mul_hahn_self {N n : ℕ} (hn : n ≤ N) {α : ℝ}
     _ = _ := key
     _ = _ := by field_simp
 
-/-- The squared norm of `Q_n`, `n ≤ N`, does not vanish if `(α + 1)_n`, `(β + 1)_n` and
-`(α + β + 2)_{2N-1}` do not. -/
+/-- The squared norm of `Q_n`, `n ≤ N`, does not vanish if `(α + 1)_n`, `(β + 1)_n`,
+`(n + α + β + 1)_n` and `(2n + α + β + 2)_{N-n}` do not. -/
 theorem sum_hahn_mul_hahn_self_ne_zero {N n : ℕ} (hn : n ≤ N) {α β : ℝ}
     (hα : (ascPochhammer ℝ n).eval (α + 1) ≠ 0) (hβ : (ascPochhammer ℝ n).eval (β + 1) ≠ 0)
-    (hαβ : (ascPochhammer ℝ (2 * N - 1)).eval (α + β + 2) ≠ 0) :
+    (h₁ : (ascPochhammer ℝ n).eval (n + α + β + 1) ≠ 0)
+    (h₂ : (ascPochhammer ℝ (N - n)).eval (2 * n + α + β + 2) ≠ 0) :
     ∑ x ∈ range (N + 1),
         (ascPochhammer ℝ x).eval (α + 1) * (ascPochhammer ℝ (N - x)).eval (β + 1) /
           (x.factorial * (N - x).factorial) * hahn N n α β x * hahn N n α β x ≠ 0 := by
-  -- a shorter product starting later in `(α + β + 2)_{2N-1}` does not vanish either
-  have hshift {i k : ℕ} (h : i + k ≤ 2 * N - 1) :
-      (ascPochhammer ℝ k).eval (α + β + 2 + i) ≠ 0 := by
-    have := ascPochhammer_eval_ne_zero_of_le h hαβ
-    rw [ascPochhammer_add_eval] at this
-    exact right_ne_zero_of_mul this
-  have h₁ : (ascPochhammer ℝ n).eval (n + α + β + 1) ≠ 0 := by
-    rcases n with _ | n
-    · simp
-    · convert hshift (i := n) (k := n + 1) (by omega) using 2
-      push_cast
-      ring
-  have h₂ : (ascPochhammer ℝ (N - n)).eval (2 * n + α + β + 2) ≠ 0 := by
-    rcases hn.eq_or_lt with rfl | hlt
-    · simp
-    · convert hshift (i := 2 * n) (k := N - n) (by omega) using 2
-      push_cast
-      ring
   rw [sum_hahn_mul_hahn_self hn hα]
   have hN := ascPochhammer_eval_neg_natCast_ne_zero (R := ℝ) hn
   simp [h₁, h₂, hα, hβ, hN, Nat.factorial_ne_zero]

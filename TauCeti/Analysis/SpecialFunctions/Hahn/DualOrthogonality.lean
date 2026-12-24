@@ -51,6 +51,30 @@ open Finset Polynomial
 
 namespace TauCeti
 
+/-- If `(α + β + 2)_{2N-1}` does not vanish, then for `n ≤ N` neither do the factors
+`(n + α + β + 1)_n` and `(2n + α + β + 2)_{N-n}` of the norm of `Q_n`. -/
+private theorem norm_factors_ne_zero {N n : ℕ} (hn : n ≤ N) {α β : ℝ}
+    (hαβ : (ascPochhammer ℝ (2 * N - 1)).eval (α + β + 2) ≠ 0) :
+    (ascPochhammer ℝ n).eval (n + α + β + 1) ≠ 0 ∧
+      (ascPochhammer ℝ (N - n)).eval (2 * n + α + β + 2) ≠ 0 := by
+  -- a shorter product starting later in `(α + β + 2)_{2N-1}` does not vanish either
+  have hshift {i k : ℕ} (h : i + k ≤ 2 * N - 1) :
+      (ascPochhammer ℝ k).eval (α + β + 2 + i) ≠ 0 := by
+    have := ascPochhammer_eval_ne_zero_of_le h hαβ
+    rw [ascPochhammer_add_eval] at this
+    exact right_ne_zero_of_mul this
+  constructor
+  · rcases n with _ | n
+    · simp
+    · convert hshift (i := n) (k := n + 1) (by omega) using 2
+      push_cast
+      ring
+  · rcases hn.eq_or_lt with rfl | hlt
+    · simp
+    · convert hshift (i := 2 * n) (k := N - n) (by omega) using 2
+      push_cast
+      ring
+
 /-- **Dual orthogonality of the Hahn polynomials**, multiplied by the weight. Let `(α + 1)_N`,
 `(β + 1)_N` and `(α + β + 2)_{2N-1}` be nonzero, which says that no weight
 `w_x = (α + 1)ₓ (β + 1)_{N-x} / (x! (N - x)!)` and no norm `h_n = ∑_z w_z Q_n(z)²` vanishes. Then
@@ -85,8 +109,9 @@ theorem weight_mul_sum_degree_hahn_mul_hahn {N x y : ℕ} (hx : x ≤ N) (hy : y
     rw [hsum, Matrix.one_apply]
     split_ifs with hnm
     · subst hnm
+      obtain ⟨h₁, h₂⟩ := norm_factors_ne_zero hn hαβ
       exact div_self (sum_hahn_mul_hahn_self_ne_zero hn (ascPochhammer_eval_ne_zero_of_le hn hα)
-        (ascPochhammer_eval_ne_zero_of_le hn hβ) hαβ)
+        (ascPochhammer_eval_ne_zero_of_le hn hβ) h₁ h₂)
     · rw [sum_hahn_mul_hahn_of_ne hn hm (Fin.val_ne_of_ne hnm)
         (ascPochhammer_eval_ne_zero_of_le hn hα) (ascPochhammer_eval_ne_zero_of_le hm hα),
         zero_div]
