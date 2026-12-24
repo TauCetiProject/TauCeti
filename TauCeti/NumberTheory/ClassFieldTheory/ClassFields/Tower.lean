@@ -38,6 +38,10 @@ This file reads the relative Galois theory of `rayClassField 𝔫 / rayClassFiel
   For every modulus `𝔪`, each element of this group fixes the Hilbert class field embedded by
   inclusion (`algEquiv_apply_inclusion_hilbertClassField`). At a prime modulus this group is
   cyclic (`isCyclic_hilbertClassField_rayClassField`).
+* Likewise, when `𝔫.infinitePart = ∅`, the residue units modulo `𝔫.finitePart` congruent to one
+  modulo `𝔪.finitePart`, modulo the image of `(𝓞 K)ˣ`, are isomorphic to
+  `Gal(rayClassField 𝔫 / rayClassField 𝔪)` through their Artin symbols
+  (`kerFiniteUnitsMapQuotientArtinEquiv`).
 * Consequently `[rayClassField 𝔫 : rayClassField 𝔪] = #(classMap h).ker`
   (`finrank_rayClassField_rayClassField`), `[rayClassField 𝔪 : hilbertClassField K]` satisfies the
   relative ray class degree formula (`finrank_hilbertClassField_rayClassField_mul_index`),
@@ -45,6 +49,7 @@ This file reads the relative Galois theory of `rayClassField 𝔫 / rayClassFiel
   (`classNumber_mul_finrank_hilbertClassField_rayClassField`, `finrank_rayClassField_mul_card`),
   and the relative field norm is the product of Galois conjugates indexed by these kernels or
   residue-unit quotients (`algebraMap_norm_rayClassField`,
+  `algebraMap_norm_rayClassField_of_infinitePart_eq_empty`,
   `algebraMap_norm_hilbertClassField_rayClassField`,
   `algebraMap_norm_hilbertClassField_of_infinitePart_eq_empty`).
 
@@ -234,6 +239,92 @@ theorem isCyclic_hilbertClassField_rayClassField {𝔪 : Modulus K}
     ((residueUnitsQuotientArtinEquiv hempty).toMonoidHom.comp (QuotientGroup.mk' _))
     ((residueUnitsQuotientArtinEquiv hempty).surjective.comp (QuotientGroup.mk'_surjective _))
 
+/-! ### Relative Galois groups as residue units congruent to one -/
+
+/-- **The relative Artin map of residue units congruent to one**: for `𝔪 ∣ 𝔫`, a residue unit
+modulo `𝔫.finitePart` reducing to one modulo `𝔪.finitePart` acts on `rayClassField 𝔫` over
+`rayClassField 𝔪` as the Artin symbol of its residue ray class. -/
+def kerFiniteUnitsMapArtinHom {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫)
+    [Algebra (rayClassField 𝔪) (rayClassField 𝔫)]
+    [IsScalarTower K (rayClassField 𝔪) (rayClassField 𝔫)] :
+    (finiteUnitsMap (Modulus.dvd_iff.mp h).1).ker →* Gal(rayClassField 𝔫/rayClassField 𝔪) :=
+  (kerClassMapArtinEquiv h).toMonoidHom.comp
+    (((residueRayClass 𝔫).comp (finiteUnitsMap (Modulus.dvd_iff.mp h).1).ker.subtype).codRestrict
+      _ fun u ↦ by
+        rw [MonoidHom.comp_apply, Subgroup.coe_subtype, MonoidHom.mem_ker,
+          classMap_residueRayClass, MonoidHom.mem_ker.mp u.property, map_one])
+
+/-- Restricting scalars of `kerFiniteUnitsMapArtinHom h u` to `K` gives the Artin symbol
+`rayClassArtinEquiv 𝔫 (residueRayClass 𝔫 u)`. -/
+@[simp]
+theorem restrictScalars_kerFiniteUnitsMapArtinHom {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫)
+    [Algebra (rayClassField 𝔪) (rayClassField 𝔫)]
+    [IsScalarTower K (rayClassField 𝔪) (rayClassField 𝔫)]
+    (u : (finiteUnitsMap (Modulus.dvd_iff.mp h).1).ker) :
+    (kerFiniteUnitsMapArtinHom h u).restrictScalars K =
+      rayClassArtinEquiv 𝔫 (residueRayClass 𝔫 u) :=
+  restrictScalars_kerClassMapArtinEquiv h _
+
+/-- Pointwise evaluation of `kerFiniteUnitsMapArtinHom h u` is the Artin symbol of the residue ray
+class of `u`. -/
+@[simp]
+theorem kerFiniteUnitsMapArtinHom_apply {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫)
+    [Algebra (rayClassField 𝔪) (rayClassField 𝔫)]
+    [IsScalarTower K (rayClassField 𝔪) (rayClassField 𝔫)]
+    (u : (finiteUnitsMap (Modulus.dvd_iff.mp h).1).ker) (y : rayClassField 𝔫) :
+    kerFiniteUnitsMapArtinHom h u y = rayClassArtinEquiv 𝔫 (residueRayClass 𝔫 u) y := by
+  rw [← AlgEquiv.restrictScalars_apply K, restrictScalars_kerFiniteUnitsMapArtinHom]
+
+/-- When `𝔪 ∣ 𝔫` have the same real places, every automorphism of `rayClassField 𝔫` over
+`rayClassField 𝔪` is the Artin symbol of a residue unit congruent to one modulo `𝔪.finitePart`. -/
+theorem kerFiniteUnitsMapArtinHom_surjective {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫)
+    (hinf : 𝔫.infinitePart ⊆ 𝔪.infinitePart) [Algebra (rayClassField 𝔪) (rayClassField 𝔫)]
+    [IsScalarTower K (rayClassField 𝔪) (rayClassField 𝔫)] :
+    Function.Surjective (kerFiniteUnitsMapArtinHom h) := by
+  intro σ
+  obtain ⟨x, rfl⟩ := (kerClassMapArtinEquiv h).surjective σ
+  obtain ⟨u, hu, hux⟩ := (map_ker_finiteUnitsMap_residueRayClass h hinf).ge x.property
+  exact ⟨⟨u, hu⟩, congrArg (kerClassMapArtinEquiv h) (Subtype.ext hux)⟩
+
+/-- **The kernel of the relative Artin map of residue units is the image of the global units**,
+when `𝔫.infinitePart = ∅`. -/
+theorem ker_kerFiniteUnitsMapArtinHom {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫)
+    (h𝔫 : 𝔫.infinitePart = ∅) [Algebra (rayClassField 𝔪) (rayClassField 𝔫)]
+    [IsScalarTower K (rayClassField 𝔪) (rayClassField 𝔫)] :
+    (kerFiniteUnitsMapArtinHom h).ker =
+      (Units.map (Ideal.Quotient.mk 𝔫.finitePart : 𝓞 K →* 𝓞 K ⧸ 𝔫.finitePart)).range.subgroupOf
+        (finiteUnitsMap (Modulus.dvd_iff.mp h).1).ker := by
+  ext u
+  rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, ← ker_residueRayClass_of_infinitePart_eq_empty h𝔫,
+    MonoidHom.mem_ker, ← (rayClassArtinEquiv 𝔫).map_eq_one_iff,
+    ← restrictScalars_kerFiniteUnitsMapArtinHom h, ← AlgEquiv.restrictScalarsHom_apply]
+  exact (map_eq_one_iff _ (AlgEquiv.restrictScalarsHom_injective K)).symm
+
+/-- **Relative reciprocity for purely finite ray class fields**: for `𝔪 ∣ 𝔫` with
+`𝔫.infinitePart = ∅`, the residue units modulo `𝔫.finitePart` congruent to one modulo
+`𝔪.finitePart`, modulo the image of the global units, are isomorphic to
+`Gal(rayClassField 𝔫 / rayClassField 𝔪)` through their Artin symbols. -/
+def kerFiniteUnitsMapQuotientArtinEquiv {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫)
+    (h𝔫 : 𝔫.infinitePart = ∅) [Algebra (rayClassField 𝔪) (rayClassField 𝔫)]
+    [IsScalarTower K (rayClassField 𝔪) (rayClassField 𝔫)] :
+    (finiteUnitsMap (Modulus.dvd_iff.mp h).1).ker ⧸
+        (Units.map (Ideal.Quotient.mk 𝔫.finitePart : 𝓞 K →* 𝓞 K ⧸ 𝔫.finitePart)).range.subgroupOf
+          (finiteUnitsMap (Modulus.dvd_iff.mp h).1).ker ≃*
+      Gal(rayClassField 𝔫/rayClassField 𝔪) :=
+  (QuotientGroup.quotientMulEquivOfEq (ker_kerFiniteUnitsMapArtinHom h h𝔫).symm).trans
+    (QuotientGroup.quotientKerEquivOfSurjective _
+      (kerFiniteUnitsMapArtinHom_surjective h (h𝔫 ▸ Finset.empty_subset _)))
+
+/-- `kerFiniteUnitsMapQuotientArtinEquiv` sends the coset of `u` to `kerFiniteUnitsMapArtinHom h u`.
+-/
+@[simp]
+theorem kerFiniteUnitsMapQuotientArtinEquiv_mk {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫)
+    (h𝔫 : 𝔫.infinitePart = ∅) [Algebra (rayClassField 𝔪) (rayClassField 𝔫)]
+    [IsScalarTower K (rayClassField 𝔪) (rayClassField 𝔫)]
+    (u : (finiteUnitsMap (Modulus.dvd_iff.mp h).1).ker) :
+    kerFiniteUnitsMapQuotientArtinEquiv h h𝔫 u = kerFiniteUnitsMapArtinHom h u :=
+  (rfl)
+
 /-! ### Relative degrees and Galois norms -/
 
 section RelativeDegreesAndNorms
@@ -316,6 +407,24 @@ theorem algebraMap_norm_rayClassField {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫
   rw [Algebra.norm_eq_prod_automorphisms, ← finprod_eq_prod_of_fintype,
     ← finprod_comp_equiv (kerClassMapArtinEquiv h).toEquiv]
   simp
+
+/-- **Norm in a purely finite ray class field tower as a product over residue units**: for
+`𝔪 ∣ 𝔫` with `𝔫.infinitePart = ∅`, the norm from `rayClassField 𝔫` to `rayClassField 𝔪` is the
+product of the conjugates by the residue units modulo `𝔫.finitePart` congruent to one modulo
+`𝔪.finitePart`, taken modulo the image of the global units. -/
+theorem algebraMap_norm_rayClassField_of_infinitePart_eq_empty {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫)
+    (h𝔫 : 𝔫.infinitePart = ∅) [Algebra (rayClassField 𝔪) (rayClassField 𝔫)]
+    [IsScalarTower K (rayClassField 𝔪) (rayClassField 𝔫)] (y : rayClassField 𝔫) :
+    algebraMap (rayClassField 𝔪) (rayClassField 𝔫) (Algebra.norm (rayClassField 𝔪) y) =
+      ∏ᶠ g : (finiteUnitsMap (Modulus.dvd_iff.mp h).1).ker ⧸
+          (Units.map (Ideal.Quotient.mk 𝔫.finitePart :
+            𝓞 K →* 𝓞 K ⧸ 𝔫.finitePart)).range.subgroupOf
+            (finiteUnitsMap (Modulus.dvd_iff.mp h).1).ker,
+        kerFiniteUnitsMapQuotientArtinEquiv h h𝔫 g y := by
+  rw [algebraMap_norm_rayClassField h, ← finprod_comp_equiv
+    ((kerFiniteUnitsMapQuotientArtinEquiv h h𝔫).trans (kerClassMapArtinEquiv h).symm).toEquiv]
+  simp only [MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe, MulEquiv.trans_apply,
+    ← kerClassMapArtinEquiv_apply, MulEquiv.apply_symm_apply]
 
 /-- **Norm from a ray class field to the Hilbert class field** as a product over
 `(rayClassToClassGroup 𝔪).ker`. -/
