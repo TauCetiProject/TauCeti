@@ -62,7 +62,8 @@ orderings of the multiset of degrees, whose number is `m.multinomial`
 * `Finsupp.mul_card_planeForest_count_degrees`: for a type `m` with `n` vertices
   whose degree sum plus `r` is `n`, `n` times the number of forests of `r` trees with `n` vertices
   having `m k` vertices with `k` children for every `k` is `r * m.multinomial`; for `n ≥ 1`, this
-  gives the number of such forests by division.
+  gives the number of such forests by division. `Finsupp.mul_card_planeTree_count_degrees` is the
+  case of one tree.
 
 ## References
 
@@ -291,5 +292,24 @@ theorem mul_card_planeForest_count_degrees {r n : ℕ} (m : ℕ →₀ ℕ)
           · rw [← hdeg, ← hsum w h]⟩)
     _ = (Finsupp.toMultiset m).countPerms := Multiset.natCard_coe_eq_countPerms _
     _ = m.multinomial := by rw [Multiset.countPerms, Finsupp.toMultiset_toFinsupp]
+
+/-- The number of plane trees by type, in multiplied form. Let `m : ℕ →₀ ℕ` be a type with `n`
+vertices (`hcard`) and degree sum `n - 1` (`hdeg`). Then `n` times the number of plane trees with
+`n` vertices having exactly `m k` vertices with `k` children for every `k` is `m.multinomial`.
+This is the case of one tree of `Finsupp.mul_card_planeForest_count_degrees`. Neither hypothesis can
+be dropped: for `m = 0` and `n = 1`, and for two vertices without children and `n = 2`, there is no
+such tree and the right-hand side is `1`. -/
+theorem mul_card_planeTree_count_degrees {n : ℕ} (m : ℕ →₀ ℕ)
+    (hcard : (m.sum fun _ c ↦ c) = n) (hdeg : (m.sum fun k c ↦ k * c) + 1 = n) :
+    n * Nat.card {t : PlaneTree Unit // t.size = n ∧ ∀ k, t.degrees.count k = m k} =
+      m.multinomial := by
+  rw [← one_mul m.multinomial, ← mul_card_planeForest_count_degrees m hcard hdeg]
+  congr 1
+  refine Nat.card_eq_of_bijective (fun t ↦ ⟨[t.val], by simpa using t.property⟩)
+    ⟨fun t s h ↦ ?_, fun f ↦ ?_⟩
+  · simpa [Subtype.ext_iff] using h
+  · obtain ⟨f, hlen, hf⟩ := f
+    obtain ⟨t, rfl⟩ := List.length_eq_one_iff.1 hlen
+    exact ⟨⟨t, by simpa using hf⟩, rfl⟩
 
 end Finsupp
