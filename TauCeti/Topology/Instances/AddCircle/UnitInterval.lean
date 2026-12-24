@@ -24,6 +24,8 @@ the circle, and maps out of the circle as loops.
 ## Main results
 
 * `AddCircle.ofUnitInterval_zero`, `AddCircle.ofUnitInterval_one`: both endpoints go to `0`.
+* `AddCircle.ofUnitInterval_eq_zero_iff`: a point of the unit interval maps to `0` exactly when it
+  is one of the two endpoints.
 * `AddCircle.surjective_ofUnitInterval`: for `0 < p` the map is surjective.
 * `AddCircle.ofUnitInterval_eq_ofUnitInterval_iff`: for `0 < p` two points have the same image
   exactly when they are equal or are the two endpoints.
@@ -95,5 +97,13 @@ theorem ofUnitInterval_eq_ofUnitInterval_iff [hp : Fact (0 < p)] {s t : I} :
           linarith
   · rintro (rfl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;>
       simp only [ofUnitInterval_zero, ofUnitInterval_one]
+
+/-- A point of the unit interval maps to zero on the circle exactly when it is one of the two
+endpoints. -/
+@[simp]
+theorem ofUnitInterval_eq_zero_iff [hp : Fact (0 < p)] {t : I} :
+    ofUnitInterval p t = 0 ↔ t = 0 ∨ t = 1 := by
+  rw [← ofUnitInterval_zero (p := p), ofUnitInterval_eq_ofUnitInterval_iff]
+  simp
 
 end AddCircle
