@@ -14,7 +14,8 @@ If every point `(1 - τ) f + τ g`, `τ ∈ [0, 1]`, of the segment between two 
 bijective, then so is every combination `r f + s g` with real `r, s ≥ 0` not both zero
 (`LinearMap.bijective_smul_add_smul_of_forall_mem_Icc`): it is `r + s` times the point
 `τ = s / (r + s)` of the segment. So a straight-line homotopy of invertible maps stays one after its
-ends are rescaled by positive numbers, or weighted by cutoffs that do not vanish together
+ends are rescaled by positive numbers. More generally, for weights `k, l ≥ 0` and `τ ∈ [0, 1]`, the
+point `(1 - τ) k f + τ l g` is bijective whenever `(1 - τ) k + τ l > 0`
 (`LinearMap.bijective_smul_smul_add_smul_smul_of_forall_mem_Icc`).
 -/
 
