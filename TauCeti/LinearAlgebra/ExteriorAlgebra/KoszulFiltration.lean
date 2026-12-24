@@ -167,8 +167,8 @@ theorem mul_mem_koszulFiltration_right {N : Submodule R M} {p : ℕ}
   induction p generalizing x with
   | zero => exact Submodule.mem_top
   | succ p ih =>
-    refine (koszulFiltration_succ_le_comap_iff (LinearMap.mulRight R y)).mpr
-      (fun v hv b hb ↦ ?_) hx
+    refine (koszulFiltration_succ_le_comap_iff (L := koszulFiltration N (p + 1))
+      (LinearMap.mulRight R y)).mpr (fun v hv b hb ↦ ?_) hx
     rw [LinearMap.mulRight_apply, mul_assoc]
     exact ι_mul_mem_koszulFiltration_succ hv (ih hb)
 
@@ -179,7 +179,7 @@ theorem involute_mem_koszulFiltration {N : Submodule R M} {p : ℕ}
   induction p generalizing x with
   | zero => exact Submodule.mem_top
   | succ p ih =>
-    refine (koszulFiltration_succ_le_comap_iff
+    refine (koszulFiltration_succ_le_comap_iff (L := koszulFiltration N (p + 1))
       (involute (Q := (0 : QuadraticForm R M))).toLinearMap).mpr (fun v hv b hb ↦ ?_) hx
     rw [AlgHom.toLinearMap_apply, map_mul, involute_ι, neg_mul]
     exact Submodule.neg_mem _ (ι_mul_mem_koszulFiltration_succ hv (ih hb))
@@ -193,8 +193,8 @@ theorem mul_mem_koszulFiltration_left {N : Submodule R M} {p : ℕ}
   induction p generalizing x y with
   | zero => exact Submodule.mem_top
   | succ p ih =>
-    refine (koszulFiltration_succ_le_comap_iff (LinearMap.mulLeft R y)).mpr
-      (fun v hv b hb ↦ ?_) hx
+    refine (koszulFiltration_succ_le_comap_iff (L := koszulFiltration N (p + 1))
+      (LinearMap.mulLeft R y)).mpr (fun v hv b hb ↦ ?_) hx
     have hcomm : y * _root_.ExteriorAlgebra.ι R v =
         _root_.ExteriorAlgebra.ι R v * involute (Q := (0 : QuadraticForm R M)) y := by
       have h := _root_.ExteriorAlgebra.ι_mul_eq_involute_mul v
@@ -308,8 +308,8 @@ theorem map_mem_koszulFiltration {P : Type*} [AddCommGroup P] [Module R P]
   induction p generalizing x with
   | zero => exact Submodule.mem_top
   | succ p ih =>
-    refine (koszulFiltration_succ_le_comap_iff (_root_.ExteriorAlgebra.map f).toLinearMap).mpr
-      (fun v hv b hb ↦ ?_) hx
+    refine (koszulFiltration_succ_le_comap_iff (L := koszulFiltration (N.map f) (p + 1))
+      (_root_.ExteriorAlgebra.map f).toLinearMap).mpr (fun v hv b hb ↦ ?_) hx
     rw [AlgHom.toLinearMap_apply, map_mul, _root_.ExteriorAlgebra.map_apply_ι]
     exact ι_mul_mem_koszulFiltration_succ (Submodule.mem_map_of_mem hv) (ih hb)
 
