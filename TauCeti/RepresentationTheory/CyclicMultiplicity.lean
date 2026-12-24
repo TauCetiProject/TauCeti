@@ -30,7 +30,7 @@ This is the dimension argument of Weibo Fu, *Sharp bounds for multiplicities
 of Bianchi modular forms*, arXiv:2201.11190v2, Theorem 3.2, with the
 small-coordinate strips included.
 
-`TauCeti.finrank_linearMap_le_sum_finrank_quotSpanSingleton` bounds the dimension of maps
+`TauCeti.finrank_linearMap_le_sum_finrank_linearMap_quotSpanSingleton` bounds the dimension of maps
 out of a module by the sum of the principal cyclic Hom dimensions for a generating family.
 `Module.IsTorsion'.exists_isProperFaceBound_finrank_linearMap` transfers proper-face bounds
 for principal cyclic quotients by elements of a submonoid `S` to every finitely generated
@@ -52,7 +52,7 @@ variable {A M : Type*} [Ring A] [AddCommGroup M] [Module A M]
 
 /-- If the generators `x i` of `M` satisfy `δ i • x i = 0`, the dimension of `M →ₗ[A] V`
 over `K` is at most the sum of the dimensions of `(A ⧸ span A {δ i}) →ₗ[A] V`. -/
-theorem finrank_linearMap_le_sum_finrank_quotSpanSingleton
+theorem finrank_linearMap_le_sum_finrank_linearMap_quotSpanSingleton
     (K V : Type*) [DivisionRing K] [AddCommGroup V] [Module A V] [Module K V]
     [SMulCommClass A K V] [Module.Finite K V] {ι : Type*} [Fintype ι] {x : ι → M}
     (hx : span A (Set.range x) = ⊤) (δ : ι → A) (hδ : ∀ i, δ i • x i = 0) :
@@ -143,7 +143,7 @@ theorem Module.IsTorsion'.exists_isProperFaceBound_finrank_linearMap
   rw [isProperFaceBound_iff]
   intro k
   rw [abs_of_nonneg (Nat.cast_nonneg _)]
-  have hle := finrank_linearMap_le_sum_finrank_quotSpanSingleton K (V k) hx
+  have hle := finrank_linearMap_le_sum_finrank_linearMap_quotSpanSingleton K (V k) hx
     (fun i ↦ (δ i : A)) hδ
   refine (Nat.mono_cast hle).trans ?_
   rw [Nat.cast_sum]

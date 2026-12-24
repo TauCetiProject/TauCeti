@@ -28,6 +28,17 @@ public section
 
 open Submodule
 
+private lemma notMem_span_erase_of_card_le_spanFinrank
+    {A M : Type*} [Semiring A] [AddCommMonoid M] [Module A M] [DecidableEq M]
+    {s : Finset M} (hc : s.card ≤ (span A (s : Set M)).spanFinrank) {a : M} (ha : a ∈ s) :
+    a ∉ span A (s.erase a : Set M) := by
+  intro hm
+  have heq := span_insert_eq_span hm
+  rw [← Finset.coe_insert, Finset.insert_erase ha] at heq
+  have hle := spanFinrank_span_le_ncard_of_finite (R := A) (s.erase a).finite_toSet
+  rw [← heq, Set.ncard_coe_finset] at hle
+  exact (Finset.card_erase_lt_of_mem ha).not_ge (hc.trans hle)
+
 variable {A M : Type*} [Ring A] [AddCommGroup M] [Module A M]
 
 namespace Module
@@ -73,12 +84,8 @@ theorem IsTorsion'.exists_cyclic_filtration {S : Submonoid A} [Module.Finite A M
       rintro _ ⟨j, hj, rfl⟩
       exact Finset.mem_erase.mpr ⟨fun hji ↦ (ne_of_lt hj) (congrArg Fin.val
         (e.injective (Subtype.ext hji))), (e j).property⟩
-    have hm := hle (he (mem_sup_left (mem_span_singleton_self (x i))))
-    have heq := span_insert_eq_span hm
-    rw [← Finset.coe_insert, Finset.insert_erase hi, hs] at heq
-    have hle' := spanFinrank_span_le_ncard_of_finite (R := A) (s.erase (x i)).finite_toSet
-    rw [← heq, Set.ncard_coe_finset, ← hc] at hle'
-    exact (Finset.card_erase_lt_of_mem hi).not_ge hle'
+    apply notMem_span_erase_of_card_le_spanFinrank (A := A) (by rw [hs, hc]) hi
+    exact hle (he (mem_sup_left (mem_span_singleton_self (x i))))
   · have ht : t (Fin.last s.card) = Set.range x := by
       simp [t]
     simp only [F, ht, hx, hs]
