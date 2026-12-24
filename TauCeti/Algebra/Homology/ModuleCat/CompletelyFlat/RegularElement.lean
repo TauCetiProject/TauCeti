@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Basic
 import Mathlib.CategoryTheory.Abelian.Projective.Extend
 import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Quotient
 import TauCeti.Algebra.Category.ModuleCat.Quotient
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.Basic
 import TauCeti.CategoryTheory.Abelian.LeftDerived
 
@@ -156,11 +157,9 @@ theorem not_isCompletelyFlat_quotient_self (hf : f ∈ nonZeroDivisors A) (hI : 
       ((singleFunctor (ModuleCat.{u} A) 0).obj (ModuleCat.of A (A ⧸ Ideal.span {f}))) := by
   intro h
   obtain ⟨F, -, ⟨e⟩⟩ := isCompletelyFlat_iff.1 h
-  refine not_isZero_homology_derivedReduction_quotient hf hI
-    (IsZero.of_iso ?_ ((homologyFunctor _ (-1)).mapIso e))
-  exact (HomologicalComplex.isZero_single_obj_homology _ _ F (-1) (by omega)).of_iso
-    ((homologyFunctor _ (-1)).mapIso ((singleFunctorIsoCompQ _ 0).app F) ≪≫
-      (homologyFunctorFactors _ (-1)).app _)
+  exact not_isZero_homology_derivedReduction_quotient hf hI
+    ((isZero_homologyFunctor_obj_singleFunctor_obj F (by lia)).of_iso
+      ((homologyFunctor _ (-1)).mapIso e))
 
 end
 
