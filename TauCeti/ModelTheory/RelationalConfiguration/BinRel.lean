@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.RelationalConfiguration.OrderClass
-public import TauCeti.Topology.Algebra.MulAction.OrbitClosure
+public import TauCeti.Topology.Algebra.MulAction.Orbit.Closure
 import TauCeti.Dynamics.SymbolicDynamics.Basic
 
 /-!

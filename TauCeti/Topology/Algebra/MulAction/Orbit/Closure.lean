@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
-public import Mathlib.Topology.Algebra.ConstMulAction
+public import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
 # Orbit closures
@@ -29,18 +29,6 @@ subgroup.
 -/
 
 public section
-
-/-- A submonoid acts by continuous maps when the whole monoid does, so that orbit closures under
-submonoids are available. -/
-instance Submonoid.continuousConstSMul {G X : Type*} [Monoid G] [MulAction G X] [TopologicalSpace X]
-    [ContinuousConstSMul G X] (S : Submonoid G) : ContinuousConstSMul S X where
-  continuous_const_smul c := continuous_const_smul (c : G)
-
-/-- A subgroup acts by continuous maps when the whole group does, so that orbit closures under
-subgroups are available. -/
-instance Subgroup.continuousConstSMul {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X]
-    [ContinuousConstSMul G X] (H : Subgroup G) : ContinuousConstSMul H X :=
-  H.toSubmonoid.continuousConstSMul
 
 namespace TauCeti
 
