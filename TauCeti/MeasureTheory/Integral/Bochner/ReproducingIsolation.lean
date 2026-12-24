@@ -61,41 +61,66 @@ theorem norm_integral_mul_le_of_orth_and_close
     (hK₁ : ∀ h : H, ‖K₁ h - K₀ h‖ ≤ δ * w h)
     (hK₂ : ∀ h : H, ‖K₂ h - K₀ h‖ ≤ δ * w h)
     (horth : ∫ h : H, W h * K₂ h * ψ h ∂μ = 0)
-    (hint₁ : Integrable (fun h : H ↦ K₁ h * ψ h * W h) μ)
     (hint₂ : Integrable (fun h : H ↦ K₂ h * ψ h * W h) μ)
     (hint_w : Integrable (fun h : H ↦ w h * ‖ψ h‖) μ) :
     ‖∫ h : H, K₁ h * ψ h * W h ∂μ‖ ≤ 2 * δ * B * ∫ h : H, w h * ‖ψ h‖ ∂μ := by
-  have horth' : ∫ h : H, K₂ h * ψ h * W h ∂μ = 0 := by
-    have heq : (fun h : H ↦ K₂ h * ψ h * W h) = fun h : H ↦ W h * K₂ h * ψ h := by
-      funext h
-      ring
-    rw [heq, horth]
-  have hsub_eq : ∫ h : H, K₁ h * ψ h * W h ∂μ = ∫ h : H, (K₁ h - K₂ h) * ψ h * W h ∂μ := by
-    have hsplit : (fun h : H ↦ (K₁ h - K₂ h) * ψ h * W h) =
-        fun h : H ↦ K₁ h * ψ h * W h - K₂ h * ψ h * W h := by
-      funext h
-      ring
-    rw [hsplit, integral_sub hint₁ hint₂, horth', sub_zero]
-  rw [hsub_eq, ← integral_const_mul]
-  refine (norm_integral_le_integral_norm _).trans ?_
-  refine integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _)
-    (hint_w.const_mul (2 * δ * B)) (.of_forall fun h ↦ ?_)
-  have hdiff : ‖K₁ h - K₂ h‖ ≤ 2 * δ * w h := by
-    have htri : ‖K₁ h - K₂ h‖ ≤ ‖K₁ h - K₀ h‖ + ‖K₂ h - K₀ h‖ := by
-      have : K₁ h - K₂ h = (K₁ h - K₀ h) - (K₂ h - K₀ h) := by ring
-      rw [this]
-      exact norm_sub_le _ _
-    linarith [hK₁ h, hK₂ h]
-  calc ‖(K₁ h - K₂ h) * ψ h * W h‖
-    _ ≤ ‖(K₁ h - K₂ h) * ψ h‖ * ‖W h‖ := norm_mul_le _ _
-    _ ≤ (‖K₁ h - K₂ h‖ * ‖ψ h‖) * ‖W h‖ :=
-        mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg _)
-    _ ≤ (2 * δ * w h) * ‖ψ h‖ * B := by
-        have h1 : ‖K₁ h - K₂ h‖ * ‖ψ h‖ ≤ (2 * δ * w h) * ‖ψ h‖ :=
-          mul_le_mul_of_nonneg_right hdiff (norm_nonneg _)
-        exact mul_le_mul h1 (hW h) (norm_nonneg _) (mul_nonneg (norm_nonneg _) (norm_nonneg _)
-          |>.trans h1)
-    _ = 2 * δ * B * (w h * ‖ψ h‖) := by ring
+  -- Case split on the integrability of `K₁ * ψ * W` (the dropped `hint₁`).
+  by_cases hint₁ : Integrable (fun h : H ↦ K₁ h * ψ h * W h) μ
+  · have horth' : ∫ h : H, K₂ h * ψ h * W h ∂μ = 0 := by
+      have heq : (fun h : H ↦ K₂ h * ψ h * W h) = fun h : H ↦ W h * K₂ h * ψ h := by
+        funext h
+        ring
+      rw [heq, horth]
+    have hsub_eq : ∫ h : H, K₁ h * ψ h * W h ∂μ = ∫ h : H, (K₁ h - K₂ h) * ψ h * W h ∂μ := by
+      have hsplit : (fun h : H ↦ (K₁ h - K₂ h) * ψ h * W h) =
+          fun h : H ↦ K₁ h * ψ h * W h - K₂ h * ψ h * W h := by
+        funext h
+        ring
+      rw [hsplit, integral_sub hint₁ hint₂, horth', sub_zero]
+    -- Bound the difference integral by the pointwise perturbation estimate.
+    rw [hsub_eq, ← integral_const_mul]
+    refine (norm_integral_le_integral_norm _).trans ?_
+    refine integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _)
+      (hint_w.const_mul (2 * δ * B)) (.of_forall fun h ↦ ?_)
+    have hdiff : ‖K₁ h - K₂ h‖ ≤ 2 * δ * w h := by
+      have htri : ‖K₁ h - K₂ h‖ ≤ ‖K₁ h - K₀ h‖ + ‖K₂ h - K₀ h‖ := by
+        have : K₁ h - K₂ h = (K₁ h - K₀ h) - (K₂ h - K₀ h) := by ring
+        rw [this]
+        exact norm_sub_le _ _
+      linarith [hK₁ h, hK₂ h]
+    calc ‖(K₁ h - K₂ h) * ψ h * W h‖
+      _ ≤ ‖(K₁ h - K₂ h) * ψ h‖ * ‖W h‖ := norm_mul_le _ _
+      _ ≤ (‖K₁ h - K₂ h‖ * ‖ψ h‖) * ‖W h‖ :=
+          mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg _)
+      _ ≤ (2 * δ * w h) * ‖ψ h‖ * B := by
+          have h1 : ‖K₁ h - K₂ h‖ * ‖ψ h‖ ≤ (2 * δ * w h) * ‖ψ h‖ :=
+            mul_le_mul_of_nonneg_right hdiff (norm_nonneg _)
+          exact mul_le_mul h1 (hW h) (norm_nonneg _) (mul_nonneg (norm_nonneg _) (norm_nonneg _)
+            |>.trans h1)
+      _ = 2 * δ * B * (w h * ‖ψ h‖) := by ring
+  · -- Without `hint₁`, the Bochner integral on the left is `0` by convention
+    -- (`integral_undef`), and the right-hand side is nonnegative: `hW` gives
+    -- `B ≥ 0` at any point of `H`, and `δ * ∫ h, w h * ‖ψ h‖ ∂μ ≥ 0` since
+    -- `δ * w h ≥ ‖K₁ h - K₀ h‖ ≥ 0` pointwise; if `H` is empty, the integral
+    -- on the right vanishes outright.
+    rw [integral_undef hint₁, norm_zero]
+    have hδI : 0 ≤ δ * ∫ h : H, w h * ‖ψ h‖ ∂μ := by
+      rw [← integral_const_mul]
+      refine integral_nonneg fun h ↦ ?_
+      have hδw : 0 ≤ δ * w h := (norm_nonneg _).trans (hK₁ h)
+      calc (0 : ℝ) ≤ (δ * w h) * ‖ψ h‖ := mul_nonneg hδw (norm_nonneg _)
+        _ = δ * (w h * ‖ψ h‖) := by ring
+    by_cases hne : Nonempty H
+    · obtain ⟨h₀⟩ := hne
+      have hB : 0 ≤ B := (norm_nonneg _).trans (hW h₀)
+      calc (0 : ℝ) ≤ 2 * B * (δ * ∫ h : H, w h * ‖ψ h‖ ∂μ) :=
+            mul_nonneg (mul_nonneg (by norm_num) hB) hδI
+        _ = 2 * δ * B * ∫ h : H, w h * ‖ψ h‖ ∂μ := by ring
+    · have hfun : (fun h : H ↦ w h * ‖ψ h‖) = 0 := by
+        funext h
+        exact absurd ⟨h⟩ hne
+      rw [hfun]
+      simp
 
 end Perturbation
 
@@ -162,10 +187,10 @@ theorem norm_apply_le_of_forall_orth_reproducing
     ‖K₀ h₀‖ ≤ (2 * B * C / ‖a‖ + 1) * δ := by
   have hB : 0 ≤ B := (norm_nonneg _).trans (hW_le θ₀ h₀)
   -- Step 1: bound each slice integral via `norm_integral_mul_le_of_orth_and_close`.
-  have hslice (θ : Θ) (hθ : Integrable (fun h : H ↦ (K θ₀ h * ψ h) * W θ h) μ) :
+  have hslice (θ : Θ) (_hθ : Integrable (fun h : H ↦ (K θ₀ h * ψ h) * W θ h) μ) :
       ‖∫ h : H, (K θ₀ h * ψ h) * W θ h ∂μ‖ ≤ 2 * δ * B * (C * I) := by
     have h1 := norm_integral_mul_le_of_orth_and_close (hW_le θ) (hK_close θ₀) (hK_close θ)
-      (hK_orth θ) hθ (hint_K θ) hint_w
+      (hK_orth θ) (hint_K θ) hint_w
     exact h1.trans (mul_le_mul_of_nonneg_left hw_int (by positivity))
   -- Step 2: average over `θ` via Fubini and evaluate the mean using `hrepro`.
   have hmean := norm_integral_mul_le_of_mean hW_mean hprod hslice
