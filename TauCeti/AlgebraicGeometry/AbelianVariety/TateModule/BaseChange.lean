@@ -29,10 +29,10 @@ with values in `Lˢᵉᵖ`, that is a point of the base change `A_L` with values
   an epimorphism of schemes. It is natural in homomorphisms of abelian varieties
   (`geometricPointsBaseChange_mapHom`) and Galois-equivariant
   (`geometricPointsBaseChange_map_absoluteGaloisGroupMap`).
-* `AbelianVariety.bijective_levelMap_geometricPointsBaseChange`: for an integer `ℓ` invertible
+* `AbelianVariety.levelMap_geometricPointsBaseChange_bijective`: for an integer `ℓ` invertible
   in `K`, the map is a bijection on `ℓ ^ n`-torsion. The scheme-theoretic torsion
   `A[ℓ ^ n]` is finite étale over `K`, and the points of a finite étale `K`-scheme are the same
-  over every separably closed extension (`TauCeti.FiniteEtaleScheme.bijective_homMk_comp`).
+  over every separably closed extension (`TauCeti.FiniteEtaleScheme.homMk_comp_bijective`).
   `AbelianVariety.tateModuleLevelBaseChangeEquiv` bundles the bijection.
 * `AbelianVariety.tateModuleBaseChange`: the `ℤ_ℓ`-linear map `T_ℓ A → T_ℓ A_L`. It is injective
   (`tateModuleBaseChange_injective`) and, for `ℓ` invertible in `K`, a `ℤ_ℓ`-linear equivalence
@@ -93,7 +93,7 @@ theorem geometricPointsBaseChange_injective (A : AbelianVariety K)
 /-- **Torsion points do not change under extension of the separably closed field.** For an
 integer `ℓ` invertible in `K`, the map `A(Kˢᵉᵖ) → A_L(Lˢᵉᵖ)` induced by a `K`-embedding
 of separable closures is a bijection on `ℓ ^ n`-torsion. -/
-theorem bijective_levelMap_geometricPointsBaseChange (A : AbelianVariety K)
+theorem levelMap_geometricPointsBaseChange_bijective (A : AbelianVariety K)
     (σ : SeparableClosure K →ₐ[K] SeparableClosure L) {ℓ : ℕ} (hℓ : (ℓ : K) ≠ 0) (n : ℕ) :
     Function.Bijective
       (TateModule.levelMap (p := ℓ) (A.geometricPointsBaseChange σ) n) := by
@@ -114,7 +114,7 @@ theorem bijective_levelMap_geometricPointsBaseChange (A : AbelianVariety K)
       AddSubgroup.torsionBy.nsmul_iff.mp y.property
     rw [← Int.natCast_pow, zpow_natCast, ← toMul_nsmul, ← map_nsmul, hy, map_zero, toMul_zero]
   -- It comes from a point of `A[ℓ ^ n]` with values in `Kˢᵉᵖ`.
-  obtain ⟨q, hq⟩ := (FiniteEtaleScheme.bijective_homMk_comp _ _
+  obtain ⟨q, hq⟩ := (FiniteEtaleScheme.homMk_comp_bijective _ _
     (Spec.map_algHom_comp_map_algebraMap σ) X).2 (GroupScheme.torsionLift p hp)
   -- Both sides of `hq'` have underlying scheme morphism `Spec σ ≫ q.left`.
   have hq' : specOverMap σ ≫ q = GroupScheme.torsionLift p hp := by
@@ -134,7 +134,7 @@ noncomputable def tateModuleLevelBaseChangeEquiv (A : AbelianVariety K)
     (σ : SeparableClosure K →ₐ[K] SeparableClosure L) {ℓ : ℕ} (hℓ : (ℓ : K) ≠ 0) (n : ℕ) :
     TateModuleLevel ℓ (A.Points (SeparableClosure K)) n ≃+
       TateModuleLevel ℓ ((A.baseChange L).Points (SeparableClosure L)) n :=
-  AddEquiv.ofBijective _ (A.bijective_levelMap_geometricPointsBaseChange σ hℓ n)
+  AddEquiv.ofBijective _ (A.levelMap_geometricPointsBaseChange_bijective σ hℓ n)
 
 /-- The torsion-point identification `tateModuleLevelBaseChangeEquiv` is the map on geometric
 points. -/
@@ -204,7 +204,7 @@ theorem tateModuleBaseChange_bijective (A : AbelianVariety K)
     (σ : SeparableClosure K →ₐ[K] SeparableClosure L)
     (hℓ : (ℓ : K) ≠ 0) : Function.Bijective (A.tateModuleBaseChange ℓ σ) := by
   refine ⟨A.tateModuleBaseChange_injective ℓ σ, fun y ↦ ?_⟩
-  have hlevel n := A.bijective_levelMap_geometricPointsBaseChange σ hℓ n
+  have hlevel n := A.levelMap_geometricPointsBaseChange_bijective σ hℓ n
   obtain ⟨x, hx⟩ := (TateModule.mem_range_map_iff _ (fun n ↦ (hlevel n).1) y).2
     fun n ↦ (hlevel n).2 (TateModule.proj n y)
   exact ⟨x, by rw [tateModuleBaseChange, TateModule.mapLinearMap_apply, hx]⟩

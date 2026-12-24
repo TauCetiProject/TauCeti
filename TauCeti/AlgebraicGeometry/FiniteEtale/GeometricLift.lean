@@ -19,7 +19,7 @@ are as many as the rank of `X` at the image of `x`
 Consequently these lifts do not change under extension of the separably closed field: for a
 second separably closed field `Ω'` and any morphism `h : Spec Ω' ⟶ Spec Ω`, precomposition with
 `h` is a bijection from the lifts of `x` to the lifts of the geometric point `h ≫ x`
-(`TauCeti.FiniteEtaleScheme.bijective_homMk_comp`). It is injective because `h` is an
+(`TauCeti.FiniteEtaleScheme.homMk_comp_bijective`). It is injective because `h` is an
 epimorphism of schemes, and both sets have as many elements as the rank of `X` at the common
 image point.
 
@@ -60,7 +60,7 @@ instance finite_hom (x : Spec (.of Ω) ⟶ S) (X : FiniteEtaleScheme S) :
 `x : Spec Ω ⟶ S` and `y : Spec Ω' ⟶ S` be geometric points and `h : Spec Ω' ⟶ Spec Ω` a morphism
 with `h ≫ x = y`. Then precomposition with `h` is a bijection from the lifts of `x` to a finite
 étale `S`-scheme `X` to the lifts of `y`. -/
-theorem bijective_homMk_comp (x : Spec (.of Ω) ⟶ S) {y : Spec (.of Ω') ⟶ S}
+theorem homMk_comp_bijective (x : Spec (.of Ω) ⟶ S) {y : Spec (.of Ω') ⟶ S}
     (h : Spec (.of Ω') ⟶ Spec (.of Ω)) (w : h ≫ x = y) (X : FiniteEtaleScheme S) :
     Function.Bijective fun g : Over.mk x ⟶ X.obj ↦
       Over.homMk (U := Over.mk y) (V := Over.mk x) h w ≫ g := by
@@ -74,13 +74,13 @@ theorem bijective_homMk_comp (x : Spec (.of Ω) ⟶ S) {y : Spec (.of Ω') ⟶ S
     rw [natCard_hom_eq_finrank, natCard_hom_eq_finrank, Scheme.Hom.comp_apply,
       Subsingleton.elim (h default) default]
 
-/-- The bijection `bijective_homMk_comp` between the lifts of a geometric point `x` to a finite
+/-- The bijection `homMk_comp_bijective` between the lifts of a geometric point `x` to a finite
 étale scheme and the lifts of a geometric point `y` factoring as `h ≫ x`, for a morphism `h` of
 spectra of separably closed fields. -/
 noncomputable def homMkCompEquiv (x : Spec (.of Ω) ⟶ S) {y : Spec (.of Ω') ⟶ S}
     (h : Spec (.of Ω') ⟶ Spec (.of Ω)) (w : h ≫ x = y) (X : FiniteEtaleScheme S) :
     (Over.mk x ⟶ X.obj) ≃ (Over.mk y ⟶ X.obj) :=
-  Equiv.ofBijective _ (bijective_homMk_comp x h w X)
+  Equiv.ofBijective _ (homMk_comp_bijective x h w X)
 
 /-- The bijection `homMkCompEquiv` is precomposition with `h`. -/
 @[simp]
