@@ -44,8 +44,9 @@ The representation of `L` is any `τ` that acts through `σ`, rather than the co
   to `τ.coind ψ`.
 * `Representation.coindResOfLE`: for subgroups `K ≤ H` of `G`, restriction to `H` of functions
   coinduced from `K` to `G`.
-* `Representation.coindPrecompEquiv`: if `G = φ(K) β(H)` and `L` maps onto the fibre product of `H`
-  and `K` over `G`, precomposition with `β` is an isomorphism of representations of `H`.
+* `Representation.coindPrecompEquiv`: if `H` and `K` are groups, `G = φ(K) β(H)` and `L` maps onto
+  the fibre product of `H` and `K` over `G`, precomposition with `β` is an isomorphism of
+  representations of `H`.
 * `Representation.coindPrecompEquivOfSurjective`: the case of a surjective `β : H →* G`, a subgroup
   `R` of `G` and a subgroup of `H` that contains the preimage of `R`.
 
@@ -125,8 +126,9 @@ private theorem apply_eq_of_mul_eq (hτ : ∀ x, τ x = σ (α x))
   rw [hl, inv_mul_cancel_right, hτ, hl', map_mul, mul_apply_eq_comp] at hf
   rw [hf, self_inv_apply]
 
-/-- If every element of `G` is a product `φ k * β h` and `L` maps onto the fibre product of `H` and
-`K` over `G`, then composition with `β` is a bijection of the coinduced modules. -/
+/-- Let `H` and `K` be groups. If every element of `G` is a product `φ k * β h` and `L` maps onto
+the fibre product of `H` and `K` over `G`, then composition with `β` is a bijection of the coinduced
+modules. -/
 theorem coindPrecomp_bijective (hcomm : φ.comp α = β.comp ψ) (hτ : ∀ x, τ x = σ (α x))
     (hG : ∀ g, ∃ k h, φ k * β h = g) (hL : ∀ h k, β h = φ k → ∃ l, ψ l = h ∧ α l = k) :
     Function.Bijective (coindPrecomp hcomm hτ) := by
@@ -140,10 +142,10 @@ theorem coindPrecomp_bijective (hcomm : φ.comp α = β.comp ψ) (hτ : ∀ x, �
     rwa [map_mul, mul_assoc, hkh, map_mul, mul_apply_eq_comp] at hg
   · simpa using hF 1 y
 
-/-- **Coinduction along a commutative square.** If every element of `G` is a product `φ k * β h` and
-`L` maps onto the fibre product of `H` and `K` over `G`, then composition with `β` identifies the
-coinduction of `σ` along `φ`, restricted along `β`, with the coinduction along `ψ` of a
-representation `τ` acting through `σ` along `α`. -/
+/-- **Coinduction along a commutative square.** Let `H` and `K` be groups. If every element of `G`
+is a product `φ k * β h` and `L` maps onto the fibre product of `H` and `K` over `G`, then
+composition with `β` identifies the coinduction of `σ` along `φ`, restricted along `β`, with the
+coinduction along `ψ` of a representation `τ` acting through `σ` along `α`. -/
 noncomputable def coindPrecompEquiv (hcomm : φ.comp α = β.comp ψ) (hτ : ∀ x, τ x = σ (α x))
     (hG : ∀ g, ∃ k h, φ k * β h = g) (hL : ∀ h k, β h = φ k → ∃ l, ψ l = h ∧ α l = k) :
     Equiv ((σ.coind φ).comp β) (τ.coind ψ) :=

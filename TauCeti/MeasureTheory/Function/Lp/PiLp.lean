@@ -46,12 +46,17 @@ the finite `ℓᵖ` sum and the `Lᵖ` seminorm, including infinite values. Its 
 `MeasureTheory.eLpNorm_count_eLpNorm_mul_norm_eval_piLp` applies a scalar weight to the coordinate
 norms before taking the seminorms.
 The counting-measure seminorm of a finite family is its `PiLp` norm
-(`MeasureTheory.eLpNorm_count_eq_enorm_toLp`), and it does not increase as the exponent increases,
-including `∞` (`MeasureTheory.eLpNorm_count_le_of_exponent_le`). The canonical linear isometry
+(`MeasureTheory.eLpNorm_count_eq_enorm_toLp`); for a sigma-indexed family, the `ℓᵖ` norm of
+its row norms is its `ℓᵖ` norm over all entries
+(`MeasureTheory.eLpNorm_count_enorm_toLp_sigma`). The counting-measure seminorm does not
+increase as the exponent increases, including `∞`
+(`MeasureTheory.eLpNorm_count_le_of_exponent_le`). The canonical linear isometry
 `PiLp.toLpCount` realizes a finite `PiLp` as counting-measure `Lp`, without completeness.
 Weighting a finite family by independent identically distributed scalar coefficients multiplies
-the `Lᵖ` seminorm of its
-`ℓᵖ` norm by the scalar `p`-th moment (`MeasureTheory.eLpNorm_toLp_smul_pi`).
+the `Lᵖ` seminorm of its `ℓᵖ` norm by the scalar `p`-th moment
+(`MeasureTheory.eLpNorm_toLp_smul_pi`). For `q ≤ s`, the `Lᵠ` seminorm of the weighted maximum
+`maxᵢ ‖zᵢ wᵢ‖` of such coefficients is at most the scalar `s`-th moment times the `ℓˢ` norm of the
+weights (`MeasureTheory.eLpNorm_toLp_top_mul_pi_le`).
 
 For a countable type `ι` with counting measure, every slice `x ↦ f (x, i)` of a function in
 `Lᵖ(μ ⊗ count)` is in `Lᵖ(μ)` (`MeasureTheory.MemLp.comp_prodMk_right_count`); for finite `ι`
@@ -247,16 +252,36 @@ namespace MeasureTheory
 /-- The counting-measure seminorm of a finite family is its finite-product norm.
 The identity includes the essential-supremum endpoint and empty index types. -/
 theorem eLpNorm_count_eq_enorm_toLp {ι E : Type*} [Fintype ι] [MeasurableSpace ι]
-    [MeasurableSingletonClass ι] [NormedAddCommGroup E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    [MeasurableSingletonClass ι] [SeminormedAddCommGroup E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (f : ι → E) : eLpNorm f p Measure.count = ‖WithLp.toLp p f‖ₑ := by
-  let x := Equiv.lpPiLp.symm (WithLp.toLp p f)
-  have hx : (x : ι → E) = f := coe_equiv_lpPiLp_symm _
+  let x := Equiv.lpPiLp.symm (WithLp.toLp p (fun i ↦ ‖f i‖))
+  have hx : (x : ι → ℝ) = fun i ↦ ‖f i‖ := coe_equiv_lpPiLp_symm _
   calc
-    _ = eLpNorm (⇑x) p Measure.count := congrArg (eLpNorm · p Measure.count) hx.symm
+    _ = eLpNorm (⇑x) p Measure.count :=
+      eLpNorm_congr_eNorm_ae .of_discrete .of_discrete (.of_forall fun i ↦ by simp [hx])
     _ = ‖x‖ₑ := lp.eLpNorm_count x
     _ = _ := by
       rw [← ofReal_norm, ← equiv_lpPiLp_norm x]
-      simp only [x, Equiv.apply_symm_apply, ofReal_norm]
+      simp only [x, Equiv.apply_symm_apply, PiLp.norm_norm, ofReal_norm]
+
+/-- The `ℓᵖ` norm of the row norms of a finite sigma-indexed family is its `ℓᵖ` norm over all
+entries. The identity includes the essential-supremum endpoint and empty rows. -/
+theorem eLpNorm_count_enorm_toLp_sigma {ι E : Type*} {κ : ι → Type*} [Fintype ι]
+    [∀ i, Fintype (κ i)] [MeasurableSpace ι] [MeasurableSingletonClass ι]
+    [SeminormedAddCommGroup E] {p : ℝ≥0∞} [Fact (1 ≤ p)] (x : Sigma κ → E) :
+    eLpNorm (fun i ↦ ‖WithLp.toLp p (fun j ↦ x ⟨i, j⟩)‖ₑ) p Measure.count =
+      ‖WithLp.toLp p x‖ₑ := by
+  calc
+    _ = ‖WithLp.toLp p (fun i ↦ ‖WithLp.toLp p (fun j ↦ x ⟨i, j⟩)‖)‖ₑ := by
+      rw [← eLpNorm_count_eq_enorm_toLp]
+      simpa only [eNorm_norm] using
+        eLpNorm_eNorm (fun i ↦ ‖WithLp.toLp p (fun j ↦ x ⟨i, j⟩)‖) .of_discrete
+    _ = ‖WithLp.toLp p (fun i ↦ WithLp.toLp p (fun j ↦ x ⟨i, j⟩))‖ₑ := by
+      simpa only [← ofReal_norm, WithLp.ofLp_toLp] using congrArg ENNReal.ofReal
+        (PiLp.norm_norm (WithLp.toLp p (fun i ↦ WithLp.toLp p (fun j ↦ x ⟨i, j⟩))))
+    _ = _ := by
+      simpa only [LinearIsometryEquiv.piLpCurry_apply, WithLp.ofLp_toLp, Sigma.curry.eq_unfold]
+        using (LinearIsometryEquiv.piLpCurry ℤ p (fun _ _ ↦ E)).eNorm_map (WithLp.toLp p x)
 
 /-- On a finite index type, the counting-measure seminorm does not increase when the
 exponent increases. The comparison includes the essential-supremum endpoint. -/
@@ -362,6 +387,29 @@ theorem eLpNorm_toLp_smul_pi {𝕜 ι : Type*} {E : ι → Type*} [NormedField �
   rw [← eLpNorm_count_eLpNorm_eval_piLp, ← hx]
   simp only [hcoord]
   exact eLpNorm_const_mul_ennreal_of_pos (zero_lt_one.trans_le Fact.out)
+
+/-- For independent identically distributed scalar coefficients `zᵢ`, fixed weights `wᵢ` and
+`q ≤ s` with `1 ≤ s`, the weighted maximum `maxᵢ ‖zᵢ wᵢ‖` has `Lᵠ` seminorm at most the scalar
+`s`-th moment times the `ℓˢ` norm of the weights. The maximum is bounded by the `ℓˢ` norm, whose
+`Lˢ` seminorm is computed by `MeasureTheory.eLpNorm_toLp_smul_pi`. -/
+theorem eLpNorm_toLp_top_mul_pi_le {𝕜 ι : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [Fintype ι]
+    {ν : Measure 𝕜} [IsProbabilityMeasure ν] (hν : AEStronglyMeasurable id ν) {q s : ℝ≥0∞}
+    [Fact (1 ≤ s)] (hqs : q ≤ s) (w : ι → 𝕜) :
+    eLpNorm (fun z : ι → 𝕜 ↦ WithLp.toLp ∞ (z * w)) q (Measure.pi fun _ ↦ ν) ≤
+      eLpNorm id s ν * ‖WithLp.toLp s w‖ₑ := by
+  let : MeasurableSpace ι := ⊤
+  have : MeasurableSingletonClass ι := ⟨fun _ ↦ trivial⟩
+  have hmeas : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ WithLp.toLp ∞ (z * w))
+      (Measure.pi fun _ ↦ ν) := .of_eval_piLp fun i ↦
+    (hν.comp_measurePreserving (measurePreserving_eval (fun _ : ι ↦ ν) i)).mul_const (w i)
+  have hpt (z : ι → 𝕜) : ‖WithLp.toLp ∞ (z * w)‖ ≤ ‖WithLp.toLp s fun i ↦ z i • w i‖ := by
+    simpa only [WithLp.ofLp_toLp, smul_eq_mul, ← Pi.mul_def] using
+      PiLp.norm_toLp_ofLp_le_of_le (WithLp.toLp s fun i ↦ z i • w i)
+        (zero_lt_one.trans_le Fact.out).ne' le_top
+  calc
+    _ ≤ eLpNorm (fun z : ι → 𝕜 ↦ WithLp.toLp s fun i ↦ z i • w i) s (Measure.pi fun _ ↦ ν) :=
+      (eLpNorm_mono hmeas hpt).trans (eLpNorm_le_eLpNorm_of_exponent_le hqs)
+    _ = eLpNorm id s ν * ‖WithLp.toLp s w‖ₑ := eLpNorm_toLp_smul_pi hν w
 
 end MeasureTheory
 

@@ -57,13 +57,12 @@ private noncomputable def indCompResIsoApp (φ : P →ₜ* M) (hφ : IsQuotientM
     (τ := W.obj.ρ.comp (π : S →* R)) (α := (π : S →* R)) hφ.surjective hπ hS (fun _ ↦ rfl)
   -- The smooth vectors for `M`, as a subrepresentation of the restriction along `φ`.
   let Q : Subrepresentation ((W.obj.ρ.coind R.subtype).comp (φ : P →* M)) :=
-    ⟨(W.obj.ρ.coind R.subtype).smoothVectors.toSubmodule, fun p _ hv ↦
-      (W.obj.ρ.coind R.subtype).smoothVectors.apply_mem_toSubmodule (φ p) hv⟩
+    (W.obj.ρ.coind R.subtype).smoothVectors.res (φ : P →* M)
   let e' := e.ofSubrepresentations Q
     (Representation.coind S.subtype (W.obj.ρ.comp (π : S →* R))).smoothVectors <|
       Submodule.map_equiv_eq_iff.2 fun _ ↦
         (e.toIntertwiningMap.mem_smoothVectors_apply_iff (EquivLike.injective e)).trans
-          (Representation.mem_smoothVectors_comp_iff hφ)
+          (Representation.mem_smoothVectors_comp_iff_of_isQuotientMap hφ)
   mkIso e'.toLinearEquiv e'.isIntertwining'
 
 /-- The component `indCompResIsoApp` is composition with `φ` on underlying functions. -/

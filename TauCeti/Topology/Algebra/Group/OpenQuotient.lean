@@ -20,6 +20,8 @@ its target, by Mathlib's `MonoidHom.isOpenQuotientMap_of_isQuotientMap`.
 
 ## Main results
 
+* `MonoidHom.isOpenMap_of_isQuotientMap`, `AddMonoidHom.isOpenMap_of_isQuotientMap`: a homomorphism
+  which is a quotient map is open, if the multiplication of its domain is separately continuous.
 * `IsOpenQuotientMap.isTopologicalGroup`, `IsOpenQuotientMap.isTopologicalAddGroup`: the target
   of an open quotient homomorphism out of a topological group is a topological group.
 * `IsOpenQuotientMap.dense_mul_ker_iff`, `IsOpenQuotientMap.dense_add_ker_iff`: the product of a
@@ -30,6 +32,27 @@ its target, by Mathlib's `MonoidHom.isOpenQuotientMap_of_isQuotientMap`.
 public section
 
 open scoped Pointwise
+
+/-- A homomorphism which is a quotient map is open. Mathlib's
+`MonoidHom.isOpenQuotientMap_of_isQuotientMap` needs a jointly continuous multiplication; here it is
+only separately continuous. -/
+@[to_additive /-- A homomorphism of additive groups which is a quotient map is open. Mathlib's
+`AddMonoidHom.isOpenQuotientMap_of_isQuotientMap` needs a jointly continuous addition; here it is
+only separately continuous. -/]
+theorem MonoidHom.isOpenMap_of_isQuotientMap {G H : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [Group H] [TopologicalSpace H] {f : G →* H}
+    (hf : Topology.IsQuotientMap f) : IsOpenMap f := fun U hU ↦ by
+  -- The preimage of `f '' U` is the union of the translates of `U` by the kernel.
+  have h : f ⁻¹' (f '' U) = ⋃ k ∈ f.ker, (fun x ↦ x * k) ⁻¹' U := by
+    ext x
+    simp only [Set.mem_preimage, Set.mem_image, Set.mem_iUnion, MonoidHom.mem_ker, exists_prop]
+    constructor
+    · rintro ⟨y, hy, hyx⟩
+      exact ⟨x⁻¹ * y, by rw [map_mul, map_inv, hyx, inv_mul_cancel], by rwa [mul_inv_cancel_left]⟩
+    · rintro ⟨k, hk, hxk⟩
+      exact ⟨x * k, hxk, by rw [map_mul, hk, mul_one]⟩
+  rw [← hf.isOpen_preimage, h]
+  exact isOpen_biUnion fun k _ ↦ hU.preimage (continuous_mul_const k)
 
 /-- **An open quotient of a topological group is a topological group.** If `f : G → H` is a
 homomorphism that is an open quotient map and `G` is a topological group, then multiplication and

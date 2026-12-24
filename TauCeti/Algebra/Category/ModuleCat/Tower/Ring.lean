@@ -59,6 +59,8 @@ the currents of high order are not two-sided.
   coordinate at a cutoff of the vector.
 * `TauCeti.ModuleTower.eq_limSmul_of_isLocallyConstant`: the action is the unique extension of the
   action of `A` with locally constant orbit maps.
+* `TauCeti.ModuleTower.limSmul_restrictScalars`: the action on a smooth module with scalars
+  restricted along a ring homomorphism with a continuous extension to the completions.
 * `TauCeti.ModuleTower.limSmul_limMul`: the action of a product is the composite of the actions.
 * `TauCeti.ModuleTower.limπ_limMul_eq_zero`,
   `TauCeti.ModuleTower.exists_forall_limπ_limMul_eq_zero`: the kernels of the projections are left
@@ -216,6 +218,23 @@ theorem eq_limSmul_of_isLocallyConstant {m : M} {g : (quotients J hJ).lim → M}
   exact (denseRange_toLimQuotients J hJ).equalizer hg.continuous
     (isLocallyConstant_limSmul hM m).continuous
     (funext fun a ↦ by simp only [Function.comp_apply, hga, limSmul_toLimQuotients])
+
+/-- **The action of the completion on a module with restricted scalars.** If `f : B →+* A` and a
+continuous map `g : lim B ⧸ J'ₙ → lim A ⧸ Jₙ` satisfy `g ∘ ι = ι ∘ f`, then `lim B ⧸ J'ₙ` acts on
+the restriction of scalars of a smooth `A`-module `M` along `f` by `x • m = g x • m`. -/
+theorem limSmul_restrictScalars {B : Type*} [Ring B] {J' : ℕ → Submodule B B} {hJ' : Antitone J'}
+    {f : B →+* A} {g : (quotients J' hJ').lim → (quotients J hJ).lim} (hg : Continuous g)
+    (hfg : ∀ b, g (toLimQuotients J' hJ' b) = toLimQuotients J hJ (f b))
+    (hM' : smoothModules J' ((ModuleCat.restrictScalars f).obj M))
+    (x : (quotients J' hJ').lim) (m : M) :
+    limSmul hM' x m = limSmul hM (g x) m :=
+  -- Both sides are locally constant in `x` and extend the action `b • m = f b • m` of `B`. The
+  -- restriction of scalars has the same carrier as `M`.
+  (congrFun (eq_limSmul_of_isLocallyConstant hM' (m := m)
+    (g := (fun y ↦ limSmul hM (g y) m : (quotients J' hJ').lim → M))
+    ((isLocallyConstant_limSmul hM m).comp_continuous hg) fun b ↦
+      ((congrArg (limSmul hM · m) (hfg b)).trans (limSmul_toLimQuotients hM (f b) m)).trans
+        (ModuleCat.restrictScalars.smul_def f b m).symm) x).symm
 
 end Smul
 

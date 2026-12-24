@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Smooth.Induction.Inflation
 public import TauCeti.RepresentationTheory.Smooth.Induction.Transitivity
 public import TauCeti.RepresentationTheory.Smooth.Res.Exact
 import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Unnormalised smooth parabolic induction
@@ -124,16 +125,6 @@ variable (A : Type u) [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] {P Q : Subgroup G} {M : Type v'} [Group M] [TopologicalSpace M]
   [SeparatelyContinuousMul M] {R : Subgroup M} {L : Type*} [Group L] [TopologicalSpace L]
 
-omit [SeparatelyContinuousMul G] [SeparatelyContinuousMul M] in
-/-- If `π : Q →ₜ* R` is the restriction of `φ : P →ₜ* M`, then so is its composite with the
-identification of `Q.subgroupOf P` with `Q`. -/
-private theorem coe_comp_subgroupOfContinuousMulEquivOfLe_apply (h : Q ≤ P) {φ : P →ₜ* M}
-    {π : Q →ₜ* R} (hπ : ∀ q, (π q : M) = φ (Subgroup.inclusion h q)) (s : Q.subgroupOf P) :
-    (π.comp (Subgroup.subgroupOfContinuousMulEquivOfLe h).toContinuousMonoidHom s : M) = φ s :=
-  -- The identification keeps the underlying element of `G`, so its composite with
-  -- `Subgroup.inclusion h` sends `s` to `(s : P)` by definition.
-  hπ (Subgroup.subgroupOfContinuousMulEquivOfLe h s)
-
 /-- **Transitivity of unnormalised parabolic induction**, over a commutative coefficient ring. Let
 `φ : P →ₜ* M` be a quotient map, `R` a subgroup of `M` and `Q ≤ P` its preimage, with `π : Q →ₜ* R`
 the restriction of `φ`. For `ψ : R →ₜ* L`, parabolic induction from `L` to `M` through `R`, followed
@@ -148,7 +139,8 @@ noncomputable def parabolicIndCompIso (h : Q ≤ P) (φ : P →ₜ* M) (hφ : Is
   let θ : Q.subgroupOf P →ₜ* R := π.comp e.toContinuousMonoidHom
   -- Inflation from `M` to `P` commutes with induction from `R` to `M`.
   Functor.isoWhiskerLeft (resFunctor A ψ) (Functor.isoWhiskerRight
-      (indCompResIso.{u, v, v', w} A φ hφ θ (coe_comp_subgroupOfContinuousMulEquivOfLe_apply h hπ)
+      (indCompResIso.{u, v, v', w} A φ hφ θ
+        (Subgroup.coe_comp_subgroupOfContinuousMulEquivOfLe_apply h hπ)
         (fun p hp ↦ Subgroup.mem_subgroupOf.2 (hQ p hp)))
       (indFunctor.{u, v, max v' w} A P)) ≪≫
     -- Induction in stages from `Q` to `P` to `G`.
@@ -172,7 +164,7 @@ theorem parabolicIndCompIso_hom_app_hom_hom_apply_val_val (h : Q ≤ P) (φ : P 
   let θ : Q.subgroupOf P →ₜ* R := π.comp e.toContinuousMonoidHom
   let X := (resFunctor.{max v v' w} A ψ).obj W
   let α := (indCompResIso.{u, v, v', w} A φ hφ θ
-    (coe_comp_subgroupOfContinuousMulEquivOfLe_apply h hπ)
+    (Subgroup.coe_comp_subgroupOfContinuousMulEquivOfLe_apply h hπ)
     (fun p hp ↦ Subgroup.mem_subgroupOf.2 (hQ p hp))).hom.app X
   let F' := ((indFunctor.{u, v, max v' w} A P).map α).hom.hom F
   let Y := ((indCompIndIso.{u, v, max v' w} A h).hom.app ((resFunctor A θ).obj X)).hom.hom F'
@@ -196,7 +188,7 @@ theorem parabolicIndCompIso_hom_app_hom_hom_apply_val_val (h : Q ≤ P) (φ : P 
   have h₂ := congrArg (fun x ↦ x.val.val 1)
     (indFunctor_map_hom_hom_apply_val_val.{u, v, max v' w} α F g)
   have h₃ := indCompResIso_hom_app_hom_hom_apply_val_val.{u, v, v', w} A φ hφ θ
-    (coe_comp_subgroupOfContinuousMulEquivOfLe_apply h hπ)
+    (Subgroup.coe_comp_subgroupOfContinuousMulEquivOfLe_apply h hπ)
     (fun p hp ↦ Subgroup.mem_subgroupOf.2 (hQ p hp)) X (F.val.val g) 1
   exact ((hY.trans h₁).trans h₂).trans (h₃.trans (congrArg (F.val.val g).val.val (map_one φ)))
 
