@@ -9,12 +9,17 @@ public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 
 /-!
-# Rank-one downdates of positive definite matrices
+# Rank-one updates and downdates of positive definite matrices
 
 For a real positive definite matrix `M`, the rank-one downdate `M - t v vᵀ` stays positive
 definite exactly when `t vᵀ M⁻¹ v < 1` (`Matrix.PosDef.sub_smul_vecMulVec_iff`). The proof of
 positivity is the Cauchy–Schwarz inequality `(vᵀ x)² ≤ (vᵀ M⁻¹ v)(xᵀ M x)` in the inner product
-defined by `M`; for the converse, the downdate is not positive on `M⁻¹ v`.
+defined by `M`; for the converse, the downdate is not positive on `M⁻¹ v`. Read with `-t`, the
+same criterion says that the update `M + t v vᵀ` is positive definite exactly when
+`0 < 1 + t vᵀ M⁻¹ v` (`Matrix.PosDef.add_smul_vecMulVec_iff`), so in particular for every `t ≥ 0`.
+Then `Matrix.inv_add_smul_vecMulVec_mulVec` solves `(M + t v vᵀ) x = v` by the multiple
+`M⁻¹ v / (1 + t vᵀ M⁻¹ v)` of `M⁻¹ v`; this is how a total scatter matrix `S_W + t δ δᵀ` is
+inverted on the difference `δ` of two class means in Fisher's linear discriminant.
 
 Together with the trace form of the Sherman–Morrison formula,
 `Matrix.trace_inv_sub_smul_vecMulVec`, this controls how the trace of the inverse of a positive
@@ -71,5 +76,13 @@ theorem sub_smul_vecMulVec_iff (hM : M.PosDef) (t : ℝ) (v : n → ℝ) :
     rcases le_or_gt t 0 with ht | ht
     · nlinarith [sq_nonneg (v ⬝ᵥ x)]
     · nlinarith
+
+/-- **Rank-one updates of a positive definite matrix.** For a real positive definite `M`, the
+matrix `M + t v vᵀ` is positive definite exactly when `0 < 1 + t vᵀ M⁻¹ v`. In particular it is
+positive definite for every `t ≥ 0`. -/
+theorem add_smul_vecMulVec_iff (hM : M.PosDef) (t : ℝ) (v : n → ℝ) :
+    (M + t • vecMulVec v v).PosDef ↔ 0 < 1 + t * (v ⬝ᵥ (M⁻¹ *ᵥ v)) := by
+  rw [← sub_neg_eq_add, ← neg_smul, hM.sub_smul_vecMulVec_iff, neg_mul]
+  constructor <;> intro h <;> linarith
 
 end Matrix.PosDef

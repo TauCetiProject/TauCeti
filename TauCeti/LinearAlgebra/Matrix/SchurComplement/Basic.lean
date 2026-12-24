@@ -93,6 +93,10 @@ Mathlib's `Matrix.det_one_sub_mul_comm` says that `A * B` and `B * A` have the s
 * `Matrix.isUnit_add_vecMulVec_iff`: a rank-one update is invertible exactly when its
   Sherman–Morrison denominator is a unit.
 * `Matrix.inv_add_vecMulVec`: the Sherman–Morrison inverse formula over a commutative ring.
+* `Matrix.add_vecMulVec_mulVec_inv_mulVec` and `Matrix.inv_add_vecMulVec_mulVec`: the update
+  `A + u vᵀ` sends `A⁻¹ u` to `(1 + vᵀ A⁻¹ u) u`, so its inverse sends `u` to
+  `A⁻¹ u / (1 + vᵀ A⁻¹ u)`; `Matrix.inv_add_smul_vecMulVec_mulVec` is the same for the weighted
+  update `A + t u vᵀ`.
 * `Matrix.trace_inv_add_vecMulVec` and `Matrix.trace_inv_sub_smul_vecMulVec`: its trace form
   over a field, `tr (A + u vᵀ)⁻¹ = tr A⁻¹ - vᵀ A⁻² u / (1 + vᵀ A⁻¹ u)`, and the same for the
   downdate `A - t v vᵀ`.
@@ -315,7 +319,43 @@ theorem inv_add_vecMulVec (A : Matrix n n R) (hA : IsUnit A) (u v : n → R)
   simp only [Matrix.mul_smul, Matrix.mul_one, smul_mul, Matrix.mul_assoc,
     hUV, mul_vecMulVec, vecMulVec_mul]
 
+/-- A rank-one update `A + u vᵀ` of an invertible matrix sends `A⁻¹ u` to
+`(1 + vᵀ A⁻¹ u) u`. -/
+theorem add_vecMulVec_mulVec_inv_mulVec {A : Matrix n n R} (hA : IsUnit A) (u v : n → R) :
+    (A + vecMulVec u v) *ᵥ (A⁻¹ *ᵥ u) = (1 + v ⬝ᵥ (A⁻¹ *ᵥ u)) • u := by
+  rw [add_mulVec, mulVec_mulVec, mul_nonsing_inv A ((isUnit_iff_isUnit_det A).1 hA), one_mulVec,
+    vecMulVec_mulVec, add_smul, one_smul, op_smul_eq_smul]
+
 end RankOne
+
+section RankOneSolve
+
+variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
+
+/-- **Sherman–Morrison applied to the update column.** For invertible `A`, the inverse of the
+rank-one update `A + u vᵀ` sends `u` to the multiple `A⁻¹ u / (1 + vᵀ A⁻¹ u)` of `A⁻¹ u`. When
+`1 + vᵀ A⁻¹ u = 0` the update is singular and both sides are `0`. -/
+theorem inv_add_vecMulVec_mulVec {A : Matrix n n K} (hA : IsUnit A) (u v : n → K) :
+    (A + vecMulVec u v)⁻¹ *ᵥ u = (1 + v ⬝ᵥ (A⁻¹ *ᵥ u))⁻¹ • (A⁻¹ *ᵥ u) := by
+  by_cases hd : 1 + v ⬝ᵥ (A⁻¹ *ᵥ u) = 0
+  · have hB : ¬IsUnit (A + vecMulVec u v).det := by
+      rw [← isUnit_iff_isUnit_det, isUnit_add_vecMulVec_iff A hA, hd]
+      exact not_isUnit_zero
+    simp [nonsing_inv_apply_not_isUnit _ hB, hd]
+  have hB : IsUnit (A + vecMulVec u v).det :=
+    (isUnit_iff_isUnit_det _).1 ((isUnit_add_vecMulVec_iff A hA u v).2 (isUnit_iff_ne_zero.2 hd))
+  have h := congrArg ((A + vecMulVec u v)⁻¹ *ᵥ ·) (add_vecMulVec_mulVec_inv_mulVec hA u v)
+  simp only [mulVec_mulVec, ← Matrix.mul_assoc, nonsing_inv_mul _ hB, Matrix.one_mul,
+    mulVec_smul] at h
+  exact (eq_inv_smul_iff₀ hd).2 h.symm
+
+/-- **Sherman–Morrison applied to the update column, with a scalar weight.** For invertible `A`,
+the inverse of `A + t u vᵀ` sends `u` to `A⁻¹ u / (1 + t vᵀ A⁻¹ u)`. -/
+theorem inv_add_smul_vecMulVec_mulVec {A : Matrix n n K} (hA : IsUnit A) (t : K) (u v : n → K) :
+    (A + t • vecMulVec u v)⁻¹ *ᵥ u = (1 + t * (v ⬝ᵥ (A⁻¹ *ᵥ u)))⁻¹ • (A⁻¹ *ᵥ u) := by
+  rw [← vecMulVec_smul, inv_add_vecMulVec_mulVec hA u (t • v), smul_dotProduct, smul_eq_mul]
+
+end RankOneSolve
 
 section RankOneTrace
 
