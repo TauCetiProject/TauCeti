@@ -213,6 +213,7 @@ theorem mem_points_iff {P : (curve u).Point} : P ∈ points u ↔
   simp [points]
 
 /-- The eight points are distinct. -/
+@[simp]
 theorem card_points : (points u).card = 8 := by
   classical
   have h := List.toFinset_card_of_nodup (nodup_eightPoints u)
@@ -240,6 +241,7 @@ private theorem ord_eq_zero_of_mem_support {Q : Place F (curve u).FunctionField}
   · exact ⟨by simp [Place.ord_neg], hh⟩
 
 /-- **The candidate `{v, w} + {-1, h}` is unramified**: its tame value is one at every place. -/
+@[simp]
 theorem tame_candidate_eq_one (Q : Place F (curve u).FunctionField) :
     SymbolCandidate.tame Q (candidate u) = 1 := by
   classical

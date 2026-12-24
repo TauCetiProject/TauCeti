@@ -81,6 +81,7 @@ private theorem milnorSpecialization_toK2_candidate {a : F} (hab : (curve u).Non
   simp
 
 /-- **The candidate specializes to zero at `(0, 0)`**, where `w` and `h` both take the value `1`. -/
+@[simp]
 theorem milnorSpecialization_pointZero {t : (curve u).FunctionFieldˣ}
     (ht : ((curve u).pointEquivDegreeOnePlace (pointZero u)).val.ord
       (t : (curve u).FunctionField) = 1) :
