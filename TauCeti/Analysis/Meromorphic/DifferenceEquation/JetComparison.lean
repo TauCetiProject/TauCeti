@@ -42,34 +42,26 @@ theorem horizontal_iff_forall_jets
       (G.map (rescaleJets q c)).map (jetLaurentSeries 0 c) :=
     Matrix.ext fun i j ↦ (jetLaurentSeries_rescaleJets q c (G i j)).symm
   rw [he]
-  have h (n : ℕ) (S T H) (hs : RepresentsJet n S A) (ht : RepresentsJet n T B)
-      (hh : RepresentsJet n H G) (i : ι) (j : κ) (k : ℤ) (hk : k < b + c + n) :
-      ((A.map (jetLaurentSeries (0 : K) b) * G.map (jetLaurentSeries 0 c)) i j).coeff k =
-        (((G.map (rescaleJets q c)).map (jetLaurentSeries 0 c) *
-          B.map (jetLaurentSeries 0 b)) i j).coeff k ↔
-        (laurentSeries 0 ((S.map Subtype.val * H.map Subtype.val -
-          (H.map Subtype.val).map (rescale q) * T.map Subtype.val) i j)).coeff k = 0 := by
-    have hr : (H.map (rescaleOrderGE q c)).map Subtype.val =
-        (H.map Subtype.val).map (rescale q) :=
-      Matrix.ext fun i j ↦ rescaleOrderGE_apply q c (H i j)
-    rw [coeff_jetLaurentSeries_matrix_mul_of_rep hs hh hk,
-      coeff_jetLaurentSeries_matrix_mul_of_rep (hh.rescale q) ht (by omega : k < c + b + n),
-      hr, Matrix.sub_apply, map_sub, coeff_sub, sub_eq_zero]
-  let P (n : ℕ) (D : Matrix ι κ (meromorphicGerms K 0)) :=
-    ∃ S T H, RepresentsJet n S A ∧ RepresentsJet n T B ∧ RepresentsJet n H G ∧
-      D = S.map Subtype.val * H.map Subtype.val -
-        (H.map Subtype.val).map (rescale q) * T.map Subtype.val
-  have hex (n : ℕ) : ∃ D, P n D := by
-    obtain ⟨S, hs⟩ := exists_representsJet n A
-    obtain ⟨T, ht⟩ := exists_representsJet n B
-    obtain ⟨H, hh⟩ := exists_representsJet n G
-    exact ⟨_, S, T, H, hs, ht, hh, rfl⟩
-  rw [eq_iff_forall_residual_mem_orderGE (b + c) _ _ P hex (by
-    rintro n _ ⟨S, T, H, hs, ht, hh, rfl⟩
-    exact h n S T H hs ht hh)]
-  constructor
-  · exact fun e n S T H hs ht hh ↦ e n _ ⟨S, T, H, hs, ht, hh, rfl⟩
-  · rintro e n _ ⟨S, T, H, hs, ht, hh, rfl⟩
-    exact e n S T H hs ht hh
+  rw [eq_iff_forall_residual_mem_orderGE (b + c) _ _
+    (fun n (p : Matrix ι ι (orderGE (0 : K) b) × Matrix κ κ (orderGE (0 : K) b) ×
+        Matrix ι κ (orderGE (0 : K) c)) ↦
+      RepresentsJet n p.1 A ∧ RepresentsJet n p.2.1 B ∧ RepresentsJet n p.2.2 G)
+    (fun p ↦ p.1.map Subtype.val * p.2.2.map Subtype.val -
+      (p.2.2.map Subtype.val).map (rescale q) * p.2.1.map Subtype.val)
+    (by
+      intro n
+      obtain ⟨S, hs⟩ := exists_representsJet n A
+      obtain ⟨T, ht⟩ := exists_representsJet n B
+      obtain ⟨H, hh⟩ := exists_representsJet n G
+      exact ⟨(S, T, H), hs, ht, hh⟩)
+    (by
+      rintro n ⟨S, T, H⟩ ⟨hs, ht, hh⟩ i j k hk
+      have hr : (H.map (rescaleOrderGE q c)).map Subtype.val =
+          (H.map Subtype.val).map (rescale q) :=
+        Matrix.ext fun i j ↦ rescaleOrderGE_apply q c (H i j)
+      rw [coeff_jetLaurentSeries_matrix_mul_of_rep hs hh hk,
+        coeff_jetLaurentSeries_matrix_mul_of_rep (hh.rescale q) ht (by omega : k < c + b + n),
+        hr, Matrix.sub_apply, map_sub, coeff_sub, sub_eq_zero])]
+  simp only [Prod.forall, and_imp]
 
 end TauCeti.meromorphicGerms
