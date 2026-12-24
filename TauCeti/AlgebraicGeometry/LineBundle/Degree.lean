@@ -120,13 +120,6 @@ lemma eulerDegree_eq_finrank_sub (L : InvertibleSheaf X) :
   rw [eulerDegree_def, Scheme.Modules.eulerCharBelow_two,
     Scheme.Modules.eulerCharBelow_two]
 
-private theorem exists_ne_zero_of_finrank_pos (L : InvertibleSheaf X)
-    (hpos : 0 < finrank k (Scheme.Modules.Cohomology L.obj 0)) :
-    ∃ s : Γ(L.obj, ⊤), s ≠ 0 := by
-  have := Module.nontrivial_of_finrank_pos hpos
-  obtain ⟨v, hv⟩ := exists_ne (0 : Scheme.Modules.Cohomology L.obj 0)
-  exact ⟨Scheme.Modules.cohomologyZeroEquiv L.obj v, (AddEquiv.map_ne_zero_iff _).mpr hv⟩
-
 /-- **Line bundles of large degree have sections.** A line bundle `L` whose degree exceeds
 `dim H¹(X, 𝒪_X)` has a nonzero global section, since
 `dim H⁰(X, L) ≥ χ(L) = deg L + χ(𝒪_X) ≥ deg L - dim H¹(X, 𝒪_X)`. On a proper curve this is
@@ -138,7 +131,7 @@ theorem exists_ne_zero_of_finrank_lt_eulerDegree (L : InvertibleSheaf X)
   have hpos : 0 < finrank k (Scheme.Modules.Cohomology L.obj 0) := by
     have := L.eulerDegree_eq_finrank_sub k
     omega
-  exact exists_ne_zero_of_finrank_pos k L hpos
+  exact Scheme.Modules.exists_ne_zero_of_finrank_cohomology_zero_pos k L.obj hpos
 
 /-- On a nonempty scheme with finite-dimensional global functions, a line bundle of degree
 at least `dim H¹(X, 𝒪_X)` has a nonzero section. The constant section of the structure sheaf
@@ -151,7 +144,7 @@ theorem exists_ne_zero_of_finrank_le_eulerDegree [Nonempty X]
     have := L.eulerDegree_eq_finrank_sub k
     have ht := Scheme.Modules.finrank_cohomology_zero_trivial_pos k (X := X)
     omega
-  exact exists_ne_zero_of_finrank_pos k L hpos
+  exact Scheme.Modules.exists_ne_zero_of_finrank_cohomology_zero_pos k L.obj hpos
 
 /-- Isomorphic invertible sheaves have the same Euler-characteristic degree. -/
 lemma eulerDegree_congr {L M : InvertibleSheaf X} (e : L.obj ≅ M.obj) :
