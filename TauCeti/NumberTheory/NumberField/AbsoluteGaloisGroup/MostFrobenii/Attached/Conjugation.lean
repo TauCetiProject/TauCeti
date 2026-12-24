@@ -23,12 +23,12 @@ Conjugation carries Frobenius elements to Frobenius elements
 `(τ w, σ Q, σ s σ⁻¹)` (`TauCeti.GaloisRep.FrobeniusDatum.map`). So if a representation `ρ`, read
 in `G_F` through `j`, is attached to a system `P` of polynomials along most Frobenii, then `ρ`, read
 through `c ∘ j`, is attached to `w ↦ P (τ⁻¹ w)`
-(`TauCeti.ContinuousRep.IsAttached.comp_conjAbsoluteGaloisGroup`). For a CM field and a complex
+(`TauCeti.ContinuousRep.IsAttached.conjAbsoluteGaloisGroup_comp`). For a CM field and a complex
 conjugation `σ`, this is the attachment of `ρ ∘ c` to the Hecke polynomials at the conjugate places.
 
 ## Main results
 
-* `TauCeti.ContinuousRep.IsAttached.comp_conjAbsoluteGaloisGroup`: attachment along a conjugation.
+* `TauCeti.ContinuousRep.IsAttached.conjAbsoluteGaloisGroup_comp`: attachment along a conjugation.
 
 ## Provenance
 
@@ -56,7 +56,7 @@ variable {F H K M : Type*} [Field F] [Monoid H] [TopologicalSpace H] [Field K]
 /-- **Attachment along a conjugation.** Let `σ` be a ring automorphism of `F^alg` restricting to an
 automorphism `τ` of `F`, and `c = σ (·) σ⁻¹` the induced automorphism of `G_F`. If `ρ`, read through
 `j`, is attached to `P`, then `ρ`, read through `c ∘ j`, is attached to `w ↦ P (τ⁻¹ w)`. -/
-theorem comp_conjAbsoluteGaloisGroup (hρ : ρ.IsAttached P j)
+theorem conjAbsoluteGaloisGroup_comp (hρ : ρ.IsAttached P j)
     (hσ : ∀ x : F, σ (algebraMap F (AlgebraicClosure F) x) = algebraMap F _ (τ x)) :
     ρ.IsAttached
       (fun w ↦ P (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv τ.symm) w))
