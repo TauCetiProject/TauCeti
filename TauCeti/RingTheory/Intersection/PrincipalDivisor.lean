@@ -13,7 +13,7 @@ import TauCeti.RingTheory.Ideal.MinimalPrime.Localization
 import TauCeti.RingTheory.Intersection.Basic
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Localization
-import TauCeti.RingTheory.OrderOfVanishing
+import TauCeti.RingTheory.OrderOfVanishing.Basic
 import TauCeti.RingTheory.QuotSMulTop
 
 /-!

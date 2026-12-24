@@ -29,6 +29,8 @@ point".
   isomorphisms, also as a homomorphism to `ℤᵐ⁰` and on fraction fields;
 * `TauCeti.Ring.ord_algebraMap_isLocalization`: the order of the image of an element is the same
   in any two localizations at the same submonoid;
+* `Submonoid.ord_algebraMap_eq_length_localizedModule_quotient`: the order of the image of
+  an element in a localization equals the length of the localized principal quotient;
 * `TauCeti.Ring.ord_eq_zero_iff`: `Ring.ord R x = 0` exactly when `x` is a unit;
 * `TauCeti.Ring.ord_prod`: the order of a finite product of non-zero-divisors is the sum of the
   orders;
@@ -101,6 +103,17 @@ theorem ord_algebraMap_isLocalization {B : Type*} [CommRing B] (M : Submonoid B)
   exact ord_ringEquiv (IsLocalization.algEquiv M S S').toRingEquiv _
 
 variable {R : Type*} [CommRing R]
+
+/-- The order of the image of `x` in any localization of `R` at `T` is the length of
+the localization of `R ⧸ (x)` at `T`. -/
+theorem _root_.Submonoid.ord_algebraMap_eq_length_localizedModule_quotient (T : Submonoid R)
+    (S : Type*) [CommRing S] [Algebra R S] [IsLocalization T S] (x : R) :
+    Ring.ord S (algebraMap R S x) =
+      Module.length (Localization T) (LocalizedModule T (R ⧸ Ideal.span {x})) := by
+  have h := IsLocalizedModule.length_eq_length_localizedModule (S := S) T
+    ((Ideal.span {x}).toLocalizedQuotient' S T (Algebra.linearMap R S))
+  rw [Ideal.localized'_eq_map, Ideal.map_span, Set.image_singleton] at h
+  rw [Ring.ord, h]
 
 /-- The order of vanishing of a ring element is zero exactly when the element is a unit: the
 quotient `R ⧸ (x)` is trivial exactly when `(x)` is the unit ideal. -/
