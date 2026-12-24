@@ -56,13 +56,9 @@ theorem minorsIdeal_one_le_ker_iff_rTensor (N : Submodule A (A ⊗[R] M)) (φ : 
   have hf (x : A ⊗[R] M) : f x = φ.toLinearMap.rTensor M x := by
     rw [TensorProduct.AlgebraTensorModule.rTensor_linearMap_apply]
     exact congr(LinearMap.rTensor M (AlgHom.toLinearMap $(AlgHom.ext fun a ↦ congr($hφ a))) x)
-  have hc : IsBaseChange A' ((f : A ⊗[R] M →ₗ[R] A' ⊗[R] M) ∘ₗ TensorProduct.mk R A M 1) := by
-    convert TensorProduct.isBaseChange R M A' using 1
-    ext m
-    simp [f]
+  have hbc : IsBaseChange A' f := isBaseChange_tensorProduct_map _ (IsBaseChange.linearMap A A')
   rw [← hφ]
-  simpa only [hf] using (IsBaseChange.of_comp (TensorProduct.isBaseChange R M A) hc)
-    |>.minorsIdeal_one_le_ker_iff (N := N)
+  simpa only [hf] using hbc.minorsIdeal_one_le_ker_iff (N := N)
 
 /-- For `M` projective over `R` and a set `S` of elements of `A ⊗[R] M`, a map `φ : A → A'` of
 `R`-algebras kills the content of the submodule spanned by `S` exactly when `φ ⊗ M` kills `S`. -/
