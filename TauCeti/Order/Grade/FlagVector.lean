@@ -122,15 +122,13 @@ theorem flagF_pair {k l : ℕ} (hkl : k < l) :
     grind
   · obtain ⟨x, hx, hxk⟩ := mem_image.1 (hk ▸ mem_insert_self k {l})
     obtain ⟨y, hy, hyl⟩ := mem_image.1 (hk ▸ mem_insert_of_mem (mem_singleton_self l))
-    have hxy : x < y := by
-      rcases hC.total hx hy with h | h
-      · exact h.lt_of_ne fun e => by subst e; omega
-      · have := grade_mono (𝕆 := ℕ) h
-        omega
+    have hmono := (grade_strictMono (𝕆 := ℕ) (α := P)).strictMonoOn C
+    have hxy : x < y := ((hC.le_iff_le_of_strictMonoOn hmono hx hy).2 (by omega)).lt_of_ne
+      fun e => by subst e; omega
     refine ⟨⟨(x, y), hxy, hxk, hyl⟩, Subtype.ext ?_⟩
     refine eq_of_subset_of_card_le (insert_subset hx (singleton_subset_iff.2 hy)) ?_
-    have hinj := hC.injOn_of_strictMonoOn (grade_strictMono (𝕆 := ℕ).strictMonoOn _)
-    rw [← card_image_of_injOn hinj, hk, card_pair hxy.ne, card_pair hkl.ne]
+    rw [← card_image_of_injOn (hC.injOn_of_strictMonoOn hmono), hk, card_pair hxy.ne,
+      card_pair hkl.ne]
 
 /-- The flag h-vector at a single grade, in terms of the flag f-vector. -/
 theorem flagH_singleton (k : ℕ) : flagH P {k} = flagF P {k} - 1 := by
