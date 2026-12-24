@@ -32,6 +32,8 @@ has a unit solution by Lang's lemma and successive approximation.
 ## Main results
 
 * `TauCeti.IsLocalRing.exists_minimalPeriod_eq`: `φ` has elements of every minimal period `n ≥ 1`.
+* `TauCeti.IsLocalRing.exists_minimalPeriod_eq_of_algebraMap`: so has every extension of `φ` to a
+  ring containing `O`.
 * `TauCeti.IsLocalRing.exists_units_map_eq_mul`: if the maximal ideal is finitely generated, every
   unit is of the form `φ x / x` for a unit `x`.
 -/
@@ -85,6 +87,19 @@ theorem exists_minimalPeriod_eq (hf : f ≠ 0)
   have hsemi : Semiconj (residue O) φ (· ^ p ^ f) := hφ
   rw [← hξ, ← hT]
   exact hsemi.minimalPeriod_dvd _
+
+/-- **Elements of every period in an extension.** Let `φ` be as in
+`TauCeti.IsLocalRing.exists_minimalPeriod_eq`, and let `σ` be an endomorphism of a ring `L`
+containing `O`, for instance of its fraction field, which extends `φ`. Then `σ` has an element of
+minimal period `n` for every `n ≠ 0`. -/
+theorem exists_minimalPeriod_eq_of_algebraMap {L : Type*} [Semiring L] [Algebra O L]
+    [FaithfulSMul O L] {σ : L →+* L} (hσ : ∀ x, σ (algebraMap O L x) = algebraMap O L (φ x))
+    (hf : f ≠ 0) (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) {n : ℕ} (hn : n ≠ 0) :
+    ∃ x, minimalPeriod σ x = n := by
+  obtain ⟨x, hx⟩ := exists_minimalPeriod_eq hf hφ hn
+  have hsemi : Semiconj (algebraMap O L) φ σ := fun x ↦ (hσ x).symm
+  exact ⟨_, (hsemi.minimalPeriod_eq_of_injective (FaithfulSMul.algebraMap_injective O L) x).trans
+    hx⟩
 
 /-- **Lang's theorem for units.** Let `O` be a complete local ring with finitely generated maximal
 ideal and algebraically closed residue field of characteristic `p`, and let `φ` be an endomorphism
