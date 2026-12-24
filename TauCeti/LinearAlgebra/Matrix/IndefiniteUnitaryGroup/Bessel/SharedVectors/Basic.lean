@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Span.LeadingPairs
 import TauCeti.LinearAlgebra.Matrix.Determinant.SharedColumns
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
+import TauCeti.LinearAlgebra.Matrix.RowCol
 
 /-!
 # The volume ratio of two Bessel frames modulo their shared vectors
@@ -32,6 +33,9 @@ perfectly with the subframe (`TauCeti.IsBesselNegativeFrame.besselFrameVolumeRat
   frame and of its image under `γ`.
 * `TauCeti.BesselNormOnePairOccursFrom.exists_mulVec_eq_and_apply_eq`: shared vectors whose
   coefficients in `γ f` are prescribed from `j` on.
+* `TauCeti.BesselNormOnePairOccursFrom.of_mul_eq_one`,
+  `TauCeti.besselNormOnePairOccursFrom_inv_iff`: norm-one pairs occur for `γ⁻¹` from `j` exactly
+  when they occur for `γ`.
 * `TauCeti.BesselNormOnePairOccursFrom.exists_mulVec_eq_of_notMem_range_besselSubframe`: the shared
   vectors at the frame indices outside the subframe.
 * `TauCeti.IsBesselNegativeFrame`: the columns of `ω` lie in `y V₋`, are orthogonal to `A ∩ γ A`
@@ -133,6 +137,32 @@ theorem BesselNormOnePairOccursFrom.exists_mulVec_eq_and_apply_eq {j : ℕ}
       refine lt_of_le_of_ne (Fin.castSucc_le_castSucc_iff.1 hka) ?_
       rintro rfl
       exact hk ha
+
+/-- If norm-one pairs occur for `γ` from `j` and `γ' γ = 1`, they occur for `γ'` from `j`.
+
+Adapted from `New.NormOnePairOccursFrom.inv` (`src/New/Spanning/Unfolding/Link.lean`) in
+https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, which descends from
+lsernau/grh-lean. -/
+theorem BesselNormOnePairOccursFrom.of_mul_eq_one [Fintype κ] {j : ℕ}
+    {γ γ' : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R} (h : BesselNormOnePairOccursFrom j γ)
+    (hγ : γ' * γ = 1) : BesselNormOnePairOccursFrom j γ' := by
+  obtain ⟨c, hc, hpair⟩ := besselNormOnePairOccursFrom_iff.1 h
+  refine besselNormOnePairOccursFrom_iff.2 ⟨star c, by rw [star_star, mul_comm, hc], fun b hb ↦ ?_⟩
+  -- Apply `γ'` to the shared vector at `b`, then scale it by `star c`.
+  have hmap := (hpair b hb).map γ'.mulVecLin
+  rw [← transpose_submatrix_id_mul γ' γ besselFrame, ← transpose_submatrix_id_mul γ' 1 besselFrame,
+    hγ, Matrix.mul_one] at hmap
+  refine pairOccursInColumnsAt_iff_sub_mem_span.2 ?_
+  convert Submodule.smul_mem _ (star c) (pairOccursInColumnsAt_iff_sub_mem_span.1 hmap.symm)
+    using 1
+  rw [smul_sub, smul_smul, smul_smul, mul_one, mul_comm (star c), hc]
+
+/-- Norm-one pairs occur for `γ⁻¹` from `j` exactly when they occur for `γ`. -/
+theorem besselNormOnePairOccursFrom_inv_iff [Fintype κ] {j : ℕ} {γ : GL (BesselIndex ϱ κ) R} :
+    BesselNormOnePairOccursFrom j ((γ⁻¹ : GL (BesselIndex ϱ κ) R) :
+      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) ↔
+      BesselNormOnePairOccursFrom j (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) :=
+  ⟨fun h ↦ h.of_mul_eq_one γ.mul_inv, fun h ↦ h.of_mul_eq_one γ.inv_mul⟩
 
 end Pairs
 
