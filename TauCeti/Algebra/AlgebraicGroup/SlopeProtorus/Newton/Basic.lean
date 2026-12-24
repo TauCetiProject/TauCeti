@@ -150,8 +150,8 @@ private theorem lTensor_newtonAlgHom_coact (hπ : π ≠ 0) (hσπ : σ π = π)
   have hν := newtonAlgHom_apply_of_mem hπ hσπ h hmem
   rw [Comodule.counit_matrixCoefficient] at hν
   rw [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor,
-    LinearMap.comp_apply, LinearMap.lid_lTensor_apply]
-  refine hν.trans ?_
+    LinearMap.comp_apply, LinearMap.lid_lTensor_apply, AlgHom.toLinearMap_apply,
+    LinearMap.rTensor_def, ← Comodule.matrixCoefficient_def, hν]
   simp [MonoidAlgebra.smul_single]
 
 /-- The algebra homomorphism underlying `newtonHom` is compatible with the comultiplication on
@@ -211,7 +211,7 @@ theorem slopeSpace_le_weightSpace_newtonHom (q : ℚ) :
     (Comodule.semilinearEndOfPoint V σ b).slopeSpace π q ≤
       DiagonalizableGroup.weightSpace (L ⊗[E] V) (newtonHom hπ hσπ h).toCoalgHom (ofAdd q) := by
   intro x hx
-  rw [DiagonalizableGroup.mem_weightSpace, newtonHom_toLinearMap]
+  rw [DiagonalizableGroup.mem_weightSpace, newtonHom_toLinearMap, ← LinearMap.lTensor_def]
   exact lTensor_newtonAlgHom_coact hπ hσπ h hx
 
 /-- **The Newton morphism induces the slope decomposition of every representation** whose slope
@@ -236,8 +236,9 @@ theorem eq_newtonHom {ν : L ⊗[E] H →ₐc[L] CoordinateRing L}
   refine Submodule.hom_ext_of_iSup_eq_top h.submodule_iSup_eq_top fun q x hx ↦ ?_
   have hx' := DiagonalizableGroup.map_matrixCoefficient_of_mem_weightSpace ν.toCoalgHom (hν q hx)
     Coalgebra.counit
-  rw [Comodule.baseChange_self, Comodule.matrixCoefficient_counit_self] at hx'
-  refine hx'.trans (Eq.trans ?_ (newtonHom_apply_of_mem hπ hσπ h hx).symm)
+  rw [Comodule.baseChange_self, Comodule.matrixCoefficient_counit_self, BialgHom.toCoalgHom_apply]
+    at hx'
+  rw [hx', newtonHom_apply_of_mem hπ hσπ h hx]
   simp
 
 /-- **Functoriality of the Newton morphism**, on elements: for a morphism `f` of coordinate rings,
@@ -317,8 +318,10 @@ private theorem mapValue_mul_newtonHom_apply (γ : WithConv (L ⊗[E] H →ₐ[L
       MonoidAlgebra.single (ofAdd q) (γ.ofConv x) := by
   have hw := DiagonalizableGroup.mem_weightSpace.1
     (slopeSpace_le_weightSpace_newtonHom H hπ hσπ h q hx)
-  rw [Comodule.baseChange_self, Comodule.instSelf_coact] at hw
   let ν : L ⊗[E] H →ₐ[L] CoordinateRing L := newtonHom hπ hσπ h
+  have hν : (newtonHom hπ hσπ h).toCoalgHom.toLinearMap = ν.toLinearMap :=
+    LinearMap.ext (BialgHom.toCoalgHom_apply _)
+  rw [Comodule.baseChange_self, Comodule.instSelf_coact, hν, ← LinearMap.lTensor_def] at hw
   -- By definition of the convolution product, `γ ν` is `γ ⊗ ν` after the comultiplication.
   have hmul : (AlgHom.mapValue (Algebra.ofId L (CoordinateRing L)) γ * toConv ν).ofConv x =
       TensorProduct.lid L _ (γ.ofConv.toLinearMap.rTensor _
@@ -326,8 +329,7 @@ private theorem mapValue_mul_newtonHom_apply (γ : WithConv (L ⊗[E] H →ₐ[L
     rw [← LinearMap.comp_apply (LinearMap.rTensor _ _), LinearMap.rTensor_comp_lTensor,
       Algebra.TensorProduct.lid_map_toLinearMap_apply, Algebra.TensorProduct.productMap_eq_lift,
       AlgHom.mapValue_apply, AlgHom.convMul_apply, ofConv_toConv, ofConv_toConv]
-  refine hmul.trans ?_
-  refine (congrArg (fun z ↦ TensorProduct.lid L _ (γ.ofConv.toLinearMap.rTensor _ z)) hw).trans ?_
+  rw [hmul, hw]
   simp
 
 /-- **The Newton morphism of a `σ`-conjugate**: `ν_{g b σ(g)⁻¹} = g ν_b g⁻¹`. In coordinates,

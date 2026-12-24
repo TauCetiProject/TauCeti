@@ -145,8 +145,8 @@ theorem apply_mem_slopeSpace (hσπ : σ π = π) {x : V} (hx : x ∈ Φ.slopeSp
     Φ x ∈ Φ.slopeSpace π q := by
   simpa only [hσπ] using map_mem_slopeSpaceₛₗ Φ (fun _ ↦ rfl) hx
 
-/-- If the images of maps `f i` that intertwine `Φ i` and `Ψ` span, and each `Φ i` is spanned by its
-slope spaces, then so is `Ψ`. -/
+/-- If the images of maps `f i : M i → V` that intertwine `Θ i` and `Φ` span `V`, and the slope
+spaces of each `Θ i` span `M i`, then the slope spaces of `Φ` span `V`. -/
 theorem iSup_slopeSpace_eq_top_of_iSup_range {ι : Type*} {M : ι → Type*}
     [∀ i, AddCommMonoid (M i)] [∀ i, Module L (M i)] {Θ : ∀ i, M i →ₛₗ[σ] M i}
     (f : ∀ i, M i →ₗ[L] V) (hf : ∀ i, Semiconj (f i) (Θ i) Φ) (hrange : ⨆ i, range (f i) = ⊤)
@@ -321,14 +321,14 @@ theorem isInternal_slopeSpace {V : Type*} [AddCommMonoid V] [Module L V] {Φ : V
     (iSupIndep_slopeSpace hv hπ hvπ Φ) h
 
 /-- The slope spaces in terms of a decent basis. Suppose that `σ` preserves a valuation `v`, and
-that `v π` is neither `0` nor `1`. If `Φ ^ r (e i) = π ^ (r * s i) • e i` for a basis `e`, the slope
-space of slope `q` is spanned by the `e i` with `s i = q`. -/
+that `v π` is neither `0` nor `1`. If each member `e i` of a basis satisfies
+`Φ ^ r (e i) = π ^ (r * s i) • e i` for some `r > 0`, which may depend on `i`, then the slope space
+of slope `q` is spanned by the `e i` with `s i = q`. -/
 theorem slopeSpace_eq_span_image (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1)
-    (e : Basis ι L V) {s : ι → ℚ} {r : ℕ} {a : ι → ℤ} (hr : 0 < r)
-    (ha : ∀ i, (a i : ℚ) = r * s i) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (q : ℚ) :
+    (e : Basis ι L V) {s : ι → ℚ}
+    (he : ∀ i, ∃ (r : ℕ) (a : ℤ), 0 < r ∧ (a : ℚ) = r * s i ∧ Φ^[r] (e i) = π ^ a • e i) (q : ℚ) :
     Φ.slopeSpace π q = Submodule.span L (e '' {i | s i = q}) :=
-  slopeSpace_eq_span_image_of_le hv hπ hvπ e.linearIndependent
-    (fun i ↦ ⟨r, a i, hr, ha i, he i⟩) (by simp [e.span_eq])
+  slopeSpace_eq_span_image_of_le hv hπ hvπ e.linearIndependent he (by simp [e.span_eq])
 
 /-- If `σ` preserves a valuation `v`, and `v π` is neither `0` nor `1`, then the dimension of the
 slope space of slope `q` is the multiplicity of `q` as a Newton slope. -/
@@ -336,7 +336,8 @@ theorem HasNewtonSlopes.finrank_slopeSpace [Fintype ι] (hv : ∀ x, v (σ x) = 
     (hvπ : v π ≠ 1) {s : ι → ℚ} (h : Φ.HasNewtonSlopes π s) (q : ℚ) :
     finrank L (Φ.slopeSpace π q) = Finset.card {i | s i = q} := by
   obtain ⟨e, r, a, hr, ha, he⟩ := hasNewtonSlopes_iff.1 h
-  rw [slopeSpace_eq_span_image hv hπ hvπ e hr ha he, e.linearIndependent.finrank_span_image,
+  rw [slopeSpace_eq_span_image hv hπ hvπ e fun i ↦ ⟨r, a i, hr, ha i, he i⟩,
+    e.linearIndependent.finrank_span_image,
     ← Set.ncard_coe_finset, Finset.coe_filter_univ]
 
 /-- **Uniqueness of Newton slopes.** If `σ` preserves a valuation `v`, and `v π` is neither `0` nor

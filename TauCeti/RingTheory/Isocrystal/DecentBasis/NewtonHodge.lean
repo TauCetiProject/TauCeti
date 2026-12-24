@@ -11,8 +11,8 @@ import Mathlib.Algebra.GroupWithZero.Action.Units
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 import Mathlib.LinearAlgebra.Prod
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.GroupTheory.GroupAction.Hom
-import TauCeti.RingTheory.Isocrystal.DecentBasis
 
 /-!
 # Vectors satisfying the Newton and Hodge equations

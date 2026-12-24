@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 public import TauCeti.RingTheory.Isocrystal.NewtonVector
 public import TauCeti.RingTheory.Isocrystal.StandardBlock
-import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.Data.Matrix.Mul
@@ -35,8 +34,8 @@ algebraically closed residue field every finite-dimensional isocrystal has such 
 Dieudonné–Manin classification (`LinearMap.exists_hasNewtonSlopes`, in
 `TauCeti.RingTheory.Isocrystal.DecentBasis.Existence`), and its slopes are the Newton slopes of the
 isocrystal. They are determined by `Φ`, whichever decent basis computes them, as soon as `σ`
-preserves a valuation `v` with `v π ≠ 1`: their multiplicities are the dimensions of the slope
-spaces of `Φ` (`LinearMap.HasNewtonSlopes.card_filter_eq` and
+preserves a valuation `v` with `v π` neither `0` nor `1`: their multiplicities are the dimensions of
+the slope spaces of `Φ` (`LinearMap.HasNewtonSlopes.card_filter_eq` and
 `LinearMap.HasNewtonSlopes.eq_of_antitone`, in `TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic`).
 This file proves that they form a Newton vector when `π` is a uniformizer of a discrete valuation,
 whether or not `σ` fixes it:
@@ -54,8 +53,6 @@ whether or not `σ` fixes it:
 * `LinearMap.hasNewtonSlopes_mulVecSemilinear_toMatrix_iff`: a semilinear map and the map
   `x ↦ A σ(x)` given by its matrix `A` have the same Newton slopes.
 * `LinearMap.HasNewtonSlopes.comp_equiv`: Newton slopes can be reindexed, for instance sorted.
-* `LinearMap.iterate_mul_apply_eq_zpow_smul`: if `σ` fixes `π`, an equation `Φ ^ r x = π ^ c • x`
-  persists for the multiples of `r`.
 * `LinearMap.HasNewtonSlopes.exists_basis_iterate_mul`: if `σ` fixes `π`, the period of a decent
   basis may be replaced by any multiple.
 * `LinearMap.repr_iterate`: if `Φ ^ r` is diagonal on a basis `e` with entries `π ^ a i`, it acts
@@ -187,13 +184,6 @@ theorem repr_eq_zero_of_iterate_eq [Finite ι] (hv : ∀ x, v (σ x) = v x) (hπ
     (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {c : ℤ} {x : V}
     (hx : Φ^[r] x = π ^ c • x) {i : ι} (hi : a i ≠ c) : e.repr x i = 0 :=
   repr_eq_zero_of_iterate_eq_smul hv hπ hvπ he (map_zpow₀ v π c) hx hi
-
-/-- If `σ` fixes `π` and `Φ ^ r x = π ^ c • x`, then `Φ ^ (r * m) x = π ^ (c * m) • x`. -/
-theorem iterate_mul_apply_eq_zpow_smul {V : Type*} [AddCommMonoid V] [Module L V] {Φ : V →ₛₗ[σ] V}
-    (hσπ : σ π = π) {c : ℤ} {x : V} (hx : Φ^[r] x = π ^ c • x) (m : ℕ) :
-    Φ^[r * m] x = π ^ (c * m) • x := by
-  rw [TauCeti.iterate_mul_apply_eq_pow_smul Φ (by rw [map_zpow₀, hσπ]) hx m, ← zpow_natCast,
-    ← zpow_mul]
 
 /-- **Multiples of a decent period.** If `σ` fixes `π`, Newton slopes `s` of `Φ` are computed
 by a basis `f` and a period `n` that may be replaced by any multiple: with `b i = n * s i`, the

@@ -12,7 +12,6 @@ import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.AlgebraicIndependent.Automorphism
 import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
-import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.ValuativeRel.Frobenius
 
@@ -374,17 +373,9 @@ theorem not_isAlgebraic : ¬ Algebra.IsAlgebraic E (Breve E) := by
 /-- **Lang's theorem for `𝔾ₘ` over `Breve E`.** For every `c` of valuation `1`, the Frobenius
 eigenvector equation `σ(y) = c y` has a nonzero solution in `Breve E`. -/
 theorem exists_frobenius_eq_mul {c : Breve E} (hc : valuation (Breve E) c = 1) :
-    ∃ y : Breve E, y ≠ 0 ∧ frobenius E y = c * y := by
-  have := breveIsDiscreteValuationRing E
-  have := breveIsAdicComplete E
-  obtain ⟨p, f, hp, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
-  have : Fact p.Prime := ⟨hp⟩
-  obtain ⟨u, rfl⟩ : ∃ u : 𝒪[Breve E]ˣ, ((u : 𝒪[Breve E]) : Breve E) = c :=
-    ⟨((Valuation.integer.integers (valuation (Breve E))).isUnit_iff_valuation_eq_one
-      (x := ⟨c, hc.le⟩)).2 hc |>.unit, by rw [IsUnit.unit_spec]⟩
-  obtain ⟨y, hy⟩ := TauCeti.IsLocalRing.exists_units_map_eq_mul
-    (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E])) (IsNoetherian.noetherian _) hf hφ u
-  exact ⟨((y : 𝒪[Breve E]) : Breve E), by simp, by simpa using congrArg Subtype.val hy⟩
+    ∃ y : Breve E, y ≠ 0 ∧ frobenius E y = c * y :=
+  ValuativeExtension.exists_apply_eq_mul_of_valuation_eq_one mapValueGroupWithZero_breve_surjective
+    (frobenius E) Finite.one_lt_card (fun _ hz ↦ frobenius_congr hz) hc
 
 variable (E) in
 /-- **In characteristic zero, `Breve E` has infinite transcendence degree over `E`.** Following

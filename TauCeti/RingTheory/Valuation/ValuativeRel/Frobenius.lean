@@ -39,10 +39,10 @@ field `𝓀[L]`. When `𝒪[K]` is a discrete valuation ring and the value-group
   if `q > 1`, `𝒪[L]` is `𝓂[L]`-adically precomplete, and `𝓀[L]` is infinite, diagonalizing the
   powers `σ^m` on `𝒪[L]` produces an element of `L` with infinite `σ`-orbit, hence transcendental
   over `K` in every characteristic.
-* **Frobenius eigenvector equation (`exists_apply_eq_mul_of_sub_one_mem_maximalIdeal`):** if
-  `q > 1`, `𝒪[L]` is `𝓂[L]`-adically precomplete, and `𝓀[L]` is algebraically closed, then for
-  every principal unit `u ∈ 1 + 𝓂[K]` there exists `y ∈ L \ {0}` with `σ(y) = u y` via
-  Artin–Schreier-type Henselian approximation along powers of a uniformizer.
+* **Frobenius eigenvector equation (`exists_apply_eq_mul_of_valuation_eq_one`):** if `q > 1`,
+  `𝒪[L]` is `𝓂[L]`-adically precomplete, and `𝓀[L]` is algebraically closed, then for every `c ∈ L`
+  of valuation `1` there exists `y ∈ L \ {0}` with `σ(y) = c y` via Artin–Schreier-type Henselian
+  approximation along powers of a uniformizer.
 
 ## Main results
 
@@ -61,8 +61,8 @@ field `𝓀[L]`. When `𝒪[K]` is a discrete valuation ring and the value-group
   elements of `L` transcendental over `K`.
 * `AlgEquiv.exists_apply_eq_mul_of_pow_sub_mul_mem_maximalIdeal`: lift any prescribed
   solution modulo the maximal ideal to a solution of `σ(y) = u y` with `u ∈ 𝒪[L]`.
-* `ValuativeExtension.exists_apply_eq_mul_of_sub_one_mem_maximalIdeal`: solvability of
-  `σ(y) = u y` for principal units `u ∈ 1 + 𝓂[K]`.
+* `ValuativeExtension.exists_apply_eq_mul_of_valuation_eq_one`: solvability of `σ(y) = c y` for
+  every `c ∈ L` of valuation `1`.
 
 ## References
 
@@ -424,36 +424,37 @@ theorem exists_transcendental_of_valuation_sub_pow_lt_one
     _ = π ^ (m + 1) * ((σ₀ ^ m) w - w) := by
         rw [hw, map_mul, map_pow, (σ₀ ^ m).commutes ϖ, mul_sub]
 
-/-- **Frobenius eigenvector equation for principal units.** Let `K → L` be an extension of valued
-fields with `𝒪[K]` a discrete valuation ring, surjective value-group map, `𝒪[L]` `𝓂[L]`-adically
-precomplete, and `𝓀[L]` algebraically closed. If `σ : L ≃ₐ[K] L` satisfies `v_L(σ z − z^q) < 1` on
-`𝒪[L]` for some `q > 1`, then for every `u ∈ 𝒪[K]` with `u − 1 ∈ 𝓂[K]` there exists `y ∈ L \ {0}`
-such that `σ y = u y`. -/
-theorem exists_apply_eq_mul_of_sub_one_mem_maximalIdeal
+/-- **Frobenius eigenvector equation.** Let `K → L` be an extension of valued fields with `𝒪[K]` a
+discrete valuation ring, surjective value-group map, `𝒪[L]` `𝓂[L]`-adically precomplete, and `𝓀[L]`
+algebraically closed. If `σ : L ≃ₐ[K] L` satisfies `v_L(σ z − z^q) < 1` on `𝒪[L]` for some `q > 1`,
+then for every `c ∈ L` of valuation `1` there exists `y ∈ L \ {0}` such that `σ y = c y`. -/
+theorem exists_apply_eq_mul_of_valuation_eq_one
     [IsDiscreteValuationRing 𝒪[K]] [IsPrecomplete 𝓂[L] 𝒪[L]] [IsAlgClosed 𝓀[L]]
     (hsurj : Function.Surjective (mapValueGroupWithZero K L)) (σ : L ≃ₐ[K] L) {q : ℕ}
     (hq : 1 < q) (hcongr : ∀ z : L, z ∈ 𝒪[L] → valuation L (σ z - z ^ q) < 1)
-    {u : 𝒪[K]} (hu : u - 1 ∈ 𝓂[K]) :
-    ∃ y : L, y ≠ 0 ∧ σ y = algebraMap K L (u : K) * y := by
+    {c : L} (hc : valuation L c = 1) :
+    ∃ y : L, y ≠ 0 ∧ σ y = c * y := by
   have := isDiscreteValuationRing_of_surjective_mapValueGroupWithZero hsurj
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
   let π : 𝒪[L] := algebraMap 𝒪[K] 𝒪[L] ϖ
   have hπ : Irreducible π := hϖ.algebraMap_integer_of_surjective_mapValueGroupWithZero hsurj
   have hfix : σ (π : L) = π := by
     simp only [π, Valuation.HasExtension.val_algebraMap, σ.commutes]
-  let u' : 𝒪[L] := algebraMap 𝒪[K] 𝒪[L] u
-  have hu'_mem : u' - 1 ∈ 𝓂[L] := by
-    rw [← map_maximalIdeal_eq_of_surjective_mapValueGroupWithZero hsurj]
-    exact (by simp [u'] : algebraMap 𝒪[K] 𝒪[L] (u - 1) = u' - 1) ▸ Ideal.mem_map_of_mem _ hu
-  have hinit : (1 : 𝒪[L]) ^ q - u' * 1 ∈ 𝓂[L] := by
-    simpa using (𝓂[L]).neg_mem hu'_mem
+  let u : 𝒪[L] := ⟨c, hc.le⟩
+  have hu : IsLocalRing.residue 𝒪[L] u ≠ 0 := (IsLocalRing.residue_ne_zero_iff_isUnit u).2
+    ((Valuation.integer.integers (valuation L)).isUnit_iff_valuation_eq_one.2 hc)
+  -- A nonzero solution of `y ^ q = c y` in the residue field lifts to a solution of `σ y = c y`.
+  obtain ⟨z, hz⟩ :=
+    IsAlgClosed.exists_pow_nat_eq (IsLocalRing.residue 𝒪[L] u) (Nat.sub_pos_of_lt hq)
+  obtain ⟨a, rfl⟩ := IsLocalRing.residue_surjective z
+  have hinit : a ^ q - u * a ∈ 𝓂[L] := by
+    rw [← IsLocalRing.residue_eq_zero_iff, map_sub, map_mul, map_pow, ← hz, ← pow_succ,
+      Nat.sub_add_cancel hq.le, sub_self]
   obtain ⟨y, hy, he⟩ :=
     σ.exists_apply_eq_mul_of_pow_sub_mul_mem_maximalIdeal hq hcongr hπ hfix hinit
-  refine ⟨(y : L), ?_, ?_⟩
-  · intro h
-    rw [show y = 0 from Subtype.ext h, zero_sub] at hy
-    exact (IsLocalRing.maximalIdeal.isMaximal 𝒪[L]).ne_top
-      (Ideal.eq_top_of_isUnit_mem _ hy isUnit_one.neg)
-  · simpa only [u', Valuation.HasExtension.val_algebraMap] using he
+  refine ⟨(y : L), fun h ↦ hu ?_, he⟩
+  have hy₀ : y = 0 := Subtype.ext h
+  rw [hy₀, zero_sub, neg_mem_iff, ← IsLocalRing.residue_eq_zero_iff] at hy
+  rw [← hz, hy, zero_pow (Nat.sub_ne_zero_of_lt hq)]
 
 end ValuativeExtension
