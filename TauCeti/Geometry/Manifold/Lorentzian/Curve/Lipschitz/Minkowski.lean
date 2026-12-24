@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.Curve.Interval
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.Minkowski
+import Mathlib.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Calculus.Rademacher
+import TauCeti.Geometry.Manifold.Lorentzian.Curve.Minkowski
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
@@ -16,7 +18,8 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 Along a future-directed causal or timelike curve `s ↦ (t(s), x(s))` on `[a, b]` in Minkowski space
 `ℝ × E`, the displacement in space is at most the displacement in time,
 `‖x(b) - x(a)‖ ≤ t(b) - t(a)`: the coordinates are absolutely continuous and `‖x'‖ ≤ t'` at almost
-every parameter.
+every parameter. Along a future-directed timelike piecewise `C¹` curve the inequality is strict:
+the curve starts with a timelike velocity, so its first short arc already gains a strict advantage.
 
 ## Main results
 
@@ -25,12 +28,14 @@ every parameter.
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureTimelikeCurve.isFutureCausalCurve`.
 * `TauCeti.Manifold.norm_snd_sub_le_of_isFutureCausalCurveOn_minkowskiTimeOrientation`: the
   comparison for causal curves on arbitrary parameter intervals.
+* `TauCeti.Manifold.norm_snd_sub_lt_of_isFutureTimelikeCurve_minkowskiTimeOrientation`: the strict
+  comparison for future-directed timelike curves.
 -/
 
 public section
 
-open MeasureTheory Set
-open scoped ContDiff Manifold
+open Filter MeasureTheory Set
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti.Manifold
 
@@ -74,5 +79,39 @@ theorem norm_snd_sub_le_of_isFutureCausalCurveOn_minkowskiTimeOrientation
   · simp
   · exact norm_snd_sub_le_of_isFutureCausalCurve_minkowskiTimeOrientation
       (isFutureCausalCurveOn_iff.1 h b hb c hc hbc)
+
+/-- **Timelike curves in Minkowski space are slower than light**: along a future-directed timelike
+curve, the displacement in space is strictly smaller than the displacement in time. -/
+theorem norm_snd_sub_lt_of_isFutureTimelikeCurve_minkowskiTimeOrientation
+    (h : (minkowskiTimeOrientation E k).IsFutureTimelikeCurve γ a b) :
+    ‖(γ b).2 - (γ a).2‖ < (γ b).1 - (γ a).1 := by
+  have hab := h.lt
+  obtain ⟨hpw, hright, -⟩ := isFutureTimelikeCurve_minkowskiTimeOrientation_iff.1 h
+  -- The right derivative `D` at `a` is timelike, and so are the nearby difference quotients.
+  have hdiff : DifferentiableWithinAt ℝ γ (Icc a b) a :=
+    mdifferentiableWithinAt_iff_differentiableWithinAt.1
+      ((hpw.mdifferentiableWithinAt_Ici one_ne_zero ⟨le_rfl, hab⟩).mono Icc_subset_Ici_self)
+  have hslope : Tendsto (slope γ a) (𝓝[Ioc a b] a) (𝓝 (derivWithin γ (Icc a b) a)) := by
+    simpa only [Icc_sdiff_left] using hasDerivWithinAt_iff_tendsto_slope.1 hdiff.hasDerivWithinAt
+  have hU : IsOpen {w : ℝ × E | ‖w.2‖ < w.1} := isOpen_lt (by fun_prop) (by fun_prop)
+  have := left_nhdsWithin_Ioc_neBot hab
+  have hmem : ∀ᶠ s in 𝓝[Ioc a b] a, s ∈ Ioc a b := self_mem_nhdsWithin
+  obtain ⟨s, ⟨has, hsb⟩, hs⟩ :=
+    (hmem.and (hslope.eventually (hU.mem_nhds (hright a ⟨le_rfl, hab⟩)))).exists
+  -- The first arc, from `a` to `s`, gains a strict advantage.
+  have h₁ : ‖(γ s).2 - (γ a).2‖ < (γ s).1 - (γ a).1 := by
+    have hpos : 0 < (s - a)⁻¹ := inv_pos.2 (sub_pos.2 has)
+    rw [slope_def_module, Prod.smul_snd, Prod.smul_fst, norm_smul,
+      Real.norm_of_nonneg hpos.le, smul_eq_mul] at hs
+    exact lt_of_mul_lt_mul_left hs hpos.le
+  rcases hsb.eq_or_lt with rfl | hsb
+  · exact h₁
+  -- The rest of the curve, from `s` to `b`, is causal.
+  have h₂ := norm_snd_sub_le_of_isFutureCausalCurve_minkowskiTimeOrientation
+    (h.mono has.le hsb le_rfl).isFutureCausalCurve
+  calc ‖(γ b).2 - (γ a).2‖ ≤ ‖(γ b).2 - (γ s).2‖ + ‖(γ s).2 - (γ a).2‖ :=
+        norm_sub_le_norm_sub_add_norm_sub _ _ _
+    _ < ((γ b).1 - (γ s).1) + ((γ s).1 - (γ a).1) := add_lt_add_of_le_of_lt h₂ h₁
+    _ = (γ b).1 - (γ a).1 := by ring
 
 end TauCeti.Manifold

@@ -56,7 +56,9 @@ For each of the two classes, with the names for causal curves:
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureCausalCurve.if_le`: restriction and
   concatenation.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureCausalCurve_comp_iff`: invariance under
-  changes of parameter.
+  changes of parameter, and
+  `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureCausalCurve_comp_add_right_iff`: under
+  translations of the parameter.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureCausalCurve_neg_comp_neg_iff`: reversal
   exchanges the future-directed curves of `τ` and `-τ`.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureCausalCurve.map`: the image of a curve
@@ -256,6 +258,24 @@ theorem isFutureTimelikeLipschitzCurve_neg_comp_neg_iff :
       τ.IsFutureTimelikeLipschitzCurve γ a b :=
   isLipschitzCurveWithVelocityIn_comp_neg_iff fun _ _ ↦ by
     simp only [mem_ofPred_eq, isFutureTimelike_neg_iff, neg_neg]
+
+/-- **Future-directed causal curves are invariant under translations of the parameter.** -/
+theorem isFutureCausalCurve_comp_add_right_iff (c : ℝ) :
+    τ.IsFutureCausalCurve (fun t ↦ γ (t + c)) a b ↔ τ.IsFutureCausalCurve γ (a + c) (b + c) := by
+  rcases lt_or_ge a b with hab | hba
+  · exact isFutureCausalCurve_comp_iff (γ := γ) (φ := fun t ↦ t + c)
+      ⟨hab, 1, 1, one_pos, fun _ _ _ _ _ ↦ ⟨by linarith, by linarith⟩⟩
+  · exact iff_of_false (fun h ↦ hba.not_gt h.lt) fun h ↦ hba.not_gt (by linarith [h.lt])
+
+/-- **Future-directed timelike Lipschitz curves are invariant under translations of the
+parameter.** -/
+theorem isFutureTimelikeLipschitzCurve_comp_add_right_iff (c : ℝ) :
+    τ.IsFutureTimelikeLipschitzCurve (fun t ↦ γ (t + c)) a b ↔
+      τ.IsFutureTimelikeLipschitzCurve γ (a + c) (b + c) := by
+  rcases lt_or_ge a b with hab | hba
+  · exact isFutureTimelikeLipschitzCurve_comp_iff (γ := γ) (φ := fun t ↦ t + c)
+      ⟨hab, 1, 1, one_pos, fun _ _ _ _ _ ↦ ⟨by linarith, by linarith⟩⟩
+  · exact iff_of_false (fun h ↦ hba.not_gt h.lt) fun h ↦ hba.not_gt (by linarith [h.lt])
 
 /-! ### Images under maps preserving the metric -/
 
