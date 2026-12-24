@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Chevalley.Basic
-public import Mathlib.Algebra.Lie.BaseChange
+public import TauCeti.Algebra.Lie.Chevalley.BaseChange
 import TauCeti.LinearAlgebra.RootSystem.Finite.G2.RootString
 import TauCeti.LinearAlgebra.RootSystem.Finite.G2.StructureConstants
 import TauCeti.LinearAlgebra.RootSystem.Reduced
@@ -28,9 +27,8 @@ of an entry of the table is a string length.
 ## Main results
 
 In all statements `γ = α + β`. A case and its exchange of `α` and `β` have the same brackets.
+The bracket of two root vectors is in `TauCeti.Algebra.Lie.Chevalley.BaseChange`.
 
-* `tmul_root_lie_tmul_root_of_root_eq_add` and
-  `tmul_root_lie_tmul_root_of_notMem_of_add_ne_zero`: the bracket of two root vectors.
 * `tmul_root_lie_of_no_double`: the case where neither `α + γ` nor `β + γ` is a root.
 * `tmul_root_lie_of_double_chain`: the case where `δ = α + γ` is a root, and `β + γ` and `α + δ`
   are none.
@@ -79,28 +77,12 @@ variable {K : Type*} [CommRing K]
 local notation "E" => (fun i : ι ↦ (1 : K) ⊗ₜ[ℤ] root c i)
 local notation "N" => c.structConst
 
-/-- If `αₖ = αᵢ + αⱼ`, the bracket of the scalar extended root vectors of `i` and `j` is the entry
-of the table times the root vector of `k`. -/
-theorem tmul_root_lie_tmul_root_of_root_eq_add {i j k : ι} (h : P.root k = P.root i + P.root j) :
-    ⁅E i, E j⁆ = N i j • E k := by
-  simp only [LieAlgebra.ExtendScalars.bracket_tmul, one_mul, root_lie_root_of_root_eq_add c h,
-    TensorProduct.tmul_smul]
-
-/-- If `αᵢ + αⱼ` is neither a root nor zero, the scalar extended root vectors of `i` and `j`
-commute. -/
-theorem tmul_root_lie_tmul_root_of_notMem_of_add_ne_zero {i j : ι}
-    (hnot : P.root i + P.root j ∉ range P.root) (hne : P.root i + P.root j ≠ 0) :
-    ⁅E i, E j⁆ = 0 := by
-  simp only [LieAlgebra.ExtendScalars.bracket_tmul,
-    root_lie_root_of_notMem_of_add_ne_zero c hnot hne, TensorProduct.tmul_zero]
-
 /-- If `γ = α + β` is a root and `α + γ` is none, the root vectors of `α` and `γ` commute. -/
 private theorem tmul_root_lie_of_end (hγ : P.root γ = P.root α + P.root β)
     (hα : P.root α + P.root γ ∉ range P.root) : ⁅E α, E γ⁆ = 0 := by
   have := c.isReduced
-  refine tmul_root_lie_tmul_root_of_notMem_of_add_ne_zero c hα ?_
-  simpa only [ne_eq, add_eq_zero_iff_eq_neg] using
-    (P.root_ne_and_root_ne_neg_of_root_eq_add hγ).2
+  exact tmul_root_lie_tmul_root_of_notMem_of_add_ne_zero c hα
+    (P.root_add_root_ne_zero_of_root_eq_add hγ)
 
 /-- **The brackets when only `γ = α + β` is a root.** The bracket of the root vectors of `α` and
 `β` is `N α β` times that of `γ`, which commutes with both. -/

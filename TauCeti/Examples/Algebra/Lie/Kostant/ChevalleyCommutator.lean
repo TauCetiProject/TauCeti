@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Finite.RootSumCase
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Basic
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.RankTwo
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.TypeA.RankTwo
-import TauCeti.LinearAlgebra.RootSystem.Finite.DoubleChain
+import TauCeti.LinearAlgebra.RootSystem.Finite.G2.RootString
 import TauCeti.LinearAlgebra.RootSystem.RankTwo
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Assembly
@@ -117,10 +117,8 @@ theorem commutatorElement_a2_simple :
 /-- The root subgroups of the first simple root and of the highest root of type `A₂` commute. -/
 theorem commute_a2_simple_highest : Commute x[α](t) x[typeA2HighestRootIndex](u) :=
   commute_kostantToralRootSubgroupPoints_of_notMem c y ρ M hM hnil b wt A t u
-    simple_add_highest_notMem <| by
-      have := c.isReduced
-      simpa only [ne_eq, add_eq_zero_iff_eq_neg] using
-        ((P).root_ne_and_root_ne_neg_of_root_eq_add root_typeA2HighestRootIndex).2
+    simple_add_highest_notMem
+    (have := c.isReduced; (P).root_add_root_ne_zero_of_root_eq_add root_typeA2HighestRootIndex)
 
 end TypeATwo
 
@@ -161,18 +159,14 @@ theorem natAbs_coefficients_b2_simple (c : (P).ChevalleyConstants) :
     (c.structConst (b2Index 1) (b2Index 0)).natAbs = 1 ∧
       (c.structConst (b2Index 1) (b2Index 0) *
         (c.structConst (b2Index 1) (b2Index 2) / 2)).natAbs = 1 := by
-  have h₂ : (P).chainBotCoeff (b2Index 1) (b2Index 0) = 0 := by
-    have h := chainBotCoeff_simpleIndex (t := .B 2) (ht := by simp) (1 : Fin 2) (0 : Fin 2)
-    simp only [simplyConnectedRootDatum_B, simpleIndex_B] at h
-    exact h
-  have h₁ : (c.structConst (b2Index 1) (b2Index 0)).natAbs = 1 := by
-    rw [c.natAbs_structConst root_b2Index_two_eq_add, h₂]
+  have hlen := chainBotCoeff_add_chainTopCoeff_le_two_of_root_add_root_notMem_range_root
+    root_b2Index_two_eq_add root_b2Index_three_eq_add b2_short_add_double_notMem
+    b2_long_add_sum_notMem
+  have h₁ := c.natAbs_structConst_eq_one_of_double_chain root_b2Index_two_eq_add
+    root_b2Index_three_eq_add hlen
+  have h₂ := c.structConst_eq_two_mul_sign_of_chain_le_two root_b2Index_two_eq_add hlen
+  have h₃ := Int.natAbs_sign_of_ne_zero (c.structConst_ne_zero root_b2Index_three_eq_add)
   refine ⟨h₁, ?_⟩
-  have h₃ := c.natAbs_structConst root_b2Index_three_eq_add
-  have h₄ := (P).chainBotCoeff_of_add
-    ((P).linearIndependent_of_root_eq_add_of_root_eq_add root_b2Index_two_eq_add
-      root_b2Index_three_eq_add)
-    (root_b2Index_two_eq_add.trans (add_comm _ _))
   rw [Int.natAbs_mul, h₁]
   omega
 
