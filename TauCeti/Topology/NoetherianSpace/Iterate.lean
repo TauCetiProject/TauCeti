@@ -12,8 +12,9 @@ import Mathlib.Order.OrderIsoNat
 # Closed self-maps of Noetherian spaces
 
 In a Noetherian space, an injective closed map `f : X → X` that carries a closed set `Z` into
-itself carries it onto itself. The images `fⁿ(Z)` form a decreasing sequence of closed sets,
-which is eventually constant; from `fⁿ⁺¹(Z) = fⁿ(Z)` injectivity of `fⁿ` gives `f(Z) = Z`.
+itself carries it onto itself. Taking images under `f` is a strictly monotone self-map of the
+closed sets, so a strict inclusion `f(Z) ⊂ Z` would make the images `fⁿ(Z)` a strictly decreasing
+sequence of closed sets, which a Noetherian space does not have.
 In particular a translation of a scheme of finite type over a field that moves a closed subset
 into itself stabilizes it.
 
@@ -35,22 +36,16 @@ variable {X : Type*} [TopologicalSpace X] [NoetherianSpace X] {f : X → X}
 carries it onto itself. -/
 theorem image_eq_of_mapsTo_of_noetherianSpace (hf : IsClosedMap f) (hinj : f.Injective)
     {Z : Set X} (hZ : IsClosed Z) (h : MapsTo f Z Z) : f '' Z = Z := by
-  have hcl : ∀ n, IsClosed (f^[n] '' Z) := fun n ↦ by
-    induction n with
-    | zero => simpa using hZ
-    | succ n ih =>
-      rw [Function.iterate_succ', image_comp]
-      exact hf _ ih
-  let c : ℕ → Closeds X := fun n ↦ ⟨f^[n] '' Z, hcl n⟩
-  have hc : Antitone c := antitone_nat_of_succ_le fun n ↦ by
-    change f^[n + 1] '' Z ⊆ f^[n] '' Z
-    rw [Function.iterate_succ, image_comp]
-    exact image_mono h.image_subset
-  obtain ⟨n, hn⟩ := WellFoundedLT.antitone_chain_condition hc
-  have hn' : f^[n] '' (f '' Z) = f^[n] '' Z := by
-    rw [← image_comp, ← Function.iterate_succ]
-    exact (congrArg SetLike.coe (hn (n + 1) n.le_succ)).symm
-  exact image_injective.mpr (hinj.iterate n) hn'
+  -- Taking images is a strictly monotone self-map of the closed sets.
+  let F : Closeds X → Closeds X := fun C ↦ ⟨f '' C, hf _ C.isClosed⟩
+  have hmono : Monotone F := fun _ _ hCD ↦ image_mono hCD
+  have hF : StrictMono F := hmono.strictMono_of_injective fun C D hCD ↦
+    Closeds.ext (image_injective.mpr hinj (congrArg SetLike.coe hCD))
+  -- A strict inclusion `f(Z) ⊂ Z` would give a strictly decreasing sequence of closed sets.
+  by_contra hne
+  have hlt : F ⟨Z, hZ⟩ < ⟨Z, hZ⟩ :=
+    lt_of_le_of_ne (SetLike.coe_subset_coe.mp h.image_subset) fun he ↦ hne (congrArg SetLike.coe he)
+  exact not_strictAnti_of_wellFoundedLT _ (hF.strictAnti_iterate_of_map_lt hlt)
 
 /-- In a Noetherian space, an injective closed self-map carrying a closed set into itself has
 that set as its preimage. -/
