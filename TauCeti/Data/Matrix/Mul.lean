@@ -300,12 +300,17 @@ theorem submatrix_mul_mul_eq_of_submatrix_eq_one [DecidableEq m] {ι : Type*}
     (A * M * P).submatrix id f = M.submatrix id f := by
   -- Right multiplication by `P` keeps the columns `f b`, and in `A * M` only the columns `f c` of
   -- `A` meet the column `f b` of `M`, where `A` agrees with the identity.
-  have hP' (j : m) (b : ι) : P j (f b) = (1 : Matrix m m R) j (f b) := congrFun (congrFun hP j) b
+  have hP' (j : m) (b : ι) : P j (f b) = (1 : Matrix m m R) j (f b) := by
+    have h := Matrix.ext_iff.mpr hP j b
+    rwa [submatrix_apply, submatrix_apply, id_eq] at h
+  have hA' (k : m) (c : ι) : A k (f c) = (1 : Matrix m m R) k (f c) := by
+    have h := Matrix.ext_iff.mpr hA k c
+    rwa [submatrix_apply, submatrix_apply, id_eq] at h
   have hAM (k j : m) (b : ι) : A k j * M j (f b) = (1 : Matrix m m R) k j * M j (f b) := by
     by_cases h : M j (f b) = 0
     · rw [h, mul_zero, mul_zero]
     · obtain ⟨c, rfl⟩ := hM j b h
-      rw [show A k (f c) = (1 : Matrix m m R) k (f c) from congrFun (congrFun hA k) c]
+      rw [hA' k c]
   refine Matrix.ext fun k b ↦ ?_
   rw [submatrix_apply, submatrix_apply, id_eq, Matrix.mul_apply]
   simp_rw [hP']
