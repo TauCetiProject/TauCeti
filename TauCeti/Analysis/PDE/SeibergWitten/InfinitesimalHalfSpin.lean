@@ -14,6 +14,7 @@ import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SpinCConnection
 import TauCeti.Analysis.PDE.SeibergWitten.QuadraticTwoForm
 import TauCeti.LinearAlgebra.CliffordAlgebra.Bivector.Contraction
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthonormalBasis
+import TauCeti.LinearAlgebra.Eigenspace.Involution
 
 /-!
 # The infinitesimal half-spin representation
@@ -147,13 +148,8 @@ private theorem trace_mvfderiv_realSpinCHalfSpinSmoothHom
       (spinCGroup.det (realCliffordForm 4 0) hpos 1) :=
     (contMDiff_coe_sphere (m := 1)).mdifferentiableAt one_ne_zero
   have hd : mfderiv IC (𝓡 1) (spinCGroup.det (realCliffordForm 4 0) hpos) 1 X = 0 := by
-    have h := congrArg (fun L ↦ L X) (groupLieAlgebraMap_det 4 hpos)
-    simp only [MonoidHom.groupLieAlgebraMap_apply] at h
-    -- `h` reads the determinant component as `(ContinuousLinearMap.snd ∘L e) X`, where `snd` acts
-    -- on the product of the model spaces rather than on the Lie algebra of the product group;
-    -- `ContinuousLinearMap.comp_apply` and `ContinuousLinearMap.coe_snd'` do not rewrite across
-    -- this type wrapper, so it is identified with `(e X).2` by unfolding.
-    exact h.trans hX
+    rw [← MonoidHom.groupLieAlgebraMap_apply, groupLieAlgebraMap_det_apply]
+    exact hX
   rw [hcomp, mvfderiv_comp_apply 1 hcoe ((contMDiff_realDet 4 hpos).mdifferentiableAt (by simp)) X,
     hd, map_zero,
     ContinuousLinearMap.coe_restrictScalars', TauCeti.traceCLM_apply] at h₁
@@ -407,23 +403,18 @@ private theorem defect_eq_zero (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 
     simp only [map_neg, Submodule.coe_neg] at h
     rw [defect_def, ← neg_eq_zero, ← h]
     abel
-  · -- Otherwise `S^ε = 0`, since `Γ² = 1`.
+  · -- Otherwise `S^ε = 0`, since `Γ` is an involution and `ε * ε ≠ 1`.
+    have hne : ε * ε - 1 ≠ 0 := by
+      have h : ε * ε - 1 = (ε - 1) * (ε + 1) := by ring
+      rw [h]
+      exact mul_ne_zero (sub_ne_zero.mpr h1) fun h ↦ hm1 (by linear_combination h)
+    have hbot := Module.End.eigenspace_eq_bot_of_involutive (map_chirality_involutive o hQ ρ)
+      (IsSMulRegular.of_ne_zero (M := W) hne)
     have hψ : ψ = 0 := by
       apply toEigenspace.injective
       apply Subtype.ext
-      rw [map_zero, Submodule.coe_zero]
-      have hw := Module.End.mem_eigenspace_iff.mp (toEigenspace ψ).property
-      have hΓ : ρ (chirality Q o) (ρ (chirality Q o) (toEigenspace ψ : W)) =
-          (toEigenspace ψ : W) := by
-        rw [← mul_apply_eq_comp, ← map_mul, chirality_mul_self o hQ, map_one, one_apply_eq_self]
-      rw [hw, map_smul, hw, smul_smul] at hΓ
-      have hne : ε * ε - 1 ≠ 0 := by
-        have h : ε * ε - 1 = (ε - 1) * (ε + 1) := by ring
-        rw [h]
-        exact mul_ne_zero (sub_ne_zero.mpr h1) fun h ↦ hm1 (by linear_combination h)
-      have h0 : (ε * ε - 1) • (toEigenspace ψ : W) = 0 := by
-        rw [sub_smul, one_smul, hΓ, sub_self]
-      exact (smul_eq_zero.mp h0).resolve_left hne
+      rw [map_zero, Submodule.coe_zero, ← Submodule.mem_bot ℂ, ← hbot]
+      exact (toEigenspace ψ).property
     subst hψ
     simp [defect_def]
 

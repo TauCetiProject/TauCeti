@@ -170,13 +170,9 @@ theorem toVector_fundamentalLinearMap (ξ : GroupLieAlgebra IC SpinC) (v : Vecto
       simp only [L, ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
         LinearIsometryEquiv.trans_apply, repr_toVector_smul, Submonoid.smul_def,
         ContinuousLinearMap.smul_def]) ξ v
-  rw [groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp,
-    fundamentalLinearMap_unitary_apply] at h
+  rw [fundamentalLinearMap_unitary_apply,
+    groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp_apply] at h
   apply b.repr.injective
-  -- `h` reads the first component as `(ContinuousLinearMap.fst ∘L e) ξ`, where `fst` acts on the
-  -- product of the model spaces rather than on the Lie algebra of the product group;
-  -- `ContinuousLinearMap.comp_apply` and `ContinuousLinearMap.coe_fst'` do not rewrite across this
-  -- type wrapper, so it is identified with `(e ξ).1` by unfolding.
   exact h.trans (b.repr_orthogonalLieAlgebraEnd _ _).symm
 
 end VectorModel
