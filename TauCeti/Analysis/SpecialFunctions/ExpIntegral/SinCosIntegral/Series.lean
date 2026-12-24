@@ -26,9 +26,9 @@ The series are the odd and even parts of the series `Ein(z) = ∑_{n ≥ 1} (−
 * `TauCeti.hasSum_sinIntegral`, `TauCeti.hasSum_cosIntegralCin`: DLMF 6.6.5 and the series of
   `Cin`, `Si(z) = ∑_{n ≥ 0} (−1)ⁿ z^{2n+1}/((2n+1) (2n+1)!)` and
   `Cin(z) = ∑_{n ≥ 0} (−1)ⁿ z^{2n+2}/((2n+2) (2n+2)!)`, for every `z`.
-* `TauCeti.hasSum_cosIntegral`, `TauCeti.cosIntegral_eq_add_tsum`: DLMF 6.6.6,
+* `TauCeti.hasSum_cosIntegral_sub_log`, `TauCeti.cosIntegral_eq_add_tsum`: DLMF 6.6.6,
   `Ci(z) = γ + ln z + ∑_{n ≥ 1} (−1)ⁿ z^{2n}/((2n) (2n)!)`.
-* `TauCeti.hasSum_sinhIntegral`, `TauCeti.hasSum_coshIntegral`,
+* `TauCeti.hasSum_sinhIntegral`, `TauCeti.hasSum_coshIntegral_sub_log`,
   `TauCeti.coshIntegral_eq_add_tsum`: the hyperbolic analogues
   `Shi(z) = ∑_{n ≥ 0} z^{2n+1}/((2n+1) (2n+1)!)` and
   `Chi(z) = γ + ln z + ∑_{n ≥ 1} z^{2n}/((2n) (2n)!)`.
@@ -77,8 +77,8 @@ theorem hasSum_sinIntegral (z : ℂ) :
     field_simp
     ring
 
-/-- The series `Cin(z) = ∑_{n ≥ 0} (−1)ⁿ z^{2n+2}/((2n+2) (2n+2)!)` for every `z`, the entire
-part of DLMF 6.6.6. -/
+/-- The series `Cin(z) = ∑_{n ≥ 0} (−1)ⁿ z^{2n+2}/((2n+2) (2n+2)!)` for every `z`, the negative
+of the entire part of DLMF 6.6.6 (`Ci(z) = γ + ln z − Cin(z)`). -/
 theorem hasSum_cosIntegralCin (z : ℂ) :
     HasSum (fun n : ℕ ↦ (-1) ^ n * z ^ (2 * n + 2) / ((2 * n + 2) * (2 * n + 2)!))
       (cosIntegralCin z) := by
@@ -100,7 +100,7 @@ theorem hasSum_cosIntegralCin (z : ℂ) :
 
 /-- **DLMF 6.6.6**: `Ci(z) − (γ + ln z) = ∑_{n ≥ 1} (−1)ⁿ z^{2n}/((2n) (2n)!)` for every `z`,
 written with `n = k + 1`; at `z = 0` both sides are `0`, as `Ci(0)` takes the junk value `γ`. -/
-theorem hasSum_cosIntegral (z : ℂ) :
+theorem hasSum_cosIntegral_sub_log (z : ℂ) :
     HasSum (fun k : ℕ ↦ (-1) ^ (k + 1) * z ^ (2 * k + 2) / ((2 * k + 2) * (2 * k + 2)!))
       (cosIntegral z - (Real.eulerMascheroniConstant + log z)) := by
   rw [show cosIntegral z - (Real.eulerMascheroniConstant + log z) = -cosIntegralCin z by
@@ -112,7 +112,7 @@ with `n = k + 1`; at `z = 0` both sides take the junk value `γ`. -/
 theorem cosIntegral_eq_add_tsum (z : ℂ) :
     cosIntegral z = Real.eulerMascheroniConstant + log z +
       ∑' k : ℕ, (-1) ^ (k + 1) * z ^ (2 * k + 2) / ((2 * k + 2) * (2 * k + 2)!) := by
-  rw [(hasSum_cosIntegral z).tsum_eq]
+  rw [(hasSum_cosIntegral_sub_log z).tsum_eq]
   ring
 
 /-- The series `Shi(z) = ∑_{n ≥ 0} z^{2n+1}/((2n+1) (2n+1)!)` for every `z`. -/
@@ -126,7 +126,7 @@ theorem hasSum_sinhIntegral (z : ℂ) :
 
 /-- The series `Chi(z) − (γ + ln z) = ∑_{n ≥ 1} z^{2n}/((2n) (2n)!)` for every `z`, written with
 `n = k + 1`; at `z = 0` both sides are `0`, as `Chi(0)` takes the junk value `γ`. -/
-theorem hasSum_coshIntegral (z : ℂ) :
+theorem hasSum_coshIntegral_sub_log (z : ℂ) :
     HasSum (fun k : ℕ ↦ z ^ (2 * k + 2) / ((2 * k + 2) * (2 * k + 2)!))
       (coshIntegral z - (Real.eulerMascheroniConstant + log z)) := by
   rw [show coshIntegral z - (Real.eulerMascheroniConstant + log z) = -cosIntegralCin (I * z) by
@@ -143,7 +143,7 @@ theorem hasSum_coshIntegral (z : ℂ) :
 theorem coshIntegral_eq_add_tsum (z : ℂ) :
     coshIntegral z = Real.eulerMascheroniConstant + log z +
       ∑' k : ℕ, z ^ (2 * k + 2) / ((2 * k + 2) * (2 * k + 2)!) := by
-  rw [(hasSum_coshIntegral z).tsum_eq]
+  rw [(hasSum_coshIntegral_sub_log z).tsum_eq]
   ring
 
 /-! ### Expansions at the origin -/
@@ -179,7 +179,8 @@ theorem cosIntegral_sub_sum_isBigO_pow (N : ℕ) :
       =O[𝓝 0] fun z ↦ z ^ (2 * N + 2) := by
   refine isBigO_pow_of_hasSum_mul_pow_mul_add (m := 2)
     (c := fun n ↦ (-1 : ℂ) ^ (n + N + 1) / ((2 * (n + N : ℕ) + 2) * (2 * (n + N) + 2)!))
-    (.of_forall fun z ↦ ((hasSum_nat_add_iff' N).2 (hasSum_cosIntegral z)).congr_fun fun n ↦ ?_)
+    (.of_forall fun z ↦ ((hasSum_nat_add_iff' N).2 (hasSum_cosIntegral_sub_log z)).congr_fun
+      fun n ↦ ?_)
   rw [show 2 * n + (2 * N + 2) = 2 * (n + N) + 2 by ring]
   ring
 
@@ -201,7 +202,8 @@ theorem coshIntegral_sub_sum_isBigO_pow (N : ℕ) :
       =O[𝓝 0] fun z ↦ z ^ (2 * N + 2) := by
   refine isBigO_pow_of_hasSum_mul_pow_mul_add (m := 2)
     (c := fun n ↦ (1 : ℂ) / ((2 * (n + N : ℕ) + 2) * (2 * (n + N) + 2)!))
-    (.of_forall fun z ↦ ((hasSum_nat_add_iff' N).2 (hasSum_coshIntegral z)).congr_fun fun n ↦ ?_)
+    (.of_forall fun z ↦ ((hasSum_nat_add_iff' N).2 (hasSum_coshIntegral_sub_log z)).congr_fun
+      fun n ↦ ?_)
   rw [show 2 * n + (2 * N + 2) = 2 * (n + N) + 2 by ring]
   ring
 
