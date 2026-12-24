@@ -290,8 +290,7 @@ private theorem closedFormHomologyPeriod_wedge_intFundamentalClass_prod_orientat
       hW' = (-1 : ℤ) ^ n • TopCat.singularHomologyCrossBilinear ℤ (TopCat.of C)
         (TopCat.of (AddCircle p)) (n + 1) 1 (n + 1 + 1) rfl
           ((o.toHomologicalOrientation hW).intFundamentalClass hW) (AddCircle.fundamentalClass p) :=
-    h.trans ((zsmul_neg _ _).trans ((neg_zsmul _ _).symm.trans (congrArg (· • _) (by
-      rw [zero_add, mul_one, pow_succ, mul_neg_one, neg_neg]))))
+    h.trans (by rw [zsmul_neg, ← neg_zsmul]; congr 1; ring)
   refine (congrArg (closedFormHomologyPeriod _) h').trans ((map_zsmul _ _ _).trans ?_)
   refine (congrArg ((-1 : ℤ) ^ n • ·)
     (AddCircle.closedFormHomologyPeriod_wedge_singularHomologyCrossBilinear_fundamentalClass

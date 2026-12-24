@@ -199,16 +199,13 @@ def integralShuffleStep (n : ℕ) :
     (((TopCat.toSSet.obj (TopCat.of (Fin n → unitInterval))).chainComplex
       (ModuleCat.of ℤ ℤ)).X n) →+
     (((TopCat.toSSet.obj (TopCat.of (Fin (n + 1) → unitInterval))).chainComplex
-      (ModuleCat.of ℤ ℤ)).X (n + 1)) where
-  toFun a := ((SSet.chainComplexMap (TopCat.toSSet.map (snocMap n))
-    (ModuleCat.of ℤ ℤ)).f (n + 1)).hom
-      (TopCat.singularChainsCross ℤ (TopCat.of (Fin n → unitInterval)) (TopCat.of unitInterval)
-        n 1 (n + 1) rfl a (simplexChain (TauCeti.TopCat.simplex₁ (X := TopCat.of unitInterval)
-          (ContinuousMap.id unitInterval)) 1))
-  map_zero' := (congrArg _ ((LinearMap.congr_fun (map_zero (TopCat.singularChainsCross ℤ _ _
-    n 1 (n + 1) rfl)) _).trans (LinearMap.zero_apply _))).trans (map_zero _)
-  map_add' a b := (congrArg _ ((LinearMap.congr_fun (map_add (TopCat.singularChainsCross ℤ _ _
-    n 1 (n + 1) rfl) a b) _).trans (LinearMap.add_apply _ _ _))).trans (map_add _ _ _)
+      (ModuleCat.of ℤ ℤ)).X (n + 1)) :=
+  ((SSet.chainComplexMap (TopCat.toSSet.map (snocMap n)) (ModuleCat.of ℤ ℤ)).f
+    (n + 1)).hom.toAddMonoidHom.comp <| (LinearMap.evalAddMonoidHom (σ₁₂ := RingHom.id ℤ)
+      (simplexChain (TauCeti.TopCat.simplex₁ (X := TopCat.of unitInterval)
+        (ContinuousMap.id unitInterval)) 1)).comp
+    (TopCat.singularChainsCross ℤ (TopCat.of (Fin n → unitInterval)) (TopCat.of unitInterval)
+      n 1 (n + 1) rfl).toAddMonoidHom
 
 /-- A shuffle step is the cross product with the identity `1`-simplex of the interval, followed
 by coordinate concatenation. -/

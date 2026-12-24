@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.AlgebraicTopology.Singular.Contractible
 public import TauCeti.AlgebraicTopology.Singular.CrossProduct
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.One
 
 /-!
 # The bilinear cross product with coefficients in a commutative ring
@@ -303,24 +304,6 @@ theorem singularChainsCross_simplexChain {p q n : ℕ} (h : p + q = n) (x : (toS
       (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app (toSSet.obj (X ⊗ Y))).f n).hom ((1 : k) ⊗ₜ (1 : k)))
     (ιChainComplex_tensorHom_ιChainComplex_shuffle_f (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) x y h)
 
-/-- The map classifying a pair `(x, y)` sends the `r`-th nondegenerate simplex of the prism
-`Δ[p] × Δ[1]` to the pair of the `r`-th degeneracy of `x` and the image of `y` under the vertex map
-of the second coordinate. -/
-private theorem yonedaEquiv_symm_tensorHom_app_nonDegenerateEquiv {K L : SSet.{w}} {p : ℕ}
-    (x : K _⦋p⦌) (y : L _⦋1⦌) (r : Fin (p + 1)) :
-    (SSet.yonedaEquiv.symm x ⊗ₘ SSet.yonedaEquiv.symm y).app _
-        (SSet.prodStdSimplex₁.nonDegenerateEquiv r).val =
-      ((K.σ r x, L.map (SSet.stdSimplex.objEquiv
-        (SSet.stdSimplex.objMk₁.{w} r.succ.castSucc)).op y) : (K ⊗ L) _⦋p + 1⦌) := by
-  apply Prod.ext
-  · refine (congrArg ((SSet.yonedaEquiv.symm x).app _)
-      (SSet.prodStdSimplex₁.nonDegenerateEquiv_fst r)).trans ?_
-    rw [SSet.yonedaEquiv_symm_app_objEquiv_symm, SimplicialObject.σ_def]
-  · refine (congrArg ((SSet.yonedaEquiv.symm y).app _)
-      ((SSet.prodStdSimplex₁.nonDegenerateEquiv_snd r).trans
-        (SSet.stdSimplex.objEquiv.symm_apply_apply _).symm)).trans ?_
-    rw [SSet.yonedaEquiv_symm_app_objEquiv_symm, Fin.succ_castSucc]
-
 /-- **The shuffle product with a `1`-simplex.** The cross product of a singular `p`-simplex `x`
 with a singular `1`-simplex `y` is the signed sum `∑ᵣ (-1)^(p + r) (sᵣ x, αᵣ^* y)` over the `p + 1`
 nondegenerate simplices of the prism `Δ[p] × Δ[1]`, where `sᵣ` is a degeneracy and
@@ -346,7 +329,7 @@ theorem singularChainsCross_simplexChain_one {p : ℕ} (x : (toSSet.obj X) _⦋p
   -- `TensorProduct`.
   erw [ModuleCat.MonoidalCategory.leftUnitor_hom_apply, one_smul]
   rw [NatTrans.comp_app, ConcreteCategory.comp_apply,
-    yonedaEquiv_symm_tensorHom_app_nonDegenerateEquiv]
+    SSet.prodStdSimplex₁.yonedaEquiv_symm_tensorHom_app_nonDegenerateEquiv]
   -- Both sides are now the chain of the same simplex, which `simplexChain` abbreviates.
   rfl
 
