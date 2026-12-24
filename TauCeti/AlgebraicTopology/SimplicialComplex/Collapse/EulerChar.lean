@@ -68,15 +68,12 @@ theorem CollapsesTo.eulerChar_eq (h : CollapsesTo K L) : L.eulerChar = K.eulerCh
   h.property_of_elementaryCollapsesTo (p := fun B => B.eulerChar = K.eulerChar)
     (fun _ _ hAB hA => hAB.eulerChar_eq.trans hA) rfl
 
-/-- The one-vertex complex has Euler characteristic `1`. -/
-theorem eulerChar_point (v : ι) : (point v).eulerChar = 1 := by
-  have hfaces : (point v).faces = {{v}} := Set.ext fun _ => mem_point
-  rw [eulerChar_def, hfaces, finsum_mem_singleton]
-  simp
-
 /-- A collapsible complex has Euler characteristic `1`. -/
 theorem Collapsible.eulerChar_eq_one (h : Collapsible K) : K.eulerChar = 1 := by
   obtain ⟨v, hv⟩ := collapsible_iff.mp h
-  rw [← hv.eulerChar_eq, eulerChar_point]
+  rw [← hv.eulerChar_eq, eulerChar_def]
+  have hfaces : (point v).faces = {{v}} := Set.ext fun _ ↦ mem_point
+  rw [hfaces, finsum_mem_singleton]
+  simp
 
 end PreAbstractSimplicialComplex
