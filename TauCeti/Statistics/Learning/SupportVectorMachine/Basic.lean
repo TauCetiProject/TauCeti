@@ -56,6 +56,10 @@ over `h : H`. Its dual objective is
 * `TauCeti.svmObjective_svm_add_mul_norm_sub_sq_le`: quadratic growth; for `λ > 0` the objective
   at `h` is at least its least value plus `λ ‖h - svm H λ S‖²`.
 * `TauCeti.mul_norm_svm_sq_le_one`: the machine satisfies `λ ‖svm H λ S‖² ≤ 1`.
+* `TauCeti.svm_eq_kernelExpansion_of_margin`: for `λ > 0`, a box point satisfying the
+  complementary slackness conditions certifies `svm H λ S = h_α` and the least objective value.
+* `TauCeti.svm_singleton`: for `λ > 0` and one point `x` with label sign `y`, the machine is
+  `(y / max (K(x, x)) (2λ)) • K(·, x)`.
 
 The proof is self-contained: the duality identity for `cObjective H C S` gives weak duality and
 identifies `h_α` as the unique minimizer at a dual point satisfying the complementary slackness
@@ -519,5 +523,53 @@ theorem mul_norm_svm_sq_le_one (S : ι → X × Bool) : lam * ‖svm H lam S‖ 
     div_nonneg (Finset.sum_nonneg fun _ _ ↦ le_max_left _ _) (Nat.cast_nonneg _)
   rw [svmObjective_def] at hmin
   linarith
+
+/-- **A certificate for the machine.** For `λ > 0`, a point `α` of the box `[0, C]ⁿ`,
+`C = (2λn)⁻¹`, satisfying the complementary slackness conditions (`mᵢ ≤ 1` where `αᵢ > 0` and
+`mᵢ ≥ 1` where `αᵢ < C`, for the margins `mᵢ = yᵢ h_α(xᵢ)`) gives the machine as its kernel
+expansion `h_α`, with least objective value `2λ` times the dual value at `α`. -/
+theorem svm_eq_kernelExpansion_of_margin (hlam : 0 < lam) (S : ι → X × Bool) {α : ι → ℝ}
+    (hα : α ∈ Icc 0 fun _ ↦ (2 * lam * Fintype.card ι)⁻¹)
+    (hs : ∀ i, (0 < α i → labelSign (S i).2 * kernelExpansion H S α (S i).1 ≤ 1) ∧
+      (α i < (2 * lam * Fintype.card ι)⁻¹ →
+        1 ≤ labelSign (S i).2 * kernelExpansion H S α (S i).1)) :
+    svm H lam S = kernelExpansion H S α ∧
+      svmObjective H lam S (svm H lam S) = 2 * lam * kernelDual H S α := by
+  have h := ((isMaxOn_kernelDual_iff lam hlam S).2 α hα).2
+    ((isMaxOn_kernelDual_iff_of_mem_Icc S hα).2 hs)
+  rwa [← kernelExpansion_def] at h
+
+/-- **The one-point machine.** For `λ > 0` and one point `x` with label `b` (of sign `y`), the
+machine is `(y / max (K(x, x)) (2λ)) • K(·, x)`. Its dual point is `1 / max (K(x, x)) (2λ)`, which
+is the upper end `(2λ)⁻¹` of the box exactly when `K(x, x) ≤ 2λ`. -/
+theorem svm_singleton (hlam : 0 < lam) (x : X) (b : Bool) :
+    svm H lam ![(x, b)] =
+      (labelSign b / max (RKHS.kernel H x x 1) (2 * lam)) • RKHS.kerFun H x 1 := by
+  set k := RKHS.kernel H x x 1
+  set M := max k (2 * lam)
+  have hM : 0 < M := lt_max_of_lt_right (by positivity)
+  have hb := labelSign_mul_self b
+  have hC : M⁻¹ ≤ (2 * lam * Fintype.card (Fin 1))⁻¹ := by
+    rw [Fintype.card_fin, Nat.cast_one, mul_one]
+    exact inv_anti₀ (by positivity) (le_max_right _ _)
+  have hm : labelSign b * kernelExpansion H ![(x, b)] ![M⁻¹] x = k / M := by
+    simp only [kernelExpansion_apply, Finset.univ_unique, Finset.sum_singleton,
+      Fin.default_eq_zero, Matrix.cons_val_zero]
+    field_simp
+    linear_combination k * hb
+  have hM' : 2 * lam < M → M = k := fun h ↦
+    max_eq_left ((lt_max_iff.1 h).resolve_right (lt_irrefl _)).le
+  rw [(svm_eq_kernelExpansion_of_margin hlam ![(x, b)] (α := ![M⁻¹])
+    ⟨fun i ↦ by fin_cases i; exact (inv_pos.2 hM).le, fun i ↦ by fin_cases i; exact hC⟩
+    fun i ↦ by
+      fin_cases i
+      refine ⟨fun _ ↦ hm.trans_le (div_le_one_of_le₀ (le_max_left _ _) hM.le), fun h ↦ ?_⟩
+      rw [Fintype.card_fin, Nat.cast_one, mul_one] at h
+      have hkM := hM' ((inv_lt_inv₀ hM (by positivity)).1 h)
+      exact (hm.trans (by rw [← hkM, div_self hM.ne'])).ge).1,
+    kernelExpansion_def]
+  simp only [Finset.univ_unique, Finset.sum_singleton, Fin.default_eq_zero, Matrix.cons_val_zero]
+  congr 1
+  field_simp
 
 end TauCeti
