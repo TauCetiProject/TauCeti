@@ -6,9 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.Ring.Action.End
-public import TauCeti.NumberTheory.Padics.Complex.Basic
-public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
-public import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
+public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
 public import TauCeti.RingTheory.Perfectoid.ACris.TateModule
 
 /-!
@@ -25,9 +23,9 @@ untilts, including the identity with different choices of Fontaine kernel genera
 The generator need not be fixed. Fontaine's augmentation is equivariant on the
 integral ring.
 
-For the action of a Galois group over a base field inside the algebraic closure of the p-adics on
-the integers of the completed algebraic closure, both actions are multiplication by the cyclotomic
-character on the whole image of the Tate logarithm, independently of the kernel generator.
+For a group acting on a domain, both actions scale the whole image of the Tate
+logarithm by the cyclotomic character of the action on the untilt, independently
+of the kernel generator. This applies to the integers of a completed algebraic closure.
 
 ## References
 
@@ -151,22 +149,27 @@ namespace TauCeti.Perfectoid
 
 open scoped ACris TensorProduct
 
-variable {p : ℕ} [Fact p.Prime] {K : Type*} [Field K] [Algebra ℚ_[p] K]
-  [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
-  {ξ : _root_.WittVector p (PreTilt 𝓞_ℂ_[p] p)}
-  (hξ : RingHom.ker (_root_.WittVector.fontaineTheta 𝓞_ℂ_[p] p) = Ideal.span {ξ})
+variable {p : ℕ} [Fact p.Prime] {O : Type*} [CommRing O] [IsDomain O]
+  [Fact ¬IsUnit (p : O)] [IsAdicComplete (Ideal.span {(p : O)}) O]
+  {ξ : _root_.WittVector p (PreTilt O p)}
+  (hξ : RingHom.ker (_root_.WittVector.fontaineTheta O p) = Ideal.span {ξ})
+  {G : Type*} [Group G] [MulSemiringAction G O]
+
+local notation "σ" => _root_.MulSemiringAction.toRingEquiv G O
 
 namespace ACris
 
 /-- The integral Tate logarithm transforms by the cyclotomic character on every
 compatible system of roots of unity. -/
 @[simp]
-theorem galoisAction_tateLogarithm (g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
-    (x : TateModule p (Additive 𝓞_ℂ_[p]ˣ)) :
+theorem galoisAction_tateLogarithm (g : G)
+    (x : TateModule p (Additive Oˣ)) :
     galoisAction hξ g (tateLogarithm p hξ x) =
-      (cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv).val • tateLogarithm p hξ x := by
-  rw [galoisAction_apply, PadicComplexInt.toRingHom_eq_galoisEquiv, map_tateLogarithm,
-    ← TateModule.mapLinearMap_apply, g.tateModuleMapLinearMap_galoisEquiv, LinearMap.smul_apply,
+      (cyclotomicCharacter O p (σ g)).val • tateLogarithm p hξ x := by
+  have h : _root_.MulSemiringAction.toRingHom G O g = (σ g : O →+* O) := rfl
+  rw [galoisAction_apply, h, map_tateLogarithm,
+    ← TateModule.mapLinearMap_apply, RingHom.toMonoidHom_eq_coe,
+    (σ g).tateModuleMapLinearMap_eq_smul, LinearMap.smul_apply,
     LinearMap.id_apply, map_smul]
 
 end ACris
@@ -175,13 +178,14 @@ namespace BCrisPlus
 
 /-- The plus action scales the rational Tate logarithm by the cyclotomic character. -/
 @[simp]
-theorem galoisAction_rationalTateLogarithm (g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
-    (x : ℚ_[p] ⊗[ℤ_[p]] TateModule p (Additive 𝓞_ℂ_[p]ˣ)) :
+theorem galoisAction_rationalTateLogarithm (g : G)
+    (x : ℚ_[p] ⊗[ℤ_[p]] TateModule p (Additive Oˣ)) :
     galoisAction hξ g (rationalTateLogarithm p hξ x) =
-      (cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv).val •
+      (cyclotomicCharacter O p (σ g)).val •
         rationalTateLogarithm p hξ x := by
-  rw [galoisAction_apply, PadicComplexInt.toRingHom_eq_galoisEquiv, map_rationalTateLogarithm,
-    g.tateModuleMapLinearMap_galoisEquiv, LinearMap.baseChange_smul, LinearMap.baseChange_id,
+  have h : _root_.MulSemiringAction.toRingHom G O g = (σ g : O →+* O) := rfl
+  rw [galoisAction_apply, h, map_rationalTateLogarithm, RingHom.toMonoidHom_eq_coe,
+    (σ g).tateModuleMapLinearMap_eq_smul, LinearMap.baseChange_smul, LinearMap.baseChange_id,
     LinearMap.smul_apply, LinearMap.id_apply, LinearMap.map_smul_of_tower]
 
 end BCrisPlus
