@@ -199,21 +199,6 @@ theorem singularHomologyToLocalHomology_injective [CompactSpace M] [ConnectedSpa
   exact singularHomology_ext_of_singularHomologyToLocalHomology N hn (D := {x})
     (fun y ↦ ⟨x, rfl, PathConnectedSpace.joined x y⟩) (by rintro _ rfl; exact h)
 
-/-- **Transport of a loop-invariant local class does not depend on the path.** If a local class
-`z` at `x` is fixed by the transport along every loop at `x`, then for paths `p : x ⟶ y` and
-`p' : x ⟶ y'` and `f : y ⟶ y'`, transporting `z` along `p` and then `f` is transporting it along
-`p'`. -/
-theorem localHomologyTransport_localHomologyTransport_of_forall_loop {n : ℕ}
-    {x y y' : FundamentalGroupoid M} {z : (localHomology N {x.as} n : ModuleCat.{w} Λ)}
-    (hz : ∀ g : x ⟶ x, localHomologyTransport N M E n g z = z) (p : x ⟶ y) (p' : x ⟶ y')
-    (f : y ⟶ y') :
-    localHomologyTransport N M E n f (localHomologyTransport N M E n p z) =
-      localHomologyTransport N M E n p' z := by
-  -- `p ≫ f` is the loop `p ≫ f ≫ inv p'` at `x`, followed by `p'`.
-  have hf : p ≫ f = (p ≫ f ≫ inv p') ≫ p' := by simp
-  rw [← ConcreteCategory.comp_apply, ← localHomologyTransport_comp, hf,
-    localHomologyTransport_comp, ConcreteCategory.comp_apply, hz]
-
 /-- **The image of the top homology of a compact manifold in local homology.** A local
 class at `x` is the restriction of a class of `Hₙ(M, M ∖ M; N)` exactly when it is fixed by the
 transport of local homology along every loop at `x`. Connectedness is not needed: off the path

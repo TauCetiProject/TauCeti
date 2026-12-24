@@ -82,12 +82,17 @@ private theorem bijective_capOn_of_starConvex [ContractibleSpace U] {j : C(U, F)
   obtain ⟨u, hu, rfl⟩ := hy
   have hjK : j ⁻¹' (K.map j j.continuous : Set F) ⊆ K := (hj.injective.preimage_image K).subset
   have huK : j u ∈ (K.map j j.continuous : Set F) := ⟨u, hu, rfl⟩
+  -- `hKy` is about `j '' K`, the coercion of `K.map j _` by definition (`Compacts.coe_map`).
   have hF := bijective_singularCapWith_of_starConvex e hd L
     (K.map j j.continuous).isCompact.isBounded hKy huK
-      (hμ.span_localHomologyRestriction_localHomologyMap hj hu hjK huK) p q h
+      (hμ.span_localHomologyRestriction_localHomologyMap_eq_top hj hu hjK huK) p q h
   simp only [localHomologyMap_def] at hF
   rw [capOn_def]
-  -- `j_*` is bijective on the homology of the contractible spaces `U` and `F`.
+  -- `j_*` is bijective on the homology of the contractible spaces `U` and `F`. The `exact` checks
+  -- `hF` against the right-hand side only up to definitional unfolding: there `j`, `K` and
+  -- `K.map j _` appear as `TopCat.ofHom j`, `K : Compacts (TopCat.of U)` and
+  -- `K.map (TopCat.ofHom j) _`, and the pair map is `TopPair.ofSubsetMap (TopCat.ofHom j) _`, which
+  -- is what the unfolded `localHomologyMap` in `hF` is by definition.
   exact (bijective_singularCapWith_compl_compacts_iff L hj
     (ConcreteCategory.bijective_of_isIso _) K h (μ K)).2 hF
 

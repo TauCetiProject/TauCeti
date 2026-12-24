@@ -40,7 +40,7 @@ generating exactly when the class is a fundamental class
 pullbacks along open embeddings (`TauCeti.RelativeClassFamily.IsGenerating.comap`). Under an open
 embedding `j : U → F` into a T₁ space, the class of a generating family along a compact `K ⊆ U`
 goes to a class that restricts to a generator of the local homology at every point of `j(K)`
-(`TauCeti.RelativeClassFamily.IsGenerating.span_localHomologyRestriction_localHomologyMap`).
+(`TauCeti.RelativeClassFamily.IsGenerating.span_localHomologyRestriction_localHomologyMap_eq_top`).
 Negating a family commutes with `ofHomology` and `comap`, and does not change whether it is
 generating (`TauCeti.RelativeClassFamily.isGenerating_neg_iff`).
 
@@ -103,6 +103,14 @@ instance : DFunLike (RelativeClassFamily N M n) (Compacts M)
     cases μ
     cases ν
     congr
+
+/-- The coercion of a family built from its classes is the function giving those classes. -/
+@[simp]
+theorem coe_mk (f : (K : Compacts M) → (localHomology N (K : Set M) n : ModuleCat.{w} Λ))
+    (h : ∀ {K L : Compacts M} (h : K ≤ L),
+      localHomologyRestriction N (SetLike.coe_subset_coe.2 h) n (f L) = f K) :
+    ⇑(⟨f, h⟩ : RelativeClassFamily N M n) = f :=
+  (rfl)
 
 /-- Two families with the same class along every compact set are equal. -/
 @[ext]
@@ -261,6 +269,7 @@ theorem comap_comap_of_comp_eq [T2Space U] (μ : RelativeClassFamily N M n) {j' 
     (μ.localHomologyMap_comap_of_le (j := g) hj' hK.le hg)
 
 /-- Pulling back along `j'` and then along `j` is pulling back along `j' ∘ j`. -/
+@[simp]
 theorem comap_comap [T2Space U] (μ : RelativeClassFamily N M n) {j' : U → M} {j : V → U}
     (hj' : IsOpenEmbedding j') (hj : IsOpenEmbedding j) :
     (μ.comap hj').comap hj = μ.comap (hj'.comp hj) :=
@@ -268,7 +277,6 @@ theorem comap_comap [T2Space U] (μ : RelativeClassFamily N M n) {j' : U → M} 
 
 /-- Restricting a family to an open `W` and then to an open `V ⊆ W`, along the inclusion `V ⟶ W` in
 `Opens (TopCat.of M)`, is restricting it to `V`. -/
-@[simp]
 theorem comap_comap_toTopCat_map (μ : RelativeClassFamily N M n) {V W : Opens (TopCat.of M)}
     (f : V ⟶ W) :
     (μ.comap W.isOpenEmbedding).comap (Opens.isOpenEmbedding_toTopCat_map f) =
@@ -334,7 +342,7 @@ theorem IsGenerating.comap [T2Space M] {μ : RelativeClassFamily N M n} (hμ : �
 
 /-- An open embedding `j : U → F` carries the class of a generating family along a compact `K` to a
 class that restricts to a generator of the local homology at `j u`, for `u ∈ K`. -/
-theorem IsGenerating.span_localHomologyRestriction_localHomologyMap {F : Type w}
+theorem IsGenerating.span_localHomologyRestriction_localHomologyMap_eq_top {F : Type w}
     [TopologicalSpace F] [T1Space F] {μ : RelativeClassFamily N U n} (hμ : μ.IsGenerating)
     {j : C(U, F)} (hj : IsOpenEmbedding j) {K : Compacts U} {T : Set F} {u : U} (hu : u ∈ K)
     (hT : j ⁻¹' T ⊆ K) (huT : j u ∈ T) :
@@ -382,6 +390,7 @@ theorem relativeClassFamily_neg : (-o).relativeClassFamily hn = -o.relativeClass
   RelativeClassFamily.ext fun K ↦ by simp
 
 /-- The family of the pulled-back orientation is the pullback of the family. -/
+@[simp]
 theorem relativeClassFamily_comap {U : Type} [TopologicalSpace U] [T2Space U] [ChartedSpace E U]
     {j : U → M} (hj : IsOpenEmbedding j) :
     (o.comap hj).relativeClassFamily hn = (o.relativeClassFamily hn).comap hj :=

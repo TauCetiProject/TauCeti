@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Euclidean.Dual
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Manifold
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.ModTwoCoefficients
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.ModTwo.Coefficients
 
 import TauCeti.CategoryTheory.Linear.Int
 import TauCeti.Geometry.Manifold.ModelTransport.Finrank
