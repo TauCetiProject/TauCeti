@@ -13,8 +13,8 @@ import TauCeti.LinearAlgebra.TensorProduct.ReductionMod
 # Reduction of tensor products with Witt ideals
 
 Let `B` and `A` be rings of characteristic `p` with surjective Frobenius (for instance perfect
-rings), `I` a radical ideal of `B`, and suppose that `W(A)` is a `W(B)`-algebra. For a
-`W(B)`-algebra `Λ`, the zeroth coordinates on both factors give a `Λ`-linear map
+rings), `I` a radical ideal of `B`, and suppose that `W(B)` acts on `A` and on `W(A)`. For a
+ring `Λ` which is a `W(B)`-algebra, the zeroth coordinates on both factors give a `Λ`-linear map
 `(Λ ⊗ W(I)) ⊗ W(A) → (Λ ⊗ I) ⊗ A`. Both coordinates are reductions modulo `p`, so by
 `TauCeti.IsSMulReductionMod.tensorMap` it is a reduction modulo `p` as well. The primitive period
 comparison uses it to reduce period coefficients built from Witt ideals to coefficients over the
@@ -41,12 +41,12 @@ namespace WittVector
 open TauCeti
 
 variable {p : ℕ} [Fact p.Prime]
-  {B A Λ : Type*} [CommRing B] [CommRing A] [CommRing Λ]
+  {B A Λ : Type*} [CommRing B] [CommRing A] [Ring Λ]
 
 local notation "W" => WittVector p B
 
-variable [Algebra (WittVector p B) B] [Algebra (WittVector p B) A]
-  [Algebra (WittVector p B) Λ] [Algebra (WittVector p B) (WittVector p A)]
+variable [Algebra (WittVector p B) B] [Module (WittVector p B) A]
+  [Algebra (WittVector p B) Λ] [Module (WittVector p B) (WittVector p A)]
 
 open TensorProduct.AlgebraTensorModule in
 /-- Simultaneous zeroth-coordinate reduction on a Witt ideal tensored with Witt vectors. -/
