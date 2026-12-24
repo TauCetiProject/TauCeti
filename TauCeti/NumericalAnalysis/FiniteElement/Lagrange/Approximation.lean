@@ -149,11 +149,8 @@ theorem eventually_exists_lagrangeSubmoduleW1p0_norm_gradient_sub_test_lt {p : �
   obtain ⟨δ, hδ, hδΩ⟩ := φ.hasCompactSupport.isCompact.exists_cthickening_subset_open
     Ω.isOpen φ.tsupport_subset
   obtain ⟨C, hC, hCM⟩ := SimplicialMesh.exists_ae_norm_gradient_sub_le_mul_meshSize (d := d) σ hk
-  have : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
-    isFiniteMeasure_restrict.mpr (by
-      rw [← hT 0]
-      exact ((measure_mono (T 0).domainOpens_subset_domain).trans_lt
-        (T 0).isCompact_domain.measure_lt_top).ne)
+  have : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) := by
+    rw [← hT 0]; infer_instance
   let B := (measureUnivNNReal (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
     ℝ) ^ p.toReal⁻¹
   let S := Wkp.seminorm 2 2 le_rfl (Wkp.ofTestFunctionₗ (mu := volume) (p := ∞) 2 φ)

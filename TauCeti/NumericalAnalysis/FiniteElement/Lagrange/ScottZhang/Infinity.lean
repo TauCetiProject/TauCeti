@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ScottZhang.Basic
-import TauCeti.NumericalAnalysis.FiniteElement.BoundaryFacet
 import TauCeti.NumericalAnalysis.FiniteElement.ContinuousRepresentative
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.WeightBound
@@ -93,24 +92,34 @@ private theorem exists_abs_ofExponentLEL_le_of_isScottZhangNodeFunctional (hp : 
     simp only [Wkp.ofExponentLEL_one, Wkp.restrictL_one] at h
     exact h
   have h := hi hσ (W1p.ofExponentLEL le_top u)
-  simp only [hv, W1p.value_ofExponentLEL, W1p.gradient_ofExponentLEL] at h
-  set e : ℝ := (n + 1) * (1 / p).toReal
+  rw [hv] at h
   have hh : 0 < K.cellDiam := K.cellDiam_pos
-  -- The factor lost in passing from `L^∞` to `Lᵖ` on the cell is at most `C₂ h_K ^ e`.
-  have hvol : (volume (K.cellOpen : Set (EuclideanSpace ℝ (Fin (n + 1)))) ^
-      (1 / p.toReal - 1 / (⊤ : ℝ≥0∞).toReal)).toReal ≤ C₂ * K.cellDiam ^ e := by
-    have h := K.measureReal_cellOpen_rpow_le volume (t := 1 / p.toReal) (by positivity)
-    rw [finrank_euclideanSpace_fin] at h
-    simpa [e, C₂, measureReal_def, ENNReal.toReal_rpow] using h
-  have hvalue := (Lp.norm_ofExponentLEL_apply_le (𝕜 := ℝ) (le_top : p ≤ ⊤) (W1p.value v)).trans
-    (mul_le_mul_of_nonneg_right (by simpa using hvol) (norm_nonneg _))
-  have hgrad := (Lp.norm_ofExponentLEL_apply_le (𝕜 := ℝ) (le_top : p ≤ ⊤) (W1p.gradient v)).trans
-    (mul_le_mul_of_nonneg_right (by simpa using hvol) (norm_nonneg _))
-  refine h.trans ((mul_le_mul_of_nonneg_left (add_le_add hvalue
-    (mul_le_mul_of_nonneg_left hgrad hh.le)) (by positivity)).trans_eq ?_)
-  have hcancel : K.cellDiam ^ (-e) * K.cellDiam ^ e = 1 := by
-    rw [← Real.rpow_add hh, neg_add_cancel, Real.rpow_zero]
-  linear_combination (C₁ * C₂ * (‖W1p.value v‖ + K.cellDiam * ‖W1p.gradient v‖)) * hcancel
+  have hb : Bornology.IsBounded (K.cellOpen : Set (EuclideanSpace ℝ (Fin (n + 1)))) := by
+    simpa only [K.coe_cellOpen] using K.isBounded_interior_closedInterior
+  -- Compare the diameter-weighted seminorms of orders `0` and `1` for the exponents `p` and `∞`.
+  let v' : Wkp volume K.cellOpen ∞ (0 + 1) := v
+  have hv' : Wkp.firstOrder 0 v' = v := Wkp.firstOrder_zero v
+  have hvp : Wkp.firstOrder 0 (Wkp.ofExponentLEL (le_top : p ≤ ⊤) (0 + 1) v') =
+      W1p.ofExponentLEL (le_top : p ≤ ⊤) v := by
+    rw [Wkp.firstOrder_zero, Wkp.ofExponentLEL_one]
+    rfl
+  have hvalue := Wkp.diam_rpow_mul_seminorm_ofExponentLEL_le hb (le_top : p ≤ ⊤)
+    (Nat.zero_le (0 + 1)) v'
+  have hgrad := Wkp.diam_rpow_mul_seminorm_ofExponentLEL_le hb (le_top : p ≤ ⊤)
+    (Nat.le_add_left 1 0) v'
+  rw [K.diam_cellOpen (K.cellOpen_nonempty (M.affineSpan_cell_eq_top i)),
+    finrank_euclideanSpace_fin] at hvalue hgrad
+  rw [Wkp.seminorm_zero_apply, Wkp.seminorm_zero_apply, ← Wkp.value_firstOrder,
+    ← Wkp.value_firstOrder, hv', hvp] at hvalue
+  rw [Wkp.seminorm_one_apply, Wkp.seminorm_one_apply, hv', hvp] at hgrad
+  set e : ℝ := (n + 1) * (1 / p).toReal
+  have he : ((n + 1 : ℕ) : ℝ) / p.toReal = e := by simp [e, div_eq_mul_inv]
+  simp only [he, ENNReal.toReal_top, div_zero, sub_zero, Nat.cast_zero, zero_sub, Real.rpow_zero,
+    mul_one] at hvalue
+  simp only [he, ENNReal.toReal_top, div_zero, Nat.cast_one, Real.rpow_one,
+    sub_eq_add_neg, Real.rpow_add hh, neg_zero, add_zero] at hgrad
+  refine h.trans ?_
+  linear_combination C₁ * hvalue + C₁ * hgrad
 
 /-! ### The nodal error -/
 
@@ -131,14 +140,15 @@ private theorem exists_abs_apply_sub_le_cell (hp : p ≠ ⊤) (hs : s ≤ k) (σ
                 (Wkp.restrictL (M.cellOpen_le_domainOpens i) (s + 1) u) := by
   obtain ⟨C₁, hC₁, hnode⟩ :=
     exists_abs_ofExponentLEL_le_of_isScottZhangNodeFunctional (n := n) hp k σ
-  obtain ⟨C₂, hC₂, happrox⟩ := exists_polynomial_norm_sub_le (d := n + 1) (p := ∞) σ (s := s)
-    (.inl (by rw [ENNReal.mul_top (by simp)]; exact ENNReal.natCast_lt_top _))
+  obtain ⟨C₂, hC₂, happrox⟩ := exists_polynomial_norm_sub_le (d := n + 1) (p := ∞) σ s
   refine ⟨C₁ * (C₂ + C₂) + C₂, by positivity, fun M a L hL ↦ ?_⟩
   obtain ⟨i, ha, hi⟩ := hnode M hL
   refine ⟨i, ha, fun hσ u f hf hu ↦ ?_⟩
   have hle := M.cellOpen_le_domainOpens i
-  obtain ⟨q, P, hP, h₀, h₁, hfq⟩ := happrox M i hσ u
-  have hfa := hfq (hf.mono (M.closedInterior_subset_domain i))
+  obtain ⟨q, P, hP, h₀, h₁, hfq⟩ := happrox (M.cell i) hσ
+    (M.isCompact_domain.isBounded.subset M.domainOpens_subset_domain) hle u
+  have hfa := hfq (.inl (by rw [ENNReal.mul_top (by simp)]; exact ENNReal.natCast_lt_top _))
+    (hf.mono (M.closedInterior_subset_domain i))
     (ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.2 hle) hu) a ha
   rw [ENNReal.toReal_top, div_zero, sub_zero, ← Nat.cast_add_one, Real.rpow_natCast] at hfa
   have hLz := hi hσ (Wkp.firstOrder s u - P)
@@ -201,7 +211,10 @@ private theorem exists_abs_apply_sub_le (hp : p ≠ ⊤) (hs : s ≤ k) (σ : �
         sub_self, abs_zero]
       positivity
     · push Not at hface
-      obtain rfl := eq_of_mem_closedInterior_of_forall_notMem hface ha haj
+      have hai : a.val ∈ (M.cell i).interior := by
+        rw [Simplex.closedInterior_eq_interior_union] at ha
+        exact ha.resolve_right fun h => (mem_iUnion.1 h).elim (hface i)
+      obtain rfl := eq_of_mem_interior_of_mem_closedInterior hai haj
       exact hmain (le_mul_of_one_le_left hh hκ)
   · exact hmain ((M.cellDiam_le_pow_mul_cellDiam_of_inter_nonempty (by omega) hσ hM
       ⟨a, haj, ha⟩).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hh))

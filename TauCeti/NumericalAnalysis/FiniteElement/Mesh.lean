@@ -34,7 +34,9 @@ We define the mesh domain, its interior, the mesh size, facet adjacency, connect
 shape regularity and quasi-uniformity. The frontier of a positive-dimensional mesh is covered
 by closed facets contained in the frontier. In positive dimension the closed cells overlap only on
 null sets, so the cell decomposition gives an additive formula for integrals over the domain;
-this fails in dimension zero, where repeated cells would be counted more than once.
+this fails in dimension zero, where repeated cells would be counted more than once. A point of an
+open simplex lies in no other closed cell
+(`TauCeti.SimplicialMesh.eq_of_mem_interior_of_mem_closedInterior`).
 
 ## References
 
@@ -380,6 +382,22 @@ theorem disjoint_interior_closedInterior {i j : Fin M.numCells} (h : i ≠ j) :
   rw [(M.cell i).interior_closedInterior (M.affineSpan_cell_eq_top i),
     (M.cell j).interior_closedInterior (M.affineSpan_cell_eq_top j)]
   exact M.disjoint_interior h
+
+omit [NeZero d] in
+/-- A cell containing a point in its open simplex is the only cell whose closed simplex contains
+that point. -/
+theorem eq_of_mem_interior_of_mem_closedInterior {M : SimplicialMesh d}
+    {x : EuclideanSpace ℝ (Fin d)} {i j : Fin M.numCells} (hi : x ∈ (M.cell i).interior)
+    (hj : x ∈ (M.cell j).closedInterior) : i = j := by
+  rcases eq_or_ne d 0 with rfl | hd
+  · simp at hi
+  have : NeZero d := ⟨hd⟩
+  by_contra hij
+  rw [← (M.cell i).interior_closedInterior (M.affineSpan_cell_eq_top i)] at hi
+  rw [← (M.cell j).closure_cellOpen ((M.cell j).cellOpen_nonempty (M.affineSpan_cell_eq_top j)),
+    Affine.Simplex.coe_cellOpen] at hj
+  exact disjoint_left.1 ((M.disjoint_interior_closedInterior hij).closure_right isOpen_interior)
+    hi hj
 
 /-- Distinct closed cells overlap only on a null set for Lebesgue measure. -/
 theorem pairwise_aedisjoint_closedInterior :

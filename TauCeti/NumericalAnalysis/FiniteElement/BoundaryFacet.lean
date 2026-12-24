@@ -42,8 +42,7 @@ The same local description of a shared facet shows that two cells sharing a face
 closure of the points of their intersection that are interior to the mesh region
 (`TauCeti.SimplicialMesh.SharesFacet.closedInterior_inter_subset_closure`). Hence functions into a
 Hausdorff space, continuous on the two closed cells, that agree inside the region agree on the whole
-intersection. A point on no closed facet lies in only one cell
-(`TauCeti.SimplicialMesh.eq_of_mem_closedInterior_of_forall_notMem`).
+intersection.
 
 The frontier of the mesh region is where zero boundary values of the discrete spaces of a
 conforming Galerkin method are imposed. Its description by boundary facets lets them be imposed
@@ -344,18 +343,6 @@ theorem SharesFacet.closedInterior_inter_subset_closure {M : SimplicialMesh d}
   exact ⟨⟨hwi, M.closedInterior_faceOpposite_subset_iff.2 hF
     (M.mem_facet_iff.mpr ⟨M.mem_cell_iff.mp hwi, hwj⟩)⟩,
     M.coe_domainOpens ▸ M.mem_interior_domain_of_shared h.ne.symm hF hwj hw⟩
-
-/-- A cell containing a point that lies on no closed facet is the only cell containing it. -/
-theorem eq_of_mem_closedInterior_of_forall_notMem {M : SimplicialMesh d}
-    {x : EuclideanSpace ℝ (Fin d)}
-    (hface : ∀ i j, x ∉ ((M.cell i).faceOpposite j).closedInterior) {i i' : Fin M.numCells}
-    (hi : x ∈ (M.cell i).closedInterior) (hi' : x ∈ (M.cell i').closedInterior) : i = i' := by
-  have hint (l : Fin M.numCells) (hl : x ∈ (M.cell l).closedInterior) :
-      x ∈ (M.cell l).interior := by
-    rw [Affine.Simplex.closedInterior_eq_interior_union] at hl
-    exact hl.resolve_right fun h => (mem_iUnion.1 h).elim (hface l)
-  by_contra hne
-  exact disjoint_left.1 (M.disjoint_interior hne) (hint i hi) (hint i' hi')
 
 /-! ### The frontier of the mesh region -/
 
