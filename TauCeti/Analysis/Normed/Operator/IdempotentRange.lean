@@ -24,8 +24,8 @@ the ranges of nearby projections are isomorphic and the rank of the family is lo
 No compactness, separation or finite-dimensionality is assumed of the base or the fibres.
 
 The distance between the ranges is controlled too: when `‖p - q‖ < 1`, the gap between the ranges
-of two projections `p` and `q` is at most `(1 - ‖p - q‖)⁻¹ ‖(p - q) p‖`, a constant times the norm
-of `p - q` on the range of `p`.
+of two projections `p` and `q` is at most `(1 - ‖p - q‖)⁻¹ ‖(p - q) p‖`. The factor `‖(p - q) p‖` is
+at most `‖p‖` times the norm of the restriction of `p - q` to the range of `p`.
 
 ## Main results
 

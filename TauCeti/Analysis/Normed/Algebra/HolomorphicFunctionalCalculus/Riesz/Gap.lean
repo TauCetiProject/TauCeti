@@ -11,6 +11,7 @@ import Mathlib.Algebra.Algebra.Spectrum.Pi
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Algebra.Spectrum
 import TauCeti.Analysis.Normed.Operator.IdempotentRange
+import TauCeti.LinearAlgebra.Matrix.Triangular.BlockHom
 
 /-!
 # Quantitative stability of Riesz idempotents
@@ -30,10 +31,10 @@ approximation of eigenvalue problems this is what makes the error of the eigensp
 how well the eigenvectors of `T` are approximated.
 
 The first estimate follows from the continuity of Riesz idempotents. The map
-`(x, y) ↦ !![x, 0; s x - y s, y]` is a homomorphism of algebras, so the Riesz idempotent of the
-block triangular matrix `!![a, 0; s a - b s, b]` has `s (P a) - (P b) s` as its lower left entry.
-By continuity at `!![a, 0; 0, a]` this entry has norm at most `1` when `b - a` and `s a - b s` are
-small, and it is linear in `s`.
+`(x, y) ↦ !![x, 0; s x - y s, y]` is a homomorphism of algebras (`TauCeti.blockTriangularHom`), so
+the Riesz idempotent of the block triangular matrix `!![a, 0; s a - b s, b]` has
+`s (P a) - (P b) s` as its lower left entry. By continuity at `!![a, 0; 0, a]` this entry has norm
+at most `1` when `b - a` and `s a - b s` are small, and it is linear in `s`.
 
 ## References
 
@@ -49,36 +50,7 @@ open Filter Set Topology
 
 namespace TauCeti
 
-variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
-
-/-- The algebra homomorphism `(x, y) ↦ !![x, 0; s x - y s, y]`, the conjugate of the diagonal
-embedding by the unipotent matrix `!![1, 0; s, 1]`. -/
-private def blockTriangularHom (s : A) : A × A →ₐ[ℂ] Matrix (Fin 2) (Fin 2) A :=
-  AlgHom.ofLinearMap
-    { toFun := fun x ↦ !![x.1, 0; s * x.1 - x.2 * s, x.2]
-      map_add' := fun x y ↦ by
-        ext i j
-        fin_cases i <;> fin_cases j <;> simp [mul_add, add_mul, add_sub_add_comm]
-      map_smul' := fun c x ↦ by
-        ext i j
-        fin_cases i <;> fin_cases j <;> simp [smul_sub] }
-    (by ext i j; fin_cases i <;> fin_cases j <;> simp)
-    (fun x y ↦ by
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp [mul_sub, sub_mul, mul_assoc])
-
-private theorem blockTriangularHom_apply (s : A) (x : A × A) :
-    blockTriangularHom s x = !![x.1, 0; s * x.1 - x.2 * s, x.2] := rfl
-
-omit [NormedAlgebra ℂ A] in
-private theorem continuous_blockTriangular {X : Type*} [TopologicalSpace X] {f g k : X → A}
-    (hf : Continuous f) (hg : Continuous g) (hk : Continuous k) :
-    Continuous fun x ↦ !![f x, 0; g x, k x] := by
-  refine continuous_matrix fun i j ↦ ?_
-  fin_cases i <;> fin_cases j
-  exacts [hf, continuous_const, hg, hk]
-
-variable [CompleteSpace A] {a : A} {U : Set ℂ}
+variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A] {a : A} {U : Set ℂ}
 
 open scoped Matrix.Norms.Operator
 
@@ -86,14 +58,17 @@ open scoped Matrix.Norms.Operator
 private theorem rieszIdempotent_blockTriangularHom {b : A}
     (ha : Disjoint (frontier U) (spectrum ℂ a)) (hb : Disjoint (frontier U) (spectrum ℂ b))
     (s : A) :
-    rieszIdempotent (blockTriangularHom s (a, b)) (spectrumClopensOf (blockTriangularHom s (a, b))
-      U) = blockTriangularHom s (rieszIdempotent a (spectrumClopensOf a U),
+    rieszIdempotent (blockTriangularHom ℂ s (a, b))
+        (spectrumClopensOf (blockTriangularHom ℂ s (a, b)) U) =
+      blockTriangularHom ℂ s (rieszIdempotent a (spectrumClopensOf a U),
         rieszIdempotent b (spectrumClopensOf b U)) := by
   have hab : Disjoint (frontier U) (spectrum ℂ (a, b)) := by
     rw [Prod.spectrum_eq]
     exact ha.union_right hb
-  rw [← AlgHom.map_rieszIdempotent_spectrumClopensOf _ (continuous_blockTriangular
-    (by fun_prop) (by fun_prop) (by fun_prop)) hab]
+  have hcont : Continuous (blockTriangularHom ℂ s) :=
+    Continuous.congr (f := fun x : A × A ↦ !![x.1, 0; s * x.1 - x.2 * s, x.2]) (by fun_prop)
+      fun x ↦ (blockTriangularHom_apply ℂ s x).symm
+  rw [← AlgHom.map_rieszIdempotent_spectrumClopensOf _ hcont hab]
   congr 1
   exact Prod.ext
     (AlgHom.map_rieszIdempotent_spectrumClopensOf (AlgHom.fst ℂ A A) continuous_fst hab)
@@ -111,8 +86,8 @@ theorem exists_eventually_norm_mul_rieszIdempotent_sub_rieszIdempotent_mul_le
   -- The Riesz idempotent of `!![a, 0; y, b]` is a continuous function of `(b, y)` at `(a, 0)`,
   -- where it is diagonal.
   let M : A × A → Matrix (Fin 2) (Fin 2) A := fun x ↦ !![a, 0; x.2, x.1]
-  have hM : Continuous M := continuous_blockTriangular (by fun_prop) (by fun_prop) (by fun_prop)
-  have hM₀ : M (a, 0) = blockTriangularHom 0 (a, a) := by simp [M, blockTriangularHom_apply]
+  have hM : Continuous M := by fun_prop
+  have hM₀ : M (a, 0) = blockTriangularHom ℂ 0 (a, a) := by simp [M]
   have hσ : Disjoint (frontier U) (spectrum ℂ (M (a, 0))) := by
     refine h.mono_right ((hM₀ ▸ AlgHom.spectrum_apply_subset _ _).trans ?_)
     rw [Prod.spectrum_eq, union_self]
@@ -122,7 +97,7 @@ theorem exists_eventually_norm_mul_rieszIdempotent_sub_rieszIdempotent_mul_le
       (continuousAt_rieszIdempotent_spectrumClopensOf hσ)).comp hM.continuousAt
   have hzero : rieszIdempotent (M (a, 0)) (spectrumClopensOf (M (a, 0)) U) 1 0 = 0 := by
     rw [hM₀, rieszIdempotent_blockTriangularHom h h]
-    simp [blockTriangularHom_apply]
+    simp
   have hsmall := hcont.norm.eventually_lt_const (u := 1) (by simp [hzero])
   rw [nhds_prod_eq] at hsmall
   obtain ⟨p, hp, q, hq, hpq⟩ := eventually_prod_iff.1 hsmall
@@ -138,9 +113,9 @@ theorem exists_eventually_norm_mul_rieszIdempotent_sub_rieszIdempotent_mul_le
       simpa [abs_of_nonneg ht] using hts
     have hlt := hpq hb hq'
     have hMs : M (b, ((t : ℂ) • s) * a - b * ((t : ℂ) • s)) =
-        blockTriangularHom ((t : ℂ) • s) (a, b) := by simp only [M, blockTriangularHom_apply]
+        blockTriangularHom ℂ ((t : ℂ) • s) (a, b) := by simp only [M, blockTriangularHom_apply]
     rw [hMs, rieszIdempotent_blockTriangularHom h hbU] at hlt
-    simpa [blockTriangularHom_apply, ← smul_sub, norm_smul, abs_of_nonneg ht, ← hX] using hlt
+    simpa [← smul_sub, norm_smul, abs_of_nonneg ht, ← hX] using hlt
   rw [inv_mul_eq_div, le_div_iff₀ hδ]
   by_contra! hlt
   have hXpos : 0 < ‖X‖ := by
@@ -179,8 +154,11 @@ theorem exists_eventually_gap_range_rieszIdempotent_le {T : E →L[ℂ] E} {U : 
     (by linarith)).trans ?_
   have h₁ := hS P
   rw [hPT, ← sub_mul, ← sub_mul] at h₁
-  have h₂ : ‖(T - S) * P‖ ≤ ‖(T - S) ∘L P.range.subtypeL‖ * ‖P.rangeRestrict‖ :=
-    ((T - S) ∘L P.range.subtypeL).opNorm_comp_le P.rangeRestrict
+  -- `P` factors through its range, so `(T - S) * P` only involves `T - S` there.
+  have hfac : P.range.subtypeL ∘L P.rangeRestrict = P := subtypeL_comp_codRestrict _ _ _
+  have h₂ : ‖(T - S) * P‖ ≤ ‖(T - S) ∘L P.range.subtypeL‖ * ‖P.rangeRestrict‖ := by
+    conv_lhs => rw [mul_def, ← hfac, ← comp_assoc]
+    exact opNorm_comp_le _ _
   have h₃ : (1 - ‖P - rieszIdempotent S (spectrumClopensOf S U)‖)⁻¹ ≤ 2 :=
     inv_le_of_inv_le₀ two_pos (by linarith)
   calc (1 - ‖P - rieszIdempotent S (spectrumClopensOf S U)‖)⁻¹ *

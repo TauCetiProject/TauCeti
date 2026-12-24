@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.Conti
 import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.Eigenspace
 import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.Gap
 import TauCeti.Analysis.Normed.Algebra.Spectrum
+import TauCeti.LinearAlgebra.Eigenspace.ContinuousLinearMap
 
 /-!
 # Clusters of eigenvalues and their invariant subspaces
@@ -20,7 +21,8 @@ The *cluster space* `T.clusterSpace U` of a continuous linear operator `T` and a
 is the sum of the generalized eigenspaces of `T` for its spectral values in `U`. When an operator is
 perturbed, an eigenvalue of algebraic multiplicity `m` may split into a cluster of up to `m`
 eigenvalues, and it is the cluster space, not the eigenspace of a single one of them, that stays
-close to the original generalized eigenspace.
+close to the original generalized eigenspace. It is invariant under every operator commuting with
+`T` (`Commute.clusterSpace_mem_invtSubmodule`), in particular under `T` itself.
 
 On a complex Banach space, if the frontier of `U` misses the spectrum of `T` and the Riesz
 idempotent of the part of the spectrum in `U` has finite rank, then its range is the cluster space
@@ -57,16 +59,6 @@ variable (T : E →L[𝕜] E) {U V : Set 𝕜}
 
 theorem clusterSpace_def (U : Set 𝕜) :
     T.clusterSpace U = ⨆ ν ∈ spectrum 𝕜 T ∩ U, maxGenEigenspace (T : E →ₗ[𝕜] E) ν := (rfl)
-
-/-- A continuous linear operator has no nonzero generalized eigenvector for a scalar outside its
-spectrum. -/
-theorem maxGenEigenspace_eq_bot_of_notMem_spectrum {ν : 𝕜} (hν : ν ∉ spectrum 𝕜 T) :
-    maxGenEigenspace (T : E →ₗ[𝕜] E) ν = ⊥ := by
-  refine (Submodule.eq_bot_iff _).2 fun x hx ↦ by_contra fun hx₀ ↦ hν ?_
-  obtain ⟨k, hk⟩ := (mem_maxGenEigenspace _ _ _).1 hx
-  have hgen : HasGenEigenvalue (T : E →ₗ[𝕜] E) ν k :=
-    (Submodule.ne_bot_iff _).2 ⟨x, mem_genEigenspace_nat.2 hk, hx₀⟩
-  exact fun hu ↦ (hasEigenvalue_of_hasGenEigenvalue hgen).mem_spectrum (hu.map toLinearMapRingHom)
 
 variable {T}
 
@@ -105,6 +97,20 @@ theorem mem_clusterSpace_iff {x : E} :
 @[gcongr]
 theorem clusterSpace_mono (h : U ⊆ V) : T.clusterSpace U ≤ T.clusterSpace V :=
   clusterSpace_le_iff.2 fun _ hν ↦ maxGenEigenspace_le_clusterSpace (h hν)
+
+variable (T) in
+/-- The cluster space of a union is the sum of the cluster spaces. -/
+theorem clusterSpace_union (U V : Set 𝕜) :
+    T.clusterSpace (U ∪ V) = T.clusterSpace U ⊔ T.clusterSpace V := by
+  simp only [clusterSpace_def, inter_union_distrib_left, iSup_union]
+
+/-- The cluster spaces of `T` are invariant under every operator commuting with `T`, in particular
+under `T` itself. -/
+theorem _root_.Commute.clusterSpace_mem_invtSubmodule {S : E →L[𝕜] E} (h : Commute S T)
+    (U : Set 𝕜) : T.clusterSpace U ∈ invtSubmodule (S : E →ₗ[𝕜] E) := by
+  rw [mem_invtSubmodule, clusterSpace_le_iff]
+  exact fun ν hν x hx ↦ maxGenEigenspace_le_clusterSpace hν
+    (mapsTo_maxGenEigenspace_of_comm (h.symm.map toLinearMapRingHom) ν hx)
 
 variable (T) in
 @[simp]
