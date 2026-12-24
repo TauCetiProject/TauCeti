@@ -214,19 +214,13 @@ theorem localLattice_eq_top_of_coheight_eq_zero (E : FiniteLocallyFreeSheaf X) {
 section
 variable (E : FiniteLocallyFreeSheaf X)
 
-private theorem coe_stalkSubringEquiv_genericPoint (a : X.functionField) :
-    ((X.stalkSubringEquiv (genericPoint X) a : X.stalkSubring _) : X.functionField) = a := by
-  obtain ⟨U, hU, s, hs⟩ := X.presheaf.exists_germ_eq (x := genericPoint X) a
-  have : Nonempty U := ⟨⟨_, hU⟩⟩
-  rw [← hs, Scheme.coe_stalkSubringEquiv_germ]
-
 private def genericStalkLinear :
     E.obj.presheaf.stalk (genericPoint X) →ₗ[X.functionField] ((genericFiber X).obj E).obj where
   toFun := E.stalkToGenericFiber (genericPoint X)
   map_add' := map_add _
   map_smul' a v := by
     rw [map_smulₛₗ, RingHom.coe_coe, Subring.smul_def,
-      coe_stalkSubringEquiv_genericPoint, RingHom.id_apply]
+      Scheme.coe_stalkSubringEquiv_genericPoint, RingHom.id_apply]
 
 /-- The generic stalk as a vector space over the function field identifies with
 the generic fiber defined by pullback. -/
@@ -241,6 +235,11 @@ def genericStalkEquiv :
 
 @[simp] theorem genericStalkEquiv_apply (v : E.obj.presheaf.stalk (genericPoint X)) :
     E.genericStalkEquiv v = E.stalkToGenericFiber (genericPoint X) v := (rfl)
+
+@[simp] theorem genericStalkEquiv_symm_stalkToGenericFiber
+    (v : E.obj.presheaf.stalk (genericPoint X)) :
+    E.genericStalkEquiv.symm (E.stalkToGenericFiber (genericPoint X) v) = v :=
+  E.genericStalkEquiv.symm_apply_apply v
 
 theorem genericStalkEquiv_germ (U : X.Opens) [Nonempty U]
     (s : Γ(E.obj, U)) :

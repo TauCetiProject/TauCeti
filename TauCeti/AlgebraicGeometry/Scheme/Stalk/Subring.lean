@@ -82,6 +82,14 @@ theorem algebraMap_stalkSubringEquiv_symm (x : X) [IsDomain (X.presheaf.stalk x)
       (a : X.functionField) := by
   rw [← coe_stalkSubringEquiv_apply x, RingEquiv.apply_symm_apply]
 
+/-- The embedding of the stalk at the generic point into the function field is the identity. -/
+@[simp↓] theorem coe_stalkSubringEquiv_genericPoint
+    [IsDomain (X.presheaf.stalk (genericPoint X))] (a : X.functionField) :
+    ((X.stalkSubringEquiv (genericPoint X) a : X.stalkSubring _) : X.functionField) = a := by
+  obtain ⟨U, hU, s, hs⟩ := X.presheaf.exists_germ_eq (x := genericPoint X) a
+  have : Nonempty U := ⟨⟨_, hU⟩⟩
+  rw [← hs, Scheme.coe_stalkSubringEquiv_germ]
+
 end
 
 /-- Every regular function on a nonempty open `U` lies in `X.stalkSubring x` for each `x ∈ U`. -/
