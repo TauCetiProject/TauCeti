@@ -27,6 +27,8 @@ is after decreasing the value `c` of `π`, and one lets this smaller value tend 
 * `TauCeti.RamifiedWittVector.isPowMul_gaussSeminorm`,
   `TauCeti.RamifiedWittVector.isPowMul_gaussSeminormIcc`: the Gauss norms, and their maximum for
   an interval, are power-multiplicative.
+* `TauCeti.RamifiedWittVector.gaussNorm_pow`: `|xⁿ|_ρ = |x|_ρ ^ n` for `n ≠ 0` and a vector `x` of
+  finite Gauss norm.
 
 ## References
 
@@ -181,6 +183,29 @@ theorem isPowMul_gaussSeminorm (hpow : IsPowMul f) (hπ : algebraMap O A π = 0)
   .of_forall_map_sq fun x ↦ by
     simpa using gaussNorm_sq hpow hπ hc hc1 hρ ((mem_gaussSubalgebra ..).1 x.property)
 
+/-- **The Gauss norm of a power**: `|xⁿ|_ρ = |x|_ρ ^ n` for `n ≠ 0`, if `f` is power-multiplicative
+and `|x|_ρ` is finite. -/
+theorem gaussNorm_pow (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : 0 ≤ c) (hc1 : c ≤ 1)
+    (hρ : 0 ≤ ρ) (hx : HasGaussNorm f c ρ x) {n : ℕ} (hn : n ≠ 0) :
+    gaussNorm f c ρ (x ^ n) = gaussNorm f c ρ x ^ n := by
+  have hn1 := Nat.one_le_iff_ne_zero.2 hn
+  by_cases h0 : c = 0 ∨ ρ = 0
+  · -- if `c = 0` or `ρ = 0`, the Gauss norm of every vector is its term of index `0`
+    have hle (y : W A) (k : ℕ) : gaussTerm f c ρ y k ≤ f (y.coeff 0) ^ ρ := by
+      rcases k with _ | k
+      · simp
+      rcases h0 with rfl | rfl
+      · simpa [gaussTerm_def] using Real.rpow_nonneg (apply_nonneg f _) ρ
+      · simpa [gaussTerm_def] using pow_le_one₀ hc hc1
+    have h (y : W A) : gaussNorm f c ρ y = f (y.coeff 0) ^ ρ :=
+      (gaussNorm_le (hle y)).antisymm <| by
+        simpa using (HasGaussNorm.of_forall_le (hle y)).gaussTerm_le 0
+    rw [h, h, ← ghostComponent_zero, map_pow, ghostComponent_zero, hpow _ hn1,
+      Real.rpow_pow_comm (apply_nonneg f _)]
+  obtain ⟨hc0, hρ0⟩ := not_or.1 h0
+  simpa using isPowMul_gaussSeminorm hpow hπ (hc.lt_of_ne' hc0) hc1 (hρ.lt_of_ne' hρ0)
+    ⟨x, (mem_gaussSubalgebra ..).2 hx⟩ hn1
+
 /-- **The maximum of the Gauss norms for the exponents `r` and `s` is power-multiplicative** if `f`
 is. -/
 theorem isPowMul_gaussSeminormIcc (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : 0 < c)
@@ -189,11 +214,12 @@ theorem isPowMul_gaussSeminormIcc (hpow : IsPowMul f) (hπ : algebraMap O A π =
       (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
       (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
       hπ hc hc1 hr hs) :=
-  .of_forall_map_sq fun x ↦ by
+  fun x n hn ↦ by
     have hx := (mem_gaussSubalgebraIcc ..).1 x.property
-    simp only [gaussSeminormIcc_apply, SubmonoidClass.coe_pow, gaussNorm_sq hpow hπ hc hc1 hr hx.1,
-      gaussNorm_sq hpow hπ hc hc1 hs hx.2]
+    have hn := Nat.one_le_iff_ne_zero.1 hn
+    simp only [gaussSeminormIcc_apply, SubmonoidClass.coe_pow,
+      gaussNorm_pow hpow hπ hc.le hc1 hr.le hx.1 hn, gaussNorm_pow hpow hπ hc.le hc1 hs.le hx.2 hn]
     exact (max_pow_of_nonneg (gaussNorm_nonneg (apply_nonneg f) _)
-      (gaussNorm_nonneg (apply_nonneg f) _) 2).symm
+      (gaussNorm_nonneg (apply_nonneg f) _) n).symm
 
 end TauCeti.RamifiedWittVector
