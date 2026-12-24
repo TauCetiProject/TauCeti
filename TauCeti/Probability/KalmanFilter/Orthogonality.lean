@@ -377,7 +377,7 @@ private theorem isErrorSpec_predError (h : M.IsSecondOrderModel P x y w v) (k : 
   induction k with
   | zero => simpa using h.isErrorSpec_zero
   | succ k ih =>
-    rw [funext (h.predError_succ_eq k), predCov_succ, riccatiMap_def, ← filtCov_def]
+    rw [funext (h.predError_succ_eq k), predCov_succ_eq_timeUpdate]
     exact ((ih fun j hj ↦ hR j (by omega)).filtError h (hR k (by omega))).predict h
 
 /-- The filtering error at time `k` satisfies the second-order description with covariance

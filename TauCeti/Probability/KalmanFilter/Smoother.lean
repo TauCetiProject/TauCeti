@@ -86,20 +86,14 @@ observation `x (k + 1) = A(k) x k + w k` of the state `x k` with covariance `P(k
 def smootherGain (k : ℕ) : Matrix ι ι ℝ :=
   kalmanGain (M.A k) (M.Q k) (M.filtCov k)
 
-omit [DecidableEq ι] in
-/-- The innovation covariance of the observation `x (k + 1) = A(k) x k + w k` is `P(k+1|k)`. -/
-private theorem innovationCov_filtCov (k : ℕ) :
-    innovationCov (M.A k) (M.Q k) (M.filtCov k) = M.predCov (k + 1) := by
-  rw [innovationCov_def, predCov_succ, riccatiMap_def, timeUpdate_def, filtCov_def]
-
 theorem smootherGain_def (k : ℕ) :
     M.smootherGain k = M.filtCov k * (M.A k)ᵀ * (M.predCov (k + 1))⁻¹ := by
-  rw [smootherGain, kalmanGain_def, innovationCov_filtCov]
+  rw [smootherGain, kalmanGain_def, innovationCov_def, predCov_succ_eq_timeUpdate, timeUpdate_def]
 
 /-- The smoother gain solves `J P(k+1|k) = P(k|k) A(k)ᵀ` when `P(k+1|k)` is invertible. -/
 theorem smootherGain_mul_predCov {k : ℕ} (h : IsUnit (M.predCov (k + 1))) :
     M.smootherGain k * M.predCov (k + 1) = M.filtCov k * (M.A k)ᵀ := by
-  rw [← innovationCov_filtCov] at h ⊢
+  rw [predCov_succ_eq_timeUpdate, timeUpdate_def, ← innovationCov_def] at h ⊢
   exact kalmanGain_mul_innovationCov h
 
 /-- The smoothed covariances over the horizon `N`, by the number of steps back from `N`: the
