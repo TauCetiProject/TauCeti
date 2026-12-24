@@ -130,6 +130,24 @@ end Matrix
 
 namespace TauCeti
 
+section Trace
+
+variable {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E]
+
+/-- At an infinite place, the trace of `X* X` is the sum of the squared norms of the entries of
+`X`. -/
+theorem infiniteAdeleToComplex_trace_conjTranspose_mul_self {n' p : Type*} [Fintype n']
+    [Fintype p] (X : Matrix n' p (InfiniteAdeleRing E)) (v : InfinitePlace E) :
+    infiniteAdeleToComplex E v (Xᴴ * X).trace = ((∑ i, ∑ j, ‖X i j v‖ ^ 2 : ℝ) : ℂ) := by
+  simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, conjTranspose_apply, map_sum, map_mul,
+    infiniteAdeleToComplex_star]
+  simp only [Complex.star_def, Complex.conj_mul', infiniteAdeleToComplex_apply,
+    InfinitePlace.Completion.norm_extensionEmbedding]
+  push_cast
+  rw [Finset.sum_comm]
+
+end Trace
+
 section Orthonormalization
 
 variable {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E]
@@ -251,17 +269,5 @@ theorem submatrix [Fintype l]
   mem_integralAdeles i j := hM.mem_integralAdeles (e i) (f j)
 
 end IsOrthoIntegral
-
-/-- At an infinite place, the trace of `X* X` is the sum of the squared norms of the entries of
-`X`. -/
-theorem infiniteAdeleToComplex_trace_conjTranspose_mul_self {n' p : Type*} [Fintype n']
-    [Fintype p] (X : Matrix n' p (InfiniteAdeleRing E)) (v : InfinitePlace E) :
-    infiniteAdeleToComplex E v (Xᴴ * X).trace = ((∑ i, ∑ j, ‖X i j v‖ ^ 2 : ℝ) : ℂ) := by
-  simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, conjTranspose_apply, map_sum, map_mul,
-    infiniteAdeleToComplex_star]
-  simp only [Complex.star_def, Complex.conj_mul', infiniteAdeleToComplex_apply,
-    InfinitePlace.Completion.norm_extensionEmbedding]
-  push_cast
-  rw [Finset.sum_comm]
 
 end TauCeti
