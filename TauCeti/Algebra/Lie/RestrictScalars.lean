@@ -193,6 +193,11 @@ theorem restrictScalars_apply (e : L ≃ₗ⁅S⁆ L') (x : L) :
 theorem toLieHom_restrictScalars (e : L ≃ₗ⁅S⁆ L') :
     (e.restrictScalars R).toLieHom = e.toLieHom.restrictScalars R := (rfl)
 
+/-- The underlying linear equivalence is Mathlib's restriction of scalars. -/
+@[simp]
+theorem toLinearEquiv_restrictScalars (e : L ≃ₗ⁅S⁆ L') :
+    (e.restrictScalars R).toLinearEquiv = e.toLinearEquiv.restrictScalars R := (rfl)
+
 /-- Scalar restriction commutes with inverting a Lie equivalence. -/
 @[simp]
 theorem symm_restrictScalars (e : L ≃ₗ⁅S⁆ L') :
