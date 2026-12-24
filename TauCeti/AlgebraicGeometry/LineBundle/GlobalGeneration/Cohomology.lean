@@ -82,26 +82,6 @@ open _root_.AlgebraicGeometry.Scheme.Modules _root_.TauCeti.AlgebraicGeometry.Sc
 variable {X : Scheme.{u}}
 
 /-- **Lifting sections from a closed subscheme.** Let `M` be a line bundle and `I` an ideal sheaf
-with surjective restriction.
-For every global section `g` of the restriction of `M` to `V(I)` there is
-a global section `z` of `M` whose nonvanishing locus meets `V(I)` in that of `g`. -/
-theorem exists_preimage_nonvanishingLocus_eq_of_surjective (M : InvertibleSheaf X)
-    (I : X.IdealSheafData)
-    (hs : Function.Surjective (I.subschemeι.pullbackSectionsLE
-      M.obj ⊤ ⊤ I.subschemeι.preimage_top.ge))
-    (g : Γ(((pullback I.subschemeι).obj M).obj, ⊤)) :
-    ∃ z : Γ(M.obj, ⊤), I.subschemeι ⁻¹ᵁ M.obj.nonvanishingLocus z =
-      ((pullback I.subschemeι).obj M).obj.nonvanishingLocus g := by
-  obtain ⟨(z : Γ(M.obj, ⊤)), hz⟩ :=
-    hs (eqToHom (pullback_obj_obj I.subschemeι M) |>.app ⊤ g)
-  refine ⟨z, ?_⟩
-  have h := I.subschemeι.nonvanishingLocus_pullbackSectionsLE (M := M.obj)
-    I.subschemeι.preimage_top.ge z
-  rw [top_inf_eq] at h
-  rw [← nonvanishingLocus_hom_app (eqToIso (pullback_obj_obj I.subschemeι M)) g]
-  exact h.symm.trans (congrArg _ hz)
-
-/-- **Lifting sections from a closed subscheme.** Let `M` be a line bundle and `I` an ideal sheaf
 with `H¹(X, M ⊗ I) = 0`. For every global section `g` of the restriction of `M` to `V(I)` there is
 a global section `z` of `M` whose nonvanishing locus meets `V(I)` in that of `g`. -/
 theorem exists_preimage_nonvanishingLocus_eq_of_subsingleton_cohomology_one (M : InvertibleSheaf X)
@@ -109,7 +89,7 @@ theorem exists_preimage_nonvanishingLocus_eq_of_subsingleton_cohomology_one (M :
     (g : Γ(((pullback I.subschemeι).obj M).obj, ⊤)) :
     ∃ z : Γ(M.obj, ⊤), I.subschemeι ⁻¹ᵁ M.obj.nonvanishingLocus z =
       ((pullback I.subschemeι).obj M).obj.nonvanishingLocus g := by
-  exact M.exists_preimage_nonvanishingLocus_eq_of_surjective I
+  exact I.subschemeι.exists_preimage_nonvanishingLocus_eq_of_surjective_pullbackSectionsLE M
     (I.surjective_pullbackSectionsLE_of_subsingleton_cohomology_one
       ((toFiniteLocallyFree X).obj M) hvan) g
 
@@ -122,7 +102,8 @@ theorem exists_support_subset_nonvanishingLocus_of_mk_pullback_eq_one
     (h : LineBundleClass.mk ((pullback I.subschemeι).obj L) = 1) :
     ∃ z : Γ(L.obj, ⊤), (I.support : Set X) ⊆ L.obj.nonvanishingLocus z := by
   obtain ⟨g, hg⟩ := (mk_eq_one_iff_exists_nonvanishingLocus_eq_top _).mp h
-  obtain ⟨z, hz⟩ := L.exists_preimage_nonvanishingLocus_eq_of_surjective I hs g
+  obtain ⟨z, hz⟩ :=
+    I.subschemeι.exists_preimage_nonvanishingLocus_eq_of_surjective_pullbackSectionsLE L hs g
   rw [hg] at hz
   refine ⟨z, ?_⟩
   rw [← I.range_subschemeι]

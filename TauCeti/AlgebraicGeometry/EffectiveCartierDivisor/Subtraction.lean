@@ -81,8 +81,8 @@ theorem IsEffectiveCartier.eq_of_le_of_isIntegral {X : Scheme} {I J : X.IdealShe
     (h : I ≤ J) : I = J := by
   refine le_antisymm h ?_
   by_contra hn
-  have he := inf_eq_colon_mul I J hJ
-  rw [inf_eq_left.mpr h, colon_eq_self_of_not_le I J hn] at he
+  have he := eq_colon_mul I J hJ h
+  rw [colon_eq_self_of_not_le I J hn] at he
   exact (J.nonempty_subscheme_iff_ne_top.mp inferInstance)
     (hI.mul_left_cancel (by rw [mul_top, ← he]))
 

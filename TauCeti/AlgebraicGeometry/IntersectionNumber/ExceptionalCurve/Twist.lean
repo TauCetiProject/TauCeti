@@ -186,9 +186,11 @@ theorem exists_mem_nonvanishingLocus_of_mk_eq {L : InvertibleSheaf X}
       push_cast
       omega)
   obtain ⟨t, ht⟩ := InvertibleSheaf.isGloballyGenerated_iff.mp hgen y
-  obtain ⟨s, hs⟩ := I.subschemeι.exists_mapsTo_nonvanishingLocus_of_surjective_pullbackSectionsLE
-    M (hE.surjective_pullbackSectionsLE_of_mk_eq hL hM) t
-  exact ⟨s, hs y ht⟩
+  obtain ⟨s, hs⟩ :=
+    I.subschemeι.exists_preimage_nonvanishingLocus_eq_of_surjective_pullbackSectionsLE
+      M (hE.surjective_pullbackSectionsLE_of_mk_eq hL hM) t
+  rw [← hs] at ht
+  exact ⟨s, ht⟩
 
 /-- The twist `L(iE)` is trivial on `E` when `i` is the degree of `L|_E`. -/
 theorem mk_pullback_subschemeι_eq_one_of_mk_eq {L : InvertibleSheaf X} {i : ℕ}
@@ -221,11 +223,7 @@ theorem exists_support_subset_nonvanishingLocus_of_mk_eq {L : InvertibleSheaf X}
   have hN : LineBundleClass.mk N = 1 :=
     hE.mk_pullback_subschemeι_eq_one_of_mk_eq e (by exact_mod_cast hi) hM
   exact M.exists_support_subset_nonvanishingLocus_of_mk_pullback_eq_one I
-    (I.surjective_pullbackSectionsLE_of_subsingleton_cohomology_one
-      ((InvertibleSheaf.toFiniteLocallyFree X).obj M)
-        ((hE.isEffectiveCartier.subsingleton_cohomology_tensor_sheaf_iff M 1).mp
-          (hE.subsingleton_cohomology_one_of_mk_eq e hL (by omega)
-            (mk_tensorProduct_of_mk_eq hM)))) hN
+    (hE.surjective_pullbackSectionsLE_of_mk_eq hL hM) hN
 
 end IsExceptionalCurveOfFirstKind
 
