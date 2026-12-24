@@ -281,6 +281,13 @@ theorem wildEnhancementGroupConj_mk (x : π.ker) (h : x • ρ = ρ')
       (centerConj x h z : ρ'.WildEnhancementGroup) :=
   (rfl)
 
+@[simp]
+theorem wildEnhancementGroupConj_symm_mk (x : π.ker) (h : x • ρ = ρ')
+    (z : Subgroup.center (ρ'.toMonoidHom.twistedCentralizer π)) :
+    (wildEnhancementGroupConj x h).symm (z : ρ'.WildEnhancementGroup) =
+      ((centerConj x h).symm z : ρ.WildEnhancementGroup) := by
+  rw [MulEquiv.symm_apply_eq, wildEnhancementGroupConj_mk, MulEquiv.apply_symm_apply]
+
 /-- Conjugation by an element `x` with `x • ρ = ρ` is trivial on the wild enhancement group. -/
 @[simp]
 theorem wildEnhancementGroupConj_self (x : π.ker) (h : x • ρ = ρ) :

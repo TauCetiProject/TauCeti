@@ -193,6 +193,13 @@ theorem enhancementGroupConj_mk (x : L) (h : (MulAut.conj x).toMonoidHom.comp ψ
       (centralizerConj π x h z : ψ'.EnhancementGroup π) :=
   (rfl)
 
+@[simp]
+theorem enhancementGroupConj_symm_mk (x : L) (h : (MulAut.conj x).toMonoidHom.comp ψ = ψ')
+    (z : ↥(Subgroup.centralizer (Set.range ψ') ⊓ π.ker)) :
+    (enhancementGroupConj π x h).symm (z : ψ'.EnhancementGroup π) =
+      ((centralizerConj π x h).symm z : ψ.EnhancementGroup π) := by
+  rw [MulEquiv.symm_apply_eq, enhancementGroupConj_mk, ContinuousMulEquiv.apply_symm_apply]
+
 /-- Conjugation by an element `c` of the centralizer of `ψ` is the inner automorphism of the
 enhancement group of `ψ` given by the class of `c`. -/
 theorem enhancementGroupConj_self (c : ↥(Subgroup.centralizer (Set.range ψ) ⊓ π.ker))
@@ -219,6 +226,6 @@ theorem enhancementGroupConj_symm (x : L) (h : (MulAut.conj x).toMonoidHom.comp 
       enhancementGroupConj π x⁻¹ (by rw [← h]; ext; simp [mul_assoc]) := by
   ext z
   induction z using QuotientGroup.induction_on with
-  | H z => rw [MulEquiv.symm_apply_eq]; simp [← centralizerConj_symm π x h]
+  | H z => simp [centralizerConj_symm]
 
 end MonoidHom
