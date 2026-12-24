@@ -150,7 +150,7 @@ theorem Type2Computable.turingReducible_apply {F : (ℕ → ℕ) → ℕ → ℕ
 /-- A Type-2 computable map sends computable streams to computable streams. -/
 theorem Type2Computable.computable_apply {F : (ℕ → ℕ) → ℕ → ℕ} (hF : Type2Computable F)
     {x : ℕ → ℕ} (hx : Computable x) : Computable (F x) :=
-  RecursiveIn.partrec_of_oracle (fun _ hg => (Set.mem_singleton_iff.1 hg) ▸ hx)
+  RecursiveIn.partrec_of_oracle (by simpa only [Set.mem_singleton_iff, forall_eq] using hx.partrec)
     (hF.turingReducible_apply x)
 
 /-- A constant map at the stream `a` is Type-2 computable exactly when `a` is computable. -/
