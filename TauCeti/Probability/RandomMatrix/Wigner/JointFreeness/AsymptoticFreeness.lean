@@ -17,6 +17,7 @@ import TauCeti.Analysis.Normed.Ring.WordDifference
 import TauCeti.Probability.FreeProbability.Distribution.Limit
 import TauCeti.Probability.FreeProbability.Semicircular.SchwingerDyson
 import TauCeti.Probability.Moments.Chebyshev
+import TauCeti.Probability.Moments.Covariance.Pseudo
 import TauCeti.Probability.RandomMatrix.SpectralMeasure.Moments
 import TauCeti.Probability.RandomMatrix.Wigner.AsymptoticFreeness
 import TauCeti.Probability.RandomMatrix.Wigner.JointFreeness.SchwingerDyson
@@ -73,34 +74,6 @@ section Limit
 
 variable {Ω κ ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
-/-- The covariance of two square integrable complex random variables is at most the average of their
-variances. -/
-private theorem norm_integral_mul_sub_integral_mul_integral_le [IsProbabilityMeasure P]
-    {f g : Ω → ℂ} (hf : MemLp f 2 P) (hg : MemLp g 2 P) :
-    ‖∫ ω, f ω * g ω ∂P - (∫ ω, f ω ∂P) * ∫ ω, g ω ∂P‖ ≤
-      (∫ ω, ‖f ω - ∫ ω', f ω' ∂P‖ ^ 2 ∂P + ∫ ω, ‖g ω - ∫ ω', g ω' ∂P‖ ^ 2 ∂P) / 2 := by
-  have hf₁ := hf.integrable one_le_two
-  have hg₁ := hg.integrable one_le_two
-  have hfg : Integrable (fun ω ↦ f ω * g ω) P := hf.integrable_mul hg
-  set a := ∫ ω, f ω ∂P
-  set b := ∫ ω, g ω ∂P
-  have hf₀ : Integrable (fun ω ↦ ‖f ω - a‖ ^ 2) P :=
-    (hf.sub (memLp_const a)).integrable_norm_pow two_ne_zero
-  have hg₀ : Integrable (fun ω ↦ ‖g ω - b‖ ^ 2) P :=
-    (hg.sub (memLp_const b)).integrable_norm_pow two_ne_zero
-  have hcov : ∫ ω, f ω * g ω ∂P - a * b = ∫ ω, (f ω - a) * (g ω - b) ∂P := by
-    have h := integral_sub (hfg.sub (hg₁.const_mul a)) ((hf₁.mul_const b).sub
-      (integrable_const (a * b)))
-    simp only [Pi.sub_apply] at h
-    simp only [sub_mul, mul_sub]
-    rw [h, integral_sub hfg (hg₁.const_mul a), integral_sub (hf₁.mul_const b)
-      (integrable_const _), integral_const_mul, integral_mul_const, integral_const]
-    simp [a, b]
-  rw [hcov, ← integral_add hf₀ hg₀, ← integral_div]
-  refine norm_integral_le_of_norm_le ((hf₀.fun_add hg₀).div_const 2) (.of_forall fun ω ↦ ?_)
-  rw [norm_mul]
-  linarith [two_mul_le_add_sq ‖f ω - a‖ ‖g ω - b‖]
-
 /-- **The Schwinger–Dyson equations determine the limits.** Let `T n w` be square integrable random
 variables indexed by the words `w` in two families of letters, invariant under cyclic rotation of
 the word, whose variances tend to zero. Suppose that their expectations satisfy asymptotically the
@@ -136,8 +109,10 @@ private theorem tendsto_integral_of_schwingerDyson [IsProbabilityMeasure P]
         ∫ ω, T n (w'.take i) ω * T n (w'.drop (i + 1)) ω ∂P) atTop
           (𝓝 (m (w'.take i) * m (w'.drop (i + 1)))) := by
       have hcov : Tendsto (fun n ↦ ∫ ω, T n (w'.take i) ω * T n (w'.drop (i + 1)) ω ∂P -
-          (∫ ω, T n (w'.take i) ω ∂P) * ∫ ω, T n (w'.drop (i + 1)) ω ∂P) atTop (𝓝 0) :=
-        squeeze_zero_norm (fun n ↦ norm_integral_mul_sub_integral_mul_integral_le (hT n _) (hT n _))
+          (∫ ω, T n (w'.take i) ω ∂P) * ∫ ω, T n (w'.drop (i + 1)) ω ∂P) atTop (𝓝 0) := by
+        simp only [← Probability.pseudoCovariance_eq_sub (hT _ _) (hT _ _)]
+        exact squeeze_zero_norm
+          (fun n ↦ Probability.norm_pseudoCovariance_le_add_integral_norm_sub_sq (hT n _) (hT n _))
           (by simpa using ((hvar (w'.take i)).add (hvar (w'.drop (i + 1)))).div_const 2)
       have h₁ := ih _ (lt_of_le_of_lt (by simp [i.isLt.le]) hlen) (w'.take i) rfl
       have h₂ := ih _ (lt_of_le_of_lt (by simp) hlen) (w'.drop (i + 1)) rfl
@@ -386,11 +361,9 @@ private theorem hasSquareGrowth_envelope [Fintype κ] (h : IsWignerFamily P ξ �
   have : IsProbabilityMeasure P := h.indep.isProbabilityMeasure
   refine (HasSquareGrowth.const (by positivity)).add (.sum univ fun a ↦
     (h.hasSquareGrowth_norm a).add (.add ?_ ?_))
-  · refine hasSquareGrowth_norm_pi (I := FinStrictUpper) (X := fun n u ↦ ξ a u.toStrictUpper)
-      (fun n ↦ ?_) (fun q n u ↦ h.memLp_upper q a _)
-      fun q ↦ (h.bound q).imp fun B hB n u ↦ hB.1 a _
-    rw [card_finStrictUpper, Nat.choose_two_right, sq]
-    exact (Nat.div_le_self _ _).trans (Nat.mul_le_mul_left n (Nat.sub_le n 1))
+  · exact hasSquareGrowth_norm_pi (I := FinStrictUpper) (X := fun n u ↦ ξ a u.toStrictUpper)
+      (fun n ↦ (card_finStrictUpper n).trans_le (Nat.choose_le_pow n 2))
+      (fun q n u ↦ h.memLp_upper q a _) fun q ↦ (h.bound q).imp fun B hB n u ↦ hB.1 a _
   · refine hasSquareGrowth_norm_pi (I := Fin) (X := fun n i ω ↦ (η a i ω : ℂ))
       (fun n ↦ by simpa using Nat.le_self_pow two_ne_zero n)
       (fun q n i ↦ (h.memLp_diag q a _).ofReal)
@@ -485,7 +458,7 @@ private theorem summable_integral_norm_wordTrace_sub_sq [Finite κ] (h : IsWigne
   refine (integral_norm_normalized_trace_list_prod_sub_integral_sq_le h.indep
     (fun a ij ↦ (h.memLp_upper 1 a ij).aestronglyMeasurable.aemeasurable)
     (fun a i ↦ (h.memLp_diag 1 a i).aestronglyMeasurable.aemeasurable) h₁ h₂ h₃ h₄ h₅
-    (fun q ↦ hE.integrable q n) w).trans_eq ?_
+    (hE.integrable _ n)).trans_eq ?_
   simp only [mul_pow, integral_const_mul]
   ring
 
@@ -508,7 +481,7 @@ private theorem tendsto_integral_wordTrace_cons_sub [Finite κ] [DecidableEq κ]
   refine (norm_integral_normalized_trace_wignerMatrix_mul_list_prod_sub_le h.indep
     (fun a ij ↦ (h.memLp_upper 1 a ij).aestronglyMeasurable.aemeasurable)
     (fun a i ↦ (h.memLp_diag 1 a i).aestronglyMeasurable.aemeasurable) h₁ h₂ h₃ h₄ h₅
-    (fun q ↦ hE.integrable q n) (h.integral_eq_zero a) (h.integral_sq a) w).trans_eq ?_
+    (h.integral_eq_zero a) (h.integral_sq a) (hE.integrable _ n)).trans_eq ?_
   simp only [mul_pow, integral_const_mul]
   ring
 
@@ -684,15 +657,6 @@ theorem ae_tendstoInMoments_sumElim_wignerMatrix [Countable κ] [Countable ι] [
   refine tendstoInMoments_iff.2 fun w ↦ ?_
   simpa only [LinearMap.smul_apply, traceLinearMap_apply, smul_eq_mul, wordTrace] using hω w
 
-/-- Adjoining the adjoint letters to a family whose first part is self-adjoint amounts, up to
-relabelling, to adjoining the adjoints of the second part. -/
-private theorem withStar_sumElim_of_isSelfAdjoint [Star A] {f : κ → A}
-    (hf : ∀ a, IsSelfAdjoint (f a)) (g : ι → A) :
-    StarPolynomial.withStar (Sum.elim f g) = Sum.elim f (StarPolynomial.withStar g) ∘
-      Sum.map Prod.fst id ∘ Equiv.sumProdDistrib κ ι Bool := by
-  rw [StarPolynomial.withStar_sumElim, StarPolynomial.withStar_eq_comp_fst hf,
-    ← Function.comp_assoc, Sum.elim_comp_map, Function.comp_id]
-
 /-- **Almost sure asymptotic freeness in star moments.** Under the hypotheses of
 `TauCeti.ae_tendstoInMoments_sumElim_wignerMatrix`, suppose that the semicircular system `σ` is
 self-adjoint, that the deterministic matrices converge to `d` in star moments, and that `σ` is free
@@ -738,8 +702,8 @@ theorem ae_tendstoInStarMoments_sumElim_wignerMatrix [Countable κ] [Countable �
     hbound hD' (tendstoInStarMoments_iff.1 hDd)] with ω hω
   have hW (n : ℕ) (a : κ) : IsSelfAdjoint (wignerMatrix (ξ a) (η a) n ω) :=
     (wignerMatrix_isHermitian (ξ a) (η a) ω n).isSelfAdjoint
-  rw [tendstoInStarMoments_iff, withStar_sumElim_of_isSelfAdjoint hσsa]
-  simpa only [withStar_sumElim_of_isSelfAdjoint (hW _)] using
+  rw [tendstoInStarMoments_iff, StarPolynomial.withStar_sumElim_of_isSelfAdjoint hσsa]
+  simpa only [StarPolynomial.withStar_sumElim_of_isSelfAdjoint (hW _)] using
     hω.comp (Sum.map Prod.fst id ∘ Equiv.sumProdDistrib κ ι Bool)
 
 /-- **Spectral limits of self-adjoint polynomials in independent Wigner matrices and deterministic

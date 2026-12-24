@@ -389,6 +389,15 @@ theorem withStar_eq_comp_fst {A : Type*} [Star A] {a : ι → A} (ha : ∀ i, Is
   · rfl
   · exact (ha i).star_eq
 
+/-- Adjoining the adjoint letters to a family whose first part is selfadjoint amounts, up to
+relabeling, to adjoining the adjoints of the second part. -/
+theorem withStar_sumElim_of_isSelfAdjoint {A κ : Type*} [Star A] {a : ι → A}
+    (ha : ∀ i, IsSelfAdjoint (a i)) (b : κ → A) :
+    withStar (Sum.elim a b) = Sum.elim a (withStar b) ∘
+      Sum.map Prod.fst id ∘ Equiv.sumProdDistrib ι κ Bool := by
+  rw [withStar_sumElim, withStar_eq_comp_fst ha, ← Function.comp_assoc, Sum.elim_comp_map,
+    Function.comp_id]
+
 variable (R ι) in
 /-- The identification of the star polynomials with the free algebra on the letters `(i, false)`,
 standing for `Xᵢ`, and `(i, true)`, standing for `Xᵢ*`. It forgets the star structure. -/

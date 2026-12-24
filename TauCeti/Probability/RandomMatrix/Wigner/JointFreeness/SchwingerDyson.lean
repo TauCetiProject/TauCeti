@@ -13,7 +13,7 @@ import TauCeti.Algebra.BigOperators.Finset.Pairs.Diagonal
 import TauCeti.Analysis.Normed.Ring.WordDifference
 import TauCeti.Probability.Concentration.EfronStein
 import TauCeti.Probability.Independence.Update
-import TauCeti.Probability.RandomMatrix.Wigner.JointFreeness.Coordinates
+import TauCeti.Probability.RandomMatrix.Wigner.Coordinates
 
 /-!
 # The approximate Schwinger–Dyson equation of Wigner matrices and deterministic matrices
@@ -218,15 +218,6 @@ private theorem norm_trace_value_sub_le (hR : IsWordBound D x R)
     _ = 4 * w.length * ((Real.sqrt n)⁻¹ * (Real.sqrt n)⁻¹) * R ^ (2 * w.length + 1) := by ring
     _ = _ := by rw [inv_sqrt_mul_inv_sqrt]
 
-/-- The number of coordinates of a Wigner matrix of size `n` is at most `n ^ 2`. -/
-private theorem card_wignerCoordinateIndex_le (n : ℕ) :
-    Fintype.card (WignerCoordinateIndex n) ≤ n ^ 2 := by
-  rw [Fintype.card_sum, card_finStrictUpper, Fintype.card_fin, Nat.choose_two_right]
-  have := Nat.div_mul_le_self (n * (n - 1)) 2
-  cases n with
-  | zero => simp
-  | succ n => simp only [Nat.add_sub_cancel] at *; nlinarith
-
 private theorem card_wignerCoordinateIndex_mul_inv_sq_le (n : ℕ) :
     (Fintype.card (WignerCoordinateIndex n) : ℝ) * (n : ℝ)⁻¹ ^ 2 ≤ 1 := by
   have := card_wignerCoordinateIndex_le n
@@ -251,9 +242,8 @@ private theorem sum_norm_mark_mul_trace_sq_le [Fintype κ] (hR : IsWordBound D x
 
 private theorem card_finStrictUpper_le_sqrt_pow (n : ℕ) :
     (Fintype.card (FinStrictUpper n) : ℝ) ≤ Real.sqrt n ^ 4 := by
-  have h : Fintype.card (FinStrictUpper n) ≤ n ^ 2 := (Nat.le_add_right _ _).trans
-    (Fintype.card_sum.symm.le.trans (card_wignerCoordinateIndex_le n))
-  calc _ ≤ ((n ^ 2 : ℕ) : ℝ) := by exact_mod_cast h
+  calc _ ≤ ((n ^ 2 : ℕ) : ℝ) := by
+        exact_mod_cast (card_finStrictUpper n).trans_le (Nat.choose_le_pow n 2)
     _ = (Real.sqrt n ^ 2) ^ 2 := by rw [Real.sq_sqrt n.cast_nonneg]; push_cast; rfl
     _ = _ := by ring
 
@@ -410,19 +400,19 @@ variable {Ω κ ι : Type*} [MeasurableSpace Ω] {P : Measure Ω} [Finite κ] [D
 
 omit [DecidableEq κ] in
 /-- A continuous function of the coordinates dominated by a power of `R` is integrable. -/
-private theorem integrable_comp (hXm : ∀ e, AEMeasurable (X e) P)
-    (hRi : ∀ K : ℕ, Integrable (fun ω ↦ R ω ^ K) P)
-    {F : (κ × WignerCoordinateIndex n → ℂ) → ℂ} (hF : Continuous F) {C : ℝ} {K : ℕ}
+private theorem integrable_comp (hXm : ∀ e, AEMeasurable (X e) P) {K : ℕ}
+    (hRi : Integrable (fun ω ↦ R ω ^ K) P)
+    {F : (κ × WignerCoordinateIndex n → ℂ) → ℂ} (hF : Continuous F) {C : ℝ}
     (hb : ∀ ω, ‖F fun e ↦ X e ω‖ ≤ C * R ω ^ K) : Integrable (fun ω ↦ F fun e ↦ X e ω) P :=
-  ((hRi K).const_mul C).mono'
+  (hRi.const_mul C).mono'
     (hF.measurable.comp_aemeasurable (aemeasurable_pi_iff.2 hXm)).aestronglyMeasurable
     (.of_forall hb)
 
 /-- The expectation of a function dominated by a power of `R`. -/
 private theorem norm_integral_le_mul_integral_pow {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (hRi : ∀ K : ℕ, Integrable (fun ω ↦ R ω ^ K) P) {f : Ω → E} {C : ℝ} {K : ℕ}
+    [NormedSpace ℝ E] {K : ℕ} (hRi : Integrable (fun ω ↦ R ω ^ K) P) {f : Ω → E} {C : ℝ}
     (hb : ∀ ω, ‖f ω‖ ≤ C * R ω ^ K) : ‖∫ ω, f ω ∂P‖ ≤ C * ∫ ω, R ω ^ K ∂P :=
-  (norm_integral_le_of_norm_le ((hRi K).const_mul C) (.of_forall hb)).trans_eq
+  (norm_integral_le_of_norm_le (hRi.const_mul C) (.of_forall hb)).trans_eq
     (integral_const_mul _ _)
 
 /-- A function of one coordinate is independent of a function of the others. -/
@@ -442,11 +432,11 @@ private theorem continuous_value_apply_mul (v w : List (κ ⊕ ι)) (i j k l : F
   ((continuous_value v).matrix_elem i j).mul ((continuous_value w).matrix_elem k l)
 
 private theorem integrable_value_apply_mul
-    (hXm : ∀ e, AEMeasurable (X e) P) (hRi : ∀ K : ℕ, Integrable (fun ω ↦ R ω ^ K) P)
-    (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω)) {v w : List (κ ⊕ ι)} {L : ℕ}
+    (hXm : ∀ e, AEMeasurable (X e) P) (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω))
+    {v w : List (κ ⊕ ι)} {L : ℕ} (hRi : Integrable (fun ω ↦ R ω ^ (2 * L)) P)
     (hv : v.length ≤ L) (hw : w.length ≤ L) (i j k l : Fin n) :
     Integrable (fun ω ↦ value D (fun e ↦ X e ω) v i j * value D (fun e ↦ X e ω) w k l) P :=
-  integrable_comp (C := 1) (K := 2 * L) hXm hRi (continuous_value_apply_mul v w i j k l) fun ω ↦
+  integrable_comp (C := 1) hXm hRi (continuous_value_apply_mul v w i j k l) fun ω ↦
     (norm_apply_mul_apply_le (norm_value_le (hR ω) hv) (norm_value_le (hR ω) hw) i j k l).trans_eq
       (one_mul _).symm
 
@@ -454,9 +444,10 @@ private theorem integrable_value_apply_mul
 product of entries of two words in which that coordinate is frozen at zero: the product is
 integrable, and its expectation factors. -/
 private theorem integral_mul_value_update_apply_mul (hX : iIndepFun X P)
-    (hXm : ∀ e, AEMeasurable (X e) P) (hRi : ∀ K : ℕ, Integrable (fun ω ↦ R ω ^ K) P)
-    (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω)) (e : κ × WignerCoordinateIndex n)
-    {f : ℂ → ℂ} (hf : Continuous f) (q : ℕ) (hfn : ∀ z, ‖f z‖ = ‖z‖ ^ q) (v w : List (κ ⊕ ι))
+    (hXm : ∀ e, AEMeasurable (X e) P) (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω))
+    (e : κ × WignerCoordinateIndex n) {f : ℂ → ℂ} (hf : Continuous f) {q : ℕ}
+    (hfn : ∀ z, ‖f z‖ = ‖z‖ ^ q) {v w : List (κ ⊕ ι)} {L : ℕ}
+    (hRi : Integrable (fun ω ↦ R ω ^ (q + 2 * L)) P) (hv : v.length ≤ L) (hw : w.length ≤ L)
     (i j k l : Fin n) :
     Integrable (fun ω ↦ f (X e ω) * (value D (update (fun e ↦ X e ω) e 0) v i j *
         value D (update (fun e ↦ X e ω) e 0) w k l)) P ∧
@@ -465,24 +456,23 @@ private theorem integral_mul_value_update_apply_mul (hX : iIndepFun X P)
         (∫ ω, f (X e ω) ∂P) * ∫ ω, value D (update (fun e ↦ X e ω) e 0) v i j *
           value D (update (fun e ↦ X e ω) e 0) w k l ∂P := by
   have hF := continuous_value_apply_mul (D := D) v w i j k l
-  refine ⟨integrable_comp (C := 1) (K := q + 2 * max v.length w.length) hXm hRi
-    ((hf.comp (continuous_apply e)).mul
-      (hF.comp (continuous_id.update e continuous_const))) fun ω ↦ ?_,
-    integral_mul_comp_update hX hXm e hf hF⟩
+  have hc : Continuous fun x : κ × WignerCoordinateIndex n → ℂ ↦
+      f (x e) * (value D (update x e 0) v i j * value D (update x e 0) w k l) :=
+    (hf.comp (continuous_apply e)).mul (hF.comp (continuous_id.update e continuous_const))
+  refine ⟨integrable_comp (C := 1) hXm hRi hc fun ω ↦ ?_, integral_mul_comp_update hX hXm e hf hF⟩
   have := (hR ω).nonneg
-  simp only [Pi.mul_apply, Function.comp_apply, id_eq]
   rw [norm_mul, hfn, one_mul, pow_add]
   gcongr
   · exact (hR ω).coord e
-  · exact norm_apply_mul_apply_le (norm_value_update_le (hR ω) e (le_max_left _ _))
-      (norm_value_update_le (hR ω) e (le_max_right _ _)) i j k l
+  · exact norm_apply_mul_apply_le (norm_value_update_le (hR ω) e hv)
+      (norm_value_update_le (hR ω) e hw) i j k l
 
 /-- The first-order terms of the expansion in a centred coordinate above the diagonal have
 expectation zero. -/
 private theorem integral_trace_mul_value_update_eq_zero (hX : iIndepFun X P)
-    (hXm : ∀ e, AEMeasurable (X e) P) (hRi : ∀ K : ℕ, Integrable (fun ω ↦ R ω ^ K) P)
-    (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω)) (a : κ) (u : FinStrictUpper n)
-    (h0 : ∫ ω, X (a, .inl u) ω ∂P = 0) (w : List (κ ⊕ ι)) :
+    (hXm : ∀ e, AEMeasurable (X e) P) (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω)) (a : κ)
+    (u : FinStrictUpper n) (h0 : ∫ ω, X (a, .inl u) ω ∂P = 0) {w : List (κ ⊕ ι)}
+    (hRi : Integrable (fun ω ↦ R ω ^ (w.length + 1)) P) :
     ∫ ω, (wignerCoordinateMatrix (.inl u) (X (a, .inl u) ω) *
       value D (update (fun e ↦ X e ω) (a, .inl u) 0) w).trace ∂P = 0 := by
   set e : κ × WignerCoordinateIndex n := (a, .inl u)
@@ -514,10 +504,10 @@ private theorem integral_trace_mul_value_update_eq_zero (hX : iIndepFun X P)
 /-- The expectation of the second-order terms of the expansion in a coordinate above the diagonal,
 as a combination of its second moments. -/
 private theorem integral_trace_mul_mul_mul_eq (hX : iIndepFun X P)
-    (hXm : ∀ e, AEMeasurable (X e) P) (hRi : ∀ K : ℕ, Integrable (fun ω ↦ R ω ^ K) P)
-    (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω)) (a : κ) (u : FinStrictUpper n) {s : ℝ}
-    (hs : ∫ ω, ‖X (a, .inl u) ω‖ ^ 2 ∂P = s) (v w : List (κ ⊕ ι))
-    {G : Fin n → Fin n → Fin n → Fin n → ℂ} (hG : ∀ i j k l, G i j k l =
+    (hXm : ∀ e, AEMeasurable (X e) P) (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω)) (a : κ)
+    (u : FinStrictUpper n) {s : ℝ} (hs : ∫ ω, ‖X (a, .inl u) ω‖ ^ 2 ∂P = s) {v w : List (κ ⊕ ι)}
+    {L : ℕ} (hRi : Integrable (fun ω ↦ R ω ^ (2 + 2 * L)) P) (hv : v.length ≤ L)
+    (hw : w.length ≤ L) {G : Fin n → Fin n → Fin n → Fin n → ℂ} (hG : ∀ i j k l, G i j k l =
       ∫ ω, value D (update (fun e ↦ X e ω) (a, .inl u) 0) v i j *
         value D (update (fun e ↦ X e ω) (a, .inl u) 0) w k l ∂P) :
     ∫ ω, (wignerCoordinateMatrix (.inl u) (X (a, .inl u) ω) *
@@ -529,7 +519,7 @@ private theorem integral_trace_mul_mul_mul_eq (hX : iIndepFun X P)
           s * G u.val.2 u.val.2 u.val.1 u.val.1 + s * G u.val.1 u.val.1 u.val.2 u.val.2 +
           (∫ ω, star (X (a, .inl u) ω) ^ 2 ∂P) * G u.val.1 u.val.2 u.val.1 u.val.2) := by
   have hquad (f : ℂ → ℂ) (hf : Continuous f) (hfn : ∀ z, ‖f z‖ = ‖z‖ ^ 2) :=
-    integral_mul_value_update_apply_mul (D := D) hX hXm hRi hR (a, .inl u) hf 2 hfn v w
+    integral_mul_value_update_apply_mul (D := D) hX hXm hR (a, .inl u) hf hfn hRi hv hw
   have h₁ := hquad (fun z ↦ z ^ 2) (by fun_prop) (by simp)
   have h₂ := hquad (fun z ↦ ((‖z‖ ^ 2 : ℝ) : ℂ)) (by fun_prop) (by simp)
   have h₃ := hquad (fun z ↦ star z ^ 2) (by fun_prop) (by simp)
@@ -549,20 +539,20 @@ private theorem integral_trace_mul_mul_mul_eq (hX : iIndepFun X P)
 /-- Freezing one coordinate at zero changes the expectation of a product of entries of two words by
 `O(n^(-1/2))`. -/
 private theorem norm_integral_value_update_apply_mul_sub_le (hXm : ∀ e, AEMeasurable (X e) P)
-    (hRi : ∀ K : ℕ, Integrable (fun ω ↦ R ω ^ K) P)
     (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω)) (e : κ × WignerCoordinateIndex n)
-    {v w : List (κ ⊕ ι)} {L : ℕ} (hv : v.length ≤ L) (hw : w.length ≤ L) (i j k l : Fin n) :
+    {v w : List (κ ⊕ ι)} {L : ℕ} (hRi : Integrable (fun ω ↦ R ω ^ (2 * L)) P)
+    (hv : v.length ≤ L) (hw : w.length ≤ L) (i j k l : Fin n) :
     ‖∫ ω, value D (update (fun e ↦ X e ω) e 0) v i j *
           value D (update (fun e ↦ X e ω) e 0) w k l ∂P -
         ∫ ω, value D (fun e ↦ X e ω) v i j * value D (fun e ↦ X e ω) w k l ∂P‖ ≤
       4 * L * (Real.sqrt n)⁻¹ * ∫ ω, R ω ^ (2 * L) ∂P := by
   have hi : Integrable (fun ω ↦ value D (update (fun e ↦ X e ω) e 0) v i j *
       value D (update (fun e ↦ X e ω) e 0) w k l) P :=
-    integrable_comp (C := 1) (K := 2 * L) hXm hRi ((continuous_value_apply_mul v w i j k l).comp
+    integrable_comp (C := 1) hXm hRi ((continuous_value_apply_mul v w i j k l).comp
       (continuous_id.update e continuous_const)) fun ω ↦
         (norm_apply_mul_apply_le (norm_value_update_le (hR ω) e hv)
           (norm_value_update_le (hR ω) e hw) i j k l).trans_eq (one_mul _).symm
-  rw [← integral_sub hi (integrable_value_apply_mul hXm hRi hR hv hw i j k l)]
+  rw [← integral_sub hi (integrable_value_apply_mul hXm hR hRi hv hw i j k l)]
   exact norm_integral_le_mul_integral_pow hRi fun ω ↦
     norm_apply_mul_apply_sub_le (hR ω) e hv hw i j k l
 
@@ -570,9 +560,9 @@ private theorem norm_integral_value_update_apply_mul_sub_le (hXm : ∀ e, AEMeas
 diagonal, at `i < j`, have expectation `n⁻¹ s E[U_{jj} V_{ii} + U_{ii} V_{jj}]` up to the entries
 `U_{ij} V_{ij}` and `U_{ji} V_{ji}` and a remainder `O(n^(-3/2))`. -/
 private theorem norm_integral_trace_mul_mul_mul_sub_le (hX : iIndepFun X P)
-    (hXm : ∀ e, AEMeasurable (X e) P) (hRi : ∀ K : ℕ, Integrable (fun ω ↦ R ω ^ K) P)
-    (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω)) (a : κ) (u : FinStrictUpper n) {s : ℝ}
-    (hs : ∫ ω, ‖X (a, .inl u) ω‖ ^ 2 ∂P = s) {v w : List (κ ⊕ ι)} {L : ℕ} (hv : v.length ≤ L)
+    (hXm : ∀ e, AEMeasurable (X e) P) (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω)) (a : κ)
+    (u : FinStrictUpper n) {s : ℝ} (hs : ∫ ω, ‖X (a, .inl u) ω‖ ^ 2 ∂P = s) {v w : List (κ ⊕ ι)}
+    {L : ℕ} (hRi : ∀ K ≤ 2 * L + 2, Integrable (fun ω ↦ R ω ^ K) P) (hv : v.length ≤ L)
     (hw : w.length ≤ L) :
     ‖∫ ω, (wignerCoordinateMatrix (.inl u) (X (a, .inl u) ω) *
         (value D (update (fun e ↦ X e ω) (a, .inl u) 0) v *
@@ -587,8 +577,9 @@ private theorem norm_integral_trace_mul_mul_mul_sub_le (hX : iIndepFun X P)
               ‖value D (fun e ↦ X e ω) w u.val.2 u.val.1‖) ∂P +
         16 * L * (Real.sqrt n)⁻¹ * ∫ ω, R ω ^ (2 * L) ∂P)) := by
   have hs0 : 0 ≤ s := hs ▸ integral_nonneg fun _ ↦ by positivity
-  have hFi := integrable_value_apply_mul hXm hRi hR hv hw
-  have hdiff := norm_integral_value_update_apply_mul_sub_le hXm hRi hR (a, .inl u) hv hw
+  have hRi' := hRi (2 * L) (by omega)
+  have hFi := integrable_value_apply_mul hXm hR hRi' hv hw
+  have hdiff := norm_integral_value_update_apply_mul_sub_le hXm hR (a, .inl u) hRi' hv hw
   have hfr (i j k l) := (norm_le_norm_add_norm_sub' _ _).trans
     (add_le_add (norm_integral_le_integral_norm _) (hdiff i j k l))
   have hmom (f : ℂ → ℂ) (hfn : ∀ z, ‖f z‖ = ‖z‖ ^ 2) : ‖∫ ω, f (X (a, .inl u) ω) ∂P‖ ≤ s :=
@@ -596,7 +587,7 @@ private theorem norm_integral_trace_mul_mul_mul_sub_le (hX : iIndepFun X P)
   have hγ := integral_add (hFi u.val.1 u.val.2 u.val.1 u.val.2).norm
     (hFi u.val.2 u.val.1 u.val.2 u.val.1).norm
   simp only [norm_mul] at hγ
-  rw [integral_trace_mul_mul_mul_eq hX hXm hRi hR a u hs v w fun _ _ _ _ ↦ rfl,
+  rw [integral_trace_mul_mul_mul_eq hX hXm hR a u hs (hRi _ (by omega)) hv hw fun _ _ _ _ ↦ rfl,
     integral_add (hFi u.val.2 u.val.2 u.val.1 u.val.1) (hFi u.val.1 u.val.1 u.val.2 u.val.2), hγ,
     ← mul_sub, norm_mul, norm_inv, Complex.norm_natCast]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
@@ -614,9 +605,9 @@ private theorem norm_integral_trace_mul_mul_mul_sub_le (hX : iIndepFun X P)
 
 /-- A single coordinate contributes `O(n^(-1/2))` to the trace of a word. -/
 private theorem norm_integral_trace_wignerCoordinateMatrix_mul_value_le
-    (hXm : ∀ e, AEMeasurable (X e) P) (hRi : ∀ K : ℕ, Integrable (fun ω ↦ R ω ^ K) P)
-    (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω))
-    (e : κ × WignerCoordinateIndex n) (w : List (κ ⊕ ι)) :
+    (hXm : ∀ e, AEMeasurable (X e) P) (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω))
+    (e : κ × WignerCoordinateIndex n) {w : List (κ ⊕ ι)}
+    (hRi : Integrable (fun ω ↦ R ω ^ (w.length + 1)) P) :
     Integrable (fun ω ↦ (wignerCoordinateMatrix e.2 (X e ω) *
       value D (fun e ↦ X e ω) w).trace) P ∧
     ‖∫ ω, (wignerCoordinateMatrix e.2 (X e ω) * value D (fun e ↦ X e ω) w).trace ∂P‖ ≤
@@ -637,11 +628,13 @@ private theorem norm_integral_trace_wignerCoordinateMatrix_mul_value_le
 
 /-- The first and second-order terms of the expansion in one coordinate are integrable. -/
 private theorem integrable_trace_mul_value_update
-    (hXm : ∀ e, AEMeasurable (X e) P) (hRi : ∀ K : ℕ, Integrable (fun ω ↦ R ω ^ K) P)
-    (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω)) (e : κ × WignerCoordinateIndex n) :
-    (∀ w : List (κ ⊕ ι), Integrable (fun ω ↦ (wignerCoordinateMatrix e.2 (X e ω) *
-      value D (update (fun e ↦ X e ω) e 0) w).trace) P) ∧
-    ∀ v w : List (κ ⊕ ι), Integrable (fun ω ↦ (wignerCoordinateMatrix e.2 (X e ω) *
+    (hXm : ∀ e, AEMeasurable (X e) P) (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω))
+    (e : κ × WignerCoordinateIndex n) :
+    (∀ w : List (κ ⊕ ι), Integrable (fun ω ↦ R ω ^ (w.length + 1)) P →
+      Integrable (fun ω ↦ (wignerCoordinateMatrix e.2 (X e ω) *
+        value D (update (fun e ↦ X e ω) e 0) w).trace) P) ∧
+    ∀ v w : List (κ ⊕ ι), Integrable (fun ω ↦ R ω ^ (v.length + w.length + 2)) P →
+      Integrable (fun ω ↦ (wignerCoordinateMatrix e.2 (X e ω) *
       (value D (update (fun e ↦ X e ω) e 0) v * wignerCoordinateMatrix e.2 (X e ω) *
         value D (update (fun e ↦ X e ω) e 0) w)).trace) P := by
   have hupd : Continuous fun x : κ × WignerCoordinateIndex n → ℂ ↦ update x e 0 :=
@@ -650,7 +643,7 @@ private theorem integrable_trace_mul_value_update
       wignerCoordinateMatrix e.2 (x e) :=
     (continuous_wignerCoordinateMatrix _).comp (continuous_apply e)
   constructor
-  · refine fun w ↦ integrable_comp (C := 2 * (Real.sqrt n)⁻¹) (K := w.length + 1) hXm hRi
+  · refine fun w hRi ↦ integrable_comp (C := 2 * (Real.sqrt n)⁻¹) hXm hRi
       (hΔ.matrix_mul ((continuous_value w).comp hupd)).matrix_trace fun ω ↦ ?_
     have := (hR ω).nonneg
     refine (norm_trace_wignerCoordinateMatrix_apply_mul_le (hR ω) e _).trans ?_
@@ -658,8 +651,7 @@ private theorem integrable_trace_mul_value_update
           gcongr
           exact norm_value_update_le (hR ω) e le_rfl
       _ = _ := by ring
-  · refine fun v w ↦ integrable_comp (C := (2 * (Real.sqrt n)⁻¹) ^ 2)
-      (K := v.length + w.length + 2) hXm hRi
+  · refine fun v w hRi ↦ integrable_comp (C := (2 * (Real.sqrt n)⁻¹) ^ 2) hXm hRi
       (hΔ.matrix_mul ((((continuous_value _).comp hupd).matrix_mul hΔ).matrix_mul
         ((continuous_value _).comp hupd))).matrix_trace fun ω ↦ ?_
     have := (hR ω).nonneg
@@ -677,10 +669,10 @@ private theorem integrable_trace_mul_value_update
 /-- **The approximate equation for one coordinate.** The expected trace of a word preceded by the
 matrix of a centred coordinate above the diagonal of second absolute moment `s`. -/
 private theorem norm_integral_trace_wignerCoordinateMatrix_mul_value_sub_le (hX : iIndepFun X P)
-    (hXm : ∀ e, AEMeasurable (X e) P) (hRi : ∀ K : ℕ, Integrable (fun ω ↦ R ω ^ K) P)
-    (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω)) (a : κ) (u : FinStrictUpper n) {s : ℝ}
-    (h0 : ∫ ω, X (a, .inl u) ω ∂P = 0) (hs : ∫ ω, ‖X (a, .inl u) ω‖ ^ 2 ∂P = s)
-    (w : List (κ ⊕ ι)) :
+    (hXm : ∀ e, AEMeasurable (X e) P) (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω)) (a : κ)
+    (u : FinStrictUpper n) {s : ℝ} (h0 : ∫ ω, X (a, .inl u) ω ∂P = 0)
+    (hs : ∫ ω, ‖X (a, .inl u) ω‖ ^ 2 ∂P = s) {w : List (κ ⊕ ι)}
+    (hRi : ∀ K ≤ 2 * w.length + 2, Integrable (fun ω ↦ R ω ^ K) P) :
     ‖∫ ω, (wignerCoordinateMatrix (.inl u) (X (a, .inl u) ω) *
         value D (fun e ↦ X e ω) w).trace ∂P -
       ∑ i : Fin w.length, mark a (w.get i) * ((n : ℂ)⁻¹ * (s * ∫ ω,
@@ -696,47 +688,48 @@ private theorem norm_integral_trace_wignerCoordinateMatrix_mul_value_sub_le (hX 
             ‖value D (fun e ↦ X e ω) (w.drop (i + 1)) u.val.2 u.val.1‖) ∂P +
           16 * w.length * (Real.sqrt n)⁻¹ * ∫ ω, R ω ^ (2 * w.length) ∂P)) := by
   set e : κ × WignerCoordinateIndex n := (a, .inl u)
-  have hi₀ := (norm_integral_trace_wignerCoordinateMatrix_mul_value_le hXm hRi hR e w).1
-  have hi₁ := (integrable_trace_mul_value_update hXm hRi hR e).1 w
-  have hi₂ (i : Fin w.length) := ((integrable_trace_mul_value_update hXm hRi hR e).2 (w.take i)
-    (w.drop (i + 1))).const_mul (mark a (w.get i))
-  have hrem := norm_integral_le_mul_integral_pow hRi fun ω ↦ norm_trace_mul_value_sub_le (hR ω) e w
+  have hRi₁ := hRi (w.length + 1) (by omega)
+  have hi₀ := (norm_integral_trace_wignerCoordinateMatrix_mul_value_le hXm hR e hRi₁).1
+  have hi₁ := (integrable_trace_mul_value_update hXm hR e).1 w hRi₁
+  have hi₂ (i : Fin w.length) := ((integrable_trace_mul_value_update hXm hR e).2 (w.take i)
+    (w.drop (i + 1)) (hRi _ (by grind))).const_mul (mark a (w.get i))
+  have hrem := norm_integral_le_mul_integral_pow (hRi _ le_rfl)
+    fun ω ↦ norm_trace_mul_value_sub_le (hR ω) e w
   simp only [show e.1 = a from rfl, show e.2 = .inl u from rfl] at hrem
   have hsub := integral_sub (hi₀.sub hi₁) (integrable_finsetSum univ fun i _ ↦ hi₂ i)
   simp only [Pi.sub_apply] at hsub
   rw [hsub, integral_sub hi₀ hi₁,
-    integral_trace_mul_value_update_eq_zero hX hXm hRi hR a u h0, sub_zero,
+    integral_trace_mul_value_update_eq_zero hX hXm hR a u h0 hRi₁, sub_zero,
     integral_finsetSum _ fun i _ ↦ hi₂ i] at hrem
   refine (norm_sub_le_norm_sub_add_norm_sub _ _ _).trans (add_le_add hrem ?_)
   rw [← sum_sub_distrib]
   refine (norm_sum_le _ _).trans (sum_le_sum fun i _ ↦ ?_)
   rw [integral_const_mul, ← mul_sub]
-  exact (norm_mark_mul_le _ _ _).trans (norm_integral_trace_mul_mul_mul_sub_le hX hXm hRi hR a u hs
-    (by simp [i.isLt.le]) (by simp))
+  exact (norm_mark_mul_le _ _ _).trans (norm_integral_trace_mul_mul_mul_sub_le hX hXm hR a u hs
+    hRi (by simp [i.isLt.le]) (by simp))
 
 /-- The products of corresponding entries of two words off the diagonal contribute `O(n)`. -/
 private theorem sum_integral_norm_mul_norm_le
-    (hXm : ∀ e, AEMeasurable (X e) P) (hRi : ∀ K : ℕ, Integrable (fun ω ↦ R ω ^ K) P)
-    (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω)) {v w : List (κ ⊕ ι)} {L : ℕ}
+    (hXm : ∀ e, AEMeasurable (X e) P) (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω))
+    {v w : List (κ ⊕ ι)} {L : ℕ} (hRi : Integrable (fun ω ↦ R ω ^ (2 * L)) P)
     (hv : v.length ≤ L) (hw : w.length ≤ L) :
     ∑ u : FinStrictUpper n, ∫ ω, (‖value D (fun e ↦ X e ω) v u.val.1 u.val.2‖ *
         ‖value D (fun e ↦ X e ω) w u.val.1 u.val.2‖ + ‖value D (fun e ↦ X e ω) v u.val.2 u.val.1‖ *
           ‖value D (fun e ↦ X e ω) w u.val.2 u.val.1‖) ∂P ≤ n * ∫ ω, R ω ^ (2 * L) ∂P := by
   have hint (j k) : Integrable (fun ω ↦ ‖value D (fun e ↦ X e ω) v j k‖ *
       ‖value D (fun e ↦ X e ω) w j k‖) P := by
-    simpa only [norm_mul] using (integrable_value_apply_mul hXm hRi hR hv hw j k j k).norm
+    simpa only [norm_mul] using (integrable_value_apply_mul hXm hR hRi hv hw j k j k).norm
   rw [← integral_finsetSum _ fun u _ ↦ (hint _ _).fun_add (hint _ _), ← integral_const_mul]
   refine integral_mono (integrable_finsetSum _ fun u _ ↦ (hint _ _).fun_add (hint _ _))
-    ((hRi (2 * L)).const_mul n) fun ω ↦ le_trans ?_ (sum_sum_norm_mul_norm_le (hR ω) hv hw)
+    (hRi.const_mul n) fun ω ↦ le_trans ?_ (sum_sum_norm_mul_norm_le (hR ω) hv hw)
   rw [sum_sum_eq_sum_finStrictUpper_add_diag]
   exact le_add_of_nonneg_right (by positivity)
 
 omit [Finite κ] in
 /-- The products of corresponding diagonal entries of two words contribute `O(n)`. -/
 private theorem norm_integral_sum_diag_le
-    (hRi : ∀ K : ℕ, Integrable (fun ω ↦ R ω ^ K) P)
     (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω)) {v w : List (κ ⊕ ι)} {L : ℕ}
-    (hv : v.length ≤ L) (hw : w.length ≤ L) :
+    (hRi : Integrable (fun ω ↦ R ω ^ (2 * L)) P) (hv : v.length ≤ L) (hw : w.length ≤ L) :
     ‖∫ ω, ∑ j, value D (fun e ↦ X e ω) v j j * value D (fun e ↦ X e ω) w j j ∂P‖ ≤
       n * ∫ ω, R ω ^ (2 * L) ∂P := by
   refine norm_integral_le_mul_integral_pow hRi fun ω ↦
@@ -748,15 +741,15 @@ private theorem norm_integral_sum_diag_le
 
 /-- The expected product of the traces of two words, split over the positions of the entries. -/
 private theorem integral_trace_mul_trace_eq
-    (hXm : ∀ e, AEMeasurable (X e) P) (hRi : ∀ K : ℕ, Integrable (fun ω ↦ R ω ^ K) P)
-    (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω)) (v w : List (κ ⊕ ι)) :
+    (hXm : ∀ e, AEMeasurable (X e) P) (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω))
+    {v w : List (κ ⊕ ι)} {L : ℕ} (hRi : Integrable (fun ω ↦ R ω ^ (2 * L)) P)
+    (hv : v.length ≤ L) (hw : w.length ≤ L) :
     ∫ ω, (value D (fun e ↦ X e ω) v).trace * (value D (fun e ↦ X e ω) w).trace ∂P =
       ∑ u : FinStrictUpper n, ∫ ω, (value D (fun e ↦ X e ω) v u.val.2 u.val.2 *
           value D (fun e ↦ X e ω) w u.val.1 u.val.1 + value D (fun e ↦ X e ω) v u.val.1 u.val.1 *
             value D (fun e ↦ X e ω) w u.val.2 u.val.2) ∂P +
         ∫ ω, ∑ j, value D (fun e ↦ X e ω) v j j * value D (fun e ↦ X e ω) w j j ∂P := by
-  have hint := integrable_value_apply_mul hXm hRi hR (le_max_left v.length w.length)
-    (le_max_right v.length w.length)
+  have hint := integrable_value_apply_mul hXm hR hRi hv hw
   rw [← integral_finsetSum _ fun u _ ↦ (hint _ _ _ _).fun_add (hint _ _ _ _),
     ← integral_add (integrable_finsetSum _ fun u _ ↦ (hint _ _ _ _).fun_add (hint _ _ _ _))
       (integrable_finsetSum _ fun j _ ↦ hint _ _ _ _)]
@@ -784,10 +777,10 @@ private theorem sum_error_le {t E E' s c g : ℝ} (L : ℕ) (ht : 1 ≤ t) (hE :
 
 /-- **The approximate Schwinger–Dyson equation, in coordinates.** -/
 private theorem norm_integral_trace_letter_mul_value_sub_le (hn : 0 < n) (hX : iIndepFun X P)
-    (hXm : ∀ e, AEMeasurable (X e) P) (hRi : ∀ K : ℕ, Integrable (fun ω ↦ R ω ^ K) P)
-    (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω)) (a : κ) {s : ℝ} (hs0 : 0 ≤ s)
-    (h0 : ∀ u, ∫ ω, X (a, .inl u) ω ∂P = 0) (hs : ∀ u, ∫ ω, ‖X (a, .inl u) ω‖ ^ 2 ∂P = s)
-    (w : List (κ ⊕ ι)) :
+    (hXm : ∀ e, AEMeasurable (X e) P) (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω)) (a : κ)
+    {s : ℝ} (hs0 : 0 ≤ s) (h0 : ∀ u, ∫ ω, X (a, .inl u) ω ∂P = 0)
+    (hs : ∀ u, ∫ ω, ‖X (a, .inl u) ω‖ ^ 2 ∂P = s) {w : List (κ ⊕ ι)}
+    (hRi : ∀ K ≤ 2 * w.length + 2, Integrable (fun ω ↦ R ω ^ K) P) :
     ‖∫ ω, (letter D (fun e ↦ X e ω) (.inl a) * value D (fun e ↦ X e ω) w).trace ∂P -
       ∑ i : Fin w.length, mark a (w.get i) * ((n : ℂ)⁻¹ * (s * ∫ ω,
         (value D (fun e ↦ X e ω) (w.take i)).trace *
@@ -796,9 +789,9 @@ private theorem norm_integral_trace_letter_mul_value_sub_le (hn : 0 < n) (hX : i
         ∫ ω, R ω ^ (2 * w.length + 2) ∂P := by
   have hmono {K : ℕ} (hK : K ≤ 2 * w.length + 2) :
       ∫ ω, R ω ^ K ∂P ≤ ∫ ω, R ω ^ (2 * w.length + 2) ∂P :=
-    integral_mono (hRi _) (hRi _) fun ω ↦ pow_le_pow_right₀ (hR ω).one_le hK
-  have hpos (K : ℕ) : 0 ≤ ∫ ω, R ω ^ K ∂P :=
-    integral_nonneg fun ω ↦ pow_nonneg ((hR ω).nonneg) _
+    integral_mono (hRi _ hK) (hRi _ le_rfl) fun ω ↦ pow_le_pow_right₀ (hR ω).one_le hK
+  have hRi₁ := hRi (w.length + 1) (by omega)
+  have hRi₂ := hRi (2 * w.length) (by omega)
   have htk (i : Fin w.length) : (w.take i).length ≤ w.length := by simp [i.isLt.le]
   have hdr (i : Fin w.length) : (w.drop (i + 1)).length ≤ w.length := by simp
   have hsplit : ∫ ω, (letter D (fun e ↦ X e ω) (.inl a) * value D (fun e ↦ X e ω) w).trace ∂P =
@@ -808,13 +801,13 @@ private theorem norm_integral_trace_letter_mul_value_sub_le (hn : 0 < n) (hX : i
         value D (fun e ↦ X e ω) w).trace ∂P := by
     simp only [letter, Sum.elim_inl, sum_mul, trace_sum]
     rw [integral_finsetSum _ fun k _ ↦
-      (norm_integral_trace_wignerCoordinateMatrix_mul_value_le hXm hRi hR (a, k) w).1,
+      (norm_integral_trace_wignerCoordinateMatrix_mul_value_le hXm hR (a, k) hRi₁).1,
       Fintype.sum_sum_type]
   -- The errors of the coordinates above the diagonal, and the diagonal coordinates.
   have hoff := (norm_sum_le univ _).trans (sum_le_sum fun u _ ↦
-    norm_integral_trace_wignerCoordinateMatrix_mul_value_sub_le hX hXm hRi hR a u (h0 u) (hs u) w)
+    norm_integral_trace_wignerCoordinateMatrix_mul_value_sub_le hX hXm hR a u (h0 u) (hs u) hRi)
   have hdiag := (norm_sum_le univ _).trans (sum_le_sum fun j _ ↦
-    (norm_integral_trace_wignerCoordinateMatrix_mul_value_le hXm hRi hR (a, .inr j) w).2.trans
+    (norm_integral_trace_wignerCoordinateMatrix_mul_value_le hXm hR (a, .inr j) hRi₁).2.trans
       (mul_le_mul_of_nonneg_left (hmono (by omega)) (by positivity)))
   -- The diagonal terms missing from the products of traces.
   have hmiss : ‖∑ i : Fin w.length, mark a (w.get i) * ((n : ℂ)⁻¹ * (s * ∫ ω,
@@ -824,21 +817,21 @@ private theorem norm_integral_trace_letter_mul_value_sub_le (hn : 0 < n) (hX : i
     refine (norm_sum_le _ _).trans (sum_le_sum fun i _ ↦ (norm_mark_mul_le _ _ _).trans ?_)
     rw [norm_mul, norm_mul, norm_inv, Complex.norm_natCast, Complex.norm_of_nonneg hs0]
     gcongr
-    exact norm_integral_sum_diag_le hRi hR (htk i) (hdr i)
+    exact norm_integral_sum_diag_le hR hRi₂ (htk i) (hdr i)
   have hsum := norm_sub_le_of_le (norm_add_le_of_le hoff hdiag) hmiss
   refine (congrArg norm ?_).trans_le (hsum.trans ?_)
   · rw [hsplit]
-    simp only [integral_trace_mul_trace_eq hXm hRi hR, sum_sub_distrib, mul_add, mul_sum,
-      sum_add_distrib]
+    simp only [fun i ↦ integral_trace_mul_trace_eq hXm hR hRi₂ (htk i) (hdr i), sum_sub_distrib,
+      mul_add, mul_sum, sum_add_distrib]
     rw [sum_comm]
     ring
-  · refine le_trans ?_ (sum_error_le w.length (Real.one_le_sqrt.2 (by exact_mod_cast hn)) (hpos _)
-      (hmono (by omega : 2 * w.length ≤ 2 * w.length + 2)) hs0
+  · refine le_trans ?_ (sum_error_le w.length (Real.one_le_sqrt.2 (by exact_mod_cast hn))
+      (integral_nonneg fun ω ↦ pow_nonneg (hR ω).nonneg _) (hmono (Nat.le_add_right _ 2)) hs0
         (card_finStrictUpper_le_sqrt_pow n) le_rfl)
     rw [Real.sq_sqrt n.cast_nonneg, sum_add_distrib, sum_comm]
     simp only [← mul_sum, sum_add_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
     have hγ := (sum_le_sum fun (i : Fin w.length) (_ : i ∈ univ) ↦
-      sum_integral_norm_mul_norm_le hXm hRi hR (htk i) (hdr i)).trans_eq (sum_const _)
+      sum_integral_norm_mul_norm_le hXm hR hRi₂ (htk i) (hdr i)).trans_eq (sum_const _)
     have hn0 : 0 ≤ (n : ℝ)⁻¹ := by positivity
     refine (add_le_add_left (add_le_add_left (add_le_add_right (mul_le_mul_of_nonneg_left
       (mul_le_mul_of_nonneg_left (add_le_add_left hγ _) hs0) hn0) _) _) _).trans_eq ?_
@@ -848,8 +841,8 @@ private theorem norm_integral_trace_letter_mul_value_sub_le (hn : 0 < n) (hX : i
 omit [Finite κ] in
 /-- **The variance bound, in coordinates.** -/
 private theorem integral_norm_trace_value_sub_integral_sq_le [Fintype κ] (hX : iIndepFun X P)
-    (hXm : ∀ e, AEMeasurable (X e) P) (hRi : ∀ K : ℕ, Integrable (fun ω ↦ R ω ^ K) P)
-    (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω)) (w : List (κ ⊕ ι)) :
+    (hXm : ∀ e, AEMeasurable (X e) P) (hR : ∀ ω, IsWordBound D (fun e ↦ X e ω) (R ω))
+    {w : List (κ ⊕ ι)} (hRi : ∀ K ≤ 4 * w.length + 2, Integrable (fun ω ↦ R ω ^ K) P) :
     ∫ ω, ‖(value D (fun e ↦ X e ω) w).trace -
         ∫ ω', (value D (fun e ↦ X e ω') w).trace ∂P‖ ^ 2 ∂P ≤
       4 * w.length ^ 2 * (1 + 8 * Fintype.card κ * w.length ^ 2) *
@@ -865,7 +858,8 @@ private theorem integral_norm_trace_value_sub_integral_sq_le [Fintype κ] (hX : 
     have hGm : AEStronglyMeasurable (fun ω ↦ G fun e ↦ X e ω) P :=
       (hG.measurable.comp_aemeasurable (aemeasurable_pi_iff.2 hXm)).aestronglyMeasurable
     refine (memLp_two_iff_integrable_sq_norm hGm).2 <|
-      ((hRi (w.length * 2)).const_mul ((n : ℝ) ^ 2)).mono' (hGm.norm.pow 2) (.of_forall fun ω ↦ ?_)
+      ((hRi (w.length * 2) (by omega)).const_mul ((n : ℝ) ^ 2)).mono' (hGm.norm.pow 2)
+        (.of_forall fun ω ↦ ?_)
     rw [Real.norm_of_nonneg (by positivity)]
     exact (pow_le_pow_left₀ (norm_nonneg _) (hb ω) 2).trans_eq (by ring)
   have htr {A : Matrix (Fin n) (Fin n) ℂ} {r : ℝ} (hA : ‖A‖ ≤ r) : ‖A.trace‖ ≤ n * r := by
@@ -886,7 +880,7 @@ private theorem integral_norm_trace_value_sub_integral_sq_le [Fintype κ] (hX : 
         (integral_finsetSum _ fun e _ ↦ hint e).symm
     _ ≤ ∫ ω, 4 * w.length ^ 2 * (1 + 8 * Fintype.card κ * w.length ^ 2) *
           R ω ^ (4 * w.length + 2) ∂P :=
-        integral_mono (integrable_finsetSum _ fun e _ ↦ hint e) ((hRi _).const_mul _)
+        integral_mono (integrable_finsetSum _ fun e _ ↦ hint e) ((hRi _ le_rfl).const_mul _)
           fun ω ↦ sum_norm_trace_value_sub_sq_le (hR ω) w
     _ = _ := integral_const_mul _ _
 
@@ -901,7 +895,17 @@ variable {Ω κ ι : Type*} [MeasurableSpace Ω] {P : Measure Ω} {n : ℕ}
 /-- The coordinates of the Wigner matrices of size `n` of a family. -/
 private def coordinates (ξ : κ → StrictUpper → Ω → ℂ) (η : κ → ℕ → Ω → ℝ)
     (e : κ × WignerCoordinateIndex n) (ω : Ω) : ℂ :=
-  Sum.elim (fun u ↦ ξ e.1 u.toStrictUpper ω) (fun i : Fin n ↦ (η e.1 i.val ω : ℂ)) e.2
+  Sum.elim (ξ e.1) (fun i ω ↦ (η e.1 i ω : ℂ)) (wignerCoordinateIndex n e.2) ω
+
+omit [MeasurableSpace Ω] in
+private theorem coordinates_inl (a : κ) (u : FinStrictUpper n) (ω : Ω) :
+    coordinates ξ η (a, .inl u) ω = ξ a u.toStrictUpper ω := by
+  simp [coordinates]
+
+omit [MeasurableSpace Ω] in
+private theorem coordinates_inr (a : κ) (i : Fin n) (ω : Ω) :
+    coordinates ξ η (a, .inr i) ω = η a i ω := by
+  simp [coordinates]
 
 omit [MeasurableSpace Ω] in
 private theorem letter_coordinates (ω : Ω) :
@@ -910,22 +914,16 @@ private theorem letter_coordinates (ω : Ω) :
   funext l
   cases l with
   | inl a =>
-    simp only [letter, coordinates, Sum.elim_inl, wignerMatrix_eq_sum_wignerCoordinateMatrix]
+    simp only [letter, Sum.elim_inl, wignerMatrix_eq_sum_wignerCoordinateMatrix,
+      Fintype.sum_sum_type, Sum.elim_inr, coordinates_inl, coordinates_inr]
   | inr j => rfl
 
 private theorem iIndepFun_coordinates
     (hindep : iIndepFun
       (fun r : κ × (StrictUpper ⊕ ℕ) ↦ Sum.elim (ξ r.1) (fun i ω ↦ (η r.1 i ω : ℂ)) r.2) P) :
-    iIndepFun (coordinates (n := n) ξ η) P := by
-  have hinj : Injective fun e : κ × WignerCoordinateIndex n ↦
-      (e.1, e.2.map FinStrictUpper.toStrictUpper Fin.val) := by
-    rintro ⟨a, k⟩ ⟨b, l⟩ h
-    simp only [Prod.mk.injEq] at h
-    exact Prod.ext h.1 (Sum.map_injective.2
-      ⟨FinStrictUpper.toStrictUpper_injective, Fin.val_injective⟩ h.2)
-  convert hindep.precomp hinj using 1
-  funext e ω
-  obtain ⟨a, u | i⟩ := e <;> rfl
+    iIndepFun (coordinates (n := n) ξ η) P :=
+  hindep.precomp (g := Prod.map id (wignerCoordinateIndex n))
+    (injective_id.prodMap (wignerCoordinateIndex_injective n))
 
 omit [MeasurableSpace Ω] in
 /-- Three times a common bound of the coordinates and of the matrices bounds all the letters, also
@@ -936,8 +934,8 @@ private theorem isWordBound_coordinates [DecidableEq κ] {ω : Ω} {r : ℝ} (h1
     (hD : ∀ j, ‖D j‖ ≤ r) : IsWordBound D (fun e ↦ coordinates ξ η e ω) (3 * r) := by
   have hc (e : κ × WignerCoordinateIndex n) : ‖coordinates ξ η e ω‖ ≤ r := by
     obtain ⟨a, u | i⟩ := e
-    · exact hξ a u
-    · simpa only [coordinates, Sum.elim_inr, Complex.norm_real] using hη a i
+    · simpa only [coordinates_inl] using hξ a u
+    · simpa only [coordinates_inr, Complex.norm_real] using hη a i
   have hl (l : κ ⊕ ι) : ‖letter D (fun e ↦ coordinates ξ η e ω) l‖ ≤ r := by
     rw [letter_coordinates]
     exact l.rec hW hD
@@ -954,10 +952,22 @@ private theorem isWordBound_coordinates [DecidableEq κ] {ω : Ω} {r : ℝ} (h1
 
 private theorem aemeasurable_coordinates (hξm : ∀ a ij, AEMeasurable (ξ a ij) P)
     (hηm : ∀ a i, AEMeasurable (η a i) P) (e : κ × WignerCoordinateIndex n) :
-    AEMeasurable (coordinates ξ η e) P := by
-  obtain ⟨a, u | i⟩ := e
-  · exact hξm a _
-  · exact (hηm a i).complex_ofReal
+    AEMeasurable (coordinates ξ η e) P :=
+  aemeasurable_sumElim_ofReal (hξm e.1) (hηm e.1) (wignerCoordinateIndex n e.2)
+
+/-- Three times a random variable `M ≥ 1` has finite moments of all orders up to that of a finite
+moment of `M`. -/
+private theorem integrable_three_mul_pow [IsFiniteMeasure P] (hM : ∀ ω, 1 ≤ M ω) {N : ℕ}
+    (hMi : Integrable (fun ω ↦ M ω ^ N) P) {K : ℕ} (hK : K ≤ N) :
+    Integrable (fun ω ↦ (3 * M ω) ^ K) P := by
+  have hM0 (ω : Ω) : 0 ≤ M ω := zero_le_one.trans (hM ω)
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp [Nat.le_zero.1 hK]
+  have hm : AEMeasurable M P := (hMi.aemeasurable.pow_const (N : ℝ)⁻¹).congr
+    (.of_forall fun ω ↦ Real.pow_rpow_inv_natCast (hM0 ω) hN)
+  have h := integrable_norm_pow_of_le hm.aestronglyMeasurable hK
+    (by simpa only [Real.norm_of_nonneg (hM0 _)] using hMi)
+  simpa only [Real.norm_of_nonneg (hM0 _), mul_pow] using h.const_mul (3 ^ K)
 
 variable [DecidableEq κ]
   (hindep : iIndepFun
@@ -966,18 +976,17 @@ variable [DecidableEq κ]
   (hM : ∀ ω, 1 ≤ M ω) (hMξ : ∀ a (u : FinStrictUpper n) ω, ‖ξ a u.toStrictUpper ω‖ ≤ M ω)
   (hMη : ∀ a (i : Fin n) ω, ‖η a i ω‖ ≤ M ω)
   (hMW : ∀ a ω, ‖wignerMatrix (ξ a) (η a) n ω‖ ≤ M ω) (hMD : ∀ j ω, ‖D j‖ ≤ M ω)
-  (hMi : ∀ K : ℕ, Integrable (fun ω ↦ M ω ^ K) P)
 
-include hindep hξm hηm hM hMξ hMη hMW hMD hMi
+include hindep hξm hηm hM hMξ hMη hMW hMD
 
 /-- **The approximate Schwinger–Dyson equation of Wigner matrices and deterministic matrices.** Let
 the entries of a finite family of infinite Wigner arrays be jointly independent, and let the
 strictly upper entries of the array `a` be centred, of second absolute moment `s a`. Let `D j` be
-deterministic matrices of size `n`, and let `M ≥ 1` be a random variable with moments of every order
-that bounds the entries of the Wigner matrices of size `n` before normalization, the operator norms
-of these matrices and those of the `D j`. For a word `w` of length `L` in the matrices of both
-families, the expected normalized trace of `W_a w` differs from `∑ s a E[tr_n u tr_n v]`, summed
-over the factorizations `w = u W_a v`, by at most
+deterministic matrices of size `n`, and let `M ≥ 1` be a random variable that bounds the entries of
+the Wigner matrices of size `n` before normalization, the operator norms of these matrices and those
+of the `D j`. For a word `w` of length `L` in the matrices of both families, if `M` has a finite
+moment of order `2L + 2`, then the expected normalized trace of `W_a w` differs from
+`∑ s a E[tr_n u tr_n v]`, summed over the factorizations `w = u W_a v`, by at most
 `n^(-1/2) (8 L² + 16 L² s a + 2 L s a + 2) E[(3M)^(2L+2)]`.
 
 This is the equation `IsSemicircularSystem.apply_mul_list_prod` of a semicircular system of
@@ -985,7 +994,7 @@ covariance `diagonal s` free from another family, up to an error `O(n^(-1/2))`. 
 be identically distributed, and the diagonal entries need not be centred. -/
 theorem norm_integral_normalized_trace_wignerMatrix_mul_list_prod_sub_le [Finite κ] {s : κ → ℝ}
     {a : κ} (hξzero : ∀ ij, ∫ ω, ξ a ij ω ∂P = 0) (hξsq : ∀ ij, ∫ ω, ‖ξ a ij ω‖ ^ 2 ∂P = s a)
-    (w : List (κ ⊕ ι)) :
+    {w : List (κ ⊕ ι)} (hMi : Integrable (fun ω ↦ M ω ^ (2 * w.length + 2)) P) :
     ‖∫ ω, (n : ℂ)⁻¹ * (wignerMatrix (ξ a) (η a) n ω *
           (w.map (Sum.elim (fun b ↦ wignerMatrix (ξ b) (η b) n ω) D)).prod).trace ∂P -
         ∑ i : Fin w.length,
@@ -999,12 +1008,13 @@ theorem norm_integral_normalized_trace_wignerMatrix_mul_list_prod_sub_le [Finite
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
   have hs : 0 ≤ s a := hξsq ⟨(0, 1), zero_lt_one⟩ ▸ integral_nonneg fun _ ↦ by positivity
-  have hRi (K : ℕ) : Integrable (fun ω ↦ (3 * M ω) ^ K) P := by
-    simpa only [mul_pow] using (hMi K).const_mul (3 ^ K)
+  have := hindep.isProbabilityMeasure
   have h := norm_integral_trace_letter_mul_value_sub_le hn (iIndepFun_coordinates hindep)
-    (aemeasurable_coordinates hξm hηm) hRi (fun ω ↦ isWordBound_coordinates (hM ω)
+    (aemeasurable_coordinates hξm hηm) (fun ω ↦ isWordBound_coordinates (hM ω)
       (fun a u ↦ hMξ a u ω) (fun a i ↦ hMη a i ω) (fun a ↦ hMW a ω) fun j ↦ hMD j ω) a hs
-    (fun u ↦ hξzero _) (fun u ↦ hξsq _) w
+    (fun u ↦ by simpa only [coordinates_inl] using hξzero _)
+    (fun u ↦ by simpa only [coordinates_inl] using hξsq _)
+    fun _ ↦ integrable_three_mul_pow hM hMi
   simp only [value, letter_coordinates, Sum.elim_inl] at h
   have : (n : ℝ) ≠ 0 := by positivity
   have hmark (l : κ ⊕ ι) : Sum.elim (fun b ↦ diagonal (fun c ↦ (s c : ℂ)) a b) 0 l =
@@ -1030,22 +1040,22 @@ theorem norm_integral_normalized_trace_wignerMatrix_mul_list_prod_sub_le [Finite
 omit [DecidableEq κ] in
 /-- **The variance of the normalized trace of a word in Wigner matrices and deterministic
 matrices.** Under the independence and domination hypotheses of
-`TauCeti.norm_integral_normalized_trace_wignerMatrix_mul_list_prod_sub_le`, the variance of the
-normalized trace of a word of length `L` is at most
-`n⁻² 4 L² (1 + 8 |κ| L²) E[(3M)^(4L+2)]`. -/
+`TauCeti.norm_integral_normalized_trace_wignerMatrix_mul_list_prod_sub_le`, if `M` has a finite
+moment of order `4L + 2`, then the variance of the normalized trace of a word of length `L` is at
+most `n⁻² 4 L² (1 + 8 |κ| L²) E[(3M)^(4L+2)]`. -/
 theorem integral_norm_normalized_trace_list_prod_sub_integral_sq_le [Fintype κ]
-    (w : List (κ ⊕ ι)) :
+    {w : List (κ ⊕ ι)} (hMi : Integrable (fun ω ↦ M ω ^ (4 * w.length + 2)) P) :
     ∫ ω, ‖(n : ℂ)⁻¹ * (w.map (Sum.elim (fun b ↦ wignerMatrix (ξ b) (η b) n ω) D)).prod.trace -
         ∫ ω', (n : ℂ)⁻¹ *
           (w.map (Sum.elim (fun b ↦ wignerMatrix (ξ b) (η b) n ω') D)).prod.trace ∂P‖ ^ 2 ∂P ≤
       (n : ℝ)⁻¹ ^ 2 * (4 * w.length ^ 2 * (1 + 8 * Fintype.card κ * w.length ^ 2) *
         ∫ ω, (3 * M ω) ^ (4 * w.length + 2) ∂P) := by
   classical
-  have hRi (K : ℕ) : Integrable (fun ω ↦ (3 * M ω) ^ K) P := by
-    simpa only [mul_pow] using (hMi K).const_mul (3 ^ K)
+  have := hindep.isProbabilityMeasure
   have h := integral_norm_trace_value_sub_integral_sq_le (iIndepFun_coordinates hindep)
-    (aemeasurable_coordinates hξm hηm) hRi (fun ω ↦ isWordBound_coordinates (hM ω)
-      (fun a u ↦ hMξ a u ω) (fun a i ↦ hMη a i ω) (fun a ↦ hMW a ω) fun j ↦ hMD j ω) w
+    (aemeasurable_coordinates hξm hηm) (fun ω ↦ isWordBound_coordinates (hM ω)
+      (fun a u ↦ hMξ a u ω) (fun a i ↦ hMη a i ω) (fun a ↦ hMW a ω) fun j ↦ hMD j ω)
+    fun _ ↦ integrable_three_mul_pow hM hMi
   simp only [value, letter_coordinates] at h
   simpa only [integral_const_mul, ← mul_sub, norm_mul, norm_inv, Complex.norm_natCast,
     mul_pow] using mul_le_mul_of_nonneg_left h (by positivity : 0 ≤ (n : ℝ)⁻¹ ^ 2)

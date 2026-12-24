@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Probability.RandomMatrix.Wigner.Basic
 import TauCeti.Algebra.BigOperators.Finset.Pairs.Diagonal
+import TauCeti.Data.Matrix.Basis
 
 /-!
 # A Wigner matrix as a sum over its coordinates
@@ -30,6 +31,11 @@ time.
 
 * `TauCeti.wignerMatrix_eq_sum_wignerCoordinateMatrix`: a Wigner matrix is the sum of the
   contributions of its coordinates.
+* `TauCeti.wignerCoordinateMatrix_add` and `TauCeti.wignerCoordinateMatrix_sub`: the contribution of
+  a coordinate is additive in its value.
+* `TauCeti.wignerCoordinateMatrix_inl_isHermitian` and
+  `TauCeti.conjTranspose_wignerCoordinateMatrix_inr`: the contribution of a coordinate above the
+  diagonal is Hermitian, and the adjoint of that of a diagonal coordinate conjugates its value.
 * `TauCeti.trace_wignerCoordinateMatrix_inl_mul_mul_mul`: the trace of `Δ U Δ V`, for the matrix `Δ`
   of a coordinate above the diagonal, as a quadratic form in the coordinate.
 * `TauCeti.l2_opNorm_wignerCoordinateMatrix_le` and
@@ -73,6 +79,34 @@ theorem wignerCoordinateMatrix_inr (i : Fin n) (z : ℂ) :
 theorem wignerCoordinateMatrix_zero (k : WignerCoordinateIndex n) :
     wignerCoordinateMatrix k 0 = 0 := by
   cases k <;> simp [wignerCoordinateMatrix]
+
+/-- The contribution of a coordinate is additive in its value. -/
+theorem wignerCoordinateMatrix_add (k : WignerCoordinateIndex n) (z w : ℂ) :
+    wignerCoordinateMatrix k (z + w) = wignerCoordinateMatrix k z + wignerCoordinateMatrix k w := by
+  cases k with
+  | inl u =>
+    simp only [wignerCoordinateMatrix_inl, star_add, single_add, ← smul_add, add_add_add_comm]
+  | inr i => simp only [wignerCoordinateMatrix_inr, single_add, smul_add]
+
+/-- The contribution of a coordinate commutes with subtraction of its values. -/
+theorem wignerCoordinateMatrix_sub (k : WignerCoordinateIndex n) (z w : ℂ) :
+    wignerCoordinateMatrix k (z - w) = wignerCoordinateMatrix k z - wignerCoordinateMatrix k w := by
+  rw [eq_sub_iff_add_eq, ← wignerCoordinateMatrix_add, sub_add_cancel]
+
+/-- The matrix of a coordinate above the diagonal is Hermitian. -/
+theorem wignerCoordinateMatrix_inl_isHermitian (u : FinStrictUpper n) (z : ℂ) :
+    (wignerCoordinateMatrix (.inl u) z).IsHermitian := by
+  rw [Matrix.IsHermitian, wignerCoordinateMatrix_inl, conjTranspose_smul, conjTranspose_add,
+    conjTranspose_single, conjTranspose_single, star_star, add_comm, star_inv₀, Complex.star_def,
+    Complex.conj_ofReal]
+
+/-- The adjoint of the matrix of a diagonal coordinate conjugates the value of the coordinate. In
+particular, that matrix is Hermitian if the value is real. -/
+@[simp]
+theorem conjTranspose_wignerCoordinateMatrix_inr (i : Fin n) (z : ℂ) :
+    (wignerCoordinateMatrix (.inr i) z)ᴴ = wignerCoordinateMatrix (.inr i) (star z) := by
+  rw [wignerCoordinateMatrix_inr, wignerCoordinateMatrix_inr, conjTranspose_smul,
+    conjTranspose_single, star_inv₀, Complex.star_def, Complex.conj_ofReal]
 
 /-- The contribution of a coordinate depends continuously on its value. -/
 @[fun_prop]
@@ -159,13 +193,11 @@ theorem trace_wignerCoordinateMatrix_inl_mul_mul_mul (u : FinStrictUpper n) (z :
   have hz : ((‖z‖ ^ 2 : ℝ) : ℂ) = z * star z := by
     rw [← Complex.normSq_eq_norm_sq, ← Complex.mul_conj]
     rfl
-  have hsingle (a b i j : Fin n) (y : ℂ) : (U * single a b y * V) i j = U i a * y * V b j := by
-    rw [Matrix.mul_apply, Fintype.sum_eq_single b fun k hk ↦ by simp [hk], mul_single_apply_same]
   have hent (i j : Fin n) : (U * wignerCoordinateMatrix (.inl u) z * V) i j =
       ((Real.sqrt n)⁻¹ : ℂ) * (U i u.val.1 * z * V u.val.2 j +
         U i u.val.2 * star z * V u.val.1 j) := by
     rw [wignerCoordinateMatrix_inl, mul_smul_comm, smul_mul_assoc, Matrix.smul_apply, mul_add,
-      add_mul, Matrix.add_apply, hsingle, hsingle, smul_eq_mul]
+      add_mul, Matrix.add_apply, mul_single_mul_apply, mul_single_mul_apply, smul_eq_mul]
   rw [trace_wignerCoordinateMatrix_inl_mul, hent, hent, hz, ← hc]
   ring
 

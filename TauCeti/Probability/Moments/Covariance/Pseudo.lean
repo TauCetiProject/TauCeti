@@ -27,6 +27,9 @@ the second argument; `TauCeti.Probability.pseudoCovariance_comm` gives the first
 * `TauCeti.Probability.norm_pseudoCovariance_le` and
   `TauCeti.Probability.norm_pseudoCovariance_le_two_mul`: if `‖X‖ ≤ C` then the pseudocovariance is
   at most `C` times the mean absolute deviation of `Y`, and at most `2 C E‖Y‖`.
+* `TauCeti.Probability.norm_pseudoCovariance_le_add_integral_norm_sub_sq`: the pseudocovariance of
+  square integrable variables is at most the mean of their variances `E‖X - E X‖²` and
+  `E‖Y - E Y‖²`.
 -/
 
 public section
@@ -178,5 +181,20 @@ theorem norm_pseudoCovariance_le_two_mul [IsProbabilityMeasure μ] {C : ℝ}
   calc ‖pseudoCovariance X Y μ‖ ≤ C * ∫ ω, ‖Y ω - ∫ x, Y x ∂μ‖ ∂μ := norm_pseudoCovariance_le hX hY
     _ ≤ C * (2 * ∫ ω, ‖Y ω‖ ∂μ) := mul_le_mul_of_nonneg_left h hC
     _ = 2 * C * ∫ ω, ‖Y ω‖ ∂μ := by ring
+
+/-- The pseudocovariance of two square integrable random variables is at most the mean of their
+variances `E‖X - E X‖²` and `E‖Y - E Y‖²`. -/
+theorem norm_pseudoCovariance_le_add_integral_norm_sub_sq [IsFiniteMeasure μ] (hX : MemLp X 2 μ)
+    (hY : MemLp Y 2 μ) :
+    ‖pseudoCovariance X Y μ‖ ≤
+      (∫ ω, ‖X ω - ∫ x, X x ∂μ‖ ^ 2 ∂μ + ∫ ω, ‖Y ω - ∫ x, Y x ∂μ‖ ^ 2 ∂μ) / 2 := by
+  have hX₀ : Integrable (fun ω ↦ ‖X ω - ∫ x, X x ∂μ‖ ^ 2) μ :=
+    (hX.sub (memLp_const _)).integrable_norm_pow two_ne_zero
+  have hY₀ : Integrable (fun ω ↦ ‖Y ω - ∫ x, Y x ∂μ‖ ^ 2) μ :=
+    (hY.sub (memLp_const _)).integrable_norm_pow two_ne_zero
+  rw [pseudoCovariance_def, ← integral_add hX₀ hY₀, ← integral_div]
+  refine norm_integral_le_of_norm_le ((hX₀.fun_add hY₀).div_const 2) (.of_forall fun ω ↦ ?_)
+  rw [norm_mul]
+  linarith [two_mul_le_add_sq ‖X ω - ∫ x, X x ∂μ‖ ‖Y ω - ∫ x, Y x ∂μ‖]
 
 end TauCeti.Probability
