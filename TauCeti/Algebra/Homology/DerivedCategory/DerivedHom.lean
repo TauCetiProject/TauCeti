@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.DerivedCategory.KProjective
 public import Mathlib.Algebra.Homology.DerivedCategory.Linear
 public import TauCeti.Algebra.Homology.DerivedCategory.KInjective
 public import TauCeti.Algebra.Homology.LinearHomComplex.Cohomology
@@ -32,6 +33,8 @@ and `derivedHom A (ModuleCat A)` is then the derived Hom `RHom_A(L, M)` in `D(A)
 The basic computation behind this needs no resolutions: when `L` is itself a K-injective complex,
 the `n`-th cohomology of the linear Hom complex from any complex `K` to `L` is the module of
 morphisms `K ⟶ L⟦n⟧` in `D(C)` (`TauCeti.linearHomComplexHomologyLinearEquivOfIsKInjective`).
+Dually, for a K-projective complex `K` the derived Hom complex `RHom(K, L)` is the linear Hom
+complex from `K` to `L` itself (`TauCeti.derivedHomQObjIsoOfIsKProjective`).
 
 ## Main definitions
 
@@ -43,12 +46,16 @@ morphisms `K ⟶ L⟦n⟧` in `D(C)` (`TauCeti.linearHomComplexHomologyLinearEqu
   `K ⟶ L⟦n⟧` in the derived category.
 * `TauCeti.derivedHomObjIsoOfQuasiIso`: `RHom(L, -)` computed by the linear Hom complex out of any
   complex with a quasi-isomorphism to the K-injective replacement of `L`.
+* `TauCeti.derivedHomQObjIsoOfIsKProjective`: `RHom(K, L)` computed by the linear Hom complex from
+  `K` to `L`, for a K-projective complex `K`.
 
 ## Main results
 
 * `TauCeti.derivedHomHomologyLinearEquiv_naturality_left` and
   `TauCeti.derivedHomHomologyLinearEquiv_naturality_right`: the identification is natural in
   both variables.
+* `TauCeti.quasiIso_linearHomComplexPostcomp`: the linear Hom complex out of a K-projective complex
+  preserves quasi-isomorphisms.
 
 ## References
 
@@ -382,5 +389,155 @@ lemma derivedHomObjIsoOfQuasiIso_hom_app (L : DerivedCategory C) {P : CochainCom
   -- The two sides differ only in writing the K-injective replacement of `M` as the class of its
   -- underlying complex.
   rfl
+
+section IsKProjective
+
+variable (R : Type w) [Ring R] {C : Type u} [Category.{v} C] [Abelian C] [Linear R C]
+
+/-- Postcomposition with a quasi-isomorphism `s : L ⟶ L'` induces a quasi-isomorphism
+`Hom^•(K, L) ⟶ Hom^•(K, L')` of linear Hom complexes out of a K-projective complex `K`. This is the
+counterpart of `TauCeti.quasiIso_linearHomComplexPrecomp`. -/
+theorem quasiIso_linearHomComplexPostcomp (K : CochainComplex C ℤ) [K.IsKProjective]
+    {L L' : CochainComplex C ℤ} (s : L ⟶ L') [QuasiIso s] :
+    QuasiIso (linearHomComplexPostcomp R K s) := by
+  let := HasDerivedCategory.standard C
+  rw [quasiIso_iff]
+  intro n
+  have hs : IsIso (Qh.map ((HomotopyCategory.quotient C _).map (s⟦n⟧'))) := by
+    rw [isIso_Qh_map_iff, HomotopyCategory.quotient_map_mem_quasiIso_iff,
+      HomologicalComplex.mem_quasiIso_iff]
+    infer_instance
+  -- Postcomposition with the class of `s⟦n⟧` in the homotopy category is bijective, as it becomes
+  -- postcomposition with an isomorphism in the derived category.
+  have hpost : Function.Bijective fun f : (HomotopyCategory.quotient C _).obj K ⟶
+      (HomotopyCategory.quotient C _).obj (L⟦n⟧) ↦
+        f ≫ (HomotopyCategory.quotient C _).map (s⟦n⟧') := by
+    rw [← (CochainComplex.IsKProjective.Qh_map_bijective K _).of_comp_iff']
+    have h : (Qh.map ∘ fun f : (HomotopyCategory.quotient C _).obj K ⟶
+        (HomotopyCategory.quotient C _).obj (L⟦n⟧) ↦
+          f ≫ (HomotopyCategory.quotient C _).map (s⟦n⟧')) =
+        (fun g ↦ g ≫ Qh.map ((HomotopyCategory.quotient C _).map (s⟦n⟧'))) ∘ Qh.map := by
+      ext f
+      simp
+    rw [h]
+    refine Function.Bijective.comp ⟨fun g g' hg ↦ (cancel_mono _).1 hg, fun g ↦
+      ⟨g ≫ inv (Qh.map ((HomotopyCategory.quotient C _).map (s⟦n⟧'))), by simp⟩⟩
+      (CochainComplex.IsKProjective.Qh_map_bijective K _)
+  rw [quasiIsoAt_iff_isIso_homologyMap, ConcreteCategory.isIso_iff_bijective]
+  have h : ⇑(HomologicalComplex.homologyMap (linearHomComplexPostcomp R K s) n).hom =
+      (linearHomComplexHomologyLinearEquiv R K L' n).symm ∘
+        (fun f ↦ f ≫ (HomotopyCategory.quotient C _).map (s⟦n⟧')) ∘
+          linearHomComplexHomologyLinearEquiv R K L n := by
+    ext z
+    simp [← linearHomComplexHomologyLinearEquiv_homologyMap_postcomp]
+  rw [h]
+  exact (linearHomComplexHomologyLinearEquiv R K L' n).symm.bijective.comp
+    (hpost.comp (linearHomComplexHomologyLinearEquiv R K L n).bijective)
+
+variable [HasKInjectiveResolutions C] [HasDerivedCategory.{t} C]
+  [HasDerivedCategory.{w'} (ModuleCat.{v} R)]
+
+/-- Precomposition with the unit `X ⟶ I(X)` of the K-injective replacement. -/
+private def precompUnit (X : HomotopyCategory C (ComplexShape.up ℤ)) (M : DerivedCategory C) :
+    ((derivedHom R C).obj (op (Qh.obj X))).obj M ⟶
+      Qh.obj (((linearHomComplexHomotopyFunctor R C).obj (op X)).obj
+        ((kInjectiveReplacement C).obj M)) :=
+  Qh.map (((linearHomComplexHomotopyFunctor R C).map
+    ((kInjectiveReplacementAdjunction C).unit.app X).op).app ((kInjectiveReplacement C).obj M))
+
+/-- Postcomposition with the unit `Y ⟶ I(Y)` of the K-injective replacement. -/
+private def postcompUnit (X Y : HomotopyCategory C (ComplexShape.up ℤ)) :
+    Qh.obj (((linearHomComplexHomotopyFunctor R C).obj (op X)).obj Y) ⟶
+      Qh.obj (((linearHomComplexHomotopyFunctor R C).obj (op X)).obj
+        ((kInjectiveReplacement C).obj (Qh.obj Y))) :=
+  Qh.map (((linearHomComplexHomotopyFunctor R C).obj (op X)).map
+    ((kInjectiveReplacementAdjunction C).unit.app Y))
+
+private instance isIso_precompUnit (K : CochainComplex C ℤ) (M : DerivedCategory C) :
+    IsIso (precompUnit R ((HomotopyCategory.quotient C _).obj K) M) := by
+  obtain ⟨(p : K ⟶ ((kInjectiveReplacement C).obj (Qh.obj _)).as), hp⟩ :=
+    (HomotopyCategory.quotient C _).map_surjective ((kInjectiveReplacementAdjunction C).unit.app
+      ((HomotopyCategory.quotient C _).obj K))
+  have := quasiIso_of_quotient_map_eq_kInjectiveReplacementAdjunction_unit_app p hp
+  have h : IsIso ((derivedHomObjIsoOfQuasiIso R _ p).hom.app M) := inferInstance
+  rw [derivedHomObjIsoOfQuasiIso_hom_app] at h
+  rw [precompUnit, ← hp]
+  exact h
+
+private instance isIso_postcompUnit (K L : CochainComplex C ℤ) [K.IsKProjective] :
+    IsIso (postcompUnit R ((HomotopyCategory.quotient C _).obj K)
+      ((HomotopyCategory.quotient C _).obj L)) := by
+  obtain ⟨(p : L ⟶ ((kInjectiveReplacement C).obj (Qh.obj _)).as), hp⟩ :=
+    (HomotopyCategory.quotient C _).map_surjective ((kInjectiveReplacementAdjunction C).unit.app
+      ((HomotopyCategory.quotient C _).obj L))
+  have := quasiIso_of_quotient_map_eq_kInjectiveReplacementAdjunction_unit_app p hp
+  have h := (isIso_Qh_map_quotient_map_iff_quasiIso _).2 (quasiIso_linearHomComplexPostcomp R K p)
+  rw [postcompUnit, ← hp]
+  exact h
+
+private theorem derivedHom_map_comp_precompUnit {X X' : HomotopyCategory C (ComplexShape.up ℤ)}
+    (f : X ⟶ X') (M : DerivedCategory C) :
+    ((derivedHom R C).map (Qh.map f).op).app M ≫ precompUnit R X M =
+      precompUnit R X' M ≫ Qh.map (((linearHomComplexHomotopyFunctor R C).map f.op).app _) := by
+  have hu : f ≫ (kInjectiveReplacementAdjunction C).unit.app X' =
+      (kInjectiveReplacementAdjunction C).unit.app X ≫ (kInjectiveReplacement C).map (Qh.map f) :=
+    (kInjectiveReplacementAdjunction C).unit.naturality f
+  rw [derivedHom_map_app, precompUnit, precompUnit]
+  refine (Qh.map_comp _ _).symm.trans (Eq.trans (congrArg Qh.map ?_) (Qh.map_comp _ _))
+  rw [← NatTrans.comp_app, ← NatTrans.comp_app, ← Functor.map_comp, ← Functor.map_comp,
+      ← op_comp, ← op_comp, hu]
+
+private theorem postcompUnit_naturality {X X' : HomotopyCategory C (ComplexShape.up ℤ)}
+    (f : X ⟶ X') (Y : HomotopyCategory C (ComplexShape.up ℤ)) :
+    postcompUnit R X' Y ≫ Qh.map (((linearHomComplexHomotopyFunctor R C).map f.op).app _) =
+      Qh.map (((linearHomComplexHomotopyFunctor R C).map f.op).app Y) ≫ postcompUnit R X Y := by
+  rw [postcompUnit, postcompUnit, ← Functor.map_comp, ← Functor.map_comp, NatTrans.naturality]
+
+/-- **Derived Hom out of a K-projective complex.** For a K-projective complex `K` and a complex `L`,
+the derived Hom complex `RHom(K, L)` is the linear Hom complex `Hom^•(K, L)`: no replacement of `L`
+is necessary. The comparison consists of the quasi-isomorphisms given by the K-injective
+replacements `K ⟶ I(K)` and `L ⟶ I(L)`. -/
+def derivedHomQObjIsoOfIsKProjective (K L : CochainComplex C ℤ) [K.IsKProjective] :
+    ((derivedHom R C).obj (op (Q.obj K))).obj (Q.obj L) ≅
+      Q.obj (CochainComplex.linearHomComplex R K L) :=
+  ((derivedHom R C).mapIso ((quotientCompQhIso C).app K).op).app (Q.obj L) ≪≫
+    ((derivedHom R C).obj _).mapIso ((quotientCompQhIso C).app L).symm ≪≫
+    asIso (precompUnit R ((HomotopyCategory.quotient C _).obj K) _) ≪≫
+    (asIso (postcompUnit R ((HomotopyCategory.quotient C _).obj K)
+      ((HomotopyCategory.quotient C _).obj L))).symm ≪≫
+    (quotientCompQhIso (ModuleCat.{v} R)).app (CochainComplex.linearHomComplex R K L)
+
+/-- The identification of `RHom(K, L)` with `Hom^•(K, L)` is natural in the K-projective complex
+`K`. -/
+@[reassoc]
+theorem derivedHomQObjIsoOfIsKProjective_hom_naturality_left {K K' : CochainComplex C ℤ}
+    [K.IsKProjective] [K'.IsKProjective] (φ : K ⟶ K') (L : CochainComplex C ℤ) :
+    ((derivedHom R C).map (Q.map φ).op).app (Q.obj L) ≫
+        (derivedHomQObjIsoOfIsKProjective R K L).hom =
+      (derivedHomQObjIsoOfIsKProjective R K' L).hom ≫ Q.map (linearHomComplexPrecomp R φ L) := by
+  let q := HomotopyCategory.quotient C (ComplexShape.up ℤ)
+  -- The five squares for the five isomorphisms in the definition of the comparison.
+  have s₁ : CommSq (((derivedHom R C).map ((quotientCompQhIso C).hom.app K').op).app (Q.obj L))
+      (((derivedHom R C).map (Q.map φ).op).app (Q.obj L))
+      (((derivedHom R C).map (Qh.map (q.map φ)).op).app (Q.obj L))
+      (((derivedHom R C).map ((quotientCompQhIso C).hom.app K).op).app (Q.obj L)) := ⟨by
+    rw [← NatTrans.comp_app, ← NatTrans.comp_app, ← Functor.map_comp, ← Functor.map_comp,
+      ← op_comp, ← op_comp, quotientCompQhIso_hom_naturality]⟩
+  have s₂ : CommSq (((derivedHom R C).obj (op (Qh.obj (q.obj K')))).map
+        ((quotientCompQhIso C).inv.app L))
+      (((derivedHom R C).map (Qh.map (q.map φ)).op).app (Q.obj L))
+      (((derivedHom R C).map (Qh.map (q.map φ)).op).app (Qh.obj (q.obj L)))
+      (((derivedHom R C).obj (op (Qh.obj (q.obj K)))).map ((quotientCompQhIso C).inv.app L)) :=
+    ⟨((derivedHom R C).map (Qh.map (q.map φ)).op).naturality ((quotientCompQhIso C).inv.app L)⟩
+  have s₃ := CommSq.mk (derivedHom_map_comp_precompUnit R (q.map φ) (Qh.obj (q.obj L))).symm
+  have s₄ : CommSq (asIso (postcompUnit R (q.obj K') (q.obj L))).inv _ _
+      (asIso (postcompUnit R (q.obj K) (q.obj L))).inv := ⟨by
+    rw [asIso_inv, asIso_inv, IsIso.inv_comp_eq, ← Category.assoc, IsIso.eq_comp_inv]
+    exact (postcompUnit_naturality R (q.map φ) (q.obj L)).symm⟩
+  have s₅ := CommSq.mk (quotientCompQhIso_hom_naturality (linearHomComplexPrecomp R φ L)).symm
+  have hq := linearHomComplexHomotopyFunctor_map_app R φ L
+  exact (s₁.horiz_comp (s₂.horiz_comp (s₃.horiz_comp (s₄.horiz_comp (hq ▸ s₅))))).w.symm
+
+end IsKProjective
 
 end TauCeti

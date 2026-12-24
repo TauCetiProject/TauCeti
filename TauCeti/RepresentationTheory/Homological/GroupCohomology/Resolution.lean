@@ -41,6 +41,8 @@ sequence of `Hom(P, -)`: the identification respects the long exact sequences.
   by the inhomogeneous cochain comparison.
 * `TauCeti.Rep.inhomogeneousCochainsIso_inv_naturality`: the identification of `Hom(bar, A)` with
   the inhomogeneous cochains is natural in `A`.
+* `TauCeti.Rep.linearYonedaObjToInhomogeneousCochains`: the comparison `Hom(P, A) ⟶ Fun(G^•, A)`, a
+  natural quasi-isomorphism.
 * `TauCeti.Rep.groupCohomologyIso_hom_naturality`, `TauCeti.Rep.groupCohomologyIso_inv_naturality`:
   `groupCohomologyIso A n P` is natural in `A`.
 * `TauCeti.Rep.δ_comp_groupCohomologyIso_inv`,
@@ -156,6 +158,38 @@ theorem linearYonedaFunctor_map_lift_comp_inhomogeneousCochainsIso_inv_naturalit
     (groupCohomology.inhomogeneousCochainsIso B).inv).trans <|
   (congrArg (_ ≫ ·) (inhomogeneousCochainsIso_inv_naturality φ).symm).trans
     (Category.assoc _ _ _).symm
+
+/-- **The comparison of a projective resolution with the inhomogeneous cochains.** For a projective
+resolution `P` of the trivial representation `k`, it is the cochain map
+`Hom(P, A) ⟶ Hom(bar, A) ≅ Fun(G^•, A)`, precomposition with the comparison map from the bar
+resolution to `P` followed by the identification with the inhomogeneous cochains. -/
+noncomputable def linearYonedaObjToInhomogeneousCochains
+    (P : ProjectiveResolution (Rep.trivial k G k)) :
+    P.complex.linearYonedaObj k A ⟶ groupCohomology.inhomogeneousCochains A :=
+  (TauCeti.ChainComplex.linearYonedaFunctor k A).map
+      (ProjectiveResolution.lift (𝟙 _) (Rep.barResolution k G) P).op ≫
+    (groupCohomology.inhomogeneousCochainsIso A).inv
+
+variable {A} in
+/-- The comparison `Hom(P, A) ⟶ Fun(G^•, A)` is natural in the coefficients `A`. -/
+@[reassoc]
+theorem linearYonedaObjToInhomogeneousCochains_naturality {B : Rep.{u} k G} (φ : A ⟶ B)
+    (P : ProjectiveResolution (Rep.trivial k G k)) :
+    P.complex.linearYonedaObjMap k φ ≫ linearYonedaObjToInhomogeneousCochains B P =
+      linearYonedaObjToInhomogeneousCochains A P ≫
+        groupCohomology.cochainsMap (MonoidHom.id G) φ :=
+  linearYonedaFunctor_map_lift_comp_inhomogeneousCochainsIso_inv_naturality φ P
+
+/-- The comparison `Hom(P, A) ⟶ Fun(G^•, A)` is a quasi-isomorphism: the comparison map from the
+bar resolution to `P` is a homotopy equivalence. -/
+instance quasiIso_linearYonedaObjToInhomogeneousCochains
+    (P : ProjectiveResolution (Rep.trivial k G k)) :
+    QuasiIso (linearYonedaObjToInhomogeneousCochains A P) := by
+  have h := homotopyEquivalences_le_quasiIso _ _ _
+    (TauCeti.ChainComplex.homotopyEquivalences_linearYonedaFunctor_map k A
+      ⟨ProjectiveResolution.homotopyEquiv (Rep.barResolution k G) P, rfl⟩)
+  have h' : QuasiIso (groupCohomology.inhomogeneousCochainsIso A).inv := inferInstance
+  exact quasiIso_comp (hφ := h) (hφ' := h')
 
 variable {A} in
 /-- **Group cohomology from a projective resolution is natural in the coefficients**, inverse
