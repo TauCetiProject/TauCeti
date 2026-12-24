@@ -13,9 +13,9 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Res
 
 For a point `g` of the adelic unitary group, the base change `χ_E` of a character `χ` of the
 norm-one ideles takes the value `χ(det g)²` at the determinant of `g`
-(`ofNormOneHom_apply_det`, through `ideleDivConj_coe_normOne`), and the idele norm of `det g` is
-`1` (`ideleNorm_coe_det`). For `M = A Y (Y⁻¹ A⁻¹ M)` with `Y` unitary, the determinant of `M` as an
-idele, its idele norm and the value of `χ_E` at it split off the factors of `A` and `Y`
+(`ofNormOneHom_apply_det`, through `ideleDivConj_coe_normOne`). For `M = A Y (Y⁻¹ A⁻¹ M)` with
+`Y` unitary, the determinant of `M` as an idele, its idele norm and the value of `χ_E` at it split
+off the factors of `A` and `Y`
 (`ofInfiniteIdele_det_mul_ofFiniteIdele_det_eq`, `ideleNorm_det_eq`, `ofNormOneHom_det_eq`).
 If `g k` is integral, for `g` a finite unitary point and `k` integral, then `det (g k)` is an
 integral unit (`det_mul_mem_integralUnits`).
@@ -71,13 +71,6 @@ theorem ofNormOneHom_apply_det (χ : normOneAutomorphicCharacters E) {s : ι →
     ideleDivConj_coe_normOne]
   simp [pow_two]
 
-/-- The idele norm of the determinant of a unitary point is `1`. -/
-theorem ideleNorm_coe_det {s : ι → ℤˣ} (g : adelicUnitaryGroup E s) :
-    ideleNorm ((adelicUnitaryGroup.det E s g : IdeleGroup (𝓞 E) E)) = 1 :=
-  ideleNorm_eq_one_of_mul_complexConj_smul_eq_one <| by
-    rw [← ideleExtension_ideleNormMap_eq_mul_complexConj_smul,
-      mem_normOneIdeles_iff.1 (adelicUnitaryGroup.det E s g).property, map_one]
-
 /-- If `g k` is integral, for `g` unitary and `k` integral, then `det (g k)` is an integral
 unit. -/
 theorem det_mul_mem_integralUnits (g : finiteAdelicUnitaryGroup E ι) {k : GL ι 𝔸ᶠ[E]}
@@ -86,36 +79,19 @@ theorem det_mul_mem_integralUnits (g : finiteAdelicUnitaryGroup E ι) {k : GL ι
       integralAdeles (𝓞 E) E) :
     GeneralLinearGroup.det ((g : GL ι 𝔸ᶠ[E]) * k) ∈ integralUnits (𝓞 E) E := by
   obtain ⟨k', rfl⟩ := hk
-  have hk : GeneralLinearGroup.det (FiniteAdeleRing.integralGL E ι k') ∈
-      integralUnits (𝓞 E) E := by
-    rw [FiniteAdeleRing.det_integralGL, ← range_units_map_val_eq_integralUnits]
-    exact ⟨_, rfl⟩
-  set D := GeneralLinearGroup.det ((g : GL ι 𝔸ᶠ[E]) * FiniteAdeleRing.integralGL E ι k')
-  have hD : (D : 𝔸ᶠ[E]) ∈ integralAdeles (𝓞 E) E := by
-    have hM : (integralAdeles (𝓞 E) E).val.toRingHom.mapMatrix
-        (of fun i j ↦ (⟨_, hX i j⟩ : integralAdeles (𝓞 E) E)) =
-          (((g : GL ι 𝔸ᶠ[E]) * FiniteAdeleRing.integralGL E ι k' : GL ι 𝔸ᶠ[E]) :
-            Matrix ι ι 𝔸ᶠ[E]) := by
-      ext i j
-      rfl
-    rw [GeneralLinearGroup.val_det_apply, ← hM, ← RingHom.map_det]
-    exact Subtype.property _
-  have hg : (GeneralLinearGroup.det (g : GL ι 𝔸ᶠ[E]) : 𝔸ᶠ[E]) ∈ unitary 𝔸ᶠ[E] := by
-    have := toFiniteIdele_mem_unitary_of_mem_normOneIdeles
-      (finiteAdelicUnitaryGroup.detNormOne E ι g).property
-    rwa [finiteAdelicUnitaryGroup.coe_detNormOne, IdeleGroup.toFiniteIdele_ofFiniteIdele] at this
-  have hginv := Units.inv_eq_of_mul_eq_one_left (Unitary.star_mul_self_of_mem hg)
-  have hk' := (mem_integralUnits_iff_val_mem_and_inv_mem.1 hk).2
-  have hDinv : ((D⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) =
-      ((GeneralLinearGroup.det (FiniteAdeleRing.integralGL E ι k'))⁻¹ : (𝔸ᶠ[E])ˣ) *
-        star ((D : 𝔸ᶠ[E]) *
-          ((GeneralLinearGroup.det (FiniteAdeleRing.integralGL E ι k'))⁻¹ : (𝔸ᶠ[E])ˣ)) := by
-    rw [← Units.val_mul, show D * (GeneralLinearGroup.det (FiniteAdeleRing.integralGL E ι k'))⁻¹ =
-      GeneralLinearGroup.det (g : GL ι 𝔸ᶠ[E]) by simp [D], ← hginv, ← Units.val_mul]
-    simp [D, mul_comm]
-  rw [mem_integralUnits_iff_val_mem_and_inv_mem, hDinv]
-  exact ⟨hD, Subalgebra.mul_mem _ hk'
-    (star_mem_integralAdeles_iff.2 (Subalgebra.mul_mem _ hD hk'))⟩
+  have hg : g ∈ integralAdelicUnitaryGroup E ι := by
+    refine mem_integralAdelicUnitaryGroup_iff.2 fun i j ↦ ?_
+    have : ((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) =
+        (((g : GL ι 𝔸ᶠ[E]) * FiniteAdeleRing.integralGL E ι k' : GL ι 𝔸ᶠ[E]) :
+          Matrix ι ι 𝔸ᶠ[E]) * (↑(FiniteAdeleRing.integralGL E ι k')⁻¹ : Matrix ι ι 𝔸ᶠ[E]) := by
+      rw [← GeneralLinearGroup.coe_mul, mul_inv_cancel_right]
+    rw [this, Matrix.mul_apply]
+    exact Subalgebra.sum_mem _ fun l _ ↦ Subalgebra.mul_mem _ (hX i l)
+      (by rw [FiniteAdeleRing.integralGL_inv_apply]; exact Subtype.property _)
+  rw [map_mul, FiniteAdeleRing.det_integralGL]
+  refine mul_mem (integralAdelicUnitaryGroup.det_mem_integralUnits ⟨g, hg⟩) ?_
+  rw [← range_units_map_val_eq_integralUnits]
+  exact ⟨_, rfl⟩
 
 end NormOneDet
 
@@ -160,7 +136,7 @@ theorem ideleNorm_det_eq {s : ι → ℤˣ} (y : adelicUnitaryGroup E s)
   rw [ofInfiniteIdele_det_mul_ofFiniteIdele_det_eq (y : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E])
     A M α, ← adelicUnitaryGroup.coe_det y,
     map_mul ideleNorm (_ * _ * _) (adelicUnitaryGroup.det E s y : IdeleGroup (𝓞 E) E),
-    ideleNorm_coe_det, mul_one, map_mul, map_mul,
+    ideleNorm_eq_one_of_normOneIdeles (adelicUnitaryGroup.det E s y), mul_one, map_mul, map_mul,
     ideleNorm_ofFiniteIdele_eq_one_of_mem_integralUnits hζ, mul_one]
 
 /-- The base change `χ_E` at `det M`, for `M = A y (y⁻¹ A⁻¹ M)` with `y` unitary, is the product of

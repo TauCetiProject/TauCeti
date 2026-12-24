@@ -176,25 +176,6 @@ section Weights
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {υ : HeckeCharacter E}
 
-namespace GlobalNumberFields.HeckeCharacter.IsSplitting
-
-/-- The restriction of a splitting character `υ` to `U(1)` has weight `1`: at a norm-one idele
-with trivial finite part it is the weight character of `1`. -/
-theorem coe_normOneAutomorphicRestriction_apply_of_toFiniteIdele_eq_one
-    (hυ : υ.IsSplitting Φ) (x : normOneIdeles (maximalRealSubfield E) E)
-    (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1) :
-    ((normOneAutomorphicRestriction υ).val x : ℂ) = Φ.normOneWeightCharacter 1 x := by
-  rw [normOneAutomorphicRestriction_apply,
-    hυ.apply_of_mem_integralUnits _ (by rw [hx]; exact one_mem _),
-    CMType.coe_normOneWeightCharacter_apply, CMType.coe_idelePhase_apply]
-  refine Finset.prod_congr rfl fun w _ ↦ ?_
-  have h1 : ‖(w.ideleInfiniteCoord x.val : w.Completion)‖ = 1 := by
-    rw [← (InfinitePlace.Completion.isometry_extensionEmbedding w).norm_map_of_map_zero
-      (map_zero _), ← InfinitePlace.coe_normOneCircleCoord w x, Circle.norm_coe]
-  rw [h1, Complex.ofReal_one, div_one, Pi.one_apply, zpow_one]
-
-end GlobalNumberFields.HeckeCharacter.IsSplitting
-
 /-- The character `ν⁻¹ υ₁^k` has weight `k - e` if `ν` has weight `e` and `υ` is a splitting
 character. -/
 theorem CMType.HasWeightTamePart.coe_inv_mul_pow_apply (hυ : υ.IsSplitting Φ)
@@ -208,20 +189,18 @@ theorem CMType.HasWeightTamePart.coe_inv_mul_pow_apply (hυ : υ.IsSplitting Φ)
     (((circleNormOneAutomorphicCharacter ν hν)⁻¹ *
         normOneAutomorphicRestriction υ ^ k).val x : ℂ) =
       Φ.normOneWeightCharacter (fun w ↦ (k : ℤ) - e w) x := by
-  have hν' : (ν x : ℂ) = Φ.normOneWeightCharacter e x := by
-    rw [h.apply_of_toFiniteIdele_eq_one _ hx]
-  have hυ' : (υ ((x : IdeleGroup (𝓞 E) E) : IdeleClassGroup (𝓞 E) E) : ℂ) =
-      Φ.normOneWeightCharacter 1 x := by
-    rw [← normOneAutomorphicRestriction_apply]
-    exact hυ.coe_normOneAutomorphicRestriction_apply_of_toFiniteIdele_eq_one x hx
-  have h₂ : (fun w ↦ (k : ℤ) - e w) = (k : ℤ) • (1 : InfinitePlace E → ℤ) - e := by
-    ext w
-    simp
-  rw [h₂, Φ.normOneWeightCharacter_sub, Φ.normOneWeightCharacter_zsmul, zpow_natCast]
+  have H := congrArg ((↑) : Circle → ℂ)
+    ((h.inv.mul (hυ.hasWeightTamePart_normOneRestriction.pow k)).apply_of_toFiniteIdele_eq_one
+      x hx)
+  rw [show -e + k • (1 : InfinitePlace E → ℤ) = fun w ↦ (k : ℤ) - e w by
+    ext w; simp [neg_add_eq_sub]] at H
+  rw [← H]
   simp only [Subgroup.coe_mul, InvMemClass.coe_inv, SubmonoidClass.coe_pow, _root_.mul_apply,
-    Units.val_mul]
-  simp [div_eq_mul_inv, hν', hυ']
-  ring
+    inv_apply, circleNormOneAutomorphicCharacter_apply, Circle.toUnits_apply, _root_.pow_apply,
+    normOneAutomorphicRestriction_apply, Units.val_mul, Units.val_inv_eq_inv_val, Units.val_mk0,
+    Units.val_pow_eq_pow_val, ContinuousMonoidHom.coe_toMonoidHom, Circle.coe_mul, Circle.coe_inv,
+    Circle.coe_pow]
+  rw [coe_normOneRestriction_apply]
 
 end Weights
 
