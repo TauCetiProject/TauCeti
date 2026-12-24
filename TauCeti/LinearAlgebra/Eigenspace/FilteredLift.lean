@@ -154,6 +154,15 @@ theorem exists_linearMap_eigenclass (hF : Antitone F) (hab : a < b)
     obtain ⟨y, hy, hx, ht⟩ := hz x
     exact (hL x y hx ht).trans hy
 
+private theorem exists_graded_residual (hF : Antitone F) (hab : a ≤ b)
+    (hT : ∀ i ∈ Set.Icc a b, ∀ x ∈ F i, T x - μ i • x ∈ F (i + 1))
+    (hu : ∀ i ∈ Set.Ico a b, IsUnit (μ i - μ b)) (x : F a) :
+    ∃ y : F a, x.val - (T - μ b • 1) y.val ∈ F b := by
+  obtain ⟨y, hy, hz⟩ := exists_sub_apply_mem_of_isUnit (μ := fun i ↦ μ i - μ b)
+    hF hab (sub_scalar_on_graded (μ b) (μ := μ) (T := T)
+      (fun i hi ↦ hT i ⟨hi.1, hi.2.le⟩)) hu x.property
+  exact ⟨⟨y, hy⟩, hz⟩
+
 /-- Extract the coefficient in degree `b` as a class modulo `F (b+1)`. The residual
 after subtracting any multiple of `T - μ b` in the filtration that leaves a representative
 in `F b` gives the same answer. Only separation from earlier degrees is needed. -/
@@ -166,11 +175,7 @@ theorem exists_linearMap_gradedCoefficient (hF : Antitone F) (hab : a ≤ b)
   let D := T - μ b • 1
   have hd := sub_scalar_on_graded (μ b) (a := a) (b := b) (F := F) (μ := μ) (T := T)
     (fun i hi ↦ hT i ⟨hi.1, hi.2.le⟩)
-  have H (x : F a) : ∃ y : F a, x.val - D y.val ∈ F b := by
-    obtain ⟨y, hy, hz⟩ := exists_sub_apply_mem_of_isUnit (μ := fun i ↦ μ i - μ b)
-      hF hab hd hu x.property
-    exact ⟨⟨y, hy⟩, hz⟩
-  choose f hf using H
+  choose f hf using exists_graded_residual hF hab hT hu
   let c (x : F a) := (F (b + 1)).mkQ (x.val - D (f x).val)
   have he (x y : F a) (hy : x.val - D y.val ∈ F b) :
       c x = (F (b + 1)).mkQ (x.val - D y.val) := by
@@ -194,6 +199,19 @@ theorem exists_linearMap_gradedCoefficient (hF : Antitone F) (hab : a ≤ b)
       exact (F b).smul_mem r (hf x)
   · intro C hC
     exact LinearMap.ext fun x ↦ hC x (f x) (hf x)
+
+/-- The coefficient takes values in the image of its own filtration step in the quotient. -/
+theorem exists_gradedCoefficient_map (hF : Antitone F) (hab : a ≤ b)
+    (hT : ∀ i ∈ Set.Icc a b, ∀ x ∈ F i, T x - μ i • x ∈ F (i + 1))
+    (hu : ∀ i ∈ Set.Ico a b, IsUnit (μ i - μ b)) :
+    ∃ C : F a →ₗ[R] (F b).map (F (b + 1)).mkQ, ∀ (x y : F a),
+      x.val - (T - μ b • 1) y.val ∈ F b →
+      (C x).val = (F (b + 1)).mkQ (x.val - (T - μ b • 1) y.val) := by
+  obtain ⟨C, hC, _⟩ := exists_linearMap_gradedCoefficient hF hab hT hu
+  refine ⟨C.codRestrict _ ?_, hC⟩
+  intro x
+  obtain ⟨y, hy⟩ := exists_graded_residual hF hab hT hu x
+  exact ⟨_, hy, (hC x y hy).symm⟩
 
 /-- Coefficients detect the filtration on a finite interval. On each level `F i`
 the corresponding map agrees with reduction modulo `F (i+1)`. -/
