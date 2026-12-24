@@ -12,6 +12,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.Eigenvalue
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
+import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
 import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
@@ -70,6 +72,8 @@ eigenvalue group but closure `𝔾ₐ`, so `k[Λ_γ] → O(S)` is not surjective
 
 * `TauCeti.HopfAlgebra.eigenvalueSubgroupBialgHom`: the injective bialgebra map
   `k[Λ_γ] → O(S)`.
+* `TauCeti.HopfAlgebra.isMulFG_eigenvalueSubgroup`: `Λ_γ` is finitely generated when `G` is of
+  finite type.
 * `TauCeti.HopfAlgebra.eigenvalueSubgroupBialgEquiv`: for semisimple `γ` over an algebraically
   closed field, `k[Λ_γ] ≃ O(S)`.
 * `TauCeti.HopfAlgebra.isNeatPoint_of_connectedSpace`: if `S` is connected, then `γ` is neat.
@@ -147,6 +151,7 @@ private theorem isGroupLikeElem_mk_of_forall_zpow_apply_eq {γ : WithConv (H →
       CommHopfAlgCat.quotientPointsHom_injective _ _ _ <| by
         rw [map_mul, hev, hev, hev, zpow_add]
     rw [map_sub, sub_eq_zero]
+    -- `productMap` is by definition the lift in the formula for the product of two points.
     refine (AlgHom.convMul_apply (ev m) (ev n) _).symm.trans ?_
     rw [hmul, hval, Algebra.TensorProduct.productMap_apply_tmul, hval, hval, zpow_add,
       Units.val_mul]
@@ -252,6 +257,20 @@ section Connected
 
 variable {k H : Type u} [Field k] [CommRing H] [_root_.HopfAlgebra k H]
 
+/-- If `G` is of finite type, then the eigenvalue group of every point is finitely generated: it is
+the character group of a quotient of the closure of the powers of the point. -/
+theorem isMulFG_eigenvalueSubgroup [Algebra.FiniteType k H] (γ : WithConv (H →ₐ[k] k)) :
+    IsMulFG (eigenvalueSubgroup γ) := by
+  have : Algebra.FiniteType k (CommHopfAlgCat.quotient (CommHopfAlgCat.of k H)
+      (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ))) :=
+    .of_surjective (Ideal.Quotient.mkₐ k _) (Ideal.Quotient.mkₐ_surjective k _)
+  have : Algebra.FiniteType k (MonoidAlgebra k (eigenvalueSubgroup γ)) :=
+    _root_.CommHopfAlgCat.finiteType_of_injective
+      (H := .of k (MonoidAlgebra k (eigenvalueSubgroup γ)))
+      (_root_.CommHopfAlgCat.ofHom (eigenvalueSubgroupBialgHom γ))
+      (eigenvalueSubgroupBialgHom_injective γ)
+  exact MonoidAlgebra.finiteType_iff_fg.mp this
+
 /-- For a semisimple point over an algebraically closed field, every function on the closure of
 its powers is, on those powers, a linear combination of characters `n ↦ zⁿ` with `z` in the
 eigenvalue group. -/
@@ -273,8 +292,7 @@ private theorem exists_eigenvalueSubgroupBialgHom_eq [IsAlgClosed k]
       rcases eq_or_ne x 0 with rfl | hx0
       · exact ⟨0, fun n ↦ by simp⟩
       have hev : (ρ γ).HasEigenvalue μ := Module.End.hasEigenvalue_of_hasEigenvector ⟨hx, hx0⟩
-      have hμ : μ ≠ 0 := Comodule.ne_zero_of_hasEigenvalue_endOfPoint γ
-        ((Comodule.hasEigenvalue_endOfPoint_iff_basePointsRepresentation γ μ).mpr hev)
+      have hμ : μ ≠ 0 := Comodule.ne_zero_of_hasEigenvalue_basePointsRepresentation hev
       have hxz : x ∈ (ρ γ).eigenspace ((Units.mk0 μ hμ : kˣ) : k) := by rwa [Units.val_mk0]
       refine ⟨MonoidAlgebra.single ⟨Units.mk0 μ hμ, mem_eigenvalueSubgroup_of_hasEigenvalue
         (Module.End.hasEigenvalue_of_hasEigenvector ⟨hxz, hx0⟩)⟩ (φ x), fun n ↦ ?_⟩

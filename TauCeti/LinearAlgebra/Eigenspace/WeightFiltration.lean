@@ -27,7 +27,10 @@ The motivating case is a Frobenius endomorphism, with the weight `2 log_q |ι μ
 * `Module.End.weightFiltration_mono`: the filtration is increasing.
 * `Module.End.mapsTo_weightFiltration_of_comm`: it is stable under commuting endomorphisms.
 * `Module.End.weightFiltration_congr`: it depends only on the generalized eigenspaces.
-* `Module.End.weightFiltration_eq_top`: it is the whole space from the largest weight on.
+* `Module.End.weightFiltration_eq_top`: if the generalized eigenspaces span, it is the whole space
+  from the largest weight of an eigenvalue on.
+* `Module.End.maxGenEigenspace_ne_bot_iff`: the scalars with a nonzero maximal generalized
+  eigenspace are the eigenvalues, so only these contribute to the filtration.
 -/
 
 public section
@@ -35,6 +38,11 @@ public section
 namespace Module.End
 
 variable {K M R : Type*} [CommRing K] [AddCommGroup M] [Module K M] [Preorder R]
+
+/-- The maximal generalized eigenspace for `μ` is nonzero exactly when `μ` is an eigenvalue. -/
+theorem maxGenEigenspace_ne_bot_iff {f : End K M} {μ : K} :
+    f.maxGenEigenspace μ ≠ ⊥ ↔ f.HasEigenvalue μ :=
+  hasUnifEigenvalue_iff_hasUnifEigenvalue_one ENat.top_pos
 
 /-- The step at `r` of the filtration of `f` by the weights `ω`: the sum of the maximal generalized
 eigenspaces of `f` for the scalars `μ` with `ω μ ≤ r`. -/
@@ -81,7 +89,6 @@ theorem weightFiltration_eq_top (hf : ⨆ μ, f.maxGenEigenspace μ = ⊤)
   refine eq_top_iff.mpr (hf ▸ iSup_le fun μ ↦ ?_)
   by_cases hμ : f.maxGenEigenspace μ = ⊥
   · exact hμ ▸ bot_le
-  · exact maxGenEigenspace_le_weightFiltration
-      (h μ ((hasUnifEigenvalue_iff_hasUnifEigenvalue_one ENat.top_pos).mp hμ))
+  · exact maxGenEigenspace_le_weightFiltration (h μ (maxGenEigenspace_ne_bot_iff.mp hμ))
 
 end Module.End

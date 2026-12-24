@@ -27,11 +27,11 @@ The reason is that the scheme-theoretic center of `G` is finite, in every charac
 cocharacter factors through it, so every function on `G` restricts along `λ` to an integral element
 of `k[T, T⁻¹]`. A nonzero weight would give a function that restricts to a nontrivial power of `T`.
 
-## Main results
+## Main results, in the namespace `TauCeti`
 
-* `TauCeti.semisimpleCommHopfAlgProperty.cocharacterWeightSpace_eq_bot_of_leviDefiningHopfIdeal`:
+* `semisimpleCommHopfAlgProperty.cocharacterWeightSpace_eq_bot_of_leviDefiningHopfIdeal_eq_bot`:
   a central cocharacter of a semisimple group has no nonzero weights.
-* `TauCeti.semisimpleCommHopfAlgProperty.cocharacterWeightSpace_eq_bot`: the same conclusion when
+* `semisimpleCommHopfAlgProperty.cocharacterWeightSpace_eq_bot`: the same conclusion when
   the dynamic parabolic is the whole group.
 
 ## References
@@ -64,14 +64,15 @@ private theorem isIntegral_apply_of_centralizerHopfIdeal_eq_bot
       (by rw [hπ, HopfIdeal.bot_toIdeal]; exact bot_le) (AlgHom.id k B) (toConv φ)
     simpa [t, AlgHom.mapValue_apply, mapDomain_apply] using h.symm
   have := hH.moduleFinite_centerCoordinate
-  let q : CommHopfAlgCat.centerCoordinateHopfAlgebra H.obj →ₐ[k]
-      MonoidAlgebra k (Multiplicative ℤ) :=
-    Ideal.Quotient.liftₐ _ t.ofConv fun y hy ↦
-      (CommHopfAlgCat.mem_centerDefiningIdeal_iff H.obj).mp hy (.of k _) t ht
-  exact (Algebra.IsIntegral.isIntegral (R := k) (Ideal.Quotient.mk _ x)).map q
+  -- It therefore factors through the coordinate ring of the center, which is finite over `k`.
+  let q := CommHopfAlgCat.liftQuotientPoint H.obj (CommHopfAlgCat.centerDefiningIdeal H.obj)
+    (.of k _) t fun y hy ↦ (CommHopfAlgCat.mem_centerDefiningIdeal_iff H.obj).mp hy (.of k _) t ht
+  have hq : q.ofConv (Ideal.Quotient.mk _ x) = π x :=
+    CommHopfAlgCat.liftQuotientPoint_mk H.obj _ _ _ _ x
+  exact hq ▸ (Algebra.IsIntegral.isIntegral (R := k) (Ideal.Quotient.mk _ x)).map q.ofConv
 
 /-- **A central cocharacter of a semisimple group has no nonzero weights.** -/
-theorem cocharacterWeightSpace_eq_bot_of_leviDefiningHopfIdeal
+theorem cocharacterWeightSpace_eq_bot_of_leviDefiningHopfIdeal_eq_bot
     (hH : semisimpleCommHopfAlgProperty k H) {l : H →ₐc[k] LaurentPolynomial k}
     (hl : leviDefiningHopfIdeal l = ⊥) (M : Type*) [AddCommMonoid M] [Module k M]
     [Comodule k H M] {n : ℤ} (hn : n ≠ 0) : l.cocharacterWeightSpace M n = ⊥ := by
@@ -91,7 +92,7 @@ theorem cocharacterWeightSpace_eq_bot (hH : semisimpleCommHopfAlgProperty k H)
     {l : H →ₐc[k] LaurentPolynomial k} (hl : parabolicDefiningHopfIdeal l = ⊥) (M : Type*)
     [AddCommMonoid M] [Module k M] [Comodule k H M] {n : ℤ} (hn : n ≠ 0) :
     l.cocharacterWeightSpace M n = ⊥ :=
-  hH.cocharacterWeightSpace_eq_bot_of_leviDefiningHopfIdeal
+  hH.cocharacterWeightSpace_eq_bot_of_leviDefiningHopfIdeal_eq_bot
     ((hH.reductive.leviDefiningHopfIdeal_eq_bot_iff l).mpr hl) M hn
 
 end TauCeti.semisimpleCommHopfAlgProperty

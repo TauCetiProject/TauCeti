@@ -221,7 +221,7 @@ theorem isMixed_basePointsRepresentation_iff [Algebra ℚ k] (g : WithConv (H �
     IsMixed q (basePointsRepresentation (H := H) M g) ↔ IsMixed q (endOfPoint M g.ofConv) := by
   have h : basePointsRepresentation (H := H) M g =
       (TensorProduct.lid k M).conj (endOfPoint M g.ofConv) := LinearMap.ext fun m ↦ by
-    rw [basePointsRepresentation_apply, LinearEquiv.conj_apply_apply, TensorProduct.lid_symm_apply]
+    rw [LinearEquiv.conj_apply_apply, lid_endOfPoint, LinearEquiv.apply_symm_apply]
   rw [h, isMixed_conj_iff]
 
 /-- The weights of the inverse of a point are the negatives of the weights of the point. -/

@@ -100,19 +100,13 @@ theorem mem_eigenvalueSubgroup_of_hasEigenvalue {M : Type*} [AddCommGroup M] [Mo
   rw [map_smul, Comodule.ofConv_zpow_matrixCoefficient_of_mem_eigenspace hm.1, smul_eq_mul,
     inv_mul_cancel_left₀ hφ]
 
-/-- The eigenvalues in `k` of a point `γ` on a representation are nonzero. -/
-theorem ne_zero_of_hasEigenvalue {M : Type*} [AddCommGroup M] [Module k M] [Comodule k H M]
-    {γ : WithConv (H →ₐ[k] k)} {μ : k}
-    (hμ : (Comodule.basePointsRepresentation (R := k) (H := H) M γ).HasEigenvalue μ) : μ ≠ 0 :=
-  Comodule.ne_zero_of_hasEigenvalue_endOfPoint γ
-    ((Comodule.hasEigenvalue_endOfPoint_iff_basePointsRepresentation γ μ).mpr hμ)
-
 /-- Every eigenvalue in `k` of `γ` on a representation is an element of the eigenvalue group. -/
 theorem exists_eigenvalueSubgroup_eq_of_hasEigenvalue {M : Type*} [AddCommGroup M] [Module k M]
     [Comodule k H M] {γ : WithConv (H →ₐ[k] k)} {μ : k}
     (hμ : (Comodule.basePointsRepresentation (R := k) (H := H) M γ).HasEigenvalue μ) :
     ∃ z : eigenvalueSubgroup γ, ((z : kˣ) : k) = μ :=
-  ⟨⟨Units.mk0 μ (ne_zero_of_hasEigenvalue hμ), mem_eigenvalueSubgroup_of_hasEigenvalue hμ⟩, rfl⟩
+  ⟨⟨Units.mk0 μ (Comodule.ne_zero_of_hasEigenvalue_basePointsRepresentation hμ),
+    mem_eigenvalueSubgroup_of_hasEigenvalue hμ⟩, rfl⟩
 
 /-- **Neatness from a torsion-free eigenvalue group.** If the eigenvalue group of `γ` is torsion
 free, then `γ` is neat. -/

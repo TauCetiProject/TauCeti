@@ -19,6 +19,7 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Faithful
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Subcomodule
+import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Eigenvalue
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Representation.MixedPoint
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Diagonalizable
@@ -57,20 +58,23 @@ nor connectedness of `G`.
 
 The two weights of interest are `2 log_q |ι μ|` for an embedding `ι : k → ℂ`, with real values, and
 the integral weight of a Weil number. For the second, the filtration may be any increasing
-filtration with pure graded pieces.
+filtration, running from `0` to the whole space, that has pure graded pieces and is preserved
+by `Γ`.
 
 ## Main results
 
 * `TauCeti.HopfAlgebra.exists_cocharacter_le_parabolic`: integral approximation of the weights by a
   cocharacter whose dynamic parabolic contains `Γ`.
-* `TauCeti.HopfAlgebra.weight_eq_of_forall_le_parabolic`: a single weight on each simple
+* `TauCeti.HopfAlgebra.weight_eq_of_forall_le_parabolic_imp_eq_bot`: a single weight on each simple
   representation.
-* `TauCeti.HopfAlgebra.weight_eq_zero_of_forall_le_parabolic`: weight zero for semisimple groups.
-* `TauCeti.HopfAlgebra.exists_isIotaPure_of_forall_le_parabolic` and
-  `TauCeti.HopfAlgebra.isIotaPure_zero_of_forall_le_parabolic`: these results for `ι`-purity.
-* `TauCeti.HopfAlgebra.exists_isPure_of_forall_le_parabolic` and
-  `TauCeti.HopfAlgebra.isPure_zero_of_forall_le_parabolic`: these results for purity, from a
-  filtration with pure graded pieces.
+* `TauCeti.HopfAlgebra.weight_eq_zero_of_forall_le_parabolic_imp_eq_bot`: weight zero for semisimple
+  groups.
+* `TauCeti.HopfAlgebra.exists_isIotaPure_of_forall_le_parabolic_imp_eq_bot` and
+  `TauCeti.HopfAlgebra.isIotaPure_zero_of_forall_le_parabolic_imp_eq_bot`: these results for
+  `ι`-purity.
+* `TauCeti.HopfAlgebra.exists_isPure_of_forall_le_parabolic_imp_eq_bot` and
+  `TauCeti.HopfAlgebra.isPure_zero_of_forall_le_parabolic_imp_eq_bot`: these results for purity,
+  from a finite increasing filtration with pure graded pieces.
 
 ## References
 
@@ -139,6 +143,7 @@ private theorem weightFiltration_cocharacter_eq_bot_or_eq (hγ : IsSemisimplePoi
 
 variable [AddCommGroup R] [IsOrderedAddMonoid R]
 
+omit [IsAlgClosed k] in
 /-- Weights that are additive on the eigenvalue group of `γ` are approximated by a homomorphism to
 `ℤ` that has the opposite signs on a finite set and reverses the order on the eigenvalues of `γ` in
 `V`. -/
@@ -239,7 +244,7 @@ theorem exists_cocharacter_le_parabolic
 weights `ω` be additive on the eigenvalue group of `γ`, and let the irreducible subgroup `Γ`
 preserve the weight filtration of `γ` on a faithful representation. Then any two eigenvalues of `γ`
 on a simple representation of `G` have the same weight. -/
-theorem weight_eq_of_forall_le_parabolic
+theorem weight_eq_of_forall_le_parabolic_imp_eq_bot
     (hirr : ∀ l : H →ₐc[k] LaurentPolynomial k, Γ ≤ parabolic k l →
       parabolicDefiningHopfIdeal l = ⊥)
     (hV : Comodule.IsFaithful (k := k) (H := H) (V := V))
@@ -265,9 +270,8 @@ theorem weight_eq_of_forall_le_parabolic
     exact hx (eq_bot_iff.mpr ((hle M x).trans (l.cocharacterWeightSpace_eq_bot_of_eq_top hn h).le))
   have h0 : ω (((z / z' : eigenvalueSubgroup γ) : kˣ) : k) = 0 := by
     have h := hsign _ (Set.mem_singleton _)
-    rwa [DiagonalizableGroup.pairing_def, map_div, toAdd_div, ← DiagonalizableGroup.pairing_def,
-      ← DiagonalizableGroup.pairing_def, hpair z hμ, hpair z' hμ', sub_self, sign_zero, eq_comm,
-      sign_eq_zero_iff, neg_eq_zero] at h
+    rwa [DiagonalizableGroup.pairing_div_left, hpair z hμ, hpair z' hμ', sub_self, sign_zero,
+      eq_comm, sign_eq_zero_iff, neg_eq_zero] at h
   have h := hω _ (z / z').property _ z'.property
   rwa [h0, zero_add, ← Units.val_mul, ← Subgroup.coe_mul, div_mul_cancel] at h
 
@@ -275,7 +279,7 @@ theorem weight_eq_of_forall_le_parabolic
 additive on the eigenvalue group of `γ`, and let the irreducible subgroup `Γ` of the semisimple
 group `G` preserve the weight filtration of `γ` on a faithful representation. Then the eigenvalues
 of `γ` on every representation of `G` have weight zero. -/
-theorem weight_eq_zero_of_forall_le_parabolic
+theorem weight_eq_zero_of_forall_le_parabolic_imp_eq_bot
     {H : FiniteTypeCommHopfAlgCat.{u, u} k} [Comodule k H V]
     {Γ : Subgroup (WithConv (H →ₐ[k] k))} {γ : WithConv (H →ₐ[k] k)}
     (hH : semisimpleCommHopfAlgProperty k H)
@@ -307,7 +311,7 @@ variable (ι : k →+* ℂ) (q : ℝ)
 /-- **Irreducibility implies `ι`-purity.** If the irreducible subgroup `Γ` preserves the filtration
 by `ι`-weights of `γ` on a faithful representation, then `γ` is `ι`-pure of some weight on each
 simple representation of `G`. -/
-theorem exists_isIotaPure_of_forall_le_parabolic
+theorem exists_isIotaPure_of_forall_le_parabolic_imp_eq_bot
     (hirr : ∀ l : H →ₐc[k] LaurentPolynomial k, Γ ≤ parabolic k l →
       parabolicDefiningHopfIdeal l = ⊥)
     (hV : Comodule.IsFaithful (k := k) (H := H) (V := V))
@@ -322,15 +326,16 @@ theorem exists_isIotaPure_of_forall_le_parabolic
       IsIotaPure ι q β μ := by
   by_cases h : ∃ μ, (Comodule.basePointsRepresentation (R := k) (H := H) M γ).HasEigenvalue μ
   · obtain ⟨μ₀, hμ₀⟩ := h
-    refine ⟨iotaWeight ι q μ₀, fun μ hμ ↦ ⟨ne_zero_of_hasEigenvalue hμ, ?_⟩⟩
-    exact weight_eq_of_forall_le_parabolic hirr hV
+    refine ⟨iotaWeight ι q μ₀, fun μ hμ ↦
+      ⟨Comodule.ne_zero_of_hasEigenvalue_basePointsRepresentation hμ, ?_⟩⟩
+    exact weight_eq_of_forall_le_parabolic_imp_eq_bot hirr hV
       (fun z _ z' _ ↦ iotaWeight_mul z.ne_zero z'.ne_zero) hΓ hμ hμ₀
   · exact ⟨0, fun μ hμ ↦ (h ⟨μ, hμ⟩).elim⟩
 
 /-- **Irreducibility implies `ι`-purity of weight zero in semisimple groups.** If the irreducible
 subgroup `Γ` of the semisimple group `G` preserves the filtration by `ι`-weights of `γ` on a
 faithful representation, then `γ` is `ι`-pure of weight zero on every representation of `G`. -/
-theorem isIotaPure_zero_of_forall_le_parabolic
+theorem isIotaPure_zero_of_forall_le_parabolic_imp_eq_bot
     {H : FiniteTypeCommHopfAlgCat.{u, u} k} [Comodule k H V]
     {Γ : Subgroup (WithConv (H →ₐ[k] k))} {γ : WithConv (H →ₐ[k] k)}
     (hH : semisimpleCommHopfAlgProperty k H)
@@ -345,8 +350,9 @@ theorem isIotaPure_zero_of_forall_le_parabolic
     {M : Type u} [AddCommGroup M] [Module k M] [Comodule k H M] {μ : k}
     (hμ : (Comodule.basePointsRepresentation (R := k) (H := H) M γ).HasEigenvalue μ) :
     IsIotaPure ι q 0 μ :=
-  ⟨ne_zero_of_hasEigenvalue hμ, weight_eq_zero_of_forall_le_parabolic hH hirr hV
-    (fun z _ z' _ ↦ iotaWeight_mul z.ne_zero z'.ne_zero) hΓ hμ⟩
+  ⟨Comodule.ne_zero_of_hasEigenvalue_basePointsRepresentation hμ,
+    weight_eq_zero_of_forall_le_parabolic_imp_eq_bot hH hirr hV
+      (fun z _ z' _ ↦ iotaWeight_mul z.ne_zero z'.ne_zero) hΓ hμ⟩
 
 end Iota
 
@@ -383,7 +389,7 @@ private theorem isWeilNumber_and_mapsTo_weightFiltration_of_isGradedPure [Finite
 /-- **Irreducibility implies purity.** On a faithful representation let `γ` be pure on the graded
 pieces of a finite increasing filtration that the irreducible subgroup `Γ` preserves. Then `γ` is
 pure of some integral weight on each simple representation of `G`. -/
-theorem exists_isPure_of_forall_le_parabolic [FiniteDimensional k V] (hq : 1 < q)
+theorem exists_isPure_of_forall_le_parabolic_imp_eq_bot [FiniteDimensional k V] (hq : 1 < q)
     (hirr : ∀ l : H →ₐc[k] LaurentPolynomial k, Γ ≤ parabolic k l →
       parabolicDefiningHopfIdeal l = ⊥)
     (hV : Comodule.IsFaithful (k := k) (H := H) (V := V)) (hF : Monotone F)
@@ -402,7 +408,7 @@ theorem exists_isPure_of_forall_le_parabolic [FiniteDimensional k V] (hq : 1 < q
     refine ⟨weilWeight q μ₀, fun μ hμ ↦ ?_⟩
     obtain ⟨z, rfl⟩ := exists_eigenvalueSubgroup_eq_of_hasEigenvalue hμ
     exact (isWeilNumber_iff_weilWeight_eq (hW z z.property)).mpr
-      (weight_eq_of_forall_le_parabolic hirr hV
+      (weight_eq_of_forall_le_parabolic_imp_eq_bot hirr hV
         (fun x hx y hy ↦ weilWeight_mul (hW x hx) (hW y hy)) hΓ' hμ hμ₀)
   · exact ⟨0, fun μ hμ ↦ (h ⟨μ, hμ⟩).elim⟩
 
@@ -410,7 +416,8 @@ theorem exists_isPure_of_forall_le_parabolic [FiniteDimensional k V] (hq : 1 < q
 representation let `γ` be pure on the graded pieces of a finite increasing filtration that the
 irreducible subgroup `Γ` of the semisimple group `G` preserves. Then `γ` is pure of weight zero on
 every finite-dimensional representation of `G`. -/
-theorem isPure_zero_of_forall_le_parabolic {H : FiniteTypeCommHopfAlgCat.{u, u} k} [Comodule k H V]
+theorem isPure_zero_of_forall_le_parabolic_imp_eq_bot
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} [Comodule k H V]
     {Γ : Subgroup (WithConv (H →ₐ[k] k))} {γ : WithConv (H →ₐ[k] k)}
     [FiniteDimensional k V] (hq : 1 < q) (hH : semisimpleCommHopfAlgProperty k H)
     (hirr : ∀ l : H →ₐc[k] LaurentPolynomial k, Γ ≤ parabolic k l →
@@ -427,7 +434,7 @@ theorem isPure_zero_of_forall_le_parabolic {H : FiniteTypeCommHopfAlgCat.{u, u} 
   refine isPure_iff_forall_hasEigenvalue.mpr fun μ hμ ↦ ?_
   obtain ⟨z, rfl⟩ := exists_eigenvalueSubgroup_eq_of_hasEigenvalue hμ
   exact (isWeilNumber_iff_weilWeight_eq (hW z z.property)).mpr
-    (weight_eq_zero_of_forall_le_parabolic hH hirr hV
+    (weight_eq_zero_of_forall_le_parabolic_imp_eq_bot hH hirr hV
       (fun x hx y hy ↦ weilWeight_mul (hW x hx) (hW y hy)) hΓ' hμ)
 
 end WeilNumber

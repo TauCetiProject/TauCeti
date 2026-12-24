@@ -74,7 +74,8 @@ theorem exists_int_sign_apply_eq {A R : Type*} [AddCommGroup A] [IsAddFG A] [Add
   cases nonempty_fintype S
   -- Apply Tucker's theorem to the absolute values of the nonzero values of `f` on `S`.
   let v (a : {a : S // f a ≠ 0}) : f.range := |f.rangeRestrict a.val|
-  have hv (a) : 0 < v a := abs_pos.mpr fun h ↦ a.property (congrArg Subtype.val h)
+  have hv (a) : 0 < v a := abs_pos.mpr fun h ↦ a.property (by
+    rw [← f.coe_rangeRestrict, h, ZeroMemClass.coe_zero])
   obtain ⟨x, μ, hsum, -, hpos⟩ :=
     TauCeti.exists_nat_sum_nsmul_eq_zero_and_forall_coeff_add_dual_pos v
   -- Positive elements satisfy no nontrivial relation with natural-number coefficients.
@@ -87,13 +88,16 @@ theorem exists_int_sign_apply_eq {A R : Type*} [AddCommGroup A] [IsAddFG A] [Add
   refine ⟨μ.comp f.rangeRestrict, fun a ha ↦ ?_⟩
   rw [comp_apply]
   rcases lt_trichotomy (f a) 0 with h | h | h
-  · have h' : f.rangeRestrict a < 0 := h
+  · have h' : f.rangeRestrict a < 0 := by
+      rwa [← Subtype.coe_lt_coe, f.coe_rangeRestrict, ZeroMemClass.coe_zero]
     have hpos := hμ a ha h.ne
     rw [abs_of_neg h', map_neg, neg_pos] at hpos
     rw [sign_neg h, sign_neg hpos]
-  · have h' : f.rangeRestrict a = 0 := Subtype.ext h
+  · have h' : f.rangeRestrict a = 0 := Subtype.ext (by
+      rwa [f.coe_rangeRestrict, ZeroMemClass.coe_zero])
     rw [h', map_zero, h, sign_zero, sign_zero]
-  · have h' : 0 < f.rangeRestrict a := h
+  · have h' : 0 < f.rangeRestrict a := by
+      rwa [← Subtype.coe_lt_coe, f.coe_rangeRestrict, ZeroMemClass.coe_zero]
     have hpos := hμ a ha h.ne'
     rw [abs_of_pos h'] at hpos
     rw [sign_pos h, sign_pos hpos]

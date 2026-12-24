@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Unipotent
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointsAction
+import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Intertwining
 
@@ -41,7 +42,9 @@ bialgebra morphisms, and hence invariant under bialgebra isomorphisms.
   nilpotence formulation using the underlying comodule action endomorphisms.
 * `TauCeti.HopfAlgebra.IsUnipotentPoint.exists_pow_endOfPoint_sub_one_apply_eq_zero`: over a
   projective Hopf algebra, a unipotent point acts locally unipotently on the scalar extension of
-  every comodule.
+  every comodule. For a base-valued point over a field, the generalized eigenspace for the
+  eigenvalue `1` is therefore the whole comodule
+  (`TauCeti.HopfAlgebra.IsUnipotentPoint.maxGenEigenspace_basePointsRepresentation_one_eq_top`).
 * `TauCeti.HopfAlgebra.IsUnipotentPoint.inv`, `.mul_of_commute`, `.pow`, and `.zpow`: closure under
   inversion, commuting products, and natural or integer powers.
 * `TauCeti.HopfAlgebra.isUnipotentPoint_inv_iff`: a point is unipotent exactly when its inverse is.
@@ -116,6 +119,21 @@ theorem IsUnipotentPoint.exists_pow_endOfPoint_sub_one_apply_eq_zero [Module.Pro
     have : Module.Finite k N := Module.Finite.equiv N.toSubmoduleEquiv.symm
     (isUnipotentPoint_iff_forall_isNilpotent_endOfPoint_sub_one g).1 hg
       (FGComoduleCat.of (R := k) (C := H) N)) z
+
+/-- The maximal generalized eigenspace of a unipotent base-valued point for the eigenvalue `1` is
+the whole comodule. -/
+theorem IsUnipotentPoint.maxGenEigenspace_basePointsRepresentation_one_eq_top {k : Type u}
+    [CommRing k] [_root_.HopfAlgebra k H] [Module.Projective k H] {g : WithConv (H →ₐ[k] k)}
+    (hg : IsUnipotentPoint g) (M : Type u) [AddCommGroup M] [Module k M] [Comodule k H M] :
+    (Comodule.basePointsRepresentation (R := k) (H := H) M g).maxGenEigenspace 1 = ⊤ := by
+  refine eq_top_iff.mpr fun m _ ↦ ?_
+  rw [Module.End.maxGenEigenspace, genEigenspace_eq_comap_of_intertwine
+    (e := (TensorProduct.lid k M).symm.toLinearMap) (g := Comodule.endOfPoint M g.ofConv)
+    (TensorProduct.lid k M).symm.injective (fun x ↦ (LinearEquiv.symm_apply_eq _).mpr (by
+      rw [LinearEquiv.coe_toLinearMap, Comodule.lid_endOfPoint, LinearEquiv.apply_symm_apply])),
+    Submodule.mem_comap]
+  refine (Module.End.mem_maxGenEigenspace _ _ _).mpr ?_
+  simpa using hg.exists_pow_endOfPoint_sub_one_apply_eq_zero M ((TensorProduct.lid k M).symm m)
 
 /-- Precomposing a unipotent point with a bialgebra morphism gives a unipotent point. -/
 theorem IsUnipotentPoint.mapDomain {H' : Type w} [Semiring H'] [_root_.HopfAlgebra k H']

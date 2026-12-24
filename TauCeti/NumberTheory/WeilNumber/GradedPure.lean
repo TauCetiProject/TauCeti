@@ -55,8 +55,9 @@ the graded pieces of the monodromy filtration.
   everything, the weight is unique.
 * `TauCeti.IsGradedPure.isMixed`: for such a filtration, an endomorphism that is pure on the graded
   pieces is mixed.
-* `TauCeti.IsGradedPure.eq_weightFiltration`: an increasing filtration with pure graded pieces is
-  the filtration by the weights of the generalized eigenspaces.
+* `TauCeti.IsGradedPure.eq_weightFiltration`: over an algebraically closed field, an increasing
+  filtration running from `0` to everything with pure graded pieces is the filtration by the weights
+  of the generalized eigenspaces.
 * `TauCeti.isGradedPure_conj_iff`: purity on the graded pieces is invariant under conjugation by a
   linear equivalence carrying the filtration along.
 * `TauCeti.isGradedPure_prodMap_iff`: a product of endomorphisms is pure on the graded pieces of
@@ -182,13 +183,13 @@ section WeightFiltration
 
 /-- On `F a`, the generalized eigenvectors of a graded-pure endomorphism whose eigenvalue is not a
 Weil number of weight `w + a` lie in `F (a - 1)`. -/
-theorem IsGradedPure.maxGenEigenspace_inf_le (h : IsGradedPure q w F φ) {a : ℤ} {μ : K}
+private theorem IsGradedPure.maxGenEigenspace_inf_le (h : IsGradedPure q w F φ) {a : ℤ} {μ : K}
     (hμ : ¬IsWeilNumber q (w + a) μ) : φ.maxGenEigenspace μ ⊓ F a ≤ F (a - 1) := by
   rintro x ⟨hx, hxa⟩
   have hbot : Module.End.maxGenEigenspace (GradedPiece.map φ h.le_comap a) μ = ⊥ := by
     by_contra hne
     exact hμ ((h.isPure a).isWeilNumber_of_hasEigenvalue
-      ((Module.End.hasUnifEigenvalue_iff_hasUnifEigenvalue_one ENat.top_pos).mp hne))
+      (Module.End.maxGenEigenspace_ne_bot_iff.mp hne))
   have hx' : (⟨x, hxa⟩ : F a) ∈ Module.End.maxGenEigenspace (φ.restrict (h.le_comap a)) μ := by
     rw [Module.End.maxGenEigenspace, Module.End.genEigenspace_restrict]
     exact hx

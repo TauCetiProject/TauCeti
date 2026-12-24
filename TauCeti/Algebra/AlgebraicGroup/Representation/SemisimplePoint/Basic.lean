@@ -234,13 +234,9 @@ theorem isSemisimple_endOfPoint_iff_basePointsRepresentation
     {M : Type w} [AddCommGroup M] [Module k M] [Comodule k H M]
     (g : WithConv (H →ₐ[k] k)) :
     Module.End.IsSemisimple (Comodule.endOfPoint M g.ofConv) ↔
-      Module.End.IsSemisimple (Comodule.basePointsRepresentation (H := H) M g) := by
-  apply LinearEquiv.isSemisimple_iff (Comodule.endOfPoint M g.ofConv)
-    (Comodule.basePointsRepresentation (H := H) M g) (TensorProduct.lid k M)
-  refine TensorProduct.ext' fun a m ↦ ?_
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, Comodule.endOfPoint_tmul,
-    Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation]
-  simp
+      Module.End.IsSemisimple (Comodule.basePointsRepresentation (H := H) M g) :=
+  LinearEquiv.isSemisimple_iff _ _ (TensorProduct.lid k M)
+    (LinearMap.ext (Comodule.lid_endOfPoint g))
 
 /-- The scalar-extended action of a base-valued point is semisimple exactly when its action
 on the original comodule is semisimple. -/

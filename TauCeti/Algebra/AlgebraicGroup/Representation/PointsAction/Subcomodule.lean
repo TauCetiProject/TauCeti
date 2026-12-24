@@ -11,11 +11,7 @@ import TauCeti.LinearAlgebra.BilinearForm.TotallyIsotropic
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
-# Subspaces stable under base-valued points
-
-A base-valued point `g` acts on a comodule `M` over `R` and on `R ⊗ M`, and it preserves a submodule
-`W` of `M` exactly when it preserves `R ⊗ W`
-(`TauCeti.Comodule.mapsTo_endOfPoint_baseChange_iff_basePointsRepresentation`).
+# Subcomodules spanned by a subcomodule and a weight vector modulo it
 
 For a subcomodule `N` and a vector `v` that every base-valued point moves to a multiple of itself
 modulo `N`, the subspace `N + k v` is stable under base-valued points
@@ -29,8 +25,6 @@ subspaces for connected solvable groups.
 
 ## Main declarations
 
-* `TauCeti.Comodule.mapsTo_endOfPoint_baseChange_iff_basePointsRepresentation`: stability of a
-  submodule and of its scalar extension along the identity.
 * `TauCeti.Comodule.basePointsRepresentation_mem_sup_span_singleton`: `N + k v` is stable when
   every base-valued point moves `v` to a multiple of `v` modulo the subcomodule `N`.
 * `LinearMap.BilinForm.IsRefl.exists_subcomodule_gt_le_orthogonal`: an isotropic weight vector
@@ -48,27 +42,6 @@ namespace Comodule
 
 variable {k H M : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
   [AddCommGroup M] [Module k M] [Comodule k H M]
-
-/-- A base-valued point preserves the scalar extension of a submodule along the identity exactly
-when it preserves the submodule. -/
-theorem mapsTo_endOfPoint_baseChange_iff_basePointsRepresentation {R H M : Type*} [CommSemiring R]
-    [Semiring H] [HopfAlgebra R H] [AddCommMonoid M] [Module R M] [Comodule R H M]
-    (g : WithConv (H →ₐ[R] R)) (W : Submodule R M) :
-    Set.MapsTo (endOfPoint M g.ofConv) (W.baseChange R) (W.baseChange R) ↔
-      Set.MapsTo (basePointsRepresentation (H := H) M g) W W := by
-  have hW (x : R ⊗[R] M) : x ∈ W.baseChange R ↔ TensorProduct.lid R M x ∈ W := by
-    refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-    · obtain ⟨t, rfl⟩ := hx
-      induction t using TensorProduct.inductionOn with
-      | tmul a w => simpa using W.smul_mem a w.property
-      | add t t' ht ht' => simpa only [map_add] using W.add_mem ht ht'
-    · rw [← (TensorProduct.lid R M).symm_apply_apply x, TensorProduct.lid_symm_apply]
-      exact Submodule.tmul_mem_baseChange_of_mem 1 hx
-  have hg (x : R ⊗[R] M) : TensorProduct.lid R M (endOfPoint M g.ofConv x) =
-      basePointsRepresentation (H := H) M g (TensorProduct.lid R M x) := by
-    rw [basePointsRepresentation_apply, ← TensorProduct.lid_symm_apply,
-      LinearEquiv.symm_apply_apply]
-  simp only [Set.MapsTo, SetLike.mem_coe, hW, hg, (TensorProduct.lid R M).surjective.forall]
 
 /-- If every base-valued point moves `v` to a multiple of `v` modulo the subcomodule `N`, then
 `N + k v` is stable under base-valued points. -/
