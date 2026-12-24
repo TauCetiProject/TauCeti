@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.RootDatum.DirectSum
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.RootDatum.Standard
 public import TauCeti.Examples.Algebra.Lie.Kostant.GeneralLinearTwo
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Basic
-import TauCeti.Data.Fin.DistinctPairs
+import TauCeti.Data.Fin.DistinctPairs.Two
 import TauCeti.LinearAlgebra.RootSystem.TwoRoots
 
 /-!

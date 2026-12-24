@@ -22,8 +22,6 @@ source. The root systems of types `Aₙ` and `Dₙ` enumerate their roots this w
 * `TauCeti.finDistinctPairsEquiv`: the equivalence, with the evaluation lemmas
   `TauCeti.finDistinctPairsEquiv_apply_fst_val`, `TauCeti.finDistinctPairsEquiv_apply_snd` and
   `TauCeti.finDistinctPairsEquiv_symm_apply_coe`.
-* `TauCeti.finTwoDistinctPairsEquiv`: the two pairs of distinct elements of `Fin 2`, by their
-  source.
 * `TauCeti.finDistinctPairsRevSwap`: the involution `(a, b) ↦ (rev b, rev a)` of the pairs, the
   diagram automorphism of type `A` read on root indices. It is its own inverse
   (`finDistinctPairsRevSwap_symm`, `finDistinctPairsRevSwap_finDistinctPairsRevSwap`),
@@ -70,17 +68,6 @@ pair `(a, a + (i + 1))`. -/
 theorem finDistinctPairsEquiv_symm_apply_coe {n : ℕ} (q : Fin (n - 1) × Fin n) :
     ((finDistinctPairsEquiv n).symm q : Fin n × Fin n) =
       (q.2, q.2 + (⟨(q.1 : ℕ) + 1, by omega⟩ : Fin n)) :=
-  (rfl)
-
-/-- The two ordered pairs of distinct elements of `Fin 2`, by their source: `a ↦ (a, a + 1)`. This
-is `finDistinctPairsEquiv 2`, whose difference index carries no information. -/
-def finTwoDistinctPairsEquiv : Fin 2 ≃ {p : Fin 2 × Fin 2 // p.1 ≠ p.2} :=
-  (Equiv.uniqueProd (Fin 2) (Fin 1)).symm.trans (finDistinctPairsEquiv 2).symm
-
-/-- The pair with the source `a` is `(a, a + 1)`. -/
-@[simp]
-theorem finTwoDistinctPairsEquiv_apply_coe (a : Fin 2) :
-    (finTwoDistinctPairsEquiv a : Fin 2 × Fin 2) = (a, a + 1) :=
   (rfl)
 
 /-- Reversing both entries of a pair of distinct elements of `Fin n` and exchanging them,

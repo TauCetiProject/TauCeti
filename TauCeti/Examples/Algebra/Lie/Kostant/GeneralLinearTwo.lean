@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Chevalley.RankOne
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Datum
-import TauCeti.Data.Fin.DistinctPairs
+import TauCeti.Data.Fin.DistinctPairs.Two
 
 /-!
 # Full-toral Kostant normal forms for the diagonal root datum of GL₂

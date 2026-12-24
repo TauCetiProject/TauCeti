@@ -29,8 +29,6 @@ theory.
 * `RootPairing.not_isOfFinAddOrder_root`: in characteristic zero, a root has infinite additive
   order.
 * `RootPairing.ne_of_pairing_eq_neg_one`: roots with `⟨αᵢ, αⱼ^∨⟩ = -1` are distinct when `3 ≠ 0`.
-* `RootPairing.toLinearMap_coroot_eq_neg_one_of_root_eq_sub`: if a root is `μ₀ - μ₁` and its coroot
-  pairs with `μ₀` to `1`, then the coroot pairs with `μ₁` to `-1`.
 * `RootPairing.eq_reflectionPerm_self_of_equiv_fin_two`: if there are exactly two roots, they are
   opposite.
 * `RootPairing.reflection_apply_eq_self_of_mem_corootKer`: every root reflection fixes `P.corootKer`
@@ -82,15 +80,6 @@ theorem ne_of_pairing_eq_neg_one [NeZero (3 : R)] {P : RootPairing ι R M N} {i 
   rintro rfl
   rw [pairing_same] at h
   exact NeZero.ne (3 : R) (by linear_combination h)
-
-/-- **The coroot of a difference of two weights.** If a root is the difference `μ₀ - μ₁` and its
-coroot pairs with `μ₀` to `1`, then the coroot pairs with `μ₁` to `-1`. -/
-theorem toLinearMap_coroot_eq_neg_one_of_root_eq_sub (P : RootPairing ι R M N) {i : ι} {μ₀ μ₁ : M}
-    (h : P.root i = μ₀ - μ₁) (h₀ : P.toLinearMap μ₀ (P.coroot i) = 1) :
-    P.toLinearMap μ₁ (P.coroot i) = -1 := by
-  have h2 := P.root_coroot_two i
-  rw [h, map_sub, LinearMap.sub_apply, h₀] at h2
-  linear_combination -h2
 
 section CorootKer
 

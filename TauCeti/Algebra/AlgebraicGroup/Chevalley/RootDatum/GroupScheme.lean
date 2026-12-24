@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Schem
 import TauCeti.Algebra.Lie.Chevalley.BaseChange
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Primitive
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.ToralClosure.Relations
+import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.ToralClosure.Torus.Rootless
 
 /-!
 # The group scheme over `ℤ` of a realization of a root datum

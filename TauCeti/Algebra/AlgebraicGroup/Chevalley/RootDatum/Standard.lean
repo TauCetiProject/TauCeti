@@ -9,8 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.RootDatum.GroupScheme
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.RootDatum.OfBasis
 import TauCeti.Algebra.Lie.Chevalley.Transport
 import TauCeti.LinearAlgebra.Matrix.ToLin
-import TauCeti.LinearAlgebra.RootSystem.Basic
 import TauCeti.LinearAlgebra.RootSystem.TwoRoots
+import TauCeti.LinearAlgebra.RootSystem.WeightDifference
 
 /-!
 # The standard module of a root datum with two roots

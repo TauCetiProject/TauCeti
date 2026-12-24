@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.Prod
-import TauCeti.Algebra.Group.Subgroup.Prod
+import TauCeti.Algebra.Group.Subgroup.Prod.Equiv
 
 /-!
 # Bases of a product of additive subgroups
