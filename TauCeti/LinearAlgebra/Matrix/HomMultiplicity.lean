@@ -193,7 +193,8 @@ theorem card_mul_homMultiplicity_eq_card_iff [DecidableEq m] :
   refine ⟨fun h => ?_, fun h => by rw [h, rank_one]⟩
   -- an idempotent of full rank is invertible, hence `1`
   have he : IsIdempotentElem (f 1) := IsIdempotentElem.one.map f
-  exact (IsIdempotentElem.iff_eq_one_of_isUnit (rank_eq_card_iff_isUnit.mp h)).mp he
+  exact (IsIdempotentElem.iff_eq_one_of_isUnit
+    (mulVec_surjective_iff_isUnit.mp (mulVec_surjective_iff_rank_eq_card.mpr h))).mp he
 
 /-- For `n ≠ 0`, a unital homomorphism `Mₙ(K) → Mₘ(K)` has multiplicity `μ` whenever
 `n * μ = m`. -/

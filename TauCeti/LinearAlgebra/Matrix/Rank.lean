@@ -76,8 +76,6 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   multiplication by the matrix.
 * `Matrix.rank_eq_card_iff_mulVec_injective` characterizes full column rank by injectivity of
   matrix-vector multiplication.
-* `Matrix.rank_eq_card_iff_isUnit`: a square matrix over a field has full rank exactly when it is
-  invertible.
 * `Matrix.finite_of_mulVec_surjective`: a matrix whose `mulVec` is surjective has finitely many
   rows.
 * `Matrix.mulVec_surjective_iff_linearIndependent_row`: over a field, `A.mulVec` is surjective
@@ -566,11 +564,6 @@ theorem rank_eq_card_iff_mulVec_injective (B : Matrix m n R) :
     linearIndependent_iff_card_eq_finrank_span, Set.finrank, eq_comm]
 
 end FullColumnRank
-
-/-- A square matrix over a field has full rank exactly when it is invertible. -/
-theorem rank_eq_card_iff_isUnit {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
-    {A : Matrix n n K} : A.rank = Fintype.card n ↔ IsUnit A := by
-  rw [← mulVec_surjective_iff_rank_eq_card, mulVec_surjective_iff_isUnit]
 
 section FiniteRows
 

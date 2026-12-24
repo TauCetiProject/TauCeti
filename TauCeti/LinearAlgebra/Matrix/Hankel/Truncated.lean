@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Hankel.Atomic
 import Mathlib.Algebra.Order.Star.Real
-import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # The truncated Hamburger moment problem
@@ -134,8 +133,8 @@ theorem RepresentsUpTo.posDef_or_rank_hankelMatrix_eq {μ : Measure ℝ}
   -- a singular section of size `k + 1` has rank `|supp μ| ≤ k`
   have hlt : (hankelMatrix m (k + 1)).rank < k + 1 := by
     refine lt_of_le_of_ne ((rank_le_card_width _).trans_eq (Fintype.card_fin _)) fun heq => hpd ?_
-    rw [h.posSemidef_hankelMatrix.posDef_iff_isUnit, ← rank_eq_card_iff_isUnit, heq,
-      Fintype.card_fin]
+    rw [h.posSemidef_hankelMatrix.posDef_iff_isUnit, ← mulVec_surjective_iff_isUnit,
+      mulVec_surjective_iff_rank_eq_card, heq, Fintype.card_fin]
   have h₁ := h.rank_hankelMatrix_eq_min
   have hs : μ.support.encard ≤ k := by
     by_contra! hs

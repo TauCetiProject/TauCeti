@@ -107,8 +107,8 @@ private theorem exists_unit_of_rank_eq_card {n : Type*} [Fintype n] [DecidableEq
     rw [finrank_ker_mulVecLin, hL, ← Fintype.card_congr e, Fintype.card_sum, Fintype.card_fin]
     omega
   have hdet : (L * R).det ≠ 0 := by
-    rw [← h, ← isUnit_iff_ne_zero, ← isUnit_iff_isUnit_det]
-    exact rank_eq_card_iff_isUnit.mp hM
+    rw [← h, ← isUnit_iff_ne_zero, ← isUnit_iff_isUnit_det, ← mulVec_injective_iff_isUnit]
+    exact (rank_eq_card_iff_mulVec_injective M).mp hM
   obtain ⟨s, N, hN⟩ := exists_isKernelExtension hdet le_top
   have hs : s = k := by rw [← hN.finrank_eq, top_inf_eq, hker]
   subst s
