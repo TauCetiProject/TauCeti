@@ -66,10 +66,9 @@ theorem isZero_mapAtlas_exteriorPower_iff {j : ℕ} {A : FiniteRankAtlas 𝕜 X}
     IsZero ((CoordinateFunctor.exteriorPower 𝕜 j).mapAtlas A) ↔ ∀ x, A.rank x < j := by
   simp [isZero_iff_rank_eq_zero, LocallyConstant.ext_iff, Nat.choose_eq_zero_iff]
 
--- On maps, `CoordinateFunctor.exteriorPower 𝕜 j` is `ContinuousLinearMap.exteriorPowerCoords j` by
--- definition (`CoordinateFunctor.map_exteriorPower`), and the fibres of an exterior power are the
--- corresponding coordinate spaces. The proofs below apply statements about compound matrices to
--- bundle maps through these identifications.
+-- By definition, the fibre of `(CoordinateFunctor.exteriorPower 𝕜 j).mapAtlas A` over `x` is the
+-- coordinate space `Fin ((A.rank x).choose j) → 𝕜`. The `exact` steps below apply statements about
+-- compound matrices, which are about these coordinate spaces, to fibre maps.
 
 /-- The degree-zero exterior power of a bundle is the trivial line bundle. -/
 noncomputable def exteriorPowerZeroIso (A : FiniteRankAtlas 𝕜 X) :
@@ -77,7 +76,8 @@ noncomputable def exteriorPowerZeroIso (A : FiniteRankAtlas 𝕜 X) :
   isoOfChart (D := trivial 𝕜 X 1)
     (fun x ↦ exteriorPower.piZeroContinuousEquiv 𝕜 (A.rank x)) fun z ↦ by
     filter_upwards [A.rank.isLocallyConstant.eventually_eq z] with x hA
-    rw [CoordinateFunctor.chartCLM_mapAtlas _ A hA, chartCLM_trivial_one]
+    rw [CoordinateFunctor.chartCLM_mapAtlas _ A hA, chartCLM_trivial_one,
+      CoordinateFunctor.map_exteriorPower]
     exact (ContinuousLinearMap.id_comp _).trans
       (exteriorPower.piZeroContinuousEquiv_comp_exteriorPowerCoords _).symm
 
@@ -92,13 +92,13 @@ noncomputable def exteriorPowerZeroIso (A : FiniteRankAtlas 𝕜 X) :
   fiberCLM_isoOfChart_inv _ _ x
 
 /-- The degree-zero exterior power of every bundle map is the identity of the trivial line. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem exteriorPowerZeroIso_hom_naturality {A D : FiniteRankAtlas 𝕜 X} (f : A ⟶ D) :
     (CoordinateFunctor.exteriorPower 𝕜 0).mapAtlasHom f ≫ (exteriorPowerZeroIso D).hom =
       (exteriorPowerZeroIso A).hom :=
   hom_ext_fiberCLM fun x ↦ by
     rw [fiberCLM_comp, fiberCLM_exteriorPowerZeroIso_hom, fiberCLM_exteriorPowerZeroIso_hom,
-      CoordinateFunctor.fiberCLM_mapAtlasHom]
+      CoordinateFunctor.fiberCLM_mapAtlasHom, CoordinateFunctor.map_exteriorPower]
     exact exteriorPower.piZeroContinuousEquiv_comp_exteriorPowerCoords _
 
 /-- The degree-one exterior power of a bundle is the bundle itself. -/
@@ -106,7 +106,7 @@ noncomputable def exteriorPowerOneIso (A : FiniteRankAtlas 𝕜 X) :
     (CoordinateFunctor.exteriorPower 𝕜 1).mapAtlas A ≅ A :=
   isoOfChart (fun x ↦ exteriorPower.piOneContinuousEquiv 𝕜 (A.rank x)) fun z ↦ by
     filter_upwards [A.rank.isLocallyConstant.eventually_eq z] with x hA
-    rw [CoordinateFunctor.chartCLM_mapAtlas _ A hA]
+    rw [CoordinateFunctor.chartCLM_mapAtlas _ A hA, CoordinateFunctor.map_exteriorPower]
     exact (exteriorPower.piOneContinuousEquiv_comp_exteriorPowerCoords _).symm
 
 @[simp] theorem fiberCLM_exteriorPowerOneIso_hom (A : FiniteRankAtlas 𝕜 X) (x : X) :
@@ -126,7 +126,8 @@ theorem exteriorPowerOneIso_hom_naturality {A D : FiniteRankAtlas 𝕜 X} (f : A
       (exteriorPowerOneIso A).hom ≫ f :=
   hom_ext_fiberCLM fun x ↦ by
     rw [fiberCLM_comp, fiberCLM_comp, fiberCLM_exteriorPowerOneIso_hom,
-      fiberCLM_exteriorPowerOneIso_hom, CoordinateFunctor.fiberCLM_mapAtlasHom]
+      fiberCLM_exteriorPowerOneIso_hom, CoordinateFunctor.fiberCLM_mapAtlasHom,
+      CoordinateFunctor.map_exteriorPower]
     exact exteriorPower.piOneContinuousEquiv_comp_exteriorPowerCoords _
 
 /-! ### Wedge products -/
@@ -149,8 +150,9 @@ noncomputable def exteriorPowerWedge (A : FiniteRankAtlas 𝕜 X) (p q n : ℕ) 
       ((CoordinateFunctor.exteriorPower 𝕜 q).mapAtlas A)
       (congrArg (Nat.choose · p) hA) (congrArg (Nat.choose · q) hA)
     rw [CoordinateFunctor.chartCLM_mapAtlas _ A hA,
-      CoordinateFunctor.chartCLM_mapAtlas _ A hA] at ht
-    rw [CoordinateFunctor.chartCLM_mapAtlas _ A hA]
+      CoordinateFunctor.chartCLM_mapAtlas _ A hA, CoordinateFunctor.map_exteriorPower,
+      CoordinateFunctor.map_exteriorPower] at ht
+    rw [CoordinateFunctor.chartCLM_mapAtlas _ A hA, CoordinateFunctor.map_exteriorPower]
     exact (exteriorPower.wedgeCoords_comp_kronecker h _).symm.trans
       (congrArg (ContinuousLinearMap.comp _) ht.symm)
 
@@ -170,7 +172,9 @@ theorem exteriorPowerWedge_naturality {A D : FiniteRankAtlas 𝕜 X} (f : A ⟶ 
   hom_ext_fiberCLM fun x ↦ by
     rw [fiberCLM_comp, fiberCLM_comp, fiberCLM_exteriorPowerWedge, fiberCLM_exteriorPowerWedge,
       fiberCLM_tensorHom_monoidal, CoordinateFunctor.fiberCLM_mapAtlasHom,
-      CoordinateFunctor.fiberCLM_mapAtlasHom, CoordinateFunctor.fiberCLM_mapAtlasHom]
+      CoordinateFunctor.fiberCLM_mapAtlasHom, CoordinateFunctor.fiberCLM_mapAtlasHom,
+      CoordinateFunctor.map_exteriorPower, CoordinateFunctor.map_exteriorPower,
+      CoordinateFunctor.map_exteriorPower]
     exact exteriorPower.wedgeCoords_comp_kronecker h _
 
 /-! ### Exterior powers of a Whitney sum -/
@@ -198,8 +202,10 @@ powers of the two inclusions. -/
           (((whitneyInr A D).fiberCLM x).exteriorPowerCoords (n - i))) := by
   rw [exteriorPowerWhitneySumι, fiberCLM_comp, fiberCLM_exteriorPowerWedge,
     fiberCLM_tensorHom_monoidal, CoordinateFunctor.fiberCLM_mapAtlasHom,
-    CoordinateFunctor.fiberCLM_mapAtlasHom]
-  -- What is left is the definitional equality `CoordinateFunctor.map_exteriorPower`.
+    CoordinateFunctor.fiberCLM_mapAtlasHom, CoordinateFunctor.map_exteriorPower,
+    CoordinateFunctor.map_exteriorPower]
+  -- The sides differ only in how the implicit dimensions of the operators are written, as ranks of
+  -- exterior powers or as binomial coefficients, which agree by definition.
   rfl
 
 private instance isIso_biproductDesc_exteriorPowerWhitneySumι :

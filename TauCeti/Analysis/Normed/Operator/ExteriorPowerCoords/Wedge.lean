@@ -18,8 +18,9 @@ product of the `p`th and `q`th compound matrices of an operator with its `n`th c
 (`exteriorPower.wedgeCoords_comp_kronecker`), so it defines a wedge product on the exterior powers
 of vector bundles presented by finite coordinate charts.
 
-When `𝕜ᵐ` is the direct sum of the images of `𝕜ᵃ` and `𝕜ᵇ` under operators `f` and `g`, the wedge
-products of the images of `⋀ⁱ (𝕜ᵃ)` and `⋀ⁿ⁻ⁱ (𝕜ᵇ)`, for `i = 0, …, n`, identify
+When operators `f : 𝕜ᵃ → 𝕜ᵐ` and `g : 𝕜ᵇ → 𝕜ᵐ` exhibit `𝕜ᵐ` as the direct sum of `𝕜ᵃ` and `𝕜ᵇ`,
+that is, when `(x, y) ↦ f x + g y` is bijective, the wedge products of the images of `⋀ⁱ (𝕜ᵃ)` under
+`f` and of `⋀ⁿ⁻ⁱ (𝕜ᵇ)` under `g`, for `i = 0, …, n`, identify
 `⨁ᵢ ⋀ⁱ (𝕜ᵃ) ⊗ ⋀ⁿ⁻ⁱ (𝕜ᵇ)` with `⋀ⁿ (𝕜ᵐ)`
 (`exteriorPower.bijective_sum_wedgeCoords_kronecker`). This is
 `TauCeti.exteriorPower.prodEquivTensor` in coordinates.

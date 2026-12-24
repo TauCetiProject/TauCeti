@@ -189,6 +189,14 @@ noncomputable def trivialLambdaHom :
 theorem coe_trivialLambdaHom : ⇑(trivialLambdaHom 𝕜 X) = trivialHom 𝕜 X :=
   (PreLambdaHom.coe_ofClosure _ _ _).trans (funext trivialRingHom_apply)
 
+/-- The exterior operations on the class of a trivial bundle are pointwise binomial coefficients:
+`λⁿ` of the class of rank `r` is the class of rank `x ↦ (r x choose n)`. -/
+@[simp]
+theorem exteriorLambda_lambda_trivialHom (n : ℕ) (r : LocallyConstant X ℤ) :
+    (exteriorLambda 𝕜 X).lambda n (trivialHom 𝕜 X r) =
+      trivialHom 𝕜 X (((PreLambdaStructure.binomial ℤ).locallyConstant X).lambda n r) := by
+  rw [← coe_trivialLambdaHom, PreLambdaHom.map_lambda]
+
 variable (𝕜 X) in
 /-- Trivial bundles split the rank as morphisms of pre-λ structures. -/
 @[simp]
