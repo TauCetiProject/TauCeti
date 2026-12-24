@@ -43,6 +43,8 @@ In the `TauCeti.HopfIdeal` namespace:
   containing a self-normalizing Borel subgroup.
 * `IsBorelOverAlgClosed.parabolicConjugacyClassEquiv`: the parabolic subgroups containing a
   self-normalizing Borel subgroup correspond to the conjugacy classes of parabolic subgroups.
+* `IsBorelOverAlgClosed.coe_parabolicConjugacyClassEquiv_symm_apply_eq_iff`: the inverse of this
+  correspondence sends a class to its unique member containing the self-normalizing Borel subgroup.
 
 ## References
 
@@ -100,7 +102,9 @@ noncomputable def IsBorelOverAlgClosed.parabolicConjugacyClassEquiv :
       rintro _ ⟨g, rfl⟩
       exact Q.property.left.conjugate g⟩)
     ⟨fun Q Q' hQQ' ↦ by
-      obtain ⟨g, hg⟩ := Quotient.exact' (congrArg Subtype.val hQQ')
+      obtain ⟨g, hg⟩ := MulAction.mem_orbit_iff.mp
+        (MulAction.orbitRel_apply.mp (Quotient.exact' (congrArg Subtype.val hQQ')))
+      rw [smul_eq_conjugate] at hg
       exact Subtype.ext
         ((hB.conjugate_eq_iff hN Q'.property.right Q.property.right).mp hg).1.symm,
     fun ⟨O, hO⟩ ↦ by
@@ -108,7 +112,8 @@ noncomputable def IsBorelOverAlgClosed.parabolicConjugacyClassEquiv :
       have hI := hO I (MulAction.orbitRel.Quotient.mem_orbit.mpr rfl)
       obtain ⟨g, hg⟩ := hI.exists_conjugate_le hB
       exact ⟨⟨I.conjugate g, hI.conjugate g, hg⟩,
-        Subtype.ext (Quotient.sound' ⟨g, smul_eq_conjugate g I⟩)⟩⟩
+        Subtype.ext (Quotient.sound' (MulAction.orbitRel_apply.mpr
+          (MulAction.mem_orbit_iff.mpr ⟨g, smul_eq_conjugate g I⟩)))⟩⟩
 
 /-- The class attached to a parabolic subgroup containing the self-normalizing Borel subgroup is
 its conjugacy class. -/
@@ -122,6 +127,37 @@ theorem IsBorelOverAlgClosed.coe_parabolicConjugacyClassEquiv_apply
   unfold parabolicConjugacyClassEquiv
   rfl
 
+/-- The inverse of the equivalence sends the conjugacy class of a parabolic subgroup containing
+the self-normalizing Borel subgroup back to that subgroup. -/
+@[simp]
+theorem IsBorelOverAlgClosed.parabolicConjugacyClassEquiv_symm_apply_mk
+    (Q : {Q : HopfIdeal k H // IsParabolicOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) Q ∧
+      Q ≤ B})
+    (h : ∀ I ∈ MulAction.orbitRel.Quotient.orbit (G := WithConv (H →ₐ[k] k))
+        (Quotient.mk'' Q.val), IsParabolicOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) I) :
+    (hB.parabolicConjugacyClassEquiv hN).symm ⟨Quotient.mk'' Q.val, h⟩ = Q :=
+  (Equiv.symm_apply_eq _).mpr (Subtype.ext (hB.coe_parabolicConjugacyClassEquiv_apply hN Q).symm)
+
+/-- The standard representative of a conjugacy class `O` of parabolic subgroups is the unique
+member of `O` containing the self-normalizing Borel subgroup. In Hopf ideal order, containing `B`
+is `Q ≤ B`. -/
+theorem IsBorelOverAlgClosed.coe_parabolicConjugacyClassEquiv_symm_apply_eq_iff
+    (O : {O : MulAction.orbitRel.Quotient (WithConv (H →ₐ[k] k)) (HopfIdeal k H) //
+        ∀ I ∈ O.orbit, IsParabolicOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) I})
+    (Q : HopfIdeal k H) :
+    ((hB.parabolicConjugacyClassEquiv hN).symm O).val = Q ↔ Q ≤ B ∧ Q ∈ O.val.orbit := by
+  constructor
+  · rintro rfl
+    exact ⟨((hB.parabolicConjugacyClassEquiv hN).symm O).property.right,
+      MulAction.orbitRel.Quotient.mem_orbit.mpr
+        ((hB.coe_parabolicConjugacyClassEquiv_apply hN _).symm.trans
+          (congrArg Subtype.val ((hB.parabolicConjugacyClassEquiv hN).apply_symm_apply O)))⟩
+  · rintro ⟨hQB, hQO⟩
+    have h : hB.parabolicConjugacyClassEquiv hN ⟨Q, O.property Q hQO, hQB⟩ = O :=
+      Subtype.ext ((hB.coe_parabolicConjugacyClassEquiv_apply hN _).trans
+        (MulAction.orbitRel.Quotient.mem_orbit.mp hQO))
+    rw [← h, Equiv.symm_apply_apply]
+
 /-- The standard representative of the conjugacy class of a parabolic subgroup `P` is a
 conjugate of `P` by a rational point. -/
 theorem IsBorelOverAlgClosed.exists_conjugate_eq_parabolicConjugacyClassEquiv_symm_apply
@@ -130,11 +166,11 @@ theorem IsBorelOverAlgClosed.exists_conjugate_eq_parabolicConjugacyClassEquiv_sy
     (hP : P ∈ O.val.orbit) :
     ∃ g : WithConv (H →ₐ[k] k),
       P.conjugate g = ((hB.parabolicConjugacyClassEquiv hN).symm O).val := by
-  have h := congrArg Subtype.val ((hB.parabolicConjugacyClassEquiv hN).apply_symm_apply O)
-  rw [coe_parabolicConjugacyClassEquiv_apply] at h
-  rw [← h, MulAction.orbitRel.Quotient.mem_orbit, Quotient.eq''] at hP
-  obtain ⟨g, hg⟩ := hP
-  exact ⟨g⁻¹, by rw [← show g • _ = P from hg, smul_eq_conjugate, conjugate_inv_conjugate]⟩
+  have hQ := ((hB.coe_parabolicConjugacyClassEquiv_symm_apply_eq_iff hN O _).mp rfl).right
+  rw [MulAction.orbitRel.Quotient.mem_orbit] at hP hQ
+  obtain ⟨g, hg⟩ := MulAction.mem_orbit_iff.mp
+    (MulAction.orbitRel_apply.mp (Quotient.exact' (hQ.trans hP.symm)))
+  exact ⟨g, by rw [← hg, smul_eq_conjugate]⟩
 
 end SelfNormalizing
 
