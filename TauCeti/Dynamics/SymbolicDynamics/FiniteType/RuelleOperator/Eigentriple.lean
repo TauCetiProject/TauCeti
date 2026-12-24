@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Dynamics.SymbolicDynamics.FiniteType.Primitive
 import TauCeti.LinearAlgebra.End.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
 
@@ -776,7 +777,10 @@ positive eigenfunction. -/
 theorem eigenvalue_eq_of_forall_pos (H : IsRuelleEigentriple φ r h ν) (hpos : ∀ x, 0 < f x)
     (hf : ruelleOperator A φ f = r' • f) : r' = r := by
   have := H.isProbabilityMeasure
-  refine mul_right_cancel₀ (f.continuous.integral_pos_of_forall_pos (μ := ν) hpos).ne' ?_
+  have hint : 0 < ∫ x, f x ∂ν := by
+    simpa using setIntegral_pos_of_ae_pos (s := univ) (by simp) (f.integrable ν).integrableOn
+      (.of_forall hpos)
+  refine mul_right_cancel₀ hint.ne' ?_
   rw [← H.integral_ruelleOperator, hf]
   simp only [smul_apply, smul_eq_mul, integral_const_mul]
 

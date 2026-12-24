@@ -222,14 +222,6 @@ theorem ruelleOperator_nonneg {f : C(sftOneSided A, ℝ)} (hf : 0 ≤ f) :
     0 ≤ ruelleOperator A φ f := by
   simpa using ruelleOperator_pow_nonneg φ 1 hf
 
-/-- If the first symbol of `x` has a predecessor, the Ruelle operator maps a strictly positive
-function to a function that is strictly positive at `x`. -/
-theorem ruelleOperator_apply_pos {x : sftOneSided A} (hx : ∃ i, A i (x.val 0))
-    {f : C(sftOneSided A, ℝ)} (hf : ∀ y, 0 < f y) : 0 < ruelleOperator A φ f x := by
-  obtain ⟨i, hi⟩ := hx
-  rw [ruelleOperator_apply_eq_sum_preimage]
-  exact Finset.sum_pos (fun y _ ↦ mul_pos (Real.exp_pos _) (hf y)) ⟨sftCons i x hi, by simp⟩
-
 /-- The functions `L^n 1` are nonnegative. -/
 theorem ruelleOperator_pow_one_apply_nonneg (n : ℕ) (x : sftOneSided A) :
     0 ≤ (ruelleOperator A φ ^ n) 1 x :=
@@ -272,6 +264,13 @@ theorem ruelleOperator_pow_apply_pos (n : ℕ) {x : sftOneSided A}
   exact (mul_pos (Real.exp_pos _) (hf y)).trans_le
     (exp_birkhoffSum_mul_le_ruelleOperator_pow_apply φ n (ContinuousMap.le_def.2
       fun z ↦ (hf z).le) hy)
+
+/-- If the first symbol of `x` has a predecessor, the Ruelle operator maps a strictly positive
+function to a function that is strictly positive at `x`. -/
+theorem ruelleOperator_apply_pos {x : sftOneSided A} (hx : ∃ i, A i (x.val 0))
+    {f : C(sftOneSided A, ℝ)} (hf : ∀ y, 0 < f y) : 0 < ruelleOperator A φ f x := by
+  obtain ⟨i, hi⟩ := hx
+  simpa using ruelleOperator_pow_apply_pos φ 1 ⟨sftCons i x hi, sftShift_sftCons i x hi⟩ hf
 
 /-- Pointwise, `|L^n f| ≤ ‖f‖ L^n 1`. -/
 theorem abs_ruelleOperator_pow_apply_le (n : ℕ) (x : sftOneSided A) :

@@ -28,9 +28,7 @@ product with an integrable function against any measure
 nonempty open sets, a continuous `u` with `∫ ⟪u, u⟫ dμ = 0` vanishes
 (`Continuous.eq_zero_of_integral_inner_self_eq_zero`), and a pointwise bound
 `u + v ≤ C (p + q)` between continuous real functions integrates to the same bound on integrals
-(`TauCeti.integral_add_integral_le_mul_of_forall_le`). A strictly positive continuous function has
-positive integral against every nonzero finite measure
-(`Continuous.integral_pos_of_forall_pos`). Integration against a finite
+(`TauCeti.integral_add_integral_le_mul_of_forall_le`). Integration against a finite
 measure is Lipschitz, hence continuous, in the integrand for the sup norm on `C(X, E)`
 (`MeasureTheory.Measure.lipschitzWith_integral_continuousMap`,
 `TauCeti.continuous_integral_continuousMap`). This is what lets an identity between integrals
@@ -97,14 +95,6 @@ theorem Continuous.eq_zero_of_integral_inner_self_eq_zero {𝕜 E : Type*} [RCLi
   by_contra hx
   exact ((hu.norm.pow 2).integral_pos_of_hasCompactSupport_nonneg_ne_zero (μ := μ) (x := x)
     (.of_compactSpace _) (fun _ ↦ sq_nonneg _) (by simpa using hx)).ne' h
-
-/-- On a compact space, a strictly positive continuous function has positive integral against every
-nonzero finite measure. -/
-theorem Continuous.integral_pos_of_forall_pos {μ : Measure X} [IsFiniteMeasure μ] [NeZero μ]
-    {f : X → ℝ} (hf : Continuous f) (hpos : ∀ x, 0 < f x) : 0 < ∫ x, f x ∂μ := by
-  rw [integral_pos_iff_support_of_nonneg (fun x ↦ (hpos x).le) hf.integrable_of_compactSpace,
-    Function.support_eq_univ fun x ↦ (hpos x).ne']
-  exact Measure.measure_univ_pos.2 (NeZero.ne μ)
 
 /-- On a compact space, a pointwise bound `u + v ≤ C (p + q)` between continuous real functions
 integrates to `∫ u + ∫ v ≤ C (∫ p + ∫ q)` against a finite measure. This is how pointwise bounds on

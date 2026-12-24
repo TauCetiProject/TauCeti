@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.Eigentriple
 import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
 import TauCeti.Algebra.Order.Archimedean.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Geometric
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
@@ -133,21 +134,6 @@ private theorem exists_half (H : IsRuelleEigentriple φ r h ν)
       _ ≤ 1 / 4 * M + 1 / 4 * M := by gcongr
       _ = M / 2 := by ring
 
-/-- Halving every `p` steps is decay at an exponential rate. -/
-private theorem exists_half_pow_le {p : ℕ} (hp : 0 < p) :
-    ∃ ρ : ℝ, 0 < ρ ∧ ρ < 1 ∧ ∀ j i : ℕ, i < p → (1 / 2 : ℝ) ^ j ≤ 2 * ρ ^ (i + p * j) := by
-  have hpow : ((1 / 2 : ℝ) ^ ((p : ℝ)⁻¹)) ^ p = 1 / 2 :=
-    Real.rpow_inv_natCast_pow (by norm_num) hp.ne'
-  have hρ₀ : 0 < (1 / 2 : ℝ) ^ ((p : ℝ)⁻¹) := by positivity
-  have hρ₁ : (1 / 2 : ℝ) ^ ((p : ℝ)⁻¹) < 1 :=
-    Real.rpow_lt_one (by norm_num) (by norm_num) (by positivity)
-  refine ⟨_, hρ₀, hρ₁, fun j i hi ↦ ?_⟩
-  set ρ := (1 / 2 : ℝ) ^ ((p : ℝ)⁻¹)
-  have h1 : 1 / 2 ≤ ρ ^ i := hpow.symm.le.trans (pow_le_pow_of_le_one hρ₀.le hρ₁.le hi.le)
-  rw [pow_add, pow_mul, hpow]
-  have h2 : 0 < (1 / 2 : ℝ) ^ j := by positivity
-  nlinarith
-
 /-- Exponential decay of `r^(-n) L^n f` for the functions `f` with `∫ f dν = 0`. -/
 private theorem exists_exponential_decay (H : IsRuelleEigentriple φ r h ν)
     (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (hθ₀ : 0 ≤ θ) (hθ₁ : θ < 1)
@@ -161,7 +147,8 @@ private theorem exists_exponential_decay (H : IsRuelleEigentriple φ r h ν)
             ((r ^ n)⁻¹ • (ruelleOperator A φ ^ n) f) y| ≤ C * ρ ^ n * M * θ ^ m := by
   obtain ⟨p, hp, hhalf⟩ := H.exists_half hA hθ₀ hθ₁ hφ
   obtain ⟨C, hC1, hC⟩ := H.exists_lasotaYorke hθ₀ hθ₁ hφ
-  obtain ⟨ρ, hρ₀, hρ₁, hρ⟩ := exists_half_pow_le hp
+  obtain ⟨ρ, hρ₀, hρ₁, hρ⟩ :=
+    Real.exists_pow_div_le_inv_mul_pow one_half_pos one_half_lt_one hp.ne'
   have : 0 < C := one_pos.trans_le hC1
   refine ⟨4 * C, ρ, by positivity, hρ₀, hρ₁, fun f M hf₀ hfM hf n ↦ ?_⟩
   have hM : 0 ≤ M := (norm_nonneg f).trans hfM
@@ -185,7 +172,8 @@ private theorem exists_exponential_decay (H : IsRuelleEigentriple φ r h ν)
   -- Write `n = i + p j` with `i < p`; the first `i` steps cost only a constant.
   obtain ⟨i, j, hi, rfl⟩ : ∃ i j, i < p ∧ n = i + p * j :=
     ⟨n % p, n / p, n.mod_lt hp, (n.mod_add_div p).symm⟩
-  have hj := hρ j i hi
+  have hj : (1 / 2 : ℝ) ^ j ≤ 2 * ρ ^ (i + p * j) := by
+    simpa [Nat.add_mul_div_left _ _ hp, Nat.div_eq_of_lt hi] using hρ (i + p * j)
   rw [hcomp]
   refine ⟨((hC (g j) i).1).trans ?_, fun m x y hxy ↦ ((hC (g j) i).2 _ (hg j).2 m x y hxy).trans ?_⟩
   · calc C * ‖g j‖ ≤ C * (2 * ρ ^ (i + p * j) * M) := by
