@@ -47,8 +47,13 @@ theorem genus_eq_one_iff_exists_addSubgroup_nonempty_diffeomorph {X : Type*} [To
   constructor
   · intro h
     obtain ⟨L, _, hL, ⟨e⟩⟩ := exists_zlattice_nonempty_diffeomorph_of_genus_eq_one h
-    exact ⟨L.toAddSubgroup, ‹DiscreteTopology L›, hL,
-      ⟨e.trans (L.orbitRelQuotientDiffeomorphQuotient _)⟩⟩
+    -- `L` and `L.toAddSubgroup` have the same elements by definition, hence the same subspace
+    -- topology.
+    have : DiscreteTopology L.toAddSubgroup := ‹DiscreteTopology L›
+    refine ⟨L.toAddSubgroup, ‹_›, ?_, ⟨e.trans (L.orbitRelQuotientDiffeomorphQuotient _)⟩⟩
+    -- `rw` cannot transport `hL`: the `DiscreteTopology` instance argument depends on the lattice.
+    convert hL using 1
+    exact Submodule.toAddSubgroup_toIntSubmodule L
   · rintro ⟨Λ, _, _, ⟨e⟩⟩
     -- Compare Euler characteristics through a copy of `X` in `Type`, the universe of `ℂ ⧸ Λ`.
     obtain ⟨X₀, _, _, _, _, _, _, hχ₀, ⟨φ⟩⟩ := exists_eulerChar_eq_nonempty_diffeomorph X

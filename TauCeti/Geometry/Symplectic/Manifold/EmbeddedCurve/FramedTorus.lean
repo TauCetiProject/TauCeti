@@ -129,6 +129,8 @@ theorem normalChernNumber_ofSmoothEmbedding_eq_zero_iff_exists_contMDiff_forall_
     (show finrank ℝ ℂ = finrank ℝ E - finrank ℝ ℂ by simp [hE])
     fun x ↦ SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
       (hf.isPseudoholomorphicAt x)
+  -- `Λ` and `Λ.toIntSubmodule` have the same elements by definition, hence the same subspace
+  -- topology.
   have : DiscreteTopology Λ.toIntSubmodule := ‹DiscreteTopology Λ›
   -- The lattice is spanned by a real basis of `ℂ`, which cuts the torus open along a square.
   obtain ⟨L, hL⟩ := Λ.toIntSubmodule.exists_periodPair_lattice_eq_of_isZLattice
@@ -165,10 +167,10 @@ theorem intersectionForm_ofSmoothEmbedding_self_eq_zero_iff_exists_contMDiff_for
   exact normalChernNumber_ofSmoothEmbedding_eq_zero_iff_exists_contMDiff_forall_ne_zero hE f hf
 
 /-- **Embedded square-zero tori are framed lattice tori.** An embedded pseudoholomorphic curve in a
-closed almost complex four-manifold has genus one and square zero, for some orientation of `X`,
-exactly when it is the image of a smooth pseudoholomorphic embedding `f` of a complex torus `ℂ ⧸ Λ`
-whose normal line, with the complex structure induced by `J`, has a smooth nowhere vanishing
-section. -/
+closed almost complex four-manifold has genus one and square zero, with respect to a given
+orientation `o` of `X`, exactly when it is the image of a smooth pseudoholomorphic embedding `f` of
+a complex torus `ℂ ⧸ Λ` whose normal line, with the complex structure induced by `J`, has a smooth
+nowhere vanishing section. -/
 theorem genus_eq_one_and_intersectionForm_self_eq_zero_iff_exists_contMDiff_forall_ne_zero
     (o : HomologicalOrientation X E 4) (hE : finrank ℝ E = 4) :
     (RiemannSurface.genus C.carrier = 1 ∧
@@ -202,10 +204,10 @@ end EmbeddedPseudoholomorphicCurve
 namespace IsEmbeddedPseudoholomorphicImage
 
 /-- **The images of framed lattice tori, by their classes.** A subset `S` of a closed almost complex
-four-manifold is an embedded pseudoholomorphic image with `[S] · [S] = 0`, for some orientation of
-`X`, and `⟨c₁(TX, J), [S]⟩ = 0` exactly when it is the image of a smooth pseudoholomorphic embedding
-of a complex torus `ℂ ⧸ Λ` whose normal line, with the complex structure induced by `J`, has a
-smooth nowhere vanishing section. -/
+four-manifold is an embedded pseudoholomorphic image with `[S] · [S] = 0`, with respect to a given
+orientation `o` of `X`, and `⟨c₁(TX, J), [S]⟩ = 0` exactly when it is the image of a smooth
+pseudoholomorphic embedding of a complex torus `ℂ ⧸ Λ` whose normal line, with the complex structure
+induced by `J`, has a smooth nowhere vanishing section. -/
 theorem and_intersectionForm_self_eq_zero_and_singularKronecker_firstChernClass_eq_zero_iff
     [CompactSpace X] (G' : Type) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
     [Fact (finrank ℝ E = 2 * finrank ℂ G')] (o : HomologicalOrientation X E 4)
