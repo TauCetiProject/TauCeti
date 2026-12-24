@@ -229,8 +229,9 @@ theorem quiverParameters_s {i j : I} (h : i ≠ j)
 
 /-- The quiver parameters are homogeneous for the constant symmetrizer one. -/
 @[simp]
-theorem isHomogeneous_quiverParameters : (quiverParameters arrow k).IsHomogeneous :=
-  isHomogeneous_quiverParametersOfCounts _ k
+theorem isHomogeneous_quiverParameters : (quiverParameters arrow k).IsHomogeneous := by
+  rw [quiverParameters_def]
+  exact isHomogeneous_quiverParametersOfCounts _ k
 
 /-- The quiver parameters induce the standard grading of the presented algebra. -/
 instance : Fact (quiverParameters arrow k).IsHomogeneous :=
@@ -301,7 +302,7 @@ theorem braidPolynomial_quiverParameters_of_ne {i j : I} (h : i ≠ j) :
 /-- Extending coefficients preserves the quiver parameters. -/
 @[simp]
 theorem map_quiverParameters {k' : Type*} [CommRing k'] (f : k →+* k') :
-    (quiverParameters arrow k).map f = quiverParameters arrow k' :=
-  map_quiverParametersOfCounts _ k f
+    (quiverParameters arrow k).map f = quiverParameters arrow k' := by
+  simp only [quiverParameters_def, map_quiverParametersOfCounts]
 
 end TauCeti.KLR
