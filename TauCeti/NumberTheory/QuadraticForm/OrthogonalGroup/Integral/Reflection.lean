@@ -106,11 +106,10 @@ theorem _root_.LinearMap.IsOrthoᵢ.norm_polar_le_of_mem_span (hb : (associated 
 theorem norm_apply_le_of_norm_polar_le (hp : p ≠ 2) {x : V}
     (hx : x ∈ Submodule.span (PadicInt.subring p) (Set.range b)) {r : ℝ} (hr : 0 ≤ r)
     (h : ∀ i, ‖polar Q x (b i)‖ ≤ r) : ‖Q x‖ ≤ r := by
-  have h2 : ‖(2 : ℚ_[p])‖ = 1 := PadicInt.isUnit_iff.mp (PadicInt.isUnit_two hp)
   have hle : ‖polar Q x x‖ ≤ r :=
     PadicInt.norm_apply_le_of_mem_span_subring (f := polarBilin Q x) hr
       (by simpa using h) hx
-  rwa [polar_self, two_nsmul, ← two_mul, norm_mul, h2, one_mul] at hle
+  rwa [polar_self, two_nsmul, ← two_mul, norm_mul, Padic.norm_two_eq_one hp, one_mul] at hle
 
 /-- Let `p` be odd and `b` an orthogonal family. If two vectors `b i` and `b j` have values of the
 same nonzero norm, then for every unit `u` some vector `v` of the `ℤ_[p]`-span of `b` has
@@ -157,13 +156,12 @@ one of them has the norm of `Q e`, because they add up to `4 Q e`. -/
 theorem norm_apply_sub_eq_or_norm_apply_add_eq (hp : p ≠ 2) {e f : V} (hef : Q f = Q e)
     (hsub : ‖Q (f - e)‖ ≤ ‖Q e‖) (hadd : ‖Q (f + e)‖ ≤ ‖Q e‖) :
     ‖Q (f - e)‖ = ‖Q e‖ ∨ ‖Q (f + e)‖ = ‖Q e‖ := by
-  have h2 : ‖(2 : ℚ_[p])‖ = 1 := PadicInt.isUnit_iff.mp (PadicInt.isUnit_two hp)
   have hsum : Q (f - e) + Q (f + e) = 2 * 2 * Q e := by
     rw [sub_eq_add_neg, QuadraticMap.map_add ⇑Q, QuadraticMap.map_neg, polar_neg_right,
       QuadraticMap.map_add ⇑Q, hef]
     ring
   have hle := Padic.nonarchimedean (Q (f - e)) (Q (f + e))
-  rw [hsum, norm_mul, norm_mul, h2, one_mul, one_mul] at hle
+  rw [hsum, norm_mul, norm_mul, Padic.norm_two_eq_one hp, one_mul, one_mul] at hle
   exact (le_max_iff.mp hle).imp hsub.antisymm hadd.antisymm
 
 variable {b : Basis ι ℚ_[p] V}
@@ -173,9 +171,8 @@ norm of the `i`-th coordinate, scaled by `‖Q (b i)‖`. -/
 theorem _root_.LinearMap.IsOrthoᵢ.norm_polar_basis_right (hb : (associated Q).IsOrthoᵢ b)
     (hp : p ≠ 2) (v : V) (i : ι) :
     ‖polar Q v (b i)‖ = ‖b.repr v i‖ * ‖Q (b i)‖ := by
-  have h2 : ‖(2 : ℚ_[p])‖ = 1 := PadicInt.isUnit_iff.mp (PadicInt.isUnit_two hp)
   rw [polar_comm, polar_basis_left Q b (fun i j hij ↦ associated_isOrtho.mp (hb hij)), norm_mul,
-    norm_mul, h2, one_mul, mul_comm]
+    norm_mul, Padic.norm_two_eq_one hp, one_mul, mul_comm]
 
 /-- Let `p` be odd, `b` an orthogonal basis and `v` a vector of its `ℤ_[p]`-span with `Q v ≠ 0` and
 `‖polar Q v (b i)‖ ≤ ‖Q v‖` for every `i`. Then some coordinate `k` of `v` is a unit with

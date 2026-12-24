@@ -33,6 +33,10 @@ it from `a`, and the tube lemma `generalized_tube_lemma` widens `K` to an open s
 
 A compactly supported function on a linear order without maximum vanishes eventually along
 `atTop` (`HasCompactSupport.eventuallyEq_zero_atTop`), since `atTop ≤ cocompact`.
+
+In a nonempty compact linear order whose closed rays are closed, every set, including the empty
+set, has a least upper bound (`TauCeti.exists_isLUB_of_compactSpace`), the least element of its
+closed set of upper bounds.
 -/
 
 public section
@@ -157,3 +161,18 @@ theorem HasCompactSupport.eventuallyEq_zero_atTop {α M : Type*} [TopologicalSpa
     (hf : HasCompactSupport f) : f =ᶠ[atTop] 0 :=
   (hasCompactSupport_iff_eventuallyEq.mp hf).filter_mono
     (atTop_le_cocompact.trans cocompact_le_coclosedCompact)
+
+namespace TauCeti
+
+/-- In a nonempty compact linear order whose closed rays are closed sets, every set has a least
+upper bound. In particular the empty set has one, the least element of the order. -/
+theorem exists_isLUB_of_compactSpace {α : Type*} [TopologicalSpace α] [LinearOrder α]
+    [ClosedIicTopology α] [ClosedIciTopology α] [CompactSpace α] [Nonempty α] {s : Set α} :
+    ∃ a, IsLUB s a := by
+  obtain ⟨t, ht⟩ := isCompact_univ.exists_isGreatest (univ_nonempty (α := α))
+  have hc : IsClosed (upperBounds s) := by
+    rw [show upperBounds s = ⋂ a ∈ s, Ici a by ext; simp [upperBounds]]
+    exact isClosed_biInter fun _ _ ↦ isClosed_Ici
+  exact hc.isCompact.exists_isLeast ⟨t, fun a _ ↦ ht.2 (mem_univ a)⟩
+
+end TauCeti

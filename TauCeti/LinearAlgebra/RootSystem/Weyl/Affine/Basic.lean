@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.AffineSpace.AffineEquiv
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
+import TauCeti.LinearAlgebra.RootSystem.Flip
 
 /-!
 # Affine reflections and the affine Weyl group
@@ -63,7 +64,8 @@ hyperplanes are moved by integer amounts.
 * `RootPairing.affineCoreflection_apply_eq_self_iff`: if `R` has no zero divisors and `2 ≠ 0` in
   `R`, the fixed points of `s_{αᵢ,c}` are the hyperplane `αᵢ = c`.
 * `RootPairing.affineCoreflection_mul_affineCoreflection`: two parallel affine reflections
-  compose to a translation by a multiple of the coroot.
+  compose to a translation by a multiple of the coroot;
+  `RootPairing.affineCoreflection_apply_affineCoreflection` is the statement at a point.
 * `RootPairing.root'_affineCoreflection`: how a root functional changes under an affine
   reflection; `RootPairing.root'_affineCoreflection_intCast` is its integer form for a
   crystallographic pairing and an integer shift.
@@ -124,6 +126,12 @@ lemma affineCoreflection_apply_eq_sub (i : ι) (c : R) (x : N) :
   rw [affineCoreflection_apply, coreflection_apply, sub_smul]
   abel
 
+/-- The affine reflections of the flipped pairing act on the weight space:
+`s_{αᵢ^∨,c}(u) = u - (αᵢ^∨(u) - c) αᵢ`. -/
+lemma flip_affineCoreflection_apply (i : ι) (c : R) (u : M) :
+    P.flip.affineCoreflection i c u = u - (P.coroot' i u - c) • P.root i := by
+  rw [P.flip.affineCoreflection_apply_eq_sub, flip_root', flip_coroot]
+
 @[simp]
 lemma linear_affineCoreflection (i : ι) (c : R) :
     (P.affineCoreflection i c).linear = P.coreflection i :=
@@ -172,6 +180,14 @@ lemma affineCoreflection_mul_affineCoreflection (i : ι) (c d : R) :
     coreflection_same, coreflection_apply_self, AffineEquiv.constVAdd_apply, vadd_eq_add, smul_neg,
     sub_smul]
   abel
+
+/-- Two parallel affine reflections, applied one after the other to a point `x`, translate it by a
+multiple of the coroot: `s_{αᵢ,c} (s_{αᵢ,d} x) = x + (c - d) αᵢ^∨`. This is
+`RootPairing.affineCoreflection_mul_affineCoreflection` at a point. -/
+lemma affineCoreflection_apply_affineCoreflection (i : ι) (c d : R) (x : N) :
+    P.affineCoreflection i c (P.affineCoreflection i d x) = x + (c - d) • P.coroot i := by
+  have h := DFunLike.congr_fun (P.affineCoreflection_mul_affineCoreflection i c d) x
+  rwa [AffineEquiv.coe_mul, comp_apply, AffineEquiv.constVAdd_apply, vadd_eq_add, add_comm] at h
 
 /-- The value of a root functional at the image of a point under an affine reflection:
 `αⱼ(s_{αᵢ,c}(x)) = (s_{αᵢ} αⱼ)(x) + ⟨αⱼ, αᵢ^∨⟩ c`. -/
@@ -244,6 +260,23 @@ theorem affineWeylGroup_induction {p : P.affineWeylGroup → Prop}
     (by rintro _ ⟨⟨i, k⟩, rfl⟩; exact mem i k)
     (by rintro _ ⟨⟨i, k⟩, rfl⟩; simpa only [inv_affineCoreflection] using mem i k)
     one (fun f g hf hg ↦ mul ⟨f, hf⟩ ⟨g, hg⟩) f.property
+
+/-- A homomorphism to a finite product of affine Weyl groups is surjective if its range contains the
+affine reflections of every factor. -/
+theorem surjective_of_mulSingle_affineCoreflection_mem_range {κ S G : Type*} [Finite κ]
+    [DecidableEq κ] [CommRing S] [Group G] {ι' M' N' : κ → Type*} [∀ k, AddCommGroup (M' k)]
+    [∀ k, Module S (M' k)] [∀ k, AddCommGroup (N' k)] [∀ k, Module S (N' k)]
+    {Q : ∀ k, RootPairing (ι' k) S (M' k) (N' k)} {f : G →* ∀ k, (Q k).affineWeylGroup}
+    (hf : ∀ k i (c : ℤ), Pi.mulSingle k ⟨(Q k).affineCoreflection i c,
+      (Q k).affineCoreflection_mem_affineWeylGroup i c⟩ ∈ f.range) :
+    Function.Surjective f := by
+  refine MonoidHom.range_eq_top.mp (eq_top_iff.mpr fun g _ ↦ ?_)
+  refine Subgroup.pi_mem_of_mulSingle_mem g fun k ↦ ?_
+  generalize g k = gk
+  induction gk using (Q k).affineWeylGroup_induction with
+  | mem i c => exact hf k i c
+  | one => simpa only [Pi.mulSingle_one] using one_mem _
+  | mul f g hf hg => simpa only [Pi.mulSingle_mul] using mul_mem hf hg
 
 /-- The translation by a coroot lies in the affine Weyl group: it is `s_{αᵢ,1} s_{αᵢ,0}`. -/
 lemma constVAdd_coroot_mem_affineWeylGroup (i : ι) :
