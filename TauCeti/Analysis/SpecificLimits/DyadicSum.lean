@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Data.Int.Interval
 import TauCeti.Topology.Algebra.InfiniteSum.Real
@@ -89,6 +90,8 @@ dyadic series.
 
 ## Main declarations
 
+* `TauCeti.tsum_dyadic_rpow_le_of_le_mul_rpow`: a power bound on `f (2^k)` gives a geometric
+  bound on its weighted dyadic sum in `ℝ≥0∞`, allowing an infinite constant.
 * `TauCeti.sum_min_zpow_mul_rpow_neg_le`: the uniform bound over any finite set of scales.
 * `TauCeti.exists_tsum_rpow_mul_one_add_rpow_neg_le`: for `0 < s < t`,
   `∑ⱼ (2^j)^s (1 + 2^j r)^(-t) ≤ C r^(-s)` for every `r > 0`.
@@ -511,6 +514,26 @@ theorem sum_ite_two_rpow_le {u : ℝ} (hu : 0 < u) (F : Finset ℤ) (k : ℤ) :
     omega
 
 open scoped ENNReal NNReal
+
+/-- A power bound on a sequence bounds its weighted dyadic sum by a geometric series.
+The constant may be infinite, and no convergence assumption is required. -/
+theorem tsum_dyadic_rpow_le_of_le_mul_rpow {f : ℕ → ℝ≥0∞} {C : ℝ≥0∞} {a c b : ℝ}
+    (hb : 0 ≤ b) (h : ∀ k : ℕ, f (2 ^ k) ≤ C * ((2 : ℝ≥0∞) ^ k) ^ c) :
+    (∑' k : ℕ, (((2 : ℝ≥0∞) ^ k) ^ a * f (2 ^ k)) ^ b) ≤
+      C ^ b * (1 - (2 : ℝ≥0∞) ^ ((a + c) * b))⁻¹ := by
+  calc
+    _ ≤ ∑' k : ℕ, C ^ b * ((2 : ℝ≥0∞) ^ ((a + c) * b)) ^ k := by
+      apply tsum_le_tsum
+      intro k
+      calc
+        _ ≤ (((2 : ℝ≥0∞) ^ k) ^ a * (C * ((2 : ℝ≥0∞) ^ k) ^ c)) ^ b := by
+          exact ENNReal.rpow_le_rpow (mul_le_mul' le_rfl (h k)) hb
+        _ = (C * ((2 : ℝ≥0∞) ^ k) ^ (a + c)) ^ b := by
+          rw [ENNReal.rpow_add _ _ (by positivity) (by finiteness)]
+          ac_rfl
+        _ = _ := by
+          rw [ENNReal.mul_rpow_of_nonneg _ _ hb, ← ENNReal.rpow_mul, ENNReal.pow_rpow_comm]
+    _ = _ := by rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
 
 /-- `m ↦ 2^{-r|m|}` is summable over `ℤ` for `r > 0`: it is the bilateral geometric series of ratio
 `2^{-r} < 1`. -/
