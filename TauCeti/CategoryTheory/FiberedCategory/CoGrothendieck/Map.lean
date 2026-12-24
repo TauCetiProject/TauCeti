@@ -18,17 +18,19 @@ Let `F : LocallyDiscrete 𝒮ᵒᵖ ⥤ᵖ Cat` be a pseudofunctor and `L` a cle
 
 This file shows that this round trip is compatible with strong transformations. A morphism of
 `∫ᶜ F` is strongly cartesian iff its fibre component is an isomorphism
-(`CoGrothendieck.isStronglyCartesian_iff_isIso_fiber`). In particular a morphism is an isomorphism
-iff its base and fibre components are (`CoGrothendieck.isIso_fiber`,
-`CoGrothendieck.isIso_of_isIso_base_of_isIso_fiber`), and the fibre inclusion `CoGrothendieck.ι` is
-faithful (`CoGrothendieck.faithful_ι`). A morphism of `∫ᶜ F` intertwines the images under `ι` of
-two fibre endomorphisms when its fibre component intertwines them
-(`CoGrothendieck.ι_map_comp_eq_comp_ι_map`). Hence, for `α : F ⟶ G`, Mathlib's
+(`CoGrothendieck.isStronglyCartesian_iff_isIso_fiber`). Hence, for `α : F ⟶ G`, Mathlib's
 functor `CoGrothendieck.map α` is a cartesian functor over `𝒮` (`CoGrothendieck.basedMap α`). On
 fibres it is `α` itself (`CoGrothendieck.toFiberCompFiberFunctorIso`), and the strong
 transformation it induces between the pseudofunctors of cleavages commutes with
 `toPseudofunctorStrongTrans` up to an invertible modification with identity components
 (`CoGrothendieck.toPseudofunctorStrongTransCompIso`).
+
+The file also records basic facts about morphisms of `∫ᶜ F`. A morphism is an isomorphism iff its
+base and fibre components are (`CoGrothendieck.isIso_fiber`,
+`CoGrothendieck.isIso_of_isIso_base_of_isIso_fiber`), and the fibre inclusion `CoGrothendieck.ι` is
+faithful (`CoGrothendieck.faithful_ι`). A morphism of `∫ᶜ F` intertwines the images under `ι` of
+two fibre endomorphisms when its fibre component intertwines them
+(`CoGrothendieck.ι_map_comp_eq_comp_ι_map`).
 
 ## References
 
@@ -139,12 +141,14 @@ lemma ι_map_comp_eq_comp_ι_map {a b : ∫ᶜ F} (φ : a ⟶ b) {h : a.fiber �
     (ι F a.base).map h ≫ φ = φ ≫ (ι F b.base).map h' := by
   ext
   · exact (Category.id_comp _).trans (Category.comp_id _).symm
-  -- `erw` is needed here and below: the composites in the goal use the composition of
-  -- `CoGrothendieck.category`, while Mathlib's `categoryStruct_comp_fiber` is stated for
-  -- `CoGrothendieck.categoryStruct`, and `rw` and `simp` do not see through this instance.
-  · erw [categoryStruct_comp_fiber, categoryStruct_comp_fiber]
-    -- Unfold the components of `ι`: `((ι F S).map g).base` is `𝟙 S` and `((ι F S).map g).fiber`
-    -- is `g` followed by the inverse of the unit comparison of `F`.
+  -- The composites go between `(ι F _).obj _` and `a`, `b`, which agree only up to unfolding `ι`,
+  -- so `categoryStruct_comp_fiber` only matches with its arguments given.
+  · rw [categoryStruct_comp_fiber ((ι F a.base).map h) φ,
+      categoryStruct_comp_fiber φ ((ι F b.base).map h')]
+    simp only [ι_map_fiber]
+    -- Mathlib's `ι_map_base` says `((ι F S).map g).base = 𝟙 S`, but it cannot be used here: this
+    -- base occurs in the types of the composites, so `rw [ι_map_base]` fails with a motive error
+    -- and `simp` and `dsimp` make no progress. `change` substitutes `𝟙` by definition instead.
     change ((h ≫ (F.mapId ⟨op a.base⟩).inv.toNatTrans.app a.fiber) ≫
         (F.map (𝟙 a.base).op.toLoc).toFunctor.map φ.fiber ≫
         (F.mapComp φ.base.op.toLoc (𝟙 a.base).op.toLoc).inv.toNatTrans.app b.fiber) =

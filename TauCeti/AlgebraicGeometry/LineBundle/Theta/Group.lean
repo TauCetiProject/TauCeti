@@ -18,12 +18,13 @@ public import TauCeti.CategoryTheory.FiberedCategory.CoGrothendieck.Aut
 Let `G` be a group scheme over `S` and `M` a sheaf of modules on `G`, for instance a line bundle.
 The *theta group* `G(M)` consists of the pairs `(x, ψ)` of an `S`-point `x` of `G` and an
 isomorphism `ψ : t_x^* M ≅ M`, where `t_x` is the translation by `x`, with the product
-`(x, ψ)(y, χ) = (yx, ψ ∘ t_x^* χ)` (`thetaGroupMk_mul`); for commutative `G` this is
+`(x, ψ)(y, χ) = (yx, ψ ∘ t_x^* χ)` (`thetaGroupMk_mul_thetaGroupMk`); for commutative `G` this is
 `(x + y, ψ ∘ t_x^* χ)` in additive notation. Its identity is `(1, t_1^* M ≅ M)`
 (`thetaGroupMk_one`) and the inverse of `(x, ψ)` is `(x⁻¹, χ)` with `χ` built from `t_{x⁻¹}^* ψ⁻¹`
-(`thetaGroupMk_inv`). The automorphisms `φ` of `M` embed as the pairs `(1, φ)`, and they act by
+(`inv_thetaGroupMk`). The automorphisms `φ` of `M` embed as the pairs `(1, φ)`, and they act by
 `(1, φ)(x, ψ) = (x, φ ∘ ψ)` and `(x, ψ)(1, φ) = (x, ψ ∘ t_x^* φ)`; for a line bundle these
-automorphisms are the scalars, and a unit `c` acts by `ψ ↦ c ψ`.
+automorphisms are the multiplications by the global units `Γ(G, 𝒪_G)ˣ`, and a unit `c` acts by
+`ψ ↦ c ψ`.
 
 Composing such pairs uses the isomorphisms `t_x^* t_y^* ≅ (t_y ∘ t_x)^*` of pullback functors. To
 inherit their coherence, the pair `(x, ψ)` is realized as the automorphism `(t_x, ψ⁻¹)` of the
@@ -82,8 +83,8 @@ over a field above, both conventions give the same commutator pairing on `K(L)(S
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.thetaGroupMk_mul`, `thetaGroupMk_one`, `thetaGroupMk_inv`: the group
-  law, identity and inverses on pairs.
+* `TauCeti.AlgebraicGeometry.thetaGroupMk_mul_thetaGroupMk`, `thetaGroupMk_one`,
+  `inv_thetaGroupMk`: the group law, identity and inverses on pairs.
 * `TauCeti.AlgebraicGeometry.thetaGroupAutInclusion_mul_thetaGroupMk` and
   `thetaGroupMk_mul_thetaGroupAutInclusion`: the action of the automorphisms of `M` on pairs.
 * `TauCeti.AlgebraicGeometry.thetaGroupPoint_eq_one_iff`: exactness in the middle, with
@@ -151,9 +152,9 @@ theorem mem_thetaGroupAut_iff
 variable (M) in
 /-- **The theta group** of a sheaf of modules `M` on a group scheme `G` over `S`: the pairs
 `(x, ψ)` of an `S`-point `x` of `G` and an isomorphism `ψ : t_x^* M ≅ M`, with the product
-`(x, ψ)(y, χ) = (yx, ψ ∘ t_x^* χ)` (`thetaGroupMk_mul`). It is realized as the opposite of the
-group `thetaGroupAut M` of automorphisms of `(G, M)` over translations, the pair `(x, ψ)`
-corresponding to the automorphism `(t_x, ψ⁻¹)`. -/
+`(x, ψ)(y, χ) = (yx, ψ ∘ t_x^* χ)` (`thetaGroupMk_mul_thetaGroupMk`). It is realized as the
+opposite of the group `thetaGroupAut M` of automorphisms of `(G, M)` over translations, the pair
+`(x, ψ)` corresponding to the automorphism `(t_x, ψ⁻¹)`. -/
 abbrev thetaGroup : Type u := (thetaGroupAut M)ᵐᵒᵖ
 
 /-- Pulling `M` back along the automorphism `translationAut G x` is pulling it back along the
@@ -270,7 +271,7 @@ private theorem thetaAutMk_mul (x y : 𝟙_ (Over S) ⟶ G)
   -- automorphisms of `(G, M)`.
   refine ((Subgroup.coe_mul _ _ _).trans (congrArg₂ (· * ·) (coe_thetaAutMk x φ)
     (coe_thetaAutMk y ψ))).trans ?_
-  refine ((CoGrothendieck.autMk_mul _ _ _ _).trans
+  refine ((CoGrothendieck.autMk_mul_autMk _ _ _ _).trans
     (CoGrothendieck.autMk_congr (map_mul (translationAut G) x y).symm _)).trans ?_
   refine Eq.trans (congrArg _ ?_) (coe_thetaAutMk _ _).symm
   have hC : (Cat.Hom.toNatIso (Descent.modulesPseudofunctor.mapComp
@@ -296,7 +297,7 @@ private theorem autOverFiber_eq_thetaAutMk_aux {X : Scheme.{u}} (M : X.Modules)
   ext1
   simp [Scheme.Modules.pullbackCongr]
 
-/-- The automorphism `(1, φ)` of `(G, M)` is `thetaAutMk 1 φ`, through `M ≅ 1^* M` and
+/-- The automorphism `(1, φ)` of `(G, M)` is `thetaAutMk 1 φ`, through `M ≅ 𝟙^* M` and
 `t_1 = 𝟙`. -/
 private theorem autOverFiber_eq_thetaAutMk (φ : Aut M) :
     CoGrothendieck.autOverFiber (F := Descent.modulesPseudofunctor.{u}) M _ φ =
@@ -374,7 +375,7 @@ theorem thetaGroupMk_congr {x y : 𝟙_ (Over S) ⟶ G} (h : x = y)
 /-- **The group law.** `(x, ψ)(y, χ) = (yx, ψ ∘ t_x^* χ)`, where `t_x^* t_y^* M` is identified
 with `t_{yx}^* M` through `t_{yx} = t_y ∘ t_x`. For commutative `G` this is the product
 `(x + y, ψ ∘ t_x^* χ)` in additive notation. -/
-theorem thetaGroupMk_mul (x y : 𝟙_ (Over S) ⟶ G)
+theorem thetaGroupMk_mul_thetaGroupMk (x y : 𝟙_ (Over S) ⟶ G)
     (ψ : (Scheme.Modules.pullback (leftTranslation x).hom.left).obj M ≅ M)
     (χ : (Scheme.Modules.pullback (leftTranslation y).hom.left).obj M ≅ M) :
     thetaGroupMk x ψ * thetaGroupMk y χ = thetaGroupMk (y * x)
@@ -390,9 +391,9 @@ theorem thetaGroupMk_mul (x y : 𝟙_ (Over S) ⟶ G)
 
 variable (M) in
 /-- The inclusion `φ ↦ (1, φ)` of the automorphisms of `M` into its theta group, where `φ` is read
-as an isomorphism `t_1^* M = M ≅ M` (`thetaGroupAutInclusion_eq_thetaGroupMk`). For a line bundle
-`L` the automorphisms are the multiplications by global units `c`, the scalars, and `c` acts on the
-theta group by `(x, ψ) ↦ (x, c ψ)` (`thetaGroupAutInclusion_mul_thetaGroupMk`). -/
+as an isomorphism `t_1^* M ≅ M` (`thetaGroupAutInclusion_eq_thetaGroupMk`). For a line bundle
+`L` the automorphisms are the multiplications by the global units `c` of `Γ(G, 𝒪_G)`, and `c` acts
+on the theta group by `(x, ψ) ↦ (x, c ψ)` (`thetaGroupAutInclusion_mul_thetaGroupMk`). -/
 noncomputable def thetaGroupAutInclusion : Aut M →* thetaGroup M :=
   -- The domain is named explicitly: the fibre category of `Descent.modulesPseudofunctor` is
   -- `G.left.Modules` only up to unfolding, and instance search does not see through it.
@@ -420,7 +421,7 @@ theorem thetaGroupAutInclusion_injective : Function.Injective (thetaGroupAutIncl
     (((unop_thetaGroupAutInclusion φ).symm.trans (congrArg MulOpposite.unop h)).trans
       (unop_thetaGroupAutInclusion φ')))
 
-/-- The element `(1, φ)` is `thetaGroupMk 1 ψ` for the composite `ψ : t_1^* M ≅ 1^* M ≅ M ≅ M` of
+/-- The element `(1, φ)` is `thetaGroupMk 1 ψ` for the composite `ψ : t_1^* M ≅ 𝟙^* M ≅ M ≅ M` of
 `t_1 = 𝟙` and `φ`. -/
 theorem thetaGroupAutInclusion_eq_thetaGroupMk (φ : Aut M) :
     thetaGroupAutInclusion M φ = thetaGroupMk 1
@@ -432,7 +433,7 @@ theorem thetaGroupAutInclusion_eq_thetaGroupMk (φ : Aut M) :
   ext1
   simp
 
-/-- **The identity element** of the theta group is the pair `(1, t_1^* M ≅ 1^* M ≅ M)`. -/
+/-- **The identity element** of the theta group is the pair `(1, t_1^* M ≅ 𝟙^* M ≅ M)`. -/
 theorem thetaGroupMk_one :
     thetaGroupMk 1
       (((Scheme.Modules.pullbackCongr
@@ -464,7 +465,7 @@ private theorem thetaGroupAutInclusion_mul_thetaGroupMk_aux {X : Scheme.{u}} {M 
 theorem thetaGroupAutInclusion_mul_thetaGroupMk (φ : Aut M) (x : 𝟙_ (Over S) ⟶ G)
     (ψ : (Scheme.Modules.pullback (leftTranslation x).hom.left).obj M ≅ M) :
     thetaGroupAutInclusion M φ * thetaGroupMk x ψ = thetaGroupMk x (ψ ≪≫ φ.asIso) := by
-  rw [thetaGroupAutInclusion_eq_thetaGroupMk, thetaGroupMk_mul,
+  rw [thetaGroupAutInclusion_eq_thetaGroupMk, thetaGroupMk_mul_thetaGroupMk,
     thetaGroupMk_congr (_root_.mul_one x), thetaGroupMk_inj]
   exact thetaGroupAutInclusion_mul_thetaGroupMk_aux _ _ (by rw [_root_.mul_one]) ψ φ.asIso
 
@@ -489,14 +490,14 @@ theorem thetaGroupMk_mul_thetaGroupAutInclusion (x : 𝟙_ (Over S) ⟶ G)
     thetaGroupMk x ψ * thetaGroupAutInclusion M φ =
       thetaGroupMk x
         ((Scheme.Modules.pullback (leftTranslation x).hom.left).mapIso φ.asIso ≪≫ ψ) := by
-  rw [thetaGroupAutInclusion_eq_thetaGroupMk, thetaGroupMk_mul,
+  rw [thetaGroupAutInclusion_eq_thetaGroupMk, thetaGroupMk_mul_thetaGroupMk,
     thetaGroupMk_congr (_root_.one_mul x), thetaGroupMk_inj]
   exact thetaGroupMk_mul_thetaGroupAutInclusion_aux _ _ (by rw [_root_.one_mul]) ψ φ.asIso
 
-/-- The comparison of isomorphisms behind `thetaGroupMk_inv`: the cancellation of
+/-- The comparison of isomorphisms behind `inv_thetaGroupMk`: the cancellation of
 `t_{x⁻¹}^* ψ` against its inverse, for arbitrary descriptions `c` of `a ≫ b` and `e` of the
 identity of `X`. -/
-private theorem thetaGroupMk_inv_aux {X : Scheme.{u}} {M : X.Modules}
+private theorem inv_thetaGroupMk_aux {X : Scheme.{u}} {M : X.Modules}
     {a b c e : X ⟶ X} (hc : a ≫ b = c) (hd : a ≫ b = 𝟙 X) (he : 𝟙 X = e) (hce : e = c)
     (ψ : (Scheme.Modules.pullback b).obj M ≅ M) :
     eqToIso (by rw [hce]) ≪≫ ((Scheme.Modules.pullbackCongr hc).app M).symm ≪≫
@@ -511,16 +512,16 @@ private theorem thetaGroupMk_inv_aux {X : Scheme.{u}} {M : X.Modules}
 /-- **Inverses.** `(x, ψ)⁻¹ = (x⁻¹, χ)`, where `χ : t_{x⁻¹}^* M ≅ M` is the inverse of
 `t_{x⁻¹}^* ψ : t_{x⁻¹}^* t_x^* M ≅ t_{x⁻¹}^* M` followed by the identification
 `t_{x⁻¹}^* t_x^* M ≅ M` of `Scheme.Modules.pullbackCompIsoId` for `t_x ∘ t_{x⁻¹} = 𝟙`. -/
-theorem thetaGroupMk_inv (x : 𝟙_ (Over S) ⟶ G)
+theorem inv_thetaGroupMk (x : 𝟙_ (Over S) ⟶ G)
     (ψ : (Scheme.Modules.pullback (leftTranslation x).hom.left).obj M ≅ M) :
     (thetaGroupMk x ψ)⁻¹ = thetaGroupMk x⁻¹
       (((Scheme.Modules.pullback (leftTranslation x⁻¹).hom.left).mapIso ψ).symm ≪≫
         (Scheme.Modules.pullbackCompIsoId
           (by rw [← leftTranslation_inv]; exact Over.inv_left_hom_left _)).app M) := by
   refine inv_eq_of_mul_eq_one_left ?_
-  rw [thetaGroupMk_mul, ← thetaGroupMk_one, thetaGroupMk_congr (_root_.mul_inv_cancel x),
-    thetaGroupMk_inj]
-  exact thetaGroupMk_inv_aux _ _ _ (by rw [_root_.mul_inv_cancel]) ψ
+  rw [thetaGroupMk_mul_thetaGroupMk, ← thetaGroupMk_one,
+    thetaGroupMk_congr (_root_.mul_inv_cancel x), thetaGroupMk_inj]
+  exact inv_thetaGroupMk_aux _ _ _ (by rw [_root_.mul_inv_cancel]) ψ
 
 /-- **Automorphisms of a line bundle are central.** If every global function on `G` is pulled back
 from `S`, the automorphisms of a line bundle `L` on `G`, which are the multiplications by global
@@ -592,7 +593,8 @@ theorem thetaGroupPoint_eq_one_iff {a : thetaGroup M} :
       ∃ φ : Aut M,
         CoGrothendieck.autOverFiber (F := Descent.modulesPseudofunctor.{u}) M _ φ = a.unop :=
     MonoidHom.mem_ker.symm.trans ((SetLike.ext_iff.1 (CoGrothendieck.ker_autOverProj
-      (F := Descent.modulesPseudofunctor.{u}) M translationAut_injective) a.unop).trans Iff.rfl)
+      (F := Descent.modulesPseudofunctor.{u}) M translationAut_injective) a.unop).trans
+        (MonoidHom.mem_range (G := Aut M)))
   -- Reindex the witness by inversion: `(1, φ)` is the image of `φ⁻¹` under `autOverFiber`.
   refine (h.trans ((Equiv.inv (Aut M)).exists_congr' fun φ ↦ ?_)).trans MonoidHom.mem_range.symm
   rw [Equiv.inv_symm, Equiv.inv_apply]

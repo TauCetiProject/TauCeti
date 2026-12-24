@@ -99,7 +99,7 @@ theorem comp_mapAut (G : C ⥤ D) (H : D ⥤ E) (y : C) (b : Aut y) :
 
 /-- A faithful functor is injective on the automorphisms of an object. -/
 theorem mapAut_injective (F : C ⥤ D) [F.Faithful] (X : C) : Function.Injective (F.mapAut X) :=
-  fun _ _ h ↦ Aut.ext (Iso.ext (F.map_injective congr(($h).asIso.hom)))
+  fun _ _ h ↦ Aut.ext (F.mapIso_injective congr(($h).asIso))
 
 /-- The induced monoid homomorphism on `End X` is the functor's action on `X ⟶ X`, read through
 the bijection `End.homEquiv` on both sides. -/

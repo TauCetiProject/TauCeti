@@ -43,7 +43,7 @@ the automorphisms of the line bundle.
 
 * `CategoryTheory.Pseudofunctor.CoGrothendieck.autMk`: the automorphism of `(S, x)` given by an
   automorphism `g` of `S` and an isomorphism `x ≅ g^* x`; by `eq_autMk` every automorphism of
-  `(S, x)` has this form, `autMk_inj` says it determines the isomorphism, `autMk_mul`
+  `(S, x)` has this form, `autMk_inj` says it determines the isomorphism, `autMk_mul_autMk`
   computes products and `mapAut_ι_eq_autMk` describes the automorphisms of `x`.
 * `CategoryTheory.Pseudofunctor.CoGrothendieck.ker_mapAut_forget`: the kernel of
   `Aut (S, x) → Aut S` is the image of `Aut x`, which embeds since `ι F S` is faithful
@@ -127,7 +127,7 @@ lemma autMk_congr {g g' : Aut S} (h : g = g')
 
 /-- **The group law.** The product of `(g, ψ)` and `(h, ψ')` is `(gh, (h^* ψ) ∘ ψ')`, followed by
 the composition isomorphism `h^* g^* ≅ (gh)^*` of `F`. -/
-lemma autMk_mul (g h : Aut S) (ψ : x ≅ (F.map g.asIso.hom.op.toLoc).toFunctor.obj x)
+lemma autMk_mul_autMk (g h : Aut S) (ψ : x ≅ (F.map g.asIso.hom.op.toLoc).toFunctor.obj x)
     (ψ' : x ≅ (F.map h.asIso.hom.op.toLoc).toFunctor.obj x) :
     autMk g ψ * autMk h ψ' = autMk (g * h) (ψ' ≪≫
       (F.map h.asIso.hom.op.toLoc).toFunctor.mapIso ψ ≪≫
