@@ -128,7 +128,7 @@ instance preservesFilteredColimits_generalLinearGroupFunctor
     intro F
     constructor
     intro c hc
-    exact ⟨GrpCat.isColimitMapCoconeOfJointlySurjective c _
+    exact ⟨c.isColimitMapCoconeGrpCatOfJointlySurjective _
       (generalLinearGroupFunctorObjIso ι) (fun f ↦ Units.map f.hom.mapMatrix.toMonoidHom)
       (generalLinearGroupFunctor_map_objIso_hom ι) hc.exists_generalLinearGroup_lift
       fun _ _ _ h ↦ hc.exists_generalLinearGroup_map_eq h⟩

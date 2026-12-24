@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FilteredColimits
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.Functor
+import Mathlib.CategoryTheory.Limits.ConcreteCategory.Filtered
 
 /-!
 # `GL_∞`, `E_∞` and `K₁` commute with filtered colimits of rings
@@ -130,19 +131,21 @@ namespace TauCeti
 instance preservesFilteredColimits_stableGeneralLinearGroupFunctor :
     PreservesFilteredColimits stableGeneralLinearGroupFunctor.{u} where
   preserves_filtered_colimits _ _ _ := ⟨fun {_} ↦ ⟨fun {c} hc ↦
-    ⟨GrpCat.isColimitMapCoconeOfJointlySurjective c _
-      stableGeneralLinearGroupFunctorObjIso (fun f ↦ StableGeneralLinearGroup.map f.hom)
-      stableGeneralLinearGroupFunctor_map_objIso_hom hc.exists_stableGeneralLinearGroup_lift
+    ⟨c.isColimitMapCoconeGrpCatOfJointlySurjective _
+      RingCat.stableGeneralLinearGroupFunctorObjIso (fun f ↦ StableGeneralLinearGroup.map f.hom)
+      RingCat.Hom.stableGeneralLinearGroupFunctor_map_objIso_hom
+      hc.exists_stableGeneralLinearGroup_lift
       fun _ _ _ h ↦ hc.exists_stableGeneralLinearGroup_map_eq h⟩⟩⟩
 
 /-- **The stable elementary subgroup commutes with filtered colimits of rings.** -/
 instance preservesFilteredColimits_stableElementarySubgroupFunctor :
     PreservesFilteredColimits stableElementarySubgroupFunctor.{u} where
   preserves_filtered_colimits _ _ _ := ⟨fun {_} ↦ ⟨fun {c} hc ↦
-    ⟨GrpCat.isColimitMapCoconeOfJointlySurjective c _
-      stableElementarySubgroupFunctorObjIso
+    ⟨c.isColimitMapCoconeGrpCatOfJointlySurjective _
+      RingCat.stableElementarySubgroupFunctorObjIso
       (fun f ↦ StableGeneralLinearGroup.elementarySubgroupMap f.hom)
-      stableElementarySubgroupFunctor_map_objIso_hom hc.exists_stableElementarySubgroup_lift
+      RingCat.Hom.stableElementarySubgroupFunctor_map_objIso_hom
+      hc.exists_stableElementarySubgroup_lift
       fun _ _ _ h ↦ hc.exists_stableElementarySubgroup_map_eq h⟩⟩⟩
 
 /-- **Algebraic `K₁` commutes with filtered colimits of rings.** -/
@@ -169,13 +172,14 @@ theorem exists_algebraicK1_map_eq (hc : IsColimit c) {i : J} {x y : AlgebraicK1 
     preservesFilteredColimitsOfSize_shrink _
   let : PreservesFilteredColimitsOfSize.{v, v} (forget CommGrpCat.{max v u}) :=
     preservesFilteredColimitsOfSize_shrink _
-  have hK := isColimitOfPreserves (forget CommGrpCat) (isColimitOfPreserves algebraicK1Functor hc)
-  have h' := congrArg (algebraicK1FunctorObjIso c.pt).inv h
-  rw [← algebraicK1Functor_map_objIso_inv, ← algebraicK1Functor_map_objIso_inv] at h'
-  obtain ⟨j, f, hf⟩ := (Types.FilteredColimit.isColimit_eq_iff' hK _ _).1 h'
-  replace hf : algebraicK1Functor.map (F.map f) ((algebraicK1FunctorObjIso (F.obj i)).inv x) =
-      algebraicK1Functor.map (F.map f) ((algebraicK1FunctorObjIso (F.obj i)).inv y) := hf
-  rw [algebraicK1Functor_map_objIso_inv, algebraicK1Functor_map_objIso_inv] at hf
-  exact ⟨j, f, (algebraicK1FunctorObjIso (F.obj j)).commGroupIsoToMulEquiv.symm.injective hf⟩
+  have hK := isColimitOfPreserves algebraicK1Functor hc
+  have h' := congrArg (RingCat.algebraicK1FunctorObjIso c.pt).inv h
+  rw [← RingCat.Hom.algebraicK1Functor_map_objIso_inv,
+    ← RingCat.Hom.algebraicK1Functor_map_objIso_inv] at h'
+  obtain ⟨j, f, hf⟩ := (hK.eq_iff' _ _).1 h'
+  rw [Functor.comp_map, RingCat.Hom.algebraicK1Functor_map_objIso_inv,
+    RingCat.Hom.algebraicK1Functor_map_objIso_inv] at hf
+  exact ⟨j, f,
+    (RingCat.algebraicK1FunctorObjIso (F.obj j)).commGroupIsoToMulEquiv.symm.injective hf⟩
 
 end CategoryTheory.Limits.IsColimit

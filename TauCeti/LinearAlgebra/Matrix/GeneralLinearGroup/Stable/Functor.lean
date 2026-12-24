@@ -54,26 +54,32 @@ def stableGeneralLinearGroupFunctor : RingCat.{u} ⥤ GrpCat.{u} where
   map_comp f g := by ext : 1; exact StableGeneralLinearGroup.map_comp f.hom g.hom
 
 /-- The value of the stable general linear group functor at `R` is `GL_∞(R)`. -/
-def stableGeneralLinearGroupFunctorObjIso (R : RingCat.{u}) :
+def _root_.RingCat.stableGeneralLinearGroupFunctorObjIso (R : RingCat.{u}) :
     stableGeneralLinearGroupFunctor.obj R ≅ GrpCat.of (StableGeneralLinearGroup R) :=
   Iso.refl _
 
 /-- Under the canonical object identifications, the functor acts by
 `TauCeti.StableGeneralLinearGroup.map`. -/
 @[simp]
-theorem stableGeneralLinearGroupFunctor_map_objIso_hom {R S : RingCat.{u}} (f : R ⟶ S)
+theorem _root_.RingCat.Hom.stableGeneralLinearGroupFunctor_map_objIso_hom
+    {R S : RingCat.{u}} (f : R ⟶ S)
     (x : stableGeneralLinearGroupFunctor.obj R) :
-    (stableGeneralLinearGroupFunctorObjIso S).hom (stableGeneralLinearGroupFunctor.map f x) =
-      StableGeneralLinearGroup.map f.hom ((stableGeneralLinearGroupFunctorObjIso R).hom x) :=
+    (RingCat.stableGeneralLinearGroupFunctorObjIso S).hom
+        (stableGeneralLinearGroupFunctor.map f x) =
+      StableGeneralLinearGroup.map f.hom
+        ((RingCat.stableGeneralLinearGroupFunctorObjIso R).hom x) :=
   (rfl)
 
 /-- Mapping an element of `GL_∞(R)` through the canonical object identifications agrees with
 `TauCeti.StableGeneralLinearGroup.map`. -/
 @[simp]
-theorem stableGeneralLinearGroupFunctor_map_objIso_inv {R S : RingCat.{u}} (f : R ⟶ S)
+theorem _root_.RingCat.Hom.stableGeneralLinearGroupFunctor_map_objIso_inv
+    {R S : RingCat.{u}} (f : R ⟶ S)
     (x : StableGeneralLinearGroup R) :
-    stableGeneralLinearGroupFunctor.map f ((stableGeneralLinearGroupFunctorObjIso R).inv x) =
-      (stableGeneralLinearGroupFunctorObjIso S).inv (StableGeneralLinearGroup.map f.hom x) :=
+    stableGeneralLinearGroupFunctor.map f
+        ((RingCat.stableGeneralLinearGroupFunctorObjIso R).inv x) =
+      (RingCat.stableGeneralLinearGroupFunctorObjIso S).inv
+        (StableGeneralLinearGroup.map f.hom x) :=
   (rfl)
 
 /-! ## The stable elementary subgroup -/
@@ -88,7 +94,7 @@ def stableElementarySubgroupFunctor : RingCat.{u} ⥤ GrpCat.{u} where
     ext : 1; exact StableGeneralLinearGroup.elementarySubgroupMap_comp f.hom g.hom
 
 /-- The value of the stable elementary subgroup functor at `R` is `E_∞(R)`. -/
-def stableElementarySubgroupFunctorObjIso (R : RingCat.{u}) :
+def _root_.RingCat.stableElementarySubgroupFunctorObjIso (R : RingCat.{u}) :
     stableElementarySubgroupFunctor.obj R ≅
       GrpCat.of (StableGeneralLinearGroup.elementarySubgroup R) :=
   Iso.refl _
@@ -96,20 +102,24 @@ def stableElementarySubgroupFunctorObjIso (R : RingCat.{u}) :
 /-- Under the canonical object identifications, the functor acts by
 `TauCeti.StableGeneralLinearGroup.elementarySubgroupMap`. -/
 @[simp]
-theorem stableElementarySubgroupFunctor_map_objIso_hom {R S : RingCat.{u}} (f : R ⟶ S)
+theorem _root_.RingCat.Hom.stableElementarySubgroupFunctor_map_objIso_hom
+    {R S : RingCat.{u}} (f : R ⟶ S)
     (x : stableElementarySubgroupFunctor.obj R) :
-    (stableElementarySubgroupFunctorObjIso S).hom (stableElementarySubgroupFunctor.map f x) =
+    (RingCat.stableElementarySubgroupFunctorObjIso S).hom
+        (stableElementarySubgroupFunctor.map f x) =
       StableGeneralLinearGroup.elementarySubgroupMap f.hom
-        ((stableElementarySubgroupFunctorObjIso R).hom x) :=
+        ((RingCat.stableElementarySubgroupFunctorObjIso R).hom x) :=
   (rfl)
 
 /-- Mapping an element of `E_∞(R)` through the canonical object identifications agrees with
 `TauCeti.StableGeneralLinearGroup.elementarySubgroupMap`. -/
 @[simp]
-theorem stableElementarySubgroupFunctor_map_objIso_inv {R S : RingCat.{u}} (f : R ⟶ S)
+theorem _root_.RingCat.Hom.stableElementarySubgroupFunctor_map_objIso_inv
+    {R S : RingCat.{u}} (f : R ⟶ S)
     (x : StableGeneralLinearGroup.elementarySubgroup R) :
-    stableElementarySubgroupFunctor.map f ((stableElementarySubgroupFunctorObjIso R).inv x) =
-      (stableElementarySubgroupFunctorObjIso S).inv
+    stableElementarySubgroupFunctor.map f
+        ((RingCat.stableElementarySubgroupFunctorObjIso R).inv x) =
+      (RingCat.stableElementarySubgroupFunctorObjIso S).inv
         (StableGeneralLinearGroup.elementarySubgroupMap f.hom x) :=
   (rfl)
 
@@ -124,24 +134,25 @@ def algebraicK1Functor : RingCat.{u} ⥤ CommGrpCat.{u} where
   map_comp f g := by ext : 1; exact AlgebraicK1.map_comp f.hom g.hom
 
 /-- The value of the algebraic `K₁` functor at `R` is `K₁(R)`. -/
-def algebraicK1FunctorObjIso (R : RingCat.{u}) :
+def _root_.RingCat.algebraicK1FunctorObjIso (R : RingCat.{u}) :
     algebraicK1Functor.obj R ≅ CommGrpCat.of (AlgebraicK1 R) :=
   Iso.refl _
 
 /-- Under the canonical object identifications, the functor acts by `TauCeti.AlgebraicK1.map`. -/
 @[simp]
-theorem algebraicK1Functor_map_objIso_hom {R S : RingCat.{u}} (f : R ⟶ S)
+theorem _root_.RingCat.Hom.algebraicK1Functor_map_objIso_hom {R S : RingCat.{u}} (f : R ⟶ S)
     (x : algebraicK1Functor.obj R) :
-    (algebraicK1FunctorObjIso S).hom (algebraicK1Functor.map f x) =
-      AlgebraicK1.map f.hom ((algebraicK1FunctorObjIso R).hom x) :=
+    (RingCat.algebraicK1FunctorObjIso S).hom (algebraicK1Functor.map f x) =
+      AlgebraicK1.map f.hom ((RingCat.algebraicK1FunctorObjIso R).hom x) :=
   (rfl)
 
 /-- Mapping a class in `K₁(R)` through the canonical object identifications agrees with
 `TauCeti.AlgebraicK1.map`. -/
 @[simp]
-theorem algebraicK1Functor_map_objIso_inv {R S : RingCat.{u}} (f : R ⟶ S) (x : AlgebraicK1 R) :
-    algebraicK1Functor.map f ((algebraicK1FunctorObjIso R).inv x) =
-      (algebraicK1FunctorObjIso S).inv (AlgebraicK1.map f.hom x) :=
+theorem _root_.RingCat.Hom.algebraicK1Functor_map_objIso_inv
+    {R S : RingCat.{u}} (f : R ⟶ S) (x : AlgebraicK1 R) :
+    algebraicK1Functor.map f ((RingCat.algebraicK1FunctorObjIso R).inv x) =
+      (RingCat.algebraicK1FunctorObjIso S).inv (AlgebraicK1.map f.hom x) :=
   (rfl)
 
 /-- Algebraic `K₁` is the abelianization of the stable general linear group, naturally in the
@@ -156,12 +167,12 @@ def stableGeneralLinearGroupFunctorCompAbelianizeIso :
 /-- The natural isomorphism from the abelianization of `GL_∞` to `K₁` sends the class of
 `x : GL_∞(R)` to its class in `K₁(R)`. -/
 @[simp]
-theorem stableGeneralLinearGroupFunctorCompAbelianizeIso_hom_app_of (R : RingCat.{u})
+theorem _root_.RingCat.stableGeneralLinearGroupFunctorCompAbelianizeIso_hom_app_of (R : RingCat.{u})
     (x : stableGeneralLinearGroupFunctor.obj R) :
-    dsimp% (algebraicK1FunctorObjIso R).hom
+    dsimp% (RingCat.algebraicK1FunctorObjIso R).hom
         (stableGeneralLinearGroupFunctorCompAbelianizeIso.hom.app R
           (Group.Abelianization.of x : Group.Abelianization _)) =
-      Group.Abelianization.of ((stableGeneralLinearGroupFunctorObjIso R).hom x) :=
+      Group.Abelianization.of ((RingCat.stableGeneralLinearGroupFunctorObjIso R).hom x) :=
   (rfl)
 
 end TauCeti

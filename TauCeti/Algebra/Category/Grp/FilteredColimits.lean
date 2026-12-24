@@ -22,9 +22,11 @@ is enough to compare two elements of the same stage.
 * `TauCeti.AddCommGrpCat.isColimitOfJointlySurjective`: the criterion for additive groups.
 * `TauCeti.CommGrpCat.isColimitOfJointlySurjective`: the multiplicative criterion, transported
   through `commGroupAddCommGroupEquivalence`.
-* `TauCeti.GrpCat.isColimitOfJointlySurjective`: the criterion for filtered diagrams of groups.
-* `TauCeti.GrpCat.isColimitMapCoconeOfJointlySurjective`: the same criterion for the image of a
-  cocone under a functor to groups whose values are identified with concrete groups.
+* `CategoryTheory.Limits.Cocone.isColimitGrpCatOfJointlySurjective`: the criterion for filtered
+  diagrams of groups.
+* `CategoryTheory.Limits.Cocone.isColimitMapCoconeGrpCatOfJointlySurjective`: the same criterion
+  for the image of a cocone under a functor to groups whose values are identified with concrete
+  groups.
 
 ## Implementation notes
 
@@ -128,45 +130,49 @@ noncomputable def isColimitOfJointlySurjective {J : Type u} [Category.{w} J]
 
 end CommGrpCat
 
-namespace GrpCat
+end TauCeti
+
+namespace CategoryTheory.Limits.Cocone
+
+universe u v w
 
 /-- A cocone on a filtered diagram of groups is colimiting as soon as its legs are jointly
 surjective and any two elements of a stage with the same image in the apex already have the same
 image at a later stage. -/
-noncomputable def isColimitOfJointlySurjective {J : Type v} [Category.{w} J]
-    [IsFilteredOrEmpty J] {F : J ⥤ _root_.GrpCat.{u}} (c : Cocone F)
+noncomputable def isColimitGrpCatOfJointlySurjective {J : Type v} [Category.{w} J]
+    [IsFilteredOrEmpty J] {F : J ⥤ GrpCat.{u}} (c : Cocone F)
     (hsurj : ∀ x : c.pt, ∃ (j : J) (y : F.obj j), c.ι.app j y = x)
     (hinj : ∀ (i : J) (x y : F.obj i), c.ι.app i x = c.ι.app i y →
       ∃ (j : J) (f : i ⟶ j), F.map f x = F.map f y) :
     IsColimit c := by
-  let Φ := forget _root_.GrpCat.{u}
+  let Φ := CategoryTheory.forget GrpCat.{u}
   let hc : IsColimit (Φ.mapCocone c) := Types.FilteredColimit.isColimitOf' _ _
     (fun x ↦ by obtain ⟨j, y, hy⟩ := hsurj x; exact ⟨j, y, hy.symm⟩) hinj
   have hfac (s : Cocone F) (j : J) (y : F.obj j) :
       hc.desc (Φ.mapCocone s) (c.ι.app j y) = s.ι.app j y :=
     ConcreteCategory.congr_hom (hc.fac (Φ.mapCocone s) j) y
   refine IsColimit.ofFaithful Φ hc
-    (fun s ↦ _root_.GrpCat.ofHom (MonoidHom.mk' (hc.desc (Φ.mapCocone s)) fun x y ↦ ?_))
+    (fun s ↦ GrpCat.ofHom (MonoidHom.mk' (hc.desc (Φ.mapCocone s)) fun x y ↦ ?_))
     fun s ↦ rfl
   obtain ⟨i, xi, rfl⟩ := hsurj x
   obtain ⟨j, yj, rfl⟩ := hsurj y
   rw [← c.w (IsFiltered.leftToMax i j), ← c.w (IsFiltered.rightToMax i j)]
-  simp only [_root_.GrpCat.comp_apply]
+  simp only [GrpCat.comp_apply]
   rw [← map_mul, hfac, map_mul, hfac, hfac]
 
 /-- The image of a cocone under a functor `G` to groups is colimiting when the values of `G` are
 identified with groups `H X` and its maps with functions `φ f`, and the legs `φ (c.ι.app j)` are
 jointly surjective and detect equality at a later stage of the filtered diagram. -/
-noncomputable def isColimitMapCoconeOfJointlySurjective {J : Type v} [Category.{w} J]
+noncomputable def isColimitMapCoconeGrpCatOfJointlySurjective {J : Type v} [Category.{w} J]
     [IsFilteredOrEmpty J] {C : Type*} [Category* C] {F : J ⥤ C} (c : Cocone F)
-    (G : C ⥤ _root_.GrpCat.{u}) {H : C → Type u} [∀ X, Group (H X)]
-    (e : ∀ X, G.obj X ≅ _root_.GrpCat.of (H X)) (φ : ∀ {X Y : C}, (X ⟶ Y) → H X → H Y)
+    (G : C ⥤ GrpCat.{u}) {H : C → Type u} [∀ X, Group (H X)]
+    (e : ∀ X, G.obj X ≅ GrpCat.of (H X)) (φ : ∀ {X Y : C}, (X ⟶ Y) → H X → H Y)
     (he : ∀ {X Y : C} (f : X ⟶ Y) (x : G.obj X), (e Y).hom (G.map f x) = φ f ((e X).hom x))
     (hsurj : ∀ x : H c.pt, ∃ (j : J) (y : H (F.obj j)), φ (c.ι.app j) y = x)
     (hinj : ∀ (i : J) (x y : H (F.obj i)), φ (c.ι.app i) x = φ (c.ι.app i) y →
       ∃ (j : J) (f : i ⟶ j), φ (F.map f) x = φ (F.map f) y) :
     IsColimit (G.mapCocone c) := by
-  refine isColimitOfJointlySurjective _ (fun x ↦ ?_) fun i x y h ↦ ?_
+  refine (G.mapCocone c).isColimitGrpCatOfJointlySurjective (fun x ↦ ?_) fun i x y h ↦ ?_
   · obtain ⟨i, y, hy⟩ := hsurj ((e c.pt).hom x)
     refine ⟨i, (e (F.obj i)).inv y, (e c.pt).groupIsoToMulEquiv.injective ?_⟩
     exact (he _ _).trans ((congrArg _ (Iso.inv_hom_id_apply _ _)).trans hy)
@@ -175,6 +181,4 @@ noncomputable def isColimitMapCoconeOfJointlySurjective {J : Type v} [Category.{
     refine ⟨j, f, (e (F.obj j)).groupIsoToMulEquiv.injective ?_⟩
     exact (he _ _).trans (hf.trans (he _ _).symm)
 
-end GrpCat
-
-end TauCeti
+end CategoryTheory.Limits.Cocone
