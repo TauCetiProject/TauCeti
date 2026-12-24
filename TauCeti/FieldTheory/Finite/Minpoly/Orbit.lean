@@ -54,6 +54,8 @@ polynomial be irreducible.
   `x ^ q ^ n = x` if and only if `deg P ∣ n`.
 * `Irreducible.pow_card_pow_natDegree_sub_one_eq_one`: a root of an irreducible `P` with
   `P(0) ≠ 0` is a `(q ^ deg P - 1)`-th root of unity.
+* `TauCeti.FiniteField.isIntegral_of_aeval_eq_zero`: a root of a nonzero polynomial over a field
+  integral over `ℤ`, such as a finite field, is integral over every commutative ring acting on it.
 * `TauCeti.FiniteField.isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq`: an element of order
   `q ^ r - 1` for `r > 0` is integral over the base field with minimal polynomial of degree `r`.
 * `TauCeti.FiniteField.notMem_range_algebraMap_of_orderOf_eq`: such an element with `r ≥ 2`
@@ -208,6 +210,13 @@ theorem _root_.Irreducible.pow_card_pow_natDegree_sub_one_eq_one (hP0 : P.coeff 
 
 end RootOfUnity
 
+/-- A root of a nonzero polynomial over a field `k` that is integral over `ℤ`, such as a finite
+field, is integral over every commutative ring acting on the algebra containing the root. -/
+theorem isIntegral_of_aeval_eq_zero {k K : Type*} [Field k] [Algebra.IsIntegral ℤ k] [Ring K]
+    [Algebra k K] {P : k[X]} (hP : P ≠ 0) (R : Type*) [CommRing R] [Algebra R K] {x : K}
+    (hx : aeval x P = 0) : IsIntegral R x :=
+  (isIntegral_trans (R := ℤ) (A := k) x (IsAlgebraic.isIntegral ⟨P, hP, hx⟩)).tower_top
+
 omit [Fintype k] in
 /-- For an irreducible polynomial `P ∈ k[X]` and a root `x : K` of `P` in a nontrivial `k`-algebra
 `K`, the first `P.natDegree` Frobenius powers `x ^ (q ^ i)` (`i < P.natDegree`, `q = Nat.card k`)
@@ -224,13 +233,20 @@ theorem pow_card_pow_injOn_of_aeval_eq_zero [Finite k] [Ring K] [Nontrivial K] [
 
 omit [Fintype k] in
 /-- Iterated `q`-th powers (`q = Nat.card k`) preserve roots of any polynomial `P ∈ k[X]` in a
-commutative `k`-algebra `K`. -/
-theorem aeval_pow_card_pow_eq_zero [Finite k] [CommRing K] [Algebra k K] {x : K}
+`k`-algebra `K`, commutative or not. -/
+theorem aeval_pow_card_pow_eq_zero [Finite k] [Ring K] [Algebra k K] {x : K}
     (hx : aeval x P = 0) (i : ℕ) : aeval (x ^ Nat.card k ^ i) P = 0 := by
   have := Fintype.ofFinite k
   rw [Nat.card_eq_fintype_card]
-  simpa [_root_.FiniteField.coe_frobeniusAlgHom, hx] using
-    aeval_algHom_apply (_root_.FiniteField.frobeniusAlgHom k K ^ i) x P
+  -- The Frobenius is an algebra map on the commutative subalgebra `k[x]`.
+  let y : Algebra.adjoin k ({x} : Set K) := ⟨x, Algebra.self_mem_adjoin_singleton k x⟩
+  have hy : aeval y P = 0 := Subtype.val_injective <| by
+    simpa [y] using (aeval_algHom_apply (Algebra.adjoin k ({x} : Set K)).val y P).symm.trans hx
+  have h : aeval (y ^ Fintype.card k ^ i) P = 0 := by
+    simpa [_root_.FiniteField.coe_frobeniusAlgHom, hy] using
+      aeval_algHom_apply (_root_.FiniteField.frobeniusAlgHom k _ ^ i) y P
+  simpa [y] using (aeval_algHom_apply (Algebra.adjoin k ({x} : Set K)).val
+    (y ^ Fintype.card k ^ i) P).trans (congrArg _ h)
 
 variable [CommRing K] [IsDomain K] [Algebra k K] (hP : Irreducible P) {x : K}
   (hx : aeval x P = 0)

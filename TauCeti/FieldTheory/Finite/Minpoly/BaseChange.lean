@@ -70,21 +70,6 @@ namespace Irreducible
 
 section CommonRoot
 
-/-- A root of an irreducible polynomial over a finite field is integral over every ring that acts
-on it: it is fixed by a power map. -/
-private theorem isIntegral_of_aeval_eq_zero {k K : Type*} [Field k] [Finite k] [Ring K]
-    [Algebra k K] {P : k[X]} (hP : Irreducible P) (R : Type*) [CommRing R] [Algebra R K] {x : K}
-    (hx : aeval x P = 0) : IsIntegral R x := by
-  nontriviality K
-  have := (algebraMap R K).domain_nontrivial
-  have := Fintype.ofFinite k
-  have h := (pow_card_pow_eq_self_iff hP hx).2 dvd_rfl
-  have h1 : 1 < Fintype.card k ^ P.natDegree :=
-    Nat.one_lt_pow hP.natDegree_pos.ne' Fintype.one_lt_card
-  refine ⟨X ^ Fintype.card k ^ P.natDegree - X, (monic_X_pow _).sub_of_left ?_, by simp [h]⟩
-  rw [degree_X_pow, degree_X]
-  exact_mod_cast h1
-
 variable {k k' K : Type*} [Field k] [Field k'] [Finite k'] [Algebra k k']
   [Ring K] [Nontrivial K] [Algebra k K] [Algebra k' K]
 
@@ -116,8 +101,6 @@ section MinimalPolynomial
 
 variable {k k' K : Type*} [Field k] [Field k'] [Finite k'] [Algebra k k']
 
-section Ring
-
 variable [Ring K] [IsDomain K] [Algebra k K] [Algebra k' K]
 
 /-- Over a finite field extension `k'/k`, a root `x ∈ K` of an irreducible polynomial `P ∈ k[X]`
@@ -127,7 +110,7 @@ theorem natDegree_minpoly_baseChange {P : k[X]} (hP : Irreducible P) {x : K}
     (minpoly k' x).natDegree = P.natDegree / Nat.gcd P.natDegree (Module.finrank k k') :=
   have : Finite k := .of_injective _ (algebraMap k k').injective
   hP.natDegree_eq_div_gcd_of_aeval_eq_zero
-    (minpoly.irreducible (hP.isIntegral_of_aeval_eq_zero k' hx)) hx
+    (minpoly.irreducible (isIntegral_of_aeval_eq_zero hP.ne_zero k' hx)) hx
     (minpoly.aeval k' x)
 
 /-- For any root `x ∈ K` of an irreducible `P ∈ k[X]`, `minpoly k' x` generates a field of
@@ -138,9 +121,12 @@ theorem card_pow_natDegree_minpoly {P : k[X]} (hP : Irreducible P) {x : K} (hx :
   rw [hP.natDegree_minpoly_baseChange hx, Module.natCard_eq_pow_finrank (K := k) (V := k'),
     ← pow_mul, Nat.gcd_comm, Nat.mul_div_gcd_eq_lcm, Nat.lcm_comm]
 
-end Ring
-
-variable [CommRing K] [IsDomain K] [Algebra k K] [Algebra k' K]
+/-- When `[k' : k] ∣ deg P`, for any root `x ∈ K` of `P`, `minpoly k' x` generates a field of
+the same cardinality `|k| ^ deg P`. -/
+theorem card_pow_natDegree_minpoly_eq_of_dvd {P : k[X]} (hP : Irreducible P)
+    (hdvd : Module.finrank k k' ∣ P.natDegree) {x : K} (hx : aeval x P = 0) :
+    Nat.card k' ^ (minpoly k' x).natDegree = Nat.card k ^ P.natDegree := by
+  rw [hP.card_pow_natDegree_minpoly hx, Nat.lcm_eq_left hdvd]
 
 /-- For an irreducible polynomial `P ∈ k[X]` with root `x ∈ K`, the map
 `i ↦ minpoly k' (x ^ |k| ^ i)` is injective on `Fin (gcd(deg P, [k' : k]))`. -/
@@ -153,16 +139,24 @@ theorem minpoly_pow_card_pow_injective {P : k[X]} (hP : Irreducible P) {x : K}
   have := Fintype.ofFinite k'
   intro i j hij
   dsimp only at hij
-  have hQ_i : Irreducible (minpoly k' (x ^ (Nat.card k ^ (i : ℕ)))) :=
-    minpoly.irreducible (hP.isIntegral_of_aeval_eq_zero k' (aeval_pow_card_pow_eq_zero hx i))
-  have hmem : x ^ (Nat.card k ^ (j : ℕ)) ∈
-      (minpoly k' (x ^ (Nat.card k ^ (i : ℕ)))).aroots K := by
+  -- The conjugates of `x` live in the commutative domain `k'[x]`, even when `K` is not commutative.
+  let y : Algebra.adjoin k' ({x} : Set K) := ⟨x, Algebra.self_mem_adjoin_singleton k' x⟩
+  have hmin (n : ℕ) : minpoly k' (y ^ n) = minpoly k' (x ^ n) :=
+    (minpoly.algHom_eq (Algebra.adjoin k' ({x} : Set K)).val Subtype.val_injective (y ^ n)).symm
+  have hQ_i : Irreducible (minpoly k' (y ^ (Nat.card k ^ (i : ℕ)))) := by
+    rw [hmin]
+    exact minpoly.irreducible
+      (isIntegral_of_aeval_eq_zero hP.ne_zero k' (aeval_pow_card_pow_eq_zero hx i))
+  have hmem : y ^ (Nat.card k ^ (j : ℕ)) ∈
+      (minpoly k' (y ^ (Nat.card k ^ (i : ℕ)))).aroots (Algebra.adjoin k' ({x} : Set K)) := by
     rw [mem_aroots]
     refine ⟨hQ_i.ne_zero, ?_⟩
-    rw [hij]
+    rw [hmin, hij, ← hmin]
     exact minpoly.aeval k' _
   rw [aroots_eq_map_pow_card_pow hQ_i (minpoly.aeval k' _), Multiset.mem_map] at hmem
   obtain ⟨r, -, hr⟩ := hmem
+  replace hr := congrArg Subtype.val hr
+  simp only [SubmonoidClass.coe_pow, y] at hr
   rw [Module.card_eq_pow_finrank (K := k) (V := k'), Nat.card_eq_fintype_card, ← pow_mul,
     ← pow_mul, ← pow_add, pow_card_pow_eq_pow_card_pow_iff hP hx] at hr
   have hmod : (i : ℕ) ≡ (j : ℕ) [MOD Nat.gcd P.natDegree (Module.finrank k k')] := by
@@ -226,27 +220,12 @@ theorem map_eq_C_leadingCoeff_mul_prod_minpoly_pow_card_pow {P : k[X]} (hP : Irr
   rw [← hmap, Polynomial.map_mul, Polynomial.map_C, mul_left_comm, ← C_mul, ← map_mul,
     mul_inv_cancel₀ hlc, map_one, C_1, mul_one]
 
-omit [Finite k'] in
-/-- When `[k' : k] ∣ deg P`, for any root `x ∈ K` of `P`, `minpoly k' x` generates a field of
-the same cardinality `|k| ^ deg P`. For infinite `k'`, `Nat.card` is `0` on both sides. -/
-theorem card_pow_natDegree_minpoly_eq_of_dvd {P : k[X]} (hP : Irreducible P)
-    (hdvd : Module.finrank k k' ∣ P.natDegree) {x : K} (hx : aeval x P = 0) :
-    Nat.card k' ^ (minpoly k' x).natDegree = Nat.card k ^ P.natDegree := by
-  rcases finite_or_infinite k' with _ | _
-  · rw [hP.card_pow_natDegree_minpoly hx, Nat.lcm_eq_left hdvd]
-  · have : Module.Finite k k' :=
-      Module.finite_of_finrank_pos (Nat.pos_of_dvd_of_pos hdvd hP.natDegree_pos)
-    have : Infinite k := not_finite_iff_infinite.1 fun _ ↦
-      _root_.not_finite_iff_infinite.2 ‹_› (Module.finite_of_finite k)
-    rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite, zero_pow hP.natDegree_pos.ne',
-      zero_pow (minpoly.natDegree_pos (isIntegral_tower_top_of_aeval_eq_zero hP.ne_zero hx)).ne']
-
 end MinimalPolynomial
 
 section FrobeniusCoset
 
 variable {k k' K : Type*} [Field k] [Fintype k] [Field k'] [Fintype k'] [Algebra k k']
-  [CommRing K] [Nontrivial K] [Algebra k K]
+  [Ring K] [Nontrivial K] [Algebra k K]
 
 /-- Let `x` be a root of the irreducible `P` over `k`, and let every root of `P` be conjugate
 over `k'` to some `x ^ |k| ^ a j` (`a j < deg P`) by an exponent `|k'| ^ v` with `v < f`. If
