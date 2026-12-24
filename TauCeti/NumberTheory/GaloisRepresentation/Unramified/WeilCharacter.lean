@@ -18,27 +18,32 @@ Frobenius lifts have degree `1`. For every element `α` of a topological group `
 continuity condition on `n ↦ α ^ n`, because the degree map to the discrete group `ℤ` is
 continuous for the Weil topology. It is trivial on inertia and sends every arithmetic Frobenius
 lift to `α`, and it is the only homomorphism with these two properties
-(`TauCeti.GaloisRep.eq_weilUnramifiedCharacter`).
+(`TauCeti.GaloisRep.eq_weilUnramifiedHom`). The underlying homomorphism
+`TauCeti.GaloisRep.weilUnramifiedHom` is defined for a group `G` without a topology.
 
 In the docstrings below, `λ(α)` is shorthand for `weilUnramifiedCharacter K α`.
 
 ## Main definitions
 
+* `TauCeti.GaloisRep.weilUnramifiedHom K α`: the homomorphism `w ↦ α ^ deg w` to a group `G`.
 * `TauCeti.GaloisRep.weilUnramifiedCharacter K α`: the continuous character `w ↦ α ^ deg w`.
 
 ## Main results
 
-* `TauCeti.GaloisRep.weilUnramifiedCharacter_apply_of_mem_inertiaSubgroup`,
+* `TauCeti.GaloisRep.weilUnramifiedHom_apply_of_mem_inertiaSubgroup`,
+  `TauCeti.GaloisRep.weilUnramifiedHom_apply_of_isArithFrobeniusLift`,
+  `TauCeti.GaloisRep.weilUnramifiedCharacter_apply_of_mem_inertiaSubgroup`,
   `TauCeti.GaloisRep.weilUnramifiedCharacter_apply_of_isArithFrobeniusLift`: trivial on
   inertia, `α` at Frobenius lifts.
-* `TauCeti.GaloisRep.eq_weilUnramifiedCharacter`: uniqueness given the value at one Frobenius
+* `TauCeti.GaloisRep.eq_weilUnramifiedHom`: uniqueness given the value at one Frobenius
   lift.
 * `TauCeti.GaloisRep.exists_eq_weilUnramifiedCharacter_iff`: a continuous character of `W_K` is
   unramified exactly when it is trivial on inertia.
 * `TauCeti.GaloisRep.weilUnramifiedCharacter_injective`: `α ↦ λ(α)` is injective.
 * `TauCeti.GaloisRep.weilUnramifiedCharacter_one`, `TauCeti.GaloisRep.weilUnramifiedCharacter_mul`,
   `TauCeti.GaloisRep.weilUnramifiedCharacter_inv`, `TauCeti.GaloisRep.weilUnramifiedCharacter_div`,
-  `TauCeti.GaloisRep.comp_weilUnramifiedCharacter`: `λ(1) = 1`, `λ(αβ) = λ(α) λ(β)`,
+  `TauCeti.GaloisRep.comp_weilUnramifiedCharacter`,
+  `TauCeti.GaloisRep.comp_weilUnramifiedHom`: `λ(1) = 1`, `λ(αβ) = λ(α) λ(β)`,
   `λ(α⁻¹) = λ(α)⁻¹`, `λ(α / β) = λ(α) / λ(β)` and coefficient change.
 -/
 
@@ -53,40 +58,40 @@ namespace TauCeti
 namespace GaloisRep
 
 variable (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
-  [IsNonarchimedeanLocalField K] {G : Type*} [Group G] [TopologicalSpace G]
+  [IsNonarchimedeanLocalField K] {G : Type*} [Group G]
 
-/-- **The unramified character of the Weil group** attached to `α ∈ G`: `w ↦ α ^ deg w`. It is
-continuous for the Weil topology, since the degree is continuous into the discrete group `ℤ`. -/
-def weilUnramifiedCharacter (α : G) : WeilGroup K →ₜ* G where
-  toMonoidHom := (zpowersHom G α).comp (weilDegree K)
-  continuous_toFun :=
-    (continuous_of_discreteTopology (f := zpowersHom G α)).comp (continuous_weilDegree K)
+/-! ### The homomorphism to a group without a topology -/
+
+/-- The homomorphism `w ↦ α ^ deg w` from the Weil group to a group `G`, for `α ∈ G`. It underlies
+the unramified character `TauCeti.GaloisRep.weilUnramifiedCharacter`. -/
+def weilUnramifiedHom (α : G) : WeilGroup K →* G :=
+  (zpowersHom G α).comp (weilDegree K)
 
 variable {K}
 
 @[simp]
-theorem weilUnramifiedCharacter_apply (α : G) (w : WeilGroup K) :
-    weilUnramifiedCharacter K α w = α ^ (weilDegree K w).toAdd := by
-  simp [weilUnramifiedCharacter]
+theorem weilUnramifiedHom_apply (α : G) (w : WeilGroup K) :
+    weilUnramifiedHom K α w = α ^ (weilDegree K w).toAdd := by
+  simp [weilUnramifiedHom]
 
-/-- The unramified Weil character is trivial on inertia. -/
-theorem weilUnramifiedCharacter_apply_of_mem_inertiaSubgroup (α : G) {w : WeilGroup K}
-    (hw : weilToAbsolute K w ∈ inertiaSubgroup K) : weilUnramifiedCharacter K α w = 1 := by
+/-- The homomorphism `w ↦ α ^ deg w` is trivial on inertia. -/
+theorem weilUnramifiedHom_apply_of_mem_inertiaSubgroup (α : G) {w : WeilGroup K}
+    (hw : weilToAbsolute K w ∈ inertiaSubgroup K) : weilUnramifiedHom K α w = 1 := by
   have : weilDegree K w = 1 :=
     MonoidHom.mem_ker.1 ((ker_weilDegree K).ge (Subgroup.mem_comap.2 hw))
   simp [this]
 
-/-- The unramified Weil character sends every arithmetic Frobenius lift to `α`. -/
-theorem weilUnramifiedCharacter_apply_of_isArithFrobeniusLift (α : G) {w : WeilGroup K}
-    (hw : IsArithFrobeniusLift K (weilToAbsolute K w)) : weilUnramifiedCharacter K α w = α := by
+/-- The homomorphism `w ↦ α ^ deg w` sends every arithmetic Frobenius lift to `α`. -/
+theorem weilUnramifiedHom_apply_of_isArithFrobeniusLift (α : G) {w : WeilGroup K}
+    (hw : IsArithFrobeniusLift K (weilToAbsolute K w)) : weilUnramifiedHom K α w = α := by
   simp [weilDegree_eq_ofAdd_one_iff.2 hw]
 
 /-- **Uniqueness**: a homomorphism `W_K → G` trivial on inertia that sends one arithmetic Frobenius
-lift to `α` is the unramified Weil character of `α`. -/
-theorem eq_weilUnramifiedCharacter (α : G) (χ : WeilGroup K →* G)
+lift to `α` is `w ↦ α ^ deg w`. -/
+theorem eq_weilUnramifiedHom (α : G) (χ : WeilGroup K →* G)
     (hχ : ∀ w, weilToAbsolute K w ∈ inertiaSubgroup K → χ w = 1) {w₀ : WeilGroup K}
     (hw₀ : IsArithFrobeniusLift K (weilToAbsolute K w₀)) (hχw₀ : χ w₀ = α) :
-    χ = (weilUnramifiedCharacter K α : WeilGroup K →* G) := by
+    χ = weilUnramifiedHom K α := by
   ext w
   set n := (weilDegree K w).toAdd
   have hdeg : weilDegree K (w₀ ^ n) = weilDegree K w := by
@@ -97,6 +102,47 @@ theorem eq_weilUnramifiedCharacter (α : G) (χ : WeilGroup K →* G)
   rw [map_mul, map_inv, inv_mul_eq_one] at h
   simp [← h, n, map_zpow, hχw₀]
 
+/-- **Coefficient change**: composing `w ↦ α ^ deg w` with a homomorphism `f` gives
+`w ↦ f α ^ deg w`. -/
+@[simp]
+theorem comp_weilUnramifiedHom {H : Type*} [Group H] (f : G →* H) (α : G) :
+    f.comp (weilUnramifiedHom K α) = weilUnramifiedHom K (f α) := by
+  ext w
+  simp
+
+/-! ### The continuous character -/
+
+variable [TopologicalSpace G]
+
+variable (K) in
+/-- **The unramified character of the Weil group** attached to `α ∈ G`: `w ↦ α ^ deg w`. It is
+continuous for the Weil topology, since the degree is continuous into the discrete group `ℤ`. -/
+def weilUnramifiedCharacter (α : G) : WeilGroup K →ₜ* G where
+  toMonoidHom := weilUnramifiedHom K α
+  continuous_toFun :=
+    (continuous_of_discreteTopology (f := zpowersHom G α)).comp (continuous_weilDegree K)
+
+/-- The homomorphism that underlies the unramified Weil character. -/
+@[simp]
+theorem coe_weilUnramifiedCharacter (α : G) :
+    (weilUnramifiedCharacter K α : WeilGroup K →* G) = weilUnramifiedHom K α :=
+  (rfl)
+
+@[simp]
+theorem weilUnramifiedCharacter_apply (α : G) (w : WeilGroup K) :
+    weilUnramifiedCharacter K α w = α ^ (weilDegree K w).toAdd :=
+  weilUnramifiedHom_apply α w
+
+/-- The unramified Weil character is trivial on inertia. -/
+theorem weilUnramifiedCharacter_apply_of_mem_inertiaSubgroup (α : G) {w : WeilGroup K}
+    (hw : weilToAbsolute K w ∈ inertiaSubgroup K) : weilUnramifiedCharacter K α w = 1 :=
+  weilUnramifiedHom_apply_of_mem_inertiaSubgroup α hw
+
+/-- The unramified Weil character sends every arithmetic Frobenius lift to `α`. -/
+theorem weilUnramifiedCharacter_apply_of_isArithFrobeniusLift (α : G) {w : WeilGroup K}
+    (hw : IsArithFrobeniusLift K (weilToAbsolute K w)) : weilUnramifiedCharacter K α w = α :=
+  weilUnramifiedHom_apply_of_isArithFrobeniusLift α hw
+
 /-- A continuous character of `W_K` is unramified, that is of the form `λ(α)`, exactly when it is
 trivial on inertia. -/
 theorem exists_eq_weilUnramifiedCharacter_iff {δ : WeilGroup K →ₜ* G} :
@@ -106,8 +152,9 @@ theorem exists_eq_weilUnramifiedCharacter_iff {δ : WeilGroup K →ₜ* G} :
   · rintro ⟨α, rfl⟩ w hw
     exact weilUnramifiedCharacter_apply_of_mem_inertiaSubgroup α hw
   · obtain ⟨w₀, hw₀⟩ := exists_isArithFrobeniusLift_weilToAbsolute K
-    exact ⟨δ w₀, ContinuousMonoidHom.toMonoidHom_injective <| eq_weilUnramifiedCharacter _
-      δ.toMonoidHom hδ hw₀ rfl⟩
+    exact ⟨δ w₀, ContinuousMonoidHom.toMonoidHom_injective <|
+      (eq_weilUnramifiedHom _ δ.toMonoidHom hδ hw₀ rfl).trans
+        (coe_weilUnramifiedCharacter _).symm⟩
 
 variable (K) in
 /-- An unramified Weil character determines its value at a Frobenius lift, so `α ↦ λ(α)` is

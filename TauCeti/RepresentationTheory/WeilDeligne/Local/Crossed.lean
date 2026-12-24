@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Semidirect
-public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.GeometricDegree
+public import TauCeti.NumberTheory.GaloisRepresentation.Unramified.WeilCharacter
 public import TauCeti.RepresentationTheory.WeilDeligne.Crossed
 
 /-!
@@ -21,10 +21,12 @@ nilpotent cone of the Lie algebra `𝔤` of `G`, such that
 
   `Ad (c w) (w • N) = q ^ (-deg w) • N`
 
-for the geometric degree `deg`. The file `TauCeti.RepresentationTheory.WeilDeligne.Crossed` defines
+for the geometric degree `deg`, which is the negative of the arithmetic degree
+`TauCeti.ClassFieldTheory.weilDegree`. The file `TauCeti.RepresentationTheory.WeilDeligne.Crossed` defines
 such pairs for an arbitrary representation, cone and character. Here these data are the actual ones:
 the adjoint representation of `G(Λ) ⋊ Q` on `Λ ⊗ 𝔤`, the points of the scheme-theoretic nilpotent
-cone and the Tate character of `W_K`. So the hypotheses of the general constructions hold, and
+cone and the Tate character `w ↦ q ^ (-deg w)` of `W_K`, which is
+`TauCeti.GaloisRep.weilUnramifiedHom K q`. So the hypotheses of the general constructions hold, and
 `G(Λ)` acts on the parameters by gauge, `h • (c, N) = (h • c, Ad h N)`.
 
 ## The cone condition is automatic
@@ -76,7 +78,7 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-open ClassFieldTheory _root_.TauCeti.CommHopfAlgCat
+open ClassFieldTheory GaloisRep _root_.TauCeti.CommHopfAlgCat
 
 universe u
 
@@ -114,13 +116,12 @@ theorem isLeftRegular_residueCardUnit_pow_sub_one {m : ℕ} (hm : 0 < m) :
   rw [map_sub, map_pow, map_natCast, map_one, ← coe_residueCardUnit K k Λ] at hu
   exact hu.isRegular.left
 
-/-- For the field `k` itself, the Tate character of `q` is the character `w ↦ q ^ deg w` that
-occurs in the definition of the special representations. -/
-theorem weilTateCharacter_residueCardUnit_self (hq : (Nat.card 𝓀[K] : k) ≠ 0) :
-    weilTateCharacter K (residueCardUnit K k k) =
+/-- For the field `k` itself, the Tate character is the character `w ↦ q ^ deg w` that occurs in the definition of the special representations. -/
+theorem weilUnramifiedHom_residueCardUnit_self (hq : (Nat.card 𝓀[K] : k) ≠ 0) :
+    weilUnramifiedHom K (residueCardUnit K k k) =
       WeilDeligneParameter.omega (weilDegree K) hq := by
   ext w
-  simp [weilTateCharacter_apply_eq_zpow_weilDegree, Units.val_zpow_eq_zpow_val]
+  simp [Units.val_zpow_eq_zpow_val]
 
 end ResidueCard
 
@@ -139,7 +140,7 @@ which is trivial on an open subgroup, and a `Λ`-point `N` of the nilpotent cone
 abbrev LocalCrossedWeilDeligneParameter (ρ : Q →* Aut H) (η : WeilGroup K →ₜ* Q) (Λ : Type*)
     [CommRing Λ] [Algebra k Λ] :=
   CrossedWeilDeligneParameter (pointsAction ρ Λ) η (semidirectAdjoint ρ Λ)
-    (nilpotentConePoints k H Λ) (weilTateCharacter K (residueCardUnit K k Λ))
+    (nilpotentConePoints k H Λ) (weilUnramifiedHom K (residueCardUnit K k Λ))
 
 namespace LocalCrossedWeilDeligneParameter
 
@@ -153,13 +154,14 @@ theorem exists_openSubgroup_inertia (D : LocalCrossedWeilDeligneParameter K ρ �
   (exists_openSubgroup_forall_iff_inertia K).mp D.exists_openSubgroup
 
 /-- The equation of a Weil–Deligne parameter, with its action written out:
-`Ad (c w) (w • N) = q ^ (-deg w) • N` for the geometric degree. -/
+`Ad (c w) (w • N) = q ^ (-deg w) • N` for the geometric degree. The exponent is the arithmetic
+degree `TauCeti.ClassFieldTheory.weilDegree`, which is the negative of the geometric degree. -/
 theorem endOfPoint_monodromy (D : LocalCrossedWeilDeligneParameter K ρ η Λ) (w : WeilGroup K) :
     letI := Derivation.adjointComodule (R := k) (H := H)
     Comodule.endOfPoint 𝔤 (D.cocycle w).ofConv
         ((tangentAction ρ (η w)).baseChange Λ D.monodromy) =
-      ((residueCardUnit K k Λ ^ (-(weilGeometricDegree K w).toAdd) : Λˣ) : Λ) • D.monodromy := by
-  simp only [← weilTateCharacter_apply, ← D.apply_monodromy w, semidirectAdjoint_apply,
+      ((residueCardUnit K k Λ ^ (weilDegree K w).toAdd : Λˣ) : Λ) • D.monodromy := by
+  simp only [← weilUnramifiedHom_apply, ← D.apply_monodromy w, semidirectAdjoint_apply,
     CrossedCocycle.left_toSemidirectHom, CrossedCocycle.right_toSemidirectHom,
     ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
 
@@ -169,7 +171,7 @@ Weil group and let `N` be a vector of `Λ ⊗ 𝔤` with `Ad (c w) (w • N) = q
 theorem mem_nilpotentConePoints_of_forall_apply_eq_smul [Finite Q]
     (c : CrossedCocycle ((pointsAction ρ Λ).comp η.toMonoidHom)) {N : Λ ⊗[k] 𝔤}
     (hN : ∀ w, semidirectAdjoint ρ Λ (c.toSemidirectHom w) N =
-      (weilTateCharacter K (residueCardUnit K k Λ) w : Λ) • N) :
+      (weilUnramifiedHom K (residueCardUnit K k Λ) w : Λ) • N) :
     N ∈ nilpotentConePoints k H Λ := by
   obtain ⟨w, hw⟩ := exists_isArithFrobeniusLift_weilToAbsolute K
   -- A power of Frobenius acts trivially on the group, so it acts on `N` through a `Λ`-point.
@@ -180,8 +182,8 @@ theorem mem_nilpotentConePoints_of_forall_apply_eq_smul [Finite Q]
     rw [CrossedCocycle.right_toSemidirectHom, SemidirectProduct.right_inl, map_pow]
     exact pow_orderOf_eq_one (η w)
   have h := hN (w ^ orderOf (η w))
-  rw [hx, semidirectAdjoint_inl, map_pow (weilTateCharacter K _),
-    weilTateCharacter_apply_of_isArithFrobeniusLift _ hw, Units.val_pow_eq_pow_val] at h
+  rw [hx, semidirectAdjoint_inl, map_pow (weilUnramifiedHom K _),
+    weilUnramifiedHom_apply_of_isArithFrobeniusLift _ hw, Units.val_pow_eq_pow_val] at h
   refine mem_nilpotentConePoints_of_endOfPoint_eq_smul h fun n hn ↦ ?_
   rw [← pow_mul]
   exact isLeftRegular_residueCardUnit_pow_sub_one K k Λ (Nat.mul_pos hm hn)
@@ -195,7 +197,7 @@ def equivScaled [Finite Q] : LocalCrossedWeilDeligneParameter K ρ η Λ ≃
     {p : CrossedCocycle ((pointsAction ρ Λ).comp (η : WeilGroup K →* Q)) × (Λ ⊗[k] 𝔤) //
       (∃ U : OpenSubgroup (inertiaSubgroup K), ∀ σ ∈ U, p.1 (inertiaToWeil K σ) = 1) ∧
         ∀ w, semidirectAdjoint ρ Λ (p.1.toSemidirectHom w) p.2 =
-          (weilTateCharacter K (residueCardUnit K k Λ) w : Λ) • p.2} where
+          (weilUnramifiedHom K (residueCardUnit K k Λ) w : Λ) • p.2} where
   toFun D := ⟨(D.cocycle, D.monodromy), D.exists_openSubgroup_inertia, D.apply_monodromy⟩
   invFun p :=
     { cocycle := p.val.1
@@ -313,12 +315,16 @@ variable {Λ' Λ'' : Type*} [CommRing Λ'] [Algebra k Λ'] [CommRing Λ''] [Alge
 with `f` and take the image of the monodromy in `Λ' ⊗ 𝔤`. -/
 def mapAlgHom (f : Λ →ₐ[k] Λ') (D : LocalCrossedWeilDeligneParameter K ρ η Λ) :
     LocalCrossedWeilDeligneParameter K ρ η Λ' :=
-  D.map (AlgHom.mapValue f) (fun q x ↦ mapValue_pointsAction ρ f q x) (f.rTensorSemilinear 𝔤)
-    (fun x N ↦ by simpa using rTensor_semidirectAdjoint f ρ x N)
-    (fun N hN ↦ by simpa using rTensor_mem_nilpotentConePoints f hN)
+  D.map (AlgHom.mapValue f) (fun q x ↦ mapValue_pointsAction ρ f q x)
+    ((LinearMap.id : 𝔤 →ₗ[k] 𝔤).baseChangeₛₗ (τ := f.toRingHom) f.commutes)
+    (fun x N ↦ by
+      simpa only [LinearMap.coe_baseChangeₛₗ_id] using rTensor_semidirectAdjoint f ρ x N)
+    (fun N hN ↦ by
+      simpa only [LinearMap.coe_baseChangeₛₗ_id] using rTensor_mem_nilpotentConePoints f hN)
     (fun w ↦ by
-      rw [← map_residueCardUnit K k f, ← map_weilTateCharacter]
-      simp)
+      rw [← map_residueCardUnit K k f, ← comp_weilUnramifiedHom,
+        MonoidHom.comp_apply, Units.coe_map]
+      simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MonoidHom.coe_ofClass])
 
 @[simp]
 theorem cocycle_mapAlgHom (f : Λ →ₐ[k] Λ') (D : LocalCrossedWeilDeligneParameter K ρ η Λ) :
@@ -330,7 +336,7 @@ theorem cocycle_mapAlgHom (f : Λ →ₐ[k] Λ') (D : LocalCrossedWeilDelignePar
 theorem monodromy_mapAlgHom (f : Λ →ₐ[k] Λ') (D : LocalCrossedWeilDeligneParameter K ρ η Λ) :
     (D.mapAlgHom f).monodromy = f.toLinearMap.rTensor 𝔤 D.monodromy :=
   (CrossedWeilDeligneParameter.monodromy_map _ _ _ _ _ _ D).trans
-    (f.rTensorSemilinear_apply D.monodromy)
+    (congrFun (LinearMap.coe_baseChangeₛₗ_id f) D.monodromy)
 
 @[simp]
 theorem mapAlgHom_id (D : LocalCrossedWeilDeligneParameter K ρ η Λ) :
