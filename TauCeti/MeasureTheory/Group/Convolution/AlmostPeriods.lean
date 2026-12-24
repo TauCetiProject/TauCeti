@@ -69,12 +69,9 @@ inversion invariance). -/
 theorem measureReal_inv_smul_indicator_one_mconvolution_apply_of_ae_eq [Group G]
     [MeasurableMul₂ G] [MeasurableInv G] {μ : Measure G} [SFinite μ] [μ.IsMulLeftInvariant]
     {A : Set G} (hA : NullMeasurableSet A μ) {f f₀ : G → 𝕜} (hff₀ : f =ᵐ[μ] f₀) (x : G) :
-    ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) x = ∫ y, f₀ (y⁻¹ * x) ∂μ[|A] := by
-  rw [measureReal_inv_smul_indicator_one_mconvolution_apply hA]
-  have hqmp : QuasiMeasurePreserving (fun y : G ↦ y⁻¹ * x) μ μ := by
-    simpa only [Function.comp_def, mul_inv_rev, inv_inv] using
-      (quasiMeasurePreserving_inv μ).comp (measurePreserving_mul_left μ x⁻¹).quasiMeasurePreserving
-  exact integral_congr_ae (cond_absolutelyContinuous.ae_le (hqmp.ae hff₀))
+    ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) x = ∫ y, f₀ (y⁻¹ * x) ∂μ[|A] :=
+  (mconvolution_congr_ae_right hff₀ x).trans
+    (measureReal_inv_smul_indicator_one_mconvolution_apply hA f₀ x)
 
 /-- **Averaging identity.** For a null-measurable set `X` with `0 < μ X < ∞` and `h` such that the
 translated slice `x ↦ h (x⁻¹ * y)` is integrable on `X`, the difference `(μ_X ⋆ₘ[μ] h) y - h y`

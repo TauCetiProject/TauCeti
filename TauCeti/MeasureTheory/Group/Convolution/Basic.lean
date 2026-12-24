@@ -45,9 +45,6 @@ the convolutions of Mathlib in `TauCeti.MeasureTheory.Group.Convolution.Comparis
 * `MeasureTheory.mconvolution_comp_mul_left`, `MeasureTheory.mconvolution_comp_mul_right`:
   convolution commutes with left translation of the first factor and with right translation of
   the second.
-* `MeasureTheory.mconvolution_comp_mul_left_sub`: when both `z ↦ f (x * z) * g (z⁻¹ * y)` and
-  `z ↦ f z * g (z⁻¹ * y)` are integrable, the difference `(f ⋆ₘ[μ] g) (x * y) - (f ⋆ₘ[μ] g) y` is
-  the convolution of `z ↦ f (x * z) - f z` with `g` at `y`.
 * `MeasureTheory.mconvolution_map_op_apply`: convolution on the opposite group `Gᵐᵒᵖ` with respect
   to `μ.map MulOpposite.op` reverses the factors.
 * `MeasureTheory.mconvolution_assoc_apply`: pointwise associativity
@@ -55,8 +52,10 @@ the convolutions of Mathlib in `TauCeti.MeasureTheory.Group.Convolution.Comparis
   `(y, z) ↦ f y * g z * h ((y * z)⁻¹ * x)` is integrable on `ν.prod μ`; and
   `MeasureTheory.mconvolution_assoc`: associativity almost everywhere for integrable `f`, `g`, `h`
   on an s-finite `ν` and a left-invariant s-finite `μ`.
-* `MeasureTheory.mconvolution_congr_ae`: almost everywhere equal factors have almost everywhere
-  equal convolutions.
+* `MeasureTheory.mconvolution_congr_ae`, `MeasureTheory.mconvolution_congr_ae_left`, and
+  `MeasureTheory.mconvolution_congr_ae_right`: almost everywhere equal factors have almost
+  everywhere equal convolutions (and pointwise equal convolutions when only one factor changes
+  a.e.).
 * `MeasureTheory.Integrable.mconvolution`: the convolution of integrable functions is integrable.
 * `MeasureTheory.Integrable.mul_comp_mul_prod`: for a measurable `φ : S → G`, the shear integrand
   `(s, x) ↦ a(s) e(φ(s) x)` is integrable on `S × G` if `a` and `e` are.
@@ -176,6 +175,12 @@ theorem mconvolution_sub_apply {x : G} (hg : Integrable (fun y ↦ f y * g (y⁻
     (f ⋆ₘ[μ] (g - g')) x = (f ⋆ₘ[μ] g) x - (f ⋆ₘ[μ] g') x := by
   simp only [mconvolution_def, Pi.sub_apply, mul_sub, integral_sub hg hg']
 
+/-- Pointwise left-factor congruence of convolution under `μ`-a.e. equality. -/
+theorem mconvolution_congr_ae_left (hf : f =ᵐ[μ] f') (x : G) :
+    (f ⋆ₘ[μ] g) x = (f' ⋆ₘ[μ] g) x := by
+  rw [mconvolution_def, mconvolution_def]
+  exact integral_congr_ae (hf.mono fun y hy ↦ by dsimp only; rw [hy])
+
 end Def
 
 /-- Convolution commutes with right translation of the second factor:
@@ -197,16 +202,6 @@ theorem mconvolution_comp_mul_left [MeasurableMul G] [μ.IsMulLeftInvariant] (x 
   simp only [mconvolution_def]
   rw [← integral_mul_left_eq_self (fun z ↦ f z * g (z⁻¹ * (x * y))) x]
   simp [mul_assoc]
-
-/-- Left-translation difference identity for a convolution: for a left-invariant measure `μ`,
-when both `z ↦ f (x * z) * g (z⁻¹ * y)` and `z ↦ f z * g (z⁻¹ * y)` are integrable,
-`(f ⋆ₘ[μ] g) (x * y) - (f ⋆ₘ[μ] g) y = ((fun z ↦ f (x * z) - f z) ⋆ₘ[μ] g) y`. -/
-theorem mconvolution_comp_mul_left_sub [MeasurableMul G] [μ.IsMulLeftInvariant] {x y : G}
-    (hxfg : Integrable (fun z ↦ f (x * z) * g (z⁻¹ * y)) μ)
-    (hfg : Integrable (fun z ↦ f z * g (z⁻¹ * y)) μ) :
-    (f ⋆ₘ[μ] g) (x * y) - (f ⋆ₘ[μ] g) y = ((fun z ↦ f (x * z) - f z) ⋆ₘ[μ] g) y := by
-  rw [congrFun (mconvolution_comp_mul_left (f := f) (g := g) (μ := μ) x) y]
-  exact (sub_mconvolution_apply hxfg hfg).symm
 
 /-- Convolution on the opposite group `Gᵐᵒᵖ` with respect to `μ.map MulOpposite.op` reverses the
 factors: `((g ∘ unop) ⋆ₘ[μ.map op] (f ∘ unop)) (op y) = (f ⋆ₘ[μ] g) y`. -/
@@ -269,6 +264,17 @@ theorem mconvolution_congr_ae (hf : f =ᵐ[ν] f') (hg : g =ᵐ[μ] g') :
   filter_upwards [ae_ae_of_ae_prod h] with x hx
   simp only [mconvolution_def]
   exact integral_congr_ae hx
+
+omit [SFinite ν] in
+/-- Pointwise right-factor congruence of convolution under `μ`-a.e. equality. Requires only left
+invariance and `s`-finiteness of `μ`. -/
+theorem mconvolution_congr_ae_right (hg : g =ᵐ[μ] g') (x : G) :
+    (f ⋆ₘ[μ] g) x = (f ⋆ₘ[μ] g') x := by
+  have hqmp : QuasiMeasurePreserving (fun y : G ↦ y⁻¹ * x) μ μ := by
+    simpa only [Function.comp_def, mul_inv_rev, inv_inv] using
+      (quasiMeasurePreserving_inv μ).comp (measurePreserving_mul_left μ x⁻¹).quasiMeasurePreserving
+  rw [mconvolution_def, mconvolution_def]
+  exact integral_congr_ae ((hqmp.ae hg).mono fun y hy ↦ by dsimp only; rw [hy])
 
 omit [MeasurableInv G] in
 /-- If `a` is integrable on `S` and `e` is integrable on `G` for a left invariant measure, then for

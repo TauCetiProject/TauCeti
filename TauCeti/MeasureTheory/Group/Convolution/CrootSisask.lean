@@ -530,22 +530,6 @@ private theorem measureReal_inv_smul_indicator_one_ae_eq {s t : Set G} (h : s =�
   rw [show μ.real s = μ.real t by simp [measureReal_def, measure_congr h]]
   exact (indicator_ae_eq_of_ae_eq_set h).const_smul _
 
-omit [MeasurableMul₂ G] [MeasurableInv G] [SigmaFinite μ] [μ.IsMulLeftInvariant] in
-/-- Pointwise left-factor congruence of convolution under `μ`-a.e. equality. -/
-private theorem mconvolution_congr_ae_left {u v f : G → 𝕜} (huv : u =ᵐ[μ] v) (y : G) :
-    (u ⋆ₘ[μ] f) y = (v ⋆ₘ[μ] f) y := by
-  rw [mconvolution_def, mconvolution_def]
-  exact integral_congr_ae (huv.mono fun z hz ↦ by dsimp only; rw [hz])
-
-omit [SigmaFinite μ] in
-/-- Pointwise right-factor congruence of convolution under `μ`-a.e. equality. -/
-private theorem mconvolution_congr_ae_right [μ.IsInvInvariant] {f u v : G → 𝕜} (huv : u =ᵐ[μ] v)
-    (y : G) : (f ⋆ₘ[μ] u) y = (f ⋆ₘ[μ] v) y := by
-  rw [mconvolution_def, mconvolution_def]
-  exact integral_congr_ae
-    (((Measure.measurePreserving_inv_mul_right μ y).quasiMeasurePreserving.ae huv).mono
-      fun z hz ↦ by dsimp only; rw [hz])
-
 /-- Measurable-set case of `exists_subset_eLpNorm_mconvolution_sub_le`. -/
 private theorem exists_subset_eLpNorm_mconvolution_sub_le_of_measurable
     {A S : Set G} (hA : MeasurableSet A) (hS : MeasurableSet S)
@@ -863,10 +847,12 @@ private theorem exists_subset_norm_triple_mconvolution_sub_le_of_measurable
   set q : ℝ≥0∞ := p.conjExponent
   have : p.HolderConjugate q := .conjExponent (by simp only [p]; norm_cast; omega)
   have hnorm_enorm : ‖g (x⁻¹ * y) - g y‖ₑ ≤ ENNReal.ofReal ε := by
-    rw [mconvolution_comp_mul_left_sub
-      (((measurePreserving_mul_left μ x⁻¹).integrable_comp_of_integrable hh_int).mul_bdd
-        hμW_slice hμW_bdd)
-      (hh_int.mul_bdd hμW_slice hμW_bdd)]
+    change ‖(h ⋆ₘ[μ] μW) (x⁻¹ * y) - (h ⋆ₘ[μ] μW) y‖ₑ ≤ ENNReal.ofReal ε
+    rw [congrFun (mconvolution_comp_mul_left (f := h) (g := μW) (μ := μ) x⁻¹) y,
+      ← sub_mconvolution_apply (f := fun z ↦ h (x⁻¹ * z))
+        (((measurePreserving_mul_left μ x⁻¹).integrable_comp_of_integrable hh_int).mul_bdd
+          hμW_slice hμW_bdd)
+        (hh_int.mul_bdd hμW_slice hμW_bdd)]
     calc ‖((fun z ↦ h (x⁻¹ * z) - h z) ⋆ₘ[μ] μW) y‖ₑ
         ≤ eLpNorm (fun z ↦ h (x⁻¹ * z) - h z) p μ * eLpNorm μW q μ :=
           eNorm_mconvolution_le_eLpNorm_mul_eLpNorm
