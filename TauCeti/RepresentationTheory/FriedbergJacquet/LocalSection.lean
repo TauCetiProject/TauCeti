@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Ring.Units
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Continuous
 public import TauCeti.RepresentationTheory.FriedbergJacquet.ContractionTorsor
 import Mathlib.Analysis.Calculus.FDeriv.Bilinear
+import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import TauCeti.Analysis.Analytic.Inverse
 
 /-!
@@ -47,6 +48,10 @@ derivative the identity at `0`, and the analytic inverse function theorem invert
 `r₁(X₀)`; at a self-adjoint point the skew-adjoint part of the inverse vanishes, which gives the
 section. Characteristic `2` must be excluded: for the symmetric form `(v, w) ↦ v w` on the
 field `𝔽₂((t))` itself, `r₁(x) = x ^ 2`, whose image `𝔽₂((t²))` contains no neighbourhood of `1`.
+
+Here `K` is a field, which covers a quadratic field extension `E/F`. The split quadratic algebra
+`F × F`, whose Hom maps are pairs `(A, B)` with contraction `-(A * B)`, is not a field and is not
+covered by this file.
 
 For example, for the standard rank-one hermitian forms over an unramified quadratic extension of
 nonarchimedean local fields, `r₁(z) = -N(z)` and `Ω` is the set of `y` with `-y` of even
@@ -108,14 +113,11 @@ private noncomputable def compAdjointBilin
     (hσ : ∀ c : F, σ (algebraMap F K c) = algebraMap F K c) :
     (V₂ →L[K] V₁) →L[F] (V₂ →L[K] V₁) →L[F] (V₁ →L[K] V₁) :=
   haveI : FiniteDimensional F (V₂ →L[K] V₁) := Module.Finite.trans K _
-  LinearMap.toContinuousLinearMap <|
-    (LinearMap.toContinuousLinearMap :
-        ((V₂ →L[K] V₁) →ₗ[F] (V₁ →L[K] V₁)) ≃ₗ[F] _).toLinearMap ∘ₗ
-      LinearMap.mk₂ F (fun X Y ↦ X.comp (signedHermitianHomAdjointL H₂ H₁ hσ Y))
-        (fun _ _ _ ↦ ContinuousLinearMap.add_comp _ _ _)
-        (fun (c : F) X Y ↦ ContinuousLinearMap.smul_comp c X _)
-        (fun _ _ _ ↦ by rw [map_add, ContinuousLinearMap.comp_add])
-        (fun _ _ _ ↦ by rw [map_smul, ContinuousLinearMap.comp_smul])
+  (LinearMap.mk₂ F (fun X Y ↦ X.comp (signedHermitianHomAdjointL H₂ H₁ hσ Y))
+    (fun _ _ _ ↦ ContinuousLinearMap.add_comp _ _ _)
+    (fun (c : F) X Y ↦ ContinuousLinearMap.smul_comp c X _)
+    (fun _ _ _ ↦ by rw [map_add, ContinuousLinearMap.comp_add])
+    (fun _ _ _ ↦ by rw [map_smul, ContinuousLinearMap.comp_smul])).toContinuousBilinearMap
 
 private theorem compAdjointBilin_apply
     (hσ : ∀ c : F, σ (algebraMap F K c) = algebraMap F K c) (X Y : V₂ →L[K] V₁) :
@@ -150,6 +152,12 @@ theorem fderiv_continuousLeftContraction_apply
     continuousLeftContraction_eq_neg_compAdjointBilin H₁ H₂ hσ Y)).fderiv]
   simp [compAdjointBilin_apply, add_comm]
 
+/-- The linear equivalence `LinearEquiv.ofBijective f hf` has underlying linear map `f`. -/
+private theorem coe_ofBijective {R V W : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
+    [AddCommMonoid W] [Module R W] (f : V →ₗ[R] W) (hf : Function.Bijective f) :
+    ((LinearEquiv.ofBijective f hf : V ≃ₗ[R] W) : V →ₗ[R] W) = f :=
+  LinearMap.ext fun v ↦ LinearEquiv.ofBijective_apply f v
+
 /-- When `W₁` and `W₂` have the same dimension, the contraction `r₁(X)` is invertible exactly
 when `X` is. -/
 theorem isUnit_continuousLeftContraction_iff (h : finrank K V₁ = finrank K V₂)
@@ -157,7 +165,7 @@ theorem isUnit_continuousLeftContraction_iff (h : finrank K V₁ = finrank K V�
   rw [← isUnit_map_iff (Module.End.toContinuousLinearMap V₁).symm, Module.End.isUnit_iff]
   refine ⟨fun hX ↦ bijective_of_surjective_leftContraction H₁ H₂ h hX.2, fun hX ↦ ?_⟩
   obtain ⟨e, he⟩ : ∃ e : V₂ ≃ₗ[K] V₁, (e : V₂ →ₗ[K] V₁) = X :=
-    ⟨.ofBijective _ hX, LinearMap.ext fun _ ↦ rfl⟩
+    ⟨.ofBijective _ hX, coe_ofBijective _ hX⟩
   have := bijective_leftContraction H₁ H₂ e
   rwa [he] at this
 
@@ -218,7 +226,7 @@ theorem exists_analyticOnNhd_section_continuousLeftContraction
   have h2F : (2 : F) ≠ 0 := fun h ↦ h2 (by rw [← map_ofNat (algebraMap F K) 2, h, map_zero])
   have := FiniteDimensional.completeSpace K V₁
   obtain ⟨e, he⟩ : ∃ e : V₂ ≃ₗ[K] V₁, (e : V₂ →ₗ[K] V₁) = X₀ :=
-    ⟨.ofBijective _ hX₀, LinearMap.ext fun _ ↦ rfl⟩
+    ⟨.ofBijective _ hX₀, coe_ofBijective _ hX₀⟩
   set τ₁ := signedHermitianHomAdjointL H₁ H₁ hσ
   -- the affine slice `A ↦ X₀ + S A`, with `S A = -½ A (X₀⁻¹)^τ`
   set S : (V₁ →L[K] V₁) →L[F] (V₂ →L[K] V₁) := (-(2⁻¹ : F)) •
@@ -233,7 +241,7 @@ theorem exists_analyticOnNhd_section_continuousLeftContraction
       ((analyticAt_id.sub (τ₁.analyticAt 0)).const_smul (c := (2⁻¹ : F)))
   obtain ⟨Θ, hΘ, h0, -, -, hΘa⟩ := hΦa.exists_openPartialHomeomorph
     (L := ContinuousLinearEquiv.refl F _)
-    (hasFDerivAt_slice H₁ H₂ hσ h2F he S fun _ ↦ rfl).fderiv Filter.univ_mem
+    (hasFDerivAt_slice H₁ H₂ hσ h2F he S fun A ↦ by ext; simp [S]).fderiv Filter.univ_mem
   have hΦ0 : Θ 0 = continuousLeftContraction H₁ H₂ X₀ := by simp [hΘ, Φ]
   have heq : finrank K V₁ = finrank K V₂ := e.finrank_eq.symm
   refine ⟨Θ.target ∩ {y | IsUnit y}, Θ.open_target.inter Units.isOpen,
@@ -271,30 +279,20 @@ theorem image_continuousLeftContraction_mem_nhdsWithin
     exists_analyticOnNhd_section_continuousLeftContraction H₁ H₂ hσ h2 X₀ hX₀
   exact mem_nhdsWithin.2 ⟨U, hU, hX₀U, fun y ⟨hyU, hy⟩ ↦ ⟨s y, (hs y hyU hy).1, (hs y hyU hy).2⟩⟩
 
-/-- An invertible self-adjoint `y` is `-b⁻¹` for a self-adjoint automorphism `b`, namely
-`b = -y⁻¹`. -/
-private theorem exists_neg_symm_eq {y : V₁ →L[K] V₁}
-    (hy : signedHermitianAdjoint H₁ (y : Module.End K V₁) = y) (hu : IsUnit y) :
-    ∃ (b : V₁ ≃ₗ[K] V₁) (_ : signedHermitianAdjoint H₁ b = b),
-      -(b.symm : Module.End K V₁) = y := by
-  set c := LinearEquiv.ofBijective (y : Module.End K V₁)
-    ((Module.End.isUnit_iff _).1 (hu.map (Module.End.toContinuousLinearMap V₁).symm))
-  have hc : signedHermitianAdjoint H₁ c = c := hy
-  refine ⟨c.symm.trans (LinearEquiv.neg K), ?_, LinearMap.ext fun v ↦ by simp [c]⟩
-  have hb : ((c.symm.trans (LinearEquiv.neg K) : V₁ ≃ₗ[K] V₁) : Module.End K V₁) =
-      -(c.symm : Module.End K V₁) := LinearMap.ext fun v ↦ by simp
-  rw [hb, map_neg, signedHermitianAdjoint_symm_of_signedHermitianAdjoint_eq H₁ hc]
-
-/-- For `y = -b⁻¹`, `y ∈ Ω(W₁, W₂)` exactly when `h₂` is isometric to the twist of `h₁` by `b`. -/
-private theorem mem_image_continuousLeftContraction_iff_equivalent {y : V₁ →L[K] V₁}
+/-- **Membership in the image of the contraction.** For `y = -b⁻¹` with `b` a self-adjoint
+automorphism of `W₁`, `y` lies in the image `Ω(W₁, W₂)` of the invertible maps under `r₁` exactly
+when `h₂` is isometric to the twist `h₁(·, b ·)` of `h₁` by `b`. Every invertible self-adjoint `y`
+has this form (`TauCeti.exists_signedHermitianAdjoint_eq_and_neg_symm_eq`). -/
+theorem mem_image_continuousLeftContraction_iff_equivalent {y : V₁ →L[K] V₁}
     {b : V₁ ≃ₗ[K] V₁} (hb : signedHermitianAdjoint H₁ b = b)
     (hby : -(b.symm : Module.End K V₁) = y) :
     y ∈ continuousLeftContraction H₁ H₂ '' {X | Function.Bijective X} ↔
       H₂.Equivalent (H₁.twist b hb) := by
   rw [← exists_leftContraction_eq_neg_symm_iff_equivalent, hby]
-  refine ⟨fun ⟨X, hX, hXy⟩ ↦ ⟨.ofBijective _ hX, by rw [← hXy]; rfl⟩, fun ⟨X, hX⟩ ↦
-    ⟨LinearMap.toContinuousLinearMap (X : V₂ →ₗ[K] V₁), X.bijective,
-      ContinuousLinearMap.coe_injective hX⟩⟩
+  refine ⟨fun ⟨X, hX, hXy⟩ ↦ ⟨.ofBijective _ hX, by
+      rw [← hXy, coe_ofBijective, coe_continuousLeftContraction]⟩,
+    fun ⟨X, hX⟩ ↦ ⟨LinearMap.toContinuousLinearMap (X : V₂ →ₗ[K] V₁), X.bijective,
+      ContinuousLinearMap.coe_injective (by simpa using hX)⟩⟩
 
 /-- **The image of the contraction is open and closed.** Away from characteristic `2`, the image
 `Ω(W₁, W₂)` of the invertible maps under the contraction `r₁` is open and closed in the space of
@@ -309,7 +307,8 @@ theorem isClopen_image_continuousLeftContraction
     isOpen_iff_mem_nhds.2 fun y₀ hy₀ ↦ ?_⟩
   · -- near `y₁ = -b⁻¹ ∉ Ω(W₁, W₂)`, the self-adjoint `y` lie in `Ω(W₁, W₁')` for the twist `W₁'`
     -- of `W₁` by `b`, which is disjoint from `Ω(W₁, W₂)`
-    obtain ⟨b, hb, hby⟩ := exists_neg_symm_eq H₁ y₁.property.1 y₁.property.2
+    obtain ⟨b, hb, hby⟩ := exists_signedHermitianAdjoint_eq_and_neg_symm_eq H₁ y₁.property.1
+      (y₁.property.2.map ContinuousLinearMap.toLinearMapRingHom)
     have h₁ : (y₁ : V₁ →L[K] V₁) ∈
         continuousLeftContraction H₁ (H₁.twist b hb) '' {X | Function.Bijective X} :=
       (mem_image_continuousLeftContraction_iff_equivalent H₁ _ hb hby).2 (.refl _)
@@ -319,7 +318,8 @@ theorem isClopen_image_continuousLeftContraction
         (image_continuousLeftContraction_mem_nhdsWithin H₁ _ hσ h2 h₁))) ?_
     rintro y ⟨hyT, hy'⟩
     refine ⟨hyT, fun hy ↦ hy₁ ?_⟩
-    obtain ⟨b', hb', hby'⟩ := exists_neg_symm_eq H₁ hyT.1 hyT.2
+    obtain ⟨b', hb', hby'⟩ := exists_signedHermitianAdjoint_eq_and_neg_symm_eq H₁ hyT.1
+      (hyT.2.map ContinuousLinearMap.toLinearMapRingHom)
     exact (mem_image_continuousLeftContraction_iff_equivalent H₁ H₂ hb hby).2
       (((mem_image_continuousLeftContraction_iff_equivalent H₁ H₂ hb' hby').1 hy).trans
         ((mem_image_continuousLeftContraction_iff_equivalent H₁ _ hb' hby').1 hy').symm)

@@ -24,10 +24,9 @@ centralizers in `U(W₁)`. All statements are about points over `K`.
   same contraction exactly when `X⁻¹ Y` lies in `U(W₂)`. So the orbit map `u ↦ X u` is a bijection
   from `U(W₂)` onto the invertible part of the fibre of `r₁` through `X`
   (`TauCeti.FriedbergJacquet.leftContractionFiberEquiv`).
-* **Image.** The contraction of an invertible map is invertible and self-adjoint, and
-  conversely, between spaces of the same dimension, a map with invertible contraction is
-  invertible. An invertible self-adjoint `y` is the contraction of an invertible map exactly when
-  the hermitian form `-h₁(·, y⁻¹ ·)`, the twist of `h₁` by `-y⁻¹`, is isometric to `h₂`
+* **Image.** The contraction of an invertible map is invertible and self-adjoint. An invertible
+  self-adjoint `y` is the contraction of an invertible map exactly when the hermitian form
+  `-h₁(·, y⁻¹ ·)`, the twist of `h₁` by `-y⁻¹`, is isometric to `h₂`
   (`TauCeti.FriedbergJacquet.exists_leftContraction_eq_neg_symm_iff_equivalent`). No surjectivity
   onto all invertible self-adjoint endomorphisms holds in general: over an unramified quadratic
   extension of local fields, with `h₁ = h₂` the norm form `(v, w) ↦ σ(v) w` in rank one, `-π` is
@@ -135,17 +134,6 @@ theorem bijective_leftContraction (X : V₂ ≃ₗ[K] V₁) :
     ⟨fun v ↦ -signedHermitianHomAdjoint H₁ H₂ X.symm (X.symm v), fun v ↦ ?_, fun v ↦ ?_⟩
   · simp
   · simp
-
-/-- Conversely, when `W₁` and `W₂` have the same dimension, a map `X : W₂ → W₁` whose contraction
-`r₁(X) = -X X^τ` is surjective is invertible. -/
-theorem bijective_of_surjective_leftContraction (h : finrank K V₁ = finrank K V₂)
-    {X : V₂ →ₗ[K] V₁} (hX : Function.Surjective (leftContraction H₁ H₂ X)) :
-    Function.Bijective X := by
-  have hsurj : Function.Surjective X := fun v ↦ by
-    obtain ⟨w, hw⟩ := hX v
-    exact ⟨-signedHermitianHomAdjoint H₂ H₁ X w, by simpa using hw⟩
-  have := Module.Finite.of_surjective X hsurj
-  exact ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank h.symm).2 hsurj, hsurj⟩
 
 /-- **The image of the contraction.** Let `a` be a self-adjoint automorphism of `W₁` and
 `y = -a⁻¹`. Then `y` is the contraction `r₁(X)` of an invertible map `X : W₂ ≃ W₁` exactly when
