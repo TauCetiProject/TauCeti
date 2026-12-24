@@ -29,7 +29,7 @@ The Mathlib structures `L2.commSemiring` and `L2.linearOrder` (which depend on `
 are installed locally via `letI := commSemiring hB hI` and `letI := linearOrder hB hI`) are
 exposed (`@[expose, instance_reducible]`) so downstream modules can use Mathlib's
 ordered-semiring and canonical-addition API (`L2.isStrictOrderedRing`,
-`L2.canonicallyOrderedAdd`) on `N` together with `L2.compatibleArith` and the ambient
+`L2.canonicallyOrderedAdd`) on `N` together with `L2.compatibleArithOfStructure` and the ambient
 `L2.Structure N`.
 
 ## Main results
@@ -539,7 +539,7 @@ include hB hI
 /-- The commutative semiring structure induced on the first-order part of a model of `basicAxioms`
 and `Σ⁰₀` induction. Because it depends on `hB` and `hI`, install it locally with
 `letI := commSemiring hB hI`; marked `@[expose, instance_reducible]` so downstream modules can
-unify it with `compatibleArith` and the ambient `L2.Structure N`. -/
+unify it with `compatibleArithOfStructure` and the ambient `L2.Structure N`. -/
 @[expose, instance_reducible]
 def commSemiring : CommSemiring N where
   zero := L2.zero
@@ -563,7 +563,7 @@ def commSemiring : CommSemiring N where
 /-- The linear order induced on the first-order part of a model of `basicAxioms` and `Σ⁰₀`
 induction. Because it depends on `hB` and `hI`, install it locally with
 `letI := linearOrder hB hI`; marked `@[expose, instance_reducible]` so downstream modules can
-unify it with `compatibleArith` and the ambient `L2.Structure N`. -/
+unify it with `compatibleArithOfStructure` and the ambient `L2.Structure N`. -/
 @[expose, instance_reducible]
 noncomputable def linearOrder : LinearOrder N :=
   letI : IsStrictTotalOrder N L2.lt :=
@@ -582,7 +582,7 @@ theorem isStrictOrderedRing :
     IsStrictOrderedRing N := by
   let := commSemiring hB hI
   let := linearOrder hB hI
-  let : CompatibleArith N := compatibleArith (N := N)
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
   have : PosMulStrictMono N :=
     ⟨fun _ ha _ _ hbc => by
       rw [← L2.lt_iff, ← L2.mul_eq, ← L2.mul_eq]
@@ -607,7 +607,7 @@ theorem canonicallyOrderedAdd :
     CanonicallyOrderedAdd N := by
   let := commSemiring hB hI
   let := linearOrder hB hI
-  let : CompatibleArith N := compatibleArith (N := N)
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
   exact
     { exists_add_of_le := fun {a b} hab => by
         rw [← L2.le_iff] at hab

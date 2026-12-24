@@ -27,7 +27,8 @@ linking `L2.Structure` to standard arithmetic operations (paralleling Mathlib's
   formulas and bounded number quantifiers in second-order `L₂`-formulas.
 * `TauCeti.SecondOrderArithmetic.L2.CompatibleArith`,
   `TauCeti.SecondOrderArithmetic.L2.compatibleArithOfArith`,
-  `TauCeti.SecondOrderArithmetic.L2.compatibleArith` (with `L2.compatibleArith_toStructure`),
+  `TauCeti.SecondOrderArithmetic.L2.compatibleArithOfStructure` (with
+  `L2.compatibleArithOfStructure_toStructure`),
   and `TauCeti.SecondOrderArithmetic.L2.instCompatibleArithNat`: compatibility between
   `L2.Structure` and standard algebraic/order typeclasses in both directions, with the
   `ℕ`-instance scoped to `L2`.
@@ -433,7 +434,7 @@ so it cannot create diamonds on `ℕ`; marked `@[expose, instance_reducible]` so
 can install it locally and unify it with algebraic/order structures and the ambient
 `L2.Structure N`. -/
 @[expose, instance_reducible]
-def compatibleArith {N : Type w} [L2.Structure N] :
+def compatibleArithOfStructure {N : Type w} [L2.Structure N] :
     letI : Zero N := ⟨L2.zero⟩
     letI : One N := ⟨L2.one⟩
     letI : Add N := ⟨L2.add⟩
@@ -454,9 +455,10 @@ def compatibleArith {N : Type w} [L2.Structure N] :
     funMap_mul := fun x => by rw [eta x]; exact (L2.mul_def (x 0) (x 1)).symm
     relMap_lt := fun x => by rw [eta x]; exact (L2.lt_def (x 0) (x 1)).symm }
 
-/-- The underlying `L2.Structure` of `compatibleArith` is the ambient `L2.Structure N`. -/
-@[simp] theorem compatibleArith_toStructure {N : Type w} [inst : L2.Structure N] :
-    (compatibleArith (N := N)).toStructure = inst :=
+/-- The underlying `L2.Structure` of `compatibleArithOfStructure` is the ambient
+`L2.Structure N`. -/
+@[simp] theorem compatibleArithOfStructure_toStructure {N : Type w} [inst : L2.Structure N] :
+    (compatibleArithOfStructure (N := N)).toStructure = inst :=
   rfl
 
 /-- Canonical `L2.CompatibleArith ℕ` (and `L2.Structure ℕ`) for standard arithmetic on `ℕ`, scoped
