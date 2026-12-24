@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.S
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Weyl.Basic
 public import TauCeti.Topology.Algebra.Group.Units
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
+public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 public import TauCeti.Topology.Instances.Matrix
 public import TauCeti.Topology.MetricSpace.Polish.Matrix
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.SubringCongruence
@@ -60,9 +61,8 @@ locally compact, and `G_N` is σ-compact when the field is.
 * `Matrix.isOpen_besselCongruenceSubgroup`, `Matrix.isCompact_besselCongruenceSubgroup`: the
   congruence subgroups over an open subring are open, and over a compact subring they are compact.
 * `Matrix.polishSpace_besselU`: `U` is a Polish space over a Polish topological ring.
-* `Matrix.locallyCompactSpace_unitaryGroupOf_splitGram`, `Matrix.locallyCompactSpace_besselU`,
-  `Matrix.sigmaCompactSpace_unitaryGroupOf_splitGram`: `G_N` and `U` are locally compact, and
-  `G_N` is σ-compact.
+* `Matrix.locallyCompactSpace_besselU`, `Matrix.sigmaCompactSpace_unitaryGroupOf_splitGram`: `U`
+  is locally compact, and `G_N` is σ-compact.
 
 ## References
 
@@ -292,13 +292,6 @@ section Field
 
 variable {K : Type*} [Field K] [StarRing K] [TopologicalSpace K] [IsTopologicalRing K]
   [ContinuousStar K] [T2Space K] {N : K} [NeZero N]
-
-/-- The unitary group `G_N` of the split form of `diag(1_κ, -N)`, for `N ≠ 0`, over a locally
-compact field is locally compact, being closed in the matrices. -/
-instance locallyCompactSpace_unitaryGroupOf_splitGram [LocallyCompactSpace K] :
-    LocallyCompactSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :=
-  (unitaryGroupOf.isClosedEmbedding_val
-    (isUnit_splitGram ϱ (isUnit_middleGram (NeZero.ne N).isUnit))).locallyCompactSpace
 
 /-- The unitary group `G_N` of the split form of `diag(1_κ, -N)`, for `N ≠ 0`, over a σ-compact
 field is σ-compact, being closed in the matrices. -/

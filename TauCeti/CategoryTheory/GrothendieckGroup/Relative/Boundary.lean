@@ -236,13 +236,8 @@ theorem exact_boundary_toSplitK0 [HasZeroObject C] :
     Function.Exact (boundary.{w} T) (toSplitK0 T) := by
   intro z
   refine ⟨fun hz ↦ ?_, fun ⟨y, hy⟩ ↦ hy ▸ toSplitK0_boundary_eq_zero T y⟩
-  obtain ⟨⟨P, Q, α⟩, rfl⟩ := exists_eq_of z
-  simp only [toSplitK0_of, sub_eq_zero] at hz
-  obtain ⟨S, ⟨g⟩⟩ := SplitK0.of_eq_of_iff.1 hz
-  -- After adding `(S, 1, S)` and composing with `T g⁻¹`, the triple is an automorphism triple.
-  refine ⟨BassK1.of ((T.mapBiprod P S ≪≫ biprod.mapIso α (Iso.refl _) ≪≫
-    (T.mapBiprod Q S).symm) ≪≫ T.mapIso g.symm), ?_⟩
-  rw [boundary_of_obj, of_trans, of_mapIso, add_zero, of_biprod_refl]
+  obtain ⟨P, β, rfl⟩ := exists_eq_of_of_toSplitK0_eq_zero hz
+  exact ⟨BassK1.of β, boundary_of_obj β⟩
 
 end Boundary
 
