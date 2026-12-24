@@ -48,12 +48,12 @@ def cylindricalEndIsometry (ha : 0 ≤ a) (c : ℝ) (hc : 0 < c) :
     ⟨(coverMetric n c hc).toRiemannianMetric⟩
   letI : RiemannianBundle (fun q : SphereLineQuotient n ↦ TangentSpace P q) :=
     ⟨(metric n c hc).toRiemannianMetric⟩
-  refine RiemannianIsometry.ofCompLeft (cylindricalEndDiffeomorph n ha)
+  refine RiemannianIsometry.ofCompLeft (cylindricalEndDiffeomorph n ∞ ha)
     (IsLocalRiemannianIsometry.subtype_val (cylindricalEnd n a)) ?_
   have he :
-      (Subtype.val : cylindricalEnd n a → SphereLineQuotient n) ∘ cylindricalEndDiffeomorph n ha =
+      (Subtype.val : cylindricalEnd n a → SphereLineQuotient n) ∘ cylindricalEndDiffeomorph n ∞ ha =
         mk n ∘ (Subtype.val : prodIoiOpens S a → Cyl) :=
-    funext (coe_cylindricalEndDiffeomorph_apply n ha)
+    funext (coe_cylindricalEndDiffeomorph_apply n ∞ ha)
   rw [he]
   exact (isLocalRiemannianIsometry_mk n c hc).comp
     (IsLocalRiemannianIsometry.subtype_val (prodIoiOpens S a))
@@ -67,7 +67,7 @@ theorem cylindricalEndIsometry_toDiffeomorph :
       ⟨(coverMetric n c hc).toRiemannianMetric⟩
     letI : RiemannianBundle (fun q : SphereLineQuotient n ↦ TangentSpace P q) :=
       ⟨(metric n c hc).toRiemannianMetric⟩
-    (cylindricalEndIsometry n ha c hc).toDiffeomorph = cylindricalEndDiffeomorph n ha := by
+    (cylindricalEndIsometry n ha c hc).toDiffeomorph = cylindricalEndDiffeomorph n ∞ ha := by
   simp only [cylindricalEndIsometry, RiemannianIsometry.toDiffeomorph_ofCompLeft]
 
 @[simp]
@@ -76,7 +76,7 @@ theorem coe_cylindricalEndIsometry :
       ⟨(coverMetric n c hc).toRiemannianMetric⟩
     letI : RiemannianBundle (fun q : SphereLineQuotient n ↦ TangentSpace P q) :=
       ⟨(metric n c hc).toRiemannianMetric⟩
-    ⇑(cylindricalEndIsometry n ha c hc) = cylindricalEndDiffeomorph n ha := by
+    ⇑(cylindricalEndIsometry n ha c hc) = cylindricalEndDiffeomorph n ∞ ha := by
   simp only [cylindricalEndIsometry, RiemannianIsometry.coe_ofCompLeft]
 
 @[simp]
@@ -85,7 +85,7 @@ theorem coe_cylindricalEndIsometry_symm :
       ⟨(coverMetric n c hc).toRiemannianMetric⟩
     letI : RiemannianBundle (fun q : SphereLineQuotient n ↦ TangentSpace P q) :=
       ⟨(metric n c hc).toRiemannianMetric⟩
-    ⇑(cylindricalEndIsometry n ha c hc).symm = (cylindricalEndDiffeomorph n ha).symm := by
+    ⇑(cylindricalEndIsometry n ha c hc).symm = (cylindricalEndDiffeomorph n ∞ ha).symm := by
   simp only [RiemannianIsometry.coe_symm, cylindricalEndIsometry_toDiffeomorph]
 
 end TauCeti.SphereLineQuotient

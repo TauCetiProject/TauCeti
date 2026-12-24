@@ -90,12 +90,14 @@ public section
 
 namespace TauCeti
 
-/-- The open half-cylinder over a space `M` above level `a`. -/
-def prodIoiOpens (M : Type*) [TopologicalSpace M] (a : ℝ) : TopologicalSpace.Opens (M × ℝ) :=
+variable {X : Type*} [TopologicalSpace X] [LinearOrder X] [ClosedIicTopology X]
+
+/-- The product of a space `M` with the open ray above `a`. -/
+def prodIoiOpens (M : Type*) [TopologicalSpace M] (a : X) : TopologicalSpace.Opens (M × X) :=
   ⟨Set.univ ×ˢ Set.Ioi a, isOpen_univ.prod isOpen_Ioi⟩
 
 @[simp]
-theorem mem_prodIoiOpens {M : Type*} [TopologicalSpace M] {a : ℝ} {p : M × ℝ} :
+theorem mem_prodIoiOpens {M : Type*} [TopologicalSpace M] {a : X} {p : M × X} :
     p ∈ prodIoiOpens M a ↔ a < p.2 := by
   simp [prodIoiOpens]
 

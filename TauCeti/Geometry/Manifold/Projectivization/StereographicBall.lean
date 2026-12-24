@@ -85,8 +85,8 @@ theorem isOpenEmbedding_stereographicBallMap (v : S) :
     rw [he, coe_neg_sphere, inner_neg_left] at hy
     exact False.elim ((neg_neg_of_pos (inner_lift_pos n v z)).not_ge hy.le)
 
--- `Set.mem_range` already simplifies the left side to an existential.
 /-- The chart covers exactly the lines not orthogonal to the pole. -/
+@[simp high]
 theorem mk_mem_range_stereographicBallMap_iff (v x : S) :
     mk n x ∈ Set.range (stereographicBallMap n v) ↔ ⟪(x : F), (v : F)⟫_ℝ ≠ 0 := by
   constructor

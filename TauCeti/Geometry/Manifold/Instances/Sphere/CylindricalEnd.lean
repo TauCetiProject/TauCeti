@@ -123,42 +123,44 @@ theorem image_mk_prodIoiOpens (a : ℝ) :
     obtain ⟨x, hx⟩ := exists_mk_height n q
     exact ⟨(x, height n q), mem_prodIoiOpens.mpr ((mem_cylindricalEnd n q).mp h), hx⟩
 
+variable (m : ℕ∞ω)
+
 /-- The quotient projection identifies the positive half-cylinder above any nonnegative
-cutoff diffeomorphically with the corresponding end. -/
+cutoff with the corresponding end by a diffeomorphism of any regularity `m`. -/
 def cylindricalEndDiffeomorph (ha : 0 ≤ a) :
-    prodIoiOpens S a ≃ₘ^∞⟮P, P⟯ cylindricalEnd n a :=
-  let h : IsLocalDiffeomorph P P ∞ (mk n ∘ (Subtype.val : prodIoiOpens S a → Cyl)) :=
-    fun p ↦ (isLocalDiffeomorph_subtype_val p).comp (hg := isLocalDiffeomorph_mk n ∞ _)
+    prodIoiOpens S a ≃ₘ^m⟮P, P⟯ cylindricalEnd n a :=
+  let h : IsLocalDiffeomorph P P m (mk n ∘ (Subtype.val : prodIoiOpens S a → Cyl)) :=
+    fun p ↦ (isLocalDiffeomorph_subtype_val p).comp (hg := isLocalDiffeomorph_mk n m _)
   h.diffeomorphOfInjectiveOfRangeEq (injOn_mk_prodIoiOpens n ha).injective
     (by rw [range_comp, Subtype.range_coe, image_mk_prodIoiOpens n a])
 
 @[simp]
 theorem coe_cylindricalEndDiffeomorph_apply (ha : 0 ≤ a) (p : prodIoiOpens S a) :
-    (cylindricalEndDiffeomorph n ha p : SphereLineQuotient n) = mk n p := by
+    (cylindricalEndDiffeomorph n m ha p : SphereLineQuotient n) = mk n p := by
   unfold cylindricalEndDiffeomorph
   exact IsLocalDiffeomorph.diffeomorphOfInjectiveOfRangeEq_apply_coe _ _ _ p
 
 @[simp]
 theorem mk_cylindricalEndDiffeomorph_symm (ha : 0 ≤ a) (q : cylindricalEnd n a) :
-    mk n ((cylindricalEndDiffeomorph n ha).symm q) = q := by
-  rw [← coe_cylindricalEndDiffeomorph_apply n ha, Diffeomorph.apply_symm_apply]
+    mk n ((cylindricalEndDiffeomorph n m ha).symm q) = q := by
+  rw [← coe_cylindricalEndDiffeomorph_apply n m ha, Diffeomorph.apply_symm_apply]
 
 /-- The inverse chart recovers the positive representative, including its sphere coordinate. -/
 @[simp]
 theorem cylindricalEndDiffeomorph_symm_mk (ha : 0 ≤ a) {p : Cyl} (hp : p ∈ prodIoiOpens S a)
     (h : mk n p ∈ cylindricalEnd n a) :
-    (cylindricalEndDiffeomorph n ha).symm ⟨mk n p, h⟩ = ⟨p, hp⟩ := by
-  have he : cylindricalEndDiffeomorph n ha ⟨p, hp⟩ = ⟨mk n p, h⟩ :=
-    Subtype.ext (coe_cylindricalEndDiffeomorph_apply n ha _)
+    (cylindricalEndDiffeomorph n m ha).symm ⟨mk n p, h⟩ = ⟨p, hp⟩ := by
+  have he : cylindricalEndDiffeomorph n m ha ⟨p, hp⟩ = ⟨mk n p, h⟩ :=
+    Subtype.ext (coe_cylindricalEndDiffeomorph_apply n m ha _)
   rw [← he, Diffeomorph.symm_apply_apply]
 
 /-- The axial coordinate in the end chart is precisely the quotient height. -/
 @[simp]
 theorem coe_cylindricalEndDiffeomorph_symm_apply_snd (ha : 0 ≤ a) (q : cylindricalEnd n a) :
-    ((cylindricalEndDiffeomorph n ha).symm q).val.2 = height n q := by
-  let p := (cylindricalEndDiffeomorph n ha).symm q
+    ((cylindricalEndDiffeomorph n m ha).symm q).val.2 = height n q := by
+  let p := (cylindricalEndDiffeomorph n m ha).symm q
   have hp := ha.trans_lt (mem_prodIoiOpens.mp p.property)
   exact (abs_of_pos hp).symm.trans ((height_mk n p).symm.trans
-    (congrArg (height n) (mk_cylindricalEndDiffeomorph_symm n ha q)))
+    (congrArg (height n) (mk_cylindricalEndDiffeomorph_symm n m ha q)))
 
 end TauCeti.SphereLineQuotient

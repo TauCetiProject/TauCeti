@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Boundary.BallExterior
 public import TauCeti.Geometry.Manifold.Instances.Sphere.CylindricalEnd
 public import TauCeti.Geometry.Manifold.Projectivization.SphereLineQuotient
 public import TauCeti.Geometry.Manifold.Projectivization.StereographicBall
-import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Exp.Half
 
 /-!
 # Cutting the cylindrical end of punctured real projective space
@@ -48,20 +48,15 @@ def cutRadius (a : ℝ) : ℝ :=
 theorem cutRadius_def (a : ℝ) :
     cutRadius a = Real.exp (-a) / Real.sqrt (1 - Real.exp (-a) ^ 2) := (rfl)
 
-private theorem cutRadius_denom_pos {a : ℝ} (ha : 0 < a) :
-    0 < Real.sqrt (1 - Real.exp (-a) ^ 2) :=
-  Real.sqrt_one_sub_sq_pos ⟨neg_one_lt_zero.trans (Real.exp_pos _),
-    Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr ha)⟩
-
 theorem cutRadius_pos {a : ℝ} (ha : 0 < a) : 0 < cutRadius a :=
-  div_pos (Real.exp_pos _) (cutRadius_denom_pos ha)
+  div_pos (Real.exp_pos _) (Real.sqrt_one_sub_exp_neg_sq_pos ha)
 
 /-- Moving a cut towards the puncture strictly shrinks the deleted ball. -/
 theorem strictAntiOn_cutRadius : StrictAntiOn cutRadius (Ioi 0) := by
   intro a ha b _ hab
   rw [cutRadius_def, cutRadius_def]
   gcongr
-  exact cutRadius_denom_pos ha
+  exact Real.sqrt_one_sub_exp_neg_sq_pos ha
 
 variable (n : ℕ)
 
@@ -89,8 +84,8 @@ theorem coe_diffeomorphProjectivePuncture_mk_slice (v : S') {a : ℝ} (ha : 0 < 
     ← hu, Diffeomorph.symm_apply_apply]
   simp only [u, coe_neg_sphere, smul_neg, smul_smul, neg_mul, neg_smul]
 
--- `Set.mem_range` already simplifies the left side to an existential.
 /-- The ball chart covers the punctured model away from the central projective slice. -/
+@[simp high]
 theorem coe_diffeomorphProjectivePuncture_mem_range_stereographicBallMap_iff (v : S')
     (q : SphereLineQuotient n) :
     (diffeomorphProjectivePuncture n v q : RP) ∈ range (φ v) ↔ 0 < height n q := by
@@ -104,6 +99,7 @@ theorem coe_diffeomorphProjectivePuncture_mem_range_stereographicBallMap_iff (v 
 
 /-- The exterior side of the cutting sphere corresponds to the bounded side in
 absolute height, including the projective slice at height zero. -/
+@[simp high]
 theorem coe_diffeomorphProjectivePuncture_mem_ballExterior_iff (v : S') {a : ℝ}
     (ha : 0 < a) (q : SphereLineQuotient n) :
     (diffeomorphProjectivePuncture n v q : RP) ∈ ballExterior (φ v) (cutRadius a) ↔
@@ -126,22 +122,17 @@ with the open coordinate ball removed. -/
 theorem image_diffeomorphProjectivePuncture_height_le (v : S') {a : ℝ} (ha : 0 < a) :
     (Subtype.val ∘ diffeomorphProjectivePuncture n v) '' {q | height n q ≤ a} =
       ballExterior (φ v) (cutRadius a) := by
-  ext y
-  constructor
-  · rintro ⟨q, hq, rfl⟩
-    exact (coe_diffeomorphProjectivePuncture_mem_ballExterior_iff n v ha q).mpr hq
-  · intro hy
-    have hmem : y ∈ RealProjectiveSpace.puncture (n + 1) v := by
-      rw [RealProjectiveSpace.mem_puncture_iff]
-      rintro rfl
-      exact (mem_ballExterior.mp hy) ⟨0, mem_ball_self (cutRadius_pos ha),
-        RealProjectiveSpace.stereographicBallMap_zero _ _⟩
-    obtain ⟨q, hq⟩ := (diffeomorphProjectivePuncture n v).surjective ⟨y, hmem⟩
-    rw [Diffeomorph.coe_toEquiv] at hq
-    refine ⟨q, (coe_diffeomorphProjectivePuncture_mem_ballExterior_iff n v ha q).mp ?_,
-      congrArg Subtype.val hq⟩
-    rw [hq]
-    exact hy
+  have hpre : {q | height n q ≤ a} =
+      (Subtype.val ∘ diffeomorphProjectivePuncture n v) ⁻¹' ballExterior (φ v) (cutRadius a) :=
+    Set.ext fun q ↦ (coe_diffeomorphProjectivePuncture_mem_ballExterior_iff n v ha q).symm
+  rw [hpre]
+  apply image_preimage_eq_of_subset
+  rw [EquivLike.range_comp, Subtype.range_coe]
+  intro y hy
+  rw [SetLike.mem_coe, RealProjectiveSpace.mem_puncture_iff]
+  rintro rfl
+  exact (mem_ballExterior.mp hy) ⟨0, mem_ball_self (cutRadius_pos ha),
+    RealProjectiveSpace.stereographicBallMap_zero _ _⟩
 
 /-- The cutting level maps onto the frontier of the ball exterior. -/
 theorem image_diffeomorphProjectivePuncture_height_eq (v : S') {a : ℝ} (ha : 0 < a) :
