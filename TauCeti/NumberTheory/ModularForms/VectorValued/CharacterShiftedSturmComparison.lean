@@ -32,18 +32,17 @@ public noncomputable section
 order dividing `t` when its `t`-th power is `T^N`. -/
 theorem translation_monodromy_pow_eq_one
     {d : ℕ} {Γ : Subgroup SL(2, ℤ)} {N : ℕ}
-    (ρ : Γ →* GL (Fin d) ℂ) (hΓ : Gamma N ≤ Γ)
+    (ρ : Γ →* GL (Fin d) ℂ)
     (hker : ∀ γ : Γ, (γ : SL(2, ℤ)) ∈ Gamma N → ρ γ = 1)
     (t : ℕ+) (Tw : Γ)
     (hTw : ((Tw : SL(2, ℤ)) ^ (t : ℕ)) = ModularGroup.T ^ N) :
     ρ Tw ^ (t : ℕ) = 1 := by
   have hTN : ModularGroup.T ^ N ∈ Gamma N := by
     simpa using ModularGroup_T_pow_mem_Gamma (N : ℤ) N dvd_rfl
-  let TN : Γ := ⟨ModularGroup.T ^ N, hΓ hTN⟩
-  have hpow : Tw ^ (t : ℕ) = TN := by
-    exact Subtype.ext ((Subgroup.coe_pow Γ Tw (t : ℕ)).trans hTw)
-  rw [← map_pow, hpow]
-  exact hker TN hTN
+  rw [← map_pow]
+  apply hker
+  rw [Subgroup.coe_pow, hTw]
+  exact hTN
 
 private theorem diagonal_entry_pow_eq_one
     {d : ℕ} (R P : GL (Fin d) ℂ) (r : Fin d → ℝ) (n : ℕ)
@@ -66,7 +65,7 @@ private theorem diagonal_entry_pow_eq_one
 normalized integral residue of every actual character. -/
 theorem existsUnique_int_eq_mul_mem_Ico_of_kernel
     {d : ℕ} {Γ : Subgroup SL(2, ℤ)} {N : ℕ}
-    (ρ : Γ →* GL (Fin d) ℂ) (hΓ : Gamma N ≤ Γ)
+    (ρ : Γ →* GL (Fin d) ℂ)
     (hker : ∀ γ : Γ, (γ : SL(2, ℤ)) ∈ Gamma N → ρ γ = 1)
     (t : ℕ+) (Tw : Γ)
     (hTw : ((Tw : SL(2, ℤ)) ^ (t : ℕ)) = ModularGroup.T ^ N)
@@ -79,7 +78,7 @@ theorem existsUnique_int_eq_mul_mem_Ico_of_kernel
   apply Complex.existsUnique_int_eq_mul_mem_Ico_of_exp_two_pi_mul_I_pow_eq_one
     t (r j) (hr0 j) (hr1 j)
   exact diagonal_entry_pow_eq_one (ρ Tw) P r t
-    hdiag (translation_monodromy_pow_eq_one ρ hΓ hker t Tw hTw) j
+    hdiag (translation_monodromy_pow_eq_one ρ hker t Tw hTw) j
 
 /-- The canonical integral representative of a normalized shift. -/
 def normalizedShift (t : ℕ+) (r : ℝ) : ℤ := ⌊((t : ℕ) : ℝ) * r⌋
@@ -97,10 +96,26 @@ theorem normalizedShift_eq_of_mul_eq (t : ℕ+) (r : ℝ) {u : ℤ}
 @[simp] theorem normalizedShift_zero (t : ℕ+) : normalizedShift t 0 = 0 := by
   exact normalizedShift_eq_of_mul_eq t 0 (by simp)
 
+private theorem mul_eq_normalizedShift_of_kernel
+    {d : ℕ} {Γ : Subgroup SL(2, ℤ)} {N : ℕ}
+    (ρ : Γ →* GL (Fin d) ℂ)
+    (hker : ∀ γ : Γ, (γ : SL(2, ℤ)) ∈ Gamma N → ρ γ = 1)
+    (t : ℕ+) (Tw : Γ)
+    (hTw : ((Tw : SL(2, ℤ)) ^ (t : ℕ)) = ModularGroup.T ^ N)
+    (P : GL (Fin d) ℂ) (r : Fin d → ℝ)
+    (hdiag : (P : Matrix (Fin d) (Fin d) ℂ) * (ρ Tw).val *
+        (P⁻¹ : GL (Fin d) ℂ).val =
+      Matrix.diagonal (fun j ↦ Complex.exp (2 * Real.pi * Complex.I * r j))) (j : Fin d) :
+    ((t : ℕ) : ℝ) * r j = normalizedShift t (r j) := by
+  have hpow := diagonal_entry_pow_eq_one (ρ Tw) P r t hdiag
+    (translation_monodromy_pow_eq_one ρ hker t Tw hTw) j
+  obtain ⟨u, hu⟩ := Complex.exists_int_eq_mul_of_exp_two_pi_mul_I_pow_eq_one (t : ℕ) (r j) hpow
+  rwa [normalizedShift_eq_of_mul_eq t (r j) hu]
+
 /-- Kernel monodromy proves that the canonical shifted exponent is exact and normalized. -/
 theorem normalizedShift_spec_of_kernel
     {d : ℕ} {Γ : Subgroup SL(2, ℤ)} {N : ℕ}
-    (ρ : Γ →* GL (Fin d) ℂ) (hΓ : Gamma N ≤ Γ)
+    (ρ : Γ →* GL (Fin d) ℂ)
     (hker : ∀ γ : Γ, (γ : SL(2, ℤ)) ∈ Gamma N → ρ γ = 1)
     (t : ℕ+) (Tw : Γ)
     (hTw : ((Tw : SL(2, ℤ)) ^ (t : ℕ)) = ModularGroup.T ^ N)
@@ -111,11 +126,17 @@ theorem normalizedShift_spec_of_kernel
     (hr0 : ∀ j, 0 ≤ r j) (hr1 : ∀ j, r j < 1) (j : Fin d) :
     ((t : ℕ) : ℝ) * r j = normalizedShift t (r j) ∧
       0 ≤ normalizedShift t (r j) ∧ normalizedShift t (r j) < t := by
-  obtain ⟨u, hu, _⟩ := existsUnique_int_eq_mul_mem_Ico_of_kernel
-    ρ hΓ hker t Tw hTw P r hdiag hr0 hr1 j
-  have hfloor : normalizedShift t (r j) = u :=
-    normalizedShift_eq_of_mul_eq t (r j) hu.1
-  simpa [hfloor] using hu
+  have hu := mul_eq_normalizedShift_of_kernel ρ hker t Tw hTw P r hdiag j
+  refine ⟨hu, ?_, ?_⟩
+  · have hnonneg : (0 : ℝ) ≤ normalizedShift t (r j) := by
+      rw [← hu]
+      exact mul_nonneg (by positivity) (hr0 j)
+    exact_mod_cast hnonneg
+  · have hlt : (normalizedShift t (r j) : ℝ) < (t : ℝ) := by
+      rw [← hu]
+      simpa only [mul_one] using
+        mul_lt_mul_of_pos_left (hr1 j) (show (0 : ℝ) < (t : ℝ) by positivity)
+    exact_mod_cast hlt
 
 /-- The lower endpoint is the exact integer ceiling, not a truncation at zero. -/
 def lowerCutoff (m N : ℕ) (u : ℤ) (t : ℕ+) : ℤ :=
@@ -341,14 +362,8 @@ theorem mixedComponent_vadd_width
       Int.cast_natCast] at hi
     exact hi
   have hcomm : (P : Matrix (Fin d) (Fin d) ℂ) * (ρ Tw).val =
-      Matrix.diagonal (fun i ↦ Complex.exp (2 * Real.pi * Complex.I * r i)) * P := by
-    calc
-      (P : Matrix (Fin d) (Fin d) ℂ) * (ρ Tw).val =
-          ((P : Matrix (Fin d) (Fin d) ℂ) * (ρ Tw).val *
-            (P⁻¹ : GL (Fin d) ℂ).val) * P := by
-              simp [Matrix.mul_assoc]
-      _ = Matrix.diagonal (fun i ↦ Complex.exp (2 * Real.pi * Complex.I * r i)) * P := by
-        rw [hdiag]
+      Matrix.diagonal (fun i ↦ Complex.exp (2 * Real.pi * Complex.I * r i)) * P :=
+    (Units.mul_inv_eq_iff_eq_mul P).mp hdiag
   rw [mixedComponent_apply, hv, Matrix.mulVec_mulVec, hcomm, ← Matrix.mulVec_mulVec,
     Matrix.mulVec_diagonal, mixedComponent_apply]
 
@@ -645,7 +660,6 @@ theorem eq_of_characterGaugeCoeff_eq
     (hdiag : (P : Matrix (Fin d) (Fin d) ℂ) * (ρ Tw).val *
         (P⁻¹ : GL (Fin d) ℂ).val =
       Matrix.diagonal (fun j ↦ Complex.exp (2 * Real.pi * Complex.I * r j)))
-    (hr0 : ∀ j, 0 ≤ r j) (hr1 : ∀ j, r j < 1)
     (F G : ℍ → Fin d → ℂ)
     (hFhol : ∀ j, MDiff (fun τ ↦ F τ j))
     (hGhol : ∀ j, MDiff (fun τ ↦ G τ j))
@@ -677,7 +691,7 @@ theorem eq_of_characterGaugeCoeff_eq
       _ = ModularGroup.T ^ ((w : ℕ) * (t : ℕ)) := by rw [← pow_mul]
       _ = ModularGroup.T ^ N := by rw [hN, Nat.mul_comm]
   have hu : ∀ j, ((t : ℕ) : ℝ) * r j = normalizedShift t (r j) := fun j ↦
-    (normalizedShift_spec_of_kernel ρ hΓ hker t Tw hTwPow P r hdiag hr0 hr1 j).1
+    mul_eq_normalizedShift_of_kernel ρ hker t Tw hTwPow P r hdiag j
   have hFw : ∀ i, IsWeakForm (Gamma N) k (fun τ ↦ F τ i) :=
     fun i ↦ TauCeti.VectorValuedModularForm.isWeakForm_apply ρ hΓ hker hFhol hFaut hFgrowth i
   have hGw : ∀ i, IsWeakForm (Gamma N) k (fun τ ↦ G τ i) :=
