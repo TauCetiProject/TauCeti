@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.ModularForms.WeakForm.PrincipalPart
 public import TauCeti.LinearAlgebra.Eigenspace.Involution
 public import TauCeti.RingTheory.LaurentSeries.Rescale
+public import TauCeti.Algebra.Ring.Parity
+public import Mathlib.Data.Finsupp.Pointwise
 import TauCeti.NumberTheory.ModularForms.QExpansion.Affine
 import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
@@ -89,21 +91,14 @@ namespace TauCeti.UpperHalfPlane
 
 /-- The twist of principal parts by a unit `u`: the coefficient of `q⁻ⁿ` is multiplied by `u⁻ⁿ`.
 It is the effect on principal parts of rescaling a Laurent series by `u`. -/
-def principalTwist (u : ℂˣ) : Module.End ℂ (ℕ →₀ ℂ) where
-  toFun p := Finsupp.onFinset p.support (fun n ↦ ((u ^ (-(n : ℤ)) : ℂˣ) : ℂ) * p n)
-    fun n hn ↦ Finsupp.mem_support_iff.mpr fun h ↦ hn (by rw [h, mul_zero])
-  map_add' p q := by
-    ext n
-    simp [mul_add]
-  map_smul' c p := by
-    ext n
-    simp only [Finsupp.onFinset_apply, smul_apply, smul_eq_mul, RingHom.id_apply]
-    ring
+def principalTwist (u : ℂˣ) : Module.End ℂ (ℕ →₀ ℂ) :=
+  Algebra.lsmul ℂ ℂ (ℕ →₀ ℂ) (fun n : ℕ ↦ ((u ^ (-(n : ℤ)) : ℂˣ) : ℂ))
 
 @[simp]
 theorem principalTwist_apply (u : ℂˣ) (p : ℕ →₀ ℂ) (n : ℕ) :
     principalTwist u p n = ((u ^ (-(n : ℤ)) : ℂˣ) : ℂ) * p n := by
-  simp only [principalTwist, LinearMap.coe_mk, AddHom.coe_mk, Finsupp.onFinset_apply]
+  simp only [principalTwist, Algebra.lsmul_coe, Finsupp.coe_pointwise_smul, smul_eq_mul,
+    Pi.mul_apply]
 
 /-- Twists compose multiplicatively. -/
 theorem principalTwist_mul (u v : ℂˣ) (p : ℕ →₀ ℂ) :
@@ -136,12 +131,8 @@ theorem principalSign_involutive : Involutive principalSign := fun p ↦ by
   rw [principalSign_apply, principalSign_apply, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg,
     one_pow, one_mul]
 
-/-- `(-1)ᵏ` squares to `1`. -/
-theorem neg_one_zpow_mul_self (k : ℤ) : (-1 : ℂ) ^ k * (-1 : ℂ) ^ k = 1 := by
-  rw [← mul_zpow, neg_one_mul, neg_neg, one_zpow]
-
 theorem neg_neg_one_zpow_mul_self (k : ℤ) : -(-1 : ℂ) ^ k * -(-1 : ℂ) ^ k = 1 := by
-  rw [neg_mul_neg, neg_one_zpow_mul_self]
+  rw [neg_mul_neg, TauCeti.neg_one_zpow_mul_neg_one_zpow]
 
 /-- The parity projections commute with every twist. -/
 theorem eigenProjOfInvolutive_principalTwist {μ : ℂ} (hμ : μ * μ = 1) (u : ℂˣ) (p : ℕ →₀ ℂ) :
@@ -221,8 +212,7 @@ theorem conj_neg_T_pow_mem_mul_left_iff {γ : SL(2, ℤ)} (hγ : γ ∈ Γ) :
 /-- Replacing `g` by `-g` does not change whether `Γ` contains `g (-Tʰ) g⁻¹`. -/
 theorem conj_neg_T_pow_mem_neg_iff :
     -g * -(ModularGroup.T ^ h) * (-g)⁻¹ ∈ Γ ↔ g * -(ModularGroup.T ^ h) * g⁻¹ ∈ Γ := by
-  have hinv : (-g)⁻¹ = -g⁻¹ := inv_eq_of_mul_eq_one_right (by rw [neg_mul_neg, mul_inv_cancel])
-  rw [hinv, neg_mul, neg_mul, mul_neg, neg_neg]
+  rw [inv_neg, neg_mul, neg_mul, mul_neg, neg_neg]
 
 /-- Replacing `g` by `g Tʲ` does not change whether `Γ` contains `g (-Tʰ) g⁻¹`. -/
 theorem conj_neg_T_pow_mem_mul_T_zpow_iff (j : ℤ) :
@@ -256,7 +246,7 @@ theorem slash_vadd_eq_of_conj_neg_T_pow_mem (hf : IsWeakForm Γ k f)
     ModularForm.slash_T_zpow_apply, Int.cast_natCast] at ht
   calc (f ∣[k] g) ((h : ℝ) +ᵥ τ)
       = (-1 : ℂ) ^ k * ((-1 : ℂ) ^ k * (f ∣[k] g) ((h : ℝ) +ᵥ τ)) := by
-        rw [← mul_assoc, neg_one_zpow_mul_self, one_mul]
+        rw [← mul_assoc, TauCeti.neg_one_zpow_mul_neg_one_zpow, one_mul]
     _ = (-1 : ℂ) ^ k * (f ∣[k] g) τ := by rw [ht]
 
 /-- If `Γ` contains `g (-Tʰ) g⁻¹`, the translate `f ∣[k] g` has period `2h`. -/
@@ -266,7 +256,8 @@ theorem periodic_slash_two_mul (hf : IsWeakForm Γ k f)
   rw [TauCeti.UpperHalfPlane.periodic_comp_ofComplex_iff]
   intro τ
   rw [two_mul, add_vadd, hf.slash_vadd_eq_of_conj_neg_T_pow_mem hΓ,
-    hf.slash_vadd_eq_of_conj_neg_T_pow_mem hΓ, ← mul_assoc, neg_one_zpow_mul_self, one_mul]
+    hf.slash_vadd_eq_of_conj_neg_T_pow_mem hΓ, ← mul_assoc,
+    TauCeti.neg_one_zpow_mul_neg_one_zpow, one_mul]
 
 /-- If `Γ` contains `g (-Tʰ) g⁻¹`, the cusp function of `f ∣[k] g` at period `2h` is meromorphic
 at `0`. No finiteness of the index is needed. -/
@@ -340,7 +331,8 @@ theorem principalPart_slash_mem_eigenspace (hf : IsWeakForm Γ k f)
 /-- The parity projection `½ (1 + (-1)ᵏ σ)` fixes the principal part at the doubled width. -/
 theorem eigenProj_principalPart_slash (hf : IsWeakForm Γ k f)
     (hΓ : g * -(ModularGroup.T ^ h) * g⁻¹ ∈ Γ) :
-    (Module.End.eigenProjOfInvolutive principalSign_involutive (neg_one_zpow_mul_self k)
+    (Module.End.eigenProjOfInvolutive principalSign_involutive
+      (TauCeti.neg_one_zpow_mul_neg_one_zpow k)
       (principalPart (2 * (h : ℝ)) (f ∣[k] g)) : ℕ →₀ ℂ) =
       principalPart (2 * (h : ℝ)) (f ∣[k] g) :=
   congrArg Subtype.val (Module.End.eigenProjOfInvolutive_apply_of_mem _ _
@@ -353,7 +345,8 @@ theorem eigenProj_neg_principalPart_slash (hf : IsWeakForm Γ k f)
     Module.End.eigenProjOfInvolutive principalSign_involutive (neg_neg_one_zpow_mul_self k)
       (principalPart (2 * (h : ℝ)) (f ∣[k] g)) = 0 :=
   Module.End.eigenProjOfInvolutive_apply_of_mem_neg _ _
-    (by rw [neg_mul, neg_one_zpow_mul_self]) ⟨_, hf.principalPart_slash_mem_eigenspace hΓ⟩
+    (by rw [neg_mul, TauCeti.neg_one_zpow_mul_neg_one_zpow])
+    ⟨_, hf.principalPart_slash_mem_eigenspace hΓ⟩
 
 /-! ### Change of cusp representative -/
 
@@ -456,14 +449,16 @@ theorem eigenProj_neg_comp_principalMap_of_neg_T_pow_mem
       principalMap (2 * (h : ℝ)) (weakFormCarrier Γ k) hW = 0 := by
   ext1 F
   exact Module.End.eigenProjOfInvolutive_apply_of_mem_neg _ _
-    (by rw [neg_mul, neg_one_zpow_mul_self]) ⟨_, principalMap_mem_eigenspace hW hΓ F⟩
+    (by rw [neg_mul, TauCeti.neg_one_zpow_mul_neg_one_zpow])
+    ⟨_, principalMap_mem_eigenspace hW hΓ F⟩
 
 /-- If `Γ` contains `-Tʰ`, the parity projection does not change the principal map, so the two
 have the same kernel. -/
 theorem ker_eigenProj_comp_principalMap_of_neg_T_pow_mem
     (hΓ : -(ModularGroup.T ^ h) ∈ Γ) :
     LinearMap.ker (Module.End.eigenProjOfInvolutive principalSign_involutive
-      (neg_one_zpow_mul_self k) ∘ₗ principalMap (2 * (h : ℝ)) (weakFormCarrier Γ k) hW) =
+      (TauCeti.neg_one_zpow_mul_neg_one_zpow k) ∘ₗ
+        principalMap (2 * (h : ℝ)) (weakFormCarrier Γ k) hW) =
       LinearMap.ker (principalMap (2 * (h : ℝ)) (weakFormCarrier Γ k) hW) := by
   ext F
   simp only [LinearMap.mem_ker, LinearMap.comp_apply]
