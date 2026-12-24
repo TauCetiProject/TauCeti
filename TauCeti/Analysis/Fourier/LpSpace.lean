@@ -242,6 +242,16 @@ theorem eLpNorm_fourier_eq (f : Lp F 2 (volume : Measure E)) :
     eLpNorm (𝓕 f : Lp F 2 (volume : Measure E)) 2 volume = ‖f‖ₑ := by
   rw [← Lp.eNorm_def, ← ofReal_norm, Lp.norm_fourier_eq, ofReal_norm]
 
+/-- An `L²` function with an integrable Fourier transform is essentially bounded. -/
+theorem memLp_top_of_integrable_fourier (f : Lp F 2 (volume : Measure E))
+    (hf : Integrable (𝓕 f : Lp F 2 (volume : Measure E)) volume) : MemLp f ∞ volume := by
+  have h := hf.coeFn_fourierInv_toLp (Lp.memLp (𝓕 f))
+  rw [Lp.toLp_coeFn, FourierTransform.fourierInv_fourier_eq] at h
+  refine memLp_top_of_bound (Lp.aestronglyMeasurable f) (∫ ξ, ‖𝓕 f ξ‖) ?_
+  filter_upwards [h] with x hx
+  rw [hx, Real.fourierInv_eq_fourier_neg]
+  exact Real.norm_fourier_le_integral_norm _ _
+
 /-! ### Dilations -/
 
 section Dilation
@@ -316,3 +326,17 @@ theorem integrable_of_ae_bandlimited {t : ℝ} (g : Lp ℂ 2 (volume : Measure �
     exact abs_le.mp hh'
 
 end MeasureTheory.Lp
+
+namespace MeasureTheory.MemLp
+
+/-- A band-limited `L²` function is essentially bounded: if `f ∈ L²(ℝ)` and `𝓕 f` vanishes almost
+everywhere on `|ξ| > a`, then `f ∈ L^∞`. -/
+theorem memLp_top_of_fourier_support {f : ℝ → ℂ} {a : ℝ} (hf : MemLp f 2)
+    (hfs : ∀ᵐ ξ, a < |ξ| → (𝓕 (hf.toLp f) : Lp ℂ 2 (volume : Measure ℝ)) ξ = 0) :
+    MemLp f ∞ := by
+  refine (memLp_congr_ae hf.coeFn_toLp).1 (Lp.memLp_top_of_integrable_fourier (hf.toLp f)
+    (Lp.integrable_of_ae_bandlimited (t := 2 * Real.pi * a) _ ?_))
+  filter_upwards [hfs] with ξ hξ h
+  exact hξ (lt_of_mul_lt_mul_left h Real.two_pi_pos.le)
+
+end MeasureTheory.MemLp

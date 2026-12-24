@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Basic
 import TauCeti.Analysis.Fourier.L2Multiplier.Product
-import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 import TauCeti.Analysis.Fourier.LpSpace
 
 /-!
@@ -33,8 +32,6 @@ The two spectra may meet at the frequencies `±a`. For `a ≤ 0` the hypothesis 
 
 ## Main results
 
-* `MeasureTheory.MemLp.memLp_top_of_fourier_support`: a band-limited `L²` function is essentially
-  bounded.
 * `MeasureTheory.MemLp.rieszTransform_mul_of_fourier_support`: Bedrosian's theorem.
 
 ## References
@@ -50,16 +47,6 @@ open scoped ENNReal FourierTransform
 namespace MeasureTheory.MemLp
 
 variable {f g : ℝ → ℂ} {a : ℝ}
-
-/-- A band-limited `L²` function is essentially bounded: if `f ∈ L²(ℝ)` and `𝓕 f` vanishes almost
-everywhere on `|ξ| > a`, then `f ∈ L^∞`. -/
-theorem memLp_top_of_fourier_support (hf : MemLp f 2)
-    (hfs : ∀ᵐ ξ, a < |ξ| → (𝓕 (hf.toLp f) : Lp ℂ 2 (volume : Measure ℝ)) ξ = 0) :
-    MemLp f ∞ := by
-  refine (memLp_congr_ae hf.coeFn_toLp).1 (Lp.memLp_top_of_integrable_fourier
-    (Lp.integrable_of_ae_bandlimited (t := 2 * Real.pi * a) _ ?_))
-  filter_upwards [hfs] with ξ hξ h
-  exact hξ (lt_of_mul_lt_mul_left h Real.two_pi_pos.le)
 
 /-- **Bedrosian's theorem.** If `f, g ∈ L²(ℝ)`, `𝓕 f` vanishes almost everywhere on `|ξ| > a` and
 `𝓕 g` vanishes almost everywhere on `|ξ| < a`, then `f g ∈ L²(ℝ)` and `H_v (f g) = f · H_v g`
