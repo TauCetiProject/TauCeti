@@ -14,7 +14,6 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Produc
 public import TauCeti.RepresentationTheory.Intertwining.Transport
 public import TauCeti.RepresentationTheory.OfGL
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.MonicCoeff
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Enumeration
 import TauCeti.NumberTheory.NumberField.CMField.Basic
