@@ -63,9 +63,19 @@ of `F^a` to the small étale site of `U.left` is the étale sheaf of the pullbac
 def etaleSheafRestrictIso (U : S.Etale) (F : S.Modules) [F.IsQuasicoherent] :
     (Etale.sheafRestrict U AddCommGrpCat.{u}).obj (etaleSheaf F) ≅
       etaleSheaf ((pullback U.hom).obj F) :=
+  -- The first step is a definitional identification. `Etale.sheafRestrict` is `overPullback`
+  -- followed by `Etale.sheafEquivOver` (`Etale.sheafRestrict_def`) and `etaleSheaf F` is
+  -- `bigPresheaf F` restricted along `Etale.forget S` (`etaleSheaf_obj`), so by the `rfl` lemmas
+  -- `Etale.sheafRestrict_obj_obj_obj` and `Etale.sheafRestrict_obj_obj_map` the restricted
+  -- presheaf is `bigPresheaf F` restricted along `Etale.forget U.left` and `Over.map U.hom`.
+  -- That is the source of the second step, the whiskered `bigPresheafPullbackIso`, once its
+  -- `pushforward` presheaf is unfolded to `(Over.map U.hom).op ⋙ _` through
+  -- `sheafPushforwardContinuous`. The component lemmas below rest on the same identification.
   (fullyFaithfulSheafToPresheaf _ _).preimageIso
-    (Functor.isoWhiskerLeft (Etale.forget U.left).op
-      ((PresheafOfModules.toPresheaf _).mapIso (bigPresheafPullbackIso U.hom F)))
+    ((Iso.refl _ : ((Etale.sheafRestrict U AddCommGrpCat.{u}).obj (etaleSheaf F)).obj ≅
+        (Etale.forget U.left).op ⋙ (Over.map U.hom).op ⋙ F.bigPresheaf.presheaf) ≪≫
+      Functor.isoWhiskerLeft (Etale.forget U.left).op
+        ((PresheafOfModules.toPresheaf _).mapIso (bigPresheafPullbackIso U.hom F)))
 
 /-- Over an étale `U.left`-scheme `W`, the restriction isomorphism is the composition isomorphism
 `(W.hom ≫ U.hom)^* F ≅ W.hom^* U.hom^* F` on global sections. -/
@@ -75,6 +85,9 @@ lemma etaleSheafRestrictIso_hom_hom_app_apply (U : S.Etale) (F : S.Modules) [F.I
       (op W)) :
     (etaleSheafRestrictIso U F).hom.hom.app (op W) s =
       ((pullbackComp W.hom U.hom).inv.app F).app ⊤ s :=
+  -- By the identification in `etaleSheafRestrictIso`, sections over `W` are those of
+  -- `bigPresheaf F` over `(Over.map U.hom).obj (Over.mk W.hom)`, so this is the component of
+  -- `bigPresheafPullbackIso` there.
   bigPresheafPullbackIso_hom_app_apply U.hom F (Over.mk W.hom) s
 
 /-- Over an étale `U.left`-scheme `W`, the inverse restriction isomorphism is the composition
@@ -84,8 +97,10 @@ lemma etaleSheafRestrictIso_inv_hom_app_apply (U : S.Etale) (F : S.Modules) [F.I
     (W : U.left.Etale) (s : (etaleSheaf ((pullback U.hom).obj F)).obj.obj (op W)) :
     (etaleSheafRestrictIso U F).inv.hom.app (op W) s =
       ((pullbackComp W.hom U.hom).hom.app F).app ⊤ s :=
+  -- By the identification in `etaleSheafRestrictIso`, sections over `W` are those of
+  -- `bigPresheaf F` over `(Over.map U.hom).obj (Over.mk W.hom)`, so this is the component of
+  -- `bigPresheafPullbackIso` there.
   bigPresheafPullbackIso_inv_app_apply U.hom F (Over.mk W.hom) s
-
 
 end Modules
 
