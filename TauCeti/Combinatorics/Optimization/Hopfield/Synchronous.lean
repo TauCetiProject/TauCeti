@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import TauCeti.Combinatorics.Optimization.Hopfield.Energy
-import Mathlib.Algebra.Order.Field.Pi
+import TauCeti.Algebra.Order.Field.Pi
 import Mathlib.Order.OrderIsoNat
 
 /-!
@@ -105,14 +105,24 @@ section PeriodTwo
 
 variable (W : Matrix ι ι ℝ) (θ : ι → ℝ)
 
-/-- A positive constant below the absolute value of every nonvanishing local field. -/
-private theorem exists_pos_lt_abs_localField :
+/-- For some `0 < ε`, the new spin of each unit has the sign of its perturbed field, which does
+not vanish: keeping a unit on a tie is the tie-free sign rule for the weights `W + ε I`. -/
+private theorem exists_pos_forall_spin_syncUpdate_mul_pos :
     ∃ ε : ℝ, 0 < ε ∧ ∀ (y : ι → Bool) (i : ι),
-      W.localField θ y i ≠ 0 → ε < |W.localField θ y i| := by
-  obtain ⟨ε, hε, h⟩ := Pi.exists_forall_pos_add_lt
-    (ι := {p : (ι → Bool) × ι // W.localField θ p.1 p.2 ≠ 0}) (x := fun _ ↦ 0)
-    (y := fun p ↦ |W.localField θ p.val.1 p.val.2|) fun p ↦ abs_pos.2 p.property
-  exact ⟨ε, hε, fun y i hi ↦ by simpa using h ⟨(y, i), hi⟩⟩
+      0 < spin (W.syncUpdate θ y) i * (W.localField θ y i + ε * spin y i) := by
+  obtain ⟨ε, hε, h⟩ := exists_pos_forall_pos_add_mul
+    (fun p : (ι → Bool) × ι ↦ spin (W.syncUpdate θ p.1) p.2 * W.localField θ p.1 p.2)
+    (fun p ↦ spin (W.syncUpdate θ p.1) p.2 * spin p.1 p.2)
+  refine ⟨ε, hε, fun y i ↦ ?_⟩
+  rw [mul_add, mul_left_comm]
+  refine h (y, i) ?_
+  dsimp only
+  rw [spin_syncUpdate]
+  split_ifs with h₁ h₂
+  · exact .inl (by simpa using h₁)
+  · exact .inl (by simpa using h₂)
+  · exact .inr ⟨by rw [le_antisymm (not_lt.1 h₁) (not_lt.1 h₂), mul_zero], by
+      rw [spin_mul_spin]; exact one_pos⟩
 
 /-- The pair energy of Goles and Olivos, for the weights `W + ε I`. -/
 private def pairEnergy (ε : ℝ) (x y : ι → Bool) : ℝ :=
@@ -134,35 +144,14 @@ private theorem IsSymm.pairEnergy_sub (hW : W.IsSymm) (ε : ℝ) (x y z : ι →
     dotProduct_comm _ θ, dotProduct_sub]
   ring
 
-/-- With `ε` below every nonvanishing field, the new spin of each unit has the sign of its
-perturbed field, which does not vanish. -/
-private theorem spin_syncUpdate_mul_pos {ε : ℝ} (hε : 0 < ε)
-    (hε' : ∀ (y : ι → Bool) (i : ι), W.localField θ y i ≠ 0 → ε < |W.localField θ y i|)
-    (y : ι → Bool) (i : ι) :
-    0 < spin (W.syncUpdate θ y) i * (W.localField θ y i + ε * spin y i) := by
-  have hs := abs_le.1 (abs_spin y i).le
-  have hεs := mul_le_mul_of_nonneg_left hs.2 hε.le
-  have hεs' := mul_le_mul_of_nonneg_left hs.1 hε.le
-  rw [spin_syncUpdate]
-  split_ifs with h₁ h₂
-  · have := hε' y i h₁.ne'
-    rw [abs_of_pos h₁] at this
-    linarith
-  · have := hε' y i h₂.ne
-    rw [abs_of_neg h₂] at this
-    linarith
-  · rw [le_antisymm (not_lt.1 h₁) (not_lt.1 h₂), zero_add, mul_left_comm, spin_mul_spin]
-    linarith
-
 /-- Along the synchronous update the perturbed pair energy does not increase, and it strictly
 decreases unless the update of `y` returns the predecessor `x`. -/
-private theorem IsSymm.pairEnergy_syncUpdate_le (hW : W.IsSymm) {ε : ℝ} (hε : 0 < ε)
-    (hε' : ∀ (y : ι → Bool) (i : ι), W.localField θ y i ≠ 0 → ε < |W.localField θ y i|)
-    (x y : ι → Bool) :
+private theorem IsSymm.pairEnergy_syncUpdate_le (hW : W.IsSymm) {ε : ℝ} {y : ι → Bool}
+    (hpos : ∀ i, 0 < spin (W.syncUpdate θ y) i * (W.localField θ y i + ε * spin y i))
+    (x : ι → Bool) :
     pairEnergy W θ ε (W.syncUpdate θ y) y ≤ pairEnergy W θ ε y x ∧
       (W.syncUpdate θ y ≠ x →
         pairEnergy W θ ε (W.syncUpdate θ y) y < pairEnergy W θ ε y x) := by
-  have hpos (i : ι) := spin_syncUpdate_mul_pos θ hε hε' y i
   have hterm (i : ι) := spin_sub_spin_mul_nonneg (y := x) (hpos i).le
   rw [← sub_nonpos, ← sub_neg, hW.pairEnergy_sub, neg_nonpos, neg_neg_iff_pos]
   refine ⟨Finset.sum_nonneg fun i _ ↦ hterm i, fun hne ↦ ?_⟩
@@ -174,12 +163,12 @@ private theorem IsSymm.pairEnergy_syncUpdate_le (hW : W.IsSymm) {ε : ℝ} (hε 
 every orbit of the synchronous update is eventually periodic with period `1` or `2`. -/
 theorem IsSymm.syncUpdate_eventually_period_two (hW : W.IsSymm) (θ : ι → ℝ) (x : ι → Bool) :
     ∃ T, ∀ t ≥ T, (W.syncUpdate θ)^[t + 2] x = (W.syncUpdate θ)^[t] x := by
-  obtain ⟨ε, hε, hε'⟩ := exists_pos_lt_abs_localField W θ
+  obtain ⟨ε, -, hpos⟩ := exists_pos_forall_spin_syncUpdate_mul_pos W θ
   set f := W.syncUpdate θ
   set P : ℕ → ℝ := fun t ↦ pairEnergy W θ ε (f^[t + 1] x) (f^[t] x) with hP
   have hstep (t : ℕ) : P (t + 1) ≤ P t ∧ (f^[t + 2] x ≠ f^[t] x → P (t + 1) < P t) := by
     simpa only [hP, iterate_succ_apply'] using
-      hW.pairEnergy_syncUpdate_le θ hε hε' (f^[t] x) (f^[t + 1] x)
+      hW.pairEnergy_syncUpdate_le θ (hpos (f^[t + 1] x)) (f^[t] x)
   have hfin : (Set.range P).Finite :=
     (Set.finite_range _).subset <| Set.range_comp_subset_range (fun t : ℕ ↦ (f^[t + 1] x, f^[t] x))
       fun p ↦ pairEnergy W θ ε p.1 p.2
