@@ -30,6 +30,8 @@ matrix algebras, by a dual lattice.
 * `Algebra.regularTraceForm_eq_traceForm`: for commutative `S` it is `Algebra.traceForm R S`.
 * `Algebra.regularTraceForm_isSymm`: the regular trace form is symmetric, by cyclicity of the
   trace.
+* `Algebra.regularTraceForm_eq_zero_of_mul_eq_zero`: the regular trace form vanishes on `x = p x q`
+  and `y = q' y p'` when `q q' = 0` or `p' p = 0`, as for orthogonal Peirce pieces.
 * `Algebra.regularTraceForm_baseChange`: for `S` finite free over `R`, the regular trace form of
   `A ⊗[R] S` over a commutative `R`-algebra `A` is the base change of that of `S`.
 * `Algebra.regularTraceForm_prod_apply`, `Algebra.regularTraceForm_pi_apply`: the regular trace form
@@ -71,6 +73,18 @@ theorem regularTraceForm_isSymm : (regularTraceForm R S).IsSymm :=
   ⟨fun x y => by
     simp only [regularTraceForm_apply, map_mul]
     exact trace_mul_comm R _ _⟩
+
+variable {S} in
+/-- If `x = p x q` and `y = q' y p'`, then the regular trace of `x y` equals that of
+`x q q' y p' p`, by cyclicity; so it vanishes if `q q' = 0` or `p' p = 0`. For instance, the regular
+trace pairs two Peirce pieces `e S f` and `e S f` of orthogonal elements `e` and `f` to zero. -/
+theorem regularTraceForm_eq_zero_of_mul_eq_zero {p q q' p' x y : S} (hx : p * x * q = x)
+    (hy : q' * y * p' = y) (h : q * q' = 0 ∨ p' * p = 0) : regularTraceForm R S x y = 0 := by
+  have hxy : x * y = p * (x * q * q' * y * p') := by
+    conv_lhs => rw [← hx, ← hy]
+    simp only [mul_assoc]
+  rw [regularTraceForm_apply, hxy, map_mul, trace_mul_comm, ← map_mul]
+  rcases h with h | h <;> simp [mul_assoc, h]
 
 /-- **The regular trace form commutes with base change.** For an `R`-algebra `S`, finite free over
 `R`, and a commutative `R`-algebra `A`, the regular trace form of `A ⊗[R] S` over `A` is the base
