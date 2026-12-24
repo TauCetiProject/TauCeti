@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.FiniteFontaineTheta.Basic
 public import TauCeti.RingTheory.Perfectoid.ShiftedFontaineTheta
-public import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
 
 /-!
 # Frobenius-shifted finite Fontaine maps
@@ -17,8 +16,8 @@ Witt vectors are normalized by `θ'_r = θ_r ∘ φ⁻ʳ`. It is now Frobenius t
 input, while restriction shifts it by `φ⁻¹`. The zeroth coordinate recovers the scalar
 map `fontaineThetaShifted` with the same shift.
 
-For either normalization, Verschiebung involves a lift of `V(1)`. We give formulas for
-any such lift. The zeroth coordinate rules out using `p` whenever `p ≠ 0` in the base.
+The `i`-th ghost component is the scalar map shifted by `r - i`. For Verschiebung,
+we translate a lift of `V(1)` under the unshifted map by `φ^(r+1)`.
 
 ## References
 
@@ -63,6 +62,19 @@ theorem coeff_zero_finiteFontaineThetaShifted (r : ℕ) (x : 𝕎 R♭) :
     (finiteFontaineThetaShifted R p (r + 1) x).coeff 0 = fontaineThetaShifted R p (r + 1) x := by
   rw [finiteFontaineThetaShifted_apply, coeff_zero_finiteFontaineTheta, fontaineThetaShifted_apply]
 
+/-- The `i`-th ghost component of `θ'_r` is `θ ∘ φ^(-(r-i))`. -/
+@[simp]
+theorem ghostComponent_finiteFontaineThetaShifted {r : ℕ} (i : Fin r) (x : 𝕎 R♭) :
+    TruncatedWittVector.ghostComponent i (finiteFontaineThetaShifted R p r x) =
+      fontaineThetaShifted R p (r - i) x := by
+  obtain ⟨y, rfl⟩ := (φ ^ r).surjective x
+  rw [finiteFontaineThetaShifted_apply, ghostComponent_finiteFontaineTheta,
+    RingEquiv.symm_apply_apply, ← WittVector.frobeniusEquiv_apply, ← RingAut.coe_pow,
+    fontaineThetaShifted_apply]
+  congr 1
+  apply (φ ^ (r - i)).injective
+  rw [RingEquiv.apply_symm_apply, ← RingAut.mul_apply, ← pow_add, Nat.sub_add_cancel i.isLt.le]
+
 /-- The Teichmüller formula takes the `p^r`-th root in the tilt before applying sharp. -/
 @[simp]
 theorem finiteFontaineThetaShifted_teichmuller (r : ℕ) (a : R♭) :
@@ -83,6 +95,12 @@ theorem frobenius_finiteFontaineThetaShifted (r : ℕ) (x : 𝕎 R♭) :
     finiteFontaineThetaShifted_iterate_frobenius, frobenius_finiteFontaineTheta]
   rw [Function.iterate_succ_apply, finiteFontaineThetaShifted_iterate_frobenius]
 
+/-- Frobenius compatibility of the shifted maps as ring homomorphisms. -/
+theorem frobenius_comp_finiteFontaineThetaShifted (r : ℕ) :
+    (TruncatedWittVector.frobenius r).comp (finiteFontaineThetaShifted R p (r + 1)) =
+      finiteFontaineThetaShifted R p r :=
+  RingHom.ext (frobenius_finiteFontaineThetaShifted r)
+
 /-- Restriction from length `s` to `r` shifts the input back by `s - r` powers of Frobenius. -/
 @[simp]
 theorem truncate_finiteFontaineThetaShifted {r s : ℕ} (h : r ≤ s) (x : 𝕎 R♭) :
@@ -91,6 +109,12 @@ theorem truncate_finiteFontaineThetaShifted {r s : ℕ} (h : r ≤ s) (x : 𝕎 
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
   rw [Nat.add_sub_cancel_left]
   simp [finiteFontaineThetaShifted_apply, ← RingAut.inv_apply, ← inv_pow, add_comm r k, pow_add]
+
+/-- Restriction compatibility of the shifted maps as ring homomorphisms. -/
+theorem truncate_comp_finiteFontaineThetaShifted {r s : ℕ} (h : r ≤ s) :
+    (TruncatedWittVector.truncate h).comp (finiteFontaineThetaShifted R p s) =
+      (finiteFontaineThetaShifted R p r).comp (φ ^ (s - r)).symm.toRingHom :=
+  RingHom.ext (truncate_finiteFontaineThetaShifted h)
 
 /-- The shifted maps commute with base ring homomorphisms. -/
 @[simp]
@@ -115,15 +139,6 @@ theorem ker_finiteFontaineThetaShifted (r : ℕ) :
   rw [finiteFontaineThetaShifted, ← RingHom.comap_ker]
   exact Ideal.comap_symm (φ ^ r)
 
-/-- A lift of `V(1)` converts inverse Frobenius into Verschiebung for the unshifted maps. -/
-theorem verschiebung_finiteFontaineTheta {r : ℕ} {a : 𝕎 R♭}
-    (ha : finiteFontaineTheta R p (r + 1) a = TruncatedWittVector.verschiebung r 1)
-    (x : 𝕎 R♭) :
-    TruncatedWittVector.verschiebung r (finiteFontaineTheta R p r x) =
-      finiteFontaineTheta R p (r + 1) (a * (φ).symm x) := by
-  rw [map_mul, ha, ← TruncatedWittVector.verschiebung_frobenius_eq_verschiebung_one_mul,
-    frobenius_finiteFontaineTheta, frobenius_frobeniusEquiv_symm]
-
 /-- For the shifted maps the same lift must first be translated by `φ^(r+1)`. -/
 theorem verschiebung_finiteFontaineThetaShifted {r : ℕ} {a : 𝕎 R♭}
     (ha : finiteFontaineTheta R p (r + 1) a = TruncatedWittVector.verschiebung r 1)
@@ -133,14 +148,5 @@ theorem verschiebung_finiteFontaineThetaShifted {r : ℕ} {a : 𝕎 R♭}
   rw [map_mul, finiteFontaineThetaShifted_iterate_frobenius, ha,
     ← TruncatedWittVector.verschiebung_frobenius_eq_verschiebung_one_mul,
     frobenius_finiteFontaineThetaShifted]
-
-/-- In mixed characteristic `p` cannot serve as the lift of `V(1)` at any positive length. -/
-theorem finiteFontaineTheta_natCast_ne_verschiebung_one (hp : (p : R) ≠ 0) (r : ℕ) :
-    finiteFontaineTheta R p (r + 1) p ≠ TruncatedWittVector.verschiebung r 1 := by
-  intro h
-  apply hp
-  have h₀ := congrArg (TruncatedWittVector.coeff 0) h
-  rwa [coeff_zero_finiteFontaineTheta, map_natCast,
-    TruncatedWittVector.verschiebung_coeff_zero] at h₀
 
 end TauCeti.WittVector

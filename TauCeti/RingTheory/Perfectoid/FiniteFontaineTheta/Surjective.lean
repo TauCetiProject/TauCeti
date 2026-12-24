@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.DeltaRing.WittVector
 public import TauCeti.RingTheory.Perfectoid.FiniteFontaineTheta.Shifted
 public import TauCeti.RingTheory.Perfectoid.Integral.Tilt
 
@@ -40,16 +39,6 @@ variable {R : Type*} [CommRing R] {p : ℕ} [Fact p.Prime] [Fact ¬IsUnit (p : R
 
 local notation "R♭" => PreTilt R p
 local notation "𝕎" => _root_.WittVector p
-
-/-- Coordinate one of `θ_{r+2}(x)` is `θ(δ x)`, including when the base has `p`-torsion. -/
-@[simp]
-theorem coeff_one_finiteFontaineTheta (r : ℕ) (x : 𝕎 R♭) :
-    (finiteFontaineTheta R p (r + 2) x).coeff 1 = fontaineTheta R p (DeltaRing.delta p x) := by
-  have h := dworkLift_unique p_mem_nonZeroDivisors frobenius
-    (isFrobeniusLift_frobenius p R♭).dvd_sub_pow (DeltaRing.toWittVector p (𝕎 R♭))
-    (fun a n ↦ by rw [DeltaRing.ghostComponent_toWittVector, frobenius_wittVector])
-  rw [finiteFontaineTheta_apply, coeff_truncate, Fin.val_one, map_coeff, ← h,
-    DeltaRing.coeff_one_toWittVector]
 
 /-- A distinguished element in the kernel of the scalar map yields a Verschiebung of
 a unit at the next level, provided the current level is surjective. -/

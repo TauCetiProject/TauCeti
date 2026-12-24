@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.DeltaRing.WittVector
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 public import TauCeti.RingTheory.WittVector.Dwork
-public import TauCeti.RingTheory.WittVector.Frobenius.Basic
-public import TauCeti.RingTheory.WittVector.Truncated.Frobenius
 public import TauCeti.RingTheory.WittVector.Truncated.Teichmuller
+public import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
 
 /-!
 # The finite Fontaine maps `θ_r : W(R♭) → W_r(R)`
@@ -28,7 +28,10 @@ For every length `r` there is a ring homomorphism
 * `F ∘ θ_(r+1) = θ_r ∘ φ` for the length-reducing Witt Frobenius `F : W_(r+1)(R) → W_r(R)` and the
   Witt vector Frobenius `φ` of `W(R♭)` (`frobenius_finiteFontaineTheta`);
 * the zeroth coordinate of `θ_(r+1)` is `θ` (`coeff_zero_finiteFontaineTheta`), so that `θ_1` is
-  Fontaine's map; and
+  Fontaine's map;
+* coordinate one of `θ_(r+2)` is `θ ∘ δ` (`coeff_one_finiteFontaineTheta`);
+* a lift of `V(1)` gives the Verschiebung formula (`verschiebung_finiteFontaineTheta`).
+  The element `p` cannot be such a lift if `p ≠ 0` in `R`; and
 * the `i`-th ghost component of `θ_r` is `θ ∘ φ^i` (`ghostComponent_finiteFontaineTheta`).
 
 At length zero the target is the zero ring. The maps are natural in `R`
@@ -66,7 +69,7 @@ formula because `F ∘ s = s ∘ φ`, both having ghost components `φ^(i + 1)`.
 ## References
 
 * B. Bhatt, M. Morrow, P. Scholze, *Integral p-adic Hodge theory*, Publ. Math. IHÉS 128 (2018),
-  Lemma 3.2 and the discussion following it.
+  Lemmas 3.2–3.4.
 * L. Fargues, J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
   §1.2.1, Lemma 1.2.3, for the coefficient diagonal built from a Frobenius lift.
 -/
@@ -155,11 +158,39 @@ theorem frobenius_comp_finiteFontaineTheta (r : ℕ) :
       (finiteFontaineTheta R p r).comp frobenius :=
   RingHom.ext (frobenius_finiteFontaineTheta r)
 
+/-- A lift of `V(1)` converts inverse Frobenius into Verschiebung for the unshifted maps. -/
+theorem verschiebung_finiteFontaineTheta {r : ℕ} {a : 𝕎 R♭}
+    (ha : finiteFontaineTheta R p (r + 1) a = TruncatedWittVector.verschiebung r 1)
+    (x : 𝕎 R♭) :
+    TruncatedWittVector.verschiebung r (finiteFontaineTheta R p r x) =
+      finiteFontaineTheta R p (r + 1) (a * (frobeniusEquiv p R♭).symm x) := by
+  rw [map_mul, ha, ← TruncatedWittVector.verschiebung_frobenius_eq_verschiebung_one_mul,
+    frobenius_finiteFontaineTheta, frobenius_frobeniusEquiv_symm]
+
 /-- **The zeroth coordinate of `θ_(r+1)` is Fontaine's map**; in particular `θ_1` is `θ`. -/
 @[simp]
 theorem coeff_zero_finiteFontaineTheta (r : ℕ) (x : 𝕎 R♭) :
     (finiteFontaineTheta R p (r + 1) x).coeff 0 = fontaineTheta R p x := by
   rw [finiteFontaineTheta_apply, coeff_truncate, Fin.val_zero, map_coeff, coeff_zero_dworkLift]
+
+/-- Coordinate one of `θ_{r+2}(x)` is `θ(δ x)`, including when the base has `p`-torsion. -/
+@[simp]
+theorem coeff_one_finiteFontaineTheta (r : ℕ) (x : 𝕎 R♭) :
+    (finiteFontaineTheta R p (r + 2) x).coeff 1 = fontaineTheta R p (DeltaRing.delta p x) := by
+  have h := dworkLift_unique p_mem_nonZeroDivisors frobenius
+    (isFrobeniusLift_frobenius p R♭).dvd_sub_pow (DeltaRing.toWittVector p (𝕎 R♭))
+    (fun a n ↦ by rw [DeltaRing.ghostComponent_toWittVector, frobenius_wittVector])
+  rw [finiteFontaineTheta_apply, coeff_truncate, Fin.val_one, map_coeff, ← h,
+    DeltaRing.coeff_one_toWittVector]
+
+/-- In mixed characteristic `p` cannot serve as the lift of `V(1)` at any positive length. -/
+theorem finiteFontaineTheta_natCast_ne_verschiebung_one (hp : (p : R) ≠ 0) (r : ℕ) :
+    finiteFontaineTheta R p (r + 1) p ≠ TruncatedWittVector.verschiebung r 1 := by
+  intro h
+  apply hp
+  have h₀ := congrArg (TruncatedWittVector.coeff 0) h
+  rwa [coeff_zero_finiteFontaineTheta, map_natCast,
+    TruncatedWittVector.verschiebung_coeff_zero] at h₀
 
 /-- **Naturality of `θ_r`**: for a ring homomorphism `f : R →+* S` of `p`-adically complete rings,
 `W_r(f) (θ_r x) = θ_r (W(f♭) x)`, where `f♭ = PreTilt.map p f`. -/
