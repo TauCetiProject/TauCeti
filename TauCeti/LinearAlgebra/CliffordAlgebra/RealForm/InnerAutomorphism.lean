@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.RealForm.Pauli
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
-import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors
+import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.VolumeElement.Basic
 
 /-!

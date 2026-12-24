@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.VolumeElement.Reverse
 
 import Mathlib.LinearAlgebra.CliffordAlgebra.Inversion
 import Mathlib.Tactic.Module
-import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors
+import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors.Basic
 
 /-!
 # The volume element of a Clifford algebra

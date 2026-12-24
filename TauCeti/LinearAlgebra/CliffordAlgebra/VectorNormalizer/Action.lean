@@ -17,9 +17,9 @@ For a quadratic form `Q` on a module over a commutative ring, in every character
 conjugation `v ↦ α(g) v g⁻¹` by an element `g` of the vector normalizer
 `CliffordAlgebra.vectorNormalizer Q` preserves the vectors `ι(M)`. Whenever `ι` is injective,
 pulling it back along `ι` gives a linear automorphism of `M`, and these form a group
-homomorphism `CliffordAlgebra.vectorNormalizerAction`. The map `ι` is injective for a free module
-in every characteristic (`CliffordAlgebra.ι_injective_of_free`) and whenever `2` is invertible
-(`CliffordAlgebra.ι_injective`); the action of the Lipschitz group
+homomorphism `CliffordAlgebra.vectorNormalizerAction`. The map `ι` is injective for a projective
+module in every characteristic (`CliffordAlgebra.ι_injective_of_projective`) and whenever `2` is
+invertible (`CliffordAlgebra.ι_injective`); the action of the Lipschitz group
 `CliffordAlgebra.lipschitzVectorAction` and the vector action of the Clifford group
 `CliffordAlgebra.cliffordGroupToOrthogonal` are both restrictions of this one.
 
@@ -94,8 +94,8 @@ theorem ι_vectorNormalizerAction_apply (hι : Function.Injective (ι Q))
   exact ι_twistedVectorMap hι x m
 
 /-- **The vector normalizer acts by isometries**, `Q (ρ(g) v) = Q v`, whenever the scalars embed in
-the Clifford algebra: for a free module in every characteristic
-(`CliffordAlgebra.algebraMap_injective_of_free`) and whenever `2` is invertible
+the Clifford algebra: for a projective module in every characteristic
+(`CliffordAlgebra.algebraMap_injective_of_projective`) and whenever `2` is invertible
 (`CliffordAlgebra.algebraMap_injective`). -/
 theorem vectorNormalizerAction_map_app (hι : Function.Injective (ι Q))
     (hinj : Function.Injective (algebraMap R (CliffordAlgebra Q))) (x : vectorNormalizer Q)

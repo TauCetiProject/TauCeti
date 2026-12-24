@@ -97,7 +97,7 @@ private theorem equivOfIsometry_mul_ι_add (g : QuadraticMap.IsometryEquiv q q) 
 /-- A scalar killing the isotropic vector `fᵢ = (0, δᵢ)` in the Clifford algebra is zero. -/
 private theorem eq_zero_of_smul_ι_single_eq_zero {r : R} {i : Fin n}
     (h : r • ι q (0, Pi.single i 1) = 0) : r = 0 := by
-  refine algebraMap_injective_of_free q (Eq.trans ?_ (map_zero _).symm)
+  refine algebraMap_injective_of_projective q (Eq.trans ?_ (map_zero _).symm)
   have hpol : QuadraticMap.polar q (0, Pi.single i 1) (LinearMap.proj i, 0) = 1 := by
     simp [polar_splitEvenForm]
   rw [Algebra.algebraMap_eq_smul_one, ← ι_mul_ι_add_swap_of_polar_eq_one hpol, smul_add,

@@ -23,8 +23,7 @@ import TauCeti.LinearAlgebra.TensorProduct.Basis
 # Norm and trace under scalar extension
 
 This file records the compatibility of algebra norms and traces with scalar extension.
-The multiplication-matrix identity holds over semirings; the norm identities also allow
-noncommutative algebras.
+The norm identities also allow noncommutative algebras.
 
 ## Main results
 
@@ -37,12 +36,10 @@ noncommutative algebras.
 * `TauCeti.Algebra.trace_tmul_mul_smul` and `TauCeti.Algebra.sum_trace_mul_smul_tmul_eq`:
   trace-pairing scalar multiplication and trace-dual expansions pass from `B / K` to the scalar
   extension `A ⊗[K] B / A`.
-* `TauCeti.Algebra.leftMulMatrix_rTensor`, `TauCeti.Algebra.norm_rTensor`: the matrix of
-  multiplication on `P ⊗[K] B` (for a finite `K`-basis of `B`) and the norm of `P ⊗[K] B` over `P`
-  (for a free `K`-algebra `B`, finite or not) are compatible with every `K`-algebra map
-  `φ : P →ₐ[K] T`. When `B` has a finite `K`-basis, taking `P` to be a polynomial ring and `φ` an
-  evaluation map shows that the norm on every base change `T ⊗[K] B` is a specialization of the
-  generic norm form.
+* `TauCeti.Algebra.norm_rTensor`: the norm of `P ⊗[K] B` over `P` (for a free `K`-algebra `B`,
+  finite or not) is compatible with every `K`-algebra map `φ : P →ₐ[K] T`. When `B` has a finite
+  `K`-basis, taking `P` to be a polynomial ring and `φ` an evaluation map shows that the norm on
+  every base change `T ⊗[K] B` is a specialization of the generic norm form.
 * `TauCeti.Algebra.norm_sum_X_tmul_tensorProductBasis`: the generic norm form of `T ⊗[K] B` over
   `T` is the image of that of `B` over `K`.
 * `Module.Basis.norm_sum_tmul_eq_aeval`: the norm of `∑ j, xⱼ ⊗ bⱼ` over `T` is the generic norm
@@ -71,27 +68,6 @@ universe u
 section Semiring
 
 variable {K : Type u} [CommSemiring K] {B : Type*} [Semiring B] [Algebra K B]
-
-section LeftMulMatrix
-
-variable {P T : Type*} [CommSemiring P] [Algebra K P] [CommSemiring T] [Algebra K T]
-
-/-- The matrix of multiplication on `P ⊗[K] B`, in the basis induced by a basis of `B`, maps
-entrywise along a `K`-algebra map `φ : P →ₐ[K] T` to that of the corresponding element of
-`T ⊗[K] B`. -/
-theorem Algebra.leftMulMatrix_rTensor {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (b : Module.Basis ι K B) (φ : P →ₐ[K] T) (x : P ⊗[K] B) :
-    Algebra.leftMulMatrix (Algebra.TensorProduct.basis T b)
-        (Algebra.TensorProduct.rTensor B φ x) =
-      φ.mapMatrix (Algebra.leftMulMatrix (Algebra.TensorProduct.basis P b) x) := by
-  ext i j
-  have hj : Algebra.TensorProduct.rTensor B φ (Algebra.TensorProduct.basis P b j) =
-      Algebra.TensorProduct.basis T b j := by simp
-  rw [AlgHom.mapMatrix_apply, Matrix.map_apply, Algebra.leftMulMatrix_eq_repr_mul,
-    Algebra.leftMulMatrix_eq_repr_mul, ← hj, ← map_mul]
-  exact Algebra.TensorProduct.basis_repr_rTensor b φ _ i
-
-end LeftMulMatrix
 
 variable [Module.Free K B]
 variable {P T : Type*} [CommRing P] [Algebra K P] [CommRing T] [Algebra K T]
