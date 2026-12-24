@@ -9,9 +9,10 @@ public import TauCeti.RingTheory.BlochGroup.KummerSymbol
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum.IsSquare
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
-# Kummer symbols at orders two and three
+# Kummer values at orders two and three
 
 At order three the degenerate symbol `[0]` matters: for `𝔽₂ ⊆ 𝔽₄` its image under the Kummer
 homomorphism is not trivial, although the pre-Bloch group of `𝔽₂` vanishes. At order two the
@@ -33,14 +34,14 @@ example {E : Type*} [Field E] [Fintype E] (hcard : Fintype.card E = 4) [Algebra 
       (extendedPreBloch.mk _ (.of ((0 : ZMod 2) : OnePoint (ZMod 2)))) ≠ 0 := by
   have : CharP E 2 := charP_of_injective_algebraMap (algebraMap (ZMod 2) E).injective 2
   have h2 : (2 : E) = 0 := CharTwo.two_eq_zero
-  have hsum : 1 + ζ + ζ ^ 2 = 0 := by
-    simpa [Finset.sum_range_succ] using hζ.geom_sum_eq_zero (by decide)
+  have hsum := hζ.one_add_add_sq
   have hD : cyclicDilog 3 ζ 1 = ζ := by
     simp only [cyclicDilog_eq_prod, Finset.prod_range_succ, Finset.prod_range_zero]
     linear_combination (-ζ ^ 3 + 2 * ζ ^ 2 + ζ - 5) * hsum + (3 + ζ) * h2
   have hD0 : cyclicDilog 3 ζ 1 ≠ 0 := cyclicDilog_one_ne_zero hζ
-  rw [extendedPreBloch.kummerHom_mk, FreeAddCommGroup.lift_apply_of, projKummerSymbol_coe,
-    kummerSymbol_zero, kummerValue_zero (Units.mk0 _ hD0) rfl, ne_eq, ofMul_eq_zero, inv_eq_one,
+  have h0 := kummerValue_zero (Units.mk0 _ hD0) rfl
+  simp only [extendedPreBloch.kummerHom_mk, FreeAddCommGroup.lift_apply_of,
+    projKummerValueOfPow_coe, kummerValueOfPow_zero, h0, ne_eq, ofMul_eq_zero, inv_eq_one,
     Units.powerClassHom_eq_one_iff_exists_pow, Units.val_mk0, hD]
   rintro ⟨z, hz⟩
   have hz0 : z ≠ 0 := by

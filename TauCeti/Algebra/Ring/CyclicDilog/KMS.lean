@@ -54,7 +54,7 @@ coefficients, which makes sense in every commutative ring.
 
 * `IsPrimitiveRoot.kms`: the Kashaev–Mangazeev–Stroganov identity.
 * `IsPrimitiveRoot.kms_cleared`: its form with denominators cleared, which holds at every point of
-  the hypersurface.
+  the hypersurface over a domain.
 * `IsPrimitiveRoot.prod_cyclicHypergeomNumerator`: the product of `N(x, y, ζ ^ j z)` over `j < n`,
   at every point of the hypersurface over a domain.
 * `TauCeti.kms_iff_cleared`: the identity is equivalent to its form with denominators cleared, at
@@ -222,9 +222,8 @@ private theorem mul_eval_normPolynomial_mul (hζ : IsPrimitiveRoot ζ n) (x y : 
         (normPolynomial n ζ y).eval x := by
   rcases n.eq_zero_or_pos with rfl | hn
   · simp
-  have h1 := hζ.pow_sub_pow_mul_cyclicDilogHomogenized_mul hn 1 x
+  have h1 := hζ.one_sub_pow_mul_cyclicDilog_mul hn x
   have h2 := hζ.pow_sub_pow_mul_cyclicDilogHomogenized_mul hn x y
-  rw [cyclicDilogHomogenized_one_left, cyclicDilogHomogenized_one_left, one_pow] at h1
   rw [eval_normPolynomial, eval_normPolynomial, cyclicDilogHomogenized_mul_mul]
   linear_combination
     ζ ^ (n * (n - 1) / 2) * (x - y) ^ n * cyclicDilogHomogenized n ζ x y * h1 -
@@ -349,7 +348,7 @@ theorem _root_.IsPrimitiveRoot.prod_cyclicHypergeomNumerator (hζ : IsPrimitiveR
       exact (sub_eq_zero.mp hrel.symm).symm
     -- By quasi-periodicity `D_ζ(a) * (1 - a) ^ n = 0` where `a ^ n = 1`.
     have hD {a : R} (ha : a ^ n = 1) : cyclicDilog n ζ a * (1 - a) ^ n = 0 := by
-      simpa [ha] using (hζ.pow_sub_pow_mul_cyclicDilogHomogenized_mul hn 1 a).symm
+      simpa [ha] using (hζ.one_sub_pow_mul_cyclicDilog_mul hn a).symm
     have hζyn : (ζ * y) ^ n = 1 := by rw [mul_pow, hζ.pow_eq_one, hyn, one_mul]
     have hleft : cyclicDilog n ζ (ζ * y) *
         ∏ j ∈ range n, cyclicHypergeomNumerator n ζ x y (ζ ^ j * z) = 0 := by
@@ -378,16 +377,9 @@ theorem _root_.IsPrimitiveRoot.prod_cyclicHypergeomNumerator (hζ : IsPrimitiveR
 
 end Domain
 
-/-- **The Kashaev–Mangazeev–Stroganov identity with denominators cleared.** Let `ζ` be a primitive
-`n`-th root of unity in a field, `N = TauCeti.cyclicHypergeomNumerator` and
-`H = TauCeti.cyclicDilogHomogenized`. At every point `(x, y, z)` of the hypersurface
-`(1 - y ^ n) z ^ n = 1 - x ^ n`,
-`N(x, y, z) ^ n * H(x, 1) * D_ζ(ζ y) * H(z, ζ) =
-  ζ ^ (n (n - 1) / 2) * (1 - x ^ n) ^ n * D_ζ(1) * H(x, ζ y) * H(y z, x)`.
-For `x, y ≠ 0` and `x ^ n ≠ 1` this is equivalent to `IsPrimitiveRoot.kms` by
-`TauCeti.kms_iff_cleared`; it also holds where `x = 0`, `y = 0` or `x ^ n = 1`. In the last case
-both sides vanish if `n ≠ 0`. -/
-theorem _root_.IsPrimitiveRoot.kms_cleared (hζ : IsPrimitiveRoot ζ n)
+/-- `IsPrimitiveRoot.kms_cleared` over a field, where the difference equation of the cyclic
+hypergeometric sum applies. -/
+private theorem kms_cleared_of_field (hζ : IsPrimitiveRoot ζ n)
     (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
     cyclicHypergeomNumerator n ζ x y z ^ n * cyclicDilogHomogenized n ζ x 1 *
         cyclicDilog n ζ (ζ * y) * cyclicDilogHomogenized n ζ z ζ =
@@ -437,6 +429,27 @@ theorem _root_.IsPrimitiveRoot.kms_cleared (hζ : IsPrimitiveRoot ζ n)
     T * H (y * z) x * H x (ζ * y) * (n : K) ^ n *
       ((-1) ^ (n * (n - 1) / 2) * ζ ^ (n * (n - 1) * (2 * n - 1) / 6)) * hprod' -
     T * H (y * z) x * H x (ζ * y) * (1 - x ^ n) ^ n * hsq
+
+/-- **The Kashaev–Mangazeev–Stroganov identity with denominators cleared.** Let `ζ` be a primitive
+`n`-th root of unity in a domain, `N = TauCeti.cyclicHypergeomNumerator` and
+`H = TauCeti.cyclicDilogHomogenized`. At every point `(x, y, z)` of the hypersurface
+`(1 - y ^ n) z ^ n = 1 - x ^ n`,
+`N(x, y, z) ^ n * H(x, 1) * D_ζ(ζ y) * H(z, ζ) =
+  ζ ^ (n (n - 1) / 2) * (1 - x ^ n) ^ n * D_ζ(1) * H(x, ζ y) * H(y z, x)`.
+Over a field, for `x, y ≠ 0` and `x ^ n ≠ 1`, this is equivalent to `IsPrimitiveRoot.kms` by
+`TauCeti.kms_iff_cleared`; it also holds where `x = 0`, `y = 0` or `x ^ n = 1`. In the last case
+both sides vanish if `n ≠ 0`. -/
+theorem _root_.IsPrimitiveRoot.kms_cleared {R : Type*} [CommRing R] [IsDomain R] {ζ x y z : R}
+    (hζ : IsPrimitiveRoot ζ n) (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
+    cyclicHypergeomNumerator n ζ x y z ^ n * cyclicDilogHomogenized n ζ x 1 *
+        cyclicDilog n ζ (ζ * y) * cyclicDilogHomogenized n ζ z ζ =
+      ζ ^ (n * (n - 1) / 2) * (1 - x ^ n) ^ n * cyclicDilog n ζ 1 *
+        cyclicDilogHomogenized n ζ x (ζ * y) * cyclicDilogHomogenized n ζ (y * z) x := by
+  have hφ := IsFractionRing.injective R (FractionRing R)
+  refine hφ ?_
+  simpa using kms_cleared_of_field (hζ.map_of_injective hφ) (x := algebraMap R _ x)
+    (y := algebraMap R _ y) (z := algebraMap R _ z)
+    (by simpa using congrArg (algebraMap R (FractionRing R)) hrel)
 
 /-- **The Kashaev–Mangazeev–Stroganov identity.** Let `ζ` be a primitive `n`-th root of unity in a
 field. At every point `(x, y, z)` of the hypersurface `(1 - y ^ n) z ^ n = 1 - x ^ n` with

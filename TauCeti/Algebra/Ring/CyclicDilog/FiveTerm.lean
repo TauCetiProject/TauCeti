@@ -15,21 +15,26 @@ import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 # The five-term relation of Kummer values
 
 Let `ζ` be an `n`-th root of unity in a field `E`, and let `P_ζ(x)` be the Kummer value
-`TauCeti.kummerValue`, the class of `D_ζ(x) / D_ζ(1)` in `Eˣ ⧸ (Eˣ) ^ n` for the cyclic dilogarithm
-`D_ζ`. This file proves two relations between the Kummer values. For `x, y, z` on the hypersurface
-`(1 - y ^ n) z ^ n = 1 - x ^ n`, with `x ≠ 0`, `x ^ n ≠ 1` and `x ^ n ≠ y ^ n`, the *five-term
-relation* is
+`TauCeti.kummerValue`: for the cyclic dilogarithm `D_ζ`, it is the class of `D_ζ(x) / D_ζ(1)` in
+`Eˣ ⧸ (Eˣ) ^ n`, and `1` where this quotient is zero; in particular it is `1` for every `x` if `ζ`
+is not primitive. This file proves two relations between the Kummer values. For `x, y, z` on the
+hypersurface `(1 - y ^ n) z ^ n = 1 - x ^ n`, with `x ≠ 0`, `x ^ n ≠ 1` and `x ^ n ≠ y ^ n`, the
+*five-term relation* is
 
 `P_ζ(x) / P_ζ(y) * P_ζ(y / x) / P_ζ(y z / x) * P_ζ(z) = 1`.
 
-In terms of `X = x ^ n` and `Y = y ^ n`, the last three arguments are `n`-th roots of `Y / X`,
-`(1 - X⁻¹) / (1 - Y⁻¹)` and `(1 - X) / (1 - Y)`, so this is the five-term relation of the pre-Bloch
-group. The *reflection law* is `P_ζ(x) * P_ζ(y) = P_ζ(0)` for `x ^ n + y ^ n = 1`; it is also the
-five-term relation at `y = 0`.
+If `y ≠ 0`, then in terms of `X = x ^ n` and `Y = y ^ n` the last three arguments are `n`-th roots
+of `Y / X`, `(1 - X⁻¹) / (1 - Y⁻¹)` and `(1 - X) / (1 - Y)`, so this is the five-term relation of
+the pre-Bloch group. The *reflection law* is `P_ζ(x) * P_ζ(y) = P_ζ(0)` for `x ^ n + y ^ n = 1`. For
+`y = 0` the five-term relation reduces to it.
 
-Both follow from the Kashaev–Mangazeev–Stroganov identity `IsPrimitiveRoot.kms`, whose
-hypergeometric factor is an `n`-th power. Its arguments `ζ y`, `ζ / z` and `ζ y / x` differ by the
-factor `ζ` from those above. By quasi-periodicity the shifts contribute the class of
+Only primitive `ζ` need a proof. The reflection law comes from the denominator-free form
+`IsPrimitiveRoot.kms_cleared` of the Kashaev–Mangazeev–Stroganov identity, at the points
+`(0, x, y⁻¹)` of its hypersurface, which `IsPrimitiveRoot.kms` excludes.
+
+For `y ≠ 0` the five-term relation follows from `IsPrimitiveRoot.kms` itself, whose hypergeometric
+factor is an `n`-th power. The arguments `ζ y`, `ζ / z` and `ζ y / x` there have an additional
+factor `ζ`. By quasi-periodicity the shifts contribute the class of
 `(1 - Y) (1 - Z⁻¹) / (1 - Y / X) = -(x / z) ^ n`, which cancels against the class of
 `ζ ^ (n (n - 1) / 2) = (-1) ^ (n + 1)`. The classes left over from inverting three of the arguments
 cancel as well. So the relation holds at every order `n`, and it holds for every choice of the roots
@@ -57,11 +62,6 @@ open Finset
 
 variable {E : Type*} [Field E] {n : ℕ} {ζ x y z : E}
 
-/-- Quasi-periodicity for one step, without the product. -/
-private theorem one_sub_pow_mul_cyclicDilog_mul (hζ : IsPrimitiveRoot ζ n) (hn : n ≠ 0) (x : E) :
-    (1 - x ^ n) * cyclicDilog n ζ (ζ * x) = cyclicDilog n ζ x * (1 - x) ^ n := by
-  simpa using cyclicDilog_quasiPeriodicity hζ (Nat.pos_of_ne_zero hn) 1 x
-
 /-- The reflection law before passing to classes: for `x ^ n + y ^ n = 1`, `D_ζ(x) * D_ζ(y)` is
 `D_ζ(1)` up to `n`-th powers. -/
 private theorem exists_cyclicDilog_mul_cyclicDilog_eq (hp : IsPrimitiveRoot ζ n) (hx : x ≠ 0)
@@ -81,8 +81,9 @@ private theorem exists_cyclicDilog_mul_cyclicDilog_eq (hp : IsPrimitiveRoot ζ n
   rw [mul_zero, mul_one] at hH'
   have hD0 : cyclicDilog n ζ 0 = 1 := by simp [cyclicDilog_eq_prod]
   rw [hH', cyclicDilogHomogenized_eq_pow_mul_cyclicDilog n ζ (inv_ne_zero hy),
-    cyclicDilogHomogenized_eq_pow_mul_cyclicDilog n ζ (mul_ne_zero hx (inv_ne_zero hy)),
-    div_inv_eq_mul, zero_div, hD0, zero_pow hn, sub_zero, one_pow, mul_one, mul_pow x] at key
+    cyclicDilogHomogenized_eq_pow_mul_cyclicDilog n ζ (mul_ne_zero hx (inv_ne_zero hy))] at key
+  simp only [div_inv_eq_mul, zero_div, hD0, zero_pow hn, sub_zero, one_pow, mul_one,
+    mul_pow x] at key
   set N := cyclicHypergeomNumerator n ζ 0 x y⁻¹
   have hT : (ζ * x) ^ (n * (n - 1) / 2) * (ζ * x) ^ (n * (n - 1) / 2) =
       ((ζ * x) ^ (n - 1)) ^ n := by
@@ -93,8 +94,8 @@ private theorem exists_cyclicDilog_mul_cyclicDilog_eq (hp : IsPrimitiveRoot ζ n
     refine mul_right_cancel₀ (mul_ne_zero hH (pow_ne_zero (n * (n - 1) / 2) (inv_ne_zero hy))) ?_
     rw [← hT]
     linear_combination key
-  have hqx := one_sub_pow_mul_cyclicDilog_mul hp hn x
-  have hqy := one_sub_pow_mul_cyclicDilog_mul hp hn y
+  have hqx := hp.one_sub_pow_mul_cyclicDilog_mul hn.pos x
+  have hqy := hp.one_sub_pow_mul_cyclicDilog_mul hn.pos y
   rw [hxn] at hqx
   rw [hyn] at hqy
   refine ⟨N * (1 - x) * (1 - y), (ζ * x) ^ (n - 1) * x * y, mul_ne_zero (mul_ne_zero
@@ -104,7 +105,8 @@ private theorem exists_cyclicDilog_mul_cyclicDilog_eq (hp : IsPrimitiveRoot ζ n
     N ^ n * y ^ n * cyclicDilog n ζ (ζ * x) * hqy
 
 /-- **The reflection law of Kummer values.** For an `n`-th root of unity `ζ` and
-`x ^ n + y ^ n = 1`, the product `P_ζ(x) * P_ζ(y)` is `P_ζ(0)`, the class of `D_ζ(1)⁻¹`. -/
+`x ^ n + y ^ n = 1`, the product `P_ζ(x) * P_ζ(y)` is `P_ζ(0)`. For primitive `ζ` this is the class
+of `D_ζ(1)⁻¹`, by `TauCeti.kummerValue_zero`. -/
 theorem kummerValue_mul_kummerValue_of_pow_add_pow_eq_one (hζ : ζ ^ n = 1)
     (h : x ^ n + y ^ n = 1) :
     kummerValue n ζ x * kummerValue n ζ y = kummerValue n ζ 0 := by
@@ -124,16 +126,12 @@ theorem kummerValue_mul_kummerValue_of_pow_add_pow_eq_one (hζ : ζ ^ n = 1)
   have hDx := cyclicDilog_ne_zero hζ hxn1
   have hDy := cyclicDilog_ne_zero hζ hyn1
   obtain ⟨c, d, hd, hcd⟩ := exists_cyclicDilog_mul_cyclicDilog_eq hp hx hy h
-  have hc : c ≠ 0 :=
-    ne_zero_pow hn (right_ne_zero_of_mul (hcd ▸ mul_ne_zero hD1 (pow_ne_zero n hd)))
-  rw [kummerValue_zero (Units.mk0 _ hD1) rfl, eq_inv_iff_mul_eq_one,
-    kummerValue_eq_powerClassHom_mk0 hDx hD1, kummerValue_eq_powerClassHom_mk0 hDy hD1, ← map_mul,
-    ← map_mul, Units.powerClassHom_eq_one_iff_exists_pow]
-  refine ⟨d / c, ?_⟩
-  simp only [Units.val_mul, Units.val_mk0]
-  rw [div_pow, div_eq_iff (pow_ne_zero n hc)]
+  rw [kummerValue_zero (Units.mk0 _ hD1) rfl, kummerValue_eq_powerClassHom_mk0 hDx hD1,
+    kummerValue_eq_powerClassHom_mk0 hDy hD1, ← map_mul, ← map_inv]
+  refine Units.powerClassHom_eq_of_mul_pow_eq hd (c := c) ?_
+  simp only [Units.val_mul, Units.val_mk0, Units.val_inv_eq_inv_val]
   field_simp
-  linear_combination -hcd
+  linear_combination hcd
 
 /-- The Kashaev–Mangazeev–Stroganov identity with the shifts by `ζ` removed from the arguments by
 quasi-periodicity. The remaining factors are `n`-th powers, except for `y ^ (n (n - 1) / 2)`. -/
@@ -152,9 +150,9 @@ private theorem cyclicDilog_kms (hζ : IsPrimitiveRoot ζ n) (hx : x ≠ 0) (hy 
     rw [← hζ.prod_range_pow_eq_neg_one_pow (Nat.pos_of_ne_zero hn), prod_pow_eq_pow_sum,
       sum_range_id]
   have key := hζ.kms hx hy hxn hrel
-  have q1 := one_sub_pow_mul_cyclicDilog_mul hζ hn y
-  have q2 := one_sub_pow_mul_cyclicDilog_mul hζ hn z⁻¹
-  have q3 := one_sub_pow_mul_cyclicDilog_mul hζ hn (y / x)
+  have q1 := hζ.one_sub_pow_mul_cyclicDilog_mul hn.pos y
+  have q2 := hζ.one_sub_pow_mul_cyclicDilog_mul hn.pos z⁻¹
+  have q3 := hζ.one_sub_pow_mul_cyclicDilog_mul hn.pos (y / x)
   by_cases hQ : 1 - (y / x) ^ n = 0
   · -- Here `x ^ n = y ^ n` and `z ^ n = 1`, and both sides vanish.
     have hxy : y ^ n = x ^ n := by rwa [div_pow, sub_eq_zero, eq_comm, div_eq_one_iff_eq hxn0] at hQ
@@ -186,17 +184,13 @@ private theorem cyclicDilog_kms (hζ : IsPrimitiveRoot ζ n) (hx : x ≠ 0) (hy 
 
 /-- The Kashaev–Mangazeev–Stroganov identity in terms of Kummer values. -/
 private theorem kummerValue_kms (hζ : IsPrimitiveRoot ζ n) (hx : x ≠ 0) (hy : y ≠ 0)
-    (hxn : x ^ n ≠ 1) (hxy : x ^ n ≠ y ^ n) (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
+    (hxn : x ^ n ≠ 1) (hxy : x ^ n ≠ y ^ n) (hzn : z ^ n ≠ 1) (hwn : (y * z / x) ^ n ≠ 1)
+    (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
     kummerValue n ζ x⁻¹ * kummerValue n ζ y * kummerValue n ζ z⁻¹ =
       powerClassHom Eˣ n (Units.mk0 y hy) ^ (n * (n - 1) / 2) * kummerValue n ζ (y / x) *
         kummerValue n ζ (x / (y * z)) := by
-  have hn : n ≠ 0 := by rintro rfl; exact hxn (pow_zero x)
   have hz := ne_zero_of_one_sub_pow_mul_pow_eq hxn hrel
-  have hxn0 := pow_ne_zero n hx
-  have hyn0 := pow_ne_zero n hy
-  have hzn0 := pow_ne_zero n hz
   have hyn : y ^ n ≠ 1 := fun h ↦ hxn (by linear_combination hrel + z ^ n * h)
-  have hzn : z ^ n ≠ 1 := fun h ↦ hxy (by linear_combination hrel - (1 - y ^ n) * h)
   have hD1 := cyclicDilog_one_ne_zero hζ
   have h1 : cyclicDilog n ζ x⁻¹ ≠ 0 :=
     cyclicDilog_ne_zero hζ.pow_eq_one (by rwa [inv_pow, inv_ne_one])
@@ -204,11 +198,9 @@ private theorem kummerValue_kms (hζ : IsPrimitiveRoot ζ n) (hx : x ≠ 0) (hy 
   have h3 : cyclicDilog n ζ z⁻¹ ≠ 0 :=
     cyclicDilog_ne_zero hζ.pow_eq_one (by rwa [inv_pow, inv_ne_one])
   have h4 : cyclicDilog n ζ (y / x) ≠ 0 := cyclicDilog_ne_zero hζ.pow_eq_one
-    (by rw [div_pow, ne_eq, div_eq_one_iff_eq hxn0]; exact hxy.symm)
-  have h5 : cyclicDilog n ζ (x / (y * z)) ≠ 0 := by
-    refine cyclicDilog_ne_zero hζ.pow_eq_one ?_
-    rw [div_pow, mul_pow, ne_eq, div_eq_one_iff_eq (mul_ne_zero hyn0 hzn0)]
-    exact fun h ↦ hzn (by linear_combination hrel - h)
+    (by rw [div_pow, ne_eq, div_eq_one_iff_eq (pow_ne_zero n hx)]; exact hxy.symm)
+  have h5 : cyclicDilog n ζ (x / (y * z)) ≠ 0 :=
+    cyclicDilog_ne_zero hζ.pow_eq_one (by rwa [← inv_div, inv_pow, inv_ne_one])
   have hyx : 1 - y / x ≠ 0 := by
     rw [sub_ne_zero, ne_comm, ne_eq, div_eq_one_iff_eq hx]
     rintro rfl
@@ -218,21 +210,17 @@ private theorem kummerValue_kms (hζ : IsPrimitiveRoot ζ n) (hx : x ≠ 0) (hy 
   have hcd := cyclicDilog_kms hζ hx hy hxn hrel
   generalize cyclicHypergeom n ζ x y z * (1 - y) * (1 - z⁻¹) = c,
     -1 * (1 - y / x) * (x / z) = d at hcd hd
-  have hc : c ≠ 0 := ne_zero_pow hn <| right_ne_zero_of_mul <| hcd ▸ mul_ne_zero
-    (mul_ne_zero (mul_ne_zero (mul_ne_zero (pow_ne_zero _ hy) hD1) h4) h5) (pow_ne_zero n hd)
-  rw [← mul_inv_eq_one, kummerValue_eq_powerClassHom_mk0 h1 hD1,
-    kummerValue_eq_powerClassHom_mk0 h2 hD1, kummerValue_eq_powerClassHom_mk0 h3 hD1,
-    kummerValue_eq_powerClassHom_mk0 h4 hD1, kummerValue_eq_powerClassHom_mk0 h5 hD1]
-  simp only [← map_mul, ← map_pow, ← map_inv]
-  rw [Units.powerClassHom_eq_one_iff_exists_pow]
-  refine ⟨d / c, ?_⟩
-  simp only [Units.val_mul, Units.val_mk0, Units.val_inv_eq_inv_val, Units.val_pow_eq_pow_val]
-  rw [div_pow, div_eq_iff (pow_ne_zero n hc)]
-  -- `field_simp` would otherwise rewrite these arguments of `D_ζ`.
-  generalize cyclicDilog n ζ x⁻¹ = A, cyclicDilog n ζ z⁻¹ = C,
-    cyclicDilog n ζ (x / (y * z)) = B at *
-  field_simp
-  linear_combination -hcd
+  rw [kummerValue_eq_powerClassHom_mk0 h1 hD1, kummerValue_eq_powerClassHom_mk0 h2 hD1,
+    kummerValue_eq_powerClassHom_mk0 h3 hD1, kummerValue_eq_powerClassHom_mk0 h4 hD1,
+    kummerValue_eq_powerClassHom_mk0 h5 hD1]
+  simp only [← map_mul, ← map_pow]
+  refine Units.powerClassHom_eq_of_mul_pow_eq hd (c := c) ?_
+  simp only [Units.val_mul, Units.val_mk0, Units.val_pow_eq_pow_val,
+    div_eq_mul_inv _ (cyclicDilog n ζ 1)]
+  -- Dividing `hcd` by `D_ζ(1) ^ 3`.
+  linear_combination (cyclicDilog n ζ 1)⁻¹ ^ 3 * hcd + y ^ (n * (n - 1) / 2) *
+    cyclicDilog n ζ (y / x) * cyclicDilog n ζ (x / (y * z)) * d ^ n * (cyclicDilog n ζ 1)⁻¹ ^ 2 *
+    mul_inv_cancel₀ hD1
 
 /-- **The five-term relation of Kummer values.** Let `ζ` be an `n`-th root of unity in a field. If
 `(1 - y ^ n) z ^ n = 1 - x ^ n` with `x ≠ 0`, `x ^ n ≠ 1` and `x ^ n ≠ y ^ n`, then
@@ -255,17 +243,15 @@ theorem kummerValue_fiveTerm (hζ : ζ ^ n = 1) (hx : x ≠ 0) (hxn : x ^ n ≠ 
   have hwn : (y * z / x) ^ n ≠ 1 := by
     rw [div_pow, mul_pow, ne_eq, div_eq_one_iff_eq (pow_ne_zero n hx)]
     exact fun h ↦ hzn (by linear_combination hrel + h)
-  have key := kummerValue_kms hp hx hy hxn hxy hrel
+  have key := kummerValue_kms hp hx hy hxn hxy hzn hwn hrel
   have ix := kummerValue_mul_kummerValue_inv hp (Units.mk0 x hx) hxn
+  have hT := kummerValue_mul_kummerValue_inv_sq hζ (Units.mk0 x hx)
+  rw [ix, inv_pow, inv_eq_one, sq] at hT
   have iz := kummerValue_mul_kummerValue_inv hp (Units.mk0 z hz) hzn
   have iw := kummerValue_mul_kummerValue_inv hp
     (Units.mk0 y hy * Units.mk0 z hz / Units.mk0 x hx) (by simpa using hwn)
   simp only [Units.val_mul, Units.val_mk0, Units.val_inv_eq_inv_val, Units.val_div_eq_div_val,
     inv_div, map_mul, map_div, mul_pow, div_pow] at ix iz iw
-  have hT : powerClassHom Eˣ n (Units.mk0 x hx) ^ (n * (n - 1) / 2) *
-      powerClassHom Eˣ n (Units.mk0 x hx) ^ (n * (n - 1) / 2) = 1 := by
-    rw [← pow_add, ← mul_two, Nat.div_mul_cancel (Nat.even_mul_pred_self n).two_dvd, pow_mul,
-      powerClassQuotient_pow_eq_one, one_pow]
   apply Additive.ofMul.injective
   replace key := congrArg Additive.ofMul key
   replace ix := congrArg Additive.ofMul ix

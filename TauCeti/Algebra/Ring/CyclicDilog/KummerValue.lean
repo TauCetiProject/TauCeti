@@ -109,8 +109,8 @@ theorem kummerValue_zero (u : Eˣ) (hu : (u : E) = cyclicDilog n ζ 1) :
   rw [← map_inv, kummerValue_eq_powerClassHom u⁻¹]
   simp [hu, cyclicDilog_eq_prod]
 
-/-- At an `n`-th root of unity `ζ` of odd order `n`, the Kummer value at zero, the class of
-`D_ζ(1)⁻¹`, is killed by three. -/
+/-- For an `n`-th root of unity `ζ` and odd `n`, the Kummer value at zero is killed by three. For
+primitive `ζ` this value is the class of `D_ζ(1)⁻¹`, by `TauCeti.kummerValue_zero`. -/
 theorem kummerValue_zero_pow_three (hζ : ζ ^ n = 1) (hn : Odd n) : kummerValue n ζ 0 ^ 3 = 1 := by
   by_cases h : cyclicDilog n ζ 1 = 0
   · rw [kummerValue_eq_one_of_div_eq_zero (by rw [h, div_zero]), one_pow]
