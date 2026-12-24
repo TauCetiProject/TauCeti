@@ -155,7 +155,7 @@ theorem comp_partialProd {G H F : Type*} [Monoid G] [Monoid H] [FunLike F G H]
 /-- If the homomorphisms `κ` intertwine the endomorphisms `θ i` with the `θ' i` step by step, then
 they intertwine the partial composites: `κ 0` after the first `j` of the `θ i` is the composite of
 the first `j` of the `θ' i` after `κ j`. -/
-theorem apply_partialProd_of_forall_comp_eq {M N : Type*} [MulOneClass M] [MulOneClass N] {n : ℕ}
+theorem apply_partialProd_of_forall_comp_eq {M N : Type*} [MulOne M] [MulOne N] {n : ℕ}
     {κ : Fin (n + 1) → M →* N} {θ : Fin n → Monoid.End M} {θ' : Fin n → Monoid.End N}
     (h : ∀ i, (κ i.castSucc).comp (θ i) = (θ' i).comp (κ i.succ)) (j : Fin (n + 1)) (x : M) :
     κ 0 (partialProd θ j x) = partialProd θ' j (κ j x) := by

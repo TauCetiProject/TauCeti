@@ -152,6 +152,12 @@ theorem familyTwistedProd_mulSingle_zero (θ : Fin (n + 1) → Monoid.End M) (a 
     familyTwistedProd θ (Pi.mulSingle 0 a) = a := by
   simp [familyTwistedProd_def, List.ofFn_succ]
 
+end TwistedProd
+
+section Intertwine
+
+variable {M N : Type*} [MulOne M] [MulOne N] {n : ℕ}
+
 /-- A cyclic intertwining family, continued by `κ 0` after the last entry, intertwines the two
 families step by step. -/
 private theorem snoc_comp_eq {κ : Fin (n + 1) → M →* N} {θ : Fin (n + 1) → Monoid.End M}
@@ -175,20 +181,28 @@ theorem comp_partialProd_last {κ : Fin (n + 1) → M →* N} {θ : Fin (n + 1) 
     -- Both sides of `h` are the values of the two composites at `x`.
     exact h
 
-/-- If the `κ i` intertwine the endomorphisms `θ i` with the `θ' i` around the cycle, then they
+end Intertwine
+
+section TwistedProdMap
+
+variable {M N : Type*} [Monoid M] [Monoid N] {n : ℕ}
+
+/-- If `κ i` intertwines `θ i` with `θ' i` for every `i` before the last index, then the `κ i`
 carry twisted products to twisted products. -/
 theorem map_familyTwistedProd {κ : Fin (n + 1) → M →* N} {θ : Fin (n + 1) → Monoid.End M}
     {θ' : Fin (n + 1) → Monoid.End N}
-    (hκ : ∀ i, (κ i).comp (θ i) = (θ' i).comp (κ (finRotate (n + 1) i))) (b : Fin (n + 1) → M) :
+    (hκ : ∀ i : Fin n,
+      (κ i.castSucc).comp (θ i.castSucc) = MonoidHom.comp (θ' i.castSucc) (κ i.succ))
+    (b : Fin (n + 1) → M) :
     κ 0 (familyTwistedProd θ b) = familyTwistedProd θ' (MonoidHom.piMap κ b) := by
   have h (i : Fin (n + 1)) (x : M) : κ 0 (Fin.partialProd θ i.castSucc x) =
       Fin.partialProd θ' i.castSucc (κ i x) := by
-    have h := Fin.apply_partialProd_of_forall_comp_eq (snoc_comp_eq hκ) i.castSucc x
-    rwa [Fin.snoc_apply_zero, Fin.snoc_castSucc] at h
+    have h := Fin.apply_partialProd_of_forall_comp_eq (θ := Fin.init θ) (θ' := Fin.init θ') hκ i x
+    rwa [Fin.partialProd_init, Fin.partialProd_init] at h
   simp only [familyTwistedProd_def, map_list_prod, List.map_ofFn, Function.comp_def, h,
     piMap_apply]
 
-end TwistedProd
+end TwistedProdMap
 
 variable {H : Type*} [Group H]
 
@@ -310,7 +324,8 @@ theorem map_cyclicShiftTwistedConjClassesEquiv {H' : Type*} [Group H']
         (TwistedConjClasses.map (MonoidHom.piMap κ) (piMap_comp_cyclicShift hκ) c) := by
   obtain ⟨b, rfl⟩ := TwistedConjClasses.mk_surjective _ c
   simp only [cyclicShiftTwistedConjClassesEquiv_mk, TwistedConjClasses.map_mk,
-    map_familyTwistedProd hκ]
+    map_familyTwistedProd (κ := κ) (θ := θ) (θ' := θ')
+      fun i ↦ by rw [← Fin.coeSucc_eq_succ, ← finRotate_apply]; exact hκ i.castSucc]
 
 /-- **Twisted centralizers in a cyclic product.** Let `τ` be the composite of the `θ i` around the
 cycle. The projection to the factor `0` is an isomorphism from the centralizer of `b` twisted by the
@@ -324,17 +339,12 @@ noncomputable def cyclicShiftStabilizerEquiv (hτ : Fin.partialProd θ (Fin.last
       have hg := (mem_stabilizer_twistedConjAction_iff _ _ _).mp g.property
       rw [mem_stabilizer_twistedConjAction_iff]
       exact (familyTwistedProd_mul_mul_cyclicShift_inv hτ g b).symm.trans (congrArg _ hg))
-    ⟨fun g g' h ↦ by
-      have hg := (mem_stabilizer_twistedConjAction_iff _ _ _).mp g.property
-      have hg' := (mem_stabilizer_twistedConjAction_iff _ _ _).mp g'.property
-      have h0 : (g : Fin (n + 1) → H) 0 = (g' : Fin (n + 1) → H) 0 := congrArg Subtype.val h
-      have hN := (familyTwistedProd_mul_mul_cyclicShift_inv hτ g' b).symm.trans (congrArg _ hg')
-      exact Subtype.ext
-        ((existsUnique_mul_mul_cyclicShift_inv_eq hτ hN).unique ⟨h0, hg⟩ ⟨rfl, hg'⟩),
-    fun h ↦ by
+    ((Function.bijective_iff_existsUnique _).mpr fun h ↦ by
       have hh := (mem_stabilizer_twistedConjAction_iff _ _ _).mp h.property
-      obtain ⟨g, ⟨hg0, hg⟩, -⟩ := existsUnique_mul_mul_cyclicShift_inv_eq hτ hh
-      exact ⟨⟨g, (mem_stabilizer_twistedConjAction_iff _ _ _).mpr hg⟩, Subtype.ext hg0⟩⟩
+      obtain ⟨g, ⟨hg0, hg⟩, huniq⟩ := existsUnique_mul_mul_cyclicShift_inv_eq hτ hh
+      refine ⟨⟨g, (mem_stabilizer_twistedConjAction_iff _ _ _).mpr hg⟩, Subtype.ext hg0,
+        fun g' hg' ↦ Subtype.ext (huniq _ ⟨congrArg Subtype.val hg', ?_⟩)⟩
+      exact (mem_stabilizer_twistedConjAction_iff _ _ _).mp g'.property)
 
 /-- The isomorphism of twisted centralizers is the projection to the factor `0`. -/
 @[simp]
