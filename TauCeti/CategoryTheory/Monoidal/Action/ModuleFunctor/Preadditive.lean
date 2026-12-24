@@ -7,7 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
-public import TauCeti.CategoryTheory.Monoidal.Action.ModuleFunctor
+public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Functor
+public import TauCeti.CategoryTheory.Monoidal.Action.ModuleFunctor.Basic
 public import TauCeti.CategoryTheory.Monoidal.Action.Preadditive
 
 /-!
@@ -146,16 +147,15 @@ end Linear
 
 section Biproduct
 
-variable [HasFiniteBiproducts N] {J : Type} [Finite J] (F : J → ModuleFunctor R C M N)
+section Shape
 
-/-- The pointwise biproduct `x ↦ ⨁ j, F j x` of the underlying functors of a finite family of
+variable {J : Type*} [HasBiproductsOfShape J N] (F : J → ModuleFunctor R C M N)
+
+/-- The pointwise biproduct `x ↦ ⨁ j, F j x` of the underlying functors of a family of
 module functors, the underlying functor of `pointwiseBiproduct F`. It is reducible so that its
 values are seen as biproducts by the biproduct API for morphisms in `N`. -/
-abbrev biproductFunctor : M ⥤ N where
-  obj x := ⨁ fun j ↦ (F j).toFunctor.obj x
-  map f := biproduct.map fun j ↦ (F j).toFunctor.map f
-  map_id x := biproduct.hom_ext _ _ fun j ↦ by simp
-  map_comp f g := biproduct.hom_ext _ _ fun j ↦ by simp
+abbrev biproductFunctor : M ⥤ N :=
+  Functor.pi' (fun j ↦ (F j).toFunctor) ⋙ biproduct.functor J N
 
 instance : (biproductFunctor F).Additive where
   map_add := biproduct.hom_ext _ _ fun j ↦ by simp
@@ -166,52 +166,92 @@ instance : (biproductFunctor F).Linear R where
 /-- The lax lineator `c ⊙ₗ ⨁ j, F j x ⟶ ⨁ j, F j (c ⊙ₗ x)` of the pointwise biproduct, with
 `j`-th component `c ⊴ₗ π_j ≫ μₗ (F j) c x`. -/
 private abbrev biproductμₗ (c : C) (x : M) :
-    c ⊙ₗ (biproductFunctor F).obj x ⟶ (biproductFunctor F).obj (c ⊙ₗ x) :=
-  biproduct.lift fun j ↦ c ⊴ₗ biproduct.π _ j ≫ μₗ (F j).toFunctor c x
+    c ⊙ₗ (⨁ fun j ↦ (F j).toFunctor.obj x) ⟶ ⨁ fun j ↦ (F j).toFunctor.obj (c ⊙ₗ x) :=
+  biproduct.lift fun j ↦
+    c ⊴ₗ biproduct.π (fun j ↦ (F j).toFunctor.obj x) j ≫ μₗ (F j).toFunctor c x
 
 /-- The inverse `⨁ j, F j (c ⊙ₗ x) ⟶ c ⊙ₗ ⨁ j, F j x` of `biproductμₗ F c x`, with `j`-th
 component `δₗ (F j) c x ≫ c ⊴ₗ ι_j`. -/
 private abbrev biproductδₗ (c : C) (x : M) :
-    (biproductFunctor F).obj (c ⊙ₗ x) ⟶ c ⊙ₗ (biproductFunctor F).obj x :=
-  biproduct.desc fun j ↦ δₗ (F j).toFunctor c x ≫ c ⊴ₗ biproduct.ι (fun j ↦ (F j).toFunctor.obj x) j
+    (⨁ fun j ↦ (F j).toFunctor.obj (c ⊙ₗ x)) ⟶ c ⊙ₗ (⨁ fun j ↦ (F j).toFunctor.obj x) :=
+  biproduct.desc fun j ↦
+    δₗ (F j).toFunctor c x ≫ c ⊴ₗ biproduct.ι (fun j ↦ (F j).toFunctor.obj x) j
+
+private lemma biproductFunctor_map_eq {x y : M} (f : x ⟶ y) :
+    (biproductFunctor F).map f = biproduct.map fun j ↦ (F j).toFunctor.map f := rfl
 
 @[instance_reducible]
 private def biproductLaxLeftLinear : (biproductFunctor F).LaxLeftLinear C where
   μₗ := biproductμₗ F
-  μₗ_naturality_left f x := biproduct.hom_ext _ _ fun j ↦ by
-    simp [← action_exchange_assoc]
-  μₗ_naturality_right c {x y} f := biproduct.hom_ext _ _ fun j ↦ by
-    simp only [Category.assoc, biproduct.lift_π, ← actionHomRight_comp_assoc, biproduct.map_π]
-    simp
-  μₗ_associativity c c' x := biproduct.hom_ext _ _ fun j ↦ by
-    simp only [Category.assoc, biproduct.lift_π, biproduct.map_π]
-    simp only [← actionHomRight_comp_assoc, biproduct.lift_π]
-    simp
-  μₗ_unitality x := biproduct.hom_ext _ _ fun j ↦ by
-    simp
+  μₗ_naturality_left f x :=
+    biproduct.hom_ext (f := fun j ↦ (F j).toFunctor.obj _) _ _ fun j ↦ by
+      rw [biproductFunctor_map_eq]
+      simp [biproductμₗ, ← action_exchange_assoc]
+  μₗ_naturality_right c {x y} f :=
+    biproduct.hom_ext (f := fun j ↦ (F j).toFunctor.obj (c ⊙ₗ y)) _ _ fun j ↦ by
+      rw [biproductFunctor_map_eq, biproductFunctor_map_eq]
+      simp only [biproductμₗ, Category.assoc, biproduct.lift_π, ← actionHomRight_comp_assoc,
+        biproduct.map_π]
+      simp
+  μₗ_associativity c c' x :=
+    biproduct.hom_ext (f := fun j ↦ (F j).toFunctor.obj (c ⊙ₗ c' ⊙ₗ x)) _ _ fun j ↦ by
+      rw [biproductFunctor_map_eq]
+      simp only [biproductμₗ, Category.assoc, biproduct.lift_π, biproduct.map_π]
+      simp only [← actionHomRight_comp_assoc, biproduct.lift_π]
+      simp
+      rfl
+  μₗ_unitality x :=
+    biproduct.hom_ext (f := fun j ↦ (F j).toFunctor.obj x) _ _ fun j ↦ by
+      rw [biproductFunctor_map_eq]
+      simp [biproductμₗ]
+      rfl
 
-variable [∀ c : C, (actionLeft N c).Additive]
+variable [Finite J] [∀ c : C, (actionLeft N c).Additive]
 
-private theorem biproductμₗ_comp_biproductδₗ (c : C) (x : M) :
-    biproductμₗ F c x ≫ biproductδₗ F c x = 𝟙 _ := by
-  have := Fintype.ofFinite J
-  simp only [biproductμₗ, biproductδₗ, biproduct.lift_desc, Category.assoc,
-    Functor.LeftLinear.μₗ_comp_δₗ_assoc]
-  simp only [← actionHomRight_comp, ← actionHomRight_sum, biproduct.total, actionHomRight_id]
+omit [HasBiproductsOfShape J N] in
+private lemma preservesBiproduct_actionLeft (c : C) (x : M) :
+    PreservesBiproduct (fun j ↦ (F j).toFunctor.obj x) (actionLeft N c) := by
+  obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin J
+  exact ⟨fun {b} hb ↦ ⟨((actionLeft N c).mapBicone b |>.whiskerIsBilimitIff e.symm).toFun
+    (isBilimitOfPreserves (actionLeft N c) ((b.whiskerIsBilimitIff e.symm).invFun hb))⟩⟩
 
-private theorem biproductδₗ_comp_biproductμₗ (c : C) (x : M) :
-    biproductδₗ F c x ≫ biproductμₗ F c x = 𝟙 _ := by
-  classical
-  refine biproduct.hom_ext' _ _ fun j ↦ biproduct.hom_ext _ _ fun k ↦ ?_
-  simp only [biproductμₗ, biproductδₗ, biproduct.ι_desc_assoc, Category.assoc, biproduct.lift_π,
-    ← actionHomRight_comp_assoc, Category.comp_id]
-  by_cases h : j = k
-  · subst h
-    simp
-  · simp [biproduct.ι_π_ne _ h]
+private def biproductμₗIso (c : C) (x : M) :
+    c ⊙ₗ (⨁ fun j ↦ (F j).toFunctor.obj x) ≅
+      ⨁ fun j ↦ (F j).toFunctor.obj (c ⊙ₗ x) :=
+  letI := preservesBiproduct_actionLeft F c x
+  eqToIso (curriedAction_obj_obj C N c _).symm ≪≫
+    (actionLeft N c).mapBiproduct (fun j ↦ (F j).toFunctor.obj x) ≪≫
+    biproduct.mapIso fun j ↦
+      eqToIso (curriedAction_obj_obj C N c ((F j).toFunctor.obj x)) ≪≫
+        Functor.LeftLinear.μₗIso (F j).toFunctor c x
+
+private theorem biproductμₗIso_hom (c : C) (x : M) :
+    (biproductμₗIso F c x).hom = biproductμₗ F c x := by
+  refine biproduct.hom_ext _ _ fun j ↦ ?_
+  rw [biproductμₗIso, Iso.trans_hom, Iso.trans_hom, Category.assoc, Category.assoc,
+    biproduct.mapIso_hom, biproduct.map_π, Functor.mapBiproduct_hom]
+  rw [show (biproduct.lift fun j ↦
+        (actionLeft N c).map (biproduct.π (fun j ↦ (F j).toFunctor.obj x) j)) ≫
+      biproduct.π ((actionLeft N c).obj ∘ fun j ↦ (F j).toFunctor.obj x) j ≫ _ =
+      (actionLeft N c).map (biproduct.π (fun j ↦ (F j).toFunctor.obj x) j) ≫ _
+    from biproduct.lift_π_assoc _ _ _]
+  simp only [biproductμₗ, biproduct.lift_π, Iso.trans_hom, eqToIso.hom,
+    Functor.LeftLinear.μₗIso]
+  change 𝟙 _ ≫ _ ≫ 𝟙 (c ⊙ₗ _) ≫ _ = _
+  simp
+
+private theorem biproductμₗIso_inv (c : C) (x : M) :
+    (biproductμₗIso F c x).inv = biproductδₗ F c x := by
+  refine biproduct.hom_ext' _ _ fun j ↦ ?_
+  rw [biproductμₗIso, Iso.trans_inv, Iso.trans_inv, Category.assoc, biproduct.mapIso_inv,
+    biproduct.ι_map_assoc, Functor.mapBiproduct_inv, biproduct.ι_desc_assoc]
+  simp only [biproductδₗ, biproduct.ι_desc, Iso.trans_inv, eqToIso.inv,
+    Functor.LeftLinear.μₗIso, Category.assoc]
+  change _ ≫ 𝟙 _ ≫ _ ≫ 𝟙 _ = _
+  simp
 
 private theorem isIso_biproductμₗ (c : C) (x : M) : IsIso (biproductμₗ F c x) :=
-  ⟨_, biproductμₗ_comp_biproductδₗ F c x, biproductδₗ_comp_biproductμₗ F c x⟩
+  biproductμₗIso_hom F c x ▸ (biproductμₗIso F c x).isIso_hom
 
 /-- The left-linear structure of the pointwise biproduct `biproductFunctor F`, whose lax lineator
 has `j`-th component `c ⊴ₗ π_j ≫ μₗ (F j) c x`; see `pointwiseBiproduct_μₗ` and
@@ -260,7 +300,8 @@ theorem pointwiseBiproduct_δₗ (c : C) (x : M) :
         δₗ (F j).toFunctor c x ≫ c ⊴ₗ biproduct.ι (fun j ↦ (F j).toFunctor.obj x) j :=
   (cancel_epi (μₗ (pointwiseBiproduct F).toFunctor c x)).1 <| by
     rw [Functor.LeftLinear.μₗ_comp_δₗ, pointwiseBiproduct_μₗ]
-    exact (biproductμₗ_comp_biproductδₗ F c x).symm
+    exact ((biproductμₗIso_hom F c x ▸ biproductμₗIso_inv F c x ▸
+      (biproductμₗIso F c x).hom_inv_id) : biproductμₗ F c x ≫ biproductδₗ F c x = 𝟙 _).symm
 
 /-- The biproduct bicone of a finite family `F` of module functors: its cone point is the
 pointwise biproduct `pointwiseBiproduct F`, and its projections and inclusions are the pointwise
@@ -318,7 +359,10 @@ instance : HasBiproduct F :=
 instance : HasBiproductsOfShape J (ModuleFunctor R C M N) where
   has_biproduct _ := inferInstance
 
-instance : HasFiniteBiproducts (ModuleFunctor R C M N) where
+end Shape
+
+instance [∀ c : C, (actionLeft N c).Additive] [HasFiniteBiproducts N] :
+    HasFiniteBiproducts (ModuleFunctor R C M N) where
   out _ := inferInstance
 
 end Biproduct

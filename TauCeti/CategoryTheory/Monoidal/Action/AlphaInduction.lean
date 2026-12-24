@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import TauCeti.CategoryTheory.Monoidal.Action.Coherence
-public import TauCeti.CategoryTheory.Monoidal.Action.ModuleFunctor
+public import TauCeti.CategoryTheory.Monoidal.Action.ModuleFunctor.Basic
 
 /-!
 # Alpha-induction
