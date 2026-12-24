@@ -24,8 +24,8 @@ of the `n`-th iterate at `l₀` is then the truncated Neumann series `(∑_{j < 
 with the partial derivatives at `(l₀, w₀)`. These finite identities need no completeness or
 contraction. Only when the Neumann series converges, for instance when `X` is complete and
 `‖∂₂Φ‖ < 1`, are they the first `n` terms of `(1 - ∂₂Φ)⁻¹ ∘ ∂₁Φ = ∑_j (∂₂Φ)^j ∘ ∂₁Φ`.
-Accordingly the outer objective
-`l ↦ E (l, unrolled Φ w₀ n l)` has as derivative the truncated Neumann hypergradient
+If the outer objective `E` is also differentiable at `(l₀, w₀)`, then
+`l ↦ E (l, unrolled Φ w₀ n l)` has as derivative at `l₀` the truncated Neumann hypergradient
 `TauCeti.neumannHypergradient 𝕜 Φ E n w₀ l₀ = ∂₁E + ∂₂E ∘ (∑_{j < n} (∂₂Φ)^j) ∘ ∂₁Φ`.
 When `Φ` is a gradient step of a training loss and `w₀` one of its minimizers, `n = 0` and
 `n = 1` give the first-order and the one-step architecture gradients of differentiable
