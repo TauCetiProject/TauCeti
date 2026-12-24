@@ -169,6 +169,13 @@ theorem integralProj_integralAdelesEquivPi_symm
     integralProj K v ((integralAdelesEquivPi K).symm x) = x v := by
   rw [← integralAdelesEquivPi_apply, RingEquiv.apply_symm_apply]
 
+/-- Assembling local integers into an integral finite adele is continuous. -/
+@[continuity, fun_prop]
+theorem continuous_integralAdelesEquivPi_symm :
+    Continuous (integralAdelesEquivPi (R := R) K).symm :=
+  -- The inverse has underlying finite adele given by the integral embedding.
+  continuous_induced_rng.mpr continuous_integralEmbedding
+
 /-- Integral adeles are determined by all their integral projections. -/
 @[ext]
 theorem integralAdeles_ext {a b : integralAdeles R K}
@@ -442,6 +449,12 @@ theorem projectPlaces_projectPlaces_of_subset {S T : Set (HeightOneSpectrum R)} 
 theorem projectPlaces_projectPlaces_of_disjoint {S T : Set (HeightOneSpectrum R)}
     (h : Disjoint S T) (x : ι → FiniteAdeleRing R K) : projectPlaces S (projectPlaces T x) = 0 := by
   rw [projectPlaces_projectPlaces_eq_inter, h.inter_eq, projectPlaces_empty]
+
+/-- An adelic vector is the sum of its projections onto `S` and onto the complement of `S`. -/
+@[simp]
+theorem projectPlaces_add_projectPlaces_compl (S : Set (HeightOneSpectrum R))
+    (x : ι → FiniteAdeleRing R K) : projectPlaces S x + projectPlaces Sᶜ x = x := by
+  simp only [projectPlaces_eq_smul, ← one_sub_indicatorOne, smul_add_one_sub_smul]
 
 /-- Projection commutes with multiplication by a finite idele. -/
 @[simp]

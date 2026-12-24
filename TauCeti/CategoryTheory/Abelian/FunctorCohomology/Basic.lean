@@ -14,12 +14,13 @@ public import TauCeti.Algebra.Category.Grp.Adjunctions
 public import TauCeti.Algebra.Homology.Ext.Coproduct
 public import TauCeti.Algebra.Homology.Ext.EquivFor
 public import TauCeti.CategoryTheory.Subfunctor.Annihilator
-public import TauCeti.CategoryTheory.Subfunctor.Basic
-public import TauCeti.CategoryTheory.Subfunctor.Image
+public import TauCeti.CategoryTheory.Subfunctor.RelativeFree
 public import TauCeti.CategoryTheory.Yoneda
 
+import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
+import TauCeti.CategoryTheory.Subfunctor.MayerVietoris
 
 /-!
 # Cohomology of functors as Ext groups
@@ -35,10 +36,16 @@ sends the generator of a point of `U` to the generator of the same point of `V`
 (`CategoryTheory.Subfunctor.whiskerRight_ι_free_comp_app_freeMk`). Points
 of `U` vanish in `ℤ[V] / ℤ[U]` (`CategoryTheory.Subfunctor.cokernel_π_free_app_freeMk_of_mem`), so
 the class of a point `y` is annihilated by every map moving `y` into `U`
-(`CategoryTheory.Subfunctor.preimage_le_annihilatorSubfunctor_cokernel`). Whether a functor out of
-`C ⥤ Type w` sends a monomorphism to an equivalence for `F` depends only on its range
-(`CategoryTheory.isExtEquivFor_map_iff_of_range_eq`). When `C` is essentially small these Ext groups
-exist by `CategoryTheory.Functor.isGrothendieckAbelian`.
+(`CategoryTheory.Subfunctor.preimage_le_annihilatorSubfunctor_cokernel`), and `ℤ[V] / ℤ[U]` is zero
+at an object over which `U` contains every point of `V`
+(`CategoryTheory.Subfunctor.subsingleton_cokernel_free_obj`). Restricting `ℤ[V] / ℤ[U]` along a
+functor `G` gives the relative chains of the restricted pair
+(`CategoryTheory.Subfunctor.whiskerLeftCokernelFreeIso`), compatibly with the classes of points
+(`CategoryTheory.Subfunctor.whiskerLeftCokernelFreeIso_hom_app_freeMk`) and with maps of pairs
+(`CategoryTheory.Subfunctor.whiskerLeft_relativeFreeMap_comp_whiskerLeftCokernelFreeIso_hom`).
+Whether a functor out of `C ⥤ Type w` sends a monomorphism to an equivalence for `F` depends only on
+its range (`CategoryTheory.isExtEquivFor_map_iff_of_range_eq`). When `C` is essentially small these
+Ext groups exist by `CategoryTheory.Functor.isGrothendieckAbelian`.
 
 This file fixes the vocabulary built on these groups and proves the basic facts about them. The
 general notion of a morphism inducing bijections on `Extⁿ(-, F)`
@@ -62,6 +69,11 @@ general notion of a morphism inducing bijections on `Extⁿ(-, F)`
   (`CategoryTheory.Functor.CorepresentableBy.extZeroAddEquiv_mk₀_whiskerRight_precompEndo_comp`).
   Hence `u` is an equivalence for `F` exactly when `F` maps the morphism classifying `u` to a
   bijection (`CategoryTheory.Functor.CorepresentableBy.isExtEquivFor_whiskerRight_free_iff`).
+  If `F(A) = 0`, then `Extⁿ(ℤ[Y], F) = 0` in every degree
+  (`CategoryTheory.Functor.CorepresentableBy.subsingleton_ext_free`). Let `Y` and the members of
+  a family of subfunctors closed under binary intersections be corepresented by objects at which
+  `F` vanishes. Then `Extⁿ(ℤ[Y] / ℤ[⋃ U i], F) = 0` for finitely many members `U i`
+  (`CategoryTheory.Subfunctor.subsingleton_ext_cokernel_free_iSup`).
 * `CategoryTheory.extFreeCoproductAddEquiv`: the cohomology of a disjoint union of functors is
   the product of the cohomology groups of its pieces, by restriction to the summands.
 
@@ -120,6 +132,16 @@ lemma Subfunctor.cokernel_π_free_app_freeMk_of_mem {Y : C ⥤ Type w} (U : Subf
   have hcond := congrArg (fun g ↦ g.app d (AddCommGrpCat.freeMk ⟨y, hy⟩))
     (cokernel.condition (Functor.whiskerRight U.ι AddCommGrpCat.free))
   rwa [U.whiskerRight_ι_free_comp_app_freeMk] at hcond
+
+/-- In the relative free abelian functor `ℤ[Y] / ℤ[U]`, the group at an object `d` is zero if `U`
+contains every point of `Y` over `d`. -/
+lemma Subfunctor.subsingleton_cokernel_free_obj {Y : C ⥤ Type w} (U : Subfunctor Y) {d : C}
+    (h : ∀ y : Y.obj d, y ∈ U.obj d) :
+    Subsingleton ((cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free)).obj d) := by
+  have h0 : (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)).app d = 0 :=
+    AddCommGrpCat.free_hom_ext fun y ↦
+      U.cokernel_π_free_app_freeMk_of_mem (h y)
+  exact AddCommGrpCat.subsingleton_of_isZero (IsZero.of_epi_eq_zero _ h0)
 
 /-- Pushing a projected free generator `[y]` in `ℤ[Y] / ℤ[U]` along a morphism `f : c ⟶ d` gives
 `[Y.map f y]`. -/
@@ -194,6 +216,39 @@ lemma Subfunctor.whiskerLeft_cokernel_π_whiskerLeftCokernelFreeIso_hom {D : Typ
     cokernelEpiComp]
   exact (PreservesCokernel.π_iso_hom_assoc (G := (Functor.whiskeringLeft _ _ _).obj G) ..).trans
     (by simp)
+
+/-- `Subfunctor.whiskerLeftCokernelFreeIso` sends the class of a point to the class of the same
+point. -/
+lemma Subfunctor.whiskerLeftCokernelFreeIso_hom_app_freeMk {D : Type*} [Category* D] (G : D ⥤ C)
+    {Y : C ⥤ Type w} (U : Subfunctor Y) (Z : D) (y : Y.obj (G.obj Z)) :
+    (U.whiskerLeftCokernelFreeIso G).hom.app Z
+        ((cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)).app (G.obj Z)
+          (AddCommGrpCat.freeMk y)) =
+      (cokernel.π (Functor.whiskerRight (U.whiskerLeft G).ι AddCommGrpCat.free)).app Z
+        (AddCommGrpCat.freeMk y) :=
+  (NatTrans.comp_app_apply _ _ Z _).symm.trans (ConcreteCategory.congr_hom
+    (NatTrans.congr_app (Subfunctor.whiskerLeft_cokernel_π_whiskerLeftCokernelFreeIso_hom G U) Z) _)
+
+/-- `Subfunctor.whiskerLeftCokernelFreeIso` is natural in maps of pairs: restricting
+`U'.relativeFreeMap U u h` along `G` is the relative map of the restricted pairs. -/
+@[reassoc]
+lemma Subfunctor.whiskerLeft_relativeFreeMap_comp_whiskerLeftCokernelFreeIso_hom {D : Type*}
+    [Category* D] (G : D ⥤ C) {V' V : C ⥤ Type w}
+    (U' : Subfunctor V') (U : Subfunctor V) (u : V' ⟶ V) (h : U' ≤ U.preimage u) :
+    Functor.whiskerLeft G (U'.relativeFreeMap U u h) ≫ (U.whiskerLeftCokernelFreeIso G).hom =
+      (U'.whiskerLeftCokernelFreeIso G).hom ≫ (U'.whiskerLeft G).relativeFreeMap (U.whiskerLeft G)
+        (Functor.whiskerLeft G u) (Subfunctor.whiskerLeft_le_preimage_whiskerLeft G h) := by
+  -- Restricting the cokernel projection along `G` is an epimorphism.
+  have : Epi (Functor.whiskerLeft G (cokernel.π (Functor.whiskerRight U'.ι AddCommGrpCat.free))) :=
+    ((Functor.whiskeringLeft D C AddCommGrpCat).obj G).map_epi _
+  rw [← cancel_epi (Functor.whiskerLeft G
+      (cokernel.π (Functor.whiskerRight U'.ι AddCommGrpCat.free))),
+    ← Functor.whiskerLeft_comp_assoc, π_comp_relativeFreeMap, Functor.whiskerLeft_comp_assoc,
+    whiskerLeft_cokernel_π_whiskerLeftCokernelFreeIso_hom,
+    whiskerLeft_cokernel_π_whiskerLeftCokernelFreeIso_hom_assoc, π_comp_relativeFreeMap]
+  -- Both `G.whiskerLeft (whiskerRight u free)` and `whiskerRight (G.whiskerLeft u) free` have
+  -- components `free.map (u.app (G.obj X))`.
+  rfl
 
 /-- In `ℤ[Y] / ℤ[U]`, the class of a point `y ∈ Y(d)` is killed by every map `g : d ⟶ e` that moves
 `y` into `U`. -/
@@ -363,6 +418,36 @@ lemma Functor.CorepresentableBy.extZeroAddEquiv_mk₀_whiskerRight_precompEndo_c
     e.extZeroAddEquiv F ((Ext.mk₀ (Functor.whiskerRight (e.precompEndo g) AddCommGrpCat.free)).comp
       x (zero_add 0)) = F.map g (e.extZeroAddEquiv F x) := by
   rw [e.extZeroAddEquiv_mk₀_whiskerRight_comp e, e.homEquiv_symm_precompEndo_app_homEquiv_id]
+
+/-- If `Y` is corepresented by `A` and `H(A) = 0`, then `Extⁿ(ℤ[Y], H) = 0` for every `n`. -/
+theorem Functor.CorepresentableBy.subsingleton_ext_free {Y : C ⥤ Type w} {A : C}
+    (e : Y.CorepresentableBy A) {H : C ⥤ AddCommGrpCat.{w}}
+    (hH : Subsingleton (H.obj A)) (n : ℕ) :
+    Subsingleton (Ext.{t} (Y ⋙ AddCommGrpCat.free) H n) := by
+  have := e.isCorepresentable
+  cases n with
+  | zero => exact (e.extZeroAddEquiv H).injective.subsingleton
+  | succ n => exact Ext.subsingleton_of_projective _ _ n
+
+/-- Let `Y` be corepresented by an object at which `H` vanishes, and let `𝒮` be a family of
+subfunctors of `Y`, closed under binary intersections, each corepresented by an object at which
+`H` vanishes. Then `Extⁿ(ℤ[Y] / ℤ[⋃ i, U i], H) = 0` for every finite family `U` in `𝒮` and every
+`n`. -/
+theorem Subfunctor.subsingleton_ext_cokernel_free_iSup {Y : C ⥤ Type w}
+    {H : C ⥤ AddCommGrpCat.{w}} {A : C} (e : Y.CorepresentableBy A)
+    (hA : Subsingleton (H.obj A)) (𝒮 : Set (Subfunctor Y)) (h𝒮 : ∀ U ∈ 𝒮, ∀ V ∈ 𝒮, U ⊓ V ∈ 𝒮)
+    (hrep : ∀ U ∈ 𝒮, ∃ B : C, Nonempty (U.toFunctor.CorepresentableBy B) ∧
+      Subsingleton (H.obj B))
+    {ι : Type*} [Finite ι] (U : ι → Subfunctor Y) (hU : ∀ i, U i ∈ 𝒮) (n : ℕ) :
+    Subsingleton
+      (Ext.{t} (cokernel (Functor.whiskerRight (⨆ i, U i).ι AddCommGrpCat.free)) H n) := by
+  let P : ObjectProperty (C ⥤ AddCommGrpCat.{w}) := fun X ↦ ∀ n, Subsingleton (Ext.{t} X H n)
+  have hsup : P ((⨆ i, U i).toFunctor ⋙ AddCommGrpCat.free) :=
+    ObjectProperty.IsClosedClass.prop_free_iSup h𝒮 (fun V hV ↦ by
+      obtain ⟨B, ⟨eV⟩, hB⟩ := hrep V hV
+      exact eV.subsingleton_ext_free hB) hU
+  exact (ObjectProperty.IsClosedClass.prop_X₂_iff_prop_X₃
+    (Subfunctor.shortExact_free (⨆ i, U i)) hsup).1 (e.subsingleton_ext_free hA) n
 
 end ExtZero
 

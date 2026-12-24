@@ -160,9 +160,9 @@ theorem DiscreteShortExact.dualityMap1_injective (h₀C : Function.Surjective (d
       (nsmul_H2_eq_zero (InternalHom.nsmul_eq_zero_of_domain (S.nsmul_eq_zero_right hB))))
     (fun y => by
       obtain ⟨x, hx⟩ := h₀C (-y)
-      exact ⟨x, by rw [AddMonoidHom.neg_apply, hx]; exact neg_neg y⟩) h₁A h₁C
+      exact ⟨x, by rw [neg_apply, hx]; exact neg_neg y⟩) h₁A h₁C
   · refine AddMonoidHom.ext fun x => AddMonoidHom.ext fun b => ?_
-    simp only [AddMonoidHom.comp_apply, AddMonoidHom.neg_apply, AddMonoidHom.compHom'_apply_apply]
+    simp only [AddMonoidHom.comp_apply, neg_apply, AddMonoidHom.compHom'_apply_apply]
     rw [S.dualityMap1_explicitDelta0 hsurj]
   · refine AddMonoidHom.ext fun x => AddMonoidHom.ext fun b => ?_
     simp only [AddMonoidHom.comp_apply, AddMonoidHom.compHom'_apply_apply]
@@ -227,7 +227,7 @@ theorem DiscreteShortExact.dualityMap0_surjective (h₀A : Function.Surjective (
     simp only [AddMonoidHom.comp_apply, AddMonoidHom.compHom'_apply_apply]
     rw [dualityMap0_explicitCoeff0, DiscreteShortExact.dual_inclDistribMulActionHom]
   · refine AddMonoidHom.ext fun x => AddMonoidHom.ext fun b => ?_
-    simp only [AddMonoidHom.comp_apply, AddMonoidHom.neg_apply, AddMonoidHom.compHom'_apply_apply]
+    simp only [AddMonoidHom.comp_apply, neg_apply, AddMonoidHom.compHom'_apply_apply]
     rw [S.dualityMap1_explicitDelta0 hsurj, neg_neg]
 
 omit [Finite A] in
@@ -279,13 +279,13 @@ theorem DiscreteShortExact.dualityMap1_injective_left
       (nsmul_H2_eq_zero (InternalHom.nsmul_eq_zero_of_domain hB)))
     (fun y => by
       obtain ⟨x, hx⟩ := h₀B (-y)
-      exact ⟨x, by rw [AddMonoidHom.neg_apply, hx]; exact neg_neg y⟩)
+      exact ⟨x, by rw [neg_apply, hx]; exact neg_neg y⟩)
     (fun a a' h => h₀C (neg_inj.1 h)) h₁B
   · refine AddMonoidHom.ext fun x => AddMonoidHom.ext fun b => ?_
-    simp only [AddMonoidHom.comp_apply, AddMonoidHom.neg_apply, AddMonoidHom.compHom'_apply_apply]
+    simp only [AddMonoidHom.comp_apply, neg_apply, AddMonoidHom.compHom'_apply_apply]
     rw [dualityMap0_explicitCoeff0, DiscreteShortExact.dual_inclDistribMulActionHom]
   · refine AddMonoidHom.ext fun x => AddMonoidHom.ext fun b => ?_
-    simp only [AddMonoidHom.comp_apply, AddMonoidHom.neg_apply, AddMonoidHom.compHom'_apply_apply]
+    simp only [AddMonoidHom.comp_apply, neg_apply, AddMonoidHom.compHom'_apply_apply]
     rw [S.dualityMap1_explicitDelta0 hsurj]
   · refine AddMonoidHom.ext fun x => AddMonoidHom.ext fun b => ?_
     simp only [AddMonoidHom.comp_apply, AddMonoidHom.compHom'_apply_apply]
@@ -336,7 +336,7 @@ theorem DiscreteShortExact.dualityMap0_injective_of_explicitCoeff0_eq_zero
   have hmem : x ∈ S.explicitDelta0.ker := hδ
   rw [← S.explicitLongExact_H0C] at hmem
   obtain ⟨y, rfl⟩ := hmem
-  rw [h, AddMonoidHom.zero_apply]
+  rw [h, zero_apply]
 
 end FourLemma
 

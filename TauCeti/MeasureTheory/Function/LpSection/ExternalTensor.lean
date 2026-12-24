@@ -59,10 +59,13 @@ The proof reads sections in frames.
   `L²(V, μ) ⊗̂ L²(W, ν) ≃ₗᵢ[𝕜] L²(V ⊠ W, μ ⊗ ν)`.
 * `TauCeti.LpSection.completedTensorProdEquiv_coe_tmul`: its value `prodTmul s t` on `s ⊗ t`.
 * `TauCeti.LpSection.completedTensorProdEquiv_symm_prodTmul`: its inverse on `prodTmul s t`.
+* `TauCeti.LpSection.norm_sum_prodTmul`: the norm of a finite sum of pointwise tensors is that of
+  the corresponding sum of tensors in `L²(V, μ) ⊗ L²(W, ν)`.
 * `TauCeti.LpSection.eq_completedTensorProdEquiv_iff`: it is the only continuous linear map with
   these values on pure tensors.
 * `HilbertBasis.externalTensor`: the product Hilbert basis of `L²(V ⊠ W, μ ⊗ ν)`, whose vectors
-  are the pointwise tensors `prodTmul (b₁ i) (b₂ j)` (`HilbertBasis.externalTensor_apply`).
+  are the pointwise tensors `prodTmul (b₁ i) (b₂ j)` (`HilbertBasis.externalTensor_apply`), the
+  transport of `b₁ ⊗ b₂` along this unitary (`HilbertBasis.externalTensor_eq_mapₗᵢ`).
 
 ## References
 
@@ -215,6 +218,18 @@ theorem prodTmul_zero_left (t : LpSection 𝕜 G W 2 ν) :
 theorem prodTmul_zero_right (s : LpSection 𝕜 F V 2 μ) :
     prodTmul s (0 : LpSection 𝕜 G W 2 ν) = 0 := by
   rw [← zero_smul 𝕜 (0 : LpSection 𝕜 G W 2 ν), prodTmul_smul_right, zero_smul]
+
+/-- The pointwise tensor of `L²` sections commutes with negation in its first argument. -/
+@[simp]
+theorem prodTmul_neg_left (s : LpSection 𝕜 F V 2 μ) (t : LpSection 𝕜 G W 2 ν) :
+    prodTmul (-s) t = -prodTmul s t := by
+  rw [← neg_one_smul 𝕜 s, prodTmul_smul_left, neg_one_smul]
+
+/-- The pointwise tensor of `L²` sections commutes with negation in its second argument. -/
+@[simp]
+theorem prodTmul_neg_right (s : LpSection 𝕜 F V 2 μ) (t : LpSection 𝕜 G W 2 ν) :
+    prodTmul s (-t) = -prodTmul s t := by
+  rw [← neg_one_smul 𝕜 t, prodTmul_smul_right, neg_one_smul]
 
 /-- **The pointwise tensor of `L²` sections as a bounded bilinear map.**
 `prodTmulL s t = prodTmul s t`, packaged so that either factor can be fixed. Its operator norm is
@@ -376,6 +391,17 @@ theorem completedTensorProdEquiv_symm_eq_coe_tmul
   filter_upwards [h, coeFn_prodTmul s t] with p h₁ h₂
   rw [h₁, h₂]
 
+/-- **The norm of a sum of pointwise tensors.** The norm in `L²(V ⊠ W, μ ⊗ ν)` of a finite sum
+`∑ₐ sₐ ⊠ tₐ` of pointwise tensors of `L²` sections is the norm of `∑ₐ sₐ ⊗ tₐ` in the inner
+product space `L²(V, μ) ⊗ L²(W, ν)`. -/
+theorem norm_sum_prodTmul {α : Type*} (u : Finset α) (s : α → LpSection 𝕜 F V 2 μ)
+    (t : α → LpSection 𝕜 G W 2 ν) :
+    ‖∑ a ∈ u, prodTmul (s a) (t a)‖ =
+      ‖(∑ a ∈ u, s a ⊗ₜ[𝕜] t a : LpSection 𝕜 F V 2 μ ⊗[𝕜] LpSection 𝕜 G W 2 ν)‖ := by
+  rw [eq_comm, ← Completion.norm_coe, ← completedTensorProdEquiv.norm_map,
+    ← Completion.coe_toComplₗᵢ (𝕜 := 𝕜), map_sum, map_sum]
+  simp
+
 /-- **Uniqueness.** `TauCeti.LpSection.completedTensorProdEquiv` is the only continuous linear map
 from the completed tensor product to `L²(V ⊠ W, μ ⊗ ν)` sending each `s ⊗ t` to the class of the
 pointwise tensor `(x, y) ↦ s x ⊗ t y`. -/
@@ -421,6 +447,13 @@ def externalTensor (b₁ : HilbertBasis ι₁ 𝕜 (LpSection 𝕜 F V 2 μ))
     HilbertBasis (ι₁ × ι₂) 𝕜
       (LpSection 𝕜 (ProjectiveTensor 𝕜 F G) (ExternalTensor 𝕜 V W) 2 (μ.prod ν)) :=
   (b₁.tensorProduct b₂).mapₗᵢ (LpSection.completedTensorProdEquiv)
+
+/-- The product Hilbert basis is the Hilbert basis `b₁ ⊗ b₂` of the completed tensor product,
+transported along the unitary `TauCeti.LpSection.completedTensorProdEquiv`. -/
+theorem externalTensor_eq_mapₗᵢ (b₁ : HilbertBasis ι₁ 𝕜 (LpSection 𝕜 F V 2 μ))
+    (b₂ : HilbertBasis ι₂ 𝕜 (LpSection 𝕜 G W 2 ν)) :
+    b₁.externalTensor b₂ = (b₁.tensorProduct b₂).mapₗᵢ LpSection.completedTensorProdEquiv :=
+  (rfl)
 
 /-- The vector of `HilbertBasis.externalTensor` at `(i, j)` is the pointwise tensor of the
 corresponding factor vectors. -/

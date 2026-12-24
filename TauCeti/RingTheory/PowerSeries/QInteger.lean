@@ -8,15 +8,17 @@ module
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Algebra.Ring.QInteger
 import Mathlib.Algebra.Ring.Regular
-import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
+import Mathlib.RingTheory.PowerSeries.Inverse
 
 /-!
-# `q`-integers in power series rings
+# `q`-integers and `q`-factorials in power series rings
 
 Viewing a polynomial as a power series commutes with taking `q`-integers
 (`Polynomial.coe_qInteger`). Write `t` for the variable and `q = 1 + t`. The `q`-integer
 `[n]_{1 + t}` has constant coefficient `[n]_1 = n`, so it is a nonzerodivisor of `R⟦t⟧` when `R`
-has no zero divisors and `(n : R) ≠ 0`.
+has no zero divisors and `(n : R) ≠ 0`. At the variable `q` of `R⟦q⟧` itself, the `q`-integers
+`[n]_q` with `n ≥ 1` and the `q`-factorials `[n]_q!` have constant coefficient `1`, so they are
+units.
 
 ## Main results
 
@@ -24,6 +26,8 @@ has no zero divisors and `(n : R) ≠ 0`.
 * `TauCeti.constantCoeff_qInteger_one_add_X`: the constant coefficient of `[n]_{1 + t}` is `n`.
 * `TauCeti.isRegular_qInteger_one_add_X`: if `R` has no zero divisors, `[n]_{1 + t}` is a
   nonzerodivisor for `(n : R) ≠ 0`.
+* `TauCeti.isUnit_qInteger_X`, `TauCeti.isUnit_qFactorial_X`: the `q`-integer `[n]_q`, for
+  `n ≠ 0`, and the `q`-factorial `[n]_q!` are units of `R⟦q⟧`.
 -/
 
 public section
@@ -57,5 +61,17 @@ theorem isRegular_qInteger_one_add_X [Ring R] [NoZeroDivisors R] {n : ℕ} (hn :
     have h0 := congrArg PowerSeries.constantCoeff h
     rw [constantCoeff_qInteger_one_add_X, map_zero] at h0
     exact hn h0
+
+/-- The `q`-integer `[n]_q` at the variable `q` is a unit of `R⟦q⟧` for `n ≠ 0`, since its constant
+coefficient is `[n]_0 = 1`. -/
+theorem isUnit_qInteger_X [Ring R] {n : ℕ} (hn : n ≠ 0) :
+    IsUnit (QCrys.qInteger (PowerSeries.X : R⟦X⟧) n) := by
+  simp [PowerSeries.isUnit_iff_constantCoeff, QCrys.qInteger_eq_sum, zero_geom_sum, hn]
+
+/-- The `q`-factorial `[n]_q!` at the variable `q` is a unit of `R⟦q⟧`, since its constant
+coefficient is `[n]_0! = 1`. -/
+theorem isUnit_qFactorial_X [CommRing R] (n : ℕ) :
+    IsUnit (qFactorial (PowerSeries.X : R⟦X⟧) n) := by
+  simp [PowerSeries.isUnit_iff_constantCoeff]
 
 end TauCeti

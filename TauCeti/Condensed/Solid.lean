@@ -7,9 +7,9 @@ module
 
 public import Mathlib.CategoryTheory.Limits.FullSubcategory
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
-public import Mathlib.CategoryTheory.ObjectProperty.Kernels
 public import Mathlib.CategoryTheory.ObjectProperty.Local
 public import Mathlib.Condensed.Solid
+public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 public import TauCeti.Topology.Category.Profinite.Basic
 
 /-!
@@ -125,10 +125,8 @@ theorem isSolid_of_isZero {A : CondensedMod.{u} R} (hA : IsZero A) : A.IsSolid :
 instance : ObjectProperty.ContainsZero (C := CondensedMod.{u} R) (IsSolid R) where
   exists_zero := ⟨_, isZero_zero _, isSolid_of_isZero (isZero_zero _)⟩
 
-instance : ObjectProperty.IsClosedUnderKernels (C := CondensedMod.{u} R) (IsSolid R) where
-  kernels_le := by
-    rintro _ ⟨f, k, hk, hX, hY⟩
-    exact ObjectProperty.prop_of_isLimit _ hk (by rintro (_ | _) <;> assumption)
+instance : ObjectProperty.IsClosedUnderKernels (C := CondensedMod.{u} R) (IsSolid R) :=
+  ObjectProperty.isClosedUnderKernels_of_isClosedUnderLimitsOfShape _
 
 /-- A limit of solid condensed modules is solid. -/
 instance isSolid_limit {J : Type*} [Category* J] (F : J ⥤ CondensedMod.{u} R) [HasLimit F]

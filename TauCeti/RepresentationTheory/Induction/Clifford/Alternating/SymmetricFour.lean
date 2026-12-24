@@ -57,17 +57,15 @@ theorem simple_symmetricGroupFour_iff (W : FDRep k (Equiv.Perm (Fin 4)))
       Nonempty (FDRep.of (standardRepresentation k (Fin 4)) ≅ W) ∨
       Nonempty (FDRep.of (Representation.charTwist (signLinearCharacter k (Fin 4))
         (standardRepresentation k (Fin 4))) ≅ W) := by
-  have hstandard : Simple (FDRep.of (standardRepresentation k (Fin 4))) := by
-    apply (simple_iff_isIrreducible _).mpr
-    rw [of_ρ']
-    exact isIrreducible_standardRepresentation (by norm_num) (Or.inr (by norm_num))
+  have hirred : (standardRepresentation k (Fin 4)).IsIrreducible :=
+    isIrreducible_standardRepresentation (by norm_num) (Or.inr (by norm_num))
+  have hstandard : Simple (FDRep.of (standardRepresentation k (Fin 4))) :=
+    simple_of_of_isIrreducible _
   have htwist : Simple (FDRep.of (Representation.charTwist (signLinearCharacter k (Fin 4))
-      (standardRepresentation k (Fin 4)))) := by
-    apply (simple_iff_isIrreducible _).mpr
-    rw [of_ρ']
-    exact (Representation.isIrreducible_charTwist_iff _ _).mpr
-      (by simpa only [of_ρ'] using
-        (isIrreducible_of_simple (FDRep.of (standardRepresentation k (Fin 4)))))
+      (standardRepresentation k (Fin 4)))) :=
+    have := (Representation.isIrreducible_charTwist_iff (signLinearCharacter k (Fin 4))
+      (standardRepresentation k (Fin 4))).mpr hirred
+    simple_of_of_isIrreducible _
   have hind : Simple (indFDRep (ofLinearCharacter χ)) :=
     simple_indFDRep_ofLinearCharacter_alternatingGroup hχ
   constructor
@@ -75,10 +73,7 @@ theorem simple_symmetricGroupFour_iff (W : FDRep k (Equiv.Perm (Fin 4)))
     have : Nontrivial W := (isIrreducible_of_simple W).nontrivial
     obtain ⟨σ, hσ, hirr⟩ := Representation.exists_isIrreducible_subrepresentation
       (W.ρ.comp (alternatingGroup (Fin 4)).subtype)
-    have : Simple (FDRep.of σ.toRepresentation) := by
-      apply (simple_iff_isIrreducible _).mpr
-      rw [of_ρ']
-      exact hirr
+    have : Simple (FDRep.of σ.toRepresentation) := simple_of_of_isIrreducible _
     have hlies := liesOver_of_ne_bot W (alternatingGroup (Fin 4)).subtype hσ
     rcases (simple_alternatingGroupFour_iff (FDRep.of σ.toRepresentation) hχ).mp
       inferInstance with h | h | h | h

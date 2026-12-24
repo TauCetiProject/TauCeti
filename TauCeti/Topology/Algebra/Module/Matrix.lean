@@ -19,6 +19,9 @@ public import Mathlib.Data.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Module
 public import TauCeti.LinearAlgebra.Matrix.Triangular.Coordinates
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
+public import Mathlib.Topology.Algebra.Ring.Real
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.Topology.Discrete
 
 /-!
 # Continuous matrix actions and block maps over a topological module
@@ -40,6 +43,11 @@ preserving units (`Matrix.isUnit_mulLeftCLM`, `Matrix.isUnit_mulRightCLM`).
 
 The motivating case for `Matrix.smulVecHom` is `R = ℤ` and `M = AddCircle p`, where an integer
 matrix induces a map of tori `(ι → AddCircle p) → (κ → AddCircle p)`.
+For the real matrix of an integer square matrix `A` with `det A ≠ 0`, the orbit of a nonzero
+integer vector does not converge to `0`
+(`Matrix.eq_zero_of_tendsto_pow_mulVecLin_map_intCast_apply`): the orbit consists of integer
+vectors, which the discreteness of `ℤ^ι` in `ℝ^ι` makes eventually `0`, and the powers of `A` are
+injective.
 
 The upper-right block projection and the matching insertion are continuous linear maps over
 any semiring and topological module, with arbitrary row and column index types. Their application
@@ -60,6 +68,8 @@ equivalence with the product of the two coordinate spaces.
   `Matrix.isUnit_mulRightCLM`).
 * `TauCeti.schurMatrixCLE`: continuous linear assembly from upper and strict lower entries.
 * `TauCeti.dotProductCLM`: the covector `v ↦ c ⬝ᵥ v` as a continuous linear functional on `ι → R`.
+* `ContinuousLinearMap.mapMatrix f`: the continuous linear map applying `f` to every entry of a
+  matrix, the continuous version of `LinearMap.mapMatrix`.
 * `Matrix.toBlocks₁₂CLM`: projection onto the upper-right block as a continuous linear map.
 * `Matrix.fromBlocks₁₂CLM`: insertion into the upper-right block as a continuous linear map.
 * `Matrix.entryMask r`: the continuous linear map keeping the entries `(i, j)` of a matrix
@@ -186,6 +196,26 @@ def fromBlocks₁₂CLM :
     fromBlocks₁₂CLM 𝕜 (n := n) (l := l) A = fromBlocks 0 A 0 0 := by rfl
 
 end Blocks
+
+section MapMatrix
+
+variable {m n R S M N : Type*} [Semiring R] [Semiring S] {σ : R →+* S}
+  [AddCommMonoid M] [Module R M] [TopologicalSpace M]
+  [AddCommMonoid N] [Module S N] [TopologicalSpace N]
+
+/-- The continuous linear map between spaces of matrices that applies a continuous linear map to
+every entry. This is `Matrix.map` as a continuous linear map. -/
+def _root_.ContinuousLinearMap.mapMatrix (f : M →SL[σ] N) : Matrix m n M →SL[σ] Matrix m n N where
+  toLinearMap := f.toLinearMap.mapMatrix
+  cont := continuous_id.matrix_map f.continuous
+
+/-- Applying `f.mapMatrix` maps every entry by `f`. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.mapMatrix_apply (f : M →SL[σ] N) (A : Matrix m n M) :
+    f.mapMatrix A = A.map f :=
+  (rfl)
+
+end MapMatrix
 
 section EntryMask
 
@@ -396,6 +426,22 @@ theorem isUnit_mulRightCLM [DecidableEq ι] {B : Matrix ι ι R} (hB : IsUnit B)
       ContinuousLinearMap.one_def]⟩
 
 end MulRightCLM
+
+section IntCast
+
+open Filter Topology
+
+/-- An integer vector whose orbit under the real matrix of an integer matrix `A` converges to `0`
+is `0`, when `det A ≠ 0`. -/
+theorem eq_zero_of_tendsto_pow_mulVecLin_map_intCast_apply [DecidableEq ι] {A : Matrix ι ι ℤ}
+    (hA : A.det ≠ 0) {m : ι → ℤ}
+    (h : Tendsto (fun k ↦ ((A.map ((↑) : ℤ → ℝ)).mulVecLin ^ k) fun i ↦ (m i : ℝ)) atTop (𝓝 0)) :
+    m = 0 := by
+  simp_rw [pow_mulVecLin_map_intCast_apply] at h
+  obtain ⟨k, hk⟩ := h.eventually_eq_zero_of_intCast.exists
+  exact eq_zero_of_mulVec_eq_zero (by rw [det_pow]; exact pow_ne_zero _ hA) hk
+
+end IntCast
 
 end Matrix
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CanonicalSpinor
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Spinor
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordIsomorphism
 
 /-!

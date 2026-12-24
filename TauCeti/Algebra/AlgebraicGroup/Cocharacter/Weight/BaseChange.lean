@@ -1,0 +1,115 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors, Richard Eager
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
+public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
+
+/-!
+# Base change of the weight filtration of a cocharacter
+
+Let `l` be a cocharacter of an affine group `G = Spec H` over `R`, let `V` be a representation of
+`G` and let `S` be a commutative `R`-algebra. The base-changed cocharacter
+(`BialgHom.baseChangeCocharacter`) grades and filters the representation `S ⊗[R] V` of the
+base-changed group (`TauCeti.Comodule.baseChange`). This grading and filtration are the scalar
+extensions of those of `V`:
+
+* the projection of `S ⊗[R] V` onto weight `a` is `id ⊗ pₐ`
+  (`BialgHom.cocharacterWeightProj_baseChange`);
+* the weight space of weight `a` is the image of `S ⊗[R] Vₐ`
+  (`BialgHom.cocharacterWeightSpace_baseChange`);
+* the filtration step at `a` is the image of `S ⊗[R] Fᵃ V`
+  (`BialgHom.weightFiltration_baseChange`). It consists of the elements whose components of
+  weights below `a` vanish (`BialgHom.mem_baseChange_weightFiltration_iff`).
+
+If `S` is a ring, two elements of the filtration step at `a` in `S ⊗[R] V` agree modulo the next
+step exactly when `id ⊗ pₐ` takes the same value on them
+(`BialgHom.sub_mem_baseChange_weightFiltration_iff`).
+
+The base may be a commutative semiring. Neither flatness of `S` over `R` nor finiteness of
+`V` is needed.
+
+## References
+
+* P. Ziegler, *Graded and filtered fiber functors on Tannakian categories*, arXiv:1111.1981v4,
+  §4.1 and Definition 4.4(iv), for the pullback of filtered sheaves and filtered fibre functors.
+-/
+
+public section
+
+open TauCeti TauCeti.DiagonalizableGroup
+open scoped TensorProduct
+
+namespace BialgHom
+
+variable {R H : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
+  (l : H →ₐc[R] LaurentPolynomial R) (S : Type*) [CommSemiring S] [Algebra R S]
+  (V : Type*) [AddCommMonoid V] [Module R V] [Comodule R H V]
+
+/-- **Weight projections commute with base change.** The projection of `S ⊗[R] V` onto weight `a`
+for the base-changed cocharacter is the scalar extension of the projection of `V` onto weight
+`a`. -/
+@[simp]
+theorem cocharacterWeightProj_baseChange (a : ℤ) :
+    letI := Comodule.baseChange (R := R) (H := H) (M := V) S
+    (l.baseChangeCocharacter S).cocharacterWeightProj (S ⊗[R] V) a =
+      (l.cocharacterWeightProj V a).baseChange S := by
+  let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
+  rw [cocharacterWeightProj_def, cocharacterWeightProj_def]
+  exact convolutionAction_convPrecomp_monoidCoeff_baseChange V _ _
+    (l.coeff_toMultiplicativeBialgEquiv_baseChangeCocharacter_one_tmul S) _
+
+/-- **Weight spaces commute with base change.** The weight space of weight `a` in `S ⊗[R] V` for
+the base-changed cocharacter is the scalar extension of the weight space of weight `a` in `V`. -/
+@[simp]
+theorem cocharacterWeightSpace_baseChange (a : ℤ) :
+    letI := Comodule.baseChange (R := R) (H := H) (M := V) S
+    (l.baseChangeCocharacter S).cocharacterWeightSpace (S ⊗[R] V) a =
+      (l.cocharacterWeightSpace V a).baseChange S := by
+  let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
+  rw [cocharacterWeightSpace_def, cocharacterWeightSpace_def]
+  exact weightSpace_baseChange V _ _
+    (l.coeff_toMultiplicativeBialgEquiv_baseChangeCocharacter_one_tmul S) _
+
+/-- **The weight filtration commutes with base change.** The filtration step at `a` in
+`S ⊗[R] V` for the base-changed cocharacter is the scalar extension of the filtration step at `a`
+in `V`. -/
+@[simp]
+theorem weightFiltration_baseChange (a : ℤ) :
+    letI := Comodule.baseChange (R := R) (H := H) (M := V) S
+    (l.baseChangeCocharacter S).weightFiltration (S ⊗[R] V) a =
+      (l.weightFiltration V a).baseChange S := by
+  let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
+  simp only [weightFiltration_def, Submodule.baseChange_iSup, cocharacterWeightSpace_baseChange]
+
+variable {S V} in
+/-- An element of `S ⊗[R] V` belongs to the scalar extension of the filtration step at `a` exactly
+when its components of weights below `a` vanish. -/
+theorem mem_baseChange_weightFiltration_iff {a : ℤ} {x : S ⊗[R] V} :
+    x ∈ (l.weightFiltration V a).baseChange S ↔
+      ∀ i < a, (l.cocharacterWeightProj V i).baseChange S x = 0 := by
+  let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
+  rw [← weightFiltration_baseChange, mem_weightFiltration_iff]
+  simp only [cocharacterWeightProj_baseChange]
+
+variable {V} in
+/-- Two elements of the filtration step at `a` in `S ⊗[R] V` agree modulo the next step exactly
+when they have the same component of weight `a`. -/
+theorem sub_mem_baseChange_weightFiltration_iff {S : Type*} [CommRing S] [Algebra R S] {a : ℤ}
+    {x y : S ⊗[R] V} (hx : x ∈ (l.weightFiltration V a).baseChange S)
+    (hy : y ∈ (l.weightFiltration V a).baseChange S) :
+    x - y ∈ (l.weightFiltration V (a + 1)).baseChange S ↔
+      (l.cocharacterWeightProj V a).baseChange S x =
+        (l.cocharacterWeightProj V a).baseChange S y := by
+  let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
+  have hxy := Submodule.sub_mem _ hx hy
+  rw [← l.weightFiltration_baseChange] at hxy ⊢
+  rw [← cocharacterWeightProj_eq_zero_iff_of_mem_weightFiltration _ hxy,
+    l.cocharacterWeightProj_baseChange, map_sub, sub_eq_zero]
+
+end BialgHom

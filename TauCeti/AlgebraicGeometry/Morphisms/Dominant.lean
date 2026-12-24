@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
+public import Mathlib.AlgebraicGeometry.Morphisms.SurjectiveOnStalks
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
 import TauCeti.Topology.Sober
@@ -51,6 +52,10 @@ The generic stalk morphism used below is defined in
   (for instance an open immersion) from a nonempty scheme into a preirreducible scheme is dominant.
 * `AlgebraicGeometry.isDominant_morphismRestrict_iff`: a morphism is dominant exactly when its
   restriction over a dense open of the target is.
+* `AlgebraicGeometry.Scheme.Hom.stalkMap_injective_of_isDominant`: the stalk maps of a dominant
+  morphism from an integral scheme to a scheme with reduced local rings are injective, and
+  `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_of_isDominant`: they are isomorphisms when the
+  morphism is moreover surjective on stalks, for instance a preimmersion.
 * `AlgebraicGeometry.Scheme.Hom.dense_preimage_of_isDominant`: the preimage of a nonempty open
   under a dominant morphism from a preirreducible scheme is dense.
 * `AlgebraicGeometry.Scheme.Hom.genericPoint_eq_of_isDominant`: a dominant morphism of
@@ -103,8 +108,6 @@ The generic stalk morphism used below is defined in
 * `AlgebraicGeometry.Scheme.Hom.ext_of_functionFieldMap_eq`: dominant morphisms from a reduced
   irreducible scheme to a separated scheme agree as soon as their pullbacks of rational functions
   agree.
-* `AlgebraicGeometry.Scheme.Hom.isIso_functionFieldMap_of_isOpenImmersion`: along a dominant open
-  immersion of irreducible schemes, `functionFieldMap` is an isomorphism.
 * `AlgebraicGeometry.Scheme.Hom.stalkClosedPointTo_comp_ofHom_of_specMap_comp_eq` and
   `AlgebraicGeometry.Scheme.Hom.functionFieldEquiv_symm_algebraMap_stalk_mem_range_of_specMap_comp_eq`:
   along a morphism from the spectrum of a local ring compatible with the generic-point pullback of
@@ -190,6 +193,39 @@ theorem isDominant_morphismRestrict_iff {X Y : Scheme.{u}} (f : X ⟶ Y)
     rw [← morphismRestrict_ι]
     infer_instance
   exact IsDominant.of_comp (f ⁻¹ᵁ U).ι f
+
+/-- The stalk maps of a dominant morphism from an integral scheme to a scheme with reduced
+local rings (for instance a reduced scheme) are injective. -/
+theorem Scheme.Hom.stalkMap_injective_of_isDominant {X Y : Scheme.{u}} (f : X ⟶ Y) [IsIntegral X]
+    [IsDominant f] (x : X) [_root_.IsReduced (Y.presheaf.stalk (f x))] :
+    Function.Injective (f.stalkMap x) := by
+  obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top (f x))
+  refine hU.stalkMap_injective f x hxU fun g hg ↦ ?_
+  rw [Scheme.Hom.germ_stalkMap_apply] at hg
+  -- `f` kills `g`, since the stalks of the integral scheme `X` see every nonzero section.
+  have hfg : f.app U g = 0 :=
+    germ_injective_of_isIntegral X (U := f ⁻¹ᵁ U) x hxU (hg.trans (map_zero _).symm)
+  -- So no point of the dense image of `f` lies where `g` is nonzero, and `g` is nilpotent, hence
+  -- zero in the reduced local ring.
+  suffices IsNilpotent g from
+    (this.map (Y.presheaf.germ U (f x) hxU).hom).eq_zero
+  rw [Scheme.isNilpotent_iff_basicOpen_eq_bot_of_isCompact hU.isCompact,
+    ← Opens.not_nonempty_iff_eq_bot]
+  intro hne
+  obtain ⟨x', hx'⟩ := f.denseRange.exists_mem_open (Y.basicOpen g).isOpen hne
+  have := f.mem_preimage.mpr hx'
+  rw [Scheme.preimage_basicOpen, hfg, Scheme.basicOpen_zero] at this
+  exact this
+
+/-- A dominant morphism surjective on stalks (for instance a dominant preimmersion) from an
+integral scheme to a scheme with reduced local rings (for instance a reduced scheme) induces
+isomorphisms of local rings: its stalk maps are surjective, and injective by
+`AlgebraicGeometry.Scheme.Hom.stalkMap_injective_of_isDominant`. -/
+theorem Scheme.Hom.isIso_stalkMap_of_isDominant {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [SurjectiveOnStalks f] [IsIntegral X] [IsDominant f] (x : X)
+    [_root_.IsReduced (Y.presheaf.stalk (f x))] : IsIso (f.stalkMap x) :=
+  (ConcreteCategory.isIso_iff_bijective _).mpr
+    ⟨f.stalkMap_injective_of_isDominant x, f.stalkMap_surjective x⟩
 
 variable {X Y Z : Scheme.{u}} [IrreducibleSpace X] [IrreducibleSpace Y]
 
@@ -610,16 +646,6 @@ theorem ext_of_functionFieldMap_eq (S : Scheme.{u}) [X.Over S] [Y.Over S] [IsRed
     (h : f.functionFieldMap = g.functionFieldMap) : f = g := by
   refine ext_of_isDominant_of_isSeparated' S (X.fromSpecStalk (genericPoint X)) ?_
   rw [← SpecMap_functionFieldMap_fromSpecStalk, ← SpecMap_functionFieldMap_fromSpecStalk, h]
-
-/-- Along a dominant open immersion `f : X ⟶ Y` of irreducible schemes, pullback of rational
-functions `f.functionFieldMap` is an isomorphism. -/
-instance isIso_functionFieldMap_of_isOpenImmersion (f : X ⟶ Y) [IsOpenImmersion f] [IsDominant f] :
-    IsIso f.functionFieldMap := by
-  unfold functionFieldMap
-  have : IsIso (Y.presheaf.stalkSpecializes
-      (specializes_of_eq f.genericPoint_eq_of_isDominant)) :=
-    (Y.presheaf.stalkCongr (Inseparable.of_eq f.genericPoint_eq_of_isDominant.symm)).isIso_hom
-  infer_instance
 
 end Scheme.Hom
 
