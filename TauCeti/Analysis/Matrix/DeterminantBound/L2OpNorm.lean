@@ -29,6 +29,10 @@ as the reciprocal of the least singular value (`Matrix.l2_opNorm_inv_eq_inv_mini
   norm.
 * `Matrix.norm_det_sub_le_l2_opNorm` and `Matrix.abs_norm_det_sq_sub_le_l2_opNorm`: perturbation
   bounds for the determinant and its squared norm in the scoped `ℓ²` operator norm.
+* `Matrix.norm_det_le_one_add_pow`, `Matrix.one_sub_pow_le_norm_det`: if `‖M - 1‖ ≤ η`, then
+  `‖det M‖ ≤ (1 + η) ^ |n|`, and if also `η ≤ 1`, then `(1 - η) ^ |n| ≤ ‖det M‖`.
+* `Matrix.norm_det_sub_one_le`: if `‖M - 1‖ ≤ η`, then
+  `‖det M - 1‖ ≤ |n| * (1 + η) ^ (|n| - 1) * η`.
 -/
 
 public section
@@ -138,5 +142,41 @@ theorem abs_norm_det_sq_sub_le_l2_opNorm {A B : Matrix n n 𝕜} {R : ℝ}
           (by gcongr; exact max_le hA hB))
       · exact max_le (hdet A hA) (hdet B hB)
     _ = _ := by ring
+
+/-- **Determinants near the identity, from above.** If `‖M - 1‖ ≤ η` in the `ℓ²` operator norm,
+then `‖det M‖ ≤ (1 + η) ^ n`, where `n` is the size of `M`. -/
+theorem norm_det_le_one_add_pow {M : Matrix n n 𝕜} {η : ℝ} (hM : ‖M - 1‖ ≤ η) :
+    ‖M.det‖ ≤ (1 + η) ^ Fintype.card n :=
+  M.norm_det_le_l2_opNorm_pow.trans (pow_le_pow_left₀ (norm_nonneg _)
+    ((norm_le_norm_add_norm_sub' M 1).trans (add_le_add l2_opNorm_one_le hM)) _)
+
+/-- **Determinants near the identity, from below.** If `‖M - 1‖ ≤ η ≤ 1` in the `ℓ²` operator
+norm, then `(1 - η) ^ n ≤ ‖det M‖`, where `n` is the size of `M`. -/
+theorem one_sub_pow_le_norm_det {M : Matrix n n 𝕜} {η : ℝ} (hM : ‖M - 1‖ ≤ η) (hη : η ≤ 1) :
+    (1 - η) ^ Fintype.card n ≤ ‖M.det‖ := by
+  -- `M` stretches every vector by at least `1 - η`, since `u = M u + (1 - M) u`.
+  have hu (u : EuclideanSpace 𝕜 n) : (1 - η) * ‖u‖ ≤ ‖M.toEuclideanLin u‖ := by
+    have h1 := l2_opNorm_mulVec (1 - M) u.ofLp
+    have h2 : M.toEuclideanLin u + WithLp.toLp 2 ((1 - M) *ᵥ u.ofLp) = u := by
+      ext i; simp [sub_mulVec]
+    rw [WithLp.toLp_ofLp, norm_sub_rev] at h1
+    have h3 := norm_add_le (M.toEuclideanLin u) (WithLp.toLp 2 ((1 - M) *ᵥ u.ofLp))
+    rw [h2] at h3
+    nlinarith [mul_le_mul_of_nonneg_right hM (norm_nonneg u)]
+  rw [← LinearMap.det_toLpLin 2 M, ← LinearMap.normDet_eq_norm_det]
+  simpa only [finrank_euclideanSpace] using
+    M.toEuclideanLin.pow_finrank_le_normDet_of_mul_norm_le (sub_nonneg.2 hη) hu
+
+/-- **The determinant is near `1` near the identity.** If `‖M - 1‖ ≤ η` in the `ℓ²` operator norm,
+then `‖det M - 1‖ ≤ n * (1 + η) ^ (n - 1) * η`, where `n` is the size of `M`. -/
+theorem norm_det_sub_one_le {M : Matrix n n 𝕜} {η : ℝ} (hM : ‖M - 1‖ ≤ η) :
+    ‖M.det - 1‖ ≤ Fintype.card n * (1 + η) ^ (Fintype.card n - 1) * η := by
+  have hη : 0 ≤ η := (norm_nonneg _).trans hM
+  have hmax : max ‖M‖ ‖(1 : Matrix n n 𝕜)‖ ≤ 1 + η :=
+    max_le ((norm_le_norm_add_norm_sub' M 1).trans (add_le_add l2_opNorm_one_le hM))
+      (l2_opNorm_one_le.trans (by linarith))
+  have h := norm_det_sub_le_l2_opNorm M 1
+  rw [det_one] at h
+  exact h.trans (by gcongr)
 
 end Matrix
