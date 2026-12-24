@@ -249,7 +249,9 @@ theorem smoothCentralCharacterTwistFunctorIso_hom_app_hom_apply
   by
     rw [smoothCentralCharacterTwistFunctorIso]
     refine (DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
-      (ObjectProperty.fullyFaithfulCancelRight_ιOfLE_hom_app_hom _ _ M)) m).trans ?_
+      (ObjectProperty.hom_ext_iff.1 (Functor.fullyFaithfulCancelRight_hom_app _ M))) m).trans ?_
+    refine (DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
+      (ObjectProperty.ιOfLE_preimage_hom _ _)) m).trans ?_
     -- A whiskered isomorphism has at `M` the component of the original one at the image of `M`.
     exact smoothModulesToDiscreteRestrictScalarsIso_hom_app_hom_apply hJr hIr
       f.toRingHom β.symm.toRingHom hβ hfβ
@@ -271,7 +273,9 @@ theorem smoothCentralCharacterTwistFunctorIso_inv_app_hom_apply :
   fun M m ↦ by
     rw [smoothCentralCharacterTwistFunctorIso]
     refine (DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
-      (ObjectProperty.fullyFaithfulCancelRight_ιOfLE_inv_app_hom _ _ M)) m).trans ?_
+      (ObjectProperty.hom_ext_iff.1 (Functor.fullyFaithfulCancelRight_inv_app _ M))) m).trans ?_
+    refine (DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
+      (ObjectProperty.ιOfLE_preimage_hom _ _)) m).trans ?_
     -- A whiskered isomorphism has at `M` the component of the original one at the image of `M`.
     exact smoothModulesToDiscreteRestrictScalarsIso_inv_app_hom_apply hJr hIr
       f.toRingHom β.symm.toRingHom hβ hfβ
@@ -293,7 +297,9 @@ theorem smoothCentralCharacterTwistInverseIso_hom_app_hom_apply :
   fun M m ↦ by
     rw [smoothCentralCharacterTwistInverseIso]
     refine (DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
-      (ObjectProperty.fullyFaithfulCancelRight_ιOfLE_hom_app_hom _ _ M)) m).trans ?_
+      (ObjectProperty.hom_ext_iff.1 (Functor.fullyFaithfulCancelRight_hom_app _ M))) m).trans ?_
+    refine (DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
+      (ObjectProperty.ιOfLE_preimage_hom _ _)) m).trans ?_
     -- A whiskered isomorphism has at `M` the component of the original one at the image of `M`.
     exact discreteModulesToSmoothRestrictScalarsIso_hom_app_hom_apply hJr hIr
       f.toRingHom β.symm.toRingHom hβ hfβ
@@ -315,7 +321,9 @@ theorem smoothCentralCharacterTwistInverseIso_inv_app_hom_apply :
   fun M m ↦ by
     rw [smoothCentralCharacterTwistInverseIso]
     refine (DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
-      (ObjectProperty.fullyFaithfulCancelRight_ιOfLE_inv_app_hom _ _ M)) m).trans ?_
+      (ObjectProperty.hom_ext_iff.1 (Functor.fullyFaithfulCancelRight_inv_app _ M))) m).trans ?_
+    refine (DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
+      (ObjectProperty.ιOfLE_preimage_hom _ _)) m).trans ?_
     -- A whiskered isomorphism has at `M` the component of the original one at the image of `M`.
     exact discreteModulesToSmoothRestrictScalarsIso_inv_app_hom_apply hJr hIr
       f.toRingHom β.symm.toRingHom hβ hfβ

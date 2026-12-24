@@ -156,6 +156,48 @@ private def smoothModulesToDiscreteTwistIso (h : H) :=
     ((b h).symm : (quotients J hJ).lim →+* (quotients J hJ).lim) (hb h)
     (symm_toLimQuotients (φ := (a h).toEquiv) (ψ := (b h).toEquiv) (hab h))
 
+/-- The lax linear structure underlying
+`TauCeti.ModuleTower.leftLinearSmoothModulesToDiscrete`, with lineators the components of the
+inverse of `smoothModulesToDiscreteTwistIso`. -/
+@[instance_reducible]
+private def laxLeftLinearSmoothModulesToDiscrete :
+    letI := limRing (hJ := hJ) hJr
+    letI := b.discreteModulesMonoidalLeftAction.{w} hb
+    letI := a.smoothModulesMonoidalLeftAction.{w} J (exists_le_comap_symm hJr a b hab hb)
+    (smoothModulesToDiscrete (hJ := hJ) hJr).LaxLeftLinear (Discrete H) :=
+  letI := limRing (hJ := hJ) hJr
+  letI := b.discreteModulesMonoidalLeftAction.{w} hb
+  letI := a.smoothModulesMonoidalLeftAction.{w} J (exists_le_comap_symm hJr a b hab hb)
+  let e (c : Discrete H) := smoothModulesToDiscreteTwistIso.{u, w} hJr a b hab hb c.as
+  have μ (c : Discrete H) (M : (smoothModules.{w} J).FullSubcategory) (x : M.obj) :
+      ((e c).inv.app M).hom x = x :=
+    smoothModulesToDiscreteRestrictScalarsIso_inv_app_hom_apply hJr hJr _ _ _ _ M x
+  -- By definition, `c` acts on both categories by restriction of scalars, so the components of
+  -- `e c` have the types of the lineators. The morphisms of `Discrete H` are identities. This
+  -- leaves the laws for associators and unitors, which are identity maps by definition
+  -- (`MonoidHom.restrictScalarsMonoidalLeftAction_actionAssocIso_hom_apply` and its neighbours), as
+  -- the lineators are by `μ`.
+  { μₗ c M := (e c).inv.app M
+    μₗ_naturality_left {c c'} f M := by
+      obtain rfl := Discrete.ext (Discrete.eq_of_hom f)
+      simp [Subsingleton.elim f (𝟙 c)]
+    μₗ_naturality_right c {M N} f := (e c).inv.naturality f
+    μₗ_associativity c c' M := by
+      ext x; exact (μ (c ⊗ c') M x).trans ((μ c (c' ⊙ₗ M) _).trans (μ c' M x)).symm
+    μₗ_unitality M := by ext x; exact (μ (𝟙_ _) M x).symm }
+
+/-- The lineators of `laxLeftLinearSmoothModulesToDiscrete` are isomorphisms. -/
+private theorem isIso_laxLeftLinearSmoothModulesToDiscrete_μₗ (c : Discrete H)
+    (M : (smoothModules.{w} J).FullSubcategory) :
+    letI := limRing (hJ := hJ) hJr
+    letI := b.discreteModulesMonoidalLeftAction.{w} hb
+    letI := a.smoothModulesMonoidalLeftAction.{w} J (exists_le_comap_symm hJr a b hab hb)
+    letI := laxLeftLinearSmoothModulesToDiscrete.{u, w} hJr a b hab hb
+    IsIso (μₗ (smoothModulesToDiscrete (hJ := hJ) hJr) c M) :=
+  letI := limRing (hJ := hJ) hJr
+  -- By definition the lineator is this component.
+  inferInstanceAs (IsIso ((smoothModulesToDiscreteTwistIso.{u, w} hJr a b hab hb c.as).inv.app M))
+
 /-- **Extension of smooth modules to the completion is equivariant** for the twisting actions of
 `H` through `a` and through `b`: the completion acts on the extension of a twisted smooth module
 `T_h M` as it acts on the extension of `M`, precomposed with `(b h)⁻¹`
@@ -173,36 +215,9 @@ def leftLinearSmoothModulesToDiscrete :
   letI := limRing (hJ := hJ) hJr
   letI := b.discreteModulesMonoidalLeftAction.{w} hb
   letI := a.smoothModulesMonoidalLeftAction.{w} J (exists_le_comap_symm hJr a b hab hb)
-  let e (c : Discrete H) := smoothModulesToDiscreteTwistIso.{u, w} hJr a b hab hb c.as
-  have μ (c : Discrete H) (M : (smoothModules.{w} J).FullSubcategory) (x : M.obj) :
-      ((e c).inv.app M).hom x = x :=
-    smoothModulesToDiscreteRestrictScalarsIso_inv_app_hom_apply hJr hJr _ _ _ _ M x
-  have δ (c : Discrete H) (M : (smoothModules.{w} J).FullSubcategory) (x : M.obj) :
-      ((e c).hom.app M).hom x = x :=
-    smoothModulesToDiscreteRestrictScalarsIso_hom_app_hom_apply hJr hJr _ _ _ _ M x
-  -- By definition, `c` acts on both categories by restriction of scalars, so the components of
-  -- `e c` have the types of the lineators. The morphisms of `Discrete H` are identities. This
-  -- leaves the laws for associators and unitors, which are identity maps by definition
-  -- (`MonoidHom.restrictScalarsMonoidalLeftAction_actionAssocIso_hom_apply` and its neighbours), as
-  -- the lineators are by `μ` and `δ`.
-  { μₗ c M := (e c).inv.app M
-    δₗ c M := (e c).hom.app M
-    μₗ_naturality_left {c c'} f M := by
-      obtain rfl := Discrete.ext (Discrete.eq_of_hom f)
-      simp [Subsingleton.elim f (𝟙 c)]
-    μₗ_naturality_right c {M N} f := (e c).inv.naturality f
-    μₗ_associativity c c' M := by
-      ext x; exact (μ (c ⊗ c') M x).trans ((μ c (c' ⊙ₗ M) _).trans (μ c' M x)).symm
-    μₗ_unitality M := by ext x; exact (μ (𝟙_ _) M x).symm
-    δₗ_naturality_left {c c'} f M := by
-      obtain rfl := Discrete.ext (Discrete.eq_of_hom f)
-      simp [Subsingleton.elim f (𝟙 c)]
-    δₗ_naturality_right c {M N} f := (e c).hom.naturality f
-    δₗ_associativity c c' M := by
-      ext x; exact (δ (c ⊗ c') M x).trans ((δ c' M _).trans (δ c (c' ⊙ₗ M) x)).symm
-    δₗ_unitality_inv M := by ext x; exact (δ (𝟙_ _) M x).symm
-    μₗ_comp_δₗ c M := (e c).inv_hom_id_app M
-    δₗ_comp_μₗ c M := (e c).hom_inv_id_app M }
+  letI := laxLeftLinearSmoothModulesToDiscrete.{u, w} hJr a b hab hb
+  haveI := isIso_laxLeftLinearSmoothModulesToDiscrete_μₗ.{u, w} hJr a b hab hb
+  Functor.LeftLinear.ofLaxLeftLinear (smoothModulesToDiscrete hJr)
 
 /-- The lax lineators of `TauCeti.ModuleTower.leftLinearSmoothModulesToDiscrete` are identity
 maps. -/
@@ -212,10 +227,15 @@ lemma leftLinearSmoothModulesToDiscrete_μₗ_hom_apply (c : Discrete H)
     letI := b.discreteModulesMonoidalLeftAction.{w} hb
     letI := a.smoothModulesMonoidalLeftAction.{w} J (exists_le_comap_symm hJr a b hab hb)
     letI := leftLinearSmoothModulesToDiscrete hJr a b hab hb
-    (μₗ (smoothModulesToDiscrete (hJ := hJ) hJr) c M).hom x = x :=
-  letI := limRing (hJ := hJ) hJr
-  -- By definition the lineator is a component of `smoothModulesToDiscreteTwistIso`.
-  smoothModulesToDiscreteRestrictScalarsIso_inv_app_hom_apply hJr hJr _ _ _ _ M x
+    (μₗ (smoothModulesToDiscrete (hJ := hJ) hJr) c M).hom x = x := by
+  let := limRing (hJ := hJ) hJr
+  let := b.discreteModulesMonoidalLeftAction.{w} hb
+  let := a.smoothModulesMonoidalLeftAction.{w} J (exists_le_comap_symm hJr a b hab hb)
+  let := laxLeftLinearSmoothModulesToDiscrete.{u, w} hJr a b hab hb
+  have := isIso_laxLeftLinearSmoothModulesToDiscrete_μₗ.{u, w} hJr a b hab hb
+  rw [leftLinearSmoothModulesToDiscrete, Functor.LeftLinear.ofLaxLeftLinear_μₗ]
+  -- By definition the lineator is a component of the inverse of `smoothModulesToDiscreteTwistIso`.
+  exact smoothModulesToDiscreteRestrictScalarsIso_inv_app_hom_apply hJr hJr _ _ _ _ M x
 
 /-- The oplax lineators of `TauCeti.ModuleTower.leftLinearSmoothModulesToDiscrete` are identity
 maps. -/
@@ -225,10 +245,18 @@ lemma leftLinearSmoothModulesToDiscrete_δₗ_hom_apply (c : Discrete H)
     letI := b.discreteModulesMonoidalLeftAction.{w} hb
     letI := a.smoothModulesMonoidalLeftAction.{w} J (exists_le_comap_symm hJr a b hab hb)
     letI := leftLinearSmoothModulesToDiscrete hJr a b hab hb
-    (δₗ (smoothModulesToDiscrete (hJ := hJ) hJr) c M).hom x = x :=
-  letI := limRing (hJ := hJ) hJr
-  -- By definition the lineator is a component of `smoothModulesToDiscreteTwistIso`.
-  smoothModulesToDiscreteRestrictScalarsIso_hom_app_hom_apply hJr hJr _ _ _ _ M x
+    (δₗ (smoothModulesToDiscrete (hJ := hJ) hJr) c M).hom x = x := by
+  let := limRing (hJ := hJ) hJr
+  let := b.discreteModulesMonoidalLeftAction.{w} hb
+  let := a.smoothModulesMonoidalLeftAction.{w} J (exists_le_comap_symm hJr a b hab hb)
+  let := laxLeftLinearSmoothModulesToDiscrete.{u, w} hJr a b hab hb
+  have := isIso_laxLeftLinearSmoothModulesToDiscrete_μₗ.{u, w} hJr a b hab hb
+  rw [leftLinearSmoothModulesToDiscrete, Functor.LeftLinear.ofLaxLeftLinear_δₗ]
+  -- By definition the lax lineator is a component of the inverse of
+  -- `smoothModulesToDiscreteTwistIso`.
+  refine (DFunLike.congr_fun (congrArg (fun φ ↦ φ.hom.hom) (NatIso.inv_inv_app
+    (smoothModulesToDiscreteTwistIso.{u, w} hJr a b hab hb c.as) M)) x).trans ?_
+  exact smoothModulesToDiscreteRestrictScalarsIso_hom_app_hom_apply hJr hJr _ _ _ _ M x
 
 /-- The unit of `TauCeti.ModuleTower.smoothModulesEquivalence` is equivariant for the twisting
 actions, with the linear structures `TauCeti.ModuleTower.leftLinearSmoothModulesToDiscrete` and
