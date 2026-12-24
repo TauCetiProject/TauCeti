@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import TauCeti.Algebra.DirectSum.Internal
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
+import TauCeti.Algebra.Module.GradedModule.Internal
 
 /-!
 # Grading a corner at a homogeneous idempotent
@@ -37,16 +38,16 @@ variable {R A ι : Type*} [Semiring R] [NonUnitalSemiring A] [Module R A]
 /-- The corner cut out by two degree-zero elements is a homogeneous submodule. -/
 theorem isHomogeneous_cornerSubmodule {a b : A} (ha₀ : a ∈ 𝒜 0) (hb₀ : b ∈ 𝒜 0) :
     DirectSum.SetLike.IsHomogeneous 𝒜 (cornerSubmodule R a b) := by
-  intro i x hx
-  rw [cornerSubmodule_def, LinearMap.mem_range] at hx
-  obtain ⟨y, rfl⟩ := hx
-  let f := LinearMap.mulLeftRight R (a, b)
-  have hf (j : ι) (z : A) (hz : z ∈ 𝒜 j) : f z ∈ 𝒜 j := by
-    simpa only [f, LinearMap.mulLeftRight_apply, zero_add, add_zero] using
+  have hf : LinearMap.IsHomogeneous (LinearMap.mulLeftRight R (a, b)) 𝒜 𝒜 0 := by
+    apply LinearMap.isHomogeneous_def.2
+    intro j z hz
+    simpa only [LinearMap.mulLeftRight_apply, zero_add, add_zero] using
       SetLike.mul_mem_graded (SetLike.mul_mem_graded ha₀ hz) hb₀
-  change (DirectSum.decompose 𝒜 (f y) i : A) ∈ cornerSubmodule R a b
-  rw [← TauCeti.DirectSum.map_decompose_restrict 𝒜 𝒜 f hf i y, cornerSubmodule_def]
-  exact LinearMap.mem_range_self f _
+  rw [cornerSubmodule_def]
+  exact (InternalGrading.isHomogeneous_ofDecomposition_piece_iff 𝒜 _).1
+    (LinearMap.IsHomogeneous.isHomogeneous_range
+      (G := .ofDecomposition 𝒜) (H := .ofDecomposition 𝒜) (r := 0)
+      (by simpa only [InternalGrading.ofDecomposition_piece] using hf))
 
 end TauCeti
 
