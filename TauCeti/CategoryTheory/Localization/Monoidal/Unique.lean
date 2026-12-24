@@ -17,19 +17,22 @@ Let `L : C ⥤ D` be a monoidal localization functor for `W`, and let `F : D ⥤
 functor `G : C ⥤ E` along `L`. Mathlib's
 `CategoryTheory.Localization.Monoidal.functorMonoidalOfComp` equips `F` with a strong monoidal
 structure for which the lifting isomorphism `L ⋙ F ≅ G` is monoidal. This file proves that it is
-the only such structure (`CategoryTheory.Localization.Monoidal.eq_functorMonoidalOfComp`), and
-likewise for the braided structure of `CategoryTheory.Localization.Monoidal.functorBraidedOfComp`.
+the only such structure, even among lax monoidal structures
+(`CategoryTheory.Localization.Monoidal.eq_functorMonoidalOfComp_toLaxMonoidal` and
+`CategoryTheory.Localization.Monoidal.eq_functorMonoidalOfComp`), and likewise for the braided
+structure of `CategoryTheory.Localization.Monoidal.functorBraidedOfComp`.
 
 The main application is to reflective subcategories. Let `R : C ⥤ D` be fully faithful, with left
 adjoints `L` and `L'`, and suppose that `L` and `L'` are strong monoidal for two monoidal structures
 `m` and `m'` on `C`. Then the identity functor of `C` carries exactly one strong monoidal structure
 from `m` to `m'` for which the canonical isomorphism from `L` to `L'` is monoidal
 (`CategoryTheory.Monoidal.Reflective.idMonoidal` and
-`CategoryTheory.Monoidal.Reflective.eq_idMonoidal`). It is braided when `L` and `L'` are
-(`CategoryTheory.Monoidal.Reflective.idBraided` and
+`CategoryTheory.Monoidal.Reflective.eq_idMonoidal`), and it is the only such lax monoidal
+structure (`CategoryTheory.Monoidal.Reflective.eq_idMonoidal_toLaxMonoidal`). It is braided when
+`L` and `L'` are (`CategoryTheory.Monoidal.Reflective.idBraided` and
 `CategoryTheory.Monoidal.Reflective.eq_idBraided`). Since the identity functor is an equivalence,
-a monoidal structure on a reflective subcategory for which a reflector is strong monoidal is
-therefore unique up to a unique compatible monoidal equivalence.
+the two monoidal structures `m` and `m'` are therefore monoidally equivalent through the identity
+functor, with this compatible monoidal structure on it.
 -/
 
 public section
@@ -56,13 +59,21 @@ theorem μ_eq_of_isMonoidal [G.LaxMonoidal] [Lifting L W G F] [hF : F.LaxMonoida
 
 variable [G.Monoidal] [Lifting L W G F] [L.IsLocalization W] [W.ContainsIdentities]
 
+/-- **Uniqueness of the lifted monoidal structure among lax structures**: the underlying lax
+monoidal structure of `functorMonoidalOfComp L W F G` is the only lax monoidal structure on `F`
+for which the lifting isomorphism `L ⋙ F ≅ G` is monoidal. -/
+theorem eq_functorMonoidalOfComp_toLaxMonoidal [h : F.LaxMonoidal]
+    (he : (Lifting.iso L W G F).hom.IsMonoidal) :
+    h = (functorMonoidalOfComp L W F G).toLaxMonoidal := by
+  have := Localization.essSurj L W
+  exact LaxMonoidal.ext_of_essSurj L fun X Y ↦
+    (μ_eq_of_isMonoidal L W F G he X Y).trans (functorMonoidalOfComp_μ L W F G X Y).symm
+
 /-- **Uniqueness of the lifted monoidal structure**: `functorMonoidalOfComp L W F G` is the only
 strong monoidal structure on `F` for which the lifting isomorphism `L ⋙ F ≅ G` is monoidal. -/
 theorem eq_functorMonoidalOfComp [h : F.Monoidal] (he : (Lifting.iso L W G F).hom.IsMonoidal) :
-    h = functorMonoidalOfComp L W F G := by
-  have := Localization.essSurj L W
-  exact Functor.Monoidal.toLaxMonoidal_injective F (LaxMonoidal.ext_of_essSurj L fun X Y ↦
-    (μ_eq_of_isMonoidal L W F G he X Y).trans (functorMonoidalOfComp_μ L W F G X Y).symm)
+    h = functorMonoidalOfComp L W F G :=
+  Functor.Monoidal.toLaxMonoidal_injective F (eq_functorMonoidalOfComp_toLaxMonoidal L W F G he)
 
 omit [L.Monoidal] [G.Monoidal] in
 /-- **Uniqueness of the lifted braided structure**: `functorBraidedOfComp L W F G` is the only
@@ -111,6 +122,21 @@ theorem isMonoidal_leftAdjointUniq_hom (adj : L ⊣ R) (adj' : L' ⊣ R) (m m' :
   @Localization.Monoidal.lifting_isMonoidal D C C _ _ _ _ m m' L
     ((MorphismProperty.isomorphisms C).inverseImage L) _ hL (𝟭 C) L' hL' _ _
 
+/-- **Uniqueness of lax monoidal structures on a reflective subcategory**: the underlying lax
+monoidal structure of `idMonoidal` is the only lax monoidal structure on the identity functor, from
+`m` to `m'`, for which the canonical isomorphism `L ⋙ 𝟭 C ≅ L'` is monoidal. -/
+theorem eq_idMonoidal_toLaxMonoidal (adj : L ⊣ R) (adj' : L' ⊣ R) (m m' : MonoidalCategory C)
+    [hL : @Functor.Monoidal D _ _ C _ m L] [hL' : @Functor.Monoidal D _ _ C _ m' L']
+    (h : @Functor.LaxMonoidal C _ m C _ m' (𝟭 C))
+    (he : @NatTrans.IsMonoidal D _ _ C _ m' (L ⋙ 𝟭 C) L'
+      (L.rightUnitor ≪≫ adj.leftAdjointUniq adj').hom
+      (@LaxMonoidal.comp D _ _ C _ m C _ m' L (𝟭 C) hL.toLaxMonoidal h) hL'.toLaxMonoidal) :
+    h = (idMonoidal adj adj' m m').toLaxMonoidal :=
+  letI := adj.isLocalization
+  letI := lifting adj adj'
+  @Localization.Monoidal.eq_functorMonoidalOfComp_toLaxMonoidal D C C _ _ _ _ m m' L
+    ((MorphismProperty.isomorphisms C).inverseImage L) hL (𝟭 C) L' hL' _ _ _ h he
+
 /-- **Uniqueness of monoidal structures on a reflective subcategory**: `idMonoidal` is the only
 strong monoidal structure on the identity functor, from `m` to `m'`, for which the canonical
 isomorphism `L ⋙ 𝟭 C ≅ L'` is monoidal. -/
@@ -122,10 +148,8 @@ theorem eq_idMonoidal (adj : L ⊣ R) (adj' : L' ⊣ R) (m m' : MonoidalCategory
       (@LaxMonoidal.comp D _ _ C _ m C _ m' L (𝟭 C) hL.toLaxMonoidal h.toLaxMonoidal)
       hL'.toLaxMonoidal) :
     h = idMonoidal adj adj' m m' :=
-  letI := adj.isLocalization
-  letI := lifting adj adj'
-  @Localization.Monoidal.eq_functorMonoidalOfComp D C C _ _ _ _ m m' L
-    ((MorphismProperty.isomorphisms C).inverseImage L) hL (𝟭 C) L' hL' _ _ _ h he
+  @Functor.Monoidal.toLaxMonoidal_injective C _ m C _ m' (𝟭 C) _ _
+    (eq_idMonoidal_toLaxMonoidal adj adj' m m' h.toLaxMonoidal he)
 
 /-- If moreover `L` and `L'` are braided for braidings `b` of `m` and `b'` of `m'`, then the
 strong monoidal structure `idMonoidal` on the identity functor is braided. -/

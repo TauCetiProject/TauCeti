@@ -29,11 +29,12 @@ coefficients. The argument follows Rodríguez Camargo's account in
 Proposition 3.2.5. The solid tensor product is the solidification of the ambient tensor
 product. Its unit is the discrete coefficient ring, and internal Hom is the ambient internal Hom.
 
-The solid tensor product is the only monoidal structure for which solidification is strong
-monoidal: for any other one, and any reflection that is strong monoidal for it, the identity
-functor carries exactly one strong monoidal structure compatible with the two reflections
-(`TauCeti.existsUnique_lightSolid_idMonoidal`), and this structure is braided when the
-reflection is (`TauCeti.existsUnique_lightSolid_idBraided`).
+The solid tensor product is unique up to monoidal equivalence among the monoidal structures for
+which a reflection is strong monoidal: for any such structure `m`, and any reflection that is
+strong monoidal for it, the identity functor carries exactly one strong monoidal structure from the
+solid tensor product to `m` compatible with the two reflections
+(`TauCeti.existsUnique_lightSolid_idMonoidal`). This structure is braided when the reflection is
+(`TauCeti.existsUnique_lightSolid_idBraided`).
 -/
 
 public section
