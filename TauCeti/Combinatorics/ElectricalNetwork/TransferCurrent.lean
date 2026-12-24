@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Flow
+public import Mathlib.LinearAlgebra.Matrix.PosDef
+import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import TauCeti.Combinatorics.ElectricalNetwork.ResistanceMetric
 
 /-!
@@ -20,9 +22,21 @@ identity and the Poisson equation `L v_f = δ_{f.1} - δ_{f.2}` then give the pr
 `½ ∑_{x, y} Y(e, (x, y)) Y((x, y), f) = Y(e, f)`, where the sum runs over all ordered pairs. In
 the basis of the edges, `Y` is the matrix of the orthogonal projection onto the star space.
 
+The matrix `Y` is not symmetric, but rescaling by the square roots of the conductances makes it
+so: the symmetrized transfer current `K(e, f) = √c(e) √c(f) (v_e(f.1) - v_e(f.2))` is symmetric
+by the reciprocity of voltages, satisfies the same projection identity, and is therefore positive
+semidefinite, being half its own Gram matrix. For pairs of positive conductance
+`K(e, f) = √(c(e) / c(f)) Y(e, f)`, a diagonal similarity, so the minor of `Y` on any family of
+pairs is the minor of `K` on it, also when some pair has conductance `0`. Hence these minors are
+nonnegative and obey the Hadamard--Fischer inequality: the minor on the concatenation of two
+families of pairs is at most the product of the two minors. For distinct edges the minors are the
+probabilities that the weighted uniform spanning tree contains them (the transfer-current theorem
+of Burton and Pemantle), and the inequality is the negative correlation of disjoint edge sets.
+
 ## Main definitions
 
 * `TauCeti.ElectricalNetwork.transferCurrent`: the transfer current `Y(e, f)`.
+* `TauCeti.ElectricalNetwork.symmTransferCurrent`: the symmetrized transfer current `K(e, f)`.
 
 ## Main statements
 
@@ -30,12 +44,21 @@ the basis of the edges, `Y` is the matrix of the orthogonal projection onto the 
 * `TauCeti.ElectricalNetwork.cond_mul_transferCurrent_comm`: the reciprocity law
   `c(e) Y(e, f) = c(f) Y(f, e)`.
 * `TauCeti.ElectricalNetwork.sum_transferCurrent_mul_transferCurrent`: the projection identity.
+* `TauCeti.ElectricalNetwork.posSemidef_symmTransferCurrent`: `K` is positive semidefinite.
+* `TauCeti.ElectricalNetwork.det_transferCurrent_eq_det_symmTransferCurrent`: the minors of `Y`
+  and of `K` on a family of pairs agree.
+* `TauCeti.ElectricalNetwork.det_transferCurrent_nonneg`: the minors of `Y` are nonnegative.
+* `TauCeti.ElectricalNetwork.det_transferCurrent_sumElim_le`: the Hadamard--Fischer inequality for
+  the minors of `Y`.
 
 ## References
 
 * R. Lyons and Y. Peres, *Probability on Trees and Networks*, Cambridge University Press, 2016;
   corrected and updated paperback edition, author's version of 19 August 2026,
-  `rdlyons.pages.iu.edu/prbtree/book.pdf`: §2.4, (2.11)-(2.12), pp. 34-35.
+  `rdlyons.pages.iu.edu/prbtree/book.pdf`: §2.4, (2.11)-(2.12), pp. 34-35; §4.2, the
+  transfer-current theorem (4.5) and negative correlation, p. 108.
+* R. Lyons, *Determinantal probability measures*, Publ. Math. IHÉS 98 (2003), 167-212, the remark
+  after Theorem 6.5.
 -/
 
 public section
@@ -136,5 +159,118 @@ theorem sum_transferCurrent_mul_transferCurrent (e f : V × V) :
       N.laplacian_mulVec_voltage hN.preconnected, transferCurrent_apply]
     simp only [dotProduct_sub, dotProduct_single, mul_one]
   · simp [transferCurrent_eq_zero_of_not_connected N hN]
+
+section Symmetrized
+
+/-- The symmetrized transfer current `K(e, f) = √c(e) √c(f) (v_e(f.1) - v_e(f.2))`, where `v_e` is
+the voltage of the unit current from `e.1` to `e.2`. For pairs of positive conductance it is
+`√(c(e) / c(f)) Y(e, f)`. -/
+noncomputable def symmTransferCurrent (e f : V × V) : ℝ :=
+  √(N.cond e.1 e.2) * √(N.cond f.1 f.2) * (N.voltage e.1 e.2 f.1 - N.voltage e.1 e.2 f.2)
+
+/-- The symmetrized transfer current through the voltage of `e`:
+`K(e, f) = √c(e) √c(f) (v_e(f.1) - v_e(f.2))`. -/
+theorem symmTransferCurrent_def (e f : V × V) :
+    N.symmTransferCurrent e f =
+      √(N.cond e.1 e.2) * √(N.cond f.1 f.2) * (N.voltage e.1 e.2 f.1 - N.voltage e.1 e.2 f.2) :=
+  (rfl)
+
+/-- The symmetrized transfer current is symmetric: `K(e, f) = K(f, e)`. -/
+theorem symmTransferCurrent_comm (e f : V × V) :
+    N.symmTransferCurrent e f = N.symmTransferCurrent f e := by
+  rw [symmTransferCurrent_def, symmTransferCurrent_def, N.voltage_sub_voltage_comm]
+  ring
+
+/-- The transfer current and its symmetrization are related by the diagonal similarity of the
+square roots of the conductances: `√c(e) Y(e, f) = K(e, f) √c(f)`. -/
+theorem sqrt_cond_mul_transferCurrent (e f : V × V) :
+    √(N.cond e.1 e.2) * N.transferCurrent e f =
+      N.symmTransferCurrent e f * √(N.cond f.1 f.2) := by
+  rw [transferCurrent_apply, symmTransferCurrent_def]
+  linear_combination (-(√(N.cond e.1 e.2) * (N.voltage e.1 e.2 f.1 - N.voltage e.1 e.2 f.2))) *
+    Real.mul_self_sqrt (N.nonneg f.1 f.2)
+
+/-- **The projection identity for the symmetrized transfer current**: on every network, for
+ordered pairs `e` and `f`, `½ ∑_{x, y} K(e, (x, y)) K((x, y), f) = K(e, f)`, where the sum runs
+over all ordered pairs. No connectivity is assumed: on a disconnected network every voltage, hence
+every symmetrized transfer current, is `0`. -/
+theorem sum_symmTransferCurrent_mul_symmTransferCurrent (e f : V × V) :
+    (1 / 2 : ℝ) * ∑ x, ∑ y, N.symmTransferCurrent e (x, y) * N.symmTransferCurrent (x, y) f =
+      N.symmTransferCurrent e f := by
+  by_cases hN : N.graph.Connected
+  · have h (x y : V) : N.symmTransferCurrent e (x, y) * N.symmTransferCurrent (x, y) f =
+        √(N.cond e.1 e.2) * √(N.cond f.1 f.2) *
+          (N.cond x y * (N.voltage e.1 e.2 x - N.voltage e.1 e.2 y) *
+            (N.voltage f.1 f.2 x - N.voltage f.1 f.2 y)) := by
+      rw [N.symmTransferCurrent_comm (x, y) f, symmTransferCurrent_def,
+        symmTransferCurrent_def]
+      linear_combination (√(N.cond e.1 e.2) * √(N.cond f.1 f.2) *
+          (N.voltage e.1 e.2 x - N.voltage e.1 e.2 y) *
+          (N.voltage f.1 f.2 x - N.voltage f.1 f.2 y)) * Real.mul_self_sqrt (N.nonneg x y)
+    -- Green's identity and the Poisson equation `L v_f = δ_{f.1} - δ_{f.2}`.
+    have hG := N.dotProduct_laplacian_mulVec (N.voltage e.1 e.2) (N.voltage f.1 f.2)
+    rw [N.laplacian_mulVec_voltage hN.preconnected] at hG
+    simp only [dotProduct_sub, dotProduct_single, mul_one] at hG
+    simp only [h, ← mul_sum]
+    rw [symmTransferCurrent_def, hG]
+    ring
+  · simp [symmTransferCurrent_def, N.voltage_eq_zero_of_not_connected hN]
+
+/-- **The symmetrized transfer current is positive semidefinite**, as a matrix indexed by the
+ordered pairs of vertices: by its projection identity it is half its own Gram matrix. -/
+theorem posSemidef_symmTransferCurrent : (Matrix.of N.symmTransferCurrent).PosSemidef := by
+  have h : Matrix.of N.symmTransferCurrent =
+      (1 / 2 : ℝ) • (Matrix.of N.symmTransferCurrent * (Matrix.of N.symmTransferCurrent)ᴴ) := by
+    ext e f
+    rw [of_apply, ← sum_symmTransferCurrent_mul_symmTransferCurrent]
+    rw [Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply, Fintype.sum_prod_type]
+    simp [N.symmTransferCurrent_comm _ f]
+  rw [h]
+  exact (posSemidef_self_mul_conjTranspose _).smul (by norm_num)
+
+variable {ι ι' : Type*} [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι']
+
+/-- The minor of the transfer-current matrix on a family `e` of ordered pairs is the minor of the
+symmetrized transfer current on `e`. For pairs of positive conductance the two matrices are
+similar; if some `e i` has conductance `0`, the column `i` of the first and the row `i` of the
+second vanish, and both minors are `0`. -/
+theorem det_transferCurrent_eq_det_symmTransferCurrent (e : ι → V × V) :
+    (Matrix.of fun i j => N.transferCurrent (e i) (e j)).det =
+      (Matrix.of fun i j => N.symmTransferCurrent (e i) (e j)).det := by
+  by_cases hc : ∀ i, N.cond (e i).1 (e i).2 ≠ 0
+  · have hd : (∏ i, √(N.cond (e i).1 (e i).2)) ≠ 0 :=
+      prod_ne_zero_iff.2 fun i _ => (Real.sqrt_ne_zero (N.nonneg _ _)).2 (hc i)
+    have h : diagonal (fun i => √(N.cond (e i).1 (e i).2)) *
+        Matrix.of (fun i j => N.transferCurrent (e i) (e j)) =
+        Matrix.of (fun i j => N.symmTransferCurrent (e i) (e j)) *
+          diagonal (fun i => √(N.cond (e i).1 (e i).2)) := by
+      ext i j
+      simp [sqrt_cond_mul_transferCurrent]
+    have := congrArg det h
+    rw [det_mul, det_mul, det_diagonal, mul_comm (det _)] at this
+    exact mul_left_cancel₀ hd this
+  push Not at hc
+  obtain ⟨i, hi⟩ := hc
+  rw [det_eq_zero_of_column_eq_zero i fun j => N.transferCurrent_eq_zero_of_cond_eq_zero hi _,
+    det_eq_zero_of_row_eq_zero i fun j => by simp [symmTransferCurrent_def, hi]]
+
+/-- The minors of the transfer-current matrix are nonnegative: on every network, for every family
+`e` of ordered pairs, `0 ≤ det (Y(e i, e j))_{i, j}`. -/
+theorem det_transferCurrent_nonneg (e : ι → V × V) :
+    0 ≤ (Matrix.of fun i j => N.transferCurrent (e i) (e j)).det := by
+  rw [det_transferCurrent_eq_det_symmTransferCurrent]
+  exact (N.posSemidef_symmTransferCurrent.submatrix e).det_nonneg
+
+/-- **The Hadamard--Fischer inequality for transfer currents**: on every network, for families
+`e₁` and `e₂` of ordered pairs, the minor of the transfer-current matrix on the concatenated
+family is at most the product of the minors on `e₁` and on `e₂`. -/
+theorem det_transferCurrent_sumElim_le (e₁ : ι → V × V) (e₂ : ι' → V × V) :
+    (Matrix.of fun i j => N.transferCurrent (Sum.elim e₁ e₂ i) (Sum.elim e₁ e₂ j)).det ≤
+      (Matrix.of fun i j => N.transferCurrent (e₁ i) (e₁ j)).det *
+        (Matrix.of fun i j => N.transferCurrent (e₂ i) (e₂ j)).det := by
+  simp only [det_transferCurrent_eq_det_symmTransferCurrent]
+  exact (N.posSemidef_symmTransferCurrent.submatrix (Sum.elim e₁ e₂)).det_le_det_toBlocks
+
+end Symmetrized
 
 end TauCeti.ElectricalNetwork
