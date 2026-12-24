@@ -64,6 +64,8 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   by `x`.
 * `Matrix.det_mapMatrix_mul_mul_nonsing_inv`: the determinant under twisted gauge change, with
   the formula also valid for singular `G` using totalized inversion and division.
+* `Matrix.det_mem_nonZeroDivisors_of_isUnit_map`: a matrix which becomes invertible under an
+  injective ring homomorphism has a nonzerodivisor as determinant.
 * `Matrix.det_sum_unique`: the determinant of a matrix on `m ⊕ n`, for singletons `m` and `n`.
 * `Matrix.det_transpose_of_cons_cons`: the determinant of the `2 × 2` matrix with columns `u` and
   `v` is `u₀ v₁ - u₁ v₀`.
@@ -527,6 +529,15 @@ theorem det_mapMatrix_mul_mul_nonsing_inv {n K : Type*} [Fintype n] [DecidableEq
     (A G : Matrix n n K) (σ : K →+* K) :
     (σ.mapMatrix G * A * G⁻¹).det = σ G.det * A.det / G.det := by
   simp only [det_mul, ← σ.map_det, det_nonsing_inv, Ring.inverse_eq_inv, div_eq_mul_inv]
+
+/-- A matrix which becomes invertible under an injective ring homomorphism has a nonzerodivisor as
+determinant. -/
+theorem det_mem_nonZeroDivisors_of_isUnit_map {n R S : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] [CommRing S] {f : R →+* S} (hf : Function.Injective f) {A : Matrix n n R}
+    (hA : IsUnit (A.map f)) : A.det ∈ nonZeroDivisors R := by
+  refine mem_nonZeroDivisors_of_injective hf ?_
+  rw [RingHom.map_det, RingHom.mapMatrix_apply]
+  exact ((isUnit_iff_isUnit_det _).mp hA).mem_nonZeroDivisors
 
 end Matrix
 
