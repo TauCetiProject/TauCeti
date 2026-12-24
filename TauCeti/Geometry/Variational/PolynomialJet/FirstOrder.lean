@@ -1,0 +1,175 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Variational.PolynomialJet.FieldEvaluation
+public import TauCeti.Geometry.Variational.PolynomialJet.NoetherFirst
+import TauCeti.Algebra.MvPolynomial.PDeriv
+
+/-!
+# First-order Lagrangians and the canonical stress tensor
+
+For a polynomial Lagrangian `L(x, u, uᵢ)`, write `pⁱₐ = ∂L/∂uᵃᵢ`. The first variation has
+the explicit boundary term `Θⁱ = ∑ₐ pⁱₐ Qᵃ`. In particular the canonical stress tensor
+
+`Tⁱⱼ = ∑ₐ pⁱₐ uᵃⱼ - δⁱⱼ L`
+
+has divergence `∑ᵢ Dᵢ Tⁱⱼ = -∑ₐ uᵃⱼ Eₐ(L) - ∂L/∂xʲ`, including explicit base dependence.
+The sign of `T` is the opposite of the Noether current for the characteristic `Qᵃ = -uᵃⱼ`
+in `PolynomialJet.exists_totalDivergence_add_single_eq_finsum_mul_euler`.
+
+## Main results
+
+* `PolynomialJet.euler_of_mem_stage_one` computes `Eₐ(L) = ∂L/∂uᵃ - ∑ᵢ Dᵢ pⁱₐ`.
+* `PolynomialJet.evolutionaryDeriv_of_mem_stage_one` gives the first variation with
+  `PolynomialJet.firstOrderBoundaryTerm`.
+* `PolynomialJet.totalDivergence_canonicalStress` gives the local balance law even away
+  from solutions of the field equations.
+* `PolynomialJet.sum_apply_fieldEval_canonicalStress` evaluates this law along a field.
+
+## References
+
+* P. J. Olver, *Applications of Lie Groups to Differential Equations*, 2nd ed. (1993),
+  Chapters 4 and 5, for first variation and translation symmetries.
+-/
+
+public section
+
+namespace TauCeti.PolynomialJet
+
+open MvPolynomial
+
+noncomputable section
+
+variable {R ι α : Type*} [Fintype ι]
+
+/-- In a first-order density the only contributing multi-indices are zero and the singletons. -/
+private theorem finsum_pderiv_of_mem_stage_one [CommSemiring R] (a : α)
+    {L : PolynomialJet R ι α} (hL : L ∈ stage R ι α 1)
+    (F : (ι →₀ ℕ) → PolynomialJet R ι α → PolynomialJet R ι α) (hF : ∀ I, F I 0 = 0) :
+    ∑ᶠ I, F I (pderiv (Sum.inr (a, I)) L) =
+      F 0 (pderiv (Sum.inr (a, 0)) L) +
+        ∑ i, F (Finsupp.single i 1) (pderiv (Sum.inr (a, Finsupp.single i 1)) L) := by
+  classical
+  let S := Finset.univ.image fun i : ι ↦ Finsupp.single i (1 : ℕ)
+  have hz : (0 : ι →₀ ℕ) ∉ S := by simp [S]
+  rw [finsum_eq_sum_of_support_subset _ (s := insert 0 S) ?_, Finset.sum_insert hz]
+  · rw [Finset.sum_image (Finsupp.single_left_injective one_ne_zero).injOn]
+  intro I hI
+  have hmem : Sum.inr (a, I) ∈ L.vars := by
+    by_contra h
+    exact hI (by simp [pderiv_eq_zero_of_notMem_vars h, hF])
+  have hdeg := (mem_stage_iff L 1).mp hL a I hmem
+  rcases Nat.eq_zero_or_pos I.degree with h | h
+  · exact Finset.mem_insert.mpr (.inl ((Finsupp.degree_eq_zero_iff I).mp h))
+  · have hr : I ∈ Set.range (fun i : ι ↦ Finsupp.single i (1 : ℕ)) := by
+      rw [Finsupp.range_single_one]
+      exact le_antisymm hdeg h
+    obtain ⟨i, rfl⟩ := hr
+    exact Finset.mem_insert.mpr (.inr (Finset.mem_image_of_mem _ (Finset.mem_univ i)))
+
+/-- The Euler operator on first-order densities is the field partial derivative minus
+the total divergence of the momenta. -/
+theorem euler_of_mem_stage_one [CommRing R] (a : α) {L : PolynomialJet R ι α}
+    (hL : L ∈ stage R ι α 1) :
+    euler a L = pderiv (Sum.inr (a, 0)) L -
+      ∑ i, totalDeriv i (pderiv (Sum.inr (a, Finsupp.single i 1)) L) := by
+  rw [euler_apply, finsum_pderiv_of_mem_stage_one a hL
+    (fun I y ↦ (-1 : R) ^ I.degree • iteratedTotalDeriv I y) (by simp)]
+  simp [Finset.sum_neg_distrib, sub_eq_add_neg]
+
+variable [Fintype α]
+
+/-- The boundary term `Θⁱ = ∑ₐ Qᵃ ∂L/∂uᵃᵢ` of the first variation of a first-order
+Lagrangian along a characteristic `Q`. -/
+def firstOrderBoundaryTerm [CommSemiring R] (L : PolynomialJet R ι α)
+    (Q : α → PolynomialJet R ι α) : ι →₀ PolynomialJet R ι α :=
+  Finsupp.equivFunOnFinite.symm fun i ↦
+    ∑ a, Q a * pderiv (Sum.inr (a, Finsupp.single i 1)) L
+
+@[simp]
+theorem firstOrderBoundaryTerm_apply [CommSemiring R] (L : PolynomialJet R ι α)
+    (Q : α → PolynomialJet R ι α) (i : ι) :
+    firstOrderBoundaryTerm L Q i =
+      ∑ a, Q a * pderiv (Sum.inr (a, Finsupp.single i 1)) L :=
+  (rfl)
+
+variable [CommRing R]
+
+/-- **First variation with an explicit boundary term.** The evolutionary derivative
+of a first-order Lagrangian is the Euler pairing plus the divergence of `Θ`. -/
+theorem evolutionaryDeriv_of_mem_stage_one (Q : α → PolynomialJet R ι α)
+    {L : PolynomialJet R ι α} (hL : L ∈ stage R ι α 1) :
+    evolutionaryDeriv Q L =
+      ∑ a, Q a * euler a L + totalDivergence R ι α (firstOrderBoundaryTerm L Q) := by
+  have hfin := hasFiniteSupport_pderiv Sum.inr_injective L
+    (fun aI x ↦ x * iteratedTotalDeriv aI.2 (Q aI.1)) (by simp)
+  have hdiv : totalDivergence R ι α (firstOrderBoundaryTerm L Q) =
+      ∑ a, ∑ i, totalDeriv i (Q a * pderiv (Sum.inr (a, Finsupp.single i 1)) L) := by
+    simp only [totalDivergence_eq_sum, firstOrderBoundaryTerm_apply, map_sum]
+    exact Finset.sum_comm
+  rw [evolutionaryDeriv_apply, finsum_curry _ hfin, finsum_eq_sum_of_fintype,
+    hdiv, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [finsum_pderiv_of_mem_stage_one a hL (fun I y ↦ y * iteratedTotalDeriv I (Q a))
+    (by simp), euler_of_mem_stage_one a hL]
+  simp only [iteratedTotalDeriv_zero, one_apply_eq_self, iteratedTotalDeriv_single, pow_one,
+    Derivation.coeFn_coe, Derivation.leibniz, smul_eq_mul, Finset.sum_add_distrib, mul_sub,
+    Finset.mul_sum]
+  ring
+
+/-- The `j`-th column of the canonical stress tensor of a first-order density,
+`Tⁱⱼ = ∑ₐ (∂L/∂uᵃᵢ) uᵃⱼ - δⁱⱼ L`. -/
+def canonicalStress (L : PolynomialJet R ι α) (j : ι) : ι →₀ PolynomialJet R ι α :=
+  firstOrderBoundaryTerm L (fun a ↦ X (Sum.inr (a, Finsupp.single j 1))) -
+    Finsupp.single j L
+
+theorem canonicalStress_apply [DecidableEq ι] (L : PolynomialJet R ι α) (j i : ι) :
+    canonicalStress L j i =
+      (∑ a, X (Sum.inr (a, Finsupp.single j 1)) *
+        pderiv (Sum.inr (a, Finsupp.single i 1)) L) - if i = j then L else 0 := by
+  rw [canonicalStress, sub_apply, firstOrderBoundaryTerm_apply, Finsupp.single_apply]
+
+/-- **Local energy–momentum balance.** For a first-order density the divergence of
+column `j` equals `-∑ₐ uᵃⱼ Eₐ(L) - ∂L/∂xʲ`. The last partial derivative is explicit base
+dependence, so it vanishes for translation-invariant densities. -/
+theorem totalDivergence_canonicalStress (j : ι) {L : PolynomialJet R ι α}
+    (hL : L ∈ stage R ι α 1) :
+    totalDivergence R ι α (canonicalStress L j) =
+      -(∑ a, X (Sum.inr (a, Finsupp.single j 1)) * euler a L) - pderiv (Sum.inl j) L := by
+  classical
+  have h := prolongation_apply (Finsupp.single j 1) (0 : α → PolynomialJet R ι α) L
+  have hΘ : firstOrderBoundaryTerm L (characteristic (Finsupp.single j 1) 0) =
+      -firstOrderBoundaryTerm L (fun a ↦ X (Sum.inr (a, Finsupp.single j 1))) := by
+    ext1 i
+    simp [Finset.sum_neg_distrib]
+  rw [prolongation_single_one_zero, evolutionaryDeriv_of_mem_stage_one _ hL, hΘ] at h
+  simp only [characteristic_single_one_zero, neg_mul, Finset.sum_neg_distrib, map_neg,
+    Finsupp.single_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ,
+    ite_true] at h
+  rw [canonicalStress, map_sub, totalDivergence_single, h]
+  abel
+
+/-- The divergence of the canonical stress along a field, in coordinates dual to a
+commuting family of derivations. For a solution of the Euler equations, only the explicit
+coordinate dependence contributes. -/
+theorem sum_apply_fieldEval_canonicalStress [DecidableEq ι] {B : Type*} [CommRing B]
+    [Algebra R B]
+    (δ : ι → Derivation R B B) (hδ : ∀ i j, Commute (δ i : Module.End R B) (δ j))
+    (x : ι → B) (hx : ∀ i j, δ i (x j) = if i = j then 1 else 0) (f : α → B)
+    (j : ι) {L : PolynomialJet R ι α} (hL : L ∈ stage R ι α 1) :
+    ∑ i, δ i (fieldEval δ hδ x f (canonicalStress L j i)) =
+      -(∑ a, δ j (f a) * fieldEval δ hδ x f (euler a L)) -
+        fieldEval δ hδ x f (pderiv (Sum.inl j) L) := by
+  have h (i : ι) := apply_fieldEval δ hδ x f i (fun k ↦ by
+    by_cases hik : i = k <;> simp [hx, hik])
+  simp only [h]
+  rw [← map_sum, ← totalDivergence_eq_sum, totalDivergence_canonicalStress j hL]
+  simp [Finsupp.coe_single]
+
+end
+
+end TauCeti.PolynomialJet
