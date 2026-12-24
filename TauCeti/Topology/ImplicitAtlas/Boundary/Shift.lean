@@ -166,6 +166,17 @@ theorem boundaryPairIso_hom_comp_map (hJB : J ⊆ B)
 
 variable (k : Type u) [CommRing k]
 
+variable (ρ) in
+/-- The signed reindexing from boundary dimension `d - 1` to the shift by one in dimension
+`d`, with the same obstruction space in both degrees. This abbreviation keeps the component
+formulas for `invariantChainsFunctorReindexIso` available. -/
+abbrev boundaryInvariantChainsShiftIso (B : Finset A) (d : ℤ) :
+    invariantChainsFunctor ρ k B (d - 1 + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)) ≅
+      invariantChainsFunctor ρ k B (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)) ⋙
+        shiftFunctor _ (1 : ℤ) :=
+  -- Reindexing by -1 shifts by -(-1), which reduces to 1 in ℤ.
+  invariantChainsFunctorReindexIso ρ k B (-1) (by omega)
+
 variable (𝒜) in
 /-- The boundary partial complex in dimension `d - 1` identifies with the shift by one of
 the physical boundary chains in dimension `d`. After identifying the pairs, the sign in
@@ -177,8 +188,7 @@ def boundaryPartialVirtualComplexShiftIso (I : Finset A) (hJB : J ⊆ B) :
   refine NatIso.ofComponents (G := 𝒜.boundaryPairPresheaf I hJB ⋙ F)
     (fun K ↦ F.mapIso (𝒜.boundaryPairIso I hJB K)) ?_ ≪≫
     Functor.isoWhiskerLeft (𝒜.boundaryPairPresheaf I hJB)
-      (invariantChainsFunctorReindexIso ρ k B (n := d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))
-        (n' := d - 1 + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)) (-1) (by omega)) ≪≫
+      (boundaryInvariantChainsShiftIso ρ k B d) ≪≫
     (Functor.associator _ _ _).symm
   intro K L h
   rw [boundaryPartialVirtualComplex_map, partialVirtualComplex_map]
@@ -192,20 +202,30 @@ theorem boundaryPartialVirtualComplexShiftIso_hom_app (hJB : J ⊆ B)
     (𝒜.boundaryPartialVirtualComplexShiftIso k I hJB).hom.app K =
       (invariantChainsFunctor ρ k B (d - 1 + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))).map
           (𝒜.boundaryPairIso I hJB K).hom ≫
-        (invariantChainsFunctorReindexIso ρ k B (n := d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))
-          (n' := d - 1 + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)) (-1) (by omega)).hom.app
-            ((𝒜.boundaryPairPresheaf I hJB).obj K) := (rfl)
+        (boundaryInvariantChainsShiftIso ρ k B d).hom.app
+          ((𝒜.boundaryPairPresheaf I hJB).obj K) := by
+  simp only [boundaryPartialVirtualComplexShiftIso, boundaryPartialComplex, Iso.trans_hom,
+    NatTrans.comp_app, Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, Iso.symm_hom,
+    Functor.associator_inv_app, Category.comp_id]
+  -- The pushforward at K is definitionally the invariant chains over the preimage of K.
+  erw [NatIso.ofComponents_hom_app _ _, Functor.mapIso_hom]
+  rfl
 
 /-- The inverse comparison undoes the signed reindexing before transporting chains back
 to the deformation pair of the boundary atlas. -/
 theorem boundaryPartialVirtualComplexShiftIso_inv_app (hJB : J ⊆ B)
     (K : (Compacts (TopCat.of X))ᵒᵖ) :
     (𝒜.boundaryPartialVirtualComplexShiftIso k I hJB).inv.app K =
-      (invariantChainsFunctorReindexIso ρ k B (n := d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))
-        (n' := d - 1 + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)) (-1) (by omega)).inv.app
-          ((𝒜.boundaryPairPresheaf I hJB).obj K) ≫
+      (boundaryInvariantChainsShiftIso ρ k B d).inv.app
+        ((𝒜.boundaryPairPresheaf I hJB).obj K) ≫
         (invariantChainsFunctor ρ k B (d - 1 + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))).map
-          (𝒜.boundaryPairIso I hJB K).inv := (rfl)
+          (𝒜.boundaryPairIso I hJB K).inv := by
+  simp only [boundaryPartialVirtualComplexShiftIso, boundaryPartialComplex, Iso.trans_inv,
+    NatTrans.comp_app, Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app, Iso.symm_inv,
+    Functor.associator_hom_app, Category.id_comp]
+  -- The pushforward at K is definitionally the invariant chains over the preimage of K.
+  erw [NatIso.ofComponents_inv_app _ _, Functor.mapIso_inv]
+  rfl
 
 /-- The shift comparison identifies the chain map from the boundary atlas with the shifted
 inclusion of the chains on the physical boundary, using the same sign on the ambient chains. -/
@@ -216,15 +236,13 @@ theorem boundaryPartialVirtualComplexShiftIso_hom_app_comp_boundaryPartialComple
     (𝒜.boundaryPartialVirtualComplexShiftIso k I hJB).hom.app K ≫
         ((𝒜.boundaryPartialComplexInclusion k I hJB).app K)⟦(1 : ℤ)⟧' =
       (𝒜.boundaryPartialVirtualComplexι k I hJB).app K ≫
-        (invariantChainsFunctorReindexIso ρ k B (n := d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))
-          (n' := d - 1 + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)) (-1) (by omega)).hom.app
-            (𝒜.deformationPairFunctor I hJB K.unop) := by
+        (boundaryInvariantChainsShiftIso ρ k B d).hom.app
+          (𝒜.deformationPairFunctor I hJB K.unop) := by
   rw [boundaryPartialVirtualComplexShiftIso_hom_app, boundaryPartialComplexInclusion_app,
     boundaryPartialVirtualComplexι_app]
-  let e := invariantChainsFunctorReindexIso ρ k B (n := d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))
-    (n' := d - 1 + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)) (-1) (by omega)
+  let e := boundaryInvariantChainsShiftIso ρ k B d
   -- Associativity requires unfolding the boundary complexes at K to invariant chains
-  -- on the two pairs and identifying the reindexing shift -(-1) with 1.
+  -- on the two pairs.
   erw [Category.assoc, ← boundaryPairIso_hom_comp_boundaryPairInclusion_app, Functor.map_comp,
     Category.assoc]
   exact congrArg (_ ≫ ·) (e.hom.naturality ((𝒜.boundaryPairInclusion I hJB).app K)).symm
@@ -241,8 +259,7 @@ theorem boundaryPartialVirtualComplexShiftIso_hom_app_comp_boundaryPartialComple
         (𝒜.boundaryPartialVirtualComplexShiftIso k I' (hJ'J.trans hJB)).hom.app K := by
   simp only [boundaryPartialVirtualComplexShiftIso_hom_app, boundaryPartialComplexMap_app,
     partialVirtualComplexMap_app]
-  let e := invariantChainsFunctorReindexIso ρ k B (n := d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))
-    (n' := d - 1 + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)) (-1) (by omega)
+  let e := boundaryInvariantChainsShiftIso ρ k B d
   -- Transport the square of pairs to chains, then use naturality of the shift.
   exact (CommSq.horiz_comp
     ((invariantChainsFunctor ρ k B _).map_commSq (CommSq.mk
