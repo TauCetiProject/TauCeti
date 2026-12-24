@@ -46,6 +46,11 @@ every place.
 * `TauCeti.SymbolCandidate.map_milnorResidue_toK2`: the residue of the class of `α` at `P` is the
   tame value of `α` at `P`; in particular it vanishes exactly when that tame value is one
   (`TauCeti.SymbolCandidate.milnorResidue_toK2_eq_zero_iff`).
+* `TauCeti.Place.map_milnorSpecialization_ofUnit`,
+  `TauCeti.Place.map_milnorSpecialization_map_algebraMap`: the specialization at a place sends a
+  unit to its residue and restricts to constants as the map to the residue field.
+* `TauCeti.Place.injective_milnorK_map_algebraMap`: at a place of degree one the constants map
+  injectively into the Milnor K-theory of the residue field.
 
 ## References
 
@@ -206,5 +211,55 @@ theorem milnorResidue_toK2_eq_zero_iff (P : Place k K) {t : Kˣ} (ht : P.ord (t 
     congrArg (MilnorK.map P.residueFieldEquivValuationSubring.toRingHom) h
 
 end SymbolCandidate
+
+/-! ### The specialization at a place -/
+
+namespace Place
+
+open MilnorK
+
+variable {k K : Type*} [Field k] [Field K] [Algebra k K] (P : Place k K)
+
+/-- **The specialization of a unit is its residue.** For `t` of order one at `P`, the
+specialization `λ_t : K_*ᴹ(K) → K_*ᴹ(K_P)` sends `{f}` to `{f(P)}` when `f` has order zero. -/
+theorem map_milnorSpecialization_ofUnit {t : Kˣ} (ht : P.ord (t : K) = 1) {f : Kˣ}
+    (hf : P.ord (f : K) = 0) :
+    MilnorK.map (P.residueFieldEquivValuationSubring.symm : _ →+* P.ResidueField)
+      (P.valuation.milnorSpecialization t (by rwa [Place.ord_valuation]) (ofUnit f)) =
+        ofUnit (P.residueUnit f hf) := by
+  rw [Valuation.milnorSpecialization_ofUnit, map_ofUnit,
+    P.valuation.unitPartResidue_of_ord_eq_zero t _ (by rwa [Place.ord_valuation]),
+    P.residueUnit_eq_map_unitGroupToResidueFieldUnits hf]
+  -- the two sides differ only in the route by which `residueFieldEquivValuationSubring.symm`
+  -- is coerced to a monoid homomorphism
+  congr 1
+
+/-- **The specialization at a place restricts to constants as the map to the residue field.** -/
+theorem map_milnorSpecialization_map_algebraMap {t : Kˣ} (ht : P.ord (t : K) = 1)
+    (x : MilnorK k) :
+    MilnorK.map (P.residueFieldEquivValuationSubring.symm : _ →+* P.ResidueField)
+      (P.valuation.milnorSpecialization t (by rwa [Place.ord_valuation])
+        (MilnorK.map (algebraMap k K) x)) = MilnorK.map (algebraMap k P.ResidueField) x := by
+  suffices H : ((MilnorK.map (P.residueFieldEquivValuationSubring.symm : _ →+* P.ResidueField)).comp
+      (P.valuation.milnorSpecialization t (by rwa [Place.ord_valuation]))).comp
+        (MilnorK.map (algebraMap k K)) = MilnorK.map (algebraMap k P.ResidueField) from
+    RingHom.congr_fun H x
+  refine MilnorK.ringHom_ext fun c ↦ ?_
+  rw [RingHom.comp_apply, RingHom.comp_apply, map_ofUnit, map_ofUnit,
+    P.map_milnorSpecialization_ofUnit ht (by simp), P.residueUnit_map_algebraMap]
+
+/-- At a place of degree one the constants map injectively into the Milnor K-theory of the
+residue field, which is then `k` itself. -/
+theorem injective_milnorK_map_algebraMap (hP : P.degree = 1) :
+    Function.Injective (MilnorK.map (algebraMap k P.ResidueField)) := by
+  refine Function.LeftInverse.injective (g := MilnorK.map
+    ((P.residueFieldEquivOfDegreeEqOne hP).symm : P.ResidueField →+* k)) fun x ↦ ?_
+  rw [map_map]
+  convert RingHom.congr_fun MilnorK.map_id x
+  ext c
+  rw [RingHom.comp_apply, ← P.residueFieldEquivOfDegreeEqOne_apply hP]
+  exact (P.residueFieldEquivOfDegreeEqOne hP).symm_apply_apply c
+
+end Place
 
 end TauCeti

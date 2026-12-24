@@ -63,6 +63,8 @@ since `Π y = (-1) ^ (n - 1) y Π` for `y ∈ K_{n-1}ᴹ(k)`, his residue is `(-
   units of the valuation ring.
 * `Valuation.milnorResidue_ofUnit`, `Valuation.milnorResidue_ofUnit_mul_ofUnit`: in degree one the
   residue is the order, in degree two the tame symbol.
+* `Valuation.ofUnit_neg_one_mul_ofUnit_ne_zero`: `{-1, f} ≠ 0` for `f` of odd order when the
+  residue characteristic is not `2`.
 * `Valuation.milnorSpecialization_mem_degree`, `Valuation.milnorResidue_mem_degree`: `λ_t`
   preserves degrees and `∂_v` lowers them by one.
 * `Valuation.milnorSpecialization_surjOn_degree`, `Valuation.milnorResidue_surjOn_degree`: both maps
@@ -287,6 +289,23 @@ symbol `Valuation.tameSymbol` read in `K_1ᴹ(k) = kˣ`, and with no inversion. 
 theorem milnorResidue_ofUnit_mul_ofUnit (f g : Fˣ) :
     v.milnorResidue t ht (ofUnit f * ofUnit g) = ofUnit (v.tameSymbol f g) := by
   simp [milnorResidue_apply, serreMap_ofUnit_mul_ofUnit]
+
+include t ht in
+/-- **`{-1, f} ≠ 0` for `f` of odd order** when the residue characteristic is not `2`: the tame
+symbol `(-1) ^ ord_v f = -1` of `{-1, f}` is not one, since `-1 ≠ 1` in the residue field. The
+element `t` of order one serves to define the residue `∂_v`. -/
+theorem ofUnit_neg_one_mul_ofUnit_ne_zero (h2 : v 2 = 1) {f : Fˣ} (hf : Odd (v.ord (f : F))) :
+    ofUnit (-1) * ofUnit f ≠ 0 := fun h ↦ by
+  have := v.milnorResidue_ofUnit_mul_ofUnit t ht (-1) f
+  -- the residue `-1` would be one, so `-1 - 1 = -2` would lie in the maximal ideal
+  rw [h, map_zero, eq_comm, ofUnit_eq_zero, tameSymbol_neg_one_left, hf.neg_one_zpow,
+    ← ValuationSubring.unitGroupToResidueFieldUnits_neg_one, ← MonoidHom.mem_ker,
+    ValuationSubring.ker_unitGroupToResidueFieldUnits, Subgroup.mem_comap,
+    Subgroup.coe_subtype, ValuationSubring.mem_principalUnitGroup_iff,
+    ← map_one v.valuationSubring.valuation,
+    ← v.isEquiv_valuation_valuationSubring.lt_iff_lt, Units.val_neg, Units.val_one, ← neg_add',
+    one_add_one_eq_two, Valuation.map_neg, h2, map_one] at this
+  exact this.false
 
 /-- The residue of a symbol of units of the valuation ring vanishes: `∂_v{u₁, …, uₙ} = 0`. -/
 theorem milnorResidue_symbol_of_forall_ord_eq_zero {l : List Fˣ}

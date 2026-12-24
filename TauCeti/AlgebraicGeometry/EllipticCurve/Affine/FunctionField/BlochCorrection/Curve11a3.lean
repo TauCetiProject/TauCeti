@@ -11,7 +11,7 @@ public import TauCeti.FieldTheory.FunctionField.SymbolCandidate.Certificate
 -- Proof-only: `x - a` and `y - b` vanish at the place of the point `(a, b)`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.GenericPoint.Reduction
 -- Proof-only: the divisors of `x` and `x - 1`.
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.VerticalLine
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.Line
 
 /-!
 # Worked example: Bloch's correction on the curve 11.a3
