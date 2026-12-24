@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.Topology.Algebra.LinearTopology
+public import TauCeti.Topology.Algebra.IsUniformGroup.Bilinear
 public import TauCeti.Topology.Algebra.LinearMapCompletion
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.Topology.Algebra.LinearTopology
@@ -300,39 +301,6 @@ theorem uniformContinuous_bilinear_iff [IsLinearTopology R M] {B : V →ₗ[R] W
   rw [uniformContinuous_iff_continuous_tensorLift, continuous_tensorProduct_iff]
   simp only [TensorProduct.lift.tmul]
 
-omit [IsUniformAddGroup V] [IsUniformAddGroup W] in
-/-- If `B : V × W → M` is a uniformly continuous bilinear map, then so is `(v, w) ↦ B (f v) (g w)`
-for continuous linear maps `f` and `g` from uniform additive groups. -/
-theorem uniformContinuous_compl₁₂ {V' W' : Type*}
-    [AddCommGroup V'] [Module R V'] [UniformSpace V'] [IsUniformAddGroup V']
-    [AddCommGroup W'] [Module R W'] [UniformSpace W'] [IsUniformAddGroup W']
-    {B : V →ₗ[R] W →ₗ[R] M} (hB : UniformContinuous fun p : V × W ↦ B p.1 p.2)
-    (f : V' →L[R] V) (g : W' →L[R] W) : UniformContinuous fun p : V' × W' ↦
-      B.compl₁₂ (f : V' →ₗ[R] V) (g : W' →ₗ[R] W) p.1 p.2 := by
-  rw [UniformContinuous, uniformity_eq_comap_nhds_zero M, tendsto_comap_iff] at hB ⊢
-  -- `B` is small if one variable is small, uniformly in the other variable.
-  have hl : Tendsto (fun p : V × W ↦ B p.1 p.2) (𝓝 0 ×ˢ ⊤) (𝓝 0) := by
-    have h : Tendsto (fun p : V × W ↦ (((0 : V), p.2), p)) (𝓝 0 ×ˢ ⊤) (𝓤 (V × W)) := by
-      rw [uniformity_prod_eq_comap_prod, tendsto_comap_iff]
-      exact (tendsto_left_nhds_uniformity.comp tendsto_fst).prodMk (tendsto_diag_uniformity _ _)
-    simpa [Function.comp_def] using hB.comp h
-  have hr : Tendsto (fun p : V × W ↦ B p.1 p.2) (⊤ ×ˢ 𝓝 0) (𝓝 0) := by
-    have h : Tendsto (fun p : V × W ↦ ((p.1, (0 : W)), p)) (⊤ ×ˢ 𝓝 0) (𝓤 (V × W)) := by
-      rw [uniformity_prod_eq_comap_prod, tendsto_comap_iff]
-      exact (tendsto_diag_uniformity _ _).prodMk (tendsto_left_nhds_uniformity.comp tendsto_snd)
-    simpa [Function.comp_def] using hB.comp h
-  have hd : Tendsto (fun q : (V' × W') × V' × W' ↦ q.2 - q.1) (𝓤 (V' × W')) (𝓝 0) := by
-    rw [uniformity_eq_comap_nhds_zero]
-    exact tendsto_comap
-  have hf : Tendsto (fun q : (V' × W') × V' × W' ↦ f (q.2 - q.1).1) (𝓤 (V' × W')) (𝓝 0) :=
-    ((f.continuous.comp continuous_fst).tendsto' 0 0 (by simp)).comp hd
-  have hg : Tendsto (fun q : (V' × W') × V' × W' ↦ g (q.2 - q.1).2) (𝓤 (V' × W')) (𝓝 0) :=
-    ((g.continuous.comp continuous_snd).tendsto' 0 0 (by simp)).comp hd
-  have h := (hl.comp (hf.prodMk (tendsto_top (f := fun q ↦ g q.2.2)))).add
-    (hr.comp ((tendsto_top (f := fun q ↦ f q.1.1)).prodMk hg))
-  rw [add_zero] at h
-  exact h.congr fun q ↦ by simp
-
 end Uniform
 
 end ShriekTensorCompletion
@@ -552,7 +520,7 @@ theorem liftEquiv_symm_apply_apply [IsUniformAddGroup V] [IsUniformAddGroup W]
 
 /-- Applying an induced map and then the extension of `B` is applying the extension of the bilinear
 map `(v, w) ↦ B (f v) (g w)`. That this map is uniformly continuous is automatic if `V'` and `W'`
-are uniform additive groups; see `TauCeti.ShriekTensorCompletion.uniformContinuous_compl₁₂`. -/
+are uniform additive groups; see `LinearMap.uniformContinuous_compl₁₂`. -/
 theorem lift_map {V' W' : Type*} [AddCommGroup V'] [Module R V'] [UniformSpace V']
     [AddCommGroup W'] [Module R W'] [UniformSpace W']
     (B : V →ₗ[R] W →ₗ[R] M) (hB : UniformContinuous fun p : V × W ↦ B p.1 p.2)
@@ -571,7 +539,7 @@ theorem lift_comp_map {V' W' : Type*}
     (B : V →ₗ[R] W →ₗ[R] M) (hB : UniformContinuous fun p : V × W ↦ B p.1 p.2)
     (f : V' →L[R] V) (g : W' →L[R] W) :
     lift B hB ∘L map f g = lift (B.compl₁₂ (f : V' →ₗ[R] V) (g : W' →ₗ[R] W))
-      (uniformContinuous_compl₁₂ hB f g) :=
+      (LinearMap.uniformContinuous_compl₁₂ hB f g) :=
   ContinuousLinearMap.ext <| lift_map B hB f g _
 
 /-- The universal property is natural in the target: composing the extension of `B` with a
