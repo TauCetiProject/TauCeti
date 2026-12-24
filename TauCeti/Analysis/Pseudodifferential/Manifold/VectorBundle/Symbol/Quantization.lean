@@ -111,10 +111,11 @@ Neumann series.
   readings are smooth over the support of the cutoff.
 * `TauCeti.continuousOn_chartCotangentSymbol_of_continuousAt`: the cut-off chart readings of a
   family of linear maps are continuous once they are continuous over the support of the cutoff.
+* `TauCeti.mem_sectionHomogeneousCotangentSymbols_of_contDiffOn_frameMatrix`: a homogeneous family
+  of linear maps vanishing at the zero covector is a smooth homogeneous symbol once, near every
+  point, its matrix in the preferred trivializations there is smooth.
 * `TauCeti.contDiffOn_chartCotangentSymbol_add_sum_smul`: a finite combination of fixed smooth
   symbols with coefficients smooth in a real parameter has jointly smooth readings.
-* `TauCeti.mem_sectionHomogeneousCotangentSymbols_of_contDiffOn_frameMatrix`: the same once, near
-  every point, its matrix in the preferred trivializations there is smooth.
 * `OpenPartialHomeomorph.chartHomogeneousSymbol_add`,
   `OpenPartialHomeomorph.chartHomogeneousSymbol_smul`: the readings of a smooth homogeneous symbol
   in a chart and trivializations are linear in the symbol.
