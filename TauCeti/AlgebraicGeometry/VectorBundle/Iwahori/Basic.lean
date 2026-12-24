@@ -12,8 +12,8 @@ public import Mathlib.Algebra.Order.Group.Int
 public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.Data.Finsupp.Order
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Characterization
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
-import TauCeti.AlgebraicGeometry.LineBundle.Dual
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.Retract
 import TauCeti.CategoryTheory.MorphismProperty.Finsupp
@@ -172,11 +172,6 @@ theorem isEffectiveCartier (hF : IsIwahoriChain D n F) (i : σ) : (D i).IsEffect
     rw [hE, ← hF.rank_eq 0 x, FiniteLocallyFreeSheaf.rank_eq_of_iso (E := E') (F := ⟨_, h⟩) e]
   exact (D i).isEffectiveCartier_of_isInvertible_sheaf
 
-/-- Tensoring with the ideal sheaf of `Dᵢ` is an autoequivalence. -/
-private theorem isEquivalence_tensorRight (hF : IsIwahoriChain D n F) (i : σ) :
-    (tensorRight (D i).sheaf).IsEquivalence :=
-  (hF.isEffectiveCartier i).toInvertibleSheaf_obj ▸ inferInstance
-
 /-- Morphisms from a member of an Iwahori chain to a sheaf of modules `M` are determined by their
 restrictions to any earlier member, provided that `M ⊗ 𝒪_X(-Dᵢ) ⟶ M` is a monomorphism for all `i`,
 for instance if `M` is a vector bundle. -/
@@ -203,7 +198,7 @@ theorem map_comp_cancel (hF : IsIwahoriChain D n F) (f : d ⟶ d') {M : X.Module
   have hI : w ▷ (D i).sheaf = 0 := by
     rw [← cancel_mono ((D i).tensorSheafι M), Scheme.IdealSheafData.tensorSheafι_naturality,
       hw', zero_comp]
-  have := hF.isEquivalence_tensorRight i
+  have := (hF.isEffectiveCartier i).isEquivalence_tensorRight
   exact (tensorRight (D i).sheaf).map_injective (by simp [hI])
 
 /-- Being an Iwahori chain is invariant under isomorphism. -/
@@ -365,7 +360,7 @@ private theorem exists_agree (g : E.obj.obj d ⟶ F.obj.obj d) (b : σ →₀ �
   have hW {a b : σ →₀ ℤ} (f : a ⟶ b) : W f := by
     refine W.of_forall_single (fun i a b f h ↦ ?_) f
     have h : b = a + Finsupp.single i ((1 : ℕ) : ℤ) := by simpa using h
-    have := E.property.isEquivalence_tensorRight i
+    have := (E.property.isEffectiveCartier i).isEquivalence_tensorRight
     refine ⟨fun ⟨u, hu⟩ ↦ ?_, fun ⟨v, hv⟩ ↦ ⟨(E.periodIso i f h).hom ≫ v ▷ (D i).sheaf ≫
       (F.periodIso i f h).inv, (agree_iff_of_comm f ?_).mpr hv⟩⟩
     · obtain ⟨v, hv⟩ := (tensorRight (D i).sheaf).map_surjective
