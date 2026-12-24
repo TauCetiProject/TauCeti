@@ -15,6 +15,7 @@ public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
 public import TauCeti.Topology.Algebra.GroupAction.ForcedDiscrete
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.FieldTheory.Galois.Basic
+import TauCeti.GroupTheory.GroupAction.Effective
 
 /-!
 # Openness, local constancy and conjugation for the Krull topology
@@ -47,6 +48,7 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
   element is integral over `K` is open in `Gal(L/K)`.
 * `AlgHom.stabilizer_isOpen`: the stabilizer of a point `A →ₐ[K] L` of a finite-dimensional
   `K`-algebra, under the postcomposition action of `Gal(L/K)`, is open.
+* `AlgHom.isOpen_ker_toPermHom`: the kernel of this action on all the points is open.
 * `AlgEquiv.autCongr_mem_fixingSubgroup_iff`: conjugation by `e : L ≃ₐ[K] L'` carries the
   subgroup fixing `e⁻¹(E)` onto the subgroup fixing `E`.
 * `AlgEquiv.continuous_autCongr`: an isomorphism of field extensions `L ≃ₐ[K] L'` induces a
@@ -152,6 +154,14 @@ theorem AlgHom.stabilizer_isOpen {A : Type*} [Ring A] [Algebra K A] [Module.Fini
   refine AlgHom.toLinearMap_injective (LinearMap.ext_on hs fun a ha ↦ ?_)
   have hE : φ a ∈ E := IntermediateField.subset_adjoin _ _ ⟨a, ha, rfl⟩
   simpa using (IntermediateField.mem_fixingSubgroup_iff E σ).mp hσ (φ a) hE
+
+/-- For a finite-dimensional `K`-algebra `A`, the kernel of the postcomposition action of
+`Gal(L/K)` on `A →ₐ[K] L` is open in the Krull topology. -/
+theorem AlgHom.isOpen_ker_toPermHom {A : Type*} [Semiring A] [Algebra K A] [Module.Finite K A] :
+    IsOpen ((MulAction.toPermHom Gal(L/K) (A →ₐ[K] L)).ker : Set Gal(L/K)) := by
+  rw [TauCeti.ker_toPermHom_eq_iInf_stabilizer, Subgroup.coe_iInf]
+  let := Algebra.semiringToRing K (A := A)
+  exact isOpen_iInter_of_finite fun φ ↦ φ.stabilizer_isOpen
 
 /-- An additive homomorphism from `Gal(E/K)` for a finite normal intermediate field `E`,
 composed with restriction from `Gal(L/K)`, has open kernel. -/
