@@ -123,7 +123,7 @@ private theorem comp_lift_cotangentLinearEquiv_symm [Algebra ℚ (H ⊗[k] H)]
       toConv_ofConv]
   apply SymmetricAlgebra.algHom_ext
   ext x
-  simp [← hg, Derivation.cotangentLinearEquiv_symm_mapValue]
+  simp [← hg]
 
 end Universal
 
@@ -188,6 +188,7 @@ cotangent space with values in a commutative `k`-algebra `A` is an `A`-point of 
 the unipotent group `G`, and an `A`-valued tangent vector of `G`. Evaluating the exponential
 coordinates of a function `h` on `G` at this point gives the value of `h` at the exponential of
 the tangent vector. -/
+@[simp]
 theorem lift_expCoordinateAlgEquiv_apply (f : Bialgebra.CotangentSpace k H →ₗ[k] A) (h : H) :
     SymmetricAlgebra.lift f (expCoordinateAlgEquiv hH h) =
       (expValuePointEquiv hH A (Derivation.cotangentLinearEquiv f)).ofConv h := by
@@ -212,9 +213,9 @@ exponential coordinates of a function `h` have constant term the value of `h` at
 theorem algebraMapInv_expCoordinateAlgEquiv (h : H) :
     SymmetricAlgebra.algebraMapInv (expCoordinateAlgEquiv hH h) = Coalgebra.counit (R := k) h := by
   -- The constant term is the value at the origin, the zero functional on the cotangent space.
+  -- This is the definition of `SymmetricAlgebra.algebraMapInv`.
   have h0 : (SymmetricAlgebra.algebraMapInv :
-      SymmetricAlgebra k (Bialgebra.CotangentSpace k H) →ₐ[k] k) = SymmetricAlgebra.lift 0 :=
-    SymmetricAlgebra.algHom_ext (LinearMap.ext fun x ↦ by simp [SymmetricAlgebra.algebraMapInv_ι])
+      SymmetricAlgebra k (Bialgebra.CotangentSpace k H) →ₐ[k] k) = SymmetricAlgebra.lift 0 := rfl
   rw [h0, lift_expCoordinateAlgEquiv_apply, LinearEquiv.map_zero, expValuePointEquiv_zero]
   simp
 

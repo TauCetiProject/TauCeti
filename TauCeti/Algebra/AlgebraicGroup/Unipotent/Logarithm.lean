@@ -464,6 +464,7 @@ theorem expValuePointEquiv_mapValue_ofId (d : Derivation k H (Bialgebra.CounitAl
 
 /-- On points with values in the base field, the exponential bijection of a unipotent group is its
 exponential bijection on rational points. -/
+@[simp]
 theorem expValuePointEquiv_self [Algebra ℚ (k ⊗[k] H)] :
     expValuePointEquiv hH k = expPointEquiv hH := by
   ext d : 1

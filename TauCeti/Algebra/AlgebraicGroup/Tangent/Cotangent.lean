@@ -562,6 +562,7 @@ lemma cotangentLinearEquiv_symm_toCotangent
 /-- Cotangent duality is natural in the coefficient algebra: postcomposing the derivation of a
 functional `f` on the cotangent space with a homomorphism `φ` of coefficient algebras gives the
 derivation of `φ ∘ f`. -/
+@[simp]
 theorem mapValue_cotangentLinearEquiv {C : Type*} [Ring C] [Algebra R C] (φ : B →ₐ[R] C)
     (f : Bialgebra.CotangentSpace R A →ₗ[R] B) :
     mapValue φ (cotangentLinearEquiv f) = cotangentLinearEquiv (φ.toLinearMap ∘ₗ f) := by
@@ -573,6 +574,7 @@ theorem mapValue_cotangentLinearEquiv {C : Type*} [Ring C] [Algebra R C] (φ : B
 
 /-- The functional on the cotangent space of the postcomposition of a derivation `d` with a
 homomorphism `φ` of coefficient algebras is `φ` composed with the functional of `d`. -/
+@[simp]
 theorem cotangentLinearEquiv_symm_mapValue {C : Type*} [Ring C] [Algebra R C] (φ : B →ₐ[R] C)
     (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
     cotangentLinearEquiv.symm (mapValue φ d) = φ.toLinearMap ∘ₗ cotangentLinearEquiv.symm d := by
