@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import TauCeti.Analysis.OptimalControl.Basic
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Analysis.ODE.NonlinearCaratheodory.Basic
 import TauCeti.MeasureTheory.Integral.CompactControl
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
@@ -29,7 +30,9 @@ Every trajectory, as an indefinite integral of its integrable velocity, is absol
   on `ℝⁿ × U` and `f(·, u)` is `K`-Lipschitz for every `u ∈ U`, every measurable control with
   values in `U` has a trajectory from every initial time and state.
 * `TauCeti.ControlProblem.eqOn_of_isAdmissiblePair`: two admissible pairs from `(t, x)` with the
-  same control have the same trajectory on `[t, T]`, assuming only the Lipschitz bound.
+  same control have the same trajectory on `[t, T]`, assuming only the Lipschitz bound;
+  `TauCeti.ControlProblem.eqOn_of_isAdmissiblePair_of_eqOn`: more generally, two trajectories
+  from `(t, x)` agree on `[t, τ]` when their controls agree on `(t, τ]`.
 * `TauCeti.ControlProblem.IsAdmissiblePair.norm_sub_le_exp_mul`: the Grönwall estimate
   `‖y s - y' s‖ ≤ e^(K (s - t)) ‖x - x'‖` for two admissible pairs with the same control.
 * `TauCeti.ControlProblem.IsAdmissiblePair.norm_sub_le_mul`: if `‖f‖ ≤ M` on `ℝⁿ × U`, then
@@ -60,7 +63,7 @@ open scoped NNReal
 namespace TauCeti.ControlProblem
 
 variable {n m : ℕ} {P : ControlProblem n m} {t : ℝ} {x x' : EuclideanSpace ℝ (Fin n)}
-  {α : ℝ → EuclideanSpace ℝ (Fin m)} {y y' : ℝ → EuclideanSpace ℝ (Fin n)} {K : ℝ≥0}
+  {α β : ℝ → EuclideanSpace ℝ (Fin m)} {y y' : ℝ → EuclideanSpace ℝ (Fin n)} {K : ℝ≥0}
 
 /-- Carathéodory existence for controlled equations: if `U` is compact, `f` and `L` are continuous
 on `ℝⁿ × U` and `f(·, u)` is `K`-Lipschitz for every `u ∈ U`, then every measurable control with
@@ -130,11 +133,32 @@ theorem ae_hasDerivAt (h : P.IsAdmissiblePair t x α y) :
 
 end IsAdmissiblePair
 
+/-- If `f(·, u)` is `K`-Lipschitz for every `u ∈ U`, two admissible pairs from `(t, x)` whose
+controls agree on `(t, τ]`, with `τ ≤ T`, have trajectories that agree on `[t, τ]`. -/
+theorem eqOn_of_isAdmissiblePair_of_eqOn (hK : ∀ u ∈ P.U, LipschitzWith K (fun x ↦ P.f x u))
+    (h : P.IsAdmissiblePair t x α y) (h' : P.IsAdmissiblePair t x β y') {τ : ℝ} (hτ : τ ≤ P.T)
+    (hαβ : EqOn α β (Ioc t τ)) : EqOn y y' (Icc t τ) := fun s hs ↦ by
+  have hsub : Icc t τ ⊆ Icc t P.T := Icc_subset_Icc_right hτ
+  have ht : t ∈ Icc t P.T := ⟨le_rfl, hs.1.trans (hs.2.trans hτ)⟩
+  have hy := h.apply_initial ht.2
+  have hy' := h'.apply_initial ht.2
+  -- Grönwall's inequality for `y - y'`, whose velocity is at most `K ‖y - y'‖` on `(t, τ]`.
+  have key := norm_le_add_mul_mul_exp_of_eq_add_integral (e := fun r ↦ y r - y' r)
+    (g := fun r ↦ P.f (y r) (α r) - P.f (y' r) (β r)) le_rfl K.coe_nonneg
+    ((h.continuousOn.sub h'.continuousOn).mono hsub) (fun r hr ↦ by
+      rw [h.eq_integral r (hsub hr), h'.eq_integral r (hsub hr), hy, hy', sub_self, zero_add,
+        intervalIntegral.integral_sub (h.intervalIntegrable_f ht (hsub hr))
+          (h'.intervalIntegrable_f ht (hsub hr)), add_sub_add_left_eq_sub])
+    (fun r hr ↦ by
+      rw [zero_add, ← hαβ hr]
+      exact (hK _ (h.mem r)).norm_sub_le _ _) hs
+  simpa [hy, hy', sub_eq_zero] using key
+
 /-- Uniqueness of trajectories: if `f(·, u)` is `K`-Lipschitz for every `u ∈ U`, two admissible
 pairs with the same control and the same initial data have trajectories that agree on `[t, T]`. -/
 theorem eqOn_of_isAdmissiblePair (hK : ∀ u ∈ P.U, LipschitzWith K (fun x ↦ P.f x u))
     (h : P.IsAdmissiblePair t x α y) (h' : P.IsAdmissiblePair t x α y') :
-    EqOn y y' (Icc t P.T) := fun s hs ↦ by
-  simpa [sub_eq_zero] using h.norm_sub_le_exp_mul hK h' hs
+    EqOn y y' (Icc t P.T) :=
+  eqOn_of_isAdmissiblePair_of_eqOn hK h h' le_rfl (eqOn_refl _ _)
 
 end TauCeti.ControlProblem

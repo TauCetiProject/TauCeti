@@ -99,7 +99,11 @@ estimate behind the differentiability of superposition operators. It is the one-
 same estimate for a family of maps `G i` whose derivatives are uniformly equicontinuous, with one
 radius serving every member
 (`UniformEquicontinuousOn.exists_pos_norm_image_sub_sub_le_of_hasFDerivAt`); such families arise as
-the maps `x ↦ V t x` of a time-dependent vector field `V`.
+the maps `x ↦ V t x` of a time-dependent vector field `V`. A family `G · u` indexed by a compact set
+of parameters, whose derivative is jointly continuous on `O × U` for an open `O`, satisfies the
+estimate at every base point of a compact subset of `O`
+(`IsCompact.exists_pos_norm_image_sub_sub_le_of_hasFDerivAt`); such families arise as the dynamics
+`x ↦ f(x, u)` of a control system with control values `u` in a compact set.
 
 ## Comparing maps with nearby derivatives
 
@@ -365,6 +369,44 @@ theorem exists_pos_norm_image_sub_sub_le_of_hasFDerivAt {𝕜 X Y : Type*}
   exact ⟨η, hη, h ()⟩
 
 end UniformContinuousOn
+
+namespace IsCompact
+
+open Metric
+
+/-- **A first-order remainder estimate uniform over compact sets of points and parameters.** Let
+`G · u` have derivative `G' x u` at every point `x` of an open set `O`, for every parameter `u` of a
+compact set `U`, with `(x, u) ↦ G' x u` continuous on `O × U`. Then for every compact `S ⊆ O` and
+every `c > 0` there is `δ > 0` such that `‖G x' u - G x u - G' x u (x' - x)‖ ≤ c ‖x' - x‖`
+whenever `x ∈ S`, `u ∈ U` and `‖x' - x‖ < δ`. -/
+theorem exists_pos_norm_image_sub_sub_le_of_hasFDerivAt {X Y Z : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] [ProperSpace X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    [PseudoMetricSpace Z] {G : X → Z → Y} {G' : X → Z → X →L[ℝ] Y} {S O : Set X} {U : Set Z}
+    (hS : IsCompact S) (hU : IsCompact U) (hO : IsOpen O) (hSO : S ⊆ O)
+    (hG : ∀ u ∈ U, ∀ x ∈ O, HasFDerivAt (G · u) (G' x u) x)
+    (hG' : ContinuousOn (Function.uncurry G') (O ×ˢ U)) {c : ℝ} (hc : 0 < c) :
+    ∃ δ > 0, ∀ x ∈ S, ∀ u ∈ U, ∀ x', ‖x' - x‖ < δ →
+      ‖G x' u - G x u - G' x u (x' - x)‖ ≤ c * ‖x' - x‖ := by
+  obtain ⟨r, hr, hrO⟩ := hS.exists_cthickening_subset_open hO hSO
+  -- The derivatives `G' · u`, `u ∈ U`, are uniformly equicontinuous on the compact
+  -- `cthickening r S`, since `G'` is uniformly continuous on `cthickening r S × U`.
+  have huc : UniformContinuousOn (Function.uncurry G') (cthickening r S ×ˢ U) :=
+    (hS.cthickening.prod hU).uniformContinuousOn_of_continuous
+      (hG'.mono (prod_mono hrO subset_rfl))
+  have hequi : UniformEquicontinuousOn (fun u : U ↦ (G' · u)) (cthickening r S) := by
+    refine Metric.uniformEquicontinuousOn_iff.2 fun ε hε ↦ ?_
+    obtain ⟨η, hη, h⟩ := Metric.uniformContinuousOn_iff.1 huc ε hε
+    exact ⟨η, hη, fun x hx x' hx' hxx' u ↦
+      h (x, u) ⟨hx, u.property⟩ (x', u) ⟨hx', u.property⟩ (by simpa [Prod.dist_eq] using hxx')⟩
+  obtain ⟨η, hη, hrem⟩ := UniformEquicontinuousOn.exists_pos_norm_image_sub_sub_le_of_hasFDerivAt
+    (G := fun (u : U) x ↦ G x u) hequi (fun u x hx ↦ hG u u.property x (hrO hx)) hc
+  refine ⟨min η r, lt_min hη hr, fun x hx u hu x' hx' ↦ ?_⟩
+  have hball : ball x (min η r) ⊆ cthickening r S := fun z hz ↦
+    mem_cthickening_of_dist_le z x r S hx ((mem_ball.1 hz).le.trans (min_le_right _ _))
+  exact hrem ⟨u, hu⟩ x (min η r) (min_le_left _ _) hball x' (mem_ball_iff_norm.2 hx') x
+    (mem_ball_self (lt_min hη hr))
+
+end IsCompact
 
 namespace TauCeti
 
