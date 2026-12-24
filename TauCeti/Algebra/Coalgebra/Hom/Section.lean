@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Coalgebra.CoassocSimps
 public import Mathlib.RingTheory.Coalgebra.Hom
 
 /-!
@@ -37,9 +38,9 @@ theorem comp_eq_id_of_rTensor_comp_comul_comp_eq {f : C →ₗc[R] D} {j : D →
   -- Apply the counit to the second factor of both sides of `hl`.
   have h₁ (c : C) : Coalgebra.counit.lTensor D
       ((f : C →ₗ[R] D).rTensor C (Coalgebra.comul (R := R) c)) = f c ⊗ₜ[R] (1 : R) := by
-    rw [← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor,
-      LinearMap.comp_apply, Coalgebra.lTensor_counit_comul]
-    simp
+    rw [← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor]
+    simpa using LinearMap.congr_fun
+      (CoassocSimps.map_counit_comp_comul_right (f : C →ₗ[R] D)) c
   have h₂ (d : D) : Coalgebra.counit.lTensor D (j.lTensor D (Coalgebra.comul (R := R) d)) =
       d ⊗ₜ[R] (1 : R) := by
     rw [← LinearMap.lTensor_comp_apply, hc, Coalgebra.lTensor_counit_comul]
