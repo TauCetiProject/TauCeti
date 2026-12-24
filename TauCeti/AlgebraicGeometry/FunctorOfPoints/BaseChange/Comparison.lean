@@ -164,15 +164,12 @@ variable {R : CommRingCat.{u}} (Y : CommRingCat.{u} ⥤ Type (max w u))
   (s : Y ⟶ uliftCoyoneda.{w}.obj (op R)) (S : Under R)
 
 /-- The points of a functor `Y` over `R` with values in `S`-algebras: the points `y` with values in
-an `S`-algebra `B` whose structure map `R ⟶ B` is the composite `R ⟶ S ⟶ B`. -/
-def algPointsOver : Subfunctor (forget₂ (CommAlgCat.{u} S.right) CommRingCat.{u} ⋙ Y) where
-  obj B := {y | (s.app _ y).down = S.hom ≫ CommRingCat.ofHom (algebraMap S.right B)}
-  map {B B'} f y hy := by
-    -- membership in the preimage of a set-builder set, at the composite `forget₂ ⋙ Y`
-    change (s.app _ (Y.map ((forget₂ (CommAlgCat.{u} S.right) CommRingCat.{u}).map f) y)).down =
-      S.hom ≫ CommRingCat.ofHom (algebraMap S.right B')
-    rw [uliftCoyoneda_naturality_down, show (s.app _ y).down = _ from hy, Category.assoc]
-    exact congrArg (S.hom ≫ ·) (CommRingCat.hom_ext (RingHom.ext fun a ↦ f.hom.commutes a))
+an `S`-algebra `B` whose structure map `R ⟶ B` is the composite `R ⟶ S ⟶ B`. They are the points
+of `algPoints` of `Y` over `R` at `B` with its scalars restricted to `R` (as functors on rings,
+restricting scalars along `R ⟶ S` and forgetting agree with forgetting). -/
+noncomputable def algPointsOver :
+    Subfunctor (forget₂ (CommAlgCat.{u} S.right) CommRingCat.{u} ⋙ Y) :=
+  (Y.algPoints s).whiskerLeft (CommAlgCat.restrictScalars S.hom.hom)
 
 /-- A point of `Y` lies in `algPointsOver` exactly when its structure map factors as
 `R ⟶ S ⟶ B`. -/
@@ -181,7 +178,9 @@ lemma mem_algPointsOver_obj_iff {B : CommAlgCat.{u} S.right}
     (y : Y.obj ((forget₂ (CommAlgCat.{u} S.right) CommRingCat).obj B)) :
     y ∈ (Y.algPointsOver s S).obj B ↔
       (s.app _ y).down = S.hom ≫ CommRingCat.ofHom (algebraMap S.right B) :=
-  Iff.rfl
+  (Subfunctor.mem_whiskerLeft_obj_iff _ _ _).trans <| (Y.mem_algPoints_obj_iff s _).trans <|
+    Iff.of_eq <| congrArg _ <| CommRingCat.hom_ext <| RingHom.ext fun r ↦
+      CommAlgCat.algebraMap_restrictScalarsObj S.hom.hom B r
 
 /-- The projection `Y_S ⟶ Y` sends a point of `Y_S` whose structure map is the algebra map to a
 point of `Y` over `R` with values in an `S`-algebra. -/
@@ -225,7 +224,8 @@ instance : IsIso (Y.baseChangeAlgPointsHom s S) := by
       exact ((mem_algPoints_obj_iff _ _ _).1 z.property).trans
         ((mem_algPoints_obj_iff _ _ _).1 z'.property).symm
     · obtain ⟨z, hz, hz'⟩ := Types.exists_of_isPullback hpb y.val
-        (ULift.up (CommRingCat.ofHom (algebraMap S.right B))) (ULift.ext y.property)
+        (ULift.up (CommRingCat.ofHom (algebraMap S.right B)))
+        (ULift.ext ((Y.mem_algPointsOver_obj_iff s S _).1 y.property))
       exact ⟨⟨z, (mem_algPoints_obj_iff _ _ _).2 (congrArg ULift.down hz')⟩, Subtype.ext hz⟩
   exact NatIso.isIso_of_isIso_app _
 
