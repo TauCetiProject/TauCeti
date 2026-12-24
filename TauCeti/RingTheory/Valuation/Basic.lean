@@ -35,9 +35,14 @@ additive subgroup have the same class modulo it exactly when their difference li
 * `Valuation.map_natCast_eq_one_of_coprime`: if `v n < 1`, every natural number coprime to `n` has
   value `1`; hence `v n ≤ v ℓ` for every prime `ℓ`
   (`Valuation.map_natCast_le_map_natCast_of_prime`).
+* `Valuation.charZero_of_map_natCast_lt_one`: a ring without zero divisors in which some nonzero
+  natural cast has value less than `1` has characteristic zero.
 * `Valuation.map_natCast_eq_pow_factorization`: if `p` is prime with `v p < 1`, a nonzero natural
   number `n` has value `v p ^ k`, where `p ^ k` is the exact power of `p` dividing `n`.
 * `Valuation.map_sub_of_distinct_val`: when `v x ≠ v y`, `v (x - y) = max (v x) (v y)`.
+* `Valuation.map_eq_of_sub_lt_max`, `Valuation.map_le_iff_of_sub_lt_max`: if
+  `v (x - y) < max (v y) γ`, then `x` and `y` have the same value as soon as one of the values is at
+  least `γ`, and they satisfy the same bounds `v _ ≤ d` for `γ ≤ d`.
 * `Valuation.coe_leAddSubgroup`: the subgroup `v.leAddSubgroup γ` is the set `{x | v x ≤ γ}`.
 * `Valuation.quotientMk_eq_iff_map_sub_le`, `Valuation.quotientMk_eq_zero_iff_map_le`: classes
   modulo `v.leAddSubgroup γ` in an additive subgroup `S` agree exactly when `v (a - b) ≤ γ`.
@@ -108,6 +113,21 @@ theorem map_natCast_eq_one_of_coprime {m n : ℕ} (h : m.Coprime n) (hn : v (n :
   rw [← hbez, map_one] at hlt
   exact hlt.false
 
+/-- A ring without zero divisors in which the cast of some natural number `n` is nonzero and has
+value less than `1` has characteristic zero: in characteristic `q > 0`, `n` would be coprime to `q`,
+whose cast has value `0`, so `n` would have value `1`. -/
+theorem charZero_of_map_natCast_lt_one [NoZeroDivisors R] {n : ℕ} (hn : v (n : R) < 1)
+    (h0 : (n : R) ≠ 0) : CharZero R := by
+  have : Nontrivial R := nontrivial_of_ne _ _ h0
+  obtain ⟨q, _⟩ := CharP.exists R
+  rcases CharP.char_is_prime_or_zero R q with hq | rfl
+  · have hnq : n.Coprime q :=
+      (hq.coprime_iff_not_dvd.mpr ((CharP.cast_eq_zero_iff R q n).not.mp h0)).symm
+    refine absurd (v.map_natCast_eq_one_of_coprime hnq ?_) hn.ne
+    rw [CharP.cast_eq_zero, map_zero]
+    exact zero_le.trans_lt hn
+  · exact CharP.charP_to_charZero R
+
 /-- If `p` is prime with `v p < 1`, a nonzero natural number `n` has value `v p ^ k`, where `p ^ k`
 is the exact power of `p` dividing `n`: the cofactor is coprime to `p`, so it has value `1`. -/
 theorem map_natCast_eq_pow_factorization {p n : ℕ} (hp : p.Prime) (hv : v (p : R) < 1)
@@ -131,6 +151,25 @@ theorem map_natCast_le_map_natCast_of_prime {ℓ n : ℕ} (hℓ : ℓ.Prime) (hn
 /-- When `x` and `y` have distinct valuations, `v (x - y) = max (v x) (v y)`. -/
 theorem map_sub_of_distinct_val {x y : R} (h : v x ≠ v y) : v (x - y) = max (v x) (v y) := by
   rw [sub_eq_add_neg, v.map_add_of_distinct_val (by simpa [v.map_neg] using h), v.map_neg]
+
+/-- If `v (x - y) < max (v y) γ` and one of the values `v x`, `v y` is at least `γ`, then
+`v x = v y`. -/
+theorem map_eq_of_sub_lt_max {x y : R} {γ : Γ₀} (h : v (x - y) < max (v y) γ)
+    (hγ : γ ≤ v x ∨ γ ≤ v y) : v x = v y := by
+  refine v.map_eq_of_sub_lt (lt_of_not_ge fun hle ↦ ?_)
+  have hsub : v (x - y) < γ := (lt_max_iff.mp h).resolve_left hle.not_gt
+  have hy : v y < γ := hle.trans_lt hsub
+  have hx : v x < γ := by simpa using v.map_add_lt hsub hy
+  exact hγ.elim hx.not_ge hy.not_ge
+
+/-- If `v (x - y) < max (v y) γ`, then `x` and `y` satisfy the same bounds `v _ ≤ d` for every
+`d ≥ γ`. -/
+theorem map_le_iff_of_sub_lt_max {x y : R} {γ d : Γ₀} (h : v (x - y) < max (v y) γ)
+    (hd : γ ≤ d) : v x ≤ d ↔ v y ≤ d := by
+  by_cases hγ : γ ≤ v x ∨ γ ≤ v y
+  · rw [v.map_eq_of_sub_lt_max h hγ]
+  · rw [not_or, not_le, not_le] at hγ
+    exact iff_of_true (hγ.1.le.trans hd) (hγ.2.le.trans hd)
 
 /-- The additive subgroup `v.leAddSubgroup γ` is the closed ball `{x | v x ≤ γ}`. -/
 @[simp]

@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
-public import TauCeti.CategoryTheory.EffectiveEpi.Descent
+public import TauCeti.CategoryTheory.EffectiveEpi.Descent.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum
 public import TauCeti.RingTheory.Flat.EffectiveDescent
 

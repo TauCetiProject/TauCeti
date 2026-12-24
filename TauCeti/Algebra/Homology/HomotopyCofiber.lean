@@ -37,7 +37,9 @@ differential. This is how the unblocked complex of a stabilized grid diagram is 
 mapping cone.
 
 The mapping cone of an identity is contractible (`homotopyCofiber.homotopyToZeroOfId`), the
-analogue for `homotopyCofiber` of Mathlib's `CochainComplex.mappingCone.homotopyToZeroOfId`.
+analogue for `homotopyCofiber` of Mathlib's `CochainComplex.mappingCone.homotopyToZeroOfId`. The
+mapping cone of a morphism `φ : F ⟶ G` whose source `F` is contractible is homotopy equivalent to
+`G` (`homotopyCofiber.homotopyEquivOfContraction`).
 
 Finally, a morphism of arrows `α` from `φ : F ⟶ G` to `φ' : F' ⟶ G'` induces a map of mapping
 cones `homotopyCofiber.mapArrowHom φ φ' _ α`. If both components of `α` are
@@ -63,6 +65,10 @@ is the contractible mapping cone of `𝟙 X₁`.
 * `HomologicalComplex.homotopyCofiber.homotopyToZeroOfId`: a contraction of the mapping cone of
   an identity.
 * `HomologicalComplex.homotopyCofiber.acyclic_id`: the mapping cone of an identity is acyclic.
+* `HomologicalComplex.homotopyCofiber.descOfContraction`,
+  `HomologicalComplex.homotopyCofiber.homotopyEquivOfContraction`: the retraction onto `G` of the
+  mapping cone of `φ : F ⟶ G` given by a contraction of `F`, and the homotopy equivalence it
+  belongs to.
 * `HomologicalComplex.homotopyCofiber.coneShortComplex`: the degreewise split short complex
   `G ⟶ homotopyCofiber φ ⟶ homotopyCofiber (F ⟶ 0)` of a mapping cone.
 
@@ -320,6 +326,85 @@ noncomputable def homotopyToZeroOfId (hc : ∀ j, ∃ i, c.Rel i j) :
 lemma acyclic_id [∀ i, (homotopyCofiber (𝟙 K)).HasHomology i]
     (hc : ∀ j, ∃ i, c.Rel i j) : (homotopyCofiber (𝟙 K)).Acyclic :=
   (homotopyToZeroOfId K hc).acyclic
+
+end HomologicalComplex.homotopyCofiber
+
+/-! ### The mapping cone of a morphism from a contractible complex -/
+
+namespace HomologicalComplex.homotopyCofiber
+
+variable {C ι : Type*} [Category* C] [Preadditive C] {c : ComplexShape ι} [DecidableRel c.Rel]
+  {F G : HomologicalComplex C c} (φ : F ⟶ G) [HasHomotopyCofiber φ] (s : Homotopy (𝟙 F) 0)
+
+/-- For a morphism `φ : F ⟶ G` whose source has a contraction `s`, the retraction
+`(x, y) ↦ y + φ (s x)` of the mapping cone of `φ` onto `G`. -/
+noncomputable def descOfContraction : homotopyCofiber φ ⟶ G :=
+  desc φ (𝟙 G) (((Homotopy.ofEq (by simp)).trans (s.compRight φ)).trans
+    (Homotopy.ofEq Limits.zero_comp))
+
+/-- On the summand `F` of the mapping cone, `descOfContraction` is the contraction of `F` followed
+by `φ`. -/
+@[reassoc (attr := simp)]
+lemma inlX_descOfContraction_f (i j : ι) (hij : c.Rel j i) :
+    inlX φ i j hij ≫ (descOfContraction φ s).f j = s.hom i j ≫ φ.f j := by
+  simp [descOfContraction]
+
+/-- On the summand `G` of the mapping cone, `descOfContraction` is the identity. -/
+@[reassoc (attr := simp)]
+lemma inrX_descOfContraction_f (i : ι) :
+    inrX φ i ≫ (descOfContraction φ s).f i = 𝟙 _ := by
+  simp [descOfContraction]
+
+/-- `descOfContraction` is a retraction of the inclusion of `G` into the mapping cone. -/
+@[reassoc (attr := simp)]
+lemma inr_descOfContraction : inr φ ≫ descOfContraction φ s = 𝟙 G := by
+  simp [descOfContraction]
+
+/-- **The mapping cone of a morphism from a contractible complex.** If `F` has a contraction `s`,
+the mapping cone of `φ : F ⟶ G` is homotopy equivalent to `G`, through `descOfContraction` and the
+inclusion `inr` of `G`. As in Mathlib's `homotopyCofiber.inrCompHomotopy`, every index of the
+complex shape has to be the target of some relation. -/
+noncomputable def homotopyEquivOfContraction (hc : ∀ j, ∃ i, c.Rel i j) :
+    HomotopyEquiv (homotopyCofiber φ) G where
+  hom := descOfContraction φ s
+  inv := inr φ
+  homotopyInvHomId := Homotopy.ofEq (inr_descOfContraction φ s)
+  -- The homotopy is the contraction `s` on the summand `F` of the cone, and zero on `G`.
+  homotopyHomInvId.hom i j := if hij : c.Rel j i then
+    if hi : c.Rel i (c.next i) then fstX φ i _ hi ≫ s.hom _ i ≫ inlX φ i j hij else 0 else 0
+  homotopyHomInvId.zero _ _ hij := dite_eq_right hij
+  homotopyHomInvId.comm j := by
+    obtain ⟨i, hij⟩ := hc j
+    obtain rfl := c.next_eq' hij
+    rw [prevD_eq _ hij, dite_eq_left hij]
+    by_cases hj : c.Rel (c.next i) (c.next (c.next i))
+    · have hs := s.comm (c.next (c.next i))
+      rw [prevD_eq _ hj, id_f, zero_f, add_zero] at hs
+      rw [dNext_eq _ hj, dite_eq_left hj, dite_eq_left hj]
+      apply ext_from_X φ _ _ hj
+      · have hs' := congr($hs ≫ inlX φ _ _ hj)
+        by_cases hk : c.Rel (c.next (c.next i)) (c.next (c.next (c.next i)))
+        · rw [dNext_eq _ hk] at hs'
+          simp only [id_comp, Preadditive.add_comp, assoc] at hs'
+          simp [hk, inlX_d_assoc φ _ _ _ hj hk, inlX_d φ _ _ _ hij hj]
+          grind
+        · rw [dNext_eq_zero _ _ hk, zero_add, id_comp, assoc] at hs'
+          simp [hk, inlX_d φ _ _ _ hij hj]
+          grind
+      · split_ifs <;> simp
+    · rw [dNext_eq_zero _ _ hj, zero_add, dite_eq_right hj]
+      apply ext_from_X' φ _ hj
+      simp
+
+@[simp]
+lemma homotopyEquivOfContraction_hom (hc : ∀ j, ∃ i, c.Rel i j) :
+    (homotopyEquivOfContraction φ s hc).hom = descOfContraction φ s :=
+  (rfl)
+
+@[simp]
+lemma homotopyEquivOfContraction_inv (hc : ∀ j, ∃ i, c.Rel i j) :
+    (homotopyEquivOfContraction φ s hc).inv = inr φ :=
+  (rfl)
 
 end HomologicalComplex.homotopyCofiber
 

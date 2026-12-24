@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.Probability.ConditionalProbability
-public import TauCeti.Probability.Distributions.Poisson.Stein
+public import TauCeti.Probability.Distributions.Poisson.Stein.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Distributions.Poisson.Basic

@@ -29,9 +29,9 @@ Restricted to a point `x` of `G_T`, `φ_L(a)` is the pairing `⟨a, x⟩` of `L`
 at two points `x`, `y` is `⟨a, x y⟩ ⟨a, x⟩⁻¹ ⟨a, y⟩⁻¹`. A trivial cube class makes the pairing
 multiplicative in its second argument (`LineBundleClass.pairing_mul_right_of_cubeClass_eq_one`).
 
-On an abelian scheme the cube class of every line bundle is trivial by the theorem of the cube,
-which is not proved here; the results below are stated for an arbitrary monoid scheme under this
-hypothesis, as for `TauCeti.GroupScheme.mumfordPicardHom`.
+On an abelian scheme the cube class of every line bundle is trivial by the theorem of the cube
+(`LineBundleClass.cubeClass_eq_one` over a field); the results below are stated for an arbitrary
+monoid scheme under this hypothesis, as for `TauCeti.GroupScheme.mumfordPicardHom`.
 
 ## Main results
 

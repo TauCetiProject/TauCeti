@@ -126,7 +126,7 @@ there is a stopping time `ρ` for the right-continuation of the filtration with 
 property. Whenever some `t ≥ σ` satisfies `c < dist (X t) (X σ)`, `ρ` is a finite time in `[σ, t]`,
 and the distance between `X ρ` and `X σ` is at least `c`. Nothing is claimed about `ρ` on the paths
 without such a time `t`. -/
-theorem StronglyAdapted.exists_isStoppingTime_rightCont_le_dist [DenselyOrdered ι]
+theorem StronglyAdapted.exists_isStoppingTime_rightCont_le_dist
     (hX : StronglyAdapted ℱ X) (hc : ∀ ω, IsRightContinuous (X · ω)) {σ : Ω → WithTop ι}
     (hσ : IsStoppingTime ℱ σ) (c : ℝ) :
     ∃ ρ : Ω → WithTop ι, IsStoppingTime ℱ.rightCont ρ ∧

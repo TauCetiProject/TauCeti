@@ -427,7 +427,7 @@ theorem productSeminorm_map_le {V' W' : Type*}
 /-- On `A ⊗̂_A M` with `‖1‖ = 1` and complete ultrametric normed `M` with contractive `A`-action,
 `CompletedTensor.productSeminorm` is the norm of the image under `CompletedTensor.lid A M`. -/
 @[simp]
-theorem productSeminorm_eq_norm_lid [NormOneClass A] [IsBoundedSMul A A]
+theorem productSeminorm_eq_norm_lid [NormOneClass A]
     {M : Type*} [NormedAddCommGroup M] [IsUltrametricDist M] [CompleteSpace M]
     [Module A M] [IsBoundedSMul A M] (z : CompletedTensor A A M) :
     productSeminorm A A M z = ‖lid A M z‖ :=
