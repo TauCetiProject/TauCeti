@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Meromorphic.Ramification
+public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Dual
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.RestrictScalars
@@ -133,6 +134,38 @@ theorem pureNormalFormCarrierEquiv_symm_frobenius (q : 𝕜ˣ) (r : ℕ+) (p : �
       (pureNormalFormCarrierEquiv_frobenius q r p hp a c (e.symm y)).symm
 
 section CompleteBase
+section
+
+open scoped ModuleCat.Algebra
+variable (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q) (a : ℤ) (c : 𝕜ˣ)
+
+/-- Identify the underlying vector space with scalar germs in the ramified coordinate. -/
+def pureNormalFormGermEquiv : (pureNormalForm q r p hp a c).carrier ≃ₗ[𝕜] K where
+  toAddEquiv := (pureNormalFormCarrierEquiv q r p hp a c).toAddEquiv.trans
+    (Ramified.ringEquivGerm 𝕜 r).toAddEquiv
+  map_smul' t x := by
+    -- The structure field uses the underlying function of the composed additive equivalence.
+    change Ramified.ringEquivGerm 𝕜 r (pureNormalFormCarrierEquiv q r p hp a c (t • x)) =
+      t • Ramified.ringEquivGerm 𝕜 r (pureNormalFormCarrierEquiv q r p hp a c x)
+    rw [← IsScalarTower.algebraMap_smul K t x, map_smul,
+      Algebra.smul_def, Algebra.smul_def]
+    simp
+
+@[simp]
+theorem pureNormalFormGermEquiv_apply (x : (pureNormalForm q r p hp a c).carrier) :
+    pureNormalFormGermEquiv q r p hp a c x =
+      Ramified.ringEquivGerm 𝕜 r (pureNormalFormCarrierEquiv q r p hp a c x) := by rfl
+
+@[simp]
+theorem pureNormalFormGermEquiv_symm_apply (y : K) :
+    (pureNormalFormGermEquiv q r p hp a c).symm y =
+      (pureNormalFormCarrierEquiv q r p hp a c).symm (.ofGerm y) := by
+  apply (pureNormalFormGermEquiv q r p hp a c).injective
+  rw [LinearEquiv.apply_symm_apply, pureNormalFormGermEquiv_apply,
+    LinearEquiv.apply_symm_apply, Ramified.ringEquivGerm_ofGerm]
+
+end
+
 variable [CompleteSpace 𝕜]
 
 /-- The standard `K`-basis `1, u, ..., u^(r-1)` of `pureNormalForm q r p hp a c`. -/
