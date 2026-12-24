@@ -33,13 +33,11 @@ existing compact genus-zero classification
   boundary on finite-dimensional complex normed spaces (in particular on `ℂ`) is a
   `C^ω`-diffeomorphism.
 
-## Roadmap context
+## Relation to bordered-disc exhaustion
 
-This is the compact input to the bordered-disc exhaustion/uniformization target of
-`ConformalMappingPartII` §1.1. The bordered-disc embedding for a compact bordered surface uses
-its Schottky double, which is a compact Riemann surface; the theorem below identifies that double
-with the Riemann sphere in the simply connected case, giving the plane domain from which the
-noncompact uniformization step of §1.1 proceeds.
+The bordered-disc embedding for a compact bordered surface uses its Schottky double, which is a
+compact Riemann surface; the theorem below identifies that double with the Riemann sphere in the
+simply connected case, giving the plane domain used in the noncompact uniformization step.
 
 ## Main results
 

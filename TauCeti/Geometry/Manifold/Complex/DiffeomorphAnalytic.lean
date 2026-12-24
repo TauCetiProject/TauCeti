@@ -48,11 +48,10 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
     [TopologicalSpace Y] [ChartedSpace H' Y] [IsManifold J 1 Y]
 
 omit [J.Boundaryless] [FiniteDimensional ℂ F] in
-/-- **A holomorphic diffeomorphism of complex manifolds is analytic.** A C^n diffeomorphism
-with 
- ≠ 0 between complex manifolds modelled without boundary on complex normed spaces with
-complete target (in particular finite-dimensional complex normed spaces, or ℂ) is holomorphic,
-hence C^ω in the forward direction. -/
+/-- **A holomorphic diffeomorphism of complex manifolds is analytic.** For `n ≠ 0`, a `C^n`
+diffeomorphism from a complex manifold modelled on a finite-dimensional boundaryless complex
+normed space to a complex manifold with complete target model is holomorphic, hence `C^ω` in the
+forward direction. -/
 theorem _root_.Diffeomorph.contMDiff_omega [CompleteSpace F] {n : ℕ∞ω}
     (φ : X ≃ₘ^n⟮I, J⟯ Y) (hn : n ≠ 0) :
     ContMDiff I J ω (φ : X → Y) :=
