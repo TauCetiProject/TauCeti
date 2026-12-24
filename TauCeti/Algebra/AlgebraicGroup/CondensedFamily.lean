@@ -38,8 +38,9 @@ the condensed group of points of `G` in the relatively discrete condensed algebr
   generates the coordinate ring.
 * `IsLocallyConstant.isCondensedFamily_apply`: a locally constant choice among condensed families is
   condensed.
-* `TauCeti.isCondensedFamily_iff_isLocallyConstant_of_isOpen_torsionOf`: if each element of `A` has
-  an open annihilator in `R`, the condensed families are the locally constant ones.
+* `TauCeti.isCondensedFamily_iff_isLocallyConstant_of_isOpen_torsionOf`: if the coordinate ring is
+  of finite type and each element of `A` has an open annihilator in `R`, the condensed families on a
+  weakly locally compact space are the locally constant ones.
 * `TauCeti.IsCondensedFamily.pointsAction`: condensed families are stable under a locally constant
   family of automorphisms of the group.
 
@@ -151,27 +152,22 @@ theorem coe_fgContinuousPointsEquiv_apply [IsTopologicalRing R] (S : Type*) [Top
 
 end Algebra
 
-section Group
-
-variable [HopfAlgebra R H]
-
 namespace IsCondensedFamily
 
-variable {x y : X → WithConv (H →ₐ[R] A)}
+section Bialgebra
+
+variable [Bialgebra R H] {x y : X → WithConv (H →ₐ[R] A)}
 
 /-- A homomorphism of the algebras of values preserves condensed families. -/
 theorem mapValue (hx : IsCondensedFamily x) (φ : A →ₐ[R] B) :
     IsCondensedFamily fun t ↦ AlgHom.mapValue φ (x t) :=
   fun h ↦ by simpa using (hx h).map φ.toLinearMap
 
-/-- A homomorphism of affine groups preserves condensed families. -/
-theorem mapDomain {K : Type*} [CommRing K] [HopfAlgebra R K] (hx : IsCondensedFamily x)
+/-- A homomorphism of affine monoids, for instance of affine groups, preserves condensed
+families. -/
+theorem mapDomain {K : Type*} [CommRing K] [Bialgebra R K] (hx : IsCondensedFamily x)
     (φ : K →ₐc[R] H) : IsCondensedFamily fun t ↦ BialgHom.mapDomain φ (x t) :=
   fun k ↦ by simpa using hx (φ k)
-
-/-- The pointwise inverse of a condensed family is condensed. -/
-theorem inv (hx : IsCondensedFamily x) : IsCondensedFamily fun t ↦ (x t)⁻¹ :=
-  fun h ↦ by simpa using hx (HopfAlgebra.antipode R h)
 
 /-- The pointwise product of two condensed families is condensed. -/
 theorem mul [IsTopologicalRing R] (hx : IsCondensedFamily x) (hy : IsCondensedFamily y) :
@@ -182,9 +178,18 @@ theorem mul [IsTopologicalRing R] (hx : IsCondensedFamily x) (hy : IsCondensedFa
     simp
   simpa only [h'] using .sum fun i _ ↦ (hx _).mul (hy _)
 
+end Bialgebra
+
+/-- The pointwise inverse of a condensed family is condensed. -/
+theorem inv [HopfAlgebra R H] {x : X → WithConv (H →ₐ[R] A)} (hx : IsCondensedFamily x) :
+    IsCondensedFamily fun t ↦ (x t)⁻¹ :=
+  fun h ↦ by simpa using hx (HopfAlgebra.antipode R h)
+
 end IsCondensedFamily
 
-variable [IsTopologicalRing R]
+section Group
+
+variable [HopfAlgebra R H] [IsTopologicalRing R]
 
 variable (R H A X) in
 /-- The group of condensed families of points of an affine group. -/

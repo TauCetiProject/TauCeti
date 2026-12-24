@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Condensed.TopComparison
 public import TauCeti.Algebra.AlgebraicGroup.CondensedFamily
 public import TauCeti.Condensed.AffinePoints
 public import TauCeti.Condensed.RelativelyDiscrete
+public import TauCeti.Condensed.TopComparison
 
 /-!
 # Condensed points with relatively discrete coefficients
@@ -30,6 +30,8 @@ describes them by families of points in the sense of `TauCeti.IsCondensedFamily`
 * `TauCeti.relativelyDiscretePoints.sectionsEquiv`: its sections.
 * `TauCeti.relativelyDiscretePoints.homEquiv`: the morphisms to it from the condensed set of a
   Hausdorff space.
+* `TauCeti.relativelyDiscretePoints.sectionFamily`: the values of such a morphism on sections, in
+  the group of condensed families, for `B` a commutative Hopf algebra.
 
 ## References
 
@@ -89,10 +91,10 @@ theorem sectionsEquiv_map (π : T ⟶ S)
       ((relativelyDiscretePoints R B A).obj.map π.op x)).val t =
       (sectionsEquiv R B A S x).val (π t) := by
   ext b
-  rw [ofConv_sectionsEquiv_apply,
-    ofConv_sectionsEquiv_apply, condensedPointsSectionsEquiv_map]
-  exact (congr(($(relativelyDiscreteSectionsEquiv_map π _)).val t)).trans
-    (fgContinuousComap_apply ..)
+  rw [ofConv_sectionsEquiv_apply, ofConv_sectionsEquiv_apply, condensedPointsSectionsEquiv_map,
+    AlgHom.comp_apply, relativelyDiscreteSectionsEquiv_map, fgContinuousComap_apply]
+  -- By the definition of the concrete category `CompHaus`, `π t` is `π.hom.hom t`.
+  rfl
 
 /-- A homomorphism `f : A →ₐ[R] A'` acts on sections by composition of points with `f`. -/
 theorem sectionsEquiv_map_app (f : A →ₐ[R] A')
@@ -101,8 +103,8 @@ theorem sectionsEquiv_map_app (f : A →ₐ[R] A')
       ((relativelyDiscrete R).map (CommAlgCat.ofHom f))).hom.app (op S) x)).val s =
       toConv (f.comp ((sectionsEquiv R B A S x).val s).ofConv) := by
   ext b
-  rw [ofConv_sectionsEquiv_apply, condensedPointsSectionsEquiv_obj_map]
-  refine (congr(($(relativelyDiscreteSectionsEquiv_map_app (CommAlgCat.ofHom f) _)).val s)).trans ?_
+  rw [ofConv_sectionsEquiv_apply, condensedPointsSectionsEquiv_obj_map, AlgHom.comp_apply,
+    relativelyDiscreteSectionsEquiv_map_app]
   simp [ofConv_sectionsEquiv_apply]
 
 end Sections
@@ -111,29 +113,13 @@ section Hom
 
 variable {X : Type u} [TopologicalSpace X]
 
-/-- The section of the condensed set of `X` over `S` that is given by a continuous map `S → X`. -/
--- By the definition of `TopCat.toCondensedSet`, the sections over `S` are the continuous maps.
-def toCondensedSetSection {S : CompHaus.{u}} (g : C(S, X)) :
-    (TopCat.of (ULift.{u + 1} X)).toCondensedSet.obj.obj (op S) :=
-  (⟨ULift.up, continuous_uliftUp⟩ : C(X, ULift.{u + 1} X)).comp g
-
-theorem toCondensedSetSection_surjective {S : CompHaus.{u}} :
-    Function.Surjective (toCondensedSetSection (X := X) (S := S)) :=
-  fun g ↦ ⟨(⟨ULift.down, continuous_uliftDown⟩ : C(ULift.{u + 1} X, X)).comp g, rfl⟩
-
-/-- Restriction of a section of the condensed set of `X` along `π` is composition with `π`. -/
--- Not a simp lemma: `simp` unfolds the restriction maps of `TopCat.toCondensedSet`.
-theorem map_toCondensedSetSection {S T : CompHaus.{u}} (π : T ⟶ S) (g : C(S, X)) :
-    (TopCat.of (ULift.{u + 1} X)).toCondensedSet.obj.map π.op (toCondensedSetSection g) =
-      toCondensedSetSection (g.comp π.hom.hom) := (rfl)
-
 /-- The family of points of a morphism from the condensed set of `X`: its member at `t` is the value
 of the morphism at the point `t`, a section over the one-point space. -/
 noncomputable def familyOfHom
     (F : (TopCat.of (ULift.{u + 1} X)).toCondensedSet ⟶ relativelyDiscretePoints R B A) (t : X) :
     WithConv (B →ₐ[R] A) :=
   (sectionsEquiv R B A (CompHaus.of PUnit)
-    (F.hom.app _ (toCondensedSetSection (.const _ t)))).val PUnit.unit
+    (F.hom.app _ (toCondensedSetSectionEquiv (.const _ t)))).val PUnit.unit
 
 /-- A morphism from the condensed set of `X` sends a continuous map `g : S → X` to the composite of
 its family of points with `g`. -/
@@ -141,15 +127,16 @@ its family of points with `g`. -/
 theorem sectionsEquiv_app
     (F : (TopCat.of (ULift.{u + 1} X)).toCondensedSet ⟶ relativelyDiscretePoints R B A)
     {S : CompHaus.{u}} (g : C(S, X)) (s : S) :
-    (sectionsEquiv R B A S (F.hom.app _ (toCondensedSetSection g))).val s =
+    (sectionsEquiv R B A S (F.hom.app _ (toCondensedSetSectionEquiv g))).val s =
       familyOfHom F (g s) := by
   -- The value at `s` is the restriction along the inclusion of the point `s`.
   have h := NatTrans.naturality_apply F.hom ((CompHaus.of PUnit).const s).op
-    (toCondensedSetSection g)
-  rw [map_toCondensedSetSection] at h
-  rw [familyOfHom]
-  exact (sectionsEquiv_map ((CompHaus.of PUnit).const s) _
-    PUnit.unit).symm.trans congr((sectionsEquiv R B A _ $h).val _).symm
+    (toCondensedSetSectionEquiv g)
+  -- By definition, the map underlying `CompHausLike.const` is `ContinuousMap.const`.
+  have hg : g.comp ((CompHaus.of PUnit).const s).hom.hom = .const _ (g s) := g.comp_const s
+  rw [map_toCondensedSetSectionEquiv, hg] at h
+  rw [familyOfHom, h, sectionsEquiv_map, CompHausLike.const, CompHausLike.hom_ofHom,
+    ContinuousMap.const_apply]
 
 /-- The family of points of a morphism from the condensed set of a Hausdorff space is condensed. -/
 theorem isCondensedFamily_familyOfHom [T2Space X]
@@ -161,50 +148,48 @@ theorem isCondensedFamily_familyOfHom [T2Space X]
       (sectionsEquiv R B A (.of S) _).property
   exact fgContinuousOnCompacts_iff_fgContinuous.1 (isCondensedFamily_iff.1 h b)
 
-/-- The section over `S` that a condensed family on `X` assigns to a continuous map `S → X`. -/
-private noncomputable def sectionOfFamily {S : CompHaus.{u}} {x : X → WithConv (B →ₐ[R] A)}
-    (hx : IsCondensedFamily x) (g : C(S, ULift.{u + 1} X)) :
-    (relativelyDiscretePoints R B A).obj.obj (op S) :=
-  (sectionsEquiv R B A S).symm
-    ⟨fun s ↦ x (g s).down, hx.comp (by fun_prop)⟩
-
-private theorem val_sectionOfFamily {S : CompHaus.{u}} {x : X → WithConv (B →ₐ[R] A)}
-    (hx : IsCondensedFamily x) (g : C(S, ULift.{u + 1} X)) (s : S) :
-    (sectionsEquiv R B A S (sectionOfFamily hx g)).val s =
-      x (g s).down := by
-  rw [sectionOfFamily, Equiv.apply_symm_apply]
-
 /-- The morphism from the condensed set of `X` given by a condensed family of points: it sends a
 continuous map `g : S → X` to the composite of the family with `g`. -/
 noncomputable def homOfFamily {x : X → WithConv (B →ₐ[R] A)} (hx : IsCondensedFamily x) :
     (TopCat.of (ULift.{u + 1} X)).toCondensedSet ⟶ relativelyDiscretePoints R B A :=
-  ⟨{app S := ↾fun g ↦ sectionOfFamily (S := S.unop) hx g
+  ⟨{app S := ↾fun g ↦ (sectionsEquiv R B A S.unop).symm
+      ⟨fun s ↦ x (toCondensedSetSectionEquiv.symm g s), hx.comp (by fun_prop)⟩
     naturality S T π := by
-      ext g
+      refine ConcreteCategory.hom_ext _ _ fun g ↦ ?_
+      obtain ⟨g, rfl⟩ := toCondensedSetSectionEquiv.surjective g
       apply (sectionsEquiv R B A T.unop).injective
       ext t : 2
-      -- By the definition of `TopCat.toCondensedSet`, restriction along `π` is composition.
-      exact (val_sectionOfFamily hx (ContinuousMap.comp g π.unop.hom.hom) t).trans <|
-        (val_sectionOfFamily hx g (π.unop t)).symm.trans
-          (sectionsEquiv_map π.unop (sectionOfFamily hx g) t).symm }⟩
+      rw [CategoryTheory.comp_apply, CategoryTheory.comp_apply, ← π.op_unop,
+        map_toCondensedSetSectionEquiv, sectionsEquiv_map]
+      simp only [TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, Equiv.apply_symm_apply,
+        Equiv.symm_apply_apply, ContinuousMap.comp_apply]
+      -- By the definition of the concrete category `CompHaus`, `π.unop t` is `π.unop.hom.hom t`.
+      rfl }⟩
+
+/-- The morphism given by a condensed family `x` sends a continuous map `g : S → X` to the family
+`x ∘ g`. -/
+-- Not a simp lemma: `simp` proves it from `sectionsEquiv_app` and `familyOfHom_homOfFamily`.
+theorem sectionsEquiv_homOfFamily_app {x : X → WithConv (B →ₐ[R] A)} (hx : IsCondensedFamily x)
+    {S : CompHaus.{u}} (g : C(S, X)) (s : S) :
+    (sectionsEquiv R B A S ((homOfFamily hx).hom.app _ (toCondensedSetSectionEquiv g))).val s =
+      x (g s) := by
+  simp [homOfFamily]
 
 @[simp]
 theorem familyOfHom_homOfFamily {x : X → WithConv (B →ₐ[R] A)} (hx : IsCondensedFamily x) :
     familyOfHom (homOfFamily hx) = x := by
   ext t : 1
-  exact val_sectionOfFamily (S := .of PUnit) hx _ PUnit.unit
+  rw [familyOfHom, sectionsEquiv_homOfFamily_app, ContinuousMap.const_apply]
 
 /-- A morphism from the condensed set of `X` is determined by its family of points. -/
 theorem familyOfHom_injective :
     Function.Injective (familyOfHom (R := R) (B := B) (A := A) (X := X)) := by
   intro F G h
-  apply Sheaf.hom_ext
-  ext S g
-  obtain ⟨g, rfl⟩ := toCondensedSetSection_surjective (S := S.unop) g
+  refine Sheaf.hom_ext (NatTrans.ext (funext fun S ↦ ConcreteCategory.hom_ext _ _ fun g ↦ ?_))
+  obtain ⟨g, rfl⟩ := toCondensedSetSectionEquiv.surjective g
   apply (sectionsEquiv R B A S.unop).injective
   ext s : 2
-  exact (sectionsEquiv_app F g s).trans <|
-    (congrFun h _).trans (sectionsEquiv_app G g s).symm
+  rw [sectionsEquiv_app, sectionsEquiv_app, h]
 
 /-- The family of a morphism is natural in the algebra of values. -/
 theorem familyOfHom_comp_map (f : A →ₐ[R] A')
@@ -212,8 +197,8 @@ theorem familyOfHom_comp_map (f : A →ₐ[R] A')
     familyOfHom (F ≫ ((condensedPoints R).obj (op (.of R B))).map
       ((relativelyDiscrete R).map (CommAlgCat.ofHom f))) t =
       toConv (f.comp (familyOfHom F t).ofConv) := by
-  rw [familyOfHom, familyOfHom]
-  exact sectionsEquiv_map_app (S := .of PUnit) f _ PUnit.unit
+  rw [familyOfHom, familyOfHom, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+    CategoryTheory.comp_apply, sectionsEquiv_map_app]
 
 variable (R B A X) in
 /-- **Morphisms to the condensed points.** The morphisms from the condensed set of a Hausdorff space
@@ -227,7 +212,38 @@ noncomputable def homEquiv [T2Space X] :
   left_inv _ := familyOfHom_injective (familyOfHom_homOfFamily _)
   right_inv _ := Subtype.ext (familyOfHom_homOfFamily _)
 
+@[simp]
+theorem coe_homEquiv_apply [T2Space X]
+    (F : (TopCat.of (ULift.{u + 1} X)).toCondensedSet ⟶ relativelyDiscretePoints R B A) :
+    (homEquiv R B A X F).val = familyOfHom F := (rfl)
+
+@[simp]
+theorem homEquiv_symm_apply [T2Space X]
+    (x : {x : X → WithConv (B →ₐ[R] A) // IsCondensedFamily x}) :
+    (homEquiv R B A X).symm x = homOfFamily x.property := (rfl)
+
 end Hom
+
+section Group
+
+variable {X : Type u} [TopologicalSpace X] {H : Type (u + 1)} [CommRing H] [HopfAlgebra R H]
+
+/-- The value of a morphism from the condensed set of `X` to the condensed group of points at a
+continuous map `g : S → X`, as an element of the group of condensed families indexed by `S`. -/
+noncomputable def sectionFamily
+    (F : (TopCat.of (ULift.{u + 1} X)).toCondensedSet ⟶ relativelyDiscretePoints R H A)
+    {S : CompHaus.{u}} (g : C(S, X)) : condensedFamilies R H A S :=
+  let x := sectionsEquiv R H A S (F.hom.app _ (toCondensedSetSectionEquiv g))
+  ⟨x.val, mem_condensedFamilies.2 x.property⟩
+
+@[simp]
+theorem coe_sectionFamily_apply
+    (F : (TopCat.of (ULift.{u + 1} X)).toCondensedSet ⟶ relativelyDiscretePoints R H A)
+    {S : CompHaus.{u}} (g : C(S, X)) (s : S) :
+    (sectionFamily F g).val s = familyOfHom F (g s) :=
+  sectionsEquiv_app F g s
+
+end Group
 
 end relativelyDiscretePoints
 

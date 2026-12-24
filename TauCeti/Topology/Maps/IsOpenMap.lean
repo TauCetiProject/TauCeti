@@ -29,7 +29,7 @@ the points at least as high as every point in their fiber form a closed set
 (`IsOpenMap.isClosed_setOf_isMaxOn_fiber`).
 
 The disjoint union of the members of an open cover maps to the space by an open quotient map
-(`isQuotientMap_sigma_val_of_isOpen`).
+(`isOpenQuotientMap_sigma_val_of_isOpen`).
 -/
 
 public section
@@ -42,12 +42,14 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 theorem IsOpenMap.iterate {f : X → X} (h : IsOpenMap f) (n : ℕ) : IsOpenMap f^[n] :=
   Nat.recOn n IsOpenMap.id fun _ ihn ↦ h.comp ihn
 
-/-- A space is a quotient of the disjoint union of the members of an open cover. -/
-theorem isQuotientMap_sigma_val_of_isOpen {ι : Type*} {U : ι → Set X} (hU : ∀ i, IsOpen (U i))
-    (hcover : ∀ x, ∃ i, x ∈ U i) : IsQuotientMap fun x : Σ i, U i ↦ (x.2 : X) :=
-  (isOpenMap_sigma.2 fun i ↦ (hU i).isOpenMap_subtypeVal).isQuotientMap
-    (continuous_sigma fun _ ↦ continuous_subtypeVal)
-    fun x ↦ let ⟨i, hi⟩ := hcover x; ⟨⟨i, x, hi⟩, rfl⟩
+/-- The map from the disjoint union of the members of an open cover to the space is an open quotient
+map. -/
+theorem isOpenQuotientMap_sigma_val_of_isOpen {ι : Type*} {U : ι → Set X}
+    (hU : ∀ i, IsOpen (U i)) (hcover : ∀ x, ∃ i, x ∈ U i) :
+    IsOpenQuotientMap fun x : Σ i, U i ↦ (x.2 : X) where
+  surjective x := let ⟨i, hi⟩ := hcover x; ⟨⟨i, x, hi⟩, rfl⟩
+  continuous := continuous_sigma fun _ ↦ continuous_subtypeVal
+  isOpenMap := isOpenMap_sigma.2 fun i ↦ (hU i).isOpenMap_subtypeVal
 
 namespace IsOpenMap
 

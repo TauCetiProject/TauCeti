@@ -259,8 +259,8 @@ theorem _root_.IsLocallyConstant.fgContinuous_apply [CompactSpace S] {ι : Type*
     (hq : IsLocallyConstant q) {F : ι → S → M} (hF : ∀ i, FGContinuous R (F i)) :
     FGContinuous R fun s ↦ F (q s) s := by
   have := hq.range_finite.to_subtype
-  refine (isQuotientMap_sigma_val_of_isOpen (U := fun i : Set.range q ↦ q ⁻¹' {i.val})
-    (fun i ↦ hq.isOpen_fiber i) fun s ↦ ⟨⟨q s, s, rfl⟩, rfl⟩).fgContinuous_iff.2
+  refine (isOpenQuotientMap_sigma_val_of_isOpen (U := fun i : Set.range q ↦ q ⁻¹' {i.val})
+    (fun i ↦ hq.isOpen_fiber i) fun s ↦ ⟨⟨q s, s, rfl⟩, rfl⟩).isQuotientMap.fgContinuous_iff.2
       (fgContinuous_sigma_iff.2 fun i ↦ ?_)
   have h (s : q ⁻¹' {i.val}) : q s = i := s.property
   simpa only [h] using (hF i).comp continuous_subtypeVal

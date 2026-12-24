@@ -23,8 +23,8 @@ a lift of Frobenius, because `W_K / I_K` is discrete.
 
 ## Main results
 
-* `TauCeti.CrossedCocycle.isCondensedFamily_iff_inertia`: a crossed cocycle on `W_K` is an
-  L-parameter if and only if its coordinates are FG-continuous on `I_K`.
+* `TauCeti.CrossedCocycle.isCondensedFamily_iff_inertia`: a crossed cocycle on `W_K` is a condensed
+  family, as an L-parameter has to be, if and only if its coordinates are FG-continuous on `I_K`.
 * `TauCeti.LParameter.finite_range_inertia`: if each element of `A` has an open annihilator in `R`,
   for instance if `R = ℤ_ℓ` and `A` is an `𝔽_ℓ`-algebra, and `G` is of finite type, then an
   L-parameter takes finitely many values on `I_K`.
@@ -49,25 +49,26 @@ namespace TauCeti
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
   {R : Type*} [CommRing R] [TopologicalSpace R]
-  {H : _root_.CommHopfAlgCat R} {Q : Type*} [Group Q] [TopologicalSpace Q]
-  {A : Type*} [CommRing A] [Algebra R A] {ρ : Q →* Aut H} {η : WeilGroup K →ₜ* Q}
+  {H : _root_.CommHopfAlgCat R} {A : Type*} [CommRing A] [Algebra R A]
 
-/-- **A crossed cocycle on the Weil group is an L-parameter if and only if its coordinates are
-FG-continuous on the inertia group.** -/
-theorem CrossedCocycle.isCondensedFamily_iff_inertia [IsTopologicalRing R]
-    (c : CrossedCocycle ((pointsAction ρ A).comp (η : WeilGroup K →* Q))) :
+/-- **A crossed cocycle on the Weil group is a condensed family of points if and only if its
+coordinates are FG-continuous on the inertia group.** If `η` is continuous, this is a criterion for
+a crossed cocycle to be an L-parameter. -/
+theorem CrossedCocycle.isCondensedFamily_iff_inertia [IsTopologicalRing R] {Q : Type*} [Monoid Q]
+    {ρ : Q →* Aut H} {η : WeilGroup K →* Q} (c : CrossedCocycle ((pointsAction ρ A).comp η)) :
     IsCondensedFamily c ↔
       ∀ h : H, FGContinuous R fun σ : inertiaSubgroup K ↦ (c (inertiaToWeil K σ)).ofConv h := by
   have : CompactSpace (inertiaSubgroup K) :=
     isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
-  rw [c.isCondensedFamily_iff_of_isOpenEmbedding ρ η (isOpenEmbedding_inertiaToWeil K),
+  rw [c.isCondensedFamily_iff_of_isOpenEmbedding (isOpenEmbedding_inertiaToWeil K),
     isCondensedFamily_iff]
   simp only [fgContinuousOnCompacts_iff_fgContinuous]
 
 /-- Let `H` be of finite type and let each element of `A` have an open annihilator in `R`; for
 `R = ℤ_ℓ` this holds if `A` is an `𝔽_ℓ`-algebra. Then an L-parameter of the Weil group takes
 finitely many values on the inertia group. -/
-theorem LParameter.finite_range_inertia [ContinuousAdd R] [Algebra.FiniteType R H]
+theorem LParameter.finite_range_inertia [ContinuousAdd R] [Algebra.FiniteType R H] {Q : Type*}
+    [Group Q] [TopologicalSpace Q] {ρ : Q →* Aut H} {η : WeilGroup K →ₜ* Q}
     (hA : ∀ a : A, IsOpen (Ideal.torsionOf R A a : Set R)) (φ : LParameter ρ η A) :
     (Set.range fun σ : inertiaSubgroup K ↦ φ (inertiaToWeil K σ)).Finite :=
   have : CompactSpace (inertiaSubgroup K) :=

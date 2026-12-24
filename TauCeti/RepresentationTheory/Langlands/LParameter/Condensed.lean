@@ -22,7 +22,9 @@ on `Γ`.
 
 The sections over `S` of the condensed group of points are identified with the group
 `TauCeti.condensedFamilies` of condensed families of points indexed by `S`. For this group see
-`TauCeti.relativelyDiscretePoints.sectionsEquiv` and `TauCeti.fgContinuousPointsMulEquiv`.
+`TauCeti.relativelyDiscretePoints.sectionsEquiv` and `TauCeti.fgContinuousPointsMulEquiv`. The value
+of a morphism on a section, as an element of this group, is
+`TauCeti.relativelyDiscretePoints.sectionFamily`.
 
 ## Main definitions
 
@@ -51,22 +53,6 @@ variable {R : Type w} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
   {Q : Type*} [Group Q] [TopologicalSpace Q]
   {A B : Type (u + 1)} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
 
-/-- The value of a morphism from the condensed set of `Γ` to the condensed group of points at a
-continuous map `γ : S → Γ`, as an element of the group of condensed families indexed by `S`. -/
-noncomputable def sectionFamily
-    (F : (TopCat.of (ULift.{u + 1} Γ)).toCondensedSet ⟶ relativelyDiscretePoints R H A)
-    {S : CompHaus.{u}} (γ : C(S, Γ)) : condensedFamilies R H A S :=
-  let x := sectionsEquiv R H A S (F.hom.app _ (toCondensedSetSection γ))
-  ⟨x.val, mem_condensedFamilies.2 x.property⟩
-
-omit [Group Γ] in
-@[simp]
-theorem coe_sectionFamily_apply
-    (F : (TopCat.of (ULift.{u + 1} Γ)).toCondensedSet ⟶ relativelyDiscretePoints R H A)
-    {S : CompHaus.{u}} (γ : C(S, Γ)) (s : S) :
-    (sectionFamily F γ).val s = familyOfHom F (γ s) :=
-  sectionsEquiv_app F γ s
-
 variable [DiscreteTopology Q] [ContinuousMul Γ]
 
 variable (ρ : Q →* Aut H) (η : Γ →ₜ* Q)
@@ -94,9 +80,13 @@ theorem CondensedCrossedCocycle.ext_sectionFamily {F G : CondensedCrossedCocycle
         sectionFamily (S := profiniteToCompHaus.obj S) G.hom γ) : F = G :=
   CondensedCrossedCocycle.ext <| familyOfHom_injective <| funext fun γ ↦ by
     have hγ := congr(($(h (.of PUnit) (.const _ γ))).val PUnit.unit)
-    have (F : CondensedCrossedCocycle ρ η A) := coe_sectionFamily_apply
-      (S := profiniteToCompHaus.obj (.of PUnit)) F.hom (.const _ γ) PUnit.unit
-    exact (this F).symm.trans (hγ.trans (this G))
+    -- The space underlying `profiniteToCompHaus.obj S` is that of `S` by definition, but not
+    -- syntactically, so `coe_sectionFamily_apply` and `ContinuousMap.const_apply` are used as
+    -- terms.
+    have hF (F : CondensedCrossedCocycle ρ η A) := (coe_sectionFamily_apply
+      (S := profiniteToCompHaus.obj (.of PUnit)) F.hom (.const _ γ) PUnit.unit).trans
+        (congrArg (familyOfHom F.hom) (ContinuousMap.const_apply γ PUnit.unit.{u + 1}))
+    exact (hF F).symm.trans (hγ.trans (hF G))
 
 namespace LParameter
 

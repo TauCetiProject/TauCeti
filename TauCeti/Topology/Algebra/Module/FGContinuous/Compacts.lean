@@ -24,6 +24,8 @@ continuous maps `g : S → X` from a compact Hausdorff space
 (`TauCeti.fgContinuousOnCompacts_iff_forall_comp`). So, for an algebra `M`, they are the maps of
 condensed sets from `X` to the relatively discrete condensed algebra `TauCeti.relativelyDiscrete`.
 
+As for `TauCeti.FGContinuous`, the closure properties are `fun_prop` lemmas.
+
 ## Main definitions
 
 * `TauCeti.FGContinuousOnCompacts R f`: the function `f` is FG-continuous on each compact subset.
@@ -60,6 +62,7 @@ variable (R : Type*) {X M : Type*} [Semiring R] [TopologicalSpace R] [Topologica
 /-- A function `f : X → M` from a topological space to a module over a topological ring `R` is
 *FG-continuous on compact subsets* if its restriction to each compact subset of `X` takes values in
 a finitely generated submodule and is continuous for the module topology of that submodule. -/
+@[fun_prop]
 def FGContinuousOnCompacts (f : X → M) : Prop :=
   ∀ K : Set X, IsCompact K → FGContinuous R fun x : K ↦ f x
 
@@ -90,30 +93,65 @@ theorem fgContinuous_comp [CompactSpace S] (hf : FGContinuousOnCompacts R f) {g 
   (hf _ (isCompact_range hg)).comp (hg.subtype_mk Set.mem_range_self)
 
 /-- FG-continuity on compact subsets is preserved by continuous changes of the source. -/
+@[fun_prop]
 theorem comp (hf : FGContinuousOnCompacts R f) {g : Y → X} (hg : Continuous g) :
     FGContinuousOnCompacts R fun y ↦ f (g y) := fun _ hK ↦
   have := isCompact_iff_compactSpace.1 hK
   hf.fgContinuous_comp (hg.comp continuous_subtypeVal)
 
 /-- Constant functions are FG-continuous on compact subsets. -/
+@[fun_prop]
 theorem const (m : M) : FGContinuousOnCompacts R fun _ : X ↦ m :=
   (FGContinuous.const m).fgContinuousOnCompacts
 
+/-- The zero function is FG-continuous on compact subsets. -/
+theorem zero : FGContinuousOnCompacts R fun _ : X ↦ (0 : M) := .const 0
+
 /-- A linear map preserves FG-continuity on compact subsets. -/
+@[fun_prop]
 theorem map (hf : FGContinuousOnCompacts R f) (φ : M →ₗ[R] M') :
     FGContinuousOnCompacts R fun x ↦ φ (f x) :=
   fun K hK ↦ (hf K hK).map φ
 
+/-- Multiplication with a scalar preserves FG-continuity on compact subsets. -/
+@[fun_prop]
+theorem const_smul (hf : FGContinuousOnCompacts R f) (r : R) :
+    FGContinuousOnCompacts R fun x ↦ r • f x :=
+  fun K hK ↦ (hf K hK).const_smul r
+
+/-- The negative of a function that is FG-continuous on compact subsets is so too. -/
+@[fun_prop]
+theorem neg {M : Type*} [AddCommGroup M] [Module R M] {f : X → M}
+    (hf : FGContinuousOnCompacts R f) : FGContinuousOnCompacts R fun x ↦ -f x :=
+  fun K hK ↦ (hf K hK).neg
+
 /-- The sum of two functions that are FG-continuous on compact subsets is so too. -/
+@[fun_prop]
 theorem add (hf : FGContinuousOnCompacts R f) (hf' : FGContinuousOnCompacts R f') :
     FGContinuousOnCompacts R fun x ↦ f x + f' x :=
   fun K hK ↦ (hf K hK).add (hf' K hK)
 
+/-- The difference of two functions that are FG-continuous on compact subsets is so too. -/
+@[fun_prop]
+theorem sub {M : Type*} [AddCommGroup M] [Module R M] {f f' : X → M}
+    (hf : FGContinuousOnCompacts R f) (hf' : FGContinuousOnCompacts R f') :
+    FGContinuousOnCompacts R fun x ↦ f x - f' x :=
+  fun K hK ↦ (hf K hK).sub (hf' K hK)
+
 /-- A finite sum of functions that are FG-continuous on compact subsets is so too. -/
+@[fun_prop]
 theorem sum {ι : Type*} {t : Finset ι} {f : ι → X → M}
     (hf : ∀ i ∈ t, FGContinuousOnCompacts R (f i)) :
     FGContinuousOnCompacts R fun x ↦ ∑ i ∈ t, f i x :=
   fun K hK ↦ .sum fun i hi ↦ hf i hi K hK
+
+/-- A function to a finite product of modules is FG-continuous on compact subsets if its coordinates
+are. -/
+@[fun_prop]
+theorem pi {ι : Type*} [Finite ι] {M : ι → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+    {f : X → ∀ i, M i} (hf : ∀ i, FGContinuousOnCompacts R fun x ↦ f x i) :
+    FGContinuousOnCompacts R f :=
+  fun K hK ↦ .pi fun i ↦ hf i K hK
 
 /-- FG-continuity on compact subsets can be tested on the members of a cover by open and closed
 subsets. -/
@@ -122,9 +160,10 @@ theorem of_isClopen_cover {ι : Type*} {U : ι → Set X} (hU : ∀ i, IsClopen 
     FGContinuousOnCompacts R f := fun K hK ↦ by
   obtain ⟨t, ht⟩ := hK.elim_finite_subcover U (fun i ↦ (hU i).isOpen)
     fun x _ ↦ Set.mem_iUnion.2 (hcover x)
-  refine (isQuotientMap_sigma_val_of_isOpen (U := fun i : t ↦ (Subtype.val ⁻¹' U i : Set K))
+  refine (isOpenQuotientMap_sigma_val_of_isOpen (U := fun i : t ↦ (Subtype.val ⁻¹' U i : Set K))
     (fun i ↦ (hU i).isOpen.preimage continuous_subtypeVal)
-    fun x ↦ by simpa using ht x.property).fgContinuous_iff.2 (fgContinuous_sigma_iff.2 fun i ↦ ?_)
+    fun x ↦ by simpa using ht x.property).isQuotientMap.fgContinuous_iff.2
+      (fgContinuous_sigma_iff.2 fun i ↦ ?_)
   have := isCompact_iff_compactSpace.1 hK
   have := isCompact_iff_compactSpace.1
     ((hU i).isClosed.preimage (continuous_subtypeVal (p := (· ∈ K)))).isCompact
@@ -194,13 +233,50 @@ theorem fgContinuousOnCompacts_iff_isLocallyConstant_of_isOpen_torsionOf [Ring R
   rw [nhds_subtype_eq_comap, Filter.eventually_comap] at this
   filter_upwards [this, hx] with y hy hyK using hy ⟨y, hyK⟩ rfl
 
+end Ring
+
+namespace FGContinuousOnCompacts
+
+variable {R X : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [TopologicalSpace X]
+
+/-- A bilinear map applied to two functions that are FG-continuous on compact subsets gives such a
+function. -/
+@[fun_prop]
+theorem map₂ {M M' P : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M']
+    [AddCommMonoid P] [Module R P] {f : X → M} {f' : X → M'} (hf : FGContinuousOnCompacts R f)
+    (hf' : FGContinuousOnCompacts R f') (B : M →ₗ[R] M' →ₗ[R] P) :
+    FGContinuousOnCompacts R fun x ↦ B (f x) (f' x) :=
+  fun K hK ↦ (hf K hK).map₂ (hf' K hK) B
+
+/-- The scalar product of a function to an `R`-algebra `A` and a function to an `A`-module that are
+FG-continuous on compact subsets is so too. -/
+@[fun_prop]
+theorem smul {A M : Type*} [Ring A] [Algebra R A] [AddCommGroup M] [Module R M] [Module A M]
+    [IsScalarTower R A M] {c : X → A} {f : X → M} (hc : FGContinuousOnCompacts R c)
+    (hf : FGContinuousOnCompacts R f) : FGContinuousOnCompacts R fun x ↦ c x • f x :=
+  fun K hK ↦ (hc K hK).smul (hf K hK)
+
 /-- The product of two functions to an algebra that are FG-continuous on compact subsets is so
 too. -/
-theorem FGContinuousOnCompacts.mul [CommRing R] [IsTopologicalRing R] {A : Type*} [Ring A]
-    [Algebra R A] {f f' : X → A} (hf : FGContinuousOnCompacts R f)
+@[fun_prop]
+theorem mul {A : Type*} [Ring A] [Algebra R A] {f f' : X → A} (hf : FGContinuousOnCompacts R f)
     (hf' : FGContinuousOnCompacts R f') : FGContinuousOnCompacts R fun x ↦ f x * f' x :=
   fun K hK ↦ (hf K hK).mul (hf' K hK)
 
-end Ring
+/-- A power of a function that is FG-continuous on compact subsets is so too. -/
+@[fun_prop]
+theorem pow {A : Type*} [Ring A] [Algebra R A] {f : X → A} (hf : FGContinuousOnCompacts R f)
+    (n : ℕ) : FGContinuousOnCompacts R fun x ↦ f x ^ n :=
+  fun K hK ↦ (hf K hK).pow n
+
+/-- A finite product of functions to a commutative algebra that are FG-continuous on compact subsets
+is so too. -/
+@[fun_prop]
+theorem prod {A ι : Type*} [CommRing A] [Algebra R A] {t : Finset ι} {f : ι → X → A}
+    (hf : ∀ i ∈ t, FGContinuousOnCompacts R (f i)) :
+    FGContinuousOnCompacts R fun x ↦ ∏ i ∈ t, f i x :=
+  fun K hK ↦ .prod fun i hi ↦ hf i hi K hK
+
+end FGContinuousOnCompacts
 
 end TauCeti

@@ -203,7 +203,8 @@ theorem toTame_ofWild (σ : wildInertiaSubgroup K) : toTame Δ (ofWild Δ σ) = 
 /-- **The topology of `W_K⁰`, first half.** Wild inertia, with its profinite topology, is an open
 topological subgroup of `W_K⁰`. -/
 theorem isOpenEmbedding_ofWild : IsOpenEmbedding (ofWild Δ) := by
-  have hι : IsEmbedding (toWeil Δ ∘ ofWild Δ) := isEmbedding_wildInertiaToWeil K
+  have h : toWeil Δ ∘ ofWild Δ = wildInertiaToWeil K := funext fun σ ↦ by simp
+  have hι : IsEmbedding (toWeil Δ ∘ ofWild Δ) := h ▸ isEmbedding_wildInertiaToWeil K
   have hc : Continuous (ofWild Δ) := by
     let _ : TopologicalSpace Δ := ⊥
     refine continuous_inf_rng.2 ⟨continuous_induced_rng.2 hι.continuous,

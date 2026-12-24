@@ -37,8 +37,9 @@ that the two definitions agree.
 
 ## Main results
 
-* `TauCeti.CrossedCocycle.isCondensedFamily_iff_of_isOpenEmbedding`: a crossed cocycle is an
-  L-parameter if and only if its restriction to an open subgroup is a condensed family.
+* `TauCeti.CrossedCocycle.isCondensedFamily_iff_of_isOpenEmbedding`: a crossed cocycle is a
+  condensed family, as an L-parameter has to be, if and only if its restriction to an open subgroup
+  is a condensed family.
 * `TauCeti.LParameter.isLocallyConstant`: if `H` is of finite type and each element of `A` has an
   open annihilator in `R`, every L-parameter of a locally compact group is locally constant.
 
@@ -126,6 +127,13 @@ noncomputable def map (f : A →ₐ[R] B) (φ : LParameter ρ η A) : LParameter
     isCondensedFamily_iff.2 fun h ↦ by
       simpa using isCondensedFamily_iff.1 (φ.isCondensedFamily.mapValue f) h⟩
 
+/-- The underlying crossed cocycle of `φ.map f` is the change of coefficients of the underlying
+crossed cocycle of `φ`. -/
+@[simp]
+theorem toCrossedCocycle_map (f : A →ₐ[R] B) (φ : LParameter ρ η A) :
+    (φ.map f).toCrossedCocycle = φ.toCrossedCocycle.map (AlgHom.mapValue f)
+      fun γ x ↦ mapValue_pointsAction ρ f (η γ) x := (rfl)
+
 @[simp]
 theorem map_apply (f : A →ₐ[R] B) (φ : LParameter ρ η A) (γ : Γ) :
     φ.map f γ = AlgHom.mapValue f (φ γ) :=
@@ -145,20 +153,33 @@ theorem map_one (f : A →ₐ[R] B) : (1 : LParameter ρ η A).map f = 1 :=
 /-! ### Restriction -/
 
 /-- Restriction of an L-parameter along a continuous homomorphism. -/
+-- The action of `Δ` in the type of `CrossedCocycle.comap` is `((pointsAction ρ A).comp η).comp f`.
+-- It is `(pointsAction ρ A).comp (η.comp f)` by definition, but not syntactically. So this
+-- definition and `comap_apply` use `CrossedCocycle.comap_apply` as a term.
 noncomputable def comap (φ : LParameter ρ η A) (f : Δ →ₜ* Γ) : LParameter ρ (η.comp f) A :=
-  ⟨⟨fun δ ↦ φ (f δ), fun δ ε ↦ by simpa using φ.apply_mul (f δ) (f ε)⟩,
-    φ.isCondensedFamily.comp f.continuous⟩
+  have h : IsCondensedFamily (φ.toCrossedCocycle.comap (f : Δ →* Γ)) :=
+    funext (φ.toCrossedCocycle.comap_apply (f : Δ →* Γ)) ▸ φ.isCondensedFamily.comp f.continuous
+  ⟨φ.toCrossedCocycle.comap (f : Δ →* Γ), h⟩
 
 @[simp]
-theorem comap_apply (φ : LParameter ρ η A) (f : Δ →ₜ* Γ) (δ : Δ) : φ.comap f δ = φ (f δ) := (rfl)
+theorem comap_apply (φ : LParameter ρ η A) (f : Δ →ₜ* Γ) (δ : Δ) : φ.comap f δ = φ (f δ) :=
+  φ.toCrossedCocycle.comap_apply (f : Δ →* Γ) δ
 
 @[simp]
-theorem comap_id (φ : LParameter ρ η A) : φ.comap (.id Γ) = φ := ext fun _ ↦ comap_apply ..
+-- The left-hand side is an L-parameter for `η.comp (.id Γ)`, which is `η` only by definition. So
+-- `comap_apply` is used as a term: its type matches the goal up to this reduction.
+theorem comap_id (φ : LParameter ρ η A) : φ.comap (.id Γ) = φ :=
+  ext fun γ ↦ φ.comap_apply (.id Γ) γ
 
 @[simp]
 theorem comap_comap {Θ : Type*} [Group Θ] [TopologicalSpace Θ] (φ : LParameter ρ η A)
     (f : Δ →ₜ* Γ) (g : Θ →ₜ* Δ) : (φ.comap f).comap g = φ.comap (f.comp g) :=
-  ext fun _ ↦ by rw [comap_apply, comap_apply]; exact (comap_apply ..).symm
+  ext fun _ ↦ by
+    rw [comap_apply, comap_apply]
+    -- The left-hand side is an L-parameter for `(η.comp f).comp g` and the right-hand side one for
+    -- `η.comp (f.comp g)`. These agree by definition, but not syntactically, so `rw` does not find
+    -- the third instance of `comap_apply`.
+    exact (φ.comap_apply (f.comp g) _).symm
 
 @[simp]
 theorem one_comap (f : Δ →ₜ* Γ) : (1 : LParameter ρ η A).comap f = 1 := ext fun _ ↦ by simp
@@ -195,13 +216,6 @@ theorem semidirectHomEquiv_symm_apply
       rightHom.comp s = (η : Γ →* Q) ∧ IsCondensedFamily fun γ ↦ (s γ).left}) (γ : Γ) :
     semidirectHomEquiv.symm s γ = (s.val γ).left :=
   CrossedCocycle.ofSemidirectHom_apply s.val s.property.1 γ
-
-/-- The lift of an L-parameter is natural in the coefficients. -/
-theorem toSemidirectHom_map (f : A →ₐ[R] B) (φ : LParameter ρ η A) :
-    (φ.map f).toCrossedCocycle.toSemidirectHom = (SemidirectProduct.map (AlgHom.mapValue f)
-      (.id Q) fun q ↦ MonoidHom.ext (mapValue_pointsAction ρ f q)).comp
-        φ.toCrossedCocycle.toSemidirectHom := by
-  ext γ : 2 <;> simp
 
 /-- **L-parameters as sections.** The L-parameters are the splittings of `G(A) ⋊ Γ → Γ` whose first
 coordinate is a condensed family of points. An L-parameter `φ` corresponds to `γ ↦ (φ γ, γ)`. -/
@@ -266,11 +280,12 @@ end LParameter
 
 /-! ### Restriction to an open subgroup -/
 
-/-- **A crossed cocycle is an L-parameter if and only if its restriction to an open subgroup is a
-condensed family of points.** The open subgroup is given by an open embedding `ι : Δ → Γ`. -/
+/-- **A crossed cocycle is a condensed family of points if and only if its restriction to an open
+subgroup is one.** The open subgroup is given by an open embedding `ι : Δ → Γ`. If `η` is
+continuous, this is a criterion for a crossed cocycle to be an L-parameter. -/
 theorem CrossedCocycle.isCondensedFamily_iff_of_isOpenEmbedding [IsTopologicalRing R]
-    [ContinuousMul Γ] {ι : Δ →* Γ} (hι : IsOpenEmbedding ι)
-    (c : CrossedCocycle ((pointsAction ρ A).comp (η : Γ →* Q))) :
+    [ContinuousMul Γ] {Q : Type*} [Monoid Q] {ρ : Q →* Aut H} {η : Γ →* Q} {ι : Δ →* Γ}
+    (hι : IsOpenEmbedding ι) (c : CrossedCocycle ((pointsAction ρ A).comp η)) :
     IsCondensedFamily c ↔ IsCondensedFamily fun δ ↦ c (ι δ) := by
   refine ⟨fun hc ↦ hc.comp hι.continuous, fun hc ↦ isCondensedFamily_iff.2 fun h ↦ ?_⟩
   let U : OpenSubgroup Γ := ⟨ι.range, hι.isOpen_range⟩
