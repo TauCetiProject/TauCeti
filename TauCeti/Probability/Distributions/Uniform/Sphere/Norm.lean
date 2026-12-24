@@ -74,30 +74,6 @@ section PosHomog
 variable {E G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- If a positively `1`-homogeneous map is a.e. strongly measurable for the standard Gaussian, then
-its restriction to the unit sphere is a.e. strongly measurable for the uniform law: by polar
-factorization, its restriction to almost every sphere around the origin is. -/
-private theorem aestronglyMeasurable_uniformSphereMeasure_of_posHomog [Nontrivial E]
-    [NormedAddCommGroup G] [NormedSpace ℝ G] {f : E → G}
-    (hf : AEStronglyMeasurable f (stdGaussian E))
-    (hf_homog : ∀ {r : ℝ}, 0 < r → ∀ x : E, f (r • x) = r • f x) :
-    AEStronglyMeasurable (fun u : sphere (0 : E) 1 ↦ f u) (uniformSphereMeasure E) := by
-  have hd : (0 : ℝ) < Module.finrank ℝ E := Nat.cast_pos.2 Module.finrank_pos
-  have : IsProbabilityMeasure (chiMeasure (Module.finrank ℝ E) 1) :=
-    isProbabilityMeasure_chiMeasure hd.le one_pos
-  obtain ⟨e⟩ : Nonempty (sphere (0 : E) 1) :=
-    (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
-  have hmap : ((uniformSphereMeasure E).prod (chiMeasure (Module.finrank ℝ E) 1)).map
-      (fun z ↦ z.2 • (z.1 : E)) = stdGaussian E := by
-    rw [← stdGaussian_map_sphereDirection_prod_norm e, Measure.map_map (by fun_prop)
-      ((measurable_sphereDirection e).prodMk measurable_norm)]
-    simp [Function.comp_def, norm_smul_sphereDirection]
-  rw [← hmap] at hf
-  have hslice := (hf.comp_measurable (by fun_prop)).prodMk_right
-  obtain ⟨r, hr, hr0⟩ := (hslice.and (ae_pos_chiMeasure hd)).exists
-  refine (hr.const_smul r⁻¹).congr (.of_forall fun u ↦ ?_)
-  simp [hf_homog hr0, hr0.ne']
-
 /-- **Polar factorization of Gaussian expectations.** For any positively `1`-homogeneous map
 `f : E → G` into a real normed space, the standard Gaussian integral of `f` factors into the first
 moment of `chiMeasure (finrank ℝ E) 1` times the uniform spherical integral of `f`. Neither
