@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Filtered.Basic
 public import TauCeti.Topology.Category.BasedTopologicalSpace.HomotopyGroup
 public import TauCeti.Topology.Homotopy.HomotopyGroup.CompactApproximation
 import Mathlib.Algebra.Category.Grp.FilteredColimits
+import Mathlib.Algebra.Category.Grp.Ulift
 import Mathlib.CategoryTheory.Filtered.Final
 
 /-!
@@ -48,7 +49,7 @@ public section
 
 noncomputable section
 
-universe u v w
+universe t u v w
 
 open CategoryTheory Limits
 
@@ -85,8 +86,8 @@ def underCocone (c : Cocone F) : Cocone (underDiagram F q) where
 
 end Diagram
 
-variable {J : Type u} [SmallCategory J] [IsFilteredOrEmpty J] {F : J ⥤ TopCat.{u}} {c : Cocone F}
-  {j : J} (q : F.obj j) (N : Type v) [DecidableEq N] [Finite N]
+variable {J : Type u} [Category.{t} J] [IsFilteredOrEmpty J] {F : J ⥤ TopCat.{w}}
+  {c : Cocone F} {j : J} (q : F.obj j) (N : Type v) [DecidableEq N] [Finite N]
 
 /-- **Homotopy groups commute with coherent approximations.** Let `c` be a cocone over a filtered
 diagram `F` of spaces which approximates its apex coherently on compact sets, and `q` a point of a
@@ -94,22 +95,28 @@ space `F j`. Then the homotopy group `π_N(c.pt, c.ι.app j q)` is the colimit o
 `π_N(F k, F.map f q)` over the morphisms `f : j ⟶ k`. -/
 def isColimitMapCoconeHomotopyGroupFunctor [Nonempty N] (hc : c.IsCoherentCompactApprox) :
     IsColimit ((homotopyGroupFunctor N).mapCocone (underCocone q c)) := by
-  -- The forgetful functor from groups to types reflects small filtered colimits.
-  have : PreservesFilteredColimitsOfSize.{u, u} (forget GrpCat.{max u v}) :=
-    preservesFilteredColimitsOfSize_shrink.{u, max u v, u, max u v} _
-  have : HasColimitsOfShape (Under j) GrpCat.{max u v} :=
-    ⟨fun K ↦ ⟨⟨_, GrpCat.FilteredColimits.colimitCoconeIsColimit.{u, v} K⟩⟩⟩
-  have : ReflectsColimitsOfShape (Under j) (forget GrpCat.{max u v}) :=
+  -- The index category may be larger than the groups. After lifting them to a common universe,
+  -- filtered colimits of groups exist and the forgetful functor to types reflects them.
+  have : PreservesFilteredColimitsOfSize.{t, max u t} (forget GrpCat.{max u t v w}) :=
+    preservesFilteredColimitsOfSize_shrink.{max u t, max u t v w, t, max u t v w} _
+  have : HasColimitsOfShape (AsSmall.{max u t v w} (Under j)) GrpCat.{max u t v w} :=
+    ⟨fun K ↦ ⟨⟨_, GrpCat.FilteredColimits.colimitCoconeIsColimit K⟩⟩⟩
+  have : HasColimitsOfShape (Under j) GrpCat.{max u t v w} :=
+    hasColimitsOfShape_of_equivalence AsSmall.equiv.symm
+  have : ReflectsColimitsOfShape (Under j) (forget GrpCat.{max u t v w}) :=
     reflectsColimitsOfShape_of_reflectsIsomorphisms
   -- By definition, `homotopyGroupFunctor N` acts on elements by `HomotopyGroup.map`
-  -- (`homotopyGroupFunctor_map_hom_apply`), so both conditions are about these maps.
-  refine isColimitOfReflects (forget GrpCat.{max u v}) (Types.FilteredColimit.isColimitOf' _ _
-    (fun x ↦ ?_) fun f a b hab ↦ ?_)
+  -- (`homotopyGroupFunctor_map_hom_apply`), and `GrpCat.uliftFunctor` applies such a map under
+  -- `ULift.up`, so both conditions are about these maps.
+  refine isColimitOfReflects (GrpCat.uliftFunctor.{max u t, max v w} ⋙ forget _)
+    (Types.FilteredColimit.isColimitOf' _ _ (fun ⟨x⟩ ↦ ?_) fun f ⟨a⟩ ⟨b⟩ hab ↦ ?_)
   · obtain ⟨k, f, y, hy⟩ := hc.exists_homotopyGroupMap_ι_app_eq q x
-    exact ⟨Under.mk f, y, hy.symm⟩
+    exact ⟨Under.mk f, ⟨y⟩, congrArg ULift.up hy.symm⟩
   · obtain ⟨k, g, hk⟩ := exists_homotopyGroupMap_map_eq_of_homotopyGroupMap_ι_app_eq
-      hc.exists_comp_ι_app_homotopic_map ((HomotopyGroup.map_eq_map_congr rfl _ rfl).1 hab)
-    exact ⟨Under.mk (f.hom ≫ g), Under.homMk g, (HomotopyGroup.map_eq_map_congr rfl rfl _).1 hk⟩
+      hc.exists_comp_ι_app_homotopic_map
+        ((HomotopyGroup.map_eq_map_congr rfl _ rfl).1 (congrArg ULift.down hab))
+    exact ⟨Under.mk (f.hom ≫ g), Under.homMk g,
+      congrArg ULift.up ((HomotopyGroup.map_eq_map_congr rfl rfl _).1 hk)⟩
 
 /-- **Homotopy groups commute with coherent approximations**, in the category of commutative groups.
 This is `TauCeti.BasedTopologicalSpace.isColimitMapCoconeHomotopyGroupFunctor` for the homotopy

@@ -146,7 +146,8 @@ noncomputable def isColimitHomotopyGroupClassifyingSpace [IsFilteredOrEmpty J] (
     IsColimit ((BasedTopologicalSpace.homotopyGroupFunctor N).mapCocone
       (BasedTopologicalSpace.underCocone (F := D ⋙ classifyingSpaceFunctor) q
         (classifyingSpaceFunctor.mapCocone c))) :=
-  BasedTopologicalSpace.isColimitMapCoconeHomotopyGroupFunctor q N
+  BasedTopologicalSpace.isColimitMapCoconeHomotopyGroupFunctor
+    (F := D ⋙ classifyingSpaceFunctor) q N
     (isCoherentCompactApprox_classifyingSpaceFunctor_mapCocone hc)
 
 /-- **Filtered colimits along weak homotopy equivalences.** Let `c` be a colimit cocone over a
