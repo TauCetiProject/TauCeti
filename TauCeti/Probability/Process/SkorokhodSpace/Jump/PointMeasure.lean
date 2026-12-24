@@ -8,8 +8,10 @@ module
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
+import TauCeti.MeasureTheory.Measure.Count.Enumeration
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.Process.OscillationExit
+import TauCeti.Probability.Process.SkorokhodSpace.Filtration
 import TauCeti.Probability.Process.SkorokhodSpace.Measurable
 import TauCeti.Topology.Order.Cadlag.Jumps
 
@@ -66,38 +68,42 @@ noncomputable def jumpPointMeasure (x : Cadlag E) : Measure (ℝ≥0 × E) :=
   Measure.sum fun s : {s : ℝ≥0 // Function.leftLim x s ≠ x s} ↦
     Measure.dirac ((s : ℝ≥0), x s - Function.leftLim x s)
 
+/-- The jump point measure is the sum of the Dirac masses at the points `(s, x s - x (s-))` over
+the jump times `s` of `x`. -/
+theorem jumpPointMeasure_def (x : Cadlag E) :
+    x.jumpPointMeasure = Measure.sum fun s : {s : ℝ≥0 // Function.leftLim x s ≠ x s} ↦
+      Measure.dirac ((s : ℝ≥0), x s - Function.leftLim x s) :=
+  (rfl)
+
 /-- The jump point measure of a measurable set `A` counts the jump times `s` of `x` with
 `(s, x s - x (s-)) ∈ A`. -/
 theorem jumpPointMeasure_apply (x : Cadlag E) {A : Set (ℝ≥0 × E)} (hA : MeasurableSet A) :
     x.jumpPointMeasure A =
       {s | Function.leftLim x s ≠ x s ∧ (s, x s - Function.leftLim x s) ∈ A}.encard := by
-  rw [jumpPointMeasure, Measure.sum_apply _ hA, ← ENNReal.tsum_set_one]
-  simp only [Measure.dirac_apply' _ hA]
-  refine (tsum_subtype {s : ℝ≥0 | Function.leftLim x s ≠ x s}
-    (fun s ↦ A.indicator (1 : ℝ≥0 × E → ℝ≥0∞) (s, x s - Function.leftLim x s))).trans ?_
-  rw [tsum_subtype _ (fun _ ↦ (1 : ℝ≥0∞))]
-  congr 1
+  rw [jumpPointMeasure, sum_dirac_apply _ hA, ← Subtype.val_injective.encard_image]
+  congr 2
   ext s
-  by_cases hs : Function.leftLim x s ≠ x s <;>
-    by_cases hA' : (s, x s - Function.leftLim x s) ∈ A <;> simp [hs, hA']
+  simp [and_comm]
 
-end Def
-
-/-- A càdlàg path in a normed group has no jumps, that is, its jump point measure vanishes,
-exactly when it is continuous. -/
-theorem jumpPointMeasure_eq_zero_iff [NormedAddCommGroup E] [MeasurableSpace E] (x : Cadlag E) :
+/-- A càdlàg path has no jumps, that is, its jump point measure vanishes, exactly when it is
+continuous. -/
+@[simp] theorem jumpPointMeasure_eq_zero_iff [T2Space E] (x : Cadlag E) :
     x.jumpPointMeasure = 0 ↔ Continuous x := by
   rw [continuous_iff_continuousAt, ← Measure.measure_univ_eq_zero,
     jumpPointMeasure_apply x MeasurableSet.univ]
   simp only [mem_univ, and_true, ENat.toENNReal_eq_zero, encard_eq_zero, eq_empty_iff_forall_notMem,
     mem_ofPred_eq, not_not]
-  refine forall_congr' fun t ↦ ?_
-  rw [← not_iff_not, ← jumpSize_pos_iff, jumpSize_eq_dist, dist_pos]
+  refine forall_congr' fun t ↦ ⟨fun h ↦ ?_, fun h ↦ h.continuousWithinAt.leftLim_eq⟩
+  rw [continuousAt_iff_continuous_left'_right']
+  refine ⟨?_, x.isCadlag.isRightContinuous t⟩
+  rw [ContinuousWithinAt, ← h]
+  exact x.isCadlag.tendsto_nhdsLT_leftLim t
 
 /-- The jump point measure of a constant path is zero. -/
-@[simp] theorem jumpPointMeasure_const [NormedAddCommGroup E] [MeasurableSpace E] (e : E) :
-    (const e).jumpPointMeasure = 0 :=
+@[simp] theorem jumpPointMeasure_const [T2Space E] (e : E) : (const e).jumpPointMeasure = 0 :=
   (jumpPointMeasure_eq_zero_iff _).2 (continuous_const.congr fun t ↦ (const_apply e t).symm)
+
+end Def
 
 section Bands
 
@@ -145,15 +151,9 @@ private noncomputable def bandJumpMeasure [MeasurableSpace E] (m n : ℕ) (x : C
     ((bandExit m n y).untopA, y (bandExit m n y).untopA -
       Function.leftLim y (bandExit m n y).untopA)) x
 
-end Bands
-
-section Measurable
-
-variable [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
-
 /-- The jump point measure is the sum of the Dirac masses found at the oscillation exits, band
 by band: every jump of the band `m` is the jump at exactly one exit at level `1 / (m + 1)`. -/
-private theorem jumpPointMeasure_eq_sum_bandJumpMeasure (x : Cadlag E) :
+private theorem jumpPointMeasure_eq_sum_bandJumpMeasure [MeasurableSpace E] (x : Cadlag E) :
     x.jumpPointMeasure = Measure.sum fun p : ℕ × ℕ ↦ bandJumpMeasure p.1 p.2 x := by
   set K : Set (ℕ × ℕ) := {p | x ∈ bandExitSet p.1 p.2}
   have hjump (p : K) :
@@ -192,26 +192,31 @@ private theorem jumpPointMeasure_eq_sum_bandJumpMeasure (x : Cadlag E) :
       refine ⟨⟨(m, n), hex ▸ WithTop.coe_ne_top, ?_⟩, Subtype.ext hs'⟩
       rw [hs']
       exact hm
-  ext A hA
-  rw [jumpPointMeasure, Measure.sum_apply _ hA, Measure.sum_apply _ hA,
-    ← (Equiv.ofBijective e he).tsum_eq]
-  refine (tsum_subtype K fun p : ℕ × ℕ ↦ Measure.dirac ((bandExit p.1 p.2 x).untopA,
-    x (bandExit p.1 p.2 x).untopA - Function.leftLim x (bandExit p.1 p.2 x).untopA) A).trans ?_
-  refine tsum_congr fun p ↦ ?_
-  by_cases hp : x ∈ bandExitSet p.1 p.2 <;> simp [bandJumpMeasure, K, hp]
+  rw [jumpPointMeasure, ← Measure.sum_comp_equiv (Equiv.ofBijective e he),
+    ← Measure.sum_extend_zero (Subtype.val_injective (p := (· ∈ K)))]
+  congr 1
+  ext1 p
+  by_cases hp : p ∈ K
+  · exact (Subtype.val_injective.extend_apply _ _ ⟨p, hp⟩).trans (by
+      simp [bandJumpMeasure, e, show x ∈ bandExitSet p.1 p.2 from hp])
+  · rw [extend_apply' _ _ _ fun ⟨q, hq⟩ ↦ hp (hq ▸ q.property)]
+    simp [bandJumpMeasure, show x ∉ bandExitSet p.1 p.2 from hp]
+
+end Bands
+
+section Measurable
+
+variable [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
 
 /-- The jump point measure of a càdlàg path in a second-countable normed group is a Borel
 function of the path, for the Giry σ-algebra on measures. -/
 @[fun_prop]
 theorem measurable_jumpPointMeasure :
     Measurable (jumpPointMeasure : Cadlag E → Measure (ℝ≥0 × E)) := by
-  have hX : Adapted (Filtration.const ℝ≥0 (inferInstance : MeasurableSpace (Cadlag E)) le_rfl)
-      (fun t (x : Cadlag E) ↦ x t) := fun t ↦ by
-    rw [Filtration.const_apply]
-    exact measurable_eval t
   have hterm (m n : ℕ) : Measurable (bandJumpMeasure (E := E) m n) := by
     have hτ : Measurable (bandExit (E := E) m n) :=
-      (hX.isStoppingTime_oscillationExit (fun x ↦ x.isCadlag) (by positivity) n).measurable'
+      ((adapted_canonicalFiltration E).isStoppingTime_oscillationExit (fun x ↦ x.isCadlag)
+        (by positivity) n).measurable'
     have hj : Measurable fun y : Cadlag E ↦
         y (bandExit m n y).untopA - Function.leftLim y (bandExit m n y).untopA :=
       (measurable_eval₂.sub measurable_leftLim₂).comp (measurable_id.prodMk hτ.untopA)

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Process.SkorokhodSpace.JumpPointMeasure
+public import TauCeti.Probability.Process.SkorokhodSpace.Jump.PointMeasure
 import TauCeti.Probability.Process.SkorokhodSpace.Measurable
 
 /-!
@@ -44,6 +44,13 @@ noncomputable def levyJumpMeasure [TopologicalSpace E] [Sub E] [MeasurableSpace 
     (X : ℝ≥0 → Ω → E) (ω : Ω) : Measure (ℝ≥0 × E) :=
   (Cadlag.ofFun fun t ↦ X t ω).jumpPointMeasure
 
+/-- The jump measure of `X` at `ω` is the jump point measure of the path `t ↦ X t ω`, read as a
+càdlàg path. -/
+theorem levyJumpMeasure_def [TopologicalSpace E] [Sub E] [MeasurableSpace E]
+    (X : ℝ≥0 → Ω → E) (ω : Ω) :
+    levyJumpMeasure X ω = (Cadlag.ofFun fun t ↦ X t ω).jumpPointMeasure :=
+  (rfl)
+
 /-- On a càdlàg path, the jump measure of a measurable set `A` counts the jump times `s` with
 `(s, X s ω - X (s-) ω) ∈ A`. -/
 theorem levyJumpMeasure_apply [TopologicalSpace E] [Sub E] [MeasurableSpace E]
@@ -54,8 +61,9 @@ theorem levyJumpMeasure_apply [TopologicalSpace E] [Sub E] [MeasurableSpace E]
   rw [levyJumpMeasure, Cadlag.jumpPointMeasure_apply _ hA, Cadlag.coe_ofFun hc]
 
 /-- The jump measure vanishes at an outcome whose path is not càdlàg. -/
-theorem levyJumpMeasure_of_not_isCadlag [NormedAddCommGroup E] [MeasurableSpace E]
-    {X : ℝ≥0 → Ω → E} {ω : Ω} (hc : ¬IsCadlag fun t ↦ X t ω) : levyJumpMeasure X ω = 0 := by
+theorem levyJumpMeasure_of_not_isCadlag [TopologicalSpace E] [T2Space E] [Sub E]
+    [MeasurableSpace E] {X : ℝ≥0 → Ω → E} {ω : Ω} (hc : ¬IsCadlag fun t ↦ X t ω) :
+    levyJumpMeasure X ω = 0 := by
   rw [levyJumpMeasure, Cadlag.ofFun_of_not_isCadlag hc, Cadlag.jumpPointMeasure_const]
 
 /-- **The jump measure of a process is measurable.** If every coordinate `X t` is measurable and
