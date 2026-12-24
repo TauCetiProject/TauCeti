@@ -51,6 +51,8 @@ proper.
   with composition and base change.
 * `TauCeti.AlgebraicGeometry.isProper_transitionScheme_hom`: the transition schemes of a finite
   module are proper over the base.
+* `TauCeti.AlgebraicGeometry.isIso_flagSchemeForget`: forgetting along a surjective `e`, which only
+  repeats steps, is an isomorphism.
 * `TauCeti.AlgebraicGeometry.isProper_flagScheme_hom`: the flag scheme of a finite module is
   proper over the base.
 
@@ -228,6 +230,36 @@ theorem flagSchemeForget_comp {l : ℕ} {e : Fin m → Fin n} (he : Monotone e) 
   -- `simp` does not do, so the projection lemma for `e ∘ e'` is applied directly.
   exact flagScheme_hom_ext (by simp) fun i ↦ (by simp : _ = flagSchemeπ R M q (e (e' i))).trans
     (flagSchemeForget_π R M q (he.comp he') i).symm
+
+/-- **Repeated steps can be forgotten.** If `e` is surjective, so that every step is kept and some
+may be repeated, the forgetful morphism along `e` is an isomorphism. -/
+theorem isIso_flagSchemeForget {e : Fin m → Fin n} (he : Monotone e) (h : Function.Surjective e) :
+    IsIso (flagSchemeForget R M q he) := by
+  -- Forgetting the repetitions, along a section `s` of `e`, gives the inverse.
+  obtain ⟨s, hs⟩ := h.hasRightInverse
+  have hs' : Monotone s := Function.monotone_of_rightInverse he hs
+  -- The composite forgets along `e ∘ s = id`. Its ranks `(q ∘ e) ∘ s` and `q ∘ (e ∘ s)` agree by
+  -- unfolding `Function.comp`.
+  have hid (f : Fin n → Fin n) (hf : Monotone f) (h : f = id) :
+      IsIso (flagSchemeForget R M q hf) := by
+    subst h
+    rw [flagSchemeForget_id]
+    infer_instance
+  have hcomp : IsIso (flagSchemeForget R M q he ≫ flagSchemeForget R M (q ∘ e) hs') := by
+    rw [flagSchemeForget_comp]
+    exact hid _ _ hs.comp_eq_id
+  -- The step `i` of a flag of ranks `q ∘ e` is its step `s (e i)`, which has the same rank.
+  have hmono : Mono (flagSchemeForget R M (q ∘ e) hs') := ⟨fun f g hfg ↦ by
+    ext1
+    refine flagScheme_hom_ext (by simp) fun i ↦ ?_
+    have hi := congrArg (fun k ↦ k.left ≫ flagSchemeπ R M ((q ∘ e) ∘ s) (e i)) hfg
+    simp only [Over.comp_left, Category.assoc, flagSchemeForget_π] at hi
+    rw [← flagSchemeπ_comp_eqToHom R M (q ∘ e) (congrArg q (hs (e i))), reassoc_of% hi]⟩
+  refine ⟨flagSchemeForget R M (q ∘ e) hs' ≫
+    inv (flagSchemeForget R M q he ≫ flagSchemeForget R M (q ∘ e) hs'), ?_, ?_⟩
+  · rw [← Category.assoc, IsIso.hom_inv_id]
+  · rw [← cancel_mono (flagSchemeForget R M (q ∘ e) hs')]
+    simp only [Category.assoc, IsIso.inv_hom_id, Category.comp_id, Category.id_comp]
 
 variable {R M q}
 
