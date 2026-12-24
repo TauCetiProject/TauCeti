@@ -60,7 +60,7 @@ a principal ideal domain.
   is the torsion of `M` when `M ⧸ torsion R M` is finitely generated.
 * `TauCeti.Module.Dual.eval_surjective_of_isReflexive_quotient_torsion`: `M → Dual R (Dual R M)`
   is surjective when `M ⧸ torsion R M` is reflexive.
-* `TauCeti.Module.finrank_dual_eq_of_free_quotient_torsion`: `M` and its dual have the same rank
+* `TauCeti.Module.dual_finrank_eq_of_free_quotient_torsion`: `M` and its dual have the same rank
   when `M ⧸ torsion R M` is free.
 * `TauCeti.dualTensorHomEquivOfIsTorsionFree`: the resulting linear equivalence
   `Dual R M ⊗ N ≃ₗ[R] (M →ₗ[R] N)`, and `TauCeti.dualTensorAddMonoidHomEquivOfIsTorsionFree`: its
@@ -175,7 +175,7 @@ theorem Module.Dual.eval_surjective_of_isReflexive_quotient_torsion
 variable (R M) in
 /-- If `M ⧸ torsion R M` is free, then `M` has the same rank as its dual, although it may have
 torsion. The hypothesis holds for a finitely generated module over a principal ideal domain. -/
-theorem Module.finrank_dual_eq_of_free_quotient_torsion [Module.Free R (M ⧸ torsion R M)] :
+theorem Module.dual_finrank_eq_of_free_quotient_torsion [Module.Free R (M ⧸ torsion R M)] :
     Module.finrank R (Module.Dual R M) = Module.finrank R M := by
   rw [← (LinearEquiv.ofBijective _ (bijective_lcomp_mkQ_torsion (M := M) (N := R))).finrank_eq,
     ← finrank_quotient_eq_of_le_torsion (le_refl (torsion R M))]

@@ -411,7 +411,7 @@ theorem coinvariantsPairing_mk_apply (σ : Representation k G Y) (ρ : Represent
 
 /-- If an invariant pairing identifies `Y` with the linear maps `X → N`, then it identifies the
 invariants of `Y` with the linear maps out of the coinvariants of `X`. -/
-theorem bijective_flip_coinvariantsPairing (σ : Representation k G Y) (ρ : Representation k G X)
+theorem coinvariantsPairing_flip_bijective (σ : Representation k G Y) (ρ : Representation k G X)
     {B : Y →ₗ[k] X →ₗ[k] N} (hB : ∀ g y x, B (σ g y) (ρ g x) = B y x)
     (hb : Function.Bijective B) :
     Function.Bijective (coinvariantsPairing σ ρ B hB).flip := by
@@ -433,7 +433,7 @@ private theorem coinvariantsPairing_eq_dualMap_comp_eval (σ : Representation k 
     (ρ : Representation k G X) (hB : ∀ g y x, B (σ g y) (ρ g x) = B y x)
     (hb : Function.Bijective B) :
     coinvariantsPairing σ ρ B hB =
-      (LinearEquiv.ofBijective _ (bijective_flip_coinvariantsPairing σ ρ hB hb)).dualMap.toLinearMap
+      (LinearEquiv.ofBijective _ (coinvariantsPairing_flip_bijective σ ρ hB hb)).dualMap.toLinearMap
         ∘ₗ Module.Dual.eval k ρ.Coinvariants := by
   refine LinearMap.ext fun c ↦ LinearMap.ext fun y ↦ ?_
   simp
@@ -501,7 +501,7 @@ theorem finrank_coinvariants_eq_finrank_invariants_dual (ρ : Representation k G
     [Module.Free k (ρ.Coinvariants ⧸ Submodule.torsion k ρ.Coinvariants)] :
     finrank k ρ.Coinvariants = finrank k ρ.dual.invariants := by
   rw [← dualAnnihilator_coinvariantsKer,
-    ← TauCeti.Module.finrank_dual_eq_of_free_quotient_torsion]
+    ← TauCeti.Module.dual_finrank_eq_of_free_quotient_torsion]
   -- `ρ.Coinvariants` is by definition the quotient `V ⧸ Coinvariants.ker ρ`.
   exact (Coinvariants.ker ρ).dualQuotEquivDualAnnihilator.finrank_eq
 

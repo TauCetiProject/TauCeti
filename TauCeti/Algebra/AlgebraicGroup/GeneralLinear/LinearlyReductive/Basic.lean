@@ -31,10 +31,12 @@ Exactness of invariants gives complete reducibility, which then descends to the 
 Unlike `SLₙ`, `GLₙ` does not have a semisimple Lie algebra in positive rank, so the
 nondegenerate-Killing-form criterion alone does not apply.
 
-## Main declaration
+## Main declarations
 
 * `TauCeti.GeneralLinear.linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra`:
   `GLₙ` is linearly reductive in characteristic zero.
+* `TauCeti.GeneralLinear.isLinearlyReductive_coordinateHopfAlgebra`: the same statement for
+  comodules over the coordinate ring.
 
 ## References
 
@@ -217,6 +219,14 @@ theorem linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra
   exact (linearlyReductiveCommHopfAlgProperty (AlgebraicClosure k)).prop_of_iso
     (coordinateHopfAlgebraBaseChangeIso k (AlgebraicClosure k) n).symm
     (linearlyReductive_coordinateHopfAlgebra_algClosed n)
+
+/-- **`GLₙ` is linearly reductive in characteristic zero**, in terms of comodules: every
+finite-dimensional comodule over the coordinate ring of `GLₙ` is completely reducible. -/
+theorem isLinearlyReductive_coordinateHopfAlgebra
+    (k : Type u) [Field k] [CharZero k] (n : ℕ) :
+    Coalgebra.IsLinearlyReductive.{u, u, u} k (coordinateHopfAlgebra k n) :=
+  (linearlyReductiveCommHopfAlgProperty_iff k _).mp
+    (linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra k n)
 
 end
 

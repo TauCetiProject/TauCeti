@@ -13,6 +13,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Kernel
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Neg
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.TautologicalPoint
+-- Proof-only: over a separably closed field, curves with equal `j`-invariants are isomorphic.
+import Mathlib.AlgebraicGeometry.EllipticCurve.IsomOfJ
 -- Proof-only: a degree-one isogeny has an inverse, and pullbacks give `x` a pole at infinity.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Factorisation
 -- Proof-only: integral closedness of the coordinate ring of an elliptic curve.
@@ -82,6 +84,11 @@ one of them: `W.autGroup ≃* (Hom W W)ˣ`.
 * `TauCeti.Isogeny.existsUnique_variableChangeIsogeny_comp_eq_of_ker_eq`: two isogenies out of
   an elliptic curve with the same kernel, each kernel having as many points as the degree, differ
   by a unique change of variables.
+* `TauCeti.Isogeny.j_eq_of_degree_eq_one`, `TauCeti.Isogeny.exists_degree_eq_one_iff_j_eq`: an
+  isogeny of degree one preserves the `j`-invariant, and over a separably closed field one exists
+  exactly when the `j`-invariants agree.
+* `TauCeti.Isogeny.j_eq_of_ker_eq`: the targets of two isogenies with the same kernel, each kernel
+  having as many points as the degree, have the same `j`-invariant.
 * `TauCeti.Isogeny.Hom.autGroupToUnits_injective` and
   `TauCeti.Isogeny.Hom.autGroupToUnits_surjective`.
 
@@ -464,6 +471,31 @@ theorem existsUnique_variableChangeIsogeny_comp_eq_of_ker_eq [DecidableEq F] [W�
   -- `φ` can be cancelled on the right, and a change of variables is determined by its isogeny
   refine ⟨C, ⟨hC, hχ⟩, fun C' ⟨hC', hC'φ⟩ ↦ ?_⟩
   exact (variableChangeIsogeny_inj C' C hC' hC).1 (φ.comp_right_injective (hC'φ.trans hχ.symm))
+
+/-- An isogeny of degree one between elliptic curves preserves the `j`-invariant. -/
+theorem j_eq_of_degree_eq_one (φ : Isogeny W₁ W₂) (hφ : φ.degree = 1) :
+    WeierstrassCurve.j W₂ = WeierstrassCurve.j W₁ := by
+  obtain ⟨C, h, -⟩ := exists_variableChangeIsogeny_eq_of_degree_eq_one φ hφ
+  subst h
+  exact variableChange_j W₁ C
+
+/-- Over a separably closed field, there is an isogeny of degree one between two elliptic curves
+exactly when they have the same `j`-invariant. -/
+theorem exists_degree_eq_one_iff_j_eq [IsSepClosed F] :
+    (∃ φ : Isogeny W₁ W₂, φ.degree = 1) ↔ WeierstrassCurve.j W₁ = WeierstrassCurve.j W₂ := by
+  refine ⟨fun ⟨φ, hφ⟩ ↦ (φ.j_eq_of_degree_eq_one hφ).symm, fun h ↦ ?_⟩
+  obtain ⟨C, hC⟩ := exists_variableChange_of_j_eq W₁ W₂ h
+  exact ⟨variableChangeIsogeny C hC, degree_variableChangeIsogeny C hC⟩
+
+/-- **The `j`-invariant of the target is determined by the kernel**: if `φ : W₁ → W₂` and
+`ψ : W₁ → W₃` have the same kernel, and each kernel has as many points as the degree of its
+isogeny, then `W₂` and `W₃` have the same `j`-invariant. -/
+theorem j_eq_of_ker_eq [DecidableEq F] [W₃.IsElliptic] {φ : Isogeny W₁ W₂}
+    {ψ : Isogeny W₁ W₃} (hφ : Nat.card φ.ker = φ.degree) (hψ : Nat.card ψ.ker = ψ.degree)
+    (h : φ.ker = ψ.ker) : WeierstrassCurve.j W₂ = WeierstrassCurve.j W₃ := by
+  obtain ⟨C, ⟨hC, -⟩, -⟩ := existsUnique_variableChangeIsogeny_comp_eq_of_ker_eq hφ hψ h
+  subst hC
+  exact (variableChange_j W₂ C).symm
 
 end Converse
 

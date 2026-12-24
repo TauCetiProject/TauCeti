@@ -38,6 +38,8 @@ bilinear in `(Ψ, v)`, since the lift, the naming of operators and the real inse
   `𝔪` is complex bilinear in `(Ψ, v)`.
 * `TauCeti.WeilData.modDatum_zero_left`, `TauCeti.WeilData.modDatum_zero_right`: the datum
   modulo `𝔪` vanishes when `Ψ` or `v` does.
+* `TauCeti.WeilData.exists_continuousLinearMap_modDatum`: the datum modulo `𝔪` is a continuous
+  linear function of `v`.
 
 ## Attribution
 
@@ -171,5 +173,12 @@ theorem modDatum_zero_right
     (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ) :
     W.modDatum (ε := ε) h𝔪 Ψ 0 = 0 := by
   simpa using W.modDatum_smul_right (ε := ε) h𝔪 Ψ 0 0
+
+/-- The datum modulo `𝔪` is a continuous linear function of the Fock vector. -/
+theorem exists_continuousLinearMap_modDatum
+    (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ) :
+    ∃ D : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε) →L[ℂ] W.spaceOfData ε,
+      ∀ v, D v = W.modDatum h𝔪 Ψ v :=
+  ⟨(W.realIntegrated ε).flip _, fun v ↦ (W.modDatum_def h𝔪 Ψ v).symm⟩
 
 end TauCeti.WeilData
