@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.InnerProduct
 import TauCeti.Analysis.Matrix.DualBounds
-import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Defs
 
 /-!

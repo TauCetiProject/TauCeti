@@ -65,16 +65,9 @@ theorem seminorm_coindDeltaForm_le_of_isNonarchimedean (p : G → F)
     (x : G) (v : V) (h : ∀ (h : H) (k : K), p (φ h * x * k) (χ k • ρ h v) ≤ p x v) (y : G)
     (hp : IsNonarchimedean (p y)) : p y (coindDeltaForm ρ φ χ x v y) ≤ p x v := by
   rw [coindDeltaForm_def]
-  let f (h : {h : H // x⁻¹ * φ h * y ∈ K}) : V := χ ⟨_, h.property⟩ • ρ (h : H)⁻¹ v
-  by_cases hs : (Function.support f).Finite
-  · rw [finsum_eq_sum _ hs]
-    rcases hs.toFinset.eq_empty_or_nonempty with he | he
-    · simp [he, apply_nonneg]
-    · obtain ⟨h', _, hh⟩ := hp.finset_image_add_of_nonempty f he
-      refine hh.trans ?_
-      -- the term of `h'` sits at `φ(h')⁻¹ x (x⁻¹ φ(h') y) = y`
-      simpa [f, mul_assoc] using h (h' : H)⁻¹ ⟨_, h'.property⟩
-  · rw [finsum_of_infinite_support hs, map_zero]
-    exact apply_nonneg (p x) v
+  refine finsum_induction (fun w ↦ p y w ≤ p x v) (by simp)
+    (fun a b ha hb ↦ (hp a b).trans (max_le ha hb)) fun h' ↦ ?_
+  -- the term of `h'` sits at `φ(h')⁻¹ x (x⁻¹ φ(h') y) = y`
+  simpa [mul_assoc] using h (h' : H)⁻¹ ⟨_, h'.property⟩
 
 end Representation
