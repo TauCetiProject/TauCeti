@@ -58,8 +58,8 @@ def IsEF1 [Fintype α] [LE R] (u : ι → Finset α → R) (a : α → ι) : Pro
 theorem isEF1_iff [Fintype α] [LE R] {u : ι → Finset α → R} {a : α → ι} : IsEF1 u a ↔
     ∀ i j, u i (bundle a j) ≤ u i (bundle a i) ∨
       ∃ g ∈ bundle a j, u i ((bundle a j).erase g) ≤ u i (bundle a i) := .rfl
-/-- An allocation that gives every player at most one good is envy-free up to one good, if no
-player values a bundle below the empty one. -/
+/-- An allocation that gives every player at most one good is envy-free up to one good, if
+every player values every bundle at least as much as the empty one. -/
 theorem isEF1_of_injective [Fintype α] [LE R] {u : ι → Finset α → R} {a : α → ι}
     (hu : ∀ i B, u i ∅ ≤ u i B) (ha : Function.Injective a) : IsEF1 u a := fun i j => by
   rcases (bundle a j).eq_empty_or_nonempty with h | ⟨g, hg⟩
