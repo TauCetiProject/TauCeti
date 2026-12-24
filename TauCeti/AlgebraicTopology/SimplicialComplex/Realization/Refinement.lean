@@ -51,12 +51,9 @@ finite, since each original coordinate vertex remains a vertex of the subdivisio
 theorem finite_vertex_type_of_coordinate_subdivision
     (h : J.IsSubdivision (K.imageComplex _ (injective_linearExtension_single K)))
     (hJ : J.faces.Finite) : Finite ι := by
-  have hfin : J.vertices.Finite := by
-    rw [vertices_eq]
-    exact hJ.biUnion fun s _ => s.finite_toSet
   have hrange : (range fun v : ι => Pi.single v (1 : ℝ)).Finite := by
     rw [← vertices_imageComplex (hp := injective_linearExtension_single K)]
-    exact hfin.subset h.vertices_subset
+    exact (finite_vertices hJ).subset h.vertices_subset
   apply (Set.finite_range_iff ?_).mp hrange
   intro i j hij
   by_contra hne

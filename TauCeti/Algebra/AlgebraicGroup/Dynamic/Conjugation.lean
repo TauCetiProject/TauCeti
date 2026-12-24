@@ -38,7 +38,8 @@ over a commutative base ring.
 
 ## Main declarations
 
-* `BialgHom.conjCocharacter`: the conjugate of a cocharacter by a rational point.
+* `BialgHom.conjCocharacter`: the conjugate of a cocharacter by a rational point. It is the
+  cocharacter itself exactly for the points of `Z(λ)` (`BialgHom.conjCocharacter_eq_self_iff`).
 * `BialgHom.conj_mem_parabolic_conjCocharacter_iff`,
   `BialgHom.conj_mem_levi_conjCocharacter_iff` and
   `BialgHom.conj_mem_unipotent_conjCocharacter_iff`: the dynamic subgroups of a conjugate
@@ -124,6 +125,21 @@ theorem genericPoint_conjCocharacter (l : H →ₐc[R] LaurentPolynomial R)
       AlgHom.mapValue (H := H) (Algebra.ofId R (LaurentPolynomial A)) g * genericPoint A l *
         (AlgHom.mapValue (H := H) (Algebra.ofId R (LaurentPolynomial A)) g)⁻¹ := by
   rw [genericPoint_eq_pointsHom, genericPoint_eq_pointsHom, pointsHom_conjCocharacter]
+
+/-- Over the base ring, the generic point of the conjugate cocharacter is the conjugate of `λ(T)` by
+the constant point `g`. -/
+theorem genericPoint_self_conjCocharacter (l : H →ₐc[R] LaurentPolynomial R)
+    (g : WithConv (H →ₐ[R] R)) :
+    genericPoint R (l.conjCocharacter g) =
+      constPoint R g * genericPoint R l * (constPoint R g)⁻¹ := by
+  rw [genericPoint_conjCocharacter, ← constPoint_mapValue_ofId, Algebra.ofId_self,
+    AlgHom.mapValue_id, MonoidHom.id_apply]
+
+/-- A rational point conjugates `λ` to itself exactly when it lies in the Levi subgroup `Z(λ)`. -/
+theorem conjCocharacter_eq_self_iff (l : H →ₐc[R] LaurentPolynomial R)
+    (g : WithConv (H →ₐ[R] R)) : l.conjCocharacter g = l ↔ g ∈ levi R l := by
+  rw [← genericPoint_injective.eq_iff, genericPoint_self_conjCocharacter, mem_levi_iff,
+    conjugate_apply, mul_inv_eq_iff_eq_mul, mul_inv_eq_iff_eq_mul, eq_comm]
 
 /-- **The dynamic parabolic of a conjugate cocharacter** is the conjugate parabolic:
 `P(gλg⁻¹) = gP(λ)g⁻¹`. -/

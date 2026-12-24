@@ -138,10 +138,7 @@ the S-matrix of a braided spherical fusion category is invertible, then
 theorem _root_.IsUnit.sMatrix_mul_sMatrix_mul_dualMatrix (hS : IsUnit (sMatrix k C)) :
     sMatrix k C * sMatrix k C * dualMatrix k C =
       endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) • 1 := by
-  rw [hS.sMatrix_mul_sMatrix, mul_dualMatrix]
-  ext i j
-  simp only [Matrix.submatrix_apply, id, Matrix.smul_apply, Matrix.one_apply,
-    dualMatrix_apply, ← SimpleClasses.eq_dual_iff, SimpleClasses.dual_dual]
+  rw [hS.sMatrix_mul_sMatrix, Matrix.smul_mul, dualMatrix_mul_dualMatrix]
 
 /-- **The inverse of the S-matrix**: if the S-matrix of a braided spherical fusion category is
 invertible, then `S⁻¹ = D⁻¹ • (E * S)`, where `D` is the global dimension and `E` is the duality

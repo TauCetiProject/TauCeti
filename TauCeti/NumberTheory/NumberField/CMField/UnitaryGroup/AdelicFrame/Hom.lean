@@ -60,13 +60,20 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
   `TauCeti.FramedHermitianSpace.rationalCoords_hom_onHom_snd`: the rational coordinates of
   `x ↦ h x g⁻¹` are `B ⊗ (A⁻¹)ᵀ`, for the rational coordinates `A` of `g` and `B` of `h`.
 * `TauCeti.adelicUnitaryGroup.continuous_onHom`: the action is continuous.
+* `TauCeti.adelicUnitaryGroup.finitePart_onHom_eq_finitePart_onHom_ofFinite`: the finite part of
+  `x ↦ h x g⁻¹` depends only on the finite parts of `g` and `h`.
+* `TauCeti.adelicUnitaryGroup.ofFinite_finitePart_onHom_ofFinite`,
+  `TauCeti.adelicUnitaryGroup.ofFinite_finitePart_onHom_mk_ofFinite_one`: for finite points
+  `(1, k)`, `(1, k′)`, the action `x ↦ k′ x k⁻¹` is a finite point.
 * `TauCeti.adelicUnitaryGroup.coe_finitePart_onHom_ofFinite`: for finite points `(1, k)`, `(1, k′)`,
   the finite part of `x ↦ k′ x k⁻¹` is `k′ ⊗ (k⁻¹)ᵀ`, and
   `TauCeti.adelicUnitaryGroup.coe_finitePart_onHom_ofFinite_eq_kroneckerHom` states it as a
   Kronecker product in the general linear group.
 * `TauCeti.adelicUnitaryGroup.finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup`: for
   `k, k′ ∈ K₀`, `x ↦ k′ x k⁻¹` lies in `K₀`.
-* `TauCeti.FramedHermitianSpace.rationalEmbedding_hom`,
+* `TauCeti.FramedHermitianSpace.homIsometry`: the homomorphism sending `(γ, γ′)` to the rational
+  isometry `x ↦ γ′ x γ⁻¹` of `Hom(S, T)`, the Kronecker product `γ′ ⊗ (γ⁻¹)ᵀ`.
+* `TauCeti.FramedHermitianSpace.rationalEmbedding_homIsometry`,
   `TauCeti.FramedHermitianSpace.onHom_mem_rationalPoints_hom`: for rational points `g ∈ Γ_S`
   and `h ∈ Γ_T`, the action `x ↦ h x g⁻¹` is a rational point of `Hom(S, T)`.
 * `TauCeti.adelicUnitaryGroup.det_onHom`: the determinant of `x ↦ h x g⁻¹` is
@@ -426,6 +433,14 @@ theorem infinitePart_onHom_ofFinite (k : finiteAdelicUnitaryGroup E n)
     infinitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) = 1 :=
   Subtype.ext <| Units.ext <| by simp
 
+/-- The finite part of `x ↦ h x g⁻¹` depends only on the finite parts of `g` and `h`. -/
+theorem finitePart_onHom_eq_finitePart_onHom_ofFinite
+    (g : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E s') :
+    finitePart E (pairSigns s' s) (onHom E s s' (g, h)) =
+      finitePart E (pairSigns s' s) (onHom E s s'
+        (ofFinite E s (finitePart E s g), ofFinite E s' (finitePart E s' h))) :=
+  Subtype.ext <| Units.ext <| by simp
+
 /-- `x ↦ h x g⁻¹` for finite points `g = (1, k)`, `h = (1, k′)` is the finite point `(1, k₀)`,
 where `k₀` is its finite part. -/
 @[simp]
@@ -436,6 +451,15 @@ theorem ofFinite_finitePart_onHom_ofFinite (k : finiteAdelicUnitaryGroup E n)
       onHom E s s' (ofFinite E s k, ofFinite E s' k') := by
   conv_rhs => rw [← ofFinite_finitePart_mul_ofInfinite_infinitePart (onHom E s s' _)]
   rw [infinitePart_onHom_ofFinite, map_one, mul_one]
+
+/-- `x ↦ x g⁻¹` for a finite point `g = (1, k)` is the finite point `(1, k₀)`, where `k₀` is its
+finite part. -/
+@[simp]
+theorem ofFinite_finitePart_onHom_mk_ofFinite_one (k : finiteAdelicUnitaryGroup E n) :
+    ofFinite E (pairSigns s' s)
+        (finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, 1))) =
+      onHom E s s' (ofFinite E s k, 1) := by
+  rw [← map_one (ofFinite E s'), ofFinite_finitePart_onHom_ofFinite]
 
 /-- The finite part of `x ↦ h x g⁻¹` for finite points `g = (1, k)`, `h = (1, k′)` is the matrix
 `k′ ⊗ (k⁻¹)ᵀ`. -/
@@ -600,20 +624,35 @@ theorem rationalCoords_hom_onHom_snd (p : adelicUnitaryGroup E s × adelicUnitar
     inv_kronecker, ← mul_kronecker_mul, transpose_mul, ← transpose_nonsing_inv]
   simp [Matrix.mul_assoc]
 
-/-- **Rational points of the space of maps.** If `k ∈ U(J_T ⊗ (J_S⁻¹)ᵀ)` is the Kronecker product
-`γ′ ⊗ (γ⁻¹)ᵀ` of `γ ∈ U(J_S)` and `γ′ ∈ U(J_T)`, its rational embedding is the action
-`x ↦ h x g⁻¹` of the rational embeddings `g` of `γ` and `h` of `γ′`. -/
-theorem rationalEmbedding_hom {k : unitaryGroupOf (S.hom T).gram} {γ : unitaryGroupOf S.gram}
-    {γ' : unitaryGroupOf T.gram}
-    (hk : (k : GL (n' × n) E) =
-      GeneralLinearGroup.kroneckerHom ((γ' : GL n' E), GeneralLinearGroup.inverseTranspose γ)) :
-    (S.hom T).rationalEmbedding k =
-      adelicUnitaryGroup.onHom E s s' (S.rationalEmbedding γ, T.rationalEmbedding γ') := by
+/-- The rational isometries `x ↦ γ′ x γ⁻¹` of `Hom(S, T)` attached to pairs `(γ, γ′)` of
+`γ ∈ U(J_S)` and `γ′ ∈ U(J_T)`, as a homomorphism to `U(J_{Hom(S, T)})`: the Kronecker product
+`γ′ ⊗ (γ⁻¹)ᵀ`, that is `Matrix.unitaryGroupOf.dualPairHom`, whose target `U(J_T ⊗ (J_S⁻¹)ᵀ)` is
+`U(J_{Hom(S, T)})` by `gram_hom`. -/
+def homIsometry :
+    unitaryGroupOf S.gram × unitaryGroupOf T.gram →* unitaryGroupOf (S.hom T).gram :=
+  (MulEquiv.subgroupCongr (congrArg unitaryGroupOf (gram_hom S T).symm)).toMonoidHom.comp
+    (unitaryGroupOf.dualPairHom (T := T.gram)
+      (S.gram.mul_nonsing_inv ((Matrix.isUnit_iff_isUnit_det _).1 S.isUnit_gram)))
+
+/-- The underlying element of `GL (n′ × n) E` of `homIsometry (γ, γ′)` is `γ′ ⊗ (γ⁻¹)ᵀ`. -/
+@[simp]
+theorem coe_homIsometry (p : unitaryGroupOf S.gram × unitaryGroupOf T.gram) :
+    (S.homIsometry T p : GL (n' × n) E) =
+      GeneralLinearGroup.kroneckerHom
+        ((p.2 : GL n' E), GeneralLinearGroup.inverseTranspose p.1) := by
+  simp [homIsometry, unitaryGroupOf.coe_dualPairHom]
+
+/-- **Rational points of the space of maps.** The rational embedding of `homIsometry (γ, γ′)`, the
+Kronecker product `γ′ ⊗ (γ⁻¹)ᵀ` of `γ ∈ U(J_S)` and `γ′ ∈ U(J_T)`, is the action `x ↦ h x g⁻¹` of
+the rational embeddings `g` of `γ` and `h` of `γ′`. -/
+theorem rationalEmbedding_homIsometry (p : unitaryGroupOf S.gram × unitaryGroupOf T.gram) :
+    (S.hom T).rationalEmbedding (S.homIsometry T p) =
+      adelicUnitaryGroup.onHom E s s' (S.rationalEmbedding p.1, T.rationalEmbedding p.2) := by
   -- `GeneralLinearGroup.map_eq_unitsMap` puts the entrywise maps in the `Units.map` form of
   -- `RingHom.map_inverseTranspose` and `RingHom.map_kroneckerHom`.
   -- Both sides are values of the homomorphism `(a, b) ↦ a ⊗ (b⁻¹)ᵀ`.
   refine Subtype.ext (Prod.ext ?_ ?_) <;>
-  simp only [coe_rationalEmbedding, frame_hom, hk, adelicUnitaryGroup.coe_onHom,
+  simp only [coe_rationalEmbedding, frame_hom, coe_homIsometry, adelicUnitaryGroup.coe_onHom,
     GeneralLinearGroup.map_eq_unitsMap, RingHom.map_kroneckerHom,
     RingHom.map_inverseTranspose, ← map_inv, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk]
 
@@ -625,9 +664,7 @@ theorem onHom_mem_rationalPoints_hom {g : adelicUnitaryGroup E s} {h : adelicUni
   rw [rationalPoints_def] at hg hh ⊢
   obtain ⟨γ, rfl⟩ := MonoidHom.mem_range.1 hg
   obtain ⟨γ', rfl⟩ := MonoidHom.mem_range.1 hh
-  have hSK := S.gram.mul_nonsing_inv ((Matrix.isUnit_iff_isUnit_det _).1 S.isUnit_gram)
-  exact ⟨unitaryGroupOf.dualPairHom hSK (γ, γ'),
-    rationalEmbedding_hom S T (unitaryGroupOf.coe_dualPairHom hSK (γ, γ'))⟩
+  exact ⟨S.homIsometry T (γ, γ'), S.rationalEmbedding_homIsometry T (γ, γ')⟩
 
 end FramedHermitianSpace
 

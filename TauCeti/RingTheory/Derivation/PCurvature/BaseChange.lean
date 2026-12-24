@@ -1,0 +1,100 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.Connection.BaseChange
+public import TauCeti.RingTheory.Derivation.PCurvature.Basic
+
+/-!
+# Base change of `p`-curvature
+
+Let `A → B` be a homomorphism of commutative algebras over a commutative square `R → S`,
+`c : ModuleConnection (KaehlerDifferential.D R A) M` a connection on an `A`-module `M`, and
+`c.baseChange (KaehlerDifferential.D S B) ((KaehlerDifferential.map R S A B).liftBaseChange B) _`
+its pullback to `B ⊗[A] M`.
+
+For compatible derivations `D_B : Derivation S B B`, `D_A : Derivation R A A`
+(`D_B (algebraMap A B a) = algebraMap A B (D_A a)`), the `p`-curvature commutes with base change:
+
+`(c.baseChange _ _ _).pCurvature p D_B = (c.pCurvature p D_A).baseChange B`
+
+([Kat70, §5], [Kat72, (3.0.1)–(3.0.3)]).
+
+## Main results
+
+* `TauCeti.ModuleConnection.pCurvature_baseChange_tmul`:
+  `pCurvature` of a base-changed connection on `b ⊗ₜ m`.
+* `TauCeti.ModuleConnection.pCurvature_baseChange`:
+  `(c.baseChange _ _ _).pCurvature p D_B = (c.pCurvature p D_A).baseChange B`.
+
+## References
+
+* N. M. Katz, *Nilpotent connections and the monodromy theorem*, Publ. Math. IHÉS **39** (1970),
+  §5.
+* N. M. Katz, *Algebraic solutions of differential equations (`p`-curvature and the Hodge
+  filtration)*, Invent. Math. **18** (1972), (3.0.1)–(3.0.3).
+-/
+
+public section
+
+open TensorProduct
+open scoped KaehlerDifferential
+
+namespace TauCeti.ModuleConnection
+
+section PCurvatureBaseChange
+
+variable {R A S B M : Type*} [CommRing R] [CommRing A] [Algebra R A]
+  [CommRing S] [CommRing B] [Algebra S B] [Algebra R S] [Algebra R B] [Algebra A B]
+  [IsScalarTower R S B] [IsScalarTower R A B]
+  [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
+
+/-- On a pure tensor `b ⊗ₜ m`, the `p`-curvature of a base-changed connection along compatible
+derivations equals `b ⊗ₜ c.pCurvature p D_A m`. -/
+theorem pCurvature_baseChange_tmul (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (p : ℕ) [ExpChar A p] [ExpChar B p] (D_A : Derivation R A A) (D_B : Derivation S B B)
+    (hD : ∀ a : A, D_B (algebraMap A B a) = algebraMap A B (D_A a)) (b : B) (m : M) :
+    (c.baseChange (KaehlerDifferential.D S B)
+      ((KaehlerDifferential.map R S A B).liftBaseChange B)
+      (fun a ↦ by simp)).pCurvature p D_B (b ⊗ₜ[A] m) =
+      b ⊗ₜ[A] c.pCurvature p D_A m := by
+  have h1 : (c.baseChange (KaehlerDifferential.D S B)
+      ((KaehlerDifferential.map R S A B).liftBaseChange B)
+      (fun a ↦ by simp)).pCurvature p D_B ((1 : B) ⊗ₜ[A] m) =
+      (1 : B) ⊗ₜ[A] c.pCurvature p D_A m := by
+    have hsemi : Function.Semiconj (fun x : M ↦ (1 : B) ⊗ₜ[A] x) (c.evalDerivation D_A)
+        ((c.baseChange (KaehlerDifferential.D S B)
+          ((KaehlerDifferential.map R S A B).liftBaseChange B)
+          (fun a ↦ by simp)).evalDerivation D_B) := fun x ↦
+      (evalDerivation_baseChange_one_tmul c D_A D_B hD x).symm
+    have hpow :
+        (((c.baseChange (KaehlerDifferential.D S B)
+          ((KaehlerDifferential.map R S A B).liftBaseChange B)
+          (fun a ↦ by simp)).evalDerivation D_B) ^ p) ((1 : B) ⊗ₜ[A] m) =
+          (1 : B) ⊗ₜ[A] ((c.evalDerivation D_A ^ p) m) := by
+      simpa only [pow_apply_eq_iterate] using (hsemi.iterate_right p m).symm
+    have hDp : ∀ a : A, D_B.pPow p (algebraMap A B a) = algebraMap A B (D_A.pPow p a) := fun a ↦ by
+      have hDsemi : Function.Semiconj (algebraMap A B) D_A D_B := fun x ↦ (hD x).symm
+      simpa only [Derivation.pPow_apply] using (hDsemi.iterate_right p a).symm
+    rw [pCurvature_apply, pCurvature_apply, hpow,
+      evalDerivation_baseChange_one_tmul c (D_A.pPow p) (D_B.pPow p) hDp m, tmul_sub]
+  rw [TensorProduct.tmul_eq_smul_one_tmul, map_smul, h1, smul_tmul', smul_eq_mul, mul_one]
+
+/-- Base change commutes with `p`-curvature along compatible derivations:
+`(c.baseChange _ _ _).pCurvature p D_B = (c.pCurvature p D_A).baseChange B`. -/
+theorem pCurvature_baseChange (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (p : ℕ) [ExpChar A p] [ExpChar B p] (D_A : Derivation R A A) (D_B : Derivation S B B)
+    (hD : ∀ a : A, D_B (algebraMap A B a) = algebraMap A B (D_A a)) :
+    (c.baseChange (KaehlerDifferential.D S B)
+      ((KaehlerDifferential.map R S A B).liftBaseChange B)
+      (fun a ↦ by simp)).pCurvature p D_B =
+      (c.pCurvature p D_A).baseChange B := by
+  ext m
+  simpa using pCurvature_baseChange_tmul c p D_A D_B hD 1 m
+
+end PCurvatureBaseChange
+
+end TauCeti.ModuleConnection

@@ -13,9 +13,15 @@ import TauCeti.Analysis.Normed.Module.Dual.Interpolation
 /-!
 # Scalar reproducing kernels and minimal-norm interpolation
 
-The scalar reproducing kernel `RKHS.kernel H x y 1` of a real or complex RKHS is conjugate
+Pairing with the kernel vector `RKHS.kerFun H x 1` of a real or complex RKHS evaluates at `x`
+(`RKHS.kerFun_one_inner`). The scalar reproducing kernel `RKHS.kernel H x y 1` is conjugate
 symmetric (`RKHS.kernel_one_eq_conj`), and its diagonal value at `x` is the squared norm of the
-kernel vector `RKHS.kerFun H x 1` (`RKHS.kernel_self_one_eq_norm_sq`).
+kernel vector `RKHS.kerFun H x 1` (`RKHS.kernel_self_one_eq_norm_sq`), which is the maximum of
+`‖h x‖²` over the unit ball of `H` (`RKHS.isGreatest_norm_apply_sq`). For a space of functions
+with values in any Hilbert space, a bound `‖K(x, x)‖ ≤ r²` gives `‖f x‖ ≤ ‖f‖ |r|`
+(`RKHS.norm_apply_le_of_norm_kernel_le`), so composing evaluation at `x` with a `G`-Lipschitz map
+moves values by at most `G ‖f - g‖ |r|` (`RKHS.dist_comp_apply_le_of_norm_kernel_le`). For a real
+space, composing evaluation with a convex function is convex (`RKHS.convexOn_comp_apply`).
 
 Its expansion over an orthonormal or Hilbert basis is Mathlib's `RKHS.sum_outerKernel` and
 `RKHS.hasSum_outerKernel_apply`, evaluated at `1`.
@@ -37,12 +43,17 @@ norm (`RKHS.norm_sum_kerFun_le`, `RKHS.eq_sum_kerFun_of_norm_le`).
 
 public section
 
-open scoped ComplexConjugate InnerProductSpace
+open scoped ComplexConjugate InnerProductSpace NNReal
 
 namespace RKHS
 
 variable {𝕜 H X : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
   [CompleteSpace H] [RKHS 𝕜 H X 𝕜]
+
+/-- **The reproducing property** of a scalar reproducing kernel: pairing with the kernel vector at
+`x` evaluates at `x`. -/
+theorem kerFun_one_inner (x : X) (h : H) : ⟪kerFun H x 1, h⟫_𝕜 = h x := by
+  rw [kerFun_inner, RCLike.inner_apply, map_one, mul_one]
 
 /-- The inner product of two kernel vectors is the corresponding scalar kernel value. -/
 theorem inner_kerFun_one_kerFun_one (x y : X) :
@@ -60,6 +71,29 @@ theorem kernel_self_one_eq_norm_sq (x : X) : kernel H x x 1 = (‖kerFun H x 1�
   simpa only [kerFun_inner, kerFun_apply, RCLike.inner_apply, map_one, one_mul, mul_one] using
     inner_self_eq_norm_sq_to_K (𝕜 := 𝕜) (kerFun H x 1)
 
+/-- **The extremal property of a scalar reproducing kernel**: the diagonal value `K(x, x)` is the
+maximum of `‖h x‖²` over the unit ball of the space. -/
+theorem isGreatest_norm_apply_sq (x : X) :
+    IsGreatest {r | ∃ h : H, ‖h‖ ≤ 1 ∧ ‖h x‖ ^ 2 = r} (RCLike.re (kernel H x x 1)) := by
+  simp_rw [← kerFun_one_inner (𝕜 := 𝕜) x]
+  set k := kerFun H x 1
+  have hkx : RCLike.re (kernel H x x 1) = ‖k‖ ^ 2 := by
+    rw [kernel_self_one_eq_norm_sq, ← RCLike.ofReal_pow, RCLike.ofReal_re]
+  rw [hkx]
+  constructor
+  · refine ⟨((‖k‖⁻¹ : ℝ) : 𝕜) • k, ?_, ?_⟩
+    · rw [norm_smul, RCLike.norm_ofReal, abs_of_nonneg (by positivity)]
+      exact inv_mul_le_one
+    · rcases eq_or_ne ‖k‖ 0 with h0 | h0
+      · simp [norm_eq_zero.1 h0]
+      · have h1 : ‖⟪k, ((‖k‖⁻¹ : ℝ) : 𝕜) • k⟫_𝕜‖ = ‖k‖⁻¹ * ‖k‖ ^ 2 := by
+          simp [inner_smul_right, inner_self_eq_norm_sq_to_K]
+        rw [h1]
+        field_simp
+  · rintro _ ⟨h, hh, rfl⟩
+    gcongr
+    exact (norm_inner_le_norm k h).trans (mul_le_of_le_one_right (norm_nonneg k) hh)
+
 /-- **Membership in a reproducing kernel Hilbert space.** For `0 ≤ M`, a scalar function `m` is a
 function of the space `H` of norm at most `M` if and only if
 `‖∑ x, a x * conj (m x)‖ ≤ M * ‖∑ x, a x • kerFun H x 1‖` for all finitely supported scalars
@@ -76,6 +110,45 @@ theorem exists_norm_le_and_coe_eq_iff (m : X → 𝕜) {M : ℝ} (hM : 0 ≤ M) 
 end RKHS
 
 namespace RKHS
+
+section Bound
+
+variable {𝕜 H X V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
+  [CompleteSpace V] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+  [RKHS 𝕜 H X V]
+
+/-- If the kernel is bounded by `r ^ 2` on the diagonal at `x`, every function `f` of the space
+satisfies `‖f x‖ ≤ ‖f‖ * |r|`. -/
+theorem norm_apply_le_of_norm_kernel_le {x : X} {r : ℝ} (hr : ‖kernel H x x‖ ≤ r ^ 2) (f : H) :
+    ‖f x‖ ≤ ‖f‖ * |r| := by
+  rw [← Real.sqrt_sq_eq_abs r]
+  exact (norm_apply_le f x).trans
+    (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hr) (norm_nonneg f))
+
+/-- If the kernel is bounded by `r ^ 2` on the diagonal at `x` and `c` is `G`-Lipschitz, the
+values of `c` at `f x` and `g x` are at distance at most `G * (‖f - g‖ * |r|)`. -/
+theorem dist_comp_apply_le_of_norm_kernel_le {M : Type*} [PseudoMetricSpace M] {c : V → M}
+    {G : ℝ≥0} (hc : LipschitzWith G c) {x : X} {r : ℝ} (hr : ‖kernel H x x‖ ≤ r ^ 2) (f g : H) :
+    dist (c (f x)) (c (g x)) ≤ G * (‖f - g‖ * |r|) :=
+  hc.dist_le_mul_of_le <| by
+    simpa only [dist_eq_norm, coe_sub, Pi.sub_apply] using
+      norm_apply_le_of_norm_kernel_le hr (f - g)
+
+end Bound
+
+section Convex
+
+variable {H X V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [NormedAddCommGroup H]
+  [InnerProductSpace ℝ H] [RKHS ℝ H X V]
+
+/-- Composing evaluation at `x` with a convex function `c` gives a convex function on the
+space. -/
+theorem convexOn_comp_apply {s : Set V} {c : V → ℝ} (hc : ConvexOn ℝ s c) (x : X) :
+    ConvexOn ℝ ((fun f : H ↦ f x) ⁻¹' s) fun f : H ↦ c (f x) := by
+  have he : ⇑(eval H x).toLinearMap = fun f : H ↦ f x := funext fun f ↦ eval_apply x f
+  simpa only [he, Function.comp_def] using hc.comp_linearMap (eval H x).toLinearMap
+
+end Convex
 
 section MinimalNorm
 
