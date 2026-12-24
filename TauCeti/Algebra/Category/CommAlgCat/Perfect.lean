@@ -309,13 +309,6 @@ theorem exists_perfectRestrictScalars_map_eq {T T' : PerfectFpAlgCat.{w} p S.obj
   ⟨ObjectProperty.homMk (homOfRestrictScalars ψ.hom (congrArg InducedCategory.Hom.hom h)),
     ObjectProperty.hom_ext _ (restrictScalarsMap_homOfRestrictScalars _ _)⟩
 
-instance {S : Type v} [CommRing S] (f : R →+* S) :
-    (perfectRestrictScalars.{w} (p := p) f).Faithful where
-  map_injective {A B φ ψ} h := by
-    ext a
-    -- Both sides are values of the restrictions of `φ` and `ψ`, by `restrictScalarsMap_hom_apply`.
-    exact congr($(h).hom.hom a)
-
 end StructureMap
 
 /-! ### Perfection -/

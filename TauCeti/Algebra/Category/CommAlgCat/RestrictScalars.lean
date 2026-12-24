@@ -24,7 +24,8 @@ Mathlib provides the analogous `AlgCat.restrictScalars` on the
 * `CommAlgCat.restrictScalarsMap`: the underlying `k`-algebra morphism of a morphism of
   commutative `K`-algebras, along a fixed ring homomorphism `k →+* K`.
 * `CommAlgCat.restrictScalars`: the restriction-of-scalars functor
-  `CommAlgCat K ⥤ CommAlgCat k` along a fixed ring homomorphism `k →+* K`.
+  `CommAlgCat K ⥤ CommAlgCat k` along a fixed ring homomorphism `k →+* K`; it is faithful
+  (`CommAlgCat.faithful_restrictScalars`).
 * `CommAlgCat.restrictScalarsMap_hom`: the underlying algebra hom of a restricted
   categorical morphism.
 * `CommAlgCat.isoRestrictScalarsObjOfHom`: the canonical `k`-algebra isomorphism between a
@@ -108,6 +109,13 @@ lemma restrictScalars_obj (f : k →+* K) (A : CommAlgCat.{x} K) :
 lemma restrictScalars_map (f : k →+* K) {A B : CommAlgCat.{x} K} (χ : A ⟶ B) :
     (restrictScalars f).map χ = restrictScalarsMap f χ :=
   (rfl)
+
+/-- Restriction of scalars is faithful: it does not change the underlying maps. -/
+instance faithful_restrictScalars (f : k →+* K) : (restrictScalars.{x} f).Faithful where
+  map_injective {A B φ ψ} h := by
+    ext a
+    rw [← restrictScalarsMap_hom_apply f φ, ← restrictScalarsMap_hom_apply f ψ]
+    exact congr($(h).hom a)
 
 /-- Restricting scalars does not change the underlying commutative ring functor. -/
 @[simp]

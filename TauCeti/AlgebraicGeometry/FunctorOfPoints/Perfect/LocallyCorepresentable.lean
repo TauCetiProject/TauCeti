@@ -178,7 +178,9 @@ theorem _root_.TauCeti.FunctorOfPoints.IsLocallyRepresentable.isLocallyCoreprese
       fun i ↦ .of_corepresentableBy (r i) fun y ↦ ?_, fun K hK y ↦ ?_⟩
     · obtain ⟨I, hI⟩ := (isOpenSubfunctor_iff _).1 (hopen i) (P.obj _) y
       exact ⟨I, fun φ ↦ ((U i).mem_whiskerLeft_obj_iff _ _).trans (hI _ (P.map φ))⟩
-    · obtain ⟨i, hi⟩ := hcov.exists_mem_of_isField (K := P.obj K) hK y
+    · let := hK.toField
+      have : IsLocalRing (P.obj K) := inferInstanceAs (IsLocalRing K.obj)
+      obtain ⟨i, hi⟩ := hcov.exists_mem_of_isLocalRing (A := P.obj K) y
       exact ⟨i, (r i).exists_map_homEquiv_eq_iff_mem.2 (((U i).mem_whiskerLeft_obj_iff _ _).2 hi)⟩
 
 end Restrict

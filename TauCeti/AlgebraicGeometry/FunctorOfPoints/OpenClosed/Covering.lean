@@ -34,8 +34,8 @@ ideal cutting out `U i` at `x` is not contained in `m`; any of its elements outs
 * `TauCeti.FunctorOfPoints.isZariskiLocallyTop_iSup_of_isField`,
   `TauCeti.FunctorOfPoints.jointlySurjectiveZariski_of_isField`: open subfunctors containing all
   points with values in fields form a Zariski cover.
-* `TauCeti.FunctorOfPoints.JointlySurjectiveZariski.exists_mem_of_isField`: conversely, a Zariski
-  cover contains every point with values in a field.
+* `TauCeti.FunctorOfPoints.JointlySurjectiveZariski.exists_mem_of_isLocalRing`: a Zariski cover
+  contains every point with values in a local ring, in particular in a field.
 
 ## References
 
@@ -88,13 +88,13 @@ theorem jointlySurjectiveZariski_iff_isZariskiLocallyTop_iSup {ι : Type*}
       principalLocalizationMap_hom_apply]
     exact IsLocalization.Away.algebraMap_isUnit (S := Localization.Away a) a
 
-/-- A point with values in a field lies in a member of every Zariski-jointly surjective family. -/
-theorem JointlySurjectiveZariski.exists_mem_of_isField {ι : Type*} {U : ι → Subfunctor F}
-    (hU : JointlySurjectiveZariski U) {K : CommAlgCat.{u} R} (hK : IsField K)
-    (x : F.obj (op (op K))) : ∃ i, x ∈ (U i).obj (op (op K)) := by
-  let := hK.toField
-  have : IsLocalRing ((forget₂ (CommAlgCat.{u} R) CommRingCat.{u}).obj K) :=
-    inferInstanceAs (IsLocalRing K)
+/-- A point with values in a local ring lies in a member of every Zariski-jointly surjective
+family. -/
+theorem JointlySurjectiveZariski.exists_mem_of_isLocalRing {ι : Type*} {U : ι → Subfunctor F}
+    (hU : JointlySurjectiveZariski U) {A : CommAlgCat.{u} R} [IsLocalRing A]
+    (x : F.obj (op (op A))) : ∃ i, x ∈ (U i).obj (op (op A)) := by
+  have : IsLocalRing ((forget₂ (CommAlgCat.{u} R) CommRingCat.{u}).obj A) :=
+    inferInstanceAs (IsLocalRing A)
   exact (Subfunctor.mem_whiskerLeft_iSup_obj_iff _ U _).1
     (((jointlySurjectiveZariski_iff_isZariskiLocallyTop_iSup U).1 hU).mem_of_isLocalRing x)
 
