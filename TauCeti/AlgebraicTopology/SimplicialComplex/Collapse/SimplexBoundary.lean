@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.ElementaryCollapse
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Basic
+import Mathlib.Data.Finset.Grade
 
 /-!
 # Free pairs in a simplex boundary
