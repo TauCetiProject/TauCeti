@@ -5,26 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
-public import TauCeti.Analysis.Normed.Ring.WithAbs
 public import TauCeti.RingTheory.Derivation.GenericSolution.Bounded
-public import TauCeti.RingTheory.Robba.Amice.Field
-public import TauCeti.RingTheory.Robba.Derivative
+public import TauCeti.RingTheory.Robba.Amice.Derivative
 import Mathlib.Data.Nat.Factorial.BigOperators
 
 /-!
 # Generic solutions over the Amice field
 
 Let `K` be a complete discretely valued field of characteristic zero and `E` its Amice field, the
-Laurent series over `K` with bounded coefficients tending to zero at `-∞`. This file makes `E` a
-differential ultrametric normed field, `TauCeti.AmiceField K`, for the Gauss norm and the
-derivation `d/dt`, so that the bounded generic solutions of
+Laurent series over `K` with bounded coefficients tending to zero at `-∞`. With the Gauss norm and
+the derivation `d/dt` it is a differential ultrametric normed field, `TauCeti.AmiceField K`
+(`TauCeti.RingTheory.Robba.Amice.Derivative`), so the bounded generic solutions of
 `TauCeti.RingTheory.Derivation.GenericSolution.Bounded` are available over it.
 
 The divided powers `(d/dt)ⁿ / n!` do not increase the Gauss norm
-(`TauCeti.AmiceField.norm_inv_factorial_smul_iterate_deriv_le`), because they multiply the
-coefficients by binomial coefficients. So the generic Taylor expansion of an element of `E` has
-bounded coefficients, and `E` itself, the unit object, has bounded solutions.
+(`TauCeti.AmiceField.norm_coeff_genericTaylor_le`), because they multiply the coefficients by
+binomial coefficients. So the generic Taylor expansion of an element of `E` has bounded
+coefficients, and `E` itself, the unit object, has bounded solutions.
 
 The *logarithmic module* is the extension of the unit object by itself with basis `e₁, e₂`,
 `D e₁ = 0` and `D e₂ = t⁻¹ e₁`. The Taylor expansion of `log t` at a generic point has the
@@ -34,7 +31,6 @@ solutions is the line spanned by `e₁`, and the maximally bounded quotient has 
 
 ## Main definitions
 
-* `TauCeti.AmiceField K`: the Amice field with its Gauss norm and the derivation `d/dt`.
 * `TauCeti.AmiceField.logDifferential K`: the operator of the logarithmic module.
 
 ## Main results
@@ -62,81 +58,12 @@ open scoped Differential Nat NormedField Valued
 
 namespace TauCeti
 
-variable (K : Type*) [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K]
-  [IsDiscreteValuationRing 𝒪[K]]
-
-/-- **The Amice field as a normed field**, for the Gauss norm `|f| = sup_n ‖aₙ‖`. -/
-abbrev AmiceField : Type _ :=
-  WithAbs (AmiceRing.gaussAbsoluteValue K)
-
 namespace AmiceField
 
 open IsConvolutionRing WithAbs
 
-variable {K}
-
-/-- The norm of the Amice field is the Gauss norm. -/
-theorem norm_eq_laurentGaussNorm (f : AmiceField K) :
-    ‖f‖ = laurentGaussNorm 1 ((ofAbs f : AmiceRing K) : ℤ → K) := by
-  rw [norm_eq_apply_ofAbs, AmiceRing.gaussAbsoluteValue_apply]
-
-/-- The Gauss norm is bounded by `C` exactly when all coefficients are. -/
-theorem norm_le_iff {f : AmiceField K} {C : ℝ} :
-    ‖f‖ ≤ C ↔ ∀ n, ‖((ofAbs f : AmiceRing K) : ℤ → K) n‖ ≤ C := by
-  rw [norm_eq_laurentGaussNorm,
-    laurentGaussNorm_le_iff (bddAbove_of_mem_amiceCoeff (ofAbs f).property)]
-  simp
-
-/-- Each coefficient of an element of the Amice field is bounded by its norm. -/
-theorem norm_ofAbs_apply_le (f : AmiceField K) (n : ℤ) :
-    ‖((ofAbs f : AmiceRing K) : ℤ → K) n‖ ≤ ‖f‖ :=
-  norm_le_iff.1 le_rfl n
-
-instance : IsUltrametricDist (AmiceField K) :=
-  IsNonarchimedean.isUltrametricDist_withAbs fun f g ↦ by
-    rw [AmiceRing.gaussAbsoluteValue_apply, AmiceRing.gaussAbsoluteValue_apply,
-      AmiceRing.gaussAbsoluteValue_apply, Submodule.coe_add]
-    exact laurentGaussNorm_add_le zero_le_one (bddAbove_of_mem_amiceCoeff f.property)
-      (bddAbove_of_mem_amiceCoeff g.property)
-
-/-- The norm of a natural number in the Amice field is its norm in `K`. -/
-theorem norm_natCast (n : ℕ) : ‖(n : AmiceField K)‖ = ‖(n : K)‖ := by
-  have h : ofAbs (n : AmiceField K) = (monomial 0 (n : K) : AmiceRing K) := by
-    rw [monomial_zero_left, map_natCast]
-    exact map_natCast (WithAbs.equiv (AmiceRing.gaussAbsoluteValue K)) n
-  rw [norm_eq_laurentGaussNorm, h, coe_monomial, laurentGaussNorm_single zero_le_one]
-  simp
-
-/-- The derivation `d/dt` of the Amice field. -/
-noncomputable instance : Differential (AmiceField K) where
-  deriv := Derivation.mk'
-    ((WithAbs.equiv (AmiceRing.gaussAbsoluteValue K)).symm.toAddMonoidHom.comp
-      (((AmiceRing.derivative K : AmiceRing K →ₗ[K] AmiceRing K).toAddMonoidHom).comp
-        (WithAbs.equiv (AmiceRing.gaussAbsoluteValue K)).toAddMonoidHom)).toIntLinearMap
-    fun f g ↦ (WithAbs.equiv _).injective <| by simp
-
-@[simp]
-theorem ofAbs_deriv (f : AmiceField K) : ofAbs f′ = AmiceRing.derivative K (ofAbs f) :=
-  (rfl)
-
-/-- The coefficients of `(d/dt)ⁿ f` are `(m + 1) ⋯ (m + n) aₘ₊ₙ`. -/
-theorem ofAbs_iterate_deriv_apply (f : AmiceField K) (n : ℕ) (m : ℤ) :
-    ((ofAbs ((⇑(Differential.deriv : Derivation ℤ (AmiceField K) (AmiceField K)))^[n] f) :
-      AmiceRing K) : ℤ → K) m =
-      (∏ i ∈ Finset.range n, (m + 1 + i)) • ((ofAbs f : AmiceRing K) : ℤ → K) (m + n) := by
-  induction n generalizing m with
-  | zero => simp
-  | succ n ih =>
-    have hprod : ∏ i ∈ Finset.range (n + 1), (m + 1 + i) =
-        (m + 1) * ∏ i ∈ Finset.range n, (m + 1 + 1 + i) := by
-      rw [Finset.prod_range_succ', mul_comm]
-      congr 1
-      · simp
-      · exact Finset.prod_congr rfl fun i _ ↦ by push_cast; ring
-    rw [Function.iterate_succ_apply', ofAbs_deriv, coe_derivative, laurentDerivative_apply, ih,
-      smul_smul, hprod, Nat.cast_succ, add_assoc m 1 n, add_comm (1 : ℤ) n]
-
-variable [CharZero K]
+variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K]
+  [IsDiscreteValuationRing 𝒪[K]] [CharZero K]
 
 /-- **The divided derivatives `(d/dt)ⁿ / n!` do not increase the Gauss norm**: they multiply
 the coefficients by binomial coefficients. -/
@@ -168,7 +95,8 @@ theorem hasBoundedSolutions_deriv :
       ((Differential.deriv : Derivation ℤ (AmiceField K) (AmiceField K)) :
         AmiceField K →+ AmiceField K) :=
   hasBoundedSolutions_deriv_iff.2 fun f ↦
-    mem_boundedSeries.2 ⟨‖f‖, Set.forall_mem_range.2 (norm_coeff_genericTaylor_le f)⟩
+    PowerSeries.HasGaussNorm.mem_submodule_one_iff.2
+      ⟨‖f‖, Set.forall_mem_range.2 (norm_coeff_genericTaylor_le f)⟩
 
 /-! ### The logarithmic module -/
 
@@ -178,6 +106,7 @@ noncomputable def invT : AmiceField K :=
   toAbs _ (monomial (-1) 1)
 
 omit [CharZero K] in
+@[simp]
 theorem ofAbs_invT : ofAbs (invT K) = monomial (-1) 1 :=
   (rfl)
 
@@ -187,7 +116,7 @@ theorem ofAbs_iterate_deriv_invT (n : ℕ) :
     ofAbs ((⇑(Differential.deriv : Derivation ℤ (AmiceField K) (AmiceField K)))^[n] (invT K)) =
       (monomial (-1 - n) ((-1) ^ n * (n ! : K)) : AmiceRing K) := by
   induction n with
-  | zero => simp [ofAbs_invT]
+  | zero => simp
   | succ n ih =>
     rw [Function.iterate_succ_apply', ofAbs_deriv, ih, derivative_monomial, Nat.factorial_succ,
       zsmul_eq_mul]
@@ -244,18 +173,20 @@ theorem norm_coeff_mul_norm_natCast_of_mem_genericSolutions
     (hf : f ∈ genericSolutions S (logDifferential K)) (n : ℕ) :
     ‖PowerSeries.coeff (n + 1) (f (0, 1))‖ * ‖((n + 1 : ℕ) : K)‖ =
       ‖PowerSeries.constantCoeff (f (1, 0))‖ := by
-  have h := factorial_nsmul_coeff_apply_of_mem_genericSolutions hf (0, 1) (n + 1)
   have hv (y : AmiceField K) : ((y, 0) : AmiceField K × AmiceField K) = y • (1, 0) := by simp
-  rw [iterate_logDifferential_zero_one, hv, LinearMap.map_smulₛₗ, smul_eq_mul, map_mul,
-    constantCoeff_genericTaylor, nsmul_eq_mul] at h
-  have h' := congr_arg norm h
-  rw [norm_mul, norm_mul, norm_natCast, norm_iterate_deriv_invT, Nat.factorial_succ, Nat.cast_mul,
-    norm_mul, mul_right_comm, mul_comm ‖(n ! : K)‖] at h'
-  rw [mul_comm]
-  exact mul_right_cancel₀ (norm_ne_zero_iff.2 (Nat.cast_ne_zero.2 n.factorial_ne_zero)) h'
+  -- Take norms in `(n + 1)! • coeff (n + 1) (f e₂) = (d/dt)ⁿ t⁻¹ * f(e₁)(0)`, then cancel `‖n!‖`.
+  have h := congr_arg norm
+    (factorial_nsmul_coeff_apply_of_mem_genericSolutions hf (0, 1) (n + 1))
+  rw [iterate_logDifferential_zero_one, hv, LinearMap.map_smulₛₗ] at h
+  simp only [smul_eq_mul, map_mul, constantCoeff_genericTaylor, nsmul_eq_mul, norm_mul,
+    norm_natCast, norm_iterate_deriv_invT, Nat.factorial_succ, Nat.cast_mul] at h
+  have hn : ‖(n ! : K)‖ ≠ 0 := norm_ne_zero_iff.2 (Nat.cast_ne_zero.2 n.factorial_ne_zero)
+  refine mul_left_cancel₀ hn ?_
+  rw [← h]
+  ring
 
 /-- The value at `e₁` of a solution of the logarithmic module is constant. -/
-theorem apply_one_zero_of_mem_genericSolutions
+theorem apply_one_zero_eq_C_of_mem_genericSolutions
     {S : Submodule (AmiceField K) (PowerSeries (AmiceField K))}
     {f : AmiceField K × AmiceField K →ₛₗ[genericTaylor (AmiceField K)] PowerSeries (AmiceField K)}
     (hf : f ∈ genericSolutions S (logDifferential K)) :
@@ -276,7 +207,7 @@ theorem openDiscSolutions_logDifferential :
     openDiscSolutions (AmiceField K) (logDifferential K) =
       genericSolutions ⊤ (logDifferential K) := by
   refine (genericSolutions_mono le_top).antisymm fun f hf ↦
-    mem_genericSolutions_iff_top.2 ⟨hf, fun v ↦ mem_openDiscSeries.2 ?_⟩
+    mem_genericSolutions_iff_top.2 ⟨hf, fun v ↦ PowerSeries.OnOpenDisc.mem_submodule.2 ?_⟩
   have hτ (a : AmiceField K) : (genericTaylor (AmiceField K) a).OnOpenDisc 1 :=
     PowerSeries.onOpenDisc_of_bddAbove_norm_coeff
       ⟨‖a‖, Set.forall_mem_range.2 (norm_coeff_genericTaylor_le a)⟩
@@ -289,7 +220,7 @@ theorem openDiscSolutions_logDifferential :
           ← norm_coeff_mul_norm_natCast_of_mem_genericSolutions hf n, mul_inv_cancel_right₀ hn']
   have hv : v = v.1 • ((1, 0) : AmiceField K × AmiceField K) + v.2 • (0, 1) := by ext <;> simp
   rw [hv, map_add, LinearMap.map_smulₛₗ, LinearMap.map_smulₛₗ, smul_eq_mul, smul_eq_mul,
-    apply_one_zero_of_mem_genericSolutions hf]
+    apply_one_zero_eq_C_of_mem_genericSolutions hf]
   exact ((hτ _).mul (PowerSeries.onOpenDisc_C _)).add ((hτ _).mul h₂)
 
 /-- Every bounded solution of the logarithmic module has initial value zero at `e₁`, if some
@@ -299,7 +230,8 @@ private theorem constantCoeff_apply_one_zero_of_mem_boundedSolutions {q : ℕ} (
     {f : AmiceField K × AmiceField K →ₛₗ[genericTaylor (AmiceField K)] PowerSeries (AmiceField K)}
     (hf : f ∈ boundedSolutions (AmiceField K) (logDifferential K)) :
     PowerSeries.constantCoeff (f (1, 0)) = 0 := by
-  obtain ⟨C, hC⟩ := mem_boundedSeries.1 (mem_genericSolutions.1 hf (0, 1)).1
+  obtain ⟨C, hC⟩ :=
+    PowerSeries.HasGaussNorm.mem_submodule_one_iff.1 (mem_genericSolutions.1 hf (0, 1)).1
   have hbound (n : ℕ) :
       ‖PowerSeries.constantCoeff (f (1, 0))‖ ≤ C * ‖((n + 1 : ℕ) : K)‖ := by
     rw [← norm_coeff_mul_norm_natCast_of_mem_genericSolutions hf n]
@@ -320,11 +252,13 @@ theorem boundedKernel_logDifferential {q : ℕ} (hq₀ : q ≠ 0) (hq₁ : ‖(q
       LinearMap.ker (LinearMap.snd (AmiceField K) (AmiceField K) (AmiceField K)) := by
   refine le_antisymm (isDifferentialModuleMap_deriv.boundedKernel_le_ker hasBoundedSolutions_deriv
     fun x ↦ by simp) ?_
-  rintro ⟨a, b⟩ (rfl : b = 0)
+  rintro ⟨a, b⟩ hb
+  rw [LinearMap.mem_ker, LinearMap.snd_apply] at hb
+  subst hb
   have ha : ((a, 0) : AmiceField K × AmiceField K) = a • (1, 0) := by simp
   rw [ha]
   refine Submodule.smul_mem _ a (mem_boundedKernel.2 fun f hf ↦ ?_)
-  rw [apply_one_zero_of_mem_genericSolutions hf,
+  rw [apply_one_zero_eq_C_of_mem_genericSolutions hf,
     constantCoeff_apply_one_zero_of_mem_boundedSolutions hq₀ hq₁ hf, map_zero]
 
 variable (K) in

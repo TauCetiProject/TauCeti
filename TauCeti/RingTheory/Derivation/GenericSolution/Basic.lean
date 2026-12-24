@@ -173,7 +173,7 @@ theorem eq_of_initialValue_eq {f g : M →ₛₗ[genericTaylor B] B⟦X⟧} (hf 
     ← initialValue_apply, h, initialValue_apply]
 
 /-- Taking initial values is injective on generic solutions. -/
-theorem injective_initialValue_domRestrict :
+theorem initialValue_domRestrict_injective :
     Function.Injective (initialValue.domRestrict (genericSolutions S D)) :=
   fun f g h ↦ Subtype.ext <| eq_of_initialValue_eq f.property g.property h
 
@@ -189,7 +189,7 @@ noncomputable def formalSolution (l : Dual B M) : M →ₛₗ[genericTaylor B] B
     -- Both sides satisfy the same first-order recursion, by the Leibniz rule.
     let F (m : M) : B⟦X⟧ := PowerSeries.mk fun n ↦ (n ! : ℚ)⁻¹ • l (D^[n] m)
     have hF (m : M) : derivative (F m) = F (D m) := by
-      simp only [F, derivative_mk_inv_factorial_smul, Function.iterate_succ_apply]
+      simp [F]
     have hFadd (m m' : M) : F (m + m') = F m + F m' := by
       ext n; simp [F, iterate_map_add]
     have key (n : ℕ) (a : B) (m : M) :
@@ -200,8 +200,9 @@ noncomputable def formalSolution (l : Dual B M) : M →ₛₗ[genericTaylor B] B
         have h : coeff n (derivative (F (a • m))) =
             coeff n (derivative (genericTaylor B a * F m)) := by
           rw [hF, hD.leibniz, hFadd, map_add, ih, ih, Derivation.leibniz, hF,
-            derivative_genericTaylor, ← map_add, smul_eq_mul, smul_eq_mul, add_comm,
-            mul_comm (F m)]
+            derivative_genericTaylor]
+          simp only [smul_eq_mul, map_add, mul_comm (F m)]
+          ring
         rw [coeff_derivative, coeff_derivative] at h
         have hu : IsUnit ((n : B) + 1) := by
           have := (IsUnit.mk0 ((n : ℚ) + 1) n.cast_add_one_ne_zero).map (algebraMap ℚ B)
@@ -245,7 +246,7 @@ values. -/
 noncomputable def formalSolutionsEquivDual :
     genericSolutions (⊤ : Submodule B B⟦X⟧) D ≃ₗ[B] Dual B M :=
   LinearEquiv.ofBijective (initialValue.domRestrict _)
-    ⟨injective_initialValue_domRestrict, fun l ↦
+    ⟨initialValue_domRestrict_injective, fun l ↦
       ⟨⟨hD.formalSolution l, hD.formalSolution_mem l⟩, by simp⟩⟩
 
 @[simp]
@@ -296,12 +297,12 @@ variable {F V : Type*} [Field F] [Algebra ℚ F] [Differential F] [AddCommGroup 
 /-- The generic solutions of a finite-dimensional differential module are finite-dimensional. -/
 instance finiteDimensional_genericSolutions (S : Submodule F F⟦X⟧) (D : V →+ V) :
     FiniteDimensional F (genericSolutions S D) :=
-  .of_injective _ injective_initialValue_domRestrict
+  .of_injective _ initialValue_domRestrict_injective
 
 /-- The generic solutions with values in `S` have dimension at most `dim_F V`. -/
 theorem finrank_genericSolutions_le (S : Submodule F F⟦X⟧) (D : V →+ V) :
     finrank F (genericSolutions S D) ≤ finrank F V :=
-  (LinearMap.finrank_le_finrank_of_injective injective_initialValue_domRestrict).trans_eq
+  (LinearMap.finrank_le_finrank_of_injective initialValue_domRestrict_injective).trans_eq
     Subspace.dual_finrank_eq
 
 omit [FiniteDimensional F V] in

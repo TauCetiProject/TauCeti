@@ -294,6 +294,7 @@ theorem X_mul_derivative_mk_eq_mul_C_mul_X_iff {γ : ℕ → R} {u : R} :
 open scoped Nat in
 /-- The derivative of an exponential generating series `∑ₙ (cₙ / n!) Xⁿ` shifts its sequence:
 it is `∑ₙ (cₙ₊₁ / n!) Xⁿ`. -/
+@[simp]
 theorem derivative_mk_inv_factorial_smul [Module ℚ R] (c : ℕ → R) :
     d⁄dX (mk fun n ↦ (n ! : ℚ)⁻¹ • c n) = mk fun n ↦ (n ! : ℚ)⁻¹ • c (n + 1) := by
   ext n

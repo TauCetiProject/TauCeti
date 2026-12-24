@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Derivation.GenericSolution.Basic
-public import TauCeti.RingTheory.Derivation.QuotientModule
+public import TauCeti.RingTheory.Derivation.Quotient.Module
 public import TauCeti.RingTheory.Derivation.TensorHom
 public import TauCeti.RingTheory.PowerSeries.OpenDisc.Bounded
 
@@ -43,6 +43,8 @@ The kernel is a kernel, not a bounded subobject: when `V` has bounded solutions 
 * `TauCeti.HasBoundedSolutions F D`: every formal solution is bounded.
 * `TauCeti.IsDifferentialModuleMap.boundedSolutionsEquivDual`: the bounded solutions are the dual of
   the maximally bounded quotient.
+* `TauCeti.IsDifferentialModuleMap.boundedSolutionsEquivOpenDiscQuotient`: the bounded solutions are
+  the open-disc solutions of the maximally bounded quotient.
 * `TauCeti.boundedKernel F D`: the vectors killed by every bounded solution. The maximally bounded
   quotient is `V ⧸ boundedKernel F D`, with the operator `TauCeti.boundedQuotientDifferential F D`.
 
@@ -78,53 +80,24 @@ namespace TauCeti
 
 variable {F : Type*} [NormedField F] [IsUltrametricDist F]
   {V W : Type*} [AddCommGroup V] [Module F V] [AddCommGroup W] [Module F W]
-  {D : V →+ V} {E : W →+ W}
-
-variable (F) in
-/-- The series with bounded coefficients, as a subspace of the formal power series. -/
-noncomputable def boundedSeries : Submodule F F⟦X⟧ where
-  toAddSubmonoid := (HasGaussNorm.subring F 1).toAddSubmonoid
-  smul_mem' a f hf := by
-    rw [smul_eq_C_mul]
-    exact (HasGaussNorm.subring F 1).mul_mem
-      (IsRestricted.subring_le_hasGaussNormSubring (isRestricted_C 1 a)) hf
-
-/-- A series is in the space of bounded series when its coefficients are bounded. -/
-theorem mem_boundedSeries {f : F⟦X⟧} :
-    f ∈ boundedSeries F ↔ BddAbove (Set.range fun n ↦ ‖coeff n f‖) :=
-  HasGaussNorm.mem_subring_one_iff
-
-variable (F) in
-/-- The series converging on the open unit disc, as a subspace of the formal power series. -/
-noncomputable def openDiscSeries : Submodule F F⟦X⟧ where
-  toAddSubmonoid := (OnOpenDisc.subring F 1).toAddSubmonoid
-  smul_mem' a _ hf := OnOpenDisc.mem_subring.2 ((OnOpenDisc.mem_subring.1 hf).smul a)
-
-omit [IsUltrametricDist F] in
-/-- A series is in the space of open-disc series when it converges on the open unit disc. -/
-theorem mem_openDiscSeries {f : F⟦X⟧} : f ∈ openDiscSeries F ↔ f.OnOpenDisc 1 :=
-  OnOpenDisc.mem_subring
-
-/-- Series with bounded coefficients converge on the open unit disc. -/
-theorem boundedSeries_le_openDiscSeries : boundedSeries F ≤ openDiscSeries F :=
-  fun _ hf ↦ mem_openDiscSeries.2 (onOpenDisc_of_bddAbove_norm_coeff (mem_boundedSeries.1 hf))
+  {D : V →+ V} {E : W →+ W} {S : Submodule F F⟦X⟧}
 
 variable [CharZero F] [Differential F]
 
 variable (F D) in
 /-- The generic solutions of `(V, D)` converging on the open unit disc. -/
 noncomputable abbrev openDiscSolutions : Submodule F (V →ₛₗ[genericTaylor F] F⟦X⟧) :=
-  genericSolutions (openDiscSeries F) D
+  genericSolutions (OnOpenDisc.submodule F 1) D
 
 variable (F D) in
 /-- The **bounded generic solutions** of `(V, D)`: the generic solutions `f` such that every value
 `f v` has bounded coefficients. -/
 noncomputable abbrev boundedSolutions : Submodule F (V →ₛₗ[genericTaylor F] F⟦X⟧) :=
-  genericSolutions (boundedSeries F) D
+  genericSolutions (HasGaussNorm.submodule F 1) D
 
 /-- Bounded generic solutions converge on the open unit disc. -/
 theorem boundedSolutions_le_openDiscSolutions : boundedSolutions F D ≤ openDiscSolutions F D :=
-  genericSolutions_mono boundedSeries_le_openDiscSeries
+  genericSolutions_mono HasGaussNorm.submodule_le_onOpenDiscSubmodule
 
 variable (F D) in
 /-- A differential module **has bounded solutions** when each of its formal generic solutions is
@@ -132,13 +105,28 @@ bounded. -/
 def HasBoundedSolutions : Prop :=
   genericSolutions ⊤ D ≤ boundedSolutions F D
 
+/-- In a differential module with bounded solutions, every generic solution is bounded. -/
+theorem HasBoundedSolutions.mem_boundedSolutions (h : HasBoundedSolutions F D)
+    {f : V →ₛₗ[genericTaylor F] F⟦X⟧} (hf : f ∈ genericSolutions S D) :
+    f ∈ boundedSolutions F D := by
+  rw [HasBoundedSolutions, IsMemLE.le_iff_mem_imp_mem] at h
+  exact h (genericSolutions_mono le_top hf)
+
+/-- In a differential module with bounded solutions, the solutions converging on the open unit disc
+are the bounded ones. -/
+theorem HasBoundedSolutions.openDiscSolutions_eq_boundedSolutions (h : HasBoundedSolutions F D) :
+    openDiscSolutions F D = boundedSolutions F D :=
+  le_antisymm (fun _ hf ↦ h.mem_boundedSolutions hf) boundedSolutions_le_openDiscSolutions
+
 /-- A differential module has bounded solutions exactly when every value of every formal solution
 has bounded coefficients. -/
 theorem hasBoundedSolutions_iff :
     HasBoundedSolutions F D ↔ ∀ f ∈ genericSolutions (⊤ : Submodule F F⟦X⟧) D, ∀ v,
-      BddAbove (Set.range fun n ↦ ‖coeff n (f v)‖) :=
-  forall₂_congr fun _ hf ↦ (mem_genericSolutions_iff_top.trans (and_iff_right hf)).trans
-    (forall_congr' fun _ ↦ mem_boundedSeries)
+      BddAbove (Set.range fun n ↦ ‖coeff n (f v)‖) := by
+  rw [HasBoundedSolutions, IsMemLE.le_iff_mem_imp_mem]
+  refine forall₂_congr fun f hf ↦ ?_
+  rw [mem_genericSolutions_iff_top, and_iff_right hf]
+  simp only [HasGaussNorm.mem_submodule_one_iff]
 
 /-- A differential module has bounded solutions exactly when `(l (Dⁿ v) / n!)ₙ` is bounded for
 every linear form `l` and every vector `v`. -/
@@ -154,9 +142,9 @@ theorem IsDifferentialModuleMap.hasBoundedSolutions_iff_forall_dual
 every element of `F` has bounded coefficients. -/
 theorem hasBoundedSolutions_deriv_iff :
     HasBoundedSolutions F ((Differential.deriv : Derivation ℤ F F) : F →+ F) ↔
-      ∀ a : F, genericTaylor F a ∈ boundedSeries F := by
+      ∀ a : F, genericTaylor F a ∈ HasGaussNorm.submodule F 1 := by
   rw [isDifferentialModuleMap_deriv.hasBoundedSolutions_iff_forall_dual]
-  simp only [mem_boundedSeries, coeff_genericTaylor]
+  simp only [HasGaussNorm.mem_submodule_one_iff, coeff_genericTaylor]
   refine ⟨fun h a ↦ h LinearMap.id a, fun h l a ↦ ?_⟩
   obtain ⟨C, hC⟩ := h a
   refine ⟨C * ‖l 1‖, Set.forall_mem_range.2 fun n ↦ ?_⟩
@@ -205,7 +193,8 @@ theorem boundedKernel_le_comap {g : V →ₗ[F] W} (hg : ∀ v, g (D v) = E (g v
 theorem IsDifferentialModuleMap.boundedKernel_eq_bot (hD : IsDifferentialModuleMap F D)
     (h : HasBoundedSolutions F D) : boundedKernel F D = ⊥ := by
   refine (Submodule.eq_bot_iff _).2 fun v hv ↦ (forall_dual_apply_eq_zero_iff F v).1 fun l ↦ ?_
-  rw [← hD.constantCoeff_formalSolution l v, hv _ (h (hD.formalSolution_mem l)), map_zero]
+  rw [← hD.constantCoeff_formalSolution l v,
+    hv _ (h.mem_boundedSolutions (hD.formalSolution_mem l)), map_zero]
 
 /-- A horizontal map to a module with bounded solutions kills `boundedKernel F D`. -/
 theorem IsDifferentialModuleMap.boundedKernel_le_ker (hE : IsDifferentialModuleMap F E)
@@ -228,15 +217,14 @@ theorem dualDifferential_mem_map_initialValue (hF : ∃ C, ∀ a : F, ‖a′‖
   refine ⟨hD.formalSolution (hD.dualDifferential (initialValue f)),
     mem_genericSolutions_iff_top.2 ⟨hD.formalSolution_mem _, fun v ↦ ?_⟩, by simp⟩
   obtain ⟨C, hC⟩ := hF
-  obtain ⟨A, hA⟩ := mem_boundedSeries.1 (mem_genericSolutions.1 hf v).1
-  obtain ⟨A', hA'⟩ := mem_boundedSeries.1 (mem_genericSolutions.1 hf (D v)).1
-  refine mem_boundedSeries.2 ⟨|C| * A + A', Set.forall_mem_range.2 fun n ↦ ?_⟩
+  obtain ⟨A, hA⟩ := HasGaussNorm.mem_submodule_one_iff.1 (mem_genericSolutions.1 hf v).1
+  obtain ⟨A', hA'⟩ := HasGaussNorm.mem_submodule_one_iff.1 (mem_genericSolutions.1 hf (D v)).1
+  refine HasGaussNorm.mem_submodule_one_iff.2 ⟨|C| * A + A', Set.forall_mem_range.2 fun n ↦ ?_⟩
   have hcoeff : coeff n (hD.formalSolution (hD.dualDifferential (initialValue f)) v) =
       (coeff n (f v))′ - coeff n (f (D v)) := by
-    rw [coeff_formalSolution, dualDifferential_apply, smul_sub,
-      coeff_apply_of_mem_genericSolutions hf, coeff_apply_of_mem_genericSolutions hf,
-      ← Function.iterate_succ_apply, Function.iterate_succ_apply', initialValue_apply,
-      initialValue_apply, map_rat_smul]
+    have hcomm : D^[n] (D v) = D (D^[n] v) := (Function.Commute.refl D).iterate_left n v
+    simp only [coeff_formalSolution, dualDifferential_apply, initialValue_apply, smul_sub,
+      coeff_apply_of_mem_genericSolutions hf, hcomm, map_rat_smul]
   rw [hcoeff]
   refine (norm_sub_le _ _).trans (add_le_add ?_ (hA' ⟨n, rfl⟩))
   exact ((hC _).trans (mul_le_mul_of_nonneg_right (le_abs_self C) (norm_nonneg _))).trans
@@ -274,8 +262,10 @@ contains `boundedKernel F D`. -/
 theorem hasBoundedSolutions_quotient_iff [FiniteDimensional F V]
     (hF : ∃ C, ∀ a : F, ‖a′‖ ≤ C * ‖a‖) {N : Submodule F V} (hN : ∀ v ∈ N, D v ∈ N) :
     HasBoundedSolutions F (quotientDifferential D N hN) ↔ boundedKernel F D ≤ N := by
-  have hmk := mkQ_map_eq_quotientDifferential hN
-  refine ⟨fun h ↦ by simpa using (hD.quotient hN).boundedKernel_le_ker h hmk, fun h f hf ↦ ?_⟩
+  have hmk := mkQ_apply_eq_quotientDifferential_mkQ hN
+  refine ⟨fun h ↦ by simpa using (hD.quotient hN).boundedKernel_le_ker h hmk, fun h ↦ ?_⟩
+  rw [HasBoundedSolutions, IsMemLE.le_iff_mem_imp_mem]
+  intro f hf
   -- The pullback of `f` to `V` has initial value killing `boundedKernel F D`, so it is bounded by
   -- finite-dimensional duality.
   let f' := genericSolutionsComp ⊤ N.mkQ hmk ⟨f, hf⟩
@@ -307,15 +297,15 @@ theorem boundedQuotientDifferential_mk (v : V) :
   quotientDifferential_mk _ v
 
 /-- The projection to the maximally bounded quotient is horizontal. -/
-theorem mkQ_map_eq_boundedQuotientDifferential (v : V) :
+theorem mkQ_apply_eq_boundedQuotientDifferential_mkQ (v : V) :
     (boundedKernel F D).mkQ (D v) = boundedQuotientDifferential F D ((boundedKernel F D).mkQ v) :=
-  mkQ_map_eq_quotientDifferential _ v
+  mkQ_apply_eq_quotientDifferential_mkQ _ v
 
 /-- The bounded solutions of `V` are those of its maximally bounded quotient. -/
 noncomputable def boundedSolutionsQuotientEquiv :
     boundedSolutions F (boundedQuotientDifferential F D) ≃ₗ[F] boundedSolutions F D :=
-  LinearEquiv.ofBijective (genericSolutionsComp (boundedSeries F) (boundedKernel F D).mkQ
-      mkQ_map_eq_boundedQuotientDifferential)
+  LinearEquiv.ofBijective (genericSolutionsComp (HasGaussNorm.submodule F 1) (boundedKernel F D).mkQ
+      mkQ_apply_eq_boundedQuotientDifferential_mkQ)
     ⟨genericSolutionsComp_injective _ (Submodule.mkQ_surjective _), fun f ↦ by
       refine ⟨⟨(boundedKernel F D).liftQ f.val fun v hv ↦
         LinearMap.mem_ker.2 (mem_boundedKernel.1 hv _ f.property),
@@ -404,6 +394,20 @@ theorem boundedSolutionsEquivDual_apply_mk (f : boundedSolutions F D) (v : V) :
     hD.boundedSolutionsEquivDual hF f (Submodule.Quotient.mk v) = constantCoeff (f.val v) := by
   obtain ⟨g, rfl⟩ := boundedSolutionsQuotientEquiv.surjective f
   simp [boundedSolutionsEquivDual]
+
+/-- **The bounded solutions are the open-disc solutions of the maximally bounded quotient**: every
+solution of the quotient is bounded, and the bounded solutions of `V` factor through it. -/
+noncomputable def boundedSolutionsEquivOpenDiscQuotient :
+    boundedSolutions F D ≃ₗ[F] openDiscSolutions F (boundedQuotientDifferential F D) :=
+  boundedSolutionsQuotientEquiv.symm ≪≫ₗ
+    LinearEquiv.ofEq _ _
+      (hD.hasBoundedSolutions_boundedQuotient hF).openDiscSolutions_eq_boundedSolutions.symm
+
+@[simp]
+theorem coe_boundedSolutionsEquivOpenDiscQuotient_apply_mk (f : boundedSolutions F D) (v : V) :
+    (hD.boundedSolutionsEquivOpenDiscQuotient hF f).val (Submodule.Quotient.mk v) = f.val v := by
+  obtain ⟨g, rfl⟩ := boundedSolutionsQuotientEquiv.surjective f
+  simp [boundedSolutionsEquivOpenDiscQuotient]
 
 /-- **The dimension of the maximally bounded quotient is that of the space of bounded
 solutions.** -/

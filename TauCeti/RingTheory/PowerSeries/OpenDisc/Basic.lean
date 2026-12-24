@@ -59,6 +59,7 @@ on the open unit disc (`PowerSeries.onOpenDisc_log`).
 * `PowerSeries.OnOpenDisc.subring`: the subring of series on the open disc of radius `R₀`, with
   its coefficientwise module structures (`TauCeti.PowerSeries.OnOpenDisc.instModuleSubring`) for
   any scalar action compatible with left multiplication on `R`, and its `S`-algebra structures.
+* `PowerSeries.OnOpenDisc.submodule`: the same series as an `R`-submodule of `R⟦X⟧`.
 * `PowerSeries.OnOpenDisc.polynomialHom` and `TauCeti.PowerSeries.OnOpenDisc.polynomialAlgHom`:
   the inclusion of polynomials into series on the open disc.
 * `TauCeti.PowerSeries.OnOpenDisc.radiusHom` and `TauCeti.PowerSeries.OnOpenDisc.radiusAlgHom`:
@@ -349,6 +350,18 @@ protected noncomputable def OnOpenDisc.subring (R₀ : ℝ) : Subring R⟦X⟧ w
 @[simp]
 theorem OnOpenDisc.mem_subring : f ∈ OnOpenDisc.subring R R₀ ↔ f.OnOpenDisc R₀ :=
   Iff.rfl
+
+variable (R) in
+/-- The power series on the open disc of radius `R₀`, as an `R`-submodule of the formal power
+series. -/
+protected noncomputable def OnOpenDisc.submodule (R₀ : ℝ) : Submodule R R⟦X⟧ where
+  toAddSubmonoid := (OnOpenDisc.subring R R₀).toAddSubmonoid
+  smul_mem' a _ hf := OnOpenDisc.mem_subring.2 ((OnOpenDisc.mem_subring.1 hf).smul a)
+
+/-- Membership in the submodule of series on the open disc of radius `R₀` is lying on that disc. -/
+@[simp]
+theorem OnOpenDisc.mem_submodule : f ∈ OnOpenDisc.submodule R R₀ ↔ f.OnOpenDisc R₀ :=
+  OnOpenDisc.mem_subring
 
 /-- The inclusion of polynomials into series on the open disc. -/
 noncomputable def OnOpenDisc.polynomialHom : Polynomial R →+* OnOpenDisc.subring R R₀ :=
