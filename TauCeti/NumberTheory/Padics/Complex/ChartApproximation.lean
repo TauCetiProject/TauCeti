@@ -90,8 +90,12 @@ theorem isIntegral_fontaineThetaShifted [IsDomain (PreTilt A p)] (n : ℕ) (s : 
   let _ : Algebra ℤ_[p] A :=
     ((_root_.WittVector.fontaineTheta A p).comp
       (TauCeti.WittVector.padicIntHom p (PreTilt A p))).toAlgebra
-  have h : IsIntegral ℤ_[p] (TauCeti.WittVector.fontaineThetaShifted A p n s) :=
-    c.isIntegralElem_fontaineThetaShifted (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) n s
+  -- `IsIntegral` over this algebra unfolds to `IsIntegralElem` of `algebraMap ℤ_[p] A`, which
+  -- is the composite by `RingHom.algebraMap_toAlgebra`
+  have h : IsIntegral ℤ_[p] (TauCeti.WittVector.fontaineThetaShifted A p n s) := by
+    rw [IsIntegral, RingHom.algebraMap_toAlgebra]
+    exact c.isIntegralElem_fontaineThetaShifted
+      (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) n s
   exact h.map_of_comp_eq (algebraMap ℤ_[p] ℚ_[p]) j (RingHom.ext fun x ↦ (hj0 x).symm)
 
 /-- The subrings `j(θ_n(S))` of `ℂ_p` are saturated for nonzero `p`-adic integers on the closed

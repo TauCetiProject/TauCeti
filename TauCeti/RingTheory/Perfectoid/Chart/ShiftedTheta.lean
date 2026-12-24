@@ -238,6 +238,10 @@ theorem isIntegralElem_fontaineThetaShifted [IsDomain (PreTilt A p)] (hpA : (p :
   have : TauCeti.WittVector.fontaineThetaShifted A p n s ∈ T := by
     rw [hw]
     exact Subalgebra.sum_mem _ fun i _ ↦ Subalgebra.mul_mem _ (hC (w i)) (Subalgebra.pow_mem _ hz _)
-  exact this
+  -- membership in `integralClosure` is `IsIntegral`, which unfolds to `IsIntegralElem` of
+  -- `algebraMap ℤ_[p] A`, the composite above by `RingHom.algebraMap_toAlgebra`
+  have h : IsIntegral ℤ_[p] (TauCeti.WittVector.fontaineThetaShifted A p n s) :=
+    (mem_integralClosure_iff ℤ_[p] A).mp this
+  rwa [IsIntegral, RingHom.algebraMap_toAlgebra] at h
 
 end TauCeti.Perfectoid.Chart
