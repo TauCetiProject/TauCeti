@@ -111,6 +111,20 @@ theorem projectionSub_apply (x : H) :
   rw [projectionSub, smul_apply, K.complexAntilinearPart_starProjection_apply,
     smul_inv_smul₀ two_ne_zero]
 
+/-- Pairing with the projection difference gives a symmetric form, conjugate-linear in
+each variable. -/
+theorem inner_projectionSub (x y : H) :
+    inner ℂ x (K.projectionSub y) = inner ℂ y (K.projectionSub x) := by
+  have re (v w : H) :
+      (inner ℂ v (K.projectionSub w)).re = (inner ℂ w (K.projectionSub v)).re := by
+    rw [← inner_real_eq_re_inner, ← inner_real_eq_re_inner, projectionSub_apply,
+      projectionSub_apply, real_inner_comm _ v, inner_sub_left, inner_sub_right]
+    exact congrArg₂ (· - ·)
+      (K.toSubmodule.starProjection_isSymmetric w v)
+      (K.mulI.toSubmodule.starProjection_isSymmetric w v)
+  refine Complex.ext (re x y) ?_
+  simpa [inner_smul_left, inner_smul_right, map_smulₛₗ] using re (Complex.I • x) y
+
 /-- The real projection difference is unchanged on passing to the symplectic complement. -/
 theorem starProjection_sub_starProjection_mulI_symplComp :
     K.symplComp.toSubmodule.starProjection - K.symplComp.mulI.toSubmodule.starProjection =
