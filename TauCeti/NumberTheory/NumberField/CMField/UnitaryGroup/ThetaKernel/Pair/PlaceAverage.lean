@@ -464,10 +464,8 @@ theorem exists_integrable_forall_lift_modDatum_polyVector_eq_infiniteConv
       (fun w ↦ hpk w _) (fun w ↦ hαi _ w) g
   funext g
   have hQ : polyVector (blockSign (InfinitePlace E) (pairSigns s' s)) Q =
-      ∑ c ∈ Q.support, Q.coeff c • polyVector _ (monomial c 1) := by
-    conv_lhs => rw [Q.as_sum]
-    rw [map_sum]
-    exact Finset.sum_congr rfl fun c _ ↦ by rw [← smul_monomial_one, map_smul]
+      ∑ c ∈ Q.support, Q.coeff c • polyVector _ (monomial c 1) :=
+    Q.linearMap_apply_eq_sum_coeff_smul (polyVector _)
   rw [hM, hQ, hL, map_sum, map_sum, infiniteConv_apply]
   simp only [map_smul, smul_eq_mul, Finset.sum_mul, mul_assoc]
   rw [integral_finsetSum _ fun c _ ↦ (hint c g).const_mul _]
