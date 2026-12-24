@@ -103,7 +103,7 @@ private theorem reflTransGen_of_monomial_sub_monomial_mem_span [Nontrivial R]
     rw [moveBinomial_def]
     refine monomial_sub_monomial_mem_toricIdeal ((hreach _ _).2 ?_)
     exact Relation.ReflTransGen.single (Set.isMoveStep_iff.2 ⟨m, hm, .inr fun j => by
-      simp only [Finsupp.coe_equivFunOnFinite_symm]
+      simp only [posExponent_apply, Pi.neg_apply]
       omega⟩)
   exact (hreach u v).1 (monomial_sub_monomial_mem_toricIdeal_iff.1 (hle h))
 
@@ -126,7 +126,8 @@ variable [Fintype ι] {R : Type*} [CommRing R] {A : Matrix κ ι ℤ}
 theorem moveBinomial_mem_toricIdeal {m : ι → ℤ} (hm : A *ᵥ m = 0) :
     moveBinomial R m ∈ toricIdeal R (fun j i => A i j) := by
   rw [moveBinomial_def]
-  exact monomial_sub_monomial_mem_toricIdeal (linearCombination_toNat_eq_iff_mulVec_eq_zero.2 hm)
+  exact monomial_sub_monomial_mem_toricIdeal
+    (linearCombination_posExponent_eq_iff_mulVec_eq_zero.2 hm)
 
 /-- Over a nontrivial ring, the binomial of `m` lies in the toric ideal of the columns of `A`
 exactly when `m` lies in the kernel of `A`. -/
@@ -134,7 +135,7 @@ exactly when `m` lies in the kernel of `A`. -/
 theorem moveBinomial_mem_toricIdeal_iff [Nontrivial R] {m : ι → ℤ} :
     moveBinomial R m ∈ toricIdeal R (fun j i => A i j) ↔ A *ᵥ m = 0 := by
   rw [moveBinomial_def, monomial_sub_monomial_mem_toricIdeal_iff,
-    linearCombination_toNat_eq_iff_mulVec_eq_zero]
+    linearCombination_posExponent_eq_iff_mulVec_eq_zero]
 
 end Toric
 

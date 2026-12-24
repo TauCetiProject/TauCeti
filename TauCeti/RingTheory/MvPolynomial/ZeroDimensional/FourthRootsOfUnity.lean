@@ -369,10 +369,10 @@ section Groebner
 
 variable {m : MonomialOrder (Fin 2)}
 
-private theorem degree_X_zero_sq_sub_X_one (hm : Finsupp.single 1 1 ≺[m] Finsupp.single 0 2) :
-    m.degree (X 0 ^ 2 - X 1 : MvPolynomial (Fin 2) k) = Finsupp.single 0 2 := by
-  classical
-  rw [m.degree_sub_of_lt] <;> simp [X_pow_eq_monomial, m.degree_monomial, m.degree_X, hm]
+private theorem degree_X_zero_sq_sub_X_one {R : Type*} [CommRing R] [Nontrivial R]
+    (hm : Finsupp.single 1 1 ≺[m] Finsupp.single 0 2) :
+    m.degree (X 0 ^ 2 - X 1 : MvPolynomial (Fin 2) R) = Finsupp.single 0 2 := by
+  simpa [← X_pow_eq_monomial] using m.degree_monomial_sub_monomial_of_lt (one_ne_zero' R) 1 hm
 
 private theorem degree_X_one_sq_sub_one :
     m.degree (X 1 ^ 2 - 1 : MvPolynomial (Fin 2) k) = Finsupp.single 1 2 := by

@@ -128,6 +128,10 @@ theorem image_degree_subset_compl_standardMonomials
   rintro _ ⟨g, hg, rfl⟩ hc
   exact hc g (hGI hg) (hG g hg) le_rfl
 
+/-- A standard monomial of `I` differs from the leading exponent of every nonzero element of `I`. -/
+theorem ne_degree_of_mem_standardMonomials (hc : c ∈ m.standardMonomials I) (hf : f ∈ I)
+    (hf0 : f ≠ 0) : c ≠ m.degree f := fun h ↦ mem_standardMonomials_iff.1 hc f hf hf0 h.ge
+
 /-- The nonzero elements of a Gröbner basis generate all nonstandard monomials
 by divisibility of their leading monomials. -/
 theorem IsGroebnerBasis.upperClosure_image_degree_sdiff_singleton_zero
