@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.VectorValued.LogarithmicCuspBoundary.Basic
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import TauCeti.Analysis.Meromorphic.TrailingCoefficient
 
 /-!
 # Boundary behaviour of a two-dimensional Jordan block
@@ -37,69 +38,63 @@ public theorem jordanN_sq : jordanN ^ 2 = 0 := by
   simp [pow_two, mul_apply_eq_comp]
 
 private theorem smul_jordanN_sq (s : ℂ) : (s • jordanN) ^ 2 = 0 := by
-  apply ContinuousLinearMap.ext
-  intro x
-  simp [pow_two, mul_apply_eq_comp, Prod.smul_mk]
+  rw [pow_two, ContinuousLinearMap.mul_def, smul_comp, comp_smul,
+    ← ContinuousLinearMap.mul_def, ← pow_two, jordanN_sq]
+  ext <;> simp [smul_apply]
 
 private theorem order_const {v : ℂ × ℂ} (hv : v ≠ 0) :
     meromorphicOrderAt (fun _ : ℂ ↦ v) 0 = (0 : ℤ) := by
   classical
   simp [meromorphicOrderAt_const, hv]
 
-private theorem trailingCoeff_const (v : ℂ × ℂ) :
-    meromorphicTrailingCoeffAt (fun _ : ℂ ↦ v) 0 = v :=
-  by
-    by_cases hv : v = 0
-    · exact MeromorphicAt.meromorphicTrailingCoeffAt_of_order_eq_top
-        (meromorphicOrderAt_eq_top_iff.2 (by simp [hv])) |>.trans hv.symm
-    · exact analyticAt_const.meromorphicTrailingCoeffAt_of_ne_zero hv
-
 /-- The unshifted Jordan block with initial vector `(0, 1)` is unbounded. -/
-public theorem unipotent_block_not_boundedAtFilter {w : ℝ} (hw : 0 < w) :
+public theorem not_boundedAtFilter_logarithmicCuspBlock_jordanN_const_zero_one
+    {w : ℝ} (hw : 0 < w) :
     ¬ BoundedAtFilter (atImInftyInStrip 0 w)
       (logarithmicCuspBlock w 0 jordanN (fun _ ↦ (0, 1))) := by
   rw [boundedAtFilter_logarithmicCuspBlock_iff analyticAt_const.meromorphicAt
     (order_const (by simp)) hw 0 ⟨2, jordanN_sq⟩ hw.le]
-  simp [trailingCoeff_const]
+  simp
 
 /-- Normalizing the Jordan generator by `(2πi)⁻¹` gives the coordinate pair `(z / w, 1)`. -/
-public theorem coordinate_unipotent_block_apply (w : ℝ) (z : ℂ) :
+public theorem logarithmicCuspBlock_inv_two_pi_I_smul_jordanN_apply (w : ℝ) (z : ℂ) :
     logarithmicCuspBlock w 0 ((2 * Real.pi * I : ℂ)⁻¹ • jordanN) (fun _ ↦ (0, 1)) z =
       (z / w, (1 : ℂ)) := by
   rw [logarithmicCuspBlock_apply]
   have hq : Periodic.qParam w (0 * z) = 1 := by simp [Periodic.qParam]
   rw [hq, one_smul]
-  have hc : 2 * (Real.pi : ℂ) * I ≠ 0 := by
-    exact mul_ne_zero (mul_ne_zero (by norm_num) (ofReal_ne_zero.mpr Real.pi_ne_zero)) I_ne_zero
   have hs : ((2 * Real.pi * I / w) * z) * (2 * Real.pi * I : ℂ)⁻¹ = z / w := by
     simp only [div_eq_mul_inv]
     calc
       _ = ((2 * Real.pi * I : ℂ) * (2 * Real.pi * I : ℂ)⁻¹) * (z * (w : ℂ)⁻¹) := by ring
-      _ = _ := by rw [mul_inv_cancel₀ hc, one_mul]
+      _ = _ := by rw [mul_inv_cancel₀ Complex.two_pi_I_ne_zero, one_mul]
   rw [smul_smul, hs, NormedSpace.exp_eq_sum_of_pow_eq_zero ℂ
     (smul_jordanN_sq (z / w))]
   simp [Finset.sum_range_succ, smul_apply, Prod.smul_mk]
 
 /-- The coordinate pair `(z / w, 1)` is unbounded inside the fundamental strip. -/
-public theorem linear_pair_not_boundedAtFilter {w : ℝ} (hw : 0 < w) :
+public theorem not_boundedAtFilter_prodMk_div_one {w : ℝ} (hw : 0 < w) :
     ¬ BoundedAtFilter (atImInftyInStrip 0 w) (fun z : ℂ ↦ (z / w, (1 : ℂ))) := by
-  simp_rw [← coordinate_unipotent_block_apply]
+  simp_rw [← logarithmicCuspBlock_inv_two_pi_I_smul_jordanN_apply]
   have hN : IsNilpotent ((2 * Real.pi * I : ℂ)⁻¹ • jordanN) :=
     ⟨2, smul_jordanN_sq _⟩
   rw [boundedAtFilter_logarithmicCuspBlock_iff analyticAt_const.meromorphicAt
     (order_const (by simp)) hw 0 hN hw.le]
-  simp [trailingCoeff_const, Real.pi_ne_zero, Prod.smul_mk]
+  simp [Real.pi_ne_zero, Prod.smul_mk]
 
 /-- A constant vector in the kernel yields a bounded unshifted block. -/
-public theorem kernel_constant_block_boundedAtFilter {w : ℝ} (hw : 0 < w) :
+public theorem boundedAtFilter_logarithmicCuspBlock_jordanN_const_one_zero (w : ℝ) :
     BoundedAtFilter (atImInftyInStrip 0 w)
       (logarithmicCuspBlock w 0 jordanN (fun _ ↦ (1, 0))) := by
-  rw [boundedAtFilter_logarithmicCuspBlock_iff analyticAt_const.meromorphicAt
-    (order_const (by simp)) hw 0 ⟨2, jordanN_sq⟩ hw.le]
-  simp [trailingCoeff_const]
+  have h (z : ℂ) : logarithmicCuspBlock w 0 jordanN (fun _ ↦ (1, 0)) z = (1, 0) := by
+    rw [logarithmicCuspBlock_apply, NormedSpace.exp_eq_sum_of_pow_eq_zero ℂ (smul_jordanN_sq _)]
+    simp [Periodic.qParam, Finset.sum_range_succ, smul_apply, Prod.smul_mk]
+  rw [show logarithmicCuspBlock w 0 jordanN (fun _ ↦ (1, 0)) =
+    (fun _ ↦ ((1, 0) : ℂ × ℂ)) from funext h]
+  exact Asymptotics.isBigO_const_const _ (one_ne_zero : (1 : ℝ) ≠ 0) _
 
 /-- A shift of one half causes the nonconstant Jordan block to tend to zero. -/
-public theorem positive_shift_unipotent_block_tendsto_zero {w : ℝ} (hw : 0 < w) :
+public theorem tendsto_logarithmicCuspBlock_one_half_jordanN_zero {w : ℝ} (hw : 0 < w) :
     Tendsto (logarithmicCuspBlock w (1 / 2) jordanN (fun _ ↦ (0, 1)))
       (atImInftyInStrip 0 w) (𝓝 0) := by
   rw [tendsto_logarithmicCuspBlock_zero_iff analyticAt_const.meromorphicAt
@@ -107,7 +102,8 @@ public theorem positive_shift_unipotent_block_tendsto_zero {w : ℝ} (hw : 0 < w
   norm_num
 
 /-- The shift `i` on a nonzero kernel vector gives a bounded block with no limit. -/
-public theorem imaginary_shift_kernel_block_bounded_but_no_limit {w : ℝ} (hw : 0 < w) :
+public theorem boundedAtFilter_and_not_exists_tendsto_logarithmicCuspBlock_I_jordanN
+    {w : ℝ} (hw : 0 < w) :
     BoundedAtFilter (atImInftyInStrip 0 w)
         (logarithmicCuspBlock w I jordanN (fun _ ↦ (1, 0))) ∧
       ¬ ∃ L, Tendsto (logarithmicCuspBlock w I jordanN (fun _ ↦ (1, 0)))
@@ -117,7 +113,7 @@ public theorem imaginary_shift_kernel_block_bounded_but_no_limit {w : ℝ} (hw :
     analyticAt_const.meromorphicAt
   rw [boundedAtFilter_logarithmicCuspBlock_iff hm ho hw I ⟨2, jordanN_sq⟩ hw.le]
   simp only [tendsto_logarithmicCuspBlock_iff hm ho hw I ⟨2, jordanN_sq⟩ hw.le]
-  simp [trailingCoeff_const]
+  simp
 
 end
 

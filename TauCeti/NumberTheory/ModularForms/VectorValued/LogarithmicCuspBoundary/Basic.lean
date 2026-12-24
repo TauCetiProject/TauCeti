@@ -6,21 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Shift
-public import TauCeti.Analysis.Normed.Operator.Exponential
+public import Mathlib.Analysis.Normed.Algebra.Exponential
+public import Mathlib.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 import TauCeti.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Module.HahnBanach
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Topology.Algebra.Polynomial
 
 /-!
 # Boundary behaviour of logarithmic cusp blocks
 
-A logarithmic cusp block multiplies a shifted meromorphic germ by a nilpotent operator
-exponential. Its boundary behaviour controls polynomial factors in vector-valued modular
-functions near a cusp.
+The nilpotent exponential contributes factors polynomial in the strip variable. The results
+below determine when a logarithmic cusp block is bounded, decays, or has a finite limit. For a
+germ of finite meromorphic order `n` and a shift `r`, the effective exponent is `n + r`.
 
 ## Main results
 
@@ -40,8 +40,7 @@ functions near a cusp.
 open scoped Topology
 open Filter Function Asymptotics Complex NormedSpace ContinuousLinearMap
 open TauCeti.Complex.HadamardThreeLines
-open Complex.HadamardThreeLines (verticalClosedStrip)
-open TauCeti.Periodic (qParam_add qParam_zpow norm_qParam_mul)
+open TauCeti.Periodic (periodic_qParam qParam_add qParam_neg_mul_self qParam_zpow)
 
 namespace TauCeti.UpperHalfPlane
 
@@ -49,13 +48,16 @@ noncomputable section
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 
-/-- A shifted meromorphic germ with a logarithmic operator factor, evaluated at a strip point. -/
+/-- Pull back `G` by the width-`w` cusp coordinate `qParam w z`, apply the operator
+exponential of `((2 * π * I / w) * z) • N`, and scale by the shift factor
+`qParam w (r * z)`. Meromorphy of `G` and nilpotence of `N` enter the boundary criteria. -/
 public def logarithmicCuspBlock (w : ℝ) (r : ℂ) (N : V →L[ℂ] V)
     (G : ℂ → V) (z : ℂ) : V :=
   Periodic.qParam w (r * z) •
     (NormedSpace.exp (((2 * Real.pi * I / w) * z) • N)) (G (Periodic.qParam w z))
 
 /-- The scalar and operator factors in a logarithmic cusp block. -/
+@[simp]
 public theorem logarithmicCuspBlock_apply (w : ℝ) (r : ℂ) (N : V →L[ℂ] V)
     (G : ℂ → V) (z : ℂ) :
     logarithmicCuspBlock w r N G z =
@@ -63,91 +65,77 @@ public theorem logarithmicCuspBlock_apply (w : ℝ) (r : ℂ) (N : V →L[ℂ] V
         (NormedSpace.exp (((2 * Real.pi * I / w) * z) • N)) (G (Periodic.qParam w z)) :=
   (rfl)
 
-private theorem tendsto_ofComplex_strip (a b : ℝ) :
-    Tendsto _root_.UpperHalfPlane.ofComplex (atImInftyInStrip a b)
-      (_root_.UpperHalfPlane.atImInfty ⊓
-        𝓟 {z : _root_.UpperHalfPlane | z.re ∈ Set.Icc a b}) := by
-  refine tendsto_inf.2 ⟨?_, ?_⟩
-  · rw [_root_.UpperHalfPlane.atImInfty, tendsto_comap_iff]
-    refine (tendsto_comap.mono_left (atImInftyInStrip_le_comap_im a b)).congr' ?_
-    filter_upwards [eventually_le_im_atImInftyInStrip a b 1] with z hz
-    rw [Function.comp_apply, _root_.UpperHalfPlane.ofComplex_apply_of_im_pos
-      (zero_lt_one.trans_le hz)]
-    rfl
-  · rw [tendsto_principal]
-    filter_upwards [eventually_le_im_atImInftyInStrip a b 1,
-      eventually_mem_verticalClosedStrip_atImInftyInStrip a b] with z hz hs
-    rw [_root_.UpperHalfPlane.ofComplex_apply_of_im_pos (zero_lt_one.trans_le hz)]
-    exact hs
+/-- At zero operator, the block is a scalar cusp monomial times the pulled-back germ. -/
+public theorem logarithmicCuspBlock_zero_operator (w : ℝ) (r : ℂ)
+    (G : ℂ → V) (z : ℂ) :
+    logarithmicCuspBlock w r 0 G z =
+      Periodic.qParam w (r * z) • G (Periodic.qParam w z) := by
+  simp
 
-private theorem eventuallyEq_coe_ofComplex_strip (a b : ℝ) :
-    (fun z : ℂ ↦ (_root_.UpperHalfPlane.ofComplex z : ℂ)) =ᶠ[atImInftyInStrip a b] id := by
-  filter_upwards [eventually_le_im_atImInftyInStrip a b 1] with z hz
-  rw [_root_.UpperHalfPlane.ofComplex_apply_of_im_pos (zero_lt_one.trans_le hz)]
-  rfl
+/-- For scalar-valued germs the zero-operator block is the usual complex shift pullback. -/
+public theorem logarithmicCuspBlock_zero_operator_eq_complexShiftCuspPullback
+    (w : ℝ) (r : ℂ) (G : ℂ → ℂ) (z : ℂ) :
+    logarithmicCuspBlock w r 0 G z = complexShiftCuspPullback w r G z := by
+  rw [logarithmicCuspBlock_zero_operator, complexShiftCuspPullback_apply, smul_eq_mul]
 
-private theorem exp_isBigO_im_pow {N : V →L[ℂ] V} {k : ℕ} (hN : N ^ k = 0)
-    (c : ℂ) (a b : ℝ) :
-    (fun z : ℂ ↦ NormedSpace.exp ((c * z) • N)) =O[atImInftyInStrip a b]
-      fun z ↦ z.im ^ k := by
-  have ht := tendsto_ofComplex_strip a b
-  have heq := eventuallyEq_coe_ofComplex_strip a b
-  have hz : (fun z : ℂ ↦ z) =O[atImInftyInStrip a b] fun z ↦ z.im :=
-    ((isBigO_coe_im_strip a b).comp_tendsto ht).congr' heq (heq.fun_comp Complex.im)
-  have hs : (fun z : ℂ ↦ (c * z) • N) =O[atImInftyInStrip a b] fun z ↦ z.im :=
-    ((toSpanSingleton ℂ N).isBigOTVS_fun_comp.isBigO.trans
-      (hz.const_mul_left c)).congr_left (fun _ ↦ rfl)
-  have hsum :
-      (∑ j ∈ Finset.range k, ((j.factorial : ℂ)⁻¹) •
-        (fun z : ℂ ↦ ((c * z) • N) ^ j)) =O[atImInftyInStrip a b] fun z ↦ z.im ^ k :=
-    IsBigO.sum fun j hj ↦
-      let hp := (isBigO_im_pow_of_le (Finset.mem_range.mp hj).le).comp_tendsto
-        (ht.mono_right inf_le_left)
-      ((hs.pow j).trans (hp.congr' (heq.fun_comp (fun z : ℂ ↦ z.im ^ j))
-        (heq.fun_comp (fun z : ℂ ↦ z.im ^ k)))).const_smul_left ((j.factorial : ℂ)⁻¹)
-  refine hsum.congr_left fun z ↦ ?_
-  simpa only [Finset.sum_apply, Pi.smul_apply] using
-    (NormedSpace.exp_eq_sum_of_pow_eq_zero ℂ
-      (show ((c * z) • N) ^ k = 0 by simp [smul_pow, hN])).symm
-
-private theorem tendsto_smul_of_isBigO_im_pow {w : ℝ} (hw : 0 < w) {s : ℂ}
-    (hs : 0 < s.re) {a b : ℝ} (hab : a ≤ b) {k : ℕ} {F : ℂ → V}
-    (hF : F =O[atImInftyInStrip a b] fun z ↦ z.im ^ k) :
-    Tendsto (fun z ↦ Periodic.qParam w (s * z) • F z) (atImInftyInStrip a b) (𝓝 0) := by
-  let ε : ℝ := s.re / 2
-  have hε : 0 < ε := half_pos hs
-  have hr : 0 ≤ (s - (ε : ℂ)).re := by
-    simp only [sub_re, ofReal_re, ε]
-    linarith
-  have hq := (boundedAtFilter_qParam_mul_iff hw hab (s - (ε : ℂ))).2 hr
-  rw [BoundedAtFilter] at hq
-  have hrate : 0 < 2 * Real.pi * ε / w :=
-    div_pos (mul_pos (mul_pos (by norm_num) Real.pi_pos) hε) hw
-  have hheight : Tendsto Complex.im (atImInftyInStrip a b) atTop :=
-    tendsto_comap.mono_left (atImInftyInStrip_le_comap_im a b)
-  have hdecay : Tendsto (fun z : ℂ ↦ Real.exp (-(2 * Real.pi * ε / w) * z.im) *
-      z.im ^ k) (atImInftyInStrip a b) (𝓝 0) := by
-    have h :=
-      (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (k : ℝ) _ hrate).comp hheight
-    simpa only [Function.comp_def, Real.rpow_natCast, mul_comm] using h
-  have hqε : (fun z : ℂ ↦ Periodic.qParam w ((ε : ℂ) * z)) =O[atImInftyInStrip a b]
-      fun z ↦ Real.exp (-(2 * Real.pi * ε / w) * z.im) := by
-    apply IsBigO.of_bound 1
-    apply Eventually.of_forall
-    intro z
-    rw [Real.norm_of_nonneg (Real.exp_pos _).le, one_mul, norm_qParam_mul,
-      ofReal_re, ofReal_im, zero_mul, add_zero]
-    apply le_of_eq
+/-- Translation by one period acts by the scalar shift and the nilpotent monodromy. -/
+public theorem logarithmicCuspBlock_add_width {w : ℝ} (hw : w ≠ 0) (r : ℂ)
+    {N : V →L[ℂ] V} (hN : IsNilpotent N) (G : ℂ → V) (z : ℂ) :
+    logarithmicCuspBlock w r N G (z + w) =
+      Complex.exp (2 * Real.pi * I * r) •
+        (NormedSpace.exp ((2 * Real.pi * I) • N)) (logarithmicCuspBlock w r N G z) := by
+  let c : ℂ := 2 * Real.pi * I / w
+  let t : ℂ := 2 * Real.pi * I
+  have hw' : (w : ℂ) ≠ 0 := ofReal_ne_zero.mpr hw
+  have hcw : c * w = t := div_mul_cancel₀ _ hw'
+  have hq : Periodic.qParam w (r * w) = Complex.exp (t * r) := by
+    rw [Periodic.qParam]
     congr 1
-    ring
-  have hprod := hq.mul hqε
-  have hsplit (z : ℂ) : Periodic.qParam w (s * z) =
-      Periodic.qParam w ((s - (ε : ℂ)) * z) * Periodic.qParam w ((ε : ℂ) * z) := by
-    rw [← qParam_add, ← add_mul, sub_add_cancel]
-  have hO : (fun z ↦ Periodic.qParam w (s * z) • F z) =O[atImInftyInStrip a b]
-      fun z ↦ Real.exp (-(2 * Real.pi * ε / w) * z.im) * z.im ^ k := by
-    simpa only [Pi.one_apply, one_mul, smul_eq_mul, ← hsplit] using hprod.smul hF
-  exact hO.trans_tendsto hdecay
+    dsimp [t]
+    field_simp
+  let _ := Algebra.compHom (V →L[ℂ] V) (algebraMap ℚ ℂ)
+  have hcomm : Commute (t • N) ((c * z) • N) := by
+    change (t • N) * ((c * z) • N) = ((c * z) • N) * (t • N)
+    simp only [smul_mul_smul_comm, mul_comm t]
+  have ht : IsNilpotent (t • N) := hN.smul t
+  have hz : IsNilpotent ((c * z) • N) := hN.smul _
+  have hsum : IsNilpotent (t • N + (c * z) • N) := hcomm.isNilpotent_add ht hz
+  have hexp : NormedSpace.exp (t • N + (c * z) • N) =
+      NormedSpace.exp (t • N) * NormedSpace.exp ((c * z) • N) := by
+    rw [hsum.normedSpace_exp_eq_exp, ht.normedSpace_exp_eq_exp, hz.normedSpace_exp_eq_exp]
+    exact IsNilpotent.exp_add_of_commute hcomm ht hz
+  have harg : (c * (z + w)) • N = t • N + (c * z) • N := by
+    rw [mul_add, hcw, add_smul, add_comm]
+  simp only [logarithmicCuspBlock_apply]
+  change Periodic.qParam w (r * (z + w)) •
+      NormedSpace.exp ((c * (z + w)) • N) (G (Periodic.qParam w (z + w))) = _
+  rw [periodic_qParam w z, mul_add r, qParam_add, hq, harg, hexp]
+  simp only [mul_apply_eq_comp, map_smul, smul_smul, t]
+  rw [mul_comm]
+
+/-- A continuous linear intertwiner transports each nilpotent logarithmic cusp block. -/
+public theorem map_logarithmicCuspBlock {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
+    (ι : V →L[ℂ] V') {N : V →L[ℂ] V} {N' : V' →L[ℂ] V'}
+    (hι : ι.comp N = N'.comp ι) (hN : IsNilpotent N) (hN' : IsNilpotent N')
+    (w : ℝ) (r : ℂ) (G : ℂ → V) (z : ℂ) :
+    ι (logarithmicCuspBlock w r N G z) = logarithmicCuspBlock w r N' (ι ∘ G) z := by
+  obtain ⟨k, hk⟩ := hN
+  obtain ⟨k', hk'⟩ := hN'
+  let c : ℂ := (2 * Real.pi * I / w) * z
+  let m := max k k'
+  have hsemi : Function.Semiconj ι N N' := fun v ↦
+    DFunLike.congr_fun hι v
+  have hp (n : ℕ) (v : V) : ι ((N ^ n) v) = (N' ^ n) (ι v) := by
+    simpa only [FunLike.coe_pow_eq_iterate] using hsemi.iterate_right n v
+  have h1 : (c • N) ^ m = 0 := by
+    rw [smul_pow, pow_eq_zero_of_le (le_max_left _ _) hk, smul_zero]
+  have h2 : (c • N') ^ m = 0 := by
+    rw [smul_pow, pow_eq_zero_of_le (le_max_right _ _) hk', smul_zero]
+  simp only [logarithmicCuspBlock_apply, Function.comp_apply, map_smul]
+  change Periodic.qParam w (r * z) • ι ((NormedSpace.exp (c • N)) _) =
+    Periodic.qParam w (r * z) • (NormedSpace.exp (c • N')) _
+  rw [NormedSpace.exp_eq_sum_of_pow_eq_zero ℂ h1, NormedSpace.exp_eq_sum_of_pow_eq_zero ℂ h2]
+  simp only [sum_apply, smul_apply, map_sum, map_smul, smul_pow, hp]
 
 private theorem eventuallyEq_logarithmicCuspBlock {G : ℂ → V} {n : ℤ}
     (hG : MeromorphicAt G 0) (hn : meromorphicOrderAt G 0 = n)
@@ -176,7 +164,11 @@ public theorem logarithmicCuspBlock_eventuallyEq_zero {G : ℂ → V}
     (meromorphicOrderAt_eq_top_iff.mp hG)] with z hz
   simp [logarithmicCuspBlock_apply, hz]
 
-variable [CompleteSpace V]
+private theorem nilpotent_exp_apply_of_apply_eq_zero {A : V →L[ℂ] V} {k : ℕ}
+    (hA : A ^ k = 0) {v : V} (hv : A v = 0) : (NormedSpace.exp A) v = v := by
+  have hsucc : A ^ (k + 1) = 0 := by rw [pow_succ, hA, zero_mul]
+  rw [NormedSpace.exp_eq_sum_of_pow_eq_zero ℂ hsucc, Finset.sum_range_succ']
+  simp [add_apply, sum_apply, smul_apply, pow_succ, mul_apply_eq_comp, hv]
 
 private theorem exp_orbit_bounded_iff {N : V →L[ℂ] V} {k : ℕ} (hN : N ^ k = 0)
     {a b : ℝ} (hab : a ≤ b) {c : ℂ} (hc : c ≠ 0) (v : V) :
@@ -225,35 +217,9 @@ private theorem exp_orbit_bounded_iff {N : V →L[ℂ] V} {k : ℕ} (hN : N ^ k 
     exact not_isBoundedUnder_of_tendsto_atTop (P.tendsto_norm_atTop hdeg hz) hPb
   · intro hv
     have h (z : ℂ) : (NormedSpace.exp ((c * z) • N)) v = v :=
-      exp_apply_of_apply_eq_zero (by simp [hv])
+      nilpotent_exp_apply_of_apply_eq_zero (k := k) (by simp [smul_pow, hN]) (by simp [hv])
     simpa only [BoundedAtFilter, Pi.one_def, h] using (tendsto_const_nhds (x := v)).isBigO_one
       (l := atImInftyInStrip a b) ℝ
-
-omit [CompleteSpace V] in
-private theorem qParam_mul_qParam_neg (w : ℝ) (s z : ℂ) :
-    Periodic.qParam w (-s * z) * Periodic.qParam w (s * z) = 1 := by
-  rw [← qParam_add, neg_mul, neg_add_cancel]
-  simp [Periodic.qParam]
-
-omit [CompleteSpace V] in
-private theorem eq_zero_of_tendsto_qParam_smul {w : ℝ} (hw : 0 < w)
-    {a b : ℝ} (hab : a ≤ b) {s : ℂ} (hs : s.re = 0) {v L : V} (hv : v ≠ 0)
-    (hL : Tendsto (fun z ↦ Periodic.qParam w (s * z) • v)
-      (atImInftyInStrip a b) (𝓝 L)) : s = 0 := by
-  let := neBot_atImInftyInStrip hab
-  have he := isClosedEmbedding_smul_left (𝕜 := ℂ) hv
-  have hmem : L ∈ Set.range (fun x : ℂ ↦ x • v) :=
-    he.isClosed_range.mem_of_tendsto hL (Eventually.of_forall fun z ↦ ⟨_, rfl⟩)
-  obtain ⟨l, rfl⟩ := hmem
-  have ht : Tendsto (fun z ↦ Periodic.qParam w (s * z))
-      (atImInftyInStrip a b) (𝓝 l) := he.tendsto_nhds_iff.2 hL
-  have ho : meromorphicOrderAt (fun _ : ℂ ↦ (1 : ℂ)) 0 = (0 : ℤ) := by
-    simp [meromorphicOrderAt_const]
-  have hlim : ∃ L, Tendsto (complexShiftCuspPullback w s (fun _ ↦ 1))
-      (atImInftyInStrip a b) (𝓝 L) :=
-    ⟨l, ht.congr fun z ↦ by simp [complexShiftCuspPullback_apply]⟩
-  simpa using (exists_tendsto_complexShiftCuspPullback_iff
-    analyticAt_const.meromorphicAt ho hw hab s (by simpa using hs)).1 hlim
 
 private theorem not_boundedAtFilter_qParam_smul_exp_apply_of_re_neg
     {w : ℝ} (hw : 0 < w) {a b : ℝ} (hab : a ≤ b) {s : ℂ} (hneg : s.re < 0)
@@ -272,18 +238,23 @@ private theorem not_boundedAtFilter_qParam_smul_exp_apply_of_re_neg
     simpa only [ContinuousLinearMap.smul_def, Pi.one_apply, mul_one, smul_eq_mul] using
       hA.smul h
   have ht := tendsto_smul_of_isBigO_im_pow hw
-    (show 0 < (-s).re by simpa using hneg) hab hAF
+    (show 0 < (-s).re by simpa using hneg) hAF
   have hcancel (z : ℂ) : Periodic.qParam w (-s * z) • A z (F z) = U z := by
     have hAexp : A z (E z (U z)) = U z := by
-      have hinv := ((c * z) • N).expEquiv.symm_apply_apply (U z)
-      simpa only [expEquiv_symm_apply, expEquiv_apply, neg_mul, neg_smul, A, E] using hinv
+      let _ := Algebra.compHom (V →L[ℂ] V) (algebraMap ℚ ℂ)
+      let T := (c * z) • N
+      have hT : IsNilpotent T := ⟨k, by simp [T, smul_pow, hk]⟩
+      have hinv : NormedSpace.exp (-T) * NormedSpace.exp T = 1 := by
+        rw [hT.neg.normedSpace_exp_eq_exp, hT.normedSpace_exp_eq_exp]
+        exact hT.exp_neg_mul_exp_self
+      simpa only [mul_apply_eq_comp, one_apply_eq_self, T, neg_mul, neg_smul, A, E] using
+        congrArg (fun B : V →L[ℂ] V ↦ B (U z)) hinv
     rw [show F z = Periodic.qParam w (s * z) • E z (U z) from rfl,
-      map_smul, smul_smul, qParam_mul_qParam_neg, one_smul, hAexp]
+      map_smul, smul_smul, neg_mul, qParam_neg_mul_self, one_smul, hAexp]
   exact hu0 (tendsto_nhds_unique hU (ht.congr hcancel))
 
-omit [CompleteSpace V] in
 private theorem tendsto_exp_apply_sub_zero
-    {w : ℝ} (hw : 0 < w) {a b : ℝ} (hab : a ≤ b) {u : ℂ → V} (hu : AnalyticAt ℂ u 0)
+    {w : ℝ} (hw : 0 < w) {a b : ℝ} {u : ℂ → V} (hu : AnalyticAt ℂ u 0)
     {E : ℂ → V →L[ℂ] V} {k : ℕ}
     (hE : E =O[atImInftyInStrip a b] fun z ↦ z.im ^ k) :
     let l := atImInftyInStrip a b
@@ -297,7 +268,7 @@ private theorem tendsto_exp_apply_sub_zero
   have hpow : (fun z : ℂ ↦ ((z.im ^ k : ℝ) : ℂ)) =O[l] (fun z ↦ z.im ^ k) :=
     IsBigO.of_bound 1 <| Eventually.of_forall fun z ↦ by simp
   have hpoly := tendsto_smul_of_isBigO_im_pow hw
-    (s := 1) (by norm_num : 0 < (1 : ℂ).re) hab hpow
+    (s := 1) (by norm_num : 0 < (1 : ℂ).re) hpow
   have hprod := tendsto_zero_iff_norm_tendsto_zero.1 hpoly
   have hbound : (fun z ↦ E z (U z - u 0)) =O[l]
       (fun z ↦ z.im ^ k * ‖Periodic.qParam w z‖) := by
@@ -330,7 +301,7 @@ private theorem qParam_smul_exp_apply_limits_of_re_eq_zero
     · intro h
       have hiv : BoundedAtFilter l (fun z ↦ E z (U z)) := by
         have he (z : ℂ) : Periodic.qParam w (-s * z) • F z = E z (U z) := by
-          simp only [F, smul_smul, qParam_mul_qParam_neg, one_smul]
+          simp only [F, smul_smul, neg_mul, qParam_neg_mul_self, one_smul]
         simpa only [BoundedAtFilter, Pi.one_def, he, smul_eq_mul, mul_one] using
           IsBigO.smul hqinv h
       simpa only [BoundedAtFilter, Pi.one_def, map_sub, sub_sub_cancel, E] using
@@ -343,7 +314,8 @@ private theorem qParam_smul_exp_apply_limits_of_re_eq_zero
   refine ⟨hb, fun L ↦ ?_⟩
   have hphase (hv : N v = 0) :
       Tendsto F l (𝓝 L) ↔ Tendsto (fun z ↦ Periodic.qParam w (s * z) • v) l (𝓝 L) := by
-    have hfix (z : ℂ) : E z v = v := exp_apply_of_apply_eq_zero (by simp [hv])
+    have hfix (z : ℂ) : E z v = v :=
+      nilpotent_exp_apply_of_apply_eq_zero (k := k) (by simp [smul_pow, hk]) (by simp [hv])
     have herr : Tendsto
         (fun z ↦ F z - Periodic.qParam w (s * z) • v) l (𝓝 0) := by
       have hsmall : (fun z ↦ Periodic.qParam w (s * z) • E z (U z - v)) =o[l]
@@ -411,20 +383,19 @@ private theorem logarithmicCuspBlock_limits {G : ℂ → V} (hG : MeromorphicAt 
       have hs : s ≠ 0 := fun h ↦ hneg.ne (by simp [h])
       simp [ht, hneg.not_gt, hs]
   · have hc : c ≠ 0 := by
-      exact div_ne_zero (mul_ne_zero (mul_ne_zero (by norm_num)
-        (ofReal_ne_zero.mpr Real.pi_ne_zero)) I_ne_zero) (ofReal_ne_zero.mpr hw.ne')
-    have hrem := tendsto_exp_apply_sub_zero hw hab hu hE
+      exact div_ne_zero Complex.two_pi_I_ne_zero (ofReal_ne_zero.mpr hw.ne')
+    have hrem := tendsto_exp_apply_sub_zero hw hu hE
     simpa only [hzero, lt_self_iff_false, false_and, false_or, true_and] using
       qParam_smul_exp_apply_limits_of_re_eq_zero hw hab hzero hk hc hu0 hrem
-  · have ht : Tendsto F l (𝓝 0) := tendsto_smul_of_isBigO_im_pow hw hpos hab hEU
+  · have ht : Tendsto F l (𝓝 0) := tendsto_smul_of_isBigO_im_pow hw hpos hEU
     refine ⟨by simpa only [hpos, true_or, iff_true, BoundedAtFilter, Pi.one_def]
       using ht.isBigO_one ℝ, fun L ↦ ?_⟩
     have hs : s ≠ 0 := fun h ↦ hpos.ne' (by simp [h])
     simp only [hpos, true_and, hs, false_and, or_false]
     exact ⟨fun h ↦ tendsto_nhds_unique h ht, fun h ↦ h.symm ▸ ht⟩
 
-/-- A finite-order logarithmic cusp block is bounded precisely when the effective exponent has
-positive real part, or has zero real part and the trailing coefficient lies in the kernel. -/
+/-- A finite-order logarithmic cusp block is bounded precisely when `(n + r).re > 0`,
+or when `(n + r).re = 0` and the trailing coefficient lies in the kernel. -/
 public theorem boundedAtFilter_logarithmicCuspBlock_iff {G : ℂ → V} (hG : MeromorphicAt G 0)
     {n : ℤ} (hn : meromorphicOrderAt G 0 = n) {w : ℝ} (hw : 0 < w)
     (r : ℂ) {N : V →L[ℂ] V} (hN : IsNilpotent N) {a b : ℝ} (hab : a ≤ b) :
@@ -433,8 +404,7 @@ public theorem boundedAtFilter_logarithmicCuspBlock_iff {G : ℂ → V} (hG : Me
         ((n : ℂ) + r).re = 0 ∧ N (meromorphicTrailingCoeffAt G 0) = 0 :=
   (logarithmicCuspBlock_limits hG hn hw r hN hab).1
 
-/-- Boundedness of a finite-order logarithmic cusp block bounds its negative order by the real
-part of the shift. -/
+/-- If the block of a germ of order `n` is bounded, then `-n ≤ r.re`. -/
 public theorem neg_meromorphicOrderAt_le_re_of_boundedAtFilter_logarithmicCuspBlock
     {G : ℂ → V} (hG : MeromorphicAt G 0) {n : ℤ} (hn : meromorphicOrderAt G 0 = n)
     {w : ℝ} (hw : 0 < w) {r : ℂ} {N : V →L[ℂ] V} (hN : IsNilpotent N)
@@ -445,7 +415,7 @@ public theorem neg_meromorphicOrderAt_le_re_of_boundedAtFilter_logarithmicCuspBl
   have hnonneg : 0 ≤ ((n : ℂ) + r).re := h'.elim le_of_lt (fun hz ↦ hz.1.ge)
   simpa only [add_re, intCast_re, neg_le_iff_add_nonneg, add_comm] using hnonneg
 
-/-- A bounded logarithmic cusp block with shift of real part less than one has no pole. -/
+/-- If a logarithmic cusp block is bounded and `r.re < 1`, its germ `G` has no pole at zero. -/
 public theorem meromorphicOrderAt_nonneg_of_boundedAtFilter_logarithmicCuspBlock
     {G : ℂ → V} (hG : MeromorphicAt G 0) {w : ℝ} (hw : 0 < w)
     {r : ℂ} (hr : r.re < 1) {N : V →L[ℂ] V} (hN : IsNilpotent N)
@@ -463,8 +433,8 @@ public theorem meromorphicOrderAt_nonneg_of_boundedAtFilter_logarithmicCuspBlock
   rw [hn.symm]
   exact WithTop.coe_le_coe.mpr (by omega)
 
-/-- The exact finite limits of a finite-order logarithmic cusp block. A positive real part
-gives zero. A zero effective exponent gives the trailing coefficient if the generator kills it. -/
+/-- If `(n + r).re > 0`, the block tends to zero. If `n + r = 0` and the generator
+kills the trailing coefficient, the block tends to that coefficient. These are all finite limits. -/
 public theorem tendsto_logarithmicCuspBlock_iff {G : ℂ → V} (hG : MeromorphicAt G 0)
     {n : ℤ} (hn : meromorphicOrderAt G 0 = n) {w : ℝ} (hw : 0 < w)
     (r : ℂ) {N : V →L[ℂ] V} (hN : IsNilpotent N) {a b : ℝ} (hab : a ≤ b) (L : V) :
@@ -474,8 +444,7 @@ public theorem tendsto_logarithmicCuspBlock_iff {G : ℂ → V} (hG : Meromorphi
           L = meromorphicTrailingCoeffAt G 0) :=
   (logarithmicCuspBlock_limits hG hn hw r hN hab).2 L
 
-/-- A finite-order logarithmic cusp block tends to zero precisely when the effective exponent
-has positive real part. -/
+/-- A finite-order logarithmic cusp block tends to zero precisely when `(n + r).re > 0`. -/
 public theorem tendsto_logarithmicCuspBlock_zero_iff {G : ℂ → V} (hG : MeromorphicAt G 0)
     {n : ℤ} (hn : meromorphicOrderAt G 0 = n) {w : ℝ} (hw : 0 < w)
     (r : ℂ) {N : V →L[ℂ] V} (hN : IsNilpotent N) {a b : ℝ} (hab : a ≤ b) :
@@ -484,18 +453,20 @@ public theorem tendsto_logarithmicCuspBlock_zero_iff {G : ℂ → V} (hG : Merom
   have hv := hG.meromorphicTrailingCoeffAt_ne_zero (by rw [hn]; exact WithTop.coe_ne_top)
   simp [tendsto_logarithmicCuspBlock_iff hG hn hw r hN hab, Ne.symm hv]
 
-/-- On the line of zero real effective exponent, a finite-order logarithmic cusp block has a
-finite limit exactly when the exponent is zero and the generator kills the trailing coefficient. -/
-public theorem exists_tendsto_logarithmicCuspBlock_iff_of_re_eq_zero
+/-- A finite limit exists when `(n + r).re > 0`, or when `n + r = 0` and the
+generator kills the trailing coefficient. -/
+public theorem exists_tendsto_logarithmicCuspBlock_iff
     {G : ℂ → V} (hG : MeromorphicAt G 0) {n : ℤ} (hn : meromorphicOrderAt G 0 = n)
-    {w : ℝ} (hw : 0 < w) (r : ℂ) (hr : ((n : ℂ) + r).re = 0)
+    {w : ℝ} (hw : 0 < w) (r : ℂ)
     {N : V →L[ℂ] V} (hN : IsNilpotent N) {a b : ℝ} (hab : a ≤ b) :
     (∃ L, Tendsto (logarithmicCuspBlock w r N G) (atImInftyInStrip a b) (𝓝 L)) ↔
-      (n : ℂ) + r = 0 ∧ N (meromorphicTrailingCoeffAt G 0) = 0 := by
-  simp only [tendsto_logarithmicCuspBlock_iff hG hn hw r hN hab, hr, lt_self_iff_false,
-    false_and, false_or]
-  exact ⟨fun ⟨_, hz, hv, _⟩ ↦ ⟨hz, hv⟩,
-    fun ⟨hz, hv⟩ ↦ ⟨meromorphicTrailingCoeffAt G 0, hz, hv, rfl⟩⟩
+      0 < ((n : ℂ) + r).re ∨
+        ((n : ℂ) + r = 0 ∧ N (meromorphicTrailingCoeffAt G 0) = 0) := by
+  simp only [tendsto_logarithmicCuspBlock_iff hG hn hw r hN hab, exists_or]
+  exact or_congr
+    ⟨fun ⟨_, hs, _⟩ ↦ hs, fun hs ↦ ⟨0, hs, rfl⟩⟩
+    ⟨fun ⟨_, hs, hv, _⟩ ↦ ⟨hs, hv⟩,
+      fun ⟨hs, hv⟩ ↦ ⟨meromorphicTrailingCoeffAt G 0, hs, hv, rfl⟩⟩
 
 end
 
