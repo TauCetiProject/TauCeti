@@ -33,8 +33,9 @@ multiplication by the image point; over the reals this says that the chart is ho
   square roots of `-1` at `J`, and at `η = 0` it is `ζ ↦ 2 * (j * ζ)` on the `j`-antilinear `ζ`.
 * **Holomorphy.** Over any scalar field the derivative intertwines the left multiplication
   operators `ζ ↦ j * ζ` and `X ↦ J * X`: it carries `j * ζ` to `J` times the image of `ζ`. For a
-  real normed algebra, these operators make the `j`-antilinear elements and the tangent space at
-  `J` complex vector spaces, with multiplication by `i`, and the derivative is complex linear.
+  real normed algebra and `1 + η` invertible, these operators make the `j`-antilinear elements and
+  the tangent space at `J` complex vector spaces, with multiplication by `i`, and the derivative is
+  complex linear.
 
 For endomorphism fields of a surface, `cayleyParam` is the formula by which Robbin and Salamon
 parametrize local holomorphic slices of the space of complex structures; the statements here are
@@ -60,8 +61,8 @@ to the matrix algebra used to construct unitary-group charts.
 * `ContinuousLinearMap.coe_cayleyParam`, `ContinuousLinearMap.coe_cayleyCoord`: on a
   finite-dimensional space both maps commute with forgetting continuity of endomorphisms.
 * `TauCeti.fderiv_cayleyParam_apply_mul_left`: the derivative intertwines `ζ ↦ j * ζ` and
-  `X ↦ cayleyParam j η * X`; for a real normed algebra, it is complex linear for these complex
-  structures.
+  `X ↦ cayleyParam j η * X`; for a real normed algebra, `j * j = -1` and `1 + η` invertible, it
+  is complex linear for these complex structures.
 
 ## References
 
@@ -271,13 +272,12 @@ theorem fderiv_cayleyParam_apply_mul_add_mul (hj : j * j = -1) (η ζ : A) :
   simpa [add_comm] using DFunLike.congr_fun h ζ
 
 /-- If `cayleyParam j` is differentiable at a limit `η` of its domain with `1 + η` not invertible,
-then `j * (1 + η) = 0`, and the derivative satisfies the derivative of
+then `j * (1 + η) = 0`, and `j * j * y * (1 + η) = 0` for every `y`, by differentiating
 `(1 + x) * cayleyParam j x = j * (1 + x)` in the directions `y * (1 + η)`. -/
 private theorem mul_one_add_eq_zero_of_mem_closure (hη : ¬IsUnit (1 + η))
     (hd : DifferentiableAt 𝕜 (cayleyParam j) η)
     (hcl : η ∈ closure {x : A | IsUnit (1 + x)}) :
-    j * (1 + η) = 0 ∧ ∀ y, j * (y * (1 + η)) =
-      (1 + η) * fderiv 𝕜 (cayleyParam j) η (y * (1 + η)) := by
+    j * (1 + η) = 0 ∧ ∀ y, j * j * y * (1 + η) = 0 := by
   set S : Set A := {x | IsUnit (1 + x)}
   -- `g` vanishes on `S`, so its derivative vanishes on the tangent cone of `S`
   let g (x : A) : A := (1 + x) * cayleyParam j x - j * (1 + x)
@@ -289,7 +289,8 @@ private theorem mul_one_add_eq_zero_of_mem_closure (hη : ¬IsUnit (1 + η))
     have := mem_closure_iff_frequently.1 hcl
     exact tendsto_nhds_unique_of_frequently_eq hg.continuousAt.tendsto tendsto_const_nhds
       (this.mono hS)
-  refine ⟨by simpa [g, cayleyParam_of_not_isUnit j hη] using hη0, fun y ↦ ?_⟩
+  have hj0 : j * (1 + η) = 0 := by simpa [g, hη] using hη0
+  refine ⟨hj0, fun y ↦ ?_⟩
   have hcone : y * (1 + η) ∈ tangentConeAt 𝕜 S η := by
     rw [← tangentConeAt_closure]
     refine mem_tangentConeAt_of_add_smul_mem (l := 𝓝[≠] 0) (c := id) tendsto_id ?_
@@ -305,7 +306,9 @@ private theorem mul_one_add_eq_zero_of_mem_closure (hη : ¬IsUnit (1 + η))
     abel
   have := (hg.hasFDerivWithinAt.unique_on
     ((hasFDerivWithinAt_const (0 : A) η S).congr hS hη0)) hcone
-  exact (sub_eq_zero.1 (by simpa [cayleyParam_of_not_isUnit j hη] using this)).symm
+  have hder : j * (y * (1 + η)) = (1 + η) * fderiv 𝕜 (cayleyParam j) η (y * (1 + η)) :=
+    (sub_eq_zero.1 (by simpa [hη] using this)).symm
+  rw [mul_assoc, mul_assoc, hder, ← mul_assoc, hj0, zero_mul]
 
 /-- Where `1 + η` is not invertible, the derivative of `cayleyParam j` vanishes on the multiples
 `j * ζ`. -/
@@ -316,6 +319,8 @@ private theorem fderiv_cayleyParam_apply_mul_of_not_isUnit (hη : ¬IsUnit (1 + 
   · simp [fderiv_zero_of_not_differentiableAt hd]
   have hline : HasDerivAt (fun t : 𝕜 ↦ cayleyParam j (η + t • (j * ζ)))
       (fderiv 𝕜 (cayleyParam j) η (j * ζ)) 0 := hd.hasFDerivAt.hasLineDerivAt (j * ζ)
+  -- If the derivative is nonzero, `1 + η + t • (j * ζ)` is a unit for arbitrarily small `t`. The
+  -- limit `t → 0` then gives `j * j = 0`, so `cayleyParam j` vanishes on the whole line.
   by_contra hne
   have hzero (h : ∀ᶠ t in 𝓝 (0 : 𝕜), cayleyParam j (η + t • (j * ζ)) = 0) : False :=
     hne (hline.unique ((hasDerivAt_const 0 (0 : A)).congr_of_eventuallyEq h))
@@ -327,8 +332,9 @@ private theorem fderiv_cayleyParam_apply_mul_of_not_isUnit (hη : ¬IsUnit (1 + 
   obtain ⟨hju, key⟩ :=
     mul_one_add_eq_zero_of_mem_closure hη hd (mem_closure_of_frequently_of_tendsto hfreq hlim)
   have hw (y : A) (t : 𝕜) : j * j * y * (1 + (η + t • (j * ζ))) = t • (j * j * y * (j * ζ)) := by
-    rw [← add_assoc, mul_add, mul_assoc, mul_assoc, key, ← mul_assoc, hju, zero_mul, zero_add,
-      mul_smul_comm]
+    rw [← add_assoc, mul_add, key, zero_add, mul_smul_comm]
+  -- Multiply `(1 + x) * cayleyParam j x = j * (1 + x)` on the left by `j * j * y`, where
+  -- `x = η + t • (j * ζ)`, cancel `t` and let `t → 0`.
   have hv (y : A) : j * j * y * j * (j * ζ) = 0 := by
     have h1 : Tendsto (fun t : 𝕜 ↦ j * j * y * (j * ζ) * cayleyParam j (η + t • (j * ζ))) (𝓝 0)
         (𝓝 0) := by
@@ -337,27 +343,31 @@ private theorem fderiv_cayleyParam_apply_mul_of_not_isUnit (hη : ¬IsUnit (1 + 
     refine tendsto_nhds_unique_of_frequently_eq tendsto_const_nhds h1 (hfreq.mono fun t ht ↦ ?_)
     have ht0 : t ≠ 0 := by rintro rfl; exact hη (by simpa using ht)
     refine smul_right_injective A ht0 ?_
-    beta_reduce
-    rw [mul_assoc (j * j) y j, ← hw, ← smul_mul_assoc t (j * j * y * (j * ζ)), ← hw,
-      mul_assoc _ _ (cayleyParam _ _), one_add_mul_cayleyParam ht]
-    simp only [mul_assoc]
+    calc t • (j * j * y * j * (j * ζ))
+        = j * j * (y * j) * (1 + (η + t • (j * ζ))) := by rw [hw]; simp only [mul_assoc]
+      _ = j * j * y * ((1 + (η + t • (j * ζ))) * cayleyParam j (η + t • (j * ζ))) := by
+        rw [one_add_mul_cayleyParam ht]; simp only [mul_assoc]
+      _ = t • (j * j * y * (j * ζ) * cayleyParam j (η + t • (j * ζ))) := by
+        rw [← mul_assoc, hw, smul_mul_assoc]
   obtain ⟨t, ht⟩ := hfreq.exists
   have hj (y : A) : j * j * y * j = 0 := by
     rw [← ht.mul_left_eq_zero, mul_assoc (j * j), hw, ← mul_assoc (j * j), hv, smul_zero]
   have hjj : j * j = 0 := by
     rw [← ht.mul_left_eq_zero, ← mul_one (j * j), hw, ← mul_assoc, hj, zero_mul, smul_zero]
   refine hzero (.of_forall fun s ↦ ?_)
+  have h0 : j * (1 + (η + s • (j * ζ))) = 0 := by
+    rw [← add_assoc, mul_add, hju, zero_add, mul_smul_comm, ← mul_assoc, hjj, zero_mul, smul_zero]
   by_cases hs : IsUnit (1 + (η + s • (j * ζ)))
-  · rw [← hs.mul_right_eq_zero, one_add_mul_cayleyParam hs, ← add_assoc, mul_add, hju,
-      mul_smul_comm, ← mul_assoc, hjj, zero_mul, smul_zero, zero_add]
+  · rw [← hs.mul_right_eq_zero, one_add_mul_cayleyParam hs, h0]
   · exact cayleyParam_of_not_isUnit j hs
 
 /-- **Holomorphy of the Cayley parametrization.** The derivative of `cayleyParam j` at `η`
 carries `j * ζ` to `cayleyParam j η` times the image of `ζ`, that is, it intertwines left
-multiplication by `j` and by `cayleyParam j η`. When `𝕜 = ℝ` and `j * j = -1`, these left
-multiplications are complex structures on the `j`-antilinear elements and on the tangent space at
-`cayleyParam j η` (`fderiv_cayleyParam_apply_mul_add_mul`), and this says that the derivative is
-complex linear. When `1 + η` is not invertible, both sides are `0`. -/
+multiplication by `j` and by `cayleyParam j η`. When `𝕜 = ℝ`, `j * j = -1` and `1 + η` is
+invertible, these left multiplications are complex structures on the `j`-antilinear elements and on
+the tangent space at `cayleyParam j η` (`fderiv_cayleyParam_apply_mul_add_mul`), and this says that
+the derivative is complex linear. When `1 + η` is not invertible, `cayleyParam j η = 0` and both
+sides are `0`. -/
 theorem fderiv_cayleyParam_apply_mul_left (j η ζ : A) :
     fderiv 𝕜 (cayleyParam j) η (j * ζ) =
       cayleyParam j η * fderiv 𝕜 (cayleyParam j) η ζ := by
