@@ -68,6 +68,8 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
   `S ∪ conj S` of a set of places with its conjugates
   (`IsDedekindDomain.HeightOneSpectrum.preimage_conjPlace_union_image`) are stable under
   `conjPlace`.
+* `IsDedekindDomain.HeightOneSpectrum.iUnion_pair_conjPlace`: `S ∪ conjPlace ⁻¹' S` is the union
+  of the pairs `{v, conj v}` for `v ∈ S`.
 * `Set.Finite.union_preimage_conjPlace`: if `S` is finite, then `S ∪ conjPlace ⁻¹' S` is finite.
 * `IsDedekindDomain.HeightOneSpectrum.asIdeal_conjPlace`: the prime ideal of `conj w` is
   `complexConj E • w.asIdeal`.
@@ -212,6 +214,13 @@ theorem preimage_conjPlace_union_image (S : Set (HeightOneSpectrum (𝓞 E))) :
   have hinv : Function.Involutive (conjPlace : HeightOneSpectrum (𝓞 E) → _) := conjPlace_conjPlace
   rw [Set.preimage_union, hinv.injective.preimage_image, hinv.image_eq_preimage_symm,
     Set.union_comm]
+
+/-- The places of `S` together with their conjugates, as a union of pairs `{v, conj v}`. -/
+theorem iUnion_pair_conjPlace (S : Set (HeightOneSpectrum (𝓞 E))) :
+    (⋃ v : S, ({v.val, v.val.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))) =
+      S ∪ conjPlace ⁻¹' S := by
+  rw [Set.iUnion_insert_eq_range_union_iUnion, Set.iUnion_singleton_eq_range, Subtype.range_val,
+    ← Set.image_eq_range, (Function.Involutive.image_eq_preimage_symm conjPlace_conjPlace)]
 
 /-- The finite places containing a natural number `n`, such as the places above a rational prime,
 are stable under `conjPlace`. -/
@@ -461,10 +470,9 @@ end Extension
 conjugate place of `w` in `I`. -/
 theorem multiplicity_complexConj_smul (w : HeightOneSpectrum (𝓞 E)) (I : Ideal (𝓞 E)) :
     multiplicity w.asIdeal (complexConj E • I) = multiplicity w.conjPlace.asIdeal I := by
-  have h := multiplicity_map_eq (MulDistribMulAction.toMulEquiv (Ideal (𝓞 E)) (complexConj E))
-    (a := complexConj E • w.asIdeal) (b := I)
-  simpa [← mul_smul, Algebra.IsQuadraticExtension.algEquiv_mul_self (maximalRealSubfield E) E
-    (complexConj E)] using h
+  have h : (complexConj E)⁻¹ = complexConj E := inv_eq_of_mul_eq_one_right
+    (Algebra.IsQuadraticExtension.algEquiv_mul_self (maximalRealSubfield E) E (complexConj E))
+  rw [multiplicity_smul, h, ← conjPlace_eq_smul]
 
 /-- For a nonzero ideal `I`, the multiplicity of `w` in the product of `I` and its complex conjugate
 is the sum of the multiplicities in `I` of `w` and of its conjugate place. -/
