@@ -60,6 +60,10 @@ reaches `ε` if and only if its values on `(-∞, T]` admit a uniform upper boun
 (`IsCadlag.forall_lt_and_leftLim_lt_iff_exists_le`), yielding the conditionally complete supremum
 criterion `IsCadlag.exists_le_or_le_leftLim_iff_le_sSup` and its complete-order form
 `IsCadlag.exists_le_or_le_leftLim_iff_le_biSup`.
+
+A càdlàg path has a left value at every time `s`, namely its limit along `atTop` on `Iio s`
+(`IsCadlag.exists_forall_tendsto_coe_Iio_atTop`). It differs from `Function.leftLim` when `s` has
+a predecessor: it is then the value of the path there.
 -/
 
 public section
@@ -222,6 +226,26 @@ theorem exists_norm_le_of_isCompact {X E : Type*} [LinearOrder X] [TopologicalSp
     ∃ C, ∀ x ∈ s, ‖f x‖ ≤ C := by
   simpa only [forall_mem_image] using
     (isBounded_image_of_isCadlag_of_isCompact hf hs).exists_norm_le
+
+/-- A càdlàg path has a left value `f' s` at every time `s`: its limit along `atTop` on `Iio s`,
+which is the value at the predecessor of `s` when there is one. Mathlib's `Function.leftLim` is
+`f s` when `s` is isolated on the left, and the left value otherwise. -/
+theorem exists_forall_tendsto_coe_Iio_atTop {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
+    [OrderTopology X] [TopologicalSpace Y] {f : X → Y} (hf : IsCadlag f) :
+    ∃ f' : X → Y, (∀ s, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s))) ∧
+      ∀ s, f.leftLim s = f s ∨ f.leftLim s = f' s := by
+  suffices ∀ s, ∃ y, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 y) ∧
+      (f.leftLim s = f s ∨ f.leftLim s = y) by
+    choose f' h using this
+    exact ⟨f', fun s ↦ (h s).1, fun s ↦ (h s).2⟩
+  intro s
+  by_cases hs : Order.IsSuccPrelimit s
+  · exact ⟨f.leftLim s, hf.tendsto_coe_Iio_atTop_leftLim hs, .inr rfl⟩
+  · obtain ⟨x, hx⟩ := Order.not_isSuccPrelimit_iff.1 hs
+    refine ⟨f x, tendsto_const_nhds.congr' ?_,
+      .inl (leftLim_eq_of_eq_bot f (nhdsLT_eq_bot_iff.2 (.inr ⟨x, hx⟩)))⟩
+    filter_upwards [eventually_ge_atTop (⟨x, hx.lt⟩ : Iio s)] with y hy
+    exact congrArg f (le_antisymm (Subtype.coe_le_coe.2 hy) (hx.le_of_lt y.property))
 
 /-- Precomposing a càdlàg function with a continuous monotone map gives a càdlàg function. -/
 theorem comp_monotone {α β Y : Type*} [LinearOrder α] [TopologicalSpace α] [ClosedIicTopology α]
