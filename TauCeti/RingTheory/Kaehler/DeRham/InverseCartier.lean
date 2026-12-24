@@ -383,10 +383,14 @@ theorem map_mem_logarithmicForms (f : S →ₐ[R] T) {n : ℕ} {ω : ExteriorAlg
     map f ω ∈ logarithmicForms p R T n := by
   rw [mem_logarithmicForms_iff] at hω ⊢
   obtain ⟨hdeg, hcyc, hfix⟩ := hω
+  have hcyc' : map f ω ∈ (isDGAlgebra R T).cycles := by
+    rw [← DGAlgHom.cyclesMap_apply_coe (map f) ⟨ω, hcyc⟩]
+    exact ((map f).cyclesMap ⟨ω, hcyc⟩).property
   refine ⟨ExteriorAlgebra.mem_restrictScalarsIntegerGrading_natCast.mp (GradedFunLike.map_mem
     (map f) (ExteriorAlgebra.mem_restrictScalarsIntegerGrading_natCast.mpr hdeg)),
-    ((map f).cyclesMap ⟨ω, hcyc⟩).property, ?_⟩
+    hcyc', ?_⟩
   rw [← cohomologyMap_inverseCartier, ← hfix, DGAlgHom.cohomologyMap_mk]
+  exact congrArg _ (Subtype.ext (DGAlgHom.cyclesMap_apply_coe (map f) ⟨ω, hcyc⟩).symm)
   exact congrArg _ (Subtype.ext ((map f).cyclesMap_apply_coe ⟨ω, hcyc⟩).symm)
 
 end Naturality
