@@ -17,6 +17,7 @@ import TauCeti.Combinatorics.Tree.Plane.Enumeration
 import TauCeti.Combinatorics.Tree.Plane.ForgetOrder
 import TauCeti.Combinatorics.Tree.Plane.Vervaat
 import TauCeti.Data.List.Finite
+import TauCeti.Data.Vector.Basic
 
 /-!
 # Product weights of plane trees
@@ -240,7 +241,7 @@ theorem mul_partitionFunction_eq_tsum_prod (w : ℕ → ℝ≥0∞) (n : ℕ) :
   -- A tree is a forest of one tree.
   let e : {t : PlaneTree Unit // t.size = n} ≃
       {f : PlaneForest Unit // f.length = 1 ∧ f.size = n} :=
-    (Equiv.subtypeEquivRight fun t ↦ by simp).trans (PlaneForest.singletonEquiv (·.size = n))
+    (Equiv.subtypeEquivRight fun t ↦ by simp).trans (List.singletonEquiv (PlaneForest.size · = n))
   have he (t : {t : PlaneTree Unit // t.size = n}) : (e t).val = [t.val] := by simp [e]
   have h := PlaneForest.mul_tsum_prod_degrees_eq_mul_tsum_prod w 1 n
   rw [Nat.cast_one, one_mul, ← e.tsum_eq] at h

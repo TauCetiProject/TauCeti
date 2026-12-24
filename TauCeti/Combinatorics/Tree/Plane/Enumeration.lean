@@ -15,6 +15,7 @@ import TauCeti.Combinatorics.Tree.Plane.Vervaat
 import TauCeti.Data.Nat.Choose.Multinomial
 import TauCeti.SetTheory.Cardinal.Finite
 import TauCeti.Data.Set.Card
+import TauCeti.Data.Vector.Basic
 
 /-!
 # Enumeration of plane trees and forests
@@ -305,6 +306,6 @@ theorem mul_card_planeTree_count_degrees {n : ℕ} (m : ℕ →₀ ℕ)
       m.multinomial := by
   rw [← one_mul m.multinomial, ← mul_card_planeForest_count_degrees m hcard hdeg]
   simpa using congrArg (n * ·) (Nat.card_congr
-    (singletonEquiv fun f : PlaneForest Unit ↦ f.size = n ∧ ∀ k, f.degrees.count k = m k))
+    (List.singletonEquiv fun f : PlaneForest Unit ↦ f.size = n ∧ ∀ k, f.degrees.count k = m k))
 
 end Finsupp
