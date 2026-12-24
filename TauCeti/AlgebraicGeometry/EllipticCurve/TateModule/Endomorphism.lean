@@ -32,7 +32,7 @@ over `F`.
 
 ## Main results
 
-* `TauCeti.Isogeny.Hom.add_tateModuleMap` and `TauCeti.Isogeny.Hom.comp_tateModuleMap`: the action
+* `TauCeti.Isogeny.Hom.tateModuleMap_add` and `TauCeti.Isogeny.Hom.tateModuleMap_comp`: the action
   is additive and functorial.
 * `TauCeti.Isogeny.Hom.tateModuleMap_galoisConj_comp_tateModuleGaloisRepresentation`:
   `T_ℓ (f^σ) ∘ σ = σ ∘ T_ℓ f` as maps `T_ℓ (W₁⁄K) → T_ℓ (W₂⁄K)`.
@@ -74,17 +74,17 @@ theorem coe_proj_tateModuleMap (f : Hom W₁ W₂) (x : TateModule ℓ W₁.Poin
 
 /-- The zero morphism induces the zero map of Tate modules. -/
 @[simp]
-theorem zero_tateModuleMap : (0 : Hom W₁ W₂).tateModuleMap ℓ = 0 :=
+theorem tateModuleMap_zero : (0 : Hom W₁ W₂).tateModuleMap ℓ = 0 :=
   LinearMap.ext fun x ↦ TateModule.ext fun n ↦ Subtype.ext <| by simp
 
 /-- The identity morphism induces the identity of the Tate module. -/
 @[simp]
-theorem id_tateModuleMap : (id W₁).tateModuleMap ℓ = LinearMap.id := by
+theorem tateModuleMap_id : (id W₁).tateModuleMap ℓ = LinearMap.id := by
   rw [tateModuleMap, id_pointMapHom, TateModule.mapLinearMap_id]
 
 /-- **The action on Tate modules is additive** in the morphism. -/
 @[simp]
-theorem add_tateModuleMap (f g : Hom W₁ W₂) :
+theorem tateModuleMap_add (f g : Hom W₁ W₂) :
     (f + g).tateModuleMap ℓ = f.tateModuleMap ℓ + g.tateModuleMap ℓ :=
   LinearMap.ext fun x ↦ TateModule.ext fun n ↦ Subtype.ext <| by simp [add_pointMap]
 
@@ -92,8 +92,8 @@ theorem add_tateModuleMap (f g : Hom W₁ W₂) :
 def tateModuleMapAddHom :
     Hom W₁ W₂ →+ (TateModule ℓ W₁.Point →ₗ[ℤ_[ℓ]] TateModule ℓ W₂.Point) where
   toFun f := f.tateModuleMap ℓ
-  map_zero' := zero_tateModuleMap ℓ
-  map_add' f g := add_tateModuleMap ℓ f g
+  map_zero' := tateModuleMap_zero ℓ
+  map_add' f g := tateModuleMap_add ℓ f g
 
 @[simp]
 theorem tateModuleMapAddHom_apply (f : Hom W₁ W₂) :
@@ -102,30 +102,30 @@ theorem tateModuleMapAddHom_apply (f : Hom W₁ W₂) :
 
 /-- The action on Tate modules commutes with negation. -/
 @[simp]
-theorem neg_tateModuleMap (f : Hom W₁ W₂) : (-f).tateModuleMap ℓ = -f.tateModuleMap ℓ :=
+theorem tateModuleMap_neg (f : Hom W₁ W₂) : (-f).tateModuleMap ℓ = -f.tateModuleMap ℓ :=
   (tateModuleMapAddHom ℓ).map_neg f
 
 /-- The action on Tate modules commutes with subtraction. -/
 @[simp]
-theorem sub_tateModuleMap (f g : Hom W₁ W₂) :
+theorem tateModuleMap_sub (f g : Hom W₁ W₂) :
     (f - g).tateModuleMap ℓ = f.tateModuleMap ℓ - g.tateModuleMap ℓ :=
   (tateModuleMapAddHom ℓ).map_sub f g
 
 /-- The action on Tate modules commutes with integer multiples. -/
 @[simp]
-theorem zsmul_tateModuleMap (n : ℤ) (f : Hom W₁ W₂) :
+theorem tateModuleMap_zsmul (n : ℤ) (f : Hom W₁ W₂) :
     (n • f).tateModuleMap ℓ = n • f.tateModuleMap ℓ :=
   (tateModuleMapAddHom ℓ).map_zsmul n f
 
 /-- The action on Tate modules commutes with natural multiples. -/
 @[simp]
-theorem nsmul_tateModuleMap (n : ℕ) (f : Hom W₁ W₂) :
+theorem tateModuleMap_nsmul (n : ℕ) (f : Hom W₁ W₂) :
     (n • f).tateModuleMap ℓ = n • f.tateModuleMap ℓ :=
   (tateModuleMapAddHom ℓ).map_nsmul n f
 
 /-- **The action on Tate modules is functorial.** -/
 @[simp]
-theorem comp_tateModuleMap [W₃.IsElliptic] (g : Hom W₂ W₃) (f : Hom W₁ W₂) :
+theorem tateModuleMap_comp [W₃.IsElliptic] (g : Hom W₂ W₃) (f : Hom W₁ W₂) :
     (g.comp f).tateModuleMap ℓ = g.tateModuleMap ℓ ∘ₗ f.tateModuleMap ℓ := by
   rw [tateModuleMap, comp_pointMapHom, AddMonoidHom.tateModuleMapLinearMap_comp, tateModuleMap,
     tateModuleMap]
@@ -134,10 +134,10 @@ theorem comp_tateModuleMap [W₃.IsElliptic] (g : Hom W₂ W₃) (f : Hom W₁ W
 def tateModuleRepresentation (W : WeierstrassCurve.Affine K) [W.IsElliptic] :
     Hom W W →+* Module.End ℤ_[ℓ] (TateModule ℓ W.Point) where
   toFun f := f.tateModuleMap ℓ
-  map_zero' := zero_tateModuleMap ℓ
-  map_one' := id_tateModuleMap ℓ
-  map_add' f g := add_tateModuleMap ℓ f g
-  map_mul' f g := comp_tateModuleMap ℓ f g
+  map_zero' := tateModuleMap_zero ℓ
+  map_one' := tateModuleMap_id ℓ
+  map_add' f g := tateModuleMap_add ℓ f g
+  map_mul' f g := tateModuleMap_comp ℓ f g
 
 @[simp]
 theorem tateModuleRepresentation_apply (W : WeierstrassCurve.Affine K) [W.IsElliptic]
