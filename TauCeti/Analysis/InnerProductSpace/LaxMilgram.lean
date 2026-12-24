@@ -680,13 +680,12 @@ theorem denseRange_formSolutionMap (B : V →L⋆[𝕜] V →L[𝕜] 𝕜)
       have h0 : ⟪w, e (formSolutionMap B hB j h)⟫_𝕜 = 0 :=
         Submodule.inner_left_of_mem_orthogonal (LinearMap.mem_range_self _ h) hw
       rwa [inner_eq_zero_symm, continuousLinearEquivOfBilin_apply, apply_formSolutionMap] at h0
-    exact hj ((inner_self_eq_zero (𝕜 := 𝕜)).1 (hjw (j w)))
+    exact hj ((inner_self_eq_zero (𝕜 := 𝕜)).1 (hjw (j w))).trans (map_zero j).symm
   have hcomp := e.symm.surjective.denseRange.comp
     (show DenseRange (e ∘ formSolutionMap B hB j) from hdense) e.symm.continuous
   have hfun : ⇑e.symm ∘ ⇑e ∘ formSolutionMap B hB j = formSolutionMap B hB j :=
     funext fun h => e.symm_apply_apply _
-  rwa [show (⇑e.symm ∘ ⇑(e : V →L[𝕜] V) ∘ ⇑(formSolutionMap B hB j)) =
-    ⇑(formSolutionMap B hB j) from hfun] at hcomp
+  rwa [hfun] at hcomp
 
 /-- `formSolutionOperator` has dense range whenever `j` is injective with dense range, without
 requiring diagonal nondegeneracy, Hermiticity of `B` or completeness of `H`. -/
