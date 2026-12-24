@@ -15,6 +15,7 @@ public import Mathlib.MeasureTheory.Measure.Tight
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Probability.Independence.Process.HasIndepIncrements.Basic
 public import Mathlib.Probability.Process.Stopping
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Tight
 import TauCeti.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Process.Poisson.Stopping
 import TauCeti.Probability.Process.SkorokhodSpace.Aldous
@@ -186,17 +187,12 @@ example {c : ℕ → ℝ} {C : ℝ} (hc : ∀ n, |c n| ≤ C) :
   refine Cadlag.isTightMeasureSet_of_aldous (μ := fun _ ↦ uniformLaw) (F := fun _ ↦ jumpFiltration)
     (fun n ↦ adapted_jumpPath (c n)) dense_univ (fun t _ ↦ ?_)
     (fun _ _ _ hτ _ hδ ↦ tendstoInProbability_dist_jumpPath c hτ hδ)
-  refine isTightMeasureSet_iff_exists_isCompact_measure_compl_le.2 fun η _ ↦
-    ⟨Icc (-C) C, isCompact_Icc, forall_mem_range.2 fun n ↦ ?_⟩
-  have hempty : (fun s ↦ jumpPath (c n) s t) ⁻¹' (Icc (-C) C)ᶜ = ∅ := by
-    refine eq_empty_of_forall_notMem fun s hs ↦ hs (abs_le.1 ?_)
-    simp only [jumpPath_apply]
-    split_ifs
-    · exact hc n
-    · simpa using (abs_nonneg _).trans (hc n)
-  rw [Measure.map_apply (measurable_jumpPath_apply (c n) t) measurableSet_Icc.compl, hempty,
-    measure_empty]
-  exact zero_le
+  refine (isBoundedInProbabilityAlong_of_norm_le (C := C) <| .of_forall fun n ↦
+    .of_forall fun s ↦ ?_).isTightMeasureSet_range_map
+  rw [jumpPath_apply, Real.norm_eq_abs]
+  split_ifs
+  · exact hc n
+  · simpa using (abs_nonneg _).trans (hc n)
 
 -- Without this bound tightness can fail. The values of the paths `n 1_{[U, ∞)}` at time `0` vanish
 -- almost surely, but their values at time `1 / 2` are not tight. Aldous's condition alone thus

@@ -68,7 +68,7 @@ example : ¬IsTightMeasureSet (range fun n ↦ Measure.dirac (spike n)) := fun h
 -- The point masses at constant paths satisfy the condition on the modulus, whatever their values.
 example {E : Type*} [PseudoEMetricSpace E] (a : E) (δ : ℝ≥0) {T : ℝ≥0} (hT : 0 < T) :
     cadlagModulus (const a) δ T = 0 := by
-  rw [show ⇑(const a) = fun _ ↦ a from funext (const_apply a), cadlagModulus_const a δ hT]
+  simp [hT]
 
 -- Compact containment is needed: the constant paths `n` leave every compact set.
 example : ¬IsTightMeasureSet (range fun n : ℕ ↦ Measure.dirac (const (n : ℝ))) := fun h ↦ by
@@ -100,12 +100,12 @@ theorem coe_cutPath_apply (n : ℕ) (t : ℝ≥0) :
 
 /-- The same path, seen as a real path. -/
 def realCutPath (n : ℕ) : Cadlag ℝ :=
-  ofContinuous ⟨fun t ↦ max |(t : ℝ) - 1| (1 / ((n : ℝ) + 1)), by fun_prop⟩
+  ⟨Subtype.val ∘ cutPath n, (cutPath n).isCadlag.continuous_comp continuous_subtypeVal⟩
 
 /-- The values of the real path `t ↦ max |t - 1| (1 / (n + 1))`. -/
 theorem realCutPath_apply (n : ℕ) (t : ℝ≥0) :
-    realCutPath n t = max |(t : ℝ) - 1| (1 / ((n : ℝ) + 1)) := by
-  simp [realCutPath]
+    realCutPath n t = max |(t : ℝ) - 1| (1 / ((n : ℝ) + 1)) :=
+  coe_cutPath_apply n t
 
 /-- Among real paths, the paths `t ↦ max |t - 1| (1 / (n + 1))` converge to `t ↦ |t - 1|`. The limit
 vanishes at `1`, so it is not a path in `(0, ∞)`. -/
@@ -129,9 +129,7 @@ example {T : ℝ≥0} (hT : 0 < T) {ε : ℝ≥0∞} (hε : 0 < ε) :
   obtain ⟨δ, hδε, hδ⟩ := ((((isCompact_closure_iff.1 hcompact).2 T hT).eventually_lt_const hε).and
     self_mem_nhdsWithin).exists
   refine ⟨δ, hδ, fun n ↦ ?_⟩
-  have hcoe : ⇑(realCutPath n) = Subtype.val ∘ cutPath n := by
-    ext t
-    simp [realCutPath_apply, coe_cutPath_apply]
+  have hcoe : ⇑(realCutPath n) = Subtype.val ∘ cutPath n := rfl
   have hle : cadlagModulus (cutPath n) δ T < ε := by
     rw [← isometry_subtypeVal.cadlagModulus_comp, ← hcoe]
     exact (le_iSup₂_of_le _ (mem_range_self n) le_rfl).trans_lt hδε
@@ -153,13 +151,9 @@ example {t : ℝ≥0} (ht : t ≠ 1) :
 -- But they are not tight: their values `1 / (n + 1)` at time `1` leave every compact subset of
 -- `(0, ∞)`.
 example : ¬IsTightMeasureSet (range fun n ↦ Measure.dirac (cutPath n)) := fun h ↦ by
-  obtain ⟨K, hK, hKn⟩ := (isTightMeasureSet_iff.1 h).1 1 (1 / 2) (by simp)
-  have hmem (n : ℕ) : cutPath n 1 ∈ K := by
-    by_contra hn
-    have hleave : cutPath n ∈ {x | ∃ t ≤ 1, x t ∉ K} := ⟨1, le_rfl, hn⟩
-    have hle := hKn _ (mem_range_self n)
-    rw [Measure.dirac_apply_of_mem hleave] at hle
-    exact hle.not_gt (ENNReal.half_lt_self one_ne_zero ENNReal.one_ne_top)
+  have ht := h.cadlag_map_eval 1
+  simp only [← range_comp, Function.comp_def, Measure.map_dirac' (measurable_eval 1)] at ht
+  obtain ⟨K, hK, hmem⟩ := ht.exists_isCompact_forall_mem_of_dirac
   obtain ⟨y, -, hy⟩ := hK.exists_isMinOn (f := Subtype.val) ⟨_, hmem 0⟩
     continuous_subtypeVal.continuousOn
   obtain ⟨n, hn⟩ := exists_nat_one_div_lt (mem_Ioi.1 y.property)

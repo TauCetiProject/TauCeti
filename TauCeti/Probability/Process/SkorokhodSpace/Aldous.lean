@@ -67,8 +67,7 @@ theorem exists_forall_map_le_cadlagModulus_le_of_forall_tendstoInProbability
           TendstoInProbability μ (fun n ω ↦ dist (X n ω (τ n ω + δ n)) (X n ω (τ n ω))) atTop 0)
     {T : ℝ≥0} (hT : 0 < T) {ε η : ℝ≥0∞} (hε : 0 < ε) (hη : 0 < η) :
     ∃ δ : ℝ≥0, 0 < δ ∧ ∀ n, (μ n).map (X n) {x | ε ≤ cadlagModulus x δ T} ≤ η := by
-  have hXm (n : ℕ) : Measurable (X n) :=
-    measurable_iff_eval.2 fun t ↦ (hX n t).mono ((F n).le t) le_rfl
+  have hXm (n : ℕ) : Measurable (X n) := measurable_iff_eval.2 fun t ↦ (hX n).measurable (i := t)
   have huniform := (forall_exists_eventually_measure_le_dist_le_iff_forall_tendstoInProbability
     (μ := μ) (F := F) (X := fun n t ω ↦ X n ω t)).2 h
   obtain ⟨δ₀, hδ₀, hev⟩ := exists_eventually_measure_le_cadlagModulus_le (l := atTop) (μ := μ)
@@ -106,8 +105,7 @@ theorem isTightMeasureSet_of_aldous [CompleteSpace E]
         Tendsto δ atTop (𝓝 0) →
           TendstoInProbability μ (fun n ω ↦ dist (X n ω (τ n ω + δ n)) (X n ω (τ n ω))) atTop 0) :
     IsTightMeasureSet (range fun n ↦ (μ n).map (X n)) := by
-  have hXm (n : ℕ) : Measurable (X n) :=
-    measurable_iff_eval.2 fun t ↦ (hX n t).mono ((F n).le t) le_rfl
+  have hXm (n : ℕ) : Measurable (X n) := measurable_iff_eval.2 fun t ↦ (hX n).measurable (i := t)
   refine hD.cadlag_isTightMeasureSet_iff_map_eval_and_cadlagModulus.2
     ⟨fun t ht ↦ ?_, fun T hT ε η hε hη ↦ ?_⟩
   · simpa only [← range_comp, Function.comp_def, Measure.map_map (measurable_eval t) (hXm _)]
