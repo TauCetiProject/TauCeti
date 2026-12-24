@@ -280,15 +280,6 @@ private theorem completionAtInftyEquivPlaceCompletion_coe (a : RatFunc K) :
     CompletionAtInfty.algebraMap_ratFunc_eq_completionCoe]
   exact h.trans (UniformSpace.Completion.map_coe (inftyUniformEquiv K).symm.uniformContinuous a)
 
-private theorem isClopen_setOf_valuation_le_one (R : Type*) {Γ₀ : Type*} [Ring R]
-    [LinearOrderedCommGroupWithZero Γ₀] [Valued R Γ₀] :
-    IsClopen {x : R | (Valued.v x : Γ₀) ≤ 1} := by
-  have hEq : {x : R | (Valued.v x : Γ₀) ≤ 1} = {x : R | Valued.v.restrict x ≤ 1} := by
-    ext x
-    simp only [Set.mem_ofPred_eq, Valuation.restrict_le_one_iff]
-  rw [hEq]
-  exact Valued.isClopen_closedBall _ (r := 1) one_ne_zero
-
 private theorem isEquiv_comap_completionAtInftyEquivPlaceCompletion :
     ((infty K).completionPlace.valuation.comap
       (completionAtInftyEquivPlaceCompletion K).toRingHom).IsEquiv
@@ -299,11 +290,11 @@ private theorem isEquiv_comap_completionAtInftyEquivPlaceCompletion :
   have hw_clopen : IsClopen {z : RatFunc.CompletionAtInfty K | w z ≤ 1} := by
     have hball : IsClopen {y : (infty K).Completion |
         (infty K).completionPlace.valuation y ≤ (1 : ℤᵐ⁰)} := by
-      simpa only [TauCeti.Place.completionPlace_valuation] using
-        isClopen_setOf_valuation_le_one (infty K).Completion (Γ₀ := ℤᵐ⁰)
+      simp only [TauCeti.Place.completionPlace_valuation]
+      exact Valued.isClopen_integer (infty K).Completion
     exact hball.preimage (continuous_completionAtInftyEquivPlaceCompletion K)
   have hv_clopen : IsClopen {z : RatFunc.CompletionAtInfty K | Valued.v z ≤ (1 : ℤᵐ⁰)} :=
-    isClopen_setOf_valuation_le_one (RatFunc.CompletionAtInfty K) (Γ₀ := ℤᵐ⁰)
+    Valued.isClopen_integer (RatFunc.CompletionAtInfty K)
   have hcl : IsClosed {z : RatFunc.CompletionAtInfty K | w z ≤ 1 ↔ Valued.v z ≤ 1} :=
     (Homeomorph.refl _).isClosed_setOfPred_iff hw_clopen hv_clopen
   intro z
