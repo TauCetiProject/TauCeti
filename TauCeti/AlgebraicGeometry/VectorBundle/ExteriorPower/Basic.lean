@@ -99,6 +99,40 @@ theorem exteriorPowerMk_def (E : FiniteLocallyFreeSheaf X) (n : ℕ) (U : X.Open
 theorem exteriorPowerStalkEquiv_def (E : FiniteLocallyFreeSheaf X) (x : X) (n : ℕ) :
     E.exteriorPowerStalkEquiv x n ≍ E.obj.exteriorPowerStalkEquiv (R := X.sheaf) x n := HEq.rfl
 
+/-- The alternating map taking local sections to their wedge. -/
+def exteriorPowerAlternatingMap (E : FiniteLocallyFreeSheaf X) (n : ℕ) (U : X.Opens) :
+    Γ(E.obj, U) [⋀^Fin n]→ₗ[Γ(X, U)] Γ(((exteriorPower X n).obj E).obj, U) :=
+  E.obj.exteriorPowerAlternatingMap (R := X.sheaf) n (Opposite.op U)
+
+@[simp] theorem exteriorPowerAlternatingMap_apply (E : FiniteLocallyFreeSheaf X)
+    (n : ℕ) (U : X.Opens) (s : Fin n → Γ(E.obj, U)) :
+    E.exteriorPowerAlternatingMap n U s = E.exteriorPowerMk n U s :=
+  E.obj.exteriorPowerAlternatingMap_apply (R := X.sheaf) n (Opposite.op U) s
+
+@[simp] theorem restrict_exteriorPowerMk (E : FiniteLocallyFreeSheaf X)
+    {U V : X.Opens} (i : V ⟶ U) (n : ℕ) (s : Fin n → Γ(E.obj, U)) :
+    ((exteriorPower X n).obj E).obj.presheaf.map i.op (E.exteriorPowerMk n U s) =
+      E.exteriorPowerMk n V (fun j ↦ E.obj.presheaf.map i.op (s j)) :=
+  SheafOfModules.exteriorPower_obj_map_mk (R := X.sheaf) E.obj i.op s
+
+-- Apply the bundle map before exteriorPower_map_hom unfolds the underlying sheaf map.
+@[simp↓] theorem exteriorPower_map_app_exteriorPowerMk {E F : FiniteLocallyFreeSheaf X}
+    (f : E ⟶ F) (n : ℕ) (U : X.Opens) (s : Fin n → Γ(E.obj, U)) :
+    ((exteriorPower X n).map f).hom.app U (E.exteriorPowerMk n U s) =
+      F.exteriorPowerMk n U (f.hom.app U ∘ s) :=
+  SheafOfModules.exteriorPower_map_val_app_mk (R := X.sheaf) n f.hom (Opposite.op U) s
+
+/-- The exterior power comparison at a stalk commutes with bundle morphisms. -/
+theorem exteriorPowerStalkEquiv_naturality {E F : FiniteLocallyFreeSheaf X}
+    (f : E ⟶ F) (x : X) (n : ℕ) :
+    (F.exteriorPowerStalkEquiv x n).toLinearMap ∘ₗ
+        PresheafOfModules.stalkMapCommRing (S := X.sheaf.obj) x
+          ((exteriorPower X n).map f).hom.val =
+      _root_.exteriorPower.map n
+        (PresheafOfModules.stalkMapCommRing (S := X.sheaf.obj) x f.hom.val) ∘ₗ
+          (E.exteriorPowerStalkEquiv x n).toLinearMap :=
+  E.obj.exteriorPowerStalkEquiv_naturality (R := X.sheaf) x n f.hom
+
 /-- The germ of a wedge of sections corresponds to the wedge of their germs. -/
 @[simp] theorem exteriorPowerStalkEquiv_symm_ιMulti_germ (E : FiniteLocallyFreeSheaf X)
     (x : X) (n : ℕ) (U : X.Opens) (h : x ∈ U) (s : Fin n → Γ(E.obj, U)) :

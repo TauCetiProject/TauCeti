@@ -214,22 +214,19 @@ theorem localLattice_eq_top_of_coheight_eq_zero (E : FiniteLocallyFreeSheaf X) {
 section
 variable (E : FiniteLocallyFreeSheaf X)
 
+private theorem coe_stalkSubringEquiv_genericPoint (a : X.functionField) :
+    ((X.stalkSubringEquiv (genericPoint X) a : X.stalkSubring _) : X.functionField) = a := by
+  obtain ⟨U, hU, s, hs⟩ := X.presheaf.exists_germ_eq (x := genericPoint X) a
+  have : Nonempty U := ⟨⟨_, hU⟩⟩
+  rw [← hs, Scheme.coe_stalkSubringEquiv_germ]
+
 private def genericStalkLinear :
     E.obj.presheaf.stalk (genericPoint X) →ₗ[X.functionField] ((genericFiber X).obj E).obj where
   toFun := E.stalkToGenericFiber (genericPoint X)
   map_add' := map_add _
   map_smul' a v := by
-    -- The function field acts via its definition as the stalk at the generic point.
-    change E.stalkToGenericFiber (genericPoint X) ((a : X.presheaf.stalk (genericPoint X)) • v) = _
-    rw [map_smulₛₗ]
-    -- The scalar map is the stalk subring equivalence followed by inclusion.
-    change ((X.stalkSubringEquiv (genericPoint X) a : X.stalkSubring _) : X.functionField) •
-      E.stalkToGenericFiber (genericPoint X) v = _
-    obtain ⟨U, hU, s, hs⟩ := X.presheaf.exists_germ_eq (x := genericPoint X) a
-    have : Nonempty U := ⟨⟨_, hU⟩⟩
-    rw [← hs, Scheme.coe_stalkSubringEquiv_germ]
-    -- Both representatives are the germ of s at the generic point.
-    rfl
+    rw [map_smulₛₗ, RingHom.coe_coe, Subring.smul_def,
+      coe_stalkSubringEquiv_genericPoint, RingHom.id_apply]
 
 /-- The generic stalk as a vector space over the function field identifies with
 the generic fiber defined by pullback. -/

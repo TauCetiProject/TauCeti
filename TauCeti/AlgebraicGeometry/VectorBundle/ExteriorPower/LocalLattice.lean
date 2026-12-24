@@ -35,14 +35,14 @@ universe u
 variable {X : Scheme.{u}} [IsIntegral X] (E : FiniteLocallyFreeSheaf X)
 
 /-- The comparison at the generic point with the function field as scalar ring. -/
-private def genericStalkExteriorPowerEquiv (n : ℕ) :
+private def exteriorPowerGenericStalkEquiv (n : ℕ) :
     ((exteriorPower X n).obj E).obj.presheaf.stalk (genericPoint X) ≃ₗ[X.functionField]
       ⋀[X.functionField]^n (E.obj.presheaf.stalk (genericPoint X)) :=
   E.exteriorPowerStalkEquiv (genericPoint X) n
 
-private theorem genericStalkExteriorPowerEquiv_symm_ιMulti_germ (n : ℕ) (U : X.Opens)
+private theorem exteriorPowerGenericStalkEquiv_symm_ιMulti_germ (n : ℕ) (U : X.Opens)
     [Nonempty U] (s : Fin n → Γ(E.obj, U)) :
-    (E.genericStalkExteriorPowerEquiv n).symm (_root_.exteriorPower.ιMulti X.functionField n
+    (E.exteriorPowerGenericStalkEquiv n).symm (_root_.exteriorPower.ιMulti X.functionField n
       (fun i ↦ E.obj.presheaf.germ U _ (Scheme.genericPoint_mem U) (s i))) =
         ((exteriorPower X n).obj E).obj.presheaf.germ U _ (Scheme.genericPoint_mem U)
           (E.exteriorPowerMk n U s) :=
@@ -50,32 +50,32 @@ private theorem genericStalkExteriorPowerEquiv_symm_ιMulti_germ (n : ℕ) (U : 
     (Scheme.genericPoint_mem U) s
 
 /-- Taking the generic fiber commutes with exterior powers of vector bundles. -/
-def genericFiberExteriorPowerEquiv (n : ℕ) :
+def exteriorPowerGenericFiberEquiv (n : ℕ) :
     ((genericFiber X).obj ((exteriorPower X n).obj E)).obj ≃ₗ[X.functionField]
       ⋀[X.functionField]^n ((genericFiber X).obj E).obj :=
   (((exteriorPower X n).obj E).genericStalkEquiv.symm.trans
-    (E.genericStalkExteriorPowerEquiv n)).trans
+    (E.exteriorPowerGenericStalkEquiv n)).trans
       (E.genericStalkEquiv.exteriorPower n)
 
 /-- A wedge of sections maps to the wedge of their values in the generic fiber. -/
-@[simp] theorem genericFiberExteriorPowerEquiv_sectionsToGenericFiber
+@[simp] theorem exteriorPowerGenericFiberEquiv_sectionsToGenericFiber
     (n : ℕ) (U : X.Opens) [Nonempty U]
     (s : Fin n → Γ(E.obj, U)) :
-    E.genericFiberExteriorPowerEquiv n (((exteriorPower X n).obj E).sectionsToGenericFiber U
+    E.exteriorPowerGenericFiberEquiv n (((exteriorPower X n).obj E).sectionsToGenericFiber U
         (E.exteriorPowerMk n U s)) =
       _root_.exteriorPower.ιMulti X.functionField n (fun i ↦ E.sectionsToGenericFiber U (s i)) := by
-  rw [← genericStalkEquiv_germ ((exteriorPower X n).obj E) U, genericFiberExteriorPowerEquiv,
+  rw [← genericStalkEquiv_germ ((exteriorPower X n).obj E) U, exteriorPowerGenericFiberEquiv,
     LinearEquiv.trans_apply, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
-    ← E.genericStalkExteriorPowerEquiv_symm_ιMulti_germ n U s, LinearEquiv.apply_symm_apply,
+    ← E.exteriorPowerGenericStalkEquiv_symm_ιMulti_germ n U s, LinearEquiv.apply_symm_apply,
     LinearEquiv.exteriorPower_apply_ιMulti]
   congr 1
   funext i
   exact E.genericStalkEquiv_germ U (s i)
 
 /-- The exterior power comparison is compatible with every stalk embedding. -/
-theorem genericFiberExteriorPowerEquiv_stalkToGenericFiber (n : ℕ) (x : X)
+theorem exteriorPowerGenericFiberEquiv_stalkToGenericFiber (n : ℕ) (x : X)
     (v : Fin n → E.obj.presheaf.stalk x) :
-    E.genericFiberExteriorPowerEquiv n (((exteriorPower X n).obj E).stalkToGenericFiber x
+    E.exteriorPowerGenericFiberEquiv n (((exteriorPower X n).obj E).stalkToGenericFiber x
       ((E.exteriorPowerStalkEquiv x n).symm
         (_root_.exteriorPower.ιMulti (X.presheaf.stalk x) n v))) =
       _root_.exteriorPower.ιMulti X.functionField n (fun i ↦ E.stalkToGenericFiber x (v i)) := by
@@ -84,7 +84,7 @@ theorem genericFiberExteriorPowerEquiv_stalkToGenericFiber (n : ℕ) (x : X)
   have : Nonempty U := ⟨⟨x, hx⟩⟩
   rw [← funext hs]
   have he := E.exteriorPowerStalkEquiv_symm_ιMulti_germ x n U hx s
-  rw [he, stalkToGenericFiber_germ, genericFiberExteriorPowerEquiv_sectionsToGenericFiber]
+  rw [he, stalkToGenericFiber_germ, exteriorPowerGenericFiberEquiv_sectionsToGenericFiber]
   congr 1
   funext i
   exact (E.stalkToGenericFiber_germ x U hx (s i)).symm
@@ -92,7 +92,7 @@ theorem genericFiberExteriorPowerEquiv_stalkToGenericFiber (n : ℕ) (x : X)
 /-- The local lattice of an exterior power is spanned by wedges of local vectors. -/
 theorem map_localLattice_exteriorPower_eq_span (n : ℕ) (x : X) :
     (((exteriorPower X n).obj E).localLattice x).map
-        ((E.genericFiberExteriorPowerEquiv n).toLinearMap.restrictScalars (X.stalkSubring x)) =
+        ((E.exteriorPowerGenericFiberEquiv n).toLinearMap.restrictScalars (X.stalkSubring x)) =
       Submodule.span (X.stalkSubring x) (_root_.exteriorPower.ιMulti X.functionField n ''
         {v : Fin n → ((genericFiber X).obj E).obj | ∀ i, v i ∈ E.localLattice x}) := by
   let e : ⋀[X.presheaf.stalk x]^n (E.obj.presheaf.stalk x) ≃ₗ[X.presheaf.stalk x]
@@ -107,22 +107,22 @@ theorem map_localLattice_exteriorPower_eq_span (n : ℕ) (x : X) :
   constructor
   · rintro ⟨_, ⟨_, ⟨_, ⟨v, rfl⟩, rfl⟩, rfl⟩, rfl⟩
     exact ⟨_, fun i ↦ (E.mem_localLattice_iff x _).mpr ⟨v i, rfl⟩,
-      (E.genericFiberExteriorPowerEquiv_stalkToGenericFiber n x v).symm⟩
+      (E.exteriorPowerGenericFiberEquiv_stalkToGenericFiber n x v).symm⟩
   · rintro ⟨v, hv, rfl⟩
     choose w hw using fun i ↦ (E.mem_localLattice_iff x _).mp (hv i)
     refine ⟨_, ⟨_, ⟨_, ⟨w, rfl⟩, rfl⟩, rfl⟩, ?_⟩
     rw [← funext hw]
-    exact E.genericFiberExteriorPowerEquiv_stalkToGenericFiber n x w
+    exact E.exteriorPowerGenericFiberEquiv_stalkToGenericFiber n x w
 
 /-- In the scalar coordinates given by a generic basis, the local lattice of the top
 exterior power is the determinant norm of the original local lattice. -/
 theorem map_localLattice_exteriorPowerTop_eq_detNorm {n : ℕ} (x : X)
     (b : Module.Basis (Fin n) X.functionField ((genericFiber X).obj E).obj) :
     (((exteriorPower X n).obj E).localLattice x).map
-      (((E.genericFiberExteriorPowerEquiv n).trans b.exteriorPowerTopEquiv).toLinearMap
+      (((E.exteriorPowerGenericFiberEquiv n).trans b.exteriorPowerTopEquiv).toLinearMap
         |>.restrictScalars (X.stalkSubring x)) = (E.localLattice x).detNorm b := by
   let R := X.stalkSubring x
-  let e := (E.genericFiberExteriorPowerEquiv n).toLinearMap.restrictScalars R
+  let e := (E.exteriorPowerGenericFiberEquiv n).toLinearMap.restrictScalars R
   let d := b.exteriorPowerTopEquiv.toLinearMap.restrictScalars R
   -- Restricting scalars of the composite equivalence gives the composite of the
   -- restricted linear maps by definition. Expand e to match the lattice formula.
