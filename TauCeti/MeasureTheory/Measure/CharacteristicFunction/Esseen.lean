@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Fejer
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -200,17 +201,15 @@ theorem _root_.Filter.Tendsto.exists_eventually_mul_measureReal_Icc_le {ι : Typ
   · exact (mul_nonpos_of_nonpos_of_nonneg hai measureReal_nonneg).trans (by positivity)
   have hTa : 0 < T * a i := by positivity
   have hcutoff : Integrable fun t ↦
-      ‖(Ioc (-(T * a i)) (T * a i)).indicator (charFun (ρ i)) t - ψ t‖ :=
-    ((TauCeti.continuous_charFun_of_opensMeasurableSpace.integrableOn_Ioc.integrable_indicator
-      measurableSet_Ioc).sub hψ).norm
+      (Ioc (-(T * a i)) (T * a i)).indicator (charFun (ρ i)) t - ψ t :=
+    (TauCeti.continuous_charFun_of_opensMeasurableSpace.integrableOn_Ioc.integrable_indicator
+      measurableSet_Ioc).sub hψ
   have hint : ∫ t in -(T * a i)..T * a i, ‖charFun (ρ i) t‖ ≤ 1 + ∫ t, ‖ψ t‖ := by
     rw [intervalIntegral.integral_of_le (by linarith),
       ← MeasureTheory.integral_indicator measurableSet_Ioc]
     simp_rw [← norm_indicator_eq_indicator_norm]
     refine le_trans ?_ (add_le_add_left hi _)
-    rw [← MeasureTheory.integral_add hcutoff hψ.norm]
-    exact integral_mono_of_nonneg (.of_forall fun t ↦ norm_nonneg _) (hcutoff.add hψ.norm)
-      (.of_forall fun t ↦ norm_le_norm_sub_add _ _)
+    simpa only [sub_add_cancel] using hcutoff.integral_norm_add_le hψ
   have hE := (ρ i).measureReal_Icc_le_integral_norm_charFun
     (le_add_of_nonneg_right (by positivity) : c ≤ c + |H| / a i) (inv_pos.2 hTa)
   rw [inv_inv, add_sub_cancel_left] at hE

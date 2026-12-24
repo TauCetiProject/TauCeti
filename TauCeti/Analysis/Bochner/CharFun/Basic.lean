@@ -117,34 +117,6 @@ end Inner
 
 section InnerProductSpace
 
-/-- The characteristic function of a convolution is the product of the characteristic functions,
-for arbitrary measures. Mathlib's `MeasureTheory.charFun_conv` asks for two finite measures; if one
-of the measures is not finite, both sides are zero. -/
-@[simp]
-protected theorem _root_.MeasureTheory.Measure.charFun_conv {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
-    (μ ν : Measure E) (t : E) : charFun (μ ∗ ν) t = charFun μ t * charFun ν t := by
-  by_cases hν : SFinite ν
-  swap
-  · have hν' : ¬ IsFiniteMeasure ν := fun _ ↦ hν inferInstance
-    simp [Measure.conv_eq_zero_of_not_sfinite_right μ hν, charFun_of_not_isFiniteMeasure hν']
-  by_cases hfin : IsFiniteMeasure μ ∧ IsFiniteMeasure ν
-  · obtain ⟨_, _⟩ := hfin
-    exact MeasureTheory.charFun_conv t
-  rcases eq_or_ne μ 0 with rfl | hμ₀
-  · simp
-  rcases eq_or_ne ν 0 with rfl | hν₀
-  · simp
-  -- Both measures are nonzero and one of them is infinite, so the convolution is infinite.
-  have hconv : ¬ IsFiniteMeasure (μ ∗ ν) := by
-    rw [not_and_or, not_isFiniteMeasure_iff, not_isFiniteMeasure_iff] at hfin
-    rw [not_isFiniteMeasure_iff, Measure.conv_apply_univ]
-    rcases hfin with h | h
-    · rw [h, ENNReal.top_mul (Measure.measure_univ_ne_zero.2 hν₀)]
-    · rw [h, ENNReal.mul_top (Measure.measure_univ_ne_zero.2 hμ₀)]
-  rw [charFun_of_not_isFiniteMeasure hconv]
-  rcases not_and_or.1 hfin with h | h <;> simp [charFun_of_not_isFiniteMeasure h]
-
 /-- The conjugate of the plane wave `x ↦ exp(i⟪x, t⟫)` is the plane wave with frequency `-t`. -/
 theorem conj_exp_inner_mul_I {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
     (x t : E) : conj (exp ((⟪x, t⟫ : ℂ) * I)) = exp ((⟪x, -t⟫ : ℂ) * I) := by
@@ -209,6 +181,38 @@ variable [IsFiniteMeasure μ]
 theorem integrable_exp_inner_mul_I (a : E) :
     Integrable (fun y => exp (⟪y, a⟫ * I)) μ :=
   ((innerProbChar a).integrable μ).congr (.of_forall (innerProbChar_apply a))
+
+omit [IsFiniteMeasure μ] in
+/-- The characteristic function of a convolution is the product of the characteristic functions,
+for arbitrary measures. Mathlib's `MeasureTheory.charFun_conv` asks for two finite measures on a
+normed, second-countable Borel space; here the space need only be seminormed, with measurable
+addition and measurable open sets. If one of the measures is not finite, both sides are zero. -/
+@[simp]
+protected theorem _root_.MeasureTheory.Measure.charFun_conv [MeasurableAdd₂ E] (μ ν : Measure E)
+    (t : E) : charFun (μ ∗ ν) t = charFun μ t * charFun ν t := by
+  by_cases hν : SFinite ν
+  swap
+  · have hν' : ¬ IsFiniteMeasure ν := fun _ ↦ hν inferInstance
+    simp [Measure.conv_eq_zero_of_not_sfinite_right μ hν, charFun_of_not_isFiniteMeasure hν']
+  by_cases hfin : IsFiniteMeasure μ ∧ IsFiniteMeasure ν
+  · obtain ⟨_, _⟩ := hfin
+    simp only [charFun_apply]
+    rw [integral_conv (integrable_exp_inner_mul_I t)]
+    simp only [inner_add_left, ofReal_add, add_mul, Complex.exp_add, integral_const_mul,
+      integral_mul_const]
+  rcases eq_or_ne μ 0 with rfl | hμ₀
+  · simp
+  rcases eq_or_ne ν 0 with rfl | hν₀
+  · simp
+  -- Both measures are nonzero and one of them is infinite, so the convolution is infinite.
+  have hconv : ¬ IsFiniteMeasure (μ ∗ ν) := by
+    rw [not_and_or, not_isFiniteMeasure_iff, not_isFiniteMeasure_iff] at hfin
+    rw [not_isFiniteMeasure_iff, Measure.conv_apply_univ]
+    rcases hfin with h | h
+    · rw [h, ENNReal.top_mul (Measure.measure_univ_ne_zero.2 hν₀)]
+    · rw [h, ENNReal.mul_top (Measure.measure_univ_ne_zero.2 hμ₀)]
+  rw [charFun_of_not_isFiniteMeasure hconv]
+  rcases not_and_or.1 hfin with h | h <;> simp [charFun_of_not_isFiniteMeasure h]
 
 /-- The characteristic function is additive in the measure: the characteristic function of the
 sum of two finite measures is the sum of their characteristic functions. -/

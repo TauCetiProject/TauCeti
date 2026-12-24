@@ -114,12 +114,8 @@ theorem isProbabilityMeasure_polyaMeasure (hL : 0 < L) : IsProbabilityMeasure (p
     (ae_of_all _ (squaredSinc_nonneg (by positivity))) (squaredSinc_mass (by positivity))
 
 /-- The Pólya law of every parameter `L` is a finite measure. -/
-instance isFiniteMeasure_polyaMeasure (L : ℝ) : IsFiniteMeasure (polyaMeasure L) := by
-  rcases le_or_gt L 0 with hL | hL
-  · rw [polyaMeasure_of_nonpos hL]
-    infer_instance
-  · have := isProbabilityMeasure_polyaMeasure hL
-    infer_instance
+instance isFiniteMeasure_polyaMeasure (L : ℝ) : IsFiniteMeasure (polyaMeasure L) :=
+  isFiniteMeasure_withDensity_ofReal (integrable_squaredSinc (L / 2)).hasFiniteIntegral
 
 /-- **The characteristic function of the Pólya law** of a parameter `L > 0` is the triangle
 `(1 - |t| / L)⁺`. -/

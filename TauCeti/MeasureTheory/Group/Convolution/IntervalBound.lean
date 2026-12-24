@@ -42,9 +42,11 @@ measures with uniformly bounded interval masses carries over to `ψ`.
   the mass of `ρ` outside `[-r, r]`; the last needs the uniform bound for `μ`.
 * `MeasureTheory.Measure.isLocallyFiniteMeasure_of_conv`: a measure whose convolution with a
   nonzero s-finite measure is locally finite is itself locally finite.
-* `MeasureTheory.Measure.abs_measureReal_Icc_sub_mul_le_of_conv`: if the masses under `μ ∗ ρ` of the
-  intervals near `[y, y + d]` are close to `γ` times their lengths, so is the mass of `[y, y + d]`
-  under `μ`.
+* `MeasureTheory.Measure.abs_measureReal_Icc_sub_mul_le_of_conv`: if `ρ` is a probability measure
+  and the masses under `μ ∗ ρ` of the subintervals of `[y - r, y + d + r]` are close to `γ` times
+  their lengths, the mass of `[y, y + d]` under `μ` is `d γ` up to an explicit error. Besides the
+  error for `μ ∗ ρ`, it has a term `C τ`, where `C` bounds the `μ`-masses of the intervals of length
+  `d` and `τ` the mass of `ρ` outside `[-r, r]`, and a term `2 r γ` from the widening by `r`.
 * `MeasureTheory.integral_map_coe_conv`: integrating `f` against `μ ∗ ν` is integrating
   `z ↦ ∫ f (x + z) dμ(x)` against `ν`.
 * `MeasureTheory.tendsto_integral_integral_comp_add`: convergence of the integrals of compactly
@@ -95,9 +97,9 @@ theorem isLocallyFiniteMeasure_conv_of_measure_Icc_le {ρ η : Measure ℝ} [IsF
         rw [lintegral_const, one_mul]
         exact ENNReal.mul_lt_top hB.lt_top (measure_lt_top ρ _)
 
-/-- Widening `[a, b]` by `r` on both sides absorbs a perturbation of size at most `r`: the mass of
-`[a, b]` under `μ` times the mass of `[-r, r]` under `ρ` is at most the mass of `[a - r, b + r]`
-under `μ ∗ ρ`. -/
+/-- Widening `[a, b]` by `r` on both sides absorbs a perturbation of size at most `r`: if `ρ` is
+s-finite, the mass of `[a, b]` under `μ` times the mass of `[-r, r]` under `ρ` is at most the mass
+of `[a - r, b + r]` under `μ ∗ ρ`. -/
 theorem measure_Icc_mul_le_conv_Icc (μ ρ : Measure ℝ) [SFinite ρ] (a b r : ℝ) :
     μ (Icc a b) * ρ (Icc (-r) r) ≤ (μ ∗ ρ) (Icc (a - r) (b + r)) := by
   rw [conv, map_apply (by fun_prop) measurableSet_Icc, ← prod_prod]
@@ -106,30 +108,27 @@ theorem measure_Icc_mul_le_conv_Icc (μ ρ : Measure ℝ) [SFinite ρ] (a b r : 
   exact ⟨by linarith, by linarith⟩
 
 /-- The bound `MeasureTheory.Measure.measure_Icc_mul_le_conv_Icc` for real-valued masses, when
-`μ ∗ ρ` is locally finite. -/
+`ρ` is s-finite and `μ ∗ ρ` is locally finite. -/
 theorem measureReal_Icc_mul_le_conv_real_Icc (μ ρ : Measure ℝ) [SFinite ρ]
     [IsLocallyFiniteMeasure (μ ∗ ρ)] (a b r : ℝ) :
     μ.real (Icc a b) * ρ.real (Icc (-r) r) ≤ (μ ∗ ρ).real (Icc (a - r) (b + r)) := by
   simp only [measureReal_def, ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono isCompact_Icc.measure_ne_top (measure_Icc_mul_le_conv_Icc μ ρ a b r)
 
-/-- If `μ ∗ ρ` is locally finite and `ρ` is nonzero, then `μ` is locally finite. -/
+/-- If `μ ∗ ρ` is locally finite and `ρ` is s-finite and nonzero, then `μ` is locally finite. -/
 theorem isLocallyFiniteMeasure_of_conv (μ ρ : Measure ℝ) [SFinite ρ] [NeZero ρ]
     [IsLocallyFiniteMeasure (μ ∗ ρ)] : IsLocallyFiniteMeasure μ := by
   -- Some interval `[-n, n]` has positive mass under `ρ`.
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, ρ (Icc (-(n : ℝ)) n) ≠ 0 := by
-    by_contra! h
-    refine NeZero.ne ρ (measure_univ_eq_zero.1 ?_)
-    refine measure_mono_null (fun x _ ↦ ?_) (measure_iUnion_null h)
-    obtain ⟨n, hn⟩ := exists_nat_ge |x|
-    exact mem_iUnion.2 ⟨n, abs_le.1 hn⟩
+  obtain ⟨n, hn⟩ := exists_pos_measure_of_cover (Metric.iUnion_closedBall_nat (0 : ℝ))
+    (NeZero.ne ρ)
+  rw [Real.closedBall_zero_eq_Icc] at hn
   refine ⟨fun x ↦ ⟨Icc (x - 1) (x + 1), Icc_mem_nhds (by linarith) (by linarith), ?_⟩⟩
   exact ENNReal.lt_top_of_mul_ne_top_left (ne_top_of_le_ne_top isCompact_Icc.measure_ne_top
-    (measure_Icc_mul_le_conv_Icc μ ρ (x - 1) (x + 1) n)) hn
+    (measure_Icc_mul_le_conv_Icc μ ρ (x - 1) (x + 1) n)) hn.ne'
 
-/-- A perturbation of size at most `r` moves the mass of `[a, b]` inside `[a - r, b + r]`, and a
-larger one contributes at most `C` times its probability, when `C` bounds the masses of all
-translates of `[a, b]` under `μ`. -/
+/-- Let `μ` be locally finite, `ρ` finite, and let `C` bound the masses of all translates of
+`[a, b]` under `μ`. The mass of `[a, b]` under `μ ∗ ρ` is at most the mass of `[a - r, b + r]` under
+`μ` times the mass of `[-r, r]` under `ρ`, plus `C` times the mass of `ρ` outside `[-r, r]`. -/
 theorem conv_real_Icc_le_of_forall_measureReal_Icc_le {μ ρ : Measure ℝ} [IsLocallyFiniteMeasure μ]
     [IsFiniteMeasure ρ] {a b C : ℝ} (hμ : ∀ c, μ.real (Icc (c + a) (c + b)) ≤ C) (r : ℝ) :
     (μ ∗ ρ).real (Icc a b) ≤
