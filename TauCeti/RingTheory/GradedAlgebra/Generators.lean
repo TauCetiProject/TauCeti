@@ -372,29 +372,6 @@ theorem wordSpan_single_one (e : I → A) (i : I) :
     simp [h]
   · exact mem_wordSpan_self e (fun j => Finsupp.single j (1 : ℕ)) i
 
-/-- A word whose multidegree is `β.mapDomain f` is the image under `f` of a word of multidegree
-`β`. -/
-private theorem exists_map_eq_of_sum_single_eq_mapDomain {I' : Type*} (f : I' → I) (w : List I)
-    (β : I' →₀ ℕ) (h : (w.map fun i => Finsupp.single i 1).sum = β.mapDomain f) :
-    ∃ w' : List I', w'.map f = w ∧ (w'.map fun i => Finsupp.single i 1).sum = β := by
-  classical
-  induction w generalizing β with
-  | nil =>
-    have h' := congrArg Finsupp.toMultiset h
-    rw [← Finsupp.toMultiset_map] at h'
-    have h0 : Finsupp.toMultiset β = 0 := by simpa using h'
-    exact ⟨[], rfl, by rw [← Finsupp.toMultiset_toFinsupp β, h0]; simp⟩
-  | cons l w ih =>
-    rw [List.map_cons, List.sum_cons] at h
-    have hl : l ∈ (β.mapDomain f).support := by rw [← h]; simp
-    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 (Finsupp.mapDomain_support hl)
-    have hβ : Finsupp.single i 1 + (β - Finsupp.single i 1) = β :=
-      add_tsub_cancel_of_le <| Finsupp.single_le_iff.2 <|
-        Nat.one_le_iff_ne_zero.2 (Finsupp.mem_support_iff.1 hi)
-    rw [← hβ, Finsupp.mapDomain_add, Finsupp.mapDomain_single, add_right_inj] at h
-    obtain ⟨w', rfl, hw'⟩ := ih _ h
-    exact ⟨i :: w', rfl, by rw [List.map_cons, List.sum_cons, hw', hβ]⟩
-
 /-- Reindexing the generators along a map `f`, injective or not, identifies the multidegree word
 span of `e ∘ f` in degree `β` with that of `e` in degree `β.mapDomain f`. -/
 theorem wordSpan_comp_single {I' : Type*} (f : I' → I) (e : I → A) (β : I' →₀ ℕ) :
@@ -406,7 +383,7 @@ theorem wordSpan_comp_single {I' : Type*} (f : I' → I) (e : I → A) (β : I' 
     refine prod_mem_wordSpan_of_eq ?_
     rw [← hw, ← Finsupp.mapDomain.addMonoidHom_apply, map_list_sum, List.map_map, List.map_map]
     simp [Function.comp_def]
-  · obtain ⟨w, rfl, hw'⟩ := exists_map_eq_of_sum_single_eq_mapDomain f w β hw
+  · obtain ⟨w, rfl, hw'⟩ := List.exists_map_eq_of_sum_map_single_one_eq_mapDomain hw
     rw [List.map_map]
     exact prod_mem_wordSpan_of_eq hw'
 

@@ -264,13 +264,9 @@ theorem mem_range_halfRename_iff {x : Half χ hχ} :
         (ν.support : Set L) ⊆ Set.range f := by
   have hν (ν : L →₀ ℕ) :
       ν ∈ Set.range (Finsupp.mapDomain f) ↔ (ν.support : Set L) ⊆ Set.range f := by
-    -- reduce to the injection of the image of `f`
-    have hf : Finsupp.mapDomain (M := ℕ) f =
-        Finsupp.mapDomain Subtype.val ∘ Finsupp.mapDomain (Set.rangeFactorization f) :=
-      funext fun β => by rw [Function.comp_apply, ← Finsupp.mapDomain_comp]; rfl
-    rw [hf, (Finsupp.mapDomain_surjective Set.rangeFactorization_surjective).range_comp,
-      Finsupp.mem_range_mapDomain_iff _ Subtype.val_injective, Subtype.range_coe]
-    simp [Set.subset_def, not_imp_comm]
+    have h := Finsupp.lmapDomain_supported ℕ ℕ f Set.univ
+    rw [Finsupp.supported_univ, Set.image_univ] at h
+    simpa [Finsupp.mem_supported] using SetLike.ext_iff.1 h ν
   rw [← Subalgebra.mem_toSubmodule, toSubmodule_range_halfRename,
     ← iSup_range' (halfGradedPiece χ hχ) (Finsupp.mapDomain f),
     TauCeti.DirectSum.mem_iSup_iff_decompose_eq_zero]
