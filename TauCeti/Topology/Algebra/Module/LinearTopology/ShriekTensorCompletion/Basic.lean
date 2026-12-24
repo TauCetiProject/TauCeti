@@ -37,7 +37,7 @@ completed tensor product" always means `V ⊗^! W`.
 uniformities. For a linearly topologized module `M`, a bilinear map `B : V × W → M` extends to a
 continuous linear map on `V ⊗[R] W` exactly when it is *uniformly* continuous on `V × W`: for
 every open submodule `P` of `M` there must be open submodules `U` and `T` with `B(U, W) ⊆ P` and
-`B(V, T) ⊆ P`. If `M` is moreover complete and Hausdorff, then uniformly continuous bilinear maps
+`B(V, T) ⊆ P` (`TauCeti.ShriekTensorCompletion.uniformContinuous_bilinear_iff`). If `M` is moreover complete and Hausdorff, then uniformly continuous bilinear maps
 `V × W → M` are the same as continuous linear maps from the completed tensor product to `M`
 (`TauCeti.ShriekTensorCompletion.liftEquiv`). A jointly continuous bilinear map, such as the
 multiplication of Laurent series, need not extend.
@@ -66,6 +66,8 @@ scope.
   submodules and continuous linear maps for the topology of `V ⊗[R] W`.
 * `TauCeti.ShriekTensorCompletion.uniformContinuous_iff_continuous_tensorLift`: the linear map
   defined by a bilinear map is continuous exactly when the bilinear map is uniformly continuous.
+* `TauCeti.ShriekTensorCompletion.uniformContinuous_bilinear_iff`: uniform continuity of a bilinear
+  map in terms of open submodules.
 * `TauCeti.ShriekTensorCompletion.continuousLinearMap_ext`: a continuous linear map from the
   completed tensor product is determined by its values on pure tensors.
 
@@ -281,6 +283,16 @@ theorem uniformContinuous_iff_continuous_tensorLift [IsLinearTopology R M] {B : 
     simpa [Function.comp_def] using (uniformContinuous_addMonoidHom_of_continuous
       (f := (TensorProduct.lift B).toAddMonoidHom) h).comp (uniformContinuous_tmul R V W)⟩
 
+/-- A bilinear map `B : V × W → M` to a linearly topologized module is uniformly continuous exactly
+when for every open submodule `P` of `M` there are open submodules `U` of `V` and `T` of `W` with
+`B(U, W) ⊆ P` and `B(V, T) ⊆ P`. -/
+theorem uniformContinuous_bilinear_iff [IsLinearTopology R M] {B : V →ₗ[R] W →ₗ[R] M} :
+    UniformContinuous (fun p : V × W ↦ B p.1 p.2) ↔ ∀ P : Submodule R M, IsOpen (P : Set M) →
+      ∃ (U : Submodule R V) (T : Submodule R W), IsOpen (U : Set V) ∧ IsOpen (T : Set W) ∧
+        (∀ u ∈ U, ∀ w, B u w ∈ P) ∧ ∀ v, ∀ t ∈ T, B v t ∈ P := by
+  rw [uniformContinuous_iff_continuous_tensorLift, continuous_tensorProduct_iff]
+  simp only [TensorProduct.lift.tmul]
+
 end Uniform
 
 end ShriekTensorCompletion
@@ -454,7 +466,9 @@ theorem uniformContinuous_mk [IsUniformAddGroup V] [IsUniformAddGroup W] :
     (Completion.uniformContinuous_coe _).comp (uniformContinuous_tmul R V W)
 
 /-- The continuous linear map from the completed tensor product to a complete Hausdorff linearly
-topologized module induced by a uniformly continuous bilinear map. -/
+topologized module induced by a uniformly continuous bilinear map. For uniform additive groups `V`
+and `W`, `TauCeti.ShriekTensorCompletion.uniformContinuous_bilinear_iff` states the condition on the
+bilinear map in terms of open submodules. -/
 noncomputable def lift (B : V →ₗ[R] W →ₗ[R] M) (hB : UniformContinuous fun p : V × W ↦ B p.1 p.2) :
     ShriekTensorCompletion R V W →L[R] M :=
   have := IsLinearTopology.continuousConstSMul R M
@@ -471,8 +485,9 @@ theorem lift_coe (B : V →ₗ[R] W →ₗ[R] M) (hB : UniformContinuous fun p :
   ContinuousLinearMap.fromCompletion_apply_coe _ z
 
 /-- **The universal property of the completed tensor product.** For `M` linearly topologized,
-complete and Hausdorff, continuous linear maps `V ⊗^! W → M` are the
-same as uniformly continuous bilinear maps `V × W → M`. -/
+complete and Hausdorff, continuous linear maps `V ⊗^! W → M` are the same as uniformly continuous
+bilinear maps `V × W → M`, that is, bilinear maps satisfying the condition on open submodules in
+`TauCeti.ShriekTensorCompletion.uniformContinuous_bilinear_iff`. -/
 noncomputable def liftEquiv [IsUniformAddGroup V] [IsUniformAddGroup W] :
     {B : V →ₗ[R] W →ₗ[R] M // UniformContinuous fun p : V × W ↦ B p.1 p.2} ≃
       (ShriekTensorCompletion R V W →L[R] M) where

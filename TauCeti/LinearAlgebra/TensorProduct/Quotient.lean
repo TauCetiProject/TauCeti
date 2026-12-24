@@ -265,8 +265,8 @@ theorem ker_map_mkQ_le_iff {P : Submodule R M} {Q : Submodule R N} {K : Submodul
   · simp [(Submodule.Quotient.mk_eq_zero P).2 hx]
   · simp [(Submodule.Quotient.mk_eq_zero Q).2 hy]
   · rw [TensorProduct.map_ker (LinearMap.exact_subtype_mkQ P) P.mkQ_surjective
-      (LinearMap.exact_subtype_mkQ Q) Q.mkQ_surjective, sup_le_iff, LinearMap.lTensor,
-      LinearMap.rTensor, range_map_eq_span_tmul, range_map_eq_span_tmul, Submodule.span_le,
+      (LinearMap.exact_subtype_mkQ Q) Q.mkQ_surjective, sup_le_iff, LinearMap.lTensor_def,
+      LinearMap.rTensor_def, range_map_eq_span_tmul, range_map_eq_span_tmul, Submodule.span_le,
       Submodule.span_le]
     constructor
     · rintro _ ⟨x, y, rfl⟩
