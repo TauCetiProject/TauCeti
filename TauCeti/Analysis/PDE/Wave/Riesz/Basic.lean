@@ -12,6 +12,8 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Prod
+public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
+public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Orthochronous
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
@@ -19,6 +21,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski.Orthochronous
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
@@ -55,6 +58,8 @@ All declarations are in the namespace `TauCeti.Minkowski`.
 * `support_rieszFunction_subset`: `R(α)` is supported in the interior of the future cone.
 * `mul_rieszFunction`: `γ R(α) = α (α - n + 1) R(α + 2)` pointwise, for every `α`.
 * `rieszFunction_nonneg`: `R(α) ≥ 0` for real `α ≥ max 0 (n - 1)`.
+* `rieszFunction_map_of_mem_orthochronousSubgroup`: `R(α)` is invariant under the orthochronous
+  isometries of the Minkowski form.
 * `continuous_rieszFunction`: `R(α)` is continuous for `Re α > n + 1`.
 * `integrableOn_rieszFunction`, `locallyIntegrable_rieszFunction`: for `Re α > n - 1` and
   `n ≥ 1`, `R(α)` is integrable on every half-space `{t < T}`, and in particular locally
@@ -172,7 +177,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 omit [InnerProductSpace ℝ E] in
 /-- On the interior `{‖x‖ < t}` of the future cone, `γ(t, x) = t² - ‖x‖²` is positive. -/
-private theorem sq_sub_sq_norm_pos {p : ℝ × E} (hp : ‖p.2‖ < p.1) : 0 < p.1 ^ 2 - ‖p.2‖ ^ 2 := by
+theorem sq_sub_sq_norm_pos {p : ℝ × E} (hp : ‖p.2‖ < p.1) : 0 < p.1 ^ 2 - ‖p.2‖ ^ 2 := by
   have : ‖p.2‖ ^ 2 < p.1 ^ 2 := by gcongr
   linarith
 
@@ -243,6 +248,14 @@ theorem rieszFunction_nonneg {x : ℝ} (hx : 0 ≤ x) (hxn : (finrank ℝ E : �
       ((x - finrank ℝ E - 1) / 2 : ℝ) by push_cast; ring, ← ofReal_cpow hγ]
     exact mul_nonneg (rieszConst_nonneg hx hxn) (zero_le_real.mpr (Real.rpow_nonneg hγ _))
   · simp [rieszFunction_of_le hp]
+
+/-- **Lorentz invariance of the Riesz functions**: `R(α)` is invariant under every isometry of
+the Minkowski form that preserves the time orientation, `R(α)(g p) = R(α)(p)`. -/
+theorem rieszFunction_map_of_mem_orthochronousSubgroup {g : (minkowskiForm E).isometryGroup}
+    (hg : g ∈ (minkowskiForm E).orthochronousSubgroup ((1 : ℝ), (0 : E))) (α : ℂ) (p : ℝ × E) :
+    rieszFunction α ((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p) = rieszFunction α p := by
+  simp only [rieszFunction_def, norm_snd_lt_fst_map_iff_of_mem_orthochronousSubgroup hg,
+    sq_sub_sq_norm_map_of_mem_isometryGroup]
 
 /-- The norm of the Riesz function on the cone: `‖R(α)(t, x)‖ = ‖C(α, n)‖ γ^{(Re α - n - 1)/2}`. -/
 theorem norm_rieszFunction_of_norm_lt {α : ℂ} {p : ℝ × E} (hp : ‖p.2‖ < p.1) :

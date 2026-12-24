@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RepresentationTheory.Basic
 
 /-!
@@ -13,6 +14,8 @@ public import Mathlib.RepresentationTheory.Basic
 For a representation `ρ` of a group `G`, every `ρ g` is bijective
 (`Representation.apply_bijective`), so it sends only `0` to `0`
 (`Representation.apply_eq_zero_iff`): `ρ g v ≠ 0` for `v ≠ 0` (`Representation.apply_ne_zero`).
+On an eigenvector of `ρ g` with unit eigenvalue `z`, the integer powers `ρ (g ^ n)` act by `z ^ n`
+(`Representation.zpow_apply_of_mem_eigenspace`).
 -/
 
 public section
@@ -30,6 +33,36 @@ theorem apply_eq_zero_iff (g : G) {v : V} : ρ g v = 0 ↔ v = 0 :=
 /-- `ρ g v ≠ 0` for `v ≠ 0`. -/
 theorem apply_ne_zero (g : G) {v : V} (hv : v ≠ 0) : ρ g v ≠ 0 :=
   (ρ.apply_eq_zero_iff g).not.mpr hv
+
+/-- The restriction of a representation to a subgroup is trivial exactly when the subgroup
+lies in the kernel. -/
+theorem comp_subtype_eq_trivial_iff (P : Subgroup G) :
+    ρ.comp P.subtype = trivial k P V ↔ P ≤ ρ.ker := by
+  rw [trivial, ← MonoidHom.range_le_ker_iff, Subgroup.range_subtype]
+
+section Eigenspace
+
+variable {R G M : Type*} [CommRing R] [Group G] [AddCommGroup M] [Module R M]
+  (ρ : Representation R G M)
+
+/-- In a representation `ρ` of a group, the integer powers of `g` act on an eigenvector of `ρ g`
+with unit eigenvalue `z` by the powers of `z`. -/
+theorem zpow_apply_of_mem_eigenspace {g : G} {z : Rˣ} {m : M}
+    (hm : m ∈ Module.End.eigenspace (ρ g) (z : R)) (n : ℤ) :
+    ρ (g ^ n) m = ((z ^ n : Rˣ) : R) • m := by
+  have hg : ρ g m = (z : R) • m := Module.End.mem_eigenspace_iff.mp hm
+  have hinv : ρ g⁻¹ m = ((z⁻¹ : Rˣ) : R) • m := by
+    simpa [hg, smul_smul] using congrArg (((z⁻¹ : Rˣ) : R) • ·) (ρ.inv_self_apply g m)
+  induction n using Int.induction_on with
+  | zero => simp
+  | succ n ih =>
+    simp only [zpow_add_one, map_mul, mul_apply_eq_comp, hg, map_smul, ih, smul_smul,
+      Units.val_mul, mul_comm]
+  | pred n ih =>
+    simp only [zpow_sub_one, map_mul, mul_apply_eq_comp, hinv, map_smul, ih, smul_smul,
+      Units.val_mul, mul_comm]
+
+end Eigenspace
 
 end Representation
 

@@ -53,6 +53,8 @@ graded algebra homomorphism `ι : Λ_R → QSym_R`,
   of a specialization is the specialization of the component of degree `n`.
 * `TauCeti.SymmetricFunction.specialization_toQuasisymmetricFunction`: `ι` commutes with the
   specializations.
+* `TauCeti.SymmetricFunction.coe_toQuasisymmetricFunction`: `ι` is the direct sum of the inclusions
+  in each degree.
 * `TauCeti.SymmetricFunction.toQuasisymmetricFunction_injective`: `ι` is injective.
 
 ## References
@@ -176,6 +178,12 @@ theorem eval_apply {d : ℕ} (a : Fin d → A) (x : QuasisymmetricFunction R) :
     eval R a x = aeval a (specialization R d x) :=
   (rfl)
 
+/-- **Renaming the variables of a specialization is an evaluation**: the specialization to `k`
+variables followed by renaming along `g` is the evaluation at the family of variables `X ∘ g`. -/
+theorem rename_comp_specialization {k : ℕ} {τ : Type*} (g : Fin k → τ) :
+    (rename g).comp (specialization R k) = eval R (X ∘ g : Fin k → MvPolynomial τ R) :=
+  AlgHom.ext fun x => by rw [AlgHom.comp_apply, eval_apply, rename_eq_aeval]
+
 /-- The evaluation of a homogeneous quasisymmetric function substitutes `a` into its member in `d`
 variables. -/
 @[simp]
@@ -222,15 +230,21 @@ theorem toQuasisymmetricFunction_of (f : stableSymmetricSubmodule R n) :
   exact (DirectSum.toSemiring_of (fun i => (toQuasisymmetricFunctionAux R i).toAddMonoidHom) _ _
     n f).trans (toQuasisymmetricFunctionAux_apply R n f)
 
+/-- As a function, `ι` is the direct sum of the degreewise inclusions
+`TauCeti.stableSymmetricToQuasisymmetric`. -/
+theorem coe_toQuasisymmetricFunction :
+    ⇑(toQuasisymmetricFunction R) = DirectSum.lmap (stableSymmetricToQuasisymmetric R) := by
+  have h : (toQuasisymmetricFunction R).toLinearMap =
+      DirectSum.lmap (stableSymmetricToQuasisymmetric R) :=
+    DirectSum.linearMap_ext R fun _ => LinearMap.ext fun f => by simp [DirectSum.lof_eq_of]
+  rw [← h, AlgHom.coe_toLinearMap]
+
 /-- The component of degree `n` of `ι x` is the component of `x` of degree `n`, as a quasisymmetric
 function. -/
 @[simp]
 theorem toQuasisymmetricFunction_apply (x : SymmetricFunction R) (n : ℕ) :
     toQuasisymmetricFunction R x n = stableSymmetricToQuasisymmetric R n (x n) := by
-  have h : (toQuasisymmetricFunction R).toLinearMap =
-      DirectSum.lmap (stableSymmetricToQuasisymmetric R) :=
-    DirectSum.linearMap_ext R fun _ => LinearMap.ext fun f => by simp [DirectSum.lof_eq_of]
-  rw [← AlgHom.toLinearMap_apply, h, DirectSum.lmap_apply]
+  rw [coe_toQuasisymmetricFunction, DirectSum.lmap_apply]
 
 /-- **`ι` commutes with the specializations**: a symmetric function and the quasisymmetric function
 it defines have the same specialization to every finite alphabet. -/

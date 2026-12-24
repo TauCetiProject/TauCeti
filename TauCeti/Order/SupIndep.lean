@@ -26,6 +26,12 @@ individual members.
   complement passes to finite independent suprema in a modular lattice.
 * `iSupIndep.isCompl_biSup_ne`: a member of an independent family spanning a complete lattice is
   complemented by the supremum of the other members.
+* `iSupIndep.biSup_inf_biSup` computes the meet of two suprema of an independent family
+  from the intersection of their index sets.
+* `iSupIndep.biSup_inf_biSup'`: the same in any modular lattice, when one of the index sets is
+  finite.
+* `iSupIndep.iSup_inf_eq_of_le`: in a modular lattice, the supremum of a family below an
+  independent family `g` meets `g j` in its `j`-th member.
 * `iSupIndep.isCompl_biSup_biSup_compl`: in a compactly generated modular lattice, the suprema of
   an independent spanning family over a set of indices and over its complement are complementary.
 * `iSupIndep.of_succAbove`: an independent finite family stays independent when a term
@@ -38,6 +44,9 @@ individual members.
   independent finite family combine into an independent family indexed by the sigma type.
 * `CompleteSublattice.iSupIndep_coe_iff`: a family in a complete sublattice is independent exactly
   when it is independent in the ambient lattice.
+* `TauCeti.iSupIndep_of_disjoint_biSup_rank_le`: in a modular lattice, a finite family is
+  independent if, for a rank function into a linear order, each member is disjoint from the
+  supremum of the other members of at least its rank.
 -/
 
 public section
@@ -86,6 +95,35 @@ theorem iSupIndep.isCompl_biSup_ne {ι L : Type*} [CompleteLattice L] {f : ι �
   disjoint := hind i
   codisjoint := codisjoint_iff.2 <| by
     rw [← iSup_split_single, htop]
+
+/-- In a compactly generated modular lattice, the meet of two suprema of an independent
+family is the supremum over the common indices. -/
+theorem iSupIndep.biSup_inf_biSup {ι L : Type*} [CompleteLattice L] [IsModularLattice L]
+    [IsCompactlyGenerated L] {f : ι → L} (hf : iSupIndep f) (s t : Set ι) :
+    (⨆ i ∈ s, f i) ⊓ (⨆ i ∈ t, f i) = ⨆ i ∈ s ∩ t, f i := by
+  have he : (⨆ i ∈ s, f i) = (⨆ i ∈ s ∩ t, f i) ⊔ (⨆ i ∈ s \ t, f i) := by
+    rw [← iSup_union, Set.inter_union_sdiff]
+  have hle : (⨆ i ∈ s ∩ t, f i) ≤ ⨆ i ∈ t, f i := biSup_mono fun _ hi ↦ hi.2
+  have hd : Disjoint (s \ t) t := Set.disjoint_sdiff_left
+  rw [he, sup_inf_assoc_of_le _ hle, (hf.disjoint_biSup_biSup hd).eq_bot, sup_bot_eq]
+
+/-- In a modular lattice, the meet of two suprema of an independent family, the first over a
+finite set of indices, is the supremum over the common indices. -/
+theorem iSupIndep.biSup_inf_biSup' {ι L : Type*} [CompleteLattice L] [IsModularLattice L]
+    {f : ι → L} (hf : iSupIndep f) {s : Set ι} (hs : s.Finite) (t : Set ι) :
+    (⨆ i ∈ s, f i) ⊓ (⨆ i ∈ t, f i) = ⨆ i ∈ s ∩ t, f i := by
+  have he : (⨆ i ∈ s, f i) = (⨆ i ∈ s ∩ t, f i) ⊔ (⨆ i ∈ s \ t, f i) := by
+    rw [← iSup_union, Set.inter_union_sdiff]
+  have hle : (⨆ i ∈ s ∩ t, f i) ≤ ⨆ i ∈ t, f i := biSup_mono fun _ hi ↦ hi.2
+  rw [he, sup_inf_assoc_of_le _ hle,
+    (hf.disjoint_biSup_biSup' Set.disjoint_sdiff_left hs.sdiff).eq_bot, sup_bot_eq]
+
+/-- In a modular lattice, if `f i ≤ g i` for an independent family `g`, then the supremum of the
+`f i` meets `g j` in `f j`. -/
+theorem iSupIndep.iSup_inf_eq_of_le {ι L : Type*} [CompleteLattice L] [IsModularLattice L]
+    {f g : ι → L} (hg : iSupIndep g) (hfg : ∀ i, f i ≤ g i) (j : ι) : (⨆ i, f i) ⊓ g j = f j := by
+  rw [iSup_split_single f j, sup_inf_assoc_of_le _ (hfg j), inf_comm,
+    ((hg j).mono_right (iSup₂_mono fun i _ ↦ hfg i)).eq_bot, sup_bot_eq]
 
 /-- In a compactly generated modular lattice, the suprema of an independent family whose supremum
 is `⊤` over a set of indices and over its complement are complementary. -/
@@ -147,3 +185,30 @@ complete lattice. -/
 theorem CompleteSublattice.iSupIndep_coe_iff {ι α : Type*} [CompleteLattice α]
     {L : CompleteSublattice α} {f : ι → L} : iSupIndep (fun i ↦ (f i : α)) ↔ iSupIndep f := by
   simp only [iSupIndep_def, CompleteSublattice.disjoint_iff, CompleteSublattice.coe_iSup]
+
+namespace TauCeti
+
+/-- A finite family in a complete modular lattice is independent if, for some rank function
+`r : ι → β` into a linear order, each member is disjoint from the supremum of the other members of
+at least its rank. -/
+theorem iSupIndep_of_disjoint_biSup_rank_le {ι L β : Type*} [CompleteLattice L]
+    [IsModularLattice L] [LinearOrder β] [Finite ι] {f : ι → L} (r : ι → β)
+    (h : ∀ i, Disjoint (f i) (⨆ (j) (_ : j ≠ i ∧ r i ≤ r j), f j)) : iSupIndep f := by
+  classical
+  have := Fintype.ofFinite ι
+  rw [iSupIndep_iff_supIndep_univ]
+  suffices ∀ s : Finset ι, s.SupIndep f from this _
+  intro s
+  induction s using Finset.strongInduction with
+  | H s ih =>
+    rcases s.eq_empty_or_nonempty with rfl | hs
+    · exact Finset.supIndep_empty f
+    -- Remove a member of minimal rank: it is disjoint from the supremum of all the others.
+    obtain ⟨i, hi, hmin⟩ := s.exists_min_image r hs
+    rw [← Finset.insert_erase hi]
+    refine (ih _ (Finset.erase_ssubset hi)).insert ((h i).mono_right (Finset.sup_le ?_))
+    intro j hj
+    obtain ⟨hji, hjs⟩ := Finset.mem_erase.1 hj
+    exact le_iSup₂_of_le (f := fun j (_ : j ≠ i ∧ r i ≤ r j) ↦ f j) j ⟨hji, hmin j hjs⟩ le_rfl
+
+end TauCeti

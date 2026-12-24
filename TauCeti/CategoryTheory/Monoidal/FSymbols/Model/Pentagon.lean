@@ -16,10 +16,14 @@ coherence axiom not proved in
 `TauCeti.CategoryTheory.Monoidal.FSymbols.Tensor` is the pentagon.  On basis vectors, its short
 path is a sum over one fusion channel of products of two inverse F-matrix entries.
 The long path is a sum over t, a, b and c of products of three inverse F-matrix entries.
-Their equality is exactly `TauCeti.FSymbols.pentagon_inv`.
+Their equality is the pentagon for the inverse F-matrices, which at fixed outer indices is
+equivalent to the pentagon for the F-matrices (`TauCeti.PreFSymbols.pentagonAt_iff_inv`).
 
-## Main result
+## Main results
 
+* `TauCeti.FSymbols.Model.pentagon_iff`: for pre-F-symbols, the pentagon at four objects of the
+  model is equivalent to the pentagon equations of the F-matrices at the grades in which the four
+  objects have basis vectors.
 * `TauCeti.FSymbols.Model.instMonoidalCategory`: the model of an F-symbol system is monoidal.
 
 ## References
@@ -194,134 +198,6 @@ private theorem pentagon_long_sum_first
     exact pentagon_long_sum_q_ne W X Y Z A B C D E p q q₀
       w x y z i₁ i₂ i₃ f hq
 
-/-- A different X-grade kills the first associator product sum. -/
-private theorem pentagon_long_sum_B_ne
-    (W X Y : Model P) (A B B₀ C p q t : ι)
-    (w : W.basis A) (x : X.basis B) (y : Y.basis C)
-    (i₁ : Fin (N.N A B p)) (i₂ : Fin (N.N p C q))
-    (f : (X ⊗ Y).basis t → Fin (N.N A t q) → R) (hB : B₀ ≠ B) :
-    (∑ C₀ : ι, ∑ x₀ : X.basis B₀, ∑ y₀ : Y.basis C₀,
-      ∑ a : Fin (N.N B₀ C₀ t), ∑ b : Fin (N.N A t q),
-        (α_ W X Y).hom q
-          ⟨p, C, ⟨A, B, w, x, i₁⟩, y, i₂⟩
-          ⟨A, t, w, (⟨B₀, C₀, x₀, y₀, a⟩ : (X ⊗ Y).basis t), b⟩ *
-            f ⟨B₀, C₀, x₀, y₀, a⟩ b) = 0 := by
-  apply Finset.sum_eq_zero; intro C₀ _
-  apply Finset.sum_eq_zero; intro x₀ _
-  apply Finset.sum_eq_zero; intro y₀ _
-  apply Finset.sum_eq_zero; intro a _
-  apply Finset.sum_eq_zero; intro b _
-  rw [associator_hom_entry_of_grade_ne W X Y A B C A B₀ C₀ q p t
-    w w x x₀ y y₀ i₁ i₂ a b (Or.inr (Or.inl (Ne.symm hB))), zero_mul]
-
-/-- A different Y-grade kills the first associator product sum. -/
-private theorem pentagon_long_sum_C_ne
-    (W X Y : Model P) (A B C C₀ p q t : ι)
-    (w : W.basis A) (x : X.basis B) (y : Y.basis C)
-    (i₁ : Fin (N.N A B p)) (i₂ : Fin (N.N p C q))
-    (f : (X ⊗ Y).basis t → Fin (N.N A t q) → R) (hC : C₀ ≠ C) :
-    (∑ x₀ : X.basis B, ∑ y₀ : Y.basis C₀,
-      ∑ a : Fin (N.N B C₀ t), ∑ b : Fin (N.N A t q),
-        (α_ W X Y).hom q
-          ⟨p, C, ⟨A, B, w, x, i₁⟩, y, i₂⟩
-          ⟨A, t, w, (⟨B, C₀, x₀, y₀, a⟩ : (X ⊗ Y).basis t), b⟩ *
-            f ⟨B, C₀, x₀, y₀, a⟩ b) = 0 := by
-  apply Finset.sum_eq_zero; intro x₀ _
-  apply Finset.sum_eq_zero; intro y₀ _
-  apply Finset.sum_eq_zero; intro a _
-  apply Finset.sum_eq_zero; intro b _
-  rw [associator_hom_entry_of_grade_ne W X Y A B C A B C₀ q p t
-    w w x x₀ y y₀ i₁ i₂ a b (Or.inr (Or.inr (Ne.symm hC))), zero_mul]
-
-/-- Collapse the X-basis sum without inspecting the remaining path. -/
-private theorem pentagon_long_sum_x
-    (W X Y : Model P) (A B C p q t : ι)
-    (w : W.basis A) (x : X.basis B) (y : Y.basis C)
-    (i₁ : Fin (N.N A B p)) (i₂ : Fin (N.N p C q))
-    (f : (X ⊗ Y).basis t → Fin (N.N A t q) → R) :
-    (∑ x₀ : X.basis B, ∑ y₀ : Y.basis C,
-      ∑ a : Fin (N.N B C t), ∑ b : Fin (N.N A t q),
-        (α_ W X Y).hom q
-          ⟨p, C, ⟨A, B, w, x, i₁⟩, y, i₂⟩
-          ⟨A, t, w, (⟨B, C, x₀, y₀, a⟩ : (X ⊗ Y).basis t), b⟩ *
-            f ⟨B, C, x₀, y₀, a⟩ b) =
-    ∑ y₀ : Y.basis C, ∑ a : Fin (N.N B C t), ∑ b : Fin (N.N A t q),
-      (α_ W X Y).hom q
-        ⟨p, C, ⟨A, B, w, x, i₁⟩, y, i₂⟩
-        ⟨A, t, w, (⟨B, C, x, y₀, a⟩ : (X ⊗ Y).basis t), b⟩ *
-          f ⟨B, C, x, y₀, a⟩ b := by
-  apply Fintype.sum_eq_single x
-  intro x₀ hx
-  repeat' (apply Finset.sum_eq_zero; intro _ _)
-  rw [associator_hom_entry]
-  simp only [Ne.symm hx, false_and, and_false, ite_false, zero_mul]
-
-/-- Collapse the Y-basis sum and retain both fusion indices. -/
-private theorem pentagon_long_sum_y
-    (W X Y : Model P) (A B C p q t : ι)
-    (w : W.basis A) (x : X.basis B) (y : Y.basis C)
-    (i₁ : Fin (N.N A B p)) (i₂ : Fin (N.N p C q))
-    (f : (X ⊗ Y).basis t → Fin (N.N A t q) → R) :
-    (∑ y₀ : Y.basis C, ∑ a : Fin (N.N B C t), ∑ b : Fin (N.N A t q),
-      (α_ W X Y).hom q
-        ⟨p, C, ⟨A, B, w, x, i₁⟩, y, i₂⟩
-        ⟨A, t, w, (⟨B, C, x, y₀, a⟩ : (X ⊗ Y).basis t), b⟩ *
-          f ⟨B, C, x, y₀, a⟩ b) =
-    ∑ a : Fin (N.N B C t), ∑ b : Fin (N.N A t q),
-      P.Finv A B C q ⟨t, a, b⟩ ⟨p, i₁, i₂⟩ * f ⟨B, C, x, y, a⟩ b := by
-  rw [Fintype.sum_eq_single y]
-  · apply Finset.sum_congr rfl; intro a _
-    apply Finset.sum_congr rfl; intro b _
-    rw [associator_hom_entry]
-    simp only [and_self, ite_true]
-  · intro y₀ hy
-    repeat' (apply Finset.sum_eq_zero; intro _ _)
-    rw [associator_hom_entry]
-    simp only [Ne.symm hy, and_false, ite_false, zero_mul]
-
-/-- Contract the X and Y basis and grade sums, preserving a and b. -/
-private theorem pentagon_long_sum_xy
-    (W X Y : Model P) (A B C p q t : ι)
-    (w : W.basis A) (x : X.basis B) (y : Y.basis C)
-    (i₁ : Fin (N.N A B p)) (i₂ : Fin (N.N p C q))
-    (f : (X ⊗ Y).basis t → Fin (N.N A t q) → R) :
-    (∑ u : (X ⊗ Y).basis t, ∑ b : Fin (N.N A t q),
-      (α_ W X Y).hom q
-        ⟨p, C, ⟨A, B, w, x, i₁⟩, y, i₂⟩ ⟨A, t, w, u, b⟩ * f u b) =
-    ∑ a : Fin (N.N B C t), ∑ b : Fin (N.N A t q),
-      P.Finv A B C q ⟨t, a, b⟩ ⟨p, i₁, i₂⟩ * f ⟨B, C, x, y, a⟩ b := by
-  conv_lhs => rw [sum_tensorObj_basis]
-  rw [Fintype.sum_eq_single B]
-  · rw [Fintype.sum_eq_single C]
-    · rw [pentagon_long_sum_x, pentagon_long_sum_y]
-    · intro C₀ hC
-      exact pentagon_long_sum_C_ne W X Y A B C C₀ p q t w x y i₁ i₂ f hC
-  · intro B₀ hB
-    exact pentagon_long_sum_B_ne W X Y A B B₀ C p q t w x y i₁ i₂ f hB
-
-/-- Contract the first long-path intermediate basis, keeping t, a and b. -/
-private theorem pentagon_long_contract_first
-    (W X Y Z : Model P) (A B C D E p q : ι)
-    (w : W.basis A) (x : X.basis B) (y : Y.basis C) (z : Z.basis D)
-    (i₁ : Fin (N.N A B p)) (i₂ : Fin (N.N p C q)) (i₃ : Fin (N.N q D E))
-    (f : ((W ⊗ (X ⊗ Y)) ⊗ Z).basis E → R) :
-    (∑ u : ((W ⊗ (X ⊗ Y)) ⊗ Z).basis E,
-      ((α_ W X Y).hom ▷ Z) E
-        ⟨q, D, (⟨p, C, ⟨A, B, w, x, i₁⟩, y, i₂⟩ :
-          ((W ⊗ X) ⊗ Y).basis q), z, i₃⟩ u * f u) =
-    ∑ t : ι, ∑ a : Fin (N.N B C t), ∑ b : Fin (N.N A t q),
-      P.Finv A B C q ⟨t, a, b⟩ ⟨p, i₁, i₂⟩ *
-        f ⟨q, D, ⟨A, t, w, ⟨B, C, x, y, a⟩, b⟩, z, i₃⟩ := by
-  conv_lhs => rw [sum_tensorObj_basis]
-  rw [pentagon_long_sum_first]
-  apply Finset.sum_congr rfl; intro t _
-  conv_lhs =>
-    arg 2; ext u
-    arg 2; ext b
-    rw [sum_whiskerRight_mul]
-  exact pentagon_long_sum_xy W X Y A B C p q t w x y i₁ i₂
-    (fun u b => f ⟨q, D, ⟨A, t, w, u, b⟩, z, i₃⟩)
-
 /-- Contract an associator target with fixed W-basis and final channel, retaining c. -/
 private theorem associator_sum_fixed_W
     (W U Z : Model P) (A t D q E s : ι)
@@ -362,6 +238,44 @@ private theorem associator_sum_fixed_W
     apply Finset.sum_eq_zero; intro c _
     rw [associator_hom_entry_of_grade_ne W U Z A t D A t₀ D₀ E q s
       w w u u₀ z z₀ b j c n (Or.inr (Or.inl (Ne.symm ht))), zero_mul]
+
+/-- Contract the X and Y basis and grade sums, preserving a and b. -/
+private theorem pentagon_long_sum_xy
+    (W X Y : Model P) (A B C p q t : ι)
+    (w : W.basis A) (x : X.basis B) (y : Y.basis C)
+    (i₁ : Fin (N.N A B p)) (i₂ : Fin (N.N p C q))
+    (f : (X ⊗ Y).basis t → Fin (N.N A t q) → R) :
+    (∑ u : (X ⊗ Y).basis t, ∑ b : Fin (N.N A t q),
+      (α_ W X Y).hom q
+        ⟨p, C, ⟨A, B, w, x, i₁⟩, y, i₂⟩ ⟨A, t, w, u, b⟩ * f u b) =
+    ∑ a : Fin (N.N B C t), ∑ b : Fin (N.N A t q),
+      P.Finv A B C q ⟨t, a, b⟩ ⟨p, i₁, i₂⟩ * f ⟨B, C, x, y, a⟩ b := by
+  rw [Finset.sum_comm]
+  simp_rw [associator_sum_fixed_W W X Y A B C p q t w x y i₁ i₂]
+  rw [Finset.sum_comm]
+
+/-- Contract the first long-path intermediate basis, keeping t, a and b. -/
+private theorem pentagon_long_contract_first
+    (W X Y Z : Model P) (A B C D E p q : ι)
+    (w : W.basis A) (x : X.basis B) (y : Y.basis C) (z : Z.basis D)
+    (i₁ : Fin (N.N A B p)) (i₂ : Fin (N.N p C q)) (i₃ : Fin (N.N q D E))
+    (f : ((W ⊗ (X ⊗ Y)) ⊗ Z).basis E → R) :
+    (∑ u : ((W ⊗ (X ⊗ Y)) ⊗ Z).basis E,
+      ((α_ W X Y).hom ▷ Z) E
+        ⟨q, D, (⟨p, C, ⟨A, B, w, x, i₁⟩, y, i₂⟩ :
+          ((W ⊗ X) ⊗ Y).basis q), z, i₃⟩ u * f u) =
+    ∑ t : ι, ∑ a : Fin (N.N B C t), ∑ b : Fin (N.N A t q),
+      P.Finv A B C q ⟨t, a, b⟩ ⟨p, i₁, i₂⟩ *
+        f ⟨q, D, ⟨A, t, w, ⟨B, C, x, y, a⟩, b⟩, z, i₃⟩ := by
+  conv_lhs => rw [sum_tensorObj_basis]
+  rw [pentagon_long_sum_first]
+  apply Finset.sum_congr rfl; intro t _
+  conv_lhs =>
+    arg 2; ext u
+    arg 2; ext b
+    rw [sum_whiskerRight_mul]
+  exact pentagon_long_sum_xy W X Y A B C p q t w x y i₁ i₂
+    (fun u b => f ⟨q, D, ⟨A, t, w, u, b⟩, z, i₃⟩)
 
 /-- The last two entries of the long path after the first intermediate basis is contracted. -/
 private theorem pentagon_long_tail_eq_basis
@@ -678,12 +592,22 @@ private theorem pentagon_apply_of_grade_ne (W X Y Z : Model P)
     pentagon_short_apply_of_grade_ne W X Y Z A B C D A' B' C' D' E p q r s
       w x y z w' x' y' z' i₁ i₂ i₃ k m n h]
 
-variable {P : FSymbols R N}
-
-/-- The pentagon in the model category, obtained entrywise from the inverse F-symbol pentagon. -/
-private theorem pentagon (W X Y Z : Model P.toPreFSymbols) :
+/-- The pentagon for the associator of the model of pre-F-symbols, at four objects, holds exactly
+when the F-matrices satisfy the pentagon equation at all outer indices `A, B, C, D` in whose grades
+the four objects have basis vectors, and all totals `E`. The model is not assumed to be monoidal. -/
+theorem pentagon_iff (W X Y Z : Model P) :
     ((α_ W X Y).hom ▷ Z) ≫ (α_ W (X ⊗ Y) Z).hom ≫ (W ◁ (α_ X Y Z).hom) =
-      (α_ (W ⊗ X) Y Z).hom ≫ (α_ W X (Y ⊗ Z)).hom := by
+        (α_ (W ⊗ X) Y Z).hom ≫ (α_ W X (Y ⊗ Z)).hom ↔
+      ∀ A B C D, Nonempty (W.basis A) → Nonempty (X.basis B) → Nonempty (Y.basis C) →
+        Nonempty (Z.basis D) → ∀ E, P.PentagonAt A B C D E := by
+  constructor
+  · rintro h A B C D ⟨w⟩ ⟨x⟩ ⟨y⟩ ⟨z⟩ E
+    refine (P.pentagonAt_iff_inv A B C D E).mpr fun p q r s i₁ i₂ i₃ k m n ↦ ?_
+    have he := congr_apply h E ⟨q, D, ⟨p, C, ⟨A, B, w, x, i₁⟩, y, i₂⟩, z, i₃⟩
+      ⟨A, s, w, ⟨B, r, x, ⟨C, D, y, z, k⟩, m⟩, n⟩
+    rw [pentagon_long_apply, pentagon_short_apply] at he
+    simpa only [and_self, ite_true] using he.symm
+  intro h
   ext E
     ⟨q, D, ⟨p, C, ⟨A, B, w, x, i₁⟩, y, i₂⟩, z, i₃⟩
     ⟨A', s, w', ⟨B', r, x', ⟨C', D', y', z', k⟩, m⟩, n⟩
@@ -696,8 +620,9 @@ private theorem pentagon (W X Y Z : Model P.toPreFSymbols) :
         by_cases hD : D = D'
         · subst D'
           rw [pentagon_long_apply, pentagon_short_apply]
-          split_ifs with h
-          · exact (P.pentagon_inv A B C D E p q r s i₁ i₂ i₃ k m n).symm
+          split_ifs with hb
+          · exact ((P.pentagonAt_iff_inv A B C D E).mp (h A B C D ⟨w⟩ ⟨x⟩ ⟨y⟩ ⟨z⟩ E)
+              p q r s i₁ i₂ i₃ k m n).symm
           · rfl
         · exact pentagon_apply_of_grade_ne W X Y Z A B C D A B C D' E p q r s
             w x y z w' x' y' z' i₁ i₂ i₃ k m n (Or.inr (Or.inr (Or.inr hD)))
@@ -707,6 +632,8 @@ private theorem pentagon (W X Y Z : Model P.toPreFSymbols) :
         w x y z w' x' y' z' i₁ i₂ i₃ k m n (Or.inr (Or.inl hB))
   · exact pentagon_apply_of_grade_ne W X Y Z A B C D A' B' C' D' E p q r s
       w x y z w' x' y' z' i₁ i₂ i₃ k m n (Or.inl hA)
+
+variable {P : FSymbols R N}
 
 /-- The model category of an F-symbol system is monoidal.  Its pentagon is the inverse
 F-symbol pentagon because the model associator uses transposed inverse F-matrices. -/
@@ -728,7 +655,8 @@ noncomputable instance instMonoidalCategory : MonoidalCategory (Model P.toPreFSy
       TauCeti.FSymbols.Model.rightUnitor_naturality (P := P.toPreFSymbols) f)
     (pentagon := by
       intro W X Y Z
-      exact pentagon (P := P) W X Y Z)
+      exact (pentagon_iff (P := P.toPreFSymbols) W X Y Z).mpr
+        fun A B C D _ _ _ _ E ↦ P.pentagon A B C D E)
     (triangle := fun X Y ↦
       TauCeti.FSymbols.Model.triangle (P := P.toPreFSymbols) X Y)
 

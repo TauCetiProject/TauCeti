@@ -9,6 +9,8 @@ public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.Topology.NoetherianSpace
 public import Mathlib.Topology.Sober
+import TauCeti.AlgebraicGeometry.Fibers.Basic
+import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.Topology.Sober
 
 /-!
@@ -22,7 +24,7 @@ finitely many of them in each fibre over a Noetherian open. For a morphism over 
 pure relative dimension `n`, between schemes locally of finite type over `k`, the closure of such
 a point has dimension that of the closure of its image plus `n`
 (`TauCeti.AlgebraicGeometry.height_eq_height_add_of_isFiberGenericPoint`). These are the uses in
-`TauCeti.AlgebraicGeometry.Fibers.Dimension` and
+`TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic` and
 `TauCeti.AlgebraicGeometry.AlgebraicCycle.Pullback`.
 
 ## Main declarations
@@ -32,11 +34,18 @@ a point has dimension that of the closure of its image plus `n`
 * `AlgebraicGeometry.Scheme.Hom.isFiberGenericPoint_iff_asFiber_mem_genericPoints` and
   `AlgebraicGeometry.Scheme.Hom.isFiberGenericPoint_iff_forall_specializes`: the same condition
   read in the scheme-theoretic fibre, and as having no proper generization in the fibre.
+* `AlgebraicGeometry.Scheme.Hom.isFiberGenericPoint_fiberToSpecResidueField_iff`: a point of the
+  scheme-theoretic fibre is generic over the residue field exactly when it is generic in its fibre
+  in the total space.
 * `AlgebraicGeometry.Scheme.Hom.isFiberGenericPoint_of_isPreimmersion` and
   `AlgebraicGeometry.Scheme.Hom.isFiberGenericPoint_comp_iff_of_isOpenImmersion`: behaviour under
   preimmersions and restriction to open subschemes.
+* `AlgebraicGeometry.Scheme.Hom.isFiberGenericPoint_iff_of_isPullback`: generic points of fibres
+  under base change along a preimmersion.
 * `AlgebraicGeometry.Scheme.Hom.isFiberGenericPoint_of_injective`: if `f` is injective on points,
   every point is a generic point of its fibre.
+* `AlgebraicGeometry.Scheme.Hom.IsFiberGenericPoint.eq_fiberι_genericPoint`: an irreducible fibre
+  has only one generic point.
 * `AlgebraicGeometry.Scheme.Hom.finite_setOf_mem_and_apply_eq_and_isFiberGenericPoint`: a
   Noetherian open subset contains finitely many generic points of a given fibre.
 * `AlgebraicGeometry.Scheme.Hom.isFiberGenericPoint_comp_iff_of_generalizingMap`: for `f`
@@ -94,11 +103,39 @@ lemma isFiberGenericPoint_iff_forall_specializes (f : X ⟶ Y) (x : X) :
   refine forall_congr' fun z ↦ forall_congr' fun _ ↦ ?_
   rw [subtype_specializes_iff, Subtype.ext_iff]
 
+/-- A point of a fibre is generic in the fibre over the residue field exactly when it is a generic
+point of its fibre in the total space. -/
+lemma isFiberGenericPoint_fiberToSpecResidueField_iff (f : X ⟶ Y) (y : Y) (z : f.fiber y) :
+    (f.fiberToSpecResidueField y).IsFiberGenericPoint z ↔
+      f.IsFiberGenericPoint (f.fiberι y z) := by
+  simp only [isFiberGenericPoint_iff_forall_specializes]
+  refine ⟨fun h w hw hwz ↦ ?_, fun h w _ hwz ↦ ?_⟩
+  · obtain ⟨w, rfl⟩ : w ∈ Set.range (f.fiberι y) := by
+      rw [f.range_fiberι]
+      exact hw.trans (f.apply_fiberι y z)
+    exact congrArg _ (h w (Subsingleton.elim _ _)
+      ((f.fiberι y).isEmbedding.isInducing.specializes_iff.mp hwz))
+  · exact (f.fiberι y).isEmbedding.injective
+      (h _ ((f.apply_fiberι y w).trans (f.apply_fiberι y z).symm) (hwz.map (f.fiberι y).continuous))
+
 /-- Under a preimmersion, every point is a generic point of its fibre. -/
 @[simp]
 lemma isFiberGenericPoint_of_isPreimmersion (f : X ⟶ Y) [IsPreimmersion f] (x : X) :
     IsFiberGenericPoint f x :=
   f.isFiberGenericPoint_of_injective f.isEmbedding.injective x
+
+/-- A point which is generic in its fibre, for an irreducible fibre, is the image of the generic
+point of the fibre. -/
+lemma IsFiberGenericPoint.eq_fiberι_genericPoint {f : X ⟶ Y} {x : X} {y : Y} (hy : f x = y)
+    [IrreducibleSpace (f.fiber y)] (hx : f.IsFiberGenericPoint x) :
+    x = f.fiberι y (genericPoint (f.fiber y)) := by
+  subst hy
+  refine ((f.isFiberGenericPoint_iff_forall_specializes x).mp hx _ ?_ ?_).symm
+  · have h : f.fiberι (f x) (genericPoint (f.fiber (f x))) ∈ f ⁻¹' {f x} :=
+      f.range_fiberι (f x) ▸ Set.mem_range_self _
+    exact h
+  · simpa only [f.fiberι_asFiber] using
+      (genericPoint_specializes (f.asFiber x)).map (f.fiberι (f x)).continuous
 
 /-- For an open immersion `j : U ⟶ X`, a point `u` is a generic point of its fibre under `j ≫ f`
 exactly when `j u` is a generic point of its fibre under `f`: the generizations of `j u` lie in
@@ -114,6 +151,20 @@ lemma isFiberGenericPoint_comp_iff_of_isOpenImmersion {U : Scheme.{u}} (j : U �
     rw [h z hw (j.isOpenEmbedding.isInducing.specializes_iff.mp hwu)]
   · intro h z hz hzu
     exact j.isOpenEmbedding.injective (h (j z) hz (hzu.map j.continuous))
+
+/-- In a cartesian square with `g` a preimmersion, `x'` is a generic point of its fibre under the
+base change `f'` exactly when its image is a generic point of its fibre under `f`. -/
+theorem isFiberGenericPoint_iff_of_isPullback {X' Y' : Scheme.{u}} {g' : X' ⟶ X} {f' : X' ⟶ Y'}
+    {f : X ⟶ Y} {g : Y' ⟶ Y} [IsPreimmersion g] (H : IsPullback g' f' f g) (x' : X') :
+    f'.IsFiberGenericPoint x' ↔ f.IsFiberGenericPoint (g' x') := by
+  have : IsPreimmersion g' := MorphismProperty.of_isPullback H.flip ‹_›
+  have hw (z : X') : f (g' z) = g (f' z) := by
+    rw [← Scheme.Hom.comp_apply, H.w, Scheme.Hom.comp_apply]
+  rw [isFiberGenericPoint_iff_forall_specializes, isFiberGenericPoint_iff_forall_specializes]
+  refine ⟨fun h z hz hzx ↦ ?_, fun h z hz hzx ↦
+    g'.isEmbedding.injective (h _ (by rw [hw, hw, hz]) (hzx.map g'.continuous))⟩
+  obtain ⟨z', rfl, hz'⟩ := Scheme.exists_preimage_of_isPullback H z (f' x') (hz.trans (hw x'))
+  rw [h z' hz' (g'.isEmbedding.isInducing.specializes_iff.mp hzx)]
 
 /-- An open subset `U` of `X` that is a Noetherian space contains only finitely many generic
 points of the fibre of `f` over a given point. -/

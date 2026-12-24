@@ -66,6 +66,9 @@ index wants the one-element half collapsed to the factor itself.
 **Shearing one coordinate by another.** For a right-invariant measure on an additive group,
 `x ↦ Function.update x j (x j - x i)` with `i ≠ j` preserves the product of copies of it: in the
 splitting at `j` it is a skew product whose fibre maps are translations.
+Followed by the splitting at `i`, the shear of `i` by `j` gives the relative coordinates
+`MeasurableEquiv.piSplitAtSub`, `x ↦ (x i - x j, x restricted to the indices other than i)`,
+which carry the product of copies of `μ` to `μ` times the product over the other indices.
 Shearing two coordinates `j` and `k` by a third coordinate `i` bounds the measure of the
 assignments whose coordinates `j` and `k` lie in a set `S` relative to the coordinate `i` by the
 measure of a box.
@@ -104,6 +107,10 @@ instance for `Measure.pi`. Likewise a finite product of measures that are each z
 probability measure is zero or a probability measure. The factors `Fin.tail μ i = μ i.succ` of
 the tail of a family of σ-finite or probability measures are again σ-finite or probability
 measures.
+
+**Finite products.** If a finite product of nonzero measures is finite, then every factor is finite,
+for arbitrary factors. This is the converse of Mathlib's instance that a finite product of finite
+measures is finite.
 
 **Boxes without σ-finiteness.** A finite product measure gives a box `Set.univ.pi s` at most the
 product of the measures of its sides, for arbitrary factors and sides. Mathlib's
@@ -196,8 +203,14 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
 * `MeasureTheory.Measure.pi_finsetSum` — a product of finite sums of measures is the sum of the
   products of the summands;
 * `MeasureTheory.Measure.pi_smul` — scaling the factors scales the product measure;
+* `MeasureTheory.Measure.pi_dirac` — a finite product of Dirac measures is the Dirac measure at
+  the tuple of points;
 * `MeasureTheory.Measure.pi_mono` — the product measure is monotone in its factors, with no
   σ-finiteness assumption;
+* `MeasureTheory.Measure.pi_eq_zero_of_eq_zero` — a product measure with a zero factor is zero,
+  with no σ-finiteness assumption;
+* `MeasureTheory.Measure.isFiniteMeasure_of_pi` — the factors of a finite product of nonzero
+  measures are finite, with no σ-finiteness assumption;
 * `MeasureTheory.Measure.restrict_pi_pi_of_measurableSet` — the restriction of a product measure
   to a box with measurable sides is the product of the restrictions, with no σ-finiteness
   assumption;
@@ -578,6 +591,20 @@ theorem measurePreserving_update_sub {β : Type*} [MeasurableSpace β] [AddGroup
     simp [e]
   · simp [e, hl, MeasurableEquiv.piSplitAt_symm_apply_ne _ _ l hl]
 
+/-- **Relative coordinates preserve a product of copies of a right-invariant measure**: for
+distinct `i` and `j`, `MeasurableEquiv.piSplitAtSub` pushes `Measure.pi fun _ ↦ μ` forward to
+`μ ⊗ Measure.pi fun _ : {k // k ≠ i} ↦ μ`. -/
+theorem measurePreserving_piSplitAtSub {β : Type*} [MeasurableSpace β] [AddGroup β]
+    [MeasurableAdd₂ β] [MeasurableSub₂ β] (μ : Measure β) [SigmaFinite μ]
+    [μ.IsAddRightInvariant] {i j : ι} (hij : i ≠ j) :
+    MeasurePreserving (MeasurableEquiv.piSplitAtSub hij) (Measure.pi fun _ ↦ μ)
+      (μ.prod (Measure.pi fun _ : {k // k ≠ i} ↦ μ)) := by
+  convert (measurePreserving_piSplitAt (fun _ : ι ↦ μ) i).comp
+    (measurePreserving_update_sub μ hij.symm) using 1
+  funext x
+  refine Prod.ext (by simp) (funext fun k ↦ ?_)
+  simp [update_of_ne k.property]
+
 omit [DecidableEq ι] in
 /-- **Two coordinates near a third.** In a product of copies of a right-invariant measure, the
 assignments with all values in `K` whose coordinates `j` and `k` differ from the coordinate `i` by
@@ -952,6 +979,16 @@ theorem pi_smul {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, Measurable
   refine pi_eq fun s _ ↦ ?_
   simp only [pi_pi, coe_nnreal_smul_apply, Finset.prod_mul_distrib, ENNReal.ofNNReal_finsetProd]
 
+/-- The finite product of Dirac measures at `a i` is the Dirac measure at `a`. -/
+@[simp]
+theorem pi_dirac {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
+    (a : ∀ i, α i) :
+    (Measure.pi fun i ↦ Measure.dirac (a i)) = Measure.dirac a := by
+  refine pi_eq fun s hs ↦ ?_
+  classical
+  simp [dirac_apply' _ (.univ_pi hs), fun i ↦ dirac_apply' (a i) (hs i), Set.indicator,
+    Finset.prod_boole]
+
 /-- **Monotonicity of a product measure in its factors.** If `μ i ≤ ν i` for every `i`, then
 `Measure.pi μ ≤ Measure.pi ν`, for arbitrary factors: both sides come from Mathlib's outer
 measure `MeasureTheory.OuterMeasure.pi`, the largest outer measure bounded on boxes by the
@@ -963,6 +1000,57 @@ theorem pi_mono {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, Measurable
   rw [Measure.pi, Measure.pi, toMeasure_apply _ _ hs, toMeasure_apply _ _ hs]
   refine OuterMeasure.le_pi.2 (fun t _ ↦ ?_) s
   exact (OuterMeasure.pi_pi_le _ t).trans (Finset.prod_le_prod fun i _ ↦ h i (t i))
+
+/-- **A product measure with a zero factor is zero.** If one factor `μ k` of a finite product
+measure vanishes, then so does `Measure.pi μ`, for arbitrary factors. -/
+theorem pi_eq_zero_of_eq_zero {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)} {k : ι} (hk : μ k = 0) :
+    Measure.pi μ = 0 := by
+  rw [← measure_univ_eq_zero, ← Set.pi_univ univ]
+  refine le_antisymm ((pi_pi_le _ _).trans_eq ?_) bot_le
+  exact Finset.prod_eq_zero (Finset.mem_univ k) (by simp [hk])
+
+/-- **The factors of a finite product measure are finite.** If `Measure.pi μ` is a finite measure
+and no factor is zero, then every factor `μ i` is finite, for arbitrary factors. A zero factor has
+to be excluded, since it makes the product zero whatever the other factors are. -/
+theorem isFiniteMeasure_of_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)} [∀ i, NeZero (μ i)]
+    [IsFiniteMeasure (Measure.pi μ)] (i : ι) : IsFiniteMeasure (μ i) := by
+  classical
+  have hprod {a : ι → ℝ≥0∞} (h0 : ∀ i, a i ≠ 0) (h : ∏ i, a i ≠ ∞) (i : ι) : a i ≠ ∞ :=
+    fun hi ↦ h (WithTop.prod_eq_top (Finset.mem_univ i) hi fun j _ ↦ h0 j)
+  -- The space is covered by countably many sets `t n`, the product of whose projections is finite.
+  obtain ⟨t, ht, hsum⟩ : ∃ t : ℕ → Set (∀ i, α i), univ ⊆ ⋃ n, t n ∧
+      ∑' n, ⨆ _ : (t n).Nonempty, piPremeasure (fun i ↦ (μ i).toOuterMeasure) (t n) < ∞ := by
+    have h := measure_lt_top (Measure.pi μ) univ
+    rw [Measure.pi, toMeasure_apply _ _ .univ, OuterMeasure.pi, OuterMeasure.boundedBy_apply] at h
+    simpa only [iInf_lt_iff, exists_prop] using h
+  have hfin {n : ℕ} (hn : (t n).Nonempty) (h0 : ∀ i, μ i (eval i '' t n) ≠ 0) (i : ι) :
+      μ i (eval i '' t n) ≠ ∞ := by
+    refine hprod h0 (ne_top_of_le_ne_top hsum.ne ?_) i
+    refine le_trans ?_ (le_tsum _ n)
+    simp only [hn, iSup_pos, piPremeasure, Measure.coe_toOuterMeasure, le_refl]
+  -- The point `x` avoids every null projection.
+  have hx (i : ι) : ∃ x : α i, ∀ n, x ∈ eval i '' t n → μ i (eval i '' t n) ≠ 0 := by
+    by_contra! h
+    refine NeZero.ne (μ i) (measure_univ_eq_zero.1 (measure_mono_null (fun x _ ↦ ?_)
+      ((measure_biUnion_null_iff (to_countable {n | μ i (eval i '' t n) = 0})).2 fun _ hn ↦ hn)))
+    obtain ⟨n, hn, h0⟩ := h x
+    exact mem_biUnion h0 hn
+  choose x hx using hx
+  -- Moving `x` along the coordinate `i` covers `α i` by projections of finite measure.
+  have (i : ι) : SigmaFinite (μ i) := by
+    refine sigmaFinite_of_countable (S := {s | μ i s ≠ ∞} ∩ range fun n ↦ eval i '' t n)
+      ((countable_range _).mono inter_subset_right) (fun s hs ↦ hs.1.lt_top)
+      (eq_univ_of_forall fun y ↦ ?_)
+    obtain ⟨n, hn⟩ := mem_iUnion.1 (ht (mem_univ (update x i y)))
+    refine ⟨_, ⟨fun htop ↦ ?_, n, rfl⟩, _, hn, update_self i y x⟩
+    refine hfin ⟨_, hn⟩ (fun j ↦ ?_) i htop
+    obtain rfl | hj := eq_or_ne j i
+    · exact htop ▸ ENNReal.top_ne_zero
+    · exact hx j n ⟨_, hn, update_of_ne hj y x⟩
+  refine ⟨(hprod (fun i ↦ (measure_univ_ne_zero.2 (NeZero.ne (μ i)))) ?_ i).lt_top⟩
+  exact Measure.pi_univ μ ▸ measure_ne_top (Measure.pi μ) univ
 
 /-- **Restricting a product measure to a box.** For arbitrary factors and measurable sides `s i`,
 the restriction of `Measure.pi μ` to the box `univ.pi s` is the product of the restrictions of the

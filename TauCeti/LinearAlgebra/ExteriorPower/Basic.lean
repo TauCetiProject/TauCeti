@@ -5,15 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.Ideal.Maximal
+public import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.Data.Fintype.Order
 import TauCeti.Algebra.Module.LinearMap.Defs
 import TauCeti.LinearAlgebra.LinearIndependent.Cons
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.LinearAlgebra.TensorPower.Flat
+import TauCeti.Order.Hom.PowersetCard
 
 /-!
 # Further results on exterior powers
@@ -55,6 +60,8 @@ by vectors of that submodule does not change the product.
 * `exteriorPower.instProjective`: exterior powers of projective modules are projective.
 * `exteriorPower.fromTensorPower_comp_toTensorPower`: antisymmetrizing and projecting back is
   multiplication by `n!`, whence `exteriorPower.toTensorPower_injective`.
+* `exteriorPower.ιMulti_family_smul`: entrywise scaling multiplies each indexed wedge by the
+  product of the selected scalars.
 * `exteriorPower.ιMulti_family_eq_ιMulti`: the term of `exteriorPower.ιMulti_family R n v` at
   the only `n`-element subset of `Fin n` is the exterior product of `v`.
 * `exteriorPower.ιMulti_ne_zero_iff`: over a field, an exterior product of vectors is nonzero
@@ -76,6 +83,14 @@ by vectors of that submodule does not change the product.
 * `exteriorPower.range_map_le_range_map` and `exteriorPower.exists_mem_range_map_of_directed`:
   the range of an induced map grows with the range of the linear map, so every element of an
   exterior power comes from one member of a directed family of maps whose ranges cover the module.
+* `exteriorPower.range_map_eq_range_map_subtype`: an induced map has the same range as the map
+  induced by the inclusion of the range.
+* `exteriorPower.smul_range_map_sup_span_le`: if an ideal maps `e` into `A`, it maps the image of
+  `⋀ⁿ (A + R e)` into that of `⋀ⁿ A`.
+* `exteriorPower.ιMulti_mem_smul_top_of_sum_smul_mem`: the wedge of vectors which are dependent
+  modulo `p • M`, for a maximal ideal `p`, lies in `p • ⋀ⁿ M`.
+* `exteriorPower.isTorsion_quotient_range_map_subtype`: if `M ⧸ A` is torsion, so is `⋀ⁿ M`
+  modulo the image of `⋀ⁿ A`.
 * `exteriorPower.exists_map_subtype_eq_of_directed`: for a directed family of subgroups covering a
   commutative group, every element of an exterior power of the group comes from an exterior power
   of one of the subgroups.
@@ -165,6 +180,16 @@ universe u w
 variable {R : Type u} {M : Type w}
 
 namespace exteriorPower
+
+/-- Two semilinear maps with equal scalar maps agree if they agree on pure wedges. -/
+lemma semilinearMap_ext [CommRing R] {S : Type*} [CommRing S]
+    {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module S N] {n : ℕ}
+    {τ₁ τ₂ : R →+* S} (hτ : τ₁ = τ₂) (φ : ⋀[R]^n M →ₛₗ[τ₁] N) (ψ : ⋀[R]^n M →ₛₗ[τ₂] N)
+    (hmk : ∀ m : Fin n → M,
+      φ (_root_.exteriorPower.ιMulti R n m) = ψ (_root_.exteriorPower.ιMulti R n m))
+    (x : ⋀[R]^n M) : φ x = ψ x := by
+  subst hτ
+  exact LinearMap.congr_fun (LinearMap.ext_on_range (ιMulti_span R n M) hmk) x
 
 /-- Every element of `⋀[R]^n M` lies in the span of the decomposable vectors; this is the
 membership form of `exteriorPower.ιMulti_span`, ready for `Submodule.span_induction`. -/
@@ -306,6 +331,23 @@ theorem range_toTensorPower :
 
 end FromTensorPower
 
+/-- Scaling a family entrywise scales each exterior product by the product of the selected
+scalars. -/
+theorem ιMulti_family_smul [CommRing R] [AddCommGroup M] [Module R M]
+    {ι : Type*} [LinearOrder ι] {n : ℕ} (c : ι → R) (v : ι → M) (J : Set.powersetCard ι n) :
+    ιMulti_family R n (fun i ↦ c i • v i) J =
+      (∏ i ∈ J.val, c i) • ιMulti_family R n v J := by
+  simp only [ιMulti_family, Function.comp_def, AlternatingMap.map_smul_univ,
+    Set.powersetCard.prod_comp_ofFinEmbEquiv_symm]
+
+/-- The exterior product over a selected set vanishes if one of its entries is zero. -/
+theorem ιMulti_family_eq_zero_of_mem [CommRing R] [AddCommGroup M] [Module R M]
+    {ι : Type*} [LinearOrder ι] {n : ℕ} (v : ι → M) (J : Set.powersetCard ι n)
+    {i : ι} (hi : i ∈ J.val) (hv : v i = 0) : ιMulti_family R n v J = 0 := by
+  obtain ⟨j, hj⟩ := (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem J i).mpr hi
+  rw [ιMulti_family]
+  exact (ιMulti R n).map_coord_zero j (by simpa only [Function.comp_apply, hj] using hv)
+
 /-! ### Exterior products of `n` vectors in degree `n` -/
 
 section Family
@@ -424,6 +466,111 @@ theorem range_map_le_range_map {n : ℕ} {P : Type*} [AddCommGroup P] [Module R 
   refine LinearMap.mem_range.2 ⟨ιMulti R n u, ?_⟩
   rw [map_apply_ιMulti, map_apply_ιMulti]
   exact congrArg (ιMulti R n) (funext hu)
+
+/-- The maps induced on `n`th exterior powers by a linear map and by the inclusion of its range
+have the same range. -/
+theorem range_map_eq_range_map_subtype {n : ℕ} (f : M →ₗ[R] N) :
+    LinearMap.range (map n f) = LinearMap.range (map n (LinearMap.range f).subtype) :=
+  le_antisymm (range_map_le_range_map (by rw [Submodule.range_subtype]))
+    (range_map_le_range_map (by rw [Submodule.range_subtype]))
+
+/-- If an ideal `I` maps `e` into the submodule `A`, then `I` maps the image of `⋀ⁿ (A + R e)`
+in `⋀ⁿ M` into the image of `⋀ⁿ A`. -/
+theorem smul_range_map_sup_span_le {I : Ideal R} {n : ℕ} (A : Submodule R M) (e : M)
+    (he : ∀ a ∈ I, a • e ∈ A) :
+    I • LinearMap.range (map n (A ⊔ Submodule.span R {e}).subtype) ≤
+      LinearMap.range (map n A.subtype) := by
+  have hN (z : Fin n → M) (hz : ∀ i, z i ∈ A) :
+      ιMulti R n z ∈ LinearMap.range (exteriorPower.map n A.subtype) :=
+    ⟨ιMulti R n fun i ↦ ⟨z i, hz i⟩, map_apply_ιMulti _ _⟩
+  rw [Submodule.smul_le]
+  rintro a ha _ ⟨w, rfl⟩
+  -- it is enough to treat a wedge `x₁ ∧ ⋯ ∧ xₙ` with each `xᵢ` in `A + R e`
+  induction mem_span_ιMulti w using Submodule.span_induction with
+  | zero => simp
+  | add v w _ _ hv hw => rw [map_add, smul_add]; exact add_mem hv hw
+  | smul b v _ hv => rw [map_smul, smul_comm]; exact Submodule.smul_mem _ b hv
+  | mem w hw =>
+    obtain ⟨x, rfl⟩ := hw
+    choose y hy r hr using fun i ↦ Submodule.mem_sup_span_singleton.1 (x i).property
+    -- write `xᵢ = rᵢ • e + yᵢ` and expand: one term for each set `s` of places that take `rᵢ • e`
+    have : (A ⊔ Submodule.span R {e}).subtype ∘ x = (fun i ↦ r i • e) + y := by
+      funext i; simp [← hr i, add_comm]
+    rw [map_apply_ιMulti, this, ← AlternatingMap.coe_multilinearMap,
+      MultilinearMap.map_add_univ, Finset.smul_sum]
+    refine sum_mem fun s _ ↦ ?_
+    have : s.piecewise (fun i ↦ r i • e) y = s.piecewise (fun i ↦ r i • s.piecewise
+        (fun _ ↦ e) y i) (s.piecewise (fun _ ↦ e) y) := by
+      funext i; by_cases hi : i ∈ s <;> simp [hi]
+    rw [this, MultilinearMap.map_piecewise_smul, AlternatingMap.coe_multilinearMap, smul_comm]
+    refine Submodule.smul_mem _ _ ?_
+    set z := s.piecewise (fun _ ↦ e) y with hzdef
+    rcases s.eq_empty_or_nonempty with rfl | ⟨j, hj⟩
+    -- `s = ∅`: all entries lie in `A`
+    · exact Submodule.smul_mem _ a (hN _ fun i ↦ by simp [hzdef, hy])
+    have hzj : z j = e := by simp [hzdef, hj]
+    -- two places in `s`: the wedge has the entry `e` twice, so it is zero
+    by_cases h : ∃ k ∈ s, k ≠ j
+    · obtain ⟨k, hk, hkj⟩ := h
+      rw [(ιMulti R n).map_eq_zero_of_eq z (by simp [hzdef, hj, hk]) hkj, smul_zero]
+      exact Submodule.zero_mem _
+    -- `s = {j}`: move `a` to the place `j`, where `a • e ∈ A`
+    rw [← Function.update_eq_self j z, ← (ιMulti R n).map_update_smul, hzj]
+    refine hN _ fun i ↦ ?_
+    rcases eq_or_ne i j with rfl | hij
+    · simpa using he a ha
+    have hi : i ∉ s := fun hi ↦ h ⟨i, hi, hij⟩
+    simp [hij, hzdef, hi, hy]
+
+/-- Let `p` be a maximal ideal and `y₁, …, yₙ` elements of `M` which satisfy a linear relation
+modulo `p • M` with a coefficient outside `p`. Then `y₁ ∧ ⋯ ∧ yₙ` lies in `p • ⋀ⁿ M`. -/
+theorem ιMulti_mem_smul_top_of_sum_smul_mem {p : Ideal R} [p.IsMaximal] {n : ℕ} {y : Fin n → M}
+    {c : Fin n → R} {j : Fin n} (hj : c j ∉ p)
+    (hc : ∑ i, c i • y i ∈ p • (⊤ : Submodule R M)) :
+    ιMulti R n y ∈ p • (⊤ : Submodule R (⋀[R]^n M)) := by
+  let φ := ιMulti R n (M := M)
+  have key : ∀ z ∈ p • (⊤ : Submodule R M),
+      φ (Function.update y j z) ∈ p • (⊤ : Submodule R (⋀[R]^n M)) := by
+    intro z hz
+    refine Submodule.smul_induction_on hz (fun a ha w _ ↦ ?_) fun v w hv hw ↦ ?_
+    · rw [φ.map_update_smul]
+      exact Submodule.smul_mem_smul ha Submodule.mem_top
+    · rw [φ.map_update_add]
+      exact add_mem hv hw
+  have hsum : φ (Function.update y j (∑ i, c i • y i)) = c j • φ y := by
+    rw [φ.map_update_sum, Finset.sum_eq_single j]
+    · rw [φ.map_update_smul, Function.update_eq_self]
+    · intro i _ hij
+      rw [φ.map_update_smul, φ.map_update_self _ hij.symm, smul_zero]
+    · simp
+  have hmem : c j • φ y ∈ p • (⊤ : Submodule R (⋀[R]^n M)) := hsum ▸ key _ hc
+  obtain ⟨d, i, hi, hd⟩ := Ideal.IsMaximal.exists_inv ‹p.IsMaximal› hj
+  have : φ y = d • c j • φ y + i • φ y := by rw [smul_smul, ← add_smul, hd, one_smul]
+  have hy : φ y ∈ p • (⊤ : Submodule R (⋀[R]^n M)) := by
+    rw [this]
+    exact add_mem (Submodule.smul_mem _ _ hmem) (Submodule.smul_mem_smul hi Submodule.mem_top)
+  exact hy
+
+/-- If `M ⧸ A` is a torsion module, then so is the quotient of `⋀ⁿ M` by the image of `⋀ⁿ A`. -/
+theorem isTorsion_quotient_range_map_subtype {n : ℕ} {A : Submodule R M}
+    (htor : Module.IsTorsion R (M ⧸ A)) :
+    Module.IsTorsion R (⋀[R]^n M ⧸ LinearMap.range (map n A.subtype)) := fun q ↦ by
+  suffices h : Submodule.torsion R (⋀[R]^n M ⧸ LinearMap.range (map n A.subtype)) = ⊤ from
+    (Submodule.mem_torsion_iff q).1 (h ▸ Submodule.mem_top)
+  rw [eq_top_iff, ← Submodule.range_mkQ (LinearMap.range (map n A.subtype)),
+    LinearMap.range_eq_map (Submodule.mkQ _), ← ιMulti_span, Submodule.map_span_le]
+  rintro _ ⟨x, rfl⟩
+  -- multiply each entry into `A` by its own denominator, and the wedge by their product
+  have hx i : ∃ a : nonZeroDivisors R, (a : R) • x i ∈ A := by
+    obtain ⟨a, ha⟩ := @htor (Submodule.Quotient.mk (x i))
+    exact ⟨a, by rwa [← Submodule.Quotient.mk_eq_zero A, Submodule.Quotient.mk_smul]⟩
+  choose a ha using hx
+  refine (Submodule.mem_torsion_iff _).2 ⟨∏ i, a i, ?_⟩
+  rw [Submonoid.smul_def, Submonoid.coe_finsetProd, Submodule.mkQ_apply,
+    ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
+  refine ⟨ιMulti R n (fun i ↦ ⟨(a i : R) • x i, ha i⟩), ?_⟩
+  rw [map_apply_ιMulti]
+  exact (ιMulti R n).map_smul_univ (fun i ↦ (a i : R)) x
 
 /-- If the ranges of a directed family of linear maps `fᵢ : Mᵢ →ₗ[R] N` cover `N`, then every
 element of `⋀ⁿ N` comes from `⋀ⁿ Mᵢ` for some `i`. -/

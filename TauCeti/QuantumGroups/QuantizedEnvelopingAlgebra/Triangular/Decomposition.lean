@@ -39,6 +39,9 @@ derivatives, this gives the decomposition by
   maps `f ⊗ K[Y] ⊗ f → U`.
 * `TauCeti.QuantizedEnvelopingAlgebra.triangularEquiv`: the triangular decomposition as a linear
   equivalence, and `triangularPartsEquiv`, the same for the subalgebras `U⁻`, `U⁰` and `U⁺`.
+* `TauCeti.QuantizedEnvelopingAlgebra.oppositeTriangularEquiv`: the opposite triangular
+  decomposition as a linear equivalence.
+* `TauCeti.QuantizedEnvelopingAlgebra.halvesMul`: the multiplication map `f ⊗ f → U`.
 * `TauCeti.QuantizedEnvelopingAlgebra.negativePartEquiv`, `torusPartEquiv`, `positivePartEquiv`:
   the isomorphisms of `f`, `K[Y]` and `f` with `U⁻`, `U⁰` and `U⁺`.
 
@@ -51,8 +54,18 @@ derivatives, this gives the decomposition by
   of `Eᵢ Fᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.negativeHalf_injective`, `positiveHalf_injective`: `U⁻` and
   `U⁺` are copies of `f`.
+* `TauCeti.QuantizedEnvelopingAlgebra.triangular_induction`, `linearMap_ext_triangular`: induction
+  along the products `x(F) K_w z(E)`, and equality of linear maps that agree on them.
 * `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_k`, `torusAlgHom_injective`: the toral
   generators are linearly independent.
+* `TauCeti.QuantizedEnvelopingAlgebra.e_eq_zero_iff`, `f_eq_zero_iff`: `Eᵢ = 0`, and `Fᵢ = 0`,
+  exactly at `q = 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.k_mul_e_mul_k_neg_eq_smul_iff`: for `q ≠ 0`,
+  `K_y Eᵢ K_(-y) = c Eᵢ` if and only if `c = q^⟨αᵢ, y⟩`.
+* `TauCeti.QuantizedEnvelopingAlgebra.k_mul_f_mul_k_neg_eq_smul_iff`: for `q ≠ 0`,
+  `K_y Fᵢ K_(-y) = c Fᵢ` if and only if `c = q^(-⟨αᵢ, y⟩)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.e_mul_f_sub_f_mul_e_self_eq_iff`: if `qᵢ - qᵢ⁻¹` is nonzero,
+  then `EᵢFᵢ - FᵢEᵢ = (K_(hᵢ) - K_(-hᵢ))/(q - q⁻¹)` if and only if `dᵢ = 1`.
 
 ## References
 
@@ -262,6 +275,85 @@ negative, toral and positive parts. -/
     one_smul] using
     triangularPartsEquiv_symm_mul hq 1 (torusPartEquiv D q (AddMonoidAlgebra.single y 1)) 1
 
+/-! ### When identities between generators hold -/
+
+section Generators
+
+variable (D q)
+
+/-- The generator `Eᵢ` vanishes exactly at the parameter `q = 0`. -/
+@[simp] theorem e_eq_zero_iff (i : ι) : e D q i = 0 ↔ q = 0 := by
+  refine ⟨fun h ↦ by_contra fun hq ↦ ?_, by rintro rfl; exact e_zero D i⟩
+  exact halfGenerator_ne_zero _ (cartanBraiding_symm D q) i
+    (positiveHalf_injective hq (by rw [positiveHalf_generator, h, map_zero]))
+
+/-- The generator `Fᵢ` vanishes exactly at the parameter `q = 0`. -/
+@[simp] theorem f_eq_zero_iff (i : ι) : f D q i = 0 ↔ q = 0 := by
+  refine ⟨fun h ↦ by_contra fun hq ↦ ?_, by rintro rfl; exact f_zero D i⟩
+  exact halfGenerator_ne_zero _ (cartanBraiding_symm D q) i
+    (negativeHalf_injective hq (by rw [negativeHalf_generator, h, map_zero]))
+
+variable {q}
+
+/-- For `q ≠ 0`, the generator `Eᵢ` is nonzero. -/
+theorem e_ne_zero (hq : q ≠ 0) (i : ι) : e D q i ≠ 0 :=
+  (e_eq_zero_iff D q i).not.2 hq
+
+/-- For `q ≠ 0`, the generator `Fᵢ` is nonzero. -/
+theorem f_ne_zero (hq : q ≠ 0) (i : ι) : f D q i ≠ 0 :=
+  (f_eq_zero_iff D q i).not.2 hq
+
+/-- For `q ≠ 0`, `K_y Eᵢ K_(-y) = c Eᵢ` if and only if `c = q^⟨αᵢ, y⟩`. -/
+theorem k_mul_e_mul_k_neg_eq_smul_iff (hq : q ≠ 0) (y : Y) (i : ι) (c : K) :
+    k D q y * e D q i * k D q (-y) = c • e D q i ↔ c = q ^ D.pairing (D.root i) y := by
+  rw [k_mul_e_mul_k_neg, smul_left_inj (e_ne_zero D hq i), eq_comm]
+
+/-- For `q ≠ 0`, `K_y Fᵢ K_(-y) = c Fᵢ` if and only if `c = q^(-⟨αᵢ, y⟩)`. -/
+theorem k_mul_f_mul_k_neg_eq_smul_iff (hq : q ≠ 0) (y : Y) (i : ι) (c : K) :
+    k D q y * f D q i * k D q (-y) = c • f D q i ↔ c = q ^ (-D.pairing (D.root i) y) := by
+  rw [k_mul_f_mul_k_neg, smul_left_inj (f_ne_zero D hq i), eq_comm]
+
+/-- Suppose that `qᵢ - qᵢ⁻¹` is nonzero, where `qᵢ = q^(dᵢ)`. Then the commutator
+`EᵢFᵢ - FᵢEᵢ = (K_(dᵢhᵢ) - K_(-dᵢhᵢ))/(qᵢ - qᵢ⁻¹)` equals `(K_(hᵢ) - K_(-hᵢ))/(q - q⁻¹)` if and
+only if `dᵢ = 1`. -/
+theorem e_mul_f_sub_f_mul_e_self_eq_iff {i : ι}
+    (hqi : q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹ ≠ 0) :
+    e D q i * f D q i - f D q i * e D q i =
+        (q - q⁻¹)⁻¹ • (k D q (D.coroot i) - k D q (-D.coroot i)) ↔ D.symmetrizer i = 1 := by
+  rw [e_mul_f_sub_f_mul_e_self, simpleK_def, simpleKInv_def]
+  constructor
+  · intro h
+    by_contra hd
+    have hinj : ∀ m n : ℤ, m • D.coroot i = n • D.coroot i → m = n :=
+      fun _ _ h ↦ D.linearIndependent_coroot.smul_left_injective i h
+    have hpos := D.symmetrizer_pos i
+    have hS : D.simpleTorus i = (D.symmetrizer i : ℤ) • D.coroot i := by
+      rw [D.simpleTorus_def, natCast_zsmul]
+    have h₁ : -D.simpleTorus i ≠ D.simpleTorus i := fun h ↦ by
+      have := hinj (-D.symmetrizer i) (D.symmetrizer i) (by rw [neg_smul, ← hS, h])
+      omega
+    have h₂ : D.coroot i ≠ D.simpleTorus i := fun h ↦ by
+      have := hinj 1 (D.symmetrizer i) (by rw [one_smul, ← hS, h])
+      omega
+    have h₃ : -D.coroot i ≠ D.simpleTorus i := fun h ↦ by
+      have := hinj (-1) (D.symmetrizer i) (by rw [neg_one_smul, ← hS, h])
+      omega
+    -- Otherwise `K_(dᵢhᵢ)` is a combination of the toral generators at `-dᵢhᵢ`, `hᵢ` and `-hᵢ`.
+    have hk : k D q (D.simpleTorus i) = k D q (-D.simpleTorus i) +
+        ((q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹) * (q - q⁻¹)⁻¹) •
+          (k D q (D.coroot i) - k D q (-D.coroot i)) := by
+      rw [mul_smul, ← h, smul_inv_smul₀ hqi, add_sub_cancel]
+    refine (linearIndependent_k D q).notMem_span_image
+      (s := {-D.simpleTorus i, D.coroot i, -D.coroot i}) (x := D.simpleTorus i)
+      (by simp [h₁.symm, h₂.symm, h₃.symm]) ?_
+    rw [hk]
+    exact add_mem (Submodule.subset_span ⟨_, by simp, rfl⟩) (Submodule.smul_mem _ _
+      (sub_mem (Submodule.subset_span ⟨_, by simp, rfl⟩) (Submodule.subset_span ⟨_, by simp, rfl⟩)))
+  · intro hd
+    simp [D.simpleTorus_def, hd]
+
+end Generators
+
 /-! ### The opposite triangular decomposition -/
 
 variable (D q)
@@ -300,6 +392,52 @@ theorem oppositeTriangularMap_bijective (hq : q ≠ 0) :
     (TensorProduct.map_bijective
       (AddMonoidAlgebra.mapDomainLinearEquiv K K (Equiv.neg Y)).bijective Function.bijective_id)
 
+/-- The opposite triangular decomposition `f ⊗ K[Y] ⊗ f ≃ₗ[K] U` for `q ≠ 0`. -/
+def oppositeTriangularEquiv (hq : q ≠ 0) : H ⊗[K] (AddMonoidAlgebra K Y ⊗[K] H) ≃ₗ[K] U :=
+  LinearEquiv.ofBijective _ (oppositeTriangularMap_bijective hq)
+
+/-- The forward map of the opposite triangular equivalence is multiplication. -/
+@[simp]
+theorem oppositeTriangularEquiv_apply (hq : q ≠ 0) (v : H ⊗[K] (AddMonoidAlgebra K Y ⊗[K] H)) :
+    oppositeTriangularEquiv hq v = oppositeTriangularMap D q v := by
+  rw [oppositeTriangularEquiv, LinearEquiv.ofBijective_apply]
+
+/-- The inverse opposite triangular equivalence sends an ordered product to its three
+coordinates. -/
+@[simp] theorem oppositeTriangularEquiv_symm_mul (hq : q ≠ 0) (x z : H)
+    (a : AddMonoidAlgebra K Y) :
+    (oppositeTriangularEquiv hq).symm
+        (positiveHalf D q x * (torusAlgHom D q a * negativeHalf D q z)) = x ⊗ₜ (a ⊗ₜ z) := by
+  rw [LinearEquiv.symm_apply_eq, oppositeTriangularEquiv_apply, oppositeTriangularMap_tmul]
+
+/-- Taking the opposite triangular coordinates after multiplication recovers the original
+tensor. -/
+@[simp] theorem oppositeTriangularEquiv_symm_oppositeTriangularMap (hq : q ≠ 0)
+    (v : H ⊗[K] (AddMonoidAlgebra K Y ⊗[K] H)) :
+    (oppositeTriangularEquiv hq).symm (oppositeTriangularMap D q v) = v := by
+  simpa only [oppositeTriangularEquiv_apply] using (oppositeTriangularEquiv hq).symm_apply_apply v
+
+/-- Multiplication of the opposite triangular coordinates recovers the original element. -/
+@[simp] theorem oppositeTriangularMap_oppositeTriangularEquiv_symm (hq : q ≠ 0) (u : U) :
+    oppositeTriangularMap D q ((oppositeTriangularEquiv hq).symm u) = u := by
+  simpa only [oppositeTriangularEquiv_apply] using (oppositeTriangularEquiv hq).apply_symm_apply u
+
+@[simp] theorem oppositeTriangularEquiv_symm_e (hq : q ≠ 0) (i : ι) :
+    (oppositeTriangularEquiv hq).symm (e D q i) = θ i ⊗ₜ (1 ⊗ₜ 1) := by
+  simpa only [map_one, mul_one, positiveHalf_generator] using
+    oppositeTriangularEquiv_symm_mul hq (θ i) 1 1
+
+@[simp] theorem oppositeTriangularEquiv_symm_f (hq : q ≠ 0) (i : ι) :
+    (oppositeTriangularEquiv hq).symm (f D q i) = 1 ⊗ₜ (1 ⊗ₜ θ i) := by
+  simpa only [map_one, one_mul, negativeHalf_generator] using
+    oppositeTriangularEquiv_symm_mul hq 1 (θ i) 1
+
+@[simp] theorem oppositeTriangularEquiv_symm_k (hq : q ≠ 0) (y : Y) :
+    (oppositeTriangularEquiv hq).symm (k D q y) =
+      1 ⊗ₜ (AddMonoidAlgebra.single y 1 ⊗ₜ 1) := by
+  simpa only [map_one, one_mul, mul_one, torusAlgHom_single, one_smul] using
+    oppositeTriangularEquiv_symm_mul hq 1 1 (AddMonoidAlgebra.single y 1)
+
 /-! ### Checks -/
 
 /-- In triangular coordinates, `Eᵢ Fᵢ = Fᵢ Eᵢ + (Kᵢ - Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`: the product of a raising
@@ -314,5 +452,62 @@ theorem triangularEquiv_symm_e_mul_f (hq : q ≠ 0) (i : ι) :
   simp only [triangularEquiv_apply, triangularMap_tmul, negativeHalf_generator,
     positiveHalf_generator, torusAlgHom_single, one_smul, map_one, one_mul, k_zero, mul_one]
   rw [← sub_eq_iff_eq_add', e_mul_f_sub_f_mul_e_self, simpleK_def, simpleKInv_def]
+
+/-- Induction along the triangular decomposition: for `q ≠ 0`, a property of elements of `U`
+that is stable under sums and scalars and holds for every `x⁻ K_w z⁺` holds for all of `U`. -/
+@[elab_as_elim]
+theorem triangular_induction (hq : q ≠ 0) {P : U → Prop} (zero : P 0)
+    (add : ∀ a b, P a → P b → P (a + b)) (smul : ∀ (c : K) a, P a → P (c • a))
+    (mon : ∀ (x : H) (w : Y) (z : H),
+      P (negativeHalf D q x * (k D q w * positiveHalf D q z)))
+    (u : QuantizedEnvelopingAlgebra D q) : P u := by
+  obtain ⟨t, rfl⟩ := (triangularMap_bijective (D := D) hq).2 u
+  induction t using TensorProduct.inductionOn with
+  | add s t hs ht => rw [map_add]; exact add _ _ hs ht
+  | tmul x b =>
+    induction b using TensorProduct.inductionOn with
+    | add s t hs ht => rw [TensorProduct.tmul_add, map_add]; exact add _ _ hs ht
+    | tmul a z =>
+      induction a using AddMonoidAlgebra.induction_linear with
+      | zero => simpa using zero
+      | add a b ha hb =>
+        rw [TensorProduct.add_tmul, TensorProduct.tmul_add, map_add]; exact add _ _ ha hb
+      | single w c => simpa using smul c _ (mon x w z)
+
+/-- Two linear maps out of `U` agree if they agree on the products `x(F) K_w z(E)`. This holds for
+every `q`: at `q = 0` the `Eᵢ` and `Fᵢ` vanish and the `K_w` span `U`. -/
+theorem linearMap_ext_triangular {N : Type*} [AddCommMonoid N] [Module K N]
+    {f g : U →ₗ[K] N} (h : ∀ x w z, f (negativeHalf D q x * (k D q w * positiveHalf D q z)) =
+      g (negativeHalf D q x * (k D q w * positiveHalf D q z))) : f = g := by
+  refine LinearMap.ext fun u => ?_
+  rcases eq_or_ne q 0 with rfl | hq
+  · have htop : (torusAlgHom D (0 : K)).range = ⊤ := by
+      rw [eq_top_iff, ← adjoin_range_generator, Algebra.adjoin_le_iff]
+      rintro _ ⟨a, rfl⟩
+      cases a with
+      | e i => exact ⟨0, by simp⟩
+      | f i => exact ⟨0, by simp⟩
+      | k y => exact ⟨AddMonoidAlgebra.single y 1, by simp⟩
+    obtain ⟨a, rfl⟩ := (AlgHom.range_eq_top _).mp htop u
+    induction a using AddMonoidAlgebra.induction_linear with
+    | zero => simp
+    | add a b ha hb => simp only [map_add, ha, hb]
+    | single w c => simpa using congrArg (c • ·) (h 1 w 1)
+  · induction u using triangular_induction hq with
+    | zero => simp
+    | add a b ha hb => rw [map_add, map_add, ha, hb]
+    | smul c a ha => rw [map_smul, map_smul, ha]
+    | mon x w z => exact h x w z
+
+variable (D q) in
+/-- The multiplication map `f ⊗ f → U`, `x ⊗ z ↦ x(F) z(E)`. -/
+def halvesMul : H ⊗[K] H →ₗ[K] U :=
+  LinearMap.mul' K U ∘ₗ
+    TensorProduct.map (negativeHalf D q).toLinearMap (positiveHalf D q).toLinearMap
+
+@[simp]
+theorem halvesMul_tmul (x z : H) :
+    halvesMul D q (x ⊗ₜ z) = negativeHalf D q x * positiveHalf D q z := by
+  simp [halvesMul]
 
 end TauCeti.QuantizedEnvelopingAlgebra

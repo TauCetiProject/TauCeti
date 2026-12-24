@@ -13,6 +13,8 @@ public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Probability.GeneratingFunction
 
+import TauCeti.Topology.UnitInterval.Half
+
 /-!
 # Elementary theory of the Bernoulli distribution
 
@@ -26,6 +28,12 @@ This file computes the elementary moments and transforms of the real-valued Bern
 * `bernoulliMeasure_eq_smul_add_smul`: the law `Ber(x, y, p)` is affine in its parameter `p`;
 * `bernoulliMeasure_singleton_left_ne_zero` and `bernoulliMeasure_singleton_right_ne_zero`:
   `Ber(x, y, p)` charges `x` when `0 < p` and `y` when `p < 1`;
+* `Bool.bernoulliMeasure_half_singleton`: the fair Boolean Bernoulli law gives each outcome the mass
+  `1 / 2`;
+* `variance_bernoulliMeasure`: on a space with measurable singletons, the variance of any real
+  function `f` under `Ber(x, y, p)` is `p (1 - p) (f x - f y)²`;
+* `lintegral_bernoulliMeasure`: on a space with measurable singletons, the lower integral of any
+  function `f` against `Ber(x, y, p)` is `p f x + (1 - p) f y`;
 * `integral_id_bernoulliMeasure` and `variance_id_bernoulliMeasure` give the mean and variance;
 * `lintegral_coe_bernoulliMeasure` gives the mean of a two-point law on `ℝ≥0` as an extended
   nonnegative integral;
@@ -35,10 +43,10 @@ This file computes the elementary moments and transforms of the real-valued Bern
   Bernoulli variables to their real casts;
 * `measureReal_bernoulliMeasure_sigmoid_singleton`: the Boolean Bernoulli law with success
   probability `sigmoid x` gives `b` the mass `sigmoid (±x)`, with sign `+` when `b` is true;
-* `measureReal_pi_bernoulliMeasure_eval_eq_true`, `measureReal_pi_bernoulliMeasure_singleton`
-  and `iIndepFun_pi_bernoulliMeasure_indicator_eval` give the coordinate marginals, the point
-  masses and the independence of the coordinate indicators under a product of Boolean Bernoulli
-  laws;
+* `measureReal_pi_bernoulliMeasure_eval_eq_true`, `measureReal_pi_bernoulliMeasure_singleton`,
+  `map_pi_bernoulliMeasure` and `iIndepFun_pi_bernoulliMeasure_indicator_eval` give the coordinate
+  marginals, the point masses, coordinatewise pushforwards and the independence of the coordinate
+  indicators under a product of Bernoulli laws;
 * `eq_pi_bernoulliMeasure_of_ae_forall_ne_eq`: a law on `α → Bool` concentrated on an edge of
   the cube is the product of its marginals;
 * `pgf_bernoulliMeasure` computes the probability-generating function on the native carrier;
@@ -117,6 +125,12 @@ theorem bernoulliMeasure_singleton_right_ne_zero {α : Type*} [MeasurableSpace �
       (by simpa [eq_comm] using h) rfl]
     simpa [← NNReal.coe_eq_zero, sub_eq_zero] using hp.ne'
 
+/-- The fair Boolean Bernoulli law gives each outcome the mass `1 / 2`. -/
+@[simp]
+theorem _root_.Bool.bernoulliMeasure_half_singleton (b : Bool) :
+    bernoulliMeasure true false unitInterval.half {b} = 2⁻¹ := by
+  cases b <;> simp
+
 /-- The probability-generating function of a Bernoulli distribution. -/
 @[simp]
 theorem pgf_bernoulliMeasure (p : unitInterval) (t : ℝ) :
@@ -166,6 +180,16 @@ theorem measureReal_pi_bernoulliMeasure_singleton {α : Type*} [Fintype α]
   refine Finset.prod_congr rfl fun a _ ↦ ?_
   rw [← measureReal_def]
   cases x a <;> simp
+
+/-- Pushing a product of Bernoulli laws forward coordinatewise by measurable maps `f i`
+gives the product of the mapped Bernoulli laws. -/
+theorem map_pi_bernoulliMeasure {ι : Type*} {α β : ι → Type*} [Fintype ι]
+    [∀ i, MeasurableSpace (α i)] [∀ i, MeasurableSpace (β i)]
+    (a b : ∀ i, α i) (q : ι → unitInterval) {f : ∀ i, α i → β i} (hf : ∀ i, Measurable (f i)) :
+    (Measure.pi fun i ↦ Ber(a i, b i, q i)).map (fun x i ↦ f i (x i)) =
+      Measure.pi fun i ↦ Ber(f i (a i), f i (b i), q i) :=
+  (measurePreserving_pi _ _ (f := f) fun i ↦
+    ⟨hf i, map_bernoulliMeasure' (a i) (b i) (hf i) (q i)⟩).map_eq
 
 /-- A probability measure on `α → Bool` concentrated on an edge of the cube, the set of `x` that
 agree with `y` at every coordinate other than `b`, is the product of its one-dimensional
@@ -248,22 +272,38 @@ theorem integral_id_bernoulliMeasure (p : I) :
   rw [integral_bernoulliMeasure]
   simp
 
+/-- On a space with measurable singletons, the lower integral of any function `f` against the
+two-point law `Ber(x, y, p)` is `p f x + (1 - p) f y`. -/
+theorem lintegral_bernoulliMeasure {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
+    (x y : α) (p : I) (f : α → ENNReal) :
+    ∫⁻ z, f z ∂Ber(x, y, p) =
+      unitInterval.toNNReal p • f x + unitInterval.toNNReal (σ p) • f y := by
+  simp only [bernoulliMeasure_def, lintegral_add_measure, lintegral_smul_measure, lintegral_dirac]
+
 /-- The mean of the two-point law `Ber(x, y, p)` on `ℝ≥0`, as an extended nonnegative integral, is
 `p x + (1 - p) y`. -/
 theorem lintegral_coe_bernoulliMeasure (x y : NNReal) (p : I) :
     ∫⁻ t, (t : ENNReal) ∂Ber(x, y, p) = ENNReal.ofReal (p * x + (1 - p) * y) := by
-  simp_rw [← ENNReal.ofReal_coe_nnreal]
-  rw [← ofReal_integral_eq_lintegral_ofReal (integrable_bernoulliMeasure _ _ _ _)
-    (Filter.Eventually.of_forall fun t ↦ t.coe_nonneg), integral_bernoulliMeasure]
+  rw [lintegral_bernoulliMeasure, ENNReal.smul_def, ENNReal.smul_def, smul_eq_mul, smul_eq_mul]
+  norm_cast
+  rw [← ENNReal.ofReal_coe_nnreal]
   simp
+
+/-- On a space with measurable singletons, the variance of any real function `f` under the
+two-point law `Ber(x, y, p)` is `p (1 - p) (f x - f y)²`. -/
+theorem variance_bernoulliMeasure {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
+    (x y : α) (p : I) (f : α → ℝ) :
+    Var[f; Ber(x, y, p)] = p * (1 - p) * (f x - f y) ^ 2 := by
+  rw [variance_eq_integral (integrable_bernoulliMeasure x y p f).aemeasurable,
+    integral_bernoulliMeasure, integral_bernoulliMeasure]
+  simp only [smul_eq_mul]
+  ring
 
 /-- The variance of the real-valued Bernoulli law with success probability `p` is `p(1-p)`. -/
 @[simp]
 theorem variance_id_bernoulliMeasure (p : I) :
     Var[id; Ber((1 : ℝ), 0, p)] = (p : ℝ) * (1 - p) := by
-  rw [variance_eq_integral (by fun_prop), integral_bernoulliMeasure]
-  simp [integral_id_bernoulliMeasure]
-  ring_nf
+  simp [variance_bernoulliMeasure]
 
 /-- A real-valued Bernoulli random variable with success probability `p` has mean `p`. -/
 -- This cannot be a simp lemma because `p` does not occur on the left-hand side.
