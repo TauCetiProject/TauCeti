@@ -171,6 +171,14 @@ theorem constPoint_apply (g : WithConv (H →ₐ[R] A)) :
   rw [constPoint, AlgHom.mapValue_apply]
 
 variable (A) in
+/-- The constant point attached to `g` takes the constant value `g h` at each function `h`. -/
+@[simp]
+theorem constPoint_ofConv_apply (g : WithConv (H →ₐ[R] A)) (h : H) :
+    (constPoint A g).ofConv h = LaurentPolynomial.C (g.ofConv h) := by
+  rw [constPoint_apply, ofConv_toConv, AlgHom.comp_apply, IsScalarTower.toAlgHom_apply,
+    LaurentPolynomial.C_eq_algebraMap]
+
+variable (A) in
 /-- On a rational point, the constant-point inclusion agrees with pullback along the structure
 map `R → A[T;T⁻¹]`. -/
 theorem constPoint_mapValue_ofId (g : WithConv (H →ₐ[R] R)) :

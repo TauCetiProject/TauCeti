@@ -95,6 +95,8 @@ An entrywise ring isomorphism `σ : R₁ ≃+* R₂` intertwines `M.mulVecLin` w
   subset using a scaled left inverse with entries in that subset.
 * `Matrix.mulVec_apply_eq_mul_of_forall_ne_eq_zero`: if row `i` of `A` vanishes off the diagonal,
   then `(A *ᵥ v) i = A i i * v i`.
+* `Matrix.mulVec_apply_eq_mul_of_eq_zero_of_lt`: if row `j` of `M` vanishes before `b` and `v`
+  vanishes after `b`, then `(M *ᵥ v) j = M j b * v b`.
 * `Matrix.image_diagonal_mulVec_univ_pi`: a diagonal matrix scales each factor of a product set
   by the corresponding diagonal entry.
 * `Matrix.submatrix_mulVec_apply`: reindexing the rows of `A` by `e` reindexes the entries of
@@ -157,6 +159,11 @@ An entrywise ring isomorphism `σ : R₁ ≃+* R₂` intertwines `M.mulVecLin` w
 Apache 2.0, Copyright 2026 Anthropic, PBC), file `src/Lib/PadicHodge/Kisin/PeriodMatrixFrame.lean`
 (`New.Lift.Chart.map_mulVec_comp_eq_zero_of_eq_mul_smul`), generalized to arbitrary semirings and
 rectangular matrices.
+
+`Matrix.mulVec_apply_eq_mul_of_eq_zero_of_lt` is
+`New.mulVec_apply_eq_mul_of_eq_zero_of_lt` in `src/New/Spanning/Unfolding/SquareExpansion.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), which descends from https://github.com/lsernau/grh-lean.
 -/
 
 public section
@@ -225,6 +232,17 @@ theorem mulVec_apply_eq_mul_of_forall_ne_eq_zero {A : Matrix n n R} {i : n}
     (h : ∀ j ≠ i, A i j = 0) (v : n → R) : (A *ᵥ v) i = A i i * v i := by
   simp only [mulVec, dotProduct]
   exact Fintype.sum_eq_single i fun j hj ↦ by rw [h j hj, zero_mul]
+
+/-- If row `j` of `M` vanishes before `b` and `v` vanishes after `b`, then only `M j b * v b`
+contributes to coordinate `j` of `M *ᵥ v`. -/
+theorem mulVec_apply_eq_mul_of_eq_zero_of_lt [LinearOrder n] {M : Matrix m n R} {v : n → R}
+    {j : m} {b : n} (hM : ∀ a < b, M j a = 0) (hv : ∀ a, b < a → v a = 0) :
+    (M *ᵥ v) j = M j b * v b := by
+  simp only [mulVec, dotProduct]
+  refine Fintype.sum_eq_single b fun a ha ↦ ?_
+  obtain h | h := ha.lt_or_gt
+  · rw [hM a h, zero_mul]
+  · rw [hv a h, mul_zero]
 
 /-- Multiplying an `e₂`-invariant vector by an `(e₁, e₂)`-invariant matrix yields an `e₁`-invariant
 vector. -/
