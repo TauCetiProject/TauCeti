@@ -28,7 +28,7 @@ says that these parameter sets determine their graphs up to isomorphism.
 
 * `SimpleGraph.IsSRGWith.nonempty_iso_cycleGraph_five`: a strongly regular graph with parameters
   `(5, 2, 0, 1)` is isomorphic to the pentagon.
-* `SimpleGraph.nonempty_iso_compl_cycleGraph_five`: the pentagon is isomorphic to its complement.
+* `TauCeti.nonempty_iso_compl_cycleGraph_five`: the pentagon is isomorphic to its complement.
 * `SimpleGraph.IsSRGWith.nonempty_iso_petersenGraph`: a strongly regular graph with parameters
   `(10, 3, 0, 1)` is isomorphic to the Petersen graph.
 
@@ -138,7 +138,7 @@ theorem IsSRGWith.nonempty_iso_cycleGraph_five (h : G.IsSRGWith 5 2 0 1) :
     (by decide) (by decide)).map Iso.symm
 
 /-- The pentagon is isomorphic to its complement. -/
-theorem nonempty_iso_compl_cycleGraph_five :
+theorem _root_.TauCeti.nonempty_iso_compl_cycleGraph_five :
     Nonempty (cycleGraph 5 ≃g (cycleGraph 5)ᶜ) :=
   -- The complement parameters reduce to the same four numerals, 5, 2, 0 and 1.
   cycleGraph_five_isSRGWith.compl.nonempty_iso_cycleGraph_five.map Iso.symm
