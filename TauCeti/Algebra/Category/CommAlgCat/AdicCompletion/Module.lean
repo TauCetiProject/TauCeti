@@ -6,13 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
-public import TauCeti.Algebra.Category.CommAlgCat.AdicCompletion
+public import TauCeti.Algebra.Category.CommAlgCat.AdicCompletion.Basic
 public import TauCeti.Algebra.Category.ModuleCat.AdicCompletion
-import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+import TauCeti.Algebra.Category.CommAlgCat.BaseChange.Module
 import TauCeti.RingTheory.AdicCompletion.Extended
 
 /-!
-# Completed base change of algebras on underlying modules
+# Adic completion and completed base change of algebras on underlying modules
+
+Let `I` be an ideal of a commutative ring `R`. The underlying `R`-module of the completion of an
+`R`-algebra `A` along `I.map (algebraMap R A)` is the module-level `I`-adic completion of the
+underlying `R`-module of `A`, naturally in `A` (`CommAlgCat.adicCompletionModuleIso`). No
+finiteness of `I` is needed.
 
 Let `R → S` be a map of commutative rings and `I` a finitely generated ideal of `R`. For an
 `R`-algebra `A`, the completed base change `(S ⊗[R] A)^` of `A` is an `S`-algebra. Its underlying
@@ -23,6 +28,10 @@ additive functors of modules.
 
 ## Main definitions
 
+* `CommAlgCat.adicCompletionModuleIso`: the natural isomorphism between `ModuleCat.adicCompletion I`
+  of the underlying `R`-module and the underlying `R`-module of `CommAlgCat.adicCompletion R I`. It
+  sends the class of `a` to the class of `a` (`CommAlgCat.adicCompletionModuleIso_hom_app_of`,
+  `CommAlgCat.adicCompletionModuleIso_inv_app_of`).
 * `CommAlgCat.completedExtendScalarsModuleIso`: the natural isomorphism between
   `ModuleCat.adicCompletion (I.map (algebraMap R S))` of `ModuleCat.extendScalars (algebraMap R S)`
   of the underlying `R`-module, and the underlying `S`-module of
@@ -40,11 +49,51 @@ universe u v w
 
 namespace CommAlgCat
 
+section AdicCompletion
+
+variable (R : Type u) [CommRing R] (I : Ideal R)
+
+/-- The underlying `R`-module of the completion of an `R`-algebra `A` along
+`I.map (algebraMap R A)` is the module-level `I`-adic completion of the underlying `R`-module of
+`A`, naturally in `A`. -/
+noncomputable def adicCompletionModuleIso :
+    forget₂ (CommAlgCat.{w} R) (AlgCat.{w} R) ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R) ⋙
+        ModuleCat.adicCompletion I ≅
+      adicCompletion.{u, w} R I ⋙ forget₂ (CommAlgCat.{w} R) (AlgCat.{w} R) ⋙
+        forget₂ (AlgCat.{w} R) (ModuleCat.{w} R) :=
+  NatIso.ofComponents (fun A ↦ (AdicCompletion.mapAlgebraMapLinearEquiv I A A).toModuleIso)
+    fun f ↦ ModuleCat.hom_ext <| LinearMap.ext fun x ↦
+      AdicCompletion.mapAlgebraMapLinearEquiv_map_algHom I f.hom (x := x)
+
+/-- `adicCompletionModuleIso` sends the class of `a` to the class of `a`. -/
+@[simp]
+theorem adicCompletionModuleIso_hom_app_of (A : CommAlgCat.{w} R) (a : A) :
+    dsimp% only [Functor.comp_obj, forget₂_algCat_obj, AlgCat.forget₂_module_obj]
+      (((adicCompletionModuleIso.{u, w} R I).hom.app A).hom (AdicCompletion.of I A a) =
+        AdicCompletion.of (I.map (algebraMap R A)) A a) := by
+  simp only [adicCompletionModuleIso, NatIso.ofComponents_hom_app]
+  exact AdicCompletion.mapAlgebraMapLinearEquiv_of I A A a
+
+/-- The inverse of `adicCompletionModuleIso` sends the class of `a` to the class of `a`. -/
+@[simp]
+theorem adicCompletionModuleIso_inv_app_of (A : CommAlgCat.{w} R) (a : A) :
+    dsimp% only [Functor.comp_obj, forget₂_algCat_obj, AlgCat.forget₂_module_obj]
+      (((adicCompletionModuleIso.{u, w} R I).inv.app A).hom
+          (AdicCompletion.of (I.map (algebraMap R A)) A a) =
+        AdicCompletion.of I A a) := by
+  simp only [adicCompletionModuleIso, NatIso.ofComponents_inv_app]
+  exact AdicCompletion.mapAlgebraMapLinearEquiv_symm_of I A A a
+
+end AdicCompletion
+
+section CompletedBaseChange
+
 variable (R : Type u) (S : Type v) [CommRing R] [CommRing S] [Algebra R S] (I : Ideal R) (hI : I.FG)
 
 /-- The underlying `S`-module of the completed base change `(S ⊗[R] A)^` of an `R`-algebra `A` is
 the module-level `I.map (algebraMap R S)`-adic completion of the base change of the underlying
-`R`-module of `A`, naturally in `A`. -/
+`R`-module of `A`, naturally in `A`: `extendScalarsModuleIso` followed by
+`adicCompletionModuleIso`. The hypothesis `hI` is only there to state `completedExtendScalars`. -/
 noncomputable def completedExtendScalarsModuleIso :
     forget₂ (CommAlgCat.{max v w} R) (AlgCat.{max v w} R) ⋙
         forget₂ (AlgCat.{max v w} R) (ModuleCat.{max v w} R) ⋙
@@ -53,33 +102,10 @@ noncomputable def completedExtendScalarsModuleIso :
       completedExtendScalars.{u, v, w} R S I hI ⋙ ObjectProperty.ι _ ⋙
         forget₂ (CommAlgCat.{max v w} S) (AlgCat.{max v w} S) ⋙
         forget₂ (AlgCat.{max v w} S) (ModuleCat.{max v w} S) :=
-  NatIso.ofComponents
-    (fun A ↦ (ModuleCat.adicCompletion _).mapIso (ModuleCat.extendScalarsAlgebraMapIso _) ≪≫
-      (AdicCompletion.mapAlgebraMapLinearEquiv _ ((extendScalars R S).obj A)
-        ((extendScalars R S).obj A)).toModuleIso)
-    fun {A B} f ↦ by
-      -- Move the base change of `f` across `extendScalarsAlgebraMapIso` inside the completion,
-      -- then compare the module and algebra completions of `S ⊗ f`.
-      have hφ := congrArg ModuleCat.Hom.hom
-        (ModuleCat.extendScalarsAlgebraMapIso_hom_naturality (S := S)
-          ((forget₂ (AlgCat.{max v w} R) (ModuleCat.{max v w} R)).map
-            ((forget₂ (CommAlgCat.{max v w} R) (AlgCat.{max v w} R)).map f)))
-      refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
-      simp only [Iso.trans_hom, Functor.mapIso_hom, Functor.comp_map, ModuleCat.hom_comp,
-        LinearMap.comp_apply, ModuleCat.hom_ofHom, LinearMap.restrictScalars_apply,
-        LinearEquiv.toModuleIso_hom]
-      simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom] at hφ
-      rw [AdicCompletion.map_comp_apply, hφ, ← AdicCompletion.map_comp_apply]
-      -- `LinearMap.baseChange S` of the underlying linear map of `f` is by definition
-      -- `AlgebraTensorModule.map LinearMap.id f.hom.toLinearMap`, the linear map of `S ⊗ f`.
-      have hb : LinearMap.baseChange S ((forget₂ (AlgCat.{max v w} R) (ModuleCat.{max v w} R)).map
-          ((forget₂ (CommAlgCat.{max v w} R) (AlgCat.{max v w} R)).map f)).hom =
-          (Algebra.TensorProduct.map (AlgHom.id S S) f.hom).toLinearMap :=
-        (Algebra.TensorProduct.toLinearMap_map (AlgHom.id S S) f.hom).symm
-      rw [hb]
-      -- The remaining right side is `mapₐ` of the same algebra map, up to unfolding the functors.
-      exact (AdicCompletion.mapAlgebraMapLinearEquiv_map_algHom _
-        (Algebra.TensorProduct.map (AlgHom.id S S) f.hom) (x := _)).trans rfl
+  Functor.isoWhiskerRight (extendScalarsModuleIso.{u, v, max v w} R S)
+      (ModuleCat.adicCompletion (I.map (algebraMap R S))) ≪≫
+    Functor.isoWhiskerLeft (extendScalars.{u, v, max v w} R S)
+      (adicCompletionModuleIso.{v, max v w} S (I.map (algebraMap R S)))
 
 /-- `completedExtendScalarsModuleIso` sends the class of `s ⊗ a` to the class of `s ⊗ a`. -/
 @[simp]
@@ -90,18 +116,18 @@ theorem completedExtendScalarsModuleIso_hom_app_of (A : CommAlgCat.{max v w} R) 
           (AdicCompletion.of _ _ (s ⊗ₜ[R, algebraMap R S] a)) =
         AdicCompletion.of ((I.map (algebraMap R S)).map (algebraMap S (S ⊗[R] A))) (S ⊗[R] A)
           (s ⊗ₜ[R] a)) := by
-  simp only [completedExtendScalarsModuleIso, NatIso.ofComponents_hom_app, Iso.trans_hom,
-    Functor.mapIso_hom, ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
-    ModuleCat.hom_ofHom, LinearMap.restrictScalars_apply]
+  simp only [completedExtendScalarsModuleIso, Iso.trans_hom, NatTrans.comp_app,
+    Functor.isoWhiskerRight_hom, Functor.isoWhiskerLeft_hom, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app, ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
+    LinearMap.restrictScalars_apply]
   -- `rw` and `simp` cannot use `AdicCompletion.map_of` here: the two module structures on the
   -- base change (through `ModuleCat.extendScalars` and through the algebra) agree only up to
   -- unfolding, so the chain is assembled as a term.
-  exact (congrArg (AdicCompletion.mapAlgebraMapLinearEquiv _ _ _)
+  exact (congrArg ((adicCompletionModuleIso S (I.map (algebraMap R S))).hom.app
+      ((extendScalars R S).obj A)).hom
     ((AdicCompletion.map_of _ _ _).trans
-      (congrArg _ (ModuleCat.extendScalarsAlgebraMapIso_hom_tmul
-        ((forget₂ (AlgCat.{max v w} R) (ModuleCat.{max v w} R)).obj
-          ((forget₂ (CommAlgCat.{max v w} R) (AlgCat.{max v w} R)).obj A)) s a)))).trans
-    (AdicCompletion.mapAlgebraMapLinearEquiv_of _ _ _ _)
+      (congrArg _ (extendScalarsModuleIso_hom_app_tmul R S A s a)))).trans
+    (adicCompletionModuleIso_hom_app_of S _ ((extendScalars R S).obj A) (s ⊗ₜ[R] a))
 
 /-- The inverse of `completedExtendScalarsModuleIso` sends the class of `s ⊗ a` to the class of
 `s ⊗ a`. -/
@@ -120,5 +146,7 @@ theorem completedExtendScalarsModuleIso_inv_app_of (A : CommAlgCat.{max v w} R) 
   rw [← completedExtendScalarsModuleIso_hom_app_of R S I hI, ← ModuleCat.comp_apply,
     Iso.hom_inv_id_app]
   rfl
+
+end CompletedBaseChange
 
 end CommAlgCat
