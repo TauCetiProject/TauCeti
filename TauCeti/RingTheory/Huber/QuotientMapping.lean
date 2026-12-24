@@ -83,22 +83,18 @@ theorem isQuotientMapping_iff_isOpenQuotientMap_and_isIntegral (f : Hom S T) :
 
 /-- The identity of a Huber pair is a quotient mapping. -/
 @[simp]
-theorem isQuotientMapping_id (S : Pair A) : IsQuotientMapping (id S) := by
-  apply (isQuotientMapping_iff_isOpenQuotientMap_and_isIntegral _).mpr
-  refine ⟨?_, fun a ha ↦ ?_⟩
-  · simpa only [toRingHom_id, RingHom.coe_id] using (IsOpenQuotientMap.id (X := A))
-  · rw [toRingHom_id, Subring.map_id]
-    exact isIntegral_algebraMap (R := S.plus) (x := ⟨a, ha⟩)
+theorem isQuotientMapping_id (S : Pair A) : IsQuotientMapping (id S) :=
+  ⟨by simpa only [toRingHom_id, RingHom.coe_id] using (IsOpenQuotientMap.id (X := A)),
+    (isStronglyZariskiClosed_id S).plus_eq⟩
 
 /-- The canonical map to a quotient Huber pair is a quotient mapping, even when the ideal
 is not closed. -/
 @[simp]
 theorem isQuotientMapping_quotientHom (S : Pair A) (J : Ideal A) :
     IsQuotientMapping (Pair.quotientHom S J) := by
-  refine ⟨?_, ?_⟩
-  · rw [toRingHom_quotientHom]
-    exact QuotientRing.isOpenQuotientMap_mk J
-  · rw [toRingHom_quotientHom, Pair.quotient_plus]
+  refine ⟨?_, (isStronglyZariskiClosed_quotientHom S J).plus_eq⟩
+  rw [toRingHom_quotientHom]
+  exact QuotientRing.isOpenQuotientMap_mk J
 
 /-- Quotient mappings of Huber pairs compose. In particular, successive quotient presentations
 have the same integral closure condition as their composite presentation. -/
