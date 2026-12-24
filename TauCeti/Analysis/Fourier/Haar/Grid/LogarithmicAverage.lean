@@ -10,19 +10,20 @@ public import TauCeti.Analysis.Fourier.Haar.HilbertBound
 import TauCeti.Analysis.SpecificLimits.ZPow
 
 /-!
-# Logarithmic random-grid representation of the Petermichl average
+# Logarithmic random-grid representations of Haar convolution averages
 
-Averaging consecutive Petermichl shift generations over the random dyadic grid and then
-integrating the base dilation with weight `dr/r` on `[1, 2]` gives exactly the continuous
-Petermichl convolution average between the corresponding dyadic endpoints. The identity
+For a bounded measurable generator supported in `[0, 1)`, averaging consecutive shift
+generations over the random dyadic grid and then integrating the base dilation with weight
+`dr/r` on `[1, 2]` gives exactly the continuous convolution average of its Haar correlation
+between the corresponding dyadic endpoints. The identity
 holds at every spatial point of a locally integrable Banach-valued input. In particular,
 normalizing the dilation integral to a probability introduces the factor `1 / log 2`.
 
-The spatial annular Hilbert integral is `-8/π` times this average, up to the explicit
-convolution cutoff error. These finite-window identities allow convergence of averaged
-random shifts to be passed to continuous scales without an interchange of infinite sums.
-The error tends to zero almost everywhere and in `Lᵖ` as the integer cutoffs tend
-independently to minus and plus infinity.
+For the Petermichl generator, the spatial annular Hilbert integral is `-8/π` times this integral,
+up to the explicit convolution cutoff error. These finite-window identities allow convergence of
+averaged random shifts to be passed to continuous scales without an interchange of infinite sums.
+For `f ∈ Lᵖ`, the error tends to zero almost everywhere when `1 ≤ p < ∞` and in
+`Lᵖ` norm when `1 < p < ∞`, as the integer cutoffs tend independently to minus and plus infinity.
 
 ## References
 
@@ -40,17 +41,18 @@ namespace TauCeti
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
   {f : ℝ → X}
 
-private theorem inv_smul_integral_sum_randomHaarShiftGeneration_petermichl
-    (hf : LocallyIntegrable f) (m n : ℤ) {r : ℝ} (hr : 0 < r) (x : ℝ) :
+private theorem inv_smul_integral_sum_randomHaarShiftGeneration
+    {k : ℝ → ℝ} {M : ℝ} (hk : Measurable k) (hM : ∀ t, ‖k t‖ ≤ M)
+    (hks : Function.support k ⊆ Ico 0 1) (hf : LocallyIntegrable f)
+    (m n : ℤ) {r : ℝ} (hr : 0 < r) (x : ℝ) :
     r⁻¹ • (∫ ω, ∑ j ∈ Finset.Ico m n,
-      randomHaarShiftGeneration petermichlGenerator f r j ω x ∂randomDyadicGridLaw) =
+      randomHaarShiftGeneration k f r j ω x ∂randomDyadicGridLaw) =
     ∑ j ∈ Finset.Ico m n, (2 : ℝ) ^ j • (((2 : ℝ) ^ j * r)⁻¹ •
       ((fun y ↦ ((2 : ℝ) ^ j * r)⁻¹ *
-        petermichlCorrelation (((2 : ℝ) ^ j * r)⁻¹ * y)) ⋆[lsmul ℝ ℝ] f) x) := by
+        shiftCorrelation k (((2 : ℝ) ^ j * r)⁻¹ * y)) ⋆[lsmul ℝ ℝ] f) x) := by
   have hgrid := integral_sum_randomHaarShiftGeneration hr
-    measurable_petermichlGenerator norm_petermichlGenerator_le
-    support_petermichlGenerator_subset hf (Finset.Ico m n) (fun _ ↦ (1 : ℝ)) x
-  simp only [one_smul, ← petermichlCorrelation_def] at hgrid
+    hk hM hks hf (Finset.Ico m n) (fun _ ↦ (1 : ℝ)) x
+  simp only [one_smul] at hgrid
   rw [hgrid, Finset.smul_sum]
   apply Finset.sum_congr rfl
   intro j _
@@ -61,50 +63,56 @@ private theorem inv_smul_integral_sum_randomHaarShiftGeneration_petermichl
   ext y
   rw [div_eq_mul_inv, mul_comm y]
 
-/-- The finite grid average is integrable against the logarithmic dilation weight.
-Only local integrability of the spatial input is required. -/
-theorem intervalIntegrable_inv_smul_integral_sum_randomHaarShiftGeneration_petermichl
-    (hf : LocallyIntegrable f) (m n : ℤ) (x : ℝ) :
+/-- For a bounded measurable generator supported in `[0, 1)`, the finite grid average is
+integrable against the logarithmic dilation weight for locally integrable inputs. -/
+theorem intervalIntegrable_inv_smul_integral_sum_randomHaarShiftGeneration
+    {k : ℝ → ℝ} {M : ℝ} (hk : Measurable k) (hM : ∀ t, ‖k t‖ ≤ M)
+    (hks : Function.support k ⊆ Ico 0 1) (hf : LocallyIntegrable f) (m n : ℤ) (x : ℝ) :
     IntervalIntegrable (fun r : ℝ ↦ r⁻¹ •
       ∫ ω, ∑ j ∈ Finset.Ico m n,
-        randomHaarShiftGeneration petermichlGenerator f r j ω x ∂randomDyadicGridLaw)
+        randomHaarShiftGeneration k f r j ω x ∂randomDyadicGridLaw)
       volume 1 2 := by
   let g : ℝ → X := fun t ↦ t⁻¹ •
-    ((fun y ↦ t⁻¹ * petermichlCorrelation (t⁻¹ * y)) ⋆[lsmul ℝ ℝ] f) x
+    ((fun y ↦ t⁻¹ * shiftCorrelation k (t⁻¹ * y)) ⋆[lsmul ℝ ℝ] f) x
   have hi (j : ℤ) : IntervalIntegrable (fun r ↦ (2 : ℝ) ^ j • g ((2 : ℝ) ^ j * r))
       volume 1 2 :=
     TauCeti.intervalIntegral.intervalIntegrable_zpow_smul_comp_mul (by norm_num)
-      (intervalIntegrable_inv_smul_convolution_petermichlCorrelation
-        (by positivity) (by positivity) hf x)
+      (intervalIntegrable_inv_smul_convolution
+        (measurable_shiftCorrelation hk) (norm_shiftCorrelation_le hM)
+        (support_shiftCorrelation_subset hks) (by positivity) (by positivity) hf x)
   apply (IntervalIntegrable.sum (Finset.Ico m n) (fun j _ ↦ hi j)).congr_uIoo
   intro r hr
   have hrpos : 0 < r := (by norm_num : (0 : ℝ) < min 1 2).trans hr.1
   dsimp only
   simp only [Finset.sum_apply]
-  exact (inv_smul_integral_sum_randomHaarShiftGeneration_petermichl
-    hf m n hrpos x).symm
+  exact (inv_smul_integral_sum_randomHaarShiftGeneration
+    hk hM hks hf m n hrpos x).symm
 
-/-- Logarithmic integration of the grid average of consecutive Petermichl generations
-unfolds to a continuous scale integral. Integer endpoints may be negative. -/
-theorem integral_inv_smul_integral_sum_randomHaarShiftGeneration_petermichl
-    (hf : LocallyIntegrable f) {m n : ℤ} (hmn : m ≤ n) (x : ℝ) :
+/-- Logarithmic integration of the grid average of consecutive generations of a bounded
+measurable generator supported in `[0, 1)` unfolds to a continuous scale integral.
+Integer endpoints may be negative. -/
+theorem integral_inv_smul_integral_sum_randomHaarShiftGeneration
+    {k : ℝ → ℝ} {M : ℝ} (hk : Measurable k) (hM : ∀ t, ‖k t‖ ≤ M)
+    (hks : Function.support k ⊆ Ico 0 1) (hf : LocallyIntegrable f)
+    {m n : ℤ} (hmn : m ≤ n) (x : ℝ) :
     (∫ r in (1 : ℝ)..2, r⁻¹ •
       ∫ ω, ∑ j ∈ Finset.Ico m n,
-        randomHaarShiftGeneration petermichlGenerator f r j ω x ∂randomDyadicGridLaw) =
+        randomHaarShiftGeneration k f r j ω x ∂randomDyadicGridLaw) =
     ∫ t in (2 : ℝ) ^ m..(2 : ℝ) ^ n, t⁻¹ •
-      ((fun y ↦ t⁻¹ * petermichlCorrelation (t⁻¹ * y)) ⋆[lsmul ℝ ℝ] f) x := by
+      ((fun y ↦ t⁻¹ * shiftCorrelation k (t⁻¹ * y)) ⋆[lsmul ℝ ℝ] f) x := by
   let g : ℝ → X := fun t ↦ t⁻¹ •
-    ((fun y ↦ t⁻¹ * petermichlCorrelation (t⁻¹ * y)) ⋆[lsmul ℝ ℝ] f) x
+    ((fun y ↦ t⁻¹ * shiftCorrelation k (t⁻¹ * y)) ⋆[lsmul ℝ ℝ] f) x
   have hi (j : ℤ) : IntervalIntegrable g volume ((2 : ℝ) ^ j) ((2 : ℝ) ^ (j + 1)) :=
-    intervalIntegrable_inv_smul_convolution_petermichlCorrelation
-      (by positivity) (by positivity) hf x
+    intervalIntegrable_inv_smul_convolution
+      (measurable_shiftCorrelation hk) (norm_shiftCorrelation_le hM)
+      (support_shiftCorrelation_subset hks) (by positivity) (by positivity) hf x
   rw [← TauCeti.intervalIntegral.integral_sum_zpow_smul_comp_mul
     (by norm_num : (0 : ℝ) < 2) g hmn (fun j _ ↦ hi j)]
   apply intervalIntegral.integral_congr_Ioo_of_le (by norm_num)
   intro r hr
   dsimp only
-  exact inv_smul_integral_sum_randomHaarShiftGeneration_petermichl
-    hf m n (zero_lt_one.trans hr.1) x
+  exact inv_smul_integral_sum_randomHaarShiftGeneration
+    hk hM hks hf m n (zero_lt_one.trans hr.1) x
 
 /-- The exact finite-window random-grid representation of the annular Hilbert integral,
 with its convolution cutoff error and its sign and normalization. -/
@@ -119,13 +127,15 @@ theorem integral_inv_smul_integral_sum_randomHaarShiftGeneration_add_hilbert
         petermichlCorrelation (y / t) / t ^ 2) +
       if (2 : ℝ) ^ m ≤ |y| ∧ |y| < (2 : ℝ) ^ n then 1 / (8 * y) else 0)
         ⋆[lsmul ℝ ℝ] f) x := by
-  rw [integral_inv_smul_integral_sum_randomHaarShiftGeneration_petermichl hf hmn]
+  rw [integral_inv_smul_integral_sum_randomHaarShiftGeneration
+    measurable_petermichlGenerator norm_petermichlGenerator_le
+    support_petermichlGenerator_subset hf hmn, ← petermichlCorrelation_def]
   exact integral_inv_smul_convolution_petermichlCorrelation_add_hilbert
     (by positivity) (zpow_le_zpow_right₀ (by norm_num) hmn) hf x
 
-/-- Averaged Petermichl shifts and `-π/8` times the annular Hilbert integrals have the
-same almost-everywhere asymptotics. Both integer cutoffs vary independently; no UMD
-assumption is needed for the error to vanish. -/
+/-- The `dr/r` integral over `[1, 2]` of the grid-averaged Petermichl shifts and `-π/8`
+times the annular Hilbert integral have the same almost-everywhere asymptotics for `f ∈ Lᵖ`,
+`1 ≤ p < ∞`. Both integer cutoffs vary independently; no UMD assumption is needed. -/
 theorem ae_tendsto_integral_inv_smul_integral_sum_randomHaarShiftGeneration_add_hilbert
     {p : ℝ≥0∞} (hp : 1 ≤ p) (hp_top : p ≠ ∞) (hf : MemLp f p volume) :
     ∀ᵐ x, Tendsto (fun mn : ℤ × ℤ ↦
@@ -145,8 +155,9 @@ theorem ae_tendsto_integral_inv_smul_integral_sum_randomHaarShiftGeneration_add_
   exact (integral_inv_smul_integral_sum_randomHaarShiftGeneration_add_hilbert
     (hf.locallyIntegrable hp) (hmn.1.trans hmn.2) x).symm
 
-/-- The error between averaged Petermichl shifts and `-π/8` times the annular Hilbert
-integrals vanishes in Bochner `Lᵖ`, with independently varying integer cutoffs. -/
+/-- The error between the `dr/r` integral over `[1, 2]` of the grid-averaged Petermichl shifts
+and `-π/8` times the annular Hilbert integral vanishes in Bochner `Lᵖ` for `f ∈ Lᵖ`,
+`1 < p < ∞`, with independently varying integer cutoffs. -/
 theorem tendsto_eLpNorm_integral_inv_smul_integral_sum_randomHaarShiftGeneration_add_hilbert
     {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) (hf : MemLp f p volume) :
     Tendsto (fun mn : ℤ × ℤ ↦ eLpNorm (fun x ↦
