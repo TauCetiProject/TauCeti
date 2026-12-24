@@ -117,10 +117,10 @@ theorem norm_integral_gammaMeasure_comp_mul_sub_le {E : Type*} [NormedAddCommGro
       ring
 
 
-/-- If `f` is Lipschitz on `[0, ∞)`, then for `t > 0` the averages of `y ↦ f (t / (n + 1) * y)`
+/-- If `f` is Lipschitz on `(0, ∞)`, then for `t > 0` the averages of `y ↦ f (t / (n + 1) * y)`
 against the Gamma laws of shape `n + 1` and rate `1` tend to `f t`. -/
 theorem tendsto_integral_gammaMeasure_comp_mul {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {K : ℝ≥0} (hf : LipschitzOnWith K f (Ici 0))
+    [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {K : ℝ≥0} (hf : LipschitzOnWith K f (Ioi 0))
     {t : ℝ} (ht : 0 < t) :
     Tendsto (fun n : ℕ ↦ ∫ y, f (t / (n + 1 : ℕ) * y) ∂gammaMeasure (n + 1 : ℕ) 1) atTop
       (𝓝 (f t)) := by
@@ -133,7 +133,7 @@ theorem tendsto_integral_gammaMeasure_comp_mul {E : Type*} [NormedAddCommGroup E
   have hu : 0 < t / (n + 1 : ℕ) := by positivity
   rw [← (measurableEmbedding_mulLeft₀ hu.ne').integral_map, gammaMeasure_map_const_mul hu,
     one_div_div]
-  have h := norm_integral_gammaMeasure_sub_le hn (div_pos hn ht) (hf.mono Ioi_subset_Ici_self)
+  have h := norm_integral_gammaMeasure_sub_le hn (div_pos hn ht) hf
   rw [div_div_cancel₀ hn.ne'] at h
   refine h.trans_eq ?_
   rw [div_div_eq_mul_div, mul_right_comm, mul_div_assoc, Real.sqrt_div_self', one_div]

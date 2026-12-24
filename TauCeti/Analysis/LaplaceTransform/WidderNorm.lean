@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.LaplaceTransform.Basic
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.LaplaceTransform.PostWidder
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Probability.Distributions.Gamma.Lipschitz
@@ -102,9 +103,8 @@ theorem widderNorm_eq_zero_iff {r : ℝ → E} : widderNorm r = 0 ↔ EqOn r 0 (
   refine ⟨fun h x hx ↦ ?_, fun h ↦ (widderNorm_congr h).trans widderNorm_zero⟩
   have h₀ : x * ‖r x‖ ≤ 0 := by
     simpa [h] using ofReal_le_widderNorm r hx 0
-  change r x = 0
-  by_contra hne
-  exact (mul_pos hx (norm_pos_iff.mpr hne)).not_ge h₀
+  rw [Pi.zero_apply, ← norm_le_zero_iff]
+  exact nonpos_of_mul_nonpos_right h₀ hx
 
 /-- The Widder norm is homogeneous: `‖c • r‖_W = ‖c‖ₑ * ‖r‖_W`. -/
 theorem widderNorm_const_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E]
@@ -172,19 +172,21 @@ private theorem iteratedDeriv_succ_of_eq_smul {F : ℂ → E}
       HasDerivAt (fun u : ℝ ↦ (u : ℂ) • iteratedDeriv n F u)
         ((y : ℂ) • iteratedDeriv (n + 1) F y + (1 : ℂ) • iteratedDeriv n F y) y :=
     Complex.ofRealCLM.hasDerivAt.smul (hasDerivAt_iteratedDeriv_ofReal hF n hy)
-  induction k generalizing x with
+  let G : ℕ → ℝ → E
+    | 0 => r
+    | n + 1 => fun u ↦ (u : ℂ) • iteratedDeriv (n + 1) F u +
+        ((n : ℂ) + 1) • iteratedDeriv n F u
+  refine iteratedDeriv_eqOn_of_derivative_tower (F := G) isOpen_Ioi (n := k + 1) ?_ hx
+  intro n _ y hy
+  cases n with
   | zero =>
-    have h : r =ᶠ[𝓝 x] fun u : ℝ ↦ (u : ℂ) • iteratedDeriv 0 F u :=
-      eventually_of_mem (Ioi_mem_nhds hx) fun u hu ↦ by simpa using hr u hu
-    rw [iteratedDeriv_succ, iteratedDeriv_zero, h.deriv_eq, (hmul 0 hx).deriv]
-    simp
-  | succ k ih =>
-    have h : iteratedDeriv (k + 1) r =ᶠ[𝓝 x] fun u : ℝ ↦
-        (u : ℂ) • iteratedDeriv (k + 1) F u + ((k : ℂ) + 1) • iteratedDeriv k F u :=
-      eventually_of_mem (Ioi_mem_nhds hx) fun u hu ↦ ih hu
-    rw [iteratedDeriv_succ, h.deriv_eq, ((hmul (k + 1) hx).fun_add
-      ((hasDerivAt_iteratedDeriv_ofReal hF k hx).fun_const_smul ((k : ℂ) + 1))).deriv]
-    push_cast
+    have h : r =ᶠ[𝓝 y] fun u : ℝ ↦ (u : ℂ) • iteratedDeriv 0 F u :=
+      eventually_of_mem (Ioi_mem_nhds hy) fun u hu ↦ by simpa using hr u hu
+    simpa [G] using (hmul 0 hy).congr_of_eventuallyEq h
+  | succ n =>
+    simp only [G, Nat.cast_add, Nat.cast_one]
+    convert (hmul (n + 1) hy).fun_add
+      ((hasDerivAt_iteratedDeriv_ofReal hF n hy).fun_const_smul ((n : ℂ) + 1)) using 1
     module
 
 /-- The average of `y ↦ Φ (t * y)` against the Gamma law of shape `k + 1` and rate `1` is the
@@ -286,8 +288,9 @@ theorem lipschitzOnWith_of_widderNorm_le [CompleteSpace E] {K₀ K : ℝ≥0}
   refine LipschitzOnWith.closure (by rw [closure_Ioi]; exact hΦ.continuousOn)
     (LipschitzOnWith.of_dist_le_mul fun s hs t ht ↦ ?_)
   rw [dist_eq_norm, dist_eq_norm]
-  refine le_of_tendsto' ((Probability.tendsto_integral_gammaMeasure_comp_mul hΦ hs).sub
-    (Probability.tendsto_integral_gammaMeasure_comp_mul hΦ ht)).norm fun n ↦ ?_
+  have hpos := hΦ.mono Ioi_subset_Ici_self
+  refine le_of_tendsto' ((Probability.tendsto_integral_gammaMeasure_comp_mul hpos hs).sub
+    (Probability.tendsto_integral_gammaMeasure_comp_mul hpos ht)).norm fun n ↦ ?_
   have hn : (0 : ℝ) < (n + 1 : ℕ) := by positivity
   -- The average of shape `n + 1` is `(n + 1) * K`-Lipschitz in the dilation factor.
   have h := (convex_Ioi (0 : ℝ)).norm_image_sub_le_of_norm_hasDerivWithin_le
