@@ -22,6 +22,7 @@ roots relate to each other, the fact that `R` is reduced when `p` is prime, and 
 ## Main results
 
 * `PerfectRing.of_subsingleton`: a trivial monoid, for instance the zero ring, is perfect.
+* `PerfectRing.of_dvd`: bijectivity of the `n`-th power map passes to the divisors of `n`.
 * `MulEquiv.perfectRing`: a multiplicative equivalence preserves bijectivity of the
   `p`-th power map.
 * `PerfectRing.injective_pow_of_submonoidClass`: the `p`-th power map is injective on any
@@ -83,6 +84,16 @@ it has no exponential characteristic. -/
 theorem PerfectRing.of_subsingleton (M : Type*) [Monoid M] [Subsingleton M] (p : ℕ) :
     PerfectRing M p :=
   ⟨Function.injective_of_subsingleton _, Function.surjective_to_subsingleton _⟩
+
+/-- If the `n`-th power map is bijective, so is the `p`-th power map for every divisor `p` of `n`.
+In particular a monoid which is perfect for `p ^ f`, with `f ≠ 0`, is perfect for `p`. -/
+theorem PerfectRing.of_dvd {M : Type*} [Monoid M] {p n : ℕ} (h : p ∣ n) [PerfectRing M n] :
+    PerfectRing M p := by
+  obtain ⟨c, rfl⟩ := h
+  have hM := PerfectRing.bijective_frobenius (R := M) (p := p * c)
+  refine ⟨.of_comp (f := (· ^ c)) ?_, .of_comp (g := (· ^ c)) ?_⟩
+  · simpa only [Function.comp_def, ← pow_mul] using hM.injective
+  · simpa only [Function.comp_def, ← pow_mul'] using hM.surjective
 
 /-- A multiplicative equivalence transports bijectivity of the `p`-th power map. -/
 theorem MulEquiv.perfectRing {M N : Type*} [Monoid M] [Monoid N] (e : M ≃* N)

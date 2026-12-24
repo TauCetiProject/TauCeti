@@ -89,7 +89,7 @@ private theorem toral_mul_root_sub_mem (j : J) (i : ι) (m n : ℕ) :
         weightedWordSpanLT ℤ g Prod.snd (m + n) := by
   have hw : ⁅(1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j), (1 : ℚ) ⊗ₜ[ℤ] root c i⁆ =
       P.toLinearMap (P.root i) (bY j) • ((1 : ℚ) ⊗ₜ[ℤ] root c i) := by
-    simp [LieAlgebra.ExtendScalars.bracket_tmul, TensorProduct.tmul_smul]
+    rw [tmul_cartan_lie_tmul_root, Int.cast_smul_eq_zsmul]
   rw [ringChoose_ι_mul_dividedPower_ι hw, ← mul_sub]
   refine Ring.choose_add_intCast_sub_choose_mem
     (A := (weightedWordSpanLT ℤ g Prod.snd (m + n)).comap

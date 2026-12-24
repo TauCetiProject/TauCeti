@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Intertwining
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Character
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.RadicalCharacter
+public import TauCeti.RepresentationTheory.LinearCharacter.Basic
+import TauCeti.Data.ZMod.IntUnitsPower
 
 /-!
 # The central sign test for a real Weil parameter
@@ -52,5 +55,34 @@ theorem hasRadicalSign_congr (e : π.Equiv σ) (h : IsConj (r j) (s j)) :
   have he : e.toLinearEquiv (π t v) = σ t (e.toLinearEquiv v) :=
     LinearMap.congr_fun (e.isIntertwining' t) v
   rw [← he, ← map_smul, e.toLinearEquiv.injective.eq_iff]
+
+/-- For a line the sign comparison is an equality of values of characters. -/
+theorem hasRadicalSign_ofLinearCharacter_iff (ψ : K →* kˣ) :
+    (ofLinearCharacter ψ).HasRadicalSign t r χ hχ ↔ ψ t = χ (r j).left := by
+  rw [hasRadicalSign_iff]
+  constructor
+  · intro h
+    apply Units.ext
+    simpa using h 1
+  · intro h v
+    rw [ofLinearCharacter_apply, h, smul_eq_mul]
+
+/-- For real `GL₁`, the central sign comparison detects exactly the parity, independently
+of the two complex exponents. Here `c` is the projection of the Weil parameter to the
+acting group. In particular the trivial character has parity zero and the sign character
+has parity one. -/
+theorem hasRadicalSign_realUnitsCharacter_iff (s t : ℂ) (ε δ : ZMod 2)
+    (c : WeilGroupReal →* Γ) :
+    (ofLinearCharacter (TauCeti.realUnitsCharacter s ε).toMonoidHom).HasRadicalSign (-1)
+      (SemidirectProduct.mulEquivProd.symm.toMonoidHom.comp
+        ((WeilGroupReal.character t δ).toMonoidHom.prod c)) (MonoidHom.id ℂˣ)
+      (by simp) ↔ ε = δ := by
+  rw [hasRadicalSign_ofLinearCharacter_iff, Units.ext_iff]
+  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    SemidirectProduct.mulEquivProd_symm_apply_left, MonoidHom.prod_apply, MonoidHom.id_apply,
+    ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
+    TauCeti.realUnitsCharacter_neg_one, character_j]
+  exact ⟨fun h ↦ TauCeti.eq_of_neg_one_pow_val_mul_eq (c := (1 : ℂ))
+    (by norm_num) (congrArg (· * 1) h), fun h ↦ by rw [h]⟩
 
 end Representation

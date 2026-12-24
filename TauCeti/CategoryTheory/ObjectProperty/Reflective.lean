@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Adjunction.PartialAdjoint
 public import Mathlib.CategoryTheory.Adjunction.Reflective
 public import Mathlib.CategoryTheory.Adjunction.Unique
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import Mathlib.CategoryTheory.Localization.Bousfield
 public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
+import Mathlib.CategoryTheory.RepresentedBy
 
 /-!
 # Reflective object properties
@@ -33,6 +35,12 @@ adjoint (`CategoryTheory.ObjectProperty.adjunctionOfBijectiveComp`).
 A `P`-local morphism `f : X ⟶ Y` to an object satisfying `P`, that is, one through which every
 morphism from `X` to an object satisfying `P` factors uniquely, exhibits `Y` as the reflection of
 `X` (`CategoryTheory.Adjunction.isoOfIsLocal`), compatibly with the units and naturally in `f`.
+
+Without assuming an adjoint, a partial left adjoint of the inclusion is defined at `X` exactly when
+some morphism from `X` to an object satisfying `P` has this universal property, which is Mathlib's
+`CategoryTheory.ObjectProperty.isLocal`
+(`CategoryTheory.ObjectProperty.leftAdjointObjIsDefined_ι_iff`). The dual statement for partial
+right adjoints is `CategoryTheory.ObjectProperty.rightAdjointObjIsDefined_ι_iff`.
 
 If `P` and `Q` are reflective and the reflection onto `Q` sends objects satisfying `P` to objects
 satisfying `P`, then `P ⊓ Q` is reflective
@@ -134,6 +142,44 @@ theorem adjunctionOfBijectiveComp_unit_app {G : C ⥤ C} (η : 𝟭 C ⟶ G) (hG
   simp [adjunctionOfBijectiveComp, Functor.FullyFaithful.homEquiv]
 
 end Unit
+
+section Partial
+
+variable {C : Type*} [Category* C] (P : ObjectProperty C) {X : C}
+
+/-- The partial left adjoint of the inclusion of `P` is defined at `X` if and only if there is a
+`P`-local morphism from `X` to an object satisfying `P`: every morphism from `X` to an object
+satisfying `P` factors uniquely through it. -/
+theorem leftAdjointObjIsDefined_ι_iff :
+    P.ι.leftAdjointObjIsDefined X ↔ ∃ (Y : C) (f : X ⟶ Y), P Y ∧ P.isLocal f := by
+  rw [Functor.leftAdjointObjIsDefined_iff]
+  refine ⟨fun ⟨Y, ⟨h⟩⟩ ↦ ⟨Y.obj, h.homEquiv (𝟙 Y), Y.property, fun K hK ↦ ?_⟩,
+    fun ⟨Y, f, hY, hf⟩ ↦ ⟨⟨Y, hY⟩, ⟨⟨fun {K} ↦ P.fullyFaithfulι.homEquiv.trans
+      (hf.homEquiv K.obj K.property), fun a b ↦ ?_⟩⟩⟩⟩
+  · have hg (g : Y.obj ⟶ K) : (h.homEquiv (𝟙 Y) : X ⟶ Y.obj) ≫ g =
+        P.fullyFaithfulι.homEquiv.symm.trans (h.homEquiv (Y := ⟨K, hK⟩)) g :=
+      (h.homEquiv_eq (homMk (Y := ⟨K, hK⟩) g)).symm
+    simpa only [hg] using Equiv.bijective _
+  · exact (Category.assoc f b.hom a.hom).symm
+
+/-- The partial right adjoint of the inclusion of `P` is defined at `X` if and only if there is a
+`P`-colocal morphism to `X` from an object satisfying `P`: every morphism to `X` from an object
+satisfying `P` factors uniquely through it. -/
+theorem rightAdjointObjIsDefined_ι_iff :
+    P.ι.rightAdjointObjIsDefined X ↔ ∃ (Y : C) (f : Y ⟶ X), P Y ∧ P.isColocal f := by
+  rw [Functor.rightAdjointObjIsDefined_iff, Functor.IsRepresentable.iff_exists_isRepresentedBy]
+  -- The represented functor sends `g : K ⟶ Y` and `f` to `g.hom ≫ f`, and `g ↦ g.hom` is bijective.
+  have hcolocal (Y : P.FullSubcategory) (f : Y.obj ⟶ X) :
+      (P.ι.op ⋙ yoneda.obj X).IsRepresentedBy (X := Y) f ↔ P.isColocal f := by
+    rw [Functor.isRepresentedBy_iff]
+    exact ⟨fun h K hK ↦ (Function.Bijective.of_comp_iff _
+        (P.fullyFaithfulι.map_bijective ⟨K, hK⟩ Y)).1 h,
+      fun h K ↦ (Function.Bijective.of_comp_iff _
+        (P.fullyFaithfulι.map_bijective K Y)).2 (h K.obj K.property)⟩
+  exact ⟨fun ⟨Y, f, h⟩ ↦ ⟨Y.obj, f, Y.property, (hcolocal Y f).1 h⟩,
+    fun ⟨Y, f, hY, h⟩ ↦ ⟨⟨Y, hY⟩, f, (hcolocal ⟨Y, hY⟩ f).2 h⟩⟩
+
+end Partial
 
 section Inf
 
