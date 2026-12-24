@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.Basic
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Projection
 public import TauCeti.Analysis.Normed.Module.RademacherSum.TypeCotype
+import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.Lp
 import TauCeti.Analysis.Normed.Module.RademacherSum.Duality
 import TauCeti.Analysis.Normed.Module.RademacherSum.FiniteTest
 import TauCeti.Analysis.Normed.Module.RademacherSum.L1
@@ -158,27 +159,27 @@ theorem exists_not_finitelyRepresentable_piLp_one_of_rademacherProjection_le {p 
     ∃ n : ℕ, 1 < n ∧ ¬ FinitelyRepresentable ℝ (PiLp 1 (fun _ : Fin n ↦ ℝ)) E := by
   obtain ⟨C, hC⟩ := h
   -- On a cube with `k` coordinates the projection on `ℓ¹` of the cube has norm at least
-  -- `√(k / 2)`, which exceeds `3 C` for this `k`.
-  let k : ℕ := ⌈18 * (C : ℝ) ^ 2⌉₊ + 1
-  have hk : 3 * (C : ℝ) < √(k / 2 : ℝ) := by
+  -- `√(k / 2)`, which exceeds `C` for this `k`.
+  let k : ℕ := ⌈2 * (C : ℝ) ^ 2⌉₊ + 1
+  have hk : (C : ℝ) < √(k / 2 : ℝ) := by
     rw [Real.lt_sqrt (by positivity)]
-    have := Nat.le_ceil (18 * (C : ℝ) ^ 2)
+    have := Nat.le_ceil (2 * (C : ℝ) ^ 2)
     push_cast [k]
     nlinarith
   refine ⟨2 ^ k, Nat.one_lt_two_pow (Nat.succ_ne_zero _), fun hF ↦ ?_⟩
   have hcard : Fintype.card (Fin k → ZMod 2) = 2 ^ k := by simp
   let e : PiLp 1 (fun _ : Fin k → ZMod 2 ↦ ℝ) ≃ₗᵢ[ℝ] PiLp 1 (fun _ : Fin (2 ^ k) ↦ ℝ) :=
     LinearIsometryEquiv.piLpCongrLeft 1 ℝ ℝ (Fintype.equivFinOfCardEq hcard)
-  obtain ⟨T, hT⟩ := (e.toLinearIsometry.finitelyRepresentable.trans hF).exists_continuousLinearMap
-    ⊤ (ε := 1 / 2) (by norm_num)
-  have hbound := ofReal_mul_sqrt_card_div_two_le_of_rademacherProjection_le hp (hC k)
-    ((T : (⊤ : Submodule ℝ (PiLp 1 (fun _ : Fin k → ZMod 2 ↦ ℝ))) →ₗ[ℝ] E) ∘ₗ
-      Submodule.topEquiv.symm.toLinearMap)
-    (fun a ↦ by simpa using (hT (Submodule.topEquiv.symm a)).1)
-    (fun a ↦ by simpa using (hT (Submodule.topEquiv.symm a)).2)
-  rw [Fintype.card_fin, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity),
+  have hF' := e.toLinearIsometry.finitelyRepresentable.trans hF
+  -- The projection bound on `E` transfers to `ℓ¹` of the cube with the same constant.
+  have hbound := ofReal_sqrt_card_div_two_le_of_rademacherProjection_le hp fun f ↦
+    hF'.eLpNorm_le_of_forall_comp .of_discrete .of_discrete fun T ↦ by
+      have hT : T ∘ rademacherProjection f = rademacherProjection (T ∘ f) :=
+        funext (T.toLinearMap.map_rademacherProjection f)
+      exact hT ▸ hC k (T ∘ f)
+  rw [Fintype.card_fin, ← ENNReal.ofReal_coe_nnreal,
     ENNReal.ofReal_le_ofReal_iff (by positivity)] at hbound
-  nlinarith [Real.sqrt_nonneg (k / 2 : ℝ)]
+  linarith
 
 /-- A space whose Rademacher projections on the finite sign cubes are uniformly bounded at one
 nonzero exponent has Rademacher type `s` for some `1 < s ≤ 2`. Completeness is not needed. -/
