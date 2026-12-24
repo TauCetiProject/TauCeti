@@ -91,10 +91,11 @@ theorem exists_matrixGauge_eq_of_pointGauge_eq (hm : IsLeftRegular ((m + 1 : ℕ
     | succ j ih =>
       have hj : ¬IsMax j.castSucc := not_isMax_of_lt j.castSucc_lt_last
       have := D.matrixGauge_apply_succ ⟨g, hg⟩ hA.isUpperHessenberg hj
-      rw [hc, hA.apply_succ hj, Matrix.add_apply, hA'.apply_succ hj, scalar_apply,
+      simp only [hc, Matrix.add_apply, hA.apply_succ hj, hA'.apply_succ hj, scalar_apply,
         diagonal_apply_ne _ (Order.lt_succ_of_not_isMax hj).ne', add_zero, mul_one] at this
-      rw [← ih, ← mul_inv_eq_one]
-      exact Units.ext (by simpa using this.symm)
+      rw [Fin.orderSucc_castSucc] at this
+      rw [← ih, ← mul_inv_eq_one, ← Units.val_eq_one]
+      exact this.symm
   set s := UpperTriangularGroup.diag ⟨g, hg⟩ 0
   -- so `g` is a scalar times an upper unitriangular matrix `u`
   have hu : GeneralLinearGroup.scalar (Fin (m + 1)) s⁻¹ * g ∈

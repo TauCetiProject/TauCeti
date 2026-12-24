@@ -512,6 +512,7 @@ theorem matrixMap_C_mul {l m n : Type*} [Fintype m] (M : Matrix l m R) (N : Matr
   rw [← hC, Matrix.map_mul]
 
 /-- The inclusion of the constants is multiplicative on powers. -/
+@[simp]
 theorem C_pow (a : R) (n : ℕ) : C (σ := σ) (δ := δ) (a ^ n) = C a ^ n := by
   rw [← CRingHom_eq_C, map_pow, CRingHom_eq_C]
 

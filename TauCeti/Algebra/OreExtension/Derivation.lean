@@ -23,7 +23,8 @@ so the inner derivation of `X` restricts to `δ` on the coefficients
 with an adjoined derivation is such a ring.
 
 For a commutative algebra `A` and Mathlib's `D : Derivation R A A` this is the ring
-`Derivation.OperatorRing D` of linear differential operators `∑ aᵢ Xⁱ`. It acts on `A`, with `X`
+`Derivation.OperatorRing D` of linear differential operators `∑ aᵢ Xⁱ`
+(`Derivation.toSigmaDerivation_derivationEquivDerivationLieAlgebra`). It acts on `A`, with `X`
 acting by `D` (`Derivation.operatorRingEnd`, `Derivation.OperatorRing.X_smul`), and it is functorial
 in `A` (`Derivation.OperatorRing.map`).
 
@@ -82,6 +83,16 @@ def toSigmaDerivation : SigmaDerivation (AlgHom.id R A) where
 @[simp]
 theorem toSigmaDerivation_apply (a : A) : D.toSigmaDerivation a = D a :=
   (rfl)
+
+/-- The skew derivation of `D` is that of `D` regarded as an element of the derivation Lie
+algebra. -/
+@[simp]
+theorem toSigmaDerivation_derivationEquivDerivationLieAlgebra {R A : Type*} [CommRing R]
+    [CommRing A] [Algebra R A] (D : Derivation R A A) :
+    derivationLieAlgebra.toSigmaDerivation (derivationEquivDerivationLieAlgebra D) =
+      D.toSigmaDerivation := by
+  ext a
+  simp
 
 /-- The ring of linear differential operators `∑ aᵢ Xⁱ` with coefficients in a commutative algebra
 `A` with a derivation `D`. The variable `X` stands for `D`, so that `X * C a = C a * X + C (D a)`

@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
 public import TauCeti.RingTheory.Derivation.Matrix.Basic
+import TauCeti.RingTheory.Derivation.Determinant
 
 /-!
 # Upper triangular gauge transformations of connection matrices
@@ -23,9 +24,8 @@ entries. Upper unitriangular matrices preserve the trace and the unit upper Hess
 
 * `Derivation.isUpperTriangular_matrixRightLogDeriv`, `Derivation.matrixRightLogDeriv_apply_self`:
   the right logarithmic derivative of an upper triangular matrix.
-* `Derivation.trace_matrixRightLogDeriv_upperTriangular`,
-  `Derivation.trace_matrixGauge_of_mem_upperUnitriangularGroup`: its trace, and the invariance of the
-  trace of a connection matrix under upper unitriangular gauge transformations.
+* `Derivation.trace_matrixGauge_of_mem_upperUnitriangularGroup`: the invariance of the trace of a
+  connection matrix under upper unitriangular gauge transformations.
 * `Derivation.isUpperHessenberg_matrixGauge`, `Derivation.matrixGauge_apply_succ`: gauge transforms
   of upper Hessenberg matrices, and their subdiagonal entries.
 * `Derivation.isUnitUpperHessenberg_matrixGauge`: gauge transforms of unit upper Hessenberg matrices
@@ -61,23 +61,13 @@ theorem matrixRightLogDeriv_apply_self (g : upperTriangularGroup ι B) (i : ι) 
   rw [Units.eq_mul_inv_iff_mul_eq, UpperTriangularGroup.diag_apply_val]
   simpa using h.symm
 
-/-- The trace of the right logarithmic derivative of an upper triangular matrix is the sum of the
-logarithmic derivatives of its diagonal entries. -/
-theorem trace_matrixRightLogDeriv_upperTriangular (g : upperTriangularGroup ι B) :
-    (D.matrixRightLogDeriv (g : GL ι B)).trace =
-      ∑ i, D (UpperTriangularGroup.diag g i) * ↑(UpperTriangularGroup.diag g i)⁻¹ := by
-  simp only [trace, diag_apply, matrixRightLogDeriv_apply_self]
-
 /-- The trace of a connection matrix is invariant under upper unitriangular gauge
 transformations. -/
 theorem trace_matrixGauge_of_mem_upperUnitriangularGroup {g : GL ι B}
     (hg : g ∈ upperUnitriangularGroup ι B) (A : Matrix ι ι B) :
-    (D.matrixGauge g A).trace = A.trace := by
-  have hg' := UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hg
-  have hd := (UpperTriangularGroup.diag_eq_one_iff (g := ⟨g, hg'⟩)).2 hg
-  have h := D.trace_matrixRightLogDeriv_upperTriangular ⟨g, hg'⟩
-  rw [D.trace_matrixGauge, h, hd]
-  simp
+    (D.matrixGauge g A).trace = A.trace :=
+  D.trace_matrixGauge_of_map_det_eq_zero
+    (by rw [(UpperUnitriangularGroup.mem_iff.1 hg).det_eq_one, D.map_one_eq_zero]) A
 
 variable [SuccOrder ι]
 
@@ -97,14 +87,15 @@ theorem matrixGauge_apply_succ (g : upperTriangularGroup ι B) {A : Matrix ι ι
       ↑(UpperTriangularGroup.diag g (Order.succ j) * (UpperTriangularGroup.diag g j)⁻¹) *
         A (Order.succ j) j := by
   have hg := UpperTriangularGroup.isUpperTriangular g
-  have hinv : (↑(g : GL ι B)⁻¹ : Matrix ι ι B) j j = ↑(UpperTriangularGroup.diag g j)⁻¹ :=
-    (UpperTriangularGroup.diag_apply_val g⁻¹ j).symm.trans (by rw [map_inv, Pi.inv_apply])
-  rw [matrixGauge_eq_conj_sub_matrixRightLogDeriv, Matrix.sub_apply,
+  have hinv : (↑(g : GL ι B)⁻¹ : Matrix ι ι B) j j = ↑(UpperTriangularGroup.diag g j)⁻¹ := by
+    rw [← Subgroup.coe_inv, ← UpperTriangularGroup.diag_apply_val, map_inv, Pi.inv_apply]
+  have hlog : D.matrixRightLogDeriv g (Order.succ j) j = 0 :=
+    D.isUpperTriangular_matrixRightLogDeriv g.property (Order.lt_succ_of_not_isMax hj)
+  rw [matrixGauge_eq_conj_sub_matrixRightLogDeriv, Matrix.sub_apply, hlog,
     (hg.mul_isUpperHessenberg hA).mul_apply_succ
-      (UpperTriangularGroup.mem_iff.1 (inv_mem g.property)) hj,
-    hg.mul_apply_succ hA, show D.matrixRightLogDeriv g (Order.succ j) j = 0 from
-      D.isUpperTriangular_matrixRightLogDeriv g.property (Order.lt_succ_of_not_isMax hj), sub_zero,
-    hinv, Units.val_mul, UpperTriangularGroup.diag_apply_val, mul_right_comm]
+      (UpperTriangularGroup.mem_iff.1 (inv_mem g.property)) hj, hg.mul_apply_succ hA]
+  simp only [hinv, Units.val_mul, UpperTriangularGroup.diag_apply_val]
+  ring
 
 /-- Upper unitriangular gauge transformations preserve unit upper Hessenberg connection
 matrices. -/
