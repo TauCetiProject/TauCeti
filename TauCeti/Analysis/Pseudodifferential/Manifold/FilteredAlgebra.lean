@@ -241,19 +241,10 @@ theorem classicalPrincipalSymbol_eq_of_classicalFullSymbol_eq {m : ℝ}
     {P Q : classicalPseudodifferentialAlgebra n M}
     (hPQ : classicalFullSymbol n M P = classicalFullSymbol n M Q) :
     classicalPrincipalSymbol m P.val = classicalPrincipalSymbol m Q.val := by
-  have hR := classicalFullSymbol_eq_classicalFullSymbol_iff.1 hPQ
-  -- `P` and `Q` differ by an operator of order `-∞`, so `P` has order `m` exactly when `Q` does.
-  have hiff : P.val ∈ classicalPseudodifferentialOperators m ↔
-      Q.val ∈ classicalPseudodifferentialOperators m := by
-    simpa using add_mem_cancel_left
-      (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators m hR)
-      (y := Q.val)
+  have hR := smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators (m - 1)
+    (classicalFullSymbol_eq_classicalFullSymbol_iff.1 hPQ)
   ext x ξ
-  by_cases hP : P.val ∈ classicalPseudodifferentialOperators m
-  · rw [← sub_eq_zero, ← classicalPrincipalSymbol_sub hP (hiff.1 hP),
-      classicalPrincipalSymbol_eq_zero_of_mem_sub_one
-        (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators _ hR)]
-  · rw [classicalPrincipalSymbol_of_notMem hP, classicalPrincipalSymbol_of_notMem (hP ∘ hiff.2)]
+  rw [← add_sub_cancel Q.val P.val, classicalPrincipalSymbol_add_of_mem_sub_one hR]
 
 /-- **Elliptic operators are units of the full symbol algebra.** On a σ-compact manifold, an
 elliptic classical pseudodifferential operator `P` of integer order `k` has a parametrix `Q` of
