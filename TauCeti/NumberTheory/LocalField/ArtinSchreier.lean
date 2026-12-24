@@ -16,8 +16,8 @@ import TauCeti.NumberTheory.LocalField.FiniteExtension.IntermediateField
 # The Artin–Schreier image in a local field of characteristic `p`
 
 Let `K` be a nonarchimedean local field of characteristic `p`, let `L` be a finite extension of `K`
-and let `℘(c) = c ^ p - c`. When `L / K` is separable, Artin–Schreier theory identifies the
-quotient `L ⧸ ℘(L)` with `H¹(G_L, 𝔽_p)`. This file shows that `℘(L)` contains no nonzero `K`-line,
+and let `℘(c) = c ^ p - c`. Artin–Schreier theory identifies the quotient `L ⧸ ℘(L)` with
+`H¹(G_L, 𝔽_p)`. This file shows that `℘(L)` contains no nonzero `K`-line when `L / K` is separable,
 because `K` is imperfect, and deduces that the automorphism group of `L / K` acts faithfully on
 `L ⧸ ℘(L)`, whether or not `L / K` is separable.
 
