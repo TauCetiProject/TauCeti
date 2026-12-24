@@ -12,7 +12,6 @@ public import TauCeti.CategoryTheory.Subfunctor.Representable
 public import TauCeti.CategoryTheory.Subfunctor.ULift
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed.TestRing
 
-import Mathlib.Algebra.Category.Ring.Instances
 import Mathlib.RingTheory.LocalProperties.Basic
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.BaseChange
 
