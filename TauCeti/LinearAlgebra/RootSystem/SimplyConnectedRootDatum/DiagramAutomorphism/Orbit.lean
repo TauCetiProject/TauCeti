@@ -128,7 +128,7 @@ theorem exists_simpleIndex_pow_eq_of_sameCycle (hσ : σ ∈ t.diagramSymmetry) 
     (t.simplyConnectedBase ht).height (diagramRootPerm ht hσ γ) =
       (t.simplyConnectedBase ht).height γ := by
   rw [← diagramAut_indexEquiv]
-  exact (t.simplyConnectedBase ht).height_indexEquiv (diagramAut_indexEquiv_mem_support ht hσ) γ
+  exact (diagramAut ht hσ).toHom.height_indexEquiv (diagramAut_indexEquiv_mem_support ht hσ) γ
 
 /-- The root permutation of a diagram symmetry preserves the weight degree of every root. -/
 theorem weightDegree_root_diagramRootPerm (hσ : σ ∈ t.diagramSymmetry)

@@ -37,10 +37,9 @@ hypotheses.
 * `RootPairing.Hom.weylGroupEquiv_smul_weightMap`: the weight map is equivariant.
 * `RootPairing.Equiv.weylGroupEquiv_toHom`: for an equivalence of root pairings the isomorphism is
   `RootPairing.Equiv.weylGroupEquiv`.
-* `RootPairing.Hom.isPos_indexEquiv_iff`: a morphism sending simple roots to simple roots preserves
-  and reflects positivity.
 * `RootPairing.Hom.mem_inversions_weylGroupEquiv_iff` and
-  `RootPairing.Hom.weylSign_weylGroupEquiv`: it preserves inversions and signs.
+  `RootPairing.Hom.weylSign_weylGroupEquiv`: the isomorphism preserves signs, and inversions if the
+  morphism sends simple roots to simple roots.
 
 ## References
 
@@ -145,24 +144,6 @@ variable [CharZero R] {b : P.Base} {b' : Q.Base} (f : P.Hom Q)
   (hb : ∀ i ∈ b.support, f.indexEquiv i ∈ b'.support)
 
 include hb
-
-/-- **A morphism of root pairings sending simple roots to simple roots preserves and reflects
-positivity.** -/
-theorem isPos_indexEquiv_iff (i : ι) : b'.IsPos (f.indexEquiv i) ↔ b.IsPos i := by
-  have hpos {i : ι} (hi : b.IsPos i) : b'.IsPos (f.indexEquiv i) := by
-    rw [b.isPos_iff_root_mem_closure] at hi
-    rw [b'.isPos_iff_root_mem_closure, ← f.root_weightMap_apply]
-    refine (AddSubmonoid.closure_mono ?_) (AddMonoidHom.map_mclosure f.weightMap.toAddMonoidHom _ ▸
-      AddSubmonoid.mem_map_of_mem f.weightMap.toAddMonoidHom hi)
-    rintro _ ⟨_, ⟨j, hj, rfl⟩, rfl⟩
-    exact ⟨f.indexEquiv j, hb j hj, (f.root_weightMap_apply P Q j).symm⟩
-  refine ⟨fun h ↦ ?_, hpos⟩
-  by_contra hi
-  have hneg : b.IsPos (P.reflectionPerm i i) := by
-    rwa [isPos_reflectionPerm_self_iff_mem_negRoots, mem_negRoots]
-  have := hpos hneg
-  rw [f.indexEquiv_reflectionPerm, isPos_reflectionPerm_self_iff_mem_negRoots, mem_negRoots] at this
-  exact this h
 
 variable [Fintype ι] [IsDomain R] [P.IsAnisotropic]
 

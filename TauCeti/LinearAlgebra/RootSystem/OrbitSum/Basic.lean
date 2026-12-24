@@ -410,7 +410,7 @@ positive or all negative. -/
 theorem isPos_iff_of_mem_orbitIndices (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support)
     (h : j ∈ P.orbitIndices σ i) : b.IsPos j ↔ b.IsPos i :=
   Iff.of_eq ((mem_orbitIndices.mp h).apply_eq_of_apply_eq (f := b.IsPos) fun z ↦
-    propext (b.isPos_indexEquiv_iff hσ z)).symm
+    propext (σ.toHom.isPos_indexEquiv_iff hσ z)).symm
 
 /-- For an automorphism permuting the simple roots of `b`, the orbit sum of a positive root is a
 natural combination of the simple roots. -/
