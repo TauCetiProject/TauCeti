@@ -11,7 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.Abs
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
-import TauCeti.Analysis.SpecialFunctions.Integrals.ExpSMul
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # Examples of controlled trajectories
@@ -86,10 +86,12 @@ theorem measurable_bangBang {E : Type*} [MeasurableSpace E] (τ : ℝ) (c d : E)
   exact measurable_const.piecewise measurableSet_Iio measurable_const
 
 /-- Before the switching time, the bang-bang control takes its first value. -/
+@[simp]
 theorem bangBang_of_lt {E : Type*} {τ s : ℝ} (c d : E) (hs : s < τ) : bangBang τ c d s = c := by
   rw [bangBang_def, piecewise_eq_of_mem _ _ _ hs]
 
 /-- From the switching time on, the bang-bang control takes its second value. -/
+@[simp]
 theorem bangBang_of_le {E : Type*} {τ s : ℝ} (c d : E) (hs : τ ≤ s) : bangBang τ c d s = d := by
   rw [bangBang_def, piecewise_eq_of_notMem _ _ _ (notMem_Iio.2 hs)]
 
@@ -382,8 +384,16 @@ def invSqrtControl (s : ℝ) : EuclideanSpace ℝ (Fin 1) :=
   (√s)⁻¹ • EuclideanSpace.single 0 1
 
 /-- The value of `invSqrtControl` at every time `s` is `(√s)⁻¹ e`. -/
+@[simp]
 theorem invSqrtControl_apply (s : ℝ) :
     invSqrtControl s = (√s)⁻¹ • EuclideanSpace.single 0 1 := (rfl)
+
+/-- The control `invSqrtControl` is measurable, so it fails to have an admissible pair only
+through the integrability of its running cost. -/
+@[fun_prop]
+theorem measurable_invSqrtControl : Measurable invSqrtControl := by
+  simp only [funext invSqrtControl_apply]
+  fun_prop
 
 /-- The velocity `s ↦ s^(-1/2) e` of the control `invSqrtControl` is integrable on `[0, 1]`. -/
 theorem quadraticProblem_integrableOn_f (y : ℝ → EuclideanSpace ℝ (Fin 1)) :
@@ -424,7 +434,7 @@ theorem quadraticProblem_not_integrableOn_L (y : ℝ → EuclideanSpace ℝ (Fin
     have h₂ : IntegrableOn (fun s ↦ 2 * quadraticProblem.L (y s) (invSqrtControl s)) (Icc 0 1) :=
       h.const_mul 2
     refine h₂.congr_fun (fun s hs ↦ ?_) measurableSet_Icc
-    simp [invSqrtControl_apply, norm_smul, inv_pow, sq_sqrt hs.1]
+    simp [norm_smul, inv_pow, sq_sqrt hs.1]
     ring
   have := intervalIntegrable_inv_iff.1
     ((intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).2 hinv)
