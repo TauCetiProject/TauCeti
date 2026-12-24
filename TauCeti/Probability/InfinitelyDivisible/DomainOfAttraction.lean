@@ -93,14 +93,9 @@ theorem charFun_map_pi_sum_sub_div (μ : Measure ℝ) [SigmaFinite μ] (n : ℕ)
     charFun ((Measure.pi fun _ : Fin n ↦ μ).map fun x ↦ (∑ i, x i - b) / a) t =
       cexp (-(b / a * t) * I) * charFun μ (t / a) ^ n := by
   have hf : (fun x : Fin n → ℝ ↦ (∑ i, x i - b) / a) =
-      (fun s ↦ -(b / a) + a⁻¹ * s) ∘ fun x ↦ ∑ i, x i := by
-    ext x
-    simp only [Function.comp_apply]
-    ring
+      (fun s ↦ (s - b) / a) ∘ fun x ↦ ∑ i, x i := rfl
   rw [hf, ← Measure.map_map (by fun_prop) (by fun_prop), ← iidSumLaw_def,
-    Probability.charFun_map_affine, charFun_iidSumLaw, inv_mul_eq_div]
-  push_cast
-  ring_nf
+    Measure.charFun_map_sub_div, charFun_iidSumLaw]
 
 /-- **The domain of attraction through characteristic functions.** `μ` lies in the domain of
 attraction of `ν` exactly when, for some `a n > 0` and `b n`,

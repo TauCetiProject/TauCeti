@@ -27,7 +27,15 @@ extensions of those of `V`:
   (`BialgHom.weightFiltration_baseChange`). It consists of the elements whose components of
   weights below `a` vanish (`BialgHom.mem_baseChange_weightFiltration_iff`).
 
-The results hold over commutative semirings. Neither flatness of `S` over `R` nor finiteness of
+An automorphism `σ` of `S` over `R` carries the weight projections of `S ⊗[R] V` for a cocharacter
+of the base-changed group to those for its transport by `σ`
+(`BialgHom.smul_cocharacterWeightProj`).
+
+If `S` is a ring, two elements of the filtration step at `a` in `S ⊗[R] V` agree modulo the next
+step exactly when `id ⊗ pₐ` takes the same value on them
+(`BialgHom.sub_mem_baseChange_weightFiltration_iff`).
+
+The base may be a commutative semiring. Neither flatness of `S` over `R` nor finiteness of
 `V` is needed.
 
 ## References
@@ -92,5 +100,43 @@ theorem mem_baseChange_weightFiltration_iff {a : ℤ} {x : S ⊗[R] V} :
   let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
   rw [← weightFiltration_baseChange, mem_weightFiltration_iff]
   simp only [cocharacterWeightProj_baseChange]
+
+variable {V} in
+/-- Two elements of the filtration step at `a` in `S ⊗[R] V` agree modulo the next step exactly
+when they have the same component of weight `a`. -/
+theorem sub_mem_baseChange_weightFiltration_iff {S : Type*} [CommRing S] [Algebra R S] {a : ℤ}
+    {x y : S ⊗[R] V} (hx : x ∈ (l.weightFiltration V a).baseChange S)
+    (hy : y ∈ (l.weightFiltration V a).baseChange S) :
+    x - y ∈ (l.weightFiltration V (a + 1)).baseChange S ↔
+      (l.cocharacterWeightProj V a).baseChange S x =
+        (l.cocharacterWeightProj V a).baseChange S y := by
+  let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
+  have hxy := Submodule.sub_mem _ hx hy
+  rw [← l.weightFiltration_baseChange] at hxy ⊢
+  rw [← cocharacterWeightProj_eq_zero_iff_of_mem_weightFiltration _ hxy,
+    l.cocharacterWeightProj_baseChange, map_sub, sub_eq_zero]
+
+variable {S} in
+/-- **Weight projections and scalar automorphisms.** On the scalar extension `S ⊗ V` of a
+representation `V`, an automorphism `σ` of `S` over `R` carries the projection to weight `n` for the
+cocharacter `l` to the projection to weight `n` for `σ l`. -/
+theorem smul_cocharacterWeightProj (σ : S ≃ₐ[R] S) (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S)
+    (n : ℤ) (x : S ⊗[R] V) :
+    letI := Comodule.baseChange (R := R) (H := H) (M := V) S
+    σ • l.cocharacterWeightProj (S ⊗[R] V) n x =
+      (l.scalarConjCocharacter σ).cocharacterWeightProj (S ⊗[R] V) n (σ • x) := by
+  let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, ScalarAut.smul_add_tensor, hx, hy]
+  | tmul s v =>
+    rw [ScalarAut.smul_tmul, TensorProduct.tmul_eq_smul_one_tmul s,
+      TensorProduct.tmul_eq_smul_one_tmul (σ s), map_smul, map_smul, ScalarAut.smul_smulₛₗ,
+      cocharacterWeightProj_apply, cocharacterWeightProj_apply]
+    congr 1
+    simp only [Comodule.baseChange_coact, Comodule.baseChangeCoact_tmul]
+    induction Comodule.coact (R := R) (C := H) v using TensorProduct.inductionOn with
+    | add x y hx hy =>
+      simp only [TensorProduct.tmul_add, map_add, ScalarAut.smul_add_tensor, hx, hy]
+    | tmul v h => simp [ScalarAut.smul_smulₛₗ]
 
 end BialgHom

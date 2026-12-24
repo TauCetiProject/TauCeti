@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Convex.Strong
+import TauCeti.Analysis.Normed.Module.Dual.Basic
 
 /-!
 # Cocoercive gradients and the Lipschitz bound for the gradient step
@@ -33,6 +34,11 @@ Consequently, for `0 ≤ h` with `h * (m + L) ≤ 2`, the gradient step `x ↦ x
 `StrongConvexOn.lipschitzWith_sub_smul`), a contraction when `0 < h * m`. The modulus `m` is any
 real number; when `m > L` the hypotheses force the space to be trivial.
 
+For every real `h`, cocoercivity places `(g x - m • x) - (g y - m • y)` in the ball of radius
+`|L - m| / 2 * ‖x - y‖` about `(L - m) / 2 • (x - y)`, so the gradient step is
+`max |1 - h * m| |1 - h * L|`-Lipschitz (`StrongConvexOn.norm_sub_smul_sub_le_max`). For
+`0 < m ≤ L` this is a contraction for every `0 < h` with `h * L < 2`.
+
 "`U` has gradient `g`" is stated as `HasFDerivAt U (innerSL ℝ (g x)) x` for every `x`, which needs
 no completeness of the space.
 
@@ -42,6 +48,8 @@ no completeness of the space.
 * `TauCeti.norm_sub_sq_le_mul_inner_sub`: cocoercivity from the two-sided first-order bounds.
 * `StrongConvexOn.norm_sub_sq_le_mul_inner_sub`: cocoercivity of `g - m • id` with constant
   `L - m` for an `m`-strongly convex function with `L`-Lipschitz gradient `g`.
+* `StrongConvexOn.norm_sub_smul_sub_le_max`: for every real `h`, the gradient step with step `h`
+  is `max |1 - h * m| |1 - h * L|`-Lipschitz.
 * `StrongConvexOn.norm_sub_smul_sub_le`: the gradient step with step `h` is `(1 - h * m)`-Lipschitz
   when `0 ≤ h` and `h * (m + L) ≤ 2`, a contraction when moreover `0 < h * m`.
 * `StrongConvexOn.lipschitzWith_sub_smul`: the same statement as a Lipschitz bound.
@@ -152,6 +160,51 @@ theorem norm_sub_sq_le_mul_inner_sub (hU : StrongConvexOn univ m U)
     rw [inner_sub_left, real_inner_smul_left, hnorm x z]
     linarith
 
+/-- **Lipschitz bound for the gradient step, every step size.** If `U` is `m`-strongly convex with
+`L`-Lipschitz gradient `g`, then for every real `h`,
+`‖(x - h • g x) - (y - h • g y)‖ ≤ max |1 - h * m| |1 - h * L| * ‖x - y‖`.
+The constant is below `1` when `0 < m ≤ L`, `0 < h` and `h * L < 2`. -/
+theorem norm_sub_smul_sub_le_max (hU : StrongConvexOn univ m U)
+    (hUg : ∀ x, HasFDerivAt U (innerSL ℝ (g x)) x) (hg : LipschitzWith L g) (h : ℝ) (x y : E) :
+    ‖(x - h • g x) - (y - h • g y)‖ ≤ max |1 - h * m| |1 - h * L| * ‖x - y‖ := by
+  have hco := hU.norm_sub_sq_le_mul_inner_sub hUg hg x y
+  set s : ℝ := (L - m) / 2 with hs
+  set w := (g x - m • x) - (g y - m • y)
+  -- Cocoercivity of `g - m • id` puts `w` in the closed ball of radius `|s| * ‖x - y‖` about
+  -- `s • (x - y)`.
+  have hball : ‖w - s • (x - y)‖ ≤ |s| * ‖x - y‖ := by
+    refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
+    have hLm : (L - m : ℝ) = 2 * s := by rw [hs]; ring
+    rw [hLm] at hco
+    rw [norm_sub_sq_real, norm_smul, real_inner_smul_right, mul_pow, mul_pow, Real.norm_eq_abs,
+      sq_abs]
+    linarith
+  -- The step is `(1 - h * (m + L) / 2) • (x - y) - h • (w - s • (x - y))`, and
+  -- `|a| + |b| = max |a + b| |a - b|` for `a = 1 - h * (m + L) / 2` and `b = h * s`.
+  have hstep : (x - h • g x) - (y - h • g y) =
+      (1 - h * (m + L) / 2) • (x - y) - h • (w - s • (x - y)) := by
+    simp only [w, s]
+    module
+  have hmax : |1 - h * (m + L) / 2| + |h * s| ≤ max |1 - h * m| |1 - h * L| := by
+    have h₁ : 1 - h * m = (1 - h * (m + L) / 2) + h * s := by ring
+    have h₂ : 1 - h * L = (1 - h * (m + L) / 2) - h * s := by ring
+    rw [h₁, h₂]
+    generalize 1 - h * (m + L) / 2 = a
+    generalize h * s = b
+    rcases abs_cases a with ⟨ha, -⟩ | ⟨ha, -⟩ <;> rcases abs_cases b with ⟨hb, -⟩ | ⟨hb, -⟩ <;>
+      rw [ha, hb] <;>
+      first
+      | exact le_max_of_le_left (by linarith [le_abs_self (a + b), neg_le_abs (a + b)])
+      | exact le_max_of_le_right (by linarith [le_abs_self (a - b), neg_le_abs (a - b)])
+  rw [hstep]
+  calc ‖(1 - h * (m + L) / 2) • (x - y) - h • (w - s • (x - y))‖
+      ≤ |1 - h * (m + L) / 2| * ‖x - y‖ + |h| * (|s| * ‖x - y‖) := by
+        refine (norm_sub_le _ _).trans ?_
+        rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
+        gcongr
+    _ = (|1 - h * (m + L) / 2| + |h * s|) * ‖x - y‖ := by rw [abs_mul]; ring
+    _ ≤ max |1 - h * m| |1 - h * L| * ‖x - y‖ := by gcongr
+
 /-- **Lipschitz bound for the gradient step.** If `U` is `m`-strongly convex with `L`-Lipschitz
 gradient `g`, `0 ≤ h` and `h * (m + L) ≤ 2`, then
 `‖(x - h • g x) - (y - h • g y)‖ ≤ (1 - h * m) * ‖x - y‖`. This is a contraction when
@@ -160,40 +213,22 @@ theorem norm_sub_smul_sub_le (hU : StrongConvexOn univ m U)
     (hUg : ∀ x, HasFDerivAt U (innerSL ℝ (g x)) x) (hg : LipschitzWith L g) (hh : 0 ≤ h)
     (hhmL : h * (m + L) ≤ 2) (x y : E) :
     ‖(x - h • g x) - (y - h • g y)‖ ≤ (1 - h * m) * ‖x - y‖ := by
-  set w := (g x - m • x) - (g y - m • y)
-  have hco := hU.norm_sub_sq_le_mul_inner_sub hUg hg x y
-  -- Strong convexity gives `m * ‖x - y‖ ^ 2 ≤ ⟪g x - g y, x - y⟫`, and the Lipschitz bound gives
-  -- `⟪g x - g y, x - y⟫ ≤ L * ‖x - y‖ ^ 2`.
-  have hmono : m * ‖x - y‖ ^ 2 ≤ ⟪g x - g y, x - y⟫_ℝ := by
-    have := hU.le_sub_apply_of_hasFDerivWithinAt (mem_univ x) (mem_univ y)
-      (hUg x).hasFDerivWithinAt (hUg y).hasFDerivWithinAt
-    rwa [← map_sub, innerSL_apply_apply] at this
-  have hlip : ⟪g x - g y, x - y⟫_ℝ ≤ L * ‖x - y‖ ^ 2 := by
-    have hd : ‖g x - g y‖ ≤ L * ‖x - y‖ := by
-      simpa only [dist_eq_norm] using hg.dist_le_mul x y
-    nlinarith [real_inner_le_norm (g x - g y) (x - y), norm_nonneg (x - y)]
-  have hw : ⟪w, x - y⟫_ℝ = ⟪g x - g y, x - y⟫_ℝ - m * ‖x - y‖ ^ 2 := by
-    rw [show w = (g x - g y) - m • (x - y) by simp only [w, smul_sub]; abel, inner_sub_left,
-      real_inner_smul_left, real_inner_self_eq_norm_sq]
-  have hstep : (x - h • g x) - (y - h • g y) = (1 - h * m) • (x - y) - h • w := by
-    simp only [w, smul_sub, sub_smul, one_smul, smul_smul]
-    abel
-  -- Expanding the square, the cross term absorbs `h ^ 2 * ‖w‖ ^ 2` by cocoercivity.
-  have hsq : ‖(x - h • g x) - (y - h • g y)‖ ^ 2 ≤ ((1 - h * m) * ‖x - y‖) ^ 2 := by
-    rw [hstep]
-    simp only [norm_sub_sq_real, norm_smul, real_inner_smul_right, Real.norm_eq_abs, mul_pow,
-      sq_abs, real_inner_comm w]
-    have hc : 0 ≤ ⟪w, x - y⟫_ℝ := by linarith
-    nlinarith [mul_nonneg (mul_nonneg hh hc) (by linarith : (0 : ℝ) ≤ 2 - h * (m + L)),
-      mul_le_mul_of_nonneg_left hco (sq_nonneg h)]
-  -- The factor `1 - h * m` is nonnegative unless `x = y`.
-  have hnn : 0 ≤ (1 - h * m) * ‖x - y‖ := by
-    rcases (norm_nonneg (x - y)).eq_or_lt with h0 | hpos
-    · rw [← h0, mul_zero]
-    · have : 0 ≤ (1 - h * m) * ‖x - y‖ ^ 2 := by
-        nlinarith [mul_nonneg hh (sub_nonneg.2 (hmono.trans hlip)), sq_nonneg ‖x - y‖]
-      exact mul_nonneg (nonneg_of_mul_nonneg_left (by nlinarith) (pow_pos hpos 2)) hpos.le
-  exact (pow_le_pow_iff_left₀ (norm_nonneg _) hnn two_ne_zero).1 hsq
+  rcases eq_or_ne x y with rfl | hxy
+  · simp
+  -- For `x ≠ y`, strong monotonicity and the Lipschitz bound give `m ≤ L`, and then the constant
+  -- of `StrongConvexOn.norm_sub_smul_sub_le_max` is `1 - h * m`.
+  have hmono := hU.le_sub_apply_of_hasFDerivWithinAt (mem_univ x) (mem_univ y)
+    (hUg x).hasFDerivWithinAt (hUg y).hasFDerivWithinAt
+  rw [← map_sub] at hmono
+  have hmL : m ≤ L := by
+    refine le_of_mul_le_mul_right ?_ (norm_pos_iff.2 (sub_ne_zero.2 hxy))
+    calc m * ‖x - y‖ ≤ ‖innerSL ℝ (g x - g y)‖ :=
+          ContinuousLinearMap.mul_norm_le_norm_of_mul_sq_le hmono
+      _ ≤ L * ‖x - y‖ := by rw [innerSL_apply_norm]; exact hg.norm_sub_le x y
+  have hq : max |1 - h * m| |1 - h * L| = 1 - h * m := by
+    have hhm : h * m ≤ h * L := mul_le_mul_of_nonneg_left hmL hh
+    rw [abs_of_nonneg (by nlinarith), max_eq_left (abs_le.2 ⟨by linarith, by linarith⟩)]
+  exact hq ▸ hU.norm_sub_smul_sub_le_max hUg hg h x y
 
 /-- **The gradient step is Lipschitz.** If `U` is `m`-strongly convex with `L`-Lipschitz gradient
 `g`, `0 ≤ h` and `h * (m + L) ≤ 2`, then `x ↦ x - h • g x` is `(1 - h * m)`-Lipschitz. -/
