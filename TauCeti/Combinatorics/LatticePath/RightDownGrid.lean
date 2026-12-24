@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Interval
 import TauCeti.Combinatorics.Quiver.CyclicLabeling
 import TauCeti.Combinatorics.Quiver.Path.Weight
 import TauCeti.Combinatorics.Quiver.Prefunctor
-import TauCeti.Combinatorics.Quiver.Vertices
 
 /-!
 # Lattice paths with right and down steps
@@ -42,6 +41,8 @@ gives the recursion of `h(m; c, d)` in its lowest variable.
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, Section 2.7,
   (2.35)–(2.36).
+* C. Krattenthaler, *Lattice path enumeration*, in *Handbook of Enumerative Combinatorics*, CRC
+  Press (2015), Section 10.13.
 * The path generating function and the recursion on the last step that proves it follow
   `EnumerativeCombinatorics/LatticePath/RightDownPath.lean`
   (`EnumerativeCombinatorics.rightDownPaths_finite_and_finsum`) of
@@ -96,6 +97,14 @@ def reflect (u : RightDownGrid) : ℤ × ℤ := (u.x, -u.y)
 /-- The reflection of `(x, y)` is `(x, -y)`. -/
 theorem reflect_def (u : RightDownGrid) : u.reflect = ((u.x : ℤ), -(u.y : ℤ)) := (rfl)
 
+/-- The reflection keeps the horizontal coordinate. -/
+@[simp]
+theorem reflect_fst (u : RightDownGrid) : u.reflect.1 = u.x := (rfl)
+
+/-- The reflection negates the height. -/
+@[simp]
+theorem reflect_snd (u : RightDownGrid) : u.reflect.2 = -u.y := (rfl)
+
 /-- Distinct points have distinct reflections. -/
 theorem reflect_injective : Function.Injective reflect := fun u v h ↦ by
   simp only [reflect_def, Prod.mk.injEq] at h
@@ -125,6 +134,11 @@ theorem equivProd_toLatticeQuiver_obj (u : RightDownGrid) :
     LatticeQuiver.equivProd (toLatticeQuiver.obj u) = u.reflect := by
   rw [LatticeQuiver.equivProd_apply, toLatticeQuiver_obj, reflect_def]
 
+/-- The level of a point is the sum of the coordinates of its image in the lattice quiver. -/
+theorem level_eq_toLatticeQuiver_obj_x_add_y (u : RightDownGrid) :
+    u.level = (toLatticeQuiver.obj u).x + (toLatticeQuiver.obj u).y := by
+  simp [level_def, sub_eq_add_neg]
+
 /-- `toLatticeQuiver` is injective on points. -/
 theorem toLatticeQuiver_obj_injective : Function.Injective toLatticeQuiver.obj := fun u v h ↦
   reflect_injective (by rw [← equivProd_toLatticeQuiver_obj, h, equivProd_toLatticeQuiver_obj])
@@ -141,14 +155,6 @@ theorem level_eq_add_length (p : Path u v) : v.level = u.level + p.length :=
     have := (nonempty_hom_iff _ _).1 ⟨e⟩
     simp only [level_def]
     omega
-
-/-- The reflection is injective on the paths between two points. -/
-private theorem mapPath_toLatticeQuiver_injective :
-    Function.Injective (toLatticeQuiver.mapPath : Path u v → _) := by
-  intro p q h
-  have hv := congrArg Path.vertices h
-  rw [Prefunctor.vertices_mapPath, Prefunctor.vertices_mapPath] at hv
-  exact Path.vertices_injective (toLatticeQuiver_obj_injective.list_map hv)
 
 /-- Every path of the lattice quiver between two reflected points is the reflection of a path of the
 grid: since `x` increases and `y` increases along it, its vertices stay in the quadrant `0 ≤ x`,
@@ -180,7 +186,8 @@ from `u` to `v` to the paths of the north-east lattice quiver between the reflec
 noncomputable def pathEquiv (u v : RightDownGrid) :
     Path u v ≃ Path (toLatticeQuiver.obj u) (toLatticeQuiver.obj v) :=
   Equiv.ofBijective toLatticeQuiver.mapPath
-    ⟨mapPath_toLatticeQuiver_injective, fun q ↦ exists_mapPath_toLatticeQuiver_eq q rfl⟩
+    ⟨toLatticeQuiver.mapPath_injective toLatticeQuiver_obj_injective,
+      fun q ↦ exists_mapPath_toLatticeQuiver_eq q rfl⟩
 
 /-- The bijection `pathEquiv` reflects every step of a path. -/
 @[simp]
@@ -193,7 +200,8 @@ reflection of `u` and finish at the reflection of `v`. -/
 noncomputable def latticePathEquiv (u v : RightDownGrid) :
     Path u v ≃ {p : LatticePath u.level v.level // p.start = u.reflect ∧ p.finish = v.reflect} :=
   ((pathEquiv u v).trans (LatticeQuiver.latticePathEquiv _ _
-    (by simp [level_def, sub_eq_add_neg]) (by simp [level_def, sub_eq_add_neg]))).trans
+    (level_eq_toLatticeQuiver_obj_x_add_y u).symm
+    (level_eq_toLatticeQuiver_obj_x_add_y v).symm)).trans
       (Equiv.subtypeEquivRight fun p ↦ by simp only [equivProd_toLatticeQuiver_obj])
 
 /-- The vertices of the lattice path corresponding to `p` are the reflections of the vertices
@@ -201,8 +209,8 @@ of `p`. -/
 theorem mem_vertices_iff_exists_latticePathEquiv_vertex (u v : RightDownGrid) (p : Path u v)
     {z : RightDownGrid} :
     z ∈ p.vertices ↔ ∃ i, (latticePathEquiv u v p).val.vertex i = z.reflect := by
-  rw [← List.mem_map_of_injective toLatticeQuiver_obj_injective, ← Prefunctor.vertices_mapPath,
-    ← pathEquiv_apply, ← equivProd_toLatticeQuiver_obj z]
+  rw [← toLatticeQuiver.mem_vertices_mapPath_iff toLatticeQuiver_obj_injective, ← pathEquiv_apply,
+    ← equivProd_toLatticeQuiver_obj z]
   simp only [latticePathEquiv, Equiv.trans_apply, Equiv.subtypeEquivRight_apply_coe]
   exact LatticeQuiver.mem_vertices_iff_exists_latticePathEquiv_vertex _ _ _ _ _
 
@@ -245,6 +253,11 @@ theorem stepWeight_right (i j : ℕ) : stepWeight R (Step.right i j) = MvPolynom
 /-- A down step has weight `1`. -/
 @[simp]
 theorem stepWeight_down (i j : ℕ) : stepWeight R (Step.down i j) = 1 := (rfl)
+
+/-- The weight of a step `u ⟶ v` is `X u.y` if it is a right step, and `1` otherwise. -/
+theorem stepWeight_eq_ite (e : u ⟶ v) :
+    stepWeight R e = if v.x = u.x + 1 then MvPolynomial.X u.y else 1 := by
+  cases e <;> simp
 
 /-- The arrow weights of the north-east lattice quiver that reflect to `stepWeight`: an east step at
 height `-j` has weight `X j`, and a north step has weight `1`. -/
