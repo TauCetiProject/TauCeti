@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Congruence
+import TauCeti.RingTheory.Norm.RCLike
 
 /-!
 # The coordinate measure and the invariant measure on self-adjoint matrices
@@ -26,8 +27,8 @@ Frobenius norm `√2`, so `dX` is `2 ^ (-(n - m) / 2)` times the Frobenius volum
 that as the definition of `TauCeti.SelfAdjointMatrix.coordVolume`, and identifies it with
 `TauCeti.symmetricLebesgue` over `ℝ` and with `TauCeti.hermitianLebesgue` over `ℂ`.
 
-The congruence `X ↦ C * X * Cᴴ` by an invertible matrix `C` multiplies `dX` by `|det C| ^ (2 h)`,
-where `h = n / m = 1 + d (m - 1) / 2` (`TauCeti.SelfAdjointMatrix.dimDivRank`): this is
+The congruence `X ↦ C * X * Cᴴ` by an invertible matrix `C` scales the coordinate measure as
+`d(C X Cᴴ) = |det C| ^ (2 h) dX`, that is, `∫⁻ f (C X Cᴴ) dX = |det C| ^ (-(2 h)) ∫⁻ f dX`, where `h = n / m = 1 + d (m - 1) / 2` (`TauCeti.SelfAdjointMatrix.dimDivRank`): this is
 `|det C| ^ (m + 1)` for real symmetric and `|det C| ^ (2 m)` for complex Hermitian matrices.
 Since the congruence multiplies the determinant by `|det C| ^ 2`, the measure
 `d_* X = (det X) ^ (-h) dX` on the cone of positive definite matrices
@@ -38,6 +39,8 @@ Since the congruence multiplies the determinant by `|det C| ^ 2`, the measure
 * `Matrix.abs_det_selfAdjointConjugate`: the real-linear congruence `X ↦ C * X * Cᴴ` has
   determinant of absolute value `‖det C‖ ^ (2 + d (m - 1))`, for `𝕜 = ℝ` and `𝕜 = ℂ` at once.
 * `Matrix.re_det_coe_selfAdjointConjugate_apply`: it multiplies the determinant by `‖det C‖ ^ 2`.
+* `MeasureTheory.lintegral_comp_selfAdjointConjugate`: the congruence change of variables for every
+  additive Haar measure, over `ℝ` and `ℂ` at once.
 * `TauCeti.SelfAdjointMatrix.coordVolume`, `TauCeti.SelfAdjointMatrix.coordVolume_real`,
   `TauCeti.SelfAdjointMatrix.coordVolume_complex`: the coordinate measure.
 * `TauCeti.SelfAdjointMatrix.lintegral_comp_selfAdjointConjugate_coordVolume`: the congruence
@@ -45,6 +48,13 @@ Since the congruence multiplies the determinant by `|det C| ^ 2`, the measure
 * `TauCeti.SelfAdjointMatrix.invMeasure`,
   `TauCeti.SelfAdjointMatrix.map_selfAdjointConjugate_invMeasure`: the invariant measure of the
   cone and its invariance under congruence.
+
+## Provenance
+
+`MeasureTheory.lintegral_comp_selfAdjointConjugate` generalises from `ℂ` to `RCLike` a statement
+adapted from `New.lintegral_eq_det_mul_comp_congruence` in
+`src/Lib/DiscreteSeries/Haar/GramCoordinates.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 ## References
 
@@ -66,36 +76,6 @@ namespace Matrix
 
 variable {𝕜 : Type*} [RCLike 𝕜] {m : ℕ}
 
-/-- When `RCLike.I = 0`, reading the real parts of the entries identifies the self-adjoint
-matrices over `𝕜` with the real symmetric matrices. -/
-private def selfAdjointRealEquiv (h : (RCLike.I : 𝕜) = 0) :
-    selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ≃ₗ[ℝ]
-      selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) ℝ) where
-  toFun A := ⟨(A : Matrix (Fin m) (Fin m) 𝕜).map RCLike.re, isHermitian_iff_isSelfAdjoint.1 <|
-    (selfAdjoint.isHermitian_coe A).map _ fun z ↦ by
-      rw [RCLike.star_def, RCLike.conj_re, star_trivial]⟩
-  invFun B := ⟨(B : Matrix (Fin m) (Fin m) ℝ).map (↑), isHermitian_iff_isSelfAdjoint.1 <|
-    (selfAdjoint.isHermitian_coe B).map _ fun r ↦ by
-      rw [star_trivial, RCLike.star_def, RCLike.conj_ofReal]⟩
-  map_add' A B := by
-    ext1
-    simp only [Submodule.coe_add, Matrix.map_add _ (map_add RCLike.re)]
-  map_smul' c A := by
-    ext i j
-    simp [RCLike.smul_re]
-  left_inv A := by
-    ext i j
-    exact (RCLike.realRingEquiv h).symm_apply_apply _
-  right_inv B := by
-    ext i j
-    exact RCLike.ofReal_re _
-
-private theorem coe_selfAdjointRealEquiv_apply (h : (RCLike.I : 𝕜) = 0)
-    (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
-    (selfAdjointRealEquiv h A : Matrix (Fin m) (Fin m) ℝ) =
-      (A : Matrix (Fin m) (Fin m) 𝕜).map RCLike.re :=
-  rfl
-
 /-- **The determinant of the congruence on self-adjoint matrices**, over `ℝ` and `ℂ` at once:
 the real-linear map `X ↦ C * X * Cᴴ` has determinant of absolute value
 `‖det C‖ ^ (2 + d (m - 1))`, where `d = finrank ℝ 𝕜`. This is `|det C| ^ (m + 1)` over `ℝ` and
@@ -108,25 +88,31 @@ theorem abs_det_selfAdjointConjugate (C : Matrix (Fin m) (Fin m) 𝕜) :
   · -- Over `ℝ`: transport the congruence to the real symmetric matrices.
     have hd : finrank ℝ 𝕜 = 1 := by
       rw [(RCLike.realLinearIsometryEquiv h).toLinearEquiv.finrank_eq, finrank_self]
+    -- When `I = 0`, the real part `RCLike.re` is the ring isomorphism `RCLike.realRingEquiv h`.
+    have hre : ⇑(RCLike.realRingEquiv h : 𝕜 →+* ℝ) = RCLike.re := rfl
     have hmul (M N : Matrix (Fin (m + 1)) (Fin (m + 1)) 𝕜) :
-        (M * N).map RCLike.re = M.map RCLike.re * N.map RCLike.re :=
-      Matrix.map_mul (f := (RCLike.realRingEquiv h : 𝕜 →+* ℝ))
+        (M * N).map RCLike.re = M.map RCLike.re * N.map RCLike.re := by
+      rw [← hre]
+      exact Matrix.map_mul
     have hct : Cᴴ.map RCLike.re = (C.map RCLike.re)ᵀ := by
       ext i j
       simp [RCLike.star_def, RCLike.conj_re]
-    have hconj : (selfAdjointRealEquiv (m := m + 1) h).toLinearMap ∘ₗ selfAdjointConjugate ℝ C ∘ₗ
-        (selfAdjointRealEquiv (m := m + 1) h).symm.toLinearMap =
+    have hconj : (selfAdjointRealEquiv (ι := Fin (m + 1)) h).toLinearMap ∘ₗ
+        selfAdjointConjugate ℝ C ∘ₗ (selfAdjointRealEquiv (ι := Fin (m + 1)) h).symm.toLinearMap =
           symmetricCongruenceLinearMap (C.map RCLike.re) := by
       refine LinearMap.ext fun B ↦ Subtype.ext ?_
       rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         LinearEquiv.coe_toLinearMap, coe_selfAdjointRealEquiv_apply, coe_selfAdjointConjugate_apply,
         coe_symmetricCongruenceLinearMap_apply, hmul, hmul, hct,
         ← coe_selfAdjointRealEquiv_apply h, LinearEquiv.apply_symm_apply]
-    have hdet : (C.map RCLike.re).det = RCLike.re C.det :=
-      ((RCLike.realRingEquiv h : 𝕜 →+* ℝ).map_det C).symm
+    have hdet : (C.map RCLike.re).det = RCLike.re C.det := by
+      rw [← hre]
+      exact (RingHom.map_det _ C).symm
     have hnorm : |RCLike.re C.det| = ‖C.det‖ := by
       rw [← RCLike.norm_ofReal (K := 𝕜)]
-      exact congrArg norm ((RCLike.realRingEquiv h).symm_apply_apply C.det)
+      -- Since `I = 0`, `det C` is the coercion of its real part.
+      congr 1
+      simpa [h] using RCLike.re_add_im C.det
     rw [← LinearMap.det_conj _ (selfAdjointRealEquiv h), hconj, det_symmetricCongruenceLinearMap,
       hdet, abs_pow, hnorm, hd]
     congr 1
@@ -140,25 +126,44 @@ theorem abs_det_selfAdjointConjugate (C : Matrix (Fin m) (Fin m) 𝕜) :
       ⟨RCLike.re c, RCLike.conj_eq_iff_re.1 hc.star_eq⟩
     have ht : ((Units.mk0 _ hI : 𝕜ˣ) : 𝕜) ∈ skewAdjoint 𝕜 := by
       rw [skewAdjoint.mem_iff, Units.val_mk0, RCLike.star_def, RCLike.conj_I]
-    have hnorm : Algebra.norm ℝ C.det = ‖C.det‖ ^ 2 := by
-      apply (algebraMap ℝ 𝕜).injective
-      rw [TauCeti.algebraMap_norm_eq_star_mul_self hfix ht, RCLike.star_def, RCLike.conj_mul,
-        RCLike.algebraMap_eq_ofReal, RCLike.ofReal_pow]
-    rw [det_selfAdjointConjugate hfix ht, hnorm, Fintype.card_fin, ← pow_mul,
-      abs_of_nonneg (by positivity), hd]
+    rw [det_selfAdjointConjugate hfix ht, abs_pow, TauCeti.RCLike.abs_algebraNorm_eq_norm_pow, hd,
+      ← pow_mul, Fintype.card_fin]
     congr 1
     omega
 
 /-- Congruence by `C` multiplies the (real) determinant of a self-adjoint matrix by
 `‖det C‖ ^ 2`. -/
-theorem re_det_coe_selfAdjointConjugate_apply (C : Matrix (Fin m) (Fin m) 𝕜)
-    (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
-    RCLike.re (selfAdjointConjugate ℝ C X : Matrix (Fin m) (Fin m) 𝕜).det =
-      ‖C.det‖ ^ 2 * RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det := by
+theorem re_det_coe_selfAdjointConjugate_apply {n : Type*} [Fintype n] [DecidableEq n]
+    (C : Matrix n n 𝕜) (X : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
+    RCLike.re (selfAdjointConjugate ℝ C X : Matrix n n 𝕜).det =
+      ‖C.det‖ ^ 2 * RCLike.re (X : Matrix n n 𝕜).det := by
   rw [coe_selfAdjointConjugate_apply, det_mul, det_mul, det_conjTranspose, mul_right_comm,
     RCLike.star_def, RCLike.mul_conj, ← RCLike.ofReal_pow, RCLike.re_ofReal_mul]
 
 end Matrix
+
+namespace MeasureTheory
+
+variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {p : ℕ}
+
+/-- **Change of variables for the congruence of self-adjoint matrices**: for an invertible matrix
+`C` over `𝕜` and an additive Haar measure `μ` on the self-adjoint matrices of size `p`, the
+substitution `T ↦ C * T * Cᴴ` has the real Jacobian `|det C| ^ (2 + d (p - 1))`, with
+`d = finrank ℝ 𝕜`: that is, `d(C T Cᴴ) = |det C| ^ (2 + d (p - 1)) dT`, so
+`∫⁻ g (C T Cᴴ) dT = |det C| ^ (-(2 + d (p - 1))) ∫⁻ g dT`. -/
+theorem lintegral_comp_selfAdjointConjugate
+    (μ : Measure (selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) 𝕜))) [μ.IsAddHaarMeasure]
+    {C : Matrix (Fin p) (Fin p) 𝕜} (hC : C.det ≠ 0)
+    (g : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) 𝕜) → ℝ≥0∞) :
+    ∫⁻ T, g (Matrix.selfAdjointConjugate ℝ C T) ∂μ =
+      ENNReal.ofReal ((‖C.det‖ ^ (2 + finrank ℝ 𝕜 * (p - 1)))⁻¹) * ∫⁻ T, g T ∂μ := by
+  have habs := Matrix.abs_det_selfAdjointConjugate C
+  have hne : LinearMap.det (Matrix.selfAdjointConjugate ℝ C) ≠ 0 := by
+    rw [← abs_ne_zero, habs]
+    exact pow_ne_zero _ (norm_ne_zero_iff.2 hC)
+  rw [lintegral_comp_linearMap μ hne g, abs_inv, habs]
+
+end MeasureTheory
 
 namespace TauCeti.SelfAdjointMatrix
 
@@ -187,9 +192,9 @@ theorem dimDivRank_complex : dimDivRank ℂ m = m := by
   rw [dimDivRank_def, Complex.finrank_real_complex, Nat.cast_ofNat]
   ring
 
-/-- The real power `‖det C‖ ^ (2 h)` is the natural power of `Matrix.abs_det_selfAdjointConjugate`;
-for `m = 0` both are `1`. -/
-private theorem rpow_two_mul_dimDivRank (C : Matrix (Fin m) (Fin m) 𝕜) :
+/-- The real power `‖det C‖ ^ (2 h)`, with `h = dimDivRank 𝕜 m`, is the natural power
+`‖det C‖ ^ (2 + d (m - 1))` of `Matrix.abs_det_selfAdjointConjugate`; for `m = 0` both are `1`. -/
+theorem norm_det_rpow_two_mul_dimDivRank (C : Matrix (Fin m) (Fin m) 𝕜) :
     ‖C.det‖ ^ (2 * dimDivRank 𝕜 m) = ‖C.det‖ ^ (2 + finrank ℝ 𝕜 * (m - 1)) := by
   rcases m with _ | m
   · rw [Matrix.det_fin_zero, norm_one, Real.one_rpow, one_pow]
@@ -223,41 +228,38 @@ instance isAddHaarMeasure_coordVolume : (coordVolume 𝕜 m).IsAddHaarMeasure :=
   exact Measure.IsAddHaarMeasure.smul _ (ENNReal.ofReal_pos.2 (by positivity)).ne'
     ENNReal.ofReal_ne_top
 
+/-- If the Frobenius volume is `2 ^ e` times `μ`, where `e = d m (m - 1) / 4` is the exponent in
+the definition of `coordVolume`, then `μ` is the coordinate measure. -/
+private theorem coordVolume_eq_of_volume_eq_smul
+    {μ : Measure (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜))} {e : ℝ}
+    (hμ : volume = ENNReal.ofReal (2 ^ e) • μ)
+    (he : finrank ℝ 𝕜 * (m : ℝ) * ((m : ℝ) - 1) / 4 = e) :
+    coordVolume 𝕜 m = μ := by
+  rw [coordVolume_def, hμ, smul_smul, ← ENNReal.ofReal_mul (by positivity),
+    ← Real.rpow_add two_pos, he, neg_add_cancel, Real.rpow_zero, ENNReal.ofReal_one, one_smul]
+
 /-- Over `ℝ`, the coordinate measure is `TauCeti.symmetricLebesgue`. -/
-theorem coordVolume_real : coordVolume ℝ m = symmetricLebesgue m := by
-  have h : (2 : ℝ) ^ (-(finrank ℝ ℝ * (m : ℝ) * ((m : ℝ) - 1) / 4)) *
-      2 ^ ((m : ℝ) * ((m : ℝ) - 1) / 4) = 1 := by
-    rw [← Real.rpow_add two_pos, finrank_self, Nat.cast_one, one_mul, neg_add_cancel,
-      Real.rpow_zero]
-  rw [coordVolume_def, volume_symmetricMatrix_eq_smul_symmetricLebesgue, smul_smul,
-    ← ENNReal.ofReal_mul (by positivity), h, ENNReal.ofReal_one, one_smul]
+theorem coordVolume_real : coordVolume ℝ m = symmetricLebesgue m :=
+  coordVolume_eq_of_volume_eq_smul (volume_symmetricMatrix_eq_smul_symmetricLebesgue m) <| by
+    rw [finrank_self, Nat.cast_one, one_mul]
 
 /-- Over `ℂ`, the coordinate measure is `TauCeti.hermitianLebesgue`. -/
-theorem coordVolume_complex : coordVolume ℂ m = hermitianLebesgue m := by
-  have h : (2 : ℝ) ^ (-(finrank ℝ ℂ * (m : ℝ) * ((m : ℝ) - 1) / 4)) *
-      2 ^ ((m : ℝ) * ((m : ℝ) - 1) / 2) = 1 := by
-    rw [← Real.rpow_add two_pos, Complex.finrank_real_complex]
-    have : -((2 : ℕ) * (m : ℝ) * ((m : ℝ) - 1) / 4) + (m : ℝ) * ((m : ℝ) - 1) / 2 = 0 := by
-      push_cast
-      ring
-    rw [this, Real.rpow_zero]
-  rw [coordVolume_def, volume_hermitianMatrix_eq_smul_hermitianLebesgue, smul_smul,
-    ← ENNReal.ofReal_mul (by positivity), h, ENNReal.ofReal_one, one_smul]
+theorem coordVolume_complex : coordVolume ℂ m = hermitianLebesgue m :=
+  coordVolume_eq_of_volume_eq_smul (volume_hermitianMatrix_eq_smul_hermitianLebesgue m) <| by
+    rw [Complex.finrank_real_complex]
+    push_cast
+    ring
 
 /-- **The congruence Jacobian.** For an invertible matrix `C`, the substitution `X ↦ C * X * Cᴴ`
-multiplies the coordinate measure by `|det C| ^ (2 h)`, where `h = dimDivRank 𝕜 m`: by
-`|det C| ^ (m + 1)` over `ℝ` and by `|det C| ^ (2 m)` over `ℂ`. -/
+scales the coordinate measure as `d(C X Cᴴ) = |det C| ^ (2 h) dX`, where `h = dimDivRank 𝕜 m`, so
+`∫⁻ f (C X Cᴴ) dX = |det C| ^ (-(2 h)) ∫⁻ f dX`. The exponent `2 h` is `m + 1` over `ℝ` and
+`2 m` over `ℂ`. -/
 theorem lintegral_comp_selfAdjointConjugate_coordVolume {C : Matrix (Fin m) (Fin m) 𝕜}
     (hC : C.det ≠ 0) (f : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞) :
     ∫⁻ X, f (Matrix.selfAdjointConjugate ℝ C X) ∂coordVolume 𝕜 m =
       ENNReal.ofReal (‖C.det‖ ^ (-(2 * dimDivRank 𝕜 m))) * ∫⁻ X, f X ∂coordVolume 𝕜 m := by
-  have hpos : 0 < ‖C.det‖ := norm_pos_iff.2 hC
-  have habs := Matrix.abs_det_selfAdjointConjugate C
-  have hne : LinearMap.det (Matrix.selfAdjointConjugate ℝ C) ≠ 0 := by
-    rw [← abs_ne_zero, habs]
-    positivity
-  rw [lintegral_comp_linearMap _ hne, abs_inv, habs, Real.rpow_neg hpos.le,
-    rpow_two_mul_dimDivRank]
+  rw [lintegral_comp_selfAdjointConjugate _ hC, Real.rpow_neg (norm_nonneg _),
+    norm_det_rpow_two_mul_dimDivRank]
 
 variable (𝕜 m) in
 /-- The invariant measure `d_* X = (det X) ^ (-h) dX` of the cone of positive definite matrices,
@@ -274,6 +276,11 @@ theorem invMeasure_def :
         fun X ↦ ENNReal.ofReal (RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det ^
           (-dimDivRank 𝕜 m)) :=
   (rfl)
+
+/-- The invariant measure is σ-finite. -/
+instance sigmaFinite_invMeasure : SigmaFinite (invMeasure 𝕜 m) := by
+  rw [invMeasure_def]
+  infer_instance
 
 /-- Integration against the invariant measure is integration over the cone against
 `(det X) ^ (-h) dX`. -/
