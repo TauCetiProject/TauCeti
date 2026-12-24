@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Poly
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MultiPlace
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Expansion
@@ -20,7 +21,8 @@ multi-place Weyl module, indexed by families of semistandard tableaux, to its po
 `b_{T τ}` is the standard bideterminant of `T τ` in the variables of the place `τ`. It is
 multiplication by `G` followed by the map sending coordinates in the standard basis
 `TauCeti.DualWeylModule.multiStandardBasis` of the multi-place dual Weyl module to the polynomial
-with these coordinates. For one place it is `TauCeti.DualWeylModule.gramPoly`.
+with these coordinates. On a product vector `T ↦ ∏ τ, ξ τ (T τ)` it is the product over the places
+of the one-place Gram polynomials `TauCeti.DualWeylModule.gramPoly` of the `ξ τ`.
 
 ## Main definitions
 
@@ -31,6 +33,8 @@ with these coordinates. For one place it is `TauCeti.DualWeylModule.gramPoly`.
 
 ## Main results
 
+* `TauCeti.DualWeylModule.prodGramPoly_prod`: `prodGramPoly` sends a product vector
+  `T ↦ ∏ τ, ξ τ (T τ)` to `∏ τ, rename (Sigma.mk τ) (gramPoly R (N τ) (μ τ) (hμ τ) (ξ τ))`.
 * `TauCeti.DualWeylModule.prodGramPoly_kroneckerPi_schurMatrix_mulVec`: `prodGramPoly` turns the
   Schur action `ξ ↦ kroneckerPi (fun τ ↦ schurMatrix (μ τ) (z τ)) *ᵥ ξ` of rectangular matrices
   `z τ` into the substitution `prodMvPolynomialMulLeft (fun τ ↦ (z τ)ᵀ)`.
@@ -88,6 +92,16 @@ theorem prodGramPoly_apply (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).col
   simp only [prodGramPoly_def, LinearMap.comp_apply, mulVecLin_apply, LinearEquiv.coe_toLinearMap,
     Module.Basis.equivFun_symm_apply, Submodule.subtype_apply, Submodule.coe_sum,
     Submodule.coe_smul, coe_multiStandardBasis]
+
+/-- **`prodGramPoly` on product vectors.** The polynomial of the pure tensor `T ↦ ∏ τ, ξ τ (T τ)` is
+the product over the places of the one-place Gram polynomials of the `ξ τ`, each in the variables of
+its place. -/
+theorem prodGramPoly_prod (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
+    (ξ : ∀ τ, BoundedSSYT (N τ) (μ τ) → R) :
+    prodGramPoly R N μ hμ (fun T ↦ ∏ τ, ξ τ (T τ)) =
+      ∏ τ, rename (Sigma.mk τ) (gramPoly R (N τ) (μ τ) (hμ τ) (ξ τ)) := by
+  rw [prodGramPoly_apply, prodGramMatrix_def, kroneckerPi_mulVec_prod]
+  simp only [gramPoly_apply, map_sum, map_smul, Fintype.prod_sum, Finset.prod_smul]
 
 /-- **Equivariance of `prodGramPoly`.** For rectangular matrices `z τ` with `N' τ` rows and `N τ`
 columns, `prodGramPoly` turns the Schur action `ξ ↦ kroneckerPi (fun τ ↦ schurMatrix (μ τ) (z τ))
