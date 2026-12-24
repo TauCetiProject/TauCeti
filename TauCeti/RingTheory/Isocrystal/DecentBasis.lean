@@ -8,13 +8,13 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.RingTheory.Valuation.Discrete.Basic
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+public import TauCeti.Algebra.Module.LinearMap.Iterate
 public import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 public import TauCeti.RingTheory.Isocrystal.NewtonVector
 public import TauCeti.RingTheory.Isocrystal.StandardBlock
 import Mathlib.Data.List.Sort
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.Data.Matrix.Mul
 import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.GroupTheory.GroupAction.Hom
@@ -59,6 +59,8 @@ vector when `π` is a uniformizer of a discrete valuation, whether or not `σ` f
 * `LinearMap.HasNewtonSlopes.comp_equiv`: Newton slopes can be reindexed, for instance sorted.
 * `LinearMap.HasNewtonSlopes.exists_basis_iterate_mul`: if `σ` fixes `π`, the period of a decent
   basis may be replaced by any multiple.
+* `LinearMap.HasNewtonSlopes.semilinearIterate`: if `σ` fixes `π`, the iterate `Φ ^ f` has the
+  Newton slopes `f * s i`.
 * `LinearMap.repr_iterate`: if `Φ ^ r` is diagonal on a basis `e` with entries `π ^ a i`, it acts
   on the coordinates by `σ ^ r` followed by multiplication by `π ^ a i`.
 * `LinearMap.repr_eq_zero_of_iterate_eq`, `LinearMap.repr_eq_zero_of_iterate_eq_smul`: if moreover
@@ -232,6 +234,17 @@ theorem HasNewtonSlopes.exists_basis_iterate_mul (hσπ : σ π = π) {s : ι �
       ∀ m i, Φ^[n * m] (f i) = π ^ (b i * m) • f i := by
   obtain ⟨f, n, b, hn, hb, hf⟩ := h
   exact ⟨f, n, b, hn, hb, iterate_mul_basis hσπ hf⟩
+
+/-- **Newton slopes of an iterate.** If `σ` fixes `π` and `Φ` has Newton slopes `s`, then the
+iterate `Φ ^ f`, as a semilinear map for `τ = σ ^ f`, has Newton slopes `f * s i`. -/
+theorem HasNewtonSlopes.semilinearIterate {τ : L →+* L} {f : ℕ} (hσπ : σ π = π)
+    (hf : (σ : L → L)^[f] = τ) {s : ι → ℚ} (h : Φ.HasNewtonSlopes π s) :
+    (Φ.semilinearIterate hf).HasNewtonSlopes π fun i => f * s i := by
+  obtain ⟨e, n, a, hn, ha, he⟩ := h.exists_basis_iterate_mul hσπ
+  refine hasNewtonSlopes_iff.2 ⟨e, n, fun i => a i * f, hn, fun i => ?_, fun i => ?_⟩
+  · rw [Int.cast_mul, ha, Int.cast_natCast]
+    ring
+  · rw [coe_semilinearIterate, ← Function.iterate_mul, Nat.mul_comm f n, he]
 
 end Coordinates
 
