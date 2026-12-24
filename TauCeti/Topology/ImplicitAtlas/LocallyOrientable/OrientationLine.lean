@@ -10,7 +10,6 @@ public import TauCeti.Topology.ImplicitAtlas.LocalHomeomorph
 public import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Transport
 import TauCeti.RepresentationTheory.Continuous.Intertwining
 import TauCeti.RepresentationTheory.SignDet
-import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.CoordinateChange
 
 /-!
 # The comparison of orientation lines along a coordinate change of an implicit atlas
@@ -121,7 +120,7 @@ def localHomologyCoordinateChange {I J : Finset A} (hIJ : I ⊆ J)
 
 /-- **The coordinate change can be computed in every chart** `e` of `X_J` at `x` whose first
 coordinate is the extra obstruction `s_(J ∖ I)`. -/
-theorem localHomologyCoordinateChange_eq {F : Type} [PseudoMetricSpace F] {I J : Finset A}
+theorem localHomologyCoordinateChange_eq {F : Type} [TopologicalSpace F] {I J : Finset A}
     (hIJ : I ⊆ J) (x : kuranishiZeroSet 𝒜.kuranishi I J)
     (hx : 𝒜.footprintMap hIJ x ∈ 𝒜.regLocus I)
     (e : OpenPartialHomeomorph (T J) (((α : ↥(J \ I)) → E α) × F)) (hxe : x.val ∈ e.source)

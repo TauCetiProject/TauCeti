@@ -10,6 +10,7 @@ public import Mathlib.Data.Finset.Update
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.Topology.Maps.OpenQuotient
 public import Mathlib.Topology.OpenPartialHomeomorph.Defs
+public import TauCeti.RepresentationTheory.Pi.External
 import Mathlib.Topology.OpenPartialHomeomorph.Constructions
 import TauCeti.Topology.Homeomorph.Action
 
@@ -47,7 +48,8 @@ action need not be free.
 This file states the definition (`TauCeti.ImplicitAtlas`) and proves its first consequences. All
 data and axioms other than the local product model form `TauCeti.ImplicitAtlas.Core`, which
 implicit atlases with boundary also extend, and the consequences not involving the product model
-are proved for it. The zero sets are invariant
+are proved for it. The extra obstructions `s_(J \ I)` are equivariant
+(`TauCeti.ImplicitAtlas.Core.kuranishiSdiff_act`). The zero sets are invariant
 (`TauCeti.ImplicitAtlas.Core.act_mem_kuranishiZeroSet`), so `Γ_J` acts on `Z_IJ` by
 homeomorphisms (`TauCeti.ImplicitAtlas.Core.zeroSetAct`, a case of the restriction
 `TauCeti.ImplicitAtlas.restrictAct` of the actions to invariant subsets) and `ψ_IJ` is
@@ -299,6 +301,17 @@ theorem act_mem_kuranishiZeroSet {I J : Finset A} (g : (α : J) → Γ α) {x : 
     (hx : x ∈ kuranishiZeroSet 𝒜.kuranishi I J) :
     act J g x ∈ kuranishiZeroSet 𝒜.kuranishi I J := mem_kuranishiZeroSet.2 fun α hα ↦ by
   rw [𝒜.kuranishi_act, mem_kuranishiZeroSet.1 hx α hα, map_zero]
+
+/-- **The extra obstruction is equivariant.** An element `g ∈ Γ_J` transforms the extra obstruction
+`s_(J ∖ I) : X_J → E_(J ∖ I)` by its action on `E_(J ∖ I)`, through the restriction of `g` to
+`Γ_(J ∖ I)`: each component `s_α`, `α ∈ J ∖ I`, is transformed by `ρ_α (g α)`. -/
+theorem kuranishiSdiff_act (I : Finset A) {J : Finset A} (g : (α : J) → Γ α) (y : T J) :
+    kuranishiSdiff 𝒜.kuranishi I J (act J g y) =
+      Representation.externalPi (fun α : ↥(J \ I) ↦ ρ α)
+        (Finset.restrict₂ (π := Γ) Finset.sdiff_subset g) (kuranishiSdiff 𝒜.kuranishi I J y) := by
+  funext α
+  rw [kuranishiSdiff_apply, 𝒜.kuranishi_act, Representation.externalPi_apply, kuranishiSdiff_apply,
+    Finset.restrict₂]
 
 /-- The domains of the cocycle condition match: for `J ⊆ K`, a point `x` of `Z_JK` lies in
 `Z_IK` exactly when `ψ_JK x` lies in `Z_IJ`. -/

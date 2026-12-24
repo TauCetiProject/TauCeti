@@ -75,18 +75,6 @@ variable {A : Type*} [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] 
   {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)}
   {X : Type*} [TopologicalSpace X] {d : ℤ}
 
-/-- **The extra obstruction is equivariant.** An element `g ∈ Γ_J` transforms the extra obstruction
-`s_(J ∖ I) : X_J → E_(J ∖ I)` by its action on `E_(J ∖ I)`, through the restriction of `g` to
-`Γ_(J ∖ I)`: each component `s_α`, `α ∈ J ∖ I`, is transformed by `ρ_α (g α)`. -/
-theorem Core.kuranishiSdiff_act (𝒜 : ImplicitAtlas.Core Γ E ρ T act X) (I : Finset A)
-    {J : Finset A} (g : (α : J) → Γ α) (y : T J) :
-    kuranishiSdiff 𝒜.kuranishi I J (act J g y) =
-      Representation.externalPi (fun α : ↥(J \ I) ↦ ρ α)
-        (Finset.restrict₂ (π := Γ) Finset.sdiff_subset g) (kuranishiSdiff 𝒜.kuranishi I J y) := by
-  funext α
-  rw [kuranishiSdiff_apply, 𝒜.kuranishi_act, Representation.externalPi_apply, kuranishiSdiff_apply,
-    Finset.restrict₂]
-
 /-- **The normal factor of a coordinate change.** Let `I ⊆ J`, let `x` be a point of the zero set
 `Z_IJ` of the extra obstruction `s_(J ∖ I)` whose footprint `ψ_IJ x` is regular, and let `g` in
 `Γ_J` fix `x`, acting on `Z_IJ` by `k`. If `k` acts on the local orientation line
@@ -105,15 +93,14 @@ theorem localHomologyMap_act_eq_sign_det_mul_smul (𝒜 : ImplicitAtlas Γ E ρ 
         (Homeomorph.preimage_singleton_subset_of_apply_eq hg) n =
       ((SignType.sign (LinearMap.det (Representation.externalPi (fun α : ↥(J \ I) ↦ ρ α)
         (Finset.restrict₂ (π := Γ) Finset.sdiff_subset g))) : ℤ) * ε) • 𝟙 _ := by
-  -- The product chart, with the normal coordinate `s_(J ∖ I)` placed first and read in a
+  -- The chart whose first coordinate is the normal coordinate `s_(J ∖ I)`, read in a
   -- Euclidean space `V` through a linear equivalence `φ : E_(J ∖ I) ≃ V`.
-  obtain ⟨m', hm', e, hxe, he⟩ := 𝒜.exists_openPartialHomeomorph hIJ x hx
+  obtain ⟨m', hm', e, hxe, he⟩ := 𝒜.exists_openPartialHomeomorph_fst hIJ x hx
   obtain rfl : m = m' := by omega
   set r := finrank ℝ ((α : ↥(J \ I)) → E α)
   let φ : ((α : ↥(J \ I)) → E α) ≃L[ℝ] EuclideanSpace ℝ (Fin r) :=
     ContinuousLinearEquiv.ofFinrankEq finrank_euclideanSpace_fin.symm
-  let e' := e.transHomeomorph ((Homeomorph.prodComm _ _).trans
-    (φ.toHomeomorph.prodCongr (Homeomorph.refl _)))
+  let e' := e.transHomeomorph (φ.toHomeomorph.prodCongr (Homeomorph.refl _))
   have he' : ∀ y ∈ e'.source, (e' y).1 = φ (kuranishiSdiff 𝒜.kuranishi I J y) := fun y hy ↦ by
     simpa [e'] using congrArg φ (he y hy)
   have hC : ∀ y ∈ e'.source, y ∈ kuranishiZeroSet 𝒜.kuranishi I J ↔ (e' y).1 = 0 :=
