@@ -25,8 +25,8 @@ with an adjoined derivation is such a ring.
 For a commutative algebra `A` and Mathlib's `D : Derivation R A A` this is the ring
 `Derivation.OperatorRing D` of linear differential operators `∑ aᵢ Xⁱ`
 (`Derivation.toSigmaDerivation_derivationEquivDerivationLieAlgebra`). It acts on `A`, with `X`
-acting by `D` (`Derivation.operatorRingEnd`, `Derivation.OperatorRing.smul_eq_sum`), and it is functorial
-in `A` (`Derivation.OperatorRing.map`).
+acting by `D` (`Derivation.operatorRingEnd`, `Derivation.OperatorRing.smul_eq_sum`), and it is
+functorial in `A` (`Derivation.OperatorRing.map`).
 
 ## References
 

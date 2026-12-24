@@ -35,8 +35,8 @@ a change of coordinate is not treated here.
   equivalent to the companion matrix of exactly one monic operator without a term of degree `n - 1`.
 * `TauCeti.ProjectiveGeneralLinear.pointGauge_operatorCompanion_eq_iff`: opers in companion form
   have no automorphisms.
-* `TauCeti.ProjectiveGeneralLinear.IsOper.existsUnique_operTangent`: for `n = 2`, every oper is gauge
-  equivalent to exactly one connection of the form `D + [[0, q], [1, 0]]`.
+* `TauCeti.ProjectiveGeneralLinear.IsOper.existsUnique_operTangent`: for `n = 2`, every oper is
+  gauge equivalent to exactly one connection of the form `D + [[0, q], [1, 0]]`.
 * `TauCeti.ProjectiveGeneralLinear.scalarOperator_operMatrix`,
   `TauCeti.ProjectiveGeneralLinear.scalarOperator_operMatrix_smul`,
   `TauCeti.ProjectiveGeneralLinear.horizontal_operMatrix_iff`: for `n = 2` the operator of
