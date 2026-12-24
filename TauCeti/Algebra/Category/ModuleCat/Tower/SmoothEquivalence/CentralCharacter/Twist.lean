@@ -248,11 +248,9 @@ theorem smoothCentralCharacterTwistFunctorIso_hom_app_hom_apply
   letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
   by
     rw [smoothCentralCharacterTwistFunctorIso]
-    refine (DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
-      (ObjectProperty.hom_ext_iff.1 (Functor.fullyFaithfulCancelRight_hom_app _ M))) m).trans ?_
-    refine (DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
-      (ObjectProperty.ιOfLE_preimage_hom _ _)) m).trans ?_
-    -- A whiskered isomorphism has at `M` the component of the original one at the image of `M`.
+    -- By definition (`Functor.fullyFaithfulCancelRight_hom_app`), the component at `M` is the
+    -- preimage of that of the whiskered isomorphism, which is the original one at the image of `M`.
+    refine (ConcreteCategory.congr_hom (ObjectProperty.ιOfLE_preimage_hom _ _) m).trans ?_
     exact smoothModulesToDiscreteRestrictScalarsIso_hom_app_hom_apply hJr hIr
       f.toRingHom β.symm.toRingHom hβ hfβ
       ((ObjectProperty.ιOfLE (smoothCentralCharacterModules_le_smoothModules hJr χ)).obj M) m
@@ -272,11 +270,9 @@ theorem smoothCentralCharacterTwistFunctorIso_inv_app_hom_apply :
   letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
   fun M m ↦ by
     rw [smoothCentralCharacterTwistFunctorIso]
-    refine (DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
-      (ObjectProperty.hom_ext_iff.1 (Functor.fullyFaithfulCancelRight_inv_app _ M))) m).trans ?_
-    refine (DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
-      (ObjectProperty.ιOfLE_preimage_hom _ _)) m).trans ?_
-    -- A whiskered isomorphism has at `M` the component of the original one at the image of `M`.
+    -- By definition (`Functor.fullyFaithfulCancelRight_inv_app`), the component at `M` is the
+    -- preimage of that of the whiskered isomorphism, which is the original one at the image of `M`.
+    refine (ConcreteCategory.congr_hom (ObjectProperty.ιOfLE_preimage_hom _ _) m).trans ?_
     exact smoothModulesToDiscreteRestrictScalarsIso_inv_app_hom_apply hJr hIr
       f.toRingHom β.symm.toRingHom hβ hfβ
       ((ObjectProperty.ιOfLE (smoothCentralCharacterModules_le_smoothModules hJr χ)).obj M) m
@@ -296,11 +292,9 @@ theorem smoothCentralCharacterTwistInverseIso_hom_app_hom_apply :
   letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
   fun M m ↦ by
     rw [smoothCentralCharacterTwistInverseIso]
-    refine (DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
-      (ObjectProperty.hom_ext_iff.1 (Functor.fullyFaithfulCancelRight_hom_app _ M))) m).trans ?_
-    refine (DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
-      (ObjectProperty.ιOfLE_preimage_hom _ _)) m).trans ?_
-    -- A whiskered isomorphism has at `M` the component of the original one at the image of `M`.
+    -- By definition (`Functor.fullyFaithfulCancelRight_hom_app`), the component at `M` is the
+    -- preimage of that of the whiskered isomorphism, which is the original one at the image of `M`.
+    refine (ConcreteCategory.congr_hom (ObjectProperty.ιOfLE_preimage_hom _ _) m).trans ?_
     exact discreteModulesToSmoothRestrictScalarsIso_hom_app_hom_apply hJr hIr
       f.toRingHom β.symm.toRingHom hβ hfβ
       ((ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ)).obj M) m
@@ -320,11 +314,9 @@ theorem smoothCentralCharacterTwistInverseIso_inv_app_hom_apply :
   letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
   fun M m ↦ by
     rw [smoothCentralCharacterTwistInverseIso]
-    refine (DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
-      (ObjectProperty.hom_ext_iff.1 (Functor.fullyFaithfulCancelRight_inv_app _ M))) m).trans ?_
-    refine (DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
-      (ObjectProperty.ιOfLE_preimage_hom _ _)) m).trans ?_
-    -- A whiskered isomorphism has at `M` the component of the original one at the image of `M`.
+    -- By definition (`Functor.fullyFaithfulCancelRight_inv_app`), the component at `M` is the
+    -- preimage of that of the whiskered isomorphism, which is the original one at the image of `M`.
+    refine (ConcreteCategory.congr_hom (ObjectProperty.ιOfLE_preimage_hom _ _) m).trans ?_
     exact discreteModulesToSmoothRestrictScalarsIso_inv_app_hom_apply hJr hIr
       f.toRingHom β.symm.toRingHom hβ hfβ
       ((ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ)).obj M) m
