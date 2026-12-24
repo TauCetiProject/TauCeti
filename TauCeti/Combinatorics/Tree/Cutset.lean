@@ -29,7 +29,7 @@ contains a finite one.
 ## Main statements
 
 * `TauCeti.LocallyFiniteTree.exists_isRay_forall_mem`: an infinite prefix-closed set of vertices
-  contains a ray, by Mathlib's König lemma for inverse systems.
+  contains a ray.
 * `TauCeti.LocallyFiniteTree.exists_isRay_iff`: König's lemma.
 * `TauCeti.LocallyFiniteTree.IsCutset.exists_level`: a cutset cuts off a whole generation.
 * `TauCeti.LocallyFiniteTree.IsCutset.exists_finite_subset`: a cutset contains a finite cutset.
