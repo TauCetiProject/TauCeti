@@ -29,22 +29,16 @@ combinatorial form of this equivalence on the incidence data `TauCeti.HeegaardRe
 * The value of a combination `∑ c_z S(z)` on a region lying in the component of `Σ - α` of `z` and
   in the component of `Σ - β` of `z'` is `c_z - c_{z'}`
   (`TauCeti.HeegaardRegionSystem.sum_smul_pointStabilizationDomain_apply`).
-* The subgroup spanned by the point-stabilization domains is **saturated**: if a nonzero multiple
-  `c • P` of a domain is a combination of point-stabilization domains, so is `P`
-  (`TauCeti.HeegaardRegionSystem.mem_closure_range_pointStabilizationDomain_of_smul_mem`). Write
-  `c • P = ∑ a_z S(z)` and divide the coefficients by `c` with remainders `0 ≤ r_z < |c|`. The
-  values of `∑ r_z A(z)` and of `∑ r_z B(z)` are among `0` and the `r_z`, so their difference
-  `∑ r_z S(z)` has absolute value less than `|c|`. It is a multiple of `c`, so it vanishes.
-* The point-stabilization domains span a lattice of rank `b - 1`
-  (`TauCeti.HeegaardRegionSystem.finrank_closure_range_pointStabilizationDomain`), since all but
-  one of them are linearly independent
-  (`TauCeti.HeegaardRegionSystem.linearIndependent_pointStabilizationDomain`) and they add up to
-  zero.
-* Hence they span the periodic domains exactly when the periodic domains have rank at most
-  `b - 1`
-  (`TauCeti.HeegaardRegionSystem.closure_range_pointStabilizationDomain_eq_periodicDomains_iff`):
-  when the rank is `b - 1`, every periodic domain has a nonzero multiple in their span, by
-  rank-nullity over `ℤ`, and saturation removes the multiple.
+* The subgroup spanned by the point-stabilization domains is **saturated**: when distinct
+  basepoints lie in distinct components of `Σ - α` and of `Σ - β`, if a nonzero multiple `c • P` of
+  a domain is a combination of point-stabilization domains, so is `P`
+  (`TauCeti.HeegaardRegionSystem.mem_closure_range_pointStabilizationDomain_of_smul_mem`).
+* The point-stabilization domains span a lattice of rank `b - 1` on a connected surface, in a
+  balanced diagram
+  (`TauCeti.HeegaardRegionSystem.finrank_closure_range_pointStabilizationDomain`).
+* Hence in this case they span the periodic domains exactly when the periodic domains have rank at
+  most `b - 1`
+  (`TauCeti.HeegaardRegionSystem.closure_range_pointStabilizationDomain_eq_periodicDomains_iff`).
 
 For a subfamily of the basepoints, such as the basepoints `w` of a link diagram, the
 point-stabilization domains of the diagram keeping only these basepoints
@@ -55,13 +49,15 @@ basepoints does not change the components of `Σ - α` and of `Σ - β`.
 ## Main results
 
 * `TauCeti.HeegaardRegionSystem.sum_smul_pointStabilizationDomain_apply`: the values of a
-  combination of point-stabilization domains.
+  combination of point-stabilization domains, when distinct basepoints lie in distinct components of
+  `Σ - α` and of `Σ - β`.
 * `TauCeti.HeegaardRegionSystem.mem_closure_range_pointStabilizationDomain_of_smul_mem`: the span of
-  the point-stabilization domains is saturated.
+  the point-stabilization domains is saturated, under the same hypothesis on the basepoints.
 * `TauCeti.HeegaardRegionSystem.finrank_closure_range_pointStabilizationDomain`: it has rank
+  `b - 1` in a balanced diagram on a connected surface.
+* `TauCeti.HeegaardRegionSystem.closure_range_pointStabilizationDomain_eq_periodicDomains_iff`: in
+  such a diagram it is the whole group of periodic domains exactly when that group has rank at most
   `b - 1`.
-* `TauCeti.HeegaardRegionSystem.closure_range_pointStabilizationDomain_eq_periodicDomains_iff`: it
-  is the whole group of periodic domains exactly when that group has rank at most `b - 1`.
 
 ## References
 
@@ -115,21 +111,6 @@ theorem sum_smul_pointStabilizationDomain_apply
   simp only [alphaComponentDomain_swap, swap_basepoint, id_eq] at hαr hβr
   simp only [pointStabilizationDomain_def, smul_sub, sum_sub_distrib, Pi.sub_apply, hαr, hβr]
 
-/-- When the basepoints lie in distinct components of `Σ - α`, a combination of the domains of
-their components with coefficients in `[0, m)` has its values in `[0, m)`. -/
-private theorem sum_smul_alphaComponentDomain_apply_mem_Ico
-    (hα : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
-    {m : ℤ} (hm : 0 < m) {c : Basepoint → ℤ} (hc : ∀ z, c z ∈ Set.Ico 0 m) (r : Region) :
-    (∑ z, c z • H.alphaComponentDomain (H.basepoint z)) r ∈ Set.Ico 0 m := by
-  by_cases h : ∃ z, H.SameAlphaComponent r (H.basepoint z)
-  · obtain ⟨z, hz⟩ := h
-    rw [sum_smul_alphaComponentDomain_basepoint_apply (ι := fun z => z) hα c hz]
-    exact hc z
-  · rw [Finset.sum_apply, sum_eq_zero fun z _ => by
-      rw [Pi.smul_apply, alphaComponentDomain_of_not_sameAlphaComponent fun hz => h ⟨z, hz⟩,
-        smul_zero]]
-    exact ⟨le_rfl, hm⟩
-
 omit [Fintype Basepoint] in
 /-- **The span of the point-stabilization domains is saturated.** When distinct basepoints lie in
 distinct components of `Σ - α` and of `Σ - β`, if a nonzero multiple `c • P` of a domain is a
@@ -140,7 +121,7 @@ theorem mem_closure_range_pointStabilizationDomain_of_smul_mem
     {c : ℤ} (hc : c ≠ 0) {P : Region → ℤ}
     (hP : c • P ∈ AddSubgroup.closure (Set.range H.pointStabilizationDomain)) :
     P ∈ AddSubgroup.closure (Set.range H.pointStabilizationDomain) := by
-  have := finite_basepoint hα
+  have := H.finite_basepoint (basepoint_injective_of_sameAlphaComponent hα)
   have := Fintype.ofFinite Basepoint
   simp only [← Submodule.span_int_eq_addSubgroupClosure, Submodule.mem_toAddSubgroup,
     Submodule.mem_span_range_iff_exists_fun] at hP ⊢
@@ -204,8 +185,6 @@ theorem finrank_closure_range_pointStabilizationDomain
   rw [← Submodule.span_int_eq_addSubgroupClosure]
   exact hfin
 
-variable [Finite Region]
-
 /-- **The point-stabilization domains span the periodic domains exactly when these have rank
 `b - 1`.** In a balanced diagram on a connected surface with `b` basepoints, the periodic domains
 are exactly the combinations of the point-stabilization domains when they form a lattice of rank
@@ -220,6 +199,7 @@ theorem closure_range_pointStabilizationDomain_eq_periodicDomains_iff
     (hconn : ∀ D : Region → ℤ, H.alphaBoundary D = 0 → H.betaBoundary D = 0 → ∀ r r', D r = D r') :
     AddSubgroup.closure (Set.range H.pointStabilizationDomain) = H.periodicDomains ↔
       Module.finrank ℤ H.periodicDomains ≤ Fintype.card Basepoint - 1 := by
+  have := H.finite_region
   have hrank := finrank_closure_range_pointStabilizationDomain hα hαcover hβ hβcover hconn
   refine ⟨fun h => h ▸ hrank.le, fun h => le_antisymm
     (closure_range_pointStabilizationDomain_le_periodicDomains hα hβ) fun P hP => ?_⟩

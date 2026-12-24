@@ -304,7 +304,7 @@ coefficients at most one; this is the multipointed counterpart of
 theorem StronglyAdmissible.eq_zero_of_isDomainBetween_self_of_alphaComponent
     (hH : H.StronglyAdmissible χ y) (hE : H.IsDomainBetween y y E) (hE₀ : 0 ≤ E)
     (hμ : H.maslovIndex χ y y E = 0) : E = 0 := by
-  have := finite_basepoint hz
+  have := H.finite_basepoint (basepoint_injective_of_sameAlphaComponent hz)
   have := Fintype.ofFinite Basepoint
   refine hH.eq_zero_of_sub_mem_periodicDomains (k := ∑ z, E (H.basepoint z)) hE₀ hμ
     ((isDomainBetween_self_iff_sub_sum_smul_mem_periodicDomains hz).mp hE) (fun r => ?_)

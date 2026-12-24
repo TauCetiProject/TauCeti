@@ -274,6 +274,15 @@ private theorem sub_sum_smul_apply_basepoint_eq_zero [Fintype Basepoint] [Decida
     (z : Basepoint) : (D - ∑ z', D (H.basepoint z') • A z') (H.basepoint z) = 0 := by
   simp [hA']
 
+/-- Domains `A z` with multiplicity one at `z` and zero at the other basepoints separate the
+basepoints, so there are finitely many of these. -/
+private theorem finite_basepoint_of_apply_eq_ite [DecidableEq Basepoint]
+    (hA' : ∀ z z', A z (H.basepoint z') = if z' = z then 1 else 0) : Finite Basepoint :=
+  H.finite_basepoint fun z z' h => by
+    by_contra hne
+    have := (hA' z z).symm.trans ((congrArg (A z) h).trans (hA' z z'))
+    simp [Ne.symm hne] at this
+
 variable [DecidableEq Basepoint] (hA : ∀ z, A z ∈ H.unpointed.periodicDomains)
   (hA' : ∀ z z', A z (H.basepoint z') = if z' = z then 1 else 0)
 
@@ -304,8 +313,9 @@ omit [Fintype Basepoint] in
 /-- A coherent sign system through the basepoints is determined by its restriction to the domains
 avoiding the basepoints and the signs of a family of periodic domains `A z` of the diagram with
 its basepoints forgotten, `A z` with multiplicity one at `z` and zero at the other basepoints. -/
-theorem eq_of_restrict_eq_of_familySign_eq [Finite Basepoint] {s t : H.unpointed.CoherentSigns}
+theorem eq_of_restrict_eq_of_familySign_eq {s t : H.unpointed.CoherentSigns}
     (h : restrict s = restrict t) (h' : familySign A s = familySign A t) : s = t :=
+  have := finite_basepoint_of_apply_eq_ite hA'
   have := Fintype.ofFinite Basepoint
   ext_of_forall fun x y D hD _ => by
     replace hD := H.isDomainBetween_unpointed.mp hD
@@ -404,7 +414,7 @@ omit [Fintype Basepoint] in
 /-- **Coherent sign systems through the basepoints up to gauge.** A coherent sign system through
 the basepoints is a gauge transformation exactly when the characters of its restriction are
 trivial and it gives every domain of the family `A` the sign `1` at every generator. -/
-theorem mem_range_coboundary_unpointed_iff_familySign [Finite Basepoint]
+theorem mem_range_coboundary_unpointed_iff_familySign
     {s : H.unpointed.CoherentSigns} :
     s ∈ (coboundary H.unpointed).range ↔
       (∀ x, character x (restrict s) = 1) ∧ familySign A s = 1 := by
@@ -419,10 +429,11 @@ omit [Fintype Basepoint] in
 /-- When every generator is joined to `x` by a domain, the coherent sign systems through the
 basepoints whose restriction has trivial character at `x` and which give every domain of the
 family `A` the sign `1` at `x` are the gauge transformations. -/
-private theorem ker_prod_eq_range_coboundary_unpointed [Finite Basepoint] (x : H.Generator)
+private theorem ker_prod_eq_range_coboundary_unpointed (x : H.Generator)
     (hx : ∀ y, ∃ D, H.IsDomainBetween x y D) :
     (((character x).comp restrict).prod ((Pi.evalMonoidHom _ x).comp (familySign A))).ker =
       (coboundary H.unpointed).range := by
+  have := finite_basepoint_of_apply_eq_ite hA'
   have := Fintype.ofFinite Basepoint
   ext s
   simp only [MonoidHom.mem_ker, mem_range_coboundary_unpointed_iff_familySign hA hA',

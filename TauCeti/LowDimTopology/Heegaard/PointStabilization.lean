@@ -320,7 +320,7 @@ theorem linearIndependent_pointStabilizationDomain
     (z₀ : Basepoint) :
     LinearIndependent ℤ fun z : {z // z ≠ z₀} => H.pointStabilizationDomain z := by
   classical
-  have := finite_basepoint hα
+  have := H.finite_basepoint (basepoint_injective_of_sameAlphaComponent hα)
   have := Fintype.ofFinite Basepoint
   refine Fintype.linearIndependent_iff.2 fun g hg i => ?_
   -- Extend the coefficients by zero at `z₀`; the extended combination is the given one.

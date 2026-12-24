@@ -168,7 +168,7 @@ domains of these components have vanishing Alexander multiplicity vectors, as wh
 contains exactly one `z`, on the same component of the link as its `w`. If the periodic domains of
 `(Σ, α, β, w)` have rank at most the number of `w`'s minus one, then the periodic values vanish.
 Connectedness is the condition that a domain without boundary is constant. -/
-theorem periodicComponentAlexanderValues_eq_bot_of_finrank_le [Finite Region] {W : Type*}
+theorem periodicComponentAlexanderValues_eq_bot_of_finrank_le {W : Type*}
     [Fintype W] {ι : W → Basepoint}
     (hα : ∀ i j, H.SameAlphaComponent (H.basepoint (ι i)) (H.basepoint (ι j)) → i = j)
     (hαcover : ∀ r, ∃ i, H.SameAlphaComponent r (H.basepoint (ι i)))
