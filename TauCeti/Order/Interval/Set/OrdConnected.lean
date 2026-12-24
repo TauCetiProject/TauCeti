@@ -10,6 +10,7 @@ public import Mathlib.Order.CompleteLattice.Defs
 public import Mathlib.Order.Interval.Set.OrdConnected
 
 import Mathlib.Data.Finset.Interval
+import Mathlib.Order.Interval.Set.Card
 import Mathlib.Order.Lattice.Nat
 
 /-!
@@ -199,8 +200,8 @@ theorem ncard_Icc_apply {α β : Type*} [Preorder β] (f : Finset α ↪o β)
     (hf : (Set.range f).OrdConnected) {s t : Finset α} (h : s ⊆ t) :
     (Set.Icc (f s) (f t)).ncard = 2 ^ (t.card - s.card) := by
   classical
-  rw [← f.image_Icc hf, Set.ncard_image_of_injective _ f.injective, ← Finset.coe_Icc,
-    Set.ncard_coe_finset, Finset.card_Icc_finset h]
+  rw [← f.image_Icc hf, Set.ncard_image_of_injective _ f.injective, Set.ncard_Icc,
+    Finset.card_Icc_finset h]
 
 end OrderEmbedding
 

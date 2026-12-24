@@ -80,11 +80,9 @@ theorem numMultichains_eq_pow_card_sdiff (h : s ⊆ t) (m : ℕ) :
     numMultichains m s t = m ^ #(t \ s) := by
   induction m generalizing s with
   | zero =>
-    rw [numMultichains_zero]
-    split_ifs with hst
-    · simp [hst]
-    · rw [zero_pow]
-      exact fun h0 => hst (h.antisymm (sdiff_eq_empty_iff_subset.1 (card_eq_zero.1 h0)))
+    rw [numMultichains_zero, zero_pow_eq]
+    exact if_congr (card_eq_zero.trans
+      (sdiff_eq_empty_iff_subset.trans (show s ≤ t from h).ge_iff_eq)).symm rfl rfl
   | succ m ih =>
     rw [numMultichains_succ, sum_Icc_eq_sum_powerset_sdiff h, add_comm m 1,
       ← sum_pow_mul_eq_add_pow]

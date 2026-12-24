@@ -178,9 +178,9 @@ theorem prod_powersetCard_succ_insert [DecidableEq α] {s : Finset α} {a : α} 
 the injection `u ↦ s ∪ u`, so a sum over `[s, t]` is a sum over these subsets. -/]
 theorem prod_Icc_eq_prod_powerset_sdiff [DecidableEq α] {s t : Finset α} (h : s ⊆ t)
     (f : Finset α → β) : ∏ u ∈ Icc s t, f u = ∏ u ∈ (t \ s).powerset, f (s ∪ u) := by
-  rw [Icc_eq_image_powerset h, prod_image fun u hu v hv huv => by
-    rw [← union_sdiff_cancel_left (disjoint_sdiff.mono_right (mem_powerset.1 hu)),
-      ← union_sdiff_cancel_left (disjoint_sdiff.mono_right (mem_powerset.1 hv)), huv]]
+  rw [Icc_eq_image_powerset h, prod_image fun u hu v hv huv =>
+    (union_left_inj (disjoint_sdiff.mono_right (mem_powerset.1 hu))
+      (disjoint_sdiff.mono_right (mem_powerset.1 hv))).1 (by rwa [union_comm u, union_comm v])]
 
 /-- **A signed sum over the subsets of `insert a s` is a signed sum of differences.** For `a ∉ s`,
 the sets `t ∌ a` and `insert a t` pair up: `∑_{t ⊆ insert a s} (-1)^{|insert a s| - |t|} f t`

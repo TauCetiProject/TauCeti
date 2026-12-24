@@ -247,9 +247,8 @@ theorem _root_.OrderEmbedding.numMultichains_map {Q : Type*} [Preorder Q] (f : P
   have hmem (i : Fin (m + 1)) : u i ∈ Set.range f :=
     hf.out (Set.mem_range_self a) (Set.mem_range_self b)
       ⟨h0 ▸ hu (Fin.zero_le i), hm ▸ hu (Fin.le_last i)⟩
-  choose t ht using hmem
-  exact ⟨⟨t, fun i j hij => f.le_iff_le.1 (by simpa only [ht] using hu hij),
-    f.injective ((ht 0).trans h0), f.injective ((ht _).trans hm)⟩, Subtype.ext (funext ht)⟩
+  obtain ⟨t, rfl⟩ := Set.range_subset_range_iff_exists_comp.1 (Set.range_subset_iff.2 hmem)
+  exact ⟨⟨t, fun i j hij => f.le_iff_le.1 (hu hij), f.injective h0, f.injective hm⟩, rfl⟩
 
 /-- In a finite order with a least element, every monotone map `Fin m → P` is an `m`-step multichain
 from `⊥` to some `x` with its first entry `⊥` removed, so the number of these maps is the sum of the
