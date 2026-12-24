@@ -20,8 +20,8 @@ of `TauCeti.Examples.AlgebraicGeometry.TangentSpace.FormalCurve`.
   axes. So the points of the tangent cone need not form a subspace.
 * The initial form at the origin of the equation `x ^ 2 + x * y * z = 0` is `x ^ 2`, so the
   `k`-points of the tangent cone of this surface, and of its reduction, are the plane `x = 0`. This
-  plane is the curve span. The tangent space has dimension three and the curve span has dimension
-  two, so the surface is not curve-spanned at the origin.
+  plane is the curve span. It is not the whole tangent space, so the surface is not curve-spanned at
+  the origin.
 * This surface is reduced. It is not irreducible, and it is not normal: the functions `x` and
   `x + y * z` have product zero, and neither of them is zero in the local ring at the origin.
 
@@ -55,41 +55,10 @@ theorem mem_tangentConePoints_origin_iff (h0 : MvPolynomial.aeval (0 : σ → k)
       MvPolynomial.eval (fun i ↦ v ((origin h0).kernelPointDifferential (coord f i)))
         (MvPolynomial.homogeneousComponent n f) = 0 := by
   have hc : (fun i ↦ origin h0 (Ideal.Quotient.mkₐ k (Ideal.span {f}) (MvPolynomial.X i))) = 0 :=
-    funext fun i ↦ solution_coord 0 h0 i
+    funext fun i ↦ by rw [Ideal.Quotient.mkₐ_eq_mk, solution_coord]
   have h := mem_tangentConePoints_kernelPoint_iff_of_ker_eq_span_singleton (ρ := origin h0) (v := v)
     (Ideal.Quotient.mkₐ_surjective k _) (Ideal.Quotient.mkₐ_ker k (Ideal.span {f})) (hc ▸ hn)
-  rwa [hc, MvPolynomial.taylor_zero] at h
-
-/-- If every vector `w ε` with coordinates in `k[ε]` satisfies the equation of a hypersurface, that
-is, if the equation has no constant and no linear terms, then the differentials at the origin of the
-coordinate functions are linearly independent. -/
-theorem linearIndependent_kernelPointDifferential_coord
-    (h0 : MvPolynomial.aeval (0 : σ → k) f = 0)
-    (hf : ∀ w : σ → k, MvPolynomial.aeval (fun i ↦ (.inr (w i) : DualNumber k)) f = 0) :
-    LinearIndependent k fun i ↦ (origin h0).kernelPointDifferential (coord f i) := by
-  classical
-  refine linearIndependent_iff'.mpr fun s c hc i his ↦ by_contra fun hi ↦ ?_
-  simp only [← map_smul, ← map_sum] at hc
-  refine AlgHom.kernelPointDifferential_ne_zero_of_dualNumber (solution _ (hf (Pi.single i 1)))
-    (fun a ↦ ?_) ?_ hc
-  · have hg : (TrivSqZeroExt.fstHom k k k).comp (solution _ (hf (Pi.single i 1))) = origin h0 :=
-      eq_origin h0 fun j ↦ by simp
-    rw [← hg, AlgHom.comp_apply, TrivSqZeroExt.fstHom_apply]
-  · simpa [map_sum, map_smul, Pi.single_apply, his] using hi
-
-/-- If every vector `w ε` with coordinates in `k[ε]` satisfies the equation of a hypersurface in
-affine `n`-space, the tangent space of the hypersurface at the origin has dimension `n`. -/
-theorem finrank_dual_origin [Fintype σ] (h0 : MvPolynomial.aeval (0 : σ → k) f = 0)
-    (hf : ∀ w : σ → k, MvPolynomial.aeval (fun i ↦ (.inr (w i) : DualNumber k)) f = 0) :
-    Module.finrank k (Module.Dual k (ZariskiCotangentSpace (Spec (.of (HypersurfaceRing f)))
-      (origin h0).kernelPoint)) = Fintype.card σ := by
-  have hspan : Submodule.span k
-      (Set.range fun i ↦ (origin h0).kernelPointDifferential (coord f i)) = ⊤ := by
-    by_contra h
-    obtain ⟨v, hv, hle⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.mpr h)
-    exact hv (dual_ext_coord fun i ↦ hle (Submodule.subset_span (Set.mem_range_self i)))
-  rw [Subspace.dual_finrank_eq, Module.finrank_eq_card_basis
-    (.mk (linearIndependent_kernelPointDifferential_coord h0 hf) hspan.ge)]
+  rwa [hc, MvPolynomial.taylor_zero, Ideal.Quotient.mkₐ_eq_mk] at h
 
 end Hypersurface
 
@@ -122,10 +91,6 @@ end Node
 section Surface
 
 variable (k : Type u) [Field k]
-
-/-- The equation of the surface is the product of `x` and `x + y * z`. -/
-private theorem surface_eq_mul : surface k = MvPolynomial.X 0 *
-    (MvPolynomial.X 0 + MvPolynomial.X 1 * MvPolynomial.X 2) := by ring
 
 /-- The equation of the surface has order two at the origin. -/
 private theorem orderAt_surface : (surface k).orderAt 0 = (2 : ℕ) := by
@@ -173,42 +138,6 @@ theorem span_tangentConePoints_surface_ne_top :
   rw [← coe_formalCurveSpan_surface, Submodule.span_eq]
   exact formalCurveSpan_surface_ne_top k
 
-/-- Every vector `w ε` satisfies the equation of the surface. -/
-private theorem aeval_inr_surface (w : Fin 3 → k) :
-    MvPolynomial.aeval (fun i ↦ (.inr (w i) : DualNumber k)) (surface k) = 0 := by
-  simp only [map_add, map_mul, MvPolynomial.aeval_X, pow_two, TrivSqZeroExt.inr_mul_inr,
-    zero_mul, add_zero]
-
-/-- The function `x` on the surface has a nonzero differential at the origin. -/
-private theorem kernelPointDifferential_coord_surface_ne_zero :
-    (surfaceOrigin k).kernelPointDifferential (coord _ 0) ≠ 0 :=
-  (linearIndependent_kernelPointDifferential_coord _ (aeval_inr_surface k)).ne_zero 0
-
-/-- The tangent space at the origin of the surface has dimension three. -/
-theorem finrank_dual_surface :
-    Module.finrank k (Module.Dual k
-      (ZariskiCotangentSpace (Spec (.of (HypersurfaceRing (surface k))))
-        (surfaceOrigin k).kernelPoint)) = 3 :=
-  finrank_dual_origin _ (aeval_inr_surface k)
-
-/-- The curve span at the origin of the surface has dimension two. -/
-theorem finrank_formalCurveSpan_surface :
-    Module.finrank k (formalCurveSpan k (Spec (.of (HypersurfaceRing (surface k))))
-      (surfaceOrigin k).kernelPoint) = 2 := by
-  have hx := kernelPointDifferential_coord_surface_ne_zero k
-  have hker : formalCurveSpan k (Spec (.of (HypersurfaceRing (surface k))))
-      (surfaceOrigin k).kernelPoint = LinearMap.ker (Module.Dual.eval k _
-        ((surfaceOrigin k).kernelPointDifferential (coord _ 0))) :=
-    Submodule.ext fun v ↦ mem_formalCurveSpan_surface_iff k
-  have : FiniteDimensional k (Module.Dual k (ZariskiCotangentSpace
-      (Spec (.of (HypersurfaceRing (surface k)))) (surfaceOrigin k).kernelPoint)) :=
-    .of_finrank_pos (by rw [finrank_dual_surface]; exact three_pos)
-  have h := Module.Dual.finrank_ker_add_one_of_ne_zero
-    ((Module.eval_apply_eq_zero_iff k _).not.mpr hx)
-  rw [finrank_dual_surface] at h
-  rw [hker]
-  exact Nat.add_right_cancel (m := 1) h
-
 /-- The surface is reduced. -/
 theorem isReduced_surface : IsReduced (Spec (.of (HypersurfaceRing (surface k)))) := by
   have hy : Irreducible (MvPolynomial.X 0 + MvPolynomial.X 1 * MvPolynomial.X 2 :
@@ -228,11 +157,6 @@ theorem isReduced_surface : IsReduced (Spec (.of (HypersurfaceRing (surface k)))
   have : _root_.IsReduced (HypersurfaceRing (surface k)) :=
     (Ideal.isRadical_iff_quotient_reduced _).mp (isRadical_iff_span_singleton.mp hsq.isRadical)
   infer_instance
-
-/-- On the surface the product of the functions `x` and `x + y * z` is zero. -/
-private theorem coord_mul_eq_zero_surface :
-    coord (surface k) 0 * (coord _ 0 + coord _ 1 * coord _ 2) = 0 := by
-  simp only [← map_mul, ← map_add, ← surface_eq_mul, Ideal.Quotient.mk_singleton_self]
 
 /-- The local ring of the surface at the origin is not a domain. -/
 theorem not_isDomain_stalk_surface :

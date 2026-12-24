@@ -59,8 +59,9 @@ translation by `-a` of the affine group of `σ → R` (`MvPolynomial.constVAdd_s
   exactly at the zeros of `p`.
 * `MvPolynomial.succ_le_orderAt_iff_le_orderAt_and_homogeneousComponent_eq_zero`: the order is at least
   `n + 1` exactly when it is at least `n` and the degree-`n` part of the Taylor shift is zero.
-* `MvPolynomial.homogeneousComponent_mul_of_le_order`: the lowest-degree component of a product is
-  the product of the lowest-degree components.
+* `MvPolynomial.homogeneousComponent_mul_of_le_order`: if `p` and `q` have orders at least `m` and
+  `n`, the degree-`(m + n)` component of `p * q` is the product of the degree-`m` component of `p`
+  and the degree-`n` component of `q`.
 * `MvPolynomial.orderAt_mul`: over a domain, the order of a product is the sum of the orders.
 * `MvPolynomial.orderAt_eq_of_associated`: associated polynomials have the same order.
 * `MvPolynomial.orderAt_monomial`: over a domain, a monomial with nonzero coefficient vanishes at
@@ -471,8 +472,9 @@ theorem coe_homogeneousComponent (n : ℕ) (q : MvPolynomial σ R) :
   ext d
   simp [MvPowerSeries.coeff_homogeneousComponent, coeff_homogeneousComponent]
 
-/-- The lowest possible homogeneous component of a product of polynomials is the product of the
-lowest possible homogeneous components. -/
+/-- If the polynomials `p` and `q` have orders at least `m` and `n` as power series, the
+degree-`(m + n)` component of `p * q` is the product of the degree-`m` component of `p` and the
+degree-`n` component of `q`. -/
 theorem homogeneousComponent_mul_of_le_order {p q : MvPolynomial σ R} {m n : ℕ}
     (hp : m ≤ (p : MvPowerSeries σ R).order) (hq : n ≤ (q : MvPowerSeries σ R).order) :
     homogeneousComponent (m + n) (p * q) =
