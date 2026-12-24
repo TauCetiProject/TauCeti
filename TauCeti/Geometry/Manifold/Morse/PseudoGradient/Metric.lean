@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.EuclideanMetric
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Metric
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.WithGradient
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
@@ -44,7 +45,6 @@ symmetry and positivity. Two kinds of local metrics satisfy it.
 
 ## Main results
 
-* `TauCeti.neg_mgradient_eq_of_inner_eq_neg_mvfderiv`: if `g (X, ·) = -df`, then `X = -grad_g f`.
 * `TauCeti.IsAdaptedPseudoGradient.exists_contMDiffRiemannianMetric_inner_eq_euclideanForm`: a
   smooth metric with `g (X, ·) = -df` which is the Euclidean metric of given Morse charts on given
   closed sets.
@@ -69,19 +69,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
   {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
-
-/-- For a Riemannian metric `g` with `g (X, ·) = -df`, the field `X` is the negative gradient of
-`f`. -/
-theorem neg_mgradient_eq_of_inner_eq_neg_mvfderiv [IsManifold 𝓘(ℝ, E) ∞ M]
-    (g : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x))
-    (hg : ∀ y w, g.inner y (X y) w = -mvfderiv 𝓘(ℝ, E) f y w) :
-    letI : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) := ⟨g.toRiemannianMetric⟩
-    ∀ y, -Manifold.mgradient 𝓘(ℝ, E) f y = X y := by
-  let : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) := ⟨g.toRiemannianMetric⟩
-  intro y
-  rw [neg_eq_iff_eq_neg]
-  refine ((Manifold.eq_mgradient_iff (I := 𝓘(ℝ, E)) (f := f) (x := y)).2 fun v ↦ ?_).symm
-  rw [inner_neg_left, g.inner_eq y (X y) v, hg, neg_neg]
 
 namespace IsAdaptedPseudoGradient
 
@@ -184,7 +171,7 @@ theorem exists_contMDiffRiemannianMetric_neg_mgradient_eq [T2Space M] [SigmaComp
   obtain ⟨g, hg, -⟩ := hX.exists_contMDiffRiemannianMetric_inner_eq_euclideanForm hf
     (p := (Empty.elim : Empty → M)) (fun i ↦ i.elim) (fun i ↦ i.elim) (A := Empty.elim)
     (fun i ↦ i.elim) (locallyFinite_of_finite _) (fun i ↦ i.elim) fun i ↦ i.elim
-  exact ⟨g, neg_mgradient_eq_of_inner_eq_neg_mvfderiv g hg⟩
+  exact ⟨g, fun y ↦ g.neg_mgradient_eq_of_inner_eq_neg_mvfderiv (hg y)⟩
 
 end IsAdaptedPseudoGradient
 

@@ -53,7 +53,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 ## Main results
 
-* `apply_flow_eq_sub`: where `df(X) = -1`, the flow lowers `f` at unit speed.
+* `levelTwist_zero`, `levelTwistDiffeomorph_zero`: the level twist for the times zero is the
+  identity.
+* `levelTwistDiffeomorph_symm_apply`: its inverse is the level twist of the fields in the reverse
+  order for the negated times.
 * `apply_levelTwist`: the level twist preserves `f`.
 * `contMDiff_levelTwist_uncurry`: it is jointly smooth in the point and the times.
 * `levelTwist_flow`: near the level it commutes with the flow of `X`.
@@ -89,19 +92,6 @@ namespace IsAdaptedPseudoGradient
 
 variable (hX : IsAdaptedPseudoGradient f X)
 
-/-- **Unit-speed descent along the flow.** Let `df(X) = -1` at the points whose value lies in an
-open interval `s`. If `f x` and `f x - t` lie in `s`, for `t` of either sign, then the flow for the
-time `t` lowers the value of `x` by `t`. -/
-theorem apply_flow_eq_sub {s : Set ℝ} (hs : IsOpen s) [hsc : s.OrdConnected]
-    (hunit : ∀ x, f x ∈ s → mvfderiv 𝓘(ℝ, E) f x (X x) = -1) {x : M} {t : ℝ} (hx : f x ∈ s)
-    (ht : f x - t ∈ s) : f (hX.flow t x) = f x - t := by
-  have hf : Continuous f := hX.mdifferentiable.continuous
-  have hsub : uIcc (f x) (f x - t) ⊆ s := hsc.uIcc_subset hx ht
-  have h := (globalFlow_mem_and_apply_eq_sub (hX.contMDiff.of_le (by simp)) hX.isCompleteVectorField
-    isOpen_univ (hs.preimage hf) (isClosed_univ.inter (isClosed_Icc.preimage hf))
-    (fun y hy ↦ hsub hy.2) hunit ⟨mem_univ x, left_mem_uIcc⟩ right_mem_uIcc t right_mem_uIcc).2
-  rwa [globalFlow_apply, ← hX.flow_apply] at h
-
 variable {k : ℕ}
 
 /-- The **level twist** of `M` along the level `f⁻¹(c)`: move `x` to the level along the flow of the
@@ -119,14 +109,19 @@ theorem levelTwist_apply : hX.levelTwist ρ V t x =
     hX.flow (c - f x) (orderedFlowOf V (ρ (f x) • t) (hX.flow (f x - c) x)) :=
   (rfl)
 
+/-- The level twist for the times zero is the identity. -/
+@[simp]
+theorem levelTwist_zero : hX.levelTwist ρ V 0 x = x := by
+  have h1 := congrFun (orderedFlowOf_zero V) (hX.flow (f x - c) x)
+  rw [levelTwist_apply, smul_zero, show (0 : Fin k → ℝ) = fun _ ↦ 0 from rfl, h1, id_eq,
+    ← Flow.map_add]
+  simp
+
 /-- The level twist fixes the points whose value is outside the support of the bump function. -/
 theorem levelTwist_of_notMem_ball (hx : f x ∉ ball c ρ.rOut) : hX.levelTwist ρ V t x = x := by
-  have h0 : ρ (f x) • t = 0 := by
-    rw [ρ.zero_of_le_dist (not_lt.1 hx), zero_smul]
-  rw [levelTwist_apply, h0]
-  have h1 := congrFun (orderedFlowOf_zero V) (hX.flow (f x - c) x)
-  rw [show (0 : Fin k → ℝ) = fun _ ↦ 0 from rfl, h1, id_eq, ← Flow.map_add]
-  simp
+  have h0 : ρ (f x) • t = ρ (f x) • 0 := by
+    rw [ρ.zero_of_le_dist (not_lt.1 hx), zero_smul, zero_smul]
+  rw [levelTwist_apply, h0, ← levelTwist_apply, levelTwist_zero]
 
 section Preserving
 
@@ -232,6 +227,20 @@ theorem levelTwistDiffeomorph_apply (t : Fin k → ℝ) (x : M) :
     hX.levelTwistDiffeomorph ρ hunit hV hVf hf t x = hX.levelTwist ρ V t x :=
   (rfl)
 
+/-- The inverse of the diffeomorphism `levelTwistDiffeomorph` is the level twist of the fields in
+the reverse order for the negated times. -/
+@[simp]
+theorem levelTwistDiffeomorph_symm_apply (t : Fin k → ℝ) (x : M) :
+    (hX.levelTwistDiffeomorph ρ hunit hV hVf hf t).symm x =
+      hX.levelTwist ρ (fun i ↦ V i.rev) (fun i ↦ -t i.rev) x :=
+  (rfl)
+
+/-- The level twist for the times zero is the identity diffeomorphism. -/
+@[simp]
+theorem levelTwistDiffeomorph_zero :
+    hX.levelTwistDiffeomorph ρ hunit hV hVf hf 0 = Diffeomorph.refl 𝓘(ℝ, E) M ∞ :=
+  Diffeomorph.ext fun _ ↦ hX.levelTwist_zero ρ
+
 /-- The level twist preserves `f`, as an identity of functions. -/
 theorem comp_levelTwistDiffeomorph (t : Fin k → ℝ) :
     f ∘ hX.levelTwistDiffeomorph ρ hunit hV hVf hf t = f :=
@@ -310,7 +319,7 @@ private theorem mfderiv_apply_smul_sub_smul (X Y : (x : M) → TangentSpace 𝓘
   have h : mvfderiv 𝓘(ℝ, E) f x (mvfderiv 𝓘(ℝ, E) f x (Y x) • X x -
       mvfderiv 𝓘(ℝ, E) f x (X x) • Y x) = 0 := by
     rw [map_sub, map_smul, map_smul, smul_eq_mul, smul_eq_mul, mul_comm, sub_self]
-  exact h
+  rwa [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply] at h
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 /-- At a point where `df(X) ≠ 0`, the field `X` and the combinations `df(Y i) • X - df(X) • Y i`
@@ -342,7 +351,7 @@ private theorem flow_levelTwist_eq (hx : f x ∈ closedBall c ρ.rIn) (s : Fin (
         (hX.flow (f x - c) x)) := by
   rw [levelTwist_apply, ρ.one_of_mem_closedBall hx, one_smul, orderedFlowOf_succ,
     Function.comp_apply, flowOf_apply]
-  change _ = hX.flow (c - f x) (maximalIntegralCurve X (orderedFlowOf V _ _) (s 0))
+  simp only [Fin.cons_zero, Fin.cons_succ]
   rw [← hX.flow_apply, ← Flow.map_add, ← Flow.map_add, add_comm]
 
 /-- **Level twists and the flow move the points near a level in all directions.** Let `df(X) = -1`

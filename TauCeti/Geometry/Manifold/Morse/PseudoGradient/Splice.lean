@@ -43,6 +43,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `exists_mvfderiv_eq_neg_one`: normalization to unit speed on a closed set of regular points.
 * `ite_lt`: splicing along a level.
 * `flow_eq_of_eq_of_lt`: fields agreeing on `{f < c}` have the same forward flow there.
+* `flow_eq_of_eq_of_gt`: fields agreeing on `{c < f}` have the same backward flow there.
 * `mem_stableSet_iff_of_eq_of_lt`, `unstableSet_eq_of_eq_of_lt`: comparison of stable and unstable
   sets for fields agreeing on `{f < c}`.
 * `mem_unstableSet_iff_of_eq_of_gt`, `stableSet_eq_of_eq_of_gt`: the same for fields agreeing on
@@ -84,12 +85,13 @@ theorem smul_of_eventually_eq_one (hX : IsAdaptedPseudoGradient f X) {r : M → 
     fun x hx ↦ ⟨X, hX, (hone x hx).mono fun y hy ↦ by rw [hy, one_smul]⟩
 
 /-- **Splicing two adapted pseudo-gradients along a level.** Let `X` and `Y` be adapted to the same
-continuous function `f`, and suppose that they agree near the level `f⁻¹(c)`, on the points whose
+function `f`, and suppose that they agree near the level `f⁻¹(c)`, on the points whose
 value lies in a neighbourhood of `c`. Then the field equal to `Y` below the level `c` and to `X`
 from the level `c` on is adapted to `f`. -/
 theorem ite_lt (hX : IsAdaptedPseudoGradient f X) (hY : IsAdaptedPseudoGradient f Y)
-    (hf : Continuous f) (hXY : ∀ᶠ u in 𝓝 c, ∀ x, f x = u → Y x = X x) :
+    (hXY : ∀ᶠ u in 𝓝 c, ∀ x, f x = u → Y x = X x) :
     IsAdaptedPseudoGradient f fun x ↦ if f x < c then Y x else X x := by
+  have hf : Continuous f := hX.mdifferentiable.continuous
   -- Near each point the spliced field is one of the two given fields.
   have hloc (x : M) : ∃ Z : (x : M) → TangentSpace 𝓘(ℝ, E) x, IsAdaptedPseudoGradient f Z ∧
       ∀ᶠ y in 𝓝 x, (if f y < c then Y y else X y) = Z y := by
@@ -209,50 +211,74 @@ theorem stableSet_eq_of_eq_of_gt (hXY : ∀ z, c < f z → X z = Y z) (hx : c < 
   (stableSet_subset_of_eq_of_gt hX hY hXY hx).antisymm
     (stableSet_subset_of_eq_of_gt hY hX (fun z hz ↦ (hXY z hz).symm) hx)
 
+/-- **The backward flow above a level depends only on the field there.** If two pseudo-gradients
+adapted to `f` agree on `{c < f}`, their flows agree at nonpositive times on `{c < f}`. -/
+theorem flow_eq_of_eq_of_gt (hXY : ∀ z, c < f z → X z = Y z) (hy : c < f y) {t : ℝ} (ht : t ≤ 0) :
+    hX.flow t y = hY.flow t y := by
+  have hf : Continuous f := hX.mdifferentiable.continuous
+  -- The orbit of `X` stays above the level up to a time slightly after `0`.
+  have hev : ∀ᶠ s in 𝓝 (0 : ℝ), c < f (hX.flow s y) := by
+    refine ContinuousAt.eventually_lt continuousAt_const ?_ (by simpa using hy)
+    exact (hf.comp (hX.flow.continuous continuous_id continuous_const)).continuousAt
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1 hev
+  have hgt (s : ℝ) (hs : s < ε / 2) : c < f (hX.flow s y) :=
+    (hball _ (by
+      rw [Metric.mem_ball, dist_zero_right, Real.norm_of_nonneg (by positivity)]
+      linarith)).trans_le (hX.antitone_flow y hs.le)
+  have hcurve : IsMIntegralCurveOn (fun s ↦ hX.flow s y) Y (Iio (ε / 2)) := fun s hs ↦ by
+    have h := (hX.isMIntegralCurve_flow y).isMIntegralCurveOn (Iio (ε / 2)) s hs
+    rwa [hXY _ (hgt s hs)] at h
+  simpa using hY.eqOn_flow_of_isMIntegralCurveOn_Iio hcurve (a := 0) (by linarith) ht
+
 /-- **Unstable sets above a level depend only on the field there.** If two pseudo-gradients adapted
-to the Morse function `f` agree on `{c < f}`, the unstable set of any point contains the same points
-of `{c < f}` for both of them. -/
-theorem mem_unstableSet_iff_of_eq_of_gt (hf : IsMorse 𝓘(ℝ, E) f)
-    (hXY : ∀ z, c < f z → X z = Y z) (hy : c < f y) :
+to `f` agree on `{c < f}`, the unstable set of any point contains the same points of `{c < f}` for
+both of them. -/
+theorem mem_unstableSet_iff_of_eq_of_gt (hXY : ∀ z, c < f z → X z = Y z) (hy : c < f y) :
     y ∈ hX.flow.unstableSet x ↔ y ∈ hY.flow.unstableSet x := by
-  rw [hX.unstableSet_eq_stableSet_neg hf, hY.unstableSet_eq_stableSet_neg hf]
-  exact mem_stableSet_iff_of_eq_of_lt (c := -c) (hX.neg hf) (hY.neg hf)
-    (fun z hz ↦ congrArg Neg.neg (hXY z (neg_lt_neg_iff.1 hz))) (neg_lt_neg hy)
+  rw [Flow.mem_unstableSet, Flow.mem_unstableSet]
+  exact tendsto_congr' ((eventually_le_atBot 0).mono fun t ht ↦
+    flow_eq_of_eq_of_gt hX hY hXY hy ht)
+
+include hX hY in
+/-- One inclusion of `unstableSet_eq_of_eq_of_lt`. -/
+private theorem unstableSet_subset_of_eq_of_lt (hXY : ∀ z, f z < c → X z = Y z) (hx : f x < c) :
+    hX.flow.unstableSet x ⊆ hY.flow.unstableSet x := by
+  intro y hy
+  have hf : Continuous f := hX.mdifferentiable.continuous
+  -- The whole orbit of `y` stays below the level of its limit `x`.
+  have hlt (t : ℝ) : f (hX.flow t y) < c := (Flow.le_of_mem_unstableSet_of_antitone
+    ((Flow.apply_mem_unstableSet_iff _ t).2 hy) hf.continuousAt (hX.antitone_flow _)).trans_lt hx
+  have hcurve : IsMIntegralCurve (fun s ↦ hX.flow s y) Y :=
+    (isMIntegralCurve_congr_vectorField fun t ↦ hXY _ (hlt t)).1 (hX.isMIntegralCurve_flow y)
+  refine Flow.mem_unstableSet.2 ((Flow.mem_unstableSet.1 hy).congr fun t ↦ ?_)
+  simpa using (hY.flow_apply_eq_of_isMIntegralCurve hcurve t).symm
 
 /-- **Unstable sets of points below a level depend only on the field below it.** If two
-pseudo-gradients adapted to the Morse function `f` agree on `{f < c}`, every point `x` with
-`f x < c` has the same unstable set for both of them. -/
-theorem unstableSet_eq_of_eq_of_lt (hf : IsMorse 𝓘(ℝ, E) f)
-    (hXY : ∀ z, f z < c → X z = Y z) (hx : f x < c) :
-    hX.flow.unstableSet x = hY.flow.unstableSet x := by
-  rw [hX.unstableSet_eq_stableSet_neg hf, hY.unstableSet_eq_stableSet_neg hf]
-  exact stableSet_eq_of_eq_of_gt (c := -c) (hX.neg hf) (hY.neg hf)
-    (fun z hz ↦ congrArg Neg.neg (hXY z (neg_lt_neg_iff.1 hz))) (neg_lt_neg hx)
+pseudo-gradients adapted to `f` agree on `{f < c}`, every point `x` with `f x < c` has the same
+unstable set for both of them. -/
+theorem unstableSet_eq_of_eq_of_lt (hXY : ∀ z, f z < c → X z = Y z) (hx : f x < c) :
+    hX.flow.unstableSet x = hY.flow.unstableSet x :=
+  (unstableSet_subset_of_eq_of_lt hX hY hXY hx).antisymm
+    (unstableSet_subset_of_eq_of_lt hY hX (fun z hz ↦ (hXY z hz).symm) hx)
 
-/-- If two pseudo-gradients adapted to the Morse function `f` agree on `{c < f}`, the tangent cones
-of their unstable sets agree at the points of `{c < f}`. -/
-theorem mtangentConeAt_unstableSet_eq_of_eq_of_gt (hf : IsMorse 𝓘(ℝ, E) f)
-    (hXY : ∀ z, c < f z → X z = Y z) (hy : c < f y) :
+/-- If two pseudo-gradients adapted to `f` agree on `{c < f}`, the tangent cones of their unstable
+sets agree at the points of `{c < f}`. -/
+theorem mtangentConeAt_unstableSet_eq_of_eq_of_gt (hXY : ∀ z, c < f z → X z = Y z)
+    (hy : c < f y) :
     mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet x) y =
-      mtangentConeAt 𝓘(ℝ, E) (hY.flow.unstableSet x) y := by
-  have ht : {z | c < f z} ∈ 𝓝 y :=
-    (isOpen_lt continuous_const hf.contMDiff.continuous).mem_nhds hy
-  rw [← mtangentConeAt_inter_nhds ht, ← mtangentConeAt_inter_nhds (s := hY.flow.unstableSet x) ht]
-  congr 1
-  ext z
-  exact and_congr_left fun hz ↦ mem_unstableSet_iff_of_eq_of_gt hX hY hf hXY hz
+      mtangentConeAt 𝓘(ℝ, E) (hY.flow.unstableSet x) y :=
+  mtangentConeAt_congr <| eventuallyEqSet_iff.2 <|
+    (continuousAt_const.eventually_lt hX.mdifferentiable.continuous.continuousAt hy).mono
+      fun _ hz ↦ mem_unstableSet_iff_of_eq_of_gt hX hY hXY hz
 
 /-- If two pseudo-gradients adapted to `f` agree on `{f < c}`, the tangent cones of their stable
 sets agree at the points of `{f < c}`. -/
 theorem mtangentConeAt_stableSet_eq_of_eq_of_lt (hXY : ∀ z, f z < c → X z = Y z) (hy : f y < c) :
     mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet x) y =
-      mtangentConeAt 𝓘(ℝ, E) (hY.flow.stableSet x) y := by
-  have ht : {z | f z < c} ∈ 𝓝 y :=
-    (isOpen_lt hX.mdifferentiable.continuous continuous_const).mem_nhds hy
-  rw [← mtangentConeAt_inter_nhds ht, ← mtangentConeAt_inter_nhds (s := hY.flow.stableSet x) ht]
-  congr 1
-  ext z
-  exact and_congr_left fun hz ↦ mem_stableSet_iff_of_eq_of_lt hX hY hXY hz
+      mtangentConeAt 𝓘(ℝ, E) (hY.flow.stableSet x) y :=
+  mtangentConeAt_congr <| eventuallyEqSet_iff.2 <|
+    (hX.mdifferentiable.continuous.continuousAt.eventually_lt continuousAt_const hy).mono
+      fun _ hz ↦ mem_stableSet_iff_of_eq_of_lt hX hY hXY hz
 
 end Flow
 

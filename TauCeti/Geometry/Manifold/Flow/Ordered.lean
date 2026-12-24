@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
-import TauCeti.Geometry.Manifold.IntegralCurve.Interval
+import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 
 /-!
 # Ordered compositions of flows
@@ -205,12 +205,11 @@ theorem apply_orderedFlowOf_of_mfderiv_apply_eq_zero [CompleteSpace E] {F H' N :
   induction k with
   | zero => rfl
   | succ k ih =>
-    -- The first flow moves `y` along an integral curve, which `g` maps to one of the zero field.
+    -- The first flow moves `y` along an integral curve, along which `g` is constant.
     have h (y : M) : g (globalFlow (v 0) (hv 0) (hc 0) (s 0) y) = g y := by
-      have hγ := ((isMIntegralCurve_globalFlow (hv 0) (hc 0) y).isMIntegralCurveOn
-        Set.univ).map_of_mfderiv_eq (f := g) (W := 0) (fun _ _ ↦ hg _) (fun _ _ ↦ hvg 0 _)
-      simpa using hγ.apply_eq_of_eq_zero isPreconnected_univ (Set.mem_univ 0)
-        (Bundle.contMDiff_zeroSection ℝ (TangentSpace J)).contMDiffAt rfl (Set.mem_univ (s 0))
+      simpa using ((isMIntegralCurve_globalFlow (hv 0) (hc 0) y).isMIntegralCurveOn
+        Set.univ).apply_eq_of_mfderiv_apply_eq_zero isOpen_univ isPreconnected_univ
+        (fun _ _ ↦ hg _) (fun _ _ ↦ hvg 0 _) (Set.mem_univ 0) (Set.mem_univ (s 0))
     rw [orderedFlowOf_succ, Function.comp_apply, flowOf_eq_globalFlow (hv 0) (hc 0), h]
     exact ih (fun i ↦ hv i.succ) (fun i ↦ hc i.succ) (fun i ↦ hvg i.succ) _
 

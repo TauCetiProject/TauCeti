@@ -16,6 +16,7 @@ import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Splice
 import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Metric
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Generic
 import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Metric
 import TauCeti.Geometry.Manifold.TangentCone.Diffeomorph
 
 /-!
@@ -62,6 +63,8 @@ other.
 
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.of_forall_isMorseSmaleAcross`: it is enough to check
   the Morse–Smale condition across levels separating the critical values.
+* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleAcross.of_mpullback`: the condition across a level
+  is invariant under pullback by a diffeomorphism preserving `f`.
 * `TauCeti.IsAdaptedPseudoGradient.exists_isMorseSmaleAcross`: making the condition hold across one
   level by a change near that level, without destroying it across the others.
 * `TauCeti.IsAdaptedPseudoGradient.exists_isMorseSmale_eq_of_notMem`: every adapted pseudo-gradient
@@ -133,20 +136,6 @@ theorem IsMorseSmale.of_forall_isMorseSmaleAcross {hX : IsAdaptedPseudoGradient 
     obtain ⟨c, hc, hXc⟩ := h a b ha hb (hlt.1.trans hlt.2)
     exact hXc hc.1 hc.2 hy
 
-/-- **Transversality along a trajectory.** The Morse–Smale condition at a point of
-`W^u(a) ∩ W^s(b)` holds as soon as it holds at one point of its orbit. -/
-theorem span_mtangentConeAt_flow_sup_eq_top_iff (hX : IsAdaptedPseudoGradient f X) (t : ℝ)
-    (a b y : M) :
-    Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet a) (hX.flow t y)) ⊔
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet b) (hX.flow t y)) = ⊤ ↔
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet a) y) ⊔
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet b) y) = ⊤ := by
-  have h := (hX.flowDiffeomorph t).span_mtangentConeAt_preimage_sup_eq_top_iff (by simp)
-    (hX.flow.unstableSet a) (hX.flow.stableSet b) y
-  rw [preimage_flowDiffeomorph_unstableSet, preimage_flowDiffeomorph_stableSet,
-    flowDiffeomorph_apply] at h
-  exact h.symm
-
 /-- **A generic level twist.** Let `df(X) = -1` at the points whose value is near `c`, and let `U`
 be a neighbourhood of `c`. There is a diffeomorphism `θ` preserving `f` which preserves `X` near the
 level `f⁻¹(c)` and outside `f⁻¹(U)`, such that at the points of the level the unstable manifolds
@@ -211,7 +200,7 @@ private theorem exists_diffeomorph_transverse (hX : IsAdaptedPseudoGradient f X)
 
 /-- The Morse–Smale condition across a level passes to the pullback of the pseudo-gradient by a
 diffeomorphism preserving `f`. -/
-private theorem IsMorseSmaleAcross.of_mpullback {hX : IsAdaptedPseudoGradient f X}
+theorem IsMorseSmaleAcross.of_mpullback {hX : IsAdaptedPseudoGradient f X}
     (h : hX.IsMorseSmaleAcross c) (θ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M) (hfθ : f ∘ θ = f)
     (hY : IsAdaptedPseudoGradient f (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) θ X)) :
     hY.IsMorseSmaleAcross c := by
@@ -225,10 +214,10 @@ private theorem IsMorseSmaleAcross.of_mpullback {hX : IsAdaptedPseudoGradient f 
 section Splice
 
 variable {Z : (x : M) → TangentSpace 𝓘(ℝ, E) x} {η : ℝ} (hX : IsAdaptedPseudoGradient f X)
-  (hY : IsAdaptedPseudoGradient f Y) (hZ : IsAdaptedPseudoGradient f Z) (hf : IsMorse 𝓘(ℝ, E) f)
-  (hη : 0 < η) (hYX : ∀ x, c - η < f x → Y x = X x) (hYZ : ∀ x, f x < c + η → Y x = Z x)
+  (hY : IsAdaptedPseudoGradient f Y) (hZ : IsAdaptedPseudoGradient f Z) (hη : 0 < η)
+  (hYX : ∀ x, c - η < f x → Y x = X x) (hYZ : ∀ x, f x < c + η → Y x = Z x)
 
-include hf hη hYX hYZ
+include hη hYX hYZ
 
 /-- Let `Y` agree with `X` on `{c - η < f}` and with `Z` on `{f < c + η}`. If at the points of the
 level `c` the unstable manifolds of `X` are transverse to the stable manifolds of `Z`, then `Y`
@@ -247,9 +236,9 @@ private theorem isMorseSmaleAcross_of_level
   generalize hY.flow t y = z at ht hy'
   have h1 : c - η < f z := by linarith
   have h2 : f z < c + η := by linarith
-  rw [mtangentConeAt_unstableSet_eq_of_eq_of_gt hY hX hf hYX h1,
+  rw [mtangentConeAt_unstableSet_eq_of_eq_of_gt hY hX hYX h1,
     mtangentConeAt_stableSet_eq_of_eq_of_lt hY hZ hYZ h2]
-  exact h a b z ht ((mem_unstableSet_iff_of_eq_of_gt hY hX hf hYX h1).1 hy'.1)
+  exact h a b z ht ((mem_unstableSet_iff_of_eq_of_gt hY hX hYX h1).1 hy'.1)
     ((mem_stableSet_iff_of_eq_of_lt hY hZ hYZ h2).1 hy'.2)
 
 /-- Let `Y` agree with `X` on `{c - η < f}` and with `Z` on `{f < c + η}`, and satisfy the
@@ -265,14 +254,14 @@ private theorem IsMorseSmaleAcross.of_splice (hYc : hY.IsMorseSmaleAcross c)
     · exact hYc hbc hac hy
     · -- Both critical points lie at or below the level `c`, where `Y` is `Z`.
       have h1 : f y < c + η := by linarith [hfy.2]
-      have hau := unstableSet_eq_of_eq_of_lt hY hZ hf hYZ (x := a) (by linarith)
+      have hau := unstableSet_eq_of_eq_of_lt hY hZ hYZ (x := a) (by linarith)
       rw [mtangentConeAt_stableSet_eq_of_eq_of_lt hY hZ hYZ h1, hau]
       exact hZd hb ha ⟨hau ▸ hy.1, (mem_stableSet_iff_of_eq_of_lt hY hZ hYZ h1).1 hy.2⟩
   · -- Both critical points lie at or above the level `c`, where `Y` is `X`.
     have h1 : c - η < f y := by linarith [hfy.1]
     have hbs := stableSet_eq_of_eq_of_gt hY hX hYX (x := b) (by linarith)
-    rw [mtangentConeAt_unstableSet_eq_of_eq_of_gt hY hX hf hYX h1, hbs]
-    exact hXd hb ha ⟨(mem_unstableSet_iff_of_eq_of_gt hY hX hf hYX h1).1 hy.1, hbs ▸ hy.2⟩
+    rw [mtangentConeAt_unstableSet_eq_of_eq_of_gt hY hX hYX h1, hbs]
+    exact hXd hb ha ⟨(mem_unstableSet_iff_of_eq_of_gt hY hX hYX h1).1 hy.1, hbs ▸ hy.2⟩
 
 end Splice
 
@@ -291,7 +280,7 @@ theorem exists_isMorseSmaleAcross (hX : IsAdaptedPseudoGradient f X) (hf : IsMor
   -- The field `Z = θ^* X` is adapted to `f`; `Y` is `Z` below the level and `X` above it.
   have hZ : IsAdaptedPseudoGradient f (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) θ X) := by
     simpa only [hfθ] using hX.mpullback θ
-  have hY := hX.ite_lt hZ hf.contMDiff.continuous hθc
+  have hY := hX.ite_lt hZ hθc
   set Z := VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) θ X
   set Y : (x : M) → TangentSpace 𝓘(ℝ, E) x := fun x ↦ if f x < c then Z x else X x
   have hZs := preimage_stableSet_diffeomorph hZ hX (θ.mfderiv_apply_mpullback (by simp) X)
@@ -308,11 +297,11 @@ theorem exists_isMorseSmaleAcross (hX : IsAdaptedPseudoGradient f X) (hf : IsMor
     · simp only [Y, h, ite_false]
       exact (hηc _ (by rw [Real.ball_eq_Ioo]; exact ⟨by linarith, hx⟩) x rfl).symm
   have hYc : hY.IsMorseSmaleAcross c :=
-    isMorseSmaleAcross_of_level hX hY hZ hf hη hYX hYZ fun a b y hy hya hyb ↦ by
+    isMorseSmaleAcross_of_level hX hY hZ hη hYX hYZ fun a b y hy hya hyb ↦ by
       rw [← hZs b] at hyb ⊢
       exact hθ a (θ b) y hy hya hyb
   refine ⟨Y, hY, fun x hx ↦ by simp only [Y, Z, hθU x hx, ite_self], hYc, fun d hd ↦ ?_⟩
-  exact hYc.of_splice hX hY hZ hf hη hYX hYZ hd (hd.of_mpullback θ hfθ hZ)
+  exact hYc.of_splice hX hY hZ hη hYX hYZ hd (hd.of_mpullback θ hfθ hZ)
 
 /-- **Making the Morse–Smale condition hold across finitely many levels.** -/
 private theorem exists_forall_isMorseSmaleAcross_of_unit (hX : IsAdaptedPseudoGradient f X)
@@ -351,10 +340,11 @@ private theorem exists_forall_isMorseSmaleAcross_of_unit (hX : IsAdaptedPseudoGr
     · rintro d (rfl | hd)
       exacts [hZc, hZd d (hYD d hd)]
 
-/-- **Morse–Smale approximation relative to the complement of thin slabs.** Let `X` be a
-pseudo-gradient adapted to the Morse function `f`, and let `C` be a finite set of regular values of
-`f` separating any two different critical values. For every neighbourhood `V` of `C` there is a
-Morse–Smale pseudo-gradient adapted to `f` which equals `X` outside `f⁻¹(V)`. -/
+/-- **Morse–Smale modification near separating levels.** Let `X` be a pseudo-gradient adapted to
+the Morse function `f`, and let `C` be a finite set of regular values of `f` separating any two
+different critical values. For every neighbourhood `V` of `C` there is a Morse–Smale
+pseudo-gradient adapted to `f` which equals `X` outside `f⁻¹(V)`. No closeness to `X` inside
+`f⁻¹(V)` is asserted. -/
 theorem exists_isMorseSmale_eq_of_notMem (hX : IsAdaptedPseudoGradient f X)
     (hf : IsMorse 𝓘(ℝ, E) f) {C V : Set ℝ} (hC : C.Finite)
     (hreg : ∀ c ∈ C, IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f c)
@@ -423,45 +413,24 @@ theorem exists_contMDiffRiemannianMetric_isMorseSmale_inner_eq_euclideanForm
   have hAG (i : ι) {x : M} (hx : x ∈ insert (p i) (A i)) : x ∈ f ⁻¹' (closure T)ᶜ := fun h ↦
     hTB h ⟨x, mem_iUnion.2 ⟨i, hx⟩, rfl⟩
   obtain ⟨g, hg, hgA⟩ := hY.exists_contMDiffRiemannianMetric_inner_eq_euclideanForm hf.contMDiff
-    (fun i ↦ (φ i).restr hG (hAG i (mem_insert _ _))) (fun i y hy ↦ by
-      rw [MorseChart.restr_source] at hy
-      rw [MorseChart.restr_toChart, OpenPartialHomeomorph.restr_apply, MorseChart.restr_coord,
-        MorseChart.restr_weight, hYX y fun h ↦ hy.2 (subset_closure h)]
-      exact hφ i y hy.1) hA (locallyFinite_of_finite A) hAd fun i x hx ↦ by
+    (fun i ↦ (φ i).restr hG (hAG i (mem_insert _ _))) (fun i ↦ (φ i).coord_mfderiv_restr (hφ i) hG
+      _ fun y hy ↦ hYX y fun h ↦ hy (subset_closure h)) hA (locallyFinite_of_finite A) hAd
+      fun i x hx ↦ by
         rw [MorseChart.restr_source]
         exact ⟨hAφ i hx, hAG i (mem_insert_of_mem _ hx)⟩
   refine ⟨g, ?_, fun i y hy ↦ by rw [hgA i y hy, MorseChart.restr_euclideanForm]⟩
   let : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) := ⟨g.toRiemannianMetric⟩
-  rw [funext (neg_mgradient_eq_of_inner_eq_neg_mvfderiv g hg)]
+  rw [funext fun y ↦ g.neg_mgradient_eq_of_inner_eq_neg_mvfderiv (hg y)]
   exact ⟨hY, hYs⟩
 
 end IsAdaptedPseudoGradient
-
-omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- **Regular values separating the critical values.** A Morse function on a compact manifold has a
-finite set of regular values containing one between any two different critical values. -/
-theorem IsMorse.exists_finite_inter_Ioo_nonempty (hf : IsMorse 𝓘(ℝ, E) f) :
-    ∃ C : Set ℝ, C.Finite ∧ (∀ c ∈ C, IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f c) ∧
-      ∀ a b, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f a = 0 → mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f b = 0 → f b < f a →
-        (C ∩ Ioo (f b) (f a)).Nonempty := by
-  have hK := hf.finite_setOf_mfderiv_eq_zero
-  -- Choose a regular value for each pair of critical points with different values.
-  have hreg (p : M × M) (hp : f p.2 < f p.1) :
-      ∃ c ∈ Ioo (f p.2) (f p.1), IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f c :=
-    hf.exists_isRegularValue_mem_Ioo hp (isClosed_Icc.preimage hf.contMDiff.continuous).isCompact
-  choose! c hc hcreg using hreg
-  refine ⟨c '' (({x | mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0} ×ˢ {x | mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0}) ∩
-    {p | f p.2 < f p.1}), ((hK.prod hK).inter_of_left _).image c, ?_, fun a b ha hb hab ↦
-      ⟨c (a, b), mem_image_of_mem c ⟨⟨ha, hb⟩, hab⟩, hc (a, b) hab⟩⟩
-  rintro _ ⟨p, hp, rfl⟩
-  exact hcreg p hp.2
 
 /-- **Every Morse function on a compact manifold has a Morse–Smale pseudo-gradient** (Smale). -/
 theorem IsMorse.exists_isMorseSmale (hf : IsMorse 𝓘(ℝ, E) f) :
     ∃ (X : (x : M) → TangentSpace 𝓘(ℝ, E) x) (hX : IsAdaptedPseudoGradient f X),
       hX.IsMorseSmale := by
   obtain ⟨g, hg⟩ := hf.exists_contMDiffRiemannianMetric_isAdaptedPseudoGradient_neg_mgradient
-  obtain ⟨C, hC, hreg, hsep⟩ := hf.exists_finite_inter_Ioo_nonempty
+  obtain ⟨C, hC, hreg, hsep⟩ := hf.exists_finite_isRegularValue_inter_Ioo_nonempty
   obtain ⟨Y, hY, hYs, -⟩ := hg.exists_isMorseSmale_eq_of_notMem hf hC hreg hsep univ_mem
   exact ⟨Y, hY, hYs⟩
 
@@ -477,7 +446,7 @@ theorem IsMorse.exists_contMDiffRiemannianMetric_isMorseSmale (hf : IsMorse 𝓘
       ∃ φ : ∀ c : criticalPoints 𝓘(ℝ, E) f, MorseChart E f c,
         ∀ c, ∀ y ∈ (φ c).toChart.source, g.inner y = (φ c).euclideanForm y := by
   obtain ⟨g₀, hX⟩ := hf.exists_contMDiffRiemannianMetric_isAdaptedPseudoGradient_neg_mgradient
-  obtain ⟨C, hC, hreg, hsep⟩ := hf.exists_finite_inter_Ioo_nonempty
+  obtain ⟨C, hC, hreg, hsep⟩ := hf.exists_finite_isRegularValue_inter_Ioo_nonempty
   have hK : (criticalPoints 𝓘(ℝ, E) f).Finite := hf.finite_criticalPoints
   have : Finite (criticalPoints 𝓘(ℝ, E) f) := hK
   have hcrit (c : criticalPoints 𝓘(ℝ, E) f) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f c = 0 :=
