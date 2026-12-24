@@ -60,7 +60,12 @@ theorem convex_opUnitBall : Convex ℝ (opUnitBall m n) := by
 theorem mem_opUnitBall_of_transpose_mul_self_eq_one {X : Matrix m n ℝ} (hX : Xᵀ * X = 1) :
     X ∈ opUnitBall m n := by
   have hX' : Xᴴ * X = 1 := by rwa [conjTranspose_eq_transpose_of_trivial]
-  rw [mem_opUnitBall, ← toEuclideanLinearIsometry_toLinearMap hX']
+  have e : (toEuclideanLin X).toContinuousLinearMap =
+      (toEuclideanLinearIsometry hX').toContinuousLinearMap := by
+    ext1 v
+    rw [LinearMap.coe_toContinuousLinearMap', LinearIsometry.coe_toContinuousLinearMap,
+      coe_toEuclideanLinearIsometry]
+  rw [mem_opUnitBall, e]
   exact (toEuclideanLinearIsometry hX').norm_toContinuousLinearMap_le
 
 end TauCeti
