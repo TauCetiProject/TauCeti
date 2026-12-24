@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.BaseEquiv
 public import TauCeti.LinearAlgebra.RootSystem.Symmetrizer
 import TauCeti.LinearAlgebra.RootSystem.Base.SimplePairing
 import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
@@ -31,11 +31,15 @@ with a positive-dimensional centre is covered.
 
 * `RootPairing.Base.toCartanDatum`: the Cartan datum of a root datum with a base and a
   symmetrizer.
+* `RootPairing.Base.toCartanDatumBaseEquiv`: its identification with the root datum and the base, in
+  the sense of `TauCeti.CartanDatum.BaseEquiv`.
 
 ## Main results
 
 * `RootPairing.Base.cartan_toCartanDatum`: its Cartan matrix is the transpose of the Cartan matrix
   of the base, since `RootPairing.Base.cartanMatrix` has entries `⟨αᵢ, αⱼ^∨⟩`.
+* `RootPairing.Base.reflection_toCartanDatum`, `RootPairing.Base.coreflection_toCartanDatum`: its
+  simple reflections are those of the root datum.
 * `RootPairing.Base.isFiniteType_toCartanDatum`: the datum of a finite root datum is of finite type.
 
 ## References
@@ -90,6 +94,34 @@ the first is `⟨αⱼ, αᵢ^∨⟩` and the second is `⟨αᵢ, αⱼ^∨⟩`
 theorem cartan_toCartanDatum : (b.toCartanDatum hd).cartan = b.cartanMatrix.transpose := by
   ext i j
   simp [CartanDatum.cartan_apply, root_coroot_eq_pairing, cartanMatrixIn_def]
+
+/-- The simple reflections of `X` of the datum of a base are those of the root datum. -/
+@[simp]
+theorem reflection_toCartanDatum (i : b.support) :
+    (b.toCartanDatum hd).reflection i = P.reflection i :=
+  LinearEquiv.ext fun x => by
+    rw [CartanDatum.reflection_apply, toCartanDatum_pairing, toCartanDatum_root,
+      toCartanDatum_coroot, P.reflection_apply, coroot', LinearMap.flip_apply]
+
+/-- The simple reflections of `Y` of the datum of a base are the coreflections of the root
+datum. -/
+@[simp]
+theorem coreflection_toCartanDatum (i : b.support) :
+    (b.toCartanDatum hd).coreflection i = P.coreflection i :=
+  LinearEquiv.ext fun y => by
+    rw [CartanDatum.coreflection_apply, toCartanDatum_pairing, toCartanDatum_root,
+      toCartanDatum_coroot, P.coreflection_apply]
+
+/-- The Cartan datum of a based root datum has the simple roots, simple coroots and pairing of the
+root datum: the identity of the simple roots is an identification of the two. -/
+def toCartanDatumBaseEquiv : (b.toCartanDatum hd).BaseEquiv b where
+  toEquiv := Equiv.refl b.support
+  toLinearMap_eq := (b.toCartanDatum_pairing hd).symm
+  root_toFun i := (b.toCartanDatum_root hd i).symm
+  coroot_toFun i := (b.toCartanDatum_coroot hd i).symm
+
+@[simp]
+theorem toCartanDatumBaseEquiv_apply (i : b.support) : b.toCartanDatumBaseEquiv hd i = i := (rfl)
 
 /-- **The Cartan datum of a finite root datum with a base is of finite type.** -/
 theorem isFiniteType_toCartanDatum [Finite ι] [DecidableEq b.support] :

@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Algebra.Order.Star.Rat
+public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 import TauCeti.LinearAlgebra.Determinant.Basic
 public import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
-public import TauCeti.LinearAlgebra.RootSystem.DynkinType
 
 /-!
 # Cartan matrices of finite type
