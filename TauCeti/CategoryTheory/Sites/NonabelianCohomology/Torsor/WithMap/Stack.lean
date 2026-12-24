@@ -66,6 +66,21 @@ namespace torsorWithMapPseudofunctor
 variable {G : Sheaf J GrpCat.{w}} {X : MulActionSheaf G} {ι : Type t} {S : C} {Y : ι → C}
   {f : ∀ i, Y i ⟶ S}
 
+/-- Forgetting the maps to `X` sends a morphism between restrictions of torsors with a map to its
+underlying morphism of torsors, since the naturality isomorphisms of `torsorWithMapForget` are
+identities. -/
+private lemma torsorWithMapForget_mapPullHom {X₁ X₂ Z : C}
+    {A : (torsorWithMapPseudofunctor X).obj (.mk (op X₁))}
+    {B : (torsorWithMapPseudofunctor X).obj (.mk (op X₂))} {f₁ : Z ⟶ X₁} {f₂ : Z ⟶ X₂}
+    (φ : ((torsorWithMapPseudofunctor X).map f₁.op.toLoc).toFunctor.obj A ⟶
+      ((torsorWithMapPseudofunctor X).map f₂.op.toLoc).toFunctor.obj B) :
+    (torsorWithMapForget X).mapPullHom φ = φ.left := by
+  rw [StrongTrans.mapPullHom_def,
+    torsorWithMapForget_naturality_inv_toNatTrans_app X f₁.op.toLoc A,
+    torsorWithMapForget_naturality_hom_toNatTrans_app X f₂.op.toLoc B]
+  -- The forgetful transformation sends morphisms to their underlying morphisms of torsors.
+  exact (Category.id_comp _).trans (Category.comp_id _)
+
 variable (X f) in
 /-- The descent datum of torsors underlying a descent datum of torsors with a map to `X`. -/
 abbrev toTorsorDescentData : (torsorWithMapPseudofunctor X).DescentData f ⥤
@@ -79,11 +94,7 @@ lemma toTorsorDescentData_obj_hom (D : (torsorWithMapPseudofunctor X).DescentDat
     (q : Z ⟶ S) ⦃i₁ i₂ : ι⦄ (f₁ : Z ⟶ Y i₁) (f₂ : Z ⟶ Y i₂) (hf₁ : f₁ ≫ f i₁ = q)
     (hf₂ : f₂ ≫ f i₂ = q) :
     ((toTorsorDescentData X f).obj D).hom q f₁ f₂ hf₁ hf₂ = (D.hom q f₁ f₂ hf₁ hf₂).left := by
-  rw [StrongTrans.mapDescentData_obj_hom, StrongTrans.mapPullHom_def]
-  -- The forgetful transformation has identity naturality maps and sends maps to their torsor maps.
-  rw [torsorWithMapForget_naturality_inv_toNatTrans_app X f₁.op.toLoc (D.obj i₁),
-    torsorWithMapForget_naturality_hom_toNatTrans_app X f₂.op.toLoc (D.obj i₂)]
-  exact (Category.id_comp _).trans (Category.comp_id _)
+  rw [StrongTrans.mapDescentData_obj_hom, torsorWithMapForget_mapPullHom]
 
 /-- The gluing morphisms of the descent datum of a torsor with a map to `X` are those of the
 descent datum of its torsor. -/
@@ -97,24 +108,6 @@ private lemma toDescentData_obj_hom_left (A : TorsorWithMap X S) ⦃Z : C⦄ (q 
       (by rw [← hf₁, op_comp, Quiver.Hom.comp_toLoc]) A)
     (torsorWithMapPseudofunctor_mapComp'_hom_app_left X (f i₂).op.toLoc f₂.op.toLoc q.op.toLoc
       (by rw [← hf₂, op_comp, Quiver.Hom.comp_toLoc]) A)
-
-/-- A morphism of sheaves `φ` from a torsor `P` over `S` to `X.over S` is equivariant over the
-objects `(Over.map a).obj Z` if its restriction along `a : V ⟶ S` is the composite of a morphism of
-torsors `e` with the map to `X` of a torsor over `V`. -/
-private lemma map_smul_of_comp_eq {V : C} (a : V ⟶ S) {P : Torsor (G.over S)}
-    {A : TorsorWithMap X V} (e : (Torsor.overMapPullback a).obj P ⟶ A.left)
-    (φ : P.sheaf ⟶ (X.over S).sheaf)
-    (h : ∀ (Z : Over V) (x : P.sheaf.obj.obj (op ((Over.map a).obj Z))),
-      φ.hom.app (op ((Over.map a).obj Z)) x = A.hom.hom.hom.app (op Z) (e.hom.hom.app (op Z) x))
-    (Z : Over V) (g : (G.over S).obj.obj (op ((Over.map a).obj Z)))
-    (p : P.sheaf.obj.obj (op ((Over.map a).obj Z))) :
-    φ.hom.app _ (g • p) = g • φ.hom.app _ p := by
-  -- `g` acts on `p` as on a section of the restriction of `P` to `V`.
-  have hg := (congrArg (e.hom.hom.app (op Z)) (Torsor.overMapPullback_obj_smul a P g p).symm).trans
-    (e.map_smul (op Z) g p)
-  rw [h Z, h Z, hg]
-  -- The actions on the sections of `X.over V` and of `X.over S` are both that of `X`.
-  exact A.hom.map_smul (op Z) g _
 
 variable {G : Sheaf J GrpCat.{max t u v w}} {X : MulActionSheaf G}
 
@@ -141,28 +134,19 @@ private lemma full_toDescentData (hf : Sieve.ofArrows Y f ∈ J S) :
     have := isStack_torsorPseudofunctor.{max t w} G
     have := (torsorPseudofunctor G).isEquivalence_toDescentData f hf
     -- Glue the underlying morphism of descent data of torsors.
-    obtain ⟨α, hα⟩ := ((torsorPseudofunctor G).toDescentData f).map_surjective
-      (((torsorWithMapForget X).toDescentDataCompMapDescentDataIso f).inv.app A ≫
-        (toTorsorDescentData X f).map Φ ≫
-          ((torsorWithMapForget X).toDescentDataCompMapDescentDataIso f).hom.app B)
-    have hα' (i : ι) : ((torsorPseudofunctor G).map (f i).op.toLoc).toFunctor.map α =
-        (Φ.hom i).left := by
-      have h := congr(($hα).hom i)
-      rw [DescentData.comp_hom, DescentData.comp_hom,
-        StrongTrans.toDescentDataCompMapDescentDataIso_inv_app_hom,
-        StrongTrans.toDescentDataCompMapDescentDataIso_hom_app_hom,
-        torsorWithMapForget_naturality_inv_toNatTrans_app X (f i).op.toLoc A,
-        torsorWithMapForget_naturality_hom_toNatTrans_app X (f i).op.toLoc B] at h
-      exact h.trans ((Category.id_comp _).trans (Category.comp_id _))
+    obtain ⟨α, hα⟩ : ∃ α : A'.left ⟶ B'.left, ∀ i,
+        ((torsorPseudofunctor G).map (f i).op.toLoc).toFunctor.map α = (Φ.hom i).left :=
+      ⟨_, fun i ↦ ((torsorWithMapForget X).map_preimage_mapDescentData_map
+        (.ofFullyFaithful _) Φ i).trans (torsorWithMapForget_mapPullHom (Φ.hom i))⟩
     refine ⟨CostructuredArrow.homMk α (hom_ext
       ((X.over S).sheaf.hom_ext_of_restrict hf fun i Z ↦ ConcreteCategory.hom_ext _ _ fun p ↦ ?_)),
-        DescentData.hom_ext fun i ↦ CostructuredArrow.hom_ext _ _ (hα' i)⟩
+        DescentData.hom_ext fun i ↦ CostructuredArrow.hom_ext _ _ (hα i)⟩
     -- After restriction, `α` is the morphism `Φ.hom i`, which commutes with the maps to `X`.
     have key :
         α.hom.hom.app (op ((Over.map (f i)).obj Z)) p = (Φ.hom i).left.hom.hom.app (op Z) p :=
       (Torsor.overMapPullback_map_hom_hom_app (f i) α (op Z) p).symm.trans
         (congrArg (fun χ : (Torsor.overMapPullback (f i)).obj A'.left ⟶
-          (Torsor.overMapPullback (f i)).obj B'.left ↦ χ.hom.hom.app (op Z) p) (hα' i))
+          (Torsor.overMapPullback (f i)).obj B'.left ↦ χ.hom.hom.app (op Z) p) (hα i))
     exact (congrArg (B'.hom.hom.hom.app (op ((Over.map (f i)).obj Z))) key).trans
       (congrArg (fun χ : ((TorsorWithMap.overMapPullback (f i)).obj A').left.sheaf ⟶
         (X.over (Y i)).sheaf ↦ χ.hom.app (op Z) p) (left_hom_comp_hom_hom (Φ.hom i)))
@@ -198,28 +182,29 @@ private lemma essSurj_toDescentData (hf : Sieve.ofArrows Y f ∈ J S) :
     let eP := ((torsorPseudofunctor G).toDescentData f).objObjPreimageIso
       ((toTorsorDescentData X f).obj D)
     -- Glue the maps to `X`.
-    obtain ⟨φ, hφ⟩ := ((J.pseudofunctorOver (Type (max t u v w))).toDescentData f).map_surjective
-      (((torsorPseudofunctorForget G).toDescentDataCompMapDescentDataIso f).inv.app P ≫
-        (torsorPseudofunctor.toSheafDescentData f).map eP.hom ≫ toOverDescentData D)
-    have hφ' (i : ι) : ((J.pseudofunctorOver _).map (f i).op.toLoc).toFunctor.map φ =
-        (eP.hom.hom i).hom ≫ (D.obj i).hom.hom := by
-      have h := congr(($hφ).hom i)
-      rw [DescentData.comp_hom, DescentData.comp_hom,
-        StrongTrans.toDescentDataCompMapDescentDataIso_inv_app_hom,
-        torsorPseudofunctorForget_naturality_inv_toNatTrans_app G (f i).op.toLoc P] at h
-      exact h.trans (Category.id_comp _)
+    obtain ⟨φ, hφ⟩ : ∃ φ : P.sheaf ⟶ (X.over S).sheaf, ∀ i,
+        ((J.pseudofunctorOver _).map (f i).op.toLoc).toFunctor.map φ =
+          (eP.hom.hom i).hom ≫ (D.obj i).hom.hom :=
+      ⟨_, fun i ↦ ((torsorPseudofunctorForget G)
+        |>.map_preimage_toDescentDataCompMapDescentDataIso_inv_app_comp (.ofFullyFaithful _)
+          ((torsorPseudofunctor.toSheafDescentData f).map eP.hom ≫ toOverDescentData D) i).trans
+        ((congrArg (· ≫ _) (torsorPseudofunctorForget_naturality_inv_toNatTrans_app G
+          (f i).op.toLoc P)).trans (Category.id_comp _))⟩
     have key (i : ι) (Z : Over (Y i)) (x : P.sheaf.obj.obj (op ((Over.map (f i)).obj Z))) :
         φ.hom.app (op ((Over.map (f i)).obj Z)) x =
           (D.obj i).hom.hom.hom.app (op Z) ((eP.hom.hom i).hom.hom.app (op Z) x) :=
       congrArg (fun χ : (J.overMapPullback _ (f i)).obj P.sheaf ⟶
-        (J.overMapPullback _ (f i)).obj (X.over S).sheaf ↦ χ.hom.app (op Z) x) (hφ' i)
+        (J.overMapPullback _ (f i)).obj (X.over S).sheaf ↦ χ.hom.app (op Z) x) (hφ i)
     let A : TorsorWithMap X S :=
       CostructuredArrow.mk (Y := P) ⟨φ, map_smul_of_restrict hf
-        (Y := (Torsor.toMulActionSheaf _).obj P) φ fun i ↦
-          map_smul_of_comp_eq (f i) (eP.hom.hom i) φ (key i)⟩
+        (Y := (Torsor.toMulActionSheaf _).obj P) φ fun i Z g p ↦
+          (key i Z _).trans ((((Torsor.toMulActionSheaf _).map (eP.hom.hom i) ≫
+            (D.obj i).hom).map_smul (op Z) g p).trans (congrArg
+              (fun x : (X.over S).sheaf.obj.obj (op ((Over.map (f i)).obj Z)) ↦ g • x)
+              (key i Z p).symm))⟩
     refine ⟨A, ⟨DescentData.isoMk (fun i ↦ CostructuredArrow.isoMk (DescentData.isoApp eP i)
       (hom_ext ((congrArg (fun k ↦ Torsor.Hom.hom k ≫ (D.obj i).hom.hom)
-        (DescentData.isoApp_hom eP i)).trans (hφ' i).symm)))
+        (DescentData.isoApp_hom eP i)).trans (hφ i).symm)))
       (fun Z q i₁ i₂ f₁ f₂ hf₁ hf₂ ↦ CostructuredArrow.hom_ext _ _ ?_)⟩⟩
     refine (CostructuredArrow.comp_left _ _).trans
       (Eq.trans ?_ (CostructuredArrow.comp_left _ _).symm)

@@ -464,12 +464,11 @@ isomorphisms are identities. -/
     (fun U P ↦ (congrArg (· ≫ _) (Torsor.overMapPullbackCompToSheaf_hom_app _ P)).trans
       ((Category.id_comp _).trans (torsorPseudofunctor_mapId_hom_app_hom G U P).symm))
     (fun f g P ↦ by
-      refine (congrArg (· ≫ _) (Torsor.overMapPullbackCompToSheaf_hom_app _ P)).trans
-        ((Category.id_comp _).trans ((torsorPseudofunctor_mapComp_hom_app_hom G f g P).symm.trans
-          ((Category.comp_id _).symm.trans (congrArg (_ ≫ ·) ?_))))
-      exact ((congrArg₂ (· ≫ ·) (Torsor.overMapPullbackCompToSheaf_hom_app _ _)
-        ((congrArg _ (Torsor.overMapPullbackCompToSheaf_hom_app _ P)).trans
-          (Functor.map_id _ _))).trans (Category.comp_id _)).symm)
+      refine comp_eq_comp_comp_of_eq_id (Torsor.overMapPullbackCompToSheaf_hom_app _ P)
+        (Torsor.overMapPullbackCompToSheaf_hom_app _ _) ?_
+        (torsorPseudofunctor_mapComp_hom_app_hom G f g P)
+      rw [Torsor.overMapPullbackCompToSheaf_hom_app _ P]
+      exact Functor.map_id _ _)
 
 /-- The components of the forgetful strong transformation send a torsor to its sheaf. -/
 @[simp]

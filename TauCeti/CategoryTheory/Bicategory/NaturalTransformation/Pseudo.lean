@@ -47,7 +47,8 @@ isomorphisms satisfies naturality with respect to `2`-cells. For values in `Cat`
 constructor `Pseudofunctor.StrongTrans.ofComponents` of a strong transformation from functors
 between the fibres, natural isomorphisms comparing them with the pullback functors, and the unit and
 composition coherences of these isomorphisms stated on objects, as equations between morphisms in
-the fibres of the target.
+the fibres of the target. When the naturality isomorphisms are identities, the composition coherence
+follows from `CategoryTheory.comp_eq_comp_comp_of_eq_id`.
 -/
 
 public section
@@ -370,6 +371,18 @@ lemma id_whiskerRight_comp_eq_comp_whiskerLeft_id {B : Type*} [Bicategory B] {a 
   simp
 
 end CategoryTheory.Bicategory
+
+namespace CategoryTheory
+
+/-- Composites with endomorphisms equal to identities. This is the composition coherence of
+`Pseudofunctor.StrongTrans.ofComponents` for naturality isomorphisms that are identities. It is
+applied by unification, since their sources and targets agree only up to unfolding. -/
+lemma comp_eq_comp_comp_of_eq_id {D : Type*} [Category* D] {A B : D} {i : A ⟶ A}
+    {f g : A ⟶ B} {j k : B ⟶ B} (hi : i = 𝟙 A) (hj : j = 𝟙 B) (hk : k = 𝟙 B) (h : g = f) :
+    i ≫ f = g ≫ j ≫ k := by
+  simp [hi, hj, hk, h]
+
+end CategoryTheory
 
 namespace CategoryTheory.Pseudofunctor.StrongTrans
 

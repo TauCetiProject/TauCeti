@@ -669,12 +669,6 @@ lemma torsorWithMapPseudofunctor_mapComp_inv_app_left {U V W : LocallyDiscrete C
   simpa only [Pseudofunctor.mapComp'_eq_mapComp] using
     torsorWithMapPseudofunctor_mapComp'_inv_app_left X f g (f ≫ g) rfl A
 
-/-- Composites with identities, for morphisms equal to identities. -/
-private lemma comp_eq_comp_comp_of_eq_id {D : Type*} [Category* D] {A B : D} {i : A ⟶ A}
-    {f g : A ⟶ B} {j k : B ⟶ B} (hi : i = 𝟙 A) (hj : j = 𝟙 B) (hk : k = 𝟙 B) (h : g = f) :
-    i ≫ f = g ≫ j ≫ k := by
-  simp [hi, hj, hk, h]
-
 /-- **Forgetting the map to `X`**: the strong transformation from the pseudofunctor of torsors
 with a map to `X` to the pseudofunctor of torsors, with identity naturality isomorphisms. -/
 -- The body is exposed so that the components send a torsor with a map to its torsor by definition,
