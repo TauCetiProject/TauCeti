@@ -281,10 +281,12 @@ variable (σ) in
 private def con : Con A where
   toSetoid := @MulAction.orbitRel A A _ σ.twistedConjAction
   mul' {a b c d} hab hcd := by
-    obtain ⟨x, hx⟩ := mk_eq_mk_iff.mp (Quotient.sound hab : mk σ a = mk σ b)
-    obtain ⟨y, hy⟩ := mk_eq_mk_iff.mp (Quotient.sound hcd : mk σ c = mk σ d)
-    refine Quotient.exact (mk_eq_mk_iff.mpr ⟨x * y, ?_⟩ : mk σ (a * c) = mk σ (b * d))
-    rw [← hx, ← hy, map_mul, mul_inv]
+    simp only [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, twistedConjAction_smul]
+      at hab hcd ⊢
+    obtain ⟨x, rfl⟩ := hab
+    obtain ⟨y, rfl⟩ := hcd
+    refine ⟨x * y, ?_⟩
+    rw [map_mul, mul_inv]
     ac_rfl
 
 /-- The twisted conjugacy classes of an endomorphism `σ` of a commutative group `A` form a
@@ -296,6 +298,8 @@ variable (σ) in
 /-- The projection of a commutative group onto its twisted conjugacy classes, as a homomorphism. -/
 def mkHom : A →* σ.TwistedConjClasses where
   toFun := mk σ
+  -- The group structure is that of the quotient by `con σ`, whose operations are defined on
+  -- representatives.
   map_one' := rfl
   map_mul' _ _ := rfl
 

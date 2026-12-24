@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.TwistedConjClasses
 
@@ -26,9 +27,9 @@ class of `c`, which gives a map
 
 This map is injective, and its image consists of the classes of the `b` with
 `b * σ b * ⋯ * σ^(r - 1) b = 1` for some `r ≠ 0`. For commutative `G`, for instance a torus, it is a
-group homomorphism with values in the torsion subgroup of `B(G)`. For `G = GL_n` the image is the
-class of `1`, because a matrix `b` as above has all Newton slopes `0`. So
-`H¹(Gal(E^{ur}/E), GL_n(E^{ur}))` is trivial, a case of Hilbert's Theorem 90.
+group homomorphism with values in the torsion subgroup of `B(G)`. For `G = GL_n` the image consists
+of the class of `1` only, because a matrix `b` as above has all Newton slopes `0`. So for `G = G_m`
+the image is the class with Newton point `0`, and not all of `B(G_m)`.
 
 The group `G(E^{ur})` with its discrete topology and its Galois action enters as any group `A` with
 this structure and an equivariant isomorphism `e : A ≃* WithConv (H →ₐ[E] E^{ur})`. The action on
@@ -49,8 +50,8 @@ case is assumed.
 * `TauCeti.MaxUnramifiedCompletion.mapDomain_nonabelianH1ToKottwitzSet`: naturality in `G`.
 * `TauCeti.MaxUnramifiedCompletion.isOfFinOrder_nonabelianH1ToKottwitzSetHom`: for commutative `G`,
   the values of the map have finite order.
-* `TauCeti.MaxUnramifiedCompletion.subsingleton_nonabelianH1_generalLinearGroup`:
-  `H¹(Gal(E^{ur}/E), GL_n(E^{ur}))` is trivial.
+* `TauCeti.MaxUnramifiedCompletion.range_nonabelianH1ToKottwitzSet_generalLinear`: for `G = GL_n`,
+  the image of the map is the class of `1`.
 
 ## References
 
@@ -90,7 +91,7 @@ private theorem periodicPts_subset_range_modelInclusion
     Function.periodicPts (mapValue (H := H) (frobenius E : Breve E →ₐ[E] Breve E)) ⊆
       Set.range (modelInclusion e) := by
   rw [MonoidHom.coe_comp, MonoidHom.coe_ofClass, e.surjective.range_comp]
-  exact periodicPts_mapValue_subset _ (UniformSpace.Completion.coe_injective _)
+  exact periodicPts_mapValue_subset (UniformSpace.Completion.coe_injective _)
     (periodicPts_frobenius E).subset
 
 variable [MulDistribMulAction Gal(Unramified E/E) A]
@@ -197,7 +198,7 @@ private theorem pointsHom_apply (hi : ∀ a, i (φ • a) = mapValue σ (i a)) (
     pointsHom hi x = NonabelianH1.toTwistedConjClasses φ i hi x :=
   NonabelianH1.toTwistedConjClassesHom_apply hi x
 
-private theorem isOfFinOrder_pointsHom [CompactSpace Γ] [DiscreteTopology A]
+private theorem isOfFinOrder_pointsHom [IsTopologicalGroup Γ] [CompactSpace Γ] [DiscreteTopology A]
     (hi : ∀ a, i (φ • a) = mapValue σ (i a)) (x : NonabelianH1 Γ A) :
     IsOfFinOrder (pointsHom hi x) :=
   NonabelianH1.isOfFinOrder_toTwistedConjClassesHom hi x
@@ -234,25 +235,19 @@ end Commutative
 
 /-! ### The general linear group -/
 
-/-- **Hilbert's Theorem 90 for `GL_n` over `E^{ur}/E`**: `H¹(Gal(E^{ur}/E), GL_n(E^{ur}))` is
-trivial. Here `A` is a discrete model of `GL_n(E^{ur})` with its Galois action. -/
-theorem subsingleton_nonabelianH1_generalLinearGroup {n : ℕ} {A : Type*} [Group A]
+/-- **The image of Galois cohomology in `B(GL_n)`** is the class of `1`. -/
+theorem range_nonabelianH1ToKottwitzSet_generalLinear {n : ℕ} {A : Type*} [Group A]
     [TopologicalSpace A] [DiscreteTopology A] [MulDistribMulAction Gal(Unramified E/E) A]
-    [ContinuousSMul Gal(Unramified E/E) A] (e : A ≃* GL (Fin n) (Unramified E))
-    (he : ∀ a, e (unramifiedFrobenius E • a) =
-      GeneralLinearGroup.map (unramifiedFrobenius E : Unramified E →+* Unramified E) (e a)) :
-    Subsingleton (NonabelianH1 Gal(Unramified E/E) A) := by
-  let e' := e.trans (GeneralLinear.pointsMulEquiv (R := E) n).symm
-  have he' (a : A) :
-      e' (unramifiedFrobenius E • a) = mapValue (unramifiedFrobenius E) (e' a) := by
-    rw [← (GeneralLinear.pointsMulEquiv n).injective.eq_iff, GeneralLinear.pointsMulEquiv_mapValue]
-    simp [e', he]
-  refine subsingleton_of_forall_eq 1 fun x ↦ nonabelianH1ToKottwitzSet_injective he' ?_
-  obtain ⟨r, hr, b, hb, hbx⟩ := (mem_range_nonabelianH1ToKottwitzSet_iff he').mp ⟨x, rfl⟩
+    [ContinuousSMul Gal(Unramified E/E) A]
+    {e : A ≃* WithConv (GeneralLinear.coordinateHopfAlgebra E n →ₐ[E] Unramified E)}
+    (he : ∀ a, e (unramifiedFrobenius E • a) = mapValue (unramifiedFrobenius E) (e a)) :
+    Set.range (nonabelianH1ToKottwitzSet e he) = {.mk _ 1} := by
+  refine Set.eq_singleton_iff_unique_mem.mpr
+    ⟨⟨1, nonabelianH1ToKottwitzSet_one he⟩, fun x hx ↦ ?_⟩
+  obtain ⟨r, hr, b, hb, rfl⟩ := (mem_range_nonabelianH1ToKottwitzSet_iff he).mp hx
   apply (GeneralLinear.twistedConjClassesEquiv n (frobenius E : Breve E →ₐ[E] Breve E)).injective
-  rw [← hbx, nonabelianH1ToKottwitzSet_one, GeneralLinear.twistedConjClassesEquiv_mk,
-    GeneralLinear.twistedConjClassesEquiv_mk, map_one]
-  refine mk_eq_mk_one_of_twistedNorm_eq_one hr ?_
+  rw [GeneralLinear.twistedConjClassesEquiv_mk, GeneralLinear.twistedConjClassesEquiv_mk, map_one]
+  refine twistedConjClassesMk_generalLinearGroup_eq_mk_one_of_twistedNorm_eq_one hr ?_
   have h := MonoidHom.map_twistedNorm
     ((GeneralLinear.pointsMulEquiv (R := E) (A := Breve E) n).toMonoidHom)
     (GeneralLinear.pointsMulEquiv_mapValue n (frobenius E : Breve E →ₐ[E] Breve E)) r b

@@ -41,10 +41,12 @@ isocrystal over `Breve E` has exactly one Newton vector, and the `σ`-conjugacy 
 * `TauCeti.MaxUnramifiedCompletion.hasNewtonSlopes_iff_of_irreducible` and
   `TauCeti.MaxUnramifiedCompletion.newtonVectorEquiv_eq_of_irreducible`: the Newton slopes and the
   bijection do not depend on the uniformizer of `E`.
-* `TauCeti.MaxUnramifiedCompletion.mk_eq_mk_one_of_twistedNorm_eq_one`: an invertible matrix `b`
-  with `b * σ b * ⋯ * σ ^ (r - 1) b = 1` for some `r ≠ 0` is `σ`-conjugate to `1`.
-* `TauCeti.MaxUnramifiedCompletion.newtonVectorEquiv_mk_toMatrixGLₛₗ_eq_iff`: the same for the
-  matrix of a semilinear automorphism `Φ` in a basis and the Newton slopes of `Φ`.
+* `TauCeti.MaxUnramifiedCompletion.newtonVectorEquiv_mk_toMatrixGLₛₗ_eq_iff`: the class of the
+  matrix of a semilinear automorphism `Φ` in a basis corresponds to `ν` exactly when `ν` is a tuple
+  of Newton slopes of `Φ`.
+* `twistedConjClassesMk_generalLinearGroup_eq_mk_one_of_twistedNorm_eq_one`, in the namespace
+  `TauCeti.MaxUnramifiedCompletion`: an invertible matrix `b` with
+  `b * σ b * ⋯ * σ ^ (r - 1) b = 1` for some `r ≠ 0` is `σ`-conjugate to `1`.
 
 ## References
 
@@ -159,8 +161,8 @@ theorem newtonVectorEquiv_eq_of_irreducible {π ϖ : 𝒪[E]} (hπ : Irreducible
 /-- **Invertible matrices of twisted norm `1` are `σ`-conjugate to `1`.** If
 `b * σ b * ⋯ * σ ^ (r - 1) b = 1` for some `r ≠ 0`, then all Newton slopes of `x ↦ b σ(x)` are `0`,
 so `b = g * σ(g)⁻¹` for some `g`. -/
-theorem mk_eq_mk_one_of_twistedNorm_eq_one {n : ℕ} {b : GL (Fin n) (Breve E)} {r : ℕ} (hr : r ≠ 0)
-    (hb : (GeneralLinearGroup.map (n := Fin n)
+theorem twistedConjClassesMk_generalLinearGroup_eq_mk_one_of_twistedNorm_eq_one {n : ℕ}
+    {b : GL (Fin n) (Breve E)} {r : ℕ} (hr : r ≠ 0) (hb : (GeneralLinearGroup.map (n := Fin n)
       (frobenius E : Breve E →+* Breve E)).twistedNorm r b = 1) :
     TwistedConjClasses.mk (GeneralLinearGroup.map (frobenius E : Breve E →+* Breve E)) b =
       .mk _ 1 := by
@@ -169,12 +171,19 @@ theorem mk_eq_mk_one_of_twistedNorm_eq_one {n : ℕ} {b : GL (Fin n) (Breve E)} 
       (frobenius E : Breve E →+* Breve E)).twistedNorm r c = 1) :
       newtonVectorEquiv hπ n (.mk _ c) = ⟨_, isNewtonVector_intCast (antitone_const (c := 0))⟩ := by
     refine (newtonVectorEquiv_mk_eq_iff hπ).mpr ?_
-    have h := map_twistedNorm (Units.coeHom (Matrix (Fin n) (Fin n) (Breve E)))
-      (τ := GeneralLinearGroup.map (frobenius E : Breve E →+* Breve E))
-      (τ' := ((frobenius E : Breve E →+* Breve E).mapMatrix :
-        Matrix (Fin n) (Fin n) (Breve E) →+* _).toMonoidHom) (fun _ ↦ rfl) r c
-    simpa using LinearMap.hasNewtonSlopes_mulVecSemilinear_of_twistedNorm_eq_diagonal
-      (π := algebraMap E (Breve E) π) hr (a := 0) (by simpa [hc] using h.symm)
+    -- The twisted norm of the matrix `c` is the diagonal matrix with entries `π ^ 0`.
+    have hnorm : ((frobenius E : Breve E →+* Breve E).mapMatrix :
+        Matrix (Fin n) (Fin n) (Breve E) →+* _).toMonoidHom.twistedNorm r c =
+          diagonal fun _ ↦ algebraMap E (Breve E) π ^ (0 : ℤ) := by
+      have h := map_twistedNorm (Units.coeHom (Matrix (Fin n) (Fin n) (Breve E)))
+        (τ := GeneralLinearGroup.map (frobenius E : Breve E →+* Breve E))
+        (τ' := ((frobenius E : Breve E →+* Breve E).mapMatrix :
+          Matrix (Fin n) (Fin n) (Breve E) →+* _).toMonoidHom) (fun _ ↦ by ext; simp) r c
+      rw [hc, map_one, Units.coeHom_apply] at h
+      rw [← h, zpow_zero, diagonal_one]
+    -- So the Newton slopes are `0 / r = 0`.
+    have hslopes := LinearMap.hasNewtonSlopes_mulVecSemilinear_of_twistedNorm_eq_diagonal hr hnorm
+    simpa only [Int.cast_zero, zero_div] using hslopes
   exact (newtonVectorEquiv hπ n).injective ((key hb).trans (key (twistedNorm_one _ r)).symm)
 
 /-- Let `Φ` be an automorphism of an `n`-dimensional `Breve E`-vector space which is semilinear for

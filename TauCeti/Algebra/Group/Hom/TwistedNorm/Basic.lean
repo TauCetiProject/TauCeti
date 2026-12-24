@@ -227,7 +227,7 @@ theorem semiconjBy_twistedNorm (τ : M →* M) {n : ℕ} {δ : M} (hδ : (⇑τ)
   rw [SemiconjBy, ← twistedNorm_succ, twistedNorm_succ', hδ]
 
 /-- An element of twisted norm `1` of length `n` is fixed by `τ^n`. -/
-theorem iterate_eq_of_twistedNorm_eq_one {G : Type*} [Group G] (τ : G →* G) {n : ℕ} {δ : G}
+theorem iterate_eq_of_twistedNorm_eq_one (τ : M →* M) {n : ℕ} {δ : M}
     (hδ : τ.twistedNorm n δ = 1) : (⇑τ)^[n] δ = δ := by
   have h := τ.twistedNorm_succ' n δ
   rw [twistedNorm_succ, hδ, map_one, mul_one, one_mul] at h

@@ -182,15 +182,12 @@ theorem exists_dvd_orderOf_mk_maximalUnramifiedFrobenius {r : ℕ} (hr : r ≠ 0
       r ∣ orderOf (maximalUnramifiedFrobenius K Ω :
         Gal(maximalUnramifiedExtension K Ω/K) ⧸ N.toSubgroup) := by
   let e := maximalUnramifiedGaloisGroupEquivZHat K Ω
-  let r' : ℕ+ := ⟨r, Nat.pos_of_ne_zero hr⟩
-  let N := (zHat.modSubgroup r').comap (f := e.toMulEquiv.toMonoidHom) e.toHomeomorph.continuous
+  lift r to ℕ+ using Nat.pos_of_ne_zero hr
+  let N := (zHat.modSubgroup r).comap (f := e.toMulEquiv.toMonoidHom) e.toHomeomorph.continuous
   refine ⟨N, ?_⟩
-  have h : e (maximalUnramifiedFrobenius K Ω ^ orderOf (maximalUnramifiedFrobenius K Ω :
-      Gal(maximalUnramifiedExtension K Ω/K) ⧸ N.toSubgroup)) ∈ zHat.modSubgroup r' :=
-    (QuotientGroup.eq_one_iff (N := N.toSubgroup) _).mp (pow_orderOf_eq_one
-      (maximalUnramifiedFrobenius K Ω : Gal(maximalUnramifiedExtension K Ω/K) ⧸ N.toSubgroup))
-  rwa [zHat.mem_modSubgroup, map_pow, maximalUnramifiedGaloisGroupEquivZHat_apply_frobenius,
-    ofMul_pow, zHat.ofMul_gen, nsmul_one, map_natCast, ZMod.natCast_eq_zero_iff] at h
+  have h := OpenNormalSubgroup.mem_comap.mp ((QuotientGroup.eq_one_iff (N := N.toSubgroup) _).mp
+    (pow_orderOf_eq_one (QuotientGroup.mk (s := N.toSubgroup) (maximalUnramifiedFrobenius K Ω))))
+  simpa [e, ZMod.natCast_eq_zero_iff] using h
 
 open scoped IsMulCommutative in
 /-- The Galois group of the maximal unramified extension is commutative, being isomorphic to
