@@ -83,6 +83,27 @@ theorem pow_mul_injective [IsRightCancelMulZero M₀] {q c : M₀} (hq : IsGener
 
 end IsGenericQuantumParameter
 
+section DistribNeg
+
+variable [HasDistribNeg M₀]
+
+/-- If `q` is nonzero and not a root of unity, then neither is `-q`. -/
+theorem IsGenericQuantumParameter.neg {q : M₀} (hq : IsGenericQuantumParameter q) :
+    IsGenericQuantumParameter (-q) := by
+  refine ⟨fun h => hq.ne_zero (by rw [← neg_neg q, h, neg_zero]), fun n hn h => ?_⟩
+  refine hq.pow_ne_one (n := 2 * n) (by omega) ?_
+  rw [pow_mul, ← neg_sq, pow_right_comm, h, one_pow]
+
+/-- If `q ^ d` is nonzero and not a root of unity, then neither is `(-q) ^ d`. -/
+theorem isGenericQuantumParameter_neg_pow {q : M₀} {d : ℕ}
+    (hq : IsGenericQuantumParameter (q ^ d)) : IsGenericQuantumParameter ((-q) ^ d) := by
+  rcases d.even_or_odd with hd | hd
+  · rwa [hd.neg_pow]
+  · rw [hd.neg_pow]
+    exact hq.neg
+
+end DistribNeg
+
 end MonoidWithZero
 
 section GroupWithZero
