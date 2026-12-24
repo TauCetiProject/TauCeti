@@ -8,13 +8,16 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Derived.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Adjoint
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.ReductiveQuotient
+public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 import TauCeti.Algebra.AlgebraicGroup.Center.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.Derived.Image
 import TauCeti.Algebra.AlgebraicGroup.Derived.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.Algebra.AlgebraicGroup.Semisimple.CommutativeImage
 import TauCeti.Algebra.AlgebraicGroup.Semisimple.Derived
+import TauCeti.Algebra.Coalgebra.GroupLike.Map
 
 /-!
 # The adjoint group of a reductive group
@@ -35,6 +38,8 @@ dimension.
 
 ## Main declarations
 
+* `TauCeti.reductiveCommHopfAlgProperty.mapGroupLike_mkQuotient_centerDefiningIdeal_injective`:
+  a character of `G` is determined by its restriction to the center.
 * `TauCeti.reductiveCommHopfAlgProperty.faithfullyFlat_comp_mkQuotient_derivedDefiningIdeal`:
   the comparison `G_der → G/Z(G)` is a quotient homomorphism.
 * `TauCeti.reductiveCommHopfAlgProperty.map_centerDefiningIdeal_mkQuotient_derivedDefiningIdeal`:
@@ -60,6 +65,28 @@ namespace TauCeti.reductiveCommHopfAlgProperty
 universe u
 
 variable {k : Type u} [Field k] [CharZero k] {G Q : FiniteTypeCommHopfAlgCat.{u, u} k}
+
+/-- **A character of a reductive group is determined by its restriction to the center**, in
+characteristic zero. Indeed a character trivial on the center is a character of the semisimple
+group `G/Z(G)`, hence trivial. -/
+theorem mapGroupLike_mkQuotient_centerDefiningIdeal_injective
+    (hG : reductiveCommHopfAlgProperty k G) :
+    Function.Injective (CommHopfAlgCat.mkQuotient G.obj
+      (CommHopfAlgCat.centerDefiningIdeal G.obj)).hom.mapGroupLike := by
+  refine (injective_iff_map_eq_one _).2 fun χ hχ ↦ ?_
+  have hmem : (χ : G.obj) ∈ (CommHopfAlgCat.centerDefiningIdeal G.obj).coinvariants := by
+    have hχ' := congr(($hχ).val)
+    rw [BialgHom.val_mapGroupLike, CommHopfAlgCat.mkQuotient_apply, GroupLike.val_one] at hχ'
+    rw [HopfIdeal.mem_coinvariants_iff, χ.isGroupLikeElem_val.comul_eq_tmul_self,
+      Algebra.TensorProduct.map_tmul, hχ', AlgHom.id_apply]
+  obtain ⟨y, hy⟩ := G.mem_range_centerQuotientι_iff.2 hmem
+  have hinj := G.faithfullyFlat_centerQuotientι.injective
+  have hy' : IsGroupLikeElem k y :=
+    (isGroupLikeElem_map_iff_of_injective G.centerQuotientι.hom hinj).1
+      (hy ▸ χ.isGroupLikeElem_val)
+  have h1 := congr(($(hG.semisimple_centerQuotient.groupLike_eq_one ⟨y, hy'⟩)).val)
+  refine GroupLike.val_injective ?_
+  rw [← hy, show y = 1 from h1, map_one, GroupLike.val_one]
 
 /-- The comparison `G_der → G^ad` is a quotient homomorphism: if `G → Q` is a quotient of a
 reductive group by its center, then its restriction `G_der → Q` to the derived subgroup is

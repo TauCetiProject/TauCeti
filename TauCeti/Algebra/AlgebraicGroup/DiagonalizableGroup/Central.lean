@@ -41,6 +41,8 @@ centralizer ideal `BialgHom.centralizerHopfIdeal π`.
 * `BialgHom.exists_groupLike_map_eq_single_pow_of_weightSpace_ne_bot`: a positive power of each
   occurring weight of a central diagonalizable subgroup extends to a character of the ambient
   group.
+* `BialgHom.exists_groupLike_map_eq_single_pow`: a positive power of every character of a central
+  closed diagonalizable subgroup extends to a character of the ambient group.
 * `BialgHom.moduleFinite_quotient_sup_derivedDefiningIdeal`: **a central diagonalizable subgroup
   of an affine group of finite type over a field meets the derived subgroup in a finite
   subgroup.**
@@ -218,6 +220,16 @@ theorem exists_groupLike_map_eq_single_pow_of_weightSpace_ne_bot
       Comodule.isGroupLikeElem_det_coefficientMatrix b⟩, ?_⟩
   simpa using map_det_coefficientMatrix_of_forall_mem_weightSpace π
     (fun n ↦ by simpa using hNQ n.property) b
+
+/-- **Every character of a central closed diagonalizable subgroup has a power extending to a
+character.** If the central closed subgroup `D(X)` of `G` is cut out by `π : H → k[X]`, then for
+every `x : X` some positive power `x ^ n` is the restriction to `D(X)` of a character of `G`. -/
+theorem exists_groupLike_map_eq_single_pow (π : H →ₐc[k] MonoidAlgebra k X)
+    (hπ : Function.Surjective π) (hcentral : (HopfIdeal.kerOfSurjective π hπ).IsCentral) (x : X) :
+    ∃ n, 0 < n ∧ ∃ g : GroupLike k H, π g = MonoidAlgebra.single (x ^ n) 1 :=
+  exists_groupLike_map_eq_single_pow_of_weightSpace_ne_bot π
+    ((centralizerHopfIdeal_eq_bot_iff_isCentral π hπ).mpr hcentral) (V := H)
+    (weightSpace_self_ne_bot_of_surjective hπ x)
 
 /-- **A central diagonalizable subgroup meets the derived subgroup in a finite subgroup**, given
 a finite-dimensional representation whose matrix coefficients generate the coordinate algebra.

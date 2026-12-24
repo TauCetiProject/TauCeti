@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.HopfAlgebra.GroupLike
@@ -49,7 +50,8 @@ left inverse of it is continuous.
   `Additive X*_k(G) →+ ℝ`.
 * `TauCeti.RealCharacterSpace.map`: the linear map `a(φ) : a_G → a_{G'}` of a bialgebra map
   `φ : H' → H`, with `TauCeti.RealCharacterSpace.map_id` and
-  `TauCeti.RealCharacterSpace.map_comp`.
+  `TauCeti.RealCharacterSpace.map_comp`, and
+  `TauCeti.RealCharacterSpace.map_bijective_of_forall_exists_pow`.
 * `TauCeti.RealCharacterSpace.pairing`: the pairing with a character, as a linear functional.
 * `TauCeti.RealCharacterSpace.continuous_iff`: continuity into `a_G` is tested on each
   character, when the characters are finitely generated; `a_G` is then finite-dimensional.
@@ -137,6 +139,13 @@ theorem apply_zpow (a : RealCharacterSpace k H) (χ : GroupLike k H) (n : ℤ) :
   rw [← zsmul_eq_mul]
   exact map_zsmul (linearEquiv k H a) n (Additive.ofMul χ)
 
+/-- The pairing with a natural power of a character is the corresponding multiple of the
+pairing. -/
+@[simp]
+theorem apply_pow (a : RealCharacterSpace k H) (χ : GroupLike k H) (n : ℕ) :
+    a (χ ^ n) = n * a χ := by
+  simpa using apply_zpow a χ n
+
 @[simp]
 theorem zero_apply (χ : GroupLike k H) : (0 : RealCharacterSpace k H) χ = 0 :=
   (rfl)
@@ -205,6 +214,50 @@ theorem map_id : map (BialgHom.id k H) = LinearMap.id :=
 theorem map_comp (φ : H' →ₐc[k] H) (ψ : H'' →ₐc[k] H') :
     map (φ.comp ψ) = map ψ ∘ₗ map φ :=
   LinearMap.ext fun _ ↦ ext fun _ ↦ by simp
+
+/-- If a positive power of every character of `G` is the pullback of a character of `G'`, then
+`a(φ) : a_G → a_{G'}` is injective. -/
+theorem map_injective_of_forall_exists_pow {φ : H' →ₐc[k] H}
+    (hφ : ∀ χ : GroupLike k H, ∃ n, 0 < n ∧ ∃ χ' : GroupLike k H', φ.mapGroupLike χ' = χ ^ n) :
+    Function.Injective (map φ) := by
+  refine (injective_iff_map_eq_zero _).2 fun a ha ↦ ext fun χ ↦ ?_
+  obtain ⟨n, hn, χ', hχ'⟩ := hφ χ
+  have h : (n : ℝ) * a χ = 0 := by
+    rw [← apply_pow, ← hχ', ← map_apply, ha, zero_apply]
+  simpa [hn.ne'] using h
+
+/-- Suppose that a positive power of every character of `G` is the pullback of a character of
+`G'`, and that only characters of finite order of `G'` have trivial pullback. Then
+`a(φ) : a_G → a_{G'}` is bijective. -/
+theorem map_bijective_of_forall_exists_pow {k H H' : Type*} [CommSemiring k] [CommSemiring H]
+    [HopfAlgebra k H] [Semiring H'] [HopfAlgebra k H'] {φ : H' →ₐc[k] H}
+    (hφ : ∀ χ : GroupLike k H, ∃ n, 0 < n ∧ ∃ χ' : GroupLike k H', φ.mapGroupLike χ' = χ ^ n)
+    (hφ' : ∀ χ' : GroupLike k H', φ.mapGroupLike χ' = 1 → IsOfFinOrder χ') :
+    Function.Bijective (map φ) := by
+  refine ⟨map_injective_of_forall_exists_pow hφ, fun b ↦ ?_⟩
+  -- The value of `b` at a character of `G'` depends only on the pullback of that character.
+  have hb {χ' ψ' : GroupLike k H'} (h : φ.mapGroupLike χ' = φ.mapGroupLike ψ') : b χ' = b ψ' := by
+    obtain ⟨m, hm, hm'⟩ :=
+      (hφ' (χ' * ψ'⁻¹) (by rw [map_mul, map_inv, h, mul_inv_cancel])).exists_pow_eq_one
+    have h0 := apply_pow b (χ' * ψ'⁻¹) m
+    rw [hm', apply_one, zero_eq_mul, or_iff_right (Nat.cast_ne_zero.2 hm.ne')] at h0
+    simpa [← sub_eq_add_neg, sub_eq_zero] using h0
+  choose n hn e he using hφ
+  refine ⟨mk (fun χ ↦ b (e χ) / n χ) fun χ ψ ↦ ?_, ext fun χ' ↦ ?_⟩
+  · have h : b (e (χ * ψ) ^ (n χ * n ψ)) =
+        b ((e χ ^ n ψ * e ψ ^ n χ) ^ n (χ * ψ)) := hb <| by
+      simp only [map_pow, map_mul, he]
+      simp only [← pow_mul, mul_pow]
+      ring_nf
+    simp only [apply_pow, apply_mul, Nat.cast_mul] at h
+    have h₁ := (Nat.cast_ne_zero (R := ℝ)).2 (hn χ).ne'
+    have h₂ := (Nat.cast_ne_zero (R := ℝ)).2 (hn ψ).ne'
+    have h₃ := (Nat.cast_ne_zero (R := ℝ)).2 (hn (χ * ψ)).ne'
+    field_simp
+    linarith
+  · have h := hb ((he (φ.mapGroupLike χ')).trans (map_pow _ _ _).symm)
+    have h₁ := (Nat.cast_ne_zero (R := ℝ)).2 (hn (φ.mapGroupLike χ')).ne'
+    rw [map_apply, mk_apply, h, apply_pow, mul_div_cancel_left₀ _ h₁]
 
 /-- The map `a(φ)` is continuous, as is every linear map out of a space with the module
 topology. -/

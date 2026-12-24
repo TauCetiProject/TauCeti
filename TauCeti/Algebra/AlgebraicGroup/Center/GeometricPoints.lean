@@ -18,6 +18,16 @@ For a morphism from a finite-type affine scheme to a finite-type affine group, s
 the target becomes reduced over an algebraically closed extension. If every point of the
 source over this field maps into the abstract center, then each equation defining the
 group-scheme center pulls back to a nilpotent function on the source.
+
+For a reduced affine group of finite type over an algebraically closed field `k`, this identifies
+the `k`-points of the center with the abstract center of the group of `k`-points.
+
+## Main declarations
+
+* `AlgHom.isNilpotent_map_of_mem_centerDefiningIdeal_of_forall_mem_center`: the nilpotence
+  statement.
+* `TauCeti.CommHopfAlgCat.range_mapDomain_mkQuotient_centerDefiningIdeal`: the points of the
+  center are the central points.
 -/
 
 public section
@@ -60,5 +70,24 @@ theorem _root_.AlgHom.isNilpotent_map_of_mem_centerDefiningIdeal_of_forall_mem_c
     (HopfIdeal.mem_vanishingIdeal S _).mp (hJ hxK) ⟨e g, hge⟩
   rw [AlgHom.baseChangePointsMulEquiv_apply_tmul, one_smul] at hz
   simpa only [g, WithConv.ofConv_toConv, _root_.AlgHom.comp_apply] using hz
+
+/-- **The points of the center are the central points.** Over an algebraically closed field, let
+`G` be an affine group of finite type with reduced coordinate algebra. The points of the center of
+`G` are then exactly the points in the abstract center of the group of points of `G`. -/
+theorem range_mapDomain_mkQuotient_centerDefiningIdeal [IsAlgClosed k]
+    (H : _root_.CommHopfAlgCat.{v} k) [Algebra.FiniteType k H] [IsReduced H] :
+    (BialgHom.mapDomain (A := k) (mkQuotient H (centerDefiningIdeal H)).hom).range =
+      Subgroup.center (WithConv (H →ₐ[k] k)) := by
+  refine SetLike.coe_injective ?_
+  rw [MonoidHom.coe_range, range_mapDomain_mkQuotient]
+  refine subset_antisymm (fun g hg ↦ Subgroup.mem_center_iff.2 fun h ↦ ?_) fun g hg ↦ ?_
+  · exact ((isCentralPoint_of_mem_quotientPointsSubgroup H _ (isCentral_centerDefiningIdeal H) _
+      hg).commute h).eq.symm
+  · have : IsReduced (k ⊗[k] H) :=
+      isReduced_of_injective (Algebra.TensorProduct.lid k H) (AlgEquiv.injective _)
+    refine (mem_quotientPointsSubgroup_iff H _ (CommAlgCat.of k k) g).2 fun x hx ↦ ?_
+    refine (AlgHom.isNilpotent_map_of_mem_centerDefiningIdeal_of_forall_mem_center (K := k)
+      g.ofConv (fun p ↦ ?_) hx).eq_zero
+    rwa [Subsingleton.elim p (AlgHom.id k k), AlgHom.id_comp]
 
 end TauCeti.CommHopfAlgCat

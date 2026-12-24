@@ -293,6 +293,27 @@ theorem convolutionAction_convPrecomp_monoidCoeff_mem_weightSpace
   rw [convolutionAction_convPrecomp_monoidCoeff, weightSpace_eq_comoduleWeightSpace]
   exact Comodule.weightProj_mem_weightSpace _ _
 
+/-- **Every character occurs in the regular representation.** If `π : C → R[X]` is surjective, then
+every `x : X` is a weight of the regular comodule of `C`. For a closed diagonalizable subgroup
+`D(X)` of an affine group `G`, every character of `D(X)` occurs in the regular representation of
+`G`. -/
+theorem weightSpace_self_ne_bot_of_surjective [Nontrivial R] {π : C →ₗc[R] MonoidAlgebra R X}
+    (hπ : Function.Surjective π) (x : X) : weightSpace C π x ≠ ⊥ := by
+  obtain ⟨c, hc⟩ := hπ (MonoidAlgebra.single x 1)
+  -- The `x`-weight component of a lift `c` of `x` still restricts to `x`.
+  have hw := convolutionAction_convPrecomp_monoidCoeff_mem_weightSpace π x c
+  intro hbot
+  rw [hbot, Submodule.mem_bot, Comodule.convolutionAction_apply, Comodule.instSelf_coact] at hw
+  have hmap := LinearMap.tensorComponent_map (Comodule.monoidCoeff R X x) π.toLinearMap
+    π.toLinearMap (Coalgebra.comul c)
+  have hcomul : TensorProduct.map π.toLinearMap π.toLinearMap (Coalgebra.comul c) =
+      Coalgebra.comul (π c) := CoalgHomClass.map_comp_comul_apply π c
+  -- The functional of `hw` is by definition the composite of `π` with the coefficient of `x`.
+  have hzero : LinearMap.tensorComponent (Comodule.monoidCoeff R X x ∘ₗ π.toLinearMap)
+      (Coalgebra.comul c) = 0 := hw
+  rw [hcomul, hc, hzero, map_zero] at hmap
+  simp at hmap
+
 /-- Convolution by the pullback along `π` of the coefficient functional of `x` fixes the
 `x`-weight submodule. -/
 theorem convolutionAction_convPrecomp_monoidCoeff_of_mem {π : C →ₗc[R] MonoidAlgebra R X}
