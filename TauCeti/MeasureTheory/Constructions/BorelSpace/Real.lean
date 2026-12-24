@@ -69,10 +69,8 @@ theorem ENNReal.measurable_of_measurableSet_nnratCast_lt {Ω : Type*} {m : Measu
     obtain ⟨q, hq0, hxq, hq⟩ := ENNReal.lt_iff_exists_rat_btwn.1 hx
     have hcast : (q.toNNRat : ℝ≥0∞) = (Real.toNNReal q : ℝ≥0∞) := by
       rw [← ENNReal.coe_nnratCast, ENNReal.coe_inj, ← NNReal.coe_inj,
-        Real.coe_toNNReal _ (by exact_mod_cast hq0)]
-      -- The cast of `ℚ≥0` into `ℝ≥0` has no `norm_cast` lemma; read through `ℝ` it is, by
-      -- definition, the cast through `ℚ`.
-      exact (congrArg (fun r : ℚ => (r : ℝ)) (Rat.coe_toNNRat q hq0) :)
+        Real.coe_toNNReal _ (by exact_mod_cast hq0), ← NNReal.coe_toRealHom, map_nnratCast,
+        ← Rat.cast_nnratCast, Rat.coe_toNNRat q hq0]
     exact ⟨q.toNNRat, hcast ▸ hxq, hcast ▸ hq⟩
   rw [h]
   exact .iUnion fun q => .iUnion fun _ => hf q
