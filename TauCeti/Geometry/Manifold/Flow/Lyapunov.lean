@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Flow.Basic
 public import TauCeti.Geometry.Manifold.IntegralCurve.Flow
 import TauCeti.Dynamics.Flow.Lyapunov
+import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -29,6 +31,10 @@ adapted pseudo-gradient: no normal form of `v` or `f` near the zeros is used. No
 assumed of `f` at the zeros of `v`, not even continuity. This is the form in which the convergence
 applies to Liouville fields of Weinstein manifolds, which are noncompact.
 
+Near a zero of `v` a weak inequality suffices for a local statement: if `df(v) ≥ 0` near a zero `p`
+of a `C¹` field `v`, then `f` is monotone, for any given bounded time interval, along the
+trajectories of all points close enough to `p`.
+
 ## Main results
 
 * `Flow.exists_tendsto_atTop_of_mvfderiv_apply_lt_zero` and
@@ -36,6 +42,8 @@ applies to Liouville fields of Weinstein manifolds, which are noncompact.
   orbit that stays in a compact set `K` for large (respectively very negative) times converges to a
   zero of `v` in `K`, if the zeros of `v` in `K` form a totally disconnected set, for instance a
   finite one.
+* `TauCeti.eventually_monotoneOn_apply_flowOf_of_eq_zero`: near a zero of `v` around which
+  `df(v) ≥ 0`, `f` is monotone along the trajectories on a given compact time interval.
 
 ## References
 
@@ -113,3 +121,36 @@ theorem exists_tendsto_atBot_of_mvfderiv_apply_lt_zero
   exact ⟨p, hpK, hp, hlim⟩
 
 end Flow
+
+namespace TauCeti
+
+/-- **Near a rest point, a function with `df(v) ≥ 0` increases along the flow.** Let `p` be a zero
+of the `C¹` field `v`, and let `f` be differentiable with `df(v) ≥ 0` at every point near `p`. Then,
+for every compact time interval `[a, b]`, the maximal flow of `v` is defined on `[a, b]` at every
+point close enough to `p`, and `f` is monotone along its trajectory there. No completeness of `v` is
+needed. -/
+theorem eventually_monotoneOn_apply_flowOf_of_eq_zero [CompleteSpace E] [T2Space M]
+    [BoundarylessManifold I M] {p : M} (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
+    (hp : v p = 0)
+    (hf : ∀ᶠ x in 𝓝 p, MDifferentiableAt I 𝓘(ℝ) f x ∧ 0 ≤ mvfderiv I f x (v x)) (a b : ℝ) :
+    ∀ᶠ x in 𝓝 p, (∀ t ∈ Icc a b, (t, x) ∈ flowDomain v) ∧
+      MonotoneOn (fun t ↦ f (flowOf v t x)) (Icc a b) := by
+  have hev : ∀ᶠ x in 𝓝 p, ∀ t ∈ Icc a b, (t, x) ∈ flowDomain v ∧
+      MDifferentiableAt I 𝓘(ℝ) f (flowOf v t x) ∧
+        0 ≤ mvfderiv I f (flowOf v t x) (v (flowOf v t x)) := by
+    refine isCompact_Icc.eventually_forall_of_forall_eventually fun t _ ↦ ?_
+    have ht := mem_flowDomain_of_eq_zero hp t
+    have hc : Tendsto (fun q : M × ℝ ↦ flowOf v q.2 q.1) (𝓝 (p, t)) (𝓝 p) := by
+      simpa only [(hv p).flowOf_eq_self_of_eq_zero hp] using
+        (contMDiffAt_flowOf_comp le_rfl hv (J := I.prod 𝓘(ℝ)) (z := (p, t)) contMDiffAt_snd
+          contMDiffAt_fst ht).continuousAt.tendsto
+    exact ((isOpen_setOf_mem_flowDomain hv continuous_snd continuous_fst).eventually_mem
+      (x := (p, t)) ht).and (hc.eventually hf)
+  filter_upwards [hev] with x hx
+  have hd (t) (ht : t ∈ Icc a b) := hasDerivAt_comp_flowOf hv (hx t ht).1 (hx t ht).2.1
+  exact ⟨fun t ht ↦ (hx t ht).1, monotoneOn_of_deriv_nonneg (convex_Icc a b)
+    (fun t ht ↦ (hd t ht).continuousAt.continuousWithinAt)
+    (fun t ht ↦ (hd t (interior_subset ht)).differentiableAt.differentiableWithinAt)
+    fun t ht ↦ (hd t (interior_subset ht)).deriv ▸ (hx t (interior_subset ht)).2.2⟩
+
+end TauCeti
