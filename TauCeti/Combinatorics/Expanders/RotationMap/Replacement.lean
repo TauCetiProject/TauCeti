@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Expanders.RotationMap.ZigZag
+public import TauCeti.Combinatorics.Expanders.RotationMap.ZigZag.Basic
 
 import TauCeti.Analysis.Convex.DoublyStochasticMatrix
 import TauCeti.Combinatorics.Expanders.RotationMap.Power
