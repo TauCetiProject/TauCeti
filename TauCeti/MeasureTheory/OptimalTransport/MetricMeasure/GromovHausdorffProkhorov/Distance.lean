@@ -37,6 +37,9 @@ Lévy–Prokhorov edistance between the two measures, in the disjoint union `X �
   diameters (`TauCeti.ghpEDist_le_max_ediam`, `TauCeti.ghpEDist_le_max_diam`), so it is finite when
   both spaces are moreover bounded (`TauCeti.ghpEDist_ne_top`), and it vanishes between one-point
   spaces (`TauCeti.ghpEDist_eq_zero_of_subsingleton`).
+* On a space with measurable singletons, the point mass at `p` and the measure that moves a mass
+  `t ≤ 1 / 2` from `p` to a point at distance at least `2 * t` are at distance exactly `t`
+  (`TauCeti.ghpEDist_dirac_smul_dirac_add_smul_dirac`).
 * If two nonempty compact metric spaces are at Gromov–Hausdorff distance less than `δ`, and the open
   sets of the first are measurable, one measurable map between them moves every measure on the first
   by at most `2 * δ` (`TauCeti.exists_measurable_forall_ghpEDist_map_le`).
@@ -164,6 +167,43 @@ theorem ghpEDist_self (μ : Measure X) : ghpEDist μ μ = 0 :=
 @[simp]
 theorem ghpDist_self (μ : Measure X) : ghpDist μ μ = 0 := by
   rw [ghpDist_def, ghpEDist_self, ENNReal.toReal_zero]
+
+/-- **Moving a small mass far away.** On a space with measurable singletons, if `s + t = 1` with
+`t ≤ s`, and `q` is at distance at least `2 * t` from `p`, then the point mass at `p` and the
+measure with masses `s` at `p` and `t` at `q` are at distance exactly `t`. The value does not depend
+on the distance of `p` and `q`. -/
+theorem ghpEDist_dirac_smul_dirac_add_smul_dirac [MeasurableSingletonClass X] {p q : X}
+    {s t : ℝ≥0∞} (hst : s + t = 1) (hts : t ≤ s) (hpq : 2 * t ≤ edist p q) :
+    ghpEDist (Measure.dirac p) (s • Measure.dirac p + t • Measure.dirac q) = t := by
+  have hs : s ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (le_self_add.trans_eq hst)
+  apply le_antisymm
+  · -- On one carrier, the masses of every set differ by at most `t`.
+    refine (ghpEDist_le_levyProkhorovEDist _ _).trans
+      (levyProkhorovEDist_le_of_forall _ _ _ fun ε B hε hεtop hB ↦ ?_)
+    have hsub : B ⊆ thickening ε.toReal B :=
+      self_subset_thickening (ENNReal.toReal_pos (bot_le.trans_lt hε).ne' hεtop.ne) B
+    have hs1 : s ≤ 1 + t := (le_self_add.trans_eq hst).trans le_self_add
+    constructor <;> refine le_trans ?_ (add_le_add (measure_mono hsub) hε.le)
+    · by_cases hp : p ∈ B <;> simp [hB, hp, add_right_comm, hst]
+    · by_cases hp : p ∈ B <;> by_cases hq : q ∈ B <;> simp [hB, hp, hq, hst, hs1]
+  · refine le_of_not_gt fun hlt ↦ ?_
+    obtain ⟨r, hr, hrt⟩ := exists_between hlt
+    obtain ⟨f, hf, hcost⟩ := ghpEDist_lt_iff.1 hr
+    -- The points close to `p` have mass more than `s`, so they include both `p` and `q`.
+    have hmass := (measure_le_of_levyProkhorovEDist_map_inl_inr_lt hf
+      ((le_add_self.trans_eq (ghpCost_def hf _ _).symm).trans_lt hcost)).1 {p}
+      (measurableSet_singleton p)
+    rw [Measure.dirac_apply_of_mem (mem_singleton p)] at hmass
+    have hr1 : s + r < 1 := hst ▸ ENNReal.add_lt_add_left hs hrt
+    have hp : f p p < r := by
+      by_contra hp
+      refine (hmass.trans (add_le_add_left ?_ r)).not_gt hr1
+      by_cases hq : f p q < r <;> simp [hp, hq, hts]
+    have hq : f p q < r := by
+      by_contra hq
+      exact (hmass.trans_eq (by simp [hp, hq])).not_gt hr1
+    exact (hpq.trans (hf.edist_right_le p p q)).not_gt
+      ((ENNReal.add_lt_add (hp.trans hrt) (hq.trans hrt)).trans_eq (two_mul t).symm)
 
 /-- **The diameter bound.** Two nonempty spaces carrying measures of equal total mass are at
 distance at most the larger of their extended diameters: place them at the constant distance
