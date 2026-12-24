@@ -55,7 +55,6 @@ covering the range is weighted by its occurrence count.
 * `Function.occCount_subtype_ne`, `Function.exists_equiv_subtype_ne_of_occCount_eq`: deleting the
   indices with value `z` keeps the other counts, so equal counts away from `z` match the
   remaining indices.
-* `Finset.injOn_filter_eq_image`: distinct values of a function on a finset have distinct fibers.
 * `Finset.prod_filter_subtype_ne`: a product over one fiber ignores the deletion of another.
 * `Finset.prod_filter_subtype_ne_equiv`: a product over one fiber is preserved by a value-preserving
   matching of the indices away from another fiber.
@@ -472,13 +471,6 @@ end Setoid
 namespace Finset
 
 variable {X S : Type*}
-
-/-- Distinct values of a function on a finset have distinct fibers. -/
-theorem injOn_filter_eq_image [DecidableEq S] (s : Finset X) (f : X → S) :
-    Set.InjOn (fun y => ({x ∈ s | f x = y} : Finset X)) (s.image f : Finset S) := by
-  intro y hy z _ h
-  obtain ⟨x, hx, rfl⟩ := mem_image.1 hy
-  simpa [hx] using congrArg (x ∈ ·) h
 
 /-- A product over the indices at which a family takes a value `a` is unchanged by first deleting
 the indices at which it takes another value `z`. -/

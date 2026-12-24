@@ -8,7 +8,6 @@ module
 public import Mathlib.Data.Set.Card
 public import TauCeti.Order.Partition.Finpartition
 import Mathlib.Data.Fintype.CardEmbedding
-import TauCeti.Data.Fintype.Fiber
 
 /-!
 # Fibre partitions and fibre profiles of maps between finite types
@@ -38,6 +37,8 @@ the number of blocks, which reduces the count of such maps to a count of set par
 
 ## Main results
 
+* `TauCeti.fibrePartition_eq_comap_bot`: the fibre partition of `f` is the pullback along `f` of
+  the finest partition of its values.
 * `TauCeti.map_card_parts_fibrePartition`: the block sizes of the fibre partition of `f` are the
   fibre sizes of `f`.
 * `TauCeti.card_fibrePartition_eq_descFactorial_mul_card`: the number of maps whose fibre partition
@@ -47,7 +48,7 @@ the number of blocks, which reduces the count of such maps to a count of set par
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, vol. 1, 2nd ed., Cambridge University Press, 2012,
-  §1.9, pp. 83 and 87–88.
+  §1.9 and (1.96).
 * AxiomMath, *EnumerativeCombinatorics* (<https://github.com/AxiomMath/EnumerativeCombinatorics>,
   commit 21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0), by Colin Defant: the files
   `EnumerativeCombinatorics/ExponentialFormula/KerPartition.lean` and
@@ -74,13 +75,20 @@ def fibrePartition (f : α → ι) : Finpartition (univ : Finset α) :=
   haveI : DecidableRel (Setoid.ker f).r := fun a b => decEq (f a) (f b)
   Finpartition.ofSetoid (Setoid.ker f)
 
+/-- The fibre partition of `f` is the pullback along `f` of the finest partition of the set of
+values of `f`. -/
+theorem fibrePartition_eq_comap_bot (f : α → ι) :
+    fibrePartition f = (⊥ : Finpartition (univ.image f)).comap f := by
+  refine Finpartition.ext_of_part fun a ha => ?_
+  ext b
+  rw [fibrePartition, Finpartition.mem_part_ofSetoid_iff_rel, Setoid.ker_def,
+    Finpartition.part_comap_bot ha, mem_filter_univ, eq_comm]
+
 /-- The block of a point in the fibre partition of `f` is its fibre. -/
 @[simp]
 theorem part_fibrePartition (f : α → ι) (a : α) :
     (fibrePartition f).part a = ({b | f b = f a} : Finset α) := by
-  ext b
-  rw [fibrePartition, Finpartition.mem_part_ofSetoid_iff_rel, Setoid.ker_def]
-  simp [eq_comm]
+  rw [fibrePartition_eq_comap_bot, Finpartition.part_comap_bot (mem_univ a)]
 
 /-- The blocks of the fibre partition of `f` are the fibres of `f` through the points of the
 source. -/
@@ -104,17 +112,11 @@ theorem fibrePartition_eq_iff {κ : Type*} [DecidableEq κ] {f : α → ι} {g :
   refine ⟨fun h a b => ?_, fun h => Finpartition.ext_of_part fun a _ => by simp [h]⟩
   simpa using congrArg (a ∈ ·.part b) h
 
-/-- The blocks of the fibre partition of `f` are the fibres of `f` over its values. -/
-private theorem parts_fibrePartition (f : α → ι) :
-    (fibrePartition f).parts = (univ.image f).image fun i => ({a | f a = i} : Finset α) := by
-  ext B
-  simp
-
 /-- The fibre partition of `f` has as many blocks as `f` has values. -/
 @[simp]
 theorem card_parts_fibrePartition (f : α → ι) :
     #(fibrePartition f).parts = (Set.range f).ncard := by
-  rw [parts_fibrePartition, card_image_of_injOn (injOn_filter_eq_image univ f),
+  rw [fibrePartition_eq_comap_bot, Finpartition.card_parts_comap, Finpartition.card_bot,
     ← Set.ncard_coe_finset, coe_image, coe_univ, Set.image_univ]
 
 end FibrePartition
@@ -142,14 +144,20 @@ theorem map_card_parts_fibrePartition [DecidableEq α] (f : α → ι) :
   have h : ({i | #{a | f a = i} ≠ 0} : Finset ι) = univ.image f := by
     ext i
     simp [filter_eq_empty_iff]
-  rw [parts_fibrePartition, image_val_of_injOn (injOn_filter_eq_image univ f),
-    Multiset.map_map, fibreSizes_def, Multiset.filter_map, ← h, filter_val]
-  simp only [Function.comp_def]
+  rw [fibrePartition_eq_comap_bot, Finpartition.parts_comap,
+    image_val_of_injOn (Finpartition.filter_mem_injOn_parts _), Finpartition.parts_bot, map_val,
+    Multiset.map_map, Multiset.map_map, fibreSizes_def, Multiset.filter_map, ← h, filter_val]
+  simp [Function.comp_def]
+
+/-- The fibre sizes of `f` are the nonzero numbers of preimages of elements of the target. -/
+@[simp]
+theorem mem_fibreSizes {f : α → ι} {j : ℕ} :
+    j ∈ fibreSizes f ↔ j ≠ 0 ∧ ∃ i, #{a | f a = i} = j := by
+  simp [fibreSizes_def, and_comm]
 
 /-- The fibre sizes of a map are positive. -/
-theorem pos_of_mem_fibreSizes {f : α → ι} {j : ℕ} (hj : j ∈ fibreSizes f) : 0 < j := by
-  rw [fibreSizes_def, Multiset.mem_filter] at hj
-  exact Nat.pos_of_ne_zero hj.2
+theorem pos_of_mem_fibreSizes {f : α → ι} {j : ℕ} (hj : j ∈ fibreSizes f) : 0 < j :=
+  Nat.pos_of_ne_zero (mem_fibreSizes.1 hj).1
 
 /-- The multiplicity of `j ≠ 0` in the fibre sizes of `f` is the number of elements of the target
 with exactly `j` preimages. -/
@@ -253,18 +261,23 @@ theorem labelledEquivMap_apply (x : Σ P : Finpartition (univ : Finset α), P.pa
     labelledEquivMap x = labelMap x.2 := by
   rw [labelledEquivMap, Equiv.ofBijective_apply]
 
+/-- A map is the labelling map of the labelled partition that the inverse of `labelledEquivMap`
+assigns to it. -/
+@[simp]
+theorem labelMap_labelledEquivMap_symm (f : α → ι) : labelMap (labelledEquivMap.symm f).2 = f := by
+  rw [← labelledEquivMap_apply, Equiv.apply_symm_apply]
+
 /-- The inverse of `labelledEquivMap` sends a map to its fibre partition. -/
 @[simp]
 theorem labelledEquivMap_symm_apply_fst [DecidableEq ι] (f : α → ι) :
     (labelledEquivMap.symm f).1 = fibrePartition f := by
-  rw [← fibrePartition_labelMap (labelledEquivMap.symm f).2.injective, ← labelledEquivMap_apply,
-    Equiv.apply_symm_apply]
+  rw [← fibrePartition_labelMap (labelledEquivMap.symm f).2.injective,
+    labelMap_labelledEquivMap_symm]
 
 /-- The inverse of `labelledEquivMap` labels each block by the value of the map on it. -/
 theorem labelledEquivMap_symm_apply_snd (f : α → ι) {B : (labelledEquivMap.symm f).1.parts}
     {a : α} (ha : a ∈ B.val) : (labelledEquivMap.symm f).2 B = f a := by
-  rw [← labelMap_of_mem (labelledEquivMap.symm f).2 ha, ← labelledEquivMap_apply,
-    Equiv.apply_symm_apply]
+  rw [← labelMap_of_mem (labelledEquivMap.symm f).2 ha, labelMap_labelledEquivMap_symm]
 
 /-- The fibre decomposition for the maps whose fibre partition has a given property `p`: they
 correspond to the partitions with property `p` with an injective labelling of their blocks. -/
@@ -304,19 +317,26 @@ theorem labelledEquivFibreSizes_apply_coe
   rw [labelledEquivFibreSizes, Equiv.trans_apply, Equiv.subtypeEquivRight_apply_coe,
     labelledEquivSubtype_apply_coe]
 
+/-- A map with fibre sizes `μ` is the labelling map of the labelled partition that the inverse of
+`labelledEquivFibreSizes` assigns to it. -/
+@[simp]
+theorem labelMap_labelledEquivFibreSizes_symm (f : {f : α → ι // fibreSizes f = μ}) :
+    labelMap ((labelledEquivFibreSizes μ).symm f).2 = f.val := by
+  rw [← labelledEquivFibreSizes_apply_coe, Equiv.apply_symm_apply]
+
 /-- The inverse of `labelledEquivFibreSizes` sends a map to its fibre partition. -/
 @[simp]
 theorem labelledEquivFibreSizes_symm_apply_fst (f : {f : α → ι // fibreSizes f = μ}) :
     ((labelledEquivFibreSizes μ).symm f).1.val = fibrePartition f.val := by
   rw [← fibrePartition_labelMap ((labelledEquivFibreSizes μ).symm f).2.injective,
-    ← labelledEquivFibreSizes_apply_coe, Equiv.apply_symm_apply]
+    labelMap_labelledEquivFibreSizes_symm]
 
 /-- The inverse of `labelledEquivFibreSizes` labels each block by the value of the map on it. -/
 theorem labelledEquivFibreSizes_symm_apply_snd (f : {f : α → ι // fibreSizes f = μ})
     {B : ((labelledEquivFibreSizes μ).symm f).1.val.parts} {a : α} (ha : a ∈ B.val) :
     ((labelledEquivFibreSizes μ).symm f).2 B = f.val a := by
   rw [← labelMap_of_mem ((labelledEquivFibreSizes μ).symm f).2 ha,
-    ← labelledEquivFibreSizes_apply_coe, Equiv.apply_symm_apply]
+    labelMap_labelledEquivFibreSizes_symm]
 
 end FibreSizes
 

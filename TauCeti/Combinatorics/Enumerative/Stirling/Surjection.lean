@@ -34,7 +34,7 @@ that is, its `k`-th forward difference at `0`, which is `k! S(n, k)`
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, vol. 1, 2nd ed., Cambridge University Press, 2012,
-  §1.9, the Twelvefold Way, entry 3, p. 75, and (1.96), p. 83.
+  §1.9, the Twelvefold Way, entry 3, p. 75, and (1.96).
 -/
 
 public section

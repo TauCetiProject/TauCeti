@@ -1103,7 +1103,7 @@ theorem image_filter_mem_of_mem_parts {C : Finset β} (hC : C ∈ P.parts) :
 omit [DecidableEq α] in
 /-- Taking preimages in `s` along `f` is injective on the parts of a finite partition of
 `f '' s`. -/
-private theorem filter_mem_injOn_parts (P : Finpartition (s.image f)) :
+theorem filter_mem_injOn_parts (P : Finpartition (s.image f)) :
     Set.InjOn (fun C => {x ∈ s | f x ∈ C}) (P.parts : Set (Finset β)) :=
   fun _ hC _ hD hCD => by
     dsimp only at hCD
