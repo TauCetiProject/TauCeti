@@ -201,6 +201,11 @@ theorem NormedLieAlgebra.toMatrixLieAlgebra_injective :
 instance : CoeOut S.NormedLieAlgebra (Matrix n n ℂ) where
   coe X := (X.toMatrixLieAlgebra : Matrix n n ℂ)
 
+/-- An element of `S.NormedLieAlgebra` is determined by its underlying matrix. -/
+theorem NormedLieAlgebra.coe_injective :
+    Function.Injective fun X : S.NormedLieAlgebra => (X : Matrix n n ℂ) :=
+  Subtype.val_injective.comp (NormedLieAlgebra.toMatrixLieAlgebra_injective S)
+
 /-- The underlying equivalence between `S.NormedLieAlgebra` and `S.group.matrixLieAlgebra`. -/
 @[expose]
 def NormedLieAlgebra.equiv : S.NormedLieAlgebra ≃ S.group.matrixLieAlgebra where
