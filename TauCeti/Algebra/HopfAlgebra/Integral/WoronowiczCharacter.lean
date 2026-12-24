@@ -60,8 +60,8 @@ makes every `f_z` multiplicative, and the definition involves no choice of basis
 * `TauCeti.AlgebraicHaar.map_woronowiczCharacter_coefficientMatrix` and
   `TauCeti.AlgebraicHaar.map_woronowiczCharacter_one_coefficientMatrix`: `f_z (u) = F ^ z` and
   `f_1 (u) = F` on a unitary coefficient matrix `u` of a simple comodule.
-* `TauCeti.AlgebraicHaar.map_antipode_antipode_coefficientMatrix`: `S² (u) = F * u * f_(-1) (u)` on
-  such a matrix `u`.
+* `TauCeti.AlgebraicHaar.map_antipode_comp_antipode_coefficientMatrix`:
+  `S² (u) = F * u * f_(-1) (u)` on such a matrix `u`.
 * `TauCeti.AlgebraicHaar.woronowiczCharacter_zero` and
   `TauCeti.AlgebraicHaar.toConv_woronowiczCharacter_add`: `f_0 = ε` and `f_(z + w) = f_z * f_w`.
 * `TauCeti.AlgebraicHaar.toConv_woronowiczCharacter_zero` and
@@ -393,7 +393,7 @@ theorem map_woronowiczCharacter_one_coefficientMatrix (b : Basis ι ℂ M)
 of a simple comodule in a basis where it is unitary, then `S² (u) = F * u * f_(-1) (u)`, where `F`
 is the transpose of the normalized unitarizing matrix. As `f_(-1) (u)` is the inverse of
 `F = f_1 (u)`, this is `S² (u) = F * u * F⁻¹`. -/
-theorem map_antipode_antipode_coefficientMatrix (b : Basis ι ℂ M)
+theorem map_antipode_comp_antipode_coefficientMatrix (b : Basis ι ℂ M)
     (hu : coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A)) :
     (coefficientMatrix (C := A) b).map (HopfAlgebra.antipode ℂ ∘ₗ HopfAlgebra.antipode ℂ) =
       (unitarizingMatrix h.toLinearMap b)ᵀ.map (algebraMap ℂ A) * coefficientMatrix (C := A) b *
@@ -512,7 +512,7 @@ theorem toConv_antipode_comp_antipode :
       (h.woronowiczCharacter 1).toLinearMap (h.woronowiczCharacter (-1)).toLinearMap
     rw [AlgHom.coe_toLinearMap, AlgHom.coe_toLinearMap,
       h.map_woronowiczCharacter_one_coefficientMatrix b hb,
-      ← h.map_antipode_antipode_coefficientMatrix b hb] at key
+      ← h.map_antipode_comp_antipode_coefficientMatrix b hb] at key
     simpa only [Matrix.map_apply, ofConv_toConv] using (congrFun (congrFun key i) j).symm
 
 end AlgebraicHaar
