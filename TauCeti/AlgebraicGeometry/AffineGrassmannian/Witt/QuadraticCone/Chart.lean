@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.QuadraticCone.Basic
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.SchubertBound
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.WittVector.Defs
 
 /-!
@@ -228,8 +229,8 @@ theorem quadraticConeChart_app (v : quadraticCone A.obj) :
 /-- The quadratic cone chart is injective on points. -/
 theorem quadraticConeChart_app_injective :
     Function.Injective ((quadraticConeChart p).app A) := by
-  have := (isPerfectFpAlgebra_iff.mp A.property).1
-  rcases A.property.subsingleton_or_charP with _ | _
+  obtain ⟨_, hA⟩ := isPerfectFpAlgebra_iff.mp A.property
+  rcases subsingleton_or_charP_of_natCast_eq_zero Fact.out hA with _ | _
   · exact fun v v' _ ↦ Subtype.ext (Subsingleton.elim _ _)
   · exact quadraticConeLattice_injective
 
@@ -265,14 +266,14 @@ theorem exists_ideal_map_mem_range_quadraticConeChart_iff
     have : Subsingleton (ProjectiveLattice (𝕎 B.obj) (Localization.Away (p : 𝕎 B.obj))
       (Fin 2 → Localization.Away (p : 𝕎 B.obj))) := inferInstance
     exact iff_of_true ⟨(⟨0, by simp⟩ : quadraticCone B.obj), this.elim _ _⟩ (Subsingleton.elim _ _)
-  have := (isPerfectFpAlgebra_iff.mp A.property).1
-  rcases A.property.subsingleton_or_charP with _ | _
+  obtain ⟨_, hA⟩ := isPerfectFpAlgebra_iff.mp A.property
+  rcases subsingleton_or_charP_of_natCast_eq_zero Fact.out hA with _ | _
   · exact ⟨⊤, fun {B} f ↦ have := f.hom.hom.codomain_trivial; h₀ f ⊤⟩
   obtain ⟨g, rfl⟩ := (exists_GL_smul_standard_eq_iff (Submonoid.powers (p : 𝕎 A.obj)) Λ).mpr ‹_›
   obtain ⟨X, hX, hdX⟩ := hasDeterminant_GL_smul_standard_iff.mp hΛ
   refine ⟨teichmullerMinorsIdeal X, fun {B} f ↦ ?_⟩
-  have := (isPerfectFpAlgebra_iff.mp B.property).1
-  rcases B.property.subsingleton_or_charP with _ | _
+  obtain ⟨_, hB⟩ := isPerfectFpAlgebra_iff.mp B.property
+  rcases subsingleton_or_charP_of_natCast_eq_zero Fact.out hB with _ | _
   · exact h₀ f _
   have hXB := map_mem_detLocus (WittVector.map f.hom.hom) (mem_detLocus_iff_associated.mpr hdX)
   rw [map_natCast] at hXB
