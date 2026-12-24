@@ -43,6 +43,8 @@ is carried by a shear automorphism of `F × F'` onto `ker φ × F'`.
 
 ## Main results
 
+* `Submodule.minorsIdeal_span_range_ringEquiv`: twisting the coefficients of the spanning vectors
+  by a ring isomorphism `σ` maps the minors ideals by `σ`.
 * `Submodule.minorsIdeal_prod_top`: adjoining a free summand of rank `r` shifts the minors ideals
   by `r`.
 * `Submodule.minorsIdeal_ker_eq_of_surjective`: the minors ideals of the kernels of two surjections
@@ -154,6 +156,73 @@ theorem minorsIdeal_map_equiv (e : F ≃ₗ[R] F') (N : Submodule R F) (p : ℕ)
 theorem minorsIdeal_comap_equiv (e : F ≃ₗ[R] F') (N : Submodule R F') (p : ℕ) :
     (N.comap (e : F →ₗ[R] F')).minorsIdeal p = N.minorsIdeal p := by
   rw [comap_equiv_eq_map_symm, minorsIdeal_map_equiv]
+
+section RingEquiv
+
+variable {S ι κ : Type*} [CommRing S]
+
+/-- Twisting a family of vectors by a ring isomorphism `σ` of the coefficients carries each
+determinant of functionals evaluated on its span to the corresponding determinant for the twisted
+family: the ideal of minors of the span is mapped into that of the twisted span. -/
+theorem map_minorsIdeal_span_range_le (σ : R ≃+* S) (v : κ → ι → R) (p : ℕ) :
+    ((span R (Set.range v)).minorsIdeal p).map σ ≤
+      (span S (Set.range fun r ↦ σ ∘ v r)).minorsIdeal p := by
+  have hmem {x : ι → R} (hx : x ∈ span R (Set.range v)) :
+      σ ∘ x ∈ span S (Set.range fun r ↦ σ ∘ v r) := by
+    induction hx using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨r, rfl⟩ := hx
+      exact subset_span ⟨r, rfl⟩
+    | zero =>
+      convert zero_mem (span S (Set.range fun r ↦ σ ∘ v r)) using 1
+      ext
+      simp
+    | add x y _ _ hx hy =>
+      convert add_mem hx hy using 1
+      ext
+      simp
+    | smul a x _ hx =>
+      convert smul_mem _ (σ a) hx using 1
+      ext
+      simp
+  rw [Ideal.map_le_iff_le_comap, minorsIdeal_le_iff]
+  intro f w hw
+  let f' : Fin p → Module.Dual S (ι → S) := fun j ↦
+    { toFun y := σ (f j (σ.symm ∘ y))
+      map_add' y z := by
+        have : σ.symm ∘ (y + z) = σ.symm ∘ y + σ.symm ∘ z := by
+          ext
+          simp
+        simp [this]
+      map_smul' a y := by
+        have : σ.symm ∘ (a • y) = σ.symm a • (σ.symm ∘ y) := by
+          ext
+          simp
+        simp [this] }
+  have hdet : (Matrix.of fun i j ↦ f' j (σ ∘ w i)).det =
+      σ (Matrix.of fun i j ↦ f j (w i)).det := by
+    rw [RingEquiv.map_det]
+    congr 1
+    ext i j
+    simp [f', Function.comp_def]
+  rw [Ideal.mem_comap, RingHom.coe_coe, ← hdet]
+  exact det_mem_minorsIdeal f' fun i ↦ hmem (hw i)
+
+/-- **Twisting the coefficients by a ring isomorphism maps the ideals of minors.** For a family
+of vectors `v r` in `ι → R` and a ring isomorphism `σ : R ≃+* S`, the ideal of `p × p` minors of the
+span of the twisted vectors `σ ∘ v r` is the image under `σ` of that of the span of `v`. -/
+theorem minorsIdeal_span_range_ringEquiv (σ : R ≃+* S) (v : κ → ι → R) (p : ℕ) :
+    (span S (Set.range fun r ↦ σ ∘ v r)).minorsIdeal p =
+      ((span R (Set.range v)).minorsIdeal p).map σ := by
+  refine le_antisymm ?_ (map_minorsIdeal_span_range_le σ v p)
+  have h := map_minorsIdeal_span_range_le σ.symm (fun r ↦ σ ∘ v r) p
+  have hv : (fun r ↦ σ.symm ∘ (σ ∘ v r)) = v := by
+    funext r i
+    simp
+  rw [hv, Ideal.map_le_iff_le_comap, Ideal.comap_symm] at h
+  exact h
+
+end RingEquiv
 
 /-- The zero submodule has no nonzero minors of positive size. -/
 @[simp]
