@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.MetricSpace.GromovHausdorff
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Realization
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.MeasuredIsometric
 import TauCeti.MeasureTheory.MeasurableSpace.Selection.MetricCoupling
