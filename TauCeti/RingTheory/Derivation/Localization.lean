@@ -143,9 +143,9 @@ theorem extendOfIsLocalization_smul [IsScalarTower R T N] (S : Submonoid A) [IsL
 /-- Extension of self-derivations of `A` to a localization `T` preserves the Lie bracket. -/
 theorem extendOfIsLocalization_lie (S : Submonoid A) [IsLocalization S T]
     (D E : Derivation R A A) :
-    ((Algebra.linearMap A T).compDer ⁅D, E⁆).extendOfIsLocalization S =
-      ⁅((Algebra.linearMap A T).compDer D).extendOfIsLocalization S,
-        ((Algebra.linearMap A T).compDer E).extendOfIsLocalization S⁆ :=
+    ((Algebra.linearMap A T).compDer ⁅D, E⁆).extendOfIsLocalization (T := T) S =
+      ⁅((Algebra.linearMap A T).compDer D).extendOfIsLocalization (T := T) S,
+        ((Algebra.linearMap A T).compDer E).extendOfIsLocalization (T := T) S⁆ :=
   (eq_extendOfIsLocalization S fun a ↦ by simp [Derivation.commutator_apply]).symm
 
 /-- Extension of derivations to the localization `T` commutes with multiplication by elements of
