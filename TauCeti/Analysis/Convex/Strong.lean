@@ -81,8 +81,8 @@ strongly concave or convex there, by the one-dimensional second-derivative test 
   `m * ‖x - y‖ ^ 2`.
 * `StrongConvexOn.mul_norm_sub_le_norm_gradient_sub`: at two differentiable points of the domain,
   the norm of the gradient difference is at least `m * ‖x - y‖`.
-* `StrongConvexOn.mul_norm_sub_le_of_isMinOn`: the distance from a point to a minimizer is at most
-  `1 / m` times the norm of the derivative at the point.
+* `StrongConvexOn.mul_norm_sub_le_of_isMinOn`: `m` times the distance from a point to a minimizer
+  is at most the norm of the derivative at the point.
 * `StrongConvexOn.add_convexOn`: a strongly convex function plus a convex function is strongly
   convex with the same modulus.
 * `StrongConcaveOn.add`, `StrongConcaveOn.smul`: the moduli of a sum add, and a nonnegative

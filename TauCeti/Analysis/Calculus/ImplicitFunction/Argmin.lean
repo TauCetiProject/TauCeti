@@ -27,14 +27,15 @@ it is invertible with `‖H⁻¹‖ ≤ 1 / μ` by the Lax–Milgram lemma
 (`ContinuousLinearMap.bijective_of_coercive`). On a Hilbert space the same fact for the Hessian
 as an operator on `W` is `StrongConvexOn.isInvertible_hessianOperator`. Differentiating the
 stationarity equation `stationarityMap g (l, w l) = 0` then gives the derivative
-`w′ = -H⁻¹ ∘ M` of the minimizer, and the derivative of an outer objective `l ↦ E (l, w l)` is
+`w′ = -H⁻¹ ∘ M` of the minimizer, and for an outer objective `E` differentiable at `(l, w l)`
+the derivative of `l ↦ E (l, w l)` is
 `TauCeti.implicitHypergradient g E (w l) l = ∂_l E - ∂_w E ∘ H⁻¹ ∘ M`, the hypergradient of a
 bilevel problem.
 
 The hypotheses are weaker than those of the implicit function theorem: the parameter space need
 not be complete, and it suffices that `g` be differentiable near `(l, w l)` and its weight
 derivative differentiable at `(l, w l)`, which holds when `g` is `C²` there
-(`TauCeti.differentiableAt_stationarityMap_of_contDiffAt`). This is because strong convexity
+(`ContDiffAt.differentiableAt_stationarityMap`). This is because strong convexity
 bounds the distance to the minimizer by `1 / μ` times the stationarity residual
 (`StrongConvexOn.mul_norm_sub_le_of_isMinOn`), as the contraction estimate does for the fixed
 point in `TauCeti.hasFDerivAt_fixedPointMap`.
@@ -49,12 +50,13 @@ point in `TauCeti.hasFDerivAt_fixedPointMap`.
 
 * `StrongConvexOn.le_spatialFDeriv_stationarityMap_self`: the weight Hessian of a strongly convex
   slice is coercive.
-* `StrongConvexOn.isInvertible_spatialFDeriv_stationarityMap`,
-  `StrongConvexOn.norm_inverse_spatialFDeriv_stationarityMap_le`: on a Banach space it is
-  invertible, with inverse of norm at most `1 / μ`.
+* `StrongConvexOn.isInvertible_spatialFDeriv_stationarityMap`: on a Banach space it is
+  invertible.
+* `StrongConvexOn.norm_inverse_spatialFDeriv_stationarityMap_le`: its inverse has norm at most
+  `1 / μ`.
 * `TauCeti.hasFDerivAt_argmin_of_strongConvexOn`: the minimizer has derivative `-H⁻¹ ∘ M`.
-* `TauCeti.hasFDerivAt_comp_argmin_of_strongConvexOn`: the outer objective along the minimizer
-  has derivative `TauCeti.implicitHypergradient g E (w l) l`.
+* `TauCeti.hasFDerivAt_comp_argmin_of_strongConvexOn`: for `E` differentiable at `(l, w l)`, the
+  outer objective along the minimizer has derivative `TauCeti.implicitHypergradient g E (w l) l`.
 
 ## References
 
@@ -75,9 +77,9 @@ variable {Λ W Y : Type*} [NormedAddCommGroup Λ] [NormedSpace ℝ Λ]
   [NormedAddCommGroup W] [NormedSpace ℝ W] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
 
 /-- The *stationarity map* of a family `g : Λ × W → ℝ`: the weight derivative
-`(l, v) ↦ ∂_w g (l, v)`, a continuous linear functional on `W`. It vanishes at the minimizers of
-the slices `v ↦ g (l, v)` where `g` is differentiable. Where `g` is not jointly differentiable
-it takes the junk value `0`. -/
+`(l, v) ↦ ∂_w g (l, v)`, a continuous linear functional on `W`. It vanishes at the local
+minimizers of the slices `v ↦ g (l, v)`. Where `g` is not jointly differentiable it takes the
+junk value `0`. -/
 noncomputable def stationarityMap (g : Λ × W → ℝ) (p : Λ × W) : StrongDual ℝ W :=
   spatialFDeriv (𝕜 := ℝ) g p.2 p.1
 
@@ -92,15 +94,18 @@ theorem stationarityMap_apply (g : Λ × W → ℝ) (p : Λ × W) (v : W) :
 
 variable {g : Λ × W → ℝ} {l : Λ} {x : W}
 
-/-- The stationarity map vanishes at a local minimizer of a slice where `g` is jointly
-differentiable. -/
-theorem stationarityMap_eq_zero_of_isLocalMin (hg : DifferentiableAt ℝ g (l, x))
-    (hmin : IsLocalMin (fun v ↦ g (l, v)) x) : stationarityMap g (l, x) = 0 :=
-  IsLocalMin.hasFDerivAt_eq_zero hmin (hasFDerivAt_timeSlice hg)
+/-- The stationarity map vanishes at a local minimizer of a slice. Where `g` is not jointly
+differentiable this holds because the stationarity map takes the junk value `0`. -/
+theorem _root_.IsLocalMin.stationarityMap_eq_zero (hmin : IsLocalMin (fun v ↦ g (l, v)) x) :
+    stationarityMap g (l, x) = 0 := by
+  by_cases hg : DifferentiableAt ℝ g (l, x)
+  · exact hmin.hasFDerivAt_eq_zero (hasFDerivAt_timeSlice hg)
+  · rw [stationarityMap_def, spatialFDeriv_def, fderiv_zero_of_not_differentiableAt hg,
+      zero_comp]
 
 /-- If `g` is `C²` at a point, so that its weight derivative is `C¹` there, then the
 stationarity map is differentiable at that point. -/
-theorem differentiableAt_stationarityMap_of_contDiffAt {p : Λ × W} {n : WithTop ℕ∞}
+theorem _root_.ContDiffAt.differentiableAt_stationarityMap {p : Λ × W} {n : WithTop ℕ∞}
     (hg : ContDiffAt ℝ n g p) (hn : 2 ≤ n) : DifferentiableAt ℝ (stationarityMap g) p :=
   (hg.spatialFDeriv (m := 1) (by simpa [one_add_one_eq_two] using hn)).differentiableAt one_ne_zero
 
@@ -149,6 +154,28 @@ theorem StrongConvexOn.le_spatialFDeriv_stationarityMap_self
   exact hg.le_fderiv_fderiv_self hU
     (hd.mono fun _ hy ↦ (hasFDerivAt_timeSlice hy).differentiableAt) hH.differentiableAt v
 
+/-- The inverse of the weight Hessian of a slice that is `μ`-strongly convex near `x`, with
+`μ > 0`, has norm at most `1 / μ`. No completeness is needed: where the Hessian is not invertible,
+its inverse takes the junk value `0`. -/
+theorem StrongConvexOn.norm_inverse_spatialFDeriv_stationarityMap_le (hμ : 0 < μ)
+    (hg : StrongConvexOn U μ fun v ↦ g (l, v)) (hU : U ∈ 𝓝 x)
+    (hd : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ g (l, y)) :
+    ‖(spatialFDeriv (𝕜 := ℝ) (stationarityMap g) x l).inverse‖ ≤ μ⁻¹ := by
+  by_cases hs : DifferentiableAt ℝ (stationarityMap g) (l, x)
+  swap
+  · rw [spatialFDeriv_def, fderiv_zero_of_not_differentiableAt hs, zero_comp, inverse_zero,
+      norm_zero]
+    exact inv_nonneg.2 hμ.le
+  by_cases hinv : (spatialFDeriv (𝕜 := ℝ) (stationarityMap g) x l).IsInvertible
+  swap
+  · rw [inverse_of_not_isInvertible hinv, norm_zero]
+    exact inv_nonneg.2 hμ.le
+  have hc := hg.le_spatialFDeriv_stationarityMap_self hU hd hs
+  -- The inf-sup bound `μ ‖v‖ ≤ ‖H v‖` of the coercive Hessian, applied to `v = H⁻¹ ℓ`.
+  refine opNorm_le_bound _ (inv_nonneg.2 hμ.le) fun ℓ ↦ ?_
+  rw [inv_mul_eq_div]
+  exact norm_le_of_infSup _ hμ (infSup_of_coercive _ hμ hc).1 (hinv.self_apply_inverse ℓ)
+
 variable [CompleteSpace W]
 
 /-- On a Banach space, the weight Hessian of a slice that is `μ`-strongly convex near `x`, with
@@ -160,20 +187,6 @@ theorem StrongConvexOn.isInvertible_spatialFDeriv_stationarityMap (hμ : 0 < μ)
     (spatialFDeriv (𝕜 := ℝ) (stationarityMap g) x l).IsInvertible :=
   isInvertible_iff_bijective.2
     (bijective_of_coercive _ hμ (hg.le_spatialFDeriv_stationarityMap_self hU hd hs))
-
-/-- On a Banach space, the inverse of the weight Hessian of a slice that is `μ`-strongly convex
-near `x`, with `μ > 0`, has norm at most `1 / μ`. -/
-theorem StrongConvexOn.norm_inverse_spatialFDeriv_stationarityMap_le (hμ : 0 < μ)
-    (hg : StrongConvexOn U μ fun v ↦ g (l, v)) (hU : U ∈ 𝓝 x)
-    (hd : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ g (l, y))
-    (hs : DifferentiableAt ℝ (stationarityMap g) (l, x)) :
-    ‖(spatialFDeriv (𝕜 := ℝ) (stationarityMap g) x l).inverse‖ ≤ μ⁻¹ := by
-  have hc := hg.le_spatialFDeriv_stationarityMap_self hU hd hs
-  have hinv := hg.isInvertible_spatialFDeriv_stationarityMap hμ hU hd hs
-  -- The inf-sup bound `μ ‖v‖ ≤ ‖H v‖` of the coercive Hessian, applied to `v = H⁻¹ ℓ`.
-  refine opNorm_le_bound _ (inv_nonneg.2 hμ.le) fun ℓ ↦ ?_
-  rw [inv_mul_eq_div]
-  exact norm_le_of_infSup _ hμ (infSup_of_coercive _ hμ hc).1 (hinv.self_apply_inverse ℓ)
 
 namespace TauCeti
 
@@ -200,8 +213,7 @@ theorem hasFDerivAt_argmin_of_strongConvexOn (hμ : 0 < μ)
   have hinv : H.IsInvertible :=
     hg.self_of_nhds.isInvertible_spatialFDeriv_stationarityMap hμ univ_mem hdl hs
   have hzero : stationarityMap g (l, x) = 0 :=
-    stationarityMap_eq_zero_of_isLocalMin hd.self_of_nhds
-      ((hw.self_of_nhds).isLocalMin univ_mem)
+    ((hw.self_of_nhds).isLocalMin univ_mem).stationarityMap_eq_zero
   have hD : M + H ∘L D = 0 := by
     rw [comp_neg, ← comp_assoc, hinv.self_comp_inverse, id_comp]
     exact add_neg_cancel M
