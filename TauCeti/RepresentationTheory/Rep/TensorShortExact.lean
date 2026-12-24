@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import Mathlib.RepresentationTheory.Rep.Basic
@@ -20,7 +21,7 @@ the first map survives tensoring and keeps the tensored first map injective, whi
 exactness of the tensor product supplies exactness and the surjectivity of the last map. The
 dimension-shifting sequences through the modules induced and coinduced from the trivial subgroup
 are of this kind. Tensoring with a representation whose underlying module is flat over `k`
-preserves every short exact sequence.
+preserves every short exact sequence, and hence finite limits.
 
 ## Main statements
 
@@ -33,6 +34,8 @@ preserves every short exact sequence.
   sequence as soon as the tensored first map stays injective.
 * `Rep.shortExact_map_tensorLeft_of_flat`: tensoring on the left with a representation whose
   underlying module is flat preserves every short exact sequence.
+* `Rep.preservesFiniteLimits_tensorLeft`: tensoring on the left with a representation whose
+  underlying module is flat preserves finite limits.
 * `Rep.leftInverse_whiskerLeft`: tensoring on the left keeps a `k`-linear retraction.
 * `Rep.shortExact_map_tensorLeft_of_leftInverse`,
   `Rep.shortExact_map_tensorLeft_of_rightInverse`: tensoring on the left preserves a short exact
@@ -110,6 +113,13 @@ theorem shortExact_map_tensorLeft_of_flat {S : ShortComplex (Rep.{u} k G)} (hS :
   have := hS.epi_g
   shortExact_map_tensorLeft_of_injective hS.exact M <|
     Module.Flat.lTensor_preserves_injective_linearMap _ ((mono_iff_injective S.f).1 hS.mono_f)
+
+/-- Tensoring on the left with a representation whose underlying module is flat over `k` preserves
+finite limits. -/
+instance preservesFiniteLimits_tensorLeft (M : Rep.{u} k G) [Module.Flat k M.V] :
+    Limits.PreservesFiniteLimits (tensorLeft M) := by
+  have h := (Functor.exact_tfae (tensorLeft M)).out 1 4
+  exact (h.1 fun _ hS ↦ shortExact_map_tensorLeft_of_flat hS M).1
 
 /-- Tensoring on the left with `M` keeps a `k`-linear retraction `r` of a morphism of
 representations: `M ⊗ r` is a retraction of `M ◁ f`. -/

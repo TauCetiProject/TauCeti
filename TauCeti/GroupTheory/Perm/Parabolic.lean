@@ -13,6 +13,7 @@ public import TauCeti.GroupTheory.Perm.FiberSubgroup
 public import TauCeti.GroupTheory.Perm.SumCongr
 import Mathlib.Order.Fin.Basic
 import TauCeti.Data.Fin.PrefixCount.CutPairs
+import TauCeti.Data.Fin.Shuffle
 
 /-!
 # Standard parabolic subgroups of `S_n`: two blocks and the level sets of a monotone function
@@ -735,6 +736,18 @@ theorem isMinimalCosetRep_blockParabolicSet_iff {d : Equiv.Perm (Fin (k + l))} :
   · omega
   · omega
   · exact h₂ ((Fin.strictMono_natAdd k).lt_iff_lt.mp hab)
+
+/-- The number of minimal left coset representatives of `S_k × S_l` in `S_(k+l)`,
+equivalently the number of `(k, l)`-shuffles, is the binomial coefficient `(k + l).choose k`. -/
+theorem card_isMinimalCosetRep_blockParabolicSet (k l : ℕ) :
+    Nat.card {u // (permCoxeterSystem (k + l)).IsMinimalCosetRep (blockParabolicSet k l) u} =
+      (k + l).choose k := by
+  let e := Equiv.subtypeEquiv (finSumFinEquiv.symm.equivCongr (Equiv.refl _))
+    (p := fun u ↦ (permCoxeterSystem (k + l)).IsMinimalCosetRep (blockParabolicSet k l) u)
+    (q := fun u ↦ u ∈ finShuffles k l) (fun u ↦ by
+      simpa [mem_finShuffles, Function.comp_def] using
+        (isMinimalCosetRep_blockParabolicSet_iff (d := u)))
+  rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_coe, card_finShuffles]
 
 /-- **The `(n, 1)`-shuffles.** A minimal coset representative of `S_n × S_1` in `S_(n+1)` either is
 the rotation `finRotate (n + 1)`, which moves the last letter to the front, or fixes the first

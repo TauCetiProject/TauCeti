@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
 public import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Parametrized
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.NatTrans
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
@@ -21,7 +22,8 @@ natural transformations with invertible components as equivalences of functors, 
 mapping spaces of functor quasicategories and for the comparison of categorical equivalences with
 fully faithful and essentially surjective maps. In particular, the edge of `Fun(N A, X)` induced
 by a natural transformation of functors `A ⥤ B` and a map `N B ⟶ X` is an equivalence exactly when
-the map sends the components of the natural transformation to equivalences.
+the map sends the components of the natural transformation to equivalences. Hence functors joined
+by a zigzag of such natural transformations induce equivalent maps `N A ⟶ X`.
 
 The proof uses Joyal's characterization of equivalences by special outer horns
 (`SSet.Edge.isEquivalence_iff_hornFilling_zero`): a horn `Λ[m + 2, 0] ⟶ Fun(K, C)` with initial
@@ -37,6 +39,9 @@ initial edge, by the parametrized form of Joyal's theorem
 * `CategoryTheory.NatTrans.isEquivalence_ihomEdgeEquiv_symm_nerveHomotopy_postcomp_iff`: the edge
   of `Fun(N A, X)` induced by a natural transformation `θ` and a map `L : N B ⟶ X` is an
   equivalence exactly when `L` sends every component of `θ` to an equivalence.
+* `SSet.HomotopyCategory.nonempty_iso_mk_nerveMap_comp`: functors `F` and `G` joined by a zigzag of
+  natural transformations whose components `L` sends to equivalences induce equivalent maps
+  `nerveMap F ≫ L` and `nerveMap G ≫ L`.
 
 ## References
 
@@ -104,3 +109,27 @@ theorem isEquivalence_ihomEdgeEquiv_symm_nerveHomotopy_postcomp_iff (θ : F ⟶ 
     ((congrArg (L.app _) (nerveHomotopy_h_app_verticalEdge θ a)).symm.trans (hx _).symm)
 
 end CategoryTheory.NatTrans
+
+namespace SSet.HomotopyCategory
+
+variable {A B : Type u} [Category.{v} A] [Category.{v} B] {F G : A ⥤ B}
+
+/-- Let `L : N B ⟶ X` be a map to a quasicategory. If the functors `F, G : A ⥤ B` are joined by a
+zigzag of natural transformations, in either direction, whose components `L` sends to equivalences,
+then `nerveMap F ≫ L` and `nerveMap G ≫ L` are isomorphic in the homotopy category of the functor
+quasicategory `Fun(N A, X)`. -/
+theorem nonempty_iso_mk_nerveMap_comp {X : SSet.{max u v}} [Quasicategory X] {L : nerve B ⟶ X}
+    (h : Relation.EqvGen (fun F G : A ⥤ B ↦
+      ∃ θ : F ⟶ G, ∀ a, ((nerve.edgeMk (θ.app a)).map L).IsEquivalence) F G) :
+    Nonempty (HomotopyCategory.mk ((ihomObj₀Equiv _ _).symm (nerveMap F ≫ L)) ≅
+      HomotopyCategory.mk ((ihomObj₀Equiv _ _).symm (nerveMap G ≫ L))) := by
+  induction h with
+  | rel F G h =>
+    obtain ⟨θ, hθ⟩ := h
+    exact nonempty_iso_mk_iff.2
+      ⟨_, (θ.isEquivalence_ihomEdgeEquiv_symm_nerveHomotopy_postcomp_iff L).2 hθ⟩
+  | refl F => exact ⟨Iso.refl _⟩
+  | symm F G _ ih => exact ih.map Iso.symm
+  | trans F G H _ _ ih₁ ih₂ => exact ih₁.map2 Iso.trans ih₂
+
+end SSet.HomotopyCategory

@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
-import Mathlib.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.CauchySchwarz
 import TauCeti.Analysis.CStarAlgebra.Matrix.Compression
 import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit
+import TauCeti.Analysis.CStarAlgebra.Matrix.Rectangular
 
 /-!
 # Completely bounded maps between C⋆-algebras
@@ -122,11 +122,13 @@ private theorem norm_map_le_cbNorm_mul_fin {φ : A →ₗ[ℂ] B} (hφ : IsCompl
 finite index type. -/
 theorem norm_map_le_cbNorm_mul {φ : A →ₗ[ℂ] B} (hφ : IsCompletelyBounded φ) {κ : Type*}
     [Fintype κ] (x : CStarMatrix κ κ A) : ‖x.map φ‖ ≤ cbNorm φ * ‖x‖ := by
-  classical
-  let e := Fintype.equivFin κ
-  rw [← CStarMatrix.norm_map_reindexₐ_linearMap x e φ,
-    ← StarAlgEquiv.norm_map (CStarMatrix.reindexₐ ℂ A e) x]
-  exact norm_map_le_cbNorm_mul_fin hφ _
+  -- Reindexing over `Fin (Fintype.card κ)` preserves the norms of `x` and of its image.
+  let e := (Fintype.equivFin κ).symm
+  have h := norm_map_le_cbNorm_mul_fin hφ
+    (CStarMatrix.ofMatrix ((CStarMatrix.ofMatrix.symm x).submatrix e e))
+  rwa [← CStarMatrix.ofMatrix_map, ← Matrix.submatrix_map,
+    CStarMatrix.norm_ofMatrix_submatrix_equiv, CStarMatrix.norm_ofMatrix_submatrix_equiv,
+    CStarMatrix.ofMatrix_map, Equiv.apply_symm_apply] at h
 
 /-- For a completely bounded map, the cb norm is at most `c ≥ 0` exactly when `c` bounds every
 amplification. -/
@@ -286,17 +288,13 @@ variable {F A B : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrdered
   [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
   [FunLike F A B] [NonUnitalAlgHomClass F ℂ A B] [StarHomClass F A B]
 
-private theorem norm_map_le (π : F) {n : ℕ} (x : CStarMatrix (Fin n) (Fin n) A) :
-    ‖x.map (π : A →ₗ[ℂ] B)‖ ≤ 1 * ‖x‖ := by
-  simpa using norm_apply_le (CStarMatrix.mapₙₐ (n := Fin n) (NonUnitalStarAlgHom.ofClass π)) x
-
 /-- A star homomorphism of C⋆-algebras is completely bounded. -/
 theorem isCompletelyBounded (π : F) : (π : A →ₗ[ℂ] B).IsCompletelyBounded :=
-  ⟨1, zero_le_one, fun _ x => norm_map_le π x⟩
+  ⟨1, zero_le_one, fun _ x => by simpa using CStarMatrix.norm_map_le π x⟩
 
 /-- A star homomorphism of C⋆-algebras is a complete contraction. -/
 theorem cbNorm_le_one (π : F) : (π : A →ₗ[ℂ] B).cbNorm ≤ 1 :=
-  LinearMap.cbNorm_le_of_bound zero_le_one fun _ x => norm_map_le π x
+  LinearMap.cbNorm_le_of_bound zero_le_one fun _ x => by simpa using CStarMatrix.norm_map_le π x
 
 end NonUnitalStarAlgHom
 

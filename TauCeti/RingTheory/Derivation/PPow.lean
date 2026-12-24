@@ -17,13 +17,13 @@ public import TauCeti.RingTheory.Derivation.Lie
 public import TauCeti.RingTheory.Derivation.Localization
 public import TauCeti.RingTheory.Kaehler.DualDerivation
 -- Non-public: `TauCeti.Algebra.CharP.Lemmas`, `TauCeti.Algebra.Polynomial.Derivative`, and
--- `TauCeti.RingTheory.Derivation.PolynomialExtension` support Hochschild's formula; `FirstOrder`
--- supports unit conjugation; `Leibniz` supplies the Leibniz rule for the `p`-th iterate.
+-- `TauCeti.RingTheory.Derivation.MapCoeffs` support Hochschild's formula; `FirstOrder` supports
+-- unit conjugation; `Leibniz` supplies the Leibniz rule for the `p`-th iterate.
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.RingTheory.Derivation.FirstOrder
 import TauCeti.RingTheory.Derivation.Leibniz
-import TauCeti.RingTheory.Derivation.PolynomialExtension
+import TauCeti.RingTheory.Derivation.MapCoeffs
 
 /-!
 # The `p`-th power of a derivation
@@ -121,9 +121,10 @@ section `u` has vanishing `p`-curvature). Finally, over commutative rings in pri
 Expanding `(a • D)^[p] = ∑ k ≤ p, smulIterCoeff D a p k • D^[k]`, Hochschild's formula says that
 the coefficients for `2 ≤ k < p` vanish. These coefficients are natural along ring homomorphisms
 intertwining the derivations (`map_smulIterCoeff`), so it suffices to prove their vanishing after
-lifting `D` to `D.mapCoeffsToPolynomial + d/dX` on `A[X]`. There `(C a • D')^[p]` is a derivation,
-so its constant term at `X ^ k` (`2 ≤ k < p`) vanishes by the Leibniz rule, while the expansion
-gives `smulIterCoeff D a p k * k !`, and `k !` is a unit in `A` for `k < p`.
+lifting `D` to `D' = D.implicitDeriv 1 = D.mapCoeffsToPolynomial + d/dX` on `A[X]`. There
+`(C a • D')^[p]` is a derivation, so its constant term at `X ^ k` (`2 ≤ k < p`) vanishes by the
+Leibniz rule, while the expansion gives `smulIterCoeff D a p k * k !`, and `k !` is a unit in `A`
+for `k < p`.
 
 ## References
 
@@ -239,13 +240,15 @@ commutative semiring `A`. -/
 theorem smulIterCoeff_eq_zero_of_mem_Ico (p : ℕ) [Fact p.Prime] [CharP A p]
     (D : Derivation R A A) (b : A) {k : ℕ} (hk : k ∈ Finset.Ico 2 p) :
     smulIterCoeff D b p k = 0 := by
-  -- Lift `D` to the derivation `D'` of `A[X]` with `D' X = 1`, and compute the constant
+  -- Lift `D` to `D' = D.implicitDeriv 1`, sending `X` to `1`, on `A[X]`, and compute the constant
   -- coefficient of `((C b • D').pPow p) (X ^ k)` in two ways: by the Leibniz rule it vanishes
   -- (since `2 ≤ k`), while `iterate_smul_apply_eq_sum` and `map_smulIterCoeff` isolate
   -- `smulIterCoeff D b p k * k!`; finally cancel the unit `k!`.
-  let D' : Derivation R A[X] A[X] := D.extendPolynomial 1
-  have hD'C (x : A) : D' (Polynomial.C x) = Polynomial.C (D x) := D.extendPolynomial_C 1 x
-  have hD'X_eval : D' (Polynomial.X : A[X]) = 1 := D.extendPolynomial_X 1
+  let D' : Derivation R A[X] A[X] := D.implicitDeriv 1
+  have hD'C (x : A) : D' (Polynomial.C x) = Polynomial.C (D x) := by
+    simp [D']
+  have hD'X_eval : D' (Polynomial.X : A[X]) = 1 := by
+    simp [D']
   let E : Derivation R A[X] A[X] := (Polynomial.C b • D').pPow p
   have hk2 : 2 ≤ k := (Finset.mem_Ico.mp hk).1
   have hkp : k < p := (Finset.mem_Ico.mp hk).2
