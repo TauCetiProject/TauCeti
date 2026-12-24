@@ -292,8 +292,7 @@ theorem tendsto_massFunction_of_tendsto_laplaceTransform {μ : ℕ → Measure �
         Tendsto (fun k ↦ massFunction (μ k) v) atTop (𝓝 (massFunction ν v)) := by
   have hcm : IsCompletelyMonotoneOnIoi F :=
     isCompletelyMonotoneOnIoi_of_tendsto (F := fun k ↦ laplaceTransform (μ k))
-      (.of_forall fun k ↦ RepresentsLaplaceOnIoi.isCompletelyMonotoneOnIoi
-        (f := laplaceTransform (μ k)) (representsLaplaceOnIoi_iff.mpr ⟨hμ k, fun _ _ ↦ rfl⟩)) hF
+      (.of_forall fun k ↦ isCompletelyMonotoneOnIoi_laplaceTransform (μ k) (hμ k)) hF
   obtain ⟨ν, hν⟩ := exists_representsLaplaceOnIoi_of_isCompletelyMonotoneOnIoi hcm
   exact ⟨ν, hν, fun v hv ↦ hν.tendsto_massFunction hμ hF hv⟩
 
