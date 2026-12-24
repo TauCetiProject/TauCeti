@@ -7,18 +7,21 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.EntriesAndInv
 public import TauCeti.NumberTheory.Height.Local.Tuple
+import TauCeti.Analysis.Matrix.Frobenius
 
 /-!
 # Local heights of an invertible matrix
 
-For `g ∈ GL_ι(F)` over a normed field `F`, let `Matrix.GeneralLinearGroup.entriesAndInv g` be the
-tuple of the entries of `g` followed by the entries of `g⁻¹`. The local heights of this tuple are
-submultiplicative (`Matrix.GeneralLinearGroup.supLocalHeight_entriesAndInv_mul_le`,
-`Matrix.GeneralLinearGroup.euclideanLocalHeight_entriesAndInv_mul_le`), and they do not change when
-`g` is replaced by `g⁻¹`. For a nonempty index type the lower bound `1` in the definition of the
-local heights has no effect: the entries of `g` and `g⁻¹` have maximal absolute value at least `1`
-over an ultrametric ring, and the sum of the squares of their absolute values is at least
-`2 * card ι` over every normed field, since `g * g⁻¹ = 1`.
+For `g ∈ GL_ι(F)` over a seminormed ring `F`, let `Matrix.GeneralLinearGroup.entriesAndInv g` be the
+tuple of the entries of `g` followed by the entries of `g⁻¹`. The Euclidean local height of this
+tuple is submultiplicative over every seminormed ring
+(`Matrix.GeneralLinearGroup.euclideanLocalHeight_entriesAndInv_mul_le`), and the sup local height is
+submultiplicative when the ring is ultrametric
+(`Matrix.GeneralLinearGroup.supLocalHeight_entriesAndInv_mul_le`). Neither changes when `g` is
+replaced by `g⁻¹`. If `‖1‖ = 1` and the index type is nonempty, the lower bound `1` in the
+definition of the local heights has no effect: the entries of `g` and `g⁻¹` have maximal absolute
+value at least `1` over an ultrametric ring, and the sum of the squares of their absolute values is
+at least `2 * card ι` over every seminormed ring, since `g * g⁻¹ = 1`.
 
 ## Main results
 
@@ -42,9 +45,9 @@ namespace Matrix.GeneralLinearGroup
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-section SeminormedCommRing
+section SeminormedRing
 
-variable {F : Type*} [SeminormedCommRing F]
+variable {F : Type*} [SeminormedRing F]
 
 theorem supLocalHeight_entriesAndInv_inv (g : GL ι F) :
     supLocalHeight g⁻¹.entriesAndInv = supLocalHeight g.entriesAndInv := by
@@ -66,30 +69,15 @@ theorem supLocalHeight_entriesAndInv_mul_le [IsUltrametricDist F] (g h : GL ι F
     (congrArg _ (x.entriesAndInv_inr (i, j))).ge.trans (norm_apply_le_supLocalHeight _ _)
   refine (supLocalHeight_le_iff (one_le_mul_of_one_le_of_one_le hg hh)).2 ?_
   rintro (p | p)
-  · rw [entriesAndInv_inl, coe_mul, Matrix.mul_apply]
+  · rw [entriesAndInv_inl, Units.val_mul, Matrix.mul_apply]
     exact IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun k _ ↦
       (norm_mul_le _ _).trans <| mul_le_mul (hl g _ _) (hl h _ _) (norm_nonneg _) (by positivity)
-  · rw [entriesAndInv_inr, _root_.mul_inv_rev, coe_mul, Matrix.mul_apply,
+  · rw [entriesAndInv_inr, _root_.mul_inv_rev, Units.val_mul, Matrix.mul_apply,
       mul_comm (supLocalHeight g.entriesAndInv)]
     exact IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun k _ ↦
       (norm_mul_le _ _).trans <| mul_le_mul (hr h _ _) (hr g _ _) (norm_nonneg _) (by positivity)
 
-omit [DecidableEq ι] in
-/-- The sum of the squares of the entries is submultiplicative, by the Cauchy–Schwarz inequality.
-Mathlib's `Matrix.frobenius_norm_mul` needs an `RCLike` field. -/
-private theorem sum_norm_sq_mul_le (M N : Matrix ι ι F) :
-    ∑ p : ι × ι, ‖(M * N) p.1 p.2‖ ^ 2 ≤
-      (∑ p : ι × ι, ‖M p.1 p.2‖ ^ 2) * ∑ p : ι × ι, ‖N p.1 p.2‖ ^ 2 := by
-  have h (p : ι × ι) : ‖(M * N) p.1 p.2‖ ^ 2 ≤
-      (∑ k, ‖M p.1 k‖ ^ 2) * ∑ k, ‖N k p.2‖ ^ 2 := by
-    refine le_trans ?_ (Finset.sum_mul_sq_le_sq_mul_sq _ _ _)
-    gcongr
-    rw [Matrix.mul_apply]
-    exact norm_sum_le_of_le _ fun k _ ↦ norm_mul_le _ _
-  refine (Finset.sum_le_sum fun p _ ↦ h p).trans_eq ?_
-  rw [Fintype.sum_prod_type, Fintype.sum_prod_type, Fintype.sum_prod_type_right,
-    Finset.sum_mul_sum]
-
+open scoped Matrix.Norms.Frobenius in
 /-- **The Euclidean local height is submultiplicative.** -/
 theorem euclideanLocalHeight_entriesAndInv_mul_le (g h : GL ι F) :
     euclideanLocalHeight (g * h).entriesAndInv ≤
@@ -101,12 +89,13 @@ theorem euclideanLocalHeight_entriesAndInv_mul_le (g h : GL ι F) :
     (sum_norm_sq_le_euclideanLocalHeight_sq _) (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
     (sq_nonneg _))
   simp only [Fintype.sum_sum_type, entriesAndInv_inl, entriesAndInv_inr, _root_.mul_inv_rev,
-    coe_mul]
-  have h₁ := sum_norm_sq_mul_le (g : Matrix ι ι F) (h : Matrix ι ι F)
-  have h₂ := sum_norm_sq_mul_le (↑h⁻¹ : Matrix ι ι F) (↑g⁻¹ : Matrix ι ι F)
-  have hn (M : Matrix ι ι F) : 0 ≤ ∑ p : ι × ι, ‖M p.1 p.2‖ ^ 2 :=
-    Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
-  nlinarith [mul_nonneg (hn g) (hn ↑h⁻¹), mul_nonneg (hn ↑g⁻¹) (hn h)]
+    Units.val_mul]
+  simp only [Fintype.sum_prod_type, ← frobenius_norm_sq_eq_sum_norm_sq]
+  have hmul (M N : Matrix ι ι F) : ‖M * N‖ ^ 2 ≤ ‖M‖ ^ 2 * ‖N‖ ^ 2 :=
+    (pow_le_pow_left₀ (norm_nonneg _) (frobenius_norm_mul_le M N) 2).trans_eq (mul_pow _ _ _)
+  nlinarith [hmul g h, hmul ↑h⁻¹ ↑g⁻¹, mul_nonneg (sq_nonneg ‖(g : Matrix ι ι F)‖)
+    (sq_nonneg ‖(↑h⁻¹ : Matrix ι ι F)‖), mul_nonneg (sq_nonneg ‖(↑g⁻¹ : Matrix ι ι F)‖)
+    (sq_nonneg ‖(h : Matrix ι ι F)‖)]
 
 variable [NormOneClass F]
 
@@ -116,7 +105,7 @@ theorem two_mul_card_le_sum_norm_sq_entriesAndInv (g : GL ι F) :
     2 * (Fintype.card ι : ℝ) ≤ ∑ s, ‖g.entriesAndInv s‖ ^ 2 := by
   have hdiag (i : ι) : (1 : ℝ) ≤ ∑ k, ‖(g : Matrix ι ι F) i k‖ * ‖(↑g⁻¹ : Matrix ι ι F) k i‖ := by
     have h1 : (∑ k, (g : Matrix ι ι F) i k * (↑g⁻¹ : Matrix ι ι F) k i) = 1 := by
-      rw [← Matrix.mul_apply, ← coe_mul, mul_inv_cancel, coe_one, one_apply_eq]
+      rw [← Matrix.mul_apply, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_apply_eq]
     rw [← norm_one (α := F), ← h1]
     exact norm_sum_le_of_le _ fun k _ ↦ norm_mul_le _ _
   have hsum : (Fintype.card ι : ℝ) ≤
@@ -153,7 +142,7 @@ theorem supLocalHeight_entriesAndInv [IsUltrametricDist F] (g : GL ι F) :
   refine supLocalHeight_eq_norm ?_
   obtain ⟨i⟩ := ‹Nonempty ι›
   have h1 : (∑ k, (g : Matrix ι ι F) i k * (↑g⁻¹ : Matrix ι ι F) k i) = 1 := by
-    rw [← Matrix.mul_apply, ← coe_mul, mul_inv_cancel, coe_one, one_apply_eq]
+    rw [← Matrix.mul_apply, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_apply_eq]
   have h2 : ‖∑ k, (g : Matrix ι ι F) i k * (↑g⁻¹ : Matrix ι ι F) k i‖ ≤ ‖g.entriesAndInv‖ ^ 2 := by
     refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun k _ ↦ ?_
     rw [sq]
@@ -182,10 +171,10 @@ theorem euclideanLocalHeight_entriesAndInv_one :
     · simp
     · simp [hij]
   rw [euclideanLocalHeight_entriesAndInv]
-  simp only [Fintype.sum_sum_type, entriesAndInv_inl, entriesAndInv_inr, inv_one, coe_one, h,
+  simp only [Fintype.sum_sum_type, entriesAndInv_inl, entriesAndInv_inr, inv_one, Units.val_one, h,
     Fintype.sum_prod_type, Finset.sum_ite_eq, Finset.mem_univ, ite_true, Finset.sum_const,
     Finset.card_univ, nsmul_eq_mul, mul_one, two_mul]
 
-end SeminormedCommRing
+end SeminormedRing
 
 end Matrix.GeneralLinearGroup

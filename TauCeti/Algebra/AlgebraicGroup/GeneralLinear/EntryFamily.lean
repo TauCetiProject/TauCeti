@@ -18,11 +18,12 @@ invertible matrix `pointsMulEquiv n (BialgHom.mapDomain φ x)`, which we write `
 `r(x)` and of `r(x)⁻¹` are the values at `x` of a finite family of elements of `H`, the
 **entry family** `TauCeti.GeneralLinear.entryFamily φ`.
 
-When `r` is a closed immersion, that is when `φ` is surjective, this family generates `H`. Hence
-the entries of `r(x)` and `r(x)⁻¹` embed `G(A)` as a closed subset of affine space
-(`TauCeti.GeneralLinear.isClosedEmbedding_entriesAndInv_mapDomain`), and the entries of any
-representation `r'` of `G` and its inverse are polynomials over `R`, independent of `x`, in those of
-`r` (`TauCeti.GeneralLinear.exists_entriesAndInv_mapDomain_eq_aeval`).
+When `r` is a closed immersion, that is when `φ` is surjective, this family generates `H`. Hence,
+when `A` is a topological ring whose topology is T1, the entries of `r(x)` and `r(x)⁻¹` embed `G(A)`
+as a closed subset of affine space
+(`TauCeti.GeneralLinear.isClosedEmbedding_entriesAndInv_mapDomain`). For every `R`-algebra `A`, the
+entries of any representation `r'` of `G` and its inverse are polynomials over `R`, independent of
+`x`, in those of `r` (`TauCeti.GeneralLinear.exists_entriesAndInv_mapDomain_eq_aeval`).
 
 ## Main definitions
 
@@ -66,8 +67,8 @@ theorem entriesAndInv_pointsMulEquiv_mapDomain (φ : coordinateHopfAlgebra R n �
   ext (p | p)
   · simp [genericMatrix_apply]
   · rw [Matrix.GeneralLinearGroup.entriesAndInv_inr, coe_inv_pointsMulEquiv_apply, entryFamily_inr,
-      genericMatrix_apply, BialgHom.mapDomain_apply]
-    rfl
+      genericMatrix_apply, BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply,
+      BialgHom.coe_toAlgHom]
 
 /-- The matrix coefficients of a closed immersion into `GL_n`, together with those of the inverse
 matrix, generate the coordinate ring. -/

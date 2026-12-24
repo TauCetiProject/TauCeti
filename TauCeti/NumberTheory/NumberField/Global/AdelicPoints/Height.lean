@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.EntryFamily
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Height.GeneralLinear
+public import TauCeti.NumberTheory.Height.Adelic.GeneralLinear
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 import TauCeti.Topology.Algebra.PointTopology.Group
 

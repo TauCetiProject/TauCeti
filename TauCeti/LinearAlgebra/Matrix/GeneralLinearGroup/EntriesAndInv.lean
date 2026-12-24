@@ -26,7 +26,7 @@ public section
 namespace Matrix.GeneralLinearGroup
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-variable {A B : Type*} [CommRing A] [CommRing B]
+variable {A : Type*} [Semiring A]
 
 /-- The entries of an invertible matrix, followed by the entries of its inverse. -/
 def entriesAndInv (g : GL ι A) : (ι × ι) ⊕ (ι × ι) → A :=
@@ -49,12 +49,12 @@ theorem entriesAndInv_inv (g : GL ι A) :
       entriesAndInv_inl]
 
 /-- The tuple of entries is natural in the ring. -/
-theorem entriesAndInv_map (f : A →+* B) (g : GL ι A) :
+theorem entriesAndInv_map {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (g : GL ι R) :
     (map f g).entriesAndInv = f ∘ g.entriesAndInv := by
   ext (p | p)
-  · rfl
-  · rw [entriesAndInv_inr, ← map_inv]
-    rfl
+  · rw [entriesAndInv_inl, GeneralLinearGroup.map_apply, Function.comp_apply, entriesAndInv_inl]
+  · rw [entriesAndInv_inr, ← map_inv, GeneralLinearGroup.map_apply, Function.comp_apply,
+      entriesAndInv_inr]
 
 @[fun_prop]
 theorem continuous_entriesAndInv [TopologicalSpace A] :

@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Height.Local.GeneralLinear
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Height.Tuple
-import Mathlib.Algebra.FiniteSupport.Basic
+public import TauCeti.NumberTheory.Height.Adelic.Tuple
 
 /-!
 # The dual-augmented height of an adelic matrix
@@ -92,15 +91,9 @@ theorem dualAugmentedHeight_inv (g : GL ι 𝔸[K]) :
 theorem dualAugmentedHeight_mul_le (g h : GL ι 𝔸[K]) :
     dualAugmentedHeight (g * h) ≤ dualAugmentedHeight g * dualAugmentedHeight h := by
   have hsupp (x : GL ι 𝔸[K]) := hasFiniteMulSupport_supLocalHeight fun s ↦ (x.entriesAndInv s).2
-  simp only [dualAugmentedHeight, adelicTupleHeight_def]
-  rw [mul_mul_mul_comm, ← Finset.prod_mul_distrib, ← finprod_mul_distrib (hsupp g) (hsupp h)]
-  refine mul_le_mul (Finset.prod_le_prod₀
-      (fun w _ ↦ pow_nonneg (euclideanLocalHeight_pos _).le _) fun w _ ↦ ?_)
-    (finprod_le_finprod₀ (hsupp _) (fun v ↦ (supLocalHeight_pos _).le)
-      ((hsupp g).fun_mul (hsupp h)) fun v ↦ ?_)
-    (finprod_nonneg fun v ↦ (supLocalHeight_pos _).le)
-    (Finset.prod_nonneg fun w _ ↦ mul_nonneg (pow_nonneg (euclideanLocalHeight_pos _).le _)
-      (pow_nonneg (euclideanLocalHeight_pos _).le _))
+  rw [dualAugmentedHeight, dualAugmentedHeight, dualAugmentedHeight,
+    adelicTupleHeight_def g.entriesAndInv, adelicTupleHeight_def h.entriesAndInv]
+  refine adelicTupleHeight_le_mul (hsupp g) (hsupp h) (fun w ↦ ?_) fun v ↦ ?_
   · rw [← mul_pow]
     refine pow_le_pow_left₀ (euclideanLocalHeight_pos _).le ?_ _
     simp only [← entriesAndInv_map_infiniteProj, map_mul]

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Real.Sqrt
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # Local heights of a tuple
@@ -199,24 +200,14 @@ omit [Algebra R F] in
 private theorem norm_mul_prod_pow_le {x : ι → F} {B : ℝ} (hB : 1 ≤ B) (hx : ∀ i, ‖x i‖ ≤ B)
     {p : MvPolynomial ι R} {N : ℕ} (hp : p.totalDegree ≤ N) {s : ι →₀ ℕ} (hs : s ∈ p.support)
     (a : F) : ‖a * ∏ i, x i ^ s i‖ ≤ ‖a‖ * B ^ N := by
-  classical
-  have : 0 ≤ B := zero_le_one.trans hB
-  have hpow (a : F) (i : ι) (k : ℕ) : ‖a * x i ^ k‖ ≤ ‖a‖ * B ^ k := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ, ← mul_assoc, pow_succ, ← mul_assoc]
-      exact (norm_mul_le _ _).trans (mul_le_mul ih (hx i) (norm_nonneg _) (by positivity))
-  have hprod (t : Finset ι) : ‖a * ∏ i ∈ t, x i ^ s i‖ ≤ ‖a‖ * B ^ ∑ i ∈ t, s i := by
-    induction t using Finset.induction_on with
-    | empty => simp
-    | insert i t hi ih =>
-      rw [Finset.prod_insert hi, mul_comm (x i ^ s i), ← mul_assoc, Finset.sum_insert hi,
-        add_comm (s i), pow_add, ← mul_assoc]
-      exact (hpow _ i _).trans (mul_le_mul_of_nonneg_right ih (by positivity))
-  refine (hprod _).trans (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hB ?_) (norm_nonneg _))
-  rw [← Finsupp.sum_fintype s (fun _ e ↦ e) fun _ ↦ rfl]
-  exact (le_totalDegree hs).trans hp
+  refine (Finset.univ.norm_mul_prod_pow_le x s a).trans
+    (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
+  calc ∏ i, ‖x i‖ ^ s i ≤ ∏ i, B ^ s i :=
+        Finset.prod_le_prod₀ (fun _ _ ↦ by positivity)
+          fun i _ ↦ pow_le_pow_left₀ (norm_nonneg _) (hx i) _
+    _ = B ^ s.sum fun _ e ↦ e := by
+        rw [Finset.prod_pow_eq_pow_sum, Finsupp.sum_fintype _ _ fun _ ↦ rfl]
+    _ ≤ B ^ N := pow_le_pow_right₀ hB ((le_totalDegree hs).trans hp)
 
 /-- **Polynomial bound for the sup local height.** Over an ultrametric ring, if the polynomials
 `p j` have total degree at most `N`, the sup local height of the tuple `(p j (x))_j` is at most the

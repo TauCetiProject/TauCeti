@@ -42,6 +42,8 @@ points.
 * `TauCeti.GlobalNumberFields.euclideanLocalHeight_pow_mult_le_adelicTupleHeight`,
   `TauCeti.GlobalNumberFields.supLocalHeight_le_adelicTupleHeight`: every factor is at most the
   height.
+* `TauCeti.GlobalNumberFields.adelicTupleHeight_le_mul`: a bound for the height from bounds for its
+  factors.
 * `TauCeti.GlobalNumberFields.continuous_adelicTupleHeight`: the height is continuous.
 * `TauCeti.GlobalNumberFields.isCompact_setOf_adelicTupleHeight_le`: its sublevel sets are compact.
 * `TauCeti.GlobalNumberFields.finite_setOf_adelicTupleHeight_le`: only finitely many tuples of
@@ -146,6 +148,23 @@ theorem adelicTupleHeight_comp_equiv (x : ι → 𝔸[K]) (e : κ ≃ ι) :
       congrArg (· ^ w.mult) (euclideanLocalHeight_comp_equiv (fun i ↦ (x i).1 w) e)
   · exact finprod_congr fun v ↦ supLocalHeight_comp_equiv (fun i ↦ (x i).2 v) e
 
+/-- **Place-by-place comparison.** If every factor of the height of `x` is at most the product of
+two numbers, almost all equal to `1` at the finite places, then the height of `x` is at most the
+product of the two products over all places. -/
+theorem adelicTupleHeight_le_mul {x : ι → 𝔸[K]} {a b : InfinitePlace K → ℝ}
+    {c d : HeightOneSpectrum (𝓞 K) → ℝ} (hc : HasFiniteMulSupport c) (hd : HasFiniteMulSupport d)
+    (hinf : ∀ w, euclideanLocalHeight (fun i ↦ (x i).1 w) ^ w.mult ≤ a w * b w)
+    (hfin : ∀ v, supLocalHeight (fun i ↦ (x i).2 v) ≤ c v * d v) :
+    adelicTupleHeight x ≤ ((∏ w, a w) * ∏ᶠ v, c v) * ((∏ w, b w) * ∏ᶠ v, d v) := by
+  have hpos (w : InfinitePlace K) : 0 ≤ euclideanLocalHeight (fun i ↦ (x i).1 w) ^ w.mult :=
+    pow_nonneg (euclideanLocalHeight_pos _).le _
+  rw [mul_mul_mul_comm, ← Finset.prod_mul_distrib, ← finprod_mul_distrib hc hd]
+  exact mul_le_mul (Finset.prod_le_prod₀ (fun w _ ↦ hpos w) fun w _ ↦ hinf w)
+    (finprod_le_finprod₀ (hasFiniteMulSupport_supLocalHeight fun i ↦ (x i).2)
+      (fun _ ↦ (supLocalHeight_pos _).le) (hc.fun_mul hd) hfin)
+    (finprod_nonneg fun _ ↦ (supLocalHeight_pos _).le)
+    (Finset.prod_nonneg fun w _ ↦ (hpos w).trans (hinf w))
+
 /-! ### Continuity -/
 
 /-- The finite part of the height is unchanged by adding a tuple of integral finite adeles, so it is
@@ -194,9 +213,8 @@ private theorem exists_ne_zero_forall_mul_mem_integralAdeles (t : ℝ) :
   have hxt : ‖(x i).2 v‖ ≤ t := (norm_apply_le_supLocalHeight (fun i ↦ (x i).2 v) i).trans
     ((supLocalHeight_le_adelicTupleHeight x v).trans hx)
   rw [HeightOneSpectrum.mem_adicCompletionIntegers, ← Valued.toNormedField.norm_le_one_iff,
-    FiniteAdeleRing.mul_apply, norm_mul, FiniteAdeleRing.algebraMap_apply]
-  have hnorm : ‖((d : K) : v.adicCompletion K)‖ = FinitePlace.mk v (d : K) := rfl
-  rw [hnorm]
+    FiniteAdeleRing.mul_apply, norm_mul, FiniteAdeleRing.algebraMap_apply,
+    ← FinitePlace.embedding_apply, ← FinitePlace.mk_apply]
   rcases le_or_gt ‖(x i).2 v‖ 1 with h1 | h1
   · exact (mul_le_mul (FinitePlace.apply_le_one _ d) h1 (norm_nonneg _) zero_le_one).trans_eq
       (one_mul 1)
@@ -273,18 +291,11 @@ theorem exists_adelicTupleHeight_aeval_le {p : κ → MvPolynomial ι K} {N : �
       (aeval x (p j)).2 v = aeval (fun i ↦ (x i).2 v) (p j) := by
     simpa using comp_aeval_apply x (AdeleRing.proj K v : 𝔸[K] →ₐ[K] v.adicCompletion K) (p j)
   have hsupp := hasFiniteMulSupport_supLocalHeight fun i ↦ (x i).2
-  rw [adelicTupleHeight_def x, mul_pow, mul_mul_mul_comm, ← Finset.prod_pow,
-    ← Finset.prod_mul_distrib, finprod_pow hsupp, ← finprod_mul_distrib hcfin (hsupp.fun_pow N),
-    adelicTupleHeight_def]
-  simp only [hinf, hfin]
-  refine mul_le_mul (Finset.prod_le_prod₀ (fun w _ ↦ (pow_pos (euclideanLocalHeight_pos _) _).le)
-    fun w _ ↦ ?_) ?_ (finprod_nonneg fun v ↦ (supLocalHeight_pos _).le)
-    (Finset.prod_nonneg fun w _ ↦ mul_nonneg (pow_nonneg (zero_le_one.trans (hCinf w)) _)
-      (pow_nonneg (pow_nonneg (euclideanLocalHeight_pos _).le _) _))
-  · rw [pow_right_comm, ← mul_pow]
+  rw [adelicTupleHeight_def x, mul_pow, ← Finset.prod_pow, finprod_pow hsupp]
+  refine adelicTupleHeight_le_mul hcfin (hsupp.fun_pow N) (fun w ↦ ?_) fun v ↦ ?_
+  · simp only [hinf]
+    rw [pow_right_comm, ← mul_pow]
     exact pow_le_pow_left₀ (euclideanLocalHeight_pos _).le (euclideanLocalHeight_aeval_le hp _) _
-  · refine finprod_le_finprod₀ ?_ (fun v ↦ (supLocalHeight_pos _).le)
-      (hcfin.fun_mul (hsupp.fun_pow N)) fun v ↦ hc v _
-    simpa only [hfin] using hasFiniteMulSupport_supLocalHeight fun j ↦ (aeval x (p j)).2
+  · simpa only [hfin] using hc v _
 
 end TauCeti.GlobalNumberFields
