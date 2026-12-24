@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.UnitaryRankOne.Basic
 public import TauCeti.CategoryTheory.CosetPresheaf
 public import TauCeti.RingTheory.Flat.FaithfullyFlat.Algebra
+import TauCeti.Algebra.Ring.Invertible
 
 /-!
 # Rank-one Schubert curves for the unitary group in three variables
@@ -58,9 +59,10 @@ of cosets, before sheafification.
 
 * M. Kisin and R. Zhou, *Independence of `ℓ` for Frobenius conjugacy classes attached to abelian
   varieties*, proof of Proposition 5.2.3, Cases 2 and 3. There the form has matrix
-  `!![0, 0, 1; 0, 1, 0; 1, 0, 0]`; conjugation by `diag(1, 1, -1)` takes it to the form
-  `!![0, 0, 1; 0, -1, 0; 1, 0, 0]` used here, and the curves there to the curves here. The source
-  shows that the parameters `a ≠ 0` over a field give points of the orbit.
+  `!![0, 0, 1; 0, 1, 0; 1, 0, 0]`; conjugation by `diag(1, 1, -1)` takes it to `-Q` for the form
+  `Q = !![0, 0, 1; 0, -1, 0; 1, 0, 0]` used here, and the curves there to the curves here. The forms
+  `Q` and `-Q` have the same isometries. The source shows that the parameters `a ≠ 0` over a field
+  give points of the orbit.
 -/
 
 public section
@@ -71,11 +73,6 @@ open TauCeti.CategoryTheory (cosetPresheaf)
 universe u v w
 
 namespace TauCeti.UnitaryRankOne
-
-/-- A ring homomorphism `f : S →+* T` makes `2` invertible in `T` if it is invertible in `S`. -/
-private abbrev invertibleTwo {S T : Type*} [CommRing S] [CommRing T] (f : S →+* T)
-    [Invertible (2 : S)] : Invertible (2 : T) :=
-  (Invertible.map f 2).copy _ (map_ofNat f 2).symm
 
 /-! ### The loops over a ring with involution -/
 
@@ -105,7 +102,7 @@ invertible: the lower root element with parameters `(-a, a² / 2)`, with matrix
 `!![1, 0, 0; a, 1, 0; a² / 2, a, 1]`. -/
 noncomputable def nonstandardLoop [Invertible (2 : S)] (hρ : Function.Involutive ρ) (a : S)
     (ha : ρ a = a) : UnitaryRankOne.Group S⸨X⸩ (loopTwist ρ) :=
-  letI := invertibleTwo (HahnSeries.C : S →+* S⸨X⸩)
+  letI := invertibleTwoOfRingHom (HahnSeries.C : S →+* S⸨X⸩)
   lowerRootHom _ _ (HeisenbergGroup.unitaryMk _ (loopTwist_involutive hρ) (-HahnSeries.C a)
     (⅟2 * HahnSeries.C a ^ 2) (invOf_two_mul_sq_add_map (loopTwist_C_of_eq ha)))
 
@@ -130,9 +127,7 @@ theorem coe_nonstandardLoop [Invertible (2 : S)] (hρ : Function.Involutive ρ) 
     ((nonstandardLoop hρ a ha : SpecialLinearGroup (Fin 3) S⸨X⸩) : Matrix (Fin 3) (Fin 3) S⸨X⸩) =
       !![1, 0, 0; HahnSeries.C a, 1, 0; HahnSeries.C (⅟2 * a ^ 2), HahnSeries.C a, 1] := by
   rw [nonstandardLoop, coe_lowerRootHom, HeisenbergGroup.coe_unitaryMk, map_neg,
-    loopTwist_C_of_eq ha, neg_neg, map_mul, map_pow]
-  -- The two sides agree, since `⅟2` in `S⸨X⸩` is defined as the constant series `⅟2`.
-  rfl
+    loopTwist_C_of_eq ha, neg_neg, map_mul, map_pow, map_invOf_two]
 
 /-- The standard loop with parameter `0` is the identity. -/
 @[simp]
@@ -194,8 +189,10 @@ theorem nonstandardLoop_mem_doubleCoset_iff [Invertible (2 : S)] (hρ : Function
   have hn : (fun i ↦ LaurentSeries.unitX ^ (![0, 0, 1] : Fin 3 → ℤ) i : Fin 3 → S⸨X⸩ˣ) =
       ![1, 1, LaurentSeries.unitX] := by
     ext i : 1; fin_cases i <;> simp
-  let := invertibleTwo (HahnSeries.C : S →+* S⸨X⸩)
-  have h2 : ⅟(2 : S⸨X⸩) ∈ (HahnSeries.ofPowerSeries ℤ S).range := C_mem ⅟2
+  let := invertibleTwoOfRingHom (HahnSeries.C : S →+* S⸨X⸩)
+  have h2 : ⅟(2 : S⸨X⸩) ∈ (HahnSeries.ofPowerSeries ℤ S).range := by
+    rw [← map_invOf_two (HahnSeries.C : S →+* S⸨X⸩)]
+    exact C_mem ⅟2
   rw [positiveLoops_def, hn]
   refine ⟨fun h ↦ isUnit_of_isCoprime unitX_mem (C_mem a) <|
     isCoprime_of_sq_mem_doubleCoset _ h2 unitX_mem (loopTwist_unitX ρ) (C_mem a)
@@ -232,11 +229,9 @@ theorem mapHom_nonstandardLoop [Invertible (2 : S)] [Invertible (2 : T)]
     mapHom (HahnSeries.mapRingHom φ) (mapRingHom_loopTwist h) (nonstandardLoop hρ a ha) =
       nonstandardLoop hτ (φ a) (by rw [← h, ha]) :=
   specialIsometryGroup_ext <| by
-    have h2 : φ ⅟2 = ⅟2 := (invOf_eq_right_inv <| by
-      rw [← map_ofNat φ 2, ← map_mul, mul_invOf_self, map_one]).symm
     rw [coe_mapHom, coe_nonstandardLoop, coe_nonstandardLoop]
     ext i j : 1
-    fin_cases i <;> fin_cases j <;> simp [h2]
+    fin_cases i <;> fin_cases j <;> simp [map_invOf_two]
 
 end Loops
 
@@ -250,6 +245,16 @@ variable {k : Type u} [CommRing k] {A : Type w} [CommRing A] [Algebra k A] {ρ :
 theorem coeffTwist_one_tmul {R : Type*} [CommRing R] [Algebra k R] (a : R) :
     coeffTwist ρ R (1 ⊗ₜ a) = 1 ⊗ₜ a := by simp
 
+private theorem loopGroup_map_standardLoop (hρ : Function.Involutive ρ) {R R' : CommAlgCat.{w} k}
+    (f : R ⟶ R') (a : R) :
+    (loopGroup ρ).map f
+        (standardLoop (coeffTwist_involutive hρ R) (1 ⊗ₜ a) (coeffTwist_one_tmul a)) =
+      standardLoop (coeffTwist_involutive hρ R') (1 ⊗ₜ f a) (coeffTwist_one_tmul (f a)) :=
+  (loopGroup_map_apply ρ f _).trans <| by
+    rw [mapHom_standardLoop (coeffMap_coeffTwist ρ f) _ (coeffTwist_involutive hρ R')]
+    simp only [coeffMap_tmul]
+    with_reducible rfl
+
 /-- **The standard curve**: the morphism from the affine line to the cosets of the loops over
 `(A ⊗[k] R)⟦X⟧` that sends `a ∈ R` to the class of `!![1, 0, 0; 0, 1, 0; -X⁻¹ a, 0, 1]`. -/
 noncomputable def standardCurve (hρ : Function.Involutive ρ) :
@@ -258,10 +263,8 @@ noncomputable def standardCurve (hρ : Function.Involutive ρ) :
     (standardLoop (coeffTwist_involutive hρ R) (1 ⊗ₜ a) (coeffTwist_one_tmul a))
   naturality R R' f := by
     ext a
-    refine Eq.trans (congrArg (cosetPresheaf.mk _ R') ?_) (cosetPresheaf.map_mk _ f _).symm
-    refine Eq.trans ?_ (mapHom_standardLoop (coeffMap_coeffTwist ρ f) _
-      (coeffTwist_involutive hρ R') _).symm
-    congr 1
+    exact ((cosetPresheaf.map_mk _ f _).trans
+      (congrArg (cosetPresheaf.mk _ R') (loopGroup_map_standardLoop hρ f a))).symm
 
 /-- The standard curve sends `a` to the class of the standard loop with parameter `1 ⊗ a`. -/
 theorem standardCurve_app_apply (hρ : Function.Involutive ρ) (R : CommAlgCat.{w} k) (a : R) :
@@ -290,37 +293,45 @@ theorem standardCurve_app_mem_orbit_iff [Module.FaithfullyFlat k A] (hρ : Funct
   rw [range_positiveLoopToLoop_app]
   exact (standardLoop_mem_doubleCoset_iff _ _).trans Module.FaithfullyFlat.isUnit_one_tmul_iff
 
+private theorem loopGroup_map_nonstandardLoop (hρ : Function.Involutive ρ) {R R' : CommAlgCat.{w} k}
+    [Invertible (2 : A ⊗[k] R)] [Invertible (2 : A ⊗[k] R')] (f : R ⟶ R') (a : R) :
+    (loopGroup ρ).map f
+        (nonstandardLoop (coeffTwist_involutive hρ R) (1 ⊗ₜ a) (coeffTwist_one_tmul a)) =
+      nonstandardLoop (coeffTwist_involutive hρ R') (1 ⊗ₜ f a) (coeffTwist_one_tmul (f a)) :=
+  (loopGroup_map_apply ρ f _).trans <| by
+    rw [mapHom_nonstandardLoop (coeffMap_coeffTwist ρ f) _ (coeffTwist_involutive hρ R')]
+    simp only [coeffMap_tmul]
+    with_reducible rfl
+
 /-- **The nonstandard curve**, for `2` invertible in `k`: the morphism from the affine line to the
 cosets of the stabilizer of the lattice `S⟦X⟧ ⊕ S⟦X⟧ ⊕ X S⟦X⟧`, `S = A ⊗[k] R`, that sends `a ∈ R`
 to the class of `!![1, 0, 0; a, 1, 0; a² / 2, a, 1]`. -/
 noncomputable def nonstandardCurve [Invertible (2 : k)] (hρ : Function.Involutive ρ) :
     forget (CommAlgCat.{w} k) ⟶ cosetPresheaf.{w} (positiveLoopToLoop.{u, w, w} ρ ![0, 0, 1]) where
   app R := ↾fun a ↦
-    letI := invertibleTwo (algebraMap k (A ⊗[k] R))
+    letI := invertibleTwoOfRingHom (algebraMap k (A ⊗[k] R))
     cosetPresheaf.mk _ R
       (nonstandardLoop (coeffTwist_involutive hρ R) (1 ⊗ₜ a) (coeffTwist_one_tmul a))
   naturality R R' f := by
-    let := invertibleTwo (algebraMap k (A ⊗[k] R))
-    let := invertibleTwo (algebraMap k (A ⊗[k] R'))
+    let := invertibleTwoOfRingHom (algebraMap k (A ⊗[k] R))
+    let := invertibleTwoOfRingHom (algebraMap k (A ⊗[k] R'))
     ext a
-    refine Eq.trans (congrArg (cosetPresheaf.mk _ R') ?_) (cosetPresheaf.map_mk _ f _).symm
-    refine Eq.trans ?_ (mapHom_nonstandardLoop (coeffMap_coeffTwist ρ f) _
-      (coeffTwist_involutive hρ R') _).symm
-    congr 1
+    exact ((cosetPresheaf.map_mk _ f _).trans
+      (congrArg (cosetPresheaf.mk _ R') (loopGroup_map_nonstandardLoop hρ f a))).symm
 
 /-- The nonstandard curve sends `a` to the class of the nonstandard loop with parameter `1 ⊗ a`. -/
 theorem nonstandardCurve_app_apply [Invertible (2 : k)] (hρ : Function.Involutive ρ)
     (R : CommAlgCat.{w} k) [h2 : Invertible (2 : A ⊗[k] R)] (a : R) :
     (nonstandardCurve hρ).app R a = cosetPresheaf.mk _ R
       (nonstandardLoop (coeffTwist_involutive hρ R) (1 ⊗ₜ a) (coeffTwist_one_tmul a)) := by
-  rw [Subsingleton.elim h2 (invertibleTwo (algebraMap k (A ⊗[k] R)))]
+  rw [Subsingleton.elim h2 (invertibleTwoOfRingHom (algebraMap k (A ⊗[k] R)))]
   rfl
 
 /-- **The nonstandard curve sends `0` to the base point.** -/
 theorem nonstandardCurve_app_zero [Invertible (2 : k)] (hρ : Function.Involutive ρ)
     (R : CommAlgCat.{w} k) :
     (nonstandardCurve hρ).app R (0 : R) = cosetPresheaf.mk _ R 1 :=
-  letI := invertibleTwo (algebraMap k (A ⊗[k] R))
+  letI := invertibleTwoOfRingHom (algebraMap k (A ⊗[k] R))
   (nonstandardCurve_app_apply hρ R 0).trans <| congrArg (cosetPresheaf.mk _ R) <| by
     -- The two sides are the identities of the same group, of `(loopGroup ρ).obj R` on the right.
     simp only [tmul_zero, nonstandardLoop_zero]
@@ -335,7 +346,7 @@ theorem nonstandardCurve_app_mem_orbit_iff [Invertible (2 : k)] [Module.Faithful
       MulAction.orbit ((positiveLoopToLoop ρ ![0, 0, 1]).app R).hom.range
         (cosetPresheaf.mk.{w} (positiveLoopToLoop ρ ![0, 0, 1]) R
           (translationLoop (coeffTwist_involutive hρ R))) ↔ IsUnit a := by
-  let := invertibleTwo (algebraMap k (A ⊗[k] R))
+  let := invertibleTwoOfRingHom (algebraMap k (A ⊗[k] R))
   rw [nonstandardCurve_app_apply]
   refine (cosetPresheaf.mk_mem_orbit_iff _ _ _ _).trans ?_
   rw [range_positiveLoopToLoop_app]

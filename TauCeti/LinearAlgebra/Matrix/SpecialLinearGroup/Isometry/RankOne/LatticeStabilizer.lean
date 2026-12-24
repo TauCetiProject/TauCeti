@@ -7,6 +7,8 @@ module
 
 public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.RankOne.OppositeRoot
+import TauCeti.Algebra.Ring.Hom
+import TauCeti.Algebra.Ring.Invertible
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -47,8 +49,8 @@ this applies to rings of Laurent series with arbitrary coefficients.
 
 * M. Kisin and R. Zhou, *Independence of `ℓ` for Frobenius conjugacy classes attached to abelian
   varieties*, proof of Proposition 5.2.3, Cases 2 and 3. The two root elements are the ones used
-  there, written for the form `Q`: conjugation by `diag(1, 1, -1)` takes `Q` to the form with
-  matrix `!![0, 0, 1; 0, 1, 0; 1, 0, 0]`.
+  there, written for the form `Q`. The form there has matrix `!![0, 0, 1; 0, 1, 0; 1, 0, 0]`, and
+  conjugation by `diag(1, 1, -1)` takes it to `-Q`, which has the same isometries as `Q`.
 -/
 
 public section
@@ -108,37 +110,25 @@ theorem lowerRootHom_mem_latticeStabilizer_iff {a : HeisenbergGroup.unitarySubgr
       (↑(s 2)⁻¹ : R) * (a : HeisenbergGroup R).x * s 1 ∈ O := by
   simp [mem_latticeStabilizer_iff, coe_lowerRootHom, Fin.forall_fin_succ, zero_mem, one_mem]
 
+private theorem inv_mul_mul_self (u : Rˣ) (x : R) : (↑u⁻¹ : R) * x * u = x := by
+  rw [mul_right_comm, Units.inv_mul, one_mul]
+
 /-- The torus element with parameter `t` stabilizes the lattice `⊕ sᵢ O` exactly when its diagonal
 entries lie in `O`, whatever the `sᵢ` are. -/
 theorem torusHom_mem_latticeStabilizer_iff (hσ : Function.Involutive σ) {t : Rˣ} :
     torusHom R σ hσ t ∈ latticeStabilizer σ O s ↔
       (t : R) ∈ O ∧ σ t * ↑t⁻¹ ∈ O ∧ σ ↑t⁻¹ ∈ O := by
-  have h (i : Fin 3) (x : R) : (↑(s i)⁻¹ : R) * x * s i = x := by
-    rw [mul_right_comm, Units.inv_mul, one_mul]
-  simp [mem_latticeStabilizer_iff, Fin.forall_fin_succ, zero_mem, h]
+  simp [mem_latticeStabilizer_iff, Fin.forall_fin_succ, zero_mem, inv_mul_mul_self]
 
 /-- The product of the torus element with parameter `t` and the Weyl representative stabilizes the
 lattice `⊕ sᵢ O` exactly when its three rescaled entries lie in `O`. -/
 theorem torusHom_mul_weyl_mem_latticeStabilizer_iff (hσ : Function.Involutive σ) {t : Rˣ} :
     torusHom R σ hσ t * weyl R σ ∈ latticeStabilizer σ O s ↔
       (↑(s 0)⁻¹ : R) * t * s 2 ∈ O ∧ σ t * ↑t⁻¹ ∈ O ∧ (↑(s 2)⁻¹ : R) * σ ↑t⁻¹ * s 0 ∈ O := by
-  have h (i : Fin 3) (x : R) : (↑(s i)⁻¹ : R) * x * s i = x := by
-    rw [mul_right_comm, Units.inv_mul, one_mul]
   simp [mem_latticeStabilizer_iff, Matrix.mul_apply, Fin.sum_univ_three, Fin.forall_fin_succ,
-    diagonal_apply, zero_mem, h]
+    diagonal_apply, zero_mem, inv_mul_mul_self]
 
 /-! ### Lower root elements in the double coset of a torus element -/
-
-private theorem map_inv_of_map_eq {u : Rˣ} (hu : σ u = u) : σ ↑u⁻¹ = ↑u⁻¹ := by
-  have h : Units.map (σ : R →* R) u = u := Units.ext hu
-  simpa using congrArg (fun v : Rˣ ↦ (↑v⁻¹ : R)) h
-
-private theorem map_inv_of_map_eq_neg {u : Rˣ} (hu : σ u = -u) : σ ↑u⁻¹ = -↑u⁻¹ := by
-  have h : Units.map (σ : R →* R) u = -u := Units.ext hu
-  simpa using congrArg (fun v : Rˣ ↦ (↑v⁻¹ : R)) h
-
-private theorem map_invOf_two [Invertible (2 : R)] : σ ⅟2 = ⅟2 :=
-  map_inv_of_map_eq (u := unitOfInvertible 2) (map_ofNat σ 2)
 
 /-- If the factors of `TauCeti.UnitaryRankOne.lowerRootHom_eq_mul` stabilize the lattice up to the
 torus element with parameter `ϖ`, then the lower root element lies in the double coset of that
@@ -164,7 +154,7 @@ private theorem lowerRootHom_mem_doubleCoset (hσ : Function.Involutive σ) (ϖ 
 /-- The parameters `(0, -ϖ⁻¹ a)` satisfy the equation of the unitary root group. -/
 theorem neg_inv_mul_add_map {ϖ : Rˣ} (hσϖ : σ ϖ = -ϖ) {a : R} (hσa : σ a = a) :
     -(↑ϖ⁻¹ * a) + σ (-(↑ϖ⁻¹ * a)) = 0 * σ 0 := by
-  simp [map_inv_of_map_eq_neg hσϖ, hσa]
+  simp [map_units_inv_of_map_eq_neg hσϖ, hσa]
 
 /-- The parameters `(-a, a² / 2)` satisfy the equation of the unitary root group. -/
 theorem invOf_two_mul_sq_add_map [Invertible (2 : R)] {a : R} (hσa : σ a = a) :
@@ -184,13 +174,13 @@ theorem lowerRootHom_neg_inv_mul_mem_doubleCoset (hσ : Function.Involutive σ) 
         (latticeStabilizer σ O 1) := by
   have hy : ϖ⁻¹ * (Units.map (σ : R →* R) (-(ϖ⁻¹ * a)))⁻¹ = a⁻¹ := by
     have : Units.map (σ : R →* R) (-(ϖ⁻¹ * a)) = ϖ⁻¹ * a := by
-      ext; simp [map_inv_of_map_eq_neg hσϖ, hσa]
+      ext; simp [map_units_inv_of_map_eq_neg hσϖ, hσa]
     rw [this, _root_.mul_inv_rev, mul_left_comm, inv_inv, inv_mul_cancel, mul_one]
   refine lowerRootHom_mem_doubleCoset hσ ϖ _ (-(ϖ⁻¹ * a)) (by simp) (by simp [zero_mem]) ?_
     (by simp [zero_mem]) (by simp [zero_mem]) (by simp [zero_mem]) ?_
   · simpa [Units.inv_neg] using mul_mem ha' hϖ
   · rw [hy, torusHom_mul_weyl_mem_latticeStabilizer_iff]
-    simpa [hσa, map_inv_of_map_eq hσa, one_mem] using ⟨ha', ha⟩
+    simpa [hσa, map_units_inv_of_map_eq hσa, one_mem] using ⟨ha', ha⟩
 
 /-- Let `ϖ ∈ O` be a unit of `R` with `σ(ϖ) = -ϖ`, and let `a` be a unit of `O` fixed by `σ`. If `2`
 is a unit of `O`, then the lower root element with parameters `(-a, a² / 2)` lies in the double
@@ -203,7 +193,7 @@ theorem lowerRootHom_sq_mem_doubleCoset (hσ : Function.Involutive σ) [Invertib
       DoubleCoset.doubleCoset (torusHom R σ hσ ϖ) (latticeStabilizer σ O ![1, 1, ϖ])
         (latticeStabilizer σ O ![1, 1, ϖ]) := by
   have h2' : (2 : R) ∈ O := ofNat_mem O 2
-  have hσi : σ ↑a⁻¹ = ↑a⁻¹ := map_inv_of_map_eq hσa
+  have hσi : σ ↑a⁻¹ = ↑a⁻¹ := map_units_inv_of_map_eq hσa
   obtain ⟨y, hy, hyi⟩ : ∃ y : Rˣ, (y : R) = ⅟2 * (a : R) ^ 2 ∧ (↑y⁻¹ : R) = 2 * ↑a⁻¹ ^ 2 :=
     ⟨(unitOfInvertible 2)⁻¹ * a ^ 2, by simp, by simp [mul_comm]⟩
   have hσy : σ ↑y⁻¹ = 2 * ↑a⁻¹ ^ 2 := by simp [hyi, hσi, map_ofNat]
@@ -216,16 +206,15 @@ theorem lowerRootHom_sq_mem_doubleCoset (hσ : Function.Involutive σ) [Invertib
   · simpa [hyi, hay] using mul_mem h2' ha'
   · simpa [hσy, hσa, hay] using mul_mem (mul_mem h2' ha') hϖ
   · rw [torusHom_mul_weyl_mem_latticeStabilizer_iff]
-    have h₁ : (↑ϖ⁻¹ : R) * (2 * ↑a⁻¹ ^ 2) * ϖ = 2 * ↑a⁻¹ ^ 2 := by
-      rw [mul_right_comm, Units.inv_mul, one_mul]
+    have h₁ := inv_mul_mul_self ϖ (2 * (↑a⁻¹ : R) ^ 2)
     have h₂ : (↑ϖ⁻¹ : R) * (2 * ↑a⁻¹ ^ 2) * (⅟2 * (a : R) ^ 2 * ϖ) = 1 := by
       have := a.inv_mul
       have := invOf_mul_self (2 : R)
       grind
     have h₃ : (↑ϖ⁻¹ : R) * (⅟2 * (a : R) ^ 2 * ϖ) = ⅟2 * (a : R) ^ 2 := by
       rw [mul_left_comm, Units.inv_mul, mul_one]
-    simpa [hy, hyi, hσi, hσa, hσϖ, map_ofNat, map_inv_of_map_eq_neg hσϖ, map_invOf_two, h₁, h₂, h₃,
-      one_mem] using ⟨mul_mem h2' (pow_mem ha' 2), mul_mem h2 (pow_mem ha 2)⟩
+    simpa [hy, hyi, hσi, hσa, hσϖ, map_ofNat, map_units_inv_of_map_eq_neg hσϖ, map_invOf_two,
+      h₁, h₂, h₃, one_mem] using ⟨mul_mem h2' (pow_mem ha' 2), mul_mem h2 (pow_mem ha 2)⟩
 
 /-- Let `ϖ` be a unit of `R` with `σ(ϖ) = -ϖ`, and let `J` be an ideal of `O` that contains the
 rescaled entries `ϖ sᵢ⁻¹ gᵢⱼ sⱼ` of an element `g` of the double coset of the torus element with
@@ -249,8 +238,8 @@ theorem eq_top_of_mem_doubleCoset (hσ : Function.Involutive σ) {ϖ : Rˣ} (hσ
     apply Subtype.ext
     have h : (-1 : R) = ϖ * (↑(s 2)⁻¹ * ((torusHom R σ hσ ϖ : SpecialLinearGroup (Fin 3) R) :
         Matrix (Fin 3) (Fin 3) R) 2 2 * s 2) := by
-      rw [mul_right_comm _ _ (s 2 : R), Units.inv_mul, one_mul]
-      simp [coe_torusHom, map_inv_of_map_eq_neg hσϖ]
+      rw [inv_mul_mul_self]
+      simp [coe_torusHom, map_units_inv_of_map_eq_neg hσϖ]
     push_cast
     rw [h, ht₂]
     simp only [coe_mul, Matrix.mul_apply, hc, Finset.mul_sum, Finset.sum_mul]

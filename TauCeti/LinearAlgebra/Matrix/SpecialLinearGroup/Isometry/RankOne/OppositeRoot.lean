@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.Map
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.RankOne.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.RankOne.RootAction
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Hom
 
 /-!
 # The opposite root group of the rank-one unitary group
@@ -28,10 +30,11 @@ of Laurent series with arbitrary coefficients.
 
 * `TauCeti.UnitaryRankOne.lowerRootHom`: the embedding of the unitary root group as the lower
   unitriangular isometries.
-* `TauCeti.UnitaryRankOne.mapHom`: change of rings for the rank-one unitary group.
 
 ## Main results
 
+* `TauCeti.UnitaryRankOne.weyl_mul_torusHom_eq`: the product `w * torusHom(z)` as a lower root
+  element times upper root elements on both sides, whenever `z + σ(z) = x σ(x)`.
 * `TauCeti.UnitaryRankOne.lowerRootHom_eq_mul`: the factorization of a lower root element with
   unit parameter `z` in `U T w U`.
 
@@ -46,8 +49,7 @@ open Matrix
 
 namespace TauCeti.UnitaryRankOne
 
-variable {R S T : Type*} [CommRing R] [CommRing S] [CommRing T] {σ : R →+* R} {τ : S →+* S}
-  {υ : T →+* T}
+variable {R S : Type*} [CommRing R] [CommRing S] {σ : R →+* R} {τ : S →+* S}
 
 /-! ### The lower root group -/
 
@@ -67,11 +69,11 @@ theorem coe_lowerRootHom (a : HeisenbergGroup.unitarySubgroup σ) :
     ((lowerRootHom R σ a : SpecialLinearGroup (Fin 3) R) : Matrix (Fin 3) (Fin 3) R) =
       !![1, 0, 0; -σ (a : HeisenbergGroup R).x, 1, 0;
         (a : HeisenbergGroup R).z, -(a : HeisenbergGroup R).x, 1] := by
-  rw [lowerRootHom_apply, coe_mul, coe_mul, coe_weyl, coe_upperRootHom,
-    coe_typeAGraphConjugator_two, HeisenbergGroup.coe_toSpecialLinear]
+  rw [lowerRootHom_apply]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [HeisenbergGroup.toMatrix_apply, Matrix.mul_apply, Fin.sum_univ_three]
+    simp [coe_typeAGraphConjugator_two, HeisenbergGroup.toMatrix_apply, Matrix.mul_apply,
+      Fin.sum_univ_three]
 
 variable (R σ) in
 /-- The lower root embedding is faithful. -/
@@ -80,12 +82,61 @@ theorem lowerRootHom_injective : Function.Injective (lowerRootHom R σ) :=
 
 /-! ### The big cell -/
 
-/-- Dividing the equation `z + σ(z) = x σ(x)` by `z σ(z)`. -/
-private theorem inv_add_map_inv {x : R} {z : Rˣ} (hz : (z : R) + σ z = x * σ x) :
-    (↑z⁻¹ : R) + σ ↑z⁻¹ = x * σ x * (↑z⁻¹ * σ ↑z⁻¹) := by
-  have h₁ : (z : R) * ↑z⁻¹ = 1 := z.mul_inv
-  have h₂ : σ z * σ ↑z⁻¹ = 1 := by rw [← map_mul, h₁, map_one]
-  linear_combination (↑z⁻¹ * σ ↑z⁻¹) * hz - σ ↑z⁻¹ * h₁ - ↑z⁻¹ * h₂
+private theorem map_val_inv_add_map_map_val_inv (hσ : Function.Involutive σ) {x : R} {z : Rˣ}
+    (hz : (z : R) + σ (z : R) = x * σ x) :
+    σ ((z⁻¹ : Rˣ) : R) + σ (σ ((z⁻¹ : Rˣ) : R)) =
+      (x * σ x) * (((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R)) := by
+  rw [hσ ((z⁻¹ : Rˣ) : R), add_comm, val_inv_add_map_val_inv σ z, hz]
+
+/-- Admissibility identity for the left unipotent factor `(x * σ z⁻¹, σ z⁻¹)` of
+`weyl * torusHom z`. -/
+theorem map_val_inv_add_map_eq_mul_map_val_inv (hσ : Function.Involutive σ) {x : R}
+    {z : Rˣ} (hz : (z : R) + σ (z : R) = x * σ x) :
+    σ ((z⁻¹ : Rˣ) : R) + σ (σ ((z⁻¹ : Rˣ) : R)) =
+      (x * σ ((z⁻¹ : Rˣ) : R)) * σ (x * σ ((z⁻¹ : Rˣ) : R)) := by
+  rw [map_val_inv_add_map_map_val_inv hσ hz, map_mul, hσ ((z⁻¹ : Rˣ) : R)]
+  ring
+
+/-- Admissibility identity for the right unipotent factor `(x * z⁻¹, σ z⁻¹)` of
+`weyl * torusHom z`. -/
+theorem map_val_inv_add_map_eq_mul_val_inv (hσ : Function.Involutive σ) {x : R}
+    {z : Rˣ} (hz : (z : R) + σ (z : R) = x * σ x) :
+    σ ((z⁻¹ : Rˣ) : R) + σ (σ ((z⁻¹ : Rˣ) : R)) =
+      (x * ((z⁻¹ : Rˣ) : R)) * σ (x * ((z⁻¹ : Rˣ) : R)) := by
+  rw [map_val_inv_add_map_map_val_inv hσ hz, map_mul]
+  ring
+
+/-- Every product `weyl * torusHom z` for root parameters `(x, z)` with `z : Rˣ` and
+`z + σ z = x * σ x` is a lower root element times upper root elements on both sides. -/
+theorem weyl_mul_torusHom_eq (hσ : Function.Involutive σ) {x : R} {z : Rˣ}
+    (hz : (z : R) + σ (z : R) = x * σ x) :
+    weyl R σ * torusHom R σ hσ z =
+      upperRootHom R σ (HeisenbergGroup.unitaryMk σ hσ (x * σ ((z⁻¹ : Rˣ) : R))
+          (σ ((z⁻¹ : Rˣ) : R)) (map_val_inv_add_map_eq_mul_map_val_inv hσ hz)) *
+        lowerRootHom R σ (HeisenbergGroup.unitaryMk σ hσ x (z : R) hz) *
+        upperRootHom R σ (HeisenbergGroup.unitaryMk σ hσ (x * ((z⁻¹ : Rˣ) : R))
+          (σ ((z⁻¹ : Rˣ) : R)) (map_val_inv_add_map_eq_mul_val_inv hσ hz)) := by
+  symm
+  apply Subtype.ext
+  apply Matrix.SpecialLinearGroup.ext
+  intro i j
+  simp only [Subgroup.coe_mul, Matrix.SpecialLinearGroup.coe_mul, coe_lowerRootHom,
+    coe_upperRootHom, HeisenbergGroup.coe_toSpecialLinear, coe_weyl, coe_typeAGraphConjugator_two,
+    coe_torusHom,
+    HeisenbergGroup.coe_unitaryMk, Matrix.mul_apply, Fin.sum_univ_three]
+  fin_cases i <;> fin_cases j <;>
+    simp [HeisenbergGroup.toMatrix_apply, hσ ((z⁻¹ : Rˣ) : R)]
+  · linear_combination σ ((z⁻¹ : Rˣ) : R) * hz - map_mul_eq_one σ z.mul_inv
+  · linear_combination x * ((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R) * hz -
+      x * ((z⁻¹ : Rˣ) : R) * map_mul_eq_one σ z.mul_inv
+  · linear_combination σ ((z⁻¹ : Rˣ) : R) ^ 2 * hz -
+      σ ((z⁻¹ : Rˣ) : R) * map_mul_eq_one σ z.mul_inv
+  · linear_combination ((z⁻¹ : Rˣ) : R) * hz - z.mul_inv
+  · linear_combination σ x * ((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R) * hz -
+      σ x * ((z⁻¹ : Rˣ) : R) * map_mul_eq_one σ z.mul_inv -
+      σ x * σ ((z⁻¹ : Rˣ) : R) * z.mul_inv
+  · linear_combination x * z.mul_inv
+  · linear_combination σ ((z⁻¹ : Rˣ) : R) * hz - map_mul_eq_one σ z.mul_inv
 
 /-- **A lower root element with unit parameter `z` lies in the big cell.** It is the product of an
 upper root element, the torus element with parameter `σ(z)⁻¹`, the Weyl representative and an
@@ -94,76 +145,24 @@ theorem lowerRootHom_eq_mul (hσ : Function.Involutive σ) (x : R) (z : Rˣ)
     (hz : (z : R) + σ z = x * σ x) :
     lowerRootHom R σ (HeisenbergGroup.unitaryMk σ hσ x z hz) =
       upperRootHom R σ (HeisenbergGroup.unitaryMk σ hσ (-(x * σ ↑z⁻¹)) ↑z⁻¹ (by
-          simp only [map_neg, map_mul, hσ _]; linear_combination inv_add_map_inv hz)) *
+          rw [map_neg, neg_mul_neg, ← map_val_inv_add_map_eq_mul_map_val_inv hσ hz, hσ,
+            add_comm])) *
         torusHom R σ hσ (Units.map (σ : R →* R) z)⁻¹ * weyl R σ *
         upperRootHom R σ (HeisenbergGroup.unitaryMk σ hσ (-(x * ↑z⁻¹)) ↑z⁻¹ (by
-          simp only [map_neg, map_mul]; linear_combination inv_add_map_inv hz)) := by
-  have h₁ : (z : R) * ↑z⁻¹ = 1 := z.mul_inv
-  have h₂ : σ z * σ ↑z⁻¹ = 1 := by rw [← map_mul, h₁, map_one]
-  refine specialIsometryGroup_ext ?_
-  simp only [coe_mul, coe_lowerRootHom, coe_upperRootHom, coe_torusHom, coe_weyl,
-    coe_typeAGraphConjugator_two, HeisenbergGroup.coe_toSpecialLinear,
-    HeisenbergGroup.toMatrix_apply, HeisenbergGroup.coe_unitaryMk, ← map_inv, Units.coe_map,
-    MonoidHom.coe_ofClass, inv_inv, map_neg, map_mul, hσ _]
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_three, diagonal_apply] <;>
-    grind
+          rw [map_neg, neg_mul_neg, ← map_val_inv_add_map_eq_mul_val_inv hσ hz, hσ,
+            add_comm])) := by
+  have hw : torusHom R σ hσ (Units.map (σ : R →* R) z)⁻¹ * weyl R σ =
+      weyl R σ * torusHom R σ hσ z := by
+    rw [← weyl_mul_torusHom_mul_weyl, mul_assoc, weyl_mul_self, mul_one]
+  -- The two upper root elements are the inverses of those in `weyl_mul_torusHom_eq`.
+  have h₁ := HeisenbergGroup.unitaryMk_inv hσ _ _ (map_val_inv_add_map_eq_mul_map_val_inv hσ hz)
+  have h₂ := HeisenbergGroup.unitaryMk_inv hσ _ _ (map_val_inv_add_map_eq_mul_val_inv hσ hz)
+  simp only [hσ _] at h₁ h₂
+  rw [← h₁, ← h₂, map_inv (upperRootHom R σ), map_inv (upperRootHom R σ),
+    mul_assoc _ _ (weyl R σ), hw, weyl_mul_torusHom_eq hσ hz]
+  group
 
 /-! ### Change of rings -/
-
-/-- A ring homomorphism that intertwines `σ` and `τ` induces a homomorphism of rank-one unitary
-groups. -/
-def mapHom (f : R →+* S) (hf : ∀ x, f (σ x) = τ (f x)) :
-    UnitaryRankOne.Group R σ →* UnitaryRankOne.Group S τ :=
-  specialIsometryGroupMap f hf (map_coe_typeAGraphConjugator f 2)
-
-/-- The induced homomorphism applies the ring homomorphism to the entries of a matrix. -/
-@[simp]
-theorem coe_mapHom (f : R →+* S) (hf : ∀ x, f (σ x) = τ (f x)) (g : UnitaryRankOne.Group R σ) :
-    ((mapHom f hf g : SpecialLinearGroup (Fin 3) S) : Matrix (Fin 3) (Fin 3) S) =
-      ((g : SpecialLinearGroup (Fin 3) R) : Matrix (Fin 3) (Fin 3) R).map f := by
-  rw [mapHom, coe_specialIsometryGroupMap, SpecialLinearGroup.map_apply_coe]
-
-/-- The identity of the ring induces the identity of the rank-one unitary group. -/
-@[simp]
-theorem mapHom_id (hf : ∀ x, RingHom.id R (σ x) = σ (RingHom.id R x)) :
-    mapHom (RingHom.id R) hf = MonoidHom.id (UnitaryRankOne.Group R σ) :=
-  specialIsometryGroupMap_id hf _
-
-/-- The homomorphisms induced by ring homomorphisms compose. -/
-theorem mapHom_comp (f : R →+* S) (g : S →+* T) (hf : ∀ x, f (σ x) = τ (f x))
-    (hg : ∀ x, g (τ x) = υ (g x)) :
-    (mapHom g hg).comp (mapHom f hf) = mapHom (g.comp f) fun x ↦ by simp [hf, hg] :=
-  specialIsometryGroupMap_comp f g hf hg _ _
-
-/-- Change of rings preserves the Weyl representative. -/
-@[simp]
-theorem mapHom_weyl (f : R →+* S) (hf : ∀ x, f (σ x) = τ (f x)) :
-    mapHom f hf (weyl R σ) = weyl S τ :=
-  specialIsometryGroup_ext <| by
-    rw [coe_mapHom, coe_weyl, coe_weyl, map_coe_typeAGraphConjugator]
-
-/-- Change of rings applies the ring homomorphism to the parameter of a torus element. -/
-@[simp]
-theorem mapHom_torusHom (f : R →+* S) (hf : ∀ x, f (σ x) = τ (f x)) (hσ : Function.Involutive σ)
-    (hτ : Function.Involutive τ) (t : Rˣ) :
-    mapHom f hf (torusHom R σ hσ t) = torusHom S τ hτ (Units.map (f : R →* S) t) := by
-  refine specialIsometryGroup_ext ?_
-  rw [coe_mapHom, coe_torusHom, coe_torusHom, diagonal_map (map_zero f)]
-  congr 1
-  ext i
-  fin_cases i <;> simp [hf, ← map_inv]
-
-/-- Change of rings applies the ring homomorphism to the parameters of an upper root element. -/
-@[simp]
-theorem mapHom_upperRootHom (f : R →+* S) (hf : ∀ x, f (σ x) = τ (f x))
-    (a : HeisenbergGroup.unitarySubgroup σ) :
-    mapHom f hf (upperRootHom R σ a) = upperRootHom S τ
-      ⟨HeisenbergGroup.map f a, HeisenbergGroup.map_mem_unitarySubgroup hf a.property⟩ := by
-  refine specialIsometryGroup_ext ?_
-  rw [coe_mapHom, coe_upperRootHom, coe_upperRootHom, HeisenbergGroup.coe_toSpecialLinear,
-    HeisenbergGroup.coe_toSpecialLinear, HeisenbergGroup.map_toMatrix]
 
 /-- Change of rings applies the ring homomorphism to the parameters of a lower root element. -/
 @[simp]

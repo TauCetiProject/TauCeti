@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.Algebra.Category.Grp.Basic
-public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.Algebra.Category.CommAlgCat.BaseChange
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.RankOne.LatticeStabilizer
 public import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.Rescale
+import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
 # Loop groups of the rank-one unitary group
@@ -35,6 +35,8 @@ occur, together with their restrictions of scalars to `k`.
 
 * `TauCeti.UnitaryRankOne.loopTwist`: the endomorphism of `S⸨X⸩` given by an endomorphism of `S` and
   `X ↦ -X`.
+* `TauCeti.UnitaryRankOne.mapPositiveLoops`: the homomorphism between the stabilizers of the
+  lattices `⊕ X^{nᵢ} S⟦X⟧` and `⊕ X^{nᵢ} T⟦X⟧` given by a homomorphism `S → T`.
 * `TauCeti.UnitaryRankOne.loopGroup`: the loop group of the rank-one unitary group.
 * `TauCeti.UnitaryRankOne.positiveLoopGroup`: the loops that stabilize `⊕ X^{nᵢ} S⟦X⟧`.
 * `TauCeti.UnitaryRankOne.positiveLoopToLoop`: its inclusion into the loop group.
@@ -91,24 +93,20 @@ theorem loopTwist_unitX :
     loopTwist ρ (LaurentSeries.unitX : S⸨X⸩ˣ) = -(LaurentSeries.unitX : S⸨X⸩ˣ) := by
   simp [loopTwist_single]
 
-private theorem map_neg_one_zpow (φ : S →+* T) (n : ℤ) :
-    φ ((-1 : Sˣ) ^ n : Sˣ) = ((-1 : Tˣ) ^ n : Tˣ) := by
-  obtain hn | hn := n.even_or_odd <;> simp [hn.neg_one_zpow]
-
 variable {ρ}
 
 /-- The twisted endomorphism of an involution is an involution. -/
 theorem loopTwist_involutive (hρ : Function.Involutive ρ) : Function.Involutive (loopTwist ρ) := by
   intro f
   ext n
-  simp [hρ _, map_neg_one_zpow, ← mul_assoc, ← Units.val_mul, ← mul_zpow,
+  simp [hρ _, map_val_neg_one_zpow, ← mul_assoc, ← Units.val_mul, ← mul_zpow,
     -Units.val_zpow_eq_zpow_val]
 
 /-- The twisted endomorphisms are compatible with homomorphisms of coefficient rings. -/
 theorem mapRingHom_loopTwist {τ : T →+* T} {φ : S →+* T} (h : ∀ a, φ (ρ a) = τ (φ a)) (f : S⸨X⸩) :
     HahnSeries.mapRingHom φ (loopTwist ρ f) = loopTwist τ (HahnSeries.mapRingHom φ f) := by
   ext n
-  simp [h, map_neg_one_zpow]
+  simp [h, map_val_neg_one_zpow]
 
 /-! ### Loops that stabilize a lattice -/
 
@@ -148,6 +146,38 @@ theorem mapHom_mem_positiveLoops {τ : T →+* T} {φ : S →+* T} (h : ∀ a, �
   mem_positiveLoops_iff.mpr fun i j m hm ↦ by
     simp [coe_mapHom, mem_positiveLoops_iff.mp hg i j m hm]
 
+/-- The homomorphism between the stabilizers of the lattices `⊕ X^{nᵢ} S⟦X⟧` and `⊕ X^{nᵢ} T⟦X⟧`
+that is induced by a homomorphism `S → T` of coefficient rings. -/
+noncomputable def mapPositiveLoops {τ : T →+* T} {φ : S →+* T} (h : ∀ a, φ (ρ a) = τ (φ a))
+    (n : Fin 3 → ℤ) : positiveLoops ρ n →* positiveLoops τ n :=
+  ((mapHom (HahnSeries.mapRingHom φ) (mapRingHom_loopTwist h)).comp
+    (positiveLoops ρ n).subtype).codRestrict _ fun g ↦ mapHom_mem_positiveLoops h g.property
+
+/-- The induced homomorphism between stabilizers is the restriction of the one between the groups of
+isometries. -/
+@[simp]
+theorem coe_mapPositiveLoops {τ : T →+* T} {φ : S →+* T} (h : ∀ a, φ (ρ a) = τ (φ a))
+    {n : Fin 3 → ℤ} (g : positiveLoops ρ n) :
+    (mapPositiveLoops h n g : UnitaryRankOne.Group T⸨X⸩ (loopTwist τ)) =
+      mapHom (HahnSeries.mapRingHom φ) (mapRingHom_loopTwist h) g :=
+  (rfl)
+
+/-- The identity of the coefficient ring induces the identity of the stabilizer. -/
+@[simp]
+theorem mapPositiveLoops_id (h : ∀ a, RingHom.id S (ρ a) = ρ (RingHom.id S a)) (n : Fin 3 → ℤ) :
+    mapPositiveLoops h n = MonoidHom.id (positiveLoops ρ n) :=
+  MonoidHom.ext fun g ↦ Subtype.ext <| by
+    simp only [coe_mapPositiveLoops, HahnSeries.mapRingHom_id, mapHom_id, MonoidHom.id_apply]
+
+/-- The homomorphisms between stabilizers induced by homomorphisms of coefficient rings compose. -/
+theorem mapPositiveLoops_comp {U : Type*} [CommRing U] {τ : T →+* T} {υ : U →+* U} {φ : S →+* T}
+    {ψ : T →+* U} (h : ∀ a, φ (ρ a) = τ (φ a)) (h' : ∀ a, ψ (τ a) = υ (ψ a)) (n : Fin 3 → ℤ) :
+    (mapPositiveLoops h' n).comp (mapPositiveLoops h n) =
+      mapPositiveLoops (φ := ψ.comp φ) (fun a ↦ by simp [h, h']) n :=
+  MonoidHom.ext fun g ↦ Subtype.ext <| by
+    simp only [coe_mapPositiveLoops, HahnSeries.mapRingHom_comp, MonoidHom.comp_apply,
+      ← mapHom_comp _ _ (mapRingHom_loopTwist h) (mapRingHom_loopTwist h')]
+
 end LoopTwist
 
 /-! ### The loop group and its positive loop groups -/
@@ -167,19 +197,11 @@ theorem coeffTwist_involutive {ρ : A →ₐ[k] A} (hρ : Function.Involutive ρ
   | tmul a r => simp [hρ a]
   | add x y hx hy => rw [map_add, map_add, hx, hy]
 
-/-- The homomorphism `A ⊗[k] R → A ⊗[k] R'` of coefficient rings induced by `f : R ⟶ R'`. -/
+/-- The homomorphism `A ⊗[k] R → A ⊗[k] R'` of coefficient rings induced by `f : R ⟶ R'`: the
+ring homomorphism underlying the extension of scalars of `f` to `A`. -/
 noncomputable abbrev coeffMap (A : Type v) [CommRing A] [Algebra k A] {R R' : CommAlgCat.{w} k}
     (f : R ⟶ R') : A ⊗[k] R →+* A ⊗[k] R' :=
-  (Algebra.TensorProduct.map (AlgHom.id k A) f.hom).toRingHom
-
-/-- The identity morphism induces the identity of the coefficient ring. -/
-theorem coeffMap_id (R : CommAlgCat.{w} k) : coeffMap A (𝟙 R) = RingHom.id (A ⊗[k] R) :=
-  congrArg AlgHom.toRingHom (Algebra.TensorProduct.map_id (S := k))
-
-/-- The homomorphisms of coefficient rings compose. -/
-theorem coeffMap_comp {R R' R'' : CommAlgCat.{w} k} (f : R ⟶ R') (f' : R' ⟶ R'') :
-    coeffMap A (f ≫ f') = (coeffMap A f').comp (coeffMap A f) :=
-  congrArg AlgHom.toRingHom (Algebra.TensorProduct.map_id_comp (S := k) f'.hom f.hom)
+  ((CommAlgCat.extendScalars k A).map f).hom.toRingHom
 
 /-- The homomorphisms of coefficient rings commute with the endomorphisms `ρ ⊗ id`. -/
 theorem coeffMap_coeffTwist {R R' : CommAlgCat.{w} k} (f : R ⟶ R') (x : A ⊗[k] R) :
@@ -187,6 +209,18 @@ theorem coeffMap_coeffTwist {R R' : CommAlgCat.{w} k} (f : R ⟶ R') (x : A ⊗[
   induction x with
   | tmul a r => simp
   | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
+
+/-- The homomorphism of coefficient rings on pure tensors. -/
+theorem coeffMap_tmul {R R' : CommAlgCat.{w} k} (f : R ⟶ R') (a : A) (r : R) :
+    coeffMap A f (a ⊗ₜ r) = a ⊗ₜ f r := by
+  simp
+
+private theorem coeffMap_id (R : CommAlgCat.{w} k) : coeffMap A (𝟙 R) = RingHom.id _ :=
+  congrArg (·.hom.toRingHom) ((CommAlgCat.extendScalars k A).map_id R)
+
+private theorem coeffMap_comp {R R' R'' : CommAlgCat.{w} k} (f : R ⟶ R') (f' : R' ⟶ R'') :
+    coeffMap A (f ≫ f') = (coeffMap A f').comp (coeffMap A f) :=
+  congrArg (·.hom.toRingHom) ((CommAlgCat.extendScalars k A).map_comp f f')
 
 /-- The **loop group of the rank-one unitary group**: the functor that sends a commutative
 `k`-algebra `R` to the rank-one unitary group over `(A ⊗[k] R)⸨X⸩` for the endomorphism that is
@@ -197,7 +231,7 @@ theorem coeffMap_coeffTwist {R R' : CommAlgCat.{w} k} (f : R ⟶ R') (x : A ⊗[
     (mapRingHom_loopTwist (coeffMap_coeffTwist ρ f))
   map_id R := by
     simp only [coeffMap_id, HahnSeries.mapRingHom_id, mapHom_id]
-    rfl
+    exact GrpCat.ofHom_id
   map_comp f f' := by
     simp only [coeffMap_comp, HahnSeries.mapRingHom_comp]
     rw [← GrpCat.ofHom_comp, mapHom_comp]
@@ -221,14 +255,13 @@ theorem loopGroup_map_apply {R R' : CommAlgCat.{w} k} (f : R ⟶ R')
 @[expose] noncomputable def positiveLoopGroup (n : Fin 3 → ℤ) :
     CommAlgCat.{w} k ⥤ GrpCat.{max v w} where
   obj R := GrpCat.of (positiveLoops (coeffTwist ρ R) n)
-  map {R _} f := GrpCat.ofHom <| ((mapHom (HahnSeries.mapRingHom (coeffMap A f))
-      (mapRingHom_loopTwist (coeffMap_coeffTwist ρ f))).comp
-        (positiveLoops (coeffTwist ρ R) n).subtype).codRestrict _
-    fun g ↦ mapHom_mem_positiveLoops (coeffMap_coeffTwist ρ f) g.property
-  map_id R := GrpCat.ext fun g ↦ Subtype.ext <|
-    congrArg (fun φ ↦ φ.hom g.val) ((loopGroup ρ).map_id R)
-  map_comp f f' := GrpCat.ext fun g ↦ Subtype.ext <|
-    congrArg (fun φ ↦ φ.hom g.val) ((loopGroup ρ).map_comp f f')
+  map f := GrpCat.ofHom (mapPositiveLoops (coeffMap_coeffTwist ρ f) n)
+  map_id R := by
+    simp only [coeffMap_id, mapPositiveLoops_id]
+    exact GrpCat.ofHom_id
+  map_comp f f' := by
+    simp only [coeffMap_comp]
+    rw [← GrpCat.ofHom_comp, mapPositiveLoops_comp]
 
 /-- The group of positive loops over `R` is the group of isometries over `(A ⊗[k] R)⸨X⸩` that
 stabilize the lattice. -/
@@ -236,11 +269,22 @@ theorem positiveLoopGroup_obj (n : Fin 3 → ℤ) (R : CommAlgCat.{w} k) :
     (positiveLoopGroup ρ n).obj R = GrpCat.of (positiveLoops (coeffTwist ρ R) n) :=
   (rfl)
 
+/-- A morphism `f : R ⟶ R'` acts on a positive loop as on a loop, by applying `id ⊗ f` to the
+coefficients of its entries. -/
+@[simp]
+theorem coe_positiveLoopGroup_map_apply (n : Fin 3 → ℤ) {R R' : CommAlgCat.{w} k} (f : R ⟶ R')
+    (g : positiveLoops (coeffTwist ρ R) n) :
+    ((positiveLoopGroup ρ n).map f g : positiveLoops (coeffTwist ρ R') n).val =
+      mapHom (HahnSeries.mapRingHom (coeffMap A f))
+        (mapRingHom_loopTwist (coeffMap_coeffTwist ρ f)) g.val :=
+  coe_mapPositiveLoops (coeffMap_coeffTwist ρ f) g
+
 /-- The inclusion of the loops that stabilize a lattice into the loop group. -/
 noncomputable def positiveLoopToLoop (n : Fin 3 → ℤ) :
     positiveLoopGroup.{u, v, w} ρ n ⟶ loopGroup ρ where
   app R := GrpCat.ofHom (positiveLoops (coeffTwist ρ R) n).subtype
-  naturality _ _ _ := rfl
+  naturality _ _ f := GrpCat.ext fun g ↦
+    (coe_positiveLoopGroup_map_apply ρ n f g).trans (loopGroup_map_apply ρ f g.val).symm
 
 /-- The components of the inclusion are the inclusions of the subgroups. -/
 @[simp]
