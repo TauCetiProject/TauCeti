@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Covering.Monodromy.Germ
-public import TauCeti.RepresentationTheory.Continuous.Intertwining
+public import Mathlib.RepresentationTheory.Continuous.Basic
 public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.ObservableComponentContinuation.Germs
 public import TauCeti.Topology.Covering.AssociatedBundle
 
@@ -196,17 +196,10 @@ theorem range_endpointGerm_loop_compTendsto [PathConnectedSpace E]
     Set.range (fun γ : FundamentalGroup B y ↦
       (endpointGerm hp.isCoveringMap γ.asHom τ (fun z ↦ ell (F z))).compTendsto p
         (hp.continuous.tendsto' _ _ τ.property)) = dualOrbitGermSet rho ell (τ : E) F := by
-  apply Set.Subset.antisymm
-  · rintro germ ⟨γ, hγ⟩
-    exact (mem_dualOrbitGermSet_iff rho ell _ F).2
-      ⟨_, (endpointGerm_loop_compTendsto hp rho F hF τ ell γ).symm.trans hγ⟩
-  · intro germ hgerm
-    obtain ⟨g, hg⟩ := (mem_dualOrbitGermSet_iff rho ell _ F).1 hgerm
-    obtain ⟨γ, hγ⟩ := hp.fundamentalGroupToMulOpposite_surjective τ (MulOpposite.op g⁻¹)
-    have hdeck : ((hp.fundamentalGroupToMulOpposite τ γ).unop)⁻¹ = g := by
-      rw [hγ, MulOpposite.unop_op, inv_inv]
-    refine ⟨γ, (endpointGerm_loop_compTendsto hp rho F hF τ ell γ).trans ?_⟩
-    rwa [hdeck]
+  simp only [endpointGerm_loop_compTendsto hp rho F hF, dualOrbitGermSet]
+  exact ((MulEquiv.inv' G).symm.surjective.comp
+    (hp.fundamentalGroupToMulOpposite_surjective τ)).range_comp
+      (fun g ↦ componentGermMap (τ : E) F (rho.dual g ell))
 
 /-- In a path-connected total space, the cyclic germ range is spanned by the pullbacks of
 the endpoint germs of all based loops. This is the algebraic span of the chart germs. -/

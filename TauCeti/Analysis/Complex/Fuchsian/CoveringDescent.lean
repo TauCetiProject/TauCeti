@@ -21,7 +21,7 @@ public section
 open Filter MulAction Topology UpperHalfPlane unitInterval
 open scoped Manifold MatrixGroups
 
-namespace TauCeti.UpperHalfPlane
+namespace UpperHalfPlane
 
 open IsLocalHomeomorph IsCoveringMap
 
@@ -97,4 +97,4 @@ theorem eventually_mdifferentiableAt_pathLocalComponent
 
 end Fuchsian
 
-end TauCeti.UpperHalfPlane
+end UpperHalfPlane

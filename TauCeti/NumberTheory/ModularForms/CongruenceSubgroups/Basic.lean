@@ -798,7 +798,8 @@ theorem dvd_apply_one_zero_of_conj_mem_Gamma {γ g : SL(2, ℤ)} (h : γ * g * �
   have hg : g ∈ Gamma N := by simpa [mul_assoc] using (Gamma_normal N).conj_mem _ h γ⁻¹
   exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ N).mp (Gamma_mem.mp hg).2.2.1
 
-/-- No conjugate of the order-two elliptic generator lies in `Γ(N)` away from level one. -/
+/-- No conjugate of `S` lies in `Γ(N)` away from level one. Its image in the effective
+projective action is the order-two elliptic generator. -/
 theorem conj_S_notMem_Gamma (hN : N ≠ 1) (γ : SL(2, ℤ)) :
     γ * ModularGroup.S * γ⁻¹ ∉ Gamma N := by
   intro h

@@ -73,12 +73,12 @@ variable {W : Type*} [AddCommMonoid W] [Module k W]
 /-- A scalar component germ is unchanged when the vector-valued function and its functional are
 transported through the same constant basis equivalence. -/
 @[simp]
-theorem componentGermMap_transport (e : V ≃ₗ[k] W) (z₀ : X)
+theorem _root_.LinearEquiv.componentGermMap_transport (e : V ≃ₗ[k] W) (z₀ : X)
     (F : X → V) (a : Module.Dual k V) :
     componentGermMap z₀ (fun z ↦ e (F z)) (e.symm.dualMap a) =
       componentGermMap z₀ F a := by
   simpa only [componentGermMap, LinearMap.comp_apply, AlgHom.toLinearMap_apply] using
-    congrArg (Filter.Germ.coeAlgHom k (𝓝 z₀)) (componentMap_transport e F a)
+    congrArg (Filter.Germ.coeAlgHom k (𝓝 z₀)) (e.componentMap_transport F a)
 
 end BasisChange
 
@@ -130,6 +130,14 @@ theorem cyclicGermMap_apply (rho : Representation k G V) (ell : Module.Dual k V)
 noncomputable def cyclicGermRange (rho : Representation k G V) (ell : Module.Dual k V)
     (z₀ : X) (F : X → V) : Submodule k (Filter.Germ (𝓝 z₀) k) :=
   LinearMap.range (cyclicGermMap rho ell z₀ F)
+
+/-- The detected germ range is finite when its cyclic dual carrier is finite. -/
+noncomputable instance instModuleFiniteCyclicGermRange
+    (rho : Representation k G V) (ell : Module.Dual k V) (z₀ : X) (F : X → V)
+    [Module.Finite k (rho.dual.cyclicSubrepresentation ell).toSubmodule] :
+    Module.Finite k (cyclicGermRange rho ell z₀ F) := by
+  rw [cyclicGermRange]
+  exact Module.Finite.range _
 
 /-- The algebraic dual orbit of component germs before taking its linear span. Each orbit point
 is one branch indexed by a group element. -/
@@ -244,18 +252,18 @@ variable {W : Type*} [AddCommMonoid W] [Module k W]
 
 /-- The cyclic germ map commutes with the explicit cyclic-dual basis transport equivalence. -/
 @[simp]
-theorem cyclicGermMap_transport_apply (e : V ≃ₗ[k] W)
+theorem _root_.LinearEquiv.cyclicGermMap_transport_apply (e : V ≃ₗ[k] W)
     (rho : Representation k G V) (ell : Module.Dual k V)
     (z₀ : X) (F : X → V) (a : ((rho.dual.cyclicSubrepresentation ell)).toSubmodule) :
     cyclicGermMap ((rho.transport e)) (e.symm.dualMap ell) z₀
       (fun z ↦ e (F z)) (Representation.cyclicSubrepresentationDualTransportEquiv e rho ell a) =
       cyclicGermMap rho ell z₀ F a := by
   rw [cyclicGermMap_apply, Representation.cyclicSubrepresentationDualTransportEquiv_apply,
-    cyclicGermMap_apply, componentGermMap_transport]
+    cyclicGermMap_apply, e.componentGermMap_transport]
 
 /-- Constant basis transport leaves the dual-orbit set of component germs
 unchanged, with the same group element indexing each branch. -/
-theorem dualOrbitGermSet_transport (e : V ≃ₗ[k] W)
+theorem _root_.LinearEquiv.dualOrbitGermSet_transport (e : V ≃ₗ[k] W)
     (rho : Representation k G V) (ell : Module.Dual k V)
     (z₀ : X) (F : X → V) :
     dualOrbitGermSet ((rho.transport e)) (e.symm.dualMap ell) z₀
@@ -263,7 +271,7 @@ theorem dualOrbitGermSet_transport (e : V ≃ₗ[k] W)
   unfold dualOrbitGermSet
   congr 1
   funext g
-  rw [← Representation.dualMap_apply_dual e rho g ell, componentGermMap_transport]
+  rw [← Representation.dualMap_apply_dual e rho g ell, e.componentGermMap_transport]
 
 end BasisChangeCyclicGerms
 
@@ -299,13 +307,13 @@ variable {W : Type*} [AddCommMonoid W] [Module k W]
 
 /-- The algebraic dual-orbit-germ space is independent of a constant basis choice in the ambient
 representation. -/
-theorem cyclicGermRange_transport (e : V ≃ₗ[k] W)
+theorem _root_.LinearEquiv.cyclicGermRange_transport (e : V ≃ₗ[k] W)
     (rho : Representation k G V) (ell : Module.Dual k V)
     (z₀ : X) (F : X → V) :
     cyclicGermRange ((rho.transport e)) (e.symm.dualMap ell) z₀
       (fun z ↦ e (F z)) = cyclicGermRange rho ell z₀ F := by
   rw [cyclicGermRange_eq_span_dualOrbitGermSet,
-    cyclicGermRange_eq_span_dualOrbitGermSet, dualOrbitGermSet_transport]
+    cyclicGermRange_eq_span_dualOrbitGermSet, e.dualOrbitGermSet_transport]
 
 end BasisChangeGermSpace
 
@@ -325,12 +333,17 @@ noncomputable def observableQuotientEquivCyclicGermRangeOfZeroGermCriterion {Y :
       componentGermMap x₀ F (a : Module.Dual k V) = 0 ↔
         (a : Module.Dual k V) ∈ vanishingSubmodule H) :
     ObservableQuotient rho ell H ≃ₗ[k] cyclicGermRange rho ell x₀ F := by
-  unfold cyclicGermRange
-  let e := LinearMap.quotEquivRangeOfEqKer
-    (R := k) (A := ↥(rho.dual.cyclicSubrepresentation ell).toSubmodule)
-    (M := Filter.Germ (𝓝 x₀) k) (cyclicGermMap rho ell x₀ F) (cyclicVanishing rho ell H)
+  let f := cyclicGermMap rho ell x₀ F
+  let p := cyclicVanishing rho ell H
+  -- Fix the cyclic carrier before elaborating the quotient and range equivalences.
+  let eQ := Submodule.quotEquivOfEq (R := k)
+    (M := ↥(rho.dual.cyclicSubrepresentation ell).toSubmodule) p f.ker
     (ker_cyclicGermMap_of_zeroGermCriterion rho ell x₀ F H hzero).symm
-  with_reducible exact e
+  let eR := LinearMap.quotKerEquivRange (R := k)
+    (M := ↥(rho.dual.cyclicSubrepresentation ell).toSubmodule) (M₂ := Filter.Germ (𝓝 x₀) k) f
+  have hRange : f.range = cyclicGermRange rho ell x₀ F := by rw [cyclicGermRange]
+  let eNamed := LinearEquiv.ofEq f.range (cyclicGermRange rho ell x₀ F) hRange
+  exact eQ.trans (eR.trans eNamed)
 
 /-- The abstract quotient equivalence evaluates each class to its cyclic component germ. -/
 @[simp]
@@ -344,12 +357,9 @@ theorem observableQuotientEquivCyclicGermRangeOfZeroGermCriterion_apply_mk {Y : 
     (observableQuotientEquivCyclicGermRangeOfZeroGermCriterion rho ell x₀ F H hzero
       (ObservableQuotient.mk rho ell H a) : Filter.Germ (𝓝 x₀) k) =
       cyclicGermMap rho ell x₀ F a := by
-  unfold observableQuotientEquivCyclicGermRangeOfZeroGermCriterion cyclicGermRange
-  dsimp only [id, ObservableQuotient.mk]
-  exact LinearMap.quotEquivRangeOfEqKer_apply_mk
-    (R := k) (A := ↥(rho.dual.cyclicSubrepresentation ell).toSubmodule)
-    (M := Filter.Germ (𝓝 x₀) k) (cyclicGermMap rho ell x₀ F) (cyclicVanishing rho ell H)
-    (ker_cyclicGermMap_of_zeroGermCriterion rho ell x₀ F H hzero).symm a
+  simp only [observableQuotientEquivCyclicGermRangeOfZeroGermCriterion, ObservableQuotient.mk,
+    LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk]
+  rw [LinearEquiv.coe_ofEq_apply, LinearMap.quotKerEquivRange_apply_mk]
 
 end QuotientGerms
 
@@ -369,8 +379,8 @@ variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
 /-- A scalar component which vanishes as a germ vanishes on the whole connected analytic domain.
 This identifies the germ-map kernel with the annihilator of the restricted function. -/
 theorem component_eventuallyEq_zero_iff_mem_vanishingSubmodule
-    {U : Set E} (hUopen : IsOpen U) (hUconn : IsPreconnected U)
-    {z₀ : E} (hz₀ : z₀ ∈ U) (F : E → V) (a : Module.Dual 𝕜 V)
+    {U : Set E} {z₀ : E} (hU : U ∈ 𝓝 z₀) (hUconn : IsPreconnected U)
+    (F : E → V) (a : Module.Dual 𝕜 V)
     (ha : AnalyticOnNhd 𝕜 (fun z ↦ a (F z)) U) :
     (fun z ↦ a (F z)) =ᶠ[𝓝 z₀] (0 : E → 𝕜) ↔
       a ∈ vanishingSubmodule (fun z : U ↦ F z) := by
@@ -378,36 +388,36 @@ theorem component_eventuallyEq_zero_iff_mem_vanishingSubmodule
   · intro h
     rw [mem_vanishingSubmodule_iff]
     have hglobal : EqOn (fun z ↦ a (F z)) (0 : E → 𝕜) U :=
-      ha.eqOn_zero_of_preconnected_of_eventuallyEq_zero hUconn hz₀ h
+      ha.eqOn_zero_of_preconnected_of_eventuallyEq_zero hUconn (mem_of_mem_nhds hU) h
     intro z
     simpa using hglobal z.property
   · intro h
     rw [mem_vanishingSubmodule_iff] at h
-    filter_upwards [hUopen.mem_nhds hz₀] with z hz
+    filter_upwards [hU] with z hz
     simpa using h ⟨z, hz⟩
 
 /-- Equality of two analytic component germs is exactly global vanishing of their difference. -/
 theorem component_eventuallyEq_iff_sub_mem_vanishingSubmodule
-    {U : Set E} (hUopen : IsOpen U) (hUconn : IsPreconnected U)
-    {z₀ : E} (hz₀ : z₀ ∈ U) (F : E → V) (a b : Module.Dual 𝕜 V)
+    {U : Set E} {z₀ : E} (hU : U ∈ 𝓝 z₀) (hUconn : IsPreconnected U)
+    (F : E → V) (a b : Module.Dual 𝕜 V)
     (hab : AnalyticOnNhd 𝕜 (fun z ↦ (a - b) (F z)) U) :
     (fun z ↦ a (F z)) =ᶠ[𝓝 z₀] (fun z ↦ b (F z)) ↔
       a - b ∈ vanishingSubmodule (fun z : U ↦ F z) := by
   rw [← component_eventuallyEq_zero_iff_mem_vanishingSubmodule
-    hUopen hUconn hz₀ F (a - b) hab]
+    hU hUconn F (a - b) hab]
   have hsub : (fun z ↦ (a - b) (F z)) = (fun z ↦ a (F z)) - (fun z ↦ b (F z)) :=
     funext fun z ↦ LinearMap.sub_apply a b (F z)
   rw [hsub]
   exact Filter.eventuallyEq_iff_sub
 
-/-- On a preconnected open set, an analytic scalar component has zero germ exactly when
+/-- On a preconnected neighborhood, an analytic scalar component has zero germ exactly when
 it vanishes throughout the set. -/
 theorem componentGermMap_eq_zero_iff_mem_vanishingSubmodule_of_analyticOnNhd
-    {U : Set E} (hUopen : IsOpen U) (hUconn : IsPreconnected U) {z₀ : E} (hz₀ : z₀ ∈ U)
+    {U : Set E} {z₀ : E} (hU : U ∈ 𝓝 z₀) (hUconn : IsPreconnected U)
     (F : E → V) (a : Module.Dual 𝕜 V) (hF : AnalyticOnNhd 𝕜 (fun z ↦ a (F z)) U) :
     componentGermMap z₀ F a = 0 ↔ a ∈ vanishingSubmodule (fun z : U ↦ F z) := by
   rw [componentGermMap_eq_zero_iff,
-    component_eventuallyEq_zero_iff_mem_vanishingSubmodule hUopen hUconn hz₀ F a hF]
+    component_eventuallyEq_zero_iff_mem_vanishingSubmodule hU hUconn F a hF]
 
 end ConnectedDomain
 
@@ -415,7 +425,7 @@ variable [Module ℂ V]
 
 /-- A holomorphic scalar component on the upper half-plane has zero germ exactly when it
 vanishes everywhere. -/
-theorem componentGermMap_eq_zero_iff_mem_vanishingSubmodule_of_mdifferentiable
+theorem _root_.UpperHalfPlane.componentGermMap_eq_zero_iff_mem_vanishingSubmodule_of_mdifferentiable
     (τ₀ : ℍ) (F : ℍ → V) (a : Module.Dual ℂ V) (hF : MDiff fun τ ↦ a (F τ)) :
     componentGermMap τ₀ F a = 0 ↔ a ∈ vanishingSubmodule F := by
   rw [componentGermMap_eq_zero_iff, mem_vanishingSubmodule_iff]
@@ -445,7 +455,7 @@ theorem ker_cyclicGermMap_of_mdifferentiable
     LinearMap.ker (cyclicGermMap rho ell τ₀ F) =
       cyclicVanishing rho ell F :=
   ker_cyclicGermMap_of_zeroGermCriterion rho ell τ₀ F F fun a ↦
-    componentGermMap_eq_zero_iff_mem_vanishingSubmodule_of_mdifferentiable τ₀ F _ (hF a)
+    τ₀.componentGermMap_eq_zero_iff_mem_vanishingSubmodule_of_mdifferentiable F _ (hF a)
 
 /-- Under scalar holomorphy, the intrinsic observable quotient on the upper half-plane is
 linearly equivalent to its detected germ space. -/
@@ -457,7 +467,7 @@ noncomputable def observableQuotientEquivCyclicGermRangeOfMDifferentiable
     ObservableQuotient rho ell F ≃ₗ[ℂ]
       cyclicGermRange rho ell τ₀ F :=
   observableQuotientEquivCyclicGermRangeOfZeroGermCriterion rho ell τ₀ F F fun a ↦
-    componentGermMap_eq_zero_iff_mem_vanishingSubmodule_of_mdifferentiable τ₀ F _ (hF a)
+    τ₀.componentGermMap_eq_zero_iff_mem_vanishingSubmodule_of_mdifferentiable F _ (hF a)
 
 /-- On an actual quotient class, the quotient-to-germs equivalence is the concrete scalar germ
 map.  This identifies each algebraic quotient class with a scalar germ. Its continuation
@@ -542,7 +552,7 @@ theorem cyclicGermRange_eq_bot_iff_of_mdifferentiable [SMul G ℍ]
   apply cyclicGermRange_eq_bot_iff_of_selected_component rho ell τ₀ F heq
   intro hzero
   have hcriterion :=
-    componentGermMap_eq_zero_iff_mem_vanishingSubmodule_of_mdifferentiable τ₀ F ell hF
+    τ₀.componentGermMap_eq_zero_iff_mem_vanishingSubmodule_of_mdifferentiable F ell hF
   have hvanish := hcriterion.mp hzero
   funext τ
   rw [componentMap_apply, Pi.zero_apply]
@@ -558,8 +568,8 @@ variable {𝕜 E V G : Type*} [NontriviallyNormedField 𝕜]
 /-- On a connected analytic domain, the kernel of the cyclic germ map is exactly the
 intersection with the global annihilator. -/
 theorem ker_cyclicGermMap_of_analyticOnNhd
-    {U : Set E} (hUopen : IsOpen U) (hUconn : IsPreconnected U)
-    {z₀ : E} (hz₀ : z₀ ∈ U) (rho : Representation 𝕜 G V)
+    {U : Set E} {z₀ : E} (hU : U ∈ 𝓝 z₀) (hUconn : IsPreconnected U)
+    (rho : Representation 𝕜 G V)
     (ell : Module.Dual 𝕜 V) (F : E → V)
     (hanalytic : ∀ a : ((rho.dual.cyclicSubrepresentation ell)).toSubmodule,
       AnalyticOnNhd 𝕜 (fun z ↦ (a : Module.Dual 𝕜 V) (F z)) U) :
@@ -567,13 +577,13 @@ theorem ker_cyclicGermMap_of_analyticOnNhd
       cyclicVanishing rho ell (fun z : U ↦ F z) :=
   ker_cyclicGermMap_of_zeroGermCriterion rho ell z₀ F (fun z : U ↦ F z) fun a ↦
     componentGermMap_eq_zero_iff_mem_vanishingSubmodule_of_analyticOnNhd
-      hUopen hUconn hz₀ F _ (hanalytic a)
+      hU hUconn F _ (hanalytic a)
 
-/-- If the cyclic scalar components are analytic on a preconnected open set `U`, the observable
-quotient of `F` restricted to `U` is linearly equivalent to the cyclic germ range at `z₀ ∈ U`. -/
+/-- If the cyclic scalar components are analytic on a preconnected neighborhood `U`, the
+observable quotient of `F` restricted to `U` is linearly equivalent to the cyclic germ range. -/
 noncomputable def observableQuotientEquivCyclicGermRangeOfAnalyticOnNhd
-    {U : Set E} (hUopen : IsOpen U) (hUconn : IsPreconnected U)
-    {z₀ : E} (hz₀ : z₀ ∈ U) (rho : Representation 𝕜 G V)
+    {U : Set E} {z₀ : E} (hU : U ∈ 𝓝 z₀) (hUconn : IsPreconnected U)
+    (rho : Representation 𝕜 G V)
     (ell : Module.Dual 𝕜 V) (F : E → V)
     (hanalytic : ∀ a : ((rho.dual.cyclicSubrepresentation ell)).toSubmodule,
       AnalyticOnNhd 𝕜 (fun z ↦ (a : Module.Dual 𝕜 V) (F z)) U) :
@@ -581,18 +591,18 @@ noncomputable def observableQuotientEquivCyclicGermRangeOfAnalyticOnNhd
   observableQuotientEquivCyclicGermRangeOfZeroGermCriterion rho ell z₀ F
     (fun z : U ↦ F z) fun a ↦
       componentGermMap_eq_zero_iff_mem_vanishingSubmodule_of_analyticOnNhd
-        hUopen hUconn hz₀ F _ (hanalytic a)
+        hU hUconn F _ (hanalytic a)
 
 /-- The analytic quotient equivalence sends a class to its cyclic component germ. -/
 @[simp]
 theorem observableQuotientEquivCyclicGermRangeOfAnalyticOnNhd_apply_mk
-    {U : Set E} (hUopen : IsOpen U) (hUconn : IsPreconnected U)
-    {z₀ : E} (hz₀ : z₀ ∈ U) (rho : Representation 𝕜 G V)
+    {U : Set E} {z₀ : E} (hU : U ∈ 𝓝 z₀) (hUconn : IsPreconnected U)
+    (rho : Representation 𝕜 G V)
     (ell : Module.Dual 𝕜 V) (F : E → V)
     (hanalytic : ∀ a : (rho.dual.cyclicSubrepresentation ell).toSubmodule,
       AnalyticOnNhd 𝕜 (fun z ↦ (a : Module.Dual 𝕜 V) (F z)) U)
     (a : (rho.dual.cyclicSubrepresentation ell).toSubmodule) :
-    (observableQuotientEquivCyclicGermRangeOfAnalyticOnNhd hUopen hUconn hz₀ rho ell F
+    (observableQuotientEquivCyclicGermRangeOfAnalyticOnNhd hU hUconn rho ell F
       hanalytic (ObservableQuotient.mk rho ell (fun z : U ↦ F z) a) :
       Filter.Germ (𝓝 z₀) 𝕜) = cyclicGermMap rho ell z₀ F a :=
   observableQuotientEquivCyclicGermRangeOfZeroGermCriterion_apply_mk _ _ _ _ _ _ _
@@ -605,8 +615,7 @@ variable {W : Type*} [AddCommGroup W] [Module 𝕜 W]
 synchronized algebraic dual-orbit germs.  The same group element indexes both coordinate germs, so
 this equivalence makes no assertion that the coordinate branch ranks add. -/
 noncomputable def observableQuotientProdEquivSpanSynchronizedDualOrbitGermSet
-    {U : Set E} (hUopen : IsOpen U) (hUconn : IsPreconnected U)
-    {z₀ : E} (hz₀ : z₀ ∈ U)
+    {U : Set E} {z₀ : E} (hU : U ∈ 𝓝 z₀) (hUconn : IsPreconnected U)
     (rho : Representation 𝕜 G V) (sigma : Representation 𝕜 G W)
     (a : Module.Dual 𝕜 V) (b : Module.Dual 𝕜 W)
     (F : E → V) (H : E → W)
@@ -614,7 +623,7 @@ noncomputable def observableQuotientProdEquivSpanSynchronizedDualOrbitGermSet
       AnalyticOnNhd 𝕜 (fun z ↦ (c : Module.Dual 𝕜 (V × W)) (F z, H z)) U) :
     ObservableQuotient (rho.prod sigma) (a.coprod b) (fun z : U ↦ (F z, H z)) ≃ₗ[𝕜]
       Submodule.span 𝕜 (synchronizedDualOrbitGermSet rho sigma a b z₀ F H) :=
-  (observableQuotientEquivCyclicGermRangeOfAnalyticOnNhd hUopen hUconn hz₀
+  (observableQuotientEquivCyclicGermRangeOfAnalyticOnNhd hU hUconn
     (rho.prod sigma) (a.coprod b) (fun z ↦ (F z, H z)) hanalytic).trans
       (LinearEquiv.ofEq _ _
         (cyclicGermRange_prod_eq_span_synchronizedDualOrbitGermSet rho sigma a b z₀ F H))
@@ -622,13 +631,13 @@ noncomputable def observableQuotientProdEquivSpanSynchronizedDualOrbitGermSet
 /-- A class in the product quotient is sent to its germ in the synchronized span. -/
 @[simp]
 theorem observableQuotientProdEquivSpanSynchronizedDualOrbitGermSet_apply_mk
-    {U : Set E} (hUopen : IsOpen U) (hUconn : IsPreconnected U) {z₀ : E} (hz₀ : z₀ ∈ U)
+    {U : Set E} {z₀ : E} (hU : U ∈ 𝓝 z₀) (hUconn : IsPreconnected U)
     (rho : Representation 𝕜 G V) (sigma : Representation 𝕜 G W)
     (a : Module.Dual 𝕜 V) (b : Module.Dual 𝕜 W) (F : E → V) (H : E → W)
     (hanalytic : ∀ c : ((rho.prod sigma).dual.cyclicSubrepresentation (a.coprod b)).toSubmodule,
       AnalyticOnNhd 𝕜 (fun z ↦ (c : Module.Dual 𝕜 (V × W)) (F z, H z)) U)
     (c : ((rho.prod sigma).dual.cyclicSubrepresentation (a.coprod b)).toSubmodule) :
-    (observableQuotientProdEquivSpanSynchronizedDualOrbitGermSet hUopen hUconn hz₀ rho sigma a b F H
+    (observableQuotientProdEquivSpanSynchronizedDualOrbitGermSet hU hUconn rho sigma a b F H
       hanalytic (ObservableQuotient.mk (rho.prod sigma) (a.coprod b) (fun z : U ↦ (F z, H z)) c) :
       Filter.Germ (𝓝 z₀) 𝕜) =
       cyclicGermMap (rho.prod sigma) (a.coprod b) z₀ (fun z ↦ (F z, H z)) c := by

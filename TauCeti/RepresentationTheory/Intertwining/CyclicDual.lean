@@ -28,16 +28,16 @@ section Dual
 
 variable {W : Type*} [AddCommMonoid W] [Module k W]
 
-/-- The contragredient orbit of a sum of coordinate functionals for a product representation is
-the sum of the two contragredient coordinate orbits. -/
+/-- Under the product representation, translating a sum of coordinate functionals by `g` is
+the sum of the two coordinate translates by that same `g`. -/
 theorem dual_prod_apply_coprod (rho : Representation k G V)
     (sigma : Representation k G W) (g : G)
     (a : Module.Dual k V) (b : Module.Dual k W) :
     (rho.prod sigma).dual g ((a.coprod b)) =
       ((rho.dual g a).coprod (sigma.dual g b)) := by
-  apply LinearMap.ext
-  rintro ⟨v, w⟩
-  simp [Representation.dual_apply, Module.Dual.transpose_apply, Representation.prod_apply]
+  rw [Representation.dual_apply, Representation.dual_apply, Representation.dual_apply,
+    Representation.prod_apply]
+  exact LinearMap.coprod_comp_prodMap (rho g⁻¹) a (sigma g⁻¹) b
 
 end Dual
 
