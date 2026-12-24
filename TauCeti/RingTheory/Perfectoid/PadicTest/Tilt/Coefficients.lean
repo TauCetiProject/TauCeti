@@ -16,7 +16,9 @@ Let `S` be the ring of a `p`-adic test over `R`, with tilt `S♭`, an algebra ov
 file provides the coefficients on tests used in almost descent and in the primitive period
 comparison.
 
-* `TauCeti.PadicTest.tiltTensorCoeff M` is the coefficient functor `S ↦ S♭ ⊗ M`, and
+* `TauCeti.PadicTest.tensorCoeffOnTilt M` is the coefficient functor `A ↦ A ⊗ M` on algebras
+  over `PreTilt R p`.
+* `TauCeti.PadicTest.tiltTensorCoeff M` is its restriction `S ↦ S♭ ⊗ M` to tests, and
   `TauCeti.PadicTest.tiltAlmostCoeff N` is `S ↦ S♭ ⊗ (N ⊗ 𝔪)`, for `𝔪` the maximal ideal of
   `PreTilt R p`. Both carry partitions of a test to products
   (`TauCeti.PadicTest.hasPartitions_tiltTensorCoeff`).
@@ -46,10 +48,19 @@ noncomputable abbrev tiltModule [Fact ¬IsUnit (p : R)] :
   tilt ⋙ forget₂ (CommAlgCat.{u} (PreTilt R p)) (AlgCat.{u} (PreTilt R p)) ⋙
     forget₂ (AlgCat.{u} (PreTilt R p)) (ModuleCat.{u} (PreTilt R p))
 
+/-- Tensoring an algebra over the base tilt with a fixed module gives a module-valued coefficient
+functor `A ↦ A ⊗ M`. -/
+noncomputable abbrev tensorCoeffOnTilt [Fact ¬IsUnit (p : R)]
+    (M : ModuleCat.{u} (PreTilt R p)) :
+    CommAlgCat.{u} (PreTilt R p) ⥤ ModuleCat.{u} (PreTilt R p) :=
+  forget₂ (CommAlgCat.{u} (PreTilt R p)) (AlgCat.{u} (PreTilt R p)) ⋙
+    forget₂ (AlgCat.{u} (PreTilt R p)) (ModuleCat.{u} (PreTilt R p)) ⋙
+      MonoidalCategory.tensorRight M
+
 /-- Tensoring the tilt of a test with a fixed module gives a module-valued coefficient functor. -/
 noncomputable abbrev tiltTensorCoeff [Fact ¬IsUnit (p : R)]
     (M : ModuleCat.{u} (PreTilt R p)) : PadicTest p R ⥤ ModuleCat.{u} (PreTilt R p) :=
-  tiltModule ⋙ MonoidalCategory.tensorRight M
+  tilt ⋙ tensorCoeffOnTilt M
 
 /-- Almost coefficients on the tilts of tests are obtained by tensoring with `N ⊗ 𝔪`, where
 `𝔪` is the maximal ideal of the base tilt. -/

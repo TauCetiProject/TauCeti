@@ -29,8 +29,6 @@ their coordinate rings gives perfect `B`-algebras `B₁`, in which `g ∣ f`, an
 `S`-algebra, which is checked on points in fields. The almost descent argument uses these charts
 to make two elements comparable for divisibility.
 
-* `TauCeti.perfectRing_tensor`: the tensor product of two perfect algebras over a perfect base is
-  perfect.
 * `TauCeti.exists_perfect_blowup_charts`: the perfected charts and their exact sequence.
 
 ## Provenance
@@ -155,23 +153,6 @@ private theorem exists_perfection_quotient (B : Type u) [CommRing B] [Algebra S 
     obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective q
     exact ⟨n, r, hq⟩
 
-/-- The tensor product of two perfect algebras is perfect when the base is perfect and `p = 0`. -/
-theorem perfectRing_tensor [PerfectRing S p] (B D : PerfectAlgCat p S) :
-    PerfectRing (B.obj ⊗[S] D.obj) p := by
-  have hp_alg (A : Type u) [CommRing A] [Algebra S A] : (p : A) = 0 :=
-    natCast_eq_zero_of_algebra hp A
-  rcases subsingleton_or_nontrivial (B.obj ⊗[S] D.obj) with h | h
-  · exact ⟨Function.bijective_of_subsingleton _⟩
-  have : Nontrivial B.obj :=
-    (includeLeft : B.obj →ₐ[S] B.obj ⊗[S] D.obj).toRingHom.domain_nontrivial
-  have : Nontrivial D.obj :=
-    (includeRight : D.obj →ₐ[S] B.obj ⊗[S] D.obj).toRingHom.domain_nontrivial
-  have : Nontrivial S := (algebraMap S B.obj).domain_nontrivial
-  have : CharP S p := (CharP.charP_iff_prime_eq_zero Fact.out).2 hp
-  have : CharP B.obj p := (CharP.charP_iff_prime_eq_zero Fact.out).2 (hp_alg B.obj)
-  have : CharP D.obj p := (CharP.charP_iff_prime_eq_zero Fact.out).2 (hp_alg D.obj)
-  exact Algebra.TensorProduct.perfectRing p
-
 /-- Let S be perfect with p = 0 and i a map from a perfect S-algebra B to an S-algebra A. Suppose
 that for every field k and every map a : B → k some injective map η from k to a perfect S-algebra
 makes η ∘ a factor through i. Then i is injective after tensoring with any perfect S-algebra. -/
@@ -183,9 +164,11 @@ private theorem injective_rTensor_of_field_maps_factor [PerfectRing S p]
     (D : PerfectAlgCat p S) : Injective (i.toLinearMap.rTensor D.obj) := by
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
   -- `B ⊗ D` is perfect, so reduced; it suffices that `x` lies in every prime `J`.
-  have := perfectRing_tensor hp B D
-  have : IsReduced (B.obj ⊗[S] D.obj) :=
-    TauCeti.isReduced_of_perfectRing_of_natCast_eq_zero (natCast_eq_zero_of_algebra hp _)
+  obtain ⟨_, hBD⟩ := isPerfectFpAlgebra_iff.1 (isPerfectFpAlgebra.tensorProduct
+    (isPerfectFpAlgebra_iff.2 ⟨‹_›, hp⟩) (isPerfectFpAlgebra_iff.2 ⟨B.property,
+      natCast_eq_zero_of_algebra hp _⟩) (isPerfectFpAlgebra_iff.2 ⟨D.property,
+      natCast_eq_zero_of_algebra hp _⟩))
+  have : IsReduced (B.obj ⊗[S] D.obj) := TauCeti.isReduced_of_perfectRing_of_natCast_eq_zero hBD
   refine IsNilpotent.eq_zero (nilpotent_iff_mem_prime.2 fun J _ ↦ ?_)
   let φ := IsScalarTower.toAlgHom S (B.obj ⊗[S] D.obj) J.ResidueField
   obtain ⟨K, η, ψ, h_inj, hψ⟩ := h_factor _ (φ.comp includeLeft)

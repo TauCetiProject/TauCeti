@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Perfect.BlowupCharts
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Tensor.Push.Maximal
 import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.Perfect.ValuationRing
+import Mathlib.Algebra.Category.Grp.Zero
 
 /-!
 # Detecting almost cohomology classes on perfect valuation rings
@@ -139,9 +140,12 @@ private theorem injective_tensorPush_blowup_charts (hp : (p : S) = 0)
   let _ : Module V (B₁.obj × B₂.obj) := Module.compHom (B₁.obj × B₂.obj) (algebraMap V S)
   let _ : IsScalarTower V S B.obj := IsScalarTower.of_compHom V S B.obj
   let _ : IsScalarTower V S (B₁.obj × B₂.obj) := IsScalarTower.of_compHom V S _
-  have := perfectRing_tensor hp B₀ D
-  have hpT : (p : B₀.obj ⊗[S] D.obj) = 0 := by
-    rw [← map_natCast (algebraMap S (B₀.obj ⊗[S] D.obj)), hp, map_zero]
+  obtain ⟨_, hpT⟩ := isPerfectFpAlgebra_iff.1 (isPerfectFpAlgebra.tensorProduct
+    (isPerfectFpAlgebra_iff.2 ⟨‹_›, hp⟩)
+    (isPerfectFpAlgebra_iff.2 ⟨B₀.property, by rw [← map_natCast (algebraMap S B₀.obj), hp,
+      map_zero]⟩)
+    (isPerfectFpAlgebra_iff.2 ⟨D.property, by rw [← map_natCast (algebraMap S D.obj), hp,
+      map_zero]⟩))
   have := TauCeti.isReduced_of_perfectRing_of_natCast_eq_zero hpT
   exact rTensor_injective_of_exact_of_almost (N := N) hfg hrad he hg (hf D)
 
@@ -190,18 +194,6 @@ theorem exists_tensorPush_ne_zero_and_dvd_total (hp : (p : S) = 0)
   rw [_root_.map_zero, ← tensorPush_comp, hsplit]
   simp [hz₁, hz₂, -AlgHom.comp_toLinearMap]
 
-omit [Fact p.Prime] [PerfectRing S p] [HasExt.{t} (PerfectAlgCat p S ⥤ AddCommGrpCat.{u})] in
-/-- A class tensored with a zero ring vanishes. -/
-private theorem isZero_tensorCoeff_of_subsingleton (E : PerfectAlgCat p S) [Subsingleton E.obj] :
-    IsZero (tensorCoeff Φ E.obj) := by
-  apply IsZero.of_epi_eq_zero (𝟙 _)
-  apply NatTrans.ext
-  funext D
-  apply ConcreteCategory.hom_ext
-  intro x
-  change (_ : E.obj ⊗[S] ((perfectAlmostCoeff (p := p) (S := S) N).obj D)) = _
-  exact Subsingleton.elim _ _
-
 /-- A nonzero almost-cohomology class survives in a perfect valuation algebra. -/
 theorem exists_tensorPush_ne_zero_valuation (hp : (p : S) = 0)
     (hfg : ¬ (J).FG) (hrad : ∀ t₀ : V, t₀ ≠ 0 → J ≤ (Ideal.span {t₀}).radical)
@@ -214,7 +206,9 @@ theorem exists_tensorPush_ne_zero_valuation (hp : (p : S) = 0)
   obtain ⟨E, k, hk, hktotal⟩ := exists_tensorPush_ne_zero_and_dvd_total N K hp hfg hrad hK hbelow hψ
   have : Nontrivial E.obj := by
     rcases subsingleton_or_nontrivial E.obj with _ | hE
-    · have := subsingleton_ext_of_isZero_right K (isZero_tensorCoeff_of_subsingleton N E) n
+    · have := subsingleton_ext_of_isZero_right K (Functor.isZero (tensorCoeff Φ E.obj) fun D ↦
+        @AddCommGrpCat.isZero_of_subsingleton _ (inferInstanceAs
+          (Subsingleton (E.obj ⊗[S] ((perfectAlmostCoeff (p := p) (S := S) N).obj D))))) n
       exact (hk (Subsingleton.elim _ _)).elim
     · exact hE
   have : Nontrivial B.obj := k.toRingHom.domain_nontrivial

@@ -91,78 +91,31 @@ private theorem bijectiveUpTo_identityComparison_of_iso {M N : C ⥤ AddCommGrpC
   bijectiveUpTo_extComparison_of_iso φ _ e (Functor.isoWhiskerLeft φ e)
     (by simp only [Functor.isoWhiskerLeft_hom, Category.comp_id, Category.id_comp]) h
 
-omit [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})] in
-/-- A pair in the graph of `Subfunctor.toRange (coyoneda.map y.op)` restricted along `φ` lies in the
-graph of `Subfunctor.toRange (coyoneda.map y.op)`. -/
-private theorem mem_graph_toRange_coyoneda {A D : C} (y : A ⟶ D) (d : C')
-    (b : (φ ⋙ (Subfunctor.range (coyoneda.map y.op)).toFunctor).obj d)
-    (l : (φ ⋙ coyoneda.obj (Opposite.op D)).obj d)
-    (h : (b, l) ∈
-      (Subfunctor.graph (φ.whiskerLeft (Subfunctor.toRange (coyoneda.map y.op)))).obj d) :
-    ((NatTrans.id (φ ⋙ (Subfunctor.range (coyoneda.map y.op)).toFunctor)).app d b,
-        (NatTrans.id (φ ⋙ coyoneda.obj (Opposite.op D))).app d l) ∈
-      (Subfunctor.graph (Subfunctor.toRange (coyoneda.map y.op))).obj (φ.obj d) :=
-  (Subfunctor.mem_graph_obj (Subfunctor.toRange (coyoneda.map y.op)) _).2
-    ((Subfunctor.mem_graph_obj (φ.whiskerLeft (Subfunctor.toRange (coyoneda.map y.op))) _).1 h)
-
-omit [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})] in
-/-- The witnessed tuples of the graph of `Subfunctor.toRange (coyoneda.map y.op)`, restricted along
-`φ`, are the witnessed tuples of the restricted graph. -/
-private noncomputable def witnessedGraphIso {A D : C} (y : A ⟶ D) (m : ℕ) :
-    Witnessed.functor
-        (Subfunctor.graph (φ.whiskerLeft (Subfunctor.toRange (coyoneda.map y.op)))) m ≅
-      φ ⋙ Witnessed.functor (Subfunctor.graph (Subfunctor.toRange (coyoneda.map y.op))) m :=
-  NatIso.ofComponents (fun d ↦
-    ({ toFun := fun z ↦ ⟨z.val, fun j ↦
-          (Subfunctor.mem_graph_obj (Subfunctor.toRange (coyoneda.map y.op)) _).2
-          ((Subfunctor.mem_graph_obj (φ.whiskerLeft (Subfunctor.toRange (coyoneda.map y.op))) _).1
-            (z.property j))⟩
-       invFun := fun z ↦ ⟨z.val, fun j ↦
-          (Subfunctor.mem_graph_obj (φ.whiskerLeft (Subfunctor.toRange (coyoneda.map y.op))) _).2
-            ((Subfunctor.mem_graph_obj (Subfunctor.toRange (coyoneda.map y.op)) _).1
-              (z.property j))⟩
-       left_inv := fun _ ↦ Subtype.ext rfl
-       right_inv := fun _ ↦ Subtype.ext rfl } :
-        (Witnessed.functor
-            (Subfunctor.graph (φ.whiskerLeft (Subfunctor.toRange (coyoneda.map y.op)))) m).obj d ≃
-          (Witnessed.functor (Subfunctor.graph (Subfunctor.toRange (coyoneda.map y.op))) m).obj
-            (φ.obj d)).toIso)
-    fun _ ↦ ConcreteCategory.hom_ext _ _ fun _ ↦ Subtype.ext rfl
-
-omit [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})] in
-/-- The witnessed comparison of the two graphs is `witnessedGraphIso`. -/
-private theorem witnessedComparison_graph_eq {A D : C} (y : A ⟶ D) (m : ℕ) :
-    witnessedComparison φ _ _ (𝟙 _) (𝟙 _) (mem_graph_toRange_coyoneda φ y) m =
-      (witnessedGraphIso φ y m).hom := by
-  apply NatTrans.ext
-  funext d
-  apply ConcreteCategory.hom_ext
-  intro z
-  refine Subtype.ext (Prod.ext ?_ (funext fun j ↦ ?_))
-  · exact witnessedComparison_app_val_fst φ _ _ (𝟙 _) (𝟙 _) _ m d z
-  · exact witnessedComparison_app_val_snd φ _ _ (𝟙 _) (𝟙 _) _ m d z j
-
 /-- Bijectivity for the witnessed tuples of the graph moves to the witnessed comparison map. -/
 private theorem bijectiveUpTo_freeComparisonMap_witnessed {A D : C} (y : A ⟶ D) (m k : ℕ)
     (h : TauCeti.BijectiveUpTo (fun n ↦ extComparison.{t, t'} φ (𝟙 (φ ⋙ F))
       (𝟙 (φ ⋙ (Witnessed.functor (Subfunctor.graph (Subfunctor.toRange (coyoneda.map y.op))) m ⋙
         AddCommGrpCat.free))) n : ∀ n, _ → _) k) :
     TauCeti.BijectiveUpTo (fun n ↦ extComparison.{t, t'} φ (𝟙 (φ ⋙ F))
-      (freeComparisonMap φ (witnessedComparison φ _ _ (𝟙 _) (𝟙 _)
-        (mem_graph_toRange_coyoneda φ y) m)) n : ∀ n, _ → _) k := by
-  let a := Functor.isoWhiskerRight (witnessedGraphIso φ y m) AddCommGrpCat.free ≪≫
-    Functor.associator _ _ _
+      (freeComparisonMap φ (witnessedComparison φ _ _ (𝟙 _) (𝟙 _) (Subfunctor.mem_graph_of_comm φ
+        (IsPullback.id_horiz (φ.whiskerLeft (Subfunctor.toRange (coyoneda.map y.op)))).w) m)) n :
+          ∀ n, _ → _) k := by
+  let q := Subfunctor.toRange (coyoneda.map y.op)
+  -- Along identity maps the witnessed comparison is the pullback of an isomorphism.
+  have := (isPullback_witnessedComparison_graph φ (IsPullback.id_horiz (φ.whiskerLeft q)) m
+    ).isIso_fst_of_isIso
+  let a := Functor.isoWhiskerRight (asIso (witnessedComparison φ _ _ (𝟙 _) (𝟙 _)
+    (Subfunctor.mem_graph_of_comm φ (IsPullback.id_horiz (φ.whiskerLeft q)).w) m))
+    AddCommGrpCat.free ≪≫ Functor.associator _ _ _
   -- `freeComparisonMap` of a map is its whiskering by `free` followed by the associator.
-  rw [witnessedComparison_graph_eq,
-    show freeComparisonMap φ (witnessedGraphIso φ y m).hom = a.hom from rfl]
-  exact bijectiveUpTo_extComparison_of_iso φ _ (Iso.refl _) a.symm (by simp) h
+  change TauCeti.BijectiveUpTo (fun n ↦ (extComparison.{t, t'} φ (𝟙 (φ ⋙ F)) a.hom n : _ → _)) k
+  exact bijectiveUpTo_extComparison_of_iso φ _ (Iso.refl _) a.symm (by simp [q]) h
 
 /-- Čech descent along a map of represented point functors, whose range is cohomologically
 dense and contains every point on the tests. -/
 theorem bijectiveUpTo_pointComparison_of_widePushoutCover {A D : C} (y : A ⟶ D)
     [∀ m : ℕ, HasWidePushout A (fun _ : Fin (m + 1) ↦ D) (fun _ ↦ y)]
-    (hU : IsExtEquivFor.{t} F (Functor.whiskerRight
-      (Subfunctor.range (coyoneda.map y.op)).ι AddCommGrpCat.free))
+    (hU : IsCoverFor.{t} F (coyoneda.map y.op))
     (hφ : ∀ d : C', Function.Surjective (fun g : D ⟶ φ.obj d ↦ y ≫ g))
     {r : ℕ} (hD : TauCeti.BijectiveUpTo (fun n ↦ comparison[D, n] : ∀ n, _ → _) (r + 1))
     (hW : ∀ m : ℕ, TauCeti.BijectiveUpTo (fun n ↦
@@ -184,8 +137,10 @@ theorem bijectiveUpTo_pointComparison_of_widePushoutCover {A D : C} (y : A ⟶ D
     (bijectiveUpTo_identityComparison_of_iso φ F (Functor.isoWhiskerRight
       (corepresentableByEquiv (witnessedFactorThroughCorepresentableBy y m)) _) (hW m))
   have hcomp := bijectiveUpTo_extComparison_free_of_witnessed φ (𝟙 (φ ⋙ F))
-    _ _ hR hR' (𝟙 _) (𝟙 _) (mem_graph_toRange_coyoneda φ y) h0 hm
+    _ _ hR hR' (𝟙 _) (𝟙 _)
+    (Subfunctor.mem_graph_of_comm φ (IsPullback.id_horiz (φ.whiskerLeft q)).w) h0 hm
   rw [freeComparisonMap_id] at hcomp
-  exact bijectiveUpTo_extComparison_of_dense_range φ F U hU (fun d x ↦ hφ d x) hcomp
+  exact bijectiveUpTo_extComparison_of_dense_range φ F U ((isCoverFor_iff _).1 hU)
+    (fun d x ↦ hφ d x) hcomp
 
 end CategoryTheory.Functor

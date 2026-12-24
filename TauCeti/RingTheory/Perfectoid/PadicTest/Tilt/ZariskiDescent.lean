@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Support
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.PartitionDescent
+import TauCeti.Algebra.CharP.LinearMaps
 import TauCeti.RingTheory.Valuation.AdicSeparated
 import TauCeti.RingTheory.Flat.TorsionFree
 
@@ -60,7 +61,7 @@ theorem hasZariskiDescent_tiltTensorCoeff
     [∀ X : PadicTest p R ⥤ Type (u + 1), HasExt.{t} (X.Elements ⥤ AddCommGrpCat.{u + 1})]
     (M : ModuleCat.{u} (PreTilt R p)) :
     HasZariskiDescent.{t} (genericRingFunctor (p := p) (R := R))
-      ((tilt ⋙ tensorCoeffOnTilt M) ⋙ AddCommGrpCat.uliftFunctor.{u + 1, u}) := by
+      ((tiltTensorCoeff M ⋙ forget₂ _ AddCommGrpCat) ⋙ AddCommGrpCat.uliftFunctor.{u + 1, u}) := by
   refine HasPartitions.hasZariskiDescent.{t, t, u, u, u, u + 1}
     (hasPartitions_tiltTensorCoeff M).ulift ringToGeneric
     (fun c x y h ↦ c.algebraMap_genericRing_injective
@@ -91,7 +92,8 @@ theorem exists_notMem_of_tiltQuotientMap_eq_zero (c : PadicTest p R)
     (x : c.TiltRing ⊗[PreTilt R p] M)
     (hx : ((Ideal.Quotient.mkₐ (PreTilt R p) (c.tiltNearZeros I)).toLinearMap.rTensor M) x = 0) :
     ∃ r : c.GenericRing, r ∉ m ∧ ∀ (d : PadicTest p R) (f : c ⟶ d),
-      IsUnit (c.genericRingMap f r) → (tilt ⋙ tensorCoeffOnTilt M).map f x = 0 := by
+      IsUnit (c.genericRingMap f r) →
+        (tiltTensorCoeff M ⋙ forget₂ _ AddCommGrpCat).map f x = 0 := by
   obtain ⟨a, ha, h⟩ := Ideal.mem_nearZeros.1 (c.ker_rTensor_mkₐ_tiltNearZeros_le I M hx)
   refine ⟨1 - a, fun h₁ ↦ hm.ne_top ?_, fun d f hf ↦ ?_⟩
   · apply Ideal.eq_top_of_isUnit_mem m _ isUnit_one
@@ -119,9 +121,9 @@ theorem flat_tiltRing_of_isHausdorff [IsAdicComplete (Ideal.span {(p : R)}) R]
 
 /-- The prime kills tilted tensor coefficients. -/
 theorem nsmul_tiltTensorCoeff_eq_zero (M : ModuleCat.{u} B) (c : PadicTest p R)
-    (x : (tilt ⋙ tensorCoeffOnTilt M).obj c) : p • x = 0 := by
+    (x : (tiltTensorCoeff M ⋙ forget₂ _ AddCommGrpCat).obj c) : p • x = 0 := by
   let y : c.TiltRing ⊗[B] M := x
   change p • y = 0
-  rw [← Nat.cast_smul_eq_nsmul B, CharP.cast_eq_zero B p, zero_smul]
+  exact Module.nsmul_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero B p) y
 
 end TauCeti.PadicTest

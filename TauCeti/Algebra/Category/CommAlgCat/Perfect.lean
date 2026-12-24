@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.CommAlgCat.ConnectedColimits
+public import TauCeti.Algebra.Category.Ring.Perfect
 public import TauCeti.RingTheory.Perfect.Basic
-import TauCeti.Algebra.CharP.Frobenius.PowRingHom
 import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
 import Mathlib.CategoryTheory.Limits.Connected
 import Mathlib.CategoryTheory.Limits.Shapes.WidePullbacks
@@ -17,9 +17,9 @@ import Mathlib.CategoryTheory.Limits.FullSubcategory
 # Perfect algebras and connected colimits
 
 For a prime `p` and a commutative ring `S` in which `p = 0`, `TauCeti.PerfectAlgCat p S` is the
-full subcategory of commutative `S`-algebras on which `x ↦ x ^ p` is bijective. Frobenius is a
-natural endomorphism of the forgetful functor to rings, and a colimit of a connected diagram of
-isomorphisms is an isomorphism, so connected colimits of perfect algebras are perfect. This is
+full subcategory of commutative `S`-algebras on which `x ↦ x ^ p` is bijective. The forgetful
+functor to rings preserves connected colimits, and perfect rings with `p = 0` are closed under them
+(`TauCeti.isPerfectFpAlgebra`), so connected colimits of perfect algebras are perfect. This is
 the category on which almost descent is stated: its wide pushouts are the Čech objects of a
 map of perfect algebras.
 
@@ -51,7 +51,8 @@ abbrev PerfectAlgCat (p : ℕ) (S : Type u) [CommRing S] :=
 instance {p : ℕ} {S : Type u} [CommRing S] (A : PerfectAlgCat p S) :
     PerfectRing A.obj p := A.property
 
-/-- A connected colimit of perfect algebras is perfect. -/
+/-- A connected colimit of perfect algebras is perfect: the forgetful functor to rings preserves it,
+and perfect rings with `p = 0` are closed under connected colimits. -/
 theorem PerfectAlgCat.isClosedUnderColimitsOfShape {p : ℕ} [Fact p.Prime] {S : Type u}
     [CommRing S] (hp : (p : S) = 0) (J : Type v) [Category.{w} J] [IsConnected J] :
     IsClosedUnderColimitsOfShape (fun A : CommAlgCat.{u} S ↦ PerfectRing A p) J := by
@@ -59,34 +60,9 @@ theorem PerfectAlgCat.isClosedUnderColimitsOfShape {p : ℕ} [Fact p.Prime] {S :
   have hp_alg (B : CommAlgCat.{u} S) : (p : B) = 0 := by
     rw [← map_natCast (algebraMap S B), hp, map_zero]
   let F := forget₂ (CommAlgCat.{u} S) CommRingCat.{u}
-  let τ : F ⟶ F := {
-    app B := CommRingCat.ofHom (powRingHom B p (hp_alg B))
-    naturality B D f := by
-      apply CommRingCat.hom_ext
-      ext x
-      change powRingHom D p (hp_alg D) (f.hom x) = f.hom (powRingHom B p (hp_alg B) x)
-      simp only [powRingHom_apply, map_pow] }
-  have hF (B : CommAlgCat.{u} S) : ∀ x : B, τ.app B x = x ^ p :=
-    fun x ↦ powRingHom_apply (hp_alg B) x
-  let E (j : J) : F.obj (c.diag.obj j) ≅ F.obj (c.diag.obj j) :=
-    (RingEquiv.ofBijective (τ.app (c.diag.obj j)).hom (by
-      let _ : PerfectRing (c.diag.obj j) p := c.prop_diag_obj j
-      change Function.Bijective (fun x : c.diag.obj j ↦ τ.app (c.diag.obj j) x)
-      simpa only [hF] using
-        (PerfectRing.bijective_frobenius (p := p) (R := c.diag.obj j)))).toCommRingCatIso
-  have hE (j : J) : (E j).hom = τ.app (c.diag.obj j) := by
-    apply CommRingCat.hom_ext
-    ext x
-    rfl
-  let e : c.diag ⋙ F ≅ c.diag ⋙ F := NatIso.ofComponents E fun {X Y} f ↦ by
-    rw [hE, hE]
-    exact τ.naturality (c.diag.map f)
-  have he : e.hom = c.diag.whiskerLeft τ := NatTrans.ext (funext hE)
-  have : IsIso (c.diag.whiskerLeft τ) := he ▸ e.isIso_hom
-  have : IsIso (τ.app A) := isIso_app_coconePt_of_preservesColimit _ τ _ c.isColimit
-  have hA : Function.Bijective (fun x : A ↦ τ.app A x) :=
-    (asIso (τ.app A)).commRingCatIsoToRingEquiv.bijective
-  exact ⟨by simpa only [hF] using hA⟩
+  exact (isPerfectFpAlgebra_iff.1 ((isPerfectFpAlgebra p).prop_of_isColimit
+    (isColimitOfPreserves F c.isColimit)
+    fun j ↦ isPerfectFpAlgebra_iff.2 ⟨c.prop_diag_obj j, hp_alg _⟩)).1
 
 /-- The full subcategory of perfect algebras has every connected colimit that exists in the
 ambient category. -/

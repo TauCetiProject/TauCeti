@@ -42,7 +42,12 @@ variable {p : ℕ} [Fact p.Prime] {S : Type u} [CommRing S] [PerfectRing S p]
 /-- Tensoring with a fixed perfect algebra is an endofunctor on perfect algebras. -/
 @[expose] noncomputable def tensorLeft (hp : (p : S) = 0) (E : PerfectAlgCat p S) :
     PerfectAlgCat p S ⥤ PerfectAlgCat p S where
-  obj D := ⟨CommAlgCat.of S (E.obj ⊗[S] D.obj), perfectRing_tensor hp E D⟩
+  obj D := ⟨CommAlgCat.of S (E.obj ⊗[S] D.obj), (isPerfectFpAlgebra_iff.1
+    (isPerfectFpAlgebra.tensorProduct (isPerfectFpAlgebra_iff.2 ⟨‹_›, hp⟩)
+      (isPerfectFpAlgebra_iff.2 ⟨E.property, by rw [← map_natCast (algebraMap S E.obj), hp,
+        map_zero]⟩)
+      (isPerfectFpAlgebra_iff.2 ⟨D.property, by rw [← map_natCast (algebraMap S D.obj), hp,
+        map_zero]⟩))).1⟩
   map f := ⟨CommAlgCat.ofHom (Algebra.TensorProduct.map (AlgHom.id S E.obj) f.hom.hom)⟩
   map_id _ := ObjectProperty.hom_ext _ <| CommAlgCat.hom_ext <|
     Algebra.TensorProduct.ext' fun _ _ ↦ rfl

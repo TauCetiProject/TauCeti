@@ -20,7 +20,6 @@ of this quotient is bijective for tensor coefficients `S ↦ S♭ ⊗ M`, restri
 maps killing `I` is surjective in every degree, and a section vanishing on the sieve is killed by
 the quotient map. This is the support part of the tilted theory.
 
-* `TauCeti.PadicTest.tensorCoeffOnTilt`: tensor coefficients on algebras over the tilt of the base.
 * `TauCeti.PadicTest.tiltTensorCoeff_support`: surjectivity of restriction and the support
   statement.
 
@@ -46,13 +45,6 @@ variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
 
 local notation "B" => PreTilt R p
 
-/-- Tensor coefficients on algebras over the tilt of the base. -/
-noncomputable abbrev tensorCoeffOnTilt (M : ModuleCat.{u} B) :
-    CommAlgCat.{u} B ⥤ AddCommGrpCat.{u} :=
-  forget₂ (CommAlgCat.{u} B) (AlgCat.{u} B) ⋙
-    forget₂ (AlgCat.{u} B) (ModuleCat.{u} B) ⋙ MonoidalCategory.tensorRight M ⋙
-      forget₂ (ModuleCat.{u} B) AddCommGrpCat.{u}
-
 variable (c : PadicTest p R) (I : Ideal c.GenericRing)
 
 local notation "J" => c.tiltNearZeros I
@@ -65,15 +57,16 @@ variable [HasExt.{t} (CommAlgCat.{u} (PreTilt R p) ⥤ AddCommGrpCat.{u})]
 `I` is surjective in every degree. A section vanishing along those maps is killed by the quotient
 map with tensor coefficients. -/
 theorem tiltTensorCoeff_support (M : ModuleCat.{u} B)
-    (h : IsExtComparisonBijective.{t, t'} tilt (𝟙 (tilt ⋙ tensorCoeffOnTilt M))
+    (h : IsExtComparisonBijective.{t, t'} tilt
+      (𝟙 (tilt ⋙ tensorCoeffOnTilt M ⋙ forget₂ _ AddCommGrpCat))
       (𝟙 (tilt ⋙ (coyoneda.obj (Opposite.op (CommAlgCat.of B (c.TiltRing ⧸ J))) ⋙
         AddCommGrpCat.free)))) :
     (∀ n : ℕ, Function.Surjective ((Ext.mk₀ (Functor.whiskerRight (S).ι AddCommGrpCat.free)).precomp
-      (tilt ⋙ tensorCoeffOnTilt M) (zero_add n))) ∧
-    ∀ x : (tilt ⋙ tensorCoeffOnTilt M).obj c,
+      (tiltTensorCoeff M ⋙ forget₂ _ AddCommGrpCat) (zero_add n))) ∧
+    ∀ x : (tiltTensorCoeff M ⋙ forget₂ _ AddCommGrpCat).obj c,
       (∀ (d : PadicTest p R) (f : c ⟶ d), f ∈ (S).obj d →
-        (tilt ⋙ tensorCoeffOnTilt M).map f x = 0) →
-          (tensorCoeffOnTilt M).map (c.tiltQuotientMap I) x = 0 := by
+        (tiltTensorCoeff M ⋙ forget₂ _ AddCommGrpCat).map f x = 0) →
+          (tensorCoeffOnTilt M ⋙ forget₂ _ AddCommGrpCat).map (c.tiltQuotientMap I) x = 0 := by
   let e := CorepresentableBy.coyoneda (Opposite.op c)
   let e' := CorepresentableBy.coyoneda (Opposite.op (CommAlgCat.of B (c.TiltRing ⧸ J)))
   refine ⟨?_, ?_⟩

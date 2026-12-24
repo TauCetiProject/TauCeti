@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.PadicTest.AlmostDescent.Represented
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Support
 import TauCeti.Algebra.Homology.Ext.EquivFor
+import Mathlib.Algebra.Category.Grp.Zero
 
 /-!
 # Acyclic covering points for tilt descent
@@ -78,10 +79,10 @@ theorem isTiltAcyclic_of_isEmpty (F : CommAlgCat.{u} (PreTilt R p) ⥤ AddCommGr
     (A : CommAlgCat.{u} (PreTilt R p)) (h : ∀ c : PadicTest p R, IsEmpty (A ⟶ tilt.obj c))
     (hF : Subsingleton (F.obj A)) : IsTiltAcyclic.{u, t, t'} F A := by
   let Y := coyoneda.obj (Opposite.op A)
-  have hzero : IsZero ((tilt ⋙ Y) ⋙ AddCommGrpCat.free) := by
-    apply IsZero.of_epi_eq_zero (𝟙 _)
-    ext c : 2
-    exact AddCommGrpCat.free_hom_ext fun x ↦ ((h c).false x).elim
+  have hzero : IsZero ((tilt ⋙ Y) ⋙ AddCommGrpCat.free) := Functor.isZero _ fun c ↦
+    have := h c
+    @AddCommGrpCat.isZero_of_subsingleton _
+      (inferInstanceAs (Subsingleton (FreeAddCommGroup (A ⟶ tilt.obj c))))
   have hhom : Subsingleton (((tilt ⋙ Y) ⋙ AddCommGrpCat.free) ⟶ tilt ⋙ F) :=
     ⟨fun f g ↦ hzero.eq_of_src f g⟩
   rw [IsTiltAcyclic, ← freeComparisonMap_id]
@@ -97,7 +98,7 @@ theorem exists_isTiltAcyclic_cover (M : ModuleCat.{u} (PreTilt R p))
     (A : CommAlgCat.{u} (PreTilt R p)) [PerfectRing A p] :
     ∃ (D : CommAlgCat.{u} (PreTilt R p)) (_ : PerfectRing D p) (y : A ⟶ D),
       (∀ c : PadicTest p R, Function.Surjective (fun g : D ⟶ tilt.obj c ↦ y ≫ g)) ∧
-        IsTiltAcyclic.{u, t, t'} (tensorCoeffOnTilt M) D := by
+        IsTiltAcyclic.{u, t, t'} (tensorCoeffOnTilt M ⋙ forget₂ _ AddCommGrpCat) D := by
   by_cases h : ∃ c : PadicTest p R, Nonempty (A ⟶ tilt.obj c)
   · have h' : ∃ c : PadicTest p R, Nonempty (A →ₐ[PreTilt R p] c.TiltRing) := by
       obtain ⟨c, ⟨f⟩⟩ := h

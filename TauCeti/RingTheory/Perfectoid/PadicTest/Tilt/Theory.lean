@@ -55,7 +55,7 @@ section Theory
 
 variable [HasExt.{t'} (PadicTest p R ⥤ AddCommGrpCat.{u + 1})]
 
-local notation "F[" M "]" => tilt (p := p) (R := R) ⋙ tensorCoeffOnTilt M
+local notation "F[" M "]" => tiltTensorCoeff (p := p) (R := R) M ⋙ forget₂ _ AddCommGrpCat
 
 /-- The tilted coefficient theory along the generic fibre. The Zariski descent clause
 uses lifted coefficient groups so that it applies to set-valued functors in the universe of
@@ -88,7 +88,8 @@ theorem isTiltTheory_of_isTiltAcyclic
     [∀ X : PadicTest p R ⥤ Type (u + 1), HasExt.{t'} (X.Elements ⥤ AddCommGrpCat.{u + 1})]
     (M : ModuleCat.{u} B)
     (hacyclic : ∀ (A : CommAlgCat.{u} B), PerfectRing A p →
-      IsTiltAcyclic.{u, t, t'} (tensorCoeffOnTilt M) A) : IsTiltTheory.{u, t'} M where
+      IsTiltAcyclic.{u, t, t'} (tensorCoeffOnTilt M ⋙ forget₂ _ AddCommGrpCat) A) :
+    IsTiltTheory.{u, t'} M where
   prime_smul_eq_zero := nsmul_tiltTensorCoeff_eq_zero M
   zariskiDescent := hasZariskiDescent_tiltTensorCoeff M
   restrict_surjective c I :=

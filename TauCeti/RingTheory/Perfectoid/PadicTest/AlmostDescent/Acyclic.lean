@@ -100,7 +100,8 @@ local notation "𝔪" => maximalIdeal B
 local notation "F[" N "]" => moduleCoeff (perfectAlmostCoeff (p := p) (S := B) N)
 
 private noncomputable def almostCoeffIso (N : ModuleCat.{u} B) :
-    F[N] ≅ perfectInclusion p B ⋙ tensorCoeffOnTilt (ModuleCat.of B (N ⊗[B] 𝔪)) :=
+    F[N] ≅ perfectInclusion p B ⋙ tensorCoeffOnTilt (ModuleCat.of B (N ⊗[B] 𝔪)) ⋙
+      forget₂ _ AddCommGrpCat :=
   NatIso.ofComponents (fun A ↦ Iso.refl (AddCommGrpCat.of (A.obj ⊗[B] (N ⊗[B] 𝔪))))
     fun _ ↦ rfl
 
@@ -111,8 +112,9 @@ theorem isTiltAcyclic_almostCoeff (N : ModuleCat.{u} B)
     (hN : ∀ x : N, t₀ • x = 0) (hfg : ¬ (𝔪).FG)
     (hrad : ∀ t : B, t ≠ 0 → 𝔪 ≤ (Ideal.span {t}).radical)
     (A : CommAlgCat.{u} B) [PerfectRing A p] :
-    IsTiltAcyclic.{u, t, t'} (tensorCoeffOnTilt (ModuleCat.of B (N ⊗[B] 𝔪))) A := by
-  let F₀ := tensorCoeffOnTilt (ModuleCat.of B (N ⊗[B] 𝔪))
+    IsTiltAcyclic.{u, t, t'}
+      (tensorCoeffOnTilt (ModuleCat.of B (N ⊗[B] 𝔪)) ⋙ forget₂ _ AddCommGrpCat) A := by
+  let F₀ := tensorCoeffOnTilt (ModuleCat.of B (N ⊗[B] 𝔪)) ⋙ forget₂ _ AddCommGrpCat
   let φ := perfectTilt (p := p) (R := R)
   let AA : P := ⟨A, inferInstance⟩
   apply (isTiltAcyclic_iff_perfect F₀ AA).2
@@ -135,7 +137,7 @@ theorem isTiltAcyclic_almostCoeff (N : ModuleCat.{u} B)
         intro g
         obtain ⟨f, hf⟩ := hy c g.hom
         exact ⟨⟨f⟩, ObjectProperty.hom_ext _ hf⟩
-      have hU := isExtEquivFor_range_of_surjective_tiltPoints N ht₀ hnt hN hfg hrad z
+      have hU := isCoverFor_of_surjective_tiltPoints N ht₀ hnt hN hfg hrad z
         (fun c f ↦ by
           obtain ⟨g, hg⟩ := hcover c (⟨CommAlgCat.ofHom f⟩ : C ⟶ φ.obj c)
           exact ⟨g.hom.hom, congrArg (fun g : C ⟶ φ.obj c ↦ g.hom.hom) hg⟩)

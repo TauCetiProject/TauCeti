@@ -55,36 +55,15 @@ private theorem tensorPush_mulLeft {V : Type u} [CommRing V] [Algebra S V]
       ((ExtWithAction.toExt _ x).comp (Ext.mk₀ (scalarExtensionForgetIso Φ V).hom) (add_zero n)) =
     (ExtWithAction.toExt _ (s • x)).comp
       (Ext.mk₀ (scalarExtensionForgetIso Φ V).hom) (add_zero n) := by
-  simp only [tensorPush_apply, ExtWithAction.toExt_smul, Ext.comp_assoc_of_third_deg_zero,
-    Ext.mk₀_comp_mk₀]
-  congr 2
-  apply NatTrans.ext
-  funext c
-  apply ConcreteCategory.hom_ext _ _
-  let e := (scalarExtensionForgetIso Φ V).hom.app c
-  let q := (tensorCoeffMap Φ (LinearMap.mulLeft S s)).app c
-  let mul := ((Φ.scalarExtension V).moduleScalarAction s).asHom.app c
-  intro y
-  change q (e y) = e (mul y)
-  induction y using TensorProduct.inductionOn with
-  | tmul v z =>
-    let a : V := v
-    have h₁ : e (a ⊗ₜ[S, algebraMap S V] z) = a ⊗ₜ[S] z :=
-      scalarExtensionForgetIso_hom_app_tmul Φ V c a z
-    have h₂ : mul (a ⊗ₜ[S, algebraMap S V] z) = (s * a) ⊗ₜ[S, algebraMap S V] z :=
-      (moduleScalarAction_app_apply (Φ.scalarExtension V) s c _).trans
-        (ModuleCat.ExtendScalars.smul_tmul (algebraMap S V) s a z)
-    have h₃ : q (a ⊗ₜ[S] z) = (s * a) ⊗ₜ[S] z :=
-      tensorCoeffMap_app_tmul Φ (LinearMap.mulLeft S s) c a z
-    have h₄ : e ((s * a) ⊗ₜ[S, algebraMap S V] z) = (s * a) ⊗ₜ[S] z :=
-      scalarExtensionForgetIso_hom_app_tmul Φ V c (s * a) z
-    exact (congrArg q h₁).trans (h₃.trans (h₄.symm.trans (congrArg e h₂.symm)))
-  | add a b ha hb =>
-    exact (congrArg q.hom (e.hom.map_add a b)).trans <|
-      (q.hom.map_add (e a) (e b)).trans <|
-        (congrArg₂ (· + ·) ha hb).trans <|
-          (e.hom.map_add (mul a) (mul b)).symm.trans (congrArg e.hom (mul.hom.map_add a b).symm)
-
+  -- Both sides are `extBaseChange` of `s ⊗ₜ x = 1 ⊗ₜ (s • x)` with coefficients `V`.
+  have hs : (LinearMap.toSpanSingleton V V s).restrictScalars S = LinearMap.mulLeft S s :=
+    LinearMap.ext fun v ↦ by simp [mul_comm]
+  have h₁ : (LinearMap.toSpanSingleton V V (1 : V)).restrictScalars S = LinearMap.id :=
+    LinearMap.ext fun v ↦ by simp
+  have hst : s ⊗ₜ[V] x = (1 : V) ⊗ₜ[V] (s • x) := by
+    rw [← TensorProduct.smul_tmul, smul_eq_mul, mul_one]
+  rw [← hs, ← extBaseChange_tmul_comp_scalarExtensionTensorLeftForgetIso.{t} K Φ V (M := V) n s x,
+    hst, extBaseChange_tmul_comp_scalarExtensionTensorLeftForgetIso, h₁, tensorPush_id]
 
 /-- If every relabeling in a chain of divisibility relations preserves a cohomology class,
 the reduced product preserves it and realizes every relation in the chain. -/
