@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing.Nondegen
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Integration
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Level
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
-import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Positivity
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Duality
 
 /-!
@@ -124,55 +123,12 @@ section TopDegree
 variable [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B] [FiniteDimensional ℝ EG]
   [CompactSpace G]
 
-omit [T2Space B] [FiniteDimensional ℝ EG] [CompactSpace G] in
-/-- **Positivity of the `L²` pairing of sections**: for a positive definite `Ad`-invariant `κ` and a
-volume form `vol` on a closed manifold of dimension `n + 1`, positive on the positively oriented
-bases, a section `ξ` of the adjoint bundle with `∫_B κ(vol ξ, ξ) = ∫_B κ(ξ, ξ) vol = 0`
-vanishes. -/
-theorem eq_zero_of_integralTopFormₗ_adPairing_baseFormSMul_self_eq_zero
-    {n : ℕ} {κ : EG →L[ℝ] EG →L[ℝ] ℝ}
-    (hκ : ∀ (g : G) (a c : EG), κ (Lie.adjointContinuousLinearMap (I := IG) g a)
-      (Lie.adjointContinuousLinearMap (I := IG) g c) = κ a c)
-    (hκpos : ∀ a, a ≠ 0 → 0 < κ a a)
-    (hB : Module.finrank ℝ EB = n + 1) (o : Manifold.Orientation IB B (Fin (n + 1)))
-    {vol : SmoothForm IB B ℝ (n + 1)}
-    (hvol : ∀ b (c : Module.Basis (Fin (n + 1)) ℝ (TangentSpace IB b)),
-      c.orientation = o.orientationAt b → 0 < vol.val b c)
-    {ξ : adTensorialForms G P IB IG 0}
-    (hint : SmoothForm.integralTopFormₗ o (adPairing κ hκ (baseFormSMul vol ξ) ξ) = 0) :
-    ξ = 0 := by
-  by_contra hne
-  -- The section takes a nonzero value `ξ(x₀)` at some point `x₀` of the total space.
-  obtain ⟨x₀, hx₀⟩ :
-      ∃ x, (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 ≠ 0 := by
-    by_contra! h0
-    exact hne (adTensorialForms_ext fun x v ↦ by rw [Subsingleton.elim v 0, h0]; simp)
-  have hκnn (z : EG) : 0 ≤ κ z z := by
-    rcases eq_or_ne z 0 with rfl | hz
-    · simp
-    · exact (hκpos z hz).le
-  rw [SmoothForm.integralTopFormₗ_apply] at hint
-  -- `κ(vol ξ ∧ ξ)_B = κ(ξ, ξ) vol` is a nonnegative top form, positive over `x₀`.
-  refine (integralTopForm_pos o ((adPairing κ hκ (baseFormSMul vol ξ) ξ).isSmoothForm.of_le
-    (by simp)) (isClosed_tsupport _).isCompact (fun b c hc ↦ ?_) ?_).ne' hint
-  · obtain ⟨x, rfl⟩ := ManifoldTotalSpace.proj_surjective G P b
-    rw [adPairing_baseFormSMul_left_apply]
-    exact mul_nonneg (hvol _ c hc).le (hκnn _)
-  · let c : Module.Basis (Fin (n + 1)) ℝ (TangentSpace IB (proj G P x₀)) :=
-      Module.Basis.adjustToOrientation (R := ℝ) (M := EB) (Module.finBasisOfFinrankEq ℝ EB hB)
-        (o.orientationAt (proj G P x₀))
-    have hc : c.orientation = o.orientationAt (proj G P x₀) :=
-      Module.Basis.orientation_adjustToOrientation (R := ℝ) (M := EB) _ _
-    refine ⟨proj G P x₀, c, hc, ?_⟩
-    rw [adPairing_baseFormSMul_left_apply]
-    exact mul_pos (hvol _ c hc) (hκpos _ hx₀)
-
 /-- **A harmonic top form with values in `𝔷_P` is exact only if it vanishes.** Let `B` be a closed
 manifold of dimension `n + 1` with an orientation `o` and a volume form `vol`, positive on the
 positively oriented bases. If `ξ ∈ H⁰(B; 𝔷_P)` is a parallel section of the central local system
 and the central part of `vol ξ = (π^* vol) ξ` is an exact central form, then `ξ = 0`. -/
 theorem eq_zero_of_adCenterProjection_baseFormSMul_mem_adCenterExactForms {n : ℕ}
-    (hB : Module.finrank ℝ EB = n + 1) (o : Manifold.Orientation IB B (Fin (n + 1)))
+    (o : Manifold.Orientation IB B (Fin (n + 1)))
     {vol : SmoothForm IB B ℝ (n + 1)}
     (hvol : ∀ b (c : Module.Basis (Fin (n + 1)) ℝ (TangentSpace IB b)),
       c.orientation = o.orientationAt b → 0 < vol.val b c)
@@ -181,24 +137,19 @@ theorem eq_zero_of_adCenterProjection_baseFormSMul_mem_adCenterExactForms {n : �
       adCenterExactForms G P IB IG (n + 1)) :
     ξ = 0 := by
   -- The Lie algebra of the compact group `K` carries an `Ad`-invariant inner product.
-  obtain ⟨κ, -, hκpos, hκ⟩ :
-      ∃ κ : EG →L[ℝ] EG →L[ℝ] ℝ, (∀ a c, κ a c = κ c a) ∧ (∀ a, a ≠ 0 → 0 < κ a a) ∧
-        ∀ (g : G) (a c : EG), κ (Lie.adjointContinuousLinearMap (I := IG) g a)
-          (Lie.adjointContinuousLinearMap (I := IG) g c) = κ a c :=
-    let _ : T2Space G := IG.t2Space_of_lieGroup ∞
-    Lie.exists_isSymm_posDef_continuousBilinearMap_adjoint_invariant (I := IG) (G := G)
+  obtain ⟨κ, -, hκpos, -, hκ⟩ :=
+    Lie.exists_isSymm_posDef_separatingLeft_adjoint_invariant (I := IG) (G := G)
   -- The exact form `p_𝔷 (vol ξ)` pairs to zero with `ξ`, and so does `vol ξ`.
   have hint := integralTopFormₗ_adPairing_eq_zero_of_mem_adCenterExactForms hκ o h hξ
   rw [adPairing_adCenterProjection_left _ (mem_adCenterClosedForms.1 hξ).1] at hint
-  exact eq_zero_of_integralTopFormₗ_adPairing_baseFormSMul_self_eq_zero
-    hκ hκpos hB o hvol hint
+  exact eq_zero_of_integralTopFormₗ_adPairing_baseFormSMul_self_eq_zero hκpos o hvol hint
 
 /-- **Harmonic representatives exist.** Let `B` be a closed manifold of dimension `n + 1` with an
 orientation `o` and a volume form `vol`, positive on the positively oriented bases. Every top form
 `η` with central values differs from `vol ξ = (π^* vol) ξ`, for some parallel section
 `ξ ∈ H⁰(B; 𝔷_P)`, by an exact central form. -/
 theorem exists_sub_baseFormSMul_mem_adCenterExactForms {n : ℕ}
-    (hB : Module.finrank ℝ EB = n + 1) (o : Manifold.Orientation IB B (Fin (n + 1)))
+    (o : Manifold.Orientation IB B (Fin (n + 1)))
     {vol : SmoothForm IB B ℝ (n + 1)}
     (hvol : ∀ b (c : Module.Basis (Fin (n + 1)) ℝ (TangentSpace IB b)),
       c.orientation = o.orientationAt b → 0 < vol.val b c)
@@ -207,15 +158,8 @@ theorem exists_sub_baseFormSMul_mem_adCenterExactForms {n : ℕ}
     ∃ ξ ∈ adCenterClosedForms G P IB IG 0,
       η - baseFormSMul vol ξ ∈ adCenterExactForms G P IB IG (n + 1) := by
   -- The Lie algebra of the compact group `K` carries an `Ad`-invariant inner product.
-  obtain ⟨κ, hκs, hκpos, hκ⟩ :
-      ∃ κ : EG →L[ℝ] EG →L[ℝ] ℝ, (∀ a c, κ a c = κ c a) ∧ (∀ a, a ≠ 0 → 0 < κ a a) ∧
-        ∀ (g : G) (a c : EG), κ (Lie.adjointContinuousLinearMap (I := IG) g a)
-          (Lie.adjointContinuousLinearMap (I := IG) g c) = κ a c :=
-    let _ : T2Space G := IG.t2Space_of_lieGroup ∞
-    Lie.exists_isSymm_posDef_continuousBilinearMap_adjoint_invariant (I := IG) (G := G)
-  have hκ' (u : EG) (hu : ∀ z, κ u z = 0) : u = 0 := by
-    by_contra hne
-    exact (hκpos u hne).ne' (hu u)
+  obtain ⟨κ, hκs, hκpos, hκ', hκ⟩ :=
+    Lie.exists_isSymm_posDef_separatingLeft_adjoint_invariant (I := IG) (G := G)
   -- The forms `vol ξ` plus an exact central form.
   let S : Submodule ℝ (adTensorialForms G P IB IG (n + 1)) :=
     adCenterExactForms G P IB IG (n + 1) ⊔
@@ -231,8 +175,8 @@ theorem exists_sub_baseFormSMul_mem_adCenterExactForms {n : ℕ}
   -- `λ = ∫_B κ(·, ξ)` on central forms, so `∫_B κ(vol ξ, ξ) = λ(vol ξ) = 0` and `ξ = 0`.
   have hvolξ : adCenterProjection G P IB IG (n + 1) (baseFormSMul vol ξ) = baseFormSMul vol ξ := by
     rw [adCenterProjection_baseFormSMul, (mem_adCenterClosedForms.1 hξ).1]
-  have h0 : ξ = 0 := eq_zero_of_integralTopFormₗ_adPairing_baseFormSMul_self_eq_zero
-      hκ hκpos hB o hvol <| by
+  have h0 : ξ = 0 := eq_zero_of_integralTopFormₗ_adPairing_baseFormSMul_self_eq_zero hκpos o
+      hvol <| by
     rw [← hlξ _ hvolξ]
     exact hl (Submodule.mem_sup_right ⟨ξ, hξ, baseFormSMulₗ_apply _ _⟩)
   refine hlη ?_
@@ -246,14 +190,14 @@ section Surface
 
 variable [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B] [FiniteDimensional ℝ EG]
   [CompactSpace G]
-  (hB : Module.finrank ℝ EB = 2) (o : Manifold.Orientation IB B (Fin 2))
+  (o : Manifold.Orientation IB B (Fin 2))
   {vol : SmoothForm IB B ℝ 2}
   (hvol : ∀ b (c : Module.Basis (Fin 2) ℝ (TangentSpace IB b)),
     c.orientation = o.orientationAt b → 0 < vol.val b c)
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
-include hB o hvol in
+include o hvol in
 /-- **The harmonic representative of the central curvature is unique.** Over a closed oriented
 surface with a volume form `vol`, positive on the positively oriented bases, if `vol ξ` and `vol ξ'`
 both lie in the central-curvature level, for parallel sections `ξ`, `ξ'` of `𝔷_P`, then
@@ -265,7 +209,7 @@ theorem eq_of_baseFormSMul_mem_adCenterCurvatureLevel (hA : IsConnectionForm A)
     (hξ'A : baseFormSMul vol ξ' ∈ adCenterCurvatureLevel hβ hA) :
     ξ = ξ' := by
   rw [← sub_eq_zero]
-  refine eq_zero_of_adCenterProjection_baseFormSMul_mem_adCenterExactForms hB o hvol
+  refine eq_zero_of_adCenterProjection_baseFormSMul_mem_adCenterExactForms o hvol
     (sub_mem hξ hξ') ?_
   -- `p_𝔷 (vol (ξ - ξ'))` is the difference of `p_𝔷 (vol ξ) - F^𝔷_A` and `p_𝔷 (vol ξ') - F^𝔷_A`.
   have h := sub_mem ((mem_adCenterCurvatureLevel_iff hβ hA).1 hξA)
@@ -273,7 +217,7 @@ theorem eq_of_baseFormSMul_mem_adCenterCurvatureLevel (hA : IsConnectionForm A)
   rwa [sub_sub_sub_cancel_right, ← map_sub, ← baseFormSMulₗ_apply, ← baseFormSMulₗ_apply,
     ← map_sub, baseFormSMulₗ_apply] at h
 
-include hB o hvol in
+include o hvol in
 /-- **The harmonic representative of the central curvature exists and is unique.** Over a closed
 oriented surface with a volume form `vol`, positive on the positively oriented bases, there is
 exactly one parallel section `ξ ∈ H⁰(B; 𝔷_P)` such that `vol ξ` lies in the central-curvature
@@ -281,16 +225,16 @@ level. -/
 theorem existsUnique_baseFormSMul_mem_adCenterCurvatureLevel (hA : IsConnectionForm A) :
     ∃! ξ : adTensorialForms G P IB IG 0,
       ξ ∈ adCenterClosedForms G P IB IG 0 ∧ baseFormSMul vol ξ ∈ adCenterCurvatureLevel hβ hA := by
-  obtain ⟨ξ, hξ, h⟩ := exists_sub_baseFormSMul_mem_adCenterExactForms hB o hvol
+  obtain ⟨ξ, hξ, h⟩ := exists_sub_baseFormSMul_mem_adCenterExactForms o hvol
     (adCenterProjection_adCenterProjection (adCurvature hβ hA))
   refine ⟨ξ, ⟨hξ, ?_⟩, fun ξ' h' ↦
-    eq_of_baseFormSMul_mem_adCenterCurvatureLevel hB o hvol hβ hA h'.1 hξ h'.2 ?_⟩
+    eq_of_baseFormSMul_mem_adCenterCurvatureLevel o hvol hβ hA h'.1 hξ h'.2 ?_⟩
   all_goals
     rw [mem_adCenterCurvatureLevel_iff, adCenterProjection_baseFormSMul,
       (mem_adCenterClosedForms.1 hξ).1, ← neg_sub]
     exact neg_mem h
 
-include hB o hvol in
+include o hvol in
 /-- **Some connection has harmonic central curvature.** Over a closed oriented surface with a
 volume form `vol`, positive on the positively oriented bases, a bundle with a connection form has a
 connection form `A'` whose central curvature `F^𝔷_A'` is `vol ξ`, for a parallel section
@@ -300,13 +244,13 @@ theorem exists_adCenterProjection_adCurvature_eq_baseFormSMul (hA : IsConnection
       ∃ (A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (hA' : IsConnectionForm A'),
         adCenterProjection G P IB IG 2 (adCurvature hβ hA') = baseFormSMul vol ξ := by
   obtain ⟨ξ, ⟨hξ, h⟩, -⟩ :=
-    existsUnique_baseFormSMul_mem_adCenterCurvatureLevel hB o hvol hβ hA
+    existsUnique_baseFormSMul_mem_adCenterCurvatureLevel o hvol hβ hA
   rw [mem_adCenterCurvatureLevel_iff, adCenterProjection_baseFormSMul,
     (mem_adCenterClosedForms.1 hξ).1] at h
   obtain ⟨A', hA', hF⟩ := (exists_adCenterProjection_adCurvature_eq_add_iff hβ hA).2 h
   exact ⟨ξ, hξ, A', hA', hF.trans (add_sub_cancel _ _)⟩
 
-include hB o hvol in
+include o hvol in
 /-- **The harmonic representative of the central curvature is gauge invariant.** If `vol ξ` lies in
 the central-curvature level, for a parallel section `ξ` of `𝔷_P`, then every gauge
 transformation fixes `ξ`: `Φ_u^* ξ = ξ`. -/
@@ -315,11 +259,11 @@ theorem gaugePullback_eq_self_of_baseFormSMul_mem_adCenterCurvatureLevel
     (hξ : ξ ∈ adCenterClosedForms G P IB IG 0)
     (hξA : baseFormSMul vol ξ ∈ adCenterCurvatureLevel hβ hA) (u : gaugeGroup G P IB IG) :
     gaugePullback u ξ = ξ :=
-  eq_of_baseFormSMul_mem_adCenterCurvatureLevel hB o hvol hβ hA
+  eq_of_baseFormSMul_mem_adCenterCurvatureLevel o hvol hβ hA
     (gaugePullback_mem_adCenterClosedForms u hξ) hξ
     (by rwa [← gaugePullback_baseFormSMul, gaugePullback_mem_adCenterCurvatureLevel_iff]) hξA
 
-include hB o hvol in
+include o hvol in
 /-- **The harmonic representative of a vanishing central curvature class is zero.** If
 `[F^𝔷_A] = 0`, as when the bundle carries a flat connection
 (`TauCeti.PrincipalBundle.adCenterCurvatureClass_eq_zero_of_gaugeCurvature_eq_zero`), and `vol ξ`
@@ -329,7 +273,7 @@ theorem eq_zero_of_baseFormSMul_mem_adCenterCurvatureLevel_of_adCenterCurvatureC
     {ξ : adTensorialForms G P IB IG 0} (hξ : ξ ∈ adCenterClosedForms G P IB IG 0)
     (hξA : baseFormSMul vol ξ ∈ adCenterCurvatureLevel hβ hA) :
     ξ = 0 := by
-  refine eq_of_baseFormSMul_mem_adCenterCurvatureLevel hB o hvol hβ hA hξ
+  refine eq_of_baseFormSMul_mem_adCenterCurvatureLevel o hvol hβ hA hξ
     (zero_mem _) hξA ?_
   -- The zero form lies in the level, since `F^𝔷_A` is exact.
   rw [adCenterCurvatureClass_def, adCenterCohomology.mk_eq_zero_iff] at h0

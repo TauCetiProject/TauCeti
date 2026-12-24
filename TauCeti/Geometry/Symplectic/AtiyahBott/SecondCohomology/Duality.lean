@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel.Frame
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
-import TauCeti.Geometry.Lie.Subgroup.Center
+import TauCeti.Geometry.Lie.Subgroup.Commutative
 import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
 import TauCeti.Geometry.Manifold.DeRham.Integration.Localization
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing.LocalFrame
@@ -358,13 +358,8 @@ theorem poincarePairing_bijective_of_isMulCommutative [PreconnectedSpace B] [IsM
     (hκs : ∀ u v, κ u v = κ v u) (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A) :
     Bijective (poincarePairing hκ o hβ hκs hA) := by
   have := IG.t2Space_of_lieGroup (G := G) ∞
-  -- Every vector is fixed by the adjoint action, hence central.
-  have hcent (y : GroupLieAlgebra IG G) : y ∈ LieAlgebra.center ℝ (GroupLieAlgebra IG G) :=
-    Lie.invariants_adjointRepresentation_le_center <|
-      Representation.mem_invariants _ _ |>.2 fun g ↦ (Lie.adjointRepresentation_apply _ _).trans
-        (Lie.adjointContinuousLinearMap_apply_of_isMulCommutative g y)
-  exact poincarePairing_bijective hκ o hβ hκs hκ' hA fun _ _ ↦
-    (Lie.mem_center_iff_of_eq_lie hβ).1 (hcent _)
+  exact poincarePairing_bijective hκ o hβ hκs hκ' hA fun x v z ↦ by
+    simp [Lie.eq_zero_of_forall_eq_lie_of_isMulCommutative hβ]
 
 end adCohomologyTwo
 

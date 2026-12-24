@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Flat
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
-import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Bianchi
 import TauCeti.Geometry.Manifold.DifferentialForm.Poincare
@@ -150,15 +149,9 @@ private theorem exists_eventually_mextDerivₗ_eq_mpullback_gaugeCurvature [Fini
   set c : RoughForm IB B EG 2 := fun b ↦ χ b • mpullback IB (IB.prod IG) s F.val b
   have hc : IsSmoothForm IB ∞ c := by
     rw [isSmoothForm_def]
-    intro b
-    by_cases hb : b ∈ tsupport χ
-    · exact (χ.contMDiff b).smul_section ((F.contMDiff (s b)).mpullback_form
-        (hs.contMDiffAt (hU.mem_nhds (hχU hb))) (by simp))
-    · refine ((contMDiff_zeroSection ℝ _) b).congr_of_eventuallyEq ?_
-      filter_upwards [(isClosed_tsupport χ).isOpen_compl.mem_nhds hb] with y hy
-      simp only [c, image_eq_zero_of_notMem_tsupport hy, zero_smul]
-      -- Both sides are the zero form at `y`, as a point of the total space of the bundle of forms.
-      rfl
+    exact χ.contMDiff.contMDiffOn.smul_section_of_tsupport hU hχU fun b hb ↦
+      ((F.contMDiff (s b)).mpullback_form (hs.contMDiffAt (hU.mem_nhds hb))
+        (by simp)).contMDiffWithinAt
   have hclosed : ∀ᶠ b in 𝓝 b₀, mextDeriv c b = 0 := by
     filter_upwards [χ.eventuallyEq_one.eventually_nhds, hU.mem_nhds hb₀] with b hb hbU
     rw [mextDeriv_congr_of_eventuallyEq (η := mpullback IB (IB.prod IG) s F.val)
@@ -230,11 +223,8 @@ private theorem exists_adTensorialForms_mextDerivₗ_apply_eq [IG.Boundaryless]
   have hcl (j) (x : ManifoldTotalSpace G P)
       (hx : proj G P x ∈ tsupport (α := EB [⋀^Fin 1]→L[ℝ] ℝ) (SmoothForm.mapCoeff (c j) ψ).val) :
       mextDeriv (Z (e j) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x = 0 := by
-    have hxU : proj G P x ∈ U := by
-      refine hψ (closure_mono ?_ hx)
-      refine support_subset_iff'.2 fun b hb ↦ ContinuousAlternatingMap.ext fun u ↦ ?_
-      rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, notMem_support.1 hb]
-      exact map_zero (c j)
+    rw [SmoothForm.coe_mapCoeff] at hx
+    have hxU : proj G P x ∈ U := hψ (RoughForm.tsupport_mapCoeff_subset _ _ hx)
     have h := mextDeriv_ofFunction_eq_zero_of_eventuallyEq_const (I := IB.prod IG)
       (eventually_apply_eq_of_apply_op_smul_preferredSection b₀ hU hUb
         (hcent (e j).property) (hZ (e j)) hxU)
@@ -257,10 +247,12 @@ private theorem exists_adTensorialForms_mextDerivₗ_apply_eq [IG.Boundaryless]
     · exact hcentral hx (Subtype.property _) z
     · have h0 : ψ.val (proj G P x) = 0 :=
         image_eq_zero_of_notMem_tsupport (α := EB [⋀^Fin 1]→L[ℝ] EG) fun h ↦ hx (hψ h)
-      have hp0 : p (ψ.val (proj G P x) fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)) = 0 := by
+      have h0v : ψ.val (proj G P x) (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)) = 0 := by
         rw [h0]
-        exact map_zero p
-      rw [hp0, Submodule.coe_zero, map_zero, map_zero, map_zero, zero_apply]
+        -- The zero map at `π x` is applied to images of tangent vectors at `x`, through the
+        -- identification of both tangent spaces with `EB`, so `zero_apply` does not match.
+        rfl
+      rw [h0v, map_zero, Submodule.coe_zero, map_zero, map_zero, map_zero, zero_apply]
   · rw [← sum_baseFormSMul_mapCoeff_apply p e Z, AddSubmonoidClass.coe_finsetSum,
       AddSubmonoidClass.coe_finsetSum, map_sum]
     refine congrArg (fun φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 2 ↦ φ.val x v)

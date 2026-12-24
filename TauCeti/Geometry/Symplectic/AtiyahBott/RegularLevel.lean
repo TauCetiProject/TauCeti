@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Level
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Residual
 public import TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
-import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Integration
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.RegularSemisimple
 import TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology.Duality
@@ -52,8 +50,10 @@ connection or one whose curvature is the harmonic form `(π^* vol) ξ` for a par
   `TauCeti.PrincipalBundle`). This is the gauge-theoretic form of the principle that a momentum map
   is a submersion exactly where the action is locally free.
 
-The curvature must take central values for these statements: the duality uses that the connection
-that `A` induces on `ad P` is flat.
+The hypothesis that the curvature takes central values comes from the method of proof: the duality
+is proved through local parallel frames of `ad P`, which need the connection that `A` induces on
+`ad P` to be flat. For an arbitrary connection the same statements follow from the elliptic theory
+of the operator `d_A d_A^*`, which is not used here.
 
 ## Main results
 
@@ -99,20 +99,6 @@ variable {B G : Type*}
   [IB.Boundaryless] [IG.Boundaryless]
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
-
-/-- **A harmonic central curvature has central values.** If the curvature of `A` is
-`F_A = (π^* c) ξ` for a real two-form `c` on the base and a parallel section `ξ ∈ H⁰(B; 𝔷_P)`, then
-`[F_A(v, w), z] = 0` for all `z`. -/
-theorem apply_gaugeCurvature_eq_zero_of_adCurvature_eq_baseFormSMul (hA : IsConnectionForm A)
-    {c : SmoothForm IB B ℝ 2} {ξ : adTensorialForms G P IB IG 0}
-    (hξ : ξ ∈ adCenterClosedForms G P IB IG 0) (h : adCurvature hβ hA = baseFormSMul c ξ)
-    (x : ManifoldTotalSpace G P) (v : Fin 2 → TangentSpace (IB.prod IG) x) (z : EG) :
-    β ((gaugeCurvature β A).val x v) z = 0 := by
-  have hF : adCenterProjection G P IB IG 2 (adCurvature hβ hA) = adCurvature hβ hA := by
-    rw [h, adCenterProjection_baseFormSMul, (mem_adCenterClosedForms.1 hξ).1]
-  have hx := adCenterProjection_eq_self_iff.1 hF x v
-  rw [coe_adCurvature] at hx
-  exact (Lie.mem_center_iff_of_eq_lie hβ).1 hx z
 
 variable [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B]
   (o : Manifold.Orientation IB B (Fin 2))
@@ -161,15 +147,8 @@ theorem range_adCovariantExtDeriv_eq_comap_adCenterExactForms_iff (hA : IsConnec
         (adCenterExactForms G P IB IG 2).comap (adCenterProjection G P IB IG 2) ↔
       adDerivedCohomologyZero hβ hA = ⊥ := by
   -- The Lie algebra of the compact group `K` carries an `Ad`-invariant inner product.
-  obtain ⟨κ, hκs, hκpos, hκ⟩ :
-      ∃ κ : EG →L[ℝ] EG →L[ℝ] ℝ, (∀ a c, κ a c = κ c a) ∧ (∀ a, a ≠ 0 → 0 < κ a a) ∧
-        ∀ (g : G) (a c : EG), κ (Lie.adjointContinuousLinearMap (I := IG) g a)
-          (Lie.adjointContinuousLinearMap (I := IG) g c) = κ a c :=
-    let _ : T2Space G := IG.t2Space_of_lieGroup ∞
-    Lie.exists_isSymm_posDef_continuousBilinearMap_adjoint_invariant (I := IG) (G := G)
-  have hκ' (u : EG) (hu : ∀ z, κ u z = 0) : u = 0 := by
-    by_contra hne
-    exact (hκpos u hne).ne' (hu u)
+  obtain ⟨κ, hκs, -, hκ', hκ⟩ :=
+    Lie.exists_isSymm_posDef_separatingLeft_adjoint_invariant (I := IG) (G := G)
   refine ⟨fun h ↦ (Submodule.eq_bot_iff _).2 fun ξ hξ ↦ ?_, fun h ↦
     le_antisymm (range_adCovariantExtDeriv_le_comap_adCenterExactForms hβ hA) fun η hη ↦
       (mem_range_adCovariantExtDeriv_iff hβ o hκ hκs hκ' hA hF).2 ⟨hη, fun ξ hξ ↦ by
@@ -185,7 +164,7 @@ theorem range_adCovariantExtDeriv_eq_comap_adCenterExactForms_iff (hA : IsConnec
     rw [h, Submodule.mem_comap, map_sub, adCenterProjection_adCenterProjection, sub_self]
     exact zero_mem _
   have h1 := ((mem_range_adCovariantExtDeriv_iff hβ o hκ hκs hκ' hA hF).1 hm).2 ξ hξ
-  rwa [map_sub, LinearMap.sub_apply, adPairing_adCenterProjection_left_eq_zero hκs c
+  rwa [map_sub, LinearMap.sub_apply, adPairing_adCenterProjection_left_eq_zero c
     ((mem_adDerivedCohomologyZero hβ hA).1 hξ).2, sub_zero] at h1
 
 include o in
@@ -194,12 +173,13 @@ connection form `A` whose curvature takes central values is a regular point of t
 into the central-curvature level if and only if the ineffective kernel `I_P` of the gauge action has
 finite index in the stabilizer `Stab(A)`. -/
 theorem range_adCovariantExtDeriv_eq_comap_adCenterExactForms_iff_finiteIndex
-    [Nontrivial EB] [ConnectedSpace B] (hA : IsConnectionForm A)
+    [ConnectedSpace B] (hA : IsConnectionForm A)
     (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) :
     LinearMap.range (adCovariantExtDeriv hβ hA) =
         (adCenterExactForms G P IB IG 2).comap (adCenterProjection G P IB IG 2) ↔
       ((gaugeIneffectiveKernel G P IB IG).subgroupOf (gaugeStabilizer A)).FiniteIndex :=
   have : T2Space G := IG.t2Space_of_lieGroup ∞
+  have : Nontrivial EB := Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [← o.card_eq]; simp)
   (range_adCovariantExtDeriv_eq_comap_adCenterExactForms_iff hβ o hA hF).trans
     (finiteIndex_gaugeIneffectiveKernel_subgroupOf_gaugeStabilizer_iff hβ hA).symm
 
