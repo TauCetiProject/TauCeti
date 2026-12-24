@@ -26,7 +26,8 @@ The identity functor is pivotal, and a composite of pivotal functors is pivotal.
 preserves the left and right traces, and hence the left and right dimensions, up to the unit
 comparison `ε F : 𝟙_ D ⟶ F.obj (𝟙_ C)`: for instance
 `rightTrace (F.map f) = ε F ≫ F.map (rightTrace f) ≫ η F`. Between spherical categories it
-therefore preserves the trace and the quantum dimension.
+therefore preserves the trace and the quantum dimension. The left partial trace is also preserved,
+through the tensor comparisons at its untraced source and target.
 
 A braided functor carries the Drinfeld isomorphism `u_X` of `X` to that of `F.obj X`, up to the
 comparisons `δ`; equivalently, `F.map u_X ≫ κ_X = u_{F X}`. Consequently every braided functor
@@ -40,6 +41,10 @@ between symmetric rigid categories is pivotal for their canonical pivotal struct
   the pivotal condition in terms of the bidual comparison;
 * `CategoryTheory.Functor.map_pivotalIsoApp_hom_whiskerRight_evaluation`: a pivotal functor
   preserves the pairing of `X` with `Xᘁ` given by the pivotal isomorphism;
+* `CategoryTheory.Functor.map_pivotalExactPairing_coevaluation`: the corresponding coevaluation
+  is preserved through the right-dual comparison;
+* `CategoryTheory.Functor.leftPartialTrace_map`: a pivotal functor preserves the left partial trace
+  through its tensor comparisons;
 * `CategoryTheory.Functor.isPivotal_id`, `CategoryTheory.Functor.isPivotal_id_iff_eq`, and
   `CategoryTheory.Functor.isPivotal_comp`: identities and composites of pivotal functors are
   pivotal, and `𝟭 C` is pivotal between two pivotal structures on `C` iff they agree;
@@ -62,6 +67,8 @@ between symmetric rigid categories is pivotal for their canonical pivotal struct
 
 * A. Henriques, D. Penneys, J. Tener, *Categorified trace for module tensor categories over
   braided tensor categories*, [arXiv:1509.02937](https://arxiv.org/abs/1509.02937), §2.1
+* M. Bärenz, J. Barrett, *Dichromatic State Sum Models for Four-Manifolds from Pivotal Functors*,
+  [doi:10.1007/s00220-017-3012-9](https://doi.org/10.1007/s00220-017-3012-9), §§2.1.3–2.1.4
 * [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15], §4.7
 -/
 
@@ -216,6 +223,41 @@ theorem leftTrace_map [F.IsPivotal] {X : C} (f : X ⟶ X) :
     leftTrace (F.map f) = ε F ≫ F.map (leftTrace f) ≫ η F := by
   rw [← rightTrace_rightAdjointMate, ← rightTrace_rightAdjointMate, ← F.rightTrace_map,
     ← rightTrace_conj (F.mapRightDualIso X), mapRightDualIso_hom_naturality, Iso.inv_hom_id_assoc]
+
+/-- A pivotal functor preserves the coevaluation of the pivotal pairing through its tensor,
+unit, and right-dual comparisons. -/
+@[reassoc]
+theorem map_pivotalExactPairing_coevaluation [F.IsPivotal] (X : C) :
+    ε F ≫ F.map (@ExactPairing.coevaluation C _ _ Xᘁ X (pivotalExactPairing X)) ≫ δ F Xᘁ X =
+      @ExactPairing.coevaluation D _ _ (F.obj X)ᘁ (F.obj X) (pivotalExactPairing (F.obj X)) ≫
+        (F.mapRightDualIso X).inv ▷ F.obj X := by
+  have hφ : (F.mapRightDualIso Xᘁ).inv ≫ F.map (pivotalIsoApp X).inv =
+      ((F.mapRightDualIso X).inv)ᘁ ≫ (pivotalIsoApp (F.obj X)).inv := by
+    rw [← cancel_mono (F.map (pivotalIsoApp X).hom ≫ (F.mapRightDualIso Xᘁ).hom),
+      Category.assoc, Iso.inv_hom_id_map_assoc, Iso.inv_hom_id,
+      Category.assoc, F.map_pivotalIsoApp_hom_comp_mapRightDualIso_hom, Iso.inv_hom_id_assoc,
+      ← comp_rightAdjointMate, Iso.hom_inv_id, rightAdjointMate_id]
+  simp only [pivotalExactPairing_coevaluation, Functor.map_comp, map_whiskerLeft, Category.assoc, μ_δ, Category.comp_id]
+  rw [← coevaluation_whiskerLeft_mapRightDualIso_inv_assoc, ← MonoidalCategory.whiskerLeft_comp,
+    hφ, MonoidalCategory.whiskerLeft_comp, coevaluation_comp_rightAdjointMate_assoc,
+    ← whisker_exchange]
+
+/-- A pivotal functor preserves the left partial trace, with the untraced source and target
+transported by the functor and the tensors identified by its monoidal comparisons. -/
+theorem leftPartialTrace_map [F.IsPivotal] {X Y Z : C} (h : X ⊗ Y ⟶ X ⊗ Z) :
+    leftPartialTrace (μ F X Y ≫ F.map h ≫ δ F X Z) = F.map (leftPartialTrace h) := by
+  rw [leftPartialTrace_def, leftPartialTrace_def]
+  -- Bring the unit and tensor comparisons next to the image of the cup and cap.
+  simp only [Functor.map_comp, map_leftUnitor_inv, map_whiskerRight, map_associator,
+    map_whiskerLeft, map_associator_inv, map_leftUnitor, Category.assoc, μ_δ_assoc]
+  simp only [← comp_whiskerRight_assoc]
+  rw [F.map_pivotalExactPairing_coevaluation, ← F.mapRightDualIso_hom_whiskerRight_evaluation]
+  -- Slide the inverse dual comparison from the cup around the trace to cancel at the cap.
+  simp only [comp_whiskerRight, Category.assoc, MonoidalCategory.whiskerLeft_comp]
+  rw [associator_naturality_left_assoc, ← whisker_exchange_assoc, ← whisker_exchange_assoc,
+    ← whisker_exchange_assoc, associator_inv_naturality_left_assoc,
+    ← comp_whiskerRight_assoc ((F.mapRightDualIso X).inv ▷ F.obj X),
+    inv_hom_whiskerRight, id_whiskerRight, Category.id_comp]
 
 /-- A pivotal functor preserves the right dimension. -/
 theorem rightDim_map [F.IsPivotal] (X : C) :
