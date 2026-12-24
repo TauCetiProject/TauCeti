@@ -49,6 +49,8 @@ where it is not `⊥`, and a subgradient of `v` at `0` is a dual solution.
 
 * `Convex.exists_iInf_add_eq_neg_fenchelConjugate_sub_of_intrinsicInterior`: dual attainment
   under the relative-interior qualification, for the evaluation pairings.
+* `Convex.fenchelRockafellar_topDualPairing_flip_of_intrinsicInterior`: **Fenchel–Rockafellar
+  duality** under the relative-interior qualification, for the evaluation pairings.
 * `Convex.fenchelRockafellar_of_intrinsicInterior`: **Fenchel–Rockafellar duality** under the
   relative-interior qualification, on inner product spaces.
 
@@ -116,6 +118,28 @@ theorem _root_.Convex.exists_iInf_add_eq_neg_fenchelConjugate_sub_of_intrinsicIn
     (hf.convex_epigraph_iInf_add_comp_add hg (A : E →ₗ[ℝ] F)) (by simpa using hp) h0
   exact ⟨u, iInf_add_eq_neg_fenchelConjugate_sub_of_mem_subdifferential hu⟩
 
+/-- **Fenchel–Rockafellar duality under the relative-interior qualification**, for the evaluation
+pairings. Let `E` be a real topological vector space and `F` a finite-dimensional real normed space,
+let `f : E → EReal` and `g : F → EReal` have convex real epigraphs, and let `A : E →L[ℝ] F`. If `x₀`
+lies in the relative interior of the effective domain of `f` and `A x₀` in the relative interior of
+the effective domain of `g`, then `⨅ x, f x + g (A x) = ⨆ u, -f⋆(-(u ∘ A)) - g⋆(u)`, and the
+supremum is attained. -/
+theorem _root_.Convex.fenchelRockafellar_topDualPairing_flip_of_intrinsicInterior
+    {f : E → EReal} {g : F → EReal}
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hg : Convex ℝ {p : F × ℝ | g p.1 ≤ p.2})
+    (A : E →L[ℝ] F) {x₀ : E} (hfx₀ : x₀ ∈ intrinsicInterior ℝ {x | f x ≠ ⊤})
+    (hgx₀ : A x₀ ∈ intrinsicInterior ℝ {z | g z ≠ ⊤}) :
+    (⨅ x, f x + g (A x)) = (⨆ u : StrongDual ℝ F,
+        -fenchelConjugate (topDualPairing ℝ E).flip f (-(u.comp A)) -
+          fenchelConjugate (topDualPairing ℝ F).flip g u) ∧
+      ∃ u : StrongDual ℝ F, (⨅ x, f x + g (A x)) =
+        -fenchelConjugate (topDualPairing ℝ E).flip f (-(u.comp A)) -
+          fenchelConjugate (topDualPairing ℝ F).flip g u := by
+  obtain ⟨u, hu⟩ :=
+    hf.exists_iInf_add_eq_neg_fenchelConjugate_sub_of_intrinsicInterior hg A hfx₀ hgx₀
+  exact ⟨le_antisymm (hu.trans_le (le_iSup_of_le u le_rfl))
+    (iSup_neg_fenchelConjugate_sub_fenchelConjugate_le_iInf f g A), u, hu⟩
+
 end Normed
 
 section InnerProduct
@@ -148,16 +172,10 @@ theorem _root_.Convex.fenchelRockafellar_of_intrinsicInterior {f : E → EReal} 
         -fenchelConjugate (innerₗ E) f (-(adjoint A u)) - fenchelConjugate (innerₗ F) g u) ∧
       ∃ u : F, (⨅ x, f x + g (A x)) =
         -fenchelConjugate (innerₗ E) f (-(adjoint A u)) - fenchelConjugate (innerₗ F) g u := by
-  obtain ⟨φ, hφ⟩ :=
-    hf.exists_iInf_add_eq_neg_fenchelConjugate_sub_of_intrinsicInterior hg A hfx₀ hgx₀
-  -- The dual solution `φ` is `⟪u, ·⟫` for `u = (toDual ℝ F).symm φ`.
-  have hu : (⨅ x, f x + g (A x)) =
-      -fenchelConjugate (innerₗ E) f (-(adjoint A ((toDual ℝ F).symm φ))) -
-        fenchelConjugate (innerₗ F) g ((toDual ℝ F).symm φ) := by
-    rw [← dual_toDual_eq, LinearIsometryEquiv.apply_symm_apply, hφ]
-  refine ⟨le_antisymm (hu.trans_le (le_iSup_of_le _ le_rfl)) (iSup_le fun u ↦ ?_), _, hu⟩
-  rw [← dual_toDual_eq]
-  exact le_iInf (neg_fenchelConjugate_sub_fenchelConjugate_le f g A _)
+  -- Every functional on `F` is `⟪u, ·⟫` for some `u`.
+  have h := hf.fenchelRockafellar_topDualPairing_flip_of_intrinsicInterior hg A hfx₀ hgx₀
+  rw [← (toDual ℝ F).surjective.iSup_comp, (toDual ℝ F).surjective.exists] at h
+  simpa only [dual_toDual_eq] using h
 
 end InnerProduct
 
