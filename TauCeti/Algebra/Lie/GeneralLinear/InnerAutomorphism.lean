@@ -8,6 +8,8 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Elementary
+import TauCeti.Algebra.Lie.AdjointAction.Basic
+import TauCeti.Algebra.Lie.GeneralLinear.Basic
 
 /-!
 # Conjugation by an invertible matrix is an inner automorphism of `𝔤𝔩ₙ`
@@ -29,6 +31,8 @@ the classes of elementary matrices form the image of `SLₙ(K)`.
 * `Matrix.GeneralLinearGroup.exists_mem_intLieAlgebra_smul_eq`: conjugation by any invertible matrix
   is an inner automorphism of `𝔤𝔩ₙ(K)`, for an algebraically closed field `K` of characteristic
   zero.
+* `TauCeti.exists_mem_intLieAlgebra_sl_smul_eq_of_mem_intLieAlgebra`: an inner automorphism of
+  `𝔤𝔩ₙ(K)` restricts to an inner automorphism of `𝔰𝔩ₙ(K)` in characteristic zero.
 -/
 
 public section
@@ -104,3 +108,45 @@ theorem GeneralLinearGroup.exists_mem_intLieAlgebra_smul_eq {K : Type*} [Field K
   simp [h, smul_smul, hc0]
 
 end Matrix
+
+namespace TauCeti
+
+open _root_.LieAlgebra LinearMap.GeneralLinearGroup
+
+/-- An inner automorphism of the full matrix Lie algebra restricts to an inner automorphism of
+the trace-zero Lie algebra. In characteristic zero a scalar shift gives each adjoint generator
+a trace-zero representative. -/
+theorem exists_mem_intLieAlgebra_sl_smul_eq_of_mem_intLieAlgebra
+    {n K : Type*} [Fintype n] [DecidableEq n] [Field K] [CharZero K]
+    [LieAlgebra ℚ (SpecialLinear.sl n K)]
+    {g : LinearMap.GeneralLinearGroup K (Matrix n n K)}
+    (hg : g ∈ intLieAlgebra K (Matrix n n K)) :
+    ∃ φ ∈ intLieAlgebra K (SpecialLinear.sl n K), ∀ X : SpecialLinear.sl n K,
+      (↑(φ • X) : Matrix n n K) = g • (X : Matrix n n K) := by
+  induction hg using intLieAlgebra_induction with
+  | expAd A hA =>
+    -- Replace the generator by its trace-zero part, which has the same adjoint action.
+    obtain ⟨Y, c, hY⟩ := exists_sl_add_smul_one_eq
+      (fun _ ↦ IsUnit.mk0 _ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)) A
+    have had : ad K (Matrix n n K) (Y : Matrix n n K) = ad K (Matrix n n K) A := by
+      rw [← hY, TauCeti.LieAlgebra.ad_add_of_mem_center_right _
+        (mem_center_matrix_iff.mpr ⟨c, rfl⟩)]
+    have hY' : IsNilpotent (ad K (Matrix n n K) (Y : Matrix n n K)) := had ▸ hA
+    have hsl := (SpecialLinear.sl n K).isNilpotent_ad_of_isNilpotent_ad hY'
+    refine ⟨_, ofLinearEquiv_expAd_mem_intLieAlgebra Y hsl, fun X ↦ ?_⟩
+    simp only [ofLinearEquiv_smul, LieEquiv.coe_toLinearEquiv, expAd_apply _ hA]
+    rw [← had]
+    simpa only [LieSubalgebra.coe_incl, expAd_apply _ hY'] using
+      (SpecialLinear.sl n K).incl.map_expAd hsl.exists_pow_apply_eq_zero
+        hY'.exists_pow_apply_eq_zero X
+  | one => exact ⟨1, one_mem _, fun X ↦ by simp⟩
+  | mul g h _ _ ihg ihh =>
+    obtain ⟨φ, hφ, hφg⟩ := ihg
+    obtain ⟨ψ, hψ, hψh⟩ := ihh
+    exact ⟨φ * ψ, mul_mem hφ hψ, fun X ↦ by simp only [mul_smul, hφg, hψh]⟩
+  | inv g _ ih =>
+    obtain ⟨φ, hφ, hφg⟩ := ih
+    refine ⟨φ⁻¹, inv_mem hφ, fun X ↦ ?_⟩
+    rw [eq_inv_smul_iff, ← hφg, smul_inv_smul]
+
+end TauCeti
