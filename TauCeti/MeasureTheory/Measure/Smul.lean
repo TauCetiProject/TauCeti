@@ -23,8 +23,6 @@ smaller set, and comparing measures on a finite space.
   `a > 0`, then `b > 0`.
 * `MeasureTheory.Measure.smul_le_iff_le_inv_smul`: `c μ ≤ ν` if and only if `μ ≤ c⁻¹ ν`, for a
   finite nonzero scalar `c`.
-* `MeasureTheory.Measure.ofReal_smul`: the multiples of a measure by `ENNReal.ofReal r` and by
-  `r.toNNReal` agree.
 * `MeasureTheory.Measure.absolutelyContinuous_of_smul_le`: if `c ν ≤ μ` with `c ≠ 0`, then `ν` is
   absolutely continuous with respect to `μ`.
 * `MeasureTheory.Measure.AbsolutelyContinuous.exists_le_smul`: on a finite space, a finite measure
@@ -59,12 +57,6 @@ theorem smul_le_iff_le_inv_smul {α : Type*} [MeasurableSpace α] {μ ν : Measu
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · simpa only [smul_smul, ENNReal.inv_mul_cancel hc0 hc, one_smul] using smul_le_smul_left c⁻¹ h
   · simpa only [smul_smul, ENNReal.mul_inv_cancel hc0 hc, one_smul] using smul_le_smul_left c h
-
-/-- The multiple of a measure by the extended nonnegative real `ENNReal.ofReal r` is its multiple by
-the nonnegative real `r.toNNReal`. -/
-theorem ofReal_smul {α : Type*} [MeasurableSpace α] (r : ℝ) (μ : Measure α) :
-    ENNReal.ofReal r • μ = r.toNNReal • μ := by
-  rw [ENNReal.ofReal, coe_nnreal_smul]
 
 /-- If a nonzero multiple of `ν` is at most `μ`, then `ν` is absolutely continuous with respect to
 `μ`. The bound `ν ≤ c • μ` is `MeasureTheory.Measure.absolutelyContinuous_of_le_smul`. -/

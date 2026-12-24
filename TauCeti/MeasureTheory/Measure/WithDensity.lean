@@ -659,7 +659,8 @@ theorem exists_eq_withDensity_exp_of_smul_le_of_le_smul {α : Type*} [Measurable
   have hνμ : ν ≪ μ :=
     Measure.absolutelyContinuous_of_smul_le (ENNReal.ofReal_pos.2 (Real.exp_pos a)).ne' ha
   have hμν : μ ≪ ν := Measure.absolutelyContinuous_of_le_smul hb
-  have : SigmaFinite μ := Measure.sigmaFinite_of_le _ (Measure.ofReal_smul _ ν ▸ hb)
+  have : SigmaFinite μ := Measure.sigmaFinite_of_le ((Real.exp b).toNNReal • ν) <| by
+    rwa [ENNReal.ofReal, Measure.coe_nnreal_smul] at hb
   refine ⟨fun x ↦ Set.projIcc a b hab (llr μ ν x),
     (continuous_subtypeVal.comp continuous_projIcc).measurable.comp (measurable_llr μ ν),
     fun x ↦ (Set.projIcc a b hab _).property, ?_⟩

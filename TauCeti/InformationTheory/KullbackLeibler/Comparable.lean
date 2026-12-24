@@ -54,7 +54,8 @@ then the relative entropies of `μ` and `ν` with respect to each other have sum
 theorem klDiv_add_klDiv_le_ofReal_mul_tvDist [IsFiniteMeasure ν]
     (h₁ : ENNReal.ofReal (Real.exp (-t)) • ν ≤ μ) (h₂ : μ ≤ ENNReal.ofReal (Real.exp t) • ν) :
     klDiv μ ν + klDiv ν μ ≤ ENNReal.ofReal (t * tvDist μ ν) := by
-  have : IsFiniteMeasure μ := isFiniteMeasure_of_le _ (Measure.ofReal_smul _ ν ▸ h₂)
+  have : IsFiniteMeasure μ := isFiniteMeasure_of_le ((Real.exp t).toNNReal • ν) <| by
+    rwa [ENNReal.ofReal, Measure.coe_nnreal_smul] at h₂
   have hνμ : ν ≪ μ :=
     Measure.absolutelyContinuous_of_smul_le (ENNReal.ofReal_pos.2 (Real.exp_pos (-t))).ne' h₁
   have hμν : μ ≪ ν := Measure.absolutelyContinuous_of_le_smul h₂

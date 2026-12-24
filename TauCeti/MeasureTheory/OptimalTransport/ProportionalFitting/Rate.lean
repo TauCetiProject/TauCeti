@@ -209,8 +209,8 @@ theorem IsCoupling.exists_potentials_proportionalFitting [IsFiniteMeasure μ]
         (μ.prod ν).withDensity fun z ↦ ENNReal.ofReal (Real.exp (φ z.1 + ψ z.2 + g z)) := by
     rw [hR, ← withDensity_ofReal_exp_add (by fun_prop)]
     simp only [add_comm (g _)]
-  have hR' : IsFiniteMeasure R :=
-    isFiniteMeasure_of_le _ (ofReal_smul _ (μ.prod ν) ▸ hb)
+  have hR' : IsFiniteMeasure R := isFiniteMeasure_of_le ((Real.exp b).toNNReal • μ.prod ν) <| by
+    rwa [ENNReal.ofReal, coe_nnreal_smul] at hb
   have hσ := isCoupling_withDensity_exp_of_sinkhornSweep_eq_self hμν hg
     (fun z ↦ abs_le_max_abs_abs (hgab z).1 (hgab z).2) hfix
   rw [← hdens] at hσ
@@ -230,10 +230,11 @@ private theorem IsCoupling.proportionalFitting_succ_univ [IsFiniteMeasure μ]
     R.proportionalFitting μ ν (n + 1) univ = μ univ := by
   have := hπ.isFiniteMeasure
   have : IsFiniteMeasure ν := hπ.snd_eq ▸ inferInstance
-  have : IsFiniteMeasure R := isFiniteMeasure_of_le _ (ofReal_smul _ (μ.prod ν) ▸ hb)
+  have : IsFiniteMeasure R := isFiniteMeasure_of_le ((Real.exp b).toNNReal • μ.prod ν) <| by
+    rwa [ENNReal.ofReal, coe_nnreal_smul] at hb
   have hfin : schroedingerValue R μ ν ≠ ∞ :=
-    schroedingerValue_ne_top_of_smul_prod_le hπ.measure_univ_eq (by simp [Real.exp_pos])
-      (ofReal_smul _ (μ.prod ν) ▸ ha)
+    schroedingerValue_ne_top_of_smul_prod_le (c := (Real.exp a).toNNReal) hπ.measure_univ_eq
+      (by simp [Real.exp_pos]) (by rwa [ENNReal.ofReal, coe_nnreal_smul] at ha)
   rw [hπ.measure_univ_eq, proportionalFitting_succ_apply_univ hfin]
 
 /-- The error bound of the `(n + 1)`-st iterate is nonnegative, whatever the sign of `δ = b - a`. -/

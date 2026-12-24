@@ -236,8 +236,8 @@ theorem tvDist_le_tanh_mul_of_smul_le_of_le_smul {t : ℝ}
     tvDist μ ν ≤ Real.tanh (t / 2) * (μ.real univ + ν.real univ) := by
   rw [Measure.smul_le_iff_le_inv_smul (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne'
     ENNReal.ofReal_ne_top, ← ENNReal.ofReal_inv_of_pos (Real.exp_pos _), ← Real.exp_neg, neg_neg,
-    Measure.ofReal_smul] at h₁
-  rw [Measure.ofReal_smul] at h₂
+    ENNReal.ofReal, Measure.coe_nnreal_smul] at h₁
+  rw [ENNReal.ofReal, Measure.coe_nnreal_smul] at h₂
   by_cases hν : IsFiniteMeasure ν
   swap
   · -- Both measures are infinite, and both sides are `0`.

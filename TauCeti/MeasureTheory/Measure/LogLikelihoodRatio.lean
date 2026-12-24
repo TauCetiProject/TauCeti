@@ -138,8 +138,8 @@ theorem ae_llr_mem_Icc_of_smul_le_of_le_smul {μ ν : Measure α} [SigmaFinite �
     Measure.absolutelyContinuous_of_smul_le (ENNReal.ofReal_pos.2 (Real.exp_pos a)).ne' ha
   rw [Measure.smul_le_iff_le_inv_smul (ENNReal.ofReal_pos.2 (Real.exp_pos a)).ne'
     ENNReal.ofReal_ne_top, ← ENNReal.ofReal_inv_of_pos (Real.exp_pos a), ← Real.exp_neg,
-    Measure.ofReal_smul] at ha
-  rw [Measure.ofReal_smul] at hb
+    ENNReal.ofReal, Measure.coe_nnreal_smul] at ha
+  rw [ENNReal.ofReal, Measure.coe_nnreal_smul] at hb
   have : SigmaFinite μ := Measure.sigmaFinite_of_le _ hb
   filter_upwards [hνμ.ae_le (ae_llr_le_log_of_le_smul hb), ae_llr_le_log_of_le_smul ha,
     neg_llr hνμ] with x h₁ h₂ h₃

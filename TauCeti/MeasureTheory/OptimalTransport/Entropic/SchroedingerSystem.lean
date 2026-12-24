@@ -10,6 +10,7 @@ import Mathlib.Probability.Moments.Basic
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Log.BirkhoffCrossRatio
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # The Schrödinger system for a bounded kernel
@@ -156,10 +157,10 @@ omit [MeasurableSpace A] in
 theorem integrable_exp_add_of_integrable_exp {a : A} (hh : Measurable fun b ↦ h (a, b))
     (hM : ∀ b, h (a, b) ≤ M) (hψ : Integrable (fun b ↦ Real.exp (ψ b)) ν) :
     Integrable (fun b ↦ Real.exp (h (a, b) + ψ b)) ν := by
-  simp_rw [Real.exp_add]
-  refine hψ.bdd_mul (c := Real.exp M) hh.exp.aestronglyMeasurable (ae_of_all _ fun b ↦ ?_)
-  rw [Real.norm_eq_abs, Real.abs_exp]
-  exact Real.exp_le_exp.2 (hM b)
+  refine integrable_exp_of_ae_le_add
+    (hh.aemeasurable.add (Real.aemeasurable_of_aemeasurable_exp hψ.1.aemeasurable)) hψ M
+    (ae_of_all _ fun b ↦ ?_)
+  linarith [hM b]
 
 omit [MeasurableSpace A] in
 /-- Integrating `exp (h (a, b) + ψ b + t)` against `ν` gives `exp (t + logIntegralExp h ν ψ a)`. -/
