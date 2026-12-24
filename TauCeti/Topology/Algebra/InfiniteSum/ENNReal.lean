@@ -311,63 +311,9 @@ theorem ENNReal.rpow_le_one_add_mul_tsum_indicator {N : ℝ≥0∞} {p : ℝ} (h
         (le_tsum (fun j => {s : ℝ≥0∞ | N ^ j < s}.indicator (fun _ => (N ^ p) ^ j) t) k)
     _ ≤ _ := le_add_self
 
-/-- `∑ₖ Nᵏᵖ 1_{Nᵏ < t}` is at most `(1 - N⁻ᵖ)⁻¹ tᵖ`: the terms switched on are those below the
-last one, which is at most `tᵖ`, and they decrease geometrically from it. -/
-theorem ENNReal.tsum_indicator_le_mul_rpow {N : ℝ≥0∞} {p : ℝ} (hp : 0 < p) (hN : 1 < N)
-    (t : ℝ≥0∞) :
-    ∑' k : ℕ, {s : ℝ≥0∞ | N ^ k < s}.indicator (fun _ => (N ^ p) ^ k) t ≤
-      (1 - (N ^ p)⁻¹)⁻¹ * t ^ p := by
-  rcases eq_or_ne N ⊤ with rfl | hNt
-  · -- Only the term `k = 0` can be switched on, and then `1 < t`.
-    rw [tsum_eq_single 0 fun k hk => Set.indicator_of_notMem (by simp [ENNReal.top_pow hk]) _,
-      ENNReal.top_rpow_of_pos hp]
-    simp only [pow_zero, ENNReal.inv_top, tsub_zero, inv_one, one_mul, Set.indicator_apply,
-      Set.mem_ofPred_eq]
-    split_ifs with ht
-    · exact ENNReal.one_le_rpow ht.le hp
-    · exact zero_le
-  set M := N ^ p
-  have hM1 : 1 ≤ M := ENNReal.one_le_rpow hN.le hp
-  have hM0 : M ≠ 0 := (zero_lt_one.trans_le hM1).ne'
-  have hMt : M ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg hp.le hNt
-  rcases eq_or_ne t ⊤ with rfl | htop
-  · rw [ENNReal.top_rpow_of_pos hp, ENNReal.mul_top (ENNReal.inv_ne_zero.2
-      (ENNReal.sub_ne_top ENNReal.one_ne_top))]
-    exact le_top
-  rcases le_or_gt t 1 with ht1 | ht1
-  · -- No term is switched on, since `t ≤ 1 ≤ Nᵏ`.
-    rw [tsum_eq_zero_iff.2 fun k => Set.indicator_of_notMem
-      (not_lt.2 (ht1.trans (one_le_pow₀ hN.le))) _]
-    exact zero_le
-  obtain ⟨j, hj, hjt⟩ := ENNReal.exists_pow_lt_le_pow_succ hN ht1 htop
-  -- Only the indices up to `j` contribute, each with its full weight.
-  have hsum : ∑' k : ℕ, {s : ℝ≥0∞ | N ^ k < s}.indicator (fun _ => M ^ k) t =
-      ∑ k ∈ Finset.range (j + 1), M ^ k := by
-    rw [tsum_eq_sum (s := Finset.range (j + 1)) fun k hk => Set.indicator_of_notMem
-      (not_lt.2 (hjt.trans (pow_le_pow_right₀ hN.le (not_lt.1 (Finset.mem_range.not.1 hk))))) _]
-    exact Finset.sum_congr rfl fun k hk => Set.indicator_of_mem
-      (show N ^ k < t from (pow_le_pow_right₀ hN.le
-        (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))).trans_lt hj) _
-  rw [hsum]
-  calc ∑ k ∈ Finset.range (j + 1), M ^ k
-      = ∑ k ∈ Finset.range (j + 1), M ^ j * M⁻¹ ^ (j - k) := by
-        refine Finset.sum_congr rfl fun k hk => ?_
-        have hjk : M ^ j = M ^ k * M ^ (j - k) := by
-          rw [← pow_add, Nat.add_sub_cancel' (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))]
-        rw [hjk, mul_assoc, ← mul_pow, ENNReal.mul_inv_cancel hM0 hMt, one_pow, mul_one]
-    _ = M ^ j * ∑ i ∈ Finset.range (j + 1), M⁻¹ ^ i := by
-        rw [← Finset.mul_sum, ← Finset.sum_range_reflect (fun i => M⁻¹ ^ i)]
-        exact congrArg _ (Finset.sum_congr rfl fun k _ => by rw [Nat.add_sub_cancel])
-    _ ≤ t ^ p * (1 - M⁻¹)⁻¹ := by
-        gcongr
-        · rw [← ENNReal.pow_rpow_comm]
-          exact ENNReal.rpow_le_rpow hj.le hp.le
-        · exact (sum_le_tsum _).trans (ENNReal.tsum_geometric _).le
-    _ = (1 - M⁻¹)⁻¹ * t ^ p := mul_comm _ _
-
-/-- **Two-sided form.** For `N > 1` and `p > 0`, the sum of `N^{kp} 1_{Nᵏ < t}` over all integers
-`k` is at most `(1 - N⁻ᵖ)⁻¹ tᵖ`. The bound is the one for `k ∈ ℕ`, and levels below `1` are
-included. -/
+/-- For `N > 1` and `p > 0`, the sum of `Nᵏᵖ 1_{Nᵏ < t}` over all integers `k` is at most
+`(1 - N⁻ᵖ)⁻¹ tᵖ`: the terms switched on are those below the last one, which is at most `tᵖ`, and
+they decrease geometrically from it. -/
 theorem ENNReal.tsum_zpow_indicator_le_mul_rpow {N : ℝ≥0∞} {p : ℝ} (hp : 0 < p) (hN : 1 < N)
     (t : ℝ≥0∞) :
     ∑' k : ℤ, {s : ℝ≥0∞ | N ^ k < s}.indicator (fun _ => (N ^ p) ^ k) t ≤
@@ -418,6 +364,16 @@ theorem ENNReal.tsum_zpow_indicator_le_mul_rpow {N : ℝ≥0∞} {p : ℝ} (hp :
     _ = (1 - M⁻¹)⁻¹ * (N ^ m) ^ p := by
         rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric, hpow, mul_comm]
     _ ≤ (1 - M⁻¹)⁻¹ * t ^ p := mul_le_mul' le_rfl (ENNReal.rpow_le_rpow hm.le hp.le)
+
+/-- `∑ₖ Nᵏᵖ 1_{Nᵏ < t}`, for `k ∈ ℕ`, is at most `(1 - N⁻ᵖ)⁻¹ tᵖ`. -/
+theorem ENNReal.tsum_indicator_le_mul_rpow {N : ℝ≥0∞} {p : ℝ} (hp : 0 < p) (hN : 1 < N)
+    (t : ℝ≥0∞) :
+    ∑' k : ℕ, {s : ℝ≥0∞ | N ^ k < s}.indicator (fun _ => (N ^ p) ^ k) t ≤
+      (1 - (N ^ p)⁻¹)⁻¹ * t ^ p := by
+  have h := (tsum_comp_le_tsum_of_injective (Nat.cast_injective (R := ℤ)) fun k =>
+    {s : ℝ≥0∞ | N ^ k < s}.indicator (fun _ => (N ^ p) ^ k) t).trans
+      (ENNReal.tsum_zpow_indicator_le_mul_rpow hp hN t)
+  simpa only [zpow_natCast] using h
 
 /-- A reflected finite geometric sum is at most the full geometric series:
 `∑_{j ≤ m} a ^ (m - j) ≤ (1 - a)⁻¹`. -/
