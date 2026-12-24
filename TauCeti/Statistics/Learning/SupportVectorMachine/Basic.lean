@@ -40,8 +40,8 @@ over `h : H`. Its dual objective is
   offset `b`, `λ ‖h‖² + n⁻¹ ∑ᵢ max(0, 1 - yᵢ (h(xᵢ) + b))`, which has the extra term
   `-2λ b ∑ᵢ αᵢ yᵢ`.
 * `TauCeti.sum_slack_terms_nonneg`, `TauCeti.sum_slack_terms_eq_zero_iff`: on the box the slack
-  terms of the identity have a nonnegative sum, which vanishes exactly under the complementary
-  slackness conditions.
+  terms of the identity have a nonnegative sum; for `λ > 0` this sum vanishes exactly under the
+  complementary slackness conditions.
 * `TauCeti.two_mul_kernelDual_le_svmObjective`: weak duality on the box, for `λ ≥ 0`.
 * `TauCeti.exists_isMaxOn_kernelDual`: for `C ≥ 0` the dual has a maximizer on the box `[0, C]ⁿ`.
 * `TauCeti.isMaxOn_kernelDual_iff_of_mem_Icc`: a point of the box `[0, C]ⁿ` maximizes the dual

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Statistics.Learning.SupportVectorMachine.Basic
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Data.Finset.Max
 
 /-!
 # The kernel support vector machine with offset and its dual
@@ -29,20 +30,22 @@ maximized over the box `0 ≤ αᵢ ≤ C = (2λn)⁻¹` cut by the hyperplane `
   `h = h_α = ∑ⱼ αⱼ yⱼ K(·, xⱼ)` and the margins `Mᵢ = yᵢ (h(xᵢ) + b)` satisfy `Mᵢ ≤ 1` where
   `αᵢ > 0` and `Mᵢ ≥ 1` where `αᵢ < C`; an offset `b` making `(h_α, b)` optimal exists; and the
   least value of the objective is `2λ` times the largest dual value.
-* `TauCeti.setOf_isMinOn_softObjective_eq`: the optimal offsets are those for which the
-  margins of `(h_α, b)` satisfy these conditions, an intersection of closed half-lines.
+* `TauCeti.setOf_isMinOn_softObjective_eq`: for `λ > 0` and a dual maximizer `α`, the optimal
+  offsets are those for which the margins of `(h_α, b)` satisfy these conditions, an
+  intersection of closed half-lines.
 * `TauCeti.isClosed_setOf_isMinOn_softObjective`,
-  `TauCeti.ordConnected_setOf_isMinOn_softObjective`: the optimal offsets form a closed
-  interval.
-* `TauCeti.setOf_isMinOn_softObjective_eq_singleton`: at a free index, `0 < αᵢ < C`, the
-  optimal offset is unique, `b = yᵢ - h_α(xᵢ)`.
-* `TauCeti.two_mul_kernelDual_le_softObjective`, `TauCeti.softObjective_eq_two_mul_kernelDual_iff`:
-  weak duality with offset on the cut box, with equality exactly when `h = h_α` and the margins
-  satisfy the complementary slackness conditions.
+  `TauCeti.ordConnected_setOf_isMinOn_softObjective`: for `λ > 0` the optimal offsets form a
+  closed interval.
+* `TauCeti.setOf_isMinOn_softObjective_eq_singleton`: for `λ > 0`, at a free index
+  `0 < αᵢ < C` of a dual maximizer, the optimal offset is unique, `b = yᵢ - h_α(xᵢ)`.
+* `TauCeti.two_mul_kernelDual_le_softObjective`: weak duality with offset on the cut box, for
+  `λ ≥ 0`.
+* `TauCeti.softObjective_eq_two_mul_kernelDual_iff`: for `λ > 0`, equality holds in weak duality
+  exactly when `h = h_α` and the margins satisfy the complementary slackness conditions.
 * `TauCeti.Icc_inter_setOf_sum_mul_labelSign_eq_singleton`: with one label only, the cut box is
   `{0}`.
-* `TauCeti.setOf_isMinOn_softObjective_eq_of_forall_eq`: for a nonempty sample with one label
-  `y` only, the optimal offsets are the `b` with `y b ≥ 1`, an unbounded interval.
+* `TauCeti.setOf_isMinOn_softObjective_eq_of_forall_eq`: for `λ > 0` and a nonempty sample with
+  one label `y` only, the optimal offsets are the `b` with `y b ≥ 1`, an unbounded interval.
 
 The proof needs no constraint qualification. The duality identity with offset,
 `TauCeti.softObjective_sub_two_mul_kernelDual`, writes the gap between the objective and `2λ`
@@ -84,9 +87,9 @@ theorem two_mul_kernelDual_le_softObjective (hlam : 0 ≤ lam) (S : ι → X × 
   have := mul_nonneg hlam (sq_nonneg ‖p.1 - kernelExpansion H S α‖)
   linarith
 
-/-- At a point `α` of the box on the hyperplane, the soft-margin objective at `(h, b)` equals
-`2λ` times the dual exactly when `h = h_α` and the margins satisfy the complementary slackness
-conditions. -/
+/-- For `λ > 0`, at a point `α` of the box on the hyperplane, the soft-margin objective at
+`(h, b)` equals `2λ` times the dual exactly when `h = h_α` and the margins satisfy the
+complementary slackness conditions. -/
 theorem softObjective_eq_two_mul_kernelDual_iff (hlam : 0 < lam) (S : ι → X × Bool)
     (p : H × ℝ) {α : ι → ℝ}
     (hα : α ∈ Icc 0 (fun _ ↦ (2 * lam * Fintype.card ι)⁻¹) ∩
@@ -104,12 +107,8 @@ theorem softObjective_eq_two_mul_kernelDual_iff (hlam : 0 < lam) (S : ι → X �
   rw [← sum_slack_terms_eq_zero_iff hlam
     (fun i ↦ labelSign (S i).2 * (p.1 (S i).1 + p.2)) hα.1]
   -- Both parts of the gap are nonnegative, so the gap vanishes exactly when both do.
-  refine ⟨fun hval ↦ ⟨?_, by linarith⟩, fun ⟨h1, h2⟩ ↦ ?_⟩
-  · have hn : lam * ‖p.1 - kernelExpansion H S α‖ ^ 2 = 0 := by linarith
-    rwa [mul_eq_zero, or_iff_right hlam.ne', sq_eq_zero_iff, norm_eq_zero, sub_eq_zero] at hn
-  · have hn : ‖p.1 - kernelExpansion H S α‖ = 0 := by rw [h1, sub_self, norm_zero]
-    rw [h2, hn] at e
-    linarith
+  rw [← sub_eq_zero, e, add_eq_zero_iff_of_nonneg_left hsq hs, mul_eq_zero,
+    or_iff_right hlam.ne', sq_eq_zero_iff, norm_eq_zero, sub_eq_zero]
 
 /-- For `C ≥ 0`, the dual has a maximizer on the box `[0, C]ⁿ` cut by the hyperplane
 `∑ᵢ αᵢ yᵢ = 0`. -/
@@ -199,12 +198,7 @@ private theorem exists_offset_bounds_of_isMaxOn {C : ℝ} (S : ι → X × Bool)
     let ⟨b, hblo, hbhi⟩ := this
     ⟨b, fun i h ↦ hblo i (mem_filter.2 ⟨Finset.mem_univ _, h⟩),
       fun j h ↦ hbhi j (mem_filter.2 ⟨Finset.mem_univ _, h⟩)⟩
-  rcases lo.eq_empty_or_nonempty with hl | hl
-  · rcases hi.eq_empty_or_nonempty with hh | hh
-    · exact ⟨0, by simp [hl], by simp [hh]⟩
-    · exact ⟨hi.inf' hh f, by simp [hl], fun j hj ↦ inf'_le f hj⟩
-  · exact ⟨lo.sup' hl f, fun i hi ↦ le_sup' f hi,
-      fun j hj ↦ sup'_le hl f fun i hi ↦ hlh i hi j hj⟩
+  exact exists_between_image_of_forall_le hlh
 
 /-- At a maximizer of the dual on the cut box there is an offset `b` for which the margins
 `yᵢ (h_α(xᵢ) + b)` satisfy the complementary slackness conditions. -/
@@ -289,10 +283,10 @@ theorem isMinOn_softObjective_iff (lam : ℝ) (hlam : 0 < lam) (S : ι → X × 
   exact ⟨fun p ↦ (hiff p).trans (softObjective_eq_two_mul_kernelDual_iff hlam S p hα),
     ⟨b, (hiff _).2 hval⟩, fun p hp ↦ (hiff p).1 hp⟩
 
-/-- **The optimal offsets.** At a maximizer `α` of the dual on the cut box, the offsets `b` of the
-minimizers `(h, b)` of the soft-margin objective are the `b` for which the margins
-`yᵢ (h_α(xᵢ) + b)` satisfy the complementary slackness conditions: an intersection of closed
-half-lines. -/
+/-- **The optimal offsets.** For `λ > 0`, at a maximizer `α` of the dual on the cut box, the
+offsets `b` of the minimizers `(h, b)` of the soft-margin objective are the `b` for which the
+margins `yᵢ (h_α(xᵢ) + b)` satisfy the complementary slackness conditions: an intersection of
+closed half-lines. -/
 theorem setOf_isMinOn_softObjective_eq (hlam : 0 < lam) (S : ι → X × Bool) {α : ι → ℝ}
     (hα : α ∈ Icc 0 (fun _ ↦ (2 * lam * Fintype.card ι)⁻¹) ∩
       {α | ∑ i, α i * labelSign (S i).2 = 0})
@@ -310,7 +304,7 @@ theorem setOf_isMinOn_softObjective_eq (hlam : 0 < lam) (S : ι → X × Bool) {
   obtain ⟨rfl, hm⟩ := (hchar (h, b)).1 hh
   exact hm
 
-/-- The optimal offsets of the soft-margin objective form a closed set. -/
+/-- For `λ > 0`, the optimal offsets of the soft-margin objective form a closed set. -/
 theorem isClosed_setOf_isMinOn_softObjective (hlam : 0 < lam) (S : ι → X × Bool) :
     IsClosed {b : ℝ | ∃ h : H, IsMinOn (fun q : H × ℝ ↦ lam * ‖q.1‖ ^ 2 +
       (Fintype.card ι : ℝ)⁻¹ * ∑ i, max 0 (1 - labelSign (S i).2 * (q.1 (S i).1 + q.2)))
@@ -322,7 +316,7 @@ theorem isClosed_setOf_isMinOn_softObjective (hlam : 0 < lam) (S : ι → X × B
   exact (isClosed_imp isOpen_const (isClosed_le (by fun_prop) continuous_const)).inter
     (isClosed_imp isOpen_const (isClosed_le continuous_const (by fun_prop)))
 
-/-- The optimal offsets of the soft-margin objective form an interval. -/
+/-- For `λ > 0`, the optimal offsets of the soft-margin objective form an interval. -/
 theorem ordConnected_setOf_isMinOn_softObjective (hlam : 0 < lam) (S : ι → X × Bool) :
     OrdConnected {b : ℝ | ∃ h : H, IsMinOn (fun q : H × ℝ ↦ lam * ‖q.1‖ ^ 2 +
       (Fintype.card ι : ℝ)⁻¹ * ∑ i, max 0 (1 - labelSign (S i).2 * (q.1 (S i).1 + q.2)))
@@ -339,8 +333,8 @@ theorem ordConnected_setOf_isMinOn_softObjective (hlam : 0 < lam) (S : ι → X 
     cases hl : (S i).2 <;> simp only [hl, labelSign_true, labelSign_false] at h₁ h₂ ⊢ <;>
       linarith [hb.1, hb.2]
 
-/-- **The offset at a free index.** If a maximizer `α` of the dual on the cut box has a free
-coordinate, `0 < αᵢ < C`, then the optimal offset is unique: it is `yᵢ - h_α(xᵢ)`. -/
+/-- **The offset at a free index.** Let `λ > 0`. If a maximizer `α` of the dual on the cut box
+has a free coordinate, `0 < αᵢ < C`, then the optimal offset is unique: it is `yᵢ - h_α(xᵢ)`. -/
 theorem setOf_isMinOn_softObjective_eq_singleton (hlam : 0 < lam) (S : ι → X × Bool)
     {α : ι → ℝ}
     (hα : α ∈ Icc 0 (fun _ ↦ (2 * lam * Fintype.card ι)⁻¹) ∩
@@ -367,11 +361,10 @@ theorem Icc_inter_setOf_sum_mul_labelSign_eq_singleton {C : ℝ} (hC : 0 ≤ C) 
   -- On the hyperplane `l ∑ᵢ αᵢ = 0` the nonnegative coordinates have sum `0`.
   have hs := Set.mem_ofPred.mp hα.2
   simp only [hl, ← sum_mul, mul_eq_zero, labelSign_ne_zero, or_false] at hs
-  funext i
-  exact (sum_eq_zero_iff_of_nonneg fun i _ ↦ hα.1.1 i).1 hs i (Finset.mem_univ _)
+  exact (Fintype.sum_eq_zero_iff_of_nonneg hα.1.1).mp hs
 
-/-- **One label only.** For a nonempty sample whose labels all equal `l`, the optimal offsets
-are the `b` with `y b ≥ 1`, `y = labelSign l`: an unbounded interval. -/
+/-- **One label only.** For `λ > 0` and a nonempty sample whose labels all equal `l`, the
+optimal offsets are the `b` with `y b ≥ 1`, `y = labelSign l`: an unbounded interval. -/
 theorem setOf_isMinOn_softObjective_eq_of_forall_eq [Nonempty ι] (hlam : 0 < lam)
     (S : ι → X × Bool) {l : Bool} (hl : ∀ i, (S i).2 = l) :
     {b : ℝ | ∃ h : H, IsMinOn (fun q : H × ℝ ↦ lam * ‖q.1‖ ^ 2 +
