@@ -39,14 +39,14 @@ private theorem annihilation_creationExponent (B : LinearMap.BilinForm R H)
     · subst k
       simp only [↓reduceIte]
       rw [one_div, Nat.cast_add, Nat.cast_one, Algebra.smul_def, ← map_mul]
-      change algebraMap R (HeisenbergFockSpace R H)
-        (algebraMap ℚ R ((n : ℚ) + 1)⁻¹ • (((n : R) + 1) * B u h)) = _
-      apply congrArg (algebraMap R (HeisenbergFockSpace R H))
-      exact TauCeti.algebraMap_inv_natCast_add_one_smul_natCast_add_one_mul
-        (A := R) n (by positivity : (n : ℚ) + 1 ≠ 0) (B u h)
+      refine congrArg (algebraMap R (HeisenbergFockSpace R H)) ?_
+      simpa only [smul_eq_mul] using
+        (TauCeti.algebraMap_inv_natCast_add_one_smul_natCast_add_one_mul
+          (K := ℚ) (R := R) (A := R) n (by positivity : (n : ℚ) + 1 ≠ 0) (B u h))
     · simp [hk]
 
-/-- The complete creation exponential has the scalar correction for each strictly positive mode. -/
+/-- A strictly positive mode acts on the creation exponential by multiplication by its
+scalar monomial. -/
 theorem annihilation_creationExponential (B : LinearMap.BilinForm R H)
     (n : ℕ) (u h : H) :
     (annihilation B n u).mapCoeffsPowerSeries (creationExponential h) =

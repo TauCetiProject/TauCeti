@@ -82,7 +82,8 @@ theorem positiveExponential_ι_single (B : LinearMap.BilinForm R H) (h v : H) (j
           Polynomial.X ^ (j + 1) := by
   rw [positiveExponential_ι, positiveExponentialContraction_single]
 
-/-- Multiplication by a generator has the full finite-support contraction as its commutator. -/
+/-- The generator commutator is the finite-support contraction polynomial times the
+positive factor applied to the state. -/
 theorem positiveExponential_creation (B : LinearMap.BilinForm R H) (h : H)
     (v : ℕ →₀ H) (p : HeisenbergFockSpace R H) :
     Polynomial.C (SymmetricAlgebra.ι R (ℕ →₀ H) v) * positiveExponential B h p -

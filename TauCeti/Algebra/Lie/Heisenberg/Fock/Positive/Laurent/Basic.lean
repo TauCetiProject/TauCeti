@@ -96,7 +96,8 @@ theorem positiveExponentialContraction_eval_inverse (B : LinearMap.BilinForm R H
     Finsupp.sum, eval₂_finsetSum, HahnSeries.C_apply, HahnSeries.single_pow,
     HahnSeries.single_mul_single]
 
-/-- Multiplication by any generator vector has its full positive Laurent contraction. -/
+/-- The generator commutator is the inverse-variable Laurent contraction times the
+positive Laurent factor applied to the state. -/
 theorem positiveExponentialLaurent_creation (B : LinearMap.BilinForm R H)
     (h : H) (v : ℕ →₀ H) (p : HeisenbergFockSpace R H) :
     HahnSeries.C (ι R (ℕ →₀ H) v) * positiveExponentialLaurent B h p -

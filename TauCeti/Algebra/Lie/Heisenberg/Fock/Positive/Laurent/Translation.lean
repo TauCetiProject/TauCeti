@@ -11,8 +11,9 @@ public import TauCeti.Algebra.Lie.Heisenberg.Fock.Positive.Translation
 /-!
 # Inverse-variable transport of the positive factor
 
-Polynomial evaluation at the inverse Hahn monomial transports every integer coefficient.
-The translation commutator retains the two boundary indices.
+Polynomial evaluation at the inverse Hahn monomial transports the translation identity.
+The commutator at each integer index is given by the variable derivative of the
+positive Laurent factor.
 -/
 
 public section

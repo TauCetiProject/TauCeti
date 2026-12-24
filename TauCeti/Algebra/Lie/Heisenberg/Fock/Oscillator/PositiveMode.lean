@@ -13,9 +13,10 @@ public import TauCeti.Algebra.Lie.Heisenberg.Fock.Positive.Laurent.Annihilation
 /-!
 # Strictly positive modes of the complete oscillator factor
 
-Positive Heisenberg modes commute with the annihilation factor. Their action on the
-creation exponential is a scalar monomial, giving the full oscillator commutator
-on every Fock state without choosing a rank or a finite set of modes.
+Positive Heisenberg modes commute with the annihilation factor. They act on the
+creation exponential by multiplication by a scalar monomial. The commutator on
+every Fock state is therefore that monomial times the complete oscillator factor
+applied to the state.
 -/
 
 public section
@@ -38,7 +39,8 @@ private theorem annihilation_creation_laurent (B : LinearMap.BilinForm R H)
     HahnSeries.ofPowerSeries_X_pow, HahnSeries.C_apply, HahnSeries.single_mul_single,
     zero_add, mul_one]
 
-/-- Every strictly positive mode has its scalar positive monomial on the full oscillator factor. -/
+/-- The strictly positive mode commutator is its scalar monomial times the complete
+oscillator factor applied to the state. -/
 theorem oscillatorExponentialField_annihilation (B : LinearMap.BilinForm R H)
     (n : ℕ) (u h : H) (p : HeisenbergFockSpace R H) :
     (oscillatorExponentialField B h p).map (annihilation B n u).toLinearMap -

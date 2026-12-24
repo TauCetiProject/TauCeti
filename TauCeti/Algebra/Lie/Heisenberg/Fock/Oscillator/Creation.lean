@@ -10,8 +10,9 @@ public import TauCeti.Algebra.Lie.Heisenberg.Fock.Oscillator.Basic
 /-!
 # Creation commutators of the complete oscillator factor
 
-A finite oscillator generator vector gives its entire inverse-variable contraction.
-The complete oscillator factor satisfies the positive factor’s multiplication commutator.
+A finite oscillator generator vector gives an inverse-variable Laurent contraction.
+The generator commutator with the complete oscillator factor is multiplication by that
+contraction.
 -/
 
 public section
@@ -25,7 +26,8 @@ variable {R H : Type*} [CommRing R] [AddCommGroup H] [Module R H]
 
 variable [Algebra ℚ R]
 
-/-- Every generator multiplication commutator of the whole oscillator factor is scalar Laurent. -/
+/-- The generator commutator is the scalar Laurent contraction times the complete
+oscillator factor applied to the state. -/
 theorem oscillatorExponentialField_creation (B : LinearMap.BilinForm R H)
     (h : H) (v : ℕ →₀ H) (p : HeisenbergFockSpace R H) :
     HahnSeries.C (ι R (ℕ →₀ H) v) * oscillatorExponentialField B h p -
