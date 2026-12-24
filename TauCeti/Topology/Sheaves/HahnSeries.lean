@@ -24,14 +24,12 @@ open CategoryTheory Opposite TopologicalSpace
 
 universe u v w
 
-namespace TopCat.Sheaf
+namespace TauCeti.Topology.HahnSeriesSheaf
 
-variable {X : TopCat.{u}} (P : Presheaf AddCommGrpCat.{max u w} X)
-  (F : Sheaf AddCommGrpCat.{max u w} X)
+variable {X : TopCat.{u}} (P : TopCat.Presheaf AddCommGrpCat.{max u w} X)
+  (F : TopCat.Sheaf AddCommGrpCat.{max u w} X)
   {Γ : Type v}
   {U V W : Opens X}
-
-namespace HahnSeries
 
 /-- Apply the restriction of the coefficient sheaf in every degree. -/
 def restrict (h : V ≤ U) (s : Γ → P.obj (op U)) : Γ → P.obj (op V) :=
@@ -52,11 +50,6 @@ theorem restrict_restrict (h : V ≤ U) (k : W ≤ V) (s : Γ → P.obj (op U)) 
   simp only [restrict, ← ConcreteCategory.comp_apply, ← P.map_comp]
   rfl
 
-theorem support_restrict_subset (h : V ≤ U) (s : Γ → P.obj (op U)) :
-    Function.support (restrict P h s) ⊆ Function.support s := by
-  intro i hi he
-  exact hi (by simp [restrict, he])
-
 variable [PartialOrder Γ]
 
 variable (Γ) in
@@ -67,15 +60,16 @@ variable (Γ) in
   zero_mem' := by
     intro x hx
     refine ⟨U, le_rfl, hx, ?_⟩
-    exact (show (Function.support (0 : Γ → P.obj (op U))).IsPWO by simp).mono
-      (support_restrict_subset P _ _)
+    simp
   add_mem' := by
     intro s t hs ht x hx
     obtain ⟨V, hV, hv, hs⟩ := hs x hx
     obtain ⟨W, hW, hw, ht⟩ := ht x hx
     refine ⟨V ⊓ W, inf_le_left.trans hV, ⟨hv, hw⟩, ?_⟩
-    have h₁ := hs.mono (support_restrict_subset P (inf_le_left (b := W)) _)
-    have h₂ := ht.mono (support_restrict_subset P (inf_le_right (a := V)) _)
+    have h₁ : (Function.support (restrict P (inf_le_left (b := W)) (restrict P hV s))).IsPWO :=
+      hs.mono (Function.support_comp_subset (map_zero _) _)
+    have h₂ : (Function.support (restrict P (inf_le_right (a := V)) (restrict P hW t))).IsPWO :=
+      ht.mono (Function.support_comp_subset (map_zero _) _)
     rw [restrict_restrict] at h₁ h₂
     have hadd : restrict P (inf_le_left.trans hV : V ⊓ W ≤ U) (s + t) =
         restrict P (inf_le_left.trans hV) s + restrict P (inf_le_right.trans hW) t := by
@@ -98,14 +92,15 @@ theorem restrict_mem (h : V ≤ U) (s : sections P Γ U) :
   intro x hx
   obtain ⟨W, k, hw, hs⟩ := s.property x (h hx)
   refine ⟨V ⊓ W, inf_le_left, ⟨hx, hw⟩, ?_⟩
-  have he := hs.mono (support_restrict_subset P (inf_le_right (a := V)) _)
+  have he : (Function.support (restrict P (inf_le_right (a := V)) (restrict P k s.val))).IsPWO :=
+    hs.mono (Function.support_comp_subset (map_zero _) _)
   rw [restrict_restrict] at he ⊢
   exact he
 
 variable (Γ)
 
 /-- The presheaf of coefficient families with locally partially well-ordered support. -/
-@[expose] def presheaf : Presheaf AddCommGrpCat.{max u v w} X where
+@[expose] def presheaf : TopCat.Presheaf AddCommGrpCat.{max u v w} X where
   obj U := AddCommGrpCat.of (sections P Γ U.unop)
   map f := AddCommGrpCat.ofHom
     { toFun := fun s ↦ ⟨restrict P f.unop.le s.val, restrict_mem P f.unop.le s⟩
@@ -130,8 +125,8 @@ variable (Γ)
 
 /-- Families with locally partially well-ordered support form a sheaf. -/
 theorem isSheaf_presheaf : (presheaf F.obj Γ).IsSheaf := by
-  refine (Presheaf.isSheaf_iff_isSheafUniqueGluing _).mpr fun ι U s hs ↦ ?_
-  have hc (a : Γ) : Presheaf.IsCompatible F.obj U (fun i ↦ (s i).val a) := by
+  refine (TopCat.Presheaf.isSheaf_iff_isSheafUniqueGluing _).mpr fun ι U s hs ↦ ?_
+  have hc (a : Γ) : TopCat.Presheaf.IsCompatible F.obj U (fun i ↦ (s i).val a) := by
     intro i j
     exact congrArg (fun t : sections F.obj Γ (U i ⊓ U j) ↦ t.val a) (hs i j)
   choose t ht hu using fun a ↦ F.existsUnique_gluing U _ (hc a)
@@ -150,7 +145,7 @@ theorem isSheaf_presheaf : (presheaf F.obj Γ).IsSheaf := by
   exact hu a (z.val a) fun i ↦ congrArg (fun r : sections F.obj Γ (U i) ↦ r.val a) (hz i)
 
 /-- The Hahn series sheaf associated to an abelian sheaf. -/
-@[expose] def sheaf : Sheaf AddCommGrpCat.{max u v w} X :=
+abbrev sheaf : TopCat.Sheaf AddCommGrpCat.{max u v w} X :=
   ⟨presheaf F.obj Γ, isSheaf_presheaf F Γ⟩
 
 variable {Γ}
@@ -187,7 +182,7 @@ def equiv (hU : IsCompact (U : Set X)) :
     sections F.obj Γ U ≃+ HahnSeries Γ (F.obj.obj (op U)) where
   toFun s := ⟨s.val, isPWO_support F hU s⟩
   invFun s := ⟨s.coeff, fun _ hx ↦ ⟨U, le_rfl, hx,
-    s.isPWO_support.mono (support_restrict_subset F.obj _ _)⟩⟩
+    by rw [restrict_refl]; exact s.isPWO_support⟩⟩
   left_inv _ := by rfl
   right_inv _ := by rfl
   map_add' _ _ := by rfl
@@ -208,9 +203,9 @@ theorem equiv_restrict (hU : IsCompact (U : Set X)) (hV : IsCompact (V : Set X))
   ext
   rfl
 
-variable {F} {G H : Sheaf AddCommGrpCat.{max u w} X}
+variable {F} {G H : TopCat.Sheaf AddCommGrpCat.{max u w} X}
 
-variable {P} {Q : Presheaf AddCommGrpCat.{max u w} X} in
+variable {P} {Q : TopCat.Presheaf AddCommGrpCat.{max u w} X} in
 /-- Applying a morphism in each degree preserves locally partially well-ordered support. -/
 theorem map_mem (f : Γ → (P ⟶ Q)) (s : sections P Γ U) :
     (fun i ↦ (f i).app (op U) (s.val i)) ∈ sections Q Γ U := by
@@ -256,14 +251,14 @@ theorem map_comp (f : Γ → (F ⟶ G)) (g : Γ → (G ⟶ H)) :
 
 /-- Uniform coefficient maps give a functor on abelian sheaves. -/
 @[expose] def functor (Γ : Type v) [PartialOrder Γ] :
-    Sheaf AddCommGrpCat.{max u w} X ⥤ Sheaf AddCommGrpCat.{max u v w} X where
+    TopCat.Sheaf AddCommGrpCat.{max u w} X ⥤ TopCat.Sheaf AddCommGrpCat.{max u v w} X where
   obj F := sheaf F Γ
   map f := map (fun _ ↦ f)
   map_id _ := map_id
   map_comp f g := map_comp (fun _ ↦ f) (fun _ ↦ g)
 
 @[simp]
-theorem functor_obj (Γ : Type v) [PartialOrder Γ] (F : Sheaf AddCommGrpCat.{max u w} X) :
+theorem functor_obj (Γ : Type v) [PartialOrder Γ] (F : TopCat.Sheaf AddCommGrpCat.{max u w} X) :
     (functor Γ).obj F = sheaf F Γ := by rfl
 
 @[simp]
@@ -291,5 +286,4 @@ theorem equiv_map (hU : IsCompact (U : Set X)) (f : F ⟶ G) (s : sections F.obj
   ext
   rfl
 
-end HahnSeries
-end TopCat.Sheaf
+end TauCeti.Topology.HahnSeriesSheaf
