@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Flow.Domain
 public import TauCeti.MeasureTheory.MeasurableSpace.RayCutTime
 
 /-!
-# Cut times of geodesics in a compact set
+# Cut times of geodesics
 
 Let `S` and `K` be subsets of a Riemannian manifold `M`, with `K` compact, and let `γ` be the
 maximal geodesic with initial data `(p, v)`, where `p ∈ S ∩ K` and `‖v‖ ≤ 1`; the main case is a
@@ -29,11 +29,15 @@ continuous family of initial vectors, the parameters whose geodesic is defined a
 time is an upper semicontinuous, hence measurable, function of the parameter.
 Measurability alone only requires `K` to be closed, using the measurable prefix conditions in
 `TauCeti.Manifold.measurableSet_setOfPred_Icc_subset_geodesicInterval_and_mapsTo`.
+Without a compact restriction, a geodesic of speed at most one attains its cut time whenever
+that time belongs to its maximal interval. The time may equal the cap.
 
 ## Main results
 
 * `TauCeti.Manifold.rayCutTime_maximalGeodesic_mem_rayMinimizingTimes`: the cut time of a geodesic
   in a compact set is attained.
+* `TauCeti.Manifold.rayCutTime_maximalGeodesic_mem_rayMinimizingTimes_of_mem_geodesicInterval`:
+  the cut time is attained if it belongs to the maximal interval.
 * `TauCeti.Manifold.upperSemicontinuous_rayCutTime_maximalGeodesic`: the cut time in a compact set
   is upper semicontinuous along a continuous family of initial vectors.
 * `TauCeti.Manifold.measurable_rayCutTime_maximalGeodesic`: the cut time in a closed set is
@@ -89,6 +93,21 @@ theorem rayCutTime_maximalGeodesic_mem_rayMinimizingTimes {p : M} {v : TangentSp
   refine hK.isClosed.closure_subset (hcont.mem_closure ?_ fun t ht ↦ (hlt ht).2)
   rw [closure_Ico hτ0.ne]
   exact right_mem_Icc.2 hτ
+
+/-- The cut time from `S` of a maximal geodesic starting at `p ∈ S` with speed at most one
+is a minimizing time if it belongs to the maximal interval. It may equal the cap `R`. -/
+theorem rayCutTime_maximalGeodesic_mem_rayMinimizingTimes_of_mem_geodesicInterval
+    {p : M} {v : TangentSpace I p} (hv : ‖v‖ ≤ 1) (hR : 0 ≤ R) (hpS : p ∈ S)
+    (hτT : rayCutTime (maximalGeodesic I M p v) S (geodesicInterval I M p v) R ∈
+      geodesicInterval I M p v) :
+    rayCutTime (maximalGeodesic I M p v) S (geodesicInterval I M p v) R ∈
+      rayMinimizingTimes (maximalGeodesic I M p v) S (geodesicInterval I M p v) R := by
+  let γ := maximalGeodesic I M p v
+  let T := geodesicInterval I M p v
+  have h0T : 0 ∈ T := zero_mem_geodesicInterval
+  have h0 : γ 0 ∈ S := by simpa only [γ, maximalGeodesic_zero] using hpS
+  exact rayCutTime_mem_rayMinimizingTimes
+    (fun _ _ hu ↦ (lipschitzOnWith_maximalGeodesic.mono hu).weaken (mod_cast hv)) hR h0T h0 hτT
 
 variable {Z : P → TangentBundle I M}
 
