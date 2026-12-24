@@ -37,14 +37,17 @@ ideal is the preimage of the ideal `(Y^N - a^N)` of `K[x₁, …, xₑ, Y]` unde
   (`Submodule.isRadical_waldschmidtCosetIdeal`): `X^N - a^N` is then a separable polynomial over
   `K[x₁, …, xₑ]`, hence squarefree in the unique factorization domain `K[x₁, …, xₑ, Y]`.
 
-Over an algebraically closed field the Nullstellensatz then identifies the coset ideal with the
-vanishing ideal of its zero locus
-(`Submodule.vanishingIdeal_zeroLocus_waldschmidtCosetIdeal`), and an intersection of coset ideals
-of `U × μ_N`, finite or not, with the vanishing ideal of the union of their zero loci
-(`Submodule.vanishingIdeal_iUnion_zeroLocus_waldschmidtCosetIdeal`). In particular, for `a ≠ 0`
-the zero locus of `J(u, a)` is the union of the zero loci of the coset ideals of `U × {1}` at the
-points `(u, ζ a)`, `ζ^N = 1`; for `N ≥ 1` these are the cosets `(u, ζ a) · (U × {1})` of the
-connected component `U × {1}` (`Submodule.iInf_waldschmidtCosetIdeal_one_eq`).
+Under either of these two hypotheses, over an algebraically closed field the Nullstellensatz
+identifies the coset ideal with the vanishing ideal of its zero locus
+(`Submodule.vanishingIdeal_zeroLocus_waldschmidtCosetIdeal`). Likewise, over such a field, if
+`N ≤ 1`, or `N` is invertible in `K` and every `a i` is nonzero, an intersection of coset ideals
+`J(u i, a i)` of `U × μ_N`, finite or not, is the vanishing ideal of the union of their zero loci
+(`Submodule.vanishingIdeal_iUnion_zeroLocus_waldschmidtCosetIdeal`). In particular, over an
+algebraically closed field in which `N = 0` or `N` is invertible, for `a ≠ 0` the coset ideal
+`J(u, a)` of `U × μ_N` equals the intersection of the coset ideals of `U × {1}` at the points
+`(u, ζ a)`, `ζ^N = 1` (`Submodule.iInf_waldschmidtCosetIdeal_one_eq`); geometrically, for `N ≥ 1`
+the coset `(u, a) · (U × μ_N)` is the union of the cosets `(u, ζ a) · (U × {1})` of the connected
+component `U × {1}`.
 
 The hypotheses cannot be dropped: for `N ≥ 2` the ideal `(Y^N)` is not radical, and in
 characteristic `p` neither is `(Y^p - a^p) = ((Y - a)^p)`.
@@ -56,11 +59,14 @@ characteristic `p` neither is `(Y^p - a^p) = ((Y - a)^p)`.
 * `Submodule.isRadical_waldschmidtCosetIdeal`: for `N ≤ 1`, or `N` invertible and `a ≠ 0`, the
   coset ideal is radical.
 * `Submodule.vanishingIdeal_zeroLocus_waldschmidtCosetIdeal`: over an algebraically closed field,
-  the coset ideal is the vanishing ideal of its zero locus.
-* `Submodule.vanishingIdeal_iUnion_zeroLocus_waldschmidtCosetIdeal`: the vanishing ideal of a
-  union of zero loci of coset ideals is the intersection of the coset ideals.
-* `Submodule.iInf_waldschmidtCosetIdeal_one_eq`: the coset ideal of `U × μ_N` is the intersection
-  of the coset ideals of `U × {1}` at the points `(u, ζ a)`, `ζ^N = 1`.
+  for `N ≤ 1`, or `N` invertible and `a ≠ 0`, the coset ideal is the vanishing ideal of its zero
+  locus.
+* `Submodule.vanishingIdeal_iUnion_zeroLocus_waldschmidtCosetIdeal`: over an algebraically closed
+  field, for `N ≤ 1`, or `N` invertible and every `a i ≠ 0`, the vanishing ideal of a union of zero
+  loci of coset ideals is the intersection of the coset ideals.
+* `Submodule.iInf_waldschmidtCosetIdeal_one_eq`: over an algebraically closed field, for `N = 0`
+  or `N` invertible, and `a ≠ 0`, the coset ideal of `U × μ_N` is the intersection of the coset
+  ideals of `U × {1}` at the points `(u, ζ a)`, `ζ^N = 1`.
 
 ## References
 

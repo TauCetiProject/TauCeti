@@ -318,8 +318,7 @@ variable {K : Type*} [Field K] {n : ℕ}
 /-- **Affine coordinates on a coset ideal.** For `e = dim U`, there is a `K`-algebra map
 `Ψ : K[z₀, …, zₙ, Y] → K[x₁, …, xₑ, Y]` which maps the polynomials of bidegree at most `D` onto
 those of bidegree at most `D`, and along which the coset ideal `J(u, a)` of `U × μ_N` is the
-preimage of the ideal `(Y^N - a^N)`. (The proof constructs `Ψ` from affine coordinates on `u + U`,
-as a substitution `zⱼ ↦ (u + g x)ⱼ`, `Y ↦ Y` for a linear isomorphism `g : Kᵉ ≃ U`.) -/
+preimage of the ideal `(Y^N - a^N)`. -/
 theorem exists_waldschmidtCosetIdeal_eq_comap (U : Submodule K (Fin (n + 1) → K)) (N : ℕ)
     (u : Fin (n + 1) → K) (a : K) :
     ∃ Ψ : _root_.MvPolynomial (Option (Fin (n + 1))) K →ₐ[K]
