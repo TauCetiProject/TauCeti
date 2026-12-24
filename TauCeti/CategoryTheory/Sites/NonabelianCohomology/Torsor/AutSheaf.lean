@@ -166,6 +166,7 @@ definition, and are evaluated by `isomApply`. -/
   property := Presheaf.isSheaf_of_isSheaf_comp J _ (forget GrpCat.{w}) (isomSheaf P P).property
 
 /-- Sections of `Aut(P)` restrict like those of `Isom(P, P)`. -/
+@[simp]
 lemma autSheaf_map_apply {U V : Cᵒᵖ} (f : U ⟶ V) (x : P.autSheaf.obj.obj U) :
     P.autSheaf.obj.map f x = (isomSheaf P P).obj.map f x :=
   rfl

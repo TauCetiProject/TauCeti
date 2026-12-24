@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.ContractedProduct
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Restrict
+import TauCeti.CategoryTheory.Sites.Limits
 
 /-!
 # The sheaf of isomorphisms between two torsors
@@ -130,11 +131,9 @@ def isomSheafMap (φ : P ⟶ P') (ψ : Q ⟶ Q') : isomSheaf P Q ⟶ isomSheaf P
     { app U := ↾fun a : P.sheaf.obj.obj U × Q.sheaf.obj.obj U ↦
         isomMk (φ.hom.hom.app U a.1) (ψ.hom.hom.app U a.2)
       naturality U V f := by
-        ext ⟨p, q⟩
-        -- Sections of `⊗` are pairs, restricted componentwise, by definition.
-        change isomMk (φ.hom.hom.app V (P.sheaf.obj.map f p))
-          (ψ.hom.hom.app V (Q.sheaf.obj.map f q)) =
-            (isomSheaf P' Q').obj.map f (isomMk (φ.hom.hom.app U p) (ψ.hom.hom.app U q))
+        ext a
+        simp only [TypeCat.Fun.toFun_apply, ConcreteCategory.comp_apply]
+        rw [tensorObj_map_apply]
         simp })
     fun U g p q ↦ by simp [φ.map_smul, ψ.map_smul]
 
@@ -164,7 +163,9 @@ def isomSheafSymm : isomSheaf P Q ⟶ isomSheaf Q P :=
     { app U := ↾fun a : P.sheaf.obj.obj U × Q.sheaf.obj.obj U ↦ isomMk a.2 a.1
       naturality U V f := by
         ext a
-        exact (map_isomMk f _ _).symm })
+        simp only [TypeCat.Fun.toFun_apply, ConcreteCategory.comp_apply]
+        rw [tensorObj_map_apply]
+        simp })
     fun U g p q ↦ isomMk_smul_smul g q p
 
 /-- The inverse of the isomorphism that sends `p` to `q` sends `q` to `p`. -/
@@ -190,11 +191,10 @@ def isomSheafLift : X ⟶ isomSheaf P Q :=
   P.descOfSMulInvariant (ObjectProperty.homMk
     { app U := ↾fun a : P.sheaf.obj.obj U × X.obj.obj U ↦ isomMk a.1 (u.hom.app U a)
       naturality U V f := by
-        ext ⟨p, x⟩
-        -- Sections of `⊗` are pairs, restricted componentwise, by definition.
-        change isomMk (P.sheaf.obj.map f p) (u.hom.app V ((P.sheaf ⊗ X).obj.map f (p, x))) =
-          (isomSheaf P Q).obj.map f (isomMk p (u.hom.app U (p, x)))
-        rw [NatTrans.naturality_apply, map_isomMk] })
+        ext a
+        simp only [TypeCat.Fun.toFun_apply, ConcreteCategory.comp_apply, TypeCat.hom_ofHom,
+          TypeCat.Fun.coe_mk, map_isomMk]
+        rw [NatTrans.naturality_apply, tensorObj_map_apply] })
     fun U g p x ↦ by simp [hu]
 
 end Lift
@@ -206,6 +206,8 @@ private def homToIsomSheaf (φ : P ⟶ Q) :
     { app U := ↾fun a : P.sheaf.obj.obj U × PUnit ↦ φ.hom.hom.app U a.1
       naturality U V f := by
         ext a
+        simp only [TypeCat.Fun.toFun_apply, ConcreteCategory.comp_apply]
+        rw [tensorObj_map_apply]
         exact NatTrans.naturality_apply φ.hom.hom f a.1 })
     fun U g p _ ↦ φ.map_smul U g p
 
@@ -319,12 +321,10 @@ def isomSheafComp : isomSheaf Q R ⊗ isomSheaf P Q ⟶ isomSheaf P R :=
           ((isomSheaf Q R).obj.obj U × (isomSheaf P Q).obj.obj U) ↦
         isomApply a.2.1 (isomApply a.2.2 a.1)
       naturality U V f := by
-        ext ⟨p, y, x⟩
-        -- Sections of `⊗` are pairs, restricted componentwise, by definition.
-        change isomApply ((isomSheaf Q R).obj.map f y)
-          (isomApply ((isomSheaf P Q).obj.map f x) (P.sheaf.obj.map f p)) =
-            R.sheaf.obj.map f (isomApply y (isomApply x p))
-        rw [map_isomApply, map_isomApply] })
+        ext a
+        simp only [TypeCat.Fun.toFun_apply, ConcreteCategory.comp_apply]
+        rw [tensorObj_map_apply, tensorObj_map_apply]
+        simp [map_isomApply] })
     fun U g p a ↦ by simp
 
 /-- The composite `y ∘ x` of a section `y` of `Isom(Q, R)` and a section `x` of `Isom(P, Q)`. -/
@@ -332,6 +332,8 @@ def isomComp {U : Cᵒᵖ} (y : (isomSheaf Q R).obj.obj U) (x : (isomSheaf P Q).
     (isomSheaf P R).obj.obj U :=
   (isomSheafComp P Q R).hom.app U (y, x)
 
+-- This is not `@[simp]`: `simp` rewrites the type of the pair `(y, x)` of sections of a tensor
+-- product, so the left-hand side is not in simp normal form.
 /-- The morphism of sheaves `isomSheafComp` sends `(y, x)` to `isomComp y x`. -/
 lemma isomSheafComp_hom_app {U : Cᵒᵖ} (y : (isomSheaf Q R).obj.obj U)
     (x : (isomSheaf P Q).obj.obj U) :
@@ -357,10 +359,8 @@ lemma map_isomComp {U V : Cᵒᵖ} (f : U ⟶ V) (y : (isomSheaf Q R).obj.obj U)
     (x : (isomSheaf P Q).obj.obj U) :
     (isomSheaf P R).obj.map f (isomComp y x) =
       isomComp ((isomSheaf Q R).obj.map f y) ((isomSheaf P Q).obj.map f x) := by
-  rw [← isomSheafComp_hom_app, ← isomSheafComp_hom_app]
-  -- The pair `(y, x)` is a section of the tensor product by definition.
-  exact (NatTrans.naturality_apply (isomSheafComp P Q R).hom f
-    (show (isomSheaf Q R ⊗ isomSheaf P Q).obj.obj U from (y, x))).symm
+  rw [← isomSheafComp_hom_app, ← isomSheafComp_hom_app, ← NatTrans.naturality_apply,
+    tensorObj_map_apply]
 
 /-- The inverse of `x` sends the value of `x` at `p` to `p`. -/
 @[simp]
@@ -498,6 +498,8 @@ private def isomSheafRestrictHom :
         isomApply (P := P) (Q := Q) (U := F.op.obj U) a.2 a.1
       naturality U V f := by
         ext a
+        simp only [TypeCat.Fun.toFun_apply, ConcreteCategory.comp_apply]
+        rw [tensorObj_map_apply]
         exact (map_isomApply (F.op.map f) a.2 a.1).symm })
     fun U g p x ↦ isomApply_smul (P := P) (Q := Q) (U := F.op.obj U) x g p
 

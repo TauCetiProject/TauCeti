@@ -17,6 +17,7 @@ public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Skeletal
 public import TauCeti.CategoryTheory.Limits.Types.Sections
 public import TauCeti.CategoryTheory.Sites.CoversTop
+import TauCeti.CategoryTheory.Sites.Limits
 
 /-!
 # Torsors under a sheaf of groups and their classes
@@ -460,10 +461,9 @@ private lemma exists_forall_map_eq {U : Cᵒᵖ} (x : X.obj.obj U) :
       u.hom.app V (p, x) = u.hom.app V (p', x) := by
     obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq (G.obj.obj V) p' p
     exact hu V g p' x
-  -- Sections of `P ⊗ X` are pairs by definition, and restriction acts on both components.
   have map_u {V W : Cᵒᵖ} (f : V ⟶ W) (p : P.sheaf.obj.obj V) (x : X.obj.obj V) :
-      Y.obj.map f (u.hom.app V (p, x)) = u.hom.app W (P.sheaf.obj.map f p, X.obj.map f x) :=
-    (NatTrans.naturality_apply u.hom f _).symm
+      Y.obj.map f (u.hom.app V (p, x)) = u.hom.app W (P.sheaf.obj.map f p, X.obj.map f x) := by
+    rw [← NatTrans.naturality_apply, tensorObj_map_apply]
   have hS {V : C} {f : V ⟶ U.unop} (hf : (Sieve.ofObjects
       (fun X : {X : C // Nonempty (P.sheaf.obj.obj (op X))} ↦ X.val) U.unop).arrows f) :
       Nonempty (P.sheaf.obj.obj (op V)) :=
@@ -516,7 +516,8 @@ lemma exists_sections_eq_of_smul_invariant (P : Torsor G) {F : Sheaf J (Type w)}
     (f : P.sheaf ⟶ F) (hf : ∀ (U : Cᵒᵖ) (g : G.obj.obj U) (p : P.sheaf.obj.obj U),
       f.hom.app U (g • p) = f.hom.app U p) :
     ∃ s : F.obj.sections, ∀ (U : Cᵒᵖ) (p : P.sheaf.obj.obj U), f.hom.app U p = s.val U := by
-  -- `f` descends to a morphism from the terminal sheaf, whose value at the point is `s`.
+  -- `f` descends to a morphism from the terminal sheaf, whose value at the point is `s`. The value
+  -- of `u` at a pair `(p, x)` is `f p`, by definition of the first projection.
   let u : P.sheaf ⊗ Sheaf.terminal J Types.isTerminalPUnit ⟶ F :=
     CartesianMonoidalCategory.fst _ _ ≫ f
   have hu (U : Cᵒᵖ) (g : G.obj.obj U) (p : P.sheaf.obj.obj U) (x : PUnit) :

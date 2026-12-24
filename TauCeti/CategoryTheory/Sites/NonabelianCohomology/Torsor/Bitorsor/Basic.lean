@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.IsomSheaf
+import TauCeti.CategoryTheory.Sites.Limits
 
 /-!
 # Twisting torsors by a bitorsor
@@ -302,7 +303,9 @@ private def evalSheafHom : S.sheaf ⟶ (B.swap.twist (B.twist S)).sheaf :=
         B.iso.hom.hom.app U (isomApply a.1 a.2)
       naturality U V f := by
         ext ⟨x, s⟩
-        -- Sections of `⊗` are pairs, restricted componentwise, by definition.
+        simp only [TypeCat.Fun.toFun_apply, ConcreteCategory.comp_apply]
+        rw [tensorObj_map_apply]
+        -- The sheaf of `B.twist S` is `isomSheaf S B.left`, by definition.
         change B.iso.hom.hom.app V (isomApply ((isomSheaf S B.left).obj.map f x)
           (S.sheaf.obj.map f s)) = B.right.sheaf.obj.map f (B.iso.hom.hom.app U (isomApply x s))
         rw [← map_isomApply, NatTrans.naturality_apply] })
