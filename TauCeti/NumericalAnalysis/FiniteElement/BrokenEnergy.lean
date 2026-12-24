@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
-public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
+public import TauCeti.NumericalAnalysis.FiniteElement.InteriorPenalty
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Analysis.Convex.Topology
 
@@ -41,7 +40,7 @@ variable {d : ℕ} [NeZero d] (M : SimplicialMesh d)
 facet, the cell polynomials are zero. The exterior polynomial on the boundary is zero. -/
 theorem eq_zero_of_gradient_and_jump_eq_zero {v : Fin M.numCells → MvPolynomial (Fin d) ℝ}
     (hg : ∀ i l, EqOn (polynomialEvalₗ (Fin d) (pderiv l (v i))) 0 (M.cell i).closedInterior)
-    (hj : ∀ i a, EqOn (polynomialEvalₗ (Fin d) (v i - (M.neighbor i a).elim 0 v)) 0
+    (hj : ∀ i a, EqOn (polynomialEvalₗ (Fin d) (M.jumpPoly v i a)) 0
       ((M.cell i).faceOpposite a).closedInterior) :
     v = 0 := by
   have hc (i) : v i = C (constantCoeff (v i)) := by
@@ -52,19 +51,19 @@ theorem eq_zero_of_gradient_and_jump_eq_zero {v : Fin M.numCells → MvPolynomia
     rw [map_zero]
     exact (hg i l).mono interior_subset
   -- A single point on the facet suffices once the cell polynomial is constant.
-  have hstep (i a) (hz : (M.neighbor i a).elim 0 v = 0) : v i = 0 := by
+  have hstep (i a) (hz : M.jumpPoly v i a = v i) : v i = 0 := by
     have h := hj i a (((M.cell i).faceOpposite a).point_mem_closedInterior 0)
-    rw [hz, sub_zero, hc i] at h
+    rw [hz, hc i] at h
     simp only [polynomialEvalₗ_C, Pi.zero_apply] at h
     rw [hc i, h, map_zero]
   funext i
   rw [Pi.zero_apply]
   obtain ⟨j, a, hpath, hb⟩ := M.exists_reflTransGen_neighbor_isBoundaryFacet i
   induction hpath using Relation.ReflTransGen.head_induction_on with
-  | refl => exact hstep j a (by rw [M.neighbor_eq_none_iff.2 hb, Option.elim_none])
+  | refl => exact hstep j a (M.jumpPoly_of_isBoundaryFacet v hb)
   | @head k l h _ ih =>
     obtain ⟨b, hb⟩ := h
-    exact hstep k b (by rw [hb, Option.elim_some, ih])
+    exact hstep k b (by rw [M.jumpPoly_of_neighbor_eq_some v hb, ih, sub_zero])
 
 /-- The broken gradient energy plus the weighted jump penalty vanishes precisely at
 zero. Each orientation of an interior facet may have its own positive weight. In dimension
@@ -75,7 +74,7 @@ theorem sum_setIntegral_pderiv_sq_add_jump_sq_eq_zero_iff
     (∑ i, ∑ l, ∫ x in (M.cell i).closedInterior,
         polynomialEvalₗ (Fin d) (pderiv l (v i)) x ^ 2) +
       (∑ i, ∑ a, w i a * ∫ x in ((M.cell i).faceOpposite a).closedInterior,
-        polynomialEvalₗ (Fin d) (v i - (M.neighbor i a).elim 0 v) x ^ 2 ∂μHE[d - 1]) = 0 ↔
+        polynomialEvalₗ (Fin d) (M.jumpPoly v i a) x ^ 2 ∂μHE[d - 1]) = 0 ↔
       v = 0 := by
   constructor
   · intro h
@@ -97,8 +96,8 @@ theorem sum_setIntegral_pderiv_sq_add_jump_sq_eq_zero_iff
         (contDiff_polynomialEvalₗ (n := 0) _).continuous.continuousOn).mp
       exact (mul_eq_zero.mp (h.2 i a)).resolve_left (hw i a).ne'
   · rintro rfl
-    have h (i a) : (M.neighbor i a).elim 0 (0 : Fin M.numCells → MvPolynomial (Fin d) ℝ) = 0 := by
-      cases M.neighbor i a <;> rfl
+    have h (i a) : M.jumpPoly 0 i a = 0 := by
+      simpa only [sub_self] using M.jumpPoly_sub 0 0 i a
     simp [h]
 
 end TauCeti.SimplicialMesh
