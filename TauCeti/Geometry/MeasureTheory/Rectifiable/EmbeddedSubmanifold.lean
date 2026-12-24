@@ -65,10 +65,8 @@ theorem IsEmbeddedSubmanifoldAt.exists_mem_nhds_euclideanHausdorffMeasure_inter_
     fun y (hy : y ∈ S ∩ (O ∩ ρ ⁻¹' ball (ρ x) δ)) ↦
       ⟨ρ y, hy.2.2, hψ.apply_retraction ⟨hy.1, hy.2.1⟩⟩).trans_lt ?_
   rw [euclideanHausdorffMeasure_lt_top_iff]
-  refine ((hC.mono hδt).hausdorffMeasure_image_le k.cast_nonneg).trans_lt
-    (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg k.cast_nonneg ENNReal.coe_ne_top) ?_)
-  rw [← euclideanHausdorffMeasure_lt_top_iff, EuclideanSpace.euclideanHausdorffMeasure_eq_volume]
-  exact measure_ball_lt_top
+  simpa only [finrank_euclideanSpace_fin] using
+    (hC.mono hδt).hausdorffMeasure_image_lt_top isBounded_ball
 
 /-- **The Hausdorff measure of a submanifold charges every neighbourhood of every point.** -/
 theorem IsEmbeddedSubmanifoldAt.euclideanHausdorffMeasure_inter_pos
@@ -85,10 +83,9 @@ theorem IsEmbeddedSubmanifoldAt.euclideanHausdorffMeasure_inter_pos
   have hsub : ball (ρ x) ε ∩ ψ ⁻¹' t ⊆ ρ '' (S ∩ N ∩ t) := fun s hs ↦
     ⟨ψ s, ⟨⟨(hψ.apply_mem hs.1).1, hON (hψ.apply_mem hs.1).2⟩, hs.2⟩, hψ.leftInvOn hs.1⟩
   refine pos_iff_ne_zero.2 fun h0 ↦ (measure_pos_of_mem_nhds volume hG).ne' ?_
-  rw [euclideanHausdorffMeasure_eq_zero_iff] at h0
-  rw [← EuclideanSpace.euclideanHausdorffMeasure_eq_volume, euclideanHausdorffMeasure_eq_zero_iff]
+  rw [← EuclideanSpace.euclideanHausdorffMeasure_eq_volume]
   refine measure_mono_null hsub (nonpos_iff_eq_zero.1 ?_)
-  refine ((hC.mono inter_subset_right).hausdorffMeasure_image_le k.cast_nonneg).trans_eq ?_
+  refine ((hC.mono inter_subset_right).euclideanHausdorffMeasure_image_le k).trans_eq ?_
   rw [measure_mono_null inter_subset_left h0, mul_zero]
 
 /-- A set that is a `k`-dimensional embedded submanifold near each of its points is countably

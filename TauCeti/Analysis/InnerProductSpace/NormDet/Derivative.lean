@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 public import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Trace.Free
 import TauCeti.LinearAlgebra.Determinant.Basic
@@ -76,10 +77,10 @@ omit [CompleteSpace V] in
 theorem contDiffAt_normDet {n : ℕ∞ω} {A : U →L[ℝ] V} (hA : Function.Injective A) :
     ContDiffAt ℝ n (fun B : U →L[ℝ] V ↦ B.toLinearMap.normDet) A := by
   let b := stdOrthonormalBasis ℝ U
-  have hd : ContDiff ℝ n fun B : U →L[ℝ] V ↦ (Matrix.gram ℝ fun i ↦ B (b i)).det := by
-    simp only [Matrix.det_apply, Matrix.gram_apply]
-    exact .sum fun σ _ ↦ .const_smul _ (contDiff_prod fun i _ ↦
-      .inner ℝ (contDiff_id.clm_apply contDiff_const) (contDiff_id.clm_apply contDiff_const))
+  have hd : ContDiff ℝ n fun B : U →L[ℝ] V ↦ (Matrix.gram ℝ fun i ↦ B (b i)).det :=
+    .matrix_det fun i j ↦ by
+      simp only [Matrix.gram_apply]
+      exact (contDiff_id.clm_apply contDiff_const).inner ℝ (contDiff_id.clm_apply contDiff_const)
   have hne : A.toLinearMap.normDet ≠ 0 := (A.toLinearMap.normDet_ne_zero_tfae.out 1 5).2 hA
   have h (B : U →L[ℝ] V) := B.toLinearMap.normDet_eq_sqrt_det_gram b
   rw [h, Real.sqrt_ne_zero'] at hne

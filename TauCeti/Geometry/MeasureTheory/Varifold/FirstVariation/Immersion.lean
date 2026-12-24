@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.NormDet.Derivative
 public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.InnerProductSpace.OrthogonalLeftInverse
 
 /-!
@@ -83,14 +84,7 @@ theorem normDet_mul_tangentialDivergence_eq_trace_fderiv {Y : U → U} (hψ : Co
       ((A.toLinearMap.normDet • (TauCeti.traceCLM ℝ U).comp
         (ContinuousLinearMap.compL ℝ U E U L)).comp B) t :=
     (ContinuousLinearMap.hasFDerivAt_normDet hL (hLP ▸ isSelfAdjoint_starProjection _)).comp t hB
-  have hsmul (c : U →L[ℝ] ℝ) (u : U) :
-      (c.smulRight u : U →ₗ[ℝ] U) = (c : U →ₗ[ℝ] ℝ).smulRight u := by
-    ext
-    simp
-  rw [(hw.fun_smul hY.hasFDerivAt).fderiv, hdiv]
-  simp only [ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_smul, map_add,
-    map_smul, hsmul, LinearMap.trace_smulRight,
-    ← TauCeti.traceCLM_apply]
+  rw [TauCeti.trace_fderiv_smul hw.differentiableAt hY, hw.fderiv, hdiv]
   simp [mul_add, add_comm, A]
 
 /-- If `X` is tangent along the immersion `ψ` with coordinates `(φ / w) v`, where
@@ -115,7 +109,7 @@ theorem normDet_mul_tangentialDivergence_eq_fderiv {φ : U → ℝ} {v : U} (hψ
       (φ s / (fderiv ℝ ψ s).toLinearMap.normDet) • v) =ᶠ[𝓝 t] fun s ↦ φ s • v := by
     filter_upwards [hw.continuousAt.eventually_ne hw0] with s hs
     rw [smul_smul, mul_div_cancel₀ _ hs]
-  rw [heq.fderiv_eq, (hφ.hasFDerivAt.smul_const v).fderiv]
-  simp
+  rw [heq.fderiv_eq]
+  exact TauCeti.trace_fderiv_smul_const hφ v
 
 end Euclidean
