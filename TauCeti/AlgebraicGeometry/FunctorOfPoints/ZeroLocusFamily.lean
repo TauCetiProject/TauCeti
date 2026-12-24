@@ -15,19 +15,19 @@ import TauCeti.CategoryTheory.Subfunctor.Pullback
 
 Let `R` be a commutative ring and `Y` a functor on rings. A family `U` of subfunctors `U a ⊆ Y`,
 indexed by the ideals `a` of `R`, is a *zero-locus family*
-(`CategoryTheory.Functor.IsZeroLocusFamily`) if it behaves like the zero loci `V(a) ⊆ Spec R`: each
+(`TauCeti.FunctorOfPoints.IsZeroLocusFamily`) if it behaves like the zero loci `V(a) ⊆ Spec R`: each
 inclusion `U a ⊆ Y` is affine, the zero locus of a supremum of ideals is the intersection of the
 zero loci, and the zero locus of the unit ideal has points only over the zero ring. The zero loci
 `Y_{a=0}` of a functor `Y` over `R` (`CategoryTheory.Functor.zeroLocus`) form one.
 
 ## Main results
 
-* `CategoryTheory.Functor.IsZeroLocusFamily`: the definition.
-* `CategoryTheory.Functor.IsZeroLocusFamily.antitone`: larger ideals have smaller zero loci.
-* `CategoryTheory.Functor.IsZeroLocusFamily.preimage`: preimages of a zero-locus family form one.
-* `CategoryTheory.Functor.IsZeroLocusFamily.subsingleton_of_mem_span_of_mem_span_one_sub`: the zero
+* `TauCeti.FunctorOfPoints.IsZeroLocusFamily`: the definition.
+* `TauCeti.FunctorOfPoints.IsZeroLocusFamily.antitone`: larger ideals have smaller zero loci.
+* `TauCeti.FunctorOfPoints.IsZeroLocusFamily.preimage`: preimages of a zero-locus family form one.
+* `TauCeti.FunctorOfPoints.IsZeroLocusFamily.subsingleton_of_mem_span_of_mem_span_one_sub`: the zero
   loci of `(e)` and `(1 - e)` meet only over the zero ring.
-* `CategoryTheory.Functor.isZeroLocusFamily_zeroLocus`: the zero loci of a functor over `R`.
+* `TauCeti.FunctorOfPoints.isZeroLocusFamily_zeroLocus`: the zero loci of a functor over `R`.
 
 ## Attribution
 
@@ -45,7 +45,7 @@ open CategoryTheory Opposite
 
 universe w u
 
-namespace CategoryTheory.Functor
+namespace TauCeti.FunctorOfPoints
 
 variable {R : CommRingCat.{u}} {Y : CommRingCat.{u} ⥤ Type (max w u)}
 
@@ -112,7 +112,7 @@ theorem isZeroLocusFamily_zeroLocus (s : Y ⟶ uliftCoyoneda.{w}.obj (op R)) :
     IsZeroLocusFamily fun a : Ideal R ↦ Y.zeroLocus s a where
   relativelyRepresentable_ι a := Y.relativelyRepresentable_zeroLocus_ι s a
   mem_sSup_iff {A x c} := by
-    simp only [mem_zeroLocus_obj_iff, SetLike.mem_coe]
+    simp only [Functor.mem_zeroLocus_obj_iff, SetLike.mem_coe]
     -- the points killing `a` are those whose structure map has `a` in its kernel
     have (a : Ideal R) : (∀ r ∈ a, (s.app A x).down.hom r = 0) ↔
         a ≤ RingHom.ker (s.app A x).down.hom := Iff.rfl
@@ -122,4 +122,4 @@ theorem isZeroLocusFamily_zeroLocus (s : Y ⟶ uliftCoyoneda.{w}.obj (op R)) :
       (Y.mem_zeroLocus_obj_iff s _ x).1 hx 1 Submodule.mem_top
     exact subsingleton_of_zero_eq_one (by simpa using h_one.symm)
 
-end CategoryTheory.Functor
+end TauCeti.FunctorOfPoints

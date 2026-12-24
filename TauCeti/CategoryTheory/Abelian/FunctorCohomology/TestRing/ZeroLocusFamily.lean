@@ -14,8 +14,8 @@ public import Mathlib.CategoryTheory.Limits.Preorder
 # Cohomology of functors on rings over a family of zero loci
 
 Let `U` be a zero-locus family in a functor `Y` on rings
-(`CategoryTheory.Functor.IsZeroLocusFamily`), indexed by the ideals of a ring `R`, and let `e` be an
-idempotent of `R` such that the zero loci of `(e)` and `(1 - e)` together have dense image. Then
+(`TauCeti.FunctorOfPoints.IsZeroLocusFamily`), indexed by the ideals of a ring `R`, and let `e` be
+an idempotent of `R` such that the zero loci of `(e)` and `(1 - e)` together have dense image. Then
 the zero loci of `a ⊔ (e)` and `a ⊔ (1 - e)` cover the zero locus `U a` up to a dense subfunctor
 and meet only over the zero ring, and Mayer–Vietoris computes the cohomology of `U a` from them.
 With Zorn's lemma over the ideals of `R` this gives the local-to-global principle: if cohomology is
@@ -44,7 +44,7 @@ public section
 
 universe t w u
 
-open CategoryTheory Functor Limits
+open CategoryTheory Limits TauCeti.FunctorOfPoints
 
 namespace TauCeti.TestRingCat
 

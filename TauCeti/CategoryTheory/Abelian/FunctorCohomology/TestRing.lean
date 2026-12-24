@@ -53,15 +53,8 @@ every map `Hom(B', -) ⟶ Hom(B, -)` is a `Λ`-equivalence.
   `TauCeti.TestRingCat.cohomologyMap Λ u n` the pull-back along `u : X ⟶ Y`.
 * `TauCeti.TestRingCat.cohomologyFunctorOfAntitone Λ hV n`: the direct system `a ↦ Hⁿ_Λ(V a)` of
   an antitone family of subfunctors.
-* `TauCeti.TestRingCat.IsCohomologyEquiv Λ u`: `u` is a `Λ`-equivalence, with
-  `TauCeti.TestRingCat.isCohomologyEquiv_of_fromPreimage` (over a subfunctor containing every point
-  of `Y` on test rings, it suffices to compare preimages).
-* `TauCeti.TestRingCat.subsingleton_cohomology_of_subsingleton`: a functor whose points on test
-  rings lie over the zero ring has no cohomology.
-* `TauCeti.TestRingCat.HasDenseImage Λ u`: `u` has dense image for `Λ`, and
-  `TauCeti.TestRingCat.isCohomologyEquiv_of_hasDenseImage`: a map injective at every test ring with
-  dense image is a `Λ`-equivalence. `TauCeti.TestRingCat.HasDenseImage.preimage`: density of a
-  subfunctor pulls back along any map.
+* `TauCeti.TestRingCat.IsCohomologyEquiv Λ u`: `u` is a `Λ`-equivalence.
+* `TauCeti.TestRingCat.HasDenseImage Λ u`: `u` has dense image for `Λ`.
 
 ## Main results
 
@@ -71,6 +64,13 @@ every map `Hom(B', -) ⟶ Hom(B, -)` is a `Λ`-equivalence.
   inclusion of test rings into rings, for `Λ` in a universe containing `TestRingCat`.
 * `TauCeti.TestRingCat.isCohomologyEquiv_of_bijective`: a map bijective at every test ring is a
   `Λ`-equivalence.
+* `TauCeti.TestRingCat.isCohomologyEquiv_of_fromPreimage`: `u : X ⟶ Y` is a `Λ`-equivalence if it is
+  one over a subfunctor of `Y` containing every point of `Y` on test rings.
+* `TauCeti.TestRingCat.subsingleton_cohomology_of_subsingleton`: a functor whose points on test
+  rings lie over the zero ring has no cohomology.
+* `TauCeti.TestRingCat.HasDenseImage.preimage`: density of a subfunctor pulls back along any map.
+* `TauCeti.TestRingCat.isCohomologyEquiv_of_hasDenseImage`: a map injective at every test ring with
+  dense image is a `Λ`-equivalence.
 * `TauCeti.TestRingCat.subsingleton_ext_of_bijective` and
   `TauCeti.TestRingCat.bijective_ext_mk₀_of_bijective`: if a functor `T` on test rings maps to
   `Hom(B, -)|_Test` for a test ring `B` by a map bijective at every test ring, then for every
