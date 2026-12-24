@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Category.CommAlgCat.Fppf
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import Mathlib.RingTheory.Finiteness.FinitePresentationLocal
 import TauCeti.LinearAlgebra.Pi.Kernel
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.Data.Matrix.Mul
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
@@ -56,7 +57,7 @@ used are those at the vectors `g e_(σ i)` with `σ i ∉ U`.
 
 ## Main declarations
 
-All declarations below are in the `TauCeti.GeneralLinear` namespace.
+Unless qualified, the declarations below are in the `TauCeti.GeneralLinear` namespace.
 
 * `grassmannianOrbitPoint R S g`: the point `g · F_S` of the Grassmannian over `A`.
 * `grassmannianOrbitPoint_eq_iff`: `g · F_S = g' · F_S` exactly when `g⁻¹ g'` stabilizes `F_S`.
@@ -64,6 +65,8 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
 * `grassmannianOrbitPoint_mono`: `g · F_S ⊆ g · F_T` for `S ⊆ T`.
 * `grassmannianOrbitPoint_mul_of_forall_mulVec_single`: a matrix fixing the `eⱼ`, `j ∈ S`, does
   not move `F_S`.
+* `Module.Basis.exists_grassmannianOrbitPoint_eq_of_mem_chart`: a point of a chart at basis
+  vectors is `g · F_S` for some invertible matrix `g`.
 * `exists_faithfullyFlat_grassmannianOrbitPoint_mul_eq`: a point of the Grassmannian containing
   the vectors `g eⱼ`, `j ∈ U`, becomes `g h · F_S` with `h` fixing these `eⱼ`, after a faithfully
   flat, finitely presented extension.
@@ -259,6 +262,24 @@ theorem exists_grassmannianOrbitPoint_mul_eq_of_mem_chart (hUS : U ⊆ S) (g : G
   · -- `h eⱼ = h (h⁻¹ eⱼ) = eⱼ`, as `h⁻¹ eⱼ = k eⱼ = eⱼ`
     conv_lhs => rw [← hkU j hj, ← hh]
     rw [GeneralLinearGroup.mulVec_inv_mulVec]
+
+/-- **Points of a chart at basis vectors are orbit points.** Let `b` be a basis of
+`A ⊗[R] Rᴺ ≅ Aᴺ`. A point of the Grassmannian over `A` in the chart at the vectors `b (σ i)` is
+`g · F_S` for some invertible matrix `g` over `A`. -/
+theorem _root_.Module.Basis.exists_grassmannianOrbitPoint_eq_of_mem_chart
+    (b : Basis (Fin N) A (A ⊗[R] (Fin N → R)))
+    (σ : Fin Sᶜ.card → Fin N) {W : G(Sᶜ.card, A ⊗[R] (Fin N → R); A)} (hW : W ∈ chart A (b ∘ σ)) :
+    ∃ g : GL (Fin N) A, grassmannianOrbitPoint R S g = W := by
+  let e := TensorProduct.piScalarRight R A A (Fin N)
+  -- the matrix `g₀` with columns `e (b j)`
+  let g₀ : GL (Fin N) A := (Pi.basisFun A (Fin N)).toGL (b.equivFun.symm.trans e)
+  have hg₀ (j : Fin N) : e.symm ((↑g₀ : Matrix (Fin N) (Fin N) A) *ᵥ Pi.single j 1) = b j := by
+    rw [Basis.val_toGL_basisFun_mulVec]
+    simp
+  obtain ⟨h, hh, -⟩ := exists_grassmannianOrbitPoint_mul_eq_of_mem_chart (Finset.empty_subset S)
+    g₀ W σ (by simpa only [e, hg₀, Function.comp_def] using hW)
+    fun _ hj ↦ (Finset.notMem_empty _ hj).elim
+  exact ⟨g₀ * h, hh⟩
 
 /-- **Relative lifts exist Zariski-locally.** Let `g` be an invertible matrix, `U ⊆ S`, and `W` a
 point of the Grassmannian containing the vectors `g eⱼ` for `j ∈ U`. There are finitely many
