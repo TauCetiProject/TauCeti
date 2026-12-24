@@ -150,15 +150,20 @@ local notation "D" => Matrix.GeneralLinearGroup.diagonal
 section
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] (P : Place K F) (i : ι) (x : Fˣ)
 
+/-- A diagonal matrix whose entries have nonnegative orders is integral. -/
+theorem diagGL_mem_integers (d : ι → Fˣ) (hd : ∀ l, 0 ≤ P.ord (d l)) (j k : ι) :
+    (D d).val j k ∈ P.integers := by
+  rw [GeneralLinearGroup.coe_diagonal_apply]
+  exact (Matrix.diagonal_mem_matrix_iff (S := (P.integers : Set F))
+    (d := fun l ↦ ↑(d l)) (zero_mem P.integers)).mpr
+      (fun l ↦ P.mem_integers_iff_ord_nonneg.mpr (hd l)) j k
+
 /-- A diagonal matrix with one integral factor and all other entries one is integral. -/
 theorem diagGL_mulSingle_mem_integers (hx : 0 ≤ P.ord x) (j k : ι) :
     (D (Pi.mulSingle i x)).val j k ∈ P.integers := by
-  rw [GeneralLinearGroup.coe_diagonal_apply]
-  refine (Matrix.diagonal_mem_matrix_iff (S := (P.integers : Set F))
-    (d := fun l ↦ ↑((Pi.mulSingle i x : ι → Fˣ) l)) (zero_mem P.integers)).mpr ?_ j k
-  intro l
+  refine P.diagGL_mem_integers _ (fun l ↦ ?_) j k
   by_cases h : l = i
-  · simpa [h] using P.mem_integers_iff_ord_nonneg.mpr hx
+  · simpa [h] using hx
   simp [h]
 
 /-- The order of the determinant drops by the order of the divisor of one column. -/
@@ -173,21 +178,54 @@ end
 
 variable (P : Place K F) (i : Fin n) (x : Fˣ)
 
+/-- An arbitrary diagonal of local units has trivial Smith type. -/
+theorem cartanExponents_diagGL_of_ord_eq_zero (d : Fin n → Fˣ)
+    (hd : ∀ j, P.ord (d j) = 0) : (D d).cartanExponents P.integers = 0 := by
+  apply P.cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero
+  · exact P.diagGL_mem_integers d (fun j ↦ (hd j).ge)
+  · rw [← val_det_apply, det_diagGL]
+    exact ord_prod_eq_zero (fun j _ ↦ hd j)
+
 /-- A diagonal change in one coordinate by a local unit has trivial Smith type. -/
 theorem cartanExponents_diagGL_mulSingle_of_ord_eq_zero (hx : P.ord x = 0) :
     (D (Pi.mulSingle i x)).cartanExponents P.integers = 0 := by
-  apply P.cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero
-  · exact P.diagGL_mulSingle_mem_integers i x hx.ge
-  · rwa [← val_det_apply, det_diagGL_mulSingle]
+  refine P.cartanExponents_diagGL_of_ord_eq_zero _ fun j ↦ ?_
+  by_cases h : j = i
+  · simpa [h] using hx
+  simp [h]
+
+/-- Any permutation sorting the entry orders computes the Smith type of the diagonal.
+In particular one can take `Tuple.sort` of the orders, including when some coincide. -/
+theorem cartanExponents_diagGL_of_monotone_comp (d : Fin n → Fˣ) (σ : Equiv.Perm (Fin n))
+    (hs : Monotone fun j ↦ P.ord (d (σ j))) :
+    (D d).cartanExponents P.integers = fun j ↦ P.ord (d (σ j)) := by
+  obtain ⟨t, ht⟩ := P.exists_isUniformizer
+  obtain ⟨ϖ, hϖ, hπ⟩ := P.exists_irreducible_algebraMap_eq_mk0_of_isUniformizer ht
+  let π := Units.mk0 t ht.ne_zero
+  let a := fun j ↦ P.ord (d (σ j))
+  let u := fun j ↦ d (σ j) / π ^ a j
+  have hu : ∀ j, P.ord (u j) = 0 := by
+    intro j
+    dsimp only [u]
+    rw [Units.val_div_eq_div_val, Units.val_zpow_eq_zpow_val,
+      P.ord_div_zpow (d (σ j)).ne_zero π.ne_zero, Units.val_mk0,
+      P.isUniformizer_iff_ord_eq_one.mp ht, mul_one]
+    exact sub_self _
+  have he : D (d ∘ σ) = D u * D (fun j ↦ π ^ a j) := by
+    rw [← map_mul]
+    congr 1
+    funext j
+    exact (div_mul_cancel (d (σ j)) (π ^ a j)).symm
+  rw [← cartanExponents_diagGL_comp_perm σ, he,
+    cartanExponents_mul_of_cartanExponents_eq_zero_left
+      (P.cartanExponents_diagGL_of_ord_eq_zero u hu)]
+  exact cartanExponents_diagGL_zpow hϖ hπ hs
 
 /-- A single diagonal factor contributes its order as the first exponent for a pole
 and the last exponent for a zero. All other exponents vanish. -/
 theorem cartanExponents_diagGL_mulSingle :
     (D (Pi.mulSingle i x)).cartanExponents P.integers = fun j ↦
       if (P.ord x < 0 ∧ j.val = 0) ∨ (0 ≤ P.ord x ∧ j.val + 1 = n) then P.ord x else 0 := by
-  obtain ⟨t, ht⟩ := P.exists_isUniformizer
-  obtain ⟨ϖ, hϖ, hπ⟩ := P.exists_irreducible_algebraMap_eq_mk0_of_isUniformizer ht
-  let π := Units.mk0 t ht.ne_zero
   let m := P.ord x
   let k : Fin n := ⟨if m < 0 then 0 else n - 1, by have := i.isLt; split <;> omega⟩
   let a : Fin n → ℤ := fun j ↦ if j = k then m else 0
@@ -195,23 +233,13 @@ theorem cartanExponents_diagGL_mulSingle :
     intro b c h
     simp only [a, k, Fin.ext_iff]
     split_ifs <;> omega
-  have hπord : P.ord π = 1 := by
-    simpa only [π, Units.val_mk0] using P.isUniformizer_iff_ord_eq_one.mp ht
-  have hu : P.ord ((x / π ^ m : Fˣ) : F) = 0 := by
-    rw [Units.val_div_eq_div_val, Units.val_zpow_eq_zpow_val, P.ord_div_zpow x.ne_zero π.ne_zero,
-      hπord, mul_one, sub_self]
-  have h := P.cartanExponents_diagGL_mulSingle_of_ord_eq_zero k _ hu
-  have he : D (Pi.mulSingle k x) = D (Pi.mulSingle k (x / π ^ m)) *
-      D (fun j ↦ π ^ a j) := by
-    rw [← map_mul]
-    congr 1
-    ext j : 1
-    by_cases hj : j = k
-    · simp [hj, a]
-    simp [a, hj]
-  rw [cartanExponents_diagGL_mulSingle_eq i k x, he,
-    cartanExponents_mul_of_cartanExponents_eq_zero_left h,
-    cartanExponents_diagGL_zpow hϖ hπ ha]
+  have he : (fun j ↦ P.ord ((Pi.mulSingle k x : Fin n → Fˣ) j)) = a := by
+    funext j
+    by_cases hj : j = k <;> simp [hj, a, m]
+  rw [cartanExponents_diagGL_mulSingle_eq i k x]
+  refine Eq.trans (P.cartanExponents_diagGL_of_monotone_comp _ (Equiv.refl _) ?_) ?_
+  · simpa only [Equiv.refl_apply, he] using ha
+  simp only [Equiv.refl_apply, he]
   funext j
   simp only [a, k, Fin.ext_iff, m]
   split_ifs <;> omega
