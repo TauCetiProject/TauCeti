@@ -56,6 +56,7 @@ homomorphisms: `b_B ∘ φ_* = (Sφ)_* ∘ b_A` (`TauCeti.UnitizationKZero.bott_
 * `IsStarProjection.suspensionBottLoop_map_eval`,
   `IsStarProjection.suspensionBottLoop_mem_unitary`: the values of the Bott loop of a projection,
   and its unitarity.
+* `Matrix.suspensionBottLoop_map_fst`: the scalar part of a Bott loop is the identity.
 * `TauCeti.ProjectionKZero.bott_of_mk`, `TauCeti.UnitizationKZero.coe_toMul_bott_of_coe_eq_sub`:
   the Bott map on representatives.
 * `TauCeti.ProjectionKZero.bott_comp_inl`: the Bott map vanishes on `K₀(ℂ) ⊆ K₀(A⁺)`.
@@ -224,6 +225,12 @@ private theorem suspensionBottLoop_apply (x : Matrix n n (Unitization ℂ A)) (i
     x.suspensionBottLoop i j =
       (1 : Matrix n n (Unitization ℂ (CStarSuspension A))) i j + loopEntry x i j :=
   (rfl)
+
+/-- The scalar part of a Bott loop is the identity. -/
+@[simp]
+theorem suspensionBottLoop_map_fst (x : Matrix n n (Unitization ℂ A)) :
+    x.suspensionBottLoop.map (fun a ↦ a.fst) = 1 :=
+  Matrix.map_fst_one_add_map_inr _
 
 private theorem suspensionBottLoop_map_eval' (x : Matrix n n (Unitization ℂ A))
     (t : Ioo (0 : ℝ) 1) :
