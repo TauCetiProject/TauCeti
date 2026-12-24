@@ -22,10 +22,8 @@ of its translates in the `s` direction is in `W^{1,p}`, Lipschitz in the transla
 (`TauCeti.StripSobolev.eLpNorm_jet_comp_add_sub_comp_add_le`).
 
 This is the `Lᵖ` translation estimate `ContDiff.eLpNorm_comp_add_sub_le_eLpNorm_fderiv_apply` for
-the jet of `u`, because the jet commutes with `∂s`
-(`TauCeti.StripSobolev.fderiv_jet_apply`). The file also records that multiplying a map by a
-function `β(s)` multiplies the `Lᵖ` norm of its jet by at most a bound on `|β| + |β'|`
-(`TauCeti.StripSobolev.eLpNorm_jet_smul_fst_le`).
+the jet of `u`, because the jet commutes with derivatives, in particular with `∂s`
+(`TauCeti.StripSobolev.fderiv_jet_apply`).
 
 ## References
 
@@ -41,20 +39,21 @@ namespace TauCeti.StripSobolev
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {u : ℝ × ℝ → V}
 
-/-- **The jet commutes with `∂s`.** For a map `u` of class `C²`, the `s`-derivative of the jet
-`(u, ∂s u, ∂t u)` is the jet of `∂s u`. -/
-theorem fderiv_jet_apply (hu : ContDiff ℝ 2 u) (z : ℝ × ℝ) :
-    fderiv ℝ (jet u) z (1, 0) = jet (fun w ↦ fderiv ℝ u w (1, 0)) z := by
-  have hd (e : ℝ × ℝ) : DifferentiableAt ℝ (fun w ↦ fderiv ℝ u w e) z :=
-    (((hu.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const).differentiable
-      one_ne_zero) z
-  have h := (((hu.differentiable two_ne_zero) z).hasFDerivAt.prodMk
+/-- **The jet commutes with derivatives.** For a map `u` of class `C²` at `z` and a direction `e`,
+the derivative at `z` of the jet `(u, ∂s u, ∂t u)` in the direction `e` is the jet of the
+directional derivative `∂_e u`. -/
+theorem fderiv_jet_apply {z : ℝ × ℝ} (hu : ContDiffAt ℝ 2 u z) (e : ℝ × ℝ) :
+    fderiv ℝ (jet u) z e = jet (fun w ↦ fderiv ℝ u w e) z := by
+  have hd (a : ℝ × ℝ) : DifferentiableAt ℝ (fun w ↦ fderiv ℝ u w a) z :=
+    ((hu.fderiv_right (m := 1) (by norm_num)).clm_apply contDiffAt_const).differentiableAt
+      one_ne_zero
+  have h := ((hu.differentiableAt two_ne_zero).hasFDerivAt.prodMk
     ((hd (1, 0)).hasFDerivAt.prodMk (hd (0, 1)).hasFDerivAt)).fderiv
   have hj : jet u = fun w ↦ (u w, fderiv ℝ u w (1, 0), fderiv ℝ u w (0, 1)) :=
     funext (jet_apply u)
-  rw [hj, h, jet_apply]
-  simp [fderiv_fderiv_apply_comm hu.contDiffAt
-    (by simp [minSmoothness_of_isRCLikeNormedField]) (0, 1) (1, 0)]
+  have hn : minSmoothness ℝ 2 ≤ 2 := by simp [minSmoothness_of_isRCLikeNormedField]
+  rw [hj, h, jet_apply, ContinuousLinearMap.prod_apply, ContinuousLinearMap.prod_apply,
+    fderiv_fderiv_apply_comm hu hn (1, 0) e, fderiv_fderiv_apply_comm hu hn (0, 1) e]
 
 /-- **The `W^{1,p}` translation estimate on the strip.** For a map `u` of class `C²` and
 `1 ≤ p ≤ ∞`, the difference of two translates of `u` satisfies
@@ -82,7 +81,7 @@ theorem eLpNorm_jet_comp_add_sub_comp_add_le (hu : ContDiff ℝ 2 u) {p : ℝ≥
   have hd : (fun z ↦ fderiv ℝ (jet u) z (a - b, 0)) =
       (a - b) • jet fun w ↦ fderiv ℝ u w (1, 0) := by
     funext z
-    rw [Pi.smul_apply, ← fderiv_jet_apply hu, ← map_smul]
+    rw [Pi.smul_apply, ← fderiv_jet_apply hu.contDiffAt (1, 0), ← map_smul]
     simp
   have hc : Continuous fun z ↦ jet u (z + (a - b, 0)) - jet u z :=
     (hjC.continuous.comp (continuous_add_const _)).sub hjC.continuous
@@ -90,20 +89,5 @@ theorem eLpNorm_jet_comp_add_sub_comp_add_le (hu : ContDiff ℝ 2 u) {p : ℝ≥
     ← eLpNorm_const_smul, ← hd]
   exact hjC.eLpNorm_comp_add_sub_le_eLpNorm_fderiv_apply hp (a - b, 0)
     (MeasurableSet.univ.prod measurableSet_Icc) fun z hz t _ ↦ ⟨mem_univ _, by simpa using hz.2⟩
-
-/-- Multiplication by a function `β(s)` with `|β| + |β'| ≤ B` multiplies the `Lᵖ` norm of the jet of
-a map on the strip by at most `B`. -/
-theorem eLpNorm_jet_smul_fst_le {β : ℝ → ℝ} (hβ : ContDiff ℝ 1 β) {B : ℝ}
-    (hβB : ∀ s, |β s| + |deriv β s| ≤ B) (hu : ContDiff ℝ 1 u) (p : ℝ≥0∞) :
-    eLpNorm (jet fun z ↦ β z.1 • u z) p stripMeasure ≤
-      ENNReal.ofReal B * eLpNorm (jet u) p stripMeasure := by
-  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul
-    (continuous_jet ((hβ.comp contDiff_fst).smul hu)).aestronglyMeasurable (.of_forall fun z ↦ ?_) p
-  have hz : jet (fun w ↦ β w.1 • u w) z = cutoffCoeff V β z (jet u z) := by
-    rw [jet_smul_fst (hβ.differentiable one_ne_zero z.1).hasDerivAt
-      (hu.differentiable one_ne_zero z), cutoffCoeff_apply, jet_apply]
-    simp
-  exact (congrArg norm hz).trans_le
-    ((cutoffCoeff V β z).le_of_opNorm_le ((norm_cutoffCoeff_le β z).trans (hβB z.1)) _)
 
 end TauCeti.StripSobolev

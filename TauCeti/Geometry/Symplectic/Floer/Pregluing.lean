@@ -46,10 +46,11 @@ which needs the error `F(w_R)` to be small. This file proves that it is.
 * **The pre-glued map.** It is `Cⁿ` where `x`, `u` and `v` are
   (`TauCeti.Floer.contDiffAt_preglue`), differentiable where they are
   (`TauCeti.Floer.differentiableAt_preglue`), and of period one in `t` when they are
-  (`TauCeti.Floer.periodic_preglue`). It takes values in a subspace wherever `x`, `u` and `v` do
-  at the points it reads (`TauCeti.Floer.preglue_mem`), so it keeps the linear boundary
-  conditions of strips. Its distance from `x` and the distance of its derivative from
-  that of the stationary cylinder are controlled by those of `u` and `v`
+  (`TauCeti.Floer.periodic_preglue`). The difference of the pre-glued maps for two gluing
+  parameters does not depend on `x` (`TauCeti.Floer.preglue_sub_preglue`). It takes values in a
+  subspace wherever `x`, `u` and `v` do at the points it reads (`TauCeti.Floer.preglue_mem`), so
+  it keeps the linear boundary conditions of strips. Its distance from `x` and the distance of its
+  derivative from that of the stationary cylinder are controlled by those of `u` and `v`
   (`TauCeti.Floer.norm_preglue_sub_le`, `TauCeti.Floer.norm_fderiv_preglue_sub_le`), which bounds
   the derivative of `w_R` (`TauCeti.Floer.norm_fderiv_preglue_le`); for the
   `t`-derivative no derivative of the cutoff enters
@@ -228,6 +229,16 @@ theorem preglue_sub (x : ℝ → V) (u v : ℝ × ℝ → V) (R : ℝ) (z : ℝ 
     preglue x u v R z - x z.2 = pregluingCutoff z.1 • (u (z + (R, 0)) - x z.2) +
       pregluingCutoff (-z.1) • (v (z - (R, 0)) - x z.2) := by
   rw [preglue]
+  abel
+
+/-- **The difference of two pre-glued maps** of the same maps does not see the orbit `x`: it is the
+cut-off sum of the differences of the translates of `u` and `v`. -/
+theorem preglue_sub_preglue (x : ℝ → V) (u v : ℝ × ℝ → V) (R R' : ℝ) (z : ℝ × ℝ) :
+    preglue x u v R z - preglue x u v R' z =
+      pregluingCutoff z.1 • (u (z + (R, 0)) - u (z + (R', 0))) +
+        pregluingCutoff (-z.1) • (v (z - (R, 0)) - v (z - (R', 0))) := by
+  rw [← sub_sub_sub_cancel_right _ _ (x z.2), preglue_sub, preglue_sub]
+  simp only [smul_sub]
   abel
 
 /-- The pre-glued map of the constant maps `0` through the constant loop `0` is `0`. -/

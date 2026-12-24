@@ -90,8 +90,9 @@ fundamental domain is the strip, in `TauCeti.Analysis.Sobolev.Cylinder`.
   frame by `β(s) • id` (`TauCeti.StripSobolev.cutoffCoeff_eq_frameJetCoeff` and
   `TauCeti.StripSobolev.jet_frame_eq_frameJetCoeff`), which is multiplicative and additive in
   `β` and essentially bounded on the strip when `β` is `C¹` with `β` and `β'` bounded
-  (`TauCeti.StripSobolev.memLp_cutoffCoeff`). A linear map applied to it splits into `β` and `β'`
-  terms (`ContinuousLinearMap.apply_cutoffCoeff`).
+  (`TauCeti.StripSobolev.memLp_cutoffCoeff`); it multiplies the `Lᵖ` norm of a jet by at most a
+  bound on `|β| + |β'|` (`TauCeti.StripSobolev.eLpNorm_jet_smul_fst_le`). A linear map applied to
+  it splits into `β` and `β'` terms (`ContinuousLinearMap.apply_cutoffCoeff`).
 * **Translation in the `s` direction** preserves the strip measure
   (`TauCeti.StripSobolev.measurePreserving_add_strip`) and commutes with taking jets
   (`TauCeti.StripSobolev.jet_comp_add`). It acts on `Lᵖ` of the strip by linear isometric
@@ -642,6 +643,21 @@ theorem norm_cutoffCoeff_le (β : ℝ → ℝ) (z : ℝ × ℝ) :
   refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [norm_smul, Real.norm_eq_abs]
   · exact mul_le_of_le_one_right (abs_nonneg _) ContinuousLinearMap.norm_id_le
   · exact mul_le_of_le_one_right (abs_nonneg _) (opNorm_sSlot_le V)
+
+/-- Multiplication by a function `β(s)` with `|β| + |β'| ≤ B` multiplies the `Lᵖ` norm of the jet of
+a map on the strip by at most `B`. -/
+theorem eLpNorm_jet_smul_fst_le {β : ℝ → ℝ} (hβ : ContDiff ℝ 1 β) {B : ℝ}
+    (hβB : ∀ s, |β s| + |deriv β s| ≤ B) (hξ : ContDiff ℝ 1 ξ) (p : ℝ≥0∞) :
+    eLpNorm (jet fun z ↦ β z.1 • ξ z) p stripMeasure ≤
+      ENNReal.ofReal B * eLpNorm (jet ξ) p stripMeasure := by
+  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul
+    (continuous_jet ((hβ.comp contDiff_fst).smul hξ)).aestronglyMeasurable (.of_forall fun z ↦ ?_) p
+  have hz : jet (fun w ↦ β w.1 • ξ w) z = cutoffCoeff V β z (jet ξ z) := by
+    rw [jet_smul_fst (hβ.differentiable one_ne_zero z.1).hasDerivAt
+      (hξ.differentiable one_ne_zero z), cutoffCoeff_apply, jet_apply]
+    simp
+  exact (congrArg norm hz).trans_le
+    ((cutoffCoeff V β z).le_of_opNorm_le ((norm_cutoffCoeff_le β z).trans (hβB z.1)) _)
 
 /-- For a `C¹` function `β` with `β` and `β'` bounded, the coefficient field of multiplication by
 `β(s)` is essentially bounded. -/

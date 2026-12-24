@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
+import TauCeti.Analysis.Normed.Operator.Constraint
 import TauCeti.Analysis.Sobolev.Cylinder.Holder
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Analysis.Sobolev.Strip.Increment
@@ -80,25 +81,15 @@ namespace Floer
 
 variable {x : ℝ → V} {u v : ℝ × ℝ → V}
 
-/-- **The difference of two pre-glued maps** of the same maps does not see the orbit `x`: it is the
-cut-off sum of the differences of the translates of `u` and `v`. -/
-theorem preglue_sub_preglue (x : ℝ → V) (u v : ℝ × ℝ → V) (R R' : ℝ) (z : ℝ × ℝ) :
-    preglue x u v R z - preglue x u v R' z =
-      pregluingCutoff z.1 • (u (z + (R, 0)) - u (z + (R', 0))) +
-        pregluingCutoff (-z.1) • (v (z - (R, 0)) - v (z - (R', 0))) := by
-  rw [← sub_sub_sub_cancel_right _ _ (x z.2), preglue_sub, preglue_sub]
-  simp only [smul_sub]
-  abel
-
 /-- The difference of two pre-glued maps of `Cⁿ` maps is `Cⁿ`, whatever the orbit `x`. -/
 private theorem contDiff_preglue_sub_preglue {n : ℕ∞} (x : ℝ → V) (hu : ContDiff ℝ n u)
     (hv : ContDiff ℝ n v) (R R' : ℝ) :
     ContDiff ℝ n fun z ↦ preglue x u v R z - preglue x u v R' z := by
-  simp only [preglue_sub_preglue]
-  exact ((contDiff_pregluingCutoff.comp contDiff_fst).smul
-    ((hu.comp (contDiff_id.add contDiff_const)).sub (hu.comp (contDiff_id.add contDiff_const)))).add
-    ((contDiff_pregluingCutoff.comp contDiff_fst.neg).smul
-      ((hv.comp (contDiff_id.sub contDiff_const)).sub (hv.comp (contDiff_id.sub contDiff_const))))
+  -- The difference does not see the orbit, so it is that of the pre-glued maps through `0`.
+  convert (contDiff_preglue (x := fun _ ↦ (0 : V)) (R := R) contDiff_const hu hv).sub
+    (contDiff_preglue (x := fun _ ↦ (0 : V)) (R := R') contDiff_const hu hv) using 1
+  funext z
+  rw [preglue_sub_preglue, preglue_sub_preglue]
 
 /-- The difference of two pre-glued maps of maps of period one in `t` has period one in `t`. -/
 private theorem preglue_sub_preglue_add_one (x : ℝ → V)
@@ -180,8 +171,7 @@ theorem exists_W1p_ae_eq_jet_preglue_sub_preglue {q : ℝ≥0∞} [Fact (1 ≤ q
     (preglue_sub_preglue_add_one x hup hvp R R') hj⟩, hj.coeFn_toLp, ?_⟩
   rw [← Submodule.norm_coe, Submodule.coe_mk, Lp.norm_toLp]
   refine (ENNReal.toReal_mono hfin hle).trans_eq ?_
-  rw [ENNReal.toReal_mul, toReal_eNorm, Real.norm_eq_abs]
-  rfl
+  rw [ENNReal.toReal_mul, toReal_eNorm, Real.norm_eq_abs, ENNReal.coe_toNNReal_eq_toReal]
 
 /-- **Convergence of the corrections gives uniform convergence of the corrected pre-glued maps.**
 Let `2 < q < ∞`, and let `u` and `v` be as in
@@ -221,48 +211,6 @@ theorem tendstoUniformly_preglue_add_continuousValue [CompleteSpace V] {q : ℝ�
   abel
 
 end Floer
-
-/-- A bounded family `ξ_R`, `R ∈ I`, is continuous when `ℓ_R` and `ℓ_R ξ_R` are, for bounded linear
-maps `ℓ_R`, and `ξ_R - ξ_{R₀}` is controlled by its value under `ℓ_{R₀}` and by `|R - R₀|`. -/
-private theorem continuousOn_of_norm_sub_le {X F : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [NormedAddCommGroup F] [NormedSpace ℝ F] {ℓ : ℝ → X →L[ℝ] F} {ξ : ℝ → X}
-    {I : Set ℝ} {a r : ℝ} {b : ℝ → ℝ} (ha : 0 ≤ a) (hℓ : ContinuousOn ℓ I)
-    (hξr : ∀ R ∈ I, ‖ξ R‖ ≤ r) (hℓξ : ContinuousOn (fun R ↦ ℓ R (ξ R)) I)
-    (h : ∀ R ∈ I, ∀ R₀ ∈ I,
-      ‖ξ R - ξ R₀‖ ≤ 2 * (a * ‖ℓ R₀ (ξ R - ξ R₀)‖) + b R₀ * |R - R₀|) :
-    ContinuousOn ξ I := fun R₀ hR₀ ↦ by
-  refine tendsto_iff_norm_sub_tendsto_zero.2 ?_
-  have h₁ := (tendsto_iff_norm_sub_tendsto_zero.1 (hℓ R₀ hR₀)).mul_const r
-  have h₂ := tendsto_iff_norm_sub_tendsto_zero.1 (hℓξ R₀ hR₀)
-  have h₃ : Tendsto (fun R ↦ |R - R₀|) (𝓝[I] R₀) (𝓝 0) :=
-    tendsto_iff_norm_sub_tendsto_zero.1 (tendsto_id.mono_left nhdsWithin_le_nhds)
-  have hlim := (((h₁.add h₂).const_mul a).const_mul 2).add (h₃.const_mul (b R₀))
-  simp only [zero_mul, add_zero, mul_zero] at hlim
-  refine squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) ?_ hlim
-  filter_upwards [self_mem_nhdsWithin] with R hR
-  refine (h R hR R₀ hR₀).trans ?_
-  have hsplit : ℓ R₀ (ξ R - ξ R₀) = -((ℓ R - ℓ R₀) (ξ R)) + (ℓ R (ξ R) - ℓ R₀ (ξ R₀)) := by
-    rw [map_sub, sub_apply]
-    abel
-  have hle : ‖ℓ R₀ (ξ R - ξ R₀)‖ ≤ ‖ℓ R - ℓ R₀‖ * r + ‖ℓ R (ξ R) - ℓ R₀ (ξ R₀)‖ := by
-    rw [hsplit]
-    exact norm_add_le_of_le ((norm_neg _).trans_le
-      ((ℓ R - ℓ R₀).le_opNorm_of_le (hξr R hR))) le_rfl
-  gcongr
-
-/-- A left inverse `S` of `(D, ℓ)` recovers `x` from `D x` and `ℓ x`: with `Q y = S (y, 0)`, which
-has norm at most `‖S‖`, the component `x - Q (D x)` is `S (0, ℓ x)`. -/
-private theorem exists_clm_sub_apply_eq_of_comp_prod_eq_id {X Y F : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y] [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {D : X →L[ℝ] Y} {ℓ : X →L[ℝ] F} {S : Y × F →L[ℝ] X}
-    (hS : S.comp (D.prod ℓ) = ContinuousLinearMap.id ℝ X) :
-    ∃ Q : Y →L[ℝ] X, ‖Q‖ ≤ ‖S‖ ∧ ∀ x, x - Q (D x) = S (0, ℓ x) := by
-  refine ⟨S.comp (ContinuousLinearMap.inl ℝ Y F), ?_, fun x ↦ ?_⟩
-  · exact (S.opNorm_comp_le _).trans (mul_le_of_le_one_right (norm_nonneg _)
-      (ContinuousLinearMap.norm_inl_le_one ℝ Y F))
-  · have h : S (D x, ℓ x) = x := congr($hS x)
-    calc x - S (D x, 0) = S (D x, ℓ x) - S (D x, 0) := by rw [h]
-      _ = S (0, ℓ x) := by rw [← map_sub]; simp
 
 namespace SymplecticForm
 
@@ -333,7 +281,11 @@ private theorem norm_sub_le_of_ae_floer_add_of_comp_prod_eq_id (ω : SymplecticF
             ω.hamiltonianVectorField (H z.2) (w z + continuousValue q η z)) = 0) :
     ‖ξ - η‖ ≤ 2 * (A * ‖ℓ (ξ - η)‖) := by
   obtain ⟨hJd, hGd, ⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := ω.floerData_of_contDiff hJ hH
-  obtain ⟨Q, hQ, hQS⟩ := exists_clm_sub_apply_eq_of_comp_prod_eq_id hS
+  -- The map `Q y = S (y, 0)` inverts `D_w` up to the kernel component `S (0, ℓ ·)`.
+  have hQ := (S.opNorm_comp_le (ContinuousLinearMap.inl ℝ (Lp V q stripMeasure) F)).trans
+    (mul_le_of_le_one_right (norm_nonneg S) (ContinuousLinearMap.norm_inl_le_one ℝ _ F))
+  have hQS := ContinuousLinearMap.sub_comp_inl_apply_eq_of_comp_prod_eq_id hS
+  generalize S.comp (ContinuousLinearMap.inl ℝ (Lp V q stripMeasure) F) = Q at hQ hQS
   have hiff := ae_floer_add_iff (ω := ω) (J := fun p : ℝ × ℝ ↦ J p.2)
     (Ks := fun _ _ ↦ 0) (Kt := fun p ↦ H p.2) (w := w) (p := q) (μ := stripMeasure)
     (e := continuousValue q)
@@ -494,9 +446,15 @@ theorem exists_pos_continuousOn_of_ae_floer_preglue_add (ω : SymplecticForm V)
   obtain ⟨r, hr, C, h⟩ := ω.exists_pos_exists_norm_sub_le_of_ae_floer_preglue_add (F := F) hq hqt
     hJ hH hJC hJ'K hJ'L hG'K hG'L hx hxp hu hv hup hvp huB hvB hju hjv A
   refine ⟨r, hr, fun I ℓ ξ hℓ hS hξr hξ hℓξ ↦ ?_⟩
-  refine continuousOn_of_norm_sub_le A.coe_nonneg hℓ hξr hℓξ
-    (b := fun R₀ ↦ C * (1 + A * ‖ℓ R₀‖)) fun R hR R₀ hR₀ ↦ ?_
+  have hg (R₀ : ℝ) : Tendsto (fun R ↦ C * (1 + A * ‖ℓ R₀‖) * |R - R₀|) (𝓝[I] R₀) (𝓝 0) := by
+    have h₀ : Tendsto (fun R ↦ |R - R₀|) (𝓝[I] R₀) (𝓝 0) :=
+      tendsto_iff_norm_sub_tendsto_zero.1 (tendsto_id.mono_left nhdsWithin_le_nhds)
+    simpa using h₀.const_mul (C * (1 + A * ‖ℓ R₀‖) : ℝ)
+  refine continuousOn_of_norm_sub_le (a := 2 * A)
+    (g := fun R₀ R ↦ C * (1 + A * ‖ℓ R₀‖) * |R - R₀|) hℓ hℓξ (fun R₀ _ ↦ hg R₀)
+    fun R hR R₀ hR₀ ↦ ?_
   obtain ⟨S, hS, hSA⟩ := hS R₀ hR₀
+  rw [mul_assoc]
   exact h R R₀ (ℓ R₀) S hS hSA (ξ R) (ξ R₀) (hξr R hR) (hξr R₀ hR₀) (hξ R hR) (hξ R₀ hR₀)
 
 /-- **Glued Floer cylinders normalized at two points depend continuously on the gluing parameter.**
@@ -562,8 +520,9 @@ theorem exists_pos_continuousOn_of_ae_floer_preglue_add_of_eval_eq_zero (ω : Sy
       (lv.comp (BoundedContinuousFunction.evalCLM ℝ (zv + (R, 0))))).comp (continuousValue q)) ξ
       (hℓ.congr fun R ↦ ?_).continuousOn hS hξr hξ ?_
     · ext y <;> simp
-    · exact (continuousOn_const (c := (0 : ℝ × ℝ))).congr fun R hR ↦
-        Prod.ext (hξ0 R hR).1 (hξ0 R hR).2
+    · refine (continuousOn_const (c := (0 : ℝ × ℝ))).congr fun R hR ↦ ?_
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
+        BoundedContinuousFunction.evalCLM_apply, (hξ0 R hR).1, (hξ0 R hR).2, Prod.mk_zero_zero]
   exact ⟨hξc, fun R₀ hR₀ ↦ tendstoUniformly_preglue_add_continuousValue hq hqt x hu hv hup hvp
     hju hjv nhdsWithin_le_nhds (hξc R₀ hR₀)⟩
 

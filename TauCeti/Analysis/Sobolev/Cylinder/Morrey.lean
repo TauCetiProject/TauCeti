@@ -31,7 +31,10 @@ for every `C¹` section `ξ` of period one in `t` and every point `z`
 (`TauCeti.CylinderSobolev.exists_enorm_le_mul_eLpNorm_jet`). No decay of `ξ` at the ends is
 assumed: if the right-hand side is finite, the bound holds anyway. Applied to differences, the
 same constant bounds `‖ξ z - η z‖` by the `Lᵖ` norm of `jet (ξ - η)`, so sections whose jets
-converge in `Lᵖ` converge uniformly.
+converge in `Lᵖ` converge uniformly. For points `z` and `w` at distance at most one the same
+inequality on the ball about their midpoint gives the Hölder bound
+`‖ξ z - ξ w‖ ≤ C ‖jet ξ‖_{Lᵖ(ℝ × [0, 1])} ‖z - w‖^{1 - 2 / p}`
+(`TauCeti.CylinderSobolev.exists_dist_le_mul_eLpNorm_jet`).
 
 The proof applies Morrey's supremum bound on the unit ball `B` about `z`
 (`TauCeti.exists_enorm_le_mul_eLpNorm_add_eLpNorm_fderiv`), which bounds `ξ z` by the `Lᵖ(B)`
@@ -186,5 +189,48 @@ theorem exists_enorm_le_mul_eLpNorm_jet [CompleteSpace V] {p : ℝ≥0} (hp : 2 
   calc ‖ξ z‖ₑ ≤ C * eLpNorm (jet ξ) p (volume.restrict (ball z 1)) := hC hξ z
     _ ≤ C * (2 * eLpNorm (jet ξ) p stripMeasure) := by gcongr
     _ = ↑(2 * C) * eLpNorm (jet ξ) p stripMeasure := by push_cast; ring
+
+/-- **Morrey's inequality on the cylinder, for nearby points.** For `p > 2` there is a constant `C`
+such that every `C¹` section `ξ` of period one in `t` with jet in `Lᵖ` of the strip satisfies
+`‖ξ z - ξ w‖ ≤ C ‖jet ξ‖_{Lᵖ(ℝ × [0, 1])} ‖z - w‖^{1 - 2 / p}` for `‖z - w‖ ≤ 1`. -/
+theorem exists_dist_le_mul_eLpNorm_jet [CompleteSpace V] {p : ℝ≥0} (hp : 2 < p) :
+    ∃ C : ℝ≥0, ∀ {ξ : ℝ × ℝ → V}, ContDiff ℝ 1 ξ → (∀ s t, ξ (s, t + 1) = ξ (s, t)) →
+      MemLp (jet ξ) p stripMeasure → ∀ z w, dist z w ≤ 1 →
+        dist (ξ z) (ξ w) ≤
+          C * (eLpNorm (jet ξ) p stripMeasure).toReal * dist z w ^ (1 - 2 / (p : ℝ)) := by
+  have hn : finrank ℝ (ℝ × ℝ) = 2 := by simp
+  have hp' : (finrank ℝ (ℝ × ℝ) : ℝ≥0) < p := by rw [hn]; exact_mod_cast hp
+  have hp1 : 1 ≤ p := le_of_lt (lt_of_le_of_lt (by norm_num) hp)
+  set A : ℝ := 2 ^ (finrank ℝ (ℝ × ℝ) + 1) /
+      (finrank ℝ (ℝ × ℝ) * (volume : Measure (ℝ × ℝ)).real (ball 0 1)) *
+    (finrank ℝ (ℝ × ℝ) * (volume : Measure (ℝ × ℝ)).real (ball 0 1) * (p - 1) /
+      (p - finrank ℝ (ℝ × ℝ))) ^ (1 - 1 / (p : ℝ)) * 2 ^ (1 - finrank ℝ (ℝ × ℝ) / (p : ℝ))
+    with hA
+  refine ⟨A.toNNReal * 4, fun {ξ} hξ hper hj z w hzw ↦ ?_⟩
+  set N := eLpNorm (jet ξ) p stripMeasure
+  -- The derivative on the ball about the midpoint is controlled by the jet on the strip.
+  have hN : eLpNorm (fderiv ℝ ξ) p (volume.restrict (ball (midpoint ℝ z w) ‖z - w‖)) ≤
+      ((4 * N.toNNReal : ℝ≥0) : ℝ≥0∞) := by
+    rw [ENNReal.coe_mul, ENNReal.coe_toNNReal hj.eLpNorm_ne_top]
+    calc eLpNorm (fderiv ℝ ξ) p (volume.restrict (ball (midpoint ℝ z w) ‖z - w‖))
+        ≤ eLpNorm (fderiv ℝ ξ) p (volume.restrict (ball (midpoint ℝ z w) 1)) :=
+          eLpNorm_mono_measure _
+            (Measure.restrict_mono (ball_subset_ball (by rwa [← dist_eq_norm])) le_rfl)
+      _ ≤ 2 * eLpNorm (jet ξ) p (volume.restrict (ball (midpoint ℝ z w) 1)) :=
+          eLpNorm_fderiv_le_two_mul_eLpNorm_jet
+            (hξ.continuous_fderiv one_ne_zero).aestronglyMeasurable p
+      _ ≤ 2 * (2 * N) := by
+          gcongr
+          exact eLpNorm_restrict_ball_le_two_mul_of_periodic
+            (continuous_jet hξ).stronglyMeasurable (jet_add_one_of_periodic hper) hp1 _
+      _ = ((4 : ℝ≥0) : ℝ≥0∞) * N := by rw [← mul_assoc]; norm_num
+  have h := dist_le_of_contDiffOn_ball_midpoint_of_finrank_lt (μ := volume) hξ.contDiffOn hp' hN
+  rw [← hA] at h
+  simp only [hn, Nat.cast_ofNat] at h
+  refine h.trans ?_
+  have hAle := Real.le_coe_toNNReal A
+  push_cast
+  rw [mul_assoc _ 4]
+  gcongr
 
 end TauCeti.CylinderSobolev
