@@ -68,12 +68,8 @@ theorem existsUnique_isNewtonVector_hasNewtonSlopes {π : 𝒪[E]} (hπ : Irredu
     {Φ : V →ₛₗ[(frobenius E : Breve E →+* Breve E)] V} (hΦ : Function.Injective Φ) {n : ℕ}
     (hn : finrank (Breve E) V = n) :
     ∃! s : Fin n → ℚ, IsNewtonVector s ∧ Φ.HasNewtonSlopes (algebraMap E (Breve E) π) s := by
-  have := breveIsDiscreteValuationRing E
-  have := breveIsAdicComplete E
-  obtain ⟨p, f, hp, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
-  have : Fact p.Prime := ⟨hp⟩
-  rw [← Valuation.HasExtension.val_algebraMap (vA := valuation (Breve E)) π,
-    ← Algebra.algebraMap_ofSubsemiring_apply]
+  obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
+  rw [← algebraMap_algebraMap_integer_breve]
   exact LinearMap.existsUnique_isNewtonVector_hasNewtonSlopes (O := 𝒪[Breve E])
     (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
     (σ := (frobenius E : Breve E →+* Breve E))
@@ -88,13 +84,8 @@ theorem hasNewtonSlopes_iff_of_irreducible {π ϖ : 𝒪[E]} (hπ : Irreducible 
     {Φ : V →ₛₗ[(frobenius E : Breve E →+* Breve E)] V} {ι : Type*} {s : ι → ℚ} :
     Φ.HasNewtonSlopes (algebraMap E (Breve E) π) s ↔
       Φ.HasNewtonSlopes (algebraMap E (Breve E) ϖ) s := by
-  have := breveIsDiscreteValuationRing E
-  have := breveIsAdicComplete E
-  obtain ⟨p, f, hp, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
-  have : Fact p.Prime := ⟨hp⟩
-  rw [← Valuation.HasExtension.val_algebraMap (vA := valuation (Breve E)) π,
-    ← Valuation.HasExtension.val_algebraMap (vA := valuation (Breve E)) ϖ,
-    ← Algebra.algebraMap_ofSubsemiring_apply, ← Algebra.algebraMap_ofSubsemiring_apply]
+  obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
+  rw [← algebraMap_algebraMap_integer_breve π, ← algebraMap_algebraMap_integer_breve ϖ]
   exact LinearMap.hasNewtonSlopes_iff_of_irreducible (O := 𝒪[Breve E])
     (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
     (σ := (frobenius E : Breve E →+* Breve E))
@@ -111,12 +102,8 @@ private theorem exists_equiv_forall_mk_eq_iff {π : 𝒪[E]} (hπ : Irreducible 
         ((b : Matrix (Fin n) (Fin n) (Breve E)).mulVecSemilinear
           (frobenius E : Breve E →+* Breve E)).HasNewtonSlopes (algebraMap E (Breve E) π)
             (ν : Fin n → ℚ) := by
-  have := breveIsDiscreteValuationRing E
-  have := breveIsAdicComplete E
-  obtain ⟨p, f, hp, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
-  have : Fact p.Prime := ⟨hp⟩
-  rw [← Valuation.HasExtension.val_algebraMap (vA := valuation (Breve E)) π,
-    ← Algebra.algebraMap_ofSubsemiring_apply]
+  obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
+  rw [← algebraMap_algebraMap_integer_breve]
   exact ⟨_, fun b ν ↦ IsDiscreteValuationRing.newtonVectorEquiv_mk_eq_iff (O := 𝒪[Breve E])
     (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
     (σ := (frobenius E : Breve E →+* Breve E))
