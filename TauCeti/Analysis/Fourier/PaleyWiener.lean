@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.LaplaceTransform.Truncated
+import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryGrowth
 
 /-!
 # Paley–Wiener functions
@@ -130,16 +131,6 @@ theorem paleyWienerFunction_congr_ae_restrict {φ ψ : ℝ → ℂ} (ht : 0 ≤ 
   exact (ae_restrict_iff' measurableSet_Ioc).mp h
 
 /-! ### Growth -/
-
-/-- `|e^{isz}| ≤ e^{t |Im z|}` for `|s| ≤ t`. -/
-theorem norm_cexp_I_mul_le {s : ℝ} (hs : |s| ≤ t) (z : ℂ) :
-    ‖cexp (I * s * z)‖ ≤ Real.exp (t * |z.im|) := by
-  rw [norm_exp, Real.exp_le_exp]
-  have : (I * s * z).re = -(s * z.im) := by simp [mul_comm]
-  rw [this]
-  calc -(s * z.im) ≤ |s * z.im| := neg_le_abs _
-    _ = |s| * |z.im| := abs_mul _ _
-    _ ≤ t * |z.im| := mul_le_mul_of_nonneg_right hs (abs_nonneg _)
 
 /-- **Exponential type.** `|F(z)| ≤ (∫_{-t}^{t} |φ|) e^{t |Im z|}`. -/
 theorem norm_paleyWienerFunction_le (ht : 0 ≤ t) (φ : ℝ → ℂ) (z : ℂ) :
