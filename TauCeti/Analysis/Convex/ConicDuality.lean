@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.Convex.Cone.InnerDual
 public import Mathlib.Analysis.Convex.Intrinsic
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Data.EReal.Basic
 import Mathlib.Analysis.Convex.Cone.Extension
 import Mathlib.Analysis.Convex.Continuous
+import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Convex.Intrinsic
 
 /-!
@@ -36,6 +38,9 @@ strictly feasible point (*Slater's condition*):
   primal program attains its value unless this value is `⊤`. Here `E` and `F` may have infinite
   dimension.
 
+For `F = ℝᵏ`, the constraint `A x = b` is a finite family of scalar constraints `⟪a k, x⟫ = b k`,
+and `Aᵀ y = ∑ k, y k • a k`. Both theorems are also stated in this form.
+
 Both theorems come from one purely algebraic statement about a convex cone `K` in a real vector
 space, a linear map `A` and a linear form `φ`: if `x₀ ∈ K` is an order unit of `K`, every lower
 bound of `φ` on `{x ∈ K | A x = A x₀}` is bounded by `y (A x₀)` for some linear form `y` with
@@ -55,6 +60,9 @@ bound of `φ` on `{x ∈ K | A x = A x₀}` is bounded by `y (A x₀)` for some 
   the interior of the cone.
 * `TauCeti.conic_duality_of_sub_adjoint_mem_interior`: strong duality with primal attainment under
   Slater's condition for the dual program.
+* `TauCeti.conic_duality_forall_inner_eq_of_mem_intrinsicInterior`,
+  `TauCeti.conic_duality_forall_inner_eq_of_mem_interior_innerDual`: the two strong duality theorems
+  for finitely many scalar constraints `⟪a k, x⟫ = b k`.
 
 ## References
 
@@ -321,5 +329,90 @@ theorem conic_duality_of_sub_adjoint_mem_interior [CompleteSpace F] (K : ProperC
   · obtain ⟨x, hxK, hxb, hxd⟩ := hattain htop
     have hinf : (⨅ x ∈ {x | A x = b ∧ x ∈ K}, (⟪c, x⟫ : EReal)) ≤ ⟪c, x⟫ := iInf₂_le x ⟨hxb, hxK⟩
     exact ⟨(hinf.trans hxd).antisymm hweak, fun _ ↦ ⟨x, hxK, hxb, (hxd.trans hweak).antisymm hinf⟩⟩
+
+/-! ### Finitely many scalar constraints -/
+
+section Finite
+
+variable {κ : Type*}
+
+/-- The linear map `x ↦ (⟪a k, x⟫)ₖ` into `ℝᵏ`. -/
+private noncomputable def innerPi (a : κ → E) : E →L[ℝ] EuclideanSpace ℝ κ :=
+  (EuclideanSpace.equiv κ ℝ).symm.toContinuousLinearMap ∘L
+    ContinuousLinearMap.pi fun k ↦ innerSL ℝ (a k)
+
+omit [CompleteSpace E] in
+private lemma innerPi_apply (a : κ → E) (x : E) (k : κ) : innerPi a x k = ⟪a k, x⟫ := by
+  simp [innerPi]
+
+omit [CompleteSpace E] in
+private lemma innerPi_eq_toLp_iff {a : κ → E} {x : E} {b : κ → ℝ} :
+    innerPi a x = WithLp.toLp 2 b ↔ ∀ k, ⟪a k, x⟫ = b k := by
+  simp [PiLp.ext_iff, innerPi_apply]
+
+variable [Fintype κ]
+
+private lemma adjoint_innerPi (a : κ → E) (y : EuclideanSpace ℝ κ) :
+    ContinuousLinearMap.adjoint (innerPi a) y = ∑ k, y k • a k := by
+  refine ext_inner_right ℝ fun x ↦ ?_
+  rw [ContinuousLinearMap.adjoint_inner_left, sum_inner, PiLp.inner_apply]
+  exact Finset.sum_congr rfl fun k _ ↦ by simp [innerPi_apply, real_inner_smul_left, mul_comm]
+
+/-- The value of the dual program of a conic program with constraint map `innerPi a`. -/
+private lemma iSup_adjoint_innerPi (K : ProperCone ℝ E) (a : κ → E) (b : κ → ℝ) (c : E) :
+    (⨆ y ∈ {y | c - ContinuousLinearMap.adjoint (innerPi a) y ∈ K},
+        (⟪WithLp.toLp 2 b, y⟫ : EReal)) =
+      ⨆ y ∈ {y : κ → ℝ | c - ∑ k, y k • a k ∈ K}, ((b ⬝ᵥ y : ℝ) : EReal) := by
+  rw [← (WithLp.equiv 2 (κ → ℝ)).symm.iSup_comp]
+  simp [adjoint_innerPi, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+
+/-- **Conic duality for finitely many scalar constraints, with a relative interior point.** Let `K`
+be a convex cone in a real Hilbert space, not necessarily closed. If some `x` in the relative
+interior of `K` satisfies `⟪a k, x⟫ = b k` for all `k`, then the infimum of `⟪c, x⟫` over the
+`x ∈ K` satisfying these constraints equals the supremum of `b ⬝ᵥ y` over the `y` with
+`c - ∑ k, y k • a k` in the dual cone of `K`, and this supremum is attained unless it is `⊥`, that
+is, unless there is no such `y`. -/
+theorem conic_duality_forall_inner_eq_of_mem_intrinsicInterior (K : PointedCone ℝ E) (a : κ → E)
+    (b : κ → ℝ) (c : E) (hslater : ∃ x ∈ intrinsicInterior ℝ (K : Set E), ∀ k, ⟪a k, x⟫ = b k) :
+    (⨅ x ∈ {x | (∀ k, ⟪a k, x⟫ = b k) ∧ x ∈ K}, (⟪c, x⟫ : EReal)) =
+        (⨆ y ∈ {y : κ → ℝ | c - ∑ k, y k • a k ∈ ProperCone.innerDual (K : Set E)},
+          ((b ⬝ᵥ y : ℝ) : EReal)) ∧
+      ((⨅ x ∈ {x | (∀ k, ⟪a k, x⟫ = b k) ∧ x ∈ K}, (⟪c, x⟫ : EReal)) ≠ ⊥ →
+        ∃ y : κ → ℝ, c - ∑ k, y k • a k ∈ ProperCone.innerDual (K : Set E) ∧
+          ((b ⬝ᵥ y : ℝ) : EReal) =
+            ⨅ x ∈ {x | (∀ k, ⟪a k, x⟫ = b k) ∧ x ∈ K}, (⟪c, x⟫ : EReal)) := by
+  have h := conic_duality_of_mem_intrinsicInterior K (innerPi a) (WithLp.toLp 2 b) c
+    (by simpa only [innerPi_eq_toLp_iff] using hslater)
+  rw [iSup_adjoint_innerPi] at h
+  simp only [innerPi_eq_toLp_iff, adjoint_innerPi] at h
+  refine ⟨h.1, fun hbot ↦ ?_⟩
+  obtain ⟨y, hy, hyv⟩ := h.2 hbot
+  refine ⟨y.ofLp, hy, ?_⟩
+  rw [← hyv, EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct_comm]
+
+/-- **Conic duality for finitely many scalar constraints, with a strictly feasible dual point.** Let
+`K` be a closed convex cone in a real Hilbert space. If some `y` has `c - ∑ k, y k • a k` in the
+interior of the dual cone of `K`, then the infimum of `⟪c, x⟫` over the `x ∈ K` with
+`⟪a k, x⟫ = b k` for all `k` equals the supremum of `b ⬝ᵥ y` over the `y` with
+`c - ∑ k, y k • a k` in the dual cone of `K`, and this infimum is attained unless it is `⊤`, that
+is, unless there is no such `x`. -/
+theorem conic_duality_forall_inner_eq_of_mem_interior_innerDual (K : ProperCone ℝ E) (a : κ → E)
+    (b : κ → ℝ) (c : E)
+    (hslater : ∃ y : κ → ℝ,
+      c - ∑ k, y k • a k ∈ interior (ProperCone.innerDual (K : Set E) : Set E)) :
+    (⨅ x ∈ {x | (∀ k, ⟪a k, x⟫ = b k) ∧ x ∈ K}, (⟪c, x⟫ : EReal)) =
+        (⨆ y ∈ {y : κ → ℝ | c - ∑ k, y k • a k ∈ ProperCone.innerDual (K : Set E)},
+          ((b ⬝ᵥ y : ℝ) : EReal)) ∧
+      ((⨆ y ∈ {y : κ → ℝ | c - ∑ k, y k • a k ∈ ProperCone.innerDual (K : Set E)},
+          ((b ⬝ᵥ y : ℝ) : EReal)) ≠ ⊤ →
+        ∃ x ∈ K, (∀ k, ⟪a k, x⟫ = b k) ∧
+          (⟪c, x⟫ : EReal) = ⨅ x ∈ {x | (∀ k, ⟪a k, x⟫ = b k) ∧ x ∈ K}, (⟪c, x⟫ : EReal)) := by
+  obtain ⟨y₀, hy₀⟩ := hslater
+  have h := conic_duality_of_sub_adjoint_mem_interior K (innerPi a) (WithLp.toLp 2 b) c
+    ⟨WithLp.toLp 2 y₀, by simpa only [adjoint_innerPi] using hy₀⟩
+  rw [iSup_adjoint_innerPi] at h
+  simpa only [innerPi_eq_toLp_iff] using h
+
+end Finite
 
 end TauCeti
