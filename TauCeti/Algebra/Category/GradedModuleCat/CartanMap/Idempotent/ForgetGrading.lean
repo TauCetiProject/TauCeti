@@ -222,11 +222,11 @@ theorem gradedIdempotentHeadForgetK0EquivOfPrimitive_symm_head (i : I) :
   unfold gradedIdempotentHeadForgetK0EquivOfPrimitive
   exact gradedFiniteModulesForgetK0EquivOfSimpleFamilies_symm_simple ..
 
-omit [IsSemisimpleRing (𝒜 0)] in
+omit [Module.Finite k A] [IsSemisimpleRing (𝒜 0)] in
 /-- At `q = 1`, the graded projective basis `[A eᵢ]` forgets to the ordinary projective basis
 `[A eᵢ]`. -/
 theorem gradedFiniteProjectiveModulesForgetK0_basis_gradedIdempotentProjectiveBasisOfPrimitive
-    [IsArtinianRing A] {b : ℤ} (h𝒜 : ∀ p < b, 𝒜 p = ⊥) (i : I) :
+    [∀ p, Module.Finite k (𝒜 p)] [IsArtinianRing A] {b : ℤ} (h𝒜 : ∀ p < b, 𝒜 p = ⊥) (i : I) :
     gradedFiniteProjectiveModulesForgetK0 𝒜 (LaurentSpecialization.basis (1 : ℤˣ)
         (gradedIdempotentProjectiveBasisOfPrimitive he
           (fun i ↦ Ideal.isHomogeneous_span_singleton 𝒜
