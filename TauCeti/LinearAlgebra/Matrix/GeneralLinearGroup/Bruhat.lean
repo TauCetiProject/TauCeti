@@ -63,6 +63,8 @@ the Weyl element.
 
 ## Main results
 
+* `TauCeti.GL2Borel.inv_weyl_mul_torusHom_mul_weyl`: conjugating a diagonal matrix by the Weyl
+  element swaps its two entries.
 * `TauCeti.GL2Borel.mem_doubleCoset_weyl_iff`: an element of `GL₂` lies in the big cell `B w B`
   exactly when its lower-left entry is a unit, and `TauCeti.GL2Borel.doubleCoset_one_eq`: the
   other cell, the identity double coset, is `B` itself.
@@ -164,6 +166,17 @@ theorem coe_mk_mul_weyl_mul_mk (a₁ d₁ a₂ d₂ : Rˣ) (c₁ c₂ : R) :
         Matrix (Fin 2) (Fin 2) R)
       = !![c₁ * a₂, c₁ * c₂ + (a₁ : R) * d₂; (d₁ : R) * a₂, (d₁ : R) * c₂] := by
   ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two]
+
+/-- **Conjugating a diagonal matrix by the Weyl element swaps its two entries.** This is the whole
+geometric content of the Mackey condition for the principal series: the `w`-conjugate of the
+character `α ⊗ β` is `β ⊗ α`. -/
+theorem inv_weyl_mul_torusHom_mul_weyl (p : Rˣ × Rˣ) :
+    (GL2WeylElement R)⁻¹ * ((torusHom p : GL2Borel R) : GL (Fin 2) R) * GL2WeylElement R
+      = ((torusHom (p.2, p.1) : GL2Borel R) : GL (Fin 2) R) := by
+  rw [gl2WeylElement_inv, coe_torusHom, coe_torusHom]
+  refine Matrix.GeneralLinearGroup.ext fun i j => ?_
   fin_cases i <;> fin_cases j <;>
     simp [Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two]
 

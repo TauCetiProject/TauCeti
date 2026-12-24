@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Tree.Cutset
 public import TauCeti.Combinatorics.Tree.Plane.LocallyFinite
 import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 import TauCeti.MeasureTheory.PiSystem
@@ -36,7 +37,8 @@ on finite plane trees.
 * `TauCeti.LocallyFiniteTree.isLocallyConstant_generationSize`: the size of a fixed generation is
   locally constant, hence measurable (`TauCeti.LocallyFiniteTree.measurable_generationSize`), and
   the finite trees form a measurable set
-  (`TauCeti.LocallyFiniteTree.measurableSet_setOf_isFinite`).
+  (`TauCeti.LocallyFiniteTree.measurableSet_setOf_isFinite`), as do the trees with at most one ray
+  (`TauCeti.LocallyFiniteTree.measurableSet_setOf_subsingleton_isRay`).
 * `TauCeti.LocallyFiniteTree.isPiSystem_range_setOf_truncate_eq`: the full range of the
   truncation cylinders forms a π-system.
 * `TauCeti.LocallyFiniteTree.hasBasis_nhds_truncate`: the cylinders of trees whose truncations at
@@ -55,6 +57,9 @@ on finite plane trees.
   condensation*, Probab. Surveys 9 (2012), Lemma 6.2, p. 19.
 * R. Abraham, J.-F. Delmas, *An introduction to Galton–Watson trees and their local limits*,
   arXiv:1506.05571, §2.1, (8)–(9) and the following convergence paragraph, p. 5.
+* I. Kortchemski, *random-trees-lean*, github.com/igor-kortchemski/random-trees-lean, commit
+  2c870a62a4ce3c51a451342f7d4431b7d3a559c1, `BGW.Spine.measurableSet_oneEnded` in
+  `BGW/Spine/OneEnded.lean`, for the measurability of the set of trees with one ray.
 -/
 
 public section
@@ -131,6 +136,14 @@ theorem measurable_generationSize (n : ℕ) :
 theorem measurableSet_setOf_isFinite : MeasurableSet {T : LocallyFiniteTree | T.IsFinite} := by
   simp only [isFinite_iff_exists_generationSize_eq_zero, Set.ofPred_exists]
   exact .iUnion fun n ↦ measurable_generationSize n (measurableSet_singleton 0)
+
+/-- The trees with at most one ray form a measurable set. -/
+theorem measurableSet_setOf_subsingleton_isRay :
+    MeasurableSet {T : LocallyFiniteTree | {r | T.IsRay r}.Subsingleton} := by
+  simp only [subsingleton_setOf_isRay_iff_forall_isFinite, Set.ofPred_forall]
+  exact .iInter fun x ↦ .iInter fun y ↦ .iInter fun _ ↦ .iInter fun _ ↦
+    (x.measurable_foldl_child measurableSet_setOf_isFinite).union
+      (y.measurable_foldl_child measurableSet_setOf_isFinite)
 
 /-- Nonempty intersections of truncation cylinders are truncation cylinders at the larger cutoff.
 A tree in the intersection supplies the label at that cutoff. -/
