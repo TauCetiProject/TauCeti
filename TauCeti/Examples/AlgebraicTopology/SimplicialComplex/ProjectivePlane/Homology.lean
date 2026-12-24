@@ -29,6 +29,12 @@ homology.
   `cyclesQuotientEquiv_mk_zCycle`); so is the homology of the ordered simplicial chain complex
   (`orderedSimplicialHomologyOneEquiv`), and the first singular homology of the realization
   (`singularHomologyOneEquiv`), through `orderedSimplicialHomologyIsoSingularHomology`.
+* The ten triangles are all the `2`-cells (`cell_two_eq`, `eq_sum_tri`), and the boundary map on
+  `2`-chains is injective (`eq_zero_of_boundary_eq_zero`): reading `∂ y = 0` on the fifteen
+  edges forces every triangle coefficient to vanish. In particular the signed sum `y₂` of all
+  triangles is not a cycle (`boundary_y₂_ne_zero`). With no `3`-cells, the second ordered
+  simplicial homology vanishes (`isZero_orderedSimplicialHomology_two`), and so does the second
+  singular homology of the realization (`isZero_singularHomology_two`).
 -/
 
 public section
@@ -405,5 +411,130 @@ noncomputable def singularHomologyOneEquiv :
         ZMod 2 :=
   (orderedSimplicialHomologyIsoSingularHomology K ℤ 1).symm.toLinearEquiv.trans
     orderedSimplicialHomologyOneEquiv
+
+/-! ### The second homology vanishes -/
+
+/-- Cells of `K` are determined by their vertex sets. -/
+theorem cell_eq_iff {n : ℕ} {c d : RealizationCell K n} : c = d ↔ c.val.val = d.val.val :=
+  ⟨fun h => h ▸ rfl, RealizationCell.ext⟩
+
+/-- Every `2`-cell spans one of the ten triangles. -/
+theorem mem_triangles_of_cell (t : RealizationCell K 2) : t.val.val ∈ triangles := by
+  obtain ⟨-, T, hT, htT⟩ := mem_K.mp t.val.property
+  have htT' : t.val.val = T := Finset.eq_of_subset_of_card_le htT (by
+    rw [t.property]
+    clear htT
+    revert hT
+    revert T
+    decide)
+  exact htT' ▸ hT
+
+/-- The `2`-cells of `K` are its ten triangles. -/
+theorem cell_two_eq (t : RealizationCell K 2) :
+    t = tri 0 1 2 ∨
+      t = tri 0 2 3 ∨
+      t = tri 0 3 4 ∨
+      t = tri 0 4 5 ∨
+      t = tri 0 1 5 ∨
+      t = tri 1 2 4 ∨
+      t = tri 2 3 5 ∨
+      t = tri 1 3 4 ∨
+      t = tri 2 4 5 ∨
+      t = tri 1 3 5 := by
+  have hT := mem_triangles_of_cell t
+  simp only [Finset.mem_insert, Finset.mem_singleton] at hT
+  rcases hT with h | h | h | h | h | h | h | h | h | h <;>
+  simp [cell_eq_iff, h]
+
+/-- A `2`-chain is the sum of its ten triangle terms. -/
+theorem eq_sum_tri (y : OrderedSimplicialChain K ℤ 2) :
+    y = single (tri 0 1 2) (y (tri 0 1 2)) +
+      single (tri 0 2 3) (y (tri 0 2 3)) +
+      single (tri 0 3 4) (y (tri 0 3 4)) +
+      single (tri 0 4 5) (y (tri 0 4 5)) +
+      single (tri 0 1 5) (y (tri 0 1 5)) +
+      single (tri 1 2 4) (y (tri 1 2 4)) +
+      single (tri 2 3 5) (y (tri 2 3 5)) +
+      single (tri 1 3 4) (y (tri 1 3 4)) +
+      single (tri 2 4 5) (y (tri 2 4 5)) +
+      single (tri 1 3 5) (y (tri 1 3 5)) := by
+  ext d
+  rcases cell_two_eq d with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+  simp (config := { decide := true })
+
+/-- **The boundary map `C₂ → C₁` is injective**: there is no nonzero integral `2`-cycle. -/
+theorem eq_zero_of_boundary_eq_zero {y : OrderedSimplicialChain K ℤ 2}
+    (h : boundary ℤ 1 y = 0) : y = 0 := by
+  rw [eq_sum_tri y] at h
+  simp only [map_add, boundary_t012, boundary_t023, boundary_t034, boundary_t045, boundary_t015,
+    boundary_t124, boundary_t235, boundary_t134, boundary_t245, boundary_t135] at h
+  have e01 := congrArg (fun w : OrderedSimplicialChain K ℤ 1 => w (edge 0 1)) h
+  have e02 := congrArg (fun w : OrderedSimplicialChain K ℤ 1 => w (edge 0 2)) h
+  have e03 := congrArg (fun w : OrderedSimplicialChain K ℤ 1 => w (edge 0 3)) h
+  have e04 := congrArg (fun w : OrderedSimplicialChain K ℤ 1 => w (edge 0 4)) h
+  have e05 := congrArg (fun w : OrderedSimplicialChain K ℤ 1 => w (edge 0 5)) h
+  have e12 := congrArg (fun w : OrderedSimplicialChain K ℤ 1 => w (edge 1 2)) h
+  have e13 := congrArg (fun w : OrderedSimplicialChain K ℤ 1 => w (edge 1 3)) h
+  have e14 := congrArg (fun w : OrderedSimplicialChain K ℤ 1 => w (edge 1 4)) h
+  have e15 := congrArg (fun w : OrderedSimplicialChain K ℤ 1 => w (edge 1 5)) h
+  have e23 := congrArg (fun w : OrderedSimplicialChain K ℤ 1 => w (edge 2 3)) h
+  have e24 := congrArg (fun w : OrderedSimplicialChain K ℤ 1 => w (edge 2 4)) h
+  have e25 := congrArg (fun w : OrderedSimplicialChain K ℤ 1 => w (edge 2 5)) h
+  have e34 := congrArg (fun w : OrderedSimplicialChain K ℤ 1 => w (edge 3 4)) h
+  have e35 := congrArg (fun w : OrderedSimplicialChain K ℤ 1 => w (edge 3 5)) h
+  have e45 := congrArg (fun w : OrderedSimplicialChain K ℤ 1 => w (edge 4 5)) h
+  simp (config := { decide := true }) at e01 e02 e03 e04 e05 e12 e13 e14 e15 e23 e24 e25 e34 e35 e45
+  have h012 : y (tri 0 1 2) = 0 := by omega
+  have h023 : y (tri 0 2 3) = 0 := by omega
+  have h034 : y (tri 0 3 4) = 0 := by omega
+  have h045 : y (tri 0 4 5) = 0 := by omega
+  have h015 : y (tri 0 1 5) = 0 := by omega
+  have h124 : y (tri 1 2 4) = 0 := by omega
+  have h235 : y (tri 2 3 5) = 0 := by omega
+  have h134 : y (tri 1 3 4) = 0 := by omega
+  have h245 : y (tri 2 4 5) = 0 := by omega
+  have h135 : y (tri 1 3 5) = 0 := by omega
+  rw [eq_sum_tri y]
+  simp [h012, h023, h034, h045, h015, h124, h235, h134, h245, h135]
+
+/-- The signed sum `y₂` of all ten triangles is not a cycle: its boundary is `2 z ≠ 0`. So `K`
+carries no integral fundamental class. -/
+theorem boundary_y₂_ne_zero : boundary ℤ 1 y₂ ≠ 0 := fun h => by
+  have := congrArg (fun w : OrderedSimplicialChain K ℤ 1 => w (edge 1 2))
+    (boundary_y₂.symm.trans h)
+  rw [z_eq] at this
+  simp (config := { decide := true }) at this
+
+/-- `K` has no `3`-cells. -/
+instance : IsEmpty (RealizationCell K 3) :=
+  ⟨fun c => by
+    obtain ⟨-, T, hT, hcT⟩ := mem_K.mp c.val.property
+    have hcard := Finset.card_le_card hcT
+    rw [c.property] at hcard
+    clear hcT
+    revert hcard
+    revert hT
+    revert T
+    decide⟩
+
+/-- **The second ordered simplicial homology of the projective plane vanishes**: there are no
+`3`-cells, and the boundary map on `2`-chains is injective. -/
+theorem isZero_orderedSimplicialHomology_two :
+    IsZero ((orderedSimplicialChainComplex K ℤ).homology 2) := by
+  refine (HomologicalComplex.exactAt_iff_isZero_homology _ 2).mp ?_
+  rw [HomologicalComplex.exactAt_iff' _ 3 2 1 (by simp) (by simp)]
+  refine (exact_orderedSimplicialChainComplex_d_iff ℤ (n := 2)
+    (g := (orderedSimplicialChainComplex K ℤ).d 2 1)
+    (HomologicalComplex.d_comp_d _ _ _ _) (eqToIso (orderedSimplicialChainComplex_X ℤ 1))
+    (g' := boundary ℤ 1) (by simp)).mpr fun y hy => ⟨0, ?_⟩
+  rw [map_zero, eq_zero_of_boundary_eq_zero hy]
+
+/-- **The second singular homology of the realization of the projective plane vanishes**, through
+the comparison of ordered simplicial with singular homology. -/
+theorem isZero_singularHomology_two :
+    IsZero (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj
+      (ModuleCat.of ℤ ℤ)).obj (TopCat.of (_root_.AbstractSimplicialComplex.Realization K))) :=
+  isZero_orderedSimplicialHomology_two.of_iso
+    (orderedSimplicialHomologyIsoSingularHomology K ℤ 2).symm
 
 end TauCeti.ProjectivePlane
