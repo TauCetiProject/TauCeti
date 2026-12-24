@@ -38,7 +38,7 @@ it sends to the point `log ((r - q) / (r - p)) / π` of the lower boundary line.
 ## Main declarations
 
 * `TauCeti.bijOn_log_upperHalfPlaneSet` gives the strip image of the principal logarithm.
-* `TauCeti.UpperHalfPlane.logUpperHalfPlane` views the logarithm as an upper half-plane self-map.
+* `UpperHalfPlane.log` views the logarithm as an upper half-plane self-map.
 * `TauCeti.bijOn_exp_pi_mul_add_strip` gives the exponential coordinate of the height-one strip.
 * `TauCeti.bijOn_log_sub_div_sub_div_pi` gives the inverse coordinate for the real points `p < q`.
 -/
@@ -67,40 +67,58 @@ theorem bijOn_log_upperHalfPlaneSet :
   · simpa only [upperHalfPlaneSet, mem_ofPred_eq, exp_im] using
       mul_pos (Real.exp_pos _) (Real.sin_pos_of_pos_of_lt_pi hw.1 hw.2)
 
+end TauCeti
+
 namespace UpperHalfPlane
 
 /-- The principal logarithm of a point of the upper half-plane has imaginary part in `(0, π)`. -/
-theorem log_mem_strip (z : ℍ) : (Complex.log (z : ℂ)).im ∈ Ioo 0 Real.pi :=
-  bijOn_log_upperHalfPlaneSet.mapsTo z.im_pos
+theorem log_im_mem_Ioo (z : ℍ) : (Complex.log (z : ℂ)).im ∈ Ioo 0 Real.pi :=
+  TauCeti.bijOn_log_upperHalfPlaneSet.mapsTo z.im_pos
 
 /-- The principal logarithm as a map from the upper half-plane into itself. -/
-noncomputable def logUpperHalfPlane (z : ℍ) : ℍ :=
-  ⟨Complex.log z, (log_mem_strip z).1⟩
+noncomputable def log (z : ℍ) : ℍ :=
+  ⟨Complex.log z, (log_im_mem_Ioo z).1⟩
 
 /-- Coercing the upper half-plane logarithm to `ℂ` gives the principal logarithm. -/
 @[simp]
-theorem coe_logUpperHalfPlane (z : ℍ) : (logUpperHalfPlane z : ℂ) = Complex.log z := by
-  rw [logUpperHalfPlane, _root_.UpperHalfPlane.coe_mk]
+theorem coe_log (z : ℍ) : (z.log : ℂ) = Complex.log z := by
+  rw [log, coe_mk]
+
+/-- The imaginary part of the upper half-plane logarithm is the argument. -/
+@[simp]
+theorem im_log (z : ℍ) : z.log.im = Complex.arg z := by
+  rw [← coe_im, coe_log, Complex.log_im]
+
+/-- The real part of the upper half-plane logarithm is the logarithm of the norm. -/
+@[simp]
+theorem re_log (z : ℍ) : z.log.re = Real.log ‖(z : ℂ)‖ := by
+  rw [← coe_re, coe_log, Complex.log_re]
+
+/-- The imaginary part of the upper half-plane logarithm is strictly less than `π`. -/
+theorem im_log_lt_pi (z : ℍ) : z.log.im < Real.pi := by
+  rw [← coe_im, coe_log]
+  exact (log_im_mem_Ioo z).2
 
 /-- The upper half-plane logarithm is injective. -/
-theorem logUpperHalfPlane_injective : Function.Injective logUpperHalfPlane := by
+theorem log_injective : Function.Injective log := by
   intro z z' h
-  refine _root_.UpperHalfPlane.coe_injective
-    (bijOn_log_upperHalfPlaneSet.injOn z.im_pos z'.im_pos ?_)
-  simpa only [coe_logUpperHalfPlane] using congrArg _root_.UpperHalfPlane.coe h
+  refine coe_injective (TauCeti.bijOn_log_upperHalfPlaneSet.injOn z.im_pos z'.im_pos ?_)
+  simpa only [coe_log] using congrArg UpperHalfPlane.coe h
 
 /-- The upper half-plane logarithm is an open map. -/
-theorem isOpenMap_logUpperHalfPlane : IsOpenMap logUpperHalfPlane := by
-  apply _root_.UpperHalfPlane.isOpenEmbedding_coe.isOpenMap_iff.mpr
+theorem isOpenMap_log : IsOpenMap log := by
+  apply isOpenEmbedding_coe.isOpenMap_iff.mpr
   intro U hU
-  simp only [Function.comp_def, coe_logUpperHalfPlane]
-  rw [← image_image Complex.log _root_.UpperHalfPlane.coe U]
+  simp only [Function.comp_def, coe_log]
+  rw [← image_image Complex.log UpperHalfPlane.coe U]
   -- On the slit plane, the logarithm is the inverse of the exponential partial homeomorphism.
   exact Complex.expOpenPartialHomeomorph.symm.isOpen_image_of_subset_source
-    (_root_.UpperHalfPlane.isOpenEmbedding_coe.isOpenMap U hU)
+    (isOpenEmbedding_coe.isOpenMap U hU)
     (Set.image_subset_iff.mpr fun z _ ↦ z.mem_slitPlane)
 
 end UpperHalfPlane
+
+namespace TauCeti
 
 /-! ### The exponential coordinate of the strip of height `1` -/
 
