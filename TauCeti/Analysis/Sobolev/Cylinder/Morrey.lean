@@ -31,10 +31,7 @@ for every `C¹` section `ξ` of period one in `t` and every point `z`
 (`TauCeti.CylinderSobolev.exists_enorm_le_mul_eLpNorm_jet`). No decay of `ξ` at the ends is
 assumed: if the right-hand side is finite, the bound holds anyway. Applied to differences, the
 same constant bounds `‖ξ z - η z‖` by the `Lᵖ` norm of `jet (ξ - η)`, so sections whose jets
-converge in `Lᵖ` converge uniformly. For points `z` and `w` at distance at most one the same
-inequality on the ball about their midpoint gives the Hölder bound
-`‖ξ z - ξ w‖ ≤ C ‖jet ξ‖_{Lᵖ(ℝ × [0, 1])} ‖z - w‖^{1 - 2 / p}`
-(`TauCeti.CylinderSobolev.exists_dist_le_mul_eLpNorm_jet`).
+converge in `Lᵖ` converge uniformly.
 
 The proof applies Morrey's supremum bound on the unit ball `B` about `z`
 (`TauCeti.exists_enorm_le_mul_eLpNorm_add_eLpNorm_fderiv`), which bounds `ξ z` by the `Lᵖ(B)`
@@ -50,6 +47,16 @@ lies in three periods of the window `(z.1 - 1, z.1 + 1) × [0, 1]`, so the integ
 function of period one in `t` is at most three times its integral over that window
 (`TauCeti.CylinderSobolev.setLIntegral_ball_le_three_mul_setLIntegral_Ioo_prod_of_periodic`); this
 localizes Morrey's estimate to windows of the strip.
+
+For points `z` and `w` at distance at most one there is also the Hölder bound
+
+`‖ξ z - ξ w‖ ≤ C ‖jet ξ‖_{Lᵖ(ℝ × [0, 1])} ‖z - w‖^{1 - 2 / p}`
+
+(`TauCeti.CylinderSobolev.exists_dist_le_mul_eLpNorm_jet`). It follows from Morrey's two-point
+inequality on the ball of radius `‖z - w‖` about the midpoint of `z` and `w`
+(`TauCeti.dist_le_of_contDiffOn_ball_midpoint_of_finrank_lt`), which bounds `‖ξ z - ξ w‖` by the
+`Lᵖ` norm of the derivative of `ξ` on that ball. The ball lies in the unit ball about the
+midpoint, where the `Lᵖ` norm of the jet is at most twice its `Lᵖ` norm on the strip, as above.
 
 This is the Sobolev embedding that turns the `Lᵖ` form of the quadratic estimate for the Floer
 operator, stated with sup norms of the increments, into a `W^{1,p}` estimate
