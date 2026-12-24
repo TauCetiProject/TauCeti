@@ -39,7 +39,7 @@ point is pullback along the point of the pullback along the inversion
 pairing, then so are their powers (`LineBundleClass.pairing_comp_pow_eq_of_adjoint`). The classes
 satisfying the parallelogram law form a subgroup (`LineBundleClass.ParallelogramLaw.one`,
 `LineBundleClass.ParallelogramLaw.mul`, `LineBundleClass.ParallelogramLaw.inv`), and the law passes
-to pullbacks along homomorphisms (`LineBundleClass.ParallelogramLaw.pullback_hom`).
+to pullbacks along homomorphisms (`LineBundleClass.ParallelogramLaw.pullback`).
 
 ## References
 
@@ -285,8 +285,9 @@ lemma inv {c : LineBundleClass G.left} (hc : ParallelogramLaw c) : Parallelogram
 
 /-- **The parallelogram law along homomorphisms.** If the class `c` on `G` satisfies the
 parallelogram law, so does its pullback along a homomorphism `f : H ⟶ G`. -/
-lemma pullback_hom {H : Over S} [GrpObj H] (f : H ⟶ G) [IsMonHom f] {c : LineBundleClass G.left}
-    (hc : ParallelogramLaw c) : ParallelogramLaw (pullback f.left c) := fun T x y ↦ by
+protected lemma pullback {H : Over S} [GrpObj H] (f : H ⟶ G) [IsMonHom f]
+    {c : LineBundleClass G.left} (hc : ParallelogramLaw c) :
+    ParallelogramLaw (pullback f.left c) := fun T x y ↦ by
   simp only [pullback_comp, ← Over.comp_left, MonObj.mul_comp, GrpObj.div_comp, MonObj.one_comp]
   exact hc T (x ≫ f) (y ≫ f)
 
