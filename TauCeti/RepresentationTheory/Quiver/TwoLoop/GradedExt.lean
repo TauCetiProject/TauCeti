@@ -298,11 +298,8 @@ variable {k}
 /-- The words `x yⁿ`, of positive degree, act by zero on the graded vertex simple. -/
 theorem xyWord_smul_gradedVertexSimple (n : ℕ) (s : gradedVertexSimple k TwoLoop vertex) :
     xyWord k n • s = 0 := by
-  have hs : s ∈ (gradedVertexSimple k TwoLoop vertex).grading.piece 0 :=
-    (GradedModuleCat.piece_eq_top_of_concentrated fun _ hq =>
-      gradedVertexSimple_piece_eq_bot k TwoLoop vertex hq).ge trivial
-  have := SetLike.GradedSMul.smul_mem (xyWord_mem_integerGrade k n) hs
-  rwa [gradedVertexSimple_piece_eq_bot k TwoLoop vertex (by simp; omega), Submodule.mem_bot] at this
+  rw [smul_gradedVertexSimple, xyWord_def,
+    trivialCoeff_ofPath_of_length_pos (by rw [length_xyPow]; omega), Pi.zero_apply, zero_smul]
 
 end CommRing
 

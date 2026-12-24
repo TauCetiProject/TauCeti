@@ -378,10 +378,13 @@ theorem subsingleton_linearMap_gradedVertexSimple_of_ne {i j : Q} (hij : i ≠ j
     (fun y => by rw [vertexIdempotent_smul_gradedVertexSimple_of_ne k Q hij, zero_smul])
     (by rw [sub_zero]; exact IsSMulRegular.one _)
 
-/-- There are no nonzero graded maps between distinct graded vertex simples. -/
-theorem subsingleton_hom_gradedVertexSimple_of_ne {i j : Q} (hij : i ≠ j) :
-    Subsingleton (gradedVertexSimple k Q i ⟶ gradedVertexSimple k Q j) :=
-  have := subsingleton_linearMap_gradedVertexSimple_of_ne k Q hij
+/-- There are no nonzero graded maps from a graded vertex simple to any shift of a different one. -/
+theorem subsingleton_hom_gradedVertexSimple_of_ne {i j : Q} (hij : i ≠ j) (d : ℤ) :
+    Subsingleton (gradedVertexSimple k Q i ⟶ (gradedVertexSimple k Q j).shiftObj d) :=
+  -- The shift changes only the grading, so graded maps `Sᵢ ⟶ Sⱼ{d}` are linear maps `Sᵢ → Sⱼ`.
+  have : Subsingleton (gradedVertexSimple k Q i →ₗ[pathAlgebra k Q]
+      (gradedVertexSimple k Q j).shiftObj d) :=
+    subsingleton_linearMap_gradedVertexSimple_of_ne k Q hij
   ⟨fun _ _ => GradedModuleCat.hom_ext (Subsingleton.elim _ _)⟩
 
 private theorem bijective_toSpanSingleton_id_gradedVertexSimple (i : Q) :

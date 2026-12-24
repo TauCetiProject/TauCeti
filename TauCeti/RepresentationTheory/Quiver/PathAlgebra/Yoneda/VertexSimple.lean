@@ -103,14 +103,9 @@ theorem subsingleton_gradedExt_gradedVertexSimple_of_ne (i j : Q) [Finite ((l : 
 /-- `Ext⁰(Sᵢ, Sⱼ{d})` vanishes in every internal degree `d` when `i ≠ j`. -/
 theorem subsingleton_gradedExt_zero_gradedVertexSimple_of_ne {i j : Q} (hij : i ≠ j) (d : ℤ) :
     Subsingleton (GradedExt.{t} (GradedModuleCat.shift (integerGrade k Q))
-      (gradedVertexSimple k Q i) (gradedVertexSimple k Q j) 0 d) := by
-  -- The shift changes only the grading, so graded maps `Sᵢ ⟶ Sⱼ{d}` are linear maps `Sᵢ → Sⱼ`.
-  have : Subsingleton (gradedVertexSimple k Q i →ₗ[pathAlgebra k Q]
-      (gradedVertexSimple k Q j).shiftObj d) :=
-    subsingleton_linearMap_gradedVertexSimple_of_ne k Q hij
-  have : Subsingleton (gradedVertexSimple k Q i ⟶ (gradedVertexSimple k Q j).shiftObj d) :=
-    ⟨fun _ _ => GradedModuleCat.hom_ext (Subsingleton.elim _ _)⟩
-  exact (GradedModuleCat.gradedExtZeroEquivHom _ _ d).injective.subsingleton
+      (gradedVertexSimple k Q i) (gradedVertexSimple k Q j) 0 d) :=
+  have := subsingleton_hom_gradedVertexSimple_of_ne k Q hij d
+  (GradedModuleCat.gradedExtZeroEquivHom _ _ d).injective.subsingleton
 
 /-- **The ranks of `Ext⁰(Sᵢ, Sⱼ{d})`**: one if `d = 0` and `i = j`, and zero otherwise. -/
 theorem finrank_gradedExt_zero_gradedVertexSimple [Nontrivial k] [DecidableEq Q] (i j : Q)

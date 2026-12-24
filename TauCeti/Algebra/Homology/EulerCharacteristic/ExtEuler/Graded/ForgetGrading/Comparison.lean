@@ -290,10 +290,8 @@ theorem gradedExtForget_bijective_of_shortExact [DirectSum.Decomposition 𝒜]
     (gradedExtForget 𝒜 S.X₃ Y (n + 1))
     (gradedExtForget_comp_lmap_precomp_mk₀ S.f n).symm
     (gradedExtForget_comp_lmap_precomp_extClass hS Y n).symm
-    (DirectSum.exact_lmap_iff.mpr fun j ↦ (ShortComplex.ab_exact_iff_function_exact _).1
-      (Ext.contravariant_sequence_exact₁' hS _ n (n + 1) (add_comm 1 n)))
-    ((ShortComplex.ab_exact_iff_function_exact _).1
-      (Ext.contravariant_sequence_exact₁' hS' _ n (n + 1) (add_comm 1 n)))
+    (DirectSum.exact_lmap_iff.mpr fun j ↦ exact_precompOfLinear₁ k hS _ n (n + 1) (add_comm 1 n))
+    (exact_precompOfLinear₁ k hS' _ n (n + 1) (add_comm 1 n))
     h₂ h₁
     ((DirectSum.lmap_surjective _).2 fun j x₃ ↦
       Ext.contravariant_sequence_exact₃ hS _ x₃
