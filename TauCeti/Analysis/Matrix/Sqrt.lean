@@ -12,6 +12,7 @@ import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
+import TauCeti.Topology.EMetricSpace.Lipschitz
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import TauCeti.Analysis.Matrix.EuclideanLin
 
@@ -58,6 +59,8 @@ commutative ring in `TauCeti/LinearAlgebra/Matrix/InvSub.lean`.
   `CFC.sqrt S x` is the quadratic form of the sandwich at `x`;
 * `Matrix.norm_sq_toEuclideanCLM_sqrt_single` — the squared length of the `i`th column of
   `CFC.sqrt S` is the diagonal entry `(CFC.sqrt S * CFC.sqrt S) i i`;
+* `Matrix.lipschitzWith_add_toEuclideanCLM_sqrt` — `z ↦ m + CFC.sqrt S z` is `√a`-Lipschitz from
+  the Euclidean norm to the sup norm, when the diagonal entries of `S` are at most `a`;
 * `Matrix.PosSemidef.inv_sqrt_mul_inv_sqrt` — the inverse square root squares to the inverse;
 * `Matrix.PosSemidef.norm_sq_toEuclideanLin_inv_sqrt` — the squared length of `(CFC.sqrt S)⁻¹ x`
   is the quadratic form of `S⁻¹` at `x` (in these two results `⁻¹` is Lean's totalized matrix
@@ -106,7 +109,7 @@ public section
 
 noncomputable section
 
-open scoped ComplexOrder InnerProductSpace MatrixOrder Matrix.Norms.L2Operator
+open scoped ComplexOrder InnerProductSpace MatrixOrder Matrix.Norms.L2Operator NNReal
 
 namespace Matrix
 
@@ -222,6 +225,36 @@ theorem norm_sq_toEuclideanCLM_sqrt_single [DecidableEq ι] (S : Matrix ι ι �
     ← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def, ← map_mul,
     EuclideanSpace.inner_single_left]
   simp [mulVec, dotProduct, Matrix.mul_apply]
+
+/-- If the diagonal entries of `S` have real parts at most `a`, then `z ↦ m + √S z` is
+`√a`-Lipschitz from the Euclidean norm to the sup norm. It is not assumed that `S` is positive
+semidefinite; if it is not, `CFC.sqrt S = 0`. -/
+theorem lipschitzWith_add_toEuclideanCLM_sqrt [DecidableEq ι] {S : Matrix ι ι 𝕜} {a : ℝ≥0}
+    (m : EuclideanSpace 𝕜 ι) (hS : ∀ i, RCLike.re (S i i) ≤ a) :
+    LipschitzWith (NNReal.sqrt a) fun (z : EuclideanSpace 𝕜 ι) (i : ι) ↦
+      (m + toEuclideanCLM (𝕜 := 𝕜) (CFC.sqrt S) z) i := by
+  set A := toEuclideanCLM (n := ι) (𝕜 := 𝕜) (CFC.sqrt S)
+  have hA : IsSelfAdjoint A := (CFC.sqrt_nonneg S).isSelfAdjoint.map _
+  -- The `i`th coordinate of `m + A z` is `m i + ⟪A eᵢ, z⟫`.
+  have hcoord (i : ι) (z : EuclideanSpace 𝕜 ι) :
+      (m + A z) i = m i + inner 𝕜 (A (EuclideanSpace.single i 1)) z := by
+    rw [← ContinuousLinearMap.adjoint_inner_right, hA.adjoint_eq,
+      EuclideanSpace.inner_single_left]
+    simp
+  have hlip (i : ι) : LipschitzWith ‖A (EuclideanSpace.single i 1)‖₊ fun z ↦ (m + A z) i := by
+    simpa only [hcoord, zero_add, innerSL_apply_apply] using (LipschitzWith.const (m i)).add
+      ((innerSL 𝕜 (A (EuclideanSpace.single i 1))).lipschitzWith.weaken
+        (innerSL_apply_norm _ _).le)
+  refine LipschitzWith.pi fun i ↦ (hlip i).weaken (NNReal.le_sqrt_iff_sq_le.2 ?_)
+  rw [← NNReal.coe_le_coe, NNReal.coe_pow, coe_nnNorm]
+  -- `‖√S eᵢ‖² = (√S √S)ᵢᵢ`, which is `S i i` when `0 ≤ S` and `0` otherwise, since then `√S = 0`.
+  have hnorm := congrArg RCLike.re (norm_sq_toEuclideanCLM_sqrt_single S i)
+  rw [← RCLike.ofReal_pow, RCLike.ofReal_re] at hnorm
+  rw [hnorm]
+  by_cases h : 0 ≤ S
+  · rw [CFC.sqrt_mul_sqrt_self S h]
+    exact hS i
+  · simp [CFC.sqrt_of_not_nonneg h]
 
 /-- For positive-semidefinite `S`, the inverse of the square root squares to the inverse of
 `S`. Here `⁻¹` is Lean's totalized matrix inverse, which is `0` on a singular matrix; for singular

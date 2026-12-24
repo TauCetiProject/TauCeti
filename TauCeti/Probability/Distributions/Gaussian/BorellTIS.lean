@@ -32,7 +32,7 @@ tail.
 
 The maximum of the coordinates is `1`-Lipschitz for the sup norm, so this is a case of the
 concentration of such functions of a Gaussian vector
-(`TauCeti.Probability.hasSubgaussianMGF_sub_integral_multivariateGaussian`).
+(`LipschitzWith.hasSubgaussianMGF_multivariateGaussian_sub_integral`).
 
 No positive semidefiniteness is assumed: when `S` is not positive semidefinite, Mathlib's
 `multivariateGaussian m S` is the Dirac mass at `m` and the centred maximum vanishes, so the
@@ -69,7 +69,7 @@ theorem hasSubgaussianMGF_sup'_sub_integral_multivariateGaussian [Nonempty ι] :
   have hmax : LipschitzWith 1 fun x : ι → ℝ ↦ univ.sup' univ_nonempty x :=
     (lipschitzWith_finset_sup'_apply univ_nonempty fun i _ ↦ LipschitzWith.eval i).weaken
       (Finset.sup_le fun _ _ ↦ le_rfl)
-  simpa only [one_pow, one_mul] using hasSubgaussianMGF_sub_integral_multivariateGaussian hmax m
+  simpa only [one_pow, one_mul] using hmax.hasSubgaussianMGF_multivariateGaussian_sub_integral m
     fun i ↦ (le_ciSup (Finite.bddAbove_range fun j ↦ S j j) i).trans (Real.le_coe_toNNReal _)
 
 /-- **The Borell–TIS inequality for Gaussian vectors** (Adler–Taylor, Lemma 2.1.6 and the proof
