@@ -33,6 +33,9 @@ This file collects elementary `LipschitzWith` facts and bounded-gauge estimates:
 
 ## Main results
 
+* `Set.Nonempty.lipschitzOnWith_insert_endpoints`: increment bounds from a set meeting a real
+  interval give a Lipschitz bound after adjoining both endpoints.
+
 * `TauCeti.lipschitzWith_iff_of_dist_eq_mul`: the least Lipschitz constant of a distance-scaling map
   on a nontrivial metric space is its scaling factor.
 
@@ -257,3 +260,34 @@ theorem monotone_mul_sub {K : ℝ≥0} {f : ℝ → ℝ} (hf : LipschitzWith K f
   linarith [le_abs_self (f t - f s)]
 
 end LipschitzWith
+
+open Set in
+/-- If the data meet the interval, bounds on increments from the data suffice
+after adjoining both endpoints with their actual values. -/
+theorem Set.Nonempty.lipschitzOnWith_insert_endpoints {X : Type*} [PseudoMetricSpace X]
+    {a b : ℝ} {s : Set ℝ} {K : ℝ≥0}
+    {f : ℝ → X} (hne : (s ∩ Icc a b).Nonempty)
+    (hf : ∀ x ∈ s, ∀ y ∈ insert a (insert b s), dist (f x) (f y) ≤ K * dist x y) :
+    LipschitzOnWith K f (insert a (insert b s)) := by
+  obtain ⟨z, hz, haz, hzb⟩ := hne
+  have hrev (x : ℝ) (hx : x ∈ insert a (insert b s)) (y : ℝ) (hy : y ∈ s) :
+      dist (f x) (f y) ≤ K * dist x y := by
+    rw [dist_comm, dist_comm x]
+    exact hf y hy x hx
+  have he : dist (f a) (f b) ≤ K * dist a b := by
+    refine (dist_triangle _ (f z) _).trans ((add_le_add (hrev a (mem_insert _ _) z hz)
+      (hf z hz b (mem_insert_of_mem _ (mem_insert _ _)))).trans_eq ?_)
+    rw [← mul_add, Real.dist_eq, Real.dist_eq z, Real.dist_eq a b,
+      abs_of_nonpos (sub_nonpos.mpr haz), abs_of_nonpos (sub_nonpos.mpr hzb),
+      abs_of_nonpos (sub_nonpos.mpr (haz.trans hzb)), ← neg_add, sub_add_sub_cancel]
+  refine LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ ?_
+  by_cases hxs : x ∈ s
+  · exact hf x hxs y hy
+  by_cases hys : y ∈ s
+  · exact hrev x hx y hys
+  simp only [mem_insert_iff, hxs, hys, or_false] at hx hy
+  rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
+  · simp
+  · exact he
+  · rwa [dist_comm, dist_comm x]
+  · simp
