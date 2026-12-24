@@ -30,12 +30,12 @@ with closed image, and let `η` be a point of `X` over a field `K` with homogene
   a point over any `k`-algebra `K` when `g j` is a unit.
 * `exists_app_eq_mk_of_liesOnCone`: hence every unimodular tuple `w` over a nontrivial `C` on the
   cone of `g` (`TauCeti.LiesOnCone`) with a unit entry is `i x` for a point `x` of `X`.
-* `exists_isHomogeneous_mem_of_isOpenSubfunctor`: if `η` lies in an open subfunctor `V`, some
-  homogeneous polynomial `P` with `P(g) ≠ 0` has the property that every unimodular `w` on the
-  cone of `g` at which `P` is a unit is `i x` for a point `x` of `V`.
-* `exists_app_eq_algebraMap_of_liesOnCone`: over an algebraically closed `k`, a map `X ⟶ 𝔸¹`
-  takes one value `c ∈ k` at every point whose coordinates lie on the cone of `g` and have a unit
-  entry (from `TauCeti.exists_eq_algebraMap_of_liesOnCone`).
+* `exists_isHomogeneous_mem_of_isOpenSubfunctor`: for `ι` finite, if `η` lies in an open subfunctor
+  `V`, some homogeneous polynomial `P` with `P(g) ≠ 0` has the property that every unimodular `w` on
+  the cone of `g` at which `P` is a unit is `i x` for a point `x` of `V`.
+* `exists_app_eq_algebraMap_of_liesOnCone`: for `ι` finite and over an algebraically closed `k`, a
+  map `X ⟶ 𝔸¹` takes one value `c ∈ k` at every point whose coordinates lie on the cone of `g` and
+  have a unit entry (from `TauCeti.exists_eq_algebraMap_of_liesOnCone`).
 
 ## References
 
@@ -117,10 +117,11 @@ theorem exists_app_eq_mk_of_liesOnCone (hcl : IsClosedSubfunctor (Subfunctor.ran
   rw [NatTrans.naturality_apply, hy]
   exact projSpace_map_specialize_mk hj hw hcone hwj
 
-/-- **Open subfunctors near a point on a cone.** Let `i : X ⟶ ℙ^ι` be injective on points with
-closed image, and let `x ∈ V(K)` for an open subfunctor `V` of `X` and a field `K`, with
-`i x = [g]`. Then there is a homogeneous polynomial `P` with `P(g) ≠ 0` such that every unimodular
-`w` on the cone of `g` at which `P` is a unit is `i z` for some point `z` of `V`. -/
+/-- **Open subfunctors near a point on a cone.** Let `ι` be finite and let `i : X ⟶ ℙ^ι` be
+injective on points with closed image, and let `x ∈ V(K)` for an open subfunctor `V` of `X` and a
+field `K`, with `i x = [g]`. Then there is a homogeneous polynomial `P` with `P(g) ≠ 0` such that
+every unimodular `w` on the cone of `g` at which `P` is a unit is `i z` for some point `z` of `V`.
+-/
 theorem exists_isHomogeneous_mem_of_isOpenSubfunctor [Finite ι]
     (hi : ∀ A, Function.Injective (i.app A)) (hcl : IsClosedSubfunctor (Subfunctor.range i))
     {V : Subfunctor X} (hV : IsOpenSubfunctor V) {K : Type u} [Field K] [Algebra k K]
@@ -190,10 +191,10 @@ variable {k : Type u} [Field k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ T
   {i : X ⟶ projSpace.presheaf k ι}
 
 variable [IsAlgClosed k] [Finite ι] in
-/-- **Maps to the affine line are constant on a cone.** Let `k` be algebraically closed, let
-`i : X ⟶ ℙ^ι` be injective on points with closed image, and let `η` be a point over a field with
-`i η = [g]`. A map `f : X ⟶ 𝔸¹` takes one value `c ∈ k` at every point over a nontrivial `C`
-whose coordinates lie on the cone of `g` and have a unit entry. -/
+/-- **Maps to the affine line are constant on a cone.** Let `k` be algebraically closed, let `ι` be
+finite, let `i : X ⟶ ℙ^ι` be injective on points with closed image, and let `η` be a point over a
+field with `i η = [g]`. A map `f : X ⟶ 𝔸¹` takes one value `c ∈ k` at every point over a nontrivial
+`C` whose coordinates lie on the cone of `g` and have a unit entry. -/
 theorem exists_app_eq_algebraMap_of_liesOnCone (hi : ∀ A, Function.Injective (i.app A))
     (hcl : IsClosedSubfunctor (Subfunctor.range i)) {K : Type u} [Field K] [Algebra k K]
     {g : ι → K} {hg : Ideal.span (Set.range g) = ⊤}
