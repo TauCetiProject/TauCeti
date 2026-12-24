@@ -41,6 +41,7 @@ on paths stopped at arbitrarily large times (`TauCeti.Cadlag.tendsto_of_frequent
 * `TauCeti.Cadlag.shift`, `TauCeti.Cadlag.stop`, `TauCeti.Cadlag.concat`: the three maps.
 * `TauCeti.Cadlag.concat_stop_shift`: `concat s (stop s x) (shift s x) = x`.
 * `TauCeti.Cadlag.continuousAt_coe_concat_iff`: continuity of a concatenated path at the cut time.
+* `TauCeti.Cadlag.jumpSize_concat_of_tendsto`: the jump of a concatenation at the cut time.
 * `TauCeti.Cadlag.measurable_shift`, `TauCeti.Cadlag.measurable_stop`,
   `TauCeti.Cadlag.measurable_concat`: Borel measurability.
 * `TauCeti.Cadlag.continuousAt_shift`, `TauCeti.Cadlag.continuousAt_stop`,
@@ -192,6 +193,15 @@ theorem concat_const_eq_stop (s : ℝ≥0) (x : Cadlag E) : concat s x (const (x
   · simp [h]
 
 end Defs
+
+/-- If `x` tends to `e` from the left at the cut time `s > 0`, the jump of `concat s x y` at `s` is
+the distance from `e` to the initial value of `y`. -/
+theorem jumpSize_concat_of_tendsto [PseudoMetricSpace E] {s : ℝ≥0} {x : Cadlag E} {e : E}
+    (hs : 0 < s) (hx : Tendsto x (𝓝[<] s) (𝓝 e)) (y : Cadlag E) :
+    (concat s x y).jumpSize s = dist e (y 0) := by
+  have hlim : Tendsto (concat s x y) (𝓝[<] s) (𝓝 e) :=
+    hx.congr' (eventually_nhdsWithin_of_forall fun _ ht ↦ (concat_apply_of_lt ht).symm)
+  rw [jumpSize_eq_dist_of_tendsto hs hlim, concat_apply_of_le le_rfl, tsub_self]
 
 section Measurable
 
