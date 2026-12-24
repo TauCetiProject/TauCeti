@@ -44,6 +44,8 @@ the normalized valuation has the same image as that of `E`. Completion adds no v
   of `E` has normalized valuation `exp (-1)` in `Breve E`.
 * `Irreducible.isLocalizationAway_breve`: inverting a uniformizer of `E` in `𝒪[Breve E]` gives
   `Breve E`.
+* `TauCeti.MaxUnramifiedCompletion.normalizedValuation_algebraMap_of_isUniformizer`: uniformizers
+  of `E` have normalized valuation `1` in `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.isClosedEmbedding_algebraMap`: `algebraMap E (Breve E)` is a
   closed embedding.
 
@@ -211,6 +213,13 @@ theorem isClosedEmbedding_algebraMap :
   exact isClosedEmbedding_algebraMap_of_coinitial E (Breve E) fun _ hy ↦
     ValuativeExtension.exists_ne_zero_vle_of_surjective_mapValueGroupWithZero
       mapValueGroupWithZero_breve_surjective hy
+
+/-- The uniformizers of `E` have normalized valuation `1` in `Breve E`. -/
+theorem normalizedValuation_algebraMap_of_isUniformizer {π : Eˣ} (hπ : IsUniformizer E π) :
+    (valuation (Breve E)).normalizedValuation
+      (Units.map (algebraMap E (Breve E) : E →* Breve E) π) = .ofAdd 1 := by
+  rw [Valuation.normalizedValuation_eq_ofAdd_one_iff, Units.coe_map, MonoidHom.coe_ofClass]
+  exact isUniformizer_algebraMap hπ
 
 end TauCeti.MaxUnramifiedCompletion
 
