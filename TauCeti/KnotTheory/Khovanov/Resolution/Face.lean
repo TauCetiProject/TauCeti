@@ -132,17 +132,12 @@ theorem resolutionSplitMap_comp_resolutionMergeMap_eq_resolutionMergeMap_comp_re
 private theorem card_circlesAt_eq_two_of_merge_split_face
     (hs : #(D.circlesAt s c) = 2) (hu : #(D.circlesAt u c') = 2)
     (hs' : #(D.circlesAt s c') = 2) : #(D.circlesAt u c) = 2 := by
-  have ht₁c := D.card_circlesAt_eq_one_of_card_circlesAt_eq_two hst₁ hc₁ hs
-  have ht₁c' := D.card_circlesAt_eq_one_of_card_circlesAt_eq_two
-    (fun j hj ↦ (ht₁u j hj).symm) hc₁'.symm hu
-  have ht₂c' := D.card_circlesAt_eq_one_of_card_circlesAt_eq_two hst₂ hc₂ hs'
-  have h₁ := D.stateLoopCount_add_card_circlesAt hst₁
-  have h₂ := D.stateLoopCount_add_card_circlesAt hst₂
-  have h₃ := D.stateLoopCount_add_card_circlesAt ht₁u
-  have h₄ := D.stateLoopCount_add_card_circlesAt ht₂u
-  have hlo := (D.circlesAt_nonempty t₂ c).card_pos
-  have hhi := D.card_circlesAt_le_two u c
-  omega
+  have h₁ := (D.card_circlesAt_eq_two_iff_stateLoopCount_add_one hst₁ hc₁).mp hs
+  have h₂ := (D.card_circlesAt_eq_two_iff_stateLoopCount_add_one hst₂ hc₂).mp hs'
+  have h₃ := (D.card_circlesAt_eq_two_iff_stateLoopCount_add_one
+    (fun j hj ↦ (ht₁u j hj).symm) hc₁'.symm).mp hu
+  exact (D.card_circlesAt_eq_two_iff_stateLoopCount_add_one
+    (fun j hj ↦ (ht₂u j hj).symm) hc₂'.symm).mpr (by omega)
 
 /-- **Merging and then splitting along both routes.** If both routes around a face merge and then
 split, the two composites agree. This is the face of two crossings joining the same two circles in
@@ -152,11 +147,11 @@ theorem resolutionSplitMap_comp_resolutionMergeMap_comm
     (hs' : #(D.circlesAt s c') = 2) :
     D.resolutionSplitMap ht₁u hc₁' hu R ∘ₗ (D.resolutionMergeMap hst₁ hc₁ hs R).toLinearMap =
       D.resolutionSplitMap ht₂u hc₂'
-        (D.card_circlesAt_eq_two_of_merge_split_face hst₁ hc₁ ht₁u hc₁' hst₂ hc₂ ht₂u hs hu hs')
+        (D.card_circlesAt_eq_two_of_merge_split_face hst₁ hc₁ ht₁u hc₁' hst₂ hc₂ ht₂u hc₂' hs hu hs')
         R ∘ₗ
         (D.resolutionMergeMap hst₂ hc₂ hs' R).toLinearMap := by
   have hu' := D.card_circlesAt_eq_two_of_merge_split_face
-    hst₁ hc₁ ht₁u hc₁' hst₂ hc₂ ht₂u hs hu hs'
+    hst₁ hc₁ ht₁u hc₁' hst₂ hc₂ ht₂u hc₂' hs hu hs'
   -- The two middle states have a single circle through both crossings, so they have the same
   -- circles.
   have ht₁c := D.card_circlesAt_eq_one_of_card_circlesAt_eq_two hst₁ hc₁ hs
