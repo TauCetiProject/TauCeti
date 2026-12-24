@@ -95,9 +95,8 @@ theorem ad_root_pow_lie_root (hB : B.PosDef) (hev : ∀ i, Even (B i i))
     rw [ShellLieAlgebra.lie_self hS hev, map_zero]
   by_cases hab : (a : I → ℤ) + b = 0
   · -- `⁅x_a, x_b⁆ = ±H_a`, which `ad x_a` sends to a multiple of `x_a` and then to `0`.
-    have hp : (a : I → ℤ) ⬝ᵥ B *ᵥ b = -2 := by
-      rw [eq_neg_of_add_eq_zero_right hab, mulVec_neg, dotProduct_neg,
-        mem_normTwoShell.mp a.property]
+    have hp := (hB.dotProduct_mulVec_eq_neg_two_iff a.property b.property).2
+      (eq_neg_of_add_eq_zero_left hab)
     rw [root_lie_root, rootBracket_of_add_eq_zero hab, hp]
     simp [pow_two, root_lie_cartan]
   have hcases := hB.dotProduct_mulVec_cases a.property b.property (Subtype.coe_injective.ne heq)
