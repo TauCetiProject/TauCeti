@@ -179,7 +179,8 @@ theorem mapDomainAlgHom_mulRight_comp_toAlgHom {S : Type*} [CommSemiring S] [Alg
 /-- The substitution `T ↦ Tⁿ` is injective for `n ≠ 0`. -/
 theorem mapDomainAlgHom_mulRight_injective {n : ℤ} (hn : n ≠ 0) :
     Function.Injective (AddMonoidAlgebra.mapDomainAlgHom R A (AddMonoidHom.mulRight n)) :=
-  AddMonoidAlgebra.mapDomain_injective (mul_left_injective₀ hn)
+  fun _ _ h ↦ AddMonoidAlgebra.mapDomain_injective (mul_left_injective₀ hn)
+    (by simpa only [AddMonoidAlgebra.mapDomainAlgHom_apply, AddMonoidHom.coe_mulRight] using h)
 
 /-- A ring homomorphism commutes with evaluation of Laurent polynomials: applying `g` after
 evaluating at the unit `x` along `f` is evaluating at the unit `g x` along `g ∘ f`. This is the

@@ -132,7 +132,7 @@ private def zmodTateRingHom (hodd : Odd n) : TateRing ℤ G (ZMod n) →+* (ZMod
 
 private theorem zmodTateRingHom_of (hodd : Odd n) (r : ℤ)
     (x : tateCohomology (Rep.trivial ℤ G (ZMod n)) r) :
-    zmodTateRingHom hg hn hodd (ofTateRing r x) = zmodTateRingComponent hg hn r x := by
+    zmodTateRingHom hg hn hodd (TateRing.of r x) = zmodTateRingComponent hg hn r x := by
   rw [zmodTateRingHom, DirectSum.toSemiring_of]
 
 /-- The coefficients of `t ^ m` and `t ^ m e` in the image of `x` are the coefficients of the
@@ -187,13 +187,13 @@ private theorem zmodTateRingHom_surjective (hodd : Odd n) :
     induction f using LaurentPolynomial.induction_on' with
     | add p q hp hq => rw [inl_add]; exact add_mem hp hq
     | C_mul_T m a =>
-      refine ⟨ofTateRing _ ((zmodCoeff hg hn (-2 * m)).symm a), ?_⟩
+      refine ⟨TateRing.of _ ((zmodCoeff hg hn (-2 * m)).symm a), ?_⟩
       rw [zmodTateRingHom_of, zmodTateRingComponent_even hg hn rfl, LinearEquiv.apply_symm_apply]
   have hinr (f : (ZMod n)[T;T⁻¹]) : inr f ∈ (zmodTateRingHom hg hn hodd).range := by
     induction f using LaurentPolynomial.induction_on' with
     | add p q hp hq => rw [inr_add]; exact add_mem hp hq
     | C_mul_T m a =>
-      refine ⟨ofTateRing _ ((zmodCoeff hg hn (-2 * m - 1)).symm a), ?_⟩
+      refine ⟨TateRing.of _ ((zmodCoeff hg hn (-2 * m - 1)).symm a), ?_⟩
       rw [zmodTateRingHom_of, zmodTateRingComponent_odd hg hn rfl, LinearEquiv.apply_symm_apply]
   exact fun z ↦ inl_fst_add_inr_snd_eq z ▸ add_mem (hinl _) (hinr _)
 
@@ -223,49 +223,51 @@ theorem coeff_snd_zmodTateRingEquiv (x : TateRing ℤ G (ZMod n)) (m : ℤ) :
 /-- A class of degree `-2m` with coordinate `a` corresponds to `a t ^ m`. -/
 theorem zmodTateRingEquiv_of_even {r m : ℤ} (h : r = -2 * m)
     (x : tateCohomology (Rep.trivial ℤ G (ZMod n)) r) :
-    zmodTateRingEquiv hg hn hodd (ofTateRing r x) = inl (C (zmodCoeff hg hn r x) * T m) :=
+    zmodTateRingEquiv hg hn hodd (TateRing.of r x) = inl (C (zmodCoeff hg hn r x) * T m) :=
   (zmodTateRingHom_of hg hn hodd r x).trans (zmodTateRingComponent_even hg hn h x)
 
 /-- A class of degree `-2m - 1` with coordinate `a` corresponds to `a t ^ m e`. -/
 theorem zmodTateRingEquiv_of_odd {r m : ℤ} (h : r = -2 * m - 1)
     (x : tateCohomology (Rep.trivial ℤ G (ZMod n)) r) :
-    zmodTateRingEquiv hg hn hodd (ofTateRing r x) = inr (C (zmodCoeff hg hn r x) * T m) :=
+    zmodTateRingEquiv hg hn hodd (TateRing.of r x) = inr (C (zmodCoeff hg hn r x) * T m) :=
   (zmodTateRingHom_of hg hn hodd r x).trans (zmodTateRingComponent_odd hg hn h x)
 
 /-- The inverse `t ∈ Ĥ⁻²` of the periodicity class corresponds to the Laurent variable. -/
 @[simp]
 theorem zmodTateRingEquiv_zmodPeriodicityClassInv :
-    zmodTateRingEquiv hg hn hodd (ofTateRing (-2) (zmodPeriodicityClassInv hg)) = inl (T 1) := by
+    zmodTateRingEquiv hg hn hodd (TateRing.of (-2) (zmodPeriodicityClassInv hg)) = inl (T 1) := by
   rw [zmodTateRingEquiv_of_even hg hn hodd (m := 1) (by norm_num),
     zmodCoeff_zmodPeriodicityClassInv, map_one, one_mul]
 
 /-- The periodicity class `u ∈ Ĥ²` corresponds to the inverse of the Laurent variable. -/
 @[simp]
 theorem zmodTateRingEquiv_zmodPeriodicityClass :
-    zmodTateRingEquiv hg hn hodd (ofTateRing 2 (zmodPeriodicityClass hg)) = inl (T (-1)) := by
+    zmodTateRingEquiv hg hn hodd (TateRing.of 2 (zmodPeriodicityClass hg)) = inl (T (-1)) := by
   rw [zmodTateRingEquiv_of_even hg hn hodd (m := -1) (by norm_num),
     zmodCoeff_zmodPeriodicityClass, map_one, one_mul]
 
 /-- The class `e ∈ Ĥ⁻¹` of `1` corresponds to `ε`. -/
 @[simp]
 theorem zmodTateRingEquiv_zmodNormKernelClass :
-    zmodTateRingEquiv hg hn hodd (ofTateRing (-1) (zmodNormKernelClass hn)) = ε := by
+    zmodTateRingEquiv hg hn hodd (TateRing.of (-1) (zmodNormKernelClass hn)) = ε := by
   rw [zmodTateRingEquiv_of_odd hg hn hodd (m := 0) (by norm_num),
     zmodCoeff_zmodNormKernelClass, map_one, one_mul, LaurentPolynomial.T_zero, inr_eq_smul_eps,
     one_smul]
 
 /-- The inverse isomorphism sends `a t ^ m` to the class of degree `-2m` with coordinate `a`. -/
+-- Not `@[simp]`: `TrivSqZeroExt.inl_mul` rewrites the left-hand side.
 theorem zmodTateRingEquiv_symm_inl_C_mul_T (a : ZMod n) (m : ℤ) :
     (zmodTateRingEquiv hg hn hodd).symm (inl (C a * T m)) =
-      ofTateRing (-2 * m) ((zmodCoeff hg hn (-2 * m)).symm a) := by
+      TateRing.of (-2 * m) ((zmodCoeff hg hn (-2 * m)).symm a) := by
   rw [RingEquiv.symm_apply_eq, zmodTateRingEquiv_of_even hg hn hodd rfl,
     LinearEquiv.apply_symm_apply]
 
 /-- The inverse isomorphism sends `a t ^ m e` to the class of degree `-2m - 1` with coordinate
 `a`. -/
+-- Not `@[simp]`: `DualNumber.inr_eq_smul_eps` rewrites the left-hand side.
 theorem zmodTateRingEquiv_symm_inr_C_mul_T (a : ZMod n) (m : ℤ) :
     (zmodTateRingEquiv hg hn hodd).symm (inr (C a * T m)) =
-      ofTateRing (-2 * m - 1) ((zmodCoeff hg hn (-2 * m - 1)).symm a) := by
+      TateRing.of (-2 * m - 1) ((zmodCoeff hg hn (-2 * m - 1)).symm a) := by
   rw [RingEquiv.symm_apply_eq, zmodTateRingEquiv_of_odd hg hn hodd rfl,
     LinearEquiv.apply_symm_apply]
 

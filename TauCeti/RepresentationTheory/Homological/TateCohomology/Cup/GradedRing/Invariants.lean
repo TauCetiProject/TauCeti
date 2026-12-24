@@ -9,10 +9,12 @@ public import Mathlib.Data.ZMod.Units
 public import TauCeti.Algebra.DualNumber.Map
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.GradedRing.LaurentExterior
+import Mathlib.Algebra.Module.ZMod
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.MulAut
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Automorphism
+import TauCeti.RepresentationTheory.Homological.TateCohomology.Restriction.AllDegrees
 
 /-!
 # The invariant subring of the Tate cohomology ring of a cyclic group
@@ -49,8 +51,10 @@ group of `G` in `Σ_p`.
   coefficient ring, degree by degree.
 * `TauCeti.TateCohomology.mem_fixedPoints_tateRing_iff_mem_range`: the invariants with
   coefficients in `𝔽_p`, as the image of the substitution `t ↦ t ^ (p - 1)`.
-* `TauCeti.TateCohomology.fixedPointsTateRingEquiv_eq_of_generators`: the isomorphism of the
-  invariant subring with `(ZMod p)[T;T⁻¹][ε]` does not depend on the generator of `G`.
+* `TauCeti.TateCohomology.TateRing.of_zmodPeriodicityClassInv_pow_eq_of_generators`,
+  `TauCeti.TateCohomology.fixedPointsTateRingEquiv_eq_of_generators`: the class
+  `t ^ (p - 1)` and the isomorphism of the invariant subring with `(ZMod p)[T;T⁻¹][ε]` do not depend
+  on the generator of `G`.
 
 ## References
 
@@ -152,8 +156,9 @@ substitution `t ↦ t ^ (p - 1)`, `e ↦ e`. -/
 theorem zmodTateRingEquiv_fixedPointsTateRingEquiv_symm (z : (ZMod p)[T;T⁻¹][ε]) :
     zmodTateRingEquiv hg hG.symm.dvd hodd ((fixedPointsTateRingEquiv hg hG hodd).symm z) =
       (AddMonoidAlgebra.mapDomainAlgHom (ZMod p) (ZMod p)
-        (AddMonoidHom.mulRight ((p : ℤ) - 1))).dualNumberMap z :=
-  (zmodTateRingEquiv hg hG.symm.dvd hodd).apply_symm_apply _
+        (AddMonoidHom.mulRight ((p : ℤ) - 1))).dualNumberMap z := by
+  rw [fixedPointsTateRingEquiv, RingEquiv.symm_trans_apply, RingEquiv.restrict_symm_apply_coe]
+  simp
 
 /-- The coordinates of an invariant element `x` in `Ĥ*(G, 𝔽_p)` are obtained from those in the
 invariant subring by the substitution `t ↦ t ^ (p - 1)`, `e ↦ e`. -/
@@ -170,7 +175,7 @@ the periodicity class. -/
 @[simp]
 theorem coe_fixedPointsTateRingEquiv_symm_inl_T_one :
     ((fixedPointsTateRingEquiv hg hG hodd).symm (inl (T 1)) : TateRing ℤ G (ZMod p)) =
-      ofTateRing (-2) (zmodPeriodicityClassInv hg) ^ (p - 1) := by
+      TateRing.of (-2) (zmodPeriodicityClassInv hg) ^ (p - 1) := by
   apply (zmodTateRingEquiv hg hG.symm.dvd hodd).injective
   rw [zmodTateRingEquiv_fixedPointsTateRingEquiv_symm, AlgHom.dualNumberMap_inl,
     LaurentPolynomial.mapDomainAlgHom_mulRight_T, map_pow,
@@ -181,33 +186,40 @@ theorem coe_fixedPointsTateRingEquiv_symm_inl_T_one :
 @[simp]
 theorem coe_fixedPointsTateRingEquiv_symm_eps :
     ((fixedPointsTateRingEquiv hg hG hodd).symm ε : TateRing ℤ G (ZMod p)) =
-      ofTateRing (-1) (zmodNormKernelClass hG.symm.dvd) := by
+      TateRing.of (-1) (zmodNormKernelClass hG.symm.dvd) := by
   apply (zmodTateRingEquiv hg hG.symm.dvd hodd).injective
   rw [zmodTateRingEquiv_fixedPointsTateRingEquiv_symm, AlgHom.dualNumberMap_eps,
     zmodTateRingEquiv_zmodNormKernelClass]
+
+include hG in
+/-- **The class `t ^ (p - 1)` does not depend on the generator of `G`** used to define the
+periodicity class and its inverse `t`. -/
+theorem TateRing.of_zmodPeriodicityClassInv_pow_eq_of_generators {g' : G}
+    (hg' : ∀ x, x ∈ Subgroup.zpowers g') :
+    TateRing.of (-2) (zmodPeriodicityClassInv (n := p) hg) ^ (p - 1) =
+      TateRing.of (-2) (zmodPeriodicityClassInv (n := p) hg') ^ (p - 1) := by
+  -- `g' = g ^ c` for a unit `c`, so the class of `g'` is `c t`, and `c ^ (p - 1) = 1`.
+  obtain ⟨c, hc⟩ := (mulEquivOfOrderOfEq hg hg' (by
+    rw [orderOf_eq_card_of_forall_mem_zpowers hg,
+      orderOf_eq_card_of_forall_mem_zpowers hg'])).exists_units_apply_eq_pow_val hg
+  rw [mulEquivOfOrderOfEq_apply_gen] at hc
+  subst hc hG
+  let := AddCommGroup.zmodModule (n := Nat.card G) (G := TateRing ℤ G (ZMod (Nat.card G)))
+    fun x ↦ DFinsupp.ext fun r ↦ natCard_nsmul_eq_zero (x r)
+  rw [zmodPeriodicityClassInv_pow_val hg c hg', map_nsmul, smul_pow,
+    ← Nat.cast_smul_eq_nsmul (ZMod (Nat.card G))]
+  rw [Nat.cast_pow, ZMod.natCast_zmod_val, ZMod.pow_card_sub_one_eq_one c.ne_zero, one_smul]
 
 /-- **The coordinates on the invariant subring do not depend on the generator of `G`.** Another
 generator multiplies `t` by a unit of `𝔽_p`, which does not change `t ^ (p - 1)`. -/
 theorem fixedPointsTateRingEquiv_eq_of_generators {g' : G}
     (hg' : ∀ x, x ∈ Subgroup.zpowers g') :
     fixedPointsTateRingEquiv hg hG hodd = fixedPointsTateRingEquiv hg' hG hodd := by
-  have ht : ofTateRing (-2) (zmodPeriodicityClassInv (n := p) hg) ^ (p - 1) =
-      ofTateRing (-2) (zmodPeriodicityClassInv (n := p) hg') ^ (p - 1) := by
-    -- `g' = g ^ c` for a unit `c`, so the class of `g'` is `c t`, and `c ^ (p - 1) = 1`.
-    obtain ⟨c, hc⟩ := (mulEquivOfOrderOfEq hg hg' (by
-      rw [orderOf_eq_card_of_forall_mem_zpowers hg,
-        orderOf_eq_card_of_forall_mem_zpowers hg'])).exists_units_apply_eq_pow_val hg
-    rw [mulEquivOfOrderOfEq_apply_gen] at hc
-    subst hc hG
-    apply (zmodTateRingEquiv hg dvd_rfl hodd).injective
-    rw [zmodPeriodicityClassInv_pow_val hg c hg', map_nsmul, map_pow, map_pow, map_nsmul,
-      zmodTateRingEquiv_zmodPeriodicityClassInv, ← Nat.cast_smul_eq_nsmul (ZMod (Nat.card G)),
-      ZMod.natCast_zmod_val, ← inl_smul, inl_pow, inl_pow, smul_pow,
-      ZMod.pow_card_sub_one_eq_one c.ne_zero, one_smul]
   have hT : fixedPointsTateRingEquiv hg' hG hodd
       ((fixedPointsTateRingEquiv hg hG hodd).symm (inl (T 1))) = inl (T 1) := by
     rw [eq_comm, ← RingEquiv.symm_apply_eq, Subtype.ext_iff,
-      coe_fixedPointsTateRingEquiv_symm_inl_T_one, coe_fixedPointsTateRingEquiv_symm_inl_T_one, ht]
+      coe_fixedPointsTateRingEquiv_symm_inl_T_one, coe_fixedPointsTateRingEquiv_symm_inl_T_one,
+      TateRing.of_zmodPeriodicityClassInv_pow_eq_of_generators hg hG hg']
   have hε : fixedPointsTateRingEquiv hg' hG hodd
       ((fixedPointsTateRingEquiv hg hG hodd).symm ε) = ε := by
     rw [eq_comm, ← RingEquiv.symm_apply_eq, Subtype.ext_iff,

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Operations
 public import TauCeti.Algebra.DirectSum.Ring
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.RingCoefficients
+import TauCeti.Algebra.Ring.Action.Invariant
 
 /-!
 # The Tate cohomology ring `Ĥ*(G, R)`
@@ -36,8 +37,8 @@ on `G` by conjugation.
 
 ## Main results
 
-* `TauCeti.TateCohomology.ofTateRing_cupMul`: the product of homogeneous classes is `cupMul`.
-* `TauCeti.TateCohomology.ofTateRing_mul_comm`: graded commutativity.
+* `TauCeti.TateCohomology.TateRing.of_cupMul`: the product of homogeneous classes is `cupMul`.
+* `TauCeti.TateCohomology.TateRing.of_mul_comm`: graded commutativity.
 * `TauCeti.TateCohomology.mem_fixedPoints_tateRing_iff`: the invariants of `MulAut G`, degree by
   degree.
 
@@ -85,12 +86,12 @@ coefficients in a `k`-algebra `R` on which `G` acts trivially. -/
 abbrev TateRing : Type u := ⨁ r : ℤ, tateCohomology (Rep.trivial k G R) r
 
 /-- The class `x ∈ Ĥʳ(G, R)`, as a homogeneous element of the Tate cohomology ring. -/
-abbrev ofTateRing (r : ℤ) : tateCohomology (Rep.trivial k G R) r →+ TateRing k G R :=
+abbrev TateRing.of (r : ℤ) : tateCohomology (Rep.trivial k G R) r →+ TateRing k G R :=
   DirectSum.of (fun r : ℤ ↦ (tateCohomology (Rep.trivial k G R) r : Type u)) r
 
 /-- The class of `1` in degree zero is the unit of the Tate cohomology ring. -/
 @[simp]
-theorem ofTateRing_trivialOne : ofTateRing (k := k) (G := G) 0 (trivialOne R) = 1 :=
+theorem TateRing.of_trivialOne : TateRing.of (k := k) (G := G) 0 (trivialOne R) = 1 :=
   (rfl)
 
 /-- The unit of the graded ring `TauCeti.TateCohomology.trivialGRing` is the class of `1`. -/
@@ -108,19 +109,19 @@ theorem trivialGRing_mul {p q : ℤ} (x : tateCohomology (Rep.trivial k G R) p)
 
 /-- **The product of homogeneous classes in the Tate cohomology ring is `cupMul`**, in any degree
 `r` equal to the sum of the degrees. -/
-theorem ofTateRing_cupMul {p q r : ℤ} (h : p + q = r)
+theorem TateRing.of_cupMul {p q r : ℤ} (h : p + q = r)
     (x : tateCohomology (Rep.trivial k G R) p) (y : tateCohomology (Rep.trivial k G R) q) :
-    ofTateRing r (cupMul R p q r h x y) = ofTateRing p x * ofTateRing q y := by
+    TateRing.of r (cupMul R p q r h x y) = TateRing.of p x * TateRing.of q y := by
   subst h
   rw [DirectSum.of_mul_of, trivialGRing_mul]
 
 /-- **Graded commutativity of the Tate cohomology ring** of a commutative algebra:
 `x y = (-1)^(p q) y x` for `x` of degree `p` and `y` of degree `q`. -/
-theorem ofTateRing_mul_comm {R : Type u} [CommRing R] [Algebra k R] {p q : ℤ}
+theorem TateRing.of_mul_comm {R : Type u} [CommRing R] [Algebra k R] {p q : ℤ}
     (x : tateCohomology (Rep.trivial k G R) p) (y : tateCohomology (Rep.trivial k G R) q) :
-    ofTateRing p x * ofTateRing q y =
-      (p * q).negOnePow • (ofTateRing q y * ofTateRing p x) := by
-  rw [← ofTateRing_cupMul rfl, ← ofTateRing_cupMul (add_comm q p), cupMul_comm, Units.smul_def,
+    TateRing.of p x * TateRing.of q y =
+      (p * q).negOnePow • (TateRing.of q y * TateRing.of p x) := by
+  rw [← TateRing.of_cupMul rfl, ← TateRing.of_cupMul (add_comm q p), cupMul_comm, Units.smul_def,
     Units.smul_def, map_zsmul]
 
 /-! ### Functoriality along isomorphisms of groups -/
@@ -143,8 +144,8 @@ def mapTateRing (e : G ≃* H) : TateRing k G R →+* TateRing k H R where
 /-- On homogeneous classes `mapTateRing` is the map of Tate groups. -/
 @[simp]
 theorem mapTateRing_of (e : G ≃* H) (r : ℤ) (x : tateCohomology (Rep.trivial k G R) r) :
-    mapTateRing k R e (ofTateRing r x) =
-      ofTateRing r (TateCohomology.map e
+    mapTateRing k R e (TateRing.of r x) =
+      TateRing.of r (TateCohomology.map e
         (Rep.isIntertwiningMap_trivial (R := k) R (e : G →* H)).toRes r x) :=
   DirectSum.map_of _ _ _
 
@@ -176,17 +177,15 @@ end Map
 
 /-- **The automorphism group of `G` acts on `Ĥ*(G, R)` by ring automorphisms**, each automorphism
 being paired with the identity of `R`. -/
-instance mulAutMulSemiringAction : MulSemiringAction (MulAut G) (TateRing k G R) where
-  smul α := mapTateRing k R α
-  one_smul x := by exact RingHom.congr_fun mapTateRing_refl x
-  mul_smul α β x := by exact RingHom.congr_fun (mapTateRing_trans β α) x
-  smul_zero α := map_zero (mapTateRing k R α)
-  smul_add α := map_add (mapTateRing k R α)
-  smul_one α := map_one (mapTateRing k R α)
-  smul_mul α := map_mul (mapTateRing k R α)
+instance mulAutMulSemiringAction : MulSemiringAction (MulAut G) (TateRing k G R) :=
+  .compHom _
+    ({ toFun α := mapTateRing k R α
+       map_one' := mapTateRing_refl
+       map_mul' α β := mapTateRing_trans β α } : MulAut G →* (TateRing k G R →+* TateRing k G R))
 
 /-- An automorphism of `G` acts on the Tate cohomology ring by `TauCeti.TateCohomology.mapTateRing`.
 -/
+@[simp]
 theorem mulAut_smul_tateRing (α : MulAut G) (x : TateRing k G R) :
     α • x = mapTateRing k R α x :=
   (rfl)
@@ -197,8 +196,8 @@ theorem mem_fixedPoints_tateRing_iff (x : TateRing k G R) :
     x ∈ FixedPoints.subring (TateRing k G R) (MulAut G) ↔
       ∀ (r : ℤ) (α : G ≃* G), TateCohomology.map α
         (Rep.isIntertwiningMap_trivial (R := k) R (α : G →* G)).toRes r (x r) = x r := by
-  rw [forall_comm]
+  rw [FixedPoints.mem_subring, forall_comm]
   refine forall_congr' fun α ↦ DFinsupp.ext_iff.trans (forall_congr' fun r ↦ ?_)
-  exact Eq.congr_left (mapTateRing_apply α x r)
+  rw [mulAut_smul_tateRing, mapTateRing_apply]
 
 end TauCeti.TateCohomology

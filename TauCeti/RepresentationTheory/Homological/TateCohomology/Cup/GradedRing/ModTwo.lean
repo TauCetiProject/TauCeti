@@ -48,45 +48,56 @@ namespace TauCeti.TateCohomology
 
 variable {G : Type} [Group G] [Fintype G] (hG : Nat.card G = 2)
 
+/-- The coordinates give an isomorphism to `⨁ r : ℤ, 𝔽₂`, the Laurent polynomial ring in `s⁻¹`. -/
+private def modTwoTateRingEquivDirectSum : TateRing ℤ G (ZMod 2) ≃+* ⨁ _ : ℤ, ZMod 2 where
+  __ := DirectSum.congrAddEquiv fun r ↦ (modTwoCoeff hG r).toAddEquiv
+  map_mul' := TauCeti.DirectSum.map_mul_of_forall_gMul _ fun x y ↦ modTwoCoeff_cupMul hG rfl x y
+
+private theorem modTwoTateRingEquivDirectSum_of (r : ℤ)
+    (x : tateCohomology (Rep.trivial ℤ G (ZMod 2)) r) :
+    modTwoTateRingEquivDirectSum hG (TateRing.of r x) =
+      DirectSum.of (fun _ : ℤ ↦ ZMod 2) r (modTwoCoeff hG r x) :=
+  DirectSum.map_of _ _ _
+
 /-- **The mod-two Tate cohomology ring of a group of order two is `𝔽₂[s, s⁻¹]`**: the Laurent
 variable is the class `s ∈ Ĥ⁻¹` of `1`. -/
 def modTwoTateRingEquiv : TateRing ℤ G (ZMod 2) ≃+* (ZMod 2)[T;T⁻¹] :=
-  -- The coordinates give an isomorphism to `⨁ r : ℤ, 𝔽₂`, the Laurent polynomial ring in `s⁻¹`.
-  (({ DirectSum.congrAddEquiv fun r ↦ (modTwoCoeff hG r).toAddEquiv with
-      map_mul' := TauCeti.DirectSum.map_mul_of_forall_gMul _ fun x y ↦
-        modTwoCoeff_cupMul hG rfl x y } :
-    TateRing ℤ G (ZMod 2) ≃+* ⨁ _ : ℤ, ZMod 2).trans
-      addMonoidAlgebraRingEquivDirectSum.symm).trans LaurentPolynomial.invert.toRingEquiv
-
-/-- The coefficient of `s ^ m` is the coordinate of the component of degree `-m`. -/
-@[simp]
-theorem coeff_modTwoTateRingEquiv (x : TateRing ℤ G (ZMod 2)) (m : ℤ) :
-    (modTwoTateRingEquiv hG x).coeff m = modTwoCoeff hG (-m) (x (-m)) :=
-  -- The coefficients of `DirectSum.toAddMonoidAlgebra` are the components by definition; Mathlib
-  -- has no lemma stating this.
-  LaurentPolynomial.invert_apply _ m
+  ((modTwoTateRingEquivDirectSum hG).trans addMonoidAlgebraRingEquivDirectSum.symm).trans
+    LaurentPolynomial.invert.toRingEquiv
 
 /-- A class of degree `r` with coordinate `a` corresponds to `a s ^ (-r)`. -/
 @[simp]
 theorem modTwoTateRingEquiv_of (r : ℤ) (x : tateCohomology (Rep.trivial ℤ G (ZMod 2)) r) :
-    modTwoTateRingEquiv hG (ofTateRing r x) = C (modTwoCoeff hG r x) * T (-r) := by
-  refine LaurentPolynomial.ext fun m ↦ ?_
-  rw [coeff_modTwoTateRingEquiv, LaurentPolynomial.coeff_C_mul_T]
-  split_ifs with h
-  · obtain rfl : r = -m := by omega
-    rw [DirectSum.of_eq_same]
-  · rw [DirectSum.of_eq_of_ne _ _ _ (by omega), map_zero]
+    modTwoTateRingEquiv hG (TateRing.of r x) = C (modTwoCoeff hG r x) * T (-r) := by
+  rw [modTwoTateRingEquiv, RingEquiv.trans_apply, RingEquiv.trans_apply,
+    modTwoTateRingEquivDirectSum_of, addMonoidAlgebraRingEquivDirectSum_symm_apply,
+    DirectSum.toAddMonoidAlgebra_of, LaurentPolynomial.single_eq_C_mul_T]
+  simp
+
+/-- The coefficient of `s ^ m` is the coordinate of the component of degree `-m`. -/
+@[simp]
+theorem coeff_modTwoTateRingEquiv (x : TateRing ℤ G (ZMod 2)) (m : ℤ) :
+    (modTwoTateRingEquiv hG x).coeff m = modTwoCoeff hG (-m) (x (-m)) := by
+  induction x using DirectSum.induction_on with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | of r x =>
+    rw [modTwoTateRingEquiv_of, LaurentPolynomial.coeff_C_mul_T]
+    split_ifs with h
+    · obtain rfl : r = -m := by omega
+      rw [DirectSum.of_eq_same]
+    · rw [DirectSum.of_eq_of_ne _ _ _ (by omega), map_zero]
 
 /-- The inverse isomorphism sends `a s ^ m` to the class of degree `-m` with coordinate `a`. -/
 @[simp]
 theorem modTwoTateRingEquiv_symm_C_mul_T (a : ZMod 2) (m : ℤ) :
     (modTwoTateRingEquiv hG).symm (C a * T m) =
-      ofTateRing (-m) ((modTwoCoeff hG (-m)).symm a) := by
+      TateRing.of (-m) ((modTwoCoeff hG (-m)).symm a) := by
   rw [RingEquiv.symm_apply_eq, modTwoTateRingEquiv_of, LinearEquiv.apply_symm_apply, neg_neg]
 
 /-- The class `s ∈ Ĥ⁻¹` of `1` corresponds to the Laurent variable. -/
 theorem modTwoTateRingEquiv_zmodNormKernelClass :
-    modTwoTateRingEquiv hG (ofTateRing (-1) (zmodNormKernelClass hG.symm.dvd)) = T 1 := by
+    modTwoTateRingEquiv hG (TateRing.of (-1) (zmodNormKernelClass hG.symm.dvd)) = T 1 := by
   simp
 
 end TauCeti.TateCohomology
