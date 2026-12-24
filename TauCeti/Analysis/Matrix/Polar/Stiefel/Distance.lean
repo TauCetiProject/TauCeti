@@ -10,10 +10,9 @@ public import TauCeti.Analysis.Matrix.Polar.Stiefel.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Gram
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.FunctionalCalculus
+import TauCeti.Analysis.Matrix.Polar.Shampoo
 import TauCeti.Analysis.Matrix.SingularValues
-import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.LinearAlgebra.Matrix.Gram.Stiefel
 import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 
 /-!
@@ -64,22 +63,15 @@ theorem trace_transpose_mul_polarFactor_add_of_tangent
     (hX : Xᵀ * X = 1) (hZ : Xᵀ * Z + Zᵀ * X = 0) :
     (Xᵀ * (X + Z).polarFactor).trace =
       ∑ i ∈ Finset.range (Fintype.card n), (√(1 + (toEuclideanLin Z).singularValues i ^ 2))⁻¹ := by
-  have hinj := X.add_mulVec_injective_of_tangent hX hZ
-  have hpd := PosDef.conjTranspose_mul_self (X + Z) hinj
-  -- the inverse square root of the Gram matrix, in the functional calculus
-  have hinv : (CFC.sqrt ((X + Z)ᴴ * (X + Z)))⁻¹ =
-      cfc (fun t ↦ (√t)⁻¹) ((X + Z)ᴴ * (X + Z)) := by
-    rw [nonsing_inv_eq_ringInverse, CFC.sqrt_eq_real_sqrt _ hpd.posSemidef.nonneg, cfcₙ_eq_cfc,
-      cfc_inv Real.sqrt _ fun t ht ↦ (Real.sqrt_pos.2 (hpd.isStrictlyPositive.spectrum_pos ht)).ne']
   -- the skew-symmetric part `Xᵀ Z` contributes nothing to the trace
   have hskew : (Xᵀ * Z)ᴴ = -(Xᵀ * Z) := by
     rw [conjTranspose_eq_transpose_of_trivial, transpose_mul, transpose_transpose]
     exact eq_neg_of_add_eq_zero_right hZ
   have h₀ := IsHermitian.re_trace_mul_eq_zero_of_conjTranspose_eq_neg
-    (isHermitian_inv_sqrt ((X + Z)ᴴ * (X + Z))) hskew
+    (IsSelfAdjoint.cfc (f := fun t ↦ (√t)⁻¹) (a := (X + Z)ᴴ * (X + Z))) hskew
   rw [RCLike.re_to_real, trace_mul_comm] at h₀
-  rw [(X + Z).polarFactor_eq_mul_inv_sqrt_of_mulVec_injective hinj, ← Matrix.mul_assoc,
-    Matrix.mul_add, hX, Matrix.add_mul, Matrix.one_mul, trace_add, h₀, add_zero, hinv,
+  rw [← (X + Z).mul_cfc_inv_sqrt_eq_polarFactor, ← Matrix.mul_assoc, Matrix.mul_add, hX,
+    Matrix.add_mul, Matrix.one_mul, trace_add, h₀, add_zero,
     (isHermitian_conjTranspose_mul_self _).trace_cfc_eq_sum_eigenvalues₀,
     ← Fin.sum_univ_eq_sum_range]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -94,11 +86,10 @@ theorem frobenius_norm_polarFactor_add_sub_sq_of_tangent
     ‖(X + Z).polarFactor - X‖ ^ 2 =
       2 * ∑ i ∈ Finset.range (Fintype.card n),
         (1 - (√(1 + (toEuclideanLin Z).singularValues i ^ 2))⁻¹) := by
-  have hnorm {Y : Matrix m n ℝ} (hY : Yᵀ * Y = 1) : ‖Y‖ ^ 2 = Fintype.card n := by
-    rw [← re_trace_conjTranspose_mul_self, conjTranspose_eq_transpose_of_trivial, hY, trace_one,
-      RCLike.re_to_real]
-  rw [norm_sub_sq_real, hnorm (X.transpose_polarFactor_add_mul_self_eq_one_of_tangent hX hZ),
-    hnorm hX, real_inner_comm, frobenius_inner_eq_trace_conjTranspose_mul,
+  rw [norm_sub_sq_real, frobenius_norm_sq_eq_card_of_conjTranspose_mul_self_eq_one
+      (X.transpose_polarFactor_add_mul_self_eq_one_of_tangent hX hZ),
+    frobenius_norm_sq_eq_card_of_conjTranspose_mul_self_eq_one hX, real_inner_comm,
+    frobenius_inner_eq_trace_conjTranspose_mul,
     conjTranspose_eq_transpose_of_trivial, X.trace_transpose_mul_polarFactor_add_of_tangent hX hZ,
     Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_one]
   ring

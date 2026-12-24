@@ -143,6 +143,8 @@ and the inner product together.
   Gram matrix `A * Aᴴ` is the sum of the squared norms of the blocks of `A` on the same rows.
 * `Matrix.frobenius_norm_sq_eq_card_add_of_conjTranspose_mul_self_eq` — if `Aᴴ * A = 1 + Bᴴ * B`,
   the squared Frobenius norm of `A` is its number of columns plus the squared Frobenius norm of `B`.
+  In particular a matrix with orthonormal columns has squared norm its number of columns
+  (`Matrix.frobenius_norm_sq_eq_card_of_conjTranspose_mul_self_eq_one`).
 * `Matrix.abs_apply_le_sqrt_trace_mul_transpose` — each entry of a real matrix is bounded in
   absolute value by the square root of the trace of its Gram matrix `L * Lᵀ`.
 * `TauCeti.reTraceForm`, `TauCeti.isSymm_reTraceForm`, `TauCeti.posDef_reTraceForm`: the real
@@ -427,6 +429,12 @@ theorem frobenius_norm_sq_eq_card_add_of_conjTranspose_mul_self_eq {l : Type*} [
   rw [← re_trace_conjTranspose_mul_self, h, trace_add, trace_one, map_add,
     re_trace_conjTranspose_mul_self, RCLike.natCast_re]
 
+/-- A matrix with orthonormal columns, `Aᴴ * A = 1`, has squared Frobenius norm `card n`. -/
+theorem frobenius_norm_sq_eq_card_of_conjTranspose_mul_self_eq_one [DecidableEq n]
+    {A : Matrix m n 𝕜} (h : Aᴴ * A = 1) : ‖A‖ ^ 2 = Fintype.card n := by
+  simpa using frobenius_norm_sq_eq_card_add_of_conjTranspose_mul_self_eq (B := (0 : Matrix n n 𝕜))
+    (by rw [h, Matrix.mul_zero, add_zero])
+
 /-- The real Frobenius inner product is the real part of the scalar Frobenius inner product. -/
 theorem frobenius_real_inner_eq_re_inner (X Y : Matrix m n 𝕜) :
     ⟪X, Y⟫_ℝ = RCLike.re ⟪X, Y⟫_𝕜 := by
@@ -633,11 +641,8 @@ theorem frobenius_norm_sq_conj_unitary {ι : Type*} [Fintype ι] [DecidableEq ι
 /-- A unitary matrix has squared Frobenius norm `card ι`. -/
 theorem frobenius_norm_sq_of_mem_unitaryGroup {ι : Type*} [Fintype ι] [DecidableEq ι]
     (U : Matrix ι ι 𝕜) (hU : U ∈ Matrix.unitaryGroup ι 𝕜) :
-    ‖U‖ ^ 2 = Fintype.card ι := by
-  have h := inner_self_eq_norm_sq_to_K (𝕜 := 𝕜) U
-  rw [frobenius_inner_eq_trace_conjTranspose_mul, ← star_eq_conjTranspose,
-    mem_unitaryGroup_iff'.mp hU, trace_one] at h
-  exact_mod_cast h.symm
+    ‖U‖ ^ 2 = Fintype.card ι :=
+  frobenius_norm_sq_eq_card_of_conjTranspose_mul_self_eq_one (mem_unitaryGroup_iff'.mp hU)
 
 /-- A unitary matrix has Frobenius norm `√(card ι)`. -/
 theorem frobenius_norm_of_mem_unitaryGroup {ι : Type*} [Fintype ι] [DecidableEq ι]

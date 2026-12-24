@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Analysis.Matrix.Polar.Rectangular
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.Polar.Stiefel.Distance
@@ -21,7 +22,10 @@ A cost `f` on real `m × n` matrices is smooth on the operator-norm unit ball
 `B = {A | ‖A‖_op ≤ 1}` with constants `L` and `G` (`TauCeti.SmoothOnOpBall f gradf L G`) when at
 every point of `B` it has gradient `gradf A` for the Frobenius inner product, that is
 `Df(A) Z = tr ((gradf A)ᵀ Z)`, the gradient is `L`-Lipschitz on `B` and bounded by `G` there, both
-in the Frobenius norm. The ball `B` contains every matrix with orthonormal columns.
+in the Frobenius norm. The ball `B` contains every matrix with orthonormal columns. The structure
+can equally be built from `fderiv` (`TauCeti.SmoothOnOpBall.of_fderiv`), and it gives back
+differentiability and the formula for `fderiv` (`TauCeti.SmoothOnOpBall.differentiableAt`,
+`TauCeti.SmoothOnOpBall.fderiv_apply`).
 
 For such a cost, a matrix `X` with orthonormal columns and a tangent step `Z` at `X`
 (`Xᵀ Z + Zᵀ X = 0`), with `R` the polar factor of `X + Z`,
@@ -104,18 +108,37 @@ structure SmoothOnOpBall (f : Matrix m n ℝ → ℝ) (gradf : Matrix m n ℝ �
 theorem smoothOnOpBall_trace_transpose_mul (C : Matrix m n ℝ) :
     SmoothOnOpBall (fun A ↦ (Cᵀ * A).trace) (fun _ ↦ C) 0 ‖C‖ where
   hasGradientAt A _ := by
-    have h : (fun A ↦ (Cᵀ * A).trace) = InnerProductSpace.toDual ℝ (Matrix m n ℝ) C := by
+    have h : (fun A ↦ (Cᵀ * A).trace) = fun A ↦ inner ℝ C A := by
       ext A
-      rw [InnerProductSpace.toDual_apply_apply, frobenius_inner_eq_trace_conjTranspose_mul,
-        conjTranspose_eq_transpose_of_trivial]
-    rw [h, hasGradientAt_iff_hasFDerivAt]
-    exact (InnerProductSpace.toDual ℝ _ C).hasFDerivAt
+      rw [frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_eq_transpose_of_trivial]
+    rw [h]
+    exact hasGradientAt_inner_const_left C A
   lipschitz _ _ _ _ := by simp
   norm_le _ _ := le_rfl
 
 namespace SmoothOnOpBall
 
 variable {f : Matrix m n ℝ → ℝ} {gradf : Matrix m n ℝ → Matrix m n ℝ} {L G : ℝ}
+
+/-- A cost is smooth on the operator-norm unit ball as soon as it is differentiable at every point
+of the ball, with derivative `Z ↦ tr ((gradf A)ᵀ Z)` there, and its gradient `gradf` is
+`L`-Lipschitz and bounded by `G` on the ball. -/
+theorem of_fderiv (hd : ∀ A ∈ opUnitBall m n, DifferentiableAt ℝ f A)
+    (hD : ∀ A ∈ opUnitBall m n, ∀ Z, fderiv ℝ f A Z = ((gradf A)ᵀ * Z).trace)
+    (lipschitz : ∀ A ∈ opUnitBall m n, ∀ A' ∈ opUnitBall m n,
+      ‖gradf A - gradf A'‖ ≤ L * ‖A - A'‖)
+    (norm_le : ∀ A ∈ opUnitBall m n, ‖gradf A‖ ≤ G) :
+    SmoothOnOpBall f gradf L G where
+  hasGradientAt A hA := by
+    rw [hasGradientAt_iff_hasFDerivAt]
+    refine (hd A hA).hasFDerivAt.congr_fderiv (ContinuousLinearMap.ext fun Z ↦ ?_)
+    rw [hD A hA Z, ← conjTranspose_eq_transpose_of_trivial,
+      ← frobenius_inner_eq_trace_conjTranspose_mul]
+    -- the derivative of `f` is taken for the product topology and `toDual` for the Frobenius
+    -- topology, which agree by `rfl` (`Matrix.frobeniusTopologicalSpace_eq`)
+    rfl
+  lipschitz := lipschitz
+  norm_le := norm_le
 
 /-- A cost that is smooth on the operator-norm unit ball is differentiable at its points. -/
 theorem differentiableAt (hf : SmoothOnOpBall f gradf L G) {A : Matrix m n ℝ}
@@ -165,9 +188,8 @@ theorem apply_polarFactor_add_le_of_tangent (hf : SmoothOnOpBall f gradf L G)
       (X.frobenius_norm_polarFactor_add_sub_sub_le_of_tangent hX hZ) (norm_nonneg _) hG)
   -- the second-order term: `‖R - X‖ ≤ ‖Z‖`, and `0 ≤ L` unless there are no columns
   have hsq : L / 2 * ‖R - X‖ ^ 2 ≤ L / 2 * ‖Z‖ ^ 2 := by
-    have hcard : ‖X‖ ^ 2 = Fintype.card n := by
-      rw [← re_trace_conjTranspose_mul_self, conjTranspose_eq_transpose_of_trivial, hX, trace_one,
-        RCLike.re_to_real]
+    have hcard : ‖X‖ ^ 2 = Fintype.card n :=
+      frobenius_norm_sq_eq_card_of_conjTranspose_mul_self_eq_one hX
     rcases Nat.eq_zero_or_pos (Fintype.card n) with h₀ | hpos
     · rw [X.frobenius_norm_polarFactor_add_sub_sq_of_tangent hX hZ,
         Z.frobenius_norm_sq_eq_sum_sq_singularValues_of_min_le (min_le_right _ _), h₀]
