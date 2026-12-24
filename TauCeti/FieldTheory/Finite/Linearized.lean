@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Polynomial.Splits
 public import TauCeti.Algebra.Polynomial.Linearized
 public import TauCeti.Algebra.Polynomial.PermutationPolynomial
-import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.Polynomial.Degree.Map
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.FieldTheory.Finite.LinearPow
