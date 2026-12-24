@@ -120,11 +120,8 @@ private theorem eq_single (i : J) [DecidableEq J] (g : X ⟶ Proj 𝒜)
   -- Here e.symm has the module pullback as domain by the same unfolding of L.
   exact ⟨_, (𝟙_ (InvertibleSheaf X)).eq_projectiveMap_of_pullback _ c g h e.symm he⟩
 
-/-- Each coordinate point gives a section over the coefficient ring, cut out
-scheme-theoretically by all the other coordinates. -/
-theorem exists_section_toSpecCoeff_ker_eq_iSup (i : J) :
-    ∃ σ : Spec (.of R) ⟶ Proj 𝒜, σ ≫ Proj.toSpecCoeff 𝒜 = 𝟙 _ ∧
-      σ.ker = ⨆ j : {j // j ≠ i}, zeroIdealSheaf ⟨T, inferInstance⟩ (C j.val) := by
+/-- The section of projective space with coordinate `i` equal to one and all others zero. -/
+noncomputable def coordinatePoint (i : J) : Spec (.of R) ⟶ Proj 𝒜 := by
   classical
   let S := Spec (.of R)
   -- The unit bundle has underlying structure sheaf, with global sections Γ(S, ⊤).
@@ -137,32 +134,69 @@ theorem exists_section_toSpecCoeff_ker_eq_iSup (i : J) :
     exact ((Scheme.Modules.nonvanishingLocus_unit (1 : Γ(S, ⊤))).trans
       (S.basicOpen_of_isUnit isUnit_one)).ge
   let c := ((Scheme.ΓSpecIso (.of R)).inv ≫ Scheme.Hom.appTop (𝟙 S)).hom
-  let σ := L.projectiveMap s c hc
-  have hσ : σ ≫ Proj.toSpecCoeff 𝒜 = 𝟙 S := L.projectiveMap_appTop_toSpecCoeff s hc (𝟙 S)
+  exact L.projectiveMap s c hc
+
+@[reassoc (attr := simp)]
+theorem coordinatePoint_toSpecCoeff (i : J) :
+    coordinatePoint (R := R) i ≫ Proj.toSpecCoeff 𝒜 = 𝟙 _ := by
+  unfold coordinatePoint
+  exact projectiveMap_appTop_toSpecCoeff _ _ _ (𝟙 _)
+
+private theorem le_ker_coordinatePoint (i j : J) (hj : j ≠ i) :
+    zeroIdealSheaf ⟨T, inferInstance⟩ (C j) ≤ (coordinatePoint (R := R) i).ker := by
+  rw [Scheme.IdealSheafData.le_ker_iff_comap_eq_bot]
+  unfold coordinatePoint
+  rw [comap_zeroIdealSheaf_projectiveMap_coordinate, zeroIdealSheaf_eq_bot_iff]
+  exact ite_eq_right hj
+
+/-- A morphism with all coordinates except `i` vanishing factors through the coordinate
+point via its structure morphism to the base. -/
+theorem eq_comp_coordinatePoint (i : J) (g : X ⟶ Proj 𝒜)
+    (hg : ∀ j ≠ i, (zeroIdealSheaf ⟨T, inferInstance⟩ (C j)).comap g = ⊥) :
+    g = (g ≫ Proj.toSpecCoeff 𝒜) ≫ coordinatePoint i := by
+  classical
+  let σ := coordinatePoint (R := R) i
+  let b := g ≫ Proj.toSpecCoeff 𝒜
   let H (j : J) := zeroIdealSheaf ⟨T, inferInstance⟩ (C j)
-  have hz (j : J) (hj : j ≠ i) : H j ≤ σ.ker := by
-    rw [Scheme.IdealSheafData.le_ker_iff_comap_eq_bot]
-    unfold H σ
-    rw [comap_zeroIdealSheaf_projectiveMap_coordinate, zeroIdealSheaf_eq_bot_iff]
-    exact ite_eq_right hj
+  have hb (j : J) (hj : j ≠ i) : (H j).comap (b ≫ σ) = ⊥ :=
+    ((H j).le_ker_iff_comap_eq_bot _).mp ((le_ker_coordinatePoint i j hj).trans (b.le_ker_comp σ))
+  let d := ((Scheme.ΓSpecIso (.of R)).inv ≫ b.appTop).hom
+  have hd : b = X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom d) :=
+    (Scheme.toSpecΓ_SpecMap_eq_iff.mpr (CommRingCat.ofHom_hom _)).symm
+  obtain ⟨_, h₁⟩ := eq_single i g hg d hd
+  obtain ⟨_, h₂⟩ := eq_single i (b ≫ σ) hb d
+    (by unfold σ; rw [Category.assoc, coordinatePoint_toSpecCoeff, Category.comp_id]; exact hd)
+  exact h₁.trans h₂.symm
+
+/-- All other coordinate hyperplanes cut out the coordinate point scheme-theoretically. -/
+theorem ker_coordinatePoint (i : J) :
+    (coordinatePoint (R := R) i).ker =
+      ⨆ j : {j // j ≠ i}, zeroIdealSheaf ⟨T, inferInstance⟩ (C j.val) := by
+  let H (j : J) := zeroIdealSheaf ⟨T, inferInstance⟩ (C j)
   let I := ⨆ j : {j // j ≠ i}, H j.val
-  refine ⟨σ, hσ, le_antisymm ?_ (iSup_le fun j ↦ hz j.val j.property)⟩
+  refine le_antisymm ?_ (iSup_le fun j ↦ le_ker_coordinatePoint i j.val j.property)
   let g := I.subschemeι
   let b := g ≫ Proj.toSpecCoeff 𝒜
   have hg (j : J) (hj : j ≠ i) : (H j).comap g = ⊥ := by
     rw [← Scheme.IdealSheafData.le_ker_iff_comap_eq_bot, show g.ker = I from I.ker_subschemeι]
     exact le_iSup (fun j : {j // j ≠ i} ↦ H j.val) ⟨j, hj⟩
-  have hb (j : J) (hj : j ≠ i) : (H j).comap (b ≫ σ) = ⊥ :=
-    ((H j).le_ker_iff_comap_eq_bot _).mp ((hz j hj).trans (b.le_ker_comp σ))
-  have he : b ≫ σ = g := by
-    let d := ((Scheme.ΓSpecIso (.of R)).inv ≫ b.appTop).hom
-    have hd : b = I.subscheme.toSpecΓ ≫ Spec.map (CommRingCat.ofHom d) :=
-      (Scheme.toSpecΓ_SpecMap_eq_iff.mpr (CommRingCat.ofHom_hom _)).symm
-    obtain ⟨_, h₁⟩ := eq_single i g hg d hd
-    obtain ⟨_, h₂⟩ := eq_single i (b ≫ σ) hb d
-      (by rw [Category.assoc, hσ, Category.comp_id]; exact hd)
-    exact h₂.trans h₁.symm
-  exact (b.le_ker_comp σ).trans_eq ((congrArg Scheme.Hom.ker he).trans I.ker_subschemeι)
+  have he := (eq_comp_coordinatePoint i g hg).symm
+  exact (b.le_ker_comp _).trans_eq ((congrArg Scheme.Hom.ker he).trans I.ker_subschemeι)
+
+/-- The first coordinate cuts out the point `[0:1]` on the projective line. -/
+theorem ker_coordinatePoint_one :
+    let A := MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R
+    (coordinatePoint (R := R) (ULift.up 1 : ULift.{u} (Fin 2))).ker =
+      zeroIdealSheaf ⟨Proj.twistingSheaf A 1, inferInstance⟩
+        (Proj.polynomialCoordinateSection ⊤ ⟨0⟩) := by
+  intro A
+  rw [ker_coordinatePoint]
+  apply le_antisymm
+  · refine iSup_le fun ⟨⟨j⟩, hj⟩ ↦ ?_
+    fin_cases j
+    · exact le_rfl
+    · exact (hj rfl).elim
+  · exact le_iSup_of_le ⟨⟨0⟩, by decide⟩ le_rfl
 
 end AlgebraicGeometry.Proj
 
@@ -170,45 +204,26 @@ namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
-variable {X : Scheme.{u}} (L : InvertibleSheaf X) {I : X.IdealSheafData}
+variable {X : Scheme.{u}} (L : InvertibleSheaf X)
 
-/-- A base-point-free pair gives a map to the projective line with the zero scheme
-of its first member as the fibre above a section of the base. -/
-theorem exists_projectiveMap_of_sup_eq_top (u z : Γ(L.obj, ⊤)) (hu : L.zeroIdealSheaf u = I)
+/-- The pencil `[u:z]` has the zero scheme of `u` as its fibre over `[0:1]`. -/
+theorem exists_projectiveMap_of_sup_eq_top (u z : Γ(L.obj, ⊤))
     (hz : L.obj.nonvanishingLocus u ⊔ L.obj.nonvanishingLocus z = ⊤)
     {R : Type u} [CommRing R] (f : X ⟶ Spec (.of R)) :
-    ∃ (s : ULift.{u} (Fin 2) → Γ(L.obj, ⊤))
-      (hc : ⨆ j, L.obj.nonvanishingLocus (s j) = ⊤),
-      s ⟨0⟩ = u ∧ s ⟨1⟩ = z ∧ L.zeroIdealSheaf (s ⟨0⟩) = I ∧
+    let s : ULift.{u} (Fin 2) → Γ(L.obj, ⊤) := fun j ↦ ![u, z] j.down
+    ∃ hc : ⨆ j, L.obj.nonvanishingLocus (s j) = ⊤,
       L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hc ≫
         Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R) = f ∧
-      ∃ σ : Spec (.of R) ⟶ Proj (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R),
-        σ ≫ Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R) = 𝟙 _ ∧
-          σ.ker = zeroIdealSheaf ⟨Proj.twistingSheaf
-            (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R) 1, inferInstance⟩
-            (Proj.polynomialCoordinateSection ⊤ ⟨0⟩) ∧
-          σ.ker.comap (L.projectiveMap s
-            ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hc) = I := by
-  let s : ULift.{u} (Fin 2) → Γ(L.obj, ⊤) := fun j ↦ if j.down = 0 then u else z
+      (Proj.coordinatePoint (R := R) (ULift.up 1 : ULift.{u} (Fin 2))).ker.comap
+        (L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hc) =
+          L.zeroIdealSheaf u := by
+  intro s
   have hc : ⨆ j, L.obj.nonvanishingLocus (s j) = ⊤ := by
     refine top_unique (hz.ge.trans (sup_le ?_ ?_))
     · exact le_iSup (fun j ↦ L.obj.nonvanishingLocus (s j)) (ULift.up 0)
     · exact le_iSup (fun j ↦ L.obj.nonvanishingLocus (s j)) (ULift.up 1)
-  refine ⟨s, hc, rfl, rfl, hu, L.projectiveMap_appTop_toSpecCoeff s hc f, ?_⟩
-  obtain ⟨σ, hσ, hk⟩ := Proj.exists_section_toSpecCoeff_ker_eq_iSup
-    (R := R) (ULift.up 1 : ULift.{u} (Fin 2))
-  let A := MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R
-  have he : σ.ker = zeroIdealSheaf ⟨Proj.twistingSheaf A 1, inferInstance⟩
-      (Proj.polynomialCoordinateSection ⊤ ⟨0⟩) := by
-    rw [hk]
-    apply le_antisymm
-    · refine iSup_le fun ⟨⟨j⟩, hj⟩ ↦ ?_
-      fin_cases j
-      · exact le_rfl
-      · exact (hj rfl).elim
-    · exact le_iSup_of_le ⟨⟨0⟩, by decide⟩ le_rfl
-  refine ⟨σ, hσ, he, ?_⟩
-  rw [he, comap_zeroIdealSheaf_projectiveMap_coordinate]
-  exact hu
+  refine ⟨hc, L.projectiveMap_appTop_toSpecCoeff s hc f, ?_⟩
+  rw [Proj.ker_coordinatePoint_one, comap_zeroIdealSheaf_projectiveMap_coordinate]
+  rfl
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

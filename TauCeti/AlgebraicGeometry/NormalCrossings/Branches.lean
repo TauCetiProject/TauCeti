@@ -131,13 +131,8 @@ instance unramified_branchToDivisor : Unramified C.branchToDivisor where
 
 /-- `C.branchToDivisor` is surjective on underlying topological spaces. -/
 instance surjective_branchToDivisor : Surjective C.branchToDivisor := ⟨fun y ↦ by
-  have cover (D : X.IdealSheafData) (hD : D = ∏ i, C.comp i) (x : D.subscheme) :
-      ∃ i, x ∈ Set.range (IdealSheafData.inclusion (show D ≤ C.comp i by
-        rw [hD]
-        exact IdealSheafData.finset_prod_le_of_mem C.comp (Finset.mem_univ i))) := by
-    subst D
-    exact IdealSheafData.exists_mem_range_inclusion_prod C.comp x
-  obtain ⟨i, z, hz⟩ := cover C.divisor C.divisor_def y
+  obtain ⟨i, z, hz⟩ := IdealSheafData.exists_mem_range_inclusion_of_support_cover
+    C.divisor_le_comp (fun _ hx ↦ C.mem_support_divisor.mp hx) y
   refine ⟨Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i z, ?_⟩
   rw [← Scheme.Hom.comp_apply, sigmaι_branchToDivisor]
   exact hz⟩

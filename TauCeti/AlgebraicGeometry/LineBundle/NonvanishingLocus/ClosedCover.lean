@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Triviality
+public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 import TauCeti.Topology.LocallyFinite.ClosedCover
 
 /-!
@@ -38,9 +38,7 @@ theorem isClosed_nonvanishingLocus_of_cover
   · exact Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.mpr (hcover x)
   intro i
   rcases hs i with h | h
-  · rw [← SetLike.coe_set_eq, Scheme.Hom.coe_preimage, Opens.coe_bot] at h
-    exact Or.inr (Set.preimage_eq_empty_iff.mp h).symm
-  · rw [← SetLike.coe_set_eq, Scheme.Hom.coe_preimage, Opens.coe_top] at h
-    exact Or.inl (Set.preimage_eq_univ_iff.mp h)
+  · exact Or.inr ((Scheme.Hom.preimage_eq_bot_iff_disjoint_range _ _).mp h)
+  · exact Or.inl ((Scheme.Hom.preimage_eq_top_iff_range_subset _ _).mp h)
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

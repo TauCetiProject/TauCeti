@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Colon
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Product
-import TauCeti.AlgebraicGeometry.IdealSheaf.GenericPoint
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 
 /-!
@@ -29,13 +28,6 @@ public section
 open AlgebraicGeometry
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 variable {X : Scheme} {ι : Type*}
-
-/-- The residual to a closed subscheme in an integral scheme is the whole integral scheme
-if the closed subscheme does not contain it. -/
-theorem colon_eq_self_of_not_le (I J : X.IdealSheafData) [IsIntegral I.subscheme]
-    (h : ¬ J ≤ I) : I.colon J = I :=
-  le_antisymm (((I.mul_le_iff_of_isIntegral _ _).mp (I.colon_mul_le J)).resolve_right h)
-    (le_colon I J)
 
 variable (J : ι → X.IdealSheafData) (s : Finset ι)
     (hJ : ∀ i ∈ s, IsIntegral (J i).subscheme)

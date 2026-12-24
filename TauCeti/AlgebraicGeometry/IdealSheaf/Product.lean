@@ -49,23 +49,33 @@ theorem coe_support_prod {X : Scheme} {ι : Type*} [Fintype ι] (I : ι → X.Id
     ((∏ i, I i).support : Set X) = ⋃ i, (I i).support := by
   simp
 
+/-- Closed subschemes covering the support of a larger closed subscheme also cover it
+via the induced inclusions. -/
+theorem exists_mem_range_inclusion_of_support_cover {X : Scheme} {ι : Type*}
+    {D : X.IdealSheafData} {J : ι → X.IdealSheafData} (h : ∀ i, D ≤ J i)
+    (hs : ∀ x ∈ D.support, ∃ i, x ∈ (J i).support) (x : D.subscheme) :
+    ∃ i, x ∈ Set.range (inclusion (h i)) := by
+  have hx : D.subschemeι x ∈ (D.support : Set X) := by
+    rw [← range_subschemeι]
+    exact Set.mem_range_self x
+  obtain ⟨i, hi⟩ := hs _ hx
+  change D.subschemeι x ∈ ((J i).support : Set X) at hi
+  rw [← range_subschemeι] at hi
+  obtain ⟨y, hy⟩ := hi
+  refine ⟨i, y, D.subschemeι.isEmbedding.injective ?_⟩
+  rw [← Scheme.Hom.comp_apply, inclusion_subschemeι]
+  exact hy
+
 section
 variable {X : Scheme} {ι : Type*} [Fintype ι] (J : ι → X.IdealSheafData)
 
 /-- The factors cover the scheme cut out by their product. -/
 theorem exists_mem_range_inclusion_prod (x : (∏ j, J j).subscheme) :
     ∃ i, x ∈ Set.range (inclusion (finset_prod_le_of_mem J (Finset.mem_univ i))) := by
-  let D := ∏ j, J j
-  have hx : D.subschemeι x ∈ (D.support : Set X) := by
-    rw [← range_subschemeι]
-    exact Set.mem_range_self x
-  rw [coe_support_prod] at hx
-  obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hx
-  rw [← range_subschemeι] at hi
-  obtain ⟨y, hy⟩ := hi
-  refine ⟨i, y, D.subschemeι.isEmbedding.injective ?_⟩
-  rw [← Scheme.Hom.comp_apply, inclusion_subschemeι]
-  exact hy
+  refine exists_mem_range_inclusion_of_support_cover
+    (fun i ↦ finset_prod_le_of_mem J (Finset.mem_univ i)) ?_ x
+  intro y hy
+  exact Set.mem_iUnion.mp ((coe_support_prod J) ▸ (show y ∈ ((∏ j, J j).support : Set X) from hy))
 
 end
 

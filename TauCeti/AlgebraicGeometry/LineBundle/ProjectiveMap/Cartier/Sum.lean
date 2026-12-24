@@ -16,8 +16,8 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Product.Reduced
 Let D be a sum of integral effective Cartier divisors with pairwise incomparable ideals
 and connected support. Suppose each summand is a proper curve over k on which
 L = 𝒪_X(D) has nonpositive degree. If h⁰(X, 𝒪_X) < h⁰(X, L), there exists a morphism
-over k from X to the projective line whose scheme-theoretic fibre over a k-rational
-point is D.
+over k from X to the projective line whose scheme-theoretic fibre over the coordinate
+point `[0:1]` is D.
 -/
 
 public section
@@ -34,8 +34,8 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 /-- Suppose D has connected support and is a sum of integral effective Cartier divisors
 with pairwise incomparable ideals. Assume each summand is a proper curve over k on
 which L = 𝒪_X(D) has nonpositive degree. If h⁰(X, 𝒪_X) < h⁰(X, L), there is a morphism
-over k from X to the projective line with D as its scheme-theoretic fibre over a
-k-rational point. -/
+over k from X to the projective line with D as its scheme-theoretic fibre over
+`[0:1]`. -/
 theorem exists_comap_ker_eq_prod_of_finrank_lt
     (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
     (L : InvertibleSheaf X) {ι : Type v} [Fintype ι] (J : ι → X.IdealSheafData)
@@ -51,9 +51,9 @@ theorem exists_comap_ker_eq_prod_of_finrank_lt
       ((InvertibleSheaf.pullback (∏ i, J i).subschemeι).obj L)).eulerDegree k ≤ 0)
     (h : Module.finrank k (Cohomology (𝟙_ X.Modules) 0) < Module.finrank k (Cohomology L.obj 0)) :
     let A := MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) k
-    ∃ (g : X ⟶ Proj A) (σ : Spec (.of k) ⟶ Proj A),
-      g ≫ Proj.toSpecCoeff A = X ↘ Spec (.of k) ∧ σ ≫ Proj.toSpecCoeff A = 𝟙 _ ∧
-        σ.ker.comap g = ∏ i, J i := by
+    ∃ g : X ⟶ Proj A, g ≫ Proj.toSpecCoeff A = X ↘ Spec (.of k) ∧
+      (Proj.coordinatePoint (R := k) (ULift.up 1 : ULift.{u} (Fin 2))).ker.comap g =
+        ∏ i, J i := by
   classical
   let I := ∏ i, J i
   have hD : I.IsEffectiveCartier := TauCeti.isEffectiveCartier_prod (fun i _ ↦ hJ i)
@@ -70,11 +70,11 @@ theorem exists_comap_ker_eq_prod_of_finrank_lt
         (exists_mem_range_inclusion_prod J) hd _ hz
   obtain ⟨u, hu⟩ := L.exists_zeroIdealSheaf_eq hD hL
   have hc : L.obj.nonvanishingLocus u ⊔ L.obj.nonvanishingLocus z = ⊤ := by
-    rw [sup_nonvanishingLocus_eq_top_iff, hu, ← I.range_subschemeι, ← Set.preimage_eq_univ_iff]
-    rw [← SetLike.coe_set_eq, Scheme.Hom.coe_preimage, TopologicalSpace.Opens.coe_top] at ht
+    rw [sup_nonvanishingLocus_eq_top_iff, hu, ← I.range_subschemeι,
+      ← Scheme.Hom.preimage_eq_top_iff_range_subset]
     exact ht
-  obtain ⟨s, hs, _, _, _, hg, σ, hσ, _, heq⟩ :=
-    L.exists_projectiveMap_of_sup_eq_top u z hu hc (X ↘ Spec (.of k))
-  exact ⟨_, σ, hg, hσ, heq⟩
+  obtain ⟨_, hg, heq⟩ :=
+    L.exists_projectiveMap_of_sup_eq_top u z hc (X ↘ Spec (.of k))
+  exact ⟨_, hg, heq.trans hu⟩
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

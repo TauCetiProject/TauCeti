@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.EulerChar
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Degree
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
+import TauCeti.AlgebraicGeometry.Curves.Normalization
+import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 
 /-!
 # Nonzero sections and degree on integral curves
@@ -35,6 +37,7 @@ namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
 universe u
 
+section
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsIntegral X]
   [IsProper (X ↘ Spec (.of k))] [RelativeDimensionLE 1 (X ↘ Spec (.of k))]
   [FiniteDimensional k (Scheme.Modules.Cohomology (trivial X).obj 0)]
@@ -95,5 +98,29 @@ theorem eulerDegree_eq_zero_iff_of_ne_zero (s : Γ(L.obj, ⊤)) (hs : s ≠ 0) :
     exact inv_eq_one.mp (hclass.symm.trans hclassOne)
   · intro hclass
     rw [← LineBundleClass.eulerDegree_mk, hclass, LineBundleClass.eulerDegree_one]
+
+end
+
+section
+variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsIntegral X]
+  [IsProper (X ↘ Spec (.of k))] [RelativeDimensionLE 1 (X ↘ Spec (.of k))]
+  (L : InvertibleSheaf X)
+
+/-- On a proper integral curve a section of a line bundle of nonpositive degree
+vanishes everywhere or nowhere. -/
+theorem nonvanishingLocus_eq_bot_or_eq_top_of_eulerDegree_nonpos
+    (hd : L.eulerDegree k ≤ 0) (s : Γ(L.obj, ⊤)) :
+    L.obj.nonvanishingLocus s = ⊥ ∨ L.obj.nonvanishingLocus s = ⊤ := by
+  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
+    ((relativeDimensionLE_iff_of_field (X ↘ Spec (.of k))).mp inferInstance)
+  by_cases hs : s = 0
+  · rw [hs, Scheme.Modules.nonvanishingLocus_zero]
+    exact Or.inl rfl
+  have he := hd.antisymm (L.eulerDegree_nonneg_of_ne_zero k s hs)
+  exact nonvanishingLocus_eq_bot_or_eq_top_of_isField_of_mk_eq_one
+    (isField_of_universallyClosed k (X ↘ Spec (.of k)))
+    ((L.eulerDegree_eq_zero_iff_of_ne_zero k s hs).mp he) s
+
+end
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

@@ -16,7 +16,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.LinearEquation
 
 If `H¹(X, 𝒪_X) = 0`, a section cutting out an effective Cartier divisor `D` extends
 to a base-point-free pair precisely when the normal bundle on `D` is trivial.
-The two sections then define a morphism to the projective line. The hyperplane cut out
+The two sections then define a morphism to the projective line. The point `[0:1]` cut out
 by the first coordinate pulls back to `D` as a closed subscheme.
 -/
 
@@ -87,16 +87,11 @@ theorem exists_projectiveMap_of_mk_pullback_eq_one
       L.zeroIdealSheaf (s ⟨0⟩) = I ∧
       L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hc ≫
         Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R) = f ∧
-      ∃ σ : Spec (.of R) ⟶ Proj (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R),
-        σ ≫ Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R) = 𝟙 _ ∧
-          σ.ker = zeroIdealSheaf ⟨Proj.twistingSheaf
-            (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R) 1, inferInstance⟩
-            (Proj.polynomialCoordinateSection ⊤ ⟨0⟩) ∧
-          σ.ker.comap (L.projectiveMap s
-            ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hc) = I := by
+      (Proj.coordinatePoint (R := R) (ULift.up 1 : ULift.{u} (Fin 2))).ker.comap
+        (L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hc) = I := by
   obtain ⟨u, z, hu, hz⟩ :=
     (L.mk_pullback_eq_one_iff_exists_zeroIdealSheaf_eq_and_sup_eq_top hI hL hvan).mp h
-  obtain ⟨s, hc, _, _, h⟩ := L.exists_projectiveMap_of_sup_eq_top u z hu hz f
-  exact ⟨s, hc, h⟩
+  obtain ⟨hc, hg, hk⟩ := L.exists_projectiveMap_of_sup_eq_top u z hz f
+  exact ⟨_, hc, hu, hg, hk.trans hu⟩
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
