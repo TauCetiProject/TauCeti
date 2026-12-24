@@ -68,7 +68,8 @@ class `2 ∧ (-2)` in the antisymmetric tensor cokernel.
   `TauCeti.extendedPreBloch.map` induced by homomorphisms of fields.
 * `TauCeti.modifiedBlochGroup F`: the modified Bloch group `ker d / C`, with the class map
   `TauCeti.modifiedBlochGroup.cycleClass F` of cycles and its universal property
-  `TauCeti.modifiedBlochGroup.lift`, and the maps `TauCeti.modifiedBlochGroup.map` induced by
+  `TauCeti.modifiedBlochGroup.lift`, the homomorphisms to it from homomorphisms to the extended
+  pre-Bloch group (`TauCeti.modifiedBlochGroup.codRestrict`), and the maps `TauCeti.modifiedBlochGroup.map` induced by
   homomorphisms of fields.
 
 ## References
@@ -677,6 +678,32 @@ theorem coe_equivKerBoundary_cycleClass (α : (projBoundary F).ker) :
     (equivKerBoundary F (cycleClass F α) : extendedPreBloch F) = extendedPreBloch.mk F α := by
   simp [equivKerBoundary, cycleClass_apply, coe_toKerBoundary]
 
+section codRestrict
+
+variable {G : Type*} [AddGroup G]
+
+/-- A homomorphism to the extended pre-Bloch group whose values are killed by the boundary, as a
+homomorphism to `B_new(F)`. -/
+noncomputable def codRestrict (φ : G →+ extendedPreBloch F)
+    (hφ : ∀ g, extendedPreBloch.boundary F (φ g) = 0) : G →+ modifiedBlochGroup F :=
+  (equivKerBoundary F).symm.toAddMonoidHom.comp
+    (φ.codRestrict _ fun g => AddMonoidHom.mem_ker.2 (hφ g))
+
+@[simp]
+theorem coe_equivKerBoundary_codRestrict (φ : G →+ extendedPreBloch F)
+    (hφ : ∀ g, extendedPreBloch.boundary F (φ g) = 0) (g : G) :
+    (equivKerBoundary F (codRestrict φ hφ g) : extendedPreBloch F) = φ g := by
+  simp [codRestrict]
+
+@[simp]
+theorem ker_codRestrict (φ : G →+ extendedPreBloch F)
+    (hφ : ∀ g, extendedPreBloch.boundary F (φ g) = 0) : (codRestrict φ hφ).ker = φ.ker := by
+  ext g
+  rw [AddMonoidHom.mem_ker, ← map_eq_zero_iff _ (equivKerBoundary F).injective, ← Subtype.coe_inj,
+    coe_equivKerBoundary_codRestrict, AddSubgroup.coe_zero, AddMonoidHom.mem_ker]
+
+end codRestrict
+
 section Map
 
 variable {K L : Type*} [Field K] [Field L]
@@ -684,12 +711,9 @@ variable {K L : Type*} [Field K] [Field L]
 /-- The homomorphism of modified Bloch groups induced by a homomorphism of fields: the class of a
 cycle goes to the class of its image under `[X] ↦ [f(X)]`. -/
 noncomputable def map (f : F →+* K) : modifiedBlochGroup F →+ modifiedBlochGroup K :=
-  (equivKerBoundary K).symm.toAddMonoidHom.comp <|
-    (((extendedPreBloch.map f).comp (extendedPreBloch.boundary F).ker.subtype).codRestrict _
-      fun w => by
-        rw [AddMonoidHom.mem_ker, AddMonoidHom.comp_apply, AddSubgroup.coe_subtype,
-          extendedPreBloch.boundary_map, AddMonoidHom.mem_ker.1 w.property, map_zero]).comp
-        (equivKerBoundary F).toAddMonoidHom
+  codRestrict ((extendedPreBloch.map f).comp
+    ((extendedPreBloch.boundary F).ker.subtype.comp (equivKerBoundary F).toAddMonoidHom)) fun w => by
+      simp [extendedPreBloch.boundary_map, AddMonoidHom.mem_ker.1 (equivKerBoundary F w).property]
 
 /-- In the extended pre-Bloch groups, `TauCeti.modifiedBlochGroup.map f` is
 `TauCeti.extendedPreBloch.map f`. -/
@@ -700,6 +724,7 @@ theorem coe_equivKerBoundary_map (f : F →+* K) (w : modifiedBlochGroup F) :
   simp [map]
 
 /-- The image under a homomorphism of fields of the class of a cycle. -/
+@[simp]
 theorem map_cycleClass (f : F →+* K) (α : (projBoundary F).ker) :
     map f (cycleClass F α) = cycleClass K ⟨FreeAddCommGroup.map (OnePoint.map f) α, by
       rw [AddMonoidHom.mem_ker, projBoundary_map, AddMonoidHom.mem_ker.1 α.property, map_zero]⟩ :=
