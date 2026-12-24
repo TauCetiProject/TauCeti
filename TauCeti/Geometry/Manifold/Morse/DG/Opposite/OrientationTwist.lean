@@ -48,8 +48,7 @@ depend only on the index removes this last factor
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `zeroEquiv_negMorseTwistingChainSystem_chain`, `zeroEquiv_negMorseRankOneTwist_chain`: the
-  `0`-chains of the backward chain system and of its twist.
+* `zeroEquiv_negMorseRankOneTwist_chain`: the `0`-chains of the twisted backward chain system.
 * `exists_forall_orientationTransport_criticalOrientation_eq`: the existence of compatible
   orientations of the unstable manifolds of `-X`.
 * `zeroEquiv_negMorseRankOneTwist_orientation_chain`,
@@ -74,23 +73,6 @@ namespace TauCeti
 namespace IsAdaptedPseudoGradient
 
 /-! ### The backward chain system twisted by a rank-one local system -/
-
-/-- The coefficient of the image of a point in the push-forward of a `0`-chain along a
-homeomorphism is the coefficient of the point. -/
-private theorem zeroEquiv_cubicalChainSumMap_homeomorph {A B : Type*} [TopologicalSpace A]
-    [TopologicalSpace B] {R : Type*} [CommRing R] (e : A ≃ₜ B)
-    (a : normalizedCubicalChainAlgebra A R) (w : A) :
-    NormalizedCubicalChain.zeroEquiv B R (cubicalChainSumMap R e.toContinuousMap a 0) (e w) =
-      NormalizedCubicalChain.zeroEquiv A R (a 0) w := by
-  rw [cubicalChainSumMap_apply, NormalizedCubicalChain.zeroEquiv_map]
-  exact Finsupp.mapDomain_apply_of_injective e.injective _ w
-
-/-- The coefficient of a point in the `0`-chain of a multiple. -/
-private theorem zeroEquiv_smul_apply_zero {A : Type*} [TopologicalSpace A] {R : Type*} [CommRing R]
-    (r : R) (a : normalizedCubicalChainAlgebra A R) (w : A) :
-    NormalizedCubicalChain.zeroEquiv A R ((r • a) 0) w =
-      r * NormalizedCubicalChain.zeroEquiv A R (a 0) w := by
-  rw [DirectSum.smul_apply, map_smul, smul_apply, smul_eq_mul]
 
 section NegTwist
 
@@ -128,25 +110,6 @@ noncomputable abbrev negMorseRankOneTwist :
 variable {q p : criticalPoints 𝓘(ℝ, E) (-f)}
   (hpq : manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg p) =
     manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg q) + 1)
-
-include hpq in
-/-- **The `0`-chains of the backward chain system**: in index difference one, the coefficient of a
-trajectory of `X`, run backwards, is minus its coefficient in `S`. -/
-theorem zeroEquiv_negMorseTwistingChainSystem_chain
-    (w : hX.morseBrokenTrajectorySpace c (Set.equivOfEq criticalPoints_neg p)
-      (Set.equivOfEq criticalPoints_neg q)) :
-    NormalizedCubicalChain.zeroEquiv _ R ((hX.negMorseTwistingChainSystem hf hc S).chain q p 0)
-        (hX.morseBrokenTrajectorySpaceNegHomeomorph hf c (Set.equivOfEq criticalPoints_neg p)
-          (Set.equivOfEq criticalPoints_neg q) w) =
-      -NormalizedCubicalChain.zeroEquiv _ R (S.chain (Set.equivOfEq criticalPoints_neg p)
-        (Set.equivOfEq criticalPoints_neg q) 0) w := by
-  have hind : (manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg p) : ℤ) =
-      manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg q) + 1 := by
-    rw [hpq, Nat.cast_add_one]
-  rw [negMorseTwistingChainSystem_chain, negTwistingChainSystem_chain]
-  -- The trajectory spaces of `-X` at the points of `f` and of `-f` agree.
-  refine (zeroEquiv_cubicalChainSumMap_homeomorph _ _ w).trans ?_
-  rw [S.reverse_chain_zero hind, map_neg, neg_apply]
 
 include hpq in
 /-- **The `0`-chains of the twisted backward chain system**: in index difference one, the
@@ -229,23 +192,18 @@ theorem exists_forall_orientationTransport_criticalOrientation_eq
           (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
             (Set.equivOfEq criticalPoints_neg p).property)
           (𝔬.orientation (Set.equivOfEq criticalPoints_neg p)) op') = o from
-    ⟨fun p ↦ (key p).choose, fun p ↦ (key p).choose_spec⟩
+    Classical.skolem.mp key
   intro p
   have hp := hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
     (Set.equivOfEq criticalPoints_neg p).property
   -- Any orientation, or its opposite, will do, since transport commutes with reversal.
   let e := (Module.finBasisOfFinrankEq ℝ _
     ((𝔬.chart (Set.equivOfEq criticalPoints_neg p)).neg hp).finrank_negativeWeight_fun).orientation
-  rcases Orientation.eq_or_eq_neg (VectorBundleOrientationCover.orientationTransport
-    (TangentSpace 𝓘(ℝ, E) : M → Type _) (Fintype.card_fin _)
-      ((K.evalAt (p : M)).cast (ContinuousMap.id_apply (p : M)).symm
-        (hθ (Set.equivOfEq criticalPoints_neg p)).symm)
-      (hX.criticalOrientation (𝔬.coord_mfderiv_chart (Set.equivOfEq criticalPoints_neg p)) hf hp
-        (𝔬.orientation (Set.equivOfEq criticalPoints_neg p)) e)) o (by simp) with he | he
-  · exact ⟨e, he⟩
-  · exact ⟨-e, (congrArg _ (hX.criticalOrientation_neg_right _ hf hp _ e)).trans
+  refine (Orientation.eq_or_eq_neg _ o ?_).elim (fun he ↦ ⟨e, he⟩) fun he ↦
+    ⟨-e, (congrArg _ (hX.criticalOrientation_neg_right _ hf hp _ e)).trans
       ((VectorBundleOrientationCover.orientationTransport_neg _ _ _).trans
         ((congrArg _ he).trans (neg_neg o)))⟩
+  simp
 
 /-- The arithmetic of the signs in `zeroEquiv_negMorseRankOneTwist_orientation_chain`: a sign is
 its own inverse, and `(-1) ^ (k + 1) * (-1) ^ k = -1`. -/

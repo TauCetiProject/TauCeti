@@ -17,7 +17,7 @@ Let `S` be a twisting chain system on spaces `M x y` with composition maps
 commutative ring `R`. Let `w x y : M x y → R` be weights which are constant along paths and
 multiplicative along the composition maps, `w x y (ι x z y (u, v)) = w x z u * w z y v`. Scaling
 each cube `σ` of `M x y` by the weight `w x y (σ 0)` of its origin
-(`TauCeti.NormalizedCubicalChain.twist`) carries the chains of `S` to those of another twisting
+(`TauCeti.cubicalChainSumTwist`) carries the chains of `S` to those of another twisting
 chain system, the **twist** of `S` by `w` (`TauCeti.TwistingChainSystem.twist`):
 
 * twisting commutes with the boundary, since the weights are constant along paths;
@@ -36,15 +36,10 @@ of `S` pushed forward along the twist by `χ` of the chain algebra of `G`
 
 ## Main definitions
 
-* `TauCeti.cubicalChainSumTwist w`: the twist by a weight on the direct sum `⨁ n, C^□_n(X; R)` of
-  the chains of a space.
 * `TauCeti.TwistingChainSystem.twist`: the twist of a twisting chain system by weights.
 
 ## Main results
 
-* `TauCeti.cubicalChainDifferential_cubicalChainSumTwist`: the twist by a path-constant weight is
-  a chain map.
-* `TauCeti.cubicalChainSumMap_cubicalChainSumTwist`: the twist is natural in the space.
 * `TauCeti.cubicalChainSumTwist_cubicalChainSumPairing`: the twist by multiplicative weights is
   compatible with pairings.
 * `TauCeti.TwistingChainSystem.twist_one`, `TauCeti.TwistingChainSystem.twist_twist`: the twists
@@ -67,85 +62,12 @@ namespace TauCeti
 
 open NormalizedCubicalChain
 
-/-! ### The twist on the direct sum of chains -/
+/-! ### The twist of pairings -/
 
-section SumTwist
+section PairingTwist
 
 variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
   {R : Type*} [CommRing R]
-
-/-- The **twist** of the direct sum `⨁ n, C^□_n(X; R)` by a weight `w : X → R`, dimension by
-dimension: a cube `σ` is scaled by the weight `w (σ 0)` of its origin. -/
-def cubicalChainSumTwist (w : X → R) :
-    normalizedCubicalChainAlgebra X R →ₗ[R] normalizedCubicalChainAlgebra X R :=
-  DirectSum.lmap fun n ↦ NormalizedCubicalChain.twist w n
-
-/-- The twist on a chain of dimension `n`. -/
-@[simp]
-theorem cubicalChainSumTwist_lof (w : X → R) {n : ℕ} (c : NormalizedCubicalChain X R n) :
-    cubicalChainSumTwist w (cubicalChainLof X R n c) =
-      cubicalChainLof X R n (NormalizedCubicalChain.twist w n c) :=
-  DirectSum.lmap_lof _ n c
-
-/-- The dimension `n` component of a twist is the twist of the component. -/
-@[simp]
-theorem cubicalChainSumTwist_apply (w : X → R) (a : normalizedCubicalChainAlgebra X R) (n : ℕ) :
-    cubicalChainSumTwist w a n = NormalizedCubicalChain.twist w n (a n) :=
-  DirectSum.lmap_apply _ a n
-
-/-- The twist by the constant weight `1` is the identity. -/
-@[simp]
-theorem cubicalChainSumTwist_one : cubicalChainSumTwist (1 : X → R) = LinearMap.id :=
-  DirectSum.linearMap_ext R fun n ↦ LinearMap.ext fun c ↦ by
-    rw [LinearMap.comp_apply, cubicalChainSumTwist_lof, NormalizedCubicalChain.twist_one]
-    rfl
-
-/-- Twisting is multiplicative in the weight. -/
-theorem cubicalChainSumTwist_comp (w w' : X → R) :
-    cubicalChainSumTwist w ∘ₗ cubicalChainSumTwist w' = cubicalChainSumTwist (w * w') :=
-  DirectSum.linearMap_ext R fun n ↦ LinearMap.ext fun c ↦ by
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-      cubicalChainSumTwist_lof, cubicalChainSumTwist_lof, cubicalChainSumTwist_lof,
-      ← NormalizedCubicalChain.twist_comp, LinearMap.comp_apply]
-
-/-- The twist preserves the cohomological degree. -/
-theorem cubicalChainSumTwist_mem (w : X → R) {i : ℤ} {a : normalizedCubicalChainAlgebra X R}
-    (ha : a ∈ cubicalChainGrading X R i) :
-    cubicalChainSumTwist w a ∈ cubicalChainGrading X R i := by
-  rcases (mem_cubicalChainGrading_iff X R).1 ha with rfl | ⟨n, c, hn, rfl⟩
-  · rw [map_zero]
-    exact zero_mem _
-  · exact (mem_cubicalChainGrading_iff X R).2
-      (Or.inr ⟨n, _, hn, (cubicalChainSumTwist_lof w c).symm⟩)
-
-/-- **The twist by a path-constant weight is a chain map** on the direct sum. -/
-theorem cubicalChainDifferential_cubicalChainSumTwist {w : X → R}
-    (hw : ∀ ⦃x y : X⦄, Joined x y → w x = w y) (a : normalizedCubicalChainAlgebra X R) :
-    cubicalChainDifferential X R (cubicalChainSumTwist w a) =
-      cubicalChainSumTwist w (cubicalChainDifferential X R a) := by
-  induction a using DirectSum.induction_on with
-  | zero => simp
-  | add a b ha hb => simp only [map_add, ha, hb]
-  | of n c =>
-    rw [← DirectSum.lof_eq_of R, cubicalChainSumTwist_lof]
-    cases n with
-    | zero => rw [cubicalChainDifferential_lof_zero, cubicalChainDifferential_lof_zero, map_zero]
-    | succ k => rw [cubicalChainDifferential_lof_succ, cubicalChainDifferential_lof_succ,
-        cubicalChainSumTwist_lof, ← LinearMap.comp_apply (boundary X R k), ← twist_boundary hw,
-        LinearMap.comp_apply]
-
-/-- **The twist is natural in the space**: pushing chains forward along `f` turns the twist by the
-weight `w ∘ f` into the twist by `w`. -/
-theorem cubicalChainSumMap_cubicalChainSumTwist (f : C(X, Y)) (w : Y → R)
-    (a : normalizedCubicalChainAlgebra X R) :
-    cubicalChainSumMap R f (cubicalChainSumTwist (w ∘ f) a) =
-      cubicalChainSumTwist w (cubicalChainSumMap R f a) := by
-  induction a using DirectSum.induction_on with
-  | zero => simp
-  | add a b ha hb => simp only [map_add, ha, hb]
-  | of n c => rw [← DirectSum.lof_eq_of R, cubicalChainSumTwist_lof, cubicalChainSumMap_lof,
-      cubicalChainSumMap_lof, cubicalChainSumTwist_lof, ← LinearMap.comp_apply (map R f n),
-      map_comp_twist, LinearMap.comp_apply]
 
 /-- **The twist by multiplicative weights is compatible with pairings**: if
 `w (f (x, y)) = u x * v y`, the twist by `w` of the pairing `f_* (a × b)` is the pairing of the
@@ -181,18 +103,7 @@ theorem cubicalChainSumTwist_cubicalChainSumPairing (f : C(X × Y, Z)) {w : Z �
         cubicalChainSumPairing_lof_lof]
       exact congrArg _ (LinearMap.congr_fun (LinearMap.congr_fun (key p q) c) d)
 
-/-- On the chain algebra of a topological monoid, the twist by a path-constant character `χ` is
-the morphism of DG algebras `TauCeti.cubicalChainTwist`. -/
-theorem cubicalChainTwist_eq_cubicalChainSumTwist {G : Type*} [TopologicalSpace G] [Monoid G]
-    [ContinuousMul G] {χ : G →* R} (hχ : ∀ ⦃x y : G⦄, Joined x y → χ x = χ y)
-    (a : normalizedCubicalChainAlgebra G R) :
-    cubicalChainTwist R χ hχ a = cubicalChainSumTwist χ a := by
-  induction a using DirectSum.induction_on with
-  | zero => rw [map_zero, map_zero]
-  | add a b ha hb => rw [map_add, map_add, ha, hb]
-  | of n c => rw [← DirectSum.lof_eq_of R, cubicalChainTwist_lof, cubicalChainSumTwist_lof]
-
-end SumTwist
+end PairingTwist
 
 /-! ### The twist of a twisting chain system -/
 

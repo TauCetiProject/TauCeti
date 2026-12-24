@@ -17,14 +17,19 @@ Let `φ : M → M'` be a continuous map between compact boundaryless manifolds o
 `φ_! : H_k(M'; 𝓕) → H_{k + n - n'}(M; φ^* 𝓕 ⊗ o_M ⊗ φ^* o_{M'})`,
 
 with `o_M` and `o_{M'}` the orientation local systems. This file constructs it on DG Morse
-complexes, for a Morse function `f₀` on `M` and a Morse function `f₁` on `M'`.
+complexes, for a Morse function `f₀` on `M` and a Morse function `f₁` on `M'`. As everywhere in the
+DG Morse complexes, the local systems are read on `M` and `M'` through collapse maps `θ₀` and `θ`
+sending the critical points to base points `x₀` and `y₀`, so the twists are by the pullbacks
+`θ₀^* o_M` and `θ^* o_{M'}`; these are `o_M` and `o_{M'}`, and the map `g` of the target
+coefficients is homotopic to `φ`, when `θ₀` and `θ` are homotopic to the identity.
 
 The Umkehr map `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexUmkehrHom` is defined on the DG Morse
 complexes of `-f₀` and `-f₁` for the chain systems of `f₀` and `f₁` read backwards
 (`TauCeti.IsAdaptedPseudoGradient.negMorseTwistingChainSystem`). On a nonorientable manifold these
 do not give the trajectories of `-f` their signs: the sign also records whether the trajectory
-preserves the orientation of the manifold. The chain system with the right signs is the backward
-chain system twisted by the orientation local system
+preserves the orientation of the manifold. When the collapse map is homotopic to the identity,
+the chain system with the right signs is the backward chain system twisted by the orientation
+local system
 (`TauCeti.IsAdaptedPseudoGradient.negMorseRankOneTwist`, and
 `TauCeti.IsAdaptedPseudoGradient.zeroEquiv_gauge_negMorseRankOneTwist_orientation_chain` for the
 comparison of the signs). Moving the twist from the chain system to the coefficients
@@ -73,7 +78,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `homologyMap_dgMorseComplexTwistedUmkehrHom_eq`: on DG Morse homology it does not depend on the
   continuation chain system.
 * `IsMorseSmale.quasiIso_dgMorseComplexTwistedUmkehrHom_id`: along the identity it is a
-  quasi-isomorphism.
+  quasi-isomorphism when the diagonal continuation chains have unit augmentation.
 
 ## References
 
@@ -493,7 +498,15 @@ variable {R : Type w} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
 `φ_! : C(-f₁; 𝓕) ⟶ C(-f₀; g^* 𝓕 ⊗ (o_M ⊗ g^* o_{M'}))⟦n' - n⟧`, on the DG Morse complexes of the
 backward chain systems twisted by `o_{M'}` and `o_M`. Neither manifold is assumed orientable. This
 is `dgMorseComplexTwistedUmkehrHom` for `L₀ = o_M`, `L₁ = o_{M'}` and `N = o_M ⊗ g^* o_{M'}`, so
-the results about that map apply to it. -/
+the results about that map apply to it.
+
+The local systems are read through the collapse maps `θ₀` and `θ`, which send the critical points
+to the base points `x₀` and `y₀`: the twists act by the holonomies of `o_M` and `o_{M'}` along
+`θ₀ ∘ γ` and `θ ∘ γ`, so they are the twists by the pullbacks `θ₀^* o_M` and `θ^* o_{M'}`. These are
+the orientation local systems when `θ₀` and `θ` are homotopic to the identity, the hypothesis
+under which the twisted backward chain systems give the trajectories of `-f₀` and `-f₁` their
+signs (`zeroEquiv_gauge_negMorseRankOneTwist_orientation_chain`); for other collapse maps, for
+instance constant ones, the twists may be trivial. -/
 noncomputable abbrev dgMorseComplexOrientationUmkehrHom (𝓕 : DGLocalSystem M' y₀ R) :=
   hX₀.dgMorseComplexTwistedUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
     Tm T (L₀ := RankOneLocalSystem.orientation R hd x₀)

@@ -404,6 +404,21 @@ theorem cubicalChainSumMap_apply (f : C(X, Y)) (x : normalizedCubicalChainAlgebr
     cubicalChainSumMap R f x n = map R f n (x n) :=
   DirectSum.lmap_apply _ x n
 
+/-- The coefficient of the image `f x` of a point in the `0`-chain of a push-forward along an
+injective map is the coefficient of `x`. -/
+theorem zeroEquiv_cubicalChainSumMap_apply_of_injective {f : C(X, Y)} (hf : Function.Injective f)
+    (a : normalizedCubicalChainAlgebra X R) (x : X) :
+    NormalizedCubicalChain.zeroEquiv Y R (cubicalChainSumMap R f a 0) (f x) =
+      NormalizedCubicalChain.zeroEquiv X R (a 0) x := by
+  rw [cubicalChainSumMap_apply, NormalizedCubicalChain.zeroEquiv_map]
+  exact Finsupp.mapDomain_apply_of_injective hf _ x
+
+/-- The coefficient of a point in the `0`-chain of a multiple. -/
+theorem zeroEquiv_smul_apply_zero (r : R) (a : normalizedCubicalChainAlgebra X R) (x : X) :
+    NormalizedCubicalChain.zeroEquiv X R ((r • a) 0) x =
+      r * NormalizedCubicalChain.zeroEquiv X R (a 0) x := by
+  rw [DirectSum.smul_apply, map_smul, _root_.smul_apply, smul_eq_mul]
+
 /-- The push-forward along an injective map is injective. -/
 theorem cubicalChainSumMap_injective {f : C(X, Y)} (hf : Function.Injective f) :
     Function.Injective (cubicalChainSumMap R f) :=
