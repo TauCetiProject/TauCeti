@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Combinatorics.Optimization.QuadraticBinary.Parity
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
@@ -30,6 +31,11 @@ which contributes a constant to the energy. An update preserves the configuratio
 Thus for symmetric weights with nonnegative self-coupling at the updated unit, every update
 that changes the configuration strictly lowers the energy
 (`Matrix.IsSymm.hopfieldEnergy_asyncUpdate_lt`).
+
+On `n ≥ 3` units, a sequence of `m` such updates, each changing the configuration, satisfies
+`m + 2 ≤ 2 ^ n` (`Matrix.IsSymm.add_two_le_two_pow_card_of_asyncUpdate_ne`). The energy is
+orthogonal to the parity `∏ i, sᵢ`, which alternates along the sequence, so the strictly
+decreasing energies forbid a visit to all `2 ^ n` configurations.
 
 ## References
 
@@ -149,5 +155,24 @@ theorem IsSymm.hopfieldEnergy_asyncUpdate_lt (hW : W.IsSymm) (θ : ι → ℝ)
   rw [W.asyncUpdate_eq_bitFlip_of_mul_localField_neg θ i x h, ← sub_neg,
     hW.hopfieldEnergy_bitFlip_sub θ, sub_neg, mul_assoc]
   exact mul_lt_mul_of_pos_left (h.trans_le hdiag) zero_lt_two
+
+/-- For symmetric weights on at least three units, a sequence `y 0, …, y m` of single-unit
+updates that each change the configuration, all at units with nonnegative self-coupling,
+satisfies `m + 2 ≤ 2 ^ card ι`: it does not pass through every configuration. -/
+theorem IsSymm.add_two_le_two_pow_card_of_asyncUpdate_ne (hW : W.IsSymm) (θ : ι → ℝ)
+    (hι : 2 < Fintype.card ι) {u : ℕ → ι} {y : ℕ → ι → Bool} {m : ℕ}
+    (hdiag : ∀ k < m, 0 ≤ W (u k) (u k)) (hy : ∀ k < m, y (k + 1) = W.asyncUpdate θ (u k) (y k))
+    (hne : ∀ k < m, y (k + 1) ≠ y k) : m + 2 ≤ 2 ^ Fintype.card ι := by
+  have : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
+  have hch (k : ℕ) (hk : k < m) : W.asyncUpdate θ (u k) (y k) ≠ y k := by
+    rw [← hy k hk]
+    exact hne k hk
+  refine add_two_le_two_pow_card_of_bitFlip (E := W.hopfieldEnergy θ) (y := y)
+    (by simpa only [hopfieldEnergy_def] using sum_prod_spin_mul_ising_eq_zero hι _ _)
+    (fun k hk ↦ ⟨u k, ?_⟩) fun k hk ↦ ?_
+  · rw [hy k hk, W.asyncUpdate_eq_bitFlip_of_mul_localField_neg θ _ _
+      (lt_of_not_ge (mt (W.asyncUpdate_eq_self_iff θ (u k) (y k)).mpr (hch k hk)))]
+  · rw [hy k hk]
+    exact hW.hopfieldEnergy_asyncUpdate_lt θ _ (hdiag k hk) _ (hch k hk)
 
 end Matrix
