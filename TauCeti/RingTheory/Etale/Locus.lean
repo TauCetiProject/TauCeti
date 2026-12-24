@@ -56,7 +56,7 @@ at `q`; with formal unramifiedness it is étale over `R` at `q`.
 * `Algebra.exists_etale_away_of_formallyEtale`: if moreover `S` is finitely presented over `R`,
   then `S[1/δ]` is étale over `R` for some nonzero `δ : S`.
 * `Algebra.exists_etale_away_of_isAlgebraic`: in characteristic zero, this holds for a domain `S`
-  algebraic and faithful over a domain `R`, since the extension of fraction fields is separable.
+  algebraic and faithful over `R`, since the extension of fraction fields is separable.
 
 ## References
 
@@ -161,12 +161,13 @@ theorem exists_etale_away_of_formallyEtale (L : Type*) [FinitePresentation R S] 
   exact ⟨δ, by simpa [Ideal.mem_bot] using hδ, het⟩
 
 attribute [local instance] FractionRing.liftAlgebra in
-/-- In characteristic zero, a domain `S` of finite presentation, algebraic and faithful over a
-domain `R`, becomes étale over `R` after inverting a nonzero `δ : S`: the extension of fraction
-fields is separable. -/
-theorem exists_etale_away_of_isAlgebraic [IsDomain R] [CharZero R] [IsDomain S] [FaithfulSMul R S]
+/-- In characteristic zero, a domain `S` of finite presentation, algebraic and faithful over `R`,
+becomes étale over `R` after inverting a nonzero `δ : S`: the extension of fraction fields is
+separable. Faithfulness makes `R` a domain. -/
+theorem exists_etale_away_of_isAlgebraic [CharZero R] [IsDomain S] [FaithfulSMul R S]
     [FinitePresentation R S] (h_alg : Algebra.IsAlgebraic R S) :
     ∃ δ : S, δ ≠ 0 ∧ Etale R (Localization.Away δ) := by
+  have : IsDomain R := (FaithfulSMul.algebraMap_injective R S).isDomain (algebraMap R S)
   have : Algebra.IsAlgebraic (FractionRing R) (FractionRing S) :=
     IsFractionRing.comap_isAlgebraic_iff.mp
       ((IsFractionRing.isAlgebraic_iff' R S (FractionRing S)).mp h_alg)

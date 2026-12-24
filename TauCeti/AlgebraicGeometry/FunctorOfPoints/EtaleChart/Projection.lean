@@ -62,21 +62,20 @@ variable {i}
 /-- Let `i : X ⟶ ℙ^ι` be injective on points with closed image, let `w` be homogeneous coordinates
 of the point of an étale chart `c`, and let `κ` be a map from its algebra to a field `K`. Every
 value `κ r` lies in each intermediate field `M` of `K` that contains the values `κ (w j)`. -/
-theorem EtaleChart.apply_mem_of_coords_mem [Finite ι] (hi : ∀ A, Function.Injective (i.app A))
+theorem EtaleChart.apply_mem_of_coords_mem (hi : ∀ A, Function.Injective (i.app A))
     (hcl : IsClosedSubfunctor (Subfunctor.range i)) (c : EtaleChart X d) {w : ι → c.R}
     (hw : Ideal.span (Set.range w) = ⊤) (hpt : i.app _ c.pt = projSpace.mk w hw) {K : Type u}
     [Field K] [Algebra k K] (κ : c.R →ₐ[k] K) (M : IntermediateField k K)
     (hM : ∀ j, κ (w j) ∈ M) (r : c.R) : κ r ∈ M := by
   let κ' : c.R ⟶ _root_.CommAlgCat.of k K := _root_.CommAlgCat.ofHom κ
   have hg : Ideal.span (Set.range (κ'.hom ∘ w)) = ⊤ := Ideal.span_range_comp_eq_top κ'.hom hw
-  obtain ⟨j, hj⟩ := Module.isUnimodular_iff_exists_isUnit.mp
-    (Module.isUnimodular_pi_iff_span_range_eq_top.mpr hg)
+  obtain ⟨j, hj⟩ := Function.ne_iff.mp (ne_zero_of_span_range_eq_top hg)
   have hη := projSpace.app_map_eq_mk i κ' hw hpt hg
   obtain ⟨P, -, -, hPg, hspread⟩ := exists_isHomogeneous_mem_of_isOpenSubfunctor hi hcl
     c.isOpenSubfunctor_locus hg hη (c.mem_locus_obj_iff.2 ⟨κ', rfl⟩)
   -- The coordinates read in `M` lie on the cone and make `P` a unit.
   let v : ι → _root_.CommAlgCat.of k M := fun j ↦ ⟨κ (w j), hM j⟩
-  have hvj : v j ≠ 0 := fun h ↦ hj.ne_zero (congrArg Subtype.val h)
+  have hvj : v j ≠ 0 := fun h ↦ hj (congrArg Subtype.val h)
   have hv := span_range_eq_top_of_ne_zero (v := v) fun h ↦ hvj (congrFun h j)
   have hcone : LiesOnCone k (κ'.hom ∘ w) v :=
     (liesOnCone_refl (k := k) (κ'.hom ∘ w)).of_ker (φ := M.val) (AlgHom.id k M) fun r hr ↦
@@ -235,7 +234,7 @@ theorem exists_etale_projection [CharZero k] [Fintype ι]
   have : IsDomain (Localization.Away δ) :=
     IsLocalization.isDomain_localization (powers_le_nonZeroDivisors_of_noZeroDivisors hδ)
   obtain rfl : n = d :=
-    eq_of_formallyEtale_aeval hz.formallyEtale (c.etale_aeval_away δ).formallyEtale
+    hz.formallyEtale.eq_of_aeval (c.etale_aeval_away δ).formallyEtale
   let U := c.away δ z hz
   -- The point of `c` over `K` lies in `U`, as `κ δ ≠ 0`.
   let κ' : c.R ⟶ _root_.CommAlgCat.of k K := _root_.CommAlgCat.ofHom κ

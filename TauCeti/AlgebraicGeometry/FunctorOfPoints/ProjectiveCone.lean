@@ -11,9 +11,10 @@ public import TauCeti.RingTheory.NoetherNormalization.AffineChart
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.ProjectiveSpaceAtlas
 public import TauCeti.RingTheory.NoetherNormalization.Constant
 public import TauCeti.RingTheory.Ideal.Maps
-public import TauCeti.LinearAlgebra.Unimodular
 public import TauCeti.RingTheory.NoetherNormalization.Cone.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.ResidueField
+
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Points on the cone of a point of a projectively embedded functor
@@ -28,11 +29,11 @@ with closed image, and let `η` be a point of `X` over a field `K` with homogene
 * `exists_app_eq_mk_coneAffineChart`: the universal point of the affine chart `X j = 1` of the
   cone of `g` (`TauCeti.ConeAffineChart`) comes from a point of `X`, by closedness. This holds for
   a point over any `k`-algebra `K` when `g j` is a unit.
-* `exists_app_eq_mk_of_liesOnCone`: hence every unimodular tuple `w` over a nontrivial `C` on the
-  cone of `g` (`TauCeti.LiesOnCone`) with a unit entry is `i x` for a point `x` of `X`.
-* `exists_isHomogeneous_mem_of_isOpenSubfunctor`: for `ι` finite, if `η` lies in an open subfunctor
-  `V`, some homogeneous polynomial `P` with `P(g) ≠ 0` has the property that every unimodular `w` on
-  the cone of `g` at which `P` is a unit is `i x` for a point `x` of `V`.
+* `exists_app_eq_mk_of_liesOnCone`: hence every unimodular tuple `w` on the cone of `g`
+  (`TauCeti.LiesOnCone`) with a unit entry is `i x` for a point `x` of `X`.
+* `exists_isHomogeneous_mem_of_isOpenSubfunctor`: if `η` lies in an open subfunctor `V`, some
+  homogeneous polynomial `P` with `P(g) ≠ 0` has the property that every unimodular `w` on the cone
+  of `g` at which `P` is a unit is `i x` for a point `x` of `V`.
 * `exists_app_eq_algebraMap_of_liesOnCone`: for `ι` finite and over an algebraically closed `k`, a
   map `X ⟶ 𝔸¹` takes one value `c ∈ k` at every point whose coordinates lie on the cone of `g` and
   have a unit entry (from `TauCeti.exists_eq_algebraMap_of_liesOnCone`).
@@ -63,8 +64,8 @@ variable {k : Type u} [CommRing k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ �
 
 /-- The specialization of the universal point of the affine chart `X j = 1` of the cone of `g`
 to a tuple `w` on the cone with `w j` a unit is `[w]`. -/
-theorem projSpace_map_specialize_mk {K : Type u} [CommRing K] [Algebra k K]
-    {g : ι → K} {j : ι} (hj : IsUnit (g j)) {C : _root_.CommAlgCat.{u} k}
+theorem _root_.TauCeti.CommAlgCat.projSpace.map_specialize_mk {K : Type u} [CommRing K]
+    [Algebra k K] {g : ι → K} {j : ι} (hj : IsUnit (g j)) {C : _root_.CommAlgCat.{u} k}
     {w : ι → C} (hw : Ideal.span (Set.range w) = ⊤) (hcone : LiesOnCone k g w)
     (hwj : IsUnit (w j)) :
     (projSpace.{u} k ι).map
@@ -93,7 +94,7 @@ theorem exists_app_eq_mk_coneAffineChart (hcl : IsClosedSubfunctor (Subfunctor.r
   let ψ : D ⟶ _root_.CommAlgCat.of k K :=
     _root_.CommAlgCat.ofHom (ConeAffineChart.specialize hj (liesOnCone_refl g) hj)
   have hψ : (projSpace.{u} k ι).map ψ pD = i.app _ η :=
-    (projSpace_map_specialize_mk (k := k) (C := _root_.CommAlgCat.of k K) (w := g) hj hg
+    (projSpace.map_specialize_mk (k := k) (C := _root_.CommAlgCat.of k K) (w := g) hj hg
       (liesOnCone_refl g) hj).trans hη.symm
   obtain ⟨I, hI⟩ := (isClosedSubfunctor_iff _).1 hcl D pD
   have hI0 : ∀ a ∈ I, a = 0 := fun a ha ↦ ConeAffineChart.specialize_self_injective hj
@@ -102,27 +103,32 @@ theorem exists_app_eq_mk_coneAffineChart (hcl : IsClosedSubfunctor (Subfunctor.r
   simpa using h
 
 /-- **Cone points lie on `X`.** Let `i : X ⟶ ℙ^ι` have closed image and let `η` be a point over a
-field with `i η = [g]`. A unimodular tuple `w` over a nontrivial `C` on the cone of `g` with a unit
-entry is `i x` for a point `x` of `X`. -/
+field with `i η = [g]`. A unimodular tuple `w` on the cone of `g` with a unit entry is `i x` for a
+point `x` of `X`. -/
 theorem exists_app_eq_mk_of_liesOnCone (hcl : IsClosedSubfunctor (Subfunctor.range i))
     {K : Type u} [Field K] [Algebra k K] {g : ι → K} {hg : Ideal.span (Set.range g) = ⊤}
     {η : X.obj (op (op (_root_.CommAlgCat.of k K)))}
     (hη : i.app _ η = projSpace.mk (A := _root_.CommAlgCat.of k K) g hg)
-    {C : _root_.CommAlgCat.{u} k} [Nontrivial C] {w : ι → C}
+    {C : _root_.CommAlgCat.{u} k} {w : ι → C}
     (hw : Ideal.span (Set.range w) = ⊤) (hcone : LiesOnCone k g w) {j : ι}
     (hwj : IsUnit (w j)) : ∃ x : X.obj (op (op C)), i.app _ x = projSpace.mk w hw := by
+  rcases subsingleton_or_nontrivial C with hC | hC
+  · -- Over the zero ring every point lies in the closed subfunctor `range i`.
+    obtain ⟨I, hI⟩ := (isClosedSubfunctor_iff _).1 hcl C (projSpace.mk w hw)
+    have h := (hI C (𝟙 C)).2 fun _ _ ↦ Subsingleton.elim _ _
+    simpa using h
   have hj : IsUnit (g j) := (hcone.ne_zero_of_isUnit hwj).isUnit
   obtain ⟨y, hy⟩ := exists_app_eq_mk_coneAffineChart hcl hη hj
   refine ⟨X.map (_root_.CommAlgCat.ofHom (ConeAffineChart.specialize hj hcone hwj)).op.op y, ?_⟩
   rw [NatTrans.naturality_apply, hy]
-  exact projSpace_map_specialize_mk hj hw hcone hwj
+  exact projSpace.map_specialize_mk hj hw hcone hwj
 
-/-- **Open subfunctors near a point on a cone.** Let `ι` be finite and let `i : X ⟶ ℙ^ι` be
-injective on points with closed image, and let `x ∈ V(K)` for an open subfunctor `V` of `X` and a
+/-- **Open subfunctors near a point on a cone.** Let `i : X ⟶ ℙ^ι` be injective on points with
+closed image, and let `x ∈ V(K)` for an open subfunctor `V` of `X` and a
 field `K`, with `i x = [g]`. Then there is a homogeneous polynomial `P` with `P(g) ≠ 0` such that
 every unimodular `w` on the cone of `g` at which `P` is a unit is `i z` for some point `z` of `V`.
 -/
-theorem exists_isHomogeneous_mem_of_isOpenSubfunctor [Finite ι]
+theorem exists_isHomogeneous_mem_of_isOpenSubfunctor
     (hi : ∀ A, Function.Injective (i.app A)) (hcl : IsClosedSubfunctor (Subfunctor.range i))
     {V : Subfunctor X} (hV : IsOpenSubfunctor V) {K : Type u} [Field K] [Algebra k K]
     {g : ι → K} (hg : Ideal.span (Set.range g) = ⊤)
@@ -134,8 +140,8 @@ theorem exists_isHomogeneous_mem_of_isOpenSubfunctor [Finite ι]
       ∀ (C : _root_.CommAlgCat.{u} k) (w : ι → C) (hw : Ideal.span (Set.range w) = ⊤),
         LiesOnCone k g w → IsUnit (MvPolynomial.aeval w P) →
           ∃ z ∈ V.obj (op (op C)), i.app _ z = projSpace.mk w hw := by
-  obtain ⟨j, hj⟩ := Module.isUnimodular_iff_exists_isUnit.mp
-    (Module.isUnimodular_pi_iff_span_range_eq_top.mpr hg)
+  obtain ⟨j, hj⟩ := Function.ne_iff.mp (ne_zero_of_span_range_eq_top hg)
+  replace hj : IsUnit (g j) := hj.isUnit
   obtain ⟨y, hy⟩ := exists_app_eq_mk_coneAffineChart hcl hx hj
   let D := _root_.CommAlgCat.of k (ConeAffineChart k g hj)
   let ψ : D ⟶ _root_.CommAlgCat.of k K :=
@@ -144,7 +150,7 @@ theorem exists_isHomogeneous_mem_of_isOpenSubfunctor [Finite ι]
   -- at `y` does not vanish at `g`.
   have hyx : X.map ψ.op.op y = x := hi _ <| by
     rw [NatTrans.naturality_apply, hy, hx]
-    exact projSpace_map_specialize_mk (k := k) (C := _root_.CommAlgCat.of k K) (w := g) hj hg
+    exact projSpace.map_specialize_mk (k := k) (C := _root_.CommAlgCat.of k K) (w := g) hj hg
       (liesOnCone_refl g) hj
   obtain ⟨J, hJ⟩ := (isOpenSubfunctor_iff _).1 hV D y
   obtain ⟨b, hbJ, hb⟩ := not_le_iff_exists_mem_notMem.1
@@ -158,7 +164,7 @@ theorem exists_isHomogeneous_mem_of_isOpenSubfunctor [Finite ι]
   refine ⟨X.map φ.op.op y, (hJ C φ).2 (Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ hbJ)
     hbw), ?_⟩
   rw [NatTrans.naturality_apply, hy]
-  exact projSpace_map_specialize_mk hj hw hcone hwj
+  exact projSpace.map_specialize_mk hj hw hcone hwj
 
 variable (i) in
 /-- The value of `f : X ⟶ 𝔸¹` at the point of `X` with coordinates `w`, if there is one, and `0`
@@ -193,8 +199,8 @@ variable {k : Type u} [Field k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ T
 variable [IsAlgClosed k] [Finite ι] in
 /-- **Maps to the affine line are constant on a cone.** Let `k` be algebraically closed, let `ι` be
 finite, let `i : X ⟶ ℙ^ι` be injective on points with closed image, and let `η` be a point over a
-field with `i η = [g]`. A map `f : X ⟶ 𝔸¹` takes one value `c ∈ k` at every point over a nontrivial
-`C` whose coordinates lie on the cone of `g` and have a unit entry. -/
+field with `i η = [g]`. A map `f : X ⟶ 𝔸¹` takes one value `c ∈ k` at every point whose
+coordinates lie on the cone of `g` and have a unit entry. -/
 theorem exists_app_eq_algebraMap_of_liesOnCone (hi : ∀ A, Function.Injective (i.app A))
     (hcl : IsClosedSubfunctor (Subfunctor.range i)) {K : Type u} [Field K] [Algebra k K]
     {g : ι → K} {hg : Ideal.span (Set.range g) = ⊤}
@@ -204,8 +210,8 @@ theorem exists_app_eq_algebraMap_of_liesOnCone (hi : ∀ A, Function.Injective (
     ∃ c : k, ∀ (C : _root_.CommAlgCat.{u} k) (x : X.obj (op (op C))) (w : ι → C)
       (hw : Ideal.span (Set.range w) = ⊤), i.app _ x = projSpace.mk w hw → LiesOnCone k g w →
       (∃ j, IsUnit (w j)) → f.app _ x = algebraMap k C c := by
-  -- On a nontrivial `C`, a tuple on the cone with a unit entry comes from a point of `X`.
-  have hex (C : _root_.CommAlgCat.{u} k) [Nontrivial C] (w : ι → C)
+  -- A tuple on the cone with a unit entry comes from a point of `X`.
+  have hex (C : _root_.CommAlgCat.{u} k) (w : ι → C)
       (hcone : LiesOnCone k g w) (hwu : ∃ j, IsUnit (w j)) :
       ∃ (hw : Ideal.span (Set.range w) = ⊤) (x : X.obj (op (op C))),
         i.app _ x = projSpace.mk w hw := by
@@ -217,9 +223,6 @@ theorem exists_app_eq_algebraMap_of_liesOnCone (hi : ∀ A, Function.Injective (
   obtain ⟨c, hc⟩ := exists_eq_algebraMap_of_liesOnCone (k := k) (g := g ∘ ULift.down.{u})
     (fun C _ _ w ↦ coneValue i f C (w ∘ ULift.up))
     (fun {C D} _ _ _ _ φ w hcone hwu ↦ by
-      rcases subsingleton_or_nontrivial D with hD | hD
-      · exact Subsingleton.elim _ _
-      have : Nontrivial C := φ.toRingHom.domain_nontrivial
       obtain ⟨j, hj⟩ := hwu
       obtain ⟨hw, x, hx⟩ := hex (.of k C) (w ∘ ULift.up) (hcone.comp ULift.up) ⟨j.down, hj⟩
       let φ' : _root_.CommAlgCat.of k C ⟶ _root_.CommAlgCat.of k D := _root_.CommAlgCat.ofHom φ
@@ -229,8 +232,6 @@ theorem exists_app_eq_algebraMap_of_liesOnCone (hi : ∀ A, Function.Injective (
         (projSpace.app_map_eq_mk i φ' hw hx (Ideal.span_range_comp_eq_top φ'.hom hw))]
       exact NatTrans.naturality_apply f φ'.op.op x)
     (fun {C} _ _ a w ha hcone hwu ↦ by
-      rcases subsingleton_or_nontrivial C with hC | hC
-      · exact Subsingleton.elim _ _
       obtain ⟨j, hj⟩ := hwu
       obtain ⟨hw, x, hx⟩ := hex (.of k C) (w ∘ ULift.up) (hcone.comp ULift.up) ⟨j.down, hj⟩
       have haw : Ideal.span (Set.range (a • (w ∘ ULift.up))) = ⊤ :=

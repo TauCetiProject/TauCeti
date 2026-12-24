@@ -216,10 +216,10 @@ theorem evalForms_apply (Λ : κ → ι → k) (v : ι → A) (j : κ) :
 
 /-- The forms are linear: rescaling the tuple rescales their values. -/
 @[simp]
-theorem evalForms_smul {S : Type*} [DistribSMul S A] [SMulCommClass k S A] (Λ : κ → ι → k) (u : S)
-    (v : ι → A) : evalForms Λ (u • v) = u • evalForms Λ v := by
+theorem evalForms_smul (Λ : κ → ι → k) (u : A) (v : ι → A) :
+    evalForms Λ (u • v) = u • evalForms Λ v := by
   ext j
-  simp only [evalForms_apply, Pi.smul_apply, Finset.smul_sum, smul_comm (Λ j _) u]
+  simp [evalForms_apply, Finset.mul_sum]
 
 /-- The values of the forms commute with maps of `k`-algebras. -/
 theorem evalForms_comp (Λ : κ → ι → k) (f : A →ₐ[k] B) (v : ι → A) :
