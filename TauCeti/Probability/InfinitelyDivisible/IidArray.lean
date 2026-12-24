@@ -9,10 +9,12 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.Probability.InfinitelyDivisible.Basic
 public import TauCeti.Probability.InfinitesimalArray
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Map
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ZeroFree
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Limits of sums of independent identically distributed rows
@@ -71,12 +73,10 @@ theorem Filter.Eventually.tendstoInDistribution_iid {ι E : Type*} {l : Filter �
     [MeasurableAdd₂ E] {ρ : ι → Measure E} [∀ i, IsProbabilityMeasure (ρ i)] {k : ι → ℕ}
     {ν : Measure E} [IsProbabilityMeasure ν] (h : ∀ᶠ i in l, iidSumLaw (ρ i) (k i) = ν) :
     TendstoInDistribution (fun i (x : Fin (k i) → E) ↦ ∑ j, x j) l id
-      (fun i ↦ Measure.pi fun _ ↦ ρ i) ν where
-  tendsto := by
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [h] with i hi
-    refine ProbabilityMeasure.toMeasure_injective ?_
-    simpa only [Measure.coe_toProbabilityMeasure, Measure.map_id, iidSumLaw_def] using hi.symm
+      (fun i ↦ Measure.pi fun _ ↦ ρ i) ν :=
+  (tendstoInDistribution_const (Z := id) (μ' := ν) aemeasurable_id).congr_map
+    (fun _ ↦ by fun_prop) aemeasurable_id
+    (h.mono fun i hi ↦ by simpa only [Measure.map_id, iidSumLaw_def] using hi.symm) rfl
 
 /-- If `k n → ∞` and the powers `charFun (ρ n) ^ k n` converge pointwise to the characteristic
 function of a measure `ν` on `ℝ`, then the latter has no zeros. -/
@@ -147,8 +147,7 @@ theorem MeasureTheory.TendstoInDistribution.charFun_ne_zero_of_iid [SecondCounta
     (ν := ν.map fun x ↦ inner ℝ x t) (fun s ↦ ?_) hk 1
   · simpa only [charFun_map_inner, one_smul] using h
   · simpa only [charFun_map_inner, Pi.pow_apply] using
-      (hρ.tendstoLocallyUniformly_charFun_pow_of_iid.tendstoLocallyUniformlyOn
-        (s := Set.univ)).tendsto_at (Set.mem_univ (s • t))
+      hρ.tendstoLocallyUniformly_charFun_pow_of_iid.tendsto_at (s • t)
 
 variable [FiniteDimensional ℝ E] {ρ : ℕ → Measure E} [∀ n, IsProbabilityMeasure (ρ n)]
   {k : ℕ → ℕ} {ν : Measure E} [IsProbabilityMeasure ν]

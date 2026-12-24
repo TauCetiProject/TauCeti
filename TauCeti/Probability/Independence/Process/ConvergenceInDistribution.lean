@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Independence.Process.HasIndepIncrements.Basic
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
+import TauCeti.Probability.Independence.Process.AppendIncrement
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Topology.Algebra.Group.Metrizable
 
@@ -56,36 +57,15 @@ private theorem tendstoInDistribution_finset_of_measurable {X : ∀ i, T → Ω 
       (fun _ ↦ ae_of_all _ fun _ ↦ Subsingleton.elim _ _)
       (ae_of_all _ fun _ ↦ Subsingleton.elim _ _)
   | insert a I haI ih =>
-    -- `u` is the last time before `a`, or `⊥` if there is none
-    let u := I.sup id
-    have hu (i) (hi : i ∈ I) : i ≤ u := le_sup (f := id) hi
-    have hua : u ≤ a := Finset.sup_le fun i hi ↦ (haI i hi).le
-    let f : (I → E) × E → ↥(insert a I) → E := fun z i ↦
-      if hi : i.val = a then (if hu : u ∈ I then z.1 ⟨u, hu⟩ else 0) + z.2 else
-        z.1 ⟨i.val, (mem_insert.mp i.property).resolve_left hi⟩
-    have hf : Continuous f := by
-      refine continuous_pi fun i ↦ ?_
-      dsimp only [f]
-      split_ifs <;> fun_prop
-    have hrec (z : T → E) (hz : z ⊥ = 0) :
-        f ((fun i : I ↦ z i), z a - z u) = fun i : ↥(insert a I) ↦ z i := by
-      have hzu : (if u ∈ I then z u else 0) = z u := by
-        split_ifs with huI
-        · rfl
-        · obtain rfl | hI := I.eq_empty_or_nonempty
-          · simp [u, hz]
-          · obtain ⟨i, hi, hui : u = i⟩ := I.exists_mem_eq_sup hI id
-            exact absurd (hui ▸ hi) huI
-      funext i
-      by_cases hi : i.val = a
-      · simp [f, hi, hzu]
-      · simp [f, hi]
-    have hpair := (ih.prodMk_of_indepFun (h u a hua)
+    -- append the increment from the last time before `a`, or from `⊥` if there is none
+    have hu (i) (hi : i ∈ I) : i ≤ I.sup id := le_sup (f := id) hi
+    have hua : I.sup id ≤ a := Finset.sup_le fun i hi ↦ (haI i hi).le
+    have hpair := (ih.prodMk_of_indepFun (h _ a hua)
       (fun i ↦ (hX i).indepFun_finset_sub (hmX i) (h0X i) I hu hua)
-      (hY.indepFun_finset_sub hmY h0Y I hu hua)).continuous_comp hf
+      (hY.indepFun_finset_sub hmY h0Y I hu hua)).continuous_comp (I.continuous_appendIncrement a)
     refine hpair.congr (fun i ↦ ?_) ?_
-    · filter_upwards [h0X i] with ω hω using hrec (X i · ω) hω
-    · filter_upwards [h0Y] with ω hω using hrec (Y · ω) hω
+    · filter_upwards [h0X i] with ω hω using I.appendIncrement_sub a (z := (X i · ω)) hω
+    · filter_upwards [h0Y] with ω hω using I.appendIncrement_sub a (z := (Y · ω)) hω
 
 /-- **Convergence of finite-dimensional laws from convergence of increments.** Let the processes
 `X i` and `Y` have independent increments and vanish almost surely at the least time `⊥`. If for all
