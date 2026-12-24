@@ -244,8 +244,8 @@ private theorem continuous_map_isometryEquiv (e : X ≃ᵢ Y) :
 
 private theorem continuous_boundaryMap_isometryEquiv (e : X ≃ᵢ Y) :
     Continuous (GromovBoundary.map e e.isometry) :=
-  GromovBoundary.isClosedEmbedding_ofBoundary.continuous_iff.2
-    ((continuous_map_isometryEquiv e).comp GromovBoundary.continuous_ofBoundary)
+  isClosedEmbedding_ofBoundary.continuous_iff.2
+    ((continuous_map_isometryEquiv e).comp continuous_ofBoundary)
 
 end Metric
 

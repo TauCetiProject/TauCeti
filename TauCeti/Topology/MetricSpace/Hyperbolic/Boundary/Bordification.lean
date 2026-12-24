@@ -70,6 +70,7 @@ theorem ofBoundary_injective : Function.Injective (ofBoundary (X := X)) :=
   fun _ _ ↦ ofBoundary.inj
 
 /-- The points of the bordification that are not in the space are the boundary points. -/
+@[simp]
 theorem compl_range_ofSpace :
     (Set.range (ofSpace : X → GromovBordification X))ᶜ = Set.range ofBoundary := by
   ext a
@@ -184,6 +185,18 @@ theorem extGromovProduct_ofSpace_le_edist (p : X) (a : GromovBordification X) (y
   refine liminf_le_of_frequently_le' (.of_forall fun n ↦ ?_)
   rw [edist_dist]
   exact ENNReal.ofReal_le_ofReal (gromovProduct_le_dist_right p (x n) y)
+
+/-- The extended Gromov product with the base point vanishes. -/
+@[simp]
+theorem extGromovProduct_self_right (p : X) (a : GromovBordification X) :
+    extGromovProduct p a (ofSpace p) = 0 := by
+  simpa using extGromovProduct_ofSpace_le_edist p a p
+
+/-- The extended Gromov product of the base point with any point vanishes. -/
+@[simp]
+theorem extGromovProduct_self_left (p : X) (a : GromovBordification X) :
+    extGromovProduct p (ofSpace p) a = 0 := by
+  rw [extGromovProduct_comm, extGromovProduct_self_right]
 
 /-- The extended Gromov product with a point of the space is finite. -/
 @[simp]
@@ -332,6 +345,6 @@ theorem extGromovProduct_eq_iInf_liminf_prod (p : X) (a b : GromovBordification 
       (hy.comp_tendsto (tendsto_snd.comp hφ))).trans
         (liminf_le_of_frequently_le' (.of_forall fun k ↦ (hφs k).le))
   · refine (iInf₂_le x hx).trans ((iInf₂_le y hy).trans ?_)
-    exact (liminf_le_liminf_of_le tendsto_atTop_diagonal).trans_eq (liminf_comp _ _ _).symm
+    exact tendsto_atTop_diagonal.liminf_le_liminf_comp
 
 end Metric
