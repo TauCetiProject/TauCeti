@@ -36,10 +36,10 @@ and the coordinate bounds.
 * `MeasureTheory.Measure.eq_integral_of_bounded_differences_of_sum_sq_eq_zero` handles zero
   total oscillation, even without independence;
 * `TauCeti.Probability.measureReal_integral_add_sqrt_lt_le_of_bounded_differences` and
-  `MeasureTheory.Measure.measureReal_integral_add_mul_sqrt_lt_le_of_bounded_differences` give the
+  `TauCeti.Probability.measureReal_integral_add_mul_sqrt_lt_le_of_bounded_differences` give the
   upper tail at confidence level `δ`: the function exceeds its mean by more than
-  `√((∑ i, (c i)²) log (1 / δ) / 2)` with probability at most `δ`, which for an i.i.d. sample of
-  size `n` and oscillations `d / n` is `d √(log (1 / δ) / (2 n))`;
+  `√((∑ i, (c i)²) log (1 / δ) / 2)` with probability at most `δ`, which for `n` coordinates
+  with oscillations `d / n` is `d √(log (1 / δ) / (2 n))`;
 * `TauCeti.Probability.neg_sq_div_two_mul_variance_proxy` computes the exponent of the resulting
   two-sided tail bound for bounded differences `q / n`.
 
@@ -446,29 +446,30 @@ theorem measureReal_integral_add_sqrt_lt_le_of_bounded_differences
   simp only [Set.mem_ofPred_eq, NNReal.coe_zero, zero_mul, add_zero] at hx ⊢
   linarith
 
-/-- **McDiarmid's inequality at confidence level `δ` for an i.i.d. sample.** For a measurable
-function of a sample of size `n` from a probability measure `P` whose coordinate oscillations are
-at most `d / n`, the probability that it exceeds its mean by more than
-`d √(log (1 / δ) / (2 n))` is at most `δ`. -/
-theorem _root_.MeasureTheory.Measure.measureReal_integral_add_mul_sqrt_lt_le_of_bounded_differences
-    {n : ℕ} {β : Type*} [MeasurableSpace β] (P : Measure β) [IsProbabilityMeasure P]
-    {f : (Fin n → β) → ℝ} (hf : Measurable f) {d : ℝ}
-    (hbd : ∀ (i : Fin n) (x x' : Fin n → β),
+/-- **McDiarmid's inequality at confidence level `δ` with uniform oscillations.** For a measurable
+function on a finite product of `n` probability spaces whose coordinate oscillations are at most
+`d / n`, the probability that it exceeds its mean by more than `d √(log (1 / δ) / (2 n))` is at
+most `δ`. For an i.i.d. sample from `P`, take `ν := fun _ ↦ P`. -/
+theorem measureReal_integral_add_mul_sqrt_lt_le_of_bounded_differences
+    {n : ℕ} {β : Fin n → Type*} [∀ i, MeasurableSpace (β i)]
+    (ν : ∀ i, Measure (β i)) [∀ i, IsProbabilityMeasure (ν i)]
+    {f : (∀ i, β i) → ℝ} (hf : Measurable f) {d : ℝ}
+    (hbd : ∀ (i : Fin n) (x x' : ∀ i, β i),
       (∀ l, l ≠ i → x l = x' l) → |f x - f x'| ≤ d / n)
     {δ : ℝ} (hδ : 0 < δ) :
-    (Measure.pi fun _ : Fin n ↦ P).real {x | ∫ y, f y ∂(Measure.pi fun _ : Fin n ↦ P) +
+    (Measure.pi ν).real {x | ∫ y, f y ∂Measure.pi ν +
       d * √(Real.log (1 / δ) / (2 * n)) < f x} ≤ δ := by
   refine (measureReal_mono fun x hx ↦ ?_).trans
-    (measureReal_integral_add_sqrt_lt_le_of_bounded_differences (fun _ ↦ P) hf hbd hδ)
+    (measureReal_integral_add_sqrt_lt_le_of_bounded_differences ν hf hbd hδ)
   -- the two deviation thresholds agree
   have hthr : √((∑ _ : Fin n, (d / n) ^ 2) * Real.log (1 / δ) / 2) =
       d * √(Real.log (1 / δ) / (2 * n)) := by
     rcases Nat.eq_zero_or_pos n with rfl | hn
     · simp
-    have : Nonempty β := nonempty_of_isProbabilityMeasure P
+    have (i : Fin n) : Nonempty (β i) := nonempty_of_isProbabilityMeasure (ν i)
     have hd : 0 ≤ d := by
-      have h := hbd ⟨0, hn⟩ (fun _ ↦ Classical.arbitrary β) (fun _ ↦ Classical.arbitrary β)
-        fun _ _ ↦ rfl
+      have h := hbd ⟨0, hn⟩ (fun j ↦ Classical.arbitrary (β j))
+        (fun j ↦ Classical.arbitrary (β j)) fun _ _ ↦ rfl
       rwa [sub_self, abs_zero, le_div_iff₀ (by positivity), zero_mul] at h
     have hsum : (∑ _ : Fin n, (d / n) ^ 2) * Real.log (1 / δ) / 2 =
         d ^ 2 * (Real.log (1 / δ) / (2 * n)) := by

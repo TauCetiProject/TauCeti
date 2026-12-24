@@ -61,14 +61,14 @@ theorem abs_sSup_image_sub_sSup_image_le_of_abs_le {W : Type*} {U : Set W} {F G 
 
 /-- If `0 ≤ c` and `|u i - v i| ≤ c` for every `i`, the suprema of `u` and `v` differ by at most
 `c`, even when the index type is empty or the families are unbounded above. -/
-theorem abs_iSup_sub_iSup_le_of_abs_le {ι : Type*} {u v : ι → ℝ} {c : ℝ} (hc : 0 ≤ c)
+theorem abs_iSup_sub_iSup_le_of_abs_le {ι : Sort*} {u v : ι → ℝ} {c : ℝ} (hc : 0 ≤ c)
     (h : ∀ i, |u i - v i| ≤ c) : |(⨆ i, u i) - ⨆ i, v i| ≤ c := by
-  have h' := abs_sSup_image_sub_sSup_image_le_of_abs_le (U := univ) (F := u) (G := v) hc
-    fun i _ ↦ h i
-  rwa [image_univ, image_univ] at h'
+  have h' := abs_sSup_image_sub_sSup_image_le_of_abs_le (U := univ)
+    (F := fun i : PLift ι ↦ u i.down) (G := fun i ↦ v i.down) hc fun i _ ↦ h i.down
+  simpa only [image_univ, sSup_range, iSup_plift_down] using h'
 
 /-- If `0 ≤ c` and `|u i| ≤ c` for every `i`, then `|⨆ i, u i| ≤ c`. -/
-theorem abs_iSup_le_of_abs_le {ι : Type*} {u : ι → ℝ} {c : ℝ} (hc : 0 ≤ c)
+theorem abs_iSup_le_of_abs_le {ι : Sort*} {u : ι → ℝ} {c : ℝ} (hc : 0 ≤ c)
     (h : ∀ i, |u i| ≤ c) : |⨆ i, u i| ≤ c := by
   simpa using abs_iSup_sub_iSup_le_of_abs_le (v := fun _ ↦ (0 : ℝ)) hc (by simpa using h)
 

@@ -35,7 +35,7 @@ preserves the law of the pair (`TauCeti.measurePreserving_swapCoordsEquiv`) and 
 `i`-th summand by `-1`, so the supremum may be averaged over all sign vectors; splitting the
 supremum of the sum gives twice the expected complexity. The high-probability bounds follow from
 McDiarmid's inequality
-(`MeasureTheory.Measure.measureReal_integral_add_mul_sqrt_lt_le_of_bounded_differences`), since
+(`TauCeti.Probability.measureReal_integral_add_mul_sqrt_lt_le_of_bounded_differences`), since
 changing one sample point moves each of the suprema, and the empirical complexity itself
 (`TauCeti.abs_toReal_empiricalRademacherComplexity_sub_le`), by at most `(b - a) / n`.
 
@@ -256,7 +256,7 @@ theorem _root_.MeasureTheory.Measure.measureReal_integral_add_lt_iSup_empiricalM
       ∫ y, ⨆ t, (empiricalMean (f t) y - ∫ w, f t w ∂P) ∂(Measure.pi fun _ : Fin n ↦ P) +
         (b - a) * √(Real.log (1 / δ) / (2 * n)) <
       ⨆ t, (empiricalMean (f t) z - ∫ w, f t w ∂P)} ≤ δ :=
-  P.measureReal_integral_add_mul_sqrt_lt_le_of_bounded_differences
+  Probability.measureReal_integral_add_mul_sqrt_lt_le_of_bounded_differences (fun _ ↦ P)
     (Measurable.iSup fun t ↦ (measurable_empiricalMean (hf t)).sub_const _)
     (fun _ _ _ hx ↦ Real.abs_iSup_sub_iSup_le_of_abs_le
       (div_nonneg (sub_nonneg.2 hab') n.cast_nonneg) fun t ↦ by
@@ -277,7 +277,7 @@ theorem _root_.MeasureTheory.Measure.measureReal_integral_add_lt_iSup_integral_s
       ∫ y, ⨆ t, (∫ w, f t w ∂P - empiricalMean (f t) y) ∂(Measure.pi fun _ : Fin n ↦ P) +
         (b - a) * √(Real.log (1 / δ) / (2 * n)) <
       ⨆ t, (∫ w, f t w ∂P - empiricalMean (f t) z)} ≤ δ :=
-  P.measureReal_integral_add_mul_sqrt_lt_le_of_bounded_differences
+  Probability.measureReal_integral_add_mul_sqrt_lt_le_of_bounded_differences (fun _ ↦ P)
     (Measurable.iSup fun t ↦ (measurable_empiricalMean (hf t)).const_sub _)
     (fun _ _ _ hx ↦ Real.abs_iSup_sub_iSup_le_of_abs_le
       (div_nonneg (sub_nonneg.2 hab') n.cast_nonneg) fun t ↦ by
@@ -350,7 +350,8 @@ theorem _root_.MeasureTheory.Measure.measureReal_lt_iSup_integral_sub_empiricalM
   have hm := P.measureReal_integral_add_lt_iSup_integral_sub_empiricalMean_le (n := n) hf hab hab'
     (half_pos hδ)
   -- the lower deviation of the empirical complexity, by McDiarmid's inequality
-  have hr := P.measureReal_integral_add_mul_sqrt_lt_le_of_bounded_differences
+  have hr := Probability.measureReal_integral_add_mul_sqrt_lt_le_of_bounded_differences
+    (fun _ : Fin n ↦ P)
     (f := fun z : Fin n → Z ↦ -(empiricalRademacherComplexity f z).toReal)
     (measurable_toReal_empiricalRademacherComplexity hf).neg
     (fun i _ _ hx ↦ by
