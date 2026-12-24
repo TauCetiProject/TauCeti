@@ -6,10 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
-public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.GenusZero.Basic
-public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
-import TauCeti.AlgebraicGeometry.Curves.Degree.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.SectionDegree
 import TauCeti.AlgebraicGeometry.Curves.Differentials
