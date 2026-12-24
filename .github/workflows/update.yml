@@ -1,7 +1,8 @@
 name: Update Dependencies
 
 # Pick a recent fully cached master commit, then keep it fixed while workers repair
-# TauCeti. Once that target is two days old, retarget the bump from its repaired head.
+# TauCeti. Once the bump is green and its target is two days old, move the same PR to a newer
+# target after merging main; a red bump is never retargeted.
 # downstream-reports remains external reporting, never a target selector.
 on:
   schedule:
@@ -98,6 +99,8 @@ jobs:
           repositories: TauCeti
           permission-contents: write
           permission-pull-requests: write
+          # Merging main into the bump pushes main's workflow changes too.
+          permission-workflows: write
       - uses: actions/checkout@v4
         with:
           token: ${{ steps.app-token.outputs.token }}

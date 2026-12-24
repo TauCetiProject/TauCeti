@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Linear.LinearFunctor
-public import Mathlib.CategoryTheory.Preadditive.Mat
 public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.CategoryTheory.Linear.Biproduct
 public import TauCeti.CategoryTheory.Preadditive.Mat
+public import TauCeti.CategoryTheory.Preadditive.SingleObj
 
 /-!
 # Linear structure on the matrix category
@@ -20,12 +19,17 @@ preadditive structure only. This file shows that an `R`-linear structure on `C` 
 `Mat_ C`, with scalars acting entrywise on matrices.
 
 The embedding `Mat_.embedding C` is then `R`-linear, and so are the functor
-`F.mapMat_ : Mat_ C ⥤ Mat_ D` and, when `D` has finite biproducts, the extension
-`Mat_.lift F : Mat_ C ⥤ D` of an `R`-linear functor `F : C ⥤ D`.
+`F.mapMat_ : Mat_ C ⥤ Mat_ D` and, when `D` has finite biproducts, the extensions
+`Mat_.lift F : Mat_ C ⥤ D` and `F.liftToBiproducts : Mat_ C ⥤ D` of an `R`-linear functor
+`F : C ⥤ D`.
 
 Together with the linear structure on `Karoubi C` (`TauCeti/CategoryTheory/Linear/Karoubi.lean`),
 this makes the additive and idempotent envelope `Karoubi (Mat_ C)` of an `R`-linear category
 `R`-linear.
+
+For an algebra `A` over a commutative semiring `S`, the endomorphism algebra of an object `X` of
+`Mat_ (SingleObj A)` is the matrix algebra `Matrix X.ι X.ι A`
+(`CategoryTheory.Mat_.singleObjEndAlgEquiv`).
 
 ## Main results
 
@@ -33,8 +37,10 @@ this makes the additive and idempotent envelope `Karoubi (Mat_ C)` of an `R`-lin
   linear in their entry (`CategoryTheory.Mat_.single_smul`).
 * The instance `CategoryTheory.Linear R (Mat_ C)`.
 * The instance `Module.Finite R (M ⟶ N)` in `Mat_ C` when the Hom modules of `C` are finite.
-* The instances `(Mat_.embedding C).Linear R`, `F.mapMat_.Linear R` and
-  `(Mat_.lift F).Linear R` for an `R`-linear functor `F`.
+* The instances `(Mat_.embedding C).Linear R`, `F.mapMat_.Linear R`, `(Mat_.lift F).Linear R`
+  and `F.liftToBiproducts.Linear R` for an `R`-linear functor `F`.
+* `CategoryTheory.Mat_.singleObjEndAlgEquiv : End X ≃ₐ[S] Matrix X.ι X.ι A` for an object `X` of
+  `Mat_ (SingleObj A)`.
 -/
 
 public section
@@ -109,3 +115,51 @@ instance lift_linear [HasFiniteBiproducts E] (F : C ⥤ E) [F.Additive] [F.Linea
 end Mat_
 
 end CategoryTheory
+
+namespace CategoryTheory.Functor
+
+open Limits
+
+variable {C : Type*} [Category* C] [Preadditive C] {E : Type*} [Category* E] [Preadditive E]
+  [HasFiniteBiproducts E] {R : Type*} [Semiring R] [CategoryTheory.Linear R C]
+  [CategoryTheory.Linear R E]
+
+/-- The extension `F.liftToBiproducts : Mat_ C ⥤ E` of an `R`-linear functor `F : C ⥤ E`, which
+allows independent universes for `C` and `E`, is `R`-linear. -/
+instance liftToBiproducts_linear (F : C ⥤ E) [F.Additive] [F.Linear R] :
+    F.liftToBiproducts.Linear R where
+  map_smul {X Y} f r := by
+    apply (cancel_epi (F.liftToBiproductsObjIso X).inv).1
+    apply (cancel_mono (F.liftToBiproductsObjIso Y).hom).1
+    simp only [Category.assoc, Linear.comp_smul, Linear.smul_comp, liftToBiproducts_map,
+      Mat_.smul_apply, F.map_smul]
+    exact biproduct.matrix_smul r _
+
+end CategoryTheory.Functor
+
+namespace CategoryTheory.Mat_
+
+variable {A : Type*} [Ring A] (S : Type*) [CommSemiring S] [Algebra S A]
+
+/-- **The endomorphism algebra of an object `X` of `Mat_ (SingleObj A)` is the matrix algebra
+`Matrix X.ι X.ι A`**, through `Mat_.singleObjHomEquiv`. -/
+noncomputable def singleObjEndAlgEquiv (X : Mat_ (SingleObj A)) : End X ≃ₐ[S] Matrix X.ι X.ι A where
+  __ := End.addEquiv.trans singleObjHomEquiv
+  map_mul' _ _ := by simp
+  -- Scalars act entrywise on `Mat_ (SingleObj A)`, and on its entries as on `A`.
+  map_smul' _ _ := by ext; simp
+
+/-- `Mat_.singleObjEndAlgEquiv` sends an endomorphism to the matrix of its underlying morphism. -/
+@[simp]
+theorem singleObjEndAlgEquiv_apply (X : Mat_ (SingleObj A)) (f : End X) :
+    singleObjEndAlgEquiv S X f = singleObjHomEquiv f.asHom :=
+  (rfl)
+
+/-- The inverse of `Mat_.singleObjEndAlgEquiv` sends a matrix to the endomorphism with that
+matrix. -/
+@[simp]
+theorem singleObjEndAlgEquiv_symm_apply (X : Mat_ (SingleObj A)) (x : Matrix X.ι X.ι A) :
+    (singleObjEndAlgEquiv S X).symm x = End.of (singleObjHomEquiv.symm x) :=
+  (rfl)
+
+end CategoryTheory.Mat_

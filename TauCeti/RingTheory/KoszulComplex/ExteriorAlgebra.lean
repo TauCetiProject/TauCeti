@@ -55,15 +55,9 @@ variable {A N ι : Type*} [CommRing A] [AddCommGroup N] [Module A N] [Fintype ι
 algebra lies in `⋀^q N` exactly when `ω` is supported on the index sets of cardinality `q`. -/
 theorem sum_smul_exteriorAlgebra_mem_exteriorPower_iff {q : ℕ} {ω : Finset ι → A} :
     ∑ J, ω J • b.ExteriorAlgebra J ∈ ⋀[A]^q N ↔ ω ∈ TauCeti.koszulCochains A ι A q := by
-  constructor
-  · refine fun h ↦ TauCeti.mem_koszulCochains.mpr fun J hJ ↦ ?_
-    have := b.exteriorAlgebra_repr_coe_of_card_ne ⟨_, h⟩ hJ
-    simpa only [Module.Basis.repr_sum_self] using this
-  · intro h
-    refine Submodule.sum_mem _ fun J _ ↦ ?_
-    by_cases hJ : #J = q
-    · exact Submodule.smul_mem _ _ (hJ ▸ ExteriorAlgebra.basis_mem_exteriorPower b J)
-    · simp [TauCeti.mem_koszulCochains.mp h J hJ]
+  rw [b.mem_exteriorPower_iff_exteriorAlgebra_repr, TauCeti.mem_koszulCochains]
+  simp only [Module.Basis.repr_sum_self]
+  exact forall_congr' fun J ↦ not_imp_comm
 
 /-- **The Koszul differential is left exterior multiplication by a one-form.** In the basis `b_J`
 of the exterior algebra, the Koszul differential of a family `D` of operators on `A` sends

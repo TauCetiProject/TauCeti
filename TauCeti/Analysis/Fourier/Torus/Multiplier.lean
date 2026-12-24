@@ -43,7 +43,9 @@ are shown to converge.
 * `TauCeti.UnitAddTorus.isSelfAdjoint_fourierMultiplier`: a multiplier with a real symbol is
   self-adjoint.
 * `TauCeti.UnitAddTorus.hasSum_norm_sq_mFourierCoeff`: Parseval's identity
-  `‖f‖² = ∑ₙ ‖f̂(n)‖²` in `L²(𝕋ᵈ)`.
+  `‖f‖² = ∑ₙ ‖f̂(n)‖²` in `L²(𝕋ᵈ)`, and
+  `TauCeti.UnitAddTorus.exists_mFourierCoeff_eq_iff_summable_norm_sq`: the Riesz–Fischer theorem,
+  every square-summable sequence is the coefficient sequence of an `L²(𝕋ᵈ)` function.
 * `TauCeti.UnitAddTorus.tendsto_fourierMultiplier_apply`: strong continuity in the symbol.
 * `TauCeti.UnitAddTorus.boundedSymbol`: a real symbol bounded by `1`, as an element of `ℓ^∞`.
 
@@ -81,6 +83,16 @@ theorem hasSum_norm_sq_mFourierCoeff (f : L²(UnitAddTorus d)) :
   simp only [ENNReal.toReal_ofNat, Real.rpow_two, LinearIsometryEquiv.norm_map,
     mFourierBasis_repr] at h
   exact h
+
+/-- **The Riesz–Fischer theorem** on `𝕋ᵈ`: a sequence `a : ℤᵈ → ℂ` is the sequence of Fourier
+coefficients of some `f ∈ L²(𝕋ᵈ)` exactly when it is square-summable. -/
+theorem exists_mFourierCoeff_eq_iff_summable_norm_sq {a : (d → ℤ) → ℂ} :
+    (∃ f : L²(UnitAddTorus d), mFourierCoeff f = a) ↔ Summable fun n ↦ ‖a n‖ ^ 2 := by
+  refine ⟨fun ⟨f, hf⟩ ↦ hf ▸ (hasSum_norm_sq_mFourierCoeff f).summable, fun ha ↦ ?_⟩
+  have hmem : Memℓp a 2 := (memℓp_gen_iff (by simp)).2 (by simpa using ha)
+  refine ⟨mFourierBasis.repr.symm ⟨a, hmem⟩, funext fun n ↦ ?_⟩
+  rw [← mFourierBasis_repr, LinearIsometryEquiv.apply_symm_apply]
+  rfl
 
 /-- The **Fourier multiplier** on `L²(𝕋ᵈ)` with bounded symbol `m : ℤᵈ → ℂ`: the operator
 multiplying the `n`-th Fourier coefficient by `m n`. It is the diagonal operator with entries `m` in

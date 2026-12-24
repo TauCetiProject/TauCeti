@@ -7,8 +7,11 @@ module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+public import Mathlib.AlgebraicGeometry.Morphisms.SurjectiveOnStalks
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
 # Scheme-theoretic images
@@ -28,6 +31,11 @@ factorization is surjective on points.
   kernel of the corresponding ring homomorphism.
 * `AlgebraicGeometry.Scheme.Hom.ker_imageι_comp`: following the inclusion of the scheme-theoretic
   image of `f` by `g` has the same kernel as `f ≫ g`.
+* `AlgebraicGeometry.Scheme.Hom.isIntegral_of_isSchemeTheoreticallyDominant`: the target of a
+  scheme-theoretically dominant morphism from an integral scheme is integral.
+* `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_toImage`: a morphism surjective on stalks, for
+  instance a preimmersion, from an integral scheme induces isomorphisms of local rings onto its
+  scheme-theoretic image.
 
 ## References
 
@@ -40,7 +48,7 @@ open CategoryTheory Opposite
 
 namespace TauCeti
 
-open AlgebraicGeometry
+open _root_.AlgebraicGeometry
 
 universe u
 
@@ -109,6 +117,11 @@ instance isIntegral_image [IsIntegral X] : IsIntegral f.image := by
   rw [TopologicalSpace.Closeds.coe_closure, ← Set.image_univ]
   exact ((IrreducibleSpace.isIrreducible_univ X).image f f.continuous.continuousOn).closure
 
+/-- The target of a scheme-theoretically dominant morphism from an integral scheme is integral. -/
+theorem isIntegral_of_isSchemeTheoreticallyDominant [IsIntegral X]
+    [IsSchemeTheoreticallyDominant f] : IsIntegral Y :=
+  .of_isIso f.imageι
+
 /-- The scheme-theoretic image of a morphism from a reduced scheme is supported on the closure of
 the topological image. -/
 theorem range_imageι_of_isReduced [IsReduced X] : Set.range f.imageι = closure (Set.range f) := by
@@ -128,6 +141,16 @@ instance isDominant_toImage_of_isReduced [IsReduced X] : IsDominant f.toImage wh
       ← Set.univ_subset_iff, ← Set.image_subset_iff, Set.image_univ,
       f.range_imageι_of_isReduced, ← Set.range_comp, ← TopCat.coe_comp, ← Scheme.Hom.comp_base,
       f.toImage_imageι]
+
+/-- A morphism surjective on stalks (for instance a preimmersion) from an integral scheme induces
+isomorphisms of local rings onto its scheme-theoretic image. -/
+instance isIso_stalkMap_toImage [SurjectiveOnStalks f] [IsIntegral X] (x : X) :
+    IsIso (f.toImage.stalkMap x) := by
+  have : SurjectiveOnStalks (f.toImage ≫ f.imageι) := by
+    rw [toImage_imageι]
+    infer_instance
+  have : SurjectiveOnStalks f.toImage := .of_comp _ f.imageι
+  exact f.toImage.isIso_stalkMap_of_isDominant x
 
 variable [QuasiCompact f]
 

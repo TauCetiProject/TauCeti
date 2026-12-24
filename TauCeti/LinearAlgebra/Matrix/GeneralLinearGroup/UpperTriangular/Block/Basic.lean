@@ -47,7 +47,7 @@ When a group `G` acts on `R` by ring automorphisms, `TauCeti.glMapMulAut` preser
   linear groups of the diagonal blocks, with `TauCeti.BlockTriangularGroup.diagBlocks_surjective`
   and `TauCeti.BlockTriangularGroup.mem_ker_diagBlocks_iff`.
 * `TauCeti.BlockTriangularGroup.reindexDiagBlock`: the diagonal block `a`, numbered by an
-  embedding `e` onto `{i | b i = a}`.
+  embedding `e` onto `{i | b i = a}`, with `TauCeti.BlockTriangularGroup.reindexDiagBlock_apply`.
 * `TauCeti.BlockTriangularGroup.kerDiagBlocksEquiv`: its kernel is in bijection with the families
   of entries `(i, j)` with `b i < b j`, through the unit diagonal matrices
   `TauCeti.BlockTriangularGroup.blockUnipotentGL`.
@@ -113,6 +113,22 @@ theorem coe_diagBlock (a : α) (g : blockTriangularGroup R b) :
       ((g : GL m R) : Matrix m m R).toSquareBlock b a := by
   simp [diagBlock]
 
+/-- The invertible diagonal block of a Levi matrix at the label `a`. -/
+def leviDiagBlock {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α) : GL {i // b i = a} R :=
+  diagBlock b a ⟨C, leviSubgroup_le_blockTriangularGroup hC⟩
+
+/-- The matrix of a Levi diagonal block is the corresponding square submatrix. -/
+@[simp]
+theorem coe_leviDiagBlock {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α) :
+    (leviDiagBlock hC a).val = C.val.toSquareBlock b a := by
+  rw [leviDiagBlock, coe_diagBlock]
+
+/-- Entries of a Levi diagonal block are the corresponding entries of the original matrix. -/
+@[simp↓]
+theorem leviDiagBlock_val_apply {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α)
+    (i j : {i // b i = a}) : (leviDiagBlock hC a).val i j = C.val i.val j.val := by
+  rw [coe_leviDiagBlock, Matrix.toSquareBlock_def, Matrix.toBlock_apply]
+
 /-- The diagonal block `a` of an invertible block triangular matrix, with its indices numbered
 by `e`. -/
 def reindexDiagBlock {r : Type*} [Fintype r] [DecidableEq r] {e : r ↪ m} {a : α}
@@ -127,6 +143,14 @@ theorem coe_reindexDiagBlock {r : Type*} [Fintype r] [DecidableEq r] {e : r ↪ 
     (reindexDiagBlock he g : Matrix r r R) = ((g : GL m R) : Matrix m m R).submatrix e e := by
   ext i j
   simp [reindexDiagBlock, toSquareBlock_def]
+
+/-- The diagonal block `a`, numbered by `e`, is the diagonal block `a` reindexed along `e`. -/
+theorem reindexDiagBlock_apply {r : Type*} [Fintype r] [DecidableEq r] {e : r ↪ m} {a : α}
+    (he : ∀ i, b i = a ↔ i ∈ Set.range e) (g : blockTriangularGroup R b) :
+    reindexDiagBlock he g =
+      ((Equiv.subtypeEquivRight he).trans e.toEquivRange.symm).reindexGL R (diagBlock b a g) := by
+  ext i j
+  simp [Equiv.coe_reindexGL, toSquareBlock_def]
 
 /-- For the two blocks of `ι ⊕ κ` ranked by `Sum.isLeft`, the diagonal block at `true` has the
 determinant of the upper-left block. -/

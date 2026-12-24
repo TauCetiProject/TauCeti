@@ -5,8 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Dynamics.FixedPoints.Basic
+public import Mathlib.Dynamics.PeriodicPts.Defs
+public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.Quotient.Basic
+import Mathlib.LinearAlgebra.Vandermonde
+import TauCeti.Algebra.BigOperators.Finset.Periodic
+import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.Basis.SpanExtend
 
 /-!
 # The span of the fixed vectors of a semilinear map
@@ -18,6 +23,12 @@ and `σ` is surjective, `F` maps the span onto itself, and the induced map on th
 injective. This is how fixed vectors of Frobenius-semilinear maps are shown to span: a fixed vector
 of the quotient lifts to an almost fixed vector.
 
+Over a field, periodic vectors are spanned by fixed vectors as soon as `σ` has an orbit of the same
+length. If `c` has minimal period `n` under `σ` and `F ^ n x = x`, then the orbit sums
+`∑ i < n, F ^ i (c ^ j • x) = ∑ i < n, σ ^ i (c) ^ j • F ^ i x` are fixed, and since the `σ ^ i (c)`
+are distinct, inverting a Vandermonde matrix expresses `x` through them. This is Galois descent for
+the cyclic group of order `n`, in a form that does not mention the fixed field of `σ ^ n`.
+
 A linear map `f` intertwining two linear endomorphisms, `f ∘ₗ T = T' ∘ₗ f`, intertwines `T - 1`
 and `T' - 1`, so it maps the fixed vectors `ker (T - 1)` of `T` and the range of `T - 1` into
 those of `T'`.
@@ -27,6 +38,10 @@ those of `T'`.
 * `LinearMap.span_fixedPoints_le_comap`: the span of the fixed vectors is `F`-stable.
 * `LinearMap.injective_mapQ_span_fixedPoints`: for `F` injective and `σ` surjective, the map
   induced on the quotient by that span is injective.
+* `LinearMap.mem_span_fixedPoints_of_isPeriodicPt`: a vector of period `n > 0` under `F` lies in
+  the span of the fixed vectors if some scalar has minimal period `n` under `σ`.
+* `LinearMap.exists_basis_isFixedPt_of_iterate_apply_eq`: if `F ^ n` fixes a basis, for such an
+  `n`, then there is a basis of vectors fixed by `F`.
 * `Module.End.ker_sub_one_le_comap_of_comp_eq_comp` and
   `Module.End.range_sub_one_le_comap_of_comp_eq_comp`: a linear map intertwining `T` and `T'`
   maps the kernel and the range of `T - 1` into those of `T' - 1`.
@@ -71,6 +86,50 @@ theorem injective_mapQ_span_fixedPoints (hσ : Surjective σ) {F : M →ₛₗ[�
   exact hu'
 
 end Ring
+
+section Field
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {σ : K →+* K} {F : V →ₛₗ[σ] V}
+  {c : K}
+
+/-- **Cyclic descent.** Let `F` be a `σ`-semilinear endomorphism of a vector space, and let `c` be
+a scalar of minimal period `n > 0` under `σ`. Then every vector `x` with `F ^ n x = x` lies in the
+span of the fixed vectors of `F`. -/
+theorem mem_span_fixedPoints_of_isPeriodicPt (hc : c ∈ periodicPts σ) {x : V}
+    (hx : IsPeriodicPt F (minimalPeriod σ c) x) : x ∈ span K (fixedPoints F) := by
+  set n := minimalPeriod σ c
+  by_contra h
+  -- a functional `φ` that vanishes on the fixed vectors but not at `x`
+  obtain ⟨φ, hφx, hφ⟩ := exists_le_ker_of_notMem h
+  -- it vanishes on the orbit sums of the vectors `c ^ j • x`
+  have hsum (j : ℕ) : ∑ i : Fin n, φ (F^[i] x) * (σ^[i] c) ^ j = 0 := by
+    have hper : IsPeriodicPt F.toAddMonoidHom n (c ^ j • x) := by
+      have hcj : σ^[n] (c ^ j) = c ^ j := by
+        rw [iterate_map_pow, (isPeriodicPt_minimalPeriod σ c).eq]
+      simpa [IsPeriodicPt, IsFixedPt, TauCeti.iterate_map_smulₛₗ, hcj] using
+        congrArg (c ^ j • ·) hx.eq
+    have hfix : IsFixedPt F (∑ i ∈ Finset.range n, F^[i] (c ^ j • x)) := by
+      simpa only [LinearMap.toAddMonoidHom_coe] using
+        Finset.isFixedPt_sum_range_iterate_of_isPeriodicPt hper
+    have := hφ (subset_span hfix)
+    simpa [Finset.sum_range, TauCeti.iterate_map_smulₛₗ, iterate_map_pow, mul_comm] using this
+  have hinj : Injective fun i : Fin n ↦ σ^[i] c := fun i j hij ↦
+    Fin.ext (iterate_injOn_Iio_minimalPeriod i.isLt j.isLt hij)
+  exact hφx (congrFun (Matrix.eq_zero_of_forall_pow_sum_mul_pow_eq_zero hinj fun j ↦ hsum j)
+    ⟨0, minimalPeriod_pos_of_mem_periodicPts hc⟩)
+
+/-- Let `F` be a `σ`-semilinear endomorphism of a vector space, and let `c` be a scalar of minimal
+period `n > 0` under `σ`. If `F ^ n` fixes the vectors of a basis, then there is a basis, with the
+same index type, of vectors fixed by `F` itself. -/
+theorem exists_basis_isFixedPt_of_iterate_apply_eq {ι : Type*} (hc : c ∈ periodicPts σ)
+    (e : Module.Basis ι K V) (he : ∀ i, F^[minimalPeriod σ c] (e i) = e i) :
+    ∃ b : Module.Basis ι K V, ∀ i, IsFixedPt F (b i) := by
+  refine e.exists_forall_mem_of_span_eq_top (s := fixedPoints F) (top_le_iff.1 ?_)
+  rw [← e.span_eq, span_le]
+  rintro _ ⟨i, rfl⟩
+  exact mem_span_fixedPoints_of_isPeriodicPt hc (he i)
+
+end Field
 
 end LinearMap
 

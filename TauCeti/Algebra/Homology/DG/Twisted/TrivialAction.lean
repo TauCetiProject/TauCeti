@@ -53,8 +53,11 @@ trivial fibration, the twisting is thus invisible beyond the augmented counts of
   difference one.
 * `TauCeti.TwistingCocycle.augmentedMatrix_mul_self`: the augmented matrix squares to zero.
 * `TauCeti.TwistingCocycle.sum_m_mul_m_of_trivialGrading`,
-  `TauCeti.ContinuationCocycle.sum_m_mul_ν_of_trivialGrading`: over the ground ring, a twisting
-  cocycle squares to zero and a continuation cocycle intertwines the two cocycles.
+  `TauCeti.ContinuationCocycle.sum_m_mul_ν_of_trivialGrading`: over a trivially graded algebra a
+  twisting cocycle squares to zero, and over the ground ring a continuation cocycle intertwines the
+  two cocycles.
+* `TauCeti.TwistingCocycle.d_twistedCochainComplexGenerator_eq_zero_iff`: over the ground ring, a
+  generator `x` of the complex `R ⊗ ⟨P⟩` is a cycle exactly when every entry `m x y` vanishes.
 
 ## References
 
@@ -89,6 +92,39 @@ theorem twistedDifferential_congr_of_op_smul_eq {m m' : P → P → A}
     simp only [twistedDifferential_apply, hmm']
 
 namespace TwistingCocycle
+
+/-! ### Cocycles over a trivially graded algebra
+
+Over an algebra with its trivial grading and zero differential, such as the ground ring or a
+group ring, a twisting cocycle has entries only from a generator to one of index one less, and
+squares to zero. -/
+
+section TrivialGrading
+
+variable (m : TwistingCocycle (trivialGrading R A) (0 : A →ₗ[R] A) P ind)
+
+/-- A twisting cocycle over a trivially graded algebra has entries only from a generator to one of
+index one less, where they have degree zero. -/
+theorem m_eq_zero_of_add_one_ne_of_trivialGrading {x y : P} (hxy : ind y + 1 ≠ ind x) :
+    m.m x y = 0 :=
+  ((mem_trivialGrading_iff R A).1 (m.mem_graded x y)).resolve_left (by omega)
+
+/-- **A twisting cocycle over a trivially graded algebra with zero differential squares to zero**:
+`∑ z, m x z * m z y = 0`. -/
+theorem sum_m_mul_m_of_trivialGrading (x y : P) : ∑ z, m.m x z * m.m z y = 0 := by
+  -- In the twisting equation, whose left side vanishes with the differential, only the terms of
+  -- index difference one survive, each with the sign `-1`.
+  have htw := m.twisting x y
+  have hterm (z : P) :
+      (ind x - ind z).negOnePow • (m.m x z * m.m z y) = -(m.m x z * m.m z y) := by
+    by_cases hz : ind z + 1 = ind x
+    · rw [show ind x - ind z = 1 by omega, Int.negOnePow_one, Units.neg_smul, one_smul]
+    · rw [m.m_eq_zero_of_add_one_ne_of_trivialGrading hz]
+      simp
+  simp_rw [hterm, Finset.sum_neg_distrib, LinearMap.zero_apply] at htw
+  exact neg_eq_zero.1 htw.symm
+
+end TrivialGrading
 
 variable (hM : IsDGRightModule h ℳ dM) {m m' : TwistingCocycle 𝒜 d P ind}
 
@@ -181,23 +217,11 @@ theorem augmentedMatrix_degree {x y : P} (hxy : m.augmentedMatrix e x y ≠ 0) :
   by_contra h
   exact hxy (m.augmentedMatrix_eq_zero e (by omega))
 
-/-- **The augmented matrix squares to zero**: the augmentation of the twisting equation, in which
-only the terms of index difference one survive, each with the sign `-1`. -/
+/-- **The augmented matrix squares to zero**: it is the matrix of the image of `m` under the
+augmentation, a twisting cocycle over the ground ring. -/
 theorem augmentedMatrix_mul_self : m.augmentedMatrix e * m.augmentedMatrix e = 0 := by
   ext x y
-  have htw := congrArg e (m.twisting x y)
-  rw [e.map_d, map_sum] at htw
-  have hterm (z : P) : e ((ind x - ind z).negOnePow • (m.m x z * m.m z y)) =
-      -(m.augmentedMatrix e x z * m.augmentedMatrix e z y) := by
-    rw [Units.smul_def, map_zsmul, map_mul]
-    by_cases hz : ind z + 1 = ind x
-    · rw [show ind x - ind z = 1 by omega, Int.negOnePow_one]
-      simp
-    · have hz0 : e (m.m x z) = 0 := m.augmentedMatrix_eq_zero e hz
-      simp [hz0]
-  simp_rw [hterm, Finset.sum_neg_distrib] at htw
-  rw [Matrix.mul_apply, Matrix.zero_apply]
-  exact neg_eq_zero.1 htw.symm
+  simpa [Matrix.mul_apply, map_m] using (m.map e).sum_m_mul_m_of_trivialGrading x y
 
 /-- The entries of `ε ∘ m` act on every module by the entries of the augmented matrix. -/
 theorem op_smul_map_trivialAction_m (x y : P) (α : M) :
@@ -243,26 +267,27 @@ end TwistingCocycle
 
 /-! ### Cocycles with scalar entries
 
-Over the ground ring with its trivial grading and zero differential, a twisting cocycle has entries
-only from a generator to one of index one less, and squares to zero; a continuation cocycle has
-entries only between generators of equal index, and intertwines the two cocycles. These are the
-cocycles of the classical complexes `R ⊗ ⟨P⟩`. -/
+Over the ground ring a continuation cocycle has entries only between generators of equal index,
+and intertwines the two cocycles. These are the cocycles of the classical complexes `R ⊗ ⟨P⟩`. -/
 
 namespace TwistingCocycle
 
 variable (m : TwistingCocycle (trivialGrading R R) (0 : R →ₗ[R] R) P ind)
 
-/-- A twisting cocycle with scalar entries has entries only from a generator to one of index one
-less: `TauCeti.TwistingCocycle.augmentedMatrix_eq_zero` for the identity augmentation. -/
-theorem m_eq_zero_of_add_one_ne_of_trivialGrading {x y : P} (hxy : ind y + 1 ≠ ind x) :
-    m.m x y = 0 := by
-  simpa using m.augmentedMatrix_eq_zero (DGAlgHom.id _) hxy
-
-/-- **A twisting cocycle with scalar entries squares to zero**:
-`TauCeti.TwistingCocycle.augmentedMatrix_mul_self` for the identity augmentation. -/
-theorem sum_m_mul_m_of_trivialGrading (x y : P) : ∑ z, m.m x z * m.m z y = 0 := by
-  simpa [Matrix.mul_apply] using
-    congrFun (congrFun (m.augmentedMatrix_mul_self (DGAlgHom.id _)) x) y
+/-- **A generator of `R ⊗ ⟨P⟩` is a cycle exactly when its row vanishes.** For a twisting cocycle
+with scalar entries, the differential of the generator `x` of its twisted complex
+(`TauCeti.TwistingCocycle.twistedCochainComplexGenerator`) has `m x y` as its component at `y`, so
+`x` is a cycle exactly when every entry `m x y` vanishes. -/
+theorem d_twistedCochainComplexGenerator_eq_zero_iff (x : P) {n : ℤ} (hn : -ind x + 1 = n) :
+    ((m.twistedCochainComplex (0 : R →ₗ[R] R) (isDGAlgebra_trivialGrading R).isDGRightModule).d
+        (-ind x) n).hom (m.twistedCochainComplexGenerator x) = 0 ↔ ∀ y, m.m x y = 0 := by
+  classical
+  rw [twistedCochainComplex_d_eq_zero_iff _ _ _ hn,
+    twistedCochainComplexXEquiv_twistedCochainComplexGenerator, funext_iff]
+  refine forall_congr' fun y ↦ ?_
+  rw [twistedDifferential_trivialGrading_apply, Finset.sum_eq_single x (fun z _ hz ↦ by
+    simp [Pi.single_eq_of_ne hz]) (by simp)]
+  simp
 
 end TwistingCocycle
 

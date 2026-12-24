@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.Over
+public import TauCeti.CategoryTheory.Comma.Over.IteratedSlice
 
 /-!
-# Continuity of `Over.post (Over.map p)`
+# Continuity of the functor `Over.post (Over.map p)`
 
 For a morphism `p : S' ⟶ S` and an object `X` of `Over S'`, the functor
 `Over.post (Over.map p)` sends an object `V ⟶ X` of the slice of `Over S'` over `X` to the same
@@ -31,18 +32,6 @@ universe v u
 namespace CategoryTheory.Over
 
 variable {C : Type u} [Category.{v} C] {S S' : C} (p : S' ⟶ S) (X : Over S')
-
-/-- On the slice over `X`, the functor `Over.post (Over.map p)` is the iterated-slice
-equivalence for `X` followed by the inverse iterated-slice equivalence for `(Over.map p).obj X`:
-both send `V ⟶ X` to the same morphism `V.left ⟶ X.left` of `C`. -/
-@[expose, simps!]
-def iteratedSliceIsoPostMap :
-    X.iteratedSliceForward ⋙ ((Over.map p).obj X).iteratedSliceBackward ≅
-      Over.post (X := X) (Over.map p) :=
-  NatIso.ofComponents
-    (fun V ↦ Over.isoMk (Over.isoMk (Iso.refl _)
-      (by dsimp; rw [Category.id_comp, ← Over.w V.hom, Category.assoc])) (by ext; simp))
-    (fun _ ↦ by ext; simp)
 
 /-- `Over.post (Over.map p)` is continuous for the topologies induced on the slices by a
 topology `J` on `C`. -/

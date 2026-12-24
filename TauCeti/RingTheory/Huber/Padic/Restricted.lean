@@ -85,7 +85,7 @@ noncomputable def quotientSpanPowIsRestrictedEquivMvPolynomialZMod (n m : ℕ) :
         (fun _ : Fin n ↦ 1)) ^ m}) ≃+* MvPolynomial (Fin n) (ZMod (p ^ m)) :=
   ((Ideal.quotEquivOfEq (by
       rw [_root_.PadicInt.map_maximalIdeal_eq_span_p, Ideal.span_singleton_pow])).trans
-    (quotientIsRestrictedPowEquivMvPolynomialQuotient (k := n) isAdic_maximalIdeal
+    (quotientPowIsRestrictedEquivMvPolynomialQuotient (k := n) isAdic_maximalIdeal
       (maximalIdeal ℤ_[p]).fg_of_isNoetherianRing m).toRingEquiv).trans
     (MvPolynomial.mapEquiv (Fin n) (quotientMaximalIdealPowEquivZMod m))
 
@@ -108,7 +108,7 @@ noncomputable def quotientSpanPowRestrictedCompletionEquivMvPolynomialZMod (n m 
       MvPolynomial (Fin n) (ZMod (p ^ m)) :=
   ((Ideal.quotEquivOfEq (by
       rw [_root_.PadicInt.map_maximalIdeal_eq_span_p, Ideal.span_singleton_pow])).trans
-    (quotientRestrictedCompletionPowEquivMvPolynomialQuotient (k := n) isAdic_maximalIdeal
+    (quotientPowRestrictedCompletionEquivMvPolynomialQuotient (k := n) isAdic_maximalIdeal
       (maximalIdeal ℤ_[p]).fg_of_isNoetherianRing m).toRingEquiv).trans
     (MvPolynomial.mapEquiv (Fin n) (quotientMaximalIdealPowEquivZMod m))
 
@@ -128,7 +128,7 @@ theorem quotientSpanPowRestrictedCompletionEquivMvPolynomialZMod_mk (n m : ℕ)
     ext q; simp
   simp only [quotientSpanPowRestrictedCompletionEquivMvPolynomialZMod,
     quotientMaximalIdealPowEquivZMod, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
-    AlgEquiv.coe_toRingEquiv, quotientRestrictedCompletionPowEquivMvPolynomialQuotient_mk,
+    AlgEquiv.coe_toRingEquiv, quotientPowRestrictedCompletionEquivMvPolynomialQuotient_mk,
     MvPolynomial.mapEquiv_apply, RingEquiv.toRingHom_trans, ← MvPolynomial.map_map, hhom,
     RingEquiv.toRingHom_eq_coe]
   exact congrArg _ (map_restrictedCompletionReduction _ _ _ _)

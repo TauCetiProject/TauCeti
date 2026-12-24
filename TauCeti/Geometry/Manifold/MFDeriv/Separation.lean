@@ -15,7 +15,10 @@ A differentiable map on a product whose differential kills the second tangent fa
 is independent of the second variable when that factor is preconnected; both factors
 may have boundary or corners. The corresponding statement holds for the first factor.
 For maps between products, vanishing of both mixed differential blocks characterizes
-separation into a product map.
+separation into a product map. A map `M × N → P × N` whose differential sends horizontal vectors
+to vectors with vanishing second component, and which preserves the second coordinate on one
+slice `{x₀} × N` of a preconnected `M`, preserves the second coordinate everywhere
+(`MDifferentiable.snd_apply_eq_of_snd_mfderiv_apply_eq_zero`).
 
 This is the passage from preservation of tangent factors to global separation needed
 in the classification of isometries of product Riemannian manifolds. The result concerns
@@ -76,6 +79,28 @@ theorem apply_eq_of_mfderiv_inl_eq_zero [IsManifold I 1 M]
   simpa only [Function.comp_def, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply,
     zero_apply] using
     (DFunLike.congr_fun hcomp v).trans (hzero (z, y) v)
+
+omit [IsManifold K 1 P] in
+/-- **A map preserving the second coordinate on one slice, with horizontal derivatives having
+vanishing second component, preserves the second coordinate.** Let `f : M × N → P × N` be
+differentiable, with `M` preconnected. If `f` maps the slice `{x₀} × N` by `(f (x₀, y)).2 = y`, and
+`df_p (v, 0)` has vanishing second component for every `p` and every `v`, then `(f p).2 = p.2` for
+every `p`.
+
+Neither the condition on one slice nor the preconnectedness of `M` can be dropped. On `ℝ × ℝ` the
+translation `(x, y) ↦ (x, y + 1)` has differential the identity but moves every slice. If `M` is a
+discrete two-point space `{x₀, x₁}`, which has only zero tangent vectors, the map equal to the
+identity on `{x₀} × ℝ` and to `(x₁, y) ↦ (x₁, y + 1)` on `{x₁} × ℝ` moves the second slice. -/
+theorem snd_apply_eq_of_snd_mfderiv_apply_eq_zero [IsManifold I 1 M] [IsManifold J 1 N]
+    [PreconnectedSpace M] {f : M × N → P × N}
+    (hf : MDifferentiable (I.prod J) (K.prod J) f) {x₀ : M} (hx₀ : ∀ y, (f (x₀, y)).2 = y)
+    (hzero : ∀ (p : M × N) (v : TangentSpace I p.1),
+      (mfderiv (I.prod J) (K.prod J) f p (v, 0)).2 = 0)
+    (p : M × N) : (f p).2 = p.2 :=
+  -- The second coordinate `(f ·).2` kills every horizontal tangent vector, so it is constant along
+  -- each slice `M × {y}`.
+  ((mdifferentiable_snd.comp hf).apply_eq_of_mfderiv_inl_eq_zero
+    (fun q v ↦ ((hf q).mfderiv_snd_apply (v, 0)).trans (hzero q v)) p.1 x₀ p.2).trans (hx₀ p.2)
 
 variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
   {B : Type*} [TopologicalSpace B] {L : ModelWithCorners ℝ W B}

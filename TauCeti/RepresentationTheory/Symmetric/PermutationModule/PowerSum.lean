@@ -53,8 +53,8 @@ monomial of a second partition `ξ`, this computes `∑_π ψ^ν(π) ψ^ξ(π)` 
   monomial.
 * `TauCeti.psumPart_eq_sum_card_fixedPoints_smul_msymm`: **the monomial expansion of `p_ρ`**, with
   the fixed-tabloid counts as coefficients.
-* `TauCeti.psumPart_eq_sum_character_smul_msymm`: the same expansion over `ℚ`, with the
-  characters of the Young permutation modules as coefficients.
+* `TauCeti.psumPart_eq_sum_character_smul_msymm`: the same expansion over any commutative ring,
+  with the characters of the Young permutation modules as coefficients.
 * `TauCeti.mergeCount_eq_card_fixedPoints`: the fixed-tabloid counts are the merge counts
   `Nat.Partition.mergeCount ρ ν`, the coefficients of the expansion
   `TauCeti.psumPart_eq_sum_mergeCount_smul_msymm` of `p_ρ` in the `m_ν`.
@@ -90,6 +90,14 @@ theorem psumPart_eq_psumPart_partition {ρ : n.Partition} {π : Perm (Fin n)}
     psumPart σ R ρ = psumPart σ R π.partition := by
   rw [psumPart, psumPart, ← (partitionEquivConjClasses n).symm_apply_apply ρ, ← hπ,
     parts_partitionEquivConjClasses_symm_mk]
+
+/-- The power-sum product of the partition of `n` indexing the class of `π` is that of Mathlib's
+partition `π.partition`, which is a partition of `Fintype.card (Fin n)`. Not a `simp` lemma:
+`TauCeti.partitionEquivConjClasses_symm_mk` rewrites the partition on the left side. -/
+theorem psumPart_partitionEquivConjClasses_symm_mk (π : Perm (Fin n)) :
+    psumPart σ R ((partitionEquivConjClasses n).symm (ConjClasses.mk π)) =
+      psumPart σ R π.partition :=
+  psumPart_eq_psumPart_partition R ((partitionEquivConjClasses n).apply_symm_apply _).symm
 
 /-- The colouring of `Fin n` by the rows of `ν`, the `i`-th row being written as the `i`-th letter
 of the alphabet `σ`. -/
@@ -199,13 +207,14 @@ theorem psumPart_eq_sum_card_fixedPoints_smul_msymm {ρ : n.Partition} {π : Per
     coeff_psumPart_eq_card_fixedPoints R hπ hd
 
 /-- **The monomial expansion of a power-sum product in terms of permutation characters**:
-`p_ρ = ∑_{ν ⊢ n} ψ^ν(π) m_ν` over `ℚ`, where `ψ^ν` is the character of the Young permutation
-module `M^ν` and `π` is any permutation of cycle type `ρ`. -/
-theorem psumPart_eq_sum_character_smul_msymm {ρ : n.Partition} {π : Perm (Fin n)}
+`p_ρ = ∑_{ν ⊢ n} ψ^ν(π) m_ν` over any commutative ring, where `ψ^ν` is the character of the
+Young permutation module `M^ν` and `π` is any permutation of cycle type `ρ`. -/
+theorem psumPart_eq_sum_character_smul_msymm (R : Type*) [CommRing R]
+    {ρ : n.Partition} {π : Perm (Fin n)}
     (hπ : ConjClasses.mk π = partitionEquivConjClasses n ρ) :
-    psumPart σ ℚ ρ = ∑ ν : n.Partition, (permutationModule (R := ℚ) ν).ρ.character π • msymm σ ℚ
-      ν := by
-  refine (psumPart_eq_sum_card_fixedPoints_smul_msymm (σ := σ) ℚ hπ).trans
+    psumPart σ R ρ = ∑ ν : n.Partition,
+      (permutationModule (R := R) ν).ρ.character π • msymm σ R ν := by
+  refine (psumPart_eq_sum_card_fixedPoints_smul_msymm (σ := σ) R hπ).trans
     (Finset.sum_congr rfl fun ν _ => ?_)
   rw [char_permutationModule]
 

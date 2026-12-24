@@ -14,6 +14,8 @@ public import TauCeti.Topology.Homotopy.Homotopic.Translation
 public import TauCeti.Topology.Instances.AddCircle.Cover
 public import TauCeti.Topology.Instances.AddCircle.Loops
 import Mathlib.Analysis.Convex.PathConnected
+import TauCeti.Topology.Homotopy.GenLoop.Homeomorph
+import TauCeti.Topology.MappingSpace.FreeLoop
 
 /-!
 # The integral class of a positive circuit of an additive circle
@@ -32,7 +34,12 @@ For `p > 0` the circuit class generates `H₁(ℝ / pℤ; ℤ) ≅ ℤ`: the Hur
 number of loops give an equivalence `AddCircle.firstHomologyAddEquiv p` sending the circuit class to
 `1`, so every class is its winding number times the circuit class
 (`AddCircle.eq_firstHomologyAddEquiv_zsmul_fundamentalClass`), and every surjective additive map
-`H₁(ℝ / pℤ; ℤ) → ℤ` sends it to `±1` (`AddCircle.isUnit_apply_fundamentalClass`).
+`H₁(ℝ / pℤ; ℤ) → ℤ` sends it to `±1` (`AddCircle.isUnit_apply_fundamentalClass`). Conversely, every
+class of `H₁(Y; ℤ)` of a path-connected space `Y` is the image `γ_*[ℝ / ℤ]` of the circuit class
+under a loop `γ : ℝ / ℤ → Y` (`TauCeti.exists_singularHomologyMap_fundamentalClass_eq`): by the
+Hurewicz theorem it is the class of a based loop, which closes up to a map out of the circle, and
+a circle map tracing a based loop carries the class of that loop
+(`TauCeti.singularHomologyMap_fundamentalClass_eq_of_apply_eq`).
 
 We use Mathlib's `AddCircle.zsmulLoop` and winding-number isomorphism, and the degree-one
 Hurewicz map. The homological convention is the class of the loop itself. The ordered cross
@@ -426,5 +433,48 @@ theorem addCircleProdFundamentalClass_eq_homologyπ (p q : ℝ)
   rw [addCircleProdFundamentalClass_def, AddCircle.fundamentalClass_eq_homologyπ p _ hz,
     AddCircle.fundamentalClass_eq_homologyπ q _ hz']
   exact TopCat.singularHomologyCrossBilinear_homologyπ_one_one _ hz _ hz' c hc
+
+section Loop
+
+variable {Y : Type} [TopologicalSpace Y]
+
+/-- **A circle tracing a based loop carries its class.** If a continuous map `g : ℝ / ℤ → Y`
+traces the loop `γ` at `y`, `g [t] = γ t`, then `g` sends the circuit class of `ℝ / ℤ` to the
+class of `γ` in `H₁(Y; ℤ)`. -/
+theorem singularHomologyMap_fundamentalClass_eq_of_apply_eq {y : Y} (γ : Path y y)
+    (g : C(UnitAddCircle, Y)) (hg : ∀ t : unitInterval, g (t : ℝ) = γ t) :
+    ContinuousMap.singularHomologyMap ℤ 1 g (AddCircle.fundamentalClass 1) =
+      H₁AddEquivHomology ℤ (TopCat.of Y) (loopClass ℤ γ) := by
+  rw [AddCircle.fundamentalClass_def, ContinuousMap.singularHomologyMap_loopClass]
+  refine congrArg _ (loopClass_eq_of_apply_eq _ _ fun t ↦ ?_)
+  -- At time `t` the circuit loop is at `[t]`, which `g` sends to `γ t`.
+  rw [Path.map_coe, Function.comp_apply, AddCircle.zsmulLoop_zero_apply_eq_coe]
+  simpa using hg t
+
+variable [PathConnectedSpace Y]
+
+/-- **Classes of `H₁` are carried by loops.** For a path-connected space `Y`, every class
+`c ∈ H₁(Y; ℤ)` is the image `γ_*[S¹]` of the circuit class of `ℝ / ℤ` under a continuous loop
+`γ : ℝ / ℤ → Y`. -/
+theorem exists_singularHomologyMap_fundamentalClass_eq
+    (c : ((singularChains ℤ).obj (TopCat.of Y)).homology 1) :
+    ∃ γ : C(UnitAddCircle, Y),
+      ContinuousMap.singularHomologyMap ℤ 1 γ (AddCircle.fundamentalClass 1) = c := by
+  obtain ⟨y⟩ : Nonempty Y := inferInstance
+  -- By the Hurewicz theorem, `c` is the class of a loop `γ` at `y`.
+  obtain ⟨b, rfl⟩ :=
+    (hurewiczHomologyAddEquiv (X := TopCat.of Y) y (RingEquiv.refl ℤ)).surjective c
+  obtain ⟨a, rfl⟩ := Group.Abelianization.exists_eq_ofMul_of b
+  obtain ⟨γ, hγ⟩ := Path.Homotopic.Quotient.mk_surjective (FundamentalGroup.toPath a)
+  have ha : a = FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ) := by
+    rw [hγ]
+  -- The loop `γ` closes up to a map `g` out of `ℝ / ℤ`, which carries its class.
+  obtain ⟨g, hg⟩ := GenLoop.exists_unitAddCircle_apply_eq
+    ((genLoopEquivOfUnique (Fin 1)).symm γ)
+  refine ⟨g, ?_⟩
+  rw [ha, hurewiczHomologyAddEquiv_ofMul_of_mk]
+  exact singularHomologyMap_fundamentalClass_eq_of_apply_eq γ g fun t ↦ by simpa using hg t
+
+end Loop
 
 end TauCeti

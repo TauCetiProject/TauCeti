@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.Analysis.BoundedVariation.VariationMeasure
+import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import Mathlib.MeasureTheory.Integral.CompactlySupported
@@ -72,6 +74,9 @@ most one. Testing the definition of `|Du|(U)` as a supremum against this represe
   (`ContDiff.exists_testFunction_dist_le_and_dist_fderiv_le`), and both sides are continuous for
   this convergence (`TauCeti.dist_integral_trace_fderiv_mul_le` and
   `TauCeti.dist_integral_inner_polarDensity_le`).
+* `TauCeti.tendsto_setAverage_polarDensity_of_ae_eq`: where `σ_u` agrees `|Du|`-almost everywhere
+  with a field `N` continuous at `x` and `|Du|` charges every small closed ball around `x`, its
+  averages over `closedBall x r` against `|Du|` tend to `N x`.
 * `TauCeti.polarDensity_congr_ae` and `TauCeti.polarDensity_const_sub`: `σ_u` only depends on `u`
   almost everywhere on `Ω`, and `σ_{c - u} = -σ_u` against an additive Haar measure.
 
@@ -90,7 +95,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory TopologicalSpace TestFunction Set Filter LineDeriv
-open scoped ENNReal Distributions RealInnerProductSpace
+open scoped ENNReal Distributions RealInnerProductSpace Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} {Ω : Opens E} {u : E → ℝ}
@@ -430,6 +435,47 @@ theorem dist_integral_inner_polarDensity_le
   filter_upwards [ae_restrict_of_ae (ae_norm_polarDensity_eq_one hu hfin)] with x hx
   exact (norm_inner_le_norm (f x - g x) (polarDensity μ Ω u x)).trans
     (by simpa [hx, dist_eq_norm] using hε x)
+
+open Metric in
+/-- **Averages of a polar density with a continuous representative.** If the polar density
+`σ_u` agrees `|Du|`-almost everywhere with a field `N` continuous at `x ∈ Ω`, and `|Du|` charges
+every small closed ball around `x`, then the averages of `σ_u` over `closedBall x r` against `|Du|`
+tend to `N x` as `r → 0⁺`. -/
+theorem tendsto_setAverage_polarDensity_of_ae_eq {x : E} (hx : x ∈ Ω) {N : E → E}
+    (hpol : ∀ᵐ y ∂variationMeasure μ Ω u, polarDensity μ Ω u y = N y)
+    (hN : ContinuousAt N x)
+    (hpos : ∀ᶠ r in 𝓝[>] (0 : ℝ),
+      variationMeasure μ Ω u (((↑) : Ω → E) ⁻¹' closedBall x r) ≠ 0) :
+    Tendsto (fun r : ℝ => ⨍ y in ((↑) : Ω → E) ⁻¹' closedBall x r,
+      polarDensity μ Ω u y ∂variationMeasure μ Ω u) (𝓝[>] 0) (𝓝 (N x)) := by
+  rw [Metric.tendsto_nhdsWithin_nhds]
+  intro ε hε
+  obtain ⟨δ, hδ, hδN⟩ := Metric.continuousAt_iff.1 hN (ε / 2) (half_pos hε)
+  obtain ⟨η, hη, hηΩ⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (Ω.isOpen.mem_nhds hx)
+  obtain ⟨ρ₀, hρ₀, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hpos
+  refine ⟨min δ (min η ρ₀), lt_min hδ (lt_min hη hρ₀), fun ρ hρ hρd => ?_⟩
+  rw [mem_Ioi] at hρ
+  rw [dist_zero_right, Real.norm_of_nonneg hρ.le, lt_min_iff, lt_min_iff] at hρd
+  have hSm : MeasurableSet (((↑) : Ω → E) ⁻¹' closedBall x ρ) :=
+    continuous_subtypeVal.measurable measurableSet_closedBall
+  -- On `closedBall x ρ`, the polar density lies within `ε / 2` of `N x`.
+  have hball : ∀ᵐ y ∂(variationMeasure μ Ω u).restrict (((↑) : Ω → E) ⁻¹' closedBall x ρ),
+      polarDensity μ Ω u y ∈ closedBall (N x) (ε / 2) :=
+    (ae_restrict_iff' hSm).2 (hpol.mono fun y hy hyS => by
+      rw [hy, mem_closedBall]
+      exact (hδN ((mem_closedBall.1 (mem_preimage.1 hyS)).trans_lt hρd.1)).le)
+  -- The closed ball is compact and lies in `Ω`, so it has finite variation measure. Naming the
+  -- regularity instance lets instance search find `IsFiniteMeasureOnCompacts` through it.
+  have : (variationMeasure μ Ω u).Regular := inferInstance
+  have hfin : variationMeasure μ Ω u (((↑) : Ω → E) ⁻¹' closedBall x ρ) ≠ ∞ :=
+    (Ω.isOpen.isOpenEmbedding_subtypeVal.isInducing.isCompact_preimage' (isCompact_closedBall x ρ)
+      (by simpa using (closedBall_subset_closedBall hρd.2.1.le).trans hηΩ)).measure_lt_top.ne
+  have hmem := Convex.set_average_mem (convex_closedBall (N x) (ε / 2)) isClosed_closedBall
+    (hsub ⟨hρ, hρd.2.2⟩) hfin hball
+    (Measure.integrableOn_of_bounded (M := ‖N x‖ + ε / 2) hfin
+      measurable_polarDensity.aestronglyMeasurable
+      (hball.mono fun y hy => norm_le_of_mem_closedBall hy))
+  exact (mem_closedBall.1 hmem).trans_lt (half_lt_self hε)
 
 open Metric in
 /-- **Integration by parts against `C¹` vector fields.** For `u` locally integrable on `Ω` with
