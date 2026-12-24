@@ -63,7 +63,7 @@ This file develops the three components of that finite-extension machinery:
 
 * `Set.ExtendsBits.prefix_of_length_le`, `Set.joinBits`, `Set.length_joinBits`,
   `Set.getElem_joinBits`, `Set.getElem_joinBits_two_mul`,
-  `Set.getElem_joinBits_two_mul_add_one_eq_true`, `Set.joinBits_prefix`,
+  `Set.getElem_joinBits_two_mul_add_one_eq_true`, `Set.joinBits_prefix_joinBits`,
   `Set.ExtendsBits.join_joinBits`, `Set.computableIn_joinBits`: prefix compatibility of binary
   extensions and finite interleaved join strings with their length, indexing, prefix, extension,
   and relative computability laws.
@@ -261,7 +261,7 @@ theorem getElem_joinBits_two_mul_add_one_eq_true {X : Set ℕ} {w : List Bool} {
   by_cases hX : i ∈ X <;> simp [hdiv, hX]
 
 /-- `Set.joinBits` preserves prefixes. -/
-theorem joinBits_prefix {X : Set ℕ} {u v : List Bool} (huv : u <+: v) :
+theorem joinBits_prefix_joinBits {X : Set ℕ} {u v : List Bool} (huv : u <+: v) :
     X.joinBits u <+: X.joinBits v := by
   obtain ⟨t, rfl⟩ := huv
   rw [List.prefix_iff_getElem?]

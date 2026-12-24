@@ -40,8 +40,8 @@ every cone `C i` simultaneously.
 * `TauCeti.SecondOrderArithmetic.exists_infinite_subtree_avoiding_code`: a single forcing step
   passing to an infinite `X`-computable subtree on which one program fails at some input against a
   non-`X`-computable set `C`.
-* `TauCeti.SecondOrderArithmetic.cone_avoidance_basis_theorem`: the Relativized Simultaneous
-  Cone Avoidance Basis Theorem for any countable family of non-`X`-computable sets.
+* `TauCeti.SecondOrderArithmetic.exists_path_forall_not_turingReducible_join`: the Relativized
+  Simultaneous Cone Avoidance Basis Theorem for any countable family of non-`X`-computable sets.
 * `TauCeti.SecondOrderArithmetic.exists_path_not_turingReducible_join`: the relativization of
   Dzhafarov–Mummert Theorem 2.8.23 (relativized single-cone avoidance).
 * `TauCeti.SecondOrderArithmetic.exists_path_forall_not_turingReducible`: the unrelativized
@@ -99,7 +99,8 @@ private noncomputable def avoidTree (X : Set ℕ) (T : Descriptive.tree Bool)
     rintro w a ⟨hwT, hnot⟩
     have hpre : w <+: w ++ [a] := List.prefix_append w [a]
     exact ⟨Descriptive.Tree.mem_of_prefix hpre hwT,
-      fun hev => hnot (agreesAt_bitAnswers_mono (Set.joinBits_prefix hpre) (by simp) hev)⟩⟩
+      fun hev => hnot
+        (agreesAt_bitAnswers_mono (Set.joinBits_prefix_joinBits hpre) (by simp) hev)⟩⟩
 
 private theorem mem_avoidTree {X : Set ℕ} {T : Descriptive.tree Bool} {e : Code} {k v : ℕ}
     {w : List Bool} :
@@ -177,11 +178,12 @@ private theorem eq_of_levelForces {X : Set ℕ} {T : Descriptive.tree Bool}
   have hev₁ := h1 (w.take L₁) (List.length_take_of_le ((le_max_right L₀ L₁).trans hL))
     (Descriptive.Tree.mem_of_prefix (w.take_prefix L₁) hwT)
   obtain ⟨d₀, hd₀, hout₀⟩ := Code.agreesAt_iff.1
-    (agreesAt_bitAnswers_mono (Set.joinBits_prefix (List.take_prefix_take_left (le_max_left L₀ L₁)))
+    (agreesAt_bitAnswers_mono
+      (Set.joinBits_prefix_joinBits (List.take_prefix_take_left (le_max_left L₀ L₁)))
       (le_max_left L₀ L₁) hev₀)
   obtain ⟨d₁, hd₁, hout₁⟩ := Code.agreesAt_iff.1
     (agreesAt_bitAnswers_mono
-      (Set.joinBits_prefix (List.take_prefix_take_left (le_max_right L₀ L₁)))
+      (Set.joinBits_prefix_joinBits (List.take_prefix_take_left (le_max_right L₀ L₁)))
       (le_max_right L₀ L₁) hev₁)
   have hout := congrArg Code.Halt.output (Option.some.inj (hd₀.symm.trans hd₁))
   exact hout₀.symm.trans (hout.trans hout₁)
@@ -266,8 +268,8 @@ countable coded `ω`-model omission): given an oracle `X` and a countable family
 with `∀ i, ¬ TuringReducible (C i).oracle X.oracle`, every infinite `X`-computable binary tree `T`
 has an infinite branch `f ∈ Descriptive.Tree.body T` such that no `C i` is Turing reducible to
 `{k | f k = true}.join X`. -/
-theorem cone_avoidance_basis_theorem {ι : Type*} [Countable ι] (X : Set ℕ) (C : ι → Set ℕ)
-    (hCX : ∀ i : ι, ¬ TuringReducible (C i).oracle X.oracle)
+theorem exists_path_forall_not_turingReducible_join {ι : Type*} [Countable ι] (X : Set ℕ)
+    (C : ι → Set ℕ) (hCX : ∀ i : ι, ¬ TuringReducible (C i).oracle X.oracle)
     (T : Descriptive.tree Bool) (hinf : (T : Set (List Bool)).Infinite)
     (hTc : TuringReducible (Encodable.encode '' (T : Set (List Bool))).oracle X.oracle) :
     ∃ f ∈ Descriptive.Tree.body T,
@@ -303,7 +305,7 @@ theorem exists_path_not_turingReducible_join {X C : Set ℕ}
     (hTc : TuringReducible (Encodable.encode '' (T : Set (List Bool))).oracle X.oracle) :
     ∃ f ∈ Descriptive.Tree.body T,
       ¬ TuringReducible C.oracle ({k | f k = true}.join X).oracle := by
-  obtain ⟨f, hf, havoid⟩ := cone_avoidance_basis_theorem X (fun _ : Unit => C)
+  obtain ⟨f, hf, havoid⟩ := exists_path_forall_not_turingReducible_join X (fun _ : Unit => C)
     (fun _ => hCX) T hinf hTc
   exact ⟨f, hf, havoid ()⟩
 
@@ -317,7 +319,7 @@ theorem exists_path_forall_not_turingReducible {ι : Type*} [Countable ι]
     (hTc : ComputablePred (· ∈ Encodable.encode '' (T : Set (List Bool)))) :
     ∃ f ∈ Descriptive.Tree.body T,
       ∀ i : ι, ¬ TuringReducible (C i).oracle ({k | f k = true} : Set ℕ).oracle := by
-  obtain ⟨f, hf, havoid⟩ := cone_avoidance_basis_theorem ∅ C
+  obtain ⟨f, hf, havoid⟩ := exists_path_forall_not_turingReducible_join ∅ C
     (fun i h => hC i ((Set.turingReducible_empty_iff (C i)).1 h))
     T hinf ((Set.turingReducible_empty_iff _).2 hTc)
   exact ⟨f, hf, fun i h => havoid i (h.trans Set.turingReducible_join_left)⟩
