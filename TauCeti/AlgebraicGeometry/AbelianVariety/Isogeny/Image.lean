@@ -24,8 +24,9 @@ subvariety `image f` of `A`. With rational coefficients, a retract `B` of `A` ha
 homomorphisms `f : B ⟶ A` and `r : A ⟶ B` with `f ≫ r = [n]` for a nonzero integer `n`
 (`TauCeti.AlgebraicGeometry.AbelianVariety.nonempty_retract_rat_coefficientFunctor_iff`). Over a
 field of characteristic zero every such `[n]` is an isogeny, so a rational retract of `A` is
-isogenous to an abelian subvariety of `A`. In characteristic `p > 0` the same holds for retracts
-with coefficients in a localization of `ℤ` whose denominators are prime to `p`, such as `ℤ_(p)`,
+isogenous to an abelian subvariety of `A`. More generally, the same holds for retracts with
+coefficients in a localization of `ℤ` at a submonoid `S` such that `[n]` on `B` is an isogeny for
+every `n ∈ S`. In characteristic `p > 0` this covers denominators prime to `p`, such as `ℤ_(p)`,
 since `[n]` is an isogeny when `n` is nonzero in the field. For rational retracts in
 characteristic `p` the denominator `n` may be divisible by `p`; there the argument needs `[p]` to
 be an isogeny.
@@ -41,9 +42,9 @@ be an isogeny.
   if `f ≫ g` is an isogeny, the source of `f` is isogenous to an abelian subvariety of its target,
   compatibly with `f`.
 * `exists_isIsogeny_isClosedImmersion_of_retract_of_isLocalization`, in the namespace
-  `TauCeti.AlgebraicGeometry.AbelianVariety`: a retract of `A` with coefficients in a
-  localization of `ℤ` at integers nonzero in the field is isogenous to an abelian subvariety of
-  `A`.
+  `TauCeti.AlgebraicGeometry.AbelianVariety`: a retract `B` of `A` with coefficients in a
+  localization of `ℤ` at integers `n` for which `[n]` on `B` is an isogeny is isogenous to an
+  abelian subvariety of `A`.
 * `CategoryTheory.Retract.exists_isIsogeny_isClosedImmersion`: in characteristic zero, the same
   for a retract with rational coefficients.
 -/
@@ -87,18 +88,19 @@ theorem exists_isIsogeny_isClosedImmersion_of_isIsogeny_comp (f : A ⟶ B) (g : 
   ⟨image f, toImage f, imageι f, isIsogeny_toImage_of_isIsogeny_comp f g h, inferInstance,
     toImage_imageι f⟩
 
-/-- Let `R` be the localization of `ℤ` at a submonoid `S` whose elements are nonzero in `K`. A
+/-- Let `R` be the localization of `ℤ` at a submonoid `S` such that multiplication by `n` on `B`
+is an isogeny for every `n ∈ S` (for instance, when every element of `S` is nonzero in `K`). A
 retract `B` of `A` in the category of abelian varieties with coefficients in `R` is isogenous to
 an abelian subvariety of `A`: there are an abelian subvariety `i : B' ⟶ A` and an isogeny
 `B ⟶ B'`. -/
 theorem exists_isIsogeny_isClosedImmersion_of_retract_of_isLocalization (R : Type*) [CommRing R]
-    [Algebra ℤ R] (S : Submonoid ℤ) [IsLocalization S R] (hS : ∀ n ∈ S, (n : K) ≠ 0)
+    [Algebra ℤ R] (S : Submonoid ℤ) [IsLocalization S R] (hS : ∀ n ∈ S, IsIsogeny (mulBy B n))
     (ρ : Retract ((coefficientFunctor R).obj B) ((coefficientFunctor R).obj A)) :
     ∃ (B' : AbelianVariety K) (u : B ⟶ B') (i : B' ⟶ A),
       IsIsogeny u ∧ IsClosedImmersion (Hom.toSchemeHom i) := by
   obtain ⟨n, f, r, h⟩ :=
     (nonempty_retract_coefficientFunctor_iff_of_isLocalization R S A B).mp ⟨ρ⟩
-  have hiso : IsIsogeny (f ≫ r) := h ▸ isIsogeny_mulBy_of_ne_zero B (hS n n.property)
+  have hiso : IsIsogeny (f ≫ r) := h ▸ hS n n.property
   obtain ⟨B', u, i, hu, hi, -⟩ := exists_isIsogeny_isClosedImmersion_of_isIsogeny_comp f r hiso
   exact ⟨B', u, i, hu, hi⟩
 
@@ -120,6 +122,7 @@ theorem exists_isIsogeny_isClosedImmersion [CharZero K]
     ∃ (B' : AbelianVariety K) (u : B ⟶ B') (i : B' ⟶ A),
       IsIsogeny u ∧ IsClosedImmersion (Hom.toSchemeHom i) :=
   exists_isIsogeny_isClosedImmersion_of_retract_of_isLocalization ℚ ℤ⁰
-    (fun _ hn ↦ Int.cast_ne_zero.mpr (nonZeroDivisors.ne_zero hn)) ρ
+    (fun _ hn ↦ isIsogeny_mulBy_of_ne_zero B (Int.cast_ne_zero.mpr (nonZeroDivisors.ne_zero hn)))
+    ρ
 
 end CategoryTheory.Retract
