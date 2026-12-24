@@ -283,6 +283,17 @@ theorem mem_vertexSet {x : Plane} : x ∈ vertexSet ↔ ∃ m, x ∈ vertices m 
 theorem vertices_subset_vertexSet (m : ℕ) : (vertices m : Set Plane) ⊆ vertexSet :=
   subset_iUnion (fun m ↦ (vertices m : Set Plane)) m
 
+/-- Every vertex lies, at each level `m`, in the image of `V_*` under the map of a word of
+length `m`: write it as a vertex of a level at least `m` and split off the first `m` letters. -/
+theorem exists_mem_wordMap_image_vertexSet {x : Plane} (hx : x ∈ vertexSet) (m : ℕ) :
+    ∃ u : List (Fin 3), u.length = m ∧ x ∈ sierpinskiIFS.wordMap u '' vertexSet := by
+  obtain ⟨n, hn⟩ := mem_vertexSet.1 hx
+  obtain ⟨w, j, rfl⟩ := mem_vertices.1 (monotone_vertices (Nat.le_add_left n m) hn)
+  refine ⟨(List.ofFn w).take m, by simp, sierpinskiIFS.wordMap ((List.ofFn w).drop m) (corner j),
+    vertices_subset_vertexSet _ (wordMap_corner_mem_vertices _ j), ?_⟩
+  rw [← Function.comp_apply (f := sierpinskiIFS.wordMap _), ← IFS.wordMap_append,
+    List.take_append_drop]
+
 /-- Every vertex lies in every attractor of the Sierpiński system. -/
 theorem vertexSet_subset_of_isAttractor {K : Set Plane} (hK : sierpinskiIFS.IsAttractor K) :
     vertexSet ⊆ K := by
