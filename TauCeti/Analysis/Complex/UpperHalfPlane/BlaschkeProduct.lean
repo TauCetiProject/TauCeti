@@ -11,9 +11,9 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import Mathlib.Topology.Algebra.InfiniteSum.Field
 import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
+import TauCeti.Analysis.Calculus.LogDerivUniformlyOn
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.InfiniteProd
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
@@ -22,10 +22,10 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.DiscCoordinate
 /-!
 # Blaschke products of the upper half-plane
 
-For `λ` in the upper half-plane `ℂ₊` the Blaschke factor `(z - λ) / (z - conj λ)` is holomorphic
-off `conj λ`, vanishes only at `λ`, has modulus less than `1` on `ℂ₊` and modulus `1` on `ℝ`. We
-multiply it by the unimodular constant `ε_λ = |λ² + 1| / (λ² + 1)` (and `ε_i = 1`), which makes
-its value at `i` nonnegative (`TauCeti.upperHalfPlaneBlaschkeFactor`,
+For `λ` in the upper half-plane `ℂ₊` consider the Blaschke factor `(z - λ) / (z - conj λ)`. Away
+from `conj λ`, it is holomorphic and vanishes exactly at `λ`. It has modulus less than `1` on `ℂ₊`
+and modulus `1` on `ℝ`. We multiply it by the unimodular constant `ε_λ = |λ² + 1| / (λ² + 1)` (and
+`ε_i = 1`), which makes its value at `i` nonnegative (`TauCeti.upperHalfPlaneBlaschkeFactor`,
 `TauCeti.upperHalfPlaneBlaschkeFactor_I`).
 
 For a family `a` of points of `ℂ₊` satisfying the **Blaschke condition**
@@ -47,10 +47,12 @@ contains all of `ℝ` when the `aᵢ` have no real accumulation point.
 * `TauCeti.upperHalfPlaneBlaschkeProduct_eq_zero_iff`: off the closure of the points `conj aᵢ`,
   `B` vanishes exactly at the points `aᵢ`.
 * `TauCeti.norm_upperHalfPlaneBlaschkeProduct_le_one`,
-  `TauCeti.norm_upperHalfPlaneBlaschkeProduct_ofReal`: `|B| ≤ 1` on `ℂ₊`, and `|B| = 1` on `ℝ`.
+  `TauCeti.norm_upperHalfPlaneBlaschkeProduct_ofReal`: `|B| ≤ 1` on the closed upper
+  half-plane, and `|B| = 1` on `ℝ`.
 * `TauCeti.logDeriv_upperHalfPlaneBlaschkeProduct_ofReal`: at a real point `x` that is not an
   accumulation point of the `aᵢ`,
-  `B'(x) / B(x) = i ∑ 2 Im aᵢ / |x - aᵢ|²`.
+  `B'(x) / B(x) = i ∑ 2 Im aᵢ / |x - aᵢ|²`. The series converges
+  (`TauCeti.hasSum_im_logDeriv_upperHalfPlaneBlaschkeProduct_ofReal`).
 
 ## References
 
@@ -79,6 +81,11 @@ variable {l z : ℂ}
 theorem upperHalfPlaneBlaschkeFactor_def (l z : ℂ) : upperHalfPlaneBlaschkeFactor l z =
     (if l = I then 1 else ‖l ^ 2 + 1‖ / (l ^ 2 + 1)) * ((z - l) / (z - conj l)) := (rfl)
 
+/-- A Blaschke factor vanishes at `l`. -/
+@[simp]
+theorem upperHalfPlaneBlaschkeFactor_self (l : ℂ) : upperHalfPlaneBlaschkeFactor l l = 0 := by
+  simp [upperHalfPlaneBlaschkeFactor_def]
+
 /-- The normalizing constant has modulus `1`. -/
 private theorem norm_blaschkeUnit (hl : 0 < l.im) :
     ‖(if l = I then 1 else ‖l ^ 2 + 1‖ / (l ^ 2 + 1) : ℂ)‖ = 1 := by
@@ -95,6 +102,7 @@ theorem norm_upperHalfPlaneBlaschkeFactor (hl : 0 < l.im) (z : ℂ) :
   rw [upperHalfPlaneBlaschkeFactor_def, norm_mul, norm_blaschkeUnit hl, one_mul, norm_div]
 
 /-- A Blaschke factor has modulus `1` on the real line. -/
+@[simp]
 theorem norm_upperHalfPlaneBlaschkeFactor_ofReal (hl : 0 < l.im) (x : ℝ) :
     ‖upperHalfPlaneBlaschkeFactor l x‖ = 1 := by
   rw [norm_upperHalfPlaneBlaschkeFactor hl, ← norm_div]
@@ -285,19 +293,21 @@ theorem notMem_closure_range_conj_of_im_nonneg (ha : ∀ i, 0 ≤ (a i).im) (hz 
     (range_subset_iff.2 fun i ↦ by simpa using ha i) hc h
   exact absurd hz (not_lt.2 this)
 
-/-- A Blaschke product is bounded by `1` on the upper half-plane. No Blaschke condition is needed:
-where the product diverges, its value is `1` by convention. -/
-theorem norm_upperHalfPlaneBlaschkeProduct_le_one (ha : ∀ i, 0 < (a i).im) (hz : 0 < z.im) :
+/-- A Blaschke product is bounded by `1` on the closed upper half-plane. No Blaschke condition is
+needed: where the product diverges, its value is `1` by convention. -/
+theorem norm_upperHalfPlaneBlaschkeProduct_le_one (ha : ∀ i, 0 < (a i).im) (hz : 0 ≤ z.im) :
     ‖upperHalfPlaneBlaschkeProduct a z‖ ≤ 1 := by
   rw [upperHalfPlaneBlaschkeProduct_def]
   by_cases hm : Multipliable fun i ↦ upperHalfPlaneBlaschkeFactor (a i) z
-  · exact le_of_tendsto hm.hasProd.norm (.of_forall fun s ↦
-      Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦
-        (norm_upperHalfPlaneBlaschkeFactor_lt_one (ha i) hz).le)
+  · refine le_of_tendsto hm.hasProd.norm (.of_forall fun s ↦
+      Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦ ?_)
+    rw [norm_upperHalfPlaneBlaschkeFactor (ha i), ← norm_div]
+    exact norm_sub_div_sub_conj_le_one hz (ha i).le
   · rw [tprod_eq_one_of_not_multipliable hm, norm_one]
 
 /-- **A Blaschke product has modulus `1` on the real line.** No Blaschke condition is needed: where
 the product diverges, its value is `1` by convention. -/
+@[simp]
 theorem norm_upperHalfPlaneBlaschkeProduct_ofReal (ha : ∀ i, 0 < (a i).im) (x : ℝ) :
     ‖upperHalfPlaneBlaschkeProduct a x‖ = 1 := by
   rw [upperHalfPlaneBlaschkeProduct_def]
@@ -348,10 +358,8 @@ theorem hasProdLocallyUniformlyOn_upperHalfPlaneBlaschkeProduct :
 
 /-- **Convergence of a Blaschke product** off the closure of its poles. -/
 theorem hasProd_upperHalfPlaneBlaschkeProduct (hz : z ∉ closure (range fun i ↦ conj (a i))) :
-    HasProd (fun i ↦ upperHalfPlaneBlaschkeFactor (a i) z) (upperHalfPlaneBlaschkeProduct a z) := by
-  have h := (summableUniformlyOn_norm_factor_sub_one ha hs (K := {z})
-    (singleton_subset_iff.2 hz) isCompact_singleton).summable (mem_singleton z)
-  simpa [upperHalfPlaneBlaschkeProduct_def] using (multipliable_one_add_of_summable h).hasProd
+    HasProd (fun i ↦ upperHalfPlaneBlaschkeFactor (a i) z) (upperHalfPlaneBlaschkeProduct a z) :=
+  (hasProdLocallyUniformlyOn_upperHalfPlaneBlaschkeProduct ha hs).hasProd hz
 
 /-- **A Blaschke product is holomorphic** off the closure of its poles, in particular on the upper
 half-plane. -/
@@ -400,20 +408,37 @@ theorem upperHalfPlaneBlaschkeProduct_eq_zero_iff
     eq_empty_iff_forall_notMem, not_exists]
   rfl
 
+/-- The logarithmic derivative of a Blaschke product at a real point off the closure of the poles
+is the sum of those of its factors. -/
+private theorem hasSum_logDeriv_blaschkeProduct_ofReal {x : ℝ}
+    (hx : (x : ℂ) ∉ closure (range fun i ↦ conj (a i))) :
+    HasSum (fun i ↦ ((2 * (a i).im / ‖(x : ℂ) - a i‖ ^ 2 : ℝ) : ℂ) * I)
+      (logDeriv (upperHalfPlaneBlaschkeProduct a) x) := by
+  simp only [← fun i ↦ logDeriv_upperHalfPlaneBlaschkeFactor_ofReal (ha i) x]
+  refine (hasProdLocallyUniformlyOn_upperHalfPlaneBlaschkeProduct ha hs).hasSum_logDeriv
+    isClosed_closure.isOpen_compl
+    (fun i ↦ by simpa using (differentiableOn_factor_sub_one i).add_const 1) hx
+    (fun i ↦ norm_ne_zero_iff.1 ?_) (norm_ne_zero_iff.1 ?_)
+  · simp [ha i]
+  · simp [ha]
+
+/-- **Convergence of the series for the logarithmic derivative of a Blaschke product**: at each
+real `x` off the closure of the poles, the series `∑ 2 Im aᵢ / |x - aᵢ|²` converges to the imaginary
+part of `B'(x) / B(x)`. -/
+theorem hasSum_im_logDeriv_upperHalfPlaneBlaschkeProduct_ofReal {x : ℝ}
+    (hx : (x : ℂ) ∉ closure (range fun i ↦ conj (a i))) :
+    HasSum (fun i ↦ 2 * (a i).im / ‖(x : ℂ) - a i‖ ^ 2)
+      (logDeriv (upperHalfPlaneBlaschkeProduct a) x).im := by
+  simpa only [re_ofReal_mul, im_ofReal_mul, I_im, mul_one] using
+    hasSum_im (hasSum_logDeriv_blaschkeProduct_ofReal ha hs hx)
+
 /-- **The logarithmic derivative of a Blaschke product on the real line**:
 `B'(x) / B(x) = i ∑ 2 Im aᵢ / |x - aᵢ|²` at each real `x` off the closure of the poles. -/
 theorem logDeriv_upperHalfPlaneBlaschkeProduct_ofReal {x : ℝ}
     (hx : (x : ℂ) ∉ closure (range fun i ↦ conj (a i))) :
     logDeriv (upperHalfPlaneBlaschkeProduct a) x =
       (∑' i, 2 * (a i).im / ‖(x : ℂ) - a i‖ ^ 2 : ℝ) * I := by
-  have h0 (i : ι) : upperHalfPlaneBlaschkeFactor (a i) x ≠ 0 := norm_ne_zero_iff.1
-    (by rw [norm_upperHalfPlaneBlaschkeFactor_ofReal (ha i)]; exact one_ne_zero)
-  have h := logDeriv_tprod_one_add isClosed_closure.isOpen_compl
-    differentiableOn_factor_sub_one
-    (fun _ ↦ summableUniformlyOn_norm_factor_sub_one ha hs) hx (by simpa using h0)
-  simp only [add_sub_cancel, deriv_sub_const] at h
-  rw [funext (upperHalfPlaneBlaschkeProduct_def a), h, ofReal_tsum, ← tsum_mul_right]
-  exact tsum_congr fun i ↦ logDeriv_upperHalfPlaneBlaschkeFactor_ofReal (ha i) x
+  rw [← (hasSum_logDeriv_blaschkeProduct_ofReal ha hs hx).tsum_eq, tsum_mul_right, ofReal_tsum]
 
 end Convergence
 
