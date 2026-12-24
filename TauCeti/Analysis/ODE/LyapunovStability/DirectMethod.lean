@@ -10,8 +10,8 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Analysis.ODE.LyapunovStability.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.ODE.APrioriBound
+import TauCeti.Analysis.ODE.Gronwall
 import TauCeti.Analysis.ODE.Monotone
-import TauCeti.Analysis.ODE.ScalarComparison
 import TauCeti.Topology.Order.Interval.Basic
 import TauCeti.Topology.Order.Sublevel
 
@@ -38,9 +38,10 @@ the forward solution that Lyapunov stability requires.
 If moreover `V` is squeezed between two multiples `a * dist x x₀ ^ 2` and `b * dist x x₀ ^ 2` of
 the squared distance to `x₀`, with `a > 0`, and its derivative along `f` is at most `-κ` times
 `V` for some `κ > 0`, then `TauCeti.isExponentiallyStable_of_lyapunov` shows that `x₀` is
-exponentially stable. Along a solution `γ` staying in the ball, the integrating factor comparison
-`TauCeti.le_mul_exp_integral_of_deriv_le_mul` gives `V (γ t) ≤ V (γ 0) * exp (-(κ * t))`, and the
-two quadratic bounds turn this into `dist (γ t) x₀ ≤ √(b / a) * exp (-(κ / 2 * t)) * dist (γ 0) x₀`.
+exponentially stable. Along a solution `γ` staying in the ball, the exponential decay estimate
+`TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul` gives `V (γ t) ≤ V (γ 0) * exp (-(κ * t))`, and
+the two quadratic bounds turn this into
+`dist (γ t) x₀ ≤ √(b / a) * exp (-(κ / 2 * t)) * dist (γ 0) x₀`.
 This is the form in which Lyapunov's indirect method yields exponential stability.
 
 ## References
@@ -160,16 +161,13 @@ theorem isExponentiallyStable_of_lyapunov [FiniteDimensional ℝ E] (hf : ContDi
   -- Along `γ`, the derivative of `V ∘ γ` is at most `-κ` times its value, so `V ∘ γ` decays at
   -- rate `κ`.
   have hdecay : V (γ t) ≤ V x * Real.exp (-(κ * t)) := by
-    have h := le_mul_exp_integral_of_deriv_le_mul ht (f := V ∘ γ)
-      (f' := fun s ↦ fderiv ℝ V (γ s) (f (γ s))) (q := fun _ ↦ -κ)
-      (hV.continuousOn.comp (hγc.continuousOn.mono Icc_subset_Ici_self)
-        fun s hs ↦ hball s hs.1)
-      continuousOn_const intervalIntegrable_const
-      (fun s hs ↦ (hV.differentiableAt (isOpen_ball.mem_nhds (hball s hs.1.le))).hasFDerivAt
-        |>.comp_hasDerivAt s ((hγc s hs.1.le).hasDerivAt (Ici_mem_nhds hs.1)))
-      fun s hs ↦ (hdec _ (hball s hs.1.le)).trans_eq (neg_mul _ _).symm
-    simpa only [Function.comp_apply, h₀, intervalIntegral.integral_const, sub_zero, smul_eq_mul,
-      mul_neg, mul_comm t κ] using h
+    have h := le_mul_exp_of_hasDerivWithinAt_le_neg_mul (g := V ∘ γ)
+      (g' := fun s ↦ fderiv ℝ V (γ s) (f (γ s))) (T := 0) (lam := κ)
+      (hV.continuousOn.comp hγc.continuousOn hball)
+      (fun s hs ↦ (hV.differentiableAt (isOpen_ball.mem_nhds (hball s hs))).hasFDerivAt
+        |>.comp_hasDerivWithinAt s ((hγc s hs).mono (Ici_subset_Ici.2 hs)))
+      (fun s hs ↦ (hdec _ (hball s hs)).trans_eq (neg_mul _ _).symm) ht
+    simpa only [Function.comp_apply, h₀, sub_zero] using h
   -- Comparing `V` with the squared distance at both ends gives the exponential bound.
   set e := Real.exp (-(κ / 2 * t)) * dist x x₀
   have he : 0 ≤ e := by positivity
