@@ -15,7 +15,7 @@ import Mathlib.Tactic.Ring
 /-!
 # The column counts of a target row telescope
 
-For the target row `ς = targetParameter k κ g` and `1 ≤ j`, the column counts
+For the target row `ς = targetParameter k κ g` with `2 ≤ k ≤ g`, and `1 ≤ j`, the column counts
 `max(0, ς(h - 1) - max(ς(h), c - L) - 1)` at the heights `0 < h < k + j - 1`, with
 `L = κ + (2 j + 1) g` and `c ≤ g`, are the successive differences of `ς(h - 1) + h`, so their sum
 plus `k + j` is `⌊k / 2⌋ + 1 + κ + 2 j g` (`sum_range_toNat_targetParameter_sub_add`).
@@ -33,8 +33,8 @@ public section
 namespace TauCeti.OneSidedBound
 
 /-- The column counts `max(0, ς(h - 1) - max(ς(h), c - L) - 1)` of a target row `ς` at the heights
-`0 < h < k + j - 1` telescope: with `L = κ + (2 j + 1) g` and `c ≤ g`, their sum plus `k + j` is
-`⌊k / 2⌋ + 1 + κ + 2 j g`. -/
+`0 < h < k + j - 1` telescope: for `2 ≤ k ≤ g`, `1 ≤ j`, `c ≤ g` and `L = κ + (2 j + 1) g`, their
+sum plus `k + j` is `⌊k / 2⌋ + 1 + κ + 2 j g`. -/
 theorem sum_range_toNat_targetParameter_sub_add {k κ g j c L : ℕ} (hk : 2 ≤ k) (hj : 1 ≤ j)
     (hkg : k ≤ g) (hc : c ≤ g) (hL : L = κ + (2 * j + 1) * g) :
     ∑ h ∈ Finset.range (k + j - 1), (if 0 < h then (targetParameter k κ g (h - 1) -

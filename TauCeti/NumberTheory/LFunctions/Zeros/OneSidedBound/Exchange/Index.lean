@@ -41,7 +41,7 @@ https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6
 which descends from https://github.com/lsernau/grh-lean (Copyright 2026 Anthropic, PBC).
 -/
 
-@[expose] public section
+public section
 
 open NumberField TauCeti.GlobalNumberFields
 
@@ -67,10 +67,22 @@ abbrev SecondFactorIndex : Type :=
   Fin (3 ^ D.e') ⊕ Fin (5 * 3 ^ D.e' - 9 * 2 ^ D.e - 1 - 3 ^ D.e')
 
 /-- The signs of the padded space `W_j ⊕ I_j⁻ ⊕ I_{3m-j}`: those of `W_j`, then `-1` on `j`
-indices and `1` on `2m + (m - j)` indices. -/
-def padSigns (j : ℕ) : Fin (3 ^ D.e') ⊕ D.PadIndex j → ℤˣ :=
+indices and `1` on `2m + (m - j)` indices. Exposed: the points of `U(W′)` are built with
+`TauCeti.adelicUnitaryGroup.sumHom`, whose type reads these signs as a `Sum.elim`. -/
+@[expose] def padSigns (j : ℕ) : Fin (3 ^ D.e') ⊕ D.PadIndex j → ℤˣ :=
   Sum.elim (fun i ↦ descentCutSign ((3 ^ D.e' + 1 - 2 ^ D.e) + j - 1) i)
     (Sum.elim (fun _ ↦ -1) fun _ ↦ 1)
+
+/-- On `W_j` the padded signs are those of `W_j`. -/
+@[simp] theorem padSigns_inl (j : ℕ) (i : Fin (3 ^ D.e')) :
+    D.padSigns j (.inl i) = descentCutSign ((3 ^ D.e' + 1 - 2 ^ D.e) + j - 1) i := (rfl)
+
+/-- The padding block `I_j⁻` has sign `-1`. -/
+@[simp] theorem padSigns_inr_inl (j : ℕ) (i : Fin j) : D.padSigns j (.inr (.inl i)) = -1 := (rfl)
+
+/-- The padding block `I_{3m-j}` has sign `1`. -/
+@[simp] theorem padSigns_inr_inr (j : ℕ) (i : Fin (2 * 2 ^ D.e + (2 ^ D.e - j))) :
+    D.padSigns j (.inr (.inr i)) = 1 := (rfl)
 
 /-- The basis vector of `W_j` with index `min q (r - 1)`. The indices of `W_j` list its `r₊`
 vectors of sign `1` first, then its vectors of sign `-1`. -/
@@ -79,12 +91,26 @@ def rowIndexOfNumber (q : ℕ) : Fin (3 ^ D.e') :=
     have := Nat.one_le_pow D.e' 3 (by norm_num)
     omega⟩
 
+/-- The index of `rowIndexOfNumber q` is `min q (r - 1)`. -/
+@[simp] theorem val_rowIndexOfNumber (q : ℕ) :
+    (D.rowIndexOfNumber q : ℕ) = min q (3 ^ D.e' - 1) := (rfl)
+
 /-- The `m` chosen negative rows of the padded `W_j`: `i < j` goes to the `i`-th index of the
 padding block of size `j`, and `i ≥ j` to the basis vector of `W_j` with index `k + i - 1`, one of
 the `m - j` vectors of sign `-1`. -/
 def negIndex (j : ℕ) (i : Fin (2 ^ D.e)) : Fin (3 ^ D.e') ⊕ D.PadIndex j :=
   if hi : (i : ℕ) < j then .inr (.inl ⟨i, hi⟩)
   else .inl (D.rowIndexOfNumber ((3 ^ D.e' + 1 - 2 ^ D.e) + i - 1))
+
+/-- For `i < j`, `negIndex j i` is the `i`-th index of the padding block `I_j⁻`. -/
+theorem negIndex_of_lt {j : ℕ} {i : Fin (2 ^ D.e)} (hi : (i : ℕ) < j) :
+    D.negIndex j i = .inr (.inl ⟨i, hi⟩) := by
+  simp [negIndex, hi]
+
+/-- For `j ≤ i`, `negIndex j i` is the basis vector of `W_j` with index `k + i - 1`. -/
+theorem negIndex_of_le {j : ℕ} {i : Fin (2 ^ D.e)} (hi : j ≤ (i : ℕ)) :
+    D.negIndex j i = .inl (D.rowIndexOfNumber ((3 ^ D.e' + 1 - 2 ^ D.e) + i - 1)) :=
+  by simp [negIndex, Nat.not_lt.2 hi]
 
 /-- The `2m` constant rows for a column of height `h < r₊`: `i` goes to the basis vector of
 `W_j` with index `h + i`, of sign `1`, if `h + i < r₊`, and otherwise to the index `i` of the
@@ -93,26 +119,41 @@ def posRowIndex (j h : ℕ) (i : Fin (2 * 2 ^ D.e)) : Fin (3 ^ D.e') ⊕ D.PadIn
   if h + i < (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1 then .inl (D.rowIndexOfNumber (h + i))
   else .inr (.inr (i.castAdd (2 ^ D.e - j)))
 
+/-- For `h + i < r₊`, `posRowIndex j h i` is the basis vector of `W_j` with index `h + i`. -/
+theorem posRowIndex_of_lt {j h : ℕ} {i : Fin (2 * 2 ^ D.e)}
+    (hi : h + i < (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1) :
+    D.posRowIndex j h i = .inl (D.rowIndexOfNumber (h + i)) := by
+  simp [posRowIndex, hi]
+
+/-- For `r₊ ≤ h + i`, `posRowIndex j h i` is the index `i` of the padding block `I_{3m-j}`. -/
+theorem posRowIndex_of_le {j h : ℕ} {i : Fin (2 * 2 ^ D.e)}
+    (hi : (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1 ≤ h + i) :
+    D.posRowIndex j h i = .inr (.inr (i.castAdd (2 ^ D.e - j))) := by
+  simp [posRowIndex, Nat.not_lt.2 hi]
+
 /-- The chosen negative rows all have sign `-1`. -/
 theorem padSigns_negIndex (j : ℕ) (i : Fin (2 ^ D.e)) :
     D.padSigns j (D.negIndex j i) = -1 := by
   have hm := D.chainLength_le_rank
-  unfold negIndex
-  split_ifs with hi
-  · rfl
-  · exact descentCutSign_of_le (by simp only [rowIndexOfNumber]; omega)
+  rcases lt_or_ge (i : ℕ) j with hi | hi
+  · rw [negIndex_of_lt D hi, padSigns_inr_inl]
+  · rw [negIndex_of_le D hi, padSigns_inl]
+    exact descentCutSign_of_le (by rw [val_rowIndexOfNumber]; omega)
 
 /-- The constant rows all have sign `1`. -/
 theorem padSigns_posRowIndex (j h : ℕ) (i : Fin (2 * 2 ^ D.e)) :
     D.padSigns j (D.posRowIndex j h i) = 1 := by
-  unfold posRowIndex
-  split_ifs with hi
-  · exact descentCutSign_of_lt (by simp only [rowIndexOfNumber]; omega)
-  · rfl
+  rcases lt_or_ge (h + i) ((3 ^ D.e' + 1 - 2 ^ D.e) + j - 1) with hi | hi
+  · rw [posRowIndex_of_lt D hi, padSigns_inl]
+    exact descentCutSign_of_lt (by rw [val_rowIndexOfNumber]; omega)
+  · rw [posRowIndex_of_le D hi, padSigns_inr_inr]
 
 /-- `Δ′ = Δ / 2 - (t + 1) / 2`, with `Δ = 2 r ^ 8` the gap between consecutive lift weights: the
 number of columns of `μ⁺` of the greatest height `r₊`. -/
 def reducedHalfGap : ℕ := (3 ^ D.e') ^ 8 - (5 * 3 ^ D.e' + 1) / 2
+
+/-- The defining formula of `reducedHalfGap`. -/
+theorem reducedHalfGap_def : D.reducedHalfGap = (3 ^ D.e') ^ 8 - (5 * 3 ^ D.e' + 1) / 2 := (rfl)
 
 variable [IsCMField (P.hostField (22 * D.e))]
 
@@ -133,10 +174,20 @@ local notation "U" => MonoidHom.ker (ContinuousMonoidHom.toMonoidHom
 /-- The exponent `j + ⌊(t + k - 1) / 2⌋` of `υ` in `firstFactorChar`. -/
 def firstFactorCharExp (j : ℕ) : ℕ := j + (5 * 3 ^ D.e' + (3 ^ D.e' + 1 - 2 ^ D.e) - 1) / 2
 
+omit [IsCMField (P.hostField (22 * D.e))] in
+/-- The defining formula of `firstFactorCharExp`. -/
+theorem firstFactorCharExp_def (j : ℕ) :
+    D.firstFactorCharExp j = j + (5 * 3 ^ D.e' + (3 ^ D.e' + 1 - 2 ^ D.e) - 1) / 2 := (rfl)
+
 /-- The character `χ′ = χ_M ^ j ξ` of the norm-one ideles, for a twist `ξ`. -/
 noncomputable def twistedChiMPow {k : ℕ}
     (ξ : MFoldTwist (P.hostField (22 * D.e)) (D.p₀ * D.p₁ * D.N) k) (j : ℕ) : U →ₜ* Circle :=
   D.chiM ^ j * ξ.toTameCharacter.toContinuousMonoidHom
+
+/-- The defining formula of `twistedChiMPow`. -/
+theorem twistedChiMPow_def {k : ℕ}
+    (ξ : MFoldTwist (P.hostField (22 * D.e)) (D.p₀ * D.p₁ * D.N) k) (j : ℕ) :
+    D.twistedChiMPow ξ j = D.chiM ^ j * ξ.toTameCharacter.toContinuousMonoidHom := (rfl)
 
 /-- The character `ν′′ = μ_j⁰ ξ υ ^ (j + ⌊(t + k - 1) / 2⌋)` of the first factor. -/
 noncomputable def firstFactorChar {k : ℕ}
@@ -144,10 +195,21 @@ noncomputable def firstFactorChar {k : ℕ}
     (j : ℕ) : U →ₜ* Circle :=
   D.liftChar ξ υ j * υ ^ D.firstFactorCharExp j
 
+/-- The defining formula of `firstFactorChar`. -/
+theorem firstFactorChar_def {k : ℕ}
+    (ξ : MFoldTwist (P.hostField (22 * D.e)) (D.p₀ * D.p₁ * D.N) k) (υ : U →ₜ* Circle) (j : ℕ) :
+    D.firstFactorChar ξ υ j = D.liftChar ξ υ j * υ ^ D.firstFactorCharExp j := (rfl)
+
 /-- The character `ν♭ υ ^ m = χ₀ υ ^ (m + j + ⌊(t + k - 1) / 2⌋ - j Δ)` of the carrier, with
 `Δ = 2 r ^ 8`; it does not depend on the twist. -/
 noncomputable def carrierChar (υ : U →ₜ* Circle) (j : ℕ) : U →ₜ* Circle :=
   D.chiZero * υ ^ ((2 ^ D.e + D.firstFactorCharExp j : ℕ) - (j * (2 * (3 ^ D.e') ^ 8) : ℕ) : ℤ)
+
+omit [IsCMField (P.hostField (22 * D.e))] in
+/-- The defining formula of `carrierChar`. -/
+theorem carrierChar_def (υ : U →ₜ* Circle) (j : ℕ) :
+    D.carrierChar υ j = D.chiZero *
+      υ ^ ((2 ^ D.e + D.firstFactorCharExp j : ℕ) - (j * (2 * (3 ^ D.e') ^ 8) : ℕ) : ℤ) := (rfl)
 
 /-! ### The number of determinants -/
 
@@ -197,7 +259,7 @@ theorem card_detIndex_add_firstFactorCharExp (j : ℕ) (hj : j ∈ Finset.Icc 1 
     ring
   rw [Fintype.card_sum, Fintype.card_sigma, Fintype.card_fin]
   simp only [Fintype.card_fin, hcol]
-  rw [firstFactorCharExp, reducedHalfGap]
+  rw [firstFactorCharExp_def, reducedHalfGap_def]
   omega
 
 end TauCeti.OneSidedBound.AdmissibleData
