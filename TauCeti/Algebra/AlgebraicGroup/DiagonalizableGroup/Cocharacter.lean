@@ -24,6 +24,8 @@ composite `𝔾ₘ → D(X) → G`. On points it sends a unit `u` to the image i
   point formula `BialgHom.pointsHom_cocharacter`.
 * `BialgHom.cocharacter_id_single`: evaluation of a cocharacter on a group-algebra monomial.
 * `BialgHom.cocharacter_id_comp`: composition with a diagonalizable-group cocharacter.
+* `BialgHom.cocharacter_comp`: composition of a cocharacter through `D(X)` with a homomorphism of
+  groups.
 * `BialgHom.ker_le_ker_cocharacter`: the cocharacter kills the functions vanishing on `D(X)`.
 * `BialgHom.pointsHom_cocharacter_mul` and `BialgHom.cocharacter_pow`: products and powers of
   cocharacters of `D(X)`.
@@ -81,6 +83,13 @@ theorem cocharacter_id_comp (ψ : X →* Multiplicative ℤ) :
     ((BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ).comp π = π.cocharacter ψ := by
   ext h : 1
   simp only [cocharacter, BialgHom.comp_apply, BialgHom.id_apply]
+
+/-- Composition with a homomorphism `G → G'`, presented by `f`: the cocharacter `𝔾ₘ → D(X) → G`
+followed by `G → G'` is the cocharacter of `G'` through `D(X) → G → G'`. -/
+theorem cocharacter_comp {H' : Type*} [CommRing H'] [Bialgebra R H'] (f : H' →ₐc[R] H)
+    (ψ : X →* Multiplicative ℤ) :
+    (π.cocharacter ψ).comp f = (π.comp f).cocharacter ψ := by
+  rw [← cocharacter_id_comp, ← cocharacter_id_comp (π.comp f), BialgHom.comp_assoc]
 
 /-- The cocharacter of `ψ` factors through `D(X)`, so it kills every function vanishing on
 `D(X)`. -/

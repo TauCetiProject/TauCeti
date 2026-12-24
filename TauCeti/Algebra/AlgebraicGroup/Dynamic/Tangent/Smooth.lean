@@ -123,12 +123,9 @@ theorem parabolicDefiningHopfIdeal_cocharacter_comp_mkBialgHom_le_iff (I : HopfI
         ((π.comp (Bialgebra.Quotient.mkBialgHom I.toIdeal)).cocharacter ψ) ≤ I ↔
       ∀ χ ∈ Derivation.nontrivialAdjointWeights π, 0 ≤ DiagonalizableGroup.pairing χ ψ := by
   have hsurj := Bialgebra.Quotient.mkBialgHom_surjective (R := k) I.toIdeal
-  have hcomp : (π.comp (Bialgebra.Quotient.mkBialgHom I.toIdeal)).cocharacter ψ =
-      (π.cocharacter ψ).comp (Bialgebra.Quotient.mkBialgHom I.toIdeal) := by
-    rw [← cocharacter_id_comp, ← cocharacter_id_comp π, BialgHom.comp_assoc]
   rw [← parabolicDefiningHopfIdeal_cocharacter_eq_bot_iff
     (H := FiniteTypeCommHopfAlgCat.quotient H I) hI π ψ,
-    parabolicDefiningHopfIdeal_eq_map_of_surjective _ hsurj, ← hcomp]
+    parabolicDefiningHopfIdeal_eq_map_of_surjective _ hsurj, cocharacter_comp]
   exact (HopfIdeal.map_eq_bot_iff_le_ker _ _ hsurj).trans
     (by rw [HopfIdeal.kerOfSurjective_mkBialgHom]) |>.symm
 

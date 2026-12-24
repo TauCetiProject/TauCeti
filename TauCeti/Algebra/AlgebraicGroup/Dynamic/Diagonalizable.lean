@@ -26,9 +26,9 @@ pairing: the `λ`-weight space of weight `n` is the sum of the `D(X)`-weight spa
 * `Lie U_G(λ)` is the sum of the `𝔤_χ` with `⟨χ, ψ⟩ > 0`;
 * `Lie Z_G(λ)` is the sum of the `𝔤_χ` with `⟨χ, ψ⟩ = 0`.
 
-When `π` is surjective, so that `D(X)` is a closed subgroup of `G`, it is contained in the
-dynamic Levi `Z_G(λ)`. None of these statements needs a field, smoothness, reductivity or
-maximality of the diagonalizable subgroup.
+The homomorphism `D(X) → G` factors through the dynamic Levi `Z_G(λ)`; when `π` is surjective, this
+says that the closed subgroup `D(X)` of `G` is contained in `Z_G(λ)`. None of these statements needs
+a field, smoothness, reductivity or maximality of the diagonalizable subgroup.
 
 ## Main declarations
 
@@ -40,8 +40,6 @@ maximality of the diagonalizable subgroup.
   `BialgHom.lieSubalgebra_unipotentDefiningHopfIdeal_cocharacter_toSubmodule` and
   `BialgHom.lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule`: the Lie algebras of
   `P_G(λ)`, `U_G(λ)` and `Z_G(λ)` in `D(X)`-weight spaces.
-* `BialgHom.leviDefiningHopfIdeal_cocharacter_le_kerOfSurjective`: a closed diagonalizable
-  subgroup lies in `Z_G(λ)`.
 * `BialgHom.mapDomain_mem_levi_cocharacter`: the points of `D(X)` map into `Z_G(λ)`, whether or
   not `π` is surjective.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_le_ker` and
@@ -74,15 +72,6 @@ section Levi
 
 variable {R : Type u} {H : Type v} {X : Type w} [CommRing R] [CommRing H] [HopfAlgebra R H]
   [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X)
-
-/-- A closed diagonalizable subgroup lies in the dynamic Levi subgroup of each of its
-cocharacters. -/
-theorem leviDefiningHopfIdeal_cocharacter_le_kerOfSurjective (hπ : Function.Surjective π)
-    (ψ : X →* Multiplicative ℤ) :
-    Cocharacter.leviDefiningHopfIdeal (π.cocharacter ψ) ≤ HopfIdeal.kerOfSurjective π hπ := by
-  rw [BialgHom.leviDefiningHopfIdeal_eq_centralizerHopfIdeal,
-    toMultiplicativeBialgEquiv_comp_cocharacter]
-  exact BialgHom.centralizerHopfIdeal_comp_le_kerOfSurjective _ hπ _
 
 /-- The image in `G` of every point of the diagonalizable group `D(X)` lies in the dynamic Levi
 subgroup of each cocharacter through `D(X)`. No surjectivity of `π` is needed. -/
@@ -332,7 +321,7 @@ cocharacters. -/
 theorem leviDefiningHopfIdeal_cocharacter_le_definingIdeal (T : SplitMaximalTorus R H r)
     (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ) :
     Cocharacter.leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) ≤ T.definingIdeal :=
-  fun _ hx ↦ (T.mem_definingIdeal _).mpr <| (HopfIdeal.mem_kerOfSurjective _ T.surjective).mp <|
-    BialgHom.leviDefiningHopfIdeal_cocharacter_le_kerOfSurjective _ T.surjective ψ hx
+  fun _ hx ↦ (T.mem_definingIdeal _).mpr <| BialgHom.mem_ker_toAlgHom_toRingHom.mp <|
+    BialgHom.leviDefiningHopfIdeal_cocharacter_le_ker _ ψ (HopfIdeal.mem_toIdeal.mpr hx)
 
 end TauCeti.SplitMaximalTorus

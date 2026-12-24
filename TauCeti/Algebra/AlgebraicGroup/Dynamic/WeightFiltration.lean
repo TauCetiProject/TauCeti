@@ -228,23 +228,10 @@ theorem lTensor_coact_eq_tmul_map_one_of_eq_tmul {k H V N : Type*} [Field k] [Co
   rcases eq_or_ne v 0 with rfl | hv
   · simp
   -- Let `n` be the lowest weight at which `v` has a nonzero component.
-  obtain ⟨s, hs⟩ := (l.eventually_sum_cocharacterWeightProj v).exists
-  have hsupp (m : ℤ) (hm : l.cocharacterWeightProj V m v ≠ 0) : m ∈ s := by
-    by_contra hms
-    refine hm ?_
-    rw [← hs, map_sum]
-    exact Finset.sum_eq_zero fun a ha ↦
-      l.cocharacterWeightProj_cocharacterWeightProj_of_ne (ne_of_mem_of_not_mem ha hms).symm v
-  obtain ⟨m, hm⟩ : ∃ m, l.cocharacterWeightProj V m v ≠ 0 := by
-    by_contra! h
-    exact hv (by rw [← hs]; exact Finset.sum_eq_zero fun a _ ↦ h a)
-  obtain ⟨b, hb⟩ := s.bddBelow
-  obtain ⟨n, hn, hmin⟩ := Int.exists_least_of_bdd
-    (P := fun m ↦ l.cocharacterWeightProj V m v ≠ 0) ⟨b, fun m hm ↦ hb (hsupp m hm)⟩ ⟨m, hm⟩
+  obtain ⟨n, hn, hvn⟩ := l.exists_cocharacterWeightProj_ne_zero_and_mem_weightFiltration hv
   -- `U(l)` raises weights, so it fixes the component of weight `n`; compare with `v ⊗ d`.
   have h := l.map_cocharacterWeightProj_coact_of_mem_weightFiltration
-    (fun h hh ↦ hq h (parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal l hh))
-    (l.mem_weightFiltration_iff.mpr fun m hm ↦ by_contra fun h ↦ (hmin m h).not_gt hm)
+    (fun h hh ↦ hq h (parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal l hh)) hvn
   rw [l.lTensor_comp_conjugationCoeff_zero_coact hq, ← LinearMap.rTensor_comp_lTensor,
     LinearMap.comp_apply, hd, LinearMap.rTensor_tmul] at h
   obtain ⟨φ, hφ⟩ := Module.Projective.exists_dual_eq_one k hn

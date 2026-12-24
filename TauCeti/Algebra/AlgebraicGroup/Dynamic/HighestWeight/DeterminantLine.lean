@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.ExteriorPower
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Subcomodule
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.Coalgebra.Subcomodule.ExteriorPower
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
@@ -21,7 +22,8 @@ the dynamic unipotent subgroup of `G` for `ψ`, and let `B` be a closed subgroup
 and through which `D(X) → G` factors, for instance the dynamic parabolic subgroup of `ψ`.
 
 Let `M` be a representation of `G` and `N` a subspace of finite dimension `d` that `B` stabilizes.
-Then `N` is the direct sum of its intersections with the weight spaces of `M`, and the image of
+Then `N` is the direct sum of its intersections with the weight spaces of `M`
+(`BialgHom.toSubmodule_eq_iSup_inf_weightSpace_of_le_ker`), and the image of
 `⋀ᵈ N` in `⋀ᵈ M` is a line, spanned by a highest weight vector: this vector is fixed by `U`, and
 its weight is the sum of the weights of `N`, each as often as the dimension of its weight space in
 `N`. The character group `X` is written multiplicatively, so this weight is a product
@@ -38,8 +40,6 @@ subgroup of `ψ'`, and stabilizes the sum of the weight spaces of the weights `x
 
 ## Main declarations
 
-* `BialgHom.toSubmodule_eq_iSup_inf_weightSpace_of_le_ker`: a subspace stable under `B` is the sum
-  of its intersections with the weight spaces.
 * `BialgHom.lTensor_coact_eq_tmul_map_one_of_mem_range_exteriorPower_map`: `U` fixes every vector
   of the determinant line.
 * `BialgHom.exists_ne_zero_range_exteriorPower_map_eq_span_singleton`: the determinant line is
@@ -70,28 +70,6 @@ section Subgroup
 variable {k H M X : Type*} [Field k] [CommRing H] [HopfAlgebra k H] [AddCommGroup M] [Module k M]
   [Comodule k H M] [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X} {I : HopfIdeal k H}
 
-/-- **A stable subspace is the sum of its weight spaces.** Let `π` present a homomorphism
-`D(X) → G = Spec H` that factors through the closed subgroup `B = Spec (H ⧸ I)`. A subspace `N` of a
-representation of `G` that `B` stabilizes is the sum of its intersections with the weight spaces of
-`D(X)`. The sum is direct (`TauCeti.DiagonalizableGroup.isInternal_comap_weightSpace_of_eq_iSup`).
-For the dynamic parabolic subgroup `B` of a cocharacter of `D(X)` the hypothesis `hT` is
-`BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_ker`. -/
-theorem toSubmodule_eq_iSup_inf_weightSpace_of_le_ker
-    (hT : I.toIdeal ≤ RingHom.ker π.toAlgHom.toRingHom) :
-    letI := Comodule.Corestrict (M := M) (CommHopfAlgCat.mkQuotient (.of k H) I).hom.toCoalgHom
-    ∀ N : Subcomodule k (CommHopfAlgCat.quotient (.of k H) I) M,
-      N.toSubmodule = ⨆ x, N.toSubmodule ⊓ weightSpace M π.toCoalgHom x := by
-  let := Comodule.Corestrict (M := M) (CommHopfAlgCat.mkQuotient (.of k H) I).hom.toCoalgHom
-  intro N
-  let πI : CommHopfAlgCat.quotient (.of k H) I →ₐc[k] MonoidAlgebra k X :=
-    Bialgebra.Quotient.liftBialgHom I.toIdeal π hT
-  have hc : πI.comp (CommHopfAlgCat.mkQuotient (.of k H) I).hom = π :=
-    Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom I.toIdeal π hT
-  have h (x : X) : weightSpace M πI.toCoalgHom x = weightSpace M π.toCoalgHom x :=
-    (weightSpace_corestrict M (CommHopfAlgCat.mkQuotient (.of k H) I).hom.toCoalgHom
-      πI.toCoalgHom x).trans (congrArg (fun φ : H →ₐc[k] _ ↦ weightSpace M φ.toCoalgHom x) hc)
-  simpa only [h] using N.toSubmodule_eq_iSup_inf_weightSpace πI.toCoalgHom
-
 /-- **The dynamic unipotent subgroup fixes the determinant line.** Let `l` be a cocharacter of `G`
 and let `B = Spec (H ⧸ I)` be a closed subgroup of `G` which contains the dynamic unipotent subgroup
 `U` of `l`. Let `N` be a subspace of `M` of finite dimension `d` that `B` stabilizes, and let `q` be
@@ -121,7 +99,9 @@ theorem lTensor_coact_eq_tmul_map_one_of_mem_range_exteriorPower_map
   let : AddCommGroup A := Module.addCommMonoidToAddCommGroup k
   let q' : CommHopfAlgCat.quotient (.of k H) I →ₗ[k] A :=
     (I.toIdeal.restrictScalars k).liftQ q fun a ha ↦ hq a (hU ha)
-  have hq' : q'.comp r.toCoalgHom.toLinearMap = q := by ext a; rfl
+  have hq' : q'.comp r.toCoalgHom.toLinearMap = q := by
+    rw [CommHopfAlgCat.mkQuotient_toLinearMap]
+    exact (I.toIdeal.restrictScalars k).liftQ_mkQ q _
   refine l.lTensor_coact_eq_tmul_map_one_of_eq_tmul hq (d := q' χ.val) ?_
   rw [← hq', LinearMap.lTensor_comp]
   exact congrArg (q'.lTensor _) h

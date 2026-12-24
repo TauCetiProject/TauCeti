@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Power
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule
 import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Corestrict
-import TauCeti.Algebra.Coalgebra.Subcomodule.Corestrict
-import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
@@ -23,22 +23,19 @@ product of the weights of `N`, each as often as the dimension of its weight spac
 character is `TauCeti.DiagonalizableGroup.detWeight π N`.
 
 A subspace `N` is stable under `D(X)` exactly when it is the sum of its intersections with the
-weight spaces of `V`; the results below take stability in this form.
+weight spaces of `V`; the results below take stability in this form. The facts about such subspaces
+are in `TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule`.
 
 ## Main declarations
 
 * `TauCeti.DiagonalizableGroup.ιMulti_mem_weightSpace_exteriorPower`: weights add on wedges.
-* `TauCeti.Subcomodule.toSubmodule_eq_iSup_inf_weightSpace` and
-  `TauCeti.DiagonalizableGroup.isInternal_comap_weightSpace_of_eq_iSup`: a subrepresentation is
-  the direct sum of its intersections with the weight spaces.
-* `TauCeti.DiagonalizableGroup.weightSpace_corestrict`: restriction to a subgroup containing the
-  image of `D(X)` keeps the weight spaces.
-* `TauCeti.DiagonalizableGroup.exists_basis_mem_weightSpace_of_eq_iSup`: a finite-dimensional
-  stable subspace has a basis of weight vectors.
 * `TauCeti.DiagonalizableGroup.detWeight`: the product of the weights of a subspace, with
   multiplicities. It is the product of the weights of any basis of weight vectors
   (`TauCeti.DiagonalizableGroup.detWeight_eq_prod`), and is computed for a sum of weight spaces in
-  `TauCeti.DiagonalizableGroup.detWeight_biSup_weightSpace`.
+  `TauCeti.DiagonalizableGroup.detWeight_biSup_weightSpace` and for the line of a weight vector in
+  `TauCeti.DiagonalizableGroup.detWeight_span_singleton`.
+* `TauCeti.DiagonalizableGroup.detWeight_sup`: the determinant weight of the sum of two independent
+  stable subspaces is the product of their determinant weights.
 * `TauCeti.DiagonalizableGroup.range_exteriorPower_map_subtype_le_weightSpace`: the determinant
   line of a stable subspace `N` has the weight `detWeight π N`.
 
@@ -94,91 +91,11 @@ theorem ιMulti_mem_weightSpace_exteriorPower (π : C →ₐc[R] MonoidAlgebra R
 
 end Wedge
 
-section Subcomodule
-
-variable {R C D V X : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C]
-  [AddCommMonoid D] [Module R D] [Coalgebra R D] [AddCommMonoid V] [Module R V] [Comodule R C V]
-
-variable (V) in
-/-- The weight spaces of a representation of `G` restricted to a subgroup `B`, for a homomorphism
-`D(X) → B`, are the weight spaces of the representation of `G` for the composite `D(X) → G`. -/
-theorem weightSpace_corestrict (f : C →ₗc[R] D) (π : D →ₗc[R] MonoidAlgebra R X) (x : X) :
-    letI : Comodule R D V := Comodule.Corestrict f
-    weightSpace V π x = weightSpace V (π.comp f) x := by
-  let : Comodule R D V := Comodule.Corestrict f
-  ext v
-  rw [mem_weightSpace, mem_weightSpace, Comodule.corestrict_coact_apply, TensorProduct.map_map]
-  rfl
-
-/-- **A subrepresentation is the sum of its intersections with the weight spaces.** -/
-theorem _root_.TauCeti.Subcomodule.toSubmodule_eq_iSup_inf_weightSpace (N : Subcomodule R C V)
-    (π : C →ₗc[R] MonoidAlgebra R X) :
-    N.toSubmodule = ⨆ x, N.toSubmodule ⊓ weightSpace V π x := by
-  let : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict π
-  simp only [weightSpace_eq_comoduleWeightSpace]
-  rw [← N.corestrict_toSubmodule π]
-  exact (Submodule.coact_mem_range_iff_eq_iSup_inf_weightSpace _).mp
-    fun _ hv ↦ (N.corestrict π).coact_mem hv
-
-end Subcomodule
-
-open scoped Classical in
-/-- **A stable submodule is the internal direct sum of its weight spaces.** Here `N` is stable
-under `D(X)` in the sense that it is the sum of its intersections with the weight spaces. -/
-theorem isInternal_comap_weightSpace_of_eq_iSup {R C V X : Type*} [CommRing R] [AddCommMonoid C]
-    [Module R C] [Coalgebra R C] [AddCommGroup V] [Module R V] [Comodule R C V]
-    {π : C →ₗc[R] MonoidAlgebra R X} {N : Submodule R V} (hN : N = ⨆ x, N ⊓ weightSpace V π x) :
-    DirectSum.IsInternal fun x ↦ (weightSpace V π x).comap N.subtype := by
-  simpa using DirectSum.isInternal_submodule_comap_subtype
-    ((isInternal_weightSpace V π).submodule_iSupIndep.mono fun _ ↦ inf_le_right) hN.symm
-
-section StableSubspace
+section DetWeight
 
 variable {k C V X : Type*} [Field k] [AddCommMonoid C] [Module k C] [Coalgebra k C]
-  [AddCommGroup V] [Module k V] [Comodule k C V] {π : C →ₗc[k] MonoidAlgebra k X}
-  {N : Submodule k V}
-
-/-- **A finite-dimensional stable subspace has a basis of weight vectors.** Here `N` is stable
-under `D(X)` in the sense that it is the sum of its intersections with the weight spaces. -/
-theorem exists_basis_mem_weightSpace_of_eq_iSup [FiniteDimensional k N]
-    (hN : N = ⨆ x, N ⊓ weightSpace V π x) :
-    ∃ (x : Fin (finrank k N) → X) (b : Basis (Fin (finrank k N)) k N),
-      ∀ i, (b i : V) ∈ weightSpace V π (x i) := by
-  let : Comodule k (MonoidAlgebra k X) V := Comodule.Corestrict π
-  simp only [weightSpace_eq_comoduleWeightSpace] at hN ⊢
-  let N' : Subcomodule k (MonoidAlgebra k X) V := Subcomodule.ofSubmodule N
-    (N.coact_mem_range_iff_eq_iSup_inf_weightSpace.mpr hN)
-  have : FiniteDimensional k N' := inferInstanceAs (FiniteDimensional k N)
-  obtain ⟨ι, _, b, x, hb⟩ := Comodule.exists_basis_mem_weightSpace k X N'
-  simp only [Comodule.weightSpace_subcomodule, Submodule.mem_comap] at hb
-  let e : ι ≃ Fin (finrank k N) := Fintype.equivFinOfCardEq (finrank_eq_card_basis b).symm
-  let b₀ : Basis ι k N := b
-  exact ⟨x ∘ e.symm, b₀.reindex e, fun i ↦ by rw [Basis.reindex_apply]; exact hb (e.symm i)⟩
-
-/-- In a basis of `N` of weight vectors, the dimension of the `y`-weight space of `N` is the number
-of basis vectors of weight `y`. -/
-theorem finrank_inf_weightSpace_eq_card {ι : Type*} (b : Basis ι k N) {x : ι → X}
-    (hb : ∀ i, (b i : V) ∈ weightSpace V π (x i)) (y : X) :
-    finrank k (N ⊓ weightSpace V π y : Submodule k V) = Nat.card {i // x i = y} := by
-  let : Comodule k (MonoidAlgebra k X) V := Comodule.Corestrict π
-  simp only [weightSpace_eq_comoduleWeightSpace] at hb
-  rw [weightSpace_eq_comoduleWeightSpace]
-  have hN : N = ⨆ x, N ⊓ Comodule.weightSpace k X V x := by
-    refine le_antisymm (fun v hv ↦ ?_) (iSup_le fun _ ↦ inf_le_left)
-    have h : (⟨v, hv⟩ : N) ∈ (⨆ x, N ⊓ Comodule.weightSpace k X V x).comap N.subtype := by
-      refine (Submodule.span_le.mpr ?_ : Submodule.span k (Set.range b) ≤ _) (b.mem_span _)
-      rintro _ ⟨i, rfl⟩
-      exact Submodule.mem_iSup_of_mem (x i) ⟨(b i).property, hb i⟩
-    exact h
-  let N' : Subcomodule k (MonoidAlgebra k X) V := Subcomodule.ofSubmodule N
-    (N.coact_mem_range_iff_eq_iSup_inf_weightSpace.mpr hN)
-  let b' : Basis ι k N' := b
-  rw [← b'.finrank_comoduleWeightSpace_eq_card x
-      (fun i ↦ by rw [Comodule.weightSpace_subcomodule]; exact hb i) y,
-    Comodule.weightSpace_subcomodule, ← Submodule.map_comap_subtype]
-  exact Submodule.finrank_map_subtype_eq N _
-
-variable [CommMonoid X]
+  [AddCommGroup V] [Module k V] [Comodule k C V] [CommMonoid X]
+  {π : C →ₗc[k] MonoidAlgebra k X} {N : Submodule k V}
 
 variable (π N) in
 /-- **The weight of the determinant of a subspace**: the product of the weights `x` of `N`, each as
@@ -209,6 +126,35 @@ theorem detWeight_eq_prod {ι : Type*} [Fintype ι] (b : Basis ι k N) {x : ι �
   · refine Function.mulSupport_subset_iff'.mpr fun y hy ↦ ?_
     rw [Finset.filter_eq_empty_iff.mpr fun i _ hi ↦ hy (by simp [← hi]), Finset.card_empty,
       pow_zero]
+
+/-- The determinant weight of the span of linearly independent weight vectors is the product of
+their weights. -/
+theorem detWeight_span_range {ι : Type*} [Fintype ι] {v : ι → V} (hv : LinearIndependent k v)
+    {x : ι → X} (hx : ∀ i, v i ∈ weightSpace V π (x i)) :
+    detWeight π (Submodule.span k (Set.range v)) = ∏ i, x i :=
+  detWeight_eq_prod (Basis.span hv) fun i ↦ by rw [Basis.span_apply]; exact hx i
+
+/-- The determinant weight of the line of a nonzero weight vector is the weight of the vector. -/
+theorem detWeight_span_singleton {v : V} (hv : v ≠ 0) {x : X} (hx : v ∈ weightSpace V π x) :
+    detWeight π (k ∙ v) = x := by
+  simpa using detWeight_span_range (v := fun _ : Unit ↦ v) (LinearIndependent.of_subsingleton () hv)
+    fun _ ↦ hx
+
+/-- **The determinant weight is multiplicative on independent sums**: for two finite-dimensional
+subspaces with trivial intersection, each stable under `D(X)` in the sense that it is the sum of its
+intersections with the weight spaces, the determinant weight of the sum is the product of the
+determinant weights. -/
+theorem detWeight_sup {N' : Submodule k V} [FiniteDimensional k N] [FiniteDimensional k N']
+    (hN : N = ⨆ x, N ⊓ weightSpace V π x) (hN' : N' = ⨆ x, N' ⊓ weightSpace V π x)
+    (h : Disjoint N N') : detWeight π (N ⊔ N') = detWeight π N * detWeight π N' := by
+  obtain ⟨x, b, hb⟩ := exists_basis_mem_weightSpace_of_eq_iSup hN
+  obtain ⟨x', b', hb'⟩ := exists_basis_mem_weightSpace_of_eq_iSup hN'
+  have hli : LinearIndependent k (Sum.elim (fun i ↦ (b i : V)) fun i ↦ (b' i : V)) :=
+    b.linearIndependent_coe_basis.sum_type b'.linearIndependent_coe_basis
+      (by rwa [b.span_range_coe, b'.span_range_coe])
+  have key := detWeight_span_range (π := π) hli (x := Sum.elim x x') (Sum.rec hb hb')
+  rw [detWeight_eq_prod b hb, detWeight_eq_prod b' hb']
+  simpa [Set.Sum.elim_range, Submodule.span_union] using key
 
 variable (π) in
 /-- The zero subspace has the trivial determinant weight. -/
@@ -248,7 +194,7 @@ theorem detWeight_weightSpace (x : X) :
     detWeight π (weightSpace V π x) = x ^ finrank k (weightSpace V π x) := by
   simpa using detWeight_biSup_weightSpace V π {x}
 
-end StableSubspace
+end DetWeight
 
 section DeterminantLine
 

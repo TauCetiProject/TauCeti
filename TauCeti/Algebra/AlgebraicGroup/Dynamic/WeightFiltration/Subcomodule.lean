@@ -61,14 +61,10 @@ noncomputable def subgroupWeightFiltration {I : HopfIdeal R H}
     Subcomodule R (CommHopfAlgCat.quotient (.of R H) I) V :=
   letI := Comodule.Corestrict (M := V) (CommHopfAlgCat.mkQuotient (.of R H) I).hom.toCoalgHom
   Subcomodule.ofSubmodule (l.weightFiltration V a) fun v hv ↦ by
-    have hmem : toConv (CommHopfAlgCat.mkQuotient (.of R H) I).hom.toAlgHom ∈
-        parabolic (CommHopfAlgCat.quotient (.of R H) I) l := by
-      rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal,
-        CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-      exact fun h hh ↦ (CommHopfAlgCat.mkQuotient_eq_zero_iff (.of R H) I h).mpr (hI hh)
     rw [Comodule.corestrict_coact_apply]
     exact (Submodule.endOfPoint_one_tmul_mem_baseChange_iff _ _).mp
-      (l.mapsTo_baseChange_weightFiltration_of_mem_parabolic V hmem a
+      (l.mapsTo_baseChange_weightFiltration_of_mem_parabolic V
+        (toConv_mkQuotient_mem_parabolic l hI) a
         (Submodule.tmul_mem_baseChange_of_mem 1 hv))
 
 /-- The sum of the weight spaces of weights at least `a` as a `P(l)`-stable submodule of `V`. -/
