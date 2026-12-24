@@ -12,7 +12,6 @@ public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Data.Nat.Choose.Sum
-import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Tactic.Positivity
 
 /-!
@@ -61,8 +60,6 @@ for nonnegative `u` and `v`.
 * `Nat.sum_range_choose_mul_mul_le_two_pow_mul_sum`: such a binomial sum with `0 ≤ aᵢ ≤ B` and
   `0 ≤ bᵢ` is at most `2ᵏ B ∑_{j ≤ k} bⱼ` for `n ≤ k`.
 * `Nat.choose_succ_le_succ_mul`: `(m + 1).choose n ≤ (n + 1) * m.choose n` whenever `n ≤ m`.
-* `Nat.pow_le_pow_mul_choose`: `n ^ k ≤ k ^ k * n.choose k` whenever `k ≤ n`, that is,
-  `(n / k) ^ k ≤ C(n, k)`.
 -/
 
 public section
@@ -285,17 +282,3 @@ theorem Nat.choose_succ_le_succ_mul {m n : ℕ} (h : n ≤ m) :
       m.choose k ≤ m.choose k * (m - k) := Nat.le_mul_of_pos_right _ (by omega)
       _ = m.choose (k + 1) * (k + 1) := (Nat.choose_succ_right_eq m k).symm
       _ = (k + 1) * m.choose (k + 1) := mul_comm _ _
-
-/-- For `k ≤ n`, `n ^ k ≤ k ^ k * n.choose k`, that is, `(n / k) ^ k ≤ C(n, k)`: each factor
-`(n - i) / (k - i)` of `C(n, k) = ∏_{i < k} (n - i) / (k - i)` is at least `n / k`. -/
-theorem Nat.pow_le_pow_mul_choose {n k : ℕ} (h : k ≤ n) : n ^ k ≤ k ^ k * n.choose k := by
-  have key : n ^ k * k.factorial ≤ k ^ k * n.descFactorial k := by
-    have hc (m : ℕ) : m ^ k = ∏ _i ∈ range k, m := by rw [prod_const, card_range]
-    rw [← Nat.descFactorial_self, Nat.descFactorial_eq_prod_range,
-      Nat.descFactorial_eq_prod_range, hc n, hc k, ← prod_mul_distrib, ← prod_mul_distrib]
-    refine prod_le_prod fun i _ ↦ ?_
-    -- `n * (k - i) ≤ k * (n - i)` because `k * i ≤ n * i`.
-    rw [Nat.mul_sub, Nat.mul_sub, mul_comm n k]
-    exact Nat.sub_le_sub_left (Nat.mul_le_mul_right i h) _
-  rw [Nat.descFactorial_eq_factorial_mul_choose, mul_left_comm, mul_comm k.factorial] at key
-  exact Nat.le_of_mul_le_mul_right key (Nat.factorial_pos k)

@@ -8,7 +8,7 @@ module
 public import Mathlib.Dynamics.SymbolicDynamics.Basic
 public import TauCeti.Analysis.Fourier.BooleanCube.EdgeIsoperimetric
 public import TauCeti.Analysis.Fourier.BooleanCube.Noise.Stability
-import TauCeti.Data.Nat.Choose.Bounds
+import TauCeti.Data.Nat.Choose.Ratio
 import TauCeti.Data.ZMod.Two
 
 /-!
@@ -259,17 +259,19 @@ theorem sum_filter_card_le_sq_walshCoeff_subcubeIndicator (k : ℕ) (T : Finset 
   -- The subsets of `T` with at most `k` elements, sorted by their number of elements.
   have hcard : #({S : Finset ι | #S ≤ k ∧ S ⊆ T} : Finset (Finset ι)) =
       ∑ j ∈ range (k + 1), (#T).choose j := by
-    rw [card_eq_sum_card_fiberwise (f := card) (t := range (k + 1))
-      fun S hS ↦ mem_range_succ_iff.2 (mem_filter.1 hS).2.1]
-    refine sum_congr rfl fun j hj ↦ ?_
-    rw [← card_powersetCard]
+    have hfilter : ({S : Finset ι | #S ≤ k ∧ S ⊆ T} : Finset (Finset ι)) =
+        {S ∈ T.powerset | #S ≤ k} := by
+      ext S
+      simp [and_comm]
+    rw [hfilter, card_filter, sum_powerset_apply_card fun j ↦ if j ≤ k then 1 else 0]
+    simp_rw [smul_ite, smul_zero, smul_eq_mul, mul_one]
+    -- Both sides sum `C(#T, j)` over `j ≤ min k #T`, since `C(#T, j) = 0` for `j > #T`.
+    rw [← sum_filter, ← sum_filter_of_ne (s := range (k + 1)) fun j _ h ↦
+      not_lt.1 fun hj ↦ h (Nat.choose_eq_zero_of_lt hj)]
     congr 1
-    ext S
-    simp only [mem_filter, mem_univ, true_and, mem_powersetCard]
-    have hjk := mem_range_succ_iff.1 hj
-    constructor
-    · exact fun ⟨⟨_, hS⟩, hj⟩ ↦ ⟨hS, hj⟩
-    · exact fun ⟨hS, hj⟩ ↦ ⟨⟨hj ▸ hjk, hS⟩, hj⟩
+    ext j
+    simp only [mem_filter, mem_range]
+    omega
   simp_rw [walshCoeff_subcubeIndicator, ite_pow, mul_pow, walsh_sq, mul_one,
     zero_pow two_ne_zero]
   rw [sum_ite, sum_const_zero, add_zero, sum_const, nsmul_eq_mul, mul_comm, filter_filter, hcard,
@@ -298,8 +300,10 @@ theorem div_pow_mul_sq_le_sum_filter_card_le_sq_walshCoeff_subcubeIndicator (k :
   rcases le_or_gt k #T with hk | hk
   · -- `(m / k) ^ k ≤ C(m, k)` for `k ≤ m`.
     refine le_trans ?_ (hsum k le_rfl)
-    rw [div_pow, div_le_iff₀ (by positivity), mul_comm]
-    exact_mod_cast Nat.pow_le_pow_mul_choose hk
+    rw [div_pow, div_le_iff₀ (by positivity)]
+    have h := Nat.choose_mul_pow_le_choose_mul_pow hk k
+    rw [Nat.choose_self, one_mul] at h
+    exact_mod_cast h
   · -- For `m < k`, `(m / k) ^ k ≤ 1 = C(m, 0)`.
     refine le_trans ?_ (hsum 0 k.zero_le)
     rw [Nat.choose_zero_right, Nat.cast_one]
