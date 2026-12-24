@@ -11,6 +11,9 @@ public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 public import TauCeti.Geometry.Symplectic.JHolomorphic.ConfigurationCount
 import TauCeti.Geometry.Manifold.Complex.Analytic
+import TauCeti.Geometry.Manifold.Diffeomorph.Regularity
+import TauCeti.Geometry.Manifold.Diffeomorph.RestrictScalars
+import TauCeti.Geometry.Manifold.Immersion.Basic
 import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 
@@ -39,7 +42,9 @@ almost complex manifold `(X, J)` modelled on a real normed space.
   and its derivative is complex linear because `du' ∘ de = du` intertwines the complex structures
   of `Σ` and `Σ'` with `J` and `du'` is injective (`TauCeti.IsPseudoholomorphicAt.of_comp`). So
   `e` is a biholomorphism `Σ ≃ Σ'` with `u' ∘ e = u`
-  (`TauCeti.EmbeddedPseudoholomorphicCurve.reparam`). Biholomorphisms preserve the complex
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.reparam`). Conversely, precomposing `u` with a
+  biholomorphism gives an embedded curve with the same image
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.compDiffeomorph`). Biholomorphisms preserve the complex
   orientation, hence the fundamental class, so **the class depends only on the image**:
   `u_*[Σ] = u'_*[Σ']` (`TauCeti.EmbeddedPseudoholomorphicCurve.homologyClass_eq_of_range_eq`).
   Here the `J`-holomorphicity of both maps matters: it makes the reparametrization holomorphic,
@@ -198,6 +203,38 @@ theorem mdifferentiable_of_toFun_comp_eq {e : C.carrier → C'.carrier} (he : Co
   rw [hcomp]
   exact isPseudoholomorphic_iff.1 C.isPseudoholomorphic x
 
+/-- **Reparametrization of an embedded curve.** The composite of an embedded pseudoholomorphic curve
+`u : Σ → X` with a biholomorphism `e : S ≃ Σ` is an embedded pseudoholomorphic curve parametrized
+by `S`. -/
+@[expose] def compDiffeomorph {S : Type} [TopologicalSpace S] [ChartedSpace ℂ S]
+    [IsManifold 𝓘(ℂ) ∞ S] {n : ℕ∞ω} (hn : n ≠ 0) (e : S ≃ₘ^n⟮𝓘(ℂ), 𝓘(ℂ)⟯ C.carrier) :
+    EmbeddedPseudoholomorphicCurve J where
+  carrier := S
+  t2Space := e.toHomeomorph.symm.t2Space
+  compactSpace := e.toHomeomorph.symm.compactSpace
+  connectedSpace := e.toHomeomorph.symm.surjective.connectedSpace e.toHomeomorph.symm.continuous
+  toFun := C.toFun ∘ e
+  isImmersion := by
+    have h := isImmersion_comp_diffeomorph
+      ((e.ofLE (ENat.one_le_iff_ne_zero_withTop.2 hn)).restrictScalarsSelf ℝ) C.isImmersion
+    rwa [Diffeomorph.coe_restrictScalarsSelf, Diffeomorph.coe_ofLE] at h
+  injective := C.injective.comp e.injective
+  isPseudoholomorphic := C.isPseudoholomorphic.comp
+    (isPseudoholomorphic_ofComplexManifold_iff.2 (e.contMDiff.mdifferentiable hn))
+
+@[simp]
+theorem toFun_compDiffeomorph {S : Type} [TopologicalSpace S] [ChartedSpace ℂ S]
+    [IsManifold 𝓘(ℂ) ∞ S] {n : ℕ∞ω} (hn : n ≠ 0) (e : S ≃ₘ^n⟮𝓘(ℂ), 𝓘(ℂ)⟯ C.carrier) :
+    (C.compDiffeomorph hn e).toFun = C.toFun ∘ e :=
+  (rfl)
+
+/-- Reparametrizing an embedded curve does not change its image. -/
+theorem range_toFun_compDiffeomorph {S : Type} [TopologicalSpace S] [ChartedSpace ℂ S]
+    [IsManifold 𝓘(ℂ) ∞ S] {n : ℕ∞ω} (hn : n ≠ 0) (e : S ≃ₘ^n⟮𝓘(ℂ), 𝓘(ℂ)⟯ C.carrier) :
+    range (C.compDiffeomorph hn e).toFun = range C.toFun := by
+  rw [toFun_compDiffeomorph]
+  exact e.surjective.range_comp C.toFun
+
 variable [T2Space X]
 
 /-- The parametrization of an embedded pseudoholomorphic curve is a `C¹` embedding: an injective
@@ -257,6 +294,13 @@ theorem homologyClass_eq_of_range_eq (h : range C.toFun = range C'.toFun) :
   rw [homologyClass_def, homologyClass_def, ← hcomp]
   exact (reparam C C' h).mapFundamentalClass_complexHomologicalOrientation_comp
     C'.toContinuousMap
+
+/-- Reparametrizing an embedded curve does not change its class. -/
+@[simp]
+theorem homologyClass_compDiffeomorph {S : Type} [TopologicalSpace S] [ChartedSpace ℂ S]
+    [IsManifold 𝓘(ℂ) ∞ S] {n : ℕ∞ω} (hn : n ≠ 0) (e : S ≃ₘ^n⟮𝓘(ℂ), 𝓘(ℂ)⟯ C.carrier) :
+    (C.compDiffeomorph hn e).homologyClass = C.homologyClass :=
+  homologyClass_eq_of_range_eq _ _ (C.range_toFun_compDiffeomorph hn e)
 
 /-- **A compact connected Riemann surface in itself.** The identity of a compact connected Riemann
 surface `Σ` is an embedded pseudoholomorphic curve for the almost complex structure of `Σ`. -/

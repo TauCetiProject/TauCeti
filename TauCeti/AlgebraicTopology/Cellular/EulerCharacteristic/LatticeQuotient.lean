@@ -28,11 +28,16 @@ input `χ(Y) = 0` of the Riemann–Hurwitz statements over a target of genus one
 compact holomorphic curve projecting onto the torus `ℂ / L` and satisfying the adjunction
 inequality `2 g - 2 + 2 δ ≤ 0` is an unbranched cover of it.
 
+The same statements hold for the coset space `E ⧸ Λ` of an additive subgroup `Λ` that is a full
+lattice, which is homeomorphic to the orbit space.
+
 ## Main results
 
 * `Submodule.instFiniteCWTypeOrbitRelQuotient`: the quotient `E / L` has finite CW type.
 * `Submodule.eulerChar_orbitRelQuotient`: `χ(E / L) = 0` for nonzero `E`.
 * `Submodule.genus_orbitRelQuotient`: the topological genus of `E / L` is one for nonzero `E`.
+* `AddSubgroup.instFiniteCWTypeQuotient`, `AddSubgroup.eulerChar_quotient`,
+  `AddSubgroup.genus_quotient`: the same for the coset space `E ⧸ Λ` of a full lattice `Λ`.
 
 ## References
 
@@ -78,3 +83,31 @@ theorem genus_orbitRelQuotient [Nontrivial E] :
   RiemannSurface.genus_eq_of_eulerChar_eq (by rw [eulerChar_orbitRelQuotient]; norm_num)
 
 end Submodule
+
+namespace AddSubgroup
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  (Λ : AddSubgroup E) [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule]
+
+/-- **The coset space of a lattice has finite CW type**: it is homeomorphic to the orbit space. -/
+instance instFiniteCWTypeQuotient : FiniteCWType (E ⧸ Λ) :=
+  -- The quotient by `Λ` is the quotient module by `Λ.toIntSubmodule`, with the same topology.
+  Λ.toIntSubmodule.orbitRelQuotientContinuousAddEquiv.symm.toHomeomorph.finiteCWType
+
+/-- **The Euler characteristic of the coset space of a lattice** in a nonzero real normed space is
+zero. -/
+@[simp]
+theorem eulerChar_quotient [Nontrivial E] : eulerChar (E ⧸ Λ) = 0 := by
+  -- The coset space `E ⧸ Λ` is by definition the quotient module `E ⧸ Λ.toIntSubmodule`, with the
+  -- same topology, so the homeomorphism from the orbit space applies to it.
+  have : FiniteCWType (E ⧸ Λ.toIntSubmodule) := Λ.instFiniteCWTypeQuotient
+  exact Λ.toIntSubmodule.orbitRelQuotientContinuousAddEquiv.toHomeomorph.eulerChar_eq.symm.trans
+    Λ.toIntSubmodule.eulerChar_orbitRelQuotient
+
+/-- **The genus of the coset space of a lattice** in a nonzero real normed space is one. In
+particular a complex torus `ℂ ⧸ Λ` has genus one. -/
+@[simp]
+theorem genus_quotient [Nontrivial E] : RiemannSurface.genus (E ⧸ Λ) = 1 :=
+  RiemannSurface.genus_eq_of_eulerChar_eq (by rw [eulerChar_quotient]; norm_num)
+
+end AddSubgroup

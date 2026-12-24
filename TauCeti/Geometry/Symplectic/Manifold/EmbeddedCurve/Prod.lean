@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Analysis.Complex.Euclidean.Finrank
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Genus
-public import TauCeti.Geometry.Manifold.Instances.AddCircle.RectangularLattice.Genus
+public import TauCeti.Geometry.Manifold.Instances.AddCircle.RectangularLattice.Basic
 public import TauCeti.Geometry.Manifold.IsManifold.Prod
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Slice
+import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.LatticeQuotient
 import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Intersection
 
@@ -223,7 +224,7 @@ theorem singularKronecker_firstChernClass_homologyClass_prodMkLeftCurve_rectangu
           ).toContMDiff ⊤).toContinuousComplexStructure.Fiber)).hom
           (prodMkLeftCurve (ℂ ⧸ rectangularLattice a b) p).homologyClass).down = 0 := by
   rw [singularKronecker_firstChernClass_homologyClass_prodMkLeftCurve,
-    genus_rectangularLatticeQuotient]
+    AddSubgroup.genus_quotient]
   norm_num
 
 end TauCeti

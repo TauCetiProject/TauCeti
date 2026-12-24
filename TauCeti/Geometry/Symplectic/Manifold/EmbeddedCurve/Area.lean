@@ -31,7 +31,9 @@ function. This file supplies that area for the actual embedded curves.
 * **Regularity.** The parametrization of an embedded pseudoholomorphic curve is only assumed to be
   a `C¹` immersion; by elliptic regularity it is smooth
   (`TauCeti.EmbeddedPseudoholomorphicCurve.contMDiff`), so it is a smooth embedding
-  (`TauCeti.EmbeddedPseudoholomorphicCurve.toSmoothEmbedding`).
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.toSmoothEmbedding`). Conversely, a smooth
+  pseudoholomorphic embedding of a compact connected Riemann surface is an embedded curve
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.ofSmoothEmbedding`).
 * **The area integral is positive.** Since the frames `(e, i e)` of `Σ` are positive for its
   complex orientation, and `u^* σ(e, i e) = σ(du e, J du e) > 0` because `u` is a
   `J`-holomorphic immersion, the integral `∫_Σ u^* σ` over the complex-oriented surface is
@@ -109,6 +111,28 @@ theorem contMDiff : ContMDiff 𝓘(ℝ, ℂ) I ∞ C.toFun :=
 
 section SmoothEmbedding
 
+section OfSmoothEmbedding
+
+variable {S : Type} [TopologicalSpace S] [T2Space S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
+  [CompactSpace S] [ConnectedSpace S] (f : SmoothEmbedding 𝓘(ℝ, ℂ) I ∞ S X)
+  (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless]
+
+/-- **A smooth pseudoholomorphic embedding of a compact connected Riemann surface** is an embedded
+pseudoholomorphic curve. -/
+@[expose] def ofSmoothEmbedding : EmbeddedPseudoholomorphicCurve J where
+  carrier := S
+  toFun := f
+  isImmersion := f.isImmersion.of_le (by simp)
+  injective := f.isEmbedding.injective
+  isPseudoholomorphic := hf
+
+@[simp]
+theorem toFun_ofSmoothEmbedding : (ofSmoothEmbedding f hf).toFun = f := (rfl)
+
+end OfSmoothEmbedding
+
 variable [T2Space X]
 
 /-- **An embedded pseudoholomorphic curve is a smooth embedding.** Its parametrization, a `C¹`
@@ -131,6 +155,20 @@ theorem isPseudoholomorphic_toSmoothEmbedding :
     IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ C.carrier) J
       C.toSmoothEmbedding :=
   C.isPseudoholomorphic
+
+/-- The smooth embedding underlying the curve of a smooth embedding `f` is `f`. -/
+@[simp]
+theorem toSmoothEmbedding_ofSmoothEmbedding {S : Type} [TopologicalSpace S] [T2Space S]
+    [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S] [CompactSpace S] [ConnectedSpace S]
+    (f : SmoothEmbedding 𝓘(ℝ, ℂ) I ∞ S X) (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f) :
+    (ofSmoothEmbedding f hf).toSmoothEmbedding = f :=
+  DFunLike.coe_injective (coe_toSmoothEmbedding _)
+
+/-- The curve of the smooth embedding underlying an embedded curve `C` is `C`. -/
+@[simp]
+theorem ofSmoothEmbedding_toSmoothEmbedding :
+    ofSmoothEmbedding C.toSmoothEmbedding C.isPseudoholomorphic_toSmoothEmbedding = C :=
+  (rfl)
 
 end SmoothEmbedding
 
