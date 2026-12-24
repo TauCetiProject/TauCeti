@@ -116,9 +116,7 @@ theorem flagF_pair {k l : ℕ} (hkl : k < l) :
     ⟨?_, fun ⟨C, hC, hk⟩ => ?_⟩).symm
   · rintro ⟨⟨a, b⟩, hab, ha, hb⟩ ⟨⟨c, d⟩, hcd, hc, hd⟩ h
     have h' : ({a, b} : Finset P) = {c, d} := congrArg Subtype.val h
-    have h₁ : a ∈ ({c, d} : Finset P) := h' ▸ mem_insert_self _ _
-    have h₂ : b ∈ ({c, d} : Finset P) := h' ▸ mem_insert_of_mem (mem_singleton_self _)
-    simp only [mem_insert, mem_singleton] at h₁ h₂
+    rw [← coe_inj, coe_pair, coe_pair, Set.pair_eq_pair_iff] at h'
     grind
   · obtain ⟨x, hx, hxk⟩ := mem_image.1 (hk ▸ mem_insert_self k {l})
     obtain ⟨y, hy, hyl⟩ := mem_image.1 (hk ▸ mem_insert_of_mem (mem_singleton_self l))
