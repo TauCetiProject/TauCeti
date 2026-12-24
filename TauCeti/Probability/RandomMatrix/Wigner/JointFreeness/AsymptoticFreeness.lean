@@ -405,16 +405,15 @@ private theorem memLp_wordTrace [Finite κ] (h : IsWignerFamily P ξ η s)
   cases nonempty_fintype κ
   have hm : AEStronglyMeasurable (fun ω ↦
       (w.map (Sum.elim (fun a ↦ wignerMatrix (ξ a) (η a) n ω) (D n))).prod) P := by
-    induction w with
-    | nil => simpa using aestronglyMeasurable_const
-    | cons l w ih =>
-      simp only [List.map_cons, List.prod_cons]
-      refine .mul ?_ ih
-      rcases l with a | j
-      · exact (aemeasurable_wignerMatrix
-          (fun ij _ ↦ (h.memLp_upper 1 a ij).aestronglyMeasurable.aemeasurable)
-          fun i _ ↦ (h.memLp_diag 1 a i).aestronglyMeasurable.aemeasurable).aestronglyMeasurable
-      · exact aestronglyMeasurable_const
+    have hl := List.aestronglyMeasurable_fun_prod (μ := P)
+      (w.map fun l ω ↦ Sum.elim (fun a ↦ wignerMatrix (ξ a) (η a) n ω) (D n) l)
+      (List.forall_mem_map.2 fun l _ ↦ ?_)
+    · simpa only [List.map_map, Function.comp_def] using hl
+    rcases l with a | j
+    · exact (aemeasurable_wignerMatrix
+        (fun ij _ ↦ (h.memLp_upper 1 a ij).aestronglyMeasurable.aemeasurable)
+        fun i _ ↦ (h.memLp_diag 1 a i).aestronglyMeasurable.aemeasurable).aestronglyMeasurable
+    · exact aestronglyMeasurable_const
   have hm' : AEStronglyMeasurable (wordTrace ξ η D n w) P :=
     ((continuous_id.matrix_trace).comp_aestronglyMeasurable hm).const_mul _
   refine (memLp_two_iff_integrable_sq_norm hm').2 <|

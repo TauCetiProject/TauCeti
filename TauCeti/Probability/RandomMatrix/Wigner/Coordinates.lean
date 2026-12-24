@@ -112,17 +112,13 @@ theorem conjTranspose_wignerCoordinateMatrix_inr (i : Fin n) (z : ℂ) :
 @[fun_prop]
 theorem continuous_wignerCoordinateMatrix (k : WignerCoordinateIndex n) :
     Continuous (wignerCoordinateMatrix k) := by
-  have hs (i j : Fin n) {f : ℂ → ℂ} (hf : Continuous f) : Continuous fun z ↦ single i j (f z) :=
-    continuous_matrix fun i' j' ↦ by
-      simp only [single_apply]
-      split_ifs <;> fun_prop
   cases k with
   | inl u =>
     simp only [funext (wignerCoordinateMatrix_inl u)]
-    exact ((hs _ _ continuous_id).fun_add (hs _ _ continuous_star)).fun_const_smul _
+    fun_prop
   | inr i =>
     simp only [funext (wignerCoordinateMatrix_inr i)]
-    exact (hs _ _ continuous_id).fun_const_smul _
+    fun_prop
 
 /-- **A Wigner matrix is the sum of the contributions of its coordinates.** -/
 theorem wignerMatrix_eq_sum_wignerCoordinateMatrix (ξ : StrictUpper → Ω → ℂ) (η : ℕ → Ω → ℝ)
