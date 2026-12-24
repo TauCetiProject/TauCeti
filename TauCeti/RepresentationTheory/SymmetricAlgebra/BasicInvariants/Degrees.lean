@@ -24,11 +24,11 @@ be the invariant algebra. Over a field, the number of basic invariants is the Kr
 `A`; for a finite group acting on a finite-dimensional space `V` and the invariant polynomial
 functions on `V`, it is `dim V`. The Hilbert series of `A` is `∏ᵢ (1 - t ^ d i)⁻¹`.
 
-The degrees do not depend on the system. Let `A₊` be the ideal of invariants with zero constant
-term. For `n ≠ 0`, the classes of the `f i` with `d i = n` are a basis of the degree-`n` part of
-`A₊ ⧸ A₊²`, the image in `A ⧸ A₊²` of the invariants of degree `n`. So the number of `i` with
-`d i = n` is the rank of this part, in whose definition `f` does not occur; and no `d i` is zero
-(`Representation.IsBasicInvariants.degree_pos`).
+Over a nontrivial coefficient ring the degrees do not depend on the system. Let `A₊` be the ideal of
+invariants with zero constant term. For `n ≠ 0`, the classes of the `f i` with `d i = n` are a basis
+of the degree-`n` part of `A₊ ⧸ A₊²`, the image in `A ⧸ A₊²` of the invariants of degree `n`. So the
+number of `i` with `d i = n` is the rank of this part, in whose definition `f` does not occur; and
+no `d i` is zero (`Representation.IsBasicInvariants.degree_pos`).
 
 ## Main results
 
@@ -37,13 +37,14 @@ term. For `n ≠ 0`, the classes of the `f i` with `d i = n` are a basis of the 
   over a Noetherian ring, and over a field.
 * `Representation.IsBasicInvariants.natCard_eq_finrank` and
   `Representation.IsBasicInvariants.natCard_eq_finrank_of_dual`: for a finite group acting on a
-  vector space, the number of basic invariants is the dimension of the space.
+  vector space, `Nat.card` of the index type is the `finrank` of the space. For a finite-dimensional
+  space this says that the number of basic invariants is its dimension.
 * `Representation.IsBasicInvariants.mk_finrank_mul_prod_one_sub_X_pow`: the Hilbert series of the
   invariant algebra.
 * `Representation.IsBasicInvariants.natCard_subtype_eq_finrank_quotientPiece`: the number of basic
   invariants of degree `n`, in terms of `A₊ ⧸ A₊²`.
-* `Representation.IsBasicInvariants.map_univ_eq`: two systems of basic invariants have the same
-  multiset of degrees.
+* `Representation.IsBasicInvariants.map_univ_eq`: over a nontrivial ring, two systems of basic
+  invariants have the same multiset of degrees.
 
 ## References
 
@@ -79,16 +80,19 @@ theorem ringKrullDim_eq [Field K] [Monoid G] [AddCommMonoid M] [Module K M]
     ringKrullDim ρ.symmetricAlgebraInvariants = ENat.card ι := by
   rw [h.ringKrullDim_eq_add_card, ringKrullDim_eq_zero_of_field, zero_add]
 
-/-- For a finite group acting on a vector space `M`, a system of basic invariants of `Sym M` has
-`finrank M` members. (For infinite-dimensional `M` both sides are `0`.) -/
+/-- For a finite group acting on a vector space `M`, the index type `ι` of a system of basic
+invariants of `Sym M` satisfies `Nat.card ι = finrank M`. So for finite-dimensional `M` the system
+has `dim M` members; for infinite-dimensional `M` both sides are `0`. -/
 theorem natCard_eq_finrank [Field K] [Group G] [Finite G] [AddCommGroup M] [Module K M]
     {ρ : Representation K G M} {f : ι → ρ.symmetricAlgebraInvariants} {d : ι → ℕ}
     (h : ρ.IsBasicInvariants f d) : Nat.card ι = Module.finrank K M :=
   ρ.card_eq_finrank_of_bijective_aeval_symmetricAlgebraInvariants h.bijective_aeval
 
-/-- **The number of basic invariants is the dimension of the space.** For a finite group acting on a
-vector space `V`, a system of basic invariants of the polynomial functions on `V` has `finrank V`
-members. (For infinite-dimensional `V` both sides are `0`.) -/
+/-- **The number of basic invariants is the dimension of a finite-dimensional space.** For a finite
+group acting on a vector space `V`, the index type `ι` of a system of basic invariants of the
+polynomial functions on `V` satisfies `Nat.card ι = finrank V`. So for finite-dimensional `V` the
+system has `dim V` members. For infinite-dimensional `V` both sides are `0`, and the system can have
+more than `dim V` members. -/
 theorem natCard_eq_finrank_of_dual [Field K] [Group G] [Finite G] [AddCommGroup V] [Module K V]
     {ρ : Representation K G V} {f : ι → ρ.dual.symmetricAlgebraInvariants} {d : ι → ℕ}
     (h : ρ.dual.IsBasicInvariants f d) : Nat.card ι = Module.finrank K V := by
@@ -124,8 +128,8 @@ theorem natCard_subtype_eq_finrank_quotientPiece (h : ρ.IsBasicInvariants f d) 
     (fun i ↦ (Subalgebra.mem_grading_iff _ _).2 (h.homogeneous i)) h.bijective_aeval
     (fun i ↦ (h.degree_pos i).ne') hn).symm
 
-/-- **The degrees of basic invariants are intrinsic**: two systems of basic invariants of the same
-representation have the same multiset of degrees. -/
+/-- **The degrees of basic invariants are intrinsic** over a nontrivial ring: two systems of
+basic invariants of the same representation have the same multiset of degrees. -/
 theorem map_univ_eq [Fintype ι] [Fintype κ] (h : ρ.IsBasicInvariants f d)
     {f' : κ → ρ.symmetricAlgebraInvariants} {d' : κ → ℕ} (h' : ρ.IsBasicInvariants f' d') :
     Finset.univ.val.map d = Finset.univ.val.map d' :=

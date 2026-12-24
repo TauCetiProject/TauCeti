@@ -43,10 +43,11 @@ be regular at its irrelevant ideal, of dimension `dim V`, its cotangent space ha
 
 Conversely, let `f i` be homogeneous generators of `A` of positive degrees `d i`. In degree `n ≠ 0`
 the cotangent space `A₊ ⧸ A₊ ^ 2` is spanned by the classes of the `f i` with `d i = n`, and if `A`
-is a polynomial algebra on the `f i` these classes are linearly independent. So the number of `i`
-with `d i = n` is the rank of the degree-`n` part of `A₊ ⧸ A₊ ^ 2`, which does not depend on the
-generators: the degrees of a homogeneous polynomial generating system are intrinsic. Here the
-degree-`n` part, for `n ≠ 0`, is the image of `𝒜 n` in `A ⧸ A₊ ^ 2`, the quotient piece
+is a polynomial algebra on the `f i` these classes are linearly independent. So, over a nontrivial
+ring `R`, the number of `i` with `d i = n` is the rank of the degree-`n` part of `A₊ ⧸ A₊ ^ 2`,
+which does not depend on the generators: the degrees of a homogeneous polynomial generating system
+are intrinsic. Here the degree-`n` part, for `n ≠ 0`, is the image of `𝒜 n` in `A ⧸ A₊ ^ 2`, the
+quotient piece
 `TauCeti.GradedAlgebra.quotientPiece 𝒜 (A₊ ^ 2) n`.
 
 ## Main results
@@ -64,8 +65,9 @@ degree-`n` part, for `n ≠ 0`, is the image of `𝒜 n` in `A ⧸ A₊ ^ 2`, th
   `A₊ ⧸ A₊ ^ 2` is spanned by the classes of the homogeneous generators of degree `n`.
 * `TauCeti.GradedAlgebra.linearIndependent_mk_irrelevant_sq`: the classes of homogeneous polynomial
   generators modulo `A₊ ^ 2` are linearly independent.
-* `TauCeti.GradedAlgebra.finrank_quotientPiece_irrelevant_sq_eq_natCard`: the number of homogeneous
-  polynomial generators of degree `n` is the rank of the degree-`n` part of `A₊ ⧸ A₊ ^ 2`.
+* `TauCeti.GradedAlgebra.finrank_quotientPiece_irrelevant_sq_eq_natCard`: over a nontrivial ring,
+  the number of homogeneous polynomial generators of degree `n` is the rank of the degree-`n` part
+  of `A₊ ⧸ A₊ ^ 2`.
 
 ## References
 
@@ -232,10 +234,10 @@ theorem linearIndependent_mk_irrelevant_sq (hf : ∀ i, f i ∈ 𝒜 (d i))
     MvPolynomial.aeval_X, Ideal.Quotient.mkₐ_eq_mk] using h
 
 /-- **The degrees of homogeneous polynomial generators, read off from the cotangent space.** Let
-`A` be a polynomial algebra on homogeneous generators `f i ∈ 𝒜 (d i)` of positive degrees. For
-`n ≠ 0`, the number of `i` with `d i = n` is the rank of the degree-`n` part of `A₊ ⧸ A₊ ^ 2`, the
-image of `𝒜 n` in `A ⧸ A₊ ^ 2`. In particular it does not depend on the choice of generators. When
-there are infinitely many generators of degree `n`, both sides are `0`. -/
+`A` be a polynomial algebra over a nontrivial ring `R` on homogeneous generators `f i ∈ 𝒜 (d i)` of
+positive degrees. For `n ≠ 0`, the number of `i` with `d i = n` is the rank of the degree-`n` part
+of `A₊ ⧸ A₊ ^ 2`, the image of `𝒜 n` in `A ⧸ A₊ ^ 2`. In particular it does not depend on the choice
+of generators. When there are infinitely many generators of degree `n`, both sides are `0`. -/
 theorem finrank_quotientPiece_irrelevant_sq_eq_natCard [Nontrivial R] (hf : ∀ i, f i ∈ 𝒜 (d i))
     (hbij : Function.Bijective (MvPolynomial.aeval (R := R) f)) (hd : ∀ i, d i ≠ 0) {n : ℕ}
     (hn : n ≠ 0) :

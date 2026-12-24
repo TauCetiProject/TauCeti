@@ -21,7 +21,7 @@ the invariant algebra, using Mathlib's `MvPolynomial.aeval`.
 basic invariants is positive over a nontrivial coefficient semiring.
 `Representation.isBasicInvariants_iff` characterizes a system over a ring in terms of homogeneity,
 algebraic independence and generation by `Algebra.adjoin`.
-Conversely to `aevalEquiv`, `Representation.isBasicInvariants_of_algEquiv` reads a system of basic
+Conversely to `aevalEquiv`, `AlgEquiv.isBasicInvariants` reads a system of basic
 invariants off a polynomial presentation with homogeneous generators.
 `Representation.isBasicInvariants_equivOfEq_comp_iff` says that the systems of basic invariants
 depend only on the invariant algebra, and `Representation.isBasicInvariants_of_subsingleton` is the
@@ -103,7 +103,7 @@ theorem IsBasicInvariants.degree_pos [Nontrivial R] (h : ρ.IsBasicInvariants f 
 
 /-- A polynomial presentation `e` of the invariant algebra sending the variables to homogeneous
 invariants gives a system of basic invariants, the images of the variables. -/
-theorem isBasicInvariants_of_algEquiv (e : MvPolynomial ι R ≃ₐ[R] ρ.symmetricAlgebraInvariants)
+theorem _root_.AlgEquiv.isBasicInvariants (e : MvPolynomial ι R ≃ₐ[R] ρ.symmetricAlgebraInvariants)
     (he : ∀ i, (e (X i) : SymmetricAlgebra R M) ∈ homogeneousSubmodule R M (d i)) :
     ρ.IsBasicInvariants (fun i ↦ e (X i)) d :=
   ⟨he, (bijective_aeval_algEquiv_comp_iff e).2 <| by
@@ -112,6 +112,7 @@ theorem isBasicInvariants_of_algEquiv (e : MvPolynomial ι R ≃ₐ[R] ρ.symmet
 /-- **Basic invariants depend only on the invariant algebra**: two representations on `M`, possibly
 of different monoids, with the same invariant subalgebra of `Sym M` have the same systems of basic
 invariants, with the same degrees. -/
+@[simp]
 theorem isBasicInvariants_equivOfEq_comp_iff {G' : Type*} [Monoid G'] {ρ' : Representation R G' M}
     (h : ρ.symmetricAlgebraInvariants = ρ'.symmetricAlgebraInvariants) :
     ρ'.IsBasicInvariants (Subalgebra.equivOfEq _ _ h ∘ f) d ↔ ρ.IsBasicInvariants f d := by
@@ -126,16 +127,9 @@ section RankZero
 
 variable [Subsingleton M] (ρ)
 
-/-- On the zero module every invariant is a scalar, for every action. -/
-theorem symmetricAlgebraInvariants_eq_bot_of_subsingleton : ρ.symmetricAlgebraInvariants = ⊥ := by
-  -- An element of the symmetric algebra of the zero module is its constant term.
-  have h : (Algebra.ofId R (SymmetricAlgebra R M)).comp SymmetricAlgebra.algebraMapInv =
-      AlgHom.id R _ := SymmetricAlgebra.algHom_ext (Subsingleton.elim _ _)
-  refine eq_bot_iff.2 fun p _ ↦ Algebra.mem_bot.2 ⟨SymmetricAlgebra.algebraMapInv p, ?_⟩
-  simpa only [AlgHom.comp_apply, Algebra.ofId_apply, AlgHom.id_apply] using DFunLike.congr_fun h p
-
 /-- **Rank zero.** The invariant algebra of an action on the zero module consists of the scalars, so
 the empty family is a system of basic invariants. -/
+@[simp]
 theorem isBasicInvariants_of_subsingleton [IsEmpty ι] (f : ι → ρ.symmetricAlgebraInvariants)
     (d : ι → ℕ) : ρ.IsBasicInvariants f d := by
   refine ⟨isEmptyElim, aeval_injective_iff_of_isEmpty.2 fun r s h ↦ ?_, fun p ↦ ?_⟩

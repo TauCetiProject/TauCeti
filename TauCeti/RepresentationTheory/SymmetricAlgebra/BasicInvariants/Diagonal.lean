@@ -37,7 +37,7 @@ characters of finite orders `m i` has the basic invariants `(x i) ^ m i`.
 * `Representation.isBasicInvariants_of_apply_eq_smul` and
   `Representation.exists_isBasicInvariants_dual_of_apply_eq_smul`: when powers of the vectors of an
   eigenbasis, or of the coordinates in one, are basic invariants.
-* `Representation.exists_isBasicInvariants_ofLinearCharacter_dual` and
+* `IsOfFinOrder.exists_isBasicInvariants_ofLinearCharacter_dual` and
   `Representation.exists_isBasicInvariants_rootsOfUnity_dual`: a character of finite order on a
   line, and the group of `m`-th roots of unity.
 * `Representation.exists_isBasicInvariants_externalPi_ofLinearCharacter_dual`: a product of
@@ -124,7 +124,8 @@ theorem exists_isBasicInvariants_dual_of_apply_eq_smul [AddCommMonoid V] [Module
 /-- **Rank one.** Let `G` act on the line `K` through a character `χ` of finite order. The power
 `x ^ orderOf χ` of the coordinate `x` is a system of basic invariants with one member: the invariant
 polynomial functions are the polynomials in it. -/
-theorem exists_isBasicInvariants_ofLinearCharacter_dual {χ : G →* Kˣ} (hχ : IsOfFinOrder χ) :
+theorem _root_.IsOfFinOrder.exists_isBasicInvariants_ofLinearCharacter_dual {χ : G →* Kˣ}
+    (hχ : IsOfFinOrder χ) :
     ∃ f : Fin 1 → (ofLinearCharacter χ).dual.symmetricAlgebraInvariants,
       (f 0 : SymmetricAlgebra K (Module.Dual K K)) =
         SymmetricAlgebra.ι K _ LinearMap.id ^ orderOf χ ∧
@@ -138,8 +139,7 @@ theorem exists_isBasicInvariants_ofLinearCharacter_dual {χ : G →* Kˣ} (hχ :
     (fun _ ↦ hχ.orderOf_pos.ne') fun e ↦ by
       rw [Fin.forall_fin_one, orderOf_dvd_iff_pow_eq_one, MonoidHom.ext_iff]
       refine forall_congr' fun g ↦ ?_
-      rw [Finsupp.prod_eq_single 0 (fun j _ hj ↦ absurd (Subsingleton.elim j 0) hj) (by simp),
-        ← Units.val_inj]
+      rw [Finsupp.prod_unique (by simp), ← Units.val_inj]
       simp
   exact ⟨f, by rw [hf, hb], h⟩
 
@@ -160,8 +160,8 @@ theorem exists_isBasicInvariants_rootsOfUnity_dual {m : ℕ} (hm : m ≠ 0) {ζ 
     have h := DFunLike.congr_fun (pow_orderOf_eq_one (rootsOfUnity m K).subtype) hζ.toRootsOfUnity
     rw [pow_apply, Units.ext_iff, Units.val_pow_eq_pow_val] at h
     rwa [← hζ.val_toRootsOfUnity_coe]
-  simpa only [hord] using exists_isBasicInvariants_ofLinearCharacter_dual
-    (isOfFinOrder_iff_pow_eq_one.2 ⟨m, Nat.pos_of_ne_zero hm, hpow⟩)
+  simpa only [hord] using (isOfFinOrder_iff_pow_eq_one.2
+    ⟨m, Nat.pos_of_ne_zero hm, hpow⟩).exists_isBasicInvariants_ofLinearCharacter_dual
 
 /-- **A product of characters of finite order.** Let the group `∀ i, H i` act on `K^σ`, with `H i`
 acting on the `i`-th coordinate through a character `χ i` of finite order. The powers
