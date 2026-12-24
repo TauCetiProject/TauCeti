@@ -36,7 +36,8 @@ Hecke polynomials `H_w(X)` at the places off the level, and with the action of
 * `TauCeti.ThetaLift.DescentPair.formsPairing_normalizedCentralRep_right`: the adjoint of `T_ν(z)`
   is `T_ν(z⁻¹)`.
 * `TauCeti.ThetaLift.DescentPair.norm_linePairing_formsPairing_le_exp_mul_pow`: the denominator
-  bound for the pairing of the projections to a line fixed by the central action.
+  bound for the pairing of the projections to the line of a form fixed by the normalized central
+  operators of a finite set `s`.
 * `TauCeti.ThetaLift.DescentPair.commute_centralRep_formsSplitHeckeOperator`,
   `TauCeti.ThetaLift.DescentPair.commute_centralRep_formsHeckePolynomialOperator`: the central
   action commutes with `T_{w,j}` and `H_w(X)`.
@@ -142,12 +143,13 @@ theorem formsPairing_normalizedCentralRep_right (ν : unitary 𝔸ᶠ[E] →* Ci
   rw [(O.isInvariantSesqForm_normalizedCentralRep hB ν).apply_left, inv_inv]
 
 open _root_.LinearMap _root_.LinearMap.PairingSpace in
-/-- **The denominator of products of projections to a line fixed by the central action.** Let the
-pairing of forms be positive definite and hermitian, and let the projection to the line of a form
-`φ` have denominator at most `β` at a place to `ℂ_[p]`. If `T_ν(z) φ = φ` for `z` in a nonempty
-finite set `s`, and the sum of the `T_ν(z) y`, `z ∈ s`, is locally integral and admissible, then
-for a globally integral `y'` the pairing `⟨y', φ⟩⟨φ, y⟩/⟨φ, φ⟩` of the projections of `y'` and `y`
-to the line of `φ` has norm at most `exp(r * β) * p ^ v_p(#s)`. -/
+/-- **The denominator of products of projections to the line of a form fixed by the normalized
+central operators `T_ν(z)`, `z ∈ s`.** Let the pairing of forms be positive definite and hermitian,
+and let the projection to the line of a form `φ` have denominator at most `β` at a place to
+`ℂ_[p]`. If `T_ν(z) φ = φ` for `z` in a nonempty finite set `s`, and the sum of the `T_ν(z) y`,
+`z ∈ s`, is locally integral and admissible, then for a globally integral `y'` the pairing
+`⟨y', φ⟩⟨φ, y⟩/⟨φ, φ⟩` of the projections of `y'` and `y` to the line of `φ` has norm at most
+`exp(r * β) * p ^ v_p(#s)`. -/
 theorem norm_linePairing_formsPairing_le_exp_mul_pow [(O.formsPairing hB).IsPosDef] {p : ℕ}
     [Fact p.Prime] {place : ℂ →+* ℂ_[p]} {ι : Type*}
     {b : Module.Basis ι ℂ (PairingSpace (O.formsPairing hB))} {φ : O.formsV}

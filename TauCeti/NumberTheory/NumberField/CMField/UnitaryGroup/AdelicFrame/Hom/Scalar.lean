@@ -40,17 +40,13 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 theorem onHom_ofFinite_scalar (c : unitary 𝔸ᶠ[E]) :
     onHom E s s' (ofFinite E s (finiteAdelicUnitaryGroup.scalar E n c),
       ofFinite E s' (finiteAdelicUnitaryGroup.scalar E n' c)) = 1 := by
-  rw [← ofFinite_finitePart_onHom_ofFinite]
-  convert map_one (ofFinite E (pairSigns s' s))
-  refine Subtype.ext (Units.ext ?_)
-  rw [coe_finitePart_onHom_ofFinite, ← map_inv, finiteAdelicUnitaryGroup.coe_scalar,
-    finiteAdelicUnitaryGroup.coe_scalar]
-  simp only [GeneralLinearGroup.coe_scalar, Subgroup.coe_one, Units.val_one]
-  rw [Matrix.scalar_apply, Matrix.scalar_apply, diagonal_transpose, diagonal_kronecker_diagonal,
-    ← diagonal_one]
-  congr 1
-  funext _
-  rw [← Units.val_mul, ← map_mul, mul_inv_cancel, map_one, Units.val_one]
+  have h : finitePart E (pairSigns s' s) (onHom E s s'
+      (ofFinite E s (finiteAdelicUnitaryGroup.scalar E n c),
+        ofFinite E s' (finiteAdelicUnitaryGroup.scalar E n' c))) = 1 :=
+    -- both factors of the Kronecker product are diagonal, with product `c * c⁻¹ = 1`
+    Subtype.ext <| Units.ext <| by
+      simp [← map_inv, scalar_apply, diagonal_kronecker_diagonal, ← Submonoid.coe_mul]
+  rw [← ofFinite_finitePart_onHom_ofFinite, h, map_one]
 
 end adelicUnitaryGroup
 

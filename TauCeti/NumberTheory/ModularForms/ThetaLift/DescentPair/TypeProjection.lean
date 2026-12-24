@@ -138,16 +138,16 @@ theorem formsPairing_apply (f f' : O.formsV) :
 /-- For a hermitian, positive definite invariant form `B`, the pairing of the forms of the pair is
 positive definite and hermitian, so the forms carry the inner product space
 `LinearMap.PairingSpace (O.formsPairing hB)`. -/
-theorem isPosDef_formsPairing (hBs : B.IsSymm)
-    (hBpos : ∀ w, w ≠ 0 → 0 < RCLike.re (B w w)) : (O.formsPairing hB).IsPosDef where
+instance isPosDef_formsPairing [B.IsPosDef] : (O.formsPairing hB).IsPosDef where
   isSymm := ⟨fun f f' ↦ by
     rw [formsPairing_apply, formsPairing_apply]
     exact ((FramedHermitianSpace.standard E (Fin n)).isSymm_algebraicModularFormsPairing hB
-      hBs).eq _ _⟩
+      LinearMap.IsPosDef.isSymm).eq _ _⟩
   re_apply_self_pos f hf := by
     rw [formsPairing_apply]
     exact (FramedHermitianSpace.standard E (Fin n)).re_algebraicModularFormsPairing_self_pos hB
-      hBpos fun h ↦ hf (Submodule.inclusion_injective _ (h.trans (map_zero _).symm))
+      LinearMap.IsPosDef.re_apply_self_pos fun h ↦
+        hf (Submodule.inclusion_injective _ (h.trans (map_zero _).symm))
 
 /-- An operator on the forms of the pair that is right translation by an element `k` of the finite
 adelic unitary group preserves the pairing. -/
@@ -175,9 +175,7 @@ theorem isInvariantSesqForm_formsPairing : IsInvariantSesqForm O.formsAction (O.
   IsInvariantSesqForm.charTwist (isInvariantSesqForm_iff.2 fun g ↦ by
     obtain ⟨k, -, hk⟩ := O.exists_lift_chosenResidueHom g
     exact O.formsPairing_apply_apply_of_coe_eq_coind hB (O.coe_chosenAction_apply hk))
-    fun g ↦ by
-      rw [MonoidHom.comp_apply, Circle.toUnits_apply, Units.val_mk0, Complex.conj_mul',
-        Circle.norm_coe, Complex.ofReal_one, one_pow]
+    fun g ↦ by simp [Complex.conj_mul', -chosenDetChar_apply]
 
 /-- **A central idempotent of `ℂ[G_O]` acts by a self-adjoint operator** for the pairing. -/
 theorem formsPairing_asAlgebraHom_left {e : MonoidAlgebra ℂ ((w : O.chosen) → GL r (𝔽 w.val))}
