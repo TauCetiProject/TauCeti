@@ -6,22 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Gauge
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli.Topology
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Topology
 public import TauCeti.Topology.Algebra.PointwiseTopology.Basic
-import TauCeti.Geometry.Manifold.DifferentialForm.FrameTopology
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Continuity
-import TauCeti.Geometry.Manifold.SmoothApprox.Path
+import TauCeti.Geometry.Manifold.SmoothApprox.Basic
 
 /-!
 # The holonomy maps of the moduli spaces of flat connections are continuous
 
 Let `P → B` be a smooth principal `G`-bundle over a Hausdorff base without boundary, and let `x₀` be
-a point of `P` over `b`. The holonomy at `x₀` descends to injective maps
+a point of `P` over `b`. The holonomy at `x₀` descends to maps
 
 `framedFlatModuli x₀ → Hom(π₁(B, b), G)` and `flatModuli → Hom(π₁(B, b), G) / G`
 
 from the framed and the unbased moduli space of flat connections
-(`TauCeti.PrincipalBundle.framedFlatModuliHolonomy`, `TauCeti.PrincipalBundle.flatModuliHolonomy`).
+(`TauCeti.PrincipalBundle.framedFlatModuliHolonomy`, `TauCeti.PrincipalBundle.flatModuliHolonomy`),
+which are injective over a connected base.
 This file proves that both are continuous, where `Hom(π₁(B, b), G)` has the topology of pointwise
 convergence, the moduli spaces and `Hom(π₁(B, b), G) / G` have the quotient topologies, and the
 space of flat connection forms has any topology for which the value `A(v)` is jointly continuous in
@@ -31,8 +32,7 @@ the connection form `A` and the tangent vector `v` of `P`
 of all derivatives on compact sets, is such a topology
 (`TauCeti.PrincipalBundle.flatConnectionFormsFrameTopology`,
 `TauCeti.PrincipalBundle.continuous_framedFlatModuliHolonomy_frameTopology`,
-`TauCeti.PrincipalBundle.continuous_flatModuliHolonomy_frameTopology`), and so is every finer one,
-such as a Sobolev topology in the range where it controls uniform convergence.
+`TauCeti.PrincipalBundle.continuous_flatModuliHolonomy_frameTopology`), and so is every finer one.
 
 By definition of the topologies this reduces to the continuity of `A ↦ hol_(x₀)(A)(c)` for each
 class `c` in `π₁(B, b)`. The class `c` contains a smooth loop
@@ -43,11 +43,6 @@ parallel transport and is continuous in the connection
 When `G` is Hausdorff, so is `Hom(π₁(B, b), G)`. Since the framed holonomy map is injective over a
 connected base, the framed moduli space is Hausdorff
 (`TauCeti.PrincipalBundle.t2Space_framedFlatModuli`).
-
-## Main definitions
-
-* `TauCeti.PrincipalBundle.flatConnectionFormsFrameTopology`: the `C^∞` topology on the flat
-  connection forms.
 
 ## Main results
 
@@ -167,46 +162,6 @@ variable (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {ι : Type*
       TangentSpace (IB.prod IG) x [⋀^Fin 1]→L[ℝ] Trivial (ManifoldTotalSpace G P) EG x))
   [∀ i, MemTrivializationAtlas (e i)]
   (U : ι → Opens (ManifoldTotalSpace G P)) (hU : ∀ i, (U i : Set _) ⊆ (e i).baseSet)
-
-/-- The **`C^∞` topology on the flat connection forms**: the topology induced from the compact
-derivative topology `ContMDiffSection.frameTopology` on the smooth `𝔤`-valued one-forms on the total
-space, for frames `e i` of the bundle of one-forms over open sets `U i`. -/
-@[instance_reducible]
-def flatConnectionFormsFrameTopology : TopologicalSpace (flatConnectionForms G P IB IG hβ) :=
-  .induced (fun A ↦ (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1).toContMDiffSection)
-    (ContMDiffSection.frameTopology e U hU)
-
-omit [FiniteDimensional ℝ EB] in
-/-- The `C^∞` topology on the flat connection forms is induced from the compact derivative topology
-on smooth sections. -/
-theorem flatConnectionFormsFrameTopology_eq_induced :
-    flatConnectionFormsFrameTopology hβ e U hU =
-      .induced (fun A : flatConnectionForms G P IB IG hβ ↦
-        (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1).toContMDiffSection)
-        (ContMDiffSection.frameTopology e U hU) :=
-  (rfl)
-
-/-- For the `C^∞` topology given by frames covering the total space, the value of a flat connection
-form on a tangent vector is jointly continuous in both. -/
-theorem continuous_flatConnectionForms_apply_frameTopology (hcover : ∀ x, ∃ i, x ∈ U i) :
-    let _ := flatConnectionFormsFrameTopology hβ e U hU
-    Continuous fun q : flatConnectionForms G P IB IG hβ ×
-        TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦
-      (q.1 : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1).val q.2.proj ![q.2.snd] := by
-  let _ := ContMDiffSection.frameTopology (I := IB.prod IG) (n := ∞) e U hU
-  let _ := flatConnectionFormsFrameTopology hβ e U hU
-  have : LocallyCompactSpace (EB × EG) := by
-    have := FiniteDimensional.proper_real (EB × EG)
-    infer_instance
-  refine SmoothForm.continuous_apply_of_continuous_frameTopology e U hU hcover
-    (φ := fun q : flatConnectionForms G P IB IG hβ ×
-      TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦ q.1)
-    ((continuous_induced_dom (f := fun A : flatConnectionForms G P IB IG hβ ↦
-      (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1).toContMDiffSection)).comp
-        continuous_fst)
-    ((FiberBundle.continuous_proj (EB × EG) (TangentSpace (IB.prod IG))).comp continuous_snd)
-    fun j ↦ ?_
-  simpa [Subsingleton.elim j 0] using continuous_snd
 
 variable [T2Space B] [T2Space G]
 

@@ -18,9 +18,9 @@ in the Lie algebra is the value at time `t` of the solution of the group equatio
 with `g s = 1`. This file proves that it depends continuously on the coefficient `a` for uniform
 convergence on the interval between `s` and `t` (`TauCeti.tendsto_rightEvolution`). Unlike the
 smooth dependence on parameters (`TauCeti.contMDiff_rightEvolution_param`), this needs no
-derivatives of `a`: the parameter ranges over an arbitrary topological space, or along an arbitrary
-filter, and the coefficients only have to converge uniformly
-(`TauCeti.continuous_rightEvolution_param`). This is the form needed for the holonomy of connections
+convergence of derivatives of `a`: the parameter ranges over an arbitrary topological space, or
+along an arbitrary filter, and the coefficients, each of which is still `C¹`, only have to converge
+uniformly (`TauCeti.continuous_rightEvolution_param`). This is the form needed for the holonomy of connections
 which vary in a space of connections.
 
 The proof has two steps.
@@ -148,36 +148,6 @@ private theorem norm_extChartAt_sub_le_of_hasMFDerivAt {C δ : ℝ} (hC : 0 < C)
     (left_mem_Icc.2 hsu) (right_mem_Icc.2 hsu)
   rwa [Function.comp_apply, Function.comp_apply, hγs, Real.norm_of_nonneg (sub_nonneg.2 hsu)] at hb
 
-omit [Group G] [ChartedSpace H G] [LieGroup I 2 G] in
-/-- A curve which starts in the interior of a closed set `K`, and which is in the interior of `K` at
-every time up to which it has stayed in `K`, stays in `K`. -/
-private theorem forall_mem_of_forall_mem_interior {K : Set G} (hK : IsClosed K) {γ : ℝ → G}
-    {s t : ℝ} (hγ : ContinuousOn γ (Icc s t)) (hs : γ s ∈ K)
-    (h : ∀ u ∈ Icc s t, (∀ v ∈ Icc s u, γ v ∈ K) → γ u ∈ interior K) :
-    ∀ u ∈ Icc s t, γ u ∈ K := by
-  by_contra! hne
-  obtain ⟨u₀, hu₀, hu₀K⟩ := hne
-  -- Let `u` be the first time at which `γ` is not in the interior of `K`.
-  set A := Icc s t ∩ γ ⁻¹' (interior K)ᶜ
-  have hAc : IsClosed A := hγ.preimage_isClosed_of_isClosed isClosed_Icc
-    isOpen_interior.isClosed_compl
-  have hAb : BddBelow A := ⟨s, fun v hv ↦ hv.1.1⟩
-  have huA : sInf A ∈ A := hAc.csInf_mem ⟨u₀, hu₀, fun h ↦ hu₀K (interior_subset h)⟩ hAb
-  set u := sInf A
-  have hlt (v : ℝ) (hv : v ∈ Ico s u) : γ v ∈ K := by
-    by_contra h
-    exact notMem_of_lt_csInf hv.2 hAb
-      ⟨⟨hv.1, hv.2.le.trans huA.1.2⟩, fun h' ↦ h (interior_subset h')⟩
-  refine huA.2 (h u huA.1 fun v hv ↦ ?_)
-  rcases huA.1.1.eq_or_lt with hsu | hsu
-  · rwa [show v = s from le_antisymm (hv.2.trans_eq hsu.symm) hv.1]
-  · -- `[s, u)` is dense in `[s, u]` and `K` is closed.
-    have hcl : MapsTo γ (closure (Ico s u)) (closure K) := MapsTo.closure_of_continuousOn hlt <| by
-      rw [closure_Ico hsu.ne]
-      exact hγ.mono (Icc_subset_Icc_right huA.1.2)
-    rw [closure_Ico hsu.ne, hK.closure_eq] at hcl
-    exact hcl hv
-
 /-- **Solutions of the group equation with a small coefficient stay near `1`.** For every
 neighbourhood `U` of `1` and every length `T` there is `δ > 0` such that every curve `γ` with
 `γ s = 1` and `γ' u = dR_(γ u) (a u)` on an interval `[s, t]` of length at most `T`, for a
@@ -205,18 +175,25 @@ theorem exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField {U : 
     refine ⟨r, hr, fun g hg hgr ↦ ?_⟩
     have := hrK (y := extChartAt I (1 : G) g) (by rwa [dist_eq_norm])
     rwa [(extChartAt I (1 : G)).left_inv (by rwa [extChartAt_source])] at this
-  refine ⟨r / (C * (|T| + 1)), by positivity, fun a γ s t hT hγs hγ ha u hu ↦
-    (hKWU (forall_mem_of_forall_mem_interior hKc
-      (fun u hu ↦ (hγ u hu).continuousAt.continuousWithinAt) (hγs ▸ mem_of_mem_nhds hK)
-      (fun u hu huK ↦ ?_) u hu)).2⟩
-  -- While `γ` stays in `K`, its coordinates move by less than `r`.
-  have hsub : Icc s u ⊆ Icc s t := Icc_subset_Icc_right hu.2
-  refine hrK _ (hWs (hKWU (huK u (right_mem_Icc.2 hu.1))).1) ?_
-  refine (norm_extChartAt_sub_le_of_hasMFDerivAt hC hWs hCW hu.1 hγs (fun v hv ↦ hγ v (hsub hv))
-    (fun v hv ↦ ha v (hsub hv)) fun v hv ↦ (hKWU (huK v hv)).1).trans_lt ?_
-  have hle : u - s < |T| + 1 := by linarith [le_abs_self T, hu.2]
-  calc C * (r / (C * (|T| + 1))) * (u - s) < C * (r / (C * (|T| + 1))) * (|T| + 1) := by gcongr
-    _ = r := by field_simp
+  refine ⟨r / (C * (|T| + 1)), by positivity, fun a γ s t hT hγs hγ ha ↦ ?_⟩
+  have hγc : ContinuousOn γ (Icc s t) := fun u hu ↦ (hγ u hu).continuousAt.continuousWithinAt
+  -- While `γ` stays in `K`, its coordinates move by less than `r`, so it is in the interior of `K`.
+  have hint (u : ℝ) (hu : u ∈ Icc s t) (huK : ∀ v ∈ Icc s u, γ v ∈ K) : γ u ∈ interior K := by
+    have hsub : Icc s u ⊆ Icc s t := Icc_subset_Icc_right hu.2
+    refine hrK _ (hWs (hKWU (huK u (right_mem_Icc.2 hu.1))).1) ?_
+    refine (norm_extChartAt_sub_le_of_hasMFDerivAt hC hWs hCW hu.1 hγs (fun v hv ↦ hγ v (hsub hv))
+      (fun v hv ↦ ha v (hsub hv)) fun v hv ↦ (hKWU (huK v hv)).1).trans_lt ?_
+    have hle : u - s < |T| + 1 := by linarith [le_abs_self T, hu.2]
+    calc C * (r / (C * (|T| + 1))) * (u - s) < C * (r / (C * (|T| + 1))) * (|T| + 1) := by gcongr
+      _ = r := by field_simp
+  -- By real induction on `[s, t]`, `γ` never leaves the closed set `K`.
+  refine fun u hu ↦ (hKWU (IsClosed.Icc_subset_of_forall_mem_nhdsGT_of_Icc_subset (s := γ ⁻¹' K)
+    (inter_comm (Icc s t) _ ▸ hγc.preimage_isClosed_of_isClosed isClosed_Icc hKc)
+    (show γ s ∈ K from hγs ▸ mem_of_mem_nhds hK) (fun v hv hsub ↦ ?_) hu)).2
+  have h := hγc v (Ico_subset_Icc_self hv)
+    (isOpen_interior.mem_nhds (hint v (Ico_subset_Icc_self hv) fun w hw ↦ hsub hw))
+  exact mem_of_superset (nhdsWithin_le_of_mem (Icc_mem_nhdsGT_of_mem hv) h)
+    (preimage_mono interior_subset)
 
 end Small
 
