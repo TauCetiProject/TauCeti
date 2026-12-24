@@ -19,8 +19,9 @@ family `Γ z` of leafwise paths, for `z` in an open neighbourhood `U` of `z₀`,
 points of `ι₀` near `z₀` along the leaves to points of `ι₁`, and its germ at `z₀` is the holonomy
 germ of `γ` (Connes; Kordyukov). In `Holonomy`, `TauCeti.Foliation.IsSliding.germ_eq_of_isSliding`
 proves that two slidings of the same path from `ι₀` to `ι₁` have equal endpoint germs under its
-regularity hypotheses, and `Sliding.Existence` proves that every leafwise path between
-transversals has a sliding (`TauCeti.Foliation.exists_isSliding`).
+regularity hypotheses, and `Sliding.Existence` proves, on a manifold modelled on a
+finite-dimensional space without boundary, that every leafwise path ending at an interior point
+of a transversal has a sliding (`TauCeti.Foliation.exists_isSliding`).
 For a good foliation cover, `EndpointMap` proves that the endpoint map between
 boundaryless transversals is a local diffeomorphism throughout `U`.
 

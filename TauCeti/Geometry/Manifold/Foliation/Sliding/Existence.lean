@@ -14,9 +14,10 @@ import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 
 Every leafwise path `γ` from a point `ι₀ z₀` to an interior point `ι₁ z₁` of a transversal
 `ι₁ : N₁ → M` has a sliding from `ι₀` to `ι₁` (`TauCeti.Foliation.exists_isSliding`), as soon as
-`ι₀` is continuous near `z₀`. Together with the uniqueness of the endpoint germ
-(`TauCeti.Foliation.IsSliding.germ_eq_of_isSliding`), this attaches a holonomy germ to every
-leafwise path between transversals.
+`ι₀` is continuous near `z₀` and `M` is modelled on a finite-dimensional space without boundary.
+Together with the uniqueness of the endpoint germ
+(`TauCeti.Foliation.IsSliding.germ_eq_of_isSliding`), this attaches a holonomy germ to every such
+leafwise path ending at an interior point of a transversal.
 
 The sliding is built along `γ` itself, without reparametrizing it. Cover `γ` by foliation charts.
 In a chart `φ`, a path whose transverse coordinate is the constant `w` and whose horizontal
@@ -32,9 +33,9 @@ horizontal coordinate of `γ` at time `1` is `0` and every path of the family en
 
 * `TauCeti.Foliation.exists_isSliding`: a leafwise path from `ι₀ z₀` to an interior point of a
   transversal `ι₁` slides from `ι₀` to `ι₁`.
-* `TauCeti.Foliation.exists_isSliding_isLocalDiffeomorphOn`: between boundaryless transversals of
-  a foliated Hausdorff σ-compact manifold, the endpoint map of such a sliding is a local
-  diffeomorphism.
+* `TauCeti.Foliation.exists_isSliding_isLocalDiffeomorphOn`: between boundaryless `C^m`
+  transversals of a foliated Hausdorff σ-compact manifold, the endpoint map of such a sliding is a
+  `C^m` local diffeomorphism.
 
 ## References
 
@@ -110,41 +111,18 @@ private theorem mapsTo_clamp {σ ε : ℝ} {ρ : ℝ → ℝ} (hρ₁ : ∀ t �
 
 /-! ### Leafwise curves near a time -/
 
-variable (F) in
-/-- A curve is leafwise at the time `t` if it is `C¹` within `[0, 1]` at `t`, with velocity
-within `[0, 1]` tangent to `F` there. A curve is leafwise at every time of `[0, 1]` exactly when it
-is a leafwise path. -/
-private def LeafwiseAt (c : ℝ → M) (t : ℝ) : Prop :=
-  ContMDiffWithinAt 𝓘(ℝ, ℝ) I 1 c (Icc 0 1) t ∧
-    curveVelocityWithin I c (Icc 0 1) t ∈ F.distribution (c t)
-
-private theorem LeafwiseAt.congr {c c' : ℝ → M} {t : ℝ} (h : LeafwiseAt F c t)
-    (hc : c' =ᶠ[𝓝 t] c) : LeafwiseAt F c' t := by
-  have ht : c' t = c t := hc.self_of_nhds
-  have hc' : c' =ᶠ[𝓝[Icc 0 1] t] c := nhdsWithin_le_nhds hc
-  refine ⟨h.1.congr_of_eventuallyEq hc' ht, ?_⟩
-  rw [hc'.curveVelocityWithin_eq (I := I) ht, ht]
-  exact h.2
-
-private theorem IsLeafwisePath.leafwiseAt {c : ℝ → M} (hc : F.IsLeafwisePath c) {t : ℝ}
-    (ht : t ∈ Icc (0 : ℝ) 1) : LeafwiseAt F c t :=
-  ⟨hc.contMDiffOn t ht, hc.curveVelocityWithin_mem ht⟩
-
-private theorem isLeafwisePath_of_leafwiseAt {c : ℝ → M}
-    (h : ∀ t ∈ Icc (0 : ℝ) 1, LeafwiseAt F c t) : F.IsLeafwisePath c :=
-  .of_contMDiffOn (fun t ht ↦ (h t ht).1) fun t ht ↦ (h t ht).2
-
 /-- A curve with constant transverse coordinate and `C¹` horizontal coordinate in a foliation chart
 is leafwise. -/
-private theorem IsFoliationChart.leafwiseAt_symm_comp_mk
+private theorem IsFoliationChart.isLeafwiseAt_symm_comp_mk
     {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m} (hφ : F.IsFoliationChart φ) (hm : 1 ≤ m)
     {p : ℝ → P} {w : Q} {t : ℝ} (hp : ContDiffWithinAt ℝ 1 p (Icc 0 1) t)
     (ht : t ∈ Icc (0 : ℝ) 1) (hpt : (p t, w) ∈ φ.target) :
-    LeafwiseAt F (fun u ↦ φ.symm (p u, w)) t :=
-  ⟨((φ.symm.contMDiffOn.contMDiffAt (φ.open_target.mem_nhds hpt)).of_le hm).comp_contMDiffWithinAt
-      t (hp.prodMk contDiffWithinAt_const).contMDiffWithinAt,
-    hφ.curveVelocityWithin_symm_comp_mk_mem (zero_lt_one.trans_le hm).ne'
-      (hp.differentiableWithinAt one_ne_zero) (uniqueDiffOn_Icc zero_lt_one t ht) hpt⟩
+    F.IsLeafwiseAt (fun u ↦ φ.symm (p u, w)) t :=
+  isLeafwiseAt_iff.2
+    ⟨((φ.symm.contMDiffOn.contMDiffAt (φ.open_target.mem_nhds hpt)).of_le hm).comp_contMDiffWithinAt
+        t (hp.prodMk contDiffWithinAt_const).contMDiffWithinAt,
+      hφ.curveVelocityWithin_symm_comp_mk_mem (zero_lt_one.trans_le hm).ne'
+        (hp.differentiableWithinAt one_ne_zero) (uniqueDiffOn_Icc zero_lt_one t ht) hpt⟩
 
 /-- The horizontal coordinate in a chart of a curve that is `C¹` within `s` at `t` is `C¹` within
 `s` at `t`. -/
@@ -220,10 +198,10 @@ private theorem isLeafwisePath_blendPath (hφ : F.IsFoliationChart φ) (hm : 1 �
     (hxw : ∀ t ∈ Icc a 1, (x t, w) ∈ φ.target) :
     F.IsLeafwisePath (blendPath φ a b x c) := by
   have hm0 : m ≠ 0 := (zero_lt_one.trans_le hm).ne'
-  refine isLeafwisePath_of_leafwiseAt fun t ht ↦ ?_
+  refine isLeafwisePath_iff_forall_isLeafwiseAt.2 fun t ht ↦ ?_
   rcases lt_or_ge t ((2 * a + b) / 3) with h₁ | h₁
   · -- Before the cutoff starts, the blended path is `c`.
-    refine (hc.leafwiseAt ht).congr ?_
+    refine (hc.isLeafwiseAt ht).congr (nhdsWithin_le_nhds ?_) ht
     filter_upwards [Iio_mem_nhds h₁] with u hu
     exact blendPath_eq_of_le hφ hm0 ha hb hc hcs hu.le
   have hat : a < t := by linarith
@@ -238,15 +216,16 @@ private theorem isLeafwisePath_blendPath (hφ : F.IsFoliationChart φ) (hm : 1 �
       rw [min_eq_left hu.2.le, max_eq_right hu.1.le]
     have hβ := (contDiff_cutoff ((2 * a + b) / 3) ((a + 2 * b) / 3)).contDiffWithinAt (s := Icc 0 1)
       (x := t)
-    refine (hφ.leafwiseAt_symm_comp_mk hm (((contDiffWithinAt_const.sub hβ).smul hy).add
-      (hβ.smul (hx t ⟨hat, ht.2⟩))) ht hmem).congr ?_
+    refine (hφ.isLeafwiseAt_symm_comp_mk hm (((contDiffWithinAt_const.sub hβ).smul hy).add
+      (hβ.smul (hx t ⟨hat, ht.2⟩))) ht hmem).congr (nhdsWithin_le_nhds ?_) ht
     filter_upwards [Ioi_mem_nhds hat] with u hu
     exact blendPath_of_lt hu
   · -- After the cutoff ends, the horizontal coordinate is `x`.
     rw [show cutoff ((2 * a + b) / 3) ((a + 2 * b) / 3) t = 1 from cutoff_of_ge (by linarith)
       (by linarith)] at hmem
     simp only [sub_self, zero_smul, one_smul, zero_add] at hmem
-    refine (hφ.leafwiseAt_symm_comp_mk hm (hx t ⟨hat, ht.2⟩) ht hmem).congr ?_
+    refine (hφ.isLeafwiseAt_symm_comp_mk hm (hx t ⟨hat, ht.2⟩) ht hmem).congr
+      (nhdsWithin_le_nhds ?_) ht
     filter_upwards [Ioi_mem_nhds (show (a + 2 * b) / 3 < t by linarith)] with u hu
     exact blendPath_of_lt_of_le hab (by linarith [mem_Ioi.1 hu]) hu.le
 
@@ -350,6 +329,53 @@ private theorem exists_isSliding_id_blendPath
 
 /-! ### Extending a family along a leafwise path -/
 
+/-- **Blending onto `γ`.** Let the paths of a family follow `γ` up to the time `b`, let `γ` stay in
+a foliation chart `φ` on `[a, d]` with `0 ≤ a < b ≤ c ≤ d ≤ 1`, and let `ρ` be a `C¹`
+reparametrization fixing the times up to `c` and mapping `[a, 1]` into `[a, d]`. Blending the family
+in `φ` onto the horizontal coordinate of `γ ∘ ρ` gives a family whose paths follow `γ` up to the
+time `c`. -/
+private theorem exists_isSliding_id_blendPath_comp
+    {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m} (hφ : F.IsFoliationChart φ) (hm : 1 ≤ m)
+    (hγ : F.IsLeafwisePath γ) {U : Set N₀} {Γ : N₀ → ℝ → M}
+    (hs : F.IsSliding ι₀ id (Γ z₀) z₀ U Γ fun z ↦ Γ z 1) {a b c d : ℝ} (ha : 0 ≤ a) (hab : a < b)
+    (hbc : b ≤ c) (hcd : c ≤ d) (hd : d ≤ 1) (hγφ : MapsTo γ (Icc a d) φ.source)
+    (heq : EqOn (Γ z₀) γ (Icc 0 b)) {ρ : ℝ → ℝ} (hρ : ContDiff ℝ 1 ρ) (hρc : ∀ t ≤ c, ρ t = t)
+    (hρm : MapsTo ρ (Icc a 1) (Icc a d)) :
+    ∃ V, V ⊆ U ∧ (∀ z ∈ V, MapsTo (Γ z) (Icc a b) φ.source) ∧
+      F.IsSliding ι₀ id (blendPath φ a b (fun t ↦ (φ (γ (ρ t))).1) (Γ z₀)) z₀ V
+        (fun z ↦ blendPath φ a b (fun t ↦ (φ (γ (ρ t))).1) (Γ z))
+        (fun z ↦ blendPath φ a b (fun t ↦ (φ (γ (ρ t))).1) (Γ z) 1) ∧
+      EqOn (blendPath φ a b (fun t ↦ (φ (γ (ρ t))).1) (Γ z₀)) γ (Icc 0 c) := by
+  -- `γ` stays in one plaque of `φ` on `[a, d]`.
+  have hw (u : ℝ) (hu : u ∈ Icc a d) : (φ (γ u)).2 = (φ (γ a)).2 :=
+    (hφ.snd_eq_of_isLeafwisePath (zero_lt_one.trans_le hm).ne' hγ
+      (Icc_subset_Icc ha (hu.2.trans hd)) (hγφ.mono_left (Icc_subset_Icc le_rfl hu.2)) hu.1).symm
+  have hρ01 : MapsTo ρ (Icc 0 1) (Icc 0 1) := fun t ht ↦ by
+    rcases le_total t a with h | h
+    · rw [hρc t (h.trans (hab.le.trans hbc))]
+      exact ht
+    · exact Icc_subset_Icc ha hd (hρm ⟨h, ht.2⟩)
+  have hΓa : Γ z₀ a = γ a := heq ⟨ha, hab.le⟩
+  obtain ⟨V, hVU, hVs, hsl⟩ := exists_isSliding_id_blendPath hφ hm hs ha hab
+    (hbc.trans (hcd.trans hd))
+    (fun t ht ↦ by
+      rw [heq ⟨ha.trans ht.1, ht.2⟩]
+      exact hγφ ⟨ht.1, ht.2.trans (hbc.trans hcd)⟩)
+    (fun t ht ↦ contDiffWithinAt_fst_comp hm
+      ((hγ.contMDiffOn _ (hρ01 ⟨ha.trans ht.1.le, ht.2⟩)).comp t
+        (hρ.contMDiff t).contMDiffWithinAt hρ01) (hγφ (hρm ⟨ht.1.le, ht.2⟩)))
+    (fun t ht ↦ by
+      rw [hΓa, ← hw _ (hρm ht)]
+      exact φ.map_source (hγφ (hρm ht)))
+  refine ⟨V, hVU, hVs, hsl, fun t ht ↦ ?_⟩
+  rcases le_or_gt t a with h | h
+  · rw [blendPath_of_le h]
+    exact heq ⟨ht.1, h.trans hab.le⟩
+  have hts : t ∈ Icc a d := ⟨h.le, ht.2.trans hcd⟩
+  rw [blendPath_eq_symm hab (hVs z₀ hsl.mem) (fun u hu ↦ by rw [hρc u (hu.2.trans hbc),
+    heq ⟨ha.trans hu.1, hu.2⟩]) h.le, hρc t ht.2, hΓa, ← hw t hts, Prod.mk.eta]
+  exact φ.left_inv (hγφ hts)
+
 /-- **One step along `γ`.** If the paths of a family follow `γ` up to the time `s`, and `γ` stays
 in a foliation chart on `[s₁, s' + ε]` with `s₁ < s ≤ s'`, then the family can be changed so that
 its paths follow `γ` up to the time `s'`. -/
@@ -361,36 +387,9 @@ private theorem exists_isSliding_id_extend {φ : PartialDiffeomorph I 𝓘(ℝ, 
     ∃ (V : Set N₀) (Γ' : N₀ → ℝ → M),
       F.IsSliding ι₀ id (Γ' z₀) z₀ V Γ' (fun z ↦ Γ' z 1) ∧ EqOn (Γ' z₀) γ (Icc 0 s') := by
   obtain ⟨ρ, hρ, hρ₁, hρ₂⟩ := exists_clamp s' hε
-  have hρm := mapsTo_clamp hρ₁ hρ₂ (hs₁s.le.trans hss')
-  have hρ01 : MapsTo ρ (Icc 0 1) (Icc 0 1) := fun t ht ↦
-    have h := mapsTo_clamp hρ₁ hρ₂ (hs₁.trans (hs₁s.le.trans hss')) ht
-    ⟨h.1, h.2.trans hs'ε⟩
-  -- `γ` stays in one plaque of `φ` on `[s₁, s' + ε]`.
-  have hw (u : ℝ) (hu : u ∈ Icc s₁ (s' + ε)) : (φ (γ u)).2 = (φ (γ s₁)).2 :=
-    (hφ.snd_eq_of_isLeafwisePath (zero_lt_one.trans_le hm).ne' hγ
-      (Icc_subset_Icc hs₁ (hu.2.trans hs'ε)) (hsrc.mono_left (Icc_subset_Icc le_rfl hu.2))
-      hu.1).symm
-  have hΓs₁ : Γ z₀ s₁ = γ s₁ := heq ⟨hs₁, hs₁s.le⟩
-  obtain ⟨V, -, hVs, hsl⟩ := exists_isSliding_id_blendPath hφ hm hs hs₁ hs₁s (by linarith)
-    (fun t ht ↦ by
-      rw [heq ⟨hs₁.trans ht.1, ht.2⟩]
-      exact hsrc ⟨ht.1, by linarith [ht.2]⟩)
-    (x := fun t ↦ (φ (γ (ρ t))).1)
-    (fun t ht ↦ contDiffWithinAt_fst_comp hm
-      ((hγ.contMDiffOn _ (hρ01 ⟨hs₁.trans ht.1.le, ht.2⟩)).comp t
-        (hρ.contMDiff t).contMDiffWithinAt hρ01) (hsrc (hρm ⟨ht.1.le, ht.2⟩)))
-    (fun t ht ↦ by
-      rw [hΓs₁, ← hw _ (hρm ht)]
-      exact φ.map_source (hsrc (hρm ht)))
-  refine ⟨V, fun z ↦ blendPath φ s₁ s (fun t ↦ (φ (γ (ρ t))).1) (Γ z), hsl, fun t ht ↦ ?_⟩
-  dsimp only
-  rcases le_or_gt t s₁ with h | h
-  · rw [blendPath_of_le h]
-    exact heq ⟨ht.1, h.trans hs₁s.le⟩
-  have hts : t ∈ Icc s₁ (s' + ε) := ⟨h.le, by linarith [ht.2]⟩
-  rw [blendPath_eq_symm hs₁s (hVs z₀ hsl.mem) (fun u hu ↦ by rw [hρ₁ u (hu.2.trans hss'),
-    heq ⟨hs₁.trans hu.1, hu.2⟩]) h.le, hρ₁ t ht.2, hΓs₁, ← hw t hts, Prod.mk.eta]
-  exact φ.left_inv (hsrc hts)
+  obtain ⟨V, -, -, hsl, heq'⟩ := exists_isSliding_id_blendPath_comp hφ hm hγ hs hs₁ hs₁s hss'
+    (le_add_of_nonneg_right hε.le) hs'ε hsrc heq hρ hρ₁ (mapsTo_clamp hρ₁ hρ₂ (hs₁s.le.trans hss'))
+  exact ⟨V, fun z ↦ blendPath φ s₁ s (fun t ↦ (φ (γ (ρ t))).1) (Γ z), hsl, heq'⟩
 
 /-- In a foliation chart, translating a `C¹` horizontal curve `x` starting at the horizontal
 coordinate of `ι₀ z₀` by the horizontal displacement of `ι₀ z`, in the plaque of `ι₀ z`, gives a
@@ -416,8 +415,8 @@ private theorem isSliding_id_translate {φ : PartialDiffeomorph I 𝓘(ℝ, P ×
           mapsTo_fst_prod)).prodMk
         ((continuous_snd.comp_continuousOn hφι).comp continuousOn_fst mapsTo_fst_prod))
       fun q hq ↦ hmem q.1 hq.1 q.2 hq.2
-  isLeafwisePath z hz := isLeafwisePath_of_leafwiseAt fun t ht ↦
-    hφ.leafwiseAt_symm_comp_mk hm ((hx t ht).add contDiffWithinAt_const) ht (hmem z hz t ht)
+  isLeafwisePath z hz := isLeafwisePath_iff_forall_isLeafwiseAt.2 fun t ht ↦
+    hφ.isLeafwiseAt_symm_comp_mk hm ((hx t ht).add contDiffWithinAt_const) ht (hmem z hz t ht)
   apply_zero z hz := by
     simp only [hx₀, add_sub_cancel, Prod.mk.eta]
     exact φ.left_inv (hι₀ z hz).2
@@ -584,20 +583,8 @@ private theorem exists_isSliding_of_isAdaptedChart
     {U : Set N₀} {Γ : N₀ → ℝ → M} (hsl : F.IsSliding ι₀ id (Γ z₀) z₀ U Γ fun z ↦ Γ z 1)
     (heq : EqOn (Γ z₀) γ (Icc 0 b)) :
     ∃ (U : Set N₀) (Γ : N₀ → ℝ → M) (h : N₀ → N₁), F.IsSliding ι₀ ι₁ γ z₀ U Γ h := by
-  have hw (u : ℝ) (hu : u ∈ Icc a 1) : (φ (γ u)).2 = (φ (γ a)).2 :=
-    (hφ.snd_eq_of_isLeafwisePath (zero_lt_one.trans_le hm).ne' hγ (Icc_subset_Icc ha hu.2)
-      (hγφ.mono_left (Icc_subset_Icc le_rfl hu.2)) hu.1).symm
-  have hΓa : Γ z₀ a = γ a := heq ⟨ha, hab.le⟩
-  obtain ⟨V, hVU, hVs, hsl'⟩ := exists_isSliding_id_blendPath hφ.toIsFoliationChart hm hsl ha hab
-    hb (fun t ht ↦ by
-      rw [heq ⟨ha.trans ht.1, ht.2⟩]
-      exact hγφ ⟨ht.1, ht.2.trans hb⟩)
-    (x := fun t ↦ (φ (γ t)).1)
-    (fun t ht ↦ contDiffWithinAt_fst_comp hm (hγ.contMDiffOn t ⟨ha.trans ht.1.le, ht.2⟩)
-      (hγφ ⟨ht.1.le, ht.2⟩))
-    (fun t ht ↦ by
-      rw [hΓa, ← hw t ht]
-      exact φ.map_source (hγφ ht))
+  obtain ⟨V, hVU, hVs, hsl', heq'⟩ := exists_isSliding_id_blendPath_comp hφ.toIsFoliationChart hm
+    hγ hsl ha hab hb le_rfl le_rfl hγφ heq contDiff_id (fun _ _ ↦ rfl) (mapsTo_id _)
   -- The paths end on the plaques at the transverse coordinates `w z`, which meet `ι₁`.
   set w : N₀ → Q := fun z ↦ (φ (Γ z a)).2
   have hwc : ContinuousOn w V := fun z hz ↦
@@ -609,7 +596,9 @@ private theorem exists_isSliding_of_isAdaptedChart
   have hσz₁ : z₁ ∈ σ.source := hφ.mem_source_iff.2 (hγ₁ ▸ hγφ ⟨hab.le.trans hb, le_rfl⟩)
   have hw₀ : w z₀ ∈ σ.target := by
     simp only [w]
-    rw [hΓa, ← hw 1 ⟨hab.le.trans hb, le_rfl⟩, hγ₁, hφ.snd_apply hσz₁]
+    rw [heq ⟨ha, hab.le⟩, hφ.snd_eq_of_isLeafwisePath (zero_lt_one.trans_le hm).ne' hγ
+      (Icc_subset_Icc ha le_rfl) hγφ (hab.le.trans hb), hγ₁,
+      hφ.snd_apply hσz₁]
     exact σ.map_source hσz₁
   have hx₁ : (φ (γ 1)).1 = 0 := by rw [hγ₁, hφ.apply_eq z₁ hσz₁]
   refine ⟨V ∩ w ⁻¹' σ.target, _, fun z ↦ σ.symm (w z),
@@ -619,37 +608,28 @@ private theorem exists_isSliding_of_isAdaptedChart
       isLeafwisePath := fun z hz ↦ hsl'.isLeafwisePath z hz.1
       apply_zero := fun z hz ↦ hsl'.apply_zero z hz.1
       apply_one := fun z hz ↦ ?_
-      eqOn := fun t ht ↦ ?_ }⟩
-  · -- In the adapted chart, the plaque at `w z` meets `ι₁` at `ι₁ (σ.symm (w z))`.
-    rw [blendPath_of_lt_of_le hab (by linarith) (by linarith), hx₁, ← hφ.apply_symm_eq hz.2]
-    exact φ.left_inv (hφ.mem_source_iff.1 (σ.map_target hz.2))
-  · rcases le_or_gt t a with h | h
-    · rw [blendPath_of_le h]
-      exact heq ⟨ht.1, h.trans hab.le⟩
-    rw [blendPath_eq_symm hab (hVs z₀ hsl'.mem)
-      (fun u hu ↦ by rw [heq ⟨ha.trans hu.1, hu.2⟩]) h.le, hΓa, ← hw t ⟨h.le, ht.2⟩,
-      Prod.mk.eta]
-    exact φ.left_inv (hγφ ⟨h.le, ht.2⟩)
+      eqOn := heq' }⟩
+  -- In the adapted chart, the plaque at `w z` meets `ι₁` at `ι₁ (σ.symm (w z))`.
+  rw [blendPath_of_lt_of_le hab (by linarith) (by linarith), id_eq, hx₁,
+    ← hφ.apply_symm_eq hz.2]
+  exact φ.left_inv (hφ.mem_source_iff.1 (σ.map_target hz.2))
 
 /-- **Existence of slidings.** On a manifold modelled on a finite-dimensional real space without
 boundary, let `γ` be a leafwise path of a foliation of class at least one, running from a point
 `ι₀ z₀` of a map `ι₀` continuous near `z₀` to an interior point `ι₁ z₁` of a transversal `ι₁`.
 Then `γ` slides from `ι₀` to `ι₁`: there is a family `Γ` of leafwise paths over an open
 neighbourhood `U` of `z₀`, jointly continuous, with `Γ z₀ = γ` on `[0, 1]`, running from `ι₀ z` to
-`ι₁ (h z)`. The endpoint germ of such a sliding is the holonomy germ of `γ`
+`ι₁ (h z)`, and `h z₀ = z₁`. The endpoint germ of such a sliding is the holonomy germ of `γ`
 (`TauCeti.Foliation.IsSliding.germ_eq_of_isSliding`). -/
 theorem exists_isSliding [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold J 1 N₁]
     (hn : 1 ≤ n) (hγ : F.IsLeafwisePath γ) (h₀ : ∀ᶠ z in 𝓝 z₀, ContinuousAt ι₀ z)
     (hγ₀ : γ 0 = ι₀ z₀) (hι₁ : F.IsTransversal J 1 ι₁) (hγ₁ : γ 1 = ι₁ z₁)
     (hz₁ : J.IsInteriorPoint z₁) :
-    ∃ (U : Set N₀) (Γ : N₀ → ℝ → M) (h : N₀ → N₁), F.IsSliding ι₀ ι₁ γ z₀ U Γ h := by
-  have : FiniteDimensional ℝ G := FiniteDimensional.of_injective
-    (mfderiv J I ι₁ z₁).toLinearMap (hι₁.mfderiv_injective one_ne_zero z₁)
+    ∃ (U : Set N₀) (Γ : N₀ → ℝ → M) (h : N₀ → N₁), F.IsSliding ι₀ ι₁ γ z₀ U Γ h ∧ h z₀ = z₁ := by
+  have := hι₁.finiteDimensional one_ne_zero z₁
   have : CompleteSpace G := FiniteDimensional.completeSpace ℝ G
   have hP : finrank ℝ (Fin k → ℝ) = k := finrank_fin_fun ℝ
-  have hPQ : finrank ℝ (Fin k → ℝ) + finrank ℝ G = finrank ℝ E := by
-    rw [hP, add_comm]
-    exact hι₁.finrank_add_eq one_ne_zero z₁
+  have hPQ := hι₁.finrank_fin_fun_add_eq one_ne_zero z₁
   -- A chart `φ` adapted to `ι₁` at `ι₁ z₁`, containing `γ` on `[1 - 2e/3, 1]`.
   obtain ⟨φ, σ, -, hφ, hz₁φ, -, -⟩ := hι₁.exists_isAdaptedChart (P := Fin k → ℝ) (m := 1) le_rfl
     (by simpa using hn) hP hPQ hz₁
@@ -665,38 +645,37 @@ theorem exists_isSliding [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold 
   -- A family following `γ` up to the time `1 - e / 3`, finished in `φ`.
   obtain ⟨U, Γ, hsl, heq⟩ := exists_isSliding_id_of_lt_one hn hP hPQ hγ h₀ hγ₀
     (s := 1 - e / 3) (by linarith)
-  exact exists_isSliding_of_isAdaptedChart hφ le_rfl hγ hγ₁ (by linarith) (by linarith)
-    (by linarith) hγφ hsl heq
+  obtain ⟨U, Γ, h, hs⟩ := exists_isSliding_of_isAdaptedChart hφ le_rfl hγ hγ₁ (by linarith)
+    (by linarith) (by linarith) hγφ hsl heq
+  exact ⟨U, Γ, h, hs, hs.apply_eq_of_injective hι₁.injective hγ₁⟩
 
 /-- **Holonomy germs are germs of diffeomorphisms.** On a Hausdorff σ-compact manifold modelled on
-a finite-dimensional real space without boundary, a leafwise path of a foliation of class at least
-one between two boundaryless transversals `ι₀` and `ι₁` has a sliding from `ι₀` to `ι₁` whose
-endpoint map is a local diffeomorphism on its parameter set. -/
+a finite-dimensional real space without boundary, let `γ` be a leafwise path of a foliation of
+class at least `m ≥ 1` from `ι₀ z₀` to `ι₁ z₁`, between two boundaryless `C^m` transversals `ι₀` and
+`ι₁`. Then `γ` has a sliding from `ι₀` to `ι₁` whose endpoint map sends `z₀` to `z₁` and is a `C^m`
+local diffeomorphism on its parameter set. -/
 theorem exists_isSliding_isLocalDiffeomorphOn [T2Space M] [SigmaCompactSpace M]
     [FiniteDimensional ℝ E] [I.Boundaryless]
     {G₀ : Type*} [NormedAddCommGroup G₀] [NormedSpace ℝ G₀]
     {H₀ : Type*} [TopologicalSpace H₀] {J₀ : ModelWithCorners ℝ G₀ H₀} [ChartedSpace H₀ N₀]
-    [IsManifold J₀ 1 N₀] [BoundarylessManifold J₀ N₀] [IsManifold J 1 N₁]
-    [BoundarylessManifold J N₁] (hn : 1 ≤ n) (hγ : F.IsLeafwisePath γ)
-    (hι₀ : F.IsTransversal J₀ 1 ι₀) (hγ₀ : γ 0 = ι₀ z₀) (hι₁ : F.IsTransversal J 1 ι₁)
+    {m : ℕ∞} [IsManifold J₀ m N₀] [BoundarylessManifold J₀ N₀] [IsManifold J m N₁]
+    [BoundarylessManifold J N₁] (hm : 1 ≤ m) (hmn : (m : ℕ∞ω) ≤ n) (hγ : F.IsLeafwisePath γ)
+    (hι₀ : F.IsTransversal J₀ m ι₀) (hγ₀ : γ 0 = ι₀ z₀) (hι₁ : F.IsTransversal J m ι₁)
     (hγ₁ : γ 1 = ι₁ z₁) :
     ∃ (U : Set N₀) (Γ : N₀ → ℝ → M) (h : N₀ → N₁),
-      F.IsSliding ι₀ ι₁ γ z₀ U Γ h ∧ IsLocalDiffeomorphOn J₀ J 1 h U := by
-  obtain ⟨U, Γ, h, hs⟩ := exists_isSliding hn hγ
-    (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) hγ₀ hι₁ hγ₁
+      F.IsSliding ι₀ ι₁ γ z₀ U Γ h ∧ h z₀ = z₁ ∧ IsLocalDiffeomorphOn J₀ J m h U := by
+  have hm' : (1 : ℕ∞ω) ≤ m := by exact_mod_cast hm
+  have hm0 : (m : ℕ∞ω) ≠ 0 := (zero_lt_one.trans_le hm').ne'
+  have : IsManifold J 1 N₁ := IsManifold.of_le hm'
+  obtain ⟨U, Γ, h, hs, hz₀⟩ := exists_isSliding (hm'.trans hmn) hγ
+    (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) hγ₀ (hι₁.of_le hm') hγ₁
     BoundarylessManifold.isInteriorPoint
-  have : FiniteDimensional ℝ G := FiniteDimensional.of_injective
-    (mfderiv J I ι₁ z₁).toLinearMap (hι₁.mfderiv_injective one_ne_zero z₁)
+  have := hι₁.finiteDimensional hm0 z₁
   have : CompleteSpace G := FiniteDimensional.completeSpace ℝ G
-  have : FiniteDimensional ℝ G₀ := FiniteDimensional.of_injective
-    (mfderiv J₀ I ι₀ z₀).toLinearMap (hι₀.mfderiv_injective one_ne_zero z₀)
+  have := hι₀.finiteDimensional hm0 z₀
   have : CompleteSpace G₀ := FiniteDimensional.completeSpace ℝ G₀
-  have hP : finrank ℝ (Fin k → ℝ) = k := finrank_fin_fun ℝ
-  have hPQ : finrank ℝ (Fin k → ℝ) + finrank ℝ G = finrank ℝ E := by
-    rw [hP, add_comm]
-    exact hι₁.finrank_add_eq one_ne_zero z₁
-  obtain ⟨α, -, φ, hc, -⟩ := exists_isGoodFoliationCover F (P := Fin k → ℝ) (Q := G) (m := 1)
-    le_rfl (by simpa using hn) hP hPQ
-  exact ⟨U, Γ, h, hs, hc.isLocalDiffeomorphOn_of_isSliding le_rfl hs hι₀ hι₁⟩
+  obtain ⟨α, -, φ, hc, -⟩ := exists_isGoodFoliationCover F (P := Fin k → ℝ) (Q := G) (m := m)
+    hm hmn (finrank_fin_fun ℝ) (hι₁.finrank_fin_fun_add_eq hm0 z₁)
+  exact ⟨U, Γ, h, hs, hz₀, hc.isLocalDiffeomorphOn_of_isSliding hm' hs hι₀ hι₁⟩
 
 end TauCeti.Foliation
