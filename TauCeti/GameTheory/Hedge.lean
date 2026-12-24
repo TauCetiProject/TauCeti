@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.Linarith
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
+import TauCeti.Analysis.SpecialFunctions.Log.SumExp.Basic
 import TauCeti.Probability.Moments.SubGaussian.FiniteHoeffding
 
 /-!
@@ -33,13 +34,14 @@ range `Δ` over `T` rounds, using `Convexity.StdSimplex.sum_weights_mul_exp_le`.
 `TauCeti.regret_hedge_le_sqrt` tunes the learning rate to `√(8 * Real.log n / T) / Δ`, for `n`
 actions, giving the regret bound `Δ * √(T * Real.log n / 2)`.
 
-The second-order bounds need the payoffs to be bounded above by some `c`, but not below.
-`TauCeti.log_hedgePotential_succ_sub_log_le_of_le` and `TauCeti.log_hedgePotential_le_of_le`
-replace the Hoeffding correction by `η ^ 2 / 2` times the expected squared shortfall
-`∑ i, p i * (c - u t i) ^ 2` under Hedge's play `p`, using `Real.sum_mul_exp_mul_le_exp_of_le`.
-The resulting regret bound `TauCeti.regret_hedge_le_of_le` is the form used for bandit feedback,
-where exponential weights run on importance-weighted payoff estimates, which inherit an upper
-bound from the rewards but are unbounded below.
+The second-order bounds need the payoffs of each round `t` to be bounded above by some `c t`,
+but not below. `TauCeti.log_hedgePotential_succ_sub_log_le_of_le` and
+`TauCeti.log_hedgePotential_le_of_le` replace the Hoeffding correction by `η ^ 2 / 2` times the
+expected squared shortfall `∑ i, p i * (c t - u t i) ^ 2` under Hedge's play `p`, using
+`Real.sum_mul_exp_mul_le_exp_of_le`. The resulting regret bound `TauCeti.regret_hedge_le_of_le`
+is the form used for bandit feedback, where Exp3 runs exponential weights on the shifted
+importance-weighted estimates `1 - [A = a] * (1 - X) / p a` of rewards `X ≤ 1`: these are at most
+`1`, so `c` is the constant `1`, but they can be arbitrarily negative.
 
 ## References
 
@@ -113,7 +115,7 @@ noncomputable def hedgePotential (η : ℝ) (u : ℕ → ι → ℝ) (t : ℕ) :
 theorem hedgePotential_pos [Nonempty ι] (η : ℝ) (u : ℕ → ι → ℝ) (t : ℕ) :
     0 < hedgePotential η u t := by
   rw [hedgePotential_apply]
-  exact sum_pos (fun _ _ ↦ Real.exp_pos _) univ_nonempty
+  exact univ.sum_exp_pos univ_nonempty _
 
 /-- In round `t`, Hedge's total weight grows by the factor `∑ i, p i * Real.exp (η * u t i)`, the
 average under its play `p` of the exponentiated payoffs of the round. -/
@@ -246,15 +248,15 @@ theorem log_hedgePotential_succ_sub_log_le_of_le {η : ℝ} (hη : 0 ≤ η) {u 
     hedgePotential_succ_div_hedgePotential, dotProduct]
   exact Real.sum_mul_exp_mul_le_exp_of_le hp0 hp1 (fun i _ ↦ hc i) hη
 
-/-- For payoffs at most `c` during the first `T` rounds and a nonnegative learning rate `η`,
-Hedge's log potential after `T` rounds is bounded by its initial log potential plus `η` times its
-cumulative expected payoff and `η ^ 2 / 2` times the cumulative expected squared shortfall
-`(c - u t i) ^ 2`. -/
-theorem log_hedgePotential_le_of_le {η : ℝ} (hη : 0 ≤ η) {u : ℕ → ι → ℝ} {c : ℝ} {T : ℕ}
-    (hu : ∀ t < T, ∀ i, u t i ≤ c) :
+/-- For payoffs at most `c t` in each round `t` of the first `T` rounds and a nonnegative
+learning rate `η`, Hedge's log potential after `T` rounds is bounded by its initial log potential
+plus `η` times its cumulative expected payoff and `η ^ 2 / 2` times the cumulative expected
+squared shortfall `(c t - u t i) ^ 2`. -/
+theorem log_hedgePotential_le_of_le {η : ℝ} (hη : 0 ≤ η) {u : ℕ → ι → ℝ} {c : ℕ → ℝ} {T : ℕ}
+    (hu : ∀ t < T, ∀ i, u t i ≤ c t) :
     Real.log (hedgePotential η u T) ≤ Real.log (Fintype.card ι) +
       η * (∑ t ∈ range T, (hedge η).play u t ⬝ᵥ u t) +
-        η ^ 2 / 2 * ∑ t ∈ range T, ∑ i, (hedge η).play u t i * (c - u t i) ^ 2 := by
+        η ^ 2 / 2 * ∑ t ∈ range T, ∑ i, (hedge η).play u t i * (c t - u t i) ^ 2 := by
   have hsum := sum_le_sum (s := range T) fun t ht ↦
     log_hedgePotential_succ_sub_log_le_of_le hη t (hu t (mem_range.1 ht))
   rw [sum_range_sub (fun t ↦ Real.log (hedgePotential η u t)), sum_add_distrib, ← mul_sum,
@@ -264,18 +266,18 @@ theorem log_hedgePotential_le_of_le {η : ℝ} (hη : 0 ≤ η) {u : ℕ → ι 
   linarith only [hsum]
 
 /-- **The second-order regret bound of Hedge**: at a positive learning rate `η`, if the payoffs of
-the first `T` rounds are at most `c`, then Hedge's regret against every fixed action after `T`
+each round `t < T` are at most `c t`, then Hedge's regret against every fixed action after `T`
 rounds is at most `Real.log (Fintype.card ι) / η` plus `η / 2` times the cumulative expected
-squared shortfall `∑ t ∈ range T, ∑ i, p t i * (c - u t i) ^ 2`, where `p t` is Hedge's play in
-round `t`. The payoffs need not be bounded below, so the bound applies to the importance-weighted
-payoff estimates of bandit feedback, which inherit an upper bound from the rewards but are
-unbounded below.
+squared shortfall `∑ t ∈ range T, ∑ i, p t i * (c t - u t i) ^ 2`, where `p t` is Hedge's play in
+round `t`. The payoffs need not be bounded below, so the bound applies to the shifted
+importance-weighted estimates `1 - [A = a] * (1 - X) / p a` used by Exp3 for rewards `X ≤ 1`,
+which are at most `1` (take `c` constant `1`) but can be arbitrarily negative.
 See Lattimore and Szepesvári, *Bandit Algorithms*, proof of Theorem 11.2, and Bubeck and
 Cesa-Bianchi, proof of Theorem 3.1. -/
-theorem regret_hedge_le_of_le {η : ℝ} (hη : 0 < η) {u : ℕ → ι → ℝ} {c : ℝ} {T : ℕ}
-    (hu : ∀ t < T, ∀ i, u t i ≤ c) (a : ι) :
+theorem regret_hedge_le_of_le {η : ℝ} (hη : 0 < η) {u : ℕ → ι → ℝ} {c : ℕ → ℝ} {T : ℕ}
+    (hu : ∀ t < T, ∀ i, u t i ≤ c t) (a : ι) :
     regret ((hedge η).play u) u T a ≤ Real.log (Fintype.card ι) / η +
-      η / 2 * ∑ t ∈ range T, ∑ i, (hedge η).play u t i * (c - u t i) ^ 2 := by
+      η / 2 * ∑ t ∈ range T, ∑ i, (hedge η).play u t i * (c t - u t i) ^ 2 := by
   apply (mul_le_mul_iff_right₀ hη).mp
   rw [mul_add, mul_div_cancel₀ _ hη.ne', regret_def, sum_sub_distrib, ← mul_assoc,
     show η * (η / 2) = η ^ 2 / 2 by ring]

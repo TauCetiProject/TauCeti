@@ -21,8 +21,8 @@ Mathlib records the lower bound `1 + x + x ^ 2 / 2 ≤ exp x` for `0 ≤ x`
 
 * `Real.exp_le_one_add_add_sq_div_two_of_nonpos`: for `x ≤ 0`,
   `exp x ≤ 1 + x + x ^ 2 / 2`;
-* `Real.sum_mul_exp_mul_le_exp_of_le`: its consequence for weights `p` summing to `1` and values
-  `f i ≤ c`, bounding `∑ i, p i * exp (t * f i)` for `0 ≤ t` by the exponential of
+* `Real.sum_mul_exp_mul_le_exp_of_le`: its consequence for nonnegative weights `p` summing to `1`
+  and values `f i ≤ c`, bounding `∑ i, p i * exp (t * f i)` for `0 ≤ t` by the exponential of
   `t * ∑ i, p i * f i + t ^ 2 / 2 * ∑ i, p i * (c - f i) ^ 2`;
 * `Real.exp_le_one_add_add_sq_div_of_le`: if `x ≤ c` with `0 ≤ c < 3`, then
   `exp x ≤ 1 + x + x ^ 2 / (2 * (1 - c / 3))`;
@@ -100,8 +100,8 @@ theorem exp_le_one_add_add_sq_div_two_of_nonpos {x : ℝ} (hx : x ≤ 0) :
     _ = 1 := hmul
     _ ≤ (1 + x + x ^ 2 / 2) * (1 + -x + (-x) ^ 2 / 2) := by nlinarith [pow_two_nonneg (x ^ 2)]
 
-/-- **A second-order bound for weighted exponentials of values bounded above.** For weights `p`
-summing to `1`, values `f i ≤ c` wherever `p i ≠ 0` and `0 ≤ t`, the weighted sum of
+/-- **A second-order bound for weighted exponentials of values bounded above.** For nonnegative
+weights `p` summing to `1`, values `f i ≤ c` wherever `p i ≠ 0` and `0 ≤ t`, the weighted sum of
 `exp (t * f i)` is at most `exp` of `t` times the weighted mean of `f` plus `t ^ 2 / 2` times the
 weighted mean of the squared shortfall `(c - f i) ^ 2`. No lower bound on `f` is needed. -/
 theorem sum_mul_exp_mul_le_exp_of_le {ι : Type*} [Fintype ι] {p f : ι → ℝ} (hp0 : ∀ i, 0 ≤ p i)
