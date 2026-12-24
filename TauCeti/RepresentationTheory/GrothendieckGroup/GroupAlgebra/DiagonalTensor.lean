@@ -68,12 +68,6 @@ theorem diagMap_tmul {Q Q' M' : Type u} [AddCommGroup Q] [Module k[G] Q] [Module
       ((f a) ⊗ₜ[k] (g m) : diagModule (k := k) (G := G) Q' M') :=
   TensorProduct.map_tmul (LinearMap.restrictScalars k f) (LinearMap.restrictScalars k g) a m
 
-omit [Finite G] in
-theorem asModuleEquiv_tmul_pi (φ : Fin n → k[G]) (m : M) :
-    ((Representation.ofModule' (k := k) (G := G) (Fin n → k[G])).tprod
-      (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv (φ ⊗ₜ[k] m) =
-      φ ⊗ₜ[k] m := rfl
-
 omit [Finite G] [Group G] [Module k[G] M] [IsScalarTower k k[G] M] in
 /-- `TensorProduct.piLeft`, applied to a pure tensor, is the tuple of pure tensors. -/
 theorem piLeft_tmul (φ : Fin n → k[G]) (m : M) :
@@ -205,7 +199,7 @@ theorem piDiagEquiv_tmul (φ : Fin n → k[G]) (m : M) :
         (((Representation.ofModule' (k := k) (G := G) (Fin n → k[G])).tprod
           (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv
           (φ ⊗ₜ[k] m)) i) = _
-  rw [asModuleEquiv_tmul_pi, piLeft_tmul]
+  rw [diagModule_asModuleEquiv_tmul, piLeft_tmul]
   rfl
 
 end PiUntwist
@@ -261,26 +255,11 @@ noncomputable def diagMapCat (X Y : Type u) [AddCommGroup X] [Module k[G] X]
     IsScalarTower.of_algebraMap_smul (R := k) (A := k[G]) (M := X) (fun _ _ => rfl)
   letI : IsScalarTower k k[G] Y :=
     IsScalarTower.of_algebraMap_smul (R := k) (A := k[G]) (M := Y) (fun _ _ => rfl)
-  { toFun := TensorProduct.map (LinearMap.restrictScalars k (LinearMap.id : P →ₗ[k[G]] P))
-      (LinearMap.restrictScalars k f),
-    map_add' := map_add _,
-    map_smul' := by
-      intro r x
-      have e1 := Representation.asModuleEquiv_map_smul
-        (ρ := (Representation.ofModule' (k := k) (G := G) P).tprod
-          (Representation.ofModule' (k := k) (G := G) X)) r x
-      have e2 := Representation.asModuleEquiv_map_smul
-        (ρ := (Representation.ofModule' (k := k) (G := G) P).tprod
-          (Representation.ofModule' (k := k) (G := G) Y)) r
-        (TensorProduct.map (LinearMap.restrictScalars k (LinearMap.id : P →ₗ[k[G]] P))
-          (LinearMap.restrictScalars k f) x)
-      apply ((Representation.ofModule' (k := k) (G := G) P).tprod
-        (Representation.ofModule' (k := k) (G := G) Y)).asModuleEquiv.injective
-      rw [diagModule_asModuleEquiv_map, e1, RingHom.id_apply, e2,
-        diagModule_asModuleEquiv_map, diagModule_asAlgebraHom_map] }
+  diagMap (LinearMap.id : P →ₗ[k[G]] P) f
 
 omit [Module.Finite k[G] P] [Module.Projective k[G] P] in
 omit [Finite G] in
+/-- The diagonal tensor product with a fixed module sends the identity map to the identity. -/
 theorem diagMapCat_id (X : Type u) [AddCommGroup X] [Module k[G] X] :
     diagMapCat P X X (LinearMap.id : X →ₗ[k[G]] X) = LinearMap.id := by
   let : Module k P := Module.compHom P (algebraMap k k[G])
@@ -289,15 +268,11 @@ theorem diagMapCat_id (X : Type u) [AddCommGroup X] [Module k[G] X] :
     IsScalarTower.of_algebraMap_smul (R := k) (A := k[G]) (M := P) (fun _ _ => rfl)
   let : IsScalarTower k k[G] X :=
     IsScalarTower.of_algebraMap_smul (R := k) (A := k[G]) (M := X) (fun _ _ => rfl)
-  ext x
-  change TensorProduct.map (LinearMap.restrictScalars k (LinearMap.id : P →ₗ[k[G]] P))
-    (LinearMap.restrictScalars k (LinearMap.id : X →ₗ[k[G]] X)) x = x
-  induction x using TensorProduct.inductionOn with
-  | tmul p m => simp
-  | add x y _hx _hy => simp [map_add]
+  exact diagMap_id
 
 omit [Module.Finite k[G] P] [Module.Projective k[G] P] in
 omit [Finite G] in
+/-- The diagonal tensor product with a fixed module respects composition. -/
 theorem diagMapCat_comp (X Y Z : Type u) [AddCommGroup X] [Module k[G] X]
     [AddCommGroup Y] [Module k[G] Y] [AddCommGroup Z] [Module k[G] Z]
     (f : X →ₗ[k[G]] Y) (g : Y →ₗ[k[G]] Z) :
@@ -314,16 +289,9 @@ theorem diagMapCat_comp (X Y Z : Type u) [AddCommGroup X] [Module k[G] X]
     IsScalarTower.of_algebraMap_smul (R := k) (A := k[G]) (M := Y) (fun _ _ => rfl)
   let : IsScalarTower k k[G] Z :=
     IsScalarTower.of_algebraMap_smul (R := k) (A := k[G]) (M := Z) (fun _ _ => rfl)
-  ext x
-  change TensorProduct.map (LinearMap.restrictScalars k (LinearMap.id : P →ₗ[k[G]] P))
-      (LinearMap.restrictScalars k (g ∘ₗ f)) x =
-    TensorProduct.map (LinearMap.restrictScalars k (LinearMap.id : P →ₗ[k[G]] P))
-      (LinearMap.restrictScalars k g)
-      (TensorProduct.map (LinearMap.restrictScalars k (LinearMap.id : P →ₗ[k[G]] P))
-        (LinearMap.restrictScalars k f) x)
-  induction x using TensorProduct.inductionOn with
-  | tmul p m => simp
-  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add]
+  exact (congrArg (fun h => diagMap h (g ∘ₗ f))
+    (LinearMap.id_comp (LinearMap.id : P →ₗ[k[G]] P)).symm).trans
+      (diagMap_comp LinearMap.id LinearMap.id f g)
 
 /-- The diagonal tensor product with a fixed finite projective module, as a functor on
 the category of all `k[G]`-modules. -/
@@ -351,6 +319,7 @@ noncomputable def diagModFunctor : ModuleCat.{u} k[G] ⥤ ModuleCat.{u} k[G] whe
 
 omit [Module.Finite k[G] P] [Module.Projective k[G] P] in
 omit [Finite G] in
+/-- The diagonal tensor product with a fixed module is additive in the map. -/
 theorem diagMapCat_add (X Y : Type u) [AddCommGroup X] [Module k[G] X]
     [AddCommGroup Y] [Module k[G] Y] (f g : X →ₗ[k[G]] Y) :
     diagMapCat P X Y (f + g) = diagMapCat P X Y f + diagMapCat P X Y g := by
@@ -364,17 +333,9 @@ theorem diagMapCat_add (X Y : Type u) [AddCommGroup X] [Module k[G] X]
   let : IsScalarTower k k[G] Y :=
     IsScalarTower.of_algebraMap_smul (R := k) (A := k[G]) (M := Y) (fun _ _ => rfl)
   ext z
-  change TensorProduct.map (LinearMap.restrictScalars k (LinearMap.id : P →ₗ[k[G]] P))
-      (LinearMap.restrictScalars k (f + g)) z =
-    TensorProduct.map (LinearMap.restrictScalars k (LinearMap.id : P →ₗ[k[G]] P))
-      (LinearMap.restrictScalars k f) z +
-    TensorProduct.map (LinearMap.restrictScalars k (LinearMap.id : P →ₗ[k[G]] P))
-      (LinearMap.restrictScalars k g) z
-  induction z using TensorProduct.inductionOn with
-  | tmul p m =>
-    rw [TensorProduct.map_tmul, TensorProduct.map_tmul, TensorProduct.map_tmul,
-      LinearMap.restrictScalars_add, LinearMap.add_apply, ← TensorProduct.tmul_add]
-  | add z₁ z₂ hz₁ hz₂ => rw [map_add, map_add, hz₁, hz₂, map_add, add_add_add_comm]
+  exact LinearMap.congr_fun (TensorProduct.map_add_right
+    (LinearMap.restrictScalars k (LinearMap.id : P →ₗ[k[G]] P))
+    (LinearMap.restrictScalars k f) (LinearMap.restrictScalars k g)) z
 
 instance :
     (diagModFunctor P : ModuleCat.{u} k[G] ⥤ ModuleCat.{u} k[G]).Additive where
@@ -558,15 +519,10 @@ theorem single_smul_trivial (g : G) (t : (Representation.trivial k G k).asModule
   simp only [one_smul]
   exact Representation.trivial_apply (k := k) (G := G) (V := k) g t
 
-/-- The trivial module, as a `k`-module, is `k` itself. -/
-noncomputable def trivAsModuleEquiv :
-    (Representation.trivial k G k).asModule ≃ₗ[k] k :=
-  (Representation.trivial k G k).asModuleEquiv
-
 /-- The diagonal tensor product with the trivial module is the identity. The underlying
 `k`-linear equivalence is `TensorProduct.congr (LinearEquiv.refl k P) e ≪≫ₗ
-TensorProduct.rid k P`, where `e` is `trivAsModuleEquiv` with the `k`-module structure on
-the trivial module induced from its `k[G]`-module structure; it is upgraded to a
+TensorProduct.rid k P`, where `e` is `Representation.asModuleEquiv` with the `k`-module
+structure on the trivial module induced from its `k[G]`-module structure; it is upgraded to a
 `k[G]`-linear equivalence by the monomial equivariance `single_smul_trivial`. -/
 noncomputable def diagTrivEquiv (P : Type u) [AddCommGroup P] [Module k[G] P] :
     diagModule' (k := k) (G := G) P (Representation.trivial k G k).asModule ≃ₗ[k[G]] P :=
@@ -579,8 +535,8 @@ noncomputable def diagTrivEquiv (P : Type u) [AddCommGroup P] [Module k[G] P] :
     IsScalarTower.of_algebraMap_smul (R := k) (A := k[G])
       (M := (Representation.trivial k G k).asModule) (fun _ _ => rfl)
   let e : (Representation.trivial k G k).asModule ≃ₗ[k] k :=
-  { toFun := trivAsModuleEquiv
-    map_add' x y := map_add trivAsModuleEquiv x y
+  { toFun := (Representation.trivial k G k).asModuleEquiv
+    map_add' x y := map_add (Representation.trivial k G k).asModuleEquiv x y
     map_smul' := by
       intro c t
       have key := Representation.asModuleEquiv_symm_map_smul
@@ -592,13 +548,13 @@ noncomputable def diagTrivEquiv (P : Type u) [AddCommGroup P] [Module k[G] P] :
           c • (Representation.trivial k G k).asModuleEquiv t := by
         rw [← key, LinearEquiv.apply_symm_apply]
       exact h3
-    invFun := trivAsModuleEquiv.symm
+    invFun := (Representation.trivial k G k).asModuleEquiv.symm
     left_inv := by
       intro t
-      exact LinearEquiv.symm_apply_apply trivAsModuleEquiv t
+      exact LinearEquiv.symm_apply_apply (Representation.trivial k G k).asModuleEquiv t
     right_inv := by
       intro s
-      exact LinearEquiv.apply_symm_apply trivAsModuleEquiv s }
+      exact LinearEquiv.apply_symm_apply (Representation.trivial k G k).asModuleEquiv s }
   let E : (P ⊗[k] (Representation.trivial k G k).asModule) ≃ₗ[k] P :=
     TensorProduct.congr (LinearEquiv.refl k P) e ≪≫ₗ TensorProduct.rid k P
   { toFun := fun z =>
@@ -611,7 +567,7 @@ noncomputable def diagTrivEquiv (P : Type u) [AddCommGroup P] [Module k[G] P] :
     map_smul' := by
       intro r z
       have hE : ∀ (p : P) (t : (Representation.trivial k G k).asModule),
-          E (p ⊗ₜ[k] t) = trivAsModuleEquiv t • p := by
+          E (p ⊗ₜ[k] t) = (Representation.trivial k G k).asModuleEquiv t • p := by
         intro p t
         simp only [E, LinearEquiv.trans_apply, TensorProduct.congr_tmul,
           LinearEquiv.refl_apply, TensorProduct.rid_tmul]

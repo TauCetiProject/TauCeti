@@ -69,6 +69,15 @@ theorem diagModule_asAlgebraHom_single_tmul (g : G) (c : k) (p : Q) (m : M) :
     Representation.tprod_apply, TensorProduct.map_tmul,
     Representation.ofModule'_apply, Representation.ofModule'_apply]
 
+omit [Finite G] in
+/-- The identity equivalence out of a diagonal tensor product, applied to a pure
+tensor, is the pure tensor itself. -/
+theorem diagModule_asModuleEquiv_tmul (p : Q) (m : M) :
+    ((Representation.ofModule' (k := k) (G := G) Q).tprod
+      (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv (p ⊗ₜ[k] m) =
+      p ⊗ₜ[k] m :=
+  rfl
+
 end DiagModule
 
 /-- The diagonal tensor product, with the `k`-module structures on the factors induced from
@@ -292,15 +301,6 @@ theorem untwistTensor_single_mul_tmul (g : G) (a : k[G]) (m : M) :
       rw [← mul_smul, MonoidAlgebra.single_mul_single]
       simp [mul_inv_rev, mul_assoc]
     rw [hact, BalancedExtension.smul_tmul, MonoidAlgebra.single_mul_single]
-
-omit [Finite G] in
-/-- The identity equivalence out of a diagonal tensor product, applied to a pure
-tensor, is the pure tensor itself. -/
-theorem diagModule_asModuleEquiv_tmul (a : k[G]) (m : M) :
-    ((Representation.ofModule' (k := k) (G := G) k[G]).tprod
-      (Representation.ofModule' (k := k) (G := G) M)).asModuleEquiv (a ⊗ₜ[k] m) =
-      a ⊗ₜ[k] m :=
-  rfl
 
 omit [Finite G] in
 /-- The untwisting map intertwines the diagonal action of a monomial with the module
