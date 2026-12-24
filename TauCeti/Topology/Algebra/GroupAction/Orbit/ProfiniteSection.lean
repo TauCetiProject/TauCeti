@@ -30,18 +30,21 @@ profinite `G`-sets on free ones.
 * `OpenSubgroup.exists_continuous_mulActionHom`: if an open subgroup `N` of a compact group
   contains all stabilizers of an action on a profinite space `S`, then there is a continuous
   equivariant map `S → G ⧸ N`.
+* `TauCeti.MulAction.exists_isClosed_forall_existsUnique_smul_mem`: a free action of a profinite
+  group on a profinite space has a closed set that meets every orbit in exactly one point.
 * `TauCeti.MulAction.exists_continuous_section_orbitRel_quotient`: the continuous section of the
   orbit map of a free action of a profinite group on a profinite space.
 
 ## Implementation notes
 
-The proof generalizes the one of `Subgroup.exists_isClosed_isComplement_left` and
-`TauCeti.exists_continuous_section` in `TauCeti.Topology.Algebra.Group.Profinite.Section`, which
-treat a closed subgroup of a profinite group that acts on the group by translation. As there,
-Zorn's lemma gives a minimal pair of a closed subgroup and a closed set that meets every orbit, an
-open normal subgroup shows that the subgroup of a minimal pair is trivial, and the resulting closed
-transversal is homeomorphic to the quotient. The step for a general action uses an equivariant map
-to a finite coset space in place of the quotient homomorphism.
+Zorn's lemma gives a minimal pair of a closed subgroup and a closed set that meets every orbit of
+`G` in one orbit of the subgroup. An open normal subgroup shows that the subgroup of a minimal pair
+is trivial: an equivariant map to a finite coset space cuts the closed set down along a clopen
+condition. The resulting closed fundamental domain is homeomorphic to the quotient.
+
+For a closed subgroup of a profinite group that acts on the group by translation, this is the closed
+transversal `Subgroup.exists_isClosed_isComplement_left`, which is deduced from the general case in
+`TauCeti.Topology.Algebra.Group.Profinite.Section`.
 
 ## References
 
@@ -60,22 +63,14 @@ namespace OpenSubgroup
 variable [CompactSpace G] [ContinuousSMul G S] [CompactSpace S] [T2Space S]
   [TotallyDisconnectedSpace S]
 
-/-- If an open subgroup `N` contains the stabilizer of `x`, then `x` has a clopen neighbourhood
-that only elements of `N` move to meet itself. -/
-private theorem exists_isClopen_forall_mem_of_smul_mem (N : OpenSubgroup G) {x : S}
-    (hN : stabilizer G x ≤ N) :
-    ∃ U : Set S, IsClopen U ∧ x ∈ U ∧ ∀ g : G, ∀ y ∈ U, g • y ∈ U → g ∈ N := by
-  have : ProperSMul G S := TauCeti.properSMul_of_compactSpace G S
-  obtain ⟨W, hW, hWN⟩ := ProperSMul.mem_nhdsSet_stabilizer_iff.mp (N.isOpen.mem_nhdsSet.mpr hN)
-  obtain ⟨U, ⟨hU, hxU⟩, hUW⟩ := (nhds_basis_isClopen x).mem_iff.mp hW
-  exact ⟨U, hU, hxU, fun g y hy hgy => hWN ⟨g • y, smul_mem_smul_set (hUW hy), hUW hgy⟩⟩
-
 /-- Let a compact group `G` act continuously on a profinite space `S`, and let `N` be an open
 subgroup of `G` that contains the stabilizer of every point. Then there is a continuous
 `G`-equivariant map from `S` to the finite coset space `G ⧸ N`. -/
 theorem exists_continuous_mulActionHom (N : OpenSubgroup G) (hN : ∀ x : S, stabilizer G x ≤ N) :
     ∃ f : S →[G] G ⧸ (N : Subgroup G), Continuous f := by
-  choose U hU hxU hUN using fun x => N.exists_isClopen_forall_mem_of_smul_mem (hN x)
+  have : ProperSMul G S := TauCeti.properSMul_of_compactSpace G S
+  choose U hU hxU hUN using fun x =>
+    ProperSMul.exists_isClopen_subset_of_mem_nhdsSet_stabilizer (N.isOpen.mem_nhdsSet.mpr (hN x))
   have hsat : ∀ x, IsClopen ((univ : Set G) • U x) := fun x =>
     ⟨(isCompact_univ.smul_set (hU x).isClosed.isCompact).isClosed, (hU x).isOpen.smul_left⟩
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun x => (univ : Set G) • U x)
@@ -106,9 +101,9 @@ theorem exists_continuous_mulActionHom (N : OpenSubgroup G) (hN : ∀ x : S, sta
     obtain rfl : i y = j := by
       by_contra hne
       exact disjoint_left.mp (disjoint_disjointed V hne) (hi y) hyj
-    refine QuotientGroup.eq.mpr (hUN _ _ _ (mem_smul_set_iff_inv_smul_mem.mp hya) ?_)
-    rw [mul_smul, smul_inv_smul]
-    exact mem_smul_set_iff_inv_smul_mem.mp (hg y)
+    refine QuotientGroup.eq.mpr (hUN _ ⟨(g y)⁻¹ • y, ?_, mem_smul_set_iff_inv_smul_mem.mp (hg y)⟩)
+    rw [mul_smul]
+    exact smul_mem_smul_set hya
   refine ⟨⟨fun y => g y, fun a y => ?_⟩, IsLocallyConstant.continuous ?_⟩
   · exact key (a • y) (i y) (a * g y) ((hWinv _ a y).mpr (hi y))
       (by rw [mul_smul]; exact smul_mem_smul_set (hg y))
@@ -206,26 +201,29 @@ private theorem IsOrbitSelection.exists_le_notMem {K : Subgroup G} {C : Set S}
     exact ⟨hgK, (hfix ⟨g, hgK⟩ y hy).mp (hz' ▸ hz)⟩
 
 variable (G S) in
-/-- A free continuous action of a profinite group `G` on a profinite space `S` has a closed
-fundamental domain that meets every orbit exactly once. -/
-private theorem exists_isClosed_forall_existsUnique_smul_mem :
-    ∃ C : Set S, IsClosed C ∧ (∀ x : S, ∃ g : G, g • x ∈ C) ∧
-      ∀ x ∈ C, ∀ g : G, g • x ∈ C → g = 1 := by
+/-- **Closed fundamental domains of free profinite actions.** If a profinite group `G` acts
+continuously and freely on a profinite space `S`, then there is a closed set `C` such that every
+point of `S` is moved into `C` by exactly one element of `G`. So `C` meets every orbit in exactly
+one point. -/
+theorem exists_isClosed_forall_existsUnique_smul_mem :
+    ∃ C : Set S, IsClosed C ∧ ∀ x : S, ∃! g : G, g • x ∈ C := by
   obtain ⟨⟨K, C⟩, hKC, hmin⟩ := exists_minimal_isOrbitSelection G S
-  refine ⟨C, hKC.isClosed, hKC.exists_smul_mem, fun x hx g hgx => by_contra fun hg => ?_⟩
-  obtain ⟨p, hp, hle, hgp⟩ := hKC.exists_le_notMem hg
-  exact hgp ((hmin hp hle).1 (hKC.mem_of_smul_mem x hx g hgx))
+  refine ⟨C, hKC.isClosed, fun x => ?_⟩
+  obtain ⟨g, hg⟩ := hKC.exists_smul_mem x
+  refine ⟨g, hg, fun a ha => mul_inv_eq_one.mp (by_contra fun hne => ?_)⟩
+  obtain ⟨p, hp, hle, hap⟩ := hKC.exists_le_notMem hne
+  exact hap ((hmin hp hle).1 (hKC.mem_of_smul_mem _ hg _ (by rwa [mul_smul, inv_smul_smul])))
 
 variable (G S) in
 /-- **Sections of free profinite actions.** If a profinite group `G` acts continuously and freely
 on a profinite space `S`, then the orbit map `S → S / G` has a continuous section. -/
 theorem exists_continuous_section_orbitRel_quotient :
     ∃ σ : C(orbitRel.Quotient G S, S), ∀ q, Quotient.mk (orbitRel G S) (σ q) = q := by
-  obtain ⟨C, hC, hmeet, huniq⟩ := exists_isClosed_forall_existsUnique_smul_mem G S
+  obtain ⟨C, hC, hCS⟩ := exists_isClosed_forall_existsUnique_smul_mem G S
   have : CompactSpace C := isCompact_iff_compactSpace.mp hC.isCompact
   have : ProperSMul G S := properSMul_of_compactSpace G S
-  let t := transversalEquivOrbitRelQuotient hmeet fun x hx g hg => by
-    rw [huniq x hx g hg, one_smul]
+  let t := transversalEquivOrbitRelQuotient (fun x => (hCS x).exists) fun x hx g hg => by
+    rw [(hCS x).unique hg ((one_smul G x).symm ▸ hx), one_smul]
   have ht (x : C) : t x = Quotient.mk (orbitRel G S) x := transversalEquivOrbitRelQuotient_apply ..
   let e : C ≃ₜ orbitRel.Quotient G S := Continuous.homeoOfEquivCompactToT2 (f := t)
     ((continuous_quot_mk.comp continuous_subtypeVal).congr fun x => (ht x).symm)

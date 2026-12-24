@@ -13,6 +13,7 @@ public import TauCeti.Topology.Algebra.Group.Quotient.LocalSection
 public import TauCeti.Topology.Homotopy.SerreFibration.FiberBundle
 import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
+import TauCeti.Topology.Algebra.ProperAction.Orbit
 
 /-!
 # Trivializations of orbit projections from equivariant maps
@@ -43,7 +44,7 @@ to an action on `E`.
 
 For a free proper action, a continuous section `σ` of the whole orbit projection trivializes the
 action globally: `(g, q) ↦ g • σ q` is a homeomorphism `G × X ⧸ G ≃ₜ X`. Its inverse is continuous
-because `(g, x) ↦ (g • x, x)` is an embedding.
+because `(g, x) ↦ (g • x, x)` is an embedding (`ProperSMul.isClosedEmbedding_smul_pair`).
 
 ## Main definitions and results
 
@@ -395,50 +396,55 @@ end TauCeti
 
 namespace ContinuousMap
 
-variable {G S : Type*} [Group G] [MulAction G S] [TopologicalSpace G] [TopologicalSpace S]
-  [ProperSMul G S] [IsCancelSMul G S]
+variable {G S : Type*} [Group G] [MulAction G S] [TopologicalSpace S] [IsCancelSMul G S]
   (σ : C(orbitRel.Quotient G S, S)) (hσ : ∀ q, Quotient.mk (orbitRel G S) (σ q) = q)
+
+/-- The bijection underlying `ContinuousMap.smulSectionHomeomorph`. -/
+private noncomputable def smulSectionEquiv : G × orbitRel.Quotient G S ≃ S :=
+  (Equiv.prodComm _ _).trans
+    (selfEquivOrbitsQuotientProd' (φ := σ) hσ IsCancelSMul.stabilizer_eq_bot).symm
+
+private theorem smulSectionEquiv_apply (p : G × orbitRel.Quotient G S) :
+    σ.smulSectionEquiv hσ p = p.1 • σ p.2 :=
+  selfEquivOrbitsQuotientProd'_symm_apply hσ IsCancelSMul.stabilizer_eq_bot p.2 p.1
+
+private theorem smulSectionEquiv_symm_snd (x : S) :
+    ((σ.smulSectionEquiv hσ).symm x).2 = Quotient.mk (orbitRel G S) x := by
+  conv_rhs => rw [← (σ.smulSectionEquiv hσ).apply_symm_apply x, smulSectionEquiv_apply,
+    orbitRel.Quotient.quotient_smul_eq, hσ]
+
+variable [TopologicalSpace G] [ProperSMul G S]
 
 /-- A continuous section `σ` of the orbit projection of a free proper action of `G` on `S`
 trivializes the action: `(g, q) ↦ g • σ q` is a homeomorphism from `G × (S / G)` to `S`. -/
 noncomputable def smulSectionHomeomorph : G × orbitRel.Quotient G S ≃ₜ S where
-  toEquiv := (Equiv.prodComm _ _).trans
-    (selfEquivOrbitsQuotientProd' (φ := σ) hσ IsCancelSMul.stabilizer_eq_bot).symm
+  toEquiv := σ.smulSectionEquiv hσ
   continuous_toFun := (continuous_fst.smul (σ.continuous.comp continuous_snd)).congr fun p ↦
-    (selfEquivOrbitsQuotientProd'_symm_apply hσ IsCancelSMul.stabilizer_eq_bot p.2 p.1).symm
+    (smulSectionEquiv_apply σ hσ p).symm
   continuous_invFun := by
-    let e := (Equiv.prodComm _ _).trans
-      (selfEquivOrbitsQuotientProd' (φ := σ) hσ IsCancelSMul.stabilizer_eq_bot).symm
-    have he (p : G × orbitRel.Quotient G S) : e p = p.1 • σ p.2 :=
-      selfEquivOrbitsQuotientProd'_symm_apply hσ IsCancelSMul.stabilizer_eq_bot p.2 p.1
-    have hsnd (x : S) : (e.symm x).2 = Quotient.mk (orbitRel G S) x := by
-      conv_rhs => rw [← e.apply_symm_apply x, he, orbitRel.Quotient.quotient_smul_eq, hσ]
-    -- the action map `(g, x) ↦ (g • x, x)` is an embedding, and it sends
-    -- `((e.symm x).1, σ [x])` to `(x, σ [x])`
-    have hemb : IsClosedEmbedding fun p : G × S ↦ (p.1 • p.2, p.2) :=
-      .of_continuous_injective_isClosedMap ProperSMul.isProperMap_smul_pair.continuous
-        (fun p q h ↦ by
-          obtain ⟨h₁, h₂⟩ := Prod.mk_inj.mp h
-          exact Prod.ext (IsCancelSMul.right_cancel _ _ q.2 (h₂ ▸ h₁)) h₂)
-        ProperSMul.isProperMap_smul_pair.isClosedMap
     have hσmk : Continuous fun x : S ↦ σ (Quotient.mk (orbitRel G S) x) :=
       σ.continuous.comp continuous_quot_mk
-    have hpair : Continuous fun x : S ↦ ((e.symm x).1, σ (Quotient.mk (orbitRel G S) x)) := by
-      refine hemb.isInducing.continuous_iff.mpr ((continuous_id.prodMk hσmk).congr fun x ↦ ?_)
-      simp only [Function.comp_apply, id_eq, ← hsnd, ← he, e.apply_symm_apply]
-    exact (hpair.fst.prodMk continuous_quot_mk).congr fun x ↦ Prod.ext rfl (hsnd x).symm
+    -- the embedding `(g, x) ↦ (g • x, x)` sends `(g, σ [x])` to `(x, σ [x])`, where `g` is the
+    -- first coordinate of the inverse at `x`
+    have hpair : Continuous fun x : S ↦
+        (((σ.smulSectionEquiv hσ).symm x).1, σ (Quotient.mk (orbitRel G S) x)) := by
+      refine (ProperSMul.isClosedEmbedding_smul_pair G S).isInducing.continuous_iff.mpr
+        ((continuous_id.prodMk hσmk).congr fun x ↦ ?_)
+      simp only [Function.comp_apply, id_eq, ← smulSectionEquiv_symm_snd σ hσ,
+        ← smulSectionEquiv_apply σ hσ, Equiv.apply_symm_apply]
+    exact (hpair.fst.prodMk continuous_quot_mk).congr fun x ↦
+      Prod.ext rfl (smulSectionEquiv_symm_snd σ hσ x).symm
 
 @[simp]
 theorem smulSectionHomeomorph_apply (p : G × orbitRel.Quotient G S) :
     σ.smulSectionHomeomorph hσ p = p.1 • σ p.2 :=
-  selfEquivOrbitsQuotientProd'_symm_apply hσ IsCancelSMul.stabilizer_eq_bot p.2 p.1
+  smulSectionEquiv_apply σ hσ p
 
 /-- The second coordinate of the inverse is the orbit. -/
 @[simp]
 theorem smulSectionHomeomorph_symm_snd (x : S) :
-    ((σ.smulSectionHomeomorph hσ).symm x).2 = Quotient.mk (orbitRel G S) x := by
-  conv_rhs => rw [← (σ.smulSectionHomeomorph hσ).apply_symm_apply x, smulSectionHomeomorph_apply,
-    orbitRel.Quotient.quotient_smul_eq, hσ]
+    ((σ.smulSectionHomeomorph hσ).symm x).2 = Quotient.mk (orbitRel G S) x :=
+  smulSectionEquiv_symm_snd σ hσ x
 
 /-- The first coordinate of the inverse moves the chosen point of the orbit of `x` to `x`. -/
 @[simp]
