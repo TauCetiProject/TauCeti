@@ -51,6 +51,7 @@ on paths stopped at arbitrarily large times (`TauCeti.Cadlag.tendsto_of_frequent
   `TauCeti.Cadlag.continuousAt_concat`: J1 continuity at paths continuous at the cut time.
 * `TauCeti.Cadlag.j1EDist_stop_le`, `TauCeti.Cadlag.tendsto_of_frequently_tendsto_stop`: the J1
   distance to a stopped path, and J1 convergence through stopped paths.
+* `TauCeti.Cadlag.tendsto_stop_atTop`: the stopped paths converge to the path.
 
 ## References
 
@@ -299,6 +300,11 @@ theorem tendsto_of_frequently_tendsto_stop {x : ι → Cadlag E} {y : Cadlag E}
         rw [j1EDist_comm]
         exact (j1EDist_stop_le s y).trans hsε
     _ = ε := ENNReal.add_thirds ε
+
+/-- The paths stopped at `s` converge to the path as `s → ∞`. -/
+theorem tendsto_stop_atTop (x : Cadlag E) : Tendsto (fun s ↦ stop s x) atTop (𝓝 x) :=
+  tendsto_of_frequently_tendsto_stop <| .of_forall fun T ↦ tendsto_const_nhds.congr' <|
+    (eventually_ge_atTop T).mono fun s hs ↦ by simp [min_eq_left hs]
 
 /-- Shifting by `s` is J1 continuous at every path continuous at `s`. -/
 theorem continuousAt_shift {x : Cadlag E} (hx : ContinuousAt x s) :
