@@ -684,6 +684,16 @@ lemma mk_eq_mk_iff_of_degree_lt {g : R[X]} (hg : g.Monic) {p q : R[X]}
       ((degree_sub_le p q).trans_lt (max_lt hp hq)) (by rw [map_sub, h, sub_self]),
     fun h ↦ h ▸ rfl⟩
 
+/-- **`AdjoinRoot.map` is injective when the base map is**, for a monic relator `p` and its image
+`q = p.map f`. -/
+lemma map_injective [CommRing S] {f : R →+* S} (hf : Function.Injective f) {p : R[X]} {q : S[X]}
+    (hp : p.Monic) (h : q = p.map f) : Function.Injective (map f p q h.dvd) := by
+  subst h
+  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
+  obtain ⟨g, rfl⟩ := mk_surjective x
+  rw [map_mk, mk_eq_zero] at hx
+  exact mk_eq_zero.mpr ((map_dvd_map f hf hp).mp hx)
+
 /-- Intertwining the two root actions suffices to intertwine every polynomial action. -/
 theorem map_mk_mul_of_intertwines {f g : R[X]} (e : AdjoinRoot f →ₗ[R] AdjoinRoot g)
     (he : ∀ x, e (root f * x) = root g * e x) (p : R[X]) (x : AdjoinRoot f) :

@@ -26,7 +26,9 @@ topology of action categories of families in `TauCeti.Topology.CategoryTheory.El
 An element `x : F.obj X` such that every element of `F` is the image of `x` under a unique arrow
 of `C` is initial in `F.Elements` (`CategoryTheory.Functor.Elements.isInitialOfExistsUnique`); for
 instance the identity of `Z` for the corepresentable functor `Hom(Z, -)`
-(`CategoryTheory.Functor.Elements.isInitialCoyonedaObj`).
+(`CategoryTheory.Functor.Elements.isInitialCoyonedaObj`). For a corepresentation of `F`, the
+morphisms attached to the elements are compatible with the arrows of `F.Elements`
+(`CategoryTheory.Functor.Elements.homEquiv_symm_val_comp_hom`).
 
 ## References
 
@@ -131,6 +133,12 @@ theorem isInitialOfCorepresentableBy_to_hom {X : C} (h : F.CorepresentableBy X) 
     ((isInitialOfCorepresentableBy h).to e).hom = h.homEquiv.symm e.val :=
   congrArg Hom.hom ((isInitialOfCorepresentableBy h).hom_ext _
     (homMk (h.homEquiv.symm e.val) (by simp [← h.homEquiv_comp])))
+
+/-- For a corepresentation `h` of `F` and an arrow `g : p ⟶ q` of elements, the morphism that `h`
+attaches to `p`, followed by `g`, is the morphism that `h` attaches to `q`. -/
+theorem homEquiv_symm_val_comp_hom {X : C} (h : F.CorepresentableBy X) {p q : F.Elements}
+    (g : p ⟶ q) : h.homEquiv.symm p.val ≫ g.hom = h.homEquiv.symm q.val := by
+  rw [h.homEquiv_symm_comp, g.map_val]
 
 open Limits Opposite in
 /-- The identity of `Z` is an initial element of the corepresentable functor `Hom(Z, -)`. This is
