@@ -7,30 +7,34 @@ module
 
 public import TauCeti.Combinatorics.AssociationScheme.ClassGraph
 public import TauCeti.Combinatorics.AssociationScheme.Eigenmatrices
+public import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.ThetaPrime
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Schrijver's semidefinite form of Delsarte's linear-programming bound
 
 For a symmetric association scheme, a family of primitive idempotents and a set `R` of classes,
-this file proves that Schrijver's variant `ϑ′` of the theta function of the class graph
-`classGraph rel R` is the maximum of Delsarte's linear program and that both the semidefinite
-program and the linear program attain their optima.
+this file proves that Schrijver's variant `ϑ′` (`SimpleGraph.thetaPrime`) of the theta function of
+the class graph `classGraph rel R` is the maximum of Delsarte's linear program and that both the
+semidefinite program and the linear program attain their optima. The identification of `ϑ′` with
+Delsarte's bound is due to Schrijver and to McEliece, Rodemich and Rumsey.
 
 ## Main definitions
 
-* `TauCeti.thetaPrime`: Schrijver's variant `ϑ′`, the supremum of the entry sum of positive
-  semidefinite matrices of trace one, vanishing on the edges, with nonnegative entries.
 * `TauCeti.IsDelsarteFeasible`: feasibility for Delsarte's linear program in the scheme.
 
 ## Main results
 
-* `TauCeti.thetaPrime_def`, `TauCeti.isDelsarteFeasible_iff`: the definitions unfolded.
+* `TauCeti.isDelsarteFeasible_iff`: the definition unfolded.
 * `TauCeti.isGreatest_thetaPrime_classGraph`: `ϑ′` of the class graph is the greatest value of
   Delsarte's linear program, and both programs attain it.
 
 ## References
 
+* A. Schrijver, *A comparison of the Delsarte and Lovász bounds*, IEEE Trans. Inform. Theory 25
+  (1979), 425–429.
+* R. J. McEliece, E. R. Rodemich and H. C. Rumsey, *The Lovász bound and some generalizations*,
+  J. Combin. Inform. System Sci. 3 (1978), 134–152.
 * C. Bachoc, D. C. Gijswijt, A. Schrijver and F. Vallentin, *Invariant semidefinite programs*,
   arXiv:1007.2905, §4.1.
 * C. Godsil, *Association Schemes*, lecture notes, University of Waterloo, 2010, Theorem 3.2.1.
@@ -46,19 +50,6 @@ open Finset Matrix
 open scoped RealInnerProductSpace Matrix.Norms.Frobenius
 
 namespace TauCeti
-
-/-- Schrijver's variant `ϑ′` of the theta function: the supremum of the sum of the entries of
-entrywise nonnegative positive semidefinite real matrices `B` with trace `1` and `B i j = 0`
-whenever `i` and `j` are adjacent. -/
-def thetaPrime {V : Type*} [Fintype V] (G : SimpleGraph V) : ℝ :=
-  sSup {s : ℝ | ∃ B : Matrix V V ℝ, B.PosSemidef ∧ B.trace = 1 ∧
-    (∀ i j, G.Adj i j → B i j = 0) ∧ (∀ i j, 0 ≤ B i j) ∧ ∑ i, ∑ j, B i j = s}
-
-/-- Unfolds `thetaPrime` to the supremum defining it. -/
-theorem thetaPrime_def {V : Type*} [Fintype V] (G : SimpleGraph V) :
-    thetaPrime G = sSup {s : ℝ | ∃ B : Matrix V V ℝ, B.PosSemidef ∧ B.trace = 1 ∧
-      (∀ i j, G.Adj i j → B i j = 0) ∧ (∀ i j, 0 ≤ B i j) ∧ ∑ i, ∑ j, B i j = s} :=
-  (rfl)
 
 variable {X : Type*} [Fintype X] [DecidableEq X] {d : ℕ}
 
@@ -223,10 +214,10 @@ theorem isGreatest_thetaPrime_classGraph {rel : X → X → Fin (d + 1)} (h : Is
     IsGreatest {s : ℝ | ∃ B : Matrix X X ℝ, B.PosSemidef ∧ B.trace = 1 ∧
         (∀ x y, (classGraph rel (R : Set (Fin (d + 1)))).Adj x y → B x y = 0) ∧
           (∀ x y, 0 ≤ B x y) ∧ ∑ x, ∑ y, B x y = s}
-        (thetaPrime (classGraph rel (R : Set (Fin (d + 1))))) ∧
+        (classGraph rel (R : Set (Fin (d + 1)))).thetaPrime ∧
       IsGreatest {s : ℝ | ∃ a : Fin (d + 1) → ℝ,
           IsDelsarteFeasible rel E R a ∧ ∑ i, a i = s}
-        (thetaPrime (classGraph rel (R : Set (Fin (d + 1))))) := by
+        (classGraph rel (R : Set (Fin (d + 1)))).thetaPrime := by
   obtain ⟨_, hLP⟩ := exists_isGreatest_delsarteFeasible h hE R
   obtain ⟨a, ha, rfl⟩ := hLP.1
   have hSDP : IsGreatest {s : ℝ | ∃ B : Matrix X X ℝ, B.PosSemidef ∧ B.trace = 1 ∧
@@ -235,7 +226,7 @@ theorem isGreatest_thetaPrime_classGraph {rel : X → X → Fin (d + 1)} (h : Is
     refine ⟨⟨_, delsarteMatrix_feasible h hE ha⟩, ?_⟩
     rintro _ ⟨B, hBpsd, hBtr, hBedge, hBnonneg, rfl⟩
     exact hLP.2 ⟨_, feasible_of_matrix h hE hBpsd hBtr hBedge hBnonneg⟩
-  rw [thetaPrime_def, hSDP.csSup_eq]
+  rw [SimpleGraph.thetaPrime_def, hSDP.csSup_eq]
   exact ⟨hSDP, hLP⟩
 
 end TauCeti

@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 
 import Mathlib.Topology.Instances.Matrix
 import Mathlib.Topology.Order.Compact
-import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.Analysis.Matrix.PosSemidef.Compact
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
@@ -88,21 +88,15 @@ private theorem values_eq_image (G : SimpleGraph V) :
 
 /-- The admissible matrices form a compact set. -/
 private theorem isCompact_admissible (G : SimpleGraph V) : IsCompact (admissible G) := by
-  have hbox : IsCompact (Set.univ.pi fun _ : V ↦ Set.univ.pi fun _ : V ↦ Set.Icc (-1 : ℝ) 1) :=
-    isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦ isCompact_Icc
-  refine hbox.of_isClosed_subset ?_ fun B hB ↦ ?_
-  · rw [admissible, Set.ofPred_and, Set.ofPred_and]
-    refine isClosed_setOfPred_posSemidef.inter
-      ((isClosed_eq (continuous_id (X := Matrix V V ℝ)).matrix_trace continuous_const).inter ?_)
-    simp only [Set.ofPred_forall]
-    exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
-      isClosed_eq (continuous_id.matrix_elem i j) continuous_const
-  · -- A positive-semidefinite matrix of trace `1` has diagonal, hence all entries, in `[-1, 1]`.
-    refine Set.mem_univ_pi.2 fun i ↦ Set.mem_univ_pi.2 fun j ↦
-      abs_le.mp (hB.1.norm_le_of_norm_apply_self_le (fun k ↦ ?_) i j)
-    rw [Real.norm_of_nonneg hB.1.diag_nonneg, ← hB.2.1]
-    exact Finset.single_le_sum (f := fun l ↦ B l l) (fun l _ ↦ hB.1.diag_nonneg)
-      (Finset.mem_univ k)
+  have h : admissible G =
+      {B : Matrix V V ℝ | B.PosSemidef ∧ B.trace = 1} ∩ {B | ∀ i j, G.Adj i j → B i j = 0} := by
+    ext B
+    simp [admissible, and_assoc]
+  rw [h]
+  refine isCompact_setOf_posSemidef_trace_eq_one.inter_right ?_
+  simp only [Set.ofPred_forall]
+  exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
+    isClosed_eq (continuous_id.matrix_elem i j) continuous_const
 
 /-- On a nonempty vertex type a diagonal matrix unit is admissible. -/
 private theorem admissible_nonempty [Nonempty V] (G : SimpleGraph V) :
