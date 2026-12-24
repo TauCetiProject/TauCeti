@@ -706,7 +706,7 @@ theorem isFormalAdjoint_maximalMultiplication (f : α → 𝕜) :
   rw [hx, hy, inner_smul_left, inner_smul_right, Pi.star_apply, RCLike.star_def]
 
 /-- For a real symbol `g`, the real part of `⟪g u, u⟫` is pointwise `g ‖u‖²`. -/
-private theorem re_inner_maximalMultiplication_self_ae {g : α → ℝ}
+theorem re_inner_maximalMultiplication_self_ae {g : α → ℝ}
     (u : (maximalMultiplication (E := E) 2 μ fun x ↦ (g x : 𝕜)).domain) :
     (fun x ↦ RCLike.re ⟪(maximalMultiplication 2 μ (fun x ↦ (g x : 𝕜)) u : Lp E 2 μ) x,
       (u : Lp E 2 μ) x⟫_𝕜) =ᵐ[μ] fun x ↦ g x * ‖(u : Lp E 2 μ) x‖ ^ 2 := by

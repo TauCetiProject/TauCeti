@@ -18,7 +18,9 @@ is in `L²` (`TauCeti.memLp_two_indicator`). If `C ≥ 0`, `g² ≤ C ∫_s g²`
 for some `a ∈ s`, then `|g x| ≤ C` for every `x ∈ s` (`TauCeti.abs_apply_le_of_setIntegral_sq_eq`).
 For functions with values in a real or complex inner product space, the integral of the pointwise
 inner product is recovered from integrals of squared norms by polarization
-(`MeasureTheory.MemLp.integral_inner_eq_sum_integral_norm_sq_div_four`).
+(`MeasureTheory.MemLp.integral_inner_eq_sum_integral_norm_sq_div_four`), and a lower bound
+`c ‖f x‖² ≤ Re ⟪g x, f x⟫` for almost every `x` gives `c ‖f‖² ≤ Re ⟪g, f⟫` in `L²`
+(`MeasureTheory.L2.mul_norm_sq_le_re_inner_of_ae`).
 -/
 
 public section
@@ -34,6 +36,21 @@ theorem MeasureTheory.L2.inner_eq_integral_mul {f d : Lp ℝ 2 μ} {g : α → �
   rw [L2.inner_def]
   refine integral_congr_ae (hd.mono fun x hx ↦ ?_)
   simp [hx, mul_comm]
+
+/-- If `c ‖f x‖² ≤ Re ⟪g x, f x⟫` for almost every `x`, then `c ‖f‖² ≤ Re ⟪g, f⟫` in `L²`, for
+functions `f`, `g` in `L²` with values in a real or complex inner product space and a real `c` of
+any sign. -/
+theorem MeasureTheory.L2.mul_norm_sq_le_re_inner_of_ae {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {f g : Lp E 2 μ} {c : ℝ}
+    (h : ∀ᵐ x ∂μ, c * ‖f x‖ ^ 2 ≤ RCLike.re ⟪g x, f x⟫_𝕜) :
+    c * ‖f‖ ^ 2 ≤ RCLike.re ⟪g, f⟫_𝕜 := by
+  rw [← inner_self_eq_norm_sq (𝕜 := 𝕜) f, L2.inner_def, L2.inner_def,
+    ← integral_re (L2.integrable_inner f f), ← integral_re (L2.integrable_inner g f),
+    ← integral_const_mul]
+  refine integral_mono_ae ((L2.integrable_inner f f).re.const_mul c)
+    (L2.integrable_inner g f).re ?_
+  filter_upwards [h] with x hx
+  rwa [inner_self_eq_norm_sq]
 
 namespace TauCeti
 
