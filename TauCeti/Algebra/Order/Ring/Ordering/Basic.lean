@@ -13,7 +13,9 @@ import Mathlib.Tactic.Ring
 
 We describe adjoining one element to a preordering and its least-extension property. The
 underlying subsemiring `P + a P` (`Subsemiring.adjoinOfSqMem`) only needs `a ^ 2 ∈ P`.
-Nonempty directed suprema preserve preorderings. Over a field, a preordering that
+Nonempty directed suprema preserve preorderings. At an ordering of a commutative ring,
+multiplication by a nonnegative element outside the support preserves and reflects membership,
+because the support is a prime ideal. Over a field, a preordering that
 contains one sign of every element is an ordering, an ordering is maximal among pointed
 subsemirings, and membership at an ordering is compatible with inverses, negation and
 products of nonzero elements.
@@ -134,6 +136,18 @@ element. -/
 end Subsemiring.IsPreordering
 
 namespace Subsemiring.IsOrdering
+
+/-- Multiplying by an element that is nonnegative and outside the support does not change
+membership in an ordering: if `d ∈ P` and `-d ∉ P`, then `d * a ∈ P` exactly when `a ∈ P`. -/
+theorem mul_mem_iff_of_mem_of_notMem_support {A : Type*} [CommRing A] {P : Subsemiring A}
+    (hP : P.IsOrdering) {a d : A} (hd : d ∈ P) (hd' : d ∉ P.support) : d * a ∈ P ↔ a ∈ P := by
+  refine ⟨fun h ↦ ?_, P.mul_mem hd⟩
+  by_contra ha
+  have hna : -a ∈ P := (isSpanning_def.mp hP.isSpanning a).resolve_left ha
+  -- `d * a` lies in the support, which is prime and does not contain `d`.
+  have hda : d * a ∈ P.supportIdeal hP.isSpanning :=
+    mem_support.mpr ⟨h, by simpa using P.mul_mem hd hna⟩
+  exact ha (mem_support.mp ((hP.isPrime_supportIdeal.mem_or_mem hda).resolve_left hd')).1
 
 variable {K : Type*} [Field K] {P : Subsemiring K} {a b : K}
 
