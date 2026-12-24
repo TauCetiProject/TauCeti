@@ -54,8 +54,9 @@ fundamental domain is the strip, in `TauCeti.Analysis.Sobolev.Cylinder`.
   `z ↦ Y (t, u z) (δ z)` for `δ` in `Lᵖ`, `u` continuous and `Y (t, x)` a continuous field
   vanishing for `x` outside a compact set
   (`TauCeti.StripSobolev.memLp_apply_of_eventually_eq_zero`).
-* The **jet** of a section is `TauCeti.StripSobolev.jet ξ = (ξ, ∂s ξ, ∂t ξ)`. It is continuous for
-  `C¹` maps, linear on differentiable maps, vanishes where the section vanishes near a point,
+* The **jet** of a section is `TauCeti.StripSobolev.jet ξ = (ξ, ∂s ξ, ∂t ξ)`. It is of class `C^n`
+  for `C^(n+1)` maps (`TauCeti.StripSobolev.contDiff_jet`), in particular continuous for `C¹` maps,
+  linear on differentiable maps, vanishes where the section vanishes near a point,
   bounds each of its components (`TauCeti.StripSobolev.norm_le_norm_jet`,
   `TauCeti.StripSobolev.norm_fderiv_one_zero_le_norm_jet`,
   `TauCeti.StripSobolev.norm_fderiv_zero_one_le_norm_jet`), is bounded in turn by the section
@@ -232,12 +233,16 @@ theorem norm_jet_sub_le_add {f g : ℝ × ℝ → V} {z : ℝ × ℝ} (hf : Diff
 
 variable {ξ η : ℝ × ℝ → V}
 
+/-- The jet of a map of class `C^(n+1)` is of class `C^n`. -/
+theorem contDiff_jet {n : WithTop ℕ∞} (hξ : ContDiff ℝ (n + 1) ξ) : ContDiff ℝ n (jet ξ) := by
+  have h1 : ContDiff ℝ n (fderiv ℝ ξ) := hξ.fderiv_right le_rfl
+  rw [funext (jet_apply ξ)]
+  exact (hξ.of_le le_self_add).prodMk
+    ((h1.clm_apply contDiff_const).prodMk (h1.clm_apply contDiff_const))
+
 /-- The jet of a `C¹` map is continuous. -/
-theorem continuous_jet (hξ : ContDiff ℝ 1 ξ) : Continuous (jet ξ) := by
-  have := hξ.continuous_fderiv (by norm_num)
-  have := hξ.continuous
-  unfold jet
-  fun_prop
+theorem continuous_jet (hξ : ContDiff ℝ 1 ξ) : Continuous (jet ξ) :=
+  (contDiff_jet (n := 0) (by simpa using hξ)).continuous
 
 /-- The jet of a map that is `C¹` on an open set is continuous there. -/
 theorem continuousOn_jet {s : Set (ℝ × ℝ)} (hs : IsOpen s) (hξ : ContDiffOn ℝ 1 ξ s) :

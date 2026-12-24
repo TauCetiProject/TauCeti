@@ -47,11 +47,7 @@ theorem eLpNorm_jet_comp_add_sub_comp_add_le (hu : ContDiff ℝ 2 u) {p : ℝ≥
     eLpNorm (jet fun z ↦ u (z + (a, 0)) - u (z + (b, 0))) p stripMeasure ≤
       ‖a - b‖ₑ * eLpNorm (jet fun z ↦ fderiv ℝ u z (1, 0)) p stripMeasure := by
   have hud : Differentiable ℝ u := hu.differentiable two_ne_zero
-  have hjC : ContDiff ℝ 1 (jet u) := by
-    have h1 : ContDiff ℝ 1 (fderiv ℝ u) := hu.fderiv_right (by norm_num)
-    rw [funext (jet_apply u)]
-    exact (hu.of_le one_le_two).prodMk
-      ((h1.clm_apply contDiff_const).prodMk (h1.clm_apply contDiff_const))
+  have hjC : ContDiff ℝ 1 (jet u) := contDiff_jet (by simpa [one_add_one_eq_two] using hu)
   -- The jet of the difference is the translate by `b` of an increment of `jet u`.
   have hj : jet (fun z ↦ u (z + (a, 0)) - u (z + (b, 0))) =
       (fun z ↦ jet u (z + (a - b, 0)) - jet u z) ∘ fun z ↦ z + (b, 0) := by

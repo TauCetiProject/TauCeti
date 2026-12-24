@@ -284,8 +284,8 @@ theorem exists_pos_exists_norm_sub_le_of_ae_floer_preglue_add (ω : SymplecticFo
       (fun z y ↦ hJ'K z.2 y) (fun z ↦ hJ'L z.2) hGd hG'K hG'L (fun z ↦ (hX z _).1)
       (fun z ↦ (hX z _).2) hS ((norm_add_le ξ δ).trans (add_le_add hξr hδr))
       (hηr.trans (by linarith))
-      (ae_floer_add_of_ae_eq_jet_sub hq hqt (hw R) (hw R')
-        (periodic_preglue_sub_preglue x hup hvp R R') hδ ((hiff R ξ).2 hξ)) ((hiff R' η).2 hη)
+      (ae_floer_add_of_ae_eq_jet_sub hq hqt (hw R) (hw R') hδ ((hiff R ξ).2 hξ))
+      ((hiff R' η).2 hη)
     replace h : ‖ξ + δ - η‖ ≤ 2 * (A * ‖ℓ (ξ + δ - η)‖) := by
       have hSr : ‖S‖ * Λ * (r + r) ≤ A * Λ * (r + r) := by gcongr
       have hSℓ := mul_le_mul_of_nonneg_right hSA (norm_nonneg (ℓ (ξ + δ - η)))
