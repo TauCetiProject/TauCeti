@@ -77,21 +77,18 @@ uniformizer `π` of `E`. -/
 theorem isStrictLift_integer (hπ : 𝓂[E] = Ideal.span {π}) :
     IsStrictLift π (IsScalarTower.toAlgHom 𝒪[E] 𝒪[Breve E] 𝓀[Breve E]) := by
   have := breveIsDiscreteValuationRing E
+  have := breveIsAdicComplete E
   have hirr :=
     ((IsDiscreteValuationRing.irreducible_iff_uniformizer π).2 hπ).algebraMap_integer_breve
-  have h : 𝓂[Breve E] = Ideal.span {algebraMap 𝒪[E] 𝒪[Breve E] π} := hirr.maximalIdeal_eq
-  exact
-  { isAdicComplete := h ▸ breveIsAdicComplete E
-    mem_nonZeroDivisors := mem_nonZeroDivisors_of_ne_zero hirr.ne_zero
-    surjective := residue_surjective
-    ker_eq := h ▸ ker_residue
-    perfectRing := by
-      obtain ⟨p, hp⟩ := CharP.exists 𝓀[E]
-      have := Fintype.ofFinite 𝓀[E]
-      obtain ⟨f, hp', hf⟩ := FiniteField.card 𝓀[E] p
-      have : Fact p.Prime := ⟨hp'⟩
-      rw [Nat.card_eq_fintype_card, hf]
-      infer_instance }
+  have : PerfectRing 𝓀[Breve E] (Nat.card 𝓀[E]) := by
+    obtain ⟨p, hp⟩ := CharP.exists 𝓀[E]
+    have := Fintype.ofFinite 𝓀[E]
+    obtain ⟨f, hp', hf⟩ := FiniteField.card 𝓀[E] p
+    have : Fact p.Prime := ⟨hp'⟩
+    rw [Nat.card_eq_fintype_card, hf]
+    infer_instance
+  exact isStrictLift_toAlgHom_residueField hirr.maximalIdeal_eq
+    (mem_nonZeroDivisors_of_ne_zero hirr.ne_zero)
 
 /-- **The Frobenius of ramified Witt vectors is the arithmetic Frobenius.** The isomorphism
 `W_π(k) ≃ 𝒪[Breve E]`, for `k` the residue field of `Breve E`, carries the Witt vector Frobenius to

@@ -129,9 +129,11 @@ variable (E) in
 theorem breveHenselianLocalRing : HenselianLocalRing 𝒪[Breve E] :=
   inferInstance
 
-/-- The two algebra structures of `Breve E` over `𝒪[E]` and `𝒪[Breve E]` are compatible. -/
+/-- The two algebra structures of `Breve E` over `𝒪[E]` and `𝒪[Breve E]` are compatible. This is a
+case of `Valuation.HasExtension.instIsScalarTowerInteger`, stated separately, since instance search
+does not find it within its limits. -/
 instance breve_isScalarTower_integer : IsScalarTower 𝒪[E] 𝒪[Breve E] (Breve E) :=
-  .of_algebraMap_eq fun _ ↦ rfl
+  Valuation.HasExtension.instIsScalarTowerInteger (vR := valuation E) (vA := valuation (Breve E))
 
 variable (E) in
 /-- The maximal ideal of `𝒪[E]` generates the maximal ideal of `𝒪[Breve E]`. -/
