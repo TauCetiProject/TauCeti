@@ -220,8 +220,6 @@ most `-log 2` (`TauCeti.logisticLogLikelihood_le_neg_log_two`). -/
 theorem sSup_range_logisticLogLikelihood_eq_zero_iff (z : κ → E × Bool) :
     sSup (range (logisticLogLikelihood z)) = 0 ↔
       ∃ b : E, ∀ i, 0 < labelSign (z i).2 * ⟪b, (z i).1⟫ := by
-  have hbdd : BddAbove (range (logisticLogLikelihood z)) :=
-    ⟨0, by rintro _ ⟨w, rfl⟩; exact logisticLogLikelihood_nonpos z w⟩
   refine ⟨fun hsup => ?_, fun ⟨b, hb⟩ => ?_⟩
   · by_contra h
     have hle : sSup (range (logisticLogLikelihood z)) ≤ -log 2 :=
@@ -229,11 +227,10 @@ theorem sSup_range_logisticLogLikelihood_eq_zero_iff (z : κ → E × Bool) :
         rintro _ ⟨w, rfl⟩
         exact logisticLogLikelihood_le_neg_log_two z h w
     linarith [log_pos (one_lt_two (α := ℝ))]
-  · refine le_antisymm (csSup_le (range_nonempty _) ?_) ?_
-    · rintro _ ⟨w, rfl⟩
-      exact logisticLogLikelihood_nonpos z w
-    · exact le_of_tendsto (tendsto_logisticLogLikelihood_smul_atTop z hb)
-        (Filter.Eventually.of_forall fun t => le_csSup hbdd (mem_range_self _))
+  · rw [sSup_range]
+    exact iSup_eq_of_forall_le_of_tendsto (F := Filter.map (fun t : ℝ => t • b) Filter.atTop)
+      (logisticLogLikelihood_nonpos z)
+      (Filter.tendsto_map'_iff.2 (tendsto_logisticLogLikelihood_smul_atTop z hb))
 
 /-! ### The score equations -/
 
