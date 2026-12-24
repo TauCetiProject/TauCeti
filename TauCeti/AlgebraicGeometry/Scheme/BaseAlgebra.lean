@@ -12,6 +12,8 @@ public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.ResidueField
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.FieldTheory.Separable
+public import TauCeti.AlgebraicGeometry.Restrict
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 
@@ -25,11 +27,18 @@ the base, stalk, and function-field algebra structures form a scalar tower.
 ## Main definitions and results
 
 * `Scheme.baseRingToFunctionField`: the canonical map from the base ring to the function field.
+* `Scheme.Hom.functionFieldMap_algebraMap_of_comp_eq`: compatibility with a change of base rings
+  in a commuting square of schemes.
 * `Scheme.globalRationalFunctionsEquivFunctionField`: global rational functions as a module
   over the base ring.
 * `Scheme.germToFunctionField_baseRingToStructurePresheaf_app`: a scalar, seen as a section over a
   nonempty open, has germ the scalar in the function field.
 * `Scheme.baseRingToStalk`: the canonical map from the base ring to a stalk.
+* `TauCeti.AlgebraicGeometry.Scheme.stalkBaseAlgebra_genericPoint`: the canonical base algebra
+  on the generic stalk agrees with that on the function field.
+* `TauCeti.AlgebraicGeometry.Scheme.baseRingToStalk_eq_stalkMap_comp`: the map from the base
+  ring to a stalk factors through the localization at the image point and the stalk map of the
+  structure morphism.
 * `Scheme.functionFieldBaseAlgebra_toSpecΓ`: the function-field algebra induced by the
   canonical map to the spectrum of global functions is induced by taking the generic germ.
 * `Scheme.isSeparable_globalSections_of_isSeparable_residueField`: when the global
@@ -43,14 +52,22 @@ the base, stalk, and function-field algebra structures form a scalar tower.
   function fields; `Scheme.specMap_comp_fromSpecStalk_genericPoint_comp_over` is one direction.
 * `Scheme.Hom.functionFieldAlgHom`: conversely, the pullback of rational functions along a
   dominant morphism over the affine base is a `k`-algebra map of function fields.
+* `Scheme.Hom.functionFieldAlgEquiv`: when that pullback is an isomorphism, for instance along a
+  modification or an open immersion, it is a `k`-algebra isomorphism of function fields.
 * `Scheme.Hom.residueFieldMap_algebraMap`: the residue field maps of a morphism over the affine
   base are compatible with the base-ring algebra structures.
 * `Scheme.Hom.stalkMap_algebraMap`: the stalk maps of a morphism over the affine base are
   compatible with the base-ring algebra structures.
+* `TauCeti.AlgebraicGeometry.Scheme.stalkSpecializes_algebraMap`: over a base ring `k`, the
+  specialization map is a map of `k`-algebras.
+* `Scheme.Hom.stalkAlgHom`: for a morphism `f` over `Spec k` with `f x = y`, the pullback of germs
+  `𝒪_{Y,y} → 𝒪_{X,x}` as a map of `k`-algebras, respecting identity and composition.
 * `Scheme.Hom.stalkAlgEquivOfIsOpenImmersion`: an open immersion over `Spec k` identifies the
   local rings as `k`-algebras.
 * `Scheme.baseStalkResidueFieldIsScalarTower`: compatibility of the base, stalk, and residue-field
   algebra structures.
+* `Scheme.algebraMap_residueField_surjective_iff`: `k → κ(x)` is surjective exactly when `k` maps
+  onto the residue field of the local ring `𝒪_{X,x}`.
 * `Scheme.baseStalkFunctionFieldIsScalarTower`: compatibility of the base, stalk, and
   function-field algebra structures.
 * `Scheme.residueFieldBaseAlgebra_eq_compHom`: the base-ring algebra structure on a residue field
@@ -136,6 +153,34 @@ lemma baseRingToStalk_apply (x : X) (c : k) :
       X.presheaf.germ ⊤ x trivial (Scheme.Modules.baseRingToGlobalSections k X c) :=
   by simp only [Scheme.baseRingToStalk, RingHom.comp_apply]
 
+/-- On an affine preimage, the base-ring map into the original stalk factors through
+the germ of the base and the stalk map of the morphism. -/
+theorem Hom.baseRingToStalk_comp_stalkIso_hom_eq_germ_comp_stalkMap
+    {Y S : Scheme.{u}} (f : Y ⟶ S) {U : S.Opens} (hU : IsAffineOpen U)
+    (x : (f ⁻¹ᵁ U).toScheme) :
+    let W := f ⁻¹ᵁ U
+    let := f.preimageOverAffineOpen hU
+    CommRingCat.ofHom (W.toScheme.baseRingToStalk Γ(S, U) x) ≫ (W.stalkIso x).hom =
+      S.presheaf.germ U (f (W.ι x)) x.property ≫ f.stalkMap (W.ι x) := by
+  intro W _
+  have hx : x ∈ (⊤ : W.toScheme.Opens) := TopologicalSpace.Opens.mem_top x
+  have hgerm : W.topIso.inv ≫ W.toScheme.presheaf.germ ⊤ x hx ≫ (W.stalkIso x).hom =
+      Y.presheaf.germ W (W.ι x) x.property := by
+    refine (congrArg (W.topIso.inv ≫ ·) (W.germ_stalkIso_hom (V := ⊤) x hx)).trans ?_
+    rw [Scheme.Opens.topIso_inv]
+    exact Y.presheaf.germ_res' (eqToHom W.ι_image_top).op (W.ι x) ⟨x, hx, rfl⟩
+  refine ConcreteCategory.hom_ext _ _ fun r ↦ ?_
+  have hbase : Scheme.Modules.baseRingToGlobalSections Γ(S, U) W.toScheme r =
+      W.topIso.inv (f.app U r) := f.baseRingToGlobalSections_preimage hU r
+  have hpoint : (W.stalkIso x).hom (W.toScheme.baseRingToStalk Γ(S, U) x r) =
+      f.stalkMap (W.ι x) (S.presheaf.germ U (f (W.ι x)) x.property r) := by
+    rw [Scheme.baseRingToStalk_apply, hbase]
+    simpa only [CommRingCat.comp_apply] using (ConcreteCategory.congr_hom hgerm (f.app U r)).trans
+      (f.germ_stalkMap_apply U (W.ι x) x.property r).symm
+  rw [CommRingCat.comp_apply, CommRingCat.ofHom_apply]
+  exact hpoint.trans (CommRingCat.comp_apply (S.presheaf.germ U (f (W.ι x)) x.property)
+    (f.stalkMap (W.ι x)) r).symm
+
 /-- Every stalk of a scheme over `Spec k` is canonically a `k`-algebra. -/
 instance (priority := 900) stalkBaseAlgebra (x : X) :
     Algebra k (X.presheaf.stalk x) :=
@@ -193,6 +238,17 @@ lemma algebraMap_stalk_eq_baseRingToStalk (x : X) :
     algebraMap k (X.presheaf.stalk x) = Scheme.baseRingToStalk k X x :=
   rfl
 
+/-- The canonical base algebra on the generic stalk is the canonical base algebra on the
+function field. -/
+lemma _root_.TauCeti.AlgebraicGeometry.Scheme.stalkBaseAlgebra_genericPoint [IsIntegral X] :
+    stalkBaseAlgebra k X (genericPoint X) = functionFieldBaseAlgebra k X := by
+  let _ : Nonempty (⊤ : X.Opens) := ⟨⟨genericPoint X, trivial⟩⟩
+  apply Algebra.algebra_ext
+  intro r
+  -- `germToFunctionField ⊤` is the germ at the generic point, by definition.
+  rw [algebraMap_stalk_eq_baseRingToStalk, algebraMap_functionField_eq_baseRingToFunctionField,
+    baseRingToStalk, baseRingToFunctionField]
+
 /-- The algebra map to a residue field is the residue of the canonical composite from the base
 ring. -/
 @[simp]
@@ -215,6 +271,18 @@ instance baseStalkResidueFieldIsScalarTower (x : X) :
   rw [Scheme.algebraMap_residueField_eq_residue_comp_baseRingToStalk,
     Scheme.algebraMap_stalk_residueField_eq_residue,
     Scheme.algebraMap_stalk_eq_baseRingToStalk]
+
+/-- The map `k → κ(x)` is surjective exactly when `k` maps onto the residue field of the local ring
+`𝒪_{X,x}`. When `k` is a field, this says that the residue field at `x` is `k`. -/
+lemma algebraMap_residueField_surjective_iff (x : X) :
+    Function.Surjective (algebraMap k (X.residueField x)) ↔
+      Function.Surjective (algebraMap k (IsLocalRing.ResidueField (X.presheaf.stalk x))) := by
+  rw [IsScalarTower.algebraMap_eq k (X.presheaf.stalk x) (X.residueField x),
+    IsScalarTower.algebraMap_eq k (X.presheaf.stalk x)
+      (IsLocalRing.ResidueField (X.presheaf.stalk x))]
+  -- `X.residueField x` is by definition the residue field of the stalk, and the algebra maps from
+  -- the stalk to both are the residue map. No lemma states this equality of types.
+  exact .rfl
 
 /-- The residue at `x` of the image of a base ring element in the stalk is the evaluation at `x`
 of the corresponding global function: both are the germ at `x` followed by the residue map. -/
@@ -295,13 +363,8 @@ of the function field over the affine base. -/
 theorem fromSpecStalk_genericPoint_comp_over [IsIntegral X] :
     X.fromSpecStalk (genericPoint X) ≫ (X ↘ Spec (.of k)) =
       Spec.map (CommRingCat.ofHom (algebraMap k X.functionField)) := by
-  let _ : Nonempty (⊤ : X.Opens) := ⟨⟨genericPoint X, trivial⟩⟩
-  -- Both base-ring maps are the global-sections map followed by a germ at the generic point:
-  -- `Scheme.germToFunctionField ⊤` is by definition that germ.
-  rw [X.fromSpecStalk_comp_over (k := k), Spec.map_inj,
-    Scheme.algebraMap_stalk_eq_baseRingToStalk,
-    Scheme.algebraMap_functionField_eq_baseRingToFunctionField, Scheme.baseRingToStalk,
-    Scheme.baseRingToFunctionField]
+  rw [X.fromSpecStalk_comp_over (k := k),
+    TauCeti.AlgebraicGeometry.Scheme.stalkBaseAlgebra_genericPoint]
 
 /-- Through the generic points of integral schemes over `Spec k`, `Spec` of a map of function
 fields is compatible with the structure morphisms to `Spec k` exactly when the map is compatible
@@ -502,6 +565,23 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 section FunctionFieldMap
 
+/-- If a dominant morphism of integral schemes lies over the map of spectra induced by
+`φ : R →+* S`, the induced map of function fields sends the image of `r` to that of `φ r`. -/
+theorem functionFieldMap_algebraMap_of_comp_eq
+    {R S : Type u} [CommRing R] [CommRing S] {X Y : Scheme.{u}}
+    [X.Over (Spec (.of R))] [Y.Over (Spec (.of S))] [IsIntegral X] [IsIntegral Y]
+    (g : Y ⟶ X) [IsDominant g] {φ : R →+* S}
+    (h : g ≫ (X ↘ Spec (.of R)) = (Y ↘ Spec (.of S)) ≫ Spec.map (CommRingCat.ofHom φ))
+    (r : R) :
+    g.functionFieldMap (algebraMap R X.functionField r) = algebraMap S Y.functionField (φ r) := by
+  have happ := Scheme.baseRingToStructurePresheaf_app_comp_appLE_apply h
+    (W := ⊤) (W' := ⊤) le_top r
+  have h' := congr($(g.appLE_germToFunctionField ⊤ ⊤ le_top).hom
+    ((X.baseRingToStructurePresheaf R).app (Opposite.op ⊤) r))
+  simp only [CommRingCat.hom_comp, RingHom.comp_apply] at h'
+  rw [← Scheme.germToFunctionField_baseRingToStructurePresheaf_app ⊤, ← h', happ,
+    Scheme.germToFunctionField_baseRingToStructurePresheaf_app]
+
 variable (k : Type u) [CommRing k] {X Y Z : Scheme.{u}} [X.Over (Spec (.of k))]
   [Y.Over (Spec (.of k))] [Z.Over (Spec (.of k))] [IsIntegral X] [IsIntegral Y] [IsIntegral Z]
 
@@ -509,9 +589,10 @@ variable (k : Type u) [CommRing k] {X Y Z : Scheme.{u}} [X.Over (Spec (.of k))]
 `Spec k` is compatible with the `k`-algebra structures of the function fields. -/
 theorem functionFieldMap_algebraMap (f : X ⟶ Y)
     [f.IsOver (Spec (.of k))] [IsDominant f] (c : k) :
-    f.functionFieldMap (algebraMap k Y.functionField c) = algebraMap k X.functionField c :=
-  (Scheme.specMap_comp_fromSpecStalk_genericPoint_comp_over_iff k f.functionFieldMap).mp
-    (by rw [Scheme.Hom.SpecMap_functionFieldMap_fromSpecStalk, Category.assoc, comp_over]) c
+    f.functionFieldMap (algebraMap k Y.functionField c) = algebraMap k X.functionField c := by
+  simpa only [RingHom.id_apply] using
+    f.functionFieldMap_algebraMap_of_comp_eq (φ := RingHom.id k)
+      (by rw [CommRingCat.ofHom_id, Spec.map_id, Category.comp_id, comp_over]) c
 
 /-- The pullback of rational functions `f^* : k(Y) → k(X)` along a dominant morphism `f : X ⟶ Y`
 of integral schemes over `Spec k`, as a `k`-algebra homomorphism. -/
@@ -539,6 +620,37 @@ theorem functionFieldAlgHom_comp (f : X ⟶ Y) (g : Y ⟶ Z)
   ext
   simp
 
+/-- The pullback of rational functions `f^* : k(Y) ≃ k(X)` along a dominant morphism `f : X ⟶ Y`
+of integral schemes over `Spec k` inducing an isomorphism of function fields (for instance a
+modification, or an open immersion), as a `k`-algebra isomorphism. -/
+noncomputable def functionFieldAlgEquiv (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsDominant f]
+    [IsIso f.functionFieldMap] : Y.functionField ≃ₐ[k] X.functionField :=
+  AlgEquiv.ofCommutes f.functionFieldEquiv fun c ↦ by
+    rw [functionFieldEquiv_apply, functionFieldMap_algebraMap]
+
+/-- `f.functionFieldAlgEquiv k` applies the pullback of rational functions along `f`. -/
+@[simp]
+theorem functionFieldAlgEquiv_apply (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsDominant f]
+    [IsIso f.functionFieldMap] (a : Y.functionField) :
+    f.functionFieldAlgEquiv k a = f.functionFieldMap a :=
+  f.functionFieldEquiv_apply a
+
+/-- The `k`-algebra homomorphism underlying `f.functionFieldAlgEquiv k` is
+`f.functionFieldAlgHom k`. -/
+@[simp]
+theorem functionFieldAlgEquiv_toAlgHom (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsDominant f]
+    [IsIso f.functionFieldMap] :
+    (f.functionFieldAlgEquiv k : Y.functionField →ₐ[k] X.functionField) =
+      f.functionFieldAlgHom k :=
+  AlgHom.ext fun a ↦ f.functionFieldAlgEquiv_apply k a
+
+/-- The inverse of `f.functionFieldAlgEquiv k` applies the inverse of the pullback. -/
+@[simp]
+theorem functionFieldAlgEquiv_symm_apply (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsDominant f]
+    [IsIso f.functionFieldMap] (a : X.functionField) :
+    (f.functionFieldAlgEquiv k).symm a = (inv f.functionFieldMap).hom a :=
+  f.functionFieldEquiv_symm_apply a
+
 end FunctionFieldMap
 
 section ResidueFieldMap
@@ -563,8 +675,17 @@ end ResidueFieldMap
 
 section StalkMap
 
-variable (k : Type u) [CommRing k] {X Y : Scheme.{u}} [X.Over (Spec (.of k))]
-  [Y.Over (Spec (.of k))]
+variable (k : Type u) [CommRing k] {X Y Z : Scheme.{u}} [X.Over (Spec (.of k))]
+  [Y.Over (Spec (.of k))] [Z.Over (Spec (.of k))]
+
+/-- For a specialization `x ⤳ y` of a scheme over `Spec k`, the specialization map
+`𝒪_{X,y} ⟶ 𝒪_{X,x}` is compatible with the `k`-algebra structures of the stalks. -/
+theorem _root_.TauCeti.AlgebraicGeometry.Scheme.stalkSpecializes_algebraMap {x y : X} (h : x ⤳ y)
+    (c : k) :
+    X.presheaf.stalkSpecializes h (algebraMap k (X.presheaf.stalk y) c) =
+      algebraMap k (X.presheaf.stalk x) c := by
+  simp only [algebraMap_stalk_eq_baseRingToStalk, baseRingToStalk_apply]
+  exact congr($(X.presheaf.germ_stalkSpecializes trivial h) _)
 
 /-- The stalk maps of a morphism over `Spec k` are compatible with the `k`-algebra structures of
 the stalks. -/
@@ -577,19 +698,102 @@ theorem stalkMap_algebraMap (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X) (c :
       ← Category.assoc, Scheme.SpecMap_stalkMap_fromSpecStalk, Category.assoc, comp_over]
   exact congr($(Spec.map_injective h) c)
 
+/-- For a morphism `f : X ⟶ Y` over `Spec k` and points with `f x = y`, the pullback of germs
+`𝒪_{Y,y} → 𝒪_{X,x}`, as a `k`-algebra homomorphism. It is the algebra map of
+`stalkAlgebraOfApplyEq`. The image point `y` is specified separately, so that no transport is
+needed when `f x = y` only holds propositionally. -/
+def stalkAlgHom (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y}
+    (h : f x = y) : Y.presheaf.stalk y →ₐ[k] X.presheaf.stalk x :=
+  letI := f.stalkAlgebraOfApplyEq h
+  haveI : IsScalarTower k (Y.presheaf.stalk y) (X.presheaf.stalk x) := .of_algebraMap_eq fun c ↦ by
+    rw [f.algebraMap_stalkAlgebraOfApplyEq h, CommRingCat.comp_apply,
+      TauCeti.AlgebraicGeometry.Scheme.stalkSpecializes_algebraMap, stalkMap_algebraMap]
+  IsScalarTower.toAlgHom k (Y.presheaf.stalk y) (X.presheaf.stalk x)
+
+/-- The ring homomorphism underlying `stalkAlgHom` is the specialization map along `f x = y`
+followed by the stalk map. -/
+theorem toRingHom_stalkAlgHom (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y}
+    (h : f x = y) :
+    (f.stalkAlgHom k h : Y.presheaf.stalk y →+* X.presheaf.stalk x) =
+      (Y.presheaf.stalkSpecializes (specializes_of_eq h) ≫ f.stalkMap x).hom := by
+  rw [stalkAlgHom, IsScalarTower.coe_toAlgHom, f.algebraMap_stalkAlgebraOfApplyEq h]
+
+/-- `stalkAlgHom` applies the specialization map along `f x = y` and then the stalk map. -/
+theorem stalkAlgHom_apply (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y} (h : f x = y)
+    (a : Y.presheaf.stalk y) :
+    f.stalkAlgHom k h a =
+      f.stalkMap x (Y.presheaf.stalkSpecializes (specializes_of_eq h) a) := by
+  rw [← AlgHom.coe_toRingHom, toRingHom_stalkAlgHom, ← CommRingCat.comp_apply]
+
+/-- At the image point itself, `stalkAlgHom` is the stalk map, as functions. -/
+theorem coe_stalkAlgHom_rfl (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X) :
+    ⇑(f.stalkAlgHom k (rfl : f x = f x)) = f.stalkMap x := by
+  rw [stalkAlgHom, IsScalarTower.coe_toAlgHom', f.algebraMap_stalkAlgebraOfApplyEq_rfl x]
+
+/-- At the image point itself, `stalkAlgHom` is the stalk map. -/
+@[simp]
+theorem stalkAlgHom_rfl_apply (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X)
+    (a : Y.presheaf.stalk (f x)) : f.stalkAlgHom k rfl a = f.stalkMap x a :=
+  congrFun (f.coe_stalkAlgHom_rfl k x) a
+
+/-- `stalkAlgHom` takes the germ at `y` of a section to the germ at `x` of its pullback. -/
+@[simp]
+theorem stalkAlgHom_germ (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y} (h : f x = y)
+    (U : Y.Opens) (hy : y ∈ U) (s : Γ(Y, U)) :
+    f.stalkAlgHom k h (Y.presheaf.germ U y hy s) =
+      X.presheaf.germ (f ⁻¹ᵁ U) x (f.mem_preimage.mpr (h ▸ hy)) (f.app U s) := by
+  subst h
+  rw [stalkAlgHom_rfl_apply, germ_stalkMap_apply]
+
+/-- The pullback of germs is a local homomorphism. -/
+instance isLocalHom_stalkAlgHom (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y}
+    (h : f x = y) : IsLocalHom (f.stalkAlgHom k h) where
+  map_nonunit := by
+    rw [stalkAlgHom, IsScalarTower.coe_toAlgHom']
+    exact (f.isLocalHom_algebraMap_stalkAlgebraOfApplyEq h).map_nonunit
+
+/-- Pulling back germs along the identity does nothing. -/
+@[simp]
+theorem stalkAlgHom_id {x : X} (h : (𝟙 X : X ⟶ X) x = x) :
+    stalkAlgHom k (𝟙 X) h = AlgHom.id k (X.presheaf.stalk x) := by
+  ext a
+  rw [AlgHom.id_apply]
+  -- `𝟙 X x` is `x` by definition, so the statement is about the stalk map at `x`.
+  exact ((𝟙 X : X ⟶ X).stalkAlgHom_rfl_apply k x a).trans
+    (congr($(stalkMap_id X x) a).trans (CommRingCat.id_apply _ a))
+
+/-- Pulling back germs along a composite is the composite of the pullbacks. -/
+theorem stalkAlgHom_comp (f : X ⟶ Y) (g : Y ⟶ Z) [f.IsOver (Spec (.of k))]
+    [g.IsOver (Spec (.of k))] {x : X} {y : Y} {z : Z} (hf : f x = y) (hg : g y = z)
+    (h : (f ≫ g) x = z) :
+    (f ≫ g).stalkAlgHom k h = (f.stalkAlgHom k hf).comp (g.stalkAlgHom k hg) := by
+  subst hf hg
+  ext a
+  -- `(f ≫ g) x` is `g (f x)` by definition, so the left side is the stalk map of `f ≫ g` at `x`.
+  refine ((f ≫ g).stalkAlgHom_rfl_apply k x a).trans
+    (congr($(stalkMap_comp f g x) a).trans ((CommRingCat.comp_apply _ _ a).trans ?_))
+  simp
+
+/-- The pullback of germs is bijective when the stalk map is an isomorphism, for instance for an
+open immersion. -/
+theorem stalkAlgHom_bijective (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y}
+    (h : f x = y) [IsIso (f.stalkMap x)] : Function.Bijective (f.stalkAlgHom k h) := by
+  subst h
+  rw [f.coe_stalkAlgHom_rfl k x]
+  exact ConcreteCategory.bijective_of_isIso (f.stalkMap x)
+
 /-- An open immersion `f : X ⟶ Y` over `Spec k` identifies the local ring of `Y` at `f x` with
 the local ring of `X` at `x`, as `k`-algebras. -/
 def stalkAlgEquivOfIsOpenImmersion (f : X ⟶ Y) [IsOpenImmersion f] [f.IsOver (Spec (.of k))]
     (x : X) : Y.presheaf.stalk (f x) ≃ₐ[k] X.presheaf.stalk x :=
-  AlgEquiv.ofCommutes (e := (asIso (f.stalkMap x)).commRingCatIsoToRingEquiv)
-    (stalkMap_algebraMap k f x)
+  .ofBijective (f.stalkAlgHom k rfl) (f.stalkAlgHom_bijective k rfl)
 
 /-- `stalkAlgEquivOfIsOpenImmersion` is the stalk map. -/
 @[simp]
 lemma stalkAlgEquivOfIsOpenImmersion_apply (f : X ⟶ Y) [IsOpenImmersion f]
     [f.IsOver (Spec (.of k))] (x : X) (a : Y.presheaf.stalk (f x)) :
-    f.stalkAlgEquivOfIsOpenImmersion k x a = f.stalkMap x a :=
-  (rfl)
+    f.stalkAlgEquivOfIsOpenImmersion k x a = f.stalkMap x a := by
+  rw [stalkAlgEquivOfIsOpenImmersion, AlgEquiv.ofBijective_apply, stalkAlgHom_rfl_apply]
 
 end StalkMap
 
@@ -677,5 +881,25 @@ instance essFiniteType_stalk [LocallyOfFiniteType (X ↘ Spec (.of k))] (x : X) 
 end FiniteType
 
 end TauCeti.AlgebraicGeometry
+
+namespace TauCeti.AlgebraicGeometry.Scheme
+
+variable (k : Type u) [CommRing k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+
+/-- The canonical map `k → 𝒪_{X,x}` factors as the localization `k → k_p` at the image `p` of
+`x`, the identification `k_p ≅ 𝒪_{Spec k, p}`, and the stalk map of the structure morphism. -/
+theorem baseRingToStalk_eq_stalkMap_comp (x : X) :
+    X.baseRingToStalk k x = (Scheme.Hom.stalkMap (X ↘ Spec (.of k)) x).hom.comp
+      ((Spec.stalkIso (.of k) ((X ↘ Spec (.of k)) x)).inv.hom.comp
+        (algebraMap k _)) := by
+  ext r
+  have h₀ := ConcreteCategory.congr_hom
+    (Spec.algebraMap_stalkIso_inv (R := .of k) ((X ↘ Spec (.of k)) x)) r
+  simp only [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom] at h₀
+  rw [RingHom.comp_apply, RingHom.comp_apply, h₀, Scheme.baseRingToStalk_apply,
+    Scheme.Modules.baseRingToGlobalSections_apply]
+  exact ((X ↘ Spec (.of k)).germ_stalkMap_apply ⊤ x trivial _).symm
+
+end TauCeti.AlgebraicGeometry.Scheme
 
 end

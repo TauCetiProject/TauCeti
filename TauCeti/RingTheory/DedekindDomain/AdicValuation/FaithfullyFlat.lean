@@ -7,12 +7,14 @@ module
 
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Localization
-public import TauCeti.RingTheory.TensorProduct.CentralBaseChange
+public import TauCeti.RingTheory.TensorProduct.CentralBaseChange.Basic
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.LocalProperties.Exactness
 import Mathlib.RingTheory.Localization.BaseChange
+import TauCeti.RingTheory.Flat.BaseChangeSubmodule
 import TauCeti.RingTheory.Flat.Tower
+import TauCeti.RingTheory.Support.BaseChange
 
 /-!
 # Completions of a Dedekind domain jointly detect exactness
@@ -52,6 +54,8 @@ The algebra structure and its instances are in the namespace
   only if all its completions vanish.
 * `eq_zero_iff_forall_lTensor_adicCompletionIntegers_eq_zero`: a map vanishes if and only if all
   its completions vanish.
+* `exists_map_algebraMap_adicCompletionIntegers_ne_top`: a proper ideal has a proper extension to
+  some completion.
 * `le_iff_forall_baseChange_adicCompletionIntegers_le` and
   `eq_iff_forall_baseChange_adicCompletionIntegers_eq`: containment and equality of submodules
   are detected by their completions.
@@ -204,6 +208,20 @@ theorem eq_zero_iff_forall_lTensor_adicCompletionIntegers_eq_zero (hR : ¬IsFiel
     LinearMap.range_eq_bot] using h
 
 variable (K) in
+/-- If `R` is not a field, every proper ideal of `R` has a proper extension to the ring of integers
+`𝒪_v` of some completion. -/
+theorem exists_map_algebraMap_adicCompletionIntegers_ne_top (hR : ¬IsField R) {I : Ideal R}
+    (hI : I ≠ ⊤) :
+    ∃ v : HeightOneSpectrum R, I.map (algebraMap R (v.adicCompletionIntegers K)) ≠ ⊤ := by
+  by_contra! h
+  -- Otherwise every completion of `R ⧸ I` vanishes.
+  have : Subsingleton (R ⧸ I) :=
+    (subsingleton_iff_forall_subsingleton_adicCompletionIntegers_tensor K (R ⧸ I) hR).2 fun v ↦
+      Module.annihilator_map_eq_top_iff_subsingleton_tensorProduct.1 <| by
+        rw [Ideal.annihilator_quotient, h v]
+  exact hI (Ideal.Quotient.subsingleton_iff.1 this)
+
+variable (K) in
 /-- **Containment of lattices is detected by completions.** If `R` is not a field, a submodule
 `p` of an `R`-module `M` is contained in a submodule `q` if and only if
 `𝒪_v ⊗[R] p ⊆ 𝒪_v ⊗[R] q` inside `𝒪_v ⊗[R] M` for the ring of integers `𝒪_v` of every completion.
@@ -212,17 +230,10 @@ No finiteness is needed. This is the analogue, for the family of completions, of
 theorem le_iff_forall_baseChange_adicCompletionIntegers_le (hR : ¬IsField R)
     {p q : Submodule R M} :
     p ≤ q ↔ ∀ v : HeightOneSpectrum R,
-      p.baseChange (v.adicCompletionIntegers K) ≤ q.baseChange (v.adicCompletionIntegers K) := by
-  refine ⟨fun h v ↦ Submodule.baseChange_mono _ h, fun h ↦ ?_⟩
-  -- `p ≤ q` says that `p → M → M ⧸ q` vanishes, and right exactness of `𝒪_v ⊗[R] -` identifies
-  -- the kernel of `𝒪_v ⊗[R] M → 𝒪_v ⊗[R] (M ⧸ q)` with `q.baseChange 𝒪_v`. This follows the proof
-  -- of Mathlib's `Submodule.baseChange_le_iff`.
-  rw [← q.ker_mkQ, LinearMap.le_ker_iff_comp_subtype_eq_zero,
-    eq_zero_iff_forall_lTensor_adicCompletionIntegers_eq_zero K hR]
-  intro v
-  rw [LinearMap.lTensor_comp, ← LinearMap.range_le_ker_iff, lTensor_mkQ,
-    ← Submodule.restrictScalars_le R]
-  exact h v
+      p.baseChange (v.adicCompletionIntegers K) ≤ q.baseChange (v.adicCompletionIntegers K) :=
+  ⟨fun h _ ↦ Submodule.baseChange_mono _ h, Submodule.le_of_forall_baseChange_le
+    (fun v : HeightOneSpectrum R ↦ v.adicCompletionIntegers K)
+    fun _ hI ↦ exists_map_algebraMap_adicCompletionIntegers_ne_top K hR hI⟩
 
 variable (K) in
 /-- **Lattices are determined by their completions.** If `R` is not a field, two submodules `p`

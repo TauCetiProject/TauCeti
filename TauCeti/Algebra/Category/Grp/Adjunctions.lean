@@ -34,6 +34,8 @@ out of `AddCommGrpCat.free.obj X`, mirroring `ModuleCat.freeMk`, `ModuleCat.free
   functors to types, `AddCommGrpCat.whiskerRight_free_app_of` and `AddCommGrpCat.comp_free_map_of`
   give the same on generators `FreeAddCommGroup.of x`, and `AddCommGrpCat.free_comp_apply`
   evaluates a composite out of `AddCommGrpCat.free.obj X` on a generator.
+* `AddCommGrpCat.exists_freeDesc_mod`: a map `ℤ[X] ⟶ A` whose values on the fibres of
+  `u : X ⟶ Y` agree modulo a subgroup `H` descends along `ℤ[u]` to a map `ℤ[Y] ⟶ A ⧸ H`.
 * `AddCommGrpCat.free_map_comp_freeDesc`, `AddCommGrpCat.freeDesc_comp`,
   `AddCommGrpCat.freeDesc_naturality`, `AddCommGrpCat.free_natTrans_ext`: composition, naturality,
   and natural-transformation extensionality laws for `freeDesc`.
@@ -97,6 +99,24 @@ theorem free_map_comp_freeDesc {X Y : Type u} {A : AddCommGrpCat.{u}} (f : X ⟶
   ext x
   simp only [AddCommGrpCat.comp_apply, free_map_apply, freeDesc_apply, Function.comp_apply]
 
+/-- Let `π : ℤ[X] ⟶ A` send the two points of every fibre of `u : X ⟶ Y` to elements whose
+difference lies in the subgroup `H`. Then `π` followed by `A ⟶ A ⧸ H` is `ℤ[u]` followed by some
+`ψ : ℤ[Y] ⟶ A ⧸ H`, and `ψ` vanishes on the points of `Y` outside the range of `u`. -/
+theorem exists_freeDesc_mod {X Y : Type u} {A : AddCommGrpCat.{u}} (u : X ⟶ Y)
+    (H : AddSubgroup A) (π : free.obj X ⟶ A)
+    (hfib : ∀ x₀ x₁ : X, u x₀ = u x₁ → π (freeMk x₀) - π (freeMk x₁) ∈ H) :
+    ∃ ψ : free.obj Y ⟶ of (A ⧸ H), free.map u ≫ ψ = π ≫ ofHom (QuotientAddGroup.mk' H) ∧
+      ∀ y : Y, (¬ ∃ x : X, u x = y) → ψ (freeMk y) = 0 := by
+  let g : X → of (A ⧸ H) := fun x ↦ QuotientAddGroup.mk' H (π (freeMk x))
+  have hft : Function.FactorsThrough g u := fun x₀ x₁ hx ↦
+    QuotientAddGroup.eq_iff_sub_mem.mpr (hfib x₀ x₁ hx)
+  refine ⟨freeDesc (Function.extend u g fun _ ↦ 0), ?_, fun y hy ↦ ?_⟩
+  · rw [free_map_comp_freeDesc, hft.extend_comp]
+    refine free_hom_ext fun x ↦ ?_
+    rw [freeDesc_apply, ConcreteCategory.comp_apply, ofHom_apply]
+  · rw [freeDesc_apply]
+    exact Function.extend_apply' g _ y hy
+
 /-- Postcomposing `freeDesc g` with a morphism `h` equals `freeDesc (h ∘ g)`. -/
 @[simp, reassoc]
 theorem freeDesc_comp {X : Type u} {A B : AddCommGrpCat.{u}} (g : X → A) (h : A ⟶ B) :
@@ -152,7 +172,7 @@ theorem sum_zsmul_whiskerRight_free_app_freeMk {C : Type v} [Category.{w} C]
       ∑ i ∈ s, c i • freeMk ((f i).app A x) := by
   rw [NatTrans.app_sum, sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [NatTrans.app_zsmul, hom_zsmul, AddMonoidHom.zsmul_apply, Functor.whiskerRight_app]
+  simp only [NatTrans.app_zsmul, hom_zsmul, smul_apply, Functor.whiskerRight_app]
   exact congrArg (c i • ·) (free_map_apply _ x)
 
 end AddCommGrpCat

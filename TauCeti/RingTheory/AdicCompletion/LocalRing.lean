@@ -9,17 +9,20 @@ public import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
 public import Mathlib.RingTheory.AdicCompletion.LocalRing
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import TauCeti.RingTheory.AdicCompletion.Noetherian
+public import TauCeti.RingTheory.CohenMacaulay.Basic
 public import TauCeti.RingTheory.RegularLocalRing.Flat
 
-import TauCeti.RingTheory.AdicCompletion.Localization
+import TauCeti.RingTheory.AdicCompletion.Localization.Basic
+import TauCeti.RingTheory.CohenMacaulay.Flat
 
 /-!
-# Dimension and regularity of the completion of a local ring
+# Dimension, regularity and depth of the completion of a local ring
 
 Let `R` be a Noetherian local ring with maximal ideal `𝔪`, let `I ⊆ 𝔪` be an ideal and let `R̂` be
 the `I`-adic completion of `R`. Then `R̂` is a Noetherian local ring, flat over `R`, with maximal
 ideal `𝔪 R̂` and the same residue field. This file shows that `R̂` has the same Krull dimension as
-`R`, and that `R̂` is regular if and only if `R` is. For `I = 𝔪` these, together with Mathlib's
+`R`, that `R̂` is regular if and only if `R` is, and that `R̂` is Cohen–Macaulay if and only if `R`
+is. For `I = 𝔪` these, together with Mathlib's
 `AdicCompletion.spanFinrank_maximalIdeal_eq`, are among the invariants of a local ring that are
 unchanged by completion.
 
@@ -27,7 +30,7 @@ Descent of regularity from `R̂` to `R` lets regularity be tested on complete lo
 Cohen structure theorem presents them as quotients of power series rings over a field or, in mixed
 characteristic, over a complete discrete valuation ring. Completions along smaller ideals occur as
 the completed localisations `lim_n (A ⧸ Iⁿ)_𝔭` of an adic ring `A` with ideal of definition `I` at
-an open prime `𝔭`, which have the dimension and regularity of `A_𝔭`.
+an open prime `𝔭`, which have the dimension, regularity and Cohen–Macaulayness of `A_𝔭`.
 
 ## Main results
 
@@ -40,6 +43,7 @@ an open prime `𝔭`, which have the dimension and regularity of `A_𝔭`.
   `TauCeti.AdicCompletion.isAdicComplete_maximalIdeal_of_isMaximal`: it is complete for it.
 * `TauCeti.AdicCompletion.ringKrullDim_eq`: `R̂` and `R` have the same Krull dimension.
 * `TauCeti.AdicCompletion.isRegularLocalRing_iff`: `R̂` is regular if and only if `R` is.
+* `TauCeti.AdicCompletion.isCohenMacaulay_iff`: `R̂` is Cohen–Macaulay if and only if `R` is.
 * `TauCeti.AdicCompletion.isRegularLocalRing_iff_of_isMaximal`: completing a Noetherian ring `R` at
   a maximal ideal `p` is regular if and only if any localization `Rₚ` of `R` at `p` is regular.
 
@@ -49,9 +53,13 @@ an open prime `𝔭`, which have the dimension and regularity of `A_𝔭`.
   the completion.
 * [Stacks Project, Lemma 15.44.4](https://stacks.math.columbia.edu/tag/07NY), regularity of the
   completion.
+* H. Matsumura, *Commutative Ring Theory*, Corollary of Theorem 23.3, for the Cohen–Macaulay
+  property along a flat local homomorphism whose closed fibre is a field.
 -/
 
 public section
+
+universe u
 
 open IsLocalRing
 
@@ -137,6 +145,18 @@ theorem isRegularLocalRing_iff (hI : I ≤ maximalIdeal R) :
     IsRegularLocalRing (AdicCompletion I R) ↔ IsRegularLocalRing R :=
   haveI := isLocalRing_of_le hI (IsNoetherian.noetherian I)
   isRegularLocalRing_iff_of_flat_of_map_maximalIdeal_eq
+    (maximalIdeal_eq_map_of_le hI (IsNoetherian.noetherian I)).symm
+
+/-- The completion of a Noetherian local ring along an ideal contained in the maximal ideal is
+Cohen–Macaulay if and only if the ring is: the completion is flat with closed fibre its residue
+field. -/
+theorem isCohenMacaulay_iff {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
+    {I : Ideal R} (hI : I ≤ maximalIdeal R) :
+    haveI := isLocalRing_of_le hI (IsNoetherian.noetherian I)
+    Module.IsCohenMacaulay (AdicCompletion I R) (AdicCompletion I R) ↔
+      Module.IsCohenMacaulay R R :=
+  haveI := isLocalRing_of_le hI (IsNoetherian.noetherian I)
+  Module.isCohenMacaulay_self_iff_of_flat_of_map_maximalIdeal_eq
     (maximalIdeal_eq_map_of_le hI (IsNoetherian.noetherian I)).symm
 
 end

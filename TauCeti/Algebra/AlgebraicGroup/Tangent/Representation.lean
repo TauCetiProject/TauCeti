@@ -33,6 +33,9 @@ its corresponding comodule, and, after choosing a finite basis, the coordinate m
 * `Derivation.adjointPointRepresentation`: the adjoint action on the base Lie algebra as a
   natural point representation.
 * `Derivation.adjointComodule`: the corresponding right `H`-comodule.
+* `Derivation.tangentScalarExtensionEquiv_adjointComodule_endOfPoint` and
+  `Derivation.adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv`: the points act on the
+  scalar extensions of the adjoint comodule by the adjoint action on tangent vectors.
 * `Derivation.adjointCoordinateBialgHom`: the coordinate morphism of the adjoint
   representation in a finite basis.
 
@@ -392,6 +395,33 @@ theorem tangentScalarExtensionEquiv_adjointComodule_endOfPoint
       adDerivation A (pointInCounitAlgebra A g)
         (tangentScalarExtensionEquiv (R := R) (A := H) (B := A) x) := by
   rw [adjointComodule_endOfPoint_eq_adjointActionHom, tangentScalarExtensionEquiv_adjointActionHom]
+
+/-- The adjoint action of a point of `G(A)` on tangent vectors is its action on the scalar extension
+of the adjoint comodule. This is
+`Derivation.tangentScalarExtensionEquiv_adjointComodule_endOfPoint`, with the point transported
+along `Bialgebra.CounitAlgebra.pointsMulEquiv` as in the gauge action. -/
+theorem adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv
+    {A : Type w} [CommRing A] [Algebra R A] (g : WithConv (H →ₐ[R] A))
+    (x : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    adDerivation A ((Bialgebra.CounitAlgebra.pointsMulEquiv R H A).symm g)
+        (tangentScalarExtensionEquiv (R := R) (A := H) (B := A) x) =
+      tangentScalarExtensionEquiv (R := R) (A := H) (B := A)
+        (letI := adjointComodule (R := R) (H := H)
+         Comodule.endOfPoint (Module.Dual R (Bialgebra.CotangentSpace R H)) g.ofConv x) := by
+  rw [← pointInCounitAlgebra_eq_pointsMulEquiv_symm]
+  exact (tangentScalarExtensionEquiv_adjointComodule_endOfPoint (.of R A) g x).symm
+
+/-- **A commutative group acts trivially on its Lie algebra.** If the coordinate Hopf algebra is
+cocommutative, each point acts on the scalar extension of the adjoint comodule as the identity. -/
+theorem _root_.AlgHom.adjointComodule_endOfPoint_eq_self_of_isCocomm
+    [_root_.Coalgebra.IsCocomm R H] {A : Type w} [CommRing A] [Algebra R A] (g : H →ₐ[R] A)
+    (x : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    (letI := adjointComodule (R := R) (H := H)
+     Comodule.endOfPoint (Module.Dual R (Bialgebra.CotangentSpace R H)) g x) = x :=
+  (tangentScalarExtensionEquiv (R := R) (A := H) (B := A)).injective <| by
+    rw [← ofConv_toConv g,
+      tangentScalarExtensionEquiv_adjointComodule_endOfPoint (CommAlgCat.of R A),
+      adDerivation_eq_self_of_isCocomm]
 
 /-- The coordinate Hopf-algebra morphism opposite to the adjoint representation in a basis
 indexed by `Fin n`. -/

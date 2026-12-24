@@ -60,6 +60,9 @@ Bessel functions needs to pass from `G` to `S\G`.
 * `TauCeti.norm_besselAddChar`: `‖ψ(c)‖ = 1`.
 * `TauCeti.besselAddChar_besselSimpleRootSum`: `ψ(σ(s)) = exp(tr(C s))` on `S`, for the fixed
   matrix `C = TauCeti.besselTraceMatrix ϱ T` with `tr(C u) = σ(u) + star σ(u⁻¹)`.
+* `TauCeti.IsBesselFunction.smul_of_apply_mul_left`, `TauCeti.IsBesselFunction.const_smul`: products
+  with bounded real functions invariant under `S`, and complex multiples, are again Bessel
+  functions of type `π`.
 * `TauCeti.IsBesselFunction.exists_apply_mul_eq`: `W(s y) = c • A(W(y))` for `s ∈ S`, with
   `‖c‖ = 1` and `A` a linear isometry, independent of `y`.
 * `TauCeti.IsBesselFunction.norm_apply_mul`, `TauCeti.IsBesselFunction.norm_integral_mul`: the
@@ -77,8 +80,10 @@ Bessel functions needs to pass from `G` to `S\G`.
   `src/Lib/DiscreteSeries/Bessel/Basic.lean` (declaration `New.IsBesselFunction`) and
   `src/Lib/DiscreteSeries/Bessel/SchurBound.lean` (declarations
   `New.IsBesselFunction.enorm_integral_besselS_mul` and `New.IsBesselFunction.enorm_besselS_mul`),
-  and `src/New/Spanning/Bessel/SchurBound.lean` (declaration
-  `New.IsBesselFunction.convolve_of_integrable`, revision `72fead1`).
+  `src/New/Spanning/Bessel/SchurBound.lean` (declaration
+  `New.IsBesselFunction.convolve_of_integrable`, revision `72fead1`) and
+  `src/New/Spanning/Bessel/CutTailBound.lean` (declaration
+  `New.IsBesselFunction.smul_of_invariant`, revision `72fead1`).
   There `N = 1`, the values lie in `ℂ^I` and `π` is a homomorphism to unitary matrices; here `N`
   is any nonzero real number and `π` takes values in the linear isometries of any complex normed
   space.
@@ -107,6 +112,12 @@ noncomputable def besselAddChar : AddChar ℂ ℂ where
 theorem norm_besselAddChar (c : ℂ) : ‖besselAddChar c‖ = 1 := by
   rw [besselAddChar_apply, Complex.norm_exp, Complex.sub_re, Complex.conj_re, sub_self,
     Real.exp_zero]
+
+/-- The character `ψ` is continuous. -/
+@[fun_prop]
+theorem continuous_besselAddChar : Continuous besselAddChar := by
+  simp_rw [funext besselAddChar_apply]
+  fun_prop
 
 /-- On the Bessel subgroup the character `ψ ∘ σ` is `s ↦ exp(tr(C s))`, for the fixed matrix
 `C = TauCeti.besselTraceMatrix ϱ T`: it is the restriction to `S` of a function given by a formula
@@ -165,6 +176,33 @@ theorem zero : IsBesselFunction ϱ N π (0 : unitaryGroupOf (splitGram ϱ (middl
   exists_norm_le := ⟨0, fun _ ↦ by simp⟩
   apply_mul_of_mem_besselU _ _ _ := by simp
   apply_splitInclusion_mul _ _ := by simp
+
+/-- A Bessel function multiplied by a bounded measurable real function that is invariant under left
+translation by the Bessel subgroup is a Bessel function of the same type. -/
+theorem smul_of_apply_mul_left (hW : IsBesselFunction ϱ N π W)
+    {a : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → ℝ}
+    (ha : StronglyMeasurable a) {K : ℝ} (haK : ∀ y, ‖a y‖ ≤ K)
+    (haS : ∀ (s : besselS ϱ (middleGram (κ := κ) N)) y, a (s.val * y) = a y) :
+    IsBesselFunction ϱ N π fun y ↦ a y • W y := by
+  obtain ⟨C, hC⟩ := hW.exists_norm_le
+  refine ⟨ha.smul hW.stronglyMeasurable, ⟨K * C, fun y ↦ ?_⟩, fun u hu y ↦ ?_, fun h y ↦ ?_⟩
+  · rw [norm_smul]
+    exact mul_le_mul (haK y) (hC y) (norm_nonneg _) ((norm_nonneg _).trans (haK y))
+  · rw [haS ⟨u, besselU_le_partialUnitriangularSubgroup _ hu⟩, hW.apply_mul_of_mem_besselU u hu,
+      smul_comm]
+  · rw [haS ⟨_, besselH_le_besselS (splitInclusion_mem_floorFixingSubgroup N h)⟩,
+      hW.apply_splitInclusion_mul, ← Complex.coe_smul, ← Complex.coe_smul, map_smul]
+
+/-- A complex multiple of a Bessel function is a Bessel function of the same type. -/
+theorem const_smul (hW : IsBesselFunction ϱ N π W) (c : ℂ) : IsBesselFunction ϱ N π (c • W) := by
+  obtain ⟨C, hC⟩ := hW.exists_norm_le
+  refine ⟨hW.stronglyMeasurable.const_smul c, ⟨‖c‖ * C, fun y ↦ ?_⟩, fun u hu y ↦ ?_,
+    fun h y ↦ ?_⟩
+  · rw [Pi.smul_apply, norm_smul]
+    gcongr
+    exact hC y
+  · rw [Pi.smul_apply, Pi.smul_apply, hW.apply_mul_of_mem_besselU u hu, smul_comm]
+  · rw [Pi.smul_apply, Pi.smul_apply, hW.apply_splitInclusion_mul, map_smul]
 
 /-- A Bessel function transforms by the phase `TauCeti.besselPhase n` under left multiplication by
 an element `n` of the unipotent Bessel group. -/

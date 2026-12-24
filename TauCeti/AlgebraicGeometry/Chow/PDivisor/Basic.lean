@@ -13,6 +13,8 @@ public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal
 import TauCeti.AlgebraicGeometry.Normalization.Normal
 import TauCeti.AlgebraicGeometry.Normalization.Order
+import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
+import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.ZeroLocus
 
 /-!
@@ -61,6 +63,9 @@ morphism `M ⟶ ℙ¹` with `U`, `U'` the preimages of `ℙ¹ ∖ ∞` and `ℙ�
   has nonzero order. In the second case the orders of `x` on `M` are sums of nonnegative orders
   on `M^ν`, so `x` has nonzero order where `ν^* x` does over it
   (`TauCeti.AlgebraicGeometry.Scheme.ord_ne_zero_iff_exists_ord_fromNormalization_ne_zero`).
+* `TauCeti.AlgebraicGeometry.PDivisor.mem_support_and_coheight_eq_one_iff`: on a normal scheme,
+  the codimension-one points of the support of a `P`-divisor are the points off `U'` at which its
+  defining function has nonzero order.
 
 ## References
 
@@ -200,7 +205,7 @@ theorem cartierSupport_eq_closure [IsLocallyNoetherian M]
     M.cartierSupport V x = closure {p | p ∉ V ∧ M.ord x p ≠ 0} := by
   set ν := (M.fromSpecStalk (genericPoint M)).fromNormalization
   refine cartierSupport_eq_closure_of_forall_ord_ne_zero_iff fun q _ ↦ ?_
-  simp only [TauCeti.AlgebraicGeometry.Scheme.ord_functionFieldMap]
+  simp only [Scheme.Hom.ord_functionFieldMap_of_isIso_stalkMap]
   constructor
   · intro hq0
     obtain ⟨w, rfl⟩ := ν.surjective q
@@ -268,6 +273,39 @@ theorem mem_support_iff {p : M} : p ∈ D.support ↔ p ∉ D.U' := by
 /-- The support of a `P`-divisor is closed. -/
 theorem isClosed_support : IsClosed D.support :=
   M.isClosed_cartierSupport _ _
+
+section Normal
+
+variable [IsLocallyNoetherian M] [IsNormalScheme M]
+
+/-- **The prime divisors of the support on a normal scheme.** On a normal scheme, the
+codimension-one points of the support of a `P`-divisor are the points off `U'` at which its
+defining function has nonzero order, the generic points of the components of its Weil divisor. -/
+theorem mem_support_and_coheight_eq_one_iff {w : M} :
+    w ∈ D.support ∧ coheight w = 1 ↔
+      w ∉ D.U' ∧ M.ord (D.definingFunction : M.functionField) w ≠ 0 := by
+  constructor
+  · rintro ⟨hw, hw1⟩
+    have hwU := D.mem_support_iff.mp hw
+    have hw' : w ∈ M.cartierSupport D.U' D.definingFunction := by
+      rwa [D.cartierSupport_eq]
+    rw [M.cartierSupport_eq_closure, Scheme.mem_closure_setOf_ord_ne_zero_iff] at hw'
+    obtain ⟨q, -, hq0, hqw⟩ := hw'
+    have hq1 : coheight q = 1 := Scheme.coheight_eq_one_of_ord_ne_zero hq0
+    -- A codimension-one point specializing to the codimension-one point `w` is `w` itself.
+    obtain rfl : w = q := congrArg Subtype.val
+      (CodimensionOnePoint.eq_of_specializes (x := ⟨w, hw1⟩) (y := ⟨q, hq1⟩) hqw).symm
+    exact ⟨hwU, hq0⟩
+  · rintro ⟨hwU, hw0⟩
+    exact ⟨D.mem_support_iff.mpr hwU, Scheme.coheight_eq_one_of_ord_ne_zero hw0⟩
+
+/-- On a normal scheme, the defining function of a `P`-divisor has nonzero order at every
+codimension-one point of its support. -/
+theorem ord_definingFunction_ne_zero {w : M} (hw : w ∈ D.support) (hw1 : coheight w = 1) :
+    M.ord (D.definingFunction : M.functionField) w ≠ 0 :=
+  ((D.mem_support_and_coheight_eq_one_iff).mp ⟨hw, hw1⟩).2
+
+end Normal
 
 /-- **The `P`-divisor of zeros of a function** (Kresch, arXiv v2 p. 4). A nonzero rational
 function `x`, regular on `U`, with inverse regular on `U'`, and vanishing at every point off `U'`,

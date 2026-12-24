@@ -10,6 +10,10 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Algebra.Algebra.IdempotentCut
 public import TauCeti.RingTheory.Idempotents.Radical
+import TauCeti.Algebra.Ring.Idempotent.Basic
+
+-- Non-public: `linear_combination` is used only in the proof of `det_cut`.
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Cutting general linear groups along idempotents
@@ -24,6 +28,8 @@ endomorphism of `Matrix n n A` (`IsIdempotentElem.cut`), hence induces a group e
 
 * `IsIdempotentElem.cutGL`: the endomorphism `g ↦ e • g + (1 - e) • 1` of `GL n A`.
 * `IsIdempotentElem.val_cutGL`: characterizing formula for the underlying matrix of `he.cutGL g`.
+* `IsIdempotentElem.det_cut`, `IsIdempotentElem.val_det_cutGL`: the determinant of the cut of a
+  matrix `M` along `e` is `e * det M + (1 - e)`, in particular for `he.cutGL g`.
 * `IsIdempotentElem.val_cutGL_mulVec_smul`, `IsIdempotentElem.val_cutGL_mulVec_one_sub_smul`: the
   cut of `g` acts as `g` on the vectors `e • v` and as the identity on the vectors `(1 - e) • v`.
 * `IsIdempotentElem.continuous_cutGL`: cutting is continuous when addition and multiplication by
@@ -32,6 +38,11 @@ endomorphism of `Matrix n n A` (`IsIdempotentElem.cut`), hence induces a group e
   `e • d + (1 - e) • c`.
 * `IsIdempotentElem.val_map_mul_cutGL_inv_mul`: the same patch mapped along a ring hom `f` is
   `f e • map f d + (1 - f e) • map f c`.
+* `IsIdempotentElem.cutGL_add_of_mul_eq_zero`: for idempotents `e` and `f` with `e * f = 0`, the
+  cut along `e + f` is the product of the cuts along `e` and `f`.
+* `IsIdempotentElem.cutGL_one`: cutting along `1` is the identity.
+* `Matrix.GeneralLinearGroup.map_cutGL`: cutting along `e` commutes with a ring hom `f`, which
+  carries it to cutting along `f e`.
 * `IsIdempotentElem.cutGL_mul_cutGL_one_sub`: `g` is the product of its cuts along `e` and
   `1 - e`.
 * `IsIdempotentElem.cutGL_cutGL`: cutting along `f` and then along `e` is cutting along `e * f`.
@@ -44,6 +55,8 @@ endomorphism of `Matrix n n A` (`IsIdempotentElem.cut`), hence induces a group e
   is `e • a + (1 - e) • b`, with inverse `e • a⁻¹ + (1 - e) • b⁻¹`.
 * `Matrix.GeneralLinearGroup.map_radicalHom`: entrywise ring homomorphisms preserve the
   unipotent radical attached to an idempotent matrix.
+* `Matrix.GeneralLinearGroup.exists_val_eq_mul_add_smul_one_sub_mul`: if `S X = 1`, the matrix that
+  is `1` on the image of `X` and a unit `u` on the kernel of `S` is invertible.
 
 ## References
 
@@ -70,6 +83,30 @@ def cutGL (he : IsIdempotentElem e) : GL n A →* GL n A :=
 theorem val_cutGL (he : IsIdempotentElem e) (g : GL n A) :
     (he.cutGL g).val = e • g.val + (1 - e) • 1 :=
   he.cut_apply g.val
+
+/-- The determinant of the cut of a matrix `M` along `e` is `e * det M + (1 - e)`: it is `det M`
+where `e` is `1` and `1` where `e` is `0`. -/
+theorem det_cut (he : IsIdempotentElem e) (M : Matrix n n A) :
+    (he.cut M).det = e * M.det + (1 - e) := by
+  -- Matrices that agree after multiplication by an idempotent have determinants that do.
+  have key {c : A} (hc : IsIdempotentElem c) {M N : Matrix n n A} (h : c • M = c • N) :
+      c * M.det = c * N.det := by
+    cases isEmpty_or_nonempty n
+    · simp
+    · simpa only [det_smul, hc.pow_eq Fintype.card_ne_zero] using congrArg Matrix.det h
+  have h₁ : e * (he.cut M).det = e * M.det :=
+    key he (by simp [smul_smul, he.eq, he.mul_one_sub_self])
+  have h₂ : (1 - e) * (he.cut M).det = (1 - e) * (1 : Matrix n n A).det :=
+    key he.one_sub (by simp [smul_smul, he.one_sub.eq, he.one_sub_mul_self])
+  simp only [det_one, mul_one] at h₂
+  linear_combination h₁ + h₂
+
+/-- The determinant of the cut of `g` along `e` is `e * det g + (1 - e)`: it is `det g` where `e`
+is `1` and `1` where `e` is `0`. -/
+theorem val_det_cutGL (he : IsIdempotentElem e) (g : GL n A) :
+    (GeneralLinearGroup.det (he.cutGL g)).val = e * (GeneralLinearGroup.det g).val + (1 - e) := by
+  rw [GeneralLinearGroup.val_det_apply, GeneralLinearGroup.val_det_apply, val_cutGL, ← he.det_cut,
+    he.cut_apply]
 
 /-- On vectors of the form `e • v` the cut of `g` along `e` acts as `g`. -/
 @[simp↓]
@@ -108,16 +145,30 @@ theorem val_map_mul_cutGL_inv_mul {B : Type*} [CommRing B] (f : A →+* B)
   rw [GeneralLinearGroup.map_apply, he.val_mul_cutGL_inv_mul]
   simp
 
+/-- For idempotents `e` and `f` with `e * f = 0`, the cut of `g` along `e + f` is the product of
+its cuts along `e` and `f`. -/
+theorem cutGL_add_of_mul_eq_zero (he : IsIdempotentElem e) {f : A} (hf : IsIdempotentElem f)
+    (h0 : e * f = 0) (g : GL n A) :
+    (he.add hf (by rw [mul_comm f, h0, add_zero])).cutGL g = he.cutGL g * hf.cutGL g := by
+  ext : 1
+  simp only [Units.val_mul, val_cutGL, add_mul, mul_add, smul_mul_smul_comm, mul_sub, sub_mul, h0,
+    mul_one, one_mul]
+  module
+
 /-- An invertible matrix is the product of its cuts along the complementary idempotents `e` and
 `1 - e`. -/
 @[simp]
 theorem cutGL_mul_cutGL_one_sub (he : IsIdempotentElem e) (g : GL n A) :
     he.cutGL g * he.one_sub.cutGL g = g := by
+  rw [← he.cutGL_add_of_mul_eq_zero he.one_sub he.mul_one_sub_self]
   ext : 1
-  simp only [Units.val_mul, val_cutGL, sub_sub_cancel, add_mul, mul_add, smul_mul_smul_comm,
-    mul_one, one_mul]
-  rw [he.mul_one_sub_self, he.eq, he.one_sub.eq, he.one_sub_mul_self, zero_smul]
-  module
+  simp
+
+/-- Cutting along the idempotent `1` is the identity. -/
+@[simp]
+theorem cutGL_one (he : IsIdempotentElem (1 : A)) (g : GL n A) : he.cutGL g = g := by
+  ext : 1
+  simp
 
 /-- Cutting along `f` and then along `e` is cutting along `e * f`. -/
 @[simp]
@@ -167,6 +218,33 @@ theorem val_inv_cutGL_mul_cutGL_one_sub (he : IsIdempotentElem e) (a b : GL n A)
 end IsIdempotentElem
 
 namespace Matrix.GeneralLinearGroup
+
+/-- **Dilation along the kernel of a retraction.** If `S X = 1`, then for every unit `u` the matrix
+`X S + u (1 - X S)`, which is `1` on the image of `X` and `u` on the kernel of `S`, is invertible.
+It fixes `X` under left multiplication and `S` under right multiplication. -/
+theorem exists_val_eq_mul_add_smul_one_sub_mul {n m A : Type*} [Fintype n] [DecidableEq n]
+    [Fintype m] [DecidableEq m] [CommRing A] {X : Matrix n m A} {S : Matrix m n A}
+    (hSX : S * X = 1) (u : Aˣ) :
+    ∃ d : GL n A, d.val = X * S + (u : A) • (1 - X * S) ∧ d.val * X = X ∧ S * d.val = S := by
+  have hXS : IsIdempotentElem (X * S) := by
+    rw [IsIdempotentElem, Matrix.mul_assoc, ← Matrix.mul_assoc S, hSX, Matrix.one_mul]
+  have h_mul (a b : A) (hab : a * b = 1) :
+      (X * S + a • (1 - X * S)) * (X * S + b • (1 - X * S)) = 1 := by
+    simpa [hab] using hXS.smul_add_smul_one_sub_mul_smul_add_smul_one_sub 1 a 1 b
+  refine ⟨⟨_, X * S + (↑u⁻¹ : A) • (1 - X * S), h_mul _ _ u.mul_inv, h_mul _ _ u.inv_mul⟩,
+    rfl, ?_, ?_⟩
+  · simp [Matrix.add_mul, Matrix.sub_mul, Matrix.mul_assoc, hSX]
+  · simp [Matrix.mul_add, Matrix.mul_sub, ← Matrix.mul_assoc, hSX]
+
+/-- **Cutting commutes with ring homomorphisms.** Applying a ring homomorphism `f` entrywise to
+the cut of `g` along an idempotent `e` gives the cut of the image of `g` along the idempotent
+`f e`. -/
+@[simp]
+theorem map_cutGL {n A B : Type*} [Fintype n] [DecidableEq n] [CommRing A] [CommRing B]
+    (f : A →+* B) {e : A} (he : IsIdempotentElem e) (g : GL n A) :
+    map f (he.cutGL g) = (he.map f).cutGL (map f g) := by
+  ext i j
+  simp [map_apply, Matrix.one_apply, apply_ite f]
 
 /-- **Naturality of `radicalHom` in `GL n`.** Applying a ring homomorphism `f : R → S` entrywise
 to `1 + e * y * (1 - e) ∈ GL n R`, for an idempotent matrix `e` with `e.map f = e'`, gives

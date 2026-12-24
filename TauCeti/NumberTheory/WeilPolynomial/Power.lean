@@ -11,8 +11,10 @@ public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
+public import TauCeti.RingTheory.Polynomial.Tschirnhaus
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.Analysis.Polynomial.Monic.RootBound
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
@@ -26,8 +28,8 @@ For a monic polynomial `P` over a commutative ring `R` and a natural number `r`,
 `TauCeti.weilPower hP r` is the characteristic polynomial of multiplication by `root P ^ r` on
 `AdjoinRoot P`, in the power basis `AdjoinRoot.powerBasis' hP`, and `TauCeti.weilPowerSum hP r`
 is the trace of that multiplication. Both are defined over `R` without choosing roots. When `P`
-splits over a field `K`, with roots `α₁, …, αₙ` counted with multiplicity, the Weil power is
-`∏ (X - αᵢ ^ r)` and the power sum is `∑ αᵢ ^ r` (`TauCeti.map_weilPower_of_splits`,
+splits over an integral domain `K`, with roots `α₁, …, αₙ` counted with multiplicity, the Weil
+power is `∏ (X - αᵢ ^ r)` and the power sum is `∑ αᵢ ^ r` (`TauCeti.map_weilPower_of_splits`,
 `TauCeti.weilPowerSum_eq_of_splits`).
 
 If `P` is the characteristic polynomial of the Frobenius of a curve or an abelian variety over a
@@ -41,18 +43,26 @@ extension. On the polynomial side, the `r`-th Weil power of a Weil `q`-polynomia
 * `TauCeti.weilPower_eq_charpoly_companion_pow`, `TauCeti.weilPower_eq_resultant`: the Weil power
   is the characteristic polynomial of the `r`-th power of the companion matrix of `P`, and the
   resultant `Res_Y(P(Y), X - Y ^ r)`.
+* `TauCeti.weilPower_eq_tschirnhausPolynomial`: it is the Tschirnhaus transform of `P` by `X ^ r`.
 * `TauCeti.weilPower_one`, `TauCeti.weilPower_zero`: the first power is `P` and the zeroth is
   `(X - 1) ^ natDegree P`.
 * `TauCeti.weilPower_mul`, `TauCeti.weilPower_weilPower`: Weil powers are multiplicative in `P`
   and compose by multiplying exponents.
+* `TauCeti.dvd_expand_weilPower`: `P(X)` divides `P⁽ʳ⁾(X ^ r)`.
+* `TauCeti.weilPower_monic_one`: every Weil power of the polynomial `1` is `1`.
 * `TauCeti.aroots_weilPower`, `TauCeti.weilPowerSum_eq`: over an algebraically closed field the
   roots of the Weil power are the `r`-th powers of the roots of `P`, and the power sum is their
   sum, with multiplicity.
+* `TauCeti.weilPower_eq_weilPower_iff`: over an algebraically closed field, two monic polynomials
+  have the same `r`-th Weil power exactly when the `r`-th powers of their roots agree, with
+  multiplicity.
 * `TauCeti.prod_nthRootsFinset_comp_weilPower`: for `0 < r`,
   `∏_{μ ^ r = 1} P(μ X) = (-1) ^ ((r - 1) n) P⁽ʳ⁾(X ^ r)` over any field containing a primitive
   `r`-th root of unity, such as `ℂ`, where `n = natDegree P`.
 * `TauCeti.isWeilPolynomial_weilPower_iff`: for `0 < r`, the Weil power is a Weil
   `q ^ r`-polynomial exactly when `P` is a Weil `q`-polynomial.
+* `TauCeti.IsWeilPolynomial.abs_weilPowerSum_le`: the power sums of a Weil `q`-polynomial of
+  degree `n` satisfy `|weilPowerSum hP r| ≤ n * √q ^ r`.
 
 ## References
 
@@ -163,6 +173,25 @@ theorem weilPower_eq_resultant (hP : P.Monic) (r : ℕ) :
     Matrix.charpoly_aeval_eq_resultant _ _ (natDegree_X_pow_le r), charpoly_companion hP,
     Fintype.card_fin]
 
+/-- **A polynomial divides its Weil power evaluated at `X ^ r`.** For the `r`-th Weil power
+`P⁽ʳ⁾` of a monic polynomial `P`, the polynomial `P(X)` divides `P⁽ʳ⁾(X ^ r)`. -/
+theorem dvd_expand_weilPower (hP : P.Monic) (r : ℕ) : P ∣ expand R r (weilPower hP r) := by
+  rw [← AdjoinRoot.mk_eq_zero, ← AdjoinRoot.aeval_eq, expand_aeval]
+  exact Algebra.aeval_charpoly_leftMulMatrix (AdjoinRoot.powerBasis' hP).basis
+    (AdjoinRoot.root P ^ r)
+
+/-- Every Weil power of the polynomial `1` is `1`. -/
+@[simp]
+theorem weilPower_monic_one (r : ℕ) : weilPower (monic_one (R := R)) r = 1 :=
+  eq_one_of_monic_natDegree_zero (monic_weilPower _ r) (by
+    rw [natDegree_weilPower, natDegree_one])
+
+/-- The `r`-th Weil power of `P` is its Tschirnhaus transform by `X ^ r`. -/
+theorem weilPower_eq_tschirnhausPolynomial (hP : P.Monic) (r : ℕ) :
+    weilPower hP r = tschirnhausPolynomial P (X ^ r) :=
+  (weilPower_eq_resultant hP r).trans
+    (tschirnhausPolynomial_eq_resultant hP _ (natDegree_X_pow_le r)).symm
+
 /-- **Composition of Weil powers.** The `s`-th Weil power of the `r`-th Weil power of `P` is its
 `r * s`-th Weil power. -/
 @[simp]
@@ -219,11 +248,33 @@ theorem map_weilPowerSum {S : Type*} [CommRing S] (f : R →+* S) (hP : P.Monic)
   rw [weilPowerSum_eq_neg_nextCoeff, weilPowerSum_eq_neg_nextCoeff, ← map_weilPower, map_neg,
     nextCoeff_map_eq_of_isUnit_leadingCoeff f (by simp [monic_weilPower hP r])]
 
+section Splits
+
+variable {K : Type*} [CommRing K] [Algebra R K]
+
+/-- If `P` splits over a commutative ring `K`, so does its `r`-th Weil power. -/
+theorem splits_map_weilPower (hP : P.Monic) (hs : (P.map (algebraMap R K)).Splits) (r : ℕ) :
+    ((weilPower hP r).map (algebraMap R K)).Splits := by
+  rw [weilPower_eq_tschirnhausPolynomial]
+  exact splits_map_tschirnhausPolynomial hs _
+
+/-- If `P` splits over an integral domain `K`, the set of roots in `K` of the `r`-th Weil power of
+`P` is the set of the `r`-th powers of the roots of `P`. -/
+theorem rootSet_weilPower_of_splits [IsDomain K] (hP : P.Monic)
+    (hs : (P.map (algebraMap R K)).Splits) (r : ℕ) :
+    (weilPower hP r).rootSet K = (· ^ r) '' P.rootSet K := by
+  rw [weilPower_eq_tschirnhausPolynomial, rootSet_tschirnhausPolynomial hP hs]
+  simp
+
+end Splits
+
 section Roots
 
-variable {K : Type*} [Field K] [Algebra R K]
+section IsDomain
 
-/-- If `P` splits over a field `K`, the `r`-th Weil power of `P` splits over `K` as
+variable {K : Type*} [CommRing K] [IsDomain K] [Algebra R K]
+
+/-- If `P` splits over an integral domain `K`, the `r`-th Weil power of `P` splits over `K` as
 `∏ (X - α ^ r)`, the product running over the roots `α` of `P` in `K` with multiplicity. -/
 theorem map_weilPower_of_splits (hP : P.Monic) (hs : (P.map (algebraMap R K)).Splits) (r : ℕ) :
     (weilPower hP r).map (algebraMap R K) = ((P.aroots K).map fun α ↦ X - C (α ^ r)).prod := by
@@ -234,21 +285,37 @@ theorem map_weilPower_of_splits (hP : P.Monic) (hs : (P.map (algebraMap R K)).Sp
     aroots_def]
   simp
 
-/-- If `P` splits over a field `K`, the roots in `K` of the `r`-th Weil power of `P` are the
-`r`-th powers of the roots of `P`, with multiplicity. -/
+/-- If `P` splits over an integral domain `K`, the roots in `K` of the `r`-th Weil power of `P` are
+the `r`-th powers of the roots of `P`, with multiplicity. -/
 theorem aroots_weilPower_of_splits (hP : P.Monic) (hs : (P.map (algebraMap R K)).Splits)
     (r : ℕ) : (weilPower hP r).aroots K = (P.aroots K).map (· ^ r) := by
   have h := roots_multiset_prod_X_sub_C ((P.aroots K).map (· ^ r))
   rw [Multiset.map_map, Function.comp_def] at h
   rw [aroots_def, map_weilPower_of_splits hP hs, h]
 
-/-- If `P` splits over a field `K`, the `r`-th power sum of `P` is the sum in `K` of the `r`-th
-powers of the roots of `P`, with multiplicity. -/
+/-- If `P` splits over an integral domain `K`, the `r`-th power sum of `P` is the sum in `K` of the
+`r`-th powers of the roots of `P`, with multiplicity. -/
 theorem weilPowerSum_eq_of_splits (hP : P.Monic) (hs : (P.map (algebraMap R K)).Splits)
     (r : ℕ) : algebraMap R K (weilPowerSum hP r) = ((P.aroots K).map (· ^ r)).sum := by
   rw [weilPowerSum_eq_trace, ← AdjoinRoot.mk_X, ← map_pow,
     AdjoinRoot.map_trace_mk_eq_sum_roots_of_splits _ hP hs, aroots_def]
   simp
+
+/-- Let `P` and `Q` split over an integral domain `K` containing `R`. Their `r`-th Weil powers agree
+exactly when the `r`-th powers of their roots in `K` agree, with multiplicity. -/
+theorem weilPower_eq_weilPower_iff_of_splits [FaithfulSMul R K] {Q : R[X]} (hP : P.Monic)
+    (hQ : Q.Monic) (hsP : (P.map (algebraMap R K)).Splits) (hsQ : (Q.map (algebraMap R K)).Splits)
+    (r : ℕ) : weilPower hP r = weilPower hQ r ↔
+      (P.aroots K).map (· ^ r) = (Q.aroots K).map (· ^ r) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ map_injective _ (FaithfulSMul.algebraMap_injective R K) ?_⟩
+  · rw [← aroots_weilPower_of_splits hP hsP, ← aroots_weilPower_of_splits hQ hsQ, h]
+  · simpa only [map_weilPower_of_splits hP hsP, map_weilPower_of_splits hQ hsQ,
+      Multiset.map_map, Function.comp_def] using
+        congrArg (fun m : Multiset K ↦ (m.map fun a ↦ X - C a).prod) h
+
+end IsDomain
+
+variable {K : Type*} [Field K] [Algebra R K]
 
 /-- **The Weil power and roots of unity.** If a field `K` contains a primitive `r`-th root of
 unity, with `0 < r`, then `∏_{μ ^ r = 1} P(μ X) = (-1) ^ ((r - 1) n) P⁽ʳ⁾(X ^ r)` over `K`, where
@@ -294,6 +361,13 @@ theorem weilPowerSum_eq (hP : P.Monic) (r : ℕ) :
     algebraMap R K (weilPowerSum hP r) = ((P.aroots K).map (· ^ r)).sum :=
   weilPowerSum_eq_of_splits hP (IsAlgClosed.splits _) r
 
+/-- Over an algebraically closed field `K` containing `R`, the `r`-th Weil powers of `P` and `Q`
+agree exactly when the `r`-th powers of their roots agree, with multiplicity. -/
+theorem weilPower_eq_weilPower_iff [FaithfulSMul R K] {Q : R[X]} (hP : P.Monic) (hQ : Q.Monic)
+    (r : ℕ) : weilPower hP r = weilPower hQ r ↔
+      (P.aroots K).map (· ^ r) = (Q.aroots K).map (· ^ r) :=
+  weilPower_eq_weilPower_iff_of_splits hP hQ (IsAlgClosed.splits _) (IsAlgClosed.splits _) r
+
 end Roots
 
 /-- The `r`-th Weil power of a Weil `q`-polynomial is a Weil `q ^ r`-polynomial. -/
@@ -318,5 +392,15 @@ theorem isWeilPolynomial_weilPower_iff {q : ℕ} {P : ℤ[X]} (hP : P.Monic) {r 
   rwa [norm_pow, Nat.cast_pow, Real.sqrt_pow_eq_rpow (Nat.cast_nonneg q),
     ← Real.pow_sqrt_eq_rpow (Nat.cast_nonneg q),
     pow_left_inj₀ (norm_nonneg _) (Real.sqrt_nonneg _) hr.ne'] at this
+
+/-- **The Weil bound for the power sums.** The `r`-th power sum of a Weil `q`-polynomial `P` is a
+sum of `P.natDegree` complex numbers of modulus `√q ^ r`, so its absolute value is at most
+`P.natDegree * √q ^ r`. -/
+theorem IsWeilPolynomial.abs_weilPowerSum_le {q : ℕ} {P : ℤ[X]} (h : IsWeilPolynomial q P)
+    (r : ℕ) : |((weilPowerSum h.monic r : ℤ) : ℝ)| ≤ P.natDegree * Real.sqrt q ^ r := by
+  have hs := weilPowerSum_eq (K := ℂ) h.monic r
+  rw [algebraMap_int_eq, eq_intCast] at hs
+  rw [← Complex.norm_intCast, hs, ← IsAlgClosed.card_aroots_eq_natDegree (B := ℂ) (p := P)]
+  exact Multiset.norm_sum_map_pow_le (fun α hα ↦ (h.norm_eq_of_mem_aroots hα).le) r
 
 end TauCeti

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.ProperAction
 import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
 import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic
+import TauCeti.Analysis.Complex.UpperHalfPlane.Rho
 import TauCeti.Topology.MetricSpace.IsometricSMul
 
 /-!
@@ -54,6 +55,8 @@ open scoped MatrixGroups
 
 namespace TauCeti.UpperHalfPlane
 
+open _root_.UpperHalfPlane (twoI twoI_re twoI_im)
+
 /-- For a fixed point `p`, the hyperbolic distance from `p` determines
 `((re - p.re)² + im² + p.im²) / im`, by `UpperHalfPlane.cosh_dist'`. -/
 private lemma sq_div_im_eq_of_dist_eq {p z w : ℍ} (h : dist w p = dist z p) :
@@ -64,14 +67,9 @@ private lemma sq_div_im_eq_of_dist_eq {p z w : ℍ} (h : dist w p = dist z p) :
   field_simp at hc ⊢
   linarith
 
-/-- The point `2i`. -/
-private def twoI : ℍ := ⟨⟨0, 2⟩, two_pos⟩
-
 /-- The point `1 + i`. -/
 private def oneAddI : ℍ := ⟨⟨1, 1⟩, one_pos⟩
 
-@[simp] private lemma twoI_re : twoI.re = 0 := rfl
-@[simp] private lemma twoI_im : twoI.im = 2 := rfl
 @[simp] private lemma oneAddI_re : oneAddI.re = 1 := rfl
 @[simp] private lemma oneAddI_im : oneAddI.im = 1 := rfl
 
@@ -104,7 +102,7 @@ private lemma dist_I_twoI : dist I twoI = Real.log 2 := by
     abs_neg, abs_of_pos (Real.log_pos one_lt_two)]
 
 private lemma geodesicLine_one_log_two : geodesicLine 1 (Real.log 2) = twoI :=
-  coe_injective (coe_geodesicLine_one_log two_pos)
+  coe_injective <| (coe_geodesicLine_one_log two_pos).trans (Complex.ext (by simp) (by simp))
 
 open Matrix.ProjectiveSpecialLinearGroup in
 /-- Every map of the upper half-plane preserving the hyperbolic distance is the action of an

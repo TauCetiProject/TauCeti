@@ -8,13 +8,15 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import TauCeti.Algebra.FreeAlgebra.BraidedCoproduct
 public import TauCeti.QuantumGroups.HalfAlgebra.Basic
+public import TauCeti.QuantumGroups.HalfAlgebra.Normalization
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.Algebra.FreeAlgebra.Grading
-import TauCeti.Algebra.Group.FreeCommMonoidCharacter
+import TauCeti.Algebra.Group.AddChar.Nat
 import TauCeti.Algebra.Star.Free
 import TauCeti.Algebra.Coalgebra.Contraction
 import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
+import TauCeti.LinearAlgebra.BilinearForm.TensorProduct.BilinMap
 
 /-!
 # The free braided coproduct for Lusztig's half
@@ -28,10 +30,10 @@ of generator degrees.
 Contraction against a simple generator in the first factor recovers the left skew derivative
 for the transposed generator braiding. Contraction in the second factor recovers the right skew
 derivative for the original braiding. For symmetric generator braiding the coproduct is adjoint
-to multiplication for Lusztig's form, so the radical is a coideal when the half algebra is
-projective over the base ring. The adjunction holds more generally for every bilinear map into a
-commutative algebra that obeys Lusztig's recursion with arbitrary generator norms, such as forms
-whose norms `(1 - qᵢ²)⁻¹` only exist after completing the base ring.
+to multiplication for Lusztig's form with any generator norms, so the radical is a coideal when
+the half algebra is projective over the base ring. The adjunction holds more generally for every
+bilinear map into a commutative algebra that obeys Lusztig's recursion with arbitrary generator
+norms, such as forms whose norms `(1 - qᵢ²)⁻¹` only exist after completing the base ring.
 
 ## References
 
@@ -222,20 +224,17 @@ theorem mul_left_eq_tmul_freeBraidedComul_of_freeRemove
     simpa only [LinearMap.comp_apply, LinearMap.mulLeft_apply,
       freeBraidedComulLinear_apply 𝒯 hι χ] using (DFunLike.congr_fun h (δ z)).symm
 
-/-- In Lusztig's form, multiplication is adjoint to the free braided coproduct against the
-tensor product form. -/
-theorem freePairing_mul_left_eq_tmul_freeBraidedComul
+/-- In Lusztig's form with generator norms `c`, multiplication is adjoint to the free braided
+coproduct against the tensor product form: `B(x y, z) = (B ⊗ B)(x ⊗ y, Δ(z))`. Lusztig's form
+itself is the case `c = 1` (`freePairingWithNorms_one`). -/
+theorem freePairingWithNorms_mul_left_eq_tmul_freeBraidedComul (c : I → R)
     (hχ : ∀ i j, χ (deg i) (deg j) = χ (deg j) (deg i)) (x y z : A) :
-    B (x * y) z = BB (x ⊗ₜ[R] y) ((C z).toTensorProduct) := by
-  have hBB : BB = (LinearMap.BilinMap.tmul B B).compr₂ (LinearMap.mul' R R) := by
-    apply TensorProduct.ext'
-    intro a b
-    apply TensorProduct.ext'
-    intro a' b'
-    simp [mul_comm]
-  rw [hBB]
-  exact mul_left_eq_tmul_freeBraidedComul_of_freeRemove 𝒯 hι χ hχ (1 : I → R)
-    (freePairing_one_left β) (by simp) x y z
+    freePairingWithNorms β c (x * y) z =
+      LinearMap.BilinForm.tmul (freePairingWithNorms β c) (freePairingWithNorms β c)
+        (x ⊗ₜ[R] y) (C z).toTensorProduct := by
+  rw [LinearMap.BilinForm.tmul_eq_compr₂_mul']
+  exact mul_left_eq_tmul_freeBraidedComul_of_freeRemove 𝒯 hι χ hχ c
+    (freePairingWithNorms_one_left _ c) (freePairingWithNorms_ι_mul_left _ c) x y z
 
 end Pairing
 
@@ -272,7 +271,9 @@ theorem map_halfMk_freeBraidedComul_eq_zero {x : FreeAlgebra K I} (hx : x ∈ ha
       intro u v
       simp
     have hax := (mem_halfRadical_iff_right (χ := β) hχ).mp hx (a * b)
-    rw [freePairing_mul_left_eq_tmul_freeBraidedComul 𝒯 hι χ hχ] at hax
+    rw [← freePairingWithNorms_one,
+      freePairingWithNorms_mul_left_eq_tmul_freeBraidedComul 𝒯 hι χ 1 hχ,
+      freePairingWithNorms_one] at hax
     exact (DFunLike.congr_fun he _).trans hax
 
 include hχ in
@@ -339,14 +340,9 @@ theorem lift_add_eq_zero_of_mem_halfRadical (χ : I → I → K) (hχ : ∀ i j,
     (hb : ∀ x ∈ halfRadical χ, FreeAlgebra.lift K b x = 0)
     {x : FreeAlgebra K I} (hx : x ∈ halfRadical χ) :
     FreeAlgebra.lift K (a + b) x = 0 := by
-  let row (i : I) : AddChar (I →₀ ℕ) K :=
-    AddChar.toMonoidHomEquiv.symm (freeCommMonoidCharEquiv.symm (χ i))
-  let ψ : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) K) :=
-    AddChar.toMonoidHomEquiv.symm (freeCommMonoidCharEquiv.symm row)
+  let ψ := AddChar.finsuppBichar χ
   let d (i : I) := Finsupp.single i (1 : ℕ)
-  have hψ (i j : I) : ψ (d i) (d j) = χ i j := by
-    simp only [ψ, row, d, AddChar.toMonoidHomEquiv_symm_apply,
-      ← freeCommMonoidCharEquiv_apply, MulEquiv.apply_symm_apply]
+  have hψ (i j : I) : ψ (d i) (d j) = χ i j := AddChar.finsuppBichar_single_single χ i j
   have h : (fun i j => ψ (d i) (d j)) = χ := funext fun i => funext (hψ i)
   have hsymm (i j : I) : ψ (d i) (d j) = ψ (d j) (d i) := by simpa only [hψ] using hχ i j
   have projective (c : I → I → K) (hc : ∀ i j, c i j = c j i) (hc_eq : c = χ) :
