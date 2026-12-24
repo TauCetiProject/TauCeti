@@ -47,6 +47,8 @@ the `L_u`-limit of its truncations to `[-n, n]`
   components of a section lies in `L_u`.
 * `TauCeti.DegenerateEndWeight.exists_eq_ofMemLp`: conversely, every element of `L_u` is
   `TauCeti.DegenerateEndWeight.ofMemLp` of a section.
+* `TauCeti.DegenerateEndWeight.ext_apply_zero`: an element of `L_u` is determined by its first
+  component.
 * `TauCeti.DegenerateEndWeight.ofMemLp_congr_ae`, `TauCeti.DegenerateEndWeight.ofMemLp_zero`,
   `TauCeti.DegenerateEndWeight.ofMemLp_add`, `TauCeti.DegenerateEndWeight.ofMemLp_sub`,
   `TauCeti.DegenerateEndWeight.ofMemLp_smul`: `ofMemLp` only depends on the almost everywhere
@@ -384,6 +386,17 @@ theorem exists_eq_ofMemLp (hq : q ≠ ⊤) (x : w.weightedLp q) :
   refine ⟨η, hm₀, hm₁, Subtype.ext (PiLp.ext (Fin.forall_fin_two.2 ⟨Lp.ext ?_, Lp.ext ?_⟩))⟩
   · exact (EventuallyEq.of_eq hη₀.symm).trans hm₀.coeFn_toLp.symm
   · exact hx₁.trans hm₁.coeFn_toLp.symm
+
+/-- **An element of `L_u` is determined by its first component**, the class of `σ^{1/2} η`, since
+the weight is positive. -/
+theorem ext_apply_zero (hq : q ≠ ⊤) {x y : w.weightedLp q}
+    (h : (x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0 =
+      (y : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0) : x = y := by
+  obtain ⟨η, h₀, h₁, rfl⟩ := w.exists_eq_ofMemLp hq x
+  obtain ⟨η', h₀', h₁', rfl⟩ := w.exists_eq_ofMemLp hq y
+  rw [ofMemLp_apply_zero, ofMemLp_apply_zero, MemLp.toLp_eq_toLp_iff] at h
+  exact w.ofMemLp_congr_ae hq _ _ _ _ (h.mono fun s hs ↦
+    smul_right_injective E (w.sqrt_weight_pos s).ne' hs)
 
 /-- **Test functions as sections of `L_u`.** For a test function `η`, the element
 `TauCeti.DegenerateEndWeight.ofMemLp` of `L_u` is its inclusion
