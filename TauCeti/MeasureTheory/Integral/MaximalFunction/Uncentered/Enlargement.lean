@@ -18,7 +18,8 @@ Let `μ` be a measure on a pseudometric space `X`. The **maximal enlargement** o
 (`TauCeti.uncenteredMaximalFunction`): a point lies in `s*` when it lies in a ball of which `s`
 covers more than one half, in the sense of averages. Stopping-time arguments with level sets
 `s` use two properties of `s*`. Its measure is not much larger than that of `s` if `μ` is doubling,
-and a ball of finite measure that is not contained in `s*` has at least half of its measure outside `s`.
+and a ball of finite measure that is not contained in `s*` has at least half of its measure
+outside `s`.
 
 ## Main definition
 
@@ -105,7 +106,8 @@ theorem measure_ball_le_two_mul_measure_sdiff_of_not_subset_maximalEnlargement
   have hM : uncenteredMaximalFunction μ (v.indicator (1 : X → ℝ)) x ≤ 1 / 2 :=
     not_lt.1 fun hlt => hxs (maximalEnlargement_mono hvs (mem_maximalEnlargement.2 hlt))
   have hle : μ (ball y r \ v) ≤ μ (ball y r \ s) :=
-    (measure_mono fun z hz => by_contra fun hzt => (mem_sdiff.1 hz).2 ⟨(mem_sdiff.1 hz).1, hzt⟩).trans_eq
+    (measure_mono fun z hz =>
+      by_contra fun hzt => (mem_sdiff.1 hz).2 ⟨(mem_sdiff.1 hz).1, hzt⟩).trans_eq
       (measure_toMeasurable _)
   exact (hv.nullMeasurableSet
     |>.measure_ball_le_two_mul_measure_sdiff_of_uncenteredMaximalFunction_indicator_le_half
