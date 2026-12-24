@@ -23,7 +23,9 @@ to `p`. At each level `n` of the tower of moduli `pⁿ 𝔣`, the kernel of the 
 is exact. The left map `rayTowerUnitsRayClass` sends the class of `u` to the ray class of `(α)` for
 any `α` in `𝓞 K` that is `1` modulo the finite part of `𝔣`, is `u` modulo `pⁿ`, and is positive at
 the real places of `𝔣`; it is the case `𝔫 = pⁿ 𝔣`, `𝔪 = 𝔣`, `I = (pⁿ)` of
-`TauCeti.GlobalNumberFields.coprimeResidueRayClass`. These maps commute with the transition maps of
+`TauCeti.GlobalNumberFields.coprimeResidueRayClass`. Such `α` exist, even
+totally positive, and generate an ideal prime to `pⁿ 𝔣`
+(`exists_rayTower_coe_eq_span_singleton_and_mk_eq`). These maps commute with the transition maps of
 the tower (`classMap_rayTowerUnitsRayClass`), providing the level-wise compatibility input for
 describing the kernel of restriction `Gal(K(p^∞ 𝔣)/K) → Gal(K(𝔣)/K)` in the inverse limit (the
 limit sequence itself is not proved here).
@@ -64,6 +66,12 @@ namespace TauCeti.ClassFieldTheory
 
 variable {K : Type} [Field K] [NumberField K] (p : ℕ) [NeZero p] (𝔣 : Modulus K)
 
+omit [NeZero p] in
+/-- For `𝔣` prime to `p`, the ideal `(pⁿ)` is coprime to the finite part of `𝔣`. -/
+theorem isCoprime_span_pow_finitePart (hcop : IsCoprime (Ideal.span {(p : 𝓞 K)}) 𝔣.finitePart)
+    (n : ℕ) : IsCoprime (Ideal.span {(p : 𝓞 K) ^ n}) 𝔣.finitePart :=
+  Ideal.span_singleton_pow (p : 𝓞 K) n ▸ hcop.pow_left
+
 /-- **The ray class of a unit modulo `pⁿ` at level `n` of the tower.** For `𝔣` prime to `p`, the
 class in `Cl_{pⁿ 𝔣}` of a unit `u` modulo `pⁿ` is the ray class of the residue unit of `pⁿ 𝔣` that
 reduces to `u` modulo `pⁿ` and to one modulo the finite part of `𝔣`: the ray class of `(α)` for any
@@ -72,7 +80,7 @@ reduces to `u` modulo `pⁿ` and to one modulo the finite part of `𝔣`: the ra
 def rayTowerUnitsRayClass (hcop : IsCoprime (Ideal.span {(p : 𝓞 K)}) 𝔣.finitePart) (n : ℕ) :
     (𝓞 K ⧸ Ideal.span {(p : 𝓞 K) ^ n})ˣ →* RayClassGroup (rayTowerModulus p 𝔣 n) :=
   coprimeResidueRayClass (rayTowerModulus_finitePart p 𝔣 n)
-    (Ideal.span_singleton_pow (p : 𝓞 K) n ▸ hcop.pow_left)
+    (isCoprime_span_pow_finitePart p 𝔣 hcop n)
 
 /-- `rayTowerUnitsRayClass` is `coprimeResidueRayClass` for the factorization of the finite part of
 `pⁿ 𝔣` as `(pⁿ)` times the finite part of `𝔣`. -/
@@ -132,5 +140,17 @@ theorem idealClass_eq_rayTowerUnitsRayClass
   rw [rayTowerUnitsRayClass]
   exact idealClass_eq_coprimeResidueRayClass _ _ hJ
     (fun w hw ↦ hpos w (rayTowerModulus_infinitePart p 𝔣 n ▸ hw)) hα hu
+
+/-- **Generators with a prescribed residue exist at each level.** For `𝔣` prime to `p`, every unit
+`u` modulo `pⁿ` is the residue of some totally positive `α` in `𝓞 K` congruent to one modulo the
+finite part of `𝔣` and generating a nonzero ideal prime to `pⁿ 𝔣`. -/
+theorem exists_rayTower_coe_eq_span_singleton_and_mk_eq
+    (hcop : IsCoprime (Ideal.span {(p : 𝓞 K)}) 𝔣.finitePart) {n : ℕ}
+    (u : (𝓞 K ⧸ Ideal.span {(p : 𝓞 K) ^ n})ˣ) :
+    ∃ (J : integralIdealsPrimeTo (rayTowerModulus p 𝔣 n)) (α : 𝓞 K),
+      (J : Ideal (𝓞 K)) = Ideal.span {α} ∧ IsTotallyPositive (α : K) ∧
+        α - 1 ∈ 𝔣.finitePart ∧ Ideal.Quotient.mk (Ideal.span {(p : 𝓞 K) ^ n}) α = u :=
+  exists_coe_eq_span_singleton_and_isTotallyPositive_and_sub_one_mem_and_mk_eq
+    (rayTowerModulus_finitePart p 𝔣 n) (isCoprime_span_pow_finitePart p 𝔣 hcop n) u
 
 end TauCeti.ClassFieldTheory

@@ -325,7 +325,7 @@ theorem finiteUnitsMap_unitsResidueSignHom_fst {𝔪 𝔫 : Modulus K}
     (h : 𝔪.finitePart ∣ 𝔫.finitePart) (u : (𝓞 K)ˣ) :
     finiteUnitsMap h (unitsResidueSignHom 𝔫 u).1 = (unitsResidueSignHom 𝔪 u).1 := by
   rw [unitsResidueSignHom_fst, unitsResidueSignHom_fst]
-  exact Units.ext (by simp [coe_finiteUnitsMap])
+  exact finiteUnitsMap_unitsMap_mk h u
 
 /-- The sign of an integer unit at a real place of `𝔫` that is also a real place of `𝔪` is its
 sign there for `𝔪`. -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.RingTheory.Ideal.Quotient.ChineseRemainder
+import TauCeti.RingTheory.Ideal.Quotient.Representative
 
 /-!
 # Chinese remainder equivalences for rings and modules
@@ -19,10 +20,10 @@ This file packages the two facts into a linear equivalence
 
 ## Main declarations
 
+* `IsCoprime.exists_ne_zero_mk_eq_and_mk_eq` lifts two residues to one nonzero element
+  when the product ideal is nonzero.
 * `Ideal.quotientEquivPiOfEqInf`: the ring equivalence for an ideal equal to the intersection.
 * `Ideal.quotientSpanEquivPiOfAssociatedProd`: the ring equivalence for pairwise coprime factors.
-* `Ideal.unitsQuotientMulEquivProd`: the equivalence `(R ⧸ I * J)ˣ ≃* (R ⧸ I)ˣ × (R ⧸ J)ˣ` on unit
-  groups for two coprime ideals, whose components are the two reductions.
 * `Ideal.quotientSMulTopEquivPiTensorProduct`: the Chinese remainder equivalence for modules.
 * `Ideal.quotientSMulTopEquivPiTensorProduct_mk`: it sends the class of `m` to `(1 ⊗ₜ m)ᵢ`.
 -/
@@ -30,6 +31,15 @@ This file packages the two facts into a linear equivalence
 public section
 
 open Function TensorProduct
+
+/-- Two residues at coprime ideals with nonzero product admit a common nonzero lift. -/
+theorem IsCoprime.exists_ne_zero_mk_eq_and_mk_eq {R : Type*} [CommRing R] {I J : Ideal R}
+    (hc : IsCoprime I J) (h : I * J ≠ ⊥) (u : R ⧸ I) (v : R ⧸ J) :
+    ∃ a ≠ (0 : R), Ideal.Quotient.mk I a = u ∧ Ideal.Quotient.mk J a = v := by
+  obtain ⟨a, ha, he⟩ := Ideal.Quotient.exists_ne_zero_mk_eq h
+    ((Ideal.quotientMulEquivQuotientProd _ _ hc).symm (u, v))
+  rw [RingEquiv.eq_symm_apply, Prod.ext_iff] at he
+  exact ⟨a, ha, by simpa using he⟩
 
 namespace Ideal
 
@@ -67,30 +77,6 @@ noncomputable def quotientSpanEquivPiOfAssociatedProd {R ι : Type*} [CommRing R
     quotientSpanEquivPiOfAssociatedProd h hg (Quotient.mk (span {g}) x) i =
       Quotient.mk (span {p i}) x :=
   quotientEquivPiOfEqInf_mk _ _ x i
-
-section Units
-
-variable {R : Type*} [CommRing R] {I J : Ideal R}
-
-/-- **The Chinese remainder theorem for unit groups.** For coprime ideals `I` and `J`, the units
-modulo `I * J` are the pairs of a unit modulo `I` and a unit modulo `J`. -/
-noncomputable def unitsQuotientMulEquivProd (h : IsCoprime I J) :
-    (R ⧸ I * J)ˣ ≃* (R ⧸ I)ˣ × (R ⧸ J)ˣ :=
-  (Units.mapEquiv (quotientMulEquivQuotientProd I J h).toMulEquiv).trans MulEquiv.prodUnits
-
-/-- The first component of the Chinese remainder equivalence on units is reduction modulo `I`. -/
-@[simp] theorem unitsQuotientMulEquivProd_fst (h : IsCoprime I J) (u : (R ⧸ I * J)ˣ) :
-    (unitsQuotientMulEquivProd h u).1 =
-      Units.map (Quotient.factor (mul_le_left : I * J ≤ I)).toMonoidHom u :=
-  Units.ext <| by simp [unitsQuotientMulEquivProd, MulEquiv.prodUnits]
-
-/-- The second component of the Chinese remainder equivalence on units is reduction modulo `J`. -/
-@[simp] theorem unitsQuotientMulEquivProd_snd (h : IsCoprime I J) (u : (R ⧸ I * J)ˣ) :
-    (unitsQuotientMulEquivProd h u).2 =
-      Units.map (Quotient.factor (mul_le_right : I * J ≤ J)).toMonoidHom u :=
-  Units.ext <| by simp [unitsQuotientMulEquivProd, MulEquiv.prodUnits]
-
-end Units
 
 variable {R : Type*} [CommRing R] {ι : Type*} [Finite ι]
   (M : Type*) [AddCommGroup M] [Module R M]
