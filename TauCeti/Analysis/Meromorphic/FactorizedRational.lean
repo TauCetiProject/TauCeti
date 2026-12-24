@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Meromorphic.FactorizedRational
 public import Mathlib.Analysis.Calculus.LogDeriv
-import Mathlib.Algebra.BigOperators.Field
+import TauCeti.Analysis.Normed.Field.PartialFraction
 
 /-!
 # Evaluation, logarithmic derivative and splitting of factorized rational functions
@@ -128,12 +128,12 @@ theorem norm_finsum_div_sub_sub_div_sub_le {D : ℂ → ℤ} (hD : ∀ ρ, 0 ≤
     · rw [← Finset.add_sum_erase S _ hβ, add_sub_cancel_left]
     · rw [Finset.erase_eq_of_notMem hβ, not_ne_iff.mp (mt hmem.2 hβ), Int.cast_zero, zero_div,
         sub_zero]
-  rw [herase, Finset.sum_div]
-  refine (norm_sum_le _ _).trans <| (Finset.sum_le_sum fun ρ hρ ↦ ?_).trans <|
-    Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset β S) fun ρ _ _ ↦
-      div_nonneg (Int.cast_nonneg (hD ρ)) hδ.le
-  rw [norm_div, Complex.norm_intCast, abs_of_nonneg (Int.cast_nonneg (hD ρ))]
-  exact div_le_div_of_nonneg_left (Int.cast_nonneg (hD ρ)) hδ
-    (hsep ρ (hmem.1 (Finset.mem_of_mem_erase hρ)) (Finset.ne_of_mem_erase hρ))
+  rw [herase]
+  refine (norm_sum_div_sub_le (fun ρ ↦ (D ρ : ℂ)) (fun ρ ↦ ρ) hδ fun ρ hρ h ↦
+    hsep ρ (Int.cast_ne_zero.mp h) (Finset.ne_of_mem_erase hρ)).trans
+      (div_le_div_of_nonneg_right ?_ hδ.le)
+  refine (Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset β S) fun _ _ _ ↦
+    norm_nonneg _).trans_eq (Finset.sum_congr rfl fun ρ _ ↦ ?_)
+  rw [Complex.norm_intCast, abs_of_nonneg (Int.cast_nonneg (hD ρ))]
 
 end TauCeti

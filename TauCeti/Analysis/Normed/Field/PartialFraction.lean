@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
+import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import TauCeti.Analysis.Normed.Group.NearbyNorm
@@ -16,7 +17,8 @@ import TauCeti.Analysis.Normed.Group.NearbyNorm
 
 A finite sum of partial fractions `∑_{k ∈ s} (z - β_k)⁻¹ • b_k`, with coefficients in a normed
 space over a normed field, is continuous at every point that is none of its poles
-(`Finset.continuousAt_sum_sub_inv_smul`).
+(`Finset.continuousAt_sum_sub_inv_smul`). At distance at least `δ > 0` from the poles its norm is at
+most the sum of the norms of the coefficients divided by `δ` (`TauCeti.norm_sum_div_sub_le`).
 
 A partial-fraction series whose poles come in pairs `± a i` can be summed pairwise. Over any
 normed field, the paired term `1 / (z - a) + 1 / (z + a) = 2 z / (z² - a²)` is `O(‖a‖⁻²)`
@@ -32,6 +34,8 @@ essential for the first powers: for `a n = n + 1` the one-sided series `∑ 1 / 
 
 * `Finset.continuousAt_sum_sub_inv_smul`: continuity of a finite partial-fraction sum away from
   its poles.
+* `TauCeti.norm_sum_div_sub_le`: a finite sum `∑ i ∈ Z, a i / (s - x i)` whose poles with nonzero
+  coefficient are at distance at least `δ > 0` from `s` has norm at most `(∑ i ∈ Z, ‖a i‖) / δ`.
 * `TauCeti.norm_one_div_sub_add_one_div_add_le`: the bound `4 R / ‖a‖²` on the paired term.
 * `TauCeti.hasSumUniformlyOn_of_norm_le_inv_sq`: an inverse-square majorant test for uniform
   convergence on bounded sets.
@@ -51,6 +55,19 @@ open Filter
 namespace TauCeti
 
 variable {𝕜 : Type*} [NormedField 𝕜]
+
+/-- If each pole `x i` with nonzero coefficient `a i`, `i ∈ Z`, is at distance at least `δ > 0`
+from `s`, the norm of the partial-fraction sum `∑ i ∈ Z, a i / (s - x i)` is at most
+`(∑ i ∈ Z, ‖a i‖) / δ`. -/
+theorem norm_sum_div_sub_le {ι : Type*} (a x : ι → 𝕜) {s : 𝕜} {Z : Finset ι} {δ : ℝ}
+    (hδ : 0 < δ) (hsep : ∀ i ∈ Z, a i ≠ 0 → δ ≤ ‖s - x i‖) :
+    ‖∑ i ∈ Z, a i / (s - x i)‖ ≤ (∑ i ∈ Z, ‖a i‖) / δ := by
+  rw [Finset.sum_div]
+  refine norm_sum_le_of_le _ fun i hi ↦ ?_
+  by_cases ha : a i = 0
+  · simp [ha]
+  rw [norm_div]
+  exact div_le_div_of_nonneg_left (norm_nonneg _) hδ (hsep i hi ha)
 
 /-- The paired term `1 / (z - a) + 1 / (z + a)` is bounded by `4 R / ‖a‖²` when `‖z‖ ≤ R` and
 `2 R ≤ ‖a‖`. -/
