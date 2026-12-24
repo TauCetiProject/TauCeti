@@ -181,11 +181,18 @@ theorem invariantCoset_eq_invariantCoset_one_iff (hinj : Function.Injective f)
   rw [eq_comm, invariantCoset_eq_invariantCoset_iff f hf hinj]
   simp
 
+/-- Left multiplication through `MonoidHom.id B` takes the base coset `[1]` to the coset `[b]`. -/
+private theorem id_smul_mk_one (H : Subgroup B) (b : B) :
+    MonoidHom.id B b • ((1 : B) : B ⧸ H) = b := by
+  rw [MonoidHom.id_apply]
+  exact congrFun QuotientGroup.smul_mk_one_eq_mk b
+
 /-- The base coset `[1]` is fixed by `G`. -/
 theorem mk_one_mem_fixedPoints :
     haveI := MonoidHom.quotientAction_range f hf
-    ((1 : B) : B ⧸ f.range) ∈ MulAction.fixedPoints G (B ⧸ f.range) :=
-  (invariantCoset f hf 1).property
+    ((1 : B) : B ⧸ f.range) ∈ MulAction.fixedPoints G (B ⧸ f.range) := by
+  have h := (invariantCoset f hf 1).property
+  rwa [coe_invariantCoset, OneMemClass.coe_one, invariantCosets_def] at h
 
 /-- **The invariant cosets are the `G`-fixed points of the orbit** of the base coset `[1]` under
 left multiplication. -/
@@ -193,8 +200,10 @@ theorem orbitFixedPoints_eq_invariantCosets :
     haveI := MonoidHom.quotientAction_range f hf
     MulAction.orbitFixedPoints G (MonoidHom.id B) ((1 : B) : B ⧸ f.range) = invariantCosets f hf :=
   haveI := MonoidHom.quotientAction_range f hf
-  Set.ext fun q ↦ MulAction.mem_orbitFixedPoints_iff.trans <| and_iff_left
-    ⟨q.out, (congrFun QuotientGroup.smul_mk_one_eq_mk q.out).trans (QuotientGroup.out_eq' q)⟩
+  Set.ext fun q ↦ by
+    rw [invariantCosets_def]
+    exact MulAction.mem_orbitFixedPoints_iff.trans <| and_iff_left
+      ⟨q.out, (id_smul_mk_one _ q.out).trans (QuotientGroup.out_eq' q)⟩
 
 end InvariantCosets
 
@@ -473,7 +482,7 @@ theorem connecting_eq_orbitConnecting (q : invariantCosets (i : A →* B) (Nonab
         q.property⟩ := by
   have := MonoidHom.quotientAction_range (i : A →* B) (NonabelianH1.map_smul h)
   rw [orbitConnecting_eq_mk h hi _ _ _ (x := ⟨(q : B ⧸ (i : A →* B).range), _⟩)
-    ((congrFun QuotientGroup.smul_mk_one_eq_mk _).trans (QuotientGroup.out_eq' _))]
+    ((id_smul_mk_one _ _).trans (QuotientGroup.out_eq' _))]
   exact connecting_eq_mk h hi _ (QuotientGroup.out_eq' _)
 
 /-- **Exactness at `(B ⧸ i(A))ᴳ`**: the connecting map sends an invariant coset to the base point
@@ -485,9 +494,11 @@ theorem connecting_eq_one_iff {q : invariantCosets (i : A →* B) (NonabelianH1.
   rw [connecting_eq_orbitConnecting h hi, orbitConnecting_eq_one_iff]
   constructor
   · rintro ⟨t, ht, htq⟩
-    exact ⟨⟨t, ht⟩, Subtype.ext ((congrFun QuotientGroup.smul_mk_one_eq_mk (t : B)).symm.trans htq)⟩
+    exact ⟨⟨t, ht⟩, Subtype.ext <|
+      (coe_invariantCoset _ _ _).trans ((id_smul_mk_one _ _).symm.trans htq)⟩
   · rintro ⟨t, rfl⟩
-    exact ⟨t, t.property, congrFun QuotientGroup.smul_mk_one_eq_mk (t : B)⟩
+    exact ⟨t, t.property, (id_smul_mk_one _ _).trans
+      (coe_invariantCoset (i : A →* B) (NonabelianH1.map_smul h) t).symm⟩
 
 /-- **The fibres of the connecting map** are the orbits of `Bᴳ` acting on the invariant cosets by
 left multiplication. -/
