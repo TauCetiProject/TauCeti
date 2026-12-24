@@ -23,6 +23,8 @@ and powers of a scalar acting invertibly on `M` act invertibly. For instance, th
 * `IsUnit.algebraMap_powers`: the powers of a scalar mapping to a unit map to units.
 * `IsUnit.val_unit_zpow_eq_mul_algebraMap_pow_of_le`: for a scalar `a` mapping to a unit and
   integers `m ≤ n`, the power `a ^ n` in `A` is `a ^ m` times the image of `a ^ (n - m)`.
+* `IsUnit.mul_eq_algebraMap_of_mul_eq`: if `g * f` is a scalar for a unit `f`, then `f * g` is the
+  same scalar. For instance `star f * f` scalar gives `f * star f` scalar.
 -/
 
 public section
@@ -52,5 +54,13 @@ theorem val_unit_zpow_eq_mul_algebraMap_pow_of_le {a : R} (h : IsUnit (algebraMa
   have hn : n = m + ((n - m).toNat : ℕ) := by omega
   conv_lhs => rw [hn, zpow_add, zpow_natCast]
   simp
+
+/-- If `g * f` is a scalar `c` for a unit `f` of an `R`-algebra, then `f * g` is the same scalar:
+it is the conjugate `f * (g * f) * f⁻¹` of a central element. -/
+theorem mul_eq_algebraMap_of_mul_eq {f g : A} (hf : IsUnit f) {c : R}
+    (h : g * f = algebraMap R A c) : f * g = algebraMap R A c := by
+  obtain ⟨u, rfl⟩ := hf
+  calc (u : A) * g = u * (g * u) * ↑u⁻¹ := by simp [mul_assoc]
+    _ = algebraMap R A c := by rw [h, ← Algebra.commutes, mul_assoc, Units.mul_inv, mul_one]
 
 end IsUnit

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Bivector.Basic
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
+import TauCeti.Algebra.Algebra.IsUnit
 -- Private: `noncomm_ring` is used only in the proof of `ι_mul_ι_mul_ι_add_reverse`.
 import Mathlib.Tactic.NoncommRing
 
@@ -263,10 +264,8 @@ theorem reverse_mul_mul_self_mul {x y : CliffordAlgebra Q} {r : R}
 theorem self_mul_reverse_of_reverse_mul_self {x : (CliffordAlgebra Q)ˣ} {r : R}
     (hx : reverse (x : CliffordAlgebra Q) * x = algebraMap R (CliffordAlgebra Q) r) :
     (x : CliffordAlgebra Q) * reverse (x : CliffordAlgebra Q) =
-      algebraMap R (CliffordAlgebra Q) r := by
-  have hrev : reverse (x : CliffordAlgebra Q) = algebraMap R (CliffordAlgebra Q) r * ↑x⁻¹ := by
-    rw [← hx, mul_assoc, Units.mul_inv, mul_one]
-  rw [hrev, ← mul_assoc, ← Algebra.commutes, mul_assoc, Units.mul_inv, mul_one]
+      algebraMap R (CliffordAlgebra Q) r :=
+  x.isUnit.mul_eq_algebraMap_of_mul_eq hx
 
 /-- If the reverse norm of a unit is the scalar unit `r`, that of its inverse is `r⁻¹`. -/
 theorem reverse_inv_mul_inv {x : (CliffordAlgebra Q)ˣ} {r : Rˣ}

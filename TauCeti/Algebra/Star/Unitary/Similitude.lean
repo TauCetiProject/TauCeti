@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.Basic.Real.Star
 public import Mathlib.Analysis.Real.Sqrt
-import TauCeti.Algebra.Star.Basic
+import TauCeti.Algebra.Algebra.IsUnit
 
 /-!
 # Positive similitudes of a real algebra with involution
@@ -66,7 +66,7 @@ def positiveSimilitudes : Subgroup Eˣ where
   inv_mem' := by
     rintro f ⟨c, hc, hf⟩
     refine ⟨c⁻¹, inv_pos.mpr hc, ?_⟩
-    have hf' := f.isUnit.mul_star_eq_algebraMap_of_star_mul_eq hf
+    have hf' := f.isUnit.mul_eq_algebraMap_of_mul_eq hf
     -- `star f⁻¹ * f⁻¹` is a left inverse of `f * star f = c`, hence equals `c⁻¹`.
     calc star ((f⁻¹ : Eˣ) : E) * ↑f⁻¹
         = star ((f⁻¹ : Eˣ) : E) * ↑f⁻¹ * ((f : E) * star (f : E)) * algebraMap ℝ E c⁻¹ := by
