@@ -8,11 +8,12 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.CategoryTheory.Adjunction.Restrict
 public import TauCeti.Algebra.Category.CommAlgCat.AdicCompletion
-public import TauCeti.Algebra.Category.CommAlgCat.CompleteTorsionFree
+public import TauCeti.Algebra.Category.CommAlgCat.CompleteTorsionFree.Basic
 public import TauCeti.Algebra.Regular.SMul
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 
 import Mathlib.RingTheory.AdicCompletion.Completeness
+import TauCeti.RingTheory.AdicCompletion.Algebra
 
 /-!
 # Completed base change of `p`-complete `p`-torsion-free algebras
@@ -64,16 +65,17 @@ noncomputable abbrev restrictScalars : CompleteTorsionFreeAlg p Λ ⥤ CompleteT
   ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ CommAlgCat.restrictScalars (algebraMap S Λ))
     fun B ↦ B.property
 
-/-- The ideal `(p)` of `S`, mapped to an `S`-algebra `B`, is `(p)`. -/
-theorem map_span_natCast {B : Type*} [CommRing B] [Algebra Λ B] :
-    ((Ideal.span {(p : S)}).map (algebraMap S Λ)).map (algebraMap Λ B) =
-      Ideal.span {(p : B)} := by
-  rw [Ideal.map_span, Set.image_singleton, Ideal.map_span, Set.image_singleton, map_natCast,
-    map_natCast]
+/-- Restriction of scalars keeps the underlying ring. -/
+@[simp]
+theorem restrictScalars_obj_obj (B : CompleteTorsionFreeAlg p Λ) :
+    ((restrictScalars p S Λ).obj B).obj = (CommAlgCat.restrictScalars (algebraMap S Λ)).obj B.obj :=
+  rfl
 
-/-- The ideal `(p)` of `S` is finitely generated. -/
-theorem fg_span_natCast : (Ideal.span {(p : S)}).FG :=
-  Submodule.fg_span_singleton _
+/-- Restriction of scalars keeps the underlying ring map. -/
+@[simp]
+theorem restrictScalars_map_hom {B B' : CompleteTorsionFreeAlg p Λ} (f : B ⟶ B') :
+    ((restrictScalars p S Λ).map f).hom = (CommAlgCat.restrictScalars (algebraMap S Λ)).map f.hom :=
+  rfl
 
 /-- The underlying `S`-module of a `p`-complete `p`-torsion-free `S`-algebra. -/
 noncomputable abbrev toModuleCat : CompleteTorsionFreeAlg p S ⥤ ModuleCat.{u} S :=
@@ -84,7 +86,7 @@ noncomputable abbrev toModuleCat : CompleteTorsionFreeAlg p S ⥤ ModuleCat.{u} 
 theorem isDerivedComplete_toModuleCat_obj (B : CompleteTorsionFreeAlg p S) :
     IsDerivedComplete (Ideal.span {(p : S)}) ((toModuleCat p S).obj B) := by
   have h : IsDerivedComplete (Ideal.span {(p : B.obj)}) B.obj := IsDerivedComplete.of_isAdicComplete
-  rw [← map_natCast (algebraMap S B.obj), ← Set.image_singleton, ← Ideal.map_span] at h
+  rw [← Ideal.map_span_natCast (algebraMap S B.obj) p] at h
   exact (isDerivedComplete_map_iff (W := S) (S := B.obj) (M' := B.obj)).1 h
 
 /-- A `p`-complete `p`-torsion-free `S`-algebra is `p`-torsion-free as an `S`-module. -/
@@ -102,15 +104,15 @@ to `p`-complete `p`-torsion-free `Λ`-algebras, for a flat `S`-algebra `Λ`. -/
     CompleteTorsionFreeAlg p S ⥤ CompleteTorsionFreeAlg p Λ :=
   ObjectProperty.lift _ (ObjectProperty.ι _ ⋙
       CommAlgCat.completedExtendScalars.{u, u, u} S Λ (Ideal.span {(p : S)})
-        (fg_span_natCast p S) ⋙ ObjectProperty.ι _)
+        (show (Ideal.span {(p : S)}).FG from Submodule.fg_span_singleton _) ⋙ ObjectProperty.ι _)
     fun D ↦ by
       let X := (CommAlgCat.completedExtendScalars.{u, u, u} S Λ (Ideal.span {(p : S)})
-        (fg_span_natCast p S)).obj D.obj
-      refine ⟨map_span_natCast p S Λ (B := X.obj) ▸ X.property, ?_⟩
-      have hD : IsSMulRegular D.obj (p : S) :=
-        (isSMulRegular_algebraMap_iff (A := D.obj) (M := D.obj) (r := (p : S))).mp (by
-          rw [map_natCast]
-          exact D.property.2)
+        (show (Ideal.span {(p : S)}).FG from Submodule.fg_span_singleton _)).obj D.obj
+      have hJ : ((Ideal.span {(p : S)}).map (algebraMap S Λ)).map (algebraMap Λ X.obj) =
+          Ideal.span {(p : X.obj)} := by
+        simp only [Ideal.map_span_natCast]
+      refine ⟨hJ ▸ X.property, ?_⟩
+      have hD : IsSMulRegular D.obj (p : S) := isSMulRegular_toModuleCat_obj p S D
       have h := CommAlgCat.isSMulRegular_completedExtendScalars_obj.{u, u, u} S Λ (p : S) D.obj hD
       have h' := (isSMulRegular_algebraMap_iff (A := X.obj) (M := X.obj)
         (r := algebraMap S Λ (p : S))).mpr h
@@ -118,18 +120,23 @@ to `p`-complete `p`-torsion-free `Λ`-algebras, for a flat `S`-algebra `Λ`. -/
       exact h'
 
 /-- `p`-complete `p`-torsion-free `Λ`-algebras are complete for the image of `(p)` from `S`. -/
-noncomputable abbrev toAdicCompleteAlg :
+private noncomputable abbrev toAdicCompleteAlg :
     CompleteTorsionFreeAlg p Λ ⥤
       CommAlgCat.AdicCompleteAlg.{u, u} Λ ((Ideal.span {(p : S)}).map (algebraMap S Λ)) :=
-  ObjectProperty.ιOfLE fun B hB ↦ (map_span_natCast p S Λ (B := B)).symm ▸ hB.1
+  ObjectProperty.ιOfLE fun B hB ↦ by
+    have hJ : ((Ideal.span {(p : S)}).map (algebraMap S Λ)).map (algebraMap Λ B) =
+        Ideal.span {(p : B)} := by
+      simp only [Ideal.map_span_natCast]
+    exact hJ.symm ▸ hB.1
 
 /-- Completed base change is left adjoint to restriction of scalars on `p`-complete
 `p`-torsion-free algebras. -/
 noncomputable def completedExtendRestrictScalarsAdj :
     completedExtendScalars p S Λ ⊣ restrictScalars p S Λ :=
   (CommAlgCat.completedExtendRestrictScalarsAdj.{u, u, u} S Λ (Ideal.span {(p : S)})
-    (fg_span_natCast p S)).restrictFullyFaithful
+    (show (Ideal.span {(p : S)}).FG from Submodule.fg_span_singleton _)).restrictFullyFaithful
     (iC := ObjectProperty.ι _) (iD := toAdicCompleteAlg p S Λ) (ObjectProperty.fullyFaithfulι _)
+    -- Both squares commute on the nose: the two functors are lifts of the `CommAlgCat` functors.
     (ObjectProperty.fullyFaithfulιOfLE _) (eqToIso rfl) (eqToIso rfl)
 
 /-- Underlying algebra of `completedExtendScalars`: the `p`-adic completion of `Λ ⊗[S] D`. -/
@@ -137,7 +144,15 @@ noncomputable def completedExtendRestrictScalarsAdj :
 theorem completedExtendScalars_obj_obj (D : CompleteTorsionFreeAlg p S) :
     ((completedExtendScalars p S Λ).obj D).obj =
       ((CommAlgCat.completedExtendScalars.{u, u, u} S Λ (Ideal.span {(p : S)})
-        (fg_span_natCast p S)).obj D.obj).obj :=
+        (show (Ideal.span {(p : S)}).FG from Submodule.fg_span_singleton _)).obj D.obj).obj :=
+  rfl
+
+/-- Underlying ring map of `completedExtendScalars`: the completed base change of the map. -/
+@[simp]
+theorem completedExtendScalars_map_hom {D D' : CompleteTorsionFreeAlg p S} (f : D ⟶ D') :
+    ((completedExtendScalars p S Λ).map f).hom =
+      ((CommAlgCat.completedExtendScalars.{u, u, u} S Λ (Ideal.span {(p : S)})
+        (show (Ideal.span {(p : S)}).FG from Submodule.fg_span_singleton _)).map f.hom).hom :=
   rfl
 
 /-- Element-level evaluation of the hom-set equivalence of `completedExtendRestrictScalarsAdj`:
@@ -152,6 +167,8 @@ theorem completedExtendRestrictScalarsAdj_homEquiv_apply_hom (D : CompleteTorsio
           (Λ ⊗[S] D.obj) ((1 : Λ) ⊗ₜ[S] x))) := by
   rw [completedExtendRestrictScalarsAdj, Adjunction.restrictFullyFaithful_homEquiv_apply]
   simp [CommAlgCat.completedExtendRestrictScalarsAdj_unit_app_hom.{u, u, u} S Λ _ _ D.obj x]
+  -- What is left is `eqToIso rfl`, an identity, and the restriction of `f` to the underlying
+  -- `CommAlgCat` map, which is `f.hom` by definition of the full subcategory.
   rfl
 
 /-- Element-level evaluation of the unit of `completedExtendRestrictScalarsAdj`:
@@ -187,6 +204,8 @@ private noncomputable def tensorToRestrictScalars (A : CommAlgCat.{u} S) :
       map_add' _ _ := rfl
       map_smul' s x := by
         let y : Λ ⊗[S] A := x
+        -- On the restricted module, `s` acts on `y` as `algebraMap S Λ s`, by definition of
+        -- `CommAlgCat.restrictScalars`.
         change s • y = algebraMap S Λ s • y
         exact (algebraMap_smul Λ s y).symm }
 
@@ -226,37 +245,42 @@ theorem isSMulReductionMod_toCompletedExtendScalars (D : CompleteTorsionFreeAlg 
         ((toCompletedExtendScalars p S Λ).app D x)) := by
   let A := Λ ⊗[S] D.obj
   let J : Ideal A := completionIdeal p S Λ D
-  have hJ : J = Ideal.span {(p : A)} := map_span_natCast p S Λ
+  have hJ : J = Ideal.span {(p : A)} := by
+    simp only [J, completionIdeal, Ideal.map_span_natCast]
+    -- The casts of `p` through `S → Λ → Λ ⊗[S] D` and into `A` agree by definition.
+    rfl
   have hfg : J.FG := hJ ▸ Submodule.fg_span_singleton _
+  have hJ1 : (J ^ 1).map (algebraMap A (AdicCompletion J A)) =
+      Ideal.span {(p : AdicCompletion J A)} := by
+    rw [pow_one, hJ, Ideal.map_span_natCast]
   -- Multiples of `p` for the various actions are the `p`-fold sums.
   have hmem {R M : Type u} [CommRing R] [AddCommGroup M] [Module R M] (x : M) :
       x ∈ (p : R) • (⊤ : Submodule R M) ↔ ∃ y : M, p • y = x := by
     simp [Submodule.mem_smul_pointwise_iff_exists, Nat.cast_smul_eq_nsmul]
-  have hJmem {M : Type u} [AddCommGroup M] [Module A M] (x : M) :
-      x ∈ J ^ 1 • (⊤ : Submodule A M) ↔ ∃ y : M, p • y = x := by
-    rw [pow_one, hJ, Submodule.ideal_span_singleton_smul, hmem]
-  -- `eval 1` is reduction modulo `p` on the completion.
-  have hker (y : AdicCompletion J A) : AdicCompletion.eval J A 1 y = 0 ↔ ∃ z, p • z = y := by
-    rw [← LinearMap.mem_ker, ← AdicCompletion.pow_smul_top_eq_ker_eval hfg, hJmem]
-  have hof (x : A) : AdicCompletion.eval J A 1 (AdicCompletion.of J A x) = 0 ↔
-      ∃ z, p • z = x := by
-    rw [AdicCompletion.eval_of, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, hJmem]
+  have hspan {R : Type u} [CommRing R] (x : R) :
+      x ∈ Ideal.span {(p : R)} ↔ ∃ y : R, p • y = x := by
+    simp [Ideal.mem_span_singleton', nsmul_eq_mul, mul_comm]
   refine (isSMulReductionMod_iff _ _).2 ⟨fun y ↦ ?_, fun x ↦ ?_⟩
   · obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective _ y
     let y' : AdicCompletion J A := y
-    obtain ⟨x, hx⟩ := Submodule.mkQ_surjective (J ^ 1 • (⊤ : Submodule A A))
-      (AdicCompletion.eval J A 1 y')
-    obtain ⟨z, hz⟩ := (hker (y' - AdicCompletion.of J A x)).1 (by
-      rw [_root_.map_sub, AdicCompletion.eval_of, hx, sub_self])
+    obtain ⟨x, hx⟩ := AdicCompletion.exists_sub_algebraMap_mem_map_pow hfg 1 y'
+    rw [hJ1, hspan] at hx
+    obtain ⟨z, hz⟩ := hx
     refine ⟨x, (Submodule.Quotient.eq _).2 ((hmem _).2 ⟨-z, ?_⟩)⟩
     rw [toCompletedExtendScalars_app_apply]
-    have h : p • -z = AdicCompletion.of J A x - y' := by rw [smul_neg, hz, neg_sub]
+    -- `algebraMap A Â` is `AdicCompletion.of`.
+    have h : p • -z = algebraMap A (AdicCompletion J A) x - y' := by rw [smul_neg, hz, neg_sub]
     exact h
-  · change Submodule.mkQ _ _ = 0 ↔ _
+  · beta_reduce
     rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, hmem,
       toCompletedExtendScalars_app_apply]
-    refine ((hker _).symm.trans (hof x)).trans ?_
+    have h := AdicCompletion.algebraMap_mem_map_pow_iff (I := J) 1 (x := x)
+    rw [hJ1, hspan] at h
+    have hx : (x : A) ∈ J ^ 1 ↔ ∃ y : A, p • y = x := by
+      rw [pow_one, hJ]
+      exact hspan (R := A) x
     simp only [Set.mem_range, Nat.cast_smul_eq_nsmul]
-    exact Iff.rfl
+    -- `algebraMap A Â` is `AdicCompletion.of`.
+    exact h.trans hx
 
 end TauCeti.CompleteTorsionFreeAlg
