@@ -111,15 +111,15 @@ end PowerSeries
 
 namespace MvPowerSeries
 
-variable {K σ : Type*} [NormedField K] {Θ : MvPowerSeries σ K} {T : Set (MvPowerSeries σ K)}
-  {n : ℕ} {p : ℕ} [Fact p.Prime]
+variable {K σ : Type*} [SeminormedCommRing K] {Θ : MvPowerSeries σ K}
+  {T : Set (MvPowerSeries σ K)} {n : ℕ} {p : ℕ} [Fact p.Prime]
 
 /-- **The rate in powers of `p`.** If `‖ϖ‖ = p ^ (-ρ)`, a witness of product at least
 `(p ^ (-1 / (p - 1)) / ‖ϖ‖) ^ |d| / ‖d!‖`, the bound of
 `PowerSeries.hasCoeffNormProductGE_of_padic_rescale_coeff`, is a witness of product at least
 `p ^ (-((1 / (p - 1) - ρ) |d| - v_p(d!)))`. -/
-theorem HasCoeffNormProductGE.rpow_of_rate [NormedAlgebra ℚ_[p] K] [Fintype σ] {d : σ →₀ ℕ}
-    {ϖ : K} {ρ : ℝ} (hϖ : ‖ϖ‖ = (p : ℝ) ^ (-ρ))
+theorem HasCoeffNormProductGE.rpow_of_rate [NormOneClass K] [NormedAlgebra ℚ_[p] K]
+    [Fintype σ] {d : σ →₀ ℕ} {ϖ : K} {ρ : ℝ} (hϖ : ‖ϖ‖ = (p : ℝ) ^ (-ρ))
     (h : Θ.HasCoeffNormProductGE T n d ((((p : ℝ) ^ (-1 / ((p : ℝ) - 1)) / ‖ϖ‖) ^ d.degree /
       ‖d.prod fun _ k ↦ (k ! : K)‖).toNNReal)) :
     Θ.HasCoeffNormProductGE T n d ((p : ℝ) ^

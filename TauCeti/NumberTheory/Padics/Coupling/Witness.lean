@@ -7,13 +7,9 @@ module
 
 public import TauCeti.NumberTheory.Padics.Coupling.Sharpness
 public import TauCeti.RingTheory.MvPowerSeries.CoefficientWitness
-public import TauCeti.RingTheory.MvPowerSeries.CopySubst
-public import TauCeti.NumberTheory.Padics.Coupling.Degrees
-public import Mathlib.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.Coupling.Scale
 import TauCeti.NumberTheory.Padics.Factorial
-import Mathlib.Data.Nat.Multiplicity
 
 /-!
 # Coefficient witnesses along a coupling family
