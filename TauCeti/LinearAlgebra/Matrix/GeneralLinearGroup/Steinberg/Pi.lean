@@ -55,30 +55,35 @@ private theorem bijective_pi_map_evalRingHom (J : Type w) [Finite J] :
   | of_equiv e ih =>
     intro R _
     -- Reindex the product along `e`.
-    let r := RingEquiv.piCongrLeft' R e.symm
+    let r : (∀ j, R j) ≃+* ∀ i, R (e i) := RingEquiv.piCongrLeft' R e.symm
+    have hr (i) : (Pi.evalRingHom (fun i ↦ R (e i)) i).comp (r : (∀ j, R j) →+* ∀ i, R (e i)) =
+        Pi.evalRingHom R (e i) := RingHom.ext fun x ↦ by simp [r]
     have key : Equiv.piCongrLeft' (fun j ↦ AlgebraicK2 (R j)) e.symm ∘
           MonoidHom.pi (fun j ↦ map (Pi.evalRingHom R j)) =
         MonoidHom.pi (fun i ↦ map (Pi.evalRingHom (fun i ↦ R (e i)) i)) ∘ mapEquiv r := by
       funext x i
-      simp only [Function.comp_apply, MonoidHom.pi_apply, mapEquiv_apply, map_map,
-        Equiv.piCongrLeft'_apply]
-      -- Both sides are induced by the same ring homomorphism, evaluation at `e i`.
-      rfl
+      simp only [Function.comp_apply, MonoidHom.pi_apply, mapEquiv_apply, map_map, hr,
+        Equiv.piCongrLeft'_apply, Equiv.symm_symm]
     exact ((Equiv.piCongrLeft' (fun j ↦ AlgebraicK2 (R j)) e.symm).comp_bijective _).1
       (key ▸ (ih fun i ↦ R (e i)).comp (mapEquiv r).bijective)
   | h_option ih =>
     intro R _
     -- Split off the factor `none`.
     let r := RingEquiv.piOptionEquivProd (R := R)
+    have hnone : (RingHom.fst _ _).comp (r : (∀ j, R j) →+* R none × ∀ i, R (some i)) =
+        Pi.evalRingHom R none :=
+      RingHom.ext fun x ↦ by simp [r]
+    have hsome (i) : (Pi.evalRingHom (fun i ↦ R (some i)) i).comp ((RingHom.snd _ _).comp
+        (r : (∀ j, R j) →+* R none × ∀ i, R (some i))) = Pi.evalRingHom R (some i) :=
+      RingHom.ext fun x ↦ by simp [r]
     have key : Equiv.piOptionEquivProd ∘ MonoidHom.pi (fun j ↦ map (Pi.evalRingHom R j)) =
         Prod.map id (MonoidHom.pi fun i ↦ map (Pi.evalRingHom (fun i ↦ R (some i)) i)) ∘
           prodEquiv _ _ ∘ mapEquiv r := by
       funext x
       refine Prod.ext ?_ (funext fun i ↦ ?_) <;>
         simp only [Function.comp_apply, MonoidHom.pi_apply, mapEquiv_apply, map_map,
-          prodEquiv_apply, Prod.map_fst, Prod.map_snd, id_eq]
-      -- In each component both sides are induced by the same evaluation homomorphism.
-      all_goals rfl
+          prodEquiv_apply, Prod.map_fst, Prod.map_snd, id_eq, hnone, hsome,
+          Equiv.piOptionEquivProd_apply]
     exact (Equiv.piOptionEquivProd.comp_bijective _).1 <| key ▸
       (Function.bijective_id.prodMap (ih fun i ↦ R (some i))).comp
         ((prodEquiv _ _).bijective.comp (mapEquiv r).bijective)

@@ -6,15 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.SimpleModule.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Diagonal
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Symbol
 
-import Mathlib.RingTheory.LittleWedderburn
-import Mathlib.RingTheory.SimpleModule.WedderburnArtin
+import Mathlib.RingTheory.Jacobson.Semiprimary
 import TauCeti.FieldTheory.MilnorK.FiniteField
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.DivisionRing
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Matsumoto
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Morita
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Pi
+import TauCeti.RingTheory.Semisimple.Wedderburn.Finite
 
 /-!
 # `K₂` of a finite field is trivial
@@ -39,7 +39,8 @@ finite-field theorem in `unconditional/CFSGOutsideClean/MilnorK2.lean` of
 
 * `TauCeti.steinbergSymbol_eq_one_of_finite`: all stable Steinberg symbols of a finite field vanish.
 * `TauCeti.AlgebraicK2.symbolSubgroup_eq_bot_of_finite`: the stable symbol subgroup is trivial.
-* `TauCeti.AlgebraicK2.instSubsingletonOfFinite`: `K₂` of a finite semisimple ring is trivial.
+* `TauCeti.AlgebraicK2.instSubsingletonOfFiniteOfIsSemisimpleRing`: `K₂` of a finite semisimple ring
+  is trivial.
 * `TauCeti.kTwo_finiteField`: for a finite field `F`, the map `St(F) → GL_∞(F)` is injective.
 
 ## References
@@ -77,16 +78,17 @@ private theorem subsingleton_of_finite_field (F : Type*) [Field F] [Finite F] :
 
 /-- **`K₂` of a finite semisimple ring is trivial.** This covers finite fields, finite products of
 finite fields, such as `ZMod n` for `n` squarefree, and matrix rings over them. -/
-instance instSubsingletonOfFinite {A : Type*} [Ring A] [Finite A] [IsSemisimpleRing A] :
-    Subsingleton (AlgebraicK2 A) := by
-  obtain ⟨n, D, d, _, _, ⟨e⟩⟩ := IsSemisimpleRing.exists_ringEquiv_pi_matrix_divisionRing A
-  have hD (i : Fin n) : Finite (D i) :=
-    .of_surjective (fun a ↦ e a i 0 0) fun x ↦
-      ⟨e.symm (Function.update 0 i (Matrix.of fun _ _ ↦ x)), by simp⟩
-  have h (i : Fin n) : Subsingleton (AlgebraicK2 (Matrix (Fin (d i)) (Fin (d i)) (D i))) :=
-    have := subsingleton_of_finite_field (D i)
-    (matrixEquiv (D i) (Fin (d i))).toEquiv.subsingleton
-  exact ((mapEquiv e).trans (piEquiv _)).toEquiv.subsingleton
+instance instSubsingletonOfFiniteOfIsSemisimpleRing {A : Type*} [Ring A] [Finite A]
+    [IsSemisimpleRing A] : Subsingleton (AlgebraicK2 A) := by
+  obtain ⟨r, K, _, _, n, _, ⟨e⟩⟩ := exists_ringEquiv_quotient_jacobson_pi_matrix_field A
+  -- The Jacobson radical of a semisimple ring is zero.
+  let e₀ : A ≃+* A ⧸ Ring.jacobson A :=
+    (RingEquiv.quotientBot A).symm.trans
+      (Ideal.quotEquivOfEq (IsSemisimpleRing.jacobson_eq_bot A).symm)
+  have h (i : Fin r) : Subsingleton (AlgebraicK2 (Matrix (Fin (n i)) (Fin (n i)) (K i))) :=
+    have := subsingleton_of_finite_field (K i)
+    (matrixEquiv (K i) (Fin (n i))).toEquiv.subsingleton
+  exact ((mapEquiv (e₀.trans e)).trans (piEquiv _)).toEquiv.subsingleton
 
 end AlgebraicK2
 

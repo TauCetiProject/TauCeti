@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.Ideal.Determinant
-public import Mathlib.RingTheory.SimpleModule.Basic
 public import Mathlib.RingTheory.Nilpotent.Defs
 
 import Mathlib.RingTheory.ZMod
@@ -17,7 +16,8 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.FiniteField
 # Relative `K₁` of an ideal with finite semisimple quotient
 
 Let `I` be a two-sided ideal of a ring `R` such that `R ⧸ I` is finite and semisimple. Then
-`K₂(R ⧸ I)` is trivial (`TauCeti.AlgebraicK2.instSubsingletonOfFinite`), so by the exact sequence
+`K₂(R ⧸ I)` is trivial (`TauCeti.AlgebraicK2.instSubsingletonOfFiniteOfIsSemisimpleRing`), so by the
+exact sequence
 
   `K₂(R ⧸ I) → K₁(R, I) → K₁(R) → K₁(R ⧸ I)`
 
@@ -35,12 +35,9 @@ The hypotheses on the quotient matter: for a Euclidean domain, `SK₁(R, I)` can
 
 ## Main results
 
-* `TauCeti.idealAlgebraicK1.toAlgebraicK1_ker_injective_of_finite`,
-  `TauCeti.idealAlgebraicK1.toAlgebraicK1_injective_of_finite`: `K₁(R, I) → K₁(R)` is injective
-  when `R ⧸ I` is finite and semisimple.
-* `TauCeti.specialIdealAlgebraicK1_ker_eq_bot_of_finite`,
-  `TauCeti.specialIdealAlgebraicK1_eq_bot_of_finite`: `SK₁(R, I)` is trivial when `SK₁(R)` is
-  trivial and `R ⧸ I` is finite and reduced.
+* `TauCeti.specialIdealAlgebraicK1_ker_eq_bot_of_finite_of_isReduced`,
+  `TauCeti.specialIdealAlgebraicK1_eq_bot_of_finite_of_isReduced`: `SK₁(R, I)` is
+  trivial when `SK₁(R)` is trivial and `R ⧸ I` is finite and reduced.
 * `TauCeti.specialIdealAlgebraicK1_int_eq_bot`: `SK₁(ℤ, nℤ)` is trivial for squarefree `n`.
 * `TauCeti.subsingleton_idealAlgebraicK1_int_iff`: for squarefree `n`, the group `K₁(ℤ, nℤ)` is
   trivial exactly when `n > 2`.
@@ -59,26 +56,6 @@ open TwoSidedIdeal
 
 namespace TauCeti
 
-namespace idealAlgebraicK1
-
-variable {R S : Type*} [Ring R] [Ring S]
-
-/-- For a surjective homomorphism `f : R →+* S` onto a finite semisimple ring, the forgetful map
-`K₁(R, ker f) → K₁(R)` is injective. -/
-theorem toAlgebraicK1_ker_injective_of_finite {f : R →+* S} (hf : Function.Surjective f)
-    [Finite S] [IsSemisimpleRing S] : Function.Injective (toAlgebraicK1 (ker f)) :=
-  (AlgebraicK2.map_surjective_iff_toAlgebraicK1_injective hf).1
-    (Function.surjective_to_subsingleton _)
-
-/-- For a two-sided ideal `I` with finite semisimple quotient ring, the forgetful map
-`K₁(R, I) → K₁(R)` is injective. -/
-theorem toAlgebraicK1_injective_of_finite (I : TwoSidedIdeal R) [Finite I.ringCon.Quotient]
-    [IsSemisimpleRing I.ringCon.Quotient] : Function.Injective (toAlgebraicK1 I) :=
-  (AlgebraicK2.map_mk'_surjective_iff_toAlgebraicK1_injective I).1
-    (Function.surjective_to_subsingleton _)
-
-end idealAlgebraicK1
-
 section CommRing
 
 variable {R S : Type*} [CommRing R] [CommRing S]
@@ -86,7 +63,7 @@ variable {R S : Type*} [CommRing R] [CommRing S]
 /-- If `SK₁(R)` is trivial, then `SK₁(R, ker f)` is trivial for every homomorphism `f : R →+* S`
 to a finite reduced ring. The homomorphism need not be surjective: its range is again finite and
 reduced. -/
-theorem specialIdealAlgebraicK1_ker_eq_bot_of_finite (h : specialAlgebraicK1 R = ⊥)
+theorem specialIdealAlgebraicK1_ker_eq_bot_of_finite_of_isReduced (h : specialAlgebraicK1 R = ⊥)
     (f : R →+* S) [Finite S] [IsReduced S] : specialIdealAlgebraicK1 (ker f) = ⊥ := by
   have : IsReduced f.range := isReduced_of_injective f.range.subtype Subtype.val_injective
   have := IsArtinianRing.isSemisimpleRing_of_isReduced f.range
@@ -94,16 +71,16 @@ theorem specialIdealAlgebraicK1_ker_eq_bot_of_finite (h : specialAlgebraicK1 R =
     ext x
     simp [mem_ker, Subtype.ext_iff]
   rw [specialIdealAlgebraicK1_eq_bot_iff_toAlgebraicK1_injective h, ← hker]
-  exact idealAlgebraicK1.toAlgebraicK1_ker_injective_of_finite f.rangeRestrict_surjective
+  exact idealAlgebraicK1.toAlgebraicK1_ker_injective_of_subsingleton f.rangeRestrict_surjective
 
 /-- If `SK₁(R)` is trivial, then `SK₁(R, I)` is trivial for every ideal `I` with finite reduced
 quotient ring. -/
-theorem specialIdealAlgebraicK1_eq_bot_of_finite (h : specialAlgebraicK1 R = ⊥)
+theorem specialIdealAlgebraicK1_eq_bot_of_finite_of_isReduced (h : specialAlgebraicK1 R = ⊥)
     (I : TwoSidedIdeal R) [Finite I.ringCon.Quotient] [IsReduced I.ringCon.Quotient] :
     specialIdealAlgebraicK1 I = ⊥ :=
   have := IsArtinianRing.isSemisimpleRing_of_isReduced I.ringCon.Quotient
   (specialIdealAlgebraicK1_eq_bot_iff_toAlgebraicK1_injective h).2
-    (idealAlgebraicK1.toAlgebraicK1_injective_of_finite I)
+    (idealAlgebraicK1.toAlgebraicK1_injective_of_subsingleton I)
 
 end CommRing
 
@@ -120,7 +97,7 @@ theorem specialIdealAlgebraicK1_int_eq_bot (hn : Squarefree n) :
     ext x
     rw [Ideal.mem_toTwoSided, ← ZMod.ker_intCastRingHom, mem_ker, RingHom.mem_ker]
   rw [← hker]
-  exact specialIdealAlgebraicK1_ker_eq_bot_of_finite
+  exact specialIdealAlgebraicK1_ker_eq_bot_of_finite_of_isReduced
     (specialAlgebraicK1_eq_bot_of_euclideanDomain ℤ) _
 
 /-- For squarefree `n`, the relative group `K₁(ℤ, nℤ)` is trivial exactly when `n > 2`. For
