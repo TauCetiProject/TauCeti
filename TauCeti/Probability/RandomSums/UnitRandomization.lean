@@ -24,7 +24,9 @@ random norm with law `g` as an iterated norm:
 `lawNorm g p y` is the `Lᵖ(g)` norm of `z ↦ lawNorm u p (fun i ↦ zᵢ • yᵢ)`
 (`MeasureTheory.Measure.lawNorm_eq_eLpNorm_lawNorm_smul`). This holds at every exponent,
 including `p = ∞`, and for every finite family of vectors in a normed space. The integrand
-depends measurably on the coefficients (`MeasureTheory.Measure.measurable_lawNorm_smul`).
+depends measurably on the coefficients, by
+`MeasureTheory.Measure.measurable_lawNorm_smul` from
+`TauCeti.Probability.RandomSums.Norm.Semicontinuity`.
 
 More generally, one unit may be shared by all coordinates in a fiber of a map `σ : ι → κ`.
 Then the inner random norm is that of the tuple of fiber sums `∑ i with σ i = j, zᵢ • yᵢ`
@@ -59,14 +61,6 @@ open MeasureTheory ProbabilityTheory
 open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
-
-/-- The `u`-random norms of a tuple rescaled by scalar coefficients depend measurably on
-those coefficients. -/
-theorem measurable_lawNorm_smul {𝕜 E ι : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
-    [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜] [SeminormedAddCommGroup E]
-    [NormedSpace 𝕜 E] [Fintype ι] {u : Measure 𝕜} {p : ℝ≥0∞} (y : ι → E) :
-    Measurable fun z : ι → 𝕜 ↦ lawNorm u p (fun i ↦ z i • y i) :=
-  ((lowerSemicontinuous_lawNorm u p).comp (by fun_prop)).measurable
 
 variable {𝕜 E ι : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]

@@ -20,7 +20,8 @@ semicontinuous in `x` for every coefficient law and every exponent, including la
 finite moments and `s = ∞`: this is Fatou's lemma for the pointwise convergent random sums
 (`MeasureTheory.Measure.lowerSemicontinuous_lawNorm`). In particular, the random norms of the
 values of strongly measurable functions depend measurably on the point
-(`MeasureTheory.Measure.measurable_lawNorm_apply`).
+(`MeasureTheory.Measure.measurable_lawNorm_apply`), including tuples rescaled by scalar
+coefficients (`MeasureTheory.Measure.measurable_lawNorm_smul`).
 
 For `1 ≤ s` the random norm is moreover weakly lower semicontinuous. If every coordinate of a
 net of tuples converges weakly, then the random norm of the limit is at most the lower limit of
@@ -75,6 +76,12 @@ theorem measurable_lawNorm_apply {T : Type*} [MeasurableSpace T] {ν : Measure �
   borelize (ι → E)
   exact (lowerSemicontinuous_lawNorm ν s).measurable.comp
     (StronglyMeasurable.of_eval hf).measurable
+
+/-- The `u`-random norms of a tuple rescaled by scalar coefficients depend measurably on
+those coefficients. -/
+theorem measurable_lawNorm_smul {u : Measure 𝕜} {p : ℝ≥0∞} (y : ι → E) :
+    Measurable fun z : ι → 𝕜 ↦ lawNorm u p (fun i ↦ z i • y i) :=
+  ((lowerSemicontinuous_lawNorm u p).comp (by fun_prop)).measurable
 
 end NormedField
 

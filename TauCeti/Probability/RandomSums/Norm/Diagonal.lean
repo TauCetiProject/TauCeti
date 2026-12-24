@@ -63,8 +63,7 @@ and column coefficients. This holds at every exponent, including `p = ∞`. -/
 theorem lawNorm_diag_le_doubleNorm (hν : IsUnitLaw ν) (hp : 1 ≤ p) (x : ι × ι → E) :
     lawNorm ν p (fun i ↦ x (i, i)) ≤ doubleNorm ν p x := by
   classical
-  have : ν.IsNegInvariant :=
-    ⟨by simpa [Measure.neg_def] using hν.map_const_mul (a := -1) (by simp)⟩
+  have : ν.IsNegInvariant := hν.symmetricLaw.isNegInvariant
   set N := Fintype.card (ι → ℤˣ)
   have hN0 : (N : ℝ≥0∞) ≠ 0 := by simp [N]
   -- Averaging the sign changes `x (i, j) ↦ wᵢ wⱼ • x (i, j)` keeps exactly the diagonal.
