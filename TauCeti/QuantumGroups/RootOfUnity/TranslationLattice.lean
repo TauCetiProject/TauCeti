@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.MonoidAlgebra.PairingEvaluation
+public import TauCeti.Algebra.MonoidAlgebra.CharEval.Pairing
 public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
 import TauCeti.Algebra.BigOperators.ZPow
 
@@ -125,12 +125,12 @@ theorem levelLattice_eq_closure_support [Finite ι] [IsDomain R] [P.IsReduced]
       algebraMap_smul]
   induction i using b.induction_reflect with
   | h₀ i hi =>
-    rw [SetLike.mem_coe, hrefl, pairingIn_same, mul_comm, mul_smul, natCast_zsmul]
+    rw [SetLike.mem_coe, hrefl, pairingIn_same, mul_comm _ (2 : ℤ), mul_smul, natCast_zsmul]
     exact sub_mem hi (zsmul_mem hi 2)
   | h₁ i hi => exact AddSubgroup.subset_closure (mem_image_of_mem _ hi)
   | h₂ i j hi hj =>
     obtain ⟨k, hk⟩ := hd.rootLevel_dvd_rootLevel_mul_pairingIn ℓ i j
-    rw [SetLike.mem_coe, hrefl, hk, mul_comm, mul_smul, natCast_zsmul]
+    rw [SetLike.mem_coe, hrefl, hk, mul_comm _ k, mul_smul, natCast_zsmul]
     exact sub_mem hi (zsmul_mem (AddSubgroup.subset_closure (mem_image_of_mem _ hj)) k)
 
 section Radical
@@ -149,8 +149,9 @@ theorem map_ofAdd_eq_one_of_mem_levelLattice (hu : u ^ ℓ = 1)
     obtain ⟨i, hi, rfl⟩ := hx
     dsimp only
     obtain ⟨k, hk⟩ := (natCast_rootLevel_dvd_iff_of_ne_zero (ℓ := ℓ) (hd.pos i).ne' _).mp dvd_rfl
-    rw [ofAdd_nsmul, map_pow, hχ i hi, ← zpow_natCast, ← zpow_mul, mul_right_comm,
-      hk, mul_assoc, zpow_mul, zpow_natCast, hu, one_zpow]
+    have h : (d i * m i : ℤ) * rootLevel d ℓ i = ℓ * (m i * k) := by linear_combination m i * hk
+    rw [ofAdd_nsmul, map_pow, hχ i hi, ← zpow_natCast, ← zpow_mul, h, zpow_mul, zpow_natCast, hu,
+      one_zpow]
   | zero => rw [ofAdd_zero, map_one]
   | add x y _ _ hx hy => rw [ofAdd_add, map_mul, hx, hy, mul_one]
   | neg x _ hx => rw [ofAdd_neg, map_inv, hx, inv_one]
@@ -187,7 +188,7 @@ theorem map₂_ofAdd_eq_one_iff_mem_levelLattice (hu : orderOf u = ℓ) {x : M}
     rw [ofAdd_sum, map_prod, prod_apply, one_apply] at h2
     rw [← h2]
     exact Finset.prod_congr rfl fun j _ ↦ by
-      rw [ofAdd_zsmul, map_zpow, pow_apply, hB j j.property, ← zpow_mul, mul_comm]
+      rw [ofAdd_zsmul, map_zpow, pow_apply, hB j j.property, ← zpow_mul, mul_comm (c j)]
   have h4 : (ℓ : ℤ) ∣ d i * c i := by
     classical
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)] at h1
@@ -198,7 +199,7 @@ theorem map₂_ofAdd_eq_one_iff_mem_levelLattice (hu : orderOf u = ℓ) {x : M}
     convert h3 using 1
     ring
   obtain ⟨k, hk⟩ := (natCast_rootLevel_dvd_iff_of_ne_zero (hd.pos i).ne' _).mpr h4
-  rw [hk, mul_comm, mul_smul, natCast_zsmul]
+  rw [hk, mul_comm _ k, mul_smul, natCast_zsmul]
   exact zsmul_mem (P.rootLevel_smul_root_mem_levelLattice d ℓ i) k
 
 end Radical

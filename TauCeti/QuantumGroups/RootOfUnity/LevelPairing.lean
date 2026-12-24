@@ -143,9 +143,9 @@ theorem IsSymmetrizer.rootLevel_dvd_rootLevel_mul_pairingIn {ι R M N : Type*} [
     [CharZero R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
     {P : RootPairing ι R M N} [P.IsCrystallographic] {d : ι → ℕ} (hd : P.IsSymmetrizer d) (ℓ : ℕ)
     (i j : ι) : (rootLevel d ℓ j : ℤ) ∣ rootLevel d ℓ i * P.pairingIn ℤ i j := by
-  rw [natCast_rootLevel_dvd_iff_of_ne_zero (hd.pos j).ne', mul_left_comm, hd.mul_pairingIn j i,
-    mul_left_comm, ← mul_assoc]
-  exact ((natCast_rootLevel_dvd_iff_of_ne_zero (hd.pos i).ne' _).mp dvd_rfl).mul_right _
+  obtain ⟨k, hk⟩ := (natCast_rootLevel_dvd_iff_of_ne_zero (ℓ := ℓ) (hd.pos i).ne' _).mp dvd_rfl
+  refine (natCast_rootLevel_dvd_iff_of_ne_zero (hd.pos j).ne' _).mpr ⟨k * P.pairingIn ℤ j i, ?_⟩
+  linear_combination rootLevel d ℓ i * hd.mul_pairingIn j i + P.pairingIn ℤ j i * hk
 
 /-- **The level of a root is invariant under the Weyl group**: `ℓ_(w β) = ℓ_β`, when the levels are
 invariant under the reflections. They are for a symmetrizer `d`
