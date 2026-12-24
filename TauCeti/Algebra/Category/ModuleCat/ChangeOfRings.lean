@@ -20,6 +20,7 @@ public import Mathlib.RingTheory.Localization.BaseChange
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.Algebra.DirectSum.BaseChange
 import TauCeti.Algebra.DirectSum.IsCompl
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 import TauCeti.LinearAlgebra.TensorProduct.Cyclic
@@ -695,7 +696,7 @@ theorem ExtendScalars.isCompl_span_image_oneTmul {M : ModuleCat.{w} R} {P Q : Su
   let := f.toAlgebra
   rw [ExtendScalars.span_image_oneTmul_eq_baseChange,
     ExtendScalars.span_image_oneTmul_eq_baseChange]
-  exact (DirectSum.IsInternal.baseChange (S := S) _ h.isInternal_pair).isCompl_fin_two
+  exact h.baseChange S
 
 /-- For a direct summand `P` of `M` with a basis `(bᵢ)`, the elements `1 ⊗ bᵢ` form a basis of the
 submodule of the extension of scalars along `f` spanned by `1 ⊗ P`. -/

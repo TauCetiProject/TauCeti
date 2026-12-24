@@ -42,7 +42,7 @@ definition.
 
 * **Base change.** For a field extension `K / k`, the Jacobian of the base-changed curve `X_K` is
   the base change of the Jacobian of `X` (`jacobianBaseChangeIso`), through the isomorphism
-  `picardComponentZeroBaseChangeIso` of the two representing schemes.
+  `picardComponentBaseChangeIso` at degree zero.
 * **Dimension.** For a curve of genus `g`, every representable degree component `Picᵈ_{X/k}` is
   smooth of relative dimension `g` over `k` (`smoothOfRelativeDimension_picardComponent_of_field`),
   so the Jacobian has dimension `g` (`AlgebraicGeometry.Scheme.dim_jacobian`). Over a separable
@@ -121,7 +121,7 @@ theorem smoothOfRelativeDimension_picardComponent_of_field (d : ℤ)
   -- It is the base change of `Pic⁰_{X/k}` along `φ`.
   have hφ : SmoothOfRelativeDimension (X.genus k)
       ((Over.pullback φ).obj (picardComponent (X ↘ Spec (.of k)) 0)).hom := by
-    rw [← Over.w (picardComponentZeroBaseChangeIso (X ↘ Spec (.of k)) φ).inv]
+    rw [← Over.w (picardComponentBaseChangeIso (X ↘ Spec (.of k)) φ 0).inv]
     exact (MorphismProperty.cancel_left_of_respectsIso (@SmoothOfRelativeDimension _) _ _).2 hK
   have : Surjective φ := inferInstanceAs (Surjective (Spec.map (CommRingCat.ofHom _)))
   have : Flat φ := inferInstanceAs (Flat (Spec.map (CommRingCat.ofHom _)))
@@ -230,7 +230,7 @@ variable (K : Type u) [Field K] [Algebra k K]
 /-- **The Jacobian commutes with extension of the base field.** For a field extension `K / k`, the
 Jacobian over `K` of the base-changed curve `X_K ⟶ Spec K` is isomorphic, as an abelian variety, to
 the base change of the Jacobian of `X`. Its underlying isomorphism is the comparison
-`picardComponentZeroBaseChangeIso` of the two representing schemes of `Pic⁰`
+`picardComponentBaseChangeIso` at degree zero
 (`isoToOver_jacobianBaseChangeIso`). -/
 def jacobianBaseChangeIso :
     jacobian (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap k K))) f) ≅
@@ -242,12 +242,12 @@ def jacobianBaseChangeIso :
     eqToIso ((jacobian f).commGrpMk_baseChange_toOver K).symm)
 
 /-- The isomorphism of group schemes underlying `jacobianBaseChangeIso` is the comparison
-`picardComponentZeroBaseChangeIso` of the representing schemes of `Pic⁰`, up to the transport
+`picardComponentBaseChangeIso` at degree zero, up to the transport
 isomorphisms of `jacobian_toOver` and `AbelianVariety.baseChange_toOver`. -/
 theorem isoToOver_jacobianBaseChangeIso :
     AbelianVariety.isoToOver (jacobianBaseChangeIso f K) =
       eqToIso (jacobian_toOver _) ≪≫
-        picardComponentZeroBaseChangeIso f (Spec.map (CommRingCat.ofHom (algebraMap k K))) ≪≫
+        picardComponentBaseChangeIso f (Spec.map (CommRingCat.ofHom (algebraMap k K))) 0 ≪≫
         (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap k K)))).mapIso
           (eqToIso (jacobian_toOver f).symm) ≪≫
         eqToIso ((jacobian f).baseChange_toOver K).symm := by

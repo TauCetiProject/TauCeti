@@ -17,6 +17,7 @@ import TauCeti.Analysis.ODE.ScalarLinear
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Monotonicity of functions along integral curves
@@ -66,6 +67,9 @@ including those with an endpoint such as `[0, ∞)`, without a Hausdorff assumpt
 * `IsMIntegralCurve.antitone_comp_of_ne_zero`,
   `IsMIntegralCurve.lt_of_mvfderiv_apply_lt_zero_of_ne_zero`: the same when the field is
   `C¹` at its zeros on `γ` and `f` is differentiable with `df(v) ≤ 0` elsewhere on `γ`.
+* `IsMIntegralCurve.strictAnti_comp_of_ne_zero`: `f` strictly decreases along `γ` when the field is
+  `C¹` at its zeros on `γ`, `df(v) < 0` elsewhere on `γ`, and the field does not vanish at some
+  point of `γ`.
 * `IsMIntegralCurveOn.strictAntiOn_comp`: `f` strictly decreases along an integral curve on a
   convex set of times when `df(v) < 0` along `γ` at its interior times.
 * `IsMIntegralCurveOn.apply_eq_add_smul_of_mvfderiv_apply_eq`: a map `g` into a normed space
@@ -168,6 +172,20 @@ theorem lt_of_mvfderiv_apply_lt_zero_of_ne_zero [IsManifold I 1 M]
     rw [hγ.apply_eq_of_eq_zero (hv _ hu) hu s] at hvs
     exact hvs hu
   exact hγ.lt_of_mvfderiv_apply_lt_zero (fun u ↦ hf _ (h u)) (fun u ↦ hvf _ (h u)) hs hst
+
+/-- **A strict Lyapunov function strictly decreases along nonconstant integral curves.** Let `v` be
+`C¹` at the zeros it has on its integral curve `γ`, and let `df(v) < 0` elsewhere on `γ`. If `v`
+does not vanish at some point of `γ`, then `f` strictly decreases along `γ`. -/
+theorem strictAnti_comp_of_ne_zero [IsManifold I 1 M]
+    (hv : ∀ t, v (γ t) = 0 → CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ t))
+    (hγ : IsMIntegralCurve γ v) (hvf : ∀ t, v (γ t) ≠ 0 → mvfderiv I f (γ t) (v (γ t)) < 0)
+    {t₀ : ℝ} (ht₀ : v (γ t₀) ≠ 0) : StrictAnti (f ∘ γ) := by
+  -- A curve through a zero of `v` is constant, so `γ` avoids the zeros of `v`.
+  have hne (t : ℝ) : v (γ t) ≠ 0 := fun ht ↦ ht₀ <| by
+    rwa [hγ.apply_eq_of_eq_zero (hv _ ht) ht t₀]
+  exact fun s t hst ↦ hγ.lt_of_mvfderiv_apply_lt_zero_of_ne_zero hv
+    (fun u hu ↦ TauCeti.mdifferentiableAt_of_mvfderiv_apply_ne_zero (hvf u hu).ne)
+    (fun u hu ↦ (hvf u hu).le) (hvf s (hne s)) hst
 
 end IsMIntegralCurve
 

@@ -35,6 +35,8 @@ counterpart of `NumberField.InfinitePlace.eq_equivOfRingEquiv_iff`.
   corresponding finite place of `K`.
 * `IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv_mapRingEquiv_toRingEquiv`: transporting
   a finite place of `L` along `RingOfIntegers.mapRingEquiv σ.toRingEquiv` agrees with `σ • w`.
+* `IsDedekindDomain.HeightOneSpectrum.under_equivOfRingEquiv_mapRingEquiv`: transporting a finite
+  place of `L` along an automorphism of `L` over `K` preserves the place of `K` below it.
 -/
 
 public section
@@ -98,5 +100,13 @@ theorem equivOfRingEquiv_mapRingEquiv_toRingEquiv (σ : L ≃ₐ[R] L)
     ext x
     exact (NumberField.algebraMap_smul_eq_apply σ x).symm
   rw [he, equivOfRingEquiv_toRingEquiv]
+
+/-- An automorphism of `L` over `K` carries a finite place of `L` to a place over the same finite
+place of `K`. -/
+theorem under_equivOfRingEquiv_mapRingEquiv {K : Type*} [Field K] [Algebra K L] (σ : L ≃ₐ[K] L)
+    (w : HeightOneSpectrum (𝓞 L)) :
+    (equivOfRingEquiv (RingOfIntegers.mapRingEquiv σ.toRingEquiv) w).under (𝓞 K) =
+      w.under (𝓞 K) := by
+  rw [equivOfRingEquiv_mapRingEquiv_toRingEquiv, under_smul]
 
 end IsDedekindDomain.HeightOneSpectrum

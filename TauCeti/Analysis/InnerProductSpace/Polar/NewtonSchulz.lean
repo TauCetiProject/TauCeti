@@ -253,11 +253,7 @@ theorem polarFactor_oddStep_iterate {n : ℕ} (c : Fin n → ℝ) (k : ℕ) (X :
 theorem oddStep_iterate_sub_polarFactor {n : ℕ} (c : Fin n → ℝ) (k : ℕ) (X : E →ₗ[𝕜] F) :
     (oddStep c)^[k] X - X.polarFactor =
       X.polarFactor ∘ₗ X.isSymmetric_operatorAbs.cfc (fun t ↦ (oddScalar c)^[k] t - 1) := by
-  have h : X.isSymmetric_operatorAbs.cfc (fun t ↦ (oddScalar c)^[k] t - 1) =
-      X.isSymmetric_operatorAbs.cfc (oddScalar c)^[k] - 1 := by
-    refine ((X.isSymmetric_operatorAbs.eq_cfc_iff _).mpr fun μ x hx ↦ ?_).symm
-    simp [IsSymmetric.cfc_apply_of_apply_eq_smul _ _ hx, sub_smul]
-  rw [oddStep_iterate_eq_polarFactor_comp_cfc, h, comp_sub, one_eq_id, comp_id]
+  rw [oddStep_iterate_eq_polarFactor_comp_cfc, polarFactor_comp_cfc_sub_polarFactor]
 
 /-- **Operator-norm error of the odd polynomial iteration.** The distance of the `k`-th iterate
 from the polar factor `U` of `X` is the largest value of `|p^[k](σᵢ) - 1|` over the nonzero

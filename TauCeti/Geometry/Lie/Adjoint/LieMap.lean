@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
+public import TauCeti.Geometry.Lie.ContinuousFunctor
 public import TauCeti.Geometry.Lie.Functor
 import TauCeti.Geometry.Lie.Exponential.Classification
 
@@ -21,6 +22,9 @@ sides carry the one-parameter subgroup `exp(t X)` of `K` to the one-parameter su
 generator. In particular, conjugating a homomorphism by `g` transports the
 data read off from its differential, for instance the coroot and root vectors of a rank-one
 homomorphism `SU(2) → G`, by `Ad g`.
+
+The adjoint action is natural: for a continuous homomorphism `f : G → K` of Lie groups,
+`df (Ad g X) = Ad (f g) (df X)` (`ContinuousMonoidHom.lieMap_Ad`).
 -/
 
 public section
@@ -63,3 +67,26 @@ theorem lieMap_conj (φ : ContMDiffMonoidMorphism I' I ∞ K G) (g : G) :
   lieMap_eq_Ad_comp_of_apply_eq φ _ g (φ.conj_apply g)
 
 end ContMDiffMonoidMorphism
+
+/-- **Naturality of the adjoint action.** For a continuous homomorphism `f : G → K` of Lie groups,
+`df (Ad g X) = Ad (f g) (df X)`. -/
+@[simp]
+theorem ContinuousMonoidHom.lieMap_Ad (f : G →ₜ* K) (g : G) (X : LeftInvariantDerivation I G) :
+    lieMap (I := I) (I' := I') f (Ad (I := I) g X) =
+      Ad (I := I') (f g) (lieMap (I := I) (I' := I') f X) := by
+  -- `f ∘ (x ↦ g x g⁻¹)` is the conjugate of `f` by `f g`; compare the differentials of the two.
+  have h := ContMDiffMonoidMorphism.lieMap_eq_Ad_comp_of_apply_eq
+    (f.toContMDiffMonoidMorphism I I')
+    ((f.toContMDiffMonoidMorphism I I').comp (ContMDiffMonoidMorphism.id.conj g)) (f g) fun x ↦ by
+      simp
+  rw [_root_.lieMap_comp, ContMDiffMonoidMorphism.lieMap_conj, _root_.lieMap_id] at h
+  simpa only [lieMap_def, LieHom.comp_apply, LieEquiv.coe_toLieHom, one_apply_eq_self] using
+    LieHom.congr_fun h X
+
+/-- For an automorphism `θ` of a Lie group, `dθ (Ad g X) = Ad (θ g) (dθ X)`; more generally for an
+isomorphism of Lie groups. -/
+@[simp]
+theorem ContinuousMulEquiv.lieEquiv_Ad (e : G ≃ₜ* K) (g : G) (X : LeftInvariantDerivation I G) :
+    e.lieEquiv I I' (Ad (I := I) g X) = Ad (I := I') (e g) (e.lieEquiv I I' X) := by
+  rw [lieEquiv_apply, lieEquiv_apply]
+  exact ContinuousMonoidHom.lieMap_Ad (ContinuousMonoidHom.ofClass e) g X

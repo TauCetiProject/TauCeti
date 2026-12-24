@@ -46,6 +46,8 @@ the point factors uniquely through the quotient algebra.
   quotient-subgroup membership along a surjective bialgebra morphism.
 * `CommHopfAlgCat.range_mapDomain_mkQuotient`: the image of `(mkQuotient H I).hom` under
   `BialgHom.mapDomain` on `A`-valued points is `quotientPointsSubgroup H I (CommAlgCat.of R A)`.
+* `TauCeti.HopfIdeal.mem_range_mapDomain_mkBialgHom_iff`: the points in the image of the quotient
+  bialgebra map are those killing `I`, for unbundled algebras.
 
 ## Implementation notes
 
@@ -369,6 +371,18 @@ theorem _root_.CommHopfAlgCat.range_mapDomain_mkQuotient (H : _root_.CommHopfAlg
   rw [← coe_quotientPointsHom H I (CommAlgCat.of R A), SetLike.mem_coe]
   exact (mem_range_quotientPointsHom_iff H I (CommAlgCat.of R A) g).trans
     (mem_quotientPointsSubgroup_iff H I (CommAlgCat.of R A) g).symm
+
+/-- A point of the ambient group is the image of a point of the closed subgroup with coordinate ring
+`H ⧸ I` exactly when it kills the Hopf ideal `I`. This is
+`CommHopfAlgCat.mem_range_quotientPointsHom_iff` for unbundled algebras. -/
+theorem _root_.TauCeti.HopfIdeal.mem_range_mapDomain_mkBialgHom_iff {H : Type v} [CommRing H]
+    [HopfAlgebra R H] (I : HopfIdeal R H) {A : Type w} [CommRing A] [Algebra R A]
+    {g : WithConv (H →ₐ[R] A)} :
+    g ∈ Set.range (BialgHom.mapDomain (A := A)
+        (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)) ↔
+      ∀ x ∈ I, g.ofConv x = 0 := by
+  rw [← hom_mkQuotient (.of R H) I, CommHopfAlgCat.range_mapDomain_mkQuotient]
+  exact mem_quotientPointsSubgroup_iff _ _ _ _
 
 end CommHopfAlgCat
 

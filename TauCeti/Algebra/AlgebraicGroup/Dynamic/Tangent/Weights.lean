@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import Mathlib.Algebra.DirectSum.Decomposition
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.BaseChange
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.Order.SupIndep
 
@@ -23,6 +24,12 @@ nonnegative adjoint weight spaces, that of its dynamic unipotent subgroup is the
 sum of the strictly positive weight spaces, and that of its dynamic Levi subgroup is the
 zero adjoint weight space. The coefficient of infinitesimal conjugation extracts the
 corresponding weight component.
+
+Over an arbitrary, not necessarily flat, coefficient algebra `B` the Lie algebras of the dynamic
+parabolic and unipotent subgroups are the scalar extensions of the corresponding steps of the weight
+filtration of the adjoint representation
+(`BialgHom.tangentScalarExtensionEquiv_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff`,
+`BialgHom.tangentScalarExtensionEquiv_mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff`).
 
 Consequently the dynamic parabolic has the full Lie algebra exactly when the cocharacter has no
 negative adjoint weights (`BialgHom.lieSubalgebra_parabolicDefiningHopfIdeal_eq_top_iff`), and
@@ -158,6 +165,83 @@ private theorem cotangentLinearEquiv_decompose_adjointWeightSpace_apply
   | add y z _ _ hy hz =>
     simpa only [map_add, _root_.add_apply, DirectSum.decompose_add,
       DirectSum.add_apply, Submodule.coe_add] using congrArg₂ (· + ·) hy hz
+
+section ScalarExtension
+
+variable {B : Type*} [CommRing B] [Algebra R B]
+
+/-- Differentiating the `n`th universal conjugation coefficient along a `B`-valued tangent vector
+extracts its component of weight `n`. -/
+theorem tangentScalarExtensionEquiv_coeff_conjugationAlgHom (l : H →ₐc[R] LaurentPolynomial R)
+    (x : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) (h : H) (n : ℤ) :
+    Derivation.tangentScalarExtensionEquiv x ((Cocharacter.conjugationAlgHom l h).coeff n) =
+      Derivation.tangentScalarExtensionEquiv ((l.cocharacterWeightProj
+        (Module.Dual R (Bialgebra.CotangentSpace R H)) n).baseChange B x) h := by
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, _root_.add_apply, hx, hy]
+  | tmul c v =>
+    have hv : v ∈ ⨆ m, l.cocharacterWeightSpace
+        (Module.Dual R (Bialgebra.CotangentSpace R H)) m := by
+      rw [l.iSup_cocharacterWeightSpace_eq_top]
+      trivial
+    induction hv using Submodule.iSup_induction' with
+    | mem m v hv =>
+      have hc := cotangentLinearEquiv_coeff_conjugationAlgHom_of_mem_adjointWeightSpace l
+        (l.adjointWeightSpace_eq_cocharacterWeightSpace m ▸ hv) h n
+      apply (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective
+      simp only [LinearMap.baseChange_tmul, Derivation.tangentScalarExtensionEquiv_tmul,
+        TauCeti.algEquivSelf_derivation_smul_apply, Derivation.mapValue_apply, hc]
+      split_ifs with hnm
+      · rw [hnm, l.cocharacterWeightProj_of_mem hv]
+      · rw [l.cocharacterWeightProj_of_mem_of_ne hnm hv, map_zero, _root_.zero_apply]
+    | zero => simp
+    | add v w _ _ hv hw =>
+      simp only [TensorProduct.tmul_add, map_add, _root_.add_apply, hv, hw]
+
+/-- The `n`th conjugation coefficients of a `B`-valued tangent vector all vanish exactly when its
+component of weight `n` does. -/
+private theorem forall_tangentScalarExtensionEquiv_coeff_conjugationAlgHom_eq_zero_iff
+    (l : H →ₐc[R] LaurentPolynomial R)
+    {x : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)} {n : ℤ} :
+    (∀ h, Derivation.tangentScalarExtensionEquiv x
+        ((Cocharacter.conjugationAlgHom l h).coeff n) = 0) ↔
+      (l.cocharacterWeightProj (Module.Dual R (Bialgebra.CotangentSpace R H)) n).baseChange B x =
+        0 := by
+  simp only [tangentScalarExtensionEquiv_coeff_conjugationAlgHom]
+  refine ⟨fun h ↦ Derivation.tangentScalarExtensionEquiv.injective (Derivation.ext fun y ↦ ?_),
+    fun h y ↦ by rw [h, map_zero, _root_.zero_apply]⟩
+  rw [h y, map_zero, _root_.zero_apply]
+
+/-- **The Lie algebra of the dynamic parabolic subgroup over any coefficient algebra** `B` is the
+scalar extension to `B` of the filtration step of nonnegative weights of the adjoint
+representation. No flatness of `B` is assumed. -/
+theorem tangentScalarExtensionEquiv_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff
+    (l : H →ₐc[R] LaurentPolynomial R)
+    {x : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)} :
+    Derivation.tangentScalarExtensionEquiv x ∈
+        (parabolicDefiningHopfIdeal l).lieSubalgebra (B := B) ↔
+      x ∈ (l.weightFiltration (Module.Dual R (Bialgebra.CotangentSpace R H)) 0).baseChange B := by
+  rw [mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff, mem_baseChange_weightFiltration_iff,
+    forall_comm]
+  simp only [forall_comm (α := H),
+    forall_tangentScalarExtensionEquiv_coeff_conjugationAlgHom_eq_zero_iff]
+
+/-- **The Lie algebra of the dynamic unipotent subgroup over any coefficient algebra** `B` is the
+scalar extension to `B` of the filtration step of positive weights of the adjoint representation.
+No flatness of `B` is assumed. -/
+theorem tangentScalarExtensionEquiv_mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff
+    (l : H →ₐc[R] LaurentPolynomial R)
+    {x : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)} :
+    Derivation.tangentScalarExtensionEquiv x ∈
+        l.unipotentDefiningHopfIdeal.lieSubalgebra (B := B) ↔
+      x ∈ (l.weightFiltration (Module.Dual R (Bialgebra.CotangentSpace R H)) 1).baseChange B := by
+  have hlt (n : ℤ) : n < 1 ↔ n ≤ 0 := Int.lt_add_one_iff (b := 0)
+  rw [mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff, mem_baseChange_weightFiltration_iff,
+    forall_comm]
+  simp only [forall_comm (α := H), hlt,
+    forall_tangentScalarExtensionEquiv_coeff_conjugationAlgHom_eq_zero_iff]
+
+end ScalarExtension
 
 /-- The sum of a set of adjoint weight spaces is characterized by vanishing of the
 infinitesimal conjugation coefficients at all weights outside that set. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Complex.Basic
@@ -47,6 +48,8 @@ approximation.
 
 ## Main results
 
+* `Matrix.isHurwitz_iff_of_charpoly_eq`: Hurwitz stability depends only on the characteristic
+  polynomial.
 * `Matrix.isHurwitz_iff_isPositivelyStable_neg`, `Matrix.isHurwitz_neg_iff`: `A` is Hurwitz iff
   `-A` is positively stable, and `-A` is Hurwitz iff `A` is positively stable.
 * `Matrix.IsPositivelyStable.det_ne_zero`, `Matrix.IsPositivelyStable.isUnit`: invertibility.
@@ -89,6 +92,16 @@ def IsHurwitz (A : Matrix n n ℝ) : Prop :=
 theorem isHurwitz_iff :
     A.IsHurwitz ↔ ∀ μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ)), μ.re < 0 :=
   Iff.rfl
+
+/-- Hurwitz stability depends only on the characteristic polynomial; in particular it is
+invariant under similarity and reindexing. -/
+theorem isHurwitz_iff_of_charpoly_eq {m : Type*} [Fintype m] [DecidableEq m]
+    {A' : Matrix m m ℝ} (h : A.charpoly = A'.charpoly) : A.IsHurwitz ↔ A'.IsHurwitz := by
+  have hs : spectrum ℂ (A.map (algebraMap ℝ ℂ)) = spectrum ℂ (A'.map (algebraMap ℝ ℂ)) := by
+    ext μ
+    rw [mem_spectrum_iff_isRoot_charpoly, mem_spectrum_iff_isRoot_charpoly, charpoly_map,
+      charpoly_map, h]
+  rw [isHurwitz_iff, isHurwitz_iff, hs]
 
 /-- A real matrix is Hurwitz if and only if its transpose is Hurwitz. -/
 @[simp]

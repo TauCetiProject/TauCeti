@@ -67,11 +67,13 @@ namespace TauCeti.ElectricalNetwork
 variable {V : Type*} [Fintype V] [MeasurableSpace V] [MeasurableSingletonClass V]
   (N : ElectricalNetwork V) {x b : V}
 
-/-- On a preconnected network, in particular on a connected one, the walk started at any vertex
-reaches any vertex `b` in finite mean time. -/
-theorem meanHittingTime_walk_ne_top (hN : N.graph.Preconnected) (x b : V) :
-    N.walk.meanHittingTime (Measure.dirac x) {b} ≠ ⊤ :=
-  Kernel.meanHittingTime_dirac_ne_top
+omit [Fintype V] in
+/-- On a finite preconnected network, in particular on a finite connected one, the walk started at
+any vertex reaches any vertex `b` in finite mean time. -/
+theorem meanHittingTime_walk_ne_top [Finite V] (hN : N.graph.Preconnected) (x b : V) :
+    N.walk.meanHittingTime (Measure.dirac x) {b} ≠ ⊤ := by
+  cases nonempty_fintype V
+  exact Kernel.meanHittingTime_dirac_ne_top
     (fun y => (Kernel.reaches_def y b).1 (N.reaches_walk_of_reachable (hN y b))) x
 
 /-- **First-step analysis for mean hitting times, in electrical form.** If the mean hitting time
@@ -86,7 +88,7 @@ theorem sum_cond_mul_toReal_meanHittingTime_sub_eq_weight (hx : x ≠ b)
   have h := Kernel.toReal_meanHittingTime_dirac_of_notMem (Set.mem_singleton_iff.not.2 hx) hfin
   simp_rw [measureReal_def, N.toReal_walk_apply_singleton hpos, div_mul_eq_mul_div,
     ← Finset.sum_div] at h
-  simp_rw [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, ← weight_def]
+  simp_rw [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, ← weight_eq_sum]
   rw [h]
   field_simp
   ring

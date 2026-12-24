@@ -9,16 +9,19 @@ public import TauCeti.RepresentationTheory.AsModule
 import TauCeti.Algebra.MonoidAlgebra.CosetBasis
 
 /-!
-# Restriction of projective group-algebra modules
+# Projective group-algebra modules: restriction to subgroups and to scalars
 
 If the `k[G]`-module `ρ.asModule` of a representation is projective, then so is the
 `k[H]`-module of its restriction `ρ.comp φ` along every injective group homomorphism `φ : H →* G`:
 the group algebra `k[G]` is a free `k[H]`-module on a set of coset representatives
 (`MonoidHom.mapDomainRingHom_moduleProjective_of_injective`), and the two `k[H]`-module structures
 on `V` are identified by `Representation.linearEquivAsModuleComp`. Neither group need be finite.
+The space `V` itself is then projective over `k`, because `k[G]` is free over `k`.
 
 ## Main results
 
+* `Representation.moduleProjective_of_asModule`: the space of a projective representation is
+  projective over the base.
 * `Representation.moduleProjective_asModule_comp_of_injective`: restriction along an injective
   group homomorphism preserves projectivity of the group-algebra module.
 * `Representation.moduleProjective_asModule_comp_subtype`: the instance for the restriction to a
@@ -30,6 +33,14 @@ public section
 open scoped MonoidAlgebra
 
 namespace Representation
+
+/-- **The space of a projective representation is projective over the base**, because the monoid
+algebra `k[G]` is free over `k`. -/
+theorem moduleProjective_of_asModule {k G V : Type*} [CommSemiring k] [Monoid G]
+    [AddCommMonoid V] [Module k V] (ρ : Representation k G V) [Module.Projective k[G] ρ.asModule] :
+    Module.Projective k V :=
+  have : Module.Projective k ρ.asModule := .trans k k[G] ρ.asModule
+  .of_equiv ρ.asModuleEquiv
 
 variable {k G H V : Type*} [CommSemiring k] [Group G] [Group H] [AddCommMonoid V] [Module k V]
 

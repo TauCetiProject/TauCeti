@@ -17,6 +17,9 @@ coercions `H → GL n R → Matrix n n R` by hand.
 
 The linear automorphism `Matrix.GeneralLinearGroup.toLin g` of `n → R` acts on a vector as
 multiplication by the matrix `g` (`Matrix.GeneralLinearGroup.toLin_smul_eq_mulVec`).
+
+An element of `GL n R` sends nonzero row vectors to nonzero row vectors
+(`Matrix.GeneralLinearGroup.vecMul_ne_zero`).
 -/
 
 public section
@@ -39,5 +42,11 @@ theorem coe_subgroup_mul_mulVec {H : Subgroup (GL n R)} (g h : H) (v : n → R) 
 theorem toLin_smul_eq_mulVec {n R : Type*} [DecidableEq n] [Fintype n] [CommRing R] (g : GL n R)
     (v : n → R) : toLin g • v = (g : Matrix n n R) *ᵥ v := by
   rw [Units.smul_def, Module.End.smul_def, toLin_apply, mulVecLin_apply]
+
+/-- An element of the general linear group sends nonzero row vectors to nonzero row vectors,
+since multiplication by an invertible matrix is injective
+(`Matrix.vecMul_injective_of_isUnit`). -/
+theorem vecMul_ne_zero (g : GL n R) {v : n → R} (hv : v ≠ 0) : v ᵥ* (g : Matrix n n R) ≠ 0 := by
+  simpa only [zero_vecMul] using (vecMul_injective_of_isUnit g.isUnit).ne hv
 
 end Matrix.GeneralLinearGroup

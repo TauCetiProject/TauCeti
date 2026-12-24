@@ -61,6 +61,11 @@ trivial at complementary sets of places
   `GL_n(𝔸ᶠ)` commute when their components commute at every place.
 * `IsDedekindDomain.FiniteAdeleRing.commute_of_forall_map_proj_eq_one_or`: two elements of
   `GL_n(𝔸ᶠ)` commute when at every place one of them has component `1`.
+* `IsDedekindDomain.FiniteAdeleRing.matrix_ext_mapMatrix`: matrices over `𝔸ᶠ` are determined by
+  their components, in the `RingHom.mapMatrix` form.
+* `IsDedekindDomain.FiniteAdeleRing.mapMatrix_proj_indicatorOne_smul`,
+  `IsDedekindDomain.FiniteAdeleRing.mapMatrix_proj_one_add_indicatorOne_smul`: the components of
+  `1_S • M` and of `1 + 1_S • (M - 1)`.
 
 ## References
 
@@ -302,5 +307,40 @@ theorem continuous_ofAdicCompletionMatrix (v : HeightOneSpectrum R) :
 theorem continuous_ofAdicCompletionGL (v : HeightOneSpectrum R) :
     Continuous (ofAdicCompletionGL (ι := ι) K v) :=
   Continuous.units_map _ (continuous_ofAdicCompletionMatrix v)
+
+
+/-! ### Matrices with an indicator, place by place -/
+
+/-- Matrices over the finite adeles are determined by their components at the finite places. -/
+theorem matrix_ext_mapMatrix {X Y : Matrix ι ι 𝔸ᶠ[R, K]}
+    (h : ∀ v, (proj K v).toRingHom.mapMatrix X = (proj K v).toRingHom.mapMatrix Y) : X = Y :=
+  matrix_ext fun v ↦ by simpa using h v
+
+open Classical in
+/-- At a place `v`, multiplying a matrix by the indicator of `S` keeps it when `v ∈ S` and kills
+it otherwise. -/
+theorem mapMatrix_proj_indicatorOne_smul (S : Set (HeightOneSpectrum R))
+    (M : Matrix ι ι 𝔸ᶠ[R, K]) (v : HeightOneSpectrum R) :
+    (proj K v).toRingHom.mapMatrix (indicatorOne (K := K) S • M) =
+      if v ∈ S then (proj K v).toRingHom.mapMatrix M else 0 := by
+  ext i j
+  by_cases hv : v ∈ S <;> simp [hv]
+
+open Classical in
+/-- At a place `v`, `1 + 1_S • (M - 1)` is `M` when `v ∈ S` and `1` otherwise. -/
+theorem mapMatrix_proj_one_add_indicatorOne_smul (S : Set (HeightOneSpectrum R))
+    (M : Matrix ι ι 𝔸ᶠ[R, K]) (v : HeightOneSpectrum R) :
+    (proj K v).toRingHom.mapMatrix (1 + indicatorOne (K := K) S • (M - 1)) =
+      if v ∈ S then (proj K v).toRingHom.mapMatrix M else 1 := by
+  rw [map_add, map_one, mapMatrix_proj_indicatorOne_smul, map_sub, map_one]
+  split_ifs
+  exacts [add_sub_cancel _ _, add_zero _]
+
+/-- The scalar matrices commute with taking components at a place. -/
+theorem algebraMap_comp_proj_eq (v : HeightOneSpectrum R) :
+    (algebraMap (v.adicCompletion K) (Matrix ι ι (v.adicCompletion K))).comp (proj K v).toRingHom =
+      (proj K v).toRingHom.mapMatrix.comp (algebraMap 𝔸ᶠ[R, K] (Matrix ι ι 𝔸ᶠ[R, K])) := by
+  ext x i j
+  by_cases h : i = j <;> simp [Matrix.algebraMap_matrix_apply, h]
 
 end IsDedekindDomain.FiniteAdeleRing

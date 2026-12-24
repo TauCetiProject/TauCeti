@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
 public import TauCeti.LinearAlgebra.RootSystem.Opposition.BasedAut
 import Mathlib.GroupTheory.GroupAction.Blocks
@@ -38,6 +39,8 @@ coweights, for instance of the geometric conjugacy class of a cocharacter of a r
   `RootPairing.dominantRepresentative_smul_of_mem_basedAut` for those preserving the base.
 * `RootPairing.dominantRepresentative_neg`: the representative of `-x` is `-w₀` applied to that of
   `x`.
+* `RootPairing.dominantRepresentative_baseChange_tmul`: for a root datum over `ℤ`, taking the
+  dominant representative commutes with extension of scalars to `ℚ`.
 
 ## References
 
@@ -158,7 +161,7 @@ theorem weylOrbitEquivDominantChamber_symm_apply (x : dominantChamber P b) :
 /-- Taking the dominant representative commutes with nonnegative scaling. -/
 theorem dominantRepresentative_smul_of_nonneg [PosMulMono R] {t : R} (ht : 0 ≤ t) (x : M) :
     P.dominantRepresentative b (t • x) = t • P.dominantRepresentative b x := by
-  obtain ⟨w, hw⟩ := P.dominantRepresentative_mem_orbit b x
+  obtain ⟨w, hw⟩ := mem_orbit_iff.mp (P.dominantRepresentative_mem_orbit b x)
   refine (eq_dominantRepresentative_iff.mpr ⟨⟨w, ?_⟩, smul_mem_dominantChamber P b ht
     (P.dominantRepresentative_mem_dominantChamber b x)⟩).symm
   exact (smul_comm w t x).trans congr(t • $hw)
@@ -169,5 +172,38 @@ theorem dominantRepresentative_neg [CharZero R] (x : M) :
     P.dominantRepresentative b (-x) = oppositionAut P b • P.dominantRepresentative b x := by
   rw [← dominantRepresentative_smul_of_mem_basedAut P b (oppositionAut_mem_basedAut P b),
     oppositionAut_smul, ← smul_neg, dominantRepresentative_weylGroup_smul]
+
+section BaseChange
+
+open TensorProduct
+
+variable {ι M N : Type*} [Finite ι] [AddCommGroup M] [AddCommGroup N] (P : RootPairing ι ℤ M N)
+  [P.IsReduced] (b : P.Base) [Module.Free ℤ N] [Module.Finite ℤ N]
+
+/-- **The dominant representative under extension of scalars to `ℚ`**: for `a ≥ 0`, the dominant
+representative of `a ⊗ x` is `a ⊗ y`, where `y` is the dominant representative of `x`. -/
+theorem dominantRepresentative_baseChange_tmul {a : ℚ} (ha : 0 ≤ a) (x : M) :
+    (P.baseChange ℚ).dominantRepresentative (b.baseChange ℚ) (a ⊗ₜ x) =
+      a ⊗ₜ P.dominantRepresentative b x := by
+  obtain rfl | ha := ha.eq_or_lt
+  · simp
+  obtain ⟨⟨w, hw⟩, h⟩ := mem_orbit_iff.mp (P.dominantRepresentative_mem_orbit b x)
+  refine (eq_dominantRepresentative_iff.mpr ⟨?_, (tmul_mem_dominantChamber_baseChange_iff P b ha
+    _).mpr (P.dominantRepresentative_mem_dominantChamber b x)⟩).symm
+  rw [← h]
+  clear h
+  -- A product of reflections of `P` acts on `a ⊗ x` as the same product for `P.baseChange ℚ`.
+  induction hw using weylGroup.induction generalizing x with
+  | mem i =>
+    refine ⟨weylGroup.ofIdx (P.baseChange ℚ) i, ?_⟩
+    simp [Subgroup.smul_def]
+  | one =>
+    rw [← Submonoid.one_def, one_smul]
+    exact mem_orbit_self _
+  | mul w₁ w₂ hw₁ hw₂ ih₁ ih₂ =>
+    rw [← Submonoid.mk_mul_mk _ _ _ hw₁ hw₂, mul_smul, ← orbit_eq_iff.mpr (ih₂ x)]
+    exact ih₁ _
+
+end BaseChange
 
 end RootPairing

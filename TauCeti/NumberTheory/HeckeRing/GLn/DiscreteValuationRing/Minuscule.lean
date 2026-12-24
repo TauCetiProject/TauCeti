@@ -132,6 +132,16 @@ theorem minusculeDiag_mul (π π' : Kˣ) (n j : ℕ) :
   funext i
   by_cases h : (i : ℕ) < j <;> simp [h]
 
+/-- A ring homomorphism `f` carries `diag(π^{(j)}, 1^{(n - j)})` to
+`diag(f(π)^{(j)}, 1^{(n - j)})`. -/
+theorem map_minusculeDiag {L : Type*} [Field L] (f : K →+* L) (π : Kˣ) (n j : ℕ) :
+    GeneralLinearGroup.map f (minusculeDiag π n j) =
+      minusculeDiag (Units.map (f : K →* L) π) n j := by
+  rw [minusculeDiag, minusculeDiag, map_diagGL]
+  congr 1
+  funext i
+  split_ifs <;> simp
+
 /-- `diag(π^{(j)}, 1^{(n - j)})⁻¹ = diag(π⁻¹^{(j)}, 1^{(n - j)})`. -/
 theorem minusculeDiag_inv (π : Kˣ) (n j : ℕ) :
     (minusculeDiag π n j)⁻¹ = minusculeDiag π⁻¹ n j := by

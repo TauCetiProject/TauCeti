@@ -224,6 +224,16 @@ theorem standardColDatum_mul_left {m' : Type*} [Fintype m'] (P : Matrix m m' O)
       O.standardColDatum χ (r * P) (y.map Subtype.val) := by
   simp only [standardColDatum_map, Matrix.mul_assoc]
 
+/-- Left multiplication of the fixed rows `r` by a square matrix `G` scales the column datum by
+the inverse determinant character. No invertibility hypothesis is needed. -/
+theorem standardColDatum_mul_fixed (G : Matrix b b O) (y : Matrix m b A) :
+    O.standardColDatum χ (G * r) y = (χ G.det)⁻¹ * O.standardColDatum χ r y := by
+  by_cases hy : ∃ y₀ : Matrix m b O, y₀.map Subtype.val = y
+  · obtain ⟨y₀, rfl⟩ := hy
+    simp only [standardColDatum_map, Matrix.mul_assoc, det_mul, map_mul, mul_inv]
+  · rw [O.standardColDatum_eq_zero_of_not_integral χ _ hy,
+      O.standardColDatum_eq_zero_of_not_integral χ _ hy, mul_zero]
+
 variable {s} in
 omit [DecidableEq a] in
 /-- If `s v = 0` with `v` integral, the standard column datum of `s` is invariant under the shear

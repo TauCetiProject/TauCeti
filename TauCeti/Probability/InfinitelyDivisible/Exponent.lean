@@ -37,6 +37,12 @@ measure of a triplet, and the exponent is continuous by dominated convergence.
 * `TauCeti.integrable_levyIntegrand`: the integrand is integrable against every measure
   integrating `min 1 x²`, and `TauCeti.LevyTriplet.integrable_levyIntegrand` against the Lévy
   measure of a triplet.
+* `TauCeti.tendsto_sq_mul_measureReal_abs_gt`: `r² ν {x | r < |x|} → 0` as `r → 0+`, for every
+  measure integrating `min 1 x²`.
+* `TauCeti.LevyTriplet.pos_of_le_measureReal_abs_gt` and
+  `TauCeti.LevyTriplet.lt_two_of_le_measureReal_abs_gt`: if the tail `ν {y | x < |y|}` of a Lévy
+  measure is at least `c x ^ (-α)`, with `c > 0`, then `0 < α` if this holds for large `x`, and
+  `α < 2` if it holds for small `x`.
 * `TauCeti.LevyTriplet.exponent_zero`, `TauCeti.LevyTriplet.exponent_neg`,
   `TauCeti.LevyTriplet.continuous_exponent`: `ψ(0) = 0`, `ψ(-t) = conj ψ(t)`, and `ψ` is
   continuous.
@@ -147,6 +153,36 @@ theorem integrable_min_one_sq {ν : Measure ℝ}
   (lintegral_ofReal_ne_top_iff_integrable (by fun_prop)
     (ae_of_all _ fun x ↦ le_min zero_le_one (sq_nonneg x))).1 hν.ne
 
+/-- A measure `ν` with `∫⁻ min 1 x² dν < ∞` may be infinite near `0`, but
+`r² ν {x | r < |x|} → 0` as `r → 0+`. -/
+theorem tendsto_sq_mul_measureReal_abs_gt {ν : Measure ℝ}
+    (hν : ∫⁻ x, ENNReal.ofReal (min 1 (x ^ 2)) ∂ν < ∞) :
+    Tendsto (fun r ↦ r ^ 2 * ν.real {x | r < |x|}) (𝓝[>] 0) (𝓝 0) := by
+  have hmeas (r : ℝ) : MeasurableSet {x : ℝ | r < |x|} := by measurability
+  have hint : Tendsto (fun r ↦ ∫ x, {x | r < |x|}.indicator (fun _ ↦ r ^ 2) x ∂ν)
+      (𝓝[>] 0) (𝓝 (∫ _, 0 ∂ν)) := by
+    refine tendsto_integral_filter_of_dominated_convergence (fun x ↦ min 1 (x ^ 2))
+      (Eventually.of_forall fun r ↦
+        (measurable_const.indicator (hmeas r)).aestronglyMeasurable) ?_
+      (integrable_min_one_sq hν) (ae_of_all _ fun x ↦ ?_)
+    · filter_upwards [Ioo_mem_nhdsGT one_pos] with r hr
+      refine ae_of_all _ fun x ↦ ?_
+      rw [Real.norm_eq_abs, abs_of_nonneg (Set.indicator_nonneg (fun _ _ ↦ sq_nonneg r) x)]
+      refine Set.indicator_apply_le' (fun hx ↦ ?_) fun _ ↦ by positivity
+      exact le_min (pow_le_one₀ hr.1.le hr.2.le)
+        (sq_le_sq.2 (by rw [abs_of_pos hr.1]; exact (Set.mem_ofPred.1 hx).le))
+    · refine squeeze_zero (fun r ↦ Set.indicator_nonneg (fun _ _ ↦ sq_nonneg r) x)
+        (fun r ↦ Set.indicator_le_self' (fun _ _ ↦ sq_nonneg r) x) ?_
+      exact ((continuous_pow 2).tendsto' (0 : ℝ) 0 (by simp)).mono_left nhdsWithin_le_nhds
+  simpa [integral_indicator_const _ (hmeas _), mul_comm] using hint
+
+/-- Every measure `ν` with `∫⁻ min 1 x² dν < ∞` integrates the difference of the two compensators
+`x 1_{|x| ≤ 1}` and `sin x`. -/
+theorem integrable_truncate_one_sub_sin {ν : Measure ℝ}
+    (hν : ∫⁻ x, ENNReal.ofReal (min 1 (x ^ 2)) ∂ν < ∞) :
+    Integrable (fun x ↦ Real.truncate 1 x - Real.sin x) ν :=
+  (integrable_min_one_sq hν).mono' (by fun_prop) (ae_of_all _ Real.abs_truncate_one_sub_sin_le)
+
 /-- The Lévy–Khintchine integrand is integrable against every measure `ν` with
 `∫⁻ min 1 x² dν < ∞`. -/
 theorem integrable_levyIntegrand {ν : Measure ℝ}
@@ -183,6 +219,35 @@ namespace LevyTriplet
 theorem integrable_min_one_sq (T : LevyTriplet) :
     Integrable (fun x : ℝ ↦ min 1 (x ^ 2)) T.levyMeasure :=
   TauCeti.integrable_min_one_sq T.lintegral_min_lt_top
+
+/-- For a Lévy measure `ν`, `r² ν {x | r < |x|} → 0` as `r → 0+`. -/
+theorem tendsto_sq_mul_measureReal_abs_gt (T : LevyTriplet) :
+    Tendsto (fun r ↦ r ^ 2 * T.levyMeasure.real {x | r < |x|}) (𝓝[>] 0) (𝓝 0) :=
+  TauCeti.tendsto_sq_mul_measureReal_abs_gt T.lintegral_min_lt_top
+
+/-- If the tail of a Lévy measure satisfies `c x ^ (-α) ≤ ν {y | x < |y|}` for large `x`, with
+`c > 0`, then `0 < α`. -/
+theorem pos_of_le_measureReal_abs_gt (T : LevyTriplet) {α c : ℝ} (hc : 0 < c)
+    (h : ∀ᶠ x in atTop, c * x ^ (-α) ≤ T.levyMeasure.real {y | x < |y|}) : 0 < α := by
+  by_contra! hα
+  refine hc.not_ge (ge_of_tendsto T.tendsto_measureReal_abs_gt_atTop ?_)
+  filter_upwards [eventually_ge_atTop 1, h] with x hx hx'
+  exact (le_mul_of_one_le_right hc.le (Real.one_le_rpow hx (by linarith))).trans hx'
+
+/-- If the tail of a Lévy measure satisfies `c x ^ (-α) ≤ ν {y | x < |y|}` for small `x > 0`, with
+`c > 0`, then `α < 2`. -/
+theorem lt_two_of_le_measureReal_abs_gt (T : LevyTriplet) {α c : ℝ} (hc : 0 < c)
+    (h : ∀ᶠ x in 𝓝[>] 0, c * x ^ (-α) ≤ T.levyMeasure.real {y | x < |y|}) : α < 2 := by
+  by_contra! hα
+  refine hc.not_ge (ge_of_tendsto T.tendsto_sq_mul_measureReal_abs_gt ?_)
+  filter_upwards [Ioo_mem_nhdsGT one_pos, h] with x hx hx'
+  have h1 : 1 ≤ x ^ (2 : ℝ) * x ^ (-α) := by
+    rw [← Real.rpow_add hx.1]
+    exact Real.one_le_rpow_of_pos_of_le_one_of_nonpos hx.1 hx.2.le (by linarith)
+  rw [Real.rpow_two] at h1
+  calc c ≤ c * (x ^ 2 * x ^ (-α)) := le_mul_of_one_le_right hc.le h1
+    _ = x ^ 2 * (c * x ^ (-α)) := by ring
+    _ ≤ x ^ 2 * T.levyMeasure.real {y | x < |y|} := by gcongr
 
 /-- The Lévy–Khintchine integrand is integrable against the Lévy measure of every triplet. -/
 theorem integrable_levyIntegrand (T : LevyTriplet) (t : ℝ) :

@@ -10,7 +10,6 @@ import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Fourier.ZMod
 import TauCeti.Data.ZMod.FinEquiv
-import TauCeti.Data.ZMod.Ico
 
 /-!
 # Trigonometric interpolation on an even grid
@@ -23,6 +22,11 @@ coefficients are the weighted discrete coefficients on the band and vanish outsi
 For a positive grid size and a continuous input with summable Fourier coefficients, each
 discrete coefficient is the sum of the continuous coefficients over one residue class
 modulo `2N`. The discrete coefficients themselves are periodic modulo `2N`.
+
+The interpolant `TauCeti.trigInterp` of
+`TauCeti.NumericalAnalysis.Spectral.TrigInterpolation.Band` uses instead the half-open band
+`-N ≤ k < N` on `ℝ`, with no halved endpoint. The two agree at the nodes but in general not
+elsewhere.
 
 ## References
 
@@ -167,17 +171,13 @@ theorem trigInterpolant_trigNode {N : ℕ} (u : AddCircle (2 * π) → ℂ) {j :
           (.inr (by rw [ZMod.val_natCast_of_lt (by omega)]))]
       rw [sum_congr rfl (fun k hk ↦ by rw [ite_eq_right (abs_lt.2 (mem_Ioo.1 hk)).ne, div_one])]
       ring
-    _ = ∑ k, summand k := by
-      have htop : -(N : ℤ) + ↑(2 * N) = (N : ℤ) := by omega
-      simpa only [htop] using ZMod.sum_Ico_intCast_eq_sum (-(N : ℤ)) summand
-    _ = ZMod.dft.symm (ZMod.dft samples) (j : ZMod (2 * N)) := by
-      simp only [summand, ZMod.invDFT_apply, smul_eq_mul, Finset.mul_sum]
-      refine sum_congr rfl fun k _ ↦ ?_
-      rw [mul_comm k (j : ZMod (2 * N))]
-      ring
     _ = u (trigNode N j) := by
-      rw [LinearEquiv.symm_apply_apply]
-      simp only [samples, hval]
+      have htop : -(N : ℤ) + ↑(2 * N) = (N : ℤ) := by omega
+      have h := ZMod.sum_Ico_inv_smul_stdAddChar_smul_dft samples (-(N : ℤ)) (j : ZMod (2 * N))
+      rw [htop] at h
+      conv_rhs => rw [← hval]
+      refine (sum_congr rfl fun k _ ↦ ?_).trans h
+      rw [smul_eq_mul, smul_eq_mul, mul_comm (ZMod.stdAddChar _), ← mul_assoc]
 
 local instance instFactTwoPiPosTrigInterpolation : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 

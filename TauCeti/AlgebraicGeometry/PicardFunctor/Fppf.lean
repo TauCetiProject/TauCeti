@@ -17,6 +17,8 @@ public import Mathlib.CategoryTheory.HomCongr
 public import Mathlib.CategoryTheory.ShrinkYoneda
 public import Mathlib.CategoryTheory.Sites.LeftExact
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
+import TauCeti.CategoryTheory.Sites.LocallyBijective
+import TauCeti.CategoryTheory.Sites.Whiskering
 
 /-!
 # The relative Picard fppf sheaf
@@ -41,6 +43,8 @@ component, require additional geometric input.
 * `TauCeti.AlgebraicGeometry.relativePicardFppfSheaf`: its fppf sheafification;
 * `TauCeti.AlgebraicGeometry.relativePicardToFppfSheaf`: the canonical map from
   `T ↦ Pic(X_T) / Pic(T)` to the relative Picard fppf sheaf;
+* `TauCeti.AlgebraicGeometry.relativePicardToFppfSheaf_app_eq_iff_equalizerSieve_mem`: two
+  classes have the same image exactly when their equalizer sieve is fppf covering;
 * `TauCeti.AlgebraicGeometry.relativePicardToFppfSheafOfMul`: the same map on the relative Picard
   presheaf written multiplicatively;
 * `TauCeti.AlgebraicGeometry.relativePicardFppfSheafHomEquiv`: the universal property of the
@@ -388,6 +392,17 @@ instance isLocallyInjective_relativePicardToFppfSheaf :
     Presheaf.IsLocallyInjective (Scheme.fppfTopology.over S) (relativePicardToFppfSheaf f) := by
   rw [relativePicardToFppfSheaf_eq]
   infer_instance
+
+/-- Two relative Picard classes have the same image in the fppf sheafification exactly when
+they agree fppf locally on the test scheme. -/
+theorem relativePicardToFppfSheaf_app_eq_iff_equalizerSieve_mem {T : Over S}
+    (a b : (relativePicardAddPresheaf f).obj (op T)) :
+    (relativePicardToFppfSheaf f).app (op T) a =
+        (relativePicardToFppfSheaf f).app (op T) b ↔
+      Presheaf.equalizerSieve a b ∈ Scheme.fppfTopology.over S T :=
+  Presheaf.app_eq_iff_equalizerSieve_mem (Scheme.fppfTopology.over S)
+    (relativePicardToFppfSheaf f)
+    ((relativePicardFppfSheaf f).isSheaf_obj_comp (forget AddCommGrpCat)).isSeparated a b
 
 /-- Every section of the relative Picard fppf sheaf is fppf-locally represented by a section
 of the relative Picard presheaf. -/

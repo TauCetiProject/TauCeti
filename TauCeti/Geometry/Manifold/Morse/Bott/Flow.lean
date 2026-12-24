@@ -539,7 +539,8 @@ theorem exists_tendsto_atTop (y : M) :
   obtain ⟨p, hp⟩ := exists_clusterPt_of_compactSpace (map γ atTop)
   have hp : MapClusterPt p atTop γ := mapClusterPt_def.2 hp
   have hpc : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0 := hX.mfderiv_eq_zero_of_forall_eq
-    (Flow.apply_flow_eq_of_mapClusterPt_of_antitone (hX.antitone_flow y) hfc hp)
+    (Flow.apply_flow_eq_of_mapClusterPt_of_antitone (hX.antitone_flow y)
+      (fun _ ↦ hfc.continuousAt) hp)
   -- The orbit enters a small cube of a Morse–Bott chart at `p` at some time `t₀`.
   obtain ⟨φ, hφ⟩ := hX.exists_morseBottChart p hpc
   obtain ⟨r, hr, hrT⟩ := φ.exists_pos_forall_norm_lt_mem_target

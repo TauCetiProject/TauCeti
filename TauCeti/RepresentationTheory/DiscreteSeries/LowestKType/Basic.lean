@@ -37,6 +37,7 @@ exact doubled identities `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestK
   only through the set of indices of the sign of `a`, so it is unchanged by a sign relabelling.
 * `TauCeti.neg_lowestKType_one`: `-(λ - ρ) = -(λ + ρ) + 2ρ` for the lowest `K`-type `λ - ρ` of the
   sign vector `1`.
+* `TauCeti.abs_lowestKType_le_abs_add`: `|lowestKType s l a| ≤ |l a| + 2 card n`.
 
 ## Provenance
 
@@ -143,5 +144,16 @@ theorem DiscreteSeries.HasGap.le_abs_paramAddRho_sub {gap : ℕ} {s : n → ℤ�
   have h3 := two_mul_paramAddRho hg.injective a (hg.parity a)
   have h4 := two_mul_paramAddRho hg.injective b (hg.parity b)
   exact le_abs.2 (.inl (by omega))
+
+/-- Every entry of the lowest `K`-type is at most `|l a| + 2 card n` in absolute value. -/
+theorem abs_lowestKType_le_abs_add {α : Type*} [DecidableEq α] (s : n → α) (l : n → ℤ) (a : n) :
+    |lowestKType s l a| ≤ |l a| + 2 * Fintype.card n := by
+  -- both `2ρ` and `2ρ_c` are at most `card n` in absolute value
+  rw [lowestKType_def, paramAddRho_def]
+  have h1 := abs_le.1 (abs_twoRhoOn_le l (fun _ _ ↦ True) a)
+  have h2 := abs_le.1 (abs_twoRhoOn_le l (fun i j ↦ s i = s j) a)
+  have h3 := abs_le.1 (le_refl |l a|)
+  rw [abs_le]
+  constructor <;> omega
 
 end TauCeti

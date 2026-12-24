@@ -75,7 +75,7 @@ theorem effResistance_singleEdge (c : ℝ≥0) : (singleEdge c).effResistance 0 
   rcases eq_or_ne c 0 with rfl | hc
   · refine ((singleEdge 0).effResistance_eq_zero_of_not_connected (fun h => ?_) 0 1).trans
       (by simp)
-    simpa [weight_def, singleEdge_cond] using
+    simpa [weight_eq_sum, singleEdge_cond] using
       weight_pos_of_preconnected (singleEdge 0) h.preconnected 0
   have hN : (singleEdge c).graph.Preconnected := by
     have h01 : (singleEdge c).graph.Adj 0 1 :=
@@ -136,7 +136,7 @@ theorem unitSquare_cond (i j : Fin 4) :
 
 /-- Each vertex of the unit square has weight two. -/
 theorem weight_unitSquare (x : Fin 4) : unitSquare.weight x = 2 := by
-  fin_cases x <;> norm_num [weight_def, Fin.sum_univ_four, unitSquare_cond]
+  fin_cases x <;> norm_num [weight_eq_sum, Fin.sum_univ_four, unitSquare_cond]
 
 /-- The unit 4-cycle is connected. -/
 theorem unitSquare_preconnected : unitSquare.graph.Preconnected := by
@@ -215,14 +215,14 @@ theorem groundedLaplacian_noEdge : noEdge.groundedLaplacian 1 = 0 := by
   rw [groundedLaplacian_apply, Matrix.zero_apply]
   by_cases hxy : (x : Fin 2) = y
   · rw [← hxy, noEdge.laplacian_apply_self]
-    simp [weight_def]
+    simp [weight_eq_sum]
   · rw [noEdge.laplacian_apply_of_ne hxy]
     simp [noEdge_cond]
 
 /-- On two vertices with no edge, the effective resistance is the junk value `0`. -/
 theorem effResistance_noEdge : noEdge.effResistance 0 1 = 0 := by
   refine noEdge.effResistance_eq_zero_of_not_connected (fun h => ?_) 0 1
-  simpa [weight_def] using weight_pos_of_preconnected noEdge h.preconnected 0
+  simpa [weight_eq_sum] using weight_pos_of_preconnected noEdge h.preconnected 0
 
 /-- With no edge the total weight times the effective resistance is zero. -/
 theorem totalWeight_mul_effResistance_noEdge :

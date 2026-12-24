@@ -103,6 +103,21 @@ theorem exists_forall_val_frame_snd_descentSpace :
   rw [hframe]
   simp only [descentCutSign_last, ite_true, diagonal_one, Units.val_one]
 
+/-- The signs of the descent space `W_j`: `1` before the cut `k + j - 1` with
+`k = 3 ^ e' + 1 - 2 ^ e`, and `-1` from it on. -/
+abbrev signsW (j : ℕ) : Fin (3 ^ D.e') → ℤˣ :=
+  fun c ↦ descentCutSign ((3 ^ D.e' + 1 - 2 ^ D.e) + j - 1) c
+
+/-- A basis vector of `W_j` has sign `1` exactly before the cut `k + j - 1`. -/
+theorem signsW_eq_one_iff {j : ℕ} {c : Fin (3 ^ D.e')} :
+    D.signsW j c = 1 ↔ (c : ℕ) < (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1 :=
+  descentCutSign_eq_one_iff
+
+/-- A basis vector of `W_j` has sign `-1` exactly from the cut `k + j - 1` on. -/
+theorem signsW_eq_neg_one_iff {j : ℕ} {c : Fin (3 ^ D.e')} :
+    D.signsW j c = -1 ↔ (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1 ≤ (c : ℕ) :=
+  descentCutSign_eq_neg_one_iff
+
 end AdmissibleData
 
 end TauCeti.OneSidedBound

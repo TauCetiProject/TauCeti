@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.Data.Matrix.Basic
+public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.RingTheory.KrullDimension.FiniteType
 import Mathlib.RingTheory.Localization.Free
@@ -14,7 +15,9 @@ import Mathlib.LinearAlgebra.Matrix.Module
 import TauCeti.LinearAlgebra.Matrix.BlockSucc
 import TauCeti.LinearAlgebra.Matrix.LastRowTransvection
 import TauCeti.RingTheory.AlgebraicIndependent.BaseChange
+import TauCeti.RingTheory.Flat.TorsionFree
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
+import TauCeti.RingTheory.IsTensorProduct.Pushout
 import TauCeti.RingTheory.Localization.IntegerMultiple
 import TauCeti.RingTheory.MvPolynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.GenericShear
@@ -53,6 +56,11 @@ For an arbitrary field, Noether normalization followed by generic freeness suppl
 nonzero principal localization on which the finite algebra is free
 (`Algebra.FiniteType.exists_injective_finite_free_localizedModule_powers`).
 
+If the algebra `A` is a domain, it is torsion-free over the polynomial ring `k[X₀, …, Xₙ₋₁]` of a
+Noether normalization. For a commutative `k`-algebra `Ω`, the base change `Ω ⊗[k] A` is then finite
+and torsion-free over `Ω[X₀, …, Xₙ₋₁]`
+(`Algebra.FiniteType.exists_finite_isTorsionFree_mvPolynomial_of_isPushout`).
+
 ## Main results
 
 * `TauCeti.isIntegralElem_aeval_shear_self`, `TauCeti.isIntegralElem_aeval_shear`,
@@ -69,6 +77,8 @@ nonzero principal localization on which the finite algebra is free
   under flat base change to a field.
 * `TauCeti.exists_finite_aeval_sum_algebraMap_smul`: over the fraction field of `R`, a linear
   normalization can be rescaled to have coefficients in `R`.
+* `Algebra.FiniteType.exists_finite_isTorsionFree_mvPolynomial_of_isPushout`: for a domain of finite
+  type over a field, the base change of a Noether normalization is finite and torsion-free.
 
 ## References
 
@@ -397,3 +407,45 @@ theorem Algebra.FiniteType.exists_injective_finite_free_localizedModule_powers
   rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
     map_eq_zero_iff g hg] at hp
   exact pow_ne_zero m hr hp
+
+attribute [local instance] MvPolynomial.algebraMvPolynomial in
+/-- **Base change of a Noether normalization.** Let `A` be a domain of finite type over a field `K`,
+let `Ω` be a commutative `K`-algebra and `R = Ω ⊗[K] A`. There is a Noether normalization
+`g : K[X₀, …, Xₙ₋₁] → A` such that `R` is finite and torsion-free over `Ω[X₀, …, Xₙ₋₁]` by the
+homomorphism `f` that sends every variable `Xᵢ` to the image of `g Xᵢ`. -/
+theorem Algebra.FiniteType.exists_finite_isTorsionFree_mvPolynomial_of_isPushout
+    (K Ω A R : Type*) [Field K] [CommRing Ω] [Algebra K Ω] [CommRing A] [IsDomain A] [Algebra K A]
+    [Algebra.FiniteType K A] [CommRing R] [Algebra K R] [Algebra Ω R] [Algebra A R]
+    [IsScalarTower K Ω R] [IsScalarTower K A R] [Algebra.IsPushout K Ω A R] :
+    ∃ (n : ℕ) (g : MvPolynomial (Fin n) K →ₐ[K] A) (f : MvPolynomial (Fin n) Ω →ₐ[Ω] R),
+      Function.Injective g ∧ g.Finite ∧ f.Finite ∧ (∀ i, f (X i) = algebraMap A R (g (X i))) ∧
+      letI := f.toAlgebra
+      Module.IsTorsionFree (MvPolynomial (Fin n) Ω) R := by
+  obtain ⟨n, g, hg, hgf⟩ := exists_finite_inj_algHom_of_fg K A
+  let P := MvPolynomial (Fin n) K
+  let P' := MvPolynomial (Fin n) Ω
+  let : Algebra P A := g.toAlgebra
+  have : IsScalarTower K P A := .of_algebraMap_eq fun c ↦ (g.commutes c).symm
+  let f : P' →ₐ[Ω] R := aeval fun i ↦ algebraMap A R (g (X i))
+  let : Algebra P' R := f.toAlgebra
+  have : IsScalarTower Ω P' R := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
+  let : Algebra P R := ((algebraMap A R).comp (algebraMap P A)).toAlgebra
+  have : IsScalarTower P A R := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower K P R := .to₁₂₄ K P A R
+  have hP : (IsScalarTower.toAlgHom K P R) =
+      (f.restrictScalars K).comp (IsScalarTower.toAlgHom K P P') :=
+    MvPolynomial.algHom_ext fun i ↦ by
+      simp [f, P, P', RingHom.algebraMap_toAlgebra]
+  have : IsScalarTower P P' R := .of_algebraMap_eq fun p ↦ congr($hP p)
+  have : IsScalarTower K P' R := .to₁₃₄ K Ω P' R
+  have : Algebra.IsPushout K A Ω R := .symm inferInstance
+  have : Algebra.IsPushout P A P' R := (Algebra.IsPushout.comp_iff K P Ω P').1 this
+  have : Module.Finite P A := RingHom.finite_algebraMap.1 hgf
+  have : FaithfulSMul P A := (faithfulSMul_iff_algebraMap_injective P A).2 hg
+  have : Module.Flat P P' :=
+    .isBaseChange K P Ω P' (Algebra.IsPushout.out (R := K) (S := P) (R' := Ω) (S' := P'))
+  have := Module.IsTorsionFree.tensorProduct_of_flat P P' A
+  have : Algebra.IsPushout P P' A R := .symm inferInstance
+  let e := Algebra.IsPushout.equiv P P' A R
+  exact ⟨n, g, f, hg, hgf, RingHom.finite_algebraMap.2 (.of_isPushout P A P' R),
+    fun i ↦ by simp [f], e.symm.injective.moduleIsTorsionFree _ (map_smul e.symm)⟩

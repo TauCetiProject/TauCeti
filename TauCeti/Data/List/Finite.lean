@@ -19,7 +19,8 @@ import Mathlib.Data.Nat.Cast.Order.Basic
 A positive integer weight bounds a word's length by its total weight. If the
 letters of weight at most the cutoff are finite, the words are finite as well.
 This file also shows that any duplicate-free list over a finite type can be extended
-to a duplicate-free list covering every element.
+to a duplicate-free list covering every element, and that only finitely many words have a given
+multiset of letters.
 
 ## Main results
 
@@ -30,6 +31,8 @@ to a duplicate-free list covering every element.
   natural number have finite cutoffs when each weight is the second entry plus one.
 * `List.Nodup.exists_append_forall_mem`: completes a duplicate-free list over a finite type to a
   duplicate-free list containing every element.
+* `Function.Injective.finite_coe_multiset_eq`: an injective family of words has finitely many words
+  with a given multiset of letters.
 * `Set.Finite.nodup_blocks`: a finite set of lists admits finitely many records
   formed by placing one duplicate-free label block in each gap.
 -/
@@ -109,6 +112,14 @@ theorem Nodup.exists_append_forall_mem {ι : Type*} [Finite ι] {l : List ι} (h
   exact ⟨all.diff l, hperm.nodup_iff.2 hall, fun i ↦ hperm.mem_iff.2 (hmem i)⟩
 
 end List
+
+/-- For an injective family `g` of words, only finitely many `g b` have a given multiset `M` of
+letters, since `M` has finitely many orderings. -/
+theorem Function.Injective.finite_coe_multiset_eq {α β : Type*} {g : β → List α}
+    (hg : Function.Injective g) (M : Multiset α) : Finite {b // (g b : Multiset α) = M} :=
+  Set.Finite.to_subtype (s := {b | (g b : Multiset α) = M}) <|
+    (M.lists.finite_toSet.preimage hg.injOn).subset fun b hb ↦
+      (Multiset.mem_lists_iff M (g b)).2 (Eq.symm hb)
 
 /-- A finite set of lists admits finitely many records with one duplicate-free block
 of labels before, between, and after its entries, over a finite label type.

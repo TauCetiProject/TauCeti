@@ -9,13 +9,15 @@ public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import Mathlib.RingTheory.KrullDimension.Zero
 public import Mathlib.RingTheory.LocalProperties.Reduced
 public import Mathlib.RingTheory.Flat.Localization
+public import Mathlib.RingTheory.Localization.Free
 public import TauCeti.LinearAlgebra.FreeModule.Filtration
 
 import Mathlib.RingTheory.Flat.Rank
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.LinearAlgebra.TensorProduct.Basis
-import Mathlib.RingTheory.Localization.Free
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
+import Mathlib.RingTheory.Localization.BaseChange
+import Mathlib.RingTheory.LocalRing.Module
 import TauCeti.RingTheory.Flat.Pi
 import TauCeti.RingTheory.Flat.TensorProduct
 import TauCeti.RingTheory.Ideal.Pure
@@ -46,6 +48,10 @@ rank loci uniformly.
 At a maximal ideal `P`, the rank of a finite flat module is the dimension of its reduction modulo
 `P`, the form in which Mathlib's freeness criterion over semilocal rings,
 `Module.free_of_flat_of_finrank_eq`, takes its hypothesis.
+Over a ring whose total ring of fractions is semilocal, for instance a Noetherian ring, it follows
+that a finitely generated projective module of constant rank `r` becomes free of rank `r` after
+inverting a single non-zero-divisor: its basis over the total ring of fractions spreads out by
+`Module.FinitePresentation.exists_basis_localizedModule_powers`.
 
 ## Main declarations
 
@@ -81,6 +87,9 @@ At a maximal ideal `P`, the rank of a finite flat module is the dimension of its
   `n` whose base change to a nontrivial ring is free has a base change of `Module.finrank` `n`.
 * `TauCeti.Module.exists_rankAtStalk_tensorProduct_eq`: a finite flat module whose rank is
   constant on the primes under a base change acquires constant rank after that base change.
+* `TauCeti.exists_mem_nonZeroDivisors_basis_of_isLocalizedModule`: over a ring whose total ring
+  of fractions is semilocal, a finite projective module of constant rank `r` is free of rank `r`
+  after inverting some non-zero-divisor.
 * `PrimeSpectrum.flat_of_isLocalizedModule_of_comap_mem_freeLocus`: for an `R`-algebra `S` and an
   `S`-module `N`, the localization `N_q` at a prime `q` of `S` is flat over `R` whenever `N` is
   free over `R` at the prime of `R` below `q`.
@@ -454,6 +463,48 @@ theorem finrank_tensorProduct_eq_of_rankAtStalk_eq {R T M : Type*} [CommRing R] 
     rw [rankAtStalk_baseChange, h, Pi.natCast_apply, Pi.natCast_apply]
 
 end TauCeti.Module
+
+namespace TauCeti
+
+open TensorProduct
+
+variable {R : Type*} [CommRing R]
+
+/-- **A projective module of constant rank is free after inverting a non-zero-divisor.** Over a
+ring `R` whose total ring of fractions is semilocal, for instance a Noetherian ring, a finitely
+generated projective module `P` of constant rank `r` becomes free of rank `r` after inverting
+some non-zero-divisor `a`: every localization `M` of `P` at the powers of `a`, over any
+localization `A` of `R` at the powers of `a`, has a basis indexed by `Fin r`. Over the semilocal
+total ring of fractions `P` is free, and its basis spreads out to the localization at a single
+element. -/
+theorem exists_mem_nonZeroDivisors_basis_of_isLocalizedModule
+    [Finite (MaximalSpectrum (FractionRing R))]
+    (P : Type*) [AddCommGroup P] [Module R P] [Module.Finite R P]
+    [Module.Projective R P] {r : ℕ} (hP : ∀ p, Module.rankAtStalk (R := R) P p = r) :
+    ∃ a ∈ nonZeroDivisors R, ∀ (A : Type*) [CommRing A] [Algebra R A] [IsLocalization.Away a A]
+      (M : Type*) [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
+      (f : P →ₗ[R] M) [IsLocalizedModule.Away a f], Nonempty (Module.Basis (Fin r) A M) := by
+  let Q := FractionRing R
+  -- Over the semilocal ring `Q`, the module `Q ⊗ P` of constant rank `r` is `Q^r`.
+  obtain ⟨b⟩ := Module.nonempty_basis_of_flat_of_finrank_eq Q (Q ⊗[R] P) r fun p ↦ by
+    rw [Module.finrank_quotient_tensorProduct_eq_rankAtStalk, Module.rankAtStalk_baseChange, hP]
+  have : Module.FinitePresentation R P := Module.finitePresentation_of_projective R P
+  obtain ⟨a, ha, b', -⟩ := Module.FinitePresentation.exists_basis_localizedModule_powers
+    (nonZeroDivisors R) (TensorProduct.mk R Q P 1) Q b
+  refine ⟨a, ha, fun A _ _ _ M _ _ _ _ f _ ↦ ?_⟩
+  -- Transport the basis `b'` of `L ⊗ P`, for `L` the standard localization, to
+  -- `M ≅ A ⊗[L] (L ⊗ P)`.
+  let L := Localization.Away a
+  let eA : L ≃ₐ[R] A := IsLocalization.algEquiv (.powers a) L A
+  let _ : Algebra L A := eA.toRingHom.toAlgebra
+  have : IsScalarTower R L A := .of_algebraMap_eq fun x ↦ (eA.commutes x).symm
+  have hcomp := (IsLocalizedModule.isBaseChange (.powers a) L
+    (LocalizedModule.mkLinearMap (.powers a) P)).comp
+    (TensorProduct.isBaseChange L (LocalizedModule.Away a P) A)
+  exact ⟨(b'.baseChange A).map (hcomp.equiv.symm.trans
+    (IsLocalizedModule.isBaseChange (.powers a) A f).equiv)⟩
+
+end TauCeti
 
 namespace PrimeSpectrum
 

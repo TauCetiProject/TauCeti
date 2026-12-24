@@ -36,6 +36,8 @@ probability measures is at most two, not one.
 
 * `MeasureTheory.etvDist_eq_tsum_enorm_singleton`, `MeasureTheory.tvDist_eq_tsum_abs_singleton`:
   extended and real total variation distances as singleton series;
+* `MeasureTheory.tvDist_le_card_mul_of_forall_abs_sub_le`: on a finite type, the bound of the
+  distance by the number of points times a bound on the differences of the point masses;
 * `MeasureTheory.tvDist_sq_le_card_mul_sum_sq`: on a finite type, the Cauchy–Schwarz bound of the
   squared total variation distance by the cardinality times the squared ℓ² distance of the
   singleton masses;
@@ -118,6 +120,20 @@ theorem tsum_measureReal_singleton_add_le (μ : Measure ℕ) [IsFiniteMeasure μ
         refine measureReal_mono fun x hx => ?_
         obtain ⟨k, -, rfl⟩ := Finset.mem_map.1 (Finset.mem_coe.1 hx)
         simp
+
+/-- On a finite type, if the real point masses of two measures differ by at most `δ`, their real
+total variation distance is at most `δ` times the number of points. Finiteness of the measures is
+not needed, since the real distance is `0` if one of them is infinite. -/
+theorem tvDist_le_card_mul_of_forall_abs_sub_le {α : Type*} [MeasurableSpace α] [Fintype α]
+    [MeasurableSingletonClass α] {μ ν : Measure α} {δ : ℝ}
+    (h : ∀ x, |μ.real {x} - ν.real {x}| ≤ δ) : tvDist μ ν ≤ Fintype.card α * δ := by
+  have hsum : ∑ x, |μ.real {x} - ν.real {x}| ≤ Fintype.card α * δ := by
+    simpa using Finset.sum_le_card_nsmul Finset.univ _ δ fun x _ ↦ h x
+  by_cases hfin : IsFiniteMeasure μ ∧ IsFiniteMeasure ν
+  · obtain ⟨_, _⟩ := hfin
+    rwa [tvDist_eq_tsum_abs_singleton, tsum_fintype]
+  · rw [tvDist, etvDist_of_not_isFiniteMeasure hfin, ENNReal.toReal_top]
+    exact (Finset.sum_nonneg fun x _ ↦ abs_nonneg _).trans hsum
 
 /-- On a finite type, the squared total variation distance is at most the cardinality times the
 sum of the squared differences of singleton masses, by the Cauchy–Schwarz inequality applied to

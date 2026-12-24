@@ -12,7 +12,11 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.Morse.Prod
 
 /-!
-# The bowl of a product of inner product spaces and of the plane
+# The bowl of an inner product space, of a product of two, and of the plane
+
+On a finite-dimensional real inner product space, with its self-model, the function `‖x‖ ^ 2` is a
+Morse function (`TauCeti.isMorse_norm_sq`) with the origin as its only critical point
+(`TauCeti.criticalPoints_norm_sq`).
 
 On a product `E × F` of finite-dimensional real inner product spaces, with its self-model, the
 function `(u, v) ↦ ‖u‖ ^ 2 + ‖v‖ ^ 2` is the model of a nondegenerate minimum. This file reads off
@@ -46,6 +50,25 @@ open Set Module
 open scoped Manifold
 
 namespace TauCeti
+
+/-! ### The squared norm of an inner product space -/
+
+section NormSq
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- **The origin is the only critical point** of the squared norm. -/
+@[simp]
+theorem criticalPoints_norm_sq : criticalPoints 𝓘(ℝ, E) (fun x : E ↦ ‖x‖ ^ 2) = {0} :=
+  Set.ext fun _ ↦ mem_criticalPoints_iff_fderiv_eq_zero.trans fderiv_norm_sq_eq_zero_iff
+
+/-- **The squared norm is a Morse function**: its only critical point, the origin, is
+nondegenerate. -/
+theorem isMorse_norm_sq [FiniteDimensional ℝ E] : IsMorse 𝓘(ℝ, E) (fun x : E ↦ ‖x‖ ^ 2) :=
+  isMorse_modelSpace_iff.2 ⟨contDiff_norm_sq ℝ, hasNondegenerateCriticalPointsOn_iff.2
+    fun _ _ hx ↦ fderiv_norm_sq_eq_zero_iff.1 hx ▸ isNondegenerateCriticalPoint_norm_sq⟩
+
+end NormSq
 
 /-! ### The bowl model on a product of inner product spaces -/
 
