@@ -57,6 +57,9 @@ convex hull of a finite union of sets with compact convex hulls is compact
 (`TauCeti.isCompact_convexHull_union`, `Finset.isCompact_convexHull_biUnion`), although the convex
 hull of a single compact set need not be in infinite dimension.
 
+A closed convex set contains the sum of every convergent series `∑ i, c i • w i` of its points
+`w i` with nonnegative weights `c i` of sum `1` (`Convex.mem_of_hasSum_smul`).
+
 If the unit ray `t • x`, for `t ∈ [0, 1]`, lies in an open set, it has an open parameter
 neighborhood whose rays stay in the set throughout a common closed time interval
 (`IsOpen.exists_open_radialParameterSet`).
@@ -175,6 +178,24 @@ theorem Convex.mem_closure_interior_inter_linearMap_lt
     simpa only [LinearMap.coe_toAffineMap, openSegment_eq_Ioo hν] using
       lineMap_mem_openSegment ℝ (ν p) (ν a) ht
   simpa only [mem_ofPred_eq, LinearMap.coe_toAffineMap] using hval.1
+
+/-- A closed convex set contains every countable convex combination of its points: if the weights
+`c i` are nonnegative with sum `1`, each `w i` lies in `s`, and `∑ i, c i • w i` converges to `a`,
+then `a ∈ s`. Both sums are taken along the same summation filter. -/
+theorem Convex.mem_of_hasSum_smul {𝕜 E ι : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] [TopologicalSpace E] [ContinuousSMul 𝕜 E] {L : SummationFilter ι} [L.NeBot]
+    {s : Set E} (hs : Convex 𝕜 s) (hsc : IsClosed s) {c : ι → 𝕜} {w : ι → E} {a : E}
+    (hc : ∀ i, 0 ≤ c i) (hc1 : HasSum c 1 L) (hw : ∀ i, w i ∈ s)
+    (ha : HasSum (fun i => c i • w i) a L) : a ∈ s := by
+  -- The finite partial sums, normalised by their total weight, are centres of mass of points
+  -- of `s`, and they converge to `1⁻¹ • a = a`. A `HasSum` hypothesis is by definition the
+  -- convergence of the finite partial sums along `L.filter`, which the filter lemmas below use.
+  have hlim : Tendsto (fun t : Finset ι => (∑ i ∈ t, c i)⁻¹ • ∑ i ∈ t, c i • w i) L.filter
+      (𝓝 a) := by
+    simpa using (hc1.inv₀ one_ne_zero).smul ha
+  refine hsc.mem_of_tendsto hlim ((hc1.eventually (lt_mem_nhds one_pos)).mono fun t ht => ?_)
+  simpa only [Finset.centerMass] using hs.centerMass_mem (fun i _ => hc i) ht fun i _ => hw i
 
 namespace Affine.Simplex
 
