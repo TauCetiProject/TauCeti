@@ -236,17 +236,22 @@ theorem matchingCount_eq_card_filter_powersetCard [DecidableEq V] (G : SimpleGra
         adj_sub h := G.mem_edgeSet.1 (ht _ h)
         edge_vert h := ⟨_, h, Sym2.mem_mk_left _ _⟩
         symm := ⟨fun _ _ h ↦ by rwa [Sym2.eq_swap]⟩ }
+    have hadj (a b : V) : M.Adj a b ↔ s(a, b) ∈ t := Iff.rfl
+    have hverts (v : V) : v ∈ M.verts ↔ ∃ e ∈ t, v ∈ e := Iff.rfl
     have hM : M.edgeSet = t := by
       ext e
       induction e using Sym2.ind with
-      | _ a b => exact Subgraph.mem_edgeSet
-    refine ⟨M, ⟨fun v ⟨e, he, hv⟩ ↦ ?_, by rw [hM, Set.ncard_coe_finset]⟩, hM⟩
+      | _ a b => rw [Subgraph.mem_edgeSet, hadj, Finset.mem_coe]
+    refine ⟨M, ⟨fun v hv ↦ ?_, by rw [hM, Set.ncard_coe_finset]⟩, hM⟩
+    obtain ⟨e, he, hv⟩ := (hverts v).1 hv
     obtain ⟨w, rfl⟩ := Sym2.mem_iff_exists.1 hv
-    refine ⟨w, he, fun w' hw' ↦ ?_⟩
+    refine ⟨w, (hadj v w).2 he, fun w' hw' ↦ ?_⟩
+    replace hw' : s(v, w') ∈ t := (hadj v w').1 hw'
     by_contra hne
     have hne' : s(v, w') ≠ s(v, w) := fun h ↦ hne (Sym2.congr_right.1 h)
-    exact Finset.disjoint_left.1 (hdisj hw' he hne') (Sym2.mem_toFinset.2 (Sym2.mem_mk_left _ _))
-      (Sym2.mem_toFinset.2 (Sym2.mem_mk_left _ _))
+    exact Finset.disjoint_left.1
+      (hdisj (Finset.mem_coe.2 hw') (Finset.mem_coe.2 he) hne')
+      (Sym2.mem_toFinset.2 (Sym2.mem_mk_left _ _)) (Sym2.mem_toFinset.2 (Sym2.mem_mk_left _ _))
 
 /-! ### Coefficients, degree and leading coefficient -/
 

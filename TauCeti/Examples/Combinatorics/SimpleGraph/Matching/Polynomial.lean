@@ -68,10 +68,10 @@ theorem matchingPolynomial_eq_sum_getD (G : SimpleGraph V) (n : ℕ)
     (hn : Nat.card V = n) (l : List ℕ) (h : (List.range (n / 2 + 1)).map G.matchingCount = l) :
     G.matchingPolynomial = ∑ k ∈ range (n / 2 + 1),
       C ((-1) ^ k * (l.getD k 0 : ℤ)) * X ^ (n - 2 * k) := by
-  rw [matchingPolynomial_def, hn]
+  subst hn h
+  rw [matchingPolynomial_def]
   refine sum_congr rfl fun k hk ↦ ?_
-  rw [← h, List.getD_eq_getElem?_getD, List.getElem?_map,
-    List.getElem?_range (by simpa using hk), Option.map_some, Option.getD_some]
+  simp [List.getD_eq_getElem?_getD, List.getElem?_range (mem_range.1 hk)]
 
 /-! ### Degenerate cases -/
 
