@@ -105,14 +105,6 @@ theorem isHomogeneous_quiverParameters : (quiverParameters arrow k).IsHomogeneou
 instance : Fact (quiverParameters arrow k).IsHomogeneous :=
   ⟨isHomogeneous_quiverParameters arrow k⟩
 
-/-- With no arrows in either direction, the quadratic polynomial is one. -/
-theorem Q_quiverParameters_of_not_arrow {i j : I} (h : i ≠ j)
-    (hij : ¬ arrow i j) (hji : ¬ arrow j i) :
-    (quiverParameters arrow k).Q i j = 1 := by
-  rw [Parameters.Q_of_cartan_eq_zero _ h]
-  · simp [hij]
-  · simp [quiverDatum_cartan_of_ne arrow h, hij, hji]
-
 /-- A single forward arrow gives the quadratic polynomial v - u. -/
 @[simp]
 theorem Q_quiverParameters_of_arrow {i j : I} (h : i ≠ j)
