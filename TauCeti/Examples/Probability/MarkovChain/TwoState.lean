@@ -18,8 +18,8 @@ Worked values of the closed forms of `TauCeti.Probability.twoStateChain`.
 * With `a = 1/2` and `b = 1/4` the equilibrium law is `(1/3, 2/3)`, detailed balance reads
   `1/3 · 1/2 = 2/3 · 1/4`, the mean return time to `false` is `3 = 1 / π {false}`, and started at
   `false` the total variation distance to equilibrium is `(4/3) · 4⁻ⁿ`: `4/3, 1/3, 1/12, …`.
-* With `a = 3/10` and `b = 1/10`, the worst distance to equilibrium first falls below `1/4`
-  after three steps.
+* With `a = 3/10` and `b = 1/10`, the worst normalized total variation distance to equilibrium
+  (`tvDist / 2`) first falls below `1/4` after three steps.
 * The chain with `a = b = 1` always switches. Its equilibrium law is uniform, but started at
   `false` its distance to equilibrium is `1` at every time, so the aperiodicity hypothesis of
   `ProbabilityTheory.Kernel.Invariant.tendsto_tvDist_pow_comp` cannot be dropped. Two copies started
