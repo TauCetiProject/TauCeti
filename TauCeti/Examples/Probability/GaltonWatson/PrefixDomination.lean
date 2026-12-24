@@ -50,7 +50,7 @@ example (hcrit : ν.offspringMean = 1) (h0 : ν {0} ≠ 0) :
   -- The probability that the walk is nonnegative up to time `n / 2` tends to `0`.
   have hlim : Tendsto (fun n : ℕ ↦ bgwLaw ν {T | ((n / 2 + 1 : ℕ) : ℕ∞) ≤ T.vertexCount}) atTop
       (𝓝 0) := by
-    obtain ⟨K, hK⟩ := exists_sqrt_mul_bgwLaw_le_vertexCount_le hcrit.le
+    obtain ⟨K, hK⟩ := exists_sqrt_mul_bgwLaw_real_setOf_le_vertexCount_le hcrit.le
       fun h ↦ h0 (by simp [eq_dirac_of_measure_singleton_eq_one h])
     have hdiv : Tendsto (fun n : ℕ ↦ n / 2 + 1) atTop atTop :=
       (tendsto_add_atTop_nat 1).comp (Nat.tendsto_div_const_atTop two_ne_zero)
@@ -89,7 +89,7 @@ example (hcrit : ν.offspringMean = 1) (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 
         C * (infinitePi fun _ : ℕ ↦ ν)[|{x | ∀ j < n, 0 ≤ forestWalk x j}]
           {x | (List.range n).map x ∈ A} := by
   rintro ⟨C, hC⟩
-  obtain ⟨K, hK⟩ := exists_natCast_mul_bgwForestLaw_sum_vertexCount_le hcrit hν
+  obtain ⟨K, hK⟩ := exists_natCast_mul_bgwForestLaw_sum_vertexCount_le hcrit.ge hν
   -- At every size `n` of positive probability, the two bounds give `n ≤ C K`.
   have hle (n : ℕ) (hn : bgwLaw ν {T | T.vertexCount = n} ≠ 0) : (n : ℝ≥0∞) ≤ C * K := by
     have hone := sizeConditionedLaw_eq_one_of_forall hn

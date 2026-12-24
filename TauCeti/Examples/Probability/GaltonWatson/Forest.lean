@@ -24,7 +24,7 @@ Worked values for the first-passage word `TauCeti.firstPassageWord` and for the 
   probability `⅛`, which is also the probability of this first-passage word, and it is never
   `[0, 2, 0]`.
 * For the offspring law `δ₁`, the tree is almost surely infinite.
-* Two trees have two vertices in total with probability `ν {0} ^ 2`, and never fewer than two.
+* Two trees have two vertices in total with probability `ν {0} ^ 2`.
 * Kemperman's formula needs `r ≤ n`: for `r = 1` and `n = 0` the truncated difference `0 - 1 = 0`
   makes the right side `1`, while the left side is `0`.
 

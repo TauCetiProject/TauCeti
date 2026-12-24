@@ -37,7 +37,7 @@ the reference.
 ## Main results
 
 * `MeasureTheory.Measure.exists_natCast_sub_mul_infinitePi_prefix_le`: the comparison before
-  normalization, for a forest of any number of trees.
+  normalization, for a forest of any number of trees and `ν` of mean at least `1`.
 * `MeasureTheory.Measure.exists_natCast_sub_mul_sizeConditionedLaw_take_le`: the displayed bound.
 * `MeasureTheory.Measure.exists_sizeConditionedLaw_take_le`: the bounded density of the first `a n`
   letters.
@@ -111,19 +111,19 @@ private theorem natCast_mul_infinitePi_wordCylinder_inter_le {C : ℝ≥0}
     rw [hempty, measure_empty, mul_zero]
     exact zero_le
 
-/-- **Prefixes of a forest with exactly `n` vertices.** Let `ν` be a critical offspring law of
-finite variance, let `x` be a sequence of independent letters of law `ν` and let `S` be the walk
-with steps `x i - 1`. There is a constant `C` such that, for all `r`, `n`, `k` and every set `A` of
+/-- **Prefixes of a forest with exactly `n` vertices.** Let `ν` be an offspring law of mean at least
+`1` and finite variance, let `x` be a sequence of independent letters of law `ν` and let `S` be the
+walk with steps `x i - 1`. There is a constant `C` such that, for all `r`, `n`, `k` and every set `A` of
 words, `(n - k) P(S first equals -r at time n, x 0 ⋯ x (k - 1) ∈ A)` is at most
 `C P(S > -r before time n, x 0 ⋯ x (k - 1) ∈ A)`. For `k ≥ n` the left side is `0`. -/
-theorem exists_natCast_sub_mul_infinitePi_prefix_le (hcrit : ν.offspringMean = 1)
+theorem exists_natCast_sub_mul_infinitePi_prefix_le (hmean : 1 ≤ ν.offspringMean)
     (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) :
     ∃ C : ℝ≥0, ∀ (r n k : ℕ) (A : Set (List ℕ)),
       (n - k : ℕ) * infinitePi (fun _ : ℕ ↦ ν)
           {x | Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 = n ∧ (List.range k).map x ∈ A} ≤
         C * infinitePi (fun _ : ℕ ↦ ν)
           {x | (∀ j < n, -(r : ℤ) < forestWalk x j) ∧ (List.range k).map x ∈ A} := by
-  obtain ⟨C, hC⟩ := exists_natCast_mul_bgwForestLaw_sum_vertexCount_le hcrit hν
+  obtain ⟨C, hC⟩ := exists_natCast_mul_bgwForestLaw_sum_vertexCount_le hmean hν
   refine ⟨C, fun r n k A ↦ ?_⟩
   rcases le_total n k with hnk | hkn
   · simp [Nat.sub_eq_zero_of_le hnk]
@@ -165,8 +165,8 @@ theorem exists_natCast_sub_mul_sizeConditionedLaw_take_le (hcrit : ν.offspringM
       (n - k : ℕ) * ν.sizeConditionedLaw n {t | t.degrees.take k ∈ A} ≤
         C * (n * (infinitePi fun _ : ℕ ↦ ν)[|{x | ∀ j < n, 0 ≤ forestWalk x j}]
           {x | (List.range k).map x ∈ A}) := by
-  obtain ⟨C₁, hC₁⟩ := exists_natCast_sub_mul_infinitePi_prefix_le hcrit hν
-  obtain ⟨C₂, hC₂⟩ := exists_bgwLaw_le_vertexCount_le hcrit hν
+  obtain ⟨C₁, hC₁⟩ := exists_natCast_sub_mul_infinitePi_prefix_le hcrit.ge hν
+  obtain ⟨C₂, hC₂⟩ := exists_bgwLaw_setOf_le_vertexCount_le hcrit hν
   refine ⟨C₁ * C₂, fun n k A ↦ ?_⟩
   rcases le_total n k with hnk | hkn
   · simp [Nat.sub_eq_zero_of_le hnk]

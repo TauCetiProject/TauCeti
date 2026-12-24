@@ -26,6 +26,10 @@ bounds that hold for every `n ≥ 1` and every `k`.
   distance at most `√n` from the mean this is the first bound; farther away it gains the factor
   `n / (k - n m)²`, which the error term of the local limit theorem hides.
 
+For real variables in a domain of attraction, `TauCeti.Probability.LocalLimit.UniformBound` bounds
+the mass of every interval at the scale of the norming constants. The first bound here does not
+assume that the normalized sums converge in distribution.
+
 ## Main results
 
 * `TauCeti.Probability.exists_sqrt_mul_measureReal_sum_le`: the uniform bound.
@@ -74,14 +78,7 @@ theorem exists_sqrt_mul_measureReal_sum_le (X : ℕ → Ω → ℤ) (hindep : iI
     rw [← div_le_iff₀' hd, mul_div_right_comm]
     linarith
   · -- The sum lies in `n c + dℤ` almost surely.
-    have hdvd (i : ℕ) : ∀ᵐ ω ∂P, (d : ℤ) ∣ X i ω - c :=
-      ae_of_ae_map (hident i).aemeasurable_fst ((hident i).map_eq ▸ hspan.ae_dvd_sub)
-    have h0 : P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} = 0 := by
-      rw [measureReal_eq_zero_iff, ← nonpos_iff_eq_zero, ← ae_iff.1 (ae_all_iff.2 hdvd)]
-      refine measure_mono fun ω hω h ↦ hk ?_
-      simpa [← hω.out, Finset.sum_sub_distrib] using
-        Finset.dvd_sum fun i (_ : i ∈ Finset.range n) ↦ h i
-    rw [h0, mul_zero]
+    rw [measureReal_sum_eq_zero_of_not_dvd hident (ae_iff.1 hspan.ae_dvd_sub) hk, mul_zero]
     have := gaussianPDFReal_nonneg 0 v 0
     positivity
 

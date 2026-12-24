@@ -16,7 +16,7 @@ import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.LocalLimit.LatticeBound
 
 /-!
-# Tail bounds for the size of critical Bienaymé–Galton–Watson trees and forests
+# Tail bounds for the size of Bienaymé–Galton–Watson trees and forests
 
 Let `ν` be a critical offspring law of finite variance and let `|F_r|` be the total number of
 vertices of `r` independent Bienaymé–Galton–Watson (BGW) trees, possibly infinite. Kemperman's
@@ -29,22 +29,23 @@ for every `r` and every `n ≥ 1`, not only in the limit, with constants that de
   at the sizes `n` that `T` has with positive probability.
 
 The last two compare conditioning a forest on having exactly `n` vertices with conditioning it on
-having at least `n`. For one tree, `P(|T| = n) ≤ C / (n √n)` holds for every offspring law, and
+having at least `n`. Except for the converse, criticality can be weakened to a mean at least `1`.
+For one tree, `P(|T| = n) ≤ C / (n √n)` holds for every offspring law, and
 `P(|T| ≥ n) ≤ C / √n` for every offspring law of mean at most `1` other than `δ₁`.
 
 ## Main results
 
-* `MeasureTheory.Measure.exists_bgwForestLaw_real_sum_vertexCount_le`: the upper bound for
-  `P(|F_r| = n)`.
+* `MeasureTheory.Measure.exists_add_sq_mul_natCast_mul_bgwForestLaw_real_sum_vertexCount_le`: the
+  upper bound for `P(|F_r| = n)`.
 * `MeasureTheory.Measure.exists_mul_sqrt_mul_bgwLaw_real_vertexCount_le`: the upper bound for
   `P(|T| = n)`, for every offspring law.
-* `MeasureTheory.Measure.exists_le_sqrt_mul_bgwLaw_le_vertexCount` and
-  `MeasureTheory.Measure.exists_sqrt_mul_bgwLaw_le_vertexCount_le`: the lower and upper bounds for
-  `P(|T| ≥ n)`.
+* `MeasureTheory.Measure.exists_le_sqrt_mul_bgwLaw_real_setOf_le_vertexCount` and
+  `MeasureTheory.Measure.exists_sqrt_mul_bgwLaw_real_setOf_le_vertexCount_le`: the lower and upper
+  bounds for `P(|T| ≥ n)`.
 * `MeasureTheory.Measure.exists_natCast_mul_bgwForestLaw_sum_vertexCount_le`: exactly `n` vertices
   against at least `n` vertices, for a forest of any number of trees.
-* `MeasureTheory.Measure.exists_bgwLaw_le_vertexCount_le`: at least `n` vertices against exactly
-  `n` vertices, for one tree.
+* `MeasureTheory.Measure.exists_bgwLaw_setOf_le_vertexCount_le`: at least `n` vertices against
+  exactly `n` vertices, for one tree.
 
 ## References
 
@@ -64,81 +65,83 @@ variable {ν : Measure ℕ} [IsProbabilityMeasure ν]
 
 /-! ### Exactly `n` vertices -/
 
-/-- The law of the letters, as integers, has the span of `ν` as maximal span. -/
-private theorem hasMaximalSpan_map_natCast_eval_infinitePi (h0 : ν {0} ≠ 0)
-    (hm : ν.offspringMean ≠ 0) :
-    ((infinitePi fun _ : ℕ ↦ ν).map fun ω ↦ (ω 0 : ℤ)).HasMaximalSpan 0 ν.offspringSpan := by
-  have hlaw : (infinitePi fun _ : ℕ ↦ ν).map (fun ω ↦ (ω 0 : ℤ)) = ν.map (Nat.cast : ℕ → ℤ) :=
-    ((ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp
-      (f := (Nat.cast : ℕ → ℤ)) .of_discrete).map_eq 0
-  rw [hlaw]
-  exact hasMaximalSpan_map_natCast_offspringSpan h0
-    (offspringSpan_pos_of_offspringMean_ne_zero hm).ne'
-
-/-- The probability that `n` offspring numbers add up to `n - r`, on the space of sequences of
-letters and with integer values. -/
-private theorem infinitePi_real_setOf_sum_natCast_eq {n r : ℕ} (hr : r ≤ n) :
-    (infinitePi fun _ : ℕ ↦ ν).real {ω | ∑ i ∈ range n, (ω i : ℤ) = (n : ℤ) - r} =
-      (ν.convolutionPower n).real {n - r} := by
-  have hset : {ω : ℕ → ℕ | ∑ i ∈ range n, (ω i : ℤ) = (n : ℤ) - r} =
-      {ω | ∑ i ∈ range n, ω i ∈ ({n - r} : Set ℕ)} := by
-    ext ω
-    simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, ← Nat.cast_sum]
-    omega
-  rw [hset, measureReal_def, infinitePi_setOf_sum_mem ν (range n)
-    MeasurableSet.of_discrete.nullMeasurableSet, card_range, ← measureReal_def]
+/-- An offspring law of mean at least `1` and finite second moment has a real mean at least `1`. -/
+private theorem one_le_integral_natCast (hmean : 1 ≤ ν.offspringMean)
+    (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) : 1 ≤ ∫ k, (k : ℝ) ∂ν := by
+  have hfin : ν.offspringMean ≠ ⊤ := by
+    simpa [offspringMean_def, hasFiniteIntegral_iff_eNorm] using
+      (hν.integrable one_le_two).hasFiniteIntegral.ne
+  rw [integral_natCast_eq_toReal_lintegral, ← offspringMean_def]
+  simpa using ENNReal.toReal_mono hfin hmean
 
 /-- For `n ≥ 1` and `r ≤ n`, `n` offspring numbers add up to `n - r` with probability at most
-`C √n / (n + r²)`. -/
-private theorem exists_convolutionPower_real_sub_le (hcrit : ν.offspringMean = 1)
+`C √n / (n + r²)`: as the mean is at least `1`, the value `n - r` is at distance at least `r` from
+the mean of the sum. -/
+private theorem exists_convolutionPower_real_sub_le (hmean : 1 ≤ ν.offspringMean)
     (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) (h0 : ν {0} ≠ 0) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ n r : ℕ, r ≤ n →
       (n + (r : ℝ) ^ 2) * (ν.convolutionPower n).real {n - r} ≤ C * √(n : ℝ) := by
-  have hiid := ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
-  have hcast := hiid.comp (f := (Nat.cast : ℕ → ℤ)) .of_discrete
+  have hcast := (ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp
+    (f := (Nat.cast : ℕ → ℤ)) .of_discrete
+  have hL2 : MemLp (fun ω : ℕ → ℕ ↦ (ω 0 : ℝ)) 2 (infinitePi fun _ : ℕ ↦ ν) :=
+    hν.comp_measurePreserving (measurePreserving_eval_infinitePi (fun _ ↦ ν) 0)
   obtain ⟨C, hC⟩ := exists_add_sq_mul_measureReal_sum_le
     (P := infinitePi fun _ : ℕ ↦ ν) (fun i ω ↦ (ω i : ℤ))
     hcast.iIndepFun (fun i ↦ hcast.identDistrib i 0)
-    (hasMaximalSpan_map_natCast_eval_infinitePi h0 (by simp [hcrit]))
-    (by simpa using! hν.comp_measurePreserving (measurePreserving_eval_infinitePi (fun _ ↦ ν) 0))
-  have hint : ∫ k, (k : ℝ) ∂ν = 1 := by
-    rw [integral_natCast_eq_toReal_lintegral, ← offspringMean_def, hcrit, ENNReal.toReal_one]
-  have hmean : ∫ ω : ℕ → ℕ, (((ω 0 : ℕ) : ℤ) : ℝ) ∂infinitePi (fun _ : ℕ ↦ ν) = 1 := by
-    simpa [hint] using
-      (hiid.hasLaw 0).integral_comp (f := fun k : ℕ ↦ (k : ℝ)) .of_discrete
+    (hasMaximalSpan_map_natCast_eval_infinitePi h0
+      (offspringSpan_pos_of_offspringMean_ne_zero (one_pos.trans_le hmean).ne').ne')
+    (by simpa only [Int.cast_natCast] using hL2)
   refine ⟨C, by simpa using (mul_nonneg (by positivity) measureReal_nonneg).trans (hC 1 0),
     fun n r hr ↦ ?_⟩
-  have h := hC n (n - r)
-  rw [infinitePi_real_setOf_sum_natCast_eq hr, hmean] at h
-  simpa using h
+  have h := hC n ((n - r : ℕ) : ℤ)
+  rw [infinitePi_real_setOf_sum_natCast_eq] at h
+  simp only [Int.cast_natCast, integral_natCast_eval_infinitePi, Nat.cast_sub hr, Int.cast_sub] at h
+  refine le_trans ?_ h
+  have hdist : (r : ℝ) ≤ n * ∫ k, (k : ℝ) ∂ν - (n - r) := by
+    linarith [le_mul_of_one_le_right (n.cast_nonneg (α := ℝ)) (one_le_integral_natCast hmean hν)]
+  gcongr ?_ * _
+  rw [← neg_sq ((n : ℝ) - r - _), neg_sub]
+  gcongr
 
-/-- A critical forest whose trees have no leaf does not have `n ≥ 1` vertices: the offspring number
-is almost surely `1`, and every tree is infinite. -/
-private theorem natCast_mul_bgwForestLaw_sum_vertexCount_eq_zero (hcrit : ν.offspringMean = 1)
-    (h0 : ν {0} = 0) (r n : ℕ) :
+/-- A forest whose trees have no leaf does not have `n ≥ 1` vertices: `n` offspring numbers that are
+at least `1` do not add up to `n - r` for `1 ≤ r ≤ n`. -/
+private theorem natCast_mul_bgwForestLaw_sum_vertexCount_eq_zero (h0 : ν {0} = 0) (r n : ℕ) :
     n * bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = n} = 0 := by
-  obtain rfl := eq_dirac_one_of_offspringMean_le_one hcrit.le h0
   rcases le_or_gt r n with hr | hr
-  · rw [natCast_mul_bgwForestLaw_sum_vertexCount _ hr, convolutionPower_dirac]
+  · rw [natCast_mul_bgwForestLaw_sum_vertexCount _ hr]
     rcases r.eq_zero_or_pos with rfl | hr0
     · simp
-    · simp [show n ≠ n - r by omega]
+    have hae : ∀ᵐ x ∂infinitePi fun _ : ℕ ↦ ν, ∀ i, x i ≠ 0 := ae_all_iff.2 fun i ↦
+      (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) i).quasiMeasurePreserving.ae
+        (p := (· ≠ 0)) (by simpa [ae_iff] using h0)
+    have hsum := infinitePi_setOf_sum_mem ν (range n) (T := {n - r})
+      MeasurableSet.of_discrete.nullMeasurableSet
+    rw [card_range] at hsum
+    refine mul_eq_zero_of_right _ (hsum.symm.trans (measure_mono_null (fun x hx ↦ ?_)
+      (ae_iff.1 hae)))
+    rw [Set.mem_ofPred_eq]
+    intro h
+    have hle : ∑ _i ∈ range n, 1 ≤ ∑ i ∈ range n, x i :=
+      sum_le_sum fun i _ ↦ Nat.one_le_iff_ne_zero.2 (h i)
+    rw [Set.mem_ofPred_eq, Set.mem_singleton_iff] at hx
+    simp only [sum_const, card_range, smul_eq_mul, mul_one] at hle
+    omega
   · simp [bgwForestLaw_sum_vertexCount_eq_zero_of_lt _ hr]
 
-/-- For a critical offspring law of finite variance, a forest of `r` independent BGW trees has
-`n ≥ 1` vertices with probability at most `C r / (√n (n + r²))`. -/
-theorem exists_bgwForestLaw_real_sum_vertexCount_le (hcrit : ν.offspringMean = 1)
-    (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) :
+/-- For an offspring law of mean at least `1` and finite variance, a forest of `r` independent BGW
+trees has `n ≥ 1` vertices with probability at most `C r / (√n (n + r²))`. -/
+theorem exists_add_sq_mul_natCast_mul_bgwForestLaw_real_sum_vertexCount_le
+    (hmean : 1 ≤ ν.offspringMean) (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) :
     ∃ C : ℝ, ∀ n r : ℕ,
       (n + (r : ℝ) ^ 2) * (n * (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount = n}) ≤
         C * r * √(n : ℝ) := by
   by_cases h0 : ν {0} = 0
   · refine ⟨0, fun n r ↦ ?_⟩
     have h := congrArg ENNReal.toReal
-      (natCast_mul_bgwForestLaw_sum_vertexCount_eq_zero hcrit h0 r n)
+      (natCast_mul_bgwForestLaw_sum_vertexCount_eq_zero h0 r n)
     rw [ENNReal.toReal_mul, ENNReal.toReal_natCast, ← measureReal_def] at h
     simp [h]
-  obtain ⟨C, hC0, hC⟩ := exists_convolutionPower_real_sub_le hcrit hν h0
+  obtain ⟨C, hC0, hC⟩ := exists_convolutionPower_real_sub_le hmean hν h0
   refine ⟨C, fun n r ↦ ?_⟩
   rcases le_or_gt r n with hr | hr
   · have hK := congrArg ENNReal.toReal (natCast_mul_bgwForestLaw_sum_vertexCount ν hr)
@@ -151,17 +154,6 @@ theorem exists_bgwForestLaw_real_sum_vertexCount_le (hcrit : ν.offspringMean = 
     positivity
 
 /-! ### One tree -/
-
-/-- A finite tree has a leaf, so the BGW tree has `n` vertices with probability `0` when the
-offspring law does not charge `0`. -/
-private theorem bgwLaw_vertexCount_eq_zero_of_apply_zero (h0 : ν {0} = 0) (n : ℕ) :
-    bgwLaw ν {T | T.vertexCount = n} = 0 := by
-  by_contra h
-  obtain ⟨x, hx, hxν⟩ := (bgwLaw_vertexCount_ne_zero_iff ν).1 h
-  have hle : ∑ _i : Fin n, 1 ≤ ∑ i, x i :=
-    sum_le_sum fun i _ ↦ Nat.one_le_iff_ne_zero.2 fun hi ↦ hxν i (hi ▸ h0)
-  simp only [sum_const, card_univ, Fintype.card_fin, smul_eq_mul, mul_one] at hle
-  omega
 
 /-- For every offspring law, the BGW tree has `n ≥ 1` vertices with probability at most
 `C n^(-3/2)`. Nothing is assumed on the mean or the variance. -/
@@ -181,13 +173,14 @@ theorem exists_mul_sqrt_mul_bgwLaw_real_vertexCount_le (ν : Measure ℕ) [IsPro
     obtain ⟨C, hC⟩ := exists_sqrt_mul_measureReal_sum_le
       (P := infinitePi fun _ : ℕ ↦ ν) (fun i ω ↦ (ω i : ℤ))
       hcast.iIndepFun (fun i ↦ hcast.identDistrib i 0)
-      (hasMaximalSpan_map_natCast_eval_infinitePi hν.1 hν.2)
+      (hasMaximalSpan_map_natCast_eval_infinitePi hν.1
+        (offspringSpan_pos_of_offspringMean_ne_zero hν.2).ne')
     refine ⟨C, fun n ↦ ?_⟩
     rcases n.eq_zero_or_pos with rfl | hn
     · simpa using hC 0 1
     have hK := congrArg ENNReal.toReal (natCast_mul_bgwLaw_vertexCount ν hn)
     simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast, ← measureReal_def] at hK
-    rw [mul_right_comm, hK, mul_comm, ← infinitePi_real_setOf_sum_natCast_eq hn]
+    rw [mul_right_comm, hK, mul_comm, ← infinitePi_real_setOf_sum_natCast_eq]
     exact hC n _
   · refine ⟨1, fun n ↦ ?_⟩
     rcases lt_or_ge n 2 with hn | hn
@@ -195,23 +188,14 @@ theorem exists_mul_sqrt_mul_bgwLaw_real_vertexCount_le (ν : Measure ℕ) [IsPro
     · rw [measureReal_def, not_not.1 (mt (hpos hn) hν)]
       simp
 
-/-- The number of vertices is a measurable function of the tree: it is infinite except at the finite
-trees, and there are countably many of them. -/
-private theorem measurable_vertexCount_locallyFiniteTree :
-    Measurable LocallyFiniteTree.vertexCount := by
-  refine measurable_const.measurable_of_countable_ne (f := fun _ ↦ ⊤) ?_
-  simp only [ne_comm (a := (⊤ : ℕ∞)), LocallyFiniteTree.vertexCount_ne_top_iff]
-  rw [← PlaneTree.range_toLocallyFinite]
-  exact Set.countable_range _
-
-private theorem bgwLaw_real_le_vertexCount_antitone :
+private theorem bgwLaw_real_setOf_le_vertexCount_antitone :
     Antitone fun n : ℕ ↦ (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount} := by
   intro m n hmn
   refine measureReal_mono fun T hT ↦ ?_
   rw [Set.mem_ofPred_eq] at hT ⊢
   exact (Nat.cast_le.2 hmn).trans hT
 
-private theorem bgwLaw_real_le_vertexCount_sub_succ (n : ℕ) :
+private theorem bgwLaw_real_setOf_le_vertexCount_sub_succ (n : ℕ) :
     (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount} -
       (bgwLaw ν).real {T | ((n + 1 : ℕ) : ℕ∞) ≤ T.vertexCount} =
         (bgwLaw ν).real {T | T.vertexCount = n} := by
@@ -227,12 +211,13 @@ private theorem bgwLaw_real_le_vertexCount_sub_succ (n : ℕ) :
     rw [Set.mem_ofPred_eq, hT'.out, Nat.cast_le] at hT
     omega
   rw [hset, measureReal_union hdisj
-    (measurable_vertexCount_locallyFiniteTree (measurableSet_singleton _)), add_sub_cancel_left]
+    (LocallyFiniteTree.measurable_vertexCount (measurableSet_singleton _)), add_sub_cancel_left]
 
-private theorem tendsto_bgwLaw_real_le_vertexCount (hmean : ν.offspringMean ≤ 1) (h1 : ν {1} ≠ 1) :
+private theorem tendsto_bgwLaw_real_setOf_le_vertexCount (hmean : ν.offspringMean ≤ 1)
+    (h1 : ν {1} ≠ 1) :
     Tendsto (fun n : ℕ ↦ (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount}) atTop (𝓝 0) := by
   have hmeas (n : ℕ) : MeasurableSet {T : LocallyFiniteTree | (n : ℕ∞) ≤ T.vertexCount} :=
-    measurable_vertexCount_locallyFiniteTree (.of_discrete (s := Set.Ici (n : ℕ∞)))
+    LocallyFiniteTree.measurable_vertexCount (.of_discrete (s := Set.Ici (n : ℕ∞)))
   have hinter : ⋂ n : ℕ, {T : LocallyFiniteTree | (n : ℕ∞) ≤ T.vertexCount} =
       {T | ¬T.IsFinite} := by
     ext T
@@ -255,8 +240,8 @@ private theorem offspringSpan_div_sqrt_variance_pos (hcrit : ν.offspringMean = 
 
 /-- The lower bound `P(|T| ≥ n) ≥ c / √n` for large `n`: the sizes `d j + 1` with `n ≤ j < 2 n`,
 where `d` is the span, contribute at least this much by the local limit theorem. -/
-private theorem exists_eventually_le_sqrt_mul_bgwLaw_le_vertexCount (hcrit : ν.offspringMean = 1)
-    (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) (h0 : ν {0} ≠ 0) :
+private theorem exists_eventually_le_sqrt_mul_bgwLaw_real_setOf_le_vertexCount
+    (hcrit : ν.offspringMean = 1) (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) (h0 : ν {0} ≠ 0) :
     ∃ c : ℝ, 0 < c ∧ ∀ᶠ n : ℕ in atTop,
       c ≤ √(n : ℝ) * (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount} := by
   set d := ν.offspringSpan
@@ -264,7 +249,7 @@ private theorem exists_eventually_le_sqrt_mul_bgwLaw_le_vertexCount (hcrit : ν.
   have hL := offspringSpan_div_sqrt_variance_pos hcrit hν h0
   set L : ℝ := d / √(2 * Real.pi * Var[fun k : ℕ ↦ (k : ℝ); ν])
   set q : ℕ → ℝ := fun n ↦ (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount}
-  have hq : Antitone q := bgwLaw_real_le_vertexCount_antitone
+  have hq : Antitone q := bgwLaw_real_setOf_le_vertexCount_antitone
   obtain ⟨N, hN⟩ := eventually_atTop.1
     ((tendsto_bgwLaw_vertexCount ν hcrit).eventually (lt_mem_nhds (half_lt_self hL)))
   set c : ℝ := L / 2 * (2 * d : ℝ) ^ (-(3 / 2) : ℝ)
@@ -285,7 +270,7 @@ private theorem exists_eventually_le_sqrt_mul_bgwLaw_le_vertexCount (hcrit : ν.
           exact Real.rpow_le_rpow_of_nonpos (by positivity) hle (by norm_num)
       _ ≤ (bgwLaw ν).real {T | T.vertexCount = (d * j + 1 : ℕ)} := by
           rwa [Real.rpow_neg (by positivity), ← div_eq_mul_inv, div_le_iff₀' (by positivity)]
-      _ = q (d * j + 1) - q (d * j + 1 + 1) := (bgwLaw_real_le_vertexCount_sub_succ _).symm
+      _ = q (d * j + 1) - q (d * j + 1 + 1) := (bgwLaw_real_setOf_le_vertexCount_sub_succ _).symm
       _ ≤ _ := sub_le_sub_left (hq (by nlinarith)) _
   have hsum : n * (L / 2 * (2 * d * n : ℝ) ^ (-(3 / 2) : ℝ)) ≤ q n := by
     calc _ = ∑ _i ∈ range n, L / 2 * (2 * d * n : ℝ) ^ (-(3 / 2) : ℝ) := by simp
@@ -303,28 +288,32 @@ private theorem exists_eventually_le_sqrt_mul_bgwLaw_le_vertexCount (hcrit : ν.
         linear_combination (-c) * this
     _ ≤ _ := by gcongr
 
-/-- For a critical offspring law of finite variance, the BGW tree has at least `n` vertices with
-probability at least `c / √n`, for some `c > 0` and every `n ≥ 1`. -/
-theorem exists_le_sqrt_mul_bgwLaw_le_vertexCount (hcrit : ν.offspringMean = 1)
+/-- For an offspring law of mean at least `1` and finite variance, the BGW tree has at least `n`
+vertices with probability at least `c / √n`, for some `c > 0` and every `n ≥ 1`. -/
+theorem exists_le_sqrt_mul_bgwLaw_real_setOf_le_vertexCount (hmean : 1 ≤ ν.offspringMean)
     (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) :
     ∃ c : ℝ, 0 < c ∧ ∀ n : ℕ, n ≠ 0 →
       c ≤ √(n : ℝ) * (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount} := by
-  by_cases h0 : ν {0} = 0
-  · -- No tree is finite.
-    have hone (n : ℕ) : (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount} = 1 := by
-      induction n with
-      | zero => simp
-      | succ n ih =>
-        have h := bgwLaw_real_le_vertexCount_sub_succ (ν := ν) n
-        rw [ih, (measureReal_eq_zero_iff).2 (bgwLaw_vertexCount_eq_zero_of_apply_zero h0 n)] at h
-        linarith
-    refine ⟨1, one_pos, fun n hn ↦ ?_⟩
-    rw [hone, mul_one, Real.one_le_sqrt]
-    exact_mod_cast Nat.one_le_iff_ne_zero.2 hn
-  obtain ⟨c, hc, hlarge⟩ := exists_eventually_le_sqrt_mul_bgwLaw_le_vertexCount hcrit hν h0
+  by_cases hfin : ∀ᵐ T ∂bgwLaw ν, T.IsFinite
+  swap
+  · -- The tree is infinite with positive probability.
+    refine ⟨(bgwLaw ν).real {T | ¬T.IsFinite},
+      ENNReal.toReal_pos (mt ae_iff.2 hfin) (measure_ne_top _ _), fun n hn ↦ ?_⟩
+    have hroot : 1 ≤ √(n : ℝ) :=
+      Real.one_le_sqrt.2 (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn)
+    refine le_trans (measureReal_mono fun T hT ↦ ?_)
+      (le_mul_of_one_le_left measureReal_nonneg hroot)
+    rw [Set.mem_ofPred_eq, ← LocallyFiniteTree.vertexCount_ne_top_iff, not_not] at hT
+    simp [hT]
+  -- Otherwise the law is critical and charges `0`.
+  obtain ⟨hle, h1⟩ := (ae_isFinite_bgwLaw_iff ν).1 hfin
+  have hcrit := hle.antisymm hmean
+  have h0 : ν {0} ≠ 0 := fun h0 ↦ h1 (by simp [eq_dirac_one_of_offspringMean_le_one hle h0])
+  obtain ⟨c, hc, hlarge⟩ :=
+    exists_eventually_le_sqrt_mul_bgwLaw_real_setOf_le_vertexCount hcrit hν h0
   obtain ⟨N, hN⟩ := eventually_atTop.1 hlarge
   set q : ℕ → ℝ := fun n ↦ (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount}
-  have hq : Antitone q := bgwLaw_real_le_vertexCount_antitone
+  have hq : Antitone q := bgwLaw_real_setOf_le_vertexCount_antitone
   refine ⟨c / √((N + 1 : ℕ) : ℝ), by positivity, fun n hn ↦ ?_⟩
   rw [div_le_iff₀ (by positivity)]
   calc c ≤ √((n * (N + 1) : ℕ) : ℝ) * q (n * (N + 1)) :=
@@ -336,7 +325,7 @@ theorem exists_le_sqrt_mul_bgwLaw_le_vertexCount (hcrit : ν.offspringMean = 1)
 
 /-- The upper bound `P(|T| ≥ n + 1) ≤ C n^(-1/2)` for `n ≥ 1`, obtained by summing the bound for
 `P(|T| = m)` over `m > n`. -/
-private theorem exists_bgwLaw_real_succ_le_vertexCount_le (hmean : ν.offspringMean ≤ 1)
+private theorem exists_bgwLaw_real_setOf_succ_le_vertexCount_le (hmean : ν.offspringMean ≤ 1)
     (h1 : ν {1} ≠ 1) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ n : ℕ, n ≠ 0 →
       (bgwLaw ν).real {T | ((n + 1 : ℕ) : ℕ∞) ≤ T.vertexCount} ≤
@@ -356,7 +345,7 @@ private theorem exists_bgwLaw_real_succ_le_vertexCount_le (hmean : ν.offspringM
   refine ⟨2 * C, by positivity, fun n hn ↦ ?_⟩
   have hlim : Tendsto (fun m ↦ q (n + 1) - q (n + 1 + m)) atTop
       (𝓝 (q (n + 1))) := by
-    have hq : Tendsto q atTop (𝓝 0) := tendsto_bgwLaw_real_le_vertexCount hmean h1
+    have hq : Tendsto q atTop (𝓝 0) := tendsto_bgwLaw_real_setOf_le_vertexCount hmean h1
     simpa using (hq.comp (tendsto_atTop_mono (fun m ↦ Nat.le_add_left m (n + 1))
       tendsto_id)).const_sub (q (n + 1))
   refine le_of_tendsto' hlim fun m ↦ ?_
@@ -366,7 +355,7 @@ private theorem exists_bgwLaw_real_succ_le_vertexCount_le (hmean : ν.offspringM
     _ ≤ ∑ i ∈ range m, C * ((i + n + 1 : ℕ) : ℝ) ^ (-(3 / 2) : ℝ) := by
         refine sum_le_sum fun i _ ↦ ?_
         rw [show n + 1 + i = i + n + 1 by ring]
-        exact (bgwLaw_real_le_vertexCount_sub_succ _).trans_le (hP _)
+        exact (bgwLaw_real_setOf_le_vertexCount_sub_succ _).trans_le (hP _)
     _ ≤ C * ∑' i : ℕ, ((i + n + 1 : ℕ) : ℝ) ^ (-(3 / 2) : ℝ) := by
         rw [← mul_sum]
         gcongr
@@ -378,10 +367,11 @@ private theorem exists_bgwLaw_real_succ_le_vertexCount_le (hmean : ν.offspringM
 
 /-- For an offspring law of mean at most `1` other than `δ₁`, the BGW tree has at least `n` vertices
 with probability at most `C / √n`, for some `C` and every `n ≥ 1`. No variance is assumed. -/
-theorem exists_sqrt_mul_bgwLaw_le_vertexCount_le (hmean : ν.offspringMean ≤ 1) (h1 : ν {1} ≠ 1) :
+theorem exists_sqrt_mul_bgwLaw_real_setOf_le_vertexCount_le (hmean : ν.offspringMean ≤ 1)
+    (h1 : ν {1} ≠ 1) :
     ∃ C : ℝ, ∀ n : ℕ,
       √(n : ℝ) * (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount} ≤ C := by
-  obtain ⟨C, _hC0, htail⟩ := exists_bgwLaw_real_succ_le_vertexCount_le hmean h1
+  obtain ⟨C, _hC0, htail⟩ := exists_bgwLaw_real_setOf_succ_le_vertexCount_le hmean h1
   set q : ℕ → ℝ := fun n ↦ (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount}
   refine ⟨max 1 (2 * C), fun n ↦ ?_⟩
   rcases n with _ | _ | n
@@ -413,7 +403,7 @@ private theorem one_sub_pow_le_bgwForestLaw_real (r n : ℕ) :
   set q : ℕ → ℝ := fun n ↦ (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount}
   have hlt : (bgwLaw ν).real {T | ¬(n : ℕ∞) ≤ T.vertexCount} = 1 - q n :=
     probReal_compl_eq_one_sub
-      (measurable_vertexCount_locallyFiniteTree (.of_discrete (s := Set.Ici (n : ℕ∞))))
+      (LocallyFiniteTree.measurable_vertexCount (.of_discrete (s := Set.Ici (n : ℕ∞))))
   have hpow : (bgwForestLaw ν r).real {F | ¬(n : ℕ∞) ≤ ∑ i, (F i).vertexCount} ≤
       (1 - q n) ^ r := by
     calc _ ≤ (bgwForestLaw ν r).real
@@ -447,20 +437,18 @@ private theorem div_one_add_le_bgwForestLaw_real (r n : ℕ) {x : ℝ} (hx0 : 0 
   rw [div_le_iff₀ (by positivity)]
   linarith
 
-/-- **A forest with exactly `n` vertices against a forest with at least `n` vertices.** For a
-critical offspring law of finite variance there is a constant `C` such that, for all `r` and `n`,
-`n P(|F_r| = n) ≤ C P(|F_r| ≥ n)`, where `|F_r|` is the total number of vertices, possibly
-infinite, of `r` independent BGW trees. -/
-theorem exists_natCast_mul_bgwForestLaw_sum_vertexCount_le (hcrit : ν.offspringMean = 1)
+/-- **A forest with exactly `n` vertices against a forest with at least `n` vertices.** For an
+offspring law of mean at least `1` and finite variance there is a constant `C` such that, for all
+`r` and `n`, `n P(|F_r| = n) ≤ C P(|F_r| ≥ n)`, where `|F_r|` is the total number of vertices,
+possibly infinite, of `r` independent BGW trees. -/
+theorem exists_natCast_mul_bgwForestLaw_sum_vertexCount_le (hmean : 1 ≤ ν.offspringMean)
     (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) :
     ∃ C : ℝ≥0, ∀ r n : ℕ, n * bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = n} ≤
       C * bgwForestLaw ν r {F | (n : ℕ∞) ≤ ∑ i, (F i).vertexCount} := by
-  by_cases h0 : ν {0} = 0
-  · exact ⟨0, fun r n ↦ by simp [natCast_mul_bgwForestLaw_sum_vertexCount_eq_zero hcrit h0 r n]⟩
-  obtain ⟨C, hC⟩ := exists_bgwForestLaw_real_sum_vertexCount_le hcrit hν
+  obtain ⟨C, hC⟩ := exists_add_sq_mul_natCast_mul_bgwForestLaw_real_sum_vertexCount_le hmean hν
   have hC0 : 0 ≤ C := by
     simpa using (mul_nonneg (by positivity) (by positivity)).trans (hC 1 1)
-  obtain ⟨c, hc0, hc⟩ := exists_le_sqrt_mul_bgwLaw_le_vertexCount hcrit hν
+  obtain ⟨c, hc0, hc⟩ := exists_le_sqrt_mul_bgwLaw_real_setOf_le_vertexCount hmean hν
   refine ⟨(C * (1 / c + 1)).toNNReal, fun r n ↦ ?_⟩
   suffices h : n * (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount = n} ≤
       C * (1 / c + 1) * (bgwForestLaw ν r).real {F | (n : ℕ∞) ≤ ∑ i, (F i).vertexCount} by
@@ -489,13 +477,13 @@ theorem exists_natCast_mul_bgwForestLaw_sum_vertexCount_le (hcrit : ν.offspring
 
 /-- For the large sizes `n = d j + 1`, the ratio of `P(|T| ≥ n)` and `n P(|T| = n)` is bounded: the
 first is `O(n^(-1/2))` and the second is of order `n^(-1/2)` by the local limit theorem. -/
-private theorem exists_forall_ge_bgwLaw_real_le_vertexCount_le (hcrit : ν.offspringMean = 1)
+private theorem exists_forall_ge_bgwLaw_real_setOf_le_vertexCount_le (hcrit : ν.offspringMean = 1)
     (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) (h0 : ν {0} ≠ 0) :
     ∃ K : ℝ, 0 ≤ K ∧ ∃ N : ℕ, ∀ j ≥ N,
       (bgwLaw ν).real {T | ((ν.offspringSpan * j + 1 : ℕ) : ℕ∞) ≤ T.vertexCount} ≤
         K * ((ν.offspringSpan * j + 1 : ℕ) *
           (bgwLaw ν).real {T | T.vertexCount = (ν.offspringSpan * j + 1 : ℕ)}) := by
-  obtain ⟨C, hC⟩ := exists_sqrt_mul_bgwLaw_le_vertexCount_le hcrit.le
+  obtain ⟨C, hC⟩ := exists_sqrt_mul_bgwLaw_real_setOf_le_vertexCount_le hcrit.le
     fun h ↦ h0 (by simp [eq_dirac_of_measure_singleton_eq_one h])
   have hC0 : 0 ≤ C := by simpa using hC 0
   have hL := offspringSpan_div_sqrt_variance_pos hcrit hν h0
@@ -518,13 +506,13 @@ private theorem exists_forall_ge_bgwLaw_real_le_vertexCount_le (hcrit : ν.offsp
 /-- **A tree with at least `n` vertices against a tree with exactly `n` vertices.** For a critical
 offspring law of finite variance there is a constant `C` such that `P(|T| ≥ n) ≤ C n P(|T| = n)`
 for every `n` for which the BGW tree `T` can have `n` vertices. -/
-theorem exists_bgwLaw_le_vertexCount_le (hcrit : ν.offspringMean = 1)
+theorem exists_bgwLaw_setOf_le_vertexCount_le (hcrit : ν.offspringMean = 1)
     (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) :
     ∃ C : ℝ≥0, ∀ n : ℕ, bgwLaw ν {T | T.vertexCount = n} ≠ 0 →
       bgwLaw ν {T | (n : ℕ∞) ≤ T.vertexCount} ≤ C * (n * bgwLaw ν {T | T.vertexCount = n}) := by
   by_cases h0 : ν {0} = 0
   · exact ⟨0, fun n hn ↦ (hn (bgwLaw_vertexCount_eq_zero_of_apply_zero h0 n)).elim⟩
-  obtain ⟨K, hK0, N, hK⟩ := exists_forall_ge_bgwLaw_real_le_vertexCount_le hcrit hν h0
+  obtain ⟨K, hK0, N, hK⟩ := exists_forall_ge_bgwLaw_real_setOf_le_vertexCount_le hcrit hν h0
   set d := ν.offspringSpan
   set P : ℕ → ℝ := fun n ↦ (bgwLaw ν).real {T | T.vertexCount = n}
   -- The first term bounds the large sizes, the sum the finitely many others.

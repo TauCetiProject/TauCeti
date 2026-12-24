@@ -485,6 +485,11 @@ theorem forestWalk_succ (x : ℕ → ℕ) (k : ℕ) :
     forestWalk x (k + 1) = forestWalk x k + ((x k : ℤ) - 1) := by
   simp only [forestWalk_eq_sum, sum_range_succ]
 
+/-- Restarting the Łukasiewicz walk at a cut in the offspring sequence. -/
+theorem forestWalk_add (x : ℕ → ℕ) (i k : ℕ) :
+    forestWalk x (i + k) = forestWalk x i + forestWalk (fun j ↦ x (i + j)) k := by
+  simp only [forestWalk_eq_sum, sum_range_add]
+
 /-- Reading a word starting at index `i` adds its Łukasiewicz path to the walk at `i`. -/
 theorem forestWalk_add_eq_lukasiewiczPath {x : ℕ → ℕ} {i k : ℕ} {w : List ℕ}
     (hx : ∀ j < k, x (i + j) = w.getD j 0) (hk : k ≤ w.length) :

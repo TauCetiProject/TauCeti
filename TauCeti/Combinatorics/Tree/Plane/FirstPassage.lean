@@ -108,11 +108,6 @@ theorem natCast_le_hittingAfter_forestWalk_iff {n : ℕ} :
   · exact absurd (hi.trans_lt hj) (not_lt.2 (WithTop.coe_le_coe.1 (h i hir)))
   · exact WithTop.coe_le_coe.2 (not_lt.1 fun hi ↦ (h i hi).ne' hir)
 
-/-- The walk after time `k` starts from its value at time `k`. -/
-private theorem forestWalk_add_of_eq {k : ℕ} {a : ℤ} (hs : forestWalk x k = a) (j : ℕ) :
-    forestWalk x (k + j) = a + forestWalk (fun i ↦ x (k + i)) j := by
-  simp only [← hs, forestWalk_eq_sum, Finset.sum_range_add]
-
 /-- **The walk after time `k`.** If the walk is above `-r` before time `k` and is at `s - r` at time
 `k`, it is above `-r` before time `k + m` exactly when the walk of the remaining sequence is above
 `-s` before time `m`. -/
@@ -120,16 +115,15 @@ theorem forall_lt_add_neg_lt_forestWalk_iff {s k : ℕ} (hk : ∀ j < k, -(r : �
     (hs : forestWalk x k = s - r) (m : ℕ) :
     (∀ j < k + m, -(r : ℤ) < forestWalk x j) ↔
       ∀ j < m, -(s : ℤ) < forestWalk (fun i ↦ x (k + i)) j := by
-  have hadd := forestWalk_add_of_eq hs
   refine ⟨fun h j hj ↦ ?_, fun h j hj ↦ ?_⟩
   · have := h (k + j) (by omega)
-    rw [hadd] at this
+    rw [forestWalk_add, hs] at this
     omega
   · rcases lt_or_ge j k with hjk | hjk
     · exact hk j hjk
     · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hjk
       have := h i (by omega)
-      rw [hadd]
+      rw [forestWalk_add, hs]
       omega
 
 /-- **First passage after time `k`.** If the walk is above `-r` before time `k` and is at `s - r` at
@@ -141,7 +135,7 @@ theorem hittingAfter_forestWalk_eq_add_iff {s k : ℕ} (hk : ∀ j < k, -(r : �
       Function.hittingAfter (forestWalk fun i ↦ x (k + i)) {-(s : ℤ)} 0 = m := by
   rw [hittingAfter_forestWalk_eq_natCast_iff_forestWalk,
     hittingAfter_forestWalk_eq_natCast_iff_forestWalk,
-    forall_lt_add_neg_lt_forestWalk_iff hk hs, forestWalk_add_of_eq hs]
+    forall_lt_add_neg_lt_forestWalk_iff hk hs, forestWalk_add, hs]
   exact and_congr_right' (by omega)
 
 /-- The first-passage word at `-r` of an offspring sequence `x`: the word `[x 0, …, x (τ - 1)]`,
@@ -189,16 +183,14 @@ starts with `w`. -/
   constructor
   · intro h
     obtain ⟨n, hτ, rfl⟩ := firstPassageWord_eq_some_iff_hittingAfter.1 h
-    have hx : x ∈ PiNat.wordCylinder ((List.range n).map x) := by
-      simp [PiNat.mem_wordCylinder_iff]
+    have hx := PiNat.mem_wordCylinder_map_range x n
     refine ⟨(isForestCode_iff_forestWalk hx).2 ?_, hx⟩
     simpa using hittingAfter_forestWalk_eq_natCast_iff_forestWalk.1 hτ
   · rintro ⟨hw, hx⟩
     have hτ := hittingAfter_forestWalk_eq_natCast_iff_forestWalk.2
       ((isForestCode_iff_forestWalk hx).1 hw)
     exact firstPassageWord_eq_some_iff_hittingAfter.2 ⟨w.length, hτ,
-      List.ext_getElem (by simp) fun i _ hi ↦ by
-        simpa using PiNat.mem_wordCylinder_iff.1 hx i hi⟩
+      PiNat.map_range_length_eq_iff_mem_wordCylinder.2 hx⟩
 
 /-- The sequences whose first-passage word at `-r` is a given forest code for `r` are those that
 start with it. -/
