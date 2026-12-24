@@ -93,7 +93,7 @@ private theorem exists_cycle [NeZero r] (hT : T ∈ weightSubmodule k d 1) {c : 
     not_imp_comm.1 (mem_weightSubmodule.1 (hTn _) y x) hyx
   refine ⟨d x, of fun z s ↦ (T ^ (s : ℕ)) z x,
     ((T ^ (r - 1)) y x)⁻¹ • of fun (s : Fin r) z ↦ (T ^ (r - 1 - s : ℕ)) y z, fun z s hz ↦ ?_,
-    fun s z hz ↦ ?_, ?_, mul_of_pow_apply hTr x, ?_⟩
+    fun s z hz ↦ ?_, ?_, mul_of_pow_apply_eq_mul_weightedShift_of_pow_eq_smul_one hTr x, ?_⟩
   · exact mem_weightSubmodule.1 (hTn _) z x fun h ↦ hz (by rw [← h, add_sub_cancel])
   · refine mul_eq_zero_of_right _ (mem_weightSubmodule.1 (hTn _) y z fun h ↦ hz ?_)
     have h5 : ((r - 1 - s : ℕ) : ZMod r) + (s : ℕ) = ((r - 1 : ℕ) : ZMod r) := by
@@ -113,7 +113,8 @@ private theorem exists_cycle [NeZero r] (hT : T ∈ weightSubmodule k d 1) {c : 
         lia
       · rw [Nat.mod_eq_sub_mod hge, Nat.mod_eq_of_lt (by lia)] at h'
         lia
-  · rw [Matrix.smul_mul, Matrix.mul_smul, of_pow_apply_mul hTr]
+  · rw [Matrix.smul_mul, Matrix.mul_smul,
+      of_pow_apply_mul_eq_weightedShift_mul_of_pow_eq_smul_one hTr]
 
 /-- If `T ^ r = c` and `T ^ (r - 1) ≠ 0`, then `T` is conjugate, by a matrix of weight zero, to the
 direct sum of the weighted shift of size `r` and of a matrix `S` of weight one. -/
@@ -431,14 +432,18 @@ private theorem HasLift.of_eval {M : Matrix J J k[X]}
   let f' : S →ₐ[A] i.range := (f.comp S.val).codRestrict i.range fun x ↦ x.property
   let g : S →ₐ[A] k := e.comp f'
   have hg (x : S) (p : k[X]) (hx : f x = i p) : g x = p.eval 0 := by
-    have : f' x = AlgEquiv.ofInjective i hi p := Subtype.ext hx
+    have : f' x = AlgEquiv.ofInjective i hi p := Subtype.ext <| by
+      rw [AlgEquiv.ofInjective_apply, ← hx]
+      exact AlgHom.coe_codRestrict _ _ _ _
     simp [g, e, this, coe_aeval_eq_eval]
-  have hmem (a b : J) : T' a b ∈ S := ⟨M a b, congr_fun₂ hfT.symm a b⟩
-  let T₀ : Matrix J J S := of fun a b ↦ ⟨T' a b, hmem a b⟩
+  have hTM (a b : J) : f (T' a b) = i (M a b) := by simpa [i] using congr_fun₂ hfT a b
+  have hS' {x : R} {p : k[X]} (hx : f x = i p) : x ∈ S :=
+    (Subalgebra.mem_comap _ _ _).2 (i.mem_range.2 ⟨p, hx.symm⟩)
+  let T₀ : Matrix J J S := of fun a b ↦ ⟨T' a b, hS' (hTM a b)⟩
   have hS : Function.Injective S.val := Subtype.val_injective
   refine ⟨S, inferInstance, inferInstance, inferInstance, g, T₀, fun c ↦ ?_, ?_, ?_, ?_, ?_⟩
   · obtain ⟨x, hx⟩ := hf (i (C c))
-    exact ⟨⟨x, C c, hx.symm⟩, by rw [hg _ (C c) hx, eval_C]⟩
+    exact ⟨⟨x, hS' hx⟩, by rw [hg _ (C c) hx, eval_C]⟩
   · rw [← hker, ← S.val.comp_algebraMap]
     exact (RingHom.ker_comp_of_injective _ hS).symm
   · exact mem_weightSubmodule.2 fun a b hab ↦ Subtype.ext (mem_weightSubmodule.1 hT' a b hab)
@@ -450,7 +455,8 @@ private theorem HasLift.of_eval {M : Matrix J J k[X]}
     rw [← AlgHom.mapMatrix_apply, ← AlgHom.mapMatrix_apply, map_pow, hT₀, hpow, algebraMap_smul,
       algebraMap_smul, map_smul, map_one]
   · ext a b
-    exact hg _ _ (congr_fun₂ hfT a b)
+    rw [map_apply, map_apply]
+    exact hg _ _ (hTM a b)
 
 /-- The empty matrix lifts to every domain over `A` with kernel `𝔮` that surjects onto `k`. -/
 private theorem HasLift.of_isEmpty [IsEmpty J] [𝔮.IsPrime] (h𝔮 : 𝔮 ≤ RingHom.ker (algebraMap A k)) :

@@ -121,6 +121,7 @@ private def cyclicMatrix (C : Fin r → Matrix (Fin q) (Fin q) A) :
 private theorem cyclicMatrix_mem (C : Fin r → Matrix (Fin q) (Fin q) A) :
     cyclicMatrix C ∈ weightSubmodule A (chainDegree r q) 1 :=
   mem_weightSubmodule.2 fun p p' hpp ↦ by
+    rw [cyclicMatrix, of_apply]
     refine ite_eq_right fun hp ↦ hpp ?_
     rw [chainDegree, chainDegree, hp, ZMod.natCast_finRotate]
     ring
@@ -129,7 +130,7 @@ private theorem cyclicMatrix_mem (C : Fin r → Matrix (Fin q) (Fin q) A) :
 private theorem cyclicMatrix_block (C : Fin r → Matrix (Fin q) (Fin q) A) (i : Fin r) :
     (of fun x y ↦ cyclicMatrix C (i, x) (finRotate r i, y)) = C i := by
   ext x y
-  exact ite_eq_left rfl
+  simp only [cyclicMatrix, of_apply, ite_true]
 
 end Cyclic
 

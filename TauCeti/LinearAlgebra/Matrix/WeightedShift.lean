@@ -19,8 +19,9 @@ the forward shift itself represents multiplication by the root of `X ^ s - C v` 
 power basis. For the weights of the coordinates in `ℤ/s`, the forward shift has weight `1`.
 
 If a matrix `T` satisfies `T ^ s = v`, it acts as the forward shift on the first `s` vectors of the
-orbit of a basis vector (`Matrix.mul_of_pow_apply`) and on the corresponding linear forms
-(`Matrix.of_pow_apply_mul`).
+orbit of a basis vector (`Matrix.mul_of_pow_apply_eq_mul_weightedShift_of_pow_eq_smul_one`) and on
+the corresponding linear forms
+(`Matrix.of_pow_apply_mul_eq_weightedShift_mul_of_pow_eq_smul_one`).
 -/
 
 public section
@@ -109,8 +110,8 @@ theorem single_mul_weightedShift {A : Type*} [Semiring A] (s : ℕ)
 
 /-- If `T ^ s = v`, then `T` acts on the vectors `x, T x, …, T ^ (s - 1) x`, where `x` is a basis
 vector, as the weighted shift. -/
-theorem mul_of_pow_apply {A J : Type*} [Semiring A] [Fintype J] [DecidableEq J] {s : ℕ} {v : A}
-    {T : Matrix J J A} (hT : T ^ s = v • 1) (x : J) :
+theorem mul_of_pow_apply_eq_mul_weightedShift_of_pow_eq_smul_one {A J : Type*} [Semiring A]
+    [Fintype J] [DecidableEq J] {s : ℕ} {v : A} {T : Matrix J J A} (hT : T ^ s = v • 1) (x : J) :
     (T * of fun z (i : Fin s) ↦ (T ^ (i : ℕ)) z x) =
       (of fun z (i : Fin s) ↦ (T ^ (i : ℕ)) z x) * weightedShift s v := by
   ext z i
@@ -130,8 +131,8 @@ theorem mul_of_pow_apply {A J : Type*} [Semiring A] [Fintype J] [DecidableEq J] 
 
 /-- If `T ^ s = v`, then `T` acts on the linear forms `y T ^ (s - 1), …, y T, y`, where `y` is a
 coordinate form, as the weighted shift. -/
-theorem of_pow_apply_mul {A J : Type*} [Semiring A] [Fintype J] [DecidableEq J] {s : ℕ} {v : A}
-    {T : Matrix J J A} (hT : T ^ s = v • 1) (y : J) :
+theorem of_pow_apply_mul_eq_weightedShift_mul_of_pow_eq_smul_one {A J : Type*} [Semiring A]
+    [Fintype J] [DecidableEq J] {s : ℕ} {v : A} {T : Matrix J J A} (hT : T ^ s = v • 1) (y : J) :
     (of fun (i : Fin s) z ↦ (T ^ (s - 1 - i : ℕ)) y z) * T =
       weightedShift s v * of fun (i : Fin s) z ↦ (T ^ (s - 1 - i : ℕ)) y z := by
   ext i z

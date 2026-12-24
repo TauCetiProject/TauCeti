@@ -12,7 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.LinearAlgebra.Matrix.WeightSupport
 import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import TauCeti.Data.Matrix.DotProduct
-import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.LinearAlgebra.Matrix.MulVec.Bijective
 
 /-!
 # The grading of matrices by weights
@@ -167,21 +167,16 @@ theorem pow_mem_weightSubmodule_natCast [AddGroupWithOne X] [Fintype n] [Decidab
 theorem inv_mem_weightSubmodule {S : Type*} [CommRing S] [AddGroup X] [Fintype n] [DecidableEq n]
     {μ : n → X} {β : X} {M : Matrix n n S} (hM : M ∈ weightSubmodule S μ β) :
     M⁻¹ ∈ weightSubmodule S μ (-β) := by
-  classical
-  refine mem_weightSubmodule.2 fun a b hab ↦ ?_
-  -- `M` intertwines the projections to the parts of weight `μ a` and `β + μ a`, hence so does `M⁻¹`
-  let D (i : X) : Matrix n n S := diagonal fun x ↦ if μ x = i then 1 else 0
-  have hD : M.map (RingHom.id S) * D (μ a) = D (β + μ a) * M := by
-    ext x y
-    rw [mul_diagonal, diagonal_mul, map_apply, RingHom.id_apply]
-    by_cases h : M x y = 0
-    · simp [h]
-    · have hxy := sub_eq_iff_eq_add.1 (not_imp_comm.1 (mem_weightSubmodule.1 hM x y) h)
-      simp [hxy]
-  have hb : μ b ≠ β + μ a := fun h ↦ hab <| by
-    rw [h, sub_eq_add_neg, neg_add_rev, add_neg_cancel_left]
-  simpa [D, diagonal_mul, mul_diagonal, hb] using
-    (congr_fun₂ (map_nonsing_inv_mul_eq_of_map_mul_eq (RingHom.id S) hD) a b).symm
+  by_cases h : IsUnit M.det
+  · refine mem_weightSubmodule.2 fun a b hab ↦ ?_
+    by_contra hM'
+    -- `M` joins only equal degrees if the columns are given the degrees `β + μ j`
+    have := eq_of_mul_eq_one_of_mul_eq_one_of_apply_ne_zero (gm := μ) (gn := fun j ↦ β + μ j)
+      (fun i j hij ↦ sub_eq_iff_eq_add.1 (not_imp_comm.1 (mem_weightSubmodule.1 hM i j) hij))
+      (mul_nonsing_inv M h) (nonsing_inv_mul M h) hM'
+    exact hab (by rw [← this, sub_eq_add_neg, neg_add_rev, add_neg_cancel_left])
+  · rw [nonsing_inv_apply_not_isUnit M h]
+    exact zero_mem _
 
 /-- For a matrix `M` of weight `β`, a row vector `φ` of weight `i` and a vector `z` of weight `j`,
 the pairing `φ ⬝ᵥ M *ᵥ z` vanishes unless `i = β + j`. -/

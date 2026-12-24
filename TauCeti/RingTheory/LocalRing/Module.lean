@@ -25,7 +25,6 @@ import TauCeti.Algebra.Module.Projective.Schanuel
 import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.LinearAlgebra.Span.Pi
 import TauCeti.RingTheory.Ideal.IsPrincipal
-import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Generators of modules over a local ring

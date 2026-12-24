@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.MulVec.Bijective
 
 /-!
 # Ranks of idempotent matrices
@@ -129,27 +130,19 @@ theorem exists_homogeneous_complement_of_mul_eq_one {K X ι : Type*} {n : Type v
   have hUQ : Q.submatrix id a = Q * Q.submatrix id a := by
     rw [← congrArg (· * Q.submatrix id a) hUΦ, Matrix.mul_assoc, hΦU, Matrix.mul_one]
   have hΦQ : Φ = Φ * Q := by rw [← hUΦ, ← Matrix.mul_assoc, hΦU, Matrix.one_mul]
-  -- the entries of the `z`th column of `Φ` in the wrong degrees are the coefficients of a linear
-  -- relation between the columns of `Q`, as this column expresses the homogeneous vector `Q z`
-  have hΦ (w : κ) (z : n) (h : d z ≠ d (a w)) : Φ w z = 0 := by
-    let c : κ → K := fun w ↦ if d z = d (a w) then 0 else Φ w z
-    have hc : Q.submatrix id a *ᵥ c = 0 := by
-      ext b
-      by_cases hb : d b = d z
-      · refine Finset.sum_eq_zero fun w _ ↦ ?_
-        by_cases hw : d z = d (a w)
-        · simp [c, hw]
-        · simp [hQ b (a w) (hb ▸ hw)]
-      · rw [Pi.zero_apply, ← hQ b z hb, ← congr_fun₂ hUΦ b z, Matrix.mul_apply]
-        refine Finset.sum_congr rfl fun w _ ↦ ?_
-        by_cases hw : d z = d (a w)
-        · simp [hQ b (a w) (hw ▸ hb)]
-        · simp [c, hw]
-    simpa [mulVec_mulVec, hΦU, c, h] using congr_fun (congrArg (Φ *ᵥ ·) hc) w
-  refine ⟨κ, inferInstance, inferInstance, d ∘ a, Q.submatrix id a, Φ, fun z w ↦ hQ z (a w), hΦ,
-    ?_, ?_, hΦU, ?_⟩
-  · rw [hUQ, ← Matrix.mul_assoc, hΨQ, Matrix.zero_mul]
-  · rw [hΦQ, Matrix.mul_assoc, hQV, Matrix.mul_zero]
-  · rw [hUΦ, add_sub_cancel]
+  have hΨU : Ψ * Q.submatrix id a = 0 := by rw [hUQ, ← Matrix.mul_assoc, hΨQ, Matrix.zero_mul]
+  have hΦV : Φ * V = 0 := by rw [hΦQ, Matrix.mul_assoc, hQV, Matrix.mul_zero]
+  have hVU : V * Ψ + Q.submatrix id a * Φ = 1 := by rw [hUΦ, add_sub_cancel]
+  refine ⟨κ, inferInstance, inferInstance, d ∘ a, Q.submatrix id a, Φ, fun z w ↦ hQ z (a w),
+    fun w z h ↦ ?_, hΨU, hΦV, hΦU, hVU⟩
+  -- the matrix with rows `Ψ` and `Φ` is the inverse of the homogeneous matrix with columns `V`, `U`
+  by_contra hw
+  refine h (eq_of_mul_eq_one_of_mul_eq_one_of_apply_ne_zero (gm := d) (gn := Sum.elim d₀ (d ∘ a))
+    (A := fromCols V (Q.submatrix id a)) (N := fromRows Ψ Φ) (j := .inr w) ?_ ?_ ?_ hw).symm
+  · rintro z (s | w) hz
+    · exact not_imp_comm.1 (hV z s) hz
+    · exact not_imp_comm.1 (hQ z (a w)) hz
+  · rw [fromCols_mul_fromRows, hVU]
+  · rw [fromRows_mul_fromCols, hΨV, hΨU, hΦV, hΦU, fromBlocks_one]
 
 end Matrix
