@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Flip
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.Basic
+import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
@@ -21,6 +22,8 @@ about inversions and coweights.
 ## Main results
 
 * `TauCeti.inversions_weylGroupFlipEquiv`: the inversions for `P.flip` are those for `P`.
+* `TauCeti.forall_mem_inversions_inv_root'_coweightEquiv_symm_ne_zero_iff`: no inversion of `w⁻¹` is
+  orthogonal to the coweight `w x` exactly when no inversion of `w` is orthogonal to `x`.
 
 ## References
 
@@ -46,5 +49,20 @@ theorem inversions_weylGroupFlipEquiv (w : P.weylGroup) :
   ext i
   simp only [mem_inversions, Base.isPos_flip_iff, weylGroupToPerm_apply,
     coe_weylGroupFlipEquiv_apply, Equiv.indexEquiv_autFlip]
+
+omit [IsDomain R] [Finite ι] [P.IsCrystallographic] in
+variable {P b} in
+/-- **Orthogonality to a coweight along the inversions of `w` and of `w⁻¹`**: no inversion of `w⁻¹`
+is orthogonal to `w x` exactly when no inversion of `w` is orthogonal to `x`. -/
+theorem forall_mem_inversions_inv_root'_coweightEquiv_symm_ne_zero_iff {w : P.weylGroup} {x : N} :
+    (∀ i ∈ inversions P b w⁻¹, P.root' i ((w : P.Aut).coweightEquiv.symm x) ≠ 0) ↔
+      ∀ i ∈ inversions P b w, P.root' i x ≠ 0 := by
+  let := P.indexNeg
+  -- `α ↦ -w α` carries the inversions of `w` onto those of `w⁻¹`.
+  refine (_root_.Equiv.forall_congr ((P.weylGroupToPerm w).trans (_root_.Equiv.neg ι))
+    fun i ↦ imp_congr (neg_weylGroupToPerm_mem_inversions_inv_iff P b w i).symm ?_).symm
+  rw [_root_.Equiv.trans_apply, _root_.Equiv.neg_apply, P.indexNeg_neg, root'_reflectionPerm_self,
+    LinearMap.neg_apply, neg_ne_zero, Equiv.root'_coweightEquiv_symm_apply, weylGroupToPerm_apply,
+    _root_.Equiv.symm_apply_apply]
 
 end TauCeti

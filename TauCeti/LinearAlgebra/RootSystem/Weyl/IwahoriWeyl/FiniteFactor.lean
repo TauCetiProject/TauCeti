@@ -7,11 +7,12 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.LongestElement
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.NormalForm
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
 # The finite factor of an element of the Iwahori–Weyl group
 
-Let `b` be a base of a reduced finite root datum `P` with Weyl group `W`, and let `σ` be an
+Let `b` be a base of a finite root datum `P` with Weyl group `W`, and let `σ` be an
 automorphism of `P` that preserves `b`. It acts on `W` and on the Iwahori–Weyl group `N ⋊ W` by
 conjugation. Let `f = x t_λ y` be the dominant normal form of `f ∈ N ⋊ W`
 (`RootPairing.Base.existsUnique_dominantNormalForm`). The *finite factor* of `f` is
@@ -34,8 +35,9 @@ the finite factor is `x`, and whenever `x` is the longest element of `W`.
 
 ## Main results
 
-* `RootPairing.Base.IsMinimalInFiniteCoset.finiteFactor_eq`: the finite factor computed from any
-  factorization `x t_λ y` with `t_λ y` of minimal length in `W t_λ y`.
+* `RootPairing.Base.finiteFactor_eq` and `RootPairing.Base.IsMinimalInFiniteCoset.finiteFactor_eq`:
+  the finite factor computed from any factorization `x t_λ y` with `λ` dominant and not orthogonal
+  to an inversion of `y⁻¹`, or with `t_λ y` of minimal length in `W t_λ y`.
 * `RootPairing.Base.conjWeylGroup_normalFormRight_mul_mul_inv`: `f` is `σ`-conjugate
   under `W` to `η_σ(f) t_λ`.
 * `RootPairing.Base.iwahoriWeylLength_le_iwahoriWeylLength_finiteFactor_mul` and
@@ -59,9 +61,7 @@ open Module Set TauCeti
 namespace RootPairing.Base
 
 variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι ℤ M N}
-  [Finite ι] [Free ℤ N] [Module.Finite ℤ N] [P.IsReduced] (b : P.Base)
-  [DecidableEq ι] [Fintype P.rationalRootSystem.Component]
-  [DecidableEq P.rationalRootSystem.Component] (σ : b.basedAut)
+  [Finite ι] (b : P.Base) (σ : b.basedAut)
 
 /-- **The finite factor** `η_σ(f) = σ⁻¹(y) x` of an element `f` of the Iwahori–Weyl group with
 dominant normal form `x t_λ y`. -/
@@ -73,22 +73,31 @@ theorem finiteFactor_def (f : P.extendedAffineWeylGroup) :
     b.finiteFactor σ f = b.conjWeylGroup σ⁻¹ (b.normalFormRight f) * b.normalFormLeft f :=
   (rfl)
 
-/-- For the trivial automorphism the finite factor of `x t_λ y` is `y x`. -/
+/-- For the trivial automorphism the finite factor of `x t_λ y` is `y x`. In particular it is
+trivial for every translation, dominant or not, by
+`RootPairing.Base.normalFormRight_mul_normalFormLeft_cocharacterTranslation`. -/
 @[simp]
 theorem finiteFactor_one (f : P.extendedAffineWeylGroup) :
     b.finiteFactor 1 f = b.normalFormRight f * b.normalFormLeft f := by
   simp [finiteFactor_def]
 
+/-- Left multiplication by `w ∈ W`: `η_σ(w f) = σ⁻¹(y) w x` for `f` with normal form `x t_λ y`. -/
+@[simp]
+theorem finiteFactor_weylGroupToExtendedAffine_mul (w : P.weylGroup)
+    (f : P.extendedAffineWeylGroup) :
+    b.finiteFactor σ (P.weylGroupToExtendedAffine w * f) =
+      b.conjWeylGroup σ⁻¹ (b.normalFormRight f) * (w * b.normalFormLeft f) := by
+  simp [finiteFactor_def]
+
 variable {b} in
-/-- **The finite factor from a factorization**: if `t_λ y` has minimal length in `W t_λ y`, then
-`η_σ(x t_λ y) = σ⁻¹(y) x`. -/
-theorem IsMinimalInFiniteCoset.finiteFactor_eq {lam : N} {y : P.weylGroup}
-    (h : b.IsMinimalInFiniteCoset
-      (P.cocharacterTranslation (.ofAdd lam) * P.weylGroupToExtendedAffine y)) (x : P.weylGroup) :
+/-- **The finite factor from a factorization**: if `λ` is dominant and no inversion of `y⁻¹` is
+orthogonal to `λ`, then `η_σ(x t_λ y) = σ⁻¹(y) x`. -/
+theorem finiteFactor_eq {lam : N} {y : P.weylGroup} (hlam : lam ∈ dominantChamber P.flip b.flip)
+    (hy : ∀ i ∈ inversions P b y⁻¹, P.root' i lam ≠ 0) (x : P.weylGroup) :
     b.finiteFactor σ (P.weylGroupToExtendedAffine x *
       (P.cocharacterTranslation (.ofAdd lam) * P.weylGroupToExtendedAffine y)) =
         b.conjWeylGroup σ⁻¹ y * x := by
-  rw [finiteFactor_def, h.normalFormLeft_eq, h.normalFormRight_eq]
+  rw [finiteFactor_def, normalFormLeft_eq hlam hy, normalFormRight_eq hlam hy]
 
 /-- For dominant `λ` the finite factor of `t_λ` is trivial. -/
 @[simp]
@@ -97,19 +106,14 @@ theorem finiteFactor_cocharacterTranslation {lam : N}
     b.finiteFactor σ (P.cocharacterTranslation (.ofAdd lam)) = 1 := by
   simp [finiteFactor_def, hlam]
 
-/-- For dominant `λ` the finite factor of `x t_λ` is `x`. -/
+/-- For dominant `λ` the finite factor of `x t_λ` is `x`. This is not a `simp` lemma, because `simp`
+derives it from `RootPairing.Base.finiteFactor_weylGroupToExtendedAffine_mul`. -/
 theorem finiteFactor_weylGroupToExtendedAffine_mul_cocharacterTranslation {lam : N}
     (hlam : lam ∈ dominantChamber P.flip b.flip) (x : P.weylGroup) :
     b.finiteFactor σ
       (P.weylGroupToExtendedAffine x * P.cocharacterTranslation (.ofAdd lam)) = x := by
   rw [finiteFactor_def, normalFormLeft_weylGroupToExtendedAffine_mul_cocharacterTranslation hlam,
     normalFormRight_weylGroupToExtendedAffine_mul_cocharacterTranslation hlam, map_one, one_mul]
-
-/-- For the trivial automorphism the finite factor of every translation is trivial: in the normal
-form `x t_λ y` of a translation, dominant or not, `x` is the inverse of `y`. -/
-theorem finiteFactor_one_cocharacterTranslation (x : N) :
-    b.finiteFactor 1 (P.cocharacterTranslation (.ofAdd x)) = 1 := by
-  simp
 
 /-- The finite factor of an element of `W` is the element itself. -/
 @[simp]
@@ -137,6 +141,7 @@ theorem ncard_inversions_finiteFactor_le (f : P.extendedAffineWeylGroup) :
     (inversions P b (b.finiteFactor σ f)).ncard ≤
       (inversions P b (b.normalFormLeft f)).ncard +
         (inversions P b (b.normalFormRight f)).ncard := by
+  have := b.isReduced
   have h := ncard_inversions_mul_le P b (b.conjWeylGroup σ⁻¹ (b.normalFormRight f))
     (b.normalFormLeft f)
   rw [ncard_inversions_conjWeylGroup] at h
@@ -148,12 +153,28 @@ theorem ncard_inversions_normalFormLeft_le (f : P.extendedAffineWeylGroup) :
     (inversions P b (b.normalFormLeft f)).ncard ≤
       (inversions P b (b.finiteFactor σ f)).ncard +
         (inversions P b (b.normalFormRight f)).ncard := by
+  have := b.isReduced
   have h := ncard_inversions_mul_le P b (b.conjWeylGroup σ⁻¹ (b.normalFormRight f))⁻¹
     (b.finiteFactor σ f)
   rw [finiteFactor_def, inv_mul_cancel_left, ncard_inversions_inv,
     ncard_inversions_conjWeylGroup] at h
   rw [finiteFactor_def]
   omega
+
+-- The length on the Iwahori–Weyl group needs the instances on the irreducible components.
+variable [Free ℤ N] [Module.Finite ℤ N] [P.IsReduced] [DecidableEq ι]
+  [Fintype P.rationalRootSystem.Component] [DecidableEq P.rationalRootSystem.Component]
+
+variable {b} in
+/-- **The finite factor from a factorization**: if `t_λ y` has minimal length in `W t_λ y`, then
+`η_σ(x t_λ y) = σ⁻¹(y) x`. -/
+theorem IsMinimalInFiniteCoset.finiteFactor_eq {lam : N} {y : P.weylGroup}
+    (h : b.IsMinimalInFiniteCoset
+      (P.cocharacterTranslation (.ofAdd lam) * P.weylGroupToExtendedAffine y)) (x : P.weylGroup) :
+    b.finiteFactor σ (P.weylGroupToExtendedAffine x *
+      (P.cocharacterTranslation (.ofAdd lam) * P.weylGroupToExtendedAffine y)) =
+        b.conjWeylGroup σ⁻¹ y * x := by
+  rw [finiteFactor_def, h.normalFormLeft_eq, h.normalFormRight_eq]
 
 /-- **The length of `η_σ(f) t_λ`** is `ℓ(η_σ(f)) + ℓ(t_λ)`. -/
 theorem iwahoriWeylLength_finiteFactor_mul (f : P.extendedAffineWeylGroup) :
