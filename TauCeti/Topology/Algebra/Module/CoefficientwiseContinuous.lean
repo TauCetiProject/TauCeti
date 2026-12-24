@@ -108,15 +108,10 @@ theorem of_basis {ι : Type*} [Finite ι] (b : Module.Basis ι k R) {σ : X → 
     IsCoefficientwiseContinuous σ := by
   classical
   have := Fintype.ofFinite ι
-  have hσ : σ = fun x =>
-      ∑ i, b i ⊗ₜ[k] TensorProduct.lid k N ((b.coord i).rTensor N (σ x)) := by
-    funext x
-    simp only [← TensorProduct.equivFinsuppOfBasisLeft_apply]
-    conv_lhs => rw [← (TensorProduct.equivFinsuppOfBasisLeft b).symm_apply_apply (σ x),
-      TensorProduct.equivFinsuppOfBasisLeft_symm_apply]
-    exact Finsupp.sum_fintype _ _ fun _ => TensorProduct.tmul_zero _ _
-  rw [hσ]
-  exact sum _ fun i _ => tmul (b i) (h i)
+  simp only [← TensorProduct.equivFinsuppOfBasisLeft_apply] at h
+  convert sum Finset.univ fun i _ => tmul (b i) (h i) using 2 with x
+  rw [← Finsupp.sum_fintype _ (fun i n => b i ⊗ₜ[k] n) fun _ => TensorProduct.tmul_zero _ _,
+    ← TensorProduct.equivFinsuppOfBasisLeft_symm_apply, LinearEquiv.symm_apply_apply]
 
 end IsCoefficientwiseContinuous
 

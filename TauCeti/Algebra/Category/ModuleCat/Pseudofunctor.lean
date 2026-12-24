@@ -500,7 +500,7 @@ lemma moduleCatBaseChangePseudofunctor_mapId'_hom_toNatTrans_app_hom_tmul
     (((moduleCatBaseChangePseudofunctor k Λ).mapId' f hf).hom.toNatTrans.app N).hom
       (moduleCatBaseChangeTmul Λ f.as r n) = r • n := by
   subst hf
-  rw [Pseudofunctor.mapId'_eq_mapId]
+  rw [Pseudofunctor.mapId'_eq_mapId, moduleCatBaseChangePseudofunctor_mapId_hom_toNatTrans_app]
   exact moduleCatBaseChangeId_hom_app_hom_tmul Λ R.as N r n
 
 /-- The inverse unit comparison of `moduleCatBaseChangePseudofunctor k Λ` at an arrow `f = 𝟙 R`,
@@ -511,7 +511,7 @@ lemma moduleCatBaseChangePseudofunctor_mapId'_inv_toNatTrans_app_hom_apply
     (((moduleCatBaseChangePseudofunctor k Λ).mapId' f hf).inv.toNatTrans.app N).hom n =
       moduleCatBaseChangeTmul Λ f.as 1 n := by
   subst hf
-  rw [Pseudofunctor.mapId'_eq_mapId]
+  rw [Pseudofunctor.mapId'_eq_mapId, moduleCatBaseChangePseudofunctor_mapId_inv_toNatTrans_app]
   exact moduleCatBaseChangeId_inv_app_hom_apply Λ R.as N n
 
 /-- The composition comparison of `moduleCatBaseChangePseudofunctor k Λ` at a factorization

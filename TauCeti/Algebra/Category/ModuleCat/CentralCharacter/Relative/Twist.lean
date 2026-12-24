@@ -131,7 +131,7 @@ lemma relativeDiscreteCentralCharacterMonoidalLeftAction_unit
     letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction χ ha hR hz
     (relativeDiscreteCentralCharacterModules χ).ι.mapIso (λₗ[Discrete H] M) =
       ModuleCat.restrictScalarsId'App ((a 1).symm : R ⊗[k] Λ →+* R ⊗[k] Λ)
-        (by rw [map_one]; rfl) M.obj :=
+        (RingHom.ext fun x => by simp [RingAut.one_eq_refl]) M.obj :=
   (rfl)
 
 /-- The product cell of the action on the fiber is that of restriction of scalars along a
@@ -143,7 +143,8 @@ lemma relativeDiscreteCentralCharacterMonoidalLeftAction_assoc (g h : H)
         (αₗ (Discrete.mk g) (Discrete.mk h) M) =
       ModuleCat.restrictScalarsComp'App ((a g).symm : R ⊗[k] Λ →+* R ⊗[k] Λ)
         ((a h).symm : R ⊗[k] Λ →+* R ⊗[k] Λ) ((a (g * h)).symm : R ⊗[k] Λ →+* R ⊗[k] Λ)
-        (by rw [map_mul]; rfl) M.obj :=
+        (RingHom.ext fun x => by simp [← RingAut.inv_apply, mul_inv_rev, RingAut.mul_apply])
+        M.obj :=
   (rfl)
 
 /-- The inclusion of the fiber of a relative strict character into all modules is equivariant,
@@ -286,12 +287,15 @@ lemma isLeftLinear_relativeDiscreteCentralCharacterBaseChangeId_hom :
     (semiconj_tensorProductMap_id · ·) (AlgHom.id_comp χ)
   ⟨fun c M => by
     ext1
-    simp only [ObjectProperty.FullSubcategory.comp_hom,
-      relativeDiscreteCentralCharacterBaseChangeLeftLinear_μₗ_hom,
+    simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.id_hom,
+      Functor.LaxLeftLinear.id_μₗ, relativeDiscreteCentralCharacterBaseChangeLeftLinear_μₗ_hom,
       relativeDiscreteCentralCharacterBaseChangeId_hom_app_hom,
       ObjectProperty.fullSubcategoryMonoidalLeftActionStruct_actionHomRight,
       ObjectProperty.homMk_hom]
-    exact NatTrans.IsLeftLinear.μₗ_comp_app (moduleCatBaseChangeId Λ R).hom c M.obj⟩
+    have h := NatTrans.IsLeftLinear.μₗ_comp_app (moduleCatBaseChangeId Λ R).hom c M.obj
+    rw [Functor.LaxLeftLinear.id_μₗ] at h
+    -- The twist and the base change of `M` in the fibers are by definition those of `M.obj`.
+    exact h⟩
 
 /-- The composition comparison of base change between character fibers is equivariant. -/
 lemma isLeftLinear_relativeDiscreteCentralCharacterBaseChangeComp_hom (hfg : f ≫ g = fg) :
@@ -336,6 +340,9 @@ lemma isLeftLinear_relativeDiscreteCentralCharacterBaseChangeComp_hom (hfg : f �
       relativeDiscreteCentralCharacterBaseChangeComp_hom_app_hom,
       ObjectProperty.fullSubcategoryMonoidalLeftActionStruct_actionHomRight,
       ObjectProperty.homMk_hom]
-    exact NatTrans.IsLeftLinear.μₗ_comp_app (moduleCatBaseChangeComp Λ f g fg hfg).hom c M.obj⟩
+    have h := NatTrans.IsLeftLinear.μₗ_comp_app (moduleCatBaseChangeComp Λ f g fg hfg).hom c M.obj
+    rw [Functor.LaxLeftLinear.comp_μₗ] at h
+    -- The twist and the base change of `M` in the fibers are by definition those of `M.obj`.
+    exact h⟩
 
 end CommAlgCat

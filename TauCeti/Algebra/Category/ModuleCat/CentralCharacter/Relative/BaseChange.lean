@@ -276,6 +276,7 @@ lemma relativeDiscreteCentralCharacterFamily_mapId_hom_toNatTrans_app_hom_tmul
   have h : ((relativeDiscreteCentralCharacterFamily F χ hχ).mapId j).hom.toNatTrans.app M = _ :=
     (relativeDiscreteCentralCharacterObjectProperty F χ).mapId_hom_app M
   rw [h, Pseudofunctor.comp_mapId_eq_mapId']
+  -- By definition, `F.toPseudofunctor.map f` is the arrow `F.map f.as`.
   exact moduleCatBaseChangePseudofunctor_mapId'_hom_toNatTrans_app_hom_tmul Λ
     (F.toPseudofunctor.map (𝟙 j)) (obj_ext_of_isDiscrete (F.toPseudofunctor.mapId j).hom) M.obj r m
 
@@ -291,6 +292,7 @@ lemma relativeDiscreteCentralCharacterFamily_mapId_inv_toNatTrans_app_hom_apply
   have h : ((relativeDiscreteCentralCharacterFamily F χ hχ).mapId j).inv.toNatTrans.app M = _ :=
     (relativeDiscreteCentralCharacterObjectProperty F χ).mapId_inv_app M
   rw [h, Pseudofunctor.comp_mapId_eq_mapId']
+  -- By definition, `F.toPseudofunctor.map f` is the arrow `F.map f.as`.
   exact moduleCatBaseChangePseudofunctor_mapId'_inv_toNatTrans_app_hom_apply Λ
     (F.toPseudofunctor.map (𝟙 j)) (obj_ext_of_isDiscrete (F.toPseudofunctor.mapId j).hom) M.obj m
 
@@ -311,6 +313,7 @@ lemma relativeDiscreteCentralCharacterFamily_mapComp_hom_toNatTrans_app {i j l :
   rw [h, Pseudofunctor.comp_mapComp_eq_mapComp']
   refine ObjectProperty.hom_ext _ ?_
   rw [relativeDiscreteCentralCharacterBaseChangeComp_hom_app_hom]
+  -- By definition, `F.toPseudofunctor.map f` is the arrow `F.map f.as`.
   exact moduleCatBaseChangePseudofunctor_mapComp'_hom_toNatTrans_app Λ
     (F.toPseudofunctor.map f) (F.toPseudofunctor.map g) (F.toPseudofunctor.map (f ≫ g))
     (obj_ext_of_isDiscrete (F.toPseudofunctor.mapComp f g).hom).symm M.obj
