@@ -48,6 +48,9 @@ same at `conj v` with `γ_v^{-c}` and `φ_v^{-c}`.
   at each `v ∈ J`.
 * `TauCeti.GaloisRep.tieRelations_mono`, `TauCeti.GaloisRep.tieRelations_insert`: `tieRelations`
   is monotone in `J`, and adding a place adds its two relations.
+* `TauCeti.GaloisRep.tieRelations_congr`, `TauCeti.GaloisRep.IsTiedPrimes.congr`,
+  `TauCeti.GaloisRep.IsNewAuxiliaryPrime.congr`: the tie relations and both predicates depend
+  only on the data and the slopes at the places of `J`.
 * `TauCeti.GaloisRep.mem_cocycleSelmerModule_union_tieRelations_iff`: a cocycle obeys the tie
   relations of index `i` exactly when `z(γ_v) = s v i • z(φ_v)` and
   `z(γ_v^{-c}) = s v i • z(φ_v^{-c})` for every `v ∈ J`.
@@ -69,9 +72,10 @@ here uses a property of it; the conjugate ties are meant for `c` the conjugation
 complex conjugation (`RingEquiv.algAutCongr`, as in
 `TauCeti/NumberTheory/GaloisRepresentation/FromU1/Conjugation.lean`). The places above `ℓ`
 are the `w` with `(ℓ : 𝓞 E) ∈ w.asIdeal`, as in `TauCeti.GaloisRep.SelmerDatum`. Data at the
-places of `J` form a function on all finite places, of which only the values on `J` matter. A new
-auxiliary prime is asked to carry auxiliary prime data relative to `(J ∖ {P₀}) ∪ {w ∣ ℓ}` only;
-relative to its subsets this follows (`IsNewAuxiliaryPrime.isData_of_subset`).
+places of `J` form a function on all finite places, of which only the values on `J` matter (the
+`congr` lemmas). A new auxiliary prime is asked to carry auxiliary prime data relative to
+`(J ∖ {P₀}) ∪ {w ∣ ℓ}` only; relative to its subsets this follows
+(`IsNewAuxiliaryPrime.isData_of_subset`).
 
 ## Provenance
 
@@ -155,7 +159,7 @@ theorem tieRelations_mono {ι O A : Type*} [CommSemiring O] [Ring A] [Algebra O 
     {J J' : Finset (HeightOneSpectrum (𝓞 E))} {d : HeightOneSpectrum (𝓞 E) → AuxPrimeTuple E q}
     {s : HeightOneSpectrum (𝓞 E) → ι → O} {i : ι} (h : J' ⊆ J) :
     tieRelations A c J' d s i ⊆ tieRelations A c J d s i := fun _ hx ↦
-  mem_tieRelations_iff.2 <| (mem_tieRelations_iff.1 hx).imp fun _ ⟨hv, hx⟩ ↦ ⟨h hv, hx⟩
+  mem_tieRelations_iff.mpr <| (mem_tieRelations_iff.mp hx).imp fun _ ⟨hv, hx⟩ ↦ ⟨h hv, hx⟩
 
 /-- The tie relations at `insert P J` are those at `J` and the two relations at `P`. -/
 theorem tieRelations_insert {ι O A : Type*} [CommSemiring O] [Ring A] [Algebra O A] {q : ℕ}
@@ -169,6 +173,17 @@ theorem tieRelations_insert {ι O A : Type*} [CommSemiring O] [Ring A] [Algebra 
   ext x
   simp only [Set.mem_union, mem_tieRelations_iff, Finset.exists_mem_insert, Set.mem_insert_iff,
     Set.mem_singleton_iff, or_comm]
+
+/-- The tie relations of index `i` depend only on the data and the slopes of index `i` at the
+places of `J`. -/
+theorem tieRelations_congr {ι O A : Type*} [CommSemiring O] [Ring A] [Algebra O A] {q : ℕ}
+    {c : Field.absoluteGaloisGroup E →* Field.absoluteGaloisGroup E}
+    {J : Finset (HeightOneSpectrum (𝓞 E))} {d d' : HeightOneSpectrum (𝓞 E) → AuxPrimeTuple E q}
+    {s s' : HeightOneSpectrum (𝓞 E) → ι → O} {i : ι} (hd : ∀ v ∈ J, d v = d' v)
+    (hs : ∀ v ∈ J, s v i = s' v i) : tieRelations A c J d s i = tieRelations A c J d' s' i := by
+  ext x
+  rw [mem_tieRelations_iff, mem_tieRelations_iff]
+  exact exists_congr fun v ↦ and_congr_right fun hv ↦ by rw [hd v hv, hs v hv]
 
 /-- A function `z` lies in the cocycle Selmer module with the tie relations of index `i`
 adjoined exactly when it lies in the original module and, for every `v ∈ J`,
@@ -225,7 +240,7 @@ structure IsTiedPrimes (ℓ : ℕ) {ι O : Type*} [Zero O] (S₀ : Finset (Heigh
   /-- The slopes at the first prime vanish. -/
   first_slope : s P₀ = 0
   /-- No place of `S₀` and no `v ∈ J ∖ {P₀}` divides the norm of `P₀`. -/
-  natCard_notMem (v : HeightOneSpectrum (𝓞 E)) (hv : v ∈ S₀ ∨ v ∈ J ∧ v ≠ P₀) :
+  card_notMem (v : HeightOneSpectrum (𝓞 E)) (hv : v ∈ S₀ ∨ v ∈ J ∧ v ≠ P₀) :
     (Nat.card (𝓞 E ⧸ P₀.asIdeal) : 𝓞 E) ∉ v.asIdeal
   /-- Where the slope is nonzero, `U i` holds at `φ_v` and at `φ_v^{-c}`. -/
   apply_frob_of_slope_ne_zero (v : HeightOneSpectrum (𝓞 E)) (hv : v ∈ J) (i : ι)
@@ -249,6 +264,19 @@ theorem isData_of_subset (h : IsTiedPrimes ℓ S₀ U W N c P₀ J d s)
 theorem first_slope_apply (h : IsTiedPrimes ℓ S₀ U W N c P₀ J d s) (i : ι) : s P₀ i = 0 :=
   congrFun h.first_slope i
 
+/-- Being a set of tied primes depends only on the data and the slopes at the places of `J`. -/
+theorem congr (h : IsTiedPrimes ℓ S₀ U W N c P₀ J d s)
+    {d' : HeightOneSpectrum (𝓞 E) → AuxPrimeTuple E (ℓ ^ N)}
+    {s' : HeightOneSpectrum (𝓞 E) → ι → O} (hd : ∀ v ∈ J, d v = d' v)
+    (hs : ∀ v ∈ J, s v = s' v) : IsTiedPrimes ℓ S₀ U W N c P₀ J d' s' :=
+  { h with
+    isData v hv := hd v hv ▸ h.isData v hv
+    character_frob v hv hvP₀ w hw := hd v hv ▸ hd w hw ▸ h.character_frob v hv hvP₀ w hw
+    first_frob_mem := hd P₀ h.first_mem ▸ h.first_frob_mem
+    first_slope := hs P₀ h.first_mem ▸ h.first_slope
+    apply_frob_of_slope_ne_zero v hv i hi :=
+      hd v hv ▸ h.apply_frob_of_slope_ne_zero v hv i (hs v hv ▸ hi) }
+
 end IsTiedPrimes
 
 open scoped Classical in
@@ -265,7 +293,7 @@ structure IsNewAuxiliaryPrime (ℓ : ℕ) {ι : Type*} (S₀ : Finset (HeightOne
     (d : HeightOneSpectrum (𝓞 E) → AuxPrimeTuple E (ℓ ^ N)) (i : ι)
     (P : HeightOneSpectrum (𝓞 E)) (e : AuxPrimeTuple E (ℓ ^ N)) : Prop where
   /-- `P` has prime norm. -/
-  prime_natCard : (Nat.card (𝓞 E ⧸ P.asIdeal)).Prime
+  prime_card : (Nat.card (𝓞 E ⧸ P.asIdeal)).Prime
   /-- `P ∉ J`. -/
   notMem : P ∉ J
   /-- `conj P ∉ J`. -/
@@ -275,7 +303,7 @@ structure IsNewAuxiliaryPrime (ℓ : ℕ) {ι : Type*} (S₀ : Finset (HeightOne
   /-- `conj P ∉ S₀`. -/
   conjPlace_notMem_left : P.conjPlace ∉ S₀
   /-- `P` does not divide the norm of `P₀`. -/
-  natCard_notMem : (Nat.card (𝓞 E ⧸ P₀.asIdeal) : 𝓞 E) ∉ P.asIdeal
+  card_notMem : (Nat.card (𝓞 E ⧸ P₀.asIdeal) : 𝓞 E) ∉ P.asIdeal
   /-- `e` are auxiliary prime data at `P` relative to `(J ∖ {P₀}) ∪ {w ∣ ℓ}`. -/
   isData : e.IsData ((↑J \ {P₀} : Set _) ∪ {w | (ℓ : 𝓞 E) ∈ w.asIdeal}) P
   /-- The character of `e` vanishes at its Frobenius element. -/
@@ -311,11 +339,17 @@ theorem ne_of_mem (h : IsNewAuxiliaryPrime ℓ S₀ U N c P₀ J d i P e)
     {v : HeightOneSpectrum (𝓞 E)} (hv : v ∈ J) : P ≠ v :=
   fun hPv ↦ h.notMem (hPv ▸ hv)
 
+/-- Being a new auxiliary prime depends only on the data at the places of `J`. -/
+theorem congr (h : IsNewAuxiliaryPrime ℓ S₀ U N c P₀ J d i P e)
+    {d' : HeightOneSpectrum (𝓞 E) → AuxPrimeTuple E (ℓ ^ N)} (hd : ∀ v ∈ J, d v = d' v) :
+    IsNewAuxiliaryPrime ℓ S₀ U N c P₀ J d' i P e :=
+  { h with character_frob v hv := hd v hv ▸ h.character_frob v hv }
+
 /-- Adding a new auxiliary prime to an auxiliary set for `S₀` gives an auxiliary set for `S₀`. -/
 theorem isAuxiliarySet_insert [DecidableEq (HeightOneSpectrum (𝓞 E))]
     (h : IsNewAuxiliaryPrime ℓ S₀ U N c P₀ J d i P e) (hJ : IsAuxiliarySet S₀ J) :
     IsAuxiliarySet S₀ (insert P J) :=
-  hJ.insert h.notMem_left h.prime_natCard h.conjPlace_notMem_left h.conjPlace_ne
+  hJ.insert h.notMem_left h.prime_card h.conjPlace_notMem_left h.conjPlace_ne
     h.conjPlace_notMem
 
 end IsNewAuxiliaryPrime
