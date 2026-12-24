@@ -9,7 +9,7 @@ public import TauCeti.CategoryTheory.Sites.Descent.Pi
 public import TauCeti.CategoryTheory.Sites.Descent.TwoFiberProduct
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.LiftingGerbe.Restrict
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.PseudofunctorMap
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Stack
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Gerbe
 
 /-!
 # The pseudofunctor of lifts of a torsor
@@ -293,18 +293,13 @@ example [∀ X, Subsingleton (B.obj.obj X)] (U : C) :
     inferInstanceAs (Subsingleton (B.obj.obj (op X.unop.left)))
   nonempty_liftingPseudofunctor_obj_iff_of_subsingleton φ P U
 
-end Pseudofunctor
-
 /-- **The lifts of a torsor form a stack**: the 2-fibre product of the stacks of torsors under `B`
-and the terminal stack over the stack of `D`-torsors is a stack. The universe bound is that of
-`isStack_torsorPseudofunctor`. -/
-theorem isStack_liftingPseudofunctor
-    [∀ V : C, HasWeakSheafify (J.over V) (Type (max u v w))]
-    [∀ V : C, (J.over V).WEqualsLocallyBijective (Type (max u v w))]
-    {B D : Sheaf J GrpCat.{max u v w}} (φ : B ⟶ D) (P : Torsor D) :
-    (liftingPseudofunctor φ P).IsStack J :=
+and the terminal stack over the stack of `D`-torsors is a stack. -/
+theorem isStack_liftingPseudofunctor : (liftingPseudofunctor φ P).IsStack J :=
   have := isStack_torsorPseudofunctor B
   have := isStack_torsorPseudofunctor D
   TauCeti.Stack.twoFiberProduct.isStack _ _
+
+end Pseudofunctor
 
 end CategoryTheory.Sheaf.Torsor

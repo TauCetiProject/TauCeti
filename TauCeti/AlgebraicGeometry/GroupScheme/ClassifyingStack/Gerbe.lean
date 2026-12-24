@@ -38,8 +38,6 @@ variable {S : Scheme.{u}} (G : Grp (Over S)) [IsAffineHom G.X.hom]
 /-- The stack of `G_T`-torsors on the big fppf site of `S` is a gerbe. -/
 instance isGerbe_torsorPseudofunctor :
     (torsorPseudofunctor G).IsGerbe (Scheme.fppfTopology.over S) :=
-  have := Sheaf.isGerbe_torsorPseudofunctor.{0}
-    ((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G)
   Pseudofunctor.isGerbe_transport _ _
 
 namespace classifyingStack

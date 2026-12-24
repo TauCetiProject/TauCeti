@@ -14,7 +14,7 @@ import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Gerbe
 
 The objects of the big site `Over S` of a scheme `S : Scheme.{u}` are in `Type (u + 1)`, while the
 sheaves `μ_n` and `𝔾ₘ` have values in `Type u`. Torsors under them form a gerbe by
-`CategoryTheory.Sheaf.torsorPseudofunctor.isGerbe`, which has no hypothesis on the universe of the
+`CategoryTheory.Sheaf.isGerbe_torsorPseudofunctor`, which has no hypothesis on the universe of the
 values. For values in a universe above those of the site, the theorem is the one proved by gluing.
 -/
 
@@ -41,11 +41,11 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
 
 -- For values in `GrpCat.{max u v w}`, the two theorems are those proved by gluing.
 example (G : Sheaf J GrpCat.{max u v w}) :
-    Sheaf.torsorPseudofunctor.isGerbe G = Sheaf.isGerbe_torsorPseudofunctor.{w} G :=
+    Sheaf.isGerbe_torsorPseudofunctor G = Sheaf.isGerbe_torsorPseudofunctor_of_large.{w} G :=
   rfl
 
 example (G : Sheaf J GrpCat.{max u v w}) :
-    Sheaf.torsorPseudofunctor.isStack G = Sheaf.isStack_torsorPseudofunctor.{w} G :=
+    Sheaf.isStack_torsorPseudofunctor G = Sheaf.isStack_torsorPseudofunctor_of_large.{w} G :=
   rfl
 
 end TauCeti.Examples

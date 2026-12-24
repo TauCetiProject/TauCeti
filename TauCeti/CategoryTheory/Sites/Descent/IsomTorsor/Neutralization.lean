@@ -9,7 +9,7 @@ public import TauCeti.CategoryTheory.Sites.Descent.IsomTorsor.Restriction
 public import TauCeti.CategoryTheory.Sites.Descent.Neutralization
 public import TauCeti.CategoryTheory.Sites.Descent.Gerbe.Equivalence
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.Banding
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Stack
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Gerbe
 
 /-!
 # Neutralization by Isom torsors
@@ -448,16 +448,14 @@ instance neutralizationToTorsors_bandPreserving :
 /-- The chosen object induces a band-preserving equivalence with the stack of torsors. -/
 noncomputable def neutralizationTorsorEquivalence :
     Bicategory.Equivalence F (Sheaf.torsorPseudofunctor ((abelianSheafToGrpSheaf J).obj A)) :=
-  haveI := Sheaf.isGerbe_torsorPseudofunctor.{w} ((abelianSheafToGrpSheaf J).obj A)
   BandedMorphism.equivalence b (Sheaf.torsorPseudofunctorAbelianBanding A)
     (b.neutralizationToTorsors hS x)
 
 /-- The forward transformation of the equivalence is the Isom-torsor construction. -/
 @[simp]
 lemma neutralizationTorsorEquivalence_hom :
-    (b.neutralizationTorsorEquivalence hS x).hom = b.neutralizationToTorsors hS x := by
-  have := Sheaf.isGerbe_torsorPseudofunctor.{w} ((abelianSheafToGrpSheaf J).obj A)
-  exact BandedMorphism.equivalence_hom b (Sheaf.torsorPseudofunctorAbelianBanding A)
+    (b.neutralizationTorsorEquivalence hS x).hom = b.neutralizationToTorsors hS x :=
+  BandedMorphism.equivalence_hom b (Sheaf.torsorPseudofunctorAbelianBanding A)
     (b.neutralizationToTorsors hS x)
 
 /-- The forward morphism of the neutralization equivalence preserves the band. -/
@@ -471,7 +469,6 @@ instance neutralizationTorsorEquivalence_hom_bandPreserving :
 instance neutralizationTorsorEquivalence_inv_bandPreserving :
     BandPreserving (Sheaf.torsorPseudofunctorAbelianBanding A) b
       (b.neutralizationTorsorEquivalence hS x).inv := by
-  have := Sheaf.isGerbe_torsorPseudofunctor.{w} ((abelianSheafToGrpSheaf J).obj A)
   unfold neutralizationTorsorEquivalence
   infer_instance
 

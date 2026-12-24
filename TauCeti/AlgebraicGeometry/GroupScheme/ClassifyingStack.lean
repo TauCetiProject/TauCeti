@@ -12,7 +12,7 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over
 public import TauCeti.AlgebraicGeometry.Stack.OfSheaf
 public import TauCeti.CategoryTheory.Sites.Descent.SigmaOver
 public import TauCeti.CategoryTheory.Sites.Descent.Transport
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Stack
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Gerbe
 
 /-!
 # The classifying stack of an affine group scheme
@@ -326,7 +326,7 @@ stack of torsors under the sheaf of points of `G`
 (`CategoryTheory.Sheaf.isStack_torsorPseudofunctor`) transported along equivalences of fibres. -/
 instance isStack_torsorPseudofunctor :
     (torsorPseudofunctor G).IsStack (Scheme.fppfTopology.over S) :=
-  (Pseudofunctor.isStack_transport_iff _ _).2 (Sheaf.isStack_torsorPseudofunctor.{0} _)
+  (Pseudofunctor.isStack_transport_iff _ _).2 (Sheaf.isStack_torsorPseudofunctor _)
 
 /-- **The classifying stack `BG` of a group scheme `G` affine over `S`.** The stack in groupoids
 on the big fppf site of all schemes whose fibre over a scheme `T` is the groupoid of pairs of a

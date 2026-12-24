@@ -12,14 +12,14 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over
 /-!
 # The stack of torsors
 
-Let `G` be a sheaf of groups on a site `(C, J)`. This file proves that the pseudofunctor of
-torsors `CategoryTheory.Sheaf.torsorPseudofunctor G`, whose fibre over `U` is the groupoid of
-torsors under the restriction `G.over U` of `G` to the slice site `J.over U`
-(`TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over`), is a stack for `J`
-(`CategoryTheory.Sheaf.isStack_torsorPseudofunctor`), and indeed a gerbe
-(`CategoryTheory.Sheaf.isGerbe_torsorPseudofunctor`): its fibres are groupoids, the trivial torsor
-is an object over every `U`, and any two torsors over `U` are isomorphic over the arrows of a
-covering sieve. This is the stack `BG` of torsors under `G`.
+Let `G` be a sheaf of groups on a site `(C, J)`, with values in a universe above those of `C`. This
+file proves that the pseudofunctor of torsors `CategoryTheory.Sheaf.torsorPseudofunctor G`, whose
+fibre over `U` is the groupoid of torsors under the restriction `G.over U` of `G` to the slice site
+`J.over U` (`TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over`), is a stack for `J`
+(`CategoryTheory.Sheaf.isStack_torsorPseudofunctor_of_large`), and indeed a gerbe
+(`CategoryTheory.Sheaf.isGerbe_torsorPseudofunctor_of_large`): its fibres are groupoids, the
+trivial torsor is an object over every `U`, and any two torsors over `U` are isomorphic over the
+arrows of a covering sieve. This is the stack `BG` of torsors under `G`.
 
 The proof deduces the descent of torsors from the descent of sheaves on slices
 (`GrothendieckTopology.isStack_pseudofunctorOver`). Let `f i : X i ⟶ S` be a family generating a
@@ -43,15 +43,18 @@ The explicit gluing construction uses families indexed by a type in universe `t`
 covering families with any index universe by Mathlib's `Pseudofunctor.isEquivalence_toDescentData`.
 For the big site `Over S` of a scheme `S : Scheme.{u}`, whose objects are in `Type (u + 1)` and
 morphisms in `Type u`, this covers the sheaves of groups with values in `Type (u + 1)`. The case of
-values in an arbitrary universe, with the instance, is deduced in
+values in an arbitrary universe, `CategoryTheory.Sheaf.isStack_torsorPseudofunctor` and the instance
+`CategoryTheory.Sheaf.isGerbe_torsorPseudofunctor`, is deduced in
 `TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Gerbe`.
 
 ## Main declarations
 
 * `CategoryTheory.Sheaf.torsorPseudofunctor.glueTorsor`: the torsor glued from a descent datum of
   torsors along a covering family.
-* `CategoryTheory.Sheaf.isStack_torsorPseudofunctor`: torsors form a stack.
-* `CategoryTheory.Sheaf.isGerbe_torsorPseudofunctor`: the stack of torsors is a gerbe.
+* `CategoryTheory.Sheaf.isStack_torsorPseudofunctor_of_large`: torsors form a stack, for groups
+  in `Type (max u v w)`.
+* `CategoryTheory.Sheaf.isGerbe_torsorPseudofunctor_of_large`: the stack of torsors is a gerbe,
+  for groups in `Type (max u v w)`.
 
 The descent data, prestacks and stacks are Mathlib's `Pseudofunctor.DescentData`,
 `Pseudofunctor.IsPrestack` and `Pseudofunctor.IsStack`, by Joël Riou and Christian Merten.
@@ -435,17 +438,23 @@ pseudofunctor `U ↦ Torsor (G.over U)` of torsors under the restrictions of a s
 to the slice sites is a stack for `J`. Morphisms of torsors glue along a covering sieve, and every
 descent datum of torsors along a covering sieve is effective: the underlying descent datum of
 sheaves is effective (`GrothendieckTopology.isStack_pseudofunctorOver`), and the action of `G`,
-its simple transitivity and the local nonemptiness descend to the glued sheaf. -/
-theorem isStack_torsorPseudofunctor : (torsorPseudofunctor G).IsStack J :=
+its simple transitivity and the local nonemptiness descend to the glued sheaf.
+
+The gluing needs values in a universe above those of the site; `isStack_torsorPseudofunctor` has no
+such restriction. -/
+theorem isStack_torsorPseudofunctor_of_large : (torsorPseudofunctor G).IsStack J :=
   IsStack.of_isStackFor fun _ R hR ↦ ⟨torsorPseudofunctor.isEquivalence_toDescentData_aux (G := G)
     (f := fun (f : R.arrows.category) ↦ f.obj.hom) (by rwa [Sieve.ofArrows_category])⟩
 
-/-- **The stack of torsors is a gerbe**: it is a stack (`isStack_torsorPseudofunctor`), its fibres
-are groupoids (`Torsor.isIso_hom`), the trivial torsor is an object over every `U`, and any two
-torsors over `U` become isomorphic, to the trivial torsor, over the arrows `V ⟶ U` over which both
-have a section, which form a covering sieve. -/
-theorem isGerbe_torsorPseudofunctor : (torsorPseudofunctor G).IsGerbe J where
-  toIsStack := isStack_torsorPseudofunctor G
+/-- **The stack of torsors is a gerbe**: it is a stack (`isStack_torsorPseudofunctor_of_large`), its
+fibres are groupoids (`Torsor.isIso_hom`), the trivial torsor is an object over every `U`, and any
+two torsors over `U` become isomorphic, to the trivial torsor, over the arrows `V ⟶ U` over which
+both have a section, which form a covering sieve.
+
+The values of `G` are in a universe above those of the site; `isGerbe_torsorPseudofunctor` has no
+such restriction. -/
+theorem isGerbe_torsorPseudofunctor_of_large : (torsorPseudofunctor G).IsGerbe J where
+  toIsStack := isStack_torsorPseudofunctor_of_large G
   isGroupoid _ := inferInstance
   exists_covering_nonempty U := ⟨⊤, J.top_mem U, fun V _ _ ↦ ⟨Torsor.trivial (G.over V)⟩⟩
   exists_covering_iso {U} P Q := by
