@@ -47,4 +47,12 @@ theorem smul_bDeRham_eq (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (x : BDeRham 
       (map_ker_fontaineThetaInvertP_ringEquiv p (galoisEquiv σ)) x := by
   simp only [BDeRham.smul_def, toRingHom_eq_galoisEquiv]
 
+/-- `θ : B_dR⁺ → ℂ_p` commutes with `Gal(PadicAlgCl p / K)`. -/
+@[simp]
+theorem bDeRhamPlusResidue_smul (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
+    (x : BDeRhamPlus 𝓞_ℂ_[p] p) :
+    bDeRhamPlusResidue p ℂ_[p] 𝓞_ℂ_[p] (σ • x) = σ • bDeRhamPlusResidue p ℂ_[p] 𝓞_ℂ_[p] x :=
+  TauCeti.bDeRhamPlusResidue_smul p ℂ_[p] 𝓞_ℂ_[p]
+    (fun g r ↦ by rw [smul_eq_galoisEquiv, galoisEquiv_apply_coe]) σ x
+
 end TauCeti.PadicComplexInt
