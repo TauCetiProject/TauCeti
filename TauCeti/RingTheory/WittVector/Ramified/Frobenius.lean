@@ -52,6 +52,8 @@ diagonal of Fargues and Fontaine.
 * `TauCeti.RamifiedWittVector.coeff_frobenius_of_algebraMap_eq_zero`: if `π` maps to `0` in `A`,
   then `F` raises each coordinate to the `q`-th power.
 * `TauCeti.RamifiedWittVector.dvd_frobenius_sub_pow`: `π ∣ F x - x ^ q` in `W_π(A)`.
+* `TauCeti.RamifiedWittVector.exists_eq_pow_add_algebraMap_mul`: if `π` maps to `0` in `A` and
+  every element of `A` is a `q`-th power, every element of `W_π(A)` is a `q`-th power modulo `π`.
 * `TauCeti.RamifiedWittVector.ringEquivWittVector_frobenius`: for `π = q = p` the Frobenius is
   Mathlib's `p`-typical `WittVector.frobenius`.
 
@@ -226,6 +228,19 @@ theorem dvd_frobenius_sub_pow (x : W A) : algebraMap O (W A) π ∣ frobenius x 
   have hx : map ev (mk X) = x := by ext n; simp [ev]
   refine ⟨map ev z, ?_⟩
   rw [← hx, ← map_frobenius, ← map_pow, ← map_sub, hz, map_mul, AlgHom.commutes]
+
+/-- If `π` vanishes in `A` and every element of `A` is a `q`-th power, then every ramified Witt
+vector over `A` is a `q`-th power modulo `π`. -/
+theorem exists_eq_pow_add_algebraMap_mul (hπ : algebraMap O A π = 0)
+    (hA : Function.Surjective fun a : A ↦ a ^ q) (x : W A) :
+    ∃ y z : W A, x = y ^ q + algebraMap O (W A) π * z := by
+  choose r hr using hA
+  have hF : frobenius (mk fun n ↦ r (x.coeff n) : W A) = x := by
+    ext n
+    rw [coeff_frobenius_of_algebraMap_eq_zero hπ, coeff_mk]
+    exact hr _
+  obtain ⟨z, hz⟩ := dvd_frobenius_sub_pow (mk fun n ↦ r (x.coeff n) : W A)
+  exact ⟨_, z, by rw [← hz, hF, add_sub_cancel]⟩
 
 end RamifiedWittVector
 

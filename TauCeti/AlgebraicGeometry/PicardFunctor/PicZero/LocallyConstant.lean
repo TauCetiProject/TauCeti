@@ -55,37 +55,6 @@ noncomputable section
 
 variable {S X : Scheme.{u}} (f : X ⟶ S)
 
-/-- The fibre degree at the point `Spec κ(q) ⟶ Spec R` of a prime `q` of `R`, over a scheme
-`g : Spec R ⟶ S`, is the degree on the fibre over `q` of the family `X_R = Spec R ×_S X` over
-`Spec R`. -/
-private lemma relativePicardFiberDegree_specMap_algebraMap {R : Type u} [CommRing R]
-    (g : Spec (.of R) ⟶ S) (a : LineBundleClass (pullback g f)) (q : PrimeSpectrum R) :
-    relativePicardFiberDegree f (T := op (Over.mk g))
-        (Spec.map (CommRingCat.ofHom (algebraMap R q.asIdeal.ResidueField)))
-        (QuotientGroup.mk a) =
-      letI : (pullback g f).Over (Spec (.of R)) := ⟨pullback.fst g f⟩
-      LineBundleClass.eulerDegree q.asIdeal.ResidueField (LineBundleClass.pullback
-        (pullback.fst (pullback g f ↘ Spec (.of R))
-          (Spec.map (CommRingCat.ofHom (algebraMap R q.asIdeal.ResidueField)))) a) := by
-  let _ : (pullback g f).Over (Spec (.of R)) := ⟨pullback.fst g f⟩
-  let ξ := Spec.map (CommRingCat.ofHom (algebraMap R q.asIdeal.ResidueField))
-  -- The fibre of `X_R` over `ξ` is the fibre of `X` over `ξ ≫ g`. The structure morphism of
-  -- `X_R` over `Spec R` is `pullback.fst g f`; the `simp` computations below are stated with it.
-  let e : pullback (ξ ≫ g) f ≅ pullback (pullback g f ↘ Spec (.of R)) ξ :=
-    (pullbackRightPullbackFstIso g f ξ).symm ≪≫ pullbackSymmetry _ _
-  have he₁ : e.hom ≫ pullback.snd (pullback g f ↘ Spec (.of R)) ξ = pullback.fst (ξ ≫ g) f :=
-    (by simp : ((pullbackRightPullbackFstIso g f ξ).inv ≫
-      (pullbackSymmetry ξ (pullback.fst g f)).hom) ≫ pullback.snd (pullback.fst g f) ξ = _)
-  have he₂ : e.hom ≫ pullback.fst (pullback g f ↘ Spec (.of R)) ξ =
-      pullback.map (ξ ≫ g) f g f ξ (𝟙 X) (𝟙 S) (by simp) (by simp) :=
-    (by apply pullback.hom_ext <;> simp : ((pullbackRightPullbackFstIso g f ξ).inv ≫
-      (pullbackSymmetry ξ (pullback.fst g f)).hom) ≫ pullback.fst (pullback.fst g f) ξ = _)
-  let _ : (pullback (ξ ≫ g) f).Over (Spec (.of q.asIdeal.ResidueField)) := ⟨pullback.fst _ _⟩
-  have h := LineBundleClass.eulerDegree_pullback_of_isIso (k := q.asIdeal.ResidueField) e.hom he₁
-    (LineBundleClass.pullback (pullback.fst (pullback g f ↘ Spec (.of R)) ξ) a)
-  rw [LineBundleClass.pullback_comp, he₂] at h
-  exact (relativePicardFiberDegree_mk f (T := op (Over.mk g)) ξ a).trans h
-
 variable [IsProper f] [SmoothOfRelativeDimension 1 f]
 
 /-- Over the spectrum of a Noetherian ring, the fibre degree of the class of a line bundle is
@@ -107,7 +76,7 @@ private lemma isLocallyConstant_relativePicardFiberDegree_spec {R : Type u} [Com
   -- The residue field of `Spec R` at `q` is `κ(q)`.
   rw [← Scheme.Spec.map_residueFieldIso_inv_eq_fromSpecResidueField]
   exact (relativePicardFiberDegree_comp f (Ω := (Spec (.of R)).residueField q) _ _ _).trans
-    (relativePicardFiberDegree_specMap_algebraMap f g a q)
+    (relativePicardFiberDegree_mk_eq_eulerDegree_pullback f g _ a)
 
 /-- **The fibre degree is locally constant over a locally Noetherian scheme.** For a proper smooth
 morphism `f : X ⟶ S` of relative dimension one and a locally Noetherian scheme `T` over `S`, the

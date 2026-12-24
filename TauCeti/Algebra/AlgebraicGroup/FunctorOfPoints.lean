@@ -58,6 +58,8 @@ the inverse.
 * `AlgHom.mem_mrange_mapValue_iff_mapValue_eq`: when the image of an injective `φ` is the fixed
   ring of an endomorphism `τ`, the points coming from the source of `φ` are those fixed by
   `mapValue τ`.
+* `AlgHom.iterate_mapValue`: the iterates of the action of an endomorphism of the value algebra on
+  points are the actions of its powers; `AlgEquiv.iterate_mapValue` is the form for automorphisms.
 * `AlgEquiv.mapValueMulEquiv`: an isomorphism of value algebras induces an isomorphism of
   convolution monoids.
 * `AlgHom.piValueMulEquiv`: points valued in a product of commutative algebras are families of
@@ -276,11 +278,27 @@ lemma mapValue_mapValue (ψ : B →ₐ[R] C) (φ : A →ₐ[R] B) (f : WithConv 
     mapValue ψ (mapValue φ f) = mapValue (ψ.comp φ) f := by
   rw [mapValue_comp, MonoidHom.comp_apply]
 
+/-- The iterates of the map on points along an endomorphism `φ` of the value algebra are the maps
+along the powers of `φ`. -/
+lemma iterate_mapValue (φ : A →ₐ[R] A) (n : ℕ) :
+    (⇑(mapValue (H := H) φ))^[n] = mapValue (φ ^ n) := by
+  induction n with
+  | zero => ext; simp
+  | succ n ih =>
+    ext
+    simp [ih]
+
 /-- Extending a base-valued point to `A` and then mapping it along `φ : A →ₐ[R] B` extends it to
 `B`. -/
 lemma mapValue_mapValue_ofId (φ : A →ₐ[R] B) (g : WithConv (H →ₐ[R] R)) :
     mapValue φ (mapValue (Algebra.ofId R A) g) = mapValue (Algebra.ofId R B) g := by
   rw [← MonoidHom.comp_apply, ← mapValue_comp, Algebra.comp_ofId]
+
+/-- The iterates of the action of an automorphism `σ` on points are the actions of the powers of
+`σ`. -/
+lemma _root_.AlgEquiv.iterate_mapValue (σ : A ≃ₐ[R] A) (n : ℕ) (g : WithConv (H →ₐ[R] A)) :
+    (mapValue (σ : A →ₐ[R] A))^[n] g = mapValue ((σ ^ n : A ≃ₐ[R] A) : A →ₐ[R] A) g := by
+  rw [AlgHom.iterate_mapValue, ← AlgEquiv.toAlgHomHom_apply, ← AlgEquiv.toAlgHomHom_apply, map_pow]
 
 /-- An isomorphism `e : A ≃ₐ[R] B` of value algebras induces, by post-composition, an
 isomorphism of convolution monoids, with inverse induced by `e.symm`. -/

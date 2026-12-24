@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Character.Twist
 import TauCeti.RepresentationTheory.AsAlgebraHom
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.ChosenAction
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.ChosenTamePart
-public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Hecke
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Hecke.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.InvariantForm
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Idempotent
 

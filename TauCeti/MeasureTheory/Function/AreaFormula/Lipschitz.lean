@@ -279,7 +279,7 @@ theorem lintegral_image_eq_lintegral_normDet_fderiv_mul (hf : LipschitzWith K f)
     rw [not_not.1 fun h => hxs.2 ⟨hx, h⟩, ENNReal.ofReal_zero, zero_mul]
   rw [setLIntegral_congr himage, ← lintegral_inter_add_sdiff _ s hG, hzero, add_zero]
   refine TauCeti.lintegral_image_eq_lintegral_normDet_fderiv_mul (hs.inter hG)
-    (fun x hx => hx.2.1) (fun x hx => ?_) (hinj.mono inter_subset_left) g
+    (fun x hx => ?_) (hinj.mono inter_subset_left) g
   exact ((fderiv ℝ f x).toLinearMap.normDet_ne_zero_tfae.out 1 5).mp hx.2.2
 
 /-- **The area formula for injective Lipschitz maps.** If `f : U → V` is Lipschitz and injective
