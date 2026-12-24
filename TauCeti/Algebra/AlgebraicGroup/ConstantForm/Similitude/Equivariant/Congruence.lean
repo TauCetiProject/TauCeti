@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.Equivariant
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
 import TauCeti.Algebra.Group.Subgroup.Map

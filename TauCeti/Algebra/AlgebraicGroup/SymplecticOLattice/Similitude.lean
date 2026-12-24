@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude
 public import TauCeti.LinearAlgebra.SymplecticOLattice.Matrix
 public import TauCeti.LinearAlgebra.SymplecticOLattice.Similitude
-import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.LinearAlgebra.Matrix.ToLin
