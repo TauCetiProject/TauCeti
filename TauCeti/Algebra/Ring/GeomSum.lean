@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Nat.ModEq
 import TauCeti.Algebra.BigOperators.Finset.Periodic
@@ -64,6 +65,9 @@ and `[n]_x ∣ [n]_{x ^ c}` for `c` coprime to `n`.
   to `n`, in any ring.
 * `TauCeti.mul_pow_sub_one_dvd_pow_sub_one`: if `c ∣ ∑ i < l, x ^ i` and `∑ i < m, x ^ i` is a
   unit in a commutative ring, then `c * (x ^ m - 1) ∣ x ^ l - 1`.
+
+* `TauCeti.iterate_smul_pow`: the `n`-fold iterate of `z ↦ c • z ^ k` is
+  `z ↦ c ^ (∑_{j < n} k ^ j) • z ^ (k ^ n)`.
 
 * `Units.pow_mul_sum_inv_pow_succ`: `t ^ n * ∑_{i < n} t⁻¹ ^ (i + 1) = ∑_{i < n} t ^ i` for a unit
   `t` of any semiring.
@@ -304,6 +308,16 @@ theorem _root_.Units.pow_mul_sum_inv_pow_succ {R : Type*} [Semiring R] (t : Rˣ)
   | succ n ih =>
     rw [sum_range_succ, mul_add, pow_mul_pow_eq_one (n + 1) t.mul_inv, pow_succ', mul_assoc, ih,
       geom_sum_succ]
+
+/-- The `n`-fold iterate of `z ↦ c • z ^ k` is `z ↦ c ^ (1 + k + ⋯ + k ^ (n - 1)) • z ^ (k ^ n)`. -/
+theorem iterate_smul_pow {M N : Type*} [Monoid M] [Monoid N] [MulAction M N] [IsScalarTower M N N]
+    [SMulCommClass M N N] (c : M) (k : ℕ) (z : N) (n : ℕ) :
+    (fun z : N ↦ c • z ^ k)^[n] z = c ^ (∑ j ∈ range n, k ^ j) • z ^ k ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', ih, smul_pow, smul_smul, ← pow_mul, ← pow_mul, ← pow_succ,
+      geom_sum_succ, ← pow_succ', mul_comm k]
 
 /-- If `c` divides `∑ i < l, x ^ i` and `∑ i < m, x ^ i` is a unit, then
 `c * (x ^ m - 1) ∣ x ^ l - 1`. -/

@@ -24,6 +24,8 @@ so is `[p]_{1 + X}`.
 * `TauCeti.qInteger_one_add_X_eq_cyclotomic_comp_X_add_one`: `[p]_{1 + X} = Φ_p(X + 1)`.
 * `TauCeti.isDistinguishedAt_qInteger_one_add_X`: `[p]_{1 + X}` is distinguished at every ideal
   containing `p`.
+* `TauCeti.exists_qInteger_eq_natCast_mul_add_sub_one_pow`: in every commutative ring,
+  `[p]_q = p u + (q - 1) ^ (p - 1)` with `u ≡ 1` modulo `q - 1`.
 -/
 
 public section
@@ -57,5 +59,16 @@ theorem isDistinguishedAt_qInteger_one_add_X [CommRing R] {I : Ideal R} (hI : (p
     (QCrys.qInteger (1 + X : R[X]) p).IsDistinguishedAt I := by
   simpa [qInteger_one_add_X_eq_cyclotomic_comp_X_add_one] using
     cyclotomic_prime_pow_comp_X_add_one_isDistinguishedAt p hI 1
+
+/-- For a prime `p` and an element `q` of a commutative ring, `[p]_q = p u + (q - 1) ^ (p - 1)` for
+some `u ≡ 1` modulo `q - 1`. -/
+theorem exists_qInteger_eq_natCast_mul_add_sub_one_pow [CommRing R] (q : R) :
+    ∃ u : R, QCrys.qInteger q p = p * u + (q - 1) ^ (p - 1) ∧ q - 1 ∣ u - 1 := by
+  obtain ⟨u, hu, hu1⟩ := cyclotomic_prime_decomposition p
+  refine ⟨aeval q u, ?_, ?_⟩
+  · rw [← qInteger_X_eq_cyclotomic] at hu
+    simpa using congrArg (aeval q) hu
+  · have h : X - C 1 ∣ u - 1 := by rw [dvd_iff_isRoot, IsRoot, eval_sub, hu1, eval_one, sub_self]
+    simpa using map_dvd (aeval q) h
 
 end TauCeti
