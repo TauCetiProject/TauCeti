@@ -52,7 +52,8 @@ infinite as soon as there are two arrows -- is settled in
 
 * `TauCeti.Quiver.Kronecker.isAcyclic`: the quiver is acyclic, since all of its arrows run the
   same way.
-* `TauCeti.Quiver.Kronecker.sigma_hom_src_eq`: over the `A₂` quiver only one arrow leaves the source.
+* `TauCeti.Quiver.Kronecker.sigma_hom_src_eq`: over the `A₂` quiver only one arrow leaves the
+  source.
 * `TauCeti.Quiver.Kronecker.card_path_src_tgt`: there are as many paths from the source to the
   target as there are arrows.
 * `TauCeti.Quiver.Kronecker.totalPath_eq_or`: every indexed path is trivial at a vertex or

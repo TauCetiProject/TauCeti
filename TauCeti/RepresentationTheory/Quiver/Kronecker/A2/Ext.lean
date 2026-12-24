@@ -11,21 +11,21 @@ public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Yoneda.VertexSimpl
 /-!
 # Graded and ungraded Ext for the one-arrow quiver
 
-The quiver `1 ⟶ 2` is the generalized Kronecker quiver `TauCeti.Quiver.Kronecker A` on an arrow type
-`A` with one element, with `1` and `2` its vertices `src` and `tgt`. Give its path algebra over a
-commutative ring `k` the path-length grading, and let `S₁` and `S₂` be the graded vertex simples at
-the source and at the target. The graded projective resolution of `S₁` is
+The quiver `1 ⟶ 2` is the generalized Kronecker quiver `TauCeti.Quiver.Kronecker A` on an arrow
+type `A` with one element, with `1` and `2` its vertices `src` and `tgt`. Give its path algebra over
+a commutative ring `k` the path-length grading, and let `S₁` and `S₂` be the graded vertex simples
+at the source and at the target. The graded projective resolution of `S₁` is
 
 ```text
 0 ⟶ P₂{1} ⟶ P₁ ⟶ S₁ ⟶ 0,
 ```
 
 with `P₂{1} ⟶ P₁` right multiplication by the arrow. It gives `Ext¹(S₁, S₂{j}) = k` for `j = 1`
-and `0` for `j ≠ 1`, while `Ext⁰(S₁, S₂{j}) = 0` for every `j`; the ranks in degree one are stated
-for `k` nontrivial. The ungraded `Ext⁰(S₁, S₂)` of the same pair is `0` as well, and over a field `k`
-the ungraded `Ext¹(S₁, S₂)` is `k`. So over a field, in both degrees the sum of the graded groups over
-all internal degrees is the ungraded group, and in degree one the sum is concentrated in `j = 1`.
-The pair is a graded Ext comparison pair by
+and `0` for `j ≠ 1`, while `Ext⁰(S₁, S₂{j}) = 0` for every `j`. The rank for each single `j` is
+stated for `k` nontrivial. The ungraded `Ext⁰(S₁, S₂)` of the same pair is `0` as well, and over a
+field `k` the ungraded `Ext¹(S₁, S₂)` is `k`. So over a field, in both degrees the sum of the graded
+groups over all internal degrees is the ungraded group, and in degree one the sum is concentrated in
+`j = 1`. Over a field the pair is a graded Ext comparison pair by
 `TauCeti.PathAlgebra.isGradedExtComparison_gradedVertexSimple`. By contrast,
 `TauCeti/RepresentationTheory/Quiver/TwoLoop/GradedExt.lean` gives a cyclic graded module over the
 two-loop quiver for which the two sides differ.
@@ -71,7 +71,7 @@ variable (k : Type u) [CommRing k]
 
 /-- `Ext⁰(S₁, S₂{j})` vanishes in every internal degree `j`, for `1 ⟶ 2` and for any other number of
 arrows. -/
-theorem subsingleton_gradedExt_zero_src_tgt
+instance subsingleton_gradedExt_zero_src_tgt
     [HasExt.{t} (GradedModuleCat.{max u v} (integerGrade k (Kronecker A)))] (j : ℤ) :
     Subsingleton (GradedExt.{t} (GradedModuleCat.shift (integerGrade k (Kronecker A)))
       (gradedVertexSimple k (Kronecker A) src) (gradedVertexSimple k (Kronecker A) tgt) 0 j) :=
@@ -79,7 +79,7 @@ theorem subsingleton_gradedExt_zero_src_tgt
 
 /-- `Ext⁰(S₁, S₂)` vanishes for `1 ⟶ 2` and for any other number of arrows, for the modules
 underlying the graded vertex simples over any commutative ring. -/
-theorem subsingleton_ext_zero_src_tgt
+instance subsingleton_ext_zero_src_tgt
     [HasExt.{t'} (ModuleCat.{max u v} (pathAlgebra k (Kronecker A)))] :
     Subsingleton (Ext.{t'}
       (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k (Kronecker A) src))

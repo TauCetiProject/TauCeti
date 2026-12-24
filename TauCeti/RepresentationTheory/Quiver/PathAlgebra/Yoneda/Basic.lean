@@ -240,8 +240,8 @@ coboundary. -/
 def gradedArrowSumHomEquivExt :
     (gradedArrowSum k Q i ⟶ (gradedVertexSimple k Q j).shiftObj 1) ≃ₗ[k]
       Ext.{t} (gradedVertexSimple k Q i) ((gradedVertexSimple k Q j).shiftObj 1) 1 :=
-  -- `extLinearEquivShiftObj` at `0` is stated for the shift by `(0 : ℕ) + 1` and for `Ext` in degree
-  -- `0 + 1`; both numbers evaluate to `1`.
+  -- `extLinearEquivShiftObj` at `0` is stated for the shift by `(0 : ℕ) + 1` and for `Ext` in
+  -- degree `0 + 1`; both numbers evaluate to `1`.
   (Linear.homCongr k (eqToIso (gradedVertexSimpleProjectiveResolution_termObj_one k Q i).symm)
     (Iso.refl _)).trans
     ((isLinear_gradedVertexSimpleProjectiveResolution k Q i).extLinearEquivShiftObj
