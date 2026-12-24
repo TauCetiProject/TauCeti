@@ -17,7 +17,9 @@ For a monoid homomorphism `f : G →* M` out of a group `G`, the kernel inclusio
 and `f` form an exact pair (`MonoidHom.mulExact_subtype_ker_map`), with additive counterpart
 `AddMonoidHom.exact_subtype_ker_map`. Exactness, stated as `range g = ker h'`, transports along a
 surjection `e` with `f = e ∘ g` and `h' = h ∘ e` to `range f = ker h`
-(`MonoidHom.range_eq_ker_of_comp_eq`, `AddMonoidHom.range_eq_ker_of_comp_eq`).
+(`MonoidHom.range_eq_ker_of_comp_eq`, `AddMonoidHom.range_eq_ker_of_comp_eq`). In an exact sequence
+of four groups the first map is surjective exactly when the last one is injective
+(`Function.MulExact.surjective_iff_injective`, `Function.Exact.surjective_iff_injective`).
 
 An exact pair of linear maps `M₁ → M₂ → M₃` stays exact after conjugating each term by a
 semilinear equivalence over a ring isomorphism (`Function.Exact.conj_semilinearEquiv`); this
@@ -60,6 +62,20 @@ theorem range_eq_ker_of_comp_eq {G H K L : Type*} [Group G] [Group H] [Group K] 
     Subgroup.map_comap_eq_self_of_surjective he]
 
 end MonoidHom
+
+/-- In an exact sequence of groups `G → H → K → L`, the first map is surjective exactly when the
+last one is injective: both say that the middle map is trivial. -/
+@[to_additive /-- In an exact sequence of additive groups `G → H → K → L`, the first map is
+surjective exactly when the last one is injective: both say that the middle map is zero. -/]
+theorem Function.MulExact.surjective_iff_injective {G H K L : Type*} [MulOneClass H] [Group K]
+    [MulOneClass L] {f : G → H} {g : H →* K} {h : K →* L} (hfg : Function.MulExact f g)
+    (hgh : Function.MulExact g h) : Function.Surjective f ↔ Function.Injective h := by
+  rw [injective_iff_map_eq_one]
+  constructor
+  · intro hf z hz
+    obtain ⟨y, rfl⟩ := (hgh z).1 hz
+    exact (hfg y).2 (hf y)
+  · exact fun hh y ↦ (hfg y).1 (hh _ (hgh.apply_apply_eq_one y))
 
 namespace Function.Exact
 
