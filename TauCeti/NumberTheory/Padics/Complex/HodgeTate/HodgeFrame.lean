@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.DiagonalFrame
 public import TauCeti.RingTheory.DiscreteValuationRing.ColumnReduction
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
 # Hodge frames over a discrete valuation ring of de Rham type
@@ -53,42 +54,30 @@ variable {p : ℕ} [Fact p.Prime] {ι R K : Type*} [Fintype ι] [DecidableEq ι]
 
 local notation "G" => (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)
 
-/-- The matrices in `SL_ι(ℚ_p^alg)` with integral entries that are fixed by `F`-almost all `g`. -/
-def integralFixedSL (F : Filter G) : Subgroup (SpecialLinearGroup ι (PadicAlgCl p)) where
-  carrier := {Y | (Y : Matrix ι ι (PadicAlgCl p)) ∈ (𝒪[PadicAlgCl p]).matrix ∧
-    ∀ᶠ g : G in F, (Y : Matrix ι ι (PadicAlgCl p)).map g = Y}
-  mul_mem' {Y Y'} hY hY' := by
-    refine ⟨?_, ?_⟩
-    · rw [SpecialLinearGroup.coe_mul]
-      exact mul_mem hY.1 hY'.1
-    · filter_upwards [hY.2, hY'.2] with g hg hg'
-      rw [SpecialLinearGroup.coe_mul]
-      exact (Matrix.map_mul (f := (g : PadicAlgCl p →+* PadicAlgCl p))).trans
-        (congrArg₂ (· * ·) hg hg')
-  one_mem' := by
-    refine ⟨?_, .of_forall fun g ↦ ?_⟩
-    · rw [SpecialLinearGroup.coe_one]
-      exact one_mem _
-    · rw [SpecialLinearGroup.coe_one]
-      exact Matrix.map_one _ (map_zero g) (map_one g)
-  inv_mem' {Y} hY := by
-    refine ⟨?_, ?_⟩
-    · -- the adjugate of an integral matrix is integral
-      let M : Matrix ι ι 𝒪[PadicAlgCl p] := fun i j ↦ ⟨_, hY.1 i j⟩
-      have hM : (𝒪[PadicAlgCl p]).subtype.mapMatrix M = Y := rfl
-      rw [SpecialLinearGroup.coe_inv, ← hM, ← RingHom.map_adjugate]
-      exact fun i j ↦ (M.adjugate i j).property
-    · filter_upwards [hY.2] with g hg
-      rw [SpecialLinearGroup.coe_inv]
-      exact (RingHom.map_adjugate (g : PadicAlgCl p →+* PadicAlgCl p) _).trans
-        (congrArg adjugate hg)
+/-- The matrices in `SL_ι(ℚ_p^alg)` with integral entries that are fixed by `F`-almost all `g`:
+the image of `SL_ι(𝒪)` meets the subgroup of matrices fixed by `F`-almost all `g`. -/
+noncomputable def integralFixedSL (F : Filter G) : Subgroup (SpecialLinearGroup ι (PadicAlgCl p)) :=
+  (SpecialLinearGroup.map (𝒪[PadicAlgCl p]).subtype).range ⊓
+    { carrier :=
+        {Y | ∀ᶠ g : G in F, SpecialLinearGroup.map (g : PadicAlgCl p →+* PadicAlgCl p) Y = Y}
+      mul_mem' := fun hY hY' ↦ by
+        filter_upwards [hY, hY'] with g hg hg'
+        rw [map_mul, hg, hg']
+      one_mem' := .of_forall fun _ ↦ map_one _
+      inv_mem' := fun hY ↦ by
+        filter_upwards [hY] with g hg
+        rw [map_inv, hg] }
 
 /-- Membership in `integralFixedSL F`: integral entries, fixed by `F`-almost all `g`. -/
 @[simp]
 theorem mem_integralFixedSL {F : Filter G} {Y : SpecialLinearGroup ι (PadicAlgCl p)} :
     Y ∈ integralFixedSL F ↔ (∀ i j, ‖(Y : Matrix ι ι (PadicAlgCl p)) i j‖ ≤ 1) ∧
-      ∀ᶠ g : G in F, (Y : Matrix ι ι (PadicAlgCl p)).map g = Y :=
-  and_congr_left' (forall₂_congr fun _ _ ↦ Valued.integer.mem_iff)
+      ∀ᶠ g : G in F, (Y : Matrix ι ι (PadicAlgCl p)).map g = Y := by
+  refine Subgroup.mem_inf.trans
+    (and_congr ?_ (eventually_congr (.of_forall fun _ ↦ Subtype.ext_iff)))
+  rw [SpecialLinearGroup.mem_range_map_iff (𝒪[PadicAlgCl p]).subtype_injective,
+    Subring.range_subtype]
+  exact forall₂_congr fun _ _ ↦ Valued.integer.mem_iff
 
 variable {θ : R →+* ℂ_[p]} {s : PadicAlgCl p →+* R}
   {φR : (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) → R →+* R}
