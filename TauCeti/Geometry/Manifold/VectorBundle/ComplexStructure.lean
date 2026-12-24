@@ -10,7 +10,6 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.Geometry.Manifold.Diffeomorph
 import Mathlib.Geometry.Manifold.Notation
