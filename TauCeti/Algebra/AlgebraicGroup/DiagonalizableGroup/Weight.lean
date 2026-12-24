@@ -541,6 +541,18 @@ theorem map_matrixCoefficient_mem_span_single [CommSemiring R] [AddCommMonoid C]
   · rw [Comodule.matrixCoefficient_add, map_add]
     exact add_mem hw hw'
 
+/-- **Every character occurs in the regular representation.** If `π : C → R[X]` is surjective, then
+every `x : X` is a weight of the regular comodule of `C`. For a closed diagonalizable subgroup
+`D(X)` of an affine group `G`, every character of `D(X)` occurs in the regular representation of
+`G`. -/
+theorem weightSpace_self_ne_bot_of_surjective [CommSemiring R] [Nontrivial R] [AddCommMonoid C]
+    [Module R C] [Coalgebra R C] {π : C →ₗc[R] MonoidAlgebra R X} (hπ : Function.Surjective π)
+    (x : X) : weightSpace C π x ≠ ⊥ := by
+  obtain ⟨c, hc⟩ := hπ (MonoidAlgebra.single x 1)
+  have h := map_matrixCoefficient_mem_span_single π (Coalgebra.counit (R := R) (A := C)) c
+  rw [Comodule.matrixCoefficient_counit_self, hc] at h
+  exact MonoidAlgebra.single_mem_span_single.1 h
+
 /-- If every vector of a finite free comodule has weight `x`, the determinant of its coefficient
 matrix restricts to the character `x ^ n`, where `n` is the rank. -/
 theorem map_det_coefficientMatrix_of_forall_mem_weightSpace [CommRing R] [CommRing C]
