@@ -21,7 +21,9 @@ import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Homology.Ext.Equivalence
 import TauCeti.Data.ENat.Basic
 import TauCeti.RingTheory.Finiteness.Nakayama.Basic
+import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.KrullDimension.Regular
+import TauCeti.RingTheory.Localization.AtPrime.Quotient
 import TauCeti.RingTheory.Localization.Module
 import TauCeti.RingTheory.QuotSMulTop
 
@@ -111,6 +113,8 @@ The regular-sequence transfer lemmas for linear maps live in
   `TauCeti.RingTheory.Ideal.AssociatedPrime.Localization`.
 * `TauCeti.depth_localizedModule_quotSMulTop_add_one`: dividing a module by an `M`-regular
   element of a prime `p` lowers the depth of the localization at `p` by exactly one.
+* `TauCeti.depth_localization_quotient_span_singleton_add_one`: for a nonzerodivisor `b` of a
+  Noetherian ring `R`, the local rings of `R ⧸ (b)` have depth one less than those of `R`.
 * `Ideal.depth_le_depth_localizedModule_add_ringKrullDim_quotient`: localization at a
   prime `p` lowers depth by at most the dimension of `R ⧸ p`.
 * `Ideal.depth_le_depth_add_ringKrullDim_quotient_of_isLocalizedModule`: the same bound
@@ -902,6 +906,26 @@ theorem depth_localizedModule_quotSMulTop_add_one {a : R}
   rw [IsLocalRing.depth_eq_of_linearEquiv (localizedQuotSMulTopEquiv M a p.primeCompl)]
   exact depth_quotSMulTop_succ_eq_depth (reg.of_isLocalizedModule (S := Rₚ) p.primeCompl
     (LocalizedModule.mkLinearMap p.primeCompl M)) hmax
+
+open scoped nonZeroDivisors in
+/-- For a nonzerodivisor `b` of a Noetherian ring `R` and a prime `Q` of `R ⧸ (b)` lying over the
+prime `p` of `R`, the depth of the local ring `(R ⧸ (b))_Q` is one less than that of `R_p`. -/
+theorem depth_localization_quotient_span_singleton_add_one [IsNoetherianRing R] {b : R}
+    (hb : b ∈ R⁰) (p : Ideal R) [p.IsPrime] (Q : Ideal (R ⧸ Ideal.span {b})) [Q.IsPrime]
+    [Q.LiesOver p] :
+    depth (ModuleCat.of (Localization.AtPrime Q) (Localization.AtPrime Q)) + 1 =
+      depth (ModuleCat.of (Localization.AtPrime p) (Localization.AtPrime p)) := by
+  -- The local ring at `Q` is `R_p ⧸ (b)`.
+  let e := (Localization.AtPrime.quotientEquiv _ p Q).toRingEquiv.trans
+    (Ideal.quotEquivOfEq (by rw [Ideal.map_span, Set.image_singleton]) :
+      _ ≃+* Localization.AtPrime p ⧸ Ideal.span {algebraMap R (Localization.AtPrime p) b})
+  have := e.isLocalRing
+  have hreg := IsLocalization.nonZeroDivisors_le_comap p.primeCompl (Localization.AtPrime p) hb
+  rw [e.depth_self_eq]
+  exact depth_quotient_span_singleton_add_one_eq_depth
+    (isRegular_iff_mem_nonZeroDivisors.mpr hreg).isSMulRegular
+    ((IsLocalization.AtPrime.to_map_mem_maximal_iff _ p b).mpr
+      ((Ideal.span_singleton_le_iff_mem p).mp (Ideal.le_of_liesOver_quotient Q)))
 
 end TauCeti
 

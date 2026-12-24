@@ -388,15 +388,22 @@ theorem coeffMap_mulCastHom_eq_zero (n k : ℕ) {m : ℕ} [NeZero n] (h : n * k 
     -- `AddEquiv.ulift` in the definition of `r` is the projection `ULift.down`, so this is the
     -- pointwise statement.
     exact zmodCoeffHom_mulCastHom_proj G n k h a
+  -- multiplication by `k` on the coefficients induces `k • 𝟙` on cohomology
+  have hnsmul : (continuousCohomologyFunctor ℤ G i).map (ofDiscreteModuleMap
+        (nsmulAddMonoidHom k : ULift.{u} (ZMod m) →+ ULift.{u} (ZMod m)).toIntLinearMap
+        (fun g a ↦ smul_comm k g a)) =
+      k • 𝟙 (continuousCohomology i (ofDiscreteModule ℤ G (ULift.{u} (ZMod m)))) := by
+    simpa only [Functor.comp_map, HomologicalComplex.homologyFunctor_map] using
+      coeffMap_nsmulAddMonoidHom (G := G) (M := ULift.{u} (ZMod m)) k i
   have hmap := congrArg (continuousCohomologyFunctor ℤ G i).map hfac
-  rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp] at hmap
+  rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp, hnsmul] at hmap
   apply ConcreteCategory.hom_ext
   intro x
   obtain ⟨z, rfl⟩ := (integralBocksteinShortExact G n).coeffMap_proj_surjective (n := i) x
-  have hnsmul := ConcreteCategory.congr_hom
-    (coeffMap_nsmulAddMonoidHom (G := G) (M := ULift.{u} (ZMod m)) k i)
-    ((continuousCohomologyFunctor ℤ G i).map r z)
-  exact (ConcreteCategory.congr_hom hmap z).trans (hnsmul.trans (hk _))
+  rw [← ConcreteCategory.comp_apply, hmap, ConcreteCategory.comp_apply]
+  simp only [TopModuleCat.hom_nsmul, smul_apply, continuousCohomologyFunctor_obj,
+    TopModuleCat.hom_id, ContinuousLinearMap.id_apply]
+  exact hk _
 
 /-- Pullback along a continuous homomorphism of compact groups commutes with the integral
 Bockstein, the coefficients being trivial on both sides and the coefficient maps the identity. -/
