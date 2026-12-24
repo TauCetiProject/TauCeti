@@ -584,31 +584,24 @@ theorem mapWordIso_tensor_hom (X Y : FreeMonoidalCategory S.Obj) :
 @[simp]
 theorem mapWordIso_tensorUnit_inv :
     (mapWordIso F (𝟙_ (FreeMonoidalCategory S.Obj))).inv = ε F := by
-  simp only [mapWordIso, Iso.trans_inv, Functor.mapIso_inv, eqToIso.inv,
-    projectObjMapIso_tensorUnit_inv]
-  -- `projectObj of (𝟙_ _)` is `𝟙_ S.FreeMonoidal` by definition.
-  exact (congrArg (fun x ↦ ε F ≫ F.map x) (eqToHom_refl (𝟙_ S.FreeMonoidal) rfl)).trans
-    ((congrArg (ε F ≫ ·) (F.map_id _)).trans (Category.comp_id _))
+  -- `⟨𝟙_ _⟩` is `𝟙_ S.FreeMonoidal`, `projectObj _ (𝟙_ _)` is `𝟙_ D`, and
+  -- `(Functor.Monoidal.εIso F).symm` has `.hom = η F` and `.inv = ε F` by definition.
+  have h : mapWordIso F (𝟙_ (FreeMonoidalCategory S.Obj)) = (Functor.Monoidal.εIso F).symm :=
+    Iso.ext (mapWordIso_tensorUnit_hom F)
+  exact congrArg Iso.inv h
 
 @[simp]
 theorem mapWordIso_tensor_inv (X Y : FreeMonoidalCategory S.Obj) :
     (mapWordIso F (X ⊗ Y)).inv =
       ((mapWordIso F X).inv ⊗ₘ (mapWordIso F Y).inv) ≫ μ F ⟨X⟩ ⟨Y⟩ := by
-  have key :
-      (((projectObjMapIso F of X).inv ⊗ₘ (projectObjMapIso F of Y).inv) ≫
-          μ F (projectObj of X) (projectObj of Y)) ≫
-            F.map (eqToHom (projectObj_of (S := S) X) ⊗ₘ eqToHom (projectObj_of Y)) =
-        (((projectObjMapIso F of X).inv ≫ F.map (eqToHom (projectObj_of X))) ⊗ₘ
-          ((projectObjMapIso F of Y).inv ≫ F.map (eqToHom (projectObj_of Y)))) ≫
-            μ F ⟨X⟩ ⟨Y⟩ := by
-    rw [Category.assoc, ← μ_natural, ← Category.assoc, MonoidalCategory.tensorHom_comp_tensorHom]
-  simp only [mapWordIso, Iso.trans_inv, Functor.mapIso_inv, eqToIso.inv,
-    projectObjMapIso_tensor_inv]
-  -- `⟨X ⊗ Y⟩` is `⟨X⟩ ⊗ ⟨Y⟩`, `projectObj of (X ⊗ Y)` is `projectObj of X ⊗ projectObj of Y`,
-  -- and `F.obj ⟨X ⊗ Y⟩` is `F.obj (⟨X⟩ ⊗ ⟨Y⟩)` by definition, aligning
-  -- `eqToHom_tensorHom_eqToHom` with `projectObj_of (X ⊗ Y)` and the target of `key`.
-  exact (congrArg (_ ≫ ·) (congrArg F.map
-    (eqToHom_tensorHom_eqToHom (projectObj_of (S := S) X) (projectObj_of Y)).symm)).trans key
+  -- `⟨X ⊗ Y⟩` is `⟨X⟩ ⊗ ⟨Y⟩`, `projectObj _ (X ⊗ Y)` is `projectObj _ X ⊗ projectObj _ Y`, and
+  -- `(Functor.Monoidal.μIso F ⟨X⟩ ⟨Y⟩).symm ≪≫ (mapWordIso F X ⊗ᵢ mapWordIso F Y)` has
+  -- `.hom = δ F ⟨X⟩ ⟨Y⟩ ≫ ((mapWordIso F X).hom ⊗ₘ (mapWordIso F Y).hom)` and
+  -- `.inv = ((mapWordIso F X).inv ⊗ₘ (mapWordIso F Y).inv) ≫ μ F ⟨X⟩ ⟨Y⟩` by definition.
+  have h : mapWordIso F (X ⊗ Y) =
+      (Functor.Monoidal.μIso F ⟨X⟩ ⟨Y⟩).symm ≪≫ (mapWordIso F X ⊗ᵢ mapWordIso F Y) :=
+    Iso.ext (mapWordIso_tensor_hom F X Y)
+  exact congrArg Iso.inv h
 
 end Computation
 
@@ -620,8 +613,12 @@ theorem mapWordIso_lift (fo : S.Obj → D)
     (X : FreeMonoidalCategory S.Obj) : mapWordIso (lift fo fc) X = Iso.refl (projectObj fo X) := by
   ext
   induction X with
-  | of a => exact congrArg Iso.hom (mapWordIso_of (lift fo fc) a)
-  | unit => exact (mapWordIso_tensorUnit_hom (lift fo fc)).trans (lift_η fo fc)
+  | of a =>
+    -- `(lift fo fc).obj (of a)` and `projectObj fo (.of a)` are `fo a` by definition.
+    exact congrArg Iso.hom (mapWordIso_of (lift fo fc) a)
+  | unit =>
+    -- `projectObj fo .unit` and `(lift fo fc).obj (𝟙_ _)` are `𝟙_ D` by definition.
+    exact (mapWordIso_tensorUnit_hom (lift fo fc)).trans (lift_η fo fc)
   | tensor X Y hX hY =>
     refine (mapWordIso_tensor_hom (lift fo fc) X Y).trans ?_
     rw [hX, hY, Iso.refl_hom, Iso.refl_hom]

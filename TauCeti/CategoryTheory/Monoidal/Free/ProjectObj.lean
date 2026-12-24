@@ -186,7 +186,9 @@ theorem projectObjMapIso_id (X : FreeMonoidalCategory C) :
     projectObjMapIso (𝟭 D) f X = Iso.refl (projectObj f X) := by
   ext
   induction X with
-  | of a => exact congrArg Iso.hom (projectObjMapIso_of (𝟭 D) f a)
+  | of a =>
+    -- `(𝟭 D).obj (f a)` and `projectObj f (.of a)` are `f a` by definition.
+    exact congrArg Iso.hom (projectObjMapIso_of (𝟭 D) f a)
   | unit =>
     -- `η (𝟭 D)` is `𝟙 (𝟙_ D)` by `id_η`; `projectObj f (𝟙_ _)` is `𝟙_ D` by definition.
     exact (projectObjMapIso_tensorUnit_hom (𝟭 D) f).trans Functor.OplaxMonoidal.id_η

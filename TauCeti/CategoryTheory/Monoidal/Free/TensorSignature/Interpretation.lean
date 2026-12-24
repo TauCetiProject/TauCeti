@@ -459,6 +459,15 @@ theorem mapComp_inv_app_iso {E' : Type u'''} [Category.{v'''} E'] [MonoidalCateg
     ((mapComp F G).inv.app I).iso a = Iso.refl (G.obj (F.obj (I.obj a))) :=
   (rfl)
 
+/-- `FreeMonoidal.wordIso_lift_comp_lift` specialized to `I` and `I.map F`, isolating the
+definitional equality `(I.map F).obj = fun a ↦ F.obj (I.obj a)` for `liftCompIso`. -/
+private theorem wordIso_lift_comp_map (I : Interpretation S D)
+    (X : FreeMonoidalCategory S.Obj) :
+    wordIso (lift I.obj I.coupon ⋙ F) (lift (I.map F).obj (I.map F).coupon)
+      (fun a ↦ Iso.refl (F.obj (I.obj a))) X = projectObjMapIso F I.obj X :=
+  -- `(I.map F).obj` is `fun a ↦ F.obj (I.obj a)` by definition of `Interpretation.map`.
+  wordIso_lift_comp_lift I.coupon F (I.map F).coupon X
+
 /-- The extension of an interpretation followed by `F` and the extension of its image under `F`
 agree at the generating objects, compatibly with every coupon. This is the hypothesis of
 `FreeMonoidal.monoidalNatIso` for `liftCompIso`. -/
@@ -469,15 +478,12 @@ private theorem lift_comp_map_coupon_comp_wordIso_hom (I : Interpretation S D) (
       (wordIso (lift I.obj I.coupon ⋙ F) (lift (I.map F).obj (I.map F).coupon)
         (fun a ↦ Iso.refl (F.obj (I.obj a))) (S.src g)).hom ≫
         (lift (I.map F).obj (I.map F).coupon).map (FreeMonoidal.coupon g) := by
-  have h (X : FreeMonoidalCategory S.Obj) :
-      wordIso (lift I.obj I.coupon ⋙ F) (lift (I.map F).obj (I.map F).coupon)
-        (fun a ↦ Iso.refl (F.obj (I.obj a))) X = projectObjMapIso F I.obj X :=
-    wordIso_lift_comp_lift I.coupon F (I.map F).coupon X
-  rw [h, h]
+  rw [wordIso_lift_comp_map, wordIso_lift_comp_map]
   -- The coupons of the lifts are those of `I` and of its image by `FreeMonoidal.lift_map_coupon`,
   -- which `rw` cannot use as they are typed at the objects of the lifts.
   refine (congrArg (fun x ↦ F.map x ≫ _) (lift_map_coupon I.obj I.coupon g)).trans ?_
   refine Eq.trans ?_ (congrArg (_ ≫ ·) (lift_map_coupon (I.map F).obj (I.map F).coupon g)).symm
+  -- `(I.map F).coupon g` is the conjugated image of `I.coupon g` by definition of `map`.
   exact (Iso.hom_inv_id_assoc (projectObjMapIso F I.obj (S.src g))
     (F.map (I.coupon g) ≫ (projectObjMapIso F I.obj (S.tgt g)).hom)).symm
 
@@ -495,8 +501,7 @@ instance (I : Interpretation S D) : NatTrans.IsMonoidal (liftCompIso F I).hom :=
 of `F`. -/
 theorem liftCompIso_hom_app (I : Interpretation S D) (X : S.FreeMonoidal) :
     (liftCompIso F I).hom.app X = (projectObjMapIso F I.obj X.as).hom :=
-  (monoidalNatIso_hom_app _ X).trans
-    (congrArg Iso.hom (wordIso_lift_comp_lift I.coupon F (I.map F).coupon X.as))
+  (monoidalNatIso_hom_app _ X).trans (congrArg Iso.hom (wordIso_lift_comp_map F I X.as))
 
 /-- The inverse components of `liftCompIso` are the inverses of the comparisons
 `FreeMonoidalCategory.projectObjMapIso` of `F`. -/
