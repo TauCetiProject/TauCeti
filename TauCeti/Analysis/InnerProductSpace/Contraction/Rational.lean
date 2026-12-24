@@ -38,7 +38,7 @@ open Complex InnerProductSpace Metric Polynomial TauCeti UniformSpace
 /-- **Von Neumann's inequality for rational functions, without inverses.** On a complex Hilbert
 space, if `re ⟪A x, x⟫ ≤ 0` for all `x`, `q ≠ 0` and `‖p.eval z / q.eval z‖ ≤ c` whenever
 `z.re < 0`, then `p(A) = F * q(A)` for an operator `F` with `‖F‖ ≤ c`. The operator `q(A)` need not
-be invertible: `F` is `(p / q)(A)` after cancelling common factors. -/
+be invertible. -/
 theorem exists_norm_le_mul_aeval_eq_of_re_inner_nonpos {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] {A : H →L[ℂ] H}
     (hA : ∀ x : H, (⟪A x, x⟫_ℂ).re ≤ 0) {p q : ℂ[X]} (hq : q ≠ 0) {c : ℝ}

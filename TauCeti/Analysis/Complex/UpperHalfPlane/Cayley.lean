@@ -99,10 +99,10 @@ half-plane. The open-half-plane restriction, centred at an arbitrary point of `�
   `TauCeti.I_mul_sub_mul_I_sub_div_add_I_div_add`: for a point `ζ` of the unit circle, the
   rotated transform `z ↦ i (ζ - z) / (ζ + z)` carries the closed unit disc minus `-ζ` onto the
   closed upper half-plane, with inverse `w ↦ ζ (i - w) / (w + i)`.
-* `TauCeti.re_sub_div_add_neg`: `(z - ζ) / (z + ζ)` lies in the open left half-plane for
-  `‖z‖ < ‖ζ‖`.
 * `TauCeti.contDiffAt_I_mul_sub_div_add` and `TauCeti.contDiffAt_mul_I_sub_div_add_I`: these
   two maps are analytic away from their poles `-ζ` and `-i`.
+* `TauCeti.re_sub_div_add_neg`: `(z - ζ) / (z + ζ)` lies in the open left half-plane for
+  `‖z‖ < ‖ζ‖`.
 * `Complex.inverseCayleyCoord`: the inverse transform `w ↦ i (1 + w) / (1 - w)` read as a real
   number, which inverts the transform (`Complex.inverseCayleyCoord_cayley`,
   `Complex.cayley_inverseCayleyCoord`) and agrees with the complex expression on the unit circle
