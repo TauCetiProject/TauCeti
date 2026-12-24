@@ -144,20 +144,24 @@ theorem ae_hasDerivAt_of_forall_mem_Icc_eq_add_integral_comp_add [CompleteSpace 
         (fun s hs ↦ (eq_add_integral_comp_add_iff_eq_picard s).1 (hp s hs))
   · exact ae_of_all _ fun r hr ↦ absurd (hr.1.trans hr.2) hac.not_gt
 
-/-- **Absolutely continuous solutions of the adjoint equation.** Let `A : ℝ → E →L[ℝ] E` and
-`b : ℝ → E →L[ℝ] G` be integrable on `[a, c]` with `a ≤ c`, and `G` complete. A curve `p` of
-operators, absolutely continuous on `[a, c]`, with `p c = p₁` and derivative `-(p r ∘L A r) - b r`
-at almost every `r ∈ (a, c)` solves `p s = p₁ + ∫ r in s..c, (p r ∘L A r + b r)` on `[a, c]`. -/
+/-- **Absolutely continuous solutions of the adjoint equation.** Let `G` be complete. A curve `p`
+of operators, absolutely continuous on `[a, c]`, with `p c = p₁` and derivative
+`-(p r ∘L A r) - b r` at almost every `r ∈ (a, c)` solves
+`p s = p₁ + ∫ r in s..c, (p r ∘L A r + b r)` on `[a, c]`. -/
 theorem forall_mem_Icc_eq_add_integral_comp_add_of_absolutelyContinuousOnInterval
-    [CompleteSpace G] (hac : a ≤ c) (hA : IntegrableOn A (Icc a c))
-    (hb : IntegrableOn b (Icc a c)) (hp : AbsolutelyContinuousOnInterval p a c) (hpc₁ : p c = p₁)
+    [CompleteSpace G] (hp : AbsolutelyContinuousOnInterval p a c) (hpc₁ : p c = p₁)
     (hd : ∀ᵐ r, r ∈ Ioo a c → HasDerivAt p (-(p r ∘L A r) - b r) r) :
-    ∀ s ∈ Icc a c, p s = p₁ + ∫ r in s..c, (p r ∘L A r + b r) := fun s hs ↦
-  (eq_add_integral_comp_add_iff_eq_picard s).2 <|
-    forall_mem_Icc_eq_picard_of_absolutelyContinuousOnInterval ⟨hac, le_rfl⟩
-      (integrableOn_neg_clm_comp (ContinuousLinearMap.compL ℝ E E G).flip hA) hb.neg hp hpc₁ (by
-        simpa only [neg_apply, ContinuousLinearMap.flip_apply,
-          ContinuousLinearMap.compL_apply, Pi.neg_apply, ← sub_eq_add_neg] using hd) s hs
+    ∀ s ∈ Icc a c, p s = p₁ + ∫ r in s..c, (p r ∘L A r + b r) := by
+  intro s hs
+  have hd' : ∀ᵐ r, r ∈ uIoc s c → HasDerivAt p (-(p r ∘L A r + b r)) r := by
+    filter_upwards [hd, volume.ae_ne c] with r hr hrc hrs
+    rw [uIoc_of_le hs.2] at hrs
+    rw [neg_add']
+    exact hr ⟨hs.1.trans_lt hrs.1, hrs.2.lt_of_ne hrc⟩
+  have hI := (hp.mono (uIcc_subset_uIcc (mem_uIcc_of_le hs.1 hs.2)
+    right_mem_uIcc)).integral_eq_sub_of_ae_hasDerivAt hd'
+  rw [intervalIntegral.integral_neg, hpc₁, neg_eq_iff_eq_neg, neg_sub] at hI
+  rw [hI, add_sub_cancel]
 
 /-- **The duality identity for the adjoint equation.** Let `A : ℝ → E →L[ℝ] E` and
 `b : ℝ → E →L[ℝ] G` be integrable on `[a, c]` with `a ≤ c`, in Banach spaces `E` and `G`. If `p`

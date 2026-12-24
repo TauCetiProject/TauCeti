@@ -163,22 +163,16 @@ theorem ae_hasDerivAt (hU : IsCompact P.U)
   ae_hasDerivAt_of_forall_mem_Icc_eq_add_integral_comp_add (h.integrableOn_fderiv_f hU hfx)
     (h.integrableOn_fderiv_L hU hLx) hp.continuousOn hp.eq_integral
 
-/-- **Costates from the differential form of the adjoint equation.** Let `t ≤ T`, `U` be compact
-and the state derivatives `(x, u) ↦ ∂ₓf(x, u)` and `(x, u) ↦ ∂ₓL(x, u)` be continuous on
-`ℝⁿ × U`. Along an admissible pair from `(t, x)`, a curve of covectors `p`, absolutely continuous
-on `[t, T]`, with `p T = Dg(y T)` and `p' = -p ∘ ∂ₓf(y, α) - ∂ₓL(y, α)` at almost every time
-`r ∈ (t, T)` is a costate. -/
-theorem of_absolutelyContinuousOnInterval (hU : IsCompact P.U)
-    (hfx : ContinuousOn (uncurry fun z u ↦ fderiv ℝ (fun z ↦ P.f z u) z) (univ ×ˢ P.U))
-    (hLx : ContinuousOn (uncurry fun z u ↦ fderiv ℝ (fun z ↦ P.L z u) z) (univ ×ˢ P.U))
-    (h : P.IsAdmissiblePair t x α y) (ht : t ≤ P.T) (hp : AbsolutelyContinuousOnInterval p t P.T)
+/-- **Costates from the differential form of the adjoint equation.** A curve of covectors `p`,
+absolutely continuous on `[t, T]`, with `p T = Dg(y T)` and `p' = -p ∘ ∂ₓf(y, α) - ∂ₓL(y, α)` at
+almost every time `r ∈ (t, T)` is a costate. -/
+theorem of_absolutelyContinuousOnInterval (hp : AbsolutelyContinuousOnInterval p t P.T)
     (hpT : p P.T = fderiv ℝ P.g (y P.T))
     (hd : ∀ᵐ r, r ∈ Ioo t P.T → HasDerivAt p (-(p r ∘L fderiv ℝ (fun z ↦ P.f z (α r)) (y r)) -
       fderiv ℝ (fun z ↦ P.L z (α r)) (y r)) r) :
     P.IsCostate t α y p where
-  continuousOn := by simpa [uIcc_of_le ht] using hp.continuousOn
-  eq_integral := forall_mem_Icc_eq_add_integral_comp_add_of_absolutelyContinuousOnInterval ht
-    (h.integrableOn_fderiv_f hU hfx) (h.integrableOn_fderiv_L hU hLx) hp hpT hd
+  continuousOn := hp.continuousOn.mono Icc_subset_uIcc
+  eq_integral := forall_mem_Icc_eq_add_integral_comp_add_of_absolutelyContinuousOnInterval hp hpT hd
 
 /-- **The duality identity.** Let `U` be compact and the state derivatives `(x, u) ↦ ∂ₓf(x, u)`
 and `(x, u) ↦ ∂ₓL(x, u)` continuous on `ℝⁿ × U`, and let `p` be a costate along an admissible
