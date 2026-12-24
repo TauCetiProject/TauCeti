@@ -188,7 +188,7 @@ theorem LowersFlag.apply_besselFrame_eq_zero {R : Type*} [Semiring R]
     {i : BesselIndex ϱ κ} {b : Fin (ϱ + 1)} (hb : b.val ≤ splitLevel i) :
     Y i (besselFrame b) = 0 := by
   obtain ⟨N', hN'tri, hN'eq, -⟩ := lowersFlag_iff.mp hY
-  rw [besselFrameMatrix_eq_submatrix, Matrix.mul_submatrix_one] at hN'eq
+  rw [mul_besselFrameMatrix, besselFrameMatrix_eq_submatrix] at hN'eq
   have hentry : Y i (besselFrame b) =
       ((1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id
         (besselFrame ∘ Fin.castSucc) * N') i b := by
