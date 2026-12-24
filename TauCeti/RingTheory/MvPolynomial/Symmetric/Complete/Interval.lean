@@ -17,7 +17,8 @@ Stanley's `h(m; c, d)`: the sum of the monomials `x_{k₁} ⋯ x_{kₘ}` over th
 `c ≥ k₁ ≥ ⋯ ≥ kₘ ≥ d`. For `m ≥ 0` and `d ≤ c` it is the complete homogeneous symmetric
 polynomial of degree `m` in the variables `x_d, …, x_c`, and it is `0` for `m < 0` or `c < d`. The
 second case includes the degree `m = 0`, where the complete homogeneous polynomial in no variables
-is `1`, not `0`.
+is `1`, not `0`. The expansion over sequences, read in weakly increasing order, is
+`TauCeti.intervalHsymm_natCast_eq_sum_monotone`.
 
 With this convention the recursion in the lowest variable,
 `h(m; c, d) = [m = 0 and d = c] + x_d h(m - 1; c, d) + h(m; c, d + 1)`,
@@ -78,6 +79,17 @@ theorem intervalHsymm_of_lt (m : ℤ) {c d : ℕ} (h : c < d) : intervalHsymm R 
 theorem intervalHsymm_zero (c d : ℕ) :
     intervalHsymm R 0 c d = if d ≤ c then 1 else 0 := by
   simp [intervalHsymm]
+
+/-- **`h(n; c, d)` as a sum over weakly increasing words**: for `d ≤ c` it is the sum of the
+monomials `x_{f 0} ⋯ x_{f (n - 1)}` over the weakly increasing words `f` of length `n` in
+`d, …, c`. -/
+theorem intervalHsymm_natCast_eq_sum_monotone (n : ℕ) {c d : ℕ} (h : d ≤ c)
+    [DecidablePred (Monotone : (Fin n → Finset.Icc d c) → Prop)] :
+    intervalHsymm R n c d =
+      ∑ f : Fin n → Finset.Icc d c with Monotone f, ∏ i, X (f i : ℕ) := by
+  rw [intervalHsymm_natCast n h]
+  convert congrArg (rename Subtype.val) (hsymm_eq_sum_monotone (Finset.Icc d c) R n) using 3
+  simp_rw [map_sum, map_prod, rename_X]
 
 /-- Splitting off the lowest variable: `h(n + 1; c, d) = x_d h(n; c, d) + h(n + 1; c, d + 1)`,
 by whether a monomial contains `x_d`. -/
