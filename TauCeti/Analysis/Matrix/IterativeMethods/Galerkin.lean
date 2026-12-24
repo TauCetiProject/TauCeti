@@ -21,8 +21,8 @@ This is the positivity needed in the energy-norm analysis of symmetric multigrid
 
 * `TauCeti.LevelHierarchy.IsGalerkinProduct`: the invertible Galerkin coarse matrix.
 * `TauCeti.LevelHierarchy.IsGalerkinProduct.prol_mulVec_injective`: prolongation is injective,
-  so `TauCeti.LevelHierarchy.IsGalerkinProduct.size_le`: the coarse level is not larger than the
-  fine one.
+  so `TauCeti.LevelHierarchy.IsGalerkinProduct.size_le`: over a nontrivial ring, the coarse level
+  is not larger than the fine one.
 * `TauCeti.LevelHierarchy.IsGalerkinProduct.coarseCorrection_mul_prol` and
   `TauCeti.LevelHierarchy.IsGalerkinProduct.coarseCorrection_mul_self`: the coarse correction
   annihilates the range of prolongation and is idempotent.
@@ -70,7 +70,8 @@ theorem IsGalerkinProduct.prol_mulVec_injective {ℓ : ℕ} (hG : H.IsGalerkinPr
   apply hC
   simp only [hG.coarse_eq, ← Matrix.mulVec_mulVec, hxy]
 
-/-- At a Galerkin level, the coarse level has at most as many unknowns as the fine level. -/
+/-- At a Galerkin level over a nontrivial ring, the coarse level has at most as many unknowns as the
+fine level. -/
 theorem IsGalerkinProduct.size_le [Nontrivial R] {ℓ : ℕ} (hG : H.IsGalerkinProduct ℓ) :
     H.size ℓ ≤ H.size (ℓ + 1) :=
   le_of_fin_injective R (H.prol ℓ).mulVecLin hG.prol_mulVec_injective

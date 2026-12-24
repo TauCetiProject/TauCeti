@@ -64,7 +64,7 @@ unique (`Matrix.PosDef.existsUnique_forall_energyNorm_sub_le`).
 * `Matrix.PosDef.energyOpNorm_mul_le`, `Matrix.PosDef.energyOpNorm_add_le`: for positive definite
   `A`, the energy operator norm is submultiplicative and satisfies the triangle inequality.
 * `Matrix.PosDef.isGreatest_energyOpNorm`: if `A` is positive definite and `A M` is Hermitian, then
-  `‖M‖_A` is the largest modulus of an eigenvalue of `M`.
+  on a nonempty index type `‖M‖_A` is the largest modulus of an eigenvalue of `M`.
 * `Matrix.energyOpNorm_le_of_posSemidef`: if `0 ≤ c` and `-c A ≤ A M ≤ c A` in the Loewner order,
   then `‖M‖_A ≤ c`.
 * `Matrix.PosDef.energyNorm_pow_mulVec_le`: `‖M^k v‖_A ≤ ‖M‖_A^k ‖v‖_A` for positive definite `A`.
@@ -424,8 +424,7 @@ theorem energyOpNorm_le_of_posSemidef {A M : Matrix ι ι 𝕜} {c : ℝ} (hc : 
     have h₁ := hupper.re_dotProduct_nonneg (w + y)
     have h₂ := hlower.re_dotProduct_nonneg (w - y)
     have hsymm : re (star y ⬝ᵥ ((A * M) *ᵥ w)) = re (star w ⬝ᵥ ((A * M) *ᵥ y)) := by
-      rw [← RCLike.conj_re, starRingEnd_apply, star_dotProduct, star_mulVec, hG.eq,
-        dotProduct_mulVec, star_star]
+      rw [← hG.star_dotProduct_mulVec_comm w y, ← starRingEnd_apply, RCLike.conj_re]
     simp only [sub_mulVec, add_mulVec, smul_mulVec, mulVec_add, mulVec_sub, star_add, star_sub,
       dotProduct_add, dotProduct_sub, add_dotProduct, sub_dotProduct, dotProduct_smul, map_add,
       map_sub, RCLike.smul_re] at h₁ h₂

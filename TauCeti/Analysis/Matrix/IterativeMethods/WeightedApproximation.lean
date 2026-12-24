@@ -20,19 +20,19 @@ where the Hermitian weight `W` dominates the system matrix `A`. In particular,
 `A⁻¹ - p A_c⁻¹ r` is bounded above by `C_A C_W W⁻¹` in the Loewner order.
 This is the weighted approximation property used in symmetric multigrid convergence.
 
-The smoother `S = 1 - W⁻¹ A` is self-adjoint for the energy inner product of `A`, and it is positive
-for it if `A` is. In the energy form, the weighted approximation property with constant `C` bounds
-the coarse-grid correction `K` by `A K ≤ C A W⁻¹ A`.
+The smoother `S = 1 - W⁻¹ A` is self-adjoint for the energy form of `A`, and it is positive for it
+if `A` is positive semidefinite. In the energy form, the weighted approximation property with
+constant `C` bounds the coarse-grid correction `K` by `A K ≤ C A W⁻¹ A`.
 
 ## Main results
 
 * `TauCeti.LevelHierarchy.IsSymmetricSmoother`: the symmetric smoothers.
 * `TauCeti.LevelHierarchy.IsSymmetricSmoother.posSemidef_mul_smoother` and
   `TauCeti.LevelHierarchy.IsSymmetricSmoother.conjTranspose_smoother_pow_mul`: `A S` is positive
-  semidefinite, and `(S ^ m)ᴴ A = A S ^ m`.
+  semidefinite if `A` is, and `(S ^ m)ᴴ A = A S ^ m`.
 * `TauCeti.LevelHierarchy.approximationProperty_weighted`: the weighted approximation property.
 * `TauCeti.LevelHierarchy.IsGalerkinLevel.nonneg_of_posSemidef_smul_inv_sub`: its constant is
-  nonnegative at a nonempty fine level.
+  nonnegative at a nonempty Galerkin fine level with a symmetric smoother.
 * `TauCeti.LevelHierarchy.posSemidef_smul_sub_mul_coarseCorrection`: its energy form.
 
 ## References
@@ -70,7 +70,8 @@ theorem IsSymmetricSmoother.posDef_weight [AddLeftMono K]
     (W (ℓ + 1)).PosDef := by
   simpa only [add_sub_cancel] using hA.add_posSemidef hW.posSemidef_sub
 
-/-- For a symmetric smoother `S`, the matrix `A_{ℓ+1} * S` is positive semidefinite. -/
+/-- For a symmetric smoother `S`, if `A_{ℓ+1}` is positive semidefinite, then so is
+`A_{ℓ+1} * S`. -/
 theorem IsSymmetricSmoother.posSemidef_mul_smoother [AddLeftMono K]
     {W : (ℓ : ℕ) → Matrix (Fin (H.size ℓ)) (Fin (H.size ℓ)) K} {ℓ : ℕ}
     (hW : H.IsSymmetricSmoother W ℓ) (hA : (H.A (ℓ + 1)).PosSemidef) :
@@ -129,7 +130,8 @@ theorem approximationProperty_weighted
     _ ≤ C_W * C_A := by rw [mul_assoc]; exact mul_le_mul_of_nonneg_left hA hCW_nonneg
     _ = C_A * C_W := mul_comm _ _
 
-/-- A constant in the weighted approximation property at a nonempty fine level is nonnegative. -/
+/-- A constant in the weighted approximation property at a nonempty Galerkin fine level with a
+symmetric smoother is nonnegative. -/
 theorem IsGalerkinLevel.nonneg_of_posSemidef_smul_inv_sub
     {W : (ℓ : ℕ) → Matrix (Fin (H.size ℓ)) (Fin (H.size ℓ)) 𝕜} {ℓ : ℕ} {C : ℝ}
     (hG : H.IsGalerkinLevel ℓ) (hW : H.IsSymmetricSmoother W ℓ)

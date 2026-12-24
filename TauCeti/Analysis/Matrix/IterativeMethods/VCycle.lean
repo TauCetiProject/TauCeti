@@ -17,8 +17,8 @@ The symmetric V-cycle solves each coarse problem by a single recursive cycle and
 number `m` of pre- and post-smoothing steps. This file bounds the energy norm of its iteration
 matrix `M_ℓ` uniformly in the level. The setting is a hierarchy of Galerkin levels with symmetric
 smoothers `S = 1 - W⁻¹ A`, `A ≤ W`, for which the weighted approximation property
-`A_{ℓ+1}⁻¹ - p A_ℓ⁻¹ r ≤ C W_{ℓ+1}⁻¹` holds at every level with one constant `C`. Then
-`‖M_ℓ‖_{A_ℓ} ≤ C / (C + 2 m)`, and this energy norm is the spectral radius of `M_ℓ`.
+`A_{ℓ+1}⁻¹ - p A_ℓ⁻¹ r ≤ C W_{ℓ+1}⁻¹` holds at every level with one constant `C`. Then, at every
+nonempty level, `‖M_ℓ‖_{A_ℓ} ≤ C / (C + 2 m)`, and this energy norm is the spectral radius of `M_ℓ`.
 
 The bound is less than one for `m ≥ 1`, so one pre- and one post-smoothing step already give a
 convergence rate that does not depend on the number of levels.
@@ -29,7 +29,7 @@ The estimate is proved in the Loewner order, in the form
 ## Main results
 
 * `TauCeti.LevelHierarchy.IsSymmetricSmoother.posSemidef_sub_conjTranspose_smoother_pow_mul`: the
-  smoothing estimate `(S ^ m)ᴴ (A + 2 m A W⁻¹ A) S ^ m ≤ A`.
+  smoothing estimate `(S ^ m)ᴴ (A + 2 m A W⁻¹ A) S ^ m ≤ A` for positive semidefinite `A`.
 * `TauCeti.LevelHierarchy.posSemidef_mul_multigridMatrix` and
   `TauCeti.LevelHierarchy.posSemidef_smul_sub_mul_multigridMatrix`: the two-sided bound
   `0 ≤ A_ℓ M_ℓ ≤ C / (C + 2 m) A_ℓ`. The lower bound holds for any number of coarse cycles.
@@ -57,8 +57,8 @@ section Field
 variable {K : Type*} [Field K] [PartialOrder K] [StarRing K] {H : LevelHierarchy K}
   {W : (ℓ : ℕ) → Matrix (Fin (H.size ℓ)) (Fin (H.size ℓ)) K} {ℓ : ℕ}
 
-/-- **The smoothing estimate in the Loewner order.** For a symmetric smoother
-`S = 1 - W⁻¹ A` at the level `ℓ + 1`, `(S ^ m)ᴴ (A + 2 m A W⁻¹ A) S ^ m ≤ A`. -/
+/-- **The smoothing estimate in the Loewner order.** For a symmetric smoother `S = 1 - W⁻¹ A` at the
+level `ℓ + 1`, if `A` is positive semidefinite, then `(S ^ m)ᴴ (A + 2 m A W⁻¹ A) S ^ m ≤ A`. -/
 theorem IsSymmetricSmoother.posSemidef_sub_conjTranspose_smoother_pow_mul [AddLeftMono K]
     (hW : H.IsSymmetricSmoother W ℓ) (hA : (H.A (ℓ + 1)).PosSemidef) (m : ℕ) :
     (H.A (ℓ + 1) - (H.smoother (ℓ + 1) ^ m)ᴴ *
@@ -82,9 +82,10 @@ theorem IsSymmetricSmoother.posSemidef_sub_conjTranspose_smoother_pow_mul [AddLe
   rw [hAS, h]
   exact hA.sub_mul_pow_mul_one_add_nsmul (hW.posSemidef_mul_smoother hA) (2 * m)
 
-/-- The recursion for the matrix `M_ℓ` of the symmetric multigrid cycle with `γ` coarse cycles, in
-the energy form: `A_{ℓ+1} M_{ℓ+1} = (S ^ m)ᴴ (A_{ℓ+1} K + Yᴴ (A_ℓ M_ℓ ^ γ) Y) S ^ m`, where `K` is
-the coarse-grid correction and `Y = A_ℓ⁻¹ r A_{ℓ+1}`. -/
+/-- At a Galerkin level with a symmetric smoother, the recursion for the matrix `M_ℓ` of the
+symmetric multigrid cycle with `γ` coarse cycles, in the energy form:
+`A_{ℓ+1} M_{ℓ+1} = (S ^ m)ᴴ (A_{ℓ+1} K + Yᴴ (A_ℓ M_ℓ ^ γ) Y) S ^ m`, where `K` is the coarse-grid
+correction and `Y = A_ℓ⁻¹ r A_{ℓ+1}`. -/
 theorem IsGalerkinLevel.mul_multigridMatrix_succ (hG : H.IsGalerkinLevel ℓ)
     (hW : H.IsSymmetricSmoother W ℓ) (m γ : ℕ) :
     H.A (ℓ + 1) * H.multigridMatrix m m γ (ℓ + 1) =
@@ -136,8 +137,9 @@ section RCLike
 variable {𝕜 : Type*} [RCLike 𝕜] {H : LevelHierarchy 𝕜}
   {W : (ℓ : ℕ) → Matrix (Fin (H.size ℓ)) (Fin (H.size ℓ)) 𝕜} {ℓ m : ℕ} {C : ℝ}
 
-/-- The bound `A_ℓ M_ℓ ≤ C / (C + 2 m) A_ℓ` for the symmetric V-cycle matrix `M_ℓ` passes to the
-level `ℓ + 1`, if the weighted approximation property holds there with constant `C`. -/
+/-- At a Galerkin level with a symmetric smoother, the bound `A_ℓ M_ℓ ≤ C / (C + 2 m) A_ℓ` for the
+symmetric V-cycle matrix `M_ℓ` passes to the level `ℓ + 1`, if the weighted approximation property
+holds there with constant `C`. -/
 theorem IsGalerkinLevel.posSemidef_smul_sub_mul_multigridMatrix_succ (hG : H.IsGalerkinLevel ℓ)
     (hW : H.IsSymmetricSmoother W ℓ)
     (hC : (C • (W (ℓ + 1))⁻¹ -

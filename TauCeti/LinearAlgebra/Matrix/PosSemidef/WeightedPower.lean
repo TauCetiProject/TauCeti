@@ -28,10 +28,11 @@ occurs.
 
 ## Main results
 
-* `Matrix.IsHermitian.exists_mul_pow_eq_conjTranspose_mul_mul`: if `A * S = Bᴴ * A * B`, then
-  `A * S ^ n` has this form too.
-* `Matrix.PosSemidef.mul_pow_of_mul`: `A * S ^ n` is positive semidefinite.
-* `Matrix.PosSemidef.sub_mul_pow_mul_one_add_nsmul`: `A * S ^ n * (1 + n • (1 - S)) ≤ A`.
+* `Matrix.IsHermitian.exists_mul_pow_eq_conjTranspose_mul_mul`: if `A` is Hermitian and
+  `A * S = Bᴴ * A * B`, then `A * S ^ n` has this form too.
+* `Matrix.PosSemidef.mul_pow_of_mul`: `A * S ^ n` is positive semidefinite if `A` and `A * S` are.
+* `Matrix.PosSemidef.sub_mul_pow_mul_one_add_nsmul`: `A * S ^ n * (1 + n • (1 - S)) ≤ A` if `A` and
+  `A * S` are positive semidefinite.
 * `Matrix.PosSemidef.mul_one_sub_inv_mul`: `A * (1 - W⁻¹ * A)` is positive semidefinite for
   `0 ≤ A ≤ W`.
 -/
