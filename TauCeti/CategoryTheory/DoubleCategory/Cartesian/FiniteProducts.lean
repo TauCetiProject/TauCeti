@@ -191,7 +191,7 @@ theorem isTerminalLooseArrow_from (X : LooseArrow D) :
       ⟨ha.from X.src, hb.from X.tgt, T.lift X.loose _ _⟩ := (rfl)
 
 /-- A terminal loose arrow over terminal endpoints admits a unique cell with any given frames. -/
-def ofIsTerminalLooseArrow {p : Loose a b}
+def _root_.CategoryTheory.Limits.IsTerminal.localTerminalOfLooseArrow {p : Loose a b}
     (H : IsTerminal (⟨a, b, p⟩ : LooseArrow D)) : LocalTerminal a b where
   loose := p
   lift q f g := (H.from ⟨_, _, q⟩).cell.cast (ha.hom_ext _ f) (hb.hom_ext _ g)
@@ -201,21 +201,23 @@ def ofIsTerminalLooseArrow {p : Loose a b}
     exact (LooseArrow.cell_cast_eq_of_eq e).symm
 
 /-- The local lift is the cell of the terminal morphism with its frames transported. -/
-theorem ofIsTerminalLooseArrow_lift {p : Loose a b}
+theorem _root_.CategoryTheory.Limits.IsTerminal.localTerminalOfLooseArrow_lift
+    {p : Loose a b}
     (H : IsTerminal (⟨a, b, p⟩ : LooseArrow D)) {c d : D} (q : Loose c d)
     (f : c ⟶ a) (g : d ⟶ b) :
-    (ofIsTerminalLooseArrow ha hb H).lift q f g ≍ (H.from ⟨c, d, q⟩).cell :=
+    (ha.localTerminalOfLooseArrow hb H).lift q f g ≍ (H.from ⟨c, d, q⟩).cell :=
   Cell.cast_heq _ (ha.hom_ext _ f) (hb.hom_ext _ g)
 
 @[simp]
-theorem ofIsTerminalLooseArrow_loose {p : Loose a b}
+theorem _root_.CategoryTheory.Limits.IsTerminal.localTerminalOfLooseArrow_loose
+    {p : Loose a b}
     (H : IsTerminal (⟨a, b, p⟩ : LooseArrow D)) :
-    (ofIsTerminalLooseArrow ha hb H).loose = p := (rfl)
+    (ha.localTerminalOfLooseArrow hb H).loose = p := (rfl)
 
 @[simp]
-theorem ofIsTerminalLooseArrow_isTerminalLooseArrow :
-    ofIsTerminalLooseArrow ha hb (T.isTerminalLooseArrow ha hb) = T :=
-  LocalTerminal.ext (ofIsTerminalLooseArrow_loose ..)
+theorem localTerminalOfLooseArrow_isTerminalLooseArrow :
+    ha.localTerminalOfLooseArrow hb (T.isTerminalLooseArrow ha hb) = T :=
+  LocalTerminal.ext (ha.localTerminalOfLooseArrow_loose hb _)
 
 end LocalTerminal
 
@@ -314,12 +316,13 @@ end LooseProduct
 
 /-- A terminal loose arrow whose endpoints are terminal can be placed over any two terminal
 objects when the source–target functor is an isofibration. -/
-theorem LocalTerminal.nonempty_of_isTerminal {a b : D} (ha : IsTerminal a) (hb : IsTerminal b)
+theorem _root_.CategoryTheory.Limits.IsTerminal.nonempty_localTerminal {a b : D}
+    (ha : IsTerminal a) (hb : IsTerminal b)
     {X : LooseArrow D} (H : IsTerminal X) (hs : IsTerminal X.src) (ht : IsTerminal X.tgt) :
     Nonempty (LocalTerminal a b) := by
   obtain ⟨p, e, -, -⟩ := X.exists_iso_of_isIsofibration (ha.uniqueUpToIso hs)
     (hb.uniqueUpToIso ht)
-  exact ⟨LocalTerminal.ofIsTerminalLooseArrow ha hb (H.ofIso e.symm)⟩
+  exact ⟨ha.localTerminalOfLooseArrow hb (H.ofIso e.symm)⟩
 
 /-- For an isofibration of loose arrows over their endpoints, finite products over the
 chosen tight products are equivalent to finite products preserved by both endpoints. -/
@@ -333,7 +336,7 @@ theorem hasFiniteProducts_and_preservesFiniteProducts_src_tgt_iff
   · rintro ⟨h, hs, ht⟩
     refine ⟨fun {a b a' b'} m n => LooseProduct.nonempty_of_preservesLimit
       (X := ⟨a, b, m⟩) (Y := ⟨a', b', n⟩), ?_⟩
-    exact LocalTerminal.nonempty_of_isTerminal terminalIsTerminal terminalIsTerminal
+    exact terminalIsTerminal.nonempty_localTerminal terminalIsTerminal
       (X := ⊤_ (LooseArrow D)) terminalIsTerminal
       (terminalIsTerminal.isTerminalObj (src D) _) (terminalIsTerminal.isTerminalObj (tgt D) _)
   · rintro ⟨hP, hT⟩
