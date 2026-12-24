@@ -9,10 +9,10 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAver
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 import TauCeti.Algebra.Order.Floor.UniformMesh
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Homotopy
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.RelativeNorm
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.RelativeNorm
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Approximation
-import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 import TauCeti.Geometry.Manifold.VectorBundle.Section.IsometricAction
 import TauCeti.MeasureTheory.Measure.Haar.Basic
 
@@ -65,9 +65,10 @@ and
 `Q p = B₀ + ∑_{k ≤ L} λ((L + 1) p - k) (Bₖ₊₁ - Bₖ)`
 
 with the smooth transition `λ` from `0` on `(-∞, 0]` to `1` on `[1, ∞)`
-(`Real.smoothTransition`). For `(L + 1) p ∈ [k, k + 1]` the operator `Q p` is a point of the segment
-from `Bₖ` to `Bₖ₊₁`, both of whose principal symbols are within `ε` of `H p` relative to its size,
-and this bound is convex. For `ε < 1` it makes `Q p` elliptic.
+(`Real.smoothTransition`; `TauCeti.exists_contDiffOn_sectionClassicalPrincipalSymbol_path`). For
+`(L + 1) p ∈ [k, k + 1]` the operator `Q p` is a point of the segment from `Bₖ` to `Bₖ₊₁`, both
+of whose principal symbols are within `ε` of `H p` relative to its size, and this bound is convex.
+For `ε < 1` it makes `Q p` elliptic.
 
 ## Main results
 
@@ -101,75 +102,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
   {m : ℝ}
-
-/-! ### Smooth paths of operators -/
-
-section Path
-
-variable {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
-  [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
-  [VectorBundle ℝ V E] [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
-  [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, TopologicalSpace (F x)] [FiberBundle W F]
-  [VectorBundle ℝ W F] [VectorBundle ℂ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
-
-/-- **A smooth path through finitely many operators.** For classical pseudodifferential operators
-`B 0, …, B (L + 1)` of order `m` there is a path `p ↦ Q p`, equal to `B 0` for `p ≤ 0` and to
-`B (L + 1)` for `1 ≤ p`, whose values are points `(1 - τ) B j + τ B (j + 1)` of the segments between
-consecutive operators, with `(L + 1) p ∈ [j, j + 1]` when `p ∈ [0, 1]`. The readings of the
-principal symbols of `Q p` are jointly smooth, and `Q p` is a finite combination of fixed classical
-operators of order `m` with smooth coefficients. -/
-private theorem exists_contDiffOn_path (L : ℕ) {B : ℕ →
-      (Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)}
-    (hB : ∀ k, B k ∈ sectionClassicalPseudodifferentialOperators m) :
-    ∃ Q : ℝ → (Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯),
-      (∀ p ≤ 0, Q p = B 0) ∧ (∀ p, 1 ≤ p → Q p = B (L + 1)) ∧
-      (∀ p, ∃ j ≤ L, (p ∈ Icc (0 : ℝ) 1 → (L + 1 : ℝ) * p ∈ Icc (j : ℝ) (j + 1)) ∧
-        ∃ τ ∈ Icc (0 : ℝ) 1, Q p = ((1 - τ : ℝ) : ℂ) • B j + (τ : ℂ) • B (j + 1)) ∧
-      (∀ (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
-        (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
-        (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀']
-        (χ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport χ₀ ⊆ t₀'.baseSet)
-        (ℓ : W →L[ℂ] ℂ) (e₀ : OpenPartialHomeomorph M (CoordinateSpace n))
-        (_ : e₀ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M),
-        ContDiffOn ℝ ∞ (fun q : ℝ × CoordinateSpace n × CoordinateSpace n ↦
-          chartCotangentSymbol (fun x ξ ↦ ((χ₀ x * ψ₀ x : ℝ) : ℂ) *
-            ℓ (t₀'.continuousLinearMapAt ℂ x
-              (sectionClassicalPrincipalSymbol m (Q q.1) x ξ (t₀.symm x v)))) e₀ q.2)
-          (univ ×ˢ (e₀.target ×ˢ {η | η ≠ 0}))) ∧
-      ∃ (N : ℕ) (w : Fin N → ℝ → ℝ) (A : Fin N →
-          (Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)),
-        (∀ k, ContDiff ℝ ∞ (w k)) ∧ (∀ k, A k ∈ sectionClassicalPseudodifferentialOperators m) ∧
-          ∀ p, Q p = ∑ k, ((w k p : ℝ) : ℂ) • A k := by
-  set f : ℕ → ℝ → ℝ := stageTime (L + 1)
-  have hf (i : ℕ) : ContDiff ℝ ∞ (f i) := contDiff_stageTime _ _
-  have hBs (i : ℕ) : B (i + 1) - B i ∈ sectionClassicalPseudodifferentialOperators m :=
-    sub_mem (hB _) (hB _)
-  set Q := fun p ↦ B 0 + ∑ i ∈ Finset.range (L + 1), ((f i p : ℝ) : ℂ) • (B (i + 1) - B i) with hQ
-  obtain ⟨h₀, h₁, hseg⟩ := add_sum_stageTime_smul_sub_spec (R := ℂ) B (L := L)
-    (b := Q) fun p ↦ by simp only [hQ, f, Complex.coe_algebraMap]
-  simp only [Complex.coe_algebraMap] at hseg
-  refine ⟨Q, h₀, h₁, hseg, fun t₀ _ ψ₀ hψ₀ v t₀' _ χ₀ hχ₀ ℓ e₀ he₀ ↦ ?_,
-    L + 2, Fin.cons (fun _ ↦ 1) fun i ↦ f i, Fin.cons (B 0) fun i ↦ B (i + 1) - B i,
-    Fin.cases contDiff_const fun i ↦ hf i, Fin.cases (hB 0) fun i ↦ hBs i, fun p ↦ ?_⟩
-  · -- The principal symbol of `Q p` is the same combination of the principal symbols.
-    refine (contDiffOn_chartCotangentSymbol_add_sum_smul (Finset.range (L + 1))
-      ⟨sectionClassicalPrincipalSymbol m (B 0),
-        sectionClassicalPrincipalSymbol_mem_sectionHomogeneousCotangentSymbols⟩
-      (fun i ↦ ⟨sectionClassicalPrincipalSymbol m (B (i + 1) - B i),
-        sectionClassicalPrincipalSymbol_mem_sectionHomogeneousCotangentSymbols⟩)
-      hf t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ e₀ he₀).congr fun q _ ↦ ?_
-    have hsmul (i : ℕ) := Submodule.smul_mem (sectionClassicalPseudodifferentialOperators m)
-      ((f i q.1 : ℝ) : ℂ) (hBs i)
-    simp only [Q, chartCotangentSymbol_apply, Submodule.coe_add, Submodule.coe_sum,
-      Submodule.coe_smul, Pi.add_apply, Finset.sum_apply, Pi.smul_apply,
-      sectionClassicalPrincipalSymbol_add (hB 0) (Submodule.sum_mem _ fun i _ ↦ hsmul i),
-      sectionClassicalPrincipalSymbol_sum _ fun i _ ↦ hsmul i,
-      sectionClassicalPrincipalSymbol_smul (hBs _)]
-  · simp only [Q, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ, Complex.ofReal_one, one_smul,
-      Finset.sum_range]
-
-end Path
 
 /-! ### Homotopies of invariant symbols -/
 
@@ -508,7 +440,8 @@ theorem exists_contDiffOn_equivariant_homotopy_of_continuous_homotopy
   -- A precision at most `1 / 2` forces ellipticity.
   obtain ⟨L, B, hB₀, hB₁, hB, hBG, hBH⟩ := exists_equivariant_nodes hα hαG hκF hκE hσ Φ Ψ hκFΨ hσΦ
     hH hHh hHb hHG hP hPG hPH hR hRG hRH (lt_min hε one_half_pos)
-  obtain ⟨Q, hQ₀, hQ₁, hQB, hQc, hQA⟩ := exists_contDiffOn_path L hB
+  obtain ⟨Q, hQ₀, hQ₁, hQB, hQc, hQA⟩ :=
+    exists_contDiffOn_sectionClassicalPrincipalSymbol_path L hB
   -- On `[0, 1]`, `Q p` is on a segment between operators with symbols close to `H p`.
   have hclose (p : ℝ) (hp : p ∈ Icc (0 : ℝ) 1) (x : M)
       (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (hξ : ξ ≠ 0) (v : E x) :

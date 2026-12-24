@@ -68,6 +68,10 @@ readings.
 * `TauCeti.exists_contDiffOn_homotopy_of_continuous_homotopy`: smooth ends of a continuous
   homotopy of elliptic symbols are joined by a jointly smooth homotopy of elliptic symbols, as
   close to the continuous one as required.
+* `TauCeti.exists_contDiffOn_sectionClassicalPrincipalSymbol_path`: classical operators
+  `B 0, …, B (L + 1)` of order `m` are joined by a path of operators running along the segments
+  between consecutive ones, a finite combination of fixed classical operators with smooth
+  coefficients, whose principal symbols have jointly smooth readings.
 
 The readings in charts and frames are `Bundle.Trivialization.chartFrameReading`.
 
@@ -493,6 +497,62 @@ theorem exists_contDiffOn_homotopy_of_continuous_homotopy {N : ℕ}
   rw [← mem_ball, hbp]
   simpa only [chartFrameReading_apply, Submodule.coe_add, Submodule.coe_smul, Pi.add_apply,
     Pi.smul_apply, map_add, map_smul] using hconv
+
+/-- **A smooth path through finitely many operators.** For classical pseudodifferential operators
+`B 0, …, B (L + 1)` of order `m` there is a path `p ↦ Q p`, equal to `B 0` for `p ≤ 0` and to
+`B (L + 1)` for `1 ≤ p`, whose values are points `(1 - τ) B j + τ B (j + 1)` of the segments between
+consecutive operators, with `(L + 1) p ∈ [j, j + 1]` when `p ∈ [0, 1]`. The readings of the
+principal symbols of `Q p` are jointly smooth, and `Q p` is a finite combination of fixed classical
+operators of order `m` with smooth coefficients. -/
+theorem exists_contDiffOn_sectionClassicalPrincipalSymbol_path (L : ℕ) {B : ℕ →
+      (Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)}
+    (hB : ∀ k, B k ∈ sectionClassicalPseudodifferentialOperators m) :
+    ∃ Q : ℝ → (Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯),
+      (∀ p ≤ 0, Q p = B 0) ∧ (∀ p, 1 ≤ p → Q p = B (L + 1)) ∧
+      (∀ p, ∃ j ≤ L, (p ∈ Icc (0 : ℝ) 1 → (L + 1 : ℝ) * p ∈ Icc (j : ℝ) (j + 1)) ∧
+        ∃ τ ∈ Icc (0 : ℝ) 1, Q p = ((1 - τ : ℝ) : ℂ) • B j + (τ : ℂ) • B (j + 1)) ∧
+      (∀ (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
+        (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
+        (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀']
+        (χ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport χ₀ ⊆ t₀'.baseSet)
+        (ℓ : W →L[ℂ] ℂ) (e₀ : OpenPartialHomeomorph M (CoordinateSpace n))
+        (_ : e₀ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M),
+        ContDiffOn ℝ ∞ (fun q : ℝ × CoordinateSpace n × CoordinateSpace n ↦
+          chartCotangentSymbol (fun x ξ ↦ ((χ₀ x * ψ₀ x : ℝ) : ℂ) *
+            ℓ (t₀'.continuousLinearMapAt ℂ x
+              (sectionClassicalPrincipalSymbol m (Q q.1) x ξ (t₀.symm x v)))) e₀ q.2)
+          (univ ×ˢ (e₀.target ×ˢ {η | η ≠ 0}))) ∧
+      ∃ (N : ℕ) (w : Fin N → ℝ → ℝ) (A : Fin N →
+          (Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)),
+        (∀ k, ContDiff ℝ ∞ (w k)) ∧ (∀ k, A k ∈ sectionClassicalPseudodifferentialOperators m) ∧
+          ∀ p, Q p = ∑ k, ((w k p : ℝ) : ℂ) • A k := by
+  set f : ℕ → ℝ → ℝ := stageTime (L + 1)
+  have hf (i : ℕ) : ContDiff ℝ ∞ (f i) := contDiff_stageTime _ _
+  have hBs (i : ℕ) : B (i + 1) - B i ∈ sectionClassicalPseudodifferentialOperators m :=
+    sub_mem (hB _) (hB _)
+  set Q := fun p ↦ B 0 + ∑ i ∈ Finset.range (L + 1), ((f i p : ℝ) : ℂ) • (B (i + 1) - B i) with hQ
+  obtain ⟨h₀, h₁, hseg⟩ := add_sum_stageTime_smul_sub_spec (R := ℂ) B (L := L)
+    (b := Q) fun p ↦ by simp only [hQ, f, Complex.coe_algebraMap]
+  simp only [Complex.coe_algebraMap] at hseg
+  refine ⟨Q, h₀, h₁, hseg, fun t₀ _ ψ₀ hψ₀ v t₀' _ χ₀ hχ₀ ℓ e₀ he₀ ↦ ?_,
+    L + 2, Fin.cons (fun _ ↦ 1) fun i ↦ f i, Fin.cons (B 0) fun i ↦ B (i + 1) - B i,
+    Fin.cases contDiff_const fun i ↦ hf i, Fin.cases (hB 0) fun i ↦ hBs i, fun p ↦ ?_⟩
+  · -- The principal symbol of `Q p` is the same combination of the principal symbols.
+    refine (contDiffOn_chartCotangentSymbol_add_sum_smul (Finset.range (L + 1))
+      ⟨sectionClassicalPrincipalSymbol m (B 0),
+        sectionClassicalPrincipalSymbol_mem_sectionHomogeneousCotangentSymbols⟩
+      (fun i ↦ ⟨sectionClassicalPrincipalSymbol m (B (i + 1) - B i),
+        sectionClassicalPrincipalSymbol_mem_sectionHomogeneousCotangentSymbols⟩)
+      hf t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ e₀ he₀).congr fun q _ ↦ ?_
+    have hsmul (i : ℕ) := Submodule.smul_mem (sectionClassicalPseudodifferentialOperators m)
+      ((f i q.1 : ℝ) : ℂ) (hBs i)
+    simp only [Q, chartCotangentSymbol_apply, Submodule.coe_add, Submodule.coe_sum,
+      Submodule.coe_smul, Pi.add_apply, Finset.sum_apply, Pi.smul_apply,
+      sectionClassicalPrincipalSymbol_add (hB 0) (Submodule.sum_mem _ fun i _ ↦ hsmul i),
+      sectionClassicalPrincipalSymbol_sum _ fun i _ ↦ hsmul i,
+      sectionClassicalPrincipalSymbol_smul (hBs _)]
+  · simp only [Q, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ, Complex.ofReal_one, one_smul,
+      Finset.sum_range]
 
 end Smoothing
 
