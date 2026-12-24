@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Lp
-public import TauCeti.NumericalAnalysis.FiniteElement.Sobolev
+public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
+import TauCeti.Analysis.Convex.Combination
+import TauCeti.Analysis.Convex.Measure
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
 
 /-!
@@ -67,17 +70,21 @@ theorem exists_norm_sub_starProjection_brokenPolyLp_le (σ : ℝ) (r : ℕ) :
       (M.coeFn_brokenPolyToLp 2 q i).filter_mono hcell,
       (M.ae_restrict_domainOpens_iff.mp hsub i).filter_mono hcell] with x hx hv hq' hx'
     simp only [hx, v, hv, hx', Pi.sub_apply, hq', heval i]
-  -- Sum the squared local estimates before replacing the seminorm by its global value.
+  -- Glue the cell estimates with the same constant on every summand.
   have hmesh := M.meshSize_nonneg
-  apply le_of_sq_le_sq _ (mul_nonneg (by positivity) (apply_nonneg _ _))
-  rw [M.norm_sq_eq_sum_norm_sq_of_ae_eq he, mul_pow,
-    M.seminorm_sq_eq_sum_seminorm_restrictL_sq le_rfl u, Finset.mul_sum]
-  refine Finset.sum_le_sum fun i _ ↦ ?_
-  rw [← mul_pow]
-  apply pow_le_pow_left₀ (norm_nonneg _)
+  rw [Wkp.seminorm_succ_self_apply, ← ENNReal.ofReal_le_ofReal_iff (by positivity),
+    ENNReal.ofReal_mul' (norm_nonneg _)]
+  simp only [ofReal_norm, Lp.eNorm_def, M.restrict_domainOpens, M.restrict_domain]
+  refine eLpNorm_sum_measure_le_mul_of_forall_le _ fun i ↦ ?_
+  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
+    ← (M.cell i).coe_cellOpen, ← eLpNorm_congr_ae (he i),
+    ← eLpNorm_congr_ae (Wkp.iteratedGradient_restrictL_ae (M.cellOpen_le_domainOpens i) s u),
+    ← Lp.eNorm_def, ← Lp.eNorm_def, ← ofReal_norm, ← ofReal_norm,
+    ← ENNReal.ofReal_mul' (norm_nonneg _)]
+  apply ENNReal.ofReal_le_ofReal
   have h := hbound i 0 (Nat.zero_le _)
-  rw [Wkp.seminorm_zero_apply, Nat.sub_zero] at h
-  refine h.trans (mul_le_mul_of_nonneg_right ?_ (apply_nonneg _ _))
+  rw [Wkp.seminorm_zero_apply, Nat.sub_zero, Wkp.seminorm_succ_self_apply] at h
+  refine h.trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
   exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (M.cell i).cellDiam_nonneg
     (by rw [Affine.Simplex.cellDiam_def]; exact M.diam_le_meshSize i) _) hC
 
