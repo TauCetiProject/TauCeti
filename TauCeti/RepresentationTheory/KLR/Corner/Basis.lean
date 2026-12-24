@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Basis
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RepresentationTheory.KLR.Grading
 
 /-!
@@ -49,35 +51,32 @@ private theorem span_cornerNormalForms :
       cornerSubmodule k (e (P := P) j) (e i) := by
   classical
   let b := basisOfReducedWords P n ω hω hprod
-  rw [cornerSubmodule_def, ← Submodule.map_top, ← b.span_eq, Submodule.map_span,
-    ← Set.range_comp]
-  apply le_antisymm
-  · refine Submodule.span_le.mpr ?_
-    rintro _ ⟨x, rfl⟩
-    refine Submodule.subset_span ⟨(x.1, x.2, i), ?_⟩
-    simp only [Function.comp_apply, LinearMap.mulLeftRight_apply,
-      e_mul_basisOfReducedWords_mul_e, x.1.property, and_self, ite_true, b]
-  · refine Submodule.span_le.mpr ?_
-    rintro _ ⟨⟨w, a, c⟩, rfl⟩
+  let incl (x : {w : Equiv.Perm (Fin n) // j ∘ ⇑w = i} × (Fin n →₀ ℕ)) :=
+    (x.1.val, x.2, i)
+  rw [cornerSubmodule_def, b.range_eq_span_comp,
+    Submodule.span_range_eq_span_range_comp_of_eq_zero incl]
+  · congr 2
+    funext x
+    simp only [Function.comp_apply, LinearMap.mulLeftRight_apply, b, incl,
+      e_mul_basisOfReducedWords_mul_e, x.1.property, and_self, ite_true]
+  · rintro ⟨w, a, c⟩ h
     simp only [Function.comp_apply, LinearMap.mulLeftRight_apply, b,
       e_mul_basisOfReducedWords_mul_e]
-    split
-    · rename_i h
-      obtain ⟨hw, rfl⟩ := h
-      exact Submodule.subset_span ⟨(⟨w, hw⟩, a), rfl⟩
-    · exact Submodule.zero_mem _
+    apply ite_eq_right
+    rintro ⟨hw, rfl⟩
+    exact h ⟨(⟨w, hw⟩, a), rfl⟩
 
 /-- The normal forms with source `i` and target `j`, for any chosen reduced words, form a basis
 of the two-sided sequence corner `e(j) Rₙ e(i)`. -/
 def sequenceCornerBasis :
     Module.Basis ({w : Equiv.Perm (Fin n) // j ∘ ⇑w = i} × (Fin n →₀ ℕ)) k
       (cornerSubmodule k (e (P := P) j) (e i)) :=
-  (Module.Basis.span ((basisOfReducedWords P n ω hω hprod).linearIndependent.comp
+  Module.Basis.ofSpanEq ((basisOfReducedWords P n ω hω hprod).linearIndependent.comp
     (fun x : {w : Equiv.Perm (Fin n) // j ∘ ⇑w = i} × (Fin n →₀ ℕ) ↦
       (x.1.val, x.2, i))
     (fun _ _ h ↦ Prod.ext (Subtype.ext (congrArg Prod.fst h))
-      (congrArg (Prod.fst ∘ Prod.snd) h)))).map
-    (LinearEquiv.ofEq _ _ (span_cornerNormalForms P ω hω hprod i j))
+      (congrArg (Prod.fst ∘ Prod.snd) h)))
+    (span_cornerNormalForms P ω hω hprod i j)
 
 /-- The corner basis vector is the normal form indexed by its permutation, exponents and
 source sequence. -/
@@ -85,8 +84,7 @@ source sequence. -/
 theorem coe_sequenceCornerBasis_apply
     (x : {w : Equiv.Perm (Fin n) // j ∘ ⇑w = i} × (Fin n →₀ ℕ)) :
     ↑(sequenceCornerBasis P ω hω hprod i j x) =
-      basisOfReducedWords P n ω hω hprod (x.1, x.2, i) := by
-  simp only [sequenceCornerBasis, Module.Basis.map_apply, LinearEquiv.coe_ofEq_apply,
-    Module.Basis.coe_span_apply, Function.comp_apply]
+      basisOfReducedWords P n ω hω hprod (x.1, x.2, i) :=
+  Module.Basis.coe_ofSpanEq _ _ x
 
 end TauCeti.KLR.QuiverHeckeAlgebra

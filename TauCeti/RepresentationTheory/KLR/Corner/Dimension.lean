@@ -34,19 +34,13 @@ variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   [DirectSum.Decomposition (gradedPiece P n)]
   (i j : Fin n → I)
 
-private theorem isHomogeneous_sequenceCorner :
-    DirectSum.SetLike.IsHomogeneous (InternalGrading.ofDecomposition (gradedPiece P n)).piece
-      (cornerSubmodule k (e (P := P) j) (e i)) := by
-  intro d x hx
-  simpa only [InternalGrading.coe_decompose_ofDecomposition_piece_apply] using
-    isHomogeneous_cornerSubmodule (e_mem_gradedPiece P j) (e_mem_gradedPiece P i) d hx
-
 /-- The grading of the sequence corner is inherited from the algebra, since the two sequence
 idempotents are homogeneous of degree zero. -/
 def sequenceCornerGrading :
     InternalGrading k (cornerSubmodule k (e (P := P) j) (e i)) ℤ :=
   (InternalGrading.ofDecomposition (gradedPiece P n)).submodule _
-    (isHomogeneous_sequenceCorner P i j)
+    ((InternalGrading.isHomogeneous_ofDecomposition_piece_iff _ _).2
+      (isHomogeneous_cornerSubmodule (e_mem_gradedPiece P j) (e_mem_gradedPiece P i)))
 
 /-- A corner element is homogeneous in the corner precisely when it is homogeneous in the
 ambient quiver Hecke algebra. -/
@@ -55,8 +49,7 @@ theorem mem_sequenceCornerGrading_piece_iff {d : ℤ}
     {x : cornerSubmodule k (e (P := P) j) (e i)} :
     x ∈ (sequenceCornerGrading P i j).piece d ↔
       (x : QuiverHeckeAlgebra P n) ∈ gradedPiece P n d := by
-  rw [sequenceCornerGrading, InternalGrading.submodule_piece, Submodule.mem_comap,
-    LinearMap.restrictScalars_apply, Submodule.subtype_apply,
+  rw [sequenceCornerGrading, InternalGrading.mem_submodule_piece,
     InternalGrading.ofDecomposition_piece]
 
 /-- A normal form in the sequence corner has the degree of its crossing permutation plus
