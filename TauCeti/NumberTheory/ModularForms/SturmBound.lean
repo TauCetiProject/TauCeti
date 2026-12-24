@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 public import TauCeti.NumberTheory.ModularForms.Norm.Trace
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+import Mathlib.NumberTheory.ModularForms.OrderAtInfty
 import TauCeti.NumberTheory.ModularForms.FiniteDimensional
 
 /-!
@@ -169,6 +170,29 @@ theorem sturmCoeffsₗ_injective :
     Function.Injective (sturmCoeffsₗ (𝒢 := 𝒢) k) := fun f g h ↦
   eq_of_coeff_eq_of_lt_sturmLength f g fun i hi ↦ by
     simpa using congrFun h ⟨i, hi⟩
+
+open Asymptotics Matrix.SpecialLinearGroup in
+/-- At level one, decay at the rate `exp(-2π R Im τ)` forces the q-expansion order to
+exceed every natural number strictly below `R`. -/
+theorem levelOne_qExpansion_order_gt_of_isBigO_exp {k : ℤ}
+    (G : ModularForm (⊤ : Subgroup SL(2, ℤ)) k) (R : ℝ)
+    (hdecay : (G : ℍ → ℂ) =O[atImInfty]
+      fun τ ↦ Real.exp (-2 * Real.pi * R * τ.im))
+    (N : ℕ) (hN : (N : ℝ) < R) :
+    (N : ℕ∞) < (qExpansion 1 G).order := by
+  have hperiod := SlashInvariantFormClass.periodic_comp_ofComplex (h := 1) G
+    (by simpa [MonoidHom.range_eq_map] using one_mem_strictPeriods_SL)
+  have hdecay' : (G : ℍ → ℂ) =O[atImInfty] fun τ ↦ Real.exp (-(2 * Real.pi * τ.im * R)) :=
+    hdecay.congr_right fun τ ↦ by
+      congr 1
+      ring
+  have horder := UpperHalfPlane.le_orderAtInfty_of_isBigO hdecay'
+  rw [UpperHalfPlane.orderAtInfty_eq_qExpansion_order one_pos hperiod
+    (ModularFormClass.holo G) (ModularFormClass.bdd_at_infty G), EReal.coe_one, div_one] at horder
+  have hlt := (EReal.coe_lt_coe hN).trans_le horder
+  rw [EReal.coe_natCast] at hlt
+  exact ENat.natCast_lt_toENNReal.mp (EReal.natCast_lt_ennrealToEReal.mp hlt)
+
 
 end ModularForm
 

@@ -50,6 +50,44 @@ structure MetricTwoJet (ι : Type*) where
   /-- The second derivatives, with the outer derivative direction indexed first. -/
   second : ι → ι → Matrix (ι) (ι) ℝ
 
+/-- The value and first derivative slots of a coordinate metric jet. With
+`Matrix.Norms.Elementwise`, the product norm is the supremum of the absolute values of all
+matrix entries in both slots. -/
+abbrev MetricLowerJet (ι : Type*) := Matrix ι ι ℝ × (ι → Matrix ι ι ℝ)
+
+/-- Keep the value and first derivative of a two-jet. -/
+def MetricTwoJet.lowerJet (q : MetricTwoJet ι) : MetricLowerJet ι := (q.value, q.first)
+
+/-- Attach a second derivative to a lower jet. -/
+def MetricTwoJet.ofLowerJet (p : MetricLowerJet ι) (Q : ι → ι → Matrix ι ι ℝ) : MetricTwoJet ι :=
+  ⟨p.1, p.2, Q⟩
+
+@[simp] theorem MetricTwoJet.lowerJet_fst (q : MetricTwoJet ι) : q.lowerJet.1 = q.value := by
+  simp only [lowerJet]
+
+@[simp] theorem MetricTwoJet.lowerJet_snd (q : MetricTwoJet ι) : q.lowerJet.2 = q.first := by
+  simp only [lowerJet]
+
+@[simp] theorem MetricTwoJet.ofLowerJet_value (p : MetricLowerJet ι)
+    (Q : ι → ι → Matrix ι ι ℝ) : (ofLowerJet p Q).value = p.1 := by
+  simp only [ofLowerJet]
+
+@[simp] theorem MetricTwoJet.ofLowerJet_first (p : MetricLowerJet ι)
+    (Q : ι → ι → Matrix ι ι ℝ) : (ofLowerJet p Q).first = p.2 := by
+  simp only [ofLowerJet]
+
+@[simp] theorem MetricTwoJet.ofLowerJet_second (p : MetricLowerJet ι)
+    (Q : ι → ι → Matrix ι ι ℝ) : (ofLowerJet p Q).second = Q := by
+  simp only [ofLowerJet]
+
+@[simp] theorem MetricTwoJet.lowerJet_ofLowerJet (p : MetricLowerJet ι)
+    (Q : ι → ι → Matrix ι ι ℝ) : (ofLowerJet p Q).lowerJet = p := by
+  simp only [lowerJet, ofLowerJet]
+
+@[simp] theorem MetricTwoJet.ofLowerJet_lowerJet (q : MetricTwoJet ι) :
+    ofLowerJet q.lowerJet q.second = q := by
+  simp only [lowerJet, ofLowerJet]
+
 /-- The actual coordinate two-jet of a matrix coefficient field. -/
 def coordinateMetricJet {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     (e : ι → V) (G : V → Matrix (ι) (ι) ℝ) (y : V) :
@@ -119,6 +157,22 @@ def eraseSecondJet (q : MetricTwoJet ι) : MetricTwoJet ι :=
 /-- The erased jet has zero second derivatives. -/
 @[simp] theorem eraseSecondJet_second (q : MetricTwoJet ι) :
     (eraseSecondJet q).second = 0 := by simp only [eraseSecondJet]
+
+/-- Erasing the second derivatives twice is the same as erasing them once. -/
+@[simp] theorem eraseSecondJet_eraseSecondJet (q : MetricTwoJet ι) :
+    eraseSecondJet (eraseSecondJet q) = eraseSecondJet q := (rfl)
+
+/-- Attaching zero second derivatives to the lower jet erases the original second derivatives. -/
+@[simp] theorem MetricTwoJet.ofLowerJet_lowerJet_zero (q : MetricTwoJet ι) :
+    ofLowerJet q.lowerJet 0 = eraseSecondJet q := (rfl)
+
+@[simp] theorem MetricTwoJet.eraseSecondJet_ofLowerJet (p : MetricLowerJet ι)
+    (Q : ι → ι → Matrix ι ι ℝ) : eraseSecondJet (ofLowerJet p Q) = ofLowerJet p 0 := by
+  simp only [eraseSecondJet, ofLowerJet]
+
+@[simp] theorem MetricTwoJet.lowerJet_eraseSecondJet (q : MetricTwoJet ι) :
+    (eraseSecondJet q).lowerJet = q.lowerJet := by
+  simp only [lowerJet, eraseSecondJet]
 
 /-- The erased jet depends only on the metric value and first derivatives. -/
 theorem eraseSecondJet_eq_of_value_eq_of_first_eq {q r : MetricTwoJet ι}
@@ -199,10 +253,17 @@ theorem ricciOfJet_eraseSecondJet_of_second_eq (q : MetricTwoJet ι)
   ring
 
 /-- The first inverse-metric derivative depends only on the first jet. -/
-@[simp] theorem invDerivOfJet_eraseSecondJet
+@[simp, simp↓] theorem invDerivOfJet_eraseSecondJet
     (q : MetricTwoJet ι) (a i j : ι) :
     invDerivOfJet (eraseSecondJet q) a i j = invDerivOfJet q a i j := by
   simp only [invDerivOfJet, eraseSecondJet]
+
+/-- The inverse-metric derivative is independent of the reconstructed second slot. -/
+@[simp, simp↓] theorem invDerivOfJet_ofLowerJet
+    (p : MetricLowerJet ι) (Q : ι → ι → Matrix ι ι ℝ) (a i j : ι) :
+    invDerivOfJet (MetricTwoJet.ofLowerJet p Q) a i j =
+      invDerivOfJet (MetricTwoJet.ofLowerJet p 0) a i j := by
+  simp only [invDerivOfJet_def, MetricTwoJet.ofLowerJet_value, MetricTwoJet.ofLowerJet_first]
 
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]

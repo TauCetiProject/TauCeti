@@ -46,8 +46,10 @@ alternant identity for `prodSchurMatrix`, and identifying `Matrix.trace (prodSch
   `prodSchurMatrix μ z` over any commutative star ring.
 * `TauCeti.DualWeylModule.prodSchurMatrix_one`, `TauCeti.DualWeylModule.prodSchurMatrix_mul`,
   `TauCeti.DualWeylModule.submatrix_prodSchurMatrix_mul_eq_det_pow_smul`,
+  `TauCeti.DualWeylModule.prodSchurMatrix_eq_prod_det_pow_smul_submatrix`,
   `TauCeti.DualWeylModule.prodSchurMatrix_smul`: identity, rectangular multiplicativity,
-  right-multiplication with full-column determinant factors, and factorwise homogeneity
+  right-multiplication with full-column determinant factors, full columns split off on both
+  sides, and factorwise homogeneity
   `∏ τ, t τ ^ (μ τ).card`.
 * `TauCeti.DualWeylModule.prodSchurMatrix_diagonal`,
   `TauCeti.DualWeylModule.prodSchurMatrix_mulVec_evalVector_one_of_blockTriangular`,
@@ -56,9 +58,15 @@ alternant identity for `prodSchurMatrix`, and identifying `Matrix.trace (prodSch
   products of tableau content monomials, upper-triangular highest-weight action, trace
   factorization, and the untwisted Weyl character alternant identity for arbitrary (possibly
   singular) diagonal families.
+* `TauCeti.DualWeylModule.prodSchurMatrix_mulVec_coeff_bideterminant_of_col_eq_single`: a family of
+  matrices that agree with the identity matrix on the columns in `S τ` fixes the product of the
+  vectors of `δ τ`-coefficients of the standard bideterminants, for `δ τ` supported on rows in
+  `S τ`.
 * `TauCeti.DualWeylModule.coe_prodSchurRep_eq_kroneckerPi`,
   `TauCeti.DualWeylModule.coe_prodSchurRep_apply`, and
   `TauCeti.DualWeylModule.coe_prodSchurRep_mulSingle`: matrix formulas for `prodSchurRep`.
+* `TauCeti.DualWeylModule.coe_prodSchurRep_eq_submatrix`: full columns of the shapes are powers of
+  the determinants.
 * `TauCeti.DualWeylModule.prodSchurRep_map`: base change of `prodSchurRep`.
 * `TauCeti.DualWeylModule.trace_prodSchurRep_eq_prodSchurChar`: the trace of `prodSchurRep μ e g`
   equals `prodSchurChar N μ e g`.
@@ -75,6 +83,9 @@ Adapted from `src/Lib/GLn/SchurModule/SchurMatrix.lean` (`New.schur_apply_eq_pro
 `New.schur_mul_right`, `New.schur_smul`, `New.schur_diagonal`, `New.weylRep`,
 `New.weyl_character`) in `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+`prodSchurMatrix_mulVec_coeff_bideterminant_of_col_eq_single` is the multi-place form of
+`New.schur_mulVec_coeff_nablaBasis` in `src/New/OneLift/ComparisonOperator/ExchangeData.lean` of the
+same repository, at revision `72fead1`.
 -/
 
 public section
@@ -207,6 +218,24 @@ theorem submatrix_prodSchurMatrix_mul_eq_det_pow_smul [DecidableEq Φ] {d : Φ �
   exact congrFun (congrFun (submatrix_schurMatrix_mul_eq_det_pow_smul (hμ τ) (hν τ) (h τ)
     (z τ) (g τ)) T) U
 
+/-- **Full columns of a multi-place Schur matrix.** If each `ν τ` is `μ τ` with `d τ` columns of the
+full height `N τ` prepended, both with at most `N τ` rows, then the Schur matrix of a family `g` of
+square matrices for `ν` is `∏ τ, det (g τ) ^ d τ` times that for `μ`, the tableaux being matched by
+deleting the full columns. -/
+theorem prodSchurMatrix_eq_prod_det_pow_smul_submatrix {d : Φ → ℕ} {μ ν : Φ → YoungDiagram}
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (hν : ∀ τ, (ν τ).colLen 0 ≤ N τ)
+    (h : ∀ τ, ∀ i < N τ, (ν τ).rowLen i = (μ τ).rowLen i + d τ)
+    (g : ∀ τ, Matrix (Fin (N τ)) (Fin (N τ)) R) :
+    prodSchurMatrix ν g = (∏ τ, (g τ).det ^ d τ) • (prodSchurMatrix μ g).submatrix
+      (Equiv.piCongrRight fun τ ↦ BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ))
+      (Equiv.piCongrRight fun τ ↦ BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)) := by
+  ext T U
+  simp only [prodSchurMatrix_apply, Matrix.smul_apply, submatrix_apply, smul_eq_mul,
+    ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun τ _ ↦ ?_
+  rw [schurMatrix_eq_det_pow_smul_submatrix (hμ τ) (hν τ) (h τ)]
+  simp
+
 /-- Factorwise homogeneity of `prodSchurMatrix`: scaling the `τ`-th matrix by `t τ` scales
 `prodSchurMatrix` by `∏ τ, t τ ^ (μ τ).card`. -/
 @[simp]
@@ -242,6 +271,24 @@ theorem prodSchurMatrix_mulVec_evalVector_one_of_blockTriangular [DecidableEq Φ
   refine Finset.prod_congr rfl fun τ _ ↦ ?_
   simpa only [Pi.smul_apply, smul_eq_mul] using
     congrFun (schurMatrix_mulVec_evalVector_one_of_blockTriangular (μ τ) (hμ τ) (hB τ)) (T τ)
+
+/-- Multi-place version of `schurMatrix_mulVec_coeff_bideterminant_of_col_eq_single`: over any
+commutative ring `R`, if each `g τ` agrees with the identity matrix on columns in `S τ` and `δ τ`
+is supported on rows in `S τ`, then `prodSchurMatrix μ g` fixes the product of the
+monomial-coefficient vectors. -/
+theorem prodSchurMatrix_mulVec_coeff_bideterminant_of_col_eq_single [DecidableEq Φ]
+    {n : Φ → ℕ} (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ) {S : ∀ τ, Set (Fin (N τ))}
+    {δ : ∀ τ, Fin (N τ) × Fin (n τ) →₀ ℕ} (hδ : ∀ τ, ∀ p ∈ (δ τ).support, p.1 ∈ S τ)
+    {g : ∀ τ, Matrix (Fin (N τ)) (Fin (N τ)) R}
+    (hg : ∀ τ, ∀ a ∈ S τ, ∀ b : Fin (N τ), g τ b a = if b = a then 1 else 0) :
+    prodSchurMatrix μ g *ᵥ
+        (fun T ↦ ∏ τ, (bideterminant R (μ τ) (hμ τ) (ssytFilling (T τ))).coeff (δ τ)) =
+      fun T ↦ ∏ τ, (bideterminant R (μ τ) (hμ τ) (ssytFilling (T τ))).coeff (δ τ) := by
+  rw [prodSchurMatrix_def,
+    kroneckerPi_mulVec_prod _ fun τ U ↦ (bideterminant R (μ τ) (hμ τ) (ssytFilling U)).coeff (δ τ)]
+  ext T
+  exact Finset.prod_congr rfl fun τ _ ↦ congrFun
+    (schurMatrix_mulVec_coeff_bideterminant_of_col_eq_single (μ τ) (hμ τ) (hδ τ) (hg τ)) (T τ)
 
 /-- The trace of `prodSchurMatrix μ z` is the product over `τ` of the factor traces
 `trace (schurMatrix (μ τ) (z τ))`. -/
@@ -297,6 +344,23 @@ theorem coe_prodSchurRep_apply [DecidableEq Φ] (μ : Φ → YoungDiagram) (e : 
       (∏ τ : Φ, ((GeneralLinearGroup.det (g τ) ^ e τ : Rˣ) : R)) •
         prodSchurMatrix μ (fun τ ↦ (g τ : Matrix (Fin (N τ)) (Fin (N τ)) R)) := by
   simp only [coe_prodSchurRep_eq_kroneckerPi, coe_schurRep_apply, kroneckerPi_smul, prodSchurMatrix]
+
+/-- **Full columns are powers of the determinant.** If each `ν τ` is `μ τ` with `d τ` columns of the
+full height `N τ` prepended, both with at most `N τ` rows, then `prodSchurRep ν e` is
+`prodSchurRep μ (e + d)`, the tableaux being matched by deleting the full columns. -/
+theorem coe_prodSchurRep_eq_submatrix [DecidableEq Φ] {d : Φ → ℕ} {μ ν : Φ → YoungDiagram}
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (hν : ∀ τ, (ν τ).colLen 0 ≤ N τ)
+    (h : ∀ τ, ∀ i < N τ, (ν τ).rowLen i = (μ τ).rowLen i + d τ)
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))]
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (ν τ))] (e : Φ → ℤ) (g : ∀ τ, GL (Fin (N τ)) R) :
+    (prodSchurRep ν e g).val = (prodSchurRep μ (fun τ ↦ e τ + d τ) g).val.submatrix
+      (Equiv.piCongrRight fun τ ↦ BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ))
+      (Equiv.piCongrRight fun τ ↦ BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)) := by
+  rw [coe_prodSchurRep_apply, coe_prodSchurRep_apply,
+    prodSchurMatrix_eq_prod_det_pow_smul_submatrix hμ hν h, smul_smul, submatrix_smul,
+    ← Finset.prod_mul_distrib]
+  simp only [_root_.zpow_add, zpow_natCast, Units.val_mul, Units.val_pow_eq_pow_val,
+    GeneralLinearGroup.val_det_apply, Pi.smul_apply]
 
 /-- `prodSchurRep` commutes with base change along any ring homomorphism `φ : R →+* S`. -/
 theorem prodSchurRep_map {S : Type*} [CommRing S] [DecidableEq Φ] (μ : Φ → YoungDiagram)

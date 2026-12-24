@@ -7,6 +7,8 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.Derivative
 
+import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
+
 /-!
 # Iterated Serre derivatives with changing weights
 
@@ -341,5 +343,28 @@ theorem serreIter_eq_sum (hf : MDiff f) (k : ℤ) (j : ℕ) :
     simp only [hterm, Finset.sum_add_distrib]
 
 end NormalizedDeriv
+
+open Filter Function in
+open scoped Derivative in
+/-- Every iterated Serre derivative `TauCeti.serreIter k n f` of a holomorphic function keeps the
+exponential cusp rate of `f`. -/
+theorem serreIter_isBigO_exp {f : ℍ → ℂ} (hf : MDiff f) {C : ℝ}
+    (hgrowth : f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) (k : ℤ) :
+    ∀ n, serreIter k n f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)
+  | 0 => by simpa using hgrowth
+  | n + 1 => by
+      have hn := serreIter_isBigO_exp hf hgrowth k n
+      have hderiv := TauCeti.UpperHalfPlane.normalizedDerivOfComplex_isBigO_exp
+        (TauCeti.mdifferentiable_serreIter hf k n) hn
+      have hcorr : (fun τ ↦ ((k + 2 * n : ℤ) : ℂ) * 12⁻¹ *
+          EisensteinSeries.E2 τ * serreIter k n f τ) =O[atImInfty]
+          fun τ ↦ Real.exp (C * τ.im) := by
+        simpa only [Function.const_apply, Pi.mul_apply, Pi.one_apply, one_mul] using
+          Asymptotics.IsBigO.mul ((Filter.const_boundedAtFilter atImInfty
+              (((k + 2 * n : ℤ) : ℂ) * 12⁻¹)).mul
+            EisensteinSeries.isBoundedAtImInfty_E2) hn
+      rw [TauCeti.serreIter_succ, Derivative.serreDerivative_eq]
+      exact hderiv.sub hcorr
+
 
 end TauCeti

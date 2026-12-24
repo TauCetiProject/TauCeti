@@ -28,6 +28,7 @@ range of the transpose from every span of functionals vanishing on the image of 
 
 * `ContinuousLinearMap.coe_range_precomp`
 * `ContinuousLinearMap.range_precomp_le_orthogonalBilin_ker`
+* `ContinuousLinearMap.range_precomp_le_ker_precomp`
 * `ContinuousLinearMap.injective_precomp_of_denseRange`
 * `ContinuousLinearMap.disjoint_range_precomp_span`
 * `ContinuousLinearMap.range_precomp_eq_orthogonalBilin_ker`
@@ -59,6 +60,15 @@ theorem range_precomp_le_orthogonalBilin_ker (T : E →L[𝕜] F) :
       T.ker.orthogonalBilin (topDualPairing 𝕜 E).flip := by
   rintro _ ⟨g, rfl⟩ x hx
   simp_all
+
+/-- The transpose of a complex is a complex: if `T ∘ S = 0`, then every functional `b ∘ T`
+vanishes on the range of `S`. -/
+theorem range_precomp_le_ker_precomp {G : Type*} [AddCommGroup G] [TopologicalSpace G]
+    [Module 𝕜 G] {S : G →L[𝕜] E} {T : E →L[𝕜] F} (h : T.comp S = 0) :
+    LinearMap.range (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).toLinearMap ≤
+      LinearMap.ker (precomp 𝕜 S : StrongDual 𝕜 E →L[𝕜] StrongDual 𝕜 G).toLinearMap := by
+  rintro _ ⟨b, rfl⟩
+  simp [comp_assoc, h]
 
 /-- If `T` has dense range, then its transpose `precomp 𝕜 T` on strong duals is injective. -/
 theorem injective_precomp_of_denseRange {T : E →L[𝕜] F} (hT : DenseRange T) :

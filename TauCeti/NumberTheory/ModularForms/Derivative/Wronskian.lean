@@ -8,6 +8,9 @@ module
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 
+import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
+
 /-!
 # The modular Wronskian
 
@@ -22,7 +25,8 @@ of a vector-valued modular form of weight `k` for a representation `ρ`, i.e.
 `f_i ∣[k] γ = ∑ₗ ρ(γ)_{il} f_l`, then column `j` transforms with weight `k + 2j` and the
 determinant picks up the factor `det ρ(γ)` once, so `W` transforms like a scalar modular form of
 weight `∑_{j < s} (k + 2j) = s (k + s - 1)` with multiplier `det ρ`: it satisfies the
-corresponding slash law and is holomorphic on `ℍ`. Its behaviour at the cusp is not treated here.
+corresponding slash law and is holomorphic on `ℍ`. A common exponential cusp bound for the
+components gives an exponential bound for the determinant.
 
 The same argument applies to any square determinant of Serre iterates, with an arbitrary choice
 of iterate in each column; its weight is the sum of the column weights. This also gives the
@@ -79,13 +83,8 @@ theorem det_serreIter_slash {F : ι → ℍ → ℂ} (hF : ∀ i, MDiff (F i)) {
     simp only [of_apply, Matrix.mul_apply, hM]
     rw [← h]
     field_simp
-  have hprod : ∀ s : Finset ι,
-      ∏ t ∈ s, denom γ τ ^ (k + 2 * c t) = denom γ τ ^ ∑ t ∈ s, (k + 2 * c t) := by
-    intro s
-    induction s using Finset.cons_induction with
-    | empty => simp
-    | cons a s ha ih => rw [Finset.prod_cons, Finset.sum_cons, ih, ← zpow_add₀ hd]
-  rw [ModularForm.SL_slash_apply, hcol, det_mul_row, det_mul, hprod, _root_.zpow_neg]
+  rw [ModularForm.SL_slash_apply, hcol, det_mul_row, det_mul,
+    Finset.prod_zpow_eq_zpow_sum_of_isUnit _ hd.isUnit _, _root_.zpow_neg]
   field_simp
 
 /-- The modular Wronskian of `F : Fin s → ℍ → ℂ` in weight `k`: the determinant of the matrix
@@ -153,5 +152,45 @@ theorem modularWronskian_slash {s : ℕ} {F : Fin s → ℍ → ℂ} (hF : ∀ i
     funext (modularWronskian_apply k F)
   rw [hW, ← hw s]
   exact det_serreIter_slash hF hA (fun j : Fin s ↦ (j : ℕ))
+
+/-- A common exponential rate `C` for a holomorphic family `f : Fin s → ℍ → ℂ` gives the rate
+`s C` for its modular Wronskian. -/
+theorem modularWronskian_isBigO_exp {s : ℕ} {f : Fin s → ℍ → ℂ}
+    (hf : ∀ i, MDiff (f i)) {C : ℝ}
+    (hgrowth : ∀ i, f i =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) (k : ℤ) :
+    modularWronskian k f =O[atImInfty] fun τ ↦ Real.exp (((s : ℝ) * C) * τ.im) := by
+  classical
+  -- Bound each summand of the determinant by the product of the column bounds.
+  rw [funext (TauCeti.modularWronskian_apply k f)]
+  simp_rw [Matrix.det_apply', Matrix.of_apply]
+  have hσ : ∀ σ ∈ (Finset.univ : Finset (Equiv.Perm (Fin s))),
+      (fun τ ↦ ((Equiv.Perm.sign σ : ℤ) : ℂ) * ∏ i : Fin s, serreIter k i (f (σ i)) τ)
+        =O[atImInfty] fun τ ↦ Real.exp (((s : ℝ) * C) * τ.im) := by
+    intro σ _
+    refine Asymptotics.IsBigO.const_mul_left ?_ _
+    have hprod := Asymptotics.IsBigO.finsetProd (s := Finset.univ)
+      (f := fun (i : Fin s) τ ↦ serreIter k i (f (σ i)) τ)
+      (g := fun _ τ ↦ Real.exp (C * τ.im)) fun i _ ↦
+        serreIter_isBigO_exp (hf (σ i)) (hgrowth (σ i)) k i
+    refine hprod.trans (Asymptotics.isBigO_of_le _ fun τ ↦ le_of_eq ?_)
+    simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← Real.exp_natCast_mul]
+    ring_nf
+  convert Asymptotics.IsBigO.sum hσ using 1
+  funext τ
+  simp only [Finset.sum_apply]
+
+/-- An exponential cusp bound for each member of a holomorphic family gives one for its modular
+Wronskian. -/
+theorem exists_modularWronskian_isBigO_exp {s : ℕ} {f : Fin s → ℍ → ℂ}
+    (hf : ∀ i, MDiff (f i))
+    (hgrowth : ∀ i, ∃ C : ℝ, f i =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) (k : ℤ) :
+    ∃ C : ℝ, modularWronskian k f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
+  choose C hC using hgrowth
+  let C₀ : ℝ := ∑ i, |C i|
+  have hle (i : Fin s) : C i ≤ C₀ := (le_abs_self _).trans
+    (Finset.single_le_sum (fun j _ ↦ abs_nonneg (C j)) (Finset.mem_univ i))
+  exact ⟨_, modularWronskian_isBigO_exp hf
+    (fun i ↦ TauCeti.UpperHalfPlane.isBigO_exp_mul_im_of_le (hle i) (hC i)) k⟩
+
 
 end TauCeti
