@@ -32,8 +32,9 @@ Prop. 2.8.14, Thm. 2.8.25]:
 * separating every pair of disjoint `Σ⁰₁(X)` subsets of `ℕ` by a set Turing reducible to `P`
   (`exists_computableIn_isDNC2_iff_forall_separates_isSigma_one`);
 * selecting a true disjunct from any pair of `Π⁰₁(X)` predicates wherever at least one predicate
-  holds, both for individual pairs (`exists_computableIn_isDNC2_iff_forall_select_pi01`) and
-  uniformly in program indices (`exists_computableIn_isDNC2_iff_uniform_select_pi01`).
+  holds (`exists_computableIn_isDNC2_iff_forall_select_isPi_one`), and uniformly selecting a
+  diverging program from any pair of single-oracle programs at least one of which diverges
+  (`exists_computableIn_isDNC2_iff_uniform_select_not_dom_eval`).
 
 We also record that `X.jump` computes a `DNC₂(X)` function (`exists_computableIn_jump_isDNC2`),
 that no oracle Turing reducible to `X` computes one
@@ -120,7 +121,8 @@ theorem isDNC2_iff_separates_diagonal {X : Set ℕ} {f : ℕ → Bool} :
 theorem IsDNC2.not_computableIn {X : Set ℕ} {f : ℕ → Bool} (hf : IsDNC2 X f) :
     ¬ ComputableIn {X.oracle} f := by
   intro hcomp
-  obtain ⟨c, hc⟩ := Code.exists_code.1 hcomp
+  unfold ComputableIn at hcomp
+  obtain ⟨c, hc⟩ := Code.exists_code.1 (RecursiveIn.iff_nat_map_encode.1 hcomp)
   have hmem : encode (f (encode c)) ∈ Code.eval X.oracle c (encode c) := by
     simp [hc]
   exact isDNC2_iff_forall_notMem.1 hf c hmem
@@ -135,6 +137,7 @@ theorem IsDNC2.exists_computableIn_extends {α : Type*} [Primcodable α] {P X : 
     {f : ℕ → Bool} (hP : ComputableIn {P.oracle} f) (hf : IsDNC2 X f)
     {ψ : α →. Bool} (hψ : RecursiveIn {X.oracle} ψ) :
     ∃ g : α → Bool, ComputableIn {P.oracle} g ∧ ∀ a b, b ∈ ψ a → g a = b := by
+  unfold RecursiveIn at hψ
   obtain ⟨c₀, hc₀⟩ := Code.exists_code.1 hψ
   let idx : α → ℕ := fun a => (Code.boolNot c₀).haltingIndex (encode a)
   have hidx : Primrec idx :=
@@ -153,7 +156,7 @@ theorem IsDNC2.exists_computableIn_extends {α : Type*} [Primcodable α] {P X : 
 
 /-- A `P`-computable `DNC₂(X)` function uniformly selects a diverging program from any pair of
 single-oracle programs at least one of which diverges on input `n` relative to `X`. -/
-theorem IsDNC2.exists_computableIn_uniform_select_pi01 {P X : Set ℕ} {f : ℕ → Bool}
+theorem IsDNC2.exists_computableIn_uniform_select_not_dom_eval {P X : Set ℕ} {f : ℕ → Bool}
     (hP : ComputableIn {P.oracle} f) (hf : IsDNC2 X f) :
     ∃ g : Code × Code × ℕ → Bool, ComputableIn {P.oracle} g ∧
       ∀ c₀ c₁ n,
@@ -201,7 +204,7 @@ theorem IsDNC2.exists_computableIn_uniform_select_pi01 {P X : Set ℕ} {f : ℕ 
   · rw [P₀.dom_eval_race P₁, hPeval₀, hPeval₁, not_or] at hdom
     cases g (c₀, c₁, n) <;> simp [hdom.1, hdom.2]
 
-private theorem exists_computableIn_select_pi01_of_uniform {α : Type*} [Primcodable α]
+private theorem exists_computableIn_select_isPi_one_of_uniform {α : Type*} [Primcodable α]
     {P X : Set ℕ} {u : Code × Code × ℕ → Bool} (hu : ComputableIn {P.oracle} u)
     (hsel : ∀ c₀ c₁ n,
       (¬ (Code.eval X.oracle c₀ n).Dom ∨ ¬ (Code.eval X.oracle c₁ n).Dom) →
@@ -228,13 +231,13 @@ private theorem exists_computableIn_select_pi01_of_uniform {α : Type*} [Primcod
 
 /-- A `P`-computable `DNC₂(X)` function selects a true disjunct from any pair of `Π⁰₁(X)`
 predicates on a `Primcodable` type wherever at least one predicate holds. -/
-theorem IsDNC2.exists_computableIn_select_pi01 {α : Type*} [Primcodable α] {P X : Set ℕ}
+theorem IsDNC2.exists_computableIn_select_isPi_one {α : Type*} [Primcodable α] {P X : Set ℕ}
     {f : ℕ → Bool} (hP : ComputableIn {P.oracle} f) (hf : IsDNC2 X f)
     {Q₀ Q₁ : α → Prop} (h₀ : IsPi X 1 Q₀) (h₁ : IsPi X 1 Q₁) :
     ∃ g : α → Bool, ComputableIn {P.oracle} g ∧
       ∀ a, (Q₀ a ∨ Q₁ a) → if g a then Q₁ a else Q₀ a := by
-  obtain ⟨u, hu, hsel⟩ := hf.exists_computableIn_uniform_select_pi01 hP
-  exact exists_computableIn_select_pi01_of_uniform hu hsel h₀ h₁
+  obtain ⟨u, hu, hsel⟩ := hf.exists_computableIn_uniform_select_not_dom_eval hP
+  exact exists_computableIn_select_isPi_one_of_uniform hu hsel h₀ h₁
 
 /-- A `P`-computable `DNC₂(X)` function computes a Boolean separator for any pair of disjoint
 `Σ⁰₁(X)` sets on a `Primcodable` type. -/
@@ -243,7 +246,7 @@ theorem IsDNC2.exists_computableIn_separates_isSigma_one {α : Type*} [Primcodab
     {A B : Set α} (hA : IsSigma X 1 (· ∈ A)) (hB : IsSigma X 1 (· ∈ B)) (hAB : Disjoint A B) :
     ∃ g : α → Bool, ComputableIn {P.oracle} g ∧
       (∀ a ∈ A, g a = true) ∧ (∀ a ∈ B, g a = false) := by
-  obtain ⟨g, hg, hsel⟩ := hf.exists_computableIn_select_pi01 hP
+  obtain ⟨g, hg, hsel⟩ := hf.exists_computableIn_select_isPi_one hP
     (isPi_not_iff.2 hA) (isPi_not_iff.2 hB)
   exact ⟨g, hg, separates_of_select_notMem hAB hsel⟩
 
@@ -316,12 +319,13 @@ theorem exists_computableIn_isDNC2_iff_forall_separates_isSigma_one (P X : Set �
 /-- The oracle `P` computes a `DNC₂(X)` function if and only if for every pair of `Π⁰₁(X)`
 predicates on `ℕ`, a `P`-computable function selects a true disjunct wherever one holds
 [DM, Thm. 2.8.25]. -/
-theorem exists_computableIn_isDNC2_iff_forall_select_pi01 (P X : Set ℕ) :
+theorem exists_computableIn_isDNC2_iff_forall_select_isPi_one (P X : Set ℕ) :
     (∃ f : ℕ → Bool, ComputableIn {P.oracle} f ∧ IsDNC2 X f) ↔
       ∀ Q₀ Q₁ : ℕ → Prop, IsPi X 1 Q₀ → IsPi X 1 Q₁ →
         ∃ g : ℕ → Bool, ComputableIn {P.oracle} g ∧
           ∀ n, (Q₀ n ∨ Q₁ n) → if g n then Q₁ n else Q₀ n := by
-  refine ⟨fun ⟨_, hP, hf⟩ _ _ h₀ h₁ => hf.exists_computableIn_select_pi01 hP h₀ h₁, fun h => ?_⟩
+  refine ⟨fun ⟨_, hP, hf⟩ _ _ h₀ h₁ => hf.exists_computableIn_select_isPi_one hP h₀ h₁,
+    fun h => ?_⟩
   refine (exists_computableIn_isDNC2_iff_forall_separates_isSigma_one P X).2 fun A B hA hB hAB => ?_
   obtain ⟨g, hg, hsel⟩ := h (fun n => n ∉ A) (fun n => n ∉ B)
     (isPi_not_iff.2 hA) (isPi_not_iff.2 hB)
@@ -331,17 +335,17 @@ theorem exists_computableIn_isDNC2_iff_forall_select_pi01 (P X : Set ℕ) :
 /-- The oracle `P` computes a `DNC₂(X)` function if and only if a single `P`-computable function
 uniformly selects a diverging program from any pair of single-oracle programs at least one of
 which diverges on `n` relative to `X` [DM, Thm. 2.8.25]. -/
-theorem exists_computableIn_isDNC2_iff_uniform_select_pi01 (P X : Set ℕ) :
+theorem exists_computableIn_isDNC2_iff_uniform_select_not_dom_eval (P X : Set ℕ) :
     (∃ f : ℕ → Bool, ComputableIn {P.oracle} f ∧ IsDNC2 X f) ↔
       ∃ g : Code × Code × ℕ → Bool, ComputableIn {P.oracle} g ∧
         ∀ c₀ c₁ n,
           (¬ (Code.eval X.oracle c₀ n).Dom ∨ ¬ (Code.eval X.oracle c₁ n).Dom) →
           if g (c₀, c₁, n) then ¬ (Code.eval X.oracle c₁ n).Dom
           else ¬ (Code.eval X.oracle c₀ n).Dom := by
-  refine ⟨fun ⟨_, hP, hf⟩ => hf.exists_computableIn_uniform_select_pi01 hP, ?_⟩
+  refine ⟨fun ⟨_, hP, hf⟩ => hf.exists_computableIn_uniform_select_not_dom_eval hP, ?_⟩
   rintro ⟨u, hu, hsel⟩
-  exact (exists_computableIn_isDNC2_iff_forall_select_pi01 P X).2 fun _ _ h₀ h₁ =>
-    exists_computableIn_select_pi01_of_uniform hu hsel h₀ h₁
+  exact (exists_computableIn_isDNC2_iff_forall_select_isPi_one P X).2 fun _ _ h₀ h₁ =>
+    exists_computableIn_select_isPi_one_of_uniform hu hsel h₀ h₁
 
 end Equivalences
 
