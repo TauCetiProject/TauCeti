@@ -64,31 +64,23 @@ theorem nashModificationSection_grassmannianPlucker :
   apply eq_nashModificationSection
   rw [Category.assoc, grassmannianPlucker_toBase, nashModificationSection_toBase]
 
-/-- The two closed subschemes of the rank-one Grassmannian have the same defining ideal. -/
-theorem ker_nashModificationι_comp_grassmannianPlucker :
-    (nashModificationι F r U hF hr ≫ grassmannianPlucker F r).ker =
-      (nashModificationι ((exteriorPower r).obj F) 1 U hDet hOne).ker := by
-  rw [Scheme.Hom.ker_imageι_comp, nashModificationSection_grassmannianPlucker,
-    IdealSheafData.ker_subschemeι]
-
 /-- **The Plücker form of the Nash modification.** The relative Plücker closed immersion
 induces an isomorphism from the Nash modification of `F` to the rank-one Nash modification
 of `⋀ʳ F` along the same open. -/
 def nashModificationPluckerIso :
     nashModification F r U hF hr ≅
-      nashModification ((exteriorPower r).obj F) 1 U hDet hOne := by
-  have h := (ker_nashModificationι_comp_grassmannianPlucker F r U hF hr).symm
-  have := IsClosedImmersion.isIso_lift _ _ h
-  exact asIso (IsClosedImmersion.lift _ _ h.le)
+      nashModification ((exteriorPower r).obj F) 1 U hDet hOne :=
+  Scheme.Hom.imageIsoOfIsClosedImmersion _ _
+    (nashModificationSection_grassmannianPlucker F r U hF hr)
 
 /-- The isomorphism is induced by the Plücker immersion on the ambient Grassmannians. -/
 @[reassoc (attr := simp)]
 theorem nashModificationPluckerIso_hom_ι :
     (nashModificationPluckerIso F r U hF hr).hom ≫
         nashModificationι ((exteriorPower r).obj F) 1 U hDet hOne =
-      nashModificationι F r U hF hr ≫ grassmannianPlucker F r := by
-  dsimp only [nashModificationPluckerIso, asIso]
-  exact IsClosedImmersion.lift_fac _ _ _
+      nashModificationι F r U hF hr ≫ grassmannianPlucker F r :=
+  Scheme.Hom.imageIsoOfIsClosedImmersion_hom_imageι _ _
+    (nashModificationSection_grassmannianPlucker F r U hF hr)
 
 /-- The Plücker isomorphism is over the base scheme. -/
 @[reassoc (attr := simp)]
@@ -103,17 +95,18 @@ theorem nashModificationPluckerIso_hom_toBase :
 @[reassoc (attr := simp)]
 theorem toNashModification_nashModificationPluckerIso_hom :
     toNashModification F r U hF hr ≫ (nashModificationPluckerIso F r U hF hr).hom =
-      toNashModification ((exteriorPower r).obj F) 1 U hDet hOne := by
-  apply (cancel_mono (nashModificationι ((exteriorPower r).obj F) 1 U hDet hOne)).mp
-  simp [toNashModification, nashModificationι]
+      toNashModification ((exteriorPower r).obj F) 1 U hDet hOne :=
+  Scheme.Hom.toImage_imageIsoOfIsClosedImmersion_hom _ _
+    (nashModificationSection_grassmannianPlucker F r U hF hr)
 
 /-- The inverse comparison recovers the rank-one inclusion after the Plücker immersion. -/
 @[reassoc (attr := simp)]
 theorem nashModificationPluckerIso_inv_ι_grassmannianPlucker :
     (nashModificationPluckerIso F r U hF hr).inv ≫
         nashModificationι F r U hF hr ≫ grassmannianPlucker F r =
-      nashModificationι ((exteriorPower r).obj F) 1 U hDet hOne := by
-  rw [Iso.inv_comp_eq, nashModificationPluckerIso_hom_ι]
+      nashModificationι ((exteriorPower r).obj F) 1 U hDet hOne :=
+  Scheme.Hom.imageIsoOfIsClosedImmersion_inv_imageι_comp _ _
+    (nashModificationSection_grassmannianPlucker F r U hF hr)
 
 /-- The inverse comparison also lies over the base scheme. -/
 @[reassoc (attr := simp)]
@@ -127,8 +120,9 @@ theorem nashModificationPluckerIso_inv_toBase :
 theorem toNashModification_nashModificationPluckerIso_inv :
     toNashModification ((exteriorPower r).obj F) 1 U hDet hOne ≫
         (nashModificationPluckerIso F r U hF hr).inv =
-      toNashModification F r U hF hr := by
-  rw [Iso.comp_inv_eq, toNashModification_nashModificationPluckerIso_hom]
+      toNashModification F r U hF hr :=
+  Scheme.Hom.toImage_imageIsoOfIsClosedImmersion_inv _ _
+    (nashModificationSection_grassmannianPlucker F r U hF hr)
 
 section Quotient
 
@@ -149,11 +143,9 @@ theorem nashModificationPluckerIso_hom_ι_eq_grassmannianClassifyingHom :
         ((πᵣ).grassmannianClassifiedQuotientπ iᵣ hiᵣ).exteriorPowerFiniteLocallyFree
           r).grassmannianClassifyingHom
         (FiniteLocallyFreeSheaf.rank_exteriorPower_eq_one
-          ((πᵣ).rank_grassmannianClassifiedQuotient iᵣ hiᵣ)) := by
-  rw [nashModificationPluckerIso_hom_ι,
-    ← Hom.grassmannianClassifyingHom_grassmannianPlucker _
-      ((πᵣ).rank_grassmannianClassifiedQuotient iᵣ hiᵣ),
-    Hom.grassmannianClassifyingHom_grassmannianClassifiedQuotientπ]
+          ((πᵣ).rank_grassmannianClassifiedQuotient iᵣ hiᵣ)) :=
+  (nashModificationPluckerIso_hom_ι F r U hF hr).trans
+    ((πᵣ).comp_grassmannianPlucker_eq_grassmannianClassifyingHom iᵣ hiᵣ)
 
 /-- Under the Plücker isomorphism, the universal line on the rank-one modification
 pulls back to the determinant of the universal quotient on the original modification. -/
@@ -164,9 +156,9 @@ def nashModificationPluckerQuotientIso :
         ((πᵣ).grassmannianClassifiedQuotient iᵣ hiᵣ)).obj :=
   (Scheme.Hom.grassmannianClassifiedQuotientPullbackIso _
     (nashModificationPluckerIso_hom_toBase F r U hF hr) i₁ hi₁
-    (Hom.grassmannianClassifyingHom_toBase _ _)
-    (nashModificationPluckerIso_hom_ι_eq_grassmannianClassifyingHom F r U hF hr)).symm ≪≫
-    Hom.grassmannianClassifiedQuotientIso _ _
+    (by rw [Category.assoc, grassmannianPlucker_toBase, hiᵣ])
+    (nashModificationPluckerIso_hom_ι F r U hF hr)).symm ≪≫
+    (πᵣ).grassmannianClassifiedQuotientPluckerIso iᵣ hiᵣ
 
 /-- The comparison of the universal lines intertwines the quotient projections, using
 the canonical identifications of pullbacks and exterior powers. -/
@@ -184,10 +176,10 @@ theorem pullback_map_grassmannianClassifiedQuotientπ_nashModificationPluckerQuo
   rw [nashModificationPluckerQuotientIso, Iso.trans_hom, Iso.symm_hom,
     ← Scheme.Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientPullbackIso_hom_assoc
       _ (nashModificationPluckerIso_hom_toBase F r U hF hr) i₁ hi₁
-      (Hom.grassmannianClassifyingHom_toBase _ _)
-      (nashModificationPluckerIso_hom_ι_eq_grassmannianClassifyingHom F r U hF hr)]
+      (by rw [Category.assoc, grassmannianPlucker_toBase, hiᵣ])
+      (nashModificationPluckerIso_hom_ι F r U hF hr)]
   simp only [Iso.hom_inv_id_assoc,
-    Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIso_hom]
+    Scheme.Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientPluckerIso_hom]
 
 end Quotient
 
