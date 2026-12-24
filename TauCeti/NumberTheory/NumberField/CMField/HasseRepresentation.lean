@@ -7,10 +7,9 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt
 public import TauCeti.NumberTheory.NumberField.TotallyPositive
-import TauCeti.NumberTheory.ClassFieldTheory.Global.HasseNorm.Quadratic
+import TauCeti.NumberTheory.QuadraticForm.Global.NormForm
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.GaloisAction
 import TauCeti.NumberTheory.NumberField.CMField.Basic
-import TauCeti.Algebra.Star.Pi
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisDescent
@@ -36,9 +35,9 @@ orthogonal complement of `u` carries a vector `v` with `q = v* K v ≠ 0`, the b
 `conj t * t = p`. The finite adeles `a = (t + conj t) / 2` and `b = (t - conj t) / (2θ)` are fixed
 by conjugation, so they come from finite adeles of `E⁺`
 (`TauCeti.GlobalNumberFields.mem_range_finiteAdeleExtension_iff`), and `p = a² - θ² b²`. The
-quadratic Hasse norm theorem over `E⁺`
-(`TauCeti.ClassFieldTheory.exists_sq_sub_mul_sq_iff_forall_completion`) then makes `p` a norm
-`z₀ conj z₀` from `E`, and `z₀⁻¹ u` has value `1`.
+local-global principle for the norm form `⟨1, -θ²⟩` over `E⁺`
+(`QuadraticForm.represents_weightedSumSquares_one_neg_iff_locallyRepresentsScalar`) then makes `p`
+a norm `z₀ conj z₀` from `E`, and `z₀⁻¹ u` has value `1`.
 
 ## Main results
 
@@ -55,7 +54,7 @@ The statement of `NumberField.IsCMField.exists_star_dotProduct_mulVec_eq_one` is
 [grh-lean’s Landherr file at `72fead1`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Adelic/Landherr.lean)
 (Apache 2.0, Copyright 2026 Anthropic, PBC), where the field contains a primitive `5040`-th root
 of unity. The totally positive value and the overall shape of the proof follow the proof there; the
-steps through the Hasse–Minkowski theorem and the Hasse norm theorem are new.
+steps through the Hasse–Minkowski theorem and the local-global principle for norm forms are new.
 
 ## References
 
@@ -194,26 +193,13 @@ private theorem exists_eq_sq_sub_mul_sq_adicCompletion {θ : E} (hθ : complexCo
 
 /-- **A norm from the finite adeles is a norm from `E`.** Let `p ∈ E⁺` be totally positive. If
 `p = conj t * t` for a finite adele `t` of `E`, then `p = z₀ * conj z₀` for some `z₀ ∈ E`. Writing
-`E = E⁺(θ)` with `conj θ = -θ`, this is the quadratic Hasse norm theorem for `x² - θ² y²` over
-`E⁺`, whose conditions at the infinite places hold by total positivity. -/
+`E = E⁺(θ)` with `conj θ = -θ`, this is the local-global principle for `x² - θ² y²` over `E⁺`,
+whose conditions at the real places hold by total positivity. -/
 private theorem exists_mul_complexConj_eq_of_star_mul_self {p : E⁺} (hp : IsTotallyPositive p)
     {t : 𝔸ᶠ[E]} (ht : algebraMap E 𝔸ᶠ[E] p = star t * t) :
     ∃ z₀ : E, z₀ * complexConj E z₀ = p := by
   obtain ⟨θ, hθ0, hθ⟩ := TauCeti.NumberField.IsCMField.exists_ne_zero_complexConj_eq_neg (K := E)
   let d : E⁺ := ⟨θ ^ 2, by rw [← complexConj_eq_self_iff]; simp [hθ]⟩
-  -- `d = θ²` is not a square in `E⁺`, as `θ ∉ E⁺`.
-  have hd : ¬ IsSquare d := by
-    rintro ⟨r, hr⟩
-    have hr' : complexConj E (r : E) = r := (complexConj_eq_self_iff E _).2 r.property
-    have h : θ ^ 2 = r * r := by simpa [d] using congrArg ((↑) : E⁺ → E) hr
-    have h0 : (θ - r) * (θ + r) = 0 := by linear_combination h
-    rcases mul_eq_zero.1 h0 with h1 | h1
-    · have h2 := congrArg (complexConj E) h1
-      rw [map_sub, hθ, hr', map_zero] at h2
-      exact hθ0 (by linear_combination (h1 - h2) / 2)
-    · have h2 := congrArg (complexConj E) h1
-      rw [map_add, hθ, hr', map_zero] at h2
-      exact hθ0 (by linear_combination (h1 - h2) / 2)
   -- A solution of `p = x² - d y²` over `E⁺` gives `z₀ = x + y θ`.
   suffices ∃ x y : E⁺, (p : E⁺) = x ^ 2 - d * y ^ 2 by
     obtain ⟨x, y, hxy⟩ := this
@@ -223,20 +209,17 @@ private theorem exists_mul_complexConj_eq_of_star_mul_self {p : E⁺} (hp : IsTo
     push_cast at h
     simp only [map_add, map_mul, hθ, (complexConj_eq_self_iff E _).2 (Subtype.prop _)]
     linear_combination -h
-  refine (TauCeti.ClassFieldTheory.exists_sq_sub_mul_sq_iff_forall_completion hd
-    (Units.mk0 p hp.ne_zero)).2 ⟨exists_eq_sq_sub_mul_sq_adicCompletion hθ hθ0 rfl ht, fun w ↦ ?_⟩
-  -- At a real place `p` is positive, hence a square; at a complex place every element is one.
-  rcases w.isReal_or_isComplex with hw | hw
-  · set e := InfinitePlace.Completion.ringEquivRealOfIsReal hw
-    have hpos : 0 < e (algebraMap E⁺ w.Completion p) := by
-      rw [InfinitePlace.Completion.ringEquivRealOfIsReal_apply,
-        InfinitePlace.Completion.extensionEmbeddingOfIsReal_algebraMap]
-      exact isTotallyPositive_iff.mp hp w hw
-    refine ⟨e.symm (Real.sqrt (e (algebraMap E⁺ w.Completion p))), 0, e.injective ?_⟩
-    simp [Real.sq_sqrt hpos.le]
-  · set e := InfinitePlace.Completion.ringEquivComplexOfIsComplex hw
-    obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (e (algebraMap E⁺ w.Completion p)) two_pos
-    exact ⟨e.symm z, 0, e.injective (by simp [hz])⟩
+  -- The local-global principle for `⟨1, -d⟩`: the finite places by the descent, and at a real place
+  -- `p` is positive, hence a square.
+  rw [← TauCeti.represents_binary_one_neg_iff,
+    QuadraticForm.represents_weightedSumSquares_one_neg_iff_locallyRepresentsScalar,
+    QuadraticForm.locallyRepresentsScalar_iff]
+  refine ⟨fun v ↦ (QuadraticForm.represents_atFinitePlace_weightedSumSquares_one_neg_iff v d p).2
+    (exists_eq_sq_sub_mul_sq_adicCompletion hθ hθ0 rfl ht v), fun w ↦ ?_⟩
+  have hpos := isTotallyPositive_iff.1 hp w w.property
+  refine (QuadraticForm.represents_atRealPlace_weightedSumSquares_one_neg_iff w d p).2
+    ⟨√(InfinitePlace.embedding_of_isReal w.property p), 0, ?_⟩
+  simp [Real.sq_sqrt hpos.le]
 
 /-- **The rank-one case.** Let `E` be a CM field, `p ∈ E⁺` totally positive, `r` a row vector and
 `K` a matrix over `E` with `p K = r* r`. If `K` represents `1` over the adeles `𝔸_∞ × 𝔸_f` of `E`,

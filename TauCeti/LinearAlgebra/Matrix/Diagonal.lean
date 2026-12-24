@@ -62,8 +62,8 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
 * `TauCeti.isUnit_of_star_mul_map_mul_eq_diagonal`,
   `TauCeti.isHermitian_of_star_mul_map_mul_eq_diagonal`: a matrix `J` over a field with
   `X* J X = diag(s)` over a nontrivial commutative ring is invertible, and hermitian when the map
-  commutes with `star`; `TauCeti.isHermitian_of_star_mul_map_mul_eq` gives the same for any
-  invertible hermitian matrix in place of `diag(s)`.
+  commutes with `star`; `TauCeti.isHermitian_of_star_mul_map_mul_eq` gives the hermitian statement
+  for any invertible hermitian matrix in place of `diag(s)`.
 * `TauCeti.diagonal_vec2_one_mul_mul_diagonal_vec2_one_inv`: conjugating a `2 × 2` matrix by
   `diag(1, c⁻¹)` multiplies its upper right entry by `c⁻¹` and its lower left entry by `c`.
 * `Matrix.range_mulVecLin_mul_diagonal_mul`: for `V` invertible, the image of `U * diagonal d * V`

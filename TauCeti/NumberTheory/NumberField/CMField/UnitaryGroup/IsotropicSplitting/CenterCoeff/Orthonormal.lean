@@ -34,15 +34,15 @@ point
 ## Main results
 
 * `TauCeti.IsotropicSplitting.centerCoeff_smul_eq_zero_of_orthonormal`: the vanishing.
-* `TauCeti.IsotropicSplitting.centerCoeff_j_smul_eq_zero_of_agreesOnCut`: for Weil data with
-  `t = j α (conj α)` and `J'` the Gram matrix of a hermitian space with an adelic frame of signs
-  `t'`, if `f_{D, j J'}` vanishes at the points `n(c, b) m(q, g₀)` at which the
-  lattice of `q_f κ`, `κ ∈ GL_p(Ô)`, is self-dual for `j J'`, then `f_{D, j β}` vanishes at every
-  point that fixes `k` at the places outside a set `S` of finite places stable under conjugation,
-  archimedean or finite, and has the same components at `S` as a point acting on `k` by some `γ`
-  (`TauCeti.IsotropicSplitting.AgreesOnCut`), when `(j β)[γ]` is unimodular at `S`, `(j β)[1]` is
-  unimodular off `S`, and `β` has a frame of signs `t'` at the infinite places: the lattice glued
-  from `γ` at `S` and `1` off `S` is self-dual.
+* `TauCeti.IsotropicSplitting.centerCoeff_j_smul_eq_zero_of_agreesOnCut`: for `E` containing
+  primitive fourth and seventh roots of unity and Weil data with `t = j α (conj α)` and `J'` the
+  Gram matrix of a hermitian space with an adelic frame of signs `t'`, if `f_{D, j J'}` vanishes at
+  the points `n(c, b) m(q, g₀)` at which the lattice of `q_f κ`, `κ ∈ GL_p(Ô)`, is self-dual for
+  `j J'`, then `f_{D, j β}` vanishes at every point that fixes `k` at the places outside a set `S`
+  of finite places stable under conjugation, archimedean or finite, and has the same components at
+  `S` as a point acting on `k` by some `γ` (`TauCeti.IsotropicSplitting.AgreesOnCut`), when
+  `(j β)[γ]` is unimodular at `S`, `(j β)[1]` is unimodular off `S`, and `β` has a frame of signs
+  `t'` at the infinite places: the lattice glued from `γ` at `S` and `1` off `S` is self-dual.
 
 ## References
 
