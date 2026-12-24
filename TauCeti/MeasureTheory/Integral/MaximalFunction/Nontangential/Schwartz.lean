@@ -27,7 +27,8 @@ bound for kernels with a radially decreasing majorant.
 
 ## Main statements
 
-* `SchwartzMap.nontangentialSmoothMaximalFunction_le_mul_maximalFunction`: the bound with this constant.
+* `SchwartzMap.nontangentialSmoothMaximalFunction_le_mul_maximalFunction`:
+  the bound with this constant.
 
 ## References
 
