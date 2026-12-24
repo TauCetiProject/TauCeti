@@ -33,6 +33,7 @@ terminal. A colimit over the marked tuples in `F_n` is then the value at this tu
 ## Main definitions
 
 * `TauCeti.MarkedTuple Γ`: the objects, with the category structure by homomorphisms over `Γ`.
+* `TauCeti.MarkedTuple.ofFn`: the marked tuple of a finite family of elements of `Γ`.
 * `TauCeti.MarkedTuple.sum`: the concatenation of two tuples, with `TauCeti.MarkedTuple.inl`,
   `TauCeti.MarkedTuple.inr` and `TauCeti.MarkedTuple.desc`.
 * `TauCeti.MarkedTuple.empty`: the tuple without letters.
@@ -76,6 +77,22 @@ namespace MarkedTuple
 
 variable {Γ : Type u} [Group Γ]
 
+/-- The marked tuple of a finite family `γ` of elements of `Γ`: the `i`-th letter is marked by
+`γ i`. -/
+abbrev ofFn {n : ℕ} (γ : Fin n → Γ) : MarkedTuple Γ :=
+  ⟨n, FreeGroup.lift γ⟩
+
+/-- The rank of the marked tuple of a family `γ : Fin n → Γ` is `n`. -/
+@[simp]
+theorem ofFn_rank {n : ℕ} (γ : Fin n → Γ) : (ofFn γ).rank = n :=
+  (rfl)
+
+/-- The `i`-th letter of the marked tuple of a family `γ` is marked by `γ i`. Since `ofFn` is
+reducible, `simp` already proves this from `FreeGroup.lift_apply_of`, so it is not a simp lemma. -/
+theorem ofFn_mark_of {n : ℕ} (γ : Fin n → Γ) (i : Fin n) :
+    (ofFn γ).mark (FreeGroup.of i) = γ i :=
+  FreeGroup.lift_apply_of
+
 /-- A morphism of marked tuples: a homomorphism of the free groups that is compatible with the
 homomorphisms to `Γ`. -/
 @[ext]
@@ -84,6 +101,8 @@ structure Hom (X Y : MarkedTuple Γ) where
   toMonoidHom : FreeGroup (Fin X.rank) →* FreeGroup (Fin Y.rank)
   /-- The substitution is compatible with the homomorphisms to `Γ`. -/
   mark_comp : Y.mark.comp toMonoidHom = X.mark
+
+attribute [simp] Hom.mark_comp
 
 /-- The marked tuples in `Γ` form a category, with the homomorphisms of free groups over `Γ` as
 morphisms. -/
@@ -112,6 +131,14 @@ theorem comp_toMonoidHom {X Y Z : MarkedTuple Γ} (f : X ⟶ Y) (g : Y ⟶ Z) :
 theorem mark_toMonoidHom_apply {X Y : MarkedTuple Γ} (f : X ⟶ Y) (w : FreeGroup (Fin X.rank)) :
     Y.mark (Hom.toMonoidHom f w) = X.mark w :=
   DFunLike.congr_fun (Hom.mark_comp f) w
+
+/-- A morphism of marked tuples in `Γ` is compatible with the composites of the marks with a
+homomorphism `q` out of `Γ`. -/
+@[simp]
+theorem _root_.MonoidHom.comp_mark_comp_toMonoidHom {Q : Type*} [Monoid Q] (q : Γ →* Q)
+    {X Y : MarkedTuple Γ} (u : X ⟶ Y) :
+    (q.comp Y.mark).comp (Hom.toMonoidHom u) = q.comp X.mark := by
+  rw [MonoidHom.comp_assoc, u.mark_comp]
 
 /-- Two morphisms of marked tuples are equal if they substitute the same word for each letter. -/
 @[ext]

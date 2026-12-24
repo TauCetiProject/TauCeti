@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.GroupLaw
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GroupLaw
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Sections
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Section
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
@@ -47,7 +47,8 @@ along base change; closed subgroup schemes are treated in
   `P` satisfies `P' ≫ g = f ≫ P`, and `eq_pointsPullback_iff` characterises it by this property.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.pointsPullback_id` and
   `TauCeti.AlgebraicGeometry.EllipticCurveGeom.pointsPullback_comp`: base change of points along
-  the identity square is the identity, and along a pasted square it is the composite.
+  the identity square is the identity, and along a pasted square it is the composite;
+  `pointsPullback_baseChangeMap_comp` is the case of the squares given by `baseChangeMap`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.pointsPullback_universalPoint`: every point of
   every base change of `E` is the base change of the universal point, along the pullback square
   `isPullback_toBaseChangeSelf`.
@@ -89,23 +90,6 @@ theorem left_comp_structureMap {T : Scheme.{u}} {C : EllipticCurveGeom T}
     (P : 𝟙_ (Over T) ⟶ Over.mk C.structureMap) : P.left ≫ C.structureMap = 𝟙 T := by
   simpa using Over.w P
 
--- The base change of an `S`-point of `E`, before it is bundled into a group homomorphism.
-private noncomputable def pointPullback (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) :
-    𝟙_ (Over S') ⟶ Over.mk E'.structureMap :=
-  Over.homMk (hg.lift (f ≫ P.left) (𝟙 S') (by simp)) (by simp)
-
-@[reassoc]
-private theorem pointPullback_left_comp (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) :
-    (pointPullback hg P).left ≫ g = f ≫ P.left :=
-  hg.lift_fst _ _ _
-
-include hg in
-/-- An `S'`-point of `E'` is determined by its composite with `g`. -/
-private theorem point_ext {P Q : 𝟙_ (Over S') ⟶ Over.mk E'.structureMap}
-    (h : P.left ≫ g = Q.left ≫ g) : P = Q := by
-  ext1
-  exact hg.hom_ext h (by simp)
-
 include hg h0 in
 /-- **Base change carries sums of points to sums of points.** For points `x` and `y` of `E'` with
 values in a scheme `Z` over `S'`, the composite of their sum with `g` is the sum, under the
@@ -139,14 +123,9 @@ zero section of `E'` to that of `E`, the base change of an `S`-point `P` of `E` 
 `S'`-point `P'` of `E'` with `P' ≫ g = f ≫ P` (`eq_pointsPullback_iff`). Base change of points is
 a homomorphism for the group laws on points. -/
 noncomputable def pointsPullback :
-    (𝟙_ (Over S) ⟶ Over.mk E.structureMap) →* (𝟙_ (Over S') ⟶ Over.mk E'.structureMap) where
-  toFun := pointPullback hg
-  map_one' := point_ext hg <| by
-    simp [pointPullback_left_comp, h0]
-  map_mul' P Q := point_ext hg <| by
-    rw [mul_left_comp_of_isPullback hg h0, pointPullback_left_comp, hom_mul_left, ← Category.assoc]
-    congr 1
-    apply pullback.hom_ext <;> simp [pointPullback_left_comp]
+    (𝟙_ (Over S) ⟶ Over.mk E.structureMap) →* (𝟙_ (Over S') ⟶ Over.mk E'.structureMap) :=
+  Over.sectionsPullback (G := Over.mk E.structureMap) (G' := Over.mk E'.structureMap) hg
+    (by simpa only [mul_left, Over.mk_hom] using addition_comp_of_isPullback hg h0)
 
 /-- Points of a base change are the points of the original elliptic curve valued in the
 new base. Composition with the pullback projection gives an equivalence of groups. -/
@@ -155,7 +134,8 @@ noncomputable def pointsBaseChangeEquiv :
       (Over.mk f ⟶ Over.mk E.structureMap) where
   toFun P := Over.homMk (P.left ≫ g) (by simp [Category.assoc, hg.w])
   invFun Q := Over.homMk (hg.lift Q.left (𝟙 S') (by simpa using Over.w Q)) (by simp)
-  left_inv P := point_ext hg (by simp)
+  left_inv P := Over.hom_ext_of_isPullback (G := Over.mk E.structureMap)
+    (G' := Over.mk E'.structureMap) hg (by simp)
   right_inv Q := by ext1; simp
   map_mul' P Q := by
     ext1
@@ -179,21 +159,20 @@ theorem pointsBaseChangeEquiv_symm_apply_left_comp (x : Over.mk f ⟶ Over.mk E.
 @[reassoc (attr := simp)]
 theorem pointsPullback_left_comp (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) :
     (pointsPullback hg h0 P).left ≫ g = f ≫ P.left :=
-  pointPullback_left_comp hg P
+  Over.sectionsPullback_left_comp hg _ P
 
 /-- **The characterising property of the base change of a point**: an `S'`-point `Q` of `E'` is
 the base change of the `S`-point `P` of `E` exactly when `Q ≫ g = f ≫ P`. -/
 theorem eq_pointsPullback_iff {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap}
     {Q : 𝟙_ (Over S') ⟶ Over.mk E'.structureMap} :
     Q = pointsPullback hg h0 P ↔ Q.left ≫ g = f ≫ P.left :=
-  ⟨fun h ↦ h ▸ pointsPullback_left_comp hg h0 P,
-    fun h ↦ point_ext hg (h.trans (pointsPullback_left_comp hg h0 P).symm)⟩
+  Over.eq_sectionsPullback_iff hg _
 
 /-- **Base change of points along the identity square** is the identity. -/
 @[simp]
 theorem pointsPullback_id (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) :
     pointsPullback (.id_horiz E.structureMap) (by simp) P = P :=
-  ((eq_pointsPullback_iff _ _).mpr (by simp)).symm
+  Over.sectionsPullback_id P
 
 /-- **Base change of points is functorial**: base change of points along a pasted pullback square
 is the composite of the base changes along the two squares. -/
@@ -203,7 +182,23 @@ theorem pointsPullback_comp {S'' : Scheme.{u}} {E'' : EllipticCurveGeom S''}
     (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) :
     pointsPullback (hg'.paste_horiz hg) (by simp [reassoc_of% h0', h0]) P =
       pointsPullback hg' h0' (pointsPullback hg h0 P) :=
-  ((eq_pointsPullback_iff _ _).mpr (by simp)).symm
+  Over.sectionsPullback_comp (G := Over.mk E.structureMap) (G' := Over.mk E'.structureMap)
+    (G'' := Over.mk E''.structureMap) hg _ hg' _ P
+
+/-- **Base change of points along the canonical maps between base changes is functorial**: for
+morphisms `l : T₃ ⟶ T₂` and `k : T₂ ⟶ T₁` over `S`, base changing a `T₁`-point of `E_{T₁}` along
+`E.baseChangeMap k` and then along `E.baseChangeMap l` is its base change along
+`E.baseChangeMap (l ≫ k)`. -/
+theorem pointsPullback_baseChangeMap_comp {T₁ T₂ T₃ : Scheme.{u}} {t₁ : T₁ ⟶ S} {t₂ : T₂ ⟶ S}
+    {t₃ : T₃ ⟶ S} (k : T₂ ⟶ T₁) (hk : k ≫ t₁ = t₂) (l : T₃ ⟶ T₂) (hl : l ≫ t₂ = t₃)
+    {m : T₃ ⟶ T₁} (hlk : l ≫ k = m) (Q : 𝟙_ (Over T₁) ⟶ Over.mk (E.baseChange t₁).structureMap) :
+    pointsPullback (E.isPullback_baseChangeMap m (by rw [← hlk, Category.assoc, hk, hl]))
+        (E.zero_baseChangeMap _ _) Q =
+      pointsPullback (E.isPullback_baseChangeMap l hl) (E.zero_baseChangeMap _ _)
+        (pointsPullback (E.isPullback_baseChangeMap k hk) (E.zero_baseChangeMap _ _) Q) := by
+  subst hlk
+  rw [eq_comm, eq_pointsPullback_iff, ← E.baseChangeMap_comp k hk l hl,
+    pointsPullback_left_comp_assoc, pointsPullback_left_comp, Category.assoc]
 
 variable (E) in
 /-- The **universal point** of `E`: the diagonal section of `E ×_S E`, viewed as a point of the

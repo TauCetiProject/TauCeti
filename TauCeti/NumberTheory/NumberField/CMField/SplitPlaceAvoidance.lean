@@ -5,10 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.DirichletDensity
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.PrimeDensity
 
 /-!
-# Split-place avoidance above an imaginary quadratic subfield
+# Split places outside a finite set
+
+A finite place `w` of a CM field `E` with `conj w ≠ w` is a split place. There are infinitely many
+(`TauCeti.NumberField.IsCMField.infinite_setOf_conjPlace_ne`), so some lie outside any given finite
+set. In fact the split places of prime norm outside a finite set have Dirichlet density one
+(`Set.Finite.hasDirichletDensity_prime_absNorm_conjPlace_ne_notMem`).
 
 When `K ⊆ E` is an extension of CM fields with `K` imaginary quadratic (`[K : ℚ] = 2`), every prime
 of `𝓞 K` above `u ∩ ℤ` is `u` or `conj u`
@@ -33,6 +41,36 @@ Apache 2.0, Copyright 2026 Anthropic, PBC).
 public section
 
 open NumberField NumberField.IsCMField Ideal
+
+namespace TauCeti.NumberField.IsCMField
+
+open IsDedekindDomain HeightOneSpectrum
+
+variable (E : Type*) [Field E] [NumberField E] [IsCMField E]
+
+/-- **A CM field has infinitely many split places**, that is, finite places that are not their own
+conjugate. -/
+theorem infinite_setOf_conjPlace_ne :
+    {w : HeightOneSpectrum (𝓞 E) | w.conjPlace ≠ w}.Infinite := fun h ↦
+  infinite_setOf_prime_absNorm (K := E) <|
+    ((finite_prime_absNorm_and_conjPlace_eq E).union h).subset fun w hw ↦
+      (em (w.conjPlace = w)).imp (⟨hw, ·⟩) id
+
+variable {E} in
+/-- **The split places of prime norm outside a finite set have Dirichlet density one** in a CM
+field. -/
+theorem _root_.Set.Finite.hasDirichletDensity_prime_absNorm_conjPlace_ne_notMem
+    {F : Set (HeightOneSpectrum (𝓞 E))} (hF : F.Finite) :
+    NumberField.Set.HasDirichletDensity {w : HeightOneSpectrum (𝓞 E) |
+      (Ideal.absNorm w.asIdeal).Prime ∧ w.conjPlace ≠ w ∧ w ∉ F} 1 := by
+  have hdeg := hasDirichletDensity_compl_higherDegreePrimes (K := E)
+  rw [compl_higherDegreePrimes] at hdeg
+  refine hdeg.of_finite_symmDiff
+    (((finite_prime_absNorm_and_conjPlace_eq E).union hF).subset fun w hw ↦ ?_)
+  simp only [Set.mem_symmDiff, Set.mem_ofPred_eq, Set.mem_union] at hw ⊢
+  tauto
+
+end TauCeti.NumberField.IsCMField
 
 namespace IsDedekindDomain.HeightOneSpectrum
 

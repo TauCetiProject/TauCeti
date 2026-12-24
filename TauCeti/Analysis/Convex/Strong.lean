@@ -77,10 +77,13 @@ strongly concave or convex there, by the one-dimensional second-derivative test 
 * `StrongConvexOn.le_inner_gradient_sub_of_differentiableAt`: at two differentiable points of the
   domain, the inner product of the gradient difference with their displacement is at least
   `m * ‖x - y‖ ^ 2`.
+* `StrongConvexOn.mul_norm_sub_le_norm_gradient_sub`: at two differentiable points of the domain,
+  the norm of the gradient difference is at least `m * ‖x - y‖`.
 * `StrongConvexOn.add_convexOn`: a strongly convex function plus a convex function is strongly
   convex with the same modulus.
 * `StrongConcaveOn.add`, `StrongConcaveOn.smul`: the moduli of a sum add, and a nonnegative
   multiple scales the modulus.
+* `TauCeti.strongConvexOn_sum`: the moduli of a finite sum of strongly convex functions add.
 * `TauCeti.strongConcaveOn_iff_fderiv_fderiv_self_le`: a function twice differentiable on an open
   convex set is `m`-strongly concave exactly when `D²f(x)(v, v) ≤ -m * ‖v‖ ^ 2` everywhere.
 * `ConvexOn.add_le_of_hasFDerivWithinAt`: a convex function lies above its tangent hyperplanes.
@@ -242,6 +245,18 @@ theorem StrongConvexOn.add {n : ℝ} {g : E → ℝ} (hf : StrongConvexOn s m f)
     (hg : StrongConvexOn s n g) : StrongConvexOn s (m + n) (f + g) :=
   (UniformConvexOn.add hf hg).mono fun r ↦ le_of_eq <| by simp only [Pi.add_apply]; ring
 
+/-- A finite sum of signed strongly convex functions on a convex set is strongly convex: the moduli
+of the summands add. -/
+theorem TauCeti.strongConvexOn_sum {ι : Type*} {t : Finset ι} {μ : ι → ℝ} {F : ι → E → ℝ}
+    (hs : Convex ℝ s) (hF : ∀ i ∈ t, StrongConvexOn s (μ i) (F i)) :
+    StrongConvexOn s (∑ i ∈ t, μ i) fun x ↦ ∑ i ∈ t, F i x := by
+  induction t using Finset.cons_induction with
+  | empty => simpa only [Finset.sum_empty] using strongConvexOn_zero.2 (convexOn_const 0 hs)
+  | cons a t ha ih =>
+    simp only [Finset.sum_cons]
+    exact (hF a (Finset.mem_cons_self a t)).add
+      (ih fun i hi ↦ hF i (Finset.mem_cons_of_mem hi))
+
 /-- Multiplying a signed strongly concave function by a nonnegative constant multiplies its
 modulus by that constant. -/
 theorem StrongConcaveOn.smul {c : ℝ} (hc : 0 ≤ c) (hf : StrongConcaveOn s m f) :
@@ -320,6 +335,21 @@ theorem StrongConvexOn.le_inner_gradient_sub_of_differentiableAt {H : Type*} [No
       hdy.hasFDerivAt.hasFDerivWithinAt
   rw [← InnerProductSpace.toDual_apply_apply]
   simpa only [map_sub, toDual_gradient] using h
+
+/-- **Strong monotonicity of the gradient in norm.** At two differentiable points in the domain, the
+norm of the gradient difference is at least `m * ‖x - y‖`. -/
+theorem StrongConvexOn.mul_norm_sub_le_norm_gradient_sub {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H] {s : Set H} {f : H → ℝ} {x y : H}
+    (hf : StrongConvexOn s m f) (hx : x ∈ s) (hy : y ∈ s)
+    (hdx : DifferentiableAt ℝ f x) (hdy : DifferentiableAt ℝ f y) :
+    m * ‖x - y‖ ≤ ‖∇ f x - ∇ f y‖ := by
+  rcases (norm_nonneg (x - y)).eq_or_lt with h0 | h0
+  · rw [← h0, mul_zero]
+    exact norm_nonneg _
+  refine le_of_mul_le_mul_right ?_ h0
+  rw [mul_assoc, ← sq]
+  exact (hf.le_inner_gradient_sub_of_differentiableAt hx hy hdx hdy).trans
+    (real_inner_le_norm _ _)
 
 /-- The squared dual norm of a derivative within the domain bounds the value gap
 of a strongly convex function to any comparison point in the domain. -/
