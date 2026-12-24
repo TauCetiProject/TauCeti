@@ -179,12 +179,14 @@ theorem ofSplitPlace_mem_typeLevel {v x : HeightOneSpectrum (𝓞 E)} (hv : v.co
     ofSplitPlace E ι v hv
       (GeneralLinearGroup.map (v.adicCompletionIntegers E).subtype j.val) ∈
       typeLevel E ι v x H := by
+  rw [← integralAdelicUnitaryGroup.coe_ofSplitPlace]
   refine mem_typeLevel_iff.2
-    ⟨⟨(ofSplitPlace_mem_integralAdelicUnitaryGroup_iff hv).2 ⟨j.val, rfl⟩, ?_⟩, ?_⟩
-  · rw [integralAdelicUnitaryGroup.residueProj_apply,
-      integralAdelicUnitaryGroup.integralProj_eq_iff.2 (proj_ofSplitPlace_self hv _)]
+    ⟨⟨(integralAdelicUnitaryGroup.ofSplitPlace E ι v hv j.val).property, ?_⟩, ?_⟩
+  · rw [Subtype.coe_eta, integralAdelicUnitaryGroup.residueProj_apply,
+      integralAdelicUnitaryGroup.integralProj_ofSplitPlace_self]
     exact j.property
-  · rw [cutComplPair_eq_one_of_mem_supportedOn (ofSplitPlace_mem_supportedOn hv _), map_one]
+  · rw [integralAdelicUnitaryGroup.coe_ofSplitPlace,
+      cutComplPair_eq_one_of_mem_supportedOn (ofSplitPlace_mem_supportedOn hv _), map_one]
     exact H.one_mem
 
 /-- The component at `v` of an element of the congruence subgroup placed at `v` is itself. -/
@@ -193,8 +195,11 @@ theorem typeLevelProj_ofSplitPlace {v x : HeightOneSpectrum (𝓞 E)} (hv : v.co
     {H : Subgroup (finiteAdelicUnitaryGroup E ι)} (j : localCongruenceSubgroup E v ι) :
     v.typeLevelProj x H ⟨_, ofSplitPlace_mem_typeLevel hv j⟩ = j :=
   Subtype.ext <| by
-    rw [coe_typeLevelProj, integralAdelicUnitaryGroup.integralProj_eq_iff, Subgroup.coe_inclusion,
-      proj_ofSplitPlace_self]
+    have h : Subgroup.inclusion typeLevel_le_integralAdelicUnitaryGroup
+        ⟨_, ofSplitPlace_mem_typeLevel (x := x) (H := H) hv j⟩ =
+          integralAdelicUnitaryGroup.ofSplitPlace E ι v hv j.val :=
+      Subtype.ext (integralAdelicUnitaryGroup.coe_ofSplitPlace v hv j.val).symm
+    rw [coe_typeLevelProj, h, integralAdelicUnitaryGroup.integralProj_ofSplitPlace_self]
 
 /-- An integral point with component `1` at `v` whose part off `x` lies in `H` is in the level. -/
 theorem mem_typeLevel_of_proj_eq_one {v x : HeightOneSpectrum (𝓞 E)}
