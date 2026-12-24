@@ -74,6 +74,7 @@ with a constant simplicial set.
   and composites.
 * `CategoryTheory.nerveMap_app_nerveEquiv_symm`: the map of nerves induced by a functor sends the
   vertex of an object to the vertex of its image.
+* `CategoryTheory.nerveMap_app_obj`: it acts on the objects of a simplex by the functor.
 * `CategoryTheory.nerveMap_app_mk₂`: it sends the `2`-simplex of a composable pair to the
   `2`-simplex of the image pair.
 * `CategoryTheory.nerve.homEquiv_map_nerveMap`, `CategoryTheory.nerve.edgeMk_map_nerveMap`: it
@@ -483,6 +484,14 @@ namespace CategoryTheory
 lemma nerveMap_app_nerveEquiv_symm {C D : Type u} [Category.{v} C] [Category.{v} D] (F : C ⥤ D)
     (X : C) : (nerveMap F).app (Opposite.op ⦋0⦌) (nerveEquiv.symm X) = nerveEquiv.symm (F.obj X) :=
   nerveMap_app_mk₀ F X
+
+/-- The `i`-th object of the image of a simplex under the map of nerves induced by a functor `F` is
+the image of its `i`-th object. -/
+@[simp]
+lemma nerveMap_app_obj {C D : Type u} [Category.{v} C] [Category.{v} D] (F : C ⥤ D)
+    {n : SimplexCategoryᵒᵖ} (s : (nerve C).obj n) (i : Fin (n.unop.len + 1)) :
+    ((nerveMap F).app n s).obj i = F.obj (s.obj i) :=
+  rfl
 
 /-- The map of nerves induced by a functor `F` sends the `2`-simplex `mk₂ f g` to
 `mk₂ (F.map f) (F.map g)`, as Mathlib's `nerveMap_app_mk₁` does for edges. -/

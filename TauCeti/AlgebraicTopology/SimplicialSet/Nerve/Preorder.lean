@@ -29,6 +29,8 @@ is sent to an upper bound.
   that are monotone along edges.
 * `CategoryTheory.nerve.hom_ext_of_preorder`: maps to the nerve of a preorder agree when they agree
   on vertices.
+* `CategoryTheory.nerve.mono_nerveMap_of_injective`: an injective monotone map induces a
+  monomorphism of nerves.
 -/
 
 public section
@@ -97,6 +99,17 @@ lemma homEquivOfPreorder_apply_coe (f : X ⟶ nerve P) (x : X _⦋0⦌) :
 lemma homEquivOfPreorder_symm_apply (g : {g : X _⦋0⦌ → P // ∀ ⦃x y⦄, X.Edge x y → g x ≤ g y}) :
     homEquivOfPreorder.symm g = homOfVertex g.val g.property :=
   (rfl)
+
+/-- An injective monotone map of preorders induces a monomorphism of nerves. -/
+lemma mono_nerveMap_of_injective {Q : Type u} [Preorder Q] {f : P → Q} (hf : Monotone f)
+    (h : Function.Injective f) : Mono (nerveMap hf.functor) := by
+  rw [NatTrans.mono_iff_mono_app]
+  intro n
+  rw [mono_iff_injective]
+  intro a b hab
+  refine nerve.ext_of_isThin (funext fun i ↦ h ?_)
+  have hi := congrArg (fun z ↦ z.obj i) hab
+  simpa only [nerveMap_app_obj, Monotone.functor_obj] using hi
 
 @[simp] theorem representableBy_homEquiv_obj {m n : ℕ} {α : Type u} [Preorder α]
     (e : α ≃o Fin (n + 1)) (θ : ⦋m⦌ ⟶ ⦋n⦌) (i : Fin (m + 1)) :
