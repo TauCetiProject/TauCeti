@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 
 /-!
 # The points of the nilpotent cone with values in an algebra
@@ -187,18 +186,6 @@ universe u
 
 variable {k H K : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [CommRing K] [HopfAlgebra k K]
   [Module.Finite k (Bialgebra.CotangentSpace k H)] [Module.Finite k (Bialgebra.CotangentSpace k K)]
-
-/-- **Pullback of invariant polynomials.** The differential of a homomorphism of groups pulls
-invariant polynomials back to invariant polynomials. -/
-theorem map_dualMap_mem_adjointInvariantPolynomials (φ : H →ₐc[k] K)
-    {p : SymmetricAlgebra k (Module.Dual k (Module.Dual k (Bialgebra.CotangentSpace k H)))}
-    (hp : p ∈ adjointInvariantPolynomials k H) :
-    SymmetricAlgebra.map k (dualCotangentMap φ).dualMap p ∈ adjointInvariantPolynomials k K := by
-  refine mem_adjointInvariantPolynomials_iff_lift_flip_baseChange_endOfPoint.mpr fun A _ _ g z ↦ ?_
-  rw [SymmetricAlgebra.lift_flip_baseChange_map_dualMap,
-    SymmetricAlgebra.lift_flip_baseChange_map_dualMap, LinearMap.baseChange_eq_lTensor,
-    φ.lTensor_dualCotangentMap_endOfPoint (WithConv.toConv g),
-    AlgHom.lift_flip_baseChange_endOfPoint_of_mem_adjointInvariantPolynomials _ _ hp]
 
 /-- **Homomorphisms of groups preserve the nilpotent cone.** The differential of the homomorphism
 `Spec K → Spec H` attached to `φ` maps the points of the nilpotent cone of `Spec K` to points of the

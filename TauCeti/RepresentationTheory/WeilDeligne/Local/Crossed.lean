@@ -48,8 +48,8 @@ a commutative group, such as the dual group of a torus, it says that `N = 0`
 * `TauCeti.LocalCrossedWeilDeligneParameter.instMulAction`: the gauge action of `G(Λ)`.
 * `TauCeti.LocalCrossedWeilDeligneParameter.ofCocycle`: the parameter with monodromy zero.
 * `TauCeti.LocalCrossedWeilDeligneParameter.mapAlgHom`: change of coefficients.
-* `TauCeti.LocalCrossedWeilDeligneParameter.equivScaled`: the parameters are the pairs `(c, N)` that
-  satisfy the eigenvalue equation, with no condition on the cone.
+* `TauCeti.LocalCrossedWeilDeligneParameter.equivCocycleMonodromy`: the parameters are the pairs
+  `(c, N)` that satisfy the eigenvalue equation, with no condition on the cone.
 
 ## Main results
 
@@ -168,7 +168,7 @@ variable (ρ η Λ) in
 parameter is the same as a crossed cocycle `c`, trivial on an open subgroup of inertia, and a vector
 `N` of `Λ ⊗ 𝔤` such that `Ad (c w) (w • N) = q ^ (-deg w) • N` for all `w`. In particular the
 cocycle and the monodromy determine the parameter. -/
-def equivScaled [Finite Q] : LocalCrossedWeilDeligneParameter K ρ η Λ ≃
+def equivCocycleMonodromy [Finite Q] : LocalCrossedWeilDeligneParameter K ρ η Λ ≃
     {p : CrossedCocycle ((pointsAction ρ Λ).comp η.toMonoidHom) × (Λ ⊗[k] 𝔤) //
       (∃ U : OpenSubgroup (inertiaSubgroup K), ∀ σ ∈ U, p.1 (inertiaToWeil K σ) = 1) ∧
         ∀ w, semidirectAdjoint ρ Λ (p.1.toSemidirectHom w) p.2 =
@@ -184,18 +184,18 @@ def equivScaled [Finite Q] : LocalCrossedWeilDeligneParameter K ρ η Λ ≃
   right_inv _ := rfl
 
 @[simp]
-theorem coe_equivScaled_apply [Finite Q] (D : LocalCrossedWeilDeligneParameter K ρ η Λ) :
-    (equivScaled ρ η Λ D : _ × _) = (D.cocycle, D.monodromy) :=
+theorem coe_equivCocycleMonodromy_apply [Finite Q] (D : LocalCrossedWeilDeligneParameter K ρ η Λ) :
+    (equivCocycleMonodromy ρ η Λ D : _ × _) = (D.cocycle, D.monodromy) :=
   (rfl)
 
 @[simp]
-theorem cocycle_equivScaled_symm [Finite Q] (p) :
-    ((equivScaled (K := K) ρ η Λ).symm p).cocycle = p.val.1 :=
+theorem cocycle_equivCocycleMonodromy_symm [Finite Q] (p) :
+    ((equivCocycleMonodromy (K := K) ρ η Λ).symm p).cocycle = p.val.1 :=
   (rfl)
 
 @[simp]
-theorem monodromy_equivScaled_symm [Finite Q] (p) :
-    ((equivScaled (K := K) ρ η Λ).symm p).monodromy = p.val.2 :=
+theorem monodromy_equivCocycleMonodromy_symm [Finite Q] (p) :
+    ((equivCocycleMonodromy (K := K) ρ η Λ).symm p).monodromy = p.val.2 :=
   (rfl)
 
 /-- **Parameters of a commutative group have monodromy zero**, for example those of the dual group

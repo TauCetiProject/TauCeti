@@ -19,6 +19,7 @@ public import TauCeti.Algebra.Lie.TracePowerPolynomial
 public import TauCeti.Algebra.Lie.Reductive.InvariantZeroLocus
 public import TauCeti.Algebra.Lie.Killing.NilpotentCone
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Polynomial.Degree.Map
@@ -109,6 +110,8 @@ matrix of the point acting on `M` has characteristic polynomial `T ^ d`.
 * `TauCeti.mem_adjointInvariantPolynomials_iff_lift_flip_baseChange_endOfPoint`: the invariant
   polynomials are the functions that are invariant under the points of the group with values in all
   commutative algebras.
+* `BialgHom.map_dualMap_mem_adjointInvariantPolynomials`: the differential of a homomorphism of
+  groups pulls invariant polynomials back to invariant polynomials.
 * `TauCeti.nilpotentConeIdeal_isHomogeneous` and `TauCeti.nilpotentConeSubcomodule`: the ideal
   is stable under scaling and under the adjoint action.
 * `TauCeti.nilpotentConeComoduleAlgebra`: the descended coaction on the full quotient ring
@@ -538,6 +541,20 @@ theorem mem_adjointInvariantPolynomials_iff_lift_flip_baseChange_endOfPoint
   -- A commutative semiring that is an algebra over the field `k` is a ring.
   let : CommRing A := { Algebra.semiringToRing k with mul_comm := mul_comm }
   exact h A g.ofConv z
+
+/-- **Pullback of invariant polynomials.** The differential of a homomorphism of groups pulls
+invariant polynomials back to invariant polynomials. -/
+theorem _root_.BialgHom.map_dualMap_mem_adjointInvariantPolynomials {K : Type u} [CommRing K]
+    [HopfAlgebra k K] [Module.Finite k (Bialgebra.CotangentSpace k K)] (φ : H →ₐc[k] K)
+    {p : SymmetricAlgebra k (Module.Dual k (Module.Dual k (Bialgebra.CotangentSpace k H)))}
+    (hp : p ∈ adjointInvariantPolynomials k H) :
+    SymmetricAlgebra.map k (Derivation.dualCotangentMap φ).dualMap p ∈
+      adjointInvariantPolynomials k K := by
+  refine mem_adjointInvariantPolynomials_iff_lift_flip_baseChange_endOfPoint.mpr fun A _ _ g z ↦ ?_
+  rw [SymmetricAlgebra.lift_flip_baseChange_map_dualMap,
+    SymmetricAlgebra.lift_flip_baseChange_map_dualMap, LinearMap.baseChange_eq_lTensor,
+    φ.lTensor_dualCotangentMap_endOfPoint (WithConv.toConv g),
+    AlgHom.lift_flip_baseChange_endOfPoint_of_mem_adjointInvariantPolynomials _ _ hp]
 
 end Points
 
