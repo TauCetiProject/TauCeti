@@ -31,8 +31,8 @@ instance when it is semisimple in characteristic zero.
 
 * `TauCeti.AffineGroup.Product.isCentralPoint_projectRight_of_injective`: if the restriction
   to the left factor is schematically dominant, the right factor maps into the center.
-* `TauCeti.CommHopfAlgCat.mem_kernelHopfIdeal_includeRight_iff` and
-  `TauCeti.CommHopfAlgCat.mem_kernelHopfIdeal_includeLeft_iff`: the kernel of the projection to
+* `CommHopfAlgCat.mem_kernelHopfIdeal_includeRight_iff` and
+  `CommHopfAlgCat.mem_kernelHopfIdeal_includeLeft_iff`: the kernel of the projection to
   one factor is the other factor.
 * `TauCeti.FiniteTypeCommHopfAlgCat.exists_comp_includeLeft_eq_or_exists_comp_includeRight_eq`: a
   quotient of `G₁ × G₂`, where `G₂` has no nontrivial homomorphism to a commutative group, is a
@@ -94,7 +94,7 @@ variable {R : Type u} [CommRing R] (H K : _root_.CommHopfAlgCat.{v} R)
 
 /-- The kernel of the projection from a product to its right factor is the left factor, whose
 coordinate map is `projectLeft`. -/
-theorem mem_kernelHopfIdeal_includeRight_iff {x : H ⊗[R] K} :
+theorem _root_.CommHopfAlgCat.mem_kernelHopfIdeal_includeRight_iff {x : H ⊗[R] K} :
     x ∈ kernelHopfIdeal (includeRight H K) ↔ projectLeft x = 0 := by
   -- `lTensor` of the counit is by definition the linear map underlying this algebra map.
   have h : projectLeft x = TensorProduct.rid R H
@@ -109,7 +109,7 @@ theorem mem_kernelHopfIdeal_includeRight_iff {x : H ⊗[R] K} :
 
 /-- The kernel of the projection from a product to its left factor is the right factor, whose
 coordinate map is `projectRight`. -/
-theorem mem_kernelHopfIdeal_includeLeft_iff {x : H ⊗[R] K} :
+theorem _root_.CommHopfAlgCat.mem_kernelHopfIdeal_includeLeft_iff {x : H ⊗[R] K} :
     x ∈ kernelHopfIdeal (includeLeft H K) ↔ projectRight x = 0 := by
   -- `rTensor` of the counit is by definition the linear map underlying this algebra map.
   have h : projectRight x = TensorProduct.lid R K
@@ -179,7 +179,7 @@ theorem exists_comp_includeLeft_eq_or_exists_comp_includeRight_eq
         ((_root_.Bialgebra.unitBialgHom k H).comp
           (_root_.Bialgebra.counitBialgHom k N.obj)) := by
       rw [comp_eq_unit_comp_counit_iff, hker]
-      exact fun x hx ↦ (mem_kernelHopfIdeal_includeRight_iff H K).mp
+      exact fun x hx ↦ (H.mem_kernelHopfIdeal_includeRight_iff K).mp
         (HopfIdeal.mem_comap.mp hx)
     have hfac := AffineGroup.Product.includeRight_comp_projectRight_comp_eq (i ≫ f).hom
       (congrArg _root_.CommHopfAlgCat.Hom.hom hleft)
@@ -188,7 +188,7 @@ theorem exists_comp_includeLeft_eq_or_exists_comp_includeRight_eq
     · rw [injective_iff_map_eq_zero]
       intro x hx
       have hx' : x ∈ kernelHopfIdeal i :=
-        hker ▸ HopfIdeal.mem_comap.mpr ((mem_kernelHopfIdeal_includeRight_iff H K).mpr hx)
+        hker ▸ HopfIdeal.mem_comap.mpr ((H.mem_kernelHopfIdeal_includeRight_iff K).mpr hx)
       rw [kernelHopfIdeal_def, hN, HopfIdeal.map_bot] at hx'
       exact HopfIdeal.mem_bot.mp hx'
     · refine Function.Injective.of_comp
