@@ -65,6 +65,9 @@ the other.
 * `TauCeti.IsLiouvilleCompletion.isCompact_liouvilleSkeleton`,
   `TauCeti.IsLiouvilleCompletion.liouvilleSkeleton_subset_interior`: the skeleton of a completion
   of `W` is compact and lies in the interior of `W`.
+* `TauCeti.IsLiouvilleCompletion.notMem_liouvilleSkeleton_of_notMem_interior`,
+  `TauCeti.IsLiouvilleCompletion.notMem_liouvilleSkeleton_of_mem_frontier`: points outside the
+  interior of `W`, in particular its boundary points, lie off the skeleton of a completion.
 
 ## References
 
@@ -299,6 +302,19 @@ theorem liouvilleSkeleton_subset_interior (h : IsLiouvilleCompletion ω α W)
   have := h.flowOf_neg_mem_interior hZ (h.isCompleteVectorField hZ)
     ((h.mem_liouvilleSkeleton_iff hZ).1 hx 1 zero_le_one) one_pos
   rwa [h.flowOf_flowOf hZ, neg_add_cancel, flowOf_zero Z] at this
+
+/-- Points outside the interior of the Liouville domain of a completion, in particular its
+boundary points, lie off the skeleton. -/
+theorem notMem_liouvilleSkeleton_of_notMem_interior (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (hx : x ∉ interior W) :
+    x ∉ liouvilleSkeleton Z :=
+  fun hx' ↦ hx (h.liouvilleSkeleton_subset_interior hZ hx')
+
+/-- The boundary points of the Liouville domain of a completion lie off the skeleton. -/
+theorem notMem_liouvilleSkeleton_of_mem_frontier (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (hx : x ∈ frontier W) :
+    x ∉ liouvilleSkeleton Z :=
+  h.notMem_liouvilleSkeleton_of_notMem_interior hZ (disjoint_right.1 disjoint_interior_frontier hx)
 
 end IsLiouvilleCompletion
 
