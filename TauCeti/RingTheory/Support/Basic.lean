@@ -13,11 +13,14 @@ public import Mathlib.RingTheory.FiniteLength
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Localization.Module
 
+import Mathlib.RingTheory.Artinian.Ring
 import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 import Mathlib.RingTheory.FiniteType
 import Mathlib.RingTheory.Localization.Finiteness
+import Mathlib.RingTheory.Spectrum.Prime.RingHom
 import Mathlib.Tactic.ENatToNat
+import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Localization.Annihilator
 
@@ -47,6 +50,11 @@ A surjection `q : M → N` whose localizations at a prime `P` have isomorphic ta
 `Nₚ` finite, has kernel vanishing at `P` (`Module.notMem_support_ker_of_isLocalizedModule`): the
 localized surjection `Mₚ → Nₚ` is injective because a finite module over a commutative ring has
 no surjection onto it from a module isomorphic to it with nonzero kernel (the Orzech property).
+
+A finitely generated `A`-module whose annihilator quotient `A ⧸ Module.annihilator A M` is Artinian
+has finite support (`Module.finite_support_of_isArtinianRing_quotient_annihilator`), and in
+particular every module that is finite as a set has finite support
+(`Module.finite_support_of_finite`).
 -/
 
 public section
@@ -166,5 +174,27 @@ theorem notMem_support_ker_of_isLocalizedModule {P : Ideal A} [P.IsPrime] (Aₚ 
     simp [qₚ, IsLocalizedModule.mapExtendScalars, LinearMap.mem_ker.mp hm]
   obtain ⟨⟨r, hr⟩, hrm⟩ := (IsLocalizedModule.eq_zero_iff P.primeCompl f).mp hfm
   exact ⟨r, hr, Subtype.ext hrm⟩
+
+/-- A finitely generated `A`-module whose annihilator quotient `A ⧸ Module.annihilator A M` is
+Artinian has finite support in `PrimeSpectrum A`. -/
+theorem finite_support_of_isArtinianRing_quotient_annihilator {M : Type*}
+    [AddCommGroup M] [Module A M] [Module.Finite A M]
+    [IsArtinianRing (A ⧸ Module.annihilator A M)] :
+    (Module.support A M).Finite := by
+  rw [Module.support_eq_zeroLocus,
+    show (Module.annihilator A M : Set A) =
+      (RingHom.ker (Ideal.Quotient.mk (Module.annihilator A M)) : Set A) by rw [Ideal.mk_ker],
+    ← range_comap_of_surjective _ (Ideal.Quotient.mk (Module.annihilator A M))
+      Ideal.Quotient.mk_surjective]
+  exact Set.finite_range _
+
+/-- An `A`-module that is finite as a set has finite support in `PrimeSpectrum A`. -/
+theorem finite_support_of_finite {M : Type*} [AddCommGroup M] [Module A M]
+    [Finite M] : (Module.support A M).Finite :=
+  have : IsArtinianRing (A ⧸ Module.annihilator A M) :=
+    TauCeti.isArtinianRing_quotient_annihilator
+      (isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, isArtinian_of_finite⟩)
+  have : Module.Finite A M := Module.Finite.of_finite
+  finite_support_of_isArtinianRing_quotient_annihilator
 
 end Module

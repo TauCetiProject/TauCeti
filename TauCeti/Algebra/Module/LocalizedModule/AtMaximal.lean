@@ -11,10 +11,11 @@ public import Mathlib.RingTheory.Artinian.Defs
 public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.Spectrum.Maximal.Basic
 
-import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.RingTheory.Artinian.Ring
+import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.LocalProperties.Submodule
-import Mathlib.RingTheory.Spectrum.Prime.RingHom
+import TauCeti.RingTheory.Artinian.FiniteLength
+import TauCeti.RingTheory.Support.Basic
 
 /-!
 # Direct-sum decomposition of modules into localizations at maximal ideals
@@ -70,35 +71,11 @@ namespace LocalizedModule
 
 private theorem isArtinianRing_quotient_annihilator_span {B M : Type*} [CommRing B]
     [AddCommGroup M] [Module B M] {x : M} (hx : IsArtinian B (B ∙ x)) :
-    IsArtinianRing (B ⧸ (B ∙ x).annihilator) := by
-  let e : (B ⧸ (B ∙ x).annihilator) ≃ₗ[B] (B ∙ x) :=
-    (Submodule.quotEquivOfEq _ _ (Submodule.annihilator_span_singleton x)) ≪≫ₗ
-      (LinearMap.toSpanSingleton B M x).quotKerEquivRange ≪≫ₗ
-      LinearEquiv.ofEq _ _ (LinearMap.range_toSpanSingleton x)
-  have : IsArtinian B (B ⧸ (B ∙ x).annihilator) := isArtinian_of_linearEquiv e.symm
-  exact isArtinian_of_tower B this
-
-private theorem exists_mul_sub_one_eq_neg_pow {R : Type*} [CommRing R]
-    (𝔪₀ : MaximalSpectrum R) {s : R} (hs : s ∉ 𝔪₀.asIdeal) (n : ℕ) :
-    ∃ u v : R, v ∈ 𝔪₀.asIdeal ∧ s * u - 1 = -v ^ n := by
-  have hsup : Ideal.span {s} ⊔ 𝔪₀.asIdeal = ⊤ := by
-    by_contra hne
-    have hmem : s ∈ Ideal.span {s} ⊔ 𝔪₀.asIdeal :=
-      Ideal.mem_sup_left (Ideal.mem_span_singleton_self s)
-    rw [← 𝔪₀.isMaximal.eq_of_le hne le_sup_right] at hmem
-    exact hs hmem
-  obtain ⟨u₀, hu₀, v, hv, hsum⟩ :=
-    Submodule.mem_sup.mp (hsup ▸ Submodule.mem_top : (1 : R) ∈ Ideal.span {s} ⊔ 𝔪₀.asIdeal)
-  obtain ⟨u₀, rfl⟩ := Ideal.mem_span_singleton.mp hu₀
-  refine ⟨u₀ * ∑ k ∈ Finset.range n, v ^ k, v, hv, ?_⟩
-  have h1 : s * u₀ = 1 - v := eq_sub_of_add_eq hsum
-  have h2 : (1 - v) * ∑ k ∈ Finset.range n, v ^ k = 1 - v ^ n := by
-    have hgeom : (∑ k ∈ Finset.range n, v ^ k) * (v - 1) = v ^ n - 1 := geom_sum_mul v n
-    rw [mul_comm, show (1 - v) = -(v - 1) by ring, mul_neg, hgeom, neg_sub]
-  calc s * (u₀ * ∑ k ∈ Finset.range n, v ^ k) - 1
-      = (s * u₀) * ∑ k ∈ Finset.range n, v ^ k - 1 := by ring
-    _ = (1 - v ^ n) - 1 := by rw [h1, h2]
-    _ = -v ^ n := by ring
+    IsArtinianRing (B ⧸ (B ∙ x).annihilator) :=
+  have : Module.Finite B (B ∙ x) := Module.Finite.iff_fg.mpr (Submodule.fg_span_singleton x)
+  have : IsArtinian B (B ∙ x) := hx
+  TauCeti.isArtinianRing_quotient_annihilator
+    (isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨isNoetherian_of_finite_isArtinian (B ∙ x), hx⟩)
 
 private theorem crt_idempotent_notMem {R : Type*} [CommRing R] [DecidableEq (MaximalSpectrum R)]
     {n : ℕ} (hn1 : 1 ≤ n)
@@ -142,15 +119,16 @@ private theorem exists_crt_idempotent_and_unit {R : Type*} [CommRing R] [IsArtin
   have hΨe (𝔪 : MaximalSpectrum R) :
       Ψ e 𝔪 = (Pi.single (M := fun 𝔮 : MaximalSpectrum R ↦ R ⧸ 𝔮.asIdeal ^ n) 𝔪₀ 1) 𝔪 :=
     congrFun (Ψ.apply_symm_apply _) 𝔪
-  have he_mul_pow (r : R) (hr : r ∈ 𝔪₀.asIdeal) : e * r ^ n = 0 :=
+  have he_mul_pow (i : R) (hi : i ∈ 𝔪₀.asIdeal ^ n) : e * i = 0 :=
     Ψ.injective (funext fun 𝔪 ↦ by
       rw [map_mul, map_zero, Pi.mul_apply, Pi.zero_apply,
-        show Ψ (r ^ n) 𝔪 = Ideal.Quotient.mk (𝔪.asIdeal ^ n) (r ^ n) from rfl, hΨe 𝔪]
+        show Ψ i 𝔪 = Ideal.Quotient.mk (𝔪.asIdeal ^ n) i from rfl, hΨe 𝔪]
       by_cases h𝔪 : 𝔪 = 𝔪₀
-      · subst h𝔪; rw [Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.pow_mem_pow hr n), mul_zero]
+      · subst h𝔪; rw [Ideal.Quotient.eq_zero_iff_mem.mpr hi, mul_zero]
       · rw [Pi.single_eq_of_ne h𝔪, zero_mul])
-  obtain ⟨u, v, hv, hsu⟩ := exists_mul_sub_one_eq_neg_pow 𝔪₀ hs n
-  refine ⟨e, u, n, crt_idempotent_notMem hn1 Ψ (fun _ _ ↦ rfl) 𝔪₀, ?_, ?_, ?_, he_mul_pow⟩
+  obtain ⟨u, i, hi, hu⟩ := Ideal.IsMaximal.exists_inv_pow 𝔪₀.asIdeal hs n
+  refine ⟨e, u, n, crt_idempotent_notMem hn1 Ψ (fun _ _ ↦ rfl) 𝔪₀, ?_, ?_, ?_,
+    fun r hr ↦ he_mul_pow (r ^ n) (Ideal.pow_mem_pow hr n)⟩
   · exact Ψ.injective (funext fun 𝔪 ↦ by
       rw [map_mul, Pi.mul_apply, hΨe 𝔪]
       by_cases h𝔪 : 𝔪 = 𝔪₀
@@ -166,7 +144,8 @@ private theorem exists_crt_idempotent_and_unit {R : Type*} [CommRing R] [IsArtin
     by_cases h𝔮 : 𝔮 = 𝔪
     · subst h𝔮; rw [Pi.single_eq_same, Pi.single_eq_of_ne h𝔪, mul_zero]
     · rw [Pi.single_eq_of_ne h𝔮, zero_mul]
-  · rw [hsu, mul_neg, he_mul_pow v hv, neg_zero]
+  · have hsu : s * u - 1 = -i := by rw [mul_comm, ← hu]; ring
+    rw [hsu, mul_neg, he_mul_pow i hi, neg_zero]
 
 private theorem mk_eq_zero_of_not_annihilator_le {B M : Type*} [CommRing B] [AddCommGroup M]
     [Module B M] {𝔐 : Ideal B} [𝔐.IsPrime] {x : M} (hI : ¬ (B ∙ x).annihilator ≤ 𝔐)
@@ -176,19 +155,6 @@ private theorem mk_eq_zero_of_not_annihilator_le {B M : Type*} [CommRing B] [Add
   rw [← LocalizedModule.zero_mk (1 : 𝔐.primeCompl), LocalizedModule.mk_eq]
   exact ⟨⟨r, hr𝔐⟩, by
     simpa [Submonoid.smul_def] using (Submodule.mem_annihilator_span_singleton x r).mp hr⟩
-
-private theorem mk_eq_of_smul_eq_smul {B M : Type*} [CommRing B] [AddCommGroup M] [Module B M]
-    (𝔐 : Ideal B) [𝔐.IsPrime] (b : B) (hb : b ∈ 𝔐.primeCompl)
-    {y₁ y₂ : LocalizedModule.AtPrime 𝔐 M} (h : b • y₁ = b • y₂) : y₁ = y₂ := by
-  have hbij := (Module.End.isUnit_iff _).mp
-    (IsLocalizedModule.map_units (LocalizedModule.mkLinearMap 𝔐.primeCompl M) ⟨b, hb⟩)
-  exact hbij.1 (by simpa [Module.algebraMap_end_apply] using h)
-
-private theorem comap_map_quotientMk_eq {B : Type*} [CommRing B] {I 𝔐 : Ideal B} (hI : I ≤ 𝔐) :
-    (𝔐.map (Ideal.Quotient.mk I)).comap (Ideal.Quotient.mk I) = 𝔐 := by
-  rw [Ideal.comap_map_of_surjective _ Ideal.Quotient.mk_surjective,
-    ← RingHom.ker_eq_comap_bot, Ideal.mk_ker, sup_eq_left]
-  exact hI
 
 private lemma algebraMap_mem_primeCompl_of_under_eq {A B : Type*} [CommSemiring A]
     [CommSemiring B] [Algebra A B] {𝔭 : Ideal A} [𝔭.IsPrime] {𝔐 : Ideal B} [𝔐.IsPrime]
@@ -243,12 +209,11 @@ for only finitely many maximal ideals `𝔐` of `B`. -/
 theorem finite_support_mk_atMaximal {x : M} (hx : IsArtinian B (B ∙ x)) :
     {𝔐 : MaximalSpectrum B |
       LocalizedModule.mk x (1 : 𝔐.asIdeal.primeCompl) ≠ 0}.Finite := by
-  let I := (B ∙ x).annihilator
-  have : IsArtinianRing (B ⧸ I) := isArtinianRing_quotient_annihilator_span hx
-  have hzero : (PrimeSpectrum.zeroLocus (I : Set B)).Finite := by
-    rw [show (I : Set B) = (RingHom.ker (Ideal.Quotient.mk I) : Set B) by rw [Ideal.mk_ker],
-      ← range_comap_of_surjective _ (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective]
-    exact Set.finite_range _
+  have : Module.Finite B (B ∙ x) := Module.Finite.iff_fg.mpr (Submodule.fg_span_singleton x)
+  have : IsArtinianRing (B ⧸ (B ∙ x).annihilator) := isArtinianRing_quotient_annihilator_span hx
+  have hzero : (PrimeSpectrum.zeroLocus ((B ∙ x).annihilator : Set B)).Finite := by
+    rw [← Module.support_eq_zeroLocus (R := B) (M := B ∙ x)]
+    exact Module.finite_support_of_isArtinianRing_quotient_annihilator
   refine Set.Finite.of_finite_image (f := fun 𝔐 : MaximalSpectrum B ↦
       (⟨𝔐.asIdeal, 𝔐.isMaximal.isPrime⟩ : PrimeSpectrum B)) ?_ ?_
   · refine hzero.subset ?_
@@ -281,7 +246,7 @@ private theorem exists_lift_single_atMaximal (hM : ∀ x : M, IsArtinian B (B �
         Ideal.IsMaximal.map_of_surjective_of_ker_le Ideal.Quotient.mk_surjective
           (by rwa [Ideal.mk_ker])⟩
     have hs₀ : Ideal.Quotient.mk I (s : B) ∉ 𝔪₀.asIdeal := fun hmem ↦
-      s.property ((comap_map_quotientMk_eq hI).le hmem)
+      s.property ((Ideal.comap_map_mk hI).le hmem)
     obtain ⟨e, u, _, he, hee, heother, hesu, _⟩ :=
       exists_crt_idempotent_and_unit 𝔪₀ (Ideal.Quotient.mk I s) hs₀
     obtain ⟨t₀, ht₀⟩ := Ideal.Quotient.mk_surjective e
@@ -305,7 +270,7 @@ private theorem exists_lift_single_atMaximal (hM : ∀ x : M, IsArtinian B (B �
             Ideal.IsMaximal.map_of_surjective_of_ker_le Ideal.Quotient.mk_surjective
               (by rwa [Ideal.mk_ker])⟩
         have hne : 𝔪 ≠ 𝔪₀ := fun heq ↦ h𝔐 <| MaximalSpectrum.ext <| by
-          rw [← comap_map_quotientMk_eq hI𝔐, ← comap_map_quotientMk_eq hI]
+          rw [← Ideal.comap_map_mk hI𝔐, ← Ideal.comap_map_mk hI]
           exact congrArg (fun q : MaximalSpectrum (B ⧸ I) ↦
             q.asIdeal.comap (Ideal.Quotient.mk I)) heq
         obtain ⟨t', ht', ht'e⟩ := heother 𝔪 hne
@@ -441,33 +406,25 @@ private theorem isUnit_smul_directSumAtMaximalOver (𝔭 : Ideal A) [𝔭.IsPrim
       (Module.End A (⨁ 𝔐 : {𝔐 : MaximalSpectrum B //
           𝔐.asIdeal.under A = 𝔭 ∧ Nontrivial (LocalizedModule.AtPrime 𝔐.asIdeal M)},
         LocalizedModule.AtPrime 𝔐.val.asIdeal M)) s) := by
-  classical
   let ι' := {𝔐 : MaximalSpectrum B //
     𝔐.asIdeal.under A = 𝔭 ∧ Nontrivial (LocalizedModule.AtPrime 𝔐.asIdeal M)}
   let F' : ι' → Type _ := fun 𝔐 ↦ LocalizedModule.AtPrime 𝔐.val.asIdeal M
-  have hcomp (𝔐 : ι') : Function.Bijective fun w : F' 𝔐 ↦ (s : A) • w := by
+  have hcomp (𝔐 : ι') : Function.Bijective (algebraMap A (Module.End A (F' 𝔐)) s) := by
     have hs := algebraMap_mem_primeCompl_of_under_eq 𝔐.property.1 s
     have hbij := (Module.End.isUnit_iff _).mp
       (IsLocalizedModule.map_units (LocalizedModule.mkLinearMap 𝔐.val.asIdeal.primeCompl M)
         ⟨algebraMap A B s, hs⟩)
     convert hbij using 1
     ext w
-    rw [Module.algebraMap_end_apply]
+    rw [Module.algebraMap_end_apply, Module.algebraMap_end_apply]
     exact (IsScalarTower.algebraMap_smul B (s : A) w).symm
-  rw [Module.End.isUnit_iff]
-  constructor
-  · intro y₁ y₂ h
-    refine DFinsupp.ext fun 𝔐 ↦ (hcomp 𝔐).1 ?_
-    have h' : ((s : A) • y₁) 𝔐 = ((s : A) • y₂) 𝔐 := congrFun (congrArg DFunLike.coe h) 𝔐
-    exact (DirectSum.smul_apply _ _ _).symm.trans (h'.trans (DirectSum.smul_apply _ _ _))
-  · intro y
-    let g : ∀ 𝔐 : ι', F' 𝔐 := fun 𝔐 ↦ (Equiv.ofBijective _ (hcomp 𝔐)).symm (y 𝔐)
-    refine ⟨DFinsupp.mk y.support fun 𝔐 ↦ g 𝔐.val, DFinsupp.ext fun 𝔐 ↦ ?_⟩
-    rw [Module.algebraMap_end_apply, DirectSum.smul_apply]
-    by_cases hmem : 𝔐 ∈ y.support
-    · rw [DFinsupp.mk_of_mem hmem]
-      exact (Equiv.ofBijective _ (hcomp 𝔐)).apply_symm_apply (y 𝔐)
-    · rw [DFinsupp.mk_of_notMem hmem, smul_zero, DFinsupp.notMem_support_iff.mp hmem]
+  have hlmap : algebraMap A (Module.End A (⨁ 𝔐 : ι', F' 𝔐)) s =
+      DirectSum.lmap fun 𝔐 ↦ algebraMap A (Module.End A (F' 𝔐)) s := by
+    refine LinearMap.ext fun y ↦ DFinsupp.ext fun 𝔐 ↦ ?_
+    simp [DirectSum.lmap_apply, DirectSum.smul_apply]
+  rw [Module.End.isUnit_iff, hlmap]
+  exact ⟨(DirectSum.lmap_injective _).2 fun 𝔐 ↦ (hcomp 𝔐).1,
+    (DirectSum.lmap_surjective _).2 fun 𝔐 ↦ (hcomp 𝔐).2⟩
 
 omit [Module A M] [IsScalarTower A B M] in
 private theorem surj_toDirectSumAtMaximalOver (hM : ∀ x : M, IsArtinian B (B ∙ x))
@@ -586,9 +543,11 @@ theorem atPrimeEquivDirectSumOver_mk (hM : ∀ x : M, IsArtinian B (B ∙ x))
           ((Ideal.mem_under A 𝔐.val.asIdeal).mpr hm))⟩ =
       LocalizedModule.mk x ⟨algebraMap A B s, hmem⟩ := rfl
   rw [this]
-  refine mk_eq_of_smul_eq_smul 𝔐.val.asIdeal (algebraMap A B s) hmem ?_
-  rw [IsScalarTower.algebraMap_smul, ← DirectSum.smul_apply, ← map_smul, smul'_mk,
-    ← Submonoid.smul_def, mk_cancel s x]
+  refine IsLocalizedModule.smul_injective (mkLinearMap 𝔐.val.asIdeal.primeCompl M)
+    ⟨algebraMap A B s, hmem⟩ ?_
+  dsimp only
+  rw [Submonoid.mk_smul, Submonoid.mk_smul, IsScalarTower.algebraMap_smul, ← DirectSum.smul_apply,
+    ← map_smul, smul'_mk, ← Submonoid.smul_def, mk_cancel s x]
   have h1 : atPrimeEquivDirectSumOver hM hmax 𝔭 (LocalizedModule.mk x 1) =
       toDirectSumAtMaximalOver hM 𝔭 x := by
     have := isLocalizedModule_toDirectSumAtMaximalOver hM hmax 𝔭

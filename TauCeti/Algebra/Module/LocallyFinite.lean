@@ -10,10 +10,11 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.RingTheory.Support
 public import TauCeti.Algebra.Module.LocalizedModule.AtMaximal
 
+import Mathlib.Algebra.Group.Pointwise.Set.Finite
+import Mathlib.Algebra.Module.Torsion.Basic
 import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.IntegralDomain
-import Mathlib.RingTheory.Spectrum.Prime.RingHom
 
 /-!
 # Locally finite modules and localization along an algebra map
@@ -33,14 +34,8 @@ with `LocalizedModule.atPrimeEquivDirectSumOver`, the localization of `M` at any
 `A` decomposes as the direct sum of its localizations at the maximal ideals of `B` lying over `𝔭`
 in the support of `M`.
 
-We also record two general finiteness facts for module supports in namespace `Module`: a finite
-`R`-module with Artinian quotient `R ⧸ Module.annihilator R M` has finite support, and in
-particular every module that is finite as a set has finite support.
-
 ## Main definitions and results
 
-* `Module.finite_support_of_isArtinianRing_quotient_annihilator`,
-  `Module.finite_support_of_finite`: finiteness of `Module.support R M`.
 * `TauCeti.IsLocallyFinite`: the mixin predicate asserting that every cyclic submodule is finite
   as a set.
 * `TauCeti.isLocallyFinite_iff_exists_finite_submodule`,
@@ -70,42 +65,6 @@ particular every module that is finite as a set has finite support.
 public section
 
 open DirectSum Submodule
-
-namespace Module
-
-/-- A finitely generated `R`-module whose annihilator quotient `R ⧸ Module.annihilator R M` is
-Artinian has finite support in `PrimeSpectrum R`. -/
-theorem finite_support_of_isArtinianRing_quotient_annihilator {R M : Type*} [CommRing R]
-    [AddCommGroup M] [Module R M] [Module.Finite R M]
-    [IsArtinianRing (R ⧸ Module.annihilator R M)] :
-    (Module.support R M).Finite := by
-  rw [Module.support_eq_zeroLocus,
-    show (Module.annihilator R M : Set R) =
-      (RingHom.ker (Ideal.Quotient.mk (Module.annihilator R M)) : Set R) by rw [Ideal.mk_ker],
-    ← range_comap_of_surjective _ (Ideal.Quotient.mk (Module.annihilator R M))
-      Ideal.Quotient.mk_surjective]
-  exact Set.finite_range _
-
-/-- An `R`-module that is finite as a set has finite support in `PrimeSpectrum R`. -/
-theorem finite_support_of_finite {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-    [Finite M] : (Module.support R M).Finite := by
-  let I := Module.annihilator R M
-  let φ : R →ₗ[R] (M → M) :=
-    { toFun := fun r m ↦ r • m
-      map_add' := fun r s ↦ funext fun m ↦ add_smul r s m
-      map_smul' := fun r s ↦ funext fun m ↦ mul_smul r s m }
-  have hker : LinearMap.ker φ = I := by
-    ext r
-    simp [φ, I, Module.mem_annihilator, funext_iff]
-  have hinj : Function.Injective (I.liftQ φ (le_of_eq hker.symm)) := by
-    rw [← LinearMap.ker_eq_bot, Submodule.ker_liftQ_eq_bot']
-    exact hker.symm
-  have : _root_.Finite (R ⧸ I) := _root_.Finite.of_injective _ hinj
-  have : IsArtinianRing (R ⧸ I) := isArtinian_of_finite
-  have : Module.Finite R M := Module.Finite.of_finite
-  exact finite_support_of_isArtinianRing_quotient_annihilator
-
-end Module
 
 namespace TauCeti
 
@@ -233,17 +192,11 @@ instance directSum {ι : Type*} {F : ι → Type*}
   have hfin_sup : Set.Finite ((⨆ i ∈ x.support, (R ∙ x i).map (DirectSum.lof R ι F i) :
       Submodule R (⨁ i, F i)) : Set (⨁ i, F i)) := by
     refine x.support.induction_on (by simp) fun i s _ ih ↦ ?_
-    rw [Finset.iSup_insert]
+    rw [Finset.iSup_insert, Submodule.coe_sup]
     have := IsLocallyFinite.finite_span_singleton (R := R) (x i)
     have h1 : Set.Finite (((R ∙ x i).map (DirectSum.lof R ι F i) : Submodule R (⨁ i, F i)) :
         Set (⨁ i, F i)) := (Set.toFinite _).image (DirectSum.lof R ι F i)
-    have hadd : Set.Finite ((fun p : (⨁ i, F i) × (⨁ i, F i) ↦ p.1 + p.2) ''
-        (((R ∙ x i).map (DirectSum.lof R ι F i) : Set (⨁ i, F i)) ×ˢ
-          ((⨆ j ∈ s, (R ∙ x j).map (DirectSum.lof R ι F j) : Submodule R (⨁ i, F i)) :
-            Set (⨁ i, F i)))) := (h1.prod ih).image _
-    refine hadd.subset fun z hz ↦ ?_
-    obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp hz
-    exact ⟨(a, b), ⟨ha, hb⟩, rfl⟩
+    exact h1.add ih
   refine ⟨⨆ i ∈ x.support, (R ∙ x i).map (DirectSum.lof R ι F i), hfin_sup, ?_⟩
   have hmem : (∑ i ∈ x.support, DirectSum.lof R ι F i (x i)) ∈
       ⨆ i ∈ x.support, (R ∙ x i).map (DirectSum.lof R ι F i) :=
@@ -293,19 +246,12 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 annihilator of every element is finite. -/
 theorem isLocallyFinite_iff_finite_quotient_annihilator :
     IsLocallyFinite R M ↔ ∀ x : M, Finite (R ⧸ (R ∙ x).annihilator) := by
-  refine ⟨fun h x ↦ ?_, fun h ↦ ⟨fun x ↦ ?_⟩⟩
-  · have := h.finite_span_singleton x
-    let e : (R ⧸ (R ∙ x).annihilator) ≃ₗ[R] (R ∙ x) :=
-      (Submodule.quotEquivOfEq _ _ (Submodule.annihilator_span_singleton x)) ≪≫ₗ
-        (LinearMap.toSpanSingleton R M x).quotKerEquivRange ≪≫ₗ
-        LinearEquiv.ofEq _ _ (LinearMap.range_toSpanSingleton x)
-    exact Finite.of_equiv _ e.symm.toEquiv
-  · have := h x
-    let e : (R ⧸ (R ∙ x).annihilator) ≃ₗ[R] (R ∙ x) :=
-      (Submodule.quotEquivOfEq _ _ (Submodule.annihilator_span_singleton x)) ≪≫ₗ
-        (LinearMap.toSpanSingleton R M x).quotKerEquivRange ≪≫ₗ
-        LinearEquiv.ofEq _ _ (LinearMap.range_toSpanSingleton x)
-    exact Finite.of_equiv _ e.toEquiv
+  rw [isLocallyFinite_iff_finite_span_singleton]
+  refine forall_congr' fun x ↦ ?_
+  let e : (R ⧸ (R ∙ x).annihilator) ≃ₗ[R] (R ∙ x) :=
+    Submodule.quotEquivOfEq _ _ (Ideal.annihilator_span_singleton_eq_torsionOf x) ≪≫ₗ
+      Ideal.quotTorsionOfEquivSpanSingleton R M x
+  exact (Equiv.finite_iff e.toEquiv).symm
 
 namespace IsLocallyFinite
 
