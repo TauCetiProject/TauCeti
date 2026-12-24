@@ -20,6 +20,9 @@ variable {ι α R : Type*}
 /-- The bundle of player `i` under the allocation `a`: the goods `a` sends to `i`. -/
 def bundle [Fintype α] [DecidableEq ι] (a : α → ι) (i : ι) : Finset α :=
   Finset.univ.filter fun g => a g = i
+/-- The bundle of `i` as a filter of the finset of all goods. -/
+theorem bundle_def [Fintype α] [DecidableEq ι] (a : α → ι) (i : ι) :
+    bundle a i = Finset.univ.filter fun g => a g = i := (rfl)
 @[simp, grind =]
 theorem mem_bundle [Fintype α] [DecidableEq ι] {a : α → ι} {i : ι} {g : α} :
     g ∈ bundle a i ↔ a g = i := by simp [bundle]
@@ -38,6 +41,7 @@ theorem disjoint_bundle [Fintype α] [DecidableEq ι] (a : α → ι) {i j : ι}
     Disjoint (bundle a i) (bundle a j) :=
   Set.pairwiseDisjoint_filter a Set.univ Finset.univ (Set.mem_univ i) (Set.mem_univ j) h
 /-- The bundles of all players cover every good. -/
+@[simp]
 theorem biUnion_bundle [Fintype α] [DecidableEq ι] [Fintype ι] [DecidableEq α] (a : α → ι) :
     Finset.univ.biUnion (bundle a) = Finset.univ :=
   Finset.biUnion_filter_eq_of_maps_to fun _ _ => Finset.mem_univ _
@@ -54,5 +58,15 @@ def IsEF1 [Fintype α] [LE R] (u : ι → Finset α → R) (a : α → ι) : Pro
 theorem isEF1_iff [Fintype α] [LE R] {u : ι → Finset α → R} {a : α → ι} : IsEF1 u a ↔
     ∀ i j, u i (bundle a j) ≤ u i (bundle a i) ∨
       ∃ g ∈ bundle a j, u i ((bundle a j).erase g) ≤ u i (bundle a i) := .rfl
+/-- An allocation that gives every player at most one good is envy-free up to one good, if no
+player values a bundle below the empty one. -/
+theorem isEF1_of_injective [Fintype α] [LE R] {u : ι → Finset α → R} {a : α → ι}
+    (hu : ∀ i B, u i ∅ ≤ u i B) (ha : Function.Injective a) : IsEF1 u a := fun i j => by
+  rcases (bundle a j).eq_empty_or_nonempty with h | ⟨g, hg⟩
+  · rw [h]; exact Or.inl (hu i _)
+  · have hs : (bundle a j).erase g = ∅ := Finset.eq_empty_of_forall_notMem fun g' hg' =>
+      (Finset.mem_erase.1 hg').1 (ha ((mem_bundle.1 (Finset.mem_of_mem_erase hg')).trans
+        (mem_bundle.1 hg).symm))
+    exact Or.inr ⟨g, hg, by rw [hs]; exact hu i _⟩
 end
 end TauCeti.FairDivision

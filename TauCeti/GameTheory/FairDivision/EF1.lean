@@ -10,7 +10,7 @@ import TauCeti.GroupTheory.Perm.Cycle.MapsTo
 # Existence of envy-free allocations up to one good (EF1)
 
 The definitions `bundle` and `IsEF1` are in `TauCeti.GameTheory.FairDivision.Allocation`.
-With at least one player, finitely many goods, and valuations into a linear order that are
+With at least one player, finitely many goods, and valuations into a total preorder that are
 monotone under inclusion, some allocation of all the goods is envy-free up to one good
 (`exists_isEF1_of_monotone`; Lipton–Markakis–Mossel–Saberi, EC 2004; adapting
 Bouveret–Chevaleyre–Maudet, *Handbook of Computational Social Choice*, 2016, Theorem 12.8,
@@ -28,10 +28,13 @@ private theorem IsEF1.transfer [Fintype α] [Preorder R] (ha : IsEF1 u a) {i k :
     u i (bundle a k) ≤ u i B ∨ ∃ g ∈ bundle a k, u i ((bundle a k).erase g) ≤ u i B :=
   (isEF1_iff.1 ha i k).elim (fun h => Or.inl (h.trans hle)) fun ⟨g, hg, h⟩ =>
     Or.inr ⟨g, hg, h.trans hle⟩
-private theorem exists_unenvied_of_maximal [Fintype α] [Finite ι] [Nonempty ι] [LinearOrder R]
+private theorem exists_unenvied_of_maximal [Fintype α] [Finite ι] [Nonempty ι] [Preorder R]
+    [@Std.Total R (· ≤ ·)]
     (hmax : MaximalFor (· ∈ {b | IsEF1 u b}) (fun b i => u i (bundle b i)) a) :
     ∃ i, ∀ j, u j (bundle a i) ≤ u j (bundle a j) := by
-  have : Fintype ι := Fintype.ofFinite ι; by_contra h; push Not at h; choose f hf using h
+  have : Fintype ι := Fintype.ofFinite ι; by_contra h; push Not at h; choose f hn using h
+  have hf j : u (f j) (bundle a (f j)) < u (f j) (bundle a j) :=
+    lt_of_le_not_ge ((total_of (· ≤ ·) _ _).resolve_right (hn j)) (hn j)
   obtain ⟨c, hc, hcs⟩ := (Set.mapsTo_univ f Set.univ).exists_isCycle
     (fun j _ heq => lt_irrefl _ (heq ▸ hf j)) Set.univ_nonempty
   have hge : ∀ k, u k (bundle a k) ≤ u k (bundle (c ∘ a) k) := fun k => by
@@ -55,47 +58,34 @@ private theorem isEF1_update_insert [Fintype α] [Preorder R] {S : Finset α} {g
   have hnotS (B : Finset α) : g₀ ∉ B ∩ S := fun h => hg₀ (Finset.mem_of_mem_inter_right h)
   have hins (k : ι) : bundle a' k ∩ insert g₀ S =
       if i₀ = k then insert g₀ (bundle a k ∩ S) else bundle a k ∩ S := by
-    ext x
-    rw [ha', bundle_update]; by_cases hx : x = g₀ <;> by_cases hk : i₀ = k <;> simp [hx, hk, hg₀]
+    rw [ha', bundle_update]; split_ifs
+    · exact (Finset.insert_inter_distrib _ _ _).symm
+    · rw [Finset.erase_inter_comm, Finset.erase_insert hg₀]
   have hmono (i : ι) : u i (bundle a i ∩ S) ≤ u i (bundle a' i ∩ insert g₀ S) := by
     rw [hins]; split_ifs <;> [exact hu i (Finset.subset_insert _ _); exact le_rfl]
   have herase (B : Finset α) : B.erase g₀ ∩ S = B ∩ S := (Finset.erase_inter _ _ _).trans
     (Finset.erase_eq_of_notMem (hnotS B))
-  have hSi (B : Finset α) (hB : g₀ ∉ B) : B ∩ insert g₀ S = B ∩ S :=
-    Finset.inter_insert_of_notMem hB
   refine isEF1_iff.2 fun i j => ?_
   by_cases hj : j = i₀
   · subst hj
     refine Or.inr ⟨g₀, by simp [a', bundle_update], ?_⟩
-    have her : (bundle a' j).erase g₀ ∩ insert g₀ S = bundle a j ∩ S := by
-      ext x; by_cases hx : x = g₀ <;> simp [ha', bundle_update, hx, hg₀]
-    rw [her]; exact (hi₀ i).trans (hmono i)
+    rw [Finset.erase_inter, hins, ite_eq_left rfl, Finset.erase_insert (hnotS _)]
+    exact (hi₀ i).trans (hmono i)
   have hbj : bundle a' j = (bundle a j).erase g₀ := by
     rw [ha', bundle_update, ite_eq_right (Ne.symm hj)]
   have hjeq : bundle a' j ∩ insert g₀ S = bundle a j ∩ S := by
-    rw [hbj, hSi _ (Finset.notMem_erase _ _), herase]
+    rw [hins, ite_eq_right (Ne.symm hj)]
   rcases ha.transfer (k := j) (le_refl (u i (bundle a i ∩ S))) with h | ⟨g, hg, h⟩
   · rw [hjeq]; exact Or.inl (h.trans (hmono i))
   by_cases hgg : g = g₀
   · subst hgg; rw [herase] at h; rw [hjeq]; exact Or.inl (h.trans (hmono i))
   refine Or.inr ⟨g, by rw [hbj, Finset.mem_erase]; exact ⟨hgg, hg⟩, ?_⟩
-  have her : (bundle a' j).erase g ∩ insert g₀ S = (bundle a j).erase g ∩ S := by
-    rw [hbj, Finset.erase_right_comm,
-      Finset.inter_insert_of_notMem (Finset.notMem_erase _ _), herase]
-  rw [her]; exact h.trans (hmono i)
+  rw [Finset.erase_inter, hjeq, ← Finset.erase_inter]; exact h.trans (hmono i)
 end
-private theorem isEF1_of_injective [Fintype α] [Preorder R] {u : ι → Finset α → R} {a : α → ι}
-    (hu : ∀ i, Monotone (u i)) (ha : Function.Injective a) : IsEF1 u a := isEF1_iff.2 fun i j => by
-  rcases (bundle a j).eq_empty_or_nonempty with h | ⟨g, hg⟩
-  · rw [h]; exact Or.inl (hu i (Finset.empty_subset _))
-  · have hs : (bundle a j).erase g = ∅ := Finset.eq_empty_of_forall_notMem fun g' hg' =>
-      (Finset.mem_erase.1 hg').1 (ha ((mem_bundle.1 (Finset.mem_of_mem_erase hg')).trans
-        (mem_bundle.1 hg).symm))
-    exact Or.inr ⟨g, hg, by rw [hs]; exact hu i (Finset.empty_subset _)⟩
 /-- EF1 allocations exist for monotone valuations (Lipton–Markakis–Mossel–Saberi): with at least
-one player, finitely many goods, and every valuation monotone under inclusion into a linear order,
+one player, finitely many goods, and every valuation monotone under inclusion into a total preorder,
 some allocation of all the goods is envy-free up to one good. -/
-theorem exists_isEF1_of_monotone [Nonempty ι] [Fintype α] [LinearOrder R]
+theorem exists_isEF1_of_monotone [Nonempty ι] [Fintype α] [Preorder R] [@Std.Total R (· ≤ ·)]
     (u : ι → Finset α → R) (hu : ∀ i, Monotone (u i)) : ∃ a : α → ι, IsEF1 u a := by
   by_cases hfin : Finite ι
   · suffices ∀ S : Finset α, ∃ a : α → ι, IsEF1 (fun i B => u i (B ∩ S)) a by
@@ -109,7 +99,8 @@ theorem exists_isEF1_of_monotone [Nonempty ι] [Fintype α] [LinearOrder R]
       obtain ⟨i₀, hi₀⟩ := exists_unenvied_of_maximal hmax
       exact ⟨_, isEF1_update_insert hmax.1 hu hg₀ hi₀⟩
   · have : Infinite ι := ⟨hfin⟩
-    exact ⟨_, isEF1_of_injective hu ((Infinite.natEmbedding ι).injective.comp
-      (Fin.val_injective.comp (Fintype.equivFin α).injective))⟩
+    exact ⟨_, isEF1_of_injective (fun i _ => hu i (Finset.empty_subset _))
+      ((Infinite.natEmbedding ι).injective.comp (Fin.val_injective.comp
+        (Fintype.equivFin α).injective))⟩
 end
 end TauCeti.FairDivision
