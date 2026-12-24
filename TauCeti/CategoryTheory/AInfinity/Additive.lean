@@ -364,11 +364,11 @@ private theorem prod_extend_compose {n : ℕ} (X : Fin (n + 2) → Slot.{u, w, z
     (f : ∀ i : Fin (n + 1), space (X i.succ) →ₗ[R] space (X i.castSucc)) :
     (List.ofFn fun i ↦ extend (X i.succ) (X i.castSucc) (f i)).prod =
       extend (X (Fin.last (n + 1))) (X 0)
-        (composeFinLinearMap (fun k ↦ ↥(space (X k))) f) := by
+        (LinearMap.compFin (fun k ↦ ↥(space (X k))) f) := by
   induction n with
   | zero =>
     rw [List.ofFn_succ, List.ofFn_zero, List.prod_cons, List.prod_nil, mul_one]
-    rw [composeFinLinearMap_succ, composeFinLinearMap_zero, LinearMap.comp_id]
+    rw [LinearMap.compFin_succ, LinearMap.compFin_zero, LinearMap.comp_id]
     -- The sole map has source slot X (Fin.last 1) and target X 0 by reduction of
     -- succ and castSucc on Fin 1, with space coerced to its underlying module.
     rfl
@@ -376,7 +376,7 @@ private theorem prod_extend_compose {n : ℕ} (X : Fin (n + 2) → Slot.{u, w, z
     rw [List.ofFn_succ, List.prod_cons]
     refine (congrArg (fun g ↦ extend _ _ (f 0) * g)
       (ih (fun i ↦ X i.succ) (fun i ↦ f i.succ))).trans ?_
-    rw [extend_mul_extend_same, composeFinLinearMap_succ (n := n + 1)]
+    rw [extend_mul_extend_same, LinearMap.compFin_succ (n := n + 1)]
     simp only [Fin.succ_last, Fin.castSucc_zero, Nat.succ_eq_add_one]
     -- The shifted family and its module instances now agree by beta reduction.
     rfl
@@ -394,7 +394,7 @@ theorem m_inclusion {n : ℕ} (X : Fin (n + 2) → AdditiveEnlargement.{u, w, z}
       (inclusion _ _ _ _ (f k ⊗ₜ[R] a k))) =
     homInclusion (X (Fin.last (n + 1))) (X 0)
       (inclusion _ _ (i (Fin.last (n + 1))) (i 0)
-        (composeFinLinearMap (fun k ↦ ↥((X k).obj (i k))) f ⊗ₜ[R]
+        (LinearMap.compFin (fun k ↦ ↥((X k).obj (i k))) f ⊗ₜ[R]
           homProjection (i (Fin.last (n + 1))) (i 0)
             (A.m (n + 1) fun k ↦ homInclusion _ _ (a k)))) := by
   apply embed_injective
