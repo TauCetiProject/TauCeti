@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.CategoryTheory.Linear.Biproduct
 public import TauCeti.CategoryTheory.Linear.Endomorphism
+public import TauCeti.CategoryTheory.Preadditive.IdentityDecomposition
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 /-!
@@ -72,6 +73,8 @@ finitely many split simple objects are read off as coordinates in bases of Hom m
   transports the family to its image `fun i ↦ H.obj (S i)`;
 * `TauCeti.IsSplitSimpleFamily.exists_sum_comp_eq_id`: the identity of every object is a finite
   sum of composites through members;
+* `TauCeti.IsSplitSimpleFamily.natTrans_ext`: natural transformations out of an additive functor
+  that agree on the members are equal;
 * `TauCeti.IsSplitSimpleFamily.exists_dual_bases`, `TauCeti.IsSplitSimpleFamily.free_finite_hom`
   and `TauCeti.IsSplitSimpleFamily.free_finite_homTo`: the Hom modules are free of finite rank, with
   mutually dual bases;
@@ -306,6 +309,14 @@ theorem exists_sum_comp_eq_id (X : C) :
           e.inv := by
         simp only [Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc]
     _ = 𝟙 X := by rw [biproduct.total, Category.id_comp, e.hom_inv_id]
+
+/-- Natural transformations out of an additive functor are equal if they agree on the members of a
+split simple family. -/
+theorem natTrans_ext {D : Type*} [Category* D] [Preadditive D] {F G : C ⥤ D} [F.Additive]
+    {α β : F ⟶ G} (h : ∀ i, α.app (S i) = β.app (S i)) : α = β := by
+  ext X
+  obtain ⟨K, _, f, p, q, hpq⟩ := hS.exists_sum_comp_eq_id X
+  exact F.hom_ext_of_sum_comp_eq_id hpq fun k ↦ by rw [α.naturality, β.naturality, h]
 
 /-- Over a nontrivial semiring the members of the family are nonzero: the identity of `S i` is
 the image of `1` under the injective structure map. -/
