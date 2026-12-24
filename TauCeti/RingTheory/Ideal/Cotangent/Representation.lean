@@ -33,9 +33,9 @@ over the induced automorphism of `k` (`IsLocalRing.cotangentSpaceMap`). If `G` a
 * `IsLocalRing.cotangentRepresentation_toCotangent`: `g` sends the class of `x` to that of `g • x`.
 * `IsLocalRing.cotangentRepresentation_comp_subtype`: the cotangent representation of a subgroup is
   the restriction of that of the group.
-* `IsLocalRing.finrank_quotient_fixedSubmodule_cotangentRepresentation`: the codimension of the
-  fixed space of an element that multiplies each member of a minimal family of generators of `𝔪` by
-  a scalar.
+* `IsLocalRing.finrank_quotient_fixedSubmodule_cotangentRepresentation_of_smul_eq_mul`: the
+  codimension of the fixed space of an element that multiplies each member of a minimal family of
+  generators of `𝔪` by a scalar.
 -/
 
 public section
@@ -94,7 +94,7 @@ theorem cotangentRepresentation_comp_subtype
 and let `x` be a minimal finite family of generators of the maximal ideal. If `g` multiplies each
 `x i` by some `c i`, then the fixed space of `g` in the cotangent space has codimension the number
 of indices `i` for which `c i` has residue different from `1`. -/
-theorem finrank_quotient_fixedSubmodule_cotangentRepresentation
+theorem finrank_quotient_fixedSubmodule_cotangentRepresentation_of_smul_eq_mul
     (h : ∀ (g : G) (a : A), residue A (g • a) = residue A a) {ι : Type*} [Finite ι] {x : ι → A}
     (hx : Ideal.span (Set.range x) = maximalIdeal A)
     (hcard : Nat.card ι = (maximalIdeal A).spanFinrank) {g : G} {c : ι → A}
@@ -108,7 +108,7 @@ theorem finrank_quotient_fixedSubmodule_cotangentRepresentation
   let v (i : ι) : CotangentSpace A := (maximalIdeal A).toCotangent ⟨x i, hmem i⟩
   have hspan : Submodule.span (ResidueField A) (Set.range v) = ⊤ :=
     Ideal.span_range_toCotangent_eq_top (f := fun i ↦ ⟨x i, hmem i⟩) hx
-  refine LinearMap.finrank_quotient_fixedSubmodule_of_basis
+  refine LinearMap.finrank_quotient_fixedSubmodule_of_apply_eq_smul
     (basisOfTopLeSpanOfCardEqFinrank v hspan.ge (by
       rw [← Nat.card_eq_fintype_card, hcard,
         spanFinrank_maximalIdeal_eq_finrank_cotangentSpace_of_fg hfg])) fun i ↦ ?_

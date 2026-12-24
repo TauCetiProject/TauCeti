@@ -38,8 +38,8 @@ codimension the rank of `f - 1`.
 * `LinearMap.finrank_quotient_fixedSubmodule_dualMap`: the quotients by the fixed spaces of an
   endomorphism and of its transpose have the same `finrank`; in finite dimension, the two fixed
   spaces have the same codimension.
-* `LinearMap.finrank_quotient_fixedSubmodule_of_basis`: the fixed space of a diagonal endomorphism
-  has codimension the number of diagonal entries different from `1`.
+* `LinearMap.finrank_quotient_fixedSubmodule_of_apply_eq_smul`: the fixed space of a diagonal
+  endomorphism has codimension the number of diagonal entries different from `1`.
 -/
 
 public section
@@ -205,7 +205,7 @@ theorem LinearMap.finrank_quotient_fixedSubmodule_dualMap {K V : Type*} [Field K
 vector `b i` of a basis by a scalar `c i`, then the quotient by its fixed space has `finrank` the
 number of indices `i` with `c i ≠ 1`. If there are infinitely many such indices, both sides
 are `0`. -/
-theorem LinearMap.finrank_quotient_fixedSubmodule_of_basis {R M ι : Type*} [Ring R]
+theorem LinearMap.finrank_quotient_fixedSubmodule_of_apply_eq_smul {R M ι : Type*} [Ring R]
     [NoZeroDivisors R] [StrongRankCondition R] [AddCommGroup M] [Module R M] (b : Basis ι R M)
     {f : M →ₗ[R] M} {c : ι → R} (hf : ∀ i, f (b i) = c i • b i) :
     finrank R (M ⧸ f.fixedSubmodule) = Nat.card {i // c i ≠ 1} := by

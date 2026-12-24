@@ -306,7 +306,8 @@ theorem FixedPoints.isRegularLocalRing_subring_iff_of_smul_eq_mul {A G ι : Type
       Subgroup.closure {g : G | Nat.card {i // residue A (c g i) ≠ 1} ≤ 1} = ⊤ := by
   rw [FixedPoints.isRegularLocalRing_subring_iff_pseudoreflectionSubgroup_sup_ker_eq_top hG hres,
     ← Representation.closure_finrank_quotient_fixedSubmodule_le_one]
-  simp only [finrank_quotient_fixedSubmodule_cotangentRepresentation hres hx hcard (hc _)]
+  simp only [finrank_quotient_fixedSubmodule_cotangentRepresentation_of_smul_eq_mul hres hx hcard
+    (hc _)]
 
 /-- **Regular invariants of diagonal actions on power series.** Let `G` be a finite group of order
 invertible in a field `k`, acting on the power series ring over `k` in finitely many variables by
