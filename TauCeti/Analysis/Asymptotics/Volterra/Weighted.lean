@@ -293,6 +293,17 @@ private theorem max_mul_le_max {q j κ : ℝ} (h : q * j ≤ κ) :
   · rw [max_eq_left hq]
     exact h.trans (le_max_left _ _)
 
+omit [NormedAlgebra ℝ 𝕜] [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E] in
+/-- If `q ≥ 0` and `q * ‖j‖ ≤ κ`, the forcing weight `q * ‖w • j‖` is at most `κ * ‖w‖`. -/
+private theorem mul_norm_smul_le_mul_norm {q κ : ℝ} {w : 𝕜} {j : E} (hq : 0 ≤ q)
+    (hj : q * ‖j‖ ≤ κ) : q * ‖w • j‖ ≤ κ * ‖w‖ :=
+  calc q * ‖w • j‖ ≤ ‖w‖ * (q * ‖j‖) := by
+        grw [norm_smul_le]
+        exact (mul_left_comm _ _ _).le
+    _ ≤ κ * ‖w‖ := by
+        rw [mul_comm κ]
+        exact mul_le_mul_of_nonneg_left hj (norm_nonneg _)
+
 omit [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E] in
 /-- The pulled-back forcing term `max (Q ∘ τ) 0 * ‖(|τ'| • φ ∘ τ) • J ∘ τ‖` is integrable on every
 ray. -/
@@ -309,14 +320,8 @@ private theorem integrableOn_pullback_forcing {I : Set ℝ} (T : VolterraReparam
           measurableSet_Ioi)).norm).mono_set hsub) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
   rw [Real.norm_of_nonneg (mul_nonneg (le_max_right _ _) (norm_nonneg _))]
-  calc max (Q (T.τ t)) 0 * ‖(|T.τ' t| • φ (T.τ t)) • J (T.τ t)‖
-      ≤ ‖|T.τ' t| • φ (T.τ t)‖ * (max (Q (T.τ t)) 0 * ‖J (T.τ t)‖) := by
-        grw [norm_smul_le]
-        exact (mul_left_comm _ _ _).le
-    _ ≤ max κ 0 * ‖|T.τ' t| • φ (T.τ t)‖ := by
-        rw [mul_comm (max κ 0)]
-        exact mul_le_mul_of_nonneg_left (max_mul_le_max (hκ _ (T.mapsTo_τ (hsub ht))))
-          (norm_nonneg _)
+  exact mul_norm_smul_le_mul_norm (le_max_right _ _)
+    (max_mul_le_max (hκ _ (T.mapsTo_τ (hsub ht))))
 
 /-- The pulled-back coefficient term `P₀ ∘ τ * max (Q ∘ τ) 0 * ‖|τ'| • ψ ∘ τ‖` is integrable on
 every ray. -/
@@ -494,13 +499,7 @@ private theorem norm_le_weightedVolterra_bound {R : Set ℝ} {I : Set ℝ} (hRm 
     refine integral_mono_of_nonneg (ae_of_all _ fun v ↦ by positivity) (hφ.norm.const_mul κ) ?_
     filter_upwards [ae_restrict_mem hRm] with v hv
     rw [max_eq_left (hQ v hv)]
-    calc Q v * ‖φ v • J v‖ ≤ ‖φ v‖ * (Q v * ‖J v‖) := by
-          grw [norm_smul_le]
-          · exact (mul_left_comm _ _ _).le
-          · exact hQ v hv
-      _ ≤ κ * ‖φ v‖ := by
-          rw [mul_comm κ]
-          exact mul_le_mul_of_nonneg_left (hκ v (hRI hv)) (norm_nonneg _)
+    exact mul_norm_smul_le_mul_norm (hQ v hv) (hκ v (hRI hv))
   have hΨ : ∫ v in R, P₀ v * max (Q v) 0 * ‖ψ v‖ ≤ κ₀ * ∫ v in R, ‖ψ v‖ := by
     rw [← integral_const_mul]
     refine integral_mono_of_nonneg ?_ (hψ.norm.const_mul κ₀) ?_
@@ -591,12 +590,7 @@ omit [NormedAlgebra ℝ 𝕜] [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E] in
 private theorem mul_norm_smul_le_div_mul {q κ κ₀ : ℝ} {w : 𝕜} {j : E} (hq : 0 ≤ q)
     (hκ₀ : κ₀ ≠ 0) (hj : q * ‖j‖ ≤ κ) : q * ‖w • j‖ ≤ κ / κ₀ * (κ₀ * ‖w‖) := by
   rw [← mul_assoc, div_mul_cancel₀ _ hκ₀]
-  calc q * ‖w • j‖ ≤ ‖w‖ * (q * ‖j‖) := by
-        grw [norm_smul_le]
-        exact (mul_left_comm _ _ _).le
-    _ ≤ κ * ‖w‖ := by
-        rw [mul_comm κ]
-        exact mul_le_mul_of_nonneg_left hj (norm_nonneg _)
+  exact mul_norm_smul_le_mul_norm hq hj
 
 /-- A solution of the pulled-back equation satisfying the bound of `exists_pullback_solution` is
 `O(P₀ ∘ τ)` almost everywhere on every ray `(s, ∞)`, `s > 0`. -/
