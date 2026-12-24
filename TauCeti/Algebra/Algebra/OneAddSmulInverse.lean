@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Basic
+import TauCeti.Algebra.Ring.Invertible
 
 /-!
 # The transform `T ↦ T (1 + ω T)⁻¹` in an algebra
@@ -31,12 +32,12 @@ namespace IsUnit
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {ω : R} {T : A}
 
-/-- If `1 + ω T` is invertible and `T' = T (1 + ω T)⁻¹`, then `1 - ω T' = (1 + ω T)⁻¹`. -/
+/-- If `1 + ω T` is invertible and `T' = T (1 + ω T)⁻¹`, then `1 - ω T' = (1 + ω T)⁻¹`. This
+is the resolvent identity `Ring.inverse_one_sub_eq` for `-ω T`. -/
 theorem one_add_neg_smul_mul_ringInverse (h : IsUnit (1 + ω • T)) :
     1 + (-ω) • (T * (1 + ω • T)⁻¹ʳ) = (1 + ω • T)⁻¹ʳ := by
-  -- Compare the products with the unit `1 + ω T`.
-  refine h.mul_right_cancel ?_
-  simp [add_mul, mul_assoc, Ring.inverse_mul_cancel _ h]
+  have := Ring.inverse_one_sub_eq (x := (-ω) • T) (by simpa using h)
+  simpa using this.symm
 
 /-- **The transform with `-ω` undoes the transform with `ω`**: if `1 + ω T` is invertible and
 `T' = T (1 + ω T)⁻¹`, then `T' (1 - ω T')⁻¹ = T`. -/
