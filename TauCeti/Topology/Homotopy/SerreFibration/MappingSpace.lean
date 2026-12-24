@@ -193,6 +193,15 @@ def liftEvalHomotopy [LocallyCompactSpace K] (g : C(K, B)) {v₀ v₁ : K} (γ :
     (congrArg (fun k ↦ (k, DFunLike.coe (F := C(K, E)) x.val k)) γ.target).trans
       (p.coe_pullbackFiberι_apply (TopCat.ofHom g) h₁ (p.liftEval g h₁ x)).symm
 
+/-- At time `t`, the homotopy `liftEvalHomotopy` evaluates a lift at the point `γ t`. This is a
+rewrite lemma, not a simp lemma: the type of its left-hand side contains `TopCat.ofHom g`, which
+simp normalises, so simp does not match it. -/
+lemma coe_liftEvalHomotopy_apply [LocallyCompactSpace K] (g : C(K, B)) {v₀ v₁ : K}
+    (γ : Path v₀ v₁) {b₀ b₁ : B} (h₀ : g v₀ = b₀) (h₁ : g v₁ = b₁) (t : unitInterval)
+    (w : ((mappingSpace K).map p).fiber g) :
+    (p.liftEvalHomotopy g γ h₀ h₁ (t, w)).val = (γ t, DFunLike.coe (F := C(K, E)) w.val (γ t)) :=
+  (rfl)
+
 end TopCat.Hom
 
 namespace TauCeti.TopCat
