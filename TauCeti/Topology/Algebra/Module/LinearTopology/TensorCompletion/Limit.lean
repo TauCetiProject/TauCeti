@@ -150,7 +150,8 @@ kernels of the projections to `(V / U i) ⊗ (W / T i)` form a basis of neighbou
 theorem hasBasis_nhds_zero_ker_proj :
     (𝓝 (0 : TensorCompletion R V W)).HasBasis (fun _ ↦ True)
       fun i ↦ (LinearMap.ker (proj (hU i) (hT i)).toLinearMap : Set (TensorCompletion R V W)) := by
-  have hb := (hasBasis_nhds_zero_tensorProduct R V W).hasBasis_of_isDenseInducing Completion.isDenseInducing_coe
+  have hb := (hasBasis_nhds_zero_tensorProduct R V W).hasBasis_of_isDenseInducing
+    Completion.isDenseInducing_coe
   rw [Completion.coe_zero] at hb
   refine hb.to_hasBasis (fun ⟨U', T'⟩ ⟨hU', hT'⟩ ↦ ?_) fun i _ ↦ ?_
   · obtain ⟨i, hi, hi'⟩ := hUT U' T' hU' hT'

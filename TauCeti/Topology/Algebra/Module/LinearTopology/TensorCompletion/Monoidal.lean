@@ -68,7 +68,8 @@ variable (R V V' W W' : Type*) [CommRing R]
 
 /-- The symmetry of the algebraic tensor product is continuous. -/
 theorem continuous_tensorComm : Continuous (TensorProduct.comm R V W) := by
-  refine (continuous_tensorProduct_iff (f := (TensorProduct.comm R V W).toLinearMap)).2 fun P hP ↦ ?_
+  refine (continuous_tensorProduct_iff
+    (f := (TensorProduct.comm R V W).toLinearMap)).2 fun P hP ↦ ?_
   obtain ⟨T, U, hT, hU, hTP, hUP⟩ := isOpen_tensorProduct_iff.1 hP
   exact ⟨U, T, hU, hT, fun u hu w ↦ by simpa using hUP w u hu,
     fun v t ht ↦ by simpa using hTP t ht v⟩
@@ -253,8 +254,9 @@ noncomputable def equivOfCofinal (f : V →L[R] V') (g : W →L[R] W')
     (hg' : ∀ T : Submodule R W, IsOpen (T : Set W) →
       ∃ T' : Submodule R W', IsOpen (T' : Set W') ∧ T'.comap (g : W →ₗ[R] W') ≤ T) :
     TensorCompletion R V W ≃L[R] TensorCompletion R V' W' :=
-  .completionOfIsInducing ⟨TensorProduct.map (f : V →ₗ[R] V') (g : W →ₗ[R] W'), continuous_tensorMap f g⟩
-    (isInducing_tensorMap hf hf' hg hg') (denseRange_tensorMap hf hg)
+  .completionOfIsDenseInducing
+    ⟨TensorProduct.map (f : V →ₗ[R] V') (g : W →ₗ[R] W'), continuous_tensorMap f g⟩
+    ⟨isInducing_tensorMap hf hf' hg hg', denseRange_tensorMap hf hg⟩
 
 /-- As a continuous linear map, `equivOfCofinal f g` is the map induced by `f` and `g`. -/
 @[simp]
@@ -289,7 +291,8 @@ noncomputable def completionLeft :
     TensorCompletion R V W ≃L[R] TensorCompletion R (Completion V) W :=
   equivOfCofinal Completion.toComplL (.id R W)
     (fun _ ↦ LinearMap.range_sup_eq_top_of_denseRange _ Completion.denseRange_coe)
-    (fun U hU ↦ ⟨(U.map (Completion.toComplL : V →L[R] Completion V).toLinearMap).topologicalClosure,
+    (fun U hU ↦ ⟨(U.map
+        (Completion.toComplL : V →L[R] Completion V).toLinearMap).topologicalClosure,
       by simpa using Completion.isOpen_closure_image_coe (G := U.toAddSubgroup) hU,
       SetLike.coe_subset_coe.1 <| by
         simpa using (Completion.preimage_closure_image_coe (G := U.toAddSubgroup) hU).subset⟩)
@@ -311,7 +314,8 @@ theorem completionLeft_apply (x : TensorCompletion R V W) :
 @[simp]
 theorem completionLeft_coe (z : V ⊗[R] W) :
     completionLeft R V W z =
-      TensorProduct.map (Completion.toComplL (S := R) (α := V)).toLinearMap (.id : W →ₗ[R] W) z := by
+      TensorProduct.map (Completion.toComplL (S := R) (α := V)).toLinearMap
+        (.id : W →ₗ[R] W) z := by
   simp [completionLeft_apply]
 
 /-- On pure tensors the inverse of `completionLeft` is `v ⊗ w ↦ v ⊗ w`, for `v` in the module
@@ -332,7 +336,8 @@ theorem completionRight_apply (x : TensorCompletion R W V) :
 @[simp]
 theorem completionRight_coe (z : W ⊗[R] V) :
     completionRight R V W z =
-      TensorProduct.map (.id : W →ₗ[R] W) (Completion.toComplL (S := R) (α := V)).toLinearMap z := by
+      TensorProduct.map (.id : W →ₗ[R] W)
+        (Completion.toComplL (S := R) (α := V)).toLinearMap z := by
   simp [completionRight_apply]
 
 /-- On pure tensors the inverse of `completionRight` is `w ⊗ v ↦ w ⊗ v`, for `v` in the module
@@ -357,7 +362,8 @@ variable (R V W X : Type*) {V' W' X' : Type*} [CommRing R]
 
 /-- The associativity isomorphism of the algebraic tensor product is continuous. -/
 theorem continuous_tensorAssoc : Continuous (TensorProduct.assoc R V W X) := by
-  refine (continuous_tensorProduct_iff (f := (TensorProduct.assoc R V W X).toLinearMap)).2 fun P hP ↦ ?_
+  refine (continuous_tensorProduct_iff
+    (f := (TensorProduct.assoc R V W X).toLinearMap)).2 fun P hP ↦ ?_
   obtain ⟨U, S, hU, hS, hUP, hSP⟩ := isOpen_tensorProduct_iff.1 hP
   obtain ⟨T, Y, hT, hY, hTS, hYS⟩ := isOpen_tensorProduct_iff.1 hS
   refine ⟨LinearMap.ker (TensorProduct.map U.mkQ T.mkQ), Y, isOpen_ker_tensorMap_mkQ hU hT, hY,
@@ -425,7 +431,7 @@ theorem continuousLinearMap_ext_threefold {M : Type*} [AddCommMonoid M] [Module 
         TensorCompletion R V W ⊗[R] X)) : f = g := by
   refine continuousLinearMap_ext fun z x ↦ ?_
   have hc := (Completion.continuous_coe _).comp
-    (continuous_tmul_right (R := R) (TensorCompletion R V W) x)
+    (continuous_tmul_const (R := R) (TensorCompletion R V W) x)
   induction z using Completion.induction_on with
   | hp => exact isClosed_eq (f.continuous.comp hc) (g.continuous.comp hc)
   | ih z =>

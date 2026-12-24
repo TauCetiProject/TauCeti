@@ -19,7 +19,7 @@ actions (`ContinuousLinearMap.completion_smul` and `ContinuousLinearMap.fromComp
 and reflecting it (`completion_smul_iff`, `fromCompletion_smul_iff`). `fromCompletion` is
 characterized by `ContinuousLinearMap.comp_toComplL_eq_iff`. Continuous semilinear maps from a
 completion to a Hausdorff module are determined on the original module
-(`ContinuousLinearMap.completion_ext`).
+(`ContinuousLinearMap.ext_completion`).
 Subtraction of continuous semilinear maps between uniform modules commutes with extension to the
 separated completions (`ContinuousLinearMap.completion_sub`). Extending a compact operator into a
 complete Hausdorff space to the completion of its domain preserves compactness
@@ -30,8 +30,8 @@ completions (`ContinuousLinearEquiv.completion`) by completing its forward and i
 semilinear maps using Mathlib's `ContinuousLinearMap.completion`. No separation or completeness
 assumption on the original spaces is needed.
 A continuous linear map that is inducing with dense range also extends to an equivalence of
-completions (`ContinuousLinearEquiv.completionOfIsInducing`), and a complete Hausdorff module is its
-own completion (`UniformSpace.Completion.continuousLinearEquivSelf`).
+completions (`ContinuousLinearEquiv.completionOfIsDenseInducing`), and a complete Hausdorff module
+is its own completion (`UniformSpace.Completion.continuousLinearEquivSelf`).
 -/
 
 public section
@@ -49,7 +49,7 @@ variable {R S E F : Type*} [Semiring R] [Semiring S] {σ : R →+* S}
 
 /-- Continuous semilinear maps from a completion to a Hausdorff module agree if they agree on the
 original module. -/
-theorem completion_ext {f g : Completion E →SL[σ] F} (h : ∀ x : E, f x = g x) : f = g :=
+theorem ext_completion {f g : Completion E →SL[σ] F} (h : ∀ x : E, f x = g x) : f = g :=
   DFunLike.coe_injective (Completion.ext f.continuous g.continuous h)
 
 end Ext
@@ -172,8 +172,8 @@ noncomputable def completion (e : E ≃SL[σ] F) : Completion E ≃SL[σ] Comple
   let f := e.toContinuousLinearMap.completion
   let g := e.symm.toContinuousLinearMap.completion
   refine ContinuousLinearEquiv.ofContinuousLinearMap f g ?_ ?_
-  · exact ContinuousLinearMap.completion_ext fun x ↦ by simp [f, g]
-  · exact ContinuousLinearMap.completion_ext fun x ↦ by simp [f, g]
+  · exact ContinuousLinearMap.ext_completion fun x ↦ by simp [f, g]
+  · exact ContinuousLinearMap.ext_completion fun x ↦ by simp [f, g]
 
 /-- On the original space, the completed equivalence agrees with the original equivalence. -/
 @[simp]
@@ -200,35 +200,35 @@ variable {R E F : Type*} [Semiring R]
 
 /-- A continuous linear map that is inducing with dense range extends to an equivalence of the
 separated completions. -/
-noncomputable def completionOfIsInducing (f : E →L[R] F) (hf : IsInducing f) (hd : DenseRange f) :
+noncomputable def completionOfIsDenseInducing (f : E →L[R] F) (hf : IsDenseInducing f) :
     Completion E ≃L[R] Completion F :=
-  have hu : IsUniformInducing f := AddMonoidHom.isUniformInducing_of_isInducing hf
+  have hu : IsUniformInducing f := AddMonoidHom.isUniformInducing_of_isInducing hf.isInducing
   let g : F →L[R] Completion E := (Completion.toComplL (S := R)).extend f
-  have hg (x : E) : g (f x) = x := by simp [g, ContinuousLinearMap.extend_eq _ hd hu]
+  have hg (x : E) : g (f x) = x := by simp [g, ContinuousLinearMap.extend_eq _ hf.dense hu]
   .ofContinuousLinearMap f.completion g.fromCompletion
-    (ContinuousLinearMap.completion_ext <| congr_fun <|
-      hd.equalizer (by fun_prop) (by fun_prop) <| funext fun x ↦ by simp [hg])
-    (ContinuousLinearMap.completion_ext fun x ↦ by simp [hg])
+    (ContinuousLinearMap.ext_completion <| congr_fun <|
+      hf.dense.equalizer (by fun_prop) (by fun_prop) <| funext fun x ↦ by simp [hg])
+    (ContinuousLinearMap.ext_completion fun x ↦ by simp [hg])
 
 /-- The equivalence of completions given by an inducing map with dense range is the completion of
 that map. -/
-theorem completionOfIsInducing_apply (f : E →L[R] F) (hf : IsInducing f) (hd : DenseRange f)
-    (x : Completion E) : completionOfIsInducing f hf hd x = f.completion x := by
-  simp [completionOfIsInducing]
+theorem completionOfIsDenseInducing_apply (f : E →L[R] F) (hf : IsDenseInducing f)
+    (x : Completion E) : completionOfIsDenseInducing f hf x = f.completion x := by
+  simp [completionOfIsDenseInducing]
 
 /-- On the original space, the equivalence of completions given by an inducing map with dense range
 agrees with that map. -/
 @[simp]
-theorem completionOfIsInducing_apply_coe (f : E →L[R] F) (hf : IsInducing f) (hd : DenseRange f)
-    (x : E) : completionOfIsInducing f hf hd x = f x := by
-  simp [completionOfIsInducing_apply]
+theorem completionOfIsDenseInducing_apply_coe (f : E →L[R] F) (hf : IsDenseInducing f)
+    (x : E) : completionOfIsDenseInducing f hf x = f x := by
+  simp [completionOfIsDenseInducing_apply]
 
 /-- The inverse of the equivalence of completions given by an inducing map `f` with dense range
 sends `f x` to `x`. -/
 @[simp]
-theorem completionOfIsInducing_symm_apply_coe (f : E →L[R] F) (hf : IsInducing f) (hd : DenseRange f)
-    (x : E) : (completionOfIsInducing f hf hd).symm (f x : F) = x := by
-  rw [ContinuousLinearEquiv.symm_apply_eq, completionOfIsInducing_apply_coe]
+theorem completionOfIsDenseInducing_symm_apply_coe (f : E →L[R] F) (hf : IsDenseInducing f)
+    (x : E) : (completionOfIsDenseInducing f hf).symm (f x : F) = x := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, completionOfIsDenseInducing_apply_coe]
 
 end DenseRange
 
@@ -244,7 +244,7 @@ variable (R E : Type*) [Semiring R] [AddCommGroup E] [UniformSpace E] [IsUniform
 noncomputable def continuousLinearEquivSelf : Completion E ≃L[R] E :=
   .ofContinuousLinearMap (ContinuousLinearMap.id R E).fromCompletion toComplL
     (by ext; simp)
-    (ContinuousLinearMap.completion_ext (by simp))
+    (ContinuousLinearMap.ext_completion (by simp))
 
 variable {E}
 

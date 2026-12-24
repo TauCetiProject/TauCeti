@@ -15,8 +15,8 @@ Let `G` be a complete group with surjections `g i : G → Q i` whose kernels for
 neighbourhoods of the identity. Then every family `y i ∈ Q i` compatible along the inclusions
 between these kernels is the family of images of an element of `G`
 (`TauCeti.exists_forall_monoidHom_eq_of_hasBasis_ker`, additively
-`TauCeti.exists_forall_addMonoidHom_eq_of_hasBasis_ker`). This is the surjectivity of the map from `G` to
-the inverse limit of the groups `Q i`. No commutativity is needed.
+`TauCeti.exists_forall_addMonoidHom_eq_of_hasBasis_ker`). This is the surjectivity of the map from
+`G` to the inverse limit of the groups `Q i`. No commutativity is needed.
 -/
 
 public section

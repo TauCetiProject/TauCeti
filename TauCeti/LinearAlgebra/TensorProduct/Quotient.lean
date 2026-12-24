@@ -281,8 +281,8 @@ theorem ker_map_mkQ_mono {P P' : Submodule R M} {Q Q' : Submodule R N} (hP : P �
     (hQ : Q ≤ Q') :
     LinearMap.ker (TensorProduct.map P.mkQ Q.mkQ) ≤
       LinearMap.ker (TensorProduct.map P'.mkQ Q'.mkQ) :=
-  have h := ker_map_mkQ_le_iff.1 (le_refl (LinearMap.ker (TensorProduct.map P'.mkQ Q'.mkQ)))
-  ker_map_mkQ_le_iff.2 ⟨fun x hx ↦ h.1 x (hP hx), fun x y hy ↦ h.2 x y (hQ hy)⟩
+  ker_map_mkQ_le_iff.2 ⟨fun x hx y ↦ by simp [(Submodule.Quotient.mk_eq_zero P').2 (hP hx)],
+    fun x y hy ↦ by simp [(Submodule.Quotient.mk_eq_zero Q').2 (hQ hy)]⟩
 
 end KerMapMkQ
 

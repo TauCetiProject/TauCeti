@@ -13,13 +13,13 @@ public import Mathlib.Topology.Algebra.Module.Basic
 # Completions of linearly topologized modules
 
 A topological module is linearly topologized if its open submodules form a basis of neighbourhoods
-of zero (Mathlib's `IsLinearTopology`). This property passes from a dense submodule to the whole
-module, hence to completions.
+of zero (Mathlib's `IsLinearTopology`). If scalars act continuously on a topological additive
+group, this property passes from a dense submodule to the whole module, hence to completions.
 
 ## Main results
 
-* `IsLinearTopology.of_isDenseInducing`: a topological module with a dense linearly topologized
-  submodule is linearly topologized.
+* `IsLinearTopology.of_isDenseInducing`: a topological additive group on which scalars act
+  continuously is linearly topologized if it has a dense linearly topologized submodule.
 * `UniformSpace.Completion.instIsLinearTopology`: the completion of a linearly topologized module
   is linearly topologized.
 -/
@@ -33,8 +33,9 @@ section Dense
 variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [TopologicalSpace M]
   [AddCommGroup N] [Module R N] [TopologicalSpace N] [IsTopologicalAddGroup N]
 
-/-- A topological module is linearly topologized if it contains a linearly topologized module as a
-dense subspace: the closures of the open submodules of the latter are neighbourhoods of zero. -/
+/-- A topological additive group on which scalars act continuously is linearly topologized if it
+contains a linearly topologized module as a dense subspace: the closures of the open submodules of
+the latter are neighbourhoods of zero. -/
 theorem IsLinearTopology.of_isDenseInducing [ContinuousConstSMul R N] [IsLinearTopology R M]
     (f : M →ₗ[R] N) (hf : IsDenseInducing f) : IsLinearTopology R N := by
   have h := (IsLinearTopology.hasBasis_submodule R (M := M)).hasBasis_of_isDenseInducing hf

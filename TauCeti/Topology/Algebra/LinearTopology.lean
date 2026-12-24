@@ -74,9 +74,10 @@ theorem continuousConstSMul (R M : Type*) [Ring R] [AddCommGroup M] [Module R M]
     [TopologicalSpace M] [IsTopologicalAddGroup M] [IsLinearTopology R M] :
     ContinuousConstSMul R M where
   continuous_const_smul r :=
-    continuous_of_continuousAt_zero (DistribSMul.toAddMonoidHom M r) <| by
+    (continuous_of_continuousAt_zero (DistribSMul.toAddMonoidHom M r) <| by
       rw [ContinuousAt, map_zero]
-      exact tendsto_smul_zero R (fun _ ↦ r) id Filter.tendsto_id
+      exact (tendsto_smul_zero R (fun _ ↦ r) id Filter.tendsto_id).congr fun x ↦ by simp).congr
+        fun x ↦ by simp
 
 end IsLinearTopology
 
