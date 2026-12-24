@@ -223,8 +223,8 @@ instance instMulAction : MulAction (WithConv (H →ₐ[k] Λ))
   mul_smul := CrossedWeilDeligneParameter.gauge_mul _
 
 theorem smul_eq_gauge (h : WithConv (H →ₐ[k] Λ)) (D : LocalCrossedWeilDeligneParameter K ρ η Λ) :
-    h • D =
-      D.gauge (fun h ↦ mapsTo_semidirectAdjoint_nilpotentConePoints ρ (SemidirectProduct.inl h)) h :=
+    h • D = D.gauge
+      (fun h ↦ mapsTo_semidirectAdjoint_nilpotentConePoints ρ (SemidirectProduct.inl h)) h :=
   (rfl)
 
 @[simp]
