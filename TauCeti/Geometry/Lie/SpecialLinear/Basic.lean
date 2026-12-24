@@ -219,6 +219,7 @@ theorem coe_realLieAlgebraLieEquiv_apply
 variable {n} in
 /-- **The adjoint action of `SL_n(ℝ)` is conjugation**: in the matrix coordinates of
 `Matrix.SpecialLinearGroup.realLieAlgebraLieEquiv`, `Ad g` is `X ↦ g X g⁻¹`. -/
+@[simp high]
 theorem coe_realLieAlgebraLieEquiv_Ad (g : SpecialLinearGroup n ℝ)
     (D : LeftInvariantDerivation 𝓘(ℝ, Model n ℝ) (SpecialLinearGroup n ℝ)) :
     ((realLieAlgebraLieEquiv n (Ad (I := 𝓘(ℝ, Model n ℝ)) g D) : LieAlgebra.SpecialLinear.sl n ℝ) :
