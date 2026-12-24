@@ -34,6 +34,10 @@ gives the single-chart affine Gauss–Manin action on relative de Rham cohomolog
 * `Derivation.deRhamCohomologyLieDeriv_mk`: action on the cohomology class of a cycle.
 * `Derivation.deRhamCohomologyLieDeriv_mem_cohomologyGrading`: `deRhamCohomologyLieDeriv` preserves
   each degree of de Rham cohomology.
+* `Derivation.algebraMap_smul_deRhamCohomologyLieDeriv`: `R`-linearity in the derivation,
+  `L_{r • δ} = r • L_δ`.
+* `Derivation.deRhamCohomologyLieDeriv_pPow`: `L_{δ ^ p} = (L_δ) ^ p` in exponential
+  characteristic `p`.
 * `Derivation.deRhamCohomologyLieDeriv_one`, `Derivation.deRhamCohomologyLieDeriv_mul`:
   `deRhamCohomologyLieDeriv` kills `1` and is a derivation for the product on de Rham cohomology.
 * `Derivation.deRhamCohomologyLieDeriv_zero`, `Derivation.deRhamCohomologyLieDeriv_add`,
@@ -226,6 +230,30 @@ theorem deRhamCohomologyLieDeriv_commutator {δ₁ δ₂ : Derivation k S S}
           (isDGAlgebra R S).cohomologyEnd_comp _ _ (extDeriv_deRhamLieDeriv δ₂ h₂)
             (extDeriv_deRhamLieDeriv δ₁ h₁)]))
   exact DFunLike.congr_fun heq x
+
+/-- **`R`-linearity in the derivation**: `L_{r • δ} = r • L_δ` on relative de Rham cohomology, for
+`r : R`. -/
+theorem algebraMap_smul_deRhamCohomologyLieDeriv (r : R) {δ : Derivation k S S}
+    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0)
+    (x : (isDGAlgebra R S).Cohomology) :
+    (algebraMap R S r • δ).deRhamCohomologyLieDeriv (D_algebraMap_smul_algebraMap_eq_zero r hδ) x =
+      r • δ.deRhamCohomologyLieDeriv hδ x :=
+  DFunLike.congr_fun
+    (((isDGAlgebra R S).cohomologyEnd_congr
+      (extDeriv_deRhamLieDeriv _ (D_algebraMap_smul_algebraMap_eq_zero r hδ)) _
+      (AddMonoidHom.ext fun a ↦ algebraMap_smul_deRhamLieDeriv r hδ a)).trans
+    ((isDGAlgebra R S).cohomologyEnd_smul r _ (extDeriv_deRhamLieDeriv δ hδ))) x
+
+/-- **`p`-th powers**: in exponential characteristic `p`, the action of `δ.pPow p` on relative
+de Rham cohomology is the `p`-fold iterate of the action of `δ`. -/
+theorem deRhamCohomologyLieDeriv_pPow (p : ℕ) [ExpChar S p] {δ : Derivation k S S}
+    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0)
+    (x : (isDGAlgebra R S).Cohomology) :
+    (δ.pPow p).deRhamCohomologyLieDeriv (D_pPow_algebraMap_eq_zero p hδ) x =
+      (δ.deRhamCohomologyLieDeriv hδ)^[p] x :=
+  congrFun ((isDGAlgebra R S).cohomologyEnd_iterate _ (extDeriv_deRhamLieDeriv δ hδ) p
+    (extDeriv_deRhamLieDeriv _ (D_pPow_algebraMap_eq_zero p hδ)) (funext fun a ↦ by
+      simp [deRhamLieDeriv_pPow, Module.End.pow_apply])) x
 
 section Compatible
 

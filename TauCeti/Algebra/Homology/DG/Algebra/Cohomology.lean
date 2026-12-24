@@ -46,6 +46,8 @@ cycles; its underlying ideal is two-sided, so the cohomology algebra uses Mathli
   the cycles by the underlying ideal of boundaries.
 * `TauCeti.IsDGAlgebra.cohomologyGrading`: the grading of the cohomology algebra by the classes of
   homogeneous cycles.
+* `TauCeti.IsDGAlgebra.cohomologyEnd`: the endomorphism of cohomology induced by an additive
+  endomorphism commuting with the differential.
 * `TauCeti.algEquivCohomologyOfZero`: a graded algebra with zero differential is its own
   cohomology.
 
@@ -57,6 +59,8 @@ cycles; its underlying ideal is two-sided, so the cohomology algebra uses Mathli
 * `TauCeti.map_algEquivCohomologyOfZero_eq_cohomologyGrading`: the identification of a graded
   algebra carrying the zero differential with its own cohomology matches the two gradings
   degreewise.
+* `TauCeti.IsDGAlgebra.cohomologyEnd_comp`, `TauCeti.IsDGAlgebra.cohomologyEnd_iterate`: the
+  endomorphisms induced on cohomology by a composite and by an iterate.
 
 The induced grading reuses `TauCeti.GradedAlgebra.gradedAlgebraQuotientPiece` from
 `TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient`, whose construction follows Mathlib PR
@@ -438,6 +442,24 @@ theorem cohomologyEnd_comp (h : IsDGAlgebra 𝒜 d) (f g : A →+ A)
   Ideal.Quotient.addMonoidHom_ext fun z ↦ by
     simp only [h.cohomologyEnd_mk, AddMonoidHom.comp_apply]
     exact congrArg (Ideal.Quotient.mk _) (Subtype.ext rfl)
+
+/-- If `g` is the `n`-fold iterate of `f`, then `h.cohomologyEnd g hg` is the `n`-fold iterate of
+`h.cohomologyEnd f hf`. -/
+theorem cohomologyEnd_iterate (h : IsDGAlgebra 𝒜 d) (f : A →+ A) (hf : ∀ a, d (f a) = f (d a))
+    (n : ℕ) {g : A →+ A} (hg : ∀ a, d (g a) = g (d a)) (hfg : ⇑g = f^[n]) :
+    ⇑(h.cohomologyEnd g hg) = (h.cohomologyEnd f hf)^[n] := by
+  induction n generalizing g with
+  | zero =>
+    rw [h.cohomologyEnd_congr hg (fun _ ↦ rfl) (DFunLike.coe_injective hfg : g = .id A),
+      cohomologyEnd_id]
+    rfl
+  | succ n ih =>
+    -- The `n`-fold iterate of `f` as an additive map.
+    let e : A →+ A := AddMonoidHom.mk' f^[n] (iterate_map_add f n)
+    have he : ∀ a, d (e a) = e (d a) := Function.Semiconj.iterate_right hf n
+    rw [h.cohomologyEnd_congr hg (fun a ↦ by simp [hf, he])
+        (DFunLike.coe_injective (hfg.trans (Function.iterate_succ' f n)) : g = f.comp e),
+      h.cohomologyEnd_comp f e hf he, AddMonoidHom.coe_comp, ih he rfl, Function.iterate_succ']
 
 end IsDGAlgebra
 
