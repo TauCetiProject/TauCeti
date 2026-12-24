@@ -8,7 +8,8 @@ module
 public import TauCeti.RingTheory.Connection.Flat
 public import TauCeti.RingTheory.Derivation.PCurvature.Basic
 public import TauCeti.RingTheory.Kaehler.DualDerivation
-import TauCeti.Algebra.Lie.AdjointAction.Frobenius
+import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Lie.Restricted.Basic
 import TauCeti.RingTheory.Derivation.Basic
 
 /-!
@@ -61,34 +62,20 @@ theorem IsFlat.commute_evalDerivation_pCurvature (hc : c.IsFlat)
     Commute (c.evalDerivation E) ((c.pCurvature p D).restrictScalars R) := by
   obtain _ | ⟨hp⟩ := ‹ExpChar A p›
   · simp
-  · by_cases hsub : Subsingleton M
-    · ext m
-      exact Subsingleton.elim _ _
-    · have : Nontrivial M := not_subsingleton_iff_nontrivial.mp hsub
-      have hchar : CharP (Module.End R M) p := (CharP.charP_iff_prime_eq_zero hp).mpr <| by
-        ext m
-        simp [← Nat.cast_smul_eq_nsmul A p]
-      have : ExpChar (Module.End R M) p := ExpChar.prime hp
-      have had : ∀ k : ℕ,
-          (LieAlgebra.ad R (Module.End R M) (c.evalDerivation D) ^ k) (c.evalDerivation E) =
-            c.evalDerivation ((LieAlgebra.ad R (Derivation R A A) D ^ k) E) := by
-        intro k
-        induction k with
-        | zero => simp
-        | succ k ih =>
-          rw [pow_succ', mul_apply_eq_comp, ih, pow_succ', mul_apply_eq_comp,
-            LieAlgebra.ad_apply, LieAlgebra.ad_apply, hc.evalDerivation_lie]
-      have hpow := had p
-      rw [show p = p ^ 1 from (pow_one p).symm,
-        TauCeti.LieAlgebra.ad_pow_expChar_pow_apply p (c.evalDerivation D) (c.evalDerivation E) 1,
-        pow_one, ← Derivation.ad_pPow p D, LieAlgebra.ad_apply, hc.evalDerivation_lie,
-        Ring.lie_def] at hpow
-      change c.evalDerivation E * (c.pCurvature p D).restrictScalars R =
-        (c.pCurvature p D).restrictScalars R * c.evalDerivation E
-      rw [pCurvature_restrictScalars, mul_sub, sub_mul]
-      rw [← sub_eq_zero] at hpow ⊢
-      rw [← neg_eq_zero, ← hpow]
-      abel
+  · have : Fact p.Prime := ⟨hp⟩
+    let := RestrictedLieAlgebra.ofModuleEnd R M p
+      (Module.nsmul_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero A p))
+    -- `⁅(∇_D)^p, ∇_E⁆ = (ad ∇_D)^p ∇_E = ∇_((ad D)^p E) = ∇_⁅D^[p], E⁆`.
+    have hpow : ⁅c.evalDerivation D ^ p, c.evalDerivation E⁆ =
+        c.evalDerivation ⁅D.pPow p, E⁆ := by
+      have h := hc.evalDerivationLieHom.map_ad_pow D p E
+      rw [← Derivation.ad_pPow p D, LieAlgebra.ad_apply, hc.evalDerivationLieHom_apply,
+        hc.evalDerivationLieHom_apply, hc.evalDerivationLieHom_apply,
+        ← RestrictedLieAlgebra.pMap_lie (R := R) (p := p),
+        RestrictedLieAlgebra.ofModuleEnd_pMap] at h
+      exact h.symm
+    rw [commute_iff_lie_eq, ← lie_skew, pCurvature_restrictScalars, sub_lie, hpow,
+      hc.evalDerivation_lie, sub_self, neg_zero]
 
 /-- **The values of the `p`-curvature commute** (Katz, (5.2.2)): the `p`-curvatures of a flat
 connection along any two derivations commute. -/
@@ -129,9 +116,8 @@ theorem IsFlat.pCurvature_add (hc : c.IsFlat) (D E : Derivation R A A) :
   · ext m
     simp
   · have : Fact p.Prime := ⟨hp⟩
-    have hM (m : M) : p • m = 0 := by
-      rw [← Nat.cast_smul_eq_nsmul A, CharP.cast_eq_zero, zero_smul]
-    let := RestrictedLieAlgebra.ofModuleEnd R M p hM
+    let := RestrictedLieAlgebra.ofModuleEnd R M p
+      (Module.nsmul_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero A p))
     -- Jacobson's formula in `Module.End R M`, without assuming `M` nontrivial.
     have hJ := RestrictedLieAlgebra.pMap_add (R := R) (p := p) (c.evalDerivation D)
       (c.evalDerivation E)
