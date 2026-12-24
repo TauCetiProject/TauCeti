@@ -15,43 +15,56 @@ public import Mathlib.Topology.Compactification.OnePoint.Basic
 
 This file fixes the minimal topological interface for cutting a space `X` along a simple proper ray
 `ray : Path (p : OnePoint X) ∞`. The cut surface and its quotient map are packaged by the existing
-`CutOpenData X Y ℝ` structure, with coordinate space `ℝ` so that `TietzeExtension ℝ` applies
-directly; `cut.gamma : C(ℝ, boundary)` parametrizes the original boundary and
-`cut.theta : C(B, ℝ)` is the cut-open boundary coordinate. The cut is tied to the ray: the fibres
-of the gluing map `cut.q` that are doubled (have two distinct preimages) are exactly the points of
-the finite ray, and the ray meets the original boundary only at its base point `p`.
+`CutOpenData X Y Z` structure. For a real cut-open boundary coordinate `Z = ℝ`, `TietzeExtension ℝ`
+applies directly (`cut.theta : C(B, ℝ)`); the interval-coordinate presentation
+`IntervalRaySlitModel` below uses `Z = I = [0, 1]`, the natural coordinate space for the two banks
+of the ray (`0` on one bank and `1` on the other), and `I` is a Tietze extension space through
+Mathlib's `unitInterval.instTietzeExtension` (`Mathlib.Analysis.Complex.Tietze`).
 
-The fields tying the cut to the ray are shared by both presentations through the parent structure
-`RaySlitCore`, and the corresponding lemmas are proved once there.
-
-A second presentation `IntervalRaySlitModel` uses the unit interval `I = [0, 1]` as coordinate
-space; this is the natural choice for the two banks of the ray (`0` on one bank and `1` on the
-other, which the structure enforces) and is available because `I` is a Tietze extension space
-(`unitInterval.instTietzeExtension` in `Mathlib.Analysis.Complex.Tietze`). Its boundary loop is
-required to start and end at the base point `p`.
+The cut is tied to the ray: the fibres of the gluing map `cut.q` that are doubled (have two
+distinct preimages) are exactly the points of the finite ray, and the ray meets the original
+boundary only at its base point `p`. These data and the lemmas proved from them are packaged in
+the parent structure `RaySlitCore`, which is generic in the coordinate space `Z`. There is no
+separate real-coordinate wrapper structure: a real-coordinate ray-slit presentation is a
+`RaySlitCore X Y ℝ`.
 
 The geometric construction of the slit topology (local half-disc charts along the ray and the
-boundary collar) is deliberately kept out of this file: it is the content that will produce
-`RaySlitModel` from a simple proper ray plus boundary chart data. Once a `RaySlitModel` is given,
-`CutOpenData.exists_retraction` applied to its underlying presentation `M.cut` yields the actual
-surface retraction onto the boundary.
+boundary collar) is deliberately kept out of this file: it is the content that will produce a
+`RaySlitCore`/`IntervalRaySlitModel` from a simple proper ray plus boundary chart data. Once such
+a presentation is given, `CutOpenData.exists_retraction` applied to its underlying presentation
+`M.cut` yields the actual surface retraction onto the boundary, provided the cut space is normal
+and the coordinate space `Z` is a Tietze extension space.
+
+## Roadmap
+
+The target is `TauCetiRoadmap/ConformalMappingPartII/README.md` §1.1, "Hyperbolic uniformization
+of the cover", specifically the surface exhaustion theorem (Anghel–Stan, *Uniformization of
+Riemann surfaces revisited*, Theorem 12, pp. 8–10). Its proof cuts a noncompact surface along a
+simple proper ray and uses Tietze extension on the cut-open surface to build the retraction onto
+the compact core. This file supplies the ray-slit data that the cut construction produces and that
+the slit interface of `TauCeti.Topology.Retraction.SlitTopology` packages:
+
+* `TauCeti.finiteRay`, `TauCeti.mem_finiteRay_iff`: the finite part of the proper ray, the locus
+  where the cut gluing map doubles its fibres;
+* `TauCeti.RaySlitCore`: the cut-open presentation together with the base point, the simple proper
+  ray and the conditions tying the cut to the ray;
+* `TauCeti.IntervalRaySlitModel`: the interval-coordinate specialization with the bank conditions
+  `theta b = 0 ∨ theta b = 1` exactly over the finite ray;
+* `TauCeti.BoundaryParametrization`: the loop parametrization of the original boundary supplied by
+  the boundary data of the exhaustion;
+* `TauCeti.CutOpenData.gamma_surjective`: the automatic surjectivity of the boundary
+  parametrization of any cut-open presentation.
 
 ## Main results
 
 * `TauCeti.finiteRay`: the points of `X` hit by a proper ray before it reaches infinity.
-* `TauCeti.RaySlitCore`: the shared data of a ray-slit presentation — a cut-open presentation
-  `cut` of `X`, the base point `p` and the simple proper ray, with the conditions tying the cut to
-  the ray: the doubled fibres of the cut are the finite ray and the ray meets the original
-  boundary only at its base point. The lemmas `doubled_iff`, `ray_eq_p_iff`,
-  `raySet_inter_boundary` and `gamma_surjective` are proved once at this level.
-* `TauCeti.RaySlitModel`: a cut-open presentation of `X` along a simple proper ray with real
-  boundary coordinate `theta` and boundary parametrization `gamma`; the doubled fibres of the cut
-  are the finite ray. The original space `X` retracts onto `boundary` fixing it pointwise through
-  `TauCeti.CutOpenData.exists_retraction` applied to `M.cut` when the cut space is normal: the
-  retraction is constructed on the cut space `Y` and descends along the gluing map.
+* `TauCeti.RaySlitCore`: the data of a ray-slit presentation — a cut-open presentation `cut` of
+  `X`, the base point `p` and the simple proper ray, with the conditions tying the cut to the ray.
+  The lemmas `doubled_iff`, `ray_eq_p_iff`, `raySet_inter_boundary` and `gamma_surjective` are
+  proved once at this level.
 * `TauCeti.IntervalRaySlitModel`: the unit-interval-coordinate presentation, with a boundary loop
   `gamma : C(I, boundary)` closed at the base point and the bank coordinates `0` and `1` on the
-  two banks of the ray; `TauCeti.CutOpenData.exists_retraction` applies to `M.cut` as above.
+  two banks of the ray. A real-coordinate presentation is `TauCeti.RaySlitCore X Y ℝ`.
 * `TauCeti.BoundaryParametrization`: the boundary loop data alone (continuous surjection
   `gamma : C(I, boundary)` with equal endpoints), which is the input a slit construction must
   supply for the original boundary.
@@ -84,7 +97,8 @@ theorem mem_finiteRay_iff {X : Type*} [TopologicalSpace X] {p : OnePoint X} (ray
   · rintro ⟨t, ht⟩
     refine ⟨t, ?_, ht⟩
     by_contra h
-    have ht1 : t = 1 := Subtype.ext (le_antisymm t.property.2 (le_of_not_gt h))
+    have ht1 : t = 1 :=
+      le_antisymm unitInterval.le_one' (not_lt.mp (unitInterval.coe_lt_one.not.mp h))
     rw [ht1] at ht
     exact OnePoint.coe_ne_infty x (ht.symm.trans ray.target')
   · rintro ⟨t, -, ht⟩
@@ -122,14 +136,15 @@ structure BoundaryParametrization (X : Type*) [TopologicalSpace X] (boundary : S
   /-- The loop covers the whole boundary. -/
   surjective : Function.Surjective gamma
 
-/-- Shared ray-slit data for the real- and interval-coordinate presentations: a cut-open
-presentation `cut` of a space `X` along a simple proper ray starting at a boundary point `p`, and
-the conditions tying the cut and the boundary to the ray. The doubled fibres of the gluing map are
-exactly the points of the finite ray, and the ray meets the original boundary only at its base
-point.
+/-- Ray-slit data for coordinate space `Z`: a cut-open presentation `cut` of a space `X` along a
+simple proper ray starting at a boundary point `p`, and the conditions tying the cut and the
+boundary to the ray. The doubled fibres of the gluing map are exactly the points of the finite
+ray, and the ray meets the original boundary only at its base point. A real-coordinate
+presentation is `RaySlitCore X Y ℝ`; `IntervalRaySlitModel` specializes `Z` to `I`.
 
 The cut space `Y` is normal in the intended applications (it is a surface with boundary); then
-`cut.exists_retraction` applies. -/
+`cut.exists_retraction` applies when `Z` is a Tietze extension space (for example `Z = ℝ` or
+`Z = I`). -/
 structure RaySlitCore (X : Type*) [TopologicalSpace X] (Y : Type*) [TopologicalSpace Y]
     (Z : Type*) [TopologicalSpace Z] where
   /-- The topological cut-open presentation (quotient gluing, cut boundary, coordinate data). -/
@@ -204,18 +219,6 @@ theorem raySet_inter_boundary : M.raySet ∩ M.boundary = {M.p} := by
     exact ⟨(mem_finiteRay (ray := M.ray)).mpr ⟨0, M.ray.source'⟩, M.hp⟩
 
 end RaySlitCore
-
-/-- A cut-open presentation of a space `X` along a simple proper ray starting at a boundary point
-`p`, with cut space `Y`, real cut-open boundary coordinate `theta : C(B, ℝ)`, and boundary
-parametrization `gamma : C(ℝ, boundary)`.
-
-The cut follows the ray: the doubled fibres of the gluing map are exactly the points of the finite
-ray, and the ray meets the original boundary only at its base point.
-
-The cut space `Y` is normal in the intended applications (it is a surface with boundary); then
-`cut.exists_retraction` applies. -/
-structure RaySlitModel (X : Type*) [TopologicalSpace X] (Y : Type*) [TopologicalSpace Y]
-    extends RaySlitCore X Y ℝ
 
 /-- A cut-open presentation of a space `X` along a simple proper ray starting at a boundary point
 `p`, with cut space `Y`, cut-open boundary coordinate `theta : C(B, I)` valued in the unit interval

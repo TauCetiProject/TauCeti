@@ -23,9 +23,8 @@ The cut-open retraction interface `TauCeti.CutOpenData` has two layers:
 
 This file adds the boundary-coordinate layer `TauCeti.BoundaryCoordinateData` for a fixed gluing
 `G`, and `TauCeti.CutGluing.toCutOpenData` reassembles `TauCeti.CutOpenData` from the two layers.
-The constructors `TauCeti.CutGluing.toIntervalRaySlitModel`/`TauCeti.CutGluing.toRaySlitModel`
-additionally take the base point, the simple proper ray, and the proofs that the cut follows that
-ray.
+The constructor `TauCeti.CutGluing.toIntervalRaySlitModel` additionally takes the base point, the
+simple proper ray, and the proofs that the cut follows that ray.
 
 It also constructs the two **local slit models** needed to glue a global slit topology along a
 proper embedded ray:
@@ -40,17 +39,42 @@ proper embedded ray:
 In both models the quotient map glues the duplicated bank onto the cut locus, the cut boundary
 `B` is closed, no fibre meets both `B` and its complement, and `q` is injective off `B`. As for
 any `TauCeti.CutOpenData`, `B` contains the original boundary of the model besides the two banks
-of the cut (the empty set for the plane, the `x`-axis for the half-plane). The global gluing of
-these local models along a proper embedded ray is the remaining L3 construction.
+of the cut (the empty set for the plane, the `x`-axis for the half-plane). In the half-plane model
+the two banks are the two copies of the upward `y`-axis, while the original boundary line `{y = 0}`
+is split into the negative `x`-axis in the left copy and the positive `x`-axis in the right copy;
+only the origin is duplicated, once in each copy. The global gluing of these local models along a
+proper embedded ray is the next step and is not carried out here.
+
+## Roadmap
+
+The target is `TauCetiRoadmap/ConformalMappingPartII/README.md` §1.1, "Hyperbolic uniformization
+of the cover", specifically the surface exhaustion theorem (Anghel–Stan, *Uniformization of
+Riemann surfaces revisited*, Theorem 12, pp. 8–10). Its proof cuts a noncompact surface along a
+simple proper ray and applies Tietze extension on the cut-open surface to construct the retraction
+onto the compact core. The declarations here supply the slit interface for the cut step and for
+that Tietze-extension/quotient-descent argument:
+
+* `TauCeti.CutGluing.toCutOpenData` reassembles the `TauCeti.CutOpenData` that
+  `TauCeti.CutOpenData.exists_retraction` consumes to produce the retraction (the Tietze step);
+* `TauCeti.BoundaryCoordinateData` is the boundary-coordinate layer produced by the cut
+  construction: the cut-open boundary coordinate `theta` and the boundary parametrization
+  `gamma`;
+* `TauCeti.CutGluing.toIntervalRaySlitModel` assembles the interval ray-slit model from the cut
+  gluing, the boundary coordinates, the simple proper ray and the conditions tying the cut to the
+  ray;
+* `TauCeti.isQuotientMap_sumElim_subtypeVal`, `TauCeti.planeSlitGluing` and
+  `TauCeti.halfPlaneSlitGluing` supply the local half-disc slit charts at an interior point and at
+  the boundary endpoint of the ray, together with the two-closed-pieces quotient lemma used when
+  these local models are glued along the ray. The global gluing of these charts is the next step
+  and is not carried out in this file.
 
 ## Main results
 
 * `TauCeti.BoundaryCoordinateData`: the boundary-coordinate layer for a fixed `TauCeti.CutGluing`
   (the slit-topology layer is `TauCeti.CutGluing` from `TauCeti.Topology.Retraction.CutOpen`).
 * `TauCeti.CutGluing.toCutOpenData`: reassembly into `TauCeti.CutOpenData`.
-* `TauCeti.CutGluing.toIntervalRaySlitModel`, `TauCeti.CutGluing.toRaySlitModel`: the ray-slit
-  models from gluing data, boundary coordinates, a simple proper ray and the conditions tying the
-  cut to that ray.
+* `TauCeti.CutGluing.toIntervalRaySlitModel`: the interval ray-slit model from gluing data,
+  boundary coordinates, a simple proper ray and the conditions tying the cut to that ray.
 * `TauCeti.isQuotientMap_sumElim_subtypeVal`: gluing two closed pieces by inclusion is a quotient
   map.
 * `TauCeti.planeSlitGluing` and `TauCeti.halfPlaneSlitGluing`: the local interior and boundary
@@ -134,25 +158,6 @@ def toIntervalRaySlitModel (G : CutGluing X Y) (C : BoundaryCoordinateData G I) 
   gamma_loop := gamma_loop
   theta_bank_iff := theta_bank
   theta_bank_mem := theta_bank_mem
-
-/-- Assemble a `RaySlitModel` with real boundary coordinate from cut gluing data, real boundary
-coordinate data, the base point, a simple proper ray, and the conditions that tie the cut to the
-ray: the doubled fibres of the gluing map are the finite ray, which meets the original boundary
-only at parameter zero. -/
-def toRaySlitModel (G : CutGluing X Y) (C : BoundaryCoordinateData G ℝ) (p : X)
-    (hp : p ∈ C.boundary) (ray : Path (p : OnePoint X) ∞) (ray_injective : Function.Injective ray)
-    (ray_mem_boundary : ∀ (t : I) (x : X), (ray t : OnePoint X) = x →
-      (x ∈ C.boundary ↔ t = 0))
-    (cut_doubled : ∀ x : X, (∃ y₁ y₂ : Y, y₁ ≠ y₂ ∧ (G.q : Y → X) y₁ = x ∧
-      (G.q : Y → X) y₂ = x) ↔ x ∈ finiteRay ray) :
-    RaySlitModel X Y where
-  cut := G.toCutOpenData C
-  p := p
-  hp := hp
-  ray := ray
-  ray_injective := ray_injective
-  cut_doubled_iff := cut_doubled
-  ray_mem_boundary_iff := ray_mem_boundary
 
 end CutGluing
 
@@ -311,18 +316,24 @@ private def halfPlaneSlitHeightCoord : (↥SlitLeftHalfPlane ⊕ ↥SlitRightHal
   Sum.elim (fun p : ↥SlitLeftHalfPlane => p.val.val.2)
     (fun p : ↥SlitRightHalfPlane => p.val.val.2)
 
-/-- The cut boundary of the local boundary slit model: the two copies of the `y`-axis (the two
-banks of the cut) together with the two copies of the `x`-axis (the original boundary of the
-half-plane). -/
+/-- The cut boundary of the local boundary slit model: the two copies of the upward `y`-axis
+`{x = 0, y ≥ 0}` (the two banks of the cut), together with the negative `x`-axis in the left
+half-plane copy and the positive `x`-axis in the right half-plane copy. These two horizontal
+half-axes form the original boundary line `{y = 0}` cut at the origin: the origin `0` occurs once
+in each half-plane copy, while every other point of the original boundary occurs in exactly one
+copy. -/
 private def halfPlaneSlitBoundary : Set (↥SlitLeftHalfPlane ⊕ ↥SlitRightHalfPlane) :=
   halfPlaneSlitRayCoord ⁻¹' {0} ∪ halfPlaneSlitHeightCoord ⁻¹' {0}
 
 /-- **Local slit model at the boundary endpoint of the ray.** The closed half-plane
 `{y ≥ 0} ⊂ ℝ²` cut along the positive `y`-axis from the boundary point `0` to infinity is modelled
 by the disjoint union of its closed left and right half-planes; the gluing map is inclusion on
-both copies. The cut boundary `B` consists of the two copies of the positive `y`-axis together
-with the two copies of the original boundary, the `x`-axis: as in any `TauCeti.CutOpenData`, the
-cut boundary contains the original boundary. -/
+both copies. The cut boundary `B` consists of the two copies of the closed upward `y`-axis
+`{x = 0, y ≥ 0}` (the two banks of the cut), the negative `x`-axis in the left copy, and the
+positive `x`-axis in the right copy. The two horizontal half-axes are the two copies of the
+original boundary line `{y = 0}` cut at the origin: only the origin `0` is duplicated, once in each
+half-plane copy, while every other point of the original boundary occurs in exactly one copy. As
+in any `TauCeti.CutOpenData`, the cut boundary contains the original boundary. -/
 def halfPlaneSlitGluing :
     CutGluing ↥SlitHalfPlane (↥SlitLeftHalfPlane ⊕ ↥SlitRightHalfPlane) where
   q := ⟨halfPlaneSlitMap,

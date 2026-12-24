@@ -39,6 +39,8 @@ interface or the theorem and is supplied only in the intended Hausdorff-surface 
 
 ## References
 
+* Roadmap: `TauCetiRoadmap/ConformalMappingPartII/README.md` §1.1, "Hyperbolic uniformization of
+  the cover", specifically the surface exhaustion theorem (Anghel–Stan, Theorem 12, pp. 8–10).
 * C. Anghel and R. Stan, *Uniformization of Riemann surfaces revisited*,
   arXiv:2008.12189v2, §6 (Theorem 12). Their exhaustion proof cuts the surface along a proper
   ray and uses a Tietze extension on the cut-open surface to construct a retraction onto a
