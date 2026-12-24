@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.CommAlgCat.Monoidal
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Composition
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Covering
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Separated
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.RingTheory.Etale.Coordinates
 import TauCeti.CategoryTheory.Yoneda
+import TauCeti.RingTheory.FinitePresentation.MvPolynomial
 import TauCeti.RingTheory.MvPolynomial.Localization.AwayProdX.Etale
 
 /-!
@@ -50,6 +52,8 @@ not treated in this file.
   open immersions `h_(R[1/r]) ⟶ h_R ⟶ F` (`TauCeti.FunctorOfPoints.IsOpenImmersion.comp`).
   Restricting to the locus where all coordinates are units gives a chart étale over a torus
   (`TauCeti.FunctorOfPoints.EtaleChart.awayProd`).
+* `TauCeti.FunctorOfPoints.EtaleChart.finitePresentation_R`: the algebra of a chart is finitely
+  presented over `k`.
 * `TauCeti.FunctorOfPoints.EtaleChart.addConst`: the chart with the same algebra, point and locus
   whose coordinates are shifted by constants of `k`, which keeps them étale
   (`RingHom.Etale.aeval_add_algebraMap`).
@@ -177,6 +181,10 @@ lemma map_locusCorepresentableBy_homEquiv_symm {A : CommAlgCat.{u} k}
     (x : (c.locus.whiskerLeft (opOp _)).toFunctor.obj A) :
     F.map (c.locusCorepresentableBy.homEquiv.symm x).op.op c.pt = x.val := by
   rw [← coe_locusCorepresentableBy_homEquiv, Equiv.apply_symm_apply]
+
+/-- The algebra of an étale chart is finitely presented over `k`. -/
+lemma finitePresentation_R : Algebra.FinitePresentation k c.R :=
+  RingHom.FinitePresentation.finitePresentation_of_aeval c.etale_aeval.finitePresentation
 
 /-- The images of the coordinates of an étale chart under an étale map `g : R ⟶ R'` make `R'`
 étale over the polynomial ring. -/
@@ -319,6 +327,24 @@ lemma addConst_pt (s : Fin d → k) : (c.addConst s).pt = c.pt := rfl
 /-- Shifting the coordinates keeps the locus of a chart. -/
 @[simp]
 lemma locus_addConst (s : Fin d → k) : (c.addConst s).locus = c.locus := (rfl)
+
+/-! #### The tensor product of the algebras of two charts -/
+
+section tensor
+
+open scoped TensorProduct
+
+variable {G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {n : ℕ} (a : EtaleChart F d) (b : EtaleChart G n)
+
+/-- The first inclusion `R_a ⟶ R_a ⊗[k] R_b` of the algebras of two charts. -/
+abbrev tensorInl : a.R ⟶ CommAlgCat.of k (a.R ⊗[k] b.R) :=
+  (CommAlgCat.binaryCofan a.R b.R).inl
+
+/-- The second inclusion `R_b ⟶ R_a ⊗[k] R_b` of the algebras of two charts. -/
+abbrev tensorInr : b.R ⟶ CommAlgCat.of k (a.R ⊗[k] b.R) :=
+  (CommAlgCat.binaryCofan a.R b.R).inr
+
+end tensor
 
 end EtaleChart
 
