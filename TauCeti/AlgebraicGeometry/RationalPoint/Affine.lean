@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Scheme.OverPoints
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 
 /-!
@@ -59,7 +60,8 @@ variable {R : Type u} [CommRing R] {X : Scheme.{u}}
 `f : X ⟶ Spec R` be a morphism from an affine scheme, and give `Γ(X, ⊤)` the `R`-algebra
 structure of the map of global sections of `f` (the hypothesis `hf`). For an `R`-algebra `C`, the
 morphisms `Spec C ⟶ X` over `Spec R` are the `R`-algebra homomorphisms `Γ(X, ⊤) →ₐ[R] C`. This is
-`AlgebraicGeometry.Spec.homEquivAlgHom`, read through `X ≅ Spec Γ(X, ⊤)`. -/
+`AlgebraicGeometry.Spec.homEquivAlgHom`, read through `X ≅ Spec Γ(X, ⊤)` and the points of
+`Spec Γ(X, ⊤)` over `Spec R` (`TauCeti.SchemePointTopology.overHomEquiv`). -/
 noncomputable def Scheme.Hom.specPointsEquivAlgHom (f : X ⟶ Spec (.of R)) [IsAffine X]
     [Algebra R Γ(X, ⊤)]
     (hf : algebraMap R Γ(X, ⊤) = ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom)
@@ -69,13 +71,8 @@ noncomputable def Scheme.Hom.specPointsEquivAlgHom (f : X ⟶ Spec (.of R)) [IsA
   -- morphism of schemes commuting with the structure morphisms
   (Over.isoMk (g := Over.mk (Spec.algebraMap R Γ(X, ⊤))) X.isoSpec
     (f.isoSpec_hom_comp_specAlgebraMap hf)).homToEquiv.trans <|
-    ({ toFun g := ⟨g.left, Over.w g⟩
-       invFun g := Over.homMk g.val g.property
-       left_inv _ := rfl
-       right_inv _ := rfl } :
-      (Over.mk (Spec.algebraMap R C) ⟶ Over.mk (Spec.algebraMap R Γ(X, ⊤))) ≃
-        {g : Spec (.of C) ⟶ Spec Γ(X, ⊤) //
-          g ≫ Spec.algebraMap R Γ(X, ⊤) = Spec.algebraMap R C}).trans Spec.homEquivAlgHom
+    (TauCeti.SchemePointTopology.overHomEquiv C (Over.mk (Spec.algebraMap R Γ(X, ⊤)))).trans
+      Spec.homEquivAlgHom
 
 /-- The point attached to an `R`-algebra homomorphism `φ : Γ(X, ⊤) →ₐ[R] C` is `Spec φ`, read
 through `X ≅ Spec Γ(X, ⊤)`. -/
@@ -86,8 +83,10 @@ theorem Scheme.Hom.specPointsEquivAlgHom_symm_apply_left (f : X ⟶ Spec (.of R)
     (C : Type u) [CommRing C] [Algebra R C] (φ : Γ(X, ⊤) →ₐ[R] C) :
     ((f.specPointsEquivAlgHom hf C).symm φ).left =
       Spec.map (CommRingCat.ofHom (φ : Γ(X, ⊤) →+* C)) ≫ X.isoSpec.inv := by
-  rw [Scheme.Hom.specPointsEquivAlgHom, Equiv.symm_trans_apply, Equiv.symm_trans_apply]
-  -- the inverse of `Spec.homEquivAlgHom` is `Spec`, followed by `X.isoSpec.inv` on the left
+  rw [Scheme.Hom.specPointsEquivAlgHom, Equiv.symm_trans_apply, Equiv.symm_trans_apply,
+    Iso.homToEquiv_symm_apply, Over.comp_left,
+    TauCeti.SchemePointTopology.overHomEquiv_symm_apply_left]
+  -- the inverse of `Spec.homEquivAlgHom` is `Spec`, and `Over.isoMk` has underlying `X.isoSpec`
   rfl
 
 /-- The algebra homomorphism attached to a point `x : Spec C ⟶ X` over `Spec R` pulls back
