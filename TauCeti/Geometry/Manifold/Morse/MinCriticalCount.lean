@@ -314,6 +314,7 @@ theorem three_le_minCriticalCount_of_isEmpty_homeomorph [Nontrivial M]
   Order.add_one_le_of_lt (two_le_minCriticalCount.lt_of_ne fun h2 ↦
     h.false (nonempty_homeomorph_sphere_of_minCriticalCount_eq_two h2.symm).some)
 
+omit [FiniteDimensional ℝ E] in
 /-- **Three critical points on a manifold that is not simply connected.** On a nonempty compact
 boundaryless manifold of dimension at least `2` which is not simply connected, every smooth
 function has at least three critical points, so `3 ≤ c(M)`: such a manifold has at least two
@@ -321,6 +322,7 @@ points and is not homeomorphic to a sphere, since spheres of dimension at least 
 connected. -/
 theorem three_le_minCriticalCount_of_not_simplyConnectedSpace [Nonempty M]
     (hE : 2 ≤ finrank ℝ E) (h : ¬SimplyConnectedSpace M) : 3 ≤ minCriticalCount I M := by
+  have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
   -- A nonempty subsingleton is contractible, hence simply connected.
   have : Nontrivial M := not_subsingleton_iff_nontrivial.1 fun _ ↦ h inferInstance
   refine three_le_minCriticalCount_of_isEmpty_homeomorph ⟨fun e ↦ h ?_⟩

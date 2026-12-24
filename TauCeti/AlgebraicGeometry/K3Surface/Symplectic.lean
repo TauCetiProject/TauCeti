@@ -31,11 +31,10 @@ condition does not depend on the choice of `σ`.
 Symplecticity is invariant under extension of the base field, purely inseparable extensions
 included: an automorphism `g` of a K3 surface over `k` is symplectic exactly when its base change
 `g_K` to `X_K = X ×_{Spec k} Spec K` is (`IsK3.mapAut_pullback_mem_symplecticAut_iff`). More
-generally, for a quasi-compact quasi-separated scheme `X` with quasi-coherent `Ω²_{X/R}` and an
-automorphism `g'` of a base change `X'` along a faithfully flat ring map `R → S` lying over `g`,
-`g'` is symplectic exactly when `g` is (`mem_symplecticAut_iff_of_isPullback`): base change
-identifies the global two-forms on `X'` with the scalar extension of those on `X`, compatibly with
-pullback.
+generally, for a quasi-compact quasi-separated scheme `X` and an automorphism `g'` of a base change
+`X'` along a faithfully flat ring map `R → S` lying over `g`, `g'` is symplectic exactly when `g` is
+(`mem_symplecticAut_iff_of_isPullback`): base change identifies the global two-forms on `X'` with
+the scalar extension of those on `X`, compatibly with pullback.
 
 For a line-bundle class `a` on `X`, the **symplectic polarized automorphisms**
 `symplecticAutStabilizer R X a` are the symplectic automorphisms whose pullback fixes `a`: the
@@ -113,13 +112,11 @@ theorem mem_symplecticAut_iff_inv {g : Aut (Over.mk (X ↘ Spec (.of R)))} :
 
 /-- **Symplecticity is invariant under faithfully flat base change.** Let `X'` be the base change of
 a quasi-compact quasi-separated scheme `X` over `Spec R` along a faithfully flat ring map `R → S`,
-for instance a field extension, with projection `g : X' ⟶ X`, and suppose that `Ω²_{X/R}` is
-quasi-coherent. An automorphism `a'` of `X'` over `Spec S` lying over an automorphism `a` of `X`
-over `Spec R` is symplectic exactly when `a` is. -/
+for instance a field extension, with projection `g : X' ⟶ X`. An automorphism `a'` of `X'` over
+`Spec S` lying over an automorphism `a` of `X` over `Spec R` is symplectic exactly when `a` is. -/
 theorem mem_symplecticAut_iff_of_isPullback {S : Type u} [CommRing S] [Algebra R S]
     [Module.FaithfullyFlat R S] [CompactSpace X] [QuasiSeparatedSpace X]
-    [(differentialForms R (X ↘ Spec (.of R)) 2).IsQuasicoherent] {X' : Scheme.{u}}
-    [X'.Over (Spec (.of S))] {g : X' ⟶ X}
+    {X' : Scheme.{u}} [X'.Over (Spec (.of S))] {g : X' ⟶ X}
     (H : IsPullback g (X' ↘ Spec (.of S)) (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R S))))
     {a : Aut (Over.mk (X ↘ Spec (.of R)))} {a' : Aut (Over.mk (X' ↘ Spec (.of S)))}
@@ -285,8 +282,6 @@ theorem mapAut_pullback_mem_symplecticAut_iff (hX : IsK3 k (X ↘ Spec (.of k)))
   have := hX.isProper
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of k))
   have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated (X ↘ Spec (.of k))
-  have := hX.smoothOfRelativeDimension
-  have := isInvertible_differentialForms k (X := X) 2
   refine mem_symplecticAut_iff_of_isPullback (IsPullback.of_hasPullback _ _) ?_
   simp
 
