@@ -7,12 +7,11 @@ module
 
 public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
-public import TauCeti.Analysis.ODE.InvariantGraph
+public import TauCeti.Analysis.ODE.InvariantSet
 public import TauCeti.Analysis.ODE.LyapunovStability.Basic
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.ODE.Transform
-import TauCeti.Analysis.ODE.APrioriBound
 import TauCeti.Analysis.ODE.ExistUnique
+import TauCeti.Analysis.ODE.Maximal
 
 /-!
 # Complete orbits of autonomous ODEs
@@ -25,14 +24,11 @@ give containment and monotonicity. Since a complete integral curve is a forward 
 solution that stays in `S` starts at `x₀`.
 
 The set is invariant. A complete integral curve inside `S` lies in `completeOrbitSet f S` at every
-time (`IsIntegralCurve.mem_completeOrbitSet`). More strongly, call a set `T` invariant
-(`TauCeti.IsInvariantSet`) when every solution on an interval of times containing `0` that starts
-in `T` stays in `T`. For the graph of a map on a product this is `TauCeti.IsInvariantGraph`
-(`TauCeti.isInvariantGraph_iff_isInvariantSet`). When `f` is Lipschitz near every point of `S`,
-solutions are unique and `completeOrbitSet f S` is invariant
-(`TauCeti.isInvariantSet_completeOrbitSet`). For a `C¹` field on a Banach space and a compact
-`S`, an invariant subset of `S` lies in `completeOrbitSet f S`, because a solution confined to a
-compact set exists for all real times
+time (`IsIntegralCurve.mem_completeOrbitSet`). More strongly, when `f` is Lipschitz near every
+point of `S`, as a `C¹` field is, solutions are unique and `completeOrbitSet f S` is invariant in
+the sense of `TauCeti.IsInvariantSet` (`TauCeti.isInvariantSet_completeOrbitSet`). If moreover the
+space is complete and `S` is compact, an invariant subset of `S` lies in `completeOrbitSet f S`,
+because a solution confined to a compact set exists for all real times
 (`TauCeti.IsInvariantSet.subset_completeOrbitSet`). So `completeOrbitSet f S` is then the largest
 invariant subset of `S` (`TauCeti.isGreatest_completeOrbitSet`). Compactness is needed there: for
 `f x = x ^ 2` on `ℝ` the whole line is invariant, but every solution other than `0` escapes in
@@ -41,12 +37,13 @@ finite time in one direction, so `completeOrbitSet f Set.univ = {0}`.
 ## References
 
 * G. Teschl, *Ordinary Differential Equations and Dynamical Systems*, Graduate Studies in
-  Mathematics 140, American Mathematical Society, 2012, §6.3 and Lemma 6.3.
+  Mathematics 140, American Mathematical Society, 2012, §6.3 for invariant sets, and Lemma 6.3
+  there for the existence for all times of an orbit that stays in a compact set.
 -/
 
 public section
 
-open scoped Topology
+open scoped NNReal Topology
 
 namespace TauCeti
 
@@ -94,48 +91,13 @@ theorem _root_.IsIntegralCurve.mem_completeOrbitSet {f : E → E} {S : Set E} {�
     η s ∈ completeOrbitSet f S :=
   ⟨η ∘ (· + s), by simp, hη.comp_add s, fun t ↦ hS (t + s)⟩
 
-/-- A set `T` is *invariant* under the autonomous field `f` if every solution of `x′ = f x` on an
-interval of times containing `0` that starts in `T` stays in `T`. When solutions are unique, as
-for a `C¹` field, each such solution is a restriction of the maximal one, so this says that `T`
-contains the whole maximal orbit through each of its points (Teschl, §6.3). -/
-def IsInvariantSet (f : E → E) (T : Set E) : Prop :=
-  ∀ J : Set ℝ, J.OrdConnected → 0 ∈ J → ∀ γ : ℝ → E, IsIntegralCurveOn γ (fun _ ↦ f) J →
-    γ 0 ∈ T → Set.MapsTo γ J T
-
-/-- Unfolds `TauCeti.IsInvariantSet`. -/
-theorem isInvariantSet_iff {f : E → E} {T : Set E} :
-    IsInvariantSet f T ↔ ∀ J : Set ℝ, J.OrdConnected → 0 ∈ J → ∀ γ : ℝ → E,
-      IsIntegralCurveOn γ (fun _ ↦ f) J → γ 0 ∈ T → Set.MapsTo γ J T :=
-  Iff.rfl
-
-/-- A solution on an interval of times containing `0` that starts in an invariant set stays in
-it. -/
-theorem IsInvariantSet.mapsTo {f : E → E} {T : Set E} (hT : IsInvariantSet f T) {J : Set ℝ}
-    (hJ : J.OrdConnected) (h₀ : 0 ∈ J) {γ : ℝ → E} (hγ : IsIntegralCurveOn γ (fun _ ↦ f) J)
-    (hγ₀ : γ 0 ∈ T) : Set.MapsTo γ J T :=
-  hT J hJ h₀ γ hγ hγ₀
-
-/-- A graph `y = k x` is invariant under a field `v` on `E × F` in the sense of
-`TauCeti.IsInvariantGraph`, which tests solutions on intervals `[a, b]` with `a ≤ 0 ≤ b`, exactly
-when it is an invariant set: a solution on an interval `J` of times containing `0` stays on the
-graph at each `t ∈ J` because it does so on `[min 0 t, max 0 t] ⊆ J`. -/
-theorem isInvariantGraph_iff_isInvariantSet {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {v : E × F → E × F} {k : E → F} :
-    IsInvariantGraph v k ↔ IsInvariantSet v {p | p.2 = k p.1} := by
-  rw [isInvariantGraph_def]
-  refine ⟨fun h J hJ h₀ γ hγ hγ₀ t ht ↦ ?_, fun h γ a b ha hb hγ hγ₀ ↦
-    h.mapsTo Set.ordConnected_Icc ⟨ha, hb⟩ hγ hγ₀⟩
-  exact h γ _ _ (min_le_left 0 t) (le_max_left 0 t)
-    (hγ.mono (hJ.out (min_rec' (· ∈ J) h₀ ht) (max_rec' (· ∈ J) h₀ ht))) hγ₀ t
-    ⟨min_le_right 0 t, le_max_right 0 t⟩
-
 /-- **Invariance of the set of complete orbits.** If `f` is Lipschitz near every point of `S`, in
 particular if it is continuously differentiable there, then every solution of `x′ = f x` on an
 interval of times containing `0` that starts in `completeOrbitSet f S` stays in it. -/
 theorem isInvariantSet_completeOrbitSet {f : E → E} {S : Set E}
     (hf : ∀ y ∈ S, ∃ K, ∃ U ∈ 𝓝 y, LipschitzOnWith K f U) :
     IsInvariantSet f (completeOrbitSet f S) := by
-  intro J hJ h₀ γ hγ hx t ht
+  refine isInvariantSet_iff.2 fun J hJ h₀ γ hγ hx t ht ↦ ?_
   obtain ⟨η, hη₀, hη, hS⟩ := mem_completeOrbitSet_iff.mp hx
   -- By uniqueness, `γ` follows the complete curve `η` inside `S` through its initial point.
   have heq : Set.EqOn η γ J :=
@@ -144,30 +106,51 @@ theorem isInvariantSet_completeOrbitSet {f : E → E} {S : Set E}
   rw [← heq ht]
   exact hη.mem_completeOrbitSet hS t
 
-/-- **Invariant subsets of a compact set lie on complete orbits.** For a `C¹` field on a Banach
-space and a compact set `S`, every invariant subset `T` of `S` is contained in
+/-- **Invariant subsets of a compact set lie on complete orbits.** If `S` is a compact set in a
+Banach space and `f` is Lipschitz near every point of `S`, in particular if it is continuously
+differentiable there, then every invariant subset `T` of `S` is contained in
 `completeOrbitSet f S`: the solution through a point of `T` stays in the compact set `S` in both
 directions of time, so it exists for all real times. -/
 theorem IsInvariantSet.subset_completeOrbitSet [CompleteSpace E] {f : E → E} {S T : Set E}
-    (hf : ContDiff ℝ 1 f) (hS : IsCompact S) (hT : IsInvariantSet f T) (hTS : T ⊆ S) :
-    T ⊆ completeOrbitSet f S := by
+    (hf : ∀ y ∈ S, ∃ K, ∃ U ∈ 𝓝 y, LipschitzOnWith K f U) (hS : IsCompact S)
+    (hT : IsInvariantSet f T) (hTS : T ⊆ S) : T ⊆ completeOrbitSet f S := by
   intro x hx
-  obtain ⟨η, hη₀, hη⟩ := hf.exists_isIntegralCurve_of_isCompact hS
-    (fun _ hτ _ hγ hγ₀ ↦
-      (hT.mapsTo Set.ordConnected_Ico ⟨le_rfl, hτ⟩ hγ (hγ₀ ▸ hx)).mono_right hTS)
-    (fun _ hτ _ hγ hγ₀ ↦
-      (hT.mapsTo Set.ordConnected_Ioc ⟨hτ, le_rfl⟩ hγ (hγ₀ ▸ hx)).mono_right hTS)
-  exact ⟨η, hη₀, hη, fun t ↦ hTS <| hT.mapsTo Set.ordConnected_univ (Set.mem_univ 0)
-    (hη.isIntegralCurveOn _) (hη₀ ▸ hx) (Set.mem_univ t)⟩
+  -- Work with the maximal solution in the open set `W ⊇ S` of points near which `f` is Lipschitz.
+  let W : Set E := {y | ∃ K, ∃ U ∈ 𝓝 y, LipschitzOnWith K f U}
+  have hW : IsOpen (Set.univ ×ˢ W : Set (ℝ × E)) :=
+    isOpen_univ.prod <| isOpen_iff_mem_nhds.2 fun y ⟨K, U, hU, hK⟩ ↦
+      (eventually_mem_nhds_iff.2 hU).mono fun z hz ↦ ⟨K, U, hz, hK⟩
+  have hVc : ContinuousOn (fun p : ℝ × E ↦ f p.2) (Set.univ ×ˢ W) := fun p ⟨_, _, _, hU, hK⟩ ↦
+    ((hK.continuousOn.continuousAt hU).comp continuousAt_snd).continuousWithinAt
+  have hVL : ∀ p ∈ (Set.univ ×ˢ W : Set (ℝ × E)), ∃ (K : ℝ≥0) (s : Set (ℝ × E)), s ∈ 𝓝 p ∧
+      ∀ r, LipschitzOnWith K (fun y ↦ f y) {y | (r, y) ∈ s} := fun p ⟨_, K, U, hU, hK⟩ ↦
+    ⟨K, Set.univ ×ˢ U, prod_mem_nhds Filter.univ_mem hU, fun _ ↦ hK.mono fun _ hy ↦ hy.2⟩
+  have h₀ : ((0 : ℝ), x) ∈ Set.univ ×ˢ W := ⟨Set.mem_univ _, hf x (hTS hx)⟩
+  -- By invariance of `T` it stays in `S`, so by the escape lemma it is defined at all times.
+  have hmem : Set.MapsTo (odeMaximalSolution (fun p ↦ f p.2) (Set.univ ×ˢ W) 0 x)
+      (odeMaximalInterval (fun p ↦ f p.2) (Set.univ ×ˢ W) 0 x) S :=
+    (hT.mapsTo ordConnected_odeMaximalInterval ((self_mem_odeMaximalInterval_iff hW hVc hVL).2 h₀)
+      (fun _ ht ↦ (hasDerivAt_odeMaximalSolution hVL ht).hasDerivWithinAt)
+      (by rwa [odeMaximalSolution_self])).mono_right hTS
+  have hall (t : ℝ) : t ∈ odeMaximalInterval (fun p ↦ f p.2) (Set.univ ×ˢ W) 0 x := by
+    rcases le_total 0 t with ht | ht
+    · exact mem_odeMaximalInterval_of_isCompact_of_mapsTo_Ico hVL hW hVc h₀ ht
+        (isCompact_Icc.prod hS) (Set.prod_mono (Set.subset_univ _) hf)
+        fun s hs ↦ ⟨Set.Ico_subset_Icc_self hs.2, hmem hs.1⟩
+    · exact mem_odeMaximalInterval_of_isCompact_of_mapsTo_Ioc hVL hW hVc h₀ ht
+        (isCompact_Icc.prod hS) (Set.prod_mono (Set.subset_univ _) hf)
+        fun s hs ↦ ⟨Set.Ioc_subset_Icc_self hs.2, hmem hs.1⟩
+  exact ⟨_, odeMaximalSolution_self, fun t ↦ hasDerivAt_odeMaximalSolution hVL (hall t),
+    fun t ↦ hmem (hall t)⟩
 
-/-- **The set of complete orbits is the largest invariant subset.** For a `C¹` field on a Banach
-space and a compact set `S`, `completeOrbitSet f S` is the largest subset of `S` that is invariant
-under `f` (Teschl, Lemma 6.3). -/
+/-- **The set of complete orbits is the largest invariant subset.** If `S` is a compact set in a
+Banach space and `f` is Lipschitz near every point of `S`, in particular if it is continuously
+differentiable there, then `completeOrbitSet f S` is the largest subset of `S` that is invariant
+under `f`. -/
 theorem isGreatest_completeOrbitSet [CompleteSpace E] {f : E → E} {S : Set E}
-    (hf : ContDiff ℝ 1 f) (hS : IsCompact S) :
+    (hf : ∀ y ∈ S, ∃ K, ∃ U ∈ 𝓝 y, LipschitzOnWith K f U) (hS : IsCompact S) :
     IsGreatest {T | T ⊆ S ∧ IsInvariantSet f T} (completeOrbitSet f S) :=
-  ⟨⟨completeOrbitSet_subset f S,
-      isInvariantSet_completeOrbitSet fun _ _ ↦ hf.contDiffAt.exists_lipschitzOnWith⟩,
+  ⟨⟨completeOrbitSet_subset f S, isInvariantSet_completeOrbitSet hf⟩,
     fun _ hT ↦ hT.2.subset_completeOrbitSet hf hS hT.1⟩
 
 end TauCeti
