@@ -78,10 +78,8 @@ commutation with the extended left action when `M` is a bimodule.
 
 ## Main results
 
-* `TauCeti.CentralBaseChange.one_tmul_smul_mem_baseChange` and
-  `TauCeti.CentralBaseChange.one_tmul_smul_eq_algebraMap_smul`: the action of `1 ⊗ l` on the
-  scalar extension of a submodule of `M` which `l` maps into another, or on which `l` acts by a
-  scalar.
+* `TauCeti.CentralBaseChange.one_tmul_smul`: `1 ⊗ l` acts as the scalar extension of the action of
+  `l` on `M`.
 * The instance `Module.Free (S ⊗[A] Λ) (S ⊗[A] (ι → Λ))` for finite `ι`: the base change of a
   finite free `Λ`-module is free.
 * `TauCeti.CentralBaseChange.isBaseChange_mapHom`: for flat `S` and finitely presented `M`,
@@ -164,28 +162,6 @@ theorem tmul_smul_tmul (s s' : S) (l : Λ) (m : M) :
 theorem one_tmul_smul (l : Λ) (x : S ⊗[A] M) :
     ((1 : S) ⊗ₜ[A] l) • x = (Algebra.lsmul A A M l).baseChange S x := by
   rw [smul_def, lsmul_tmul, one_smul]
-
-/-- If `l` maps `P` into `Q`, then `1 ⊗ l` maps the image of `S ⊗ P` in `S ⊗ M` into that of
-`S ⊗ Q`. -/
-theorem one_tmul_smul_mem_baseChange {P Q : Submodule A M} {l : Λ} (h : ∀ m ∈ P, l • m ∈ Q)
-    {x : S ⊗[A] M} (hx : x ∈ P.baseChange S) : ((1 : S) ⊗ₜ[A] l) • x ∈ Q.baseChange S := by
-  have hle : P.baseChange S ≤ (Q.baseChange S).comap ((Algebra.lsmul A A M l).baseChange S) :=
-    Submodule.baseChange_le_iff_le_comap.mpr fun m hm => by
-      simpa using Submodule.tmul_mem_baseChange_of_mem (1 : S) (h m hm)
-  rw [one_tmul_smul]
-  exact hle hx
-
-/-- If `l` acts on `P` by a scalar `a`, then `1 ⊗ l` acts on the image of `S ⊗ P` in `S ⊗ M` by the
-image of `a` in `S`. -/
-theorem one_tmul_smul_eq_algebraMap_smul {P : Submodule A M} {l : Λ} {a : A}
-    (h : ∀ m ∈ P, l • m = a • m) {x : S ⊗[A] M} (hx : x ∈ P.baseChange S) :
-    ((1 : S) ⊗ₜ[A] l) • x = algebraMap A S a • x := by
-  have hle : P.baseChange S ≤
-      LinearMap.eqLocus ((Algebra.lsmul A A M l).baseChange S) (algebraMap A S a • LinearMap.id) :=
-    Submodule.baseChange_le_iff_le_comap.mpr fun m hm => by
-      simp [h m hm, TensorProduct.tmul_smul]
-  rw [one_tmul_smul]
-  exact hle hx
 
 /-- `u • (1 ⊗ m)` is the image of `u` under the scalar extension of `x ↦ x • m`. -/
 theorem smul_one_tmul_eq_lTensor (u : S ⊗[A] Λ) (m : M) :

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.WeylLattice
 public import TauCeti.RingTheory.TensorProduct.CentralBaseChange.Basic
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 
 /-!
 # Scalar extensions of the Weyl lattice
@@ -89,9 +90,9 @@ theorem one_tmul_k_smul_of_mem_baseChange_weylLatticeGrading_piece
     (hm : m ∈ ((weylLatticeGrading D lam hv).piece mu).baseChange R) (y : Y) :
     ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] (⟨k D v y, k_mem_integralForm y⟩ : integralForm D K)) • m =
       algebraMap ℤ[T;T⁻¹] R (T (D.pairing mu y)) • m := by
-  refine CentralBaseChange.one_tmul_smul_eq_algebraMap_smul
-    (P := (weylLatticeGrading D lam hv).piece mu) (fun w hw => ?_) hm
-  exact k_smul_of_mem_weylLatticeGrading_piece hw y
+  rw [CentralBaseChange.one_tmul_smul]
+  exact Submodule.baseChange_apply_eq_smul _
+    (fun _ hw => k_smul_of_mem_weylLatticeGrading_piece hw y) hm
 
 /-- `[K_y; c choose n]` acts on `R ⊗ V_A(λ)_μ` by the image of `[⟨μ, y⟩ + c choose n]_v`. -/
 theorem one_tmul_toralBinomial_smul_of_mem_baseChange_weylLatticeGrading_piece
@@ -100,9 +101,9 @@ theorem one_tmul_toralBinomial_smul_of_mem_baseChange_weylLatticeGrading_piece
     ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] (⟨_, toralBinomial_mem_integralForm (D := D) (K := K) y c n⟩ :
       integralForm D K)) • m =
       algebraMap ℤ[T;T⁻¹] R (signedLaurentQuantumBinomial (D.pairing mu y + c) n) • m := by
-  refine CentralBaseChange.one_tmul_smul_eq_algebraMap_smul
-    (P := (weylLatticeGrading D lam hv).piece mu) (fun w hw => ?_) hm
-  exact toralBinomial_smul_of_mem_weylLatticeGrading_piece hw y c n
+  rw [CentralBaseChange.one_tmul_smul]
+  exact Submodule.baseChange_apply_eq_smul _
+    (fun _ hw => toralBinomial_smul_of_mem_weylLatticeGrading_piece hw y c n) hm
 
 /-- `[Kᵢ; 0 choose n]` acts on `R ⊗ V_A(λ)_μ` by the image of `[⟨μ, hᵢ⟩ choose n]_(vᵢ)`. -/
 theorem one_tmul_simpleToralBinomial_smul_of_mem_baseChange_weylLatticeGrading_piece
@@ -113,9 +114,9 @@ theorem one_tmul_simpleToralBinomial_smul_of_mem_baseChange_weylLatticeGrading_p
       algebraMap ℤ[T;T⁻¹] R
         (AddMonoidAlgebra.mapDomainAlgHom ℤ ℤ (AddMonoidHom.mulRight (D.symmetrizer i : ℤ))
         (signedLaurentQuantumBinomial (D.pairing mu (D.coroot i)) n)) • m := by
-  refine CentralBaseChange.one_tmul_smul_eq_algebraMap_smul
-    (P := (weylLatticeGrading D lam hv).piece mu) (fun w hw => ?_) hm
-  exact simpleToralBinomial_smul_of_mem_weylLatticeGrading_piece hw i n
+  rw [CentralBaseChange.one_tmul_smul]
+  exact Submodule.baseChange_apply_eq_smul _
+    (fun _ hw => simpleToralBinomial_smul_of_mem_weylLatticeGrading_piece hw i n) hm
 
 /-- `Eᵢ^(r)` maps `R ⊗ V_A(λ)_μ` into `R ⊗ V_A(λ)_(μ + r αᵢ)`. -/
 theorem one_tmul_quantumDividedPower_e_smul_mem_baseChange_weylLatticeGrading_piece
@@ -124,9 +125,9 @@ theorem one_tmul_quantumDividedPower_e_smul_mem_baseChange_weylLatticeGrading_pi
     ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] (⟨_, quantumDividedPower_e_mem_integralForm (D := D) (K := K) i r⟩ :
       integralForm D K)) • m ∈
       ((weylLatticeGrading D lam hv).piece (mu + r • D.root i)).baseChange R := by
-  refine CentralBaseChange.one_tmul_smul_mem_baseChange
-    (P := (weylLatticeGrading D lam hv).piece mu) (fun w hw => ?_) hm
-  exact quantumDividedPower_e_smul_mem_weylLatticeGrading_piece hw i r
+  rw [CentralBaseChange.one_tmul_smul]
+  exact Submodule.baseChange_apply_mem_baseChange
+    (fun _ hw => quantumDividedPower_e_smul_mem_weylLatticeGrading_piece hw i r) hm
 
 /-- `Fᵢ^(r)` maps `R ⊗ V_A(λ)_μ` into `R ⊗ V_A(λ)_(μ - r αᵢ)`. -/
 theorem one_tmul_quantumDividedPower_f_smul_mem_baseChange_weylLatticeGrading_piece
@@ -135,9 +136,9 @@ theorem one_tmul_quantumDividedPower_f_smul_mem_baseChange_weylLatticeGrading_pi
     ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] (⟨_, quantumDividedPower_f_mem_integralForm (D := D) (K := K) i r⟩ :
       integralForm D K)) • m ∈
       ((weylLatticeGrading D lam hv).piece (mu - r • D.root i)).baseChange R := by
-  refine CentralBaseChange.one_tmul_smul_mem_baseChange
-    (P := (weylLatticeGrading D lam hv).piece mu) (fun w hw => ?_) hm
-  exact quantumDividedPower_f_smul_mem_weylLatticeGrading_piece hw i r
+  rw [CentralBaseChange.one_tmul_smul]
+  exact Submodule.baseChange_apply_mem_baseChange
+    (fun _ hw => quantumDividedPower_f_smul_mem_weylLatticeGrading_piece hw i r) hm
 
 end WeightLaws
 
