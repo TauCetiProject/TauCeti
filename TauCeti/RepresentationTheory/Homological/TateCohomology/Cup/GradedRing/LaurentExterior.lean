@@ -41,7 +41,7 @@ is computed in `TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Grad
 * `TauCeti.TateCohomology.zmodTateRingEquiv_zmodPeriodicityClassInv`,
   `TauCeti.TateCohomology.zmodTateRingEquiv_zmodNormKernelClass`: it sends `t` to `T` and `e` to
   `ε`.
-* `TauCeti.TateCohomology.zmodTateRingEquiv_zmodCharacterClass`: it sends the class `b ∈ Ĥ¹` of the
+* `TauCeti.TateCohomology.zmodTateRingEquiv_zmodCharacterClass`: it sends the class `b ∈ Ĥ¹` of the
   homomorphism `g ↦ 1` to `T⁻¹ ε`.
 
 ## References
@@ -262,7 +262,7 @@ theorem zmodTateRingEquiv_zmodNormKernelClass :
     zmodCoeff_zmodNormKernelClass, map_one, one_mul, LaurentPolynomial.T_zero, inr_eq_smul_eps,
     one_smul]
 
-/-- The class `b ∈ Ĥ¹` of the homomorphism `g ↦ 1` corresponds to `t⁻¹ e`. -/
+/-- The class `b ∈ Ĥ¹` of the homomorphism `g ↦ 1` corresponds to `t⁻¹ e`. -/
 @[simp]
 theorem zmodTateRingEquiv_zmodCharacterClass :
     zmodTateRingEquiv hg hn hodd (TateRing.of 1 (zmodCharacterClass hg hn)) = inr (T (-1)) := by

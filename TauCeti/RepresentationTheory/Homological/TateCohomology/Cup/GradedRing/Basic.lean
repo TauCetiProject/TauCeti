@@ -69,7 +69,7 @@ variable {k G : Type u} [CommRing k] [Group G] [Fintype G] {R : Type u} [Ring R]
 
 /-! ### The graded ring -/
 
-/-- The unit `1 ∈ Ĥ⁰(G, R)`, as the morphism `k ⟶ Ĥ⁰(G, R)` sending `c` to `c • 1`. -/
+/-- The unit `1 ∈ Ĥ⁰(G, R)`, as the morphism `k ⟶ Ĥ⁰(G, R)` sending `c` to `c • 1`. -/
 private abbrev trivialOneHom : 𝟙_ (ModuleCat.{u} k) ⟶ tateCohomology (Rep.trivial k G R) 0 :=
   ModuleCat.ofHom (LinearMap.toSpanSingleton k _ (trivialOne R))
 
@@ -79,7 +79,7 @@ private abbrev cupMulHom (p q r : ℤ) (h : p + q = r) :
       tateCohomology (Rep.trivial k G R) r :=
   ModuleCat.ofHom (TensorProduct.lift (cupMul R p q r h))
 
-/-- The morphism `k ⟶ Ĥ⁰(G, R)` of the unit sends `c` to `c • 1`. -/
+/-- The morphism `k ⟶ Ĥ⁰(G, R)` of the unit sends `c` to `c • 1`. -/
 private theorem trivialOneHom_apply (c : k) :
     (trivialOneHom (G := G) (R := R)).hom c = c • trivialOne R :=
   rfl
@@ -242,7 +242,7 @@ finite groups**, paired with the identity of `R`. -/
 def mapTateRing (e : G ≃* H) : TateRing k G R →ₐ[k] TateRing k H R where
   __ := DirectSum.map fun r ↦ (TateCohomology.map e
     (Rep.isIntertwiningMap_trivial (R := k) R (e : G →* H)).toRes r).hom.toAddMonoidHom
-  -- In each law the underlying function is `DirectSum.map` of the maps of Tate groups by definition.
+  -- By definition the underlying function is `DirectSum.map` of the maps of Tate groups.
   map_one' := by
     rw [DirectSum.one_def, DirectSum.one_def, trivialGRing_one, trivialGRing_one]
     exact (DirectSum.map_of _ _ _).trans (congrArg _ (map_trivialOne e))

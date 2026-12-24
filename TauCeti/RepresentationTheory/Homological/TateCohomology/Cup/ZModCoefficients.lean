@@ -440,7 +440,7 @@ private theorem map_cupMul_zmodPeriodicityClass {m : ℕ}
   -- `Rep.trivial ℤ G ℤ` is the monoidal unit by definition.
   exact congrArg (fun φ ↦ (tateCohomologyFunctor r').map φ _) (rightUnitor_naturality f).symm
 
-/-- **`t⁻¹e = b`**: the product of `e ∈ Ĥ⁻¹(G, ℤ/n)` with the periodicity class `u` is the class
+/-- **`t⁻¹e = b`**: the product of `e ∈ Ĥ⁻¹(G, ℤ/n)` with the periodicity class `u` is the class
 `b` of the homomorphism `g ↦ 1`. -/
 @[simp]
 theorem cupMul_zmodNormKernelClass_zmodPeriodicityClass (hn : n ∣ Nat.card G) :
