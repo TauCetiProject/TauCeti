@@ -10,11 +10,11 @@ public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
-import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import TauCeti.Algebra.Polynomial.Roots
-import TauCeti.Analysis.Analytic.Inverse
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Calculus.Deriv.Matrix
+import TauCeti.Analysis.Matrix.Charpoly.Analytic
 import TauCeti.Analysis.Matrix.Normal
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Kernel
@@ -24,10 +24,11 @@ import TauCeti.LinearAlgebra.Matrix.Polynomial.Determinant
 # First variation of a simple eigenvalue
 
 For an entrywise analytic family over a complete normed field extension, a simple eigenvalue
-lies on a locally unique analytic branch (`Matrix.exists_analyticAt_isRoot_charpoly`).
-This includes real-analytic families of complex matrices. Even at a multiple root, a given
+lies on a locally unique analytic branch, by `Matrix.exists_analyticAt_isRoot_charpoly` in
+`TauCeti.Analysis.Matrix.Charpoly.Analytic`. This file computes the derivative of that branch.
+Real-analytic families of complex matrices are included. Even at a multiple root, a given
 analytic branch lifts through any vector in a one-dimensional initial eigenspace
-(`Matrix.exists_analyticAt_eigenvector_of_eventually_isRoot`).
+(`Matrix.exists_analyticAt_mulVec_eq_smul_of_eventually_isRoot`).
 
 For a simple eigenvalue with nonzero left and right eigenvectors, the branch derivative is
 `wᵀ M' x / wᵀ x` (`Matrix.exists_analyticAt_eigenvalue_hasDerivAt`). Along a line `A + t E`,
@@ -38,9 +39,8 @@ only a nonzero right eigenvector.
 ## References
 
 * Y. Saad, *Numerical Methods for Large Eigenvalue Problems*, 2nd ed., SIAM (2011),
-  §§3.1.5 and 3.3.1, for the complex perturbation formula.
-* `AnalyticAt.exists_analyticAt_eventually_eq_zero_iff` supplies the local root graph.
-  As in the Hermitian construction `Matrix.exists_eigenvector_curve`, an adjugate supplies
+  §3.1.5, p. 57, and §3.3.1, pp. 70–71, for the complex perturbation formula.
+* As in the Hermitian construction `Matrix.exists_eigenvector_curve`, an adjugate supplies
   the eigenvectors. Here `Matrix.exists_adjugate_col_mem_ker_ne_zero` selects a column.
 -/
 
@@ -53,22 +53,12 @@ open Filter Topology
 variable {𝕜 n : Type*} [NontriviallyNormedField 𝕜] [Fintype n] [DecidableEq n]
 variable {T : Type*} [NormedAddCommGroup T] [NormedSpace 𝕜 T]
 
-/-- The characteristic polynomial of an entrywise analytic matrix family is jointly analytic
-in the parameter and the evaluation point. The entries may lie in a commutative normed algebra,
-such as `ℂ` over `ℝ`. -/
-theorem analyticAt_eval_charpoly {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgebra 𝕜 𝔸]
-    {M : T → Matrix n n 𝔸} {t₀ : T} (hM : ∀ i j, AnalyticAt 𝕜 (fun t ↦ M t i j) t₀) (μ : 𝔸) :
-    AnalyticAt 𝕜 (fun p : T × 𝔸 ↦ (M p.1).charpoly.eval p.2) (t₀, μ) := by
-  simp_rw [eval_charpoly]
-  exact AnalyticAt.matrix_det (M := fun p : T × 𝔸 ↦ scalar n p.2 - M p.1)
-    fun i j ↦ analyticAt_scalar_sub_apply μ (hM i j)
-
 variable {𝕝 : Type*} [NontriviallyNormedField 𝕝] [NormedAlgebra 𝕜 𝕝]
 
 /-- If the eigenspace at the base point is one-dimensional, lift an analytic root of the
 characteristic polynomial of an analytic matrix family to an analytic solution of the
 eigenvector equation through any prescribed vector `x` in that eigenspace. -/
-theorem exists_analyticAt_eigenvector_of_eventually_isRoot {M : T → Matrix n n 𝕝}
+theorem exists_analyticAt_mulVec_eq_smul_of_eventually_isRoot {M : T → Matrix n n 𝕝}
     {t₀ : T} {μ : 𝕝} (hM : ∀ i j, AnalyticAt 𝕜 (fun t ↦ M t i j) t₀)
     (hk : Module.finrank 𝕝 (LinearMap.ker (scalar n μ - M t₀).mulVecLin) = 1) {x : n → 𝕝}
     (hx : M t₀ *ᵥ x = μ • x) {f : T → 𝕝} (hf₀ : f t₀ = μ) (hf : AnalyticAt 𝕜 f t₀)
@@ -99,29 +89,6 @@ theorem exists_analyticAt_eigenvector_of_eventually_isRoot {M : T → Matrix n n
 
 variable [CompleteSpace 𝕝]
 
-open scoped Matrix.Norms.Elementwise in
-/-- Near a simple eigenvalue of an analytic matrix family, the roots of the characteristic
-polynomial form the graph of an analytic function of the parameter. -/
-theorem exists_analyticAt_isRoot_charpoly {M : T → Matrix n n 𝕝} {t₀ : T} {μ : 𝕝}
-    (hM : ∀ i j, AnalyticAt 𝕜 (fun t ↦ M t i j) t₀)
-    (hμ : (M t₀).charpoly.rootMultiplicity μ = 1) :
-    ∃ f : T → 𝕝, f t₀ = μ ∧ AnalyticAt 𝕜 f t₀ ∧
-      (∀ᶠ t in 𝓝 t₀, (M t).charpoly.IsRoot (f t)) ∧
-      ∀ᶠ p in 𝓝 (t₀, μ), (M p.1).charpoly.IsRoot p.2 ↔ f p.1 = p.2 := by
-  obtain ⟨hr, hd⟩ := Polynomial.rootMultiplicity_eq_one_iff.mp hμ
-  simp only [Polynomial.IsRoot.def] at hr hd ⊢
-  -- Apply the implicit root theorem on the complete space of matrices, then compose with M.
-  have : @CompleteSpace (Matrix n n 𝕝) Matrix.normedAddCommGroup.toUniformSpace :=
-    inferInstanceAs (CompleteSpace (n → n → 𝕝))
-  have hA : AnalyticAt 𝕜 M t₀ := AnalyticAt.pi fun i ↦ AnalyticAt.pi (hM i)
-  have hid : AnalyticAt 𝕝 id (M t₀) := analyticAt_id
-  obtain ⟨f, hf, hf₀, hroot, hgraph⟩ :=
-    (analyticAt_eval_charpoly (M := id) hid.matrix_apply μ).exists_analyticAt_eventually_eq_zero_iff
-      hr (by simpa only [Polynomial.deriv, id_eq] using hd)
-  refine ⟨f ∘ M, hf₀, hf.restrictScalars.comp_of_eq hA rfl, hA.continuousAt.eventually hroot, ?_⟩
-  exact ((hA.continuousAt.comp (continuousAt_fst (p := (t₀, μ)))).prodMk
-    continuousAt_snd).eventually hgraph
-
 /-- **First variation of a simple eigenvalue.** For an analytic curve of matrices with entrywise
 derivative `M'`, the locally unique eigenvalue branch through `μ` has derivative
 `wᵀ M' x / wᵀ x`. Here `w` specifies the left row directly, without conjugation. -/
@@ -136,7 +103,7 @@ theorem exists_analyticAt_eigenvalue_hasDerivAt {M : 𝕜 → Matrix n n 𝕝} {
       ∀ᶠ p in 𝓝 (t₀, μ), (M p.1).charpoly.IsRoot p.2 ↔ f p.1 = p.2 := by
   obtain ⟨f, hf₀, hf, hr, hg⟩ := exists_analyticAt_isRoot_charpoly hM hμ
   refine ⟨f, hf₀, hf, ?_, hr, hg⟩
-  obtain ⟨v, hv₀, ha, he⟩ := exists_analyticAt_eigenvector_of_eventually_isRoot hM
+  obtain ⟨v, hv₀, ha, he⟩ := exists_analyticAt_mulVec_eq_smul_of_eventually_isRoot hM
     (finrank_ker_scalar_sub_eq_one_of_rootMultiplicity_eq_one hμ) hx hf₀ hf hr
   have hv := ha.differentiableAt.hasDerivAt
   -- Pairing the differentiated equation with w cancels the terms in v'.
