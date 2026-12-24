@@ -79,7 +79,8 @@ theorem MeasureTheory.Measure.isMuckenhouptA1_rubioDeFrancia
   have hle : μ.muckenhouptA1Const (rubioDeFrancia (uncenteredMaximalFunction μ) C h) ≤ 2 * C :=
     Measure.muckenhouptA1Const_le_of_ae_le <| .of_forall <| apply_rubioDeFrancia_le (hM μ)
       (fun _ hu ↦ uncenteredMaximalFunction_tsum_le hu)
-      (fun _ u hc _ x ↦ (uncenteredMaximalFunction_const_mul hc u x).le) hC0 hC (hhν.mono_ac hμν)
+      (fun c u hc _ x ↦
+        (uncenteredMaximalFunction_const_smul (c := c) hc u x).le) hC0 hC (hhν.mono_ac hμν)
   have h2C : 2 * C ≠ ∞ := ENNReal.mul_ne_top ENNReal.ofNat_ne_top hC
   refine ⟨⟨aemeasurable_rubioDeFrancia (hM μ) C (hhν.mono_ac hμν), .of_forall fun x ↦ ?_,
     hμν.ae_le (ae_lt_top_of_eLpNorm_ne_top hp0 ?_), hball, hle.trans_lt h2C.lt_top⟩, hle⟩

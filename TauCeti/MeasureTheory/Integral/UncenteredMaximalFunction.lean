@@ -52,12 +52,12 @@ the value `1 / x`.
 * `TauCeti.uncenteredMaximalFunction_congr_ae`, `TauCeti.uncenteredMaximalFunction_enorm`: `M_u f`
   depends only on `‖f‖ₑ` up to null sets.
 * `TauCeti.uncenteredMaximalFunction_add_le`: subadditivity, `M_u (g + h) ≤ M_u g + M_u h`.
-* `TauCeti.uncenteredMaximalFunction_const_mul`: homogeneity, `M_u (c f) = c M_u f` for finite `c`
-  and `f` with values in `ℝ≥0∞`.
-* `TauCeti.uncenteredMaximalFunction_tsum_le`: countable subadditivity,
-  `M_u (∑ᵢ fᵢ) ≤ ∑ᵢ M_u fᵢ` for a.e. measurable functions `fᵢ` with values in `ℝ≥0∞`.
 * `TauCeti.abs_toReal_uncenteredMaximalFunction_sub_le`: its consequence
   `|M_u f - M_u g| ≤ M_u (f - g)` where `M_u f` and `M_u (f - g)` are finite.
+* `TauCeti.uncenteredMaximalFunction_const_smul`: homogeneity, `M_u (c • f) = ‖c‖ₑ M_u f` for
+  a scalar `c` of finite enorm.
+* `TauCeti.uncenteredMaximalFunction_tsum_le`: countable subadditivity,
+  `M_u (∑ᵢ fᵢ) ≤ ∑ᵢ M_u fᵢ` for a.e. measurable functions `fᵢ` with values in `ℝ≥0∞`.
 * `TauCeti.lintegral_enorm_eq_zero_of_uncenteredMaximalFunction_eq_zero`: if `M_u f` vanishes at
   one point, then `‖f‖ₑ` has integral zero, provided the balls about that point have finite
   measure.
@@ -269,11 +269,16 @@ theorem uncenteredMaximalFunction_add_le {G : Type*} [TopologicalSpace G] [ESemi
     add_le_add (setLAverage_le_uncenteredMaximalFunction μ g hx)
       (setLAverage_le_uncenteredMaximalFunction μ h hx)
 
-/-- The uncentred maximal function is homogeneous on functions with values in `ℝ≥0∞`: a finite
-constant factor comes out. -/
-theorem uncenteredMaximalFunction_const_mul {c : ℝ≥0∞} (hc : c ≠ ∞) (f : X → ℝ≥0∞) (x : X) :
-    uncenteredMaximalFunction μ (fun y ↦ c * f y) x = c * uncenteredMaximalFunction μ f x := by
-  simp only [uncenteredMaximalFunction_def, eNorm_eq_self, laverage_const_mul hc, ENNReal.mul_iSup]
+/-- The uncentred maximal function is homogeneous: a scalar factor `c` of finite enorm comes out as
+`‖c‖ₑ`. -/
+@[simp]
+theorem uncenteredMaximalFunction_const_smul {𝕜 : Type*} [ENorm 𝕜] [SMul 𝕜 F]
+    [ENormSMulClass 𝕜 F] {c : 𝕜} (hc : ‖c‖ₑ ≠ ∞) (f : X → F) (x : X) :
+    uncenteredMaximalFunction μ (c • f) x = ‖c‖ₑ * uncenteredMaximalFunction μ f x := by
+  rw [uncenteredMaximalFunction_def, uncenteredMaximalFunction_def]
+  simp only [Pi.smul_apply, eNorm_smul, ENNReal.mul_iSup]
+  exact iSup_congr fun y ↦ iSup_congr fun r ↦ iSup_congr fun _ ↦ by
+    rw [laverage_eq', laverage_eq', lintegral_const_mul' _ _ hc]
 
 /-- **Countable subadditivity of the uncentred maximal function**: `M_u (∑ᵢ fᵢ) ≤ ∑ᵢ M_u fᵢ` for a
 countable family of a.e. measurable functions with values in `ℝ≥0∞`. -/
