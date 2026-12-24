@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 public import TauCeti.Probability.LovaszLocalLemma.DependencyDigraph
 import Mathlib.Tactic.NormNum
+import TauCeti.Probability.Independence.Basic
 
 /-!
 # Equality and counterexamples for the Lovász local lemma
@@ -45,12 +46,8 @@ example (h : iIndepSet A μ) (hm : ∀ i, MeasurableSet (A i))
 
 -- The lower bound is attained, including when the family is empty.
 example [Fintype ι] (h : iIndepSet A μ) (hm : ∀ i, MeasurableSet (A i)) :
-    μ.real (⋂ i, (A i)ᶜ) = ∏ i, (1 - μ.real (A i)) := by
-  have := h.isProbabilityMeasure
-  have hind := (iIndepSet_iff_iIndep _ _).mp h
-  rw [measureReal_def, hind.meas_iInter (s := fun i => (A i)ᶜ)
-    (fun i => (measurableSet_generateFrom rfl).compl), ENNReal.toReal_prod]
-  simp only [← measureReal_def, probReal_compl_eq_one_sub (hm _)]
+    μ.real (⋂ i, (A i)ᶜ) = ∏ i, (1 - μ.real (A i)) :=
+  h.measureReal_iInter_compl_eq_prod hm
 
 end Independent
 
