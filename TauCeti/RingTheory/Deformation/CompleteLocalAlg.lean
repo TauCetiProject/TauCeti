@@ -58,8 +58,10 @@ at an object of `\hat{C}_Λ` through its truncations (Stacks, Section 90.7).
   maximal ideal, and `TauCeti.Deformation.CompleteLocalAlg.isLocalHom`: morphisms of `\hat{C}_Λ` are
   local homomorphisms.
 * `TauCeti.Deformation.CompleteLocalAlg.isLimitTruncationCone`: every object of `\hat{C}_Λ` is the
-  limit of its truncations, and
-  `TauCeti.Deformation.CompleteLocalAlg.exists_forall_toTruncation_eq`: so is its underlying set.
+  limit of its truncations.
+* `TauCeti.Deformation.CompleteLocalAlg.exists_forall_toTruncation_eq`: every compatible family of
+  elements of the truncations of `A` comes from an element of `A`, which is unique by
+  `TauCeti.Deformation.CompleteLocalAlg.eq_of_forall_toTruncation_eq`.
 * `TauCeti.Deformation.CompleteLocalAlg.exists_toTruncation_comp_eq`: a morphism from an object
   of `\hat{C}_Λ` to an object of `C_Λ` factors through a truncation.
 
