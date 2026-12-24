@@ -13,7 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Reductive
 import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Finite
 import TauCeti.Algebra.AlgebraicGroup.Semisimple.Reductive
-import TauCeti.Algebra.MonoidAlgebra.Saturation
+import TauCeti.Algebra.Polynomial.Laurent.Power.Basic
 
 /-!
 # Cocharacters of semisimple groups
@@ -70,20 +70,6 @@ private theorem isIntegral_apply_of_centralizerHopfIdeal_eq_bot
       (CommHopfAlgCat.mem_centerDefiningIdeal_iff H.obj).mp hy (.of k _) t ht
   exact (Algebra.IsIntegral.isIntegral (R := k) (Ideal.Quotient.mk _ x)).map q
 
-/-- A Laurent monomial that is integral over the base field has degree zero. -/
-private theorem eq_zero_of_isIntegral_T {n : ℤ}
-    (h : IsIntegral k (LaurentPolynomial.T n : LaurentPolynomial k)) : n = 0 := by
-  let f : PUnit.{1} →+ ℤ := 0
-  have hf : (AddMonoidAlgebra.mapDomainRingHom k f).comp (algebraMap k _) =
-      algebraMap k (LaurentPolynomial k) := by
-    ext
-    simp [f]
-  have h' : (AddMonoidAlgebra.mapDomainRingHom k f).IsIntegralElem (LaurentPolynomial.T n) :=
-    RingHom.IsIntegralElem.of_comp (f := algebraMap k _) (by rwa [hf])
-  obtain ⟨j, hj, _, h0⟩ := AddSubmonoid.mem_nsmulSaturation.mp
-    ((f.isIntegralElem_mapDomainRingHom_single_iff not_isNilpotent_one).mp h')
-  exact (smul_eq_zero.mp h0.symm).resolve_left hj.ne'
-
 /-- **A central cocharacter of a semisimple group has no nonzero weights.** -/
 theorem cocharacterWeightSpace_eq_bot_of_leviDefiningHopfIdeal
     (hH : semisimpleCommHopfAlgProperty k H) {l : H →ₐc[k] LaurentPolynomial k}
@@ -97,8 +83,7 @@ theorem cocharacterWeightSpace_eq_bot_of_leviDefiningHopfIdeal
   have hint := (hH.isIntegral_apply_of_centralizerHopfIdeal_eq_bot hl (g : H)).map
     (AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).symm
   rw [hg, ← ofAdd_nsmul] at hint
-  have h0 := eq_zero_of_isIntegral_T (k := k) (n := m • n) (by simpa using hint)
-  exact hn ((smul_eq_zero.mp h0).resolve_left hm.ne')
+  exact LaurentPolynomial.not_isIntegral_T (smul_ne_zero hm.ne' hn) (by simpa using hint)
 
 /-- **A cocharacter of a semisimple group whose dynamic parabolic is the whole group has no nonzero
 weights.** -/

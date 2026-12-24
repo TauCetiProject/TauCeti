@@ -13,6 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basi
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
+import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 import TauCeti.Algebra.Group.UniqueProds.TorsionFree
 import TauCeti.Algebra.MonoidAlgebra.Torsion
@@ -118,47 +119,15 @@ private theorem eq_of_forall_liftQuotientPoint_zpow_apply_eq {γ : WithConv (H �
   rw [map_sub, sub_eq_zero]
   exact h n
 
-/-- The function chosen to realize `z ∈ Λ_γ` takes the value `zⁿ` at `γⁿ`. -/
-private theorem ofConv_zpow_choose {γ : WithConv (H →ₐ[k] k)} (z : eigenvalueSubgroup γ)
-    (n : ℤ) :
-    (γ ^ n).ofConv (mem_eigenvalueSubgroup_iff.mp z.property).choose = (((z : kˣ) ^ n : kˣ) : k) :=
-  (mem_eigenvalueSubgroup_iff.mp z.property).choose_spec n
-
-/-- The class in `O(S)` of a function realizing an element of the eigenvalue group, as a monoid
-homomorphism: it is the character of the closure with the given value at `γ`. -/
-private noncomputable def eigenvalueSubgroupMonoidHom (γ : WithConv (H →ₐ[k] k)) :
-    eigenvalueSubgroup γ →* CommHopfAlgCat.quotient (CommHopfAlgCat.of k H)
-      (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)) where
-  toFun z := Ideal.Quotient.mk _ (mem_eigenvalueSubgroup_iff.mp z.property).choose
-  map_one' := by
-    rw [← map_one (Ideal.Quotient.mk _)]
-    refine eq_of_forall_liftQuotientPoint_zpow_apply_eq fun n ↦ ?_
-    rw [CommHopfAlgCat.liftQuotientPoint_mk, CommHopfAlgCat.liftQuotientPoint_mk,
-      (mem_eigenvalueSubgroup_iff.mp (eigenvalueSubgroup γ).one_mem).choose_spec, map_one,
-      one_zpow, Units.val_one]
-  map_mul' z w := by
-    rw [← map_mul]
-    refine eq_of_forall_liftQuotientPoint_zpow_apply_eq fun n ↦ ?_
-    rw [CommHopfAlgCat.liftQuotientPoint_mk, CommHopfAlgCat.liftQuotientPoint_mk, map_mul,
-      ofConv_zpow_choose, ofConv_zpow_choose, ofConv_zpow_choose, Subgroup.coe_mul, mul_zpow,
-      Units.val_mul]
-
-/-- The monoid homomorphism `Λ_γ → O(S)` sends `z` to the class of the chosen function realizing
-it. -/
-private theorem eigenvalueSubgroupMonoidHom_apply (γ : WithConv (H →ₐ[k] k))
-    (z : eigenvalueSubgroup γ) :
-    eigenvalueSubgroupMonoidHom γ z =
-      Ideal.Quotient.mk _ (mem_eigenvalueSubgroup_iff.mp z.property).choose :=
-  rfl
-
-/-- The class in `O(S)` of a function realizing an element of the eigenvalue group is group-like:
-it is a character of `S`. -/
-private theorem isGroupLikeElem_eigenvalueSubgroupMonoidHom (γ : WithConv (H →ₐ[k] k))
-    (z : eigenvalueSubgroup γ) : IsGroupLikeElem k (eigenvalueSubgroupMonoidHom γ z) where
+/-- The class in `O(S)` of a function `f` with `f(γⁿ) = zⁿ` for every `n` is group-like: it is a
+character of `S`. -/
+private theorem isGroupLikeElem_mk_of_forall_zpow_apply_eq {γ : WithConv (H →ₐ[k] k)} {z : kˣ}
+    {f : H} (hf : ∀ n : ℤ, (γ ^ n).ofConv f = ((z ^ n : kˣ) : k)) :
+    IsGroupLikeElem k (Ideal.Quotient.mk _ f : CommHopfAlgCat.quotient (CommHopfAlgCat.of k H)
+      (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ))) where
   counit_eq_one := by
-    rw [eigenvalueSubgroupMonoidHom_apply]
     -- The counit is evaluation at the point `γ⁰`.
-    simpa [AlgHom.convOne_apply] using ofConv_zpow_choose z 0
+    simpa [AlgHom.convOne_apply] using hf 0
   comul_eq_tmul_self := by
     set I := HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)
     let ev (n : ℤ) := (CommHopfAlgCat.liftQuotientPoint (CommHopfAlgCat.of k H) I
@@ -169,10 +138,8 @@ private theorem isGroupLikeElem_eigenvalueSubgroupMonoidHom (γ : WithConv (H �
     -- Pairs of powers of `γ` separate the points of `S × S`.
     refine sub_eq_zero.mp (tensor_eq_zero_of_forall_productMap_eq_zero
       (fun n ↦ (ev n).ofConv) (fun n ↦ (ev n).ofConv) hsep hsep _ fun m n ↦ ?_)
-    have hval (n : ℤ) :
-        (ev n).ofConv (eigenvalueSubgroupMonoidHom γ z) = (((z : kˣ) ^ n : kˣ) : k) := by
-      rw [eigenvalueSubgroupMonoidHom_apply, CommHopfAlgCat.liftQuotientPoint_mk,
-        ofConv_zpow_choose]
+    have hval (n : ℤ) : (ev n).ofConv (Ideal.Quotient.mk _ f) = ((z ^ n : kˣ) : k) := by
+      rw [CommHopfAlgCat.liftQuotientPoint_mk, hf]
     have hev (n : ℤ) : CommHopfAlgCat.quotientPointsHom (CommHopfAlgCat.of k H) I
         (CommAlgCat.of k k) (ev n) = γ ^ n :=
       CommHopfAlgCat.quotientPointsHom_liftQuotientPoint _ _ _ _ _
@@ -184,6 +151,38 @@ private theorem isGroupLikeElem_eigenvalueSubgroupMonoidHom (γ : WithConv (H �
     rw [hmul, hval, Algebra.TensorProduct.productMap_apply_tmul, hval, hval, zpow_add,
       Units.val_mul]
 
+/-- The class in `O(S)` of a function realizing an element of the eigenvalue group, as a monoid
+homomorphism to the group-like elements: it is the character of the closure with the given value
+at `γ`. -/
+private noncomputable def eigenvalueSubgroupGroupLikeHom (γ : WithConv (H →ₐ[k] k)) :
+    eigenvalueSubgroup γ →* GroupLike k (CommHopfAlgCat.quotient (CommHopfAlgCat.of k H)
+      (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ))) where
+  toFun z := ⟨_, isGroupLikeElem_mk_of_forall_zpow_apply_eq
+    (mem_eigenvalueSubgroup_iff.mp z.property).choose_spec⟩
+  map_one' := by
+    refine GroupLike.val_injective (eq_of_forall_liftQuotientPoint_zpow_apply_eq fun n ↦ ?_)
+    rw [CommHopfAlgCat.liftQuotientPoint_mk, GroupLike.val_one, map_one,
+      (mem_eigenvalueSubgroup_iff.mp (eigenvalueSubgroup γ).one_mem).choose_spec, one_zpow,
+      Units.val_one]
+  map_mul' z w := by
+    refine GroupLike.val_injective (eq_of_forall_liftQuotientPoint_zpow_apply_eq fun n ↦ ?_)
+    rw [GroupLike.val_mul, map_mul, CommHopfAlgCat.liftQuotientPoint_mk,
+      CommHopfAlgCat.liftQuotientPoint_mk, CommHopfAlgCat.liftQuotientPoint_mk,
+      (mem_eigenvalueSubgroup_iff.mp (z * w).property).choose_spec,
+      (mem_eigenvalueSubgroup_iff.mp z.property).choose_spec,
+      (mem_eigenvalueSubgroup_iff.mp w.property).choose_spec, Subgroup.coe_mul, mul_zpow,
+      Units.val_mul]
+
+/-- The character of `S` attached to `z ∈ Λ_γ` takes the value `zⁿ` at `γⁿ`. -/
+private theorem liftQuotientPoint_eigenvalueSubgroupGroupLikeHom (γ : WithConv (H →ₐ[k] k))
+    (z : eigenvalueSubgroup γ) (n : ℤ) :
+    (CommHopfAlgCat.liftQuotientPoint (CommHopfAlgCat.of k H)
+        (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)) (CommAlgCat.of k k) (γ ^ n)
+        fun f hf ↦ (HopfIdeal.mem_vanishingIdeal_zpowers_iff γ f).mp hf n).ofConv
+        (eigenvalueSubgroupGroupLikeHom γ z).val = (((z : kˣ) ^ n : kˣ) : k) :=
+  (CommHopfAlgCat.liftQuotientPoint_mk _ _ _ _ _ _).trans
+    ((mem_eigenvalueSubgroup_iff.mp z.property).choose_spec n)
+
 /-- The bialgebra map `k[Λ_γ] → O(S)` from the group algebra of the eigenvalue group of `γ` to the
 coordinate ring of the Zariski closure `S` of the powers of `γ`, sending `z` to the class of any
 function `f` with `f(γⁿ) = zⁿ` (`TauCeti.HopfAlgebra.eigenvalueSubgroupBialgHom_single_one`). It is
@@ -194,9 +193,16 @@ noncomputable def eigenvalueSubgroupBialgHom (γ : WithConv (H →ₐ[k] k)) :
     MonoidAlgebra k (eigenvalueSubgroup γ) →ₐc[k]
       CommHopfAlgCat.quotient (CommHopfAlgCat.of k H)
         (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)) :=
-  .ofAlgHom (MonoidAlgebra.lift k _ (eigenvalueSubgroup γ) (eigenvalueSubgroupMonoidHom γ))
-    (by ext z; simp [(isGroupLikeElem_eigenvalueSubgroupMonoidHom γ z).counit_eq_one])
-    (by ext z; simp [(isGroupLikeElem_eigenvalueSubgroupMonoidHom γ z).comul_eq_tmul_self])
+  MonoidAlgebra.liftGroupLikeBialgHom.comp
+    (MonoidAlgebra.mapDomainBialgHom k (eigenvalueSubgroupGroupLikeHom γ))
+
+/-- The bialgebra map `k[Λ_γ] → O(S)` sends `z` to the attached character of `S`. -/
+private theorem eigenvalueSubgroupBialgHom_single (γ : WithConv (H →ₐ[k] k))
+    (z : eigenvalueSubgroup γ) (c : k) :
+    eigenvalueSubgroupBialgHom γ (MonoidAlgebra.single z c) =
+      c • (eigenvalueSubgroupGroupLikeHom γ z).val := by
+  rw [eigenvalueSubgroupBialgHom, BialgHom.comp_apply, MonoidAlgebra.mapDomainBialgHom_single,
+    GroupLike.liftGroupLikeBialgHom_single]
 
 /-- The bialgebra map `k[Λ_γ] → O(S)` sends `z ∈ Λ_γ` to the class of any function `f` with
 `f(γⁿ) = zⁿ` for every `n`. -/
@@ -205,11 +211,9 @@ theorem eigenvalueSubgroupBialgHom_single_one {γ : WithConv (H →ₐ[k] k)}
     (hf : ∀ n : ℤ, (γ ^ n).ofConv f = (((z : kˣ) ^ n : kˣ) : k)) :
     eigenvalueSubgroupBialgHom γ (MonoidAlgebra.single z 1) =
       Ideal.Quotient.mk (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)).toIdeal f := by
-  rw [eigenvalueSubgroupBialgHom, BialgHom.ofAlgHom_apply, MonoidAlgebra.lift_single, one_smul,
-    eigenvalueSubgroupMonoidHom_apply]
+  rw [eigenvalueSubgroupBialgHom_single, one_smul]
   refine eq_of_forall_liftQuotientPoint_zpow_apply_eq fun n ↦ ?_
-  rw [CommHopfAlgCat.liftQuotientPoint_mk, CommHopfAlgCat.liftQuotientPoint_mk,
-    ofConv_zpow_choose, hf]
+  rw [liftQuotientPoint_eigenvalueSubgroupGroupLikeHom, CommHopfAlgCat.liftQuotientPoint_mk, hf]
 
 /-- Evaluating the image of `p ∈ k[Λ_γ]` at `γⁿ` gives `∑ p(z) zⁿ`. -/
 private theorem liftQuotientPoint_eigenvalueSubgroupBialgHom (γ : WithConv (H →ₐ[k] k))
@@ -219,10 +223,10 @@ private theorem liftQuotientPoint_eigenvalueSubgroupBialgHom (γ : WithConv (H �
         fun f hf ↦ (HopfIdeal.mem_vanishingIdeal_zpowers_iff γ f).mp hf n).ofConv
         (eigenvalueSubgroupBialgHom γ p) =
       p.coeff.sum fun z c ↦ c * (((z : kˣ) ^ n : kˣ) : k) := by
-  rw [eigenvalueSubgroupBialgHom, BialgHom.ofAlgHom_apply, MonoidAlgebra.lift_apply, map_finsuppSum]
+  conv_lhs => rw [← MonoidAlgebra.sum_coeff_single p, map_finsuppSum, map_finsuppSum]
   refine Finsupp.sum_congr fun z _ ↦ ?_
-  rw [map_smul, smul_eq_mul, eigenvalueSubgroupMonoidHom_apply,
-    CommHopfAlgCat.liftQuotientPoint_mk, ofConv_zpow_choose]
+  rw [eigenvalueSubgroupBialgHom_single, map_smul, smul_eq_mul,
+    liftQuotientPoint_eigenvalueSubgroupGroupLikeHom]
 
 /-- **The characters of the closure are linearly independent.** The bialgebra map `k[Λ_γ] → O(S)` is
 injective. -/
