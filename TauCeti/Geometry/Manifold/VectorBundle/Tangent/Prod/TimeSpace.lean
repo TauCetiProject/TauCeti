@@ -133,20 +133,29 @@ theorem openTangentSpaceModelSpaceEquiv_symm_apply {U : Opens (𝕜 × E)} (p : 
         (w.1, (NormedSpace.fromTangentSpace p.val.2).symm w.2) :=
   (rfl)
 
+/-- The manifold derivative of `f : 𝕜 × E → F`, for the product of the models of `𝕜` and `E`, is the
+derivative of `f`. -/
+private theorem mfderiv_prod_model_apply (f : 𝕜 × E → F) (q : 𝕜 × E)
+    (w : TangentSpace (𝓘(𝕜).prod 𝓘(𝕜, E)) q) :
+    mfderiv (𝓘(𝕜).prod 𝓘(𝕜, E)) 𝓘(𝕜, F) f q w =
+      fderiv 𝕜 f q ((tangentSpaceTimeProdEquiv q w).1,
+        NormedSpace.fromTangentSpace q.2 (tangentSpaceTimeProdEquiv q w).2) := by
+  simp only [tangentSpaceTimeProdEquiv_apply, tangentSpaceProdEquiv_apply,
+    NormedSpace.fromTangentSpace_apply]
+  rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod]
+  -- The tangent spaces of the model spaces `𝕜 × E` and `F` are `𝕜 × E` and `F` by definition, so
+  -- `mfderiv_eq_fderiv` applies to `w`, which is the pair of its components by `Prod` eta.
+  exact congr($mfderiv_eq_fderiv w)
+
 /-- The manifold derivative of the restriction of `f : 𝕜 × E → F` to an open subset is the
 derivative of `f`, applied to the components of the tangent vector. -/
 theorem mfderiv_comp_subtypeVal_prod_apply {U : Opens (𝕜 × E)} {p : U} {f : 𝕜 × E → F}
     (w : TangentSpace (𝓘(𝕜).prod 𝓘(𝕜, E)) p) :
     mfderiv (𝓘(𝕜).prod 𝓘(𝕜, E)) 𝓘(𝕜, F) (fun p : U ↦ f p) p w =
       fderiv 𝕜 f p (openTangentSpaceModelSpaceEquiv p w) := by
-  rw [show (fun p : U ↦ f p) = f ∘ Subtype.val from rfl, mfderiv_comp_subtype_val_apply,
-    openTangentSpaceModelSpaceEquiv_apply, openTangentSpaceTimeProdEquiv_apply,
-    tangentSpaceTimeProdEquiv_apply, tangentSpaceProdEquiv_apply,
-    NormedSpace.fromTangentSpace_apply, NormedSpace.fromTangentSpace_apply,
-    tangentSpaceOpenEquiv_apply, ← modelWithCornersSelf_prod, chartedSpaceSelf_prod]
-  -- The tangent spaces of the model spaces `𝕜 × E` and `F` are `𝕜 × E` and `F` by definition, so
-  -- `mfderiv_eq_fderiv` applies to `w`, which is the pair of its components by `Prod` eta.
-  exact congr($mfderiv_eq_fderiv w)
+  simp only [openTangentSpaceModelSpaceEquiv_apply, openTangentSpaceTimeProdEquiv_apply]
+  rw [← mfderiv_prod_model_apply, tangentSpaceOpenEquiv_apply]
+  exact mfderiv_comp_subtype_val_apply (f := f) w
 
 /-- Where the derivative of `f : 𝕜 × E → F` is invertible, so is the manifold derivative of its
 restriction to an open subset. -/

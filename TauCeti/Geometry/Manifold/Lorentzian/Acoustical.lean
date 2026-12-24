@@ -42,15 +42,15 @@ Tangent vectors of `U` are split into their time component in `ℝ` and their sp
 
 ## Main results
 
-* `Bundle.ContMDiffRiemannianMetric.isCausal_acousticalMetric_symm_one_iff`,
-  `Bundle.ContMDiffRiemannianMetric.isNull_acousticalMetric_symm_one_iff`: the sound cone.
+* `Bundle.ContMDiffRiemannianMetric.isCausal_acousticalMetric_symm_mk_one_iff`,
+  `Bundle.ContMDiffRiemannianMetric.isNull_acousticalMetric_symm_mk_one_iff`: the sound cone.
 * `Bundle.ContMDiffRiemannianMetric.isSpacelike_acousticalMetric_of_fst_eq_zero`: the slices
   `t = const` are spacelike.
 * `Bundle.ContMDiffRiemannianMetric.isFutureCausal_acousticalTimeOrientation_iff` and
   `Bundle.ContMDiffRiemannianMetric.isFutureTimelike_acousticalTimeOrientation_iff`: the
   future-directed vectors.
-* `Bundle.ContMDiffRiemannianMetric.isFutureTimelike_acousticalTimeOrientation_symm_one_zero_iff`:
-  `∂_t` is future-directed timelike exactly where the flow is subsonic.
+* `Bundle.ContMDiffRiemannianMetric.isFutureTimelike_acousticalTimeOrientation_symm_mk_one_zero_iff`
+  states that `∂_t` is future-directed timelike exactly where the flow is subsonic.
 
 ## References
 
@@ -266,7 +266,7 @@ theorem isNull_acousticalMetric_iff_acousticalForm :
     map_ne_zero_iff _ (openTangentSpaceTimeProdEquiv p).injective]
 
 /-- **The open sound cone.** The vector `∂_t + Y` is timelike exactly when `|Y - v|_h < |c|`. -/
-theorem isTimelike_acousticalMetric_symm_one_iff (Y : TangentSpace J p.val.2) :
+theorem isTimelike_acousticalMetric_symm_mk_one_iff (Y : TangentSpace J p.val.2) :
     (acousticalMetric h hc hv hc₀ p).toBilinForm.IsTimelike
         ((openTangentSpaceTimeProdEquiv p).symm (1, Y)) ↔
       h.inner p.val.2 (Y - v p.val.1 p.val.2) (Y - v p.val.1 p.val.2) < c p ^ 2 := by
@@ -274,7 +274,7 @@ theorem isTimelike_acousticalMetric_symm_one_iff (Y : TangentSpace J p.val.2) :
     LinearMap.BilinForm.isTimelike_acousticalForm_mk_one_iff, ContinuousLinearMap.toBilinForm_apply]
 
 /-- **The closed sound cone.** The vector `∂_t + Y` is causal exactly when `|Y - v|_h ≤ |c|`. -/
-theorem isCausal_acousticalMetric_symm_one_iff (Y : TangentSpace J p.val.2) :
+theorem isCausal_acousticalMetric_symm_mk_one_iff (Y : TangentSpace J p.val.2) :
     (acousticalMetric h hc hv hc₀ p).toBilinForm.IsCausal
         ((openTangentSpaceTimeProdEquiv p).symm (1, Y)) ↔
       h.inner p.val.2 (Y - v p.val.1 p.val.2) (Y - v p.val.1 p.val.2) ≤ c p ^ 2 := by
@@ -282,7 +282,7 @@ theorem isCausal_acousticalMetric_symm_one_iff (Y : TangentSpace J p.val.2) :
     LinearMap.BilinForm.isCausal_acousticalForm_mk_one_iff, ContinuousLinearMap.toBilinForm_apply]
 
 /-- **The sound cone.** The vector `∂_t + Y` is null exactly when `|Y - v|_h = |c|`. -/
-theorem isNull_acousticalMetric_symm_one_iff (Y : TangentSpace J p.val.2) :
+theorem isNull_acousticalMetric_symm_mk_one_iff (Y : TangentSpace J p.val.2) :
     (acousticalMetric h hc hv hc₀ p).toBilinForm.IsNull
         ((openTangentSpaceTimeProdEquiv p).symm (1, Y)) ↔
       h.inner p.val.2 (Y - v p.val.1 p.val.2) (Y - v p.val.1 p.val.2) = c p ^ 2 := by
@@ -313,7 +313,7 @@ theorem isSpacelike_acousticalMetric_of_fst_eq_zero
 
 /-- The acoustical metric induces `h` on the slices `t = const`. Not `@[simp]`: `simp` proves it
 from `acousticalMetric_apply_symm`. -/
-theorem acousticalMetric_apply_symm_zero (X Y : TangentSpace J p.val.2) :
+theorem acousticalMetric_apply_symm_mk_zero (X Y : TangentSpace J p.val.2) :
     acousticalMetric h hc hv hc₀ p ((openTangentSpaceTimeProdEquiv p).symm (0, X))
         ((openTangentSpaceTimeProdEquiv p).symm (0, Y)) = h.inner p.val.2 X Y := by
   simp [acousticalMetric_apply_symm]
@@ -451,7 +451,7 @@ theorem isFutureTimelike_acousticalTimeOrientation_iff :
 
 /-- **Subsonic flow.** The coordinate vector `∂_t` is future-directed timelike for `[B]` exactly
 where the flow is subsonic, `|v|_h < |c|`. -/
-theorem isFutureTimelike_acousticalTimeOrientation_symm_one_zero_iff :
+theorem isFutureTimelike_acousticalTimeOrientation_symm_mk_one_zero_iff :
     (acousticalTimeOrientation h hc hv hc₀).IsFutureTimelike
         ((openTangentSpaceTimeProdEquiv p).symm (1, 0)) ↔
       h.inner p.val.2 (v p.val.1 p.val.2) (v p.val.1 p.val.2) < c p ^ 2 := by

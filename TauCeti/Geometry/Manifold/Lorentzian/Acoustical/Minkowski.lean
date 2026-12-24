@@ -37,8 +37,8 @@ defines the time orientation of this supersonic flow.
 * `TauCeti.Manifold.minkowskiMetric_mfderiv_acousticalToMinkowski`: it is an isometry onto its
   image in Minkowski space.
 * `TauCeti.Manifold.uniformAcousticalTimeOrientation_eq_pullback`: it preserves time orientations.
-* `TauCeti.Manifold.uniformAcousticalMetric_apply_symm_one_add_smul` and
-  `TauCeti.Manifold.isNull_uniformAcousticalMetric_symm_one_add_smul`: the normals of plane sound
+* `TauCeti.Manifold.uniformAcousticalMetric_apply_symm_mk_one_add_smul` and
+  `TauCeti.Manifold.isNull_uniformAcousticalMetric_symm_mk_one_add_smul`: the normals of plane sound
   fronts.
 
 ## References
@@ -214,8 +214,8 @@ theorem uniformAcousticalTimeOrientation_eq_pullback (hc' : 0 < c) :
 /-- **Plane sound fronts.** The vector `∂_t + v + c e` pairs with `(a, X)` to
 `c (⟪e, X⟫ - (⟪e, v⟫ + c) a)`. So it is orthogonal exactly to the vectors tangent to the hyperplanes
 `⟪e, x⟫ = (⟪e, v⟫ + c) t + const`. For a unit vector `e` it is itself one of them, by
-`isNull_uniformAcousticalMetric_symm_one_add_smul`. -/
-theorem uniformAcousticalMetric_apply_symm_one_add_smul (p : U) (e : E)
+`isNull_uniformAcousticalMetric_symm_mk_one_add_smul`. -/
+theorem uniformAcousticalMetric_apply_symm_mk_one_add_smul (p : U) (e : E)
     (w : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ, E)) p) :
     uniformAcousticalMetric k U c hc v p
         ((openTangentSpaceModelSpaceEquiv p).symm ((1, v + c • e) : ℝ × E)) w =
@@ -228,11 +228,11 @@ theorem uniformAcousticalMetric_apply_symm_one_add_smul (p : U) (e : E)
   ring
 
 /-- The normal `∂_t + v + c e` of a plane sound front is a null vector. -/
-theorem isNull_uniformAcousticalMetric_symm_one_add_smul (p : U) {e : E} (he : ‖e‖ = 1) :
+theorem isNull_uniformAcousticalMetric_symm_mk_one_add_smul (p : U) {e : E} (he : ‖e‖ = 1) :
     (uniformAcousticalMetric k U c hc v p).toBilinForm.IsNull
       ((openTangentSpaceModelSpaceEquiv p).symm ((1, v + c • e) : ℝ × E)) := by
   rw [LinearMap.BilinForm.isNull_iff, ContinuousLinearMap.toBilinForm_apply,
-    uniformAcousticalMetric_apply_symm_one_add_smul, ContinuousLinearEquiv.apply_symm_apply,
+    uniformAcousticalMetric_apply_symm_mk_one_add_smul, ContinuousLinearEquiv.apply_symm_apply,
     map_ne_zero_iff _ (openTangentSpaceModelSpaceEquiv p).symm.injective]
   refine ⟨?_, fun h ↦ one_ne_zero congr(Prod.fst $h)⟩
   rw [inner_add_right, real_inner_smul_right, real_inner_self_eq_norm_sq, he]

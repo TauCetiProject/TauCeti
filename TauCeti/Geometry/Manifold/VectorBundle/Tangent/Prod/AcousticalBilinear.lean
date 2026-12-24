@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.TimeSpace
 public import TauCeti.Geometry.Manifold.VectorField.Suspension
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Acoustical
 import Mathlib.Geometry.Manifold.Algebra.SMul
-import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 
 /-!
 # The acoustical bilinear field on `ℝ × N`
