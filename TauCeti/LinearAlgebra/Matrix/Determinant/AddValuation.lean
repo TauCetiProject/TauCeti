@@ -36,14 +36,12 @@ open Finset
 repeated rows or columns. -/
 theorem Matrix.le_addValuation_det_submatrix_of_le_entry
     {K : Type*} [AddCommGroup K] [LinearOrder K] [IsOrderedAddMonoid K]
-    {κ : Type*} [Fintype κ] [DecidableEq κ]
-    (A : Matrix ι ι R) (v : AddValuation R (WithTop K))
-    (b s : ι → K) (h : ∀ i j, ↑(b i - b j + s i) ≤ v (A i j))
-    (row col : κ → ι) :
-    ↑((∑ i, b (row i)) - (∑ i, b (col i)) + ∑ i, s (row i)) ≤
-      v (A.submatrix row col).det := by
+    {ι' κ : Type*} [Fintype κ] [DecidableEq κ]
+    (A : Matrix ι ι' R) (v : AddValuation R (WithTop K))
+    (a : ι → K) (c : ι' → K) (h : ∀ i j, ↑(a i + c j) ≤ v (A i j))
+    (row : κ → ι) (col : κ → ι') :
+    ↑((∑ i, a (row i)) + ∑ i, c (col i)) ≤ v (A.submatrix row col).det := by
   apply Matrix.le_addValuation_det_of_forall_perm
   intro e
   refine le_trans ?_ (sum_le_sum (s := univ) (fun j _ ↦ h (row (e j)) (col j)))
-  rw [← WithTop.coe_sum, sum_add_distrib, sum_sub_distrib,
-    Equiv.sum_comp e (fun j ↦ b (row j)), Equiv.sum_comp e (fun j ↦ s (row j))]
+  rw [← WithTop.coe_sum, sum_add_distrib, Equiv.sum_comp e (fun j ↦ a (row j))]

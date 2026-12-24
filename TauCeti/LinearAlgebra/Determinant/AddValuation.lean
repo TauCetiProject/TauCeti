@@ -76,8 +76,13 @@ private theorem iter_bound (B : Basis (Fin n) R V) (v : AddValuation R (WithTop 
     rw [AddValuation.map_mul]
     have hu := hi.trans (hv _)
     rw [σ.map_det_submatrix] at hu
-    refine le_trans ?_ (add_le_add (Matrix.le_addValuation_det_submatrix_of_le_entry
-      (B.toMatrix fun j ↦ D (B j)) v b s hD r u) hu)
+    have hm := Matrix.le_addValuation_det_submatrix_of_le_entry
+      (B.toMatrix fun j ↦ D (B j)) v (fun i ↦ b i + s i) (fun j ↦ -b j)
+      (fun i j ↦ by
+        rw [add_right_comm, ← sub_eq_add_neg]
+        exact hD i j) r u
+    rw [sum_add_distrib, sum_neg_distrib, add_right_comm, ← sub_eq_add_neg] at hm
+    refine le_trans ?_ (add_le_add hm hu)
     rw [← WithTop.coe_add, WithTop.coe_le_coe]
     refine le_trans (add_le_add_left (add_le_add_left (add_le_add_right (hc m r hr') _) _) _) ?_
     exact le_of_eq (by abel)
