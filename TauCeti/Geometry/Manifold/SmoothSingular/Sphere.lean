@@ -331,17 +331,15 @@ theorem sphereIntegralHom_eq_zsmul_smoothHomologyPeriodHom {φ : RoughForm I M F
     sphereIntegralHom x hφ hdφ a =
       k • smoothHomologyPeriodHom φ ((smoothSingularHomologyIso I M (ModuleCat.of ℤ ℤ) 2).inv.hom
         (HomotopyGroup.hurewiczIntHom M x 1 a)) := by
-  -- The period of `φ` on singular homology, read in smooth singular homology.
-  let P₀ : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
-      (TopCat.of M) →+ F :=
-    (smoothHomologyPeriodHom (R := ℤ) φ).toAddMonoidHom.comp
-      (smoothSingularHomologyIso I M (ModuleCat.of ℤ ℤ) 2).inv.hom.toAddMonoidHom
-  change _ = k • P₀ _
   obtain ⟨a, rfl⟩ := Additive.ofMul.surjective a
   obtain ⟨v, hv, rfl⟩ := exists_isSmoothSphere (I := I) a
-  rw [HomotopyGroup.hurewiczIntHom_mk, ← map_zsmul, ← hk, sphereIntegralHom_apply]
-  exact (sphereIntegral_mk hφ hdφ hv).trans
-    (hv.smoothHomologyPeriodHom_smoothSingularHomologyIso_inv_squareClass hφ hdφ).symm
+  rw [HomotopyGroup.hurewiczIntHom_mk, sphereIntegralHom_apply]
+  refine (sphereIntegral_mk hφ hdφ hv).trans ?_
+  rw [← hv.smoothHomologyPeriodHom_smoothSingularHomologyIso_inv_squareClass hφ hdφ, hk]
+  -- `hk` writes the degree `2` as `1 + 1`, so `rw [map_zsmul]` does not see the composite.
+  exact (congrArg (smoothHomologyPeriodHom φ)
+    (map_zsmul (smoothSingularHomologyIso I M (ModuleCat.of ℤ ℤ) 2).inv.hom k _)).trans
+      (map_zsmul (smoothHomologyPeriodHom φ) k _)
 
 /-- **Integrals over spheres factor through the Hurewicz map.** For a closed `C¹` two-form `φ` on
 a compact boundaryless manifold `M`, there is an additive map `P : H₂(M; ℤ) → F` whose value on the
@@ -360,7 +358,8 @@ theorem exists_addMonoidHom_hurewiczIntHom_eq_sphereIntegralHom {φ : RoughForm 
       (TopCat.of M) →+ F :=
     (smoothHomologyPeriodHom (R := ℤ) φ).toAddMonoidHom.comp
       (smoothSingularHomologyIso I M (ModuleCat.of ℤ ℤ) 2).inv.hom.toAddMonoidHom
-  exact ⟨k • P₀, fun x a ↦
-    (sphereIntegralHom_eq_zsmul_smoothHomologyPeriodHom hφ hdφ (hk M) x a).symm⟩
+  refine ⟨k • P₀, fun x a ↦ ?_⟩
+  simp only [P₀, AddMonoidHom.smul_apply]
+  exact (sphereIntegralHom_eq_zsmul_smoothHomologyPeriodHom hφ hdφ (hk M) x a).symm
 
 end TauCeti

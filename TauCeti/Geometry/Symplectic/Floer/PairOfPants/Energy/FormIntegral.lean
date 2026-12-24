@@ -13,6 +13,7 @@ import TauCeti.Geometry.Symplectic.Floer.LowEnergyNeck.FormIntegral
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 import TauCeti.Geometry.Symplectic.Floer.Tameness
+import TauCeti.MeasureTheory.Integral.Bochner.DensityBound
 
 /-!
 # Closed two-forms over Floer pairs of pants of bounded energy
@@ -62,34 +63,6 @@ open scoped ENNReal Manifold
 namespace TauCeti.SmoothTwoForm
 
 open Floer TauCeti.ThricePuncturedSphere.Puncture
-
-/-- If `‖f‖ ≤ A (ρ + 1)` on a measurable set `D` of finite measure, and `∫ ρ ≤ E₀` over a larger
-set, then `‖∫_D f‖ ≤ A (E₀ + vol D)`. No measurability of `f` or `ρ` is needed. -/
-private theorem norm_setIntegral_le_of_forall_norm_le {G : Type*} [NormedAddCommGroup G]
-    [NormedSpace ℝ G] {f : ℝ × ℝ → G} {ρ : ℝ × ℝ → ℝ} {D S : Set (ℝ × ℝ)} {A E₀ : ℝ}
-    (hD : MeasurableSet D) (hDv : volume D ≠ ∞) (hDS : D ⊆ S) (hA : 0 ≤ A)
-    (hρ : ∀ z ∈ D, 0 ≤ ρ z) (hf : ∀ z ∈ D, ‖f z‖ ≤ A * (ρ z + 1))
-    (hE : ∫⁻ z in S, ENNReal.ofReal (ρ z) ≤ ENNReal.ofReal E₀) :
-    ‖∫ z in D, f z‖ ≤ A * (max E₀ 0 + volume.real D) := by
-  have h : ‖∫ z in D, f z‖ₑ ≤ ENNReal.ofReal (A * (max E₀ 0 + volume.real D)) :=
-    calc ‖∫ z in D, f z‖ₑ ≤ ∫⁻ z in D, ‖f z‖ₑ := eNorm_integral_le_lintegral_eNorm _
-      _ ≤ ∫⁻ z in D, ENNReal.ofReal A * (ENNReal.ofReal (ρ z) + 1) := by
-          refine setLIntegral_mono' hD fun z hz ↦ ?_
-          rw [← ofReal_norm, ← ENNReal.ofReal_one, ← ENNReal.ofReal_add (hρ z hz) zero_le_one,
-            ← ENNReal.ofReal_mul hA]
-          exact ENNReal.ofReal_le_ofReal (hf z hz)
-      _ = ENNReal.ofReal A * ((∫⁻ z in D, ENNReal.ofReal (ρ z)) + volume D) := by
-          rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-            lintegral_add_right _ measurable_const, setLIntegral_one]
-      _ ≤ ENNReal.ofReal A * (ENNReal.ofReal (max E₀ 0) + ENNReal.ofReal (volume.real D)) := by
-          rw [ofReal_measureReal hDv]
-          gcongr
-          exact (lintegral_mono_set hDS).trans
-            (hE.trans (ENNReal.ofReal_le_ofReal (le_max_left _ _)))
-      _ = _ := by
-          rw [← ENNReal.ofReal_add (le_max_right _ _) measureReal_nonneg, ← ENNReal.ofReal_mul hA]
-  rw [← ofReal_norm] at h
-  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h
 
 variable {E HM M G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM} [I.Boundaryless] [TopologicalSpace M]
@@ -142,9 +115,11 @@ private theorem IsNondegenerate.exists_forall_norm_setIntegral_truncation_le_of_
   refine ⟨A * (max E₀ 0 + volume.real D), fun u hu hfl hE R hR ↦ ?_⟩
   have hRT : Complex.equivRealProdCLM.symm ⁻¹' truncation R ⊆ D := fun _ hz ↦ truncation_mono hR hz
   have hRc := isCompact_preimage_truncation R
-  refine (norm_setIntegral_le_of_forall_norm_le hRc.measurableSet hRc.measure_lt_top.ne
-    (hRT.trans hDS) hA₀ (fun z hz ↦ hω.floerEnergyDensity_nonneg_of_mul_sq_le hc.le
-      (hJc z (hRT hz) (u z)) (hfl z (hDS (hRT hz)))) (fun z hz ↦ hA ((hu.contMDiffAt
+  refine (norm_setIntegral_le_of_forall_norm_le (ρ := ω.floerEnergyDensity
+    (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+    (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u)
+    hRc.measurableSet hRc.measure_lt_top.ne
+    (hRT.trans hDS) hA₀ (fun z hz ↦ hA ((hu.contMDiffAt
         (isOpen_thricePuncturedSphereReal.mem_nhds (hDS (hRT hz)))).mdifferentiableAt one_ne_zero)
           (hJc z (hRT hz) (u z)) (hB z (hRT hz) _).1 (hB z (hRT hz) _).2
           (hfl z (hDS (hRT hz)))) hE).trans ?_
