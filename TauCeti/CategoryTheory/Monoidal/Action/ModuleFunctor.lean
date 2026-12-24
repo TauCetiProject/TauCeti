@@ -331,7 +331,7 @@ variable (F : ModuleFunctor R C L M) (G : ModuleFunctor R C M N) (H : ModuleFunc
 theorem idComp_hom_naturality {G' : ModuleFunctor R C M N} (σ : G ⟶ G') :
     (precompose id).map σ ≫ (idComp G').hom = (idComp G).hom ≫ σ := by
   ext x
-  simp
+  simp [precompose]
 
 /-- The right unit isomorphism of module functors is natural. -/
 @[reassoc (attr := simp)]
@@ -354,7 +354,7 @@ theorem compAssoc_hom_naturality_middle {G' : ModuleFunctor R C M N} (σ : G ⟶
     compWhiskerRight H ((precompose F).map σ) ≫ (compAssoc F G' H).hom =
       (compAssoc F G H).hom ≫ (precompose F).map (compWhiskerRight H σ) := by
   ext x
-  simp
+  simp [precompose]
 
 /-- The associativity isomorphism of module functors is natural in its last variable. -/
 @[reassoc (attr := simp)]
@@ -362,7 +362,7 @@ theorem compAssoc_hom_naturality_right {H' : ModuleFunctor R C N P} (υ : H ⟶ 
     (precompose (comp F G)).map υ ≫ (compAssoc F G H').hom =
       (compAssoc F G H).hom ≫ (precompose F).map ((precompose G).map υ) := by
   ext x
-  simp
+  simp [precompose]
 
 /-- The pentagon identity for the associativity isomorphisms of module functors. -/
 @[reassoc]
@@ -372,7 +372,7 @@ theorem compAssoc_pentagon {Q : Type*} [Category* Q] [Preadditive Q] [Linear R Q
         (precompose F).map (compAssoc G H K).hom =
       (compAssoc (comp F G) H K).hom ≫ (compAssoc F G (comp H K)).hom := by
   ext x
-  simp
+  simp [precompose]
 
 /-- The triangle identity relating the associativity and unit isomorphisms of module
 functors. -/
@@ -381,7 +381,7 @@ theorem compAssoc_triangle :
     (compAssoc F id G).hom ≫ (precompose F).map (idComp G).hom =
       compWhiskerRight G (compId F).hom := by
   ext x
-  simp
+  simp [precompose]
 
 end Coherence
 
@@ -404,15 +404,15 @@ instance monoidalCategory : MonoidalCategory (ModuleFunctor R C M M) where
   associator F G H := (compAssoc H G F).symm
   leftUnitor F := compId F
   rightUnitor F := idComp F
-  tensorHom_def _ _ := by ext; simp
+  tensorHom_def _ _ := by ext; simp [precompose]
   id_tensorHom_id _ _ := by ext; simp
   tensorHom_comp_tensorHom _ _ _ _ := by ext; simp
   whiskerLeft_id _ _ := by ext; simp
-  id_whiskerRight _ _ := by ext; simp
+  id_whiskerRight _ _ := by ext; simp [precompose]
   associator_naturality _ _ _ := by ext; simp
   leftUnitor_naturality _ := by ext; simp
-  rightUnitor_naturality _ := by ext; simp
-  pentagon _ _ _ _ := by ext; simp
+  rightUnitor_naturality _ := by ext; simp [precompose]
+  pentagon _ _ _ _ := by ext; simp [precompose]
   triangle _ _ := by ext; simp
 
 variable (F G : ModuleFunctor R C M M)
