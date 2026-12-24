@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.LinearEquation
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Pencil
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Subtraction
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.LinearSystem
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Product.Reduced
@@ -13,7 +14,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Product.Reduced
 /-!
 # Pencils cut out by sums of integral divisors
 
-Let D be a sum of integral effective Cartier divisors with pairwise incomparable ideals
+Let D be a sum of integral effective Cartier divisors with pairwise distinct ideals
 and connected support. Suppose each summand is a proper curve over k on which
 L = 𝒪_X(D) has nonpositive degree. If h⁰(X, 𝒪_X) < h⁰(X, L), there exists a morphism
 over k from X to the projective line whose scheme-theoretic fibre over the coordinate
@@ -32,14 +33,14 @@ namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 attribute [local instance] MvPolynomial.gradedAlgebra
 
 /-- Suppose D has connected support and is a sum of integral effective Cartier divisors
-with pairwise incomparable ideals. Assume each summand is a proper curve over k on
+with pairwise distinct ideals. Assume each summand is a proper curve over k on
 which L = 𝒪_X(D) has nonpositive degree. If h⁰(X, 𝒪_X) < h⁰(X, L), there is a morphism
 over k from X to the projective line with D as its scheme-theoretic fibre over
 `[0:1]`. -/
 theorem exists_comap_ker_eq_prod_of_finrank_lt
     (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
     (L : InvertibleSheaf X) {ι : Type v} [Fintype ι] (J : ι → X.IdealSheafData)
-    (hJ : ∀ i, (J i).IsEffectiveCartier) (hn : Pairwise fun i j ↦ ¬ J i ≤ J j)
+    (hJ : ∀ i, (J i).IsEffectiveCartier) (hn : Pairwise fun i j ↦ J i ≠ J j)
     (hL : LineBundleClass.mk (TauCeti.isEffectiveCartier_prod (s := Finset.univ)
       (I := J) (fun i _ ↦ hJ i)).toInvertibleSheaf = (LineBundleClass.mk L)⁻¹)
     [PreconnectedSpace (∏ i, J i).subscheme]
@@ -59,7 +60,8 @@ theorem exists_comap_ker_eq_prod_of_finrank_lt
   have hD : I.IsEffectiveCartier := TauCeti.isEffectiveCartier_prod (fun i _ ↦ hJ i)
   let : IsReduced I.subscheme :=
     isReduced_subscheme_prod J Finset.univ (fun i _ ↦ inferInstance)
-      (fun i _ ↦ (hJ i).locallyPrincipal) (fun _ _ _ _ hij ↦ hn hij)
+      (fun i _ ↦ (hJ i).locallyPrincipal) (fun i _ j _ hij hle ↦
+        hn hij ((hJ i).eq_of_le_of_isIntegral (hJ j).locallyPrincipal hle))
   obtain ⟨z, hz⟩ := exists_pullbackSectionsLE_ne_zero_of_finrank_unit_lt k L hD hL h
   let f := fun i ↦ inclusion (finset_prod_le_of_mem J (Finset.mem_univ i))
   have ht : I.subschemeι ⁻¹ᵁ L.obj.nonvanishingLocus z = ⊤ := by

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.AlgebraicGeometry.IdealSheaf.Product
 public import TauCeti.AlgebraicGeometry.Limits.DistinctFiberPower
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Relative
 import Mathlib.Algebra.MvPolynomial.Equiv

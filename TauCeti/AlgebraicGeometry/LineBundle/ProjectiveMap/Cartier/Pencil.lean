@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Triviality
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Cohomology
-public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.LinearEquation
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Pencil
 
 /-!
 # Pencils through an effective Cartier divisor
