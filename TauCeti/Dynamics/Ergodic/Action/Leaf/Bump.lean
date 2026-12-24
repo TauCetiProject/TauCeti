@@ -41,12 +41,12 @@ theorem exists_stable_bump (C : SplitCoordinates F.D E ι) (ha : 0 < a) (ha1 : a
   refine ⟨r, hr, (stableCoordinateOn_iff _ _ _ _).mpr fun ε hε ↦ ?_⟩
   filter_upwards [C.eventually_variation L ha ha1 h hu (mul_pos hr hε)] with v hv
   intro j x _ _
-  let w := A.D.symm^[j] v
+  set w := A.D.symm^[j] v with hw
   by_cases hpos : 0 < C.bump L r x ∨ 0 < C.bump L r (w • x)
   · have hxy : x ∈ L.domain ∧ w • x ∈ L.domain := by
       rcases hpos with hx | hy
       · refine ⟨C.bump_pos_subset L _ hx, ?_⟩
-        simpa only [F.action, w] using (hstay _ (hv j).1 _ hx).1
+        simpa only [F.action, hw] using (hstay _ (hv j).1 _ hx).1
       · refine ⟨?_, C.bump_pos_subset L _ hy⟩
         have he := (hstay _ (hv j).1 _ hy).2
         rwa [← F.action w x, inv_smul_smul] at he
@@ -55,8 +55,6 @@ theorem exists_stable_bump (C : SplitCoordinates F.D E ι) (ha : 0 < a) (ha1 : a
     exact (hv j).2 x hxy.1 hxy.2
   · have hx := le_antisymm (le_of_not_gt (not_or.mp hpos).1) (C.bump_mem_Icc L r x).1
     have hy := le_antisymm (le_of_not_gt (not_or.mp hpos).2) (C.bump_mem_Icc L r (w • x)).1
-    -- Write the coordinate difference as an absolute value.
-    change |C.bump L r (w • x) - C.bump L r x| < _
     rw [hx, hy, sub_zero, abs_zero]
     positivity
 

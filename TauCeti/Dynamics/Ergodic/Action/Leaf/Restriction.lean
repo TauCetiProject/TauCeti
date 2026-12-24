@@ -61,10 +61,9 @@ theorem _root_.MeasureTheory.Measure.exists_subordinate_inter_orbit {a : X → Y
     ⟨⟨Set.univ, isSetAlgebra_generateSetAlgebra.univ_mem⟩⟩
   obtain ⟨e, he⟩ := exists_surjective_nat (MeasureTheory.ProbabilityMeasureCodeIndex X)
   let c : Y × (MeasureTheory.ProbabilityMeasureCodeIndex X → ℝ≥0∞) → Y × (ℕ → ℝ≥0∞) :=
-    fun z ↦ (z.1, z.2 ∘ e)
+    Prod.map id (· ∘ e)
   have hc : Measurable c :=
-    measurable_fst.prodMk (Measurable.of_eval fun n ↦
-      (measurable_pi_apply (e n)).comp measurable_snd)
+    measurable_id.prodMap (Measurable.of_eval fun n ↦ measurable_pi_apply (e n))
   have hi : Function.Injective c := Function.injective_id.prodMap he.injective_comp_right
   have heq' : ∀ᵐ x ∂μ,
       (c ∘ leafOrbitLabel m a) ⁻¹' {(c ∘ leafOrbitLabel m a) x} = a ⁻¹' {a x} ∩ orbit V x := by
@@ -175,9 +174,9 @@ theorem conditionalLabelEntropy_eq_of_support
     (s := {x | x ∈ s ∧ η.label ⁻¹' {η.label x} ⊆ orbit W x})
     (hs.and η.ae_atom_subset_orbit) fun x hx y hy heq ↦ h x hx.1 y hy.1 (hx.2 heq)
 
-/-- On a restricted atom the translated labels have the same fibers.
-The conditioning partition is finer, so its conditional entropy is smaller. -/
-theorem conditionalLabelEntropy_le_inter_orbit
+/-- Intersecting the atoms of a partition with the orbits of the smaller group does
+not increase the conditional entropy of the translated label. -/
+theorem conditionalLabelEntropy_inter_orbit_le
     (he : ∀ᵐ x ∂μ, ξ.label ⁻¹' {ξ.label x} = η.label ⁻¹' {η.label x} ∩ orbit V x) :
     conditionalLabelEntropy μ (ξ.label ∘ A.T) ξ.label ≤
       conditionalLabelEntropy μ (η.label ∘ A.T) η.label := by

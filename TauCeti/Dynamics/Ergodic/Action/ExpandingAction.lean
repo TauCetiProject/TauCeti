@@ -46,7 +46,7 @@ namespace ExpandingAction
 
 variable (A : ExpandingAction μ V)
 
-/-- The inverse map contracts the group action. -/
+/-- The inverse map intertwines the action through the inverse automorphism `D.symm`. -/
 theorem equivariant_symm (v : V) (x : X) : A.T.symm (v • x) = A.D.symm v • A.T.symm x := by
   apply A.T.injective
   rw [A.T.apply_symm_apply, A.equivariant, A.D.apply_symm_apply, A.T.apply_symm_apply]
@@ -56,7 +56,7 @@ theorem preserving_symm : MeasurePreserving A.T.symm μ μ :=
 
 include A in
 /-- Discreteness of stabilizers makes almost every contracting leaf free. -/
-theorem ae_free [IsFiniteMeasure μ] [TopologicalSpace X] [T2Space X]
+theorem ae_smul_left_injective [IsFiniteMeasure μ] [TopologicalSpace X] [T2Space X]
     [OpensMeasurableSpace X] [T2Space V] [LocallyCompactSpace V]
     [SecondCountableTopology V] [ContinuousSMul V X]
     (hd : ∀ᵐ x ∂μ, DiscreteTopology (MulAction.stabilizer V x)) :

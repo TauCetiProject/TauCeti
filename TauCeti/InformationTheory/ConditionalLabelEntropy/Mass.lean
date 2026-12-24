@@ -96,7 +96,7 @@ theorem _root_.MeasureTheory.MeasurePreserving.conditionalMeasure_equivariant
   have hmem := ae_ae_conditionalMeasure_eq ha μ
   simp only [conditionalMeasure_def] at hmem
   have he : κ =ᵐ[μ] ρ := by
-    apply Kernel.ae_eq_of_invariant hκ hρ
+    apply Kernel.Invariant.ae_eq hκ hρ
     · filter_upwards [(MeasurePreserving.symm T hT).quasiMeasurePreserving.ae hmem] with x hx
       rw [hr]
       rw [T.measurableEmbedding.ae_map_iff]

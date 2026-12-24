@@ -57,6 +57,8 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   ring without zero divisors sends it to `-1`.
 * `NumberField.IsCMField.star_apply_mul_apply_eq_apply_iff`: `star x * x = a` holds in `K` if and
   only if it holds under one complex embedding.
+* `RingHom.map_star_mul_self`, `RingHom.map_star_dotProduct_self`: under a complex embedding,
+  `star z * z` and `star v ⬝ᵥ v` become squared norms.
 * `NumberField.IsCMField.im_complexEmbedding_eq_zero_of_complexConj_eq`,
   `NumberField.IsCMField.re_complexEmbedding_eq_zero_of_complexConj_eq_neg`: an element fixed
   (negated) by complex conjugation is real (purely imaginary) under every complex embedding, and
@@ -71,7 +73,7 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
 * `NumberField.IsCMField.complexConj_algebraMap`: complex conjugations of CM fields are compatible
   along field extensions.
 * `NumberField.IsCMField.map_complexConj`: field homomorphisms of CM fields commute with complex
-  conjugation.
+  conjugation, and `NumberField.IsCMField.map_star` is the same statement for `star`.
 * `AlgEquiv.eq_one_or_eq_restrictScalars_complexConj`: the two automorphisms of an imaginary
   quadratic field.
 * `AlgEquiv.exists_restrictScalars_eq_or_complexConj_mul_eq`: the corresponding decomposition
@@ -215,6 +217,14 @@ theorem _root_.RingHom.map_star_mul_self (φ : K →+* ℂ) (z : K) :
     Complex.ofReal_pow]
 
 variable {K} in
+open Matrix in
+/-- At a complex embedding `φ` of a CM field, `φ (star v ⬝ᵥ v)` is the sum of the `‖φ (v i)‖ ^ 2`.
+-/
+theorem _root_.RingHom.map_star_dotProduct_self (φ : K →+* ℂ) {ι : Type*} [Fintype ι]
+    (v : ι → K) : φ (star v ⬝ᵥ v) = ((∑ i, ‖φ (v i)‖ ^ 2 : ℝ) : ℂ) := by
+  simp only [dotProduct, Pi.star_apply, map_sum, RingHom.map_star_mul_self, Complex.ofReal_sum]
+
+variable {K} in
 /-- In a CM field, `x · conj x` is never `-1`: under a complex embedding `φ` it is `‖φ x‖ ^ 2`. -/
 theorem _root_.TauCeti.NumberField.IsCMField.mul_complexConj_ne_neg_one (x : K) :
     x * complexConj K x ≠ -1 := by
@@ -327,6 +337,13 @@ theorem map_complexConj {K' : Type*} [Field K'] [CharZero K'] [IsCMField K']
     σ (complexConj K x) = complexConj K' (σ x) :=
   letI := σ.toAlgebra
   (complexConj_algebraMap K K' x).symm
+
+variable {K} in
+/-- **Field homomorphisms of CM fields commute with `star`.** For a homomorphism `σ : K →+* K'` of
+CM fields, `σ (star x) = star (σ x)`. -/
+protected theorem map_star {K' : Type*} [Field K'] [CharZero K'] [IsCMField K']
+    [Algebra.IsIntegral ℚ K'] (σ : K →+* K') (x : K) : σ (star x) = star (σ x) := by
+  rw [star_eq_complexConj, star_eq_complexConj, map_complexConj]
 
 /-- Complex conjugation of the ring of integers of a CM field is an involution. -/
 @[simp]
@@ -662,9 +679,10 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {κ ι : Type*} [Fi
 /-- `w.embedding ((yᴴ * y) i i)` is the real number `∑ k, w (y k i) ^ 2`. -/
 theorem embedding_conjTranspose_mul_self_apply (y : Matrix κ ι E) (w : InfinitePlace E) (i : ι) :
     w.embedding ((yᴴ * y) i i) = ((∑ k, w (y k i) ^ 2 : ℝ) : ℂ) := by
-  rw [Matrix.mul_apply, map_sum, Complex.ofReal_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [conjTranspose_apply, RingHom.map_star_mul_self, w.norm_embedding_eq]
+  rw [Matrix.mul_apply',
+    show yᴴ i = star (fun k ↦ y k i) from funext fun k ↦ conjTranspose_apply y k i,
+    RingHom.map_star_dotProduct_self]
+  simp only [w.norm_embedding_eq]
 
 /-- At every infinite place `w`, `w ((yᴴ * y) i i)` is the squared length at `w` of the `i`-th
 column of `y`. -/
@@ -711,8 +729,8 @@ theorem sum_sq_mulVec_eq_of_conjTranspose_mul_eq_diagonal [Fintype ι] [Decidabl
     exact Finset.sum_congr rfl fun i _ ↦ by ring
   have hqi (i : ι) : q i = (yᴴ * y) i i := by rw [hq, diagonal_apply_eq]
   have h := congrArg w.embedding hdot
-  rw [dotProduct, map_sum, map_sum] at h
-  simp only [Pi.star_apply, map_mul, hqi, embedding_conjTranspose_mul_self_apply] at h
+  rw [RingHom.map_star_dotProduct_self, map_sum] at h
+  simp only [map_mul, hqi, embedding_conjTranspose_mul_self_apply] at h
   simp only [← map_mul, RingHom.map_star_mul_self, w.norm_embedding_eq] at h
   simp only [hqi, apply_conjTranspose_mul_self_apply]
   exact_mod_cast h

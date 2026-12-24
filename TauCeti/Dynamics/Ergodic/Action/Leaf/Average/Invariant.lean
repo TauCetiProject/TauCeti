@@ -74,7 +74,7 @@ theorem _root_.MeasureTheory.Measure.leafAverage_eq_of_invariant (ha : Measurabl
     · simp [H, hxs]
   have hh : Measurable (fun v ↦ ∫⁻ x, H x v ∂μ) :=
     Measurable.lintegral_prod_right (hH.comp measurable_swap)
-  rw [Measure.leafAverage_def, Measure.bind_apply hs (measurable_normalizedLeaf m ha).aemeasurable]
+  rw [Measure.leafAverage_apply μ m ha hs]
   simp_rw [h₁]
   rw [lintegral_lintegral_swap hF.aemeasurable]
   simp_rw [hi]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Group.SplitCoordinates.BoxCoordinates
+public import TauCeti.Analysis.SpecialFunctions.Ramp
 public import Mathlib.MeasureTheory.Measure.Support
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
@@ -30,15 +31,15 @@ variable {G E ι X : Type*} [Group G] [TopologicalSpace G]
 
 /-- A clipped radial function supported inside the closed box. -/
 noncomputable def bump (r : ℝ) : X → ℝ :=
-  L.domain.indicator fun x ↦ max (min (2 - ‖C.coord (L.lift x)‖ / r) 1) 0
+  L.domain.indicator fun x ↦ 1 - ramp r r ‖C.coord (L.lift x)‖
 
 theorem bump_def (r : ℝ) : C.bump L r =
-    L.domain.indicator fun x ↦ max (min (2 - ‖C.coord (L.lift x)‖ / r) 1) 0 := (rfl)
+    L.domain.indicator fun x ↦ 1 - ramp r r ‖C.coord (L.lift x)‖ := (rfl)
 
 theorem bump_mem_Icc (r : ℝ) (x : X) : C.bump L r x ∈ Icc (0 : ℝ) 1 := by
   by_cases hx : x ∈ L.domain
   · rw [bump, indicator_of_mem hx]
-    exact ⟨le_max_right _ _, max_le (min_le_right _ _) zero_le_one⟩
+    exact ⟨sub_nonneg.mpr (ramp_le_one ..), sub_le_self _ (ramp_nonneg ..)⟩
   · simp [bump, hx]
 
 theorem bump_pos_subset (r : ℝ) : {x | 0 < C.bump L r x} ⊆ L.domain := by
@@ -53,23 +54,24 @@ theorem measurable_bump [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [Bo
   let := borel G
   have : BorelSpace G := ⟨rfl⟩
   have h := (C.continuous_coord.measurable.comp L.measurable_lift).norm
-  exact (((measurable_const.sub (h.div_const r)).min measurable_const).max
-    measurable_const).indicator L.isCompact_domain.isClosed.measurableSet
+  exact (measurable_const.sub ((continuous_ramp r r).measurable.comp h)).indicator
+    L.isCompact_domain.isClosed.measurableSet
 
 theorem bump_eq_one_of_small {g : G} (hg : g ∈ L.K) (hr : 0 < r)
     (h : ‖C.coord g‖ < r) : C.bump L r (g • L.center) = 1 := by
   have hmem : g • L.center ∈ L.domain := L.mem_domain.mpr ⟨g, hg, rfl⟩
-  rw [bump, indicator_of_mem hmem, L.lift_smul hg, min_eq_right, max_eq_left zero_le_one]
-  linarith [(div_lt_one hr).mpr h]
+  rw [bump, indicator_of_mem hmem, L.lift_smul hg, ramp_eq_zero hr.le h.le, sub_zero]
 
 theorem bump_sub_le (hr : 0 < r) {x y : X} (hx : x ∈ L.domain) (hy : y ∈ L.domain) :
     |C.bump L r y - C.bump L r x| ≤
       ‖C.coord (L.lift y) - C.coord (L.lift x)‖ / r := by
   rw [bump, indicator_of_mem hy, indicator_of_mem hx]
-  refine (abs_max_sub_max_le_abs _ _ _).trans ((abs_min_sub_min_le_max _ _ _ _).trans ?_)
-  rw [sub_sub_sub_cancel_left, ← sub_div, abs_div, abs_of_pos hr, sub_self, abs_zero]
-  exact max_le (div_le_div_of_nonneg_right
-    (by rw [abs_sub_comm]; exact abs_norm_sub_norm_le _ _) hr.le) (by positivity)
+  rw [sub_sub_sub_cancel_left, abs_sub_comm]
+  have h := (lipschitzWith_ramp r r).dist_le_mul ‖C.coord (L.lift y)‖ ‖C.coord (L.lift x)‖
+  rw [Real.dist_eq, Real.dist_eq] at h
+  refine h.trans ?_
+  rw [NNReal.coe_inv, coe_nnNorm, Real.norm_of_nonneg hr.le, div_eq_inv_mul]
+  exact mul_le_mul_of_nonneg_left (abs_norm_sub_norm_le _ _) (by positivity)
 
 theorem measure_bump_one_ne_zero [TopologicalSpace X] [MeasurableSpace X]
     {μ : Measure X} (hz : L.center ∈ μ.support) (hk : L.K ∈ 𝓝 1)
@@ -99,11 +101,9 @@ theorem exists_bump_radius (hk : L.K ∈ 𝓝 1) :
   refine ⟨δ / 2, by positivity, U ∩ {w | w⁻¹ ∈ U}, inter_mem hu hi, ?_⟩
   intro w hwu x hx
   have hdom := C.bump_pos_subset L (δ / 2) hx
-  rw [bump, indicator_of_mem hdom, lt_max_iff, lt_min_iff] at hx
-  have hlt : ‖C.coord (L.lift x)‖ / (δ / 2) < 2 := by
-    linarith [(hx.resolve_right (lt_irrefl _)).1]
-  have hwx : L.lift x ∈ W :=
-    hball _ (by linarith [(div_lt_iff₀ (by positivity : 0 < δ / 2)).mp hlt])
+  rw [bump, indicator_of_mem hdom, sub_pos] at hx
+  have hlt := lt_of_not_ge (mt (ramp_eq_one_iff (half_pos hδ)).mpr hx.ne)
+  have hwx : L.lift x ∈ W := hball _ (by rwa [add_halves] at hlt)
   have hmem (g : G) (hg : g ∈ U) : g • x ∈ L.domain :=
     L.mem_domain.mpr ⟨g * L.lift x, hmul (a := (g, L.lift x)) ⟨hg, hwx⟩,
       by simp only [mul_smul, (L.lift_spec hdom).2]⟩

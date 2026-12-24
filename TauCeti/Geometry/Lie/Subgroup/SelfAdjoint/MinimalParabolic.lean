@@ -16,6 +16,7 @@ import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Geometry.Lie.Subgroup.ProductNeighborhood
 import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # The minimal parabolic subgroup of a self-adjoint linear group
@@ -562,9 +563,7 @@ theorem linearLieSubalgebra_le_sup_minimalParabolic (hstar : ∀ g ∈ G, star g
   rcases lt_trichotomy c 0 with hc | rfl | hc
   · -- `Z = (Z - Zᵀ) + Zᵀ`, and `Zᵀ` is an eigenvector of eigenvalue `-c > 0`.
     have hZT : H₀ * Zᵀ - Zᵀ * H₀ = (-c) • Zᵀ := by
-      have h1 := congrArg transpose hZc
-      rw [transpose_sub, transpose_mul, transpose_mul, h𝔞.isSymm H₀ hH₀.mem, transpose_smul] at h1
-      rw [neg_smul, ← h1, neg_sub]
+      rw [neg_smul, (h𝔞.isSymm H₀ hH₀.mem).mul_transpose_sub_transpose_mul_eq_neg_smul hZc]
     exact Submodule.mem_sup.2 ⟨Z - Zᵀ, hskew _ (V.sub_mem hZ (hVT Z hZ)) (by simp), Zᵀ,
       hpos _ (hVT Z hZ) (-c) (neg_pos.2 hc) hZT, sub_add_cancel _ _⟩
   · -- `Z` commutes with `H₀`, so with `𝔞`; its symmetric part lies in `𝔞`.

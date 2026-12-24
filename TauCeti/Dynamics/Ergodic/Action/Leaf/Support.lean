@@ -61,7 +61,7 @@ theorem _root_.MonoidHom.contracting_leaf_support_reduction [Nonempty Y]
   obtain ⟨ξ, he⟩ := MonoidHom.exists_subordinate_inter_orbit ι hi ha Measure.haar η hfree
   have hξ := A.increasing_inter_orbit (SubordinatePartition.increasing_iff.mp hinc) he
   obtain ⟨hle, -, hiff⟩ := leaf_entropy_bound_and_equality A Measure.haar ξ hf hξ
-  exact ⟨ξ, hξ, he, conditionalLabelEntropy_le_inter_orbit A he, hle, hiff,
+  exact ⟨ξ, hξ, he, conditionalLabelEntropy_inter_orbit_le A he, hle, hiff,
     fun _ ↦ conditionalLabelEntropy_eq_of_support A he⟩
 
 end TauCeti

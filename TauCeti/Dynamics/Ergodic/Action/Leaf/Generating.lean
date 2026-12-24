@@ -52,7 +52,7 @@ variable [SecondCountableTopology X] [OpensMeasurableSpace X] [StandardBorelSpac
   [Nonempty X] [IsFiniteMeasure μ] [mY : MeasurableSpace Y] [MeasurableEq Y] {a : X → Y}
 
 /-- The law conditioned on an invariant orbit label is a point mass. -/
-theorem ExpandingAction.ae_eq_conditional_of_orbit (ha : Measurable a)
+theorem ExpandingAction.ae_ae_conditionalMeasure_eq_self_of_orbit (ha : Measurable a)
     (hi : ∀ x y, a (A.T.symm y) = a (A.T.symm x) ↔ a y = a x) {u : Set X} (hu : ∀ᵐ x ∂μ, x ∈ u)
     (ho : ∀ x ∈ u, ∀ y ∈ u, a y = a x → y ∈ orbit V x) :
     ∀ᵐ x ∂μ, ∀ᵐ y ∂conditionalMeasure μ a x, x = y := by
@@ -66,7 +66,9 @@ theorem ExpandingAction.ae_eq_conditional_of_orbit (ha : Measurable a)
   filter_upwards [hx, hy, hm] with y hret huy hym using
     A.eq_of_recurrent_pair hret (ho x hux y huy hym)
 
-/-- Every measurable set is a union of label atoms up to a null set. -/
+/-- Suppose the label partition is invariant and equal labels force a common
+contracting orbit on a conull set. Each measurable set then agrees up to a null set
+with a set measurable for the label. -/
 theorem ExpandingAction.generating_of_orbit (ha : Measurable a)
     (hi : ∀ x y, a (A.T.symm y) = a (A.T.symm x) ↔ a y = a x) {u : Set X} (hu : ∀ᵐ x ∂μ, x ∈ u)
     (ho : ∀ x ∈ u, ∀ y ∈ u, a y = a x → y ∈ orbit V x) (s : Set X) (hs : MeasurableSet s) :
@@ -75,11 +77,10 @@ theorem ExpandingAction.generating_of_orbit (ha : Measurable a)
   have hzset : MeasurableSet zset := measurableSet_eq_fun
     ((factorDisintegration a μ).measurable_coe hs) measurable_const
   refine ⟨a ⁻¹' zset, ⟨zset, hzset, rfl⟩, ?_⟩
-  filter_upwards [A.ae_eq_conditional_of_orbit ha hi hu ho] with x hx
+  filter_upwards [A.ae_ae_conditionalMeasure_eq_self_of_orbit ha hi hu ho] with x hx
   simp only [Set.mem_preimage, zset, Set.mem_ofPred_eq]
   rw [← conditionalMeasure_def]
-  rw [← prob_compl_eq_zero_iff hs]
-  refine Iff.trans (b := ∀ᵐ y ∂conditionalMeasure μ a x, y ∈ s) ?_ ae_iff
+  rw [← mem_ae_iff_prob_eq_one hs, ← Filter.eventually_mem_set]
   exact ⟨fun h ↦ hx.mono fun _ he ↦ he ▸ h,
     fun h ↦ ((hx.and h).exists.elim fun _ h ↦ h.1.symm ▸ h.2)⟩
 

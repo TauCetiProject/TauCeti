@@ -102,7 +102,7 @@ theorem hasRate_iff (a : ℝ) :
         ∀ n : ℕ, ‖C.coord (D^[n] g)‖ ≤ a ^ n * ‖C.coord g‖ := Iff.rfl
 
 /-- One exponential rate works for every contracting displacement. -/
-theorem exists_norm_coord_iterate_le_pow :
+theorem exists_hasRate :
     ∃ a : ℝ, 0 < a ∧ a < 1 ∧ C.HasRate a := by
   have h : ∀ᶠ a : ℝ in 𝓝[<] 1, ∀ i : ι, |C.scale i| < 1 → |C.scale i| ≤ a := by
     rw [eventually_all]

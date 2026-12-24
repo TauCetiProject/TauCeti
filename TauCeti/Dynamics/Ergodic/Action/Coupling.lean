@@ -15,6 +15,7 @@ import TauCeti.Topology.Algebra.GroupAction.CompactSupport
 Suppose two invariant measures are the marginals of one finite measure.
 If the coupled points lie almost surely on one contracting orbit, every
 continuous test of compact support has the same integral on both marginals.
+Consequently the marginals satisfy `μ = ν`.
 -/
 
 public section
@@ -31,7 +32,8 @@ variable {X Ω : Type*} [MeasurableSpace X] [TopologicalSpace X] [T2Space X]
 variable {V : Type*} [Group V] [TopologicalSpace V] [IsTopologicalGroup V]
   [MulAction V X] [ContinuousSMul V X]
 
-/-- A coupling on the same leaf determines a unique invariant measure. -/
+/-- Two invariant measures are equal if they are the marginals of a finite coupling
+whose paired points almost surely lie on one contracting orbit. -/
 theorem ExpandingAction.eq_of_orbit_coupling (A : ExpandingAction μ V)
     (hν : MeasurePreserving A.T ν ν) (hf : MeasurePreserving f π μ)
     (hg : MeasurePreserving g π ν) (ho : ∀ᵐ p ∂π, g p ∈ orbit V (f p)) : μ = ν := by

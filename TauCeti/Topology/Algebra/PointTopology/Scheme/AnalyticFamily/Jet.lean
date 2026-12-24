@@ -30,6 +30,9 @@ for morphisms of schemes and for differentiable maps of parameter spaces.
 
 ## Main results
 
+* `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.exists_sectionValue_eq_inl_add_inr`: the
+  first-order expansions of the regular functions on an affine open neighbourhood, with the
+  derivative read through a linear map to a module `M`, are the values at a point over `𝕜 ⊕ M`.
 * `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.exists_isJet`,
   `TauCeti.SchemePointTopology.IsJet.unique` and
   `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.existsUnique_isJet`: jets of analytic families
@@ -39,6 +42,7 @@ for morphisms of schemes and for differentiable maps of parameter spaces.
 * `TauCeti.SchemePointTopology.IsJet.mapAlgHom_fstHom`: a jet at `w` reduces to `φ w` modulo `ε`.
 * `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.isJet_iff_of_isAffineOpen`: jets are tested on
   the regular functions on one affine open neighbourhood.
+* `Filter.EventuallyEq.isJet_iff`: families that agree near `w` have the same jets at `w`.
 * `TauCeti.SchemePointTopology.isJet_zero_right`, `TauCeti.SchemePointTopology.isJet_const`: the
   jet in the direction `0`, and the jets of a constant family, are constant points.
 
@@ -92,6 +96,13 @@ theorem isJet_const (y : Points (R := 𝕜) f) :
   rw [mapAlgHom_val, Scheme.Hom.sectionValue_specMap_comp _ _
     (Scheme.preimage_eq_top_of_closedPoint_mem _ hU), jetDualNumber_const]
   simp
+
+/-- Families that agree near `w` have the same jets at `w`. -/
+theorem _root_.Filter.EventuallyEq.isJet_iff {ψ : P → Points (R := 𝕜) f} (h : φ =ᶠ[𝓝 w] ψ) :
+    IsJet φ w v x ↔ IsJet ψ w v x := by
+  have hs (U : X.Opens) (s : Γ(X, U)) : (fun z ↦ (φ z).val.sectionValue s) =ᶠ[𝓝 w]
+      fun z ↦ (ψ z).val.sectionValue s := h.mono fun z hz ↦ by simp only [hz]
+  simp only [SchemePointTopology.isJet_iff, h.self_of_nhds, (hs _ _).jetDualNumber_eq]
 
 namespace IsJet
 
@@ -179,6 +190,53 @@ theorem IsAnalyticFamilyAt.isJet_iff_of_isAffineOpen (hφ : IsAnalyticFamilyAt �
     jetDualNumber_pow (hφ U hw a).differentiableAt, ← h a, ← h b] at hJ
   exact (hxa.pow n).mul_left_injective ((hab _ hxD).trans hJ.symm)
 
+/-- **First-order expansions are the values at a point.** Let `φ` be a family analytic at `w`, `U`
+an affine open neighbourhood of `φ w`, and `L` a linear map from the continuous linear forms on `P`
+to a `𝕜`-module `M`. Then there is a point `x` with values in the trivial square-zero extension
+`𝕜 ⊕ M` that factors through `U` and at which every regular function `s` on `U` has the value
+`s (φ w) + L (D (s ∘ φ) (w))`. For `M = 𝕜` and `L` the evaluation at `v`, this is the jet of `φ` at
+`w` in the direction `v`. -/
+theorem IsAnalyticFamilyAt.exists_sectionValue_eq_inl_add_inr {M : Type u} [AddCommGroup M]
+    [Module 𝕜 M] [Module 𝕜ᵐᵒᵖ M] [IsCentralScalar 𝕜 M] [Module k M] [IsScalarTower k 𝕜 M]
+    (hφ : IsAnalyticFamilyAt φ w) {U : X.Opens} (hU : IsAffineOpen U)
+    (hw : (φ w).val (closedPoint 𝕜) ∈ U) (L : (P →L[𝕜] 𝕜) →ₗ[𝕜] M) :
+    ∃ x : Points (R := TrivSqZeroExt 𝕜 M) f, x.val ⁻¹ᵁ U = ⊤ ∧ ∀ s : Γ(X, U),
+      x.val.sectionValue s = inl ((φ w).val.sectionValue s) +
+        inr (L (fderiv 𝕜 (fun z ↦ (φ z).val.sectionValue s) w)) := by
+  have hd (s : Γ(X, U)) : DifferentiableAt 𝕜 (fun z ↦ (φ z).val.sectionValue s) w :=
+    (isAnalyticFamilyAt_iff.1 hφ U hw s).differentiableAt
+  have hev : ∀ᶠ z in 𝓝 w, (φ z).val ⁻¹ᵁ U = ⊤ :=
+    (hφ.eventually_mem hw).mono fun z hz ↦ Scheme.preimage_eq_top_of_closedPoint_mem _ hz
+  -- A function with a constant value `a` along `φ` near `w` has the expansion `a`.
+  have hconst {s : Γ(X, U)} {a : 𝕜} (h : ∀ᶠ z in 𝓝 w, (φ z).val.sectionValue s = a) :
+      (inl ((φ w).val.sectionValue s) + inr (L (fderiv 𝕜 (fun z ↦ (φ z).val.sectionValue s) w)) :
+        TrivSqZeroExt 𝕜 M) = inl a := by
+    have h' : (fun z ↦ (φ z).val.sectionValue s) =ᶠ[𝓝 w] fun _ ↦ a := h
+    rw [h.self_of_nhds, h'.fderiv_eq]
+    simp
+  let := f.sectionsAlgebra U
+  -- The expansions form a homomorphism of `k`-algebras, by the rule of Leibniz.
+  let ρ : Γ(X, U) →ₐ[k] TrivSqZeroExt 𝕜 M :=
+    { toFun s := inl ((φ w).val.sectionValue s) +
+        inr (L (fderiv 𝕜 (fun z ↦ (φ z).val.sectionValue s) w))
+      map_one' := (hconst (hev.mono fun z hz ↦ Scheme.Hom.sectionValue_one _ hz)).trans (inl_one _)
+      map_mul' s t := by
+        ext <;> simp [Scheme.Hom.sectionValue_mul, fderiv_fun_mul (hd s) (hd t)]
+      map_zero' := (hconst (.of_forall fun _ ↦ Scheme.Hom.sectionValue_zero _)).trans (inl_zero _)
+      map_add' s t := by
+        ext <;> simp [Scheme.Hom.sectionValue_add, fderiv_fun_add (hd s) (hd t)]
+      commutes' c := by
+        refine (hconst (a := algebraMap k 𝕜 c) (hev.mono fun z hz ↦ ?_)).trans
+          (algebraMap_eq_inl' k 𝕜 M c).symm
+        rw [f.algebraMap_sections U]
+        exact (Points.sectionValue_appLE _ _ hz ((Scheme.ΓSpecIso (.of k)).inv c)).trans
+          (by rw [Iso.inv_hom_id_apply]) }
+  refine ⟨chartPoint f (.of k Γ(X, U)) hU.fromSpec (f.fromSpec_toSpec hU) ρ, ?_, fun s ↦ ?_⟩
+  · rw [chartPoint_val, Scheme.Hom.comp_preimage, hU.fromSpec_preimage_self,
+      Scheme.Hom.preimage_top]
+  · rw [chartPoint_val, Scheme.Hom.sectionValue_specMap_comp_fromSpec]
+    simp [ρ]
+
 /-- **Jets exist**: a family of points analytic at `w` has a jet at `w` in every direction. On an
 affine open neighbourhood `U` of `φ w` it is the point of the ring homomorphism
 `s ↦ s (φ w) + (D (s ∘ φ) (w) v) ε` from `Γ(X, U)` to `𝕜[ε]`. -/
@@ -186,43 +244,9 @@ theorem IsAnalyticFamilyAt.exists_isJet (hφ : IsAnalyticFamilyAt φ w) (v : P) 
     ∃ x : Points (R := 𝕜[ε]) f, IsJet φ w v x := by
   obtain ⟨U, hU, hw, -⟩ := exists_isAffineOpen_mem_and_subset
     (x := (φ w).val (closedPoint 𝕜)) (U := ⊤) trivial
-  have hd (s : Γ(X, U)) : DifferentiableAt 𝕜 (fun z ↦ (φ z).val.sectionValue s) w :=
-    (isAnalyticFamilyAt_iff.1 hφ U hw s).differentiableAt
-  have h1 : (fun z ↦ (φ z).val.sectionValue (1 : Γ(X, U))) =ᶠ[𝓝 w] fun _ ↦ 1 := by
-    filter_upwards [hφ.eventually_mem hw] with z hz
-    exact Scheme.Hom.sectionValue_one _ (Scheme.preimage_eq_top_of_closedPoint_mem _ hz)
-  -- The first-order expansions of the functions `z ↦ s (φ z)` form a ring homomorphism.
-  let ρ : Γ(X, U) →+* 𝕜[ε] :=
-    { toFun s := jetDualNumber (fun z ↦ (φ z).val.sectionValue s) w v
-      map_one' := by rw [h1.jetDualNumber_eq, jetDualNumber_const, inl_one]
-      map_mul' s t := by
-        simp only [Scheme.Hom.sectionValue_mul]
-        exact jetDualNumber_mul (hd s) (hd t) v
-      map_zero' := by simp only [Scheme.Hom.sectionValue_zero, jetDualNumber_const, inl_zero]
-      map_add' s t := by
-        simp only [Scheme.Hom.sectionValue_add]
-        exact jetDualNumber_add (hd s) (hd t) v }
-  let x₀ : Spec (.of 𝕜[ε]) ⟶ X := Spec.map (CommRingCat.ofHom ρ) ≫ hU.fromSpec
-  have hx₀ (s : Γ(X, U)) :
-      x₀.sectionValue s = jetDualNumber (fun z ↦ (φ z).val.sectionValue s) w v :=
-    Scheme.Hom.sectionValue_specMap_comp_fromSpec hU _ s
-  have hx₀U : x₀ ⁻¹ᵁ U = ⊤ := by
-    rw [Scheme.Hom.comp_preimage, hU.fromSpec_preimage_self, Scheme.Hom.preimage_top]
-  -- `x₀` is a morphism over `k`: test it on the functions `t` on the base `Spec k`.
-  have hk : x₀ ≫ f = Spec.algebraMap k 𝕜[ε] := by
-    refine Scheme.Hom.ext_of_sectionValue_eq (isAffineOpen_top _) (Scheme.Hom.preimage_top _)
-      fun t ↦ ?_
-    have hle : U ≤ f ⁻¹ᵁ ⊤ := by simp
-    -- Near `w`, the pull-back of `t` has a constant value along `φ`.
-    have hc : (fun z ↦ (φ z).val.sectionValue (f.appLE ⊤ U hle t))
-        =ᶠ[𝓝 w] fun _ ↦ algebraMap k 𝕜 ((Scheme.ΓSpecIso (.of k)).hom t) := by
-      filter_upwards [hφ.eventually_mem hw] with z hz
-      exact Points.sectionValue_appLE _ hle (Scheme.preimage_eq_top_of_closedPoint_mem _ hz) t
-    rw [← Scheme.Hom.sectionValue_appLE x₀ f hle hx₀U, hx₀, hc.jetDualNumber_eq,
-      jetDualNumber_const]
-    exact ((Scheme.Hom.sectionValue_specMap (CommRingCat.ofHom (algebraMap k 𝕜[ε])) t).trans
-      (algebraMap_eq_inl' k 𝕜 𝕜 _)).symm
-  exact ⟨⟨x₀, hk⟩, (hφ.isJet_iff_of_isAffineOpen hU hw).2 hx₀⟩
+  obtain ⟨x, -, hx⟩ := hφ.exists_sectionValue_eq_inl_add_inr hU hw
+    (ContinuousLinearMap.apply 𝕜 𝕜 v).toLinearMap
+  exact ⟨x, (hφ.isJet_iff_of_isAffineOpen hU hw).2 fun s ↦ (hx s).trans (by ext <;> simp)⟩
 
 /-- **Jets exist and are unique**: a family of points analytic at `w` has exactly one jet at `w` in
 each direction. -/

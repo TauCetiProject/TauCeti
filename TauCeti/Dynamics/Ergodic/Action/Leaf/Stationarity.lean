@@ -38,7 +38,8 @@ variable {X G Y : Type*} [TopologicalSpace X]
 
 include hfree
 
-/-- Averaging on each fine atom under the actual conditional law recovers
+/-- Suppose the partition is increasing and the two laws have the same fine labels
+(`SameFineLaw`). Averaging on each fine atom under the conditional law then gives
 the normalized law of the coarse atom. -/
 theorem ae_average_fine_eq (hinc : η.Increasing A.T) (he : SameFineLaw A m η)
     {s : Set X} (hs : MeasurableSet s) :
@@ -70,20 +71,21 @@ theorem ae_average_fine_eq (hinc : η.Increasing A.T) (he : SameFineLaw A m η)
   rw [← normalizedLeaf_eq_of_mem m hy (ho hy)]
   exact normalizedLeaf_apply_eq_div_of_subset m hb hiy hfy hs
 
-/-- Replacing each atom by its refinement leaves the average Haar law unchanged. -/
+/-- If the partition is increasing and the two laws have the same fine labels
+(`SameFineLaw`), refinement preserves the average Haar law. -/
 theorem leafAverage_fine_eq (hinc : η.Increasing A.T) (he : SameFineLaw A m η) :
     Measure.leafAverage μ m (η.label ∘ A.T) = Measure.leafAverage μ m η.label := by
   have ha := η.measurable_label
   have hb := ha.comp A.T.measurable
   ext s hs
-  rw [Measure.leafAverage_def, Measure.leafAverage_def,
-    Measure.bind_apply hs (measurable_normalizedLeaf m hb).aemeasurable,
-    Measure.bind_apply hs (measurable_normalizedLeaf m ha).aemeasurable,
+  rw [Measure.leafAverage_apply _ m hb hs, Measure.leafAverage_apply _ m ha hs,
     ← lintegral_conditionalMeasure ha
       (Measure.measurable_measure.mp (measurable_normalizedLeaf m hb) s hs)]
   exact lintegral_congr_ae (ae_average_fine_eq A m η hfree hinc he hs)
 
-/-- The expanding map preserves the average Haar law. -/
+/-- Suppose the partition is increasing and the conditional and normalized leaf laws
+have the same fine labels (`SameFineLaw`). Then the expanding map preserves the average
+Haar law. -/
 theorem measurePreserving_leafAverage (hinc : η.Increasing A.T) (he : SameFineLaw A m η) :
     MeasurePreserving A.T (Measure.leafAverage μ m η.label) (Measure.leafAverage μ m η.label) := by
   refine ⟨A.T.measurable, ?_⟩
@@ -92,9 +94,7 @@ theorem measurePreserving_leafAverage (hinc : η.Increasing A.T) (he : SameFineL
   ext s hs
   rw [Measure.map_apply A.T.measurable hs]
   conv_lhs => rw [← leafAverage_fine_eq A m η hfree hinc he]
-  rw [Measure.leafAverage_def, Measure.leafAverage_def, Measure.bind_apply (A.T.measurable hs)
-    (measurable_normalizedLeaf m hb).aemeasurable,
-    Measure.bind_apply hs (measurable_normalizedLeaf m ha).aemeasurable]
+  rw [Measure.leafAverage_apply _ m hb (A.T.measurable hs), Measure.leafAverage_apply _ m ha hs]
   simp_rw [A.normalizedLeaf_comp_preimage m η.label _ hs]
   exact A.preserving.lintegral_comp
     (Measure.measurable_measure.mp (measurable_normalizedLeaf m ha) s hs)

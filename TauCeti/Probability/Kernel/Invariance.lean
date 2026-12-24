@@ -59,7 +59,7 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
 
 * `TauCeti.compProd_apply_prod_eq_lintegral_of_bind_eq` gives an integral formula
   for the mass of a rectangle under a composition-product measure.
-* `ProbabilityTheory.Kernel.ae_eq_of_invariant` identifies two kernels that preserve
+* `ProbabilityTheory.Kernel.Invariant.ae_eq` identifies two kernels that preserve
   the same finite measure and are constant on the same atoms.
 * `ProbabilityTheory.Kernel.Invariant.id`, `ProbabilityTheory.Kernel.Invariant.zero`,
   `ProbabilityTheory.Kernel.Invariant.smul`, `ProbabilityTheory.Kernel.Invariant.add`:
@@ -558,7 +558,8 @@ section
 
 variable [SFinite μ] [IsSFiniteKernel κ]
 
-/-- A stationary kernel gives an integral formula for a rectangle. -/
+/-- If `ρ` preserves `μ` and `κ` is almost surely constant on samples from `ρ`, then
+`(μ ⊗ₘ κ) (s ×ˢ t) = ∫⁻ x, κ x t * ρ x s ∂μ`. -/
 theorem compProd_apply_prod_eq_lintegral_of_bind_eq (hρ : μ.bind ρ = μ)
     (hκ : ∀ᵐ x ∂μ, ∀ᵐ y ∂ρ x, κ y = κ x)
     {s t : Set X} (hs : MeasurableSet s) (ht : MeasurableSet t) :
@@ -591,7 +592,7 @@ variable [IsFiniteMeasure μ] [IsFiniteKernel κ] [IsFiniteKernel ρ]
 
 /-- Two stationary kernels with the same atoms agree almost surely.
 Only one of the kernels needs a separate constancy hypothesis on its own atoms. -/
-theorem _root_.ProbabilityTheory.Kernel.ae_eq_of_invariant
+theorem _root_.ProbabilityTheory.Kernel.Invariant.ae_eq
     [MeasurableSpace.CountablyGenerated X] (hκ : κ.Invariant μ) (hρ : ρ.Invariant μ)
     (hκρ : ∀ᵐ x ∂μ, ∀ᵐ y ∂ρ x, κ y = κ x) (hρκ : ∀ᵐ x ∂μ, ∀ᵐ y ∂κ x, ρ y = ρ x)
     (hκκ : ∀ᵐ x ∂μ, ∀ᵐ y ∂κ x, κ y = κ x) : κ =ᵐ[μ] ρ := by

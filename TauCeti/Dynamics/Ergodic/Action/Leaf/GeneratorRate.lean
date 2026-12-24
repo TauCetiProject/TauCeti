@@ -33,8 +33,9 @@ variable [TopologicalSpace X] [T2Space X] [SecondCountableTopology X]
   {μ : Measure X} [IsProbabilityMeasure μ] (A : ExpandingAction μ V)
   [Countable Z] [MeasurableSingletonClass Z]
 
-/-- Future labels determine the contracting orbit on a conull set.
-Then the two-sided itinerary generates up to null sets. -/
+/-- Suppose the countable label has finite entropy. If equal future labels force points
+of a conull set onto one contracting orbit, the entropy rate of the label equals the
+measure entropy of `A.T.symm`. -/
 theorem ExpandingAction.measureEntropy_eq_partitionEntropyRate_of_support (hb : Measurable b)
     (hfin : TauCeti.countablePartitionEntropy μ b ≠ ∞) {u : Set X} (hu : ∀ᵐ x ∂μ, x ∈ u)
     (ho : ∀ x ∈ u, ∀ y ∈ u,

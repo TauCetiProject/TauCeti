@@ -56,7 +56,7 @@ theorem FullStableAction.contracting_subordinate_entropy (hT : Ergodic A.T.symm 
   have hs : ∀ᵐ x ∂μ, x ∈ μ.support := Measure.support_mem_ae
   obtain ⟨z, hz⟩ := hs.exists
   obtain ⟨L, hL, hK, hU, hsmall⟩ := C.exists_localBox z
-  obtain ⟨a, ha, ha1, hrate⟩ := C.exists_norm_coord_iterate_le_pow
+  obtain ⟨a, ha, ha1, hrate⟩ := C.exists_hasRate
   obtain ⟨r, hr, hreg⟩ := C.exists_stable_bump L ha ha1 hrate hK
   have hpos := C.measure_bump_one_ne_zero L (μ := μ) (hL.symm ▸ hz) hK
     (isOpenMap_smul_of_sigmaCompact L.center) hr
@@ -72,14 +72,14 @@ include C hscale in
 /-- Suppose the contracting transformation is ergodic and no split scale is `-1`.
 The log Haar factor of the full stable group bounds the total entropy.
 Equality is equivalent to invariance under this group. -/
-theorem FullStableAction.measureEntropy_bound_and_equality [T2Space V]
+theorem FullStableAction.measureEntropy_le_log_haarChar_and_eq_iff [T2Space V]
     (hT : Ergodic A.T.symm μ) :
     TauCeti.measureEntropy μ A.T.symm ≤ ENNReal.ofReal (Real.log A.haarChar.toReal) ∧
     (TauCeti.measureEntropy μ A.T.symm = ENNReal.ofReal (Real.log A.haarChar.toReal) ↔
       SMulInvariantMeasure V X μ) := by
   obtain ⟨η, hinc, he⟩ := F.contracting_subordinate_entropy C hscale hT
   have (x : X) := F.closed.isEmbedding.discreteTopology_stabilizer F.action x
-  have hf := A.ae_free (Filter.Eventually.of_forall fun x ↦ inferInstance)
+  have hf := A.ae_smul_left_injective (Filter.Eventually.of_forall fun x ↦ inferInstance)
   obtain ⟨hle, -, hiff⟩ := leaf_entropy_bound_and_equality A Measure.haar η hf hinc
   rw [← he]
   exact ⟨hle, hiff⟩

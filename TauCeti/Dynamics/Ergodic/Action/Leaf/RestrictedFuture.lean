@@ -32,8 +32,10 @@ variable {X G Z : Type*} [TopologicalSpace X] [T2Space X]
   [MeasurableSpace Z] [Nonempty Z] [Countable Z] [MeasurableSingletonClass Z]
   {μ : Measure X} [IsProbabilityMeasure μ] (A : ExpandingAction μ V) {b : X → Z}
 
-/-- A conull orbit condition suffices. Almost every restricted
-atom is bounded even when it contains points outside that conull set. -/
+/-- Suppose a countable label has finite entropy. Its future atoms are almost surely
+bounded and contain an identity neighborhood along the leaf. If they determine the
+orbit on a conull set, there is an increasing subordinate partition whose conditional
+entropy is the total entropy. -/
 theorem ExpandingAction.exists_subordinate_of_restricted_future (hb : Measurable b)
     (hfin : TauCeti.countablePartitionEntropy μ b ≠ ∞)
     (hk : ∀ᵐ x ∂μ, ∃ K : Set V, IsCompact K ∧ leafSet V (futureLabel A.T.symm b) x ⊆ K)

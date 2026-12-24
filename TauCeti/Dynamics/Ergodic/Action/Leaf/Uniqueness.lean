@@ -14,7 +14,7 @@ public import TauCeti.Dynamics.Ergodic.Action.Leaf.Entropy
 `Measure.HasNormalizedLeafConditionals` states that almost every conditional law
 equals the normalized leaf law. For a right invariant measure `m`, this is
 equivalent to `Measure.leafAverage μ m η.label = μ`. The converse uses
-`ProbabilityTheory.Kernel.ae_eq_of_invariant` to identify the two kernels.
+`ProbabilityTheory.Kernel.Invariant.ae_eq` to identify the two kernels.
 -/
 
 public section
@@ -45,7 +45,7 @@ theorem hasNormalizedLeafConditionals_iff :
 
 variable {m η} in
 omit [MeasurableMul V] [MeasurableSMul₂ V X] [SFinite m] in
-/-- Normalized leaf conditional laws determine the average measure. -/
+/-- If the conditional laws are the normalized leaf laws, the leaf average of `μ` is `μ`. -/
 theorem HasNormalizedLeafConditionals.leafAverage_eq (h : HasNormalizedLeafConditionals m η) :
     Measure.leafAverage μ m η.label = μ := by
   rw [Measure.leafAverage_def]
@@ -67,7 +67,7 @@ theorem hasNormalizedLeafConditionals_of_leafAverage_eq
   have hρ : ρ.Invariant μ := by rwa [Kernel.Invariant, hrow, ← Measure.leafAverage_def]
   rw [hasNormalizedLeafConditionals_iff]
   simp_rw [conditionalMeasure_def, ← hrow]
-  apply Kernel.ae_eq_of_invariant hκ hρ
+  apply Kernel.Invariant.ae_eq hκ hρ
   · simp only [ρ, Measure.leafKernel_apply]
     refine Filter.Eventually.of_forall fun x ↦ ?_
     filter_upwards [ae_normalizedLeaf_eq m η.measurable_label x] with y hy

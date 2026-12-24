@@ -58,8 +58,7 @@ theorem _root_.MeasureTheory.Measure.measure_preimage_smul_le_add (ha : Measurab
   have hle : μ E ≤ μ s := by
     conv_lhs => rw [← he]
     conv_rhs => rw [← he]
-    have hm := (measurable_normalizedLeaf m ha).aemeasurable (μ := μ)
-    rw [Measure.leafAverage_def, Measure.bind_apply hE hm, Measure.bind_apply hs hm]
+    rw [Measure.leafAverage_apply μ m ha hE, Measure.leafAverage_apply μ m ha hs]
     exact lintegral_mono fun x ↦ normalizedLeaf_smul_le m ha v x hs
   have hsub : (fun y : X ↦ v • y) ⁻¹' s ⊆ E ∪ {y | a (v • y) ≠ a y} := by
     intro y hy

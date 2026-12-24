@@ -70,7 +70,8 @@ theorem leaf_entropy_bound_and_equality [IsProbabilityMeasure μ] [Nonempty Y]
       ENNReal.ofReal (Real.log A.haarChar.toReal) ↔ Measure.HasNormalizedLeafConditionals m η) ∧
     (conditionalLabelEntropy μ (η.label ∘ A.T) η.label =
       ENNReal.ofReal (Real.log A.haarChar.toReal) ↔ SMulInvariantMeasure V X μ) := by
-  obtain ⟨hle, he⟩ := entropy_bound_and_equality_fine A m η hfree hinc
+  obtain ⟨hle, he⟩ :=
+    conditionalLabelEntropy_le_log_haarChar_and_eq_iff_sameFineLaw A m η hfree hinc
   have hfull : SameFineLaw A m η ↔ Measure.HasNormalizedLeafConditionals m η := by
     have := A.isMulRightInvariant m
     exact ⟨fun h ↦ Measure.hasNormalizedLeafConditionals_of_leafAverage_eq m η

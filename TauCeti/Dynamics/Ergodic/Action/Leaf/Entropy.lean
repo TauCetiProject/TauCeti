@@ -12,7 +12,7 @@ public import TauCeti.InformationTheory.ConditionalLabelEntropy.Comparison
 # The contracting leaf entropy bound
 
 For a partition that satisfies `SubordinatePartition.Increasing`,
-`entropy_bound_and_equality_fine` bounds the conditional entropy.
+`conditionalLabelEntropy_le_log_haarChar_and_eq_iff_sameFineLaw` bounds the conditional entropy.
 The equality criterion `SameFineLaw` compares the distributions of the
 finer label under the conditional measure and the normalized leaf measure.
 
@@ -52,7 +52,8 @@ variable [TopologicalSpace X] [SecondCountableTopology X] [BorelSpace X]
 Equality holds if and only if `SameFineLaw A m η` holds. The conditional measure and
 the normalized Haar leaf measure then give the same distribution of the finer label
 `η.label ∘ A.T` on almost every atom. -/
-theorem entropy_bound_and_equality_fine [IsProbabilityMeasure μ] [Nonempty Y]
+theorem conditionalLabelEntropy_le_log_haarChar_and_eq_iff_sameFineLaw
+    [IsProbabilityMeasure μ] [Nonempty Y]
     (hfree : ∀ᵐ x ∂μ, Function.Injective (fun v : V ↦ v • x)) (hinc : η.Increasing A.T) :
     conditionalLabelEntropy μ (η.label ∘ A.T) η.label ≤
       ENNReal.ofReal (Real.log A.haarChar.toReal) ∧

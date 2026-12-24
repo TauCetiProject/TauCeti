@@ -32,16 +32,6 @@ variable {X G Y : Type*} [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X
   [MeasurableSpace Y] [StandardBorelSpace Y] [Nonempty Y]
   {μ : Measure X} [IsProbabilityMeasure μ] (A : ExpandingAction μ V)
 
-/-- If the smaller contracting group preserves the probability, the log
-Haar factor is a lower bound. This does not require an orbit support condition. -/
-theorem log_haarChar_le_measureEntropy_of_invariant
-    (hfree : ∀ᵐ x ∂μ, Function.Injective (fun v : V ↦ v • x))
-    (ξ : SubordinatePartition G μ V Y) (hinc : ξ.Increasing A.T) (hi : SMulInvariantMeasure V X μ) :
-    ENNReal.ofReal (Real.log A.haarChar.toReal) ≤ TauCeti.measureEntropy μ A.T.symm := by
-  rw [← (leaf_entropy_bound_and_equality A Measure.haar ξ hfree hinc).2.2.mpr hi]
-  exact conditionalLabelEntropy_le_measureEntropy A.T.symm A.preserving_symm ξ.measurable_label
-    (SubordinatePartition.increasing_iff.mp hinc)
-
 variable {H : Type*} [Group H] [TopologicalSpace H] [MulAction H X] {W : Subgroup H}
   (hfree : ∀ᵐ x ∂μ, Function.Injective (fun w : W ↦ w • x))
   (ι : V →* W) (hi : Topology.IsClosedEmbedding ι) (ha : ∀ (v : V) (x : X), ι v • x = v • x)
@@ -61,7 +51,7 @@ theorem log_haarChar_le_measureEntropy_of_embedding (hinc : η.Increasing A.T)
 include hi ha hfree in
 /-- Under the support condition the entropy bound uses the smaller
 group. Equality is equivalent to invariance under this group. -/
-theorem measureEntropy_bound_and_equality_of_support (hinc : η.Increasing A.T)
+theorem measureEntropy_le_log_haarChar_and_eq_iff_of_support (hinc : η.Increasing A.T)
     (hfull : conditionalLabelEntropy μ (η.label ∘ A.T) η.label = TauCeti.measureEntropy μ A.T.symm)
     {s : Set X} (hs : ∀ᵐ x ∂μ, x ∈ s) (h : ∀ x ∈ s, ∀ y ∈ s, y ∈ orbit W x → y ∈ orbit V x) :
     TauCeti.measureEntropy μ A.T.symm ≤ ENNReal.ofReal (Real.log A.haarChar.toReal) ∧
