@@ -32,6 +32,8 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
 * `TauCeti.Module.Dual.baseChangeEvaluation`: the canonical scalar-extended evaluation map.
 * `Module.Dual.baseChangeEvaluation_tmul_eq_smul`: evaluation at `a ⊗ φ` is `a` times
   the base change of `φ`.
+* `Module.Dual.liftBaseChange_flip_baseChange`: the coordinates of a scalar-extended vector,
+  extended linearly, are the pairing with this vector.
 * `TauCeti.Module.Dual.baseChangeEvaluation_one_tmul`: evaluation at a scalar-extended
   functional with coefficient one is its base change.
 * `TauCeti.Module.Dual.baseChangeEvaluation_tmul`: its value on two pure tensors.
@@ -56,6 +58,8 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   finite projective module.
 * `TauCeti.Module.Dual.baseChangeLinearMapEquiv`: the scalar extension to `A` of the dual of a
   finite projective module `M` is the module of linear maps `M →ₗ[R] A`.
+* `TauCeti.Module.Dual.baseChangeCoordinatesEquiv`: the scalar extension to `A` of a finite
+  projective module `M` is the module of linear maps `Module.Dual R M →ₗ[R] A`.
 * `TauCeti.tangentCharactersEquiv`: flat scalar extension of the integral annihilator of a
   vector gives the additive characters that vanish on it.
 * `TauCeti.Module.Dual.baseChangeEvaluationEquiv_toLinearMap`: the underlying linear map of
@@ -117,6 +121,19 @@ theorem _root_.Module.Dual.baseChangeEvaluation_tmul_eq_smul (a : A) (φ : Modul
     baseChangeEvaluation (R := R) (M := M) (A := A) (a ⊗ₜ[R] φ) =
       a • Module.Dual.baseChange A φ := by
   simp only [baseChangeEvaluation, LinearMap.liftBaseChange_tmul]
+
+/-- The coordinates `φ ↦ φ(z)` of a scalar-extended vector `z`, extended linearly to
+`A ⊗[R] Module.Dual R M`, are the canonical pairing with `z`. -/
+@[simp]
+theorem _root_.Module.Dual.liftBaseChange_flip_baseChange (z : A ⊗[R] M)
+    (ξ : A ⊗[R] Module.Dual R M) :
+    ((Module.Dual.baseChange A).flip z).liftBaseChange A ξ =
+      baseChangeEvaluation (R := R) (M := M) (A := A) ξ z := by
+  induction ξ using TensorProduct.inductionOn with
+  | add ξ ξ' hξ hξ' => simp only [map_add, LinearMap.add_apply, hξ, hξ']
+  | tmul a φ =>
+    rw [Module.Dual.baseChangeEvaluation_tmul_eq_smul, LinearMap.liftBaseChange_tmul,
+      LinearMap.flip_apply, LinearMap.smul_apply]
 
 /-- Evaluating at the pure tensor `1 ⊗ φ` is the base change of `φ`. -/
 theorem baseChangeEvaluation_one_tmul (φ : Module.Dual R M) :
@@ -296,6 +313,22 @@ theorem _root_.AlgHom.baseChangeLinearMapEquiv_rTensor {B : Type*} [CommSemiring
     ext m
     simp
   | add ξ ξ' hξ hξ' => rw [map_add, map_add, hξ, hξ', map_add, LinearMap.comp_add]
+
+/-- A vector of the scalar extension `A ⊗[R] M` of a finite projective module is the same as its
+coordinates: the linear map `φ ↦ φ(z)` from the dual of `M` to `A`. -/
+noncomputable def baseChangeCoordinatesEquiv :
+    A ⊗[R] M ≃ₗ[A] (Module.Dual R M →ₗ[R] A) :=
+  ((Module.evalEquiv R M).baseChange R A _ _).trans baseChangeLinearMapEquiv
+
+/-- The coordinates of `z` are the values at `z` of the scalar-extended functionals. -/
+@[simp]
+theorem baseChangeCoordinatesEquiv_apply (z : A ⊗[R] M) :
+    baseChangeCoordinatesEquiv z = (Module.Dual.baseChange A).flip z := by
+  induction z using TensorProduct.inductionOn with
+  | add z z' hz hz' => rw [map_add, map_add, hz, hz']
+  | tmul a m =>
+    ext φ
+    simp [baseChangeCoordinatesEquiv, Algebra.smul_def, mul_comm]
 
 /-- The underlying linear map of `baseChangeEvaluationEquiv` is `baseChangeEvaluation`. -/
 @[simp]

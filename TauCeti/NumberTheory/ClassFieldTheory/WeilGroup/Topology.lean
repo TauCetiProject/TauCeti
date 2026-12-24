@@ -36,6 +36,8 @@ topologies; the description used here needs no choice.
 
 * `TauCeti.ClassFieldTheory.isOpenEmbedding_inertiaToWeil`: `I_K`, with its profinite topology,
   is an open topological subgroup of `W_K` via the inclusion `inertiaToWeil K : I_K →* W_K`.
+* `TauCeti.ClassFieldTheory.exists_openSubgroup_forall_iff_inertia`: a property holds on an open
+  subgroup of `W_K` exactly when it holds on an open subgroup of `I_K`.
 * `TauCeti.ClassFieldTheory.weilTopology_unique`: the Weil topology is the only group topology on
   `W_K` with this property.
 * `TauCeti.ClassFieldTheory.continuous_weilToAbsolute`,
@@ -135,6 +137,21 @@ theorem isOpenEmbedding_inertiaToWeil : IsOpenEmbedding (inertiaToWeil K) := by
     exact .subtypeVal
   · rw [← MonoidHom.coe_range, range_inertiaToWeil]
     exact isOpen_inertia_weil K
+
+/-- **It is enough to test on inertia.** A property holds on an open subgroup of the Weil group if
+and only if it holds on an open subgroup of inertia, because inertia is open in the Weil group. -/
+theorem exists_openSubgroup_forall_iff_inertia {p : WeilGroup K → Prop} :
+    (∃ U : OpenSubgroup (WeilGroup K), ∀ w ∈ U, p w) ↔
+      ∃ U : OpenSubgroup (inertiaSubgroup K), ∀ σ ∈ U, p (inertiaToWeil K σ) := by
+  constructor
+  · rintro ⟨U, hU⟩
+    exact ⟨U.comap (inertiaToWeil K) (isOpenEmbedding_inertiaToWeil K).continuous,
+      fun σ hσ ↦ hU _ hσ⟩
+  · rintro ⟨U, hU⟩
+    refine ⟨⟨U.toSubgroup.map (inertiaToWeil K),
+      (isOpenEmbedding_inertiaToWeil K).isOpenMap _ U.isOpen⟩, ?_⟩
+    rintro _ ⟨σ, hσ, rfl⟩
+    exact hU σ hσ
 
 /-- **The characterization of the Weil topology, second half: uniqueness.** Any group topology on
 `W_K` in which `I_K`, with its profinite topology, includes as an open embedding is the Weil

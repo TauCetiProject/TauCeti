@@ -243,19 +243,16 @@ theorem polynomialCoact_eval_ι
         (Comodule.coact (R := k) (C := H) (SymmetricAlgebra.ι k (Module.Dual k 𝔤) φ)) =
       Module.Dual.baseChangeEvaluation (1 ⊗ₜ[k] φ)
         ((Derivation.adjointAction (CommAlgCat.of k A) g).val z) := by
-  have heval (w : A ⊗[k] Module.Dual k 𝔤) :
-      x.liftBaseChange A w = Module.Dual.baseChangeEvaluation w z := by
-    induction w using TensorProduct.inductionOn with
-    | add w w' hw hw' => simp only [map_add, LinearMap.add_apply, hw, hw']
-    | tmul a ψ =>
-        rw [LinearMap.liftBaseChange_tmul, hx, TensorProduct.tmul_eq_smul_one_tmul a ψ,
-          map_smul, LinearMap.smul_apply]
+  obtain rfl : x = (Module.Dual.baseChange A).flip z := LinearMap.ext fun ψ ↦ by
+    rw [hx, Module.Dual.baseChangeEvaluation_one_tmul, LinearMap.flip_apply]
   have htranslate := DFunLike.congr_fun
-    (ComoduleAlgebra.lift_liftBaseChange_endOfPoint (g⁻¹).ofConv x)
+    (ComoduleAlgebra.lift_liftBaseChange_endOfPoint (g⁻¹).ofConv
+      ((Module.Dual.baseChange A).flip z))
     (SymmetricAlgebra.ι k (Module.Dual k 𝔤) φ)
   simp only [SymmetricAlgebra.lift_ι_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
     TensorProduct.mk_apply, AlgHom.comp_apply] at htranslate
-  rw [ComoduleAlgebra.symmetricAlgebra_coact, AlgHom.toLinearMap_apply, ← htranslate, heval,
+  rw [ComoduleAlgebra.symmetricAlgebra_coact, AlgHom.toLinearMap_apply, ← htranslate,
+    Module.Dual.liftBaseChange_flip_baseChange,
     Comodule.baseChangeEvaluation_dual_endOfPoint, inv_inv,
     Derivation.hom_adjointAction]
   exact congrArg (Module.Dual.baseChangeEvaluation (1 ⊗ₜ[k] φ))

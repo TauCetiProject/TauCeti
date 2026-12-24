@@ -102,6 +102,8 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
   `AddMonoidHom.liftBaseChangeSemilinear_mk_one`: semilinear extensions out of `S ⊗[R] M`,
   generalizing Mathlib's linear construction `LinearMap.liftBaseChangeEquiv`, together with their
   universal property and compatibility with linear forms.
+* `AlgHom.rTensorSemilinear`: the change of coefficients `S ⊗[R] M → T ⊗[R] M` along an algebra
+  homomorphism `S →ₐ[R] T`, as a semilinear map.
 
 ## References
 
@@ -642,6 +644,24 @@ theorem LinearMap.apply_liftBaseChangeSemilinear (f : M →ₛₗ[σ.comp (algeb
   let g₂ : (S ⊗[R] M) →ₛₗ[σ] T := σ.toSemilinearMap.comp φ
   exact LinearMap.congr_fun (LinearMap.ext_one_tmul (g₁ := g₁) (g₂ := g₂) fun m ↦ by
     simpa [g₁, g₂] using hF m) z
+
+/-- **Change of coefficients.** The base change `s ⊗ₜ m ↦ f s ⊗ₜ m` of an algebra homomorphism
+`f : S →ₐ[R] T` along a module `M`, as a semilinear map between the scalar extensions of `M`. The
+underlying additive map is that of `f.toLinearMap.rTensor M`. -/
+def AlgHom.rTensorSemilinear {R S T : Type*} (M : Type*) [CommSemiring R] [CommSemiring S]
+    [CommSemiring T] [Algebra R S] [Algebra R T] [AddCommMonoid M] [Module R M] (f : S →ₐ[R] T) :
+    (S ⊗[R] M) →ₛₗ[(f : S →+* T)] (T ⊗[R] M) where
+  __ := f.toLinearMap.rTensor M
+  map_smul' s z := by
+    induction z using TensorProduct.inductionOn with
+    | tmul s' m => simp [TensorProduct.smul_tmul']
+    | add x y hx hy => rw [smul_add, AddHom.map_add', hx, hy, AddHom.map_add', smul_add]
+
+@[simp]
+theorem AlgHom.rTensorSemilinear_apply {R S T M : Type*} [CommSemiring R] [CommSemiring S]
+    [CommSemiring T] [Algebra R S] [Algebra R T] [AddCommMonoid M] [Module R M] (f : S →ₐ[R] T)
+    (z : S ⊗[R] M) : f.rTensorSemilinear M z = f.toLinearMap.rTensor M z :=
+  (rfl)
 
 end Semilinear
 
