@@ -84,8 +84,8 @@ theorem milnorSpecialization_ofUnit_self {t : Kˣ} (ht : P.ord (t : K) = 1) :
   rw [milnorSpecialization_apply, Valuation.milnorSpecialization_ofUnit,
     Valuation.unitPartResidue_self, ofUnit_one, map_zero]
 
-/-- **The specialization of any function**: `λ_t{f}` is the class of the residue of `f t^{-ord_P f}`,
-a function of order zero. -/
+/-- **The specialization of any function**: `λ_t{f}` is the class of the residue of
+`f t^{-ord_P f}`, a function of order zero. -/
 theorem milnorSpecialization_ofUnit_eq_residueUnit {t : Kˣ} (ht : P.ord (t : K) = 1) (f : Kˣ) :
     P.milnorSpecialization ht (ofUnit f) =
       ofUnit (P.residueUnit (f * t ^ (-P.ord (f : K)))
