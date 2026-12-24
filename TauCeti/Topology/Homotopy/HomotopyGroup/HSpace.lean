@@ -23,13 +23,19 @@ structure with no associativity or inverse axioms.
 A path-connected H-space is therefore an abelian space (`TauCeti.IsAbelianSpace.of_hSpace`). This
 covers the path-connected topological groups, which are H-spaces through their multiplication
 (`IsTopologicalGroup.hSpace`), and more generally the path-connected spaces carrying a continuous
-multiplication with a two-sided unit (`TauCeti.IsAbelianSpace.of_continuousMul`).
+multiplication with a two-sided unit (`TauCeti.IsAbelianSpace.of_continuousMul`). For the latter
+the homotopy `(t, s) ↦ p t * l s` proves triviality directly, for a loop `p` and a generalized loop
+`l` at the unit, so the multiplication only has to be continuous on families of cubes
+(`TauCeti.IsAbelianSpace.of_forall_continuous_map₂`), as it is on a monoid in compactly generated
+spaces.
 
 ## Main results
 
 * `FundamentalGroup.smul_eq_self_of_hSpace`: in an H-space the fundamental group at the unit
   acts trivially on every homotopy group at the unit.
 * `TauCeti.IsAbelianSpace.of_hSpace`: a path-connected H-space is abelian.
+* `TauCeti.IsAbelianSpace.of_forall_continuous_map₂`: a path-connected space with a unital binary
+  operation that is continuous on families of cubes is abelian.
 * `TauCeti.IsAbelianSpace.of_continuousMul`, `TauCeti.IsAbelianSpace.of_continuousAdd`: a
   path-connected space with a continuous multiplication (or addition) with a two-sided unit is
   abelian.
@@ -45,6 +51,7 @@ noncomputable section
 namespace TauCeti
 
 open ContinuousMap
+open scoped unitInterval Topology Topology.Homotopy
 
 variable {N : Type*} [Fintype N] {X : Type*} [TopologicalSpace X]
 
@@ -72,15 +79,34 @@ instance (priority := 100) IsAbelianSpace.of_hSpace [HSpace X] [PathConnectedSpa
   (isAbelianSpace_iff_forall_smul_eq_self HSpace.e).2 fun _ ↦
     FundamentalGroup.smul_eq_self_of_hSpace
 
+/-- **A path-connected space with a unital binary operation that is continuous on families of cubes
+is an abelian space.** The operation `μ` need not be jointly continuous: it suffices that
+`z ↦ μ (f z) (g z)` is continuous for continuous `f` and `g` out of a product `I × Iⁿ`. -/
+theorem IsAbelianSpace.of_forall_continuous_map₂ [PathConnectedSpace X] {μ : X → X → X} {e : X}
+    (hμe : ∀ x, μ x e = x) (heμ : ∀ x, μ e x = x)
+    (hμ : ∀ (n : ℕ) (f g : C(I × (I^Fin n), X)), Continuous fun z ↦ μ (f z) (g z)) :
+    IsAbelianSpace X := by
+  refine (isAbelianSpace_iff_forall_smul_eq_self e).2 fun n γ a ↦ ?_
+  obtain ⟨p, hp⟩ := Path.Homotopic.Quotient.mk_surjective γ.toPath
+  rw [fundamentalGroup_smul_eq_transport hp.symm]
+  induction a using Quotient.inductionOn with | _ l =>
+  rw [homotopyGroupTransport_mk]
+  -- For a loop `p` and a generalized loop `l` at `e`, the map `(t, s) ↦ μ (p t) (l s)` is a
+  -- homotopy of `l` to itself along `p`.
+  exact (Quotient.sound (GenLoop.HomotopyAlong.homotopic_transport
+    { toFun q := μ (p q.1) (l q.2)
+      continuous_toFun := hμ _ ⟨fun q ↦ p q.1, by fun_prop⟩ ⟨fun q ↦ l q.2, by fun_prop⟩
+      map_zero_left s := by simp [heμ]
+      map_one_left s := by simp [heμ]
+      map_boundary t s hs :=
+        (congrArg (μ (p t)) (_root_.GenLoop.boundary l s hs)).trans (hμe _) })).symm
+
 /-- **A path-connected space with a continuous unital multiplication is an abelian space**, for
-instance a path-connected topological monoid. Such a space is an H-space through its
-multiplication (`IsTopologicalGroup.toHSpace`). -/
+instance a path-connected topological monoid. -/
 @[to_additive /-- **A path-connected space with a continuous unital addition is an abelian
-space**, for instance a path-connected topological additive monoid. Such a space is an H-space
-through its addition (`IsTopologicalAddGroup.toHSpace`). -/]
+space**, for instance a path-connected topological additive monoid. -/]
 instance (priority := 100) IsAbelianSpace.of_continuousMul {M : Type*} [MulOneClass M]
     [TopologicalSpace M] [ContinuousMul M] [PathConnectedSpace M] : IsAbelianSpace M :=
-  letI := IsTopologicalGroup.toHSpace M
-  inferInstance
+  .of_forall_continuous_map₂ mul_one one_mul fun _ f g ↦ f.continuous.mul g.continuous
 
 end TauCeti

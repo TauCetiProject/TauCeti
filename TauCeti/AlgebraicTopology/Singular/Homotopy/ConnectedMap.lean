@@ -73,6 +73,9 @@ makes its relative homology with local coefficients vanish up to degree `n`.
 * `ContinuousMap.IsNConnected.isZero_singularHomology_mappingCylinder`: the relative homology of
   the mapping cylinder of an `n`-connected map, relative to its bottom face, vanishes up to
   degree `n`.
+* `ContinuousMap.isZero_singularHomology_mappingCylinder_of_epi_of_mono`: in one degree, this
+  relative homology vanishes as soon as the map is surjective on homology in that degree and
+  injective one degree lower.
 * `ContinuousMap.IsNConnected.isIso_singularHomologyMap`: an `n`-connected map induces
   isomorphisms on singular homology below degree `n`.
 * `ContinuousMap.IsNConnected.epi_singularHomologyMap`: an `n`-connected map induces surjections
@@ -162,19 +165,49 @@ private theorem isIso_singularHomologyMap_inclHomeomorph_proj (m : ℕ) :
       (MappingCylinder.homotopyEquiv f).isWeakHomotopyEquivalence).isIso_singularHomologyMap
         (ModuleCat.of R R) m⟩
 
+/-- A property of morphisms of modules that respects isomorphisms holds for the map induced by `f`
+on singular homology exactly when it holds for the map induced by the inclusion of the bottom face
+of the mapping cylinder. -/
+private theorem singularHomologyMap_mem_iff (P : MorphismProperty (ModuleCat.{u} R))
+    [P.RespectsIso] (m : ℕ) :
+    P (((singularHomologyFunctor (ModuleCat.{u} R) m).obj (ModuleCat.of R R)).map
+        (TopCat.ofHom f)) ↔
+      P (((singularHomologyFunctor (ModuleCat.{u} R) m).obj (ModuleCat.of R R)).map
+        (TopCat.ofHom (ContinuousMap.subtypeVal (Set.range (MappingCylinder.incl f))))) := by
+  obtain ⟨_, _⟩ := isIso_singularHomologyMap_inclHomeomorph_proj (f := f) R m
+  rw [singularHomologyMap_eq, P.cancel_left_of_respectsIso, P.cancel_right_of_respectsIso]
+
+/-- **Vanishing of the relative homology of the mapping cylinder.** If `f : X → Y` induces a
+surjection on singular homology in degree `m` and, for `m > 0`, an injection in degree `m - 1`, then
+`H_m(M_f, X; R) = 0`, where `X` is identified with the bottom face of the mapping cylinder `M_f`. -/
+theorem _root_.ContinuousMap.isZero_singularHomology_mappingCylinder_of_epi_of_mono {m : ℕ}
+    (he : Epi (((singularHomologyFunctor (ModuleCat.{u} R) m).obj (ModuleCat.of R R)).map
+      (TopCat.ofHom f)))
+    (hm : ∀ j, j + 1 = m →
+      Mono (((singularHomologyFunctor (ModuleCat.{u} R) j).obj (ModuleCat.of R R)).map
+        (TopCat.ofHom f))) :
+    IsZero ((TopPair.ofSubset (X := TopCat.of (MappingCylinder f))
+      (Set.range (MappingCylinder.incl f))).singularHomology (ModuleCat.of R R) m) := by
+  -- The map induced on singular homology is `SSet.homologyMap (TopCat.toSSet.map P.map)` for the
+  -- pair `P` of the mapping cylinder and its bottom face, by definition.
+  have he' := (singularHomologyMap_mem_iff R (.epimorphisms _) m).1 he
+  cases m with
+  | zero => exact TopPair.isZero_singularHomology_zero_of_epi _ _ he'
+  | succ j =>
+    exact TopPair.isZero_singularHomology_of_epi_of_mono _ _ rfl he'
+      ((singularHomologyMap_mem_iff R (.monomorphisms _) j).1 (hm j rfl))
+
 /-- **An `n`-connected map induces isomorphisms on singular homology below degree `n`**: if
 `f : X → Y` is `n`-connected, then `f_* : H_m(X; R) → H_m(Y; R)` is an isomorphism for every
 `m < n` and every coefficient ring `R`. -/
 theorem isIso_singularHomologyMap (hf : f.IsNConnected n) {m : ℕ} (hm : m < n) :
     IsIso (((singularHomologyFunctor (ModuleCat.{u} R) m).obj (ModuleCat.of R R)).map
       (TopCat.ofHom f)) := by
-  obtain ⟨_, _⟩ := isIso_singularHomologyMap_inclHomeomorph_proj (f := f) R m
-  have := isIso_singularHomologyMap_subtypeVal_of_relHomotopyGroup_of_add_one_lt (n := n + 1)
+  refine (singularHomologyMap_mem_iff R (.isomorphisms _) m).2 ?_
+  exact isIso_singularHomologyMap_subtypeVal_of_relHomotopyGroup_of_add_one_lt (n := n + 1)
     (X := TopCat.of (MappingCylinder f)) (A := Set.range (MappingCylinder.incl f))
     (MappingCylinder.exists_mem_range_incl_joined hf.exists_joined)
     hf.subsingleton_relHomotopyGroup_mappingCylinder_fin (ModuleCat.of R R) (m := m) (by lia)
-  rw [singularHomologyMap_eq]
-  infer_instance
 
 /-- **An `n`-connected map induces surjections on singular homology up to degree `n`**: if
 `f : X → Y` is `n`-connected, then `f_* : H_m(X; R) → H_m(Y; R)` is an epimorphism for every
@@ -182,13 +215,11 @@ theorem isIso_singularHomologyMap (hf : f.IsNConnected n) {m : ℕ} (hm : m < n)
 theorem epi_singularHomologyMap (hf : f.IsNConnected n) {m : ℕ} (hm : m ≤ n) :
     Epi (((singularHomologyFunctor (ModuleCat.{u} R) m).obj (ModuleCat.of R R)).map
       (TopCat.ofHom f)) := by
-  obtain ⟨_, _⟩ := isIso_singularHomologyMap_inclHomeomorph_proj (f := f) R m
-  have := epi_singularHomologyMap_subtypeVal_of_relHomotopyGroup (n := n + 1)
+  refine (singularHomologyMap_mem_iff R (.epimorphisms _) m).2 ?_
+  exact epi_singularHomologyMap_subtypeVal_of_relHomotopyGroup (n := n + 1)
     (X := TopCat.of (MappingCylinder f)) (A := Set.range (MappingCylinder.incl f))
     (MappingCylinder.exists_mem_range_incl_joined hf.exists_joined)
     hf.subsingleton_relHomotopyGroup_mappingCylinder_fin (ModuleCat.of R R) (m := m) (by lia)
-  rw [singularHomologyMap_eq]
-  infer_instance
 
 end ContinuousMap.IsNConnected
 
