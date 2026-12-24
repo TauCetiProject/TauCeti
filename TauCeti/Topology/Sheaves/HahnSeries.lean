@@ -49,6 +49,7 @@ theorem restrict_restrict (h : V ≤ U) (k : W ≤ V) (s : Γ → P.obj (op U)) 
     restrict P k (restrict P h s) = restrict P (k.trans h) s := by
   funext i
   simp only [restrict, ← ConcreteCategory.comp_apply, ← P.map_comp]
+  -- Parallel morphisms of opens are equal by proof irrelevance.
   rfl
 
 variable [PartialOrder Γ]
@@ -233,6 +234,7 @@ def map (f : Γ → (F ⟶ G)) : sheaf F Γ ⟶ sheaf G Γ where
         intro s
         apply Subtype.ext
         funext i
+        -- Both restrictions on sections act by the coefficient presheaves in degree i.
         exact ConcreteCategory.congr_hom ((f i).hom.naturality h) (s.val i) }
 
 @[simp]
