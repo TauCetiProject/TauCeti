@@ -141,7 +141,7 @@ noncomputable def morseTrajectoryHomologicalOrientation :
     HomologicalOrientation ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ F (n + 1) :=
   letI := linearSliceChartedSpace e he hcover
   haveI := isManifold_linearSliceChartedSpace e he hs hi hcover
-  (((levelSliceOrientation hφx hφy e he hcover hs hi hMS hf (ne_of_mem_preimage_Ioo i) hk ox
+  (((levelSliceOrientation hφx hφy e he hcover hs hi hMS hf (ne_of_mem_Ioo_apply i.property) hk ox
     oy).reindex (finCongr hF)).toHomologicalOrientation hF).comap
       (hX.morseBrokenTrajectorySpaceLevelHomeomorph i).isOpenEmbedding
 
@@ -159,7 +159,7 @@ theorem localOrientationEquiv_morseTrajectoryHomologicalOrientation_apply
         (morseTrajectoryHomologicalOrientation hφx hφy e he hcover hs hi hMS hf hk ox oy hF w) =
       localOrientationOfManifoldOrientation
         ((levelSliceOrientation hφx hφy e he hcover hs hi hMS hf
-          (ne_of_mem_preimage_Ioo i) hk ox oy).reindex
+          (ne_of_mem_Ioo_apply i.property) hk ox oy).reindex
           (finCongr hF)) hF
         (hX.morseBrokenTrajectorySpaceLevelHomeomorph i w) := by
   let := linearSliceChartedSpace e he hcover

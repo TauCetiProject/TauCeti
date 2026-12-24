@@ -665,7 +665,7 @@ theorem morseLevelPoint_eq_of_morseLevelPoint_eq {w' : ι → M} (hf : IsMorse �
     (hb : b ∈ Ioo (f q₂) (f q₁)) :
     hX.morseLevelPoint p r c w b = hX.morseLevelPoint p r c w' b := by
   have hreg := hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet
-    (Set.ne_of_mem_preimage_Ioo (c := id) ⟨b, hb⟩) hm
+    (Set.ne_of_mem_Ioo_apply hb) hm
   obtain ⟨t, rfl⟩ := (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hm hb.1
     hb.2).exists
   rw [hX.morseLevelPoint_apply_flow hf hdense hw ha hreg, heq,
@@ -680,7 +680,7 @@ theorem morseLevelPoint_mem_of_mem_morseTrajectoryRecords (hf : IsMorse 𝓘(ℝ
   obtain ⟨y, hy, hwy⟩ := hX.mem_morseTrajectoryRecords.1 hw
   obtain ⟨t, rfl⟩ :=
     (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hy ha.1 ha.2).exists
-  rw [hX.morseLevelPoint_eq_of_orbit hf hdense (Set.ne_of_mem_preimage_Ioo (c := id) ⟨_, ha⟩)
+  rw [hX.morseLevelPoint_eq_of_orbit hf hdense (Set.ne_of_mem_Ioo_apply ha)
     hy hwy (Or.inr (Or.inr ⟨t, rfl⟩))]
   exact hX.flow.isInvariant_unstableSet_inter_stableSet p r t hy
 

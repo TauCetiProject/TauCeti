@@ -142,7 +142,7 @@ private theorem morseStopRecord_mem_morseUnstableRecords
   have horb (s : ℝ) : hX.morseLevelPoint x r ((c ⁻¹' Ioo (f r) (f x)).domRestrict c) ρ
       (f (hX.flow s y₀)) = hX.flow s y₀ :=
     hX.morseLevelPoint_eq_of_orbit hf (subset_closure_range_domRestrict_preimage isOpen_Ioo hdense)
-      (ne_of_mem_preimage_Ioo (c := id) ⟨τ, hτ⟩) hy₀ hρy (Or.inr (Or.inr ⟨s, rfl⟩))
+      (ne_of_mem_Ioo_apply hτ) hy₀ hρy (Or.inr (Or.inr ⟨s, rfl⟩))
   obtain ⟨t, ht⟩ :=
     (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hy₀ hτ.1 hτ.2).exists
   have hyU : hX.flow t y₀ ∈ hX.flow.unstableSet x := (Flow.apply_mem_unstableSet_iff _ _).2 hy₀.1
@@ -179,7 +179,7 @@ private theorem exists_mem_morseTrajectoryRecords_apply_eq {p r : criticalPoints
     ∃ ρ : hX.morseBrokenTrajectorySpace c p r, (ρ : c ⁻¹' Ioo (f r) (f p) → M) ∈
         hX.morseTrajectoryRecords p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c) ∧
       (ρ : c ⁻¹' Ioo (f r) (f p) → M) j = q := by
-  have hpr : (p : M) ≠ r := ne_of_mem_preimage_Ioo j
+  have hpr : (p : M) ≠ r := ne_of_mem_Ioo_apply j.property
   obtain ⟨Φ, hΦ⟩ := hX.exists_homeomorph_morseTrajectoryRecords
     (c := (c ⁻¹' Ioo (f r) (f p)).domRestrict c) (fun i ↦ i.property) j
   set ρ := Φ.symm ⟨q, hq, hqj⟩
@@ -242,7 +242,7 @@ private theorem exists_morseStopRecord_eq_of_mem_morseUnstableRecords
     ∃ ρ ∈ hX.morseBrokenTrajectorySpace c x r,
       f r ≤ f w.1 ∧ hX.morseStopRecord c x r ρ (f w.1) = w := by
   obtain ⟨hyU, hrec⟩ := hX.mem_morseUnstableRecords.1 hw
-  have hxr : (x : M) ≠ r := ne_of_mem_preimage_Ioo j₂
+  have hxr : (x : M) ≠ r := ne_of_mem_Ioo_apply j₂.property
   -- The end lies on the trajectory through its reading on `c j₂`, which runs into `r`.
   have hyS : w.1 ∈ hX.flow.stableSet r :=
     (hX.upperLevelPoint_mem_stableSet_iff _ _).1 ((hrec ⟨j₂, j₂.property.2⟩) ▸ hwS)

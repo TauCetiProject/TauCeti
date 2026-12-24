@@ -351,7 +351,7 @@ theorem exists_homeomorph_morseTrajectoryRecords {p r : M} {c : ι → ℝ}
     ∃ Φ : hX.morseTrajectoryRecords p r c ≃ₜ
         ↥(hX.flow.unstableSet p ∩ hX.flow.stableSet r ∩ {y | f y = c i₀}),
       ∀ w, (Φ w : M) = (w : ι → M) i₀ := by
-  have hpr : p ≠ r := Set.ne_of_mem_preimage_Ioo (c := c) ⟨i₀, hc i₀⟩
+  have hpr : p ≠ r := Set.ne_of_mem_Ioo_apply (hc i₀)
   set C := hX.flow.unstableSet p ∩ hX.flow.stableSet r
   set S := C ∩ {y | f y = c i₀}
   -- The orbit of each point of `W^u(p) ∩ W^s(r)` meets the level `c i` at the unique time
