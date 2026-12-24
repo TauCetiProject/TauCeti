@@ -24,11 +24,8 @@ are separate statements.
 
 The logarithm turns products into sums: for `x` and `y` in the divided-power ideal,
 `log ((1 + x) (1 + y)) = log (1 + x) + log (1 + y)`, and consequently
-`log ((1 + x)^n) = n log (1 + x)`. The completed envelope need not be a `ℚ`-algebra, so these
-identities are proved with the divided powers themselves: for `w = (1 + x) y`, the binomial
-expansion of `γ_n(w + x)` gives a convergent double series, summed once along antidiagonals and
-once along the powers of `w`, where the inner sums are the expansions of
-`(-1)^j j! (1 + x)^(-(j + 1))`.
+`log ((1 + x)^n) = n log (1 + x)`. These identities specialize `DividedPowers.logOneAdd` and
+`DividedPowers.logOneAdd_add_add_mul` to the completion map.
 
 ## Main results
 
@@ -67,17 +64,13 @@ theorem logOneAdd_def (x : periodPDEnvelope.pdIdeal p A ξ) :
       ∑' n : ℕ, ι ((-1 : D) ^ n * (n.factorial : D) * (γ).dpow (n + 1) x) :=
   (γ).logOneAdd_def ι x
 
-private theorem algebraMap_logTerm (x : periodPDEnvelope.pdIdeal p A ξ) (n : ℕ) :
-    ι ((-1 : D) ^ n * (n.factorial : D) * (γ).dpow (n + 1) x) =
-      (n.factorial : Dhat) * ((-1 : Dhat) ^ n * ι ((γ).dpow (n + 1) x)) := by
-  simp [mul_left_comm, mul_assoc]
-
 /-- The divided-power logarithmic series converges in the completed envelope, for every prime,
 including `2`. -/
 theorem hasSum_logOneAdd (x : periodPDEnvelope.pdIdeal p A ξ) :
     HasSum (fun n : ℕ ↦ ι ((-1 : D) ^ n * (n.factorial : D) * (γ).dpow (n + 1) x))
       (logOneAdd p A ξ x) :=
-  (γ).hasSum_logOneAdd ι (isAdic p A ξ) (Fact.out : p.Prime).ne_zero x
+  (γ).hasSum_logOneAdd ι (isAdic p A ξ) (Fact.out : p.Prime).ne_zero
+    (Ideal.mem_span_singleton_self _) x
 
 /-- The canonical map on completions induced by a divided-power morphism commutes with the
 logarithm of `1 + x`. This applies in particular to changes of principal generator. -/
@@ -88,7 +81,8 @@ theorem map_logOneAdd {B : Type*} [CommRing B] [Algebra ℤ_[p] B] {η : B}
     f.mapPeriodPDEnvelopeCompletion (logOneAdd p A ξ x) =
       logOneAdd p B η ⟨f x, hf.ideal_comp (Ideal.mem_map_of_mem f x.property)⟩ :=
   (γ).map_logOneAdd ι (isAdic p A ξ) (Fact.out : p.Prime).ne_zero
-    (algebraMap _ (periodPDEnvelopeCompletion p B η)) hf f.mapPeriodPDEnvelopeCompletion
+    (Ideal.mem_span_singleton_self _) (algebraMap _ (periodPDEnvelopeCompletion p B η)) hf
+    f.mapPeriodPDEnvelopeCompletion
     f.continuous_mapPeriodPDEnvelopeCompletion (RingHom.ext f.mapPeriodPDEnvelopeCompletion_of) x
 
 /-- The partial sums in the uncompleted envelope converge to the logarithm after applying the
@@ -100,8 +94,8 @@ theorem tendsto_sum_logOneAdd (x : periodPDEnvelope.pdIdeal p A ξ) :
   simpa only [map_sum] using (hasSum_logOneAdd p A ξ x).tendsto_sum_nat
 
 @[simp]
-theorem logOneAdd_zero : logOneAdd p A ξ 0 = 0 := by
-  simp [logOneAdd_def, (γ).dpow_eval_zero (Nat.succ_ne_zero _)]
+theorem logOneAdd_zero : logOneAdd p A ξ 0 = 0 :=
+  (γ).logOneAdd_zero ι
 
 /-- At precision `p^k`, the logarithm is represented by any partial sum containing at least
 `p^k` terms. This explicit estimate also holds at `p = 2`. -/
@@ -109,15 +103,9 @@ theorem logOneAdd_sub_sum_mem (x : periodPDEnvelope.pdIdeal p A ξ) {k N : ℕ}
     (hN : p ^ k ≤ N) :
     logOneAdd p A ξ x - ι (∑ n ∈ range N,
       (-1 : D) ^ n * (n.factorial : D) * (γ).dpow (n + 1) x) ∈
-      (Ideal.span {(p : Dhat)}) ^ k := by
-  have hs : Summable (fun n : ℕ ↦ (n.factorial : Dhat) *
-      ((-1 : Dhat) ^ n * ι ((γ).dpow (n + 1) x))) :=
-    (isAdic p A ξ).summable_natCast_factorial_mul (Fact.out : p.Prime).ne_zero
-      (Ideal.mem_span_singleton_self _) _
-  have h := (isAdic p A ξ).tsum_natCast_factorial_mul_sub_sum_mem
-    (Fact.out : p.Prime).ne_zero (Ideal.mem_span_singleton_self _)
-    (fun n ↦ (-1 : Dhat) ^ n * ι ((γ).dpow (n + 1) x)) hs hN
-  simpa only [logOneAdd_def, map_sum, algebraMap_logTerm] using h
+      (Ideal.span {(p : Dhat)}) ^ k :=
+  (γ).logOneAdd_sub_sum_mem ι (isAdic p A ξ) (Fact.out : p.Prime).ne_zero
+    (Ideal.mem_span_singleton_self _) x hN
 
 /-- Reduction of the logarithm to `D/p^k` is a finite sum of its divided-power terms. -/
 theorem evalₐ_logOneAdd (x : periodPDEnvelope.pdIdeal p A ξ) {k N : ℕ} (hN : p ^ k ≤ N) :
@@ -143,27 +131,15 @@ in its ordinary `p`-adic completion. This holds for every prime, including `2`. 
 theorem logOneAdd_add_add_mul (x y : periodPDEnvelope.pdIdeal p A ξ) :
     logOneAdd p A ξ (x + y + (x : D) • y) = logOneAdd p A ξ x + logOneAdd p A ξ y :=
   (γ).logOneAdd_add_add_mul ι (isAdic p A ξ)
-    (Fact.out : p.Prime).ne_zero x y
+    (Fact.out : p.Prime).ne_zero (Ideal.mem_span_singleton_self _) x y
 
 /-- **The logarithm of a power.** If `z = (1 + x)^n - 1` for `x` in the base-compatible
 divided-power ideal, then `log (1 + z) = n log (1 + x)`. -/
 theorem logOneAdd_eq_nsmul {x z : periodPDEnvelope.pdIdeal p A ξ} {n : ℕ}
     (h : (z : D) = (1 + (x : D)) ^ n - 1) :
-    logOneAdd p A ξ z = n • logOneAdd p A ξ x := by
-  induction n generalizing z with
-  | zero =>
-    rw [pow_zero, sub_self] at h
-    rw [show z = 0 from Subtype.ext h, logOneAdd_zero, zero_smul]
-  | succ n ih =>
-    obtain ⟨c, hc⟩ := sub_one_dvd_pow_sub_one (1 + (x : D)) n
-    have hmem : (1 + (x : D)) ^ n - 1 ∈ periodPDEnvelope.pdIdeal p A ξ := by
-      rw [hc, add_sub_cancel_left]
-      exact Ideal.mul_mem_right _ _ x.property
-    have hz : z = ⟨_, hmem⟩ + x + ((1 + (x : D)) ^ n - 1) • x := by
-      apply Subtype.ext
-      simp only [h, Submodule.coe_add, Submodule.coe_smul, smul_eq_mul]
-      ring
-    rw [hz, logOneAdd_add_add_mul, ih rfl, succ_nsmul]
+    logOneAdd p A ξ z = n • logOneAdd p A ξ x :=
+  (γ).logOneAdd_eq_nsmul ι (isAdic p A ξ) (Fact.out : p.Prime).ne_zero
+    (Ideal.mem_span_singleton_self _) h
 
 end FunctionalEquation
 

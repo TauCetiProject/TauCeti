@@ -357,7 +357,7 @@ theorem PadicInt.map_smul_of_pow_smul_eq_zero {N F : Type*} [AddCommGroup N] [Mo
 
 variable {p} in
 /-- Every additive map between `ℤ_[p]`-modules with `p`-adically separated target commutes
-with scalar multiplication, by approximating scalars modulo each power of `p`. -/
+with scalar multiplication. No continuity assumption is needed. -/
 theorem PadicInt.map_smul_of_isHausdorff {N F : Type*} [AddCommGroup N] [Module ℤ_[p] N]
     [IsHausdorff (IsLocalRing.maximalIdeal ℤ_[p]) N] [FunLike F M N] [AddMonoidHomClass F M N]
     (f : F) (c : ℤ_[p]) (x : M) : f (c • x) = c • f x := by

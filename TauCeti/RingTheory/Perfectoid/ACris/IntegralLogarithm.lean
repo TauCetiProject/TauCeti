@@ -51,14 +51,16 @@ theorem hasSum_logTeichmuller (x : Additive (tateSubgroup O p)) :
     HasSum (fun n : ℕ ↦ (n.factorial : D) * ((-1 : D) ^ n *
       (γ).dpow (n + 1) (algebraMap W D (mu p x.toMul.val.val)))) (logTeichmuller p x) := by
   refine ((γ).hasSum_logOneAdd (RingHom.id D) (isAdic p kerθ)
-    (Fact.out : p.Prime).ne_zero (muPD p x)).congr_fun fun n ↦ ?_
+    (Fact.out : p.Prime).ne_zero
+    (Ideal.mem_span_singleton_self _) (muPD p x)).congr_fun fun n ↦ ?_
   simp only [RingHom.id_apply, muPD, mul_assoc, mul_left_comm]
 
 /-- The logarithm takes products of tilt units with untilt one to sums. -/
 theorem logTeichmuller_add (x y : Additive (tateSubgroup O p)) :
     logTeichmuller p (x + y) = logTeichmuller p x + logTeichmuller p y := by
   unfold logTeichmuller
-  rw [← (γ).logOneAdd_add_add_mul (RingHom.id D) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero]
+  rw [← (γ).logOneAdd_add_add_mul (RingHom.id D) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero
+    (Ideal.mem_span_singleton_self _)]
   congr 1
   apply Subtype.ext
   simp only [muPD, toMul_add, Subgroup.coe_mul, Units.val_mul, Submodule.coe_add,
@@ -82,10 +84,12 @@ theorem presentation_logTeichmuller (hξ : kerθ = span {ξ})
   rw [logTeichmuller_eq_logOneAdd, periodPDEnvelopeCompletion.logOneAdd_def,
     ← DividedPowers.logOneAdd_def]
   refine ((γ).map_logOneAdd (RingHom.id D) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero
+    (Ideal.mem_span_singleton_self _)
     (RingHom.id (ACris p ξ)) (isDPMorphism_presentation p hξ)
     (presentation p hξ : D →+* ACris p ξ) (continuous_presentation p hξ) rfl (muPD p x)).trans ?_
   refine Eq.trans ?_ (DividedPowers.map_logOneAdd _ _
     (periodPDEnvelopeCompletion.isAdic p W ξ) (Fact.out : p.Prime).ne_zero
+    (Ideal.mem_span_singleton_self _)
     (RingHom.id (ACris p ξ)) (periodPDEnvelopeCompletion.isDPMorphism_algebraMap_completion p W ξ)
     (RingHom.id _) continuous_id rfl
     (teichmullerSubOnePD p hξ _ (mem_tateSubgroup.mp x.toMul.property))).symm
@@ -158,6 +162,7 @@ theorem frobeniusLift_logTeichmuller (x : Additive (tateSubgroup O p)) :
     frobeniusLift p kerθ φ hφ (logTeichmuller p x) = logTeichmuller p (p • x) := by
   unfold logTeichmuller
   rw [(γ).map_logOneAdd (RingHom.id D) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero
+    (Ideal.mem_span_singleton_self _)
     (RingHom.id D) (isDPMorphism_frobeniusLift p kerθ φ hφ) _
     (continuous_frobeniusLift p kerθ φ hφ) rfl]
   congr 1
