@@ -441,6 +441,12 @@ theorem isHermitian_gaussianEnsemble (β n : ℕ) (g : Fin n × Fin n → ℝ) :
   rw [this]
   exact wignerMatrix_isHermitian _ _ _ n
 
+/-- A **deformed** Gaussian ensemble `D + s H`, with `D` Hermitian and `s` real, is Hermitian. -/
+theorem isHermitian_add_smul_gaussianEnsemble {n : ℕ} {D : Matrix (Fin n) (Fin n) ℂ}
+    (hD : D.IsHermitian) (β : ℕ) (s : ℝ) (g : Fin n × Fin n → ℝ) :
+    (D + s • gaussianEnsemble β n g).IsHermitian :=
+  hD.add ((isHermitian_gaussianEnsemble β n g).smul (.all s))
+
 /-- Every entry of the `β = 1` Gaussian ensemble has zero imaginary part. -/
 @[simp] theorem im_gaussianEnsemble_one {n : ℕ} (g : Fin n × Fin n → ℝ) (i j : Fin n) :
     (gaussianEnsemble 1 n g i j).im = 0 := by

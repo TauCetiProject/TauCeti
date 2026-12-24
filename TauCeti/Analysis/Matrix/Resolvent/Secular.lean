@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 public import TauCeti.Analysis.Matrix.DotProduct
 public import TauCeti.Analysis.Matrix.Resolvent.Basic
 public import TauCeti.LinearAlgebra.Matrix.SecularEquation
+import TauCeti.Analysis.Matrix.EntrywiseOpNorm
+import TauCeti.Analysis.Matrix.Resolvent.Stability
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 
@@ -202,31 +204,14 @@ theorem norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_le_parameter {z w : �
     (u : n → 𝕜) :
     ‖star u ⬝ᵥ (A - z • 1)⁻¹ *ᵥ u - star u ⬝ᵥ (A - w • 1)⁻¹ *ᵥ u‖ ≤
       (∑ i, ‖u i‖ ^ 2) * ‖z - w‖ / δ ^ 2 := by
-  have hz0 (j : n) : (hA.eigenvalues j : 𝕜) - z ≠ 0 := norm_pos_iff.1 (hδ.trans_le (hz j))
-  have hw0 (j : n) : (hA.eigenvalues j : 𝕜) - w ≠ 0 := norm_pos_iff.1 (hδ.trans_le (hw j))
-  have hspec {t : 𝕜} (ht : ∀ j, (hA.eigenvalues j : 𝕜) - t ≠ 0) : t ∉ spectrum 𝕜 A := by
-    rw [hA.spectrum_eq_image_range]
-    rintro ⟨_, ⟨j, rfl⟩, rfl⟩
-    exact ht j (sub_self _)
-  have hU : (hA.eigenvectorUnitary : Matrix n n 𝕜)ᴴ ∈ unitaryGroup n 𝕜 :=
-    Unitary.star_mem hA.eigenvectorUnitary.property
-  set b := (hA.eigenvectorUnitary : Matrix n n 𝕜)ᴴ *ᵥ u
-  rw [hA.star_dotProduct_inv_sub_smul_one_mulVec (hspec hz0),
-    hA.star_dotProduct_inv_sub_smul_one_mulVec (hspec hw0), ← Finset.sum_sub_distrib,
-    ← sum_norm_sq_mulVec_of_mem_unitaryGroup hU, Finset.sum_mul, Finset.sum_div]
-  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
-  -- Each term is `‖b j‖ ^ 2 ‖z - w‖ / (‖λ j - z‖ ‖λ j - w‖)`.
-  calc ‖((‖b j‖ ^ 2 : ℝ) : 𝕜) / ((hA.eigenvalues j : 𝕜) - z) -
-        ((‖b j‖ ^ 2 : ℝ) : 𝕜) / ((hA.eigenvalues j : 𝕜) - w)‖
-      = ‖b j‖ ^ 2 * ‖z - w‖ / (‖(hA.eigenvalues j : 𝕜) - z‖ * ‖(hA.eigenvalues j : 𝕜) - w‖) := by
-        rw [div_sub_div _ _ (hz0 j) (hw0 j), norm_div, norm_mul, show ((‖b j‖ ^ 2 : ℝ) : 𝕜) *
-          ((hA.eigenvalues j : 𝕜) - w) - ((hA.eigenvalues j : 𝕜) - z) * ((‖b j‖ ^ 2 : ℝ) : 𝕜) =
-          ((‖b j‖ ^ 2 : ℝ) : 𝕜) * (z - w) by ring, norm_mul, RCLike.norm_ofReal,
-          abs_of_nonneg (by positivity)]
-    _ ≤ ‖b j‖ ^ 2 * ‖z - w‖ / (δ * δ) :=
-        div_le_div_of_nonneg_left (by positivity) (by positivity)
-          (mul_le_mul (hz j) (hw j) hδ.le (norm_nonneg _))
-    _ = ‖b j‖ ^ 2 * ‖z - w‖ / δ ^ 2 := by ring
+  open scoped Matrix.Norms.L2Operator in
+  rw [← dotProduct_sub, ← sub_mulVec]
+  refine (norm_star_dotProduct_mulVec_le_l2_opNorm _ u u).trans ?_
+  refine (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
+    (hA.norm_inv_sub_smul_one_sub_inv_sub_smul_one_le_div hδ hδ hz hw) (norm_nonneg _))
+      (norm_nonneg _)).trans_eq ?_
+  rw [← EuclideanSpace.norm_sq_eq (WithLp.toLp 2 u)]
+  ring
 
 /-- **No outlier beyond a positive value of the secular function.** If `x` exceeds every
 eigenvalue of the Hermitian matrix `A` and `1 + c * ∑ j, ‖(Uᴴ u) j‖ ^ 2 / (λ j - x) > 0`, then

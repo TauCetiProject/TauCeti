@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Matrix.Spectrum
 
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.LinearAlgebra.Matrix.SecularEquation
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.Topology.Instances.Matrix
 
@@ -56,8 +57,12 @@ entries back into diagonal entries. The resolvent identities specialize Mathlib'
   of a continuous Hermitian matrix family is continuous;
 * `Matrix.IsHermitian.notMem_spectrum_of_forall_eigenvalues_lt` — a real number above every
   eigenvalue lies outside the real spectrum of a Hermitian matrix;
+* `Matrix.IsHermitian.l2_opNorm_inv_sub_smul_one_le_inv` — the resolvent bound
+  `‖(A - z • 1)⁻¹‖ ≤ δ⁻¹` for `z` at distance at least `δ` from the eigenvalues, also for real `z`;
 * `Matrix.IsHermitian.l2_opNorm_inv_sub_smul_one_le` — the resolvent bound
   `‖(A - z • 1)⁻¹‖ ≤ |Im z|⁻¹`;
+* `Matrix.IsHermitian.inv_sub_smul_one_mulVec_eigenvectorBasis` — the resolvent multiplies the
+  eigenvector of `λ j` by `(λ j - z)⁻¹`;
 * `Matrix.IsHermitian.l2_opNorm_one_add_sub_conj_smul_inv_sub_smul_one_le` — the Cayley
   expression has norm at most one;
 * `Matrix.IsHermitian.l2_opNorm_inv_sub_smul_one_sub_le` — the difference of two resolvents
@@ -249,6 +254,14 @@ theorem notMem_spectrum_of_im_ne_zero {z : 𝕜} (hz : RCLike.im z ≠ 0) : z �
   rintro ⟨_, ⟨j, rfl⟩, rfl⟩
   exact hz (by simp)
 
+/-- A scalar at distance at least `δ > 0` from every eigenvalue of a Hermitian matrix lies outside
+the spectrum. -/
+theorem notMem_spectrum_of_forall_le_norm_sub {z : 𝕜} {δ : ℝ} (hδ : 0 < δ)
+    (hz : ∀ j, δ ≤ ‖(hA.eigenvalues j : 𝕜) - z‖) : z ∉ spectrum 𝕜 A := by
+  rw [hA.spectrum_eq_image_range]
+  rintro ⟨_, ⟨j, rfl⟩, rfl⟩
+  exact hδ.not_ge ((hz j).trans_eq (by rw [sub_self, norm_zero]))
+
 /-- A real number above every eigenvalue of a Hermitian matrix lies outside its real spectrum. -/
 theorem notMem_spectrum_of_forall_eigenvalues_lt {μ : ℝ} (hμA : ∀ j, hA.eigenvalues j < μ) :
     μ ∉ spectrum ℝ A := by
@@ -258,9 +271,25 @@ theorem notMem_spectrum_of_forall_eigenvalues_lt {μ : ℝ} (hμA : ∀ j, hA.ei
 
 /-- A shifted Hermitian matrix `A - z • 1` is invertible when `z` is not real. -/
 theorem isUnit_sub_smul_one_of_im_ne_zero {z : 𝕜} (hz : RCLike.im z ≠ 0) :
-    IsUnit (A - z • 1) := by
-  simpa [Algebra.algebraMap_eq_smul_one] using
-    (spectrum.notMem_iff.1 (hA.notMem_spectrum_of_im_ne_zero hz)).neg
+    IsUnit (A - z • 1) :=
+  isUnit_sub_smul_one_of_notMem_spectrum (hA.notMem_spectrum_of_im_ne_zero hz)
+
+/-- Off the spectrum, the resolvent `(A - z • 1)⁻¹` of a Hermitian matrix multiplies the eigenvector
+of the eigenvalue `hA.eigenvalues j` by `(hA.eigenvalues j - z)⁻¹`. -/
+theorem inv_sub_smul_one_mulVec_eigenvectorBasis {z : 𝕜} (hz : z ∉ spectrum 𝕜 A) (j : n) :
+    (A - z • 1)⁻¹ *ᵥ ⇑(hA.eigenvectorBasis j) =
+      ((hA.eigenvalues j : 𝕜) - z)⁻¹ • ⇑(hA.eigenvectorBasis j) := by
+  have hu := (isUnit_iff_isUnit_det _).1 (isUnit_sub_smul_one_of_notMem_spectrum hz)
+  have hne : (hA.eigenvalues j : 𝕜) - z ≠ 0 := by
+    rw [sub_ne_zero]
+    rintro rfl
+    exact hz (hA.spectrum_eq_image_range ▸ Set.mem_image_of_mem _ (Set.mem_range_self j))
+  have hv : (A - z • 1) *ᵥ ⇑(hA.eigenvectorBasis j) =
+      ((hA.eigenvalues j : 𝕜) - z) • ⇑(hA.eigenvectorBasis j) := by
+    rw [sub_mulVec, smul_mulVec, one_mulVec, hA.mulVec_eigenvectorBasis, sub_smul,
+      RCLike.real_smul_eq_coe_smul (K := 𝕜)]
+  conv_lhs => rw [← inv_smul_smul₀ hne ⇑(hA.eigenvectorBasis j), ← hv, mulVec_smul, mulVec_mulVec,
+    nonsing_inv_mul _ hu, one_mulVec]
 
 /-- The first resolvent identity for two Hermitian matrices and two non-real parameters. -/
 theorem inv_sub_smul_one_sub_inv_sub_smul_one
@@ -282,15 +311,23 @@ theorem inv_sub_smul_one_sub_inv_sub_smul_one_eq {z w : 𝕜}
       (hA.isUnit_sub_smul_one_of_im_ne_zero hw))
 
 open scoped Matrix.Norms.L2Operator in
+/-- **Resolvent bound at a positive distance from the spectrum.** If `z` is at distance at least
+`δ > 0` from every eigenvalue of a Hermitian matrix, then the Euclidean operator norm of the
+resolvent `(A - z • 1)⁻¹` is at most `δ⁻¹`. The scalar `z` may be real. -/
+theorem l2_opNorm_inv_sub_smul_one_le_inv {z : 𝕜} {δ : ℝ} (hδ : 0 < δ)
+    (hz : ∀ j, δ ≤ ‖(hA.eigenvalues j : 𝕜) - z‖) : ‖(A - z • 1)⁻¹‖ ≤ δ⁻¹ := by
+  rw [hA.l2_opNorm_inv_sub_smul_one (hA.notMem_spectrum_of_forall_le_norm_sub hδ hz)]
+  refine (pi_norm_le_iff_of_nonneg (inv_nonneg.2 hδ.le)).2 fun j ↦ ?_
+  rw [norm_inv]
+  exact inv_anti₀ hδ (hz j)
+
+open scoped Matrix.Norms.L2Operator in
 /-- **Resolvent bound.** For a Hermitian matrix and a non-real `z`, the Euclidean operator norm of
 the resolvent `(A - z • 1)⁻¹` is at most `|Im z|⁻¹`. -/
 theorem l2_opNorm_inv_sub_smul_one_le {z : 𝕜} (hz : RCLike.im z ≠ 0) :
-    ‖(A - z • 1)⁻¹‖ ≤ |RCLike.im z|⁻¹ := by
-  rw [hA.l2_opNorm_inv_sub_smul_one (hA.notMem_spectrum_of_im_ne_zero hz)]
-  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun j => ?_
-  rw [norm_inv]
-  refine inv_anti₀ (abs_pos.2 hz) ?_
-  simpa using RCLike.abs_im_le_norm ((hA.eigenvalues j : 𝕜) - z)
+    ‖(A - z • 1)⁻¹‖ ≤ |RCLike.im z|⁻¹ :=
+  hA.l2_opNorm_inv_sub_smul_one_le_inv (abs_pos.2 hz) fun j ↦ by
+    simpa using RCLike.abs_im_le_norm ((hA.eigenvalues j : 𝕜) - z)
 
 omit hA
 

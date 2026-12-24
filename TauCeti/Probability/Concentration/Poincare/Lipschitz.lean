@@ -14,7 +14,8 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 On a finite-dimensional real normed space, the smooth-test Poincaré inequality with a
 nonnegative constant `C` implies `Var_μ(f) ≤ C * K²` for every square-integrable
-`K`-Lipschitz function `f`. The probability measure may be singular.
+`K`-Lipschitz function `f`, and `E|g - E g|² ≤ 2 C * K²` for a complex-valued one. The probability
+measure may be singular.
 
 Smooth uniform approximation preserves the Lipschitz constant. Dominated convergence of
 the first and second moments then passes the variance bound to the limit.
@@ -87,5 +88,33 @@ theorem PoincareInequality.variance_le_of_lipschitzWith
         exact integral_mono hgradL.integrable_sq (integrable_const _) fun x ↦
           (sq_le_sq₀ (norm_nonneg _) K.coe_nonneg).2 (hgrad x)
       _ = C * (K : ℝ) ^ 2 := by simp
+
+/-- A nonnegative Poincaré constant bounds the mean square deviation of a square-integrable
+complex-valued Lipschitz function by twice the constant times the square of its Lipschitz bound,
+one contribution coming from the real and one from the imaginary part. -/
+theorem PoincareInequality.integral_norm_sub_integral_sq_le_of_lipschitzWith {g : E → ℂ}
+    (hP : PoincareInequality μ C) (hC : 0 ≤ C) (hg : LipschitzWith K g) (hgL : MemLp g 2 μ) :
+    ∫ x, ‖g x - ∫ y, g y ∂μ‖ ^ 2 ∂μ ≤ 2 * C * (K : ℝ) ^ 2 := by
+  have hgi : Integrable g μ := hgL.integrable one_le_two
+  have hreL : MemLp (fun x ↦ (g x).re) 2 μ := hgL.re
+  have himL : MemLp (fun x ↦ (g x).im) 2 μ := hgL.im
+  have hre := hP.variance_le_of_lipschitzWith (f := fun x ↦ (g x).re) hC
+    (lipschitzWith_iff_norm_sub_le.2 fun x y ↦ (Complex.abs_re_le_norm (g x - g y)).trans
+      (lipschitzWith_iff_norm_sub_le.1 hg x y)) hreL
+  have him := hP.variance_le_of_lipschitzWith (f := fun x ↦ (g x).im) hC
+    (lipschitzWith_iff_norm_sub_le.2 fun x y ↦ (Complex.abs_im_le_norm (g x - g y)).trans
+      (lipschitzWith_iff_norm_sub_le.1 hg x y)) himL
+  rw [variance_eq_integral hreL.aestronglyMeasurable.aemeasurable] at hre
+  rw [variance_eq_integral himL.aestronglyMeasurable.aemeasurable] at him
+  have hsplit (x : E) : ‖g x - ∫ y, g y ∂μ‖ ^ 2 =
+      ((g x).re - ∫ y, (g y).re ∂μ) ^ 2 + ((g x).im - ∫ y, (g y).im ∂μ) ^ 2 := by
+    have h₁ : ∫ y, (g y).re ∂μ = (∫ y, g y ∂μ).re := integral_re hgi
+    have h₂ : ∫ y, (g y).im ∂μ = (∫ y, g y ∂μ).im := integral_im hgi
+    rw [h₁, h₂, Complex.sq_norm, Complex.normSq_apply, Complex.sub_re, Complex.sub_im, sq, sq]
+  simp_rw [hsplit]
+  refine (integral_add (hreL.sub (memLp_const _)).integrable_sq
+    (himL.sub (memLp_const _)).integrable_sq).trans_le ?_
+  simp only [Pi.sub_apply]
+  linarith
 
 end MeasureTheory.Measure
