@@ -50,6 +50,8 @@ basis `b` of `U`, and hence by `‖A‖ ^ Module.finrank 𝕜 U`. Equality holds
 
 * `ContinuousLinearMap.continuous_normDet`, `ContinuousLinearMap.continuous_normDet_adjoint`:
   the Jacobian `normDet` and the coarea Jacobian `A ↦ A†.normDet` are continuous.
+* `LinearMap.normDet_eq_sqrt_det_gram`: `normDet A` is the square root of the Gram determinant of
+  the images of an orthonormal basis.
 * `ContinuousLinearMap.normDet_eq_sqrt_det_adjoint_comp_self`: `normDet B = √(det (B† B))`.
 * `LinearMap.normDet_eq_norm_apply_one`, `LinearMap.normDet_toSpanSingleton`: for a map from an
   `RCLike` scalar field `𝕜`, the Jacobian is the norm of the image of `1`.
@@ -117,6 +119,16 @@ theorem normDet_eq_norm_apply_one {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommG
   have hreal : A.normDet ^ 2 = ‖A 1‖ ^ 2 :=
     RCLike.ofReal_injective (K := 𝕜) (by simpa using h)
   exact (sq_eq_sq₀ A.normDet_nonneg (norm_nonneg (A 1))).mp hreal
+
+/-- The norm determinant of a map between real inner product spaces is the square root of the Gram
+determinant of the images of an orthonormal basis. -/
+theorem normDet_eq_sqrt_det_gram {ι U V : Type*} [Fintype ι] [DecidableEq ι] [NormedAddCommGroup U]
+    [InnerProductSpace ℝ U] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ U]
+    (A : U →ₗ[ℝ] V) (b : OrthonormalBasis ι ℝ U) :
+    A.normDet = √(Matrix.gram ℝ fun i ↦ A (b i)).det := by
+  have hsq := A.normDet_sq_eq_det_gram b
+  simp only [RCLike.ofReal_real_eq_id, _root_.id] at hsq
+  exact (hsq ▸ Real.sqrt_sq A.normDet_nonneg).symm
 
 /-- Over any `RCLike` scalar field, the one-dimensional `normDet` of `a ↦ a • y` is `‖y‖`. -/
 @[simp]
@@ -227,15 +239,9 @@ omit [FiniteDimensional ℝ V] in
 continuously on the map. -/
 theorem ContinuousLinearMap.continuous_normDet :
     Continuous fun A : U →L[ℝ] V => A.normDet := by
-  let b := stdOrthonormalBasis ℝ U
-  have h (A : U →L[ℝ] V) :
-      A.normDet = √(Matrix.gram ℝ fun i => A (b i)).det := by
-    have hsq := (A : U →ₗ[ℝ] V).normDet_sq_eq_det_gram b
-    simp only [RCLike.ofReal_real_eq_id, id] at hsq
-    exact (hsq ▸ Real.sqrt_sq A.normDet_nonneg).symm
-  simp_rw [h]
+  simp_rw [LinearMap.normDet_eq_sqrt_det_gram _ (stdOrthonormalBasis ℝ U)]
   refine Continuous.sqrt (Continuous.matrix_det (continuous_matrix fun i j => ?_))
-  simp only [Matrix.gram_apply]
+  simp only [Matrix.gram_apply, ContinuousLinearMap.coe_coe]
   fun_prop
 
 omit [FiniteDimensional ℝ V] in

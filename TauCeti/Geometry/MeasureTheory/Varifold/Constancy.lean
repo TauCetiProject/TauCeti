@@ -9,10 +9,13 @@ public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Embedding
 public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Parametrization
 public import TauCeti.Geometry.MeasureTheory.Varifold.Rectifiable.Varifold
 public import TauCeti.Geometry.MeasureTheory.Varifold.Stationary
-import Mathlib.Analysis.Calculus.Gradient.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Distribution.Constancy.Measure
+import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
+import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.LocallyClosed
+import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.NormDet
 import TauCeti.Geometry.MeasureTheory.Rectifiable.EmbeddedSubmanifold
 import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Immersion
 import TauCeti.MeasureTheory.Function.AreaFormula.Integral
@@ -37,11 +40,12 @@ varifold of the plane.
 The proof has two steps.
 
 * **The planes are tangent.** If `f` is a `C²` function that vanishes `‖V‖`-almost everywhere on an
-  open set `O`, the test fields `χ f ∇f` have tangential divergence `χ |P ∇f|²` where `f = 0`, so
-  the planes of `V` over `O` lie in the kernel of `Df`
-  (`Euclidean.IsStationary.ae_fderiv_comp_eq_zero`). With the defining functions of `S` this shows
-  that `V`-almost every plane is the tangent space of `S`
-  (`Euclidean.IsStationary.ae_coe_range_eq_tangentConeAt`).
+  open set `O`, the test fields `χ ε sin (f / ε) ∇f` have tangential divergence `χ |P ∇f|²` where
+  `f = 0`, and they tend uniformly to `0` as `ε → 0`. So the planes of `V` over `O` lie in the
+  kernel of `Df` (`Euclidean.HasLocallyBoundedFirstVariation.ae_fderiv_comp_eq_zero`). With the
+  defining functions of `S` this shows that `V`-almost every plane is the tangent space of `S`
+  (`Euclidean.HasLocallyBoundedFirstVariation.ae_coe_range_eq_tangentConeAt`). This step needs only
+  that `V` has locally bounded first variation.
 * **The multiplicity is constant.** In a local parametrization `ψ` of `S` with density
   `w = normDet (dψ)`, the field with coordinates `(φ / w) v` has tangential divergence `w⁻¹ ∂_v φ`.
   So the image in the coordinates of `w⁻¹ ‖V‖` integrates every `∂_v φ` to zero, and by
@@ -66,109 +70,146 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {k : ℕ} {W : Opens E} {V : Measure (W × grassmannian ℝ E k)}
   {O S : Set E}
 
-/-! ### The planes of a stationary varifold -/
+/-! ### The planes of a varifold of locally bounded first variation -/
 
 omit [MeasurableSpace E] [BorelSpace E] in
-/-- At a zero of `f` the field `χ f ∇f` has tangential divergence `χ |P ∇f|²`. -/
-private theorem tangentialDivergence_smul_smul_gradient (P : grassmannian ℝ E k) {f χ : E → ℝ}
-    {x : E} (hf : DifferentiableAt ℝ f x) (hf' : DifferentiableAt ℝ (∇ f) x)
-    (hχ : DifferentiableAt ℝ χ x) (h0 : f x = 0) :
-    tangentialDivergence (fun y ↦ χ y • f y • ∇ f y) x P =
+/-- At a point where `g = 0` and `Dg = Df`, the field `χ g ∇f` has tangential divergence
+`χ |P ∇f|²`. -/
+private theorem tangentialDivergence_smul_smul_gradient (P : grassmannian ℝ E k) {f g χ : E → ℝ}
+    {x : E} (hg : HasFDerivAt g (fderiv ℝ f x) x) (hf : DifferentiableAt ℝ (∇ f) x)
+    (hχ : DifferentiableAt ℝ χ x) (h0 : g x = 0) :
+    tangentialDivergence (fun y ↦ χ y • g y • ∇ f y) x P =
       χ x * ‖(P : E →L[ℝ] E) (∇ f x)‖ ^ 2 := by
-  have hP := grassmannian.isStarProjection P.property
-  have hsymm (u v : E) : ⟪(P : E →L[ℝ] E) u, v⟫_ℝ = ⟪u, (P : E →L[ℝ] E) v⟫_ℝ :=
-    hP.isSelfAdjoint.isSymmetric u v
-  have hidem (v : E) : (P : E →L[ℝ] E) ((P : E →L[ℝ] E) v) = (P : E →L[ℝ] E) v :=
-    congr($(hP.isIdempotentElem.eq) v)
+  have hP := ((ContinuousLinearMap.isStarProjection_iff_isSymmetricProjection.1
+    (grassmannian.isStarProjection P.property)).inner_self_apply_eq_norm_sq (∇ f x))
+  simp only [ContinuousLinearMap.coe_coe, RCLike.ofReal_real_eq_id, id] at hP
   simp_rw [smul_comm (χ _)]
-  rw [tangentialDivergence_smul hf (hχ.fun_smul hf'), h0, zero_mul, zero_add, map_smul, map_smul,
-    smul_eq_mul, ← inner_gradient_left, ← real_inner_self_eq_norm_sq, hsymm, hidem]
+  rw [tangentialDivergence_smul hg.differentiableAt (hχ.fun_smul hf), h0, zero_mul, zero_add,
+    hg.fderiv, map_smul, map_smul, smul_eq_mul, ← inner_gradient_left, hP]
 
-/-- The scalar case of `Euclidean.IsStationary.ae_fderiv_comp_eq_zero`. -/
-private theorem IsStationary.ae_fderiv_comp_eq_zero_real [IsFiniteMeasureOnCompacts V]
-    (hV : IsStationary V) (hO : IsOpen O) {f : E → ℝ} (hf : ContDiffOn ℝ 2 f O)
-    (h0 : ∀ᵐ x ∂weight V, x ∈ O → f x = 0) :
-    ∀ᵐ q ∂V, (q.1 : E) ∈ O → fderiv ℝ f q.1 ∘L (q.2 : E →L[ℝ] E) = 0 := by
-  rw [ae_iff]
-  refine measure_null_of_locally_null _ fun q₀ hq₀ ↦ ?_
-  have hq₀O : (q₀.1 : E) ∈ O := (Classical.not_imp.1 hq₀).1
-  obtain ⟨χ, hχ, hχr, hχ1, hχc, hχO⟩ :=
-    (isCompact_singleton (x := (q₀.1 : E))).exists_contDiff_cutoff_eventuallyEq_one
-      (hO.inter W.isOpen) (singleton_subset_iff.2 ⟨hq₀O, q₀.1.property⟩)
-  have hχ0 (x : E) : 0 ≤ χ x := (hχr (mem_range_self x)).1
+/-- If a `C²` function `f` vanishes `‖V‖`-almost everywhere on `O` and `χ` is a `C¹` cut-off
+function in `O ∩ W`, then `χ |P ∇f|²` is integrable with integral `0` with respect to a varifold `V`
+of locally bounded first variation. It is the tangential divergence of the test fields
+`χ ε sin (f / ε) ∇f`, which tend uniformly to `0` as `ε → 0`. -/
+private theorem HasLocallyBoundedFirstVariation.integral_mul_norm_sq_gradient_eq_zero
+    [IsFiniteMeasureOnCompacts V] (hV : HasLocallyBoundedFirstVariation V) (hO : IsOpen O)
+    {f χ : E → ℝ} (hf : ContDiffOn ℝ 2 f O) (h0 : ∀ᵐ x ∂weight V, x ∈ O → f x = 0)
+    (hχ : ContDiff ℝ 1 χ) (hχc : HasCompactSupport χ) (hχO : tsupport χ ⊆ O ∩ W) :
+    Integrable (fun q ↦ χ q.1 * ‖(q.2 : E →L[ℝ] E) (∇ f q.1)‖ ^ 2) V ∧
+      ∫ q, χ q.1 * ‖(q.2 : E →L[ℝ] E) (∇ f q.1)‖ ^ 2 ∂V = 0 := by
   have hG : ContDiffOn ℝ 1 (∇ f) O :=
     (InnerProductSpace.toDual ℝ E).symm.contDiff.comp_contDiffOn
       (hf.fderiv_of_isOpen hO (by norm_num))
-  have hχ' : ContDiff ℝ 1 χ := hχ.of_le (by simp)
   have hχO' : tsupport χ ⊆ O := hχO.trans inter_subset_left
-  have hfG : ContDiffOn ℝ 1 (fun x ↦ f x • ∇ f x) O := (hf.of_le (by norm_num)).smul hG
-  -- The test field `X = χ f ∇f`.
-  let X : 𝓓^{1}(W, E) := ⟨fun x ↦ χ x • f x • ∇ f x,
-    hfG.contDiff_smul_of_tsupport_subset hO hχ'.contDiffOn hχO', hχc.smul_right,
+  let g (ε : ℝ) (x : E) : ℝ := ε * Real.sin (ε⁻¹ * f x)
+  have hgG (ε : ℝ) : ContDiffOn ℝ 1 (fun x ↦ g ε x • ∇ f x) O :=
+    (contDiffOn_const.mul (contDiffOn_const.mul (hf.of_le (by norm_num))).sin).smul hG
+  -- The test fields `X ε = χ ε sin (f / ε) ∇f`.
+  let X (ε : ℝ) : 𝓓^{1}(W, E) := ⟨fun x ↦ χ x • g ε x • ∇ f x,
+    (hgG ε).contDiff_smul_of_tsupport_subset hO hχ.contDiffOn hχO', hχc.smul_right,
     (tsupport_smul_subset_left _ _).trans (hχO.trans inter_subset_right)⟩
-  have hdiv : ∀ᵐ q ∂V, tangentialDivergence X q.1 q.2 =
+  have hdiv {ε : ℝ} (hε : 0 < ε) : ∀ᵐ q ∂V, tangentialDivergence (X ε) q.1 q.2 =
       χ q.1 * ‖(q.2 : E →L[ℝ] E) (∇ f q.1)‖ ^ 2 := by
     filter_upwards [ae_of_ae_weight h0] with q hq
     by_cases hqO : (q.1 : E) ∈ O
-    · exact tangentialDivergence_smul_smul_gradient q.2
-        ((hf.contDiffAt (hO.mem_nhds hqO)).differentiableAt two_ne_zero)
+    · have hdf := ((hf.contDiffAt (hO.mem_nhds hqO)).differentiableAt two_ne_zero).hasFDerivAt
+      have hdg : HasFDerivAt (g ε) (fderiv ℝ f q.1) q.1 := by
+        refine ((hdf.const_mul ε⁻¹).sin.const_mul ε).congr_fderiv ?_
+        simp [hq hqO, smul_smul, hε.ne']
+      exact tangentialDivergence_smul_smul_gradient q.2 hdg
         ((hG.contDiffAt (hO.mem_nhds hqO)).differentiableAt one_ne_zero)
-        (hχ'.differentiable one_ne_zero _) (hq hqO)
-    · have hqX : (q.1 : E) ∉ tsupport X := fun h ↦
-        hqO (hχO' (tsupport_smul_subset_left χ (fun x ↦ f x • ∇ f x) h))
+        (hχ.differentiable one_ne_zero _) (by simp [g, hq hqO])
+    · have hqX : (q.1 : E) ∉ tsupport (X ε) := fun h ↦
+        hqO (hχO' (tsupport_smul_subset_left χ (fun x ↦ g ε x • ∇ f x) h))
       rw [tangentialDivergence_eq_zero_of_notMem_tsupport hqX,
         image_eq_zero_of_notMem_tsupport fun h ↦ hqO (hχO' h), zero_mul]
-  have hint : ∫ q, χ q.1 * ‖(q.2 : E →L[ℝ] E) (∇ f q.1)‖ ^ 2 ∂V = 0 := by
-    rw [← integral_congr_ae hdiv, ← firstVariation_apply, isStationary_iff.1 hV]
-  have hzero := (integral_eq_zero_iff_of_nonneg (fun q ↦ mul_nonneg (hχ0 _) (sq_nonneg _))
-    ((integrable_tangentialDivergence X).congr hdiv)).1 hint
-  -- Near `q₀` the cut-off is `1`, so `P ∇f = 0` there.
-  have hnhds : ∀ᶠ q : W × grassmannian ℝ E k in 𝓝 q₀, χ q.1 = 1 := by
-    have hc : ContinuousAt (fun q : W × grassmannian ℝ E k ↦ (q.1 : E)) q₀ := by fun_prop
-    exact hc.eventually (hχ1 _ rfl)
-  refine ⟨_, inter_mem self_mem_nhdsWithin (mem_nhdsWithin_of_mem_nhds hnhds),
-    measure_mono_null ?_ (ae_iff.1 hzero)⟩
-  rintro q ⟨hq, hqχ⟩ hq0
-  refine hq fun _ ↦ ?_
+  refine ⟨(integrable_tangentialDivergence (X 1)).congr (hdiv one_pos), ?_⟩
+  obtain ⟨U, hU, hχU, hUW, hUc⟩ := exists_open_between_and_isCompact_closure hχc.isCompact W.isOpen
+    (hχO.trans inter_subset_right)
+  have hUV := hasLocallyBoundedFirstVariation_iff.1 hV U hU hUc hUW
+  obtain ⟨M, hM⟩ := (hG.contDiff_smul_of_tsupport_subset hO hχ.contDiffOn hχO'
+    ).continuous.bounded_above_of_compact_support hχc.smul_right
+  have hbound : ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      |∫ q, χ q.1 * ‖(q.2 : E →L[ℝ] E) (∇ f q.1)‖ ^ 2 ∂V| ≤
+        ε * M * (firstVariationMass V U).toReal := by
+    filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
+    rw [← integral_congr_ae (hdiv hε), ← firstVariation_apply]
+    refine abs_firstVariation_le_mul_firstVariationMass hUV
+      ((tsupport_smul_subset_left _ _).trans hχU) fun x ↦ ?_
+    calc ‖χ x • g ε x • ∇ f x‖ = |g ε x| * ‖χ x • ∇ f x‖ := by
+          rw [smul_comm, norm_smul, Real.norm_eq_abs]
+      _ ≤ ε * M := mul_le_mul (by
+          rw [abs_mul, abs_of_pos hε]
+          exact mul_le_of_le_one_right hε.le (Real.abs_sin_le_one _)) (hM x) (norm_nonneg _) hε.le
+  refine abs_nonpos_iff.1 (ge_of_tendsto ?_ hbound)
+  simpa using ((tendsto_id.mul_const M).mul_const (firstVariationMass V U).toReal).mono_left
+    (nhdsWithin_le_nhds (a := (0 : ℝ)) (s := Ioi 0))
+
+/-- The scalar case of `Euclidean.HasLocallyBoundedFirstVariation.ae_fderiv_comp_eq_zero`, at every
+point of the support of `V`. -/
+private theorem HasLocallyBoundedFirstVariation.fderiv_comp_eq_zero_of_mem_support
+    [IsFiniteMeasureOnCompacts V] (hV : HasLocallyBoundedFirstVariation V) (hO : IsOpen O)
+    {f : E → ℝ} (hf : ContDiffOn ℝ 2 f O) (h0 : ∀ᵐ x ∂weight V, x ∈ O → f x = 0)
+    {q : W × grassmannian ℝ E k} (hq : q ∈ V.support) (hqO : (q.1 : E) ∈ O) :
+    fderiv ℝ f q.1 ∘L (q.2 : E →L[ℝ] E) = 0 := by
+  obtain ⟨χ, hχ, hχr, hχ1, hχc, hχO⟩ :=
+    (isCompact_singleton (x := (q.1 : E))).exists_contDiff_cutoff_eventuallyEq_one
+      (hO.inter W.isOpen) (singleton_subset_iff.2 ⟨hqO, q.1.property⟩)
+  obtain ⟨hint, hzero⟩ := hV.integral_mul_norm_sq_gradient_eq_zero hO hf h0 (hχ.of_le (by simp))
+    hχc hχO
+  have hae := (integral_eq_zero_iff_of_nonneg
+    (fun q ↦ mul_nonneg (hχr (mem_range_self _)).1 (sq_nonneg _)) hint).1 hzero
+  -- The integrand is continuous at `q`, so it vanishes there.
+  have hG : ContinuousAt (∇ f) q.1 :=
+    (InnerProductSpace.toDual ℝ E).symm.continuous.continuousAt.comp
+      ((hf.contDiffAt (hO.mem_nhds hqO)).fderiv_right (m := 1) (by norm_num)).continuousAt
+  have hc : ContinuousAt (fun q : W × grassmannian ℝ E k ↦
+      χ q.1 * ‖(q.2 : E →L[ℝ] E) (∇ f q.1)‖ ^ 2) q := by
+    have hq₁ : ContinuousAt (fun q : W × grassmannian ℝ E k ↦ (q.1 : E)) q := by fun_prop
+    have hq₂ : ContinuousAt (fun q : W × grassmannian ℝ E k ↦ (q.2 : E →L[ℝ] E)) q := by fun_prop
+    exact (hχ.continuous.continuousAt.comp hq₁).mul
+      ((hq₂.clm_apply (hG.comp (f := fun q : W × grassmannian ℝ E k ↦ (q.1 : E)) hq₁)).norm.pow 2)
   have hP : (q.2 : E →L[ℝ] E) (∇ f q.1) = 0 := by
-    simpa [show χ q.1 = 1 from hqχ] using hq0
+    by_contra hne
+    refine ((Measure.mem_support_iff_forall q).1 hq _ (hc.eventually_ne (y := 0) ?_)).ne' hae
+    simpa [(hχ1 _ rfl).self_of_nhds] using hne
   ext v
   have hsymm : ⟪(q.2 : E →L[ℝ] E) (∇ f q.1), v⟫_ℝ = ⟪∇ f q.1, (q.2 : E →L[ℝ] E) v⟫_ℝ :=
     (grassmannian.isStarProjection q.2.property).isSelfAdjoint.isSymmetric _ _
   rw [ContinuousLinearMap.comp_apply, ← inner_gradient_left, ← hsymm, hP, inner_zero_left,
     zero_apply]
 
-/-- **The planes of a stationary varifold are tangent to the level sets that carry it.** Let `V` be
-stationary in `W` and let `f` be a `C²` map on an open set `O` that vanishes at `‖V‖`-almost every
-point of `O`. Then for `V`-almost every `(x, P)` with `x ∈ O` the plane `P` lies in the kernel of
-`Df(x)` (Simon, *Lectures on Geometric Measure Theory*, §41). -/
-theorem IsStationary.ae_fderiv_comp_eq_zero [IsFiniteMeasureOnCompacts V] (hV : IsStationary V)
-    (hO : IsOpen O) {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-    {f : E → F} (hf : ContDiffOn ℝ 2 f O) (h0 : ∀ᵐ x ∂weight V, x ∈ O → f x = 0) :
+/-- **The planes of a varifold are tangent to the level sets that carry it.** Let `V` have locally
+bounded first variation in `W`, for instance let it be stationary, and let `f` be a `C²` map on an
+open set `O` that vanishes at `‖V‖`-almost every point of `O`. Then for `V`-almost every `(x, P)`
+with `x ∈ O` the plane `P` lies in the kernel of `Df(x)` (Simon, *Lectures on Geometric Measure
+Theory*, §41, for stationary varifolds). -/
+theorem HasLocallyBoundedFirstVariation.ae_fderiv_comp_eq_zero [IsFiniteMeasureOnCompacts V]
+    (hV : HasLocallyBoundedFirstVariation V) (hO : IsOpen O) {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f : E → F} (hf : ContDiffOn ℝ 2 f O)
+    (h0 : ∀ᵐ x ∂weight V, x ∈ O → f x = 0) :
     ∀ᵐ q ∂V, (q.1 : E) ∈ O → fderiv ℝ f q.1 ∘L (q.2 : E →L[ℝ] E) = 0 := by
-  let b := Module.finBasis ℝ F
-  let c (i : Fin (Module.finrank ℝ F)) : F →L[ℝ] ℝ := (b.coord i).toContinuousLinearMap
-  have h := ae_all_iff.2 fun i ↦ hV.ae_fderiv_comp_eq_zero_real hO (f := fun x ↦ c i (f x))
-    ((c i).contDiff.comp_contDiffOn hf) (h0.mono fun x hx hxO ↦ by rw [hx hxO, map_zero])
-  filter_upwards [h] with q hq hqO
+  filter_upwards [Measure.support_mem_ae] with q hq hqO
   have hdf := ((hf.contDiffAt (hO.mem_nhds hqO)).differentiableAt two_ne_zero).hasFDerivAt
   ext v
-  refine b.ext_elem fun i ↦ ?_
-  have hc : fderiv ℝ (fun x ↦ c i (f x)) q.1 = c i ∘L fderiv ℝ f q.1 :=
-    ((c i).hasFDerivAt.comp (q.1 : E) hdf).fderiv
-  have := congr($(hq i hqO) v)
-  rw [hc] at this
-  simpa [c] using this
+  -- The scalar case holds on the support of `V` for every continuous linear functional of `f`.
+  refine SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ) fun ℓ ↦ ?_
+  have h := hV.fderiv_comp_eq_zero_of_mem_support hO (ℓ.contDiff.comp_contDiffOn hf)
+    (h0.mono fun x hx hxO ↦ by rw [Function.comp_apply, hx hxO, map_zero]) hq hqO
+  rw [(ℓ.hasFDerivAt.comp (q.1 : E) hdf).fderiv] at h
+  exact congr($h v)
 
 section Parametrization
 
 variable {ψ : EuclideanSpace ℝ (Fin k) → E} {ρ : E → EuclideanSpace ℝ (Fin k)}
   {T : Set (EuclideanSpace ℝ (Fin k))}
 
-/-- If the weight of a stationary varifold is carried on `O` by a `C²` submanifold parametrized by
-`ψ` with retraction `ρ`, then over `O` almost every plane is the range of the derivative of `ψ`. -/
-theorem IsStationary.ae_range_eq_range_fderiv [IsFiniteMeasureOnCompacts V] (hV : IsStationary V)
-    (h : IsLocalParametrization ℝ 2 ψ ρ T O S) (hS : ∀ᵐ x ∂weight V, x ∈ O → x ∈ S) :
+/-- If the weight of a varifold of locally bounded first variation is carried on `O` by a `C²`
+submanifold parametrized by `ψ` with retraction `ρ`, then over `O` almost every plane is the range
+of the derivative of `ψ`. -/
+theorem HasLocallyBoundedFirstVariation.ae_range_eq_range_fderiv [IsFiniteMeasureOnCompacts V]
+    (hV : HasLocallyBoundedFirstVariation V) (h : IsLocalParametrization ℝ 2 ψ ρ T O S)
+    (hS : ∀ᵐ x ∂weight V, x ∈ O → x ∈ S) :
     ∀ᵐ q ∂V, (q.1 : E) ∈ O → (q.2 : E →L[ℝ] E).range = (fderiv ℝ ψ (ρ q.1)).range := by
   have hf : ContDiffOn ℝ 2 (fun y ↦ y - ψ (ρ y)) O :=
     contDiffOn_id.sub (h.contDiffOn.comp h.contDiffOn_retraction h.mapsTo_retraction)
@@ -237,7 +278,8 @@ private theorem IsStationary.integral_inv_normDet_mul_fderiv_eq_zero [IsFiniteMe
       ((hφ.continuous_fderiv (by simp)).clm_apply continuous_const).continuousOn).comp
       h.contDiffOn_retraction.continuousOn h.mapsTo_retraction
   have hdiv : ∀ᵐ q ∂V, O.indicator g q.1 = tangentialDivergence X q.1 q.2 := by
-    filter_upwards [ae_of_ae_weight hS, hV.ae_range_eq_range_fderiv h hS] with q hqS hq
+    filter_upwards [ae_of_ae_weight hS,
+      hV.hasLocallyBoundedFirstVariation.ae_range_eq_range_fderiv h hS] with q hqS hq
     by_cases hqO : (q.1 : E) ∈ O
     · have ht := h.mapsTo_retraction hqO
       have hi := h.injective_fderiv two_ne_zero ht
@@ -386,9 +428,10 @@ end Parametrization
 
 /-! ### The constancy theorem -/
 
-/-- **The planes of a stationary varifold carried by a `C²` submanifold are its tangent spaces.** -/
-theorem IsStationary.ae_coe_range_eq_tangentConeAt [IsFiniteMeasureOnCompacts V]
-    (hV : IsStationary V) (hS : ∀ x ∈ S, IsEmbeddedSubmanifoldAt 𝓘(ℝ, E) 2 k S x)
+/-- **The planes of a varifold carried by a `C²` submanifold are its tangent spaces**, if the
+varifold has locally bounded first variation, for instance if it is stationary. -/
+theorem HasLocallyBoundedFirstVariation.ae_coe_range_eq_tangentConeAt [IsFiniteMeasureOnCompacts V]
+    (hV : HasLocallyBoundedFirstVariation V) (hS : ∀ x ∈ S, IsEmbeddedSubmanifoldAt 𝓘(ℝ, E) 2 k S x)
     (hVS : ∀ᵐ x ∂weight V, x ∈ S) :
     ∀ᵐ q ∂V, ((q.2 : E →L[ℝ] E).range : Set E) = tangentConeAt ℝ S (q.1 : E) := by
   obtain ⟨I, ψ, ρ, O, ε, -, hI, hcover, -, hψ⟩ := exists_countable_cover_isLocalParametrization hS
@@ -435,7 +478,7 @@ theorem IsStationary.exists_weight_eq_smul [IsFiniteMeasureOnCompacts V] (hV : I
     have hval (z : S) (hz : A ⊆ O z) : weight V A = c z * μHE[k] (S ∩ A) := by
       have := congr($(hc z) A)
       rwa [Measure.restrict_apply hAo.measurableSet, inter_eq_left.2 hz,
-        Measure.restrict_apply hAo.measurableSet, inter_eq_left.2 hz, _root_.smul_apply,
+        Measure.restrict_apply hAo.measurableSet, inter_eq_left.2 hz, Measure.coe_nnreal_smul_apply,
         Measure.restrict_apply hAo.measurableSet, inter_comm A S] at this
     have := (hval y (inter_subset_right.trans inter_subset_right)).symm.trans
       (hval x (inter_subset_right.trans inter_subset_left))
@@ -472,7 +515,8 @@ theorem IsStationary.exists_eq_rectifiableVarifold [IsFiniteMeasureOnCompacts V]
     (fun x t ht ↦ (hψ x x.property).injective_fderiv two_ne_zero ht) ?_ ?_
   · rw [hU, withDensity_const, hc, ENNReal.smul_def]
   · filter_upwards [ae_of_ae_weight hVS, ae_all_iff.2 fun x : I ↦
-      hV.ae_range_eq_range_fderiv (hψ x x.property) (hVS.mono fun y hy _ ↦ hy)] with q hqS hq
+      hV.hasLocallyBoundedFirstVariation.ae_range_eq_range_fderiv (hψ x x.property)
+        (hVS.mono fun y hy _ ↦ hy)] with q hqS hq
     obtain ⟨x, hx, hqx⟩ := mem_iUnion₂.1 (hcover hqS)
     exact ⟨⟨x, hx⟩, ρ x q.1, (hψ x hx).mapsTo_retraction hqx,
       (hψ x hx).apply_retraction ⟨hqS, hqx⟩, hq ⟨x, hx⟩ hqx⟩

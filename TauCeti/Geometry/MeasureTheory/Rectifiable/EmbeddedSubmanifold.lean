@@ -5,18 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.NormDet
-public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Parametrization
+public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Basic
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Basic
-import TauCeti.Analysis.Calculus.FDeriv.Measurable
-import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import TauCeti.Geometry.Euclidean.Volume.Measure
+import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.LocallyClosed
+import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Parametrization
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Bilipschitz
-import TauCeti.MeasureTheory.Function.AreaFormula.Basic
 
 /-!
-# Hausdorff measure on an embedded submanifold of a Euclidean space
+# Hausdorff measure on an embedded submanifold of a normed space
 
-Let `S` be a subset of a Euclidean space `E` that is, near each of its points, a `C^r` embedded
+Let `S` be a subset of a real normed space `E` that is, near each of its points, a `C^r` embedded
 `k`-submanifold with `r ≥ 1` (`TauCeti.IsEmbeddedSubmanifoldAt`). It need not be closed.
 
 * The `k`-dimensional Hausdorff measure of `S` is locally finite at the points where `S` is a
@@ -26,51 +26,22 @@ Let `S` be a subset of a Euclidean space `E` that is, near each of its points, a
 * It charges every neighbourhood of every point of `S`
   (`TauCeti.IsEmbeddedSubmanifoldAt.euclideanHausdorffMeasure_inter_pos`), so `S` lies in the
   support of `μHE[k]⌞S`.
-* `S` is a countable union of images of local parametrizations
-  (`TauCeti.exists_countable_cover_isLocalParametrization`), hence a Borel set
-  (`TauCeti.measurableSet_of_forall_isEmbeddedSubmanifoldAt`, for every `r`) and countably
-  `k`-rectifiable (`TauCeti.countablyRectifiable_of_forall_isEmbeddedSubmanifoldAt`).
+* If `E` is second countable, `S` is a countable union of images of local parametrizations
+  (`TauCeti.exists_countable_cover_isLocalParametrization`), hence countably `k`-rectifiable
+  (`TauCeti.countablyRectifiable_of_forall_isEmbeddedSubmanifoldAt`).
+
+The first two hold because a local parametrization and its retraction are Lipschitz near a point.
 -/
 
 public section
 
-open Filter Function MeasureTheory Measure Metric Set Topology
+open Filter MeasureTheory Measure Metric Set Topology
 open scoped ContDiff ENNReal Manifold
 
 namespace TauCeti
 
-section Parametrization
-
-variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [NormedAddCommGroup F]
-  [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] {r : ℕ∞ω} {S O : Set E} {ψ : F → E} {ρ : E → F}
-  {T s : Set F}
-
-/-- The area formula in a local parametrization. -/
-theorem IsLocalParametrization.euclideanHausdorffMeasure_image [FiniteDimensional ℝ E]
-    [MeasurableSpace E] [BorelSpace E] [MeasurableSpace F] [BorelSpace F]
-    (h : IsLocalParametrization ℝ r ψ ρ T O S) (hr : r ≠ 0) (hs : MeasurableSet s) (hsT : s ⊆ T) :
-    μHE[Module.finrank ℝ F] (ψ '' s) =
-      ∫⁻ t in s, ENNReal.ofReal (fderiv ℝ ψ t).toLinearMap.normDet :=
-  (lintegral_normDet_fderiv_eq_euclideanHausdorffMeasure_image hs
-    (fun _ ht ↦ h.injective_fderiv hr (hsT ht)) (h.injOn.mono hsT)).symm
-
-/-- The density `normDet (dψ)` of a local parametrization is positive. -/
-theorem IsLocalParametrization.normDet_pos (h : IsLocalParametrization ℝ r ψ ρ T O S)
-    (hr : r ≠ 0) {t : F} (ht : t ∈ T) : 0 < (fderiv ℝ ψ t).toLinearMap.normDet :=
-  (LinearMap.normDet_nonneg _).lt_of_ne'
-    (((fderiv ℝ ψ t).toLinearMap.normDet_ne_zero_tfae.out 1 5).2 (h.injective_fderiv hr ht))
-
-/-- The density `normDet (dψ)` of a local parametrization is continuous. -/
-theorem IsLocalParametrization.continuousOn_normDet (h : IsLocalParametrization ℝ r ψ ρ T O S)
-    (hr : r ≠ 0) : ContinuousOn (fun t ↦ (fderiv ℝ ψ t).toLinearMap.normDet) T :=
-  ContinuousLinearMap.continuous_normDet.comp_continuousOn
-    (h.contDiffOn.continuousOn_fderiv_of_isOpen h.isOpen_source
-      (ENat.one_le_iff_ne_zero_withTop.2 hr))
-
-end Parametrization
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {r : ℕ∞ω} {k : ℕ} {S N : Set E} {x : E}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+  {r : ℕ∞ω} {k : ℕ} {S N : Set E} {x : E}
 
 /-- **The Hausdorff measure of a submanifold is finite near each of its points.** -/
 theorem IsEmbeddedSubmanifoldAt.exists_mem_nhds_euclideanHausdorffMeasure_inter_lt_top
@@ -78,66 +49,53 @@ theorem IsEmbeddedSubmanifoldAt.exists_mem_nhds_euclideanHausdorffMeasure_inter_
     ∃ N ∈ 𝓝 x, μHE[k] (S ∩ N) < ⊤ := by
   by_cases hx : x ∈ S
   swap
-  · obtain ⟨L, φ, -, hxφ, hφ, -, -⟩ := isEmbeddedSubmanifoldAt_iff.1 h
-    obtain ⟨N, hN, hNS⟩ := hφ.exists_mem_nhds_disjoint L.isClosed_of_finiteDimensional hxφ hx
-    exact ⟨N, hN, by simp [hNS.symm.inter_eq]⟩
+  · obtain ⟨N, hN, hNS⟩ := isLocallyClosedAt_iff_exists_inter_closure_subset.1 h.isLocallyClosedAt
+    have hxS : x ∉ closure S := fun hxS ↦ hx (hNS ⟨mem_of_mem_nhds hN, hxS⟩)
+    exact ⟨(closure S)ᶜ, isClosed_closure.isOpen_compl.mem_nhds hxS, by
+      simp [(disjoint_compl_right_iff_subset.2 subset_closure).inter_eq]⟩
   obtain ⟨ψ, ρ, O, ε, hxO, -, hψ⟩ := h.exists_isLocalParametrization hx univ_mem
   have hρx : ρ x ∈ ball (ρ x) ε := hψ.mapsTo_retraction hxO
-  obtain ⟨K, hK, hxK, hKT⟩ := exists_compact_subset isOpen_ball hρx
-  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn ((hψ.continuousOn_normDet hr).mono hKT)
-  refine ⟨O ∩ ρ ⁻¹' interior K, inter_mem (hψ.isOpen_target.mem_nhds hxO)
-    ((hψ.contDiffAt_retraction hxO).continuousAt.preimage_mem_nhds
-      (isOpen_interior.mem_nhds hxK)), ?_⟩
-  refine (measure_mono (t := ψ '' K) fun y (hy : y ∈ S ∩ (O ∩ ρ ⁻¹' interior K)) ↦
-    ⟨ρ y, interior_subset hy.2.2, hψ.apply_retraction ⟨hy.1, hy.2.1⟩⟩).trans_lt ?_
-  have harea := hψ.euclideanHausdorffMeasure_image hr hK.measurableSet hKT
-  rw [finrank_euclideanSpace_fin] at harea
-  rw [harea]
-  exact (setLIntegral_mono measurable_const fun t ht ↦ ENNReal.ofReal_le_ofReal
-    ((le_abs_self _).trans (hC t ht))).trans_lt <| by
-      rw [setLIntegral_const]
-      exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hK.measure_lt_top
+  have hr' : 1 ≤ r := ENat.one_le_iff_ne_zero_withTop.2 hr
+  -- `ψ` is Lipschitz on a ball around `ρ x`, and a neighbourhood of `x` in `S` is in its image.
+  obtain ⟨C, t, ht, hC⟩ := ((hψ.contDiffAt hρx).of_le hr').exists_lipschitzOnWith
+  obtain ⟨δ, hδ, hδt⟩ := Metric.mem_nhds_iff.1 ht
+  refine ⟨O ∩ ρ ⁻¹' ball (ρ x) δ, inter_mem (hψ.isOpen_target.mem_nhds hxO)
+    ((hψ.contDiffAt_retraction hxO).continuousAt.preimage_mem_nhds (ball_mem_nhds _ hδ)), ?_⟩
+  refine (measure_mono (t := ψ '' ball (ρ x) δ)
+    fun y (hy : y ∈ S ∩ (O ∩ ρ ⁻¹' ball (ρ x) δ)) ↦
+      ⟨ρ y, hy.2.2, hψ.apply_retraction ⟨hy.1, hy.2.1⟩⟩).trans_lt ?_
+  rw [euclideanHausdorffMeasure_lt_top_iff]
+  refine ((hC.mono hδt).hausdorffMeasure_image_le k.cast_nonneg).trans_lt
+    (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg k.cast_nonneg ENNReal.coe_ne_top) ?_)
+  rw [← euclideanHausdorffMeasure_lt_top_iff, EuclideanSpace.euclideanHausdorffMeasure_eq_volume]
+  exact measure_ball_lt_top
 
 /-- **The Hausdorff measure of a submanifold charges every neighbourhood of every point.** -/
 theorem IsEmbeddedSubmanifoldAt.euclideanHausdorffMeasure_inter_pos
     (h : IsEmbeddedSubmanifoldAt 𝓘(ℝ, E) r k S x) (hr : r ≠ 0) (hx : x ∈ S) (hN : N ∈ 𝓝 x) :
     0 < μHE[k] (S ∩ N) := by
   obtain ⟨ψ, ρ, O, ε, hxO, hON, hψ⟩ := h.exists_isLocalParametrization hx hN
-  have hT : volume (ball (ρ x) ε) ≠ 0 :=
-    (isOpen_ball.measure_pos volume ⟨_, hψ.mapsTo_retraction hxO⟩).ne'
-  refine lt_of_lt_of_le ?_ (measure_mono
-    (hψ.image_eq.trans_subset (inter_subset_inter_right S hON)))
-  have harea := hψ.euclideanHausdorffMeasure_image hr measurableSet_ball Subset.rfl
-  rw [finrank_euclideanSpace_fin] at harea
-  rw [harea, setLIntegral_pos_iff (measurable_normDet_fderiv ψ).ennreal_ofReal]
-  refine (pos_iff_ne_zero.2 hT).trans_le (measure_mono fun t ht ↦ ⟨?_, ht⟩)
-  simpa using hψ.normDet_pos hr ht
-
-/-- A set that is an embedded submanifold near each of its points is a Borel set. -/
-theorem measurableSet_of_forall_isEmbeddedSubmanifoldAt {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E] {r : ℕ∞ω}
-    {k : ℕ} {S : Set E} (h : ∀ x ∈ S, IsEmbeddedSubmanifoldAt 𝓘(ℝ, E) r k S x) :
-    MeasurableSet S := by
-  obtain ⟨I, ψ, ρ, O, ε, -, hI, hS, -, hψ⟩ := exists_countable_cover_isLocalParametrization h
-  rw [← inter_eq_left.2 hS, inter_iUnion₂]
-  refine .biUnion hI fun x hx ↦ ?_
-  -- `S ∩ O x` is the zero set of `y ↦ y - ψ x (ρ x y)` in `O x`, so it is closed in `O x`.
-  have hc : ContinuousOn (fun y ↦ y - ψ x (ρ x y)) (O x) := continuousOn_id.sub
-    ((hψ x hx).contDiffOn.continuousOn.comp (hψ x hx).contDiffOn_retraction.continuousOn
-      (hψ x hx).mapsTo_retraction)
-  have hO := (hψ x hx).isOpen_target
-  convert hO.measurableSet.diff
-    (hc.isOpen_inter_preimage hO (isOpen_compl_singleton (x := 0))).measurableSet using 1
-  ext y
-  simp only [mem_inter_iff, Set.mem_sdiff, mem_preimage, mem_compl_iff, mem_singleton_iff, not_and,
-    not_not, sub_eq_zero]
-  exact ⟨fun hy ↦ ⟨hy.2, fun _ ↦ (((hψ x hx).mem_iff hy.2).1 hy.1).symm⟩,
-    fun hy ↦ ⟨((hψ x hx).mem_iff hy.1).2 (hy.2 hy.1).symm, hy.1⟩⟩
+  have hρx : ρ x ∈ ball (ρ x) ε := hψ.mapsTo_retraction hxO
+  have hψx : ψ (ρ x) = x := hψ.apply_retraction ⟨hx, hxO⟩
+  -- `ρ` is Lipschitz near `x` and maps `S ∩ N` near `x` onto a neighbourhood of `ρ x`.
+  obtain ⟨C, t, ht, hC⟩ := ((hψ.contDiffAt_retraction hxO).of_le
+    (ENat.one_le_iff_ne_zero_withTop.2 hr)).exists_lipschitzOnWith
+  have hG : ball (ρ x) ε ∩ ψ ⁻¹' t ∈ 𝓝 (ρ x) := inter_mem (isOpen_ball.mem_nhds hρx)
+    ((hψ.contDiffAt hρx).continuousAt.preimage_mem_nhds (by rwa [hψx]))
+  have hsub : ball (ρ x) ε ∩ ψ ⁻¹' t ⊆ ρ '' (S ∩ N ∩ t) := fun s hs ↦
+    ⟨ψ s, ⟨⟨(hψ.apply_mem hs.1).1, hON (hψ.apply_mem hs.1).2⟩, hs.2⟩, hψ.leftInvOn hs.1⟩
+  refine pos_iff_ne_zero.2 fun h0 ↦ (measure_pos_of_mem_nhds volume hG).ne' ?_
+  rw [euclideanHausdorffMeasure_eq_zero_iff] at h0
+  rw [← EuclideanSpace.euclideanHausdorffMeasure_eq_volume, euclideanHausdorffMeasure_eq_zero_iff]
+  refine measure_mono_null hsub (nonpos_iff_eq_zero.1 ?_)
+  refine ((hC.mono inter_subset_right).hausdorffMeasure_image_le k.cast_nonneg).trans_eq ?_
+  rw [measure_mono_null inter_subset_left h0, mul_zero]
 
 /-- A set that is a `k`-dimensional embedded submanifold near each of its points is countably
 `k`-rectifiable. -/
-theorem countablyRectifiable_of_forall_isEmbeddedSubmanifoldAt (hr : r ≠ 0)
-    (h : ∀ x ∈ S, IsEmbeddedSubmanifoldAt 𝓘(ℝ, E) r k S x) : CountablyRectifiable k S := by
+theorem countablyRectifiable_of_forall_isEmbeddedSubmanifoldAt [SecondCountableTopology E]
+    (hr : r ≠ 0) (h : ∀ x ∈ S, IsEmbeddedSubmanifoldAt 𝓘(ℝ, E) r k S x) :
+    CountablyRectifiable k S := by
   obtain ⟨I, ψ, ρ, O, ε, -, hI, hS, -, hψ⟩ := exists_countable_cover_isLocalParametrization h
   have := hI.to_subtype
   rw [← IsLocalParametrization.iUnion_image_eq (fun x : I ↦ hψ x x.property) (by simpa using hS)]

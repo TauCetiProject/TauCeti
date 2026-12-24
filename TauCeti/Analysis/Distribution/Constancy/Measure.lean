@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.Distribution.Constancy.Basic
 import TauCeti.Analysis.Distribution.OrderZero
-import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 
 /-!
@@ -99,6 +98,6 @@ theorem exists_restrict_Ioo_eq_smul_volume_of_integral_deriv_eq_zero (μ : Measu
   obtain ⟨c, hc⟩ := exists_restrict_eq_smul_of_integral_fderiv_eq_zero volume isOpen_Ioo
     isPreconnected_Ioo hfin fun ψ hψ _ hψs v ↦ by
       simp only [fderiv_eq_smul_deriv, integral_smul, h ψ (hψ.of_le (by simp)) hψs, smul_zero]
-  exact ⟨c, ENNReal.coe_ne_top, hc⟩
+  exact ⟨c, ENNReal.coe_ne_top, by rw [hc, Measure.coe_nnreal_smul]⟩
 
 end MeasureTheory.Measure

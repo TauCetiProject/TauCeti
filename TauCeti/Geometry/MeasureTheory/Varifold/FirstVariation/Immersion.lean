@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.NormDet.Derivative
 public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Basic
-import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import TauCeti.Analysis.InnerProductSpace.OrthogonalLeftInverse
 

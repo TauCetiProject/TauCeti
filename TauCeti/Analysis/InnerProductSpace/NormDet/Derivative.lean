@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 public import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Trace.Free
 import TauCeti.LinearAlgebra.Determinant.Basic
@@ -71,16 +71,20 @@ section NormDet
 variable {U V : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
 
+omit [CompleteSpace V] in
 /-- **The norm determinant is smooth at injective maps.** -/
 theorem contDiffAt_normDet {n : ℕ∞ω} {A : U →L[ℝ] V} (hA : Function.Injective A) :
     ContDiffAt ℝ n (fun B : U →L[ℝ] V ↦ B.toLinearMap.normDet) A := by
-  have hd : ContDiff ℝ n fun B : U →L[ℝ] V ↦ (B.adjoint ∘L B).det :=
-    (contDiff_det (𝕜 := ℝ) (E := U)).comp (contDiff_id.clm_adjoint.clm_comp contDiff_id)
+  let b := stdOrthonormalBasis ℝ U
+  have hd : ContDiff ℝ n fun B : U →L[ℝ] V ↦ (Matrix.gram ℝ fun i ↦ B (b i)).det := by
+    simp only [Matrix.det_apply, Matrix.gram_apply]
+    exact .sum fun σ _ ↦ .const_smul _ (contDiff_prod fun i _ ↦
+      .inner ℝ (contDiff_id.clm_apply contDiff_const) (contDiff_id.clm_apply contDiff_const))
   have hne : A.toLinearMap.normDet ≠ 0 := (A.toLinearMap.normDet_ne_zero_tfae.out 1 5).2 hA
-  simp only [normDet_eq_sqrt_det_adjoint_comp_self]
-  refine hd.contDiffAt.sqrt ?_
-  rw [← A.normDet_sq]
-  exact pow_ne_zero 2 hne
+  have h (B : U →L[ℝ] V) := B.toLinearMap.normDet_eq_sqrt_det_gram b
+  rw [h, Real.sqrt_ne_zero'] at hne
+  simp only [h]
+  exact hd.contDiffAt.sqrt hne.ne'
 
 /-- **Jacobi's formula for the norm determinant.** Let `L` be a left inverse of `A : U → V` for
 which `A ∘ L` is self-adjoint, that is, the Moore–Penrose inverse of an injective `A`. Then the

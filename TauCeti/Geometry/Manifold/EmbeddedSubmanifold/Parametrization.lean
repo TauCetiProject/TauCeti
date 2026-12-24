@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.NormedSpace
-import Mathlib.Analysis.Calculus.ContDiff.Comp
-import Mathlib.Analysis.Calculus.FDeriv.Equiv
-import Mathlib.Analysis.LocallyConvex.HahnBanach
-import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.Calculus.TangentCone.Embedding
+import TauCeti.Analysis.Normed.Module.FiniteDimension.LeftInverse
 
 /-!
 # Local parametrizations of an embedded submanifold with a retraction
@@ -140,15 +138,11 @@ theorem hasFDerivAt_sub_comp_retraction (h : IsLocalParametrization 𝕜 r ψ ρ
 theorem ker_one_sub_fderiv_comp_fderiv (h : IsLocalParametrization 𝕜 r ψ ρ T O A) (hr : r ≠ 0)
     (ht : t ∈ T) :
     (1 - fderiv 𝕜 ψ t ∘L fderiv 𝕜 ρ (ψ t)).ker = (fderiv 𝕜 ψ t).range := by
-  ext v
-  rw [LinearMap.mem_ker, LinearMap.mem_range]
-  constructor
-  · intro hv
-    exact ⟨fderiv 𝕜 ρ (ψ t) v, (sub_eq_zero.1 hv).symm⟩
-  · rintro ⟨u, rfl⟩
-    have hu : fderiv 𝕜 ρ (ψ t) (fderiv 𝕜 ψ t u) = u :=
-      congr($(h.fderiv_retraction_comp_fderiv hr ht) u)
-    simp [hu]
+  have hinv : LeftInverse (fderiv 𝕜 ρ (ψ t)).toLinearMap (fderiv 𝕜 ψ t).toLinearMap := fun u ↦
+    congr($(h.fderiv_retraction_comp_fderiv hr ht) u)
+  rw [LinearMap.range_eq_ker_of_leftInverse hinv, ← LinearMap.ker_neg (_ - LinearMap.id), neg_sub,
+    ContinuousLinearMap.toLinearMap_sub, ContinuousLinearMap.toLinearMap_comp,
+    ContinuousLinearMap.toLinearMap_one, Module.End.one_eq_id]
 
 /-- The range of the derivative of a local parametrization consists of tangent directions
 of `A`. -/
@@ -169,18 +163,13 @@ theorem range_fderiv_subset_tangentConeAt (h : IsLocalParametrization 𝕜 r ψ 
 parametrization is the tangent cone of the parametrized set. -/
 theorem coe_range_fderiv (h : IsLocalParametrization 𝕜 r ψ ρ T O A) (hr : r ≠ 0) (ht : t ∈ T) :
     ((fderiv 𝕜 ψ t).range : Set E) = tangentConeAt 𝕜 A (ψ t) := by
-  refine (h.range_fderiv_subset_tangentConeAt ht).antisymm fun v hv ↦ ?_
-  have hO := (h.apply_mem ht).2
-  rw [← tangentConeAt_inter_nhds (h.isOpen_target.mem_nhds hO)] at hv
-  -- The defining function `y ↦ y - ψ (ρ y)` maps `A ∩ O` to `0`, so its derivative kills `v`.
-  have hv' := (h.hasFDerivAt_sub_comp_retraction hr hO).hasFDerivWithinAt.mapsTo_tangent_cone hv
-  have h0 : (fun z ↦ z - ψ (ρ z)) '' (A ∩ O) ⊆ {0} := by
-    rintro _ ⟨y, hy, rfl⟩
-    exact sub_eq_zero.2 (h.apply_retraction hy).symm
-  have hv0 := tangentConeAt_subset_zero
-    (fun hacc ↦ Set.Infinite.of_accPt hacc ((finite_singleton 0).subset h0)) hv'
-  rw [h.leftInvOn ht] at hv0
-  exact (h.ker_one_sub_fderiv_comp_fderiv hr ht).le hv0
+  have h' := (((h.contDiffAt ht).differentiableAt hr).hasFDerivAt.hasFDerivWithinAt
+    ).image_tangentConeAt_of_leftInvOn (((h.contDiffAt_retraction (h.apply_mem ht).2
+      ).differentiableAt hr).hasFDerivAt.hasFDerivWithinAt) (by
+        rw [insert_eq_of_mem ht]
+        exact h.leftInvOn)
+  rwa [tangentConeAt_of_mem_nhds (h.isOpen_source.mem_nhds ht), image_univ, h.image_eq,
+    tangentConeAt_inter_nhds (h.isOpen_target.mem_nhds (h.apply_mem ht).2)] at h'
 
 /-- A set covered by the domains of local parametrizations is the union of their images. -/
 theorem iUnion_image_eq {ι : Type*} {ψ : ι → F → E} {ρ : ι → E → F} {T : ι → Set F}
@@ -192,22 +181,6 @@ theorem iUnion_image_eq {ι : Type*} {ψ : ι → F → E} {ρ : ι → E → F}
 end IsLocalParametrization
 
 end Defs
-
-/-- A `k`-dimensional subspace `L` of a normed space is the image of an embedding `i` of `ℝ^k` with
-a continuous linear left inverse `p`, and `i ∘ p` is the identity on `L`. -/
-private theorem exists_continuousLinearMap_leftInverse_of_rank_eq {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {k : ℕ} {L : Submodule ℝ E}
-    (hL : Module.rank ℝ L = k) :
-    ∃ (i : EuclideanSpace ℝ (Fin k) →L[ℝ] E) (p : E →L[ℝ] EuclideanSpace ℝ (Fin k)),
-      (∀ t, p (i t) = t) ∧ (∀ z ∈ L, i (p z) = z) ∧ ∀ t, i t ∈ L := by
-  have : FiniteDimensional ℝ L := Module.finite_of_rank_eq_nat hL
-  let e : EuclideanSpace ℝ (Fin k) ≃L[ℝ] L := ContinuousLinearEquiv.ofFinrankEq
-    (by rw [finrank_euclideanSpace_fin, Module.finrank_eq_of_rank_eq hL])
-  obtain ⟨π, hπ⟩ := Submodule.ClosedComplemented.of_finiteDimensional L
-  refine ⟨L.subtypeL ∘L (e : EuclideanSpace ℝ (Fin k) →L[ℝ] L),
-    (e.symm : L →L[ℝ] EuclideanSpace ℝ (Fin k)) ∘L π, fun t ↦ by simp [hπ], fun z hz ↦ ?_,
-    fun t ↦ (e t).property⟩
-  simp [hπ ⟨z, hz⟩]
 
 /-- **An embedded submanifold has local parametrizations with a retraction.** If `A` is a `C^r`
 embedded `k`-submanifold near a point `x ∈ A`, then every neighbourhood `N` of `x` contains an open
@@ -221,7 +194,11 @@ theorem IsEmbeddedSubmanifoldAt.exists_isLocalParametrization {E : Type*} [Norme
   obtain ⟨L, φ, hL, hxφ, hA, hφ, hφ'⟩ := isEmbeddedSubmanifoldAt_iff.1 h
   rw [contMDiffOn_iff_contDiffOn] at hφ hφ'
   -- `i` parametrizes the model subspace by `ℝ^k` and `p` is a projection onto it.
-  obtain ⟨i, p, hp, hip, hiL⟩ := exists_continuousLinearMap_leftInverse_of_rank_eq hL
+  have : FiniteDimensional ℝ L := Module.finite_of_rank_eq_nat hL
+  obtain ⟨i, p, hp, hiL⟩ := L.exists_leftInverse_range_eq_of_finrank_eq
+    (F := EuclideanSpace ℝ (Fin k)) (by simp [Module.finrank_eq_of_rank_eq hL])
+  have hip (z : E) (hz : z ∈ L) : i (p z) = z :=
+    (hiL.ge hz).elim fun t ht ↦ ht ▸ congrArg i (hp t)
   have hφx : φ x ∈ L := (hA.mem_iff hxφ).1 hx
   -- A ball around the coordinates of `x` is mapped into `N ∩ φ.source`.
   have hψ : ContinuousAt (fun t ↦ φ.symm (i t)) (p (φ x)) := by
@@ -258,7 +235,7 @@ theorem IsEmbeddedSubmanifoldAt.exists_isLocalParametrization {E : Type*} [Norme
     have hs := φ.map_target (hball t ht).1
     refine ⟨(hA.mem_iff hs).2 ?_, (hball t ht).2, hs, ?_⟩
     · rw [φ.right_inv (hball t ht).1]
-      exact hiL t
+      exact hiL.le ⟨t, rfl⟩
     · rw [mem_preimage, φ.right_inv (hball t ht).1, hp]
       exact ht
   · rintro ⟨hyA, -, hys, hyb⟩
