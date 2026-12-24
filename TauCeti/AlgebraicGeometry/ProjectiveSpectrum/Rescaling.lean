@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Equality
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Functor
 
 /-!
 # Rescaling of graded projective maps
@@ -70,23 +71,6 @@ variable {A B σ τ : Type u} [CommRing A] [CommRing B]
   [SetLike σ A] [AddSubgroupClass σ A] [SetLike τ B] [AddSubgroupClass τ B]
   {𝒜 : ℕ → σ} {ℬ : ℕ → τ} [GradedRing 𝒜] [GradedRing ℬ]
 
-/-- The pullback along `Proj.map f hf` of a section, restricted to an open `V` of the preimage,
-is given pointwise by `Proj.comapStructureSheafFun`. -/
-private theorem val_map_app_map (f : 𝒜 →+*ᵍ ℬ)
-    (hf : HomogeneousIdeal.irrelevant ℬ ≤ (HomogeneousIdeal.irrelevant 𝒜).map f)
-    (U : (Proj 𝒜).Opens) {V : (Proj ℬ).Opens} (i : V ⟶ map f hf ⁻¹ᵁ U) (s : Γ(Proj 𝒜, U)) :
-    (((map f hf).app U ≫ (Proj ℬ).presheaf.map i.op).hom s).val =
-      comapStructureSheafFun f hf U V i.le s.val :=
-  rfl
-
-/-- The pullback along `Proj.map f hf` of a section is given pointwise by
-`Proj.comapStructureSheafFun`. -/
-private theorem val_map_app (f : 𝒜 →+*ᵍ ℬ)
-    (hf : HomogeneousIdeal.irrelevant ℬ ≤ (HomogeneousIdeal.irrelevant 𝒜).map f)
-    (U : (Proj 𝒜).Opens) (s : Γ(Proj 𝒜, U)) :
-    (((map f hf).app U).hom s).val = comapStructureSheafFun f hf U _ subset_rfl s.val :=
-  rfl
-
 /-- Multiplying a graded map in each degree `n` by `r n` does not change its induced scheme
 morphism on `Proj`. -/
 theorem map_eq_of_rescaling (f g : 𝒜 →+*ᵍ ℬ) (r : ℕ → B)
@@ -99,20 +83,23 @@ theorem map_eq_of_rescaling (f g : 𝒜 →+*ᵍ ℬ) (r : ℕ → B)
     exact ProjectiveSpectrum.comap_eq_of_rescaling f g r h hf hg p
   apply Scheme.Hom.ext hb
   intro U
+  -- Both sections are given pointwise by the homogeneous local-ring maps.
+  rw [Scheme.Hom.app_eq_appLE, Scheme.Hom.appLE_map, Scheme.Hom.app_eq_appLE]
   apply CommRingCat.hom_ext
   apply RingHom.ext
   intro s
   apply Subtype.ext
-  -- Both sections are given pointwise by the homogeneous local-ring maps.
-  rw [val_map_app_map, val_map_app]
   funext p
   apply val_injective
+  refine (twistingSheaf.val_map_appLE_apply f hf _ s p).trans
+    (Eq.trans ?_ (twistingSheaf.val_map_appLE_apply g hg _ s p).symm)
+  rw [← ProjectiveSpectrum.TwistingSheaf.val_localRingHom,
+    ← ProjectiveSpectrum.TwistingSheaf.val_localRingHom]
   let pf : U := ⟨ProjectiveSpectrum.comap f hf p.val, by
     rw [ProjectiveSpectrum.comap_eq_of_rescaling f g r h hf hg]
     exact p.property⟩
   let pg : U := ⟨ProjectiveSpectrum.comap g hg p.val, p.property⟩
   have hp : pf = pg := Subtype.ext (ProjectiveSpectrum.comap_eq_of_rescaling f g r h hf hg p.val)
-  simp only [comapStructureSheafFun]
   have hl (q q' : U) (hq : q = q')
       (hqf : q.val.asHomogeneousIdeal.toIdeal = p.val.asHomogeneousIdeal.toIdeal.comap f)
       (hqg : q'.val.asHomogeneousIdeal.toIdeal = p.val.asHomogeneousIdeal.toIdeal.comap g) :
