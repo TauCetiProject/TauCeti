@@ -8,6 +8,7 @@ module
 public import TauCeti.SecondOrderArithmetic.Syntax.Basic
 public import Mathlib.ModelTheory.Semantics
 import TauCeti.ModelTheory.Semantics
+import TauCeti.ModelTheory.Term.Substitution
 import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
@@ -668,17 +669,6 @@ variable {L : FirstOrder.Language.{u, v}}
   {N₁ : Type w₁} {N₂ : Type w₂} [L.Structure N₁] [L.Structure N₂]
   {M₁ : Model N₁} {M₂ : Model N₂}
 
-private theorem snoc_append {α : Type*} {a b : ℕ} (u : Fin a → α) (w : Fin b → α) (x : α) :
-    Fin.snoc (Fin.append u w) x = Fin.append u (Fin.snoc w x) := by
-  funext i
-  refine Fin.lastCases ?_ (fun j => ?_) i
-  · rw [Fin.snoc_last]
-    simpa [Fin.natAdd_last] using (Fin.append_right u (Fin.snoc w x) (Fin.last b)).symm
-  · rw [Fin.snoc_castSucc]
-    refine Fin.addCases (fun p => ?_) (fun q => ?_) j
-    · simp [Fin.castSucc_castAdd]
-    · rw [Fin.castSucc_natAdd, Fin.append_right, Fin.append_right, Fin.snoc_castSucc]
-
 private def toBareFormulaAux (k l : ℕ) :
     {n s : ℕ} → BoundedFormula L (Fin k) (Fin l) n s → BareFormula L (k + n) (l + s)
   | _, _, .falsum => .falsum
@@ -715,64 +705,47 @@ private theorem realize_toBareFormulaAux {k l n s : ℕ} {M : Model N₁}
   | allN φ ih =>
     simp only [toBareFormulaAux, BareFormula.Realize, BoundedFormula.realize_allN]
     exact forall_congr' fun x => by
-      rw [snoc_append]
+      rw [← Fin.append_snoc]
       exact ih (Fin.snoc xs x) Xs
   | allS φ ih =>
     simp only [toBareFormulaAux, BareFormula.Realize, BoundedFormula.realize_allS]
     exact forall_congr' fun X => by
-      rw [snoc_append]
+      rw [← Fin.append_snoc]
       exact ih xs (Fin.snoc Xs X)
-
-private theorem relabel_restrictVarLeft {α β γ : Type*} [DecidableEq α]
-    (t : L.Term (α ⊕ γ)) (f : t.varFinsetLeft → β) (g : β → α)
-    (h : ∀ x, g (f x) = x.val) :
-    (t.restrictVarLeft f).relabel (Sum.map g id) = t := by
-  induction t with
-  | var a =>
-    cases a with
-    | inl a =>
-      simp only [Term.restrictVarLeft, Term.relabel, Sum.map_inl]
-      exact congrArg (Term.var ∘ Sum.inl) (h ⟨a, by simp [Term.varFinsetLeft]⟩)
-    | inr c => simp [Term.restrictVarLeft]
-  | func fn ts ih =>
-    simp only [Term.restrictVarLeft, Term.relabel]
-    congr 1
-    funext i
-    exact ih i _ fun x => h _
 
 private theorem exists_relabel_fin {α : Type u'} {β : Type v'} {n s : ℕ}
     (φ : BoundedFormula L α β n s) :
     ∃ (k l : ℕ) (f : Fin k → α) (g : Fin l → β) (ψ : BoundedFormula L (Fin k) (Fin l) n s),
       φ = ψ.relabel f g := by
   classical
+  have liftTerm {S : Finset α} (e : S ≃ Fin S.card) {m : ℕ} {t : L.Term (α ⊕ Fin m)}
+      (ht : t.varFinsetLeft ⊆ S) :
+      ∃ t' : L.Term (Fin S.card ⊕ Fin m),
+        t'.relabel (Sum.map (fun i => (e.symm i).val) id) = t := by
+    refine Term.exists_relabel_eq_iff.mpr ?_
+    rintro (a | j) ha
+    · exact ⟨Sum.inl (e ⟨a, ht (Term.mem_varFinsetLeft_iff.mpr ha)⟩), by simp⟩
+    · exact ⟨Sum.inr j, rfl⟩
   induction φ with
   | falsum => exact ⟨0, 0, Fin.elim0, Fin.elim0, .falsum, by simp⟩
   | equal t₁ t₂ =>
     let S := t₁.varFinsetLeft ∪ t₂.varFinsetLeft
     let e := S.equivFin
-    refine ⟨S.card, 0, fun i => (e.symm i).val, Fin.elim0,
-      .equal (t₁.restrictVarLeft fun x => e ⟨x.val, Finset.mem_union_left _ x.property⟩)
-        (t₂.restrictVarLeft fun x => e ⟨x.val, Finset.mem_union_right _ x.property⟩), ?_⟩
-    simp only [BoundedFormula.relabel_equal]
-    congr 1 <;> exact (relabel_restrictVarLeft _ _ _ fun x => by simp).symm
+    obtain ⟨t₁', ht₁⟩ := liftTerm e Finset.subset_union_left
+    obtain ⟨t₂', ht₂⟩ := liftTerm e Finset.subset_union_right
+    exact ⟨S.card, 0, fun i => (e.symm i).val, Fin.elim0, .equal t₁' t₂', by simp [ht₁, ht₂]⟩
   | rel R ts =>
     let S := Finset.univ.biUnion fun i => (ts i).varFinsetLeft
     let e := S.equivFin
-    refine ⟨S.card, 0, fun i => (e.symm i).val, Fin.elim0,
-      .rel R fun i => (ts i).restrictVarLeft fun x =>
-        e ⟨x.val, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, x.property⟩⟩, ?_⟩
-    simp only [BoundedFormula.relabel_rel]
-    exact congrArg (BoundedFormula.rel R)
-      (funext fun i => (relabel_restrictVarLeft _ _ _ fun x => by simp).symm)
+    choose ts' hts using fun i =>
+      liftTerm e (Finset.subset_biUnion_of_mem (fun j => (ts j).varFinsetLeft) (Finset.mem_univ i))
+    exact ⟨S.card, 0, fun i => (e.symm i).val, Fin.elim0, .rel R ts', by simp [hts]⟩
   | mem t X =>
     let e := t.varFinsetLeft.equivFin
-    have ht : (t.restrictVarLeft e).relabel (Sum.map (fun i => (e.symm i).val) id) = t :=
-      relabel_restrictVarLeft _ _ _ fun x => by simp
+    obtain ⟨t', ht⟩ := liftTerm e Finset.Subset.rfl
     cases X with
-    | inl b => exact ⟨_, 1, fun i => (e.symm i).val, fun _ => b,
-        .mem (t.restrictVarLeft e) (.inl 0), by simp [ht]⟩
-    | inr j => exact ⟨_, 0, fun i => (e.symm i).val, Fin.elim0,
-        .mem (t.restrictVarLeft e) (.inr j), by simp [ht]⟩
+    | inl b => exact ⟨_, 1, fun i => (e.symm i).val, fun _ => b, .mem t' (.inl 0), by simp [ht]⟩
+    | inr j => exact ⟨_, 0, fun i => (e.symm i).val, Fin.elim0, .mem t' (.inr j), by simp [ht]⟩
   | imp _ _ ih₁ ih₂ =>
     obtain ⟨k₁, l₁, f₁, g₁, ψ₁, rfl⟩ := ih₁
     obtain ⟨k₂, l₂, f₂, g₂, ψ₂, rfl⟩ := ih₂
