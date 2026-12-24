@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Huber.Pair
 public import TauCeti.RingTheory.Huber.Uniform
 public import TauCeti.RingTheory.IntegralClosure.DirectLimit
 
-import Mathlib.Algebra.Colimit.Ring
+import TauCeti.Algebra.Colimit.Ring.Basic
 import TauCeti.RingTheory.Huber.OpenIdeal
 import TauCeti.RingTheory.Huber.Pair.Uniform
 
@@ -359,35 +359,6 @@ variable [∀ i, IsTopologicalRing (A i)] [∀ i, IsTateRing (A i)] [IsTopologic
   (hcover : ∀ x : L, ∃ i a, φ i a = x)
   (hker : ∀ i (a b : A i), φ i a = φ i b → ∃ j, ∃ h : i ≤ j, t i j h a = t i j h b)
 
-omit [∀ i, TopologicalSpace (A i)] [∀ i, IsTopologicalRing (A i)] [∀ i, IsTateRing (A i)]
-  [TopologicalSpace L] [IsTopologicalRing L] [IsHuberRing L] in
-include hφt hcover hker in
-/-- The map from `Ring.DirectLimit` to a ring `L` that the stages exhaust is bijective. -/
-private theorem bijective_ringDirectLimit_lift :
-    Function.Bijective (Ring.DirectLimit.lift A (fun i j h ↦ t i j h) L φ hφt) := by
-  have : Nonempty ι := ⟨(hcover 0).choose⟩
-  refine ⟨(injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_, fun x ↦ ?_⟩
-  · obtain ⟨i, a, rfl⟩ := Ring.DirectLimit.exists_of z
-    rw [Ring.DirectLimit.lift_of] at hz
-    obtain ⟨j, hij, ha⟩ := hker i a 0 (hz.trans (map_zero _).symm)
-    rw [← Ring.DirectLimit.of_f hij, ha, map_zero, map_zero]
-  · obtain ⟨i, a, rfl⟩ := hcover x
-    exact ⟨Ring.DirectLimit.of _ _ i a, Ring.DirectLimit.lift_of ..⟩
-
-/-- The ring homomorphism out of `L` given by a compatible family of morphisms out of the
-stages, obtained by identifying `L` with `Ring.DirectLimit`. -/
-private noncomputable def liftRingHom : L →+* B :=
-  (Ring.DirectLimit.lift A (fun i j h ↦ t i j h) B (fun i ↦ (f i).toRingHom) hf).comp
-    (RingEquiv.ofBijective _ (bijective_ringDirectLimit_lift hφt hcover hker)).symm.toRingHom
-
-omit [TopologicalSpace L] [IsTopologicalRing L] [IsHuberRing L] in
-private theorem liftRingHom_map (i : ι) (a : A i) :
-    liftRingHom hφt f hf hcover hker (φ i a) = (f i).toRingHom a := by
-  have he : (RingEquiv.ofBijective _ (bijective_ringDirectLimit_lift hφt hcover hker)).symm
-      (φ i a) = Ring.DirectLimit.of A (fun i j h ↦ t i j h) i a :=
-    (RingEquiv.symm_apply_eq _).mpr (by simp)
-  simp [liftRingHom, he]
-
 variable [IsUniform B] {A₀ : ∀ i, Subring (A i)}
   (hA₀ : ∀ i, ∀ a ∈ A₀ i, IsPowerBounded a) {L₀ : Subring L}
   (hL₀ : ∀ x ∈ L₀, ∃ i, ∃ a ∈ A₀ i, φ i a = x)
@@ -397,9 +368,12 @@ variable [IsUniform B] {A₀ : ∀ i, Subring (A i)}
 
 include hA₀ hL₀ hϖ hϖ' h in
 /-- The induced map is continuous: it carries `ϖ'ⁿ L₀` into `ϖⁿ B°`, and `B°` is bounded. -/
-private theorem continuous_liftRingHom : Continuous (liftRingHom hφt f hf hcover hker) := by
-  have hϖB : IsTopologicallyNilpotent (liftRingHom hφt f hf hcover hker (ϖ' : L)) := by
-    rw [hϖ', liftRingHom_map]
+private theorem continuous_liftOfExhaustive :
+    Continuous (Ring.DirectLimit.liftOfExhaustive hφt hcover hker
+      (fun i ↦ (f i).toRingHom) hf) := by
+  have hϖB : IsTopologicallyNilpotent (Ring.DirectLimit.liftOfExhaustive hφt hcover hker
+      (fun i ↦ (f i).toRingHom) hf (ϖ' : L)) := by
+    rw [hϖ', Ring.DirectLimit.liftOfExhaustive_map]
     exact hϖ.map (f i₀).continuous_toRingHom
   refine continuous_of_continuousAt_zero _ ?_
   rw [ContinuousAt, map_zero, h.tendsto_left_iff]
@@ -411,25 +385,25 @@ private theorem continuous_liftRingHom : Continuous (liftRingHom hφt f hf hcove
   refine hn ⟨_, rfl, (f i).toRingHom a, ?_, ?_⟩
   · exact mem_powerBoundedSubring.mpr
       ((hA₀ i a ha).map_of_isTateRing (f i).continuous_toRingHom.continuousAt)
-  · simp [Algebra.algebraMap_ofSubsemiring_apply, liftRingHom_map]
+  · simp [Algebra.algebraMap_ofSubsemiring_apply]
 
 /-- **The universal property of the colimit pair.** A compatible family of morphisms of Huber
 pairs `(Aᵢ, Aᵢ⁺) → (B, B⁺)` from Tate stages into a uniform Huber pair induces a morphism
 `(L, L⁺) → (B, B⁺)`, where `L⁺` is contained in the union of the images of the `Aᵢ⁺`. -/
 noncomputable def pairLift : Pair.Hom U V where
-  toRingHom := liftRingHom hφt f hf hcover hker
+  toRingHom := Ring.DirectLimit.liftOfExhaustive hφt hcover hker (fun i ↦ (f i).toRingHom) hf
   continuous_toRingHom :=
-    continuous_liftRingHom hφt f hf hcover hker hA₀ hL₀ hϖ hϖ' h
+    continuous_liftOfExhaustive hφt f hf hcover hker hA₀ hL₀ hϖ hϖ' h
   map_mem_plus x hx := by
     obtain ⟨i, a, ha, rfl⟩ := hU x hx
-    rw [liftRingHom_map]
+    rw [Ring.DirectLimit.liftOfExhaustive_map]
     exact (f i).map_mem_plus a ha
 
 /-- The morphism induced by a compatible family restricts to the family on the stages. -/
 @[simp]
 theorem pairLift_toRingHom_map (i : ι) (a : A i) :
     (pairLift hφt f hf hcover hker hA₀ hL₀ hϖ hϖ' h hU).toRingHom (φ i a) = (f i).toRingHom a :=
-  liftRingHom_map hφt f hf hcover hker i a
+  Ring.DirectLimit.liftOfExhaustive_map ..
 
 end Lift
 
