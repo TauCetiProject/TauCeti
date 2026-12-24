@@ -10,9 +10,8 @@ public import TauCeti.Geometry.Manifold.Complex.Orientation.Determinant
 
 import Mathlib.Analysis.SpecialFunctions.Artanh
 import Mathlib.Topology.Order.Compact
-import TauCeti.Algebra.Field.LinearFractional
-import TauCeti.Algebra.Order.Field.CayleyTransform
 import TauCeti.Analysis.Complex.Beltrami.CoordinateChange
+import TauCeti.Analysis.InnerProductSpace.LinearDistortion.Comparison
 import TauCeti.Geometry.Manifold.Complex.Chart
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.SelfModel
@@ -36,6 +35,8 @@ attains a maximum `m < 1` and the greatest pointwise dilatation is `(1 + m) / (1
 * `Function.beltramiNorm_eq_norm_beltramiCoeff` and
   `Function.pointwiseDilatation_eq_norm_div_minimalStretch` identify the quantities at an
   orientation-preserving point with the corresponding quantities of the real derivative.
+* `Function.pointwiseDilatation_eq_innerDistortion` identifies the pointwise dilatation with the
+  inner distortion of the real derivative at an orientation-preserving point.
 * `Function.pointwiseDilatation_eq_one_iff` characterizes when an orientation-preserving point has
   dilatation one.
 * `Function.sSup_range_beltramiNorm_lt_one` bounds the greatest coefficient ratio norm strictly
@@ -129,13 +130,37 @@ theorem pointwiseDilatation_eq_norm_div_minimalStretch {x : X}
   simpa only [LinearMap.toContinuousLinearMap_coe] using
     (A.toLinearMap.norm_div_minimalStretch_eq_of_det_pos hdet).symm
 
+attribute [local instance] Complex.finrank_real_complex_fact
+
+/-- At an orientation-preserving point, the pointwise dilatation is the inner distortion of the
+real derivative with respect to the standard complex orientation. -/
+theorem pointwiseDilatation_eq_innerDistortion {x : X}
+    (hf : (complexManifoldOrientation ℂ X).IsOrientationPreservingAt
+      (complexManifoldOrientation ℂ Y) f x) :
+    f.pointwiseDilatation x = Complex.orientation.innerDistortion Complex.orientation
+      (show ℂ →L[ℝ] ℂ from mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x).toLinearMap := by
+  let D : ℂ →L[ℝ] ℂ := mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x
+  let A := D.toLinearMap
+  have hdet : 0 < A.det := isOrientationPreservingAt_complexManifoldOrientation_iff_det_pos.mp hf
+  have hlt := LinearMap.norm_conjCoeff_lt_norm_complexCoeff hdet
+  calc
+    f.pointwiseDilatation x = ‖A.toContinuousLinearMap‖ / A.minimalStretch := by
+      rw [LinearMap.toContinuousLinearMap_coe]
+      exact f.pointwiseDilatation_eq_norm_div_minimalStretch hf
+    _ = Complex.orientation.innerDistortion Complex.orientation A := by
+      rw [A.eq_wirtingerPartsCLM, LinearMap.toContinuousLinearMap_coe, norm_wirtingerPartsCLM,
+        minimalStretch_wirtingerPartsCLM, abs_of_pos (sub_pos.mpr hlt),
+        Complex.orientation.innerDistortion_wirtingerPartsCLM_of_lt hlt]
+
 /-- The pointwise dilatation at an orientation-preserving point is at least one. -/
 theorem one_le_pointwiseDilatation {x : X}
     (hf : (complexManifoldOrientation ℂ X).IsOrientationPreservingAt
       (complexManifoldOrientation ℂ Y) f x) :
     1 ≤ f.pointwiseDilatation x := by
-  rw [pointwiseDilatation_def]
-  exact one_le_one_add_div_one_sub (f.beltramiNorm_nonneg x) (f.beltramiNorm_lt_one hf)
+  rw [f.pointwiseDilatation_eq_innerDistortion hf]
+  apply Complex.orientation.one_le_innerDistortion Complex.orientation
+  rw [Orientation.orientedJacobian_self]
+  exact isOrientationPreservingAt_complexManifoldOrientation_iff_det_pos.mp hf
 
 /-- At an orientation-preserving point, the dilatation is one exactly when the conjugate-linear
 coefficient of the real derivative vanishes. -/
@@ -143,11 +168,18 @@ theorem pointwiseDilatation_eq_one_iff {x : X}
     (hf : (complexManifoldOrientation ℂ X).IsOrientationPreservingAt
       (complexManifoldOrientation ℂ Y) f x) :
     f.pointwiseDilatation x = 1 ↔ (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x).toLinearMap.conjCoeff = 0 := by
-  have hcoeff := LinearMap.complexCoeff_ne_zero
-    (isOrientationPreservingAt_complexManifoldOrientation_iff_det_pos.mp hf)
-  rw [pointwiseDilatation_def, one_add_div_one_sub_eq_iff (x := 1)
-    (f.beltramiNorm_lt_one hf).ne (add_pos one_pos one_pos).ne', sub_self, zero_div]
-  exact f.beltramiNorm_eq_zero_iff hcoeff
+  let A : ℂ →ₗ[ℝ] ℂ := (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x).toLinearMap
+  have hJ : 0 < Complex.orientation.orientedJacobian Complex.orientation A := by
+    rw [Orientation.orientedJacobian_self]
+    exact isOrientationPreservingAt_complexManifoldOrientation_iff_det_pos.mp hf
+  rw [f.pointwiseDilatation_eq_innerDistortion hf]
+  change Complex.orientation.innerDistortion Complex.orientation A = 1 ↔ A.conjCoeff = 0
+  rw [Complex.orientation.innerDistortion_eq_one_iff_outerDistortion_eq_one, le_antisymm_iff,
+    and_iff_left (Complex.orientation.one_le_outerDistortion Complex.orientation hJ)]
+  simpa only [← A.eq_wirtingerPartsCLM, add_zero, sub_zero, div_one, ENNReal.ofReal_one, zero_mul,
+    norm_le_zero_iff] using
+    Complex.orientation.outerDistortion_wirtingerPartsCLM_le_iff (k := 0) zero_lt_one
+      A.complexCoeff A.conjCoeff
 
 /-- At a differentiable point, any pair of holomorphic charts computes the same norm of the
 coefficient ratio of the real derivative. -/
