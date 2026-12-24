@@ -9,9 +9,9 @@ public import TauCeti.RepresentationTheory.Pi.External
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.BasicInvariants.Basic
 import Mathlib.LinearAlgebra.Dual.Basis
 import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
-import TauCeti.Algebra.CharP.Two
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.RepresentationTheory.Dual
+import TauCeti.RepresentationTheory.Pi.SignChanges
 import TauCeti.RepresentationTheory.Quotient
 import TauCeti.RepresentationTheory.SymmetricAlgebra.BasicInvariants.Degrees
 import TauCeti.RepresentationTheory.SymmetricAlgebra.BasicInvariants.Diagonal
@@ -22,8 +22,8 @@ import TauCeti.RepresentationTheory.SymmetricAlgebra.BasicInvariants.Diagonal
 Let `σ` be finite and let the group `σ → ℤˣ` act on `K^σ` by changing the signs of the coordinates.
 If `2 ≠ 0` in the domain `K`, the squares of the coordinates are basic invariants. The degree `2`
 occurs once for each coordinate, and the set of degrees would not remember their number. In
-characteristic two, over any commutative ring, the sign changes act trivially and the coordinates
-themselves are basic invariants.
+characteristic two, over any commutative ring, the sign changes act trivially
+(`Representation.signChanges_eq_trivial`) and the coordinates themselves are basic invariants.
 
 ## Main results
 
@@ -31,9 +31,8 @@ themselves are basic invariants.
   basic invariants if `2 ≠ 0`.
 * `Representation.IsBasicInvariants.map_univ_eq_replicate_signChanges_dual`: the multiset of degrees
   of any system of basic invariants if `2 ≠ 0`.
-* `Representation.signChanges_eq_trivial` and
-  `Representation.exists_isBasicInvariants_signChanges_dual_of_charP_two`: in characteristic two the
-  action is trivial, and the coordinates are basic invariants.
+* `Representation.exists_isBasicInvariants_signChanges_dual_of_charP_two`: in characteristic two the
+  coordinates are basic invariants.
 -/
 
 public section
@@ -76,12 +75,6 @@ theorem IsBasicInvariants.map_univ_eq_replicate_signChanges_dual [NoZeroDivisors
   have := NeZero.nontrivial (2 : K)
   obtain ⟨f', -, h'⟩ := exists_isBasicInvariants_signChanges_dual (K := K) (σ := σ)
   rw [h.map_univ_eq h', Multiset.map_const', Finset.card_val, Finset.card_univ]
-
-/-- In characteristic two the sign changes of the coordinates act trivially. -/
-theorem signChanges_eq_trivial [CharP K 2] :
-    (externalPi fun _ : σ ↦ ofDistribMulAction K ℤˣ K) = trivial K (σ → ℤˣ) (σ → K) := by
-  ext ε v i
-  simp [Int.units_smul_eq_cast_mul]
 
 /-- **Sign changes in characteristic two.** The coordinates of `K^σ` themselves are a system of
 basic invariants of the sign changes, of degree `1`. -/
