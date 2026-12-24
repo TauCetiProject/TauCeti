@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 
 import TauCeti.Algebra.FreeAlgebra
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
@@ -209,20 +210,14 @@ with any generator norms that are units. -/
 theorem isPerfPair_halfPairingWithNorms_restrict {c : I → R} (hc : ∀ i, IsUnit (c i)) (ν : I →₀ ℕ)
     [((halfPairing χ hχ).restrict (halfGradedPiece χ hχ ν)).IsPerfPair] :
     ((halfPairingWithNorms χ hχ c).restrict (halfGradedPiece χ hχ ν)).IsPerfPair := by
-  choose u hu using hc
-  obtain rfl : (fun i => (u i : R)) = c := funext hu
-  let e : halfGradedPiece χ hχ ν ≃ₗ[R] halfGradedPiece χ hχ ν :=
-    (halfScaleEquiv χ hχ u).toLinearEquiv.ofSubmodules _ _ <| by
-      refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun x hx => by
-        simpa using halfScale_mem_halfGradedPiece χ hχ _ hx) fun x hx => ?_
-      exact ⟨(halfScaleEquiv χ hχ u).symm x, by
-        simpa using halfScale_mem_halfGradedPiece χ hχ _ hx,
-        (halfScaleEquiv χ hχ u).apply_symm_apply x⟩
-  have h : (halfPairingWithNorms χ hχ fun i => (u i : R)).restrict (halfGradedPiece χ hχ ν) =
-      ((halfPairing χ hχ).restrict (halfGradedPiece χ hχ ν)).compl₁₂ e.toLinearMap
-        (LinearEquiv.refl R _).toLinearMap := by
-    refine LinearMap.ext₂ fun x y => ?_
-    simp [e, halfPairingWithNorms_apply]
+  obtain ⟨u, hu⟩ : IsUnit (ν.prod fun i n => c i ^ n) :=
+    IsUnit.prod_iff.mpr fun i _ => (hc i).pow _
+  have h : (halfPairingWithNorms χ hχ c).restrict (halfGradedPiece χ hχ ν) =
+      ((halfPairing χ hχ).restrict (halfGradedPiece χ hχ ν)).compl₁₂
+        (LinearEquiv.smulOfUnit u).toLinearMap (LinearEquiv.refl R _).toLinearMap :=
+    LinearMap.ext₂ fun x y => by
+      simpa [← hu] using
+        halfPairingWithNorms_eq_mul_of_mem_halfGradedPiece χ hχ c x.property y
   rw [h]
   infer_instance
 

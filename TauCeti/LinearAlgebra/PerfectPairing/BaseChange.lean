@@ -93,15 +93,6 @@ theorem tensorProduct_mk_injective_of_injective [FaithfulSMul R S] (hp : Functio
   refine fun m m' h ↦ hp (LinearMap.ext fun n ↦ FaithfulSMul.algebraMap_injective R S ?_)
   simpa using congr($(congrArg (p.baseChangePairing S) h) (1 ⊗ₜ n))
 
-/-- On the `M`-side, the extended pairing is the base change of `p`, viewed as a map into
-`Dual R N`, followed by the identification of `S ⊗[R] Dual R N` with `Dual S (S ⊗[R] N)`. -/
-theorem baseChangePairing_eq_toDualBaseChange_comp [Free R N] [Module.Finite R N] :
-    p.baseChangePairing S =
-      ((TensorProduct.isBaseChange R N S).toDualBaseChange.toLinearMap ∘ₗ p.baseChange S) := by
-  refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
-  refine (TensorProduct.isBaseChange R N S).algHom_ext _ _ fun n ↦ ?_
-  simp
-
 /-- For `N` finite and projective, the extended pairing is bijective onto `Dual S (S ⊗[R] N)` if and
 only if the base change of `p`, viewed as a map into `Dual R N`, is bijective. -/
 theorem bijective_baseChangePairing_iff [Projective R N] [Module.Finite R N] :
