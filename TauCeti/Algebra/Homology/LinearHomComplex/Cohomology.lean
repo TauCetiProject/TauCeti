@@ -60,6 +60,25 @@ theorem homologyLinearEquiv_homologyMap_symm_mk {K L K' L' : CochainComplex C �
   simp only [ModuleCat.hom_comp, LinearMap.coe_comp, Function.comp_apply] at hπ
   exact (congrArg γ.φH.hom he).trans (hπ.trans (congrArg _ hK))
 
+/-- The homology class of a cycle corresponds to the cohomology class of its cocycle. -/
+private theorem homologyLinearEquiv_homologyπ {K L : CochainComplex C ℤ} {m : ℤ}
+    (x : (linearHomComplex R K L).cycles m) (z : Cocycle K L m)
+    (hz : (linearHomComplex R K L).iCycles m x = (z : Cochain K L m)) :
+    homologyLinearEquiv R K L m ((linearHomComplex R K L).homologyπ m x) =
+      CohomologyClass.mk z := by
+  let d := linearLeftHomologyData R K L m
+  have he : d.cyclesIso.hom x = z := by
+    apply Cocycle.ext
+    have h := congr($(d.cyclesIso_hom_comp_i) x)
+    simp only [ConcreteCategory.comp_apply] at h
+    -- The inclusion of the left homology data is the cocycle coercion.
+    exact h.trans hz
+  have hπ := congr($(d.homologyπ_comp_homologyIso_hom) x)
+  simp only [ConcreteCategory.comp_apply] at hπ
+  rw [homologyLinearEquiv, Iso.toLinearEquiv_apply]
+  -- The projection of the left homology data is `CohomologyClass.mk`.
+  exact hπ.trans (congrArg CohomologyClass.mk he)
+
 end CochainComplex.HomComplex
 
 namespace TauCeti
@@ -165,34 +184,18 @@ theorem restrictionLinearHomComplexHomologyLinearEquiv_homologyπ {n : ℤ}
         (HomotopyCategory.quotient C _).map (Cocycle.equivHomShift.symm z) := by
   let X := linearHomComplex R K L
   let e := X.restrictionDownIntUpIntCyclesIso n (-n) (add_neg_cancel n)
-  let d := linearLeftHomologyData R K L (-n)
-  have he : d.cyclesIso.hom (e.hom x) = z := by
-    apply Cocycle.ext
-    have h := congr($(d.cyclesIso_hom_comp_i) (e.hom x))
-    have h' := congr($(X.restrictionDownIntUpIntCyclesIso_hom_iCycles n (-n)
+  have he : X.iCycles (-n) (e.hom x) = (z : Cochain K L (-n)) := by
+    have h := congr($(X.restrictionDownIntUpIntCyclesIso_hom_iCycles n (-n)
       (add_neg_cancel n)) x)
-    simp only [ConcreteCategory.comp_apply] at h h'
-    have h'' : X.iCycles (-n) (e.hom x) = (z : Cochain K L (-n)) := by
-      refine Eq.trans ?_ hz
-      simpa [e, restrictionXIso] using h'
-    exact h.trans h''
+    simp only [ConcreteCategory.comp_apply] at h
+    refine Eq.trans ?_ hz
+    simpa [e, restrictionXIso] using h
   have hπ := congr($(X.homologyπ_restrictionDownIntUpIntHomologyIso_hom n (-n)
     (add_neg_cancel n)) x)
-  have hπ' := congr($(d.homologyπ_comp_homologyIso_hom) (e.hom x))
-  simp only [ConcreteCategory.comp_apply] at hπ hπ'
-  have hx : X.homologyπ (-n) (e.hom x) =
-      (homologyLinearEquiv R K L (-n)).symm (CohomologyClass.mk z) := by
-    apply (homologyLinearEquiv R K L (-n)).injective
-    rw [LinearEquiv.apply_symm_apply, homologyLinearEquiv, Iso.toLinearEquiv_apply]
-    exact hπ'.trans (congrArg (CohomologyClass.mk) he)
-  rw [← restrictionLinearHomComplexHomologyLinearEquiv_symm_mk R z]
-  apply congrArg (restrictionLinearHomComplexHomologyLinearEquiv R K L n)
-  apply (X.restrictionDownIntUpIntHomologyIso n (-n) (add_neg_cancel n)).toLinearEquiv.injective
-  simp only [Iso.toLinearEquiv_apply]
-  have hcancel := congr($((X.restrictionDownIntUpIntHomologyIso n (-n)
-    (add_neg_cancel n)).inv_hom_id) ((homologyLinearEquiv R K L (-n)).symm (CohomologyClass.mk z)))
-  simp only [ConcreteCategory.comp_apply, ConcreteCategory.id_apply] at hcancel
-  exact hπ.trans (hx.trans hcancel.symm)
+  simp only [ConcreteCategory.comp_apply] at hπ
+  rw [restrictionLinearHomComplexHomologyLinearEquiv_apply, hπ,
+    linearHomComplexHomologyLinearEquiv, LinearEquiv.trans_apply,
+    homologyLinearEquiv_homologyπ R _ z he, CohomologyClass.homLinearEquiv_mk]
 
 /-- Precomposition and postcomposition on regraded Hom-complex homology correspond to
 composition in the homotopy category. -/

@@ -344,6 +344,10 @@ def formHomComplexTranspose [IsIso (J.formDualComplexEval K)] :
   f n := ModuleCat.ofHom J.formTransposeCochain.toIntLinearMap
   comm' p q _ := by
     ext z
+    simp only [ModuleCat.hom_comp, LinearMap.coe_comp, Function.comp_apply, restriction_d,
+      embeddingDownIntUpInt_f]
+    rw [CochainComplex.linearHomComplex_d_hom_apply, CochainComplex.linearHomComplex_d_hom_apply]
+    simp only [ModuleCat.hom_ofHom, AddMonoidHom.coe_toIntLinearMap]
     exact (J.formTransposeCochain_δ z).symm
 
 /-- The component of the chain transpose is the graded transpose. -/
@@ -362,6 +366,9 @@ theorem formHomComplexTranspose_comp_formHomComplexTranspose [IsIso (J.formDualC
     [IsIso (J.formDualComplexEval L)] :
     J.formHomComplexTranspose K L ≫ J.formHomComplexTranspose L K = 𝟙 _ := by
   ext i z
+  simp only [comp_f, ModuleCat.hom_comp, LinearMap.coe_comp, Function.comp_apply, id_f,
+    ModuleCat.hom_id, LinearMap.id_coe, id_eq]
+  rw [J.formHomComplexTranspose_f_apply, J.formHomComplexTranspose_f_apply]
   exact J.formTransposeCochain_formTransposeCochain z
 
 /-- The chain map of Hom complexes induced by maps of the two arguments. -/
