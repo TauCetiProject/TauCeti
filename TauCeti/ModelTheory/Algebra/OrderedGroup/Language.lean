@@ -56,34 +56,4 @@ instance orderedStructure_orderedGroupStructure :
   let := orderStructure Γ
   orderedStructure_sum
 
-section Realize
-
-attribute [local instance] orderedGroupStructure
-
-variable {α : Type*} (v : α → Γ)
-
-/-- The identity symbol, as a term of the language of ordered groups, denotes `1`. -/
-@[simp]
-theorem orderedGroup.realize_func_one (ts : Fin 0 → orderedGroup.Term α) :
-    (Term.func (.inl Group.oneFunc) ts : orderedGroup.Term α).realize v = 1 := by
-  exact (congrFun (orderedGroupStructure_funMap _) _).trans (Group.funMap_one _)
-
-/-- The inverse symbol, applied to a term of the language of ordered groups, denotes the
-inverse. -/
-@[simp]
-theorem orderedGroup.realize_func_inv (ts : Fin 1 → orderedGroup.Term α) :
-    (Term.func (.inl Group.invFunc) ts : orderedGroup.Term α).realize v =
-      ((ts 0).realize v)⁻¹ := by
-  exact (congrFun (orderedGroupStructure_funMap _) _).trans (Group.funMap_inv _)
-
-/-- The multiplication symbol, applied to two terms of the language of ordered groups, denotes the
-product. -/
-@[simp]
-theorem orderedGroup.realize_func_mul (ts : Fin 2 → orderedGroup.Term α) :
-    (Term.func (.inl Group.mulFunc) ts : orderedGroup.Term α).realize v =
-      (ts 0).realize v * (ts 1).realize v := by
-  exact (congrFun (orderedGroupStructure_funMap _) _).trans (Group.funMap_mul _)
-
-end Realize
-
 end TauCeti

@@ -80,18 +80,22 @@ private theorem realize_toFraction (t : orderedGroup.Term β) (w : β → Kˣ) :
   | var x => simp [toFraction]
   | func f ts ih =>
     rcases f with f | f
-    · induction f using Group.functions_cases with
-      | one => simp [toFraction]
+    · -- `simp` cannot apply `Term.realize_func` to the symbol `.inl f` of a sum of languages.
+      have hf := (Term.realize_func (Units.map (V.valuation : K →* V.ValueGroup) ∘ w)
+        (.inl f : orderedGroup.Functions _) ts).trans
+          (congrFun (orderedGroupStructure_funMap f) _)
+      cases f with
+      | one => simp [toFraction, hf]
       | inv =>
         obtain ⟨h₀, h⟩ := ih 0
         have h₁ : (ts 0).toFraction.1.realize (Units.val ∘ w) ≠ 0 := by
           rw [← V.valuation.ne_zero_iff, h]
           simpa using h₀
-        simp [toFraction, h, h₁]
+        simp [toFraction, hf, h, h₁]
       | mul =>
         obtain ⟨h₀, h⟩ := ih 0
         obtain ⟨h₀', h'⟩ := ih 1
-        simp [toFraction, h, h', h₀, h₀', mul_mul_mul_comm]
+        simp [toFraction, hf, h, h', h₀, h₀', mul_mul_mul_comm]
     · exact isEmptyElim f
 
 /-- The `valLang`-formula expressing `|s| ≤ |t|` for two terms `s`, `t` of the language of ordered

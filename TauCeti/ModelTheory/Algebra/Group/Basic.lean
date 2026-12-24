@@ -99,17 +99,6 @@ abbrev invFunc : Language.group.Functions 1 := groupFunc.inv
 /-- The multiplication symbol, viewed as a symbol of `Language.group`. -/
 abbrev mulFunc : Language.group.Functions 2 := groupFunc.mul
 
-/-- Case analysis on a function symbol of the language of groups: it is the identity, the inverse
-or the multiplication symbol. -/
-@[elab_as_elim]
-theorem functions_cases {motive : ∀ n, Language.group.Functions n → Prop} (one : motive 0 oneFunc)
-    (inv : motive 1 invFunc) (mul : motive 2 mulFunc) {n : ℕ} (f : Language.group.Functions n) :
-    motive n f :=
-  match n, f with
-  | 0, .one => one
-  | 1, .inv => inv
-  | 2, .mul => mul
-
 instance (α : Type*) : One (Language.group.Term α) :=
   ⟨Language.Constants.term oneFunc⟩
 
