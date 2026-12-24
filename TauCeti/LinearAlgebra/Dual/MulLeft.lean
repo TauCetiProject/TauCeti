@@ -1,0 +1,54 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Algebra.Defs
+public import Mathlib.LinearAlgebra.Dual.Defs
+public import Mathlib.RingTheory.Ideal.Nonunits
+import Mathlib.LinearAlgebra.Dual.Lemmas
+
+/-!
+# Functionals vanishing on the nonunits factor through left multiplication
+
+Let `B` be an algebra over a field `k`, not necessarily commutative, and `t` a nonzero element of
+`B`. An element `a` with `t * a = 0` is not a unit, since otherwise `t = 0`. So every `k`-linear
+functional `l` on `B` that vanishes on the nonunits vanishes on the kernel of left multiplication
+by `t`, and therefore factors through it: `l b = γ (t * b)` for a functional `γ`.
+
+## Main results
+
+* `TauCeti.exists_dual_mul_eq`: a functional vanishing on the nonunits is `b ↦ γ (t * b)` for
+  some functional `γ`.
+
+## References
+
+Adapted from `New.Variety.exists_dual_mul_eq` in `src/Lib/Shimura/Deformation/TangentCount.lean`
+of leanprover-community/riemann-hypothesis
+(<https://github.com/leanprover-community/riemann-hypothesis>, commit `bc0e48a9c6`, Apache 2.0).
+-/
+
+public section
+
+namespace TauCeti
+
+variable {k B : Type*} [Field k] [Ring B] [Algebra k B] {t : B}
+
+/-- Let `B` be an algebra over a field `k`, `t` a nonzero element of `B` and `l` a `k`-linear
+functional on `B` that vanishes on the nonunits. Then there is a functional `γ` with
+`γ (t * b) = l b` for every `b`. For commutative local `B`, the nonunits are the elements of the
+maximal ideal, by `IsLocalRing.mem_maximalIdeal`. -/
+theorem exists_dual_mul_eq (ht : t ≠ 0) (l : Module.Dual k B)
+    (hl : ∀ m ∈ nonunits B, l m = 0) : ∃ γ : Module.Dual k B, ∀ b, γ (t * b) = l b := by
+  -- `l` vanishes on the kernel of left multiplication by `t`, which consists of nonunits.
+  have h_ker : l ∈ (LinearMap.mulLeft k t).ker.dualAnnihilator :=
+    (Submodule.mem_dualAnnihilator l).mpr fun a ha ↦ by
+      rw [LinearMap.mem_ker, LinearMap.mulLeft_apply] at ha
+      exact hl a (mem_nonunits_iff.mpr fun hu ↦ ht (hu.mul_left_eq_zero.mp ha))
+  obtain ⟨γ, hγ⟩ := (LinearMap.mulLeft k t).range_dualMap_eq_dualAnnihilator_ker.ge h_ker
+  refine ⟨γ, fun b ↦ ?_⟩
+  rw [← hγ, LinearMap.dualMap_apply, LinearMap.mulLeft_apply]
+
+end TauCeti
