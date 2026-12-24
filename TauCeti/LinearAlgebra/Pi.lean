@@ -56,6 +56,8 @@ weights.
   `Submodule.prodEquiv`.
 * `Submodule.finrank_pi_univ`: the dimension of `Submodule.pi Set.univ p` is the sum of the
   dimensions of the submodules `p i`.
+* `Submodule.mem_iInf_comap_funLeft_prodMk`: `f` lies in the submodule of functions on `X × ι` cut
+  out by `S` on each slice if and only if every `fun i ↦ f (x, i)` lies in `S`.
 * `Submodule.finrank_iInf_comap_funLeft_prodMk`: the functions on `X × ι` whose slices all lie in
   a submodule `S` have dimension `card X * finrank S`.
 * `Submodule.span_image_map_pi_bot`: over a finite index type, the families vanishing on `J` with
@@ -216,6 +218,15 @@ public theorem finrank_pi_univ {R ι : Type*} [Semiring R] [StrongRankCondition 
     Module.finrank R (pi Set.univ p) = ∑ i, Module.finrank R (p i) :=
   (piEquiv p).finrank_eq.trans (Module.finrank_pi_fintype R)
 
+/-- A function on `X × ι` lies in `⨅ x, S.comap (LinearMap.funLeft R M (Prod.mk x))` if and only
+if each of its slices `fun i ↦ f (x, i)` lies in `S`. -/
+public theorem mem_iInf_comap_funLeft_prodMk {R M X ι : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] {S : Submodule R (ι → M)} {f : X × ι → M} :
+    f ∈ (⨅ x : X, S.comap (LinearMap.funLeft R M (Prod.mk x))) ↔
+      ∀ x, (fun i ↦ f (x, i)) ∈ S := by
+  simp only [mem_iInf, mem_comap, LinearMap.funLeft, LinearMap.coe_mk, AddHom.coe_mk,
+    Function.comp_def]
+
 /-- The functions on `X × ι` whose slices `fun i ↦ f (x, i)` all lie in `S` form a submodule of
 dimension `card X * finrank S`. -/
 public theorem finrank_iInf_comap_funLeft_prodMk {R M X ι : Type*} [Semiring R]
@@ -226,9 +237,9 @@ public theorem finrank_iInf_comap_funLeft_prodMk {R M X ι : Type*} [Semiring R]
   have h : (⨅ x : X, S.comap (LinearMap.funLeft R M (Prod.mk x))) =
       (pi Set.univ fun _ : X ↦ S).comap (LinearEquiv.curry R M X ι).toLinearMap := by
     ext f
-    have hf (x : X) : LinearMap.funLeft R M (Prod.mk x) f = LinearEquiv.curry R M X ι f x := by
-      ext; simp [LinearMap.funLeft_apply]
-    simp [mem_pi, hf]
+    have hf (x : X) : LinearEquiv.curry R M X ι f x = fun i ↦ f (x, i) := by ext; simp
+    rw [mem_iInf_comap_funLeft_prodMk]
+    simp only [mem_comap, LinearEquiv.coe_toLinearMap, mem_pi, Set.mem_univ, true_imp_iff, hf]
   rw [h, ((LinearEquiv.curry R M X ι).ofSubmodule' _).finrank_eq,
     (piEquiv fun _ : X ↦ S).finrank_eq, Module.finrank_fun_eq_nat_card_mul,
     Nat.card_eq_fintype_card]

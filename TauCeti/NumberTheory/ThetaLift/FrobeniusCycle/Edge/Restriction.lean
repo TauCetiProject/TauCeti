@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.HalfwayLattice
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import TauCeti.LinearAlgebra.Matrix.Divisibility
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ResidueBounds
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
@@ -113,7 +114,7 @@ theorem apply_mem_allEdgesForms_of_mem_originFunctions (e : E)
       rw [← Matrix.mul_assoc, ← hA, Matrix.mul_assoc, ← map_mul, inv_mul_cancel_right]
     rw [mulVec_mulVec _ (T.letterRep n a), ← map_mul, mulVec_mulVec, htr,
       ← mulVec_mulVec, ← mulVec_mulVec]
-    refine Finset.dvd_sum fun α _ ↦ Dvd.dvd.mul_left ?_ _
+    refine Matrix.dvd_mulVec_apply (fun α ↦ ?_) A β
     have h := congrFun hu (e', α)
     rw [edgeRestriction_mulVec_apply, he', Pi.smul_apply, smul_eq_mul] at h
     rw [depthScaling_mulVec, h]

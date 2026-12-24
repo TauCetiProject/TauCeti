@@ -108,19 +108,19 @@ theorem exists_finset_smul_top_le_range_pairingMap_mul_sup_span {r s : ℕ} {θ 
       (B.pow_dvd_pairingMap_mul_nearInverse_sub u hL' hQ' hAv_pair i j)
   have hQ_le : Q.mulVecLin.range ≤ C_all := by
     rintro _ ⟨v, rfl⟩
-    exact (Submodule.mem_iInf _).mpr fun x ↦ hAll (hQ v x)
+    rw [mulVecLin_apply, mem_iInf_comap_funLeft_prodMk]
+    exact fun x ↦ hAll (hQ v x)
   have hB_le : (B.nearInverse u Av L').mulVecLin.range ≤ C_all := by
     rintro _ ⟨v, rfl⟩
-    refine (Submodule.mem_iInf _).mpr fun x ↦ ?_
-    have hslice : LinearMap.funLeft R R (Prod.mk x) ((B.nearInverse u Av L').mulVecLin v) =
-        fun β ↦ (B.nearInverse u Av L' *ᵥ v) (x, β) := by
-      ext; simp [LinearMap.funLeft_apply]
-    rw [Submodule.mem_comap, hslice, B.nearInverse_def, ← mulVec_mulVec,
+    rw [mulVecLin_apply, mem_iInf_comap_funLeft_prodMk]
+    intro x
+    rw [B.nearInverse_def, ← mulVec_mulVec,
       Matrix.blockDiagonal_kronecker_mulVec, ← mulVec_mulVec]
     exact hAv_mem _
   have hS_all (v : (H × Ed) × Exponent N k n → R) (hv : T.w ^ (s - 1) • v ∈ C_all) :
-      (fun p ↦ residue R (v p)) ∈ S_all :=
-    (Submodule.mem_iInf _).mpr fun x ↦ hS (fun β ↦ v (x, β)) (((Submodule.mem_iInf _).mp hv) x)
+      (fun p ↦ residue R (v p)) ∈ S_all := by
+    rw [mem_iInf_comap_funLeft_prodMk] at hv ⊢
+    exact fun x ↦ hS (fun β ↦ v (x, β)) (by simpa only [Pi.smul_def] using hv x)
   -- Apply `exists_finset_card_add_card_le_finrank_and_smul_top_le_sup_span` and bound `#t`.
   obtain ⟨t, ht_card, ht_span⟩ :=
     (B.pairingMap u Q').exists_finset_card_add_card_le_finrank_and_smul_top_le_sup_span
