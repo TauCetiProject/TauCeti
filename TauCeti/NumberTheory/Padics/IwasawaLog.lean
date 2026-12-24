@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Algebra.Logarithm
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.NumberTheory.Padics.LogarithmBranch
 import Mathlib.Algebra.CharP.Algebra
+import Mathlib.Algebra.CharP.Frobenius
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.GroupWithZero.MapMul
@@ -51,7 +52,7 @@ The branch comparison `TauCeti.IsIwasawaLog.natCast_mul_eq_of_map_mul` describes
 extensions: a function `ℓ` that is additive on nonzero products and agrees with the series on the
 disc satisfies `N ℓ x = N log_p x + m ℓ p` for every admissible pair `(N, m)` of `x`, so it differs
 from `log_p` only through its value at `p`. In particular two branches of the logarithm with the
-same parameter agree away from `0` on a field of characteristic zero with the decomposition
+same parameter agree away from `0` on a field with the decomposition
 (`TauCeti.IsLogBranch.eqOn_of_hasIwasawaDecomposition`).
 
 ## Main definitions
@@ -72,10 +73,8 @@ same parameter agree away from `0` on a field of characteristic zero with the de
 * `TauCeti.IsIwasawaLog.map_of_continuous`: compatibility with continuous field embeddings.
 * `TauCeti.HasIwasawaDecomposition.of_denseRange`: transfer along a dense continuous embedding.
 * `TauCeti.hasIwasawaDecomposition_iff`: the defining property of the decomposition.
-* `TauCeti.norm_zpow_natCast_eq_norm_natCast_zpow_of_norm_pow_mul_zpow_sub_one_lt_one` and
-  `TauCeti.mul_natCast_eq_mul_natCast_of_norm_pow_mul_zpow_sub_one_lt_one`:
-  an admissible pair `(N, m)` of `x` has `‖x‖ ^ N = ‖p‖ ^ m`, so the ratio `m / N` depends only
-  on `x`.
+* `TauCeti.mul_natCast_eq_mul_natCast_of_norm_pow_mul_zpow_sub_one_lt_one`: the ratio `m / N` of an
+  admissible pair `(N, m)` of `x` depends only on `x`.
 * `TauCeti.localIwasawaLog_one`: `log_p 1 = 0`.
 * `TauCeti.localIwasawaLog_eq`: the value of `log_p` through any admissible pair;
   `TauCeti.localIwasawaLog_of_not_exists`: the junk value without one.
@@ -206,18 +205,39 @@ private theorem natCast_mul_sub_eq_log
 
 end Multiplicative
 
-/-- **Uniqueness of the branch.** On a field of characteristic zero with the Iwasawa decomposition,
-two branches of the logarithm with the same parameter agree at every nonzero point. -/
+/-- In a field with the Iwasawa decomposition every nonzero `x` has an admissible pair `(N, m)` with
+`N` nonzero in the field. In characteristic `q > 0` the factor `q ^ k` of `N` can be removed,
+because `u ^ q ^ k - 1 = (u - 1) ^ q ^ k` and `p` is fixed by the Frobenius. -/
+private theorem HasIwasawaDecomposition.exists_natCast_ne_zero {p : ℕ} {K : Type*} [NormedField K]
+    (hK : HasIwasawaDecomposition p K) {x : K} (hx : x ≠ 0) :
+    ∃ N : ℕ, (N : K) ≠ 0 ∧ ∃ m : ℤ, ‖x ^ N * (p : K) ^ (-m) - 1‖ < 1 := by
+  obtain ⟨N, hN, m, h⟩ := hasIwasawaDecomposition_iff.mp hK x hx
+  obtain ⟨q, hq⟩ := CharP.exists K
+  rcases CharP.char_is_prime_or_zero K q with hq' | rfl
+  · have : Fact q.Prime := ⟨hq'⟩
+    obtain ⟨k, M, hM, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hN.ne' q hq'.ne_one
+    refine ⟨M, by rwa [Ne, CharP.cast_eq_zero_iff K q], m, ?_⟩
+    have hp : iterateFrobenius K q k (p : K) = p := map_natCast _ p
+    have hu : x ^ (q ^ k * M) * (p : K) ^ (-m) - 1 = (x ^ M * (p : K) ^ (-m) - 1) ^ q ^ k := by
+      rw [← iterateFrobenius_def, map_sub, map_mul, map_zpow₀, hp, map_one, iterateFrobenius_def,
+        ← pow_mul, mul_comm M]
+    rw [hu, norm_pow] at h
+    exact lt_of_pow_lt_pow_left₀ _ zero_le_one (by rwa [one_pow])
+  · have := CharP.charP_to_charZero K
+    exact ⟨N, Nat.cast_ne_zero.mpr hN.ne', m, h⟩
+
+/-- **Uniqueness of the branch.** On a field with the Iwasawa decomposition, two branches of the
+logarithm with the same parameter agree at every nonzero point. -/
 theorem IsLogBranch.eqOn_of_hasIwasawaDecomposition {p : ℕ} {K : Type*} [NormedField K]
-    [CharZero K] (hK : HasIwasawaDecomposition p K) {a : K} {L L' : K → K}
+    (hK : HasIwasawaDecomposition p K) {a : K} {L L' : K → K}
     (hL : IsLogBranch p a L) (hL' : IsLogBranch p a L') : Set.EqOn L L' {0}ᶜ := by
   intro x hx
-  obtain ⟨N, hN, m, h⟩ := hasIwasawaDecomposition_iff.mp hK x hx
+  obtain ⟨N, hN, m, h⟩ := hK.exists_natCast_ne_zero hx
   have h₁ := natCast_mul_sub_eq_log hL.map_mul hL.map_one_add hx h
   have h₂ := natCast_mul_sub_eq_log hL'.map_mul hL'.map_one_add hx h
   rw [hL.map_p] at h₁
   rw [hL'.map_p] at h₂
-  exact mul_left_cancel₀ (Nat.cast_ne_zero.mpr hN.ne') (by linear_combination h₁ - h₂)
+  exact mul_left_cancel₀ hN (by linear_combination h₁ - h₂)
 
 namespace IsIwasawaLog
 
@@ -265,9 +285,9 @@ theorem natCast_mul_eq_of_map_mul (hL : IsIwasawaLog p L) {ℓ : K → K}
   rw [hL.map_p, mul_zero, sub_zero] at hL'
   linear_combination hℓ - hL'
 
-/-- **Uniqueness of the Iwasawa logarithm.** Two Iwasawa logarithms of a field of characteristic
-zero with the Iwasawa decomposition are equal. -/
-theorem eq_of_hasIwasawaDecomposition [CharZero K] (hK : HasIwasawaDecomposition p K)
+/-- **Uniqueness of the Iwasawa logarithm.** Two Iwasawa logarithms of a field with the
+Iwasawa decomposition are equal. -/
+theorem eq_of_hasIwasawaDecomposition (hK : HasIwasawaDecomposition p K)
     (hL : IsIwasawaLog p L) {L' : K → K} (hL' : IsIwasawaLog p L') : L' = L := by
   funext x
   rcases eq_or_ne x 0 with rfl | hx
@@ -312,18 +332,6 @@ end IsIwasawaLog
 section Construction
 
 variable {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K]
-
-/-- The norm relation `‖x‖ ^ N = ‖p‖ ^ m` of an admissible pair `(N, m)` of `x`, that is, one with
-`‖x ^ N p ^ (-m) - 1‖ < 1`. -/
-theorem norm_zpow_natCast_eq_norm_natCast_zpow_of_norm_pow_mul_zpow_sub_one_lt_one
-    {x : K} {N : ℕ} {m : ℤ}
-    (h : ‖x ^ N * (p : K) ^ (-m) - 1‖ < 1) : ‖x‖ ^ (N : ℤ) = ‖(p : K)‖ ^ m := by
-  have : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
-  have hu : ‖x ^ N * (p : K) ^ (-m)‖ = 1 :=
-    norm_eq_one_of_norm_one_sub_lt_one (by rwa [norm_sub_rev])
-  rw [norm_mul, norm_pow, norm_zpow, zpow_neg,
-    mul_inv_eq_one₀ (zpow_ne_zero _ (norm_ne_zero_iff.mpr natCast_p_ne_zero))] at hu
-  rw [zpow_natCast, hu]
 
 /-- Two admissible pairs `(N, m)` and `(N', m')` of the same element satisfy `m N' = m' N`, so the
 ratio `m / N` depends only on the element. -/

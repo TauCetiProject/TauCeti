@@ -30,9 +30,9 @@ value at `0` is not constrained.
 The Iwasawa logarithm (`TauCeti.IsIwasawaLog`, in `TauCeti.NumberTheory.Padics.IwasawaLog`) is
 the branch with parameter `0` that also vanishes at `0`. On a field with the Iwasawa decomposition
 every nonzero `x` has a power `x ^ N` that is `p ^ m` times a principal unit, so a branch is
-determined on `Kˣ` by its parameter (`TauCeti.IsLogBranch.eqOn_of_hasIwasawaDecomposition`); on
-`ℂ_[p]` the branch with parameter `a` is `TauCeti.padicLogBranch p a` (in
-`TauCeti.NumberTheory.Padics.Complex.LogarithmBranch`).
+determined on `Kˣ` by its parameter (`TauCeti.IsLogBranch.eqOn_of_hasIwasawaDecomposition`, in
+`TauCeti.NumberTheory.Padics.IwasawaLog`); on `ℂ_[p]` the branch with parameter `a` is
+`TauCeti.padicLogBranch p a` (in `TauCeti.NumberTheory.Padics.Complex.LogarithmBranch`).
 
 A branch is a homomorphism `Kˣ → K`, so it turns powers into multiples, vanishes at the roots of
 unity and is even. Near a nonzero point `x` it is the translate of the series,

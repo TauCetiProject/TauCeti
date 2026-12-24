@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.Valuation.Spectral
 import TauCeti.Analysis.Normed.Ring.Commensurable
 import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Commensurable
 import TauCeti.NumberTheory.Padics.Complex.Basic
-import TauCeti.NumberTheory.Padics.IwasawaLog
+import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # The rational and real valuations on `ℂ_p`
