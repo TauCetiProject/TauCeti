@@ -162,12 +162,22 @@ private theorem smul_eq_localizationRingEnd (g : G) (x : B) :
 
 /-- The structure map from the plus ring is equivariant. -/
 @[simp]
-theorem smul_algebraMap (g : G) (x : BCrisPlus p ξ) :
+theorem smul_algebraMap_eq_algebraMap_galoisAction (g : G) (x : BCrisPlus p ξ) :
     g • algebraMap (BCrisPlus p ξ) B x =
       algebraMap (BCrisPlus p ξ) B (galoisAction hξ g x) := by
   let _ := mulSemiringAction hξ G
   rw [smul_eq_localizationRingEnd, TauCeti.IsLocalization.localizationRingEnd_algebraMap,
     smul_def]
+
+/-- Any action by ring endomorphisms extending the Galois action on the plus ring agrees
+with the induced action on the Tate-period localization. -/
+theorem smul_eq_of_algebraMap (ρ : G →* B →+* B)
+    (hρ : ∀ (g : G) (a : BCrisPlus p ξ),
+      ρ g (algebraMap (BCrisPlus p ξ) B a) = algebraMap (BCrisPlus p ξ) B (galoisAction hξ g a))
+    (g : G) (x : B) : g • x = ρ g x := by
+  let _ := mulSemiringAction hξ G
+  rw [smul_eq_localizationRingEnd, TauCeti.IsLocalization.localizationRingEnd_unique B
+    (isUnit_algebraMap_smul hξ) ρ (by simpa only [smul_def] using hρ)]
 
 /-- The localized action sends a fraction to the fraction of the two Galois translates. -/
 @[simp]
@@ -185,8 +195,8 @@ theorem smul_mk' (g : G) (a : BCrisPlus p ξ) (s : Dₜ) :
 scoped instance instSMulCommClassLocalization : SMulCommClass G ℚ_[p] B where
   smul_comm g a x := by
     rw [Algebra.smul_def a x, Algebra.smul_def a (g • x),
-      IsScalarTower.algebraMap_apply ℚ_[p] (BCrisPlus p ξ) B, smul_mul', smul_algebraMap,
-      AlgHom.commutes]
+      IsScalarTower.algebraMap_apply ℚ_[p] (BCrisPlus p ξ) B, smul_mul',
+      smul_algebraMap_eq_algebraMap_galoisAction, AlgHom.commutes]
 
 variable {k : Type*} [Field k] [CharP k p] [PerfectRing k p]
   (ι : _root_.WittVector p k →+* O)
@@ -196,7 +206,8 @@ theorem smul_algebraMap_unramifiedConstants (g : G) (hg : ∀ w, g • ι w = ι
     g • algebraMap (BCrisPlus p ξ) B (unramifiedConstants p ξ ι x) =
       algebraMap (BCrisPlus p ξ) B (unramifiedConstants p ξ ι x) := by
   have h : (_root_.MulSemiringAction.toRingHom G O g).comp ι = ι := RingHom.ext hg
-  rw [smul_algebraMap, galoisAction_apply, map_unramifiedConstants, h]
+  rw [smul_algebraMap_eq_algebraMap_galoisAction, galoisAction_apply,
+    map_unramifiedConstants, h]
 
 /-- If every group element fixes the Cohen inclusion `ι` pointwise, the action commutes
 with the unramified scalar action on the Tate-period localization. -/
