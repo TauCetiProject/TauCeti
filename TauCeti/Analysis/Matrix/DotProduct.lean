@@ -39,7 +39,9 @@ polarization for Hermitian forms, read from Mathlib's
 
 The self pairing `star x ⬝ᵥ x` is real: it is the cast of its real part
 (`Matrix.star_dotProduct_self_eq_ofReal_re`), namely of the squared norm `∑ i, ‖x i‖ ^ 2`
-(`Matrix.ofReal_sum_norm_sq_eq_dotProduct_star_self`). A real multiple `c • u uᴴ` of the outer
+(`Matrix.ofReal_sum_norm_sq_eq_dotProduct_star_self`). For a real vector, the square of its sup
+norm is at most `w ⬝ᵥ w` (`Matrix.norm_sq_le_dotProduct_self`), which compares quadratic forms on
+`n → ℝ` with its norm. A real multiple `c • u uᴴ` of the outer
 product of `u` with itself is Hermitian (`Matrix.isHermitian_ofReal_smul_vecMulVec_self_star`).
 -/
 
@@ -173,5 +175,14 @@ omit [Fintype n] [DecidableEq n] in
 theorem isHermitian_ofReal_smul_vecMulVec_self_star (c : ℝ) (u : n → 𝕜) :
     ((c : 𝕜) • vecMulVec u (star u)).IsHermitian :=
   IsHermitian.smul (by simp [IsHermitian, conjTranspose_vecMulVec]) (RCLike.conj_ofReal c)
+
+omit [DecidableEq n] in
+/-- The square of the sup norm of a real vector is at most the sum `w ⬝ᵥ w` of the squares of its
+coordinates. -/
+theorem norm_sq_le_dotProduct_self (w : n → ℝ) : ‖w‖ ^ 2 ≤ w ⬝ᵥ w := by
+  refine (Real.le_sqrt (norm_nonneg w) (dotProduct_self_nonneg w)).1
+    ((pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 fun i ↦ Real.abs_le_sqrt ?_)
+  rw [dotProduct_self_eq_sum_sq]
+  exact Finset.single_le_sum (fun j _ ↦ sq_nonneg (w j)) (Finset.mem_univ i)
 
 end Matrix
