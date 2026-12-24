@@ -25,7 +25,7 @@ the mod `N` cyclotomic character for `N ∣ q - 1`.
 ## Provenance
 
 Adapted from `New.decompGroup_le_cycloGalGroup` in
-`grh/src/Lib/ClassField/GreenbergWiles/SelmerModules.lean` of
+`src/Lib/ClassField/GreenbergWiles/SelmerModules.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC), stated here
 for any valuation subring of any field and any group acting by ring automorphisms, with the

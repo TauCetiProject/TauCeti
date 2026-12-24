@@ -28,12 +28,17 @@ where `[t]` translates a function on `ℚ/ℤ` by `t`: Kolyvagin's derivative op
 
 * `TauCeti.GaloisRep.kolyvaginDerivativeSum_insert`: the derivative at one more prime.
 * `TauCeti.GaloisRep.natCast_pow_mul_mul_kolyvaginDerivativeSum`: equivariance under the units mod
-  `K`, which changes only the shifts.
+  `K`, which multiplies the sum by `aᵉ ψ(a)` and changes the shifts.
 * `TauCeti.GaloisRep.kolyvaginDerivativeSum_eq_of_sum_eq`: if `G` satisfies the distribution
   relations at the primes of `S`, the sum does not depend on the shifts.
 * `TauCeti.GaloisRep.natCast_pow_succ_mul_sub_one_mul_sum_eq_zero`: the relation for the character
-  sum of a function `s` whose twist by a unit differs from `s` by `G`, when the sum of `G`
-  vanishes.
+  sum of a function `s` with `a s(x) - G(x) = s(a x)`, when the sum of `G` vanishes.
+
+## References
+
+* K. Rubin, *Kolyvagin's system of Gauss sums*, Arithmetic Algebraic Geometry (Texel 1989),
+  Progr. Math. 89 (1991), 309–324, for the derivative operators.
+* K. Rubin, *Euler Systems*, Annals of Mathematics Studies 147, Princeton University Press (2000).
 
 ## Provenance
 
@@ -56,7 +61,14 @@ variable {R : Type*} [CommRing R] {k K N M e : ℕ} [NeZero K] [Algebra (ZMod k)
   {S : Finset Nat.Primes} {d f : Nat.Primes → ZMod k} {G G' : AddCircle (1 : ℚ) → ZMod k}
 
 variable (K e ψ L S d) in
-/-- Kolyvagin's derivative followed by a twisted character sum. -/
+/-- **Kolyvagin's derivative sum**, sending `G : ℚ/ℤ → ℤ/k` to
+
+  `∑_{a ∈ (ℤ/K)ˣ} aᵉ ψ(a) (∏_{q ∈ S} ∑_{u ∈ (ℤ/q)ˣ} (L q u - d q) [u / q]) G (a / K)`,
+
+where `[t]` translates a function on `ℚ/ℤ` by `t`. Here `S` is the set of primes at which the
+derivative is taken, `L q` is a homomorphism `(ℤ/q)ˣ → ℤ/k`, a discrete logarithm in the
+applications, and `d q` is a shift of its values. In `aᵉ ψ(a)` the unit `a` is read as its
+representative in `[0, K)`; no divisibility between `K`, the level `N` of `ψ` and `k` is assumed. -/
 noncomputable def kolyvaginDerivativeSum : (AddCircle (1 : ℚ) → ZMod k) →ₗ[ZMod k] R :=
   (∑ a : (ZMod K)ˣ, LinearMap.smulRight
       ((a : ZMod K).val ^ e • LinearMap.proj (ZMod.toRatAddCircle K a))
@@ -67,11 +79,14 @@ noncomputable def kolyvaginDerivativeSum : (AddCircle (1 : ℚ) → ZMod k) →�
         MonoidAlgebra.single (DomMulAct.mk (ofAdd (ZMod.toRatAddCircle q u)))
           ((L q u).toAdd - d q))
 
+/-- With no primes, the derivative sum is the twisted character sum `∑_a aᵉ ψ(a) G (a / K)`. -/
 theorem kolyvaginDerivativeSum_empty :
     kolyvaginDerivativeSum K e ψ L ∅ d G = ∑ a : (ZMod K)ˣ,
       (((a : ZMod K).val ^ e : ℕ) * G (ZMod.toRatAddCircle K a)) • (ψ (a : ZMod K).val) := by
   simp [kolyvaginDerivativeSum]
 
+/-- Adding a prime `q ∉ S` to the derivative sum over `S` replaces `G` by
+`x ↦ ∑_u (L q u - d q) G (x + u / q)`, with `u` running over the units mod `q`. -/
 theorem kolyvaginDerivativeSum_insert {q : Nat.Primes} (hq : q ∉ S) :
     kolyvaginDerivativeSum K e ψ L (insert q S) d G =
       kolyvaginDerivativeSum K e ψ L S d fun x ↦
@@ -85,17 +100,6 @@ theorem kolyvaginDerivativeSum_insert {q : Nat.Primes} (hq : q ∉ S) :
     simp [DomMulAct.smul_apply, add_comm, -MonoidAlgebra.single_sub]
   simp only [kolyvaginDerivativeSum, LinearMap.comp_apply, Finset.prod_insert hq,
     mul_comm _ (S.prod _), map_mul, mul_apply_eq_comp, hD]
-
-/-- `t / K` in `ℚ/ℤ`, multiplied by `a`, is `a t / K`. -/
-theorem nsmul_toRatAddCircle (K a : ℕ) (t : ZMod K) :
-    a • ZMod.toRatAddCircle K t = ZMod.toRatAddCircle K (a * t) := by
-  rw [← map_nsmul, nsmul_eq_mul]
-
-/-- `M` kills `x + b / r` when it kills `x` and `r ∣ M`. -/
-theorem nsmul_add_toRatAddCircle_eq_zero {r : ℕ} (hrM : r ∣ M) {x : AddCircle (1 : ℚ)}
-    (hx : M • x = 0) (b : ZMod r) : M • (x + ZMod.toRatAddCircle r b) = 0 := by
-  rw [nsmul_add, hx, zero_add, nsmul_toRatAddCircle, (ZMod.natCast_eq_zero_iff _ _).mpr hrM,
-    zero_mul, map_zero]
 
 /-- **Equivariance.** Let `K ∣ M`, `N ∣ K` and `k ∣ K`, let every prime of `S` divide `M`, and let
 `c` be a unit mod `K`, represented by the natural number `a`. If `G x = G' (a x)` on the
@@ -113,7 +117,7 @@ theorem natCast_pow_mul_mul_kolyvaginDerivativeSum (hM : K ∣ M) (hN : N ∣ K)
     rw [kolyvaginDerivativeSum_empty, kolyvaginDerivativeSum_empty, Finset.mul_sum]
     refine Fintype.sum_equiv (.mulLeft c) _ _ fun u ↦ ?_
     have hMu : M • ZMod.toRatAddCircle K (u : ZMod K) = 0 := by
-      rw [nsmul_toRatAddCircle, (ZMod.natCast_eq_zero_iff M K).mpr hM, zero_mul, map_zero]
+      rw [ZMod.nsmul_toRatAddCircle, (ZMod.natCast_eq_zero_iff M K).mpr hM, zero_mul, map_zero]
     have hval (n : ℕ) (hn : n ∣ K) :
         (((c : ZMod K) * u).val : ZMod n) = a * ((u : ZMod K).val : ZMod n) := by
       have : NeZero n := ⟨fun h ↦ NeZero.ne K (Nat.eq_zero_of_zero_dvd (h ▸ hn))⟩
@@ -124,7 +128,7 @@ theorem natCast_pow_mul_mul_kolyvaginDerivativeSum (hM : K ∣ M) (hN : N ∣ K)
         ← map_natCast (algebraMap (ZMod k) R) ((u : ZMod K).val ^ e), ← map_mul]
       rw [Nat.cast_pow, Nat.cast_pow, Nat.cast_pow, hval k hk, mul_pow]
     simp only [Equiv.coe_mulLeft, Algebra.smul_def, map_mul, map_natCast, hG hMu,
-      nsmul_toRatAddCircle, ← ha, Units.val_mul, hpow, hval N hN]
+      ZMod.nsmul_toRatAddCircle, ← ha, Units.val_mul, hpow, hval N hN]
     ring
   | insert q S hq ih =>
     obtain ⟨hqM, hS⟩ := Finset.forall_mem_insert q S _ |>.mp hS
@@ -136,9 +140,9 @@ theorem natCast_pow_mul_mul_kolyvaginDerivativeSum (hM : K ∣ M) (hN : N ∣ K)
       abel
     have h_arg : a • (x + ZMod.toRatAddCircle q u) =
         a • x + ZMod.toRatAddCircle q ((v * u : (ZMod q)ˣ) : ZMod q) := by
-      rw [nsmul_add, nsmul_toRatAddCircle, Units.val_mul, hv]
+      rw [nsmul_add, ZMod.nsmul_toRatAddCircle, Units.val_mul, hv]
     simp only [Equiv.coe_mulLeft]
-    rw [hG (nsmul_add_toRatAddCircle_eq_zero hqM hx _), h_arg, h_shift]
+    rw [hG (ZMod.nsmul_add_toRatAddCircle_eq_zero hqM hx _), h_arg, h_shift]
 
 omit [NeZero K] in
 /-- For `r ≡ 1 mod K` with `N ∣ K` and `k ∣ K`, the scalar `rᵉ ψ(r)` is `1`. -/
@@ -171,24 +175,29 @@ theorem kolyvaginDerivativeSum_eq_of_prime (hM : K ∣ M) (hN : N ∣ K) (hk : k
 
 /-- `kolyvaginDerivativeSum` reads only the shifts at the primes of `S` and the values on the
 `M`-torsion of `ℚ/ℤ`, for a multiple `M` of `K` and of the primes of `S`. -/
-theorem kolyvaginDerivativeSum_congr (hM : K ∣ M) (hN : N ∣ K) (hk : k ∣ K)
+theorem kolyvaginDerivativeSum_congr (hM : K ∣ M)
     (hS : ∀ q ∈ S, (q : ℕ) ∣ M) (hf : ∀ q ∈ S, f q = d q)
     (hG : ∀ {x : AddCircle (1 : ℚ)}, M • x = 0 → G x = G' x) :
     kolyvaginDerivativeSum K e ψ L S d G = kolyvaginDerivativeSum K e ψ L S f G' := by
-  have h1 : ((1 : (ZMod K)ˣ) : ZMod K) = (1 : ℕ) := by simp
-  have h := natCast_pow_mul_mul_kolyvaginDerivativeSum (e := e) (ψ := ψ) (L := L) (d := d) (f := f)
-    (G := G) (G' := G') hM hN hk hS h1
-    (fun q hq ↦ ⟨1, by rw [map_one, toAdd_one, zero_add, hf q hq], by simp⟩)
-    (fun hx ↦ by rw [one_nsmul]; exact hG hx)
-  rwa [natCast_pow_mul_eq_one hN hk (Nat.ModEq.refl 1), one_mul] at h
+  induction S using Finset.induction generalizing G G' with
+  | empty =>
+    rw [kolyvaginDerivativeSum_empty, kolyvaginDerivativeSum_empty]
+    refine Finset.sum_congr rfl fun a _ ↦ ?_
+    rw [hG (by simpa using ZMod.nsmul_add_toRatAddCircle_eq_zero hM (nsmul_zero M) (a : ZMod K))]
+  | insert q S hq ih =>
+    obtain ⟨hqM, hS⟩ := Finset.forall_mem_insert q S _ |>.mp hS
+    obtain ⟨hfq, hf⟩ := Finset.forall_mem_insert q S _ |>.mp hf
+    rw [kolyvaginDerivativeSum_insert hq, kolyvaginDerivativeSum_insert hq]
+    refine ih hS hf fun hx ↦ Finset.sum_congr rfl fun u _ ↦ ?_
+    rw [hfq, hG (ZMod.nsmul_add_toRatAddCircle_eq_zero hqM hx _)]
 
-/-- **The relation for the character sum.** Let `K ∣ M`, `N ∣ K` and `k ∣ K`, let `c` be a unit
-mod `K` represented by `a`, and let `s : ℚ/ℤ → ℤ` and `G : ℚ/ℤ → ℤ/k` satisfy
-`a s(x) - G x = s(a x)` mod `k` on the `M`-torsion. If the character sum of `G` vanishes, then
+/-- **The relation for the character sum.** Let `N ∣ K` and `k ∣ K`, let `c` be a unit mod `K`
+represented by `a`, and let `s : ℚ/ℤ → ℤ` and `G : ℚ/ℤ → ℤ/k` satisfy
+`a s(x) - G x = s(a x)` mod `k` on the `K`-torsion. If the character sum of `G` vanishes, then
 `aᵉ⁺¹ ψ(a) - 1` kills the character sum `∑_u s(u / K) uᵉ ψ(u)` of `s`. -/
-theorem natCast_pow_succ_mul_sub_one_mul_sum_eq_zero (hM : K ∣ M) (hN : N ∣ K) (hk : k ∣ K)
+theorem natCast_pow_succ_mul_sub_one_mul_sum_eq_zero (hN : N ∣ K) (hk : k ∣ K)
     {c : (ZMod K)ˣ} {a : ℕ} (ha : (c : ZMod K) = a) {s : AddCircle (1 : ℚ) → ℤ}
-    (hG : ∀ {x : AddCircle (1 : ℚ)}, M • x = 0 → a • (s x : ZMod k) - G x = s (a • x))
+    (hG : ∀ {x : AddCircle (1 : ℚ)}, K • x = 0 → a • (s x : ZMod k) - G x = s (a • x))
     (h_zero : kolyvaginDerivativeSum K e ψ L ∅ d G = 0) :
     ((a ^ (e + 1) : ℕ) * ψ a - 1 : R) * ∑ u : (ZMod K)ˣ,
       (s (ZMod.toRatAddCircle K u) : R) * (((u : ZMod K).val ^ e : ℕ) * ψ (u : ZMod K).val) =
@@ -203,7 +212,7 @@ theorem natCast_pow_succ_mul_sub_one_mul_sum_eq_zero (hM : K ∣ M) (hN : N ∣ 
     ring
   have h_equiv : ((a ^ e : ℕ) * ψ a : R) * kolyvaginDerivativeSum K e ψ L ∅ d (a • F - G) =
       kolyvaginDerivativeSum K e ψ L ∅ d F :=
-    natCast_pow_mul_mul_kolyvaginDerivativeSum hM hN hk (by simp) ha (by simp) fun hx ↦ hG hx
+    natCast_pow_mul_mul_kolyvaginDerivativeSum dvd_rfl hN hk (by simp) ha (by simp) fun hx ↦ hG hx
   have h_sub : kolyvaginDerivativeSum K e ψ L ∅ d (a • F - G) =
       (a : R) * kolyvaginDerivativeSum K e ψ L ∅ d F := by
     rw [map_sub, map_nsmul, h_zero, sub_zero, nsmul_eq_mul]
@@ -214,16 +223,16 @@ theorem natCast_pow_succ_mul_sub_one_mul_sum_eq_zero (hM : K ∣ M) (hN : N ∣ 
         ring
     _ = _ := h_equiv
 
-/-- **Shift independence.** Let `K ∣ M`, `N ∣ K` and `k ∣ K`, let every prime of `I` divide `M`
+/-- **Shift independence.** Let `K ∣ M`, `N ∣ K` and `k ∣ K`, let every prime of `S` divide `M`
 and be `≡ 1 mod K`, and let `F : ℚ/ℤ → ℤ/k` satisfy the distribution relation
-`∑_{b mod q} F (x + b / q) = F (q x)` for every `q ∈ I` and every `x` in the `M`-torsion. For
-`S ⊆ I`, the derivative sum of `F` does not depend on the shifts. -/
+`∑_{b mod q} F (x + b / q) = F (q x)` for every `q ∈ S` and every `x` in the `M`-torsion. Then the
+derivative sum of `F` over `S` does not depend on the shifts. -/
 theorem kolyvaginDerivativeSum_eq_of_sum_eq (hM : K ∣ M) (hN : N ∣ K) (hk : k ∣ K)
-    {I : Finset Nat.Primes} (hI_dvd : ∀ q ∈ I, (q : ℕ) ∣ M)
-    (hI_one : ∀ q ∈ I, (q : ℕ) ≡ 1 [MOD K]) {F : AddCircle (1 : ℚ) → ZMod k}
-    (hF : ∀ q ∈ I, ∀ {x : AddCircle (1 : ℚ)}, M • x = 0 →
+    (hS_dvd : ∀ q ∈ S, (q : ℕ) ∣ M) (hS_one : ∀ q ∈ S, (q : ℕ) ≡ 1 [MOD K])
+    {F : AddCircle (1 : ℚ) → ZMod k}
+    (hF : ∀ q ∈ S, ∀ {x : AddCircle (1 : ℚ)}, M • x = 0 →
       ∑ b : ZMod q, F (x + ZMod.toRatAddCircle q b) = F ((q : ℕ) • x))
-    {S : Finset Nat.Primes} (hS : S ⊆ I) (d f : Nat.Primes → ZMod k) :
+    (d f : Nat.Primes → ZMod k) :
     kolyvaginDerivativeSum K e ψ L S d F = kolyvaginDerivativeSum K e ψ L S f F := by
   classical
   induction S using Finset.strongInduction generalizing d f with
@@ -236,16 +245,17 @@ theorem kolyvaginDerivativeSum_eq_of_sum_eq (hM : K ∣ M) (hN : N ∣ K) (hk : 
     | insert r T hrT ihT =>
       obtain ⟨hr, hT⟩ := Finset.insert_subset_iff.mp hT
       refine .trans ?_ (ihT hT)
-      have erase_le : S.erase r ⊆ I := (Finset.erase_subset r S).trans hS
       have hr_not : r ∉ S.erase r := Finset.notMem_erase r S
-      have h_dvd : ∀ q ∈ S.erase r, (q : ℕ) ∣ M := fun q hq ↦ hI_dvd q (erase_le hq)
+      have h_dvd : ∀ q ∈ S.erase r, (q : ℕ) ∣ M := fun q hq ↦
+        hS_dvd q (Finset.mem_of_mem_erase hq)
       let G₁ (x : AddCircle (1 : ℚ)) : ZMod k := ∑ u : (ZMod r)ˣ,
         ((L r u).toAdd - (insert r T).piecewise d f r) * F (x + ZMod.toRatAddCircle r u)
       let H (x : AddCircle (1 : ℚ)) : ZMod k := ∑ b : ZMod r, F (x + ZMod.toRatAddCircle r b)
       have h_vanish : kolyvaginDerivativeSum K e ψ L (S.erase r) ((insert r T).piecewise d f) H =
           kolyvaginDerivativeSum K e ψ L (S.erase r) ((insert r T).piecewise d f) F :=
-        (kolyvaginDerivativeSum_eq_of_prime hM hN hk h_dvd (hI_one r (hS hr)) hr_not
-          (fun hx ↦ hF r (hS hr) hx)).trans (ih _ (Finset.erase_ssubset hr) erase_le _ _)
+        (kolyvaginDerivativeSum_eq_of_prime hM hN hk h_dvd (hS_one r hr) hr_not (hF r hr)).trans <|
+          ih _ (Finset.erase_ssubset hr) h_dvd (fun q hq ↦ hS_one q (Finset.mem_of_mem_erase hq))
+            (fun q hq ↦ hF q (Finset.mem_of_mem_erase hq)) _ _
       rw [← Finset.insert_erase hr, kolyvaginDerivativeSum_insert hr_not,
         kolyvaginDerivativeSum_insert hr_not]
       calc kolyvaginDerivativeSum K e ψ L (S.erase r) ((insert r T).piecewise d f) G₁
@@ -253,7 +263,7 @@ theorem kolyvaginDerivativeSum_eq_of_sum_eq (hM : K ∣ M) (hN : N ∣ K) (hk : 
               (G₁ + (d r - f r) • (H - F)) := by
             rw [map_add, map_smul, map_sub, h_vanish, sub_self, smul_zero, add_zero]
         _ = kolyvaginDerivativeSum K e ψ L (S.erase r) (T.piecewise d f) _ :=
-            kolyvaginDerivativeSum_congr hM hN hk h_dvd
+            kolyvaginDerivativeSum_congr hM h_dvd
               (fun q hq ↦ by simp [Finset.ne_of_mem_erase hq]) fun _ ↦ by
                 simp only [G₁, H, Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul,
                   Finset.piecewise_insert_self, Finset.piecewise_eq_of_notMem _ _ _ hrT,
@@ -261,7 +271,7 @@ theorem kolyvaginDerivativeSum_eq_of_sum_eq (hM : K ∣ M) (hN : N ∣ K) (hk : 
                   map_zero, add_zero, add_sub_cancel_left, Finset.mul_sum, ← Finset.sum_add_distrib]
                 refine Finset.sum_congr rfl fun u _ ↦ ?_
                 ring
-  exact (kolyvaginDerivativeSum_congr hM hN hk (fun q hq ↦ hI_dvd q (hS hq))
-    (fun q hq ↦ by simp [hq]) fun _ ↦ rfl).trans (step S le_rfl)
+  exact (kolyvaginDerivativeSum_congr hM hS_dvd (fun q hq ↦ by simp [hq]) fun _ ↦ rfl).trans
+    (step S le_rfl)
 
 end TauCeti.GaloisRep

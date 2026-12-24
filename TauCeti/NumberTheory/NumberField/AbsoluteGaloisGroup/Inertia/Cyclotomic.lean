@@ -8,8 +8,11 @@ module
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Basic
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
+import TauCeti.Data.ZMod.Pow
 import TauCeti.NumberTheory.Cyclotomic.Inertia
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Inertia groups and the cyclotomic characters
@@ -31,8 +34,16 @@ valuation subrings of `Ω`, and the proof is the local one of
 `TauCeti/NumberTheory/Cyclotomic/Inertia.lean`: an element of inertia fixes the roots of unity of
 order a unit at the place.
 
+At a place `A` of the algebraic closure of any field, an element of inertia with trivial cyclotomic
+character mod `m` has trivial cyclotomic character mod `m a` for every unit `a` at `A`
+(`TauCeti.GaloisRep.localModularCyclotomicCharacter_mul_eq_one_of_mem_inertiaGroup`).
+
 ## Provenance
 
+`TauCeti.GaloisRep.localModularCyclotomicCharacter_mul_eq_one_of_mem_inertiaGroup` is adapted from
+`src/Lib/Cyclotomic/Kolyvagin/DerivativeCocycles.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC).
 `TauCeti.GaloisRep.cyclotomicCharacter_eq_one_of_mem_inertiaAbove` is adapted from
 `New.Selmer.cyclotomicChar_eq_one_of_mem_inertiaAbove`
 (`src/Lib/ClassField/Global/CMSplittingCharacters.lean`), in the folder `grh` of
@@ -69,6 +80,37 @@ theorem inertiaGroup_le_ker_localModularCyclotomicCharacter
   exact IsCyclotomicExtension.isUnramifiedAt_of_natCast_notMem _ N hN P
 
 end NumberField
+
+section ValuationSubring
+
+variable {K : Type*} [Field K] {A : ValuationSubring (AlgebraicClosure K)}
+  {g : Gal(AlgebraicClosure K/K)}
+
+/-- **Inertia and the roots of unity.** Let `g` lie in the inertia group of `A` and fix the
+`m`-th roots of unity, and let `a` be a unit at `A`. Then `g` fixes the `(m a)`-th roots of
+unity. -/
+theorem localModularCyclotomicCharacter_mul_eq_one_of_mem_inertiaGroup
+    (hg : g ∈ A.inertiaGroup Gal(AlgebraicClosure K/K)) {m a : ℕ} [NeZero (m : K)]
+    [NeZero ((m * a : ℕ) : K)] (ha : A.valuation (a : AlgebraicClosure K) = 1)
+    (hgm : localModularCyclotomicCharacter K m g = 1) :
+    localModularCyclotomicCharacter K (m * a) g = 1 := by
+  have : NeZero (m * a) := .of_neZero_natCast K
+  refine Units.ext <| .symm <| localModularCyclotomicCharacter_unique K (m * a) g fun ζ hζ ↦ ?_
+  have hζ' : (ζ : AlgebraicClosure K) ^ (m * a) = 1 := by
+    rw [← Units.val_pow_eq_pow_val, (mem_rootsOfUnity _ _).mp hζ, Units.val_one]
+  -- `ζ ^ a` is an `m`-th root of unity, so `g` fixes it
+  have hζa : ζ ^ a ∈ rootsOfUnity m (AlgebraicClosure K) := by
+    rw [mem_rootsOfUnity, ← pow_mul, mul_comm, (mem_rootsOfUnity _ _).mp hζ]
+  have h_fix := localModularCyclotomicCharacter_spec K m g hζa
+  rw [hgm, Units.val_one, ← Units.val_pow_eq_pow_val,
+    pow_val_one ((mem_rootsOfUnity _ _).mp hζa)] at h_fix
+  rw [Units.val_one, pow_val_one hζ']
+  exact ValuationSubring.smul_eq_of_mem_inertiaGroup_of_smul_pow_eq _ A hg ha
+    (A.valuation.map_eq_one_of_pow_eq_one (NeZero.ne (m * a)) hζ')
+    (by simpa only [AlgEquiv.smul_def, Units.val_pow_eq_pow_val, AlgEquiv.coe_toRingEquiv]
+      using h_fix)
+
+end ValuationSubring
 
 section InertiaAbove
 

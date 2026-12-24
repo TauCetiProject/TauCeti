@@ -106,16 +106,17 @@ theorem ringChar_residueField_eq_iff_valuation_lt_one {q : ℕ} (hq : q.Prime) :
   rw [ringChar.eq_iff, charP_residueField_iff hq, O.valuation_lt_one_iff, SubringClass.coe_natCast]
 
 /-- **Fixed points of `x ↦ x ^ q` are congruent to integers.** If the prime `q` lies in the maximal
-ideal of a valuation subring `O`, every `x` with `x ^ q = x`, which lies in `O` as it is integral
-over `ℤ`, is congruent to an integer modulo the maximal ideal: its residue is fixed by the Frobenius
-map, so it lies in the prime field. -/
+ideal of a valuation subring `O`, every `x` with `x ^ q = x` is congruent to an integer modulo the
+maximal ideal. -/
 theorem exists_valuation_sub_intCast_lt_one_of_pow_eq_self {q : ℕ} (hq : q.Prime)
     (hqO : O.valuation q < 1) {x : K} (hxq : x ^ q = x) :
     ∃ n : ℤ, O.valuation (x - n) < 1 := by
   have : Fact q.Prime := ⟨hq⟩
+  -- `x` is integral over `ℤ`, so it lies in `O`
   have hx : x ∈ O := O.mem_of_isIntegral_int (TauCeti.isIntegral_of_pow_eq_self hq.one_lt.ne' hxq)
   have : CharP (ResidueField O) q :=
     ringChar.eq_iff.1 ((O.ringChar_residueField_eq_iff_valuation_lt_one hq).2 hqO)
+  -- the residue of `x` is fixed by the Frobenius map, so it lies in the prime field
   have ha : residue O ⟨x, hx⟩ ^ q = residue O ⟨x, hx⟩ := by
     rw [← map_pow]
     exact congrArg (residue O) (Subtype.ext hxq)

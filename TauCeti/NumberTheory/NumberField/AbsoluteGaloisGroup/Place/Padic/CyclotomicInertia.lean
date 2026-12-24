@@ -37,7 +37,7 @@ ring of `ℚ_ℓᵃˡᵍ` along an embedding `e : ℚᵃˡᵍ →+* ℚ_ℓᵃˡ
 ## Provenance
 
 Adapted from `New.exists_inertia_cyclotomicChar_eq` in
-`grh/src/Lib/Cyclotomic/Kolyvagin/DerivativeCocycles.lean` of
+`src/Lib/Cyclotomic/Kolyvagin/DerivativeCocycles.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC), stated with
 Mathlib's inertia subgroup and `cyclotomicCharacter`, for any `ℓ`-adic unit.

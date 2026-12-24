@@ -14,11 +14,13 @@ public import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Family
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
+import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.Data.ZMod.Pow
 import TauCeti.FieldTheory.IsAlgClosed.Units
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.DiscreteLog
 import TauCeti.NumberTheory.Cyclotomic.Place.Decomposition
-import TauCeti.NumberTheory.Cyclotomic.PlaceFrobenius
+import TauCeti.NumberTheory.Cyclotomic.Place.Frobenius
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Cyclotomic
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
 
@@ -36,11 +38,18 @@ the derivative sum (`TauCeti.GaloisRep.kolyvaginDerivativeSum`) over `S` of the 
 ## Main definitions and results
 
 * `TauCeti.GaloisRep.IsKolyvaginSystem`: a family of locally constant `Υ`-cocycles, one for each
-  `S ⊆ P`, unramified away from `l`, `p` and `S`, vanishing at `γ`, and linked at each `q ∈ P` by
-  the relation between Frobenius and inertia.
+  `S ⊆ P`, vanishing on the inertia over `ℚ(ζ_N)` at the places away from `l`, `p` and `S`,
+  vanishing at `γ`, and linked at each `q ∈ P` by the relation between Frobenius and inertia.
 * `TauCeti.GaloisRep.exists_isKolyvaginSystem`: Kolyvagin's cocycles form such a system, and if
   `κ ∅` vanishes on the inertia group at a place above `p`, then `Υ γ - 1` kills the twisted
   Stickelberger sum `∑_a m_c(a / N lⁿ) aᵉ ψ(a)` in `O / lⁿ`.
+
+## References
+
+* K. Rubin, *Kolyvagin's system of Gauss sums*, Arithmetic Algebraic Geometry (Texel 1989),
+  Progr. Math. 89 (1991), 309–324.
+* G. Banaszak, W. Gajda, *Euler systems for higher K-theory of number fields*, J. Number Theory 58
+  (1996), for the twist by a power of the cyclotomic character.
 
 ## Provenance
 
@@ -64,40 +73,43 @@ namespace TauCeti.GaloisRep
 
 section Character
 
-variable (l : ℕ) [Fact l.Prime] {O : Type*} [CommRing O] [Algebra ℤ_[l] O] (e : ℕ) {N : ℕ}
-  [NeZero N]
+variable (K : Type*) [Field K] (l : ℕ) [Fact l.Prime] {O : Type*} [CommRing O] [Algebra ℤ_[l] O]
+  (e : ℕ) {N : ℕ}
 
-/-- **The character `cycᵉ ψ`** of `G_ℚ` with values in `Oˣ`, for the `l`-adic cyclotomic
-character `cyc` and a Dirichlet character `ψ` mod `N`, seen on `G_ℚ` through the cyclotomic
+/-- **The character `cycᵉ ψ`** of `G_K` with values in `Oˣ`, for the `l`-adic cyclotomic
+character `cyc` and a Dirichlet character `ψ` mod `N`, seen on `G_K` through the cyclotomic
 character mod `N` (`DirichletCharacter.toGalois`). -/
-noncomputable def cyclotomicPowDirichlet (ψ : DirichletCharacter O N) :
-    Field.absoluteGaloisGroup ℚ →* Oˣ :=
-  ((Units.map (algebraMap ℤ_[l] O : ℤ_[l] →* O)).comp (localCyclotomicCharacter l ℚ)) ^ e *
-    ψ.toGalois ℚ
+noncomputable def cyclotomicPowDirichlet [NeZero (N : K)] (ψ : DirichletCharacter O N) :
+    Field.absoluteGaloisGroup K →* Oˣ :=
+  ((Units.map (algebraMap ℤ_[l] O : ℤ_[l] →* O)).comp (localCyclotomicCharacter l K)) ^ e *
+    ψ.toGalois K
 
-variable {l e} {ψ : DirichletCharacter O N}
+variable {K l e} {ψ : DirichletCharacter O N}
 
-theorem coe_cyclotomicPowDirichlet_apply (g : Field.absoluteGaloisGroup ℚ) :
-    (cyclotomicPowDirichlet l e ψ g : O) =
-      algebraMap ℤ_[l] O (localCyclotomicCharacter l ℚ g) ^ e *
-        ψ (localModularCyclotomicCharacter ℚ N g) := by
+theorem coe_cyclotomicPowDirichlet_apply [NeZero (N : K)] (g : Field.absoluteGaloisGroup K) :
+    (cyclotomicPowDirichlet K l e ψ g : O) =
+      algebraMap ℤ_[l] O (localCyclotomicCharacter l K g) ^ e *
+        ψ (localModularCyclotomicCharacter K N g) := by
   simp [cyclotomicPowDirichlet]
 
 /-- If `g` raises the `N lⁿ`-th roots of unity to the power `a`, then on an `O`-module element
 killed by `lⁿ` the value of `cycᵉ ψ` at `g` acts as the scalar `aᵉ ψ(a)`. -/
-theorem cyclotomicPowDirichlet_smul {g : Field.absoluteGaloisGroup ℚ} {n a : ℕ}
-    (hg : (localModularCyclotomicCharacter ℚ (N * l ^ n) g : ZMod (N * l ^ n)) = a) {V : Type*}
+theorem cyclotomicPowDirichlet_smul [NeZero (N : K)] {n : ℕ} [NeZero ((N * l ^ n : ℕ) : K)]
+    {g : Field.absoluteGaloisGroup K} {a : ℕ}
+    (hg : (localModularCyclotomicCharacter K (N * l ^ n) g : ZMod (N * l ^ n)) = a) {V : Type*}
     [AddCommGroup V] [Module O V] {x : V} (hx : l ^ n • x = 0) :
-    (cyclotomicPowDirichlet l e ψ g : O) • x = ((a ^ e : ℕ) * ψ a : O) • x := by
-  have hl : (localModularCyclotomicCharacter ℚ (l ^ n) g : ZMod (l ^ n)) = a :=
-    Kolyvagin.coe_localModularCyclotomicCharacter_eq_of_dvd (dvd_mul_left (l ^ n) N) hg
-  have hN : (localModularCyclotomicCharacter ℚ N g : ZMod N) = a :=
-    Kolyvagin.coe_localModularCyclotomicCharacter_eq_of_dvd (dvd_mul_right N (l ^ n)) hg
-  have h_adic : ((l : ℤ_[l]) ^ n) ∣ (localCyclotomicCharacter l ℚ g : ℤ_[l]) - a := by
+    (cyclotomicPowDirichlet K l e ψ g : O) • x = ((a ^ e : ℕ) * ψ a : O) • x := by
+  have : NeZero ((l ^ n : ℕ) : K) :=
+    ⟨fun h ↦ NeZero.ne ((N * l ^ n : ℕ) : K) (by rw [Nat.cast_mul, h, mul_zero])⟩
+  have hl : (localModularCyclotomicCharacter K (l ^ n) g : ZMod (l ^ n)) = a :=
+    coe_localModularCyclotomicCharacter_eq_of_dvd (dvd_mul_left (l ^ n) N) hg
+  have hN : (localModularCyclotomicCharacter K N g : ZMod N) = a :=
+    coe_localModularCyclotomicCharacter_eq_of_dvd (dvd_mul_right N (l ^ n)) hg
+  have h_adic : ((l : ℤ_[l]) ^ n) ∣ (localCyclotomicCharacter l K g : ℤ_[l]) - a := by
     rw [← Ideal.mem_span_singleton, ← PadicInt.ker_toZModPow, RingHom.mem_ker, map_sub,
       toZModPow_localCyclotomicCharacter, hl, map_natCast, sub_self]
   obtain ⟨b, hb⟩ : ((l : O) ^ n) ∣
-      algebraMap ℤ_[l] O (localCyclotomicCharacter l ℚ g) ^ e - (a : O) ^ e := by
+      algebraMap ℤ_[l] O (localCyclotomicCharacter l K g) ^ e - (a : O) ^ e := by
     simpa using map_dvd (algebraMap ℤ_[l] O) (h_adic.trans (sub_dvd_pow_sub_pow _ _ e))
   have hx' : ((l : O) ^ n) • x = 0 := by rw [← Nat.cast_pow, Nat.cast_smul_eq_nsmul, hx]
   rw [coe_cyclotomicPowDirichlet_apply, hN, Nat.cast_pow]
@@ -136,7 +148,9 @@ private theorem nsmul_smul_sub_eq_zero_of_isJacobiFamily [NeZero M]
     rwa [ha, hμ.val_toRootsOfUnity_coe, pow_val_natCast hμ.pow_eq_one] at h
   have h := hJ.map_apply hx (σ : Ω →+* Ω) hμ hσμ
   rw [nsmul_sub, smul_comm, sub_eq_zero]
-  exact Additive.toMul.injective (Units.ext h)
+  refine Additive.toMul.injective (Units.ext ?_)
+  rw [AlgEquiv.coe_toMul_smul]
+  exact h
 
 /-- Let `m • y` be a Jacobi family at level `M`, and let `x` be killed by `M`. Then
 `commutatorLog` names the root of unity `γ y(x) / (g γ g⁻¹) y(x)`. -/
@@ -181,32 +195,31 @@ private theorem sum_commutatorLog_eq_of_isJacobiFamily [NeZero m] [NeZero M]
   obtain ⟨k, k_pos, hk⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp h_order
   have : NeZero (m * k) := ⟨Nat.mul_ne_zero (NeZero.ne m) k_pos.ne'⟩
   rw [← mul_nsmul] at hk
-  have h_conj := smul_eq_conj_smul γ g hk
+  have h_conj := (conj_smul_eq_smul_of_nsmul_eq_zero γ g hk).symm
   have h_level_r : M • (r • x) = 0 := by rw [smul_comm, hx, smul_zero]
   apply rootHom_injective hζ
   rw [map_sum, rootHom_commutatorLog_of_isJacobiFamily hζ hJ h_level_r]
   simp only [rootHom_commutatorLog_of_isJacobiFamily hζ hJ
-    (nsmul_add_toRatAddCircle_eq_zero hrM hx _)]
+    (ZMod.nsmul_add_toRatAddCircle_eq_zero hrM hx _)]
   simp only [hD, smul_sub, Finset.smul_sum] at h_conj
   rw [Finset.sum_sub_distrib]
   exact sub_eq_sub_iff_sub_eq_sub.mp h_conj
 
 /-- Let `m • y` be a Jacobi family at level `M`, with `K ∣ M`, `N ∣ K` and `m ∣ K`, and let every
-prime of `I` divide `M` and be `≡ 1 mod c K`. For `S ⊆ I`, the derivative sum of the exponents
+prime of `S` divide `M` and be `≡ 1 mod c K`. The derivative sum over `S` of the exponents
 `x ↦ commutatorLog γ (y x) g` does not depend on the shifts. -/
 private theorem kolyvaginDerivativeSum_commutatorLog_eq_of_isJacobiFamily [NeZero m] [NeZero M]
     {R : Type*} [CommRing R] {K N e : ℕ} [NeZero K] [Algebra (ZMod m) R]
     {ψ : DirichletCharacter R N} {L : ∀ q : Nat.Primes, (ZMod q)ˣ →* Multiplicative (ZMod m)}
     (hJ : IsJacobiFamily p B c M fun x ↦ (m • y x).toMul) (hM : K ∣ M) (hN : N ∣ K) (hm : m ∣ K)
-    {I : Finset Nat.Primes} (hI_dvd : ∀ q ∈ I, (q : ℕ) ∣ M)
-    (hI_one : ∀ q ∈ I, (q : ℕ) ≡ 1 [MOD c * K]) (γ g : Gal(Ω/ℚ)) {S : Finset Nat.Primes}
-    (hS : S ⊆ I) (d f : Nat.Primes → ZMod m) :
+    {S : Finset Nat.Primes} (hS_dvd : ∀ q ∈ S, (q : ℕ) ∣ M)
+    (hS_one : ∀ q ∈ S, (q : ℕ) ≡ 1 [MOD c * K]) (γ g : Gal(Ω/ℚ)) (d f : Nat.Primes → ZMod m) :
     kolyvaginDerivativeSum K e ψ L S d (fun x ↦ commutatorLog hζ γ (y x) g) =
       kolyvaginDerivativeSum K e ψ L S f (fun x ↦ commutatorLog hζ γ (y x) g) :=
-  kolyvaginDerivativeSum_eq_of_sum_eq hM hN hm hI_dvd (fun q hq ↦ (hI_one q hq).of_mul_left c)
-    (fun q hq _ hx ↦ sum_commutatorLog_eq_of_isJacobiFamily hζ hJ (hI_dvd q hq)
-      (Nat.Coprime.symm (by simpa using ((hI_one q hq).of_mul_right K).gcd_eq)) γ g hx)
-    hS d f
+  kolyvaginDerivativeSum_eq_of_sum_eq hM hN hm hS_dvd (fun q hq ↦ (hS_one q hq).of_mul_left c)
+    (fun q hq _ hx ↦ sum_commutatorLog_eq_of_isJacobiFamily hζ hJ (hS_dvd q hq)
+      (Nat.Coprime.symm (by simpa using ((hS_one q hq).of_mul_right K).gcd_eq)) γ g hx)
+    d f
 
 /-- **The exponents at an inertia element.** Let `m • y` be a Jacobi family at level `M`, `m ∣ M`,
 let `γ` raise the `M`-th roots of unity to the power `a`, and let `g` lie in the inertia group of a
@@ -240,15 +253,16 @@ private theorem nsmul_floorDiff_mul_sub_commutatorLog_eq_of_isFrob [NeZero m] [N
     rw [← smul_sub, smul_eq_val_localModularCyclotomicCharacter_nsmul γ h_gy,
       coe_localModularCyclotomicCharacter_eq_of_dvd hM ha, val_natCast_nsmul h_gy]
   have c1 : g • γ • y x = γ • g • y x - γ • y x + (g * γ * g⁻¹) • y x := by
-    have h := smul_eq_conj_smul γ g h_gy
+    have h := (conj_smul_eq_smul_of_nsmul_eq_zero γ g h_gy).symm
     have h1 : (g * γ * g⁻¹) • g • y x = g • γ • y x := by
       rw [← mul_smul, ← mul_smul, inv_mul_cancel_right]
     rw [smul_sub, smul_sub, h1] at h
     rw [h]
     abel
-  have h_mem := sub_mem (sub_nsmul_mem_principal_of_isFrob (NeZero.ne m) hg (h_unit hax))
-    (AddSubgroup.nsmul_mem _ (sub_nsmul_mem_principal_of_isFrob (NeZero.ne m) hg (h_unit hx)) a)
-  refine eq_of_rootHom_sub_mem_principal hζ hm ?_
+  have h_mem := sub_mem (smul_sub_nsmul_mem_principalUnits_of_isFrob (NeZero.ne m) hg (h_unit hax))
+    (AddSubgroup.nsmul_mem _
+      (smul_sub_nsmul_mem_principalUnits_of_isFrob (NeZero.ne m) hg (h_unit hx)) a)
+  refine eq_of_rootHom_sub_mem_principalUnits hζ hm ?_
   convert h_mem using 1
   rw [map_sub, map_sub, map_nsmul, rootHom_commutatorLog_of_isJacobiFamily hζ hJ hx,
     ← zsmul_eq_mul, ← zsmul_eq_mul, map_zsmul, map_zsmul, ← hr]
@@ -290,7 +304,7 @@ private theorem natCast_pow_succ_mul_sub_one_mul_sum_floorDiff_eq_zero [NeZero m
       rw [← natCast_zsmul, smul_smul, mul_comm, ← smul_smul, natCast_zsmul]
     rw [nsmul_sub, e1, toMul_sub, toMul_zsmul, Units.val_div_eq_div_val, Units.val_zpow_eq_zpow_val,
       map_div₀, map_zpow₀, hr, hJ.valuation_eq_zpow hx, div_self (zpow_ne_zero _ hp0)]
-  refine natCast_pow_succ_mul_sub_one_mul_sum_eq_zero dvd_rfl hN hm ha (fun hx ↦ ?_)
+  refine natCast_pow_succ_mul_sub_one_mul_sum_eq_zero hN hm ha (fun hx ↦ ?_)
     (h_vanish τ hτ)
   simpa only [mul_one] using nsmul_floorDiff_mul_sub_commutatorLog_eq_of_isFrob hζ hJ hm ha
     hτ_cyc ((B.mem_inertiaGroup_iff _).mp hτ) hmB hτr h_unit hx
@@ -315,7 +329,8 @@ private theorem kolyvaginDerivativeSum_commutatorLog_mul_eq_of_isJacobiFamily [N
   have h_exponent {x : AddCircle (1 : ℚ)} (hx : M • x = 0) :
       (a • F g') x = (F (g * g') - F g) (a • x) := by
     have hax : M • a • x = 0 := by rw [smul_comm, hx, smul_zero]
-    exact nsmul_exponent_eq_sub hζ (coe_localModularCyclotomicCharacter_eq_of_dvd (hm.trans hM) ha)
+    exact nsmul_eq_sub_of_rootHom_eq hζ
+      (coe_localModularCyclotomicCharacter_eq_of_dvd (hm.trans hM) ha)
       (nsmul_smul_sub_eq_zero_of_isJacobiFamily hJ hx ha)
       (rootHom_commutatorLog_of_isJacobiFamily hζ hJ hx γ g')
       (rootHom_commutatorLog_of_isJacobiFamily hζ hJ hax γ (g * g'))
@@ -331,7 +346,7 @@ private theorem kolyvaginDerivativeSum_commutatorLog_mul_eq_of_isJacobiFamily [N
   have h_shift (h : Gal(Ω/ℚ)) :
       kolyvaginDerivativeSum K e ψ L I f (F h) = kolyvaginDerivativeSum K e ψ L I 0 (F h) :=
     kolyvaginDerivativeSum_commutatorLog_eq_of_isJacobiFamily hζ hJ hM hN hm hI_dvd hI_one γ h
-      subset_rfl f 0
+      f 0
   rw [map_nsmul, map_sub, h_shift, h_shift, nsmul_eq_mul] at h_equiv
   rw [← sub_eq_iff_eq_add', ← h_equiv]
   push_cast
@@ -364,17 +379,17 @@ private theorem sum_mul_commutatorLog_eq_of_isJacobiFamily [NeZero m] [NeZero M]
     A.valuation.map_natCast_eq_one_of_coprime (hq_cop.coprime_dvd_right hM).symm hqA
   have hx_qM : (q * M) • x = 0 := by rw [mul_comm, mul_nsmul, hx, nsmul_zero]
   have h_level (b : ZMod q) : (q * M) • (x + ZMod.toRatAddCircle q b) = 0 :=
-    nsmul_add_toRatAddCircle_eq_zero (dvd_mul_right q M) hx_qM b
+    ZMod.nsmul_add_toRatAddCircle_eq_zero (dvd_mul_right q M) hx_qM b
   have hx_q : M • (q • x) = 0 := by rw [smul_comm, hx, smul_zero]
   have hY0 : Y 0 = y x := by simp [Y]
   have h_unit (A' : ValuationSubring Ω) (hqA' : A'.valuation (q : Ω) < 1) (b : ZMod q) :
       A'.valuation ((m • Y b).toMul : Ω) = 1 :=
     hJ_q.valuation_eq_one (h_level b) A' (A'.valuation.map_natCast_eq_one_of_coprime hpq hqA')
   have h_cong (A' : ValuationSubring Ω) (hqA' : A'.valuation (q : Ω) < 1) (b : ZMod q) :
-      m • (Y b - Y 0) ∈ principal A' := by
+      m • (Y b - Y 0) ∈ principalUnits A' := by
     have h := hJ.valuation_div_sub_one_lt_one hx hq.out hqp (b := ZMod.toRatAddCircle q b)
-      (by rw [nsmul_toRatAddCircle, ZMod.natCast_self, zero_mul, map_zero]) A' hqA'
-    rw [mem_principal, nsmul_sub, toMul_sub, Units.val_div_eq_div_val, hY0]
+      (by rw [ZMod.nsmul_toRatAddCircle, ZMod.natCast_self, zero_mul, map_zero]) A' hqA'
+    rw [mem_principalUnits, nsmul_sub, toMul_sub, Units.val_div_eq_div_val, hY0]
     exact h
   have h_lg_step (u : (ZMod q)ˣ) : (m : ℤ) ∣ lg (v * u) - lg u - 1 := by
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
@@ -390,7 +405,7 @@ private theorem sum_mul_commutatorLog_eq_of_isJacobiFamily [NeZero m] [NeZero M]
     have h := nsmul_smul_sub_eq_zero_of_isJacobiFamily hJ_q (h_level (v * u)) (σ := τ)
       (ZMod.natCast_zmod_val _).symm
     rwa [hτ_cyc x hx u] at h
-  apply eq_of_rootHom_sub_mem_principal hζ hmA
+  apply eq_of_rootHom_sub_mem_principalUnits hζ hmA
   have h_image : rootHom hζ (∑ u : (ZMod q)ˣ,
       (L u).toAdd * commutatorLog hζ γ (y (x + ZMod.toRatAddCircle q u)) τ -
         commutatorLog hζ γ (y (q • x)) φ) =
@@ -402,8 +417,8 @@ private theorem sum_mul_commutatorLog_eq_of_isJacobiFamily [NeZero m] [NeZero M]
     rw [← hlg u, ← zsmul_eq_mul, map_zsmul,
       rootHom_commutatorLog_of_isJacobiFamily hζ hJ_q (h_level u)]
   rw [h_image]
-  exact sum_sub_mem_principal (Y := Y) γ hqA ((A.mem_inertiaGroup_iff _).mp hτ) hφ h_unit h_cong
-    h_lg_step hφ_Y hτ_Y (isOfFinAddOrder_nsmul_sum_sub hJ_q hx_qM (dvd_mul_right q M) hcq)
+  exact sum_sub_mem_principalUnits (Y := Y) γ hqA ((A.mem_inertiaGroup_iff _).mp hτ) hφ h_unit
+    h_cong h_lg_step hφ_Y hτ_Y (isOfFinAddOrder_nsmul_sum_sub hJ_q hx_qM (dvd_mul_right q M) hcq)
 
 /-- **Frobenius and inertia for the derivative sums.** Let `M = K ∏_{r ∈ I} r` divide `p - 1`,
 with `N ∣ K` and `m ∣ K`, let the primes of `I` and the prime `q ∉ I` be `≡ 1 mod c K`, with
@@ -443,7 +458,7 @@ private theorem exists_mem_inertiaGroup_kolyvaginDerivativeSum_insert_eq [NeZero
         (Nat.Coprime.symm (by simpa using (hq_one.of_mul_right K).gcd_eq)) hp hqp hv hqA hτ
         hτ_cyc hφ γ hx]
   exact kolyvaginDerivativeSum_commutatorLog_eq_of_isJacobiFamily hζ (hJ M hpM) hKM hN hm hI_dvd
-    hI_one γ φ subset_rfl _ 0
+    hI_one γ φ _ 0
 
 /-- Away from `p`, an element of the inertia group of a place where `m` is a unit, fixing the
 `M`-th roots of unity, has exponent `0` at every point killed by `M`. -/
@@ -501,7 +516,7 @@ variable {O R : Type*} [CommRing O] [CommRing R] [Algebra O R] {l n : ℕ} [Fact
 power `a`. -/
 private theorem cyclotomicPowDirichlet_smul_eq_mul {g : Gal(Ω/ℚ)} {a : ℕ}
     (hg : (χ (N * l ^ n) g : ZMod (N * l ^ n)) = a) (x : R) :
-    (cyclotomicPowDirichlet l (e + 1) ψ g : O) • x =
+    (cyclotomicPowDirichlet ℚ l (e + 1) ψ g : O) • x =
       ((a ^ (e + 1) : ℕ) * ψ.ringHomComp (algebraMap O R) a : R) * x := by
   rw [cyclotomicPowDirichlet_smul hg (ZModModule.char_nsmul_eq_zero (l ^ n) x),
     Algebra.smul_def, map_mul, map_natCast, MulChar.ringHomComp_apply]
@@ -534,8 +549,8 @@ private theorem kolyvaginDerivativeSum_commutatorLog_eq_zero_of_mem_inertiaAbove
     subst h
     exact localModularCyclotomicCharacter_mul_eq_one_of_mem_inertiaGroup hgA hcof hgN
   have hmA : A.valuation ((l ^ n : ℕ) : Ω) = 1 := by rw [Nat.cast_pow, map_pow, hlA, one_pow]
-  refine (kolyvaginDerivativeSum_congr (G' := 0) (dvd_mul_right _ _) (dvd_mul_right N _)
-    (dvd_mul_left _ N) (fun q hq ↦ dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem _ hq) _)
+  refine (kolyvaginDerivativeSum_congr (G' := 0) (dvd_mul_right _ _)
+    (fun q hq ↦ dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem _ hq) _)
     (fun _ _ ↦ rfl) fun hx ↦ ?_).trans (map_zero _)
   exact commutatorLog_eq_zero_of_mem_inertiaGroup hζ hJ (dvd_mul_left _ N |>.trans
     (dvd_mul_right _ _)) hgA (key _ hM) hmA ((hA.valuation_natCast_eq_one_iff p).mpr hpv) γ hx
@@ -550,7 +565,7 @@ private theorem kolyvaginDerivativeSum_commutatorLog_mem_cocycleSelmerModule {ζ
     (hS_one : ∀ q ∈ S, (q : ℕ) ≡ 1 [MOD c * (N * l ^ n)]) (γ : Gal(Ω/ℚ)) :
     (fun g ↦ kolyvaginDerivativeSum (N * l ^ n) e (ψ.ringHomComp (algebraMap O R)) L S 0
         fun x ↦ commutatorLog hζ γ (y x) g) ∈
-      cocycleSelmerModule O R (fun g : Gal(Ω/ℚ) ↦ (cyclotomicPowDirichlet l (e + 1) ψ g : O))
+      cocycleSelmerModule O R (fun g : Gal(Ω/ℚ) ↦ (cyclotomicPowDirichlet ℚ l (e + 1) ψ g : O))
         (inertiaAbove ℚ Ω {v | (l : 𝓞 ℚ) ∉ v.asIdeal ∧ (p : 𝓞 ℚ) ∉ v.asIdeal ∧
             ∀ q ∈ S, ((q : ℕ) : 𝓞 ℚ) ∉ v.asIdeal} ∩
           {g : Gal(Ω/ℚ) | localModularCyclotomicCharacter ℚ N g = 1}) ∅ := by
@@ -568,8 +583,7 @@ private theorem kolyvaginDerivativeSum_commutatorLog_mem_cocycleSelmerModule {ζ
     filter_upwards [Filter.eventually_all.mpr fun b : ZMod M ↦
       (isLocallyConstant_commutatorLog hζ γ (y (ZMod.toRatAddCircle M b))).eventually_eq g]
       with g' hg'
-    refine kolyvaginDerivativeSum_congr hKM (dvd_mul_right N _) (dvd_mul_left _ N) hS_dvd
-      (fun _ _ ↦ rfl) fun hx ↦ ?_
+    refine kolyvaginDerivativeSum_congr hKM hS_dvd (fun _ _ ↦ rfl) fun hx ↦ ?_
     obtain ⟨b, rfl⟩ := ZMod.exists_toRatAddCircle_eq_of_nsmul_eq_zero _ hx
     exact hg' b
   · obtain ⟨a, ha⟩ : ∃ a : ℕ, (χ M g : ZMod M) = a := ⟨_, (ZMod.natCast_zmod_val _).symm⟩
@@ -589,7 +603,7 @@ private theorem isKolyvaginSystem_of_isJacobiFamily {ζ : Ωˣ} (hζ : IsPrimiti
     {P : Finset Nat.Primes} (hP_one : ∀ q ∈ P, (q : ℕ) ≡ 1 [MOD c * (N * l ^ n)])
     (hp_one : p ≡ 1 [MOD N * l ^ n * ∏ q ∈ P, (q : ℕ)])
     (hL : ∀ q ∈ P, ∃ v : (ZMod q)ˣ, L q v = Multiplicative.ofAdd 1) (γ : Gal(Ω/ℚ)) :
-    IsKolyvaginSystem (cyclotomicPowDirichlet l (e + 1) ψ) γ N l p P fun S g ↦
+    IsKolyvaginSystem (cyclotomicPowDirichlet ℚ l (e + 1) ψ) γ N l p P fun S g ↦
       kolyvaginDerivativeSum (N * l ^ n) e (ψ.ringHomComp (algebraMap O R)) L S 0
         fun x ↦ commutatorLog hζ γ (y x) g := by
   have hp1 : N * l ^ n * ∏ q ∈ P, (q : ℕ) ∣ p - 1 := (Nat.modEq_iff_dvd' hp.one_le).mp hp_one.symm
@@ -636,9 +650,9 @@ theorem exists_isKolyvaginSystem {O : Type*} [CommRing O] {l n : ℕ} [Fact l.Pr
     (hp : p.Prime) (hp_one : p ≡ 1 [MOD N * l ^ n * ∏ q ∈ P, (q : ℕ)])
     {B : ValuationSubring Ω} (hpB : B.valuation (p : Ω) < 1) :
     ∃ κ : Finset Nat.Primes → Gal(Ω/ℚ) → O ⧸ Ideal.span {(l : O) ^ n},
-      IsKolyvaginSystem (cyclotomicPowDirichlet l (e + 1) ψ) γ N l p P κ ∧
+      IsKolyvaginSystem (cyclotomicPowDirichlet ℚ l (e + 1) ψ) γ N l p P κ ∧
       ((∀ τ ∈ B.inertiaGroup Gal(Ω/ℚ), κ ∅ τ = 0) →
-        (cyclotomicPowDirichlet l (e + 1) ψ γ - 1 : O) •
+        (cyclotomicPowDirichlet ℚ l (e + 1) ψ γ - 1 : O) •
           Ideal.Quotient.mk (Ideal.span {(l : O) ^ n}) (∑ a : (ZMod (N * l ^ n))ˣ,
             (AddCircle.floorDiff c (ZMod.toRatAddCircle (N * l ^ n) a) : O) *
               (((a : ZMod (N * l ^ n)).val ^ e : ℕ) * ψ (a : ZMod (N * l ^ n)).val)) = 0) := by

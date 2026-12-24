@@ -75,7 +75,7 @@ The definitions and statements follow `New.decompGroup`, `New.inertiaGroup`, `Ne
 `grh/src/Lib/ClassField/Places/GaloisDefs.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 `ValuationSubring.smul_eq_of_mem_decompositionGroup_of_pow_eq_one` is adapted from
-`New.decompGroup_le_cycloGalGroup` in `grh/src/Lib/ClassField/GreenbergWiles/SelmerModules.lean`
+`New.decompGroup_le_cycloGalGroup` in `src/Lib/ClassField/GreenbergWiles/SelmerModules.lean`
 of https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0,
 descended from grh-lean), stated for any valuation subring and any acting group.
 -/
@@ -369,13 +369,12 @@ theorem smul_eq_of_mem_inertiaGroup_of_smul_pow_eq {σ : Γ} (h : σ ∈ A.inert
 
 /-- **The decomposition group fixes the roots of unity of order dividing `q - 1`.** If the prime
 `q` lies in the maximal ideal of `A` and `N ∣ q - 1`, every element of the decomposition group of
-`A` fixes every `N`-th root of unity: `ζ` is congruent to an integer `n`, as its residue is a root
-of `X ^ q - X`, so `σ ζ ≡ σ n = n ≡ ζ`, and congruent roots of unity of order prime to `q` are
-equal. -/
+`A` fixes every `N`-th root of unity. -/
 theorem smul_eq_of_mem_decompositionGroup_of_pow_eq_one {q : ℕ} (hq : q.Prime)
     (hqA : A.valuation q < 1) {N : ℕ} (hN : N ∣ q - 1) {σ : Γ} (hσ : σ ∈ A.decompositionGroup Γ)
     {ζ : Ω} (hζ : ζ ^ N = 1) : σ • ζ = ζ := by
   have hmod : q ≡ 1 [MOD N] := ((Nat.modEq_iff_dvd' hq.one_le).2 hN).symm
+  -- the residue of `ζ` is a root of `X ^ q - X`, so `ζ` is congruent to an integer `n`
   have hζq : ζ ^ q = ζ := by simpa only [pow_one] using pow_eq_pow_of_modEq hmod hζ
   obtain ⟨n, hn⟩ := A.exists_valuation_sub_intCast_lt_one_of_pow_eq_self hq hqA hζq
   -- `σ ζ - n = σ (ζ - n)` lies in the maximal ideal, as `ζ - n` does
