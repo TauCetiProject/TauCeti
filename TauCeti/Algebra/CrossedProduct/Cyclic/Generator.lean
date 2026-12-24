@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
-public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Log
 import TauCeti.Algebra.Group.Semiconj
 
 /-!
@@ -51,13 +50,6 @@ namespace TauCeti.CrossedProduct
 variable {K L : Type*} [CommSemiring K] [CommRing L] [Algebra K L] {g : L ≃ₐ[K] L} {d : ℕ}
   (hg : ∀ σ, σ ∈ Subgroup.zpowers g) (b : Kˣ)
 
-/-- The values of the cyclic cocycle on the powers of `g`, with a name `d` for the order of `g`. -/
-private theorem cyclic_carry (ho : orderOf g = d) (i j : ℕ) (hi : i < d) (hj : j < d) :
-    (TwoCocycle.cyclic hg b).toFun (g ^ i) (g ^ j) =
-      if d ≤ i + j then Units.map (algebraMap K L : K →* L) b else 1 := by
-  subst ho
-  exact TwoCocycle.cyclic_toFun_pow hg b hi hj
-
 /-! ### The element `Π` -/
 
 /-- **The generator `Π` of the cyclic algebra `(L/K, g, b)`**: the basis element `u_g`, except that
@@ -100,8 +92,10 @@ theorem cyclicGenerator_pow_of_lt {i : ℕ} (hi : i < orderOf g) :
   · obtain rfl : i = 0 := by
       rw [h, orderOf_one] at hi
       omega
-    rw [pow_zero, pow_zero, basis_one_eq_one_of_carry (cyclic_carry hg b rfl) hi]
-  · rw [cyclicGenerator_of_ne_one hg b h, basis_pow_of_lt (cyclic_carry hg b rfl) hi]
+    rw [pow_zero, pow_zero,
+      basis_one_eq_one_of_carry (fun _ _ ↦ TwoCocycle.cyclic_toFun_pow hg b) hi]
+  · rw [cyclicGenerator_of_ne_one hg b h,
+      basis_pow_of_lt (fun _ _ ↦ TwoCocycle.cyclic_toFun_pow hg b) hi]
 
 /-- **The relation `Π ^ d = b`** in the cyclic algebra, where `d` is the finite order of `g`. -/
 @[simp]
@@ -113,7 +107,8 @@ theorem cyclicGenerator_pow_orderOf (h : IsOfFinOrder g) :
   · have hpos := h.orderOf_pos
     have hne := mt orderOf_eq_one_iff.1 h1
     rw [cyclicGenerator_of_ne_one hg b h1]
-    exact basis_pow_eq_algebraMap (cyclic_carry hg b rfl) (by omega) (pow_orderOf_eq_one g)
+    exact basis_pow_eq_algebraMap (fun _ _ ↦ TwoCocycle.cyclic_toFun_pow hg b) (by omega)
+      (pow_orderOf_eq_one g)
 
 /-! ### The basis of powers -/
 
@@ -157,13 +152,13 @@ variable (f : L →ₐ[K] R) (u : R) (hu : ∀ x, u * f x = f (g x) * u)
 
 omit [NeZero d] in
 include ho hd in
-private theorem pow_mul_pow_carry (i j : Fin d) :
-    u ^ (i : ℕ) * u ^ (j : ℕ) =
-      f ((TwoCocycle.cyclic hg b).toFun (g ^ (i : ℕ)) (g ^ (j : ℕ))) *
-        u ^ (((i : ℕ) + j) % d) := by
-  rw [cyclic_carry hg b ho i j i.isLt j.isLt, ← pow_add]
+private theorem pow_mul_pow_carry {i j : ℕ} (hi : i < orderOf g) (hj : j < orderOf g) :
+    u ^ i * u ^ j =
+      f ((TwoCocycle.cyclic hg b).toFun (g ^ i) (g ^ j)) * u ^ ((i + j) % orderOf g) := by
+  subst ho
+  rw [TwoCocycle.cyclic_toFun_pow hg b hi hj, ← pow_add]
   split_ifs with hij
-  · have hm : ((i : ℕ) + j) % d = (i : ℕ) + j - d := by
+  · have hm : (i + j) % orderOf g = i + j - orderOf g := by
       rw [Nat.mod_eq_sub_mod hij, Nat.mod_eq_of_lt (by omega)]
     have hb : f (Units.map (algebraMap K L : K →* L) b : Lˣ) = algebraMap K R b := by simp
     rw [hb, ← hd, hm, ← pow_add, Nat.add_sub_cancel' hij]
@@ -173,27 +168,18 @@ private theorem pow_mul_pow_carry (i j : Fin d) :
 `f : L → R` and an element `u ∈ R` with `u f(x) = f(g x) u` and `u ^ d = b` give the homomorphism
 that is `f` on `L` and sends `Π` to `u`. Here `d` is the order of `g`. -/
 def cyclicLift : CrossedProduct (TwoCocycle.cyclic hg b) →ₐ[K] R :=
-  have hmul (i j : Fin d) : cyclicPowEquiv g hg ho i * cyclicPowEquiv g hg ho j =
-      cyclicPowEquiv g hg ho ⟨((i : ℕ) + j) % d, Nat.mod_lt _ (NeZero.pos d)⟩ := by
-    simp only [cyclicPowEquiv_apply, ← pow_add]
-    simpa only [ho] using (pow_mod_orderOf g ((i : ℕ) + j)).symm
-  have hcarry (σ τ : L ≃ₐ[K] L) : u ^ ((cyclicPowEquiv g hg ho).symm σ : ℕ) *
-      u ^ ((cyclicPowEquiv g hg ho).symm τ : ℕ) =
-        f ((TwoCocycle.cyclic hg b).toFun σ τ) *
-          u ^ ((cyclicPowEquiv g hg ho).symm (σ * τ) : ℕ) := by
-    obtain ⟨i, rfl⟩ := (cyclicPowEquiv g hg ho).surjective σ
-    obtain ⟨j, rfl⟩ := (cyclicPowEquiv g hg ho).surjective τ
-    rw [hmul, Equiv.symm_apply_apply, Equiv.symm_apply_apply, Equiv.symm_apply_apply]
-    simpa only [cyclicPowEquiv_apply] using pow_mul_pow_carry hg ho f u hd i j
-  have hcomm (σ : L ≃ₐ[K] L) (x : L) : u ^ ((cyclicPowEquiv g hg ho).symm σ : ℕ) * f x =
-      f (σ x) * u ^ ((cyclicPowEquiv g hg ho).symm σ : ℕ) := by
-    obtain ⟨i, rfl⟩ := (cyclicPowEquiv g hg ho).surjective σ
-    rw [Equiv.symm_apply_apply, cyclicPowEquiv_apply, AlgEquiv.coe_pow]
-    exact (SemiconjBy.pow_left_iterate (f := f) hu (i : ℕ) x).eq
-  have hone : (cyclicPowEquiv g hg ho).symm 1 = ⟨0, NeZero.pos d⟩ := by
-    rw [Equiv.symm_apply_eq, cyclicPowEquiv_apply, pow_zero]
-  lift ⟨(f, fun σ ↦ u ^ ((cyclicPowEquiv g hg ho).symm σ : ℕ)), hcomm, hcarry, by
-    simpa only [mul_one, hone, pow_zero] using hcarry 1 1⟩
+  have : Finite (L ≃ₐ[K] L) := .of_equiv _ (cyclicPowEquiv g hg ho)
+  have hcarry (σ τ : L ≃ₐ[K] L) : u ^ cyclicLog g hg σ * u ^ cyclicLog g hg τ =
+      f ((TwoCocycle.cyclic hg b).toFun σ τ) * u ^ cyclicLog g hg (σ * τ) := by
+    simpa only [pow_cyclicLog, ← cyclicLog_mul] using
+      pow_mul_pow_carry hg ho f u hd (cyclicLog_lt g hg σ) (cyclicLog_lt g hg τ)
+  have hcomm (σ : L ≃ₐ[K] L) (x : L) :
+      u ^ cyclicLog g hg σ * f x = f (σ x) * u ^ cyclicLog g hg σ := by
+    have h := (SemiconjBy.pow_left_iterate (f := f) hu (cyclicLog g hg σ) x).eq
+    rwa [← AlgEquiv.coe_pow, pow_cyclicLog] at h
+  lift ⟨(f, fun σ ↦ u ^ cyclicLog g hg σ), hcomm, hcarry, by
+    have h : cyclicLog g hg 1 = 0 := by simpa using cyclicLog_pow g hg 0
+    simpa only [mul_one, h, pow_zero] using hcarry 1 1⟩
 
 /-- `cyclicLift` restricts to `f` on `L`. -/
 @[simp]
@@ -211,8 +197,9 @@ theorem cyclicLift_cyclicGenerator :
       have hpos := NeZero.pos d
       have hne := mt orderOf_eq_one_iff.1 h
       omega
-    have hs : (cyclicPowEquiv g hg ho).symm g = ⟨1, h1⟩ := by
-      rw [Equiv.symm_apply_eq, cyclicPowEquiv_apply, pow_one]
+    have : Finite (L ≃ₐ[K] L) := .of_equiv _ (cyclicPowEquiv g hg ho)
+    have hs : cyclicLog g hg g = 1 := by
+      simpa only [pow_one, ho, Nat.mod_eq_of_lt h1] using cyclicLog_pow g hg 1
     rw [cyclicGenerator_of_ne_one hg b h, cyclicLift, lift_basis]
     simp only [hs, pow_one]
 

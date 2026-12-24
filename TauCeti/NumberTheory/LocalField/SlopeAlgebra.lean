@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import TauCeti.Algebra.CrossedProduct.CentralSimple
 public import TauCeti.Algebra.CrossedProduct.Cyclic.Generator
 public import TauCeti.NumberTheory.LocalField.Unramified.Maximal
-import Mathlib.LinearAlgebra.Trace
 
 /-!
 # The cyclic algebra `D_λ` of a slope

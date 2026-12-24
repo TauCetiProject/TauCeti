@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Algebra.Group.IsApply
 public import Mathlib.Algebra.Group.Semiconj.Defs
-public import Mathlib.Logic.Function.Iterate
 import Mathlib.Tactic.Group
 
 /-!
