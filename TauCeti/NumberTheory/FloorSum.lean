@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Algebra.Field.Basic
 public import TauCeti.Algebra.BigOperators.ModEq
+import TauCeti.Algebra.Order.Floor.BigOperators
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.Data.Finset.Range
-import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
@@ -42,17 +42,16 @@ theorem Nat.Coprime.sum_range_div_mul_two {h c : ℕ} (hhc : h.Coprime c) :
   · simp
   rcases c.eq_zero_or_pos with rfl | hc
   · simp
-  have hperm := hhc.sum_range_mul_mod (fun r ↦ (r : ℤ))
-  simp only [Nat.cast_mod_eq_sub_mul_div, Nat.cast_mul, sum_sub_distrib, ← mul_sum] at hperm
-  have heq : (∑ r ∈ range c, ((h * r / c : ℕ) : ℤ)) * 2 =
-      ((h : ℤ) - 1) * (c - 1) := by
-    apply mul_left_cancel₀ (show (c : ℤ) ≠ 0 by positivity)
-    linear_combination -2 * hperm + ((h : ℤ) - 1) * sum_range_natCast_mul_two (R := ℤ) c
-  have heq' : (((∑ r ∈ range c, h * r / c) * 2 : ℕ) : ℤ) =
-      (((h - 1) * (c - 1) : ℕ) : ℤ) := by
-    push_cast [Nat.cast_sub hh, Nat.cast_sub hc]
-    exact heq
-  exact_mod_cast heq'
+  let : NeZero c := ⟨hc.ne'⟩
+  have hu : IsUnit ((h : ℤ) : ZMod c) := by
+    rw [Int.cast_natCast, ZMod.isUnit_iff_coprime]
+    exact hhc
+  have he := Int.two_mul_sum_range_add_mul_ediv hu 0
+  rw [mul_comm 2] at he
+  simp only [mul_zero, zero_add, mul_comm _ (h : ℤ)] at he
+  apply Nat.cast_injective (R := ℤ)
+  push_cast [Nat.cast_sub hh, Nat.cast_sub hc]
+  exact he
 
 /-- For coprime naturals `h` and `c`, `∑_{r < c} ⌊h r / c⌋ = (h - 1)(c - 1) / 2`. -/
 theorem Nat.Coprime.sum_range_div {h c : ℕ} (hhc : h.Coprime c) :

@@ -110,6 +110,24 @@ theorem mem_periodMatrixGroup_iff {M : GL (Fin 2) R} :
     have hu : IsUnit z := isUnit_periodMulMatrix_iff z |>.mp (hz ▸ M.isUnit)
     exact ⟨hu.unit, Units.ext (by simpa using hz)⟩
 
+/-- **The multiplication matrices are the centralizer of `ω`.** An invertible matrix is a
+quadratic multiplication matrix exactly when it commutes with `!![b, a; 1, 0]`, the matrix of
+multiplication by `ω` on row coordinates in `(ω, 1)`. This holds over any commutative ring; compare
+`QuadraticAlgebra.mem_cartan_iff_commute` for the column convention in the basis `(1, ω)`. -/
+theorem mem_periodMatrixGroup_iff_commute {M : GL (Fin 2) R} :
+    M ∈ periodMatrixGroup a b ↔ Commute (M : Matrix (Fin 2) (Fin 2) R) !![b, a; 1, 0] := by
+  rw [mem_periodMatrixGroup_iff, Commute, SemiconjBy]
+  constructor
+  · rintro ⟨h₁, h₂⟩
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, h₁, h₂] <;> ring
+  · intro h
+    have h₁₀ : M 1 0 * b + M 1 1 = M 0 0 := by
+      simpa [Matrix.mul_apply, Fin.sum_univ_two] using congrFun (congrFun h 1) 0
+    have h₁₁ : M 1 0 * a = M 0 1 := by
+      simpa [Matrix.mul_apply, Fin.sum_univ_two] using congrFun (congrFun h 1) 1
+    exact ⟨by linear_combination -h₁₀, by linear_combination -h₁₁⟩
+
 /-- The units of the quadratic algebra are exactly the invertible period matrices. -/
 def periodUnitMatrixEquiv : (QuadraticAlgebra R a b)ˣ ≃* periodMatrixGroup a b :=
   MonoidHom.ofInjective periodUnitMatrix_injective

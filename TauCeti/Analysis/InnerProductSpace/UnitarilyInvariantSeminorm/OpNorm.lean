@@ -33,6 +33,9 @@ assumes a finite-dimensional codomain.
 * `TauCeti.UnitarilyInvariantSeminorm.opNorm_add_eq_max_of_twoSidedOrthogonal`: for
   finite-dimensional source and target, if `A† B = 0` and `A B† = 0`, then
   `‖A + B‖ = max ‖A‖ ‖B‖`.
+* `LinearMap.singularValues_le_opNorm`, `LinearMap.singularValues_opNorm_inv_smul_le_one`: every
+  singular value is at most the operator norm, so the singular values of the operator-norm
+  normalization `‖A‖⁻¹ A`, which are `σᵢ(A) / ‖A‖`, lie in `[0, 1]`.
 
 ## References
 
@@ -152,3 +155,29 @@ theorem opNorm_add_eq_max_of_twoSidedOrthogonal [FiniteDimensional 𝕜 F] {A B 
   exact le_of_sq_le_sq hsq (mul_nonneg hM (norm_nonneg x))
 
 end TauCeti.UnitarilyInvariantSeminorm
+
+namespace LinearMap
+
+open TauCeti.UnitarilyInvariantSeminorm
+
+variable {𝕜 E F : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+
+/-- Every singular value is at most the operator norm. -/
+theorem singularValues_le_opNorm (A : E →ₗ[𝕜] F) (i : ℕ) :
+    A.singularValues i ≤ opNorm 𝕜 E F A :=
+  singularValues_le_of_norm_apply_le (apply_nonneg _ A) (norm_apply_le_opNorm_mul A) i
+
+/-- The singular values of the operator-norm normalization `‖A‖⁻¹ A` are `σᵢ(A) / ‖A‖`. -/
+theorem singularValues_opNorm_inv_smul (A : E →ₗ[𝕜] F) (i : ℕ) :
+    ((((opNorm 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A).singularValues i =
+      A.singularValues i / opNorm 𝕜 E F A :=
+  singularValues_ofReal_inv_smul (apply_nonneg _ A) A i
+
+/-- The singular values of the operator-norm normalization `‖A‖⁻¹ A` are at most `1`. -/
+theorem singularValues_opNorm_inv_smul_le_one (A : E →ₗ[𝕜] F) (i : ℕ) :
+    ((((opNorm 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A).singularValues i ≤ 1 :=
+  singularValues_ofReal_inv_smul_le_one A.singularValues_le_opNorm i
+
+end LinearMap
