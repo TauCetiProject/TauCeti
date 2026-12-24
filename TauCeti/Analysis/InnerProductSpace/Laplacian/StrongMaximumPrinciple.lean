@@ -26,7 +26,7 @@ constant may be subtracted. The minimum principles, the strong comparison princi
 harmonic specializations follow.
 
 The proof is the classical one via **Hopf's boundary-point lemma**
-(`TauCeti.fderiv_pos_of_mul_le_laplacian_add_fderiv_of_lt_ball_of_le_sphere`), and needs neither a
+(`TauCeti.fderiv_pos_of_mul_le_laplacian_add_fderiv_of_lt_ball`), and needs neither a
 mean-value property nor analyticity, so it works in every dimension and for variable lower-order
 coefficients. The local step is
 `TauCeti.eventually_eq_of_mul_le_laplacian_add_fderiv_of_isLocalMax`: near a local maximum `x`, if
@@ -110,18 +110,16 @@ theorem eventually_eq_of_mul_le_laplacian_add_fderiv_of_isLocalMax {x : E} {β �
     ((hcd.eventually (by simp)).and (hmax.and (hc.and (hcγ.and (hb.and hsub)))))
     ((hcd.eventually (by simp)).mono fun y hy => hy.continuousAt) hmax
     fun y e R hR he hball hx₀max hx₀ hlt => ?_
-  choose hcdB hleB hcB hcγB hbB hsubB using fun z (hz : z ∈ closedBall y R) => hball hz
+  choose hcdB _hleB hcB hcγB hbB hsubB using fun z (hz : z ∈ closedBall y R) => hball hz
   have hx₀mem : y + R • e ∈ closedBall y R := by
     rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul, he, mul_one,
       Real.norm_of_nonneg hR.le]
-  have hpos := fderiv_pos_of_mul_le_laplacian_add_fderiv_of_lt_ball_of_le_sphere hR he
-    (fun z hz => (hcdB z hz).continuousAt.continuousWithinAt)
+  have hpos := fderiv_pos_of_mul_le_laplacian_add_fderiv_of_lt_ball hR he
     (fun z hz => hcdB z (ball_subset_closedBall hz))
     ((hcdB _ hx₀mem).differentiableAt (by simp))
     (fun z hz => hcB z (ball_subset_closedBall hz)) (fun z hz => hcγB z (ball_subset_closedBall hz))
     (fun z hz => hbB z (ball_subset_closedBall hz))
     (fun z hz => hsubB z (ball_subset_closedBall hz)) (hx₀ ▸ hnonneg) hlt
-    (fun z hz => hx₀ ▸ hleB z (sphere_subset_closedBall hz))
   rw [hx₀max.fderiv_eq_zero] at hpos
   exact lt_irrefl _ hpos
 

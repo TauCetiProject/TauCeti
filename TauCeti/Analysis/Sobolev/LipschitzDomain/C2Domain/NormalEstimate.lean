@@ -201,7 +201,7 @@ private theorem notMem_frontier_of_mem_ball (hn : ‖n‖ = 1) {r L R σ : ℝ}
   intro hzf
   have hR : 0 < R := pos_of_mem_ball hz
   have hnR : ‖(σ * R) • n‖ = R := by
-    rw [norm_smul, hn, Real.norm_eq_abs, abs_mul, hσ, abs_of_pos hR, one_mul, mul_one]
+    simp [norm_smul, hn, hσ, abs_of_pos hR]
   have hlt : ‖x - z + (σ * R) • n‖ < R := by
     rw [mem_ball, dist_eq_norm] at hz
     rwa [← norm_neg, show -(x - z + (σ * R) • n) = z - (x + (σ * R) • n) by abel]
@@ -251,8 +251,8 @@ theorem exists_ball_subset_of_abs_inner_le (hn : Ω.IsOuterUnitNormalAt x n) {r 
   obtain ⟨t, htin, htout, htR⟩ := (hn.eventually_sub_smul_mem.and
     (hn.eventually_add_smul_notMem_closure.and (Ioo_mem_nhdsGT h2R))).exists
   have hdist (σ : ℝ) (hσ : |σ| = 1) : x + (σ * t) • n ∈ ball (x + (σ * R) • n) R := by
-    rw [mem_ball, dist_eq_norm, add_sub_add_left_eq_sub, ← sub_smul, ← mul_sub, norm_smul,
-      hn.norm_eq_one, mul_one, Real.norm_eq_abs, abs_mul, hσ, one_mul, abs_lt]
+    rw [mem_ball, dist_eq_norm, add_sub_add_left_eq_sub, ← sub_smul, ← mul_sub]
+    simp [norm_smul, hn.norm_eq_one, hσ, abs_lt]
     constructor <;> linarith [htR.1, htR.2]
   have hneg : ∀ s : ℝ, x - s • n = x + (-1 * s) • n := fun s ↦ by
     rw [neg_one_mul, neg_smul, sub_eq_add_neg]
