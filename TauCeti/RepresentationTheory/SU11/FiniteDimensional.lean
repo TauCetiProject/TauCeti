@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.MatrixCoefficient.HilbertBasis
 public import TauCeti.RepresentationTheory.SU11.PrincipalSeries
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
 import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.IntegralDegree
 import TauCeti.RepresentationTheory.SU11.MatrixElement
 
@@ -128,7 +130,8 @@ theorem coe_finiteSpanBasis (N : ℕ) (n : finiteIndices N) :
 /-- `finiteSpan N` has dimension `N + 1`. -/
 @[simp]
 theorem finrank_finiteSpan (N : ℕ) : Module.finrank ℂ (finiteSpan N) = N + 1 := by
-  simp [Module.finrank_eq_card_basis (finiteSpanBasis N)]
+  rw [finiteSpan_def, ← AddCircle.coe_fourierBasis, HilbertBasis.finrank_span_image,
+    Set.ncard_coe_finset, card_finiteIndices]
 
 instance (N : ℕ) : FiniteDimensional ℂ (finiteSpan N) :=
   FiniteDimensional.span_of_finite ℂ ((finiteIndices N).finite_toSet.image _)
@@ -138,21 +141,9 @@ instance (N : ℕ) : FiniteDimensional ℂ (finiteSpan N) :=
 theorem mem_finiteSpan_iff {N : ℕ} {f : Lp ℂ 2 haarAddCircle} :
     f ∈ finiteSpan N ↔ ∀ n ∉ finiteIndices N,
       (AddCircle.fourierBasis (T := 2 * π)).repr f n = 0 := by
-  set b := AddCircle.fourierBasis (T := 2 * π)
-  constructor
-  · intro hf n hn
-    rw [b.repr_apply_apply, AddCircle.coe_fourierBasis]
-    have h : finiteSpan N ≤ LinearMap.ker (innerSL ℂ (AddCircle.fourierLp 2 n)).toLinearMap :=
-      Submodule.span_le.mpr <| Set.image_subset_iff.mpr fun m hm ↦
-        AddCircle.orthonormal_fourier.2 (ne_of_mem_of_not_mem hm hn).symm
-    exact h hf
-  · intro hf
-    have hsum : HasSum (fun n ↦ b.repr f n • b n) (∑ n ∈ finiteIndices N, b.repr f n • b n) :=
-      hasSum_sum_of_ne_finset_zero fun n hn ↦ by rw [hf n hn, zero_smul]
-    rw [← hsum.unique (b.hasSum_repr f)]
-    exact Submodule.sum_mem _ fun n hn ↦ Submodule.smul_mem _ _ <| by
-      rw [AddCircle.coe_fourierBasis]
-      exact fourierLp_mem_finiteSpan_iff.mpr hn
+  rw [finiteSpan_def, ← AddCircle.coe_fourierBasis,
+    AddCircle.fourierBasis.mem_span_image_iff (finiteIndices N).finite_toSet]
+  simp only [Finset.mem_coe, HilbertBasis.repr_apply_apply]
 
 /-- **Vanishing of matrix elements at degree `N/2`.** For `ℓ = N/2`, `e = N mod 2` and weights
 `m = n - e/2`, `m' = n' - e/2`, the matrix element `D_{m'm}(g)` of `principalSeries ℓ e` vanishes
