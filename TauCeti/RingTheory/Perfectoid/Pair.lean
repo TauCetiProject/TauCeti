@@ -41,6 +41,8 @@ characteristic of `R`.
   `TauCeti.Perfectoid.isIntegralPerfectoid_plus`: `IsIntegralPerfectoid` instances on `R°` and on
   `P.plus` for any `P : Huber.Pair R` (automatically providing `p`-adic completeness via
   `IsIntegralPerfectoid.isAdicComplete_span_natCast`).
+* `TauCeti.Perfectoid.fact_not_isUnit_natCast_powerBoundedSubring`: `p` is not a unit of `R°` when
+  `R` is nonzero.
 * `TauCeti.Perfectoid.frobenius_surjective_plus`: the `p`-th power map on `ModP P.plus p` is
   surjective, including when `R` is the zero ring.
 * `TauCeti.Perfectoid.surjective_fontaineTheta_of_isPerfectoidTateRing`: Fontaine's map
@@ -149,6 +151,12 @@ variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] [UniformSpace R]
 instance isIntegralPerfectoid_powerBoundedSubring :
     IsIntegralPerfectoid p (powerBoundedSubring R) :=
   (isRingOfIntegralElements_powerBoundedSubring R).isIntegralPerfectoid
+
+/-- `p` is not a unit of the power-bounded subring `R°` of a nonzero perfectoid Tate ring. This is
+the standing hypothesis of Mathlib's `PreTilt` and `WittVector.fontaineTheta`. -/
+instance fact_not_isUnit_natCast_powerBoundedSubring [Nontrivial R] :
+    Fact ¬IsUnit (p : powerBoundedSubring R) :=
+  ⟨IsIntegralPerfectoid.not_isUnit_natCast⟩
 
 /-- The ring of integral elements `P.plus` of any Huber pair on a perfectoid Tate ring is an
 integral perfectoid ring. In particular, `IsIntegralPerfectoid.isAdicComplete_span_natCast`

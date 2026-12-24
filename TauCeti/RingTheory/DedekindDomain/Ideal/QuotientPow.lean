@@ -10,10 +10,14 @@ public import Mathlib.RingTheory.DedekindDomain.Basic
 import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
-# Quotients by consecutive powers of an ideal
+# Quotients by powers of an ideal
+
+For an ideal `I` of a commutative ring `B` and an element `a ∈ I ^ n`, multiplication by `a`
+descends to a `B`-linear map `B ⧸ I ^ m → B ⧸ I ^ (n + m)`. If `a` is a nonzerodivisor generating
+`I ^ n`, the sequence `0 → B ⧸ I ^ m --· a--> B ⧸ I ^ (n + m) → B ⧸ I ^ n → 0` is exact.
 
 For an ideal `P` of a commutative ring `B` and an element `a ∈ P ^ n`, multiplication by `a`
-descends to a `B`-linear map `B ⧸ P → B ⧸ P ^ (n + 1)`. This file studies the sequence
+descends to a `B`-linear map `B ⧸ P → B ⧸ P ^ (n + 1)`. This file also studies the sequence
 
 `0 → B ⧸ P --· a--> B ⧸ P ^ (n + 1) → B ⧸ P ^ n → 0`
 
@@ -24,6 +28,10 @@ when the class of `a` spans `P ^ n / P ^ (n + 1)`.
 
 ## Main results
 
+* `Ideal.le_comap_mulLeft_pow_add`: multiplication by `a ∈ I ^ n` carries `I ^ m` into
+  `I ^ (n + m)`.
+* `Ideal.mapQ_mulLeft_pow_add_injective`, `Ideal.exact_mapQ_mulLeft_pow_add`: exactness of
+  `0 → B ⧸ I ^ m → B ⧸ I ^ (n + m) → B ⧸ I ^ n` when `a` is a nonzerodivisor generating `I ^ n`.
 * `Ideal.le_comap_mulLeft_pow_succ`: multiplication by `a ∈ I ^ n` carries `I` into `I ^ (n + 1)`.
 * `Ideal.mapQ_mulLeft_pow_succ_injective_iff`: for `P` maximal, multiplication by `a` is injective
   on `B ⧸ P → B ⧸ P ^ (n + 1)` if and only if `a ∉ P ^ (n + 1)`.
@@ -35,15 +43,52 @@ public section
 
 namespace Ideal
 
+/-- Multiplication by an element `a ∈ I ^ n` carries `I ^ m` into `I ^ (n + m)`. This is the
+compatibility condition under which `LinearMap.mulLeft B a` descends, via `Submodule.mapQ`, to a
+`B`-linear map `B ⧸ I ^ m → B ⧸ I ^ (n + m)`. -/
+theorem le_comap_mulLeft_pow_add {B : Type*} [CommSemiring B] {I : Ideal B} {a : B} {n : ℕ}
+    (ha : a ∈ I ^ n) (m : ℕ) :
+    I ^ m ≤ Submodule.comap (LinearMap.mulLeft B a) (I ^ (n + m)) := fun x hx ↦ by
+  rw [Submodule.mem_comap, LinearMap.mulLeft_apply, pow_add]
+  exact mul_mem_mul ha hx
+
 /-- Multiplication by an element `a ∈ I ^ n` carries `I` into `I ^ (n + 1)`. This is the
 compatibility condition under which `LinearMap.mulLeft B a` descends, via `Submodule.mapQ`, to a
 `B`-linear map `B ⧸ I → B ⧸ I ^ (n + 1)`. -/
 theorem le_comap_mulLeft_pow_succ {B : Type*} [CommSemiring B] {I : Ideal B} {a : B} {n : ℕ}
-    (ha : a ∈ I ^ n) : I ≤ Submodule.comap (LinearMap.mulLeft B a) (I ^ (n + 1)) := fun x hx ↦ by
-  rw [Submodule.mem_comap, LinearMap.mulLeft_apply, pow_succ]
-  exact mul_mem_mul ha hx
+    (ha : a ∈ I ^ n) : I ≤ Submodule.comap (LinearMap.mulLeft B a) (I ^ (n + 1)) := by
+  simpa using le_comap_mulLeft_pow_add ha 1
 
 variable {B : Type*} [CommRing B] {P : Ideal B} {a : B} {n : ℕ}
+
+/-- If a nonzerodivisor `a` generates `P ^ n`, multiplication by `a` induces an injective
+`B`-linear map `B ⧸ P ^ m → B ⧸ P ^ (n + m)`. -/
+theorem mapQ_mulLeft_pow_add_injective (ha : IsLeftRegular a) (hP : P ^ n = span {a}) (m : ℕ) :
+    Function.Injective (Submodule.mapQ (P ^ m) (P ^ (n + m)) (LinearMap.mulLeft B a)
+      (le_comap_mulLeft_pow_add (hP ▸ mem_span_singleton_self a) m)) := by
+  refine (injective_iff_map_eq_zero _).mpr <| (Submodule.Quotient.mk_surjective _).forall.mpr
+    fun x hx ↦ ?_
+  rw [Submodule.mapQ_apply, LinearMap.mulLeft_apply, Submodule.Quotient.mk_eq_zero, pow_add, hP,
+    mem_span_singleton_mul] at hx
+  obtain ⟨y, hy, hxy⟩ := hx
+  exact (Submodule.Quotient.mk_eq_zero _).mpr (ha hxy ▸ hy)
+
+/-- If `a` generates `P ^ n`, the sequence `B ⧸ P ^ m → B ⧸ P ^ (n + m) → B ⧸ P ^ n`, whose first
+map is multiplication by `a` and whose second map is the quotient map, is exact. -/
+theorem exact_mapQ_mulLeft_pow_add (hP : P ^ n = span {a}) (m : ℕ) :
+    Function.Exact (Submodule.mapQ (P ^ m) (P ^ (n + m)) (LinearMap.mulLeft B a)
+        (le_comap_mulLeft_pow_add (hP ▸ mem_span_singleton_self a) m))
+      (Submodule.factor (pow_le_pow_right (I := P) (n.le_add_right m))) := by
+  have ha : a ∈ P ^ n := hP ▸ mem_span_singleton_self a
+  refine (Submodule.Quotient.mk_surjective _).forall.mpr fun x ↦ ⟨fun hx ↦ ?_, ?_⟩
+  · replace hx := (Submodule.Quotient.mk_eq_zero _).mp hx
+    rw [hP, mem_span_singleton] at hx
+    obtain ⟨y, rfl⟩ := hx
+    exact ⟨Submodule.Quotient.mk y, rfl⟩
+  · rintro ⟨y, hy⟩
+    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+    rw [← hy]
+    exact (Submodule.Quotient.mk_eq_zero _).mpr (mul_mem_right y _ ha)
 
 /-- For a maximal ideal `P` and `a ∈ P ^ n`, multiplication by `a` induces an injective `B`-linear
 map `B ⧸ P → B ⧸ P ^ (n + 1)` if and only if `a ∉ P ^ (n + 1)`. -/

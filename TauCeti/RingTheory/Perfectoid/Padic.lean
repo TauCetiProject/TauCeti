@@ -23,8 +23,8 @@ import TauCeti.RingTheory.Perfectoid.UniformTilt.IsAlgClosed
 
 The `p`-adic complex numbers `ℂ_p` form a perfectoid Tate ring, being a complete algebraically
 closed nonarchimedean field with `‖p‖ < 1`
-(`TauCeti.Perfectoid.isPerfectoidTateRing_of_isAlgClosed`). The `p`-adic numbers `ℚ_p` do not,
-even though Frobenius on `ℤ_p ⧸ p = 𝔽_p` is bijective: no pseudouniformiser `ϖ` of `ℚ_p` has
+(`TauCeti.Perfectoid.isPerfectoidTateRing_of_normedAlgebra_padic`). The `p`-adic numbers `ℚ_p` do
+not, even though Frobenius on `ℤ_p ⧸ p = 𝔽_p` is bijective: no pseudouniformiser `ϖ` of `ℚ_p` has
 `ϖ ^ p ∣ p` in `ℤ_p`. In particular `ℚ_p` has no pseudouniformiser with compatible `p`-power
 roots.
 
@@ -39,8 +39,7 @@ canonical Witt-vector map `TauCeti.WittVector.padicIntHom` recovers
 
 * `TauCeti.Perfectoid.isPseudoUniformizer_natCast_padicComplex`: `p` is a pseudouniformiser of
   `ℂ_p`.
-* `TauCeti.Perfectoid.isPerfectoidTateRing_padicComplex`: `ℂ_p` is a perfectoid Tate ring.
-* `TauCeti.Perfectoid.isPerfectoidField_padicComplex`: hence `ℂ_p` is a perfectoid field.
+* `TauCeti.Perfectoid.isPerfectoidField_padicComplex`: `ℂ_p` is a perfectoid field.
 * `TauCeti.Perfectoid.not_pow_dvd_padic`: no pseudouniformiser `ϖ` of `ℚ_p` has `ϖ ^ p ∣ p` in
   `ℤ_p`.
 * `TauCeti.Perfectoid.not_isPerfectoidTateRing_padic`: `ℚ_p` is not perfectoid.
@@ -70,11 +69,6 @@ variable (p : ℕ) [Fact p.Prime]
 theorem isPseudoUniformizer_natCast_padicComplex : IsPseudoUniformizer (p : ℂ_[p]) :=
   isPseudoUniformizer_iff_norm_lt_one.mpr
     ⟨Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero, PadicComplex.norm_p_lt_one p⟩
-
-/-- **`ℂ_p` is a perfectoid Tate ring**: it is complete and algebraically closed, and
-`‖p‖ = p⁻¹ < 1`. -/
-instance isPerfectoidTateRing_padicComplex : IsPerfectoidTateRing p ℂ_[p] :=
-  isPerfectoidTateRing_of_isAlgClosed (PadicComplex.norm_p_lt_one p)
 
 /-- **`ℂ_p` is a perfectoid field.** -/
 instance isPerfectoidField_padicComplex : IsPerfectoidField p ℂ_[p] :=
