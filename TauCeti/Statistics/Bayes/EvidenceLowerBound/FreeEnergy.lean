@@ -59,7 +59,8 @@ positivity, for `ρ` the counting measure, `f θ = (0, 1)` and `q` uniform on `{
 
 * Radford M. Neal and Geoffrey E. Hinton, *A view of the EM algorithm that justifies incremental,
   sparse, and other variants*, in M. I. Jordan (ed.), *Learning in Graphical Models*, Kluwer,
-  1998, 355–368: eqs. (2)–(3) and Lemma 1, p. 4; Theorem 2, p. 6.
+  1998, 355–368; preprint (14 pages) at https://www.cs.toronto.edu/~radford/ftp/emk.pdf, whose
+  page numbers are used here: eqs. (2)–(3) and Lemma 1, p. 4; Theorem 2, p. 6.
 -/
 
 public section
