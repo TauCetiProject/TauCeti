@@ -256,6 +256,24 @@ theorem mixedComponent_sub {d : ℕ} (P : GL (Fin d) ℂ)
   funext τ
   simp [mixedComponent, Matrix.mulVec_sub]
 
+/-- A constant finite change of coordinates preserves the native scalar weak-form predicate. -/
+theorem isWeakForm_mixedComponent
+    {d N : ℕ} {k : ℤ} (P : GL (Fin d) ℂ)
+    (F : ℍ → Fin d → ℂ)
+    (hF : ∀ i, IsWeakForm (Gamma N) k (fun τ ↦ F τ i)) (j : Fin d) :
+    IsWeakForm (Gamma N) k (mixedComponent P F j) := by
+  classical
+  rw [← mem_weakFormCarrier_iff]
+  have hsum : (∑ i : Fin d,
+      (P : Matrix (Fin d) (Fin d) ℂ) j i • (fun τ ↦ F τ i)) ∈
+      weakFormCarrier (Gamma N) k :=
+    (weakFormCarrier (Gamma N) k).sum_mem fun i _ ↦
+      (weakFormCarrier (Gamma N) k).smul_mem
+        ((P : Matrix (Fin d) (Fin d) ℂ) j i) ((mem_weakFormCarrier_iff _ _ _).mpr (hF i))
+  convert hsum using 1
+  funext τ
+  simp [mixedComponent, Matrix.mulVec_apply, dotProduct, smul_eq_mul]
+
 /-- Evaluate the character gauge as the exponential factor times the mixed coordinate. -/
 theorem characterGauge_apply {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
     (F : ℍ → Fin d → ℂ) (j : Fin d) (τ : ℍ) :
@@ -508,13 +526,6 @@ theorem characterGaugeCoeff_sub {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) �
       (UpperHalfPlane.laurentQExpansion (w : ℝ) (mixedComponent P F j)).coeff n := by
   rw [← characterGaugeSeries_coeff, characterGaugeSeries_zero_shift]
 
-/-- With the identity basis and trivial character, the coefficient is the original one. -/
-theorem characterGaugeCoeff_one_zero_shift {d : ℕ} (w : ℕ+)
-    (F : ℍ → Fin d → ℂ) (j : Fin d) (n : ℤ) :
-    characterGaugeCoeff w 0 1 F j n =
-      (UpperHalfPlane.laurentQExpansion (w : ℝ) (fun τ ↦ F τ j)).coeff n := by
-  simp only [characterGaugeCoeff_zero_shift, mixedComponent_one]
-
 /-- Undoing the gauge places the actual mixed coordinate in residue class `u` at width `t*w`. -/
 theorem qParam_zpow_mul_characterGauge
     {d : ℕ} (w t : ℕ+) (r : ℝ) (u : ℤ)
@@ -558,24 +569,6 @@ theorem laurentQExpansion_mixedComponent_eq_shifted_expand
   rw [hfun]
   exact UpperHalfPlane.laurentQExpansion_qParam_zpow_mul_pnat_mul
     (by exact_mod_cast w.pos) hper hmer t u
-
-/-- A constant finite change of coordinates preserves the native scalar weak-form predicate. -/
-private theorem isWeakForm_mixedComponent
-    {d N : ℕ} {k : ℤ} (P : GL (Fin d) ℂ)
-    (F : ℍ → Fin d → ℂ)
-    (hF : ∀ i, IsWeakForm (Gamma N) k (fun τ ↦ F τ i)) (j : Fin d) :
-    IsWeakForm (Gamma N) k (mixedComponent P F j) := by
-  classical
-  rw [← mem_weakFormCarrier_iff]
-  have hsum : (∑ i : Fin d,
-      (P : Matrix (Fin d) (Fin d) ℂ) j i • (fun τ ↦ F τ i)) ∈
-      weakFormCarrier (Gamma N) k :=
-    (weakFormCarrier (Gamma N) k).sum_mem fun i _ ↦
-      (weakFormCarrier (Gamma N) k).smul_mem
-        ((P : Matrix (Fin d) (Fin d) ℂ) j i) ((mem_weakFormCarrier_iff _ _ _).mpr (hF i))
-  convert hsum using 1
-  funext τ
-  simp [mixedComponent, Matrix.mulVec_apply, dotProduct, smul_eq_mul]
 
 /-- End-to-end finite-window comparison once the analytically derived width-change identities
 have identified each actual mixed component with its shifted Laurent series.  The pole hypotheses
