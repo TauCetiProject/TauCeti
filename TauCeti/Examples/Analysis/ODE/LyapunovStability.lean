@@ -8,12 +8,9 @@ module
 public import TauCeti.Analysis.ODE.LyapunovStability.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.Deriv.Inv
-import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Calculus.Deriv.Mobius
-import TauCeti.Analysis.ODE.ExistUnique
+import TauCeti.Analysis.ODE.Gronwall.Power
 import TauCeti.Analysis.ODE.LyapunovStability.DirectMethod
-import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # Examples of Lyapunov stability and instability
@@ -106,27 +103,12 @@ theorem forwardSolutions_sq_eq_empty {a : ℝ} (ha : 0 < a) :
     forwardSolutions (fun x : ℝ ↦ x ^ 2) a = ∅ := by
   refine eq_empty_iff_forall_notMem.mpr fun γ hγ ↦ ?_
   obtain ⟨hγ₀, hγc⟩ := mem_forwardSolutions_iff.mp hγ
-  have hpos : ∀ t < a⁻¹, 0 < 1 - a * t := fun t ht ↦ by
-    have := mul_lt_mul_of_pos_left ht ha
-    rw [mul_inv_cancel₀ ha.ne'] at this
-    linarith
-  -- On `[0, 1 / a)` the solution `γ` is `t ↦ a / (1 - a t)`, by uniqueness.
-  have heq : EqOn γ (fun t ↦ a / (1 - a * t)) (Ico 0 a⁻¹) :=
-    (hγc.mono Ico_subset_Ici_self).eqOn_of_contDiffAt
-      (fun t ht ↦ (hasDerivAt_div_one_sub_mul (hpos t ht.2).ne').hasDerivWithinAt)
-      isPreconnected_Ico (fun _ _ ↦ contDiffAt_id.pow 2) (left_mem_Ico.mpr (inv_pos.mpr ha))
-      (by simp [hγ₀])
-  -- That curve tends to `+∞` as `t` increases to `1 / a` ...
-  have htop : Tendsto γ (𝓝[<] a⁻¹) atTop := by
-    refine ((tendsto_inv_pow_sub_nhdsLT_iff (a := a⁻¹) (k := 1)).2 one_ne_zero).congr' ?_
-    filter_upwards [Ioo_mem_nhdsLT (inv_pos.mpr ha)] with t ht
-    rw [heq ⟨ht.1.le, ht.2⟩, pow_one]
-    field_simp
-  -- ... while `γ` is continuous at `1 / a`.
-  have hcont : Tendsto γ (𝓝[<] a⁻¹) (𝓝 (γ a⁻¹)) :=
-    ((hγc a⁻¹ (inv_pos.mpr ha).le).hasDerivAt (Ici_mem_nhds (inv_pos.mpr ha))).continuousAt
-      |>.tendsto.mono_left nhdsWithin_le_nhds
-  exact not_tendsto_nhds_of_tendsto_atTop htop _ hcont
+  -- Riccati blow-up: a solution of `x′ = x ^ 2` from `a` cannot survive on `[0, 1 / a]`.
+  have h := mul_sub_lt_of_sq_le_mul_hasDerivAt (inv_pos.mpr ha).le one_pos
+    (hγc.continuousOn.mono Icc_subset_Ici_self)
+    (fun s hs ↦ (hγc s hs.1.le).hasDerivAt (Ici_mem_nhds hs.1)) (fun s _ ↦ (one_mul _).ge)
+  rw [hγ₀, sub_zero, mul_inv_cancel₀ ha.ne'] at h
+  exact lt_irrefl _ h
 
 /-- Every forward solution of `x′ = x ^ 2`, from any initial point, tends to `0`: from `a ≤ 0`
 it is `t ↦ a / (1 - a t)`, and from `a > 0` there is none. -/
