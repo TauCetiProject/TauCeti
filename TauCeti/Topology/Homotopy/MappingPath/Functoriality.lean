@@ -13,7 +13,11 @@ public import TauCeti.Topology.Homotopy.MappingPath.Fiber
 A commutative square, together with a map of the chosen endpoints, induces a continuous map
 of mapping-path fibres. It sends the source point along the top of the square and postcomposes
 the path along the bottom. These maps preserve identities and composition and agree with the
-maps of mapping-path replacements under the literal endpoint-fibre comparison.
+maps of mapping-path replacements under the literal endpoint-fibre comparison. The map
+`hofib(f ∘ q, k) → hofib(f, k)` induced by a map of sources `q` is the projection of the pullback
+identification `TauCeti.MappingPathFiber.compPullbackHomeomorph`
+(`TauCeti.MappingPathFiber.map_eq_comp_compPullbackHomeomorph`), and its fibre over `x` is the
+fibre of `q` over the source point of `x` (`TauCeti.MappingPathFiber.mapFiberHomeomorph`).
 
 A homotopy of commutative squares fixing the chosen target endpoint induces a homotopy of
 these fibre maps, continuous jointly in the homotopy parameter and the entire fibre. Thus the
@@ -123,6 +127,69 @@ theorem map_comp (a : C(B, B')) (b : C(K, K')) (h : b.comp f = f'.comp a)
   intro p
   apply Subtype.ext
   simp
+
+/-! ### Maps induced by a map of sources over a fixed target -/
+
+section Comp
+
+variable {E : Type*} [TopologicalSpace E]
+
+/-- The map `hofib(f ∘ q, k) → hofib(f, k)`, `(e, γ) ↦ (q e, γ)`, induced by `q` is the first
+projection of the pullback identification `compPullbackHomeomorph f k q`. -/
+theorem map_eq_comp_compPullbackHomeomorph (q : C(E, B)) :
+    ⇑(map q (.id K) (ContinuousMap.id_comp (f.comp q)) (ContinuousMap.id_apply k) :
+      C(MappingPathFiber (f.comp q) k, MappingPathFiber f k)) =
+      (fun x ↦ x.val.1) ∘ compPullbackHomeomorph f k q := by
+  funext x
+  apply Subtype.ext
+  rw [map_val, ContinuousMap.id_comp, Function.comp_apply, compPullbackHomeomorph_val_fst_val]
+
+/-- The homeomorphism `compPullbackHomeomorph f k q` carries the fibre over `x` of the map induced
+by `q` to the fibre over `x` of the first projection. -/
+private theorem map_eq_iff_compPullbackHomeomorph_mem (q : C(E, B)) (x : MappingPathFiber f k)
+    (y : MappingPathFiber (f.comp q) k) :
+    map q (.id K) (ContinuousMap.id_comp (f.comp q)) (ContinuousMap.id_apply k) y = x ↔
+      compPullbackHomeomorph f k q y ∈
+        (Function.Pullback.fst : Function.Pullback (proj f k) q → _) ⁻¹' {x} := by
+  rw [map_eq_comp_compPullbackHomeomorph, Function.comp_apply, Set.mem_preimage,
+    Set.mem_singleton_iff, Function.Pullback.fst]
+
+/-- The fibre over `x` of the map `hofib(f ∘ q, k) → hofib(f, k)` induced by `q` is the fibre of
+`q` over the source point of `x`: a point `(e, γ)` of the fibre is determined by `e`, and `γ` is
+the path of `x`. This is `compPullbackHomeomorph f k q` restricted to fibres over `x`, followed
+by `Function.Pullback.fstPreimageHomeomorph`. -/
+def mapFiberHomeomorph (q : C(E, B)) (x : MappingPathFiber f k) :
+    {y : MappingPathFiber (f.comp q) k //
+      map q (.id K) (ContinuousMap.id_comp (f.comp q)) (ContinuousMap.id_apply k) y = x} ≃ₜ
+      {e : E // q e = proj f k x} :=
+  ((compPullbackHomeomorph f k q).subtype (map_eq_iff_compPullbackHomeomorph_mem q x)).trans
+    (Function.Pullback.fstPreimageHomeomorph x)
+
+@[simp]
+theorem coe_mapFiberHomeomorph (q : C(E, B)) (x : MappingPathFiber f k)
+    (y : {y : MappingPathFiber (f.comp q) k //
+      map q (.id K) (ContinuousMap.id_comp (f.comp q)) (ContinuousMap.id_apply k) y = x}) :
+    (mapFiberHomeomorph q x y : E) = y.val.val.1 :=
+  (Function.Pullback.fstPreimageHomeomorph_apply_coe x _).trans
+    (compPullbackHomeomorph_val_snd f k q y.val)
+
+@[simp]
+theorem mapFiberHomeomorph_symm_val (q : C(E, B)) (x : MappingPathFiber f k)
+    (e : {e : E // q e = proj f k x}) :
+    ((mapFiberHomeomorph q x).symm e).val.val = (e.val, x.val.2) := by
+  -- `rw [mapFiberHomeomorph, Homeomorph.symm_trans_apply]` fails: the codomain
+  -- `{e // q e = proj f k x}` agrees with the codomain `q ⁻¹' {proj f k x}` of
+  -- `fstPreimageHomeomorph x` only after unfolding `Set.preimage`. The `change` unfolds the inverse
+  -- of the `trans` composite to the inverses of its two factors.
+  change (((compPullbackHomeomorph f k q).subtype
+    (map_eq_iff_compPullbackHomeomorph_mem q x)).symm
+      ((Function.Pullback.fstPreimageHomeomorph x).symm e)).val.val = _
+  rw [Homeomorph.subtype_symm_apply_coe, compPullbackHomeomorph_symm_val]
+  exact Prod.ext (Function.Pullback.snd_fstPreimageHomeomorph_symm_apply x e)
+    (congrArg (fun z : MappingPathFiber f k ↦ z.val.2)
+      (Function.Pullback.fst_fstPreimageHomeomorph_symm_apply x e))
+
+end Comp
 
 section Homotopy
 
