@@ -143,9 +143,55 @@ theorem projectObjIsoListTensor_tensorUnit (f : C → D) :
     projectObjIsoListTensor f (𝟙_ (FreeMonoidalCategory C)) = Iso.refl (𝟙_ D) := (rfl)
 
 /-- The tensor comparison normalizes its factors and then concatenates their words. -/
+@[simp]
 theorem projectObjIsoListTensor_tensor (f : C → D) (X Y : FreeMonoidalCategory C) :
     projectObjIsoListTensor f (X ⊗ Y) =
       (projectObjIsoListTensor f X ⊗ᵢ projectObjIsoListTensor f Y) ≪≫
         (listTensorAppendIso f X.word Y.word).symm := (rfl)
+
+/-- Flattening the interpreted expression commutes with changing the generator interpretations
+by isomorphisms. -/
+@[reassoc]
+theorem projectObjIsoListTensor_hom_naturality (e : ∀ a, f a ≅ g a)
+    (X : FreeMonoidalCategory C) :
+    (projectObjIso e X).hom ≫ (projectObjIsoListTensor g X).hom =
+      (projectObjIsoListTensor f X).hom ≫ (listTensorMapIso e X.word).hom := by
+  induction X with
+  | of a =>
+    -- Make the singleton word explicit in the target of the induction step.
+    change (projectObjIso e (.of a)).hom ≫ (projectObjIsoListTensor g (.of a)).hom =
+      _ ≫ (listTensorMapIso e [a]).hom
+    simp only [projectObjIso_of, projectObjIsoListTensor_of, Iso.symm_hom, listTensor_cons,
+      listTensor_nil, listTensorMapIso_cons, listTensorMapIso_nil, tensorIso_hom, Iso.refl_hom,
+      tensorHom_id, whiskerRight_id]
+    exact (Iso.inv_hom_id_assoc _ _).symm
+  | unit =>
+    -- Use the monoidal unit notation of the computation lemmas.
+    change (projectObjIso e (𝟙_ _)).hom ≫ (projectObjIsoListTensor g (𝟙_ _)).hom =
+      (projectObjIsoListTensor f (𝟙_ _)).hom ≫ (listTensorMapIso e []).hom
+    simp only [projectObjIso_tensorUnit, projectObjIsoListTensor_tensorUnit, listTensorMapIso_nil,
+      Iso.refl_hom]
+    rfl
+  | tensor X Y ihX ihY =>
+    -- Expose the tensor notation and the concatenated word for the computation lemmas.
+    change (projectObjIso e (X ⊗ Y)).hom ≫ (projectObjIsoListTensor g (X ⊗ Y)).hom =
+      (projectObjIsoListTensor f (X ⊗ Y)).hom ≫ (listTensorMapIso e (X.word ++ Y.word)).hom
+    rw [projectObjIso_tensor, projectObjIsoListTensor_tensor, projectObjIsoListTensor_tensor]
+    simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom]
+    -- Expose the interpreted tensor so the compositions have the same intermediate objects.
+    dsimp only [projectObj, word, tensorObj]
+    rw [Category.assoc, tensorHom_comp_tensorHom_assoc, ihX, ihY,
+      ← tensorHom_comp_tensorHom_assoc]
+    simp only [listTensorMapIso_hom]
+    congr 1
+    apply ((listTensorAppendIso f X.word Y.word).eq_inv_comp).mpr
+    rw [← Category.assoc, (listTensorAppendIso g X.word Y.word).comp_inv_eq]
+    exact (listTensorAppendIso_hom_naturality (fun i ↦ (e i).hom) X.word Y.word).symm
+
+/-- Flattening is natural in a family of isomorphisms between generator interpretations. -/
+theorem projectObjIsoListTensor_naturality (e : ∀ a, f a ≅ g a) (X : FreeMonoidalCategory C) :
+    projectObjIso e X ≪≫ projectObjIsoListTensor g X =
+      projectObjIsoListTensor f X ≪≫ listTensorMapIso e X.word :=
+  Iso.ext (projectObjIsoListTensor_hom_naturality e X)
 
 end CategoryTheory.FreeMonoidalCategory

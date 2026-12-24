@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Equivalence
 public import Mathlib.CategoryTheory.EqToHom
 public import Mathlib.CategoryTheory.InducedCategory
 
@@ -31,6 +32,8 @@ compatibly with the fundamental groupoids of subspaces.
   object-equality transports in an induced category via underlying morphisms.
 * `TauCeti.InducedCategory.retraction`: the functor `C ⥤ InducedCategory C F` given by
   conjugation by the chosen isomorphisms.
+* `CategoryTheory.InducedCategory.retractionEquivalence`: the equivalence with the
+  specified inverse.
 * `TauCeti.InducedCategory.inducedFunctor_comp_retraction`: it is a retraction of the inclusion
   when the chosen isomorphisms are identities on the image of `F`.
 
@@ -90,3 +93,45 @@ theorem inducedFunctor_comp_retraction (hr : ∀ s, r (F s) = s)
   rfl
 
 end TauCeti.InducedCategory
+
+namespace CategoryTheory.InducedCategory
+
+variable {C : Type*} [Category C] {S : Type*} (F : S → C) (r : C → S) (e : ∀ x, x ≅ F (r x))
+
+/-- The equivalence with the induced category whose inverse conjugates by the specified
+isomorphisms. -/
+@[expose]
+def retractionEquivalence : InducedCategory C F ≌ C :=
+  CategoryTheory.Equivalence.mk (inducedFunctor F) (TauCeti.InducedCategory.retraction F r e)
+    (NatIso.ofComponents (fun s ↦ InducedCategory.isoMk (e (F s))) (by
+      intro s t f
+      ext
+      simp only [Functor.id_map, Functor.comp_map, InducedCategory.comp_hom,
+        InducedCategory.isoMk, InducedCategory.homMk_hom,
+        TauCeti.InducedCategory.retraction_map_hom, inducedFunctor_map]
+      exact (Iso.hom_inv_id_assoc (e (F s)) _).symm))
+    (NatIso.ofComponents (fun x ↦ (e x).symm) (by
+      intro x y f
+      -- Compute the induced functor on the conjugated morphism before cancelling the isomorphism.
+      change ((e x).inv ≫ f ≫ (e y).hom) ≫ (e y).inv = (e x).inv ≫ f
+      simp))
+
+@[simp]
+theorem retractionEquivalence_counitIso_hom_app (x : C) :
+    (retractionEquivalence F r e).counitIso.hom.app x = (e x).inv := (rfl)
+
+@[simp]
+theorem retractionEquivalence_counitIso_inv_app (x : C) :
+    (retractionEquivalence F r e).counitIso.inv.app x = (e x).hom := (rfl)
+
+@[simp]
+theorem retractionEquivalence_unitIso_hom_app_hom (s : InducedCategory C F) :
+    ((retractionEquivalence F r e).unitIso.hom.app s).hom = (e (F s)).hom :=
+  ((retractionEquivalence F r e).counitInv_app_functor s).symm
+
+@[simp]
+theorem retractionEquivalence_unitIso_inv_app_hom (s : InducedCategory C F) :
+    ((retractionEquivalence F r e).unitIso.inv.app s).hom = (e (F s)).inv :=
+  ((retractionEquivalence F r e).counit_app_functor s).symm
+
+end CategoryTheory.InducedCategory

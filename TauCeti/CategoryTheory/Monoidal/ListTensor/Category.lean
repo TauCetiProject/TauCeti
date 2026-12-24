@@ -152,3 +152,47 @@ theorem eval_δ (l m : ListTensorCategory X) :
 end ListTensorCategory
 
 end TauCeti
+
+namespace CategoryTheory.Functor
+
+open TauCeti
+
+open Functor.LaxMonoidal Functor.OplaxMonoidal in
+/-- A monoidal functor into a word category whose constraints are equality transports
+sends the inverse concatenation comparison to an equality transport. -/
+theorem map_listTensorAppendIso_inv_eqToHom {C D : Type*} [Category* C] [Category* D]
+    [MonoidalCategory C] [MonoidalCategory D] {ι κ : Type*} {X : ι → C} {Y : κ → D}
+    (F : C ⥤ ListTensorCategory Y) [F.Monoidal]
+    (hμ : ∀ A B, ∃ h, μ F A B = eqToHom h) (hδ : ∀ A B, ∃ h, δ F A B = eqToHom h)
+    (hη : ∃ h, η F = eqToHom h) (l m : List ι) :
+    ∃ h, F.map (listTensorAppendIso X l m).inv = eqToHom h := by
+  induction l with
+  | nil =>
+    obtain ⟨p, hδ⟩ := hδ (𝟙_ C) (listTensor X ([] ++ m))
+    obtain ⟨q, hη⟩ := hη
+    simp only [listTensorAppendIso_nil, Iso.symm_inv, Functor.Monoidal.map_leftUnitor,
+      hδ, hη, eqToHom_whiskerRight, ListTensorCategory.leftUnitor_eq_eqToIso, eqToIso.hom,
+      eqToHom_trans]
+    exact ⟨p.trans ((congrArg (· ⊗ F.obj (listTensor X m)) q).trans (List.nil_append _)),
+      trivial⟩
+  | cons a l ih =>
+    obtain ⟨p, ih⟩ := ih
+    let A := X a
+    let B := listTensor X l
+    let C' := listTensor X m
+    obtain ⟨q₁, hδ₁⟩ := hδ (A ⊗ B) C'
+    obtain ⟨q₂, hδ₂⟩ := hδ A B
+    obtain ⟨_, hδ₃⟩ := hδ A (B ⊗ C')
+    obtain ⟨r₁, hμ₁⟩ := hμ B C'
+    obtain ⟨_, hμ₂⟩ := hμ A (B ⊗ C')
+    obtain ⟨r, hμ₃⟩ := hμ A (listTensor X (l ++ m))
+    dsimp only [A, B, C'] at hμ₁ hμ₂ hμ₃ hδ₁ hδ₂ hδ₃
+    simp only [listTensorAppendIso_cons, Iso.trans_inv, whiskerLeftIso_inv, Iso.symm_inv,
+      Functor.map_comp, Functor.Monoidal.map_associator, Functor.Monoidal.map_whiskerLeft,
+      hμ₁, hμ₂, hμ₃, hδ₁, hδ₂, hδ₃, ListTensorCategory.associator_eq_eqToIso, eqToIso.hom, ih,
+      whiskerLeft_eqToHom, eqToHom_whiskerRight, eqToHom_trans]
+    exact ⟨q₁.trans ((congrArg (· ⊗ F.obj C') q₂).trans
+      ((List.append_assoc _ _ _).trans ((congrArg (F.obj A ⊗ ·) (r₁.trans p)).trans r))),
+      trivial⟩
+
+end CategoryTheory.Functor
