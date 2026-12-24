@@ -239,6 +239,8 @@ private theorem atomicTrace_seminormalPathIdempotent_eq [Finite ι] (p : ι → 
     rw [Matrix.IsIdempotentElem.trace_eq_rank (hP s), Matrix.IsIdempotentElem.trace_eq_rank (hP s')]
     exact congrArg _ ((hcont.mul continuous_const).continuousOn.matrix_rank_eq_of_isIdempotentElem
       (fun s _ ↦ hP s) isPreconnected_univ (Set.mem_univ s) (Set.mem_univ s'))
+  -- The proof `hn'` in the idempotent depends on the parameter, so move it from `u s` to `q'` by
+  -- substituting a free `q'`; the two nonvanishing proofs then agree by proof irrelevance.
   have hval (s) (q' : ℝˣ) (h : u s = q')
       (hn' : ∀ d : ℕ, 0 < d → d ≤ n + 1 → additiveContent ((q' : ℝ) ^ 2) d ≠ 0) (d : Multiset ι) :
       (wordMatrix (u s) (e s) * contentProj d).trace =
@@ -246,8 +248,8 @@ private theorem atomicTrace_seminormalPathIdempotent_eq [Finite ι] (p : ι → 
     subst h
     rfl
   have h (d : Multiset ι) := key d ⟨q, hq⟩ ⟨1, one_pos⟩
-  simp only [hval ⟨q, hq⟩ q (Units.ext rfl) (additiveContent_sq_ne_zero hq),
-    hval ⟨1, one_pos⟩ 1 (Units.ext rfl)
+  simp only [hval ⟨q, hq⟩ q (Units.ext (Units.val_mk0 _)) (additiveContent_sq_ne_zero hq),
+    hval ⟨1, one_pos⟩ 1 (Units.ext (Units.val_mk0 _))
       (additiveContent_sq_ne_zero_of_eq_inv inv_one.symm)] at h
   simp only [atomicTrace_eq_sum_content, h]
 
