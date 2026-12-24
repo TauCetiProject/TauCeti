@@ -38,16 +38,6 @@ variable {R G E F E' F' : Type*} [Ring R] [Monoid G] [AddCommGroup E] [Topologic
   [IsTopologicalAddGroup F'] [Module R F'] {f : E →ₗ.[R] F} {π : ContRepresentation R G E}
   {ρ : ContRepresentation R G F} {π' : ContRepresentation R G E'} {ρ' : ContRepresentation R G F'}
 
-/-- The inverse of the underlying continuous linear equivalence of an equivalence of
-representations is its inverse as an equivalence of representations. -/
-private theorem toContinuousLinearEquiv_symm_apply (a : π.Equiv π') (x : E') :
-    a.toContinuousLinearEquiv.symm x = a.symm x :=
-  a.toContinuousLinearEquiv.injective <| by
-    rw [ContinuousLinearEquiv.apply_symm_apply,
-      ContRepresentation.Equiv.toContinuousLinearEquiv_apply,
-      ContRepresentation.Equiv.coe_toContIntertwiningMap,
-      ContRepresentation.Equiv.apply_symm_apply]
-
 /-- **The transport of an equivariant operator is equivariant.** If `f` commutes with `π` and `ρ`,
 then `c f a⁻¹` commutes with `π'` and `ρ'`, for equivalences of representations `a : π ≃ π'` and
 `c : ρ ≃ ρ'`. -/
@@ -59,11 +49,9 @@ theorem IsEquivariant.arrowCongr (hf : f.IsEquivariant π ρ) (a : π.Equiv π')
   rw [mem_graph_arrowCongr_iff] at hxy ⊢
   have h := isEquivariant_iff.1 hf g _ _ hxy
   convert h using 2
-  · rw [ContinuousLinearEquiv.coe_symm_toLinearEquiv, toContinuousLinearEquiv_symm_apply,
-      toContinuousLinearEquiv_symm_apply]
+  · rw [ContRepresentation.Equiv.coe_symm]
     exact a.symm.toContIntertwiningMap.isIntertwining g x
-  · rw [ContinuousLinearEquiv.coe_symm_toLinearEquiv, toContinuousLinearEquiv_symm_apply,
-      toContinuousLinearEquiv_symm_apply]
+  · rw [ContRepresentation.Equiv.coe_symm]
     exact c.symm.toContIntertwiningMap.isIntertwining g y
 
 end Equivariant
@@ -109,7 +97,8 @@ theorem coe_graphSpaceRepresentationArrowCongr_symm_apply (hf : f.IsEquivariant 
       WithLp.toLp 2 (a.symm (z : WithLp 2 (E' × F')).fst, c.symm (z : WithLp 2 (E' × F')).snd) := by
   rw [graphSpaceRepresentationArrowCongr, ContRepresentation.Equiv.mk_symm,
     ContRepresentation.Equiv.mk_apply, coe_graphSpaceArrowCongr_symm_apply,
-    toContinuousLinearEquiv_symm_apply, toContinuousLinearEquiv_symm_apply]
+    ← ContinuousLinearEquiv.coe_symm_toLinearEquiv, ← ContinuousLinearEquiv.coe_symm_toLinearEquiv,
+    ContRepresentation.Equiv.coe_symm, ContRepresentation.Equiv.coe_symm]
 
 end GraphSpace
 

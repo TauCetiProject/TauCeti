@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.GradedTe
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.GradedTensorSum.SobolevDomain
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.HermitianSum.PartialOperator
 public import TauCeti.MeasureTheory.Function.LpSection.Action.HermitianSum.EquivariantIndex
+import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Basic
 
 /-!
 # The even-to-odd block of `D_P ⊗ 1 + Γ ⊗ D_Q` between orthogonal sums of bundles
@@ -17,7 +18,8 @@ public import TauCeti.MeasureTheory.Function.LpSection.Action.HermitianSum.Equiv
 Let `G` act on a compact manifold `M` and on Hermitian bundles `E` and `F` over `M`, and `H` on a
 compact manifold `N` and on Hermitian bundles `E₂` and `F₂` over `N`, preserving smooth positive
 measures `μ` and `ν`, acting on the fibres by linear isometries, and mapping smooth sections of `E`
-and `E₂` to smooth sections. Let the metrics of `E` and `E₂` be smooth. Let `P : Γ(E) → Γ(F)` be a
+and `E₂` to smooth sections, with strongly continuous representations on the `L²` sections of `E`,
+`F`, `E₂` and `F₂`. Let the metrics of `E` and `E₂` be smooth. Let `P : Γ(E) → Γ(F)` be a
 `G`-equivariant and `Q : Γ(E₂) → Γ(F₂)` an `H`-equivariant elliptic classical pseudodifferential
 operator of order `1`, with elliptic classical formal adjoints `P'` and `Q'`. The even-to-odd block
 of the product `D_P ⊗ 1 + Γ ⊗ D_Q` of Atiyah and Singer is the external product block
@@ -43,9 +45,13 @@ is Fredholm on its graph space, and has equivariant index
 `ind_{G × H} D⁺ = ind_G P ⊠ ind_H Q`
 
 (`TauCeti.IsSectionClassicalElliptic.exists_hermitianSum_equivariantIndex_eq`). These are the
-hypotheses on `T` under which its equivariant index is compared with that of equivariant
-pseudodifferential operators between the even and odd bundles close to it, in
+hypotheses on `T` in
 `TauCeti.exists_pos_equivariantIndex_eq_sectionChartSobolevEquivariantIndex_of_re_inner_uncut_pos`.
+That theorem uses two different operators between the even and odd bundles: a classical operator,
+not necessarily equivariant, close to `T` in operator norm with principal symbol positive relative
+to the uncut external product, whose existence it assumes, and an equivariant elliptic classical
+operator with the cut-off external product as principal symbol, not assumed close to `T`. It
+concludes that the equivariant index of `T` is that of the second operator.
 
 The operator `T` is the one of
 `TauCeti.exists_continuousLinearMap_sectionChartSobolevToLpSection_mem_graph_lpSectionExternalProductBlock`
@@ -77,13 +83,6 @@ open Bundle MeasureTheory OpenPartialHomeomorph UniformSpace
 open scoped ContDiff Manifold Distributions InnerProductSpace LinearPMap TensorProduct
 
 namespace TauCeti
-
-/-- The linear equivalence underlying the continuous linear equivalence `e⁻¹` is the inverse of the
-linear equivalence underlying `e`. -/
-private theorem toLinearEquiv_toContinuousLinearEquiv_symm {X Y : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℂ X] [NormedAddCommGroup Y] [NormedSpace ℂ Y] (e : X ≃ₗᵢ[ℂ] Y) :
-    (e.symm.toContinuousLinearEquiv : Y ≃ₗ[ℂ] X) = e.toLinearEquiv.symm :=
-  LinearEquiv.ext fun y ↦ by simp
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
@@ -367,24 +366,32 @@ private theorem isClosed_and_exists_equivariantIndex_eq_of_eq_arrowCongr
   rw [← hfK] at hf
   -- `f` is the transport of `K` along the continuous linear equivalences `hermitianSumEquiv⁻¹`.
   have hfK' := hfK
-  rw [← toLinearEquiv_toContinuousLinearEquiv_symm,
-    ← toLinearEquiv_toContinuousLinearEquiv_symm] at hfK'
+  rw [← LinearIsometryEquiv.toLinearEquiv_symm, ← LinearIsometryEquiv.toLinearEquiv_symm,
+    ← LinearIsometryEquiv.toContinuousLinearEquiv_toLinearEquiv,
+    ← LinearIsometryEquiv.toContinuousLinearEquiv_toLinearEquiv] at hfK'
   have hF : (LinearPMap.graphSndIntertwiningMap hf).toContinuousLinearMap.IsFredholm := by
     rw [LinearPMap.toContinuousLinearMap_graphSndIntertwiningMap, hfK',
       LinearPMap.isFredholm_graphSnd_arrowCongr_iff]
     exact hKF
-  refine ⟨?_, hf, hF, fun _ _ ↦ ?_⟩
+  refine ⟨?_, hf, hF, fun hc _ ↦ ?_⟩
   · rw [hfK', LinearPMap.isClosed_arrowCongr_iff]
     exact hKcl
   · exact (IsometricBundleAction.equivariantIndex_eq_of_eq_arrowCongr_hermitianSumEquiv_symm hK hKF'
-      (IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Φ Φ₂
-        hcE hcE₂)
-      (IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Ψ Ψ₂
-        hcF hcF₂)
+      (LinearPMap.continuous_graphSpaceRepresentation_apply hK
+        (ContRepresentation.continuous_withLpProd_apply
+          (IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Φ
+            Φ₂ hcE hcE₂)
+          (IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Ψ
+            Ψ₂ hcF hcF₂))
+        (ContRepresentation.continuous_withLpProd_apply
+          (IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Ψ
+            Φ₂ hcF hcE₂)
+          (IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Φ
+            Ψ₂ hcE hcF₂)))
       (IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Ψ Φ₂
         hcF hcE₂)
       (IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Φ Ψ₂
-        hcE hcF₂) hfK hf hF).trans
+        hcE hcF₂) hfK hf hF hc).trans
       (hPe.equivariantIndex_graphSndIntertwiningMap_lpSectionExternalProductBlock hv hw hcE hcF hcE₂
         hcF₂ hE hP hP' hP'e hPP' one_pos hΦ hPG hE₂ hQ hQe hQ' hQ'e hQQ' one_pos hΦ₂ hQH hK hKF')
 

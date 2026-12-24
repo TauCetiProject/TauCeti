@@ -17,8 +17,10 @@ Let a group `G` act on `M`, preserving a measure `μ`, and on Hermitian bundles 
 `L²(E₁ ⊕ E₂, μ) ≃ L²(E₁, μ) ⊕ L²(E₂, μ)` (`TauCeti.LpSection.hermitianSumEquiv`), a partial operator
 from `L²(E₁ ⊕ E₂, μ)` to `L²(F₁ ⊕ F₂, μ)`. These unitaries are equivalences of representations
 (`TauCeti.IsometricBundleAction.lpSectionHermitianSumEquiv`), so the operator between the sections
-of the orthogonal sums is equivariant when `K` is, and has the equivariant index of `K` when `K` is
-Fredholm on its graph space.
+of the orthogonal sums is equivariant when `K` is. It has the equivariant index of `K` when `K` is
+equivariant and Fredholm on its graph space and the representations on the graph spaces and on the
+`L²` sections of `F₁` and `F₂` are strongly continuous, as they are when the four representations on
+`L²(E₁, μ)`, `L²(E₂, μ)`, `L²(F₁, μ)` and `L²(F₂, μ)` are strongly continuous.
 
 Block operators between direct sums of spaces of `L²` sections, such as the external product block
 `HilbertBasis.lpSectionExternalProductBlock` of two operators, are compared in this way with
@@ -93,19 +95,21 @@ theorem isEquivariant_arrowCongr_hermitianSumEquiv_symm
   exact hK.arrowCongr _ _
 
 /-- **The equivariant index between `L²` sections of orthogonal sums.** Let `K` from
-`L²(E₁, μ) ⊕ L²(E₂, μ)` to `L²(F₁, μ) ⊕ L²(F₂, μ)` commute with the strongly continuous
-representations of `G` and be Fredholm on its graph space. The operator `f` from `L²(E₁ ⊕ E₂, μ)` to
-`L²(F₁ ⊕ F₂, μ)` which it is through `TauCeti.LpSection.hermitianSumEquiv` has the equivariant index
-of `K`. The equivariance `hf` and the Fredholm property `hF` of `f` follow from those of `K`, by
+`L²(E₁, μ) ⊕ L²(E₂, μ)` to `L²(F₁, μ) ⊕ L²(F₂, μ)` commute with the representations of `G` and be
+Fredholm on its graph space. The operator `f` from `L²(E₁ ⊕ E₂, μ)` to `L²(F₁ ⊕ F₂, μ)` which it is
+through `TauCeti.LpSection.hermitianSumEquiv` has the equivariant index of `K`, when the
+representations on the graph spaces of `K` and `f` and on `L²(F₁, μ)` and `L²(F₂, μ)` are strongly
+continuous. The equivariance `hf` and the Fredholm property `hF` of `f` follow from those of `K`, by
 `TauCeti.IsometricBundleAction.isEquivariant_arrowCongr_hermitianSumEquiv_symm` and
-`LinearPMap.isFredholm_graphSnd_arrowCongr_iff`; any proofs give the same index. -/
+`LinearPMap.isFredholm_graphSnd_arrowCongr_iff`; any proofs give the same index. Strong continuity
+of the representations on `L²(E₁, μ)` and `L²(E₂, μ)` gives that of the graph space
+representations, by `LinearPMap.continuous_graphSpaceRepresentation_apply`. -/
 theorem equivariantIndex_eq_of_eq_arrowCongr_hermitianSumEquiv_symm [TopologicalSpace G]
     (hK : K.IsEquivariant
       ((Φ₁.lpSectionRepresentation hμ 2).withLpProd 2 (Φ₂.lpSectionRepresentation hμ 2))
       ((Ψ₁.lpSectionRepresentation hμ 2).withLpProd 2 (Ψ₂.lpSectionRepresentation hμ 2)))
     (hKF : (LinearPMap.graphSndIntertwiningMap hK).toContinuousLinearMap.IsFredholm)
-    (hΦ₁ : ∀ f, Continuous fun g ↦ Φ₁.lpSectionRepresentation hμ 2 g f)
-    (hΦ₂ : ∀ f, Continuous fun g ↦ Φ₂.lpSectionRepresentation hμ 2 g f)
+    (hσK : ∀ z, Continuous fun g ↦ K.graphSpaceRepresentation _ _ hK g z)
     (hΨ₁ : ∀ f, Continuous fun g ↦ Ψ₁.lpSectionRepresentation hμ 2 g f)
     (hΨ₂ : ∀ f, Continuous fun g ↦ Ψ₂.lpSectionRepresentation hμ 2 g f)
     {f : LpSection 𝕜 (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) 2 μ →ₗ.[𝕜]
@@ -114,23 +118,16 @@ theorem equivariantIndex_eq_of_eq_arrowCongr_hermitianSumEquiv_symm [Topological
       LpSection.hermitianSumEquiv.toLinearEquiv.symm)
     (hf : f.IsEquivariant ((Φ₁.hermitianSum Φ₂).lpSectionRepresentation hμ 2)
       ((Ψ₁.hermitianSum Ψ₂).lpSectionRepresentation hμ 2))
-    (hF : (LinearPMap.graphSndIntertwiningMap hf).toContinuousLinearMap.IsFredholm) :
-    (LinearPMap.graphSndIntertwiningMap hf).equivariantIndex hF
-        (LinearPMap.continuous_graphSpaceRepresentation_apply hf
-          (continuous_lpSectionRepresentation_hermitianSum_apply hμ Φ₁ Φ₂ hΦ₁ hΦ₂)
-          (continuous_lpSectionRepresentation_hermitianSum_apply hμ Ψ₁ Ψ₂ hΨ₁ hΨ₂))
+    (hF : (LinearPMap.graphSndIntertwiningMap hf).toContinuousLinearMap.IsFredholm)
+    (hσ : ∀ z, Continuous fun g ↦ f.graphSpaceRepresentation _ _ hf g z) :
+    (LinearPMap.graphSndIntertwiningMap hf).equivariantIndex hF hσ
         (continuous_lpSectionRepresentation_hermitianSum_apply hμ Ψ₁ Ψ₂ hΨ₁ hΨ₂) =
-      (LinearPMap.graphSndIntertwiningMap hK).equivariantIndex hKF
-        (LinearPMap.continuous_graphSpaceRepresentation_apply hK
-          (ContRepresentation.continuous_withLpProd_apply hΦ₁ hΦ₂)
-          (ContRepresentation.continuous_withLpProd_apply hΨ₁ hΨ₂))
+      (LinearPMap.graphSndIntertwiningMap hK).equivariantIndex hKF hσK
         (ContRepresentation.continuous_withLpProd_apply hΨ₁ hΨ₂) :=
   LinearPMap.equivariantIndex_graphSndIntertwiningMap_of_eq_arrowCongr
     (lpSectionHermitianSumEquiv hμ Φ₁ Φ₂).symm (lpSectionHermitianSumEquiv hμ Ψ₁ Ψ₂).symm
-    (hfK.trans arrowCongr_hermitianSumEquiv_symm_eq) hK hKF hf hF
-    (ContRepresentation.continuous_withLpProd_apply hΦ₁ hΦ₂)
-    (ContRepresentation.continuous_withLpProd_apply hΨ₁ hΨ₂)
-    (continuous_lpSectionRepresentation_hermitianSum_apply hμ Φ₁ Φ₂ hΦ₁ hΦ₂)
+    (hfK.trans arrowCongr_hermitianSumEquiv_symm_eq) hK hKF hf hF hσK
+    (ContRepresentation.continuous_withLpProd_apply hΨ₁ hΨ₂) hσ
     (continuous_lpSectionRepresentation_hermitianSum_apply hμ Ψ₁ Ψ₂ hΨ₁ hΨ₂)
 
 end IsometricBundleAction
