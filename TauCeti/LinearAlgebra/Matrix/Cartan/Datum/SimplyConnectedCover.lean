@@ -190,10 +190,6 @@ end Fintype
 
 section GLTwo
 
-/-- The central coweights of `GL₂` are the multiples of `e₁ + e₂`. -/
-lemma mem_centralCoweights_glTwo {y : Fin 2 → ℤ} : y ∈ glTwo.centralCoweights ↔ y 0 = y 1 := by
-  simp [sub_eq_zero]
-
 /-- **The weights of `GL₂` in its simply connected cover times a torus**, `SL₂ × 𝔾ₘ`: in the
 coordinates `n`, the value at the coroot, and `c`, the value at the central coweight `e₁ + e₂`, they
 are the pairs with `n ≡ c mod 2`. The weight `(a, b)` of `GL₂` has `n = a - b` and `c = a + b`. -/

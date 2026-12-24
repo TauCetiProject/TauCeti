@@ -17,9 +17,15 @@ The product of two Cartan data on lattices `(X, Y)` and `(X', Y')` is the datum 
 block-diagonal. Not every datum with a disconnected Dynkin diagram is such a product, since the
 lattices need not split: the datum of `SO₄` is an example.
 
+The product of a Cartan datum with a torus, that is with a pair of lattices without roots, is
+defined separately, so that its simple roots have the same index type as those of the datum. A
+morphism of Cartan data requires equal index types.
+
 ## Main definitions
 
 * `TauCeti.CartanDatum.prod`: the product of two Cartan data.
+* `TauCeti.CartanDatum.prodTorus D p`: the product of a datum `D` with a torus, a pair of lattices
+  in perfect duality `p` without roots. The index type of the simple roots does not change.
 
 ## Main results
 
@@ -127,5 +133,47 @@ theorem toSymmetrizableDatum_prod :
 theorem isDominant_prod_iff {lam : X × X'} :
     (D.prod D').IsDominant lam ↔ D.IsDominant lam.1 ∧ D'.IsDominant lam.2 := by
   simp [isDominant_iff]
+
+/-! ### Products with a torus -/
+
+section ProdTorus
+
+variable {T T' : Type*} [AddCommGroup T] [AddCommGroup T'] (p : T →ₗ[ℤ] T' →ₗ[ℤ] ℤ) [p.IsPerfPair]
+
+/-- The **product of a Cartan datum with a torus**, that is with a pair of lattices `(T, T')` in
+perfect duality: the simple roots and coroots are those of `D`, in the first factor. -/
+def prodTorus : CartanDatum ι (X × T) (Y × T') where
+  pairing := D.pairing.compl₁₂ (.fst ℤ X T) (.fst ℤ Y T') + p.compl₁₂ (.snd ℤ X T) (.snd ℤ Y T')
+  root i := (D.root i, 0)
+  coroot i := (D.coroot i, 0)
+  linearIndependent_root :=
+    D.linearIndependent_root.map' (.inl ℤ X T) (LinearMap.ker_eq_bot.mpr LinearMap.inl_injective)
+  linearIndependent_coroot :=
+    D.linearIndependent_coroot.map' (.inl ℤ Y T') (LinearMap.ker_eq_bot.mpr LinearMap.inl_injective)
+  pairing_root_coroot_self i := by simp
+  pairing_root_coroot_nonpos hij := by simpa using D.cartan_nonpos hij
+  symmetrizer := D.symmetrizer
+  symmetrizer_pos := D.symmetrizer_pos
+  symmetrizer_mul_pairing i j := by simpa using D.symmetrizer_mul_cartan i j
+
+-- `(rfl)`, not `rfl`: the body of `prodTorus` is not exposed.
+@[simp]
+lemma prodTorus_pairing_apply (x : X × T) (y : Y × T') :
+    (D.prodTorus p).pairing x y = D.pairing x.1 y.1 + p x.2 y.2 := (rfl)
+
+@[simp] lemma prodTorus_root (i : ι) : (D.prodTorus p).root i = (D.root i, 0) := (rfl)
+
+@[simp] lemma prodTorus_coroot (i : ι) : (D.prodTorus p).coroot i = (D.coroot i, 0) := (rfl)
+
+@[simp] lemma prodTorus_symmetrizer : (D.prodTorus p).symmetrizer = D.symmetrizer := (rfl)
+
+/-- A product with a torus has the same Cartan matrix. -/
+@[simp]
+lemma cartan_prodTorus : (D.prodTorus p).cartan = D.cartan := by
+  ext i j
+  rw [cartan_apply, prodTorus_pairing_apply, prodTorus_root, prodTorus_coroot]
+  simp
+
+end ProdTorus
 
 end TauCeti.CartanDatum

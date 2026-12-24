@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FreeModule.PID
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Prod
 import TauCeti.LinearAlgebra.BilinearMap.Saturation
 import TauCeti.LinearAlgebra.Dual.Basic
 import TauCeti.LinearAlgebra.Exact
@@ -39,8 +39,9 @@ nonzero multiple in the root lattice. The Cartan matrix `A` may be singular. For
   `TauCeti.CartanDatum.eq_zero_of_sum_smul_coroot_mem_centralCoweights`: the coroot lattice and the
   central coweights span a subgroup of `Y` whose quotient is killed by `det A`, and they are
   independent if `det A ≠ 0`.
-* `TauCeti.CartanDatum.mem_centralCoweights_prodTorus`: the central coweights of the product with a
-  torus.
+* `TauCeti.CartanDatum.mem_centralCoweights_prodTorus` and
+  `TauCeti.CartanDatum.mem_centralCoweights_glTwo`: the central coweights of the product with a
+  torus and of `GL₂`.
 
 ## References
 
@@ -71,6 +72,10 @@ theorem mem_centralCoweights_prodTorus {T T' : Type*} [AddCommGroup T] [AddCommG
     (p : T →ₗ[ℤ] T' →ₗ[ℤ] ℤ) [p.IsPerfPair] {y : Y × T'} :
     y ∈ (D.prodTorus p).centralCoweights ↔ y.1 ∈ D.centralCoweights := by
   simp
+
+/-- The central coweights of `GL₂` are the multiples of `e₁ + e₂`. -/
+lemma mem_centralCoweights_glTwo {y : Fin 2 → ℤ} : y ∈ glTwo.centralCoweights ↔ y 0 = y 1 := by
+  simp [sub_eq_zero]
 
 /-- The restriction of a weight to the central coweights. -/
 def restrictCentral : X →ₗ[ℤ] Dual ℤ D.centralCoweights :=
