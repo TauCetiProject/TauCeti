@@ -48,12 +48,14 @@ Poincaré–Wirtinger inequality in the form the Lax–Milgram theorem needs. Th
 `u` of `B'(u, ·) = ℓ` has `m(u) |Ω| = ℓ(1) = 0`, obtained by testing with `1`, so it solves the
 Neumann problem and has mean zero.
 
-On a bounded Lipschitz domain the compactness hypothesis is Rellich–Kondrachov
-(`TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomainWith`). Lipschitz domains are set in
-the product `ℝ × E` of their boundary charts while the energy form lives on `EuclideanSpace ℝ ι`;
-as in `TauCeti/Analysis/PDE/DirichletProblem/Trace.lean` the two are matched by an affine
-isometry, along which compactness transfers
-(`TauCeti.W1p.isCompactOperator_value_of_affineIsometryEquiv`).
+On a bounded Lipschitz domain the compactness hypothesis is Rellich–Kondrachov. The problem with a
+boundary datum `h` is stated for a bounded connected `Ω ⊆ EuclideanSpace ℝ ι` satisfying the
+intrinsic condition `Set.IsLipschitzDomain`, for any additive Haar measure; there compactness is
+`TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomain`. The separate statement for `h = 0`,
+`TauCeti.PDE.exists_forall_energyFormH1_eq_setIntegral_iff_of_isLipschitzDomainWith`, instead takes
+an affine isometry carrying `Ω` onto a bounded Lipschitz domain of the product `ℝ × E` of boundary
+charts (`Set.IsLipschitzDomainWith`), for Lebesgue measure; there compactness is
+`TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomainWith_of_affineIsometryEquiv`.
 
 Connectedness cannot be dropped: on `Ω = (0, 1) ∪ (2, 3)` the function equal to `0` on the first
 interval and `1` on the second solves the homogeneous problem, so solutions are not unique up to
@@ -71,9 +73,12 @@ one constant, and the datum `f` equal to `1` on the first interval and `-1` on t
 * `TauCeti.PDE.exists_forall_energyFormH1_eq_setIntegral_iff`: with an `L²` datum `f`, it is
   solvable exactly when `∫_Ω f = 0`.
 * `TauCeti.PDE.exists_forall_energyFormH1_eq_setIntegral_iff_of_isLipschitzDomainWith`: the same
-  on a bounded connected Lipschitz domain.
-* `TauCeti.PDE.exists_forall_energyFormH1_eq_setIntegral_add_frontierTrace_iff`: with a boundary
-  datum `h` for the conormal derivative, the condition is `∫_Ω f + ∫_{∂Ω} h = 0`.
+  for Lebesgue measure on a connected `Ω` that an affine isometry carries onto a bounded
+  `Set.IsLipschitzDomainWith` domain of `ℝ × E`.
+* `TauCeti.PDE.exists_forall_energyFormH1_eq_setIntegral_add_frontierTraceOfIsLipschitzDomain_iff`:
+  on a bounded connected domain satisfying `Set.IsLipschitzDomain`, for any additive Haar measure
+  and with a boundary datum `h` for the conormal derivative, the condition is
+  `∫_Ω f + ∫_{∂Ω} h = 0`.
 
 ## References
 
@@ -281,7 +286,7 @@ has a solution `u ∈ H¹(Ω)` exactly when `∫_Ω f dμ + ∫_{∂Ω} h dσ = 
 `TauCeti.PDE.exists_eq_add_const_of_forall_energyFormH1_eq` it is then unique up to an additive
 constant. For Lebesgue measure `μ` this is the weak form of `-∂ᵢ(aⁱʲ ∂ⱼu) = f` in `Ω` with conormal
 derivative `aⁱʲ ∂ⱼu νᵢ = h` on `∂Ω`, for the outer normal `ν`. -/
-theorem exists_forall_energyFormH1_eq_setIntegral_add_frontierTrace_iff
+theorem exists_forall_energyFormH1_eq_setIntegral_add_frontierTraceOfIsLipschitzDomain_iff
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
     (hb : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
     (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
