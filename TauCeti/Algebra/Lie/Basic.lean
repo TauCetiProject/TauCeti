@@ -95,6 +95,8 @@ missing from Mathlib.
 * `LieIdeal.center_eq_comap_incl_of_codisjoint` and `LieIdeal.center_eq_bot_of_isCompl_center`:
   the centre of an ideal supplementing the ambient centre is its intersection with the centre, and
   hence vanishes for an ideal complementary to the centre.
+* `LieIdeal.center_eq_bot_of_isCompl`: a complemented ideal of a Lie algebra with trivial centre has
+  trivial centre.
 * `LieHom.center_eq_bot_of_range_eq_of_isCompl`: a Lie algebra embedded onto an ideal
   complementary to the centre is centreless.
 * `LieHom.map_center_le_center`, `LieEquiv.map_center`, `LieEquiv.apply_mem_center_iff`,
@@ -810,6 +812,19 @@ theorem center_eq_bot_of_isCompl_center (J : LieIdeal R L) (hcompl : IsCompl (ce
   have hzero : (x : L) ∈ (⊥ : LieIdeal R L) :=
     hcompl.disjoint.le_bot ((LieSubmodule.mem_inf _ _ _).mpr ⟨hx, x.property⟩)
   exact Subtype.ext ((LieSubmodule.mem_bot _).mp hzero)
+
+/-- A direct summand of a Lie algebra with trivial centre has trivial centre. -/
+theorem center_eq_bot_of_isCompl {I J : LieIdeal R L} (h : IsCompl I J)
+    (hcenter : center R L = ⊥) : center R J = ⊥ := by
+  refine (LieSubmodule.eq_bot_iff _).mpr fun x hx ↦ Subtype.ext ?_
+  have hx0 : (x : L) ∈ center R L := by
+    rw [LieModule.mem_maxTrivSubmodule]
+    intro z
+    obtain ⟨c, hc, d, hd, rfl⟩ := (LieSubmodule.mem_sup _ _ _).mp
+      (h.sup_eq_top ▸ LieSubmodule.mem_top z : z ∈ I ⊔ J)
+    rw [add_lie, lie_eq_zero_of_disjoint h.disjoint hc x.property, zero_add]
+    simpa using congrArg Subtype.val ((LieModule.mem_maxTrivSubmodule R J J x).mp hx ⟨d, hd⟩)
+  rwa [hcenter, LieSubmodule.mem_bot] at hx0
 
 end LieIdeal
 

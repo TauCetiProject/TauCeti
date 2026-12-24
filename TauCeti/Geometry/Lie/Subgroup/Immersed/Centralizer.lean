@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Ideal
 public import TauCeti.Geometry.Lie.Subgroup.Immersed.Normal
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.Subgroup.Commutative
 

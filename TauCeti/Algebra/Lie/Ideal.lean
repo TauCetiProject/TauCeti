@@ -25,8 +25,6 @@ other simple ideals.
 * `LieIdeal.mem_ker_iff`: `LieModule.ker R L J` is the centralizer of `J`.
 * `LieIdeal.ker_eq_of_isCompl`: the centralizer of a complemented ideal with trivial centre is its
   complement.
-* `LieIdeal.center_eq_bot_of_isCompl`: a complemented ideal of a Lie algebra with trivial centre has
-  trivial centre.
 * `LieAlgebra.IsSemisimple.ker_eq_compl`: in a semisimple Lie algebra it is the complement.
 * `LieAlgebra.IsSemisimple.compl_eq_iSup_ne`: the complement of a simple ideal of a semisimple
   Lie algebra is the supremum of the other simple ideals.
@@ -96,19 +94,6 @@ theorem ker_eq_of_isCompl {I J : LieIdeal R L} (h : IsCompl I J)
   rw [hJ, LieSubmodule.mem_bot] at hb0
   have hb0' : b = 0 := congrArg Subtype.val hb0
   rwa [hb0', add_zero]
-
-/-- A direct summand of a Lie algebra with trivial centre has trivial centre. -/
-theorem center_eq_bot_of_isCompl {I J : LieIdeal R L} (h : IsCompl I J)
-    (hcenter : LieAlgebra.center R L = ⊥) : LieAlgebra.center R J = ⊥ := by
-  refine (LieSubmodule.eq_bot_iff _).mpr fun x hx ↦ Subtype.ext ?_
-  have hx0 : (x : L) ∈ LieAlgebra.center R L := by
-    rw [LieModule.mem_maxTrivSubmodule]
-    intro z
-    obtain ⟨c, hc, d, hd, rfl⟩ := (LieSubmodule.mem_sup _ _ _).mp
-      (h.sup_eq_top ▸ LieSubmodule.mem_top z : z ∈ I ⊔ J)
-    rw [add_lie, lie_eq_zero_of_disjoint h.disjoint hc x.property, zero_add]
-    simpa using congrArg Subtype.val ((LieModule.mem_maxTrivSubmodule R J J x).mp hx ⟨d, hd⟩)
-  rwa [hcenter, LieSubmodule.mem_bot] at hx0
 
 end LieIdeal
 
