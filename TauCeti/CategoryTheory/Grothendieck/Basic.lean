@@ -95,8 +95,9 @@ theorem ιNatTrans_app_comp {d e b : D} (f : d ⟶ e) (g : e ⟶ b) (x : C.obj d
 
 /-- The transport arrow of the Grothendieck construction over a base arrow `u`, between objects
 whose fibre components correspond under `C.map u`. Its fibre component is an `eqToHom`. -/
--- The body is exposed so that `ιNatTransOfEq`, whose naturality is that of `ιNatTrans`, and the
--- base arrows of a pseudofunctor on the total category typecheck by unfolding.
+-- The body is exposed because the type of the fibre component contains the base component: the
+-- statement `(toTransportOfEq u h).fiber = eqToHom h` only typechecks if
+-- `(toTransportOfEq u h).base` unfolds to `u`.
 @[expose, simps]
 def toTransportOfEq {X Y : Grothendieck C} (u : X.base ⟶ Y.base)
     (h : (C.map u).toFunctor.obj X.fiber = Y.fiber) : X ⟶ Y :=
@@ -139,8 +140,6 @@ theorem toTransportOfEq_comp_ι_map {X : Grothendieck C} {d : D} {y z : C.obj d}
 
 /-- The canonical transport `ιNatTrans u`, for a base arrow `u` whose action on fibres is presented
 by a functor `G` equal to `C.map u`. -/
--- The body is exposed so that its components unfold to `toTransportOfEq`.
-@[expose, simps]
 def ιNatTransOfEq {c d : D} (u : c ⟶ d) (G : C.obj c ⥤ C.obj d) (h : (C.map u).toFunctor = G) :
     ι C c ⟶ G ⋙ ι C d where
   app x := toTransportOfEq u (congrArg (fun K ↦ K.obj x) h)
@@ -148,17 +147,23 @@ def ιNatTransOfEq {c d : D} (u : c ⟶ d) (G : C.obj c ⥤ C.obj d) (h : (C.map
     subst h
     exact (ιNatTrans u).naturality f
 
+@[simp]
+theorem ιNatTransOfEq_app {c d : D} (u : c ⟶ d) (G : C.obj c ⥤ C.obj d)
+    (h : (C.map u).toFunctor = G) (x : C.obj c) :
+    (ιNatTransOfEq u G h).app x = toTransportOfEq u (congrArg (fun K ↦ K.obj x) h) :=
+  (rfl)
+
 /-- For `G = C.map u`, the transformation `ιNatTransOfEq u G` is `ιNatTrans u`. -/
 theorem ιNatTransOfEq_rfl {c d : D} (u : c ⟶ d) :
     ιNatTransOfEq (C := C) u (C.map u).toFunctor rfl = ιNatTrans u :=
   -- The fibre component of `toTransportOfEq u rfl` is `eqToHom rfl`.
-  rfl
+  (rfl)
 
 @[simp]
 theorem ιNatTransOfEq_id (c : D) (h : (C.map (𝟙 c)).toFunctor = 𝟭 (C.obj c)) :
     ιNatTransOfEq (𝟙 c) (𝟭 (C.obj c)) h = 𝟙 (ι C c) :=
   -- Componentwise this is `toTransportOfEq_id`.
-  rfl
+  (rfl)
 
 /-- Transport along `u` and then along `v` is transport along `u ≫ v = w`, presented by the
 composite functor. -/

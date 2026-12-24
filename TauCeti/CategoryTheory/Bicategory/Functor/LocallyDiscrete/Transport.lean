@@ -37,9 +37,10 @@ when `F` is, is `CategoryTheory.Pseudofunctor.isStack_transport_iff`, in
   `CategoryTheory.Pseudofunctor.transport_mapId'_hom_toNatTrans_app` and
   `CategoryTheory.Pseudofunctor.transport_mapComp'_hom_toNatTrans_app`: its pullback functors and
   its unit and composition isomorphisms.
-* `CategoryTheory.Pseudofunctor.toPseudofunctor_comp_transport_mapId'` and
-  `CategoryTheory.Pseudofunctor.toPseudofunctor_comp_transport_mapComp'`: transport commutes with
-  pullback along a functor.
+* `CategoryTheory.Pseudofunctor.toPseudofunctor_comp_transport_mapId'`,
+  `CategoryTheory.Pseudofunctor.toPseudofunctor_comp_transport_mapComp'` and
+  `CategoryTheory.Pseudofunctor.toPseudofunctor_comp_transport_isoMapOfCommSq`: transport
+  commutes with pullback along a functor.
 * `CategoryTheory.Pseudofunctor.StrongTrans.transportMapIso`: for a strong transformation
   `η : F ⟶ G` whose components are equivalences, the functors of the transport of `F` along them
   are isomorphic to those of `G`, compatibly with the unit and composition isomorphisms
@@ -243,6 +244,21 @@ lemma toPseudofunctor_comp_transport_mapComp' {b₀ b₁ b₂ : C₀} (f : b₀ 
     (K.toPseudofunctor.comp_mapComp'_eq_mapComp' F f.toLoc g.toLoc fg.toLoc
       (congrArg Quiver.Hom.toLoc h))
 
+/-- Transport commutes with pullback along a functor `K`: the isomorphisms which the transport of
+the pullback of `F` attaches to commutative squares are those of `F.transport e` at the images under
+`K`. -/
+lemma toPseudofunctor_comp_transport_isoMapOfCommSq {X₁ X₂ Y₁ Y₂ : C₀} {t : X₁ ⟶ Y₁} {l : X₁ ⟶ X₂}
+    {r : Y₁ ⟶ Y₂} {b : X₂ ⟶ Y₂} (sq : CommSq t l r b) :
+    ((K.toPseudofunctor.comp F).transport (fun b ↦ e (K.obj b))).isoMapOfCommSq sq.toLoc =
+      (F.transport e).isoMapOfCommSq (sq.map K).toLoc := by
+  -- As above, the equations are composed as terms.
+  refine (isoMapOfCommSq_eq _ sq.toLoc (t ≫ r).toLoc rfl).trans (Eq.trans ?_
+    ((F.transport e).isoMapOfCommSq_eq (sq.map K).toLoc (K.map (t ≫ r)).toLoc
+      (congrArg Quiver.Hom.toLoc (K.map_comp t r).symm)).symm)
+  exact congrArg₂ (fun α β ↦ α.symm ≪≫ β)
+    (toPseudofunctor_comp_transport_mapComp' F e K t r _ rfl)
+    (toPseudofunctor_comp_transport_mapComp' F e K l b _ sq.w.symm)
+
 end Comp
 
 /-! ### Transport along the components of a strong transformation -/
@@ -329,7 +345,12 @@ lemma StrongTrans.transportMapIso_hom_app_comp_mapComp'_hom_app {b₀ b₁ b₂ 
     rw [← G.map_comp_assoc w t, hw, G.map_id, Category.id_comp]
   let x' := (StrongTrans.appEquivalence η b₀.as).inverse.obj x
   let y := (F.map f).toFunctor.obj x'
-  have hn := StrongTrans.naturality_comp'_hom_app_comp_mapComp'_hom_app η f g fg h x'
+  have hn : (η.naturality fg).hom.toNatTrans.app x' ≫
+        (G.mapComp' f g fg h).hom.toNatTrans.app ((η.app b₀).toFunctor.obj x') =
+      (η.app b₂).toFunctor.map ((F.mapComp' f g fg h).hom.toNatTrans.app x') ≫
+        (η.naturality g).hom.toNatTrans.app y ≫
+          (G.map g).toFunctor.map ((η.naturality f).hom.toNatTrans.app x') := by
+    simp [StrongTrans.naturality_comp'_hom_app η f g fg h x', y]
   -- As above, the equations are composed as terms.
   refine (congrArg (· ≫ _) (StrongTrans.transportMapIso_hom_app η fg x)).trans (Eq.trans ?_
     (congrArg₂ (· ≫ ·) ((transport_mapComp'_hom_toNatTrans_app

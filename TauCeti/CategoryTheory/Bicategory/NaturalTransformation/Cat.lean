@@ -40,10 +40,8 @@ law along a composite (`Pseudofunctor.StrongTrans.naturalityObjIso_hom_comp'`), 
 square of a modification on objects
 (`Pseudofunctor.StrongTrans.app_comp_naturalityObjIso_hom`). On objects, it also evaluates the
 naturality cells of identity transformations (`Pseudofunctor.StrongTrans.id_naturality_hom_app`)
-and the unit and composition conditions of a strong transformation at a `1`-morphism equal to an
-identity or to a composite
-(`Pseudofunctor.StrongTrans.naturality_id'_hom_app_comp_mapId'_hom_app` and
-`Pseudofunctor.StrongTrans.naturality_comp'_hom_app_comp_mapComp'_hom_app`). It also shows stability
+and the unit condition of a strong transformation at a `1`-morphism equal to an identity
+(`Pseudofunctor.StrongTrans.naturality_id'_hom_app_comp_mapId'_hom_app`). It also shows stability
 of essential images under the target functors (`Pseudofunctor.StrongTrans.map_obj_mem_essImage`),
 conjugates pullbacks of morphisms by the naturality isomorphisms of a strong transformation,
 and computes the image of a morphism between pullbacks along an identity transported back along
@@ -223,22 +221,6 @@ lemma naturality_id'_hom_app_comp_mapId'_hom_app {B : Type u₁} [Bicategory.{w�
       (η.app a).toFunctor.map ((F.mapId' f hf).hom.toNatTrans.app X) := by
   subst hf
   simp [mapId'_eq_mapId, naturality_id_hom_app]
-
-/-- The composition condition of a strong transformation into `Cat` on objects, for a `1`-morphism
-`fg` equal to a composite `f ≫ g`: the naturality cell at `fg` followed by the composition
-comparison of the target is the image of the composition comparison of the source, followed by the
-naturality cells at `g` and at `f`. -/
-@[reassoc]
-lemma naturality_comp'_hom_app_comp_mapComp'_hom_app {B : Type u₁} [Bicategory.{w₁, v₁} B]
-    {F G : B ⥤ᵖ Cat.{v, w}} (η : F ⟶ G) {a b c : B} (f : a ⟶ b) (g : b ⟶ c) (fg : a ⟶ c)
-    (h : f ≫ g = fg) (X : F.obj a) :
-    (η.naturality fg).hom.toNatTrans.app X ≫
-        (G.mapComp' f g fg h).hom.toNatTrans.app ((η.app a).toFunctor.obj X) =
-      (η.app c).toFunctor.map ((F.mapComp' f g fg h).hom.toNatTrans.app X) ≫
-        (η.naturality g).hom.toNatTrans.app ((F.map f).toFunctor.obj X) ≫
-          (G.map g).toFunctor.map ((η.naturality f).hom.toNatTrans.app X) := by
-  subst h
-  simp [mapComp'_eq_mapComp, naturality_comp_hom_app]
 
 /-- The inverse naturality cell of a composite strong transformation into `Cat`, on objects. -/
 lemma comp_naturality_inv_app {B : Type u₁} [Bicategory.{w₁, v₁} B]

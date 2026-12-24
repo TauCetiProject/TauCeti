@@ -10,8 +10,7 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.
 public import TauCeti.CategoryTheory.Bicategory.Functor.Grothendieck
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.Transport
 public import TauCeti.CategoryTheory.Bicategory.FunctorBicategory.Precomp
-
-import TauCeti.CategoryTheory.Functor.TwoSquare
+public import TauCeti.CategoryTheory.Functor.TwoSquare
 
 /-!
 # Relative equivariant lifts over a category of coefficients
@@ -127,7 +126,6 @@ variable {P : LocallyDiscrete (PrescribedParameters Γ H) ⥤ᵖ Cat.{v₂, w₂
   letI := L.isEquivalence_comparison ⟨⟨X⟩⟩
   (L.comparison.app ⟨⟨X⟩⟩).toFunctor.asEquivalence
 
-@[simp]
 theorem fiberEquivalence_functor (X : RelativeParameters Γ H) :
     (L.fiberEquivalence X).functor = (L.comparison.app ⟨⟨X⟩⟩).toFunctor :=
   rfl
@@ -202,6 +200,13 @@ theorem lift_fiberEquivalence (R : A) (p : Γ.obj R) :
     (L.lift R).fiberEquivalence p = L.fiberEquivalence ⟨R, (p, SingleObj.star _)⟩ :=
   rfl
 
+/-- The components of the fibre comparison over `R` are those of `L.comparison`. -/
+@[simp]
+theorem lift_comparison_app (R : A) (p : Γ.obj R) (x : LocallyDiscrete (SingleObj (H.obj R))) :
+    ((L.lift R).comparison p).app x = L.comparison.app ⟨(monoidInclusion R p).obj x.as⟩ :=
+  -- Both transformations in front of the restriction of `L.comparison` have identity components.
+  rfl
+
 /-- The compatibility of the fibre comparison over `R` with the action of `a : H R` is the
 naturality isomorphism of `L.comparison` at `a`. -/
 @[simp]
@@ -273,7 +278,12 @@ noncomputable abbrev baseChange {R S : A} (u : R ⟶ S)
 theorem baseChange_app {R S : A} (u : R ⟶ S) (p : Γ.obj R) :
     (L.baseChange u _ rfl).app ⟨(p, SingleObj.star (H.obj R))⟩ =
       L.joint.map (prescribedTransport u rfl).hom.toLoc :=
-  rfl
+  -- The objects are written through `equivariantParameters`, so the lemmas are applied as terms.
+  (L.joint.fiberBaseChange_app u _ rfl _).trans
+    (congrArg (fun φ : (Grothendieck.ι (equivariantParameters Γ H) R).obj (p, SingleObj.star _) ⟶
+        (Grothendieck.ι (equivariantParameters Γ H) S).obj (_, SingleObj.star _) ↦
+          L.joint.map φ.toLoc)
+      ((Grothendieck.ιNatTransOfEq_app u _ rfl _).trans (prescribedTransport_hom u rfl).symm))
 
 /-- **Comparison of base change.** For `u : R ⟶ S` and `u p = q`, base change of the joint
 pseudofunctor followed by the fibre comparison at `q` is isomorphic to the fibre comparison at `p`
@@ -288,6 +298,8 @@ noncomputable def comparisonBaseChange {R S : A} (u : R ⟶ S) {p : Γ.obj R} {q
         ((H.map u).hom.toFunctor ⋙ monoidInclusion S q).toPseudofunctor.whiskerLeft L.comparison ≅
       (monoidInclusion R p).toPseudofunctor.whiskerLeft L.comparison ≫
         P.mapNatTrans (monoidInclusionBaseChange u p q h) :=
+  -- By definition, the components of `precompNatTrans` are the transformations `mapNatTrans`, and
+  -- `precomp` acts on `1`-morphisms by `whiskerLeft`.
   ((Pseudofunctor.precompNatTrans Cat (monoidInclusionBaseChange u p q h)).naturality
     L.comparison).symm
 
@@ -321,6 +333,7 @@ theorem totalMapIso_hom_app {X Y : PrescribedParameters Γ H} (φ : X ⟶ Y) (M 
           ((L.fiberEquivalence X.obj).inverse.obj M) ≫
         (P.map φ.toLoc).toFunctor.map ((L.fiberEquivalence X.obj).counit.app M) :=
   have := L.isEquivalence_comparison
+  -- `L.fiberEquivalence` is given by the components of `L.comparison`, by definition.
   Pseudofunctor.StrongTrans.transportMapIso_hom_app L.comparison φ.toLoc M
 
 @[simp]
@@ -330,6 +343,7 @@ theorem totalMapIso_inv_app {X Y : PrescribedParameters Γ H} (φ : X ⟶ Y) (M 
         (L.comparison.naturality φ.toLoc).inv.toNatTrans.app
           ((L.fiberEquivalence X.obj).inverse.obj M) :=
   have := L.isEquivalence_comparison
+  -- As above.
   Pseudofunctor.StrongTrans.transportMapIso_inv_app L.comparison φ.toLoc M
 
 /-- The isomorphisms `totalMapIso` are compatible with the unit isomorphisms of the total
@@ -409,6 +423,21 @@ theorem transportBaseChangeIso_inv_app (h : (Γ.map u).toFunctor.obj p = q)
           (L.totalMapIso (prescribedTransport u h')).hom.app (((L.lift R).transport g).obj M) :=
   (rfl)
 
+/-- As a two-square with vertical functors the prescribed base change functors, the isomorphism of
+transport with base change is the square of the total pseudofunctor, with its vertical functors
+replaced by the prescribed ones along `totalMapIso`. -/
+theorem transportBaseChangeIso_hom (h : (Γ.map u).toFunctor.obj p = q)
+    (h' : (Γ.map u).toFunctor.obj p' = q') (g : p ⟶ p') (g' : q ⟶ q')
+    (hg : (Γ.map u).toFunctor.map g ≫ eqToHom h' = eqToHom h ≫ g') :
+    (L.transportBaseChangeIso u h h' g g' hg).hom =
+      TwoSquare.whiskerVertical (T := (L.lift R).transport g) (B := (L.lift S).transport g')
+        (L.total.isoMapOfCommSq (CommSq.mk (parameterInclusion_map_comp_prescribedTransport_hom u h
+          h' g g' hg)).toLoc).hom.toNatTrans
+        (L.totalMapIso (prescribedTransport u h)).hom
+        (L.totalMapIso (prescribedTransport u h')).inv :=
+  NatTrans.ext (funext fun M ↦ (L.transportBaseChangeIso_hom_app u h h' g g' hg M).trans
+    (TwoSquare.whiskerVertical_app _ _ _ M).symm)
+
 /-- The isomorphism of transport with base change is compatible with identities of `Γ R`: at `𝟙 p`
 it is the comparison of the unit isomorphisms of transport over `R` and over `S`. -/
 @[reassoc]
@@ -421,10 +450,10 @@ theorem transportBaseChangeIso_id (h : (Γ.map u).toFunctor.obj p = q)
     (CommSq.mk (parameterInclusion_map_comp_prescribedTransport_hom (H := H) u h h (𝟙 p) (𝟙 q)
       (by simp))).toLoc (congrArg Quiver.Hom.toLoc ((parameterInclusion R).map_id p))
     (congrArg Quiver.Hom.toLoc ((parameterInclusion S).map_id q)) M
-  rw [transportBaseChangeIso_hom_app, lift_transportId_hom_app, lift_transportId_hom_app]
+  rw [transportBaseChangeIso_hom, lift_transportId_hom_app, lift_transportId_hom_app]
   -- The transport functors are the functors of `L.total`, by `lift_transport`, and `hsq` is the
   -- unit equation of the square, written with the 2-cells of `Cat`.
-  exact TwoSquare.conjVertical_app_comp_eq_map_app _ _ _ _ _ hsq
+  exact TwoSquare.whiskerVertical_app_comp_app_eq_map_app _ _ _ _ _ hsq
 
 /-- The isomorphism of transport with base change is compatible with composition in `Γ R`: at a
 composite `f ≫ g = fg`, it is the pasting of those at `f` and `g`, along the composition
@@ -452,11 +481,11 @@ theorem transportBaseChangeIso_comp (h : (Γ.map u).toFunctor.obj p = q)
     (congrArg Quiver.Hom.toLoc (((parameterInclusion R).map_comp f g).symm.trans (by rw [hfg])))
     (congrArg Quiver.Hom.toLoc
       (((parameterInclusion S).map_comp f' g').symm.trans (by rw [hfg']))) M
-  rw [transportBaseChangeIso_hom_app, transportBaseChangeIso_hom_app,
-    transportBaseChangeIso_hom_app, lift_transportComp_inv_app, lift_transportComp_inv_app]
+  rw [transportBaseChangeIso_hom, transportBaseChangeIso_hom, transportBaseChangeIso_hom,
+    lift_transportComp_inv_app, lift_transportComp_inv_app]
   -- The transport functors are the functors of `L.total`, by `lift_transport`, and `hpaste` is the
   -- pasting equation of their squares, written with the 2-cells of `Cat`.
-  exact TwoSquare.conjVertical_hComp_app _ _ _ _ _ _ _ _ _ hpaste
+  exact TwoSquare.whiskerVertical_app_comp_app_eq_map_app_comp _ _ _ _ _ _ _ _ _ hpaste
 
 /-- The isomorphism of transport with base change is compatible with identities of `A`: over `𝟙 R`,
 it is the comparison of the unit isomorphisms of the prescribed base change at the two
@@ -477,10 +506,10 @@ theorem transportBaseChangeIso_id_base (h : (Γ.map (𝟙 R)).toFunctor.obj p = 
       (Cat.map_id_map_comp_eqToHom Γ h h' g))).toLoc
     (congrArg (fun f ↦ f.hom.toLoc) (prescribedTransport_id (H := H) h))
     (congrArg (fun f ↦ f.hom.toLoc) (prescribedTransport_id (H := H) h')) M
-  rw [transportBaseChangeIso_hom_app]
+  rw [transportBaseChangeIso_hom]
   -- The transport functors are the functors of `L.total`, by `lift_transport`, and `hsq` is the
   -- unit equation of the square, written with the 2-cells of `Cat`.
-  exact TwoSquare.conjVertical_app_comp_map_app_eq _ _ _ _ _ _ _ _
+  exact TwoSquare.whiskerVertical_app_comp_map_app_eq_app _ _ _ _ _ _ _ _
     (L.totalMapIso_hom_app_comp_mapId'_hom_app _ (prescribedTransport_id h) M)
     (L.totalMapIso_hom_app_comp_mapId'_hom_app _ (prescribedTransport_id h') _) hsq
 
@@ -516,11 +545,10 @@ theorem transportBaseChangeIso_comp_base {T : A} (v : S ⟶ T) {r r' : Γ.obj T}
     (CommSq.mk (parameterInclusion_map_comp_prescribedTransport_hom (u ≫ v) (by simp [h, k])
       (by simp [h', k']) g g'' (Cat.map_comp_map_comp_eqToHom Γ u v hg hg'))).toLoc
     (congrArg (fun f ↦ f.hom.toLoc) hw) (congrArg (fun f ↦ f.hom.toLoc) hw') M
-  rw [transportBaseChangeIso_hom_app, transportBaseChangeIso_hom_app,
-    transportBaseChangeIso_hom_app]
+  rw [transportBaseChangeIso_hom, transportBaseChangeIso_hom, transportBaseChangeIso_hom]
   -- The transport functors are the functors of `L.total`, by `lift_transport`, and `hpaste` is the
   -- pasting equation of their squares, written with the 2-cells of `Cat`.
-  exact TwoSquare.conjVertical_vComp_app _ _ _ _ _ _ _ _ _ _ _ _ _ _
+  exact TwoSquare.whiskerVertical_app_comp_map_app_eq_app_comp _ _ _ _ _ _ _ _ _ _ _ _ _ _
     (L.totalMapIso_hom_app_comp_mapComp'_hom_app _ _ _ hw M)
     (L.totalMapIso_hom_app_comp_mapComp'_hom_app _ _ _ hw' _) hpaste
 
@@ -563,6 +591,7 @@ def ofJoint (F : LocallyDiscrete (RelativeParameters Γ H) ⥤ᵖ Cat.{v₂, w�
       ((wideSubcategoryInclusion (parameterTrivial Γ H)).toPseudofunctor.comp F) where
   joint := F
   comparison := 𝟙 _
+  -- The components of `𝟙 _` are identity functors, by definition.
   isEquivalence_comparison X := inferInstanceAs (𝟭 (F.obj ⟨X.as.obj⟩)).IsEquivalence
 
 end RelativeEquivariantLift

@@ -192,8 +192,7 @@ theorem monoidInclusion_comp_wideSubcategoryInclusion (R : A) (p : Γ.obj R) :
 
 /-- The transport arrow from `(R, p)` to `(S, q)` over `u : R ⟶ S`, for `u p = q`, as an arrow of
 the prescribed index category. -/
--- The body is exposed so that its image in the total index category unfolds to `toTransportOfEq`.
-@[expose] def prescribedTransport {R S : A} (u : R ⟶ S) {p : Γ.obj R} {q : Γ.obj S}
+def prescribedTransport {R S : A} (u : R ⟶ S) {p : Γ.obj R} {q : Γ.obj S}
     (h : (Γ.map u).toFunctor.obj p = q) :
     (monoidInclusion (H := H) R p).obj (SingleObj.star _) ⟶
       (monoidInclusion S q).obj (SingleObj.star _) :=
@@ -205,7 +204,7 @@ theorem prescribedTransport_hom {R S : A} (u : R ⟶ S) {p : Γ.obj R} {q : Γ.o
     (h : (Γ.map u).toFunctor.obj p = q) :
     (prescribedTransport (H := H) u h).hom =
       Grothendieck.toTransportOfEq u (congrArg (·, SingleObj.star (H.obj S)) h) :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem prescribedTransport_id {R : A} {p : Γ.obj R} (h : (Γ.map (𝟙 R)).toFunctor.obj p = p) :
@@ -244,11 +243,13 @@ arrow over `u` is the transport arrow followed by `u a : H S`. -/
   app _ := prescribedTransport u h
   naturality a b f := WideSubcategory.hom_ext _ (by
     subst h
-    -- The components of `ιNatTransOfEq` are the arrows `toTransportOfEq`, and `monoidInclusion` is
-    -- `ι` on the arrows `𝟙 p ×ₘ f`, both by definition.
-    refine ((Grothendieck.ιNatTransOfEq (C := equivariantParameters Γ H) u _ rfl).naturality
-      (𝟙 p ×ₘ f)).trans (congrArg (_ ≫ (Grothendieck.ι (equivariantParameters Γ H) S).map ·) ?_)
-    exact Prod.hom_ext ((Γ.map u).toFunctor.map_id p) rfl)
+    rw [WideSubcategory.comp_def, WideSubcategory.comp_def, prescribedTransport_hom]
+    -- The components of `ιNatTrans u` are the arrows `toTransportOfEq u rfl`, by
+    -- `toTransportOfEq_rfl`, and `monoidInclusion` is `ι` on the arrows `𝟙 p ×ₘ f`, by definition.
+    exact ((Grothendieck.ιNatTrans (F := equivariantParameters Γ H) u).naturality
+      (𝟙 p ×ₘ f)).trans (congrArg₂ (· ≫ ·) rfl
+        (congrArg (Grothendieck.ι (equivariantParameters Γ H) S).map
+          (Prod.hom_ext ((Γ.map u).toFunctor.map_id p) rfl))))
 
 /-- The parameter category `Γ R`, included in the total index category by the arrows with
 trivial component in `H R`. -/
@@ -281,12 +282,12 @@ theorem parameterInclusion_map_comp_prescribedTransport_hom {R S : A} (u : R ⟶
       (prescribedTransport u h).hom ≫ (parameterInclusion S).map g' := by
   subst h h'
   obtain rfl : (Γ.map u).toFunctor.map g = g' := by simpa using hg
-  -- The components of `ιNatTransOfEq` are the arrows `toTransportOfEq`, and `parameterInclusion` is
-  -- `ι` on the arrows `g ×ₘ 𝟙 _`, both by definition.
-  exact ((Grothendieck.ιNatTransOfEq (C := equivariantParameters Γ H) u _ rfl).naturality
+  rw [prescribedTransport_hom, prescribedTransport_hom]
+  -- As above, and `parameterInclusion` is `ι` on the arrows `g ×ₘ 𝟙 _`, by definition.
+  exact ((Grothendieck.ιNatTrans (F := equivariantParameters Γ H) u).naturality
       (g ×ₘ 𝟙 (SingleObj.star (H.obj R)))).trans
-    (congrArg (_ ≫ (Grothendieck.ι (equivariantParameters Γ H) S).map ·)
-      (Prod.hom_ext rfl ((H.map u).hom.toFunctor.map_id _)))
+    (congrArg₂ (· ≫ ·) rfl (congrArg (Grothendieck.ι (equivariantParameters Γ H) S).map
+      (Prod.hom_ext rfl ((H.map u).hom.toFunctor.map_id _))))
 
 /-! ### Functors of coefficient categories -/
 
@@ -357,7 +358,7 @@ theorem prescribedParametersPre_map_prescribedTransport {R S : A'} (u : R ⟶ S)
     (prescribedParametersPre K).map (prescribedTransport (Γ := K ⋙ Γ) (H := K ⋙ H) u h) =
       prescribedTransport (Γ := Γ) (H := H) (K.map u) h :=
   -- Both arrows are the pair of `K.map u` and an `eqToHom` in the fibre.
-  rfl
+  (rfl)
 
 /-- The functor induced by `K` sends the inclusion of the parameter category over `R : A'` to that
 of the parameter category over `K R`. -/

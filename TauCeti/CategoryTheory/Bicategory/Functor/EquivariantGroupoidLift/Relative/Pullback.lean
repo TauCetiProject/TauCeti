@@ -23,7 +23,7 @@ over `K R` for `R : A'`, so restriction preserves linearity.
 * `TauCeti.RelativeEquivariantLift.pullback_total_mapId'`,
   `TauCeti.RelativeEquivariantLift.pullback_total_mapComp'`: the unit and composition isomorphisms
   of its total pseudofunctor;
-* `TauCeti.RelativeEquivariantLift.prescribedBaseChange_prescribedParametersPre_comp`,
+* `TauCeti.prescribedBaseChange_prescribedParametersPre_comp`,
   `TauCeti.RelativeEquivariantLift.pullback_totalMapIso`: its base change functors, and their
   comparison with the total pseudofunctor.
 
@@ -45,6 +45,19 @@ namespace TauCeti
 
 variable {A : Type u} [Category.{v} A] {A' : Type u'} [Category.{v'} A']
   {Γ : A ⥤ Cat.{v₁, u₁}} {H : A ⥤ MonCat.{u₂}} (K : A' ⥤ A)
+
+/-- The base change functors prescribed by the restriction of `P` along `u` are those prescribed by
+`P` along `K u`. -/
+theorem prescribedBaseChange_prescribedParametersPre_comp
+    (P : LocallyDiscrete (PrescribedParameters Γ H) ⥤ᵖ Cat.{v₂, w₂}) {R S : A'} (u : R ⟶ S)
+    {p : Γ.obj (K.obj R)} {q : Γ.obj (K.obj S)}
+    (h : (Γ.map (K.map u)).toFunctor.obj p = q) :
+    prescribedBaseChange (Γ := K ⋙ Γ) (H := K ⋙ H)
+        ((prescribedParametersPre K).toPseudofunctor.comp P) u h =
+      prescribedBaseChange P (K.map u) h :=
+  congrArg (fun φ : (monoidInclusion (K.obj R) p).obj (SingleObj.star _) ⟶
+      (monoidInclusion (K.obj S) q).obj (SingleObj.star _) ↦ (P.map φ.toLoc).toFunctor)
+    (prescribedParametersPre_map_prescribedTransport K u h)
 
 namespace RelativeEquivariantLift
 
@@ -72,6 +85,13 @@ variable {P : LocallyDiscrete (PrescribedParameters Γ H) ⥤ᵖ Cat.{v₂, w₂
 @[simp]
 theorem pullback_joint :
     (L.pullback K).joint = (relativeParametersPre K).toPseudofunctor.comp L.joint :=
+  rfl
+
+/-- The components of the comparison of the restriction are those of `L`. -/
+@[simp]
+theorem pullback_comparison_app (X : LocallyDiscrete (PrescribedParameters (K ⋙ Γ) (K ⋙ H))) :
+    (L.pullback K).comparison.app X = L.comparison.app ⟨(prescribedParametersPre K).obj X.as⟩ :=
+  -- Both transformations in front of the restriction of `L.comparison` have identity components.
   rfl
 
 /-- The naturality isomorphisms of the comparison of the restriction are those of `L`. -/
@@ -134,15 +154,10 @@ squares are those of `L`. -/
 theorem pullback_total_isoMapOfCommSq {X₁ X₂ Y₁ Y₂ : RelativeParameters (K ⋙ Γ) (K ⋙ H)}
     {t : X₁ ⟶ Y₁} {l : X₁ ⟶ X₂} {r : Y₁ ⟶ Y₂} {b : X₂ ⟶ Y₂} (sq : CommSq t l r b) :
     (L.pullback K).total.isoMapOfCommSq sq.toLoc =
-      L.total.isoMapOfCommSq (sq.map (relativeParametersPre K)).toLoc := by
-  -- The equations are composed as terms, because the values of `(L.pullback K).total` are those of
-  -- `L.total` only after unfolding.
-  refine ((L.pullback K).total.isoMapOfCommSq_eq sq.toLoc (t ≫ r).toLoc rfl).trans (Eq.trans ?_
-    (L.total.isoMapOfCommSq_eq (sq.map (relativeParametersPre K)).toLoc
-      ((relativeParametersPre K).map (t ≫ r)).toLoc
-      (congrArg Quiver.Hom.toLoc ((relativeParametersPre K).map_comp t r).symm)).symm)
-  exact congrArg₂ (fun α β ↦ α.symm ≪≫ β) (L.pullback_total_mapComp' K t r _ rfl)
-    (L.pullback_total_mapComp' K l b _ sq.w.symm)
+      L.total.isoMapOfCommSq (sq.map (relativeParametersPre K)).toLoc :=
+  -- As above.
+  Pseudofunctor.toPseudofunctor_comp_transport_isoMapOfCommSq L.joint L.fiberEquivalence
+    (relativeParametersPre K) sq
 
 /-- Over `R : A'`, the transport functors of the restriction are those of `L` over `K R`. -/
 @[simp]
@@ -153,16 +168,6 @@ theorem pullback_lift_transport (R : A') {p q : Γ.obj (K.obj R)} (g : p ⟶ q) 
   congrArg (fun φ : (parameterInclusion (Γ := Γ) (H := H) (K.obj R)).obj p ⟶
       (parameterInclusion (K.obj R)).obj q ↦ (L.total.map φ.toLoc).toFunctor)
     (relativeParametersPre_map_parameterInclusion_map K R g)
-
-/-- The base change functors prescribed by the restriction of `P` along `u` are those prescribed by
-`P` along `K u`. -/
-theorem prescribedBaseChange_prescribedParametersPre_comp {R S : A'} (u : R ⟶ S)
-    {p : Γ.obj (K.obj R)} {q : Γ.obj (K.obj S)}
-    (h : (Γ.map (K.map u)).toFunctor.obj p = q) :
-    prescribedBaseChange (Γ := K ⋙ Γ) (H := K ⋙ H)
-        ((prescribedParametersPre K).toPseudofunctor.comp P) u h =
-      prescribedBaseChange P (K.map u) h :=
-  rfl
 
 /-- The comparison of the total pseudofunctor of the restriction with the prescribed functors is
 that of `L`. -/

@@ -111,6 +111,9 @@ lemma _root_.CategoryTheory.Grothendieck.ιNatTransOfEq_id_app_toLoc (c : A)
 
 /-- Base change along `𝟙 c` is the canonical transformation to the pullback along `𝟭`, by the unit
 comparisons of `F`. -/
+-- The naturality isomorphisms of `fiberBaseChange` are the isomorphisms of `F` at the squares of
+-- `ιNatTransOfEq`, and those of `pullbackIdInv` are composites of unitors, by definition, so the
+-- unit equation of these squares is applied as a term.
 def fiberBaseChangeId (c : A) (h : (C.map (𝟙 c)).toFunctor = 𝟭 (C.obj c)) :
     F.fiberBaseChange (𝟙 c) (𝟭 (C.obj c)) h ≅ pullbackIdInv ((ι C c).toPseudofunctor.comp F) :=
   StrongTrans.isoMk (fun x ↦ F.mapId' ((ιNatTransOfEq (𝟙 c) (𝟭 (C.obj c)) h).app x.as).toLoc
@@ -152,17 +155,22 @@ lemma _root_.CategoryTheory.Grothendieck.ιNatTransOfEq_app_toLoc_comp (x : C.ob
 /-- Base change along a composite `u ≫ v = w` is the composite of the base changes along `u` and
 `v`, by the composition comparisons of `F`. The base change along `w` is followed by the canonical
 transformation from the pullback along `G ⋙ G'` to the iterated pullback. -/
+-- By definition, the naturality isomorphisms of the composites on the two sides are the pastings
+-- of those of the factors: the isomorphisms of `F` at the squares of `ιNatTransOfEq` for the base
+-- changes, and composites of unitors for `pullbackCompHom`. The pasting equation of these squares
+-- is therefore applied as a term.
 def fiberBaseChangeComp :
     F.fiberBaseChange w (G ⋙ G') h'' ≫ pullbackCompHom G G' ((ι C e).toPseudofunctor.comp F) ≅
       F.fiberBaseChange u G h ≫ G.toPseudofunctor.whiskerLeft (F.fiberBaseChange v G' h') :=
   StrongTrans.isoMk
     (fun x ↦ ρ_ _ ≪≫ F.mapComp' _ _ _ (ιNatTransOfEq_app_toLoc_comp u v w hw G G' h h' h'' x.as))
-    (fun {x y} φ ↦ rightUnitor_trans_pasting _ _ _ _ _ <| F.isoMapOfCommSq_hom_whiskerRight_mapComp'
-      (CommSq.mk ((ιNatTransOfEq u G h).naturality φ.as)).toLoc
-      (CommSq.mk ((ιNatTransOfEq v G' h').naturality (G.map φ.as))).toLoc
-      (CommSq.mk ((ιNatTransOfEq w (G ⋙ G') h'').naturality φ.as)).toLoc
-      (ιNatTransOfEq_app_toLoc_comp u v w hw G G' h h' h'' x.as)
-      (ιNatTransOfEq_app_toLoc_comp u v w hw G G' h h' h'' y.as))
+    (fun {x y} φ ↦ rightUnitor_trans_leftUnitor_symm_naturality_pasting _ _ _ _ _ <|
+      F.isoMapOfCommSq_hom_whiskerRight_mapComp'
+        (CommSq.mk ((ιNatTransOfEq u G h).naturality φ.as)).toLoc
+        (CommSq.mk ((ιNatTransOfEq v G' h').naturality (G.map φ.as))).toLoc
+        (CommSq.mk ((ιNatTransOfEq w (G ⋙ G') h'').naturality φ.as)).toLoc
+        (ιNatTransOfEq_app_toLoc_comp u v w hw G G' h h' h'' x.as)
+        (ιNatTransOfEq_app_toLoc_comp u v w hw G G' h h' h'' y.as))
 
 @[simp]
 lemma fiberBaseChangeComp_hom_as_app (x : LocallyDiscrete (C.obj c)) :
