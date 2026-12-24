@@ -25,6 +25,9 @@ Applications*, Birkhäuser, 2025, Definition 6.1 and Remark 6.2, p. 125, and Lem
 ## Main results
 
 * `TauCeti.mellinWeightedENorm`: the norm `‖f‖_{X_c} = ∫₀^∞ x^{c-1} ‖f(x)‖ dx` in `ℝ≥0∞`.
+* `TauCeti.mellinWeightedENorm_zero`, `TauCeti.mellinWeightedENorm_congr_ae`,
+  `TauCeti.mellinWeightedENorm_add_le`, `TauCeti.mellinWeightedENorm_const_smul`: the norm laws
+  (zero, a.e. congruence, triangle inequality, homogeneity).
 * `TauCeti.mellinWeightedENorm_eq_lintegral_eNorm`: `‖f‖_{X_{Re s}}` is the lower integral of the
   extended norm of the Mellin integrand at `s`.
 * `MellinConvergent.mellinWeightedENorm_lt_top`: a function in `X_{Re s}` has finite norm.
@@ -52,6 +55,34 @@ noncomputable def mellinWeightedENorm (c : ℝ) (f : ℝ → E) : ℝ≥0∞ :=
 theorem mellinWeightedENorm_def (c : ℝ) (f : ℝ → E) :
     mellinWeightedENorm c f = ∫⁻ x in Ioi 0, ENNReal.ofReal (x ^ (c - 1)) * ‖f x‖ₑ :=
   (rfl)
+
+/-- The zero function has weighted norm `0`. -/
+@[simp]
+theorem mellinWeightedENorm_zero (c : ℝ) : mellinWeightedENorm c (0 : ℝ → E) = 0 := by
+  simp [mellinWeightedENorm]
+
+/-- The weighted norm only depends on the a.e. class of `f` on `(0, ∞)`. -/
+theorem mellinWeightedENorm_congr_ae {f g : ℝ → E} (c : ℝ)
+    (h : f =ᵐ[volume.restrict (Ioi 0)] g) : mellinWeightedENorm c f = mellinWeightedENorm c g :=
+  lintegral_congr_ae (h.mono fun x hx ↦ by simp only [hx])
+
+/-- Triangle inequality for the weighted norm, for `f` a.e.-strongly measurable on `(0, ∞)`. -/
+theorem mellinWeightedENorm_add_le {f : ℝ → E} (g : ℝ → E) (c : ℝ)
+    (hf : AEStronglyMeasurable f (volume.restrict (Ioi 0))) :
+    mellinWeightedENorm c (f + g) ≤ mellinWeightedENorm c f + mellinWeightedENorm c g := by
+  simp only [mellinWeightedENorm_def]
+  calc _ ≤ ∫⁻ x in Ioi 0, (ENNReal.ofReal (x ^ (c - 1)) * ‖f x‖ₑ +
+          ENNReal.ofReal (x ^ (c - 1)) * ‖g x‖ₑ) :=
+        lintegral_mono fun x ↦ by rw [← mul_add]; gcongr; exact eNorm_add_le _ _
+    _ = _ := lintegral_add_left'
+        ((Measurable.ennreal_ofReal (by fun_prop)).aemeasurable.mul hf.eNorm) _
+
+/-- Homogeneity of the weighted norm: `‖k • f‖_{X_c} = ‖k‖ₑ * ‖f‖_{X_c}`. -/
+theorem mellinWeightedENorm_const_smul {𝕜 : Type*} [SeminormedRing 𝕜] [Module 𝕜 E]
+    [NormSMulClass 𝕜 E] (c : ℝ) (k : 𝕜) (f : ℝ → E) :
+    mellinWeightedENorm c (k • f) = ‖k‖ₑ * mellinWeightedENorm c f := by
+  simp only [mellinWeightedENorm_def, Pi.smul_apply, eNorm_smul, mul_left_comm _ ‖k‖ₑ]
+  exact lintegral_const_mul' _ _ eNorm_ne_top
 
 variable [NormedSpace ℂ E]
 
