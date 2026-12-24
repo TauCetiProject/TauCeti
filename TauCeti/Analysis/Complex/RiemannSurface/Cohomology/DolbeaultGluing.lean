@@ -38,8 +38,8 @@ partition of unity); the lemma above on `U i`, applied to the `ψ i k • g k`, 
 the `U i` with `ζ = ξ + δη` on the `V i`, where `η i = f i - g i`. When `closure (V i)` is compact
 in `U i` and the `ξ i k` are bounded, `η i` is bounded on `V i`, with no bound on `ψ`: this is the
 estimate that lets the lifting be used on spaces of bounded or square-integrable cochains, such as
-the Bergman cochains of `TauCeti.RiemannSurface.ChartBergman`, in the proof that `H¹` of the
-structure sheaf of a compact Riemann surface is finite dimensional (Forster §14.9).
+the Bergman cochains of `TauCeti.RiemannSurface.ChartBergman`, in Forster's argument that finitely
+many cocycles span the holomorphic cocycles of a chart cover up to coboundaries (Forster §14.9).
 
 ## Main results
 

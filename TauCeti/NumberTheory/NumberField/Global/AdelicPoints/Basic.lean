@@ -403,6 +403,13 @@ theorem prodContinuousMulEquiv_symm_apply_apply
     (prodContinuousMulEquiv R K H).symm p h = (p.1 h, p.2 h) := by
   rw [prodContinuousMulEquiv, PointTopology.prodContinuousMulEquiv_symm_apply_apply]
 
+/-- The projection of the adelic points onto the finite adelic points is an open quotient map. -/
+theorem isOpenQuotientMap_finiteProjection : IsOpenQuotientMap (finiteProjection R K H) := by
+  have h : ⇑(finiteProjection R K H) = Prod.snd ∘ (prodContinuousMulEquiv R K H).toHomeomorph :=
+    funext fun x ↦ (congrArg Prod.snd (prodContinuousMulEquiv_apply x)).symm
+  rw [h]
+  exact isOpenQuotientMap_snd.comp (Homeomorph.isOpenQuotientMap _)
+
 variable (R K H)
 
 /-- The embedding `G(𝔸_{K,f}) → G(𝔸_K)`, `x ↦ (1, x)`, of a finite adelic point as the adelic point

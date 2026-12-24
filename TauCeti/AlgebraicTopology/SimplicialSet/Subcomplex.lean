@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.Basic
+import Mathlib.AlgebraicTopology.SimplicialSet.SubcomplexColimits
 import Mathlib.AlgebraicTopology.SimplicialSet.SubcomplexEvaluation
 
 /-!
@@ -55,6 +57,8 @@ sequence, compatible maps out of its members glue to a map out of the simplicial
 * `SSet.Subcomplex.hom_ext_of_iSup_eq_top`, `SSet.Subcomplex.exists_ι_comp_eq_of_iSup_eq_top`:
   maps out of a simplicial set covered by subcomplexes, respectively by an increasing sequence of
   subcomplexes, are determined by, respectively glued from, their restrictions.
+* `SSet.Subcomplex.isPushout_of_sup_eq_top`: a simplicial set covered by two subcomplexes is their
+  pushout along the intersection.
 -/
 
 public section
@@ -212,6 +216,12 @@ lemma hom_ext_of_iSup_eq_top {ι : Sort*} {A : ι → X.Subcomplex} (hA : ⨆ i,
   rw [Subfunctor.iSup_obj, Set.mem_iUnion] at hx
   obtain ⟨i, hi⟩ := hx
   exact ConcreteCategory.congr_hom (congr_app (h i) m) ⟨x, hi⟩
+
+/-- A simplicial set covered by two subcomplexes is their pushout along the intersection. -/
+lemma isPushout_of_sup_eq_top {A B : X.Subcomplex} (h : A ⊔ B = ⊤) :
+    IsPushout (homOfLE (inf_le_left : A ⊓ B ≤ A)) (homOfLE (inf_le_right : A ⊓ B ≤ B)) A.ι B.ι :=
+  (BicartSq.isPushout ⟨h, rfl⟩).of_iso (.refl _) (.refl _) (.refl _) (topIso X)
+    (by simp) (by simp) (by simp) (by simp)
 
 /-- Maps out of the members of an increasing sequence of subcomplexes covering a simplicial set,
 compatible with the inclusions, glue to a map out of the simplicial set. -/

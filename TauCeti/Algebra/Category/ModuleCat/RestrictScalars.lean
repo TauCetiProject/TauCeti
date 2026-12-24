@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Finiteness.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Basic
 
 /-!
 # Semilinear maps, finite generation and projectivity under restriction of scalars
@@ -38,6 +39,10 @@ and lets `b` act as `f b`. So an additive isomorphism `g : Z ≃ W` onto a `B`-m
 `g (f b • z) = b • g z` is an isomorphism of `B`-modules from the restricted module to `W`. Along a
 surjective homomorphism of `R`-algebras `σ : Γ → Γ'`, restriction of scalars does not change which
 additive endomorphisms of a `Γ'`-module are linear, so it keeps the endomorphism algebra.
+
+For a functor `Φ : C ⥤ ModuleCat S` and `f : S' →+* S`, restricting scalars does not change the
+underlying abelian-group functor (`CategoryTheory.Functor.moduleCoeff_comp_restrictScalars`), and
+`s : S'` acts on it as `f s` (`CategoryTheory.Functor.moduleScalarAction_comp_restrictScalars`).
 
 The API is dot notation on the ring homomorphism, respectively the ring isomorphism: use
 `f.finite_restrictScalars_iff hf M` and `e.projective_restrictScalars_iff M`.
@@ -588,3 +593,29 @@ theorem moduleEndRestrictScalarsAlgEquiv_symm_apply (ψ : Module.End Γ' W) (w :
 end AlgHom
 
 end Iso
+
+namespace CategoryTheory.Functor
+
+universe w v' u'
+
+variable {C : Type u'} [Category.{v'} C] {S S' : Type*} [Ring S] [Ring S']
+
+/-- Restricting scalars does not change the underlying abelian-group functor. -/
+@[simp]
+theorem moduleCoeff_comp_restrictScalars (Φ : C ⥤ ModuleCat.{w} S) (f : S' →+* S) :
+    moduleCoeff (Φ ⋙ ModuleCat.restrictScalars.{w} f) = moduleCoeff Φ :=
+  -- `ModuleCat.restrictScalars f` keeps the underlying abelian group of each module
+  (rfl)
+
+/-- The scalar action restricted along `f` is the scalar action of `Φ` composed with `f`. -/
+@[simp]
+theorem moduleScalarAction_comp_restrictScalars (Φ : C ⥤ ModuleCat.{w} S) (f : S' →+* S)
+    (s : S') :
+    moduleScalarAction (Φ ⋙ ModuleCat.restrictScalars.{w} f) s = moduleScalarAction Φ (f s) :=
+  End.ext (by
+    ext c x
+    exact (moduleScalarAction_app_apply _ s c x).trans
+      ((ModuleCat.restrictScalars.smul_def f (M := Φ.obj c) s x).trans
+        (moduleScalarAction_app_apply Φ (f s) c x).symm))
+
+end CategoryTheory.Functor
